@@ -1819,10 +1819,15 @@ func _tick_live_service(delta: float):
 	# A completed real meal settles cooking; the remaining phase lengths and
 	# physical-service holds stay timed. Contact alone cannot finish delivery.
 	var held=[]
+	var confirmed_cleanup:Dictionary={}
+	var advances:=delta>0.0 and is_finite(delta)
 	for guest in model.customers:
 		if _layout_guest_held(int(guest.id)) or not guest.get("mobility",{}).is_empty():continue
 		var record=service_guests[int(guest.id)]
-		if str(guest.phase)=="cooking" and delta>0.0 and is_finite(delta):
+		if advances and bool(record.cleanup_done) and Model.is_table_cleanup_debt(guest):
+			confirmed_cleanup[int(guest.id)]=guest
+			continue
+		if str(guest.phase)=="cooking" and advances:
 			var delivered=bool(record.meal_ready) and bool(record.meal_done) and not bool(record.dishes_collected)
 			if delivered and str(record.plate_owner)=="table" and int(record.plate_target_id)==int(guest.table_id):
 				model.complete_meal_delivery(guest)
@@ -1832,6 +1837,7 @@ func _tick_live_service(delta: float):
 		guest.duration=1.0e12
 	model.guest_obstacle_positions.clear()
 	for staff in staff_states:model.guest_obstacle_positions.append(staff.pos)
+	if not confirmed_cleanup.is_empty():model._finish_confirmed_runtime_cleanup(confirmed_cleanup)
 	model.tick(delta)
 	floor_tasks.observe_walks()
 	var payroll=model.advance_payroll(delta,_staff_on_duty())

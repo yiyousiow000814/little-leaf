@@ -9,7 +9,10 @@ from .report import RuleResult, Status
 
 REFERENCE = "docs/development/geometry-qa.md#packed-furniture-regions"
 OBSERVER = "tests/geometry_qa/capture_furniture_regions.gd"
-HIDDEN = {"stove_controls/1", "stove_controls/2"}
+# Empty legacy slots remain packed for layout stability. Oak uses standalone frames.
+HIDDEN = {"stove_controls/1", "stove_controls/2", "table_body/0"} | {
+    f"{kind}/{turn}" for kind in ("counter", "bookshelf") for turn in range(4)
+}
 
 
 def cases(asset):
@@ -29,12 +32,12 @@ def capture(project, output, observe):
     if original.count(anchor) != 1:
         raise ValueError("Atlas initialization changed")
     receipts = {"control": observe("control")}
-    inset = receipts["control"]["cells"]["counter/0"][1][0]
+    inset = receipts["control"]["cells"]["bench_back/0"][1][0]
     if type(inset) is not int or inset <= 0:
-        raise ValueError("Expected a guarded counter crop")
+        raise ValueError("Expected a guarded bench crop")
     mutations = {
-        "alias": 'regions["counter/0"]=regions["counter/1"]',
-        "trim": f'regions["counter/0"]=regions["counter/0"].grow_side(SIDE_LEFT,-{inset})',
+        "alias": 'regions["bench_back/0"]=regions["bench_back/1"]',
+        "trim": f'regions["bench_back/0"]=regions["bench_back/0"].grow_side(SIDE_LEFT,-{inset})',
     }
     target_rect = b"Rect2(p+art_rect.position,art_rect.size)"
     if original.count(target_rect) != 1:
@@ -148,7 +151,7 @@ def results(root, path, revision, assets, faults):
     expected = {k: [4*v for v in a.properties["visual_bounds"]["rect"][2:]] for k, a in owners.items()}
     cells = receipts["control"]["cells"]
     peers = check_cells(cells, expected, size)
-    a, b = "counter/0", "counter/1"
+    a, b = "bench_back/0", "bench_back/1"
     alias = receipts["alias"]["cells"]
     trim = receipts["trim"]["cells"]
     (x, y, w, h), (left, top, width, height) = cells[a]

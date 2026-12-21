@@ -526,8 +526,8 @@ func mesh_runtime_checks():
 
 func fixed_furniture_occlusion_checks():
  # Generated fixture, not a reconstruction of the user's cropped screenshot.
- # Coordinates derive from the authored round table, not hit() or a pixel scan.
- # x=28 is beyond its painted top/legs but inside the legacy +/-30 box;
+ # Coordinates derive from the baked square oak table, not hit() or a pixel scan.
+ # (28,-37) clears the diamond top and legs but inside the legacy +/-30 box;
  # (20,-24) lies on its opaque top. Both point at a saved paper silhouette.
  game.model.items.clear();game.model.dining_sets.clear();game.model.coins=100000
  game.model._notify()
@@ -543,7 +543,7 @@ func fixed_furniture_occlusion_checks():
    game.wall_detail=camera=="detail";art.zoom=1.15
    art.pan_offset=Vector2.ZERO;art.update_projection()
    if camera=="zoom-pan":art.zoom=art.camera_zoom_limits().y;art.update_projection()
-   var local=Vector2(28,-15) if exposed else Vector2(20,-24)
+   var local=Vector2(28,-37) if exposed else Vector2(20,-24)
    var point=art.iso(4.5,4.5)+local*art.ui_scale*art.zoom*(1.55 if game.wall_detail else 1.0)
    game.interaction._pan_by(art.camera_safe_rect().get_center()-point)
    point=art.iso(4.5,4.5)+local*art.ui_scale*art.zoom*(1.55 if game.wall_detail else 1.0)

@@ -24,8 +24,8 @@ from tools.geometry_qa.spatial_runtime import (
 
 
 REVISION = "a" * 40
-NORTH_DETOUR = [[2, 2], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [7, 2]]
-SOUTH_DOOR = [[2, 2], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [7, 3], [7, 2]]
+NORTH_DETOUR = [[2, 2], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 2]]
+SOUTH_DOOR = [[2, 2], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [7, 2]]
 
 
 def control_receipt():
@@ -56,7 +56,7 @@ def control_receipt():
                     for kind in SINGLE_TILES for turn in range(4)},
         "clearance": {name: expected for name, (_, _, expected) in CLEARANCE_CONSTRAINTS.items()},
         "door": {
-            "apertures": [["door", 0, 5, 0, 6, 0, 97, 1.0]],
+            "apertures": [["door", 0, 5, 0, 6, 0, 120, 1.0]],
             "entrances": [[0, 5, -1, 5]],
             **{name: expected for name, (_, expected) in DIRECTION_CONSTRAINTS.items()},
         },
@@ -64,7 +64,7 @@ def control_receipt():
             "surface": "warm_oak",
             "detour": NORTH_DETOUR.copy(),
             "blocked_target": [],
-            "rug_target": NORTH_DETOUR[:6] + [[6, 2]],
+            "rug_target": NORTH_DETOUR[:5] + [[6, 2]],
             "outside_target": [],
             "closed_partition": [],
             "open_partition": SOUTH_DOOR.copy(),
@@ -155,7 +155,7 @@ class SpatialRuntimeTests(unittest.TestCase):
             if not key.startswith("rug/"):
                 row.update(staff=[False] * 7, guest=[False] * 7)
         for mutation, data, count in ((rotation, rotated, 38), (wall, tunnel, 3),
-                                      (body, inflated, 74), (shift, shifted, 40), (rug, blocked, 9),
+                                      (body, inflated, 66), (shift, shifted, 36), (rug, blocked, 9),
                                       (route, illegal, 2)):
             rows = tuple(compare(data).values())
             self.assertEqual(verify_spatial_fault(mutation, control, rows), count)
@@ -203,10 +203,10 @@ class SpatialRuntimeTests(unittest.TestCase):
 
     def test_complete_control_passes_and_records_scope(self):
         observed = compare(control_receipt())
-        self.assertEqual(len(observed), 462)
+        self.assertEqual(len(observed), 426)
         self.assertEqual({row.status for row in observed.values()}, {"PASS"})
         self.assertEqual(observed["door/apertures"].asset_id, "opening:door")
-        self.assertEqual(observed["routes/open_partition"].expected["shortest_steps"], 7)
+        self.assertEqual(observed["routes/open_partition"].expected["shortest_cost"], 64)
 
     def test_valid_equal_length_route_is_accepted_independently_of_tie_order(self):
         receipt = control_receipt()
@@ -233,7 +233,7 @@ class SpatialRuntimeTests(unittest.TestCase):
             self.assertEqual(observed[case].status, "FAIL")
         self.assertEqual(observed["door/door_cross"].status, "PASS")
 
-    def test_detects_noncardinal_or_illegal_route_with_correct_endpoints(self):
+    def test_detects_illegal_route_with_correct_endpoints(self):
         receipt = control_receipt()
         receipt["routes"]["open_partition"] = NORTH_DETOUR
         receipt["routes"]["detour"] = [[2, 2], [7, 2]]

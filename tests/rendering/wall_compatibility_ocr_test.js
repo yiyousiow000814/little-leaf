@@ -264,14 +264,35 @@ async function verifyConfirmFailureEvidence() {
   }
 }
 async function verifyClockWindow() {
-  const {freezeCaseBClock, settleInput, resumeCaseBClock, clickCaseBWallStep} = require('./wall_compatibility_browser');
+  const {observeOwnedTestPage, freezeCaseBClock, settleInput, resumeCaseBClock, clickCaseBWallStep} = require('./wall_compatibility_browser');
+  check('only the first vault read after engine launch starts the autosave budget', () => {
+    let tick = 100;
+    const window = {addEventListener() {}};
+    require('node:vm').runInNewContext('(' + observeOwnedTestPage.toString() + ')()', {
+      window, performance: {now: () => tick}, IDBObjectStore: class {}, IDBCursor: class {},
+      IDBDatabase: class {}, IDBFactory: class {},
+    });
+    const vault = {save() {}};
+    window.__littleLeafVault = vault;
+    assert.equal(window.__littleLeafVault, vault);
+    assert.equal(window.__wallCompatibility.startupMs, undefined);
+    window.__wallCompatibility.launchArgs = [];
+    tick = 36023;
+    assert.equal(window.__littleLeafVault, vault);
+    tick += 1500;
+    assert.equal(window.__littleLeafVault, vault);
+    assert.equal(window.__wallCompatibility.startupMs, 36023);
+  });
   const trayOpenSource = compactSource.split('func set_tray_open(opened:bool):')[1].split('func _set_tray_reveal')[0];
   check('rendered Tables label is not permission to click while the tray opens', () => {
     assert.match(trayOpenSource, /mouse_behavior_recursive=Control.MOUSE_BEHAVIOR_DISABLED[\s\S]*?\.20\*absf\(target-tray_reveal\)[\s\S]*?tween_callback[\s\S]*?mouse_behavior_recursive=Control.MOUSE_BEHAVIOR_INHERITED if opened/);
     assert.match(browserSource, /await click\(page, 'new', name, delay\);\s*if \(name === 'decorate'\) await settleCaseBTrayOpening\(page\);/);
     assert.match(browserSource, /await selectWallReplacement\(\s*\(name, delay\) => clickCaseBWallStep\(newPage, click, name, delay\),/);
   });
-  let elapsed = 1300, paused = false, fixed = false;
+  // A slow package load must not consume the game timer. Preserve all
+  // elapsed time since startup, including the pause dispatch below.
+  const startupMs = 36023;
+  let elapsed = startupMs + 1300, paused = false, fixed = false;
   const newWall = 1767225600000, oldWall = newWall + 1200;
   const wallTimes = [newWall, oldWall], transitions = [], advances = [], realWaits = [];
   const frames = wallTimes.map((_, index) => ({evaluate: async () => wallTimes[index]}));
@@ -298,7 +319,8 @@ async function verifyClockWindow() {
     },
   };
   await settleInput(page, 9);
-  await freezeCaseBClock(page);
+  await assert.rejects(freezeCaseBClock(page, undefined), /observed Godot startup/);
+  await freezeCaseBClock(page, startupMs);
   const routeInputs = [], routeOcr = [];
   const routeStart = elapsed;
   const emit = async (target, label, name, delay) => {
@@ -313,7 +335,7 @@ async function verifyClockWindow() {
     async (name, _region, phrases) => {routeOcr.push([name, phrases]);}, true);
   await settleInput(page, 400);
   await settleInput(page, 250, true);
-  elapsed = 39900;
+  elapsed = startupMs + 39900;
   await assert.rejects(settleInput(page, 400), /exhausted its controlled pre-autosave time/);
   await resumeCaseBClock(page);
   await settleInput(page, 11);

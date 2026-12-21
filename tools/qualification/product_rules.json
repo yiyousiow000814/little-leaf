@@ -26,15 +26,6 @@
     "basic": "beverage",
     "reference": "beverage"
   },
-  "counter": {
-    "category": "kitchen",
-    "market": "commercial",
-    "unit": "unit",
-    "method": "service",
-    "essential": true,
-    "basic": "counter",
-    "reference": "counter"
-  },
   "sink": {
     "category": "cleaning",
     "market": "commercial",

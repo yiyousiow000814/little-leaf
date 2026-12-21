@@ -18,7 +18,11 @@ class DiningContext extends RefCounted:
 		return items[id]
 
 class StoveProbe extends Node2D:
+	var opacity=1.0
 	var faces: Array = []
+	func art_draw_texture_rect_region(_texture:Texture2D,target:Rect2,source:Rect2,_tint:Color=Color.WHITE,_transpose:bool=false,_clip_uv:bool=true):
+		faces.append([[target.position.x,target.position.y],[target.end.x,target.end.y],[source.size.x,source.size.y]])
+
 	var lines: Array = []
 	var polygons: Array = []
 	var rims: Array = []
@@ -52,6 +56,9 @@ class StoveProbe extends Node2D:
 
 class DiningPlaneProbe extends "res://scripts/rendering/illustrated_cafe.gd":
 	var faces: Array = []
+	func art_draw_texture_rect_region(_texture:Texture2D,target:Rect2,source:Rect2,_tint:Color=Color.WHITE,_transpose:bool=false,_clip_uv:bool=true):
+		faces.append([[target.position.x,target.position.y],[target.end.x,target.end.y],[source.size.x,source.size.y]])
+
 
 	var dining_lines: Array = []
 	var dining_tops: Array = []
@@ -73,7 +80,7 @@ class DiningPlaneProbe extends "res://scripts/rendering/illustrated_cafe.gd":
 		dining_corners = []
 		dining_tops = []
 		if not dining_art.table(self, Vector2.ZERO, turn, style):
-			_table_body(Vector2.ZERO)
+			FurnitureArt.FurnitureFrames.oak("table_body").draw_hd(self,Vector2.ZERO)
 		var picks = []
 		for vertex in preload("res://scripts/rendering/table_work_contact.gd").geometry(style, turn).top:
 			picks.append([vertex.x, vertex.y])
@@ -304,12 +311,14 @@ func _station_boxes() -> Array:
 	var artist = StoveProbe.new()
 	var furniture = StationBoxProbe.new()
 	var rows: Array = []
-	for kind in ["counter", "sink", "stove_base", "beverage_base", "register"]:
+	for kind in ["sink", "stove_base", "beverage_base", "register"]:
 		for turn in range(4):
 			furniture.boxes = []
 			if kind == "register":
-				# The dispatch resets kitchen_height before applying checkout height.
-				furniture.draw_item(artist, kind, Vector2.ZERO, turn, 0)
+				var cell=Furniture.CheckoutArt.prepared_daybook_cell(turn)
+				rows.append({"kind":kind,"turn":turn,"frame":[_pair(cell.bounds.position),_pair(cell.bounds.size)],
+					"guest":_pair(cell.anchors.guest),"clerk":_pair(cell.anchors.clerk)})
+				continue
 			else:
 				furniture.draw_static_part(artist, kind, Vector2.ZERO, turn)
 			rows.append({"kind": kind, "turn": turn, "boxes": furniture.boxes})

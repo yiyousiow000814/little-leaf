@@ -145,7 +145,13 @@ static func _valid(entry:Dictionary,offset:Vector2,model,wall_query=null)->bool:
  if str(entry.kind)=="display":return true
  var distance=shown.distance_to(entry.contact)
  var limit=entry.center.distance_to(entry.contact)
- if entry.claim.get("resource",["item"])[0]=="item" and str(entry.kind)=="table":limit=minf(limit,(entry.center+entry.natural).distance_to(entry.contact)+.15)
+ if entry.claim.get("resource",["item"])[0]=="item" and str(entry.kind)=="table":
+  limit=minf(limit,(entry.center+entry.natural).distance_to(entry.contact)+.15)
+  if entry.action=="serving":
+   # Delivery can line up with either side of the near table edge. Keep
+   # the same forward reach and body clearance as a centered handoff.
+   var tangent=(entry.contact-entry.center).normalized().orthogonal()
+   distance=shown.distance_to(entry.contact+tangent*clampf(offset.dot(tangent),-.35,.35))
  elif str(entry.kind)=="floor_disposal":limit=.65
  return distance<=limit+.000001 and _floor_reach_valid(entry,shown)
 

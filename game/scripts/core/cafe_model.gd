@@ -1768,16 +1768,35 @@ func _tick_step(delta: float) -> void:
 			customer.phase = PHASES[phase_index + 1]
 			customer.elapsed = 0.0
 			customer.duration = PHASE_SECONDS[customer.phase]
-	_remove_departed_guests(departing)
-	if not departing.is_empty():
-		for customer in customers:
-			if customer.has("dirty_table_wait_elapsed") and not waiting_for_table_cleanup(customer):customer.erase("dirty_table_wait_elapsed")
+	_publish_departure_rows(departing)
 	Parking.advance(self,delta)
 	OutsideQueue.advance(self,delta)
 	if operating_open:_arrival_elapsed += delta
 	if operating_open and _arrival_elapsed + 0.000001 >= ARRIVAL_INTERVAL:
 		_arrival_elapsed = 0.0
 		_spawn_customer()
+
+
+func _finish_confirmed_runtime_cleanup(confirmed:Dictionary) -> void:
+	# Live service has actual dishes, glass, wipe and floor custody. Its
+	# exact completed visits need not wait out the standalone model timer.
+	if confirmed.is_empty():return
+	var retiring:Array[Dictionary]=[]
+	for customer in customers:
+		var id:=int(customer.id)
+		if not confirmed.has(id) or not is_same(confirmed[id],customer):continue
+		if layout_held("guests",id) or not is_table_cleanup_debt(customer) or not customer.get("mobility",{}).is_empty():continue
+		retiring.append(customer)
+	if retiring.is_empty():return
+	total_cleaned+=retiring.size()
+	_publish_departure_rows(retiring)
+
+
+func _publish_departure_rows(departing:Array[Dictionary]) -> void:
+	_remove_departed_guests(departing)
+	if not departing.is_empty():
+		for customer in customers:
+			if customer.has("dirty_table_wait_elapsed") and not waiting_for_table_cleanup(customer):customer.erase("dirty_table_wait_elapsed")
 
 
 func _remove_departed_guests(departing:Array[Dictionary])->void:

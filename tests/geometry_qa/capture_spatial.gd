@@ -84,7 +84,7 @@ func _singles() -> Dictionary:
 	var rows={}
 	for definition in Model.new().catalog:
 		var kind=str(definition.kind)
-		if kind not in ["stove","beverage","sink","counter","bin","plant","lamp","bookshelf","rug","divider"]:
+		if kind not in ["stove","beverage","sink","bin","plant","lamp","bookshelf","rug","divider"]:
 			continue
 		for turn in range(4):
 			var model=_empty_model()

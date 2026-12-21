@@ -20,6 +20,13 @@ def support_margin(center, radii):
     return .5 - max(abs(u+v), abs(v-u))/2 - radius
 
 
+def rotate_bench(p, turn):
+    x, z = p
+    for _ in range(turn):
+        x, z = -z, x
+    return x, z
+
+
 def square_pair(row):
     turn, top = row["turn"], row["observed_table"]
     label = f"{row['kind']}/{turn}"
@@ -28,14 +35,24 @@ def square_pair(row):
     height = DINING["table"]
     _match(DINING["square_tiles"], [1, 1], "approved square extent")
     corners = diamond(axes, height, turn)
-    _match(top["planes"], [corners], f"GEO06 drawn square {label}")
-    _match(top["pick"], corners, f"GEO05 selection contour {label}")
+    if top["style"] == "basic":
+        _match(top["rounded"], [[[-40, -50], [40, 22], [1280, 1152]]], f"GEO06 oak frame {label}")
+    else:
+        _match(top["planes"], [corners], f"GEO06 drawn square {label}")
+    _match(top["pick"], diamond(axes, height, 0) if top["style"] in ("basic", "retro") else corners, f"GEO05 selection contour {label}")
     _match(row["service_plane_origin"], [0, -height], f"GEO02 surface {label}")
     seat = diamond(DINING["chair_half_axes"], DINING["seat"], turn, DINING["chair_top_local"])
+    if top["style"] == "basic":
+        if row["seat_basis"] == "chair":
+            ox, oy = [(-5.07, 2.535), (-5.07, -2.535), (5.07, -2.535), (5.07, 2.535)][turn]
+            seat = [[ox-24, oy-31], [ox+24, oy+17], [768, 768]]
+        else:
+            seat = [[(x-z)*34, (x+z)*17-19] for x,z in
+                    (rotate_bench(p, turn) for p in ((-.435,-.275),(.435,-.275),(.435,.275),(-.435,.275)))]
     _match(row["seat_top_polygon"], seat, f"GEO06 seat {label}")
     dx, dz = [(0, 1), (-1, 0), (0, -1), (1, 0)][turn]
     _match(row["dining_front"], [dx, dz], f"GEO16 chair {label}")
-    pull = DINING["dock_tiles"]
+    pull = .15
     _match(row["dock_target_tiles"], [-dx*pull, -dz*pull], f"GEO16 dock {label}")
     margins = {}
     for item, (forward, side) in DINING["front_offsets_local"].items():
@@ -73,7 +90,7 @@ def dining_contract(payload, products):
             raise ValueError(f"Unexpected dining product or turn {pair}")
         pending.remove(pair)
         top = row["observed_table"]
-        shape = DINING["style_shape"].get(top["style"])
+        shape = "square" if top["style"] in ("basic", "retro") else DINING["style_shape"].get(top["style"])
         if shape == "square":
             rows.append(square_pair(row))
         elif shape == "round":

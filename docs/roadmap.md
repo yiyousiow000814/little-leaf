@@ -6,6 +6,8 @@
 
 [十一领域验收](#area-review) · [持续新增人物与登场顺序](#resident-cycle) · [图鉴](#content-atlas) · [开发进度与证据](#freeze-proof) · [无缝进场](#seamless-entry) · [进场逐版分配](#entry-steps) · [到店与脏桌](#arrival-policy) · [世界美术八领域](#world-art) · [逐版街景](#world-steps)
 
+**0.1.11 共享工位与清台**　[#697](https://github.com/yiyousiow000814/little-leaf/pull/697) 调整员工共用工位的站姿，客人离开且桌面擦净后，在下一次营业更新时释放座位。同步核对引擎和几何测试。合并状态见链接，未发布。
+
 **0.1.11 烘焙贴图黑边**　[#698](https://github.com/yiyousiow000814/little-leaf/pull/698) 家具和外景贴图在烘焙后补齐透明边缘颜色。收杯特效按帧处理，保留抗锯齿和阴影。原生测试检查补边及导入设置。合并状态见链接。
 
 **0.1.11 室内八方向行走**　[#690](https://github.com/yiyousiow000814/little-leaf/issues/690) · [#696](https://github.com/yiyousiow000814/little-leaf/pull/696) 顾客与全体员工共用八方向走路规则。门口直行，墙角、家具和未购买的地块禁止抄近路。保留原工位与座椅交互方向。桌面八向行走和进店落座实录已验收，已合并、未发布。共享工位重叠另见 [#691](https://github.com/yiyousiow000814/little-leaf/issues/691)。

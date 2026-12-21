@@ -61,8 +61,8 @@ class FurnitureRegions(unittest.TestCase):
     def test_alpha_envelope(self):
         crop = [0, 0, 4, 4]
         blank = [0, 0, 0, 0]
-        self.assertTrue(regions.guarded("counter/0", crop, [1, 1, 2, 2]))
+        self.assertTrue(regions.guarded("bench_back/0", crop, [1, 1, 2, 2]))
         for ink in (blank, [0, 1, 2, 2], [1, 0, 2, 2], [1, 1, 3, 2], [1, 1, 2, 3]):
-            self.assertFalse(regions.guarded("counter/0", crop, ink))
+            self.assertFalse(regions.guarded("bench_back/0", crop, ink))
         for i in range(4):
             self.assertEqual(regions.guarded(f"stove_controls/{i}", crop, blank), i in (1, 2))

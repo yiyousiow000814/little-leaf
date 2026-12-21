@@ -9,7 +9,7 @@ from statistics import median
 from .economy import HERE, POLICIES, RESERVE, audit, prices, references
 from .economy_rounding import Window, denomination, retail
 
-STATIONS = ("stove", "sink", "beverage", "counter", "bin")
+STATIONS = ("stove", "sink", "beverage", "bin")
 DINING = ("table_set", "table_set_cottage", "table_set_retro", "table_set_refined")
 
 

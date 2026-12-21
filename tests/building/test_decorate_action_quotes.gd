@@ -59,7 +59,7 @@ func furniture_warning_contract():
  check(m.place("plant",landing.x,landing.y),"an idle user can still physically place despite warning")
  check(m.placement_warning("plant",8,6)=="","ordinary placement does not report already unreachable bins")
  check(m.placement_warning("stove",4,0,-1,2)=="Stove front blocked: staff will wait until you make space in Decorate","a new blocked front still takes priority")
- check(m.placement_warning("counter",4,0)=="Pass counter back blocked: chef needs a clear drop-off tile","rear warning follows a usable front")
+ check(m.placement_warning("stove",4,0)=="","wall behind stove does not require a retired rear pass")
  var pair=Model.new();Start.apply(pair);pair.coins=1000000
  pair.items.clear();pair.dining_sets.clear()
  check(pair.place("table_set",6,1) and pair.place("plant",5,1) and pair.place("plant",7,1),"pair and adjacent furniture use normal placement")
