@@ -6,6 +6,8 @@
 
 [十一领域验收](#area-review) · [持续新增人物与登场顺序](#resident-cycle) · [图鉴](#content-atlas) · [开发进度与证据](#freeze-proof) · [无缝进场](#seamless-entry) · [进场逐版分配](#entry-steps) · [到店与脏桌](#arrival-policy) · [世界美术八领域](#world-art) · [逐版街景](#world-steps)
 
+**0.1.11 公交站**　[#522](https://github.com/yiyousiow000814/little-leaf/issues/522) · [#707](https://github.com/yiyousiow000814/little-leaf/pull/707) 用 Blender 重做公交车与候车亭，站牌移至车头一侧，长椅旁留出候车位置。公交进站停稳后先下客再上客，待主车道有空位再驶离。桌面实录和车距测试已检查，开局烘焙街景与实时绘制的路面均已核对接缝。乘客只参与街景，不影响进店客流。草稿待验收，未合并。
+
 **0.1.11 装修与教程**　[#650](https://github.com/yiyousiow000814/little-leaf/issues/650) · [#651](https://github.com/yiyousiow000814/little-leaf/pull/651) 取消装修或装修中存档时保留玩家主动跳过教程的选择。家具、库存、金币和自动推进的教程步骤沿用装修前的状态。已完成的教程仍可在帮助中重播。合并状态见链接，未发布。
 
 **车道、清台提示、本地存档与手机招牌**　[#705](https://github.com/yiyousiow000814/little-leaf/pull/705) 按 0.1.11 验证进出车道的车距、脏盘等待满 12 秒后的不满提示，以及同源网页存档的绑定选择和中断恢复。[验证方法与边界](testing/driveway-binding-705.md)。手机横竖屏模拟中，飞叶和首道闪光已对准招牌右下角的叶簇。Google 和云端使用模拟服务，尚未验证真机和托管登录。合并状态见链接，未发布。

@@ -61,6 +61,7 @@ static func snapshot(art)->Array:
 		g.interaction._over_ui(art.get_viewport().get_mouse_position()) if g.interaction!=null else false,
 		art.seat_blends,art.stance_offsets,art.carry_hand_offsets,art.character_facings,art.meal_chair_offsets,art.table_dining_directions,art.motion._actors,
 		art.street_pedestrians.walkers,art.street_pedestrians.departures,art.street_pedestrians.motion._actors,
+		values(art.bus_stop_pedestrians,["position","heading","indicator","braking"]),
 		art.bus_stop_pedestrians.actors,art.bus_stop_pedestrians.motion._actors,art.road_traffic.cars,
 		art.use_background_cache,art.use_screen_culling,art.use_batched_ground,art.use_grass_mesh,art.use_cached_moving_art,
 		art.furniture_art.cache_enabled,art.furniture_art.expanded_parts_enabled,

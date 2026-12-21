@@ -27,11 +27,11 @@ const TREES=[
 	{"id":"east_airy_far","ground":Vector2(20.3,13.8),"scale":.85,"variant":"airy","occlusion":"local"},
 	{"id":"east_sapling","ground":Vector2(22.1,14.0),"scale":.62,"variant":"sapling","occlusion":"local"},
 ]
-const SHELTER_ROOF=Rect2(-13.55,5.45,2.0,5.0)
-const SHELTER_HEIGHT=78.0
-const STOP_PAD=Rect2(-13.65,4.9,3.10,6.4)
-const STOP_CURB=-10.55
-const STOP_APPROACH=Vector2(1.9,15.3)
+const SHELTER_ROOF=CameraLandmarks.SHELTER_ROOF
+const SHELTER_HEIGHT=CameraLandmarks.SHELTER_HEIGHT
+const STOP_PAD=CameraLandmarks.STOP_PAD
+const STOP_CURB=CameraLandmarks.STOP_CURB
+const STOP_APPROACH=CameraLandmarks.STOP_APPROACH
 const STOP_CURVE_STEPS=8
 const KERB_WIDTH=.10
 const KERB_DROP=3.5
@@ -42,12 +42,12 @@ static var stop_paving=build_stop_paving()
 static var stop_grid=build_stop_grid()
 static var stop_edges=build_stop_edges()
 static var stop_kerb=build_stop_kerb()
-const SHELTER_BOARDING=Rect2(-11.55,4.9,1.0,6.4)
-const BUS_POSITION=Vector2(-9.55,8.1)
-const BUS_DOOR=Vector2(-10.345,10.1)
-const WAITING_POINTS=[Vector2(-12,6.95),Vector2(-12,8.3),Vector2(-12,9.5)]
-const STOP_BENCH=Rect2(-13.05,6.3,.55,3.2)
-const STOP_POSTS=[Vector2(-13.3,5.75),Vector2(-13.3,10.15),Vector2(-11.8,5.75),Vector2(-11.8,10.15)]
+const SHELTER_BOARDING=Rect2(-11.55,STOP_PAD.position.y,1.,STOP_PAD.size.y)
+const BUS_POSITION=Vector2(-9.49,8.1)
+const BUS_DOOR=BUS_POSITION+Vector2(-.93,2.)
+const STOP_BENCH=Rect2(-13.6375,5.7625,.6875,4.)
+const STOP_POSTS=[Vector2(-13.95,5.075),Vector2(-13.95,10.575),Vector2(-12.075,5.075),Vector2(-12.075,10.575)]
+const STOP_SIGN=Vector2(-10.7,4.63)
 # Low planting clusters stay on grass and share the existing pocket painter.
 const GARDEN_POCKETS=[
 	[Vector2(.83,9.78),1,.82],[Vector2(1.46,10.05),3,1.05],[Vector2(.57,10.34),0,.58],
@@ -55,7 +55,7 @@ const GARDEN_POCKETS=[
 	[Vector2(7.25,13.74),1,.70],[Vector2(7.86,14.36),3,.86],
 	[Vector2(14.13,11.35),0,.62],[Vector2(14.81,11.79),2,.65],
 ]
-const POCKETS=[Vector2(-13.75,4),Vector2(-12,-5),Vector2(.7,17),Vector2(8.9,14.2),Vector2(16,-5.2),Vector2(21.4,15.3),Vector2(15.8,19.7)]
+const POCKETS=[Vector2(-14.9,4),Vector2(-12,-5),Vector2(.7,17),Vector2(8.9,14.2),Vector2(16,-5.2),Vector2(21.4,15.3),Vector2(15.8,19.7)]
 
 static func inspection_bounds(tile:Vector2)->Rect2:
 	return CameraLandmarks.inspection_bounds(tile)
@@ -213,7 +213,11 @@ static func draw_ground(a,parking_owned:bool=false):
 	var visible_rows=visible_pavement_rows(a)
 	quad(a,ROAD_LEFT,Extent.RENDER_STREET_Z_MIN,ROAD_RIGHT,Extent.RENDER_STREET_Z_MAX,"8b9b90")
 	for z in range(visible_rows.x,visible_rows.y):
-		quad(a,OPPOSITE_LEFT,z,ROAD_LEFT,z+1,"dfe0c8" if posmod(z,2)==0 else "d7dcc2")
+		# Never put pale pavement under the asphalt joint. Inside the bay
+		# the clipped tiles below are the only pavement.
+		var start=z if z<STOP_APPROACH.x else maxf(z,STOP_APPROACH.y)
+		var end=minf(z+1,STOP_APPROACH.x) if z<STOP_APPROACH.x else z+1
+		if start<end:quad(a,OPPOSITE_LEFT,start,ROAD_LEFT,end,"dfe0c8" if posmod(z,2)==0 else "d7dcc2")
 		# Extend only the newly visible cafe-side background. Keep the original
 		# retained pavement mesh/stroke rebuild workload unchanged.
 		if z<Extent.PAVEMENT_Z_MIN or z>=Extent.PAVEMENT_Z_MAX:
@@ -222,15 +226,8 @@ static func draw_ground(a,parking_owned:bool=false):
 				quad(a,ROAD_RIGHT,z,ROAD_RIGHT+3.0,z+1,"dfe0c8" if posmod(z,2)==0 else "d7dcc2")
 				a.line(a.iso(ROAD_RIGHT,z),a.iso(ROAD_RIGHT+3.0,z),"c7cbae",.7)
 				for column in range(1,3):a.line(a.iso(ROAD_RIGHT+column,z),a.iso(ROAD_RIGHT+column,z+1),"c7cbae",.7)
-	# The reference's four marked edges ease into the same public sidewalk.
-	# The bay first clears original paving; curved tile strips then cover its
-	# lawn side. The through road and shelter/waiting positions stay fixed.
-	# Overlap the two antialiased asphalt edges beneath the curved paving.
-	quad(a,ROAD_LEFT-.15,STOP_APPROACH.x,ROAD_LEFT+.15,STOP_APPROACH.y,"8b9b90")
-	var stop_polygon=projected(a,stop_edges)
-	# At distant zoomed-in map edges this long curve is fully offscreen.
-	# Skip its needless large-coordinate triangulation, as for nearby quads.
-	if screen_visible(a,Visibility.points_bounds(stop_polygon)):a.poly(stop_polygon,"8b9b90")
+	# One underlay extends into the through road and under the curved tiles.
+	quad(a,STOP_CURB-.05,STOP_APPROACH.x,ROAD_LEFT+.25,STOP_APPROACH.y,"8b9b90")
 	for row in stop_paving:
 		var points=projected(a,row.points)
 		var bounds=Visibility.points_bounds(points)
@@ -282,10 +279,9 @@ static func draw_props(a,under_roof:Callable=Callable(),front_people:Callable=Ca
 	for i in range(BUFFER_PLANTING.size()):draw_pocket(a,BUFFER_PLANTING[i],i)
 	draw_shelter(a,under_roof)
 	if front_people.is_valid():front_people.call()
-	draw_bus(a,BUS_POSITION)
 
 static func draw_shelter(a,under_roof:Callable=Callable()):
-	if not screen_visible(a,world_bounds(a,Rect2(-14,5,4,7),88)):
+	if not screen_visible(a,world_bounds(a,STOP_PAD.grow(.5),SHELTER_HEIGHT+10.)):
 		# People keep their own visibility and the same depth-order callback.
 		if under_roof.is_valid():under_roof.call()
 		return
@@ -302,35 +298,36 @@ static func _draw_shelter_back(a):
 	var scale=a.ui_scale*a.zoom
 	# Ground was drawn with the continuous public sidewalk. Back structure,
 	# waiting people, front posts and roof have separate occlusion passes.
-	for z in [5.75,10.15]:
-		a.ellipse(a.iso(-13.3,z),Vector2(4,2)*scale,"a8b59b")
-		a.line(a.iso(-13.3,z),a.iso(-13.3,z,SHELTER_HEIGHT),"789270",3*scale)
+	for z in [STOP_POSTS[0].y,STOP_POSTS[1].y]:
+		a.ellipse(a.iso(STOP_POSTS[0].x,z),Vector2(4,2)*scale,"a8b59b")
+		a.line(a.iso(STOP_POSTS[0].x,z),a.iso(STOP_POSTS[0].x,z,SHELTER_HEIGHT),"789270",3*scale)
 	# Quiet back and end glazing remain connected to the posts and roof beam.
-	a.poly([a.iso(-13.3,5.75,5),a.iso(-13.3,10.15,5),a.iso(-13.3,10.15,73),a.iso(-13.3,5.75,73)],Color(.62,.72,.68,.26))
-	a.poly([a.iso(-13.3,5.75,5),a.iso(-11.8,5.75,5),a.iso(-11.8,5.75,73),a.iso(-13.3,5.75,73)],Color(.69,.77,.71,.22))
-	a.line(a.iso(-13.3,6.05,62),a.iso(-13.3,7.05,69),Color(.90,.93,.81,.65),1.5*scale)
+	a.poly([a.iso(STOP_POSTS[0].x,STOP_POSTS[0].y,5),a.iso(STOP_POSTS[1].x,STOP_POSTS[1].y,5),a.iso(STOP_POSTS[1].x,STOP_POSTS[1].y,SHELTER_HEIGHT-5),a.iso(STOP_POSTS[0].x,STOP_POSTS[0].y,SHELTER_HEIGHT-5)],Color(.62,.72,.68,.26))
+	a.poly([a.iso(STOP_POSTS[0].x,STOP_POSTS[0].y,5),a.iso(STOP_POSTS[2].x,STOP_POSTS[2].y,5),a.iso(STOP_POSTS[2].x,STOP_POSTS[2].y,SHELTER_HEIGHT-5),a.iso(STOP_POSTS[0].x,STOP_POSTS[0].y,SHELTER_HEIGHT-5)],Color(.69,.77,.71,.22))
+	a.line(a.iso(STOP_POSTS[0].x,6.05,62),a.iso(STOP_POSTS[0].x,7.05,69),Color(.90,.93,.81,.65),1.5*scale)
 	# A wood seat has an actual seat plane, backrest and two grounded leg pairs.
-	for z in [6.55,9.2]:
-		for x in [-13.0,-12.6]:a.line(a.iso(x,z),a.iso(x,z,18),"8f8c6c",2.3*scale)
-	quad_height(a,-13.05,6.3,-12.5,9.5,18,"b3a079")
-	a.poly([a.iso(-13.05,6.3,20),a.iso(-13.05,9.5,20),a.iso(-13.05,9.5,34),a.iso(-13.05,6.3,34)],"b8a581")
-	a.line(a.iso(-12.5,6.3,18),a.iso(-12.5,9.5,18),"948968",2*scale)
+	var b=STOP_BENCH
+	for z in [b.position.y+.25,b.end.y-.3]:
+		for x in [b.position.x+.05,b.end.x-.1]:a.line(a.iso(x,z),a.iso(x,z,22),"8f8c6c",2.3*scale)
+	quad_height(a,b.position.x,b.position.y,b.end.x,b.end.y,22,"b3a079")
+	a.poly([a.iso(b.position.x,b.position.y,24),a.iso(b.position.x,b.end.y,24),a.iso(b.position.x,b.end.y,42),a.iso(b.position.x,b.position.y,42)],"b8a581")
+	a.line(a.iso(b.end.x,b.position.y,22),a.iso(b.end.x,b.end.y,22),"948968",2*scale)
 
 static func _draw_shelter_front(a):
 	if ShelterArt.draw(a,true):return
 	var scale=a.ui_scale*a.zoom
-	for z in [5.75,10.15]:
-		a.ellipse(a.iso(-11.8,z),Vector2(4,2)*scale,"a8b59b")
-		a.line(a.iso(-11.8,z),a.iso(-11.8,z,SHELTER_HEIGHT),"789270",3*scale)
+	for z in [STOP_POSTS[0].y,STOP_POSTS[1].y]:
+		a.ellipse(a.iso(STOP_POSTS[2].x,z),Vector2(4,2)*scale,"a8b59b")
+		a.line(a.iso(STOP_POSTS[2].x,z),a.iso(STOP_POSTS[2].x,z,SHELTER_HEIGHT),"789270",3*scale)
 	# Thin fascia connects the full roof edge to all four support tops.
 	var r=SHELTER_ROOF
-	a.poly([a.iso(r.position.x,r.position.y,74),a.iso(r.end.x,r.position.y,74),a.iso(r.end.x,r.position.y,78),a.iso(r.position.x,r.position.y,78)],"d2c6a7")
-	a.poly([a.iso(r.end.x,r.position.y,74),a.iso(r.end.x,r.end.y,74),a.iso(r.end.x,r.end.y,78),a.iso(r.end.x,r.position.y,78)],"c7bb9e")
-	a.rounded_poly([a.iso(r.position.x,r.position.y,78),a.iso(r.end.x,r.position.y,78),a.iso(r.end.x,r.end.y,78),a.iso(r.position.x,r.end.y,78)],3*scale,"ede2c6")
+	a.poly([a.iso(r.position.x,r.position.y,SHELTER_HEIGHT-5),a.iso(r.end.x,r.position.y,SHELTER_HEIGHT-5),a.iso(r.end.x,r.position.y,SHELTER_HEIGHT),a.iso(r.position.x,r.position.y,SHELTER_HEIGHT)],"d2c6a7")
+	a.poly([a.iso(r.end.x,r.position.y,SHELTER_HEIGHT-5),a.iso(r.end.x,r.end.y,SHELTER_HEIGHT-5),a.iso(r.end.x,r.end.y,SHELTER_HEIGHT),a.iso(r.end.x,r.position.y,SHELTER_HEIGHT)],"c7bb9e")
+	a.rounded_poly([a.iso(r.position.x,r.position.y,SHELTER_HEIGHT),a.iso(r.end.x,r.position.y,SHELTER_HEIGHT),a.iso(r.end.x,r.end.y,SHELTER_HEIGHT),a.iso(r.position.x,r.end.y,SHELTER_HEIGHT)],3*scale,"ede2c6")
 	# Separate readable stop sign sits beyond the open boarding corridor.
-	var sign=a.iso(-10.7,11.05)
-	a.line(sign,a.iso(-10.7,11.05,58),"7a8c72",2.2*scale)
-	var top=a.iso(-10.7,11.05,66)
+	var sign=a.iso(STOP_SIGN.x,STOP_SIGN.y)
+	a.line(sign,a.iso(STOP_SIGN.x,STOP_SIGN.y,58),"7a8c72",2.2*scale)
+	var top=a.iso(STOP_SIGN.x,STOP_SIGN.y,66)
 	preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_rect(a,Rect2(top-Vector2(9,0)*scale,Vector2(18,16)*scale),Color("879fa4"))
 	preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_rect(a,Rect2(top+Vector2(-5,4)*scale,Vector2(10,6)*scale),Color("e5e3cb"))
 	for x in [-3,3]:a.ellipse(top+Vector2(x,11)*scale,Vector2(1.1,1.1)*scale,"e5e3cb")
@@ -362,6 +359,7 @@ class CarProjection extends RefCounted:
 		return source.iso(point.x,point.y,h)
 	func render_bounds_visible(bounds:Rect2)->bool:
 		return not source.has_method("render_bounds_visible") or source.render_bounds_visible(bounds)
+	func line(start:Vector2,end:Vector2,color,width:float):source.line(start,end,color,width)
 	func poly(points:Array,color):source.poly(points,color)
 	func rounded_poly(points:Array,radius:float,color):source.rounded_poly(points,radius,color)
 	func ellipse(point:Vector2,size:Vector2,color):source.ellipse(point,size,color)
@@ -444,54 +442,46 @@ static func draw_car(a,p:Vector2,direction:int,color):
 	for x in [-half*.6,half*.6]:
 		a.ellipse(a.iso(p.x+x,front,14),Vector2(2.5,2)*scale,"eee4c8")
 		a.ellipse(a.iso(p.x+x,rear,14),Vector2(2,1.7)*scale,"b27864")
-static func bus_point(a,p:Vector2,x:float,z:float,h:float)->Vector2:
-	return a.iso(p.x+x,p.y+z,h)
+# The Blender bake is a single orthographic exposure. Map it to the three
+# visible planes of the coach so the roof, wheels and lamps turn together.
+# The road never turns far enough to expose the opposite faces.
+const BUS_TEXTURE=preload("res://assets/exterior/bus_stop_c/Coach.png")
+const BUS_PIVOT=Vector2(168,198)
+const BUS_CANVAS=Vector2(336,288)
+const BUS_HEIGHT=113.
+const BUS_HALF=Vector2(.95,2.80)
+const BusCanvas=preload("res://scripts/rendering/cafe_canvas_draw.gd")
 
-static func bus_face(a,p:Vector2,x:float,z0:float,z1:float,h0:float,h1:float,color,radius:float=2.0):
-	a.rounded_poly([bus_point(a,p,x,z0,h0),bus_point(a,p,x,z1,h0),bus_point(a,p,x,z1,h1),bus_point(a,p,x,z0,h1)],radius*a.ui_scale*a.zoom,color)
+static func bus_face(a,projection,face:Array):
+	var vertices=PackedVector2Array()
+	var uv=PackedVector2Array()
+	for q:Vector3 in face:
+		var point=Vector2((q.x-q.y)*39.,(q.x+q.y)*19.5-q.z)
+		uv.append((BUS_PIVOT+point)/BUS_CANVAS)
+		vertices.append(projection.iso(q.x,q.y,q.z))
+	BusCanvas.draw_polygon(a,vertices,PackedColorArray([a.col(Color.WHITE)]),uv,BUS_TEXTURE)
 
-static func draw_bus(a,p:Vector2):
-	# Test the world-space bounds before entering the local retained painter.
-	# That painter deliberately disables culling while recording a full object.
-	if not screen_visible(a,world_bounds(a,Rect2(p-Vector2(1,2.85),Vector2(2,5.7)),60)):return
-	if a.has_method("retain_native_world_object") and a.retain_native_world_object(draw_bus.bind(a,Vector2.ZERO),p,["bus"]):return
-	# A dedicated original 2D illustration, not an elongated passenger car.
-	var scale=a.ui_scale*a.zoom;var half=.77;var length=2.60
-	quad(a,p.x-.85,p.y-2.7,p.x+.85,p.y+2.7,Color(.35,.42,.33,.16))
-	for z in [-1.72,1.66]:
-		a.ellipse(bus_point(a,p,-half,z,8),Vector2(6.8,9.0)*scale,"627064")
-	# The curb-side door is drawn behind the visible body, never on the
-	# through-road side. Boarding people pass behind the bus at this same edge.
-	bus_face(a,p,-half,-length,length,7,53,"d7d2b4",4)
-	bus_face(a,p,-half-.025,1.65,2.37,14,47,"6f857b",2)
-	for z in [1.72,2.05]:bus_face(a,p,-half-.03,z,z+.25,18,45,"bbc8b8",1)
-	# Cream body, sage lower skirt, rounded front and shallow cream roof.
-	bus_face(a,p,half,-length,length,7,53,"e1d9bb",4)
-	bus_face(a,p,half,-length,length,8,26,"8ca17d",3)
-	var front=[bus_point(a,p,-half,length,8),bus_point(a,p,half,length,8),bus_point(a,p,half,length,51),bus_point(a,p,-half,length,51)]
-	a.rounded_poly(front,5*scale,"e9dfbd")
-	a.rounded_poly([bus_point(a,p,-half,length,8),bus_point(a,p,half,length,8),bus_point(a,p,half,length,26),bus_point(a,p,-half,length,26)],3*scale,"90a47d")
-	a.rounded_poly([bus_point(a,p,-half,-length,53),bus_point(a,p,half,-length,53),bus_point(a,p,half,length,53),bus_point(a,p,-half,length,53)],6*scale,"eee4c8")
-	# Four distinct passenger windows, with quiet reflection and cream mullions.
-	for z in [-2.27,-1.31,-.35,.61,1.57]:
-		bus_face(a,p,half+.012,z,z+.77,30,47,"748d88",2)
-		bus_face(a,p,half+.018,z+.07,z+.70,33,45,"b1c0b5",1.5)
-		a.line(bus_point(a,p,half+.025,z+.13,43),bus_point(a,p,half+.025,z+.55,43),"cdd6c1",.8*scale)
-	# Wide upright windscreen, destination board and small paired front lights.
-	a.rounded_poly([bus_point(a,p,-.61,length+.01,29),bus_point(a,p,.61,length+.01,29),bus_point(a,p,.61,length+.01,45),bus_point(a,p,-.61,length+.01,45)],3*scale,"748d88")
-	a.rounded_poly([bus_point(a,p,-.55,length+.02,31),bus_point(a,p,.55,length+.02,31),bus_point(a,p,.55,length+.02,43),bus_point(a,p,-.55,length+.02,43)],2*scale,"afc0b4")
-	a.line(bus_point(a,p,0,length+.03,30),bus_point(a,p,0,length+.03,44),"879a8b",1*scale)
-	a.line(bus_point(a,p,-.37,length+.04,30),bus_point(a,p,-.1,length+.04,33),"657b72",.8*scale)
-	a.line(bus_point(a,p,.18,length+.04,30),bus_point(a,p,.44,length+.04,33),"657b72",.8*scale)
-	a.line(bus_point(a,p,-.48,length+.03,48),bus_point(a,p,.48,length+.03,48),"74866d",3*scale)
-	for x in [-.54,.54]:
-		a.ellipse(bus_point(a,p,x,length+.035,21),Vector2(3,2.7)*scale,"f0e7c8")
-		a.ellipse(bus_point(a,p,x,length+.04,17),Vector2(1.5,1.4)*scale,"c3a26f")
-	a.line(bus_point(a,p,-.61,length+.04,11),bus_point(a,p,.61,length+.04,11),"aeb99a",2*scale)
-	# Grounded wheels and muted hubs overlap the body, never the roof.
-	for z in [-1.72,1.66]:
-		a.ellipse(bus_point(a,p,half+.045,z,8),Vector2(6.8,9.0)*scale,"627064")
-		a.ellipse(bus_point(a,p,half+.06,z,8),Vector2(3.1,4.4)*scale,"adb79c")
-		a.ellipse(bus_point(a,p,half+.075,z,8),Vector2(1.3,1.7)*scale,"819179")
+static func draw_bus(a,p:Vector2,heading:Vector2=Vector2.UP,braking:bool=false,indicator:int=0):
+	var bounds=BUS_HALF if heading==Vector2.UP else Vector2.ONE*BUS_HALF.length()
+	if not screen_visible(a,world_bounds(a,Rect2(p-bounds,bounds*2),BUS_HEIGHT)):return
+	if a.has_method("retain_native_world_object") and a.retain_native_world_object(draw_bus.bind(a,Vector2.ZERO,heading,braking,indicator),p,["bus",heading,braking,indicator]):return
+	var projection=CarProjection.new(a,p,heading)
+	var scale=a.ui_scale*a.zoom
+	var w=BUS_HALF.x
+	var l=BUS_HALF.y
+	projection.rounded_poly([projection.iso(-w,-l),projection.iso(w,-l),projection.iso(w,l),projection.iso(-w,l)],8.*scale,Color(.24,.32,.25,.17))
+	for z in [-1.74,1.54]:
+		a.ellipse(projection.iso(.85,z),Vector2(9.,4.)*scale,Color(.22,.29,.22,.19))
+	var corner=Vector3(w,l,BUS_HEIGHT)
+	var side=Vector3(w,-l,BUS_HEIGHT)
+	var rear=Vector3(-w,l,BUS_HEIGHT)
+	var sill=Vector3(w,l,0.)
+	bus_face(a,projection,[Vector3(-w,-l,BUS_HEIGHT),side,corner,rear])
+	bus_face(a,projection,[side,Vector3(w,-l,0.),sill,corner])
+	bus_face(a,projection,[rear,corner,sill,Vector3(-w,l,0.)])
+	for sign_x in [-1,1]:
+		var x=sign_x*.65
+		if braking:a.ellipse(projection.iso(x,l,35.7),Vector2(3.0,3.55)*scale,"ff8863")
+		if indicator==sign_x:a.ellipse(projection.iso(x,l,27.4),Vector2(2.5,3.)*scale,"ffda78")
 
 static func draw_pocket(a,p:Vector2,variant:int=0):greenery.draw_pocket(a,p,variant)
