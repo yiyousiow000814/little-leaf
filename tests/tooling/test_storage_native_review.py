@@ -40,7 +40,9 @@ CURRENT_STORAGE_TEST_SHA = "9da7131315837ab351e0ae26b548131e452b20e5228f6c22c69a
 # in run 47326422583 (jobs 145018834318, 145018834447 and 145018834451).
 HUD_TEST = "tests/presentation/test_hud_layout.gd"
 CURRENT_HUD_TEST_SHA = "b166be8ec66d96abfd49f01fca887a491991b3323f7efca0385a0e62f3c59adb"
-CURRENT_HUD_SHA = "82275a58ebb5eea10943de6e8060a86dd6075ed577b040efe1df75bd17ffb53e"
+# PR705 mobile sign at 0e2e18d2. HUD layout, intro, mobile toolbar and
+# recovery UI checked, plus 390x844 and 844x390 Web sign landings.
+CURRENT_HUD_SHA = "f6a8356497a326064d03be2b6e30b9daada5183e9f93cfe5ba5a28201bdc0f48"
 # Current overlap probe measures the tail from actual WAV playback. The original
 # Storage capture's source identity remains pinned in REVIEWED_POSTIMAGES.
 CURRENT_FEEDBACK_SFX_SHA = "9d425fa408c8caeba0bd987ec46bd6266d1e805e1bbac5ae2f7f7467fe119ac7"

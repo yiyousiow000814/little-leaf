@@ -24,6 +24,8 @@ NODE_CHECKS = (
     "platform/firebase/support_mail_identity.test.mjs",
     "platform/firebase/support_mail_adapter.test.mjs",
     "platform/firebase/support_mail_client.test.mjs",
+    "tests/persistence/google_binding.js",
+    "--check tests/diagnostics/google_binding_native_web.js",
     "tests/persistence/crazygames_storage.js",
     "tests/persistence/legacy_byte_storage.js",
     "tests/persistence/layout_hold_codec.js",

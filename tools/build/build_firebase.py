@@ -37,7 +37,7 @@ def auth_verification_html(html, config, origin):
     if html.count('</body>')!=1:raise ValueError('Diagnostic body contract changed')
     return html.replace('</body>',injection+'</body>')
 
-def stage(build, output, config, trusted_itch_origin=None, auth_verification_only=False, publication=None, common_order=None):
+def stage(build, output, config, trusted_itch_origin=None, auth_verification_only=False, publication=None, common_order=None, *, local_binding=False):
     validate_export_inventory(build)
     required = {'apiKey','authDomain','projectId','appId'}
     if set(config) != required or any(not isinstance(v,str) or not v or 'REPLACE_' in v for v in config.values()):
@@ -87,8 +87,15 @@ def stage(build, output, config, trusted_itch_origin=None, auth_verification_onl
     html=html.replace(boot_marker,'window.__littleLeafFirebaseReady.then(() => window.__littleLeafVault.boot())')
     preview_options={'surface':'trusted-itch-frame','runtimeOrigin':trusted_itch_origin}
     if auth_verification_only:preview_options['authVerificationOnly']=True
-    options=','+json.dumps(preview_options) if trusted_itch_origin else ''
+    options=','+json.dumps(preview_options) if trusted_itch_origin else (',{localBinding:true}' if local_binding else '')
     injection='<script>window.__littleLeafRelease='+json.dumps(marker).replace('<','\\u003c')+';</script><script src="little_leaf_update.js"></script><script src="little_leaf_firebase_session.js"></script><script src="little_leaf_firebase.js"></script><script>window.__littleLeafFirebaseReady = import("./little_leaf_firebase_boot.mjs").then(m => m.start('+json.dumps(config).replace('<','\\u003c')+options+'));</script>'
+    if local_binding:
+        if trusted_itch_origin or auth_verification_only:
+            raise ValueError("Local binding requires a top-level preview")
+        modules = ["little_leaf_google_binding.js", "little_leaf_google_binding_ui.js", "little_leaf_local_google_entry.js"]
+        for name in modules:
+            shutil.copy2(ROOT / "platform/web" / name, public / name)
+        injection = "".join(f'<script src="{name}"></script>' for name in modules) + injection
     html=html.replace('<script src="index.js"></script>',injection+'<script src="index.js"></script>')
     if injection not in html: raise ValueError('Exported engine script marker changed')
     if auth_verification_only:html=auth_verification_html(html,config,trusted_itch_origin)

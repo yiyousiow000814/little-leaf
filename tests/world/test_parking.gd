@@ -186,6 +186,19 @@ func run():
  var sequence=m._next_customer_id;m._spawn_customer()
  check(m.parking_visits.size()==4 and m._next_customer_id==sequence+1 and m.outside_queue.size()==1,"full lot falls back to a normal moving foot visit")
  roundtrip(m,"all-four-bays")
+ # An old save made halfway along the vehicle aisle resumes on the footpath.
+ for end in [Parking.HANDOFF,Parking.OLD_HANDOFF]:
+  var old=owned();Parking.reserve(old);parking_step(old,17)
+  var before=old.parking_visits[0]
+  before.walk_origin=Parking.door_point(0,true)
+  before.walk_route=Parking.inward_route(0,end,true)
+  before.walk_index=1;before.walk_position=before.walk_route[0].lerp(before.walk_route[1],.5)
+  var migrated=Parking.validate(encoded({"format":Parking.FORMAT,"owned":true,"paid_cost":2000,"visits":old.parking_visits}),[],[],old._next_customer_id,true)
+  check(migrated.ok,"valid old walkway accepted")
+  if migrated.ok:
+   var after=migrated.state.visits[0]
+   var safe=Parking.inward_route(0)
+   check(after.walk_route==safe and after.walk_position.is_equal_approx(safe[0].lerp(safe[1],.5)) and after.id==before.id,"driver resumes halfway on footpath with same identity")
  # A legacy parked waiter is migrated using its exact owner and current pavement position.
  m=owned();m._spawn_walkers(2);Parking.reserve(m);parking_step(m,17)
  check(m.save("user://parking-legacy-driver-source.json"),"legacy source driver save")

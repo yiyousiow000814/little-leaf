@@ -97,9 +97,10 @@ class ProductionInventoryTests(unittest.TestCase):
             cues = {key: info["texture"] for cat, key, path, info in rows
                     if path == inventory.CUE_PRESENTER and cat == "effect"}
             cue_keys = ("meal_delay_notice", "meal_abandoned", "passage_blocked")
-            padded = cohort is inventory.CUE_PADDED_COHORT
-            dish_alias = padded or cohort is inventory.CUE_DISH_ALIAS_COHORT
-            prefiltered = cohort is inventory.CUE_PREFILTERED_COHORT or dish_alias
+            reaction = cohort is inventory.CUE_REACTION_COHORT
+            padded = reaction or cohort is inventory.CUE_PADDED_COHORT
+            dish_alias = (padded and not reaction) or cohort is inventory.CUE_DISH_ALIAS_COHORT
+            prefiltered = reaction or cohort is inventory.CUE_PREFILTERED_COHORT or dish_alias
             smooth = cohort is inventory.CUE_SMOOTH_BLOBS or prefiltered
             sibling = smooth or cohort is inventory.CUE_DIRTY_BLOBS
             if sibling:
@@ -138,7 +139,8 @@ class ProductionInventoryTests(unittest.TestCase):
             revisions = {key: info["reviewed_revision"] for cat, key, path, info in rows
                          if path == inventory.CUE_PRESENTER and cat == "effect"}
             self.assertEqual(revisions, {
-                key: ("blob:" + inventory.CUE_PADDED_PRESENTER if padded else
+                key: ("blob:" + inventory.CUE_REACTION_PRESENTER if reaction else
+                      "blob:" + inventory.CUE_PADDED_PRESENTER if padded else
                       inventory.CUE_DISH_ALIAS_REVISION if dish_alias else
                       inventory.CUE_PREFILTERED_REVISION if prefiltered else
                       inventory.CUE_SMOOTH_REVISION if smooth else

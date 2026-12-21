@@ -616,7 +616,7 @@ func unified_guest_cue_frame():
   if cue=="passage_blocked":
    frame=[["ellipse",p,Vector2(16,13),"fff6d9"],["tail",[p+Vector2(-14,7),p+Vector2(-10,11),p+Vector2(-19,15)],"fff6d9"]]
   check(art.silhouette==frame,"one cream frame and tail with room for "+cue)
-  var expected_asset:String="dirty_table" if cue=="dirty_table_wait" else str(cue)
+  var expected_asset:String=str(cue)
   var expected_ink=["res://assets/ui/guest_cues/prefiltered/"+expected_asset+".res",Rect2(p-Vector2(16,16),Vector2(32,32)),CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,Rect2(Vector2.ZERO,Vector2(384,384)),Vector2(384,384)]
   check(art.cue_probe_motifs.size()==1 and art.cue_probe_motifs[0].slice(0,5)==expected_ink,"one centered mip-filtered motif at the exact original source and destination size for "+cue)
   if art.cue_probe_motifs.size()==1:
@@ -624,7 +624,7 @@ func unified_guest_cue_frame():
    if cue=="dirty_table":
     dirty_dish=indexed.diffuse_texture if indexed is CanvasTexture else null
    elif cue=="dirty_table_wait":
-    check(dirty_dish!=null and indexed is CanvasTexture and is_same(indexed.diffuse_texture,dirty_dish),"both dirty-seat states draw the same original dirty-dish texture")
+    check(dirty_dish!=null and indexed is CanvasTexture and not is_same(indexed.diffuse_texture,dirty_dish),"dissatisfaction uses the combined plate and frown texture")
    art.cue_probe_motifs.clear();art.text_labels.clear();art.bubble(p,cue)
    check(art.cue_probe_motifs.size()==1 and is_same(art.cue_probe_motifs[0][5],indexed),"repeat draw uses the same cached cue texture for "+cue)
   check(art.rendered_dots==0 and art.text_labels.size()<=1 and (art.text_labels.is_empty() or art.text_labels[0]==""),"no duplicate glyph, text or overlaid frame for "+cue)

@@ -163,6 +163,7 @@ MOTION = RENDERING + "cast_motion.gd"
 ATLAS = RENDERING + "furniture_static_atlas.gd"
 HD = RENDERING + "kitchen_hd.gd"
 LIVE_BLOBS = {
+    TRAFFIC: "27d20c72bfc1efb0e7b3f0efae1203fa2fbd9bb0",
     STAFF_RING: "827bf1061e58f4f66aab75e151dfa8ede96c06dd",
     WATER_CABINET_PRESET: "f87d072d23c0d2993a47e567eab6c0ce48b8e325",
     MENU: "ffd2ba9014ae0ce2d46836f29b32dd060b061d2a",
@@ -181,14 +182,14 @@ LIVE_BLOBS = {
     COOKING: "b2d7fdfcf7da6961872f02ca6d2ad686d78ffd9f",
     DINING: "4fba42665195b9ba3212fbd030b2a86229369ca1",
     ATLAS: "9ab5e4e6a26b42c953fe38fb88b80b4601b97665",
-    VIEW: "cff66faaa2af2ad10fda0dace2065b4708379d2c",
+    VIEW: "0530e68f7fcb718cb9d6e6204ceafa9ed56bd1f8",
     FURNITURE: "1e31e9fb648c13717c805edbc00ec15c5b4b0333",
     GROUND: "ad20ca429880cd49b08ce67741772168f04b3547",
     OPENINGS: "20228e8b85b5d810f52b0d535d4339cc08d3b8da",
     HD: "98e8d5a8b75177860f7c793a0925b21e83144eaa",
     CAST: "528c195ffe29d5ba5c7bd7c1ab4d5f85c30f7554",
     MOVING: "a64c5ba2272c1d9ae1cfd459aa444dade981d4f8",
-    NEIGHBORHOOD: "4225530d91ef543f7444affea85bb5671b2bd498",
+    NEIGHBORHOOD: "e5d62da99fbf16c780dd2c9bd73422161f670fb3",
     RENDERING + "record_label.gd": "31bd01451f05cc158699d84485433a87cdc7847e",
     RENDERING + "daybook_layers.gd": "f6785a2396e0e394e69eaf9b50f74e2936b9399e",
 }
@@ -435,6 +436,15 @@ CUE_PADDED_PRESENTER = "e16b5b14058f584d5ccf64601f21a51bc117d0c0"
 CUE_PADDED_COHORT = CUE_DISH_ALIAS_COHORT | {CUE_PRESENTER: CUE_PADDED_PRESENTER}
 
 
+# Retain the large blocked bubble, with a separate plate and frown when overdue.
+CUE_REACTION_PRESENTER = "8432f7204a10247e6952b1863bc467723b7e9b6f"
+CUE_REACTION_COHORT = CUE_PADDED_COHORT | {
+    CUE_PRESENTER: CUE_REACTION_PRESENTER,
+    CUE_DIRECTORY + "dirty_table_wait.svg": "16893e3478ff00a7c9538cfd3b54ba32de1e7211",
+    CUE_DIRECTORY + "prefiltered/dirty_table_wait.res": "4dc493df1e9121aa7e29a00e9b230c84869320be",
+}
+
+
 def cue_sources(root: Path):
     """Select an exact historical or current cue cohort, rejecting mixtures."""
     # One positively identified smooth file is enough to demand every sibling.
@@ -444,6 +454,8 @@ def cue_sources(root: Path):
     except OSError:
         presenter = b""
     presenter_id = _blob_id(presenter)
+    if presenter_id == CUE_REACTION_PRESENTER:
+        return CUE_REACTION_COHORT
     if presenter_id == CUE_PADDED_PRESENTER:
         return CUE_PADDED_COHORT
     if presenter_id == CUE_DISH_ALIAS_PRESENTER:
@@ -481,7 +493,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
     cues = live or any((root / path).is_file() for path in cue_blobs)
     cue_verified = cues
     dish_alias = cue_blobs in (CUE_DISH_ALIAS_COHORT, CUE_PADDED_COHORT)
-    prefiltered = cue_blobs is CUE_PREFILTERED_COHORT or dish_alias
+    prefiltered = cue_blobs in (CUE_PREFILTERED_COHORT, CUE_REACTION_COHORT) or dish_alias
     dirty_present = prefiltered or cue_blobs is CUE_DIRTY_BLOBS or cue_blobs is CUE_SMOOTH_BLOBS
     retro = (root / RETRO_PROVIDER).is_file()
     if retro or live:
@@ -602,7 +614,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
     _add_variants(texts, issues, register, dirty_verified=cue_verified and dirty_present,
                   cue_verified=cue_verified, smooth_cues=cue_blobs is CUE_SMOOTH_BLOBS,
                   prefiltered_cues=prefiltered, dish_alias=dish_alias, live=live,
-                  padded=cue_blobs is CUE_PADDED_COHORT)
+                  padded=cue_blobs in (CUE_PADDED_COHORT, CUE_REACTION_COHORT))
     return tuple(records[key] for key in sorted(records)), tuple(issues)
 
 
@@ -686,7 +698,7 @@ def _add_variants(texts, issues, register, *, dirty_verified=False, cue_verified
                 continue
             if not cue_verified:
                 continue
-            revision = ("blob:" + CUE_PADDED_PRESENTER if padded else
+            revision = ("blob:" + (CUE_PADDED_PRESENTER if dish_alias else CUE_REACTION_PRESENTER) if padded else
                          CUE_DISH_ALIAS_REVISION if dish_alias else
                          CUE_PREFILTERED_REVISION if prefiltered_cues else
                         CUE_SMOOTH_REVISION if smooth_cues else

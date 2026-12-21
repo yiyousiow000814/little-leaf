@@ -7,7 +7,7 @@ const CUES := {
 	"meal_delay_notice": preload("res://assets/ui/guest_cues/prefiltered/meal_delay_notice.res"),
 	"meal_abandoned": preload("res://assets/ui/guest_cues/prefiltered/meal_abandoned.res"),
 	"dirty_table": preload("res://assets/ui/guest_cues/prefiltered/dirty_table.res"),
-	"dirty_table_wait": preload("res://assets/ui/guest_cues/prefiltered/dirty_table.res"),
+	"dirty_table_wait": preload("res://assets/ui/guest_cues/prefiltered/dirty_table_wait.res"),
 }
 
 # Only cue motifs need mip prefiltering. World and shell retain their filter.
