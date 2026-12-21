@@ -10,8 +10,8 @@
     "bin": 35,
     "plant": 300,
     "lamp": 200,
+    "record_player": 200,
     "bookshelf": 200,
-    "rug": 350,
     "divider": 550
   },
   "floors": {

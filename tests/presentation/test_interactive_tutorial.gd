@@ -167,6 +167,11 @@ func web_geometry(name:String,action:Control=null):
  if action!=null:
   var center=action.get_global_rect().get_center()
   stage["point"]=[center.x,center.y]
+  if name=="return":
+   var cancel=game.compact_ui.hud.edit_cancel
+   var cancel_center=cancel.get_global_rect().get_center()
+   check(cancel.is_visible_in_tree() and not action.get_global_rect().has_point(cancel_center),"Web Cancel is separate from Apply")
+   stage["cancel"]=[cancel_center.x,cancel_center.y]
   if name in ["payment","complete"]:
    check(stage.point==web_layout.stages.order.point,"Web "+name+" keeps the same primary center across open and closed saves")
   check(action.is_visible_in_tree() and Rect2(Vector2.ZERO,Vector2(root.size)).has_point(center),"Web "+name+" action is a visible real control")

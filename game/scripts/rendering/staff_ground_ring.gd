@@ -1,6 +1,6 @@
 extends Node2D
 ## Opt-in ground layer. Caller supplies presentation foot anchors, never actor state.
-## Add this layer after rugs and before solids; no gameplay renderer hook is installed.
+## Add this layer after the floor and before solids; no gameplay renderer hook is installed.
 const MAX_RINGS = 64
 # A floor cell has world side1. The circle's OUTER diameter is that side,
 # before the usual ground-plane isometric projection (not the tile diagonal).

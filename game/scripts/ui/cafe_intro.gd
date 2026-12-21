@@ -375,11 +375,9 @@ func begin_loading() -> Label:
 
 func _process(delta):
 	if not active:return
-	# Wind can advance while the game and flight clocks are held at zero.
+	if preparing:return
 	if drift_clouds and not web_active and sky_alpha > 0 and delta > 0 and delta <= 1:
 		cloud_seconds += delta
-		if preparing:cover.queue_redraw()
-	if preparing:return
 	if discard_preparation_delta:
 		discard_preparation_delta = false
 		return

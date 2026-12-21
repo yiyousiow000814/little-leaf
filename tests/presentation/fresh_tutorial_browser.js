@@ -138,8 +138,8 @@ function validateLayout(result) {
     const r = stage.guide;
     assert(Array.isArray(r) && r.length === 4 && r.every(Number.isFinite));
     assert(r[0] >= 0 && r[1] >= 0 && r[2] > 0 && r[3] > 0 && r[0] + r[2] <= VIEWPORT.width && r[1] + r[3] <= VIEWPORT.height);
-    {
-      const p = stage.point;
+    if (name === 'return') assert.notDeepEqual(stage.cancel, stage.point, 'Cancel must be separate from Apply');
+    for (const p of name === 'return' ? [stage.point, stage.cancel] : [stage.point]) {
       assert(Array.isArray(p) && p.length === 2 && p.every(Number.isFinite));
       assert(p[0] >= 0 && p[0] < VIEWPORT.width && p[1] >= 0 && p[1] < VIEWPORT.height);
     }
@@ -541,7 +541,7 @@ async function main() {
     await page.mouse.click(917, 443); // Placement still uses the floor cell.
     await page.keyboard.press('Escape');
     await storeAndReveal('shelf-wall', 930, 395, 110, 700, 664);
-    await page.mouse.click(814, 52); // Cancel the entire edit, not just selection.
+    await page.mouse.click(...stage('return').cancel); // Cancel the entire edit, not just selection.
     await visible('overlap-cancel', [stage('decorate').text], stage('decorate').guide);
     const restored = await waitState('overlap-cancel-saved', s => s.tutorial.step === 3 && s.items_sha256 === beforeDecorate.items_sha256);
     validateProgress(restored, layout, initial);
@@ -620,7 +620,7 @@ async function main() {
     };
     // If the browser starts outside the canvas, tab into it as a player would.
     if (!await canvasFocused()) await press('Tab');
-    for (const [name, tabs] of [['open', 1], ['staff', 3], ['staff_done', 1]]) {
+    for (const [name, tabs] of [['open', 1], ['staff', 2], ['staff_done', 1]]) {
       const current = stage(name);
       for (let i = 0; i < tabs; i++) await press('Tab');
       await visible('keyboard-focus-' + name, [current.text], current.guide);

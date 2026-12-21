@@ -31,6 +31,8 @@ func run():
 		check(player.playback_type==AudioServer.PLAYBACK_TYPE_DEFAULT,"Native BGM keeps its original default playback backend")
 	check(Catalog.selection_ids().size()==21 and Catalog.selection_ids().has("cloverlight-phrasefix-r3"),"Automatic plus20 retained gameplay choices include Cloverlight")
 	check(Catalog.selectable_tracks(Catalog.PREMIUM).size()==13,"All13 marked versions belong to free Premium")
+	var device=game.model._next_item_id
+	check(game.model.place("record_player",5,5),"Buy a record_player")
 	var music_panel=game.compact_ui.music_panel
 	check(is_instance_valid(music_panel.panel) and not music_panel.panel.visible,"Independent Music window exists without opening at startup")
 	var premium_choices=0
@@ -48,7 +50,7 @@ func run():
 	var customers=game.model.customers.duplicate(true);var items=game.model.items.duplicate(true)
 	for id in Catalog.selection_ids():
 		persist_theme(id)
-		music_panel.show();music_panel.sync()
+		music_panel.show(device);music_panel.sync()
 		var selected_button=music_panel.automatic_button if id==Catalog.AUTOMATIC else music_panel.rows[id].button
 		check(selected_button.button_pressed,"Independent window syncs exact saved ID "+id)
 		music_panel.dismiss()

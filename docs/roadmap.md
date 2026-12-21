@@ -6,6 +6,8 @@
 
 [十一领域验收](#area-review) · [持续新增人物与登场顺序](#resident-cycle) · [图鉴](#content-atlas) · [开发进度与证据](#freeze-proof) · [无缝进场](#seamless-entry) · [进场逐版分配](#entry-steps) · [到店与脏桌](#arrival-policy) · [世界美术八领域](#world-art) · [逐版街景](#world-steps)
 
+**营业联测**　[#700](https://github.com/yiyousiow000814/little-leaf/pull/700) 以 0.1.11 为基线，联测 [黑胶唱片柜和地毯退役](https://github.com/yiyousiow000814/little-leaf/issues/694)、[Daybook 转向预加载](https://github.com/yiyousiow000814/little-leaf/pull/695) 和 [桌面及网页完整营业](https://github.com/yiyousiow000814/little-leaf/issues/693)。[复验记录](testing/cafe-service-700.md)。唱片柜发版未定，未发布。
+
 **0.1.11 共享工位与清台**　[#697](https://github.com/yiyousiow000814/little-leaf/pull/697) 调整员工共用工位的站姿，客人离开且桌面擦净后，在下一次营业更新时释放座位。同步核对引擎和几何测试。合并状态见链接，未发布。
 
 **0.1.11 烘焙贴图黑边**　[#698](https://github.com/yiyousiow000814/little-leaf/pull/698) 家具和外景贴图在烘焙后补齐透明边缘颜色。收杯特效按帧处理，保留抗锯齿和阴影。原生测试检查补边及导入设置。合并状态见链接。

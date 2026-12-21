@@ -30,6 +30,120 @@ var _bank := Frames.new()
 var _facings := {}
 
 
+# One scene-owned job, for one known entry orientation. Nothing on the worker
+# refers to the scene, GPU, texture bank, service state, or another worker.
+class EntryDecode:
+	var facing: int
+	var pack: Dictionary
+	var pages: Array[Frames.DecodedPage] = []
+
+	func run(path: String, digest: String) -> void:
+		if not FileAccess.file_exists(path):
+			return
+		var bytes := FileAccess.get_file_as_bytes(path)
+		var checksum := HashingContext.new()
+		if checksum.start(HashingContext.HASH_SHA256) != OK or checksum.update(bytes) != OK or checksum.finish().hex_encode() != digest:
+			return
+		var data = bytes_to_var(bytes)
+		if not data is Dictionary or data.get("format") != 1 or not data.get("pages") is Array:
+			return
+		if data.pages.is_empty() or data.pages.size() > 64:
+			return
+		var total := 0
+		for source in data.pages:
+			if not source is Dictionary or not source.get("png") is PackedByteArray:
+				return
+			var size := Frames.page_size(source.png)
+			total += size.x * size.y
+			if size == Vector2i.ZERO or total > Frames.MAX_PIXELS:
+				return
+			var page := Frames.DecodedPage.new()
+			page.rgba = Frames.decode_rgba(source.png, size)
+			if page.rgba == null:
+				return
+			page.alpha = page.rgba.duplicate()
+			page.alpha.convert(Image.FORMAT_LA8)
+			pages.append(page)
+		# Publish last. The owner reads nothing until the pool task is joined.
+		pack = data
+
+
+var _threaded := OS.has_feature("threads")
+var _wanted := -1
+var _attempted := -1
+var _task := -1
+var _job: EntryDecode
+var _retiring := false
+
+
+var _model_id := 0
+var _revision := -1
+
+
+func observe_layout(model) -> void:
+	if not _threaded:return
+	# Restore may replace the model without changing its numeric revision.
+	var identity: int = model.get_instance_id()
+	if identity != _model_id or model.revision != _revision:
+		_model_id = identity
+		_revision = model.revision
+		observe_facing(model.checkout_register().get("rot",-1))
+	elif _retiring:
+		poll_rotation()
+
+
+func observe_facing(facing: int) -> void:
+	if not _threaded or _wanted == facing:
+		return
+	_wanted = facing
+	_attempted = -1
+	poll_rotation()
+
+
+func poll_rotation() -> void:
+	_retiring = false
+	if _task >= 0:
+		if _job.facing == _wanted:
+			return
+		if not WorkerThreadPool.is_task_completed(_task):
+			_retiring = true
+			return
+		_join()
+	if _wanted < 0 or _wanted >= ENTRY_SHA.size() or _facings.has(_wanted) or _attempted == _wanted:
+		return
+	_attempted = _wanted
+	_job = EntryDecode.new()
+	_job.facing = _wanted
+	_task = WorkerThreadPool.add_task(_job.run.bind(FX + "entry-t%d.frames" % _wanted, ENTRY_SHA[_wanted]), false, "Daybook entry decode")
+	if _task < 0:
+		_job = null
+
+
+func _join() -> EntryDecode:
+	if _task < 0:
+		return null
+	var complete := WorkerThreadPool.wait_for_task_completion(_task) == OK
+	var result := _job
+	_task = -1
+	_job = null
+	return result if complete else null
+
+
+func close() -> void:
+	_wanted = -1
+	_retiring = false
+	_join()
+
+
+func warm_standby(facing: int) -> void:
+	if _facings.has(facing):return
+	if _threaded:
+		observe_facing(facing)
+		# A stance needs no texture. Only the first visible exchange may wait.
+		if _task >= 0 and not WorkerThreadPool.is_task_completed(_task):return
+	prepare(facing)
+
+
 func _append(path: String, digest: String, id: String) -> bool:
 	if _bank.assets.has(id):
 		return true
@@ -47,7 +161,14 @@ func prepare(facing: int) -> bool:
 	if not _append(FX + "exchange.frames", EXCHANGE_SHA, EXCHANGE):
 		return false
 	var key := "daybook_fx/entry/t%d" % facing
-	if not _append(FX + "entry-t%d.frames" % facing, ENTRY_SHA[facing], key):
+	var installed := false
+	if _task >= 0 and _job.facing == facing:
+		var decoded := _join()
+		if decoded != null and not decoded.pack.is_empty():
+			installed = _bank.install_decoded(decoded.pack, decoded.pages) and _bank.assets.has(key)
+	# No worker, stale orientation, pool failure or failed validation: retain
+	# the original synchronous loader and its atomic rollback semantics.
+	if not installed and not _append(FX + "entry-t%d.frames" % facing, ENTRY_SHA[facing], key):
 		return false
 	var exchange = _bank.assets[EXCHANGE].directions[facing].exchange
 	var tail = _bank.assets[key].directions[facing].entry

@@ -201,6 +201,16 @@ func visible_target(screen:Vector2)->Dictionary:
 func pick_furniture(screen:Vector2)->int:
 	return int(visible_target(screen).get("item",-1))
 
+func _music_target(screen:Vector2)->int:
+	if not manual_cleanup.allowed() or game.compact_ui==null:return -1
+	if not _point_in_view(screen) or _over_ui(screen) or game.illustration.objects_hidden():return -1
+	for item in game.model.items:
+		if item.kind=="record_player":
+			var id=dining_hit.pick(game,screen)
+			if id>=0 and game.model.get_item(id).get("kind","")=="record_player":return id
+			break
+	return -1
+
 func _begin_left(screen: Vector2, device: int = 0):
 	if _left_down: return
 	_pointer_device = device
@@ -215,7 +225,9 @@ func _begin_left(screen: Vector2, device: int = 0):
 	_press_parcel_id = ""
 	_grab_offset = Vector2.ZERO
 	_gesture = "pending"
-	if not game.editing:manual_cleanup.begin(screen)
+	if not game.editing:
+		manual_cleanup.begin(screen)
+		_press_item_id=_music_target(screen)
 	if game.editing and _press_kind == "":
 		_press_item_id = pick_furniture(screen)
 	if game.editing and _press_kind == "" and _press_selected_id < 0 and _press_item_id < 0:
@@ -280,6 +292,8 @@ func _release_left(screen: Vector2):
 	if not _left_down: return
 	if _gesture == "pending" and not game.editing and not _press_editing:
 		cleanup_queued=manual_cleanup.release(screen)
+		if not cleanup_queued and _press_item_id>=0 and _music_target(screen)==_press_item_id:
+			game.compact_ui.music_panel.show(_press_item_id)
 	elif _gesture == "drag":
 		if drag_valid: _commit_preview()
 	elif _gesture == "pending" and game.editing and _press_editing and _press_parcel_id != "" and _point_in_view(screen) and not _over_ui(screen):

@@ -49,12 +49,17 @@ func exposed_seat():
   game._rebuild_furniture();refresh();view.update_projection()
   var seat=m.get_item(m.dining_set_for(first).seat_id)
   var scale=(view.iso(0,0)-view.iso(0,0,18)).y/18.0
-  # The HD seat is pulled out from the cell pivot, even while unoccupied.
+  # Probe the visible oak cushion at its 0.05-tile rest offset.
   var pivot=view.iso(seat.x+.5,seat.z+.5)
-  var center=pivot+[Vector2(-7,-11),Vector2(-7,-19),Vector2(7,-19),Vector2(7,-11)][turn]*scale
+  var center=pivot+[Vector2(-4,-13),Vector2(-4,-17),Vector2(4,-17),Vector2(4,-13)][turn]*scale
   for delta in [Vector2(-7,0),Vector2(7,0),Vector2(0,-3),Vector2(0,0)]:
    check_seat_hit(center+delta*scale,first,"seat %d %s"%[turn,delta])
-  var rail=[Vector2(-13,-24),Vector2(-14,-35),Vector2(14,-35),Vector2(13,-24)][turn]
+  if turn in [1,2]:
+   # The old outer edge is now transparent. Leave the exposed floor clickable.
+   var side=-1 if turn==1 else 1
+   for point in [Vector2(side*14,-19),Vector2(side*7,-22)]:
+    check_seat_hit(pivot+point*scale,-1,"clear beside seat %d %s"%[turn,point])
+  var rail=[Vector2(-10,-26),Vector2(-11,-33),Vector2(11,-33),Vector2(10,-26)][turn]
   check_seat_hit(pivot+rail*scale,first,"back rail %d"%turn)
   check_seat_hit(pivot+Vector2(0,-48)*scale,-1,"clear above chair %d"%turn)
  game._cancel_selection()
@@ -87,7 +92,7 @@ func run():
   if kind=="plant" or kinds.is_empty():await capture("selected-"+kind)
   # Grab visible material, not the shadow between legs. The drag target
   # still uses the game grid and the original pointer-to-anchor offset.
-  var lift=0 if item.kind=="rug" else 18
+  var lift=18
   var point=game.illustration.iso(item.x+.5,item.z+.5,lift)
   game.interaction._begin_left(point);game.interaction._move_left(point+Vector2(18,0))
   point=game.illustration.iso(7.5,5.5,lift);game.interaction.refresh(point)

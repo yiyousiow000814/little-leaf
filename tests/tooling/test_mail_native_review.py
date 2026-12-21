@@ -69,13 +69,15 @@ class MailNativeReviewTests(unittest.TestCase):
         # Godot 4.6.3 headless: Toolbar Help 2348, Mail 17/75/149, tutorial 357.
         # Prior compact UI SHA256 a034e155c24a2382724ab44a41c45a7e5f2854ca510289f9541bc9d3e98cdfd8.
         # The original Mail capture remains pinned below.
-        # Web entrance #644 changes only presentation in both shells.
+        # #700 retains the browser codec in both shells, including record player saves.
         # Keep the historical capture frozen and verify its successors separately.
         current_layout = {
-            "platform/web/little_leaf_crazygames_shell.html": "7a57031c7898d282a73ac8cf33acdf4f39c2622ae158c93525b21d8bf4787ff6",
-            "platform/web/little_leaf_shell.html": "510faceb001b52e7a7c7ddd128659b9a048274a42d0fbad8db0a5e3390c8c29f",
-            "game/scripts/ui/cafe_compact_ui.gd": "0f774860833b954c8f6a3fed721c7f108424ecdd79889595fbc8efc443decf20",
-            "game/scripts/ui/cafe_support_mail.gd": "1e27279ee34311559260b947a75dd7bad122e008f3415ee804714da0062ae56c",
+            "platform/firebase/support_mail_contract.mjs": "c96508553dd6b88111dcedf94b485012233ceaf9987d8ce255c4bb0684517c88",
+            "platform/web/little_leaf_vault.js": "2b533c0d3877a232bf6c659e22898f3016163cca24871955a7e1f1ad6233b132",
+            "platform/web/little_leaf_crazygames_shell.html": "23498c60bb5677d8e3d8bb7dd4f5c82bda1d021d6b349eda5a4096427449c4a0",
+            "platform/web/little_leaf_shell.html": "4985fa558bbe5645bc367418c6d166feb60fdf72e6b324d4db001af3e2c464e1",
+            "game/scripts/ui/cafe_compact_ui.gd": "a4a527ab4b185d4a34f771e7206ad339062c7c11e42e4fdd3eaa2fa9c50a49ca",
+            "game/scripts/ui/cafe_support_mail.gd": "415decdfed68dd98cfc546513c297dc3535e022bd911e0156d771f4900794d9c",
             # #697 retired counter removed from grants, preview still gated. Mail UI 149.
             review.FIXTURE: "55ef33fceada9021f33881e046a056c08ab7a66fa8aea252ed2561874ff27da7",
         }

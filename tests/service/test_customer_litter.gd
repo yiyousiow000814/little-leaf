@@ -28,7 +28,7 @@ class Fixture extends RefCounted:
 	func _staff_walkable(cell):
 		if cell.x<1 or not model.is_floor_owned(cell):return false
 		var item=model.item_at(cell.x,cell.y)
-		return item.is_empty() or item.kind=="rug"
+		return item.is_empty()
 	func _is_station_workface(cell):
 		for item in model.items:
 			if item.kind=="bin" and model.bin_service_cells(item).has(cell):return true
@@ -299,14 +299,13 @@ func test_observation_parity(codec):
 	var actual=empty_floor()
 	var oracle=empty_floor()
 	oracle.floor_tasks=LegacyObservation.new(oracle)
-	# Several distinct source tiles in one callback, including a rug-only floor,
+	# Several distinct source tiles in one callback, including an open floor tile,
 	# actual bin service sides, kitchen fringe and a held crossing.
 	for world in [actual,oracle]:
 		world.model.items.assign([
 			{"id":201,"kind":"bin","x":2,"z":2,"rot":2},
 			{"id":202,"kind":"bin","x":8,"z":5,"rot":1},
 			{"id":203,"kind":"stove","x":7,"z":1,"rot":0},
-			{"id":204,"kind":"rug","x":4,"z":6,"rot":0},
 			{"id":205,"kind":"register","x":10,"z":4,"rot":0},
 		])
 		world.model.built_walls.append({"id":210,"axis":"z","x":5,"z":4,"height":"full","material":"sage_panels"})
@@ -331,7 +330,7 @@ func test_observation_parity(codec):
 	crossing[0]=Vector2(4.5,6.5)
 	_observe_parity_step(actual,oracle,crossing,"second eligible crossing")
 	crossing[0]=Vector2(5.5,6.5)
-	_observe_parity_step(actual,oracle,crossing,"real drop on rug")
+	_observe_parity_step(actual,oracle,crossing,"real drop on floor")
 	check(actual.floor_tasks.messes.size()==1 and actual.floor_tasks.walks[1].dropped,"parity scenario reaches original deterministic drop")
 	for world in [actual,oracle]:
 		var round_trip=codec.decode(JSON.parse_string(JSON.stringify(codec.encode(world.floor_tasks.snapshot()))))
@@ -378,14 +377,12 @@ func _observe_parity_step(actual,oracle,positions:Array,label:String):
 
 func test_observed_bin_side_geometry():
 	var bin={"id":201,"kind":"bin","x":4,"z":5,"rot":0}
-	var rug={"id":202,"kind":"rug","x":4,"z":6,"rot":0}
 	var solid={"id":203,"kind":"table","x":4,"z":6,"rot":0}
 	for row in [
 		{"label":"wall cuts off bin side","items":[bin],"wall":true,"door":false,"bin_side":false,"steps":1},
 		{"label":"door restores bin side","items":[bin],"wall":true,"door":true,"bin_side":true,"steps":0},
-		{"label":"a rug alone does not obstruct bin side","items":[bin,rug],"wall":false,"door":false,"bin_side":true,"steps":0},
-		{"label":"first rug permits the walk but second solid obstructs bin side","items":[bin,rug,solid],"wall":false,"door":false,"bin_side":false,"steps":1},
-		{"label":"first solid blocks the walk before later rug","items":[bin,solid,rug],"wall":false,"door":false,"bin_side":false,"steps":0},
+		{"label":"open floor does not obstruct bin side","items":[bin],"wall":false,"door":false,"bin_side":true,"steps":0},
+		{"label":"solid furniture blocks the walk","items":[bin,solid],"wall":false,"door":false,"bin_side":false,"steps":0},
 	]:
 		var actual=empty_floor()
 		var oracle=empty_floor()

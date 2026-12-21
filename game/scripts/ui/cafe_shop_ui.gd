@@ -8,7 +8,7 @@ const GroundArt=preload("res://scripts/rendering/illustrated_ground.gd")
 # A 44px preview, two 6px gaps, text/price and the original card gutters.
 const COMPACT_CARD_WIDTH=202.0
 const COMPACT_CARD_HEIGHT=58.0
-const DECOR_THUMBNAILS=["plant","lamp","bookshelf","rug","divider"]
+const DECOR_THUMBNAILS=["record_player","plant","lamp","bookshelf","divider"]
 var owner_ref:WeakRef
 var ui:
  get:return owner_ref.get_ref()
@@ -150,7 +150,7 @@ func _fit_thumbnail(kind:String,art:Node2D,slot_size:Vector2):
   art.scale=Vector2.ONE*.78*ratio;art.position=Vector2((slot_size.x-77*ratio)/2,3*ratio);return
  # The established static-art bounds include the original AA fringe. Convert
  # through Illustration's unchanged icon transform, then uniformly fit them.
- var source:Rect2=Rect2(-22,-82,62,92) if kind=="bookshelf" else ThumbnailAtlas.PART_BOUNDS[kind]
+ var source:Rect2=Rect2(-22,-82,62,92) if kind=="bookshelf" else (Illustration.FurnitureArt.FurnitureFrames.RECORD_PLAYER_BOUNDS if kind=="record_player" else ThumbnailAtlas.PART_BOUNDS[kind])
  var icon_bounds=Rect2(Vector2(49,57)+source.position*.8,source.size*.8)
  var padded=Rect2(8,4,slot_size.x-16,slot_size.y-8)
  var factor=minf(padded.size.x/icon_bounds.size.x,padded.size.y/icon_bounds.size.y)
@@ -329,7 +329,7 @@ func _setup_tiles():
  walls_heading_icon=game.build_tools.WallIcon.new();walls_heading_icon.mouse_filter=Control.MOUSE_FILTER_IGNORE;walls_heading_icon.size=Vector2(84,54);walls_heading_icon.scale=Vector2.ONE*.38;walls_heading_icon.position=Vector2(5,10);tiles_heading.add_child(walls_heading_icon);walls_heading_icon.hide()
  tiles_title=ui.hud._label(tiles_heading,"Tiles",16,ui.hud.CREAM);tiles_title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;tiles_title.clip_text=false
  hide_objects_button=_nav("Hide objects",toggle_objects);hide_objects_button.name="HideObjects";hide_objects_button.toggle_mode=true;hide_objects_button.hide()
- hide_objects_button.accessibility_description="Temporarily hide café furniture, rugs, walls, doors and windows to inspect the floor. Ground, outdoor scenery and plot boundaries stay visible. Hidden objects cannot be selected."
+ hide_objects_button.accessibility_description="Temporarily hide café furniture, walls, doors and windows to inspect the floor. Ground, outdoor scenery and plot boundaries stay visible. Hidden objects cannot be selected."
  hide_objects_button.tooltip_text=hide_objects_button.accessibility_description
  _sync_build_page()
 func _draw_tiles_back():

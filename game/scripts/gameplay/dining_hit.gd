@@ -84,7 +84,7 @@ func append_furniture_layers(view,entities:Array,entry:Dictionary,meal_offset:Ve
 		view.append_furniture_layers(entities,entry,meal_offset)
 		return
 	var item_depth=float(entry.x+entry.z)+1+meal_offset.x+meal_offset.y
-	entities.append({"depth":-100 if entry.kind=="rug" else item_depth,"type":"item","entry":entry,"meal_offset":meal_offset})
+	entities.append({"depth":item_depth,"type":"item","entry":entry,"meal_offset":meal_offset})
 	if entry.kind in ["chair","bench"]:
 		var r=view._chair_rotation(entry)
 		entities.append({"depth":item_depth+(.38 if r in [0,3] else -.38),"type":"chair_back","entry":entry,"rot":r,"meal_offset":meal_offset})

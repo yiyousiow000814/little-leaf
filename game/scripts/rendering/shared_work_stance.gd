@@ -26,7 +26,7 @@ static func local_clearance(entry: Dictionary, model, current: Vector2) -> Array
   var bounds=Rect2(model.furniture_bounds(item))
   if bounds.position.x > high.x or bounds.position.y > high.y or bounds.end.x < low.x or bounds.end.y < low.y:
    continue
-  if item.kind != "rug" and (not entry.has("table_geometry") or int(item.id) != int(entry.target_id)):
+  if (not entry.has("table_geometry") or int(item.id) != int(entry.target_id)):
    local.append(item)
  return local
 

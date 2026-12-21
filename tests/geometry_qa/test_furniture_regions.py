@@ -5,6 +5,12 @@ from tools.geometry_qa.registry import Asset, FURNITURE_ATLAS
 
 
 class FurnitureRegions(unittest.TestCase):
+    def test_removed_rug_slots_must_stay_empty(self):
+        for turn in range(4):
+            key = f"reserved_floor/{turn}"
+            self.assertTrue(regions.guarded(key, [0, 0, 240, 136], [0, 0, 0, 0]))
+            self.assertFalse(regions.guarded(key, [0, 0, 240, 136], [1, 1, 1, 1]))
+
     def test_future_turns_require_real_producer(self):
         props = dict(parent="atlas:furniture", coordinate_space="furniture-art-local",
                      visual_bounds=dict(representation="declared atlas crop", rect=[0, 0, 3, 2]),

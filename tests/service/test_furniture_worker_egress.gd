@@ -35,7 +35,7 @@ func model_cases():
  unchanged(m,before,"body refusal")
  check(not m.place("plant",4,3,0,[Vector2(3.8,3.5)]),"body radius extends beyond worker cell")
  unchanged(m,before,"body-radius refusal")
- check(m.place("rug",3,3,0,[center]),"walkable rug may remain under a worker")
+ check(not m.place("rug",3,3,0,[center]),"retired rug cannot be purchased")
  m=blank();check(m.place("plant",6,3),"move source places");var id=int(m.items[-1].id);before=state(m)
  check(not m.move(id,3,3,0,[center]),"move refuses actual body")
  unchanged(m,before,"move refusal")

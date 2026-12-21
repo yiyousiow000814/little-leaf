@@ -180,17 +180,14 @@ func _ground_picking() -> Dictionary:
 	art.tile = Vector2(39, 19.5)
 	context.model.items.assign([
 		{"id": 11, "kind": "table", "x": 1, "z": 3, "rot": 1},
-		{"id": 90, "kind": "rug", "x": 2, "z": 3},
 		{"id": 12, "kind": "chair", "x": 2, "z": 3, "rot": 1},
-		{"id": 20, "kind": "rug", "x": 0, "z": 0},
-		{"id": 21, "kind": "rug", "x": 0, "z": 0},
 	])
 	context.model.dining_sets.append({"table_id": 11, "seat_id": 12, "variant": "oak_single"})
 	var interaction = Interaction.new(context)
 	var pointers = [Vector2(251.75, 522.375), Vector2(261.5, 527.25), Vector2(300.5, 546.75),
 		Vector2(295.625, 427.3125), Vector2(305.375, 432.1875),
 		Vector2(305.375, 524.8125), Vector2(300.5, 527.25),
-		# Keep all edge probes, plus solid table, paired seat and front rug.
+		# Keep all edge probes, plus solid table, paired seat and bare floor.
 		Vector2(242, 490.5), Vector2(281, 519), Vector2(320, 439.5)]
 	var cells = []
 	var items = []

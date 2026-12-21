@@ -44,7 +44,10 @@ def square_pair(row):
     seat = diamond(DINING["chair_half_axes"], DINING["seat"], turn, DINING["chair_top_local"])
     if top["style"] == "basic":
         if row["seat_basis"] == "chair":
-            ox, oy = [(-5.07, 2.535), (-5.07, -2.535), (5.07, -2.535), (5.07, 2.535)][turn]
+            # The oak cushion rests .05 tile behind the pivot, independent
+            # of the guest's .13-tile stance offset and the .15-tile pull.
+            x, z = rotate_bench((0, .05), turn)
+            ox, oy = (x-z)*axes[0], (x+z)*axes[1]
             seat = [[ox-24, oy-31], [ox+24, oy+17], [768, 768]]
         else:
             seat = [[(x-z)*34, (x+z)*17-19] for x,z in

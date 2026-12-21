@@ -136,13 +136,14 @@ if "--table-only" not in __import__("sys").argv:
   under=base[a:a+top]
   alpha=rect[:,:,3:4]
   add=(1-alpha)*under[:,:,3:4]
-  # Project the rounded hip contact into the cushion plane. A horizontal
-  # cut left a straight line through the guest's shoe during the side step.
+  # Only the front lip hides the far leg. The moving step is covered
+  # separately in illustrated_cafe.gd, never across the settled coat.
   x=(np.arange(front.shape[1])+.5)/16-24
   if turn==3:x=-x
-  u=(x-.14*39)/10.0
-  rim=9+14.75+.14*19.5-3.45*np.sqrt(np.maximum(0,1-u*u))
-  rim+=np.maximum(0,abs(u)-.65)*6
+  # Seated pose minus rig stance plus the oak sprite rest offset (tiles).
+  contact=.14-.13+.05
+  u=(x-contact*39)/12.75
+  rim=9+14.75+contact*19.5-4.4*np.sqrt(np.maximum(0,1-u*u))
   coverage=np.clip((rim[None,:]-(np.arange(top)[:,None]+.5)/16)*3+.5,0,1)
   add*=coverage[:,:,None]
   add[under[:,:,3:4]<.46]=0

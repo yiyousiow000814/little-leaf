@@ -62,6 +62,15 @@
     "basic": "lamp",
     "reference": "lamp"
   },
+  "record_player": {
+    "category": "decoration",
+    "market": "household",
+    "unit": "unit",
+    "method": "comparable",
+    "essential": false,
+    "basic": "record_player",
+    "reference": "lamp"
+  },
   "bookshelf": {
     "category": "decoration",
     "market": "household",
@@ -70,15 +79,6 @@
     "essential": false,
     "basic": "bookshelf",
     "reference": "bookshelf"
-  },
-  "rug": {
-    "category": "decoration",
-    "market": "household",
-    "unit": "unit",
-    "method": "comparable",
-    "essential": false,
-    "basic": "rug",
-    "reference": "rug"
   },
   "divider": {
     "category": "decoration",

@@ -66,33 +66,30 @@ func spawn(cell:Vector2i,kind:String,guest_id=-1,path_step=0)->int:
  messes[id]=entry;next_id+=1
  return id
 func _build_walk_policy()->Dictionary:
- var first_solid={};var any_solid={};var kitchens={};var registers={};var bins={}
+ var solids={};var kitchens={};var registers={};var bins={}
  for item in game.model.items:
   var base=Vector2i(int(item.x),int(item.z));var kind=game.model.service_kind(item.kind)
-  # Walkability respects the first item (including a rug); bin-side clearance
-  # rejects any solid, even if it follows a rug on the same historical tile.
   for tile in game.model.furniture_cells(item):
-   if not first_solid.has(tile):first_solid[tile]=kind!="rug"
-   if kind!="rug":any_solid[tile]=true
+   solids[tile]=true
    if kind in KITCHEN_KINDS:kitchens[tile]=true
   if kind=="register":
    var face=game.model.workface_cell(item)
    registers[face]=true;registers[base*2-face]=true
   elif kind=="bin" and game.model.is_floor_owned(base):bins[base]=true
- return {"first_solid":first_solid,"any_solid":any_solid,"kitchens":kitchens,"registers":registers,"bins":bins}
+ return {"solids":solids,"kitchens":kitchens,"registers":registers,"bins":bins}
 
 func _walk_litter_allowed(cell:Vector2i)->bool:
  if cell.x<1 or not game.model.is_floor_owned(cell):return false
  for zone in litter_exclusions:
   if zone.has_point(cell):return false
  if _walk_policy==null:_walk_policy=_build_walk_policy()
- if _walk_policy.first_solid.get(cell,false) or _walk_policy.registers.has(cell):return false
+ if _walk_policy.solids.has(cell) or _walk_policy.registers.has(cell):return false
  # The 3×3 kitchen exclusion already contains both possible kitchen faces.
  if not _walk_policy.kitchens.is_empty():
   for z in range(-1,2):
    for x in range(-1,2):
     if _walk_policy.kitchens.has(cell+Vector2i(x,z)):return false
- if not _walk_policy.bins.is_empty() and not _walk_policy.any_solid.has(cell):
+ if not _walk_policy.bins.is_empty():
   # Only an adjacent, owned bin can have this tile as an open service face.
   for step in [Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT]:
    var base=cell+step

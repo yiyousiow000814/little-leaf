@@ -173,7 +173,7 @@ func _checkout_guest_error(guest:Dictionary,item_map:Dictionary,source_version:i
 		if guest.checkout_cell.x<1 or guest.checkout_cell.y<0 or guest.checkout_cell.x>=18 or guest.checkout_cell.y>=18:return "Checkout claim is not indoor floor"
 		if guest.checkout_cell in [Vector2i(0,5),Vector2i(1,5)]:return "Checkout claim occupies a door landing"
 		for item in item_map.values():
-			if item.kind!="rug" and Vector2i(int(item.x),int(item.z))==guest.checkout_cell:return "Checkout claim is blocked by furniture"
+			if Vector2i(int(item.x),int(item.z))==guest.checkout_cell:return "Checkout claim is blocked by furniture"
 	var position=Vector2(float(guest.x),float(guest.z))
 	if guest.phase=="checkout_wait":
 		if guest.seated:
@@ -356,7 +356,7 @@ func validate(raw,items:Array,cooks:int,phases:Array,source_version:int=10,staff
 				var delta=guest.egress_cell-seat_cell
 				if absi(delta.x)+absi(delta.y)!=1 or guest.egress_cell==Vector2i(int(table.x),int(table.z)):return _fail("Chair exit must be left, right or back")
 				for item in items:
-					if str(item.kind)!="rug" and guest.egress_cell==Vector2i(int(item.x),int(item.z)):return _fail("Chair exit is blocked by furniture")
+					if guest.egress_cell==Vector2i(int(item.x),int(item.z)):return _fail("Chair exit is blocked by furniture")
 				var landing=Vector2(guest.egress_cell)+Vector2(.5,.5)
 				if guest.route.is_empty() or guest.route[0].distance_to(landing)>.0001:return _fail("Chair departure lost its reserved landing")
 				if absf(position.distance_to(center)+position.distance_to(landing)-1.0)>.0001 or absf(float(guest.dismount_progress)-position.distance_to(center))>.0001:return _fail("Chair departure position disagrees with progress")

@@ -11,7 +11,7 @@ REFERENCE = "docs/development/geometry-qa.md#packed-furniture-regions"
 OBSERVER = "tests/geometry_qa/capture_furniture_regions.gd"
 # Empty legacy slots remain packed for layout stability. Oak uses standalone frames.
 HIDDEN = {"stove_controls/1", "stove_controls/2", "table_body/0"} | {
-    f"{kind}/{turn}" for kind in ("counter", "bookshelf") for turn in range(4)
+    f"{kind}/{turn}" for kind in ("counter", "bookshelf", "reserved_floor") for turn in range(4)
 }
 
 

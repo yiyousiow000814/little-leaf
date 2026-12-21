@@ -1305,7 +1305,6 @@ var guest_rows := []
 var guest_fields := []
 var index_hits := 0
 var index_builds := 0
-var has_rugs := false
 
 func _index_presentation_items(cells: Variant = null) -> Dictionary:
 	if (not bundled and frame_library == null) or game.editing:
@@ -1330,10 +1329,8 @@ func _index_presentation_items(cells: Variant = null) -> Dictionary:
 		item_index = super._index_presentation_items(chair_cells)
 		item_rows = items.duplicate()
 		item_fields.clear()
-		has_rugs = false
 		for item in items:
 			item_fields.append([item.id,item.kind,item.x,item.z])
-			has_rugs = has_rugs or item.kind == "rug"
 	if cells != null:
 		cells.merge(chair_cells)
 	return item_index
@@ -1365,10 +1362,6 @@ func _begin_drawing_lookups() -> void:
 	_drawing_guest_rows = guest_index
 	_presentation_item_rows = _index_presentation_items()
 	_drawing_chair_cells = chair_cells
-
-func _draw_ground_rugs(items: Array):
-	if (not bundled and frame_library == null) or game.editing or has_rugs or (game.interaction != null and game.interaction.preview_active):
-		super._draw_ground_rugs(items)
 
 # Only the latest unchanged dry geometry is reusable. Slot movement does
 # not invalidate a batch. Its model-owned ground shape stays authoritative.
@@ -1568,7 +1561,7 @@ func _sync_frame_inventory(incremental:bool=false):
 		var asset = frame_library.assets.get(kind)
 		if asset == null or model._catalog_slot(kind) < 0 or asset.footprint != model.furniture_size(kind):continue
 		# Dining sets, ground and counters have additional physical passes.
-		if kind in ["rug","chair","bench","table","register"]:continue
+		if kind in ["chair","bench","table","register"]:continue
 		var turn := posmod(int(entry.get("rot",0)),4)
 		var layers := []
 		super.append_furniture_layers(layers,entry,Vector2.ZERO)
@@ -2178,7 +2171,6 @@ func _install_world():
 	Neighborhood.draw_props(self,_bus_gap,_bus_gap)
 	canvas_stream.cursor=20000
 	ground_art.draw_floor(self)
-	_draw_ground_rugs(game.model.items)
 	canvas_stream.cursor=60000
 	for opening in world_queries.apertures:OpeningArt.threshold(self,opening)
 	_scenery_tree(Vector2(13.5,-.5),1.10)
@@ -2192,7 +2184,6 @@ func _install_world():
 	world_rows.append({"depth":26.90,"type":"scenery_tree","entry":{"id":-1},"position":Vector2(14.95,11.95),"scale":.78,"variant":"oak"})
 	world_rows.append_array(_wall_manifest_entries)
 	for entry in game.model.items:
-		if entry.kind=="rug":continue
 		var parts=[]
 		append_furniture_layers(parts,entry,_meal_chair_offset(entry))
 		furniture_rows[entry.id]=parts
@@ -2235,14 +2226,8 @@ func _find_changes():
 		var id=entry.id
 		remaining.erase(id)
 		if layout_items.get(id)==entry and is_same(item_index.get(id),entry):continue
-		if entry.kind=="rug" or layout_items.get(id,{}).get("kind")=="rug":
-			_drop_world()
-			return
 		changed_items[id]=entry
 	for id in remaining:
-		if remaining[id].kind=="rug":
-			_drop_world()
-			return
 		changed_items[id]=null
 
 func _insert_row(row:Dictionary, prior_order:int=-1)->bool:

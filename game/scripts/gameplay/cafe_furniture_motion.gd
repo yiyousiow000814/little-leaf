@@ -176,8 +176,7 @@ static func geometry_error(model,guests:Array,layout:Array,walls:Array,ownership
  var by_id={};var solids={}
  for item in layout:
   by_id[int(item.id)]=item
-  if str(item.kind)!="rug":
-   for tile in model.furniture_cells(item):solids[tile]=int(item.id)
+  for tile in model.furniture_cells(item):solids[tile]=int(item.id)
  for guest in guests:
   if not active(guest):continue
   var mobility:Dictionary=guest.mobility;var route:Array=mobility.get("route",[])

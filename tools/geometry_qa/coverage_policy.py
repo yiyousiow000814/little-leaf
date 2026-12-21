@@ -58,7 +58,7 @@ SPATIAL_CASES.update({
     ("floor:warm_oak", "GEO20"): (
         MODEL, "routes/closed_partition",
         tuple(f"routes/{case}" for case in (
-            "surface", "detour", "blocked_target", "rug_target", "outside_target",
+            "surface", "detour", "blocked_target", "floor_target", "outside_target",
             "closed_partition", "open_partition",
         )),
     ),
@@ -78,8 +78,8 @@ for kind in SINGLE_TILES:
     for rule, fields in TILE_CASES.items():
         key = (f"furniture:{kind}", rule)
         anchor = "tile/plant/0/preview" if rule == "GEO16" else "clearance/plant_body_clear"
-        if kind == "rug" and rule == "GEO18":
-            anchor = "clearance/rug_body_overlap"
+        if kind == "lamp" and rule == "GEO18":
+            anchor = "clearance/lamp_body_overlap"
             SPATIAL_CASES[key] = MODEL, anchor, (anchor,)
         prior = SPATIAL_CASES[key][2] if key in SPATIAL_CASES else ()
         SPATIAL_CASES[key] = MODEL, anchor, prior + tuple(
@@ -123,6 +123,7 @@ def coverage_contract(assets):
                 and asset.properties.get("producer_sha256") in {
                     "5c0579b00867679792ce970a96449ffcb98d65aef4a470e36272484742e32d5f",
                     "1c7cc2e5074d34e80d7c6ae506d67d331f3a5c46344f4807016db4ec0763e28b",
+                    "dc2922df6664963c6736dd0d0b1e96fe04797bc7804596737566f80658bbfd28",
                 }):
             reason = ("Reserved empty atlas space, not the separate visible furniture resource."
                       if asset.properties.get("reserved_only") else

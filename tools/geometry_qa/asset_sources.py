@@ -38,7 +38,7 @@ _ROLES = {
         shared_work_stance.solve table_work_contact.contact""",
     "station and furnishing": """asset_stove.draw_item cafe_checkout_art.height cafe_sink_wash_art.drop_geometry
         dining_style_art.face illustrated_furniture._cached_part kitchen_worktop_geometry.sink_outline
-        lamp_art.draw_lamp basic_sink.draw kitchen_hd.bind""",
+        lamp_art.draw_lamp record_label.draw basic_sink.draw kitchen_hd.bind""",
     "live character rigs and service": """live_cast.draw cast_rig.setup cast_motion.animate drink_timing.fill""",
     "actor and effect": """daybook_layers.prepare cafe_coin_mesh_renderer.load_model cafe_staff_portrait._draw guest_cue_presenter.bubble
         staff_ground_ring._ground_transform floor_mess_art.draw cafe_floor_geometry._build""",
@@ -159,21 +159,27 @@ def _crew(root, path, data):
 
 # Authored names, facing count and logical pivot, before the chair rest offset.
 _OAK = {
+    "Deck": ("record_player", 4, 43, 62),
     "Table": ("table_body", 1, 40, 50), "Plant": ("plant", 1, 26, 81),
     "Lamp": ("lamp", 1, 20, 90), "Seat": ("chair_seat", 4, 24, 31),
     "Back": ("chair_back", 4, 24, 47), "Shelf": ("bookshelf", 4, 40, 84),
 }
+_FOLDERS = {"Shelf": "bookcase", "Deck": "vinyl"}
+VINYL = "game/assets/furniture/vinyl/"
+LABEL_SCRIPT = inventory.RENDERING + "record_label.gd"
+LABELS = {VINYL + f"Label{n:02}.png" for n in range(36)}
 FRAMES = inventory.RENDERING + "asset_frames.gd"
 RECALL = "game/assets/effects/CupRecall.png"
 
 
 def _oak(root, path, hashes):
-    match = re.fullmatch(r"game/assets/furniture/(bookcase|oak)/([A-Za-z]+)([0-3])\.(png|res)", path)
+    match = re.fullmatch(r"game/assets/furniture/(bookcase|oak|vinyl)/([A-Za-z]+)([0-3])\.(png|res)", path)
     if not match or match[2] not in _OAK:
         raise ValueError("unknown furniture layer")
     part, count, x, y = _OAK[match[2]]
     binding = (root / FRAMES).read_text(encoding="utf-8")
-    if ((match[1] == "bookcase") != (part == "bookshelf") or int(match[3]) >= count
+    if (match[1] != _FOLDERS.get(match[2], "oak") or int(match[3]) >= count
+            or (part == "record_player" and '"record_player":"vinyl"' not in binding)
             or f'"{part}":["{match[2]}",Vector2({x},{y})]' not in binding
             or 'cell.hd_mask = load(key+".res")' not in binding or 'load(key+".png")' not in binding
             or 'cell.region.size/16.0' not in binding):
@@ -182,7 +188,8 @@ def _oak(root, path, hashes):
     for peer in (png, png + ".import", path[:-4] + ".res"):
         if hashes.get(peer) != sha256((root / peer).read_bytes()).hexdigest():
             raise ValueError("changed furniture bitmap, import or pick mask")
-    facts = {"parent": "atlas-part:" + part, "binding": FRAMES, "density": 16,
+    parent = "furniture:record_player" if part == "record_player" else "atlas-part:" + part
+    facts = {"parent": parent, "binding": FRAMES, "density": 16,
              "facing": int(match[3]), "pivot": [x, y], "coordinate_space": "texture"}
     if path != png:
         facts["mask_for"] = png
@@ -212,6 +219,13 @@ def _baked_resource(root, path):
                 or _png(data)["dimensions"] != [8 * 256, 6 * 320]):
             raise ValueError("unbound 48-frame cup recall")
         facts.update(parent="effect:cup_recall", binding=inventory.VIEW)
+    elif path in LABELS:
+        script = (root / LABEL_SCRIPT).read_text(encoding="utf-8")
+        if ("const COUNT := 36" not in script or "vinyl/Label%02d.png" not in script
+                or "Rect2(0,0,256,128)" not in script or _png(data)["dimensions"] != [256, 128]):
+            raise ValueError("unbound turntable label")
+        facts.update(parent="furniture:record_player", binding=LABEL_SCRIPT, density=16,
+                     coordinate_space="texture", frame=int(name[5:7]))
     elif not path.startswith(KITCHEN):
         facts.update(_oak(root, path, hashes))
     if path.endswith(".res"):
@@ -234,10 +248,11 @@ def live_resources():
     # Also catch a complete deletion: a walk over the remaining files cannot.
     furniture = set()
     for name, (_, count, _, _) in _OAK.items():
-        folder = "bookcase" if name == "Shelf" else "oak"
+        folder = _FOLDERS.get(name, "oak")
         for turn in range(count):
             for suffix in (".png", ".png.import", ".res"):
                 furniture.add(f"game/assets/furniture/{folder}/{name}{turn}{suffix}")
+    furniture.update(LABELS | {path + ".import" for path in LABELS})
     return furniture | BOOK_PACKS | {RECALL, RECALL + ".import",
                                      inventory.CREW + "cook.json", inventory.CREW + "stove_detail.bin"}
 
@@ -268,7 +283,7 @@ def resource(root, path):
     if path in BOOK_PACKS:
         return _daybook(root, path)
     if path in (SINK_PACK, RECALL) or path.startswith(
-            (KITCHEN, "game/assets/furniture/oak/", "game/assets/furniture/bookcase/")):
+            (KITCHEN, VINYL, "game/assets/furniture/oak/", "game/assets/furniture/bookcase/")):
         return _baked_resource(root, path)
     if path in RETRO_FILES:
         name = Path(path).name
