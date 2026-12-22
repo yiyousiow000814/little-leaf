@@ -1,0 +1,36 @@
+name: Isolated stock-713 provider canary (first slot only)
+on:
+  push:
+    branches: [main]
+    paths: ['.qualification/stock-713/provider-preflight.once']
+permissions: {}
+jobs:
+  preflight:
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      github.run_number == '1' && github.run_attempt == '1' &&
+      !github.event.created && !github.event.deleted && !github.event.forced &&
+      github.event.before == vars.LL713_PREFLIGHT_A && vars.LL713_PREFLIGHT_A != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Load the separately approved A, never the marker or PR worktree
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ vars.LL713_PREFLIGHT_A }}
+          persist-credentials: false
+          sparse-checkout: tools/qa/isolated-713
+          sparse-checkout-cone-mode: true
+      - name: Verify edge, stock artifact and isolated blank browser capability
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPROVED_A: ${{ vars.LL713_PREFLIGHT_A }}
+          APPROVED_WORKFLOW: ${{ vars.LL713_PREFLIGHT_WID }}
+          ISSUED_EPOCH: ${{ vars.LL713_PREFLIGHT_ISSUED }}
+          EXPIRES_EPOCH: ${{ vars.LL713_PREFLIGHT_EXPIRES }}
+          APPROVED_MERGE_PARENT: ${{ vars.LL713_PREFLIGHT_PARENT }}
+        run: python3 -B tools/qa/isolated-713/host.py
