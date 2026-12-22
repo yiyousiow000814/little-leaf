@@ -1,7 +1,7 @@
 {
   "status": "Street cars pending owner review",
   "authoritative_source": "docs/art-audio/blender/transport/blossom/Blossom.blend",
-  "authoritative_source_sha256": "0fc0e6164d048e12bd52448c4231c6baa8386a37a68ba0f9cc53dddeb5eaa4f9",
+  "authoritative_source_sha256": "eb310687f87cf31d9c383b45ada20570b8e4c45e154cafc58435099f77a2821b",
   "blender": "4.5.9 LTS Cycles",
   "projection": "2:1, 39 x 19.5 half tile",
   "angles": "0..180 by 5 degrees, mirrored opposite views",
@@ -14,24 +14,24 @@
     144
   ],
   "exports": {
-    "Alpine.png": "0cf2a7cae728e49e486bd51b520cf88a2fd43715ab61bd1196023b7d50894767",
-    "AlpineTurn.png": "e2507d0ba1fd242e62b0e734c9c60b9ad4d413ee92fbd7cde5515566c14804f2",
-    "Basil.png": "a8c7a44fae231c28b044c2177069b3c860dafa2e78c2e429166923fa58e31af7",
-    "BasilTurn.png": "85477ed6c7b5e3e14c69e617ab83f2e67328b0fbe1e73d19e2356c6779e49287",
+    "Alpine.png": "89ea2746c808bd32b6f3298eaad686d02bad8ca330f235512aad08d25cf990cc",
+    "AlpineTurn.png": "bec6ae96dcc757e2cb08a3dae7e6c491b3191419d6af929d9c2a4b97c96826f9",
+    "Basil.png": "61389df1b1599e3bc53a4f1b32515053fa828b2ba1164db63c7bcdf1951c699f",
+    "BasilTurn.png": "832e7ef443e2f0587502e64111d70154c6448b1ad56bc01204efa0ae1f806a25",
     "Brioche.png": "db217edac458f064e19c1db3182be4d1db9fc1a53aa29d16e228226744405ba7",
     "BriocheTurn.png": "cfeee208ed8accd053474df57a9d6c3f2b73e430d32b32bd7851521d7f27e89b",
     "Buttercab.png": "dfd104629c698ab9fb00c051ef613cdebc775e0603810e8b3110be899f4dfd9e",
     "ButtercabTurn.png": "8a9da4d9c4f5b523991a2a6908a06d6f253eca4a68167c1d862751b14e247fc4",
     "Cherry.png": "492792c699920e665351ce9b123ff0ee353140a0249fda8666df3e9fd8739e8f",
     "CherryTurn.png": "0575400408e33ac405398f62ab2bfb4803dce34d62f1fec024810a02a9225c81",
-    "Dairy.png": "23a6c47e026d28718362596fbdc14a8f6898ec2eb6cdfe35082c786e68e3ef31",
-    "DairyTurn.png": "a5456323587a6dbdea2babb5ded0f12115211755f80a087cfd978b58b147873c",
-    "Dusk.png": "bc037ff1ef9801efa8124edf23cfa9486b41f12e914d52367e52da8278c48a6a",
-    "DuskTurn.png": "d5fca80470b0645bc3f25dd68baed1954e1f9da3d1330914f6be0774f67bd76a",
-    "Florist.png": "e36d82847d40c58288010a1e252dbdc7a679e69ff70a441c54d06b5c53fbe6fa",
-    "FloristTurn.png": "c9b4e7e0286328c47906392e35028e0cb9b866ba0ec37c3e3d17d9c09ed86e0b",
-    "Gelato.png": "5a86d583d011c71524c11ad96e42a30c2695e87f3a05b0ece3d7ebf14d6dfcec",
-    "GelatoTurn.png": "3be1a9b69694dc2176a06f23bb73904318795ef64ffd366fdf48075493cd9736",
+    "Dairy.png": "2f66807bc4faa6fad7f40ae2d52d94320beddb140fd0bb2465363bb27123a6a9",
+    "DairyTurn.png": "11f9d0731d5ce5adae842314b2e9f0213ab7fd73a5533fffbb540551d3a55a93",
+    "Dusk.png": "f964066eab6f17b846fe6e830a6a49b66776ac6b061103fd2825ba294613b341",
+    "DuskTurn.png": "ed0da7ddba78eb44e00ca3d75f3a203ccd8ddf22d2f3f41ce794096f63d60527",
+    "Florist.png": "19371ef57cb7861069adadb0ae8c8b52ed892d0ccc97921f4574b87c6833e7c1",
+    "FloristTurn.png": "a27d6a4b77bed1d1cdaf20329ba316fbd09393bd5f262f4287d05cb83f9f304f",
+    "Gelato.png": "14bccccfb39db30079125a2e8fd3e7102058beb7dc5d2d02c78a10df34ea27c9",
+    "GelatoTurn.png": "0a2174c332d39564b2a4bdbc24c18185dfd9bb8d94869be540fff8c60f15ec32",
     "Harvest.png": "d5c2282d3052aa41f6535f349068c46e168e87122b0cb664b0f7237f1de77a42",
     "HarvestTurn.png": "04c5836063eab15e55b6d430f6d2faea290e01f1fb59acc8f181506c1f5b94af",
     "Heather.png": "e093a4b7a12f581f813fc4c4a921541fb83824c4bc65ec3f35647ee602693e5e",
@@ -40,30 +40,30 @@
     "HoneyTurn.png": "d1ffba7ffd65ce581b591264aa9b8c067113a81f226351e8e708c42ce607a599",
     "Juniper.png": "865a836e720c119c473ada0613559a44396aaa8fd204195a1f2303bb77b90df8",
     "JuniperTurn.png": "9846b347fb2d2066227dfbdab9b1f8a9f931f1b1fdd7ab21c99679ee5633faee",
-    "Lagoon.png": "e3537a7703bb9dc63d5a72323ec595f18c45a7b1d6587eabb5723cf26c6978a2",
-    "LagoonTurn.png": "dd0743aecd4cec5ca379b182c6f9d8eec4858f8962b72e33ceb1f1cb7192fbd6",
+    "Lagoon.png": "19350e6291ff182eff32771f8142ac91a01b5ba0cd43d35ad7127c58a28b550f",
+    "LagoonTurn.png": "b4beea3d544452529d9b0789773b2e0a0a95f09877c63cde7b6c0f6233489fd7",
     "Mist.png": "5466549c506b4278f57c8ba2b7e66f858f669a9861890f8e1c053cfe4de6e0be",
     "MistTurn.png": "3a56e4ba516af7d78ff17efa6d767b0b301e9e35bbfdf55bd180a45949ec1522",
     "Mochi.png": "aab9029bc50dc840912da56e6e324aea1fe6c3f80eced9b34b10f2b38641637f",
     "MochiTurn.png": "08a9cc7ef122a8a78d8cb54a251b71defcf28417fd3479e427e8e45a4bb46f88",
-    "Parcel.png": "e11157d5e728afa421fa99e6d1f7f5fb5341639dddade0b14da244f8a3e1d7d0",
-    "ParcelTurn.png": "3944025fb4574a99973b73d404f3136263ce6c947d349a6dd23ee282293d9192",
-    "Pearl.png": "9c6b029d7638d7021f31861fb2868be319abca6aa20bb653b535f4bf1333b1bf",
-    "PearlTurn.png": "979147fce8aa77544cb6b200e1700086155857820499d743af8d85593d73fa9e",
-    "Petal.png": "53bdde1ac3f4a3169ba70bc21b97877f761117e491a9def0d2c88dc84a154c95",
-    "PetalTurn.png": "6384ccca907bf75220e9beeec2aaee506aa9df9d03e59ccc91536174b1f00d04",
-    "Plum.png": "26ca71254c749230cb118e89b0f72fe0c4e58a7521530b451b76f79fd18bcbe4",
-    "PlumTurn.png": "b1e9c19a015b7533730700942e1498b1fc4f23d15ff80118218c32449cc28499",
-    "Postbox.png": "6257e6dda1e5141f47f480469e2b92aa8b70ff2232fcb4d84ebecb93c87b6874",
-    "PostboxTurn.png": "302b95fa7b00f872c5bbb9ec5c6f7109f27a44d18d6fa6623ee74595e3314050",
-    "Rosemary.png": "a12f913941598727e6089e87025db51b913aa3ab447d95abb4f6996ad5952203",
-    "RosemaryTurn.png": "820e2cbac5b6ce07129d2d0eca9c44926d1232ac1b41ec09d2b23df3828bee1c",
+    "Parcel.png": "749aab451d0d235847b46e67ed4217faac1dded8f66ad7d7b86b0d6bc887f7cf",
+    "ParcelTurn.png": "373117611b6cb71347da2ac39f5f16a55416782ba7e50e1672ec87419e6e05cb",
+    "Pearl.png": "7bafc264d7081504d7eccb3708d2f8ea20c5af37d9cd2dc33b3f81f563d59fd9",
+    "PearlTurn.png": "0a9b4f5158e6c10f10e3b8d1cf5e4c6f1a296fec84ae7bb5727eaaf32b8ad122",
+    "Petal.png": "87aa3a3d8463c824960655bea55983742ed25a04c1086d48fdf2a2f4aa05e8dd",
+    "PetalTurn.png": "a48d6d56318d24a28394a646699ceaac576f529ed967ff36d49fc45e866698cc",
+    "Plum.png": "20c55223e407a961953bca88960b7dfc5f4fe152908497190e2e9647ad4a7a24",
+    "PlumTurn.png": "f7b3ecc1d306ec686dd5012fd404a291eafccb5231b15e63b14ae64df192d61a",
+    "Postbox.png": "0b4604bb58e749c1821d3a2186231f98dd69fe162d3206c62ff98c54ba88dc27",
+    "PostboxTurn.png": "c279a1887312505befebbbc73db25b68d857e85c6e174b8cc83ed8e5bf049b4b",
+    "Rosemary.png": "c66707077b5c46a18ea599692b14cf9b5c0f6f2d6b9fc14d24c4ef76bb5bc99f",
+    "RosemaryTurn.png": "cc9068f841e5d310ccdcebd0a8f030d7fa047ff2bc7cca4555158b5aacf45107",
     "Tide.png": "45ed68269a0c28602faed75ecff7bccd0e209e9588c593b61e7f613de8ba17f5",
     "TideTurn.png": "cefc6d024583ff5123dfe7963c2dac9ed603f4cd19edce2efbefe4bbf5e803b4",
-    "Timber.png": "3ae4fa8bf660b0acc30a5307b65582617a8ae5b08e9ff11c8b3d729c7c574d83",
-    "TimberTurn.png": "c0fe611ca8998d2ff9b96c2855d53329788bfa332dd1dad979555def55059fad",
-    "Toolbox.png": "e49d815d530b254f9c6c2eba807397aa947234715aacc5382a43e0ac3d89e72c",
-    "ToolboxTurn.png": "99e72aa68a95fa6f4a6f17585659b7e03ef39efa8e7384aadb1d6efa01835dd3"
+    "Timber.png": "ca94398990d0ce7ddc10ad57f95755caa3be1041a1c0a58c507035aa20cc2cd8",
+    "TimberTurn.png": "0d939f5732f8957f6bba8c79dbd8016f80cf048522ae148aaa566d692ec1d7f2",
+    "Toolbox.png": "6cc64d53b249c470e2a9169c46aa7b5caee62a3784118b3316f4cf707a23583f",
+    "ToolboxTurn.png": "9a36254da4c7c3688a1e8872d3539f0cfec384c0b11996b96c00f9f6447f98bc"
   },
   "half_extents_tiles": {
     "01 | Blossom": [
@@ -169,7 +169,7 @@
     "21 | Dairy": [
       0.673,
       1.089,
-      1.3665
+      1.4325
     ],
     "22 | Timber": [
       0.673,
@@ -179,12 +179,12 @@
     "23 | Toolbox": [
       0.673,
       1.089,
-      1.2915
+      1.313
     ],
     "24 | Parcel": [
       0.673,
       1.093,
-      1.259
+      1.278811
     ]
   }
 }
