@@ -1324,7 +1324,7 @@ func _same_order_layout()->bool:
 	for i in _order_seats.size():
 		var guest:Dictionary=model.customers[i]
 		var seat:Vector3i=_order_seats[i]
-		if seat!=Vector3i(guest.get("id",-1),guest.get("table_id",-1),guest.get("chair_id",-1)) or not is_same(_order_layout.active.get(guest.id),guest):return false
+		if seat!=Vector3i(guest.get("id",-1),guest.get("table_id",-1),guest.get("chair_id",-1)) or not is_same(_order_layout.active.get(int(guest.id)),guest):return false
 	return true
 
 func _order_geometry()->Dictionary:
