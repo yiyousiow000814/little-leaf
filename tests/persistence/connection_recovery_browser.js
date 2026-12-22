@@ -21,8 +21,30 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const {installEngineLaunchHook} = require('../tooling/engine_launch_hook');
 const root = path.resolve(__dirname, '../..');
-const GAME = 'https://game.little-leaf-recovery.test';
-const HOST = 'https://embed-host-recovery.test';
+// Playwright's route.fulfill serializes Buffers as base64. A large PCK can
+// exceed Node's string limit. Serve the verified bytes directly on loopback,
+// with a disposable in-memory certificate for the HTTPS storage scenarios.
+async function serveExport(files) {
+  const pem = require('node:child_process').execFileSync('openssl', [
+    'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
+    '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1',
+    '-keyout', '-', '-out', '-'
+  ], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']});
+  const mime = {'.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.png': 'image/png'};
+  const server = require('node:https').createServer({key: pem, cert: pem}, (req, res) => {
+    const name = req.url.split('?')[0].slice(1);
+    const bytes = files.get(name);
+    if (req.method !== 'GET' || !bytes) {res.writeHead(404); return res.end();}
+    res.writeHead(200, {'Cache-Control': 'no-store', 'Content-Length': bytes.length,
+      'Content-Type': mime[path.extname(name)] || 'application/octet-stream'});
+    res.end(bytes);
+  });
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  return server;
+}
 const sha = value => crypto.createHash('sha256').update(value).digest('hex');
 const option = (name, required = true) => {
   const at = process.argv.indexOf(name);
@@ -226,13 +248,13 @@ function publicProbe(probe) {
       profile_sha256: sha(probe.arm.profileId), prior_payload_sha256: probe.arm.priorPayload === null ? null : sha(probe.arm.priorPayload)}
   };
 }
-async function gameFrame(page, embedded) {
+async function gameFrame(page, embedded, gameOrigin) {
   if (!embedded) return page.mainFrame();
   await page.locator('#game').waitFor();
   const element = await page.locator('#game').elementHandle();
   const frame = await element.contentFrame();
   assert(frame, 'synthetic cross-site iframe exists');
-  await frame.waitForURL(GAME + '/index.html');
+  await frame.waitForURL(gameOrigin + '/index.html');
   return frame;
 }
 const events = frame => frame.evaluate(() => LittleLeafSaveLog.snapshot());
@@ -246,6 +268,7 @@ async function main() {
     return;
   }
   assert(process.argv.includes('--run-hosted') && process.env.CI === 'true', 'Browser execution requires --run-hosted in CI=true; local preflight is --check-inputs');
+  let server, gameOrigin;
   const output = option('--output');
   fs.mkdirSync(output, {recursive: true});
   const report = {...input.binding, synthetic_only: true, actual_exported_game: true, engine: browserName,
@@ -289,7 +312,7 @@ async function main() {
     }
     const text = await frame.evaluate(() => LittleLeafSaveLog.text());
     check(text.startsWith('Little Leaf save log | app ' + manifest.version + '\n'), 'Log uses candidate app version');
-    check(text.includes('origin=' + GAME + ' | frame=' + (frame === page.mainFrame() ? 'top-level' : 'embedded')), 'Log identifies actual synthetic frame context');
+    check(text.includes('origin=' + gameOrigin + ' | frame=' + (frame === page.mainFrame() ? 'top-level' : 'embedded')), 'Log identifies actual synthetic frame context');
     check(text.includes('connection_reopen_requested') && text.includes('connectionGeneration=2') && text.includes('save_accepted'), 'actual Log retains the recovery and controller acceptance');
     const screenshot = label + '-synthetic-log.png';
     await page.screenshot({path: path.join(output, screenshot)});
@@ -367,30 +390,29 @@ async function main() {
     return stored;
   }
   async function scenario(browser, embedded) {
+    // The intercepted parent and the game remain distinct sites.
+    const hostOrigin = 'https://localhost:' + server.address().port;
     const record = {name: embedded ? 'cross-site' : 'top-level', frame: embedded ? 'cross-site' : 'top-level',
       stage: 'create_context', browser_errors: [], external_origins: [], rounds: []};
     report.scenarios.push(record);
-    const context = await browser.newContext({viewport: layout.web_viewport, serviceWorkers: 'block'});
+    const context = await browser.newContext({viewport: layout.web_viewport, serviceWorkers: 'block', ignoreHTTPSErrors: true});
     let page, frame;
     try {
       await context.route('**/*', route => {
         const url = new URL(route.request().url());
-        if (![GAME, HOST].includes(url.origin)) {record.external_origins.push(url.origin); return route.abort();}
-        if (url.origin === HOST) return route.fulfill({contentType: 'text/html', headers: {'Cache-Control': 'no-store'},
-          body: '<!doctype html><title>Synthetic cross-site recovery host</title><style>html,body{margin:0;width:100%;height:100%}iframe{display:block;border:0;width:100%;height:100%}</style><iframe id="game" src="' + GAME + '/index.html"></iframe>'});
-        const name = decodeURIComponent(url.pathname).slice(1);
-        if (!fileBytes.has(name)) return route.fulfill({status: 404, body: ''});
-        return route.fulfill({body: fileBytes.get(name), headers: {'Cache-Control': 'no-store'}, contentType:
-          ({'.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.png': 'image/png'})[path.extname(name)] || 'application/octet-stream'});
+        if (![gameOrigin, hostOrigin].includes(url.origin)) {record.external_origins.push(url.origin); return route.abort();}
+        if (url.origin === hostOrigin) return route.fulfill({contentType: 'text/html', headers: {'Cache-Control': 'no-store'},
+          body: '<!doctype html><title>Synthetic cross-site recovery host</title><style>html,body{margin:0;width:100%;height:100%}iframe{display:block;border:0;width:100%;height:100%}</style><iframe id="game" src="' + gameOrigin + '/index.html"></iframe>'});
+        return route.continue();
       });
       await context.addInitScript(installEngineLaunchHook, {args: ['--', '--skip-intro'], reportKey: '__connectionRecoveryLaunch'});
-      await context.addInitScript(observeNativeStorage, {gameOrigin: GAME});
+      await context.addInitScript(observeNativeStorage, {gameOrigin});
       page = await context.newPage();
       page.on('pageerror', error => record.browser_errors.push(String(error)));
       page.on('console', message => {if (message.text().includes('SCRIPT ERROR')) record.browser_errors.push(message.text());});
       record.stage = 'actual_game_startup';
-      await page.goto(embedded ? HOST + '/' : GAME + '/index.html');
-      frame = await gameFrame(page, embedded);
+      await page.goto(embedded ? hostOrigin + '/' : gameOrigin + '/index.html');
+      frame = await gameFrame(page, embedded, gameOrigin);
       let read = await ready(frame, record);
       const originalProfile = read.profile;
       check(read.source === 'fresh' && read.revision === 0, record.name + ': actual fresh controller boot, with no seeded save');
@@ -407,7 +429,7 @@ async function main() {
         check(stored.active.revision === recovered.active.revision + 1 && stored.active.profileId === recovered.active.profileId && JSON.parse(stored.active.payload).coins === JSON.parse(recovered.active.payload).coins, record.name + ': completed real lifecycle save preserves recovered identity and wallet');
         round.reload_baseline = {revision: stored.active.revision, digest: stored.active.digest, payload_sha256: sha(stored.active.payload)};
         record.stage = 'actual_parent_reload_after_' + roundName;
-        await page.reload(); frame = await gameFrame(page, embedded); read = await ready(frame, record);
+        await page.reload(); frame = await gameFrame(page, embedded, gameOrigin); read = await ready(frame, record);
         round.reload_read = safeEvents([read])[0];
         const restored = await frame.evaluate(async () => ({stored: await __connectionRecoveryProbe.readAuthority(), boot: JSON.parse(__littleLeafVault.bootJson)}));
         check(read.source === 'authority' && read.profile === originalProfile && read.revision === stored.active.revision &&
@@ -440,6 +462,8 @@ async function main() {
   }
   let browser;
   try {
+    server = await serveExport(fileBytes);
+    gameOrigin = 'https://127.0.0.1:' + server.address().port;
     const playwright = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     browser = await playwright[browserName].launch(browserName === 'chromium' ?
       {headless: false, chromiumSandbox: true, channel: process.env.PLAYWRIGHT_CHROMIUM_CHANNEL || 'chrome'} : {headless: false});
@@ -449,11 +473,13 @@ async function main() {
   } catch (error) {
     report.passed = false; report.outcome = 'browser_launch_or_runner_failed'; report.error = String(error.stack || error);
   } finally {
-    if (browser) await browser.close();
+    try {if (browser) await browser.close();}
+    finally {server?.close(); server?.closeAllConnections();}
     fs.writeFileSync(path.join(output, 'connection-recovery-browser.json'), JSON.stringify(report, null, 2) + '\n');
     console.log(JSON.stringify({passed: report.passed, engine: browserName, browser_version: report.browser_version,
       checks: report.checks.length, outcomes: report.scenarios.map(({name, outcome, stage}) => ({name, outcome, stage}))}));
     if (!report.passed) process.exitCode = 1;
   }
 }
-main().catch(error => {console.error(error); process.exitCode = 1;});
+if (require.main === module) main().catch(error => {console.error(error); process.exitCode = 1;});
+module.exports = {serveExport};
