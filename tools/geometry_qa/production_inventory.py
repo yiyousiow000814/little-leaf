@@ -210,8 +210,9 @@ CREW_FILES = {CREW + name + ".glb.bin" for name in SPECIES} | {
 WATER_HD_DIGEST = "03712ebdaafa11e8e39a51c8a042271fb5522027922846a81f7e389e1b818c6b"
 CREW_DIGEST = "c9b93f8a46be8631da6aa56df43af81ec10ccbeb68ba911dbb3f89c808a93a3e"
 RETRO_DIGEST = "2ebaa6d906ab2afb16abe5c0ed1d204302613d493e2fb42ad710756ccbde7547"
-# #696 removes only the superseded arrival search, with no visual producers.
-LIVE_PATH_FINGERPRINT = "0e5ecfc81f015e9d2c6b87b1dbcded3739be4f92b4a74f2b2162bd8a17bed248"
+# The only new path since #707 is car_frames.gd. It maps the existing road
+# car to straight and turning cells without adding another drawing pass.
+LIVE_PATH_FINGERPRINT = "df32077d9cb355ff39a5c2d5bfe2522e92e473754a62f7bd9c0cdd661a88c510"
 
 
 def _check_files(root, files, expected):
