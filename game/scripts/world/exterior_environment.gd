@@ -372,7 +372,7 @@ static func _round_turn(entry:Dictionary,visit:Dictionary):
 	var start=Parking.bay_point(visit.bay) if leaving else Parking.CAR_START
 	# Reverse out of the bay without flipping the chassis when the diner returns.
 	if leaving and index==0:entry.heading=Vector2.UP
-	const RADIUS=1.45
+	const RADIUS=Parking.TURN_RADIUS
 	for corner in 2:
 		if index!=corner and index!=corner+1:continue
 		var pivot:Vector2=route[corner]

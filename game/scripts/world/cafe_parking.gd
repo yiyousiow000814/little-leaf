@@ -17,7 +17,10 @@ const OLD_HANDOFF=Vector2(-2.76,-.26)
 const CAR_START=Vector2(-4.65,-82.0)
 const CAR_END=Vector2(-4.65,82.0)
 const FAR_END=Vector2(-7.35,-82.)
-const CAR_SPEED=5.5
+const CAR_SPEED=2.8 # Shared street cruise, in cells per second.
+const AISLE_SPEED=1.6
+const BAY_SPEED=1.2
+const TURN_RADIUS=1.45
 const PENDING=["car_arriving","walking_in","queued"]
 const PHASES=["car_arriving","walking_in","queued","dining","walking_return","car_departing"]
 
@@ -104,6 +107,25 @@ static func _move(visit:Dictionary,prefix:String,budget:float):
 		var step=minf(distance,budget);position+=visit[prefix+"heading"]*step;budget-=step
 		if step+.000001>=distance:position=route[index];index+=1
 	visit[prefix+"position"]=position;visit[prefix+"index"]=index
+# Derive pace from the route so loading mid-turn needs no velocity state.
+# The same profile in reverse gives a slow pull-out and a gradual merge.
+static func _drive(visit:Dictionary,delta:float):
+	var arriving=visit.phase=="car_arriving"
+	while delta>0. and not _settled(visit,"car_"):
+		var p:Vector2=visit.car_position
+		var segment=visit.car_index if arriving else 2-visit.car_index
+		var speed:float
+		if segment==0:
+			speed=lerpf(AISLE_SPEED,CAR_SPEED,smoothstep(TURN_RADIUS,7.,absf(p.y-AISLE_Z)))
+		elif segment==1:
+			speed=lerpf(BAY_SPEED,AISLE_SPEED,smoothstep(TURN_RADIUS,4.,absf(p.x-BAY_X[visit.bay])))
+		else:
+			# A small starting speed lets a parked vehicle begin reversing.
+			speed=BAY_SPEED*sqrt(clampf(absf(p.y-BAY_Z)/.7,.01,1.))
+		var dt=minf(delta,.1)
+		_move(visit,"car_",speed*dt)
+		delta-=dt
+
 static func _walk(visit:Dictionary,step:float,busy:bool):
 	if not _settled(visit,"walk_"):
 		var p:Vector2=visit.walk_position
@@ -156,7 +178,7 @@ static func advance(model,delta:float):
 		match visit.phase:
 			"car_arriving","car_departing":
 				if int(visit.id)!=moving_id:continue
-				_move(visit,"car_",CAR_SPEED*delta)
+				_drive(visit,delta)
 				if not _settled(visit,"car_"):continue
 				if visit.phase=="car_departing":retired.append(visit)
 				elif visit.cancelled:_drive_out(visit)

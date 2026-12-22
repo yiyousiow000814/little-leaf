@@ -31,7 +31,7 @@ const CRUISE=Stop.CRUISE
 const HEADWAY=2.8
 # A through car just inside the stop line needs a full diagonal clearance
 # before the exit reaches the bend, plus one coarse simulation step.
-const EXIT_APPROACH=HEADWAY*(1.+sqrt(2.))+.55
+const EXIT_APPROACH=HEADWAY*(1.+sqrt(2.))+CRUISE*.1
 const MOUTH=Vector2(Parking.CAR_START.x,Parking.AISLE_Z)
 
 # The four cars on one lane share a phase. Reserve one moving gap, keeping
@@ -59,17 +59,16 @@ func _lane_step(delta:float,visits:Array,direction:int)->float:
 			# The start of the route lies just beyond the wrap boundary.
 			if gap>-HEADWAY+.001:
 				if gap>HEADWAY+7.:continue
-				var pace=lerpf(Parking.CAR_SPEED,CRUISE,smoothstep(HEADWAY,HEADWAY+7.,gap))
 				var clearance=HEADWAY-gap
 				if merging:clearance-=maxf(0.,p.x-lane)
 				# On a cold load or at the spawn boundary only the
 				# overlapping vehicle needs re-spacing, never the entire lane.
-				if clearance>Parking.CAR_SPEED*delta+.001:
-					car.position.y+=direction*(clearance-pace*delta)
-					car.offset=car.get("offset",0.)+clearance-pace*delta
-				return pace*delta
-			if merging and gap>-HEADWAY-2.:
-				# Brake before the stop line, without rolling backwards.
+				if clearance>step+.001:
+					car.position.y+=direction*(clearance-step)
+					car.offset=car.get("offset",0.)+clearance-step
+				return step
+			if gap>-HEADWAY-2.:
+				# Ease off behind a slowing car as well as at the stop line.
 				return minf(step,maxf(0.,-HEADWAY-gap)*minf(1.,delta*3.))
 			if gap>=-HEADWAY-step:return maxf(0.,-HEADWAY-gap)
 	return step
@@ -85,13 +84,9 @@ func _bus_lane_step(step:float,delta:float,visits:Array,stop)->float:
 		var to_turn=maxf(0.,p.x-Stop.LANE)+maxf(0.,MOUTH.y-p.y) if visit.car_index<2 else 0.
 		if to_turn>10.7:continue
 		var gap=(MOUTH.y if visit.car_index<2 else p.y)-stop.position.y
-		if gap<=-CLEAR:
-			if visit.car_index<2 and gap>-CLEAR-3.:
-				return minf(step,(-gap-CLEAR)*minf(1.,delta*1.8))
-		elif gap<CLEAR+7.:
-			# Already committed to crossing. Clear the junction and keep
-			# a safe lead until the faster car has left the visible street.
-			return maxf(step,delta*lerpf(Parking.CAR_SPEED,CRUISE,smoothstep(CLEAR,CLEAR+7.,gap)))
+		# Keep yielding after the turn until the merging car reaches cruise.
+		if gap<=-CLEAR and gap>-CLEAR-3.:
+			return minf(step,(-gap-CLEAR)*minf(1.,delta*1.8))
 	return step
 
 func advance(delta:float,origin:Vector2,tile:Vector2,viewport:Rect2,visits:Array=[],stop=null):
@@ -117,8 +112,6 @@ func advance(delta:float,origin:Vector2,tile:Vector2,viewport:Rect2,visits:Array
 			road_sheets.erase(car.color)
 			car.color=Neighborhood.Cars.paint(car.style)
 		car.position.y=Extent.STREET_Z_MIN+fposmod(next_y-Extent.STREET_Z_MIN,Extent.STREET_Z_MAX-Extent.STREET_Z_MIN)
-# Ease off behind a lead car and recover the small presentation offset
-# before steering. This never delays the simulation or the driver handoff.
 func parking_cars(visits:Array)->Array:
 	var entries=Neighborhood.parking_cars(visits)
 	# Keep turn textures alive from approach through departure. The road
@@ -130,16 +123,6 @@ func parking_cars(visits:Array)->Array:
 			active[key]=visit_sheets[key] if visit_sheets.has(key) else [
 				Neighborhood.Cars.road_sheet(key),Neighborhood.Cars.turn_sheet(key)]
 		visit_sheets=active
-	for entry in entries:
-		var p:Vector2=entry.position
-		if p.x!=MOUTH.x or p.y>=MOUTH.y-1.5:continue
-		for car in cars:
-			if car.direction<0:continue
-			var gap=car.position.y-p.y
-			if gap<=0. or gap>=HEADWAY+5.:continue
-			var approach=smoothstep(1.5,7.,MOUTH.y-p.y)
-			entry.position.y-=.8*approach*(1.-smoothstep(HEADWAY,HEADWAY+5.,gap))
-			break
 	return entries
 
 func draw(a,stop=null):

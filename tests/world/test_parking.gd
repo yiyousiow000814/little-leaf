@@ -33,6 +33,11 @@ func parking_step(m,seconds:float):
  for frame in range(ceili(seconds/.1)):
   Parking.advance(m,.1);m.OutsideQueue.advance(m,.1)
   for visit in m.parking_visits:phases[visit.phase]=true
+func drive_until(m,phase:String):
+ for frame in 650:
+  if m.parking_visits[0].phase==phase:return
+  parking_step(m,.1)
+ check(false,"driver did not reach "+phase+" in 65s")
 func snapshot(m):
  var state={}
  for key in ["parking_visits","parking_owned","parking_paid_cost","customers","outside_queue","coins","items","dining_sets","built_walls","wall_attachments","register_unplaced","floor_finishes","floor_style","owned_parcels","expanded","width","depth","cooks","waiters","cleaners","cashiers","included_bin_pending","included_checkout_pending","operating_open","duty_targets","duty_counts","served","total_earned","total_cleaned","payroll_elapsed","payroll_accrued","wages_due","total_wages_paid","_next_customer_id","_next_item_id","_next_wall_id","_next_attachment_id","next_checkout_ticket","_arrival_elapsed","_walking_customer_id","service_snapshot"]:state[key]=m.get(key)
@@ -92,7 +97,7 @@ func run():
  var id=int(m.parking_visits[0].id);check(m.customers.is_empty() and m.outside_queue.is_empty() and Parking.visual_walkers(m).is_empty(),"car arrival owns no table/service or visible pedestrian")
  m.begin_decoration_session();wallet=m.coins;check(not m.sell_parking() and m.coins==wallet,"reserved bay blocks sale");m.finish_decoration_session()
  roundtrip(m,"car-arriving")
- parking_step(m,17.0);check(m.parking_visits[0].phase=="walking_in","driver appears only after car parks")
+ drive_until(m,"walking_in");check(m.parking_visits[0].phase=="walking_in","driver appears only after car parks")
  check(Parking.visual_walkers(m).size()==1 and Parking.visual_walkers(m)[0].id==id,"driver keeps one guest ID")
  roundtrip(m,"walking-in")
  for frame in range(500):
@@ -121,7 +126,7 @@ func run():
   if m.parking_visits.is_empty() or m.parking_visits[0].phase=="car_departing":break
  check(m.parking_visits[0].phase=="car_departing" and Parking.visual_walkers(m).is_empty(),"boarding hides driver before car departs")
  roundtrip(m,"car-departing")
- step(m,40);check(m.parking_visits.is_empty() and m.served==1,"exit releases bay exactly once")
+ step(m,50);check(m.parking_visits.is_empty() and m.served==1,"exit releases bay exactly once")
  m.begin_decoration_session();check(m.sell_parking(),"empty parking can sell after trip")
  # One existing diner holds one table. A driver and a walker reach the remaining seat in the same update.
  m=owned();m._spawn_walkers(1)
@@ -150,8 +155,8 @@ func run():
  parking_step(m,85);check(m.parking_visits.is_empty() and m.served==0,"declined driver boards and drives off without reward")
  for phase in ["car_arriving","walking_in","dining"]:
   m=owned();Parking.reserve(m)
-  if phase=="walking_in":parking_step(m,17)
-  if phase=="dining":parking_step(m,35)
+  if phase=="walking_in":drive_until(m,"walking_in")
+  if phase=="dining":drive_until(m,"dining")
   m.set_operating_open(false)
   roundtrip(m,"closed-"+phase)
   m.set_operating_open(true)
@@ -161,7 +166,7 @@ func run():
   check(m.parking_visits.is_empty(),"close/reopen drains original "+phase+" trip")
 
  # Unfinished seated dinner retains normal abort semantics and unpaid exit.
- m=owned();Parking.reserve(m);parking_step(m,35)
+ m=owned();Parking.reserve(m);drive_until(m,"dining")
  for frame in range(1000):
   step(m,.1)
   if m.customers[0].seated:break
@@ -188,7 +193,7 @@ func run():
  roundtrip(m,"all-four-bays")
  # An old save made halfway along the vehicle aisle resumes on the footpath.
  for end in [Parking.HANDOFF,Parking.OLD_HANDOFF]:
-  var old=owned();Parking.reserve(old);parking_step(old,17)
+  var old=owned();Parking.reserve(old);drive_until(old,"walking_in")
   var before=old.parking_visits[0]
   before.walk_origin=Parking.door_point(0,true)
   before.walk_route=Parking.inward_route(0,end,true)
@@ -200,7 +205,7 @@ func run():
    var safe=Parking.inward_route(0)
    check(after.walk_route==safe and after.walk_position.is_equal_approx(safe[0].lerp(safe[1],.5)) and after.id==before.id,"driver resumes halfway on footpath with same identity")
  # A legacy parked waiter is migrated using its exact owner and current pavement position.
- m=owned();m._spawn_walkers(2);Parking.reserve(m);parking_step(m,17)
+ m=owned();m._spawn_walkers(2);Parking.reserve(m);drive_until(m,"walking_in")
  check(m.save("user://parking-legacy-driver-source.json"),"legacy source driver save")
  var queued_source=JSON.parse_string(FileAccess.get_file_as_string("user://parking-legacy-driver-source.json"))
  var legacy_parking=Codec.new().decode(queued_source.parking)

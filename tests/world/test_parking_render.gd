@@ -78,19 +78,30 @@ func driveway_clearance():
 			var heading=visit.car_heading
 			var turn=0.
 			var reverse=0.
+			var peak=0.
+			var cruise=0.
+			var crawl=0.
+			var previous=visit.car_position
 			var step=1./60. if phase%2==0 else 1./30.
 			while visit.car_index<route.size():
-				Parking._move(visit,"car_",Parking.CAR_SPEED*step)
+				Parking._drive(visit,step)
 				var old=traffic.cars[2].position.y
 				var back=traffic.cars[1].position.y
 				traffic.advance(step,Vector2(800,345),Vector2(39,19.5),Rect2(0,0,1654,951),[visit])
 				var entry=traffic.parking_cars([visit])[0]
+				var speed=entry.position.distance_to(previous)/step
+				peak=maxf(peak,speed)
+				if absf(previous.y-Parking.AISLE_Z)>10.:cruise=maxf(cruise,speed)
+				if previous.distance_to(Parking.bay_point(bay))<.25:crawl=maxf(crawl,speed)
+				previous=entry.position
 				turn=maxf(turn,absf(heading.angle_to(entry.heading)))
 				heading=entry.heading
 				if old<75.:reverse=maxf(reverse,old-traffic.cars[2].position.y)
 				if back> -75.:reverse=maxf(reverse,traffic.cars[1].position.y-back)
 				for car in traffic.cars:
 					closest=minf(closest,entry.position.distance_to(car.position))
+			check(absf(cruise-2.8)<.001 and peak<=Traffic.CRUISE+.001,"match street speed without surges")
+			check(crawl>0. and crawl<.8,"ease into and reverse out of the bay")
 			# Twice the footprint circumradius also bounds intermediate headings.
 			check(closest>2.*Vector2(.6,1.1).length(),"swept car clearance %s phase %s: %s"%[scenario,phase,closest])
 			check(turn<deg_to_rad(360.)*step,"no single-frame chassis snap through a turn")
@@ -110,7 +121,7 @@ func pedestrian_clearance():
 				var dt=1./hz
 				var heading=Vector2(0,direction)
 				var p=Vector2(Parking.CROSS_X,Parking.AISLE_Z-direction*(Parking.CURB+.1))
-				var visit={"phase":"car_arriving","bay":bay,"car_position":Vector2(Parking.CAR_START.x,Parking.AISLE_Z-18.)}
+				var visit={"phase":"car_arriving","bay":bay,"car_position":Vector2(Parking.CAR_START.x,Parking.AISLE_Z-Parking.CAR_SPEED*Parking.CROSS_SECONDS+.1)}
 				for frame in hz:
 					p+=heading*Parking.curb_step(p,heading,speed*dt,Parking.crossing_busy([visit]))
 				check(is_equal_approx(absf(p.y-Parking.AISLE_Z),Parking.CURB),"stops at curb")

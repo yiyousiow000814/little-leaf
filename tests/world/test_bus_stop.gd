@@ -80,7 +80,7 @@ func check_driveway():
 		var dt=1./30. if phase%2==0 else 1./60.
 		for n in range(135+phase):traffic.advance(.1,ORIGIN,TILE,VIEW,[],stop)
 		while visit.car_index<route.size():
-			Parking._move(visit,"car_",Parking.CAR_SPEED*dt)
+			Parking._drive(visit,dt)
 			traffic.advance(dt,ORIGIN,TILE,VIEW,[visit],stop)
 			var car=traffic.parking_cars([visit])[0]
 			closest=minf(closest,car.position.distance_to(stop.position))
