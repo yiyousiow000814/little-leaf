@@ -141,11 +141,13 @@ func fleet_views():
 	check(pool.visit_sheets.is_empty(),"released after departure")
 	var observed=[{},{}]
 	var stable=true
-	# Four cars per lane each complete at least seven laps.
+	# Simulate enough laps for each lane to cycle through the whole fleet.
 	var recorder=Recorder.new()
 	pool.draw(recorder)
 	check(pool.road_sheets.size()==pool.COUNT,"only active road models resident")
-	for frame in 4500:
+	var laps=ceili(float(cars.FLEET.size())*2/pool.COUNT)
+	var span=pool.Extent.STREET_Z_MAX-pool.Extent.STREET_Z_MIN
+	for frame in ceili(laps*span/(pool.CRUISE*.1))+1:
 		var previous=pool.cars.duplicate(true)
 		pool.advance(.1,Vector2(800,345),Vector2(33.54,16.77),Rect2(0,0,1654,951))
 		for i in pool.cars.size():

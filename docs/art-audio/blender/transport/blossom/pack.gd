@@ -7,7 +7,8 @@ func _initialize():
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(output))
 	var paints := OS.get_cmdline_user_args().slice(1)
 	if paints.is_empty():
-		paints = PackedStringArray(["Honey","Mist","Heather","Brioche","Cherry","Harvest","Mochi","Juniper","Buttercab","Tide","Rosemary","Petal","Lagoon","Plum","Alpine","Basil","Pearl","Dusk","Postbox","Gelato","Florist","Dairy","Timber","Toolbox","Parcel"])
+		for path in preload("res://scripts/rendering/cafe_car_geometry.gd").FLEET.values():
+			paints.append(String(path).get_file().get_basename())
 	for paint in paints:
 		for turns in [false,true]:
 			var size := Layout.TURN_SIZE if turns else Layout.SIZE

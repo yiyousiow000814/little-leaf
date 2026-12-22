@@ -2,7 +2,7 @@
 
 Open Blossom.blend in Blender 4.5.9 LTS. Choose one numbered collection
 at a time, optionally with the calibration grid. The Willow lighting and
-camera apply to all 24 models. Each uses the current traffic and parking
+camera apply to all 54 models. Each uses the current traffic and parking
 footprint. The largest half extents including the mirrors are 0.673 × 1.0985
 tiles. The pivot remains at the ground under the centre of the chassis.
 
@@ -32,6 +32,36 @@ tiles. The pivot remains at the ground under the centre of the chassis.
 | Timber | Strapped log carrier |
 | Toolbox | Maintenance van with a roof ladder |
 | Parcel | Parcel truck with tied boxes |
+| Sorbet | Open roadster with paired bucket seats |
+| Fawn | Two-tone saloon with rear suitcase |
+| Lychee | Glass roof microcar |
+| Comet | Gravel rally coupe with four driving lamps |
+| Gull | Finned hardtop |
+| Stream | Electric crossover |
+| Auburn | Vented fastback with rear wing |
+| Woody | Wood panel estate |
+| Campfire | High roof camper |
+| Sunday | Hatch with a picnic hamper |
+| River | Kayak touring car |
+| Checkers | Chequered city cab |
+| Scout | Trail SUV with brush guard |
+| Sunbeam | School shuttle |
+| Harbor | Harbour patrol car |
+| Ember | Fire tender with hose reel |
+| Clover | Village ambulance |
+| Hook | Recovery truck |
+| Quarry | Tipper with stones |
+| Mixer | Concrete mixer |
+| Bales | Bale carrier |
+| Soda | Soda crates |
+| Melon | Watermelon truck |
+| Citrus | Orange grower |
+| Nectar | Beehive transport |
+| Marina | Fish delivery |
+| Pretzel | Mobile bakery |
+| Roast | Coffee van |
+| Matcha | Dumpling van |
+| Library | Travelling bookshop |
 
 For a partial update pass the same names to both scripts, for example
 `bake.py -- Gelato Toolbox` and `pack.gd -- "$CAR_DIR/frames" Gelato Toolbox`.
@@ -52,9 +82,9 @@ godot --headless --path game --script "$PWD/tools/art/pad_baked_edges.gd" -- --c
 The first collection supplies both Honey and Mist. Each paint has 37
 views with an identical ground pivot. Straight travel and parking bays use
 480 × 432 cells. Intermediate turns use 240 × 216. The two straight views share a 960 × 432 page.
-Each visiting model holds one 1680 × 1080 turn page while in the lot.
-The runtime, packer
-and edge check share car_frames.gd. Refresh the hashes in PROVENANCE.json
+The eight road slots retain only straight views. Visiting models also hold
+a 1680 × 1080 turn page while in the lot. The runtime and packer use the same
+fleet list. The edge check and both consumers share car_frames.gd. Refresh the hashes in PROVENANCE.json
 and copy bounds.json into half_extents_tiles after rebaking. Measurements
 include mirrors and bumpers, excluding ground shadows. Check the bus stop, both road directions, curved driveway
 and parked wheels before accepting the new images.

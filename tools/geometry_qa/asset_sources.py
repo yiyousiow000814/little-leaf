@@ -76,7 +76,13 @@ CAR_MODELS = ("Honey", "Mist", "Heather", "Brioche", "Cherry", "Harvest", "Mochi
               "Juniper", "Buttercab", "Tide",
               "Rosemary", "Petal", "Lagoon", "Plum", "Alpine",
               "Basil", "Pearl", "Dusk", "Postbox", "Gelato",
-              "Florist", "Dairy", "Timber", "Toolbox", "Parcel")
+              "Florist", "Dairy", "Timber", "Toolbox", "Parcel",
+              "Sorbet", "Fawn", "Lychee", "Comet", "Gull",
+              "Stream", "Auburn", "Woody", "Campfire", "Sunday",
+              "River", "Checkers", "Scout", "Sunbeam", "Harbor",
+              "Ember", "Clover", "Hook", "Quarry", "Mixer",
+              "Bales", "Soda", "Melon", "Citrus", "Nectar",
+              "Marina", "Pretzel", "Roast", "Matcha", "Library")
 CAR_IMAGES = {CARS + name + suffix for name in CAR_MODELS for suffix in (".png", "Turn.png")}
 STOVE = "game/assets/furniture/stove_b.frames"
 STOVE_ART = "game/scripts/rendering/asset_stove.gd"
