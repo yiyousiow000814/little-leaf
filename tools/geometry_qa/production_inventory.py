@@ -156,7 +156,7 @@ WATER_CABINET_PACKS = {
 
 # Current lightweight cast and Blender bindings. Retain earlier cohorts for
 # historical snapshots, but never accept a mixture of their scripts.
-LIVE_REVISION = "d5cfa565c16322f7efee1c186fda8d7eccfec148"
+LIVE_REVISION = "06d9af523a113798337628a57a05c44dfbda3b24"
 CAST = RENDERING + "live_cast.gd"
 RIG = RENDERING + "cast_rig.gd"
 MOTION = RENDERING + "cast_motion.gd"
@@ -168,8 +168,8 @@ LIVE_BLOBS = {
     # #522 uses the Willow bake, shared berth dimensions and two shelter layers.
     SHELTER: "75e3f4e13c5c796b82e8660bd96ff92558c4a3f7",
     RENDERING + "cafe_camera_landmarks.gd": "2378d96a133c9a78fec9a9dfd8058c2722027b41",
-    WORLD + "bus_stop_pedestrians.gd": "2f2806df8be2d38a5c9c80ef8de6d6917954422e",
-    TRAFFIC: "ea6d2bdba848dd2613f08881a9d1dcf8435d29b2",
+    WORLD + "bus_stop_pedestrians.gd": "e5f07ba2b822c9e03425ef74a3947dc284e11154",
+    TRAFFIC: "bf234531b5ea66866e2324b64ff9ea86b57e5e8d",
     STAFF_RING: "827bf1061e58f4f66aab75e151dfa8ede96c06dd",
     WATER_CABINET_PRESET: "f87d072d23c0d2993a47e567eab6c0ce48b8e325",
     MENU: "ffd2ba9014ae0ce2d46836f29b32dd060b061d2a",
@@ -195,7 +195,7 @@ LIVE_BLOBS = {
     HD: "98e8d5a8b75177860f7c793a0925b21e83144eaa",
     CAST: "528c195ffe29d5ba5c7bd7c1ab4d5f85c30f7554",
     MOVING: "a64c5ba2272c1d9ae1cfd459aa444dade981d4f8",
-    NEIGHBORHOOD: "dcb466fe597ba805fd9daee7b7b335fb288e36c8",
+    NEIGHBORHOOD: "33d328a606286c2320f09ea1e54bf1cba4344d90",
     RENDERING + "record_label.gd": "31bd01451f05cc158699d84485433a87cdc7847e",
     RENDERING + "daybook_layers.gd": "f6785a2396e0e394e69eaf9b50f74e2936b9399e",
 }
