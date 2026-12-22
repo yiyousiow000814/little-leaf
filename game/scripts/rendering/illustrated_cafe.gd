@@ -403,7 +403,11 @@ func _update_street_pedestrians(delta:float):
 	for visitor in game.model.outside_queue:
 		if float(visitor.x)>-2.4:queue_positions.append(Vector2(float(visitor.x),float(visitor.z)))
 	street_pedestrians.advance(step,queue_positions,_parking_visits())
-	if not _parking_owned():advance_road(step)
+	# Synchronize both streams on the simulation clock when the driveway
+	# is in use. A new or restored model receives the same connection.
+	if _parking_owned() and "advance_traffic" in game.model:
+		if not game.model.advance_traffic.is_valid():game.model.advance_traffic=_advance_road
+	else:_advance_road(step)
 	street_pedestrians.observe_customers(game.model.customers,step,game.model.WALK_SPEED,_parking_visits())
 	street_pedestrians.update_motion(step,origin,tile,render_view_rect())
 
@@ -412,8 +416,10 @@ func _parking_owned()->bool:
 	var owned=game.model.get("parking_owned")
 	return owned is bool and owned
 
-func advance_road(step:float):
+var _exit_wait=road_traffic.exit_wait.bind(bus_stop_pedestrians)
+func _advance_road(step:float)->Callable:
 	road_traffic.advance(step,origin,tile,render_view_rect(),_parking_visits(),bus_stop_pedestrians)
+	return _exit_wait
 
 func _parking_visits()->Array:
 	if not _parking_owned():return []

@@ -1853,13 +1853,7 @@ func _tick_live_service(delta: float):
 	model.guest_obstacle_positions.clear()
 	for staff in staff_states:model.guest_obstacle_positions.append(staff.pos)
 	if not confirmed_cleanup.is_empty():model._finish_confirmed_runtime_cleanup(confirmed_cleanup)
-	var gap_check=Callable()
-	if model.parking_owned and is_instance_valid(illustration):
-		gap_check=illustration.road_traffic.exit_wait.bind(illustration.bus_stop_pedestrians)
-	model.tick(delta,gap_check)
-	# With a driveway, both streams must use the same clock, including
-	# catch-up ticks or a camera panned away from the waiting driver.
-	if gap_check.is_valid():illustration.advance_road(delta)
+	model.tick(delta)
 	floor_tasks.observe_walks()
 	var payroll=model.advance_payroll(delta,_staff_on_duty())
 	if payroll.paid>0:

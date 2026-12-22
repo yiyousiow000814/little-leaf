@@ -174,7 +174,7 @@ class SourceExtractionTests(unittest.TestCase):
         files = (
             spatial_source.MODEL, spatial_source.FOOTPRINT, spatial_source.PRESET,
             spatial_source.OPENINGS, spatial_source.PARKING, spatial_source.EXTERIOR, spatial_source.CAFE,
-            spatial_source.FLEET,
+            spatial_source.FLEET, spatial_source.CAR_GEOMETRY,
         )
 
         def statuses(root):
@@ -186,6 +186,8 @@ class SourceExtractionTests(unittest.TestCase):
              (("floor:warm_oak", "GEO16"),)),
             (spatial_source.OPENINGS, b"const WINDOW_TOP=91.0", b"const WINDOW_TOP=200.0",
              (("opening:window", "GEO17"),)),
+            (spatial_source.CAR_GEOMETRY, b"const BODY_SCALE=1.15", b"const BODY_SCALE=1.25",
+             (("generator:world/cafe_parking.gd", "GEO19"),)),
             (spatial_source.FLEET, b"0.6715,\n      1.086", b"1.8,\n      1.086",
              (("generator:world/cafe_parking.gd", "GEO18"), ("generator:world/cafe_parking.gd", "GEO19"))),
             (spatial_source.PARKING, b"const BAY_X=[1.3,4.2,7.1,10.0]", b"const BAY_X=[4.0,4.2,7.1,10.0]",
