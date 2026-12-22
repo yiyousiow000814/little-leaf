@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import replace
 from hashlib import sha256
 import json
+import re
 from math import isclose
 
 from .report import RuleResult, Status
@@ -46,6 +47,13 @@ def coordinate_results(path, revision):
 
 def oak_results(root, revision, paths, mutation_paths=None):
     from .capture_oak import ARTIST, analyze
+    from .production_inventory import NEIGHBORHOOD
+
+    street = (root / NEIGHBORHOOD).read_text(encoding="utf-8")
+    anchors = re.findall(r'"id":\s*"street_oak",\s*"ground":\s*Vector2\(([-.\d]+),\s*([-.\d]+)\)', street)
+    if len(anchors) != 1:
+        raise ValueError("Expected one authored street oak anchor")
+    anchor = tuple(map(float, anchors[0]))
 
     def checked_capture(capture_pair):
         payload = analyze(*capture_pair)
@@ -53,7 +61,7 @@ def oak_results(root, revision, paths, mutation_paths=None):
         if payload["source_revision"] != revision or payload["artist_sha256"] != sha256(original).hexdigest():
             raise ValueError("Oak capture was not made against this production source")
         if not all(isclose(measured, expected, rel_tol=0., abs_tol=2e-6)
-                   for measured, expected in zip(payload["tree_world"], (-13.1, 1.5))):
+                   for measured, expected in zip(payload["tree_world"], anchor, strict=True)):
             raise ValueError("Street oak capture does not match the authored fixture anchor")
         return payload
 
