@@ -1,4 +1,4 @@
-"""Partial GEO16–GEO20 observations against pinned production declarations.
+"""Partial GEO16â€“GEO20 observations against pinned production declarations.
 
 These checks cover specific geometric inputs. They leave composed rendering,
 live gameplay state, and unsupported extraction shapes unresolved.
