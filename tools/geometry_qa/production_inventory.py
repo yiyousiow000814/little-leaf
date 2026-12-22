@@ -156,20 +156,20 @@ WATER_CABINET_PACKS = {
 
 # Current lightweight cast and Blender bindings. Retain earlier cohorts for
 # historical snapshots, but never accept a mixture of their scripts.
-LIVE_REVISION = "88621d448bf170a0d5b554599840b6344eedf891"
+LIVE_REVISION = "48cc98d0930d183e1b575ea5d2f861e9347e1266"
 CAST = RENDERING + "live_cast.gd"
 RIG = RENDERING + "cast_rig.gd"
 MOTION = RENDERING + "cast_motion.gd"
 ATLAS = RENDERING + "furniture_static_atlas.gd"
 HD = RENDERING + "kitchen_hd.gd"
 LIVE_BLOBS = {
-    RENDERING + "cafe_car_geometry.gd": "2b130d6075289e079505af87d0d95ed03b2b11e8",
-    RENDERING + "car_frames.gd": "c454c62d310db53e92f33c38d1f913cc80a4987b",
+    RENDERING + "cafe_car_geometry.gd": "4f4fe6d7669db07ba35079edf8508c6e3f9469a5",
+    RENDERING + "car_frames.gd": "0e8aa3f0a94c2cdc3401bec8f06791e2f19d47cc",
     # #522 uses the Willow bake, shared berth dimensions and two shelter layers.
     SHELTER: "75e3f4e13c5c796b82e8660bd96ff92558c4a3f7",
-    RENDERING + "cafe_camera_landmarks.gd": "2378d96a133c9a78fec9a9dfd8058c2722027b41",
+    RENDERING + "cafe_camera_landmarks.gd": "60923d72153f737d686509a20d7ca15f6421fe6e",
     WORLD + "bus_stop_pedestrians.gd": "e5f07ba2b822c9e03425ef74a3947dc284e11154",
-    TRAFFIC: "00bb1036e082bdc40eee0de74a8e9e867e97a4aa",
+    TRAFFIC: "f6cdcfff572020ab748f50912a1a5f8ee0e4cc5c",
     STAFF_RING: "827bf1061e58f4f66aab75e151dfa8ede96c06dd",
     WATER_CABINET_PRESET: "f87d072d23c0d2993a47e567eab6c0ce48b8e325",
     MENU: "ffd2ba9014ae0ce2d46836f29b32dd060b061d2a",
@@ -195,7 +195,7 @@ LIVE_BLOBS = {
     HD: "98e8d5a8b75177860f7c793a0925b21e83144eaa",
     CAST: "528c195ffe29d5ba5c7bd7c1ab4d5f85c30f7554",
     MOVING: "a64c5ba2272c1d9ae1cfd459aa444dade981d4f8",
-    NEIGHBORHOOD: "b767b74f5ebab6ce89a3bed0e869b75ec02aee56",
+    NEIGHBORHOOD: "9b79798705a47c3ca41b73c432b9e05c12b40f0c",
     RENDERING + "record_label.gd": "31bd01451f05cc158699d84485433a87cdc7847e",
     RENDERING + "daybook_layers.gd": "f6785a2396e0e394e69eaf9b50f74e2936b9399e",
 }
