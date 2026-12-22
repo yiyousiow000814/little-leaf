@@ -32,7 +32,7 @@ tiles. The pivot remains at the ground under the centre of the chassis.
 | Timber | Strapped log carrier |
 | Toolbox | Maintenance van with a roof ladder |
 | Parcel | Parcel truck with tied boxes |
-| Sorbet | Open roadster with paired bucket seats |
+| Sorbet | Two-seat roadster with a stitched canvas top |
 | Fawn | Two-tone saloon with rear suitcase |
 | Lychee | Glass roof microcar |
 | Comet | Gravel rally coupe with four driving lamps |

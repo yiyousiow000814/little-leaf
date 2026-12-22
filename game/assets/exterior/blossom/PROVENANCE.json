@@ -1,7 +1,7 @@
 {
   "status": "Street cars pending owner review",
   "authoritative_source": "docs/art-audio/blender/transport/blossom/Blossom.blend",
-  "authoritative_source_sha256": "8e6861656a6e3d0e9946ee0d80e95ca99b020b7d4595555d7c6efe677ae807ae",
+  "authoritative_source_sha256": "ff3d63c2a137d81df79a5cd4d58e30d76cf6a77a702bcb715f19d398e73853a5",
   "blender": "4.5.9 LTS Cycles",
   "projection": "2:1, 39 x 19.5 half tile",
   "angles": "0..180 by 5 degrees, mirrored opposite views",
@@ -108,8 +108,8 @@
     "ScoutTurn.png": "ffb48afc281cd3226ed02a1050da7158272ad982a1f21d23742b386d220ff13d",
     "Soda.png": "f49e75d9953f5b8e0ec55e49b421e150ffcd3ec1244885f3bbfa80d17e084eb1",
     "SodaTurn.png": "9c9bfdb0a065cb9b68343ed1bf2710f9532ff4f9a2c277e932d20020556640c5",
-    "Sorbet.png": "ad1d7b5ac3a6fdbc60db6486a5fbdb85d5d2515d3d960cabfc50a0888cdf03e6",
-    "SorbetTurn.png": "87801e5491966bbdbd0e912da3d867e06bf7bd2a1cce2e298d0d837707c397c1",
+    "Sorbet.png": "507340ae12abd505df1c1d4c041cdc20e291efeb2685c6027000c7861054681f",
+    "SorbetTurn.png": "10d7aa2f90e9c8c5798397bbc3078bafdc0e819736facd951e5486c110fa9daf",
     "Stream.png": "722d42a72c9f9c33ce803e348a12d8e18b56a88684a1d65918357a2c16f4e263",
     "StreamTurn.png": "014c85715e0644c3162e325b72c0ea0798a7debeee3754114b0d4e8dc4e1cd05",
     "Sunbeam.png": "3961134c778a916f7e17e9289cd43218e9a6474cab0a8c28b7a90377bfc8a767",
@@ -249,7 +249,7 @@
     "25 | Sorbet": [
       0.673,
       1.005,
-      0.829
+      0.929
     ],
     "26 | Fawn": [
       0.673,
