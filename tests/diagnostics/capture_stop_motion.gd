@@ -15,6 +15,7 @@ class DetailArt extends "res://scripts/rendering/illustrated_cafe.gd":
 		environment.draw_ground(self)
 		environment.quad(self,-3.26,-30,-.26,30,"d7dcc2")
 		environment.draw_props(self,_draw_bus_stop_people.bind(true),_draw_bus_stop_people.bind(false))
+		if not before:bus_stop_pedestrians.draw(self)
 func scene(before:bool)->Dictionary:
 	var view=SubViewport.new();view.size=Vector2i(1654,951);view.disable_3d=true;view.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 	root.add_child(view);var game=CaptureGame.new();view.add_child(game);game.set_process(false);game.paused=false

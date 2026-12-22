@@ -21,6 +21,9 @@ from .visibility import _png_chunks
 # implementation must be reconciled before registration.
 _ROLES = {
     "retained drawing assets": "retro_dining.layer asset_plain_water.install atlas_sprite.bind_region asset_frames.load_pack asset_exterior.select asset_terrain.select asset_steam.install asset_cafe.create",
+    "main-thread prepared atlas installation": "prepared_traffic_frames.install_traffic",
+    "startup job ownership": "startup_image_owner._init",
+    "CPU-only loading and crop geometry": "startup_image_job._prepare_traffic stove_part_reader.next",
     "camera": """cafe_camera_bounds.play_rect cafe_camera_gestures.handle_input
         cafe_camera_landmarks.inspection_bounds cafe_render_visibility.visible""",
     "interaction": """dining_hit.pick cafe_character_pick_geometry.request_query cafe_placement_feedback.draw_cell
@@ -328,6 +331,17 @@ def resource(root, path):
         if path == IMAGE:
             return {"parent": "resource:" + MODEL.removeprefix("game/assets/"), **_png((root / path).read_bytes())}
         return {"parent": "effect:leaf_coin", "surfaces": parts, "coordinate_space": "mesh local"}
+    if path == STOP + "Coach.png":
+        binding = (root / inventory.NEIGHBORHOOD).read_text(encoding="utf-8")
+        image = (root / path).read_bytes()
+        metadata = json.loads((root / STOP / "PROVENANCE.json").read_text(encoding="utf-8"))
+        uri = path.removeprefix("game/")
+        if (f'const BUS_TEXTURE=preload("res://{uri}")' not in binding
+                or metadata["exports"]["Coach.png"] != sha256(image).hexdigest()
+                or _png(image)["dimensions"] != [1344, 1152]):
+            raise ValueError("unbound or changed bus bake")
+        return {"parent": "vehicle:street_bus", "binding": inventory.NEIGHBORHOOD,
+                "density": 4, "pivot": [168, 198], **_png(image)}
     if path not in {STOP + name for name in ("C-back.png", "C-front.png", "C-whole.png", "common-back.tres")}:
         raise ValueError("unreviewed geometry resource")
     owner = STOP + "common-back.tres" if path.endswith("C-whole.png") else SHELTER

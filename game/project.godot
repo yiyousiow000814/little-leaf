@@ -43,9 +43,16 @@ renderer/rendering_method.mobile="gl_compatibility"
 anti_aliasing/quality/msaa_3d=2
 environment/defaults/default_clear_color=Color(0.76, 0.81, 0.68, 1)
 
+[autoload]
+
+BootArtPreparation="*res://scripts/rendering/startup_image_owner.gd"
+
 [little_leaf]
+
+startup/prepare_stove_details=false
+startup/prepare_images=false
 
 navigation/precomputed=true
 
 render/traffic_sha256="0bb975c1015bc8aad4cff24d8f2a3fb0b0bc59a8073bc3a327fab25c7f124a95"
-render/terrain_sha256="6b29268bf3bf074e781a686acf8acc2ead88b637587f0256c9ce156dfb4769ea"
+render/terrain_sha256="032df10d1920a2f3ff597ccf30400ae27a715c9d779099e03060b3aca413dc5b"

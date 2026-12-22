@@ -8,9 +8,13 @@ const OPPOSITE_LEFT=-11.76
 const LOT=Rect2(0,-8.7,12.0,4.9)
 const MOUTH=Rect2(-3.0,-5.7,3.0,1.8)
 const PEDESTRIAN_LINK=Rect2(0,-9.9,12.,1.2)
-const SHELTER_ROOF=Rect2(-13.55,5.45,2.0,5.0)
-const SHELTER_HEIGHT=78.0
-const STOP_PAD=Rect2(-13.65,4.9,3.10,6.4)
+const SHELTER_SCALE=1.25
+# Scale the approved canopy and bench towards the lawn, keeping the sign
+# at x=-10.7 and the footpath clear along the curb.
+const SHELTER_CENTER=Vector2(-13.0125,7.825)
+const SHELTER_ROOF=Rect2(SHELTER_CENTER-Vector2(1,2.5)*SHELTER_SCALE,Vector2(2,5)*SHELTER_SCALE)
+const SHELTER_HEIGHT=140. # Blender cambered canopy including standing seams
+const STOP_PAD=Rect2(-14.4,4.55,3.85,7.1)
 const STOP_CURB=-10.55
 const STOP_APPROACH=Vector2(1.9,15.3)
 const STOP_CURVE_STEPS=8

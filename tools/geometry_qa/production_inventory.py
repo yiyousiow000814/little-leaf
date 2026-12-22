@@ -156,20 +156,24 @@ WATER_CABINET_PACKS = {
 
 # Current lightweight cast and Blender bindings. Retain earlier cohorts for
 # historical snapshots, but never accept a mixture of their scripts.
-LIVE_REVISION = "f8abe79985e75d136fb3bc33ff1900580284ff0a"
+LIVE_REVISION = "ac954e85417be78e5a5c4df0cff0dc07ae04e712"
 CAST = RENDERING + "live_cast.gd"
 RIG = RENDERING + "cast_rig.gd"
 MOTION = RENDERING + "cast_motion.gd"
 ATLAS = RENDERING + "furniture_static_atlas.gd"
 HD = RENDERING + "kitchen_hd.gd"
 LIVE_BLOBS = {
-    TRAFFIC: "27d20c72bfc1efb0e7b3f0efae1203fa2fbd9bb0",
+    # #522 uses the Willow bake, shared berth dimensions and two shelter layers.
+    SHELTER: "75e3f4e13c5c796b82e8660bd96ff92558c4a3f7",
+    RENDERING + "cafe_camera_landmarks.gd": "2378d96a133c9a78fec9a9dfd8058c2722027b41",
+    WORLD + "bus_stop_pedestrians.gd": "2f2806df8be2d38a5c9c80ef8de6d6917954422e",
+    TRAFFIC: "70fcccd103db934241c5057a1865a91ab581d6a0",
     STAFF_RING: "827bf1061e58f4f66aab75e151dfa8ede96c06dd",
     WATER_CABINET_PRESET: "f87d072d23c0d2993a47e567eab6c0ce48b8e325",
     MENU: "ffd2ba9014ae0ce2d46836f29b32dd060b061d2a",
     START: "0ad55818306648f568b501f67c93009636cff84c",
     DINING_HIT: "7eb735a422b5789ae020ecf3e333850bf2f4ecf5",
-    RENDERING + "asset_cafe.gd": "2ce73f9aabe12e85684536c64fbd571a0d7b624a",
+    RENDERING + "asset_cafe.gd": "7f4ba30184f4b9ee0bad0e40687b2df0c004f04f",
     RENDERING + "asset_frames.gd": "c6757a76500f5532d5afe0aa4d4bc1bdd93b32aa",
     WATER_CABINET_PROVIDER: "0699a30b2718cb5321c700b50dc94dc577766218",
     RENDERING + "asset_plain_water.gd.uid": "e361645090e53b43827ac464772c9e1f538d14a9",
@@ -182,14 +186,14 @@ LIVE_BLOBS = {
     COOKING: "b2d7fdfcf7da6961872f02ca6d2ad686d78ffd9f",
     DINING: "4fba42665195b9ba3212fbd030b2a86229369ca1",
     ATLAS: "9ab5e4e6a26b42c953fe38fb88b80b4601b97665",
-    VIEW: "0530e68f7fcb718cb9d6e6204ceafa9ed56bd1f8",
+    VIEW: "950ef0f90bc6fbc400f325b748f565f35e2dd5a5",
     FURNITURE: "1e31e9fb648c13717c805edbc00ec15c5b4b0333",
     GROUND: "ad20ca429880cd49b08ce67741772168f04b3547",
     OPENINGS: "20228e8b85b5d810f52b0d535d4339cc08d3b8da",
     HD: "98e8d5a8b75177860f7c793a0925b21e83144eaa",
     CAST: "528c195ffe29d5ba5c7bd7c1ab4d5f85c30f7554",
     MOVING: "a64c5ba2272c1d9ae1cfd459aa444dade981d4f8",
-    NEIGHBORHOOD: "e5d62da99fbf16c780dd2c9bd73422161f670fb3",
+    NEIGHBORHOOD: "3d981e4d01acc8389cacc7ffa0df9fb9d315ab61",
     RENDERING + "record_label.gd": "31bd01451f05cc158699d84485433a87cdc7847e",
     RENDERING + "daybook_layers.gd": "f6785a2396e0e394e69eaf9b50f74e2936b9399e",
 }
@@ -206,6 +210,35 @@ CREW_DIGEST = "c9b93f8a46be8631da6aa56df43af81ec10ccbeb68ba911dbb3f89c808a93a3e"
 RETRO_DIGEST = "2ebaa6d906ab2afb16abe5c0ed1d204302613d493e2fb42ad710756ccbde7547"
 # #696 removes only the superseded arrival search, with no visual producers.
 LIVE_PATH_FINGERPRINT = "0e5ecfc81f015e9d2c6b87b1dbcded3739be4f92b4a74f2b2162bd8a17bed248"
+
+
+# Optional native startup preparation in the exact runtime precursor on
+# #707. Willow geometry stays on the reviewed current cohort; the loader
+# are part of this source closure, including when the option is disabled.
+BOOT_INPUTS = {
+    "game/project.godot": "648f555e65d6d13d3efd6a2e198c820526e2e4ae",
+    RENDERING + "prepared_traffic_frames.gd": "7be0c81d8f0181fd5dd2564d808468141001dac3",
+    RENDERING + "startup_image_job.gd": "bfec74772c4d7c3470155aa894435ec9522c2ed8",
+    RENDERING + "startup_image_owner.gd": "63983b588c644bbdd43e04b0f1c1b27389a0ce9b",
+    RENDERING + "stove_part_reader.gd": "4712ac2f7410cc7e4799adbb54688b2444e60e88",
+}
+BOOT_LIVE_BLOBS = LIVE_BLOBS | BOOT_INPUTS | {
+    RENDERING + "asset_cafe.gd": "4fccfed6ae35ec861bef83959d2e32550789fe2f",
+    STOVE: "21b89f52a7ba7570a45420e53a65b289dfa0e0a7",
+}
+BOOT_PATH_FINGERPRINT = "9781ab3f0df7dd5bef46f91835ea5d1709fd3eb837b14377bb3b0cf160f5b9ed"
+BOOT_SOURCE_TREE = "fc09ec56f0a49986bb08c21a0991229f76777fc2"
+
+
+def _live_cohort(root):
+    # Look at file presence, not a trusted configuration value. Missing or
+    # mixed inputs then fail the full identity checks rather than falling back.
+    if any((root / path).is_file() for path in BOOT_INPUTS if path.endswith(".gd")):
+        return BOOT_LIVE_BLOBS
+    project = root / "game/project.godot"
+    if project.is_file() and b"BootArtPreparation=" in project.read_bytes():
+        return BOOT_LIVE_BLOBS
+    return LIVE_BLOBS
 
 
 def _check_files(root, files, expected):
@@ -243,7 +276,7 @@ def _water_cabinet_pack(root, path, binding, preset):
 def water_cabinet_resources(root):
     """All four records or an explicit error: no mixed/partial pack."""
     live = _live(root)
-    cohort = LIVE_BLOBS if live else WATER_CABINET_BLOBS
+    cohort = _live_cohort(root) if live else WATER_CABINET_BLOBS
     for path, expected in cohort.items():
         if _blob_id((root / path).read_bytes()) != expected:
             raise ValueError(f"{path}: cabinet producer cohort does not match the review")
@@ -283,7 +316,7 @@ def _extension_sources(root):
             water_cabinet_resources(root)
         except (OSError, ValueError):
             return {}
-        return LIVE_BLOBS if _live(root) else WATER_CABINET_BLOBS
+        return _live_cohort(root) if _live(root) else WATER_CABINET_BLOBS
     try:
         actual = {path: _blob_id((root / path).read_bytes()) for path in EXTENSION_BLOBS}
         if (root / DINING_HIT).is_file():
@@ -489,7 +522,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
         for retired in (ACTOR, TABLET):
             reviewed.pop(retired)
     cue_blobs = cue_sources(root)
-    water = extended is WATER_CABINET_BLOBS or extended is LIVE_BLOBS
+    water = extended in (WATER_CABINET_BLOBS, LIVE_BLOBS, BOOT_LIVE_BLOBS)
     cues = live or any((root / path).is_file() for path in cue_blobs)
     cue_verified = cues
     dish_alias = cue_blobs in (CUE_DISH_ALIAS_COHORT, CUE_PADDED_COHORT)
@@ -525,6 +558,8 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
                                           WATER_CABINET_REVISION if water else
                                           PICK_REVISION if extended in PICK_COHORTS else
                                           SLOT_REVISION if extended == SLOT_BLOBS else EXTENSION_REVISION)
+        if extended is BOOT_LIVE_BLOBS and path in extended:
+            facts["loader_source_tree"] = BOOT_SOURCE_TREE
         records[key] = (category, identity, path, _metadata(symbol, **facts))
 
     for path, expected in reviewed.items():
@@ -545,9 +580,11 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
     if tracked_paths is not None:
         tracked_paths = set(tracked_paths)
         if live:
-            if _path_fingerprint(tracked_paths) != LIVE_PATH_FINGERPRINT:
+            cohort = _live_cohort(root)
+            fingerprint = BOOT_PATH_FINGERPRINT if cohort is BOOT_LIVE_BLOBS else LIVE_PATH_FINGERPRINT
+            if _path_fingerprint(tracked_paths) != fingerprint:
                 issues.append("game/scripts: source paths changed, review for undiscovered producers")
-            for path in sorted((LIVE_BLOBS.keys() | CREW_FILES | WATER_HD) - tracked_paths):
+            for path in sorted((cohort.keys() | CREW_FILES | WATER_HD) - tracked_paths):
                 issues.append(f"{path}: live dependency is not tracked")
         # #539 9049a6a1 delegates replacement to the catalog and model.place.
         # Only this reviewed policy blob adds no independent geometry producer.
@@ -592,7 +629,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
         if not live and _path_fingerprint(tracked_paths) != fingerprint:
             issues.append("game/scripts: rendering, world or gameplay source paths changed, review for undiscovered producers")
 
-    if extended is LIVE_BLOBS:
+    if extended is LIVE_BLOBS or extended is BOOT_LIVE_BLOBS:
         try:
             _check_files(root, RETRO_FILES, RETRO_DIGEST)
         except (OSError, ValueError) as error:
@@ -604,6 +641,10 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
         for category, identity, symbol, tokens in entries:
             if live and (path == DINING or symbol in {"_covered_plate", "_dustpan", "_draw_floor_tools", "_action_prop"}):
                 continue
+            if live and identity == "bus_stop_bench":
+                tokens = ("ShelterArt.draw(a,false)", "var b=STOP_BENCH", "quad_height(a,b.position.x,b.position.y")
+            if live and identity == "bus_stop_turnout":
+                tokens = ("STOP_CURB-.05,STOP_APPROACH.x,ROAD_LEFT+.25", "stop_paving")
             procedure = _procedure(texts[path], symbol)
             if procedure and all(token in procedure for token in tokens):
                 facts = _shirt_variants(texts, issues) if (category, identity) == ("apparel", "torso_shirt") else {}

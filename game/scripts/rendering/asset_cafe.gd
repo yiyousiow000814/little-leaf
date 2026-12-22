@@ -75,11 +75,15 @@ static func create(digest: String):
 	if candidate.packets_enabled:
 		candidate.ellipse_geometry = CompactEllipses.new()
 		candidate.background_cache.discard_source = true
+	var early=null
+	var tree=Engine.get_main_loop()
+	if tree is SceneTree:early=tree.root.get_node_or_null(^"BootArtPreparation")
+	var prefetch:bool=early!=null and early.has_traffic()
 	if data.has("frames"):
 		if not data.frames is Dictionary:
 			candidate.free()
 			return null
-		candidate.frame_library = Frames.new()
+		candidate.frame_library = preload("res://scripts/rendering/prepared_traffic_frames.gd").new() if prefetch else Frames.new()
 		if not candidate.frame_library.load_pack(data.frames):
 			candidate.free()
 			return null
@@ -92,15 +96,17 @@ static func create(digest: String):
 		candidate.frame_parts = ["bookshelf","divider","lamp","plant","chair_seat","chair_back"]
 	var traffic_hash = ProjectSettings.get_setting("little_leaf/render/traffic_sha256","")
 	var path := "res://traffic.bin"
-	if not traffic_hash is String or traffic_hash.length()!=64 or not FileAccess.file_exists(path) or FileAccess.get_sha256(path)!=traffic_hash:
-		candidate.free()
-		return null
-	if candidate.frame_library == null:candidate.frame_library = Frames.new()
-	var source := FileAccess.open(path,FileAccess.READ)
-	var traffic = source.get_var(false) if source else null
-	if not traffic is Dictionary or not candidate.frame_library.load_pack(traffic,true):
-		candidate.free()
-		return null
+	if candidate.frame_library == null:
+		candidate.frame_library=preload("res://scripts/rendering/prepared_traffic_frames.gd").new() if prefetch else Frames.new()
+	if not prefetch or not early.take_traffic(candidate.frame_library,traffic_hash):
+		if not traffic_hash is String or traffic_hash.length()!=64 or not FileAccess.file_exists(path) or FileAccess.get_sha256(path)!=traffic_hash:
+			candidate.free()
+			return null
+		var source := FileAccess.open(path,FileAccess.READ)
+		var traffic = source.get_var(false) if source else null
+		if not traffic is Dictionary or not candidate.frame_library.load_pack(traffic,true):
+			candidate.free()
+			return null
 	candidate.layouts = data.layouts
 	var picker := SpritePicker.new()
 	candidate.character_pick_geometry = picker
@@ -2497,7 +2503,7 @@ func _present_live()->void:
 	canvas_stream.cursor=bus_orders[1]
 	_draw_bus_stop_people(false)
 	canvas_stream.cursor=10000
-	road_traffic.draw(self)
+	road_traffic.draw(self,bus_stop_pedestrians)
 	canvas_stream.cursor=30000
 	_draw_stove_posts(game.model.items)
 	_draw_staff_ground_rings(true)

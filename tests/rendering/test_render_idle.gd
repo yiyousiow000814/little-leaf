@@ -65,6 +65,7 @@ func run():
 	changed("parking visit phase",func():m.parking_visits[0].phase="dining",func():m.parking_visits[0].phase="car_arriving")
 	m.parking_visits.clear()
 	changed("street actor",func():art.street_pedestrians.walkers[0].position.y+=1,func():art.street_pedestrians.walkers[0].position.y-=1)
+	changed("bus",func():art.bus_stop_pedestrians.indicator=1,func():art.bus_stop_pedestrians.indicator=0)
 	changed("bus actor",func():art.bus_stop_pedestrians.actors[0].position.y+=1,func():art.bus_stop_pedestrians.actors[0].position.y-=1)
 	changed("traffic",func():art.road_traffic.cars[0].position.y+=1,func():art.road_traffic.cars[0].position.y-=1)
 	changed("cache mode",func():art.use_cached_moving_art=false,func():art.use_cached_moving_art=true)
