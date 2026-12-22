@@ -37,17 +37,25 @@ var exit_times={}
 
 # Preview the actual acceleration profile once per bay and route. Keep the
 # clock in world seconds so changing frame rate does not change priority.
-func _lane_times(visit:Dictionary,far:bool)->Vector2:
+func _lane_times(visit:Dictionary,far:bool)->Dictionary:
 	var key=int(visit.bay)*2+int(far)
 	if not exit_times.has(key):
 		var preview=visit.duplicate()
-		var times=Vector2.ZERO
+		var times={"bend":0.,"near_lane":0.,"merge":0.,"oncoming":0.}
 		for i in 240:
 			Parking._drive(preview,.05)
-			if times.x==0. and preview.car_position.x<=MOUTH.x:times.x=(i+1)*.05
+			var seconds=(i+1)*.05
+			if times.bend==0. and preview.car_position.x<=Parking.STEER_X:times.bend=seconds
+			if times.near_lane==0. and preview.car_position.x<=MOUTH.x:times.near_lane=seconds
 			if preview.car_index==2:
-				times.y=(i+1)*.05
-				break
+				if times.merge==0.:times.merge=seconds
+				if not far:break
+				# The front moves upstream while the rear is still in the
+				# near lane. Predict until the whole arc clears oncoming cars.
+				var pose=Neighborhood.parking_cars([preview])[0]
+				if pose.position.x<=Parking.FAR_END.x+.12:
+					times.oncoming=seconds*CRUISE+MOUTH.y-pose.position.y+1.4
+					break
 		exit_times[key]=times
 	return exit_times[key]
 
@@ -57,18 +65,27 @@ func exit_wait(visit:Dictionary,stop=null)->float:
 	var times=_lane_times(visit,far)
 	for car in cars:
 		if car.direction<0 and not far:continue
-		var eta=times.x if car.direction>0 else times.y
-		var ahead=(car.position.y-MOUTH.y)*car.direction+CRUISE*eta
-		# Crossing takes longer than a straight pass. Leave extra room
-		# behind for the transition from aisle speed to road speed.
-		if ahead>-7.6 and ahead<6.5:wait=maxf(wait,(6.5-ahead)/CRUISE)
+		var ahead=(car.position.y-MOUTH.y)*car.direction
+		var eta=times.near_lane if car.direction>0 else times.merge
+		# Reserve the entire sweep, not just the instant we face down
+		# the new lane. Allow extra headway when following a through car.
+		var crossing=far and car.direction>0
+		var required=times.oncoming if crossing else CRUISE*eta+7.6
+		if ahead<=-required:continue
+		var clear_at=times.near_lane if car.direction>0 else times.bend
+		var lead=6.5 if car.direction>0 else 1.5
+		wait=maxf(wait,(lead-ahead)/CRUISE-clear_at)
 	if far and stop!=null and stop.travel>=0.:
-		var t=stop.travel+times.y
-		if stop.travel==0.:t=maxf(0.,t-maxf(0.,stop.closing+.65-stop.dwell))
-		var distance=CRUISE*(t*t/(2.*Stop.RAMP) if t<Stop.RAMP else t-Stop.RAMP*.5)
-		var ahead=MOUTH.y-Stop.BERTH.y+distance
-		if ahead>-9. and ahead<6.5:wait=maxf(wait,(6.5-ahead)/CRUISE)
-	return wait
+		# At these distances the bus is past its acceleration ramp.
+		# Even a bus still at the berth can depart before our turn.
+		var launch=maxf(0.,stop.closing+.65-stop.dwell) if stop.travel==0. else 0.
+		var crossing=launch+Stop.RAMP*.5+(Stop.BERTH.y-MOUTH.y)/CRUISE-stop.travel
+		if crossing<times.merge+9./CRUISE:
+			# The full rear overhang and a visible gap must have passed
+			# before the car starts steering, even from the closest bay.
+			wait=maxf(wait,crossing+(Neighborhood.BUS_HALF.y+3.)/CRUISE-times.bend)
+	# Recheck long waits while a bus is yielding at its stop.
+	return minf(wait,5.)
 
 # The four cars on one lane share a phase. Reserve one moving gap, keeping
 # their spacing even after many laps. The opposite lane is independent.

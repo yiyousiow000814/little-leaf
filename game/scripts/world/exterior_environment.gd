@@ -377,13 +377,26 @@ static func _reverse_bay(entry:Dictionary,bay:int):
 	entry.heading=Vector2(-sin(angle),-cos(angle))
 	entry.position=axle+entry.heading*Parking.REAR_AXLE
 
+# The saved route measures distance along two straight legs. Replace the
+# inside of the corner by a tangent quarter circle. Match the straight
+# speed at both joins and roll the wheels by the shorter arc length.
+static func _exit_turn(entry:Dictionary,lane:Vector2):
+	var p:Vector2=entry.position
+	var radius=Parking.STEER_X-lane.x
+	var t=Parking.exit_progress(p,lane)
+	if t<=0.:return
+	var angle=Parking.exit_angle(t)
+	entry.travel+=angle*radius-2.*radius*t
+	if t>=1.:return
+	var direction=signf(lane.y-Parking.AISLE_Z)
+	entry.position=Vector2(Parking.STEER_X-radius*sin(angle),Parking.AISLE_Z+direction*radius*(1.-cos(angle)))
+	entry.heading=Vector2(-cos(angle),direction*sin(angle))
+
 static func _round_turn(entry:Dictionary,visit:Dictionary):
 	var route:Array=visit.get("car_route",[])
 	var index=int(visit.get("car_index",-1))
 	if route.size()!=3 or index<0 or index>2:return
-	var leaving=visit.phase=="car_departing"
-	var start=Parking.bay_point(visit.bay) if leaving else Parking.CAR_START
-	if leaving:
+	if visit.phase=="car_departing":
 		if index==0:
 			_reverse_bay(entry,visit.bay)
 			return
@@ -391,13 +404,15 @@ static func _round_turn(entry:Dictionary,visit:Dictionary):
 			var run=Parking.BAY_X[visit.bay]-entry.position.x
 			entry.position.x+=Parking.FORWARD_OFFSET*maxf(0.,1.-run/Parking.PULL_OUT)
 			entry.heading=Vector2.LEFT
+		_exit_turn(entry,route[2])
+		return
 	const RADIUS=Parking.TURN_RADIUS
-	for corner in range(1 if leaving else 0,2):
+	for corner in range(2):
 		if index!=corner and index!=corner+1:continue
 		var pivot:Vector2=route[corner]
 		var distance=entry.position.distance_to(pivot)
 		if distance>=RADIUS:continue
-		var incoming=(start if corner==0 else route[corner-1]).direction_to(pivot)
+		var incoming=(Parking.CAR_START if corner==0 else route[corner-1]).direction_to(pivot)
 		var outgoing=pivot.direction_to(route[corner+1])
 		var t=.5+.5*distance/RADIUS*(-1 if index==corner else 1)
 		entry.position=pivot+RADIUS*(outgoing*t*t-incoming*(1.-t)*(1.-t))

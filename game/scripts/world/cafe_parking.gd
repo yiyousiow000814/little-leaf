@@ -30,6 +30,18 @@ const CAR_SPEED=2.8 # Shared street cruise, in cells per second.
 const AISLE_SPEED=1.6
 const BAY_SPEED=1.2
 const TURN_RADIUS=1.45
+# Both exits start steering at the road edge. The far turn sweeps across
+# the near lane on one wider arc instead of cutting a second corner.
+const STEER_X=-2.55
+const ARC_EASE=2.-PI*.5
+
+static func exit_progress(p:Vector2,lane:Vector2)->float:
+	var run=STEER_X-p.x+absf(p.y-AISLE_Z)
+	return clampf(run/(2.*(STEER_X-lane.x)),0.,1.)
+
+static func exit_angle(t:float)->float:
+	return t*PI*.5+ARC_EASE*t*(1.-t)*(1.-2.*t)
+
 const PENDING=["car_arriving","walking_in","queued"]
 const PHASES=["car_arriving","walking_in","queued","dining","walking_return","car_departing"]
 
@@ -180,6 +192,11 @@ static func _drive(visit:Dictionary,delta:float,gap_check:=Callable()):
 			if remaining>0. and distance>=remaining:
 				visit.car_position.x=YIELD_X
 				return
+		if not arriving and segment<2 and p.x<STEER_X:
+			# Convert ground speed into route progress. The arc is shorter
+			# than the two saved legs, especially around their junction.
+			var t=exit_progress(p,visit.car_route[2])
+			distance/=1.-3.*ARC_EASE*t*(1.-t)
 		_move(visit,"car_",distance)
 		delta-=dt
 

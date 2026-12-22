@@ -67,6 +67,36 @@ func check_service():
 	check(stops>=4 and passes>0 and exchanges==stops and delayed,"repeated visits, exchanges and yielding to through traffic")
 	print("Bus service stops=",stops," exchanges=",exchanges," curb=",curb," traffic=",clearance)
 
+# Reproduce a car at the first bay poised to pull across both lanes
+# just as the coach approaches the junction from its berth.
+func check_bus_tail():
+	for hz in [30,60]:
+		var traffic=Traffic.new()
+		traffic.cars.clear()
+		var stop=Stop.new()
+		stop.travel=2.
+		var v={"id":7,"bay":0,"phase":"car_departing","car_route":Parking.car_route(0,true,true),
+			"car_index":1,"car_heading":Vector2.LEFT,"car_position":Vector2(Parking.YIELD_X,Parking.AISLE_Z)}
+		var dt=1./hz
+		var steered=false
+		var crossed=false
+		var cleared=false
+		for i in range(20*hz):
+			traffic.advance(dt,ORIGIN,TILE,VIEW,[v],stop)
+			Parking._drive(v,dt,traffic.exit_wait.bind(stop))
+			var car=Neighborhood.parking_cars([v])[0]
+			if not steered and car.heading.y<-.01:
+				steered=true
+				var tail=stop.position.y+HALF.y
+				check(tail<Parking.AISLE_Z-2.5,"coach tail visibly clears before steering")
+			if not crossed and car.position.x<=Parking.CAR_START.x:
+				crossed=true
+				check(car.heading.y<-.4 and car.position.y<Parking.AISLE_Z-.4,"already turning across the near lane")
+			if car.position.y<Parking.AISLE_Z-6.:
+				cleared=true
+				break
+		check(steered and crossed and cleared,"car completes turn after yielding to coach")
+
 func check_driveway():
 	var closest=INF
 	var smallest=INF
@@ -93,6 +123,7 @@ func check_driveway():
 	check(smallest>2.*Vector2(.6,1.1).length(),"driveway yield keeps ambient cars separated")
 
 func _init():
+	check_bus_tail()
 	check_service()
 	check_driveway()
 	var model=Model.new()
