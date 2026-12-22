@@ -192,6 +192,15 @@ func art_draw_mesh(mesh:Mesh,texture:Texture2D=null,xf:Transform2D=Transform2D.I
 	var bounds := xf * Rect2(Vector2(aabb.position.x, aabb.position.y), Vector2(aabb.size.x, aabb.size.y))
 	var rid = canvas_stream.command(["mesh", mesh, texture, xf, tint], bounds)
 	if rid.is_valid():RenderingServer.canvas_item_add_mesh(rid,mesh.get_rid(),xf,tint,texture.get_rid() if texture else RID())
+func art_draw_vehicle(args:Array)->bool:
+	if native_draw_target!=null:
+		native_draw_target.submit_shape(&"vehicle_turn",args,native_command_transform)
+	elif canvas_stream.active and use_native_object_nodes:
+		_submit_native_world_shape(&"vehicle_turn",args,canvas_stream.transform)
+	else:
+		return false
+	return true
+
 func art_draw_polygon(points:PackedVector2Array,colors:PackedColorArray,uvs:PackedVector2Array=PackedVector2Array(),texture:Texture2D=null):
 	if native_draw_target!=null:
 		native_draw_target.submit_shape(&"draw_polygon", [points, colors, uvs, texture], native_command_transform)
@@ -433,11 +442,13 @@ func _street_guest(guest:Dictionary)->bool:
 	const LIMIT=WallGeometry.SHELL_BACK-WallGeometry.BODY_RADIUS
 	return float(guest.x)<LIMIT or float(guest.z)<LIMIT
 
-func _draw_street_people(show_service:bool, scenery_trees:Array=[]):
+func _draw_street_people(show_service:bool, scenery_trees:Array=[], parking=null):
 	# Street traffic and exterior customers share the original scale and wall
 	# occlusion. Sort their ground depth together before drawing the shell.
 	var entries=street_pedestrians.entries(origin,tile,render_view_rect()) if show_service else []
-	entries.append_array(road_traffic.parking_cars(_parking_visits()))
+	if parking==null:parking=road_traffic.parking_cars(_parking_visits())
+	for entry in parking:
+		if not road_traffic.on_far_lane(entry):entries.append(entry)
 	for guest in game.model.visual_customers():
 		if not show_service:break
 		if not _street_guest(guest) or str(guest.phase) in ["dirty","cleaning"]:continue
@@ -1487,7 +1498,8 @@ func _draw():
 		else:_draw_legacy_pavement(ground_view)
 		Neighborhood.draw_crossing(self,_parking_owned())
 	Neighborhood.draw_props(self,_draw_bus_stop_people.bind(true,show_service),_draw_bus_stop_people.bind(false,show_service))
-	road_traffic.draw(self,bus_stop_pedestrians if show_service else null)
+	var street_cars=road_traffic.parking_cars(_parking_visits())
+	road_traffic.draw(self,bus_stop_pedestrians if show_service else null,street_cars)
 	if use_batched_ground:ground_art.draw_floor(self)
 	else:_draw_legacy_floor(ground_view)
 	_parcel_ground(hovered_parcel)
@@ -1543,7 +1555,7 @@ func _draw():
 		var depth_entry={"depth":ground.x+ground.y,"type":"scenery_tree","entry":{"id":str(ground)},"tree_id":tree.id,"position":ground,"scale":tree.scale,"variant":tree.variant}
 		if tree.occlusion=="street":street_trees.append(depth_entry)
 		else:scenery_trees.append(depth_entry)
-	_draw_street_people(show_service,street_trees)
+	_draw_street_people(show_service,street_trees,street_cars)
 	# All installed edges share the same local depth-sorted renderer.
 	var entities=[]
 	# Corner foliage shares the ground-depth order of props and people.
@@ -1942,9 +1954,9 @@ func _draw_legacy_pavement(ground_view: Rect2):
 		for x in [PAVEMENT_EDGE, PAVEMENT_EDGE+PAVEMENT_ROW_WIDTH, PAVEMENT_EDGE+PAVEMENT_ROW_WIDTH*2]:
 			if Neighborhood.Footprint.WEST_BASE.has_point(Vector2(x,z)):continue
 			if not _ground_cell_visible(x,z,ground_view):continue
-			poly([iso(x,z),iso(x+PAVEMENT_ROW_WIDTH,z),iso(x+PAVEMENT_ROW_WIDTH,z+1),iso(x,z+1)],"d7dcc2" if z%2 else "dfe0c8")
-			line(iso(x,z),iso(x+PAVEMENT_ROW_WIDTH,z),"c7cbae",.7)
-			line(iso(x,z),iso(x,z+1),"c7cbae",.7)
+			poly([iso(x,z),iso(x+PAVEMENT_ROW_WIDTH,z),iso(x+PAVEMENT_ROW_WIDTH,z+1),iso(x,z+1)],"e7dac0" if z%2 else "eadfc6")
+			line(iso(x,z),iso(x+PAVEMENT_ROW_WIDTH,z),"cdbf9f",.7)
+			line(iso(x,z),iso(x,z+1),"cdbf9f",.7)
 func _draw_legacy_floor(ground_view: Rect2):
 	for z in range(game.model.MAX_DEPTH):
 		for x in range(game.model.MAX_WIDTH):

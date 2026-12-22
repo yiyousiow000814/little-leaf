@@ -2485,7 +2485,8 @@ func _present_live()->void:
 	canvas_stream.cursor=bus_orders[1]
 	_draw_bus_stop_people(false)
 	canvas_stream.cursor=10000
-	road_traffic.draw(self,bus_stop_pedestrians)
+	var street_cars=road_traffic.parking_cars(_parking_visits())
+	road_traffic.draw(self,bus_stop_pedestrians,street_cars)
 	canvas_stream.cursor=30000
 	_draw_stove_posts(game.model.items)
 	_draw_staff_ground_rings(true)
@@ -2494,7 +2495,7 @@ func _present_live()->void:
 	if game.interaction!=null and game.interaction.get("manual_cleanup")!=null:game.interaction.manual_cleanup.draw(self)
 	ground_occlusion_start=60000
 	canvas_stream.cursor=70000
-	_draw_street_people(true,street_rows)
+	_draw_street_people(true,street_rows,street_cars)
 	if plain_water!=null:plain_water.begin_frame(self)
 	_present_people()
 	_paint_rows(station_rows,true,world_queries,range(station_rows.size()))

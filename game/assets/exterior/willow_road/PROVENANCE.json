@@ -1,0 +1,15 @@
+{
+  "status": "Pending visual approval",
+  "authoritative_source": "docs/art-audio/blender/transport/street/WillowRoad.blend",
+  "authoritative_source_sha256": "1c8978502781393c6eff32e0b188c8ff39eb09a26cd421464d351980166a6fc1",
+  "exporter": "docs/art-audio/blender/transport/street/stone.py",
+  "blender": "4.5.9 LTS, Cycles OptiX, Standard, 20 samples",
+  "projection": "Orthographic, 39 x 19.5 per tile. The film is rolled by atan(1/2).",
+  "texture_padding": "tools/art/pad_baked_edges.gd",
+  "exports": {
+    "Approach.png": "9307341f6401d550edba5ecec69cab19c475a702d8745f246b81f9ea2bdcc3d0",
+    "Driveway.png": "875ddc9576986dd2b3fc417322c439659b2b0eac691b9a79a4a2ba8645c9e6dd",
+    "Lane.png": "bb482caa9f5ce769b29c50117188d619c49a861b9d2348491f4cdbc43d5124ca",
+    "Willow.png": "f0ca58a8daf64f3a5a742578eeab9d58c6b46f74a483fbfa02d5cdfc1d36f4c7"
+  }
+}

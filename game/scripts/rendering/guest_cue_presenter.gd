@@ -43,8 +43,8 @@ func _draw_cue_background(p: Vector2, padding := 0.0) -> void:
 	poly([tail + Vector2(-11, 4), tail + Vector2(-7, 8), tail + Vector2(-16, 12)], "fff6d9")
 
 
-func _draw_street_people(show_service: bool, scenery_trees: Array = []):
-	super._draw_street_people(show_service, scenery_trees)
+func _draw_street_people(show_service: bool, scenery_trees: Array = [], parking = null):
+	super._draw_street_people(show_service, scenery_trees, parking)
 	if not show_service:
 		return
 	var visitor = game.model.blocked_queue_head()

@@ -1,11 +1,13 @@
 import bpy, json
 from pathlib import Path
 bounds = {}
-for group in sorted(c.name for c in bpy.context.scene.collection.children if c.name[:2].isdigit()):
+groups = sorted(c.name for c in bpy.context.scene.collection.children if c.name[:2].isdigit())
+for group in groups:
+    bpy.data.collections[group].hide_viewport = False
+bpy.context.view_layer.update()
+depsgraph = bpy.context.evaluated_depsgraph_get()
+for group in groups:
     collection = bpy.data.collections[group]
-    collection.hide_viewport = False
-    bpy.context.view_layer.update()
-    depsgraph = bpy.context.evaluated_depsgraph_get()
     vertices = []
     for obj in collection.objects:
         if obj.name.startswith(('Shadow','Contact')):

@@ -90,6 +90,14 @@ func finish(path:String, standalone:bool) -> bool:
 			var frame := image.get_region(rect)
 			changed+=pad(frame)
 			image.blit_rect(frame,Rect2i(Vector2i.ZERO,rect.size),rect.position)
+	elif path.begins_with("res://assets/exterior/bus_stop_c/") and path.get_basename().right(2).is_valid_int():
+		var size := Vector2i(480,384)
+		if image.get_size()!=size*Vector2i(6,1):return false
+		for col in 6:
+			var at := Vector2i(col,0)*size
+			var frame := image.get_region(Rect2i(at,size))
+			changed+=pad(frame)
+			image.blit_rect(frame,Rect2i(Vector2i.ZERO,size),at)
 	elif path==RECALL:
 		# A glow in one animation cell must never tint its neighbour.
 		var size := Vector2i(256,320)

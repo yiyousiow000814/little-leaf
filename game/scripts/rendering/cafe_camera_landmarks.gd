@@ -2,21 +2,23 @@ extends RefCounted
 ## Authored landmarks inside the bounded 64-by-64 neighborhood camera square.
 ## The camera envelope grants no land, purchases, or simulation-route changes.
 const Extent=preload("res://scripts/world/exterior_world_extent.gd")
-const ROAD_LEFT=-8.76
+const ROAD_LEFT=-12.0
 const ROAD_RIGHT=-3.0
-const OPPOSITE_LEFT=-11.76
-const LOT=Rect2(0,-8.7,12.0,4.9)
-const MOUTH=Rect2(-3.0,-6.1,3.0,2.6)
-const PEDESTRIAN_LINK=Rect2(0,-9.9,12.,1.2)
+const OPPOSITE_LEFT=-15.0
+const LOT=Rect2(0,-15.2,19.4,11.4)
+const MOUTH=Rect2(-3.0,-7.9,3.0,4.1)
+const PEDESTRIAN_LINK=Rect2(0,-16.4,17.6,1.2)
 const SHELTER_SCALE=1.45
-# Scale the approved canopy and bench towards the lawn, keeping the sign
-# at x=-10.95 and the footpath clear along the curb.
-const SHELTER_CENTER=Vector2(-13.4625,7.825)
-const SHELTER_ROOF=Rect2(SHELTER_CENTER-Vector2(1,2.5)*SHELTER_SCALE,Vector2(2,5)*SHELTER_SCALE)
+# Leave a clear bypass in front of the canopy. The badge mounts to its post.
+const Footprint=preload("res://scripts/gameplay/cafe_footprint.gd")
+const STOP_CENTER=Footprint.DEPTH*.5
+const BERTH_SPACING=12.
+const SHELTER_CENTER=Vector2(-18.4125,STOP_CENTER)
+const SHELTER_ROOF=Rect2(SHELTER_CENTER-Vector2(1,8)*SHELTER_SCALE,Vector2(2,16)*SHELTER_SCALE)
 const SHELTER_HEIGHT=162.4 # Blender cambered canopy including standing seams
-const STOP_PAD=Rect2(-15.1,4.,4.3,8.2)
-const STOP_CURB=-10.8
-const STOP_APPROACH=Vector2(1.,16.)
+const STOP_PAD=Rect2(-20.85,STOP_CENTER-15.6,5.24,28.)
+const STOP_CURB=-15.61
+const STOP_APPROACH=Vector2(STOP_PAD.position.y-10.,STOP_PAD.end.y+18.5)
 const STOP_CURVE_STEPS=8
 static var stop_rows=build_stop_rows()
 
@@ -42,12 +44,15 @@ static func inspection_bounds(tile:Vector2)->Rect2:
 static func stop_blend(z:float)->float:
 	var t=1.0
 	if z<STOP_PAD.position.y:t=clampf((z-STOP_APPROACH.x)/(STOP_PAD.position.y-STOP_APPROACH.x),0,1)
-	elif z>STOP_PAD.end.y:t=clampf((STOP_APPROACH.y-z)/(STOP_APPROACH.y-STOP_PAD.end.y),0,1)
+	elif z>STOP_PAD.end.y:
+		# Match the rear overhang clearance built by street/stone.py.
+		var u=clampf((z-STOP_PAD.end.y)/(STOP_APPROACH.y-STOP_PAD.end.y),0.,1.)
+		return 1.-pow(u,3.2)*(4.2-3.2*u)
 	return t*t*(3.0-2.0*t)
 
 static func pavement_edges(z:float)->Vector2:
 	var blend=stop_blend(z)
-	return Vector2(lerpf(OPPOSITE_LEFT,STOP_PAD.position.x,blend),lerpf(ROAD_LEFT,STOP_CURB,blend))
+	return Vector2(lerpf(OPPOSITE_LEFT,STOP_PAD.position.x,blend*(1.7-.7*blend)),lerpf(ROAD_LEFT,STOP_CURB,blend))
 
 static func build_stop_rows()->Array[Dictionary]:
 	# Cached world polygons retain ordinary tile rows while both edges ease
@@ -59,6 +64,5 @@ static func build_stop_rows()->Array[Dictionary]:
 		for i in range(STOP_CURVE_STEPS+1):
 			var depth=lerpf(start,finish,float(i)/STOP_CURVE_STEPS);var edges=pavement_edges(depth)
 			left.append(Vector2(edges.x,depth));right.push_front(Vector2(edges.y,depth))
-		rows.append({"points":left+right,"color":"dfe0c8" if posmod(z,2)==0 else "d7dcc2"})
+		rows.append({"points":left+right,"color":"eadfc6" if posmod(z,2)==0 else "e7dac0"})
 	return rows
-

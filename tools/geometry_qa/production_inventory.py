@@ -612,7 +612,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             if live and (path == DINING or symbol in {"_covered_plate", "_dustpan", "_draw_floor_tools", "_action_prop"}):
                 continue
             if live and identity == "bus_stop_bench":
-                tokens = ("ShelterArt.draw(a,false)", "var b=STOP_BENCH", "quad_height(a,b.position.x,b.position.y")
+                tokens = ("ShelterArt.draw(a,false)", "for b in STOP_BENCHES", "quad_height(a,b.position.x,b.position.y")
             if live and identity == "bus_stop_turnout":
                 tokens = ("STOP_CURB-.05,STOP_APPROACH.x,ROAD_LEFT+.25", "stop_paving")
             procedure = _procedure(texts[path], symbol)

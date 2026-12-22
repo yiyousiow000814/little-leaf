@@ -24,7 +24,17 @@ var painted_revision: int = -1
 
 
 func configure(method: StringName, arguments: Array, placement: Transform2D) -> void:
-	if method == &"retained_aa_mesh":
+	if method == &"vehicle_turn":
+		if draw_method != method:
+			RenderingServer.canvas_item_set_custom_rect(get_canvas_item(), false)
+			var turn := ShaderMaterial.new()
+			turn.shader = preload("res://shaders/vehicle_turn.gdshader")
+			material = turn
+		material.set_shader_parameter("following", arguments[4])
+		material.set_shader_parameter("uv_mapping", arguments[5])
+		material.set_shader_parameter("phase", arguments[6])
+		arguments = arguments.slice(0,4)
+	elif method == &"retained_aa_mesh":
 		var geometry_changed = (
 			draw_method != method or draw_arguments.is_empty() or draw_arguments[0] != arguments[0]
 		)
@@ -102,7 +112,9 @@ func configure(method: StringName, arguments: Array, placement: Transform2D) -> 
 
 
 func _draw() -> void:
-	if draw_method in [&"scaled_contours", &"retained_aa_mesh"]:
+	if draw_method == &"vehicle_turn":
+		callv(&"draw_polygon", draw_arguments)
+	elif draw_method in [&"scaled_contours", &"retained_aa_mesh"]:
 		draw_mesh(draw_arguments[0], null)
 	elif draw_method == &"scalable_polyline":
 		draw_polyline(draw_arguments[0], draw_arguments[1], draw_arguments[2], true)

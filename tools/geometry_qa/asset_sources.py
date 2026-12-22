@@ -351,20 +351,31 @@ def resource(root, path):
         if (f':"res://{uri}"' not in binding or "load(FLEET.get(" not in binding
                 or (turning and 'get_basename()+("ExitTurn.png" if departing else "Turn.png")' not in binding)
                 or metadata["exports"][Path(path).name] != sha256(image).hexdigest()
-                or _png(image)["dimensions"] != ([3240, 1200] if turning else [960, 864])):
+                or _png(image)["dimensions"] != ([4020, 1440] if turning else [1104, 960])):
             raise ValueError("unbound or changed street car bake")
         return {"parent": "vehicle:road_car", "binding": owner, **_png(image)}
-    if path == STOP + "Coach.png":
+    if path.startswith(STOP) and re.fullmatch(r"(Coach|Woodland|Marmalade|Lagoon)(In|Out)(0[0-9]|1[0-4])\.png", Path(path).name):
+        image = (root / path).read_bytes()
+        metadata = json.loads((root / STOP / "PROVENANCE.json").read_text(encoding="utf-8"))
+        owner = "game/scripts/rendering/coach_turn.gd"
+        binding = (root / owner).read_text(encoding="utf-8")
+        if ('base.resource_path.get_basename()+("In" if approaching else "Out")' not in binding
+                or metadata["exports"][Path(path).name] != sha256(image).hexdigest()
+                or _png(image)["dimensions"] != [2880, 384]):
+            raise ValueError("unbound or changed steering bake")
+        return {"parent": "vehicle:street_bus", "binding": owner, "density": 1.2,
+                "pivot": [245, 268], "cell": [480, 384], **_png(image)}
+    if path in {STOP + name + ".png" for name in ("Coach", "Woodland", "Marmalade", "Lagoon")}:
         binding = (root / inventory.NEIGHBORHOOD).read_text(encoding="utf-8")
         image = (root / path).read_bytes()
         metadata = json.loads((root / STOP / "PROVENANCE.json").read_text(encoding="utf-8"))
         uri = path.removeprefix("game/")
-        if (f'const BUS_TEXTURE=preload("res://{uri}")' not in binding
-                or metadata["exports"]["Coach.png"] != sha256(image).hexdigest()
-                or _png(image)["dimensions"] != [1344, 1152]):
+        if (f'preload("res://{uri}")' not in binding
+                or metadata["exports"][Path(path).name] != sha256(image).hexdigest()
+                or _png(image)["dimensions"] != [1440, 1344]):
             raise ValueError("unbound or changed bus bake")
         return {"parent": "vehicle:street_bus", "binding": inventory.NEIGHBORHOOD,
-                "density": 4, "pivot": [168, 198], **_png(image)}
+                "density": 4, "pivot": [180, 240], **_png(image)}
     if path not in {STOP + name for name in ("C-back.png", "C-front.png", "C-whole.png", "common-back.tres")}:
         raise ValueError("unreviewed geometry resource")
     owner = STOP + "common-back.tres" if path.endswith("C-whole.png") else SHELTER

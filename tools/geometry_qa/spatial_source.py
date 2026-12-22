@@ -172,8 +172,7 @@ def _parking(root: Path) -> Iterator[Observation]:
     # Use evaluated Blender meshes including mirrors, without contact shadows.
     dimensions = json.loads(_source(root, FLEET)).get("half_extents_tiles", {})
     from .asset_sources import CAR_MODELS
-    # Honey and Mist use the same body.
-    models = {f"{i:02} | {name}" for i, name in enumerate(("Blossom", *CAR_MODELS[2:]), 1)}
+    models = {f"{i:02} | {name}" for i, name in enumerate((CAR_MODELS[0], *CAR_MODELS[2:], CAR_MODELS[1]), 1)}
     if (set(dimensions) != models
             or any(len(size) != 3 or not all(math.isfinite(x) and x > 0 for x in size)
                    for size in dimensions.values())):

@@ -43,6 +43,9 @@ func advance(delta:float,queue_positions:Array=[],visits:Array=[]):
 			if absf(position.y-obstacle.y)<2.2:
 				desired=-2.76 if lane==0 else -.4
 				break
+		# Keep the first parking bay's reversing envelope clear on the approach.
+		if not visits.is_empty() and position.y<Parking.AISLE_Z+Parking.CURB:
+			desired=minf(desired,Parking.CROSS_X)
 		position.x=move_toward(position.x,desired,delta*1.5)
 		position.y+=walker.heading.y*Parking.curb_step(position,walker.heading,walker.speed*delta,visits,walker.speed)
 		if position.y<Z_MIN or position.y>Z_MAX:

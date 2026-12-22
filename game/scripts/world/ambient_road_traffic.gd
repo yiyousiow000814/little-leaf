@@ -4,7 +4,7 @@ const Neighborhood=preload("res://scripts/world/exterior_environment.gd")
 const Extent=preload("res://scripts/world/exterior_world_extent.gd")
 const COUNT=8
 const Stop=preload("res://scripts/world/bus_stop_pedestrians.gd")
-const LANES=[-4.65,Stop.LANE]
+const LANES=[Neighborhood.Parking.CAR_START.x,Stop.LANE]
 var cars:Array[Dictionary]=[]
 var elapsed=0.0
 # Texture references live with their street slot or visit. Godot shares
@@ -16,11 +16,15 @@ var turn_departing := false
 var turn_page:Texture2D
 var turn_loader:Thread
 func _init():
-	# Start the bus halfway between two far-lane cars, leaving a full
-	# braking distance before the first through car reaches the bay.
+	# Two small groups in the far lane leave a safe window for the arriving service.
 	for i in range(COUNT):
-		var z=-65.0+i*19.0+(13. if i%2 else 0.)
+		var z=-65.0+i*19.0
+		if i%2:
+			z=Stop.BERTH.y-2.1+12.*((i>>1)%2)-(.5*Stop.ROAD_LENGTH if i<4 else 0.)
+			z=wrapf(z,Extent.STREET_Z_MIN,Extent.STREET_Z_MAX)
 		cars.append({"position":Vector2(LANES[i%2],z),"direction":1 if i%2==0 else -1,"style":i,"color":Neighborhood.Cars.paint(i)})
+		if i%2:cars[-1].headway=12. if i%4==3 else Stop.ROAD_LENGTH*.5-12.
+
 static func road_visible(origin:Vector2,tile:Vector2,viewport:Rect2)->bool:
 	var corners=PackedVector2Array()
 	for x in [Neighborhood.ROAD_LEFT,Neighborhood.ROAD_RIGHT]:
@@ -31,7 +35,9 @@ static func road_visible(origin:Vector2,tile:Vector2,viewport:Rect2)->bool:
 	return not Geometry2D.intersect_polygons(polygon,view).is_empty()
 const Parking=Neighborhood.Parking
 const CRUISE=Stop.CRUISE
-const HEADWAY=3.1
+const HEADWAY=6.25
+const CAR_HALF_WIDTH=1.40
+const LANE_MARGIN=.2
 const MOUTH=Vector2(Parking.CAR_START.x,Parking.AISLE_Z)
 var exit_times={}
 
@@ -42,7 +48,7 @@ func _lane_times(visit:Dictionary,far:bool)->Dictionary:
 	if not exit_times.has(key):
 		var preview=visit.duplicate()
 		var times={"bend":0.,"near_lane":0.,"merge":0.,"oncoming":0.}
-		for i in 240:
+		for i in 480:
 			Parking._drive(preview,.05)
 			var seconds=(i+1)*.05
 			if times.bend==0. and preview.car_position.x<=Parking.STEER_X:times.bend=seconds
@@ -70,20 +76,27 @@ func exit_wait(visit:Dictionary,stop=null)->float:
 		# Reserve the entire sweep, not just the instant we face down
 		# the new lane. Allow extra headway when following a through car.
 		var crossing=far and car.direction>0
-		var required=times.oncoming if crossing else CRUISE*eta+7.6
+		var required=times.oncoming if crossing else CRUISE*eta+10.
 		if ahead<=-required:continue
 		var clear_at=times.near_lane if car.direction>0 else times.bend
-		var lead=6.5 if car.direction>0 else 1.5
+		var lead=9.55 if car.direction>0 else 3.7
 		wait=maxf(wait,(lead-ahead)/CRUISE-clear_at)
+	if far and stop!=null and stop.extra!=null and stop.leaving_line and stop.extra.travel>=0.:
+		var bus=stop.extra
+		var rest=maxf(0.,stop.closing+.65-bus.dwell) if bus.travel==0. else 0.
+		var eta=rest+Stop.RAMP*.5+(Stop.BERTH.y-MOUTH.y)/CRUISE-bus.travel
+		if eta<times.merge+13./CRUISE:
+			wait=maxf(wait,eta+(Neighborhood.BUS_REAR+4.)/CRUISE-times.bend)
 	if far and stop!=null and stop.travel>=0.:
 		# At these distances the bus is past its acceleration ramp.
 		# Even a bus still at the berth can depart before our turn.
 		var launch=maxf(0.,stop.closing+.65-stop.dwell) if stop.travel==0. else 0.
 		var crossing=launch+Stop.RAMP*.5+(Stop.BERTH.y-MOUTH.y)/CRUISE-stop.travel
-		if crossing<times.merge+9./CRUISE:
+		if crossing<times.merge+13./CRUISE:
 			# The full rear overhang and a visible gap must have passed
 			# before the car starts steering, even from the closest bay.
-			wait=maxf(wait,crossing+(Neighborhood.BUS_HALF.y+3.)/CRUISE-times.bend)
+			var tail_delay=Stop.FOLLOW_DELAY+Stop.OFFSET.y/CRUISE if stop.paired() else 0.
+			wait=maxf(wait,crossing+tail_delay+(Neighborhood.BUS_REAR+4.)/CRUISE-times.bend)
 	# Recheck long waits while a bus is yielding at its stop.
 	return minf(wait,5.)
 
@@ -118,6 +131,33 @@ func _arrival_step(delta:float,visits:Array)->float:
 			if gap>=-HEADWAY-step:return maxf(0.,-HEADWAY-gap)
 	return step
 
+# The rear corner swings out when the nose turns into the bay. Keep
+# through cars behind that corner until the full lane path is clear.
+static func _blocks_lane(bus)->bool:
+	if bus==null or bus.travel>0.:return false
+	var edge=bus.position.x+absf(bus.heading.x)*Neighborhood.BUS_REAR+absf(bus.heading.y)*Neighborhood.BUS_HALF.x
+	return edge+LANE_MARGIN>Stop.LANE-CAR_HALF_WIDTH
+
+# Limit each driver by the nearest bumper ahead. The stopping distance
+# is integrated over this frame, so wheel travel freezes at rest as well.
+func _follow(car:Dictionary,blocking_bus,dt:float)->float:
+	var room=INF
+	if blocking_bus!=null:
+		var separation=car.position.y-blocking_bus.position.y
+		if separation>0.:room=separation-Neighborhood.BUS_REAR-4.1
+	for other in cars:
+		if other.direction>0 or other==car:continue
+		var gap=car.position.y-other.position.y
+		if gap>0.:room=minf(room,gap-7.15)
+	var speed:float=car.get("speed",CRUISE)
+	if room>12. and speed>=CRUISE:return dt*CRUISE
+	var start_delay=.35 if speed==0. else 0.
+	var target=0. if room<=start_delay else sqrt(2.*1.1*room)
+	var next=minf(CRUISE,minf(speed+dt*.98,target))
+	var step=minf(maxf(0.,room),(speed+next)*dt*.5)
+	car.speed=0. if step>=room else next
+	return step
+
 func advance(delta:float,origin:Vector2,tile:Vector2,viewport:Rect2,visits:Array=[],stop=null):
 	if not is_finite(delta) or delta<=0.0:return
 	if not road_visible(origin,tile,viewport) and (stop==null or not stop.area_visible(origin,tile,viewport)):
@@ -126,16 +166,25 @@ func advance(delta:float,origin:Vector2,tile:Vector2,viewport:Rect2,visits:Array
 	elapsed+=delta
 	var forward=_arrival_step(delta,visits)
 	var backward=CRUISE*delta
+	var blocking_bus=null
 	if stop!=null:
 		stop.advance(delta,origin,tile,viewport,cars,backward)
+		if _blocks_lane(stop.extra):blocking_bus=stop.extra
 	for car in cars:
-		var step=forward if car.direction>0 else backward
+		var step=forward if car.direction>0 else (_follow(car,blocking_bus,delta) if stop!=null else backward)
 		# Absorb exceptional spawn spacing far from the shared driveway.
 		if car.get("offset",0.)>0. and (car.position.y-MOUTH.y)*car.direction>10.:
 			var correction=minf(car.offset,step*.3)
 			step-=correction
 			car.offset-=correction
 		var next_y:float=car.position.y+step*car.direction
+		if next_y<Extent.STREET_Z_MIN and stop!=null and car.direction<0:
+			# Re-enter at the far edge only when the previous group is clear.
+			# A queue must not collapse subsequent through-traffic gaps.
+			var headway=car.get("headway",HEADWAY)
+			if cars.any(func(other):return other.direction<0 and other.position.y>Extent.STREET_Z_MAX-headway):
+				car.position.y=float(Extent.STREET_Z_MIN)
+				continue
 		if next_y>=Extent.STREET_Z_MAX or next_y<Extent.STREET_Z_MIN:
 			# Reuse the eight actors. Change the model only off the end of the street.
 			car.style=posmod(car.get("style",0)-COUNT*car.direction,Neighborhood.Cars.FLEET.size())
@@ -178,18 +227,34 @@ func parking_cars(visits:Array)->Array:
 		var key=entry.color
 		active[key]=visit_sheets[key] if visit_sheets.has(key) else Neighborhood.Cars.road_sheet(key)
 		# Start before the first rounded corner, excluding occupied bays.
-		if absf(entry.position.y-Parking.AISLE_Z)<Parking.AISLE_Z-Parking.BAY_Z-.01:
+		var distance=absf(entry.position.y-Parking.AISLE_Z)
+		# A second driver may already be waiting in a bay. Never let
+		# a queued departure evict the active driver's turn sheet.
+		var out_of_bay=entry.position.x<Parking.STEER_X or entry.position.y>Parking.BAY_Z
+		var leaving=entry.departing and out_of_bay and distance<Parking.STEER_X-Parking.FAR_END.x+.65
+		if leaving or (entry.arriving and distance<Parking.AISLE_Z-Parking.BAY_Z):
 			turning=key
 			departing=entry.departing
 	_prepare_turn(turning,departing)
 	visit_sheets=active
 	return entries
 
-func draw(a,stop=null):
+func draw(a,stop=null,parking:Array=[]):
 	if stop!=null:stop.draw(a)
-	for car in cars:
-		# The car renderer owns conservative projected-footprint culling. A fixed
-		# anchor box clips edge-visible bodywork, especially at detail zoom.
-		if not road_sheets.has(car.color):
-			road_sheets[car.color]=Neighborhood.Cars.road_sheet(car.color)
-		Neighborhood.draw_car(a,car.position,car.direction,car.color,Vector2.ZERO,car.position.y*car.direction)
+	# The camera looks across the near lane. Fixed lane order prevents
+	# a passing car from swapping depth with the bus at centre alignment.
+	for direction in [-1,1]:
+		if direction>0:
+			for entry in parking:
+				if on_far_lane(entry):
+					Neighborhood.draw_oriented_car(a,entry.position,entry.heading,entry.color,entry.travel)
+		for car in cars:
+			if car.direction!=direction:continue
+			# The car renderer owns conservative projected-footprint culling. A fixed
+			# anchor box clips edge-visible bodywork, especially at detail zoom.
+			if not road_sheets.has(car.color):
+				road_sheets[car.color]=Neighborhood.Cars.road_sheet(car.color)
+			Neighborhood.draw_car(a,car.position,car.direction,car.color,Vector2.ZERO,car.position.y*car.direction)
+
+static func on_far_lane(entry:Dictionary)->bool:
+	return entry.position.x<(Neighborhood.ROAD_LEFT+Neighborhood.ROAD_RIGHT)*.5

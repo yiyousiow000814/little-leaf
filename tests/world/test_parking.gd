@@ -146,7 +146,8 @@ func run():
  # A driver at capacity goes straight back to the same car instead of acquiring a queue reservation.
  m=owned();m._spawn_walkers(2)
  check(Parking.reserve(m),"reserve when tables occupied")
- for frame in 550:
+ # Allow the longer pedestrian link to reach the shop before checking refusal.
+ for frame in 600:
   parking_step(m,.1)
   if m.parking_visits[0].phase=="walking_return":break
  check(m.parking_visits[0].phase=="walking_return" and m.outside_queue.is_empty(),"full room does not create a parking waiter")

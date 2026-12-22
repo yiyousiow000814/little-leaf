@@ -2,13 +2,13 @@
 
 Open Blossom.blend in Blender 4.5.9 LTS. Choose one numbered collection
 at a time, optionally with the calibration grid. The Willow lighting and
-camera apply to all 54 models. Each uses the current traffic and parking
-footprint. The largest half extents including the mirrors are 0.673 × 1.0985
+camera apply to all 55 models. Each uses the current traffic and parking
+footprint. The largest half extents including the mirrors are 1.40 × 2.71 in-game
 tiles. The pivot remains at the ground under the centre of the chassis.
 
 | Collection | Detail |
 | --- | --- |
-| Blossom | Honey and Mist compact cars |
+| Honey | Compact car |
 | Heather | Estate with wood trim |
 | Brioche | Bakery delivery van |
 | Cherry | Twin-stripe coupe |
@@ -62,11 +62,11 @@ tiles. The pivot remains at the ground under the centre of the chassis.
 | Roast | Coffee van |
 | Matcha | Dumpling van |
 | Library | Travelling bookshop |
+| Mist | Compact with roof trim |
 
-For a partial update pass the same names to both scripts, for example
-`bake.py -- Gelato Toolbox` and `pack.gd -- "$CAR_DIR/frames" Gelato Toolbox`.
-Use a fresh frames directory, apply edge padding and measure the entire
-source as for a complete bake.
+Use a fresh frames directory. The Occupied shape keys let the cushion,
+headrest and cargo panel adapt to a seated character. The exterior bake
+resets these keys in memory.
 
 Work in a scratch copy. Run the following from the repository root,
 with CAR_DIR pointing to the scratch folder.
@@ -79,18 +79,15 @@ godot --headless --path game --script "$PWD/tools/art/pad_baked_edges.gd" -- --w
 godot --headless --path game --script "$PWD/tools/art/pad_baked_edges.gd" -- --check
 ```
 
-The first collection supplies both Honey and Mist. For a turn-only update,
-pass `--turns` to both scripts after their positional arguments (after
-`--` for Blender). This preserves the original full-resolution road pages.
 Pad each packed cell before importing the final PNGs. The crop keeps
-extra space above tall roofs and removes empty space below the wheels.
+the vertical extent and removes four empty pixels per side.
 
 Each paint has 180 independent Blender exposures from 0 to 358° in 2°
 steps. Do not mirror the frames. Cargo, lettering and lighting must stay
 attached to the same side through a front or rear view. Slots 180 through
-183 contain the four exact 45°, 135°, 225° and 315° views at 480 × 432 on
-a 960 × 864 page. Other angles use a 240 × 216 canvas, cropped to 216 × 200
-around the original ground pivot. Each 3240 × 1200 page has 15 × 6 cells.
+183 contain the four exact 45°, 135°, 225° and 315° views at 552 × 480 on
+a 1104 × 960 page. Other angles use a 276 × 240 canvas, cropped to 268 × 240
+around the ground pivot (92, 110) at 1×. Each 4020 × 1440 page has 15 × 6 cells.
 Turn.png holds the arriving arc through 0°, ExitTurn.png the departing arc
 through 180°. Street traffic and parked cars use only the four exact views.
 The driveway admits one maneuver at a time. Request only its half of the
