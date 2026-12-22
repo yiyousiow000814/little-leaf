@@ -129,6 +129,8 @@ class ApplyGeometry:
  var table_usable:Dictionary={}
  var seats:Dictionary={}
  var bounds:Array[Rect2]=[]
+ var solid_tiles:Dictionary={}
+ var directed_route_segments:Dictionary={}
  var openings
  var radius_sq:float
 
@@ -138,7 +140,23 @@ class ApplyGeometry:
   for item in model.items:
    var id=int(item.id)
    if not first_items.has(id):first_items[id]=item
-   bounds.append(Rect2(model.furniture_bounds(item)))
+   var shape:Rect2i=model.furniture_bounds(item)
+   bounds.append(Rect2(shape))
+   # Same rotated footprints as CafeModel.item_at/_walkable; no stove
+   # work tile, body radius, route smoothing or actor occupancy added.
+   for tile in model._bounds_cells(shape):solid_tiles[tile]=true
+
+ func staff_route_floor(model,cell:Vector2i)->bool:
+  if not floors.has(cell):
+   floors[cell]=model.staff_floor_owned(cell) and not solid_tiles.has(cell)
+  return floors[cell]
+
+ func route_segment_blocked(model,origin:Vector2,end:Vector2)->bool:
+  var edge=Vector4(origin.x,origin.y,end.x,end.y)
+  if directed_route_segments.has(edge):return directed_route_segments[edge]
+  var blocked:bool=model.segment_blocked(origin,end)
+  if directed_route_segments.size()<4096:directed_route_segments[edge]=blocked
+  return blocked
 
  func point_clear(point:Vector2)->bool:
   if clearances.has(point):return clearances[point]
@@ -160,9 +178,7 @@ class ApplyGeometry:
    return
 
 static func _apply_floor(model,cell:Vector2i,geometry:ApplyGeometry)->bool:
- if geometry==null:return _floor(model,cell)
- if not geometry.floors.has(cell):geometry.floors[cell]=_floor(model,cell)
- return geometry.floors[cell]
+ return _floor(model,cell) if geometry==null else geometry.staff_route_floor(model,cell)
 
 static func _apply_usable(model,item:Dictionary,reachable:Dictionary,geometry:ApplyGeometry)->bool:
  if geometry==null or item.is_empty():return _usable(model,item,reachable)
@@ -204,6 +220,22 @@ static func _path_valid(model,worker:Dictionary)->bool:
   var cell:Vector2i=worker.path[index]
   if not _floor(model,cell) or model.segment_blocked(previous,model.cell_center(cell)):return false
   previous=model.cell_center(cell)
+ return true
+static func _nearest_apply_floor(model,point:Vector2,reachable:Dictionary,geometry:ApplyGeometry)->Vector2:
+ var best=Vector2.INF;var distance=INF
+ for cell in reachable:
+  if not _apply_floor(model,cell,geometry):continue
+  var at=model.cell_center(cell);var next=point.distance_squared_to(at)
+  if next<distance:best=at;distance=next
+ return best
+static func _apply_path_valid(model,worker:Dictionary,geometry:ApplyGeometry)->bool:
+ var previous:Vector2=worker.pos
+ for index in range(int(worker.index),worker.path.size()):
+  var cell:Vector2i=worker.path[index]
+  if not _apply_floor(model,cell,geometry):return false
+  var next:Vector2=model.cell_center(cell)
+  if geometry.route_segment_blocked(model,previous,next):return false
+  previous=next
  return true
 static func _guest_position(model,guest:Dictionary,old:Dictionary,old_hosts:Dictionary,reachable:Dictionary)->bool:
  var table=model.get_item(int(guest.table_id));var seat=model.get_item(int(guest.chair_id))
@@ -356,7 +388,7 @@ static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,load
   elif node.kind=="staff":
    var worker=node.parts[0].value;var changed=false
    if not _apply_floor(model,Vector2i(worker.pos.floor()),geometry) or not reachable.has(Vector2i(worker.pos.floor())) or not (_point_clear(model,worker.pos) if geometry==null else geometry.point_clear(worker.pos)):
-    var at=_nearest_floor(model,worker.pos,reachable)
+    var at=(_nearest_floor(model,worker.pos,reachable) if geometry==null else _nearest_apply_floor(model,worker.pos,reachable,geometry))
     if not at.is_finite():return {"ok":false}
     worker.pos=at;changed=true
    for field in Hold.STAFF_FIELDS:
@@ -366,7 +398,7 @@ static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,load
      var item_id=int(worker[field])
      var item=model.get_item(item_id) if geometry==null else geometry.first_items.get(item_id,{})
      if Hold.descriptor(item)!=Hold.descriptor(old_hosts[id]):changed=true
-   if changed or not _path_valid(model,worker):
+   if changed or not (_path_valid(model,worker) if geometry==null else _apply_path_valid(model,worker,geometry)):
     worker.path=[];worker.index=0;worker.destination=NONE;worker.table_face_id=-1;worker.table_face_cell=Vector2i(-1,-1)
  var payment=_turn_payment(model,old_hosts,proposed)
  if not payment.ok:return {"ok":false}

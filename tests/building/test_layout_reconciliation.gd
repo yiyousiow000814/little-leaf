@@ -366,6 +366,49 @@ func check_register_turn():
  check(after.pos.is_equal_approx(m.cell_center(2*cell-front)),"turn the cashier onto the opposite face, clear of the payer")
  check(after.job_guest_id==guest.id and after.station_id==register.id and after.job_token==before.job_token and after.job_token==moved.checkout_token and after.job_elapsed==before.job_elapsed,"turn keeps the payment owner, token and work clock")
 
+func check_draft_staff_route_geometry():
+ # Use the actual naturally generated working-state layout, including its
+ # multi-cell stations, owned boundary and two-sided register.
+ var m=load_fixture("payment")
+ var lookup=Reconcile.ApplyGeometry.new(m)
+ for z in range(-1,20):
+  for x in range(-1,16):
+   var cell=Vector2i(x,z)
+   check(lookup.staff_route_floor(m,cell)==Reconcile._floor(m,cell),"draft route keeps west, ownership and rotated furniture walkability "+str(cell))
+ for worker in m.service_snapshot.staff:
+  check(Reconcile._apply_path_valid(m,worker,lookup)==Reconcile._path_valid(m,worker),"the retained saved worker route has exactly the original verdict")
+ var queue_cells=m._wall_reachable(m.built_walls,m.items,m.owned_parcels)
+ var probe=m.cell_center(m.ENTRY_LANDING)+Vector2(.24,0)
+ check(Reconcile._nearest_apply_floor(m,probe,queue_cells,lookup)==Reconcile._nearest_floor(m,probe,queue_cells),"same first nearest staff cell, without changing tie order")
+ var door_edges=0
+ for wall in m.built_walls:
+  var adjacent=m.WallGeometry.adjacent_cells(wall)
+  if adjacent.size()!=2:continue
+  var a=m.cell_center(adjacent[0]);var b=m.cell_center(adjacent[1])
+  for ends in [[a,b],[b,a],[a+Vector2(.05,-.16),b]]:
+   var expected=m.segment_blocked(ends[0],ends[1])
+   check(lookup.route_segment_blocked(m,ends[0],ends[1])==expected and lookup.route_segment_blocked(m,ends[0],ends[1])==expected,"original wall/opening intersection, both directions and late position")
+   door_edges+=1
+ check(door_edges>0,"the route fixture actually checks signed walls and apertures")
+ # Generate a new ordinary draft. Its index replaces, never revives, the
+ # old transaction's results, even for a cell previously cached as clear.
+ var after=Vector2i(-1,-1)
+ m.begin_decoration_session()
+ var quote=Plan.new()
+ for z in range(1,19):
+  for x in range(1,12):
+   var at=Vector2i(x,z)
+   if not lookup.staff_route_floor(m,at):continue
+   var purchase=quote.prepare(m,"plant",-1,0,at,[],Plan.Context.DECORATE)
+   if purchase.ok and quote.commit(m,purchase):
+    after=at;break
+  if after.x>=0:break
+ check(after.x>=0,"legal actual placement invalidates the old structural query")
+ if after.x>=0:
+  var fresh=Reconcile.ApplyGeometry.new(m)
+  check(not Reconcile._floor(m,after) and not fresh.staff_route_floor(m,after),"next Apply observes current furniture footprint")
+ m.cancel_decoration_session()
+
 func check_prepared_chair_exits():
  var m=load_fixture("table")
  var guests=m.customers.filter(func(guest):return int(guest.chair_id)>0 and int(guest.table_id)>0)
@@ -471,7 +514,7 @@ func run():
    run_case(spec[0],spec[1]);run_store_case(spec[0],spec[1]);run_live_case(game,spec[0],spec[1])
  for name in ["drink_ready","drink_held"]:
   if fixtures.has(name):check_paused_station(game,name,name=="drink_held")
- if fixtures.has("payment"):check_register_turn()
+ if fixtures.has("payment"):check_register_turn();check_draft_staff_route_geometry()
  if fixtures.has("table"):check_prepared_chair_exits()
  unusable_layout();crossed_worker();cancel_and_failure(game);pending_service_capacity(game);await ordinary_layout_contract()
  await check_route_reset_after_layout()
