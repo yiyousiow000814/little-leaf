@@ -380,7 +380,7 @@ class ProductionExtractionMutationTests(unittest.TestCase):
              openings, door, protruding),
             ("parked bodies overlap", "generator:world/cafe_parking.gd", "GEO18",
              "game/assets/exterior/blossom/PROVENANCE.json",
-             b"0.6715,\n      1.0985", b"1.50,\n      1.0985"),
+             b'"01 | Honey": [\n      0.650049', b'"01 | Honey": [\n      1.50'),
             ("stream starts below cup rim", "furniture:beverage", "GEO19",
              RENDERING + "illustrated_cafe.gd",
              b"line(rim-Vector2(0,.5),rim+Vector2(0,1.3)", b"line(rim-Vector2(0,-.5),rim+Vector2(0,1.3)"),

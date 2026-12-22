@@ -47,7 +47,8 @@ class AssetSourceTests(unittest.TestCase):
         files = sources.live_resources() | inventory.CREW_FILES
         scripts = {inventory.RIG, inventory.CAST, inventory.VIEW, inventory.STOVE, inventory.COOKING,
                    sources.FRAMES, sources.LABEL_SCRIPT, sources.BOOK_ART, sources.BOOK_LAYERS,
-                   inventory.RENDERING + "cafe_car_geometry.gd", sources.CARS + "PROVENANCE.json"}
+                   inventory.RENDERING + "cafe_car_geometry.gd", sources.CARS + "PROVENANCE.json",
+                   inventory.RENDERING + "willow_road.gd", sources.ROAD + "PROVENANCE.json"}
         for path in files | scripts:
             target = self.root / path
             target.parent.mkdir(exist_ok=True, parents=True)
@@ -58,9 +59,12 @@ class AssetSourceTests(unittest.TestCase):
             self.assertEqual(model["parent"], f"species:{index}")
             self.assertTrue({"Head", "Paw.L", "Paw.R"} <= set(model["joints"]))
         self.assertIn("Hat", rows[inventory.CREW + "rabbit.glb.bin"]["meshes"])
+        for path, (parent, dimensions) in sources.ROAD_PLATES.items():
+            self.assertEqual(rows[path]["parent"], "surface:" + parent)
+            self.assertEqual(rows[path]["dimensions"], dimensions)
         for car in sources.CAR_IMAGES:
             self.assertEqual(rows[car]["parent"], "vehicle:road_car")
-            self.assertEqual(rows[car]["dimensions"], [3240, 1200] if car.endswith("Turn.png") else [960, 864])
+            self.assertEqual(rows[car]["dimensions"], [4020, 1440] if car.endswith("Turn.png") else [1104, 960])
         self.assertEqual(rows[sources.RECALL]["dimensions"], [2048, 1920])
         for kind in ("oak/Seat", "oak/Back", "bookcase/Shelf", "vinyl/Deck"):
             for turn in range(4):
