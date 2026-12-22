@@ -20,6 +20,8 @@ from .visibility import _png_chunks
 # Each entry point is checked in its own script. A moved or missing
 # implementation must be reconciled before registration.
 _ROLES = {
+    "street plates": "willow_road.draw",
+    "steering exposures": "coach_turn.paint coach_path.ARRIVAL",
     "retained drawing assets": "retro_dining.layer asset_plain_water.install atlas_sprite.bind_region asset_frames.load_pack asset_exterior.select asset_terrain.select asset_steam.install asset_cafe.create",
     "main-thread prepared atlas installation": "prepared_traffic_frames.install_traffic",
     "startup job ownership": "startup_image_owner._init",
@@ -75,6 +77,13 @@ def generator(root, path):
 
 STOP = "game/assets/exterior/bus_stop_c/"
 CARS = "game/assets/exterior/blossom/"
+ROAD = "game/assets/exterior/willow_road/"
+ROAD_PLATES = {
+    ROAD + "Willow.png": ("bus_stop_turnout", [3660, 1440]),
+    ROAD + "Approach.png": ("bus_stop_turnout", [3660, 1440]),
+    ROAD + "Lane.png": ("public_carriageway", [2560, 1440]),
+    ROAD + "Driveway.png": ("cafe_parking_bays", [3200, 2120]),
+}
 CAR_MODELS = ("Honey", "Mist", "Heather", "Brioche", "Cherry", "Harvest", "Mochi",
               "Juniper", "Buttercab", "Tide",
               "Rosemary", "Petal", "Lagoon", "Plum", "Alpine",
@@ -269,7 +278,7 @@ def live_resources():
             for suffix in (".png", ".png.import", ".res"):
                 furniture.add(f"game/assets/furniture/{folder}/{name}{turn}{suffix}")
     furniture.update(LABELS | {path + ".import" for path in LABELS})
-    return furniture | CAR_IMAGES | {p + ".import" for p in CAR_IMAGES} | BOOK_PACKS | {RECALL, RECALL + ".import",
+    return furniture | set(ROAD_PLATES) | CAR_IMAGES | {p + ".import" for p in CAR_IMAGES} | BOOK_PACKS | {RECALL, RECALL + ".import",
                                      inventory.CREW + "cook.json", inventory.CREW + "stove_detail.bin"}
 
 
@@ -344,6 +353,18 @@ def resource(root, path):
         if path == IMAGE:
             return {"parent": "resource:" + MODEL.removeprefix("game/assets/"), **_png((root / path).read_bytes())}
         return {"parent": "effect:leaf_coin", "surfaces": parts, "coordinate_space": "mesh local"}
+    if path in ROAD_PLATES:
+        parent, dimensions = ROAD_PLATES[path]
+        image = (root / path).read_bytes()
+        metadata = json.loads((root / ROAD / "PROVENANCE.json").read_text(encoding="utf-8"))
+        owner = inventory.RENDERING + "willow_road.gd"
+        binding = (root / owner).read_text(encoding="utf-8")
+        uri = path.removeprefix("game/")
+        if (f'preload("res://{uri}")' not in binding
+                or metadata["exports"][Path(path).name] != sha256(image).hexdigest()
+                or _png(image)["dimensions"] != dimensions):
+            raise ValueError("unbound or changed street plate")
+        return {"parent": "surface:" + parent, "binding": owner, **_png(image)}
     if path in CAR_IMAGES:
         owner = inventory.RENDERING + "cafe_car_geometry.gd"
         binding = (root / owner).read_text(encoding="utf-8")

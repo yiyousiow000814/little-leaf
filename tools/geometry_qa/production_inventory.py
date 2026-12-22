@@ -156,20 +156,20 @@ WATER_CABINET_PACKS = {
 
 # Current lightweight cast and Blender bindings. Retain earlier cohorts for
 # historical snapshots, but never accept a mixture of their scripts.
-LIVE_REVISION = "9b8c4df7c2441fa1aeb33447a8bea6bed134b978"
+LIVE_REVISION = "bb08efccb26d81dfca6cb55d494e696bc4d42495"
 CAST = RENDERING + "live_cast.gd"
 RIG = RENDERING + "cast_rig.gd"
 MOTION = RENDERING + "cast_motion.gd"
 ATLAS = RENDERING + "furniture_static_atlas.gd"
 HD = RENDERING + "kitchen_hd.gd"
 LIVE_BLOBS = {
-    RENDERING + "cafe_car_geometry.gd": "5865de0d0c593f5da06221950f1c5fb0bc48db32",
-    RENDERING + "car_frames.gd": "0e8aa3f0a94c2cdc3401bec8f06791e2f19d47cc",
+    RENDERING + "cafe_car_geometry.gd": "d5bac8a0e4174619901c3a128ff0b665bfb81581",
+    RENDERING + "car_frames.gd": "54bc8b0b9419cd3401ce04180c81ce74e7cafd8d",
     # #522 uses the Willow bake, shared berth dimensions and two shelter layers.
-    SHELTER: "75e3f4e13c5c796b82e8660bd96ff92558c4a3f7",
-    RENDERING + "cafe_camera_landmarks.gd": "3155bcecc9524cfeec4a972ebe2fe88f0b423d52",
-    WORLD + "bus_stop_pedestrians.gd": "e063825dd49824e27da4c0d33c1e5aad79083b37",
-    TRAFFIC: "f8c52b021db0922afa011eafc7f2592f556cc288",
+    SHELTER: "353afdfc22470efb214aa085e8d6e93d8028cb62",
+    RENDERING + "cafe_camera_landmarks.gd": "5dadcbf50ff493f51e83a087c4e757e0b307206b",
+    WORLD + "bus_stop_pedestrians.gd": "3ba4f1cc15f86a65f88e37d0f9596a259bcd0ad4",
+    TRAFFIC: "1378458554b00b6b0df9f15982e6cb4c92a5990b",
     STAFF_RING: "827bf1061e58f4f66aab75e151dfa8ede96c06dd",
     WATER_CABINET_PRESET: "f87d072d23c0d2993a47e567eab6c0ce48b8e325",
     MENU: "ffd2ba9014ae0ce2d46836f29b32dd060b061d2a",
@@ -188,14 +188,14 @@ LIVE_BLOBS = {
     COOKING: "b2d7fdfcf7da6961872f02ca6d2ad686d78ffd9f",
     DINING: "4fba42665195b9ba3212fbd030b2a86229369ca1",
     ATLAS: "9ab5e4e6a26b42c953fe38fb88b80b4601b97665",
-    VIEW: "b5f06bcb54d91221abf24beeb602cc269229c9d0",
+    VIEW: "c037e09f9c2ff1aeeca5170d6c4d9fd96220b484",
     FURNITURE: "1e31e9fb648c13717c805edbc00ec15c5b4b0333",
-    GROUND: "ad20ca429880cd49b08ce67741772168f04b3547",
+    GROUND: "042ea4d65bb9015c3f0a7cb602fe7966adeda5a5",
     OPENINGS: "20228e8b85b5d810f52b0d535d4339cc08d3b8da",
     HD: "98e8d5a8b75177860f7c793a0925b21e83144eaa",
     CAST: "528c195ffe29d5ba5c7bd7c1ab4d5f85c30f7554",
     MOVING: "a64c5ba2272c1d9ae1cfd459aa444dade981d4f8",
-    NEIGHBORHOOD: "4385d896da3f4140e1578cf81f6643170735b50b",
+    NEIGHBORHOOD: "c21ed0e7707a3b41754dc5c944c995e5e2b22f62",
     RENDERING + "record_label.gd": "31bd01451f05cc158699d84485433a87cdc7847e",
     RENDERING + "daybook_layers.gd": "f6785a2396e0e394e69eaf9b50f74e2936b9399e",
 }
@@ -210,8 +210,7 @@ CREW_FILES = {CREW + name + ".glb.bin" for name in SPECIES} | {
 WATER_HD_DIGEST = "03712ebdaafa11e8e39a51c8a042271fb5522027922846a81f7e389e1b818c6b"
 CREW_DIGEST = "c9b93f8a46be8631da6aa56df43af81ec10ccbeb68ba911dbb3f89c808a93a3e"
 RETRO_DIGEST = "2ebaa6d906ab2afb16abe5c0ed1d204302613d493e2fb42ad710756ccbde7547"
-# The only new path since #707 is car_frames.gd. It maps the existing road
-# car to straight and turning cells without adding another drawing pass.
+# Pre-startup-loader fleet. Current road and coach producers are pinned below.
 LIVE_PATH_FINGERPRINT = "df32077d9cb355ff39a5c2d5bfe2522e92e473754a62f7bd9c0cdd661a88c510"
 
 
@@ -219,18 +218,23 @@ LIVE_PATH_FINGERPRINT = "df32077d9cb355ff39a5c2d5bfe2522e92e473754a62f7bd9c0cdd6
 # #707. Willow geometry stays on the reviewed current cohort; the loader
 # are part of this source closure, including when the option is disabled.
 BOOT_INPUTS = {
-    "game/project.godot": "648f555e65d6d13d3efd6a2e198c820526e2e4ae",
+    "game/project.godot": "7d00fdc89718bd65074edb1369620bf8973d3a0c",
     RENDERING + "prepared_traffic_frames.gd": "7be0c81d8f0181fd5dd2564d808468141001dac3",
     RENDERING + "startup_image_job.gd": "bfec74772c4d7c3470155aa894435ec9522c2ed8",
     RENDERING + "startup_image_owner.gd": "63983b588c644bbdd43e04b0f1c1b27389a0ce9b",
     RENDERING + "stove_part_reader.gd": "4712ac2f7410cc7e4799adbb54688b2444e60e88",
 }
 BOOT_LIVE_BLOBS = LIVE_BLOBS | BOOT_INPUTS | {
-    RENDERING + "asset_cafe.gd": "4fccfed6ae35ec861bef83959d2e32550789fe2f",
+    RENDERING + "cafe_background_cache.gd": "eacd2082ae0848c459d53c378503e8fa8459df9d",
+    RENDERING + "cafe_shape_2d.gd": "953c5ac23fa0dcada5fdfae09d5525f24cd950d2",
+    RENDERING + "willow_road.gd": "28c699707925851b28040b185a09405d6faf324d",
+    RENDERING + "coach_turn.gd": "3e03ebf3d2ea18ce2202f60290e852f26656c1bd",
+    RENDERING + "coach_path.gd": "59011d711388c84b79373d718517306ffada0ff0",
+    RENDERING + "asset_cafe.gd": "83d9936c7246a665233220f5f977ca064b21d283",
     STOVE: "21b89f52a7ba7570a45420e53a65b289dfa0e0a7",
 }
-BOOT_PATH_FINGERPRINT = "9781ab3f0df7dd5bef46f91835ea5d1709fd3eb837b14377bb3b0cf160f5b9ed"
-BOOT_SOURCE_TREE = "fc09ec56f0a49986bb08c21a0991229f76777fc2"
+BOOT_PATH_FINGERPRINT = "b34efac33d83308f6b7c78df2e49f09757e7981ca5076ce95686691f265c948a"
+BOOT_SOURCE_TREE = "7e556c527e3e45e7526e2541df26f203e9edcb64"
 
 
 def _live_cohort(root):
@@ -644,6 +648,8 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
         for category, identity, symbol, tokens in entries:
             if live and (path == DINING or symbol in {"_covered_plate", "_dustpan", "_draw_floor_tools", "_action_prop"}):
                 continue
+            if identity == "street_bus" and extended is BOOT_LIVE_BLOBS:
+                tokens = ("CoachTurn.paint(", "Cars.exposure(", "Cars.draw_hub(")
             if live and identity == "bus_stop_bench":
                 tokens = ("ShelterArt.draw(a,false)", "for b in STOP_BENCHES", "quad_height(a,b.position.x,b.position.y")
             if live and identity == "bus_stop_turnout":
