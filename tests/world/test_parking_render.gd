@@ -14,6 +14,9 @@ class Recorder extends RefCounted:
 	func get_viewport_rect():return viewport
 	func render_bounds_visible(bounds):return not culling or Visibility.visible(bounds,viewport,6)
 	func record(kind,bounds,data,color):commands.append({"bounds":bounds,"key":str([kind,data,color]),"color":color})
+	func col(value):return value
+	func draw_polygon(points,colors,uvs,texture):
+		record("surface",Visibility.points_bounds(points),[points,uvs],texture)
 	func poly(points,color):record("poly",Visibility.points_bounds(points),points,color)
 	func rounded_poly(points,r,color):record("rounded",Visibility.points_bounds(points),[points,r],color)
 	func ellipse(p,size,color):record("ellipse",Rect2(p-size,size*2),[p,size],color)
@@ -179,7 +182,9 @@ func run():
 	recorder.commands=[]
 	Neighborhood.draw_props(recorder)
 	check(not recorder.commands.any(func(command):return command.color is String and command.color in ["a2b3b3","ddcdb0"]),"static neighbourhood has no parked-car stand-ins")
-	check(recorder.commands.any(func(command):return command.color is String and command.color=="e1d9bb"),"ambient bus illustration remains present")
+	check(not recorder.commands.any(func(command):return command.color is Texture2D and command.color==Neighborhood.BUS_TEXTURE),"no fixed bus in static scenery")
+	preload("res://scripts/world/bus_stop_pedestrians.gd").new().draw(recorder)
+	check(recorder.commands.filter(func(command):return command.color is Texture2D and command.color==Neighborhood.BUS_TEXTURE).size()==3,"moving bus shares one bake across roof, body and rear")
 	var at=Vector2(4.2,-7.15)
 	for heading in [Vector2.DOWN,Vector2.UP,Vector2.RIGHT,Vector2.LEFT]:
 		var projection=Neighborhood.CarProjection.new(recorder,at,heading)
@@ -235,6 +240,10 @@ func run():
 	art.street_pedestrians=Street.new()
 	for index in art.street_pedestrians.walkers.size():art.street_pedestrians.walkers[index].position=Vector2(-1,3) if index==0 else Vector2(-1,500)
 	var people_before=model.people.duplicate(true);var visits_before=model.parking_visits.duplicate(true)
+	# Keep both the waiting passenger and the parking queue inside the view.
+	art.origin.x=1000
+	var wait=art.bus_stop_pedestrians.WAIT
+	check(art.render_view_rect().has_point(art.iso(wait.x,wait.y)),"waiting passenger in frame for Decorate/Done")
 	var walkers_before=art.street_pedestrians.walkers.duplicate(true);var bus_before=art.bus_stop_pedestrians.actors.duplicate(true)
 	art.characters.clear();art.recorded.clear()
 	art._draw_street_people(false);art._draw_bus_stop_people(true,false);art._draw_bus_stop_people(false,false)

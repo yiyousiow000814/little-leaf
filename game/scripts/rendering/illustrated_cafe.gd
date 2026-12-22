@@ -404,8 +404,7 @@ func _update_street_pedestrians(delta:float):
 	for visitor in game.model.outside_queue:
 		if float(visitor.x)>-2.4:queue_positions.append(Vector2(float(visitor.x),float(visitor.z)))
 	street_pedestrians.advance(step,queue_positions,_parking_visits())
-	road_traffic.advance(step,origin,tile,render_view_rect(),_parking_visits())
-	bus_stop_pedestrians.advance(step,origin,tile,render_view_rect())
+	road_traffic.advance(step,origin,tile,render_view_rect(),_parking_visits(),bus_stop_pedestrians)
 	street_pedestrians.observe_customers(game.model.customers,step,game.model.WALK_SPEED,_parking_visits())
 	street_pedestrians.update_motion(step,origin,tile,render_view_rect())
 
@@ -1480,7 +1479,7 @@ func _draw():
 		else:_draw_legacy_pavement(ground_view)
 		Neighborhood.draw_crossing(self,_parking_owned())
 	Neighborhood.draw_props(self,_draw_bus_stop_people.bind(true,show_service),_draw_bus_stop_people.bind(false,show_service))
-	road_traffic.draw(self)
+	road_traffic.draw(self,bus_stop_pedestrians if show_service else null)
 	if use_batched_ground:ground_art.draw_floor(self)
 	else:_draw_legacy_floor(ground_view)
 	_parcel_ground(hovered_parcel)
