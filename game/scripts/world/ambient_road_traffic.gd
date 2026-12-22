@@ -13,6 +13,7 @@ var road_sheets:Dictionary={}
 var visit_sheets:Dictionary={}
 var turn_key := ""
 var turn_page:Texture2D
+var turn_loader := Thread.new()
 func _init():
 	# Start the bus halfway between two far-lane cars, leaving a full
 	# braking distance before the first through car reaches the bay.
@@ -119,26 +120,21 @@ func advance(delta:float,origin:Vector2,tile:Vector2,viewport:Rect2,visits:Array
 		car.position.y=Extent.STREET_Z_MIN+fposmod(next_y-Extent.STREET_Z_MIN,Extent.STREET_Z_MAX-Extent.STREET_Z_MIN)
 
 func _notification(what:int):
-	# Pair a pending request even if the scene closes before the first bend.
-	if what==NOTIFICATION_PREDELETE and not turn_key.is_empty() and turn_page==null:
-		ResourceLoader.load_threaded_get(Neighborhood.Cars.turn_path(turn_key))
+	if what==NOTIFICATION_PREDELETE and turn_loader.is_started():
+		turn_loader.wait_to_finish()
 
-# The driveway admits one maneuver at a time. Request its larger page on
-# the straight approach and release it as soon as the vehicle clears the bend.
+# One maneuver at a time. The worker only returns a texture, never touches
+# the scene, and is joined even if the visitor leaves during a load.
 func _prepare_turn(key:String):
 	if key!=turn_key:
-		if not turn_key.is_empty() and turn_page==null:
-			ResourceLoader.load_threaded_get(Neighborhood.Cars.turn_path(turn_key))
+		if turn_loader.is_started():turn_loader.wait_to_finish()
 		turn_page=null
 		turn_key=key
 		if not key.is_empty():
-			var path=Neighborhood.Cars.turn_path(key)
-			if ResourceLoader.load_threaded_request(path)!=OK:
+			if OS.has_feature("web") or turn_loader.start(Neighborhood.Cars.turn_sheet.bind(key))!=OK:
 				turn_page=Neighborhood.Cars.turn_sheet(key)
-	if not key.is_empty() and turn_page==null:
-		var path=Neighborhood.Cars.turn_path(key)
-		if ResourceLoader.load_threaded_get_status(path)==ResourceLoader.THREAD_LOAD_LOADED:
-			turn_page=ResourceLoader.load_threaded_get(path)
+	elif turn_loader.is_started() and not turn_loader.is_alive():
+		turn_page=turn_loader.wait_to_finish()
 
 func parking_cars(visits:Array)->Array:
 	var entries=Neighborhood.parking_cars(visits)
