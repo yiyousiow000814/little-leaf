@@ -77,7 +77,7 @@ func run() -> void:
 	art = game.illustration
 	art.set_process(false)
 	art.update_projection()
-	var trees := StreetArt.TREES.filter(func(tree): return tree.id == "street_oak")
+	var trees: Array = StreetArt.TREES.filter(func(tree): return tree.id == "street_oak")
 	if trees.size() != 1:
 		printerr("Expected one street oak")
 		quit(2)
@@ -130,7 +130,7 @@ func run() -> void:
 	else:
 		file.store_string(JSON.stringify(receipt, "  "))
 		file.close()
-	print("GEOMETRY_oak_CAPTURE ", JSON.stringify({"checks": cases.size(), "failures": failures}))
+	print("GEOMETRY_OAK_CAPTURE ", JSON.stringify({"checks": cases.size(), "failures": failures}))
 	for player in game.audio_players.values():
 		player.stop()
 		player.stream = null
