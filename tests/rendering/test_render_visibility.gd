@@ -11,6 +11,8 @@ class Recorder extends RefCounted:
 	var viewport=Rect2(0,0,390,844)
 	var culling=true
 	var commands=[]
+	# Retain the same texture instances across both passes, as live traffic does.
+	var textures={}
 	var callbacks=0
 	func iso(x,z,h=0.0):return origin+Vector2((x-z)*39,(x+z)*19.5)*ui_scale*zoom*detail-Vector2(0,h*ui_scale*zoom*detail)
 	func get_viewport_rect():return viewport
@@ -18,6 +20,7 @@ class Recorder extends RefCounted:
 	func record(kind,bounds,data):commands.append({"bounds":bounds,"key":str([kind,data])})
 	func col(value):return value
 	func draw_polygon(points,colors,uvs,texture):
+		if texture!=null:textures[texture]=true
 		record("surface",Visibility.points_bounds(points),[points,uvs,colors,texture])
 	func poly(points,color):record("poly",Visibility.points_bounds(points),[points,color])
 	func rounded_poly(points,r,color):record("rounded",Visibility.points_bounds(points),[points,r,color])

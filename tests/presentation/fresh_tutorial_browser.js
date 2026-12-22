@@ -309,7 +309,8 @@ async function main() {
       const file = path.resolve(web, '.' + pathname);
       if (!file.startsWith(web + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {res.writeHead(404); return res.end();}
       res.setHeader('Content-Type', ({'.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.png': 'image/png'})[path.extname(file)] || 'application/octet-stream');
-      res.end(fs.readFileSync(file));
+      res.setHeader('Content-Length', fs.statSync(file).size);
+      fs.createReadStream(file).on('error', error => res.destroy(error)).pipe(res);
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     browser = await chromium.launch({headless: false, chromiumSandbox: true, channel});
@@ -328,6 +329,9 @@ async function main() {
       check(empty.databases.length === 0 && empty.local === 0 && empty.session === 0, 'Browser profile and origin contain no existing saves or seeded fixtures');
       return context;
     };
+    // Process captured PNGs off the game's busy renderer thread. Create this
+    // offline blank tab first so the game retains focus in both fresh profiles.
+    const decoder = await browser.newPage({offline: true});
     const context = await freshContext();
     started = Date.now(); budget = flowBudget(started);
     report.budget_ms = {service: SERVICE_MS, completion: COMPLETION_MS, overall: SERVICE_MS + COMPLETION_MS};
@@ -369,7 +373,7 @@ async function main() {
     };
     // Decode the exact evidence frame once. A second compositor capture
     // could show a different animation frame and stalls software rendering.
-    const cuePixels = (frame, clip, pixelScale) => page.evaluate(async ({base64, clip, pixelScale}) => {
+    const cuePixels = (frame, clip, pixelScale) => decoder.evaluate(async ({base64, clip, pixelScale}) => {
       const raw = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
       const bitmap = await createImageBitmap(new Blob([raw], {type: 'image/png'}),
         clip.x, clip.y, clip.width, clip.height);
@@ -406,13 +410,16 @@ async function main() {
         // with only a few hundred milliseconds left and masking the cause.
         if (deadline - Date.now() < 1000) break;
         evidence.attempts++;
-        await snapshot();
-        if (deadline - Date.now() < 1000) break;
+        // Read the saved state and the pixels for this same cue together.
+        // Both observations must complete before OCR or further input.
         try {
           // Only the first button attempt may borrow its immediately preceding
           // card. A missing label must be retried on a fresh compositor frame.
-          const frame = (evidence.attempts === 1 && options.cardFrame)
-            || await captureViewport(compositor, Math.min(10000, deadline - Date.now()));
+          const [frame] = await Promise.all([
+            (evidence.attempts === 1 && options.cardFrame)
+              || captureViewport(compositor, Math.min(10000, deadline - Date.now())),
+            snapshot()
+          ]);
           const pixels = await cuePixels(frame, clip, pixelScale);
           fs.writeFileSync(file, Buffer.from(pixels.crop, 'base64'));
           let input = file;

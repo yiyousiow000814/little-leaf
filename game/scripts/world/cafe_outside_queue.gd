@@ -72,7 +72,6 @@ static func settled(visitor)->bool:return int(visitor.route_index)>=visitor.rout
 
 static func advance(model,delta:float):
 	var retired=[]
-	var busy=model.Parking.crossing_busy(model.parking_visits)
 	for visitor in model.outside_queue:
 		if not model.operating_open:cancel(visitor)
 		var position=Vector2(float(visitor.x),float(visitor.z))
@@ -88,7 +87,7 @@ static func advance(model,delta:float):
 			var distance=position.distance_to(destination)
 			if distance<.000001:visitor.route_index+=1;continue
 			visitor.heading=(destination-position)/distance
-			var step=model.Parking.curb_step(position,visitor.heading,minf(distance,budget),busy)
+			var step=model.Parking.curb_step(position,visitor.heading,minf(distance,budget),model.parking_visits,model.WALK_SPEED)
 			if step<=.000001:break
 			position+=visitor.heading*step;budget-=step
 			if step+.000001>=distance:position=destination;visitor.route_index+=1

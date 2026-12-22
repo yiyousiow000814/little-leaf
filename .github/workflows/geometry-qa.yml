@@ -85,7 +85,7 @@ jobs:
   visibility-evidence:
     name: Native visibility observations (${{ matrix.kind }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 9
+    timeout-minutes: 18
     strategy:
       fail-fast: false
       matrix:
@@ -126,6 +126,12 @@ jobs:
             mkdir -p "$out/$mode" "$RUNNER_TEMP/saveguard-oak-$mode"
             export HOME="$RUNNER_TEMP/saveguard-oak-$mode"
             export XDG_DATA_HOME="$HOME/data" XDG_CONFIG_HOME="$HOME/config" XDG_CACHE_HOME="$HOME/cache"
+            # Only painter scripts vary. Give each stage its own copy of the same
+            # source imports. Still run Godot's import check on each fresh project.
+            if [[ "$mode" != isolation ]]; then
+              mkdir -p "$project/.godot"
+              cp -a "$RUNNER_TEMP/geometry-qa-isolation/.godot/imported" "$project/.godot/"
+            fi
             timeout 240s "$godot" --headless --audio-driver Dummy --path "$project" --editor --import >"$out/$mode-import.log" 2>&1
             GEO_QA_CAPTURE_OUTPUT="$out/$mode" timeout 90s xvfb-run -a -s '-screen 0 1600x1000x24' \
               "$godot" --audio-driver Dummy --path "$project" --script "res://tests/geometry_qa/$GEOMETRY_PROBE_SCRIPT" \

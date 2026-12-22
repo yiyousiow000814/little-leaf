@@ -4,7 +4,6 @@ var use_retained_register=true
 var use_retained_ellipse_geometry=true
 var ellipse_geometry=preload("res://scripts/rendering/cafe_ellipse_geometry.gd").new()
 var use_retained_car_geometry=true
-var car_geometry=preload("res://scripts/rendering/cafe_car_geometry.gd").new()
 const RenderVisibility=preload("res://scripts/rendering/cafe_render_visibility.gd")
 # Comparison switch; normal gameplay always culls conservatively.
 var use_screen_culling=true
@@ -193,6 +192,15 @@ func art_draw_mesh(mesh:Mesh,texture:Texture2D=null,xf:Transform2D=Transform2D.I
 	var bounds := xf * Rect2(Vector2(aabb.position.x, aabb.position.y), Vector2(aabb.size.x, aabb.size.y))
 	var rid = canvas_stream.command(["mesh", mesh, texture, xf, tint], bounds)
 	if rid.is_valid():RenderingServer.canvas_item_add_mesh(rid,mesh.get_rid(),xf,tint,texture.get_rid() if texture else RID())
+func art_draw_vehicle(args:Array)->bool:
+	if native_draw_target!=null:
+		native_draw_target.submit_shape(&"vehicle_turn",args,native_command_transform)
+	elif canvas_stream.active and use_native_object_nodes:
+		_submit_native_world_shape(&"vehicle_turn",args,canvas_stream.transform)
+	else:
+		return false
+	return true
+
 func art_draw_polygon(points:PackedVector2Array,colors:PackedColorArray,uvs:PackedVector2Array=PackedVector2Array(),texture:Texture2D=null):
 	if native_draw_target!=null:
 		native_draw_target.submit_shape(&"draw_polygon", [points, colors, uvs, texture], native_command_transform)
@@ -404,7 +412,11 @@ func _update_street_pedestrians(delta:float):
 	for visitor in game.model.outside_queue:
 		if float(visitor.x)>-2.4:queue_positions.append(Vector2(float(visitor.x),float(visitor.z)))
 	street_pedestrians.advance(step,queue_positions,_parking_visits())
-	road_traffic.advance(step,origin,tile,render_view_rect(),_parking_visits(),bus_stop_pedestrians)
+	# Synchronize both streams on the simulation clock when the driveway
+	# is in use. A new or restored model receives the same connection.
+	if _parking_owned() and "advance_traffic" in game.model:
+		if not game.model.advance_traffic.is_valid():game.model.advance_traffic=_advance_road
+	else:_advance_road(step)
 	street_pedestrians.observe_customers(game.model.customers,step,game.model.WALK_SPEED,_parking_visits())
 	street_pedestrians.update_motion(step,origin,tile,render_view_rect())
 
@@ -412,6 +424,11 @@ func _parking_owned()->bool:
 	# Historical fixture controllers without parking retain the unbought lawn.
 	var owned=game.model.get("parking_owned")
 	return owned is bool and owned
+
+var _exit_wait=road_traffic.exit_wait.bind(bus_stop_pedestrians)
+func _advance_road(step:float)->Callable:
+	road_traffic.advance(step,origin,tile,render_view_rect(),_parking_visits(),bus_stop_pedestrians)
+	return _exit_wait
 
 func _parking_visits()->Array:
 	if not _parking_owned():return []
@@ -425,11 +442,13 @@ func _street_guest(guest:Dictionary)->bool:
 	const LIMIT=WallGeometry.SHELL_BACK-WallGeometry.BODY_RADIUS
 	return float(guest.x)<LIMIT or float(guest.z)<LIMIT
 
-func _draw_street_people(show_service:bool, scenery_trees:Array=[]):
+func _draw_street_people(show_service:bool, scenery_trees:Array=[], parking=null):
 	# Street traffic and exterior customers share the original scale and wall
 	# occlusion. Sort their ground depth together before drawing the shell.
 	var entries=street_pedestrians.entries(origin,tile,render_view_rect()) if show_service else []
-	entries.append_array(road_traffic.parking_cars(_parking_visits()))
+	if parking==null:parking=road_traffic.parking_cars(_parking_visits())
+	for entry in parking:
+		if not road_traffic.on_far_lane(entry):entries.append(entry)
 	for guest in game.model.visual_customers():
 		if not show_service:break
 		if not _street_guest(guest) or str(guest.phase) in ["dirty","cleaning"]:continue
@@ -446,7 +465,7 @@ func _draw_street_people(show_service:bool, scenery_trees:Array=[]):
 			_draw_depth_tree(scenery_trees[next_tree])
 			next_tree+=1
 		if bool(entry.get("parking_car",false)):
-			Neighborhood.draw_oriented_car(self,entry.position,entry.heading,entry.color)
+			Neighborhood.draw_oriented_car(self,entry.position,entry.heading,entry.color,entry.travel)
 			continue
 		var is_guest=entry.has("guest")
 		var actor=entry.guest if is_guest else entry
@@ -1479,7 +1498,8 @@ func _draw():
 		else:_draw_legacy_pavement(ground_view)
 		Neighborhood.draw_crossing(self,_parking_owned())
 	Neighborhood.draw_props(self,_draw_bus_stop_people.bind(true,show_service),_draw_bus_stop_people.bind(false,show_service))
-	road_traffic.draw(self,bus_stop_pedestrians if show_service else null)
+	var street_cars=road_traffic.parking_cars(_parking_visits())
+	road_traffic.draw(self,bus_stop_pedestrians if show_service else null,street_cars)
 	if use_batched_ground:ground_art.draw_floor(self)
 	else:_draw_legacy_floor(ground_view)
 	_parcel_ground(hovered_parcel)
@@ -1535,7 +1555,7 @@ func _draw():
 		var depth_entry={"depth":ground.x+ground.y,"type":"scenery_tree","entry":{"id":str(ground)},"tree_id":tree.id,"position":ground,"scale":tree.scale,"variant":tree.variant}
 		if tree.occlusion=="street":street_trees.append(depth_entry)
 		else:scenery_trees.append(depth_entry)
-	_draw_street_people(show_service,street_trees)
+	_draw_street_people(show_service,street_trees,street_cars)
 	# All installed edges share the same local depth-sorted renderer.
 	var entities=[]
 	# Corner foliage shares the ground-depth order of props and people.
@@ -1934,9 +1954,9 @@ func _draw_legacy_pavement(ground_view: Rect2):
 		for x in [PAVEMENT_EDGE, PAVEMENT_EDGE+PAVEMENT_ROW_WIDTH, PAVEMENT_EDGE+PAVEMENT_ROW_WIDTH*2]:
 			if Neighborhood.Footprint.WEST_BASE.has_point(Vector2(x,z)):continue
 			if not _ground_cell_visible(x,z,ground_view):continue
-			poly([iso(x,z),iso(x+PAVEMENT_ROW_WIDTH,z),iso(x+PAVEMENT_ROW_WIDTH,z+1),iso(x,z+1)],"d7dcc2" if z%2 else "dfe0c8")
-			line(iso(x,z),iso(x+PAVEMENT_ROW_WIDTH,z),"c7cbae",.7)
-			line(iso(x,z),iso(x,z+1),"c7cbae",.7)
+			poly([iso(x,z),iso(x+PAVEMENT_ROW_WIDTH,z),iso(x+PAVEMENT_ROW_WIDTH,z+1),iso(x,z+1)],"e7dac0" if z%2 else "eadfc6")
+			line(iso(x,z),iso(x+PAVEMENT_ROW_WIDTH,z),"cdbf9f",.7)
+			line(iso(x,z),iso(x,z+1),"cdbf9f",.7)
 func _draw_legacy_floor(ground_view: Rect2):
 	for z in range(game.model.MAX_DEPTH):
 		for x in range(game.model.MAX_WIDTH):
@@ -2928,11 +2948,12 @@ func hit_wall_attachment(screen:Vector2)->int:
 	return -1
 
 
-func retain_native_car(at: Vector2, heading: Vector2, tint, oriented: bool) -> bool:
-	if use_retained_car_geometry and get_global_transform_with_canvas()==Transform2D.IDENTITY and not oriented and canvas_stream.active and use_native_object_nodes and is_instance_valid(game) and not game.wall_detail and _art_transform==Transform2D(0,_presentation_offset):
-		if car_geometry.draw(self,at,int(heading.y),tint):return true
-	var callback = Neighborhood.draw_oriented_car.bind(self, Vector2.ZERO, heading, tint) if oriented else Neighborhood.draw_car.bind(self, Vector2.ZERO, int(heading.y), tint)
-	return retain_native_world_object(callback, at, ["car", heading, tint, oriented])
+func retain_native_car(at: Vector2, heading: Vector2, tint, oriented: bool, travel:float=0.) -> bool:
+	if use_retained_car_geometry and get_global_transform_with_canvas()==Transform2D.IDENTITY and canvas_stream.active and use_native_object_nodes and is_instance_valid(game) and not game.wall_detail and _art_transform==Transform2D(0,_presentation_offset):
+		Neighborhood.Cars.draw(self,Neighborhood.Cars.bounds(self,at),heading,tint,travel)
+		return true
+	var callback = Neighborhood.draw_oriented_car.bind(self, Vector2.ZERO, heading, tint, travel) if oriented else Neighborhood.draw_car.bind(self, Vector2.ZERO, int(heading.y), tint, Vector2.ZERO, travel)
+	return retain_native_world_object(callback, at, ["car", heading, tint, oriented, travel])
 
 func retain_native_world_object(callback: Callable, at: Vector2, shape: Array) -> bool:
 	return retain_native_local_object(callback, shape, Transform2D(0, iso(at.x, at.y) + _presentation_offset))

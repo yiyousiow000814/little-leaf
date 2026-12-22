@@ -213,7 +213,7 @@ func update(artist, landed_origin = null, presentation_offset = Vector2.ZERO) ->
 				artist.ground_art.PAVEMENT_COLORS[index],
 				.7
 			)
-		paving.multiline(artist.ground_art.pavement_grid, Color("c7cbae"), .7)
+		paving.multiline(artist.ground_art.pavement_grid, Color("cdbf9f"), .7)
 		var crossing = Painter.new()
 		crossing.ui_scale = artist.ui_scale
 		crossing.opacity = artist.opacity

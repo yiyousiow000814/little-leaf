@@ -3,7 +3,7 @@ extends SceneTree
 ## saveguard profile. Every pass uses the same production world painter.
 const Fixture = preload("res://tests/fixtures/role_fixture.gd")
 const Street = preload("res://scripts/world/street_pedestrians.gd")
-const OAK = Vector2(-13.1, 1.5)
+const StreetArt = preload("res://scripts/world/exterior_environment.gd")
 const ACTOR = "geo_qa_actor"
 
 var game
@@ -77,21 +77,27 @@ func run() -> void:
 	art = game.illustration
 	art.set_process(false)
 	art.update_projection()
-	game.interaction._pan_by(art.camera_safe_rect().get_center() + Vector2(0,65) - art.iso(OAK.x, OAK.y))
-	var oak_anchor: Vector2 = art.iso(OAK.x, OAK.y)
+	var trees: Array = StreetArt.TREES.filter(func(tree): return tree.id == "street_oak")
+	if trees.size() != 1:
+		printerr("Expected one street oak")
+		quit(2)
+		return
+	var oak: Vector2 = trees[0].ground
+	game.interaction._pan_by(art.camera_safe_rect().get_center() + Vector2(0,65) - art.iso(oak.x, oak.y))
+	var oak_anchor: Vector2 = art.iso(oak.x, oak.y)
 	crop = Rect2i(Vector2i(oak_anchor) - Vector2i(95, 150), Vector2i(190, 190))
 
 	var street = Street.new()
 	street.walkers.clear()
 	street.visible_ambient.clear()
-	var actor := {"key": ACTOR, "appearance": 102, "position": OAK, "heading": Vector2.UP, "speed": game.model.WALK_SPEED}
+	var actor := {"key": ACTOR, "appearance": 102, "position": oak, "heading": Vector2.UP, "speed": game.model.WALK_SPEED}
 	street.walkers.append(actor)
 	street.visible_ambient[ACTOR] = true
 	art.street_pedestrians = street
 
 	var cases: Array[Dictionary] = []
 	for offset in [-0.6, -0.36, -0.18, 0.0, 0.18, 0.36, 0.6]:
-		actor.position = OAK + Vector2(offset, offset)
+		actor.position = oak + Vector2(offset, offset)
 		var prefix := "oak-%02d" % cases.size()
 		var anchor: Vector2 = art.iso(actor.position.x, actor.position.y)
 		cases.append({
@@ -113,7 +119,7 @@ func run() -> void:
 		"source": source_receipt,
 		"engine": Engine.get_version_info().string,
 		"adapter": RenderingServer.get_video_adapter_name(),
-		"tree_world": [OAK.x, OAK.y],
+		"tree_world": [oak.x, oak.y],
 		"cases": cases,
 		"frames": frames,
 		"failures": failures,

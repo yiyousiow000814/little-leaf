@@ -78,7 +78,27 @@ func finish(path:String, standalone:bool) -> bool:
 					printerr(path,".import requires ",key,"=",FILTERS[key])
 					return false
 	var changed := 0
-	if path==RECALL:
+	if path.begins_with("res://assets/exterior/blossom/"):
+		const Cars = preload("res://scripts/rendering/car_frames.gd")
+		var turns := path.ends_with("Turn.png")
+		if image.get_size()!=(Cars.TURN_SIZE if turns else Cars.SIZE):return false
+		var page := Cars.Page.ROAD
+		if turns:page=Cars.Page.DEPARTURE if path.ends_with("ExitTurn.png") else Cars.Page.ARRIVAL
+		for index in Cars.COUNT:
+			if Cars.page(index)!=page:continue
+			var rect := Cars.region(index)
+			var frame := image.get_region(rect)
+			changed+=pad(frame)
+			image.blit_rect(frame,Rect2i(Vector2i.ZERO,rect.size),rect.position)
+	elif path.begins_with("res://assets/exterior/bus_stop_c/") and path.get_basename().right(2).is_valid_int():
+		var size := Vector2i(480,384)
+		if image.get_size()!=size*Vector2i(6,1):return false
+		for col in 6:
+			var at := Vector2i(col,0)*size
+			var frame := image.get_region(Rect2i(at,size))
+			changed+=pad(frame)
+			image.blit_rect(frame,Rect2i(Vector2i.ZERO,size),at)
+	elif path==RECALL:
 		# A glow in one animation cell must never tint its neighbour.
 		var size := Vector2i(256,320)
 		if image.get_size()!=size*Vector2i(8,6):

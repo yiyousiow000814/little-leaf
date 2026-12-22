@@ -35,7 +35,7 @@ def hide_gate_source(raw: bytes) -> bytes:
         ),
         (
             "func _draw_depth_tree(entry:Dictionary):\n\t" + TREE_SITE + "\n",
-            '\tif ground.is_equal_approx(Vector2(-13.1,1.5)) and bool(get_meta("geo_qa_hide_oak",false)):return\n',
+            '\tif entry.get("tree_id","")=="street_oak" and bool(get_meta("geo_qa_hide_oak",false)):return\n',
         ),
     )
     for anchor, insertion in sites:

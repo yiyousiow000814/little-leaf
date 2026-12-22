@@ -154,6 +154,9 @@ var outside_queue: Array[Dictionary] = []
 var parking_owned=false
 var parking_paid_cost=0
 var parking_visits:Array[Dictionary]=[]
+# Optional live street clock. Saved games and simulations without street
+# traffic still use the same braking profile, with an unobstructed exit.
+var advance_traffic:=Callable()
 var _parking_session_purchase=false
 
 func parking_price()->int:return Parking.PRICE
@@ -1767,7 +1770,8 @@ func _tick_step(delta: float) -> void:
 			customer.elapsed = 0.0
 			customer.duration = PHASE_SECONDS[customer.phase]
 	_publish_departure_rows(departing)
-	Parking.advance(self,delta)
+	var gap_check=advance_traffic.call(delta) if parking_owned and advance_traffic.is_valid() else Callable()
+	Parking.advance(self,delta,gap_check)
 	OutsideQueue.advance(self,delta)
 	if operating_open:_arrival_elapsed += delta
 	if operating_open and _arrival_elapsed + 0.000001 >= ARRIVAL_INTERVAL:
@@ -2285,7 +2289,7 @@ func _advance_walk(customer: Dictionary, delta: float) -> void:
 			else:pace=.32
 		var step := minf(segment_limit, budget * pace)
 		if position.x<0. and not parking_visits.is_empty():
-			step=Parking.curb_step(position,customer.heading,step,Parking.crossing_busy(parking_visits))
+			step=Parking.curb_step(position,customer.heading,step,parking_visits,WALK_SPEED*pace)
 			if step<=.000001:
 				customer.waiting=true
 				break

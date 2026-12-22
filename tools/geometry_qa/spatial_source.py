@@ -4,6 +4,8 @@ These checks cover specific geometric inputs. They leave composed rendering,
 live gameplay state, and unsupported extraction shapes unresolved.
 """
 
+import json
+import math
 from pathlib import Path
 import re
 from typing import Iterator
@@ -29,6 +31,8 @@ FOOTPRINT = GAMEPLAY + "cafe_footprint.gd"
 PRESET = GAMEPLAY + "cafe_starter_preset.gd"
 OPENINGS = GAMEPLAY + "cafe_wall_openings.gd"
 PARKING = "game/scripts/world/cafe_parking.gd"
+CAR_GEOMETRY = RENDERING + "cafe_car_geometry.gd"
+FLEET = "game/assets/exterior/blossom/PROVENANCE.json"
 EXTERIOR = "game/scripts/world/exterior_environment.gd"
 CAFE = RENDERING + "illustrated_cafe.gd"
 
@@ -164,12 +168,23 @@ def _parking(root: Path) -> Iterator[Observation]:
     front, rear = float(front_value), float(rear_value)
     divisions = _numbers(divider_list)
     car = _body(exterior, "draw_car")
-    half_width, half_depth = map(float, _literal(car, rf"var half=({NUMBER});var length=({NUMBER})").groups())
-    _contains(car, "Vector2(p.x-half,p.y-length),Vector2(p.x+half,p.y-length)")
-    _contains(car, "Vector2(p.x+half,p.y+length),Vector2(p.x-half,p.y+length)")
+    _contains(car, "Cars.draw(a,rect,axis,color,travel)")
+    # Use evaluated Blender meshes including mirrors, without contact shadows.
+    dimensions = json.loads(_source(root, FLEET)).get("half_extents_tiles", {})
+    from .asset_sources import CAR_MODELS
+    models = {f"{i:02} | {name}" for i, name in enumerate((CAR_MODELS[0], *CAR_MODELS[2:], CAR_MODELS[1]), 1)}
+    if (set(dimensions) != models
+            or any(len(size) != 3 or not all(math.isfinite(x) and x > 0 for x in size)
+                   for size in dimensions.values())):
+        raise UnsupportedSource("missing or invalid fleet envelope")
+    geometry = _source(root, CAR_GEOMETRY)
+    _contains(_body(geometry, "bounds"), "var scale:float = (ground.y - artist.iso(at.x,at.y,1).y)*BODY_SCALE")
+    scale = _number(geometry, "BODY_SCALE")
+    half_width = scale * max(size[0] for size in dimensions.values())
+    half_depth = scale * max(size[1] for size in dimensions.values())
     gaps = [right - left - 2 * half_width for left, right in zip(positions, positions[1:])]
     data = {"car_body_half_width_tiles": half_width, "car_body_half_depth_tiles": half_depth,
-            "parking_behavior_source": PARKING}
+            "parking_behavior_source": PARKING, "baked_dimensions": FLEET}
     yield "generator:world/cafe_parking.gd", "GEO18", AssemblyCheck(
         half_width > 0 and len(positions) == capacity and all(gap >= -SOURCE_EPSILON for gap in gaps),
         {"part": "stationary adjacent passenger-car body rectangles",

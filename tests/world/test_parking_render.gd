@@ -40,10 +40,8 @@ class StreetArt extends "res://scripts/rendering/illustrated_cafe.gd":
 	func _draw():pass
 	func _draw_depth_tree(entry:Dictionary):recorded.append(entry.tree_id)
 	func art_transform(_offset:Vector2,_rotation:float=0.0,_scale:Vector2=Vector2.ONE):pass
-	func poly(_points:Array,color):
-		if color is String and color in ["a2b3b3","ddcdb0"]:recorded.append("car")
-	func rounded_poly(_points:Array,_radius:float,color):
-		if color is String and color in ["a2b3b3","ddcdb0"]:recorded.append("car")
+	func art_draw_polygon(_points:PackedVector2Array,_colors:PackedColorArray,_uvs:PackedVector2Array=PackedVector2Array(),texture:Texture2D=null):
+		if texture!=null and texture.resource_path in Neighborhood.Cars.FLEET.values():recorded.append("car")
 	func ellipse(_point:Vector2,_size:Vector2,_color):pass
 	class WalkRecorder:
 		func walker(art,row,_position,_heading):
@@ -61,6 +59,7 @@ func visible_keys(commands,viewport)->Array:
 		if Visibility.visible(command.bounds,viewport,2):result.append(command.key)
 	return result
 func _initialize():run.call_deferred()
+const Clearance=preload("res://tests/world/car_clearance.gd")
 func driveway_clearance():
 	const Traffic=preload("res://scripts/world/ambient_road_traffic.gd")
 	const Parking=Neighborhood.Parking
@@ -80,24 +79,134 @@ func driveway_clearance():
 			var heading=visit.car_heading
 			var turn=0.
 			var reverse=0.
+			var displayed=heading
+			var worst_yaw=0.
+			var peak=0.
+			var cruise=0.
+			var crawl=0.
+			var previous=visit.car_position
+			var slip=0.
+			var shift=0.
+			var backed=false
+			var side_clear=true
 			var step=1./60. if phase%2==0 else 1./30.
-			while visit.car_index<route.size():
-				Parking._move(visit,"car_",Parking.CAR_SPEED*step)
+			var seconds=0.
+			var priority=true
+			var travel=Neighborhood._wheel_travel(visit)
+			var rolling=true
+			while visit.car_index<route.size() and seconds<90.:
+				seconds+=step
+				Parking._drive(visit,step,traffic.exit_wait)
 				var old=traffic.cars[2].position.y
 				var back=traffic.cars[1].position.y
 				traffic.advance(step,Vector2(800,345),Vector2(39,19.5),Rect2(0,0,1654,951),[visit])
-				var entry=traffic.parking_cars([visit])[0]
+				var entry=Neighborhood.parking_cars([visit])[0]
+				if leaving:
+					var progress=entry.travel-travel
+					if visit.car_index==0:rolling=rolling and progress<=.00001
+					elif visit.car_index==1:rolling=rolling and progress>=-.00001
+					travel=entry.travel
+					var near_step=wrapf(traffic.cars[2].position.y-old,-84.,84.)
+					var far_step=wrapf(back-traffic.cars[1].position.y,-84.,84.)
+					if absf(near_step-Traffic.CRUISE*step)>.0001 or absf(far_step-Traffic.CRUISE*step)>.0001:priority=false
+				var speed=entry.position.distance_to(previous)/step
+				peak=maxf(peak,speed)
+				if absf(previous.y-Parking.AISLE_Z)>10.:cruise=maxf(cruise,speed)
+				if previous.distance_to(Parking.bay_point(bay))<.25:crawl=maxf(crawl,speed)
+				if leaving and visit.car_index==0:
+					var axle=(entry.position-previous-(entry.heading-heading)*Parking.REAR_AXLE)/step
+					slip=maxf(slip,absf(axle.cross(entry.heading)))
+					if entry.heading.x<-.9 and speed<.001:shift+=step
+					if entry.position.x>Parking.BAY_X[bay]+.6:backed=true
+					# Furthest lateral extent including bumper and mirror.
+					var reach=2.71*absf(entry.heading.x)+1.40*absf(entry.heading.y)
+					if entry.position.x+reach>Neighborhood.LOT.end.x:side_clear=false
+					for neighbor in [bay-1,bay+1]:
+						if neighbor>=0 and neighbor<Parking.CAPACITY:
+							var parked={"position":Parking.bay_point(neighbor)}
+							if Clearance.body_gap(entry,parked)<=0:side_clear=false
+				previous=entry.position
 				turn=maxf(turn,absf(heading.angle_to(entry.heading)))
 				heading=entry.heading
+				var angle=wrapf(atan2(heading.x,heading.y)-PI*.25,-PI,PI)
+				var frame=Neighborhood.Cars.Frames.nearest(angle)
+				var exposure=frame*2 if frame<180 else (45+(frame-180)*90)
+				var direction=Vector2.DOWN.rotated(-PI*.25+deg_to_rad(exposure))
+				worst_yaw=maxf(worst_yaw,absf(displayed.angle_to(direction)))
+				displayed=direction
 				if old<75.:reverse=maxf(reverse,old-traffic.cars[2].position.y)
 				if back> -75.:reverse=maxf(reverse,traffic.cars[1].position.y-back)
 				for car in traffic.cars:
-					closest=minf(closest,entry.position.distance_to(car.position))
-			# Twice the footprint circumradius also bounds intermediate headings.
-			check(closest>2.*Vector2(.6,1.1).length(),"swept car clearance %s phase %s: %s"%[scenario,phase,closest])
-			check(turn<deg_to_rad(360.)*step,"no single-frame chassis snap through a turn")
+					if entry.position.distance_squared_to(car.position)<36.:closest=minf(closest,Clearance.body_gap(entry,car))
+			check(visit.car_index==route.size() and priority,"visitors finish without slowing either through lane on departure")
+			check(rolling,"wheels follow the gear change")
+			check(absf(cruise-2.8)<.001 and peak<=Traffic.CRUISE+.001,"match street speed without surges")
+			if leaving:
+				check(backed and side_clear and slip<.03,"reverse along rear axle without sliding into next bay")
+				check(shift>=.20 and shift<.36,"brake before pulling forward")
+			check(crawl>0. and crawl<.8,"ease into and reverse out of the bay")
+			check(closest>.05,"swept car clearance %s phase %s: %s"%[scenario,phase,closest])
+			check(turn<deg_to_rad(60.)*step,"continuous steering through a turn")
+			check(worst_yaw<=deg_to_rad(2.01),"no skipped 2-degree views")
 			check(reverse<.001,"no reverse motion in the shared lane")
+func departure_timing():
+	const Parking=Neighborhood.Parking
+	for hz in [30,60]:
+		for bay in Parking.CAPACITY:
+			for far in [false,true]:
+				var route=Parking.car_route(bay,true,far)
+				var v={"bay":bay,"phase":"car_departing","car_route":route,"car_index":1,
+					"car_heading":Vector2.LEFT,"car_position":Vector2(Parking.YIELD_X,Parking.AISLE_Z)}
+				var dt=1./hz
+				var previous=Neighborhood._wheel_travel(v)
+				var last_speed=0.
+				var gradual=true
+				var bend=0.
+				var finish=0.
+				for frame in range(8*hz):
+					Parking._drive(v,dt)
+					if frame<hz:
+						var travel=Neighborhood._wheel_travel(v)
+						var speed=(travel-previous)/dt
+						if frame==0:gradual=speed>0. and speed<.05
+						gradual=gradual and speed>last_speed and speed-last_speed<3.5*dt
+						previous=travel
+						last_speed=speed
+					var progress=Parking.exit_progress(v.car_position,route[2])
+					if progress>0. and bend==0.:bend=(frame+1)*dt
+					if progress>=1.:
+						finish=(frame+1)*dt
+						break
+				check(gradual and last_speed>(1.65 if far else 1.05),"start from rest and build speed smoothly through the first second")
+				var run=Parking.YIELD_X-Parking.STEER_X+(Parking.FORWARD_OFFSET if bay==0 else 0.)
+				var arc=(Parking.STEER_X-route[2].x)*PI*.5
+				check(bend>0. and bend<run/2.52+1.15,"accelerate once clear to leave")
+				check(finish>bend and finish-bend<arc/2.4+.05,"maintain pace around the exit arc")
+
+func waiting_clearance():
+	const Parking=Neighborhood.Parking
+	# Check the actual steered pose, including the nose swinging towards
+	# the footpath on reverse. The saved route itself is axis-aligned.
+	for route in 3:
+		var leaving=route>0
+		var visit={"id":7,"bay":0,"phase":"car_departing" if leaving else "car_arriving",
+			"car_route":Parking.car_route(0,leaving,route==2),"car_index":0,
+			"car_heading":Vector2.UP if leaving else Vector2.DOWN,
+			"car_position":Parking.bay_point(0) if leaving else Parking.CAR_START}
+		var nearest=INF
+		while visit.car_index<3:
+			Parking._drive(visit,1./60.)
+			var car=Neighborhood.parking_cars([visit])[0]
+			if absf(car.position.y-Parking.AISLE_Z)>8.:continue
+			for x in Street.LANES+[Parking.HANDOFF.x,Parking.CROSS_X]:
+				for side in [-1,1]:
+					var p=Vector2(x,Parking.AISLE_Z+side*Parking.CURB)
+					var local=(p-car.position).rotated(-car.heading.angle())
+					nearest=minf(nearest,(local.abs()-Vector2(2.71,1.40)).max(Vector2.ZERO).length())
+		check(nearest>.48,"waiting pedestrian clears full vehicle sweep: %s"%nearest)
+
 func pedestrian_clearance():
+	waiting_clearance()
 	const Parking=Neighborhood.Parking
 	for bay in Parking.CAPACITY:
 		var path=Parking.inward_route(bay)
@@ -112,17 +221,122 @@ func pedestrian_clearance():
 				var dt=1./hz
 				var heading=Vector2(0,direction)
 				var p=Vector2(Parking.CROSS_X,Parking.AISLE_Z-direction*(Parking.CURB+.1))
-				var visit={"phase":"car_arriving","bay":bay,"car_position":Vector2(Parking.CAR_START.x,Parking.AISLE_Z-18.)}
+				var visit={"phase":"car_arriving","bay":bay,"car_position":Vector2(Parking.CAR_START.x,Parking.AISLE_Z-13.)}
+				check(not Parking.crossing_busy([visit],p.x,speed),"distant street car leaves time to cross")
+				visit.car_position.y=Parking.AISLE_Z-6.
+				check(Parking.crossing_busy([visit],-2.1,speed) and not Parking.crossing_busy([visit],p.x,1.5),"yield depends on lane and walking speed")
+				visit.car_position=Vector2(-1.,Parking.AISLE_Z)
 				for frame in hz:
-					p+=heading*Parking.curb_step(p,heading,speed*dt,Parking.crossing_busy([visit]))
+					p+=heading*Parking.curb_step(p,heading,speed*dt,[visit],speed)
 				check(is_equal_approx(absf(p.y-Parking.AISLE_Z),Parking.CURB),"stops at curb")
-				p+=heading*Parking.curb_step(p,heading,speed*dt,Parking.crossing_busy([]))
-				visit={"phase":"walking_return","bay":bay,"walk_position":Parking.door_point(bay),"walk_index":5,"car_position":Parking.bay_point(bay)}
-				check(Parking.crossing_busy([visit]),"driver reserves before boarding")
-				for frame in ceili(hz*Parking.CROSS_SECONDS):
-					p+=heading*Parking.curb_step(p,heading,speed*dt,true)
+				p+=heading*Parking.curb_step(p,heading,speed*dt,[],speed)
+				for frame in ceili(hz*2.*Parking.CURB/speed):
+					p+=heading*Parking.curb_step(p,heading,speed*dt,[visit],speed)
 				check((p.y-Parking.AISLE_Z)*direction>Parking.CURB,"already crossing clears in time")
+				visit={"phase":"walking_return","bay":bay,"walk_position":Parking.door_point(bay),"walk_index":5,"car_position":Parking.bay_point(bay)}
+				check(not Parking.crossing_busy([visit],p.x,speed),"walking to the car cannot reserve the crossing")
+				visit.phase="car_departing"
+				visit.car_index=0
+				check(not Parking.crossing_busy([visit],-2.1,speed),"clear before reversing vehicle arrives")
+				visit.car_position=Vector2(-1.,Parking.AISLE_Z)
+				visit.car_index=1
+				check(Parking.crossing_busy([visit],p.x,speed),"wait for exiting vehicle")
+				visit.car_position.x=p.x-Parking.CLEARANCE-.1
+				check(not Parking.crossing_busy([visit],p.x,speed),"resume after rear bumper clears this lane")
+func fleet_views():
+	var cars=Neighborhood.Cars
+	var layout=cars.Frames
+	check(layout.TURN_COUNT==180,"complete two degree orbit")
+	for i in 180:
+		check(layout.nearest(deg_to_rad(-i*2.))==i,"one distinct exposure for each heading")
+	for d in [45.,135.,225.,315.]:
+		check(layout.page(layout.nearest(deg_to_rad(d)))==layout.Page.ROAD,"exact road headings keep high resolution")
+	# Recover each requested angle from the actual two exposures,
+	# including the wrap and all cardinal page boundaries.
+	for i in 3600:
+		var degree=i*.1
+		var pair=layout.bracket(deg_to_rad(-degree))
+		var left=pair.x*2. if pair.x<180 else 45.+90.*(pair.x-180.)
+		var right=pair.y*2. if pair.y<180 else 45.+90.*(pair.y-180.)
+		var shown=left+wrapf(right-left,-180.,180.)*pair.z
+		check(absf(wrapf(shown-degree,-180.,180.))<.001,"continuous exposure angle")
+		var forbidden=layout.Page.ARRIVAL if degree>45. and degree<225. else layout.Page.DEPARTURE
+		check(layout.page(int(pair.x))!=forbidden and layout.page(int(pair.y))!=forbidden,"one turn page plus straight")
+	var cells=[[],[],[]]
+	for index in layout.COUNT:
+		var cell=layout.region(index)
+		var page=layout.page(index)
+		check(Rect2i(Vector2i.ZERO,layout.TURN_SIZE if page else layout.SIZE).encloses(cell),"turn fits sheet")
+		for previous in cells[page]:check(not previous.intersects(cell),"independent turn cells")
+		cells[page].append(cell)
+	for paint in cars.FLEET:
+		check(Vector2i(cars.road_sheet(paint).get_size())==layout.SIZE,"consistent baked dimensions")
+		for leaving in [false,true]:
+			check(Vector2i(cars.turn_sheet(paint,leaving).get_size())==layout.TURN_SIZE,"all parking turns available")
+	var pool=preload("res://scripts/world/ambient_road_traffic.gd").new()
+	check(pool.visit_sheets.is_empty(),"no turn pages resident on an empty lot")
+	pool.parking_cars([{"id":2,"phase":"car_arriving","car_position":Vector2.ZERO}])
+	check(pool.visit_sheets.size()==1 and pool.visit_sheets.has(cars.paint(2)),"one road sheet per visitor model")
+	var bays=[]
+	for i in 4:bays.append({"id":i+1,"phase":"dining","car_position":Neighborhood.Parking.bay_point(i)})
+	pool.parking_cars(bays)
+	check(pool.turn_key=="" and pool.turn_page==null,"full parked lot releases all turn pages")
+	bays[0].phase="car_departing"
+	bays[0].car_position.y=Neighborhood.Parking.AISLE_Z-2.
+	pool.parking_cars(bays)
+	check(pool.turn_key==cars.paint(1) and pool.turn_departing,"only the maneuvering vehicle requests its turn sheet")
+	bays[-1].phase="car_departing"
+	bays[0].car_position=Vector2(Neighborhood.Parking.FAR_END.x,Neighborhood.Parking.AISLE_Z-7.)
+	pool.parking_cars(bays)
+	check(pool.turn_key==cars.paint(1) and pool.turn_departing,"a queued car cannot evict the active wide turn")
+	check(pool.on_far_lane(Neighborhood.parking_cars(bays)[0]),"far exit is drawn before near traffic")
+	pool.parking_cars([])
+	check(pool.visit_sheets.is_empty() and pool.turn_key=="" and pool.turn_page==null and pool.turn_loader==null,"released after departure")
+	var observed=[{},{}]
+	var stable=true
+	# Simulate enough laps for each lane to cycle through the whole fleet.
+	var recorder=Recorder.new()
+	pool.draw(recorder)
+	check(pool.road_sheets.size()==pool.COUNT,"only active road models resident")
+	var laps=ceili(float(cars.FLEET.size())*2/pool.COUNT)
+	var span=pool.Extent.STREET_Z_MAX-pool.Extent.STREET_Z_MIN
+	for frame in ceili(laps*span/(pool.CRUISE*.1))+1:
+		var previous=pool.cars.duplicate(true)
+		pool.advance(.1,Vector2(800,345),Vector2(33.54,16.77),Rect2(0,0,1654,951))
+		for i in pool.cars.size():
+			var car=pool.cars[i]
+			observed[i%2][car.color]=true
+			if car.color!=previous[i].color and absf(previous[i].position.y-car.position.y)<160:stable=false
+	recorder.commands.clear()
+	pool.draw(recorder)
+	var active={}
+	for car in pool.cars:active[car.color]=true
+	check(pool.road_sheets.size()==active.size(),"wrap keeps one sheet per distinct active paint")
+	for car in pool.cars:check(pool.road_sheets.has(car.color),"active paint retained")
+	check(stable,"no livery changes while a car is on the street")
+	check(observed[0].size()==cars.FLEET.size() and observed[1].size()==cars.FLEET.size(),"all models actually circulate in both lanes")
+	for lane in 2:
+		var seen={}
+		for id in range(lane,cars.FLEET.size()*2,2):seen[cars.paint(id)]=true
+		check(seen.size()==cars.FLEET.size(),"each lane uses every livery")
+	var artist=Recorder.new()
+	artist.culling=false
+	for direction in [-1,1]:
+		for paint in cars.FLEET:
+			artist.commands.clear()
+			Neighborhood.draw_car(artist,Vector2.ZERO,direction,paint)
+			var road=artist.commands.duplicate()
+			artist.commands.clear()
+			Neighborhood.draw_oriented_car(artist,Vector2.ZERO,Vector2(0,direction),paint)
+			check(road==artist.commands and road.size()==3 and road[0].color.resource_path==cars.FLEET[paint],"parking continues the same road image and both rolling hubs")
+
+			artist.commands.clear()
+			Neighborhood.draw_car(artist,Vector2.ZERO,direction,paint,Vector2.ZERO,.13)
+			check(road[0]==artist.commands[0] and road[1]!=artist.commands[1] and road[2]!=artist.commands[2],"only wheel faces rotate")
+
 func run():
+	fleet_views()
+	departure_timing()
 	pedestrian_clearance()
 	driveway_clearance()
 	var visits:Array=[]
@@ -143,14 +357,15 @@ func run():
 	check(not model_for_ground.parking_owned,"fresh profile does not own parking")
 	Neighborhood.draw_ground(recorder,model_for_ground.parking_owned);Neighborhood.draw_crossing(recorder,model_for_ground.parking_owned)
 	var unbought=recorder.commands.duplicate(true)
-	check(not unbought.any(func(command):return command.color in ["919f92","dce0ca","d3d9c1"]),"unbought lawn has no asphalt, bay markings or driveway crossing")
+	check(not unbought.any(func(command):return command.color in ["919f92","dce0ca","e8e7cf"]),"unbought lawn has no asphalt, bay markings or driveway crossing")
 	var starting_coins=model_for_ground.parking_price()+8000
 	model_for_ground.coins=starting_coins;model_for_ground.begin_decoration_session()
 	check(model_for_ground.buy_parking(),"buy parking in Decorate")
 	recorder.commands=[];Neighborhood.draw_ground(recorder,model_for_ground.parking_owned);Neighborhood.draw_crossing(recorder,model_for_ground.parking_owned)
 	var bought=recorder.commands.duplicate(true)
-	for color in ["919f92","dce0ca","d3d9c1"]:
+	for color in ["919f92","dce0ca","e8e7cf"]:
 		check(bought.any(func(command):return command.color==color),"purchased parking reveals "+color)
+	check(bought.filter(func(command):return command.color=="e8e7cf").size()==10 and Neighborhood.MOUTH.size.y>=4.,"wide striped crossing")
 	var path="user://parking-render-owned.json"
 	check(model_for_ground.save(path),"save parking baseline during un-applied Decorate session")
 	var reloaded=preload("res://scripts/core/cafe_model.gd").new()
@@ -181,16 +396,24 @@ func run():
 	check(recorder.commands==unbought,"applied sale renders identical original lawn")
 	recorder.commands=[]
 	Neighborhood.draw_props(recorder)
-	check(not recorder.commands.any(func(command):return command.color is String and command.color in ["a2b3b3","ddcdb0"]),"static neighbourhood has no parked-car stand-ins")
-	check(not recorder.commands.any(func(command):return command.color is Texture2D and command.color==Neighborhood.BUS_TEXTURE),"no fixed bus in static scenery")
+	check(not recorder.commands.any(func(command):return command.color is Texture2D and command.color.resource_path in Neighborhood.Cars.FLEET.values()),"static neighbourhood has no parked-car stand-ins")
+	check(not recorder.commands.any(func(command):return command.color is Texture2D and command.color==Neighborhood.COACHES[0]),"no fixed bus in static scenery")
 	preload("res://scripts/world/bus_stop_pedestrians.gd").new().draw(recorder)
-	check(recorder.commands.filter(func(command):return command.color is Texture2D and command.color==Neighborhood.BUS_TEXTURE).size()==3,"moving bus shares one bake across roof, body and rear")
+	check(recorder.commands.filter(func(command):return command.color is Texture2D and command.color==Neighborhood.COACHES[0]).size()==1,"one intact bus exposure, never separate stretched faces")
+	var hidden_stop=preload("res://scripts/world/bus_stop_pedestrians.gd").new()
+	var hidden_view=Recorder.new()
+	hidden_view.culling=true
+	hidden_view.origin=Vector2(-3000,0)
+	hidden_stop.turn_distance=1.
+	hidden_stop.position.y=hidden_stop.BERTH.y-1.
+	hidden_stop.draw(hidden_view)
+	check(hidden_view.commands.is_empty() and hidden_stop.turn.pages.is_empty() and hidden_stop.turn.pending=="","offscreen departure avoids turn uploads")
 	var at=Vector2(4.2,-7.15)
 	for heading in [Vector2.DOWN,Vector2.UP,Vector2.RIGHT,Vector2.LEFT]:
 		var projection=Neighborhood.CarProjection.new(recorder,at,heading)
-		var front=at+heading*1.1
-		check(projection.iso(0,1.1*projection.direction,14).distance_to(recorder.iso(front.x,front.y,14))<.001,"headlights face actual car travel direction")
-		check(projection.iso(0,0,34).distance_to(recorder.iso(at.x,at.y,34))<.001,"world-axis turn keeps car roof vertically above ground")
+		var front=at+heading*1.1*Neighborhood.COACH_SCALE
+		check(projection.iso(0,1.1*projection.direction,14).distance_to(recorder.iso(front.x,front.y,14*Neighborhood.COACH_SCALE))<.001,"headlights face actual car travel direction")
+		check(projection.iso(0,0,34).distance_to(recorder.iso(at.x,at.y,34*Neighborhood.COACH_SCALE))<.001,"world-axis turn keeps car roof vertically above ground")
 		check(is_equal_approx(absf(projection.transverse.dot(projection.longitudinal)),0.0),"car body maintains orthogonal fixed-size footprint")
 	var removed=0
 	for viewport in [Rect2(0,0,390,844),Rect2(0,0,1360,880),Rect2(0,0,844,390)]:
@@ -241,7 +464,7 @@ func run():
 	for index in art.street_pedestrians.walkers.size():art.street_pedestrians.walkers[index].position=Vector2(-1,3) if index==0 else Vector2(-1,500)
 	var people_before=model.people.duplicate(true);var visits_before=model.parking_visits.duplicate(true)
 	# Keep both the waiting passenger and the parking queue inside the view.
-	art.origin.x=1000
+	art.origin=Vector2(960,525)
 	var wait=art.bus_stop_pedestrians.WAIT
 	check(art.render_view_rect().has_point(art.iso(wait.x,wait.y)),"waiting passenger in frame for Decorate/Done")
 	var walkers_before=art.street_pedestrians.walkers.duplicate(true);var bus_before=art.bus_stop_pedestrians.actors.duplicate(true)
@@ -253,8 +476,10 @@ func run():
 	check(art.characters.size()>model.people.size(),"Done restores ambient people as well as exterior customers")
 	check(art.characters.any(func(id):return id>=400),"Done restores bus-stop visitors")
 	check(model.people==people_before and model.parking_visits==visits_before and art.street_pedestrians.walkers==walkers_before and art.bus_stop_pedestrians.actors==bus_before,"hiding and restoring never deletes or resets people, queue or parking state")
+	for point in Neighborhood.POCKETS:check(not Neighborhood.LOT.has_point(point),"low planting stays off the parking surface")
 	var ids={}
 	for prop in Neighborhood.TREES:
+		check(not Neighborhood.LOT.has_point(prop.ground),"no tree in a parking bay or turning area")
 		check(not ids.has(prop.id) and prop.ground is Vector2 and prop.occlusion in ["street","local"],"scenery has one authored ground anchor and draw group per ID")
 		ids[prop.id]=true
 	check(ids.has("street_oak"),"street oak keeps a stable authored ID")

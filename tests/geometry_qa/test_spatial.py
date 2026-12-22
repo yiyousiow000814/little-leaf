@@ -174,6 +174,7 @@ class SourceExtractionTests(unittest.TestCase):
         files = (
             spatial_source.MODEL, spatial_source.FOOTPRINT, spatial_source.PRESET,
             spatial_source.OPENINGS, spatial_source.PARKING, spatial_source.EXTERIOR, spatial_source.CAFE,
+            spatial_source.FLEET, spatial_source.CAR_GEOMETRY,
         )
 
         def statuses(root):
@@ -185,7 +186,11 @@ class SourceExtractionTests(unittest.TestCase):
              (("floor:warm_oak", "GEO16"),)),
             (spatial_source.OPENINGS, b"const WINDOW_TOP=91.0", b"const WINDOW_TOP=200.0",
              (("opening:window", "GEO17"),)),
-            (spatial_source.PARKING, b"const BAY_X=[1.3,4.2,7.1,10.0]", b"const BAY_X=[4.0,4.2,7.1,10.0]",
+            (spatial_source.CAR_GEOMETRY, b"const BODY_SCALE=2.14", b"const BODY_SCALE=3.2",
+             (("generator:world/cafe_parking.gd", "GEO19"),)),
+            (spatial_source.FLEET, b'"01 | Honey": [\n      0.650049', b'"01 | Honey": [\n      1.50',
+             (("generator:world/cafe_parking.gd", "GEO18"), ("generator:world/cafe_parking.gd", "GEO19"))),
+            (spatial_source.PARKING, b"const BAY_X=[2.2,6.6,11.,15.4]", b"const BAY_X=[6.4,6.6,11.,15.4]",
              (("generator:world/cafe_parking.gd", "GEO18"), ("generator:world/cafe_parking.gd", "GEO19"))),
             (spatial_source.CAFE, b"line(rim-Vector2(0,.5),rim+Vector2(0,1.3)",
              b"line(rim-Vector2(-4,.5),rim+Vector2(4,1.3)", (("furniture:beverage", "GEO19"),)),

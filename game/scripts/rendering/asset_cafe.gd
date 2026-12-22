@@ -127,7 +127,6 @@ func _draw() -> void:
 	if live_world and _live_supported():return
 	_drop_world()
 	_select_layout()
-	traffic_cursor = 0
 	if frame_library != null and is_instance_valid(game):
 		_sync_frame_inventory()
 	super._draw()
@@ -1406,7 +1405,6 @@ const DiningHit = preload("res://scripts/gameplay/dining_hit.gd")
 const RegionSprite = preload("res://scripts/rendering/atlas_sprite.gd")
 var frame_parts := []
 var frame_fallbacks := {}
-var traffic_cursor := 0
 var traffic_passes := 0
 var frame_actor_passes := 0
 var frame_item_passes := 0
@@ -1527,19 +1525,10 @@ var _foreground_slots := {}
 
 # W packed each colour and heading once. The traffic simulation keeps a
 # stable ordered lane array. Parking and rotated vehicles have separate poses.
-func retain_native_car(at: Vector2, heading: Vector2, tint, oriented: bool) -> bool:
-	if frame_library != null and canvas_stream.active and use_native_object_nodes:
-		var id := "car/" + str(int(heading.y)) + str(tint)
-		if not oriented:
-			traffic_cursor += 1
-			var cell = frame_library.cells.get(id)
-			if cell != null and not game.wall_detail and opacity == 1.0:
-				var placement := Transform2D(0,Vector2.ONE*(tile.x/39.0),0,iso(at.x,at.y)+_presentation_offset)
-				_present_layer(["road",traffic_cursor],cell,placement)
-				traffic_passes += 1
-				return true
-		_fallback_frame("oriented/" + id if oriented else id)
-	return super.retain_native_car(at,heading,tint,oriented)
+func retain_native_car(at: Vector2, heading: Vector2, tint, oriented: bool, travel:float=0.) -> bool:
+	var retained := super.retain_native_car(at,heading,tint,oriented,travel)
+	if retained and not oriented:traffic_passes+=1
+	return retained
 
 # Picking may precede the first presentation tick after a commit. Only that
 # tick has already collected the dirty IDs for this revision.
@@ -2481,7 +2470,6 @@ func _present_live()->void:
 	rounded_seen_previous=rounded_seen_current
 	rounded_seen_current={}
 	render_contacts.clear()
-	traffic_cursor=0
 	art_transform(Vector2.ZERO)
 	if not background_cache.update(self,origin,_presentation_offset):
 		origin+=pan_offset
@@ -2503,7 +2491,8 @@ func _present_live()->void:
 	canvas_stream.cursor=bus_orders[1]
 	_draw_bus_stop_people(false)
 	canvas_stream.cursor=10000
-	road_traffic.draw(self,bus_stop_pedestrians)
+	var street_cars=road_traffic.parking_cars(_parking_visits())
+	road_traffic.draw(self,bus_stop_pedestrians,street_cars)
 	canvas_stream.cursor=30000
 	_draw_stove_posts(game.model.items)
 	_draw_staff_ground_rings(true)
@@ -2512,7 +2501,7 @@ func _present_live()->void:
 	if game.interaction!=null and game.interaction.get("manual_cleanup")!=null:game.interaction.manual_cleanup.draw(self)
 	ground_occlusion_start=60000
 	canvas_stream.cursor=70000
-	_draw_street_people(true,street_rows)
+	_draw_street_people(true,street_rows,street_cars)
 	if plain_water!=null:plain_water.begin_frame(self)
 	_present_people()
 	_paint_rows(station_rows,true,world_queries,range(station_rows.size()))

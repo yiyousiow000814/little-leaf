@@ -39,7 +39,7 @@ const FLOOR_COLORS := [Color("edd5ab"),Color("edd5ab")]
 const FLOOR_PALETTES := {"bare":[Color("cbbfa8"),Color("cbbfa8")],"warm_oak":[Color("edd5ab"),Color("edd5ab")],"cream_tile":[Color("ece8d4"),Color("ece8d4")],"sage_tile":[Color("cbd7ba"),Color("cbd7ba")]}
 var floor_colors=FLOOR_COLORS
 var floor_line_color=Color("d4bf95")
-const PAVEMENT_COLORS := [Color("dfe0c8"),Color("d7dcc2")]
+const PAVEMENT_COLORS := [Color("eadfc6"),Color("e7dac0")]
 const Footprint=preload("res://scripts/gameplay/cafe_footprint.gd")
 const PAVEMENT_LEFT := -3.0
 
@@ -158,7 +158,7 @@ func prepare_pavement_strokes(scale: float):
 	if pavement_stroke_mesh!=null and pavement_stroke_scale==scale:return
 	var strokes := AAStrokes.new()
 	for i in range(2):strokes.add_multiline(pavement_edges[i],PAVEMENT_COLORS[i],.7/scale)
-	strokes.add_multiline(pavement_grid,Color("c7cbae"),.7/scale)
+	strokes.add_multiline(pavement_grid,Color("cdbf9f"),.7/scale)
 	pavement_stroke_mesh=strokes.make_mesh()
 	pavement_stroke_scale=scale
 	pavement_stroke_rebuilds+=1
@@ -220,7 +220,7 @@ func draw_pavement(artist):
 	else:
 		for i in range(2):
 			if not pavement_edges[i].is_empty():preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_multiline(artist,pavement_edges[i],PAVEMENT_COLORS[i],.7/scale,true)
-		preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_multiline(artist,pavement_grid,Color("c7cbae"),.7/scale,true)
+		preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_multiline(artist,pavement_grid,Color("cdbf9f"),.7/scale,true)
 	artist.art_transform(Vector2.ZERO)
 
 func draw_floor(artist):

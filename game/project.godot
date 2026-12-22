@@ -55,4 +55,4 @@ startup/prepare_images=false
 navigation/precomputed=true
 
 render/traffic_sha256="0bb975c1015bc8aad4cff24d8f2a3fb0b0bc59a8073bc3a327fab25c7f124a95"
-render/terrain_sha256="032df10d1920a2f3ff597ccf30400ae27a715c9d779099e03060b3aca413dc5b"
+render/terrain_sha256="26f018798f599c6a2189c5c27fa31c8c1cbcef671d809fcff623726fca268985"
