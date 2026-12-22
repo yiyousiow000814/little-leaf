@@ -171,7 +171,7 @@ func fleet_views():
 	pool.parking_cars(bays)
 	check(pool.turn_key==cars.paint(1),"only the maneuvering vehicle requests its turn sheet")
 	pool.parking_cars([])
-	check(pool.visit_sheets.is_empty() and pool.turn_key=="" and pool.turn_page==null,"released after departure")
+	check(pool.visit_sheets.is_empty() and pool.turn_key=="" and pool.turn_page==null and pool.turn_loader==null,"released after departure")
 	var observed=[{},{}]
 	var stable=true
 	# Simulate enough laps for each lane to cycle through the whole fleet.

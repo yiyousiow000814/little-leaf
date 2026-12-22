@@ -13,7 +13,7 @@ var road_sheets:Dictionary={}
 var visit_sheets:Dictionary={}
 var turn_key := ""
 var turn_page:Texture2D
-var turn_loader := Thread.new()
+var turn_loader:Thread
 func _init():
 	# Start the bus halfway between two far-lane cars, leaving a full
 	# braking distance before the first through car reaches the bay.
@@ -120,21 +120,28 @@ func advance(delta:float,origin:Vector2,tile:Vector2,viewport:Rect2,visits:Array
 		car.position.y=Extent.STREET_Z_MIN+fposmod(next_y-Extent.STREET_Z_MIN,Extent.STREET_Z_MAX-Extent.STREET_Z_MIN)
 
 func _notification(what:int):
-	if what==NOTIFICATION_PREDELETE and turn_loader.is_started():
+	if what==NOTIFICATION_PREDELETE and turn_loader!=null:
 		turn_loader.wait_to_finish()
 
 # One maneuver at a time. The worker only returns a texture, never touches
 # the scene, and is joined even if the visitor leaves during a load.
 func _prepare_turn(key:String):
 	if key!=turn_key:
-		if turn_loader.is_started():turn_loader.wait_to_finish()
+		if turn_loader!=null:
+			turn_loader.wait_to_finish()
+			turn_loader=null
 		turn_page=null
 		turn_key=key
-		if not key.is_empty():
-			if OS.has_feature("web") or turn_loader.start(Neighborhood.Cars.turn_sheet.bind(key))!=OK:
-				turn_page=Neighborhood.Cars.turn_sheet(key)
-	elif turn_loader.is_started() and not turn_loader.is_alive():
+		if key.is_empty():return
+		if not OS.has_feature("web"):
+			turn_loader=Thread.new()
+			if turn_loader.start(Neighborhood.Cars.turn_sheet.bind(key))==OK:return
+			turn_loader=null
+		turn_page=Neighborhood.Cars.turn_sheet(key)
+	elif turn_loader!=null and not turn_loader.is_alive():
 		turn_page=turn_loader.wait_to_finish()
+		# The joined thread also holds its return value.
+		turn_loader=null
 
 func parking_cars(visits:Array)->Array:
 	var entries=Neighborhood.parking_cars(visits)
