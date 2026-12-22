@@ -85,7 +85,11 @@ static func crossing_busy(visits:Array,lane:float,speed:float)->bool:
 			# reservation while the driver walks back from the cafe.
 			var run=BAY_X[v.bay]-p.x
 			var offset=FORWARD_OFFSET*maxf(0.,1.-run/PULL_OUT)
-			var eta=maxf(0.,p.x+offset-lane-CLEARANCE)/AISLE_SPEED
+			# Use the street limit beyond the yield line so pedestrians
+			# never count on the old slow aisle speed during launch.
+			var approach=maxf(0.,p.x+offset-lane-CLEARANCE)
+			var aisle=minf(approach,maxf(0.,p.x-YIELD_X))
+			var eta=aisle/AISLE_SPEED+(approach-aisle)/CAR_SPEED
 			if v.car_index==0:
 				var left=maxf(0.,AISLE_Z-p.y-SHIFT)*REVERSE_SCALE
 				# Brake ramp, change of direction and initial pull-away.
@@ -142,14 +146,26 @@ static func _move(visit:Dictionary,prefix:String,budget:float):
 		if step+.000001>=distance:position=route[index];index+=1
 	visit[prefix+"position"]=position;visit[prefix+"index"]=index
 # Derive pace from the route so loading mid-turn needs no velocity state.
-# The same profile in reverse gives a slow pull-out and a gradual merge.
+# Accelerate from the stop line. Keep the tighter turn below 60 degrees
+# per second and reach street speed as the wheels straighten.
+static func _departure_speed(p:Vector2,lane:Vector2,run:float)->float:
+	var radius=STEER_X-lane.x
+	var bend_speed=minf(2.52,radius*1.0)
+	var scale=1.+FORWARD_OFFSET/PULL_OUT if run<PULL_OUT else 1.
+	var launch=sqrt(clampf((YIELD_X-p.x)*scale/1.65,.01,1.))
+	var along=absf(p.y-AISLE_Z)
+	var accelerate_from=0. if lane==FAR_END else radius
+	return lerpf(bend_speed,CAR_SPEED,smoothstep(accelerate_from,radius+1.5,along))*launch/scale
+
 static func _drive(visit:Dictionary,delta:float,gap_check:=Callable()):
 	var arriving=visit.phase=="car_arriving"
 	while delta>0. and not _settled(visit,"car_"):
 		var p:Vector2=visit.car_position
 		var segment=visit.car_index if arriving else 2-visit.car_index
 		var speed:float
-		if segment==0:
+		if not arriving and segment<2 and p.x<=YIELD_X:
+			speed=_departure_speed(p,visit.car_route[2],BAY_X[visit.bay]-p.x)
+		elif segment==0:
 			speed=_approach_speed(absf(p.y-AISLE_Z))
 		elif segment==1:
 			speed=lerpf(BAY_SPEED,AISLE_SPEED,smoothstep(TURN_RADIUS,4.,absf(p.x-BAY_X[visit.bay])))
@@ -188,7 +204,7 @@ static func _drive(visit:Dictionary,delta:float,gap_check:=Callable()):
 					visit.exit_wait=wait
 					return
 				visit.erase("exit_wait")
-			distance=minf(distance,AISLE_SPEED*sqrt(clampf(absf(remaining)/.65,.01,1.))*dt)
+			if remaining>0.:distance=minf(distance,AISLE_SPEED*sqrt(clampf(remaining/.65,.01,1.))*dt)
 			if remaining>0. and distance>=remaining:
 				visit.car_position.x=YIELD_X
 				return

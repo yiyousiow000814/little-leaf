@@ -147,6 +147,27 @@ func driveway_clearance():
 			check(turn<deg_to_rad(60.)*step,"continuous steering through a turn")
 			check(worst_yaw<=deg_to_rad(2.01),"no skipped 2-degree views")
 			check(reverse<.001,"no reverse motion in the shared lane")
+func departure_timing():
+	const Parking=Neighborhood.Parking
+	for hz in [30,60]:
+		for bay in Parking.CAPACITY:
+			for far in [false,true]:
+				var route=Parking.car_route(bay,true,far)
+				var v={"bay":bay,"phase":"car_departing","car_route":route,"car_index":1,
+					"car_heading":Vector2.LEFT,"car_position":Vector2(Parking.YIELD_X,Parking.AISLE_Z)}
+				var dt=1./hz
+				var bend=0.
+				var finish=0.
+				for frame in range(8*hz):
+					Parking._drive(v,dt)
+					var progress=Parking.exit_progress(v.car_position,route[2])
+					if progress>0. and bend==0.:bend=(frame+1)*dt
+					if progress>=1.:
+						finish=(frame+1)*dt
+						break
+				check(bend>0. and bend<(2.6 if far else 3.1),"accelerate once clear to leave")
+				check(finish>bend and finish-bend<(3.1 if far else 1.7),"maintain pace around the exit arc")
+
 func pedestrian_clearance():
 	const Parking=Neighborhood.Parking
 	for bay in Parking.CAPACITY:
@@ -261,6 +282,7 @@ func fleet_views():
 
 func run():
 	fleet_views()
+	departure_timing()
 	pedestrian_clearance()
 	driveway_clearance()
 	var visits:Array=[]
