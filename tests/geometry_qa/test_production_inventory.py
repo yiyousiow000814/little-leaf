@@ -65,7 +65,7 @@ class ProductionInventoryTests(unittest.TestCase):
                     sources = set(inventory.REVIEWED_BLOBS) | set(inventory.EXTENSION_BLOBS) | {policy}
                     if live:
                         sources = (set(inventory.REVIEWED_BLOBS) - {inventory.ACTOR, inventory.TABLET}
-                                   | set(inventory.LIVE_BLOBS) | inventory.CREW_FILES | inventory.WATER_HD
+                                   | set(inventory._live_cohort(self.root)) | inventory.CREW_FILES | inventory.WATER_HD
                                    | inventory.RETRO_FILES | {policy})
                     if inventory.DINING_HIT in paths:
                         sources.add(inventory.DINING_HIT)
@@ -191,7 +191,7 @@ class ProductionInventoryTests(unittest.TestCase):
         if inventory._live(self.root):
             with TemporaryDirectory() as folder:
                 root = Path(folder)
-                _copy_sources(self.root, root, inventory.LIVE_BLOBS.keys() | inventory.WATER_CABINET_PACKS.keys()
+                _copy_sources(self.root, root, inventory._live_cohort(self.root).keys() | inventory.WATER_CABINET_PACKS.keys()
                               | inventory.WATER_HD | inventory.CREW_FILES | inventory.RETRO_FILES)
                 def has_mop():
                     return ("tool", "mop") in {row[:2] for row in inventory.discover(root)[0]}
@@ -235,7 +235,7 @@ class ProductionInventoryTests(unittest.TestCase):
         view = inventory._blob_id((self.root / inventory.VIEW).read_bytes())
         if (self.root / inventory.DINING_HIT).is_file():
             if inventory._live(self.root):
-                cohort, revision = inventory.LIVE_BLOBS, inventory.LIVE_REVISION
+                cohort, revision = inventory._live_cohort(self.root), inventory.LIVE_REVISION
                 self.assertEqual(view, cohort[inventory.VIEW])
             elif view == inventory.WATER_CABINET_BLOBS[inventory.VIEW]:
                 cohort, revision = inventory.WATER_CABINET_BLOBS, inventory.WATER_CABINET_REVISION
@@ -279,9 +279,9 @@ class ProductionInventoryTests(unittest.TestCase):
         with TemporaryDirectory() as folder:
             root = Path(folder)
             sources = set(cohort)
-            if cohort is inventory.LIVE_BLOBS:
+            if cohort in (inventory.LIVE_BLOBS, inventory.BOOT_LIVE_BLOBS):
                 sources.update(inventory.WATER_HD)
-            if cohort in (inventory.WATER_CABINET_BLOBS, inventory.LIVE_BLOBS):
+            if cohort in (inventory.WATER_CABINET_BLOBS, inventory.LIVE_BLOBS, inventory.BOOT_LIVE_BLOBS):
                 sources.update(inventory.WATER_CABINET_PACKS)
             _copy_sources(self.root, root, sources)
             self.assertEqual(inventory._extension_sources(root), cohort)
@@ -419,14 +419,42 @@ class ProductionInventoryTests(unittest.TestCase):
         scale = next(line.split("=", 1)[1] for line in visible.splitlines() if "var scale:" in line)
         self.assertIn(f"art_transform(p,0,{scale.replace('view.', '')})", draw)
 
+
+    def test_optional_boot_requires_every_reviewed_input(self):
+        if inventory._live_cohort(self.root) is not inventory.BOOT_LIVE_BLOBS:
+            self.skipTest("Prior source without the optional startup pipeline.")
+        rows, issues = inventory.discover(self.root)
+        self.assertEqual(issues, ())
+        # All four scripts are real generator dependencies. A reviewed file
+        # name cannot substitute for a resolved function at that path.
+        from tools.geometry_qa import asset_sources
+        for name, symbol in (("prepared_traffic_frames", "install_traffic"), ("startup_image_job", "_prepare_traffic"),
+                             ("startup_image_owner", "_init"), ("stove_part_reader", "next")):
+            path = inventory.RENDERING + name + ".gd"
+            self.assertEqual(asset_sources.generator(self.root, path)["producer"], symbol)
+        markers = {facts.get("loader_source_tree") for _, _, path, facts in rows
+                   if path in inventory.BOOT_LIVE_BLOBS}
+        self.assertEqual(markers, {inventory.BOOT_SOURCE_TREE})
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            _copy_sources(self.root, root, inventory.BOOT_LIVE_BLOBS.keys() |
+                          inventory.WATER_HD | inventory.WATER_CABINET_PACKS.keys())
+            for path in inventory.BOOT_INPUTS:
+                file = root / path
+                data = file.read_bytes()
+                file.unlink()
+                self.assertFalse(inventory._extension_sources(root), path)
+                file.write_bytes(data)
+            self.assertEqual(inventory._extension_sources(root), inventory.BOOT_LIVE_BLOBS)
+
     def test_menu_review_is_bound_to_each_producer(self):
         if inventory._live(self.root):
             # Real menu, not an invented historical 2D character fixture.
             with TemporaryDirectory() as folder:
                 root = Path(folder)
-                _copy_sources(self.root, root, inventory.LIVE_BLOBS.keys() | inventory.WATER_HD
+                _copy_sources(self.root, root, inventory._live_cohort(self.root).keys() | inventory.WATER_HD
                               | inventory.WATER_CABINET_PACKS.keys())
-                self.assertEqual(inventory._extension_sources(root), inventory.LIVE_BLOBS)
+                self.assertEqual(inventory._extension_sources(root), inventory._live_cohort(self.root))
                 menu = root / inventory.MENU
                 menu.write_bytes(menu.read_bytes() + b"\n# new geometry\n")
                 self.assertFalse(inventory._extension_sources(root))

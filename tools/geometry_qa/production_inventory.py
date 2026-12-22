@@ -212,6 +212,35 @@ RETRO_DIGEST = "2ebaa6d906ab2afb16abe5c0ed1d204302613d493e2fb42ad710756ccbde7547
 LIVE_PATH_FINGERPRINT = "0e5ecfc81f015e9d2c6b87b1dbcded3739be4f92b4a74f2b2162bd8a17bed248"
 
 
+# Optional native startup preparation in the exact runtime precursor on
+# #707. Willow geometry stays on the reviewed current cohort; the loader
+# are part of this source closure, including when the option is disabled.
+BOOT_INPUTS = {
+    "game/project.godot": "648f555e65d6d13d3efd6a2e198c820526e2e4ae",
+    RENDERING + "prepared_traffic_frames.gd": "7be0c81d8f0181fd5dd2564d808468141001dac3",
+    RENDERING + "startup_image_job.gd": "bfec74772c4d7c3470155aa894435ec9522c2ed8",
+    RENDERING + "startup_image_owner.gd": "63983b588c644bbdd43e04b0f1c1b27389a0ce9b",
+    RENDERING + "stove_part_reader.gd": "4712ac2f7410cc7e4799adbb54688b2444e60e88",
+}
+BOOT_LIVE_BLOBS = LIVE_BLOBS | BOOT_INPUTS | {
+    RENDERING + "asset_cafe.gd": "4fccfed6ae35ec861bef83959d2e32550789fe2f",
+    STOVE: "21b89f52a7ba7570a45420e53a65b289dfa0e0a7",
+}
+BOOT_PATH_FINGERPRINT = "9781ab3f0df7dd5bef46f91835ea5d1709fd3eb837b14377bb3b0cf160f5b9ed"
+BOOT_SOURCE_TREE = "fc09ec56f0a49986bb08c21a0991229f76777fc2"
+
+
+def _live_cohort(root):
+    # Look at file presence, not a trusted configuration value. Missing or
+    # mixed inputs then fail the full identity checks rather than falling back.
+    if any((root / path).is_file() for path in BOOT_INPUTS if path.endswith(".gd")):
+        return BOOT_LIVE_BLOBS
+    project = root / "game/project.godot"
+    if project.is_file() and b"BootArtPreparation=" in project.read_bytes():
+        return BOOT_LIVE_BLOBS
+    return LIVE_BLOBS
+
+
 def _check_files(root, files, expected):
     # Include names so exchanged layers or mismatched pick masks also fail.
     digest = sha256()
@@ -247,7 +276,7 @@ def _water_cabinet_pack(root, path, binding, preset):
 def water_cabinet_resources(root):
     """All four records or an explicit error: no mixed/partial pack."""
     live = _live(root)
-    cohort = LIVE_BLOBS if live else WATER_CABINET_BLOBS
+    cohort = _live_cohort(root) if live else WATER_CABINET_BLOBS
     for path, expected in cohort.items():
         if _blob_id((root / path).read_bytes()) != expected:
             raise ValueError(f"{path}: cabinet producer cohort does not match the review")
@@ -287,7 +316,7 @@ def _extension_sources(root):
             water_cabinet_resources(root)
         except (OSError, ValueError):
             return {}
-        return LIVE_BLOBS if _live(root) else WATER_CABINET_BLOBS
+        return _live_cohort(root) if _live(root) else WATER_CABINET_BLOBS
     try:
         actual = {path: _blob_id((root / path).read_bytes()) for path in EXTENSION_BLOBS}
         if (root / DINING_HIT).is_file():
@@ -493,7 +522,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
         for retired in (ACTOR, TABLET):
             reviewed.pop(retired)
     cue_blobs = cue_sources(root)
-    water = extended is WATER_CABINET_BLOBS or extended is LIVE_BLOBS
+    water = extended in (WATER_CABINET_BLOBS, LIVE_BLOBS, BOOT_LIVE_BLOBS)
     cues = live or any((root / path).is_file() for path in cue_blobs)
     cue_verified = cues
     dish_alias = cue_blobs in (CUE_DISH_ALIAS_COHORT, CUE_PADDED_COHORT)
@@ -529,6 +558,8 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
                                           WATER_CABINET_REVISION if water else
                                           PICK_REVISION if extended in PICK_COHORTS else
                                           SLOT_REVISION if extended == SLOT_BLOBS else EXTENSION_REVISION)
+        if extended is BOOT_LIVE_BLOBS and path in extended:
+            facts["loader_source_tree"] = BOOT_SOURCE_TREE
         records[key] = (category, identity, path, _metadata(symbol, **facts))
 
     for path, expected in reviewed.items():
@@ -549,9 +580,11 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
     if tracked_paths is not None:
         tracked_paths = set(tracked_paths)
         if live:
-            if _path_fingerprint(tracked_paths) != LIVE_PATH_FINGERPRINT:
+            cohort = _live_cohort(root)
+            fingerprint = BOOT_PATH_FINGERPRINT if cohort is BOOT_LIVE_BLOBS else LIVE_PATH_FINGERPRINT
+            if _path_fingerprint(tracked_paths) != fingerprint:
                 issues.append("game/scripts: source paths changed, review for undiscovered producers")
-            for path in sorted((LIVE_BLOBS.keys() | CREW_FILES | WATER_HD) - tracked_paths):
+            for path in sorted((cohort.keys() | CREW_FILES | WATER_HD) - tracked_paths):
                 issues.append(f"{path}: live dependency is not tracked")
         # #539 9049a6a1 delegates replacement to the catalog and model.place.
         # Only this reviewed policy blob adds no independent geometry producer.
@@ -596,7 +629,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
         if not live and _path_fingerprint(tracked_paths) != fingerprint:
             issues.append("game/scripts: rendering, world or gameplay source paths changed, review for undiscovered producers")
 
-    if extended is LIVE_BLOBS:
+    if extended is LIVE_BLOBS or extended is BOOT_LIVE_BLOBS:
         try:
             _check_files(root, RETRO_FILES, RETRO_DIGEST)
         except (OSError, ValueError) as error:

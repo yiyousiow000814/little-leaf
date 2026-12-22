@@ -55,25 +55,26 @@ static func grip_offset(turn:int)->Vector2:
 	return Vector2(offset.x-offset.y,(offset.x+offset.y)*.5)*sqrt(.5)-Vector2(0,height)
 
 static func _bind_details(frames):
-	var file=FileAccess.open(DETAILS,FileAccess.READ)
-	if not file:return false
+	var prepared:Array=[]
+	var tree=Engine.get_main_loop()
+	if tree is SceneTree:
+		var early=tree.root.get_node_or_null(^"BootArtPreparation")
+		if early!=null:prepared=early.take_stove_parts()
+	var file:FileAccess
+	if prepared.is_empty():
+		file=FileAccess.open(DETAILS,FileAccess.READ)
+		if file==null:return false
 	var parts={}
-	while file.get_position()<file.get_length():
-		var key=file.get_buffer(16).get_string_from_ascii()
-		var x=file.get_32()
-		var y=file.get_32()
-		var bounds=Rect2(Vector2i(x,y),Vector2i(file.get_32(),file.get_32()))
-		var image=Image.new()
-		if image.load_png_from_buffer(file.get_buffer(file.get_32()))!=OK:return false
-		var used=image.get_used_rect().grow(2).intersection(Rect2i(Vector2i.ZERO,image.get_size()))
-		if used.has_area():
-			var unit=bounds.size/Vector2(image.get_size())
-			bounds=Rect2(bounds.position+Vector2(used.position)*unit,Vector2(used.size)*unit)
-			image=image.get_region(used)
+	var pos:=0
+	while pos<prepared.size() or (file!=null and file.get_position()<file.get_length()):
+		var row:Array
+		if file!=null:row=preload("res://scripts/rendering/stove_part_reader.gd").next(file)
 		else:
-			image=Image.create(1,1,false,Image.FORMAT_RGBA8)
-		image.fix_alpha_edges()
-		image.generate_mipmaps()
+			row=prepared[pos]
+			prepared[pos]=null
+			pos+=1
+		if row.size()!=3:return false
+		var key:String=row[0];var bounds:Rect2=row[1];var image:Image=row[2]
 		var page=CanvasTexture.new()
 		page.diffuse_texture=ImageTexture.create_from_image(image)
 		page.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
