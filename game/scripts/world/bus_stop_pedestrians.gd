@@ -86,7 +86,7 @@ func _drive(delta:float,lane_time:float,cars:Array):
 	displacement.y=wrapf(displacement.y,-ROAD_LENGTH*.5,ROAD_LENGTH*.5)
 	wheel_travel+=displacement.length()
 	# Straighten the long body before the rear wheels reach the curved curb.
-	var slope=(LANE-BERTH.x)*6.*u*(1.-u)/TURN*minf(1.,distance/4.7)
+	var slope=(LANE-BERTH.x)*6.*u*(1.-u)/TURN*minf(1.,distance/5.8)
 	heading=Vector2(signf(travel)*slope,-1.).normalized()
 	braking=travel<=0. and t<RAMP
 	indicator=0
