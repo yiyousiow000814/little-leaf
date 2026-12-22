@@ -82,8 +82,10 @@ func finish(path:String, standalone:bool) -> bool:
 		const Cars = preload("res://scripts/rendering/car_frames.gd")
 		var turns := path.ends_with("Turn.png")
 		if image.get_size()!=(Cars.TURN_SIZE if turns else Cars.SIZE):return false
+		var page := Cars.Page.ROAD
+		if turns:page=Cars.Page.DEPARTURE if path.ends_with("ExitTurn.png") else Cars.Page.ARRIVAL
 		for index in Cars.COUNT:
-			if Cars.turn(index)!=turns:continue
+			if Cars.page(index)!=page:continue
 			var rect := Cars.region(index)
 			var frame := image.get_region(rect)
 			changed+=pad(frame)

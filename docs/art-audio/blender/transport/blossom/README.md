@@ -85,13 +85,16 @@ pass `--turns` to both scripts after their positional arguments (after
 Pad each packed cell before importing the final PNGs. The crop keeps
 extra space above tall roofs and removes empty space below the wheels.
 
-Each paint has 91 Blender exposures from 0 to 180° in 2° steps. The opposite
-side uses mirrored views. Slots 91 and 92 are the exact 45° and 135° straight
-headings at 480 × 432 on a separate 960 × 432 page. Turn frames use the same
-ground pivot and 240 × 216 canvas scale, packed to 216 × 200 cells in a
-13 × 7 grid. Street traffic and parked vehicles retain straight views only.
-The driveway admits one maneuver at a time, so the pool can request one
-2808 × 1400 turn sheet before steering and release it when the turn ends.
+Each paint has 180 independent Blender exposures from 0 to 358° in 2°
+steps. Do not mirror the frames. Cargo, lettering and lighting must stay
+attached to the same side through a front or rear view. Slots 180 through
+183 contain the four exact 45°, 135°, 225° and 315° views at 480 × 432 on
+a 960 × 864 page. Other angles use a 240 × 216 canvas, cropped to 216 × 200
+around the original ground pivot. Each 3240 × 1200 page has 15 × 6 cells.
+Turn.png holds the arriving arc through 0°, ExitTurn.png the departing arc
+through 180°. Street traffic and parked cars use only the four exact views.
+The driveway admits one maneuver at a time. Request only its half of the
+orbit and release it when clear.
 
 The runtime and packer use the same fleet list. The edge check and both
 consumers share car_frames.gd. Refresh the hashes in PROVENANCE.json

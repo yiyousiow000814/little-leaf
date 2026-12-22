@@ -84,6 +84,10 @@ func driveway_clearance():
 			var cruise=0.
 			var crawl=0.
 			var previous=visit.car_position
+			var slip=0.
+			var shift=0.
+			var backed=false
+			var side_clear=true
 			var step=1./60. if phase%2==0 else 1./30.
 			while visit.car_index<route.size():
 				Parking._drive(visit,step)
@@ -95,13 +99,23 @@ func driveway_clearance():
 				peak=maxf(peak,speed)
 				if absf(previous.y-Parking.AISLE_Z)>10.:cruise=maxf(cruise,speed)
 				if previous.distance_to(Parking.bay_point(bay))<.25:crawl=maxf(crawl,speed)
+				if leaving and visit.car_index==0:
+					var axle=(entry.position-previous-(entry.heading-heading)*Parking.REAR_AXLE)/step
+					slip=maxf(slip,absf(axle.cross(entry.heading)))
+					if entry.heading.x<-.9 and speed<.001:shift+=step
+					if entry.position.x>Parking.BAY_X[bay]+.6:backed=true
+					# Furthest lateral extent including bumper and mirror.
+					var reach=1.1*absf(entry.heading.x)+.675*absf(entry.heading.y)
+					if entry.position.x+reach>12.:side_clear=false
+					if entry.position.x-reach<Parking.BAY_X[bay]-2.9+.675:side_clear=false
+					if entry.position.x+reach>Parking.BAY_X[bay]+2.9-.675:side_clear=false
 				previous=entry.position
 				turn=maxf(turn,absf(heading.angle_to(entry.heading)))
 				heading=entry.heading
 				var angle=wrapf(atan2(heading.x,heading.y)-PI*.25,-PI,PI)
 				var frame=Neighborhood.Cars.Frames.nearest(angle)
-				var exposure=frame*2 if frame<91 else (45 if frame==91 else 135)
-				var direction=Vector2.DOWN.rotated(-PI*.25-deg_to_rad(signf(angle)*exposure))
+				var exposure=frame*2 if frame<180 else (45+(frame-180)*90)
+				var direction=Vector2.DOWN.rotated(-PI*.25+deg_to_rad(exposure))
 				worst_yaw=maxf(worst_yaw,absf(displayed.angle_to(direction)))
 				displayed=direction
 				if old<75.:reverse=maxf(reverse,old-traffic.cars[2].position.y)
@@ -109,6 +123,9 @@ func driveway_clearance():
 				for car in traffic.cars:
 					closest=minf(closest,entry.position.distance_to(car.position))
 			check(absf(cruise-2.8)<.001 and peak<=Traffic.CRUISE+.001,"match street speed without surges")
+			if leaving:
+				check(backed and side_clear and slip<.03,"reverse along rear axle without sliding into next bay")
+				check(shift>=.20 and shift<.36,"brake before pulling forward")
 			check(crawl>0. and crawl<.8,"ease into and reverse out of the bay")
 			# Twice the footprint circumradius also bounds intermediate headings.
 			check(closest>2.*Vector2(.6,1.1).length(),"swept car clearance %s phase %s: %s"%[scenario,phase,closest])
@@ -130,34 +147,47 @@ func pedestrian_clearance():
 				var dt=1./hz
 				var heading=Vector2(0,direction)
 				var p=Vector2(Parking.CROSS_X,Parking.AISLE_Z-direction*(Parking.CURB+.1))
-				var visit={"phase":"car_arriving","bay":bay,"car_position":Vector2(Parking.CAR_START.x,Parking.AISLE_Z-Parking.CAR_SPEED*Parking.CROSS_SECONDS+.1)}
+				var visit={"phase":"car_arriving","bay":bay,"car_position":Vector2(Parking.CAR_START.x,Parking.AISLE_Z-9.)}
+				check(not Parking.crossing_busy([visit],p.x,speed),"distant street car leaves time to cross")
+				visit.car_position.y=Parking.AISLE_Z-3.
+				check(Parking.crossing_busy([visit],-2.1,speed) and not Parking.crossing_busy([visit],p.x,1.5),"yield depends on lane and walking speed")
+				visit.car_position=Vector2(-1.,Parking.AISLE_Z)
 				for frame in hz:
-					p+=heading*Parking.curb_step(p,heading,speed*dt,Parking.crossing_busy([visit]))
+					p+=heading*Parking.curb_step(p,heading,speed*dt,[visit],speed)
 				check(is_equal_approx(absf(p.y-Parking.AISLE_Z),Parking.CURB),"stops at curb")
-				p+=heading*Parking.curb_step(p,heading,speed*dt,Parking.crossing_busy([]))
-				visit={"phase":"walking_return","bay":bay,"walk_position":Parking.door_point(bay),"walk_index":5,"car_position":Parking.bay_point(bay)}
-				check(Parking.crossing_busy([visit]),"driver reserves before boarding")
-				for frame in ceili(hz*Parking.CROSS_SECONDS):
-					p+=heading*Parking.curb_step(p,heading,speed*dt,true)
+				p+=heading*Parking.curb_step(p,heading,speed*dt,[],speed)
+				for frame in ceili(hz*3.5):
+					p+=heading*Parking.curb_step(p,heading,speed*dt,[visit],speed)
 				check((p.y-Parking.AISLE_Z)*direction>Parking.CURB,"already crossing clears in time")
+				visit={"phase":"walking_return","bay":bay,"walk_position":Parking.door_point(bay),"walk_index":5,"car_position":Parking.bay_point(bay)}
+				check(not Parking.crossing_busy([visit],p.x,speed),"walking to the car cannot reserve the crossing")
+				visit.phase="car_departing"
+				visit.car_index=0
+				check(not Parking.crossing_busy([visit],-2.1,speed),"clear before reversing vehicle arrives")
+				visit.car_position=Vector2(-1.,Parking.AISLE_Z)
+				visit.car_index=1
+				check(Parking.crossing_busy([visit],p.x,speed),"wait for exiting vehicle")
+				visit.car_position.x=-3.
+				check(not Parking.crossing_busy([visit],p.x,speed),"resume after rear bumper clears this lane")
 func fleet_views():
 	var cars=Neighborhood.Cars
 	var layout=cars.Frames
-	check(layout.TURN_COUNT==91,"complete half turn, including both endpoints")
-	for i in 91:
-		check(layout.nearest(deg_to_rad(i*2.))==i and layout.nearest(deg_to_rad(-i*2.))==i,"every Blender view is addressable in both directions")
-	for d in [45.,135.]:
-		check(not layout.turn(layout.nearest(deg_to_rad(d))),"exact road headings keep high resolution")
-	var cells=[[],[]]
+	check(layout.TURN_COUNT==180,"complete two degree orbit")
+	for i in 180:
+		check(layout.nearest(deg_to_rad(-i*2.))==i,"one distinct exposure for each heading")
+	for d in [45.,135.,225.,315.]:
+		check(layout.page(layout.nearest(deg_to_rad(d)))==layout.Page.ROAD,"exact road headings keep high resolution")
+	var cells=[[],[],[]]
 	for index in layout.COUNT:
 		var cell=layout.region(index)
-		var page=int(layout.turn(index))
+		var page=layout.page(index)
 		check(Rect2i(Vector2i.ZERO,layout.TURN_SIZE if page else layout.SIZE).encloses(cell),"turn fits sheet")
 		for previous in cells[page]:check(not previous.intersects(cell),"independent turn cells")
 		cells[page].append(cell)
 	for paint in cars.FLEET:
 		check(Vector2i(cars.road_sheet(paint).get_size())==layout.SIZE,"consistent baked dimensions")
-		check(Vector2i(cars.turn_sheet(paint).get_size())==layout.TURN_SIZE,"all parking turns available")
+		for leaving in [false,true]:
+			check(Vector2i(cars.turn_sheet(paint,leaving).get_size())==layout.TURN_SIZE,"all parking turns available")
 	var pool=preload("res://scripts/world/ambient_road_traffic.gd").new()
 	check(pool.visit_sheets.is_empty(),"no turn pages resident on an empty lot")
 	pool.parking_cars([{"id":2,"phase":"car_arriving","car_position":Vector2.ZERO}])
@@ -169,7 +199,7 @@ func fleet_views():
 	bays[0].phase="car_departing"
 	bays[0].car_position.y=Neighborhood.Parking.AISLE_Z-2.
 	pool.parking_cars(bays)
-	check(pool.turn_key==cars.paint(1),"only the maneuvering vehicle requests its turn sheet")
+	check(pool.turn_key==cars.paint(1) and pool.turn_departing,"only the maneuvering vehicle requests its turn sheet")
 	pool.parking_cars([])
 	check(pool.visit_sheets.is_empty() and pool.turn_key=="" and pool.turn_page==null and pool.turn_loader==null,"released after departure")
 	var observed=[{},{}]
@@ -232,14 +262,15 @@ func run():
 	check(not model_for_ground.parking_owned,"fresh profile does not own parking")
 	Neighborhood.draw_ground(recorder,model_for_ground.parking_owned);Neighborhood.draw_crossing(recorder,model_for_ground.parking_owned)
 	var unbought=recorder.commands.duplicate(true)
-	check(not unbought.any(func(command):return command.color in ["919f92","dce0ca","d3d9c1"]),"unbought lawn has no asphalt, bay markings or driveway crossing")
+	check(not unbought.any(func(command):return command.color in ["919f92","dce0ca","e8e7cf"]),"unbought lawn has no asphalt, bay markings or driveway crossing")
 	var starting_coins=model_for_ground.parking_price()+8000
 	model_for_ground.coins=starting_coins;model_for_ground.begin_decoration_session()
 	check(model_for_ground.buy_parking(),"buy parking in Decorate")
 	recorder.commands=[];Neighborhood.draw_ground(recorder,model_for_ground.parking_owned);Neighborhood.draw_crossing(recorder,model_for_ground.parking_owned)
 	var bought=recorder.commands.duplicate(true)
-	for color in ["919f92","dce0ca","d3d9c1"]:
+	for color in ["919f92","dce0ca","e8e7cf"]:
 		check(bought.any(func(command):return command.color==color),"purchased parking reveals "+color)
+	check(bought.filter(func(command):return command.color=="e8e7cf").size()==6 and Neighborhood.MOUTH.size.y>=2.5,"wide striped crossing")
 	var path="user://parking-render-owned.json"
 	check(model_for_ground.save(path),"save parking baseline during un-applied Decorate session")
 	var reloaded=preload("res://scripts/core/cafe_model.gd").new()

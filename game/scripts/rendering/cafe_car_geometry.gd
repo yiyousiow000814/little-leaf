@@ -68,12 +68,12 @@ static func paint(id:int) -> String:
 static func road_sheet(paint_key) -> Texture2D:
 	return load(FLEET.get(paint_key,FLEET["ddcdb0"]))
 
-static func turn_path(paint_key) -> String:
+static func turn_path(paint_key,departing:bool) -> String:
 	var path:String = FLEET.get(paint_key,FLEET["ddcdb0"])
-	return path.get_basename()+"Turn.png"
+	return path.get_basename()+("ExitTurn.png" if departing else "Turn.png")
 
-static func turn_sheet(paint_key) -> Texture2D:
-	return load(turn_path(paint_key))
+static func turn_sheet(paint_key,departing:bool) -> Texture2D:
+	return load(turn_path(paint_key,departing))
 
 static func bounds(artist,at:Vector2) -> Rect2:
 	var ground:Vector2 = artist.iso(at.x,at.y)
@@ -81,21 +81,18 @@ static func bounds(artist,at:Vector2) -> Rect2:
 	return Rect2(ground-Vector2(80,94)*scale,Vector2(160,144)*scale)
 
 static func draw(artist,rect:Rect2,heading:Vector2,paint_key):
-	# Camera faces the diagonal. Mirror only the matching opposite view.
+	# Camera faces the diagonal. Keep asymmetric cargo on its real side.
 	var angle := wrapf(atan2(heading.x,heading.y)-PI*.25,-PI,PI)
 	var index := Frames.nearest(angle)
 	var frame := Frames.region(index)
-	var texture := turn_sheet(paint_key) if Frames.turn(index) else road_sheet(paint_key)
-	if Frames.turn(index):
+	var page := Frames.page(index)
+	var texture := road_sheet(paint_key) if page==Frames.Page.ROAD else turn_sheet(paint_key,page==Frames.Page.DEPARTURE)
+	if page!=Frames.Page.ROAD:
 		var scale := rect.size/Vector2(Frames.CANVAS)
 		rect.position+=Vector2(Frames.TURN_CROP.position)*scale
 		rect.size=Vector2(frame.size)*scale
 	var lo := Vector2(frame.position)/texture.get_size()
 	var hi := Vector2(frame.end)/texture.get_size()
-	if angle>0.0:
-		var left := lo.x
-		lo.x = hi.x
-		hi.x = left
 	var uv := PackedVector2Array([lo,Vector2(hi.x,lo.y),hi,Vector2(lo.x,hi.y)])
 	var points := PackedVector2Array([rect.position,Vector2(rect.end.x,rect.position.y),
 		rect.end,Vector2(rect.position.x,rect.end.y)])

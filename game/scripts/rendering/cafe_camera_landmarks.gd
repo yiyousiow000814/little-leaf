@@ -6,7 +6,7 @@ const ROAD_LEFT=-8.76
 const ROAD_RIGHT=-3.0
 const OPPOSITE_LEFT=-11.76
 const LOT=Rect2(0,-8.7,12.0,4.9)
-const MOUTH=Rect2(-3.0,-5.7,3.0,1.8)
+const MOUTH=Rect2(-3.0,-6.1,3.0,2.6)
 const PEDESTRIAN_LINK=Rect2(0,-9.9,12.,1.2)
 const SHELTER_SCALE=1.25
 # Scale the approved canopy and bench towards the lawn, keeping the sign

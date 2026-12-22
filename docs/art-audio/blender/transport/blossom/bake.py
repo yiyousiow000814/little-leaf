@@ -40,12 +40,12 @@ for model, name, color in paints:
         paint.inputs["Base Color"].default_value = tuple(
             (int(color[i:i+2], 16) / 255)**2.2 for i in (0, 2, 4)
         ) + (1,)
-    # The two exact road headings are extra views between the 2-degree steps.
-    for index in range(93):
-        road = index >= 91
+    # Complete orbit, plus the four full-resolution street and bay views.
+    for index in range(184):
+        road = index >= 180
         if ("--proof" in sys.argv and not road) or ("--turns" in sys.argv and road):
             continue
-        angle = (45, 135)[index - 91] if road else index * 2
+        angle = (45, 135, 225, 315)[index - 180] if road else index * 2
         car.rotation_euler.z = radians(45 - angle)
         scene.cycles.samples = 24 if road else 12
         scene.render.resolution_percentage = 100 if road else 50

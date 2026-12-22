@@ -33,7 +33,6 @@ func _init():
 func advance(delta:float,queue_positions:Array=[],visits:Array=[]):
 	if not is_finite(delta) or delta<=0.0:return
 	elapsed+=delta
-	var busy=Parking.crossing_busy(visits)
 	for walker in walkers:
 		var position:Vector2=walker.position
 		# Public pavement only: pass the real waiting spots on a clear parallel
@@ -45,7 +44,7 @@ func advance(delta:float,queue_positions:Array=[],visits:Array=[]):
 				desired=-2.76 if lane==0 else -.4
 				break
 		position.x=move_toward(position.x,desired,delta*1.5)
-		position.y+=walker.heading.y*Parking.curb_step(position,walker.heading,walker.speed*delta,busy)
+		position.y+=walker.heading.y*Parking.curb_step(position,walker.heading,walker.speed*delta,visits,walker.speed)
 		if position.y<Z_MIN or position.y>Z_MAX:
 			# Keep the overshoot so cadence is independent of frame rate.
 			position.y=Z_MIN+fposmod(position.y-Z_MIN,Z_MAX-Z_MIN)
@@ -54,7 +53,7 @@ func advance(delta:float,queue_positions:Array=[],visits:Array=[]):
 		walker.position=position
 	for id in departures.keys():
 		var walker:Dictionary=departures[id]
-		walker.position+=walker.heading*Parking.curb_step(walker.position,walker.heading,walker.speed*delta,busy)
+		walker.position+=walker.heading*Parking.curb_step(walker.position,walker.heading,walker.speed*delta,visits,walker.speed)
 		if walker.position.y<Z_MIN or walker.position.y>Z_MAX:
 			motion.remove(walker.key);active_motion.erase(walker.key)
 			departures.erase(id)

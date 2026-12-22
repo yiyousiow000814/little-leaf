@@ -12,7 +12,7 @@ const ROAD_LEFT=-8.76
 const ROAD_RIGHT=-3.0
 const OPPOSITE_LEFT=-11.76
 const LOT=Rect2(0,-8.7,12.0,4.9)
-const MOUTH=Rect2(-3.0,-5.7,3.0,1.8)
+const MOUTH=CameraLandmarks.MOUTH
 const PEDESTRIAN_LINK=Rect2(0,Parking.PATH_Z-.6,12.,1.2)
 const BUFFER_PLANTING=[Vector2(2.5,-3.35),Vector2(7.8,-3.35),Vector2(11.9,-2.4)]
 # Normal projection: a rear-wall point rises128px while each negative-z tile
@@ -269,7 +269,9 @@ static func draw_crossing(a,parking_owned:bool=false):
 	if not parking_owned:return
 	quad(a,MOUTH.position.x,MOUTH.position.y,MOUTH.end.x,MOUTH.end.y,"919f92")
 	# A clear continuous pedestrian strip passes over the flush driveway.
-	for z in [-5.49,-5.13,-4.77,-4.41,-4.05]:quad(a,-2.85,z,-.15,z+.12,"d3d9c1")
+	for i in 6:
+		var z=MOUTH.get_center().y+(i-2.5)*.40
+		quad(a,MOUTH.position.x+.1,z-.11,MOUTH.end.x-.1,z+.11,"e8e7cf")
 
 static func draw_props(a,under_roof:Callable=Callable(),front_people:Callable=Callable()):
 	# All low ground plants precede elevated structures. Never paint a ground
@@ -362,18 +364,34 @@ class CarProjection extends RefCounted:
 	func rounded_poly(points:Array,radius:float,color):source.rounded_poly(points,radius,color)
 	func ellipse(point:Vector2,size:Vector2,color):source.ellipse(point,size,color)
 
-# Round the two corners in presentation space only. The saved route, cardinal
-# headings, bay ownership and time of arrival remain authoritative.
+# The rear axle reverses straight, then follows a quarter circle away
+# from the exit. The nose swings left and the car stops facing the aisle.
+static func _reverse_bay(entry:Dictionary,bay:int):
+	var origin=Parking.bay_point(bay)
+	var travel=clampf((entry.position.y-origin.y)*Parking.REVERSE_SCALE,0.,Parking.REVERSE_LENGTH)
+	var straight=minf(travel,Parking.REVERSE_STRAIGHT)
+	var angle=(travel-straight)/Parking.REVERSE_RADIUS
+	var axle=origin+Vector2.DOWN*(straight+Parking.REAR_AXLE)
+	axle+=Vector2(1.-cos(angle),sin(angle))*Parking.REVERSE_RADIUS
+	entry.heading=Vector2(-sin(angle),-cos(angle))
+	entry.position=axle+entry.heading*Parking.REAR_AXLE
+
 static func _round_turn(entry:Dictionary,visit:Dictionary):
 	var route:Array=visit.get("car_route",[])
 	var index=int(visit.get("car_index",-1))
 	if route.size()!=3 or index<0 or index>2:return
 	var leaving=visit.phase=="car_departing"
 	var start=Parking.bay_point(visit.bay) if leaving else Parking.CAR_START
-	# Reverse out of the bay without flipping the chassis when the diner returns.
-	if leaving and index==0:entry.heading=Vector2.UP
+	if leaving:
+		if index==0:
+			_reverse_bay(entry,visit.bay)
+			return
+		if index==1:
+			var run=Parking.BAY_X[visit.bay]-entry.position.x
+			entry.position.x+=Parking.FORWARD_OFFSET*maxf(0.,1.-run/Parking.PULL_OUT)
+			entry.heading=Vector2.LEFT
 	const RADIUS=Parking.TURN_RADIUS
-	for corner in 2:
+	for corner in range(1 if leaving else 0,2):
 		if index!=corner and index!=corner+1:continue
 		var pivot:Vector2=route[corner]
 		var distance=entry.position.distance_to(pivot)
@@ -382,7 +400,6 @@ static func _round_turn(entry:Dictionary,visit:Dictionary):
 		var outgoing=pivot.direction_to(route[corner+1])
 		var t=.5+.5*distance/RADIUS*(-1 if index==corner else 1)
 		entry.position=pivot+RADIUS*(outgoing*t*t-incoming*(1.-t)*(1.-t))
-		if leaving and corner==0:incoming=-incoming
 		# Ease the steering slightly without holding the first and last views.
 		# Peak yaw stays below 60 degrees/s (one 2-degree exposure at 30 Hz).
 		entry.heading=incoming.slerp(outgoing,lerpf(t,smoothstep(0.,1.,t),.30))
@@ -399,7 +416,7 @@ static func parking_cars(visits:Array)->Array[Dictionary]:
 		if not position is Vector2 or not heading is Vector2:continue
 		if not position.is_finite() or not heading.is_finite():continue
 		var id=int(visit.id)
-		entries.append({"parking_car":true,"id":id,"position":position,"heading":heading,"color":Cars.paint(id)})
+		entries.append({"parking_car":true,"departing":visit.phase=="car_departing","id":id,"position":position,"heading":heading,"color":Cars.paint(id)})
 		if visit.phase in ["car_arriving","car_departing"]:_round_turn(entries.back(),visit)
 	return entries
 

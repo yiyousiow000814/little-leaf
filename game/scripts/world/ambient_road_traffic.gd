@@ -12,6 +12,7 @@ var elapsed=0.0
 var road_sheets:Dictionary={}
 var visit_sheets:Dictionary={}
 var turn_key := ""
+var turn_departing := false
 var turn_page:Texture2D
 var turn_loader:Thread
 func _init():
@@ -125,8 +126,9 @@ func _notification(what:int):
 
 # One maneuver at a time. The worker only returns a texture, never touches
 # the scene, and is joined even if the visitor leaves during a load.
-func _prepare_turn(key:String):
-	if key!=turn_key:
+func _prepare_turn(key:String,departing:bool):
+	if key!=turn_key or departing!=turn_departing:
+		turn_departing=departing
 		if turn_loader!=null:
 			turn_loader.wait_to_finish()
 			turn_loader=null
@@ -135,9 +137,9 @@ func _prepare_turn(key:String):
 		if key.is_empty():return
 		if not OS.has_feature("web"):
 			turn_loader=Thread.new()
-			if turn_loader.start(Neighborhood.Cars.turn_sheet.bind(key))==OK:return
+			if turn_loader.start(Neighborhood.Cars.turn_sheet.bind(key,departing))==OK:return
 			turn_loader=null
-		turn_page=Neighborhood.Cars.turn_sheet(key)
+		turn_page=Neighborhood.Cars.turn_sheet(key,departing)
 	elif turn_loader!=null and not turn_loader.is_alive():
 		turn_page=turn_loader.wait_to_finish()
 		# The joined thread also holds its return value.
@@ -148,13 +150,15 @@ func parking_cars(visits:Array)->Array:
 	if entries.is_empty() and visit_sheets.is_empty():return entries
 	var active:Dictionary={}
 	var turning := ""
+	var departing := false
 	for entry in entries:
 		var key=entry.color
 		active[key]=visit_sheets[key] if visit_sheets.has(key) else Neighborhood.Cars.road_sheet(key)
 		# Start before the first rounded corner, excluding occupied bays.
 		if absf(entry.position.y-Parking.AISLE_Z)<Parking.AISLE_Z-Parking.BAY_Z-.01:
 			turning=key
-	_prepare_turn(turning)
+			departing=entry.departing
+	_prepare_turn(turning,departing)
 	visit_sheets=active
 	return entries
 

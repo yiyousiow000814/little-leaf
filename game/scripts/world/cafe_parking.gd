@@ -9,8 +9,16 @@ const AISLE_Z=-4.8
 const PATH_Z=-9.3
 const CROSS_X=-.5
 const CURB=1.55
-# Allow a slow (.92 cells/s) walker to traverse both curbs.
-const CROSS_SECONDS=3.5
+# Half-diagonal of the largest chassis plus pedestrian clearance.
+const CLEARANCE=1.65
+const REAR_AXLE=.44
+const REVERSE_RADIUS=1.24
+const REVERSE_STRAIGHT=AISLE_Z-BAY_Z-REAR_AXLE-REVERSE_RADIUS
+const REVERSE_LENGTH=REVERSE_STRAIGHT+PI*.5*REVERSE_RADIUS
+const SHIFT=.15
+const REVERSE_SCALE=REVERSE_LENGTH/(AISLE_Z-BAY_Z-SHIFT)
+const FORWARD_OFFSET=REVERSE_RADIUS-REAR_AXLE
+const PULL_OUT=2.
 const Footprint=preload("res://scripts/gameplay/cafe_footprint.gd")
 const HANDOFF=Vector2(-2.76,-Footprint.WALL_ROW-.5)
 const OLD_HANDOFF=Vector2(-2.76,-.26)
@@ -41,32 +49,44 @@ static func return_route(bay:int,origin:Vector2,handoff:Vector2=HANDOFF,legacy:=
 	route.reverse()
 	return [Vector2(handoff.x,origin.y)]+route+[door_point(bay,legacy)]
 
-# Reserve the crossing early enough for even the slowest walker already on
-# the stripes to clear. Waiting is only allowed at the curb, never mid-road.
-static func crossing_busy(visits:Array)->bool:
-	var queued=false
-	var lane_occupied_far_away=false
-	var approach=CAR_SPEED*CROSS_SECONDS
+static func _approach_speed(distance:float)->float:
+	return lerpf(AISLE_SPEED,CAR_SPEED,smoothstep(TURN_RADIUS,7.,distance))
+
+# Decide only at the curb. A walker already on the stripes keeps moving.
+# Bound the earliest front bumper arrival in this walker's lane. The last
+# stretch into the bend is slower than street speed, even for a distant car.
+static func crossing_busy(visits:Array,lane:float,speed:float)->bool:
+	var clear_time=(CURB+1.2)/speed+.16
 	for v in visits:
 		var p:Vector2=v.car_position
-		match v.phase:
-			"car_arriving":
-				if p.x<1. and p.y>=AISLE_Z-approach:return true
-				if v.get("cancelled",false) and p.x>=1.:return true
-				if p!=CAR_START and p.y<AISLE_Z-approach:lane_occupied_far_away=true
-			"car_departing":
-				if p==bay_point(v.bay):queued=true
-				elif p.x>CAR_START.x:return true
-				elif p.distance_to(v.car_route[-1])>approach:lane_occupied_far_away=true
-			"walking_return":
-				# Reserve before boarding, not when the car starts reversing.
-				if v.get("walk_index",0)>=4 and v.walk_position.distance_to(door_point(v.bay))<4.6:queued=true
-	return queued and not lane_occupied_far_away
+		if v.phase=="car_arriving":
+			if p.x>lane+CLEARANCE:continue
+			var approach=maxf(0.,AISLE_Z-p.y)
+			var bend=minf(approach,3.5)
+			var eta=(approach-bend)/CAR_SPEED+bend/_approach_speed(bend)
+			eta+=maxf(0.,lane-p.x-CLEARANCE)/AISLE_SPEED
+			if eta<=clear_time:return true
+		elif v.phase=="car_departing":
+			if p.x<lane-CLEARANCE:continue
+			# A reversing car first backs away from the crossing. No
+			# reservation while the driver walks back from the cafe.
+			var run=BAY_X[v.bay]-p.x
+			var offset=FORWARD_OFFSET*maxf(0.,1.-run/PULL_OUT)
+			var eta=maxf(0.,p.x+offset-lane-CLEARANCE)/AISLE_SPEED
+			if v.car_index==0:
+				var left=maxf(0.,AISLE_Z-p.y-SHIFT)*REVERSE_SCALE
+				# Brake ramp, change of direction and initial pull-away.
+				eta+=(left+minf(.35,left))/BAY_SPEED
+				eta+=.25*clampf((AISLE_Z-p.y)/SHIFT,0.,1.)
+			if run<.4:eta+=.4-run
+			if eta<=clear_time:return true
+	return false
 
-static func curb_step(p:Vector2,heading:Vector2,step:float,busy:bool)->float:
-	if not busy or p.x>0. or p.x< -3. or absf(heading.y)<.99:return step
+static func curb_step(p:Vector2,heading:Vector2,step:float,visits:Array,speed:float)->float:
+	if visits.is_empty() or p.x>0. or p.x< -3. or absf(heading.y)<.99:return step
 	var remaining=(AISLE_Z-p.y)*heading.y-CURB
-	return minf(step,maxf(0.,remaining)) if remaining>=-.0001 else step
+	if remaining<-.0001 or remaining>step:return step
+	return maxf(0.,remaining) if crossing_busy(visits,p.x,speed) else step
 
 static func find(model,id:int)->Dictionary:
 	for visit in model.parking_visits:
@@ -116,21 +136,35 @@ static func _drive(visit:Dictionary,delta:float):
 		var segment=visit.car_index if arriving else 2-visit.car_index
 		var speed:float
 		if segment==0:
-			speed=lerpf(AISLE_SPEED,CAR_SPEED,smoothstep(TURN_RADIUS,7.,absf(p.y-AISLE_Z)))
+			speed=_approach_speed(absf(p.y-AISLE_Z))
 		elif segment==1:
 			speed=lerpf(BAY_SPEED,AISLE_SPEED,smoothstep(TURN_RADIUS,4.,absf(p.x-BAY_X[visit.bay])))
+			if not arriving:
+				var run=BAY_X[visit.bay]-p.x
+				if run<PULL_OUT:
+					var scale=1.+FORWARD_OFFSET/PULL_OUT
+					speed*=sqrt(clampf(run*scale/.65,.01,1.))/scale
+		elif not arriving:
+			# Use the saved cardinal route as a distance clock. Brake to
+			# rest, then spend a quarter second stationary changing gear.
+			var left=AISLE_Z-p.y-SHIFT
+			if left<=0.:
+				speed=SHIFT/.25
+			else:
+				var ramp=minf(left,p.y-BAY_Z)*REVERSE_SCALE
+				speed=BAY_SPEED/REVERSE_SCALE*sqrt(clampf(ramp/.7,.01,1.))
 		else:
-			# A small starting speed lets a parked vehicle begin reversing.
+			# Ease to a stop in the bay.
 			speed=BAY_SPEED*sqrt(clampf(absf(p.y-BAY_Z)/.7,.01,1.))
 		var dt=minf(delta,.1)
 		_move(visit,"car_",speed*dt)
 		delta-=dt
 
-static func _walk(visit:Dictionary,step:float,busy:bool):
+static func _walk(visit:Dictionary,step:float,visits:Array,speed:float):
 	if not _settled(visit,"walk_"):
 		var p:Vector2=visit.walk_position
 		var heading=p.direction_to(visit.walk_route[visit.walk_index])
-		_move(visit,"walk_",curb_step(p,heading,step,busy))
+		_move(visit,"walk_",curb_step(p,heading,step,visits,speed))
 static func _settled(visit:Dictionary,prefix:String)->bool:return int(visit[prefix+"index"])==visit[prefix+"route"].size()
 static func _drive_out(visit:Dictionary):
 	visit.phase="car_departing";visit.slot=-1
@@ -172,7 +206,6 @@ static func advance(model,delta:float):
 	for visit in model.parking_visits:
 		if moving_id<0 and visit.phase in ["car_arriving","car_departing"]:moving_id=int(visit.id)
 	var retired=[]
-	var busy=crossing_busy(model.parking_visits)
 	for visit in model.parking_visits:
 		if not model.operating_open and visit.phase in ["car_arriving","walking_in"]:visit.cancelled=true
 		match visit.phase:
@@ -184,10 +217,10 @@ static func advance(model,delta:float):
 				elif visit.cancelled:_drive_out(visit)
 				else:visit.phase="walking_in"
 			"walking_in":
-				_walk(visit,model.WALK_SPEED*delta,busy)
+				_walk(visit,model.WALK_SPEED*delta,model.parking_visits,model.WALK_SPEED)
 				if _settled(visit,"walk_"):_handoff(model,visit)
 			"walking_return":
-				_walk(visit,model.WALK_SPEED*delta,busy)
+				_walk(visit,model.WALK_SPEED*delta,model.parking_visits,model.WALK_SPEED)
 				if _settled(visit,"walk_"):_drive_out(visit)
 	for visit in retired:model.parking_visits.erase(visit)
 

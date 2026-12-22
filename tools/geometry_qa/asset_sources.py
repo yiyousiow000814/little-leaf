@@ -83,7 +83,7 @@ CAR_MODELS = ("Honey", "Mist", "Heather", "Brioche", "Cherry", "Harvest", "Mochi
               "Ember", "Clover", "Hook", "Quarry", "Mixer",
               "Bales", "Soda", "Melon", "Citrus", "Nectar",
               "Marina", "Pretzel", "Roast", "Matcha", "Library")
-CAR_IMAGES = {CARS + name + suffix for name in CAR_MODELS for suffix in (".png", "Turn.png")}
+CAR_IMAGES = {CARS + name + suffix for name in CAR_MODELS for suffix in (".png", "Turn.png", "ExitTurn.png")}
 STOVE = "game/assets/furniture/stove_b.frames"
 STOVE_ART = "game/scripts/rendering/asset_stove.gd"
 MODEL = "game/assets/effects/leaf_coin_3d.glb"
@@ -347,11 +347,11 @@ def resource(root, path):
         image = (root / path).read_bytes()
         metadata = json.loads((root / CARS / "PROVENANCE.json").read_text(encoding="utf-8"))
         turning = path.endswith("Turn.png")
-        uri = path.removeprefix("game/").replace("Turn.png", ".png")
+        uri = path.removeprefix("game/").replace("ExitTurn.png", ".png").replace("Turn.png", ".png")
         if (f':"res://{uri}"' not in binding or "load(FLEET.get(" not in binding
-                or (turning and 'get_basename()+"Turn.png"' not in binding)
+                or (turning and 'get_basename()+("ExitTurn.png" if departing else "Turn.png")' not in binding)
                 or metadata["exports"][Path(path).name] != sha256(image).hexdigest()
-                or _png(image)["dimensions"] != ([2808, 1400] if turning else [960, 432])):
+                or _png(image)["dimensions"] != ([3240, 1200] if turning else [960, 864])):
             raise ValueError("unbound or changed street car bake")
         return {"parent": "vehicle:road_car", "binding": owner, **_png(image)}
     if path == STOP + "Coach.png":

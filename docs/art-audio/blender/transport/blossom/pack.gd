@@ -12,12 +12,13 @@ func _initialize():
 		for path in preload("res://scripts/rendering/cafe_car_geometry.gd").FLEET.values():
 			paints.append(String(path).get_file().get_basename())
 	for paint in paints:
-		for turns in [false,true]:
+		for page in Layout.Page.values():
+			var turns: bool = page!=Layout.Page.ROAD
 			if turns_only and not turns:continue
 			var size := Layout.TURN_SIZE if turns else Layout.SIZE
 			var sheet := Image.create_empty(size.x,size.y,false,Image.FORMAT_RGBA8)
 			for index in Layout.COUNT:
-				if Layout.turn(index)!=turns:continue
+				if Layout.page(index)!=page:continue
 				var frame := Image.load_from_file(root.path_join(paint+str(index)+".png"))
 				var cell := Layout.region(index)
 				var source := Layout.TURN_CROP if turns else Rect2i(Vector2i.ZERO,cell.size)
@@ -33,7 +34,7 @@ func _initialize():
 				# Leave extra padding over the tallest roof. Never shift the pivot.
 				var crop := source.intersection(Rect2i(Vector2i.ZERO,expected))
 				sheet.blit_rect(frame,crop,cell.position+crop.position-source.position)
-			var file := output+str(paint)+("Turn.png" if turns else ".png")
+			var file: String = output+str(paint)+[".png","Turn.png","ExitTurn.png"][page]
 			if sheet.save_png(ProjectSettings.globalize_path(file))!=OK:
 				quit(1)
 				return
