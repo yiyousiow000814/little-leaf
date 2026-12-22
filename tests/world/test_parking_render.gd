@@ -41,7 +41,7 @@ class StreetArt extends "res://scripts/rendering/illustrated_cafe.gd":
 	func _draw_depth_tree(entry:Dictionary):recorded.append(entry.tree_id)
 	func art_transform(_offset:Vector2,_rotation:float=0.0,_scale:Vector2=Vector2.ONE):pass
 	func art_draw_polygon(_points:PackedVector2Array,_colors:PackedColorArray,_uvs:PackedVector2Array=PackedVector2Array(),texture:Texture2D=null):
-		if texture in Neighborhood.Cars.FLEET.values():recorded.append("car")
+		if texture!=null and texture.resource_path in Neighborhood.Cars.FLEET.values():recorded.append("car")
 	func ellipse(_point:Vector2,_size:Vector2,_color):pass
 	class WalkRecorder:
 		func walker(art,row,_position,_heading):
@@ -130,30 +130,39 @@ func fleet_views():
 		check(Rect2i(Vector2i.ZERO,layout.TURN_SIZE if page else layout.SIZE).encloses(cell),"turn fits sheet")
 		for previous in cells[page]:check(not previous.intersects(cell),"independent turn cells")
 		cells[page].append(cell)
-	for texture in cars.FLEET.values():
-		check(Vector2i(texture.get_size())==layout.SIZE,"consistent baked dimensions")
 	for paint in cars.FLEET:
+		check(Vector2i(cars.road_sheet(paint).get_size())==layout.SIZE,"consistent baked dimensions")
 		check(Vector2i(cars.turn_sheet(paint).get_size())==layout.TURN_SIZE,"all parking turns available")
 	var pool=preload("res://scripts/world/ambient_road_traffic.gd").new()
-	check(pool.turn_sheets.is_empty(),"no turn pages resident on an empty lot")
+	check(pool.visit_sheets.is_empty(),"no turn pages resident on an empty lot")
 	pool.parking_cars([{"id":2,"phase":"car_arriving","car_position":Vector2.ZERO}])
-	check(pool.turn_sheets.size()==1 and pool.turn_sheets.has(cars.paint(2)),"one sheet per visitor model")
+	check(pool.visit_sheets.size()==1 and pool.visit_sheets.has(cars.paint(2)),"one page pair per visitor model")
 	pool.parking_cars([])
-	check(pool.turn_sheets.is_empty(),"released after departure")
+	check(pool.visit_sheets.is_empty(),"released after departure")
 	var observed=[{},{}]
 	var stable=true
-	for frame in 1800:
+	# Four cars per lane each complete at least seven laps.
+	var recorder=Recorder.new()
+	pool.draw(recorder)
+	check(pool.road_sheets.size()==pool.COUNT,"only active road models resident")
+	for frame in 4500:
 		var previous=pool.cars.duplicate(true)
 		pool.advance(.1,Vector2(800,345),Vector2(33.54,16.77),Rect2(0,0,1654,951))
 		for i in pool.cars.size():
 			var car=pool.cars[i]
 			observed[i%2][car.color]=true
 			if car.color!=previous[i].color and absf(previous[i].position.y-car.position.y)<160:stable=false
+	recorder.commands.clear()
+	pool.draw(recorder)
+	var active={}
+	for car in pool.cars:active[car.color]=true
+	check(pool.road_sheets.size()==active.size(),"wrap keeps one sheet per distinct active paint")
+	for car in pool.cars:check(pool.road_sheets.has(car.color),"active paint retained")
 	check(stable,"no livery changes while a car is on the street")
 	check(observed[0].size()==cars.FLEET.size() and observed[1].size()==cars.FLEET.size(),"all models actually circulate in both lanes")
 	for lane in 2:
 		var seen={}
-		for id in range(lane,cars.SEQUENCE.size(),2):seen[cars.paint(id)]=true
+		for id in range(lane,cars.FLEET.size()*2,2):seen[cars.paint(id)]=true
 		check(seen.size()==cars.FLEET.size(),"each lane uses every livery")
 	var artist=Recorder.new()
 	artist.culling=false
@@ -164,7 +173,7 @@ func fleet_views():
 			var road=artist.commands.duplicate()
 			artist.commands.clear()
 			Neighborhood.draw_oriented_car(artist,Vector2.ZERO,Vector2(0,direction),paint)
-			check(road==artist.commands and road.size()==1 and road[0].color==cars.FLEET[paint],"parking continues the same single road image")
+			check(road==artist.commands and road.size()==1 and road[0].color.resource_path==cars.FLEET[paint],"parking continues the same single road image")
 
 func run():
 	fleet_views()
@@ -226,7 +235,7 @@ func run():
 	check(recorder.commands==unbought,"applied sale renders identical original lawn")
 	recorder.commands=[]
 	Neighborhood.draw_props(recorder)
-	check(not recorder.commands.any(func(command):return command.color is Texture2D and command.color in Neighborhood.Cars.FLEET.values()),"static neighbourhood has no parked-car stand-ins")
+	check(not recorder.commands.any(func(command):return command.color is Texture2D and command.color.resource_path in Neighborhood.Cars.FLEET.values()),"static neighbourhood has no parked-car stand-ins")
 	check(not recorder.commands.any(func(command):return command.color is Texture2D and command.color==Neighborhood.BUS_TEXTURE),"no fixed bus in static scenery")
 	preload("res://scripts/world/bus_stop_pedestrians.gd").new().draw(recorder)
 	check(recorder.commands.filter(func(command):return command.color is Texture2D and command.color==Neighborhood.BUS_TEXTURE).size()==3,"moving bus shares one bake across roof, body and rear")

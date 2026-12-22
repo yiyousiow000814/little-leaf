@@ -2,7 +2,7 @@
 
 Open Blossom.blend in Blender 4.5.9 LTS. Choose one numbered collection
 at a time, optionally with the calibration grid. The Willow lighting and
-camera apply to all nine models. Each uses the current traffic and parking
+camera apply to all 24 models. Each uses the current traffic and parking
 footprint. The largest half extents including the mirrors are 0.673 × 1.0985
 tiles. The pivot remains at the ground under the centre of the chassis.
 
@@ -17,6 +17,26 @@ tiles. The pivot remains at the ground under the centre of the chassis.
 | Juniper | Roof luggage and rear spare tyre |
 | Buttercab | Checker stripe and top lamp |
 | Tide | Camper with surfboard |
+| Rosemary | Long bonnet, brass grille and suitcase |
+| Petal | City car with a folding linen roof |
+| Lagoon | Low sports coupe with a targa hoop and rear slats |
+| Plum | Two-tone saloon |
+| Alpine | Touring estate with skis |
+| Basil | Short off-roader with canvas top and spare |
+| Pearl | Bubble car with a panoramic visor |
+| Dusk | Family MPV with sliding doors and twin sunroofs |
+| Postbox | Mail van with envelope panels |
+| Gelato | Ice cream van with a striped awning and a cherry cone |
+| Florist | Open flower truck with a nursery tray |
+| Dairy | Milk tanker |
+| Timber | Strapped log carrier |
+| Toolbox | Maintenance van with a roof ladder |
+| Parcel | Parcel truck with tied boxes |
+
+For a partial update pass the same names to both scripts, for example
+`bake.py -- Gelato Toolbox` and `pack.gd -- "$CAR_DIR/frames" Gelato Toolbox`.
+Use a fresh frames directory, apply edge padding and measure the entire
+source as for a complete bake.
 
 Work in a scratch copy. Run the following from the repository root,
 with CAR_DIR pointing to the scratch folder.

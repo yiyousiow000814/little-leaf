@@ -1,31 +1,46 @@
 extends RefCounted
 const Canvas = preload("res://scripts/rendering/cafe_canvas_draw.gd")
 const Frames = preload("res://scripts/rendering/car_frames.gd")
+# Order controls the street rotation. Each lane steps by two, so an odd
+# number of finishes visits the whole set. Do not preload unused sheets.
 const FLEET = {
-	"a2b3b3":preload("res://assets/exterior/blossom/Mist.png"),
-	"ddcdb0":preload("res://assets/exterior/blossom/Honey.png"),
-	"8faa8e":preload("res://assets/exterior/blossom/Heather.png"),
-	"d98c74":preload("res://assets/exterior/blossom/Brioche.png"),
-	"c75551":preload("res://assets/exterior/blossom/Cherry.png"),
-	"6899b4":preload("res://assets/exterior/blossom/Harvest.png"),
-	"b49ec5":preload("res://assets/exterior/blossom/Mochi.png"),
-	"c29760":preload("res://assets/exterior/blossom/Juniper.png"),
-	"f2b644":preload("res://assets/exterior/blossom/Buttercab.png"),
-	"6ebca7":preload("res://assets/exterior/blossom/Tide.png"),
+	"9eab5e":"res://assets/exterior/blossom/Basil.png",
+	"f2b644":"res://assets/exterior/blossom/Buttercab.png",
+	"77af8c":"res://assets/exterior/blossom/Florist.png",
+	"626f91":"res://assets/exterior/blossom/Dusk.png",
+	"45796e":"res://assets/exterior/blossom/Rosemary.png",
+	"f3b9ca":"res://assets/exterior/blossom/Gelato.png",
+	"80596c":"res://assets/exterior/blossom/Plum.png",
+	"a6bacc":"res://assets/exterior/blossom/Alpine.png",
+	"ddcdb0":"res://assets/exterior/blossom/Honey.png",
+	"c45740":"res://assets/exterior/blossom/Postbox.png",
+	"4b91a3":"res://assets/exterior/blossom/Lagoon.png",
+	"6899b4":"res://assets/exterior/blossom/Harvest.png",
+	"bf9059":"res://assets/exterior/blossom/Parcel.png",
+	"eaa39e":"res://assets/exterior/blossom/Petal.png",
+	"c29760":"res://assets/exterior/blossom/Juniper.png",
+	"f2cf91":"res://assets/exterior/blossom/Pearl.png",
+	"8faa8e":"res://assets/exterior/blossom/Heather.png",
+	"81bdd4":"res://assets/exterior/blossom/Dairy.png",
+	"b49ec5":"res://assets/exterior/blossom/Mochi.png",
+	"a96a48":"res://assets/exterior/blossom/Timber.png",
+	"c75551":"res://assets/exterior/blossom/Cherry.png",
+	"d98c74":"res://assets/exterior/blossom/Brioche.png",
+	"df893c":"res://assets/exterior/blossom/Toolbox.png",
+	"a2b3b3":"res://assets/exterior/blossom/Mist.png",
+	"6ebca7":"res://assets/exterior/blossom/Tide.png",
 }
+static var _paints := FLEET.keys()
 
-# Even and odd IDs are the two lanes. Both see all ten finishes.
-const SEQUENCE = [
-	"b49ec5","a2b3b3", "6899b4","f2b644", "c75551","c29760", "d98c74","6ebca7",
-	"ddcdb0","8faa8e", "8faa8e","d98c74", "f2b644","b49ec5", "a2b3b3","ddcdb0",
-	"6ebca7","6899b4", "c29760","c75551"
-]
 static func paint(id:int) -> String:
-	return SEQUENCE[posmod(id,SEQUENCE.size())]
+	return _paints[posmod(id,_paints.size())]
+
+static func road_sheet(paint_key) -> Texture2D:
+	return load(FLEET.get(paint_key,FLEET["ddcdb0"]))
 
 static func turn_sheet(paint_key) -> Texture2D:
-	var straight:Texture2D = FLEET.get(paint_key,FLEET["ddcdb0"])
-	return load(straight.resource_path.get_basename()+"Turn.png")
+	var path:String = FLEET.get(paint_key,FLEET["ddcdb0"])
+	return load(path.get_basename()+"Turn.png")
 
 static func bounds(artist,at:Vector2) -> Rect2:
 	var ground:Vector2 = artist.iso(at.x,at.y)
@@ -37,10 +52,7 @@ static func draw(artist,rect:Rect2,heading:Vector2,paint_key):
 	var angle := wrapf(atan2(heading.x,heading.y)-PI*.25,-PI,PI)
 	var index := roundi(absf(angle)*float(Frames.COUNT-1)/PI)
 	var frame := Frames.region(index)
-	var texture:Texture2D = FLEET.get(paint_key,FLEET["ddcdb0"])
-	if Frames.turn(index):
-		# The visit holds the resource. Probes can also draw an isolated pose.
-		texture = turn_sheet(paint_key)
+	var texture := turn_sheet(paint_key) if Frames.turn(index) else road_sheet(paint_key)
 	var lo := Vector2(frame.position)/texture.get_size()
 	var hi := Vector2(frame.end)/texture.get_size()
 	if angle>0.0:

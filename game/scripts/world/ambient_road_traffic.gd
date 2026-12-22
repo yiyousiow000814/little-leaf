@@ -7,7 +7,10 @@ const Stop=preload("res://scripts/world/bus_stop_pedestrians.gd")
 const LANES=[-4.65,Stop.LANE]
 var cars:Array[Dictionary]=[]
 var elapsed=0.0
-var turn_sheets:Dictionary={}
+# Texture references live with their street slot or visit. Godot shares
+# identical paths, including when the same model is parked and driving.
+var road_sheets:Dictionary={}
+var visit_sheets:Dictionary={}
 func _init():
 	# Start the bus halfway between two far-lane cars, leaving a full
 	# braking distance before the first through car reaches the bay.
@@ -110,7 +113,8 @@ func advance(delta:float,origin:Vector2,tile:Vector2,viewport:Rect2,visits:Array
 		var next_y:float=car.position.y+step*car.direction
 		if next_y>=Extent.STREET_Z_MAX or next_y<Extent.STREET_Z_MIN:
 			# Reuse the eight actors. Change the model only off the end of the street.
-			car.style=posmod(car.get("style",0)-COUNT*car.direction,Neighborhood.Cars.SEQUENCE.size())
+			car.style=posmod(car.get("style",0)-COUNT*car.direction,Neighborhood.Cars.FLEET.size())
+			road_sheets.erase(car.color)
 			car.color=Neighborhood.Cars.paint(car.style)
 		car.position.y=Extent.STREET_Z_MIN+fposmod(next_y-Extent.STREET_Z_MIN,Extent.STREET_Z_MAX-Extent.STREET_Z_MIN)
 # Ease off behind a lead car and recover the small presentation offset
@@ -119,12 +123,13 @@ func parking_cars(visits:Array)->Array:
 	var entries=Neighborhood.parking_cars(visits)
 	# Keep turn textures alive from approach through departure. The road
 	# renderer needs only the pair of straight views for the rest of the fleet.
-	if not entries.is_empty() or not turn_sheets.is_empty():
+	if not entries.is_empty() or not visit_sheets.is_empty():
 		var active:Dictionary={}
 		for entry in entries:
 			var key=entry.color
-			active[key]=turn_sheets[key] if turn_sheets.has(key) else Neighborhood.Cars.turn_sheet(key)
-		turn_sheets=active
+			active[key]=visit_sheets[key] if visit_sheets.has(key) else [
+				Neighborhood.Cars.road_sheet(key),Neighborhood.Cars.turn_sheet(key)]
+		visit_sheets=active
 	for entry in entries:
 		var p:Vector2=entry.position
 		if p.x!=MOUTH.x or p.y>=MOUTH.y-1.5:continue
@@ -142,4 +147,6 @@ func draw(a,stop=null):
 	for car in cars:
 		# The car renderer owns conservative projected-footprint culling. A fixed
 		# anchor box clips edge-visible bodywork, especially at detail zoom.
+		if not road_sheets.has(car.color):
+			road_sheets[car.color]=Neighborhood.Cars.road_sheet(car.color)
 		Neighborhood.draw_car(a,car.position,car.direction,car.color)

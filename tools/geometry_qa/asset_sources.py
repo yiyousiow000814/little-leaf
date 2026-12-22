@@ -73,7 +73,10 @@ def generator(root, path):
 STOP = "game/assets/exterior/bus_stop_c/"
 CARS = "game/assets/exterior/blossom/"
 CAR_MODELS = ("Honey", "Mist", "Heather", "Brioche", "Cherry", "Harvest", "Mochi",
-              "Juniper", "Buttercab", "Tide")
+              "Juniper", "Buttercab", "Tide",
+              "Rosemary", "Petal", "Lagoon", "Plum", "Alpine",
+              "Basil", "Pearl", "Dusk", "Postbox", "Gelato",
+              "Florist", "Dairy", "Timber", "Toolbox", "Parcel")
 CAR_IMAGES = {CARS + name + suffix for name in CAR_MODELS for suffix in (".png", "Turn.png")}
 STOVE = "game/assets/furniture/stove_b.frames"
 STOVE_ART = "game/scripts/rendering/asset_stove.gd"
@@ -339,7 +342,7 @@ def resource(root, path):
         metadata = json.loads((root / CARS / "PROVENANCE.json").read_text(encoding="utf-8"))
         turning = path.endswith("Turn.png")
         uri = path.removeprefix("game/").replace("Turn.png", ".png")
-        if (f'preload("res://{uri}")' not in binding
+        if (f':"res://{uri}"' not in binding or "load(FLEET.get(" not in binding
                 or (turning and 'get_basename()+"Turn.png"' not in binding)
                 or metadata["exports"][Path(path).name] != sha256(image).hexdigest()
                 or _png(image)["dimensions"] != ([1680, 1080] if turning else [960, 432])):

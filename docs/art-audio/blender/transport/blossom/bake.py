@@ -19,7 +19,7 @@ try:
 except TypeError:
     pass
 
-models = ["01 | Blossom", "02 | Heather", "03 | Brioche", '04 | Cherry', '05 | Harvest', '06 | Mochi', '07 | Juniper', '08 | Buttercab', '09 | Tide']
+models = sorted(c.name for c in scene.collection.children if c.name[:2].isdigit())
 for key in models:
     collection = bpy.data.collections[key]
     scene.collection.children.unlink(collection)
@@ -29,15 +29,11 @@ car = bpy.data.objects.new("Heading", None)
 car.instance_type = "COLLECTION"
 scene.collection.objects.link(car)
 paint = bpy.data.materials["Paint"].node_tree.nodes["Principled BSDF"]
-for model, name, color in [(0, "Honey", "e3b076"), (0, "Mist", "80aaba"),
-                           (1, "Heather", "8faa8e"), (2, "Brioche", "d98c74"),
-                           (3, "Cherry", None),
-                           (4, "Harvest", None),
-                           (5, "Mochi", None),
-                           (6, "Juniper", None),
-                           (7, "Buttercab", None),
-                           (8, "Tide", None)]:
-    if "--new" in sys.argv and model < 3:
+paints = [(0, "Honey", "e3b076"), (0, "Mist", "80aaba")]
+paints += [(i, model.split(" | ")[1], None) for i, model in enumerate(models) if i]
+only = set(sys.argv[sys.argv.index("--")+1:]) - {"--proof"} if "--" in sys.argv else set()
+for model, name, color in paints:
+    if only and name not in only:
         continue
     car.instance_collection = bpy.data.collections[models[model]]
     if color:

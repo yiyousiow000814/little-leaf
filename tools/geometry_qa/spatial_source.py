@@ -1,4 +1,4 @@
-"""Partial GEO16â€“GEO20 observations against pinned production declarations.
+"""Partial GEO16–GEO20 observations against pinned production declarations.
 
 These checks cover specific geometric inputs. They leave composed rendering,
 live gameplay state, and unsupported extraction shapes unresolved.
@@ -170,8 +170,9 @@ def _parking(root: Path) -> Iterator[Observation]:
     _contains(car, "Cars.draw(a,rect,axis,color)")
     # Use evaluated Blender meshes including mirrors, without contact shadows.
     dimensions = json.loads(_source(root, FLEET)).get("half_extents_tiles", {})
-    models = {"01 | Blossom", "02 | Heather", "03 | Brioche", "04 | Cherry", "05 | Harvest",
-              "06 | Mochi", "07 | Juniper", "08 | Buttercab", "09 | Tide"}
+    from .asset_sources import CAR_MODELS
+    # Honey and Mist use the same body.
+    models = {f"{i:02} | {name}" for i, name in enumerate(("Blossom", *CAR_MODELS[2:]), 1)}
     if (set(dimensions) != models
             or any(len(size) != 3 or not all(math.isfinite(x) and x > 0 for x in size)
                    for size in dimensions.values())):

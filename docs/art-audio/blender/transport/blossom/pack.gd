@@ -5,7 +5,10 @@ func _initialize():
 	var root := OS.get_cmdline_user_args()[0]
 	var output := "res://assets/exterior/blossom/"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(output))
-	for paint in ["Honey","Mist","Heather","Brioche","Cherry","Harvest","Mochi","Juniper","Buttercab","Tide"]:
+	var paints := OS.get_cmdline_user_args().slice(1)
+	if paints.is_empty():
+		paints = PackedStringArray(["Honey","Mist","Heather","Brioche","Cherry","Harvest","Mochi","Juniper","Buttercab","Tide","Rosemary","Petal","Lagoon","Plum","Alpine","Basil","Pearl","Dusk","Postbox","Gelato","Florist","Dairy","Timber","Toolbox","Parcel"])
+	for paint in paints:
 		for turns in [false,true]:
 			var size := Layout.TURN_SIZE if turns else Layout.SIZE
 			var sheet := Image.create_empty(size.x,size.y,false,Image.FORMAT_RGBA8)

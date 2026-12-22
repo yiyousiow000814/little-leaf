@@ -1,7 +1,7 @@
 import bpy, json
 from pathlib import Path
 bounds = {}
-for group in ['01 | Blossom','02 | Heather','03 | Brioche', '04 | Cherry', '05 | Harvest', '06 | Mochi', '07 | Juniper', '08 | Buttercab', '09 | Tide']:
+for group in sorted(c.name for c in bpy.context.scene.collection.children if c.name[:2].isdigit()):
     collection = bpy.data.collections[group]
     collection.hide_viewport = False
     bpy.context.view_layer.update()
