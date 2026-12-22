@@ -7,7 +7,7 @@ const Extent=preload("res://scripts/world/exterior_world_extent.gd")
 const Motion=preload("res://scripts/rendering/illustrated_motion.gd")
 const COUNT=3
 const SPEED=1.32
-const WALK_X=-11.24
+const WALK_X=-11.49
 const LANE=-7.35
 const CRUISE=Neighborhood.Parking.CAR_SPEED
 const BERTH=Neighborhood.BUS_POSITION
@@ -17,13 +17,14 @@ const ROAD_LENGTH=Extent.STREET_Z_MAX-Extent.STREET_Z_MIN
 const LAP=ROAD_LENGTH/CRUISE+RAMP
 const OPEN=.55
 const BOARD=2.38
-const WAIT=Vector2(-12.14,9.61)
+const WAIT=Vector2(-12.39,9.61)
 const DOOR=Neighborhood.BUS_DOOR
 # Walk through the far doorway until even tall ears are behind the roof.
 const INSIDE=Vector2(BERTH.x+.2,DOOR.y)
 var actors:Array[Dictionary]=[]
 var motion=Motion.new()
 var elapsed=0.0
+var wheel_travel=0.0
 var position=Vector2(LANE,BERTH.y+16.)
 var heading=Vector2.UP
 var indicator=0
@@ -76,10 +77,14 @@ func _drive(delta:float,lane_time:float,cars:Array):
 			travel-=LAP
 			visit+=1
 			dwell=0.
+	var previous=position
 	var t=absf(travel)
 	var distance=CRUISE*(t*t/(2.*RAMP) if t<RAMP else t-RAMP*.5)
 	var u=clampf(distance/TURN,0.,1.)
 	position=Vector2(lerpf(BERTH.x,LANE,smoothstep(0.,1.,u)),wrapf(BERTH.y-signf(travel)*distance,Extent.STREET_Z_MIN,Extent.STREET_Z_MAX))
+	var displacement=position-previous
+	displacement.y=wrapf(displacement.y,-ROAD_LENGTH*.5,ROAD_LENGTH*.5)
+	wheel_travel+=displacement.length()
 	# Straighten the long body before the rear wheels reach the curved curb.
 	var slope=(LANE-BERTH.x)*6.*u*(1.-u)/TURN*minf(1.,distance/4.7)
 	heading=Vector2(signf(travel)*slope,-1.).normalized()
@@ -90,7 +95,7 @@ func _drive(delta:float,lane_time:float,cars:Array):
 		if (travel==0. and dwell>=closing) or (travel>0. and distance<TURN):indicator=1
 
 func draw(a):
-	Neighborhood.draw_bus(a,position,heading,braking,indicator)
+	Neighborhood.draw_bus(a,position,heading,braking,indicator,wheel_travel)
 
 static func turn_path(start:Vector2,corner:Vector2,end:Vector2)->Array:
 	var points=[start]
@@ -173,6 +178,6 @@ static func walkable(p:Vector2)->bool:
 	if p.x>=edges.x and p.x<=edges.y and p.y>=Street.Z_MIN and p.y<=Street.Z_MAX:return true
 	return p.x>=Neighborhood.STOP_CURB and p.x<=INSIDE.x+.01 and p.y>=Neighborhood.BOARDING_GAP.x and p.y<=Neighborhood.BOARDING_GAP.y
 static func obstacles()->Array[Rect2]:
-	var shapes:Array[Rect2]=[Neighborhood.STOP_BENCH,Rect2(-14.,5.075,.1,5.5),Rect2(-13.95,5.025,1.875,.1),Rect2(Neighborhood.STOP_SIGN-Vector2(.09,.09),Vector2(.18,.18))]
+	var shapes:Array[Rect2]=[Neighborhood.STOP_BENCH,Rect2(-14.60,4.635,.12,6.38),Rect2(-14.55,4.575,2.175,.12),Rect2(Neighborhood.STOP_SIGN-Vector2(.09,.09),Vector2(.18,.18))]
 	for post in Neighborhood.STOP_POSTS:shapes.append(Rect2(post-Vector2(.06,.06),Vector2(.12,.12)))
 	return shapes

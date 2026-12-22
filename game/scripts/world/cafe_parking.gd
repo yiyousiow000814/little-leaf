@@ -10,15 +10,16 @@ const PATH_Z=-9.3
 const CROSS_X=-.5
 const CURB=1.55
 # Half-diagonal of the largest chassis plus pedestrian clearance.
-const CLEARANCE=1.65
-const REAR_AXLE=.44
-const REVERSE_RADIUS=1.24
+const CLEARANCE=1.85
+const REAR_AXLE=.52
+const REVERSE_RADIUS=1.14
 const REVERSE_STRAIGHT=AISLE_Z-BAY_Z-REAR_AXLE-REVERSE_RADIUS
 const REVERSE_LENGTH=REVERSE_STRAIGHT+PI*.5*REVERSE_RADIUS
 const SHIFT=.15
 const REVERSE_SCALE=REVERSE_LENGTH/(AISLE_Z-BAY_Z-SHIFT)
 const FORWARD_OFFSET=REVERSE_RADIUS-REAR_AXLE
 const PULL_OUT=2.
+const YIELD_X=Vector2(1.3,0.).x # stop on the lot side of the pedestrian crossing
 const Footprint=preload("res://scripts/gameplay/cafe_footprint.gd")
 const HANDOFF=Vector2(-2.76,-Footprint.WALL_ROW-.5)
 const OLD_HANDOFF=Vector2(-2.76,-.26)
@@ -79,6 +80,7 @@ static func crossing_busy(visits:Array,lane:float,speed:float)->bool:
 				eta+=(left+minf(.35,left))/BAY_SPEED
 				eta+=.25*clampf((AISLE_Z-p.y)/SHIFT,0.,1.)
 			if run<.4:eta+=.4-run
+			eta+=float(v.get("exit_wait",0.))
 			if eta<=clear_time:return true
 	return false
 
@@ -129,7 +131,7 @@ static func _move(visit:Dictionary,prefix:String,budget:float):
 	visit[prefix+"position"]=position;visit[prefix+"index"]=index
 # Derive pace from the route so loading mid-turn needs no velocity state.
 # The same profile in reverse gives a slow pull-out and a gradual merge.
-static func _drive(visit:Dictionary,delta:float):
+static func _drive(visit:Dictionary,delta:float,gap_check:=Callable()):
 	var arriving=visit.phase=="car_arriving"
 	while delta>0. and not _settled(visit,"car_"):
 		var p:Vector2=visit.car_position
@@ -152,12 +154,33 @@ static func _drive(visit:Dictionary,delta:float):
 				speed=SHIFT/.25
 			else:
 				var ramp=minf(left,p.y-BAY_Z)*REVERSE_SCALE
-				speed=BAY_SPEED/REVERSE_SCALE*sqrt(clampf(ramp/.7,.01,1.))
+				speed=1.16/REVERSE_SCALE*sqrt(clampf(ramp/.7,.01,1.))
 		else:
 			# Ease to a stop in the bay.
 			speed=BAY_SPEED*sqrt(clampf(absf(p.y-BAY_Z)/.7,.01,1.))
 		var dt=minf(delta,.1)
-		_move(visit,"car_",speed*dt)
+		var distance=speed*dt
+		if not arriving and segment==2:
+			# End the gear change exactly on the aisle, even in the first bay.
+			distance=minf(distance,AISLE_Z-p.y)
+		if not arriving and segment==1:
+			# A fixed yield point keeps a waiting vehicle out of both lanes.
+			# Encode the braking and launch ramps in the route itself.
+			var remaining=p.x-YIELD_X
+			if remaining==0.:
+				# Keep the crossing open during a known gap wait. Honor that
+				# time even after a save/reload, then reassess both lanes.
+				var wait=maxf(0.,float(visit.get("exit_wait",0.))-dt)
+				if wait<=0. and gap_check.is_valid():wait=gap_check.call(visit)
+				if wait>0.:
+					visit.exit_wait=wait
+					return
+				visit.erase("exit_wait")
+			distance=minf(distance,AISLE_SPEED*sqrt(clampf(absf(remaining)/.65,.01,1.))*dt)
+			if remaining>0. and distance>=remaining:
+				visit.car_position.x=YIELD_X
+				return
+		_move(visit,"car_",distance)
 		delta-=dt
 
 static func _walk(visit:Dictionary,step:float,visits:Array,speed:float):
@@ -197,7 +220,7 @@ static func _driving(visit:Dictionary)->bool:
 	if visit.phase not in ["car_arriving","car_departing"]:return false
 	var origin=CAR_START if visit.phase=="car_arriving" else bay_point(int(visit.bay))
 	return int(visit.car_index)>0 or visit.car_position!=origin
-static func advance(model,delta:float):
+static func advance(model,delta:float,gap_check:=Callable()):
 	var moving_id=-1
 	# A maneuver already in progress keeps the throat, even if an older diner
 	# finishes walking back while that car is moving. No mid-route preemption.
@@ -211,7 +234,7 @@ static func advance(model,delta:float):
 		match visit.phase:
 			"car_arriving","car_departing":
 				if int(visit.id)!=moving_id:continue
-				_drive(visit,delta)
+				_drive(visit,delta,gap_check)
 				if not _settled(visit,"car_"):continue
 				if visit.phase=="car_departing":retired.append(visit)
 				elif visit.cancelled:_drive_out(visit)
@@ -246,6 +269,9 @@ static func validate(raw,customers:Array,queue:Array,next_id:int,open:bool)->Dic
 			if not visit.has(key):return {"ok":false,"error":"Incomplete parking visit"}
 		if not codec._integer(visit.id,1,next_id-1) or ids.has(int(visit.id)) or not codec._integer(visit.bay,0,CAPACITY-1) or bays.has(int(visit.bay)) or visit.phase not in PHASES or not visit.cancelled is bool:return {"ok":false,"error":"Invalid parking identity/bay/phase"}
 		if not codec._integer(visit.slot,-1,model_queue_capacity()-1) or not visit.car_route is Array or not visit.walk_route is Array:return {"ok":false,"error":"Invalid parking slot or route type"}
+		if visit.has("exit_wait"):
+			var wait=visit.exit_wait
+			if not (wait is float or wait is int) or not is_finite(wait) or wait<0. or wait>6. or visit.phase!="car_departing" or visit.car_index!=1 or not visit.car_position is Vector2 or visit.car_position.x!=YIELD_X:return {"ok":false,"error":"Invalid driveway wait"}
 		for point in visit.car_route+visit.walk_route:
 			if not point is Vector2 or not point.is_finite():return {"ok":false,"error":"Invalid parking route point"}
 		var id=int(visit.id);var bay=int(visit.bay)

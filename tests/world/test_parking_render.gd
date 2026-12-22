@@ -89,12 +89,25 @@ func driveway_clearance():
 			var backed=false
 			var side_clear=true
 			var step=1./60. if phase%2==0 else 1./30.
-			while visit.car_index<route.size():
-				Parking._drive(visit,step)
+			var seconds=0.
+			var priority=true
+			var travel=Neighborhood._wheel_travel(visit)
+			var rolling=true
+			while visit.car_index<route.size() and seconds<90.:
+				seconds+=step
+				Parking._drive(visit,step,traffic.exit_wait)
 				var old=traffic.cars[2].position.y
 				var back=traffic.cars[1].position.y
 				traffic.advance(step,Vector2(800,345),Vector2(39,19.5),Rect2(0,0,1654,951),[visit])
-				var entry=traffic.parking_cars([visit])[0]
+				var entry=Neighborhood.parking_cars([visit])[0]
+				if leaving:
+					var progress=entry.travel-travel
+					if visit.car_index==0:rolling=rolling and progress<=.00001
+					elif visit.car_index==1:rolling=rolling and progress>=-.00001
+					travel=entry.travel
+					var near_step=wrapf(traffic.cars[2].position.y-old,-84.,84.)
+					var far_step=wrapf(back-traffic.cars[1].position.y,-84.,84.)
+					if absf(near_step-Traffic.CRUISE*step)>.0001 or absf(far_step-Traffic.CRUISE*step)>.0001:priority=false
 				var speed=entry.position.distance_to(previous)/step
 				peak=maxf(peak,speed)
 				if absf(previous.y-Parking.AISLE_Z)>10.:cruise=maxf(cruise,speed)
@@ -105,10 +118,10 @@ func driveway_clearance():
 					if entry.heading.x<-.9 and speed<.001:shift+=step
 					if entry.position.x>Parking.BAY_X[bay]+.6:backed=true
 					# Furthest lateral extent including bumper and mirror.
-					var reach=1.1*absf(entry.heading.x)+.675*absf(entry.heading.y)
+					var reach=1.265*absf(entry.heading.x)+.777*absf(entry.heading.y)
 					if entry.position.x+reach>12.:side_clear=false
-					if entry.position.x-reach<Parking.BAY_X[bay]-2.9+.675:side_clear=false
-					if entry.position.x+reach>Parking.BAY_X[bay]+2.9-.675:side_clear=false
+					if entry.position.x-reach<Parking.BAY_X[bay]-2.9+.777:side_clear=false
+					if entry.position.x+reach>Parking.BAY_X[bay]+2.9-.777:side_clear=false
 				previous=entry.position
 				turn=maxf(turn,absf(heading.angle_to(entry.heading)))
 				heading=entry.heading
@@ -122,6 +135,8 @@ func driveway_clearance():
 				if back> -75.:reverse=maxf(reverse,traffic.cars[1].position.y-back)
 				for car in traffic.cars:
 					closest=minf(closest,entry.position.distance_to(car.position))
+			check(visit.car_index==route.size() and priority,"visitors finish without slowing either through lane on departure")
+			check(rolling,"wheels follow the gear change")
 			check(absf(cruise-2.8)<.001 and peak<=Traffic.CRUISE+.001,"match street speed without surges")
 			if leaving:
 				check(backed and side_clear and slip<.03,"reverse along rear axle without sliding into next bay")
@@ -238,7 +253,11 @@ func fleet_views():
 			var road=artist.commands.duplicate()
 			artist.commands.clear()
 			Neighborhood.draw_oriented_car(artist,Vector2.ZERO,Vector2(0,direction),paint)
-			check(road==artist.commands and road.size()==1 and road[0].color.resource_path==cars.FLEET[paint],"parking continues the same single road image")
+			check(road==artist.commands and road.size()==3 and road[0].color.resource_path==cars.FLEET[paint],"parking continues the same road image and both rolling hubs")
+
+			artist.commands.clear()
+			Neighborhood.draw_car(artist,Vector2.ZERO,direction,paint,Vector2.ZERO,.13)
+			check(road[0]==artist.commands[0] and road[1]!=artist.commands[1] and road[2]!=artist.commands[2],"only wheel faces rotate")
 
 func run():
 	fleet_views()
@@ -308,9 +327,9 @@ func run():
 	var at=Vector2(4.2,-7.15)
 	for heading in [Vector2.DOWN,Vector2.UP,Vector2.RIGHT,Vector2.LEFT]:
 		var projection=Neighborhood.CarProjection.new(recorder,at,heading)
-		var front=at+heading*1.1
-		check(projection.iso(0,1.1*projection.direction,14).distance_to(recorder.iso(front.x,front.y,14))<.001,"headlights face actual car travel direction")
-		check(projection.iso(0,0,34).distance_to(recorder.iso(at.x,at.y,34))<.001,"world-axis turn keeps car roof vertically above ground")
+		var front=at+heading*1.1*Neighborhood.COACH_SCALE
+		check(projection.iso(0,1.1*projection.direction,14).distance_to(recorder.iso(front.x,front.y,14*Neighborhood.COACH_SCALE))<.001,"headlights face actual car travel direction")
+		check(projection.iso(0,0,34).distance_to(recorder.iso(at.x,at.y,34*Neighborhood.COACH_SCALE))<.001,"world-axis turn keeps car roof vertically above ground")
 		check(is_equal_approx(absf(projection.transverse.dot(projection.longitudinal)),0.0),"car body maintains orthogonal fixed-size footprint")
 	var removed=0
 	for viewport in [Rect2(0,0,390,844),Rect2(0,0,1360,880),Rect2(0,0,844,390)]:

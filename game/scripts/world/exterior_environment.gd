@@ -20,7 +20,7 @@ const BUFFER_PLANTING=[Vector2(2.5,-3.35),Vector2(7.8,-3.35),Vector2(11.9,-2.4)]
 # before camera scaling. This exposes the entire lot, not just vehicle roofs.
 const BAY_CENTERS=[1.3,4.2,7.1,10.0]
 const TREES=[
-	{"id":"street_oak","ground":Vector2(-13.1,1.5),"scale":.86,"variant":"oak","occlusion":"street"},
+	{"id":"street_oak","ground":Vector2(-13.1,.38),"scale":.86,"variant":"oak","occlusion":"street"},
 	{"id":"east_airy","ground":Vector2(-.0,18.8),"scale":.95,"variant":"airy","occlusion":"local"},
 	{"id":"east_oak","ground":Vector2(7.7,14.0),"scale":1.0,"variant":"oak","occlusion":"local"},
 	{"id":"parking_columnar","ground":Vector2(16.0,-6.4),"scale":.90,"variant":"columnar","occlusion":"local"},
@@ -36,18 +36,19 @@ const STOP_CURVE_STEPS=8
 const KERB_WIDTH=.10
 const KERB_DROP=3.5
 const KERB_RAMP=.30
-const BOARDING_GAP=Vector2(9.65,10.7)
+const BOARDING_GAP=Vector2(9.7,11.)
 static var stop_rows=build_stop_rows()
 static var stop_paving=build_stop_paving()
 static var stop_grid=build_stop_grid()
 static var stop_edges=build_stop_edges()
 static var stop_kerb=build_stop_kerb()
-const SHELTER_BOARDING=Rect2(-11.55,STOP_PAD.position.y,1.,STOP_PAD.size.y)
-const BUS_POSITION=Vector2(-9.49,8.1)
-const BUS_DOOR=BUS_POSITION+Vector2(-.93,2.)
-const STOP_BENCH=Rect2(-13.6375,5.7625,.6875,4.)
-const STOP_POSTS=[Vector2(-13.95,5.075),Vector2(-13.95,10.575),Vector2(-12.075,5.075),Vector2(-12.075,10.575)]
-const STOP_SIGN=Vector2(-10.7,4.63)
+const SHELTER_BOARDING=Rect2(-11.8,STOP_PAD.position.y,1.,STOP_PAD.size.y)
+const BUS_POSITION=Vector2(-9.57,8.1)
+const COACH_SCALE=1.15
+const BUS_DOOR=BUS_POSITION+Vector2(-.93,2.)*COACH_SCALE
+const STOP_BENCH=Rect2(-14.1875,5.4325,.7975,4.64)
+const STOP_POSTS=[Vector2(-14.55,4.635),Vector2(-14.55,11.015),Vector2(-12.375,4.635),Vector2(-12.375,11.015)]
+const STOP_SIGN=Vector2(-10.95,4.35)
 # Low planting clusters stay on grass and share the existing pocket painter.
 const GARDEN_POCKETS=[
 	[Vector2(.83,9.78),1,.82],[Vector2(1.46,10.05),3,1.05],[Vector2(.57,10.34),0,.58],
@@ -55,7 +56,7 @@ const GARDEN_POCKETS=[
 	[Vector2(7.25,13.74),1,.70],[Vector2(7.86,14.36),3,.86],
 	[Vector2(14.13,11.35),0,.62],[Vector2(14.81,11.79),2,.65],
 ]
-const POCKETS=[Vector2(-14.9,4),Vector2(-12,-5),Vector2(.7,17),Vector2(8.9,14.2),Vector2(16,-5.2),Vector2(21.4,15.3),Vector2(15.8,19.7)]
+const POCKETS=[Vector2(-15.7,4),Vector2(-12,-5),Vector2(.7,17),Vector2(8.9,14.2),Vector2(16,-5.2),Vector2(21.4,15.3),Vector2(15.8,19.7)]
 
 static func inspection_bounds(tile:Vector2)->Rect2:
 	return CameraLandmarks.inspection_bounds(tile)
@@ -355,8 +356,8 @@ class CarProjection extends RefCounted:
 		transverse=longitudinal.orthogonal()
 		if transverse.x+transverse.y<0:transverse=-transverse
 	func iso(x:float,z:float,h:float=0.0)->Vector2:
-		var point=position+transverse*x+longitudinal*z
-		return source.iso(point.x,point.y,h)
+		var point=position+(transverse*x+longitudinal*z)*COACH_SCALE
+		return source.iso(point.x,point.y,h*COACH_SCALE)
 	func render_bounds_visible(bounds:Rect2)->bool:
 		return not source.has_method("render_bounds_visible") or source.render_bounds_visible(bounds)
 	func line(start:Vector2,end:Vector2,color,width:float):source.line(start,end,color,width)
@@ -405,6 +406,19 @@ static func _round_turn(entry:Dictionary,visit:Dictionary):
 		entry.heading=incoming.slerp(outgoing,lerpf(t,smoothstep(0.,1.,t),.30))
 		return
 
+# Signed rolling distance from the parked pose, continuous through the
+# change of gear. No reliance on frame count or wall time.
+static func _wheel_travel(v:Dictionary)->float:
+	var p:Vector2=v.car_position
+	var bay=Parking.bay_point(v.bay)
+	if v.phase=="car_arriving":
+		if v.car_index==2:return bay.y-p.y
+		return bay.y-Parking.AISLE_Z+p.x-bay.x+p.y-Parking.AISLE_Z
+	if v.phase!="car_departing":return 0.
+	if v.car_index==0:return -minf(Parking.REVERSE_LENGTH,(p.y-bay.y)*Parking.REVERSE_SCALE)
+	var run=bay.x-p.x
+	return -Parking.REVERSE_LENGTH+run+Parking.FORWARD_OFFSET*minf(1.,run/Parking.PULL_OUT)+absf(p.y-Parking.AISLE_Z)
+
 static func parking_cars(visits:Array)->Array[Dictionary]:
 	# No decorative stand-ins: one visible vehicle follows each live visit from
 	# arrival until the authoritative return drive releases the bay.
@@ -416,22 +430,22 @@ static func parking_cars(visits:Array)->Array[Dictionary]:
 		if not position is Vector2 or not heading is Vector2:continue
 		if not position.is_finite() or not heading.is_finite():continue
 		var id=int(visit.id)
-		entries.append({"parking_car":true,"departing":visit.phase=="car_departing","id":id,"position":position,"heading":heading,"color":Cars.paint(id)})
+		entries.append({"parking_car":true,"travel":_wheel_travel(visit) if visit.has("car_index") else 0.,"departing":visit.phase=="car_departing","id":id,"position":position,"heading":heading,"color":Cars.paint(id)})
 		if visit.phase in ["car_arriving","car_departing"]:_round_turn(entries.back(),visit)
 	return entries
 
 const Cars = preload("res://scripts/rendering/cafe_car_geometry.gd")
 
-static func draw_oriented_car(a,p:Vector2,heading:Vector2,color):
-	draw_car(a,p,1,color,heading)
+static func draw_oriented_car(a,p:Vector2,heading:Vector2,color,travel:float=0.):
+	draw_car(a,p,1,color,heading,travel)
 
-static func draw_car(a,p:Vector2,direction:int,color,heading:Vector2=Vector2.ZERO):
+static func draw_car(a,p:Vector2,direction:int,color,heading:Vector2=Vector2.ZERO,travel:float=0.):
 	var oriented := not heading.is_zero_approx()
 	var axis := heading if oriented else Vector2(0,direction)
 	var rect := Cars.bounds(a,p)
 	if not screen_visible(a,rect):return
-	if a.has_method("retain_native_car") and a.retain_native_car(p,axis,color,oriented):return
-	Cars.draw(a,rect,axis,color)
+	if a.has_method("retain_native_car") and a.retain_native_car(p,axis,color,oriented,travel):return
+	Cars.draw(a,rect,axis,color,travel)
 
 # The Blender bake is a single orthographic exposure. Map it to the three
 # visible planes of the coach so the roof, wheels and lamps turn together.
@@ -439,8 +453,9 @@ static func draw_car(a,p:Vector2,direction:int,color,heading:Vector2=Vector2.ZER
 const BUS_TEXTURE=preload("res://assets/exterior/bus_stop_c/Coach.png")
 const BUS_PIVOT=Vector2(168,198)
 const BUS_CANVAS=Vector2(336,288)
-const BUS_HEIGHT=113.
-const BUS_HALF=Vector2(.95,2.80)
+const BAKED_HEIGHT=113.
+const BAKED_HALF=Vector2(.95,2.80)
+const BUS_HALF=BAKED_HALF*COACH_SCALE
 const BusCanvas=preload("res://scripts/rendering/cafe_canvas_draw.gd")
 
 static func bus_face(a,projection,face:Array):
@@ -452,24 +467,27 @@ static func bus_face(a,projection,face:Array):
 		vertices.append(projection.iso(q.x,q.y,q.z))
 	BusCanvas.draw_polygon(a,vertices,PackedColorArray([a.col(Color.WHITE)]),uv,BUS_TEXTURE)
 
-static func draw_bus(a,p:Vector2,heading:Vector2=Vector2.UP,braking:bool=false,indicator:int=0):
+static func draw_bus(a,p:Vector2,heading:Vector2=Vector2.UP,braking:bool=false,indicator:int=0,travel:float=0.):
 	var bounds=BUS_HALF if heading==Vector2.UP else Vector2.ONE*BUS_HALF.length()
-	if not screen_visible(a,world_bounds(a,Rect2(p-bounds,bounds*2),BUS_HEIGHT)):return
-	if a.has_method("retain_native_world_object") and a.retain_native_world_object(draw_bus.bind(a,Vector2.ZERO,heading,braking,indicator),p,["bus",heading,braking,indicator]):return
+	if not screen_visible(a,world_bounds(a,Rect2(p-bounds,bounds*2),BAKED_HEIGHT*COACH_SCALE)):return
+	if a.has_method("retain_native_world_object") and a.retain_native_world_object(draw_bus.bind(a,Vector2.ZERO,heading,braking,indicator,travel),p,["bus",heading,braking,indicator,travel]):return
 	var projection=CarProjection.new(a,p,heading)
-	var scale=a.ui_scale*a.zoom
-	var w=BUS_HALF.x
-	var l=BUS_HALF.y
+	var scale=a.ui_scale*a.zoom*COACH_SCALE
+	var w=BAKED_HALF.x
+	var l=BAKED_HALF.y
 	projection.rounded_poly([projection.iso(-w,-l),projection.iso(w,-l),projection.iso(w,l),projection.iso(-w,l)],8.*scale,Color(.24,.32,.25,.17))
 	for z in [-1.74,1.54]:
 		a.ellipse(projection.iso(.85,z),Vector2(9.,4.)*scale,Color(.22,.29,.22,.19))
-	var corner=Vector3(w,l,BUS_HEIGHT)
-	var side=Vector3(w,-l,BUS_HEIGHT)
-	var rear=Vector3(-w,l,BUS_HEIGHT)
+	var corner=Vector3(w,l,BAKED_HEIGHT)
+	var side=Vector3(w,-l,BAKED_HEIGHT)
+	var rear=Vector3(-w,l,BAKED_HEIGHT)
 	var sill=Vector3(w,l,0.)
-	bus_face(a,projection,[Vector3(-w,-l,BUS_HEIGHT),side,corner,rear])
+	bus_face(a,projection,[Vector3(-w,-l,BAKED_HEIGHT),side,corner,rear])
 	bus_face(a,projection,[side,Vector3(w,-l,0.),sill,corner])
 	bus_face(a,projection,[rear,corner,sill,Vector3(-w,l,0.)])
+	for z in [-1.74,1.54]:
+		var hub=projection.iso(.94,z,13.95)
+		Cars.draw_hub(a,hub,projection.iso(.94,z-.18,13.95)-hub,Vector2.UP*8.6*scale,travel/(.29*COACH_SCALE))
 	for sign_x in [-1,1]:
 		var x=sign_x*.65
 		if braking:a.ellipse(projection.iso(x,l,35.7),Vector2(3.0,3.55)*scale,"ff8863")

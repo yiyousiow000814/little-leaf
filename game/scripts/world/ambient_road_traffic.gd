@@ -31,35 +31,57 @@ static func road_visible(origin:Vector2,tile:Vector2,viewport:Rect2)->bool:
 	return not Geometry2D.intersect_polygons(polygon,view).is_empty()
 const Parking=Neighborhood.Parking
 const CRUISE=Stop.CRUISE
-# Two 1.1 x .6 half-extents, including the swept corners and a small gutter.
-const HEADWAY=2.8
-# A through car just inside the stop line needs a full diagonal clearance
-# before the exit reaches the bend, plus one coarse simulation step.
-const EXIT_APPROACH=HEADWAY*(1.+sqrt(2.))+CRUISE*.1
+const HEADWAY=3.1
 const MOUTH=Vector2(Parking.CAR_START.x,Parking.AISLE_Z)
+var exit_times={}
+
+# Preview the actual acceleration profile once per bay and route. Keep the
+# clock in world seconds so changing frame rate does not change priority.
+func _lane_times(visit:Dictionary,far:bool)->Vector2:
+	var key=int(visit.bay)*2+int(far)
+	if not exit_times.has(key):
+		var preview=visit.duplicate()
+		var times=Vector2.ZERO
+		for i in 240:
+			Parking._drive(preview,.05)
+			if times.x==0. and preview.car_position.x<=MOUTH.x:times.x=(i+1)*.05
+			if preview.car_index==2:
+				times.y=(i+1)*.05
+				break
+		exit_times[key]=times
+	return exit_times[key]
+
+func exit_wait(visit:Dictionary,stop=null)->float:
+	var wait=0.
+	var far=visit.car_route[-1]==Parking.FAR_END
+	var times=_lane_times(visit,far)
+	for car in cars:
+		if car.direction<0 and not far:continue
+		var eta=times.x if car.direction>0 else times.y
+		var ahead=(car.position.y-MOUTH.y)*car.direction+CRUISE*eta
+		# Crossing takes longer than a straight pass. Leave extra room
+		# behind for the transition from aisle speed to road speed.
+		if ahead>-7.6 and ahead<6.5:wait=maxf(wait,(6.5-ahead)/CRUISE)
+	if far and stop!=null and stop.travel>=0.:
+		var t=stop.travel+times.y
+		if stop.travel==0.:t=maxf(0.,t-maxf(0.,stop.closing+.65-stop.dwell))
+		var distance=CRUISE*(t*t/(2.*Stop.RAMP) if t<Stop.RAMP else t-Stop.RAMP*.5)
+		var ahead=MOUTH.y-Stop.BERTH.y+distance
+		if ahead>-9. and ahead<6.5:wait=maxf(wait,(6.5-ahead)/CRUISE)
+	return wait
 
 # The four cars on one lane share a phase. Reserve one moving gap, keeping
 # their spacing even after many laps. The opposite lane is independent.
-func _lane_step(delta:float,visits:Array,direction:int)->float:
+func _arrival_step(delta:float,visits:Array)->float:
 	var step=CRUISE*delta
 	for visit in visits:
-		var arriving=visit.phase=="car_arriving"
-		if not arriving and visit.phase!="car_departing":continue
+		if visit.phase!="car_arriving":continue
 		var p:Vector2=visit.car_position
-		if p==Parking.CAR_START or p==Parking.bay_point(visit.bay):continue
-		var far=not arriving and visit.car_route[-1]==Parking.FAR_END
-		if direction<0 and not far:continue
-		var lane=MOUTH.x if direction>0 else Parking.FAR_END.x
-		var crossing=far and direction>0
-		if crossing and (p.x<lane-HEADWAY or visit.car_index==2 and p.y<MOUTH.y-HEADWAY):continue
-		if p.x>lane+HEADWAY and (arriving or p.x>lane+EXIT_APPROACH):continue
-		# Before an exit, let vehicles inside the junction clear it. Hold
-		# upstream traffic back until the turning car has joined the lane.
-		var merging=not arriving and (crossing or p.x>lane)
-		var z=MOUTH.y if merging else p.y
+		if p==Parking.CAR_START or p.x>MOUTH.x+HEADWAY:continue
+		var z=p.y
 		for car in cars:
-			if car.direction!=direction:continue
-			var gap=(car.position.y-z)*direction
+			if car.direction<0:continue
+			var gap=car.position.y-z
 			# The next car may still be at the far end of the street.
 			# Hold it before wrapping into a newly spawned visitor.
 			if gap>Stop.ROAD_LENGTH-HEADWAY-2.:
@@ -67,11 +89,10 @@ func _lane_step(delta:float,visits:Array,direction:int)->float:
 			if gap>-HEADWAY+.001:
 				if gap>HEADWAY+7.:continue
 				var clearance=HEADWAY-gap
-				if merging:clearance-=maxf(0.,p.x-lane)
 				# On a cold load or at the spawn boundary only the
 				# overlapping vehicle needs re-spacing, never the entire lane.
 				if clearance>step+.001:
-					car.position.y+=direction*(clearance-step)
+					car.position.y+=clearance-step
 					car.offset=car.get("offset",0.)+clearance-step
 				return step
 			if gap>-HEADWAY-2.:
@@ -80,30 +101,15 @@ func _lane_step(delta:float,visits:Array,direction:int)->float:
 			if gap>=-HEADWAY-step:return maxf(0.,-HEADWAY-gap)
 	return step
 
-# A car leaving across the road turns into the bus lane. Reserve space
-# before the turn, including the bus overhang. Move the lane as one, so
-# the car behind a braking bus cannot simply continue through it.
-func _bus_lane_step(step:float,delta:float,visits:Array,stop)->float:
-	const CLEAR=4.5
-	for visit in visits:
-		if visit.phase!="car_departing" or visit.car_route[-1]!=Parking.FAR_END:continue
-		var p:Vector2=visit.car_position
-		var to_turn=maxf(0.,p.x-Stop.LANE)+maxf(0.,MOUTH.y-p.y) if visit.car_index<2 else 0.
-		if to_turn>10.7:continue
-		var gap=(MOUTH.y if visit.car_index<2 else p.y)-stop.position.y
-		# Keep yielding after the turn until the merging car reaches cruise.
-		if gap<=-CLEAR and gap>-CLEAR-3.:
-			return minf(step,(-gap-CLEAR)*minf(1.,delta*1.8))
-	return step
-
 func advance(delta:float,origin:Vector2,tile:Vector2,viewport:Rect2,visits:Array=[],stop=null):
 	if not is_finite(delta) or delta<=0.0:return
-	if not road_visible(origin,tile,viewport) and (stop==null or not stop.area_visible(origin,tile,viewport)):return
+	if not road_visible(origin,tile,viewport) and (stop==null or not stop.area_visible(origin,tile,viewport)):
+		# A queued or committed departure needs a live gap even off camera.
+		if not visits.any(func(v):return v.phase=="car_departing"):return
 	elapsed+=delta
-	var forward=_lane_step(delta,visits,1)
-	var backward=_lane_step(delta,visits,-1)
+	var forward=_arrival_step(delta,visits)
+	var backward=CRUISE*delta
 	if stop!=null:
-		backward=_bus_lane_step(backward,delta,visits,stop)
 		stop.advance(delta,origin,tile,viewport,cars,backward)
 	for car in cars:
 		var step=forward if car.direction>0 else backward
@@ -169,4 +175,4 @@ func draw(a,stop=null):
 		# anchor box clips edge-visible bodywork, especially at detail zoom.
 		if not road_sheets.has(car.color):
 			road_sheets[car.color]=Neighborhood.Cars.road_sheet(car.color)
-		Neighborhood.draw_car(a,car.position,car.direction,car.color)
+		Neighborhood.draw_car(a,car.position,car.direction,car.color,Vector2.ZERO,car.position.y*car.direction)

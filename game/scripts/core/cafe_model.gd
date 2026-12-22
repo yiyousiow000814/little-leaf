@@ -1675,7 +1675,7 @@ func complete_meal_delivery(customer: Dictionary) -> bool:
 	return true
 
 
-func tick(delta: float) -> void:
+func tick(delta: float, gap_check:=Callable()) -> void:
 	## Small internal slices keep outcomes stable with variable rendering rates.
 	## Pausing is the caller's responsibility. Long offline catch-up is not done.
 	if not is_finite(delta) or delta <= 0.0:
@@ -1683,7 +1683,7 @@ func tick(delta: float) -> void:
 	var remaining: float = minf(delta, 60.0)
 	while remaining > 0.000001:
 		var step: float = minf(remaining, 0.1)
-		_tick_step(step)
+		_tick_step(step,gap_check)
 		remaining -= step
 
 
@@ -1696,7 +1696,7 @@ func _tick_service_capacity()->Vector3i:
 			"sink":result.z+=1
 	return result
 
-func _tick_step(delta: float) -> void:
+func _tick_step(delta: float, gap_check:=Callable()) -> void:
 	Checkout.advance(self,delta)
 	_choose_walker()
 	var capacity := _tick_service_capacity()
@@ -1767,7 +1767,7 @@ func _tick_step(delta: float) -> void:
 			customer.elapsed = 0.0
 			customer.duration = PHASE_SECONDS[customer.phase]
 	_publish_departure_rows(departing)
-	Parking.advance(self,delta)
+	Parking.advance(self,delta,gap_check)
 	OutsideQueue.advance(self,delta)
 	if operating_open:_arrival_elapsed += delta
 	if operating_open and _arrival_elapsed + 0.000001 >= ARRIVAL_INTERVAL:

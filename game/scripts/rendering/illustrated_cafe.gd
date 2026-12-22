@@ -403,7 +403,7 @@ func _update_street_pedestrians(delta:float):
 	for visitor in game.model.outside_queue:
 		if float(visitor.x)>-2.4:queue_positions.append(Vector2(float(visitor.x),float(visitor.z)))
 	street_pedestrians.advance(step,queue_positions,_parking_visits())
-	road_traffic.advance(step,origin,tile,render_view_rect(),_parking_visits(),bus_stop_pedestrians)
+	if not _parking_owned():advance_road(step)
 	street_pedestrians.observe_customers(game.model.customers,step,game.model.WALK_SPEED,_parking_visits())
 	street_pedestrians.update_motion(step,origin,tile,render_view_rect())
 
@@ -411,6 +411,9 @@ func _parking_owned()->bool:
 	# Historical fixture controllers without parking retain the unbought lawn.
 	var owned=game.model.get("parking_owned")
 	return owned is bool and owned
+
+func advance_road(step:float):
+	road_traffic.advance(step,origin,tile,render_view_rect(),_parking_visits(),bus_stop_pedestrians)
 
 func _parking_visits()->Array:
 	if not _parking_owned():return []
@@ -445,7 +448,7 @@ func _draw_street_people(show_service:bool, scenery_trees:Array=[]):
 			_draw_depth_tree(scenery_trees[next_tree])
 			next_tree+=1
 		if bool(entry.get("parking_car",false)):
-			Neighborhood.draw_oriented_car(self,entry.position,entry.heading,entry.color)
+			Neighborhood.draw_oriented_car(self,entry.position,entry.heading,entry.color,entry.travel)
 			continue
 		var is_guest=entry.has("guest")
 		var actor=entry.guest if is_guest else entry
@@ -2927,12 +2930,12 @@ func hit_wall_attachment(screen:Vector2)->int:
 	return -1
 
 
-func retain_native_car(at: Vector2, heading: Vector2, tint, oriented: bool) -> bool:
+func retain_native_car(at: Vector2, heading: Vector2, tint, oriented: bool, travel:float=0.) -> bool:
 	if use_retained_car_geometry and get_global_transform_with_canvas()==Transform2D.IDENTITY and canvas_stream.active and use_native_object_nodes and is_instance_valid(game) and not game.wall_detail and _art_transform==Transform2D(0,_presentation_offset):
-		Neighborhood.Cars.draw(self,Neighborhood.Cars.bounds(self,at),heading,tint)
+		Neighborhood.Cars.draw(self,Neighborhood.Cars.bounds(self,at),heading,tint,travel)
 		return true
-	var callback = Neighborhood.draw_oriented_car.bind(self, Vector2.ZERO, heading, tint) if oriented else Neighborhood.draw_car.bind(self, Vector2.ZERO, int(heading.y), tint)
-	return retain_native_world_object(callback, at, ["car", heading, tint, oriented])
+	var callback = Neighborhood.draw_oriented_car.bind(self, Vector2.ZERO, heading, tint, travel) if oriented else Neighborhood.draw_car.bind(self, Vector2.ZERO, int(heading.y), tint, Vector2.ZERO, travel)
+	return retain_native_world_object(callback, at, ["car", heading, tint, oriented, travel])
 
 func retain_native_world_object(callback: Callable, at: Vector2, shape: Array) -> bool:
 	return retain_native_local_object(callback, shape, Transform2D(0, iso(at.x, at.y) + _presentation_offset))

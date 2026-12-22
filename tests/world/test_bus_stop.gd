@@ -47,7 +47,7 @@ func check_service():
 				curb=minf(curb,edge.x-Neighborhood.pavement_edges(edge.y).y)
 		for car in traffic.cars:
 			var offset=car.position-p
-			var separation=maxf(absf(offset.x)-.6-HALF.x*absf(stop.heading.y)-HALF.y*absf(stop.heading.x),absf(offset.y)-1.1-HALF.y*absf(stop.heading.y)-HALF.x*absf(stop.heading.x))
+			var separation=maxf(absf(offset.x)-.777-HALF.x*absf(stop.heading.y)-HALF.y*absf(stop.heading.x),absf(offset.y)-1.265-HALF.y*absf(stop.heading.y)-HALF.x*absf(stop.heading.x))
 			clearance=minf(clearance,separation)
 			if car.direction<0 and absf(offset.y)<.05:
 				check(stop.travel==0.,"through car passes only alongside a stopped bus")
@@ -79,14 +79,17 @@ func check_driveway():
 			"car_heading":Vector2.UP,"car_position":Parking.bay_point(bay)}
 		var dt=1./30. if phase%2==0 else 1./60.
 		for n in range(135+phase):traffic.advance(.1,ORIGIN,TILE,VIEW,[],stop)
-		while visit.car_index<route.size():
-			Parking._drive(visit,dt)
+		var seconds=0.
+		while visit.car_index<route.size() and seconds<90.:
+			seconds+=dt
+			Parking._drive(visit,dt,traffic.exit_wait.bind(stop))
 			traffic.advance(dt,ORIGIN,TILE,VIEW,[visit],stop)
-			var car=traffic.parking_cars([visit])[0]
+			var car=Neighborhood.parking_cars([visit])[0]
 			closest=minf(closest,car.position.distance_to(stop.position))
 			for other in traffic.cars:smallest=minf(smallest,car.position.distance_to(other.position))
+		check(visit.car_index==route.size(),"the wait for a bus gap ends")
 	print("Driveway clearance bus=",closest," cars=",smallest)
-	check(closest>HALF.length()+Vector2(.6,1.1).length(),"departing car clears the bus through the entire turn")
+	check(closest>HALF.length()+Vector2(.777,1.265).length(),"departing car clears the bus through the entire turn")
 	check(smallest>2.*Vector2(.6,1.1).length(),"driveway yield keeps ambient cars separated")
 
 func _init():

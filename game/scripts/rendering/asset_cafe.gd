@@ -1519,8 +1519,8 @@ var _foreground_slots := {}
 
 # W packed each colour and heading once. The traffic simulation keeps a
 # stable ordered lane array. Parking and rotated vehicles have separate poses.
-func retain_native_car(at: Vector2, heading: Vector2, tint, oriented: bool) -> bool:
-	var retained := super.retain_native_car(at,heading,tint,oriented)
+func retain_native_car(at: Vector2, heading: Vector2, tint, oriented: bool, travel:float=0.) -> bool:
+	var retained := super.retain_native_car(at,heading,tint,oriented,travel)
 	if retained and not oriented:traffic_passes+=1
 	return retained
 
