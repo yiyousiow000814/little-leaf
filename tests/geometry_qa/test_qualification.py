@@ -325,6 +325,7 @@ class ProductionExtractionMutationTests(unittest.TestCase):
         GAMEPLAY + "cafe_starter_preset.gd",
         GAMEPLAY + "cafe_wall_openings.gd",
         "game/scripts/world/cafe_parking.gd",
+        "game/scripts/rendering/cafe_car_geometry.gd",
         "game/assets/exterior/blossom/PROVENANCE.json",
         "game/scripts/world/exterior_environment.gd",
     )
