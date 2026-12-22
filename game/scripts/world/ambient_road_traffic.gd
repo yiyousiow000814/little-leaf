@@ -56,7 +56,10 @@ func _lane_step(delta:float,visits:Array,direction:int)->float:
 		for car in cars:
 			if car.direction!=direction:continue
 			var gap=(car.position.y-z)*direction
-			# The start of the route lies just beyond the wrap boundary.
+			# The next car may still be at the far end of the street.
+			# Hold it before wrapping into a newly spawned visitor.
+			if gap>Stop.ROAD_LENGTH-HEADWAY-2.:
+				return minf(step,maxf(0.,Stop.ROAD_LENGTH-HEADWAY-gap)*minf(1.,delta*3.))
 			if gap>-HEADWAY+.001:
 				if gap>HEADWAY+7.:continue
 				var clearance=HEADWAY-gap
