@@ -156,7 +156,7 @@ WATER_CABINET_PACKS = {
 
 # Current lightweight cast and Blender bindings. Retain earlier cohorts for
 # historical snapshots, but never accept a mixture of their scripts.
-LIVE_REVISION = "61d65ee71d8652489693ccd18a28406d796bc483"
+LIVE_REVISION = "23ce40fcfd59166c59192b0e9432738792b0139c"
 CAST = RENDERING + "live_cast.gd"
 RIG = RENDERING + "cast_rig.gd"
 MOTION = RENDERING + "cast_motion.gd"
@@ -188,7 +188,7 @@ LIVE_BLOBS = {
     COOKING: "b2d7fdfcf7da6961872f02ca6d2ad686d78ffd9f",
     DINING: "4fba42665195b9ba3212fbd030b2a86229369ca1",
     ATLAS: "9ab5e4e6a26b42c953fe38fb88b80b4601b97665",
-    VIEW: "ca339cb6efc696c5be79b61cdf180caad509be12",
+    VIEW: "b5f06bcb54d91221abf24beeb602cc269229c9d0",
     FURNITURE: "1e31e9fb648c13717c805edbc00ec15c5b4b0333",
     GROUND: "ad20ca429880cd49b08ce67741772168f04b3547",
     OPENINGS: "20228e8b85b5d810f52b0d535d4339cc08d3b8da",
