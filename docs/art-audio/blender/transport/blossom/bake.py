@@ -31,7 +31,7 @@ scene.collection.objects.link(car)
 paint = bpy.data.materials["Paint"].node_tree.nodes["Principled BSDF"]
 paints = [(0, "Honey", "e3b076"), (0, "Mist", "80aaba")]
 paints += [(i, model.split(" | ")[1], None) for i, model in enumerate(models) if i]
-only = set(sys.argv[sys.argv.index("--")+1:]) - {"--proof"} if "--" in sys.argv else set()
+only = set(sys.argv[sys.argv.index("--")+1:]) - {"--proof", "--turns"} if "--" in sys.argv else set()
 for model, name, color in paints:
     if only and name not in only:
         continue
@@ -40,11 +40,13 @@ for model, name, color in paints:
         paint.inputs["Base Color"].default_value = tuple(
             (int(color[i:i+2], 16) / 255)**2.2 for i in (0, 2, 4)
         ) + (1,)
-    for index in [9, 27] + [i for i in range(37) if i not in (9, 27)]:
-        if "--proof" in sys.argv and index not in (9, 27):
+    # The two exact road headings are extra views between the 2-degree steps.
+    for index in range(93):
+        road = index >= 91
+        if ("--proof" in sys.argv and not road) or ("--turns" in sys.argv and road):
             continue
-        car.rotation_euler.z = radians(45 - index * 5)
-        road = index in (9, 27)
+        angle = (45, 135)[index - 91] if road else index * 2
+        car.rotation_euler.z = radians(45 - angle)
         scene.cycles.samples = 24 if road else 12
         scene.render.resolution_percentage = 100 if road else 50
         scene.render.filepath = str(root / f"{name}{index}.png")

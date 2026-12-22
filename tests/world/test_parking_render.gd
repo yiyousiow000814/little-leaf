@@ -78,6 +78,8 @@ func driveway_clearance():
 			var heading=visit.car_heading
 			var turn=0.
 			var reverse=0.
+			var displayed=heading
+			var worst_yaw=0.
 			var peak=0.
 			var cruise=0.
 			var crawl=0.
@@ -96,6 +98,12 @@ func driveway_clearance():
 				previous=entry.position
 				turn=maxf(turn,absf(heading.angle_to(entry.heading)))
 				heading=entry.heading
+				var angle=wrapf(atan2(heading.x,heading.y)-PI*.25,-PI,PI)
+				var frame=Neighborhood.Cars.Frames.nearest(angle)
+				var exposure=frame*2 if frame<91 else (45 if frame==91 else 135)
+				var direction=Vector2.DOWN.rotated(-PI*.25-deg_to_rad(signf(angle)*exposure))
+				worst_yaw=maxf(worst_yaw,absf(displayed.angle_to(direction)))
+				displayed=direction
 				if old<75.:reverse=maxf(reverse,old-traffic.cars[2].position.y)
 				if back> -75.:reverse=maxf(reverse,traffic.cars[1].position.y-back)
 				for car in traffic.cars:
@@ -104,7 +112,8 @@ func driveway_clearance():
 			check(crawl>0. and crawl<.8,"ease into and reverse out of the bay")
 			# Twice the footprint circumradius also bounds intermediate headings.
 			check(closest>2.*Vector2(.6,1.1).length(),"swept car clearance %s phase %s: %s"%[scenario,phase,closest])
-			check(turn<deg_to_rad(360.)*step,"no single-frame chassis snap through a turn")
+			check(turn<deg_to_rad(60.)*step,"continuous steering through a turn")
+			check(worst_yaw<=deg_to_rad(2.01),"no skipped 2-degree views")
 			check(reverse<.001,"no reverse motion in the shared lane")
 func pedestrian_clearance():
 	const Parking=Neighborhood.Parking
@@ -134,6 +143,11 @@ func pedestrian_clearance():
 func fleet_views():
 	var cars=Neighborhood.Cars
 	var layout=cars.Frames
+	check(layout.TURN_COUNT==91,"complete half turn, including both endpoints")
+	for i in 91:
+		check(layout.nearest(deg_to_rad(i*2.))==i and layout.nearest(deg_to_rad(-i*2.))==i,"every Blender view is addressable in both directions")
+	for d in [45.,135.]:
+		check(not layout.turn(layout.nearest(deg_to_rad(d))),"exact road headings keep high resolution")
 	var cells=[[],[]]
 	for index in layout.COUNT:
 		var cell=layout.region(index)
@@ -147,9 +161,17 @@ func fleet_views():
 	var pool=preload("res://scripts/world/ambient_road_traffic.gd").new()
 	check(pool.visit_sheets.is_empty(),"no turn pages resident on an empty lot")
 	pool.parking_cars([{"id":2,"phase":"car_arriving","car_position":Vector2.ZERO}])
-	check(pool.visit_sheets.size()==1 and pool.visit_sheets.has(cars.paint(2)),"one page pair per visitor model")
+	check(pool.visit_sheets.size()==1 and pool.visit_sheets.has(cars.paint(2)),"one road sheet per visitor model")
+	var bays=[]
+	for i in 4:bays.append({"id":i+1,"phase":"dining","car_position":Neighborhood.Parking.bay_point(i)})
+	pool.parking_cars(bays)
+	check(pool.turn_key=="" and pool.turn_page==null,"full parked lot releases all turn pages")
+	bays[0].phase="car_departing"
+	bays[0].car_position.y=Neighborhood.Parking.AISLE_Z-2.
+	pool.parking_cars(bays)
+	check(pool.turn_key==cars.paint(1),"only the maneuvering vehicle requests its turn sheet")
 	pool.parking_cars([])
-	check(pool.visit_sheets.is_empty(),"released after departure")
+	check(pool.visit_sheets.is_empty() and pool.turn_key=="" and pool.turn_page==null,"released after departure")
 	var observed=[{},{}]
 	var stable=true
 	# Simulate enough laps for each lane to cycle through the whole fleet.

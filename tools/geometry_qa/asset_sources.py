@@ -351,7 +351,7 @@ def resource(root, path):
         if (f':"res://{uri}"' not in binding or "load(FLEET.get(" not in binding
                 or (turning and 'get_basename()+"Turn.png"' not in binding)
                 or metadata["exports"][Path(path).name] != sha256(image).hexdigest()
-                or _png(image)["dimensions"] != ([1680, 1080] if turning else [960, 432])):
+                or _png(image)["dimensions"] != ([2808, 1400] if turning else [960, 432])):
             raise ValueError("unbound or changed street car bake")
         return {"parent": "vehicle:road_car", "binding": owner, **_png(image)}
     if path == STOP + "Coach.png":

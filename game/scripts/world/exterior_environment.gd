@@ -383,7 +383,9 @@ static func _round_turn(entry:Dictionary,visit:Dictionary):
 		var t=.5+.5*distance/RADIUS*(-1 if index==corner else 1)
 		entry.position=pivot+RADIUS*(outgoing*t*t-incoming*(1.-t)*(1.-t))
 		if leaving and corner==0:incoming=-incoming
-		entry.heading=incoming.slerp(outgoing,smoothstep(0.,1.,t))
+		# Ease the steering slightly without holding the first and last views.
+		# Peak yaw stays below 60 degrees/s (one 2-degree exposure at 30 Hz).
+		entry.heading=incoming.slerp(outgoing,lerpf(t,smoothstep(0.,1.,t),.30))
 		return
 
 static func parking_cars(visits:Array)->Array[Dictionary]:

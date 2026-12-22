@@ -60,7 +60,7 @@ class AssetSourceTests(unittest.TestCase):
         self.assertIn("Hat", rows[inventory.CREW + "rabbit.glb.bin"]["meshes"])
         for car in sources.CAR_IMAGES:
             self.assertEqual(rows[car]["parent"], "vehicle:road_car")
-            self.assertEqual(rows[car]["dimensions"], [1680, 1080] if car.endswith("Turn.png") else [960, 432])
+            self.assertEqual(rows[car]["dimensions"], [2808, 1400] if car.endswith("Turn.png") else [960, 432])
         self.assertEqual(rows[sources.RECALL]["dimensions"], [2048, 1920])
         for kind in ("oak/Seat", "oak/Back", "bookcase/Shelf", "vinyl/Deck"):
             for turn in range(4):

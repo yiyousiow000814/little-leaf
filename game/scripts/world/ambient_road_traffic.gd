@@ -11,6 +11,8 @@ var elapsed=0.0
 # identical paths, including when the same model is parked and driving.
 var road_sheets:Dictionary={}
 var visit_sheets:Dictionary={}
+var turn_key := ""
+var turn_page:Texture2D
 func _init():
 	# Start the bus halfway between two far-lane cars, leaving a full
 	# braking distance before the first through car reaches the bay.
@@ -115,17 +117,42 @@ func advance(delta:float,origin:Vector2,tile:Vector2,viewport:Rect2,visits:Array
 			road_sheets.erase(car.color)
 			car.color=Neighborhood.Cars.paint(car.style)
 		car.position.y=Extent.STREET_Z_MIN+fposmod(next_y-Extent.STREET_Z_MIN,Extent.STREET_Z_MAX-Extent.STREET_Z_MIN)
+
+func _notification(what:int):
+	# Pair a pending request even if the scene closes before the first bend.
+	if what==NOTIFICATION_PREDELETE and not turn_key.is_empty() and turn_page==null:
+		ResourceLoader.load_threaded_get(Neighborhood.Cars.turn_path(turn_key))
+
+# The driveway admits one maneuver at a time. Request its larger page on
+# the straight approach and release it as soon as the vehicle clears the bend.
+func _prepare_turn(key:String):
+	if key!=turn_key:
+		if not turn_key.is_empty() and turn_page==null:
+			ResourceLoader.load_threaded_get(Neighborhood.Cars.turn_path(turn_key))
+		turn_page=null
+		turn_key=key
+		if not key.is_empty():
+			var path=Neighborhood.Cars.turn_path(key)
+			if ResourceLoader.load_threaded_request(path)!=OK:
+				turn_page=Neighborhood.Cars.turn_sheet(key)
+	if not key.is_empty() and turn_page==null:
+		var path=Neighborhood.Cars.turn_path(key)
+		if ResourceLoader.load_threaded_get_status(path)==ResourceLoader.THREAD_LOAD_LOADED:
+			turn_page=ResourceLoader.load_threaded_get(path)
+
 func parking_cars(visits:Array)->Array:
 	var entries=Neighborhood.parking_cars(visits)
-	# Keep turn textures alive from approach through departure. The road
-	# renderer needs only the pair of straight views for the rest of the fleet.
-	if not entries.is_empty() or not visit_sheets.is_empty():
-		var active:Dictionary={}
-		for entry in entries:
-			var key=entry.color
-			active[key]=visit_sheets[key] if visit_sheets.has(key) else [
-				Neighborhood.Cars.road_sheet(key),Neighborhood.Cars.turn_sheet(key)]
-		visit_sheets=active
+	if entries.is_empty() and visit_sheets.is_empty():return entries
+	var active:Dictionary={}
+	var turning := ""
+	for entry in entries:
+		var key=entry.color
+		active[key]=visit_sheets[key] if visit_sheets.has(key) else Neighborhood.Cars.road_sheet(key)
+		# Start before the first rounded corner, excluding occupied bays.
+		if absf(entry.position.y-Parking.AISLE_Z)<Parking.AISLE_Z-Parking.BAY_Z-.01:
+			turning=key
+	_prepare_turn(turning)
+	visit_sheets=active
 	return entries
 
 func draw(a,stop=null):
