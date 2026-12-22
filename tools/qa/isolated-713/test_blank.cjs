@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict'),{flags,execOK,effectiveOK,glOK}=require('./blank.cjs');
+const raw=['/opt/google/chrome/chrome',...flags],sw=raw.slice(0,-1),url='about:blank',begin='--flag-switches-begin',end='--flag-switches-end',pair=[begin,end];
+const eff=[...sw,...pair,url],pack=a=>Buffer.from([...a,''].join('\0'));
+let pos=0,neg=0;
+const yes=x=>{assert(x);pos++},no=x=>{assert(!x);neg++};
+yes(execOK(pack(raw)));yes(effectiveOK(eff));
+for(const v of [eff,[...sw,'--no-sandbox',url],[...sw,'--enable-unsafe-swiftshader',url],['/bundled/chromium',...flags],raw.slice(0,-1),[...raw,'']])no(execOK(pack(v)));
+no(execOK(pack(raw).subarray(0,-1)));no(execOK(raw));
+for(const v of [raw,[...sw,begin,'--surprise',end,url],[...sw,begin,'--no-sandbox',end,url],[...sw,begin,'--enable-unsafe-swiftshader',end,url],[...sw,begin,url],[...sw,end,url],[...sw,end,begin,url],[...sw,...pair,...pair,url],[...sw,url,...pair],[...pair,...sw,url],[...sw,...pair,url,'--extra'],['/bundled/chromium',...eff.slice(1)],[...sw,begin+'=1',end,url],[...sw.slice(0,-1),...pair,url],null])no(effectiveOK(v));
+const g={active:true,v:'WebGL 2.0 synthetic',r:'SwiftShader (mock)',p:[255,0,255,255],err:0};yes(glOK(g));
+for(const bad of [{active:false},{p:[0,0,0,0]},{r:'unspecified'},{v:'WebGL 1'},{err:1}])no(glOK({...g,...bad}));
+console.log(pos+' positive + '+neg+' negative synthetic raw-exec, effective-argv and GL checks; no Chrome launch.');
