@@ -1,6 +1,7 @@
 extends RefCounted
 ## One Apply/retry transaction over existing service records. No runtime owner,
 ## allocator, timer or new actor/order ledger lives here.
+const CafeModel=preload("res://scripts/core/cafe_model.gd")
 const Hold=preload("res://scripts/persistence/cafe_layout_hold.gd")
 const Codec=preload("res://scripts/persistence/cafe_runtime_codec.gd")
 const Contract=preload("res://scripts/persistence/cafe_save_contract.gd")
@@ -51,6 +52,47 @@ static func _groups(nodes:Array)->Array:
     if linked:group.append(other);remaining.remove_at(index)
   groups.append(group)
  return groups
+# Independent postings narrow candidate edges; queue order is authoritative.
+# A posting can be consumed once: all its unseen nodes are admitted together.
+static func _indexed_groups(nodes:Array)->Array:
+ var groups=[];var by_ref={};var refs=[];var by_kind={};var direct=[]
+ for at in nodes.size():
+  var n:Dictionary=nodes[at];var keys=_refs(n);refs.append(keys);direct.append([])
+  var type:String=n.kind
+  if not by_kind.has(type):by_kind[type]={}
+  if not by_kind[type].has(n.id):by_kind[type][n.id]=[]
+  by_kind[type][n.id].append(at)
+  for id in keys:
+   if not by_ref.has(id):by_ref[id]=[]
+   by_ref[id].append(at)
+ for at in nodes.size():
+  var n:Dictionary=nodes[at];var attach=[]
+  if n.kind=="staff":
+   var w=n.parts[0].value
+   attach.append_array(by_kind.get("guest",{}).get(int(w.get("job_guest_id",-1)),[]))
+   if w.job_kind=="wash":attach.append_array(by_kind.get("dish",{}).get(int(w.get("job_dish_id",-1)),[]))
+   if w.job_kind=="floor":attach.append_array(by_kind.get("floor",{}).get(int(w.get("job_mess_id",-1)),[]))
+  elif n.kind=="guest":
+   attach.append_array(by_kind.get("dish",{}).get(int(n.parts[1].value.get("dish_id",-1)),[]))
+  for other in attach:
+   direct[at].append(other);direct[other].append(at)
+ var done=PackedByteArray();done.resize(nodes.size())
+ for at in nodes.size():
+  if done[at]:continue
+  var indices:Array=[at];var group:Array=[nodes[at]];var cursor=0;done[at]=1
+  while cursor<indices.size():
+   var next=[];var item:int=indices[cursor];cursor+=1
+   for id in refs[item]:
+    if not by_ref.has(id):continue
+    for ordinal in by_ref[id]:
+     if not done[ordinal]:done[ordinal]=1;next.append(ordinal)
+    by_ref.erase(id)
+   for ordinal in direct[item]:
+    if not done[ordinal]:done[ordinal]=1;next.append(ordinal)
+   next.sort();next.reverse()
+   for ordinal in next:indices.append(ordinal);group.append(nodes[ordinal])
+  groups.append(group)
+ return groups
 static func _floor(model,cell:Vector2i)->bool:
  return model.staff_floor_owned(cell) and model._walkable(cell)
 static func _point_clear(model,point:Vector2)->bool:
@@ -75,6 +117,77 @@ static func _usable(model,item:Dictionary,reachable:Dictionary)->bool:
  for at in faces:
   if not _floor(model,at) or not reachable.has(at) or model.edge_blocked(cell,at):return false
  return true
+# Transaction-local only. The validated shadow keeps layout, reachable
+# cells and catalog fixed. Accept may change guest seat links, so only
+# cached table sides need invalidation when their input actually changes.
+class ApplyGeometry:
+ extends RefCounted
+ var first_items:Dictionary={}
+ var floors:Dictionary={}
+ var clearances:Dictionary={}
+ var station_usable:Dictionary={}
+ var table_usable:Dictionary={}
+ var seats:Dictionary={}
+ var bounds:Array[Rect2]=[]
+ var openings
+ var radius_sq:float
+
+ func _init(model):
+  radius_sq=model.STAFF_PLACEMENT_RADIUS*model.STAFF_PLACEMENT_RADIUS
+  openings=model.WallCollision.new(model.OpeningGeometry.installed_hosts(model.built_walls),model.built_walls,model.wall_attachments)
+  for item in model.items:
+   var id=int(item.id)
+   if not first_items.has(id):first_items[id]=item
+   bounds.append(Rect2(model.furniture_bounds(item)))
+
+ func point_clear(point:Vector2)->bool:
+  if clearances.has(point):return clearances[point]
+  var clear=true
+  for rect in bounds:
+   if point.distance_squared_to(point.clamp(rect.position,rect.end))<radius_sq:
+    clear=false;break
+  if clear:clear=not openings.touches_body(point)
+  if clearances.size()<4096:clearances[point]=clear
+  return clear
+
+ func invalidate_moved_seats(group:Array,proposal:Dictionary):
+  for index in group.size():
+   if group[index].kind!="guest":continue
+   var prior:Dictionary=group[index].parts[0].value
+   var after:Dictionary=proposal.nodes[index].parts[0].value
+   if int(prior.table_id)==int(after.table_id) and int(prior.chair_id)==int(after.chair_id):continue
+   table_usable.clear()
+   return
+
+static func _apply_floor(model,cell:Vector2i,geometry:ApplyGeometry)->bool:
+ if geometry==null:return _floor(model,cell)
+ if not geometry.floors.has(cell):geometry.floors[cell]=_floor(model,cell)
+ return geometry.floors[cell]
+
+static func _apply_usable(model,item:Dictionary,reachable:Dictionary,geometry:ApplyGeometry)->bool:
+ if geometry==null or item.is_empty():return _usable(model,item,reachable)
+ var cache=geometry.table_usable if item.kind=="table" else geometry.station_usable
+ # Include literal kind and placement, rather than assuming all input item
+ # dictionaries are interchangeable just because their raw IDs are equal.
+ var key:Array=[item.kind,int(item.id),int(item.x),int(item.z),int(item.get("rot",0))]
+ if not cache.has(key):cache[key]=_usable(model,item,reachable)
+ return cache[key]
+
+static func _apply_pair_usable(model,group:Dictionary,reachable:Dictionary,geometry:ApplyGeometry)->bool:
+ if geometry==null:return _pair_usable(model,group,reachable)
+ var table_id=int(group.table_id);var seat_id=int(group.seat_id)
+ var table:Dictionary=geometry.first_items.get(table_id,{})
+ var seat:Dictionary=geometry.first_items.get(seat_id,{})
+ if table.is_empty() or seat.is_empty() or not _apply_usable(model,table,reachable,geometry):return false
+ # The stock negative-table route may consult current guests, so never
+ # reuse its egress result. Real validated dining pairs use positive IDs.
+ if table_id<0:return _pair_usable(model,group,reachable)
+ # IDs are model ints, not a 32-bit cell coordinate; retain the full pair.
+ var ids:Array=[table_id,seat_id]
+ if not geometry.seats.has(ids):
+  geometry.seats[ids]=not model.edge_blocked(Vector2i(table.x,table.z),Vector2i(seat.x,seat.z)) and not model.chair_egress_cells(seat_id,table_id,reachable).is_empty()
+ return geometry.seats[ids]
+
 static func _pair_usable(model,group:Dictionary,reachable:Dictionary)->bool:
  var table=model.get_item(int(group.table_id));var seat=model.get_item(int(group.seat_id))
  return not table.is_empty() and not seat.is_empty() and _usable(model,table,reachable) and not model.edge_blocked(Vector2i(table.x,table.z),Vector2i(seat.x,seat.z)) and not model.chair_egress_cells(int(seat.id),int(table.id),reachable).is_empty()
@@ -167,7 +280,7 @@ static func _turn_payment(model,old_hosts:Dictionary,proposed:Array)->Dictionary
   return {"ok":true,"index":node.id}
  return {"ok":true}
 
-static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,loads:Dictionary,reserved:Dictionary,reachable:Dictionary,only_survivors:bool)->Dictionary:
+static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,loads:Dictionary,reserved:Dictionary,reachable:Dictionary,only_survivors:bool,geometry:ApplyGeometry=null)->Dictionary:
  var mapping={};var required={};var need_load={}
  for node in group:
   for id in _refs(node):required[id]=true
@@ -188,7 +301,7 @@ static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,load
   candidates.sort_custom(func(a,b):return int(a.table_id)==int(guest.table_id) and int(b.table_id)!=int(guest.table_id))
   for pair in candidates:
    if only_survivors and (int(pair.table_id)!=int(guest.table_id) or int(pair.seat_id)!=int(guest.chair_id)):continue
-   if used.has(int(pair.table_id)) or used.has(int(pair.seat_id)) or (reserved.has(int(pair.table_id)) and not required.has(int(pair.table_id))) or (reserved.has(int(pair.seat_id)) and not required.has(int(pair.seat_id))) or int(pair.table_id) in mapping.values() or not _pair_usable(model,pair,reachable):continue
+   if used.has(int(pair.table_id)) or used.has(int(pair.seat_id)) or (reserved.has(int(pair.table_id)) and not required.has(int(pair.table_id))) or (reserved.has(int(pair.seat_id)) and not required.has(int(pair.seat_id))) or int(pair.table_id) in mapping.values() or not _apply_pair_usable(model,pair,reachable,geometry):continue
    choice=pair;break
   if choice.is_empty():return {"ok":false}
   mapping[int(guest.table_id)]=int(choice.table_id);mapping[int(guest.chair_id)]=int(choice.seat_id)
@@ -199,7 +312,7 @@ static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,load
   candidates.sort_custom(func(a,b):return int(a.id)==id and int(b.id)!=id)
   var chosen=-1
   for item in candidates:
-   if model.service_kind(item.kind)!=kind or (only_survivors and int(item.id)!=id) or not _usable(model,item,reachable):continue
+   if model.service_kind(item.kind)!=kind or (only_survivors and int(item.id)!=id) or not _apply_usable(model,item,reachable,geometry):continue
    if kind=="sink":
     var already=int(loads.get(int(item.id),0))-int(need_load.get(int(item.id),0))
     for old_id in mapping:
@@ -223,32 +336,36 @@ static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,load
   for kind in needs:
    var available=false
    for item in model.items:
-    if model.service_kind(item.kind)!=kind or not _usable(model,item,reachable):continue
+    if model.service_kind(item.kind)!=kind or not _apply_usable(model,item,reachable,geometry):continue
     var id=int(item.id)
     if kind!="register" and id not in mapping.values() and (used.has(id) or (reserved.has(id) and not required.has(id))):continue
     available=true;break
    if not available:return {"ok":false}
  var proposed=group.duplicate(true)
- for node in proposed:
+ for index in proposed.size():
+  var node=proposed[index]
   for part in node.parts:
    for field in part.fields:
     var id=int(part.value.get(field,-1))
     if mapping.has(id):part.value[field]=mapping[id]
   if node.kind=="guest":
-   var old=group.filter(func(n):return n.kind=="guest" and n.id==node.id)[0].parts[0].value
+   var old=group[index].parts[0].value if geometry!=null else group.filter(func(n):return n.kind=="guest" and n.id==node.id)[0].parts[0].value
    if not _guest_position(model,node.parts[0].value,old,old_hosts,reachable):return {"ok":false}
   elif node.kind=="floor":
-   if not _floor(model,node.parts[0].value.floor_cell) or not reachable.has(node.parts[0].value.floor_cell):return {"ok":false}
+   if not _apply_floor(model,node.parts[0].value.floor_cell,geometry) or not reachable.has(node.parts[0].value.floor_cell):return {"ok":false}
   elif node.kind=="staff":
    var worker=node.parts[0].value;var changed=false
-   if not _floor(model,Vector2i(worker.pos.floor())) or not reachable.has(Vector2i(worker.pos.floor())) or not _point_clear(model,worker.pos):
+   if not _apply_floor(model,Vector2i(worker.pos.floor()),geometry) or not reachable.has(Vector2i(worker.pos.floor())) or not (_point_clear(model,worker.pos) if geometry==null else geometry.point_clear(worker.pos)):
     var at=_nearest_floor(model,worker.pos,reachable)
     if not at.is_finite():return {"ok":false}
     worker.pos=at;changed=true
    for field in Hold.STAFF_FIELDS:
-    var old=group.filter(func(n):return n.kind=="staff" and n.id==node.id)[0].parts[0].value
+    var old=group[index].parts[0].value if geometry!=null else group.filter(func(n):return n.kind=="staff" and n.id==node.id)[0].parts[0].value
     var id=int(old.get(field,-1))
-    if id>=0 and Hold.descriptor(model.get_item(int(worker[field])))!=Hold.descriptor(old_hosts[id]):changed=true
+    if id>=0:
+     var item_id=int(worker[field])
+     var item=model.get_item(item_id) if geometry==null else geometry.first_items.get(item_id,{})
+     if Hold.descriptor(item)!=Hold.descriptor(old_hosts[id]):changed=true
    if changed or not _path_valid(model,worker):
     worker.path=[];worker.index=0;worker.destination=NONE;worker.table_face_id=-1;worker.table_face_cell=Vector2i(-1,-1)
  var payment=_turn_payment(model,old_hosts,proposed)
@@ -328,6 +445,11 @@ static func _split_dirty_seat_moves(model,original:Dictionary,prior_items:Array,
  return {"ok":true,"drafts":drafts}
 
 static func plan(model,prior_items:Array,snapshot:Dictionary)->Dictionary:
+ # Hold retries have no open decoration draft and use the original scan.
+ # Keep custom/derived model overrides on that same conservative path.
+ return _plan(model,prior_items,snapshot,model.decoration_session_active and model.get_script()==CafeModel)
+
+static func _plan(model,prior_items:Array,snapshot:Dictionary,indexed:bool)->Dictionary:
  var codec=Codec.new(model.workstation_roles());var original=_state(model,snapshot)
  var planned_moves=_split_dirty_seat_moves(model,original,prior_items,codec)
  if not planned_moves.ok:return {"ok":false,"error":"Before Apply: "+str(planned_moves.error)}
@@ -343,7 +465,11 @@ static func plan(model,prior_items:Array,snapshot:Dictionary)->Dictionary:
  var reachable=shadow._wall_reachable(shadow.built_walls,shadow.items,shadow.owned_parcels)
  if model.decoration_session_active:
   _release_untouched_blocked_sweeps(shadow,state.service,Hold.registry(snapshot),reachable)
- var nodes=_nodes(state);var groups=_groups(nodes);var hosts=Hold._map(projected.items,"id")
+ var nodes=_nodes(state)
+ var groups=_indexed_groups(nodes) if indexed else _groups(nodes)
+ var hosts=Hold._map(projected.items,"id")
+ # Construct only after old-layout validation/projection has succeeded.
+ var geometry:ApplyGeometry=ApplyGeometry.new(shadow) if indexed else null
  var turned=-1
  var used={};var loads={};var pending=[];var hold=Hold.empty();var reserved={}
  # Surviving bindings retain priority even when another host in their
@@ -358,8 +484,9 @@ static func plan(model,prior_items:Array,snapshot:Dictionary)->Dictionary:
  # All surviving components reserve first; later replacements cannot steal an
  # incumbent's table, plate host or workstation due to record ordering.
  for group in groups:
-  var proposal=_attempt(shadow,group,hosts,used,loads,reserved,reachable,true)
+  var proposal=_attempt(shadow,group,hosts,used,loads,reserved,reachable,true,geometry)
   if not proposal.ok:pending.append(group);continue
+  if geometry!=null:geometry.invalidate_moved_seats(group,proposal)
   _accept(group,proposal,used,loads,hosts)
   turned=proposal.payment.get("index",turned)
  for group in pending:
@@ -369,8 +496,9 @@ static func plan(model,prior_items:Array,snapshot:Dictionary)->Dictionary:
    return {"ok":false,"error":"Keep the moved chair and its service stations reachable"}
   # Non-draft transactions still use their existing relocation/hold rules.
 
-  var proposal=_attempt(shadow,group,hosts,used,loads,reserved,reachable,false)
+  var proposal=_attempt(shadow,group,hosts,used,loads,reserved,reachable,false,geometry)
   if proposal.ok:
+   if geometry!=null:geometry.invalidate_moved_seats(group,proposal)
    _accept(group,proposal,used,loads,hosts)
    turned=proposal.payment.get("index",turned)
   else:_hold_group(group,hosts,hold,Hold._map(shadow.items,"id"))

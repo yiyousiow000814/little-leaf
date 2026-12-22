@@ -13,6 +13,42 @@ func _initialize():run.call_deferred()
 func check(ok:bool,label:String):
  checks+=1
  if not ok:failures.append(label);printerr("FAIL ",label)
+# Compare complete validated proposals against the unchanged scan, not just
+# success flags or cell counts. Exercise the cold fallback on the same input.
+func checked_plan(model,prior:Array,snapshot:Dictionary)->Dictionary:
+ var current=[model.customers,model.items,model.coins,model.service_snapshot,model._decoration_baseline,prior,snapshot]
+ var before=current.duplicate(true)
+ var stock=Reconcile._plan(model,prior,snapshot,false)
+ var indexed=Reconcile._plan(model,prior,snapshot,true)
+ check(indexed==stock,"indexed Apply preserves the complete ordered proposal")
+ check(before==current,"both planners leave input records and draft untouched")
+ return indexed if model.decoration_session_active else stock
+
+func group_ordinals(groups:Array)->Array:
+ var result:Array=[]
+ for group in groups:
+  var ordinals:Array=[]
+  for node in group:ordinals.append(node.ordinal)
+  result.append(ordinals)
+ return result
+
+func check_indexed_groups():
+ var rng=RandomNumberGenerator.new();rng.seed=707003
+ var kinds=["guest","staff","dish","floor"]
+ for sample in 96:
+  var nodes:Array=[];var count=1+(sample*13)%94
+  for ordinal in count:
+   var kind:String=kinds[rng.randi_range(0,3)]
+   var id=rng.randi_range(1,2*count) if sample%6==0 else ordinal+1
+   var row={"a":rng.randi_range(-count,2*count),"b":rng.randi_range(-count,2*count),
+    "job_kind":["idle","wash","floor"][rng.randi_range(0,2)],"job_guest_id":rng.randi_range(-count,count+1),
+    "job_dish_id":rng.randi_range(-count,count+1),"job_mess_id":rng.randi_range(-count,count+1)}
+   var parts:Array=[{"value":row,"fields":["a","b"]}]
+   if kind=="guest":parts.append({"value":{"dish_id":rng.randi_range(-count,count+1)},"fields":[]})
+   nodes.append({"kind":kind,"id":id,"parts":parts,"ordinal":ordinal})
+  check(group_ordinals(Reconcile._groups(nodes))==group_ordinals(Reconcile._indexed_groups(nodes)),
+   "component roots and enqueue order for shared hosts/direct guest dish floor links "+str(sample))
+
 func checkpoint(game,name:String):
  if fixtures.has(name):return
  game.model.service_snapshot=game._service_save_snapshot()
@@ -48,7 +84,7 @@ func run_case(name:String,kind:String):
  var target=m.items.filter(func(item):return item.kind==kind)[0];var refund=m.logical_refund(int(target.id))
  check(sell(m,int(target.id)),name+" sells active "+kind)
  check(frozen(m)==baseline,name+" draft retains exact service")
- var draft=JSON.stringify([m.items,m.coins,m._decoration_baseline]);var plan=Reconcile.plan(m,prior,m.service_snapshot)
+ var draft=JSON.stringify([m.items,m.coins,m._decoration_baseline]);var plan=checked_plan(m,prior,m.service_snapshot)
  check(plan.ok,name+" constructs validated plan: "+str(plan.get("error","")))
  check(JSON.stringify([m.items,m.coins,m._decoration_baseline])==draft and frozen(m)==baseline,name+" planning is read-only")
  if not plan.ok:return
@@ -69,7 +105,7 @@ func run_case(name:String,kind:String):
  var planner=Plan.new();var product="table_set" if kind=="table" else kind
  var quote=planner.prepare(loaded,product,-1,int(target.rot),Vector2i(target.x,target.z),[],Plan.Context.DECORATE)
  check(quote.ok and planner.commit(loaded,quote),name+" buys compatible replacement")
- var resumed=Reconcile.plan(loaded,held_items,loaded.service_snapshot)
+ var resumed=checked_plan(loaded,held_items,loaded.service_snapshot)
  check(resumed.ok,name+" replacement reconciliation: "+str(resumed.get("error","")))
  if resumed.ok:
   check(not resumed.service.has("layout_hold") and resumed.data.version==(15 if kind in ["table","register"] else 17),name+" replacement releases holds and validates the ordinary client contract")
@@ -82,7 +118,7 @@ func run_store_case(name:String,kind:String):
  m.begin_decoration_session();var planner=Plan.new();var quote=planner.prepare_store(m,int(target.id))
  check(quote.ok and planner.commit(m,quote),name+" stores functional furniture")
  check(m.coins==wallet and m._next_item_id==next_id and m.customers==before.customers and m.service_snapshot==before.service,name+" Store changes no wallet, work or identities")
- var plan=Reconcile.plan(m,prior,m.service_snapshot)
+ var plan=checked_plan(m,prior,m.service_snapshot)
  check(plan.ok,name+" stored service reconciliation: "+str(plan.get("error","")))
  if not plan.ok:return
  check(plan.data.version==17 and plan.service.has("layout_hold"),name+" Storage and held service share17")
@@ -93,7 +129,7 @@ func run_store_case(name:String,kind:String):
  var product=preload("res://scripts/gameplay/cafe_storage.gd").kind_for(loaded,int(target.id))
  quote=planner.prepare(loaded,product,-1,int(target.rot),Vector2i(target.x,target.z),[],Plan.Context.DECORATE,Plan.Source.STORAGE,int(target.id))
  check(quote.ok and planner.commit(loaded,quote),name+" free restoration uses same functional ID")
- var resumed=Reconcile.plan(loaded,held_items,loaded.service_snapshot)
+ var resumed=checked_plan(loaded,held_items,loaded.service_snapshot)
  check(resumed.ok,name+" restored functional reconciliation: "+str(resumed.get("error","")))
  if resumed.ok:
   check(not resumed.service.has("layout_hold") and resumed.data.version==17,name+" original work resumes while Storage contract stays explicit")
@@ -126,7 +162,7 @@ func unusable_layout():
    if not m.is_floor_owned(Vector2i(x,z)) or not m.item_at(x,z).is_empty():continue
    var planner=Plan.new();var q=planner.prepare(m,"plant",-1,0,Vector2i(x,z),[],Plan.Context.DECORATE)
    if q.ok and planner.commit(m,q):count+=1
- var plan=Reconcile.plan(m,items,m.service_snapshot)
+ var plan=checked_plan(m,items,m.service_snapshot)
  check(count>20 and plan.ok,"geometrically valid unusable floor constructs hold plan: "+str(plan.get("error","")))
  if plan.ok:
   check(plan.service.layout_hold.staff.size()==m.service_snapshot.staff.size(),"no usable floor holds every worker")
@@ -138,7 +174,7 @@ func unusable_layout():
   var baseline_ids=items.map(func(item):return int(item.id))
   for item in m.items.duplicate():
    if int(item.id) not in baseline_ids:check(sell(m,int(item.id)),"clear one blocking furnishing")
-  var restored=Reconcile.plan(m,blocked,m.service_snapshot)
+  var restored=checked_plan(m,blocked,m.service_snapshot)
   check(restored.ok and not restored.service.has("layout_hold") and restored.data.version in [15,17],"compatible floor releases all original service and validates the ordinary client contract")
   if restored.ok:check_clock_identity(original,{"customers":restored.customers,"service":restored.service},"restored floor")
 func check_paused_move(game,carrying:bool):
@@ -199,7 +235,7 @@ func crossed_worker():
  var quote=planner.prepare_build(m,Plan.Action.WALL_PLACE,{"axis":"z","x":5,"z":6,"height":"full","material":"sage_panels"})
  check(not quote.ok and not planner.commit(m,quote),"interior wall refused even for paused workers")
  check(preload("res://tests/fixtures/legacy_partition.gd").install(m,"z",5,6),"legacy wall crossing a paused worker")
- var plan=Reconcile.plan(m,prior,m.service_snapshot)
+ var plan=checked_plan(m,prior,m.service_snapshot)
  check(plan.ok,"Apply repositions crossing worker instead of rejecting geometry: "+str(plan.get("error","")))
  if plan.ok:
   check(plan.service.staff[1].pos!=worker.pos,"only invalid worker position is rebuilt")
@@ -254,7 +290,7 @@ func check_departure_obstacle(game):
  m.service_snapshot=game._service_save_snapshot();m.begin_decoration_session()
  var planner=Plan.new();var quote=planner.prepare(m,"plant",-1,0,cell,[],Plan.Context.DECORATE)
  check(quote.ok and planner.commit(m,quote),"place a Plant on a future departure step")
- var plan=Reconcile.plan(m,prior,m.service_snapshot)
+ var plan=checked_plan(m,prior,m.service_snapshot)
  check(plan.ok,"keep the exit open around the Plant")
  if plan.ok:
   var next=plan.customers.filter(func(g):return g.id==guest.id)[0]
@@ -317,7 +353,7 @@ func check_register_turn():
  m.begin_decoration_session();var planner=Plan.new()
  var turn=planner.prepare(m,"register",int(register.id),posmod(int(register.rot)+2,4),cell,[],Plan.Context.DECORATE)
  check(turn.ok and planner.commit(m,turn),"turn the register during payment")
- var plan=Reconcile.plan(m,prior,m.service_snapshot)
+ var plan=checked_plan(m,prior,m.service_snapshot)
  check(plan.ok,"payment survives the register turn")
  if not plan.ok:return
  var moved=plan.customers.filter(func(g):return g.id==guest.id)[0]
@@ -372,7 +408,7 @@ func ordinary_layout_contract():
  var prior=model.items.duplicate(true);model.begin_decoration_session()
  var action=Plan.new();var quote=action.prepare_build(model,Plan.Action.WALL_REPLACE,{"key":"x:2:0","height":"half","material":"sage_panels"})
  check(quote.ok and action.commit(model,quote),"ordinary compatibility fixture confirms a one-tile wall replacement")
- var proposal=Reconcile.plan(model,prior,model.service_snapshot)
+ var proposal=checked_plan(model,prior,model.service_snapshot)
  check(proposal.ok and proposal.data.version==15 and not proposal.service.has("layout_hold"),"ordinary wall Apply retains the original complete client contract")
  if not proposal.ok:return
  publish_for_test(model,proposal)
@@ -382,7 +418,7 @@ func ordinary_layout_contract():
  var register=model.items.filter(func(item):return item.kind=="register")[0]
  check(sell(model,int(register.id)),"geometry-only fixture sells its register with no active visit")
  check(model.save_data().is_empty(),"original save contract still rejects the open unplaced-register layout")
- proposal=Reconcile.plan(model,prior,model.service_snapshot)
+ proposal=checked_plan(model,prior,model.service_snapshot)
  check(proposal.ok and proposal.data.version==16 and proposal.service.layout_hold.guests.is_empty(),"required geometry allowance retains the explicit new envelope even without held actors")
  if not proposal.ok:return
  publish_for_test(model,proposal)
@@ -397,7 +433,7 @@ func check_seat_approach(game):
  m.begin_decoration_session()
  var edit=Plan.new();var quote=edit.prepare(m,"plant",-1,0,Vector2i(7,6),[],Plan.Context.DECORATE)
  check(quote.ok and edit.commit(m,quote),"apply an unrelated Plant while the guest reaches their chair")
- var plan=Reconcile.plan(m,m._decoration_baseline.items,game._current_service_snapshot())
+ var plan=checked_plan(m,m._decoration_baseline.items,game._current_service_snapshot())
  check(plan.ok and plan.customers.size()==1 and not plan.service.has("layout_hold"),"keep the approaching guest active")
  if not plan.ok or plan.customers.size()!=1:return
  var after=plan.customers[0]
@@ -406,6 +442,7 @@ func check_seat_approach(game):
 
 func run():
  if not "saveguard" in OS.get_user_data_dir():quit(2);return
+ check_indexed_groups()
  var game=Fixture.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false)
  game.model.first_guest_pending=false;game.model._spawn_walkers(1)
  var checked_seat=false
