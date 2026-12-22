@@ -148,23 +148,31 @@ static func _move(visit:Dictionary,prefix:String,budget:float):
 # Derive pace from the route so loading mid-turn needs no velocity state.
 # Accelerate from the stop line. Keep the tighter turn below 60 degrees
 # per second and reach street speed as the wheels straighten.
-static func _departure_speed(p:Vector2,lane:Vector2,run:float)->float:
+const LAUNCH_DISTANCE=1.5
+static func _departure_speed(p:Vector2,lane:Vector2,run:float,dt:float)->float:
 	var radius=STEER_X-lane.x
 	var bend_speed=minf(2.52,radius*1.0)
 	var scale=1.+FORWARD_OFFSET/PULL_OUT if run<PULL_OUT else 1.
-	var launch=sqrt(clampf((YIELD_X-p.x)*scale/1.65,.01,1.))
+	var u=clampf((YIELD_X-p.x)*scale/LAUNCH_DISTANCE,0.,1.)
+	if u<1.:
+		# Cubic squared speed over ground distance. Its slope gives
+		# gentle initial acceleration, a stronger middle and zero at cruise.
+		var speed=bend_speed*sqrt(u*(.5+u*(2.-1.5*u)))
+		var acceleration=.5*bend_speed*bend_speed/LAUNCH_DISTANCE*(1.-u)*(.5+4.5*u)
+		return minf(bend_speed,speed+.5*acceleration*dt)/scale
 	var along=absf(p.y-AISLE_Z)
 	var accelerate_from=0. if lane==FAR_END else radius
-	return lerpf(bend_speed,CAR_SPEED,smoothstep(accelerate_from,radius+1.5,along))*launch/scale
+	return lerpf(bend_speed,CAR_SPEED,smoothstep(accelerate_from,radius+1.5,along))/scale
 
 static func _drive(visit:Dictionary,delta:float,gap_check:=Callable()):
 	var arriving=visit.phase=="car_arriving"
 	while delta>0. and not _settled(visit,"car_"):
 		var p:Vector2=visit.car_position
 		var segment=visit.car_index if arriving else 2-visit.car_index
+		var dt=minf(delta,.1)
 		var speed:float
 		if not arriving and segment<2 and p.x<=YIELD_X:
-			speed=_departure_speed(p,visit.car_route[2],BAY_X[visit.bay]-p.x)
+			speed=_departure_speed(p,visit.car_route[2],BAY_X[visit.bay]-p.x,dt)
 		elif segment==0:
 			speed=_approach_speed(absf(p.y-AISLE_Z))
 		elif segment==1:
@@ -186,7 +194,6 @@ static func _drive(visit:Dictionary,delta:float,gap_check:=Callable()):
 		else:
 			# Ease to a stop in the bay.
 			speed=BAY_SPEED*sqrt(clampf(absf(p.y-BAY_Z)/.7,.01,1.))
-		var dt=minf(delta,.1)
 		var distance=speed*dt
 		if not arriving and segment==2:
 			# End the gear change exactly on the aisle, even in the first bay.

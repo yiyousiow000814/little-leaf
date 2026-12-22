@@ -156,15 +156,26 @@ func departure_timing():
 				var v={"bay":bay,"phase":"car_departing","car_route":route,"car_index":1,
 					"car_heading":Vector2.LEFT,"car_position":Vector2(Parking.YIELD_X,Parking.AISLE_Z)}
 				var dt=1./hz
+				var previous=Neighborhood._wheel_travel(v)
+				var last_speed=0.
+				var gradual=true
 				var bend=0.
 				var finish=0.
 				for frame in range(8*hz):
 					Parking._drive(v,dt)
+					if frame<hz:
+						var travel=Neighborhood._wheel_travel(v)
+						var speed=(travel-previous)/dt
+						if frame==0:gradual=speed>0. and speed<.05
+						gradual=gradual and speed>last_speed and speed-last_speed<3.5*dt
+						previous=travel
+						last_speed=speed
 					var progress=Parking.exit_progress(v.car_position,route[2])
 					if progress>0. and bend==0.:bend=(frame+1)*dt
 					if progress>=1.:
 						finish=(frame+1)*dt
 						break
+				check(gradual and last_speed>(1.65 if far else 1.05),"start from rest and build speed smoothly through the first second")
 				check(bend>0. and bend<(2.6 if far else 3.1),"accelerate once clear to leave")
 				check(finish>bend and finish-bend<(3.1 if far else 1.7),"maintain pace around the exit arc")
 
