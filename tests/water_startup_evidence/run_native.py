@@ -62,6 +62,20 @@ def run(cmd, log, env, seconds):
         return subprocess.run(cmd, stdout=output, stderr=subprocess.STDOUT, env=env, timeout=seconds, check=False).returncode
 
 
+def run_graphical(cmd, capture_dir, env, seconds):
+    # The observer must see a genuinely empty frame directory at entry.
+    # Spool stdout/stderr next to it, then publish the complete or partial
+    # log in the usual artifact location only after the child has stopped.
+    with tempfile.TemporaryDirectory(prefix=".native-log-", dir=capture_dir.parent) as temp:
+        spool = Path(temp) / "native.log"
+        try:
+            return run(cmd, spool, env, seconds)
+        finally:
+            if spool.is_file():
+                # Same filesystem; create, never overwrite the receipt.
+                (capture_dir / "native.log").hardlink_to(spool)
+
+
 def sha(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream,"sha256").hexdigest()
@@ -123,12 +137,12 @@ def main():
             output.mkdir()
             env.update(LL_PROVIDER_OUTPUT=str(output))
             native_opts = [] if mode != "on" else ["--prepare-water-startup"]
-            rc = run(["xvfb-run","-a","-s","-screen 0 1600x1000x24",str(args.godot),
+            rc = run_graphical(["xvfb-run","-a","-s","-screen 0 1600x1000x24",str(args.godot),
                       "--display-driver","x11","--audio-driver","Dummy","--resolution","1360x880",
                       "--fixed-fps","60","--verbose","--path",str(project),
                       "--script","res://review_capture_startup_providers.gd","--",
                       "--visual-qa","--fresh-review","--skip-tutorial",*native_opts],
-                     output/"native.log",env,110)
+                               output,env,110)
             record(output/"source.json",dict(commit=revision,tree=stock_tree if control else candidate_tree,
                        production_blobs={} if control else actual,mode=mode,exit=rc,isolated_native_profile=True,
                        review_flag_used=mode=="on",observer_sha256=sha(OBSERVER),x11_packages=x11_packages,

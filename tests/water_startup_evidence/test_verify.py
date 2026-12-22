@@ -1,11 +1,16 @@
 """Artificial observations exercise refusal/parity checks only, never provide evidence."""
 import json
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+from run_native import run_graphical
 from verify import ARCHIVE, BASE, BASE_TREE, BOOTS, ENGINE, GROUP, LIFT, MODES, PHASES, PRODUCTION, review
 
 HEAD = "c"*40
@@ -102,6 +107,65 @@ class VerifierTests(unittest.TestCase):
         self.check("unequal independently decoded RGBA", pixel)
         self.check("blank native framebuffer",
                    lambda d: Image.new("RGBA",(1360,880),(0,0,0,255)).save(d/"on/turn1-station.png"))
+
+
+class RunnerLoggingTests(unittest.TestCase):
+    def test_real_child_starts_with_empty_capture_dir_and_preserves_both_exit_codes(self):
+        probe = """
+from pathlib import Path
+import os
+import sys
+capture = Path(os.environ["LL_PROVIDER_OUTPUT"])
+if list(capture.iterdir()):
+    raise SystemExit("capture directory had a preexisting file")
+print("verified empty before launch", flush=True)
+print("preserved stderr", file=sys.stderr, flush=True)
+raise SystemExit(int(sys.argv[1]))
+"""
+        for expected_exit in (0, 2):
+            with self.subTest(exit_code=expected_exit), tempfile.TemporaryDirectory() as case:
+                parent = Path(case)
+                capture = parent / "stock"
+                capture.mkdir()
+                env = {**os.environ, "LL_PROVIDER_OUTPUT": str(capture)}
+                rc = run_graphical([sys.executable, "-c", probe, str(expected_exit)], capture, env, 10)
+                self.assertEqual(rc, expected_exit)
+                self.assertEqual(set(parent.iterdir()), {capture})
+                self.assertEqual({file.name for file in capture.iterdir()}, {"native.log"})
+                self.assertEqual((capture/"native.log").read_text(), "verified empty before launch\npreserved stderr\n")
+
+    def test_timeout_preserves_partial_log_and_still_fails(self):
+        def interrupt(cmd, log, env, seconds):
+            self.assertEqual(list(capture.iterdir()), [])
+            log.write_text("partial child output\n")
+            raise subprocess.TimeoutExpired(cmd, seconds)
+
+        with tempfile.TemporaryDirectory() as case:
+            parent = Path(case)
+            capture = parent / "stock"
+            capture.mkdir()
+            with mock.patch("run_native.run", side_effect=interrupt):
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    run_graphical(["synthetic-child"], capture, {}, 10)
+            self.assertEqual(set(parent.iterdir()), {capture})
+            self.assertEqual((capture/"native.log").read_text(), "partial child output\n")
+
+
+    def test_refuses_to_overwrite_an_unexpected_receipt(self):
+        with tempfile.TemporaryDirectory() as case:
+            capture = Path(case) / "stock"
+            capture.mkdir()
+            unexpected = capture / "native.log"
+            unexpected.write_text("unexpected preexisting receipt")
+
+            def complete(cmd, log, env, seconds):
+                log.write_text("new child output")
+                return 0
+
+            with mock.patch("run_native.run", side_effect=complete):
+                with self.assertRaises(FileExistsError):
+                    run_graphical(["synthetic-child"], capture, {}, 10)
+            self.assertEqual(unexpected.read_text(), "unexpected preexisting receipt")
 
 
 if __name__ == "__main__":
