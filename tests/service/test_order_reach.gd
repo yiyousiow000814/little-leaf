@@ -16,6 +16,25 @@ class AvailableCountedFixture extends Fixture:
  func _work_route_length(staff:Dictionary,staff_index:int,from:Vector2i,cell:Vector2i,frame_claims:Dictionary={})->int:
   starts.append(from)
   return super._work_route_length(staff,staff_index,from,cell,frame_claims)
+func check_json_guest_keeps_live_order_index():
+ var g=fixture()
+ var guest:Dictionary=g.model.customers[0]
+ # JSON in a real save decodes the diner ID as a numeric Variant, whereas the
+ # derived query indexes validated IDs as integers. Keep identity testing too.
+ guest.id=JSON.parse_string('{"id":201}').id
+ check(typeof(guest.id)==TYPE_FLOAT,"fixture uses the JSON-decoded diner ID type")
+ g.model.routing_enabled=true;g.model.begin_routing()
+ g._sweep=g.StaffSweep.new();g._prepare_work_plans()
+ var first:Dictionary=g._order_geometry()
+ check(not first.is_empty() and is_same(first,g._order_geometry()),"unchanged JSON diner reuses the existing order seat index")
+ var replacement=guest.duplicate(true)
+ g.model.customers[0]=replacement
+ var replaced:Dictionary=g._order_geometry()
+ check(not is_same(first,replaced) and is_same(replaced.active.get(201),replacement),"same ID with a new live record rebuilds the index")
+ check(g.model.order_rear_cell(g.model.get_item(101),guest,replaced)==INVALID,"obsolete same-numbered diner never owns the rear face")
+ replacement.chair_id=103
+ check(not is_same(replaced,g._order_geometry()),"changing a chair still rebuilds the query")
+ g._sweep=null;g.model.end_routing();cleanup(g)
 func check_live_route_reuse():
  var g=AvailableCountedFixture.new();g.setup();pin_order(g)
  var s=g.staff_states[0];var from=Vector2i(s.pos.floor());var alternate=from+Vector2i.LEFT
@@ -74,6 +93,7 @@ func pin_order(g):
  var s=g.staff_states[0]
  s.job_kind="order";s.job_guest_id=201;s.job_token=g.service_guests[201].token;s.station_id=101
 func run():
+ check_json_guest_keeps_live_order_index()
  check_live_route_reuse()
  equal_route_tie_uses_existing_order()
  retained_ordinary_face_checks_live_constraints()
