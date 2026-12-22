@@ -13,6 +13,7 @@ if __name__ == "__main__":
 from release.release_metadata import version, projected_metadata
 from build.optimize_web_present import optimize_presentation
 from build.bound_web_gl_handles import bound_web_gl_handles
+from build.owned_web_pack import adopt_web_boot_pack
 from qualification.artifacts import sha256
 from build.project_layout import PRODUCTION_FILES, resource_name, source_path
 
@@ -169,6 +170,12 @@ def main():
         raise RuntimeError("Invalid Web binary headers")
     presentation_optimization = optimize_presentation(web / "index.js")
     webgl_handle_retention = bound_web_gl_handles(web / "index.js")
+    owned_boot_pack = adopt_web_boot_pack(web / "index.js")
+    # Exercise the exact transformed launcher; the existing Play job separately runs
+    # the whole export unchanged in Chrome. Never install this fixture into public/.
+    with (evidence / "pack-handoff-protocol.json").open("w", encoding="utf-8") as out_log:
+        subprocess.run(["node", str(ROOT / "tests/tooling/web_pack_handoff.js"),
+                        str(web / "index.js")], check=True, timeout=30, stdout=out_log)
     manifest = {
         "schema_version": 1, "version": release_version, "tag": args.tag,
         "source_commit": source_sha, "source_tree": source_tree, "godot": engine_version,
@@ -183,6 +190,7 @@ def main():
         "distribution_notices": notices,
         "presentation_optimization": presentation_optimization,
         "webgl_handle_retention": webgl_handle_retention,
+        "owned_boot_pack": owned_boot_pack,
         "files": {p.name: {"sha256": sha256(p), "bytes": p.stat().st_size}
                   for p in sorted(web.iterdir()) if p.is_file()},
     }
