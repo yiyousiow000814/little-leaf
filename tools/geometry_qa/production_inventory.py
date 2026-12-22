@@ -156,14 +156,14 @@ WATER_CABINET_PACKS = {
 
 # Current lightweight cast and Blender bindings. Retain earlier cohorts for
 # historical snapshots, but never accept a mixture of their scripts.
-LIVE_REVISION = "fa48603261de84e980890d472a2864ae800d8a3c"
+LIVE_REVISION = "d5cfa565c16322f7efee1c186fda8d7eccfec148"
 CAST = RENDERING + "live_cast.gd"
 RIG = RENDERING + "cast_rig.gd"
 MOTION = RENDERING + "cast_motion.gd"
 ATLAS = RENDERING + "furniture_static_atlas.gd"
 HD = RENDERING + "kitchen_hd.gd"
 LIVE_BLOBS = {
-    RENDERING + "cafe_car_geometry.gd": "937564bc845e212ef2ec1aa0cab2ce0e958f1a8c",
+    RENDERING + "cafe_car_geometry.gd": "317b15cd3f79e2f44abdd324b4629a9057496be6",
     RENDERING + "car_frames.gd": "04fbd00ba47adba08dea5ea974e3b2e7848a946b",
     # #522 uses the Willow bake, shared berth dimensions and two shelter layers.
     SHELTER: "75e3f4e13c5c796b82e8660bd96ff92558c4a3f7",
