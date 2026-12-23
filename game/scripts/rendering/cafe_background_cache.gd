@@ -287,15 +287,15 @@ var tile_rect := Rect2()
 var baked_frame := -1
 var cached_floor := false
 
-# The review profile can keep an exact, viewport-sized copy at the settled
+# Reuse the captured projection after the opening lands at the settled
 # camera. A camera move, zoom, edit or resize returns to live rendering.
-var settled_review := false
+var settled := false
 
-func prepare_opening(owner, settled := false):
+func prepare_opening(owner):
 	if "--live-ground-review" in OS.get_cmdline_user_args():return
 	var size := Vector2i(owner.get_viewport().get_visible_rect().size)
-	settled_review = settled
-	top_padding = 0 if settled else ceili(size.y * 1.16) + 2
+	settled = false
+	top_padding = ceili(size.y * 1.16) + 2
 	if size.x <= 0 or size.y <= 0 or size.x > 4096 or size.y+top_padding > 4096 or size.x*(2*size.y+top_padding)>8000000:return
 	terrain = _layer(owner, Vector2i(size.x,size.y+top_padding),false)
 	band_size = size
@@ -342,8 +342,8 @@ func _opening(artist,size:Vector2,offset:Vector2,scale:float):
 	if not bake_key.is_empty() and base.distance_to(bake_key[1])<.001:
 		base = bake_key[1]
 	var key = [rebuilds,base,scale,ground.floor_rebuilds]
-	var invalidated = settled_review and not bake_key.is_empty() and key!=bake_key
-	if band_size!=Vector2i(size) or invalidated or (not settled_review and not intro.preparing and not intro.web_active):
+	var invalidated = settled and not bake_key.is_empty() and key!=bake_key
+	if band_size!=Vector2i(size) or invalidated or (not settled and not intro.preparing and not intro.web_active):
 		end_opening(artist)
 		return
 	if key!=bake_key:

@@ -142,12 +142,44 @@ function harness(html, options = {}) {
       check(events.join(',')===(type==='missing'?'sky,size,pin,tick':'hide,sky,size,pin,tick') && scene.playing && scene.start===null,'cluster retired before first intro paint without a layout read or clone');
     }
     const style={};let paints=0;
-    const scene={playing:true,start:null,raf:0,blended:false,innerWidth,innerHeight,h:innerHeight,boot:{isConnected:false},title:{style:{}},welcome:{style:{}},sky:{style:{}},layer:null,game:{style},renderer:null,
-      presentBlend:()=>false,scenery(){},flight(){paints++;},requestAnimationFrame:()=>1};
+    const scene={playing:true,start:null,raf:0,innerWidth,innerHeight,h:innerHeight,boot:{isConnected:false},title:{style:{}},welcome:{style:{}},sky:{style:{}},game:{style},
+      scenery(){},flight(){paints++;},requestAnimationFrame:()=>1};
     vm.runInNewContext(smooth+tick+';tick(0);tick(1460);tick(2010);',scene);
     check(Math.abs(scene.welcome.style.opacity-.5)<1e-6 && scene.title.style.opacity===scene.welcome.style.opacity && paints===3,'actual title fade midpoint: no track is needed');
     vm.runInNewContext('tick(2561);',scene);
     check(scene.welcome.style.display==='none' && scene.title.style.display==='none' && paints===4,'leaf flight continues after original title fade');
+  }
+  // Exercise the full live entry. A late or rejected atlas must leave the
+  // original loading sky intact until the engine draws its fallback cover.
+  const index=fs.readFileSync(path.join(root,'platform/web/leaf/atlas.json'),'utf8');
+  for(const mode of ['live','late','rejected','bad-index']){
+    const pending=deferred(), calls=[];
+    const pen=new Proxy({}, {get:(_,key)=>()=>{if(key==='drawImage')calls.push('paint');}});
+    const make=()=>({...element(''),style:{},isConnected:true,append(){},prepend(){calls.push('sky');},
+      remove(){this.isConnected=false;},getContext:()=>pen});
+    const dom={canvas:make(),status:make(),'status-loading':make(),'status-splash':{decode:()=>Promise.resolve()}};
+    dom.status.openingSky={sky:make(),blue:make(),clouds:[{e:make(),w:80,x:300,y:400,d:1}]};
+    const scene={document:{body:make(),createElement:make,getElementById:id=>dom[id]},
+      innerWidth:1360,innerHeight:880,window:{},Image:class{decode(){return pending.promise;}removeAttribute(){}},
+      getComputedStyle:()=>({transform:'none'}),cancelAnimationFrame(){},requestAnimationFrame(fn){scene.tick=fn;return 1;}};
+    vm.runInNewContext(entry,scene);
+    const motion=scene.window.LittleLeafMotion;
+    motion.prepare('',mode==='bad-index'?'invalid':index);
+    if(mode==='live')pending.resolve();
+    if(mode==='rejected')pending.reject(Error('unsupported image'));
+    await flush();
+    if(mode==='live'){
+      dom.status.isConnected=false;
+      check(motion.begin(.5,.1,.001,.001)&&calls.includes('sky'),'live entry takes the original sky');
+      scene.tick(0);scene.tick(3250);
+      check(dom.canvas.style.transform.startsWith('matrix3d('),'camera projects the live game surface');
+      scene.tick(4900);
+      check(dom.canvas.style.transform==='' && calls.filter(c=>c==='paint').length>1,'leaf continues over the settled game');
+    }else{
+      check(!motion.begin(.5,.1,.001,.001)&&!dom['status-loading'].hidden&&!calls.length,'unavailable artwork keeps the original loading cover');
+    }
+    motion.stop();pending.resolve();await flush();
+    check(!scene.window.LittleLeafMotion && !motion.begin(.5,.1,.001,.001),'stopped flight cannot be resurrected by a late decode');
   }
   check(!entry.includes('leaf-loading-fade-track'),'intro cannot recreate a ghost track');
   for(const name of ['little_leaf_shell.html','little_leaf_crazygames_shell.html']){
