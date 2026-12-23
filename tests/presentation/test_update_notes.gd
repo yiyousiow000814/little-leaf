@@ -31,7 +31,17 @@ func load_fixture(document:Variant):
  for record in ui.themed_popups.duplicate():
   if record.panel==notes.panel:ui.themed_popups.erase(record)
  notes.panel.free();notes.panel=null;notes.session_seen_version=""
+ # A released list is attached once. Reparenting a populated list inside the
+ # live tree can re-enter every bullet without changing the final screenshot.
+ var row_entries={}
+ var on_row_added=func(node:Node):
+  if node is Label and node.text=="•" and is_instance_valid(notes.body) and notes.body.is_ancestor_of(node):
+   var id=node.get_instance_id();row_entries[id]=int(row_entries.get(id,0))+1
+ node_added.connect(on_row_added)
  notes.setup(FIXTURE)
+ node_added.disconnect(on_row_added)
+ var bullet_count=words(notes.body).count("•")
+ check(row_entries.size()==bullet_count and row_entries.values().count(1)==bullet_count,"Each release bullet enters the live tree once")
  await settle()
 func run():
  var document=JSON.parse_string(FileAccess.get_file_as_string(Notes.DATA_PATH))

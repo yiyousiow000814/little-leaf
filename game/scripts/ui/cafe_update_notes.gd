@@ -46,6 +46,9 @@ func setup(data_path:String=DATA_PATH):
  var heading=_label("Update Notes",22);header.add_child(heading)
  close_button=game.button("X",_back_to_help);close_button.name="CloseUpdates";close_button.accessibility_name="Close Updates";close_button.tooltip_text="Close Updates"
  close_button.custom_minimum_size=Vector2(44,44);header.add_child(close_button)
+ # Assemble the final scroll hierarchy before adding the release rows.
+ compact.hud.theme_panel(panel,true,compact.INFORMATION_PANEL_PADDING)
+ compact._wrap_themed_popup(panel,PANEL_WIDTH,header)
  if current_version()!="":
   var current=cumulative_family(release)
   body.add_child(_label(current_version(),18))
@@ -60,9 +63,8 @@ func setup(data_path:String=DATA_PATH):
  back_button.custom_minimum_size=Vector2(0,44)
  back_button.accessibility_name="Back to Quick Help"
  body.add_child(back_button)
- compact.hud.theme_panel(panel,true,compact.INFORMATION_PANEL_PADDING)
- compact.hud.theme_panel_contents(panel)
- compact._wrap_themed_popup(panel,PANEL_WIDTH,header)
+ compact.hud.theme_panel_contents(header)
+ compact.hud.theme_panel_contents(body)
  scroll=body.get_parent() as ScrollContainer
  scroll.focus_mode=Control.FOCUS_ALL
  scroll.accessibility_name="Update Notes"
