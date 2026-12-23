@@ -7,8 +7,10 @@ import hashlib
 from pathlib import Path
 
 INPUT = "cabf68a1a67bf83f1aec4570fe0bd31d3f416efa6a79f02bba192adc409cda26"
-OUTPUT = "5abe120f7bbdf6f3090fe8b29b9e95ea8e5015bd0630c3d69785b342bc603d40"
-PATCH_ID = "godot-web-owned-boot-pack-v1"
+V1_OUTPUT = "5abe120f7bbdf6f3090fe8b29b9e95ea8e5015bd0630c3d69785b342bc603d40"
+V2_OUTER_OUTPUT = "2c2f249e48a0485d5a6a3b6a2c9cc6f1a09f7faabca4fad016d1de68d7e6d962"
+OUTPUT = "f336c31dc3ac0e61737d599d65aaf9e764a1bc94165c864b152f36487bbe7444"
+PATCH_ID = "godot-web-owned-boot-pack-v2-error-forward-complete"
 
 # Mark complete, same-name, length-checked 200 responses from the private startGame
 # call only. Consume the flag once; explicit buffers, retries that fail, redirects
@@ -52,6 +54,30 @@ REPLACEMENTS = (
      b'if(buffer.byteLength!==length)throw Error("Main package transfer did not preserve its data")}'
      b'}FS.writeFile(path,new Uint8Array(buffer))}};var GodotOS='),
 )
+# Reviewed successor of the original exact v1 launcher.
+SUCCESSOR_REPLACEMENTS = (
+    (b'onloadprogress(reader, controller).then(function () {\n\t\t\t\t\tcontroller.close();\n\t\t\t\t});',
+     b'onloadprogress(reader, controller).then(function () {\n\t\t\t\t\tcontroller.close();\n\t\t\t\t}, function (error) {\n\t\t\t\t\tcontroller.error(error);\n\t\t\t\t});'),
+    (b'\t\t\t\t\t\tpromise.then(function (response) {',
+     b'\t\t\t\t\t\t// Some supported toolchains use thenables. Keep the existing success\n\t\t\t\t\t\t// sequence and forward both rejected inputs and synchronous callback errors.\n\t\t\t\t\t\tfunction forward(step) {\n\t\t\t\t\t\t\treturn function (value) {\n\t\t\t\t\t\t\t\ttry { step(value); } catch (error) { reject(error); }\n\t\t\t\t\t\t\t};\n\t\t\t\t\t\t}\n\t\t\t\t\t\tpromise.then(forward(function (response) {'),
+    (b'Godot(me.config.getModuleConfig(loadPath, cloned)).then(function (module) {',
+     b'Godot(me.config.getModuleConfig(loadPath, cloned)).then(forward(function (module) {'),
+    (b"module['initFS'](paths).then(function (err) {",
+     b"module['initFS'](paths).then(forward(function (err) {"),
+    (b'\t\t\t\t\t\t\t\t\tresolve();\n\t\t\t\t\t\t\t\t});\n\t\t\t\t\t\t\t});\n\t\t\t\t\t\t});',
+     b'\t\t\t\t\t\t\t\t\tresolve();\n\t\t\t\t\t\t\t\t}), reject);\n\t\t\t\t\t\t\t}), reject);\n\t\t\t\t\t\t}), reject);'),
+)
+
+# Godot's asynchronous instantiateWasm callback returns its chain, and the
+# exact generated Emscripten wrapper forwards failure without changing callback
+# success or legacy callback-only custom instantiators.
+CALLBACK_REPLACEMENTS = (
+    (b'Module["instantiateWasm"](info,(inst,mod)=>{resolve(receiveInstance(inst,mod))})',
+     b'const pending=Module["instantiateWasm"](info,(inst,mod)=>{resolve(receiveInstance(inst,mod))});if(pending&&typeof pending.then==="function"){pending.then(undefined,reject)}'),
+    (b"\t\t\t\tif (typeof (WebAssembly.instantiateStreaming) !== 'undefined') {\n\t\t\t\t\tWebAssembly.instantiateStreaming(Promise.resolve(r), imports).then(done);\n\t\t\t\t} else {\n\t\t\t\t\tr.arrayBuffer().then(function (buffer) {\n\t\t\t\t\t\tWebAssembly.instantiate(buffer, imports).then(done);\n\t\t\t\t\t});\n\t\t\t\t}\n\t\t\t\tr = null;\n\t\t\t\treturn {};",
+     b"\t\t\t\tlet pending;\n\t\t\t\tif (typeof (WebAssembly.instantiateStreaming) !== 'undefined') {\n\t\t\t\t\tpending = WebAssembly.instantiateStreaming(Promise.resolve(r), imports).then(done);\n\t\t\t\t} else {\n\t\t\t\t\tpending = r.arrayBuffer().then(function (buffer) {\n\t\t\t\t\t\treturn WebAssembly.instantiate(buffer, imports);\n\t\t\t\t\t}).then(done);\n\t\t\t\t}\n\t\t\t\tr = null;\n\t\t\t\treturn pending;"),
+)
+
 def adopt_web_boot_pack(runtime: Path) -> dict:
     # Fail the build on an unfamiliar generator. Stock fallback is a *runtime*
     # compatibility choice on a known export, never a false successful build.
@@ -63,7 +89,19 @@ def adopt_web_boot_pack(runtime: Path) -> dict:
         if result.count(old) != 1:
             raise ValueError("Ambiguous boot-package transform anchor")
         result = result.replace(old, new, 1)
+    if hashlib.sha256(result).hexdigest() != V1_OUTPUT:
+        raise ValueError("Unexpected boot-package v1 transform postimage")
+    for old, new in SUCCESSOR_REPLACEMENTS:
+        if result.count(old) != 1:
+            raise ValueError("Ambiguous boot-package successor anchor")
+        result = result.replace(old, new, 1)
+    if hashlib.sha256(result).hexdigest() != V2_OUTER_OUTPUT:
+        raise ValueError("Unexpected boot-package outer error postimage")
+    for old, new in CALLBACK_REPLACEMENTS:
+        if result.count(old) != 1:
+            raise ValueError("Ambiguous WebAssembly callback anchor")
+        result = result.replace(old, new, 1)
     if hashlib.sha256(result).hexdigest() != OUTPUT:
-        raise ValueError("Unexpected boot-package transform postimage")
+        raise ValueError("Unexpected boot-package successor postimage")
     runtime.write_bytes(result)
     return {"id": PATCH_ID, "file": runtime.name, "input_sha256": INPUT, "output_sha256": OUTPUT}

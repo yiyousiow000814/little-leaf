@@ -1,13 +1,16 @@
 'use strict';
 // Run by the ordinary Web exporter on its exact postprocessed JS. Synthetic
-// responses, genuine Preloader/startGame/MEMFS; no network, Wasm, player or timing.
+// responses, genuine Preloader/startGame/MEMFS and bounded V8 Wasm fixtures.
+// No browser, network, player data or performance claims.
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync(process.argv[2], 'utf8');
 const digest = crypto.createHash('sha256').update(source).digest('hex');
-assert.equal(digest, '5abe120f7bbdf6f3090fe8b29b9e95ea8e5015bd0630c3d69785b342bc603d40');
+const historical = process.argv.slice(3).join(' ') === '--historical-v1';
+assert(process.argv.length === 3 || (process.argv.length === 4 && historical), 'Unknown launcher test mode');
+assert.equal(digest, historical ? '5abe120f7bbdf6f3090fe8b29b9e95ea8e5015bd0630c3d69785b342bc603d40' : 'f336c31dc3ac0e61737d599d65aaf9e764a1bc94165c864b152f36487bbe7444');
 
 function objectDefinition(name) {
   // Minified object boundaries are generator-specific; the full digest above is mandatory.
@@ -107,5 +110,11 @@ async function checkCase(name, canMove) {
     if (descriptor) Object.defineProperty(ArrayBuffer.prototype,'transfer',descriptor);
     else delete ArrayBuffer.prototype.transfer;
   }
-  console.log(JSON.stringify({status:'passed',export_js_sha256:digest,cases:cases.length,capability_modes:Object.keys(modes),scope:'Node loader protocol; no browser or timing'}));
+  let successorChecks = 0;
+  if (!historical) {
+    const successor = require('./web_pack_loader_successor.js');
+    successorChecks += await successor.errorForwardChecks(source);
+    successorChecks += await successor.instantiateCallbackChecks(source);
+  }
+  console.log(JSON.stringify({status:'passed',export_js_sha256:digest,cases:cases.length,capability_modes:Object.keys(modes),successor_checks:successorChecks,scope:'Node loader protocol; no browser or timing'}));
 })().catch(e=>{console.error(e);process.exitCode=1;});
