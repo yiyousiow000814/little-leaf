@@ -11,12 +11,12 @@ function observe() {
     const title=label.textContent, stage=titles[title]; if (!stage) return null;
     const p=document.getElementById('status-progress'), info=document.getElementById('status-detail'); if (!p || !info || p.hidden) return null;
     const detail=info.textContent;
-    const amt='[0-9]{1,12}(?:\\.[0-9])? (?:B|KiB|MiB)';
+    const amt='[0-9]{1,12}(?:\\.[0-9])? (?:B|KB|MB|GB)';
     const allowed=['','Waiting for the first scene to draw.','Fallback artwork in use · Waiting for the first scene to draw.','Waiting for game files.'];
     if (!allowed.includes(detail) && !new RegExp('^'+amt+'(?: received| of '+amt+')$').test(detail)
          && !/^(?:Rechecking artwork: )?\d{1,4} of \d{1,4} groups ready(?: · Fallback artwork in use\.)?$/.test(detail)) return null;
     const determinate=p.hasAttribute('value');
-    const measured=stage==='files' && /(?: B| KiB| MiB)(?: received| of )/.test(detail);
+    const measured=stage==='files' && /(?: B| KB| MB| GB)(?: received| of )/.test(detail);
     return {stage:measured?'transfer':stage,title,detail,progress:determinate?[p.value,p.max]:null};
   }
   if (status) return null;

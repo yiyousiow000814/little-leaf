@@ -91,11 +91,18 @@ function harness(html, options = {}) {
     {
       const h = harness(html);
       h.start(); await flush();
-      const bytes = mib => Math.round(mib * 1024 * 1024);
-      h.engine.options.onProgress(bytes(28.2), bytes(854.7));
-      check(h.dom['status-label'].textContent === 'Loading game files…' && h.dom['status-detail'].textContent === '28.2 MiB of 854.7 MiB', 'current download matches the player-facing report');
-      h.engine.options.onProgress(bytes(854.7), bytes(854.7));
-      check(h.dom['status-detail'].textContent === '854.7 MiB received' && !('value' in h.dom['status-progress']) && !h.dom.status.removals, 'received bytes do not assert engine readiness');
+      const total = 896226082, bar = h.dom['status-progress'];
+      for (const [count, expected] of [[999, '999 B'], [1000, '1.0 KB'], [1500, '1.5 KB'], [1e6, '1.0 MB'], [29569843, '29.6 MB']]) {
+        h.engine.options.onProgress(count, total);
+        check(h.dom['status-detail'].textContent === expected+' of 896.2 MB' && bar.value === count && bar.max === total, 'decimal size uses exact callback bytes');
+      }
+      check(h.dom['status-label'].textContent === 'Loading game files…' && h.dom['status-detail'].textContent === '29.6 MB of 896.2 MB', 'current download matches the player-facing report');
+      h.engine.options.onProgress(total, total);
+      check(h.dom['status-detail'].textContent === '896.2 MB received' && !('value' in h.dom['status-progress']) && !h.dom.status.removals, 'received bytes do not assert engine readiness');
+      h.engine.options.onProgress(1e9,0);
+      check(h.dom['status-detail'].textContent === '1.0 GB received' && !('value' in bar), 'unreported total has no percentage');
+      h.engine.options.onProgress(1250000000,2e9);
+      check(h.dom['status-detail'].textContent === '1.3 GB received' && !('value' in bar), 'changing total still shows received decimal units only');
       h.boot.engineReady();
       check(h.timers.size === 1 && [...h.timers.values()][0].ms === 45000, 'stalled first frame has diagnostic, not a timed reveal');
       h.document.visibilityState = 'hidden'; h.document.listeners.visibilitychange(); check(h.timers.size === 0, 'hidden tab does not time out');

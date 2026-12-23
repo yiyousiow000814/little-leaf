@@ -581,12 +581,15 @@ async function checkLoadingObserver() {
   const {watch,observe,match,validFrame}=require('./loading_visual_observer');
   const {EventEmitter}=require('node:events');
   const doc=global.document, win=global.window, top=global.top, loc=global.location;
-  let title='Loading game files…',detail='1.0 MiB of 2.0 MiB',status={dataset:{mode:'progress'}},leaf=null;
+  let title='Loading game files…',detail='1.0 MB of 2.0 MB',status={dataset:{mode:'progress'}},leaf=null;
   try {
     global.window=global.top={};global.location={hostname:'127.0.0.1',pathname:'/index.html',search:'',hash:''};
     global.document={getElementById:id=>({status,'status-label':{textContent:title},'status-detail':{textContent:detail},'status-progress':{hasAttribute:()=>true,value:123,max:140}}[id]),querySelector:()=>leaf};
     const before=observe();assert.deepEqual(before,{stage:'transfer',title,detail,progress:[123,140]});
-    assert(match(before,observe()));title='Preparing café artwork…';detail='1 of 2 groups ready';assert.equal(observe().stage,'artwork');assert(!match(before,observe()));
+    assert(match(before,observe()));
+    for (const size of ['999 B', '1.0 KB', '1.3 GB']) {detail=size+' received';assert.equal(observe().stage,'transfer');}
+    detail='1.0 MiB received';assert.equal(observe(),null);
+    title='Preparing café artwork…';detail='1 of 2 groups ready';assert.equal(observe().stage,'artwork');assert(!match(before,observe()));
     status.dataset.mode='notice';assert.equal(observe(),null);status.dataset.mode='progress';
     detail='1 of 2 groups ready · Fallback artwork in use.';assert.equal(observe().stage,'artwork');
     detail='private profile';assert.equal(observe(),null);detail='Next: prepare artwork.';assert.equal(observe(),null);
@@ -618,7 +621,7 @@ async function checkLoadingObserver() {
           assert.equal(capture.report.frames.transfer.sha256,hash(png));
         } else assert.deepEqual(fs.readdirSync(directory),[]);
       }
-      assert(match(before,{...before,detail:'1.1 MiB of 2.0 MiB',progress:[124,140]}));
+      assert(match(before,{...before,detail:'1.1 MB of 2.0 MB',progress:[124,140]}));
       assert(!match(before,{stage:'files',title:'Loading game files…'}));
       assert.throws(()=>watch({page,origin,output:directory,route:'private/path'}));
     } finally {fs.rmSync(directory,{recursive:true,force:true});}

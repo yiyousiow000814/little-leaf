@@ -252,7 +252,7 @@ const _present = (() => {
       }
       return true;
     }
-    const amount = n => n < 1024 ? n+' B' : n < 1048576 ? (n/1024).toFixed(1)+' KiB' : (n/1048576).toFixed(1)+' MiB';
+    const amount = n => n < 1000 ? n+' B' : n < 1e6 ? (n/1e3).toFixed(1)+' KB' : n < 1e9 ? (n/1e6).toFixed(1)+' MB' : (n/1e9).toFixed(1)+' GB';
     return Object.freeze({
       open() { if (phase === 0 && !finished && label.textContent === 'Opening Little Leaf…') enter(1); },
       files() { if (enter(2)) { /* Some hosts never supply a Content-Length. */ } },
