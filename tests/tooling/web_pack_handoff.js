@@ -8,9 +8,13 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync(process.argv[2], 'utf8');
 const digest = crypto.createHash('sha256').update(source).digest('hex');
-const historical = process.argv.slice(3).join(' ') === '--historical-v1';
-assert(process.argv.length === 3 || (process.argv.length === 4 && historical), 'Unknown launcher test mode');
-assert.equal(digest, historical ? '5abe120f7bbdf6f3090fe8b29b9e95ea8e5015bd0630c3d69785b342bc603d40' : 'f336c31dc3ac0e61737d599d65aaf9e764a1bc94165c864b152f36487bbe7444');
+const mode = process.argv[3] || '';
+const historical = mode === '--historical-v1';
+const errorHistorical = mode === '--historical-error-forward';
+assert(process.argv.length === 3 || (process.argv.length === 4 && (historical || errorHistorical)), 'Unknown launcher test mode');
+assert.equal(digest, historical ? '5abe120f7bbdf6f3090fe8b29b9e95ea8e5015bd0630c3d69785b342bc603d40' :
+  (errorHistorical ? 'f336c31dc3ac0e61737d599d65aaf9e764a1bc94165c864b152f36487bbe7444' : 'd2cfafbb7cd83a7fe09a103b598d02ad0b8edbf1c54626dcdf97a57df213f48b'));
+
 
 function objectDefinition(name) {
   // Minified object boundaries are generator-specific; the full digest above is mandatory.
@@ -113,6 +117,7 @@ async function checkCase(name, canMove) {
   let successorChecks = 0;
   if (!historical) {
     const successor = require('./web_pack_loader_successor.js');
+    if (!errorHistorical) successorChecks += await successor.exactBodyChecks(source);
     successorChecks += await successor.errorForwardChecks(source);
     successorChecks += await successor.instantiateCallbackChecks(source);
   }

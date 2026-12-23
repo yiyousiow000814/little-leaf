@@ -9,8 +9,9 @@ from pathlib import Path
 INPUT = "cabf68a1a67bf83f1aec4570fe0bd31d3f416efa6a79f02bba192adc409cda26"
 V1_OUTPUT = "5abe120f7bbdf6f3090fe8b29b9e95ea8e5015bd0630c3d69785b342bc603d40"
 V2_OUTER_OUTPUT = "2c2f249e48a0485d5a6a3b6a2c9cc6f1a09f7faabca4fad016d1de68d7e6d962"
-OUTPUT = "f336c31dc3ac0e61737d599d65aaf9e764a1bc94165c864b152f36487bbe7444"
-PATCH_ID = "godot-web-owned-boot-pack-v2-error-forward-complete"
+V2_ERROR_OUTPUT = "f336c31dc3ac0e61737d599d65aaf9e764a1bc94165c864b152f36487bbe7444"
+OUTPUT = "d2cfafbb7cd83a7fe09a103b598d02ad0b8edbf1c54626dcdf97a57df213f48b"
+PATCH_ID = "godot-web-owned-boot-pack-v3-exact-body-error-forward-complete"
 
 # Mark complete, same-name, length-checked 200 responses from the private startGame
 # call only. Consume the flag once; explicit buffers, retries that fail, redirects
@@ -55,7 +56,7 @@ REPLACEMENTS = (
      b'}FS.writeFile(path,new Uint8Array(buffer))}};var GodotOS='),
 )
 # Reviewed successor of the original exact v1 launcher.
-SUCCESSOR_REPLACEMENTS = (
+ERROR_REPLACEMENTS = (
     (b'onloadprogress(reader, controller).then(function () {\n\t\t\t\t\tcontroller.close();\n\t\t\t\t});',
      b'onloadprogress(reader, controller).then(function () {\n\t\t\t\t\tcontroller.close();\n\t\t\t\t}, function (error) {\n\t\t\t\t\tcontroller.error(error);\n\t\t\t\t});'),
     (b'\t\t\t\t\t\tpromise.then(function (response) {',
@@ -66,6 +67,12 @@ SUCCESSOR_REPLACEMENTS = (
      b"module['initFS'](paths).then(forward(function (err) {"),
     (b'\t\t\t\t\t\t\t\t\tresolve();\n\t\t\t\t\t\t\t\t});\n\t\t\t\t\t\t\t});\n\t\t\t\t\t\t});',
      b'\t\t\t\t\t\t\t\t\tresolve();\n\t\t\t\t\t\t\t\t}), reject);\n\t\t\t\t\t\t\t}), reject);\n\t\t\t\t\t\t}), reject);'),
+)
+DIRECT_BODY_REPLACEMENTS = (
+    (b'\tfunction getTrackedResponse(response, load_status) {',
+     b"\t// Only Godot's privately owned, exact normal-export main PCK is eligible.\n\tfunction tryExactMainBody(file, total, response, state, owned, raw) {\n\t\tif (!owned || raw || file !== 'index.pck' || !Number.isSafeInteger(total) ||\n\t\t\t\ttotal < 32 * 1024 * 1024 || total > 1024 * 1024 * 1024 ||\n\t\t\t\tresponse.status !== 200 || response.redirected || !response.body ||\n\t\t\t\t(response.type !== 'basic' && response.type !== 'default') ||\n\t\t\t\tresponse.headers.has('content-range') ||\n\t\t\t\t(response.headers.get('content-encoding') || 'identity').toLowerCase() !== 'identity' ||\n\t\t\t\tresponse.headers.get('content-length') !== String(total)) return null;\n\t\t// If the single reservation is unavailable, no byte was consumed: keep the stock path.\n\t\tlet destination;\n\t\ttry { destination = new Uint8Array(total); }\n\t\tcatch (error) { if (error instanceof RangeError) return null; throw error; }\n\t\treturn (async () => {\n\t\t\tconst reader = response.body.getReader();\n\t\t\tlet offset = 0, complete = false, sliceStart = performance.now(), lastCopy = sliceStart, sliceBytes = 0;\n\t\t\ttry {\n\t\t\t\tfor (;;) {\n\t\t\t\t\tconst result = await reader.read();\n\t\t\t\t\tconst resumed = performance.now();\n\t\t\t\t\tif (resumed - lastCopy >= 3) { sliceStart = resumed; sliceBytes = 0; }\n\t\t\t\t\tif (result.value) {\n\t\t\t\t\t\tconst bytes = result.value;\n\t\t\t\t\t\tif (!(bytes instanceof Uint8Array) || bytes.byteLength > total - offset)\n\t\t\t\t\t\t\tthrow new Error('Invalid main package body length');\n\t\t\t\t\t\tfor (let at = 0; at < bytes.byteLength;) {\n\t\t\t\t\t\t\tconst length = Math.min(1024 * 1024, bytes.byteLength - at);\n\t\t\t\t\t\t\tdestination.set(bytes.subarray(at, at + length), offset);\n\t\t\t\t\t\t\tat += length; offset += length; sliceBytes += length;\n\t\t\t\t\t\t\tstate.loaded = offset;\n\t\t\t\t\t\t\tlastCopy = performance.now();\n\t\t\t\t\t\t\tif (sliceBytes >= 1024 * 1024 && lastCopy - sliceStart >= 3) {\n\t\t\t\t\t\t\t\tawait new Promise(resolve => setTimeout(resolve, 0));\n\t\t\t\t\t\t\t\tsliceStart = performance.now(); lastCopy = sliceStart; sliceBytes = 0;\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t\tif (result.done) break;\n\t\t\t\t}\n\t\t\t\tif (offset !== total) throw new Error('Incomplete main package body');\n\t\t\t\tcomplete = true; state.done = true;\n\t\t\t\towned.add(destination.buffer);\n\t\t\t\treturn destination.buffer;\n\t\t\t} finally {\n\t\t\t\tif (!complete) { try { Promise.resolve(reader.cancel()).catch(() => {}); } catch (_) {} }\n\t\t\t\treader.releaseLock();\n\t\t\t}\n\t\t})();\n\t}\n\tfunction getTrackedResponse(response, load_status) {"),
+    (b'\t\t\tconst tr = getTrackedResponse(response, tracker[file]);',
+     b'\t\t\tconst exact = tryExactMainBody(file, fileSize, response, tracker[file], ownComplete, raw);\n\t\t\tif (exact !== null) return exact;\n\t\t\tconst tr = getTrackedResponse(response, tracker[file]);'),
 )
 
 # Godot's asynchronous instantiateWasm callback returns its chain, and the
@@ -91,15 +98,21 @@ def adopt_web_boot_pack(runtime: Path) -> dict:
         result = result.replace(old, new, 1)
     if hashlib.sha256(result).hexdigest() != V1_OUTPUT:
         raise ValueError("Unexpected boot-package v1 transform postimage")
-    for old, new in SUCCESSOR_REPLACEMENTS:
+    for old, new in ERROR_REPLACEMENTS:
         if result.count(old) != 1:
-            raise ValueError("Ambiguous boot-package successor anchor")
+            raise ValueError("Ambiguous boot-package error anchor")
         result = result.replace(old, new, 1)
     if hashlib.sha256(result).hexdigest() != V2_OUTER_OUTPUT:
         raise ValueError("Unexpected boot-package outer error postimage")
     for old, new in CALLBACK_REPLACEMENTS:
         if result.count(old) != 1:
             raise ValueError("Ambiguous WebAssembly callback anchor")
+        result = result.replace(old, new, 1)
+    if hashlib.sha256(result).hexdigest() != V2_ERROR_OUTPUT:
+        raise ValueError("Unexpected boot-package v2 error postimage")
+    for old, new in DIRECT_BODY_REPLACEMENTS:
+        if result.count(old) != 1:
+            raise ValueError("Ambiguous boot-package direct-body anchor")
         result = result.replace(old, new, 1)
     if hashlib.sha256(result).hexdigest() != OUTPUT:
         raise ValueError("Unexpected boot-package successor postimage")
