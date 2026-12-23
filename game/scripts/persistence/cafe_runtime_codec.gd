@@ -16,7 +16,7 @@ const PLATE_OWNERS=["kitchen","station","staff","table","sink","dish_queue","cle
 const DRINK_OWNERS=["beverage","station","staff","table","cleared"]
 # Staff ownership means litter is contained in the carried dustpan. Legacy
 # hand-held litter uses the same owner/index and resumes without a reset.
-const TRASH_OWNERS=["none","floor","staff","bin","disposed"]
+const TRASH_OWNERS=["none","floor","staff","disposed"]
 var workstation_roles: Dictionary
 
 func _init(roles: Dictionary = {}):
@@ -453,7 +453,7 @@ func validate(raw,items:Array,cooks:int,phases:Array,source_version:int=10,staff
 				if int(holder.get("job_guest_id",-1))!=int(record.guest_id):return _fail("Held payload belongs to another guest job")
 				if prefix=="drink" and holder.get("role")!="waiter":return _fail("Drink is in the wrong staff role")
 				if prefix=="trash" and holder.get("role")!="cleaner":return _fail("Garbage is in the wrong staff role")
-			if owner in ["table","sink","bin","station"]:
+			if owner in ["table","sink","station"]:
 				if target<0 or not item_map.has(target):return _fail("Placed payload has no furnishing")
 				var wanted="beverage" if owner=="station" and prefix=="drink" else ("stove" if owner=="station" else owner)
 				var kind = item_map[target].kind

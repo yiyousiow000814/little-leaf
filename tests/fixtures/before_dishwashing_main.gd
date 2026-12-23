@@ -90,7 +90,7 @@ const SERVICE_STEPS = {
 	"brew": [{"kind":"beverage","action":"preparing_drink","seconds":3.5},{"kind":"beverage","action":"collecting_drink","seconds":.7},{"kind":"table","action":"serving","seconds":.8}],
 	"deliver_meal": [{"kind":"counter","action":"collecting_plate","seconds":.7},{"kind":"table","action":"serving","seconds":.8}],
 	"deliver_drink": [{"kind":"beverage","action":"collecting_drink","seconds":.7},{"kind":"table","action":"serving","seconds":.8}],
-	"cleanup": [{"kind":"table","action":"collecting","seconds":.75},{"kind":"sink","action":"washing","seconds":1.5},{"kind":"table","action":"wiping","seconds":1.2},{"kind":"table","action":"sweeping","debris_kind":"banana","seconds":.85},{"kind":"table","action":"sweeping","debris_kind":"crumbs","seconds":1.25},{"kind":"bin","action":"disposing_trash","seconds":.9},{"kind":"table","action":"mopping","seconds":1.5}]
+	"cleanup": [{"kind":"table","action":"collecting","seconds":.75},{"kind":"sink","action":"washing","seconds":1.5},{"kind":"table","action":"wiping","seconds":1.2},{"kind":"table","action":"sweeping","debris_kind":"banana","seconds":.85},{"kind":"table","action":"sweeping","debris_kind":"crumbs","seconds":1.25},{"kind":"table","action":"disposing_trash","seconds":.9},{"kind":"table","action":"mopping","seconds":1.5}]
 }
 const ROLE_JOBS={"chef":["cook"],"waiter":["order","deliver_meal","brew","deliver_drink","cleanup"],"cleaner":["cleanup"],"cashier":["take_payment"]}
 var idle_home_revision=-1
@@ -194,8 +194,6 @@ func _load_startup():
 	startup_save_source=source
 	if source!="":
 		if model.load_save(source):
-			if model.included_bin_pending:
-				model.ensure_basic_bin()
 			return
 		# Never skip a corrupt primary/import source or treat it as absent.
 		# Recovery preserves both profile files and prevents all progress writes.
@@ -550,7 +548,7 @@ func _catalog_group(kind:String)->String:
 	if model.is_dining_product(kind) or kind in ["table","chair","bench"]:return "Tables"
 	if kind in ["stove","counter","register"]:return "Kitchen"
 	if kind=="beverage":return "Drinks"
-	if kind in ["sink","bin"]:return "Cleaning"
+	if kind in ["sink"]:return "Cleaning"
 	return "Decor"
 
 func _set_catalog_category(category:String):
@@ -951,7 +949,6 @@ func _add_staff(role: String, restored_position=null) -> bool:
 
 func _is_station_workface(cell: Vector2i) -> bool:
 	for item in model.items:
-		if str(item.kind)=="bin" and model.bin_service_cells(item).has(cell):return true
 		if str(item.kind) in ["stove","beverage","sink","counter","register"] and model.workface_cell(item)==cell: return true
 		if str(item.kind) in ["counter","register"] and Vector2i(int(item.x),int(item.z))*2-model.workface_cell(item)==cell: return true
 	return false
@@ -1043,25 +1040,6 @@ func _table_service_destination(staff:Dictionary,item:Dictionary,from:Vector2i,c
 	staff.table_face_cell=best
 	return best
 
-func _bin_service_destination(staff:Dictionary,item:Dictionary,from:Vector2i,claimed:Array)->Vector2i:
-	var cells=model.bin_service_cells(item)
-	var staff_index=staff_states.find(staff)
-	var pinned:Vector2i=staff.get("destination",Vector2i(-1,-1))
-	# Keep an in-flight approach stable. Replan when a peer, wall or changed
-	# layout makes that route unavailable; no new persistent save fields.
-	if cells.has(pinned) and _table_face_available(pinned,staff,claimed):
-		if staff_index>=0:
-			if not _staff_cell_claimed(pinned,staff_index) and (from==pinned or not _staff_route(staff_index,pinned).is_empty()):return pinned
-		elif not _static_service_path(from,pinned).is_empty():return pinned
-	var best=Vector2i(-1,-1);var shortest=1000000
-	for cell in cells:
-		if not _table_face_available(cell,staff,claimed):continue
-		if staff_index>=0 and _staff_cell_claimed(cell,staff_index):continue
-		var route=_staff_route(staff_index,cell) if staff_index>=0 else _static_service_path(from,cell)
-		if route.is_empty() and from!=cell:continue
-		if route.size()<shortest:best=cell;shortest=route.size()
-	return best
-
 func _service_destination(staff:Dictionary,item:Dictionary,from:Vector2i,claimed=[])->Vector2i:
 	if staff.job_kind=="floor" and _is_floor_cleanup(staff):return floor_tasks.destination(staff,from,claimed)
 	if _is_floor_cleanup(staff) and service_guests.has(int(staff.job_guest_id)):
@@ -1070,7 +1048,6 @@ func _service_destination(staff:Dictionary,item:Dictionary,from:Vector2i,claimed
 		return floor_tasks.destination_for_record(record,staff,from,claimed)
 	if str(item.get("kind",""))=="table":return _table_service_destination(staff,item,from,claimed)
 	staff.table_face_id=-1;staff.table_face_cell=Vector2i(-1,-1)
-	if str(item.get("kind",""))=="bin":return _bin_service_destination(staff,item,from,claimed)
 	return _service_cell(item,from,claimed,str(staff.role))
 
 func _update_floor_state(record:Dictionary):
@@ -1090,7 +1067,7 @@ func _cleanup_step_needed(record:Dictionary,action:String,debris_kind="")->bool:
 		"washing":return record.plate_owner!="clean"
 		"wiping":return not record.table_wiped
 		"sweeping":return record.floor_debris in ["banana","crumbs"] and record.trash_owner=="floor" and (debris_kind=="" or record.floor_debris==debris_kind)
-		"disposing_trash":return record.trash_owner in ["staff","bin"]
+		"disposing_trash":return record.trash_owner in ["staff"]
 		"mopping":return record.floor_spill and not record.spill_cleaned
 	return false
 
@@ -1146,7 +1123,7 @@ func _prepare_cleanup_step(staff:Dictionary,index:int):
 	staff.station_id=-1;staff.blocked_guest_id=int(staff.job_guest_id);staff.blocked_target_id=-1
 	for item in model.items:
 		if item.kind==step.kind:staff.blocked_target_id=int(item.id);break
-	staff.blocked_reason="Add the included trash bin in Decorate" if step.kind=="bin" and staff.blocked_target_id<0 else ("Bin sides blocked · clear any adjacent side in Decorate" if step.kind=="bin" else "%s front blocked · make space in Decorate"%str(step.kind).capitalize())
+	staff.blocked_reason="%s front blocked · make space in Decorate"%str(step.kind).capitalize()
 
 func _tick_live_service(delta: float):
 	_sync_service_guests()
@@ -1202,13 +1179,6 @@ func _service_cell(item: Dictionary, from=Vector2i(7,1), claimed=[], role="") ->
 			var route=_static_service_path(from,side)
 			if not route.is_empty() and route.size()<shortest:best=side;shortest=route.size()
 		return best
-	if str(item.kind)=="bin":
-		var best=Vector2i(-1,-1);var shortest=1000000
-		for cell in model.bin_service_cells(item):
-			if claimed.has(cell):continue
-			var route=_static_service_path(from,cell)
-			if not route.is_empty() and route.size()<shortest:best=cell;shortest=route.size()
-		return best
 	# Directional stations have one designated rotated +z workface. A blocked
 	# front is unavailable; no actor is silently sent around to work from behind.
 	if str(item.kind) in ["stove","beverage","sink","counter","register"]:
@@ -1237,7 +1207,6 @@ func _item_service_locked(id: int) -> bool:
 		if record.plate_owner in ["counter","station"] and int(record.plate_target_id)==id: return true
 		if record.drink_owner=="station" and int(record.drink_target_id)==id: return true
 		if record.plate_owner=="sink" and int(record.plate_target_id)==id: return true
-		if str(record.get("trash_owner","none"))=="bin" and int(record.get("trash_target_id",-1))==id:return true
 	return false
 
 func _service_target(staff: Dictionary) -> Dictionary:
@@ -1556,9 +1525,8 @@ func _service_contact(staff: Dictionary, index: int, action: String, target: Dic
 		record.drink_owner="cleared";record.drink_staff_index=-1;record.drink_target_id=-1
 	elif action=="sweeping" and phase>=1.0:
 		record.trash_owner="staff";record.trash_staff_index=index;record.trash_target_id=-1
-	elif action=="disposing_trash" and phase>=.65:
-		record.trash_owner="disposed" if phase>=1.0 else "bin"
-		record.trash_staff_index=-1;record.trash_target_id=int(target.id) if phase<1.0 else -1
+	elif action=="disposing_trash" and phase>=1.0:
+		record.trash_owner="disposed";record.trash_staff_index=-1;record.trash_target_id=-1
 	elif action=="mopping":
 		record.spill_remaining=minf(float(record.spill_remaining),1.0-smoothstep(0.0,1.0,phase))
 		if phase>=1.0:record.spill_cleaned=true;record.spill_remaining=0.0

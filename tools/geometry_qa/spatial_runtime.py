@@ -28,7 +28,7 @@ DINING = {
 SEAT_CELLS = ((4, 5), (3, 4), (4, 3), (5, 4))
 # Reviewed one-cell purchases only. Hidden components, the included register
 # and unknown future catalog definitions do not inherit either contract.
-SINGLE_TILES = ("stove", "beverage", "sink", "bin", "plant",
+SINGLE_TILES = ("stove", "beverage", "sink", "plant",
                 "lamp", "bookshelf", "record_player", "divider")
 TILE_CASES = {"GEO16": ("preview", "edge", "outside", "placed", "installed", "lookup", "free"),
               "GEO18": ("staff", "guest")}

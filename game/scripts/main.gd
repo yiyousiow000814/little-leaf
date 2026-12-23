@@ -112,7 +112,7 @@ const SERVICE_STEPS = {
 	"brew": [{"kind":"beverage","action":"preparing_drink","seconds":3.5},{"kind":"beverage","action":"collecting_drink","seconds":.7},{"kind":"table","action":"serving","seconds":.8}],
 	"deliver_meal": [{"kind":"stove","action":"collecting_plate","seconds":.7},{"kind":"table","action":"serving","seconds":.8}],
 	"deliver_drink": [{"kind":"beverage","action":"collecting_drink","seconds":.7},{"kind":"table","action":"serving","seconds":.8}],
-	"cleanup": [{"kind":"table","action":"collecting","seconds":1.45},{"kind":"sink","action":"dropping_dishes","seconds":Dishwashing.DROP_SECONDS},{"kind":"table","action":"wiping","seconds":1.2},{"kind":"table","action":"sweeping","debris_kind":"banana","seconds":.85},{"kind":"table","action":"sweeping","debris_kind":"crumbs","seconds":1.25},{"kind":"bin","action":"disposing_trash","seconds":.9},{"kind":"table","action":"mopping","seconds":1.5}]
+	"cleanup": [{"kind":"table","action":"collecting","seconds":1.45},{"kind":"sink","action":"dropping_dishes","seconds":Dishwashing.DROP_SECONDS},{"kind":"table","action":"wiping","seconds":1.2},{"kind":"table","action":"sweeping","debris_kind":"banana","seconds":.85},{"kind":"table","action":"sweeping","debris_kind":"crumbs","seconds":1.25},{"kind":"floor_disposal","action":"disposing_trash","seconds":.9},{"kind":"table","action":"mopping","seconds":1.5}]
 }
 const ROLE_JOBS={"chef":["cook"],"waiter":["order","deliver_meal","brew","deliver_drink","cleanup"],"cleaner":["cleanup"],"cashier":["take_payment"]}
 const MEAL_IMPATIENCE_SECONDS=70.0
@@ -421,7 +421,7 @@ func _catalog_group(kind:String)->String:
 	if model.is_dining_product(kind) or kind in ["table","chair","bench"]:return "Tables"
 	if kind in ["stove","register"]:return "Kitchen"
 	if kind=="beverage":return "Drinks"
-	if kind in ["sink","bin"]:return "Cleaning"
+	if kind=="sink":return "Cleaning"
 	return "Decor"
 
 # Small catalogs keep all controls for native focus traversal. Larger ones
@@ -1110,36 +1110,20 @@ func _add_staff(role: String, restored_position=null) -> bool:
 		"art_action":"idle","art_phase":0.0,"art_contact":false,"art_tool":"none","art_service_kind":"","art_guest_id":-1,"art_guest_phase":"","art_target":start,"art_target_id":-1,"art_station":start,"art_payload":"none"})
 	return true
 
-# Build once per synchronous movement pass. Keep item order so bins before
-# a matching service face still query the wall index in their original order.
+# Static station faces are shared by all idle searches in a sweep.
 func _idle_stations(frame:Dictionary)->Dictionary:
 	if frame.has("idle_stations"):return frame.idle_stations
-	var station_ordinals={}
-	var bins=[]
-	for ordinal in model.items.size():
-		var item:Dictionary=model.items[ordinal]
+	var faces={}
+	for item in model.items:
 		var kind=model.service_kind(item.kind)
-		if kind=="bin":bins.append([ordinal,item]);continue
-		if not kind in ["stove","beverage","sink","register"]:continue
-		var face:Vector2i=model.workface_cell(item)
-		if not station_ordinals.has(face):station_ordinals[face]=ordinal
-		if kind in ["register"]:
-			var rear=Vector2i(int(item.x),int(item.z))*2-face
-			if not station_ordinals.has(rear):station_ordinals[rear]=ordinal
-	var result={"faces":station_ordinals,"bins":bins}
-	if frame.get("navigation_occupancy")!=null:frame.idle_stations=result
-	return result
-
-func _idle_workface(cell:Vector2i,stations:Dictionary)->bool:
-	var first:int=stations.faces.get(cell,model.items.size())
-	for entry in stations.bins:
-		if entry[0]>=first:break
-		if model.bin_service_cells(entry[1]).has(cell):return true
-	return first<model.items.size()
+		if kind not in ["stove","beverage","sink","register"]:continue
+		faces[model.workface_cell(item)]=true
+		if kind=="register":faces[model.checkout_rear(item)]=true
+	if frame.get("navigation_occupancy")!=null:frame.idle_stations=faces
+	return faces
 
 func _is_station_workface(cell: Vector2i) -> bool:
 	for item in model.items:
-		if str(item.kind)=="bin" and model.bin_service_cells(item).has(cell):return true
 		if model.service_kind(item.kind) in ["stove","beverage","sink","register"] and model.workface_cell(item)==cell: return true
 		if str(item.kind) in ["register"] and Vector2i(int(item.x),int(item.z))*2-model.workface_cell(item)==cell: return true
 	return false
@@ -1374,7 +1358,6 @@ func _work_contact_valid(staff:Dictionary,target:Dictionary,cell:Vector2i,frame_
 	elif kind=="table":
 		valid=model.ordinary_table_service_face(target,cell,_workface_layout(frame_claims))
 		if staff.job_kind=="order" and service_guests.has(int(staff.job_guest_id)):valid=valid or model.order_rear_cell(target,service_guests[int(staff.job_guest_id)].guest,_workface_layout(frame_claims))==cell
-	elif kind=="bin":valid=model.bin_service_cells(target,null,_workface_layout(frame_claims)).has(cell)
 	elif kind=="stove" and staff.role=="waiter":
 		valid=staff.job_kind=="deliver_meal" and int(staff.job_step)==0 and model.stove_pickup_cells(target,frame_claims.get("navigation_occupancy")).has(cell)
 	elif kind in ["stove","beverage","sink","register"]:
@@ -1572,9 +1555,6 @@ func _table_service_destination(staff:Dictionary,item:Dictionary,from:Vector2i,c
 	staff.table_face_cell=best
 	return best
 
-func _bin_service_destination(staff:Dictionary,item:Dictionary,from:Vector2i,claimed:Array,frame_claims:Dictionary={})->Vector2i:
-	return _side_service_destination(staff,item,from,claimed,frame_claims,model.bin_service_cells(item,null,_workface_layout(frame_claims)))
-
 func _side_service_destination(staff:Dictionary,item:Dictionary,from:Vector2i,claimed:Array,frame_claims:Dictionary,cells:Array[Vector2i])->Vector2i:
 	var intent=_work_intent(staff,item,Vector2i(-1,-1))
 	var staff_index=_staff_index(staff)
@@ -1605,7 +1585,6 @@ func _service_destination(staff:Dictionary,item:Dictionary,from:Vector2i,claimed
 		var guest:Dictionary=service_guests.get(int(staff.job_guest_id),{}).get("guest",{}) if staff.job_kind=="order" else {}
 		return _table_service_destination(staff,item,from,claimed,guest,front_claims,_workface_layout(front_claims))
 	staff.table_face_id=-1;staff.table_face_cell=Vector2i(-1,-1)
-	if str(item.get("kind",""))=="bin":return _bin_service_destination(staff,item,from,claimed,front_claims)
 	if staff.job_kind=="deliver_meal" and int(staff.job_step)==0 and staff.role=="waiter" and _service_target_kind(item)=="stove":
 		return _side_service_destination(staff,item,from,claimed,front_claims,model.stove_pickup_cells(item,front_claims.get("navigation_occupancy")))
 	if str(item.get("kind",""))=="sink":
@@ -1631,7 +1610,7 @@ func _cleanup_step_needed(record:Dictionary,action:String,debris_kind="")->bool:
 		"dropping_dishes":return record.plate_owner=="staff"
 		"wiping":return not record.table_wiped
 		"sweeping":return record.floor_debris in ["banana","crumbs"] and record.trash_owner=="floor" and (debris_kind=="" or record.floor_debris==debris_kind)
-		"disposing_trash":return record.trash_owner in ["staff","bin"]
+		"disposing_trash":return record.trash_owner=="staff"
 		"mopping":return record.floor_spill and not record.spill_cleaned
 	return false
 
@@ -1663,7 +1642,7 @@ func complete_ground_mess(identity:Dictionary,source="manual")->bool:
 	if source!="manual":return false
 	var record=resolve_ground_mess(identity)
 	if record.is_empty():return false
-	# A remaining spill can share its record with already carried/bin trash.
+	# A remaining spill can share its record with already carried trash.
 	# Only visible floor debris belongs to this click; retain physical custody.
 	if str(record.trash_owner)=="floor":
 		record.trash_owner="disposed"
@@ -1741,7 +1720,7 @@ func _prepare_cleanup_step(staff:Dictionary,index:int):
 	staff.station_id=-1;staff.blocked_guest_id=int(staff.job_guest_id);staff.blocked_target_id=-1
 	for item in model.items:
 		if model.service_kind(item.kind)==step.kind:staff.blocked_target_id=int(item.id);break
-	staff.blocked_reason=("Add the included trash bin in Decorate" if model.included_bin_pending else "Buy a trash bin in Decorate") if step.kind=="bin" and staff.blocked_target_id<0 else ("Bin sides blocked · clear any adjacent side in Decorate" if step.kind=="bin" else "%s front blocked · make space in Decorate"%str(step.kind).capitalize())
+	staff.blocked_reason="%s front blocked · make space in Decorate"%str(step.kind).capitalize()
 
 func _guest_waiting_for_meal(record:Dictionary)->bool:
 	var guest:Dictionary=record.get("guest",{})
@@ -1954,9 +1933,9 @@ func _service_cell(item: Dictionary, from=Vector2i(7,1), claimed=[], role="") ->
 			var route=_static_service_path(from,side)
 			if not route.is_empty() and Model.RouteTable.cost(from,route)<shortest:best=side;shortest=Model.RouteTable.cost(from,route)
 		return best
-	if str(item.kind)=="bin" or (role=="waiter" and _service_target_kind(item)=="stove"):
+	if role=="waiter" and _service_target_kind(item)=="stove":
 		var best=Vector2i(-1,-1);var shortest=1000000
-		var cells=model.bin_service_cells(item) if str(item.kind)=="bin" else model.stove_pickup_cells(item)
+		var cells=model.stove_pickup_cells(item)
 		for cell in cells:
 			if claimed.has(cell) or not model.station_permits(cell):continue
 			var route=_static_service_path(from,cell)
@@ -1994,7 +1973,6 @@ func _item_service_locked(id: int) -> bool:
 		if record.plate_owner =="station" and int(record.plate_target_id)==id: return true
 		if record.drink_owner=="station" and int(record.drink_target_id)==id: return true
 		if record.plate_owner=="sink" and int(record.plate_target_id)==id: return true
-		if str(record.get("trash_owner","none"))=="bin" and int(record.get("trash_target_id",-1))==id:return true
 	return false
 
 func _local_trash_target(staff:Dictionary,known_index:int=-1)->Dictionary:
@@ -2574,7 +2552,7 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_cl
 	# A valid current cell has distance zero and therefore wins the same
 	# nearest-cell ordering without enumerating the rest of the cafe.
 	var stations=_idle_stations(frame_claims)
-	if from.x>=1 and from.x<model.width and from.y>=0 and from.y<model.depth and not _idle_workface(from,stations) and _idle_cell_clear(from,index,claimed,occupied,frame_claims):
+	if from.x>=1 and from.x<model.width and from.y>=0 and from.y<model.depth and not stations.has(from) and _idle_cell_clear(from,index,claimed,occupied,frame_claims):
 		var another_home=false
 		if _sweep!=null:another_home=_sweep.homes.get(from,0)>int(home==from)
 		else:
@@ -2592,16 +2570,9 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_cl
 	var idle_frame=frame_claims
 	if exact_idle_model and not frame_claims.has("checkout_cells"):
 		idle_frame={"checkout_cells":null,"idle_doors":[null]}
-	# Local first-touch bin geometry, invalidated by the stock navigation cache.
-	var bin_memo:Variant=null
-	var bin_memo_navigation:Variant=null
-	var bin_memo_revision:int=model.revision if exact_idle_model else -1
 	# No layout edits or yields inside this scan. Reuse the same first-item
 	# occupancy and geometry for every destination, including multi-cell items.
 	if occupied==null:occupied=model.navigation_cells()
-	var station_ordinals:Dictionary=stations.faces
-	var bins:Array=stations.bins
-	var after_last:int=model.items.size()
 	var reserved_homes={}
 	if _sweep==null:
 		for peer in staff_states:
@@ -2616,7 +2587,7 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_cl
 			for row in model.depth:
 				for column in range(1,model.width):
 					var candidate=Vector2i(column,row)
-					if _staff_walkable(candidate,occupied) and not _idle_workface(candidate,stations) and not _is_door_landing(candidate):
+					if _staff_walkable(candidate,occupied) and not stations.has(candidate) and not _is_door_landing(candidate):
 						routes.idle.append(candidate)
 		# Stable buckets preserve first-in-row ties. Dynamic claims never
 		# enter the shared order, even when the same worker stays idle.
@@ -2655,26 +2626,7 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_cl
 	for z in range(model.depth):
 		for x in range(1,model.width):
 			var cell=Vector2i(x,z)
-			# Bins preceding the first matching station still query the wall index
-			# in original item order, including the original early exit on a hit.
-			var first:int=station_ordinals.get(cell,after_last)
-			var workface:bool=first<after_last
-			for entry in bins:
-				var bin_ordinal:=int(entry[0])
-				if bin_ordinal>=first:break
-				var service_cells:Array[Vector2i]
-				if not exact_idle_model or model.revision!=bin_memo_revision:
-					service_cells=model.bin_service_cells(entry[1])
-				else:
-					if bin_memo==null or not is_same(bin_memo_navigation,model._navigation_signature):
-						bin_memo={}
-						bin_memo_navigation=model._navigation_signature
-					# A route query can invalidate the wall index without advancing revision.
-					if model._wall_index_revision!=model.revision or not bin_memo.has(bin_ordinal):
-						bin_memo[bin_ordinal]=model.bin_service_cells(entry[1])
-					service_cells=bin_memo[bin_ordinal]
-				if service_cells.has(cell):workface=true;break
-			if workface:continue
+			if stations.has(cell):continue
 			if not _idle_cell_clear(cell,index,claimed,occupied,idle_frame):continue
 			if reserved_homes.has(cell):continue
 			var route=_idle_scoped_static_path(from,cell,scope,geometry_key)
@@ -2811,7 +2763,7 @@ func _apply_contact(staff:Dictionary,index:int,action:String,target:Dictionary,p
 	elif action=="sweeping" and phase>=1.0 and record.trash_owner=="floor":
 		if not _settle_swept_trash(record,action,phase):
 			record.trash_owner="staff";record.trash_staff_index=index;record.trash_target_id=-1
-	elif action=="disposing_trash" and phase>=1.0 and record.trash_owner in ["staff","bin"]:
+	elif action=="disposing_trash" and phase>=1.0 and record.trash_owner=="staff":
 		record.trash_owner="disposed"
 		record.trash_staff_index=-1;record.trash_target_id=-1
 	elif action=="mopping":
@@ -2990,7 +2942,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 			# Legacy diner-owned floor work follows the same pre-contact rule.
 			var record=service_guests[int(staff.job_guest_id)]
 			var from=Vector2i(floori(staff.pos.x),floori(staff.pos.y))
-			if str(record.trash_owner) not in ["staff","bin"] and floor_tasks.destination_for_record(record,staff,from,[])==Vector2i(-1,-1):_clear_service_job(staff)
+			if str(record.trash_owner)!="staff" and floor_tasks.destination_for_record(record,staff,from,[])==Vector2i(-1,-1):_clear_service_job(staff)
 		elif staff.job_kind=="take_payment" and bool(service_guests[int(staff.job_guest_id)].guest.paid):_clear_service_job(staff)
 	if _sweep!=null:_sweep.releasing=false
 	for index in staff_states.size():

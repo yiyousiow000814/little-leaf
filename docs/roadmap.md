@@ -941,7 +941,7 @@ T1–T5 沿用[商品定价评估](development/product-pricing.md)与[评估代�
 
 减少中转和垃圾运输，是用户选择的服务方向，不代表已经测得整单更快或净利润更高。必须重新测量取餐排队、炉灶占用、服务员走路与清洁任务量；简化后工资和雇员价值可能变化，但先不连带涨价或改全部数值。
 
-布局仍有取舍：炉灶必须让厨师和服务员够得着，更多座位依然会增加厨房负担。已有出餐台与垃圾桶可保留为可选旧资产或收纳物，不再作为基本营业的强制条件。本版不新增另一种必需中转设施来替代它们。
+布局仍有取舍：炉灶必须让厨师和服务员够得着，更多座位依然会增加厨房负担。出餐台和垃圾桶均已取消，清洁工在原地完成清扫。本版不新增另一种必需中转设施来替代它们。
 
 #### 存档和功能验收
 
@@ -2417,7 +2417,7 @@ Little Leaf 实现依据为 dd48fd9 源码中的 cafe_model、cafe_checkout、ca
 
 **分批拿取。** 0.1.12 看一套桌椅，0.1.17 核对收纳和实付成本，0.1.18 试一件围裙，0.2.15 点亮一盏灯。先在同一场景比较两款。炉灶款式保持工作面与菜谱一致。T6 先在 0.7.4 预览叶脉灯，获取方式、复刻和售价分开决定。未确定时不显示伪造原价、倒计时或限量数字。
 
-**其他可复用基准。** 饮品机 300、水槽 250、柜台 90、垃圾桶 35、植物 300、书架 200、地毯 350、隔断 550、暖橡木地板每格 5。旧款 Cottage、Retro、Refined 和两种非基础地板沿用[待审记录](development/product-pricing.md)，不由价格反推档位。商店预览显示单位、占地、功能、已有数量和购买后余额。免费换装、撤销或恢复已拥有物品不应重复收费。
+**其他可复用基准。** 饮品机 300、水槽 250、柜台 90、植物 300、书架 200、地毯 350、隔断 550、暖橡木地板每格 5。旧款 Cottage、Retro、Refined 和两种非基础地板沿用[待审记录](development/product-pricing.md)，不由价格反推档位。商店预览显示单位、占地、功能、已有数量和购买后余额。免费换装、撤销或恢复已拥有物品不应重复收费。
 
 <a id="atlas-money"></a>
 
@@ -4952,7 +4952,9 @@ The waiter takes the covered plate directly from the stove and serves it at the 
 
 Exact code and checks: [illustrated_cafe.gd](https://github.com/yiyousiow000814/little-leaf/blob/ea6c64628fcfc21992e012a10c49cf1079c78b94/game/scripts/rendering/illustrated_cafe.gd) · [test_simple_kitchen.gd](https://github.com/yiyousiow000814/little-leaf/blob/ea6c64628fcfc21992e012a10c49cf1079c78b94/tests/service/test_simple_kitchen.gd) · [test_chef_pass_allocation.gd](https://github.com/yiyousiow000814/little-leaf/blob/ea6c64628fcfc21992e012a10c49cf1079c78b94/tests/service/test_chef_pass_allocation.gd) · [test_stove_pause_service.gd](https://github.com/yiyousiow000814/little-leaf/blob/ea6c64628fcfc21992e012a10c49cf1079c78b94/tests/service/test_stove_pause_service.gd) · [Main Web CI](https://github.com/yiyousiow000814/little-leaf/actions/runs/48740486941) · [Main desktop qualification](https://github.com/yiyousiow000814/little-leaf/actions/runs/48740486935).
 
-### 10.03 — Do not give an unnecessary trash bin in a fresh start, but retain the item for optional shop purchase; preserve already-owned items and saved value.
+### 10.03 — Retire the trash bin from gameplay, the shop and the art atlas.
+
+Current scope supersedes the optional purchase in the audit below. Cleaners sweep and mop in place. New games and new saves have no bin entitlement.
 
 | Code | Tests | Visual acceptance | Merged | Released |
 | --- | --- | --- | --- | --- |

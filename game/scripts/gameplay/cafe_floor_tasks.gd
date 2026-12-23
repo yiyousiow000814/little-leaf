@@ -2,7 +2,7 @@ extends RefCounted
 ## Independent walking-origin floor work. It outlives the originating diner.
 # Keep legacy stage numbers and durations: active old pickups resume as sweeps
 # at their saved elapsed time. Already-held litter is now contained in a pan.
-const STEPS=[{"kind":"floor","action":"sweeping","debris_kind":"banana","seconds":.85},{"kind":"floor","action":"sweeping","debris_kind":"crumbs","seconds":1.25},{"kind":"bin","action":"disposing_trash","seconds":.9},{"kind":"floor","action":"mopping","seconds":1.5}]
+const STEPS=[{"kind":"floor","action":"sweeping","debris_kind":"banana","seconds":.85},{"kind":"floor","action":"sweeping","debris_kind":"crumbs","seconds":1.25},{"kind":"floor_disposal","action":"disposing_trash","seconds":.9},{"kind":"floor","action":"mopping","seconds":1.5}]
 const MAX_MESSES=24
 const MAX_NEW_LITTER=12
 const DROP_CHANCE_PERCENT=10
@@ -66,7 +66,7 @@ func spawn(cell:Vector2i,kind:String,guest_id=-1,path_step=0)->int:
  messes[id]=entry;next_id+=1
  return id
 func _build_walk_policy()->Dictionary:
- var solids={};var kitchens={};var registers={};var bins={}
+ var solids={};var kitchens={};var registers={}
  for item in game.model.items:
   var base=Vector2i(int(item.x),int(item.z));var kind=game.model.service_kind(item.kind)
   for tile in game.model.furniture_cells(item):
@@ -75,8 +75,7 @@ func _build_walk_policy()->Dictionary:
   if kind=="register":
    var face=game.model.workface_cell(item)
    registers[face]=true;registers[base*2-face]=true
-  elif kind=="bin" and game.model.is_floor_owned(base):bins[base]=true
- return {"solids":solids,"kitchens":kitchens,"registers":registers,"bins":bins}
+ return {"solids":solids,"kitchens":kitchens,"registers":registers}
 
 func _walk_litter_allowed(cell:Vector2i)->bool:
  if cell.x<1 or not game.model.is_floor_owned(cell):return false
@@ -89,11 +88,6 @@ func _walk_litter_allowed(cell:Vector2i)->bool:
   for z in range(-1,2):
    for x in range(-1,2):
     if _walk_policy.kitchens.has(cell+Vector2i(x,z)):return false
- if not _walk_policy.bins.is_empty():
-  # Only an adjacent, owned bin can have this tile as an open service face.
-  for step in [Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT]:
-   var base=cell+step
-   if _walk_policy.bins.has(base) and not game.model.edge_blocked(base,cell):return false
  return true
 
 func litter_allowed(cell:Vector2i)->bool:
@@ -112,7 +106,7 @@ func record(staff:Dictionary)->Dictionary:
 func needed(entry:Dictionary,action:String,debris_kind="")->bool:
  match action:
   "sweeping":return entry.floor_debris in ["banana","crumbs"] and entry.trash_owner=="floor" and (debris_kind=="" or entry.floor_debris==debris_kind)
-  "disposing_trash":return entry.trash_owner in ["staff","bin"]
+  "disposing_trash":return entry.trash_owner=="staff"
   "mopping":return entry.floor_spill and not entry.spill_cleaned
  return false
 func assign(staff:Dictionary,index:int):
@@ -138,10 +132,10 @@ func assign(staff:Dictionary,index:int):
 func release_blocked(staff:Dictionary):
  # Unstarted floor work is a claim, not physical possession. Let another
  # reachable task proceed while the saved mess waits for its space to clear.
- # Started gestures and held/bin trash retain their stage, time and owner.
+ # Started gestures and held trash retain their stage, time and owner.
  if staff.job_kind!="floor" or float(staff.job_elapsed)>0.0 or int(staff.job_step)==2:return
  var entry=record(staff)
- if entry.is_empty() or str(entry.trash_owner) in ["staff","bin"]:return
+ if entry.is_empty() or str(entry.trash_owner)=="staff":return
  var from=Vector2i(floori(staff.pos.x),floori(staff.pos.y))
  if geometry.destination(entry,staff,from,[])==Vector2i(-1,-1):game._clear_service_job(staff)
 func prepare(staff:Dictionary,index:int):
@@ -171,7 +165,7 @@ func complete_if_ready(entry:Dictionary)->bool:
 func target(staff:Dictionary)->Dictionary:
  var entry=record(staff)
  if entry.is_empty() or int(staff.job_step)>=STEPS.size():return {}
- if STEPS[int(staff.job_step)].kind=="bin":return {"id":-3000000-game.staff_states.find(staff),"kind":"floor_disposal","x":floori(staff.pos.x),"z":floori(staff.pos.y),"rot":0}
+ if STEPS[int(staff.job_step)].kind=="floor_disposal":return {"id":-3000000-game.staff_states.find(staff),"kind":"floor_disposal","x":floori(staff.pos.x),"z":floori(staff.pos.y),"rot":0}
  return {"id":-1000000-int(entry.id),"kind":"floor","x":entry.floor_cell.x,"z":entry.floor_cell.y,"rot":0}
 func destination(staff:Dictionary,from:Vector2i,claimed:Array,frame_claims:Dictionary={})->Vector2i:
  var entry=record(staff)
@@ -196,7 +190,7 @@ func contact(staff:Dictionary,index:int,action:String,target_item:Dictionary,pha
  var entry=record(staff)
  if entry.is_empty():return
  if action=="sweeping" and phase>=1.0 and entry.trash_owner=="floor":entry.trash_owner="staff";entry.trash_staff_index=index;entry.trash_target_id=-1
- elif action=="disposing_trash" and phase>=1.0 and entry.trash_owner in ["staff","bin"]:
+ elif action=="disposing_trash" and phase>=1.0 and entry.trash_owner=="staff":
   entry.trash_owner="disposed";entry.trash_staff_index=-1;entry.trash_target_id=-1
  elif action=="mopping":
   entry.spill_remaining=minf(float(entry.spill_remaining),1.0-smoothstep(0.0,1.0,phase))
@@ -225,7 +219,7 @@ static func validate_snapshot(data,staff:Array,item_map:Dictionary,guests:Dictio
    if not codec._point(entry.get(key)):return {"ok":false,"error":"Invalid floor mess position"}
   var geometry_error=validate_geometry(entry,codec)
   if geometry_error!="":return {"ok":false,"error":geometry_error}
-  if entry.get("floor_debris") not in ["none","banana","crumbs"] or entry.get("trash_owner") not in ["none","floor","staff","bin","disposed"] or not codec._number(entry.get("spill_remaining"),0,1):return {"ok":false,"error":"Invalid floor payload"}
+  if entry.get("floor_debris") not in ["none","banana","crumbs"] or entry.get("trash_owner") not in ["none","floor","staff","disposed"] or not codec._number(entry.get("spill_remaining"),0,1):return {"ok":false,"error":"Invalid floor payload"}
   for key in ["floor_spill","spill_cleaned","floor_dirty","floor_cleaned"]:
    if not entry.get(key) is bool:return {"ok":false,"error":"Invalid floor flag"}
   if entry.spill_cleaned and float(entry.spill_remaining)>0:return {"ok":false,"error":"Clean floor retains water"}
@@ -237,9 +231,7 @@ static func validate_snapshot(data,staff:Array,item_map:Dictionary,guests:Dictio
    if int(staff[index].get("job_step",-1)) not in [0,1,2]:return {"ok":false,"error":"Floor dustpan held during incompatible work"}
    hands[index]=true
   elif int(entry.trash_staff_index)!=-1:return {"ok":false,"error":"Unheld floor trash retains hand"}
-  if entry.trash_owner=="bin":
-   if not item_map.has(int(entry.trash_target_id)) or item_map[int(entry.trash_target_id)].kind!="bin":return {"ok":false,"error":"Floor garbage bin missing"}
-  elif int(entry.trash_target_id)!=-1:return {"ok":false,"error":"Unplaced floor trash retains bin"}
+  if int(entry.trash_target_id)!=-1:return {"ok":false,"error":"Floor debris cannot target furniture"}
   ids[int(entry.id)]=entry
  var walkers={}
  for walk in data.walks:

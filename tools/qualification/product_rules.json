@@ -35,15 +35,6 @@
     "basic": "sink",
     "reference": "sink"
   },
-  "bin": {
-    "category": "cleaning",
-    "market": "commercial",
-    "unit": "unit",
-    "method": "service",
-    "essential": true,
-    "basic": "bin",
-    "reference": "bin"
-  },
   "plant": {
     "category": "decoration",
     "market": "household",

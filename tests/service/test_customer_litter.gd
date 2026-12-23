@@ -31,7 +31,6 @@ class Fixture extends RefCounted:
 		return item.is_empty()
 	func _is_station_workface(cell):
 		for item in model.items:
-			if item.kind=="bin" and model.bin_service_cells(item).has(cell):return true
 			if item.kind in ["stove","beverage","sink","counter","register"] and model.workface_cell(item)==cell:return true
 			if item.kind in ["counter","register"] and Vector2i(item.x,item.z)*2-model.workface_cell(item)==cell:return true
 		return false
@@ -183,15 +182,13 @@ func run():
 	var roundtrip=Tasks.new(game);roundtrip.restore(current)
 	check(Tasks.validate_snapshot(roundtrip.snapshot(),[],{}, {1:{}},codec).ok,"new litter snapshot validates")
 	check(roundtrip.messes.values()[0].mess_shape==entry.mess_shape,"new litter shape survives save roundtrip")
-	# Sweep -> carried dustpan -> bin -> removed, using existing cleanup stages.
-	game.model.items.append({"id":999,"kind":"bin","x":11,"z":7,"rot":0});game.model.revision+=1
 	var cleaner={"role":"cleaner","pos":Vector2(4.5,5.5),"job_kind":"","path":[],"index":0};game.staff_states=[cleaner]
 	game.floor_tasks.assign(cleaner,0)
 	check(cleaner.job_kind=="floor","existing cleaner accepts litter")
 	game.floor_tasks.contact(cleaner,0,"sweeping",{},1.0)
 	check(entry.trash_owner=="staff" and game.floor_tasks.payload(cleaner,0)=="trash","sweep puts litter in dustpan")
 	game.floor_tasks.complete_step(cleaner,0)
-	check(cleaner.job_step==2,"litter goes to bin without mopping")
+	check(cleaner.job_step==2,"litter is cleared without mopping")
 	game.floor_tasks.contact(cleaner,0,"disposing_trash",game.model.get_item(999),1.0)
 	game.floor_tasks.complete_step(cleaner,0)
 	check(game.floor_tasks.messes.is_empty() and cleaner.job_kind=="","completed litter job clears tile")
@@ -207,7 +204,6 @@ func run():
 	quit(0 if failures.is_empty() else 1)
 
 func extended_checks(codec,legacy):
-	test_observed_bin_side_geometry()
 	test_observation_parity(codec)
 	test_natural_walks()
 	var total=0;var at_ten=0
@@ -253,7 +249,6 @@ func extended_checks(codec,legacy):
 	old.floor_tasks.contact(cleaner,0,"mopping",{},1.0);old.floor_tasks.complete_step(cleaner,0)
 	check(old.floor_tasks.messes.is_empty(),"legacy water remains completely cleanable")
 	var held=empty_floor();walk(held)
-	held.model.items.append({"id":999,"kind":"bin","x":11,"z":7,"rot":0});held.model.revision+=1
 	var carrier={"role":"cleaner","pos":Vector2(4.5,5.5),"job_kind":"","path":[],"index":0};held.staff_states=[carrier]
 	held.floor_tasks.assign(carrier,0);held.floor_tasks.contact(carrier,0,"sweeping",{},1.0);carrier.job_elapsed=.85
 	var carried=codec.decode(JSON.parse_string(JSON.stringify(codec.encode(held.floor_tasks.snapshot()))))
@@ -261,7 +256,7 @@ func extended_checks(codec,legacy):
 	held.floor_tasks.restore(carried)
 	check(held.floor_tasks.payload(carrier,0)=="trash" and carrier.job_elapsed==.85,"restoring carried litter preserves cleaner ownership and elapsed progress")
 	held.floor_tasks.complete_step(carrier,0);held.floor_tasks.contact(carrier,0,"disposing_trash",held.model.get_item(999),1.0);held.floor_tasks.complete_step(carrier,0)
-	check(held.floor_tasks.messes.is_empty(),"restored held litter completes at bin without duplication")
+	check(held.floor_tasks.messes.is_empty(),"restored held litter completes in place without duplication")
 	var full=legacy.duplicate(true);full.walks=[];full.messes=[];full.next_id=25
 	for i in range(24):
 		var entry=legacy.messes[0].duplicate(true);entry.id=i+1;entry.token=i+1
@@ -300,11 +295,11 @@ func test_observation_parity(codec):
 	var oracle=empty_floor()
 	oracle.floor_tasks=LegacyObservation.new(oracle)
 	# Several distinct source tiles in one callback, including an open floor tile,
-	# actual bin service sides, kitchen fringe and a held crossing.
+	# actual furniture, kitchen fringe and a held crossing.
 	for world in [actual,oracle]:
 		world.model.items.assign([
-			{"id":201,"kind":"bin","x":2,"z":2,"rot":2},
-			{"id":202,"kind":"bin","x":8,"z":5,"rot":1},
+			{"id":201,"kind":"register","x":2,"z":2,"rot":2},
+			{"id":202,"kind":"register","x":8,"z":5,"rot":0},
 			{"id":203,"kind":"stove","x":7,"z":1,"rot":0},
 			{"id":205,"kind":"register","x":10,"z":4,"rot":0},
 		])
@@ -312,7 +307,6 @@ func test_observation_parity(codec):
 		world.model.revision+=1
 		world.floor_tasks.litter_exclusions.append(Rect2i(3,7,1,1))
 		world.model.service_snapshot.layout_hold={"guests":[{"id":7}]}
-	check(oracle.model.bin_service_cells(oracle.model.items[0]).has(Vector2i(2,3)) and oracle.model.bin_service_cells(oracle.model.items[1]).has(Vector2i(8,6)),"parity fixture has two distinct real bin workfaces")
 	check(oracle.model.segment_blocked(Vector2(4.5,4.5),Vector2(5.5,4.5)),"parity fixture contains an actual blocking wall")
 	var initial=[Vector2(2.5,6.5),Vector2(2.5,3.5),Vector2(8.5,6.5),Vector2(6.5,2.5),Vector2(3.5,7.5),Vector2(4.5,4.5),Vector2(6.5,7.5),Vector2(7.5,7.5)]
 	var crossing=[Vector2(3.5,6.5),Vector2(2.5,4.5),Vector2(9.5,6.5),Vector2(6.5,3.5),Vector2(4.5,7.5),Vector2(5.5,4.5),Vector2(7.5,7.5),Vector2(8.5,7.5)]
@@ -344,7 +338,7 @@ func test_observation_parity(codec):
 	crossing[2]=Vector2(8.5,6.5)
 	_observe_parity_step(actual,oracle,crossing,"layout changes and visit resumed after restore")
 	crossing[2]=Vector2(9.5,6.5)
-	_observe_parity_step(actual,oracle,crossing,"removed bin no longer reserves its former side")
+	_observe_parity_step(actual,oracle,crossing,"route remains available after furniture removal")
 	check(actual.floor_tasks.walks[3].inside_steps==2,"changed layout is read at subsequent observations")
 	# This is a real door aperture in the wall used by the prior rejected crossing.
 	for world in [actual,oracle]:
@@ -374,28 +368,3 @@ func _observe_parity_step(actual,oracle,positions:Array,label:String):
 			world.model.customers[i].z=positions[i].y
 		world.floor_tasks.observe_walks()
 	check(actual.floor_tasks.snapshot()==oracle.floor_tasks.snapshot(),"full legacy observation parity: "+label)
-
-func test_observed_bin_side_geometry():
-	var bin={"id":201,"kind":"bin","x":4,"z":5,"rot":0}
-	var solid={"id":203,"kind":"table","x":4,"z":6,"rot":0}
-	for row in [
-		{"label":"wall cuts off bin side","items":[bin],"wall":true,"door":false,"bin_side":false,"steps":1},
-		{"label":"door restores bin side","items":[bin],"wall":true,"door":true,"bin_side":true,"steps":0},
-		{"label":"open floor does not obstruct bin side","items":[bin],"wall":false,"door":false,"bin_side":true,"steps":0},
-		{"label":"solid furniture blocks the walk","items":[bin,solid],"wall":false,"door":false,"bin_side":false,"steps":0},
-	]:
-		var actual=empty_floor()
-		var oracle=empty_floor()
-		oracle.floor_tasks=LegacyObservation.new(oracle)
-		for world in [actual,oracle]:
-			world.model.items.assign(row.items.duplicate(true))
-			if row.wall:
-				world.model.built_walls.append({"id":210,"axis":"x","x":4,"z":6,"height":"full","material":"sage_panels"})
-			if row.door:
-				world.model.wall_attachments.append({"id":211,"kind":"door","wall_ids":["wall:210"],"offset":.5,"width":1.0})
-			world.model.revision+=1
-			world.model.customers.append({"id":1,"x":4.5,"z":6.5,"phase":"arriving"})
-			world.floor_tasks.observe_walks()
-		check(oracle.model.bin_service_cells(oracle.model.items[0]).has(Vector2i(4,6))==row.bin_side,"model bin service side: "+row.label)
-		_observe_parity_step(actual,oracle,[Vector2(5.5,6.5)],row.label)
-		check(actual.floor_tasks.walks[1].inside_steps==row.steps,"crossing step: "+row.label)

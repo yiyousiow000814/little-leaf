@@ -10,7 +10,6 @@ func _load_startup():
  save_writes_suppressed=true
  fresh_start=false
  model.reset_new()
- model.ensure_basic_bin()
  paused=true
 func _save():return true
 func setup_dirty(with_floor=true):

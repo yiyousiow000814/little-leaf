@@ -265,17 +265,16 @@ func old_warning_rows(model,walls:Array)->Dictionary:
  var reachable:Dictionary=model._wall_reachable(walls,model.items,model.owned_parcels)
  for item in model.items:
   var cell=Vector2i(int(item.x),int(item.z));var kind=str(item.kind)
-  if kind in ["table","bin"]:
+  if kind=="table":
    var usable=false
-   var side_to_guest=model._table_guest_direction_in(item,model.items) if kind=="table" else Vector2i.ZERO
-   var directions=[Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN] if kind=="table" else model.DIRECTIONS
+   var side_to_guest=model._table_guest_direction_in(item,model.items)
+   var directions=[Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN]
    for direction in directions:
     var side=cell+direction
     if direction!=side_to_guest and model._table_side_open_in(side,model.items) and not model._built_edge_blocked(cell,side,walls) and reachable.has(side):
      usable=true;break
    if not usable:
-    if kind=="table":warnings[str(item.id)+":front"]="Table service sides blocked: staff will wait until you move the wall"
-    else:warnings[str(item.id)+":sides"]="Bin sides blocked: staff will wait until you clear an adjacent side"
+    warnings[str(item.id)+":front"]="Table service sides blocked: staff will wait until you move the wall"
   elif kind in ["stove","beverage","sink"]:
    var front=model.workface_cell(item)
    if model._built_edge_blocked(cell,front,walls) or not reachable.has(front):warnings[str(item.id)+":front"]="%s front blocked: staff will wait until you move the wall"%kind.capitalize()
@@ -286,7 +285,7 @@ func check_editor_warning_layout_index():
  model.items.assign([
   {"id":1,"kind":"table","x":4,"z":4},{"id":2,"kind":"bench","x":5,"z":4},
   {"id":3,"kind":"chair","x":3,"z":4},{"id":4,"kind":"chair","x":4,"z":3},
-  {"id":5,"kind":"plant","x":7,"z":7},{"id":6,"kind":"bin","x":6,"z":4},
+  {"id":5,"kind":"plant","x":7,"z":7},{"id":6,"kind":"plant","x":6,"z":4},
   {"id":7,"kind":"beverage","x":6,"z":5},
   {"id":9,"kind":"stove","x":1,"z":1},{"id":10,"kind":"sink","x":7,"z":4},
  ])

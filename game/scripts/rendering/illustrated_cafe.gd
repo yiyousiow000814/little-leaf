@@ -2201,7 +2201,6 @@ func item(kind: String,p: Vector2,rot: int,id: int,variant:String=""):
 			line(p+Vector2(5,-33),p+Vector2(5,-45),"d4e4cf",2.5)
 			art_arc(p+Vector2(1,-45),4,PI,TAU,12,col("d4e4cf"),2.5)
 			line(p+Vector2(-3,-45),p+Vector2(-3,-41),"d4e4cf",2.5)
-		"bin": _bin(p,rot,id)
 		"plant": _plant(p)
 		"lamp": _lamp(p)
 		"bench":
@@ -2535,8 +2534,8 @@ func hit_item(screen: Vector2) -> int:
 		if art_kind in ["bookshelf","lamp","plant"]:
 			if FurnitureArt.FurnitureFrames.oak(art_kind,d.rot).covers(local):return int(d.id)
 			continue
-		var height={"table":52,"chair":47,"plant":74,"lamp":86,"bookshelf":80,"divider":64,"beverage":62,"stove":48,"sink":55,"bench":49,"bin":33}.get(art_kind,45)
-		var width={"table":30,"chair":19,"plant":23,"lamp":19,"bookshelf":24,"bin":19}.get(art_kind,31)
+		var height={"table":52,"chair":47,"plant":74,"lamp":86,"bookshelf":80,"divider":64,"beverage":62,"stove":48,"sink":55,"bench":49}.get(art_kind,45)
+		var width={"table":30,"chair":19,"plant":23,"lamp":19,"bookshelf":24}.get(art_kind,31)
 		if Rect2(Vector2(-width,-height),Vector2(width*2,height+9)).has_point(local): return int(d.id)
 	return -1
 
@@ -2872,29 +2871,6 @@ func _plate(at:Vector2,remaining=1.0,dirty=false):
 			for q in [Vector2(-2,-4),Vector2(0,-4.6),Vector2(-.6,-3.6)]:ellipse(at+q,Vector2(2.3,1.3),"88a068")
 		if remaining>.75:
 			for q in [Vector2(7,1),Vector2(5.2,2)]:outlined_ellipse(at+q,Vector2(1.8,1.1),"e1a561","c88a50",.5)
-
-func _bin(p:Vector2,rotation:int,id:int):
-	if not _rigid_part("bin/%d"%posmod(rotation,4),p):_bin_body_legacy(p,rotation)
-	if is_instance_valid(game) and not game.editing:
-		for record in game.service_guests.values()+game.floor_tasks.messes.values():
-			if str(record.get("trash_owner",""))=="bin" and int(record.get("trash_target_id",-1))==id:
-				_trash(p+Vector2(0,-25))
-
-func _bin_body_legacy(p:Vector2,_rotation:int):
-	# Open rim, no pedal or directional front. All rotations share this body.
-	ellipse(p+Vector2(0,2),Vector2(18,7),Color(.36,.43,.27,.13))
-	rounded_poly([p+Vector2(-15,-24),p+Vector2(15,-24),p+Vector2(12,0),p+Vector2(-12,0)],3,"8da597")
-	ellipse(p,Vector2(12,5),"789384")
-	line(p+Vector2(-9,-18),p+Vector2(-8,-3),"b0bd9f",1.2)
-	line(p+Vector2(8,-18),p+Vector2(7,-3),"789080",1.2)
-	outlined_ellipse(p+Vector2(0,-24),Vector2(16,7),"adc0a4","749180",1.4)
-	ellipse(p+Vector2(0,-25),Vector2(11.5,4.6),"597b69")
-
-func _trash(at:Vector2):
-	# A small paper bundle with a yellow peel remains identifiable in transit.
-	rounded_poly([at+Vector2(-5,0),at+Vector2(-4,-5),at+Vector2(2,-6),at+Vector2(6,-1),at+Vector2(3,3)],1.8,"c0b184")
-	line(at+Vector2(-2,-3),at+Vector2(1,1),"e1d7b5",1.4)
-	_banana_peel(at+Vector2(2,-4),.65)
 
 func _banana_peel(at:Vector2,scale=1.0):
 	ellipse(at+Vector2(0,2)*scale,Vector2(7.5,2.2)*scale,Color(.40,.31,.16,.13))

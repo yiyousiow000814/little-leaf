@@ -83,7 +83,7 @@
   }
   // Storage is part of the one save payload, never a second stock balance.
   // Validate one canonical union of placed and stored furniture.
-  const OWNED_KINDS = ['table','chair','bench','stove','beverage','sink','counter','bin','register','plant','lamp','bookshelf','record_player','rug','divider'];
+  const OWNED_KINDS = ['table','chair','bench','stove','beverage','sink','counter','register','plant','lamp','bookshelf','record_player','rug','divider'];
   const DINING_COSTS = {oak_single:[140,280],cottage_single:[420],retro_single:[1200],refined_single:[3600],legacy_bench:[175]};
   const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
   function validateStorage(data) {

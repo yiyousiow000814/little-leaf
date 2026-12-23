@@ -27,12 +27,12 @@ func synthetic_file(path:String,text:String)->bool:
 func check_active_access_save_boundary(directory:String):
  # Physical-only placement is legal while idle, but active saves must match
  # the existing strict reader before replacing either destination file.
- for center in ["bin","plant"]:
+ for center in ["beverage","plant"]:
   var model=fixture();model.begin_decoration_session()
   var unblock_id=-1
   for spec in [[center,8,6],["plant",7,6],["plant",9,6],["plant",8,5],["plant",8,7]]:
    check(model.place(spec[0],spec[1],spec[2]),center+" boundary fixture uses ordinary physical placement")
-   if spec[1]==7:unblock_id=model._next_item_id-1
+   if spec[2]==7:unblock_id=model._next_item_id-1
   model.finish_decoration_session()
   var path=directory+"/active-access-"+center+".json"
   check(model.save(path),center+" idle layout saves before normal arrival")
@@ -47,8 +47,8 @@ func check_active_access_save_boundary(directory:String):
   var saved=loaded.save(path)
   check(saved==(center=="plant"),center+" active save agrees with the unchanged reader access policy")
   var restored=Model.new()
-  if center=="bin":
-   check(loaded.last_error=="Saved layout blocks access to service stations","blocked optional bin reports the existing reader access error")
+  if center=="beverage":
+   check(loaded.last_error=="Saved layout blocks access to service stations","blocked dispenser reports the existing reader access error")
    check(FileAccess.get_sha256(path)==previous_hash,"active access refusal preserves last-good primary bytes")
    check(FileAccess.get_sha256(temp_path)==temp_hash,"active access refusal preserves preexisting temporary bytes")
    check(restored.load_save(path) and restored.customers.is_empty(),"previous idle save remains readable after active refusal")

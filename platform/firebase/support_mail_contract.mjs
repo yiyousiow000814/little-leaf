@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 
-export const MAIL_CATALOG = Object.freeze(['stove','beverage','sink','counter','bin','plant','lamp','bookshelf','divider']);
+export const MAIL_CATALOG = Object.freeze(['stove','beverage','sink','counter','plant','lamp','bookshelf','divider']);
 export const MAX_COINS = 1000000000;
 const uidPattern = /^[A-Za-z0-9_-]{6,128}$/;
 const publicUidPattern = /^[1-9][0-9]{11}$/;
@@ -47,7 +47,7 @@ export function parsePayload(text, version = 15) {
   }
   // Storage is part of the one save payload, never a second stock balance.
   // Validate one canonical union of placed and stored furniture.
-  const OWNED_KINDS = ['table','chair','bench','stove','beverage','sink','counter','bin','register','plant','lamp','bookshelf','record_player','rug','divider'];
+  const OWNED_KINDS = ['table','chair','bench','stove','beverage','sink','counter','register','plant','lamp','bookshelf','record_player','rug','divider'];
   const DINING_COSTS = {oak_single:[140,280],cottage_single:[420],retro_single:[1200],refined_single:[3600],legacy_bench:[175]};
   const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
   function validateStorage(data) {

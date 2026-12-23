@@ -5,9 +5,6 @@ const StarterPreset=preload("res://scripts/gameplay/cafe_starter_preset.gd")
 static func apply(model):
 	model.reset_new()
 	model.first_guest_pending=true
-	# Direct cleanup needs no starter bin. Optional shop purchases use the
-	# catalog price; historical entitlements are retained by the save reader.
-	model.included_bin_pending=false
 	model.items.assign(StarterPreset.select_public_furniture(model.items))
 	model.rebuild_dining_sets()
 	# Keep the original clear side aisle when the starter counter is absent.

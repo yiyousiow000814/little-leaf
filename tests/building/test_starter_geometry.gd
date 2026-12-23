@@ -81,7 +81,7 @@ func preset_checks():
 	expected.append({"id":14,"kind":"register","x":6,"z":4,"rot":1})
 	check(model.items==expected and model._next_item_id==15,"public layout and included register retain exact IDs, positions and sequence")
 	check(signals[0]==3 and model.revision==3,"public startup preserves reset, register and final notifications")
-	check(model.coins==1200 and model.first_guest_pending and not model.included_bin_pending and not model.included_checkout_pending,"public preset preserves wallet and startup entitlements")
+	check(model.coins==1200 and model.first_guest_pending and not model.included_checkout_pending,"public preset preserves wallet and startup entitlements")
 	check(model.save(OUT+"/public-preset.json"),"public preset saves through the existing writer")
 	var before=FileAccess.get_sha256(OUT+"/public-preset.json")
 	var loaded=Model.new()

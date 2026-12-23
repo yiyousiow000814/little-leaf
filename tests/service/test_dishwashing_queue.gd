@@ -254,7 +254,7 @@ func run():
  print("DISHWASHING_QUEUE_RESULT ",JSON.stringify(report));quit(0 if failures.is_empty() else 1)
 
 func side_drop_case()->Dictionary:
- game.model.reset_new();game.model.ensure_basic_bin();game.model.ensure_basic_register();game._rebuild_furniture();game._update_people()
+ game.model.reset_new();game.model.ensure_basic_register();game._rebuild_furniture();game._update_people()
  var r=game.setup_dirty(false)
  var basin=sink();basin.x=6;basin.z=4;basin.rot=0
  var register=game.model.checkout_register();register.x=2;register.z=6;register.rot=0

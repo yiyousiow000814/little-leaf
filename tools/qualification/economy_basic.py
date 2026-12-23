@@ -9,7 +9,7 @@ from statistics import median
 from .economy import HERE, POLICIES, RESERVE, audit, prices, references
 from .economy_rounding import Window, denomination, retail
 
-STATIONS = ("stove", "sink", "beverage", "bin")
+STATIONS = ("stove", "sink", "beverage")
 DINING = ("table_set", "table_set_cottage", "table_set_retro", "table_set_refined")
 
 
@@ -35,7 +35,7 @@ def validate_catalog(config, budget, live):
             raise ValueError("invalid denomination or below historical sale value")
     if max(catalog[k] for k in (*STATIONS, "table_set"))*2 > budget:
         raise ValueError("unaffordable basic")
-    for group in (DINING, ("bin", "stove", "sink", "beverage")):
+    for group in (DINING, ("stove", "sink", "beverage")):
         amounts = [catalog[k] for k in group]
         if sorted(set(amounts)) != amounts:
             raise ValueError("family inversion")

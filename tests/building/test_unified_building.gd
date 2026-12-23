@@ -153,6 +153,9 @@ func _initialize():
 			check(imported_model.save("user://imported.json"),name+" migrated save: "+imported_model.last_error)
 			var new_save=JSON.parse_string(FileAccess.get_file_as_string("user://imported.json"))
 			for field in original_save:
+				if field=="included_bin_pending":
+					check(not new_save.has(field),name+" discards retired entitlement")
+					continue
 				if field in ["wall_format","shell_segment_format","shell_segment_products","shell_products","shell_material","built_walls","wall_attachment_format","wall_attachments"]:continue
 				check(new_save.has(field) and same(new_save[field],original_save.items.filter(func(item):return item.kind!="counter") if field=="items" else original_save[field]),name+" preserves "+field)
 			check(FileAccess.get_sha256("user://imported.json.pre-grid-"+digest+".json")==digest,name+" original recovery copy is exact")
@@ -273,7 +276,7 @@ func transaction_state(m)->Dictionary:
 		"coins","owned_parcels","cooks","waiters","cleaners","cashiers","duty_targets","duty_counts",
 		"payroll_elapsed","payroll_accrued","wages_due","total_wages_paid","served","total_earned","total_cleaned",
 		"_next_item_id","_next_customer_id","_next_wall_id","_next_attachment_id","next_checkout_ticket",
-		"included_bin_pending","included_checkout_pending","register_unplaced","operating_open"]:
+		"included_checkout_pending","register_unplaced","operating_open"]:
 		var value=m.get(field)
 		state[field]=value.duplicate(true) if value is Array or value is Dictionary else value
 	state.staff_roster=m.staff_roster().duplicate(true)
