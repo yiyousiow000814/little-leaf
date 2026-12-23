@@ -25,7 +25,10 @@ func check_station_routes():
    var a=work+tangent;var b=work-tangent
    var label=kind+" r"+str(rot)
    check(not m.can_place("plant",work.x,work.y) and not m.can_place("table_set",work.x,work.y),"both furniture and dining sets respect "+label)
-   check(m.station_permits(work,Model.STATION_ROLES[kind],42) and not m.station_permits(work,"waiter",42) and not m.station_permits(work,Model.STATION_ROLES[kind],43),"role and station identity "+label)
+   var assigned=Model.STATION_ROLES[kind]
+   for role in ["guest","waiter","chef","cleaner","cashier"]:
+    check(m.station_permits(work,role,42)==(role==assigned),"only assigned role may enter "+label+" as "+role)
+   check(not m.station_permits(work,assigned,43) and not m.station_permits(work,assigned),"matching role still needs the assigned station "+label)
    for cached in [false,true]:
     if cached:m.begin_routing()
     var staff=m.walk_table("staff");var guest=m.walk_table("guest")

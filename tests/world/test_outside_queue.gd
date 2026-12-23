@@ -537,7 +537,9 @@ func dirty_seat_roundtrip():
  model._advance_walk(guest,.05)
  check(guest.seated and guest.table_id==debt.table_id and guest.chair_id==debt.chair_id and model.dirty_table_cue(guest)=="dirty_table","seated successor uses the original debt pair and only the dirty cue")
  var coins=model.coins;var earned=model.total_earned;var sales=model.served
- for _frame in range(121):model._tick_step(.1)
+ for _frame in range(119):model._tick_step(.1)
+ check(model.dirty_table_cue(guest)=="dirty_table","no premature dissatisfaction before twelve seated seconds")
+ for _frame in range(2):model._tick_step(.1)
  check(guest.elapsed==0. and model.dirty_table_cue(guest)=="dirty_table_wait" and not guest.paid,"dissatisfaction changes the cue without starting a meal")
  var age=float(guest.dirty_table_wait_elapsed)
  var copy=roundtrip(model,"dirty-seated")
@@ -632,7 +634,7 @@ func unified_guest_cue_frame():
 
 func verify_real_cleanup_release():
  var path="user://outside-dirty-order-good.json"
- for variant in ["dirty","cleaning","legacy_spill"]:
+ for variant in ["dirty","cleaning","unrelated_litter","legacy_spill"]:
   var model=Model.new()
   if not model.load_save(path):
    check(false,"live cleanup reloads cold dirty-seat fixture: "+model.last_error);return
@@ -648,12 +650,16 @@ func verify_real_cleanup_release():
   var work:Dictionary=game.service_guests[old_id]
   # Use the exact post-contact custody also allowed by the early checkout
   # test, but put the departed diner at the start of the model's timer.
-  debt.phase="cleaning" if variant=="legacy_spill" else variant
+  debt.phase="dirty" if variant=="dirty" else "cleaning"
   debt.elapsed=0.0;debt.duration=float(Model.PHASE_SECONDS[debt.phase])
   work.dishes_collected=true;work.plate_owner="clean";work.plate_target_id=-1
   work.drink_owner="cleared";work.drink_target_id=-1;work.table_wiped=true
   if variant=="legacy_spill":
    work.floor_spill=true;work.spill_cleaned=false;work.spill_remaining=1.0
+  var litter=-1
+  if variant=="unrelated_litter":
+   litter=game.floor_tasks.spawn(Vector2i(4,6),"crumbs")
+   check(litter>0,"independent floor work exists during seat turnover")
   game._sync_cleanup_completion(work)
   var count:int=model.total_cleaned
   var finances=[model.coins,model.served,model.total_earned,model.next_checkout_ticket]
@@ -671,6 +677,8 @@ func verify_real_cleanup_release():
     check(game.staff_states.any(func(worker):return worker.job_kind=="order" and int(worker.job_guest_id)==next_id),"the newly released successor can be served: "+variant)
     game._tick_live_service(.05)
     check(model.total_cleaned==count+1,"the removed old visit counts only once: "+variant)
+    if variant=="unrelated_litter":
+     check(game.floor_tasks.messes.has(litter),"releasing the seat does not retire unrelated floor work")
   check(finances==[model.coins,model.served,model.total_earned,model.next_checkout_ticket],"wiping adds no meal, cash, or checkout ticket: "+variant)
   game.people.free();game.ui.free();game.free()
 
