@@ -95,10 +95,6 @@ var floor_tasks=FloorTasks.new(self)
 var dishwashing=Dishwashing.new(self)
 var service_serial = 0
 var active_staff_passages = {}
-var static_service_paths = {}
-var static_service_trees:Dictionary={}
-var static_service_missed_origins:Dictionary={}
-var static_service_revision = -1
 const SERVICE_STEPS = {
 	"take_payment": [{"kind":"register","action":"taking_payment","seconds":Checkout.PAYMENT_SECONDS}],
 	"floor": FloorTasks.STEPS,
@@ -302,7 +298,6 @@ var record_label=preload("res://scripts/rendering/record_label.gd").new()
 
 func _rebuild_furniture():
 	record_label.sync(model.items)
-	_reset_static_service_routes(model.revision)
 	if editing:return
 	for staff in staff_states:
 		staff.destination=Vector2i(-100,-100); staff.path=[]; staff.index=0
@@ -578,7 +573,7 @@ func _publish_layout_plan(proposal:Dictionary):
 		staff.node.position=Vector3(staff.pos.x,0,staff.pos.y)
 	if proposal.get("turned_payment",-1)>=0:_seed_active_payment(int(proposal.turned_payment))
 	floor_tasks.restore(proposal.service.floor_tasks);dishwashing.restore(proposal.service.dishwashing)
-	_reset_static_service_routes();idle_home_revision=-1
+	idle_home_revision=-1
 	model._notify()
 	_layout_retry_signature=_layout_capacity_signature()
 
@@ -606,7 +601,7 @@ func _cancel_edit():
 	if not model.cancel_decoration_session():return
 	editing=false
 	_rebuild_room();_rebuild_furniture();_restore_service_runtime()
-	static_service_revision=-1;idle_home_revision=-1
+	idle_home_revision=-1
 	_update_ui();compact_ui.set_tray_open(false)
 	illustration.queue_redraw()
 
@@ -1880,66 +1875,8 @@ func _staff_walkable(cell: Vector2i, occupied:Variant=null) -> bool:
 	var item=model.item_at(cell.x,cell.y)
 	return item.is_empty()
 
-func _reset_static_service_routes(revision: int = -1) -> void:
-	static_service_paths.clear()
-	static_service_trees.clear()
-	static_service_missed_origins.clear()
-	static_service_revision=revision
-
 func _static_service_path(from: Vector2i, to: Vector2i) -> Array:
-	if model.active_routes!=null:return model.active_routes.service.route(from,to)
-	# Furniture-only reachability is stable while a layout is unchanged. Cache
-	# it with a hard size cap; actor bodies are not part of navigation.
-	return _path_for_geometry(from,to,hash(model.navigation_signature()))
-
-func _path_for_geometry(from:Vector2i,to:Vector2i,geometry_key:int)->Array:
-	if model.active_routes!=null:return model.active_routes.service.route(from,to)
-	if static_service_revision!=geometry_key:
-		_reset_static_service_routes(geometry_key)
-	var key=Vector4i(from.x,from.y,to.x,to.y)
-	if static_service_paths.has(key): return static_service_paths[key]
-	return _build_static_service_path(from,to,key,geometry_key)
-
-func _build_static_service_path(from:Vector2i,to:Vector2i,key:Vector4i,geometry_key:int,idle_scope:Variant=null)->Array:
-	if static_service_paths.size()>=4096: static_service_paths.clear()
-	var path:Array[Vector2i]=[]
-	if not static_service_trees.has(from) and int(static_service_missed_origins.get(from,0))>=2 and static_service_trees.size()<16:
-		static_service_trees[from]=model.path_tree_from(from)
-		static_service_missed_origins.erase(from)
-	if static_service_trees.has(from):
-		path=_static_tree_route(static_service_trees[from],from,to)
-	else:
-		if idle_scope==null:
-			path=model.path_between(from,to)
-		else:
-			var occupied=model.navigation_cells()
-			# The original invalid/identity target paths do not touch a wall.
-			if from==to or not model.is_floor_owned(from) or not model.is_floor_owned(to) or occupied.get(from,false) or occupied.get(to,false):
-				path=model.path_between(from,to)
-			else:
-				if idle_scope.get("geometry",-1)!=geometry_key:
-					idle_scope.geometry=geometry_key
-					idle_scope.tree=model.path_tree_from(from)
-				path=_static_tree_route(idle_scope.tree,from,to)
-		if static_service_missed_origins.size()<256:static_service_missed_origins[from]=int(static_service_missed_origins.get(from,0))+1
-	static_service_paths[key]=path
-	return path
-
-
-func _static_tree_route(previous:Dictionary,from:Vector2i,to:Vector2i)->Array[Vector2i]:
-	var path:Array[Vector2i]=[]
-	if previous.has(to):
-		path.append(to)
-		while path[-1]!=from:path.append(previous[path[-1]])
-		path.reverse()
-	return path
-
-func _idle_scoped_static_path(from:Vector2i,to:Vector2i,scope:Variant,geometry_key:int=hash(model.navigation_signature()))->Array:
-	if scope==null or static_service_revision!=geometry_key or static_service_trees.size()<16 or static_service_trees.has(from):
-		return _path_for_geometry(from,to,geometry_key)
-	var key=Vector4i(from.x,from.y,to.x,to.y)
-	if static_service_paths.has(key):return static_service_paths[key]
-	return _build_static_service_path(from,to,key,geometry_key,scope)
+	return model.path_between(from,to)
 
 func _service_cell(item: Dictionary, from=Vector2i(7,1), claimed=[], role="") -> Vector2i:
 	if item.is_empty(): return Vector2i(-1,-1)
@@ -2574,8 +2511,6 @@ func _idle_reserved(cell:Vector2i,index:int,claimed:Array,frame:Dictionary)->boo
 func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_claims:Dictionary={}) -> Vector2i:
 	_refresh_idle_homes()
 	var occupied=frame_claims.get("navigation_occupancy")
-	var geometry=frame_claims.get("route_geometry")
-	var geometry_key=model.active_routes.topology_revision if model.active_routes!=null else hash(model.navigation_signature() if geometry==null else geometry)
 	var staff=staff_states[index]
 	var from=Vector2i(floori(staff.pos.x),floori(staff.pos.y))
 	var home:Vector2i=staff.get("idle_home_cell",Vector2i(-1,-1))
@@ -2591,7 +2526,7 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_cl
 	if plan!=null and plan.home_key==home_signature:
 		physical_home_ok=plan.home_open
 	else:
-		physical_home_ok=allow_home and home!=Vector2i(-1,-1) and model.station_permits(home,staff.role,int(staff.get("idle_home_id",-1))) and _staff_walkable(home,occupied) and (model.active_routes.service.lookup(from,home)!=0 if model.active_routes!=null else not _path_for_geometry(from,home,geometry_key).is_empty())
+		physical_home_ok=allow_home and home!=Vector2i(-1,-1) and model.station_permits(home,staff.role,int(staff.get("idle_home_id",-1))) and _staff_walkable(home,occupied) and model.walk_table("service").lookup(from,home)!=0
 		if staff.role=="chef" and bool(staff.get("on_duty",true)) and not station.is_empty():physical_home_ok=physical_home_ok and not model.edge_blocked(home,Vector2i(int(station.x),int(station.z)))
 		if plan!=null:
 			plan.home_key=home_signature
@@ -2613,18 +2548,8 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_cl
 		else:
 			for peer in staff_states:
 				if not is_same(peer,staff) and peer.get("idle_home_cell",Vector2i(-1,-1))==from:another_home=true;break
-		if not another_home and (model.active_routes.service.lookup(from,from)!=0 if model.active_routes!=null else not _path_for_geometry(from,from,geometry_key).is_empty()):return from
-	# A saturated pool can otherwise repeat cold searches from this origin.
-	# This tree never outlives the fallback or enters the persistent pool.
-	var scope:Variant={} if model.active_routes==null and static_service_trees.size()>=16 and not static_service_trees.has(from) and get_script().get_base_script()==null else null
-	# This memo is private to this synchronous fallback. Use original
-	# resolution for first-seen ordinals, with no dictionary until a valid door.
-	var exact_idle_model:bool=get_script().get_base_script()==null and model.get_script()==Model
-	# Direct callers have no movement snapshot. Retain the local memo only
-	# for stock code, and never carry it across a settlement listener.
+		if not another_home and model.walk_table("service").lookup(from,from):return from
 	var idle_frame=frame_claims
-	if exact_idle_model and not frame_claims.has("checkout_cells"):
-		idle_frame={"checkout_cells":null,"idle_doors":[null]}
 	# No layout edits or yields inside this scan. Reuse the same first-item
 	# occupancy and geometry for every destination, including multi-cell items.
 	if occupied==null:occupied=model.navigation_cells()
@@ -2632,63 +2557,53 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_cl
 	if _sweep==null:
 		for peer in staff_states:
 			if not is_same(peer,staff):reserved_homes[peer.get("idle_home_cell",Vector2i(-1,-1))]=true
-	var best=from;var best_distance=-1
-	if model.active_routes!=null:
-		# Static exclusions are shared. Re-evaluate work, checkout and home
-		# reservations at the point this worker actually chooses a cell.
-		var routes=model.active_routes
-		if routes.idle==null:
-			routes.idle=[]
-			for row in model.depth:
-				for column in range(1,model.width):
-					var candidate=Vector2i(column,row)
-					if _staff_walkable(candidate,occupied) and not stations.has(candidate) and not _is_door_landing(candidate):
-						routes.idle.append(candidate)
-		# Stable buckets preserve first-in-row ties. Dynamic claims never
-		# enter the shared order, even when the same worker stays idle.
-		if not routes.standing.has(from):
-			var buckets=[]
-			for candidate in routes.idle:
-				if not routes.service.lookup(from,candidate):continue
-				var distance=absi(candidate.x-from.x)+absi(candidate.y-from.y)
-				while buckets.size()<=distance:buckets.append([])
-				buckets[distance].append(candidate)
-			var ordered=[]
-			for bucket in buckets:ordered.append_array(bucket)
-			routes.standing[from]=ordered
-			var rank_by_cell={}
-			for i in ordered.size():rank_by_cell[ordered[i]]=i
-			routes.standing_rank[from]=rank_by_cell
-		if _sweep!=null:
-			# Within one sweep claims can only accumulate. Never skip a
-			# reserved home for its own worker. Cache the first remaining
-			# public choice per origin and chef exclusion set.
-			var key=Vector3i(from.x,from.y,int(staff.role=="chef"))
-			var choices:Array=routes.standing[from]
-			var cursor:int=_sweep.standing_cursor.get(key,0)
-			while cursor<choices.size():
-				var candidate:Vector2i=choices[cursor]
-				if not _sweep.homes.has(candidate) and not _idle_reserved(candidate,index,claimed,idle_frame) and not _workface_checkout_claimed(idle_frame,candidate):break
-				cursor+=1
-			_sweep.standing_cursor[key]=cursor
-			var rank:int=routes.standing_rank[from].get(home,-1)
-			if rank>=0 and rank<cursor and _sweep.homes.get(home,0)==1 and not _idle_reserved(home,index,claimed,idle_frame) and not _workface_checkout_claimed(idle_frame,home):return home
-			return choices[cursor] if cursor<choices.size() else from
-		for candidate in routes.standing[from]:
-			if not reserved_homes.has(candidate) and not claimed.has(candidate) and not _workface_checkout_claimed(idle_frame,candidate):return candidate
-		return from
-	# Row-major enumeration already breaks equal distances by y, then x.
-	for z in range(model.depth):
-		for x in range(1,model.width):
-			var cell=Vector2i(x,z)
-			if stations.has(cell):continue
-			if not _idle_cell_clear(cell,index,claimed,occupied,idle_frame):continue
-			if reserved_homes.has(cell):continue
-			var route=_idle_scoped_static_path(from,cell,scope,geometry_key)
-			if route.is_empty():continue
-			var distance=absi(x-from.x)+absi(z-from.y)
-			if best_distance<0 or distance<best_distance:best=cell;best_distance=distance
-	return best
+	# Static exclusions are shared. Re-evaluate work, checkout and home
+	# reservations at the point this worker actually chooses a cell.
+	var routes=model.active_routes
+	if routes==null:
+		# Direct edit queries share the weighted graph, but cannot retain a frame memo.
+		routes=Model.LayoutRoutes.new()
+		routes.service=model.walk_table("service")
+	if routes.idle==null:
+		routes.idle=[]
+		for row in model.depth:
+			for column in range(1,model.width):
+				var candidate=Vector2i(column,row)
+				if _staff_walkable(candidate,occupied) and not stations.has(candidate) and not _is_door_landing(candidate):
+					routes.idle.append(candidate)
+	# Stable buckets preserve first-in-row ties. Dynamic claims never
+	# enter the shared order, even when the same worker stays idle.
+	if not routes.standing.has(from):
+		var buckets=[]
+		for candidate in routes.idle:
+			if not routes.service.lookup(from,candidate):continue
+			var distance=absi(candidate.x-from.x)+absi(candidate.y-from.y)
+			while buckets.size()<=distance:buckets.append([])
+			buckets[distance].append(candidate)
+		var ordered=[]
+		for bucket in buckets:ordered.append_array(bucket)
+		routes.standing[from]=ordered
+		var rank_by_cell={}
+		for i in ordered.size():rank_by_cell[ordered[i]]=i
+		routes.standing_rank[from]=rank_by_cell
+	if _sweep!=null:
+		# Within one sweep claims can only accumulate. Never skip a
+		# reserved home for its own worker. Cache the first remaining
+		# public choice per origin and chef exclusion set.
+		var key=Vector3i(from.x,from.y,int(staff.role=="chef"))
+		var choices:Array=routes.standing[from]
+		var cursor:int=_sweep.standing_cursor.get(key,0)
+		while cursor<choices.size():
+			var candidate:Vector2i=choices[cursor]
+			if not _sweep.homes.has(candidate) and not _idle_reserved(candidate,index,claimed,idle_frame) and not _workface_checkout_claimed(idle_frame,candidate):break
+			cursor+=1
+		_sweep.standing_cursor[key]=cursor
+		var rank:int=routes.standing_rank[from].get(home,-1)
+		if rank>=0 and rank<cursor and _sweep.homes.get(home,0)==1 and not _idle_reserved(home,index,claimed,idle_frame) and not _workface_checkout_claimed(idle_frame,home):return home
+		return choices[cursor] if cursor<choices.size() else from
+	for candidate in routes.standing[from]:
+		if not reserved_homes.has(candidate) and not claimed.has(candidate) and not _workface_checkout_claimed(idle_frame,candidate):return candidate
+	return from
 
 func _staff_station_id(staff:Dictionary)->int:
 	return int(staff.get("idle_home_id",-1)) if staff.get("job_kind","")=="" else int(staff.get("station_id",-1))

@@ -17,15 +17,6 @@ class CheckoutSweep extends "res://scripts/main.gd":
    peer_checked=true
    peer_route_checked=model.active_routes.staff.reads>reads
   return claim
-class IdleTraceModel extends "res://scripts/core/cafe_model.gd":
- var route_searches=0
- var origin_searches=0
- func path_between(start:Vector2i,finish:Vector2i)->Array[Vector2i]:
-  route_searches+=1
-  return super.path_between(start,finish)
- func path_tree_from(start:Vector2i)->Dictionary:
-  origin_searches+=1
-  return super.path_tree_from(start)
 var checks=0
 var failures=[]
 var evidence=[]
@@ -314,12 +305,11 @@ func route_cache_contract():
  check(g._work_contact_valid(staff,stove,face,{},index) and not is_same(warm,staff.get("work_route_lengths",{})) and int(staff.get("work_route_lengths",{}).get(face,-1))==0,"navigation invalidation replaces the memo and recomputes the centered route")
  var outsider=staff.duplicate(true)
  outsider.erase("node");outsider.erase("work_route_key");outsider.erase("work_route_lengths")
- var key=Vector4i(face.x,face.y,face.x,face.y)
- g._reset_static_service_routes()
- check(g.staff_states.find(outsider)==-1 and not g.static_service_paths.has(key),"non-roster fixture starts with a cold static path cache")
- check(g._work_contact_valid(outsider,stove,face) and g.static_service_paths.has(key),"non-roster contact miss also seeds the static path cache")
- var path:Array=g.static_service_paths.get(key,[])
- check(g._work_contact_valid(outsider,stove,face) and is_same(path,g.static_service_paths.get(key,[])),"repeat leaves the non-roster static path object intact")
+ var graph=g.model.walk_table("service")
+ var reads=graph.reads
+ check(g.staff_states.find(outsider)==-1,"unassigned contact uses the public graph")
+ check(g._work_contact_valid(outsider,stove,face) and graph.reads>reads,"contact checks the shared graph")
+ check(g._work_contact_valid(outsider,stove,face) and is_same(graph,g.model.walk_table("service")),"repeated contact reuses the same graph")
  # Block all exits from a real owned tile without changing the selected stove face.
  var directions=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]
  var origin=Vector2i(-1,-1)
@@ -408,8 +398,8 @@ func late_checkout_peer_admission():
 
 func idle_workface_ordering():
  var g=Main.new();g.save_writes_suppressed=true
- var model=IdleTraceModel.new()
- g.model=model;g.MinimalStart.apply(model);g._update_people()
+ var model=g.model
+ g.MinimalStart.apply(model);g._update_people()
  var waiter=worker(g,"waiter")
  check(not waiter.is_empty(),"idle fallback uses actual game roster")
  if waiter.is_empty():release(g);return
@@ -430,52 +420,32 @@ func idle_workface_ordering():
   check(g._is_station_workface(north)==(stage==1),"adding and removing the dispenser refreshes its workface")
   if stage!=1:
    check(not g._is_station_workface(west) and not g._static_service_path(origin,north).is_empty() and not g._static_service_path(origin,west).is_empty(),"north and west are real available equal-distance candidates")
-  g._reset_static_service_routes()
   var selected:Vector2i=g._staff_idle_cell(index,[origin,home])
   check(selected==(west if stage==1 else north),"stage "+str(stage)+" preserves nearest-cell and row-major tie selection")
  release(g)
 
 func cold_idle_origin_scope():
  var g=Main.new();g.save_writes_suppressed=true
- var model=IdleTraceModel.new()
- g.model=model;g.MinimalStart.apply(model)
+ var model=g.model
+ g.MinimalStart.apply(model)
  var origin=Vector2i(7,6)
  var targets=[Vector2i(-1,-1),origin,Vector2i(6,6),Vector2i(7,5),Vector2i(8,6),Vector2i(7,7),Vector2i(8,6)]
- var residents={}
- for z in model.depth:
-  for x in range(1,model.width):
-   var cell=Vector2i(x,z)
-   if cell==origin:continue
-   var tree=model.path_tree_from(cell)
-   if not tree.is_empty():residents[cell]=tree
-   if residents.size()==16:break
-  if residents.size()==16:break
- check(residents.size()==16,"cold origin fixture has 16 real resident route trees")
- var stock_paths=[]
- var stock_cache=[]
- var scope={}
- for mode in [false,true]:
-  g._reset_static_service_routes(hash(model.navigation_signature()))
-  g.static_service_trees=residents.duplicate()
-  # Leave the wall index cold so early invalid and identity paths cannot
-  # accidentally instantiate it before the first real traversal.
-  model._wall_index_revision=-1
-  model.route_searches=0;model.origin_searches=0
-  for i in targets.size():
-   var to:Vector2i=targets[i]
-   var route=g._idle_scoped_static_path(origin,to,scope) if mode else g._static_service_path(origin,to)
-   if i<2:check(model._wall_index_revision==-1,"early invalid/identity path does not initialize the wall index")
-   var cache=[g.static_service_paths.duplicate(true),g.static_service_missed_origins.duplicate(),model._wall_index_revision]
-   if not mode:stock_paths.append(route);stock_cache.append(cache)
-   else:
-    check(route==stock_paths[i],"same shortest route and original direction order to "+str(to))
-    check(cache==stock_cache[i],"same path-cache bytes and miss accounting after "+str(to))
-  check(g.static_service_trees==residents and not g.static_service_trees.has(origin),"scope never admits a persistent seventeenth tree")
-  if mode:
-   check(model.route_searches==2 and model.origin_searches==1,"only the two conservative early searches and one temporary tree run")
-  else:
-   check(model.route_searches==6 and model.origin_searches==0,"baseline performs six cache-miss searches")
- check(not scope.is_empty(),"valid cold paths actually exercised the temporary tree")
+ var graph=model.walk_table("service")
+ var expected=[]
+ for target in targets:expected.append(g._static_service_path(origin,target))
+ model.begin_routing()
+ check(is_same(graph,model.active_routes.service),"direct queries and the next frame use the same graph")
+ for i in targets.size():
+  check(g._static_service_path(origin,targets[i])==expected[i],"scoped path matches ordered layout path to "+str(targets[i]))
+ model.end_routing()
+ check(is_same(graph,model.walk_table("service")),"ending a frame retains the current graph")
+ var block=Vector2i(7,5)
+ model.items.append({"kind":"plant","x":block.x,"z":block.y,"rot":0,"id":999})
+ check(not expected[3].is_empty() and g._static_service_path(origin,block).is_empty(),"direct edits invalidate scoped paths before the next frame")
+ model.items.pop_back()
+ model.begin_routing()
+ check(g._static_service_path(origin,block)==expected[3],"reverting an unscoped edit restores the original path")
+ model.end_routing()
  release(g)
 
 func idle_fallback_aperture_scope():

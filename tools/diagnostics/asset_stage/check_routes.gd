@@ -15,11 +15,10 @@ func _initialize():
 	for z in m.depth:
 		for x in m.width:
 			var origin=Vector2i(x,z)
-			var tree=m.path_tree_from(origin)
 			for y in m.depth:
 				for col in m.width:
 					var target=Vector2i(col,y)
-					var route=game._static_tree_route(tree,origin,target)
+					var route=game._static_service_path(origin,target)
 					assert(route==table.service.route(origin,target))
 					assert(table.service.distance(origin,target)==(m.RouteTable.cost(origin,route) if not route.is_empty() else -1))
 					if route.size()>1:assert(table.service.next_hop(origin,target)==route[1])

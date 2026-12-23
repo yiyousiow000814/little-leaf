@@ -31,8 +31,9 @@ func run():
   check(signature(game)==before,"selection and room refresh preserve simulation and save state")
   var point=game.illustration.iso(3.5,4.5)
   check(game._floor_cell(point)==Vector2i(3,4),"illustrated floor picking survives room refresh")
-  game.static_service_paths["obsolete"]=[];game._rebuild_furniture()
-  check(game.static_service_paths.is_empty() and game.static_service_revision==game.model.revision,"layout refresh invalidates service paths")
+  var graph=game.model.walk_table("service")
+  game._rebuild_furniture()
+  check(is_same(graph,game.model.walk_table("service")),"room refresh without a layout change reuses service graph")
   check(game.staff_states.all(func(s):return s.destination==Vector2i(-100,-100) and s.path.is_empty() and s.index==0),"layout refresh resets staff routes")
   for tick in 100:
    game._tick_live_service(1.0/30);game._animate_staff(1.0/30);game.animation_time+=1.0/30

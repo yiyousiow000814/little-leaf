@@ -455,20 +455,21 @@ func warm_static_routes(cafe, label:String):
  var destinations=[origin,Vector2i(-1,0),Vector2i(8,1),Vector2i(4,2),Vector2i(4,1),Vector2i(5,2)]
  for finish in destinations:
   check(cafe._static_service_path(origin,finish)==cafe.model.path_between(origin,finish),label+" keeps ordered route to "+str(finish))
- check(cafe.static_service_trees.has(origin),label+" actually warms a shared predecessor tree")
+ check(cafe.model.walk_table("service").reads>=destinations.size(),label+" queries the shared service graph")
 
 func check_route_reset_after_layout():
  var cafe=Fixture.new();root.add_child(cafe);cafe.set_process(false);cafe.illustration.set_process(false)
  cafe.model.coins=10000
  warm_static_routes(cafe,"pre-rebuild")
+ var old_graph=cafe.model.walk_table("service")
  cafe._rebuild_furniture()
- check(cafe.static_service_trees.is_empty() and cafe.static_service_missed_origins.is_empty(),"explicit furniture rebuild clears both route tables")
+ check(is_same(old_graph,cafe.model.walk_table("service")),"unchanged furniture shares navigation after a visual refresh")
  warm_static_routes(cafe,"post-rebuild")
  cafe._toggle_edit()
  check(cafe.editing and cafe.model.place_wall("x",4,9),"route fixture changes the actual layout")
  cafe._toggle_edit()
  check(not cafe.editing,"route fixture publishes through ordinary Confirm")
- check(cafe.static_service_paths.is_empty() and cafe.static_service_trees.is_empty() and cafe.static_service_missed_origins.is_empty(),"layout publication clears all warm routes before the next query")
+ check(not is_same(old_graph,cafe.model.walk_table("service")),"confirmed wall edit invalidates the service graph")
  warm_static_routes(cafe,"post-Confirm")
  for player in cafe.audio_players.values():player.stop();player.stream=null
  cafe.settings_controls.sfx_player.stop();cafe.settings_controls.sfx_player.stream=null

@@ -289,7 +289,11 @@ func verify_route_table():
    for y in m.depth:
     for col in m.width:
      var target=Vector2i(col,y)
-     var route=game._static_tree_route(tree,start,target)
+     var route=[]
+     if tree.has(target):
+      route.append(target)
+      while route[-1]!=start:route.append(tree[route[-1]])
+      route.reverse()
      check(route==service.route(start,target),"service tie order and reachability")
      var expected_cost=-1 if route.is_empty() else 0
      for step in range(1,route.size()):
