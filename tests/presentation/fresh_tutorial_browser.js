@@ -59,6 +59,61 @@ function flowBudget(started, now = Date.now, hardDeadline = Infinity, serviceMs 
   return budget;
 }
 
+// Three real inputs, one durable acknowledgement per input. Startup, focus,
+// screenshots and OCR still share the original cumulative 100s allowance.
+// Only actual, successful acknowledgement time is credited back to that allowance.
+function keyboardBudget(start, now = Date.now) {
+  const actions = ['open', 'staff', 'staff_done'], uiMs = 4 * CUE_MS;
+  const hard = start + uiMs + actions.length * SAVE_MS;
+  const stop = new AbortController(), timings = [];
+  let acknowledgedMs = 0, next = 0, active = null;
+  const phaseEnd = () => Math.min(hard, active ? active.enter_ms + start + SAVE_MS : start + uiMs + acknowledgedMs);
+  const budget = {
+    timings, signal: stop.signal,
+    deadline(limit) {return Math.min(phaseEnd(), now() + limit);},
+    remaining(end = phaseEnd()) {
+      stop.signal.throwIfAborted();
+      const left = Math.min(end, phaseEnd()) - now();
+      assert(left > 0, 'Keyboard ' + (active ? active.action + ' acknowledgement' : 'UI') + ' deadline exceeded');
+      return left;
+    },
+    async guard(work, limit = Infinity) {
+      const end = budget.deadline(limit);
+      let timer;
+      try {
+        const ms = budget.remaining(end);
+        const timeout = new Promise((_, reject) => {timer = setTimeout(() =>
+          reject(Error('Keyboard ' + (active ? active.action + ' acknowledgement' : 'UI') + ' deadline exceeded')), ms);});
+        const result = await Promise.race([timeout, work()]);
+        budget.remaining(end); // A late observation is never a pass, even if the timer callback ran late.
+        return result;
+      } catch (error) {stop.abort(error); throw error;}
+      finally {clearTimeout(timer);}
+    },
+    async observe(name, before, step, readSaved) {
+      budget.remaining();
+      assert(!active && name === actions[next] && step === next, 'Unexpected/repeated keyboard acknowledgement');
+      assert(Number.isInteger(before?.revision) && before.tutorial.step === step, 'Missing exact pre-input state');
+      active = {action: name, enter_ms: now() - start, prior_revision: before.revision, status: 'pending'};
+      timings.push(active);
+      const isAck = s => Boolean(s && s.open && s.tutorial.step === step + 1 && s.revision > before.revision);
+      try {
+        const saved = await budget.guard(() => readSaved(isAck));
+        assert(isAck(saved), 'Required newer durable keyboard acknowledgement missing');
+        active.ack_ms = now() - start;
+        active.revision = saved.revision;
+        active.status = 'passed';
+        acknowledgedMs += active.ack_ms - active.enter_ms;
+        next++;
+        return saved;
+      } catch (error) {
+        active.status = 'failed'; stop.abort(error); throw error;
+      } finally {active.end_ms = now() - start; active = null;}
+    },
+  };
+  return budget;
+}
+
 function matchesCue(observed, phrases, exactLabel = false) {
   return exactLabel ? normalizedText(observed) === normalizedText(phrases[0])
     : phrases.every(text => (' ' + normalizedText(observed) + ' ').includes(' ' + normalizedText(text) + ' '));
@@ -342,16 +397,16 @@ async function main() {
     check(boot.ok && boot.source === 'fresh' && boot.revision === 0 && boot.payload === null, 'Unmodified exported shell boots a genuinely fresh ordinary-Web profile');
     check(await page.evaluate(() => window.LittleLeafCloudSettings === undefined) && report.errors.length === 0, 'Ordinary Web starts without a Firebase bridge or missing-interface engine errors');
     let initial, lastRevision = -1, lastBrowserState = null, observations = report;
-    const snapshot = async signal => {
+    const snapshot = async (signal = budget.signal) => {
       const observed = await page.evaluate(() => ({ack: JSON.parse(window.__littleLeafVault.bootJson),
         browser: {visibility: document.visibilityState, focused: document.hasFocus(), monotonic_ms: performance.now()}}));
+      signal?.throwIfAborted();
       const ack = observed.ack, browserState = JSON.stringify([observed.browser.visibility, observed.browser.focused]);
       if (browserState !== lastBrowserState) {
         lastBrowserState = browserState;
         if (observations.browser_state_changes.length < 64) observations.browser_state_changes.push({wall_seconds: elapsed(), ...observed.browser});
         else observations.omitted_browser_state_changes++;
       }
-      signal?.throwIfAborted();
       const state = summarize(ack);
       if (state) {
         validateProgress(state, layout, initial);
@@ -364,7 +419,7 @@ async function main() {
       report.stage = name;
       const deadline = budget.deadline(limit);
       while (Date.now() < deadline) {
-        const state = await snapshot();
+        const state = await snapshot(budget.signal);
         budget.remaining(deadline);
         if (state && predicate(state)) return state;
         await page.waitForTimeout(250);
@@ -421,6 +476,7 @@ async function main() {
             snapshot()
           ]);
           const pixels = await cuePixels(frame, clip, pixelScale);
+          budget.signal?.throwIfAborted();
           fs.writeFileSync(file, Buffer.from(pixels.crop, 'base64'));
           let input = file;
           if (pixelScale === 2) {
@@ -611,34 +667,41 @@ async function main() {
     observations = report.keyboard = {snapshots: [], browser_state_changes: [],
       omitted_browser_state_changes: 0, keys: [], start_seconds: elapsed()};
     initial = undefined; lastRevision = -1; lastBrowserState = null;
-    budget = flowBudget(keyStart, Date.now, keyStart + 4 * CUE_MS);
-    await navigateFreshGame(page, url + '/index.html');
-    const fresh = await page.evaluate(() => JSON.parse(window.__littleLeafVault.bootJson));
+    budget = keyboardBudget(keyStart);
+    observations.budget_ms = {ui: 4 * CUE_MS, acknowledgement_each: SAVE_MS, hard: 4 * CUE_MS + 3 * SAVE_MS};
+    observations.actions = budget.timings;
+    await budget.guard(() => navigateFreshGame(page, url + '/index.html'));
+    const fresh = await budget.guard(() => page.evaluate(() => JSON.parse(window.__littleLeafVault.bootJson)));
     check(fresh.ok && fresh.source === 'fresh' && fresh.revision === 0 && fresh.payload === null, 'Keyboard route boots from another fresh profile');
-    await visible('keyboard-closed', ['Tap to open', 'Skip'], stage('open').guide);
-    initial = await waitState('keyboard-first-save', s => !s.open && s.tutorial.step === 0);
+    await budget.guard(() => visible('keyboard-closed', ['Tap to open', 'Skip'], stage('open').guide), CUE_MS);
+    initial = await budget.guard(() => waitState('keyboard-first-save', s => !s.open && s.tutorial.step === 0), SAVE_MS);
     const canvasFocused = () => page.evaluate(() =>
       document.hasFocus() && document.activeElement === document.getElementById('canvas'));
     const press = async key => {
-      budget.remaining();
-      await page.keyboard.press(key);
+      await budget.guard(() => page.keyboard.press(key));
       observations.keys.push(key);
-      check(await canvasFocused(), key + ' left browser focus on the game canvas');
+      if (key !== 'Enter') check(await budget.guard(canvasFocused), key + ' left browser focus on the game canvas');
     };
     // If the browser starts outside the canvas, tab into it as a player would.
-    if (!await canvasFocused()) await press('Tab');
+    if (!await budget.guard(canvasFocused)) await press('Tab');
     for (const [name, tabs] of [['open', 1], ['staff', 2], ['staff_done', 1]]) {
       const current = stage(name);
       for (let i = 0; i < tabs; i++) await press('Tab');
-      await visible('keyboard-focus-' + name, [current.text], current.guide);
-      const before = await snapshot();
+      await budget.guard(() => visible('keyboard-focus-' + name, [current.text], current.guide), CUE_MS);
+      const before = await budget.guard(() => snapshot(budget.signal));
       check(before?.tutorial.step === current.step, 'Tab alone did not activate ' + name);
       await press('Enter');
-      await waitState('keyboard-activated-' + name, s => s.open && s.tutorial.step === current.step + 1);
+      await budget.observe(name, before, current.step, async isAck => {
+        const focused = await canvasFocused();
+        budget.remaining();
+        check(focused, 'Enter left browser focus on the game canvas');
+        return waitState('keyboard-activated-' + name, isAck);
+      });
     }
-    await visible('keyboard-after-done', [stage('decorate').text], stage('decorate').guide);
+    await budget.guard(() => visible('keyboard-after-done', [stage('decorate').text], stage('decorate').guide), CUE_MS);
     check(report.errors.length === 0, 'No exported keyboard or browser errors');
     observations.duration_seconds = (Date.now() - keyStart) / 1000;
+    observations.ui_ms = Date.now() - keyStart - observations.actions.reduce((n, a) => n + a.ack_ms - a.enter_ms, 0);
     await keys.close();
     report.status = 'passed'; report.browser_verified = true;
   } catch (error) {
@@ -653,4 +716,4 @@ async function main() {
   }
 }
 if (require.main === module) main();
-module.exports = {captureViewport, paymentObserver, ORDER_MS, PAYMENT_MS, validateLayout, validateBinding, summarize, validateProgress, validateNaturalPayment, recognizeCue, completionButtonRegion, cuePixelScale, flowBudget, matchesCue, navigateFreshGame, observePageFailures, observeStartup, captureStartupState};
+module.exports = {captureViewport, paymentObserver, ORDER_MS, PAYMENT_MS, validateLayout, validateBinding, summarize, validateProgress, validateNaturalPayment, recognizeCue, completionButtonRegion, cuePixelScale, flowBudget, keyboardBudget, matchesCue, navigateFreshGame, observePageFailures, observeStartup, captureStartupState};
