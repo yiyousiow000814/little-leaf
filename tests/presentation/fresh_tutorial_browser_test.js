@@ -634,3 +634,53 @@ async function checkLoadingObserver() {
 checkStartupNavigation().then(checkKeyboardDeadlines).then(checkLoadingObserver).then(() => {
   console.log('Fresh tutorial browser contract, source-binding and startup checks passed (browser runtime not exercised)');
 }).catch(error => {console.error(error); process.exitCode = 1;});
+
+// Private bounded telemetry only. No browser, network, player data or production hook in this fixture.
+{
+  const {installStartupTimeline,observeStartup}=require('./fresh_tutorial_browser'), vm=require('node:vm'), {EventEmitter}=require('node:events');
+  const origin='http://127.0.0.1:44111';const key='__llOrdinaryPlayTimelineV1';let n=0;const expect=(a,b)=>{assert.deepEqual(a,b);n++;};
+  function make({pathname='/index.html',hash='',search='',child=false,rows=[],configured=true,forbid=false,long=[]}={}) {
+    let now=1;const hooks=[],subs={}, nodes={status:{isConnected:true},'status-label':{textContent:'Opening your café…'},'status-detail':{textContent:''},canvas:{}};
+    const root={style:{visibility:'hidden'},isConnected:true},ctx={location:{hostname:'127.0.0.1',origin,pathname,hash,search},
+      performance:{now:()=>now,getEntriesByName(name){if(forbid)throw Error();return rows.filter(r=>r.name===name);}},
+      PerformanceObserver:class {static supportedEntryTypes=['longtask'];observe(){}disconnect(){}takeRecords(){return long.splice(0)}},
+      MutationObserver:class {constructor(f){this.f=f;hooks.push(this)}observe(target){if(!(this.targets??=[]).includes(target))this.targets.push(target)}disconnect(){this.targets=[]}},
+      document:{body:{},getElementById:k=>nodes[k],querySelector:()=>({parentElement:root}),addEventListener:(k,f)=>subs[k]=f,removeEventListener:(k,f)=>{if(subs[k]===f)delete subs[k]}}};
+    ctx.window=ctx;ctx.top=child?{}:ctx;if(configured)ctx.GODOT_CONFIG={fileSizes:{'index.pck':858525416,'index.wasm':37700666}};
+    vm.runInNewContext('('+installStartupTimeline.toString()+')('+JSON.stringify(origin)+')',ctx);
+    return {read:()=>ctx[key]?JSON.parse(JSON.stringify(ctx[key]())):null,ctx,subs,root,nodes,now:x=>now=x,
+      mutate:t=>hooks.filter(x=>x.targets?.includes(t)).forEach(x=>x.f())};
+  }
+  const row={name:origin+'/index.pck',startTime:2,responseStart:3,responseEnd:5,transferSize:80,encodedBodySize:65,decodedBodySize:120,responseStatus:200,workerStart:0,redirectStart:0,redirectEnd:0};
+  const f=make({rows:[row]});f.now(6);f.nodes['status-label'].textContent='Preparing café artwork…';f.nodes['status-detail'].textContent='1 of 2 groups ready';f.mutate(f.nodes['status-label']);
+  f.now(8);f.nodes.status.isConnected=false;f.mutate(f.ctx.document.body);f.now(9);f.root.style.visibility='visible';f.mutate(f.root);
+  f.now(10);f.root.isConnected=false;f.mutate(f.ctx.document.body);
+  f.now(11);f.subs.pointerdown({isTrusted:false,target:f.nodes.canvas});f.subs.pointerdown({isTrusted:true,target:{}});expect(f.read().cutoff_basis,'observation_only');
+  f.now(12);f.subs.pointerdown({isTrusted:true,target:f.nodes.canvas});f.now(14);const d=f.read();
+  expect(d.cutoff_ms,12);expect(d.ms_after_unique_pck_response_end,{artwork_label:1,art_counts_label:1,loading_overlay_removed:3,intro_visible_style:4,intro_root_removed:5,first_trusted_canvas_pointerdown:7});
+  expect(d.resources['index.pck'].entries[0].classification,'reported_network');expect(d.configured_file_bytes['index.pck'],858525416);expect(d.resources['index.pck'].entries[0].transfer_size,80);
+  const slow=make({rows:[row],long:[{startTime:1,duration:50,name:'do not expose'}, {startTime:54,duration:50},{startTime:110,duration:220}]});slow.now(64);
+  slow.subs.pointerdown({target:slow.nodes.canvas,isTrusted:true});slow.now(125);
+  const block=slow.read().long_tasks_after_pck;expect(block.reported_count,2);expect(block.observed_overlap_ms,56);
+  expect(block.largest,[[1,50,46],[54,50,10]]);expect(JSON.stringify(block).includes('do not expose'),false);
+  const phases=make();phases.nodes['status-label'].textContent='Game files received';phases.now(7);phases.mutate(phases.nodes['status-label']);
+  phases.nodes['status-progress']={dataset:{stage:'scene'}};phases.nodes['status-detail'].textContent='Fallback artwork in use · Waiting for the first scene to draw.';phases.now(9);phases.mutate(phases.nodes['status-detail']);
+  expect(phases.read().milestones.engine_files_reported_received,7);expect(phases.read().milestones.art_terminal_label,9);expect(phases.read().milestones.art_fallback_label,9);
+  const classify=x=>{const f=make({rows:[{...row,...x}]});f.now(15);return f.read().resources['index.pck'].entries[0];};
+  expect(classify({transferSize:0}).classification,'local_cache_shaped');expect(classify({transferSize:300}).classification,'revalidation_shaped');
+  expect(classify({responseStatus:304}).classification,'revalidation_shaped');expect(classify({workerStart:1}).classification,'service_worker');
+  expect(classify({responseStatus:404}).classification,'response_error');expect(classify({redirectStart:1}).classification,'unknown');
+  expect(classify({transferSize:0,encodedBodySize:0,decodedBodySize:0}).classification,'unknown');expect(classify({transferSize:undefined}).transfer_size,null);
+  expect(classify({responseEnd:0}).response_end_ms,null);expect(classify({responseEnd:24}).transfer_size,null);
+  const multi=make({rows:[...Array(18).fill(row),{...row,name:origin+'/index.pck?private=yes'},{...row,name:'https://outside.invalid/index.pck'}]});multi.now(12);
+  const m=multi.read();expect(m.resources['index.pck'].entries.length,16);expect(m.resources['index.pck'].omitted,2);expect(m.ms_after_unique_pck_response_end,{});
+  expect(m.resources['index.wasm'].entries,[]);expect(JSON.stringify(m).includes('private'),false);
+  const absent=make({forbid:true,configured:false}).read();expect(absent.resources['index.pck'],{observable:false,entries:[]});expect(absent.configured_file_bytes,{});
+  for(const opt of [{child:true},{hash:'#x'},{search:'?x=1'},{pathname:'/other'}])expect(make(opt).read(),null);
+  const emitter=new EventEmitter(), evidence={};let clock=0;const stop=observeStartup(emitter,origin,evidence,()=>clock);
+  const req={url:()=>origin+'/index.pck',resourceType:()=> 'fetch'};emitter.emit('request',req);clock=1;emitter.emit('response',{request:()=>req,status:()=>200});clock=5;emitter.emit('requestfinished',req);
+  emitter.emit('console',{text:()=> 'NATIVE_READY children=3 ui=2 unapproved text'});expect(evidence.main_ready_console_ms,undefined);
+  clock=12;emitter.emit('console',{text:()=> 'NATIVE_READY children=3 ui=2'});clock=13;emitter.emit('console',{text:()=> 'NATIVE_READY children=8 ui=9'});stop();
+  expect(evidence.main_ready_after_pck_requestfinished_ms,7);expect(evidence.main_ready_console_ms,12);expect(JSON.stringify(evidence).includes('children='),false);
+  console.log('Ordinary startup report diagnostic: '+n+' offline checks passed');
+}

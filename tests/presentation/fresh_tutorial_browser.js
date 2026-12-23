@@ -228,6 +228,7 @@ function validateBinding(web, resultFile, engineFile) {
   const html = fs.readFileSync(path.join(web, 'index.html'), 'utf8');
   assert(!html.includes('crazygames-sdk') && !html.includes('LittleLeafPlatform'), 'Ordinary Web export, not a platform variant');
   return {layout: validateLayout(JSON.parse(resultBytes)), source_commit: commit,
+    export_file_bytes:Object.fromEntries(['index.js','index.pck','index.wasm'].map(k=>[k,Number.isSafeInteger(manifest.files?.[k]?.bytes)?manifest.files[k].bytes:null])),
     engine_report_sha256: hash(engineBytes), layout_sha256: hash(resultBytes),
     export_manifest_sha256: hash(fs.readFileSync(path.join(web, 'release-manifest.json')))};
 }
@@ -286,6 +287,113 @@ function observePageFailures(page, errors) {
   page.on('console', message => {if (/SCRIPT ERROR|ERROR:/.test(message.text())) errors.push(message.text());});
 }
 
+// Test-document telemetry only. No production hook, storage, network, input, rendering or timer.
+function installStartupTimeline(origin) {
+  try {
+  if (typeof MutationObserver!=='function' || typeof performance?.now!=='function') return;
+  if (window !== top || location.origin !== origin || location.hostname !== '127.0.0.1'
+      || location.pathname !== '/index.html' || location.search || location.hash) return;
+  if (Object.hasOwn(window, '__llOrdinaryPlayTimelineV1')) return;
+  const quiet=f=>(...args)=>{try {f(...args);} catch (_) { /* A diagnostic cannot fail startup. */ }};
+  const long=[], longCap=128;let extraLong=0,lo=null;
+  function noteTasks(rows) {for (const x of rows) if (Number.isFinite(x.startTime) && x.startTime>=0 && Number.isFinite(x.duration) && x.duration>=50) {
+    if (long.length<longCap) long.push([x.startTime,x.duration]);else extraLong++;
+  }}
+  try {
+    if (PerformanceObserver.supportedEntryTypes.includes('longtask')) {
+      lo=new PerformanceObserver(quiet(list=>noteTasks(list.getEntries())));lo.observe({type:'longtask',buffered:true});
+    }
+  } catch (_) {lo=null;}
+  const stamps = {}, tick = () => performance.now(), stamp = (k, at = tick()) => {if (!(k in stamps)) stamps[k] = at;};
+  let status, label, detail, motion, discovery, body, labels, reveal, sawPointer = false;
+  const main = () => document.getElementById('canvas');
+  function sampleLabel() {
+    const names = {'Opening Little Leaf…':'opening_label', 'Opening your café…':'opening_label', 'Loading game files…':'files_label',
+      'Game files received':'engine_files_reported_received', 'Preparing café artwork…':'artwork_label', 'Opening the café scene…':'scene_label'};
+    if (Object.hasOwn(names,label?.textContent)) stamp(names[label.textContent]);
+    const bar=document.getElementById('status-progress');
+    // Set by the actual shell art callback; terminal may mean fallback, not successful rendering.
+    if (bar?.dataset.stage==='scene') {
+      stamp('art_terminal_label');if (detail?.textContent.startsWith('Fallback artwork in use · ')) stamp('art_fallback_label');
+    }
+    if (detail && /^\d{1,4} of \d{1,4} groups ready(?: · Fallback artwork in use\.)?$/.test(detail.textContent)) stamp('art_counts_label');
+  }
+  function findNodes() {
+    if (!status) {
+      status = document.getElementById('status'); label = document.getElementById('status-label'); detail = document.getElementById('status-detail');
+      if (!(status && label && detail)) {status = null;return;}
+      stamp('loading_markup'); sampleLabel(); labels = new MutationObserver(quiet(sampleLabel));
+      for (const x of [label,detail]) labels.observe(x,{childList:true});
+    }
+    if (!body && document.body) {body = new MutationObserver(quiet(bodyChange)); body.observe(document.body,{childList:true});}
+    if (body && status) discovery?.disconnect();
+    if (!motion) {
+      const leaf = document.querySelector('body > div[aria-hidden="true"] > canvas[width="116"][height="116"]');
+      if (leaf) {motion=leaf.parentElement;reveal=new MutationObserver(quiet(motionVisible));reveal.observe(motion,{attributes:true,attributeFilter:['style']});motionVisible();}
+    }
+  }
+  function motionVisible() {if (motion?.style.visibility === 'visible') {stamp('intro_visible_style');reveal?.disconnect();}}
+  function bodyChange() {
+    findNodes();
+    if (status && !status.isConnected) {stamp('loading_overlay_removed');labels?.disconnect();}
+    if (motion && !motion.isConnected) {stamp('intro_root_removed');reveal?.disconnect();}
+    if (stamps.loading_overlay_removed !== undefined && stamps.intro_root_removed !== undefined) body?.disconnect();
+  }
+  // Establish these listeners before parsing, then observe only two public labels and body children.
+  discovery = new MutationObserver(quiet(findNodes));discovery.observe(document,{subtree:true,childList:true});findNodes();
+  function pointer(e) {
+    if (sawPointer || !e.isTrusted || !main() || e.target !== main()) return;
+    sawPointer=true;stamp('first_trusted_canvas_pointerdown');document.removeEventListener('pointerdown',pointer,true);
+  }
+  document.addEventListener('pointerdown',pointer,true);
+  function read() {
+    const observed = tick(), cutoff = stamps.first_trusted_canvas_pointerdown ?? observed;
+    const resources = {}, configured = {};
+    let pckEnd=null;
+    if (lo) {try {noteTasks(lo.takeRecords());lo.disconnect();} catch (_) {}}
+    const stageAfterTransport = {};
+    for (const filename of ['index.js','index.pck','index.wasm']) {
+      try {const n=GODOT_CONFIG.fileSizes[filename]; if (Number.isSafeInteger(n) && n>0) configured[filename]=n;} catch (_) {}
+      let all;
+      try {all = performance.getEntriesByName(origin+'/'+filename,'resource').filter(e=>Number.isFinite(e.startTime) && e.startTime>=0 && e.startTime <= cutoff);}
+      catch (_) {resources[filename] = {observable:false,entries:[]};continue;}
+      const finite = v=>typeof v==='number' && Number.isFinite(v) && v>=0 ? v : null;
+      const rows = all.slice(0,16).map(e=>{
+        const end = finite(e.responseEnd), ended = end!==null && end>0 && end>=e.startTime && end<=cutoff;
+        const s=finite(e.responseStatus), t=finite(e.transferSize), n=finite(e.encodedBodySize), d=finite(e.decodedBodySize);
+        const w=finite(e.workerStart), rs=finite(e.redirectStart), re=finite(e.redirectEnd), start=finite(e.responseStart);
+        let kind='unknown';
+        if (!ended) kind='not_complete_by_cutoff';
+        else if (s!==null && s>=400) kind='response_error';
+        else if (rs===0 && re===0 && w!==null) {
+          if (w>0) kind='service_worker';
+          else if (s===304 || (t===300 && d!==null && d>0)) kind='revalidation_shaped';
+          else if (t===0 && d!==null && d>0) kind='local_cache_shaped';
+          else if (t!==null && t>0 && n!==null && d!==null) kind='reported_network';
+        }
+        return {request_start_ms:e.startTime,response_start_ms:start!==null && start>=e.startTime && start<=cutoff ? start:null,
+          response_end_ms:ended?end:null,transfer_size:ended?t:null,encoded_body:ended?n:null,decoded_body:ended?d:null,
+          response_status:ended?s:null,worker_start_ms:w,redirect_start_ms:rs,redirect_end_ms:re,classification:kind};
+      });
+      resources[filename]={observable:true,entries:rows,entry_count:all.length,omitted:all.length-rows.length};
+      // Never silently choose between repeated PCK requests or call network EOF a ready-to-use PCK.
+      if (filename==='index.pck' && all.length===1 && rows[0].response_status===200
+          && rows[0].response_end_ms!==null && rows[0].redirect_start_ms===0 && rows[0].redirect_end_ms===0) {
+        pckEnd=rows[0].response_end_ms;
+        for (const [k,t] of Object.entries(stamps)) if (t>=rows[0].response_end_ms && t<=cutoff) stageAfterTransport[k]=t-rows[0].response_end_ms;
+      }
+    }
+    const active=(lo && pckEnd!==null) ? long.map(([start,ms])=>[start,ms,Math.max(0,Math.min(cutoff,start+ms)-Math.max(pckEnd,start))]).filter(x=>x[2]>0) : null;
+    const blocking=active===null ? null : {reported_count:active.length,observed_overlap_ms:active.reduce((n,x)=>n+x[2],0),
+      largest:active.sort((a,b)=>b[2]-a[2]).slice(0,6),extra_records_omitted:extraLong,
+      note:'observed renderer long tasks only; [start,duration,overlap]; incomplete coverage, not GPU/cause attribution'};
+    return {long_tasks_after_pck: blocking,clock:'document performance.now; DOM stamps are observer delivery times, not paint',observed_ms:observed,
+      cutoff_ms:cutoff,cutoff_basis:sawPointer?'first_trusted_canvas_pointerdown':'observation_only',milestones:{...stamps},ms_after_unique_pck_response_end:stageAfterTransport,resources,configured_file_bytes:configured};
+  }
+  Object.defineProperty(window,'__llOrdinaryPlayTimelineV1',{value:read,enumerable:false});
+  } catch (_) { /* Unsupported observation remains unavailable; no admission rules depend on it. */ }
+}
+
 function observeStartup(page, url, evidence, now = Date.now) {
   const started = now(), requests = new WeakMap(), origin = new URL(url).origin;
   const elapsed = () => now() - started;
@@ -304,12 +412,18 @@ function observeStartup(page, url, evidence, now = Date.now) {
     },
     requestfinished(request) {const row = requests.get(request); if (row) row.finished_ms = elapsed();},
     requestfailed(request) {const row = requests.get(request); if (row) row.failed_ms = elapsed();},
+    console(msg) {
+      if (evidence.main_ready_console_ms == null && /^NATIVE_READY children=\d+ ui=\d+$/.test(msg.text())) evidence.main_ready_console_ms=elapsed();
+    },
     domcontentloaded() {evidence.dom_content_loaded_ms = elapsed();},
     load() {evidence.load_ms = elapsed();},
   };
   for (const [event, listener] of Object.entries(listeners)) page.on(event, listener);
   return () => {
     evidence.observation_stopped_ms = elapsed();
+    const pcks=evidence.requests.filter(r=>r.path==='/index.pck');
+    if (pcks.length===1 && !evidence.omitted_requests && pcks[0].status===200 && Number.isFinite(pcks[0].finished_ms)
+        && evidence.main_ready_console_ms>=pcks[0].finished_ms) evidence.main_ready_after_pck_requestfinished_ms=evidence.main_ready_console_ms-pcks[0].finished_ms;
     for (const [event, listener] of Object.entries(listeners)) page.off(event, listener);
   };
 }
@@ -321,8 +435,9 @@ async function captureStartupState(page) {
   try {
     return await Promise.race([
       page.evaluate(() => {
+        let diagnostic=null;try {diagnostic=window.__llOrdinaryPlayTimelineV1?.() || null;} catch (_) {}
         const navigation = performance.getEntriesByType('navigation')[0];
-        return {ready_state: document.readyState, status_present: !!document.getElementById('status'),
+        return {...(diagnostic?{diagnostic}:{}),ready_state: document.readyState, status_present: !!document.getElementById('status'),
           status_mode: document.getElementById('status')?.dataset.mode || null,
           engine_available: typeof window.Engine === 'function', vault_booted: !!window.__littleLeafVault?.bootJson,
           navigation_ms: navigation ? Object.fromEntries(['responseStart', 'responseEnd', 'domInteractive',
@@ -389,6 +504,11 @@ async function main() {
     // offline blank tab first so the game retains focus in both fresh profiles.
     const decoder = await browser.newPage({offline: true});
     const context = await freshContext();
+    // Registration is outside the existing gameplay clocks and never admits or times out a run.
+    const diag=report.startup_diagnostic={route:'fresh_pointer',verified_export_file_bytes:binding.export_file_bytes,host_clock:'ms since existing pointer service budget start',
+      transport:'routed localhost Chrome: HTTP cache disabled; not public CDN or natural warm cache',
+      missing:['application PCK commit','Wasm compile complete','independent Engine.engineReady and firstFrameReady times','GPU presentation time','unobserved stage or input timestamp']};
+    try {await page.addInitScript(installStartupTimeline,url);} catch (_) {diag.install='unavailable';}
     started = Date.now(); budget = flowBudget(started);
     report.budget_ms = {service: SERVICE_MS, completion: COMPLETION_MS, overall: SERVICE_MS + COMPLETION_MS};
     const opening = watchLoading({page,origin:url,output,route:'fresh'});
@@ -400,9 +520,14 @@ async function main() {
     check(boot.ok && boot.source === 'fresh' && boot.revision === 0 && boot.payload === null, 'Unmodified exported shell boots a genuinely fresh ordinary-Web profile');
     check(await page.evaluate(() => window.LittleLeafCloudSettings === undefined) && report.errors.length === 0, 'Ordinary Web starts without a Firebase bridge or missing-interface engine errors');
     let initial, lastRevision = -1, lastBrowserState = null, observations = report;
+    let takeStartupReceipt=false;
     const snapshot = async (signal = budget.signal) => {
-      const observed = await page.evaluate(() => ({ack: JSON.parse(window.__littleLeafVault.bootJson),
-        browser: {visibility: document.visibilityState, focused: document.hasFocus(), monotonic_ms: performance.now()}}));
+      const observed = await page.evaluate(collect => {
+        const x={ack:JSON.parse(window.__littleLeafVault.bootJson),browser:{visibility:document.visibilityState,focused:document.hasFocus(),monotonic_ms:performance.now()}};
+        if (collect) {try {x.diagnostic=window.__llOrdinaryPlayTimelineV1?.() || null;} catch (_) {x.diagnostic=null;}}
+        return x;
+      },takeStartupReceipt);
+      if (takeStartupReceipt) {diag.page=observed.diagnostic;takeStartupReceipt=false;}
       signal?.throwIfAborted();
       const ack = observed.ack, browserState = JSON.stringify([observed.browser.visibility, observed.browser.focused]);
       if (browserState !== lastBrowserState) {
@@ -549,10 +674,17 @@ async function main() {
     opening.finish(); // Do not add any foreground wait or compete with the first click.
     initial = await waitState('first-closed-autosave', s => s.tutorial.step === 0);
     check(!initial.open && initial.served === 0 && initial.earned === 0 && initial.guests.length === 0 && initial.first_guest_pending, 'Fresh tutorial starts closed with no guests, orders or payment');
+    diag.open_dispatch_begin_ms=Date.now()-started;
     await click('open');
+    diag.open_dispatch_return_ms=Date.now()-started;
+    takeStartupReceipt=true; // Collected with the next existing read-only snapshot. No extra page round-trip.
     await visible('meet-team', [stage('staff').text], stage('staff').guide);
     const firstAccepted = await waitState('opened', s => s.open && s.tutorial.step === 1);
     report.first_accepted_pointer_action = {action:'open',before_png:'fresh-closed.png',after_png:'meet-team.png',before_revision:initial.revision,after_revision:firstAccepted.revision,prior_step:0,acknowledged_step:1};
+    diag.open_acceptance={confirmed:firstAccepted.revision>initial.revision,proof:'existing closed + Meet Team OCR + newer durable step 1',
+      rendered_confirmation_host_ms:Math.round(report.rendered_stages['meet-team'].wall_seconds*1000),
+      durable_observed_document_ms:report.snapshots.find(r=>r.revision===firstAccepted.revision)?.browser?.monotonic_ms ?? null,
+      documented_acceptance_interval:'dispatch begin to first rendered confirmation, not a time of internal state mutation'};
     await click('staff');
     await visible('staff-done', [stage('staff_done').text], stage('staff_done').guide);
     await waitState('staff-open', s => s.tutorial.step === 2);
@@ -721,4 +853,4 @@ async function main() {
   }
 }
 if (require.main === module) main();
-module.exports = {captureViewport, paymentObserver, ORDER_MS, PAYMENT_MS, validateLayout, validateBinding, summarize, validateProgress, validateNaturalPayment, recognizeCue, completionButtonRegion, cuePixelScale, flowBudget, keyboardBudget, matchesCue, navigateFreshGame, observePageFailures, observeStartup, captureStartupState};
+module.exports = {installStartupTimeline,captureViewport, paymentObserver, ORDER_MS, PAYMENT_MS, validateLayout, validateBinding, summarize, validateProgress, validateNaturalPayment, recognizeCue, completionButtonRegion, cuePixelScale, flowBudget, keyboardBudget, matchesCue, navigateFreshGame, observePageFailures, observeStartup, captureStartupState};
