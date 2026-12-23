@@ -161,7 +161,7 @@ func run():
  # After Help releases focus, Tab enters the live toolbar only on demand.
  check(root.gui_get_focus_owner()==null,"dismissing Help does not force a toolbar focus")
  await key(KEY_TAB);check(game.business_button.has_focus(),"Tab skips the noninteractive wallet and enters admissions")
- await key(KEY_TAB);check(ui.music_access.has_focus(),"next Tab continues to Music")
+ await key(KEY_TAB);check(game.edit_button.has_focus(),"next Tab continues to Decorate")
  await key(KEY_F1);await key(KEY_ESCAPE)
  await key(KEY_TAB,true);check(ui.settings_button.has_focus(),"Shift+Tab enters the last action")
  await key(KEY_ENTER);check(game.settings.visible,"reverse keyboard entry activates Settings")
