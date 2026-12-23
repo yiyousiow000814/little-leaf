@@ -2739,12 +2739,13 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 	var occupied: Dictionary = {}
 	var ids: Dictionary = {}
 	var highest_id := 0
+	var saved_width := _width_for(saved_parcels)
 	for raw in data.items:
 		if not raw is Dictionary:
 			return _fail("Invalid furniture entry")
 		if not _valid_int(raw.get("id"), 1, 1000000000) or not raw.get("kind") is String or price_of(str(raw.kind)) < 0 or is_dining_product(str(raw.kind)):
 			return _fail("Invalid furniture identity")
-		if not _valid_int(raw.get("x"), 0, _width_for(saved_parcels)-1) or not _valid_int(raw.get("z"), 0, saved_depth - 1) or not _valid_int(raw.get("rot"), 0, 3):
+		if not _valid_int(raw.get("x"), 0, saved_width - 1) or not _valid_int(raw.get("z"), 0, saved_depth - 1) or not _valid_int(raw.get("rot"), 0, 3):
 			return _fail("Invalid furniture position")
 		var bounds=furniture_bounds(raw)
 		if not bounds.has_area():return _fail("Invalid furnishing footprint")
