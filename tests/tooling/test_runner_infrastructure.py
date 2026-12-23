@@ -328,19 +328,21 @@ class WorkflowInfrastructureTests(unittest.TestCase):
         self.assertIn('needs: [guard, preflight, engine, historical, build, crazygames, play, browser, compatibility, firebase]', workflow)
         self.assertIn('"$BUILD" "$PLAY" "$BROWSER" "$COMPATIBILITY";', workflow)
         self.assertIn('test "$result" = success || exit 1', workflow)
-        # Only publishing optional locked bytes can tolerate an upload failure.
+        # Only optional transfers of pinned inputs may fail.
         import yaml
 
         def assert_optional_upload_only(source):
             jobs = yaml.safe_load(source)["jobs"]
-            self.assertEqual(source.count("continue-on-error:"), 1)
+            self.assertEqual(source.count("continue-on-error:"), 3)
             optional = [(job, step.get("id"), step.get("uses"), step["continue-on-error"])
                         for job, value in jobs.items() for step in value["steps"] if "continue-on-error" in step]
             self.assertEqual(optional, [("preflight", "browser_packages",
-                "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a", True)])
+                "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a", True),
+                ("historical", "native_cache", "actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830", True),
+                ("historical", "native_save", "actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830", True)])
 
         assert_optional_upload_only(workflow)
-        # Moving the sole exception to the gate must fail even with only one occurrence.
+        # Moving a transfer exception to the gate must fail even with the same count.
         gate_tamper = workflow.replace("        continue-on-error: true\n", "", 1).replace(
             "  gate:\n", "  gate:\n    continue-on-error: ${{ true }}\n", 1)
         with self.assertRaises(AssertionError):

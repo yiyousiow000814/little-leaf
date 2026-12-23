@@ -58,6 +58,14 @@ CLI commands remain callable from the repository root or another directory.
 
 Both routes run the ordinary preflight. On the lightweight route it runs in the guard and the heavy jobs are skipped; the gate produces no build artifact or release qualification. A full ordinary PR runs preflight in a separate job and requires the matching evidence before export. See [the reusable workflow](../.github/workflows/build-web.yml) for the actual gates.
 
+### Historical client in ordinary CI
+
+[Historical native evidence](ci/historical_native.py) covers the 42 native test processes from wall-format-1 client `9110ebd9` only. Main pushes can populate the weekly cache after an exact match. Ordinary PRs can read it. Every fresh qualification, release and manual dispatch runs the original suite. Cache transfer failure, non-exact key, unknown digest, excess files or a changed toolchain force a new test run. Each attempt still exports from the pinned source, runs the packed smoke, generates the layout and executes both browser cases with the current game. Workflow permissions remain unchanged.
+
+The verifier hashes every file name and payload in the old engine directory, normalizing only process durations and the isolated profile nonce. The two accepted fingerprints came from successful main runs [51380228257](https://github.com/yiyousiow000814/little-leaf/actions/runs/51380228257) (artifact 17683477768, SHA-256 `2a90f87323b460fc5082e0b7a5ee051989cf63369f4c42fe622e5fa936747b34`) and [51459296977](https://github.com/yiyousiow000814/little-leaf/actions/runs/51459296977) (artifact 17716336192, SHA-256 `8e22087e59ebe1f30107651dc7b2868a4ef01e4e88fc56606a2541b6eb96b01a`). Both recorded 189,358 checks. The second captured an ObjectDB warning in the cancel-icon test. Its diagnostics stay distinct. To review a replacement fingerprint, verify the successful main archive's digest, extract its `old-engine-evidence` directory into an isolated temporary location and compare all changed bytes and diagnostics before updating the pins.
+
+These jobs took 253 and 212 seconds respectively, including 199 and 150 seconds for native tests plus export. Measure warm hits separately using `old-web-build/evidence/historical-native.json` and runner timings. A reference run identifies the matching canonical input. Timings from reused test logs do not measure this attempt.
+
 ## Recurring validation and build commands
 
 | Command | Responsibility |

@@ -196,14 +196,54 @@ jobs:
           ref: 9110ebd9a2d6cbf4d2af303be0e244e660c0f7fc
           path: .compatibility-old
           persist-credentials: false
-      - name: Test and export the unchanged historical client once
+      - name: Verify old client identity and select ordinary native evidence scope
+        id: old
+        env:
+          ORDINARY: ${{ needs.guard.outputs.parallel_ci }}
         run: |
           test "$(git -C .compatibility-old rev-parse HEAD)" = 9110ebd9a2d6cbf4d2af303be0e244e660c0f7fc
+          test -z "$(git -C .compatibility-old status --porcelain)"
           cmp tools/ci/toolchain.json .compatibility-old/ci/toolchain.json
+          if [[ "$ORDINARY" == true && "$GITHUB_EVENT_NAME" =~ ^(pull_request|push)$ && "$GITHUB_REF_TYPE" != tag ]]; then
+            python3 tools/ci/historical_native.py key
+          fi
+      - name: Try immutable wall-format-1 native test evidence
+        id: native_cache
+        if: steps.old.outputs.key != ''
+        continue-on-error: true
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/old-engine-reuse
+          key: ${{ steps.old.outputs.key }}
+      - name: Verify cached suite against reviewed historical evidence
+        id: native_check
+        if: steps.old.outputs.key != ''
+        env:
+          EXACT_HIT: ${{ steps.native_cache.outcome == 'success' && steps.native_cache.outputs.cache-hit == 'true' }}
+        run: python3 tools/ci/historical_native.py restore
+      - name: Run complete historical suite on miss or for any fresh qualification
+        if: steps.native_check.outputs.reused != 'true'
+        run: |
           python3 .compatibility-old/tests/run_integration_candidate.py --output "$RUNNER_TEMP/old-engine-evidence" --lock "$RUNNER_TEMP/old-engine.lock"
+      - name: Export and smoke test the historical client in this attempt
+        run: |
           python3 .compatibility-old/ci/build_web.py --output "$RUNNER_TEMP/old-web-build" --test-report "$RUNNER_TEMP/old-engine-evidence/summary.json"
       - name: Prepare the exact historical native layout once
         run: python3 tools/qualification/prepare_browser_qa.py wall --prepare-side old --old-source .compatibility-old --old-build "$RUNNER_TEMP/old-web-build" --output "$RUNNER_TEMP/old-web-build/evidence/wall-layout"
+      - name: Record provenance of old native tests separately from the new export
+        id: native_record
+        if: steps.old.outputs.key != ''
+        env:
+          REUSED: ${{ steps.native_check.outputs.reused }}
+        run: python3 tools/ci/historical_native.py record
+      - name: Save verified old native evidence from main only
+        if: steps.native_record.outputs.seed == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: native_save
+        with:
+          path: ${{ runner.temp }}/old-engine-reuse
+          key: ${{ steps.old.outputs.key }}
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         id: inputs
         if: always()
