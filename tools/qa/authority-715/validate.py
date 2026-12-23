@@ -13,7 +13,7 @@ def packets(rows):
 # identity alone cannot prove that the production precomputed-navigation path ran.
 # Only this exact packed driver refuses disabled navigation or unbuilt/unread tables.
 NAV_CORE = '24127e1edbb681058b4b16bf527565d8070d9fe533ef5642da19c2c8a5a95e97'
-NAV_PACK = {'bytes':791580,'sha256':'d788d3168f130d3ae8f3d3012b6b4ba31a3ea7f2904ccce838b921dc307c7575'}
+NAV_PACK = {'bytes':783548,'sha256':'733c3b78467d3192b61e753bd31cf2e16931eb5cfb2822eee6379888ae30c6df'}
 def oracle(lock):
  require(type(lock) is dict and set(lock)=={'status','pack','html','png','seed','core','world','reference','version','base','fixture_source','native_qualified'})
  from once import S,SOURCE
