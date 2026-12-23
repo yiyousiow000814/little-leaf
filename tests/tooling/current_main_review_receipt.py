@@ -324,7 +324,17 @@
 # Fresh service 224, staff relocation 20, Mail claim/render/UI 17/75/149,
 # Storage/UI 989/1620, Toolbar Help 2348. Local receipt below is from bdd13da9.
 # PR #719 runs the same Main with the revised private wash-post regression.
-CURRENT_MAIN_SHA256 = "08679468a3e92373e99f892b310e08497c771bff49f9e851a1334fff215db717"
-ENGINE_TESTED_COMMIT = "705a40eb386d04cfffb87ec546bf63d16ce9c2f4"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/51258624003"
-LOCAL_RECEIPT_SHA256 = "c69729dc58dd755cd90217510e6cc6e0097e99ee0f959db08c0dab51d98ef19e"
+# CURRENT_MAIN_SHA256 = "08679468a3e92373e99f892b310e08497c771bff49f9e851a1334fff215db717"
+# ENGINE_TESTED_COMMIT = "705a40eb386d04cfffb87ec546bf63d16ce9c2f4"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/51258624003"
+# LOCAL_RECEIPT_SHA256 = "c69729dc58dd755cd90217510e6cc6e0097e99ee0f959db08c0dab51d98ef19e"
+
+# Decorate Apply feedback (#710). Reviewed matching Main bytes in Godot
+# 4.6.3 on Windows and Linux. 18 focused suites passed 10,395 checks,
+# including Mail claim/render/UI 17/75/149, Storage/UI 989/1620,
+# Toolbar Help 2348, Build wall UI 256 and layout reconciliation 1534.
+CURRENT_MAIN_SHA256 = "aa5b582f202dbd76e70efdac619f9c68d8abf18d3f15b5495d944730c787492f"
+# Local game source 60f281eb. First hosted run on the identical Main below.
+ENGINE_TESTED_COMMIT = "6958c8b889ef44fe1c9a0cb40fdebca08a8e2bd9"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/51320472038"
+LOCAL_RECEIPT_SHA256 = "d9331e82c13a7bcb5a18b790b2ec489a519813ee6c47379f33bf6274b2c2be16"

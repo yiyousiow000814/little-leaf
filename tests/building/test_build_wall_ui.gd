@@ -17,8 +17,29 @@ func run():
  shop.choose_wall_style("full","leaf_print");ui.hud.cancel_edit_action();await settle()
  check(not game.editing and game.model.coins==wallet_before and game.saves==saves_before and game.model.get_wall("x:2:0")==old,"X discards replacement with no payment or save")
  game._toggle_edit();game._set_catalog_category("Build");shop.show_walls("x:2:0");shop.choose_wall_style("full","leaf_print");await settle()
- game.edit_button.pressed.emit();await settle()
+ var help=ui.hud.action_help
+ game.edit_button.pressed.emit()
+ check(game.layout_apply_pending and game.editing and game.edit_button.disabled and help.panel.visible and help.label.text=="Applying layout…","show feedback before charging or ending Decorate")
+ check(game.saves==saves_before,"no premature save")
+ game.edit_button.pressed.emit();ui.hud.cancel_edit_action()
+ check(game.layout_apply_pending and game.editing and game.saves==saves_before,"ignore repeat Apply and Cancel while committing")
+ await settle()
+ check(not game.layout_apply_pending and not game.edit_button.disabled and not help.panel.visible,"return to a responsive café without a lingering hint")
  check(not game.editing and game.model.wallet_balance()==wallet_before-55 and game.saves==saves_before+1 and game.model.get_wall("x:2:0").material=="leaf_print","tick applies a single payment and save")
+ game._toggle_edit()
+ var balance=game.model.wallet_balance()
+ check(game.model.place("plant",1,7),"stage a purchase before testing rejection")
+ var reserved=game.model.coins
+ var draft=game.model.items.duplicate(true)
+ game.model.duty_counts.chef+=1
+ game.edit_button.pressed.emit();await settle()
+ check(game.editing and game.model.decoration_session_active and not game.layout_apply_pending and not game.edit_button.disabled,"rejected plan returns to editing")
+ check(help.panel.visible and help.label.text==game.model.last_error and not game.model.last_error.is_empty(),"show the original rejection reason")
+ check(game.model.items==draft and game.model.coins==reserved,"rejection keeps the purchase and its preview price")
+ check(game.model._decoration_baseline.coins==balance and game.saves==saves_before+1,"rejection leaves committed balance and save untouched")
+ game.model.duty_counts.chef-=1
+ game.edit_button.pressed.emit();await settle()
+ check(not game.editing and game.model.wallet_balance()==reserved and reserved<balance and game.saves==saves_before+2 and not help.panel.visible,"corrected draft can be applied once")
  game._toggle_edit();game._set_catalog_category("Build");ui._set_tray_reveal(1);await settle()
  for view in [Vector2i(1164,624),Vector2i(1360,880),Vector2i(390,844),Vector2i(566,360),Vector2i(844,390)]:
   root.size=view;shop.show_build_products();await settle()
