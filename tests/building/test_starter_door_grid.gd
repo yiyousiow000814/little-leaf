@@ -144,7 +144,7 @@ func import_roundtrip(data:Dictionary,label:String):
  check(same(loaded.items,data.items.filter(func(item):return item.kind!="counter")) and same(loaded.floor_finishes,data.floor_finishes),label+" imported furniture/floors preserved")
  if int(data.version)>=3:
   check(same(Codec.new().encode(loaded.customers),Codec.new().encode(data.runtime.customers)) and same(Codec.new().encode(loaded.service_snapshot),Codec.new().encode(data.runtime.service)),label+" imported actors/jobs/routes preserved")
-  check(loaded._next_customer_id==data.runtime.next_customer_id and loaded._walking_customer_id==data.runtime.walking_customer_id,label+" imported runtime sequences preserved")
+  check(loaded._next_customer_id==data.runtime.next_customer_id and loaded._arrival_elapsed==data.runtime.arrival_elapsed,label+" imported runtime sequences preserved")
  var expected_width=1.5 if int(data.version)<5 else float(data.wall_attachments[0].width)
  var result=current_roundtrip(loaded,label,expected_width,source_hash)
  check(FileAccess.get_sha256(path)==source_hash,label+" original stays unchanged after current saves")

@@ -233,7 +233,6 @@ var first_guest_pending: bool = false
 # Transient view-derived start; never serialized or applied to existing actors.
 var first_guest_start: Vector2 = Vector2.INF
 var _arrival_elapsed: float = 0.0
-var _walking_customer_id: int = -1
 # Current staff centers are transient occupancy, never a permanent layout rule.
 var guest_obstacle_positions: Array[Vector2] = []
 var checkout_staff_claims:Array[Vector2]=[] # Transient physical/next-leg reservations for deployment.
@@ -286,7 +285,6 @@ func reset_new() -> void:
 	_next_item_id = 1
 	_next_customer_id = 1
 	_arrival_elapsed = 0.0
-	_walking_customer_id = -1
 	items.assign(StarterPreset.furniture())
 	_next_item_id=int(items.back().id)+1
 	rebuild_dining_sets()
@@ -892,7 +890,7 @@ const DECORATION_STATE=[
 	"served","total_earned","total_cleaned","_next_item_id","_next_customer_id","operating_open",
 	"included_checkout_pending","register_unplaced","next_checkout_ticket","service_snapshot",
 	"tutorial_state","loaded_save_version","first_guest_pending","first_guest_start","_arrival_elapsed",
-	"_walking_customer_id","wall_actor_positions","guest_obstacle_positions","checkout_staff_claims",
+	"wall_actor_positions","guest_obstacle_positions","checkout_staff_claims",
 	"last_error","last_event","_legacy_building_original","restaurant"
 ]
 func _copy_decoration_state(source:Dictionary):
@@ -1486,7 +1484,7 @@ func _exterior_approach(entry: Dictionary, arriving: bool, exit_z: float = 12.5)
 	return [outside,Vector2(lane,outside.y),Vector2(lane,exit_z)]
 
 
-func guest_access_for(chair_id: int, arriving: bool = true, start: Vector2 = Vector2(ARRIVAL_LANE_X, ARRIVAL_START_Z), exit_z: float = 12.5, table_id: int = -1, customer_id: int = -1) -> Dictionary:
+func guest_access_for(chair_id: int, arriving: bool = true, start: Vector2 = Vector2(ARRIVAL_LANE_X, ARRIVAL_START_Z), exit_z: float = 12.5, table_id: int = -1) -> Dictionary:
 	## Prefer a reachable chair side, then the shortest complete valid journey.
 	## A rear approach remains a compatibility fallback if both sides are blocked.
 	## Only traverse owned floor.
@@ -1510,7 +1508,6 @@ func guest_access_for(chair_id: int, arriving: bool = true, start: Vector2 = Vec
 		for approach in approaches:
 			var direction:=approach-chair_cell
 			var rank:=0 if direction.x*forward.x+direction.y*forward.y==0 else 1
-			if _egress_occupied(customer_id,approach):rank+=2
 			var path=graph.route(entry.cell,approach)
 			if path.is_empty():continue
 			var length:=walk_length(path,cell_center(chair_cell).distance_to(cell_center(approach)))
@@ -1527,7 +1524,7 @@ func guest_access_for(chair_id: int, arriving: bool = true, start: Vector2 = Vec
 	route.append_array(_exterior_approach(best_entry,false,exit_z))
 	return {"entry_cell":best_entry.cell,"entry_direction":best_entry.direction,
 		"entry_outside":best_entry.outside,"approach":best_approach,"route":route,
-		"length":best_length,"chair_approach":"side" if best_rank%2==0 else "rear_fallback"}
+		"length":best_length,"chair_approach":"side" if best_rank==0 else "rear_fallback"}
 
 static func walk_length(path:Array,length:float=0.0)->float:
 	for i in range(1,path.size()):
@@ -1634,15 +1631,6 @@ func _reserved_chair_egress_error(walls:Array,layout:Array,guests:Array,reachabl
 		return "A guest is getting off this chair · keep its reserved chair exit clear"
 	return ""
 
-func reserved_guest_egress() -> Vector2i:
-	for guest in customers:
-		if int(guest.id)==_walking_customer_id and bool(guest.get("dismounting",false)) and not bool(guest.get("departure_blocked",false)):return guest.egress_cell
-	return Vector2i(-100,-100)
-
-func _egress_occupied(_customer_id:int,_cell:Vector2i) -> bool:
-	# A dismount is transit. Other people do not block its physical landing.
-	return false
-
 func _chair_table_direction(chair_id:int,table_id:int=-1) -> Vector2i:
 	# Approach a seat through its open side instead of walking through its back.
 	# The table used by the visit overrides a chair's editable idle orientation.
@@ -1716,7 +1704,6 @@ func _tick_service_capacity()->Vector3i:
 
 func _tick_step(delta: float) -> void:
 	Checkout.advance(self,delta)
-	_choose_walker()
 	var capacity := _tick_service_capacity()
 	# Cooking slot count is pinned at step start, just as before. Drink/sink
 	# qualifications and stove speed can reopen after a synchronous listener.
@@ -2213,10 +2200,6 @@ func _route_length(start: Vector2, route: Array[Vector2]) -> float:
 func _checkout_may_walk(guest:Dictionary) -> bool:
 	return not bool(guest.get("departure_blocked",false))
 
-func _choose_walker() -> void:
-	# Keep the v13 field for save compatibility, but all guests walk together.
-	_walking_customer_id = -1
-
 static func angry_departure(customer: Dictionary) -> bool:
 	return (customer.get("phase", "") == "leaving" and customer.get("meal_abandoned", false)
 		and not customer.get("paid", false) and not customer.get("withdrawn", false)
@@ -2243,9 +2226,6 @@ func _advance_walk(customer: Dictionary, delta: float) -> void:
 		if bool(customer.get("departure_blocked", false)):
 			customer.waiting = true
 			return
-	if bool(customer.get("dismounting",false)) and _egress_occupied(int(customer.id),customer.egress_cell):
-		customer.waiting=true
-		return
 	var position := Vector2(float(customer.x), float(customer.z))
 	navigation_cells()
 	var first_segment_clear := false
@@ -2354,7 +2334,7 @@ func abandon_meal(customer:Dictionary) -> void:
 	if not FurnitureMotion.active(customer):_begin_departure(customer)
 
 func _begin_departure(customer: Dictionary) -> void:
-	var access := guest_access_for(int(customer.chair_id),false,Vector2.ZERO,departure_target_z(customer),int(customer.table_id),int(customer.id))
+	var access := guest_access_for(int(customer.chair_id),false,Vector2.ZERO,departure_target_z(customer),int(customer.table_id))
 	customer.phase = "leaving"
 	customer.elapsed = 0.0
 	customer.route_index = 0
@@ -2557,7 +2537,7 @@ func save_data()->Dictionary:
 				occupied[cell]=true
 	var stock_service_error=Storage.held_error(stock_check.storage,service_snapshot)
 	if stock_service_error!="":return _save_data_error(stock_service_error)
-	var runtime=codec.encode({"customers":customers,"service":service_snapshot,"next_customer_id":_next_customer_id,"arrival_elapsed":_arrival_elapsed,"walking_customer_id":_walking_customer_id,"next_checkout_ticket":next_checkout_ticket,"checkout_format":SaveContract.CHECKOUT_FORMAT,"layout_motion_format":SaveContract.LAYOUT_MOTION_FORMAT})
+	var runtime=codec.encode({"customers":customers,"service":service_snapshot,"next_customer_id":_next_customer_id,"arrival_elapsed":_arrival_elapsed,"walking_customer_id":-1,"next_checkout_ticket":next_checkout_ticket,"checkout_format":SaveContract.CHECKOUT_FORMAT,"layout_motion_format":SaveContract.LAYOUT_MOTION_FORMAT})
 	if held_format:runtime["layout_hold_format"]=LayoutHold.FORMAT
 	var checked=codec.validate(runtime,items,cooks,PHASES,source_version,staff_roster(),duty_counts)
 	if not checked.ok:return _save_data_error("Could not save inconsistent active service: "+str(checked.error))
@@ -2884,7 +2864,6 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 	loaded_save_version=int(data.version)
 	_next_customer_id=int(runtime_state.next_customer_id)
 	_arrival_elapsed=float(runtime_state.arrival_elapsed)
-	_walking_customer_id=int(runtime_state.walking_customer_id)
 	if not extensions.is_empty():_restore_expanded_departures(active_guests,extensions)
 	last_error=""
 	last_event="Cafe loaded · active service preserved" if int(data.version)>=3 else "Legacy cafe loaded · layout and wallet preserved"

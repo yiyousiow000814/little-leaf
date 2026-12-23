@@ -250,7 +250,6 @@ static func advance(m,delta:float):
   if not _route_to(m,guest,destination):
    guest.checkout_reason="Waiting for a clear chair exit";guest.checkout_stall=minf(3600.0,float(guest.checkout_stall)+delta)
 static func arrived(m,guest:Dictionary):
- if m._walking_customer_id==int(guest.id):m._walking_customer_id=-1
  guest.phase="checkout_wait";guest.seated=false;guest.dismounting=false;guest.waiting=true
  guest.elapsed=0.0;guest.duration=0.0;guest.checkout_reason="Waiting for the cashier"
  var item=register(m)

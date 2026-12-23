@@ -164,7 +164,30 @@ func expanded_departure_reload():
  m.tick(.1);loaded.tick(.1)
  check(next.x==g.x and next.z==g.z,"retain first-leg progress instead of stepping back to the cell center")
 
+func independent_walkers():
+ var m=Model.new();Minimal.apply(m);m._spawn_customer()
+ var guest=m.customers[0]
+ var path="user://walker.json"
+ check(m.save(path),"save walking guest")
+ var data=JSON.parse_string(FileAccess.get_file_as_string(path))
+ check(data.runtime.walking_customer_id==-1,"canonical save preserves the sentinel")
+ for owner in [int(guest.id)+999,int(guest.id)]:
+  data.runtime.walking_customer_id=owner
+  var file=FileAccess.open(path,FileAccess.WRITE)
+  file.store_string(JSON.stringify(data,"",true,true));file.close()
+  var loaded=Model.new()
+  var accepted=loaded.load_save(path)
+  check(accepted==(owner==int(guest.id)),"legacy walking owner must be present")
+  if not accepted:continue
+  var target="user://canonical-walker.json"
+  check(loaded.save(target) and JSON.parse_string(FileAccess.get_file_as_string(target)).runtime.walking_customer_id==-1,"valid historical owner is cleared on resave")
+  var a=loaded.customers[0];var b=a.duplicate(true);b.id=int(a.id)+1
+  loaded.customers.append(b)
+  var origin=Vector2(a.x,a.z)
+  loaded.tick(.1)
+  check(Vector2(a.x,a.z)!=origin and Vector2(a.x,a.z)==Vector2(b.x,b.z),"overlapping walkers advance together")
 func _initialize():
+ independent_walkers()
  expanded_departure_reload()
  commit_preserves_lookup_semantics()
  corridor_cell_index_edits()
@@ -307,7 +330,6 @@ func arrival_held_seat():
 class LegacyDepartureGrid extends ArrivalGrid:
  var ports:Array[int]=[]
  var directed:Dictionary={}
- var occupied:Dictionary={}
  func edge_blocked(a:Vector2i,b:Vector2i)->bool:
   return super.edge_blocked(a,b) or directed.has([a,b])
  func boundary_entries()->Array[Dictionary]:
@@ -315,9 +337,8 @@ class LegacyDepartureGrid extends ArrivalGrid:
   var result:Array[Dictionary]=[]
   for z in ports:result.append({"cell":Vector2i(0,z),"outside":Vector2i(-1,z),"direction":Vector2i.LEFT})
   return result
- func _egress_occupied(_id:int,cell:Vector2i)->bool:return occupied.has(cell)
 
-func original_seated_departure(m,chair_id:int,table_id:int,exit_z:float,guest_id:int)->Dictionary:
+func original_seated_departure(m,chair_id:int,table_id:int,exit_z:float)->Dictionary:
  var chair=m.get_item(chair_id)
  var chair_cell=Vector2i(int(chair.x),int(chair.z))
  var forward=m._chair_table_direction(chair_id,table_id)
@@ -326,7 +347,7 @@ func original_seated_departure(m,chair_id:int,table_id:int,exit_z:float,guest_id
  for entry in m.boundary_entries():
   for approach in approaches:
    var direction=approach-chair_cell
-   var rank=(0 if direction.x*forward.x+direction.y*forward.y==0 else 1)+(2 if m._egress_occupied(guest_id,approach) else 0)
+   var rank=0 if direction.x*forward.x+direction.y*forward.y==0 else 1
    var indoor=m.Checkout.path(m,entry.cell,approach)
    if indoor.is_empty():continue
    indoor.reverse()
@@ -346,33 +367,36 @@ func legacy_departure_distances():
  m.items.assign([
   {"id":1,"kind":"chair","x":4,"z":2,"rot":0},{"id":2,"kind":"table","x":5,"z":2,"rot":0},
   {"id":3,"kind":"plant","x":3,"z":2},{"id":4,"kind":"plant","x":4,"z":3}])
- var expected=original_seated_departure(m,1,2,1.5,3)
- var current=m.guest_access_for(1,false,Vector2.ZERO,1.5,2,3)
+ var expected=original_seated_departure(m,1,2,1.5)
+ var current=m.guest_access_for(1,false,Vector2.ZERO,1.5,2)
  check(current==expected and current.entry_cell==Vector2i(0,0),"exact equal-length exterior tie keeps first west entry")
  check(current.route[0]==Vector2(4.5,1.5) and current.route[1]==Vector2(3.5,.5),"a clear diagonal shortens the reversed departure path")
  m.directed[[Vector2i(3,0),Vector2i(4,0)]]=true;m.revision+=1
- current=m.guest_access_for(1,false,Vector2.ZERO,1.5,2,3)
- check(current==original_seated_departure(m,1,2,1.5,3) and current.route[1]==Vector2(3.5,1.5),"one-way transition tests forward edge orientation, not reverse traversal permission")
- m.items.resize(2);m.occupied[Vector2i(4,1)]=true
- current=m.guest_access_for(1,false,Vector2.ZERO,1.5,2,3)
- check(current==original_seated_departure(m,1,2,1.5,3) and current.approach==Vector2i(4,3),"occupied side ranks after clear side, exact whole route retained")
+ current=m.guest_access_for(1,false,Vector2.ZERO,1.5,2)
+ check(current==original_seated_departure(m,1,2,1.5) and current.route[1]==Vector2(3.5,1.5),"one-way transition tests forward edge orientation, not reverse traversal permission")
+ m.items.resize(2);m.revision+=1
+ var clear=m.guest_access_for(1,false,Vector2.ZERO,1.5,2)
+ var passing=m.cell_center(clear.approach)
+ m.customers.assign([{"id":7,"x":passing.x,"z":passing.y,"phase":"leaving"}])
+ check(m.guest_access_for(1,false,Vector2.ZERO,1.5,2)==clear,"another guest at the exit does not rerank the dismount")
+ m.customers.clear()
  var real=Model.new();Minimal.apply(real)
  var chair_id=int(real.items.filter(func(item):return item.kind=="chair")[0].id)
  var attached=real.wall_attachments.duplicate(true)
  var public_route=real.guest_access_for(chair_id,false,Vector2.ZERO,-2.5)
- check(not public_route.is_empty() and public_route==original_seated_departure(real,chair_id,-1,-2.5,-1),"real authored door cut and exit tail match old route")
+ check(not public_route.is_empty() and public_route==original_seated_departure(real,chair_id,-1,-2.5),"real authored door cut and exit tail match old route")
  real.wall_attachments.clear()
  check(real.guest_access_for(chair_id,false,Vector2.ZERO,-2.5).is_empty(),"closing real authored door cut blocks departure")
  real.wall_attachments.assign(attached)
  check(real.guest_access_for(chair_id,false,Vector2.ZERO,-2.5)==public_route,"reopening real door observes current geometry, not a previous search")
- m.ports.clear();m.directed.clear();m.occupied.clear()
+ m.ports.clear();m.directed.clear()
  for size in [8,16,24]:
   m.extent=size;m.width=size;m.depth=size;m.barriers.clear()
   m.items.assign([{"id":1,"kind":"chair","x":size-3,"z":size/2,"rot":0},{"id":2,"kind":"table","x":size-2,"z":size/2,"rot":0}])
   for z in size:
    if z!=size/2:m.barriers[[Vector2i(1,z),Vector2i(2,z)]]=true
-  m.checks=0;expected=original_seated_departure(m,1,2,-2.5,4);var before=m.checks
-  m.checks=0;current=m.guest_access_for(1,false,Vector2.ZERO,-2.5,2,4);var after=m.checks
+  m.checks=0;expected=original_seated_departure(m,1,2,-2.5);var before=m.checks
+  m.checks=0;current=m.guest_access_for(1,false,Vector2.ZERO,-2.5,2);var after=m.checks
   print("LEGACY_DEPARTURE_WORK ",size," ",before," ",after)
   check(current==expected and not current.is_empty(),"scaled route, exact length, and exterior tail match, grid %s"%size)
   check(after<=4*size*size and after*2<before,"expanded cells independent of entry count, grid %s"%size)

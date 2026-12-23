@@ -7,7 +7,7 @@ const Codec=preload("res://scripts/persistence/cafe_runtime_codec.gd")
 const Contract=preload("res://scripts/persistence/cafe_save_contract.gd")
 const NONE=Vector2i(-100,-100)
 static func _state(model,snapshot:Dictionary)->Dictionary:
- var result={"customers":model.customers.duplicate(true),"service":snapshot.duplicate(true),"next_customer_id":model._next_customer_id,"arrival_elapsed":model._arrival_elapsed,"walking_customer_id":model._walking_customer_id,"next_checkout_ticket":model.next_checkout_ticket,"checkout_format":Contract.CHECKOUT_FORMAT,"layout_motion_format":Contract.LAYOUT_MOTION_FORMAT}
+ var result={"customers":model.customers.duplicate(true),"service":snapshot.duplicate(true),"next_customer_id":model._next_customer_id,"arrival_elapsed":model._arrival_elapsed,"walking_customer_id":-1,"next_checkout_ticket":model.next_checkout_ticket,"checkout_format":Contract.CHECKOUT_FORMAT,"layout_motion_format":Contract.LAYOUT_MOTION_FORMAT}
  if snapshot.has("layout_hold"):result.layout_hold_format=Hold.FORMAT
  return result
 static func _copy(model):

@@ -265,6 +265,9 @@ func _validated_state(state:Dictionary,source_version:int)->Dictionary:
 	else:
 		for guest in state.customers:
 			if not guest.mobility.is_empty():guest.mobility.route_index=int(guest.mobility.route_index)
+	# The historical owner is still validated above. All guests now walk
+	# independently; keep the sentinel only in the compatibility envelope.
+	state.walking_customer_id=-1
 	return {"ok":true,"state":state}
 
 func validate(raw,items:Array,cooks:int,phases:Array,source_version:int=10,staffing:Dictionary={},duty:Dictionary={})->Dictionary:
