@@ -809,14 +809,17 @@ func station_tiles(layout:Array)->Dictionary:
 	var result={}
 	for item in layout:
 		var cell=station_work_tile(item)
-		if cell!=Vector2i(-1,-1):result[cell]=int(item.get("id",-1))
+		if cell==Vector2i(-1,-1):continue
+		# Older layouts may point two appliances at the same post. Preserve
+		# both identities so existing work claims can arbitrate turns.
+		if not result.has(cell):result[cell]={}
+		result[cell][int(item.get("id",-1))]=STATION_ROLES[service_kind(item.kind)]
 	return result
 
 func station_permits(cell:Vector2i,role:String="",station_id:int=-1)->bool:
 	if active_routes==null:navigation_cells()
 	if not _station_tiles.has(cell):return true
-	if station_id<0 or _station_tiles[cell]!=station_id:return false
-	return STATION_ROLES.get(service_kind(get_item(station_id).kind))==role
+	return station_id>=0 and _station_tiles[cell].get(station_id)==role
 
 func placement_cells(item:Dictionary)->Array[Vector2i]:
 	var result=furniture_cells(item)

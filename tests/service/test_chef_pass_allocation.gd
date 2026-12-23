@@ -339,7 +339,7 @@ func neighboring_cook_tile(indexed:bool):
  var transfers=0;var picked=Vector2i(-1,-1);var blocked=false
  for tick in 160:
   if tick==40:
-   check(g._staff_walkable(other_face,g.model.navigation_cells()) and not g._staff_route(2,other_face).is_empty(),"the neighboring cook tile remains walkable")
+   check(g._staff_walkable(other_face,g.model.navigation_cells()) and g._staff_route(2,other_face).is_empty(),"clear neighboring cook tile stays unavailable to the waiter")
    check(blocked and transfers==0 and record.plate_owner=="station" and record.plate_target_id==101 and record.token==token,"an unstaffed neighboring cook tile is not a pickup fallback")
    g.model.items.erase(g.model.get_item(301));g.model.revision+=1
   var previous=record.plate_owner
