@@ -99,6 +99,35 @@ function harness(html, options = {}) {
       else check(h.events.includes('engine'), 'ordinary Web retains in-game recovery for bad ' + which);
     }
   }
+  // Execute the production handoff method, including the no-track cases.
+  // These are synthetic DOM/layout checks, not recorded browser pixels.
+  const entry=fs.readFileSync(path.join(root,'platform/web/leaf/entry.js'),'utf8');
+  const begin=entry.slice(entry.indexOf('  function begin('),entry.indexOf('  function stop()'));
+  for(const type of ['shown','missing','hidden','zero','not-ready']){
+    const made=[],events=[];let reads=0;
+    const box={width:type==='zero'?0:320,height:12,bottom:610};
+    const bar={hidden:type==='hidden',getBoundingClientRect(){reads++;events.push('measure');return box;}};
+    const rootNode={style:{}};
+    const scene={ready:type!=='not-ready',innerHeight:700,root:rootNode,loading:null,playing:false,start:0,
+      document:{getElementById(id){check(id==='status-progress','fade never clones a live status subtree');return type==='missing'?null:bar;}},
+      takeSky(){events.push('sky');},size(){events.push('size');},pin(){events.push('pin');},
+      node(parent,tag,css){check(parent===rootNode && tag==='div','fade has no progress or status semantics');const n={css,attrs:{},setAttribute(k,v){this.attrs[k]=v;}};made.push(n);return n;},
+      tick(){events.push('tick');}};
+    vm.runInNewContext(begin+'; result=begin(0,0,1,1);',scene);
+    check(!!scene.result===(type!=='not-ready'),'same ready gate');
+    check(made.length===(type==='shown'?1:0),'create at most one visible decorative track');
+    check(reads===(['shown','zero'].includes(type)?1:0),'measure at most once, before any handoff writes');
+    if(type==='not-ready'){check(events.length===0,'not-ready does not touch flight');continue;}
+    check(events.filter(e=>e!=='measure').join(',')==='sky,size,pin,tick' && (!reads||events[0]==='measure') && scene.start===null && scene.playing,'original sky and leaf clock order');
+    if(made.length){
+      const n=made[0];check(n.className==='leaf-loading-fade-track' && JSON.stringify(n.attrs)==='{"aria-hidden":"true"}' && !n.textContent,'no duplicate ID, live announcement, or stale waiting message');
+      check(n.css.includes('bottom:calc(9% + 27px)') && n.css.includes('height:12px') && n.css.includes('width:min(70vw,320px)'),'fade retains original track bounds and responsive width');
+    }
+  }
+  for(const name of ['little_leaf_shell.html','little_leaf_crazygames_shell.html']){
+    const html=fs.readFileSync(path.join(root,'platform/web',name),'utf8');
+    check(html.includes('#status-progress, .leaf-loading-fade-track {') && !html.includes('.leaf-loading-fade-track::after'),'static decorative track uses the same border/surface, with no activity glint');
+  }
   const project = fs.readFileSync(path.join(root, 'game/project.godot'), 'utf8');
   check(project.includes('boot_splash/image="res://assets/branding/little_leaf_approved_v3.png"'), 'native/export use approved source PNG');
   check(project.includes('boot_splash/minimum_display_time=0') && project.includes('boot_splash/bg_color=Color(0.8, 0.89, 0.91, 1)'), 'native splash is sky colored with no minimum delay');

@@ -297,13 +297,17 @@
   }
   function begin(x,y,s,sy){
     if(!ready)return false;
+    // Sample the live track before moving the sky. Do not copy status semantics,
+    // waiting text, IDs or the activity glint into the non-interactive welcome.
+    const bar=document.getElementById('status-progress');
+    const box=bar && !bar.hidden ? bar.getBoundingClientRect() : null;
     takeSky();size();pin(x,y,s,sy);
-    loading=document.getElementById('status-loading')?.cloneNode(true);
-    if(loading){
-      // The welcome scene is visible. Preserve the fade without claiming the café accepts input.
-      const bar=loading.querySelector('progress');
-      if(bar)bar.removeAttribute('value');
-      loading.removeAttribute('id');loading.style.cssText='position:absolute;left:50%;transform:translateX(-50%);bottom:9%;width:min(70vw,320px);text-align:center';root.appendChild(loading);}
+    if(box && box.width>0 && box.height>0){
+      const gap=Math.max(0,innerHeight*.91-box.bottom);
+      loading=node(root,'div','left:50%;transform:translateX(-50%);bottom:calc(9% + '+gap+'px);width:min(70vw,320px);height:'+box.height+'px');
+      loading.className='leaf-loading-fade-track';
+      loading.setAttribute('aria-hidden','true');
+    }
     playing=true;start=null;root.style.visibility='visible';tick();return true;
   }
   function stop(){

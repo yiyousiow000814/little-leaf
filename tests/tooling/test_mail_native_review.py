@@ -72,11 +72,13 @@ class MailNativeReviewTests(unittest.TestCase):
         # #700 retains the browser codec in both shells, including record player saves.
         # Keep the historical capture frozen and verify its successors separately.
         # Retired bin removed from grants and labels. Existing v17 saves remain readable.
+        # Loading shell successor: only the live presentation changed. Mail claim/render/UI
+        # 17/75/149 on run 51306177962; current boot contract rechecked, not a new visual capture.
         current_layout = {
             "platform/firebase/support_mail_contract.mjs": "3843c99035f4d9b9f8f7bee38c590bbc79af80c51f5d5a5fa67b5e7f6d36c88a",
             "platform/web/little_leaf_vault.js": "2b533c0d3877a232bf6c659e22898f3016163cca24871955a7e1f1ad6233b132",
-            "platform/web/little_leaf_crazygames_shell.html": "23498c60bb5677d8e3d8bb7dd4f5c82bda1d021d6b349eda5a4096427449c4a0",
-            "platform/web/little_leaf_shell.html": "4985fa558bbe5645bc367418c6d166feb60fdf72e6b324d4db001af3e2c464e1",
+            "platform/web/little_leaf_crazygames_shell.html": "ee767ef165aecbf1633dfa0789675db27b569260a412122957e73f1d712c0c29",
+            "platform/web/little_leaf_shell.html": "0d03a86f92bac571c1f49ffeffaea3393b05637ce78bc47607a1a184f83ed373",
             "game/scripts/ui/cafe_compact_ui.gd": "667cd20a31d5c37e20a915d2064e65e70f63c9d11cb5c04ab55c62fd86484af7",
             "game/scripts/ui/cafe_support_mail.gd": "ad190cc53268240210dcb881d82b7877889d594470caf3a38d3f16cfd35c4a1a",
             # #697 retired counter removed from grants, preview still gated. Mail UI 149.
