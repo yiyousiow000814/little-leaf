@@ -29,7 +29,7 @@ class Tests(unittest.TestCase):
    with self.assertRaises(ValueError):g.marker(a,b)
  def test_gate(self):
   a,b='a'*40,'b'*40;e=dict(before=a,after=b,repository={'full_name':g.R},ref='refs/heads/main',forced=False,created=False,deleted=False)
-  r=dict(head_sha=b,repository={'full_name':g.R},workflow_id=18,id=22,path=g.W,event='push',head_branch='main',run_number=1,run_attempt=1,created_at='2026-12-22T00:00:00Z');w=dict(id=18,path=g.W,state='active');now=g.unix_utc(r['created_at'])
+  r=dict(head_sha=b,repository={'full_name':g.R},workflow_id=g.WORKFLOW_ID,id=22,path=g.W,event='push',head_branch='main',run_number=1,run_attempt=1,created_at='2026-12-22T00:00:00Z');w=dict(id=g.WORKFLOW_ID,path=g.W,state='active');now=g.unix_utc(r['created_at'])
   self.assertEqual(g.slot(e,r,w,a,b,now),now+600)
   for target,field,value in [('r','run_number',2),('r','run_attempt',2),('r','head_sha',a),('r','event','pull_request'),('r','head_branch','topic'),('r','path','other'),('r','repository',{'full_name':'untrusted/other'}),('e','forced',True),('e','deleted',True),('e','created',True),('e','ref','refs/tags/main'),('e','before',b),('w','state','disabled'),('w','id',2)]:
    d={'r':dict(r),'e':dict(e),'w':dict(w)};d[target][field]=value
@@ -37,14 +37,39 @@ class Tests(unittest.TestCase):
   for t in (now-1,now+600):
    with self.assertRaises(ValueError):g.slot(e,r,w,a,b,t)
  def test_graph(self):
-  ordinary=['.github/workflows/current.yml','main.gd','tools/old/keep'];db,o=graph(ordinary);da,a=graph(ordinary+list(g.FILES));db.update(da)
-  self.assertEqual(set(g.check_delta(o,a,g.FILES,db.get)),set(g.FILES))
-  d2,b=graph(ordinary+list(g.FILES)+[g.M]);db.update(d2);self.assertEqual(g.check_delta(a,b,[g.M],db.get),{g.M:h(g.M)})
-  for paths in (ordinary+list(g.FILES)+[g.M,'junk'],ordinary[1:]+list(g.FILES)+[g.M],ordinary+list(g.FILES)):
-   d3,b2=graph(paths);db.update(d3)
-   with self.assertRaises(ValueError):g.check_delta(a,b2,[g.M],db.get)
-  broken=copy.deepcopy(db);broken[b]['truncated']=True
-  with self.assertRaises(ValueError):g.check_delta(a,b,[g.M],broken.get)
+  ordinary=['.github/workflows/current.yml','game/model.gd','tools/old/keep']
+  # Reproduce the authenticated tree API's structure, using real approved blob IDs for every replaced leaf.
+  old=dict(g.BEFORE);new=dict(g.AFTER)
+  src=(DATA/'once.py').read_bytes();new[g.D+'/once.py']=hashlib.sha1(b'blob '+str(len(src)).encode()+b'\0'+src).hexdigest()
+  def set_tree(blobs,add=(),mode='100644'):
+   db,root=graph(ordinary+list(blobs)+list(add))
+   def update(k,prefix=''):
+    node=db[k];items=[]
+    for v in node['tree']:
+     q=dict(v);p=prefix+q['path']
+     if q['type']=='tree':q['sha']=update(q['sha'],p+'/')
+     if p in blobs:q['sha']=blobs[p];q['mode']=mode
+     items.append(q)
+    key=h(str(items));db[key]={'sha':key,'tree':items,'truncated':False};return key
+   return db,update(root)
+  db,o=set_tree(old);d,a=set_tree(new);db.update(d)
+  self.assertEqual(g.check_delta(o,a,g.FILES,db.get),new)
+  e,b=set_tree(new,[g.M]);db.update(e);self.assertEqual(g.check_delta(a,b,[g.M],db.get),{g.M:h(g.M)})
+  sample=next(iter(g.AFTER));bad={**new,sample:old[sample]}
+  for badblobs,extras,mode in [(bad,[],'100644'),({**new,sample:'f'*40},[],'100644'),(new,['game/unrelated'], '100644'),(new,[g.M], '100644'),(new,[],'120000'),(new,[],'100755'),({k:v for k,v in new.items() if k!=sample},[],'100644')]:
+   d,z=set_tree(badblobs,extras,mode);db.update(d)
+   with self.assertRaises(ValueError):g.check_delta(o,z,g.FILES,db.get)
+  d,z=set_tree({**old,sample:'e'*40});db.update(d)
+  with self.assertRaises(ValueError):g.check_delta(z,a,g.FILES,db.get)
+  for badpaths in ([],[g.W],list(g.FILES)+[g.M]):
+   with self.assertRaises(ValueError):g.check_delta(o,a,badpaths,db.get)
+  self.assertNotIn(g.W,g.FILES)
+  pair=dict(g.AFTER)
+  for path,digest in pair.items():
+   data=(DATA/Path(path).name).read_bytes()
+   self.assertEqual(hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest(),digest)
+  d,off=set_tree(new,[g.M,'game/unrelated']);db.update(d)
+  with self.assertRaises(ValueError):g.check_delta(a,off,[g.M],db.get)
  def test_valid_reference(self):
   self.assertTrue(val.validate(witness(),val.oracle(lock())))
   for key,bad in [('engine_web',False),('ticks',99),('chunks',[100]),('staff',10),('customers',42),('main_id',22),('worker_ids',[]),('worker_ids',[22,23]),('max_inflight',2),('frame_joins',1),('polls',0),('byte_equal',False),('epoch',2),('fps',120),('extra','hello')]:
@@ -53,7 +78,7 @@ class Tests(unittest.TestCase):
   for i in range(7):
    z=witness();z['packets'][i][3]='0'*64
    with self.assertRaises(ValueError):val.validate(z,rows())
-  for key,bad in [('status','BLOCKED_UNSEALED'),('base','deadbeef'),('base',g.SOURCE),('fixture_source',g.S),('native_qualified',False),('pack',{'sha256':'?'*64,'bytes':0}),('version','4.8')]:
+  for key,bad in [('status','BLOCKED_UNSEALED'),('base','deadbeef'),('base',g.S_PARENT),('fixture_source',g.S_PARENT),('native_qualified',False),('pack',{'sha256':'?'*64,'bytes':0}),('version','4.8')]:
    z=lock();z[key]=bad
    with self.assertRaises(ValueError):val.oracle(z)
  def test_predecessor_cannot_substitute_identical_packets(self):
@@ -61,7 +86,8 @@ class Tests(unittest.TestCase):
   old_pack={'bytes':790940,'sha256':'702832868872f05b54b74cd53ed43ed54f1e9f0b35515e497d5bf0234f65ce58'}
   old_core='f9c968a8a72de5a73d35e827272c6ac2595ff6b99ebba44d78dcfe17e351d3a6'
   prior_nav_pack={'bytes':791452,'sha256':'56b0f1da2811139b8a56413d5d9a19f34bbdb4cadb99636ca02b86f85538f3ee'}
-  for changes in ({'pack':prior_nav_pack},{'pack':old_pack},{'core':old_core},{'pack':old_pack,'core':old_core}):
+  before719={'bytes':791580,'sha256':'d788d3168f130d3ae8f3d3012b6b4ba31a3ea7f2904ccce838b921dc307c7575'}
+  for changes in ({'pack':before719},{'pack':prior_nav_pack},{'pack':old_pack},{'core':old_core},{'pack':old_pack,'core':old_core}):
    stale={**current,**changes}
    self.assertEqual(stale['reference'],current['reference'])
    with self.assertRaisesRegex(ValueError,'stock-navigation'):val.oracle(stale)
@@ -106,7 +132,7 @@ class Tests(unittest.TestCase):
    with self.assertRaises(ValueError):assets.pinned_files(path,dest,z)
 
  def test_parents_only(self):
-  s={'sha':g.S,'tree':{'sha':g.S_TREE},'parents':[{'sha':g.SOURCE}]};a={'sha':'a'*40,'parents':[{'sha':g.S}],'tree':{'sha':'1'*40}};b={'sha':'b'*40,'parents':[{'sha':'a'*40}],'tree':{'sha':'2'*40}}
+  s={'sha':g.S,'tree':{'sha':g.S_TREE},'parents':[{'sha':g.S_PARENT}]};a={'sha':'a'*40,'parents':[{'sha':g.S}],'tree':{'sha':'1'*40}};b={'sha':'b'*40,'parents':[{'sha':'a'*40}],'tree':{'sha':'2'*40}}
   self.assertEqual(g.parents(s,a,b),(g.S_TREE,'1'*40,'2'*40))
   for bad_s in ({**s,'tree':{'sha':'0'*40}},{**s,'parents':[{'sha':g.S}]}):
    with self.assertRaises(ValueError):g.parents(bad_s,a,b)
