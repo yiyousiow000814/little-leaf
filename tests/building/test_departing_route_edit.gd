@@ -138,7 +138,34 @@ func public_reroutes():
    guest.x=position.x;guest.z=position.y
    var before=guest.duplicate(true)
    check(not m.reroute_guest(guest) and guest==before,"non-corridor origin refuses without rewriting guest "+str(position))
+func expanded_departure_reload():
+ var m=Model.new();Minimal.apply(m);m._spawn_customer()
+ var g=m.customers[0];var till=m.Checkout.register(m)
+ m.Checkout.finish_meal(m,g)
+ g.checkout_register_id=till.id;g.checkout_cell=m.workface_cell(till)
+ g.x=g.checkout_cell.x+.5;g.z=g.checkout_cell.y+.5;g.admitted=true
+ m.Checkout.arrived(m,g)
+ check(m.Checkout.begin(m,g.id,g.checkout_ticket,till.id,1) and m.Checkout.commit(m,g.id,g.checkout_ticket,till.id,1),"settle one standalone visit")
+ m.tick(.8)
+ if g.route_index+2>=g.route.size():check(false,"expected an indoor leg beyond the current waypoint");return
+ var tile=Vector2i(g.route[g.route_index+2].floor())
+ var bench={"kind":"qa_workbench","name":"QA workbench","price":51,"footprint":Vector2i.ONE}
+ m.catalog.append(bench)
+ var path="user://wider-departure.json"
+ check(m.place(bench.kind,tile.x,tile.y-1,1) and m.save(path),"save a clear route beside a one-cell workbench: "+m.last_error)
+ var digest=FileAccess.get_sha256(path)
+ var loaded=Model.new();var wide=bench.duplicate();wide.footprint=Vector2i(2,1);loaded.catalog.append(wide)
+ check(loaded.load_save(path) and FileAccess.get_sha256(path)==digest,"restore the wider workbench without overwriting the source: "+loaded.last_error)
+ check(loaded.customers.size()==1,"restore exactly one paid guest from the original visit")
+ if loaded.customers.is_empty():return
+ var next=loaded.customers[0]
+ check(next.paid and loaded.coins==m.coins and loaded.served==1 and absf(next.elapsed-g.elapsed)<1e-12 and absf(next.duration-g.duration)<1e-12 and Vector2(next.x,next.z)==Vector2(g.x,g.z),"retain the paid visit, clock and position")
+ check(not loaded._walkable(tile) and next.route_index<next.route.size() and not next.route.slice(next.route_index).any(func(p):return Vector2i(p.floor())==tile),"avoid the new secondary cell")
+ m.tick(.1);loaded.tick(.1)
+ check(next.x==g.x and next.z==g.z,"retain first-leg progress instead of stepping back to the cell center")
+
 func _initialize():
+ expanded_departure_reload()
  commit_preserves_lookup_semantics()
  corridor_cell_index_edits()
  ownership_routes()
