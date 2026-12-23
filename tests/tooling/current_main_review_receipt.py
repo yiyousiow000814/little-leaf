@@ -333,8 +333,24 @@
 # 4.6.3 on Windows and Linux. 18 focused suites passed 10,395 checks,
 # including Mail claim/render/UI 17/75/149, Storage/UI 989/1620,
 # Toolbar Help 2348, Build wall UI 256 and layout reconciliation 1534.
-CURRENT_MAIN_SHA256 = "aa5b582f202dbd76e70efdac619f9c68d8abf18d3f15b5495d944730c787492f"
+# CURRENT_MAIN_SHA256 = "aa5b582f202dbd76e70efdac619f9c68d8abf18d3f15b5495d944730c787492f"
 # Local game source 60f281eb. First hosted run on the identical Main below.
-ENGINE_TESTED_COMMIT = "6958c8b889ef44fe1c9a0cb40fdebca08a8e2bd9"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/51320472038"
-LOCAL_RECEIPT_SHA256 = "d9331e82c13a7bcb5a18b790b2ec489a519813ee6c47379f33bf6274b2c2be16"
+# ENGINE_TESTED_COMMIT = "6958c8b889ef44fe1c9a0cb40fdebca08a8e2bd9"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/51320472038"
+# LOCAL_RECEIPT_SHA256 = "d9331e82c13a7bcb5a18b790b2ec489a519813ee6c47379f33bf6274b2c2be16"
+
+# PR #745 call-scoped indexed standby geometry, preserving row/first-owner order.
+# Independent review of all nine ordinary hosted Godot 4.6.3 native shard
+# archives and published SHA-256 digests, attempt 1. Tested merge 678f1161
+# and candidate 29383e7c share exact tree f1e9cd9e0f8af8cd8b92536bb88dfc857ee1269f.
+# All 167 test processes, 2,547,397 checks passed; actual Main and staff
+# start source bytes match the reviewed postimages. Staff start empty/fresh/
+# saved/standalone/bad-load 38/38/7/5/6; shift-home 29, fresh service 226,
+# Mail claim/render/UI 17/75/149, Storage/UI 989/1620. Canonical merge tool
+# reassembled all exact same-run reports, without player saves.
+# Preflight rejected only the superseded Main pins. Native evidence only;
+# does not replace any frozen visual evidence or assert Web performance.
+CURRENT_MAIN_SHA256 = "5f4d598e07fed4d391ae78ddbb6a602be3aa072a1d403e774415204fc6ac0375"
+ENGINE_TESTED_COMMIT = "678f11616cc6a404a3e1af8b2e0de5b859e72d87"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/51448582243"
+LOCAL_RECEIPT_SHA256 = "98d284f9d22a828afa63a353cb66391fb0ee562794543979f0a15f4634c91012"
