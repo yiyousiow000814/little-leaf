@@ -93,20 +93,23 @@ static func _indexed_groups(nodes:Array)->Array:
    for ordinal in next:indices.append(ordinal);group.append(nodes[ordinal])
   groups.append(group)
  return groups
-static func _floor(model,cell:Vector2i)->bool:
+static func _floor(model,cell:Vector2i,geometry:ApplyGeometry=null)->bool:
+ if geometry!=null:return geometry.staff_route_floor(model,cell)
  return model.staff_floor_owned(cell) and model._walkable(cell)
-static func _point_clear(model,point:Vector2)->bool:
+static func _point_clear(model,point:Vector2,geometry:ApplyGeometry=null)->bool:
+ if geometry!=null:return geometry.point_clear(point)
  return model._furniture_body_error(model.items,[point])=="" and model._opening_body_error(model.built_walls,model.wall_attachments,[point])==""
-static func _on_final_seat_leg(model,guest:Dictionary,seat:Dictionary,position:Vector2,reachable:Dictionary)->bool:
+static func _on_final_seat_leg(model,guest:Dictionary,seat:Dictionary,position:Vector2,reachable:Dictionary,geometry:ApplyGeometry)->bool:
  if guest.phase!="arriving" or guest.route.is_empty() or int(guest.route_index)!=guest.route.size()-1:return false
  var target:Vector2=model.cell_center(Vector2i(seat.x,seat.z))
  if guest.route[-1]!=target or guest.service_cell not in model.chair_egress_cells(int(seat.id),int(guest.table_id),reachable):return false
  var approach:Vector2=model.cell_center(guest.service_cell)
  if not position.is_equal_approx(Geometry2D.get_closest_point_to_segment(position,approach,target)):return false
  # Walking into the assigned chair is intentional; other furniture and openings still count.
+ if geometry!=null:return geometry.point_clear(position,int(seat.id))
  var others=model.items.filter(func(item):return int(item.id)!=int(seat.id))
  return model._furniture_body_error(others,[position])=="" and model._opening_body_error(model.built_walls,model.wall_attachments,[position])==""
-static func _usable(model,item:Dictionary,reachable:Dictionary)->bool:
+static func _usable(model,item:Dictionary,reachable:Dictionary,geometry:ApplyGeometry=null)->bool:
  if item.is_empty():return false
  var cell=Vector2i(int(item.x),int(item.z));var kind=str(item.kind)
  if kind in ["chair","bench"]:return true # The dining pair checks its own egress.
@@ -114,7 +117,7 @@ static func _usable(model,item:Dictionary,reachable:Dictionary)->bool:
  var faces=[model.workface_cell(item)]
  if kind in ["register"]:faces.append(cell*2-faces[0])
  for at in faces:
-  if not _floor(model,at) or not reachable.has(at) or model.edge_blocked(cell,at):return false
+  if not _floor(model,at,geometry) or not reachable.has(at) or model.edge_blocked(cell,at):return false
  return true
 # Transaction-local only. The validated shadow keeps layout, reachable
 # cells and catalog fixed. Accept may change guest seat links, so only
@@ -128,6 +131,9 @@ class ApplyGeometry:
  var table_usable:Dictionary={}
  var seats:Dictionary={}
  var bounds:Array[Rect2]=[]
+ var item_ids:Array[int]=[]
+ var solid_tiles:Dictionary={}
+ var directed_route_segments:Dictionary={}
  var openings
  var radius_sq:float
 
@@ -137,16 +143,35 @@ class ApplyGeometry:
   for item in model.items:
    var id=int(item.id)
    if not first_items.has(id):first_items[id]=item
-   bounds.append(Rect2(model.furniture_bounds(item)))
+   var shape:Rect2i=model.furniture_bounds(item)
+   bounds.append(Rect2(shape))
+   item_ids.append(id)
+   # The work tile is reserved separately, not part of the solid footprint.
+   for tile in model._bounds_cells(shape):solid_tiles[tile]=true
 
- func point_clear(point:Vector2)->bool:
-  if clearances.has(point):return clearances[point]
+ func staff_route_floor(model,cell:Vector2i)->bool:
+  if not floors.has(cell):floors[cell]=model.staff_floor_owned(cell) and not solid_tiles.has(cell)
+  return floors[cell]
+
+ func route_segment_blocked(model,origin:Vector2,end:Vector2)->bool:
+  var edge=Vector4(origin.x,origin.y,end.x,end.y)
+  if directed_route_segments.has(edge):return directed_route_segments[edge]
+  var blocked:bool=model.segment_blocked(origin,end)
+  if directed_route_segments.size()<4096:directed_route_segments[edge]=blocked
+  return blocked
+
+ func point_clear(point:Vector2,except_id:int=-1)->bool:
+  # The final approach to a chair ignores only that chair. Do not share a
+  # cached clearance with the ordinary check at the same position.
+  if except_id<0 and clearances.has(point):return clearances[point]
   var clear=true
-  for rect in bounds:
+  for index in bounds.size():
+   if except_id>=0 and item_ids[index]==except_id:continue
+   var rect:=bounds[index]
    if point.distance_squared_to(point.clamp(rect.position,rect.end))<radius_sq:
     clear=false;break
   if clear:clear=not openings.touches_body(point)
-  if clearances.size()<4096:clearances[point]=clear
+  if except_id<0 and clearances.size()<4096:clearances[point]=clear
   return clear
 
  func invalidate_moved_seats(group:Array,proposal:Dictionary):
@@ -158,18 +183,13 @@ class ApplyGeometry:
    table_usable.clear()
    return
 
-static func _apply_floor(model,cell:Vector2i,geometry:ApplyGeometry)->bool:
- if geometry==null:return _floor(model,cell)
- if not geometry.floors.has(cell):geometry.floors[cell]=_floor(model,cell)
- return geometry.floors[cell]
-
 static func _apply_usable(model,item:Dictionary,reachable:Dictionary,geometry:ApplyGeometry)->bool:
  if geometry==null or item.is_empty():return _usable(model,item,reachable)
  var cache=geometry.table_usable if item.kind=="table" else geometry.station_usable
  # Include literal kind and placement, rather than assuming all input item
  # dictionaries are interchangeable just because their raw IDs are equal.
  var key:Array=[item.kind,int(item.id),int(item.x),int(item.z),int(item.get("rot",0))]
- if not cache.has(key):cache[key]=_usable(model,item,reachable)
+ if not cache.has(key):cache[key]=_usable(model,item,reachable,geometry)
  return cache[key]
 
 static func _apply_pair_usable(model,group:Dictionary,reachable:Dictionary,geometry:ApplyGeometry)->bool:
@@ -190,21 +210,25 @@ static func _apply_pair_usable(model,group:Dictionary,reachable:Dictionary,geome
 static func _pair_usable(model,group:Dictionary,reachable:Dictionary)->bool:
  var table=model.get_item(int(group.table_id));var seat=model.get_item(int(group.seat_id))
  return not table.is_empty() and not seat.is_empty() and _usable(model,table,reachable) and not model.edge_blocked(Vector2i(table.x,table.z),Vector2i(seat.x,seat.z)) and not model.chair_egress_cells(int(seat.id),int(table.id),reachable).is_empty()
-static func _nearest_floor(model,point:Vector2,reachable:Dictionary)->Vector2:
+static func _nearest_floor(model,point:Vector2,reachable:Dictionary,geometry:ApplyGeometry=null)->Vector2:
  var best=Vector2.INF;var distance=INF
  for cell in reachable:
-  if not _floor(model,cell):continue
+  if not _floor(model,cell,geometry):continue
   var at=model.cell_center(cell);var next=point.distance_squared_to(at)
   if next<distance:best=at;distance=next
  return best
-static func _path_valid(model,worker:Dictionary)->bool:
+static func _path_valid(model,worker:Dictionary,geometry:ApplyGeometry=null)->bool:
  var previous:Vector2=worker.pos
  for index in range(int(worker.index),worker.path.size()):
   var cell:Vector2i=worker.path[index]
-  if not _floor(model,cell) or model.segment_blocked(previous,model.cell_center(cell)):return false
-  previous=model.cell_center(cell)
+  if not _floor(model,cell,geometry):return false
+  var next:Vector2=model.cell_center(cell)
+  if _segment_blocked(model,previous,next,geometry):return false
+  previous=next
  return true
-static func _guest_position(model,guest:Dictionary,old:Dictionary,old_hosts:Dictionary,reachable:Dictionary)->bool:
+static func _segment_blocked(model,start:Vector2,end:Vector2,geometry:ApplyGeometry)->bool:
+ return model.segment_blocked(start,end) if geometry==null else geometry.route_segment_blocked(model,start,end)
+static func _guest_position(model,guest:Dictionary,old:Dictionary,old_hosts:Dictionary,reachable:Dictionary,geometry:ApplyGeometry)->bool:
  var table=model.get_item(int(guest.table_id));var seat=model.get_item(int(guest.chair_id))
  if table.is_empty() or seat.is_empty():return false
  var seat_changed=not Hold.same_host(seat,old_hosts[int(old.chair_id)])
@@ -217,7 +241,7 @@ static func _guest_position(model,guest:Dictionary,old:Dictionary,old_hosts:Dict
   var side=Vector2i(-old_dir.y,old_dir.x);var offset:Vector2i=old.checkout_cell-old_front;var rank=offset.x*side.x+offset.y*side.y
   var front=model.workface_cell(register);var direction=front-Vector2i(register.x,register.z)
   guest.checkout_cell=front+Vector2i(-direction.y,direction.x)*rank
-  if not _floor(model,guest.checkout_cell):return false
+  if not _floor(model,guest.checkout_cell,geometry):return false
   if str(guest.phase) in ["checkout_wait","paying"]:
    guest.x=float(guest.checkout_cell.x)+.5;guest.z=float(guest.checkout_cell.y)+.5
    if old_dir!=direction:guest.heading=Vector2(Vector2i(register.x,register.z)-guest.checkout_cell).normalized()
@@ -228,9 +252,9 @@ static func _guest_position(model,guest:Dictionary,old:Dictionary,old_hosts:Dict
   var exits=model.chair_egress_cells(int(seat.id),int(table.id),reachable)
   if exits.is_empty():return false
   if guest.service_cell not in exits:guest.service_cell=exits[0]
- elif not bool(guest.get("exterior_exit",false)) and model.is_floor_owned(Vector2i(position.floor())) and (not _floor(model,Vector2i(position.floor())) or not _point_clear(model,position)) and not bool(guest.dismounting):
-  if seat_changed or not _on_final_seat_leg(model,guest,seat,position,reachable):
-   position=_nearest_floor(model,position,reachable)
+ elif not bool(guest.get("exterior_exit",false)) and model.is_floor_owned(Vector2i(position.floor())) and (not _floor(model,Vector2i(position.floor()),geometry) or not _point_clear(model,position,geometry)) and not bool(guest.dismounting):
+  if seat_changed or not _on_final_seat_leg(model,guest,seat,position,reachable,geometry):
+   position=_nearest_floor(model,position,reachable,geometry)
    if not position.is_finite():return false
    guest.x=position.x;guest.z=position.y;position_changed=true
  if not guest.get("mobility",{}).is_empty():
@@ -240,7 +264,7 @@ static func _guest_position(model,guest:Dictionary,old:Dictionary,old_hosts:Dict
   # A sealed start still belongs to the existing egress checks, not a new hold.
   var start=Vector2i(prior.floor());var obstructed=false
   for index in range(int(guest.route_index),guest.route.size()):
-   if model.segment_blocked(prior,guest.route[index]):needs_route=true;break
+   if _segment_blocked(model,prior,guest.route[index],geometry):needs_route=true;break
    prior=guest.route[index]
    var cell:=Vector2i(prior.floor())
    if not reachable.has(start) or reachable.has(cell) or not model.is_floor_owned(cell):continue
@@ -349,13 +373,13 @@ static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,load
     if mapping.has(id):part.value[field]=mapping[id]
   if node.kind=="guest":
    var old=group[index].parts[0].value if geometry!=null else group.filter(func(n):return n.kind=="guest" and n.id==node.id)[0].parts[0].value
-   if not _guest_position(model,node.parts[0].value,old,old_hosts,reachable):return {"ok":false}
+   if not _guest_position(model,node.parts[0].value,old,old_hosts,reachable,geometry):return {"ok":false}
   elif node.kind=="floor":
-   if not _apply_floor(model,node.parts[0].value.floor_cell,geometry) or not reachable.has(node.parts[0].value.floor_cell):return {"ok":false}
+   if not _floor(model,node.parts[0].value.floor_cell,geometry) or not reachable.has(node.parts[0].value.floor_cell):return {"ok":false}
   elif node.kind=="staff":
    var worker=node.parts[0].value;var changed=false
-   if not _apply_floor(model,Vector2i(worker.pos.floor()),geometry) or not reachable.has(Vector2i(worker.pos.floor())) or not (_point_clear(model,worker.pos) if geometry==null else geometry.point_clear(worker.pos)):
-    var at=_nearest_floor(model,worker.pos,reachable)
+   if not _floor(model,Vector2i(worker.pos.floor()),geometry) or not reachable.has(Vector2i(worker.pos.floor())) or not _point_clear(model,worker.pos,geometry):
+    var at=_nearest_floor(model,worker.pos,reachable,geometry)
     if not at.is_finite():return {"ok":false}
     worker.pos=at;changed=true
    for field in Hold.STAFF_FIELDS:
@@ -365,7 +389,7 @@ static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,load
      var item_id=int(worker[field])
      var item=model.get_item(item_id) if geometry==null else geometry.first_items.get(item_id,{})
      if not Hold.same_host(item,old_hosts[id]):changed=true
-   if changed or not _path_valid(model,worker):
+   if changed or not _path_valid(model,worker,geometry):
     worker.path=[];worker.index=0;worker.destination=NONE;worker.table_face_id=-1;worker.table_face_cell=Vector2i(-1,-1)
  var payment=_turn_payment(model,old_hosts,proposed)
  if not payment.ok:return {"ok":false}
