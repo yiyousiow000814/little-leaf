@@ -83,12 +83,22 @@ func sink_wait_case():
   sink.x=4;sink.z=5;sink.rot=2;g.model.revision+=1
   g.dishwashing.dishes[1]={"id":1,"sink_id":int(sink.id),"elapsed":19.96};g.dishwashing.next_id=2
   cleaner.job_kind="wash";cleaner.job_dish_id=1;cleaner.job_token=1;cleaner.job_step=0;cleaner.station_id=int(sink.id);cleaner.job_elapsed=19.96
-  cleaner.destination=CELL;cleaner.pos=Vector2(CELL)+Vector2(.5,.5);cleaner.path=[];waiter.pos=cleaner.pos;waiter.path=[]
+  cleaner.destination=CELL;cleaner.pos=Vector2(CELL)+Vector2(.5,.5);cleaner.path=[]
+  # The sink faces the only free table side. A server cannot use that post
+  # even after the cleaner finishes, regardless of the roster update order.
+  var waiting=Vector2(CELL)+Vector2(-.5,.5)
+  waiter.pos=waiting;waiter.path=[]
   tick(g)
-  check(g.dishwashing.completed==1 and is_equal_approx(waiter.job_elapsed,.1),"completion snapshot still owns equipment for this frame")
-  check(waiter.art_action!="blocked" and waiter.blocked_reason=="Waiting for the work space","one-frame equipment wait is not a Decorate fault")
-  waiter.pos=Vector2(CELL)+Vector2(.5,.5);waiter.path=[];tick(g)
-  check(waiter.job_elapsed>.1 and waiter.blocked_reason=="","next frame service timing remains unchanged")
+  check(g.dishwashing.completed==1 and is_equal_approx(waiter.job_elapsed,.1),"washing finishes without advancing a blocked handoff")
+  check(waiter.blocked_reason.contains("Decorate"),"reserved table side prompts a layout correction")
+  cleaner.pos=Vector2(7.5,5.5);cleaner.path=[]
+  tick(g)
+  check(Vector2i(waiter.pos.floor())!=CELL and not waiter.path.has(CELL) and is_equal_approx(waiter.job_elapsed,.1) and waiter.blocked_reason.contains("Decorate"),"vacating the wash post does not make it a table side")
+  sink.rot=1;g.model.revision+=1
+  for frame in 30:
+   tick(g)
+   if waiter.job_elapsed>.1:break
+  check(waiter.job_elapsed>.1 and waiter.blocked_reason=="","service resumes after rotating the sink away")
   release(g)
  # A real geometric obstruction must retain its visible actionable warning.
  var g=fixture(true);var waiter=worker(g,"waiter");g.model.items.append({"id":999,"kind":"plant","x":CELL.x,"z":CELL.y,"rot":0});g.model.revision+=1
