@@ -658,6 +658,11 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 		if machine.get("kind")=="beverage":
 			# Foot origin in the authored press pose, in game cells.
 			return Vector2(machine.x+.5,machine.z+.5)+Vector2(-11,44.5).rotated(machine.rot*PI/2)/55.154-staff.pos
+	if cast_3d!=null and staff.get("role")=="cleaner" and staff.art_action=="standby":
+		var sink=_presentation_item(int(staff.get("idle_home_id",-1)))
+		if sink.get("kind")=="sink" and sink.rot==0 and game.model.workface_cell(sink)==Vector2i(staff.pos.floor()):
+			# Rest on the tap side of the basin, clear of the neighboring spout.
+			return Vector2(.20,-.18)
 	if daybook!=null and staff.get("role")=="cashier" and staff.art_action in ["standby","taking_payment"] and staff.on_duty:
 		var register=game.model.checkout_register()
 		if not register.is_empty():
