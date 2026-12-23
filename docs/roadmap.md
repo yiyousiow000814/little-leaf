@@ -6,6 +6,8 @@
 
 [十一领域验收](#area-review) · [持续新增人物与登场顺序](#resident-cycle) · [图鉴](#content-atlas) · [开发进度与证据](#freeze-proof) · [无缝进场](#seamless-entry) · [进场逐版分配](#entry-steps) · [到店与脏桌](#arrival-policy) · [世界美术八领域](#world-art) · [逐版街景](#world-steps)
 
+**0.1.11 专属工位与直接清扫**　[#719](https://github.com/yiyousiow000814/little-leaf/pull/719) · [#691](https://github.com/yiyousiow000814/little-leaf/issues/691)　炉灶前、洗碗台前和 Daybook 后各留一格，供对应员工工作。即使无人值守，其他人也不得借道，家具不能占位。普通通道保留人物互穿。清洁工原地清扫，取消垃圾桶及其购买、赠送和美术资源。合并状态以 PR 为准，完整营业实录另见 [#693](https://github.com/yiyousiow000814/little-leaf/issues/693) 的验收范围。
+
 **0.1.11 公交站**　[#522](https://github.com/yiyousiow000814/little-leaf/issues/522) · [#707](https://github.com/yiyousiow000814/little-leaf/pull/707) 用 Blender 重做公交车与候车亭，站牌移至车头一侧，长椅旁留出候车位置。公交进站停稳后先下客再上客，待主车道有空位再驶离。桌面实录和车距测试已检查，开局烘焙街景与实时绘制的路面均已核对接缝。乘客只参与街景，不影响进店客流。#707 已合并。
 
 **0.1.11 街景与车流**　[#714](https://github.com/yiyousiow000814/little-leaf/pull/714) · [#569](https://github.com/yiyousiow000814/little-leaf/issues/569) · [#668](https://github.com/yiyousiow000814/little-leaf/issues/668) 调整遮挡店面地板角的树，更新街道路面、车辆转弯、停车让行和行人通道。店铺对面保留两个公交泊位，第三辆在站外跟进。四款巴士分别烘焙，转弯与直行共用灯光。桌面明暗对比和实录已验收，合并状态见链接。未发布。

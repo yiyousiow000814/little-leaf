@@ -322,8 +322,9 @@
 # Dedicated work tiles and removal of the trash bin. Reviewed the staged
 # Main bytes against local Linux Godot 4.6.3 headless output for 46 suites.
 # Fresh service 224, staff relocation 20, Mail claim/render/UI 17/75/149,
-# Storage/UI 989/1620, Toolbar Help 2348. No hosted run or visual claim.
+# Storage/UI 989/1620, Toolbar Help 2348. Local receipt below is from bdd13da9.
+# PR #719 runs the same Main with the revised private wash-post regression.
 CURRENT_MAIN_SHA256 = "08679468a3e92373e99f892b310e08497c771bff49f9e851a1334fff215db717"
-ENGINE_TESTED_COMMIT = "bdd13da94b5e1e786ee4236902057317f14c0762"
-ENGINE_RUN_URL = None
+ENGINE_TESTED_COMMIT = "705a40eb386d04cfffb87ec546bf63d16ce9c2f4"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/51258624003"
 LOCAL_RECEIPT_SHA256 = "c69729dc58dd755cd90217510e6cc6e0097e99ee0f959db08c0dab51d98ef19e"
