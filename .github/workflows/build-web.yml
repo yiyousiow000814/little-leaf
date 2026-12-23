@@ -489,6 +489,8 @@ jobs:
         run: |
           node tests/presentation/fresh_tutorial_browser_test.js --ocr-fixtures > "$RUNNER_TEMP/web-build/evidence/fresh-tutorial-ocr-fixtures.log"
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/inbox-browser-tools/node_modules/playwright" xvfb-run -a node tests/presentation/fresh_tutorial_browser.js --web-build "$RUNNER_TEMP/web-build/web" --output "$RUNNER_TEMP/web-build/evidence/fresh-tutorial-browser" --layout-report "$RUNNER_TEMP/engine-evidence/test_interactive_tutorial-result.json" --engine-report "$RUNNER_TEMP/engine-evidence/summary.json"
+      - name: Retain the verified public launcher in Play evidence
+        run: python3 -m tools.ci.retain_public_launcher "$RUNNER_TEMP"
       - name: Collect Play evidence without profiles
         if: always()
         run: |
@@ -499,6 +501,8 @@ jobs:
           if [ -d "$RUNNER_TEMP/play-provision" ]; then
             cp -a "$RUNNER_TEMP/play-provision" "$RUNNER_TEMP/browser-evidence/web-build/evidence/"
           fi
+      - name: Record normal PCK directory sizes in Play evidence
+        run: python3 -m tools.ci.normal_pck_inventory "$RUNNER_TEMP"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:
