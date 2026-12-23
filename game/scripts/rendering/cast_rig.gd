@@ -614,7 +614,7 @@ func prop(kind:String, left:bool, tilt:float, scale_factor:float, lift:=1.0):
 			if not props.has(kind):props[kind]=_make_prop(kind)
 			props[kind].show()
 	if kind=="":return
-	if kind in ["covered_plate","dishes","cloth"]:
+	if kind in ["covered_plate","dishes","cloth","broom"]:
 		# The cafe applies the pose during canvas draw, after the queued skin
 		# pass. Submit this carried pose before sampling its wrists.
 		skeleton.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
@@ -641,6 +641,15 @@ func prop(kind:String, left:bool, tilt:float, scale_factor:float, lift:=1.0):
 	if kind in ["broom","mop"]:
 		# Anchor the bristles to the floor as the grip changes height.
 		held.scale.y=maxf(.001,(held.position.y-.25)/maxf(1,29.0*cos(tilt)))
+
+# Keep the standard floor contact (29 units below the grip) over the litter.
+func sweep_to(target:Vector3):
+	var side=Basis(Vector3.UP,angle).x
+	var shaft=held.position-Vector3(target.x,.25,target.z)
+	var up=shaft.normalized()
+	var forward=side.cross(up).normalized()
+	var width=held.scale.x
+	held.basis=Basis(up.cross(forward)*width,shaft/29.0,forward*width)
 
 # The shared world renders just the reaching meshes into the existing worktop
 # slot. This preserves the depth of the torso, table, chair and tap.

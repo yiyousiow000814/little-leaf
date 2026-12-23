@@ -254,6 +254,11 @@ func _exit_step(j,pose,p:float,facing:float):
 		var sole=(toe*flat).slerp(foot.basis,blend)
 		Rig._solve_foot(j,side,j.Root.basis.inverse()*(target-hip.origin),j.Root.basis.inverse()*sole,Vector3.BACK)
 
+static func broom_contact(delta:Vector2,facing:float,progress:float)->Vector3:
+	var floor_point=Vector3(delta.x,0,delta.y)*(39.0*sqrt(2.0))
+	var stroke=19.0*(1.0-smoothstep(.28,.96,progress))
+	return floor_point-Basis(Vector3.UP,facing).x*stroke
+
 func draw(a,e,action,progress,heading,seated,pose,payload):
 	var actor=e.entry
 	var guest=e.type!="staff"
@@ -466,6 +471,15 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 	var unit=a.ui_scale*a.zoom*(1.55 if a.game.wall_detail else 1.0)
 	instance.fit_to_screen(unit)
 	var settled=resting and instance._turn_start<0 and absf(instance.angle-yaw)<.001 and payload=="none"
+	var brush=Vector3.ZERO
+	if action=="sweeping":
+		# Approach and facing use the nearest edge. The stroke continues
+		# over the painted litter, measured from the actual drawn feet.
+		var mess=a.game.floor_tasks.record(actor) if actor.job_kind=="floor" else a.game.service_guests.get(actor.job_guest_id,{})
+		var target:Vector2=mess.get("debris_target",actor.art_target)
+		var facing=instance.next_angle(yaw,a.game.animation_time)
+		brush=broom_contact(target-a.screen_to_world(e.anchor),facing,progress)
+		CastMotion.broom_grip(sample[1],brush.rotated(Vector3.UP,-facing)/Rig.CHARACTER_SCALE,prop.scale)
 	instance.apply(name,sample[1],yaw,a.game.animation_time,size,filled,twist,shapes,settled)
 	if checkout:book.align_prop(a,e,instance,guest)
 	if e.get("hide_reach",false) and (action=="cooking" or (action=="collecting_plate" and payload=="none")):
@@ -473,6 +487,7 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 		if not stove.is_empty():
 			stove_hands[stove.id]=[instance,(e.anchor-a.iso(stove.x+.5,stove.z+.5))/unit,action]
 	if not prop.is_empty() or instance.item!="":instance.prop(prop.get("kind",""),prop.get("left",false),prop.get("tilt",0.0),prop.get("scale",1.0),prop.get("lift",1.0))
+	if instance.item=="broom":instance.sweep_to(brush)
 	if prop.has("table_at"):instance.held.position=prop.table_at
 	if action in ["collecting_plate","collecting"]:instance.pickup_surface=actor.art_target_id
 	elif action not in ["carrying_plate","carrying_dishes"]:instance.pickup_surface=-1

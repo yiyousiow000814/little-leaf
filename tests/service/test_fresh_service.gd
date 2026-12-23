@@ -529,6 +529,14 @@ func run():
   check(game.model._workface_open_in(item,game.model.items),"fresh "+kind+" workfront open")
  game.model._spawn_customer()
  check(game.model.customers.size()==1,"fresh table admits one real customer")
+ # At the fixed starter angle the front sink overlaps the neighboring tap.
+ var cleaner=game.staff_states.filter(func(s):return s.role=="cleaner")[0]
+ var art=game.illustration
+ var parked=cleaner.pos+art._staff_docking(cleaner,"staff_%d"%game.staff_states.find(cleaner))
+ var machine=game.model.get_item(2)
+ var cup_x=39.0*(machine.x-machine.z)+art.plain_water.pickup(machine.rot).x
+ check(39.0*(parked.x-parked.y)-cup_x>25.0,"idle head and cup rim have separate silhouettes")
+ check(Vector2i(parked.floor())==game.model.workface_cell(game.model.get_item(3)),"cleaner stays on the sink tile")
  var seconds=0.0
  var checked_eating=false
  var sampled_carry=false

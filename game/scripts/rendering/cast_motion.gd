@@ -62,6 +62,12 @@ static func tend_pot(j, action, p, pose, _breath):
 	arm(j,"R",inv*(Vector3(motion[0],motion[1],motion[2])/scale),reach)
 	arm(j,"L",inv*(Vector3(motion[3],motion[4],motion[5])/scale),reach)
 
+static func broom_grip(j,contact:Vector3,weight:float):
+	var chest:Transform3D=j.Root*j.Body
+	var lower:Transform3D=chest*j["Upper.R"]*j["Fore.R"]*j["Paw.R"]
+	var grip=lower.origin+(lower.origin-contact)*.235
+	arm(j,"L",chest.affine_inverse()*grip,weight)
+
 static func animate(j,action:String,payload:String,p:float,now:float,id:int,seated:bool,pose,actor)->Dictionary:
 	var prop={}
 	var angle=0.0
@@ -97,10 +103,14 @@ static func animate(j,action:String,payload:String,p:float,now:float,id:int,seat
 		nod=.13*dip
 		prop={"kind":"coin","scale":offer} if action=="paying" else {}
 	elif action in ["sweeping","mopping"]:
-		var arc=cos(TAU*smoothstep(.09,.91,p))
-		engage=smoothstep(0,.17,p)*(1-smoothstep(.83,1,p))
+		# Dry litter stays on the floor until the task completes. Finish one
+		# inward stroke there, keeping both hands engaged through contact.
+		var dry=action=="sweeping"
+		var arc=lerpf(-1.0,.85,smoothstep(.32,.96,p)) if dry else cos(TAU*smoothstep(.09,.91,p))
+		engage=smoothstep(0,.17,p)
+		if not dry:engage*=1-smoothstep(.83,1,p)
 		arm(j,"R",Vector3(-6+6*arc,7,15),engage)
-		arm(j,"L",Vector3(-2+5*arc,15,12),engage)
+		if not dry:arm(j,"L",Vector3(-2+5*arc,15,12),engage)
 		sway=.17*arc*engage
 		angle=.22*engage
 		nod=.13*engage

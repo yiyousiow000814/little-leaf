@@ -28,14 +28,23 @@ func run():
 				var p = step/120.0
 				var joints = cast._sample("idle0",0)[1]
 				var prop = Cast.CastMotion.animate(joints,action,"none",p,now,0,false,{}, {})
+				var litter=Vector2(.07,.65).rotated(-yaw)
+				var facing=rig.next_angle(yaw,now)
+				var brush=Cast.broom_contact(litter,facing,p)
+				if tool=="broom":
+					Cast.CastMotion.broom_grip(joints,brush.rotated(Vector3.UP,-facing)/Cast.Rig.CHARACTER_SCALE,prop.scale)
 				rig.apply("idle0",joints,yaw,now,0,false,0,[],false)
 				rig.prop(prop.kind,false,prop.tilt,prop.scale)
+				if tool=="broom":rig.sweep_to(brush)
 				check(rig.item==tool and rig.props[tool].visible,"correct tool visible")
 				check(rig.props[tool].get_world_3d()==rig.actor.get_world_3d(),"tools share body depth")
 				var palm = rig.skeleton.get_bone_global_pose(rig.skeleton.find_bone("Paw.R")).origin
 				check(rig.held.position.is_equal_approx(rig.actor.global_transform*palm),"grip tracks right paw")
 				var tip = rig.held.transform*Vector3(0,-29,0)
 				check(absf(tip.y-.25)<.01,"tool stays on floor")
+				if tool=="broom" and p>=.95:
+					check(rig.held.scale.x>.99,"bristles remain visible until ownership changes")
+					check(Vector2(tip.x,tip.z).distance_to(litter*39.0*sqrt(2.0))<.1,"stroke finishes on the debris")
 				if step>0:check(palm.distance_to(previous)<2,"grip moves continuously")
 				previous=palm
 				if step==60:
