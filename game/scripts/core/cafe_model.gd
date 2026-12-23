@@ -1706,9 +1706,8 @@ func _tick_step(delta: float) -> void:
 	Checkout.advance(self,delta)
 	var capacity := _tick_service_capacity()
 	# Cooking slot count is pinned at step start, just as before. Drink/sink
-	# qualifications and stove speed can reopen after a synchronous listener.
+	# qualifications can reopen after a synchronous listener.
 	var cook_slots := mini(cooks, capacity.x)
-	var stove_speed := -1.0
 	var occupied_cooks := 0
 	var occupied_sinks := 0
 	var departing: Array[Dictionary] = []
@@ -1731,21 +1730,18 @@ func _tick_step(delta: float) -> void:
 			customer["dirty_table_wait_elapsed"]=minf(3600.,float(customer.get("dirty_table_wait_elapsed",0.0))+delta)
 			continue
 		customer.erase("dirty_table_wait_elapsed")
-		var speed: float = 1.0
 		if capacity.x<0 and phase in ["cleaning","drinking"]:capacity=_tick_service_capacity()
 		if phase == "cooking":
 			if occupied_cooks >= cook_slots:
 				continue
 			occupied_cooks += 1
-			if stove_speed<0.0:stove_speed=_best_stove_speed()
-			speed=stove_speed
 		elif phase == "drinking" and capacity.y == 0:
 			continue
 		elif phase == "cleaning":
 			if occupied_sinks >= capacity.z:
 				continue
 			occupied_sinks += 1
-		customer.elapsed = float(customer.elapsed) + delta * speed
+		customer.elapsed = float(customer.elapsed) + delta
 		if float(customer.elapsed) + 0.000001 < float(customer.duration):
 			continue
 		var phase_index := PHASES.find(phase)
@@ -1761,7 +1757,7 @@ func _tick_step(delta: float) -> void:
 			last_event = "Meal enjoyed · +%s coins" % Money.amount(MEAL_PAYMENT)
 			notify_payment(int(customer.id), MEAL_PAYMENT)
 			# A listener may directly replace items without bumping revision.
-			capacity=Vector3i(-1,-1,-1);stove_speed=-1.0
+			capacity=Vector3i(-1,-1,-1)
 			_begin_departure(customer)
 			continue
 		if phase == "cleaning":
@@ -2390,23 +2386,6 @@ func _seating_pairs() -> Array[Dictionary]:
 		if table.is_empty() or chair.is_empty():continue
 		if not edge_blocked(Vector2i(int(table.x),int(table.z)),Vector2i(int(chair.x),int(chair.z))):pairs.append({"table_id":table.id,"chair_id":chair.id})
 	return pairs
-
-
-static func stove_speed_multiplier(_item: Dictionary) -> float:
-	# Legacy levels never affect cooking. Equipment identity remains independent.
-	return 1.0
-
-static func cooking_seconds(speed_multiplier: float = 1.0) -> float:
-	# Recipe duration never scales global time.
-	return BASE_COOK_SECONDS / maxf(speed_multiplier, 0.01)
-
-
-func _best_stove_speed() -> float:
-	var speed := 1.0
-	for item in items:
-		if service_kind(item.kind) == "stove":
-			speed = maxf(speed, stove_speed_multiplier(item))
-	return speed
 
 
 func _item_in_use(id: int) -> bool:

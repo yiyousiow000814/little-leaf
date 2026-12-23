@@ -1861,7 +1861,7 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 				pose.cooking_elapsed=float(d.get("job_elapsed",0.0))
 				pose.washing_seconds=pose.cooking_elapsed
 				if d.art_action=="cooking":
-					var heat=_stove_heat_for_worker(int(d.station_id),d)
+					var heat=_stove_heat_for_worker(d)
 					pose.cooking_elapsed=minf(heat.elapsed,heat.seconds)
 					pose.cook_remaining=heat.remaining
 					pose.cook_strength=heat.strength
@@ -2769,13 +2769,13 @@ func _stove_heat_state(item_id:int)->Dictionary:
 	if not is_instance_valid(game) or game.editing:return {}
 	if _native_stove_heat_index and _drawing_guest_rows!=null:
 		var worker:Dictionary=_drawing_stove_worker(item_id)
-		return {} if worker.is_empty() else _stove_heat_for_worker(item_id,worker)
+		return {} if worker.is_empty() else _stove_heat_for_worker(worker)
 	for staff in game.staff_states:
 		if str(staff.get("job_kind",""))!="cook" or int(staff.get("job_step",-1))!=1:continue
 		if int(staff.get("station_id",-1))!=item_id or str(staff.get("blocked_reason",""))!="":continue
 		var record=game.service_guests.get(int(staff.get("job_guest_id",-1)),{})
 		if int(record.get("meal_station_id",-1))!=item_id or str(record.get("plate_owner",""))!="kitchen":continue
-		return _stove_heat_for_worker(item_id,staff)
+		return _stove_heat_for_worker(staff)
 	return {}
 
 func _drawing_stove_worker(item_id:int)->Dictionary:
@@ -2792,10 +2792,9 @@ func _drawing_stove_worker(item_id:int)->Dictionary:
 			_drawing_stove_workers[id]=staff
 	return _drawing_stove_workers.get(item_id,{})
 
-func _stove_heat_for_worker(item_id:int,staff:Dictionary)->Dictionary:
+func _stove_heat_for_worker(staff:Dictionary)->Dictionary:
 	var elapsed=float(staff.get("job_elapsed",0.0))
-	var station=_presentation_item(item_id)
-	var seconds=game.Model.cooking_seconds(game.Model.stove_speed_multiplier(station))
+	var seconds=game.Model.BASE_COOK_SECONDS
 	return {"elapsed":elapsed,"seconds":seconds,"remaining":maxf(0.0,seconds-elapsed),"strength":0.0 if _cooking_reduced_motion() else cooking_motion_strength}
 
 func _stove_vessel_motion(item_id:int)->Dictionary:

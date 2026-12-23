@@ -56,7 +56,7 @@ func run():
    var contact=(art.iso(staff.art_target.x,staff.art_target.y)-p)/unit+art._stove_pan_point(rotation)
    var shoulder=Vector2(7,-24) if facing.back else Vector2(-7,-24)
    var local_pan=Vector2(contact.x*float(facing.mirror),contact.y)
-   rows.append({"rotation":rotation,"frame":frame,"seconds":float(staff.job_elapsed),"progress":float(staff.art_phase),"chef_screen":[p.x,p.y],"unit":unit,"back":facing.back,"mirror":facing.mirror,"pan":[local_pan.x,local_pan.y],"shoulder":[shoulder.x,shoulder.y],"action":staff.art_action,"stove_level":stove.level,"recipe_duration":game.Model.cooking_seconds(game.Model.stove_speed_multiplier(stove))})
+   rows.append({"rotation":rotation,"frame":frame,"seconds":float(staff.job_elapsed),"progress":float(staff.art_phase),"chef_screen":[p.x,p.y],"unit":unit,"back":facing.back,"mirror":facing.mirror,"pan":[local_pan.x,local_pan.y],"shoulder":[shoulder.x,shoulder.y],"action":staff.art_action,"stove_level":stove.level,"recipe_duration":game.Model.BASE_COOK_SECONDS})
   # Capture paused and completed service states with the same real station.
   var held_clock=float(staff.job_elapsed)
   game.paused=true;game.compact_ui.viewport_too_small=false;game._process(.5)
@@ -64,7 +64,7 @@ func run():
   root.get_texture().get_image().save_png(output.path_join("paused-rot%d.png"%rotation))
   if not is_equal_approx(staff.job_elapsed,held_clock):push_error("Pause advanced chef/fire clock")
   game.paused=false
-  staff.job_elapsed=game.Model.cooking_seconds(game.Model.stove_speed_multiplier(stove))-.70
+  staff.job_elapsed=game.Model.BASE_COOK_SECONDS-.70
   for end_frame in range(24):
    tick(game,1.0/FPS)
    game.illustration.queue_redraw();await process_frame;await RenderingServer.frame_post_draw

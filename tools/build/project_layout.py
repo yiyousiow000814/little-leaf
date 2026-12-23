@@ -101,5 +101,9 @@ def _stage_historical_fixture_paths(destination):
                 b'SaveProfiles.first_existing(SaveProfiles.progress_candidates(SAVE_FILE))',
                 b'SaveProfiles.progress_path()')
             adapted = adapted.replace(b'SettingsControls.new(self,SAVE_FILE)', b'SettingsControls.new(self)')
+            for target in (b'target', b'target_item'):
+                adapted = adapted.replace(
+                    b'Model.cooking_seconds(Model.stove_speed_multiplier(' + target + b'))',
+                    b'Model.BASE_COOK_SECONDS')
         if adapted != original:
             fixture.write_bytes(adapted)

@@ -251,7 +251,7 @@ func run():
   var identity=historical.get_item(1).duplicate(true)
   var saved_hash=FileAccess.get_sha256(path);var restored=Model.new()
   check(restored.load_save(path) and restored.coins==777 and restored.get_item(1)==identity,"legacy level normalizes without balance/identity change: "+str(level))
-  check(is_equal_approx(Model.stove_speed_multiplier(restored.get_item(1)),1.0) and is_equal_approx(Model.cooking_seconds(Model.stove_speed_multiplier({"level":level})),45.0),"legacy level has base cooking behavior: "+str(level))
+  check(not restored.get_item(1).has("level") and Model.PHASE_SECONDS.cooking==45.0,"legacy level has base cooking behavior: "+str(level))
   check(FileAccess.get_sha256(path)==saved_hash,"loading never rewrites historical input: "+str(level))
   check(restored.save("user://normalized-stove-%d.json"%level),"normalized stove saves: "+str(level))
   var normalized=JSON.parse_string(FileAccess.get_file_as_string("user://normalized-stove-%d.json"%level))

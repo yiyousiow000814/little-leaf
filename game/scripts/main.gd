@@ -740,11 +740,10 @@ func _current_service_snapshot()->Dictionary:
 	if model.service_snapshot.has("layout_hold"):result.layout_hold=model.service_snapshot.layout_hold.duplicate(true)
 	return result
 
-func _service_step_seconds(staff:Dictionary,step:Dictionary,target:Dictionary)->float:
+func _service_step_seconds(staff:Dictionary,step:Dictionary)->float:
 	if _drink_order(staff):
 		if step.action=="serving":return DrinkTiming.SERVE
 		if step.action=="preparing_drink":return DrinkTiming.PREP
-	if step.action=="cooking":return Model.cooking_seconds(Model.stove_speed_multiplier(target))
 	if (step.action=="preparing_food" or step.action=="preparing_drink") and service_guests.has(int(staff.job_guest_id)):
 		return Menu.prep_seconds(service_guests[int(staff.job_guest_id)],step.action,float(step.seconds))
 	return float(step.seconds)
@@ -792,7 +791,7 @@ func _restore_service_runtime():
 		_prepare_cleanup_step(staff,index);floor_tasks.prepare(staff,index)
 		if staff.job_kind=="":_set_staff_art(staff,"idle",{},0.0,"none");continue
 		var target=_service_target(staff);var step=SERVICE_STEPS[staff.job_kind][int(staff.job_step)]
-		var seconds=_service_step_seconds(staff,step,target)
+		var seconds=_service_step_seconds(staff,step)
 		var payload=_staff_payload(staff,index)
 		var destination=_service_destination(staff,target,Vector2i(floori(staff.pos.x),floori(staff.pos.y))) if not target.is_empty() else Vector2i(-1,-1)
 		var arrived=destination!=Vector2i(-1,-1) and staff.pos.distance_to(Vector2(destination)+Vector2(.5,.5))<.03
@@ -1791,8 +1790,7 @@ func _meal_prepared(record:Dictionary)->bool:
 		# The recipe is done during lid descent. Preserve the patience deadline
 		# without transferring custody or offering the dish to a waiter yet.
 		if worker.job_kind=="cook" and int(worker.job_step)==1:
-			var stove=model.get_item(int(worker.station_id))
-			if float(worker.job_elapsed)+.000001>=Model.cooking_seconds(Model.stove_speed_multiplier(stove)):return true
+			if float(worker.job_elapsed)+.000001>=Model.BASE_COOK_SECONDS:return true
 		# Cooking actually completed when the existing job entered plating.
 		# This saved stage also covers plating and the chef's trip to the pass.
 		if worker.job_kind=="cook" and int(worker.job_step)>=2:return true
@@ -3202,7 +3200,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		var step=SERVICE_STEPS[staff.job_kind][int(staff.job_step)]
 		if service_guests.has(int(staff.job_guest_id)) and not service_guests[int(staff.job_guest_id)].guest.get("mobility",{}).is_empty() and str(step.kind) in ["table","register"]:continue
 		previous_worker=index
-		var action_seconds=_service_step_seconds(staff,step,target_item)
+		var action_seconds=_service_step_seconds(staff,step)
 		var station_key=Vector3i(int(target_item.id),destination.x,destination.y) if str(step.kind)=="sink" else int(target_item.id)
 		var station_busy=worked_stations.has(station_key)
 		if str(step.kind) not in ["table","sink"]:

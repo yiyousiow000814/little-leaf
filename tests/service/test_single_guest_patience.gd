@@ -70,7 +70,7 @@ func place_worker_at_target(staff:Dictionary,target:Dictionary):
 func cooking(r:Dictionary,remaining:float):
  var guest=r.guest;guest.phase="cooking";guest.elapsed=0.0;guest.duration=game.model.PHASE_SECONDS.cooking;r.order_done=true
  var chef=worker("chef");game._assign_service_job(chef,game.staff_states.find(chef));chef.job_step=1
- chef.job_elapsed=Model.cooking_seconds(Model.stove_speed_multiplier(item("stove")))-remaining
+ chef.job_elapsed=Model.BASE_COOK_SECONDS-remaining
  place_worker_at_target(chef,item("stove"))
  return chef
 func held_ready(r:Dictionary)->Dictionary:
