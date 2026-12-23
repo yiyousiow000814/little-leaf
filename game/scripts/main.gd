@@ -2403,6 +2403,46 @@ func _idle_fallback_door_landing(cell:Vector2i,scope:Array)->bool:
 	if not saw_door:scope[0]=false
 	return false
 
+# Called during a real home rebuild, not once per worker or per tick. No
+# state survives this synchronous call. Preserve item_at's first-owner
+# semantics even for overlapping footprints in older or recovering layouts.
+func _indexed_standby_cells(reachable:Dictionary)->Array[Vector2i]:
+	var occupied=model.navigation_cells()
+	var first_kind={}
+	var workfaces={}
+	for item in model.items:
+		for cell in model.furniture_cells(item):
+			if not first_kind.has(cell):first_kind[cell]=item.kind
+		if model.service_kind(item.kind) in ["stove","beverage","sink","register"]:
+			workfaces[model.workface_cell(item)]=true
+		if item.kind=="register":
+			workfaces[Vector2i(int(item.x),int(item.z))*2-model.workface_cell(item)]=true
+	var doors=[]
+	for attachment in model.wall_attachments:
+		if attachment.kind=="door":
+			var opening=model.OpeningGeometry.aperture(attachment,model.built_walls)
+			if not opening.is_empty():doors.append(opening)
+	var candidates:Array[Vector2i]=[]
+	for z in range(model.depth-1):
+		for x in range(2,model.width-1):
+			var cell=Vector2i(x,z)
+			if not reachable.has(cell) or not model.staff_floor_owned(cell) or occupied.has(cell) or workfaces.has(cell) or cell==Model.ENTRY_LANDING or cell==Model.ENTRANCE:continue
+			var point=Vector2(x+.5,z+.5)
+			var near_door=false
+			for door in doors:
+				if Geometry2D.get_closest_point_to_segment(point,door.a,door.b).distance_to(point)<.76:
+					near_door=true;break
+			if near_door:continue
+			var exits=0
+			var next_to_dining=false
+			for direction in [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]:
+				var neighbor=cell+direction
+				if first_kind.get(neighbor,"") in ["table","chair","bench"]:
+					next_to_dining=true;break
+				if model.staff_floor_owned(neighbor) and not occupied.has(neighbor) and not model.edge_blocked(cell,neighbor):exits+=1
+			if not next_to_dining and exits>=3:candidates.append(cell)
+	return candidates
+
 func _standby_cell_static(cell:Vector2i)->bool:
 	if not _staff_walkable(cell) or _is_station_workface(cell) or _is_door_landing(cell) or cell==Model.ENTRY_LANDING or cell==Model.ENTRANCE:return false
 	# Keep the perimeter entry lanes, dining faces and narrow passages clear.
@@ -2494,10 +2534,14 @@ func _refresh_idle_homes():
 		if not groups.has(anchor_kind):
 			if groups.is_empty():
 				var reachable_cells=model.path_tree_from(Model.ENTRY_LANDING)
-				for z in range(model.depth):
-					for x in range(2,model.width-1):
-						var cell=Vector2i(x,z)
-						if reachable_cells.has(cell) and _standby_cell_static(cell):static_candidates.append(cell)
+				if get_script().get_base_script()==null and model.get_script()==Model:
+					static_candidates=_indexed_standby_cells(reachable_cells)
+				else:
+					# Custom models or gameplay probes may override individual cell queries.
+					for z in range(model.depth):
+						for x in range(2,model.width-1):
+							var cell=Vector2i(x,z)
+							if reachable_cells.has(cell) and _standby_cell_static(cell):static_candidates.append(cell)
 			var anchor={}
 			for item in model.items:
 				if model.service_kind(item.kind)==anchor_kind:anchor=item;break

@@ -12,6 +12,14 @@ func check(ok,label):
  if not ok:failures.append(label);printerr("FAIL ",label)
 func roster():
  return game.staff_states.map(func(s):return {"role":s.role,"pos":[s.pos.x,s.pos.y],"home":[s.idle_home_cell.x,s.idle_home_cell.y],"action":s.art_action})
+func check_standby_candidates():
+ var reachable=game.model.path_tree_from(Model.ENTRY_LANDING)
+ var by_cell:Array[Vector2i]=[]
+ for z in game.model.depth:
+  for x in range(2,game.model.width-1):
+   var cell=Vector2i(x,z)
+   if reachable.has(cell) and game._standby_cell_static(cell):by_cell.append(cell)
+ check(game._indexed_standby_cells(reachable)==by_cell,"indexed standby candidates preserve every original cell in row order")
 func saved_fields_match(expected,actual):
  if expected.size()!=actual.size():return false
  for i in expected.size():
@@ -52,8 +60,10 @@ func run():
   check(expected.load_save(game.SAVE_FILE),"generated source passes model validation")
   check(saved_fields_match(expected.service_snapshot.staff,game._service_save_snapshot().staff),"actual startup preserves every saved staff field")
   check(game.staff_states.any(func(s):return s.job_kind!=""),"loaded active job retained")
+  check_standby_candidates()
   end();return
  check(game.fresh_start and not game.save_recovery_blocked,"real new-game startup")
+ check_standby_candidates()
  check(game.staff_states.map(func(s):return s.role)==["chef","waiter","cleaner","cashier"],"same four roles in same stable order")
  var occupied=[]
  for worker in game.staff_states:
