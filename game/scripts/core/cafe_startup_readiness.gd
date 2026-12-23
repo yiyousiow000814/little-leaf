@@ -14,6 +14,8 @@ var cover: ColorRect
 var label: Label
 var ready_count = 0
 var terminal_count = 0
+var _reported_counts := Vector2i(-1,-1)
+var _status_revision := 0
 
 func start(owner):
 	game = owner
@@ -68,8 +70,10 @@ func _update_status():
 	var view = get_viewport().get_visible_rect().size
 	cover.size = view
 	if game.cafe_intro.cover.size != view:game.cafe_intro._present()
-	if OS.has_feature("web"):
-		JavaScriptBridge.eval("if(window.LittleLeafBoot&&LittleLeafBoot.artWarmup)LittleLeafBoot.artWarmup(%d,%d);" % [ready_count,atlases.size()])
+	if OS.has_feature("web") and _reported_counts != Vector2i(ready_count,terminal_count):
+		_reported_counts = Vector2i(ready_count,terminal_count)
+		_status_revision += 1
+		JavaScriptBridge.eval("if(window.LittleLeafBoot&&LittleLeafBoot.artWarmup)LittleLeafBoot.artWarmup(%d,%d,%d,%d);" % [ready_count,atlases.size(),terminal_count,_status_revision])
 
 func _after_draw():
 	if completed or finishing:return
