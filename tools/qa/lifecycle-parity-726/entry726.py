@@ -1,5 +1,5 @@
 """Trusted, separate QA controller. Will refuse even metadata access while a workload is unsealed."""
-import base64,datetime,hashlib,importlib,json,os,re,subprocess as sp,sys,tempfile,time
+import base64,datetime,hashlib,importlib,json,os,re,signal,subprocess as sp,sys,tempfile,time
 from contextlib import contextmanager
 from pathlib import Path
 from gate726 import REPO,W,M,D,S,BIND,INERT,sha,blob,bind,gate,need as require,tree
@@ -81,6 +81,28 @@ def admit(h,reg,b):
  o=h.meta('git/blobs/'+k);require(o['sha']==k and o['encoding']=='base64' and type(o['size']) is int and 0<o['size']<=4096)
  contents=base64.b64decode(''.join(o['content'].splitlines()),validate=True);require(len(contents)==o['size'] and blob(contents)==k)
  return gate(reg=reg,now=time.time(),event=e,run=r,wf=w,env=env,commits=commits,raw_marker=contents,entry=entry_files(),tree_reader=rd)
+class GrantBudget:
+ # A setup grant never extends on wall-clock rollback. Linux hosted-main-thread only.
+ def __init__(self,expires):
+  self.expires=expires;self.end=time.monotonic()+max(0,expires-time.time());self.cap(600)
+ def cap(self,normal):
+  remain=min(normal,self.expires-time.time(),self.end-time.monotonic());require(remain>0);return remain
+ @contextmanager
+ def watchdog(self):
+  # Socket timeouts alone are per blocking operation, not a bound on the whole redirect/read/expansion.
+  require(signal.getitimer(signal.ITIMER_REAL)==(0.,0.))
+  def expired(*_):raise TimeoutError('expired preparation grant')
+  old=signal.signal(signal.SIGALRM,expired)
+  try:
+   signal.setitimer(signal.ITIMER_REAL,self.cap(600));yield
+   self.cap(600)
+  finally:
+   signal.setitimer(signal.ITIMER_REAL,0);signal.signal(signal.SIGALRM,old)
+class LimitedProvider:
+ def __init__(self,h,budget):self.h=h;self.budget=budget
+ def __getattr__(self,k):return getattr(self.h,k)
+ def cmd(self,*a,limit=45,**kw):return self.h.cmd(*a,limit=self.budget.cap(limit),**kw)
+ def docker(self,*a,limit=45):return self.h.docker(*a,limit=self.budget.cap(limit))
 def sizes(man):
  ds=[man['config']]+man['layers'];require(1<len(ds)<=128)
  require(all(type(d.get('size')) is int and d['size']>0 and re.fullmatch(r'sha256:[0-9a-f]{64}',d['digest']) for d in ds))
@@ -92,29 +114,29 @@ def image(h):
  require(im['Id']==config and im['Os']=='linux' and im['Architecture']=='amd64' and h.IMAGE+'@'+child in im['RepoDigests'] and not im['Config'].get('Volumes'))
  return child,config,n
 def stage_chrome(h,tmp):
- d=tmp/'chrome.deb';h.cmd('curl','--proto','=https','--fail','--silent','--show-error','--max-time','120','--max-filesize',str(DEB_LIMIT),'-o',str(d),h.CD,env=h.setupenv(),limit=125)
+ d=tmp/'chrome.deb';h.cmd('curl','--proto','=https','--fail','--silent','--show-error','--max-time',str(h.budget.cap(120)),'--max-filesize',str(DEB_LIMIT),'-o',str(d),h.CD,env=h.setupenv(),limit=125)
  require(0<d.stat().st_size<=DEB_LIMIT and sha256(d.read_bytes())==h.DEB);path=tmp/'deb';path.mkdir();h.cmd('dpkg-deb','-x',str(d),str(path));return (path/'opt/google/chrome').resolve(strict=True)
-def run(h,tmp,grant,config,chrome,site,ref,diag):
+def run(h,tmp,grant,config,chrome,site,budget,diag):
  diag.at='H_CREATE'
  uid=str(os.getuid())+':'+str(os.getgid());require(os.getuid()>0 and time.time()<grant['expires'])
  mounts={'/opt/google/chrome':chrome,'/qa/site':site,'/qa/blank.cjs':BASE/'blank.cjs','/qa/browser.cjs':Q/'browser.cjs','/qa/loopback.cjs':Q/'loopback.cjs'}
  src={k:v.resolve(strict=True) for k,v in mounts.items()};flags=[q for k,v in src.items() for q in ('--mount',f'type=bind,src={v},dst={k},readonly')]
- name='ll726-c1-'+str(grant['run']);created=False
+ name='ll726-c1-'+str(grant['run']);created=False;limited=LimitedProvider(h,budget)
  with diag.owned(1,lambda:h.docker('rm','--force','--volumes',name,limit=15) if created else None):
-  cid=h.docker('create','--name',name,'--platform=linux/amd64','--pull=never','--network=none','--ipc=private','--cgroupns=private','--user',uid,'--read-only','--cap-drop=ALL','--security-opt=no-new-privileges','--pids-limit=128','--memory=1g','--memory-swap=1g','--cpus=2','--shm-size=192m','--tmpfs','/tmp:rw,nosuid,nodev,noexec,size=160m,mode=1777',*flags,'--entrypoint=/bin/sleep',config,'44').decode().strip();created=True;require(re.fullmatch('[0-9a-f]{64}',cid))
+  cid=limited.docker('create','--name',name,'--platform=linux/amd64','--pull=never','--network=none','--ipc=private','--cgroupns=private','--user',uid,'--read-only','--cap-drop=ALL','--security-opt=no-new-privileges','--pids-limit=128','--memory=1g','--memory-swap=1g','--cpus=2','--shm-size=192m','--tmpfs','/tmp:rw,nosuid,nodev,noexec,size=160m,mode=1777',*flags,'--entrypoint=/bin/sleep',config,'44').decode().strip();created=True;require(re.fullmatch('[0-9a-f]{64}',cid))
   diag.at='H_ISOLATE'
   def inspect():
-   v=json.loads(h.docker('inspect',cid,limit=3))[0];h.inspect_caps(v,config,src,uid);c=v['HostConfig']
+   v=json.loads(limited.docker('inspect',cid,limit=3))[0];h.inspect_caps(v,config,src,uid);c=v['HostConfig']
    require(c['Memory']==c['MemorySwap']==1073741824 and c['NanoCpus']==2000000000 and c['ShmSize']==201326592)
    return v
-  inspect();measured=time.monotonic();until=measured+45;h.docker('start',cid,limit=5);v=inspect();pid=v['State']['Pid'];require(type(pid) is int and pid>1)
+  inspect();measured=time.monotonic();until=measured+45;limited.docker('start',cid,limit=5);v=inspect();pid=v['State']['Pid'];require(type(pid) is int and pid>1)
   for ns in ('mnt','pid','ipc','net'):require(os.readlink('/proc/self/ns/'+ns)!=os.readlink(f'/proc/{pid}/ns/{ns}'))
   status=dict(x.split(':',1) for x in Path(f'/proc/{pid}/status').read_text().splitlines() if ':' in x)
   require(int(status['CapEff'].strip(),16)==0 and status['NoNewPrivs'].strip()=='1' and status['Seccomp'].strip()=='2')
   shell='''set -eu; mkdir -m700 /tmp/home; exec xvfb-run -n 98 -s "-screen 0 320x200x24 -nolisten tcp" sh -c 'exec env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/tmp/home TMPDIR=/tmp LANG=C DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" node /qa/browser.cjs' '''
   duration=min(until-time.monotonic()-1,grant['expires']-time.time());require(duration>0)
   diag.at='H_EXEC'
-  exec_t=time.monotonic();out=h.docker('exec',cid,'/usr/bin/env','-i','PATH=/usr/local/bin:/usr/bin:/bin','HOME=/tmp','TMPDIR=/tmp','LANG=C','/bin/sh','-c',shell,limit=duration)
+  exec_t=time.monotonic();out=limited.docker('exec',cid,'/usr/bin/env','-i','PATH=/usr/local/bin:/usr/bin:/bin','HOME=/tmp','TMPDIR=/tmp','LANG=C','/bin/sh','-c',shell,limit=duration)
   diag.at='H_RECEIPT'
   require(len(out)<=10000 and time.monotonic()<until and time.time()<grant['expires'])
   returned=time.monotonic();return (out,exec_t,returned,measured)
@@ -125,10 +147,13 @@ def main(diag):
  diag.at='H_SOURCE';h=stock();diag.at='H_ADMIT';g=admit(h,reg,b);os.environ.pop('GH_TOKEN',None)
  diag.at='H_TEMP';tmp=tempfile.TemporaryDirectory(prefix='ll726-c1-')
  with diag.owned(2,tmp.cleanup):
-  root=Path(tmp.name);site=root/'site';site.mkdir();diag.at='H_INPUTS';site_inputs(Q,site,cfg);pack=(site/'game.pck').read_bytes()
-  diag.at='H_TEMPLATE';f=Window(OUTER_LEN,ranged);expand(transfer(f),site);diag.at='H_IMAGE';child,config,n=image(h)
-  diag.at='H_CHROME';chrome=stage_chrome(h,root)
-  out,x,y,start=run(h,root,g,config,chrome,site,None,diag)
+  budget=GrantBudget(g['expires']);limited=LimitedProvider(h,budget)
+  with budget.watchdog():
+   root=Path(tmp.name);site=root/'site';site.mkdir();diag.at='H_INPUTS';site_inputs(Q,site,cfg);pack=(site/'game.pck').read_bytes()
+   diag.at='H_TEMPLATE';budget.cap(600);f=Window(OUTER_LEN,lambda a,b,n:ranged(a,b,n,budget));expand(transfer(f),site)
+   diag.at='H_IMAGE';budget.cap(600);child,config,n=image(limited)
+   diag.at='H_CHROME';budget.cap(600);chrome=stage_chrome(limited,root)
+  out,x,y,start=run(h,root,g,config,chrome,site,budget,diag)
  diag.at='H_RECEIPT';clocks={'provider_issued':g['issued'],'provider_expires':g['expires'],'now_epoch':time.time(),'elapsed_browser_ms':(y-x)*1000,'elapsed_container_ms':(y-start)*1000,'elapsed_host_ms':(time.monotonic()-start)*1000}
  # Trusted host uses conservative subprocess wall bounds; text from the child cannot grant extra milliseconds.
  require(not diag.failed and finalize(out,pack,seal,descb,clock=clocks,child_exit=0,clean=True))

@@ -16,13 +16,14 @@ CAP=10*1024*1024
 def parse_response(status,headers,start,end,total):
  expected=f'bytes {start}-{end}/{total}'
  require(status==206 and headers.get('Content-Range')==expected and headers.get('Content-Length')==str(end-start+1) and headers.get('Content-Encoding','identity')=='identity','unbounded or changed byte range')
-def ranged(start,end,total):
+def ranged(start,end,total,budget):
  u=OUTER
  for i in range(3):
   p=urllib.parse.urlsplit(u)
   require(p.scheme=='https' and p.hostname in ('github.com','release-assets.githubusercontent.com') and not p.username and not p.password and p.port in (None,443) and not p.fragment)
-  c=http.client.HTTPSConnection(p.hostname,timeout=15,context=ssl.create_default_context())
+  c=http.client.HTTPSConnection(p.hostname,timeout=budget.cap(15),context=ssl.create_default_context())
   try:
+   budget.cap(15) # check again immediately before each request, including redirects
    c.request('GET',p.path+('?'+p.query if p.query else ''),headers={'Range':f'bytes={start}-{end}','Accept-Encoding':'identity','User-Agent':'LittleLeaf-qualified-synthetic-715'})
    r=c.getresponse()
    if r.status in (301,302,303,307,308):
