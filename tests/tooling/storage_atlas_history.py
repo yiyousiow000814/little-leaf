@@ -12,8 +12,8 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-# Replayed on Godot 4.6.3 Linux llvmpipe. Legacy import at 66da230c preserves both atlas pages.
-CURRENT_ATLAS_MANIFEST_SHA = "f291e38816216893fb44a9b37fccd3f4c38ca578123b30939bfac61db7e7741f"
+# Replayed on Godot 4.6.3 Linux llvmpipe. Sweep and drink visibility at bf25cda1 preserves both atlas pages.
+CURRENT_ATLAS_MANIFEST_SHA = "3625677e68e24dbada1d33c524e5787aedf3bb65fcbe538fc46eba7de4836412"
 LAST_THREE_ATLAS_SHA = "ed6de079ab73a145e6cabd541b6d26a4ed03dfd72ee9540da180790dba442abe"
 
 class AtlasRollback(NamedTuple):
