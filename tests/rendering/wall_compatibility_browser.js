@@ -232,17 +232,23 @@ async function resumeCaseBClock(page) {
   await phaseOn(page, 'clock: resume before lifecycle', 8000, () => page.clock.resume());
   stoppedClockPages.delete(page);
 }
-async function idle(page) {
+async function idle(page, minimumSaves = 0) {
+  // Apply renders its busy state before it starts saving. An empty queue at
+  // that point does not acknowledge the gesture we just dispatched.
+  const settled = minimum => {
+    const {saveStarts, saves} = window.__wallCompatibility;
+    return saveStarts >= minimum && saveStarts === saves.length;
+  };
   if (stoppedClockPages.has(page)) {
     // IDB completion is a browser event, not a time-triggered game callback.
     // Poll from Node so a stopped page timer cannot hide a missing acknowledgement.
     for (let i = 0; i < 150; i++) {
-      if (await page.evaluate(() => __wallCompatibility.saveStarts === __wallCompatibility.saves.length)) return;
+      if (await page.evaluate(settled, minimumSaves)) return;
       await nodeWait(100);
     }
     throw Error('Timed out awaiting actual save acknowledgement with the UI clock paused');
   }
-  await page.waitForFunction(() => __wallCompatibility.saveStarts === __wallCompatibility.saves.length, null, {timeout: 15000});
+  await page.waitForFunction(settled, minimumSaves, {timeout: 15000});
 }
 async function stableSnapshot(page) {
   let previous = '', count = 0;
@@ -485,9 +491,9 @@ async function main() {
       await click(page, 'new', 'business');
       await click(page, 'new', 'decorate');
       check((await observation(page)).saveStarts === starts, name + ': operating toggle and Decorate entry stay dirty without an operation save');
-      await click(page, 'new', 'apply'); await idle(page);
+      await click(page, 'new', 'apply'); await idle(page, starts + 1);
       const observed = await observation(page);
-      check(observed.saveStarts === starts + 1 && observed.saves.at(-1).ok && observed.saves.at(-1).durable,
+      check(observed.saveStarts === starts + 1 && observed.saves.length === starts + 1 && observed.saves.at(-1).ok && observed.saves.at(-1).durable,
         name + ': actual reloaded new controller accepts model and completes an immediate Apply save');
       const after = await readSnapshot(page);
       if (importedFixture) {
@@ -607,7 +613,8 @@ async function main() {
         }
         check(afterConfirm.saveStarts === 0, 'Segment click changes only the Decorate draft before Apply');
         check(canonical(await readSnapshot(fixture)) === canonical(baseline), 'Unapplied wall edit preserves every durable authority, wallet and ownership byte');
-        await click(newPage, 'new', 'apply'); await caseB('Apply: durable real IndexedDB acknowledgement', 17000, () => idle(newPage));
+        await click(newPage, 'new', 'apply');
+        await caseB('Apply: durable real IndexedDB acknowledgement', 17000, () => idle(newPage, afterConfirm.saveStarts + 1));
         const committed = await readSnapshot(fixture), payload = JSON.parse(active(committed).payload);
         report.new_ui_edit = {revision_before: revision, revision_after: active(committed).revision,
           building_format: payload.building_format, wall_format: payload.wall_format, target: layouts.new.expected_target, expected_segment: layouts.new.expected_segment,
