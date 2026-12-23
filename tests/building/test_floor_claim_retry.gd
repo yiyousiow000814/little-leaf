@@ -19,7 +19,7 @@ func finish(id:int):
 func reset_fixture():
  for staff in game.staff_states:staff.node.queue_free()
  game.staff_states.clear()
- game.model.reset_new();game.model.ensure_basic_bin();game.model.operating_open=false
+ game.model.reset_new();game.model.operating_open=false
  game.model.customers.clear();game.service_guests.clear();game.floor_tasks=Tasks.new(game)
  game.dishwashing.dishes.clear();game.dishwashing.completed=0;game._update_people()
  for staff in game.staff_states:

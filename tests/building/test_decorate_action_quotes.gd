@@ -53,11 +53,7 @@ func wall_stroke_contract():
  check(m.cancel_decoration_session() and m.coins==wallet and m.get_wall("z:12:3").is_empty() and m.get_wall("z:12:4").is_empty(),"Cancel restores both wall edges and the wallet")
 func furniture_warning_contract():
  var m=Model.new();Start.apply(m);m.coins=1000000
- check(m.place("bin",8,7) and m.place("bin",9,7),"preview fixture has two normally placed bins")
- var landing=Model.ENTRY_LANDING
- check(m.placement_warning("plant",landing.x,landing.y)=="Bin sides blocked: clear any adjacent side in Decorate","furniture preview reports newly cut bin reachability")
- check(m.place("plant",landing.x,landing.y),"an idle user can still physically place despite warning")
- check(m.placement_warning("plant",8,6)=="","ordinary placement does not report already unreachable bins")
+ check(m.placement_warning("plant",8,6)=="","ordinary placement needs no service access")
  check(m.placement_warning("stove",4,0,-1,2)=="Stove front blocked: staff will wait until you make space in Decorate","a new blocked front still takes priority")
  check(m.placement_warning("stove",4,0)=="","wall behind stove does not require a retired rear pass")
  var pair=Model.new();Start.apply(pair);pair.coins=1000000

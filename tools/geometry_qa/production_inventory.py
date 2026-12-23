@@ -156,7 +156,7 @@ WATER_CABINET_PACKS = {
 
 # Current lightweight cast and Blender bindings. Retain earlier cohorts for
 # historical snapshots, but never accept a mixture of their scripts.
-LIVE_REVISION = "d3f8934eb997fdf7d850b179bbabdba4be79fdbd"
+LIVE_REVISION = "bdd13da94b5e1e786ee4236902057317f14c0762"
 CAST = RENDERING + "live_cast.gd"
 RIG = RENDERING + "cast_rig.gd"
 MOTION = RENDERING + "cast_motion.gd"
@@ -184,17 +184,17 @@ LIVE_BLOBS = {
     SINK: "2dccb4c3cdef3218a80cd388e4423a6aa5c8f9e6",
     MOTION: "f5242d92737a31e62115174fd4ac7b61ba4bec73",
     RIG: "df86fd30679ae1c811b4a7453cdb120a3f75782d",
-    RENDERING + "cleaning_tool_pose.gd": "97911a8481bf66c5550c8b92561571c8af175c73",
+    RENDERING + "cleaning_tool_pose.gd": "ab1358e16bfefd0f34004ddc5d0f3e5e6d954d38",
     COOKING: "b2d7fdfcf7da6961872f02ca6d2ad686d78ffd9f",
     DINING: "4fba42665195b9ba3212fbd030b2a86229369ca1",
     ATLAS: "9ab5e4e6a26b42c953fe38fb88b80b4601b97665",
-    VIEW: "633baf81664114ff83035e847a67b4bfee295116",
+    VIEW: "2fb4a73acc26db3cbc3e39da4d34c44c05ce244d",
     FURNITURE: "1e31e9fb648c13717c805edbc00ec15c5b4b0333",
     GROUND: "d89bbc39757b5e13e977b7cbc2ca2efbaa8c5900",
     OPENINGS: "20228e8b85b5d810f52b0d535d4339cc08d3b8da",
     HD: "98e8d5a8b75177860f7c793a0925b21e83144eaa",
     CAST: "528c195ffe29d5ba5c7bd7c1ab4d5f85c30f7554",
-    MOVING: "a64c5ba2272c1d9ae1cfd459aa444dade981d4f8",
+    MOVING: "af13d90be2f61b57ab0f21574f6a3d4ad0c33a86",
     NEIGHBORHOOD: "2aad1b6e146c8a4aea519da64b6679766ee2bf07",
     RENDERING + "record_label.gd": "31bd01451f05cc158699d84485433a87cdc7847e",
     RENDERING + "daybook_layers.gd": "f6785a2396e0e394e69eaf9b50f74e2936b9399e",
@@ -234,7 +234,7 @@ BOOT_LIVE_BLOBS = LIVE_BLOBS | BOOT_INPUTS | {
     STOVE: "21b89f52a7ba7570a45420e53a65b289dfa0e0a7",
 }
 BOOT_PATH_FINGERPRINT = "b34efac33d83308f6b7c78df2e49f09757e7981ca5076ce95686691f265c948a"
-BOOT_SOURCE_TREE = "9a86f293d3047e994160c31ca81f60839aa7c3ff"
+BOOT_SOURCE_TREE = "4f72075a9e414ca30fd7119ef632bff9992f3645"
 
 
 def _live_cohort(root):

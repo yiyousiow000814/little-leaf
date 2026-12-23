@@ -114,9 +114,6 @@ class Artist extends "res://scripts/rendering/illustrated_cafe.gd":
 				Neighborhood.draw_car(self, Vector2.ZERO, request.direction, request.color)
 			"vehicle:street_bus":
 				Neighborhood.draw_bus(self, Vector2.ZERO)
-			"furniture:bin":
-				if request.slot == "payload":_trash(Vector2.ZERO)
-				else:_bin_body_legacy(Vector2.ZERO, 0)
 			"effect:staff_ground_ring":
 				art_transform(pivot_px, 0, Vector2.ONE * SCALE * request.radius)
 				StaffGroundRing.paint(self)
@@ -271,8 +268,6 @@ func requests(artist):
 		for turn in Atlas.rotations_for(part):
 			var key = Atlas.key(part, turn)
 			parts[key.replace("/", "-")] = {"asset":"atlas-part:"+part, "part":part, "turn":turn, "crop":key}
-	parts["bin"] = {"asset":"furniture:bin", "slot":"item"}
-	parts["bin-trash"] = {"asset":"furniture:bin", "slot":"payload", "offset":[0,-25]}
 	# Local samples only. Rotating the screen image would rotate its height axis too.
 	for kind in ["banana", "bag", "paper", "crumbs"]:
 		parts["debris-"+kind] = {"asset":"debris:"+kind, "debris":kind, "angle":0.0, "size_units":1.0}

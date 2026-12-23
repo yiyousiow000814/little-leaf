@@ -1,5 +1,5 @@
 extends SceneTree
-## The stove reserves one walkable finish. Other appliances keep operational fronts.
+## Staff-only work tiles are destinations, never through routes.
 const Model=preload("res://scripts/core/cafe_model.gd")
 const Plan=preload("res://scripts/gameplay/cafe_edit_plan.gd")
 var checks=0;var failures=[]
@@ -11,7 +11,42 @@ func fresh():
  var model=Model.new();model.items.clear();model.dining_sets.clear();model.customers.clear();model.coins=100000
  return model
 func state(model):return JSON.stringify([model.items,model.customers,model.dining_sets,model.built_walls,model.wall_attachments,model.coins,model.revision,model._next_item_id])
+func check_station_routes():
+ for kind in Model.STATION_ROLES:
+  var m=fresh()
+  var item={"id":42,"kind":kind,"x":5,"z":4,"rot":0}
+  m.items.append(item)
+  m.routing_enabled=true
+  for rot in 4:
+   item.rot=rot
+   var work=m.station_work_tile(item)
+   var offset=work-Vector2i(5,4)
+   var tangent=Vector2i(offset.y,-offset.x)
+   var a=work+tangent;var b=work-tangent
+   var label=kind+" r"+str(rot)
+   check(not m.can_place("plant",work.x,work.y) and not m.can_place("table_set",work.x,work.y),"both furniture and dining sets respect "+label)
+   check(m.station_permits(work,Model.STATION_ROLES[kind],42) and not m.station_permits(work,"waiter",42) and not m.station_permits(work,Model.STATION_ROLES[kind],43),"role and station identity "+label)
+   for cached in [false,true]:
+    if cached:m.begin_routing()
+    var staff=m.walk_table("staff");var guest=m.walk_table("guest")
+    check(guest.route(a,work).is_empty() and not staff.route(a,work).is_empty() and not staff.route(work,b).is_empty(),"worker entry and exit only "+label)
+    for graph in [staff,guest]:
+     var path=graph.route(a,b)
+     check(not path.is_empty() and not path.has(work) and not graph.allows_step(a,work+offset),"no through path or corner cut "+label)
+    if cached:m.end_routing()
+ var kitchen=fresh()
+ for spec in [["stove",8],["beverage",9],["sink",10]]:
+  kitchen.items.append({"id":spec[1],"kind":spec[0],"x":spec[1],"z":1,"rot":2})
+ check(kitchen.walk_table("staff").route(Vector2i(7,0),Vector2i(9,0)).is_empty(),"a wall-facing drink station between private tiles cannot be served through them")
+ var blocked=fresh()
+ for x in range(blocked.width):
+  blocked.items.append({"id":x+1,"kind":"stove" if x==5 else "plant","x":x,"z":3,"rot":0})
+ for x in range(blocked.width):
+  if x!=5:blocked.items.append({"id":x+30,"kind":"plant","x":x,"z":5,"rot":0})
+ check(blocked.walk_table("guest").route(Vector2i(4,4),Vector2i(6,4)).is_empty(),"a private tile cannot bridge a one-cell aisle")
+
 func run():
+ check_station_routes()
  for rot in 4:
   var edge=fresh()
   var tile=[Vector2i(0,0),Vector2i(1,0),Vector2i(0,1),Vector2i(0,0)][rot]
@@ -30,7 +65,7 @@ func run():
  for rot in 4:
   var m=fresh();check(m.place("stove",5,4,rot),"stove places r"+str(rot))
   var stove=m.items[-1];var front=m.workface_cell(stove)
-  check(m._walkable(front) and not m.path_between(Vector2i(1,5),front).is_empty(),"empty working side remains ordinary walkable floor r"+str(rot))
+  check(m._walkable(front) and not m.path_between(Vector2i(1,5),front).is_empty(),"working side is physically clear for the cook r"+str(rot))
   var before=state(m)
   check(m.placement_cells(stove)==[Vector2i(5,4),front] and m.furniture_cells(stove)==[Vector2i(5,4)],"one appliance has one body and one work tile r"+str(rot))
   check(not m.can_place("plant",front.x,front.y) and not m.can_place("lamp",front.x,front.y),"furniture cannot use the cook tile r"+str(rot))

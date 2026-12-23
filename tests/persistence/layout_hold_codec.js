@@ -41,6 +41,21 @@ Object.assign(cabinet.storage.items[0], {kind: 'record_player', paid_cost: 65});
 const placed = structuredClone(cabinet);
 placed.items.push(placed.storage.items.pop());
 const asRecord = (data, revision = 1) => ({payload: JSON.stringify(data), revision, mailState: {stockRevision: revision}});
+// Both readers see the original bytes before the game retires old furniture.
+for (const source of [cabinet, placed]) {
+  const legacy = structuredClone(source);
+  const retired = legacy.storage.items[0] ?? legacy.items.at(-1);
+  retired.kind = 'bin';
+  legacy.included_bin_pending = false;
+  for (const reader of [modern, cloud]) {
+    ok(reader.parsePayload(asRecord(legacy).payload, 15).next_item_id === legacy.next_item_id, 'read pre-retirement v17 saves before migration');
+  }
+  const migrated = structuredClone(legacy);
+  migrated.items = migrated.items.filter(entry => entry.id !== retired.id);
+  migrated.storage.items = migrated.storage.items.filter(entry => entry.id !== retired.id);
+  delete migrated.included_bin_pending;
+  cloud.validateOwnedTransition(asRecord(legacy), asRecord(migrated, 2));
+}
 for (const reader of [modern, cloud]) {
   const item = reader.parsePayload(asRecord(cabinet).payload, 15).storage.items[0];
   ok(item.kind === 'record_player' && item.paid_cost === 65, 'stored cabinet retains purchase basis');

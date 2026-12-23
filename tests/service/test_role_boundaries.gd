@@ -114,7 +114,7 @@ func run():
     "washing_sink":reached=cleaner.art_action=="washing" and cleaner.job_elapsed>=.95 and record.plate_owner=="sink"
     "partial_wipe":reached=cleaner.art_action=="wiping" and cleaner.job_elapsed>=.3
     "idle_wipe":reached=cleaner.job_step==2 and cleaner.job_elapsed==0
-    "held_trash":reached=cleaner.art_action=="carrying_trash" and record.trash_owner=="staff"
+    "held_trash":reached=record.trash_owner=="staff" and record.trash_staff_index==old.staff_states.find(cleaner)
   check(reached,"old runtime reaches legacy "+stage)
   var prior=cleaner.duplicate(true)
   old.model.service_snapshot=old._service_save_snapshot()

@@ -8,7 +8,6 @@ class LayoutMain extends "res://scripts/main.gd":
  func _load_startup():
   save_writes_suppressed=true;fresh_start=false
   assert(model.load_save(fixture),model.last_error)
-  if model.included_bin_pending:model.ensure_basic_bin()
  func _save():save_calls+=1;return true
 var game
 var result={"checks":0,"failures":[],"viewport":[1360,880],"points":{},"regions":{},"ui_route":"historical-recovery"}

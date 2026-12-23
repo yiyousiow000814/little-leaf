@@ -6,6 +6,8 @@
 
 [十一领域验收](#area-review) · [持续新增人物与登场顺序](#resident-cycle) · [图鉴](#content-atlas) · [开发进度与证据](#freeze-proof) · [无缝进场](#seamless-entry) · [进场逐版分配](#entry-steps) · [到店与脏桌](#arrival-policy) · [世界美术八领域](#world-art) · [逐版街景](#world-steps)
 
+**0.1.11 专属工位与直接清扫**　[#719](https://github.com/yiyousiow000814/little-leaf/pull/719) · [#691](https://github.com/yiyousiow000814/little-leaf/issues/691)　炉灶前、洗碗台前和 Daybook 后各留一格，供对应员工工作。即使无人值守，其他人也不得借道，家具不能占位。普通通道保留人物互穿。清洁工原地清扫，取消垃圾桶及其购买、赠送和美术资源。合并状态以 PR 为准，完整营业实录另见 [#693](https://github.com/yiyousiow000814/little-leaf/issues/693) 的验收范围。
+
 **0.1.11 公交站**　[#522](https://github.com/yiyousiow000814/little-leaf/issues/522) · [#707](https://github.com/yiyousiow000814/little-leaf/pull/707) 用 Blender 重做公交车与候车亭，站牌移至车头一侧，长椅旁留出候车位置。公交进站停稳后先下客再上客，待主车道有空位再驶离。桌面实录和车距测试已检查，开局烘焙街景与实时绘制的路面均已核对接缝。乘客只参与街景，不影响进店客流。#707 已合并。
 
 **0.1.11 街景与车流**　[#714](https://github.com/yiyousiow000814/little-leaf/pull/714) · [#569](https://github.com/yiyousiow000814/little-leaf/issues/569) · [#668](https://github.com/yiyousiow000814/little-leaf/issues/668) 调整遮挡店面地板角的树，更新街道路面、车辆转弯、停车让行和行人通道。店铺对面保留两个公交泊位，第三辆在站外跟进。四款巴士分别烘焙，转弯与直行共用灯光。桌面明暗对比和实录已验收，合并状态见链接。未发布。
@@ -941,7 +943,7 @@ T1–T5 沿用[商品定价评估](development/product-pricing.md)与[评估代�
 
 减少中转和垃圾运输，是用户选择的服务方向，不代表已经测得整单更快或净利润更高。必须重新测量取餐排队、炉灶占用、服务员走路与清洁任务量；简化后工资和雇员价值可能变化，但先不连带涨价或改全部数值。
 
-布局仍有取舍：炉灶必须让厨师和服务员够得着，更多座位依然会增加厨房负担。已有出餐台与垃圾桶可保留为可选旧资产或收纳物，不再作为基本营业的强制条件。本版不新增另一种必需中转设施来替代它们。
+布局仍有取舍：炉灶必须让厨师和服务员够得着，更多座位依然会增加厨房负担。出餐台和垃圾桶均已取消，清洁工在原地完成清扫。本版不新增另一种必需中转设施来替代它们。
 
 #### 存档和功能验收
 
@@ -2417,7 +2419,7 @@ Little Leaf 实现依据为 dd48fd9 源码中的 cafe_model、cafe_checkout、ca
 
 **分批拿取。** 0.1.12 看一套桌椅，0.1.17 核对收纳和实付成本，0.1.18 试一件围裙，0.2.15 点亮一盏灯。先在同一场景比较两款。炉灶款式保持工作面与菜谱一致。T6 先在 0.7.4 预览叶脉灯，获取方式、复刻和售价分开决定。未确定时不显示伪造原价、倒计时或限量数字。
 
-**其他可复用基准。** 饮品机 300、水槽 250、柜台 90、垃圾桶 35、植物 300、书架 200、地毯 350、隔断 550、暖橡木地板每格 5。旧款 Cottage、Retro、Refined 和两种非基础地板沿用[待审记录](development/product-pricing.md)，不由价格反推档位。商店预览显示单位、占地、功能、已有数量和购买后余额。免费换装、撤销或恢复已拥有物品不应重复收费。
+**其他可复用基准。** 饮品机 300、水槽 250、柜台 90、植物 300、书架 200、地毯 350、隔断 550、暖橡木地板每格 5。旧款 Cottage、Retro、Refined 和两种非基础地板沿用[待审记录](development/product-pricing.md)，不由价格反推档位。商店预览显示单位、占地、功能、已有数量和购买后余额。免费换装、撤销或恢复已拥有物品不应重复收费。
 
 <a id="atlas-money"></a>
 
@@ -4952,7 +4954,9 @@ The waiter takes the covered plate directly from the stove and serves it at the 
 
 Exact code and checks: [illustrated_cafe.gd](https://github.com/yiyousiow000814/little-leaf/blob/ea6c64628fcfc21992e012a10c49cf1079c78b94/game/scripts/rendering/illustrated_cafe.gd) · [test_simple_kitchen.gd](https://github.com/yiyousiow000814/little-leaf/blob/ea6c64628fcfc21992e012a10c49cf1079c78b94/tests/service/test_simple_kitchen.gd) · [test_chef_pass_allocation.gd](https://github.com/yiyousiow000814/little-leaf/blob/ea6c64628fcfc21992e012a10c49cf1079c78b94/tests/service/test_chef_pass_allocation.gd) · [test_stove_pause_service.gd](https://github.com/yiyousiow000814/little-leaf/blob/ea6c64628fcfc21992e012a10c49cf1079c78b94/tests/service/test_stove_pause_service.gd) · [Main Web CI](https://github.com/yiyousiow000814/little-leaf/actions/runs/48740486941) · [Main desktop qualification](https://github.com/yiyousiow000814/little-leaf/actions/runs/48740486935).
 
-### 10.03 — Do not give an unnecessary trash bin in a fresh start, but retain the item for optional shop purchase; preserve already-owned items and saved value.
+### 10.03 — Retire the trash bin from gameplay, the shop and the art atlas.
+
+Current scope supersedes the optional purchase in the audit below. Cleaners sweep and mop in place. New games and new saves have no bin entitlement.
 
 | Code | Tests | Visual acceptance | Merged | Released |
 | --- | --- | --- | --- | --- |

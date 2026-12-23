@@ -71,18 +71,12 @@ func run():
  m.begin_decoration_session();check(m.place("chair",2,2),"new chair joins old table")
  check(m.logical_refund(id)==90,"mixed group old table50 plus new chair40")
  wallet=m.coins;check(m.remove(id+1) and m.coins==wallet+90 and m.decoration_purchases.is_empty(),"mixed group credits once")
- m=fresh();m.begin_decoration_session();m.included_bin_pending=true;id=m._next_item_id;wallet=m.coins
- check(m.place("bin",3,6) and m.logical_refund(id)==0,"free included bin has zero session refund")
- check(m.remove(id) and m.coins==wallet,"free item cannot produce current-session money")
  m.reset_new();check(not m.decoration_session_active and m.decoration_purchases.is_empty(),"new profile clears session")
  # Reset a nonempty receipt ledger, then reuse the exact physical ID.
  m=fresh();m.begin_decoration_session();id=m._next_item_id;check(m.place("plant",3,6),"reset case eligible odd-priced plant")
  check(m.logical_refund(id)==45 and not m.decoration_purchases.is_empty(),"reset starts with nonempty receipt")
  Start.apply(m);check(not m.decoration_session_active and m.decoration_purchases.is_empty() and m._next_item_id==id,"fresh profile clears nonempty receipt and reuses counter")
  check(m.place("plant",3,6) and m.logical_refund(id)==22,"reused ID outside session cannot inherit45 refund")
- # Included free bin retains explicitly approved existing resale after Done.
- m=fresh();m.begin_decoration_session();m.included_bin_pending=true;id=m._next_item_id;check(m.place("bin",3,6),"free bin Done fixture")
- check(m.logical_refund(id)==0,"included bin0 before Done");m.finish_decoration_session();check(m.logical_refund(id)==32,"included bin existing32 after Done")
  # New stove purchases have no upgrade level; base furnishing receipts are unchanged.
  m=fresh();m.begin_decoration_session();id=m._next_item_id;wallet=m.coins
  check(m.place("stove",3,6) and not m.get_item(id).has("level") and m.coins==wallet-220,"stove220 purchase has no upgrade level")

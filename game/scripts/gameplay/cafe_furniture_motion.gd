@@ -11,7 +11,7 @@ static func copy_model(model):
   shadow.restaurant=model.restaurant.duplicate(true)
  # Geometry planning never needs payroll, renderer caches or service ledgers.
  # Their original objects remain untouched by the transaction.
- for key in ["storage","storage_used","decoration_session_active","decoration_purchases","catalog","items","customers","dining_sets","built_walls","wall_attachments","owned_parcels","expanded","width","depth","coins","cooks","waiters","cleaners","cashiers","included_checkout_pending","register_unplaced","included_bin_pending","revision","_next_item_id","_next_customer_id","next_checkout_ticket","operating_open"]:
+ for key in ["storage","storage_used","decoration_session_active","decoration_purchases","catalog","items","customers","dining_sets","built_walls","wall_attachments","owned_parcels","expanded","width","depth","coins","cooks","waiters","cleaners","cashiers","included_checkout_pending","register_unplaced","revision","_next_item_id","_next_customer_id","next_checkout_ticket","operating_open"]:
   var value=model.get(key)
   shadow.set(key,value.duplicate(true) if value is Array or value is Dictionary else value)
  return shadow

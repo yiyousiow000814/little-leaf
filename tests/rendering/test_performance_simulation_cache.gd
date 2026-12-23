@@ -299,7 +299,8 @@ func verify_route_table():
    for target in [Vector2i(4,5),Vector2i(9,1),Vector2i.ZERO,start]:
     for centered in [true,false]:
      game.staff_states[0].pos=Vector2(start)+Vector2(.5 if centered else .53,.5)
-     check(staff.route(start,target,centered)==game._staff_route(0,target),"staff order and partial cell")
+     var expected=staff.route(start,target,centered) if m.station_permits(target) else []
+     check(expected==game._staff_route(0,target),"unassigned staff use public endpoints only, including partial starts")
  m.items.clear()
  m.owned_parcels.assign(m.PARCEL_IDS)
  var far=Vector2i(17,17)

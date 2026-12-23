@@ -18,9 +18,6 @@ class CheckoutSweep extends "res://scripts/main.gd":
    if not had_route and staff.get("work_route_lengths",{}).has(cell):peer_route_warmed=true
   return claim
 class IdleTraceModel extends "res://scripts/core/cafe_model.gd":
- var observation=false
- var bin_active=false
- var observed_calls=[]
  var route_searches=0
  var origin_searches=0
  func path_between(start:Vector2i,finish:Vector2i)->Array[Vector2i]:
@@ -29,16 +26,6 @@ class IdleTraceModel extends "res://scripts/core/cafe_model.gd":
  func path_tree_from(start:Vector2i)->Dictionary:
   origin_searches+=1
   return super.path_tree_from(start)
- func bin_service_cells(item:Dictionary,layout=null,query:Dictionary={})->Array[Vector2i]:
-  if observation:
-   observed_calls.append(["bin",int(item.id)])
-   bin_active=true
-  var result=super.bin_service_cells(item,layout,query)
-  bin_active=false
-  return result
- func edge_blocked(a:Vector2i,b:Vector2i)->bool:
-  if observation and bin_active:observed_calls.append(["bin-wall",a,b])
-  return super.edge_blocked(a,b)
 var checks=0
 var failures=[]
 var evidence=[]
@@ -295,7 +282,7 @@ func equipment_owner_cases():
   check(g.dishwashing.completed==1 and is_equal_approx(waiter.job_elapsed,.1),"equipment completion keeps its exclusive current-frame claim")
   waiter.pos=Vector2(CELL)+Vector2(.5,.5);waiter.path=[]
   tick(g)
-  check(waiter.job_elapsed>.1 and waiter.destination==CELL,"completed equipment ownership releases next frame without idle blocking")
+  check(is_equal_approx(waiter.job_elapsed,.1) and g._staff_route(g.staff_states.find(waiter),CELL).is_empty(),"vacant washing tile stays private after completion")
   release(g)
 
 func route_cache_contract():
@@ -430,41 +417,22 @@ func idle_workface_ordering():
  var origin=Vector2i(7,6)
  var north=origin+Vector2i.UP
  var west=origin+Vector2i.LEFT
- var bin={"id":99990,"kind":"bin","x":7,"z":4,"rot":1}
- for stage in 4:
-  if stage==1:
-   model.items.push_front(bin)
-   model.items.append({"id":99991,"kind":"bin","x":5,"z":4,"rot":3})
-  elif stage==2:
-   model.built_walls.append({"id":99992,"axis":"x","x":7,"z":5,"height":"full","material":"sage_panels"})
-  elif stage==3:
-   model.items.remove_at(0);model.items.pop_back();model.built_walls.clear();model.wall_attachments.clear()
+ var cooler={"id":99990,"kind":"beverage","x":7,"z":4,"rot":0}
+ for stage in 3:
+  if stage==1:model.items.push_front(cooler)
+  elif stage==2:model.items.remove_at(0)
   model.revision+=1;g._refresh_idle_homes()
   for staff in g.staff_states:
    if not is_same(waiter,staff):staff.idle_home_cell=Vector2i(-1,-1)
   waiter.pos=Vector2(origin)+Vector2(.5,.5);waiter.idle_return_delay=0.0
   var home:Vector2i=waiter.idle_home_cell
   check(home.x>=1 and home!=north and home!=west,"valid fallback setup keeps the two equal-distance neighbors unclaimed")
-  check(g._is_station_workface(north)==(stage==1),"the live wall blocks only the bin approach, and removing bins clears it")
-  if stage in [0,3]:
+  check(g._is_station_workface(north)==(stage==1),"adding and removing the dispenser refreshes its workface")
+  if stage!=1:
    check(not g._is_station_workface(west) and not g._static_service_path(origin,north).is_empty() and not g._static_service_path(origin,west).is_empty(),"north and west are real available equal-distance candidates")
-  model.observed_calls=[];model.observation=true
-  # Capture the existing authoritative per-cell workface checks, including
-  # the failed current-cell fast path before the row-major fallback.
-  g._is_station_workface(origin)
-  for z in model.depth:
-   for x in range(1,model.width):g._is_station_workface(Vector2i(x,z))
-  model.observation=false
-  var expected:Array=model.observed_calls
-  model.observed_calls=[];model._wall_index_revision=-1
   g._reset_static_service_routes()
-  model.observation=true
   var selected:Vector2i=g._staff_idle_cell(index,[origin,home])
-  model.observation=false
-  check(model.observed_calls==expected,"stage "+str(stage)+" retains exact order and count of bin and nested wall queries")
   check(selected==(west if stage==1 else north),"stage "+str(stage)+" preserves nearest-cell and row-major tie selection")
-  if stage==3:
-   check(expected.is_empty() and model._wall_index_revision==-1,"bin-free and wall-free lookup does not initialize the wall index")
  release(g)
 
 func cold_idle_origin_scope():
@@ -607,9 +575,12 @@ func retained_sink_and_dispatch():
  g.model.begin_routing()
  var front=g.model.workface_cell(sink)
  waiter.destination=front
- check(g.dishwashing.pinned_drop(waiter,sink,front,front,[],true,{}),"an available sink drop stays pinned")
- check(not g.dishwashing.pinned_drop(waiter,sink,front,front,[front],true,{}),"live claims invalidate a retained sink drop")
+ check(not g.dishwashing.pinned_drop(waiter,sink,front,front,[],true,{}),"an old front deposit cannot remain pinned")
  var faces=g.dishwashing._faces(sink)
+ var side=faces[0]
+ waiter.destination=side
+ check(g.dishwashing.pinned_drop(waiter,sink,side,side,[],true,{}),"an available side drop stays pinned")
+ check(not g.dishwashing.pinned_drop(waiter,sink,side,side,[side],true,{}),"live claims invalidate a retained sink drop")
  g.model.end_routing()
  sink.rot=posmod(int(sink.rot)+1,4)
  g.model.begin_routing()

@@ -111,7 +111,6 @@ static func _usable(model,item:Dictionary,reachable:Dictionary)->bool:
  var cell=Vector2i(int(item.x),int(item.z));var kind=str(item.kind)
  if kind in ["chair","bench"]:return true # The dining pair checks its own egress.
  if kind=="table":return model.table_service_cells(item).any(func(at):return reachable.has(at))
- if kind=="bin":return model.bin_service_cells(item).any(func(at):return reachable.has(at))
  var faces=[model.workface_cell(item)]
  if kind in ["register"]:faces.append(cell*2-faces[0])
  for at in faces:

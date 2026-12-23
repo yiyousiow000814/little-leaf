@@ -1,5 +1,5 @@
 extends RefCounted
-## Cached tree and bin passes.
+## Cached tree crown.
 const BAKE_SCALE=4
 const WIDTH=1024
 var state="cold"
@@ -14,7 +14,6 @@ var _bake_viewports: Array = []
 var _started_us=0
 func _init():
 	add_part("tree",Rect2(-55,-141,110,148),{"type":"tree"})
-	for rotation in range(4):add_part("bin/%d"%rotation,Rect2(-21,-37,42,51),{"type":"bin","rotation":rotation})
 	entries.sort_custom(func(a,b):return a.bounds.size.y>b.bounds.size.y if a.bounds.size.y!=b.bounds.size.y else a.key<b.key)
 	var x=0;var y=0;var row_height=0;var area=0
 	for entry in entries:

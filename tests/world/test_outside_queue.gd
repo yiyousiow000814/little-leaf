@@ -4,7 +4,7 @@ const Queue=preload("res://scripts/world/cafe_outside_queue.gd")
 const Codec=preload("res://scripts/persistence/cafe_runtime_codec.gd")
 class TestMain extends "res://scripts/main.gd":
  func _load_startup():
-  save_writes_suppressed=true;fresh_start=true;model.reset_new();model.ensure_basic_bin();model.ensure_basic_register()
+  save_writes_suppressed=true;fresh_start=true;model.reset_new();model.ensure_basic_register()
 class LoadedDirtyMain extends "res://scripts/main.gd":
  var fixture
  func _load_startup():

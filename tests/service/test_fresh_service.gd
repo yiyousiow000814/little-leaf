@@ -4,7 +4,9 @@ class ClockMain extends Main:
  func _load_startup():
   save_writes_suppressed=true;fresh_start=true;paused=true;model.reset_new()
   for item in model.items:
-   if item.kind in ["stove","beverage","sink"]:item.rot=2
+   # Keep the beverage machine facing the aisle. The two work tiles
+   # against the wall would otherwise seal off its only approach.
+   if item.kind in ["stove","sink"]:item.rot=2
 class GuestSyncMain extends Main:
  var sync_calls=0
  var staff_sync_deltas=[]

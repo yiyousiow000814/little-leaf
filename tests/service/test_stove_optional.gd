@@ -71,7 +71,10 @@ func run():
  for kind in ["beverage","sink","register"]:
   var test=Model.new();test.items.clear();test.dining_sets.clear();test.customers.clear();test.coins=100000
   test.place("plant",5,4)
-  check(test.can_place(kind,5,3,-1,0),"appliance physical fit is independent of service access: "+kind)
+  if kind=="sink":
+   check(not test.can_place(kind,5,3,-1,0),"a plant cannot occupy the wash post")
+  else:
+   check(test.can_place(kind,5,3,-1,0),"appliance physical fit is independent of service access: "+kind)
  var game=TestMain.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false)
  var live_stove={}
  for item in game.model.items:

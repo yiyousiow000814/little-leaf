@@ -9,7 +9,5 @@ func _draw():
 	for entry in atlas.entries:
 		var region:Rect2=atlas.regions[entry.key]
 		art_transform(region.position-entry.bounds.position*atlas.BAKE_SCALE,0,Vector2.ONE*atlas.BAKE_SCALE)
-		match entry.type:
-			"tree":_tree_crown_legacy(Vector2.ZERO,1.0)
-			"bin":_bin_body_legacy(Vector2.ZERO,int(entry.rotation))
+		_tree_crown_legacy(Vector2.ZERO,1.0)
 	art_transform(Vector2.ZERO)

@@ -112,50 +112,21 @@ func assign(staff:Dictionary,index:int)->bool:
  staff.blocked_reason="";staff.blocked_target_id=-1;staff.blocked_guest_id=-1
  return true
 func workface_available(staff:Dictionary,sink_id:int)->bool:
- # One washer and one front dropper have separate contacts. Peers doing the
- # same job still arbitrate by in-progress work, then roster order.
- var own_index=(game._staff_index(staff) if game.has_method("_staff_index") else game.staff_states.find(staff))
+ # The washer owns the front. Side deposits never contend for this tile.
+ var own_index=game._staff_index(staff)
  var winner=-1;var best=-1
  for i in game.staff_states.size():
   var other=game.staff_states[i]
-  var dropping=other.job_kind=="cleanup" and int(other.job_step)==1
-  if not dropping and other.job_kind!="wash":continue
-  if int(other.station_id)!=sink_id:continue
-  if game.WorkClaims.sink_lane(staff)+game.WorkClaims.sink_lane(other)==3:continue
-  # A lateral drop-off does not own the cleaner's front workface.
-  var sink=game.model.get_item(sink_id)
-  if dropping and not sink.is_empty():
-   var face=game.model.workface_cell(sink)
-   var at:Vector2i=other.destination
-   if absi(at.x-int(sink.x))+absi(at.y-int(sink.z))==1 and at!=face:continue
-  var rank=3 if float(other.job_elapsed)>0.0 else (2 if dropping else 1)
+  if other.job_kind!="wash" or int(other.station_id)!=sink_id:continue
+  var rank=int(float(other.job_elapsed)>0.0)
   if rank>best:best=rank;winner=i
  return winner<0 or winner==own_index
+
 func front_available(staff:Dictionary,sink:Dictionary,claimed:Array=[],front_claims:Dictionary={})->bool:
- var face=game.model.workface_cell(sink);var lane=game.WorkClaims.sink_lane(staff)
- if not workface_available(staff,int(sink.id)):return false
- var intent=game._work_intent(staff,sink,face)
- if not game._work_cell_available(face,staff,intent,claimed,front_claims):return false
- var partners=0
- # Realized claims and current bodies differ. Check the cell's outstanding
- # contacts first, then subtract only physically present complementary peers.
- var sweep=game.get("_sweep")
- var indexed=sweep!=null and sweep.moving and front_claims.has("peer_cells")
- var bodies=int(sweep.bodies.get(face,0))-int(Vector2i(staff.pos.floor())==face) if indexed else 0
- var candidates=game._staff_work_peers(face,front_claims) if indexed else range(game.staff_states.size())
- for i in candidates:
-  var other=game.staff_states[i]
-  if is_same(other,staff):continue
-  var claim=front_claims[i] if front_claims.has(i) else game._staff_work_claim(other,face,front_claims,i) if indexed else game._staff_work_claim(other,face)
-  if game.WorkClaims.complementary(intent,claim) and claim.get("cell",Vector2i(-1,-1))==face:
-   partners+=1
-   if indexed and Vector2i(other.pos.floor())==face:bodies-=1
-   if partners>1:return false
-   continue
-  # Authored sink contact clearance is not transit collision. A depositor
-  # waits for unrelated bodies to leave; the washer preserves its old rule.
-  if lane!=1 and Vector2i(other.pos.floor())==face:return false
- return lane==1 or bodies==0
+ if staff.role!="cleaner" or not workface_available(staff,int(sink.id)):return false
+ var face=game.model.workface_cell(sink)
+ return game._work_cell_available(face,staff,game._work_intent(staff,sink,face),claimed,front_claims)
+
 # Only static geometry survives a sweep. A layout replacement also covers
 # rotations with identical occupied cells. Uninstalled fixtures bypass it.
 var _sink_layout:Array=[]
@@ -171,14 +142,13 @@ func _faces(sink:Dictionary)->Array:
  var center=Vector2i(int(sink.x),int(sink.z));var front=game.model.workface_cell(sink)
  var direction=front-center;var side=Vector2i(-direction.y,direction.x)
  var cells=[]
- for cell in [front,center+side,center-side]:
-  if game._staff_walkable(cell) and not game.model.edge_blocked(center,cell):cells.append(cell)
+ for cell in [center+side,center-side,center-direction]:
+  if game.model.station_permits(cell) and game._staff_walkable(cell) and not game.model.edge_blocked(center,cell):cells.append(cell)
  if installed:_drop_faces[sink.id]=cells
  return cells
 
 func _drop_available(staff:Dictionary,sink:Dictionary,cell:Vector2i,claimed:Array,reserving:bool,front_claims:Dictionary)->bool:
  if reserving:return not claimed.has(cell)
- if cell==game.model.workface_cell(sink):return front_available(staff,sink,claimed,front_claims)
  if not game._work_cell_available(cell,staff,game._work_intent(staff,sink,cell),claimed,front_claims):return false
  var sweep=game.get("_sweep")
  if sweep!=null and sweep.moving:
@@ -203,9 +173,13 @@ func drop_destination(staff:Dictionary,sink:Dictionary,from:Vector2i,claimed=[],
  var pinned:Vector2i=staff.destination if staff.job_kind=="cleanup" and int(staff.job_step)==1 and int(staff.station_id)==int(sink.id) else Vector2i(-1,-1)
  var cells=_faces(sink)
  if cells.has(pinned) and _distance(from,pinned)>=0 and _drop_available(staff,sink,pinned,claimed,reserving,front_claims):return pinned
+ # Existing layouts may have equipment on both sides. Use the back
+ # only if no reachable lateral contact is available.
+ var rear=Vector2i(int(sink.x),int(sink.z))*2-game.model.workface_cell(sink)
  var best=Vector2i(-1,-1);var shortest=1000000
  for cell in cells:
   if cell==pinned:continue
+  if cell==rear and best!=Vector2i(-1,-1):break
   var distance=_distance(from,cell)
   if distance<0 or distance>=shortest:continue
   if not _drop_available(staff,sink,cell,claimed,reserving,front_claims):continue
