@@ -2,7 +2,7 @@
 const {sourcePath}=require('../tooling/source_paths.js');
 // Fast, browser-free contract checks. Actual rendered gameplay is a separate CI gate.
 const assert = require('node:assert/strict');
-const {captureViewport, paymentObserver, ORDER_MS, PAYMENT_MS, validateLayout, validateBinding, summarize, validateProgress, validateNaturalPayment, recognizeCue, completionButtonRegion, cuePixelScale, flowBudget, matchesCue, navigateFreshGame, observePageFailures, observeStartup, captureStartupState} = require('./fresh_tutorial_browser');
+const {captureViewport, paymentObserver, ORDER_MS, PAYMENT_MS, validateLayout, validateBinding, summarize, validateProgress, validateNaturalPayment, recognizeCue, completionButtonRegion, cuePixelScale, flowBudget, keyboardBudget, matchesCue, navigateFreshGame, observePageFailures, observeStartup, captureStartupState} = require('./fresh_tutorial_browser');
 const {hash, canonical} = require('../rendering/wall_compatibility_helpers');
 const stages = Object.fromEntries(Object.entries({open: 0, staff: 1, staff_done: 2, decorate: 3, return: 4, order: 5, payment: 6, complete: 7})
   .map(([name, step]) => [name, {step, text: name, point: [100, 150], guide: [50, 100, 200, 64]}]));
@@ -521,6 +521,59 @@ async function checkStartupNavigation() {
     assert(cleared);
   } finally {Object.assign(global, savedTimers);}
 }
-checkStartupNavigation().then(() => {
+async function checkKeyboardDeadlines() {
+  let clock = 0;
+  const make = () => {clock = 0; return keyboardBudget(0, () => clock);};
+  const state = step => ({open: step > 0, revision: step + 1, tutorial: {step}});
+  const names = ['open', 'staff', 'staff_done'];
+  const record = (b, n, elapsed, mutate) => b.observe(names[n], state(n), n, async isAck => {
+    clock += elapsed;
+    const candidate = state(n + 1);
+    if (mutate) mutate(candidate);
+    assert.equal(isAck(candidate), !mutate);
+    return candidate;
+  });
+  let b = make();
+  clock = 40000; await record(b, 0, 10000);
+  clock += 20000; await record(b, 1, 10000);
+  clock += 9000; assert.equal(clock, 89000);
+  await record(b, 2, 17000); // Would fall outside former route-wide 100s.
+  assert.equal(clock, 106000); assert.equal(b.remaining(), 31000);
+  assert.deepEqual(b.timings.map(x => [x.enter_ms, x.ack_ms, x.status]), [
+    [40000, 50000, 'passed'], [70000, 80000, 'passed'], [89000, 106000, 'passed']]);
+  await assert.rejects(record(b, 2, 0), /repeated/);
+  b = make(); await assert.rejects(record(b, 1, 0), /repeated/);
+  for (const bad of [s => s.revision = 1, s => s.open = false, s => s.tutorial.step = 0, s => s.tutorial.step = 2]) {
+    b = make(); await assert.rejects(record(b, 0, 1, bad), /durable/);
+    assert.throws(() => b.remaining()); // No retries after a failed real input.
+  }
+  b = make(); await assert.rejects(record(b, 0, 30000), /deadline/);
+  b = make(); await assert.rejects(record(b, 0, 30001), /deadline/);
+  b = make(); await record(b, 0, 1); clock = 100001;
+  await assert.rejects(b.guard(() => {throw Error('work after UI deadline');}), /UI deadline/);
+  b = make(); clock = 99990;
+  assert.equal(b.deadline(25000), 100000); // OCR local cap is nested, not added.
+  for (let i = 0; i < 3; ++i) await record(b, i, 29999);
+  assert.equal(clock, 189987);
+  assert.equal(b.remaining(), 10); // Only actual ack time credited, not a reusable 90s pool.
+  clock = 190000;
+  assert.throws(() => b.remaining(), /UI deadline/);
+  // Never-resolving renderer promises: both phases must time out without needing
+  // a new poll or returning a state. Fake timer fires at its requested deadline.
+  const old = {setTimeout: global.setTimeout, clearTimeout: global.clearTimeout};
+  try {
+    let limit, clears;
+    global.setTimeout = (fire, ms) => {assert.equal(ms, limit); queueMicrotask(() => {clock += ms; fire();}); return 'timer';};
+    global.clearTimeout = id => {assert.equal(id, 'timer'); clears++;};
+    for (const phase of ['UI', 'acknowledgement']) {
+      b = make(); clears = 0; clock = 95000; limit = phase === 'UI' ? 5000 : 30000;
+      const hang = () => new Promise(() => {});
+      await assert.rejects(phase === 'UI' ? b.guard(hang, 25000) : b.observe('open', state(0), 0, hang), /deadline/);
+      assert.equal(clears, 1); assert(b.signal.aborted); assert.throws(() => b.remaining());
+    }
+  } finally {Object.assign(global, old);}
+  console.log('Keyboard per-action durable state, stuck UI/ack and 190s upper bound passed');
+}
+checkStartupNavigation().then(checkKeyboardDeadlines).then(() => {
   console.log('Fresh tutorial browser contract, source-binding and startup checks passed (browser runtime not exercised)');
 }).catch(error => {console.error(error); process.exitCode = 1;});
