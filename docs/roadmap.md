@@ -6,7 +6,7 @@
 
 [十一领域验收](#area-review) · [持续新增人物与登场顺序](#resident-cycle) · [图鉴](#content-atlas) · [开发进度与证据](#freeze-proof) · [无缝进场](#seamless-entry) · [进场逐版分配](#entry-steps) · [到店与脏桌](#arrival-policy) · [世界美术八领域](#world-art) · [逐版街景](#world-steps)
 
-**世界设定提案**　[#PRNUM](https://github.com/yiyousiow000814/little-leaf/pull/PRNUM) 收录[故事、人物、地图说明和各地区铺面](design/world/README.md)，以及[地图制作程序和数据](../tools/world_map/README.md)，供以后搭场景时查尺寸和位置。含剧透。这是提案，不改变任何版本的范围，游戏内没有改动，未发布。
+**世界设定提案**　[#740](https://github.com/yiyousiow000814/little-leaf/pull/740) 收录[故事、人物、地图说明和各地区铺面](design/world/README.md)，以及[地图制作程序和数据](../tools/world_map/README.md)，供以后搭场景时查尺寸和位置。含剧透。这是提案，不改变任何版本的范围，游戏内没有改动，未发布。
 
 **0.1.11 清扫与接水动作**　[#736](https://github.com/yiyousiow000814/little-leaf/pull/736) · [#535](https://github.com/yiyousiow000814/little-leaf/issues/535) · [#538](https://github.com/yiyousiow000814/little-leaf/issues/538)　扫帚扫到垃圾消失时再收起。开局洗碗工在原工位靠水龙头一侧待命，露出空杯和注水过程。桌面与网页已复查，合并状态见链接，未发布。
 
