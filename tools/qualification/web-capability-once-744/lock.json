@@ -1,0 +1,105 @@
+{
+  "schema": "LL-hosted-capability-744-v1",
+  "branch": "moon/web-capability-once-744",
+  "repo": "yiyousiow000814/little-leaf",
+  "repo_id": 1403804463,
+  "normal_reference": {
+    "artifact_id": "17709534667",
+    "archive_bytes": 26343588,
+    "archive_sha256": "3961c602828b5dee5fb301cf6f3e7788b2d3e9986c887a0b7ee3b7a444210d53",
+    "source_commit": "1b605206a92fe0ed0426961b0571309109d78655",
+    "workflow_run": "51442719912",
+    "workflow_attempt": "1",
+    "manifest_sha256": "e30c397737d628ecf5dbb35780270d7f831a9e91c8c14ca8e05841ec1507355c",
+    "successor_checks": 53
+  },
+  "threaded_reference": {
+    "artifact_id": "17707223130",
+    "archive_sha256": "8ea33e1b7f0b6f91ee7ef0f5731fef7ad43efc027680f9ebb3cf7bda25415022",
+    "source_commit": "151c961f22b803deb9f95edfc5da1c73666860b5",
+    "workflow_run": "51435663157",
+    "workflow_attempt": "1"
+  },
+  "official_threaded_zip": {
+    "bytes": 9567847,
+    "sha256": "1541239534dea19428f7c65bf94e89b2c95e45bdcde92989fd36f46ba85d3bcd"
+  },
+  "official_identity": {
+    "identity": {
+      "event": "pull_request",
+      "source_commit": "1b605206a92fe0ed0426961b0571309109d78655",
+      "workflow_attempt": "1",
+      "workflow_run": "51442719912"
+    },
+    "normal": {
+      "member": "templates/web_nothreads_release.zip",
+      "sha256": "1446f79dc12f60ce5d244c39fb6628ec298337ca5c4f91a16491feea72aa1bc9"
+    },
+    "outer": {
+      "bytes": 1255918323,
+      "sha256": "3fbe2c0e2dec9d537ab9ec97bcf8da91dcf23357fc51f67092dd068d839290a8",
+      "url": "https://github.com/godotengine/godot-builds/releases/download/4.6.3-stable/Godot_v4.6.3-stable_export_templates.tpz"
+    },
+    "schema": "little-leaf.ordinary-threaded-template.v1",
+    "scope": "official template evidence only; no threaded export or browser execution",
+    "threaded": {
+      "bytes": 9567847,
+      "member": "templates/web_release.zip",
+      "sha256": "1541239534dea19428f7c65bf94e89b2c95e45bdcde92989fd36f46ba85d3bcd",
+      "wasm": {
+        "bytes": 37024354,
+        "name": "godot.wasm",
+        "sha256": "e1196d01376a0bf8cff0fe96c9304c19ecdfd98269dae06c99f5d043914e4a07"
+      }
+    }
+  },
+  "chrome_canary": {
+    "driver": "1.63.0",
+    "browser": "154.0.8037.97",
+    "headed": true,
+    "chromiumSandbox": true,
+    "domVerified": true
+  },
+  "compressed_fixture": {
+    "bytes": 1289819,
+    "sha256": "394f04cefe1a9a62bd401a1146d3f5aa323b5a2f59ed2a6c849cb033f44adadd"
+  },
+  "files": {
+    "index.js": {
+      "sha256": "d2cfafbb7cd83a7fe09a103b598d02ad0b8edbf1c54626dcdf97a57df213f48b",
+      "bytes": 320572
+    },
+    "index.wasm": {
+      "sha256": "26b61ce95247012ab3dca3ff51e96d1cdbff44ee91a8c20a83e150afca83f1b6",
+      "bytes": 37700666
+    },
+    "index.audio.worklet.js": {
+      "sha256": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3",
+      "bytes": 7298
+    },
+    "index.audio.position.worklet.js": {
+      "sha256": "be33985bc7160d6bf9646f259cd86b259cd67b02ccb297ee5c44f8ac84327bc8",
+      "bytes": 2973
+    },
+    "threaded-index.js": {
+      "bytes": 358439,
+      "sha256": "20ef12b0ebc98733e9a8c66d6429d4372f6a36623c0b08e6cd8fdeb40bc3b967"
+    },
+    "threaded-index.wasm": {
+      "bytes": 37024354,
+      "sha256": "e1196d01376a0bf8cff0fe96c9304c19ecdfd98269dae06c99f5d043914e4a07"
+    },
+    "threaded-index.audio.worklet.js": {
+      "bytes": 7298,
+      "sha256": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3"
+    },
+    "threaded-index.audio.position.worklet.js": {
+      "bytes": 2973,
+      "sha256": "be33985bc7160d6bf9646f259cd86b259cd67b02ccb297ee5c44f8ac84327bc8"
+    },
+    "index.pck": {
+      "bytes": 1774088,
+      "sha256": "f120ff55da35d7dd71b657bb27c5bfc329f713594e32301f2f75de4be23e9c62"
+    }
+  }
+}
