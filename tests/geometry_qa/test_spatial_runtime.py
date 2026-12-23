@@ -154,7 +154,7 @@ class SpatialRuntimeTests(unittest.TestCase):
             shifted["singles"][key]["preview"][0][1] += 1
             row.update(staff=[False] * 7, guest=[False] * 7)
         for mutation, data, count in ((rotation, rotated, 38), (wall, tunnel, 3),
-                                      (body, inflated, 74), (shift, shifted, 36), (lamp, blocked, 9),
+                                      (body, inflated, 66), (shift, shifted, 32), (lamp, blocked, 9),
                                       (route, illegal, 2)):
             rows = tuple(compare(data).values())
             self.assertEqual(verify_spatial_fault(mutation, control, rows), count)
@@ -202,7 +202,7 @@ class SpatialRuntimeTests(unittest.TestCase):
 
     def test_complete_control_passes_and_records_scope(self):
         observed = compare(control_receipt())
-        self.assertEqual(len(observed), 426)
+        self.assertEqual(len(observed), 390)
         self.assertEqual({row.status for row in observed.values()}, {"PASS"})
         self.assertEqual(observed["door/apertures"].asset_id, "opening:door")
         self.assertEqual(observed["routes/open_partition"].expected["shortest_cost"], 64)

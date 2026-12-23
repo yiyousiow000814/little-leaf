@@ -175,7 +175,7 @@ class StorageNativeReviewTests(unittest.TestCase):
         # two remaining atlases, independently of the frozen three-atlas review.
         current = {'parity.gd': '8be806abf8160698bdf7ae5d5e590fb7255e17d0912ab31ee770548b98c9e9aa',
                    'check_saved.gd': '9e7043516b6867377a31326844d3bc79d48cbc6ba4d64e682f1afbef75724b77',
-                   'check_source_png.gd': '6c0fd16c28549fc270f90ea7e3003e2e326e96efc19da85dc128fb206dae3c2d'}
+                   'check_source_png.gd': 'dd1eb898ff5635175b0eabac9fa58e52bc22982494b01381e4c1c4a6a4037047'}
         self.assertEqual(set(current), set(review.HELPERS))
         for name, sha in current.items():
             self.assertEqual(review.file_sha(ROOT / "tests/diagnostics/canonical_atlas" / name), sha)

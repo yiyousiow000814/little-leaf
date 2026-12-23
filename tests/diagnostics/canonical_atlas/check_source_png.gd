@@ -4,7 +4,7 @@ func _initialize():
  var output=OS.get_environment("LL_ATLAS_OUTPUT")
  var receipt=JSON.parse_string(FileAccess.get_file_as_string(output.path_join("atlas-parity.json")))
  var names=["furniture","moving"]
- var sizes=[Vector2i(1280,3216),Vector2i(1024,796)]
+ var sizes=[Vector2i(1280,3216),Vector2i(1024,592)]
  var rows=[];var failures=[]
  for i in range(2):
   var path="res://assets/cache/"+names[i]+"-atlas.png"

@@ -71,13 +71,14 @@ class MailNativeReviewTests(unittest.TestCase):
         # The original Mail capture remains pinned below.
         # #700 retains the browser codec in both shells, including record player saves.
         # Keep the historical capture frozen and verify its successors separately.
+        # Retired bin removed from grants, owned kinds, shells and compact labels.
         current_layout = {
-            "platform/firebase/support_mail_contract.mjs": "c96508553dd6b88111dcedf94b485012233ceaf9987d8ce255c4bb0684517c88",
-            "platform/web/little_leaf_vault.js": "2b533c0d3877a232bf6c659e22898f3016163cca24871955a7e1f1ad6233b132",
-            "platform/web/little_leaf_crazygames_shell.html": "23498c60bb5677d8e3d8bb7dd4f5c82bda1d021d6b349eda5a4096427449c4a0",
-            "platform/web/little_leaf_shell.html": "4985fa558bbe5645bc367418c6d166feb60fdf72e6b324d4db001af3e2c464e1",
-            "game/scripts/ui/cafe_compact_ui.gd": "a4a527ab4b185d4a34f771e7206ad339062c7c11e42e4fdd3eaa2fa9c50a49ca",
-            "game/scripts/ui/cafe_support_mail.gd": "415decdfed68dd98cfc546513c297dc3535e022bd911e0156d771f4900794d9c",
+            "platform/firebase/support_mail_contract.mjs": "2a7402f0698b9d6e2f362c6d64020cc208cc144862c88ef56ed59d8531599715",
+            "platform/web/little_leaf_vault.js": "6b7b03f6600fd190d17e34e0f408f3ced0188ce5053f3761b13676d7ba7ea105",
+            "platform/web/little_leaf_crazygames_shell.html": "9e3da8709145232819e7f58c61177b79d2d7ed68569d9426e77c273a13e173be",
+            "platform/web/little_leaf_shell.html": "5cb9eb7d2b4e3254b5aa57486b9ee1ce04d1dba71808e0616f63ad188d93687d",
+            "game/scripts/ui/cafe_compact_ui.gd": "667cd20a31d5c37e20a915d2064e65e70f63c9d11cb5c04ab55c62fd86484af7",
+            "game/scripts/ui/cafe_support_mail.gd": "ad190cc53268240210dcb881d82b7877889d594470caf3a38d3f16cfd35c4a1a",
             # #697 retired counter removed from grants, preview still gated. Mail UI 149.
             review.FIXTURE: "55ef33fceada9021f33881e046a056c08ab7a66fa8aea252ed2561874ff27da7",
         }
