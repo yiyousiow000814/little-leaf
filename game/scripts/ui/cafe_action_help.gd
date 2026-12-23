@@ -22,12 +22,17 @@ func hide():
  if is_instance_valid(panel):panel.hide()
 func show(button:Button):
  if hud==null or not is_instance_valid(game) or not is_instance_valid(button):return
- hide();var words=button.accessibility_name if button.accessibility_name!="" else button.tooltip_text;label.text=words
+ show_message(button,button.accessibility_name if button.accessibility_name!="" else button.tooltip_text)
+func show_message(button:Button,words:String,persistent:bool=false):
+ hide();label.text=words
  var view=game.get_viewport().get_visible_rect().size;var insets=hud._safe_insets()
- var w=minf(view.x-insets.x-insets.z-24,maxf(110,hud.font_bold.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x+24))
+ var desired=maxf(110,hud.font_bold.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x+24)
+ var w=minf(view.x-insets.x-insets.z-24,desired)
+ label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART if desired>w else TextServer.AUTOWRAP_OFF
  panel.size=Vector2(w,38);var rect=button.get_global_rect();var y=rect.end.y+6
  if rect.position.y>view.y*.5:y=rect.position.y-44
  panel.position=Vector2(clampf(rect.get_center().x-w/2,insets.x+12,view.x-insets.z-w-12),maxf(insets.y+6,y));panel.show()
+ if persistent:return
  hint_tween=game.create_tween();hint_tween.tween_interval(2.0)
  hint_tween.tween_callback(func():
   if is_instance_valid(panel):panel.hide())

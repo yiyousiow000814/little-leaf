@@ -74,6 +74,7 @@ var rotation_step = 0
 const LayoutHold=preload("res://scripts/persistence/cafe_layout_hold.gd")
 const LayoutReconcile=preload("res://scripts/gameplay/cafe_layout_reconcile.gd")
 var editing = false
+var layout_apply_pending := false
 var paused = false
 var platform_music
 var platform_autosave_dirty=false
@@ -365,7 +366,7 @@ func _build_ui():
 	top_text=label("",22,Color("ad8845")); row.add_child(top_text)
 	business_button=button("Close cafe",_toggle_business);row.add_child(business_button)
 	business_button.tooltip_text="Stop new arrivals; current guests finish and staff keep working"
-	edit_button=button("Decorate",_toggle_edit); row.add_child(edit_button)
+	edit_button=button("Decorate",_on_decorate_pressed); row.add_child(edit_button)
 	row.add_child(button("Settings",func(): settings.visible=not settings.visible))
 	settings_controls=SettingsControls.new(self,SAVE_FILE)
 	settings=settings_controls.build()
@@ -487,6 +488,31 @@ func _toggle_business():
 	model.set_operating_open(not model.operating_open)
 	_sync_service_guests();_update_ui()
 
+func _on_decorate_pressed():
+	if layout_apply_pending or save_recovery_blocked:return
+	if not editing:
+		_toggle_edit()
+		return
+	layout_apply_pending=true
+	edit_button.disabled=true
+	var help=compact_ui.hud.action_help
+	help.show_message(edit_button,"Applying layout…",true)
+	# Give the renderer a complete frame, then return to the browser before
+	# the synchronous plan, publish and save. No minimum display duration.
+	if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
+	if not is_inside_tree():return
+	await get_tree().process_frame
+	if not is_inside_tree():return
+	edit_button.disabled=false
+	if editing and model.decoration_session_active and not save_recovery_blocked:
+		_toggle_edit()
+	help.hide()
+	if editing and not save_recovery_blocked and model.last_error!="":
+		help.show_message(edit_button,model.last_error)
+	# Drain input queued during validation before the same button can reopen.
+	await get_tree().process_frame
+	layout_apply_pending=false
+
 func _toggle_edit():
 	if save_recovery_blocked:return
 	if not editing:
@@ -580,7 +606,7 @@ func _retry_layout_holds():
 	if proposal.ok:_publish_layout_plan(proposal)
 
 func _cancel_edit():
-	if not editing:return
+	if layout_apply_pending or not editing:return
 	_cancel_selection()
 	if not model.cancel_decoration_session():return
 	editing=false
@@ -846,6 +872,8 @@ func _save():
 	return true
 
 func _input(event):
+	if layout_apply_pending:
+		get_viewport().set_input_as_handled();return
 	if cafe_intro!=null and cafe_intro.active and web_lifecycle!=null and web_lifecycle.consume_canceled_session_press(event):
 		get_viewport().set_input_as_handled();return
 	if cafe_intro!=null and cafe_intro.handle_input(event):
