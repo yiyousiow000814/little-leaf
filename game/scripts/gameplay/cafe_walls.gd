@@ -4,7 +4,7 @@ extends RefCounted
 ## with the inside edge of the exterior course. Saved grid IDs, pattern
 ## offsets and the canonical placement metadata stay unchanged.
 const Footprint=preload("res://scripts/gameplay/cafe_footprint.gd")
-const SHELL_BACK := -.26
+const SHELL_BACK := -Footprint.WALL_WIDTH
 const THICKNESS := 0.16
 const PLACEMENT := {"physical_back":-.08,"physical_front":.08,"visual_back":-.13,"visual_front":.13,"pattern_offset":0.0}
 const BODY_RADIUS := 0.23

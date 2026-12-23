@@ -2,11 +2,12 @@ extends RefCounted
 ## Canonical starter geometry. Historical dimensions are only for migration.
 const WIDTH := 12
 const DEPTH := 9
-# A non-ownable course along the west and rear edges. Traffic runs
-# outside this strip, crossing it only at the selected entrance.
-const WALL_ROW := 1.0
-const WEST_BASE := Rect2(-WALL_ROW,0,WALL_ROW,DEPTH)
-const REAR_BASE := Rect2(0,-WALL_ROW,WIDTH,WALL_ROW)
+# The inner faces meet the first floor tiles at zero. The pavement ends
+# at the visible outer face, independently of whole-cell routing waypoints.
+const WALL_WIDTH := 0.26
+const PAVEMENT_END := -WALL_WIDTH
+const WEST_BASE := Rect2(PAVEMENT_END,0,WALL_WIDTH,DEPTH)
+const REAR_BASE := Rect2(0,-WALL_WIDTH,WIDTH,WALL_WIDTH)
 const LEGACY_DEPTH := 8
 const SAVE_REVISION := 1
 const ENTRANCE := Vector2i(0, 5)

@@ -159,7 +159,7 @@ var ui_scale = 1.0
 const PAVEMENT_EDGE = -3.0
 const PAVEMENT_ROW_WIDTH = 1.0
 const WALL_HEIGHT = 128.0
-const PAVEMENT_INNER = -Neighborhood.Footprint.WALL_ROW
+const PAVEMENT_INNER = Neighborhood.Footprint.PAVEMENT_END
 # Shared immutable circle samples keep the original 32-sided silhouette, but
 # transform vertices in native code instead of allocating 32 scripted trig calls
 # for every leaf, plate, face, eye, and furniture detail on every live frame.
@@ -1952,10 +1952,10 @@ func _draw_legacy_pavement(ground_view: Rect2):
 	var rows=Neighborhood.visible_pavement_rows(self)
 	for z in range(maxi(rows.x,ExteriorExtent.PAVEMENT_Z_MIN),mini(rows.y,ExteriorExtent.PAVEMENT_Z_MAX)):
 		for x in [PAVEMENT_EDGE, PAVEMENT_EDGE+PAVEMENT_ROW_WIDTH, PAVEMENT_EDGE+PAVEMENT_ROW_WIDTH*2]:
-			if Neighborhood.Footprint.WEST_BASE.has_point(Vector2(x,z)):continue
+			var right := minf(x+PAVEMENT_ROW_WIDTH,PAVEMENT_INNER)
 			if not _ground_cell_visible(x,z,ground_view):continue
-			poly([iso(x,z),iso(x+PAVEMENT_ROW_WIDTH,z),iso(x+PAVEMENT_ROW_WIDTH,z+1),iso(x,z+1)],"e7dac0" if z%2 else "eadfc6")
-			line(iso(x,z),iso(x+PAVEMENT_ROW_WIDTH,z),"cdbf9f",.7)
+			poly([iso(x,z),iso(right,z),iso(right,z+1),iso(x,z+1)],"e7dac0" if z%2 else "eadfc6")
+			line(iso(x,z),iso(right,z),"cdbf9f",.7)
 			line(iso(x,z),iso(x,z+1),"cdbf9f",.7)
 func _draw_legacy_floor(ground_view: Rect2):
 	for z in range(game.model.MAX_DEPTH):
