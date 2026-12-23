@@ -1,5 +1,56 @@
 'use strict';
 const assert=require('node:assert/strict'),crypto=require('node:crypto'),vm=require('node:vm'),{performance}=require('node:perf_hooks');
+async function exactBodyChecks(raw){
+const N=32<<20,small=new Uint8Array([5,11,13,4]),SHA=a=>crypto.createHash('sha256').update(new Uint8Array(a)).digest('hex');
+const a=raw.indexOf('const Preloader ='),b=raw.indexOf('\n};',a);assert(a>=0&&b>a);const source=raw.slice(a,b+3)+'\nmodule.exports=Preloader;';const tests=[];
+const entry=(n,f)=>tests.push([n,f]);
+function inst(fetch,o={}){
+ const counters={direct:0,stock:0,yields:0}, vmc={fetch,module:{exports:{}},ArrayBuffer,Uint8Array,TypeError,RangeError,performance,Response,ReadableStream,WeakSet,
+	requestAnimationFrame(){},setTimeout(f,ms){if(ms===0)counters.yields++;return setTimeout(f,ms===1000?0:ms)},...o, counters};
+ const s=source.replace('if (exact !== null) return exact;', 'if (exact !== null) {counters.direct++; return exact;} counters.stock++;');
+ vm.runInNewContext(s,vmc);
+ return {p:new vmc.module.exports(),c:counters};
+}
+function resp(bytes,o={}){
+ const arr=Array.isArray(bytes)?bytes:[bytes];let i=0;const headers={'content-length':String(N),...o.headers};if(o.unknown)delete headers['content-length'];
+ const r=new Response(new ReadableStream({pull(c){if(i===arr.length)c.close();else c.enqueue(arr[i++]);}}),{status:o.status||200,headers});
+ if(o.redirect)Object.defineProperty(r,'redirected',{value:true});if(o.type)Object.defineProperty(r,'type',{value:o.type});return r;
+}
+const vec=new Uint8Array(N+8);for(let i=0;i<vec.length;i++)vec[i]=(i*71+(i>>20))&255;const view=vec.subarray(4,4+N),digest=SHA(view);
+entry('exact-sized-private-body-owns-distinct-detachable-buffer',async()=>{
+ const {p,c}=inst(async()=>resp([view.subarray(0,13),view.subarray(13)]));const owned=new WeakSet();await p.preload('index.pck','index.pck',N,owned);
+ const b=p.preloadedFiles[0].buffer;assert.equal(SHA(b),digest);assert.equal(c.direct,1);assert(c.yields>0);assert(owned.delete(b));assert(!owned.delete(b));
+ const target=typeof ArrayBuffer.prototype.transfer==="function"?ArrayBuffer.prototype.transfer.call(b):structuredClone(b,{transfer:[b]});assert.equal(b.byteLength,0);assert.equal(target.byteLength,N);assert.equal(SHA(target),digest);assert.equal(SHA(view),digest);
+});
+for (const [name,o] of Object.entries({'small':{size:small.byteLength},'unconfigured':{size:0},'cap':{size:1024**3+1},'other-file':{file:'test.pck'},'public-preload':{pub:true},'raw-Wasm':{raw:true,file:'index.wasm',pub:true},'missing-length':{unknown:true},'encoded-gzip':{headers:{'content-encoding':'gzip'}},'encoded-br':{headers:{'content-encoding':'br'}},'206':{status:206},'200-content-range':{headers:{'content-range':'bytes 0-3/32768'}},'mismatched-header':{headers:{'content-length':'4'}},'redirect':{redirect:true},'cors':{type:'cors'}})){
+ entry('existing-fallback-'+name,async()=>{
+ const size=o.size??N,{p,c}=inst(async()=>resp(small,o)),set=new WeakSet();let a=await p.loadPromise(o.file||'index.pck',size,o.raw||false,o.pub?null:set);if(o.raw)a=await a.arrayBuffer();assert.equal(SHA(a),SHA(small));assert.equal(c.direct,0);assert.equal(c.stock,1);
+ assert.equal(set.has(a),name==='small');// legacy #713 can own only a complete private 200/non-redirect when the *actual* size matches.
+ });}
+entry('reserve-declined-is-stock-before-any-read',async()=>{
+ let fail=0;const Ui=new Proxy(Uint8Array,{construct(t,args){if(args[0]===N&&fail++===0)throw RangeError('reserve denied');return Reflect.construct(t,args)}});
+ const {p,c}=inst(async()=>resp(view),{Uint8Array:Ui}),s=new WeakSet();const b=await p.loadPromise('index.pck',N,false,s);assert.equal(c.stock,1);assert.equal(c.direct,0);assert(s.has(b));assert.equal(SHA(b),digest);
+});
+for(const typ of ['short','over','body-error','empty','http-error'])entry('four-bounded-retries-no-partial-publish-'+typ,async()=>{
+ let tr=0;const {p,c}=inst(async()=>{tr++;if(typ==='http-error')return new Response(null,{status:500});if(typ==='short')return resp(small);if(typ==='over')return resp([view,small]);if(typ==='empty')return resp([]);
+ let j=0;return new Response(new ReadableStream({pull(k){if(j++===0)k.enqueue(small);else k.error(Error('aborted input'))}}),{headers:{'content-length':String(N)}})});
+ let n=0;await assert.rejects(()=>p.preload('index.pck','index.pck',N,{add(){n++}}));assert.equal(tr,4);assert.equal(n,0);assert.equal(p.preloadedFiles.length,0);assert.equal(c.direct,typ==='http-error'?0:4);
+});
+entry('first-abort-releases-then-success-publishes-once',async()=>{
+ let i=0,marks=0;const{p}=inst(async()=>++i===1?resp(small):resp(view));await p.preload('index.pck','index.pck',N,{add(b){marks++;assert.equal(SHA(b),digest)}});assert.equal(i,2);assert.equal(marks,1);assert.equal(p.preloadedFiles.length,1);
+});
+entry('observable-actual-read-progress-and-eof-mark-order',async()=>{
+ let ctrl;const r=new Response(new ReadableStream({start(c){ctrl=c}}),{headers:{'content-length':String(N)}});const{p}=inst(async()=>r);let marks=0;const obs=[];
+ p.setProgressFunc((n,t)=>obs.push([n,t]));const fut=p.loadPromise('index.pck',N,false,{add(){marks++}});await new Promise(r=>setImmediate(r));p.animateProgress();
+ ctrl.enqueue(view.subarray(0,128));await new Promise(r=>setImmediate(r));p.animateProgress();assert.equal(marks,0);ctrl.enqueue(view.subarray(128));ctrl.close();const b=await fut;p.animateProgress();assert.equal(SHA(b),digest);assert.deepEqual(obs,[[0,N],[128,N],[N,N]]);assert.equal(marks,1);
+});
+entry('external-buffers-and-subviews-never-adopted',async()=>{
+ const{p}=inst(()=>{throw Error('network')});const a=new Uint8Array(8),v=a.subarray(1,3);await p.preload(v,'external.bin',2);assert.equal(p.preloadedFiles[0].buffer,v);assert.equal(a.byteLength,8);
+});
+for(const [name,fn] of tests){await fn();global.gc?.();}return tests.length;
+}
+// Private exact-generation harness; synthetic module completion and real V8 wasm parsing.
+// Do not run against the live game or use real credentials/storage.
 async function errorForwardChecks(source) {
   const section=(from,to)=>{const a=source.indexOf(from),b=source.indexOf(to,a);assert(a>=0&&b>a,from);return source.slice(a,b)};
   const script=new vm.Script(section('const Preloader =','\n};')+'\n};\n'+section('const Engine = (function ()',"if (typeof window !== 'undefined')")+'\nEngine;');
@@ -114,4 +165,4 @@ async function instantiateCallbackChecks(source) {
   return cases.length+3;
 }
 
-module.exports={errorForwardChecks,instantiateCallbackChecks};
+module.exports={exactBodyChecks,errorForwardChecks,instantiateCallbackChecks};
