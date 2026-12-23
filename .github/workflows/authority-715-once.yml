@@ -1,0 +1,31 @@
+name: Isolated synthetic 52-authority proof (first slot only)
+on:
+  push:
+    branches: [main]
+    paths: ['.qualification/authority-715/direct.once']
+permissions: {}
+jobs:
+  probe:
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      github.event_name == 'push' && github.run_number == '1' && github.run_attempt == '1' &&
+      !github.event.created && !github.event.deleted && !github.event.forced
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Read parent only (never marker or PR code)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.before }}
+          persist-credentials: false
+          sparse-checkout: |
+            tools/qa/isolated-713
+            tools/qa/authority-715
+      - name: Authorize exactly this immutable synthetic-only input
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I -B -c "import sys,runpy;sys.path.insert(0,'tools/qa/authority-715');runpy.run_path('tools/qa/authority-715/host_proof.py',run_name='__main__')"
