@@ -1,0 +1,56 @@
+name: White Water native startup observations
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+    paths:
+      - .github/workflows/water-startup-geometry-evidence.yml
+      - tests/water_startup_evidence/**
+      - game/scripts/rendering/startup_image_owner.gd
+      - game/assets/cache/native_white_water_startup.tres
+permissions:
+  contents: read
+jobs:
+  water-native-x11:
+    name: White Water candidate X11 observations
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: stock
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: proposed
+      - name: Install existing pinned native toolchain and X11 software rendering
+        run: |
+          python3 stock/tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/water-native-tools"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 python3-pil
+      - name: Test the receipt reader with artificial data (not graphical evidence)
+        working-directory: proposed/tests/water_startup_evidence
+        run: PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -m unittest -v test_verify
+      - name: Produce independent candidate native observations
+        env:
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 proposed/tests/water_startup_evidence/run_native.py \
+            --stock stock --candidate proposed --head "$CANDIDATE_SHA" \
+            --godot "$RUNNER_TEMP/water-native-tools/godot" \
+            --toolchain "$RUNNER_TEMP/water-native-tools/godot-toolchain-receipt.json" \
+            --output "$RUNNER_TEMP/water-provider-review"
+      - name: Preserve candidate frames, identities and refusal logs
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: water-startup-${{ github.event.pull_request.head.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/water-provider-review/
+            ${{ runner.temp }}/water-native-tools/godot-toolchain-receipt.json
+          if-no-files-found: warn
+          retention-days: 7
