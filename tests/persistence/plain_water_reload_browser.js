@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const {installEngineLaunchHook} = require('../tooling/engine_launch_hook');
+const {watch: watchLoading} = require('../presentation/loading_visual_observer');
 const sha = value => crypto.createHash('sha256').update(value).digest('hex');
 const signedHash = '30a94941f29fe3b9b3707e812d195861fa43ea817cae800ee45c37abf0ed7f78';
 const legacyHash = '7abfd5202779b101ede4479fd4e4c54c5cc54f8aebdf0a4d3adfb5c25db5dd1a';
@@ -82,12 +83,14 @@ async function runWaterReload({browser, origin, vault, layout, output, manifest,
       assert(seeded.ok && seeded.durable && seeded.revision === 1);
       const initial = await authority(observer);
       assert.equal(initial.record.payload, payload);
-      const open = async expected => {
+      let restoredLoading;
+      const open = async (expected, captureRestored = false) => {
         const page = await ctx.newPage(); page.on('pageerror', () => errors.push('page error'));
         page.on('console', message => {if (message.text().includes('SCRIPT ERROR')) errors.push('game script error');});
         await page.addInitScript(installEngineLaunchHook, {
           args: ['--time-scale', '0', '--', '--skip-intro'], reportKey: '__waterReloadBrowser'
         });
+        if (captureRestored) restoredLoading = watchLoading({page,origin,output,route:'restored-save'});
         await page.goto(origin + '/index.html');
         await page.waitForFunction(() => !document.getElementById('status') &&
           globalThis.LittleLeafSaveLog?.snapshot().some(e => e.layer === 'controller' && e.event === 'read_accepted') &&
@@ -97,6 +100,7 @@ async function runWaterReload({browser, origin, vault, layout, output, manifest,
           boot: JSON.parse(__littleLeafVault.bootJson),
           engineLaunches: __waterReloadBrowser.launchCalls
         }));
+        restoredLoading?.finish();
         assert.equal(accepted.engineLaunches, 1);
         assert.deepEqual([accepted.read.source, accepted.read.revision, accepted.boot.profileId, accepted.boot.payload],
           ['authority', expected.revision, expected.profileId, expected.payload]);
@@ -131,11 +135,11 @@ async function runWaterReload({browser, origin, vault, layout, output, manifest,
       assert.deepEqual(custody(committed.record.payload, signed), oldEconomy);
       await first.page.close();
       assert.deepEqual(await authority(observer), committed);
-      const cold = await open(committed.record); assert.equal(cold.profile, first.profile);
+      const cold = await open(committed.record, signed); assert.equal(cold.profile, first.profile);
       const after = await cold.page.screenshot({path: path.join(output, 'water-' + label + '-cold.png')});
       assert(after.length > 32000, 'unpainted cold game capture');
       assert.deepEqual(outside, []); assert.deepEqual(errors, []);
-      report.push({label, before: sha(before), cold: sha(after), source_revision: seeded.revision,
+      report.push({label, before: sha(before), cold: sha(after), ...(restoredLoading?{restored_loading:restoredLoading.report}:{}), source_revision: seeded.revision,
         cold_revision: committed.record.revision, payload_sha256: sha(committed.record.payload)});
     } finally {await ctx.close();}
   }

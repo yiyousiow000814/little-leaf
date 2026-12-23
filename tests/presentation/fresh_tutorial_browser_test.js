@@ -169,7 +169,7 @@ try {
     assert.equal(command, 'git');
     return args[0] === 'rev-parse' ? commit : dirty ? ' M tests/presentation/fresh_tutorial_browser.js' : '';
   };
-  const sourceNames = ['tests/presentation/test_interactive_tutorial.gd', 'tests/run_integration_candidate.py', 'tests/presentation/fresh_tutorial_browser.js', 'tests/rendering/wall_compatibility_helpers.js', 'project.godot'];
+  const sourceNames = ['tests/presentation/test_interactive_tutorial.gd', 'tests/run_integration_candidate.py', 'tests/presentation/fresh_tutorial_browser.js', 'tests/presentation/loading_visual_observer.js', 'tests/rendering/wall_compatibility_helpers.js', 'project.godot'];
   const engineName = name => path.relative(root, sourcePath(root, name)).split(path.sep).join('/');
   const engine = {source_commit: commit, status: 'passed', source_sha256: Object.fromEntries(sourceNames.map(name => [engineName(name), hash(fs.readFileSync(sourcePath(root,name)))])),
     records: [{test: 'test_interactive_tutorial', exit_code: 0, failures: [], result_sha256: hash(JSON.stringify(receipt))}]};
@@ -193,6 +193,7 @@ try {
   write(e => {e.records.push(structuredClone(e.records[0]));}); assert.throws(verify);
   write(e => {e.records[0].failures.push('fixture failed');}); assert.throws(verify);
   write(e => {e.source_sha256['tests/presentation/fresh_tutorial_browser.js'] = 'd'.repeat(64);}); assert.throws(verify, /Exact tested harness/);
+  write(e => {e.source_sha256['tests/presentation/loading_visual_observer.js'] = 'd'.repeat(64);}); assert.throws(verify, /Exact tested harness/);
   write(e => {e.source_sha256[engineName('project.godot')] = 'e'.repeat(64);}); assert.throws(verify, /Production source passed/);
   write(() => {}, '<script>LittleLeafPlatform</script>'); assert.throws(verify, /Ordinary Web export/);
   write(); fs.appendFileSync(path.join(temp, 'index.html'), '!'); assert.throws(verify, /size/);
@@ -574,6 +575,54 @@ async function checkKeyboardDeadlines() {
   } finally {Object.assign(global, old);}
   console.log('Keyboard per-action durable state, stuck UI/ack and 190s upper bound passed');
 }
-checkStartupNavigation().then(checkKeyboardDeadlines).then(() => {
+
+// Browser-free capture contract; never write a screenshot into the artifact.
+async function checkLoadingObserver() {
+  const {watch,observe,match,validFrame}=require('./loading_visual_observer');
+  const {EventEmitter}=require('node:events');
+  const doc=global.document, win=global.window, top=global.top, loc=global.location;
+  let title='Loading game files…',detail='1.0 MiB of 2.0 MiB · Next: prepare artwork.',status={dataset:{mode:'progress'}},leaf=null;
+  try {
+    global.window=global.top={};global.location={hostname:'127.0.0.1',pathname:'/index.html',search:'',hash:''};
+    global.document={getElementById:id=>({status,'status-label':{textContent:title},'status-detail':{textContent:detail},'status-progress':{hasAttribute:()=>true,value:123,max:140}}[id]),querySelector:()=>leaf};
+    const before=observe();assert.deepEqual(before,{stage:'transfer',title,detail,progress:[123,140]});
+    assert(match(before,observe()));title='Preparing café artwork…';detail='1 of 2 groups ready · Next: open the café scene.';assert.equal(observe().stage,'artwork');assert(!match(before,observe()));
+    status.dataset.mode='notice';assert.equal(observe(),null);status.dataset.mode='progress';
+    detail='private profile';assert.equal(observe(),null);detail='Next: prepare artwork.';title='account@example.test';assert.equal(observe(),null);
+    global.location.search='?x';assert.equal(observe(),null);global.location.search='';
+    status=null;const w={tagName:'DIV',childElementCount:0,textContent:'Welcome to',style:{display:''}};
+    const tr={getAttribute:()=> 'true',childElementCount:0,textContent:'',style:{opacity:'.5'}};
+    leaf={style:{display:'',transform:'translate3d(1px,2px,0)',opacity:'1'},parentElement:{style:{visibility:'visible'},children:[w],querySelector:()=>tr}};
+    assert.deepEqual(observe(),{stage:'fade'});tr.style.opacity='1';assert.deepEqual(observe(),{stage:'welcome'});tr.style.opacity='0';w.style.display='none';assert.deepEqual(observe(),{stage:'flight'});
+    assert(!validFrame(Buffer.alloc(64)));
+    const directory=fs.mkdtempSync(path.join(os.tmpdir(),'ll-observer-'));
+    try {
+      let count=0,detach=0,snap=0,resolve;
+      const page=new EventEmitter(),origin='http://127.0.0.1:19200', frame={url:()=>origin+'/index.html'};
+      page.mainFrame=()=>frame;page.isClosed=()=>false;page.context=()=>({newCDPSession:async()=>({send:async()=>{count++;return {data:Buffer.from('invalid').toString('base64')};},detach:async()=>{detach++;}})});page.evaluate=async()=>{snap++;return before;};
+      const seen=watch({page,origin,output:directory,route:'fresh'});page.emit('framenavigated',{url:()=>origin+'/index.html'});assert(!count,'skip subframes');
+      page.emit('framenavigated',frame);await new Promise(r=>setImmediate(r));seen.finish();assert.equal(count,1);assert.equal(snap,2);assert.equal(detach,1);assert.deepEqual(fs.readdirSync(directory),[]);assert.equal(seen.report.not_captured.length,8);
+      const hold=watch({page,origin,output:directory,route:'restored-save'});page.evaluate=()=>new Promise(r=>{resolve=r});page.emit('framenavigated',frame);await new Promise(r=>setImmediate(r));hold.finish();resolve(before);await new Promise(r=>setImmediate(r));assert.equal(count,1,'no capture after teardown');assert.equal(hold.report.not_captured.length,5);
+      // Use an existing PNG only to test byte preservation, never as Loading evidence.
+      const png=fs.readFileSync(path.join(__dirname,'../fixtures/tutorial-ocr/arrival-frame.png'));assert(validFrame(png));
+      page.context=()=>({newCDPSession:async()=>({send:async()=>({data:png.toString('base64')}),detach:async()=>{}})});
+      for (const stable of [false,true]) {
+        let reads=0;page.evaluate=async()=>reads++===0 || stable?before:{stage:'scene'};
+        const capture=watch({page,origin,output:directory,route:'fresh'});page.emit('framenavigated',frame);
+        await new Promise(r=>setImmediate(r));capture.finish();
+        assert.equal(Boolean(capture.report.frames.transfer),stable);
+        if (stable) {
+          assert.deepEqual(fs.readFileSync(path.join(directory,'loading-fresh-transfer.png')),png);
+          assert.equal(capture.report.frames.transfer.sha256,hash(png));
+        } else assert.deepEqual(fs.readdirSync(directory),[]);
+      }
+      assert(match(before,{...before,detail:'1.1 MiB of 2.0 MiB · Next: prepare artwork.',progress:[124,140]}));
+      assert(!match(before,{stage:'files',title:'Loading game files…'}));
+      assert.throws(()=>watch({page,origin,output:directory,route:'private/path'}));
+    } finally {fs.rmSync(directory,{recursive:true,force:true});}
+  } finally {global.document=doc;global.window=win;global.top=top;global.location=loc;}
+}
+
+checkStartupNavigation().then(checkKeyboardDeadlines).then(checkLoadingObserver).then(() => {
   console.log('Fresh tutorial browser contract, source-binding and startup checks passed (browser runtime not exercised)');
 }).catch(error => {console.error(error); process.exitCode = 1;});

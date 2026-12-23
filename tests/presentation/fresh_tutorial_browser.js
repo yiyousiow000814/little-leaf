@@ -9,6 +9,7 @@ const path = require('node:path');
 const http = require('node:http');
 const cp = require('node:child_process');
 const {hash, canonical, verifyExport, normalizedText} = require('../rendering/wall_compatibility_helpers');
+const {watch: watchLoading} = require('./loading_visual_observer');
 const root = path.resolve(__dirname, '../..');
 const VIEWPORT = {width: 1360, height: 880};
 const SERVICE_MS = 220000, CUE_MS = 25000, SAVE_MS = 30000;
@@ -216,7 +217,7 @@ function validateBinding(web, resultFile, engineFile) {
   assert.deepEqual(record[0].failures, []);
   const resultBytes = fs.readFileSync(resultFile);
   assert.equal(record[0].result_sha256, hash(resultBytes), 'Coordinate receipt bound through engine aggregate and export');
-  for (const name of ['tests/presentation/test_interactive_tutorial.gd', 'tests/run_integration_candidate.py', 'tests/presentation/fresh_tutorial_browser.js', 'tests/rendering/wall_compatibility_helpers.js']) {
+  for (const name of ['tests/presentation/test_interactive_tutorial.gd', 'tests/run_integration_candidate.py', 'tests/presentation/fresh_tutorial_browser.js', 'tests/presentation/loading_visual_observer.js', 'tests/rendering/wall_compatibility_helpers.js']) {
     assert.equal(hash(fs.readFileSync(sourcePath(root,name))), engine.source_sha256[name], 'Exact tested harness source ' + name);
   }
   assert(Object.keys(manifest.production_sha256).length > 0);
@@ -390,6 +391,8 @@ async function main() {
     const context = await freshContext();
     started = Date.now(); budget = flowBudget(started);
     report.budget_ms = {service: SERVICE_MS, completion: COMPLETION_MS, overall: SERVICE_MS + COMPLETION_MS};
+    const opening = watchLoading({page,origin:url,output,route:'fresh'});
+    report.loading_visuals = opening.report;
     const stopStartup = observeStartup(page, url, report.startup = {});
     try {await navigateFreshGame(page, url + '/index.html'); report.startup.native_ready = true;}
     finally {stopStartup();}
@@ -543,11 +546,13 @@ async function main() {
     };
     // Wait for the unskipped intro and the ordinary first autosave while CLOSED.
     await visible('fresh-closed', ['Tap to open', 'Skip'], stage('open').guide);
+    opening.finish(); // Do not add any foreground wait or compete with the first click.
     initial = await waitState('first-closed-autosave', s => s.tutorial.step === 0);
     check(!initial.open && initial.served === 0 && initial.earned === 0 && initial.guests.length === 0 && initial.first_guest_pending, 'Fresh tutorial starts closed with no guests, orders or payment');
     await click('open');
     await visible('meet-team', [stage('staff').text], stage('staff').guide);
-    await waitState('opened', s => s.open && s.tutorial.step === 1);
+    const firstAccepted = await waitState('opened', s => s.open && s.tutorial.step === 1);
+    report.first_accepted_pointer_action = {action:'open',before_png:'fresh-closed.png',after_png:'meet-team.png',before_revision:initial.revision,after_revision:firstAccepted.revision,prior_step:0,acknowledged_step:1};
     await click('staff');
     await visible('staff-done', [stage('staff_done').text], stage('staff_done').guide);
     await waitState('staff-open', s => s.tutorial.step === 2);
