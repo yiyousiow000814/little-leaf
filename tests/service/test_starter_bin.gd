@@ -17,6 +17,23 @@ func run():
  var coins=model.coins
  check(not model.place("bin",3,6) and model.coins==coins,"unknown product rejected without charge")
  check(not model.save_data().has("included_bin_pending"),"no obsolete entitlement in new saves")
+ # A still-open older client can save its automatically deployed bin.
+ var legacy=model.save_data().duplicate(true)
+ legacy.items.append({"id":legacy.next_item_id,"kind":"bin","x":11,"z":7,"rot":0})
+ legacy.next_item_id+=1
+ legacy.included_bin_pending=false
+ var path="user://retired-furniture-import-719.json"
+ var file=FileAccess.open(path,FileAccess.WRITE)
+ file.store_string(JSON.stringify(legacy))
+ file.close()
+ var loaded=Model.new()
+ var ok=loaded.load_save(path)
+ DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+ check(ok,"import older client's save: "+loaded.last_error)
+ if ok:
+  var saved=loaded.save_data()
+  check(saved.items==model.save_data().items and saved.coins==coins,"only the retired item is discarded")
+  check(saved.next_item_id==legacy.next_item_id and not saved.has("included_bin_pending"),"keep identity sequence without obsolete entitlement")
  var atlas=preload("res://scripts/rendering/moving_art_atlas.gd").new()
  check(atlas.regions.keys()==["tree"],"only the living tree is baked")
  var game=Main.new();game.process_mode=Node.PROCESS_MODE_DISABLED;root.add_child(game)
