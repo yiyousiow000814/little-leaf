@@ -300,9 +300,9 @@
     takeSky();size();pin(x,y,s,sy);
     loading=document.getElementById('status-loading')?.cloneNode(true);
     if(loading){
-      // This is the first playable frame. Fade the completed bar along with the title.
+      // The welcome scene is visible. Preserve the fade without claiming the café accepts input.
       const bar=loading.querySelector('progress');
-      if(bar)bar.value=bar.max;
+      if(bar)bar.removeAttribute('value');
       loading.removeAttribute('id');loading.style.cssText='position:absolute;left:50%;transform:translateX(-50%);bottom:9%;width:min(70vw,320px);text-align:center';root.appendChild(loading);}
     playing=true;start=null;root.style.visibility='visible';tick();return true;
   }

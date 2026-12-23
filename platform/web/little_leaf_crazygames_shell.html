@@ -92,6 +92,16 @@ body {
 #status-progress::-webkit-progress-bar { background: #f6f3df; border-radius: 999px; }
 #status-progress::-webkit-progress-value { background: #708749; border-radius: 999px; }
 #status-progress::-moz-progress-bar { background: #708749; border-radius: 999px; }
+/* A moving glint shows activity, not a fictional percentage. The static track
+   works without animation, with reduced motion, and if the compositor stalls. */
+#status-loading { --loading-glint: #708749; }
+#status-detail { display:block; margin-top:5px; font:12px/1.3 system-ui; color:#504b38; min-height:1.3em; }
+#status-progress[hidden], #status-progress[hidden] ~ #status-detail { display:none; }
+.leaf-activity { display:none; height:10px; margin:-11px 1px 1px; border-radius:999px; overflow:hidden; position:relative; }
+#status-progress:not([value]):not([hidden]) + .leaf-activity {display:block;}
+.leaf-activity::after {position:absolute; content:''; left:0; top:0; width:25%; height:100%; background:var(--loading-glint); border-radius:999px; animation:leaf-loading-activity 1.45s ease-in-out infinite alternate;}
+@keyframes leaf-loading-activity { from {transform:translateX(0)} to {transform:translateX(300%)} }
+@media (prefers-reduced-motion: reduce) { .leaf-activity::after {animation:none;} }
 #status-notice {
 	display: none;
 	position: relative;
@@ -191,8 +201,9 @@ body {
 				<span id="status-brand-fallback" hidden>Little Leaf</span>
 			</div>
 			<div id="status-loading">
-				<p id="status-label" role="status" aria-live="polite">Loading…</p>
-				<progress id="status-progress" aria-label="Loading Little Leaf" max="100" value="0"></progress>
+				<p id="status-label" role="status" aria-live="polite">Opening Little Leaf…</p>
+				<progress id="status-progress" aria-label="Opening Little Leaf"></progress>
+				<span class="leaf-activity" aria-hidden="true"></span><span id="status-detail"></span>
 			</div>
 			<section id="status-notice" role="alert" aria-labelledby="status-error-title">
 				<h1 id="status-error-title">Little Leaf couldn’t open yet</h1>
@@ -226,14 +237,65 @@ body {
 	}
 	document.addEventListener('visibilitychange', watchForFrame);
 
-	// One fixed scale. Downloads, engine startup and atlas preparation may
-	// report out of order. Reserve the end for the first playable frame.
-	function advance(value) {
-		if (!finished) progress.value = Math.max(progress.value, value);
-	}
+const _present = (() => {
+    const label = document.getElementById('status-label'), info = document.getElementById('status-detail');
+    let phase = 0, bytes = 0, expected = 0, variableTotal = false, groups = 0, terminals = 0, sequence = 0;
+    const title = ['', 'Opening your café…', 'Loading game files…', 'Preparing café artwork…', 'Opening the café scene…'];
+    function enter(n) {
+      if (finished || n < phase) return false;
+      if (n !== phase) {
+        phase = n;
+        // Never overwrite sign-in/recovery issuer copy before it releases ownership.
+        label.textContent = title[n];
+        progress.removeAttribute('value'); progress.setAttribute('aria-label', title[n]);
+        info.textContent = ['', 'Next: game files and artwork.', 'Next: prepare artwork.', 'Next: open the café scene.', 'Waiting for the first scene to draw.'][n];
+      }
+      return true;
+    }
+    const amount = n => n < 1024 ? n+' B' : n < 1048576 ? (n/1024).toFixed(1)+' KiB' : (n/1048576).toFixed(1)+' MiB';
+    return Object.freeze({
+      open() { if (phase === 0 && !finished && label.textContent === 'Opening Little Leaf…') enter(1); },
+      files() { if (enter(2)) { /* Some hosts never supply a Content-Length. */ } },
+      bytes(current,total) {
+        if (!Number.isSafeInteger(current) || current < 0 || !enter(2)) return;
+        if (current < bytes) return; // late transfer notification
+        bytes = current;
+        if (!Number.isSafeInteger(total) || total <= 0 || current > total) {
+          if (expected) variableTotal = true;
+          progress.removeAttribute('value');
+          info.textContent = current ? amount(bytes) + ' received · Next: prepare artwork.' : 'Waiting for game files · Next: prepare artwork.'; return;
+        }
+        if (expected && expected !== total) variableTotal = true;
+        expected = total;
+        if (variableTotal) { progress.removeAttribute('value'); info.textContent = amount(bytes)+' received · Next: prepare artwork.'; }
+        else {
+          progress.max = total; progress.value = current;
+          info.textContent = amount(bytes)+' of '+amount(total)+' · Next: prepare artwork.';
+          progress.setAttribute('aria-label','Game file download, not total game loading');
+        }
+        if (bytes === total && !variableTotal) {
+          // A completed byte count is NOT engine, save or input readiness.
+          progress.removeAttribute('value'); info.textContent = 'Game file bytes received · Starting the game engine.';
+        }
+      },
+      art(ready,total,terminal,revision) {
+        if (finished || !Number.isSafeInteger(revision) || revision <= sequence || !Number.isInteger(ready) || !Number.isInteger(total) || !Number.isInteger(terminal) || total <= 0 || ready < 0 || ready > terminal || terminal > total) return;
+        sequence=revision; groups=ready; terminals=terminal;
+        // A newer observation can go from final draws back to warming. Keep the
+        // phase order but disclose the true current state rather than freeze at 100.
+        if (phase <= 3) enter(3);
+        if (terminal === total) {
+          enter(4); info.textContent=(terminal>ready?'Fallback artwork in use · ':'')+'Waiting for the first scene to draw.'; return;
+        }
+        info.textContent = (phase===4?'Rechecking artwork: ':'') + groups+' of '+total+' groups ready'+(terminals>groups?' · Fallback artwork in use.':' · Next: open the café scene.');
+      },
+      drawing() { enter(4); }
+    });
+  })();
+
 	function revealGame() {
 		if (finished || !engineReady || !frameReady) return;
-		advance(100);
+		// Only the first scene has drawn: this is not a playable-state claim.
 		finished = true;
 		stopWatching();
 		canvas.setAttribute('aria-busy', 'false');
@@ -259,25 +321,16 @@ body {
 	document.getElementById('status-retry').addEventListener('click', () => root.location.reload());
 	root.LittleLeafBoot = Object.freeze({
 		fail,
-		onProgress(current, total) {
-			if (Number.isFinite(current) && Number.isFinite(total) && total > 0 && current >= 0 && current <= total) {
-				advance(75 * (current / total));
-			}
-		},
-		artWarmup(ready, total) {
-			if (Number.isInteger(ready) && Number.isInteger(total) && total > 0 && ready >= 0 && ready <= total) {
-				advance(85 + 12 * (ready / total));
-			}
-		},
+    opening: _present.open, files: _present.files, onProgress: _present.bytes, artWarmup: _present.art,
 		engineReady() {
 			if (finished) return;
 			engineReady = true;
 			watchForFrame();
-			advance(85);
+			// Godot startup may resolve before or after art; do not infer art has started.
 			revealGame();
 		},
 		// Called once by main.gd after RenderingServer.frame_post_draw.
-		firstFrameReady() { frameReady = true; revealGame(); }
+		firstFrameReady() { _present.drawing(); frameReady = true; revealGame(); }
 	});
 })(window);
 		</script>
@@ -1259,12 +1312,13 @@ try {
 		}
 		return;
 	}
+	boot.opening();
 	window.__littleLeafVault.boot().then(result => {
 		if (!result.ok) throw new Error(result.error);
 		return window.__littleLeafPreferences.boot();
 	}).then(result => {
 		if (!result.ok) throw new Error(result.error);
-		return engine.startGame({ 'onProgress': boot.onProgress });
+		boot.files(); return engine.startGame({ 'onProgress': boot.onProgress });
 	}).then(boot.engineReady, boot.fail);
 }());
 		</script>
