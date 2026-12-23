@@ -334,6 +334,7 @@
 # including Mail claim/render/UI 17/75/149, Storage/UI 989/1620,
 # Toolbar Help 2348, Build wall UI 256 and layout reconciliation 1534.
 CURRENT_MAIN_SHA256 = "aa5b582f202dbd76e70efdac619f9c68d8abf18d3f15b5495d944730c787492f"
-ENGINE_TESTED_COMMIT = "60f281ebc71a735fe766a4f29e73e25e42faf691"
-ENGINE_RUN_URL = None
+# Local game source 60f281eb. First hosted run on the identical Main below.
+ENGINE_TESTED_COMMIT = "6958c8b889ef44fe1c9a0cb40fdebca08a8e2bd9"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/51320472038"
 LOCAL_RECEIPT_SHA256 = "d9331e82c13a7bcb5a18b790b2ec489a519813ee6c47379f33bf6274b2c2be16"
