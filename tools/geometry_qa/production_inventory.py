@@ -173,7 +173,7 @@ LIVE_BLOBS = {
     STAFF_RING: "827bf1061e58f4f66aab75e151dfa8ede96c06dd",
     WATER_CABINET_PRESET: "f87d072d23c0d2993a47e567eab6c0ce48b8e325",
     MENU: "ffd2ba9014ae0ce2d46836f29b32dd060b061d2a",
-    START: "0ad55818306648f568b501f67c93009636cff84c",
+    START: "b406be62d2d7e775d4c3841ed318a8a15e044e5f",
     DINING_HIT: "7eb735a422b5789ae020ecf3e333850bf2f4ecf5",
     RENDERING + "asset_cafe.gd": "5849fba18dc565ed293fbf7d2f8ae5869270275f",
     RENDERING + "asset_frames.gd": "c6757a76500f5532d5afe0aa4d4bc1bdd93b32aa",
@@ -185,11 +185,11 @@ LIVE_BLOBS = {
     MOTION: "b5adc8fc3b5cf8b9dbbc1d883b8ff8d144f4514f",
     RIG: "98ada7ee4305f54780d40cd97d9db5262fbcc844",
     RENDERING + "cleaning_tool_pose.gd": "ab1358e16bfefd0f34004ddc5d0f3e5e6d954d38",
-    COOKING: "b2d7fdfcf7da6961872f02ca6d2ad686d78ffd9f",
+    COOKING: "0b43f0136ad238de03e41f4c7f368a538d0c3e42",
     DINING: "4fba42665195b9ba3212fbd030b2a86229369ca1",
     ATLAS: "9ab5e4e6a26b42c953fe38fb88b80b4601b97665",
-    VIEW: "41075b58a36c99b4d5adaf2736f4b8d3322cc92c",
-    FURNITURE: "1e31e9fb648c13717c805edbc00ec15c5b4b0333",
+    VIEW: "2e94749e056834c66a976dd6f09272fc303e5fb5",
+    FURNITURE: "724e200281381f181b95fc9467027076bb472b21",
     GROUND: "d89bbc39757b5e13e977b7cbc2ca2efbaa8c5900",
     OPENINGS: "20228e8b85b5d810f52b0d535d4339cc08d3b8da",
     HD: "98e8d5a8b75177860f7c793a0925b21e83144eaa",
@@ -218,19 +218,19 @@ LIVE_PATH_FINGERPRINT = "df32077d9cb355ff39a5c2d5bfe2522e92e473754a62f7bd9c0cdd6
 # #707. Willow geometry stays on the reviewed current cohort; the loader
 # are part of this source closure, including when the option is disabled.
 BOOT_INPUTS = {
-    "game/project.godot": "c61bc243e26f651a7e36b0fed9d22f2ccebd1de7",
+    "game/project.godot": "484bf6b723d743c53b88f5a388b6b4394f8b0774",
     RENDERING + "prepared_traffic_frames.gd": "7be0c81d8f0181fd5dd2564d808468141001dac3",
     RENDERING + "startup_image_job.gd": "bfec74772c4d7c3470155aa894435ec9522c2ed8",
     RENDERING + "startup_image_owner.gd": "63983b588c644bbdd43e04b0f1c1b27389a0ce9b",
     RENDERING + "stove_part_reader.gd": "4712ac2f7410cc7e4799adbb54688b2444e60e88",
 }
 BOOT_LIVE_BLOBS = LIVE_BLOBS | BOOT_INPUTS | {
-    RENDERING + "cafe_background_cache.gd": "eacd2082ae0848c459d53c378503e8fa8459df9d",
+    RENDERING + "cafe_background_cache.gd": "4eb54e43f1a8ebc083e6e976bfd039c7a2b14cae",
     RENDERING + "cafe_shape_2d.gd": "953c5ac23fa0dcada5fdfae09d5525f24cd950d2",
     RENDERING + "willow_road.gd": "47c533118fc47e293c1278f8a8c2798719cc32b0",
     RENDERING + "coach_turn.gd": "3e03ebf3d2ea18ce2202f60290e852f26656c1bd",
     RENDERING + "coach_path.gd": "59011d711388c84b79373d718517306ffada0ff0",
-    RENDERING + "asset_cafe.gd": "83d9936c7246a665233220f5f977ca064b21d283",
+    RENDERING + "asset_cafe.gd": "8d3d3d62f7a1e32dd264960df0c8f3860f929386",
     STOVE: "21b89f52a7ba7570a45420e53a65b289dfa0e0a7",
 }
 BOOT_PATH_FINGERPRINT = "b34efac33d83308f6b7c78df2e49f09757e7981ca5076ce95686691f265c948a"
@@ -816,11 +816,11 @@ def _add_variants(texts, issues, register, *, dirty_verified=False, cue_verified
         else:
             issues.append(f"{FLOOR}: floor spill producer or painter did not match")
 
-    # The pan-food draw helper exists in source, but the current stove
-    # painter hides it while the pot is covered. The plated meal is the
-    # active food family. Flag a change to this rendering boundary.
+    # Current stoves have no pan-food painter. Archived sources may have
+    # the inert stub. Keep an alert if an actual painter returns.
     covered_path = _procedure(texts.get(VIEW, ""), "_stove_food")
-    if COOKING in texts and "pass" not in covered_path:
+    body = [line.partition("#")[0].strip() for line in covered_path.splitlines()[1:]]
+    if COOKING in texts and any(line and line != "pass" for line in body):
         issues.append(f"{VIEW}::_stove_food: review whether the dormant pan food is now a world asset")
 
     if TRAFFIC in texts and NEIGHBORHOOD in texts:

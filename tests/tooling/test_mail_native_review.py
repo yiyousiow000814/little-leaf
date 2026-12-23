@@ -81,7 +81,7 @@ class MailNativeReviewTests(unittest.TestCase):
             "platform/web/little_leaf_vault.js": "2b533c0d3877a232bf6c659e22898f3016163cca24871955a7e1f1ad6233b132",
             "platform/web/little_leaf_crazygames_shell.html": "191adf17d46687554355c7e1f97e976cf67c308a2632fb855f8cfd7972ba0c9b",
             "platform/web/little_leaf_shell.html": "06e88b420bafe00ab9497d4c7739cf9ddd25d77664827a0c8bba073358bfb129",
-            "game/scripts/ui/cafe_compact_ui.gd": "667cd20a31d5c37e20a915d2064e65e70f63c9d11cb5c04ab55c62fd86484af7",
+            "game/scripts/ui/cafe_compact_ui.gd": "273f53c5fbfea07ed45b24a0a9aeb4766b37e01ca54b6413ce59d17d35abfce5",
             "game/scripts/ui/cafe_support_mail.gd": "ad190cc53268240210dcb881d82b7877889d594470caf3a38d3f16cfd35c4a1a",
             # #697 retired counter removed from grants, preview still gated. Mail UI 149.
             review.FIXTURE: "55ef33fceada9021f33881e046a056c08ab7a66fa8aea252ed2561874ff27da7",
