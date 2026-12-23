@@ -20,7 +20,7 @@ function harness(html, options = {}) {
   const scripts = Array.from(html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g), m => m[1]);
   const presentation = scripts.find(s => s.includes('/* Little Leaf boot presentation only.'));
   const startup = scripts.find(s => s.includes('const GODOT_CONFIG = $GODOT_CONFIG;'));
-  const ids = ['status', 'status-label', 'status-detail', 'status-progress', 'status-splash', 'status-brand-fallback', 'canvas', 'status-error', 'status-retry'];
+  const ids = ['status', 'status-loading', 'status-label', 'status-detail', 'status-progress', 'status-splash', 'status-brand-fallback', 'canvas', 'status-error', 'status-retry'];
   const dom = Object.fromEntries(ids.map(id => [id, element(id)]));
   Object.assign(dom['status-progress'], {max: 1});
   dom['status-label'].textContent = 'Opening Little Leaf…';
@@ -59,6 +59,7 @@ function harness(html, options = {}) {
       check(!('value' in h.dom['status-progress']) && h.dom['status-label'].textContent === 'Opening the café scene…', 'simultaneous atlas readiness does not finish loading');
       if (frameFirst) h.boot.firstFrameReady(); else {h.game.resolve(); await flush();}
       check(!h.dom.status.removals, 'one readiness event cannot uncover engine splash');
+      check(h.dom['status-loading'].hidden===frameFirst, 'only a real first draw ends the cluster before reveal; engine-ready alone cannot');
       if (frameFirst) {h.game.resolve(); await flush();} else h.boot.firstFrameReady();
       check(!('value' in h.dom['status-progress']) && h.dom.status.removals === 1 && h.dom.canvas.attrs['aria-busy'] === 'false', 'both readiness orders reveal first rendered game');
       h.boot.firstFrameReady(); h.boot.engineReady(); h.boot.fail('late');
@@ -77,11 +78,14 @@ function harness(html, options = {}) {
       h.boot.onProgress(120,300);check(!('value' in bar) && detail() === '120 B received','growing total no longer qualified for a percent');
       h.boot.onProgress(130,0);check(!('value' in bar) && detail() === '130 B received','unknown total remains indeterminate');
       h.boot.artWarmup(5,2,2,1);check(h.dom['status-label'].textContent==='Loading game files…','bad group counts ignored');
-      h.boot.artWarmup(1,2,1,1);check(detail() === '1 of 2 groups ready','only ready art is counted');
+      h.boot.artWarmup(1,2,1,1);check(detail() === '1 of 2 groups ready' && bar.value===1 && bar.max===2 && bar.attrs['aria-label']==='Artwork groups ready, not total game loading','partial progress measures ready groups, not all loading');
       h.boot.artWarmup(1,3,2,2);check(detail() === '1 of 3 groups ready · Fallback artwork in use.', 'partial fallback remains explicit');
       h.boot.artWarmup(1,2,2,3);h.boot.engineReady();h.boot.onProgress(200,200);
       check(detail() === 'Fallback artwork in use · Waiting for the first scene to draw.', 'terminal fallback remains explicit');
-      check(!('value' in bar) && h.dom['status-label'].textContent==='Opening the café scene…' && !h.dom.status.removals,'terminal art including fallback waits for rendered entry');
+      check(!('value' in bar) && bar.dataset.stage==='scene' && h.dom['status-label'].textContent==='Opening the café scene…' && !h.dom.status.removals,'scene waits with text, not a fictional bar');
+      h.boot.artWarmup(1,3,1,4);h.boot.artWarmup(0,4,0,3);h.boot.onProgress(490,500);
+      check(bar.dataset.stage==='artwork' && bar.value===1 && bar.max===3 && h.dom['status-label'].textContent==='Preparing café artwork…' && detail()==='Rechecking artwork: 1 of 3 groups ready','newer art recheck resumes real progress and rejects late observations');
+      h.boot.artWarmup(3,3,3,5);check(bar.dataset.stage==='scene' && !('value' in bar) && detail()==='Waiting for the first scene to draw.','recovered art ends without an empty visual track');
       h.dom['status-splash'].listeners.error(); check(h.dom['status-splash'].hidden && !h.dom['status-brand-fallback'].hidden, 'failed logo retains Little Leaf text');
       h.boot.fail('<b>literal error</b>'); h.boot.engineReady(); h.boot.firstFrameReady();
       check(!h.dom.status.removals && h.dom.status.dataset.mode === 'notice', 'error cannot be hidden by late readiness');
@@ -91,11 +95,20 @@ function harness(html, options = {}) {
     {
       const h = harness(html);
       h.start(); await flush();
-      const bytes = mib => Math.round(mib * 1024 * 1024);
-      h.engine.options.onProgress(bytes(28.2), bytes(854.7));
-      check(h.dom['status-label'].textContent === 'Loading game files…' && h.dom['status-detail'].textContent === '28.2 MiB of 854.7 MiB', 'current download matches the player-facing report');
-      h.engine.options.onProgress(bytes(854.7), bytes(854.7));
-      check(h.dom['status-detail'].textContent === '854.7 MiB received' && !('value' in h.dom['status-progress']) && !h.dom.status.removals, 'received bytes do not assert engine readiness');
+      const total = 896226082, bar = h.dom['status-progress'];
+      for (const [count, expected] of [[999, '999 B'], [1000, '1.0 KB'], [1500, '1.5 KB'], [1e6, '1.0 MB'], [29569843, '29.6 MB']]) {
+        h.engine.options.onProgress(count, total);
+        check(h.dom['status-detail'].textContent === expected+' of 896.2 MB' && bar.value === count && bar.max === total, 'decimal size uses exact callback bytes');
+      }
+      check(h.dom['status-label'].textContent === 'Loading game files…' && h.dom['status-detail'].textContent === '29.6 MB of 896.2 MB', 'current download matches the player-facing report');
+      h.engine.options.onProgress(total, total);
+      check(h.dom['status-detail'].textContent === '896.2 MB of 896.2 MB' && h.dom['status-label'].textContent==='Game files received' && bar.value===total && bar.max===total && !h.dom.status.removals, 'confirmed byte stage stays full without asserting engine readiness');
+      h.engine.options.onProgress(total,total);h.engine.options.onProgress(total,0);h.engine.options.onProgress(total-1,total);
+      check(bar.value===total && bar.max===total && !h.dom['status-loading'].hidden,'duplicate and stale callbacks preserve confirmed completion until the actual handoff');
+      h.engine.options.onProgress(1e9,0);
+      check(h.dom['status-detail'].textContent === '1.0 GB received' && h.dom['status-label'].textContent==='Loading game files…' && !('value' in bar), 'unreported total has no percentage');
+      h.engine.options.onProgress(1250000000,2e9);
+      check(h.dom['status-detail'].textContent === '1.3 GB received' && !('value' in bar), 'changing total still shows received decimal units only');
       h.boot.engineReady();
       check(h.timers.size === 1 && [...h.timers.values()][0].ms === 45000, 'stalled first frame has diagnostic, not a timed reveal');
       h.document.visibilityState = 'hidden'; h.document.listeners.visibilitychange(); check(h.timers.size === 0, 'hidden tab does not time out');
@@ -112,34 +125,36 @@ function harness(html, options = {}) {
       else check(h.events.includes('engine'), 'ordinary Web retains in-game recovery for bad ' + which);
     }
   }
-  // Execute the production handoff method, including the no-track cases.
-  // These are synthetic DOM/layout checks, not recorded browser pixels.
+  // Execute the shipped begin/tick callbacks with an instrumented DOM. No pixel claim.
   const entry=fs.readFileSync(path.join(root,'platform/web/leaf/entry.js'),'utf8');
   const begin=entry.slice(entry.indexOf('  function begin('),entry.indexOf('  function stop()'));
-  for(const type of ['shown','missing','hidden','zero','not-ready']){
-    const made=[],events=[];let reads=0;
-    const box={width:type==='zero'?0:320,height:12,bottom:610};
-    const bar={hidden:type==='hidden',getBoundingClientRect(){reads++;events.push('measure');return box;}};
-    const rootNode={style:{}};
-    const scene={ready:type!=='not-ready',innerHeight:700,root:rootNode,loading:null,playing:false,start:0,
-      document:{getElementById(id){check(id==='status-progress','fade never clones a live status subtree');return type==='missing'?null:bar;}},
-      takeSky(){events.push('sky');},size(){events.push('size');},pin(){events.push('pin');},
-      node(parent,tag,css){check(parent===rootNode && tag==='div','fade has no progress or status semantics');const n={css,attrs:{},setAttribute(k,v){this.attrs[k]=v;}};made.push(n);return n;},
-      tick(){events.push('tick');}};
-    vm.runInNewContext(begin+'; result=begin(0,0,1,1);',scene);
-    check(!!scene.result===(type!=='not-ready'),'same ready gate');
-    check(made.length===(type==='shown'?1:0),'create at most one visible decorative track');
-    check(reads===(['shown','zero'].includes(type)?1:0),'measure at most once, before any handoff writes');
-    if(type==='not-ready'){check(events.length===0,'not-ready does not touch flight');continue;}
-    check(events.filter(e=>e!=='measure').join(',')==='sky,size,pin,tick' && (!reads||events[0]==='measure') && scene.start===null && scene.playing,'original sky and leaf clock order');
-    if(made.length){
-      const n=made[0];check(n.className==='leaf-loading-fade-track' && JSON.stringify(n.attrs)==='{"aria-hidden":"true"}' && !n.textContent,'no duplicate ID, live announcement, or stale waiting message');
-      check(n.css.includes('bottom:calc(9% + 27px)') && n.css.includes('height:12px') && n.css.includes('width:min(70vw,320px)'),'fade retains original track bounds and responsive width');
+  const tick=entry.slice(entry.indexOf('  function tick('),entry.indexOf('  function pin('));
+  const smooth=entry.slice(entry.indexOf('  const smooth ='),entry.indexOf('  const lerp ='));
+  for(const [innerWidth,innerHeight] of [[1360,880],[390,844],[844,390]]){
+    for(const type of ['shown','missing','hidden','not-ready']){
+      const events=[],cluster={get hidden(){return this._hidden;},set hidden(value){this._hidden=value;events.push('hide');},_hidden:type==='hidden'};
+      const scene={ready:type!=='not-ready',innerWidth,innerHeight,playing:false,start:0,root:{style:{}},
+        document:{getElementById(id){check(id==='status-loading','handoff touches the whole cluster, never the track');return type==='missing'?null:cluster;}},
+        takeSky(){events.push('sky');},size(){events.push('size');},pin(){events.push('pin');},tick(){events.push('tick');}};
+      vm.runInNewContext(begin+'; result=begin(0,0,1,1);',scene);
+      check(!!scene.result===(type!=='not-ready'),'same ready gate');
+      if(type==='not-ready'){check(!events.length && !cluster.hidden,'unready intro cannot hide loading');continue;}
+      check(events.join(',')===(type==='missing'?'sky,size,pin,tick':'hide,sky,size,pin,tick') && scene.playing && scene.start===null,'cluster retired before first intro paint without a layout read or clone');
     }
+    const style={};let paints=0;
+    const scene={playing:true,start:null,raf:0,blended:false,innerWidth,innerHeight,h:innerHeight,boot:{isConnected:false},title:{style:{}},welcome:{style:{}},sky:{style:{}},layer:null,game:{style},renderer:null,
+      presentBlend:()=>false,scenery(){},flight(){paints++;},requestAnimationFrame:()=>1};
+    vm.runInNewContext(smooth+tick+';tick(0);tick(1460);tick(2010);',scene);
+    check(Math.abs(scene.welcome.style.opacity-.5)<1e-6 && scene.title.style.opacity===scene.welcome.style.opacity && paints===3,'actual title fade midpoint: no track is needed');
+    vm.runInNewContext('tick(2561);',scene);
+    check(scene.welcome.style.display==='none' && scene.title.style.display==='none' && paints===4,'leaf flight continues after original title fade');
   }
+  check(!entry.includes('leaf-loading-fade-track'),'intro cannot recreate a ghost track');
   for(const name of ['little_leaf_shell.html','little_leaf_crazygames_shell.html']){
     const html=fs.readFileSync(path.join(root,'platform/web',name),'utf8');
-    check(html.includes('#status-progress, .leaf-loading-fade-track {') && !html.includes('.leaf-loading-fade-track::after'),'static decorative track uses the same border/surface, with no activity glint');
+    check(html.includes('#status-loading[hidden], #status-progress[data-stage="scene"] { display: none; }') &&
+      html.includes(':not([data-stage="scene"]) + .leaf-activity') && !html.includes('leaf-loading-fade-track'),
+      'cluster, parent and indeterminate glint have no leftover track in scene or intro');
   }
   const project = fs.readFileSync(path.join(root, 'game/project.godot'), 'utf8');
   check(project.includes('boot_splash/image="res://assets/branding/little_leaf_approved_v3.png"'), 'native/export use approved source PNG');
