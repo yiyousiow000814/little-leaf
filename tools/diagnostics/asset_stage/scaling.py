@@ -53,7 +53,7 @@ def run(stage, output, engine, repeats):
             work=output/str(index)/case
             work.mkdir(parents=True)
             profile=str(work.resolve()/"profile")
-            env=dict(os.environ, LEAF_SCALE=case, LEAF_ROUTES="1", LEAF_ROUTE_REPLAY="0",
+            env=dict(os.environ, LEAF_SCALE=case, LEAF_ROUTE_REPLAY="0",
                      PERF_SCENE="sheets_native_planes_WM", PERF_OUTPUT=str(work.resolve()))
             for key in ("HOME","APPDATA","LOCALAPPDATA","XDG_CONFIG_HOME","XDG_DATA_HOME","XDG_CACHE_HOME"):
                 env[key]=profile

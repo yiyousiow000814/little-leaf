@@ -2077,19 +2077,16 @@ func _index_service_stations():
 func _service_station(kind: String, from: Vector2i, staff_index: int) -> Dictionary:
 	# Only assignment adds owners monotonically. Completion and cleanup
 	# outside that window still consult live targets.
-	if _offers!=null and _sweep!=null:
-		if _sweep.stations.is_empty():_index_service_stations()
-		for item in _sweep.stations.get(kind,[]):
-			if not _sweep.busy(item.id,staff_index) and _service_cell(item,from)!=Vector2i(-1,-1):return item
-		return {}
-	var occupied={}
-	var scanned=false
-	for item in model.items:
-		if model.service_kind(item.kind)!=kind:continue
-		if not scanned:
-			occupied=_occupied_service_station_ids(staff_index)
-			scanned=true
-		if not occupied.has(int(item.id)) and _service_cell(item,from)!=Vector2i(-1,-1):return item
+	var assigning=_offers!=null and _sweep!=null
+	if assigning and _sweep.stations.is_empty():_index_service_stations()
+	var candidates:Array=_sweep.stations.get(kind,[]) if assigning else model.items
+	var occupied:Variant=null
+	for item in candidates:
+		if not assigning:
+			if model.service_kind(item.kind)!=kind:continue
+			if occupied==null:occupied=_occupied_service_station_ids(staff_index)
+		var busy=_sweep.busy(item.id,staff_index) if assigning else occupied.has(int(item.id))
+		if not busy and _service_cell(item,from)!=Vector2i(-1,-1):return item
 	return {}
 
 func _mark_blocked_job(staff: Dictionary, guest: Dictionary, kind: String, order_layout:Dictionary={}):
@@ -2290,14 +2287,11 @@ func _assign_service_job(staff: Dictionary, index: int):
 			if _layout_guest_held(int(guest.id)) or bool(guest.get("withdrawn",false)):continue
 			if bool(guest.get("meal_abandoned",false)) and kind!="cleanup":continue
 			var record=service_guests[int(guest.id)]
-			var phase=str(guest.phase)
-			if kind=="take_payment" and not model.checkout_ready(guest,int(guest.get("checkout_register_id",-1))):continue
-			if kind=="order" and (phase!="ordering" or record.order_done or model.waiting_for_table_cleanup(guest)): continue
-			if kind=="cook" and (phase!="cooking" or record.meal_ready): continue
-			if kind=="brew" and (phase!="drinking" or record.drink_ready): continue
-			if kind=="deliver_meal" and (phase!="cooking" or not record.meal_ready or record.meal_done or record.plate_owner !="station"): continue
-			if kind=="deliver_drink" and (phase!="drinking" or not record.drink_ready or record.drink_done): continue
-			if kind=="cleanup" and (not _cleanup_ready(guest,staff.role=="waiter") or record.cleanup_done or _cleanup_role_step(record,str(staff.role))>=SERVICE_STEPS.cleanup.size()): continue
+			if kind=="take_payment":
+				if not model.checkout_ready(guest,int(guest.get("checkout_register_id",-1))):continue
+			elif _offer_kind(guest,record)!=kind:continue
+			if kind=="order" and model.waiting_for_table_cleanup(guest):continue
+			if kind=="cleanup" and (not _cleanup_ready(guest,staff.role=="waiter") or _cleanup_role_step(record,str(staff.role))>=SERVICE_STEPS.cleanup.size()): continue
 			var task_state={"job_kind":kind,"job_guest_id":int(guest.id),"job_token":int(record.token),"job_step":_cleanup_role_step(record,str(staff.role)) if kind=="cleanup" else 0}
 			if _task_owned(WorkClaims.task(task_state),index):
 				if serial and cursor==ordinal:
@@ -2971,13 +2965,14 @@ func _planned_face(index:int, staff:Dictionary, target:Dictionary, from:Vector2i
 
 
 func _animate_staff(delta: float, guests_synced:bool=false):
+	var own_scope=model.active_routes==null
+	if own_scope:model.begin_routing()
 	if not guests_synced:_sync_service_guests()
 	_refresh_idle_homes()
-	if model.active_routes!=null:
-		_sweep=StaffSweep.new()
-		_prepare_work_plans()
-		for index in staff_states.size():_sweep.index_staff(index,staff_states[index])
-		for record in service_guests.values():_sweep.add_custody(record)
+	_sweep=StaffSweep.new()
+	_prepare_work_plans()
+	for index in staff_states.size():_sweep.index_staff(index,staff_states[index])
+	for record in service_guests.values():_sweep.add_custody(record)
 	for staff in staff_states:
 		if _layout_staff_held(staff):continue
 		if staff.has("stove_exit"):_step_from_stove(staff,delta)
@@ -3001,10 +2996,10 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 			var from=Vector2i(floori(staff.pos.x),floori(staff.pos.y))
 			if str(record.trash_owner)!="staff" and floor_tasks.destination_for_record(record,staff,from,[])==Vector2i(-1,-1):_clear_service_job(staff)
 		elif staff.job_kind=="take_payment" and bool(service_guests[int(staff.job_guest_id)].guest.paid):_clear_service_job(staff)
-	if _sweep!=null:_sweep.releasing=false
+	_sweep.releasing=false
 	for index in staff_states.size():
 		if staff_states[index].job_kind!="" or staff_states[index].has("stove_exit"):continue
-		if _offers==null and model.active_routes!=null:
+		if _offers==null:
 			for peer in staff_states.size():_index_assignment(peer)
 			_offers=_service_offers()
 			_collect_demand()
@@ -3288,6 +3283,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 	# The whole frame's real cooking and table contacts win ties at the deadline.
 	_sweep=null
 	if delta>0.0 and (not guests_synced or _check_deadlines):_resolve_meal_deadlines()
+	if own_scope:model.end_routing()
 
 func _capture():
 	if not "--capture-diagnostics" in OS.get_cmdline_user_args() or DisplayServer.get_name()=="headless" or "--visual-qa" in OS.get_cmdline_user_args(): return

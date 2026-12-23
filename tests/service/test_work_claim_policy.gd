@@ -5,17 +5,17 @@ class CheckoutSweep extends "res://scripts/main.gd":
  var admitted_index=-1
  var admitted_turn=false
  var peer_checked=false
- var peer_route_warmed=false
+ var peer_route_checked=false
  func _service_destination(staff:Dictionary,item:Dictionary,from:Vector2i,claimed=[],front_claims:Dictionary={})->Vector2i:
   if admitted_index>=0 and is_same(staff,staff_states[admitted_index]):admitted_turn=true
   return super._service_destination(staff,item,from,claimed,front_claims)
  func _staff_work_claim(staff:Dictionary,cell:Vector2i,frame_claims:Dictionary={},known_index:int=-1)->Dictionary:
   var probing=admitted_index>=0 and known_index==admitted_index and not admitted_turn
-  var had_route=staff.get("work_route_lengths",{}).has(cell) if probing else false
+  var reads=model.active_routes.staff.reads if probing else 0
   var claim=super._staff_work_claim(staff,cell,frame_claims,known_index)
   if probing and not claim.is_empty():
    peer_checked=true
-   if not had_route and staff.get("work_route_lengths",{}).has(cell):peer_route_warmed=true
+   peer_route_checked=model.active_routes.staff.reads>reads
   return claim
 class IdleTraceModel extends "res://scripts/core/cafe_model.gd":
  var route_searches=0
@@ -401,7 +401,7 @@ func late_checkout_peer_admission():
  check(settlement[0]==1 and bool(guest.paid),"payment really emits synchronously once during the first worker's turn")
  check(g.admitted_index>1,"checkout listener assigns actual eligible floor work to a previously idle later worker")
  check(g.peer_checked,"later stove gate observes the new live peer before that peer takes its turn")
- check(g.peer_route_warmed,"same-step late contact preserves the newly admitted peer’s route memo write")
+ check(g.peer_route_checked,"same-step late contact looks up the newly admitted peer on the resumed staff graph")
  check(g.admitted_turn and chef.job_elapsed>.1,"both the chef and the admitted cleaner still get their original turns")
  release(g)
 

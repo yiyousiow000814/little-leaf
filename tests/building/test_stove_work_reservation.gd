@@ -16,7 +16,6 @@ func check_station_routes():
   var m=fresh()
   var item={"id":42,"kind":kind,"x":5,"z":4,"rot":0}
   m.items.append(item)
-  m.routing_enabled=true
   for rot in 4:
    item.rot=rot
    var work=m.station_work_tile(item)
@@ -58,7 +57,7 @@ func run():
   var work=edge.stove_work_tile(stove)
   check(edge.workface_accessible(stove) and not edge.can_place("plant",work.x,work.y),"edge work tile usable and reserved r"+str(rot))
   check(edge._sale_station_usable_in(stove,edge.items,edge._sale_reachable_in(edge.items)),"can open with edge stove r"+str(rot))
-  edge.routing_enabled=true;edge.begin_routing()
+  edge.begin_routing()
   check(not edge.active_routes.staff.route(edge.ENTRY_LANDING,work).is_empty(),"chef can reach the reserved tile r"+str(rot))
   check(not edge.stove_pickup_cells(stove).is_empty() and work not in edge.stove_pickup_cells(stove),"separate waiter pickup r"+str(rot))
   check(not edge.staff_floor_owned(Vector2i(0,6)),"unrelated guest lane stays reserved")

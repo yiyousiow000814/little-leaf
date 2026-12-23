@@ -742,7 +742,6 @@ func run():
  if job in ["V","Z"]:stage_hide=OS.get_environment("LEAF_ISOLATE")
  if job in ["bake","Z","M","P","U","E","V"]:
   seed(13017)
-  ProjectSettings.set_setting("little_leaf/navigation/precomputed",OS.get_environment("LEAF_ROUTES")=="1")
   if "planes" in flags:
    require(job in ["M","Z"],"Expected the live artist")
    if "sheets" in flags:
@@ -963,7 +962,7 @@ func run():
  print("FINISH ",tick)
  report["data"]=data
  report["presentation_us"]=phase_samples
- if game and game.model.routing_enabled:
+ if game:
   var routes=game.model.installed_routes
   require(routes!=null,"Routing requested without an active service tick")
   if routes!=null:

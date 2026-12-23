@@ -586,10 +586,9 @@ class LayoutRoutes:
 	func prepare(m):
 		checks+=1
 		var state=[m.items,m.owned_parcels,m.built_walls,m.wall_attachments,m.width,m.depth]
-		if state==layout and not m._navigation_signature.is_empty():return
+		if state==layout and staff!=null and is_same(staff,m._walk_tables.get("staff")) and not m._navigation_signature.is_empty():return
 		var began=Time.get_ticks_usec()
 		layout=state.duplicate(true)
-		m._navigation_signature=[]
 		solids=m.navigation_cells().duplicate()
 		var edges=WallReachability.blocked_grid_edges(m.built_walls,m.wall_attachments)
 		var supports={}
@@ -599,13 +598,13 @@ class LayoutRoutes:
 			topology=next
 			topology_revision+=1
 			builds+=1
-			staff=RouteTable.new()
-			staff.build(m,solids,true)
-			service=RouteTable.new()
-			service.build(m,solids,false)
-			guest=service.guest_view()
+			staff=m.walk_table("staff")
+			service=m.walk_table("service")
+			guest=m.walk_table("guest")
 			bytes=4*(staff.words.size()+service.words.size())
 			reachable=m._wall_reachable_from_cells(solids,m.owned_parcels,edges)
+		# Reuse this pair even after a cancelled edit or a non-geometry revision.
+		m._walk_tables={"staff":staff,"service":service,"guest":guest}
 		entries=m.boundary_entries()
 		faces.clear()
 		stove_pickup_faces.clear()
@@ -631,7 +630,6 @@ class LayoutRoutes:
 			if m.service_kind(item.kind)=="stove":stove_pickup_faces[id]=m._stove_pickup_candidates(item,solids)
 		build_us+=Time.get_ticks_usec()-began
 
-var routing_enabled:bool=ProjectSettings.get_setting("little_leaf/navigation/precomputed",false)
 var installed_routes:LayoutRoutes
 var active_routes:LayoutRoutes
 
@@ -641,14 +639,16 @@ func walk_table(kind:String)->RouteTable:
 	if active_routes!=null:return active_routes.get(kind)
 	var occupied=navigation_cells()
 	if not _walk_tables.has(kind):
+		if kind=="guest":
+			_walk_tables[kind]=walk_table("service").guest_view()
+			return _walk_tables[kind]
 		var table=RouteTable.new()
 		table.build(self,occupied,kind=="staff")
-		table.public_only=kind=="guest"
 		_walk_tables[kind]=table
 	return _walk_tables[kind]
 
 func begin_routing():
-	if not routing_enabled or active_routes!=null:return
+	if active_routes!=null:return
 	if installed_routes==null:installed_routes=LayoutRoutes.new()
 	installed_routes.prepare(self)
 	active_routes=installed_routes

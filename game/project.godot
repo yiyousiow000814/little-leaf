@@ -52,7 +52,5 @@ BootArtPreparation="*res://scripts/rendering/startup_image_owner.gd"
 startup/prepare_stove_details=false
 startup/prepare_images=false
 
-navigation/precomputed=true
-
 render/traffic_sha256="0bb975c1015bc8aad4cff24d8f2a3fb0b0bc59a8073bc3a327fab25c7f124a95"
 render/terrain_sha256="cbed70ad3325b20db265d694ea520c8f3054a1e4ab1ec06de97274ab7cbd4949"

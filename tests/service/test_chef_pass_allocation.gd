@@ -39,7 +39,7 @@ func run():
   direct_output_retry(indexed)
   pickup_approach(false,indexed)
   pickup_approach(true,indexed)
- check(evidence.sides_stock==evidence.sides_indexed and evidence.neighbor_stock==evidence.neighbor_indexed,"optional route index and default mode agree on all face ownership outcomes")
+ check(evidence.sides_stock==evidence.sides_indexed and evidence.neighbor_stock==evidence.neighbor_indexed,"direct and frame-scoped ticks agree on all face ownership outcomes")
  var g=fixture();var a=g.staff_states[0];var b=g.staff_states[1]
  # Two independently usable stoves share a work cell. Later chef is mid-cook.
  g.model.get_item(102).x=6;g.model.get_item(102).z=4;g.model.get_item(102).rot=1;g.model.revision+=1
@@ -62,15 +62,15 @@ func run():
  print("CHEF_PASS_ALLOCATION_RESULT checks=",checks," failures=",failures.size())
  quit(0 if failures.is_empty() else 1)
 
+var outer_scope:bool
 func pickup_tick(g,delta:float):
- # Exercise the optional route snapshot only inside this test, never default it.
- g.model.begin_routing()
- if g.model.routing_enabled and g.model.active_routes==null:check(false,"explicit optional route fixture prepared")
+ if outer_scope:g.model.begin_routing()
  g._animate_staff(delta)
- g.model.end_routing()
+ check((g.model.active_routes!=null)==outer_scope,"staff tick respects caller routing scope")
+ if outer_scope:g.model.end_routing()
 
 func direct_output_retry(indexed:bool):
- var g=fixture();g.model.routing_enabled=indexed
+ var g=fixture();outer_scope=indexed
  var a=g.staff_states[0];var b=g.staff_states[1]
  var first=g.service_guests[201];var second=g.service_guests[202]
  for tick in range(12):pickup_tick(g,.1)
@@ -100,7 +100,7 @@ func direct_output_retry(indexed:bool):
  cleanup(g)
 
 func pickup_approach(next_order:bool,indexed:bool):
- var g=fixture();g.model.routing_enabled=indexed
+ var g=fixture();outer_scope=indexed
  if not next_order:
   g.model.customers.pop_back();g.service_guests.erase(202)
  var stove=g.model.get_item(101)
@@ -285,7 +285,7 @@ func pickup_sides(indexed:bool):
   var cross=Vector2i(-direction.y,direction.x)
   var sides=[center+cross,center-cross,center-direction]
   for available in 4:
-   var g=fixture();g.model.routing_enabled=indexed
+   var g=fixture();outer_scope=indexed
    var stove=g.model.get_item(101)
    stove.rot=turn
    g.model.items.assign([stove])
@@ -321,7 +321,7 @@ func pickup_sides(indexed:bool):
  evidence["sides_indexed" if indexed else "sides_stock"]=results
 
 func neighboring_cook_tile(indexed:bool):
- var g=fixture();g.model.routing_enabled=indexed
+ var g=fixture();outer_scope=indexed
  var stove=g.model.get_item(101)
  var neighbor=g.model.get_item(102)
  neighbor.rot=1
