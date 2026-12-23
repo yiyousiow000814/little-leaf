@@ -271,18 +271,16 @@ func retain_native_local_object(callback: Callable, shape: Array, placement: Tra
 
 func _present_static_furniture(part: String, d: Dictionary, rotation: int, art_kind: String) -> void:
 	if (bundled and not game.editing and use_native_object_nodes and canvas_stream.active
-			and d.kind == art_kind and (art_kind == "chair" or art_kind == "table")
+			and d.kind == art_kind and art_kind == "table"
 			and opacity == 1.0 and furniture_art.expanded_parts_enabled
-			and _reuse_dining_layer(part, d, rotation)):
+			and _reuse_table_layer(part, d, rotation)):
 		return
 	super._present_static_furniture(part, d, rotation, art_kind)
 
-func _reuse_dining_layer(part: String, d: Dictionary, rotation: int) -> bool:
+func _reuse_table_layer(part: String, d: Dictionary, rotation: int) -> bool:
 	# Inspect the actual painted snapshot before allocating a callback or key.
-	# Seat direction and vase position can change without a layout edit.
-	var rear := part == "chair_back"
 	var id := int(d.id)
-	var key := Vector3i(id, 2, int(rear))
+	var key := Vector3i(id, 2, 0)
 	var node = residents.get(key)
 	if (node == null or node.generation == canvas_stream.frame_id or not node.visible
 			or node.paint_revision != node.painted_revision or node.modulate != self_modulate
@@ -293,17 +291,11 @@ func _reuse_dining_layer(part: String, d: Dictionary, rotation: int) -> bool:
 			or _dining_style(id, _drawing_furniture_variant(d)) != "basic" or not furniture_art._can_cache(self)):
 		return false
 	var layer: Array = previous[0]
-	if d.kind == "chair":
-		if (layer.size() != 3 or layer[0] != "chair-atlas" or layer[1] != rear
-				or layer[2] != (rotation if rear else _chair_rotation(d))):
-			return false
-		retained_world += 1
-	else:
-		if (not use_retained_ellipse_geometry or _stroke_raster_scale <= 0.0 or _stroke_raster_scale > 1.0
-				or layer.size() != 6 or layer[0] != "furniture" or layer[1] != part
-				or layer[2] != d or layer[3] != rotation or layer[4] != "basic" or layer[5] != _table_vase_point(id)):
-			return false
-		fast_slots += 1
+	if (not use_retained_ellipse_geometry or _stroke_raster_scale <= 0.0 or _stroke_raster_scale > 1.0
+			or layer.size() != 6 or layer[0] != "furniture" or layer[1] != part
+			or layer[2] != d or layer[3] != rotation or layer[4] != "basic" or layer[5] != _table_vase_point(id)):
+		return false
+	fast_slots += 1
 	var order: int = canvas_stream.cursor
 	if node.draw_order != order or native_object_nodes.get(order) != node:
 		_assign_resident(key, node, order)
@@ -322,7 +314,12 @@ func _paint_furniture_body(part: String, d: Dictionary, rotation: int, variant: 
 	var previous := station_id
 	if persistent:
 		station_id = int(d.get("id", -1))
-	if frame_library != null:_count_legacy("item/" + str(d.kind) + "/" + part)
+	if frame_library != null:
+		var key := "item/" + str(d.kind) + "/" + part
+		if _owns_signed_station(d):
+			frame_signed_stations[key] = int(frame_signed_stations.get(key,0)) + 1
+		else:
+			_count_legacy(key)
 	super._paint_furniture_body(part, d, rotation, variant, art_kind)
 	station_id = previous
 
@@ -1404,7 +1401,10 @@ const RetroDining = preload("res://scripts/rendering/retro_dining.gd")
 const DiningHit = preload("res://scripts/gameplay/dining_hit.gd")
 const RegionSprite = preload("res://scripts/rendering/atlas_sprite.gd")
 var frame_parts := []
+# A fallback records a missed lookup. A retained miss need not repaint.
+# Signed station passes bypass the generic atlas by design.
 var frame_fallbacks := {}
+var frame_signed_stations := {}
 var traffic_passes := 0
 var frame_actor_passes := 0
 var frame_item_passes := 0
@@ -1721,6 +1721,7 @@ func _station_layers(entry: Dictionary, row: Dictionary) -> Array:
 	return sequence.sample(game.animation_time if sequence.clock == "seconds" else progress)
 
 func _frame_item(entity:Dictionary)->bool:
+	if _owns_signed_station(entity.entry):return false
 	if _try_frame_item(entity):
 		frame_item_passes += 1
 		return true
@@ -1735,7 +1736,6 @@ func _authored_stove(entry: Dictionary) -> bool:
 func _try_frame_item(entity:Dictionary)->bool:
 	if not canvas_stream.active or not use_native_object_nodes or opacity != 1.0:return false
 	var entry: Dictionary = entity.entry
-	if _owns_signed_station(entry):return false
 	if _authored_stove(entry):
 		return furniture_art.draw_item(self, "stove", Vector2.ZERO, int(entry.rot), int(entry.id))
 	if entry.kind == "register" and not entry.get("preview",false):
@@ -1798,9 +1798,7 @@ func dining_cell(entity: Dictionary, variant: String = ""):
 		return Frames.oak("table_body" if entry.kind=="table" else ("chair_back" if rear else "chair_seat"),turn)
 	if frame_library == null:return null
 	var vase := _table_vase_point(entry.id) if entry.kind == "table" else Vector2.ZERO
-	var cell = frame_library.dining.get([entity.type,entry.kind,turn,variant,style,vase])
-	if cell != null or entry.kind != "chair" or style != "basic":return cell
-	return frame_library.cells.get(furniture_art.static_atlas.key("chair_back" if rear else "chair_seat",turn))
+	return frame_library.dining.get([entity.type,entry.kind,turn,variant,style,vase])
 
 func frame_pick(screen: Vector2) -> int:
 	_sync_frame_inventory()
