@@ -67,14 +67,20 @@ function harness(html, options = {}) {
     {
       const h = harness(html);
       const bar = h.dom['status-progress'];
+      const detail = () => h.dom['status-detail'].textContent;
+      h.boot.opening(); check(detail() === '', 'opening has no future-stage caption');
+      h.boot.files(); check(detail() === '', 'download before its first count has no invented progress');
+      h.boot.onProgress(0, 0); check(detail() === 'Waiting for game files.', 'no byte count yet');
       h.boot.onProgress(50, 200);
-      check(bar.value === 50 && bar.max === 200, 'known bytes advance only this transfer');
+      check(bar.value === 50 && bar.max === 200 && detail() === '50 B of 200 B', 'known bytes advance only this transfer');
       h.boot.onProgress(20,200);check(bar.value===50,'stale bytes cannot rewind');
-      h.boot.onProgress(120,300);check(!('value' in bar),'growing total no longer qualified for a percent');
-      h.boot.onProgress(130,0);check(!('value' in bar),'unknown total remains indeterminate');
+      h.boot.onProgress(120,300);check(!('value' in bar) && detail() === '120 B received','growing total no longer qualified for a percent');
+      h.boot.onProgress(130,0);check(!('value' in bar) && detail() === '130 B received','unknown total remains indeterminate');
       h.boot.artWarmup(5,2,2,1);check(h.dom['status-label'].textContent==='Loading game files…','bad group counts ignored');
-      h.boot.artWarmup(1,2,1,1);check(h.dom['status-detail'].textContent.startsWith('1 of 2'),'only ready art is counted');
-      h.boot.artWarmup(1,2,2,2);h.boot.engineReady();h.boot.onProgress(200,200);
+      h.boot.artWarmup(1,2,1,1);check(detail() === '1 of 2 groups ready','only ready art is counted');
+      h.boot.artWarmup(1,3,2,2);check(detail() === '1 of 3 groups ready · Fallback artwork in use.', 'partial fallback remains explicit');
+      h.boot.artWarmup(1,2,2,3);h.boot.engineReady();h.boot.onProgress(200,200);
+      check(detail() === 'Fallback artwork in use · Waiting for the first scene to draw.', 'terminal fallback remains explicit');
       check(!('value' in bar) && h.dom['status-label'].textContent==='Opening the café scene…' && !h.dom.status.removals,'terminal art including fallback waits for rendered entry');
       h.dom['status-splash'].listeners.error(); check(h.dom['status-splash'].hidden && !h.dom['status-brand-fallback'].hidden, 'failed logo retains Little Leaf text');
       h.boot.fail('<b>literal error</b>'); h.boot.engineReady(); h.boot.firstFrameReady();
@@ -83,7 +89,14 @@ function harness(html, options = {}) {
       h.dom['status-retry'].listeners.click(); check(h.events.join(',') === 'reload', 'retry only reloads');
     }
     {
-      const h = harness(html); h.boot.engineReady();
+      const h = harness(html);
+      h.start(); await flush();
+      const bytes = mib => Math.round(mib * 1024 * 1024);
+      h.engine.options.onProgress(bytes(28.2), bytes(854.7));
+      check(h.dom['status-label'].textContent === 'Loading game files…' && h.dom['status-detail'].textContent === '28.2 MiB of 854.7 MiB', 'current download matches the player-facing report');
+      h.engine.options.onProgress(bytes(854.7), bytes(854.7));
+      check(h.dom['status-detail'].textContent === '854.7 MiB received' && !('value' in h.dom['status-progress']) && !h.dom.status.removals, 'received bytes do not assert engine readiness');
+      h.boot.engineReady();
       check(h.timers.size === 1 && [...h.timers.values()][0].ms === 45000, 'stalled first frame has diagnostic, not a timed reveal');
       h.document.visibilityState = 'hidden'; h.document.listeners.visibilitychange(); check(h.timers.size === 0, 'hidden tab does not time out');
       h.document.visibilityState = 'visible'; h.document.listeners.visibilitychange(); check(h.timers.size === 1, 'visible tab gets fresh first-frame window');
