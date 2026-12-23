@@ -1,4 +1,5 @@
 'use strict';
+const {renderShell} = require('../tooling/source_paths.js');
 // Runs the actual private legacy-read functions against an in-memory read-only
 // IDB fixture. No browser profile, player save, engine mount or external I/O.
 const assert = require('node:assert/strict');
@@ -7,7 +8,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { webcrypto, createHash } = require('node:crypto');
 const root = path.resolve(process.env.LITTLE_LEAF_SOURCE_ROOT || path.join(__dirname, '../..'));
-const shell = fs.readFileSync(path.join(root, 'platform/web/little_leaf_shell.html'), 'utf8');
+const shell = renderShell(path.join(root, 'platform/web/little_leaf_shell.html'));
 const report = { synthetic_only: true, scope: 'Actual legacy readers with read-only IDB fixture; no rendered-browser claim', checks: [] };
 const check = (condition, name) => { assert(condition, name); report.checks.push(name); };
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');

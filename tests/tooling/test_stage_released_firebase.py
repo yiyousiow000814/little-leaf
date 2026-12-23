@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+from build.project_layout import render_shell
 import sys
 import tempfile
 import textwrap
@@ -49,7 +50,7 @@ class ReleasedStagingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             folder = Path(d)
             reuse = folder / 'reuse'; web = reuse / 'web'; web.mkdir(parents=True)
-            html = (root / 'platform/web/little_leaf_shell.html').read_text().replace('$GODOT_URL', 'index.js')
+            html = render_shell(root / 'platform/web/little_leaf_shell.html').decode('utf-8').replace('$GODOT_URL', 'index.js')
             (web / 'index.html').write_text(html)
             for name, data in [('index.js', b'fixture'), ('index.wasm', b'\0asmfixture'), ('index.pck', b'GDPCfixture')]:
                 (web / name).write_bytes(data)

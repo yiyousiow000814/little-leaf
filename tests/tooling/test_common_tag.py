@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+from build.project_layout import render_shell
 import subprocess
 import shutil
 import tempfile
@@ -375,7 +376,7 @@ async function observe(current,next){
         from release import stage_released_firebase as stage
         from qualification.artifacts import sha256
         root=Path(__file__).resolve().parents[2];reuse=folder/'reuse';web=reuse/'web';web.mkdir(parents=True)
-        shell=(root/'platform/web/little_leaf_shell.html').read_text().replace('$GODOT_URL','index.js')
+        shell=render_shell(root/'platform/web/little_leaf_shell.html').decode('utf-8').replace('$GODOT_URL','index.js')
         (web/'index.html').write_text(shell,encoding='utf-8')
         for name,value in [('index.js',b'fixture'),('index.wasm',b'\0asmfixture'),('index.pck',b'GDPCfixture')]: (web/name).write_bytes(value)
         evidence=folder/'evidence';(evidence/'engine-evidence').mkdir(parents=True);native=evidence/'engine-evidence/summary.json'

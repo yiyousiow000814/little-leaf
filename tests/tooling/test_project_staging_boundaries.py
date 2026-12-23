@@ -118,6 +118,23 @@ class ProjectStagingBoundaryTests(unittest.TestCase):
         return {p.relative_to(self.destination).as_posix(): p.read_text(encoding="utf-8")
                 for p in self.destination.rglob("*") if p.is_file()}
 
+    def test_staging_embeds_one_copy_of_each_module_and_keeps_the_templates(self):
+        root = Path(__file__).resolve().parents[2]
+        for name in ('little_leaf_shell.html', 'little_leaf_crazygames_shell.html',
+                     'little_leaf_inbox.js', 'little_leaf_save_log.js', 'little_leaf_vault.js',
+                     'little_leaf_preferences.js', 'little_leaf_crazygames.js'):
+            self.write_source('platform/web/' + name, (root / 'platform/web' / name).read_text(encoding='utf-8'))
+        stage_project(self.repo, self.destination)
+        for shell in ('little_leaf_shell.html', 'little_leaf_crazygames_shell.html'):
+            source = (self.repo / 'platform/web' / shell).read_bytes()
+            emitted = (self.destination / 'web' / shell).read_bytes()
+            self.assertEqual(source.count(b'/* @inline '), 4)
+            self.assertNotIn(b'/* @inline ', emitted)
+            for name in ('inbox', 'save_log', 'vault', 'preferences', 'crazygames'):
+                module = self.destination / 'web' / ('little_leaf_' + name + '.js')
+                expected = name in ('inbox', 'save_log', 'vault') or (name == 'crazygames') == ('crazygames' in shell)
+                self.assertEqual(emitted.count(module.read_bytes().strip()), int(expected), (shell, name))
+
     def test_default_staging_contains_game_and_web_layers_only(self):
         stage_project(self.repo, self.destination)
         expected = {

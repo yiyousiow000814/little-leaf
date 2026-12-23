@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from build.project_layout import render_shell
 import tempfile
 import unittest
 from unittest import mock
@@ -626,7 +627,7 @@ class HostingTests(unittest.TestCase):
     def test_common_accepts_actual_prepare_stable_header_output(self):
         build = self.root / 'producer-build'
         web = build / 'web';web.mkdir(parents=True)
-        shell = (producer.ROOT / 'platform/web/little_leaf_shell.html').read_text().replace('$GODOT_URL', 'index.js')
+        shell = render_shell(producer.ROOT / 'platform/web/little_leaf_shell.html').decode('utf-8').replace('$GODOT_URL', 'index.js')
         (web / 'index.html').write_text(shell)
         for name in ['index.js', 'index.wasm', 'index.pck']:
             (web / name).write_bytes(b'synthetic engine fixture')

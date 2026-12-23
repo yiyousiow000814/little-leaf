@@ -2,7 +2,7 @@
 import hashlib
 import json
 from pathlib import Path
-from build.project_layout import source_path
+from build.project_layout import source_path, projected_shells
 from release.release_metadata import projected_metadata
 
 
@@ -21,7 +21,7 @@ def validate_web_gate(build, commit, tree, local_tools=False, *, source_root):
         raise RuntimeError("CI requires the existing checksum-pinned official toolchain gate")
     if not manifest.get("production_sha256"):
         raise RuntimeError("Existing production source hashes are required")
-    projected = projected_metadata(source_root, commit) if '-pre.' in manifest.get('version', '') else {}
+    projected = projected_metadata(source_root, commit) if '-pre.' in manifest.get('version', '') else projected_shells(source_root)
     expected_projection = {name: hashlib.sha256(content).hexdigest() for name, content in projected.items()}
     if manifest.get('projected_metadata_sha256', {}) != expected_projection:
         raise RuntimeError('Exact-source metadata projection differs')
