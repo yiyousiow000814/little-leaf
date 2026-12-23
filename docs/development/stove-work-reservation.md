@@ -1,8 +1,12 @@
-# Stove work-space reservations
+# Dedicated work tiles
 
 [Approved physical placement](../roadmap.md#approved-011-decisions) supersedes
 the [0.1.9 floor overlay and preventive workface restrictions](https://github.com/yiyousiow000814/little-leaf/blob/eacde0f2fb242596bb4504211215120eeb320b35/docs/development/stove-work-reservation.md#authoring-rules). Physical
-placement can block service. Staff claims still arbitrate shared work squares.
+placement can block service. The rotated front of each stove and sink
+belongs to its cook or washer. The rear of each Daybook belongs to the
+cashier. Reserve these tiles even while vacant. Other furniture and routes
+cannot use them. Only the assigned worker can arrive there or step out.
+Ordinary floor still permits people to pass through each other.
 Preserve blocked layouts during load, save and repair.
 
 Run the physical obstruction, body collision and cooking motion regressions

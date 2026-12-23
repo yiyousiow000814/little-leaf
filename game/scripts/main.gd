@@ -1285,7 +1285,7 @@ func _choose_floor_cell(table:Dictionary)->Vector2i:
 	var service_side=base+model.table_service_direction(int(table.get("id",-1)))
 	for offset in [Vector2i.RIGHT,Vector2i.DOWN,Vector2i(1,1),Vector2i(2,0),Vector2i(0,2),Vector2i.LEFT,Vector2i.UP,Vector2i(-1,1),Vector2i(1,-1)]:
 		var cell=base+offset
-		if not _staff_walkable(cell):continue
+		if not _staff_walkable(cell) or not model.station_permits(cell):continue
 		if model.has_method("edge_blocked") and absi(offset.x)+absi(offset.y)==1 and model.edge_blocked(base,cell):continue
 		if not _static_service_path(service_side,cell).is_empty():return cell
 	return service_side
@@ -1364,6 +1364,7 @@ func _work_contact_valid(staff:Dictionary,target:Dictionary,cell:Vector2i,frame_
 	# Validate the selected endpoint without choosing a destination. This is not
 	# a pure read: route misses can populate the worker memo or static path cache.
 	if (model.layout_held("staff",known_index) if known_index>=0 else _layout_staff_held(staff)) or staff.job_kind=="" or target.is_empty() or not _staff_workface_walkable(cell,frame_claims) or _workface_checkout_claimed(frame_claims,cell):return false
+	if not _station_contact_allowed(staff,cell,int(target.id),target.kind=="floor_disposal"):return false
 	var kind=_service_target_kind(target);var valid=false
 	if kind=="floor_disposal":valid=cell==Vector2i(staff.pos.floor())
 	elif _is_floor_cleanup(staff):
@@ -1382,7 +1383,7 @@ func _work_contact_valid(staff:Dictionary,target:Dictionary,cell:Vector2i,frame_
 		valid=cell==face
 		if kind=="sink" and staff.job_kind=="cleanup" and int(staff.job_step)==1:
 			var direction=face-center;var side=Vector2i(-direction.y,direction.x)
-			valid=cell in [face,center+side,center-side]
+			valid=cell in [center+side,center-side,center-direction]
 		valid=valid and not model.edge_blocked(center,cell)
 	if not valid:return false
 	return _work_route_length(staff,known_index if known_index>=0 else _staff_index(staff),Vector2i(staff.pos.floor()),cell,frame_claims)>=0
@@ -1454,8 +1455,18 @@ func _publish_work_peer(frame:Dictionary,peer:int,cell:Vector2i)->void:
 	_mark_work_peer_cell(index,cell,peer)
 	frame.peer_positions[peer]=[cell]
 
+func _station_contact_allowed(staff:Dictionary,cell:Vector2i,item_id:int,local_disposal:bool)->bool:
+	# A restored disposal timer finishes in place. It never grants a route
+	# into a station, even when the cleaner resumes at their own wash post.
+	if local_disposal and cell==Vector2i(staff.pos.floor()):
+		item_id=int(staff.get("idle_home_id",-1))
+	return model.station_permits(cell,staff.role,item_id)
+
 func _available_work_route_length(cell:Vector2i,staff:Dictionary,intent:Dictionary,claimed:Array,frame_claims:Dictionary={})->int:
 	if intent.is_empty():return -1
+	var resource=intent.get("resource",[])
+	var station_id=int(resource[2]) if resource.size()==3 and resource[0]=="item" else -1
+	if not _station_contact_allowed(staff,cell,station_id,intent.get("local_disposal",false)):return -1
 	var own=int(intent.get("worker",-1))
 	if own<0 or own>=staff_states.size() or not is_same(staff_states[own],staff):own=_staff_index(staff)
 	if model.layout_held("staff",own) or not _staff_workface_walkable(cell,frame_claims) or _workface_checkout_claimed(frame_claims,cell):return -1
@@ -1939,7 +1950,7 @@ func _service_cell(item: Dictionary, from=Vector2i(7,1), claimed=[], role="") ->
 	if str(item.kind)=="table":
 		var best=Vector2i(-1,-1);var shortest=1000000
 		for side in model.table_service_cells(item):
-			if claimed.has(side):continue
+			if claimed.has(side) or not model.station_permits(side):continue
 			var route=_static_service_path(from,side)
 			if not route.is_empty() and Model.RouteTable.cost(from,route)<shortest:best=side;shortest=Model.RouteTable.cost(from,route)
 		return best
@@ -1947,7 +1958,7 @@ func _service_cell(item: Dictionary, from=Vector2i(7,1), claimed=[], role="") ->
 		var best=Vector2i(-1,-1);var shortest=1000000
 		var cells=model.bin_service_cells(item) if str(item.kind)=="bin" else model.stove_pickup_cells(item)
 		for cell in cells:
-			if claimed.has(cell):continue
+			if claimed.has(cell) or not model.station_permits(cell):continue
 			var route=_static_service_path(from,cell)
 			if not route.is_empty() and Model.RouteTable.cost(from,route)<shortest:best=cell;shortest=Model.RouteTable.cost(from,route)
 		return best
@@ -1955,7 +1966,9 @@ func _service_cell(item: Dictionary, from=Vector2i(7,1), claimed=[], role="") ->
 	# front is unavailable; no actor is silently sent around to work from behind.
 	if model.service_kind(item.kind) in ["stove","beverage","sink","register"]:
 		var face=model.workface_cell(item)
-		if str(item.kind)=="register" and role=="cashier": face=Vector2i(int(item.x),int(item.z))*2-face
+		if str(item.kind)=="register" and role=="cashier": face=model.checkout_rear(item)
+		var worker_role=role if role!="" else Model.STATION_ROLES.get(model.service_kind(item.kind),"")
+		if not model.station_permits(face,worker_role,int(item.id)):return Vector2i(-1,-1)
 		if model.active_routes!=null and model.active_routes.faces.has(item.id):
 			if not model.active_routes.faces[item.id].has(face) or claimed.has(face):return Vector2i(-1,-1)
 			return face if model.active_routes.service.lookup(from,face) else Vector2i(-1,-1)
@@ -2545,7 +2558,7 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_cl
 	if plan!=null and plan.home_key==home_signature:
 		physical_home_ok=plan.home_open
 	else:
-		physical_home_ok=allow_home and home!=Vector2i(-1,-1) and _staff_walkable(home,occupied) and (model.active_routes.service.lookup(from,home)!=0 if model.active_routes!=null else not _path_for_geometry(from,home,geometry_key).is_empty())
+		physical_home_ok=allow_home and home!=Vector2i(-1,-1) and model.station_permits(home,staff.role,int(staff.get("idle_home_id",-1))) and _staff_walkable(home,occupied) and (model.active_routes.service.lookup(from,home)!=0 if model.active_routes!=null else not _path_for_geometry(from,home,geometry_key).is_empty())
 		if staff.role=="chef" and bool(staff.get("on_duty",true)) and not station.is_empty():physical_home_ok=physical_home_ok and not model.edge_blocked(home,Vector2i(int(station.x),int(station.z)))
 		if plan!=null:
 			plan.home_key=home_signature
@@ -2670,8 +2683,12 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_cl
 			if best_distance<0 or distance<best_distance:best=cell;best_distance=distance
 	return best
 
+func _staff_station_id(staff:Dictionary)->int:
+	return int(staff.get("idle_home_id",-1)) if staff.get("job_kind","")=="" else int(staff.get("station_id",-1))
+
 func _staff_route(index: int, destination: Vector2i) -> Array:
 	var staff=staff_states[index]
+	if not model.station_permits(destination,staff.get("role",""),_staff_station_id(staff)):return []
 	var start=Vector2i(floori(staff.pos.x),floori(staff.pos.y))
 	var centered=staff.pos.distance_to(model.cell_center(start))<.015
 	var waypoints=[]
@@ -2695,7 +2712,7 @@ func _clear_dish_corners(staff:Dictionary,path:Array,occupied:Variant):
 		var next:Vector2i=path[i+1]
 		if (next-prev).abs()!=Vector2i.ONE or (corner-prev).length_squared()!=1 or (next-corner).length_squared()!=1:continue
 		var alternate=prev+next-corner
-		if peers.has(alternate) or not _staff_walkable(alternate,occupied):continue
+		if peers.has(alternate) or not model.station_permits(alternate) or not _staff_walkable(alternate,occupied):continue
 		if model.edge_blocked(prev,alternate) or model.edge_blocked(alternate,next):continue
 		path[i]=alternate
 
@@ -2832,7 +2849,9 @@ func _staff_route_invalid(staff:Dictionary,geometry:Array,occupied:Variant=null)
 	# An exhausted route has no legs to validate. Keep its saved coordinates,
 	# but do not rehash them on every idle tick or certify a suffix not checked.
 	if cursor>=staff.path.size():return false
-	var signature=[geometry,hash(staff.path)]
+	var role=staff.get("role","")
+	var station_id=_staff_station_id(staff)
+	var signature=[geometry,hash(staff.path),role,station_id]
 	if staff.get("validated_route_signature",[])==signature:return false
 	var point:Vector2=staff.pos
 	for index in range(cursor,staff.path.size()):
@@ -2840,6 +2859,7 @@ func _staff_route_invalid(staff:Dictionary,geometry:Array,occupied:Variant=null)
 		var next=Vector2(cell.x+.5,cell.y+.5)
 		if not _staff_walkable(cell,occupied) or model.segment_blocked(point,next):return true
 		var origin=Vector2i(point.floor())
+		if cell!=origin and not model.station_permits(cell,role,station_id if index==staff.path.size()-1 else -1):return true
 		if (cell-origin).abs()==Vector2i.ONE and not model.walk_table("staff").allows_step(origin,cell):return true
 		point=next
 	staff.validated_route_signature=signature
@@ -2847,7 +2867,7 @@ func _staff_route_invalid(staff:Dictionary,geometry:Array,occupied:Variant=null)
 
 func _chef_work_order()->Array:
 	# Reorder only chef slots: ongoing contacts and in-flight owners win, then waits.
-	# Waiter/cleaner ordering and complementary sink lanes remain unchanged.
+	# Waiters deliver separately from the cleaner's washing tile.
 	var order=range(staff_states.size());var chefs=[]
 	for index in order:
 		if not model.layout_held("staff",index) and staff_states[index].role=="chef" and staff_states[index].job_kind=="cook":chefs.append(index)
@@ -2895,7 +2915,7 @@ func _prepare_work_plans():
 		if _work_plans[index] == null:_work_plans[index] = WorkPlan.new()
 
 # Pinned table and drop positions can survive movement. Check the current
-# chair, sink lanes and occupancy before reusing a position.
+# chair, sink contact and occupancy before reusing a position.
 # Revalidate it every sweep, and arbitrate against live claims on every use.
 func _planned_face(index:int, staff:Dictionary, target:Dictionary, from:Vector2i, claimed:Array, frame:Dictionary) -> Vector2i:
 	if _sweep == null or target.is_empty() or model.active_routes == null or not is_same(_work_layout,model.active_routes.layout) or index>=_work_plans.size():
@@ -3101,7 +3121,6 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 			if not _sweep.work_rows.has(destination):_sweep.work_rows[destination]=[]
 			_sweep.work_rows[destination].append(index)
 		_publish_work_peer(front_claims,index,destination)
-		if str(target_item.get("kind",""))=="sink" and destination!=model.workface_cell(target_item):front_claims[index]["lane"]=0
 		var at_destination=staff.pos.distance_to(Vector2(destination.x+.5,destination.y+.5))<.03
 		var route_invalid=_staff_route_invalid(staff,route_geometry if front_claims.route_geometry!=null else model.navigation_signature(),front_claims.navigation_occupancy)
 		if route_invalid or staff.destination!=destination or (not at_destination and (staff.blocked_time>.25 or (not staff.path.is_empty() and staff.index>=staff.path.size()))):
@@ -3170,7 +3189,6 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		previous_worker=index
 		var action_seconds=_service_step_seconds(staff,step,target_item)
 		var station_key=Vector3i(int(target_item.id),destination.x,destination.y) if str(step.kind)=="sink" else int(target_item.id)
-		if int(front_claims[index].get("lane",0))>0:station_key=Vector4i(int(target_item.id),destination.x,destination.y,int(front_claims[index].lane))
 		var station_busy=worked_stations.has(station_key)
 		if str(step.kind) not in ["table","sink"]:
 			if _sweep!=null:

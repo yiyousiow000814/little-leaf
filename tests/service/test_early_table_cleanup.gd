@@ -27,11 +27,12 @@ func fixture():
  guest.elapsed=25.0;guest.duration=25.0;guest.route=[];guest.route_index=0;guest.waiting=false;guest.exterior_exit=false
  g._sync_service_guests()
  # Generated reachable layout gives the waiter a nearby sink while the
- # cashier must walk from the far corner. No worker or payment clock is frozen.
+ # cashier must walk from across the aisle. No worker or payment clock is frozen.
  worker(g,"waiter").pos=Vector2(4.5,3.5)
- worker(g,"cashier").pos=Vector2(11.5,8.5)
+ worker(g,"cashier").pos=Vector2(10.5,4.5)
  for item in g.model.items:
-  if item.kind=="sink":item.x=4;item.z=2
+  # Leave (4,3) as the waiter’s side approach, clear of the wash post.
+  if item.kind=="sink":item.x=4;item.z=2;item.rot=1
   # The waiter now waits for the cup to vanish before lifting the dish.
   # Keep checkout far enough away to exercise every unpaid save boundary.
   if item.kind=="register":item.z=1

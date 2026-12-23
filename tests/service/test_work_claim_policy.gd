@@ -295,7 +295,7 @@ func equipment_owner_cases():
   check(g.dishwashing.completed==1 and is_equal_approx(waiter.job_elapsed,.1),"equipment completion keeps its exclusive current-frame claim")
   waiter.pos=Vector2(CELL)+Vector2(.5,.5);waiter.path=[]
   tick(g)
-  check(waiter.job_elapsed>.1 and waiter.destination==CELL,"completed equipment ownership releases next frame without idle blocking")
+  check(is_equal_approx(waiter.job_elapsed,.1) and g._staff_route(g.staff_states.find(waiter),CELL).is_empty(),"vacant washing tile stays private after completion")
   release(g)
 
 func route_cache_contract():
@@ -607,9 +607,12 @@ func retained_sink_and_dispatch():
  g.model.begin_routing()
  var front=g.model.workface_cell(sink)
  waiter.destination=front
- check(g.dishwashing.pinned_drop(waiter,sink,front,front,[],true,{}),"an available sink drop stays pinned")
- check(not g.dishwashing.pinned_drop(waiter,sink,front,front,[front],true,{}),"live claims invalidate a retained sink drop")
+ check(not g.dishwashing.pinned_drop(waiter,sink,front,front,[],true,{}),"an old front deposit cannot remain pinned")
  var faces=g.dishwashing._faces(sink)
+ var side=faces[0]
+ waiter.destination=side
+ check(g.dishwashing.pinned_drop(waiter,sink,side,side,[],true,{}),"an available side drop stays pinned")
+ check(not g.dishwashing.pinned_drop(waiter,sink,side,side,[side],true,{}),"live claims invalidate a retained sink drop")
  g.model.end_routing()
  sink.rot=posmod(int(sink.rot)+1,4)
  g.model.begin_routing()

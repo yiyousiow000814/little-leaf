@@ -55,22 +55,23 @@ static func is_door_landing(m,cell:Vector2i)->bool:
   var opening=m.OpeningGeometry.aperture(attachment,m.built_walls)
   if not opening.is_empty() and Geometry2D.get_closest_point_to_segment(m.cell_center(cell),opening.a,opening.b).distance_to(m.cell_center(cell))<.76:return true
  return false
-static func path(m,start:Vector2i,finish:Vector2i,blocked:Dictionary={},layout:Array=[])->Array[Vector2i]:
- var tree=_path_tree(m,start,{finish:true},blocked,layout)
+static func path(m,start:Vector2i,finish:Vector2i,blocked:Dictionary={},layout:Array=[],allow_work:bool=false)->Array[Vector2i]:
+ var tree=_path_tree(m,start,{finish:true},blocked,layout,null,allow_work)
  return _tree_route(tree.get("previous",{}),start,finish)
 
-static func _path_tree(m,start:Vector2i,targets:Dictionary,blocked:Dictionary,layout:Array,origin:Variant=null)->Dictionary:
+static func _path_tree(m,start:Vector2i,targets:Dictionary,blocked:Dictionary,layout:Array,origin:Variant=null,allow_work:bool=false)->Dictionary:
  if targets.is_empty():return {}
  var graph
  if blocked.is_empty() and (layout.is_empty() or is_same(layout,m.items)):
-  graph=m.walk_table("guest")
+  graph=m.walk_table("service" if allow_work else "guest")
  else:
   if m.active_routes!=null:m.active_routes.fallback_searches+=1
   var solids=m.solid_cells(m.items if layout.is_empty() else layout)
   for cell in blocked:
    if cell!=start:solids[cell]=true
   graph=m.RouteTable.new()
-  graph.build(m,solids,false)
+  graph.build(m,solids,false,m.items if layout.is_empty() else layout)
+  graph.public_only=not allow_work
  var previous={}
  var lengths={}
  for target in targets:
@@ -141,8 +142,8 @@ static func _automatic_placement_error(m,item:Dictionary,layout:Array,actors:Arr
   var workfaces=[m.workface_cell(other)]
   for face in workfaces:
    if face in [front,back]:return "Keep the register clear of existing staff work tiles"
-   if not path(m,m.ENTRY_LANDING,face).is_empty() and path(m,m.ENTRY_LANDING,face,{},layout).is_empty():return "Keep existing staff work tiles reachable"
- if path(m,m.ENTRY_LANDING,front,{},layout).is_empty() or path(m,m.ENTRY_LANDING,back,{front:true},layout).is_empty():return "Keep a bypass to the register's staff side"
+   if not path(m,m.ENTRY_LANDING,face,{},[],true).is_empty() and path(m,m.ENTRY_LANDING,face,{},layout,true).is_empty():return "Keep existing staff work tiles reachable"
+ if path(m,m.ENTRY_LANDING,front,{},layout).is_empty() or path(m,m.ENTRY_LANDING,back,{front:true},layout,true).is_empty():return "Keep a bypass to the register's staff side"
  for actor in actors:
   if m.cell_center(Vector2i(int(item.x),int(item.z))).distance_to(actor)<.9:return "Register deployment is waiting for a clear tile"
  return ""
@@ -187,8 +188,8 @@ static func _optional_wait(m,item:Dictionary)->Vector2i:
  var front=m.workface_cell(item);var direction=front-Vector2i(int(item.x),int(item.z))
  for side in [Vector2i(-direction.y,direction.x),Vector2i(direction.y,-direction.x)]:
   var cell:Vector2i=front+side
-  if is_door_landing(m,cell) or not m._walkable(cell) or m.edge_blocked(front,cell):continue
-  if path(m,m.ENTRY_LANDING,rear(m,item)).is_empty():continue
+  if is_door_landing(m,cell) or not m._walkable(cell) or not m.station_permits(cell) or m.edge_blocked(front,cell):continue
+  if path(m,m.ENTRY_LANDING,rear(m,item),{},[],true).is_empty():continue
   if path(m,front,m.ENTRY_LANDING).is_empty():continue
   return cell
  return NONE
@@ -250,11 +251,11 @@ static func advance(m,delta:float):
    guest.heading=(m.cell_center(Vector2i(int(item.x),int(item.z)))-point(guest)).normalized()
    guest.checkout_reason="Waiting for the cashier" if rank==0 else "Waiting in line"
    continue
-  if not m._walkable(front) or m.edge_blocked(front,Vector2i(int(item.x),int(item.z))):guest.checkout_reason="Register front blocked";continue
+  if not m._walkable(front) or not m.station_permits(front) or m.edge_blocked(front,Vector2i(int(item.x),int(item.z))):guest.checkout_reason="Register front blocked";continue
   if not m._walkable(back) or m.edge_blocked(back,Vector2i(int(item.x),int(item.z))):guest.checkout_reason="Clear the register's staff side";continue
   if not _clear_body(m,destination,int(guest.id)):guest.checkout_reason="Register front blocked" if rank==0 else "Waiting for queue space";continue
   # Destination claims are exclusive, but they are never transit obstacles.
-  if path(m,m.ENTRY_LANDING,back).is_empty():guest.checkout_reason="Clear the register's staff side";continue
+  if path(m,m.ENTRY_LANDING,back,{},[],true).is_empty():guest.checkout_reason="Clear the register's staff side";continue
   if path(m,destination,m.ENTRY_LANDING).is_empty():guest.checkout_reason="Register exit blocked";continue
   if not _route_to(m,guest,destination):
    guest.checkout_reason="Waiting for a clear chair exit";guest.checkout_stall=minf(3600.0,float(guest.checkout_stall)+delta)

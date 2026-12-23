@@ -18,6 +18,18 @@ func ledger(cafe):
  for worker in snapshot.staff:
   for key in ["pos","destination","path","index","blocked_time","stalled_time"]:worker.erase(key)
  return Codec.new().encode(snapshot)
+var trespass={}
+var used_posts={}
+func observe_posts(cafe,posts):
+ for worker in cafe.staff_states:
+  var cell=Vector2i(worker.pos.floor())
+  if not posts.has(cell):continue
+  if posts[cell]!=worker.role:trespass[cell]=worker.role
+  else:used_posts[cell]=true
+ for guest in cafe.model.customers:
+  var cell=Vector2i(floori(guest.x),floori(guest.z))
+  if posts.has(cell):trespass[cell]="guest"
+
 func run():
  var cafe=LoadedMain.new();root.add_child(cafe);cafe.set_process(false);cafe.illustration.set_process(false)
  var paid_visits={};var abandoned_visits={};var duplicate_payments=[]
@@ -26,10 +38,14 @@ func run():
   paid_visits[id]=amount)
  for player in cafe.audio_players.values():player.stop()
  check(not cafe.save_recovery_blocked and cafe.model.dining_sets.size()==4,"fully synthetic four-table fixture initializes")
+ var posts={}
+ for item in cafe.model.items:
+  if item.kind in Model.STATION_ROLES:posts[cafe.model.station_work_tile(item)]=Model.STATION_ROLES[item.kind]
  var actors=cafe.interaction._staff_positions()
  # Two admitted cohorts now walk from the fixed street ends at normal speed.
  for tick in 7200:
   cafe._tick_live_service(1.0/30.0);cafe._animate_staff(1.0/30.0);cafe.animation_time+=1.0/30.0
+  observe_posts(cafe,posts)
   for guest in cafe.model.customers:
    if guest.get("meal_abandoned",false):abandoned_visits[int(guest.id)]=true
   if cafe.model.customers.size()==4 and cafe.model.customers.all(func(g):return cafe.model._customer_admitted(g)):break
@@ -41,6 +57,7 @@ func run():
  var refusal_seen=false;var done=false;var ticks=0;var payload_seen=""
  for tick in 18000:
   cafe._tick_live_service(1.0/30.0);cafe._animate_staff(1.0/30.0);cafe.animation_time+=1.0/30.0;ticks=tick+1
+  observe_posts(cafe,posts)
   for guest in cafe.model.customers:
    if guest.get("meal_abandoned",false):abandoned_visits[int(guest.id)]=true
   if not refusal_seen:
@@ -75,6 +92,8 @@ func run():
     break
   if tick%120==0:await process_frame
   if cafe.model.customers.is_empty() and cafe.floor_tasks.messes.is_empty() and cafe.staff_states.all(func(s):return s.job_kind==""):done=true;break
+ check(posts.size()==3 and used_posts.size()==3,"all three staff posts were occupied by their workers")
+ check(trespass.is_empty(),"no guest or unrelated worker crossed a private post "+str(trespass))
  check(refusal_seen,"real carrying-worker collision refusal was exercised")
  check(done and cafe.model.served+abandoned_visits.size()==4 and cafe.model.total_cleaned==4,"all four visits settle or depart unpaid and release clean tables after rejected placement")
  check(duplicate_payments.is_empty() and paid_visits.size()==cafe.model.served and abandoned_visits.keys().all(func(id):return not paid_visits.has(id)) and cafe.model.total_earned==paid_visits.size()*cafe.Model.MEAL_PAYMENT,"exactly one payment per served diner and none for abandonment")
