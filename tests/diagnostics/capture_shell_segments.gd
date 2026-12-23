@@ -19,7 +19,7 @@ func reset_fixture(material:String="original",back_height:String="full",extensio
  if extension:game.model.wall_attachments.assign([{"id":77,"kind":"door","host_id":"shell:west","offset":5.5,"width":1.5,"paid_cost":40}])
  if west_height=="half":game.model.wall_attachments[0].host_id="shell:back"
  if NoBottom.has_property(game.model,"shell_segment_products"):
-  game.model.shell_segment_products=game.model.ShellSegments.migrate(game.model.shell_products,game.model.built_walls).segments
+  game.model.shell_segment_products=preload("res://scripts/gameplay/cafe_shell_segments.gd").migrate(game.model.shell_products,game.model.built_walls).segments
  game.model._next_wall_id=42 if extension else 1;game.model._next_attachment_id=78 if extension else 2
  game.model.coins=10000;game.illustration.update_projection()
 func capture(name:String):

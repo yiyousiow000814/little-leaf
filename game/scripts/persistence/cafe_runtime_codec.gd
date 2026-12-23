@@ -4,10 +4,11 @@ extends RefCounted
 var error:=""
 const SaveContract=preload("res://scripts/persistence/cafe_save_contract.gd")
 const LayoutHold=preload("res://scripts/persistence/cafe_layout_hold.gd")
-const CHECKOUT_STAGES=["checkout_wait","checkout_walk","paying"]
+const Checkout=preload("res://scripts/gameplay/cafe_checkout.gd")
+const CHECKOUT_STAGES=Checkout.STAGES
 const NONE=Vector2i(-100,-100)
 const Menu=preload("res://scripts/gameplay/cafe_menu.gd")
-const PAYMENT_SECONDS=preload("res://scripts/gameplay/cafe_checkout.gd").PAYMENT_SECONDS
+const PAYMENT_SECONDS=Checkout.PAYMENT_SECONDS
 const FloorTasks=preload("res://scripts/gameplay/cafe_floor_tasks.gd")
 const Dishwashing=preload("res://scripts/gameplay/cafe_dishwashing.gd")
 const WorkClaims=preload("res://scripts/gameplay/cafe_work_claims.gd")
@@ -138,15 +139,11 @@ func _migrate_guest_egress(guest:Dictionary,chair:Dictionary) -> void:
 func _register_front(item:Dictionary)->Vector2i:
 	return Vector2i(int(item.x),int(item.z))+[Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT][posmod(int(item.get("rot",0)),4)]
 
-func _migrate_checkout(guest:Dictionary)->void:
-	guest.settlement_mode="legacy";guest.checkout_ticket=0;guest.checkout_register_id=-1
-	guest.checkout_cell=NONE;guest.checkout_token=-1;guest.checkout_reason="";guest.checkout_stall=0.0
-
 func _checkout_guest_error(guest:Dictionary,item_map:Dictionary,source_version:int,next_ticket:int)->String:
 	if source_version<=SaveContract.LEGACY_MAX_VERSION:
 		# A version number may not disguise a newer cashier state as legacy.
 		if guest.phase in CHECKOUT_STAGES or guest.get("settlement_mode","legacy")!="legacy" or guest.get("checkout_ticket",0)!=0 or guest.get("checkout_register_id",-1)!=-1 or guest.get("checkout_token",-1)!=-1 or guest.get("checkout_cell",NONE)!=NONE:return "Legacy snapshot contains checkout state"
-		_migrate_checkout(guest)
+		Checkout.init_settlement(guest,true)
 	for key in ["settlement_mode","checkout_ticket","checkout_register_id","checkout_cell","checkout_token","checkout_reason","checkout_stall"]:
 		if not guest.has(key):return "Missing checkout field: "+key
 	if guest.settlement_mode not in ["legacy","register"] or not _integer(guest.checkout_ticket,0,next_ticket-1) or not _integer(guest.checkout_register_id,-1,1000000000) or (not _integer(guest.checkout_token,-1,1000000000) or guest.checkout_token==0) or not _cell(guest.checkout_cell,true) or not guest.checkout_reason is String or not _number(guest.checkout_stall,0,3600):return "Invalid checkout state"

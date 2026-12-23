@@ -754,7 +754,7 @@ func _restore_service_runtime():
 	# Homes belong to the runtime roster, even when revision and count match.
 	idle_home_revision=-1;idle_home_count=-1
 	ground_mess_generation+=1
-	var snapshot=model.service_snapshot
+	var snapshot=Dishwashing.for_restore(model.service_snapshot)
 	if snapshot.is_empty():
 		dishwashing.restore({})
 		_update_people()
@@ -782,7 +782,6 @@ func _restore_service_runtime():
 	_update_people();_sync_service_guests()
 	if is_instance_valid(illustration) and illustration.get("plain_water") != null:
 		illustration.plain_water.restore_glasses(service_guests,snapshot)
-	dishwashing.migrate_legacy()
 	for index in range(staff_states.size()):
 		var staff=staff_states[index]
 		if model.layout_held("staff",index):
@@ -1701,15 +1700,12 @@ func _prepare_cleanup_step(staff:Dictionary,index:int):
 	var held_dishes=record.plate_owner=="staff" and int(record.plate_staff_index)==index
 	var held_trash=record.trash_owner=="staff" and int(record.trash_staff_index)==index
 	var elapsed=float(staff.job_elapsed);var desired=int(staff.job_step)
-	# A legacy cleaner may finish an already-started gesture/transport, but
-	# every newly assigned table task belongs to a waiter.
-	var legacy_table=staff.role=="cleaner" and int(staff.job_step)<3
+	# An in-flight gesture keeps its owner until the next step boundary.
+	# At zero elapsed, current role rules also release old cleaner table jobs.
 	if held_dishes:
 		if current_action!="collecting" or elapsed<=0.0:desired=1
 	elif held_trash:
 		if current_action!="sweeping" or elapsed<=0.0:desired=5
-	elif legacy_table and elapsed>0.0:
-		pass
 	elif elapsed<=0.0:desired=_cleanup_role_step(record,str(staff.role))
 	if desired!=int(staff.job_step):
 		staff.job_step=desired;staff.job_elapsed=0.0;staff.path.clear();staff.index=0;staff.destination=Vector2i(-100,-100)

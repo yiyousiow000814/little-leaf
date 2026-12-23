@@ -205,7 +205,7 @@ func _connection(variant: String, turn: int) -> Dictionary:
 	var parts = [seat, table]
 	var guest = {"table_id": 43, "chair_id": 17}
 	model.items = {43: table, 17: seat}
-	model.dining_sets = Dining.migrate(parts, [guest], [link])
+	model.dining_sets = Dining.regroup(parts, [guest], [link])
 	var moved = []
 	for member in [17, 43]:
 		moved.append(Dining.parts(model, 3, 6, (turn + 1) % 4, member))

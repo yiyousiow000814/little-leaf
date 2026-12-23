@@ -19,7 +19,6 @@ const OpeningGeometry=preload("res://scripts/gameplay/cafe_wall_openings.gd")
 const WallSupportValidation=preload("res://scripts/gameplay/cafe_wall_support_validation.gd")
 const WallCollision=preload("res://scripts/gameplay/cafe_wall_collision.gd")
 const BuildingCodec=preload("res://scripts/persistence/cafe_building_codec.gd")
-const ShellSegments=preload("res://scripts/gameplay/cafe_shell_segments.gd")
 const WallGeometry=preload("res://scripts/gameplay/cafe_walls.gd")
 const Money=preload("res://scripts/gameplay/cafe_money.gd")
 const RuntimeCodec=preload("res://scripts/persistence/cafe_runtime_codec.gd")
@@ -844,7 +843,7 @@ func rebuild_dining_sets():
 		for group in dining_sets:
 			members[int(group.table_id)]=true;members[int(group.seat_id)]=true
 		layout=items.filter(func(part):return members.has(int(part.id)))
-	dining_sets=DiningSets.migrate(layout,customers,dining_sets)
+	dining_sets=DiningSets.regroup(layout,customers,dining_sets)
 
 # A moved piece retains its individual price, including zero.
 # Direct purchases still use the mixed old/new receipt rule.
@@ -858,7 +857,7 @@ func join_loose_dining(part:Dictionary,preserve_basis:bool=false):
 		if peer.get("kind") not in partners or (preserve_basis and peer.has("paid_cost")):continue
 		if edge_blocked(cell,cell+step) or not dining_set_for(int(peer.id)).is_empty():continue
 		candidates.append(peer)
-	if candidates.size()>1:dining_sets.append_array(DiningSets.migrate(candidates,customers))
+	if candidates.size()>1:dining_sets.append_array(DiningSets.regroup(candidates,customers))
 
 func dining_set_for(id:int)->Dictionary:return DiningSets.group_for(dining_sets,id)
 func logical_item_id(id:int)->int:
@@ -1618,7 +1617,7 @@ func _chair_egress_error(walls:Array,layout:Array,ownership:Array,guests:Array,o
 	if reserved_error!="":return reserved_error
 	var by_id:Dictionary={}
 	for item in layout:by_id[int(item.id)]=item
-	for group in DiningSets.migrate(layout,guests,dining_sets):
+	for group in DiningSets.regroup(layout,guests,dining_sets):
 		var chair:Dictionary=by_id[int(group.seat_id)];var table:Dictionary=by_id[int(group.table_id)]
 		var cell:=Vector2i(int(chair.x),int(chair.z))
 		var forward:=Vector2i(int(table.x),int(table.z))-cell
@@ -1755,19 +1754,9 @@ func _tick_step(delta: float) -> void:
 			continue
 		var phase_index := PHASES.find(phase)
 		if phase == "eating":
-			if str(customer.get("settlement_mode","legacy"))=="register":
-				Checkout.finish_meal(self,customer);continue
-			# No coins are awarded for arrival, orders, drinks, or dirty plates.
-			coins += MEAL_PAYMENT
-			served += 1
-			total_earned += MEAL_PAYMENT
-			customer["paid"] = true
-			if not review_policy.is_empty():Progression.settle(self,customer)
-			last_event = "Meal enjoyed · +%s coins" % Money.amount(MEAL_PAYMENT)
-			notify_payment(int(customer.id), MEAL_PAYMENT)
-			# A listener may directly replace items without bumping revision.
-			capacity=Vector3i(-1,-1,-1)
-			_begin_departure(customer)
+			if Checkout.finish_meal(self,customer):
+				# A payment listener can replace equipment without a revision.
+				capacity=Vector3i(-1,-1,-1)
 			continue
 		if phase == "cleaning":
 			total_cleaned += 1
@@ -2584,7 +2573,7 @@ func save_data()->Dictionary:
 	if not walls_check.ok:return _save_data_error("Could not save walls: "+str(walls_check.error))
 	var floors_check=_validate_saved_floors(data,owned_parcels,floor_style)
 	if not floors_check.ok:return _save_data_error("Could not save flooring: "+str(floors_check.error))
-	var openings_check=_validate_saved_attachments(data,built_walls)
+	var openings_check=BuildingCodec.read_openings(data,built_walls)
 	if not openings_check.ok:return _save_data_error("Could not save wall attachments: "+str(openings_check.error))
 	# Match load's physical safety gates before touching either destination.
 	# Active diner intent also keeps the existing structural gates.
@@ -2745,12 +2734,9 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 	if not checked_walls.ok:return _fail(str(checked_walls.error))
 	var checked_floors=_validate_saved_floors(data,saved_parcels,str(checked_walls.floor_style))
 	if not checked_floors.ok:return _fail(str(checked_floors.error))
-	var checked_attachments=_validate_saved_attachments(data,checked_walls.walls)
+	var checked_attachments=BuildingCodec.decode_openings(data,checked_walls)
 	if not checked_attachments.ok:return _fail(str(checked_attachments.error))
-	if not BuildingCodec.is_grid_format(int(data.get("wall_format",0))):
-		var imported=BuildingCodec.import_validated(checked_walls.shell_products,checked_walls.shell_segment_products,checked_walls.walls,checked_attachments.attachments)
-		if not imported.ok:return _fail("Could not import existing building: "+str(imported.error))
-		checked_walls.walls=imported.walls;checked_attachments.attachments=imported.attachments
+	checked_walls.walls=checked_attachments.walls
 	var saved_open=true
 	var runtime_state={"customers":[],"service":{},"next_customer_id":1,"arrival_elapsed":0.0,"walking_customer_id":-1,"next_checkout_ticket":1}
 	if int(data.version)>=3:
@@ -2781,9 +2767,7 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 			if str(guest.get("settlement_mode","legacy"))=="register":return _fail("Register-mode guest exists before cashier deployment")
 	var stock_service_error=Storage.held_error(stock_check.storage,runtime_state.service)
 	if stock_service_error!="":return _fail(stock_service_error)
-	var saved_sets:Dictionary
-	if int(data.version)>=7:saved_sets=DiningSets.validate(data.get("dining_sets"),validated,active_guests,review_policy.get("dining_receipts",{}))
-	else:saved_sets={"ok":true,"groups":DiningSets.migrate(validated,runtime_state.customers)}
+	var saved_sets=DiningSets.read_saved(data,validated,active_guests,review_policy.get("dining_receipts",{}))
 	if not saved_sets.ok:return _fail(str(saved_sets.error))
 	var checkout_state_error=Checkout.state_error(saved_checkout_pending,saved_cashiers,validated,runtime_state.customers,saved_targets,saved_duty,saved_register_unplaced,saved_open,held_format)
 	if checkout_state_error!="":return _fail(checkout_state_error)
@@ -3392,86 +3376,7 @@ func wall_placement_warning(axis:String,x:int,z:int,height:String="full",materia
 	return ""
 
 func _validate_saved_walls(data:Dictionary,ownership:Array) -> Dictionary:
-	if data.has("building_format") and (not _valid_int(data.get("wall_format"),BuildingCodec.PREVIOUS_WALL_FORMAT,BuildingCodec.WALL_FORMAT)):
-		return {"ok":false,"error":"Invalid unified building format marker"}
-	if BuildingCodec.is_grid_format(int(data.get("wall_format",0))):
-		return BuildingCodec.read_walls(data,MAX_WIDTH,MAX_DEPTH,func(cell):return _floor_owned_in(cell,ownership),FLOOR_STYLES)
-	var walls:Array[Dictionary]=[]
-	var fail_result:Dictionary={"ok":false,"error":"Invalid saved wall or finish data"}
-	if int(data.version)>=4 and (not data.has("wall_format") or not data.has("built_walls") or not data.has("floor_style") or not data.has("shell_material")):return fail_result
-	if data.has("wall_format") and (not _valid_int(data.wall_format,1,2)):return fail_result
-	if int(data.get("wall_format",1))==2 and int(data.version) not in [SAVE_VERSION,SaveContract.LAYOUT_HOLD_VERSION,SaveContract.STORAGE_VERSION]:return fail_result
-	if data.has("built_walls") and (not data.built_walls is Array or data.built_walls.size()>(262 if int(data.version)<6 else MAX_WIDTH*(MAX_DEPTH+1)+(MAX_WIDTH+1)*MAX_DEPTH)):return fail_result
-	if data.has("built_walls") and not data.has("wall_format"):return fail_result
-	var keys:Dictionary={};var wall_ids={};var highest_wall_id=0
-	for raw in data.get("built_walls",[]):
-		if not WallGeometry.valid_shape(raw,MAX_WIDTH,MAX_DEPTH):return fail_result
-		var wall:=WallGeometry.make(str(raw.axis),int(raw.x),int(raw.z),str(raw.height),str(raw.material))
-		var sides=WallGeometry.adjacent_cells(wall)
-		var shell_key=ShellSegments.edge_key(wall)
-		var saved_segments=data.get("shell_segment_products",{})
-		if not saved_segments is Dictionary:return fail_result
-		var saved_segment=saved_segments.get(shell_key,{})
-		if not saved_segment is Dictionary:return fail_result
-		var removed=saved_segment.get("removed",false)
-		var edge_error="" if (_floor_owned_in(sides[0],ownership) or _floor_owned_in(sides[1],ownership)) and (shell_key=="" or removed) else "Invalid wall edge"
-		# Preserve historical doorway overlays and player walls on the former
-		# starter gap. The latter replace, rather than overlap, the default edge.
-		var legacy_overlay=(wall.axis=="z" and int(wall.x)==0 and int(wall.z)==5) or Footprint.is_extension_wall(wall)
-		if (edge_error!="" and not legacy_overlay) or keys.has(WallGeometry.key_of(wall)):return fail_result
-		var id=int(raw.get("id",walls.size()+1))
-		if int(data.version)>=5 and not _valid_int(raw.get("id"),1,1000000000):return fail_result
-		if wall_ids.has(id):return fail_result
-		wall["id"]=id
-		for field in ["paid_cost","refund_credit","origin_shell"]:
-			if raw.has(field):wall[field]=raw[field]
-		wall_ids[id]=true;highest_wall_id=maxi(highest_wall_id,id)
-		keys[WallGeometry.key_of(wall)]=true;walls.append(wall)
-	var saved_floor=data.get("floor_style","warm_oak")
-	var saved_shell=data.get("shell_material","original")
-	if saved_floor not in FLOOR_STYLES or (saved_shell!="original" and saved_shell not in WallGeometry.MATERIALS):return fail_result
-	var products=_validated_shell_products(data)
-	if products.is_empty():return fail_result
-	var segments=ShellSegments.from_save(data,walls,products)
-	if not segments.ok:return {"ok":false,"error":str(segments.error)}
-	var origins={}
-	for wall in walls:
-		if wall.has("paid_cost")!=wall.has("refund_credit"):return fail_result
-		if wall.has("origin_shell"):
-			if not wall.origin_shell is String or origins.has(wall.origin_shell):return fail_result
-			var original=segments.state.segments.get(wall.origin_shell,{})
-			if original.is_empty() or not original.get("removed",false):return fail_result
-			for field in ["paid_cost","refund_credit"]:
-				if wall.get(field)!=original[field]:return fail_result
-			origins[wall.origin_shell]=true
-		elif wall.has("paid_cost"):
-			if not _valid_int(wall.paid_cost,0,wall_price(wall.height)) or int(wall.paid_cost)!=wall_price(wall.height) or not _valid_int(wall.refund_credit,0,wall_price(wall.height)/2) or int(wall.refund_credit)!=int(wall.paid_cost)/2:return fail_result
-		elif wall.material=="original":return fail_result
-	var next_id=highest_wall_id+1
-	if int(data.version)>=5:
-		if not _valid_int(data.get("next_wall_id"),next_id,1000000001):return fail_result
-		next_id=int(data.next_wall_id)
-	return {"ok":true,"walls":walls,"floor_style":saved_floor,"shell_material":saved_shell,"shell_products":products,"shell_segment_products":segments.state.segments,"next_wall_id":next_id}
-
-func _validated_shell_products(data:Dictionary)->Dictionary:
-	var legacy=str(data.get("shell_material","original"))
-	if not data.has("shell_products"):
-		return OpeningGeometry.initial_shell_products(legacy) if int(data.get("version",0))<=10 else {}
-	var raw=data.shell_products
-	if not raw is Dictionary or raw.size()!=OpeningGeometry.SHELL_HOSTS.size():return {}
-	var result={}
-	for key in OpeningGeometry.SHELL_HOSTS:
-		if not raw.get(key) is Dictionary:return {}
-		var product=raw[key]
-		if product.get("height") not in WallGeometry.HEIGHTS:return {}
-		if product.get("material")!="original" and product.get("material") not in WallGeometry.MATERIALS:return {}
-		var price=int(ShellSegments.LEGACY_PRICES[product.height])*(Footprint.WIDTH if key=="shell:back" else Footprint.DEPTH)
-		var legacy_price=int(ShellSegments.LEGACY_PRICES[product.height])*(Footprint.WIDTH if key=="shell:back" else Footprint.LEGACY_DEPTH)
-		# Keep the exact amount previously paid; extending the included shell
-		# must neither charge the player nor invent refundable value.
-		if not _valid_int(product.get("paid_cost"),0,price) or int(product.paid_cost) not in [0,legacy_price,price]:return {}
-		result[key]={"height":str(product.height),"material":str(product.material),"paid_cost":int(product.paid_cost)}
-	return result
+	return BuildingCodec.decode_walls(data,MAX_WIDTH,MAX_DEPTH,func(cell):return _floor_owned_in(cell,ownership),FLOOR_STYLES)
 
 # A saved or previously planned route may predate a station rotation.
 func _guest_leg_blocked(start:Vector2,finish:Vector2)->bool:
@@ -3720,29 +3625,3 @@ func host_for_attachment_width(host_id:String,width:float)->Dictionary:
 			if span.is_empty():break
 			if ids.has(host_id) and span.a.distance_to(span.b)+.00001>=width:return span
 	return {}
-
-func _validate_saved_attachments(data:Dictionary,walls:Array)->Dictionary:
-	if BuildingCodec.is_grid_format(int(data.get("wall_format",0))):return BuildingCodec.read_openings(data,walls)
-	if int(data.version)<5:
-		var legacy=OpeningGeometry.initial_attachments();legacy[0].width=Footprint.LEGACY_DOOR_WIDTH
-		return {"ok":true,"attachments":legacy,"next_attachment_id":2}
-	var bad={"ok":false,"error":"Invalid hosted door/window data"}
-	if not _valid_int(data.get("wall_attachment_format"),1,1) or not data.get("wall_attachments") is Array or data.wall_attachments.size()>300:return bad
-	var attachments:Array[Dictionary]=[];var ids={};var highest=0
-	for raw in data.wall_attachments:
-		if not raw is Dictionary or not _valid_int(raw.get("id"),1,1000000000) or ids.has(int(raw.id)):return bad
-		if raw.get("kind") not in OpeningGeometry.PRICES or not raw.get("host_id") is String or raw.host_id.length()>80:return bad
-		var width=raw.get("width");var offset=raw.get("offset")
-		if not (width is int or width is float) or not (offset is int or offset is float) or not is_finite(float(width)) or not is_finite(float(offset)):return bad
-		if not is_equal_approx(float(width),float(OpeningGeometry.WIDTHS[raw.kind])) and not (raw.kind=="door" and (is_equal_approx(float(width),.76) or is_equal_approx(float(width),Footprint.LEGACY_DOOR_WIDTH) or is_equal_approx(float(width),Footprint.DOOR_WIDTH))):return bad
-		if not _valid_int(raw.get("paid_cost"),0,int(OpeningGeometry.PRICES[raw.kind])) or int(raw.paid_cost) not in [0,int(OpeningGeometry.PRICES[raw.kind])]:return bad
-		attachments.append({"id":int(raw.id),"kind":str(raw.kind),"host_id":str(raw.host_id),"offset":float(offset),"width":float(width),"paid_cost":int(raw.paid_cost)})
-		ids[int(raw.id)]=true;highest=maxi(highest,int(raw.id))
-	if not _valid_int(data.get("next_attachment_id"),highest+1,1000000001):return bad
-	var products=_validated_shell_products(data)
-	if products.is_empty():return bad
-	var segments=ShellSegments.from_save(data,walls,products)
-	if not segments.ok:return {"ok":false,"error":str(segments.error)}
-	var reason=ShellSegments.support_error(segments.state,walls,attachments)
-	if reason!="":return {"ok":false,"error":reason}
-	return {"ok":true,"attachments":attachments,"next_attachment_id":int(data.next_attachment_id)}

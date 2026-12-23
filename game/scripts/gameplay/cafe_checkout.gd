@@ -1,5 +1,5 @@
 extends RefCounted
-## Pure checkout authority. No wallet writes outside commit(), no renderer clocks.
+## Pure checkout authority. One ledger for deployed and pre-deployment guests.
 const NONE = Vector2i(-100,-100)
 const STAGES = ["checkout_wait","checkout_walk","paying"]
 # Give the bell its own lead-in before the full, authored handoff.
@@ -163,14 +163,27 @@ static func adopt(m,item:Dictionary,event:String="Included cashier and register 
  m.duty_targets["cashier"]=1;m.duty_counts["cashier"]=1
  m.last_error="";m.last_event=event;m._notify()
 static func init_guest(m,guest:Dictionary):
- guest.settlement_mode="legacy" if m.included_checkout_pending else "register"
+ # Deployment is latched per arrival. Placing a register during a meal
+ # cannot change an existing guest's settlement method.
+ init_settlement(guest,m.included_checkout_pending)
+static func init_settlement(guest:Dictionary,before_deployment:bool):
+ guest.settlement_mode="legacy" if before_deployment else "register"
  guest.checkout_ticket=0;guest.checkout_register_id=-1;guest.checkout_cell=NONE
  guest.checkout_token=-1;guest.checkout_reason="";guest.checkout_stall=0.0
-static func finish_meal(m,guest:Dictionary):
+# True only when a payment observer ran and may have changed the live layout.
+static func finish_meal(m,guest:Dictionary)->bool:
+ if guest.paid:return false
+ if guest.get("settlement_mode","legacy")=="legacy":
+  # Guests admitted before the free register fits have no checkout ticket.
+  # They leave from their chair, after the payment event.
+  _settle(m,guest,false)
+  m._begin_departure(guest)
+  return true
  guest.phase="checkout_wait";guest.elapsed=0.0;guest.duration=0.0;guest.waiting=true
  guest.checkout_ticket=m.next_checkout_ticket;m.next_checkout_ticket+=1
  guest.checkout_reason="Waiting for a safe place at the register"
  guest.route=[];guest.route_index=0
+ return false
 static func _clear_body(m,cell:Vector2i,id:int)->bool:
  # A queue destination has one owner, but passing bodies/routes do not own it.
  return not claimed_cells(m,id).has(cell)
@@ -297,13 +310,16 @@ static func depart(m,guest:Dictionary)->bool:
 static func commit(m,id:int,ticket:int,register_id:int,token:int)->bool:
  var guest=guest_by_id(m,id)
  if guest.is_empty() or guest.phase!="paying" or int(guest.get("checkout_token",-1))!=token or int(guest.checkout_ticket)!=ticket or not ready(m,guest,register_id):return false
- # All authoritative fields commit before any observer sees the money event.
+ _settle(m,guest,true)
+ return true
+static func _settle(m,guest:Dictionary,at_register:bool):
+ # Both paths enter with an unpaid visit. Mark it before notifying observers.
  guest.paid=true;m.coins+=m.MEAL_PAYMENT;m.total_earned+=m.MEAL_PAYMENT;m.served+=1
  if not m.review_policy.is_empty():m.Progression.settle(m,guest)
- depart(m,guest)
- m.last_event="Payment received · +%s coins"%m.Money.amount(m.MEAL_PAYMENT)
- m.notify_payment(id,m.MEAL_PAYMENT)
- return true
+ if at_register:depart(m,guest)
+ var message="Payment received · +%s coins" if at_register else "Meal enjoyed · +%s coins"
+ m.last_event=message%m.Money.amount(m.MEAL_PAYMENT)
+ m.notify_payment(int(guest.id),m.MEAL_PAYMENT)
 static func layout_error(m,layout:Array,walls:Array,ownership:Array,guests:Array,openings=null, shared_reach:Callable=Callable())->String:
  var by_id={}
  for item in layout:by_id[int(item.id)]=item

@@ -36,7 +36,15 @@ static func group_for(groups:Array,id:int)->Dictionary:
  return {}
 static func orientation(table:Dictionary,seat:Dictionary)->int:
  return DIRECTIONS.find(Vector2i(int(seat.x)-int(table.x),int(seat.z)-int(table.z)))
-static func migrate(items:Array,customers:Array,existing:Array=[])->Array[Dictionary]:
+# Only pre-v7 saves lack the membership ledger. Never infer a replacement for
+# missing or malformed metadata on a newer save.
+static func read_saved(data:Dictionary,items:Array,customers:Array,review_prices:Dictionary)->Dictionary:
+ if int(data.version)<7:return {"ok":true,"groups":regroup(items,customers)}
+ return validate(data.get("dining_sets"),items,customers,review_prices)
+
+# Live regrouping preserves paid receipts by exact pair. Joining loose pieces
+# uses the same standard basis as the historical individual purchases.
+static func regroup(items:Array,customers:Array,existing:Array=[])->Array[Dictionary]:
  var by_id={};var used={};var result:Array[Dictionary]=[];var candidates=[]
  for item in items:by_id[int(item.id)]=item
  # An admitted diner keeps exactly the same dining association.

@@ -135,10 +135,10 @@ func verify_dining_index_order():
   {"id":100,"kind":"table","x":5,"z":3},
   {"id":98,"kind":"chair","x":5,"z":4},
  ]
- var natural=Sets.migrate(layout,[])
+ var natural=Sets.regroup(layout,[])
  check(natural.map(func(g):return [g.table_id,g.seat_id])==[[50,10],[100,98]],"migration chooses the lowest adjacent seat id before considering the next table")
  var metadata=[{"table_id":50,"seat_id":22,"variant":"oak_single","paid_cost":280},{"table_id":50,"seat_id":22,"variant":"oak_single","paid_cost":140}]
- var restored=Sets.migrate(layout,[{"table_id":100,"chair_id":10}],metadata)
+ var restored=Sets.regroup(layout,[{"table_id":100,"chair_id":10}],metadata)
  check(restored.map(func(g):return [g.table_id,g.seat_id,g.paid_cost])==[[100,10,140],[50,22,280]],"existing guest and first matching ledger record keep precedence over automatic pairing")
  check(Sets.validate(restored,layout,[{"table_id":100,"chair_id":10}]).ok,"indexed membership accepts the chosen diner association")
  check(Sets.validate(restored,layout,[{"table_id":100,"chair_id":98}]).error=="Diner association disagrees with its table set","indexed membership preserves diner mismatch validation")
@@ -285,6 +285,13 @@ func run():
  guest.phase="eating";guest.duration=6.0;guest.elapsed=5.95;guest.settlement_mode="legacy";guest.seated=true;guest.admitted=true
  wallet=legacy.coins;legacy.tick(.05)
  check(legacy.coins==wallet+200 and legacy.total_earned==200 and legacy.served==1,"legacy settlement awards exactly200 for future completion")
+ check(not Checkout.finish_meal(legacy,guest) and legacy.coins==wallet+200 and legacy.served==1,"replayed pre-register meal cannot credit twice")
+ var arrival={"id":100}
+ Checkout.init_guest(legacy,arrival)
+ check(arrival.settlement_mode=="legacy" and arrival.checkout_ticket==0,"arrival before deployment uses no ticket")
+ var newer={"id":101}
+ Checkout.init_guest(model,newer)
+ check(newer.settlement_mode=="register" and arrival.settlement_mode=="legacy","new arrival policy cannot rewrite earlier visits")
  print("ECONOMY_REVISION_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"meal_payment":200,"wages":[18,11,10,11],"table_price":280,"historical_oak_bases":[140,280]}))
  quit(0 if failures.is_empty() else 1)
 

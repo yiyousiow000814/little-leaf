@@ -197,23 +197,24 @@ func complete(staff:Dictionary):
   if record.plate_owner=="dish_queue" and int(record.get("dish_id",-1))==id:
    record.plate_owner="clean";record.dish_id=-1
  dishes.erase(id);completed+=1;game._clear_service_job(staff)
-func migrate_legacy():
- # Direct runtime restores (rather than codec loads) also support old snapshots.
- var data={"records":[],"staff":game.staff_states}
- for record in game.service_guests.values():
-  if not record.has("dish_sink_id"):record.dish_sink_id=-1
-  if not record.has("dish_id"):record.dish_id=-1
-  if record.plate_owner=="sink":
-   record.guest_id=int(record.guest.id);data.records.append(record)
- if data.records.is_empty():return
- data.dishwashing=snapshot();migrate_snapshot(data)
- restore(data.dishwashing)
- for record in data.records:record.erase("guest_id")
+# Direct restores can still supply a pre-ledger snapshot. Never edit the
+# source or migrate a live staff roster after attaching its nodes.
+static func for_restore(service:Dictionary)->Dictionary:
+ for record in service.get("records",[]):
+  if record.plate_owner=="sink" or not record.has("dish_id") or not record.has("dish_sink_id"):
+   var converted=service.duplicate(true)
+   migrate_snapshot(converted)
+   return converted
+ return service
 static func migrate_snapshot(service:Dictionary):
  var data=service.get("dishwashing",{"format":FORMAT,"next_id":1,"completed":0,"dishes":[]})
  for record in service.records:
-  record.dish_sink_id=-1;record.dish_id=-1
+  # Modern in-flight links must survive a mixed snapshot. Pre-ledger
+  # records never owned a queue reservation.
+  if not service.has("dishwashing") or not record.has("dish_sink_id"):record.dish_sink_id=-1
+  if not service.has("dishwashing") or not record.has("dish_id"):record.dish_id=-1
   if record.plate_owner!="sink":continue
+  record.dish_sink_id=-1
   var id=int(data.next_id);data.next_id=id+1;var elapsed=0.0;var legacy_worker={}
   for worker in service.staff:
    if worker.job_kind=="cleanup" and int(worker.job_guest_id)==int(record.guest_id) and int(worker.job_step)==1:
