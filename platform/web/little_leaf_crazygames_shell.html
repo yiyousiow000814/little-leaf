@@ -248,7 +248,7 @@ const _present = (() => {
         // Never overwrite sign-in/recovery issuer copy before it releases ownership.
         label.textContent = title[n];
         progress.removeAttribute('value'); progress.setAttribute('aria-label', title[n]);
-        info.textContent = ['', 'Next: game files and artwork.', 'Next: prepare artwork.', 'Next: open the café scene.', 'Waiting for the first scene to draw.'][n];
+        info.textContent = n === 4 ? 'Waiting for the first scene to draw.' : '';
       }
       return true;
     }
@@ -263,19 +263,19 @@ const _present = (() => {
         if (!Number.isSafeInteger(total) || total <= 0 || current > total) {
           if (expected) variableTotal = true;
           progress.removeAttribute('value');
-          info.textContent = current ? amount(bytes) + ' received · Next: prepare artwork.' : 'Waiting for game files · Next: prepare artwork.'; return;
+          info.textContent = current ? amount(bytes) + ' received' : 'Waiting for game files.'; return;
         }
         if (expected && expected !== total) variableTotal = true;
         expected = total;
-        if (variableTotal) { progress.removeAttribute('value'); info.textContent = amount(bytes)+' received · Next: prepare artwork.'; }
+        if (variableTotal) { progress.removeAttribute('value'); info.textContent = amount(bytes)+' received'; }
         else {
           progress.max = total; progress.value = current;
-          info.textContent = amount(bytes)+' of '+amount(total)+' · Next: prepare artwork.';
+          info.textContent = amount(bytes)+' of '+amount(total);
           progress.setAttribute('aria-label','Game file download, not total game loading');
         }
         if (bytes === total && !variableTotal) {
           // A completed byte count is NOT engine, save or input readiness.
-          progress.removeAttribute('value'); info.textContent = 'Game file bytes received · Starting the game engine.';
+          progress.removeAttribute('value'); info.textContent = amount(bytes)+' received';
         }
       },
       art(ready,total,terminal,revision) {
@@ -287,7 +287,7 @@ const _present = (() => {
         if (terminal === total) {
           enter(4); info.textContent=(terminal>ready?'Fallback artwork in use · ':'')+'Waiting for the first scene to draw.'; return;
         }
-        info.textContent = (phase===4?'Rechecking artwork: ':'') + groups+' of '+total+' groups ready'+(terminals>groups?' · Fallback artwork in use.':' · Next: open the café scene.');
+        info.textContent = (phase===4?'Rechecking artwork: ':'') + groups+' of '+total+' groups ready'+(terminals>groups?' · Fallback artwork in use.':'');
       },
       drawing() { enter(4); }
     });

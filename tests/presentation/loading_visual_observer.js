@@ -12,9 +12,9 @@ function observe() {
     const p=document.getElementById('status-progress'), info=document.getElementById('status-detail'); if (!p || !info || p.hidden) return null;
     const detail=info.textContent;
     const amt='[0-9]{1,12}(?:\\.[0-9])? (?:B|KiB|MiB)';
-    const allowed=['','Next: game files and artwork.','Next: prepare artwork.','Next: open the café scene.','Waiting for the first scene to draw.','Fallback artwork in use · Waiting for the first scene to draw.','Waiting for game files · Next: prepare artwork.','Game file bytes received · Starting the game engine.'];
-    if (!allowed.includes(detail) && !new RegExp('^'+amt+'(?: received| of '+amt+') · Next: prepare artwork\\.$').test(detail)
-         && !/^(?:Rechecking artwork: )?\d{1,4} of \d{1,4} groups ready · (?:Fallback artwork in use\.|Next: open the café scene\.)$/.test(detail)) return null;
+    const allowed=['','Waiting for the first scene to draw.','Fallback artwork in use · Waiting for the first scene to draw.','Waiting for game files.'];
+    if (!allowed.includes(detail) && !new RegExp('^'+amt+'(?: received| of '+amt+')$').test(detail)
+         && !/^(?:Rechecking artwork: )?\d{1,4} of \d{1,4} groups ready(?: · Fallback artwork in use\.)?$/.test(detail)) return null;
     const determinate=p.hasAttribute('value');
     const measured=stage==='files' && /(?: B| KiB| MiB)(?: received| of )/.test(detail);
     return {stage:measured?'transfer':stage,title,detail,progress:determinate?[p.value,p.max]:null};
