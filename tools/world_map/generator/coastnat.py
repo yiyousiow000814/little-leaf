@@ -1,0 +1,48 @@
+# coast lines that run dead straight for a long way or turn in a sharp wedge get a natural shape; built shores stay as they are. coast9_b5.pkl -> coast9.pkl
+import pickle,math,random,os,shutil,shapely,sys
+from shapely.geometry import *
+from shapely.ops import unary_union
+from shapely.strtree import STRtree
+if not os.path.exists('/tmp/h/coast9_b5.pkl'): shutil.copy('/tmp/h/coast9.pkl','/tmp/h/coast9_b5.pkl')
+C=pickle.load(open('/tmp/h/coast9_b5.pkl','rb'));W=pickle.load(open('/tmp/h/world_pre.pkl','rb'))
+G=[a['g'] for a in W['areas'] if a['k'] not in('shoal','reef','sandbar','seagrass','longgrass','green','swath','urban')]+[b['g'] for b in W['blds']]+[r['l'].buffer(r['w']/2+3) for r in W['roads'] if r['c']!='ghost']+[r['l'].buffer(5) for r in W['rails']]+[g for g in C['RIVS']]+[(x['g'] if isinstance(x,dict) else x) for x in C['SEAM']];T=STRtree(G);R=random.Random(99);n=0;where=[]
+def frac(a,b,amp):
+    p=[a,b]
+    while max(math.dist(u,v) for u,v in zip(p,p[1:]))>9:
+        o=[p[0]]
+        for u,v in zip(p,p[1:]):
+            d=math.dist(u,v);k=R.gauss(0,amp*min(1,d/90)*.55);k=max(-d*.16,min(d*.16,k));o+=[((u[0]+v[0])/2-(v[1]-u[1])/d*k,(u[1]+v[1])/2+(v[0]-u[0])/d*k),v]
+        p=o
+    return p
+def ring(c):
+    global n
+    c=list(c)[:-1];m=len(c);o=[]
+    for i in range(m):
+        a,b=c[i],c[(i+1)%m];d=math.dist(a,b);o.append(a)
+        if d<38 or len(T.query(LineString([a,b]),predicate='dwithin',distance=13)): continue
+        o+=frac(a,b,min(9,d*.08))[1:-1];n+=1;where.append((round((a[0]+b[0])/2),round((a[1]+b[1])/2),round(d)))
+    # sharp wedges are worn round by the sea
+    for _ in range(3):
+        q=[];m=len(o)
+        for i in range(m):
+            a,b,d=o[i-1],o[i],o[(i+1)%m];t=abs(math.remainder(math.atan2(d[1]-b[1],d[0]-b[0])-math.atan2(b[1]-a[1],b[0]-a[0]),2*math.pi))
+            if t>.95 and not len(T.query(Point(b),predicate='dwithin',distance=16)):
+                f=lambda u:(b[0]+(u[0]-b[0])*min(.45,9/max(.1,math.dist(u,b))),b[1]+(u[1]-b[1])*min(.45,9/max(.1,math.dist(u,b))));q+=[f(a),f(d)]
+            else: q.append(b)
+        o=q
+    return o
+def worn(p):                                             # no needle of land and no crack of water that the sea would not have worn away
+    near=lambda g:len(T.query(g,predicate='dwithin',distance=14));q=p
+    op=p.buffer(-12).buffer(12);cut=[u for u in getattr(p.difference(op),'geoms',[p.difference(op)]) if u.geom_type=='Polygon' and u.area>25 and not near(u)]
+    cl=p.buffer(12).buffer(-12);add=[u for u in getattr(cl.difference(p),'geoms',[cl.difference(p)]) if u.geom_type=='Polygon' and u.area>25 and not near(u)]
+    if cut: q=q.difference(unary_union(cut).buffer(.05))
+    if add: q=q.union(unary_union(add).buffer(.05))
+    q=max(getattr(q,'geoms',[q]),key=lambda u:u.area);global nw;nw+=len(cut)+len(add);return Polygon(q.exterior,[h for h in q.interiors if Polygon(h).area>400])
+nw=0
+P=[]
+for p in C['LAND'].geoms:
+    e=Polygon(ring(p.exterior.coords),[h.coords for h in p.interiors])
+    if not e.is_valid: e=e.buffer(0);e=max(getattr(e,'geoms',[e]),key=lambda u:u.area)
+    e=e if e.area>.9*p.area else p;v=worn(e) if e.area>9000 else e;P.append(v if v.area>.9*p.area else e)
+L=unary_union(P);C['LAND']=L if L.geom_type=='MultiPolygon' else MultiPolygon([L]);print('needles and cracks',nw);print('straight shores made natural',n,'islands',len(P),len(C['LAND'].geoms),round(sum(p.area for p in P)/1e6,2),'km2',sorted(where,key=lambda t:-t[2])[:12])
+pickle.dump(C,open('/tmp/h/coast9.pkl','wb'));pickle.dump(C['LAND'],open('/tmp/h/coastN.pkl','wb'))

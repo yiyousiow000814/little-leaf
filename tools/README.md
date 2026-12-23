@@ -169,3 +169,8 @@ The old `prepare_wall_compatibility.py` and `prepare_cloud_geometry.py` entrypoi
 are retired in this source. Use the two scenarios above. Historical exports run
 their own checked-out scripts; their old source files and evidence are retained
 in Git history.
+
+## Design tooling
+
+[World map generator](world_map/README.md) draws the zoomable world map and writes
+its data for later scenes. The game, CI and releases do not use it.

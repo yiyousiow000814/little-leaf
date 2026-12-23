@@ -1,0 +1,71 @@
+# W['surf'] -> J['sf'], the joined road surface as the page wants it: every piece carries the number of the region whose ground it is made of
+import math,json
+from shapely.geometry import Polygon,Point,LineString
+from shapely.geometry.polygon import orient
+from shapely.ops import unary_union,linemerge
+from shapely.strtree import STRtree
+from pavespec import R as REGION
+_poly=lambda g:[u for u in getattr(g,'geoms',[g]) if u.geom_type=='Polygon' and not u.is_empty]
+_line=lambda g:[u for u in getattr(g,'geoms',[g]) if u.geom_type=='LineString' and not u.is_empty]
+def zones(roads):
+    """one shape for every region; where a road crosses the border, the border runs square across the road"""
+    L=list(REGION.values());Z=[None]*len(L);C=[(i,*r['中心'],r['半径']) for i,r in enumerate(L) if r['中心']]
+    for i,x,y,q in C:
+        g=Point(x,y).buffer(q,quad_segs=24)
+        for j,u,v,s in C:
+            d=math.dist((x,y),(u,v))
+            if j==i or d>q+s: continue
+            m=(d*d+q*q-s*s)/(2*d);a=math.atan2(v-y,u-x);ca,sa=math.cos(a),math.sin(a);p=(x+ca*m,y+sa*m);k=4000
+            g=g.difference(Polygon([(p[0]-sa*k,p[1]+ca*k),(p[0]+sa*k,p[1]-ca*k),(p[0]+sa*k+ca*k,p[1]-ca*k+sa*k),(p[0]-sa*k+ca*k,p[1]+ca*k+sa*k)]))
+        Z[i]=g
+    done=[]
+    for r in roads:
+        if r['c'] not in('hw','ramp','main','street','rural','lane','path','ped','alley'): continue
+        l=r['l']
+        for i,x,y,q in C:
+            if l.distance(Point(x,y))>q+20: continue
+            for p in getattr(l.intersection(Z[i].exterior),'geoms',[l.intersection(Z[i].exterior)]):
+                if p.is_empty or p.geom_type!='Point' or any(p.distance(o)<24 for o in done): continue
+                s=l.project(p);a,b=l.interpolate(max(0,s-6)),l.interpolate(min(l.length,s+6));t=math.atan2(b.y-a.y,b.x-a.x);c,n=math.cos(t),math.sin(t);h=r['w']/2+5
+                half=lambda k:Polygon([(p.x-n*h,p.y+c*h),(p.x+n*h,p.y-c*h),(p.x+n*h+c*k,p.y-c*h+n*k),(p.x-n*h+c*k,p.y+c*h+n*k)])
+                A,B=half(13),half(-13)
+                if Z[i].intersection(A).area<Z[i].intersection(B).area: A,B=B,A              # A lies inside
+                j=next((j for j,_,_,_ in C if j!=i and Z[j].intersection(B).area>B.area*.3),None);Z[i]=Z[i].difference(B).union(A).buffer(0)
+                if j is not None: Z[j]=Z[j].difference(A).union(B).buffer(0)
+                done.append(p)
+    for r in json.load(open('/tmp/h/roundabouts.json')):   # a roundabout is paved in one go: one region for the whole ring
+        c=Point(r['x'],r['y']);D=c.buffer(r['半径']+12,48);i=next((i for i,g in enumerate(Z) if g is not None and g.contains(c)),None)
+        Z=[g if g is None else (g.union(D) if k==i else g.difference(D)) for k,g in enumerate(Z)]
+    return [(i,g) for i,g in enumerate(Z) if g is not None]
+def surfenc(S,D,roads=()):
+    def e(c,q=20):                                       # half decimetres, delta coded
+        o=[];x=y=0
+        for u,v in c:
+            a,b=int(round(u*q)),int(round(v*q));o+=[a-x,b-y];x,y=a,b
+        return o
+    pg=lambda g:[e(orient(g.simplify(.02)).exterior.coords)]+[e(i.coords) for i in orient(g.simplify(.02)).interiors if i.length>.5]
+    Z=zones(roads);T=STRtree([g for _,g in Z]);wild=len(REGION)-1;ed=[]
+    def cut(gs):
+        o={}
+        for g in gs:
+            q=T.query(g,predicate='intersects');rest=g
+            for i in q:
+                n,z=Z[i]
+                if z.contains(g): o.setdefault(n,[]).append(g);rest=None;break
+                x=g.intersection(z)
+                for u in _poly(x):
+                    if u.area>.05: o.setdefault(n,[]).append(u)
+                rest=rest.difference(z)
+            if rest is not None: o.setdefault(wild,[]).extend(u for u in _poly(rest) if u.area>.05)
+        return [[int(n),[pg(u) for u in v]] for n,v in sorted(o.items())]
+    m=[[int(k),n,v] for k,gs in S['m'].items() for n,v in cut([g for g in gs if g.area>.05])]
+    al=[g for gs in S['m'].values() for g in gs];q=STRtree(al)
+    for _,z in Z:                                        # a band of stone, level with the road, where one region ends
+        for r in _line(z.boundary) or []:
+            hit=q.query(r,predicate='intersects')
+            if len(hit): x=unary_union([al[i] for i in hit]).intersection(r);x=linemerge(x) if hasattr(x,'geoms') else x;ed+=[l for l in _line(x) if 2<l.length<40]
+    S=dict(S);S['bo']=list(S['bo'])+ed;print('regions',len(Z),'bands between regions',len(ed))
+    return dict(w=cut(S.get('w',[])),m=m,f=cut(S['f']),d=D,**{k:[e(l.simplify(.02).coords) for l in S[k]] for k in('ed','pa','bo','mo')},mk=[[t,e(l.simplify(.04).coords)] for t,l in S['mk']])
+if __name__=='__main__':                                 # only the surface again, in the page data that is there
+    import pickle,json
+    W=pickle.load(open('/tmp/h/world.pkl','rb'));J=json.load(open('/tmp/h/site/world.json'));J['sf']=surfenc(W['surf'],0,W['roads']);json.dump(J,open('/tmp/h/site/world.json','w'),ensure_ascii=False,separators=(',',':'))
