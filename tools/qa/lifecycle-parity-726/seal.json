@@ -1,0 +1,688 @@
+{
+  "engine": "4.6.3.stable.official.7d41c59c4",
+  "members": {
+    ".godot/exported/133200997/export-cce6fdde967ec90115a9b2bc8be19755-entry.scn": {
+      "bytes": 680,
+      "kind": "official-export-generated",
+      "sha256": "94bb4e65dbbf087cb0b157304e8ab7f703d649650a4dfa8641381a1560a5c160"
+    },
+    ".godot/global_script_class_cache.cfg": {
+      "bytes": 177,
+      "kind": "official-export-generated",
+      "sha256": "80841ef3255b4e5d0edf2e305dd914c6a9dab6d4c0a5da602f0596fa6dd22393"
+    },
+    ".godot/uid_cache.bin": {
+      "bytes": 2189,
+      "kind": "official-export-generated",
+      "sha256": "24361fbda06279a83d5f9d9d420953e91f09c9fb6eaa3f93cebfef490ee8906c"
+    },
+    "compact.gd": {
+      "bytes": 2849,
+      "kind": "qa-driver",
+      "sha256": "dc4dd7fb30f30360abe94714be8a29ec54d4d4fd7930eb33d9789c394631e947"
+    },
+    "core.gd": {
+      "bytes": 2146,
+      "kind": "qualified-core",
+      "sha256": "24127e1edbb681058b4b16bf527565d8070d9fe533ef5642da19c2c8a5a95e97"
+    },
+    "driver.gd": {
+      "bytes": 6455,
+      "kind": "qa-driver",
+      "sha256": "56fe24ad6a04a2cfac8f017b7653d302019c22dde773addd174d0ee7c8dbddc4"
+    },
+    "entry.tscn.remap": {
+      "bytes": 98,
+      "kind": "official-export-generated",
+      "sha256": "68d56f499825e686749e3a345b38fe4dc721f12f4232e511aadffe37bc08d34c"
+    },
+    "fixtures/checkout.gzbin": {
+      "bytes": 63053,
+      "kind": "synthetic-input",
+      "sha256": "44d666d41ac0c511c3010dbb3203cc37f4d762d17b3f923a9bb209aeaa31362d"
+    },
+    "fixtures/checkout.json": {
+      "bytes": 18998,
+      "kind": "synthetic-input",
+      "sha256": "e09590f6cc05db1dd175c53b654ade4eb27cbb588939f30c012aeb8ca6b2c88c"
+    },
+    "fixtures/drink.gzbin": {
+      "bytes": 3520,
+      "kind": "synthetic-input",
+      "sha256": "d60ba6b5c95a85ae9779ae88acc93d142b908b0ecd119a83888121a282511272"
+    },
+    "fixtures/drink.json": {
+      "bytes": 20545,
+      "kind": "synthetic-input",
+      "sha256": "bb6e987d884eced0c5f343b512b88412274d177c56c4c96197cecc2ce22dbd61"
+    },
+    "fixtures/durable-paying.json": {
+      "bytes": 21367,
+      "kind": "synthetic-input",
+      "sha256": "0cf1b8d845d69ba87658b08c45e5971fae2911f75fc361e125a871d6c4f61d11"
+    },
+    "fixtures/durable-washing.json": {
+      "bytes": 20255,
+      "kind": "synthetic-input",
+      "sha256": "b25e2c47496053d23f78029cf658b7c137e72f4262a4eafac188bf6d4abbaca8"
+    },
+    "fixtures/inputs.json": {
+      "bytes": 2188,
+      "kind": "synthetic-input",
+      "sha256": "18f4b72f7954f3cf91c25f48d1e2601b6a322276c42bae23a24c298df402660f"
+    },
+    "fixtures/meal.gzbin": {
+      "bytes": 1643,
+      "kind": "synthetic-input",
+      "sha256": "264aa9a0a8303e829373aaec3cccd83a029b275793cb87061584cec7ba4a2843"
+    },
+    "fixtures/meal.json": {
+      "bytes": 20748,
+      "kind": "synthetic-input",
+      "sha256": "744f1af9e37db56e52e499c05a46b09a2d699e90c4cdc66da5c17f6fb245392c"
+    },
+    "fixtures/ordering-001.gzbin": {
+      "bytes": 5265,
+      "kind": "synthetic-input",
+      "sha256": "948191a427d1223f71aad0fb0e59b9e90df9c2b9f8736c5ff9f542ce96a23c56"
+    },
+    "fixtures/ordering-003.gzbin": {
+      "bytes": 5278,
+      "kind": "synthetic-input",
+      "sha256": "ea3b45d303622276dd0dff32f6bcf76fc8dc8cc2d1a70fb8ac51238481f1a829"
+    },
+    "fixtures/ordering-010.gzbin": {
+      "bytes": 5278,
+      "kind": "synthetic-input",
+      "sha256": "068858fe48519f4a81087c05b4f1eef05c576ab314fb39645315cc8ba1a8e3e8"
+    },
+    "fixtures/ordering-023.gzbin": {
+      "bytes": 5277,
+      "kind": "synthetic-input",
+      "sha256": "1dbb2935ecf1915e420b7458fbe85b606deebaee8ecddad737cacc811466874a"
+    },
+    "fixtures/ordering-038.gzbin": {
+      "bytes": 5281,
+      "kind": "synthetic-input",
+      "sha256": "4a38f88a4cff7fa9eb09247a283916c335e2bed56c91f711c092d3cf738ee647"
+    },
+    "fixtures/ordering-069.gzbin": {
+      "bytes": 5281,
+      "kind": "synthetic-input",
+      "sha256": "e82281fe2d6557ec18a9b5319a03bcbfb072b21a337b1107558160aea14f6de8"
+    },
+    "fixtures/ordering-100.gzbin": {
+      "bytes": 5280,
+      "kind": "synthetic-input",
+      "sha256": "4a72b8d1ab22c93836f74093c952ff48e620f39cbe0d2f8320e6155d8bc60d72"
+    },
+    "fixtures/reuse.gzbin": {
+      "bytes": 4370,
+      "kind": "synthetic-input",
+      "sha256": "296569ecbe1a069acb3bd6e3941084de536ec31921ca3937e243ae8ea5ff176c"
+    },
+    "fixtures/reuse.json": {
+      "bytes": 21263,
+      "kind": "synthetic-input",
+      "sha256": "3ff251b22b6744614af63f7c47ac25788bed2740b4d9bf6c789ea22a0c48e363"
+    },
+    "fixtures/wash_end.gzbin": {
+      "bytes": 1838,
+      "kind": "synthetic-input",
+      "sha256": "503b5c7dd3da121b2aa15966408d0562315af9a7fbe9316d8503bd2bdb14ef45"
+    },
+    "fixtures/wash_end.json": {
+      "bytes": 16210,
+      "kind": "synthetic-input",
+      "sha256": "9aadefe04c76fad1d84e35eeb2c5e1a901d672af083ee256db69afaeddc5756d"
+    },
+    "link.gd": {
+      "bytes": 432,
+      "kind": "qa-driver",
+      "sha256": "4efd5e9f93dfd898c198b469cb8a4b2669c66fdb8fae4fcc68954c3f8759a879"
+    },
+    "project.binary": {
+      "bytes": 309,
+      "kind": "official-export-generated",
+      "sha256": "95971b0ce47ddf6efb92acbc61be71ab3212b6735a396ff5df64e2eda55dd1c1"
+    },
+    "run.gd": {
+      "bytes": 4725,
+      "kind": "qa-driver",
+      "sha256": "112f4b89c26b56ae2551bce3630d178a0e54699f349998c7756749223b0d756f"
+    },
+    "scripts/core/cafe_model.gd": {
+      "blob": "1d00c550ce36c49bcf11148b58349b11de8f8d18",
+      "bytes": 193441,
+      "kind": "unchanged-production-gd",
+      "sha256": "995618b586c630af31aa40c9836d1ff8d5c99950bab043098f9937569df26957"
+    },
+    "scripts/gameplay/cafe_building_edges.gd": {
+      "blob": "52f1dcf7f6d8c64c5bc32bf4230b4181509a05a7",
+      "bytes": 6507,
+      "kind": "unchanged-production-gd",
+      "sha256": "2bf92ab81829ed3956eb587b5462da20f65c75ff5deff392a2f963ff90b69d3c"
+    },
+    "scripts/gameplay/cafe_checkout.gd": {
+      "blob": "91c99a6d7f87e67e1b5b8052ece92dc3e682a0e5",
+      "bytes": 20577,
+      "kind": "unchanged-production-gd",
+      "sha256": "d14f89f827fdc78a0161f69bc307a55b493e2973eb854e1308f697abb4d564d0"
+    },
+    "scripts/gameplay/cafe_dining_sets.gd": {
+      "blob": "b2e7569777129ad86737b7bf1bd8c3d63ed9d455",
+      "bytes": 12364,
+      "kind": "unchanged-production-gd",
+      "sha256": "1c9af2170b3bbe2f8f3deeae3a46997c50139b6b748ea6e903f85e740b7d4c13"
+    },
+    "scripts/gameplay/cafe_dishwashing.gd": {
+      "blob": "d62528e188131a6e85f13088e09a5e29ee1716f4",
+      "bytes": 15891,
+      "kind": "unchanged-production-gd",
+      "sha256": "7ecdadc215d781b08b9ba07a97ec4c7fc8f6da3f6d76071a0b0485d7f8e35d29"
+    },
+    "scripts/gameplay/cafe_floor_tasks.gd": {
+      "blob": "5111a5dde4bd094befac6f6b1735b7c4fcff43dd",
+      "bytes": 16611,
+      "kind": "unchanged-production-gd",
+      "sha256": "e2cc5f3c9531af3327be4b3d2f8a6589ade7fd8ce741d24675b2434ae77baa5d"
+    },
+    "scripts/gameplay/cafe_footprint.gd": {
+      "blob": "aa2526160f4c88eb947578b550e71589650d6bd1",
+      "bytes": 1489,
+      "kind": "unchanged-production-gd",
+      "sha256": "5c2e9c6f02af4f3d616579a94295a261870a678bd5fd0eecbb71eac63772c709"
+    },
+    "scripts/gameplay/cafe_furniture_motion.gd": {
+      "blob": "8e39e4a054295b364c80872acc2e30755aceeb6d",
+      "bytes": 13852,
+      "kind": "unchanged-production-gd",
+      "sha256": "0c3c1cead82d4df7b21cae30e8dae548ad17a889ffdd16c73408317b0c8d47eb"
+    },
+    "scripts/gameplay/cafe_layout_access.gd": {
+      "blob": "bcebb49bb37f3c659cd2fed1b4ff68e51e6fe3a1",
+      "bytes": 1728,
+      "kind": "unchanged-production-gd",
+      "sha256": "77c84f2548aa1461d7bea637f7001590d40917132cd14d500566e69bb974f36d"
+    },
+    "scripts/gameplay/cafe_layout_reconcile.gd": {
+      "blob": "e2d4b4abe6f7e56f46821545a39726663281afaf",
+      "bytes": 33164,
+      "kind": "unchanged-production-gd",
+      "sha256": "1102b9dbaf329b1bd528bcf58d8f533c83c26326a83fde61e283696e34368bfb"
+    },
+    "scripts/gameplay/cafe_menu.gd": {
+      "blob": "ffd2ba9014ae0ce2d46836f29b32dd060b061d2a",
+      "bytes": 1368,
+      "kind": "unchanged-production-gd",
+      "sha256": "242df47e83c1c93341fe9b9b58c27ce96747e222748871cab542c48727f87927"
+    },
+    "scripts/gameplay/cafe_money.gd": {
+      "blob": "dbba164314a50b250789b81f5ba6f64da1b9d372",
+      "bytes": 294,
+      "kind": "unchanged-production-gd",
+      "sha256": "f761e55482aaab78857a0845afa6f4716209d95a32d4b282143740e7b58bce9f"
+    },
+    "scripts/gameplay/cafe_progression.gd": {
+      "blob": "309ef53e8be386226fe01466f29f5fc6a44c9f23",
+      "bytes": 8608,
+      "kind": "unchanged-production-gd",
+      "sha256": "874f931672961bf28bc2d8c8288122bbefa2d0162303a1a71b5bd5f0879fdbc3"
+    },
+    "scripts/gameplay/cafe_shell_segments.gd": {
+      "blob": "b9aafc311100b2ec2c107bf6faaf828b19da8edd",
+      "bytes": 18348,
+      "kind": "unchanged-production-gd",
+      "sha256": "53774c985af3483abb55d50e2ba669d5be033c9909ee441e6390788eebffcae3"
+    },
+    "scripts/gameplay/cafe_staff_relocation.gd": {
+      "blob": "b63e740b610126ecd81b9cc7636a2102ab49ec23",
+      "bytes": 468,
+      "kind": "unchanged-production-gd",
+      "sha256": "83c56dcf96c52ba64de34f0eafeb56441e08ffec650f5199ff2cec0c9855a431"
+    },
+    "scripts/gameplay/cafe_starter_preset.gd": {
+      "blob": "0ad55818306648f568b501f67c93009636cff84c",
+      "bytes": 2724,
+      "kind": "unchanged-production-gd",
+      "sha256": "70e4aeacb290a52dcc0d0f3b442934b61eb3dae71cb544a262a09ba807ff6736"
+    },
+    "scripts/gameplay/cafe_storage.gd": {
+      "blob": "1ac79107ccb3e9b7f5d97ee82589a22c5adeff65",
+      "bytes": 7375,
+      "kind": "unchanged-production-gd",
+      "sha256": "5ca72009814316d26036be4fec6c766a24d2ce69874324ad7e75d92d0be2aede"
+    },
+    "scripts/gameplay/cafe_tutorial_state.gd": {
+      "blob": "5481f44fafa85b98ae4dfaf75070eddfbce77ef6",
+      "bytes": 1188,
+      "kind": "unchanged-production-gd",
+      "sha256": "fb88a112fd688deb89472eb4b108ce673f6b1787f690f81d66ce633b762ec57c"
+    },
+    "scripts/gameplay/cafe_wall_collision.gd": {
+      "blob": "c56632e5d7928f1e94d79bf07d49a4086de3b58e",
+      "bytes": 5466,
+      "kind": "unchanged-production-gd",
+      "sha256": "9a40d56cf81f1a84774359c8030369362df9b50a7455b83e704fc84f2a1b3db1"
+    },
+    "scripts/gameplay/cafe_wall_openings.gd": {
+      "blob": "f3954b763744b8352ef808259d42d04142f4c858",
+      "bytes": 12618,
+      "kind": "unchanged-production-gd",
+      "sha256": "f2a717b8a7b5289df38e01770e1b9f98e9504ca21fc389ed50ee8591f5a65bd4"
+    },
+    "scripts/gameplay/cafe_wall_reachability.gd": {
+      "blob": "8f1e49327edc6379736fbb784bd6493dc7c945a3",
+      "bytes": 3895,
+      "kind": "unchanged-production-gd",
+      "sha256": "e4f03f36583dda72404f382961c781891403f7e61db13887f2399757318cbfc6"
+    },
+    "scripts/gameplay/cafe_wall_support_validation.gd": {
+      "blob": "b42bffe6b2e3fd3597f67d1a3895a7156c93a342",
+      "bytes": 4029,
+      "kind": "unchanged-production-gd",
+      "sha256": "b5e07babfeb0a597cd76267a7f3f8b4dc43b3d7962048fc22378d94036f57647"
+    },
+    "scripts/gameplay/cafe_wall_transactions.gd": {
+      "blob": "4f75ac5731a327462feabbe50c6132e233087d0a",
+      "bytes": 2163,
+      "kind": "unchanged-production-gd",
+      "sha256": "5594bec91e8b1b4554f90c7375dd5185c7b80e19bafe68c43349ecd8dd8fa76a"
+    },
+    "scripts/gameplay/cafe_walls.gd": {
+      "blob": "e787b12af3678067d404ccf869ec6317ee957644",
+      "bytes": 6076,
+      "kind": "unchanged-production-gd",
+      "sha256": "efd7a0e5a8a7e2d9f5fcd477aec6d09ec331906b95b2cedcae23d055d9b9fbb8"
+    },
+    "scripts/gameplay/cafe_work_claims.gd": {
+      "blob": "a54e174f3ae769266ae38792c8f157b6c9efaf00",
+      "bytes": 2233,
+      "kind": "unchanged-production-gd",
+      "sha256": "6a8b8ff29a68c63418edeeb7ba585e78c5766bd7db95a9e2e7aeda80cca02e67"
+    },
+    "scripts/gameplay/floor_cleaning_approach.gd": {
+      "blob": "953f78970cdce3060c9eaac23899666ef6dd3118",
+      "bytes": 4705,
+      "kind": "unchanged-production-gd",
+      "sha256": "391fdcfcf8a8c67205a4b56cc675b60a00408aa11b5caeeddfe23c391ee21d4a"
+    },
+    "scripts/gameplay/stove_lid.gd": {
+      "blob": "8a3ed6c47a5ecb6b2ca32ec191f5a8f9d0600bd3",
+      "bytes": 755,
+      "kind": "unchanged-production-gd",
+      "sha256": "49790367a739fe014869017fac9dc4d360a987566653f9ade0e1549b1f30e710"
+    },
+    "scripts/persistence/cafe_building_codec.gd": {
+      "blob": "9c29b6b1a959dab04c2ead123cc5361966328c2b",
+      "bytes": 9858,
+      "kind": "unchanged-production-gd",
+      "sha256": "1b31058d96008455add1c97aab6c2d5e94a359a941bfc3cbf8940edc903cef30"
+    },
+    "scripts/persistence/cafe_layout_hold.gd": {
+      "blob": "70f7c1018df589f68260dd18883d63ad5bbc6303",
+      "bytes": 9813,
+      "kind": "unchanged-production-gd",
+      "sha256": "30ee46c71d9c68ecda390e89625bb908b2c6ed043f77efce0917b3a9da799508"
+    },
+    "scripts/persistence/cafe_runtime_codec.gd": {
+      "blob": "1bb7230ab6ced1e9f7aa600c20ffe8403071893e",
+      "bytes": 45992,
+      "kind": "unchanged-production-gd",
+      "sha256": "8f00bba84d310d599041f620ea9af35cfd247ca72132d140ddfa4d29e0f92491"
+    },
+    "scripts/persistence/cafe_save_contract.gd": {
+      "blob": "13c11eb037c3e5ced07fb6fcc09717cc47026ef0",
+      "bytes": 3125,
+      "kind": "unchanged-production-gd",
+      "sha256": "e41109bc67410310c69e0986571db2838c30a19d1d757d0e6d4ae503347f35ae"
+    },
+    "scripts/persistence/retire_pass.gd": {
+      "blob": "128fb3bf09a6276f5871216a2e6bcbea094ee5a0",
+      "bytes": 3206,
+      "kind": "unchanged-production-gd",
+      "sha256": "9e34f25cf1423cd41156cddaf2208bca98600d855df82c4d0fb0a6b3998480ad"
+    },
+    "scripts/rendering/cafe_floor_geometry.gd": {
+      "blob": "289ba9667563a440e5f0fb37d9efa1e2030d243c",
+      "bytes": 14892,
+      "kind": "unchanged-production-gd",
+      "sha256": "a5ff6361555a405a431deb44e0d6e02b5e3a708489206e657aa770b07176b3e6"
+    },
+    "scripts/rendering/drink_timing.gd": {
+      "blob": "84384fab90b2702e9acd85d93e5ca5085ed1c054",
+      "bytes": 656,
+      "kind": "unchanged-production-gd",
+      "sha256": "2bf44c9760783d0891dc27c6f600b6ae4be363af3a0df4ccd73fc0406e47aa0c"
+    },
+    "scripts/world/cafe_outside_queue.gd": {
+      "blob": "7e2a68534a1b82d7e65e515e009caf68006e39e3",
+      "bytes": 10762,
+      "kind": "unchanged-production-gd",
+      "sha256": "9d8e5c9c62980ca840b516a2313481bb53491090b62249c7a08a411be17f2111"
+    },
+    "scripts/world/cafe_parking.gd": {
+      "blob": "6c8e4eb2c54ff9997e0c114649fabe5dbeabd103",
+      "bytes": 25012,
+      "kind": "unchanged-production-gd",
+      "sha256": "8a6a45c92eb7915dbe2f48b961cefb59641eb017992882295cb0af345bd69637"
+    },
+    "scripts/world/exterior_world_extent.gd": {
+      "blob": "37998ffa867a52df1de21c08423802e1403620cc",
+      "bytes": 741,
+      "kind": "unchanged-production-gd",
+      "sha256": "9054508861bbd6e3feddbbe5e732e6d260180485450123a484be95f636fe2249"
+    },
+    "seed.json": {
+      "bytes": 109738,
+      "kind": "synthetic-input",
+      "sha256": "98ef0a32be1ab2658417c861d5044f3bad9f95c0947ce5a019a0bea4af4845f6"
+    },
+    "world.gd": {
+      "bytes": 139178,
+      "kind": "qualified-core",
+      "sha256": "9d5a7393df2b87669dd7990d5c4156ce0279f8578ada7d103a8222aec30e23f5"
+    }
+  },
+  "origin": "e9dfac1c2d75ddc9480f85a5e18ced0375dbb83c",
+  "pack": {
+    "sha256": "2b4045e4c2425dca5c631e733055bf3c683716cdb6b81413292957810200b25c",
+    "size": 1049488
+  },
+  "reference": {
+    "bytes": 1744384,
+    "crowd": [
+      [
+        1,
+        216389281,
+        115796,
+        "7f4d349a2c77cbc46d052664fc89b2bee36f9eb3d94b6da13808ae9b673644e8"
+      ],
+      [
+        3,
+        352929976,
+        115796,
+        "e7c0941bb4e3c341dd029aaba4ec889edce27aa0b7b2493f5c50a5b9fb6015d8"
+      ],
+      [
+        10,
+        3087886285,
+        115796,
+        "1c487d55d96d875358a81c13f1807f0d4fdca8ea97deb787a40371c4b347137e"
+      ],
+      [
+        23,
+        1883966627,
+        115796,
+        "4823c43e9c21bb80acea161f455a26e0a2befd5a350d89a998501c451618527e"
+      ],
+      [
+        38,
+        1253799792,
+        115796,
+        "749b24a4267d94113c5a10d840e226b777b6158b1f50f7387c0d55e0de413a63"
+      ],
+      [
+        69,
+        3960874095,
+        115796,
+        "d851d381cdd6aa4cb9c3dca33e561de4582a7c0aaacf2ec5337b93c1de5163b7"
+      ],
+      [
+        100,
+        1828555717,
+        115796,
+        "cf3083b6f3d183cd8b6153401ff07f36b5fe58e55d71b08ac339d25c1aeb2b87"
+      ]
+    ],
+    "evidence": [
+      [
+        [
+          6355,
+          "paying",
+          21367,
+          "0cf1b8d845d69ba87658b08c45e5971fae2911f75fc361e125a871d6c4f61d11"
+        ],
+        [
+          6764,
+          "washing",
+          20255,
+          "b25e2c47496053d23f78029cf658b7c137e72f4262a4eafac188bf6d4abbaca8"
+        ]
+      ],
+      [
+        [
+          "meal_completed",
+          1,
+          200
+        ]
+      ],
+      [
+        5,
+        6,
+        7
+      ],
+      [
+        [
+          6317,
+          1
+        ],
+        [
+          6318,
+          3
+        ],
+        [
+          6319,
+          4
+        ],
+        [
+          6320,
+          6
+        ],
+        [
+          6321,
+          6
+        ],
+        [
+          6322,
+          14
+        ],
+        [
+          6323,
+          16
+        ],
+        [
+          6324,
+          20
+        ],
+        [
+          6325,
+          21
+        ],
+        [
+          6326,
+          23
+        ],
+        [
+          6327,
+          25
+        ],
+        [
+          6328,
+          28
+        ],
+        [
+          6329,
+          28
+        ],
+        [
+          6330,
+          30
+        ],
+        [
+          6331,
+          38
+        ],
+        [
+          6332,
+          40
+        ],
+        [
+          6333,
+          43
+        ],
+        [
+          6334,
+          43
+        ]
+      ],
+      [
+        6355,
+        6356,
+        6357,
+        6358,
+        6359,
+        6360,
+        6361,
+        6764,
+        6765,
+        6766,
+        6767,
+        6768,
+        6769,
+        6770
+      ]
+    ],
+    "windows": [
+      [
+        "meal",
+        4470,
+        4488,
+        18876,
+        "4b81d1611a47652966166c493f352b2a1e5951476380954fef7b983582e385be"
+      ],
+      [
+        "drink",
+        5025,
+        5074,
+        50484,
+        "b87471796ae307a076e553569a260857e2e63a24a29bcebb42ca3424e5083db0"
+      ],
+      [
+        "checkout",
+        6190,
+        6254,
+        71652,
+        "87b53d177878bbd6480cb35c4b9a59fa719519ec1bfb7c64580999c2485bebbf"
+      ],
+      [
+        "checkout",
+        6254,
+        6318,
+        66440,
+        "22f75dacbae25377f0871cce366ad9348a0df5d8d5ea52681cc1adad0a1abc61"
+      ],
+      [
+        "checkout",
+        6318,
+        6355,
+        46192,
+        "b12c8cff60644ec0d7c7840635cbd876e5f77f740a6fc977152a7a4f8f6e6fa0"
+      ],
+      [
+        "checkout",
+        6355,
+        6362,
+        14336,
+        "48c71aa18a59cb883dd28fbe4793c5677c2cf953451271008e22cdfe4d891b33"
+      ],
+      [
+        "checkout",
+        6362,
+        6426,
+        68816,
+        "61926ec3cba16b57220a97a5977de20ac2eb99085019edfa4bb66b6c0b5cacd0"
+      ],
+      [
+        "checkout",
+        6426,
+        6490,
+        75252,
+        "73f75f895433e3e360f6bde67e7fc95c9ed2cf43fa9a777995c9aba1c4f3d3d3"
+      ],
+      [
+        "checkout",
+        6490,
+        6554,
+        67240,
+        "df7b6f82a68897c277a87e975ae10b79358005981a925961133cc8cb00abacc5"
+      ],
+      [
+        "checkout",
+        6554,
+        6618,
+        73684,
+        "b4759c62d7021227a706938bdbe98b2214b399f5f5814c30737c0d3986f95998"
+      ],
+      [
+        "checkout",
+        6618,
+        6682,
+        71612,
+        "5dd68c73b1d5b1f634a61ade89055acee9b172e016873b4dc1bb26bf08f34687"
+      ],
+      [
+        "checkout",
+        6682,
+        6746,
+        78508,
+        "b11b9dc2828a187a2b5a93b4340718f22eaa168ced3bfa15ed13032cf96e1f13"
+      ],
+      [
+        "checkout",
+        6746,
+        6764,
+        20328,
+        "ca144a473c5df58d605f642d65ace3fad86a6aad0e34fa837a3b418fc9557c84"
+      ],
+      [
+        "checkout",
+        6764,
+        6771,
+        13996,
+        "21a362de85fa17072c264422fe185a14b9b4379821966acf5d7e66ca775a751e"
+      ],
+      [
+        "checkout",
+        6771,
+        6835,
+        72252,
+        "bcd512791a2f0a2f9d14370274542cde981508af7e5c3257ca13d703cc8d2dde"
+      ],
+      [
+        "checkout",
+        6835,
+        6882,
+        59640,
+        "260f1bc84e51f6953e461026b081d89965b3e359ebbdc984984048dbccc6513b"
+      ],
+      [
+        "wash_end",
+        7467,
+        7488,
+        20176,
+        "971df2d34a4fea553ef95dd9396243ca43416a4f1adab6c1524140a23fdf7b08"
+      ],
+      [
+        "reuse",
+        9860,
+        9896,
+        44328,
+        "6af43917b0a603b4dc883f9fd2b2848092241d0c059c32ba350e168e41953f63"
+      ]
+    ]
+  },
+  "schema": "LL723C1-private-native-only",
+  "scope": "offline candidate only; no admission or execution authorization",
+  "source_main_blob": "7a7e5afef2d9628c61f89b348fbd1f976e364947"
+}
