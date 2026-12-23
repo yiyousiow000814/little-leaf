@@ -1,5 +1,7 @@
 extends SceneTree
 ## Cooking is now covered: verify actual draw calls, not obsolete food motion.
+# The retired open-pan palette is a regression fixture. It must not appear through the lid.
+const OPEN_PAN_COLORS=["d9a962","829760","d2a05e","d2a05e","829760","d9a962"]
 const Pose=preload("res://scripts/rendering/cooking_tool_pose.gd")
 const Furniture=preload("res://scripts/rendering/illustrated_furniture.gd")
 var checks=0
@@ -44,7 +46,7 @@ func run():
     furniture.draw_stove_vessel(artist,Vector2.ZERO,rotation,1)
     check(artist.matrix==Transform2D.IDENTITY,"Cooking vessel restores artist transform")
     check("b5c2a7" in artist.colors and "c9d1b7" in artist.colors,"Covered lid absent in rotation")
-    for food_color in Pose.FOOD_COLOR:check(food_color not in artist.colors,"Cooking vessel exposes ingredients")
+    for food_color in OPEN_PAN_COLORS:check(food_color not in artist.colors,"Cooking vessel exposes ingredients")
  check_delivery(cast)
  check_delivery(cast,true)
  check_recall(cast)

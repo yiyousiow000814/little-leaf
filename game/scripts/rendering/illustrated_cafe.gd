@@ -495,13 +495,6 @@ func _draw_walker(actor:Dictionary,id:int,position:Vector2,pose:Dictionary,_faci
 	cast_3d.walker(self,row,position,heading)
 	art_transform(Vector2.ZERO)
 
-func _place_actor(actor:Dictionary,pose:Dictionary,anchor:Vector2,direction:Vector2,facing)->float:
-	var face:float=float(facing.mirror) if facing!=null else (-1.0 if direction.x-direction.y<-.01 else 1.0)
-	pose["mirror"]=face
-	pose["view_back"]=bool(facing.back) if facing!=null else direction.x+direction.y<0
-	art_transform(anchor,0,Vector2(face,1)*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
-	return face
-
 func _prune_departed_guest_motion():
 	# Only rendering history is retired. Keep dirty-table/service/floor-effect
 	# owners until their authoritative records are gone; staff keys never enter
@@ -2137,15 +2130,6 @@ func hit_parcel(screen:Vector2) -> String:
 	var parcel=game.model.parcel_at(screen_to_cell(screen))
 	return str(parcel.id) if not parcel.is_empty() and not parcel.owned and parcel.visible else ""
 
-func prism(p: Vector2,w: float,d: float,h: float,top,left,right):
-	d=w*.5 # Same 2:1 projection as floor and wall edges.
-	var a=p+Vector2(-w/2,-d/2);var b=p+Vector2(w/2,-d/2);var c=p+Vector2(w/2,d/2);var e=p+Vector2(-w/2,d/2)
-	# Isometric local diamonds, independently shaded with pastel fills.
-	a=p+Vector2(0,-d);b=p+Vector2(w,0);c=p+Vector2(0,d);e=p+Vector2(-w,0)
-	rounded_poly([e,c,c-Vector2(0,h),e-Vector2(0,h)],1.8,left)
-	rounded_poly([c,b,b-Vector2(0,h),c-Vector2(0,h)],1.8,right)
-	rounded_poly([a-Vector2(0,h),b-Vector2(0,h),c-Vector2(0,h),e-Vector2(0,h)],2.4,top)
-
 func _dining_style(id:int,variant:String="")->String:
 	if variant=="" and is_instance_valid(game):variant=game.model.dining_variant_for(id)
 	return DiningStyles.style_for_variant(variant)
@@ -2167,6 +2151,7 @@ func item(kind: String,p: Vector2,rot: int,id: int,variant:String=""):
 	if kind == "beverage" and plain_water != null and plain_water.owns(self,rot,id):
 		plain_water.paint(self,p,id,posmod(rot,4))
 		return
+	# Furniture owns the complete station and decor order at every scale.
 	if furniture_art.draw_item(self,kind,p,rot,id): return
 	match kind:
 		"table":
@@ -2183,40 +2168,6 @@ func item(kind: String,p: Vector2,rot: int,id: int,variant:String=""):
 			if rot in [1,2]: _chair(p,rot,true,_dining_style(id,variant))
 			_chair(p,rot,false,_dining_style(id,variant))
 			if rot in [0,3]: _chair(p,rot,true,_dining_style(id,variant))
-		"stove":
-			prism(p,30,11,27,"81998b","c3a068","ae8d55")
-			line(p+Vector2(-26,-22),p+Vector2(-3,-13),"d5b57d",1.2)
-			ellipse(p+Vector2(3,-27),Vector2(12,5.5),"526f64")
-			ellipse(p+Vector2(3,-30),Vector2(10,4.8),"bdc3a4")
-			ellipse(p+Vector2(3,-32),Vector2(8.4,3.8),"e4bc6c")
-			line(p+Vector2(13,-31),p+Vector2(25,-29),"547167",2.8)
-			ellipse(p+Vector2(-14,-32),Vector2(7.5,3.4),"607d70")
-		"beverage":
-			prism(p,30,11,28,"eee0b6","b6b99a","9aa98b")
-			prism(p+Vector2(0,-28),16,7,15,"6f8b79","5b786b","446958")
-			line(p+Vector2(-8,-35),p+Vector2(11,-29),"b8a66d",2)
-			for d in [Vector2(-5,-21),Vector2(8,-17)]:
-				poly([p+d+Vector2(-3,-6),p+d+Vector2(3,-6),p+d+Vector2(2,0),p+d+Vector2(-2,0)],"fff1cf")
-				ellipse(p+d+Vector2(0,-6),Vector2(3,1.5),"b29466")
-			prism(p+Vector2(-18,-34),4,3,13,"e8d7a0","d3ae68","c19a55")
-		"sink":
-			prism(p,29,11,27,"91aaa0","b2b295","9da68b")
-			outlined_ellipse(p+Vector2(0,-27),Vector2(18,9),"abc9be","6c978d",3)
-			ellipse(p+Vector2(0,-27),Vector2(13,6),"7da79c")
-			line(p+Vector2(5,-33),p+Vector2(5,-45),"d4e4cf",2.5)
-			art_arc(p+Vector2(1,-45),4,PI,TAU,12,col("d4e4cf"),2.5)
-			line(p+Vector2(-3,-45),p+Vector2(-3,-41),"d4e4cf",2.5)
-		"plant": _plant(p)
-		"lamp": _lamp(p)
-		"bench":
-			prism(p,25,12,19,"b4bd92","96a577","91a174")
-			poly([p+Vector2(-25,-20),p+Vector2(0,-7),p+Vector2(0,-32),p+Vector2(-25,-45)],"a1b28b")
-			for x in [-18,18]: line(p+Vector2(x,2),p+Vector2(x,-13),"a2824f",3)
-		"divider":
-			prism(p,27,5,57,"e6ddb8","9baa85","889d7a")
-			line(p+Vector2(-25,-53),p+Vector2(0,-40),"b3c09d",2)
-		_: pass
-
 func _lamp(p:Vector2):
 	if furniture_art.try_draw_static(self,"lamp",p,0):return
 	LampArt.draw_lamp(self,p)
@@ -2266,9 +2217,6 @@ func _staff_visual_heading(staff:Dictionary,pose:Dictionary) -> Vector2:
 	# Rendering reads these values; it never writes the routing heading back.
 	return direction
 
-func _rigid_part(key:String,p:Vector2)->bool:
-	if use_cached_moving_art and is_equal_approx(opacity,1.0) and moving_atlas.is_ready() and art_cache_covers(Rect2(p+moving_atlas.rectangles[key].position,moving_atlas.rectangles[key].size),MovingAtlas.BAKE_SCALE):moving_atlas.draw_part(self,key,p);return true
-	return false
 func _face_ellipse(p:Vector2,size:Vector2,c):
 	# Facial marks must not inherit the general helper's0.7px AA outline.
 	# At play scale that outline made a tiny catchlight fill the entire eye.
@@ -2820,10 +2768,6 @@ func _cooking_food_owned_by_pose(item_id:int)->bool:
 		if int(record.get("meal_station_id",-1))==item_id and str(record.get("plate_owner",""))=="kitchen":return true
 	return false
 
-func _stove_food(_item_id:int,_rotation:int):
-	# Cooking stays covered. Only authoritative finished plates show food.
-	pass
-
 func _drink_surface_point(rotation:int,item_id:int=-1) -> Vector2:
 	if plain_water != null and plain_water.owns(self,rotation,item_id):return plain_water.pickup(posmod(rotation,4))
 	# Cup bottom is a local point on the worktop, shared with the reaching hand.
@@ -2875,13 +2819,6 @@ func _plate(at:Vector2,remaining=1.0,dirty=false):
 			for q in [Vector2(-2,-4),Vector2(0,-4.6),Vector2(-.6,-3.6)]:ellipse(at+q,Vector2(2.3,1.3),"88a068")
 		if remaining>.75:
 			for q in [Vector2(7,1),Vector2(5.2,2)]:outlined_ellipse(at+q,Vector2(1.8,1.1),"e1a561","c88a50",.5)
-
-func _banana_peel(at:Vector2,scale=1.0):
-	ellipse(at+Vector2(0,2)*scale,Vector2(7.5,2.2)*scale,Color(.40,.31,.16,.13))
-	poly([at+Vector2(-1.5,-5)*scale,at+Vector2(1,-5)*scale,at+Vector2(2,0)*scale,at+Vector2(7.5,2)*scale,at+Vector2(5.5,4)*scale,at+Vector2(0,1)*scale,at+Vector2(-5.5,4)*scale,at+Vector2(-7.5,2)*scale,at+Vector2(-2,0)*scale],"b99339")
-	line(at+Vector2(0,-3.5)*scale,at+Vector2(0,.5)*scale,"f4d878",1.7*scale)
-	line(at+Vector2(0,.5)*scale,at+Vector2(5.5,2.6)*scale,"e7c660",1.5*scale)
-	line(at+Vector2(-1,.5)*scale,at+Vector2(-5.3,2.6)*scale,"efd174",1.5*scale)
 
 func _record_character_pick_frame():
 	character_pick_geometry.presented(self)
