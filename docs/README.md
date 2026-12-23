@@ -7,6 +7,7 @@ Choose the guide for what you want to do:
 | Purpose | Start here | What it covers |
 | --- | --- | --- |
 | Design | [Design](design/README.md) | Player outcomes, character and building contracts, routing rules |
+| Story | [Story guide](story/README.md) | Resident dossiers and personal stories, town settings and proposed encounters |
 | Development | [Development](development/README.md) | Open/build the project, implementation and save boundaries |
 | Art and audio | [Art and audio](art-audio/README.md) | Asset permissions, provenance and source-bound visual records |
 | Testing | [Testing](testing/README.md) | Acceptance criteria, browser gates, focused regression and visual evidence |

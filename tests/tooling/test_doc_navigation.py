@@ -21,7 +21,7 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCS_FILES = {"README.md", "roadmap.md"}
-DOCS_SECTIONS = {"design", "development", "art-audio", "testing", "release"}
+DOCS_SECTIONS = {"design", "development", "art-audio", "testing", "release", "story"}
 NAVIGATION = (
     "README.md", "AGENTS.md", "docs/README.md",
     *(f"docs/{section}/README.md" for section in sorted(DOCS_SECTIONS)),
