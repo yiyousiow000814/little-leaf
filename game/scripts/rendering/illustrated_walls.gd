@@ -4,7 +4,7 @@ extends RefCounted
 ## Each slice costs one textured face and one solid cap; only the last slice
 ## adds an end face. No per-frame decorative primitive or texture generation.
 const Geometry=preload("res://scripts/gameplay/cafe_walls.gd")
-const THICKNESS:=.26 # Accepted visible profile; physical clearance remains separate.
+const THICKNESS:=Geometry.Footprint.WALL_WIDTH # Accepted visible profile; physical clearance remains separate.
 const SLICES:=4
 const PALETTES:={
 	"original":{"base":"e0e7d0","panel":"91a27d","ink":"a9b797","cap":"fff1d0","end":"b8c7a8"},

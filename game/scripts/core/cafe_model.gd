@@ -1471,7 +1471,8 @@ func _exterior_approach(entry: Dictionary, arriving: bool, exit_z: float = 12.5)
 	# This also refuses stale north/right/front candidates without a shortcut.
 	if entry.direction!=Vector2i.LEFT or entry.outside.x!=-1 or not _public_exterior_cell(entry.outside):return []
 	if arriving:return [Vector2(ARRIVAL_LANE_X,outside.y),outside]
-	var lane := -Footprint.WALL_ROW - .25
+	# Turn a quarter tile past the outside cell, preserving active guest routes.
+	var lane := float(entry.outside.x) - .25
 	return [outside,Vector2(lane,outside.y),Vector2(lane,exit_z)]
 
 

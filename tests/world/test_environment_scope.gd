@@ -20,7 +20,34 @@ var failures=[]
 func check(ok:bool,label:String):
  checks+=1
  if not ok:failures.append(label);printerr("FAIL ",label)
+# Startup uses the offline ground atlas. Checking the live painter alone
+# misses stale paving under the street overlay and old foundations on grass.
+func terrain_sample(pack:Array,point:Vector2)->Color:
+ var pixel=(Vector2(point.x-point.y,point.x+point.y)*pack[3]).floor()
+ for row in pack[2][1]:
+  var region:Rect2=row[1][1]
+  if Rect2(row[0],region.size).has_point(pixel):
+   var page=Image.new()
+   check(page.load_png_from_buffer(pack[2][0][row[1][0]])==OK,"terrain page decodes")
+   return page.get_pixelv(Vector2i(pixel-row[0]+region.position))
+ return Color.TRANSPARENT
+
+func check_terrain():
+ var file=FileAccess.open("res://terrain.bin",FileAccess.READ)
+ check(file!=null,"starter terrain is present")
+ if not file:return
+ var pack=file.get_var(false)
+ var sill=terrain_sample(pack,Vector2(-.13,5.5))
+ var path=terrain_sample(pack,Vector2(-.5,9.5))
+ check(sill.a==1 and path.a==1 and sill!=path,"distinct solid threshold and paving")
+ check(terrain_sample(pack,Vector2(-.5,5.5))==path,"paving continues to the threshold")
+ check(terrain_sample(pack,Vector2(-.13,9.5)).a==0,"wall end meets grass")
+ check(terrain_sample(pack,Vector2(11.5,-.13))==sill,"rear base matches threshold")
+ check(terrain_sample(pack,Vector2(11.5,-.5)).a==0,"no oversized rear foundation")
+
+
 func _init():
+ check_terrain()
  var a=Recorder.new();Neighborhood.draw_ground(a)
  for footprint in [Camera.LOT,Camera.MOUTH,Camera.PEDESTRIAN_LINK]:
   var expected=[footprint.position,Vector2(footprint.end.x,footprint.position.y),footprint.end,Vector2(footprint.position.x,footprint.end.y)]
@@ -37,10 +64,18 @@ func _init():
   Street.draw(recorder,with_lot)
   var segments=[]
   var drive=0
+  var links=0
   for plate in recorder.plates:
    for uv in plate[1]:check(Rect2(Vector2.ZERO,Vector2.ONE).has_point(uv),"street stays inside its baked camera")
    if plate[2]==Street.DRIVE:drive+=1
-   else:segments.append(Vector2(plate[0][0].y,plate[0][2].y))
+   elif plate[0][0].x==Neighborhood.Footprint.WEST_BASE.position.x:
+    links+=1
+    check(plate[0][1]==Camera.PEDESTRIAN_LINK.position and plate[0][2]==Vector2(Camera.LOT.position.x,Camera.LOT.end.y),"pavement connects to the parking path only along the lot")
+   else:
+    for point in [plate[0][1],plate[0][2]]:
+     check(point.x==Neighborhood.Footprint.WEST_BASE.position.x,"baked sidewalk ends flush against exterior wall")
+    segments.append(Vector2(plate[0][0].y,plate[0][2].y))
+  check(links==int(with_lot),"no pavement extension without parking")
   check(drive==int(with_lot),"driveway appears only with purchased parking")
   segments.sort()
   for i in range(1,segments.size()):

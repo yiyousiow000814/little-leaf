@@ -230,10 +230,10 @@ static func draw_ground(a,parking_owned:bool=false):
 		# Extend only the newly visible cafe-side background. Keep the original
 		# retained pavement mesh/stroke rebuild workload unchanged.
 		if z<Extent.PAVEMENT_Z_MIN or z>=Extent.PAVEMENT_Z_MAX:
-			var bounds=world_bounds(a,Rect2(ROAD_RIGHT,z,3.0,1.0),0.0)
+			var bounds=world_bounds(a,Rect2(ROAD_RIGHT,z,Footprint.PAVEMENT_END-ROAD_RIGHT,1.0),0.0)
 			if screen_visible(a,bounds):
-				quad(a,ROAD_RIGHT,z,ROAD_RIGHT+3.0,z+1,"eadfc6" if posmod(z,2)==0 else "e7dac0")
-				a.line(a.iso(ROAD_RIGHT,z),a.iso(ROAD_RIGHT+3.0,z),"cdbf9f",.7)
+				quad(a,ROAD_RIGHT,z,Footprint.PAVEMENT_END,z+1,"eadfc6" if posmod(z,2)==0 else "e7dac0")
+				a.line(a.iso(ROAD_RIGHT,z),a.iso(Footprint.PAVEMENT_END,z),"cdbf9f",.7)
 				for column in range(1,3):a.line(a.iso(ROAD_RIGHT+column,z),a.iso(ROAD_RIGHT+column,z+1),"cdbf9f",.7)
 	# One underlay extends into the through road and under the curved tiles.
 	quad(a,STOP_CURB-.05,STOP_APPROACH.x,ROAD_LEFT+.25,STOP_APPROACH.y,"879990")

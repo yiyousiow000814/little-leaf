@@ -60,9 +60,9 @@ func _make_mesh(vertices: PackedVector2Array,colors: PackedColorArray,indices: P
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
 	return mesh
 
-func _quad(vertices: PackedVector2Array,colors: PackedColorArray,indices: PackedInt32Array,x: float,z: float,color: Color):
+func _quad(vertices: PackedVector2Array,colors: PackedColorArray,indices: PackedInt32Array,x: float,z: float,color: Color,width: float=1.0):
 	var start := vertices.size()
-	for p in [point(x,z),point(x+1,z),point(x+1,z+1),point(x,z+1)]:
+	for p in [point(x,z),point(x+width,z),point(x+width,z+1),point(x,z+1)]:
 		vertices.append(p);colors.append(color)
 	for i in [0,1,2,0,2,3]:indices.append(start+i)
 
@@ -103,14 +103,14 @@ func _build_pavement():
 		var parity := posmod(z,2)
 		for column in range(3):
 			var x := PAVEMENT_LEFT+column
-			if Footprint.WEST_BASE.has_point(Vector2(x,z)):continue
-			_quad(vertices,colors,indices,x,z,PAVEMENT_COLORS[parity])
-			_add_line(pavement_grid,point(x,z),point(x+1,z))
+			var right := minf(x+1.0,Footprint.PAVEMENT_END)
+			_quad(vertices,colors,indices,x,z,PAVEMENT_COLORS[parity],right-x)
+			_add_line(pavement_grid,point(x,z),point(right,z))
 			_add_line(pavement_grid,point(x,z),point(x,z+1))
 			if column==0:_add_line(pavement_edges[parity],point(x,z),point(x,z+1))
-			if column==2:_add_line(pavement_edges[parity],point(x+1,z),point(x+1,z+1))
-			if z==ExteriorExtent.PAVEMENT_Z_MIN:_add_line(pavement_edges[parity],point(x,z),point(x+1,z))
-			if z==ExteriorExtent.PAVEMENT_Z_MAX-1:_add_line(pavement_edges[parity],point(x,z+1),point(x+1,z+1))
+			if column==2:_add_line(pavement_edges[parity],point(right,z),point(right,z+1))
+			if z==ExteriorExtent.PAVEMENT_Z_MIN:_add_line(pavement_edges[parity],point(x,z),point(right,z))
+			if z==ExteriorExtent.PAVEMENT_Z_MAX-1:_add_line(pavement_edges[parity],point(x,z+1),point(right,z+1))
 	pavement_mesh=_make_mesh(vertices,colors,indices)
 
 func _build_floor(model):

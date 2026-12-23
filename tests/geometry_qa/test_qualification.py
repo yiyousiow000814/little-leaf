@@ -357,6 +357,8 @@ class ProductionExtractionMutationTests(unittest.TestCase):
              GAMEPLAY + "dining_placement.gd",
              b"Vector2(SQUARE_HALF,-SQUARE_HALF),Vector2(SQUARE_HALF,SQUARE_HALF)",
              b"Vector2(SQUARE_HALF,SQUARE_HALF),Vector2(SQUARE_HALF,-SQUARE_HALF)"),
+            ("incorrect shared wall width", "wall-height:full", "GEO09",
+             GAMEPLAY + "cafe_footprint.gd", b"WALL_WIDTH := 0.26", b"WALL_WIDTH := 0.30"),
             ("inconsistent wall thickness", "wall-height:full", "GEO09",
              GAMEPLAY + "cafe_walls.gd", b'"physical_front":.08', b'"physical_front":.10'),
             ("sink opening breaks rim", "furniture:sink", "GEO09",
