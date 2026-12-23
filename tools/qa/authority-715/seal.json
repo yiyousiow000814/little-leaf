@@ -1,0 +1,65 @@
+{
+  "status": "REVIEWED_INPUTS",
+  "base": "53366d1903ce9169400e8a9b56ed08079073714f",
+  "version": "4.6.3.stable",
+  "seed": "a10610c6a28a1b083a997e15166495a44a8baad2d1f2b1f714282c51eee640ec",
+  "core": "f9c968a8a72de5a73d35e827272c6ac2595ff6b99ebba44d78dcfe17e351d3a6",
+  "world": "bcd2e8d879148385513ce693839131874a30518e9e6931fc2e32b44b506926d6",
+  "native_qualified": true,
+  "reference": [
+    [
+      1,
+      2188694425,
+      117020,
+      "45f3d4e81f5c78bffe3093214bdb74e2c172b86ea03205fd09053dcb18b15604"
+    ],
+    [
+      3,
+      1750987959,
+      117020,
+      "d1efba1442210aac4f1f017b3128a9e77bf2ffb5bd9aef5f502c98baf80b2ae0"
+    ],
+    [
+      10,
+      2127442075,
+      117020,
+      "eaba93fce16213cad9f954a0840c90c7ba9ed5ab67fe1d9b14c921f315158806"
+    ],
+    [
+      23,
+      3263047964,
+      117020,
+      "4b3a3950306949712ee9e888b959056c2c1178fa1ab7f800f2b0e3240c07f5df"
+    ],
+    [
+      38,
+      3572254138,
+      117020,
+      "257533b4195d0a24d07aee371335189d73e70598b9170bc90ebc5095e4260005"
+    ],
+    [
+      69,
+      2442154460,
+      117020,
+      "1171a6048a38ef75f3cf5835873ba8c1fe98a5fc70cc6fa587a39eb5981eefb0"
+    ],
+    [
+      100,
+      4219119630,
+      117024,
+      "3061861d3d5b5525032b7a89a0deccd5ddd33440bb9c6ec9751c1d91315af44e"
+    ]
+  ],
+  "pack": {
+    "sha256": "702832868872f05b54b74cd53ed43ed54f1e9f0b35515e497d5bf0234f65ce58",
+    "bytes": 790940
+  },
+  "html": {
+    "sha256": "9300f8a43f76586506fec8be46229999cd07ea87e9567e1848a156c013b177d7",
+    "bytes": 5294
+  },
+  "png": {
+    "sha256": "0a9d4a89b09d283a2f432eee167cafcee45c076a3b480c9171be1619f5a12284",
+    "bytes": 70
+  }
+}
