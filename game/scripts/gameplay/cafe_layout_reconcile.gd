@@ -207,12 +207,12 @@ static func _path_valid(model,worker:Dictionary)->bool:
 static func _guest_position(model,guest:Dictionary,old:Dictionary,old_hosts:Dictionary,reachable:Dictionary)->bool:
  var table=model.get_item(int(guest.table_id));var seat=model.get_item(int(guest.chair_id))
  if table.is_empty() or seat.is_empty():return false
- var seat_changed=Hold.descriptor(seat)!=Hold.descriptor(old_hosts[int(old.chair_id)])
+ var seat_changed=not Hold.same_host(seat,old_hosts[int(old.chair_id)])
  var checkout_changed=false;var position_changed=false
  var position=Vector2(float(guest.x),float(guest.z))
  if guest.get("checkout_cell",NONE)!=NONE:
   var register=model.get_item(int(guest.checkout_register_id));var previous=old_hosts[int(old.checkout_register_id)]
-  checkout_changed=Hold.descriptor(register)!=Hold.descriptor(previous)
+  checkout_changed=not Hold.same_host(register,previous)
   var old_front=model.workface_cell(previous);var old_dir=old_front-Vector2i(previous.x,previous.z)
   var side=Vector2i(-old_dir.y,old_dir.x);var offset:Vector2i=old.checkout_cell-old_front;var rank=offset.x*side.x+offset.y*side.y
   var front=model.workface_cell(register);var direction=front-Vector2i(register.x,register.z)
@@ -364,7 +364,7 @@ static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,load
     if id>=0:
      var item_id=int(worker[field])
      var item=model.get_item(item_id) if geometry==null else geometry.first_items.get(item_id,{})
-     if Hold.descriptor(item)!=Hold.descriptor(old_hosts[id]):changed=true
+     if not Hold.same_host(item,old_hosts[id]):changed=true
    if changed or not _path_valid(model,worker):
     worker.path=[];worker.index=0;worker.destination=NONE;worker.table_face_id=-1;worker.table_face_cell=Vector2i(-1,-1)
  var payment=_turn_payment(model,old_hosts,proposed)
@@ -375,7 +375,7 @@ static func _held_refs(entry:Dictionary,fields:Array,hosts:Dictionary,hold:Dicti
  for field in fields:
   var id=int(entry.get(field,-1))
   if id<0:continue
-  if actual.has(id) and (fields!=Hold.GUEST_FIELDS or Hold.descriptor(actual[id])==Hold.descriptor(hosts[id])):continue
+  if actual.has(id) and (fields!=Hold.GUEST_FIELDS or Hold.same_host(actual[id],hosts[id])):continue
   refs[field]=id
   if not hold.hosts.any(func(host):return int(host.id)==id):hold.hosts.append(Hold.descriptor(hosts[id]))
  return refs
@@ -427,7 +427,7 @@ static func _split_dirty_seat_moves(model,original:Dictionary,prior_items:Array,
   if old.is_empty() or not bool(old.get("seated",false)) or not old.get("mobility",{}).is_empty():continue
   var seat_id=int(guest.chair_id);var table_id=int(guest.table_id)
   if seat_id!=int(old.chair_id) or table_id!=int(old.table_id) or not old_hosts.has(seat_id) or not new_hosts.has(seat_id):continue
-  if Hold.descriptor(old_hosts[seat_id])==Hold.descriptor(new_hosts[seat_id]):continue
+  if Hold.same_host(old_hosts[seat_id],new_hosts[seat_id]):continue
   var has_debt=baseline.values().any(func(row):return int(row.table_id)==table_id and int(row.chair_id)==seat_id and model.is_table_cleanup_debt(row))
   if not has_debt:continue
   # This transaction preserves world position, identity, flags and timers. Only

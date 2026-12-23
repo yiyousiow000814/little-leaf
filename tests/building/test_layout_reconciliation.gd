@@ -111,6 +111,15 @@ func run_case(name:String,kind:String):
   check(not resumed.service.has("layout_hold") and resumed.data.version==(15 if kind in ["table","register"] else 17),name+" replacement releases holds and validates the ordinary client contract")
   check_clock_identity(before,{"customers":resumed.customers,"service":resumed.service},name+" resumed")
   publish_for_test(loaded,resumed);check(loaded.save("user://resumed-"+name+".json"),name+" rebound state persists")
+func check_restored_host():
+ var current={"id":8,"kind":"stove","x":4,"z":5,"rot":0}
+ var restored=JSON.parse_string(JSON.stringify(current))
+ check(Hold.same_host(current,restored),"integer and restored JSON hosts match")
+ for field in Hold.HOST_FIELDS:
+  var changed=restored.duplicate()
+  changed[field]="sink" if field=="kind" else changed[field]+1
+  check(not Hold.same_host(current,changed),"changed host field invalidates route "+field)
+
 func run_store_case(name:String,kind:String):
  var m=load_fixture(name);var prior=m.items.duplicate(true);var wallet=m.coins;var next_id=m._next_item_id
  var before={"customers":m.customers.duplicate(true),"service":m.service_snapshot.duplicate(true)}
@@ -134,6 +143,11 @@ func run_store_case(name:String,kind:String):
  if resumed.ok:
   check(not resumed.service.has("layout_hold") and resumed.data.version==17,name+" original work resumes while Storage contract stays explicit")
   check_clock_identity(before,{"customers":resumed.customers,"service":resumed.service},name+" free restored")
+  for index in before.service.staff.size():
+   var owner=before.service.staff[index]
+   if owner.station_id!=target.id:continue
+   var active=resumed.service.staff[index]
+   check(active.destination==owner.destination and active.index==owner.index and active.path==owner.path,name+" exact host restore keeps the valid route")
   publish_for_test(loaded,resumed)
   check(loaded.coins==wallet and loaded._next_item_id==next_id and loaded.storage.items.is_empty(),name+" full store/reload/unpack conserves inventory and coins")
   check(loaded.save("user://stored-resumed-"+name+".json"),name+" resumed stock persists")
@@ -442,6 +456,7 @@ func check_seat_approach(game):
 
 func run():
  if not "saveguard" in OS.get_user_data_dir():quit(2);return
+ check_restored_host()
  check_indexed_groups()
  var game=Fixture.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false)
  game.model.first_guest_pending=false;game.model._spawn_walkers(1)
