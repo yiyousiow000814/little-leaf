@@ -94,5 +94,12 @@ def _stage_historical_fixture_paths(destination):
             continue
         original = fixture.read_bytes()
         adapted = re.sub(rb'res://scripts/([^/"\s]+\.gd)', resource, original)
+        if label == 'tests/fixtures/before_dishwashing_main.gd':
+            # Keep the frozen controller intact on disk. Only adapt calls to
+            # shared APIs retired since its pre-dishwashing snapshot.
+            adapted = adapted.replace(
+                b'SaveProfiles.first_existing(SaveProfiles.progress_candidates(SAVE_FILE))',
+                b'SaveProfiles.progress_path()')
+            adapted = adapted.replace(b'SettingsControls.new(self,SAVE_FILE)', b'SettingsControls.new(self)')
         if adapted != original:
             fixture.write_bytes(adapted)

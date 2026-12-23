@@ -17,9 +17,8 @@ var bgm_enabled=true
 var sfx_enabled=true
 var bgm_volume=70.0
 var sfx_volume=55.0
-var config_path="user://little_leaf_settings.cfg"
+var config_path=SaveProfiles.SETTINGS_FILE
 var persist_enabled=true
-var progress_profile=""
 var loaded_preferences_source=""
 var last_seen_update_version=""
 var frame_rate=60
@@ -33,8 +32,8 @@ var sfx_player:AudioStreamPlayer
 var native_sfx_voices: Array[AudioStreamPlayer] = []
 var world_sources:Dictionary = {}
 var effects={}
-func _init(owner_game=null,profile=""):
-	game=owner_game;progress_profile=profile
+func _init(owner_game=null):
+	game=owner_game
 	persist_enabled=not _review_mode()
 	_ensure_bus("BGM");_ensure_bus("SFX")
 	load_preferences()
@@ -50,13 +49,13 @@ func load_preferences():
 	var cfg=ConfigFile.new()
 	var source=config_path
 	var loaded=false
-	if OS.has_feature("web") and config_path=="user://little_leaf_settings.cfg":
+	if OS.has_feature("web") and config_path==SaveProfiles.SETTINGS_FILE:
 		web_preferences=WebPreferences.new()
 		loaded=web_preferences.load_into(cfg)
 		source="browser-preferences:"+web_preferences.source
 	else:
-		if config_path=="user://little_leaf_settings.cfg":
-			var existing=SaveProfiles.first_existing(SaveProfiles.settings_candidates(progress_profile))
+		if config_path==SaveProfiles.SETTINGS_FILE:
+			var existing=SaveProfiles.settings_path()
 			if existing!="":source=existing
 		loaded=cfg.load(source)==OK
 	loaded_preferences_source=source
@@ -90,7 +89,7 @@ func save_preferences()->bool:
 	cfg.set_value("display","frame_rate",frame_rate)
 	cfg.set_value("display","show_stats",show_stats)
 	cfg.set_value("updates","last_seen_version",last_seen_update_version)
-	if OS.has_feature("web") and config_path=="user://little_leaf_settings.cfg":
+	if OS.has_feature("web") and config_path==SaveProfiles.SETTINGS_FILE:
 		var saved=web_preferences!=null and web_preferences.save_from(cfg)
 		_sync_preference_storage_notice()
 		return saved

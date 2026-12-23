@@ -67,12 +67,10 @@ const PARCEL_ROWS := 3
 const PARCEL_COLUMNS := 4
 # Provisional land progression. Existing ownership never incurs a new charge.
 const PARCEL_RING_COSTS := [10000,18000,30000]
-const PARCEL_ROW_COSTS := PARCEL_RING_COSTS # Compatibility name for older callers.
 const RIGHT_PARCEL_ROWS := 2
 const RIGHT_PARCEL_COLUMNS := 3
 const RIGHT_PARCEL_ROW_COSTS := [10000,18000]
 const RIGHT_PARCEL_DEPTH := RIGHT_PARCEL_COLUMNS*PARCEL_DEPTH
-const PARCEL_COST := 10000 # Compatibility alias for first-row callers.
 const LEGACY_PARCEL_IDS := ["front_0", "front_1", "front_2", "front_3"]
 const FRONT_PARCEL_IDS := ["front_0", "front_1", "front_2", "front_3", "row2_0", "row2_1", "row2_2", "row2_3", "row3_0", "row3_1", "row3_2", "row3_3"]
 const RIGHT_PARCEL_IDS := ["right_0", "right_1", "right_2", "right2_0", "right2_1", "right2_2"]
@@ -82,7 +80,6 @@ const CORNER_PARCEL_ROWS := 3
 const CORNER_PARCEL_IDS := ["corner_0", "corner_1", "corner2_0", "corner2_1", "corner3_0", "corner3_1"]
 const PARCEL_IDS := V11_PARCEL_IDS+CORNER_PARCEL_IDS
 # Compatibility name: expand() now buys one small parcel, never the whole strip.
-const EXPANSION_COST := PARCEL_COST
 const DOOR_START := Footprint.DOOR_START
 const DOOR_END := Footprint.DOOR_END
 const EXTERIOR_ARRIVAL_FRONT := 10.5

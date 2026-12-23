@@ -88,7 +88,7 @@ func run():
  get_window().content_scale_factor=1.0;get_window().size=Vector2i(1360,880)
  RenderingServer.set_default_clear_color(Color("c9d5c2"))
  add_child(ui);ui.add_child(settings);settings.hide()
- settings_controls=Settings.new(self,"music-palette-capture")
+ settings_controls=Settings.new(self)
  settings_controls.persist_enabled=false;settings_controls.sfx_enabled=false
  settings_controls.set_music_track("service")
  compact=HostAdapter.new(self);compact.hud=Hud.new(compact)

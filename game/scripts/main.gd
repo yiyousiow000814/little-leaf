@@ -36,10 +36,6 @@ const SaveContract=preload("res://scripts/persistence/cafe_save_contract.gd")
 const Checkout=preload("res://scripts/gameplay/cafe_checkout.gd")
 const SAVE_FILE = SaveContract.PRIMARY_FILE
 const RECENT_SAVE_FILE = "user://little_leaf_illustrated_r9.json"
-const LEGACY_SAVE_FILE = "user://little_leaf_illustrated_r7.json"
-const OLDER_SAVE_FILE = "user://little_leaf_illustrated_r6.json"
-const OLDEST_SAVE_FILE = "user://little_leaf_illustrated_r5.json"
-const HISTORICAL_SAVE_FILE = "user://little_leaf_illustrated_r4.json"
 const CREAM = Color("f6f0dc")
 const SAGE = Color("72896b")
 const DARK = Color("29473c")
@@ -283,16 +279,15 @@ func _load_startup():
 	if "--review-checkpoint" in args:
 		if not model.load_save("res://docs/reconstructed_runtime_save.json"): MinimalStart.apply(model)
 		return
-	# Each prior build remains a read-only import source. An invalid priority
-	# source is never skipped, and every R10 write uses only the R10 profile.
-	var source=SaveProfiles.first_existing(SaveProfiles.progress_candidates(SAVE_FILE))
+	# Only the current native profile is eligible for automatic loading.
+	var source=SaveProfiles.progress_path()
 	startup_save_source=source
 	if source!="":
 		if model.load_save(source):
 			SaveLog.native_read_accepted(source,SAVE_FILE)
 			return
-		# Never skip a corrupt primary/import source or treat it as absent.
-		# Recovery preserves both profile files and prevents all progress writes.
+		# Never treat a corrupt primary as missing.
+		# Recovery blocks progress writes and preserves the original bytes.
 		SaveLog.record("read_failure",{"layer":"native","code":"VALIDATION_FAILED"})
 		save_recovery_blocked=true;paused=true
 		MinimalStart.apply(model);return
@@ -368,7 +363,7 @@ func _build_ui():
 	business_button.tooltip_text="Stop new arrivals; current guests finish and staff keep working"
 	edit_button=button("Decorate",_on_decorate_pressed); row.add_child(edit_button)
 	row.add_child(button("Settings",func(): settings.visible=not settings.visible))
-	settings_controls=SettingsControls.new(self,SAVE_FILE)
+	settings_controls=SettingsControls.new(self)
 	settings=settings_controls.build()
 	ui.add_child(settings)
 	tray=PanelContainer.new()
@@ -2754,10 +2749,6 @@ func _staff_cell_claimed(cell: Vector2i, index: int, _guest_yield=false) -> bool
 		if _staff_owns_work_endpoint(other,cell,other_index):return true
 	return false
 
-func _try_peer_retreat(_index: int) -> bool:
-	# Legacy diagnostic hook. Pass-through actors never need a deadlock yield.
-	return false
-
 func _staff_payload(staff: Dictionary, index: int) -> String:
 	if staff.job_kind=="floor":return floor_tasks.payload(staff,index)
 	if not service_guests.has(int(staff.job_guest_id)): return "none"
@@ -3304,12 +3295,6 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 	_sweep=null
 	if delta>0.0 and (not guests_synced or _check_deadlines):_resolve_meal_deadlines()
 
-func _find_path(start: Vector2i,goal: Vector2i) -> Array:
-	# Compatibility route helper shares the weighted floor graph.
-	var path: Array = model.path_between(start,goal)
-	if not path.is_empty(): path.pop_front()
-	return path
-
 func _capture():
 	if not "--capture-diagnostics" in OS.get_cmdline_user_args() or DisplayServer.get_name()=="headless" or "--visual-qa" in OS.get_cmdline_user_args(): return
 	await RenderingServer.frame_post_draw
@@ -3338,14 +3323,6 @@ func _capture():
 func _toggle_wall_detail():
 	wall_detail=not wall_detail
 	settings.hide()
-
-func _blocked_guest_ids() -> Dictionary:
-	# Compatibility diagnostic: staff bodies never pause guest movement.
-	return {}
-
-func _staff_blocks_guest() -> bool:
-	# Diagnostic compatibility: this no longer pauses the whole simulation.
-	return not _blocked_guest_ids().is_empty()
 
 func _setup_music():
 	# Availability is checked once after imports/delayed-pack arrival, not per frame.
