@@ -39,13 +39,14 @@ def tile_reference(kind, turn):
     # four edges, then two corner distances against the 0.30-cell disk.
     body = [False, False, True, True, False, True, False]
     free = [i != 4 for i in range(9)]
-    if kind == "stove":
-        # The cook's position is reserved for placement, not another body.
+    reserves_post = kind in ("stove", "sink")
+    if reserves_post:
+        # Each appliance reserves its worker's tile while keeping a single body.
         # Probe samples the 3 x 3 square row-major; the literal south, west,
         # north, east offsets come from the reviewed fixture orientation.
         free[(7, 3, 1, 5)[turn]] = False
     return {"preview": [[kind, 4, 4, turn]], "installed": [[kind, 4, 4, turn]],
-            "edge": not (kind == "stove" and turn == 0), "outside": False, "placed": True,
+            "edge": not (reserves_post and turn == 0), "outside": False, "placed": True,
             "lookup": [""] * 4 + [kind] + [""] * 4, "free": free,
             "staff": body, "guest": body.copy()}
 

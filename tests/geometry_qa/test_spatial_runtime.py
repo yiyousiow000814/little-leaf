@@ -182,23 +182,24 @@ class SpatialRuntimeTests(unittest.TestCase):
                       Asset("furniture:lamp", "furniture", MODEL, registered=False)):
             self.assertFalse(coverage_contract([asset]).required_cases)
 
-    def test_stove_reserves_one_rotated_finish_without_a_second_body(self):
+    def test_stove_and_sink_reserve_rotated_posts_without_a_second_body(self):
         receipt = control_receipt()
-        for turn, index in enumerate((7, 3, 1, 5)):
-            with self.subTest(turn=turn):
-                name = f"stove/{turn}"
-                row = receipt["singles"][name]
-                self.assertEqual({i for i, free in enumerate(row["free"]) if not free}, {4, index})
-                self.assertEqual(row["lookup"][index], "")
-                self.assertEqual(row["edge"], turn != 0)
-                self.assertEqual(row["staff"], receipt["singles"][f"sink/{turn}"]["staff"])
-                self.assertEqual(row["guest"], receipt["singles"][f"sink/{turn}"]["guest"])
-                dropped = deepcopy(receipt)
-                dropped["singles"][name]["free"][index] = True
-                self.assertEqual(compare(dropped)[f"tile/{name}/free"].status, "FAIL")
-        outside = deepcopy(receipt)
-        outside["singles"]["stove/0"]["edge"] = True
-        self.assertEqual(compare(outside)["tile/stove/0/edge"].status, "FAIL")
+        for kind in ("stove", "sink"):
+            for turn, index in enumerate((7, 3, 1, 5)):
+                with self.subTest(kind=kind, turn=turn):
+                    name = f"{kind}/{turn}"
+                    row = receipt["singles"][name]
+                    self.assertEqual({i for i, free in enumerate(row["free"]) if not free}, {4, index})
+                    self.assertEqual(row["lookup"][index], "")
+                    self.assertEqual(row["edge"], turn != 0)
+                    self.assertEqual(row["staff"], receipt["singles"][f"beverage/{turn}"]["staff"])
+                    self.assertEqual(row["guest"], receipt["singles"][f"beverage/{turn}"]["guest"])
+                    dropped = deepcopy(receipt)
+                    dropped["singles"][name]["free"][index] = True
+                    self.assertEqual(compare(dropped)[f"tile/{name}/free"].status, "FAIL")
+            outside = deepcopy(receipt)
+            outside["singles"][f"{kind}/0"]["edge"] = True
+            self.assertEqual(compare(outside)[f"tile/{kind}/0/edge"].status, "FAIL")
 
     def test_complete_control_passes_and_records_scope(self):
         observed = compare(control_receipt())
