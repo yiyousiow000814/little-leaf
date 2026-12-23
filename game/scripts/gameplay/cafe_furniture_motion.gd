@@ -5,7 +5,7 @@ const NONE=Vector2i(-100,-100)
 const SEAT_PHASES=["ordering","cooking","drinking","eating"]
 static func active(guest:Dictionary)->bool:return not guest.get("mobility",{}).is_empty()
 static func copy_model(model):
- var shadow=model.get_script().new()
+ var shadow=model.get_script().new(model.InitialLayout.EMPTY)
  if not model.review_policy.is_empty():
   shadow.review_policy=model.review_policy
   shadow.restaurant=model.restaurant.duplicate(true)

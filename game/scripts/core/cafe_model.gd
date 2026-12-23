@@ -243,16 +243,20 @@ var last_placement_issue: Dictionary = {}
 
 var _builtin_kinds: Dictionary = {}
 
-func _init() -> void:
+# Standalone simulation fixtures still start with the full historical layout.
+# Game and decode candidates must wait until their source has been identified.
+enum InitialLayout { EMPTY, SIMULATION }
+
+func _init(layout:InitialLayout=InitialLayout.SIMULATION) -> void:
 	for definition in catalog:
 		_builtin_kinds[definition.kind] = true
-	reset_new()
+	if layout==InitialLayout.SIMULATION:reset_new()
 
 
-func reset_new() -> void:
+func reset_new(public_layout:=false) -> void:
 	if not review_policy.is_empty():restaurant=Progression.fresh(1,0)
 	tutorial_state.clear()
-	first_guest_pending=false;first_guest_start=Vector2.INF
+	first_guest_pending=public_layout;first_guest_start=Vector2.INF
 	decoration_session_active=false;decoration_purchases.clear();decoration_build_purchases.clear();_decoration_baseline.clear();storage=Storage.empty();storage_used=false
 	## A free furnished starter layout leaves the NEW game budget untouched.
 	items.clear()
@@ -285,9 +289,14 @@ func reset_new() -> void:
 	_next_item_id = 1
 	_next_customer_id = 1
 	_arrival_elapsed = 0.0
-	items.assign(StarterPreset.furniture())
-	_next_item_id=int(items.back().id)+1
+	items.assign(StarterPreset.furniture(public_layout))
+	_next_item_id=StarterPreset.NEXT_ITEM_ID
 	rebuild_dining_sets()
+	if public_layout:
+		# This exact placement is part of the fixed starter. Restored layouts
+		# still use Checkout.ensure and its full actor and clearance checks.
+		Checkout.adopt(self,StarterPreset.register(),"Your small cafe is ready · Decorate to make it yours")
+		return
 	last_error = ""
 	last_event = "New reconstructed cafe · 1,200 starter coins"
 	_notify()
@@ -2461,7 +2470,7 @@ func save(path: String = SaveContract.PRIMARY_FILE) -> bool:
 	if not review_policy.is_empty() and path==SaveContract.PRIMARY_FILE:
 		return _fail("Save economy reviews in a disposable slot")
 	if decoration_session_active:
-		var baseline=get_script().new()
+		var baseline=get_script().new(InitialLayout.EMPTY)
 		baseline.catalog=catalog
 		if not review_policy.is_empty():baseline.review_policy=review_policy
 		_restore_decoration_baseline(baseline)

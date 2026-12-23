@@ -158,10 +158,10 @@ static func ensure(m,actors:Array=[],preferred_rotation:int=0)->bool:
    adopt(m,item);return true
  m.last_error=PENDING_NOTICE
  return false
-static func adopt(m,item:Dictionary):
+static func adopt(m,item:Dictionary,event:String="Included cashier and register ready · existing progress preserved"):
  m.items.append(item);m._next_item_id+=1;m.included_checkout_pending=false;m.register_unplaced=false;m.cashiers=1
  m.duty_targets["cashier"]=1;m.duty_counts["cashier"]=1
- m.last_error="";m.last_event="Included cashier and register ready · existing progress preserved";m._notify()
+ m.last_error="";m.last_event=event;m._notify()
 static func init_guest(m,guest:Dictionary):
  guest.settlement_mode="legacy" if m.included_checkout_pending else "register"
  guest.checkout_ticket=0;guest.checkout_register_id=-1;guest.checkout_cell=NONE

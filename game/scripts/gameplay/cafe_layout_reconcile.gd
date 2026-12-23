@@ -11,7 +11,7 @@ static func _state(model,snapshot:Dictionary)->Dictionary:
  if snapshot.has("layout_hold"):result.layout_hold_format=Hold.FORMAT
  return result
 static func _copy(model):
- var shadow=model.get_script().new();var state={}
+ var shadow=model.get_script().new(model.InitialLayout.EMPTY);var state={}
  for key in model.DECORATION_STATE:state[key]=model.get(key)
  shadow._copy_decoration_state(state);shadow.catalog=model.catalog.duplicate(true)
  shadow.review_policy=model.review_policy

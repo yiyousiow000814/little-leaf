@@ -39,7 +39,7 @@ const RECENT_SAVE_FILE = "user://little_leaf_illustrated_r9.json"
 const CREAM = Color("f6f0dc")
 const SAGE = Color("72896b")
 const DARK = Color("29473c")
-var model = Model.new()
+var model = Model.new(Model.InitialLayout.EMPTY)
 var people = Node3D.new()
 var ui = CanvasLayer.new()
 var tray: PanelContainer
