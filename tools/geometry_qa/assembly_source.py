@@ -170,7 +170,16 @@ def _wall_observations(root: Path) -> Iterator[Observation]:
             float(_literal(placement, rf'"{label}_{side}"\s*:\s*({NUMBER})').group(1))
             for side in ("back", "front")
         )
-        authored_width = _number(declarations, "THICKNESS")
+        if label == "visual" and _declaration(painter, "THICKNESS") == "Geometry.Footprint.WALL_WIDTH":
+            # Follow the actual wall-to-footprint binding. Keep the independent
+            # accepted profile below so a bad shared width still fails.
+            if (_declaration(painter, "Geometry") != 'preload("res://scripts/gameplay/cafe_walls.gd")'
+                    or _declaration(definitions, "Footprint") != 'preload("res://scripts/gameplay/cafe_footprint.gd")'):
+                raise UnsupportedSource("unrecognized wall profile source")
+            footprint = root / (GAMEPLAY + "cafe_footprint.gd")
+            authored_width = _number(footprint.read_text(encoding="utf-8"), "WALL_WIDTH")
+        else:
+            authored_width = _number(declarations, "THICKNESS")
         width = front - back
         accepted_back, accepted_front = WALL_PROFILE_TILES[label]
         measured[label] = {"back": back, "front": front, "thickness": width,
