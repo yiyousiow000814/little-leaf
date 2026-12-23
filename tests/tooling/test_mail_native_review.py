@@ -77,8 +77,8 @@ class MailNativeReviewTests(unittest.TestCase):
         current_layout = {
             "platform/firebase/support_mail_contract.mjs": "3843c99035f4d9b9f8f7bee38c590bbc79af80c51f5d5a5fa67b5e7f6d36c88a",
             "platform/web/little_leaf_vault.js": "2b533c0d3877a232bf6c659e22898f3016163cca24871955a7e1f1ad6233b132",
-            "platform/web/little_leaf_crazygames_shell.html": "3a8e8397b17784c6ce73e5b1cb090d0c4999f544ba3687df95d42c0b3d83b407",
-            "platform/web/little_leaf_shell.html": "d7f99c4a5e7fc64e871e15577408380518c8a5d9fcfd86baba8d0269eec97b82",
+            "platform/web/little_leaf_crazygames_shell.html": "5541a8f14bd389a3f109067573d2ffbc6e79826ed1bdcd1acd7d7a4c1f18f8e3",
+            "platform/web/little_leaf_shell.html": "0bf5ff8cc02eb9ce64bb12d7702279c9e5b1c516e640010d061223400b067a6a",
             "game/scripts/ui/cafe_compact_ui.gd": "667cd20a31d5c37e20a915d2064e65e70f63c9d11cb5c04ab55c62fd86484af7",
             "game/scripts/ui/cafe_support_mail.gd": "ad190cc53268240210dcb881d82b7877889d594470caf3a38d3f16cfd35c4a1a",
             # #697 retired counter removed from grants, preview still gated. Mail UI 149.

@@ -588,6 +588,7 @@ async function checkLoadingObserver() {
     const before=observe();assert.deepEqual(before,{stage:'transfer',title,detail,progress:[123,140]});
     assert(match(before,observe()));
     for (const size of ['999 B', '1.0 KB', '1.3 GB']) {detail=size+' received';assert.equal(observe().stage,'transfer');}
+    title='Game files received';detail='896.2 MB of 896.2 MB';assert.equal(observe().stage,'transfer');
     detail='1.0 MiB received';assert.equal(observe(),null);
     title='Preparing café artwork…';detail='1 of 2 groups ready';assert.equal(observe().stage,'artwork');assert(!match(before,observe()));
     status.dataset.mode='notice';assert.equal(observe(),null);status.dataset.mode='progress';
@@ -595,10 +596,12 @@ async function checkLoadingObserver() {
     detail='private profile';assert.equal(observe(),null);detail='Next: prepare artwork.';assert.equal(observe(),null);
     title='account@example.test';detail='';assert.equal(observe(),null);
     global.location.search='?x';assert.equal(observe(),null);global.location.search='';
-    status=null;const w={tagName:'DIV',childElementCount:0,textContent:'Welcome to',style:{display:''}};
-    const tr={getAttribute:()=> 'true',childElementCount:0,textContent:'',style:{opacity:'.5'}};
-    leaf={style:{display:'',transform:'translate3d(1px,2px,0)',opacity:'1'},parentElement:{style:{visibility:'visible'},children:[w],querySelector:()=>tr}};
-    assert.deepEqual(observe(),{stage:'fade'});tr.style.opacity='1';assert.deepEqual(observe(),{stage:'welcome'});tr.style.opacity='0';w.style.display='none';assert.deepEqual(observe(),{stage:'flight'});
+    status=null;const w={tagName:'DIV',childElementCount:0,textContent:'Welcome to',style:{display:'',opacity:''}};
+    let ghost=null;
+    leaf={style:{display:'',transform:'translate3d(1px,2px,0)',opacity:'1'},parentElement:{style:{visibility:'visible'},children:[w],querySelector:()=>ghost}};
+    assert.equal(observe(),null);w.style.opacity='1';assert.deepEqual(observe(),{stage:'welcome'});
+    w.style.opacity='.5';assert.deepEqual(observe(),{stage:'fade'});ghost={};assert.equal(observe(),null);ghost=null;
+    w.style.display='none';assert.deepEqual(observe(),{stage:'flight'});
     assert(!validFrame(Buffer.alloc(64)));
     const directory=fs.mkdtempSync(path.join(os.tmpdir(),'ll-observer-'));
     try {

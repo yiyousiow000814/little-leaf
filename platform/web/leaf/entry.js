@@ -49,7 +49,7 @@
   badge.width=440;badge.height=272;
   const pen=badge.getContext('2d');pen.scale(2,2);pen.translate(110,68);
   const atlas=new Image();
-  let frames,ready=false,playing=false,start=0,raf=0,loading,anchor,prev=-1,w,h,width;
+  let frames,ready=false,playing=false,start=0,raf=0,anchor,prev=-1,w,h,width;
   function size(){
     w=innerWidth;h=innerHeight;width=Math.min(w*.918,h*.7864,783);
     title.style.width=width+'px';title.style.height=width*518/783+'px';
@@ -270,8 +270,7 @@
       title.style.opacity=1-a;welcome.style.opacity=1-a;
       title.style.transform='translate(-50%,-50%) translateY('+(-.186*h*a)+'px)';
       welcome.style.transform='translateY('+(-.186*h*a)+'px)';
-      if(loading)loading.style.opacity=1-smooth(.08,1.18,t);
-      if(t>=2.56){title.style.display=welcome.style.display='none';if(loading)loading.remove();}
+      if(t>=2.56)title.style.display=welcome.style.display='none';
     }
     flight(t);
     if(t>=6.90){
@@ -297,17 +296,10 @@
   }
   function begin(x,y,s,sy){
     if(!ready)return false;
-    // Sample the live track before moving the sky. Do not copy status semantics,
-    // waiting text, IDs or the activity glint into the non-interactive welcome.
-    const bar=document.getElementById('status-progress');
-    const box=bar && !bar.hidden ? bar.getBoundingClientRect() : null;
+    // Loading ends as one unit. The welcome owns only the sky, title and leaf.
+    const cluster=document.getElementById('status-loading');
+    if(cluster)cluster.hidden=true;
     takeSky();size();pin(x,y,s,sy);
-    if(box && box.width>0 && box.height>0){
-      const gap=Math.max(0,innerHeight*.91-box.bottom);
-      loading=node(root,'div','left:50%;transform:translateX(-50%);bottom:calc(9% + '+gap+'px);width:min(70vw,320px);height:'+box.height+'px');
-      loading.className='leaf-loading-fade-track';
-      loading.setAttribute('aria-hidden','true');
-    }
     playing=true;start=null;root.style.visibility='visible';tick();return true;
   }
   function stop(){

@@ -6,8 +6,8 @@ const stages=['opening','files','transfer','artwork','scene','welcome','fade','f
 function observe() {
   if (window!==top || location.hostname!=='127.0.0.1' || location.pathname!=='/index.html' || location.search || location.hash) return null;
   const status=document.getElementById('status'), label=document.getElementById('status-label');
-  if (status && status.dataset.mode!=='notice' && label) {
-    const titles={'Opening Little Leaf…':'opening','Opening your café…':'opening','Loading game files…':'files','Preparing café artwork…':'artwork','Opening the café scene…':'scene'};
+  if (status && !document.getElementById('status-loading')?.hidden && status.dataset.mode!=='notice' && label) {
+    const titles={'Opening Little Leaf…':'opening','Opening your café…':'opening','Loading game files…':'files','Game files received':'files','Preparing café artwork…':'artwork','Opening the café scene…':'scene'};
     const title=label.textContent, stage=titles[title]; if (!stage) return null;
     const p=document.getElementById('status-progress'), info=document.getElementById('status-detail'); if (!p || !info || p.hidden) return null;
     const detail=info.textContent;
@@ -22,11 +22,11 @@ function observe() {
   if (status) return null;
   const leaf=document.querySelector('body > div[aria-hidden="true"] > canvas[width="116"][height="116"]'), root=leaf?.parentElement;
   if (!root || root.style.visibility!=='visible' || leaf.style.display==='none' || !leaf.style.transform) return null;
-  const track=root.querySelector('.leaf-loading-fade-track'), welcome=[...root.children].find(e=>e.tagName==='DIV' && e.childElementCount===0 && e.textContent==='Welcome to');
-  if (!welcome) return null;
-  if (track && track.getAttribute('aria-hidden')==='true' && !track.childElementCount && !track.textContent) {
-    const a=Number(track.style.opacity); if (a>.14 && a<.86) return {stage:'fade'};
-    if (a>=.86 && welcome.style.display!=='none') return {stage:'welcome'};
+  const welcome=[...root.children].find(e=>e.tagName==='DIV' && e.childElementCount===0 && e.textContent==='Welcome to');
+  if (!welcome || root.querySelector('.leaf-loading-fade-track')) return null;
+  if (welcome.style.display!=='none' && welcome.style.opacity!=='') {
+    const a=Number(welcome.style.opacity); if (a>.14 && a<.86) return {stage:'fade'};
+    if (a>=.86 && a<=1) return {stage:'welcome'};
   }
   if (welcome.style.display==='none' && Number(leaf.style.opacity)>.15) return {stage:'flight'};
   return null;
