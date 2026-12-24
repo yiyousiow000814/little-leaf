@@ -375,9 +375,20 @@ const Paint = (() => {
   const ORDER = ['trail', 'track', 'path', 'ped', 'alley', 'lane', 'steps', 'rural', 'street', 'ramp', 'main', 'hw'];
   const minW = { hw: 2.3, main: 1.5, rural: 1.0, street: 1 };
   const rw = r => Math.max(r.w * k, k < .5 ? (minW[r.c] || .7) * Math.min(1, .55 + k) * (k < .12 ? .9 : 1) : .7);
+  /** a bank or a cutting beside the rails: full width in the middle, running out to the width of the track at both ends */
+  function bankend(b, w, w0, col, fr, fz) {
+    const p = [b[0], b[1]], s = [0]; let d = 0; for (let i = 2; i < b.length; i += 2) { const x = b[i - 2], y = b[i - 1], h = Math.hypot(b[i] - x, b[i + 1] - y), m = Math.max(1, Math.ceil(h / 5)); for (let j = 1; j <= m; j++) { p.push(x + (b[i] - x) * j / m, y + (b[i + 1] - y) * j / m); s.push(d + h * j / m); } d += h; }
+    const T = Math.min(26, d * .4) || 1, L = [], R = [];
+    for (let i = 0; i < p.length; i += 2) { const a = Math.max(0, i - 2), z = Math.min(p.length - 2, i + 2), dx = p[z] - p[a], dy = p[z + 1] - p[a + 1], l = Math.hypot(dx, dy) || 1, q = Math.min(1, fr ? 1 : s[i / 2] / T, fz ? 1 : (d - s[i / 2]) / T), h = (w0 + (w - w0) * q * q * (3 - 2 * q)) / 2; L.push([tx(p[i] - dy / l * h), ty(p[i + 1] + dx / l * h)]); R.unshift([tx(p[i] + dy / l * h), ty(p[i + 1] - dx / l * h)]); }
+    g.beginPath(); L.concat(R).forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fillStyle = col; g.fill();
+  }
   /** the shadow of a deck falls to its side only, never onto the road that runs on from its end */
-  function shade(b, ox, oy) {
-    const o = []; for (let i = 0; i < b.length; i += 2) { const a = Math.max(0, i - 2), z = Math.min(b.length - 2, i + 2), dx = b[z] - b[a], dy = b[z + 1] - b[a + 1], l = Math.hypot(dx, dy) || 1, n = (-dy * ox + dx * oy) / l; o.push(b[i] - dy / l * n, b[i + 1] + dx / l * n); } return o;
+  function shade(b, ox, oy) {                              // near its ends the deck comes down to the ground, and so its shadow comes in to it
+    const p = [b[0], b[1]], s = [0], o = []; let d = 0;
+    for (let i = 2; i < b.length; i += 2) { const x = b[i - 2], y = b[i - 1], h = Math.hypot(b[i] - x, b[i + 1] - y), m = Math.max(1, Math.ceil(h / 14)); for (let j = 1; j <= m; j++) { p.push(x + (b[i] - x) * j / m, y + (b[i + 1] - y) * j / m); s.push(d + h * j / m); } d += h; }
+    const T = Math.min(80, d * .42) || 1;
+    for (let i = 0; i < p.length; i += 2) { const a = Math.max(0, i - 2), z = Math.min(p.length - 2, i + 2), dx = p[z] - p[a], dy = p[z + 1] - p[a + 1], l = Math.hypot(dx, dy) || 1, q = Math.min(1, s[i / 2] / T, (d - s[i / 2]) / T), n = (-dy * ox + dx * oy) / l * (.2 + .8 * q * q * (3 - 2 * q)); o.push(p[i] - dy / l * n, p[i + 1] + dx / l * n); }
+    return o;
   }
   function overpass(list) {                                  // the road goes over the rails: deck with parapets, and its shadow
     if (k < .3) return;
@@ -413,7 +424,8 @@ const Paint = (() => {
     for (const c of [1, 2, 3, 4, 5]) for (const [z, ps] of byZ(M.filter(p => p.m === c))) {      // lane, street, town asphalt, main road, highway; each in the material of its region
       P(ps); if (k < 1.6 || c === 5) { if (k > 1.6) fillTex('a' + C[c]); else g.fillStyle = C[c] || C[2]; g.fill(); } else lay(z, c === 1 ? 2 : c === 2 ? 1 : c === 3 && PAVE.r[z].s[1][0] === '柏油' ? 1 : 0);
     }
-    if (k > 2.2) { lines('ed', '#d9cfb6', Math.max(1, k * .2)); if (k > 6) lines('ed', 'rgba(140,124,94,.6)', k * .2, [k * .05, k * .95]); lines('bo', 'rgba(120,112,96,.55)', k * .34); lines('bo', '#d6cfbd', k * .3, [k * .78, k * .03]); lines('mo', '#a99c82', k * .95); lines('mo', '#ece2ca', k * .72, [k * .8, k * .08]); }
+    if (k > 1 && k <= 2.2) lines('bo', '#d2cab7', k * 1.1);
+    if (k > 2.2) { lines('ed', '#d9cfb6', Math.max(1, k * .2)); if (k > 6) lines('ed', 'rgba(140,124,94,.6)', k * .2, [k * .05, k * .95]); lines('bo', '#8d8472', k * 1.16); lines('bo', '#d2cab7', k * 1.04, [k * .4, k * .05]); if (k > 4) lines('bo', '#8d8472', k * .05); lines('mo', '#a99c82', k * .95); lines('mo', '#ece2ca', k * .72, [k * .8, k * .08]); }
     if (k > 1.3) { const w = Math.max(.7, k * .14), c = k > 1.6 ? 'rgba(255,253,244,.95)' : 'rgba(190,150,80,.75)'; lines('m', c, w, [k * 2.4, k * 2.4]); lines('h', c, w * 1.1, [k * 4, k * 4]); lines('e', c, w); if (k > 2.2) lines('r', c, w, [k * 1.6, k * 2.6]); }
     lines('pa', '#5b4a3a', Math.max(1.6, k * .7)); lines('pa', '#d9ceb8', Math.max(.8, k * .4));
   }
@@ -492,10 +504,26 @@ const Paint = (() => {
     }
     g.restore();
   }
+  /** where a ship or ferry passes under a bridge the piers stand wide apart; round bumpers with a red and a green lamp show the way through */
+  const navNear = (x, y, m = 33) => (World.nav || []).some(n => Math.abs(n[0] - x) < m && Math.abs(n[1] - y) < m && Math.hypot(n[0] - x, n[1] - y) < m);
+  function navspans(x0, y0, x1, y1) {
+    if (k < .5) return;
+    for (const n of World.nav || []) {
+      if (n[0] < x0 - 70 || n[0] > x1 + 70 || n[1] < y0 - 70 || n[1] > y1 + 70) continue; const c = Math.cos(n[2]), s = Math.sin(n[2]), h = n[3] + 6.5;
+      for (const e of [-1, 1]) for (const f of [-1, 1]) {
+        const x = tx(n[0] + c * 33 * e - s * h * f), y = ty(n[1] + s * 33 * e + c * h * f), disc = (r, col, dx = 0, dy = 0) => { g.fillStyle = col; g.beginPath(); g.arc(x + dx * k, y + dy * k, r * k, 0, 7); g.fill(); };
+        disc(5, 'rgba(255,255,255,.34)'); disc(3.6, 'rgba(20,50,70,.28)', 1.1, 1.5); disc(3.6, '#7f8486'); disc(2.9, '#c9c6ba');
+        if (k > 1.2) { g.strokeStyle = '#3f4548'; g.lineWidth = .5 * k; g.setLineDash([.7 * k, .7 * k]); g.beginPath(); g.arc(x, y, 3.45 * k, 0, 7); g.stroke(); g.setLineDash([]); }
+        const lamp = e * f > 0 ? '#d8402f' : '#2f9e5c'; disc(1.5, '#f7f4ea'); disc(1, lamp); if (k > 2) disc(.35, 'rgba(255,255,255,.85)', -.3, -.3);
+      }
+      const q = (o, w, col) => { g.strokeStyle = col; g.lineWidth = w * k; g.beginPath(); g.moveTo(tx(n[0] - s * o - c * 1.6), ty(n[1] + c * o - s * 1.6)); g.lineTo(tx(n[0] - s * o + c * 1.6), ty(n[1] + c * o + s * 1.6)); g.stroke(); };
+      for (const f of [-1, 1]) { q(f * (n[3] + .5), 1.3, '#fbf8ee'); q(f * (n[3] + .5), .7, '#e0a53a'); }      // the mark on the deck's edge right over the deep channel
+    }
+  }
   function bridge(b, w, r, high) {
     if (high) {                                  // over the sea or a deep hollow: a shadow set off to the side, and piers
       const o = (high === 2 ? 4.6 : 3.4) * k; g.beginPath(); poly(shade(b, o / k, o * 1.15 / k)); stroke('rgba(38,40,58,.24)', w + k * 1.4, null, 'butt');
-      if (k > .3) along(b, high === 2 ? 44 : 26, (x, y, dx, dy) => { const h = (w / k / 2 + 3.2) * k; g.save(); g.translate(tx(x), ty(y)); g.rotate(Math.atan2(dy, dx)); if (high === 2) { g.fillStyle = 'rgba(255,255,255,.38)'; g.beginPath(); g.ellipse(0, 0, 4.6 * k, h + 1.4 * k, 0, 0, 7); g.fill(); } g.fillStyle = '#877f72'; g.beginPath(); g.roundRect(-2.4 * k, -h, 4.8 * k, h * 2, 2.2 * k); g.fill(); g.fillStyle = '#c9c1ae'; g.beginPath(); g.roundRect(-1.7 * k, -h + .7 * k, 3.4 * k, h * 2 - 1.4 * k, 1.6 * k); g.fill(); g.restore(); });
+      if (k > .3) along(b, high === 2 ? 44 : 26, (x, y, dx, dy) => { if (high === 2 && navNear(x, y)) return; const h = (w / k / 2 + 3.2) * k; g.save(); g.translate(tx(x), ty(y)); g.rotate(Math.atan2(dy, dx)); if (high === 2) { g.fillStyle = 'rgba(255,255,255,.38)'; g.beginPath(); g.ellipse(0, 0, 4.6 * k, h + 1.4 * k, 0, 0, 7); g.fill(); } g.fillStyle = '#877f72'; g.beginPath(); g.roundRect(-2.4 * k, -h, 4.8 * k, h * 2, 2.2 * k); g.fill(); g.fillStyle = '#c9c1ae'; g.beginPath(); g.roundRect(-1.7 * k, -h + .7 * k, 3.4 * k, h * 2 - 1.4 * k, 1.6 * k); g.fill(); g.restore(); });
     }
     g.beginPath(); poly(b); stroke('#5b4a3a', w + Math.max(3.6, k * 2.6), null, 'butt'); g.beginPath(); poly(b); stroke(r.k ? '#cda877' : '#e9dfcc', w + Math.max(1.6, k * 1.5), null, 'butt'); g.beginPath(); poly(b); stroke(CARS[r.c] && World.sfm && k > .7 ? mats()[r.c === 'hw' || r.c === 'ramp' ? 5 : r.c === 'main' ? 4 : 3] : RS[r.c][1], w, null, 'butt'); }
   function along(p, step, f) { let d = step / 2; for (let i = 0; i + 3 < p.length; i += 2) { const dx = p[i + 2] - p[i], dy = p[i + 3] - p[i + 1], l = Math.hypot(dx, dy); if (!l) continue; while (d <= l) { f(p[i] + dx * d / l, p[i + 1] + dy * d / l, dx / l, dy / l); d += step; } d -= l; } }
@@ -515,17 +543,30 @@ const Paint = (() => {
     }
   }
   function offset(p, o) { for (let i = 0; i < p.length; i += 2) { const a = Math.max(0, i - 2), b = Math.min(p.length - 2, i + 2), dx = p[b] - p[a], dy = p[b + 1] - p[a + 1], l = Math.hypot(dx, dy) || 1, x = tx(p[i] - dy / l * o), y = ty(p[i + 1] + dx / l * o); i ? g.lineTo(x, y) : g.moveTo(x, y); } }
+  /** the road dives under the railway: the walls grow higher towards the middle, their shade falls on the road */
+  function dips(list) {
+    if (k < .45) return;
+    for (const r of list) for (const u of r.un) {
+      const Q = []; let L = 0; along(u.p, 2, (x, y, dx, dy) => Q.push([x, y, dx, dy])); const n = Q.length - 1; if (n < 4) continue; const deep = i => { const t = i / n, z = Math.min(1, t / u.a, (1 - t) / u.b); return Math.max(0, z * z * (3 - 2 * z)); };
+      const at = (q, o) => [tx(q[0] - q[3] * o), ty(q[1] + q[2] * o)], strip = (i, a, b, c, d) => { const A = at(Q[i], a), B = at(Q[i], b), C = at(Q[i + 1], d), D = at(Q[i + 1], c); g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.lineTo(C[0], C[1]); g.lineTo(D[0], D[1]); g.closePath(); g.fill(); };
+      const h = u.w / 2;
+      for (let i = 0; i < n; i++) { const e = deep(i), f = deep(i + 1), m = (e + f) / 2; if (m < .01) continue; g.fillStyle = `rgba(38,42,56,${(.26 * m).toFixed(3)})`; strip(i, -h, h, -h, h); g.fillStyle = `rgba(30,34,48,${(.34 * m).toFixed(3)})`; strip(i, -h, -h + 3.2 * e, -h, -h + 3.2 * f); for (const s of [-1, 1]) { g.fillStyle = s < 0 ? '#8d887c' : '#b9b3a4'; strip(i, s * h, s * (h - 1.1 * e), s * h, s * (h - 1.1 * f)); } }
+      for (const s of [-1, 1]) for (const [w, c] of [[.95, '#7d786c'], [.6, '#ddd8ca']]) { g.beginPath(); Q.forEach((q, i) => { if (deep(i) < .012) return; const p = at(q, s * (h + .25)); g.lineTo(p[0], p[1]); }); stroke(c, Math.max(.7, k * w), null, 'butt'); }
+      if (k > 2) for (const s of [-1, 1]) { g.beginPath(); Q.forEach((q, i) => { if (deep(i) < .05) return; const p = at(q, s * (h + .7)); g.moveTo(p[0] + k * .16, p[1]); g.arc(p[0], p[1], k * .16, 0, 7); }); g.fillStyle = '#55606a'; g.fill(); }
+    }
+  }
   function rails(list) {
     const sub = (p, tn) => { if (!tn.length) return [p]; const o = []; let c = []; const inT = (x, y) => tn.some(t => { for (let i = 0; i + 3 < t.length; i += 2) { const dx = t[i + 2] - t[i], dy = t[i + 3] - t[i + 1], u = Math.max(0, Math.min(1, ((x - t[i]) * dx + (y - t[i + 1]) * dy) / (dx * dx + dy * dy || 1))); if (Math.hypot(x - t[i] - dx * u, y - t[i + 1] - dy * u) < 3) return true; } return false; });
       along(p, 5, (x, y) => { if (inT(x, y)) { if (c.length > 2) o.push(c); c = []; } else c.push(x, y); }); if (c.length > 2) o.push(c); return o; };
     for (const pass of [0, 1, 2, 3]) for (const r of list) {              // first all banks and cuttings, then bridges, then tracks, so that no siding covers its neighbour
       if (r.s && k < .7) continue; const open = r._o || (r._o = sub(r.p, r.tn)), w = Math.max(k * 3.6, k < .3 ? 2.2 : 2.8), thin = k < 1.4;
       if (!pass) r.tn.forEach((t, i) => { path(t, true); stroke((r.tk || [])[i] ? 'rgba(28,78,112,.8)' : 'rgba(70,62,58,.55)', Math.max(1.4, w * .45), [5, 5], 'butt'); });
-      if (!pass && k > .5) { for (const b of r.bk || []) { path(b, true); stroke('#a8a87c', k * 9.4, null, 'butt'); path(b, true); stroke('#bdb88e', k * 6.4, null, 'butt'); if (k > 1.1) { g.beginPath(); along(b, 1.9, (x, y, dx, dy) => { for (const s of [-1, 1]) { g.moveTo(tx(x - dy * 2.7 * s), ty(y + dx * 2.7 * s)); g.lineTo(tx(x - dy * 4.5 * s), ty(y + dx * 4.5 * s)); } }); stroke('rgba(96,92,56,.55)', k * .16, null, 'butt'); } }
-        for (const b of r.cu || []) { path(b, true); stroke('#a2977c', k * 10.4, null, 'butt'); path(b, true); stroke('#8f8469', k * 6, null, 'butt'); if (k > 1.1) { g.beginPath(); along(b, 2.4, (x, y, dx, dy) => { for (const s of [-1, 1]) { g.moveTo(tx(x - dy * 5.1 * s), ty(y + dx * 5.1 * s)); g.lineTo(tx(x - dy * 3.6 * s), ty(y + dx * 3.6 * s)); } }); stroke('rgba(74,62,44,.6)', k * .2, null, 'butt'); } } }
+      if (!pass && k > .5) { const meets = (x, y) => [r.br, r.tn, r.cu, r.bk].some(a => (a || []).some(t => { const n = t.length; return (Math.hypot(t[0] - x, t[1] - y) < 5 && Math.hypot(t[n - 2] - x, t[n - 1] - y) > 5 || Math.hypot(t[n - 2] - x, t[n - 1] - y) < 5 && Math.hypot(t[0] - x, t[1] - y) > 5) && !(t._me); }));
+        for (const b of r.bk || []) { b._me = 1; const e0 = meets(b[0], b[1]), e1 = meets(b[b.length - 2], b[b.length - 1]); b._me = 0; bankend(b, 9.4, 3.4, '#a8a87c', e0, e1); bankend(b, 6.4, 3.2, '#bdb88e', e0, e1); if (k > 1.1) { g.beginPath(); along(b, 1.9, (x, y, dx, dy) => { if (!e0 && Math.hypot(x - b[0], y - b[1]) < 20 || !e1 && Math.hypot(x - b[b.length - 2], y - b[b.length - 1]) < 20) return; for (const s of [-1, 1]) { g.moveTo(tx(x - dy * 2.7 * s), ty(y + dx * 2.7 * s)); g.lineTo(tx(x - dy * 4.5 * s), ty(y + dx * 4.5 * s)); } }); stroke('rgba(96,92,56,.55)', k * .16, null, 'butt'); } }
+        for (const b of r.cu || []) { b._me = 1; const e0 = meets(b[0], b[1]), e1 = meets(b[b.length - 2], b[b.length - 1]); b._me = 0; bankend(b, 10.4, 3.6, '#a2977c', e0, e1); bankend(b, 6, 3.2, '#8f8469', e0, e1); if (k > 1.1) { g.beginPath(); along(b, 2.4, (x, y, dx, dy) => { if (!e0 && Math.hypot(x - b[0], y - b[1]) < 20 || !e1 && Math.hypot(x - b[b.length - 2], y - b[b.length - 1]) < 20) return; for (const s of [-1, 1]) { g.moveTo(tx(x - dy * 5.1 * s), ty(y + dx * 5.1 * s)); g.lineTo(tx(x - dy * 3.6 * s), ty(y + dx * 3.6 * s)); } }); stroke('rgba(74,62,44,.6)', k * .2, null, 'butt'); } } }
       if (pass === 1) r.br.forEach((b, i) => { if (k < .12) return; const q = (r.bh || [])[i] || [8, 0], hgt = q[0], sea = q[1] === 2, o = Math.min(26, hgt) * .42 * k, L = sea ? 34 : 17, long = b.length > 6;
         path(shade(b, o / k, o * 1.15 / k), true); stroke('rgba(38,40,58,.24)', w + k * 1.6, null, 'butt');                                   // the higher the deck, the farther its shadow falls
-        if (long && k > .3) { if (sea) { along(b, L, (x, y) => { g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(tx(x), ty(y), k * 5.4, 0, 7); g.fill(); g.fillStyle = '#8f887a'; g.beginPath(); g.arc(tx(x), ty(y), k * 3.9, 0, 7); g.fill(); g.fillStyle = '#c9c1ae'; g.beginPath(); g.arc(tx(x), ty(y), k * 3.1, 0, 7); g.fill(); }); }
+        if (long && k > .3) { if (sea) { along(b, L, (x, y) => { if (navNear(x, y)) return; g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(tx(x), ty(y), k * 5.4, 0, 7); g.fill(); g.fillStyle = '#8f887a'; g.beginPath(); g.arc(tx(x), ty(y), k * 3.9, 0, 7); g.fill(); g.fillStyle = '#c9c1ae'; g.beginPath(); g.arc(tx(x), ty(y), k * 3.1, 0, 7); g.fill(); }); }
           else { g.beginPath(); along(b, L, (x, y, dx, dy) => { g.moveTo(tx(x - dy * 3.9), ty(y + dx * 3.9)); g.lineTo(tx(x + dy * 3.9), ty(y - dx * 3.9)); }); stroke('#7a7164', Math.max(1.6, k * 3.4), null, 'butt'); g.beginPath(); along(b, L, (x, y, dx, dy) => { g.moveTo(tx(x - dy * 3.5), ty(y + dx * 3.5)); g.lineTo(tx(x + dy * 3.5), ty(y - dx * 3.5)); }); stroke('#cbbfa6', Math.max(1, k * 2.4), null, 'butt'); } }
         path(b, true); stroke('#6b5c4a', w + Math.max(2.2, k * 2.3), null, 'butt'); path(b, true); stroke('#d9ceb8', w + Math.max(1, k * 1.5), null, 'butt'); });
       if (pass === 2) for (const p of open) {
@@ -741,7 +782,7 @@ const Paint = (() => {
       else if (t === 'upipe' || t === 'seacable') { if (k < .5) continue; path(p, true); stroke(t === 'upipe' ? 'rgba(62,120,150,.5)' : 'rgba(30,60,84,.4)', Math.max(.8, k * .5), [k * 2.4, k * 1.8], 'butt'); }
       else if (t === 'hoard') { if (k < .8) continue; path(p); g.save(); g.translate(k * .4, k * .5); stroke('rgba(48,38,56,.25)', k * .5); g.restore(); path(p); stroke('#e9e4d6', Math.max(1, k * .4), null, 'butt'); path(p); stroke('#3f8a6b', Math.max(1, k * .4), [k * 2, k * 2], 'butt'); }
       else if (t === 'string') { if (k < 1.5) continue; path(p); stroke('#e9e4d6', Math.max(.5, k * .06)); }
-      else if (t === 'swale') { if (k < .9) continue; path(p, true); stroke('#a9b377', k * 1.15, null, 'butt'); path(p, true); stroke('#7f8f5a', k * .6, null, 'butt'); if (k > 3) { path(p, true); stroke('rgba(110,150,150,.55)', k * .2, null, 'butt'); } if (k > 2.5) for (const e of [0, 1]) { const n = p.length, i = e ? n - 2 : 0, j = e ? n - 4 : 2, a = Math.atan2(p[j + 1] - p[i + 1], p[j] - p[i]); g.save(); g.translate(tx(p[i]), ty(p[i + 1])); g.rotate(a); g.scale(k, k); g.fillStyle = '#b8b0a0'; g.fillRect(-.25, -.85, .5, 1.7); g.fillStyle = '#4a4f4c'; g.fillRect(.02, -.26, .24, .52); g.restore(); } }
+      else if (t === 'swale') { if (k < .9) continue; path(p, true); stroke(l.vg || '#a9b377', k * 1.15, null, 'butt'); path(p, true); stroke(l.vg ? '#b39a6c' : '#7f8f5a', k * .6, null, 'butt'); if (k > 3) { path(p, true); stroke('rgba(110,150,150,.55)', k * .2, null, 'butt'); } if (k > 2.5) for (const e of [0, 1]) { const n = p.length, i = e ? n - 2 : 0, j = e ? n - 4 : 2, a = Math.atan2(p[j + 1] - p[i + 1], p[j] - p[i]); g.save(); g.translate(tx(p[i]), ty(p[i + 1])); g.rotate(a); g.scale(k, k); g.fillStyle = '#b8b0a0'; g.fillRect(-.25, -.85, .5, 1.7); g.fillStyle = '#4a4f4c'; g.fillRect(.02, -.26, .24, .52); g.restore(); } }
       else if (t === 'power') { if (k < .5) continue; for (const o of [-1.1, 0, 1.1]) { g.beginPath(); offset(p, o); stroke('rgba(70,62,76,.6)', Math.max(.4, k * .07)); } along(p, 60, (x, y, dx, dy) => { g.save(); g.translate(tx(x), ty(y)); g.rotate(Math.atan2(dy, dx)); g.fillStyle = 'rgba(48,38,56,.25)'; g.fillRect(k * .4, -k * 1.2, k * .4, k * 4); g.fillStyle = '#7a5a40'; g.fillRect(-k * .18, -k * 1.8, k * .36, k * 3.6); g.beginPath(); g.arc(0, 0, k * .42, 0, 7); g.fill(); g.restore(); }); }
       else if (t === 'moorl') { if (k < 2.4) continue; path(p); stroke('rgba(40,34,28,.3)', k * .1); path(p); stroke('#e6d3a6', Math.max(.6, k * .07)); }
       else if (t === 'rope' || t === 'bridge') { if (k < .6) continue; const w = t === 'rope' ? 1.3 : 2.6; path(p); stroke('#6b4f35', k * w); path(p); stroke(t === 'rope' ? '#d2ae78' : '#dfe3f0', k * (w - .45), k > 2 ? [k * .55, k * .22] : null, 'butt'); }
@@ -790,7 +831,8 @@ const Paint = (() => {
     const rds = World.i_roads.query(x0 - m, y0 - m, x1 + m, y1 + m); for (const a of ar) if (a.k === 'riprap') riprap(a, x1, y1); for (const a of ar) if (a.k === 'quay') quay(a, x1, y1); roads(rds); areas(ar, x1, y1, true);
     for (const a of ar) if (a.dk) dock(a, x1, y1); else if (a.k === 'pier' || a.k === 'mole' || a.k === 'dam') { g.save(); g.translate(k * 1.1, k * 1.3); g.beginPath(); rings(a.ps); g.fillStyle = 'rgba(20,50,70,.25)'; g.fill(); g.restore(); g.beginPath(); rings(a.ps); g.fillStyle = AREA[a.k]; g.fill('evenodd'); stroke(a.k === 'pier' ? '#7f5a30' : '#77705f', Math.max(.8, k * .4)); if (a.k !== 'dam') pave(a, x1, y1); }
     if (lq.some(l => l.k === 'damcrest')) lines(lq, 2);
-    rails(World.i_rails.query(x0 - m, y0 - m, x1 + m, y1 + m)); overpass(rds); Highway.draw(g, k, X0, Y0, x1, y1); Marks.draw(g, k, X0, Y0, x1, y1, 0);
+    dips(rds);
+    rails(World.i_rails.query(x0 - m, y0 - m, x1 + m, y1 + m)); overpass(rds); Highway.draw(g, k, X0, Y0, x1, y1); navspans(x0, y0, x1, y1); Marks.draw(g, k, X0, Y0, x1, y1, 0);
     if (k > .05) buildings(World.i_blds.query(x0 - 2, y0 - 2, x1 + 2, y1 + 2));
     const ps = k > .45 ? World.i_pts.query(x0 - m, y0 - m, x1 + m, y1 + m) : [];
     for (const p of ps) if (!Sprites.isTree(p.n)) Sprites.object(g, p.n, p.x, p.y, p.a, p.s, k, X0, Y0);

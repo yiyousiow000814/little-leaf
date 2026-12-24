@@ -7,6 +7,8 @@ from rg import *;from walk import Walk;from towns import TL;from inter import IL
 from scipy.spatial import cKDTree
 WF,MODE=sys.argv[1],sys.argv[2];W=pickle.load(open(WF,'rb'));RG=Roads(W,4.1);WK=Walk(W);H=WK.H;n0=json.load(open('/tmp/h/net0.json'));hubs=json.load(open('/tmp/h/hubs.json'))['巴士总站'];HUB={q['名']:q for q in hubs}
 RG.hubs={(q['x'],q['y']) for q in hubs};ND={q[0]:q for q in n0['nodes']};NX=np.array([q[1:3] for q in n0['nodes']],float);_,hi=cKDTree(NX).query(H);REG=np.array([n0['nodes'][i][4] for i in hi]);VC={r:tuple(np.median(H[REG==r],axis=0)) for r in set(REG)};NK=cKDTree(NX)
+for l_ in W['labels']:                                   # the middle of a village is where its name stands, if the houses counted with it lie elsewhere
+    if l_['t'] in VC and 250<np.hypot(l_['x']-VC[l_['t']][0],l_['y']-VC[l_['t']][1])<1500 and len(cKDTree(H).query_ball_point((l_['x'],l_['y']),200))>=8: print('middle moved',l_['t']);VC[l_['t']]=(l_['x'],l_['y'])
 reg=lambda p:n0['nodes'][NK.query(p)[1]][4]
 def trace(P,r=90,lane=60,back=None,wide={}):
     """both ways of passing every point stay open until the end, so the bus never has to turn back, except in a terminal or on a turning circle"""
@@ -52,22 +54,22 @@ def dock(town,P,loop):
 for town,q in TL.items():
     for no,name,col,loop,f,l,iv,ive,d,P in q: P=dock(town,P,loop) if '小巴' not in name else P;lay(no,name,col,town,loop,f,l,iv,ive,d,P,'小巴' in name,back=[200 if tuple(p) in RG.hubs else 1e8 for p in P],town=town)
 for no,name,col,town,loop,f,l,iv,ive,d,P in NIGHT: lay(no,name,col,town,loop,f,l,iv,ive,d,P,0,night=1,town=town)
-P_=lambda a:a if isinstance(a,tuple) else (HUB[a]['x'],HUB[a]['y']) if a in HUB else tuple(ND[a][1:3]) if a in ND and a.endswith('车站') else VC[a]
+P_=lambda a:a if isinstance(a,tuple) else (HUB[a]['x'],HUB[a]['y']) if a in HUB else tuple(ND[a][1:3]) if a in ND and a.endswith('站') else VC[a]
 for no,name,col,g,f,l,iv,ive,d,A in IL:
-    P=[P_(a) for a in A];lay(no,name,col,'跨区' if g=='跨区' else '眠风跨区',0,f,l,iv,ive,d,P,0,back=[200 if str(a).endswith('总站') else 700 if isinstance(a,str) else 1e8 for a in A],wide={i:420 for i,a in enumerate(A) if 0<i<len(P)-1 and isinstance(a,str) and not a.endswith('总站')})
+    P=[P_(a) for a in A];lay(no,name,col,'跨区' if g=='跨区' else '眠风跨区',0,f,l,iv,ive,d,P,0,back=[200 if str(a).endswith('总站') else 700 if isinstance(a,str) else 1e8 for a in A],wide={i:420 for i,a in enumerate(A) if 0<i<len(P)-1 and isinstance(a,str) and not a.endswith('站')})
 # ---- stops
 HK=cKDTree(H);POI=[p for p in W['pois'] if p.get('x') is not None];PK=cKDTree([(p['x'],p['y']) for p in POI]);BIG={'cross','school','train','basket','book','bowl','market','ferry','temple','tower','star','cup','steam','bread','mail','anchor'}
 JN=[e['l'].coords[0][:2] for e in RG.E if len(RG.out[e['u']])>2];JK=cKDTree(JN);BR=[b for r in W['roads'] for k in('br','tn') for b in(r.get(k) or [])];BT=STRtree(BR) if BR else None;rail=[q for q in n0['nodes'] if set(q[3])&set('rtfc')];RK=cKDTree([q[1:3] for q in rail])
 NOS=STRtree([r['l'] for r in W['rails'] if r['l'].length>1]+[Point(r['x'],r['y']).buffer(r['半径']+8) for r in W['rbt']]+[r['mg'] for r in W['hwy']['ramps'] if r.get('mg') is not None]+[W['hwy']['l'].buffer(8)])
-STOP=[];FIX=json.load(open('/tmp/h/bus/stops.json')) if MODE=='final' else None
+ZK=cKDTree([p[1:3] for p in W['pts'] if p[0].startswith('zeb')] or [(0,0)]);STOP=[];FIX=json.load(open('/tmp/h/bus/stops.json')) if MODE=='final' else None
 def place(L,T,ends,loop):
     m=int(L.length//10);X=[min(L.length,i*L.length/m) for i in range(m+1)];XY=np.array([L.interpolate(s).coords[0][:2] for s in X])
-    live=(np.array([len(v) for v in HK.query_ball_point(XY,130)])>=3)|(PK.query(XY)[0]<70);g=np.concatenate([[0],np.cumsum(np.where(live[1:],np.diff(X),np.diff(X)*.02))]);jd=JK.query(XY)[0];pj=np.where(jd<16,3.,np.where(jd<24,.8,0));near=[]
+    live=(np.array([len(v) for v in HK.query_ball_point(XY,130)])>=3)|(PK.query(XY)[0]<70);g=np.concatenate([[0],np.cumsum(np.where(live[1:],np.diff(X),np.diff(X)*.02))]);jd=JK.query(XY)[0];zd=ZK.query(XY)[0];pj=np.where(jd<20,3.,np.where(jd<30,.9,0))+np.where(zd<14,3.,np.where(zd<22,1.,0));near=[]
     c=np.where(live,0.,1.)+pj
     if BT is not None: c+=np.array([5. if len(BT.query(Point(p),predicate='dwithin',distance=16)) else 0. for p in XY])
     c+=np.array([6. if len(NOS.query(Point(p),predicate='dwithin',distance=22)) else 0. for p in XY])          # never on a level crossing, in a ring, beside a merge lane or under the motorway
     for i,p in enumerate(XY):
-        z=PK.query_ball_point(p,60);c[i]-=.5 if any(POI[k]['i'] in BIG for k in z) else 0;c[i]-=.8 if RK.query(p)[0]<120 else 0
+        z=PK.query_ball_point(p,60);c[i]-=.5 if any(POI[k]['i'] in BIG for k in z) else 0;c[i]-=(3.5 if RK.query(p)[0]<75 else 2. if RK.query(p)[0]<120 else 0) if pj[i]<3 else 0
     own={}
     for k,s in enumerate(STOP):
         P=Point(s['x'],s['y']);d=L.distance(P)
@@ -135,6 +137,22 @@ if MODE=='draft':
 else:
     STOP=FIX['stops']
     for l in LINES: l['s']=FIX['lines'][l['no']]
+# ---- two stops round one corner that serve the same lines become one
+_by=collections.defaultdict(set);_end=set();_cut=[]
+for l in LINES:
+    for a in l['s']: _by[a].add(l['no'])
+    _end|={l['s'][0],l['s'][-1]}
+_SK=cKDTree([(s['x'],s['y']) for s in STOP]);_gone=set()
+for i in sorted(_by,key=lambda i:len(_by[i])):
+    if i in _end or STOP[i]['n'].endswith(('总站','站前','站','医院')): continue
+    if any(j!=i and j not in _gone and _by[i]<=_by[j] for j in _SK.query_ball_point((STOP[i]['x'],STOP[i]['y']),95)): _gone.add(i);_cut.append(STOP[i]['n'])
+for l in LINES: l['s']=[a for a in l['s'] if a not in _gone]
+_nw={};_ns=[]
+for i,q in enumerate(STOP):
+    if i not in _gone: _nw[i]=len(_ns);_ns.append(q)
+STOP[:]=_ns
+for l in LINES: l['s']=[_nw[a] for a in l['s']]
+print('stops round one corner made one',len(_cut),_cut)
 # ---- the timetable and the net
 drop=lambda q:''.join(c for c in q if c!='b');keep=[i for i,q in enumerate(n0['nodes']) if drop(q[3])];ix={i:k for k,i in enumerate(keep)};nodes=[[*n0['nodes'][i][:3],drop(n0['nodes'][i][3]),n0['nodes'][i][4]] for i in keep];b0=len(nodes);nodes+=[[s['n'],round(s['x']),round(s['y']),'b',s['r']] for s in STOP];out=[]
 for l in n0['lines']:

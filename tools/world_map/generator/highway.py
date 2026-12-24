@@ -24,6 +24,7 @@ def _mouthed(c,ba,side,run=52,tap=46,wide=3.3):
         if nose is None and HL.distance(q)-h>_EDG+.7: nose=len(P)-1
     ss=[HL.project(Point(p)) for p in P[:(nose or len(P)-1)+1]];MOUTH.append((min(ss)-1,max(ss)+1,side));return P,H,nose or len(P)-1
 _carr=[r for r in RD if r['c'] in('hw','main','rural','street','lane')];_carT=STRtree([r['l'] for r in _carr]);_railT=STRtree([r['l'] for r in W['rails']])
+_IC=min((s for s in np.arange(12000,HL.length,6) if _hp(s).distance(_hp(0))<200),key=lambda s:_hp(s).distance(_hp(0)))      # the place of the big crossing: its own ways on and off reach 170 m either side
 exec(open('/tmp/h/exits2.py').read())
 if __import__('os').path.exists('/tmp/bt/only_exits'): print('DONE',flush=True);raise SystemExit
 # ---- the two lines meet: a trumpet north of 小叶镇
@@ -39,7 +40,7 @@ def _stem(sg,at):                                         # where an outer ramp 
     o=sg*(1 if (F(1,0)[0]-M.x)*-math.sin(_hd(at))+(F(1,0)[1]-M.y)*math.cos(_hd(at))>0 else -1);return _off(at,o*(_EDG+2.1)),int(o)
 _at=190.;_outer=[]
 for sg in(1,-1):                                          # outer ramps: a lane beside the crossing motorway, a wide curve, a lane beside the stem
-    A=_off(_ms+sg*250,_sdM*e);Z,o=_stem(sg,_at);h1=_hd(_ms+sg*250);h2=_hd(_at);c=bez(A,(A[0]-math.cos(h1)*sg*130,A[1]-math.sin(h1)*sg*130),(Z[0]-math.cos(h2)*150,Z[1]-math.sin(h2)*150),Z,60)
+    A=_off(_ms+sg*170,_sdM*e);Z,o=_stem(sg,_at);h1=_hd(_ms+sg*170);h2=_hd(_at);c=bez(A,(A[0]-math.cos(h1)*sg*95,A[1]-math.sin(h1)*sg*95),(Z[0]-math.cos(h2)*105,Z[1]-math.sin(h2)*105),Z,60)
     P,H,ns=_mouthed(c,sg,_sdM);tail=[];th=[]
     for u in range(4,100,4): h=2.1 if u<=52 else 2.1*(1-_sm((u-52)/46));tail.append(_off(_at+u,o*(_EDG+h)));th.append(h)
     n9=len(H)
@@ -54,7 +55,7 @@ gd=arc[half:][::-1];gd=_pt([_off(_ms+_ou*39,-_sdM*e)]+gd[2:]);_add(gd,1,-_ou,-_s
 RAMP.append(dict(l=_pt([F(5*_ou,_b0)]+[F(5*_ou,b) for b in np.arange(_b0-10,-e-34,-10)]+arc[:half+1]),h=None,n='风口立交',s=_ms,inn=0,over=1,z=[5,0]))
 # joining: from the stem over the bridge, round the outside of the loop, then a lane beside the far carriageway
 ar2=[g_(39-43.4*math.cos(t),-e-34-43.4*math.sin(t)) for t in np.arange(0,2.2,.06)];K=ar2[-1];tK=(43.4*math.sin(2.16),-43.4*math.cos(2.16));tK=(tK[0]/43.4,tK[1]/43.4)
-_a0=250;Q=_off(_ms+_ou*_a0,-_sdM*e);h1=_hd(_ms+_ou*_a0);j2=bez(Q,(Q[0]-math.cos(h1)*_ou*90,Q[1]-math.sin(h1)*_ou*90),(K[0]+(g_(tK[0]*40,tK[1]*40)[0]-M.x),K[1]+(g_(tK[0]*40,tK[1]*40)[1]-M.y)),K,40);_add(j2,0,_ou,-_sdM)
+_a0=185;Q=_off(_ms+_ou*_a0,-_sdM*e);h1=_hd(_ms+_ou*_a0);j2=bez(Q,(Q[0]-math.cos(h1)*_ou*90,Q[1]-math.sin(h1)*_ou*90),(K[0]+(g_(tK[0]*40,tK[1]*40)[0]-M.x),K[1]+(g_(tK[0]*40,tK[1]*40)[1]-M.y)),K,40);_add(j2,0,_ou,-_sdM)
 RAMP.append(dict(l=_pt([F(-5*_ou,_b0)]+[F(-5*_ou,b) for b in np.arange(_b0-10,-e-34,-10)]+ar2),h=None,n='风口立交',s=_ms,inn=1,over=1,z=[5,0]))
 # the far end: four lanes become two, and a road goes on to a roundabout on the old road
 _ez=_hp(HL.length);_eh=_hd(HL.length-1);_er=min((r for r in RD if r['c'] in('rural','hw','main')),key=lambda r:r['l'].distance(_ez));_eq=_er['l'].interpolate(_er['l'].project(_ez)+0);_eq=_er['l'].interpolate(_er['l'].project(Point(_ez.x+math.cos(_eh)*60,_ez.y+math.sin(_eh)*60)));d9=_ez.distance(_eq)
@@ -106,11 +107,29 @@ for _ in range(3):                                      # a slope of a few metre
         if q[2]==_s[-1][2]: _s[-1][1]=q[1]
         else: _s.append(q)
     SEG=_s
+def _tun(S):                                             # no string of little tunnels: a stub of a tunnel is an open cutting, two tunnels with a short gap are one
+    def join(S):
+        o=[list(S[0])]
+        for q in S[1:]:
+            if q[2]==o[-1][2]: o[-1][1]=q[1]
+            else: o.append(list(q))
+        return o
+    S=join([[a,b,'c' if t=='t' and b-a<50 else t] for a,b,t in S])
+    T=[i for i,q in enumerate(S) if q[2]=='t']
+    for i,j in zip(T,T[1:]):
+        if S[j][0]-S[i][1]<=190 and all(S[k][2] in 'cg' for k in range(i+1,j)):
+            for k in range(i+1,j): S[k][2]='t'
+    S=join(S);S=join([[a,b,'c' if t=='t' and b-a<150 else t] for a,b,t in S])
+    for i in range(1,len(S)-1):
+        if S[i][2]=='g' and S[i][1]-S[i][0]<=60 and S[i-1][2] in 'ct' and S[i+1][2] in 'ct': S[i][2]='c'
+    return join(S)
+SEG=_tun(SEG);print('tunnels of the motorway',[(round(a),round(b)) for a,b,t in SEG if t=='t'])
 big=sorted(SPAN,key=lambda q:q[0]-q[1])[:4];_hv=[q for q in SEG if q[2]=='v' and all(q[1]<a-300 or q[0]>b+300 for a,b in SPAN)];_hh=max(_hv,key=lambda q:max(d[int(q[0]/20):int(q[1]/20)+1],default=0)*min(1,(q[1]-q[0])/200));_ci_=int(_hh[0]/20)+int(np.argmax(d[int(_hh[0]/20):int(_hh[1]/20)+1]));big.append([max(_hh[0],_ci_*20-110),min(_hh[1],_ci_*20+110)]);print('the highest viaduct',_hh,round(float(d[_ci_])),'m over the ground at',[round(v) for v in _hp(_ci_*20).coords[0]]);_ord=dict(zip([q[0] for q in sorted(big[:4],key=lambda q:q[0]-q[1])],('susp','stay','flat','truss')));_ord[big[4][0]]='arch';big.sort();BR=[]
 for (a,b),(t,nm) in [(q,(_ord[q[0]],{'stay':'白帆大桥','susp':'长绳大桥','arch':'月牙拱桥','truss':'渡口铁桥','flat':'低潮大桥'}[_ord[q[0]]])) for q in big]: BR.append(dict(名=nm,式={'stay':'单塔斜拉桥','susp':'悬索桥','arch':'拱桥','truss':'钢桁架桥','flat':'连续梁桥'}[t],t=t,a=a-50,b=b+50,长=round(b-a+100)))
 _big={0:0};
 print('MOTORWAY',round(HL.length),'m, spans over water',[(round(a),round(b),[round(v) for v in _hp((a+b)/2).coords[0]]) for a,b in SPAN],'height',round(float(z.min())),round(float(z.max())),'steepest',round(float(np.abs(np.diff(z)).max()/20*100),1),'% kinds',{k:round(sum(b-a for a,b,t in SEG if t==k)) for k in 'vegct'},dict(_hn2),'crossed',collections.Counter(c for _,c,_ in _wx))
 # ---- the land makes room
+print('SEGS',[(round(a),round(b),t,[round(v) for v in _hp((a+b)/2).coords[0]]) for a,b,t in SEG]);exec(open('/tmp/h/relane.py').read())
 _kb=HL.buffer(HW_/2+6);_RB=unary_union([r['l'].buffer(6.5) for r in RAMP]+[r['l'].buffer(7) for r in RD if r.get('lk')]);_KB=unary_union([_kb,_RB]);_kt=STRtree(poly(_KB) if 'poly' in globals() else list(getattr(_KB,'geoms',[_KB])));_kg=_kt.geometries
 _no={'water','lake','shoal','reef','sandbar','cloud','mist','seagrass','riprap','quay','pier','dam'}
 for a in list(AR):
@@ -159,8 +178,8 @@ for i,x in enumerate(sorted(EXO,key=lambda q:q['s'])): x['编号']=i+1
 W['hwy']=dict(l=HL,w=HW_,seg=SEG,ramps=RAMP,ex=EXO,br=BR,wall=WL_,bay=BAYS,mouth=MOUTH,z=[round(float(v),1) for v in z[::5]]);LN.append(dict(k='hwymark',l=HL)) if 0 else None
 json.dump(dict(说明='高速走在旧路上面，自己一层。两边各两条车道，中间有隔离带，靠左行驶。真的速度 30 公里，画面上显示 70。',长度公里=round(HL.length/1000,1),宽=HW_,出口=sorted(EXO,key=lambda q:q['编号']),大桥=[{k:v for k,v in b.items() if k not in('t',)} for b in BR],每100米的路面高度=W['hwy']['z'],分段=[dict(从=round(a),到=round(b),样子={'v':'高架','e':'路堤','g':'地面','c':'路堑','t':'隧道'}[t]) for a,b,t in SEG],中线=[[round(x,1),round(y,1)] for x,y in HL.simplify(.6).coords]),open('/tmp/h/highway.json','w'),ensure_ascii=False,separators=(',',':'))
 # ===== roundabouts
-RBT=[ENDRB,('半岛东',13978,8160,'一截被海冲上来的大树桩，里面住着蘑菇'),('镇西',6874,7102,'三只石头兔子，朝着三条路'),('镇南',9704,7936,'麦捆堆成的小塔，每年秋天换新的'),('旧城西',9564,10288,'旧城门留下的半截石柱'),('绿洲口',13217,7204,'一圈仙人掌，中间一口浅井'),('东望口',15700,6390,'退役的灯塔顶，晚上还会亮'),('星川南',26153,10509,'会倒映夜空的一池浅水'),('樱花口',22134,13341,'一棵垂枝樱，落花的时候车都开得很慢'),('半岛口',13265,8615,'一根风向杆，挂着渔网做的风袋'),('白鹤北',25930,11480,'两只石鹤，一只低头一只抬头'),('海边东',6970,11330,'一只漆成蓝色的旧船')]
-_RK={q:i for i,q in enumerate(['半岛东','镇西','镇南','旧城西','绿洲口','东望口','星川南','樱花口','半岛口','白鹤北','海边东','高速终点','森林口','小叶北口','绿洲北口南','绿洲北口北','红岩口南','红岩口北','东岬口','海门口','长桥口南','长桥口北','枫林西口','渡口村口','旧城港口南','盐田口','海边口','麦丘西口东','麦丘西口西','鹿鸣口','白鹤东口','旧城港口北'])}
+RBT=[ENDRB,('半岛东',13978,8160,'一截被海冲上来的大树桩，里面住着蘑菇'),('镇西',6874,7102,'三只石头兔子，朝着三条路'),('镇南',9704,7936,'麦捆堆成的小塔，每年秋天换新的'),('旧城西',9564,10288,'旧城门留下的半截石柱'),('绿洲口',13217,7204,'一圈仙人掌，中间一口浅井'),('东望口',15700,6390,'退役的灯塔顶，晚上还会亮'),('星川南',26153,10509,'会倒映夜空的一池浅水'),('樱花口',22134,13341,'一棵垂枝樱，落花的时候车都开得很慢'),('半岛口',13265,8615,'一根风向杆，挂着渔网做的风袋'),('白鹤北',25930,11480,'两只石鹤，一只低头一只抬头'),('海边东',6970,11330,'一只漆成蓝色的旧船'),('灯河东',24194,13281,'码头上退下来的旧绞盘，缠着一圈粗缆绳')]
+_RK={q:i for i,q in enumerate(['半岛东','镇西','镇南','旧城西','绿洲口','东望口','星川南','樱花口','半岛口','白鹤北','海边东','高速终点','森林口','小叶北口','绿洲北口南','绿洲北口北','红岩口南','红岩口北','东岬口','海门口','长桥口南','长桥口北','枫林西口','渡口村口','旧城港口南','盐田口','海边口','麦丘西口东','麦丘西口西','鹿鸣口','白鹤东口','旧城港口北','灯河东'])}
 _RM=dict(森林口='一圈高高低低的鸟屋',小叶北口='一架旧雪橇，冬天真的有人来借',绿洲北口南='三只大陶水缸，谁渴了都能舀',绿洲北口北='耙出一圈圈纹路的沙子',红岩口南='叠起来的红石头，没有人记得是谁叠的',红岩口北='一截变成石头的树干',东岬口='一只大船锚',海门口='两根鲸骨，对着弯成一道门',长桥口南='旧桥拆下来的一段铁架',长桥口北='一圈小灯笼',枫林西口='三棵枫树，树下总有扫不完的叶子',渡口村口='一条倒扣着的旧渡船',旧城港口南='港口退下来的铜钟',旧城港口北='一大盘旧缆绳，粗得两只手抱不住',盐田口='一小堆白盐和一把木耙',海边口='一串彩色浮球，绕成螺旋',麦丘西口东='拼布一样的花圃',麦丘西口西='一对老石磨',鹿鸣口='木头雕的一对鹿角',白鹤东口='长着芦苇的小水塘')
 for n_,x_,y_,R_,sd_ in NEWRB:
     two=[q for q in NEWRB if q[0]==n_];k_=n_

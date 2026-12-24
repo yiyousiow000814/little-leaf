@@ -15,4 +15,12 @@ for q in H['seg']:
 for r in H['r']:
     r.pop('vg',None);c=dry([(r['p'][i],r['p'][i+1]) for i in range(0,len(r['p']),2)])
     if c: r['vg']=c;n[1]+=1
+m_=0
+for q in J['lines']:                                       # ditches beside country roads as well
+    if q['k']!='swale': continue
+    q.pop('vg',None);x=y=0;c=[]
+    for i in range(0,len(q['p']),2): x+=q['p'][i];y+=q['p'][i+1];c.append((x/10,y/10))
+    z=dry(c)
+    if z: q['vg']=z;m_+=1
+print('dry ditches',m_)
 json.dump(J,open(P,'w'),ensure_ascii=False,separators=(',',':'));print('dry verges',n,sorted({r['n'] for r in H['r'] if r.get('vg')}))

@@ -31,6 +31,7 @@ for r in W['rails']:
         for q in np.arange(0,r['l'].length,5): p=r['l'].interpolate(q);_nr[ij(p.x,p.y)]=1
 _far=np.clip((ndi.distance_transform_edt(~(_nr|(rast([g for g in RIVS for g in getattr(g,'geoms',[g])]+list(getattr(LAKES,'geoms',[LAKES])))>0)|sea))*C-15)/60,0,1)
 _sl=ndi.gaussian_filter(np.hypot(*np.gradient(H0,C)),5);_w=_dn*_far*np.clip((_sl-.08)/.1,0,1);_g=ndi.gaussian_filter(H0,11);H0=(H0*(1-_w)+_g*_w).astype(np.float32);print('eased ground',int((_w>.5).sum()))
+exec(open('/tmp/h/basins.py').read())
 G=H0.copy()
 # ---------------------------------------------------------------- lakes and rivers
 lk=[g for g in getattr(LAKES,'geoms',[LAKES]) if g.geom_type=='Polygon'];LR=rast(lk,1);lev=np.zeros(len(lk)+1)

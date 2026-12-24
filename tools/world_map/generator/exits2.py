@@ -68,16 +68,17 @@ def _free(P,H,ns,l,pc,mine,sd,why,own):
     return True
 def _slip(kind,s,sd,l,pc,mine,why,own,outer=0):
     off=kind=='off';ba=sd if off else -sd;sg=1 if off else -1
-    C=((200,200),(230,230),(200,250),(250,200),(260,260),(170,220),(220,170)) if outer else ((60,90),(70,100),(80,110),(60,120),(50,80),(95,130)) if own[0]['c']=='link' else ((80,110),(95,130),(80,150),(110,110),(120,160),(70,100),(140,140),(100,190),(150,200),(60,90),(180,180),(130,240),(200,240),(170,110),(210,140),(160,280),(240,200),(240,300),(280,240),(50,90),(45,110),(60,140),(40,70),(100,60),(120,60),(120,90))
-    for D,L in C:
-        if D+80>l.length or not 130<s+ba*L<HL.length-130: why['end']+=1;continue
+    C=((200,340),(230,340),(180,320),(170,300),(200,280),(200,200),(230,230),(200,250),(250,200),(260,260),(170,220),(220,170)) if outer else ((60,90),(70,100),(80,110),(60,120),(50,80),(95,130)) if own[0]['c']=='link' else ((80,110),(95,130),(80,150),(110,110),(120,160),(70,100),(140,140),(100,190),(150,200),(60,90),(180,180),(130,240),(200,240),(170,110),(210,140),(160,280),(240,200),(240,300),(280,240),(50,90),(45,110),(60,140),(40,70),(100,60),(120,60),(120,90))
+    for (rr,rt),(D,L) in((q,c) for q in((60,60),(48,52),(36,40),(24,32),(12,28)) for c in C):     # four seconds beside the old road at 50 km/h, then the taper; shorter only where there is no room
+        if D+rr+rt+4>l.length or not 130<s+ba*L<HL.length-130: why['end']+=1;continue
+        if abs(s-_IC)<900 and abs(s+ba*L-_IC)<335: why['too near the big crossing']+=1;continue
         A=_off(s+ba*L,sd*(_EDG+2.1));h=_hd(s+ba*L);q=_beside(l,pc,D,sg,1.9);t=_th(l,D)
         for f in((.42,) if outer else (.62,.45,.8,.54)):
             m=bez(A,(A[0]-math.cos(h)*ba*L*f,A[1]-math.sin(h)*ba*L*f),(q[0]-math.cos(t)*D*f,q[1]-math.sin(t)*D*f),q,48)
             if _rad(m)<(19 if own[0]['c']=='link' else 24): why['too tight']+=1;continue
-            for rr,rt in((36,40),(24,32))+((12,28),):
+            for _ in(0,):
                 b=_build(m,s,ba,sd,l,pc,D,1,sg,52,46,rr,rt)
-                if b and _free(b[0],b[1],b[2],l,pc,mine,sd,why,own): return dict(P=b[0],H=b[1],ns=b[2],u=D+rr+rt,ba=ba,off=off,loop=0)
+                if b and _free(b[0],b[1],b[2],l,pc,mine,sd,why,own): return dict(P=b[0],H=b[1],ns=b[2],u=D+rr+rt,D=D,sg=sg,ba=ba,off=off,loop=0)
     return None
 def _loop(kind,s,sd,l,pc,mine,why,own,T=0):
     off=kind=='off';ba=-sd if off else sd;sg=-1 if off else 1
@@ -95,7 +96,7 @@ def _loop(kind,s,sd,l,pc,mine,why,own,T=0):
             fm=abs(sm-s)-9;fo=um-_EDG-3                    # room beside the motorway and beside the old road before the crossing
             if fm<20 or fo<20 and not T: why['no room before the crossing']+=1;continue
             run,tap=(int(fm*.35)//4*4,int(fm*.6)//4*4);rr,rt=(8,0) if T else (int(fo*.35)//4*4,int(fo*.6)//4*4);b=_build(m,s,ba,sd,l,pc,um,-1,sg,run,tap,rr,rt,1.75 if T else 1.9,-1)
-            if b and _free(b[0],b[1],b[2],l,pc,mine,sd,why,own): return dict(P=b[0],H=b[1],ns=b[2],u=um+R,ba=ba,off=off,loop=1,R=R,um=um,c=(c.x,c.y),d=d,t1=t1)
+            if b and _free(b[0],b[1],b[2],l,pc,mine,sd,why,own): return dict(P=b[0],H=b[1],ns=b[2],u=um+R,ba=ba,off=off,loop=1,R=R,um=um,c=(c.x,c.y),d=d,t1=t1,sg=sg,nt=len(range(4,rr+rt+1,4)),T=bool(T))
     return None
 def _merge(g,arm,T):                                      # the part that belongs to the old road: from where the ramp touches it to the end of the taper; r['mg'] is laid with the road in surf.py, the ramp itself is drawn up to there
     P,H=g['P'],g['H'];n8=max(g['ns']+3,len(P)-15)
@@ -239,6 +240,35 @@ def _link(n,s0,busy,R0):                                   # houses or rails sta
                 F={A:dict(offS=None,offL=g1,onS=None,onL=g2,ring=None),B:dict(offS=ok[0],offL=None,onS=ok[1],onL=None,ring=(0,c.x,c.y,20,d))}
                 print('LINK',n,'moved',ds,'m, road',round(full.length),'m to',r['n'] or r['c'],[round(c.x),round(c.y)]);LKA.clear();LKA[B]=(lb,pb);return s,F,[(A,g1),(A,g2),(B,ok[0]),(B,ok[1])],B,r
     print('NO LINK',n,LKW.most_common(12));return None
+def _across(arms,sd,far=230):                            # the old road as one line through the crossing: from the other side to this one, and where the crossing lies on it
+    l,pc=arms[sd]
+    if -sd not in arms: return l,pc,0.
+    m,pm=arms[-sd];U=min(far,m.length);return LineString(list(_sub(m,0,U).coords)[::-1]+list(l.coords)[1:]),[(U-min(b,U),U-a,r) for a,b,r in pm if a<U][::-1]+[(a+U,b+U,r) for a,b,r in pc],U
+def _tail_ok(T,own,mine,wd):
+    L=LineString(T)
+    if any(BL[i]['g'].distance(L)<4.5 for i in _bt.query(L.buffer(6))): return 'house'
+    if not _dryh(L.buffer(3)).buffer(.1).contains(L): return 'water'
+    if len(_ykt.query(L.buffer(4),predicate='intersects')): return 'yard'
+    if any(W['rails'][i]['l'].distance(L)<5 for i in _railT.query(L.buffer(6))): return 'rail'
+    for i in _carT.query(L.buffer(7)):
+        r=_carr[i]
+        if not any(r is u for u in own) and r['c']!='ghost' and r['l'].distance(L)<r['w']/2+3: return 'road'
+    return 'ramp' if any(o.distance(L)<7.6 for o in mine) else ''
+def _longer(n,got,arms,F):                               # the lane of a loop beside the old road goes on under the bridge; where the next loop on the other side takes the same lane, the two are one
+    for sd,g in got:
+        if g['loop']!=1 or g.get('T') or 'nt' not in g or sd not in arms: continue
+        l,pc,U=_across(arms,sd);own=[r for _,_,r in pc];f=F.get(-sd,{});face=f.get(('on' if g['off'] else 'off')+'L');same=f.get(('off' if g['off'] else 'on')+'S');u0=U+g['um'];P=g['P'][:len(g['P'])-g['nt']];H=g['H'][:len(g['H'])-g['nt']];g['arm']=(l,pc)
+        mine=[LineString(h['P']) for q,h in got if h is not g and h is not face];why=[]
+        if U and face and not face.get('T'):
+            D=int((g['um']+face['um'])/2)//4*4+4;T=[_beside(l,pc,u0-k,g['sg'],1.9) for k in range(4,D+1,4)];w=_tail_ok(T,own,mine,0)
+            if not w: g['P']=P+T;g['H']=H+[1.9]*len(T);g['joined']=1;print('   ',n,'loop lanes joined under the bridge',D*2,'m');continue
+            why.append(w)
+        for rr,rt in((60,60),(56,48),(44,48),(36,44),(28,40),(24,32)):
+            if u0-rr-rt<4: continue
+            T=[_beside(l,pc,u0-k,g['sg'],1.9 if k<=rr else 1.9*(1-_sm((k-rr)/rt))) for k in range(4,rr+rt+1,4)];w=_tail_ok(T,own,mine,0)
+            if w: why.append(w);continue
+            g['P']=P+T;g['H']=H+[1.9 if k<=rr else 1.9*(1-_sm((k-rr)/rt)) for k in range(4,rr+rt+1,4)];print('   ',n,'loop lane on the old road',rr,rt);break
+        else: print('   ',n,'loop lane on the old road stays short',g['nt']*4,why)
 SEAWET=lambda p:not _dryh(p.buffer(20)).contains(p.buffer(18));LKW=collections.Counter()
 EXS={q[0]:HL.project(Point(q[1],q[2])) for q in EX}
 LKA={};_rv=[u for g in C9['RIVS'] for u in poly(g)];_rvt=STRtree(_rv);_dry0=_dryh
@@ -271,9 +301,10 @@ for n,x,y,to in EX:
     for sd in(arms if wish!='link' else []):
         for a_,b_,r_ in arms[sd][1]:
             if a_<450 and r_['c'] in _FW: r_['w']=max(r_['w'],_FW[r_['c']])
+    if wish!='link': _longer(n,got,arms,F)
     for sd,g in got:
         ss=[HL.project(Point(p)) for p in g['P'][:g['ns']+1]];MOUTH.append((min(ss)-1,max(ss)+1,sd))
-        RAMP.append(dict(l=LineString(g['P']),h=g['H'],ns=g['ns'],n=n,s=s+g['ba'],sd=sd,inn=int(g['off']),jn=2 if wish=='link' and g['loop'] else 1,loop=g['loop'],**_merge(g,arms[sd] if wish!='link' else LKA.get(sd),wish=='link' and g['loop'])));_hn2['ramps']+=1
+        RAMP.append(dict(l=LineString(g['P']),h=g['H'],ns=g['ns'],n=n,s=s+g['ba'],sd=sd,inn=int(g['off']),jn=2 if wish=='link' and g['loop'] else 1,loop=g['loop'],**_merge(g,g.get('arm') or (arms[sd] if wish!='link' else LKA.get(sd)),wish=='link' and g['loop'])));_hn2['ramps']+=1
     for sd in(1,-1):
         if F[sd]['ring']: _,cx,cy,R_,_=F[sd]['ring'];NEWRB.append((n,cx,cy,R_,sd))
     EXO.append(dict(名=n,往=to,s=round(s),x=round(P0.x),y=round(P0.y),接的路=R['n'] or '乡道',匝道=len(got),编号=0));EXLOG.append(dict(n=n,F={sd:{k:bool(v) for k,v in F[sd].items()} for sd in F},M={str(k):v for k,v in M.items()},bad=[str(k) for k in bad]))

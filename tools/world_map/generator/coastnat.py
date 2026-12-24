@@ -49,4 +49,10 @@ exec(open('/tmp/h/headland.py').read());L,_hl=headland(C['LAND'],W,C['RIVS']);C[
 exec(open('/tmp/h/riverbank.py').read())
 if GROW: _dl=GROW[0];GROW[0]=riverbank(GROW[0],C['RIVS'],W)
 C['LAND']=MultiPolygon([Polygon(p.exterior,[h for h in p.interiors if Polygon(h).area>700]) for p in C['LAND'].geoms])        # no scrap of sea in the middle of the land
+def _headl():                                             # 鹤影园 stands on a rounded headland, not on a square block set into the sea
+    L=C['LAND'];cx,cy=25194,11648;R9=random.Random(106);f=[(R9.uniform(-.05,.05),R9.uniform(0,6.28)) for _ in range(5)];o=[]
+    for i in range(90): t=i*2*math.pi/90;k=1+sum(q*math.sin((j+2)*t+p)/(1+j*.35) for j,(q,p) in enumerate(f));o.append((cx+70*k*math.cos(t),cy+57*k*math.sin(t)))
+    b=Polygon(o);hb=box(25090,11540,cx,11745);foot=Polygon([(cx-1,11699),(25216,11704),(25236,11712),(25252,11706),(25252,11680),(cx-1,11680)])
+    L=L.difference(hb).union(b).union(foot).buffer(6).buffer(-12).buffer(6).union(L.difference(box(25060,11520,25280,11760)));return L if L.geom_type=='MultiPolygon' else MultiPolygon([L])
+_z0=C['LAND'].intersection(box(25060,11520,25280,11760));_n9=_headl().intersection(box(25060,11520,25280,11760));C['LAND']=unary_union([C['LAND'].difference(box(25060,11520,25280,11760)),_n9.buffer(.02)]);C['LAND']=C['LAND'] if C['LAND'].geom_type=='MultiPolygon' else MultiPolygon([C['LAND']]);print('headland of 鹤影园',round(_z0.area),round(_n9.area))
 C['RIVS']=[g.difference(GROW[0]) if GROW and g.intersects(GROW[0]) else g for g in C['RIVS']];pickle.dump(GROW[0] if GROW else None,open('/tmp/h/grown.pkl','wb'));pickle.dump(ROOM,open('/tmp/h/room.pkl','wb'));pickle.dump(C,open('/tmp/h/coast9.pkl','wb'));pickle.dump(C['LAND'],open('/tmp/h/coastN.pkl','wb'))
