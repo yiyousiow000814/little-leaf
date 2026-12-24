@@ -268,10 +268,15 @@ for i,b in enumerate(BL):
     s=best[1];e=E[best[2]];H.append(dict(b=i,h=s.coords[0],f=s.coords[-1],e=best[2],t=e['l'].project(Point(s.coords[-1])),d=max(1,round((b.get('h') or 1)*g.area/90)),x=c.x,y=c.y,ov=best[3],nd=nd))
 service.n=len(E);print('houses at the street',len(H),'set back',len(lone))
 _todo=sorted(lone,key=lambda t:float(shapely.distance(BB[t[0]],ET.geometries[int(ET.query_nearest(BB[t[0]])[0])])));lone=[]
+_far=[h for h in H if math.dist(h['h'],h['f'])>40 and BL[h['b']]['g'].area<330]
+_fs={id(h) for h in _far};_T9=STRtree([BL[h['b']]['g'] for h in H if id(h) not in _fs]);_drop={id(h) for h in _far if len(_T9.query(BL[h['b']]['g'],predicate='dwithin',distance=30))}
+for h in H:
+    if id(h) in _drop: NONEED.append((h['b'],h['x'],h['y'],0,19))
+H[:]=[h for h in H if id(h) not in _drop];print('long pipes to a hut now from the house in front',len(_drop),'of',len(_far))
 _SV=STRtree([BL[h['b']]['g'] for h in H]);_nby=0
 for i,x,y,nd in _todo:                                   # a small house behind another one far from the street hangs on the pipes of that house
     g=BL[i]['g']
-    if g.area<330 and nd[0]==7 and float(shapely.distance(g,ET.geometries[int(ET.query_nearest(g)[0])]))>38 and len(_SV.query(g,predicate='dwithin',distance=26)): NONEED.append((i,x,y,0,19));_nby+=1;continue
+    if g.area<330 and nd[0] and float(shapely.distance(g,ET.geometries[int(ET.query_nearest(g)[0])]))>38 and len(_SV.query(g,predicate='dwithin',distance=30)): NONEED.append((i,x,y,0,19));_nby+=1;continue
     if not service(i,BL[i],nd,''): lone.append((i,x,y,nd))
 print('houses hanging on the one in front',_nby)
 MACH=[]                                                  # cranes, petrol pumps and charging posts need electricity too
@@ -706,6 +711,7 @@ for k in sorted(k for k in REC if any(q in 'wsre' for q in REC[k])):
     OE.append([enc(e['l'].simplify(.05).coords),round(e['w'],1),1 if e['br'] else 2 if e.get('ov') else 0,r,e['a'],e['b'],REC[k].get('x',0),(e.get('sw') or 0)+(4 if 'r' in REC[k] and e.get('sw') and max(REC[k]['r'][4:6])<=1.35 else 0) if 'r' in REC[k] else 0])
 OH=[[round(h['h'][0]*10),round(h['h'][1]*10),idx[h['e']],round(h['t']*10),(h['b'] in sw)+2*(h['b'] in ss)+4*(h['b'] in se),h['b']] for h in H if h['e'] in idx and (h['b'] in sw or h['b'] in ss or h['b'] in se)]
 def why(h):
+    if _onwater(h['b']): return 20
     m=(h['b'] in sw)+2*(h['b'] in ss)+4*(h['b'] in se);nd,r=h['nd'];miss=nd&~m
     if not miss: return r or 15
     x,y=h['x'],h['y']
@@ -714,7 +720,7 @@ def why(h):
     if miss&4: return 11
     return 14 if miss&1 else 15
 _DK=STRtree([a['g'].buffer(1) for a in W['areas'] if a['k'] in('deck','pier')]);_onwater=lambda i:BL[i]['k'] in('cabin','stilt','funaya','hut','house') and len(_DK.query(BL[i]['g'].centroid,predicate='intersects'))>0
-own=[[round(h['x']),round(h['y']),(h['b'] in sw)+2*(h['b'] in ss)+4*(h['b'] in se),h['b'],why(h)] for h in H if h['b']>=0 and not(h['b'] in sw and h['b'] in ss and h['b'] in se)]+[[round(x),round(y),0,i,nd[1] or(16 if hz(x,y)<=.05 else 20 if _onwater(i) else 11)] for i,x,y,nd in lone]+[[round(x),round(y),0,i,r] for i,x,y,_,r in NONEED]
+own=[[round(h['x']),round(h['y']),(h['b'] in sw)+2*(h['b'] in ss)+4*(h['b'] in se),h['b'],why(h)] for h in H if h['b']>=0 and (_onwater(h['b']) or not(h['b'] in sw and h['b'] in ss and h['b'] in se))]+[[round(x),round(y),0,i,nd[1] or(16 if hz(x,y)<=.05 else 20 if _onwater(i) else 11)] for i,x,y,nd in lone]+[[round(x),round(y),0,i,r] for i,x,y,_,r in NONEED]
 def _shore9(own):                                          # no well and no pit under a house that stands in the lake: a shared well and a shared pit on the bank for every few houses
     P=[];n=0
     for o in own:
@@ -729,7 +735,7 @@ def _shore9(own):                                          # no well and no pit 
     print('houses in the water',n,'shared wells and pits on the bank',len(P));return own+[list(p) for p in P]
 own=_shore9(own)
 import wind;_wl,_wp,_ws,_=wind.farm(W)
-raw=[[l['k'],enc(l['l'].coords)] for l in W['lines'] if l['k'] in('upipe','hv','seacable')]+[['seacable',enc(wind.ISLAND)]]
+raw=[[l['k'],enc(l['l'].coords)] for l in W['lines'] if l['k'] in('upipe','hv','seacable') and not(l['k']=='upipe' and l['l'].distance(Point(26760,9200))<120)]+[['seacable',enc(wind.ISLAND)]]
 _sb=next(((d['x'],d['y']) for d in POW['来源'] if d['名']=='白鹤滨海变电站'),None);_ld=min((c for l in W['lines'] if l['k']=='seacable' for c in l['l'].coords),key=lambda c:math.dist(c,(27119,12528)))
 if _sb and math.dist(_ld,_sb)<700: raw.append(['seacable',enc(round9(_ld,_sb)[0].coords)])      # ashore the cable of the wind farm goes on under the ground to the substation
 _uo={int(Tr[2][i]) for i in Ur[0]}|{n for n,v in Ur[3].items() if v>0}

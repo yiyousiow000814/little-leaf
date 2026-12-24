@@ -142,3 +142,4 @@ PT[:]=[p for p in PT if math.dist(p[1:3],(25600.6,11851))>7];PT.append(('castleg
 exec(open('/tmp/h/late24.py').read())
 exec(open('/tmp/h/yards24.py').read())
 exec(open('/tmp/h/late25.py').read())
+exec(open('/tmp/h/late26.py').read())

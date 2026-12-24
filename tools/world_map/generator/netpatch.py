@@ -66,6 +66,11 @@ for q in n['nodes']:
     if 'f' in q[3]:
         d=_PI.distance(_P(q[1],q[2]))
         if 3<d<60: z=_np(_PI,_P(q[1],q[2]))[0];w=1+2/d;q[1],q[2]=round(q[1]+(z.x-q[1])*w),round(q[2]+(z.y-q[2])*w);_ns+=1
+_EN=[(p[i],p[i+1]) for l in n['lines'] if l['m']=='ferry' for p in l['p'] for i in(0,len(p)-2)]
+for q in n['nodes']:                                         # and there at the very berth of the ship
+    if q[3]=='f':
+        e=min(_EN,key=lambda e:math.dist(e,q[1:3]));z=_np(_PI,_P(e))[0]
+        if math.dist(e,q[1:3])<70 and z.distance(_P(e))<25: q[1],q[2]=round(z.x),round(z.y);_ns+=1
 print('ferry signs set on their pier',_ns)
 json.dump(n,open('/tmp/h/site/net.json','w'),ensure_ascii=False,separators=(',',':'))
 for q in h['长途休息站']: q.pop('巴士停几分钟',None);q['停靠的巴士']=halts.get(q['名'],[]);q['说明'] if q['停靠的巴士'] else q.update(巴士说明='没有固定班车，给货车、包车和自己开车的人用')

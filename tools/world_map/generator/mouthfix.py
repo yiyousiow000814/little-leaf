@@ -71,7 +71,7 @@ for a in areas:
     if a['k'] in('canalw','moat'):
         fw=[s['g'] for s in SEAM if s['k']=='canalw'];full=unary_union([a['g']]+[f.difference(LAND.intersection(f.envelope.buffer(9))) for f in fw if a['k']=='canalw' and f.distance(a['g'])<2]).buffer(1.2).buffer(-1.2)
         if a['k']=='canalw':
-            ed=unary_union([LineString(u_.exterior.coords) for u_ in getattr(full,'geoms',[full]) if u_.area>20]).intersection(_LB).difference(_allw);ends=[(s['m'][2],s['m'][3]) for s in SEAM if s['k']=='canalw'];ed=ed.difference(unary_union([Point(p).buffer(26) for p in ends]))
+            ed=unary_union([LineString(u_.exterior.coords) for u_ in getattr(full,'geoms',[full]) if u_.area>20]).intersection(_LB).difference(_allw);ends=[(s['m'][2],s['m'][3]) for s in SEAM if s['k']=='canalw'];ed=ed.intersection(a['g'].buffer(9));ed=ed.difference(unary_union([Point(p).buffer(26) for p in ends]))
         else: ed=unary_union([LineString(r.coords) for u in getattr(full,'geoms',[full]) for r in [u.exterior,*u.interiors]]).difference(_allw)
         ed=_lm(ed) if ed.geom_type=='MultiLineString' else ed;cc=full
         for u in getattr(ed,'geoms',[ed]):

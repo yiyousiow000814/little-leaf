@@ -261,4 +261,78 @@ def _():
                 for q in _line(h['l'].difference(Point(26208.4,11808.6).buffer(1.9))): LN.append(dict(h,l=q))
         _M['temple way led to its gate']+=1
     l=LineString([(26204.8,11888.6),(26213,11898.5),(26221.5,11904)]);AR.append(dict(k='pkwalk',g=l.buffer(1.05,cap_style=2,join_style=1),pri=2.4));_clear(l.buffer(1.6));_M['temple way led to its gate']+=1
+@_l25(668)
+def _():                                                   # the bands of 野花坡 end in one round outline, not in torn strips
+    F9=[a for a in AR if a['k'].startswith('flw_') and a['g'].distance(Point(9061,5780))<200 and a['g'].area>800];U=unary_union([a['g'].buffer(1) for a in F9]);H9=U.convex_hull;R=H9.buffer(-52).buffer(40);done9=Polygon()
+    for a in sorted(F9,key=lambda a:a['g'].centroid.y):
+        g=a['g'].buffer(9).intersection(R).difference(done9);done9=done9.union(g);q=_poly(g)
+        if q: a['g']=max(q,key=lambda q:q.area)
+    _M['flower bands with one outline']+=len(F9)
+@_l25('washing')
+def _():                                                   # a line of washing hangs in its own garden: never over the street, the pavement or a roof
+    S9=[g for q in W['surf'].values() if isinstance(q,(list,tuple)) for g in q if hasattr(g,'geom_type') and g.geom_type in('Polygon','MultiPolygon')]
+    ob=[r['l'].buffer(r['w']/2+.3) for r in RD if not r.get('tn')]+[b['g'].buffer(.2) for b in BL if b['k'] not in('canopy','arcade','footbridge')]+[a['g'] for a in AR if a['k'] in('walk','water','canalw','plaza')]+[l['l'].buffer(.3) for l in LN if l['k'] in('fence','hedge','lowwall','whitewall','stonewall')]
+    T=STRtree(ob);LEN={'cloth':11.2,'linen':5.6};bad=0
+    def hit(x,y,a,L): q=LineString([(x-math.cos(a)*L/2,y-math.sin(a)*L/2),(x+math.cos(a)*L/2,y+math.sin(a)*L/2)]).buffer(.5,cap_style=2);return len(T.query(q,predicate='intersects'))
+    drop=set()
+    for i,p in enumerate(PT):
+        if p[0] not in LEN: continue
+        L=LEN[p[0]]*p[4]
+        if not hit(p[1],p[2],p[3],L): continue
+        bad+=1;best=None
+        for m in(1,.8,.62,.48):
+            for d in(0,1.5,3,4.5):
+                for w in range(8 if d else 1):
+                    x,y=p[1]+d*math.cos(w*.785),p[2]+d*math.sin(w*.785)
+                    for t in(0,1.571,.785,-.785,.39,-.39,1.18,-1.18):
+                        if not hit(x,y,p[3]+t,L*m): best=(p[0],x,y,p[3]+t,p[4]*m);break
+                    if best: break
+                if best: break
+            if best: break
+        if best: PT[i]=best;_M['washing hung inside the garden']+=1
+        else: drop.add(i);_M['washing without room gone']+=1
+    PT[:]=[p for i,p in enumerate(PT) if i not in drop]
+@_l25('things on roads')
+def _():                                                   # nothing big lies on a carriageway or half under a house
+    import json as _j9
+    t=open('/tmp/h/site/things.js').read();T0=_j9.loads(t[t.index('{'):t.rindex('}')+1]);KD={'logs','hedge','flowerbed','pebbles','greens','reeds','hay','blooms','boat','sled','reedstack','mushlog','drift','camel','taps','tools','cont_b','cont_r','skip_g','bench','umbrella','forklift','logpile','stone','tableset','hammock','crate','barrow','hive'}
+    R=[r['l'].buffer(max(.6,r['w']/2-.6),cap_style=2) for r in RD if r['c'] in('main','street','lane','rural') and not r.get('tn')];T=STRtree(R);B=[b['g'].buffer(-.6) for b in BL if b['k'] not in('canopy','arcade','footbridge','cloud','tree_house')];BT=STRtree(B);out=set()
+    for i,p in enumerate(PT):
+        if p[0] not in KD or p[0] not in T0: continue
+        w,h=T0[p[0]][2]*p[4]*.42,T0[p[0]][3]*p[4]*.42
+        if max(w,h)<.7: continue
+        g=_afl.translate(_afl.rotate(box(-w,-h,w,h),p[3],origin=(0,0),use_radians=True),p[1],p[2])
+        if sum(T.geometries[k].intersection(g).area for k in T.query(g,predicate='intersects'))>.25*g.area or sum(BT.geometries[k].intersection(g).area for k in BT.query(g,predicate='intersects'))>.2*g.area: out.add(i);_M['things off roads and roofs']+=1
+    PT[:]=[p for i,p in enumerate(PT) if i not in out]
+@_l25('lanes kept free')
+def _():
+    n=len(PT);PT[:]=[p for p in PT if not((p[0]=='ballcourt' and math.dist(p[1:3],(25662.5,10528.9))<1.5) or (p[0] in('bay','car','van') and 25346<p[1]<25350 and 9836<p[2]<9848))];_M['things off a lane']+=n-len(PT)
+    AR[:]=[a for a in AR if not(a['k']=='court' and 100<a['g'].area<150 and a['g'].distance(Point(25662.5,10528.9))<2)]
+    D=next(a for a in AR if a['k']=='court' and a['g'].contains(Point(23840,13029)));r=next(r for r in RD if r.get('n')=='仓库路');e=nearest_points(D['g'],r['l'].intersection(Point(23846,13040).buffer(30)))[0];q=r['l'].interpolate(r['l'].project(e));d=math.dist((e.x,e.y),(q.x,q.y));u=((q.x-e.x)/d,(q.y-e.y)/d)
+    l=LineString([(e.x-u[0]*1.5,e.y-u[1]*1.5),(q.x-u[0]*(r['w']/2-.1),q.y-u[1]*(r['w']/2-.1))]);AR.append(dict(k='asphalt',g=l.buffer(3.1,cap_style=2),pri=3.6))
+    for h in list(LN):
+        if h['k'] in('fence','hedge','lowwall') and h['l'].distance(l)<.8:
+            LN.remove(h)
+            for q9 in _line(h['l'].difference(l.buffer(3.6))): LN.append(dict(h,l=q9))
+    _clear(l.buffer(3),());_M['way out for the trolley buses']+=1
+@_l25('folds')
+def _():                                                   # a drain that folds back on itself, or loops out of a brook into the same brook
+    WT=[l for l in LN if l['k'] in('brook','drain','canal','ditch')]
+    for l in list(WT):
+        if l['k'] not in('drain','ditch') : continue
+        c=l['l'];L0=c.length;s=0;f=None
+        while s<L0-6:
+            e=min(L0,s+25);d=c.interpolate(s).distance(c.interpolate(e))
+            if e-s>9 and d<(e-s)*.62:
+                f=(s,e);break
+            s+=1.5
+        if not f: continue
+        a,b=Point(c.coords[0]),Point(c.coords[-1]);oth=[o['l'] for o in WT if o is not l and o['l'].distance(c)<9];tie=lambda p:min((o.distance(p) for o in oth),default=99);m=(f[0]+f[1])/2;q=c.interpolate(m)
+        if l['k']=='ditch' and L0>60: continue
+        if L0<60 and tie(a)<9 and tie(b)<9: LN.remove(l);n='drains looping back gone'
+        elif m<34: l['l']=substring(c,min(L0-3,m+2),L0);n='folded ends of drains cut'
+        elif m>L0-34: l['l']=substring(c,0,max(3,m-2));n='folded ends of drains cut'
+        elif L0<100: l['l']=substring(c,0,m-1) if tie(a)<tie(b) or a.distance(Point(q))>0 and tie(a)==tie(b) and _LAND5.boundary.distance(a)<_LAND5.boundary.distance(b) else substring(c,m+1,L0);n='doubled drains made one'
+        else: continue
+        _M[n]+=1;print('  fold',l['k'],round(q.x),round(q.y),round(L0),n)
 print('late25',dict(_M),flush=True)

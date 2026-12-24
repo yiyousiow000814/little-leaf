@@ -1,5 +1,7 @@
 // Marker icons on a 24 x 24 grid: [disc colour, path, filled]
 const ICONS = {
+well:['#4a7f9a','M5 10h14v9H5zM5 13h14M4 5h16M7 5v5M17 5v5M12 5v7M10.500 12h3v3h-3z'],
+food:['#b0603a','M4 11h16a8 8 0 0 1-16 0zM8 20h8M9 8c-1.500-1.500 1.500-2.500 0-4.500M13 8c-1.500-1.500 1.500-2.500 0-4.500'],
 hospital:['#c0473c','M4 20V7h16v13M4 20h16M10 20v-4h4v4M12 8.500v5M9.500 11h5M8 7V4h8v3'],
 hut:['#7a5f42','M3 12l9-7 9 7M6 10v10h12V10M10 20v-6h4v6'],
 crate:['#8a6a3c','M4 6h16v13H4zM4 10.300h16M4 14.700h16M8 6v13M16 6v13'],

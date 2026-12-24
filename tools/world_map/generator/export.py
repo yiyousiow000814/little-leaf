@@ -122,7 +122,7 @@ _md=np.hypot((Xg-6335)/560,(Yg-4300)/400)+v2*.16;fo=fo+np.exp(-(_md/.62)**2)*.75
 pr=np.clip(fo*1.25+v1*.95+v2*.5-.36,0,.97);pr=np.maximum(pr,.035+.05*(v2>.15));pr=pr*free*(h<.56)*(1-des*.97)*(1-sst(SLOPE,.75,1.15)*.85)*(1-sst(snow,.5,1)*.35*(h>.42))
 for p in PLX if 'PLX' in globals() else []: pass
 rg=_two(SHP,lambda s,e:np.random.default_rng(4+e*500).uniform(0,1,s).astype(np.float32))
-ty=np.ones(SHP,np.uint8);ty[(h+v2*.05>.24)]=2;ty[(snow>.4)]=2;ty[elf+rg*.35-.17>.42]=4;ty[sak+rg*.4-.2>.35]=3;ty[(sak>.1)&(ga(12250+SX,12000+SY,430,340)+ga(11400+SX,12200+SY,620,400)<.35)&(rg<.7)]=1;ty[(Yg>13000)&(Xg<10000)&(Yg>12900+(Xg>9000)*400)]=5;ty[(ty==1)&(ga(330*9,700*9,2200,2600)+rg*.5>.95)]=6;ty[(ty==1)&(rg>.93)]=2;ty[(ty==1)&(rg<.03)]=7
+ty=np.ones(SHP,np.uint8);ty[(h+v2*.05+(rg-.5)*.08>.24)]=2;ty[(snow>.4)]=2;ty[elf+rg*.35-.17>.42]=4;ty[sak+rg*.4-.2>.35]=3;ty[(sak>.1)&(ga(12250+SX,12000+SY,430,340)+ga(11400+SX,12200+SY,620,400)<.35)&(rg<.7)]=1;ty[(Yg>13000)&(Xg<10000)&(Yg>12900+(Xg>9000)*400)]=5;ty[(ty==1)&(ga(330*9,700*9,2200,2600)+rg*.5>.95)]=6;ty[(ty==1)&(rg>.93)]=2;ty[(ty==1)&(rg<.03)]=7
 ty[(ZM['maple']>.35)&(rg<.86)]=np.where(rg<.40,10,np.where(rg<.66,7,1))[(ZM['maple']>.35)&(rg<.86)];_mz=ZM['maple']>.3;_mt=np.where(_md<.5,np.where(rg<.62,11,np.where(rg<.88,10,7)),np.where(_md<.95,np.where(rg<.16,11,np.where(rg<.5,10,np.where(rg<.8,7,12))),np.where(rg<.14,10,np.where(rg<.42,7,np.where(rg<.72,12,1)))));ty[_mz&(rg<.95)]=_mt[_mz&(rg<.95)];ty[(ZM['birch']>.35)&(rg<.8)]=9;ty[(ZM['bamboo']>.4)&(rg<.95)]=8;ty[(ZM['marsh']>.4)&(rg<.6)]=9;ty[(ZM['wood']>.4)&(ty==2)]=1
 _jz=(_jp>.5)&(sak+rg*.4-.2<=.35)
 _jt=np.where(h>.2,np.where(rg<.62,2,np.where(rg<.8,1,9)),np.where(rg<.5,1,np.where(rg<.72,2,np.where(rg<.8,3,np.where(rg<.9,7,6)))));_jt=np.where(_cd>.33,np.where(rg<.93,2,1),_jt);_jt=np.where((_mp>.33)&(h<.42),np.where(rg<.34,11,np.where(rg<.6,10,np.where(rg<.74,7,np.where(rg<.86,12,np.where(rg<.95,1,2))))),_jt);_jt=np.where((_bb>.4)&(_n9>-.25),8,_jt);_jt=np.where((SD>-190)&(h<.05)&(_cd<.3)&(rg<.7),2,_jt)
@@ -224,6 +224,13 @@ if W.get('hwy'):
 J['pois']=[{**p,'x':round(p['x']),'y':round(p['y'])} for p in pois];J['labels']=[{**l,'x':round(l['x']),'y':round(l['y'])} for l in labels]
 for _x9,_y9,_r9 in((8912,3468,75),):                      # the mouth of a river into a lake has rounded banks
     _k9=Point(_x9,_y9).buffer(_r9);_a9=unary_union([LAKES]+[g for g in RIVS if g.intersects(_k9)]).intersection(_k9.buffer(40));_v9=_a9.buffer(9).buffer(-18).buffer(9).intersection(_k9);_o9=_a9.intersection(_k9);print('river mouth rounded',round(_v9.symmetric_difference(_o9).area));LAKES=LAKES.difference(_o9.difference(_v9)).union(_v9.difference(_o9).buffer(.05));RIVS=[g.difference(_o9.difference(_v9)) if g.intersects(_k9) else g for g in RIVS]
+def _smooth9(G,P,R,r):                                     # one stretch of a shore drawn round again: spikes off, notches closed, joined to the rest without a step
+    k=Point(P).buffer(R);a=G.intersection(k.buffer(60));v=a.buffer(-r).buffer(2*r).buffer(-r);v=v.intersection(k);o=a.intersection(k);g=G.difference(o.difference(v)).union(v.difference(o).buffer(.05));return MultiPolygon([q for q in getattr(g,'geoms',[g]) if q.geom_type=='Polygon' and q.area>1]),v.symmetric_difference(o).area
+for _P,_R,_r in(((16790,3920),42,16),((25208,7860),40,14),((8752,11488),75,24)): LAND,_d9=_smooth9(LAND,_P,_R,_r);print('shore drawn round',_P,round(_d9))
+for _P in((10838,10463),(10775,10497)):                    # steps in the bank where the mouth of a river begins
+    for _i9,_v in _RK.items():
+        for _j9,g in enumerate(_v):
+            if g.boundary.distance(Point(_P))<3 and g.area>5000: _v[_j9],_d9=_smooth9(g,_P,34,13);print('bank drawn round',_P,_i9,_j9,round(_d9))
 J['bt']=dict(skip=W['bt'].get('skip',[]),x=round(W['bt']['x'],1),y=round(W['bt']['y'],1),out=enc(W['bt']['out']),gaps=[[round(z) for z in q] for q in W['bt']['gaps']],pill=[[round(z,1) for z in q] for q in W['bt']['pill']]);J['land']=[r for r in penc(LAND)];J['lakes']=penc(LAKES);J['rivers']=[];J['fade']=[];J['cold']=[]
 def _mpoly(m,t):
     o=[]

@@ -37,4 +37,8 @@ def _():                                                  # two village lanes me
         q=o['l'].interpolate(o['l'].project(Point(c[e])));d=math.dist(c[e],q.coords[0])
         if .3<d<25: c=[q.coords[0]]+c if e==0 else c+[q.coords[0]];r['l']=LineString(c);_n24s['lane led on to the other lane']+=1
         print('  492 gap',round(d,1))
+@fix(455)
+def _():                                                  # a farm way round a yard is a track, no paved lane with a kerb
+    for r in RD:
+        if r['c']=='lane' and r['l'].length<70 and r['l'].distance(Point(7056,8519))<16 and r['l'].centroid.distance(Point(7056,8519))<16: r['c']='track';r['w']=2.6;_n24s['farm lane made a track']+=1
 print('sitefix24 finished',dict(_n24s),flush=True)
