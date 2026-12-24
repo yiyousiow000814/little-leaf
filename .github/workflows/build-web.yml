@@ -466,7 +466,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: ${{ github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'moon/web-capability-once-744' && github.run_attempt == 1 && '2' || '1' }}
+          fetch-depth: ${{ github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'moon/web-capability-once-749-silent' && github.run_attempt == 1 && '2' || '1' }}
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: ${{ env.PLAY_LOCKED_PROVISION == 'true' && env.ARCHIVE_FREE_CHECKOUT || '' }}
@@ -557,7 +557,7 @@ jobs:
       - name: Record normal PCK directory sizes in Play evidence
         run: python3 -m tools.ci.normal_pck_inventory "$RUNNER_TEMP"
       - name: One reviewed private Web capability fixture (normally inert)
-        if: env.PLAY_LOCKED_PROVISION == 'true' && github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'moon/web-capability-once-744' && github.run_attempt == 1
+        if: env.PLAY_LOCKED_PROVISION == 'true' && github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'moon/web-capability-once-749-silent' && github.run_attempt == 1
         timeout-minutes: 4
         env:
           CI_INPUTS_ID: ${{ needs.build.outputs.inputs_id }}

@@ -70,7 +70,7 @@
    const exe=chosen.exe;
    engine=new window.Engine({canvas,executable:exe,mainPack:pack,
      fileSizes:{[pack]:C.bytes['index.pck'],[exe+'.wasm']:C.bytes[exe+'.wasm']},
-     args:[],persistentPaths:[],persistentDrops:false,gdextensionLibs:[],serviceWorker:'',
+     args:['--audio-driver','Dummy'],persistentPaths:[],persistentDrops:false,gdextensionLibs:[],serviceWorker:'',
      unloadAfterInit:true,canvasResizePolicy:0,focusCanvas:false,experimentalVK:false,
      godotPoolSize:4,emscriptenPoolSize:8,onPrint:print,onPrintError:printError,
      onExit(code){if(finished)return;if(exitCode!==null||!Number.isInteger(code)){fail('exit_receipt_invalid');return;}exitCode=code;if(code!==0)fail('engine_failed_exit');else attemptFinish();}

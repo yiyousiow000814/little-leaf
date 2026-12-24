@@ -1,8 +1,9 @@
 {
   "schema": "LL-hosted-capability-744-v1",
-  "branch": "moon/web-capability-once-744",
+  "branch": "moon/web-capability-once-749-silent",
   "repo": "yiyousiow000814/little-leaf",
   "repo_id": 1403804463,
+  "audio_policy": "test-only Dummy driver; no audio capability claim",
   "normal_reference": {
     "artifact_id": "17709534667",
     "archive_bytes": 26343588,
