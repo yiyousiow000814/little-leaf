@@ -1,0 +1,32 @@
+{
+  "chrome_canary": {
+    "browser": "154.0.8037.97",
+    "chromiumSandbox": true,
+    "domVerified": true,
+    "driver": "1.63.0",
+    "headed": true
+  },
+  "runner_sources": {
+    "launch-isolation.cjs": {
+      "bytes": 3111,
+      "sha256": "5227bd4bf99700d2b9de72c9c52d3441d9fd47b1e820cab193df478f26f1d22e"
+    },
+    "netlog-file.cjs": {
+      "bytes": 1884,
+      "sha256": "0ea9f854dc486b3f5392f95325e8071ff838f162f651c0379a70b4984a3d8ad0"
+    },
+    "receipt.cjs": {
+      "bytes": 4437,
+      "sha256": "f392dbab2455a3932968607e3260498df697eb4594e91c1dec6640ba8013ca84"
+    },
+    "runner.cjs": {
+      "bytes": 6650,
+      "sha256": "46815703df9a77d3649fdfc9594e2c74fc84ea5124c5a61d4224caeb176295c0"
+    },
+    "server.cjs": {
+      "bytes": 1374,
+      "sha256": "d05968db1cc19c13a4104fa0ea7096342d01fd861bfc93342af991ec73a040d1"
+    }
+  },
+  "schema": "LL-hosted-launch-lock-v1"
+}
