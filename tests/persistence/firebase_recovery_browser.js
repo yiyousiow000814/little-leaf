@@ -199,6 +199,46 @@ const modernFixture=fs.readFileSync('tests/fixtures/unified_building_candidate.j
       pair=await journal.readChoiceBackup(h.id);ok(equal(pair.local,h.pending)&&equal(pair.cloud,h.cloudRecord),'local choice protects both source branches before remote replacement');
       ok(!(await journal.read(h.id)).pending,'selected local branch gets exact cloud acknowledgment');
       {
+        // Keep local across an equal-revision conflict, then fail only the local ACK after CAS succeeds.
+        const conflict=await scenario(),local=conflict.pending.record;
+        const other=await record(local.revision,900,local.profileId);
+        conflict.setCloud(doc(other));
+        ok(local.digest!==other.digest && (await conflict.client.boot()).code==='REVISION_CONFLICT','equal revisions with different bytes still require a choice');
+        const pick=await conflict.client.prepareChoice('local',local.digest,other.digest);
+        ok(pick.ok && pick.revision===local.revision+1 && pick.payload===local.payload,'local choice advances one revision without changing the selected payload');
+        let attempts=0,injected=0,abortReason='',failed;
+        conflict.remote.compareAndSet=async(uid,base,next,guard)=>{
+          guard();attempts++;
+          if(uid!==conflict.id || base!==conflict.cloud().digest)throw fail('REVISION_CONFLICT');
+          conflict.setCloud(clone(next));
+        };
+        const put=IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put=function(value,key){
+          const request=put.apply(this,arguments);
+          if(!injected && attempts===1 && this.name==='accounts' && key===conflict.id && value.pending===false &&
+             value.base===conflict.cloud().digest && value.record.digest===value.base){
+            injected++;
+            const tx=this.transaction;
+            tx.addEventListener('abort',()=>{abortReason=tx.error?.name;},{once:true});
+            // A duplicate add to that same synthetic key forces this entire transaction to roll back.
+            request.addEventListener('success',()=>this.add(value,key),{once:true});
+          }
+          return request;
+        };
+        try{failed=await conflict.client.confirmChoice(pick.selectionToken);}finally{IDBObjectStore.prototype.put=put;}
+        const pending=await journal.read(conflict.id),protectedPair=await journal.readChoiceBackup(conflict.id);
+        ok(injected===1 && abortReason==='ConstraintError' && failed.ok===false,'one real IndexedDB acknowledgment transaction aborted on the selected account');
+        ok(attempts===1 && pending.pending && pending.base===other.digest && equal(pending.record,pending.uploading.record) &&
+           equal(pending.record,JSON.parse(conflict.cloud().record)),'aborted acknowledgment keeps the exact published upload pending');
+        ok(equal(protectedPair.local,conflict.pending) && equal(protectedPair.cloud,other) && equal(protectedPair.selected,pending.record),'both source records and the selected revision remain protected');
+        const before=connection,opens=openCount;before.close();
+        const resumed=await conflict.make().boot(),active=await journal.read(conflict.id);
+        ok(connection!==before && openCount===opens+1 && resumed.ok && resumed.revision===pick.revision &&
+           resumed.payload===local.payload && resumed.profileId===local.profileId,'new client reopens IndexedDB and recovers the selected local payload');
+        ok(attempts===1 && !active.pending && !active.uploading && active.base===conflict.cloud().digest &&
+           equal(active.record,pending.record) && equal(await journal.readChoiceBackup(conflict.id),protectedPair),'reopen acknowledges the same digest without another CAS or archive change');
+      }
+      {
       // A closed connection must not turn every later autosave into a failure.
       let lifecycleCloud=null;
       const lifecycle=api.createClient({uid:'synthetic-journal-lifecycle',codec,journal,currentUid:()=> 'synthetic-journal-lifecycle',status(){},

@@ -23,6 +23,7 @@ func run():
 		for direction in 8:
 			var yaw = TAU*direction/8
 			var previous = Vector3.ZERO
+			var previous_tip = Vector2.ZERO
 			for step in 121:
 				now += 1.0/60
 				var p = step/120.0
@@ -42,9 +43,20 @@ func run():
 				check(rig.held.position.is_equal_approx(rig.actor.global_transform*palm),"grip tracks right paw")
 				var tip = rig.held.transform*Vector3(0,-29,0)
 				check(absf(tip.y-.25)<.01,"tool stays on floor")
-				if tool=="broom" and p>=.95:
-					check(rig.held.scale.x>.99,"bristles remain visible until ownership changes")
-					check(Vector2(tip.x,tip.z).distance_to(litter*39.0*sqrt(2.0))<.1,"stroke finishes on the debris")
+				if tool=="broom":
+					var ground_tip = Vector2(tip.x,tip.z)
+					var debris = litter*39.0*sqrt(2.0)
+					var distance = ground_tip.distance_to(debris)
+					# A stationary or snapping tool can still pass the end contact check.
+					# A 19-unit smoothstep over .68 phase travels at most .35 per sample.
+					if p<=.28:check(distance>18.9,"stroke has a wind-up")
+					if p>=.30 and p<=.95:
+						check(distance<previous_tip.distance_to(debris),"bristles keep approaching debris")
+					if p>=.28:check(ground_tip.distance_to(previous_tip)<.36,"no jumps in the stroke")
+					if p>=.95:
+						check(rig.held.scale.x>.99,"bristles remain visible until ownership changes")
+						check(distance<.1,"stroke finishes on the debris")
+					previous_tip=ground_tip
 				if step>0:check(palm.distance_to(previous)<2,"grip moves continuously")
 				previous=palm
 				if step==60:

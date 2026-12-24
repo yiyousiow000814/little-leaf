@@ -19,6 +19,9 @@ from pathlib import Path
 PRESET = "macOS ARM64"
 BUNDLE_ID = "studio.littleleaf.cafe"
 ENGINE = "4.6.3.stable.official.7d41c59c4"
+# Cold texture imports can exceed five minutes on hosted ARM64. Keep export
+# and offline launches on their own tighter limits.
+COLD_IMPORT_SECONDS = 600
 IMPORT_SETTING = "textures/vram_compression/import_etc2_astc"
 GODOT_NOTICE = "GODOT-AA-LICENSE.txt"
 SAVE = "little_leaf_cafe_layout_motion_v15.json"
@@ -334,7 +337,7 @@ def main():
         neutral = work / "neutral"
         neutral.mkdir()
         common = ["--headless", "--path", game]
-        run_godot(editor, [*common, "--editor", "--import"], builder, neutral, 300)
+        run_godot(editor, [*common, "--editor", "--import"], builder, neutral, COLD_IMPORT_SECONDS)
         package = work / "LittleLeafCafe.zip"
         run_godot(editor, [*common, "--export-release", PRESET, package], builder, neutral, 300)
         command("/usr/bin/ditto", "-x", "-k", package, work / "package")
