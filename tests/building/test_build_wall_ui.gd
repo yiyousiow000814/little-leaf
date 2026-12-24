@@ -33,8 +33,14 @@ func run():
  check(show.advance(.02) and show.chime.playing and show.chime.bus=="SFX","one chime on the final burst")
  show.chime.stop()
  check(show.advance(1.0) and not show.chime.playing,"no second note")
+ var audio=game.settings_controls
+ var recovery=audio.saving_return
+ recovery.custom_step(1.4)
+ check(is_equal_approx(audio.saving_gain_db,-4.0),"music is halfway back after 1.4 seconds")
  game._process(1.0)
- check(game.saving_reveal==null and game.settings_controls.saving_gain_db==0.0,"natural finish releases music and input")
+ check(game.saving_reveal==null and audio.saving_return==recovery and is_equal_approx(audio.saving_gain_db,-4.0),"natural finish releases input without restarting the fade")
+ recovery.custom_step(1.41)
+ check(audio.saving_gain_db==0.0,"return to the selected volume after 2.8 seconds")
  game._toggle_edit()
  var balance=game.model.wallet_balance()
  check(game.model.place("plant",1,7),"stage a purchase before testing rejection")
@@ -54,7 +60,9 @@ func run():
  check(game.saving_reveal.advance(8.7) and not game.saving_reveal.chime.playing,"muted retry stays silent")
  game.settings_controls.sfx_enabled=true
  var escape=InputEventKey.new();escape.keycode=KEY_ESCAPE;escape.pressed=true;root.push_input(escape,true)
- check(game.saving_reveal==null and game.settings_controls.saving_gain_db==0.0,"skip releases ducking immediately")
+ check(game.saving_reveal==null and audio.saving_gain_db==-8.0,"skip releases input without a volume jump")
+ audio.saving_return.custom_step(2.81)
+ check(audio.saving_gain_db==0.0,"skip also restores music gradually")
  game._toggle_edit();game._set_catalog_category("Build");ui._set_tray_reveal(1);await settle()
  for view in [Vector2i(1164,624),Vector2i(1360,880),Vector2i(390,844),Vector2i(566,360),Vector2i(844,390)]:
   root.size=view;shop.show_build_products();await settle()

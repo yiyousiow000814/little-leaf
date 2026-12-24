@@ -371,7 +371,17 @@
 # engine_shards.merge_reports verified the same source, no player saves,
 # 167 processes and 2,554,520 checks. Mail 17/75/149, Storage 989/1620,
 # HUD 716, tutorial 414 and mobile toolbar 3742. Native coverage only.
-CURRENT_MAIN_SHA256 = "bafeb9d85fa89ffb916b27d3af7883b5f568070a2567a2562bc611619e380b56"
-ENGINE_TESTED_COMMIT = "37d1b60378f979ae53283b038488833ca7a26f76"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/51514349950"
-LOCAL_RECEIPT_SHA256 = "15ccc76d2b7c70f3575e1f6e2d69705d15c86e95cba1c912e71e5604dc245c43"
+# CURRENT_MAIN_SHA256 = "bafeb9d85fa89ffb916b27d3af7883b5f568070a2567a2562bc611619e380b56"
+# ENGINE_TESTED_COMMIT = "37d1b60378f979ae53283b038488833ca7a26f76"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/51514349950"
+# LOCAL_RECEIPT_SHA256 = "15ccc76d2b7c70f3575e1f6e2d69705d15c86e95cba1c912e71e5604dc245c43"
+
+# #758 changes the music handoff after Decorate saves. Reviewed all nine
+# native archive digests for attempt 1 and matched the five changed scripts
+# and tests to the merged report. 167 processes, 2,554,531 checks passed.
+# Mail 17/75/149, Storage 989/1620, music context/transport 372/238, Apply 268.
+# Native evidence only. The initial preflight flagged the previous Main pins.
+CURRENT_MAIN_SHA256 = "53f56c8c2eed0988834853311e2cf8c80e296c51508ce8cee755e1994db6b685"
+ENGINE_TESTED_COMMIT = "903d2555de80d815e3247669138304af98e6df55"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/51537141893"
+LOCAL_RECEIPT_SHA256 = "d29d0570689ba1efcc42616a89af87dc25184476c3d2d4533c5ab7f0c79637ef"

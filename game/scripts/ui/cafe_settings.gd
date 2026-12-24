@@ -33,6 +33,7 @@ var native_sfx_voices: Array[AudioStreamPlayer] = []
 var world_sources:Dictionary = {}
 var effects={}
 var saving_gain_db := 0.0
+var saving_return: Tween
 func _init(owner_game=null):
 	game=owner_game
 	persist_enabled=not _review_mode()
@@ -104,6 +105,20 @@ func mark_update_notes_seen(version:String)->bool:
 	if save_preferences():return true
 	last_seen_update_version=previous
 	return false
+func begin_saving_gain() -> float:
+	if is_instance_valid(saving_return):saving_return.kill()
+	saving_return=null
+	return saving_gain_db
+
+func restore_saving_gain():
+	# The reveal leaves the tree before the music has finished recovering.
+	if saving_gain_db==0.0 or (is_instance_valid(saving_return) and saving_return.is_valid()):return
+	if not game.is_inside_tree():
+		set_saving_gain(0.0)
+		return
+	saving_return=game.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	saving_return.tween_method(set_saving_gain,saving_gain_db,0.0,2.8)
+
 func set_saving_gain(db:float):
 	if saving_gain_db==db:return
 	saving_gain_db=db
