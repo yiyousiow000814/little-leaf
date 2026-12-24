@@ -622,6 +622,25 @@ def enc(c):
 for k in REC:                                            # both ends of a piece lie exactly on its nodes
     e=E[k];c=list(e['l'].coords);c[0]=tuple(N[e['a']]);c[-1]=tuple(N[e['b']])
     if e['r']>=0 and math.dist(c[0],c[-1])>.02 or len(c)>2: e['l']=LineString(c);e['L']=e['l'].length
+# no pipe and no cable below somebody else's house: what is still there goes round it
+def _foreign(l):
+    a,b=Point(l.coords[0]),Point(l.coords[-1]);return sum(_bg0[i].intersection(l).length for i in _bt0.query(l,predicate='intersects') if _bg0[i].distance(a)>1 and _bg0[i].distance(b)>1)
+_rd9=collections.Counter();_hk9=collections.defaultdict(list)
+for h in H: _hk9[h['e']].append(h)
+for k in REC:
+    e=E[k];l=e['l']
+    if l.length<4 or l.length>160: continue
+    m=_foreign(l)
+    if m<1.5: continue
+    n9=None
+    for f9 in(1.,.6,1.6):
+        q9=round9(l.coords[0],l.coords[-1],far=f9)[0];m9=_foreign(q9)
+        if n9 is None or m9<n9[0]-.3: n9=(m9,q9)
+    if n9[0]<m-1:
+        s0=e['L'];e['l']=n9[1];e['L']=n9[1].length;_rd9['led round']+=1
+        for h in _hk9[k]: h['t']=min(e['L'],max(0,e['l'].project(Point(h['f'] if h.get('f') is not None else h['h']))))
+    else: _rd9['no way round']+=1
+print('below a house that is not theirs',dict(_rd9))
 # a pipe ends at its last user: empty ends are taken away, the last piece stops just behind the last branch
 _srcn={q:{t[0] for t in T[5]} for q,T in(('w',Tw),('s',Ts),('e',Te),('r',Tr))};CAP={};TRIM={};_ut=collections.defaultdict(list);PR=collections.Counter()
 for h in H:

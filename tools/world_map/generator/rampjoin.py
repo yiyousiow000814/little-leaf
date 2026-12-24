@@ -10,6 +10,13 @@ RD=[r for r in W['roads'] if r['c'] in('hw','main','street','rural','lane') and 
 al=[(k,g) for k,v in S.items() for g in v];AT=STRtree([g for _,g in al]);move=[]
 for r in RP:
     for f in('f','fk','fs','cut'): r.pop(f,None)
+    if r.get('jn')==1:                                    # merges: the ramp is drawn up to the edge of the old road, the lane beside it is already part of the road
+        r['cut']=r['cutm'];NT['merging']+=1;z=r['mg'].buffer(1.2);MK=W['surf']['mk'];o=[]
+        for ty,l in MK:
+            if ty!='e' or not l.intersects(z): o.append((ty,l));continue
+            o+=[(ty,u) for u in line(l.difference(z)) if u.length>2]
+        MK[:]=o;continue
+    if r.get('jn')==2: NT['runs into the new road']+=1;continue
     if r.get('n2') or r.get('over'): continue
     c=list(r['l'].coords);E=Point(c[-1]);H=r['h'][-1] if 'h' in r else 3.
     rs=[RD[i] for i in RT.query(E,predicate='dwithin',distance=26)];

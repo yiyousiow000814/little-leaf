@@ -105,6 +105,7 @@ _xy9=next(((l['x'],l['y']) for l in W['labels'] if l.get('t')=='小叶镇'),None
 def mat(r):
     c=r['c']
     if c in('hw','ramp'): return 5
+    if r.get('rbm'): return r['rbm']                         # a ring has the ground of the road it lies on
     if c=='main': return 4
     if c=='lane' and not r.get('asp') and not (_xy9 and r.get('town') and r['l'].distance(Point(_xy9))<1250): return 1          # a back lane has the ground of the lanes of its town, or it cuts through the street it comes from
     if c=='rural' or r.get('town') or r.get('asp'): return 3
@@ -199,6 +200,13 @@ for k,e,p in OPEN:
     else: ADD[MT[k]].append(p.buffer(w/2,quad_segs=8).difference(_uu([_hb[i].buffer(.2) for i in _ht.query(p.buffer(w/2),predicate='intersects')])))
 for k in MT:
     for g in RN[k].get('bay') or []: ADD[MT[k]].append(_uu([g,REG[k].intersection(g.buffer(14))]).buffer(9).buffer(-9))
+_mgs=[r for r in(W.get('hwy') or {}).get('ramps',[]) if r.get('mg') is not None]           # a motorway ramp runs beside the old road before it merges: that lane is part of the road
+for r in(W.get('hwy') or {}).get('ramps',[]):
+    if r.get('mx') is not None and r.get('mg') is None: ADD[5].append(r['mx'])
+for r in _mgs:
+    q=[(MT[KK[i]]>=0 and -SL[KK[i]].intersection(r['mg'].buffer(4)).length,KK[i]) for i in ST.query(r['mg'].buffer(4)) if KK[i] in MT and not RN[KK[i]].get('rb')]
+    if not q: print('merge lane without a road',r['n']);continue
+    k=min(q)[1];r['mk_']=k;ADD[MT[k]]+=[r['mg'],r['mx']];NT['merge lanes']+=1
 # ---- 4. one surface, round corners
 BRZ=[];BRL=[]
 for k in KK:
@@ -266,6 +274,10 @@ for k in MT:
             if u.geom_type=='LineString' and u.length>26: PB.append(u.buffer(r['w']/2+3,cap_style=2));r['sw']=3.
         continue
     if ws: g=l.buffer(r['w']/2+ws,cap_style=1,quad_segs=6);g=g.difference(_uu(FARS[k])) if k in FARS else g;r['sw']=ws;PB.append(g if not r.get('tn') else g.difference(_uu([b.buffer(12,cap_style=2) for b in r['tn']])))
+for r in _mgs:
+    if r.get('mk_') is None: continue
+    if RN[r['mk_']].get('sw') and _uu(PB).intersection(r['mg']).area>30: PB.append(r['mg'].buffer(3));NT['pavement led round a merge lane']+=1
+for r in _mgs: r.pop('mk_',None)
 exec(open('/tmp/h/footlink.py').read(),globals())
 _pt9=STRtree(PB);RBZ=[]                                   # a roundabout has a pavement only between two roads that have one; elsewhere only the paved strip round its middle
 def _paved(k,e):

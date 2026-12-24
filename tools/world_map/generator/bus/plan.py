@@ -58,12 +58,14 @@ for no,name,col,g,f,l,iv,ive,d,A in IL:
 # ---- stops
 HK=cKDTree(H);POI=[p for p in W['pois'] if p.get('x') is not None];PK=cKDTree([(p['x'],p['y']) for p in POI]);BIG={'cross','school','train','basket','book','bowl','market','ferry','temple','tower','star','cup','steam','bread','mail','anchor'}
 JN=[e['l'].coords[0][:2] for e in RG.E if len(RG.out[e['u']])>2];JK=cKDTree(JN);BR=[b for r in W['roads'] for k in('br','tn') for b in(r.get(k) or [])];BT=STRtree(BR) if BR else None;rail=[q for q in n0['nodes'] if set(q[3])&set('rtfc')];RK=cKDTree([q[1:3] for q in rail])
+NOS=STRtree([r['l'] for r in W['rails'] if r['l'].length>1]+[Point(r['x'],r['y']).buffer(r['半径']+8) for r in W['rbt']]+[r['mg'] for r in W['hwy']['ramps'] if r.get('mg') is not None]+[W['hwy']['l'].buffer(8)])
 STOP=[];FIX=json.load(open('/tmp/h/bus/stops.json')) if MODE=='final' else None
 def place(L,T,ends,loop):
     m=int(L.length//10);X=[min(L.length,i*L.length/m) for i in range(m+1)];XY=np.array([L.interpolate(s).coords[0][:2] for s in X])
     live=(np.array([len(v) for v in HK.query_ball_point(XY,130)])>=3)|(PK.query(XY)[0]<70);g=np.concatenate([[0],np.cumsum(np.where(live[1:],np.diff(X),np.diff(X)*.02))]);jd=JK.query(XY)[0];pj=np.where(jd<16,3.,np.where(jd<24,.8,0));near=[]
     c=np.where(live,0.,1.)+pj
-    if BT is not None: c+=np.array([5. if len(BT.query(Point(p),predicate='dwithin',distance=9)) else 0. for p in XY])
+    if BT is not None: c+=np.array([5. if len(BT.query(Point(p),predicate='dwithin',distance=16)) else 0. for p in XY])
+    c+=np.array([6. if len(NOS.query(Point(p),predicate='dwithin',distance=22)) else 0. for p in XY])          # never on a level crossing, in a ring, beside a merge lane or under the motorway
     for i,p in enumerate(XY):
         z=PK.query_ball_point(p,60);c[i]-=.5 if any(POI[k]['i'] in BIG for k in z) else 0;c[i]-=.8 if RK.query(p)[0]<120 else 0
     own={}
@@ -95,7 +97,21 @@ def place(L,T,ends,loop):
         if q is None: STOP.append(dict(x=round(float(XY[i][0]),1),y=round(float(XY[i][1]),1)));q=len(STOP)-1
         if not k or k[-1]!=q: k.append(q)
     return k
+def seed():
+    """every terminal gets its stop first, on the road right beside it, off bridges and junctions"""
+    for h in hubs:
+        P=Point(h['x'],h['y']);best=None
+        for l in LINES:
+            L=l['L'];d=L.distance(P)
+            if d>110: continue
+            a=L.project(P)
+            for t in range(-60,61,6):
+                if not 0<=a+t<=L.length: continue
+                q=L.interpolate(a+t);w=q.distance(P)+(400 if BT is not None and len(BT.query(q,predicate='dwithin',distance=16)) else 0)+(400 if len(NOS.query(q,predicate='dwithin',distance=22)) else 0)+(25 if JK.query((q.x,q.y))[0]<16 else 0)
+                if best is None or w<best[0]: best=(w,q)
+        if best: STOP.append(dict(x=round(best[1].x,1),y=round(best[1].y,1)));print('terminal stop',h['名'],round(best[0]))
 if MODE=='draft':
+    seed()
     for l in LINES: l['s']=place(l['L'],265 if l['town'] else 330,1,l['loop'])
     # names
     used=set();st=[r for r in W['roads'] if r.get('n') and r['c'] in('street','main','hw','rural','lane') and not r.get('hwy')];ST=STRtree([r['l'] for r in st]);old=[q for q in n0['nodes'] if 'b' in q[3]];OK_=cKDTree([q[1:3] for q in old]);RAW=set(q[0] for q in n0['nodes'] if set(q[3])&set('rtfc'))|{'' }

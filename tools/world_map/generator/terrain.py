@@ -368,5 +368,11 @@ for n in np.argsort(-sz)[:20]:
     y,x=np.argwhere(st==n)[0];prob('低地',x*C,y*C,f'陆地低于海面，约 {sz[n]*36} 平方米')
 FIX['天然山崖（不用修）']=nc
 print('range',round(float(G.min()),1),round(float(G.max()),1),'problems',collections.Counter((p['k'],p['lv']) for p in PROB),dict(FIX),round(time.time()-t0))
+# the sea gets deeper slowly from the shore (except beside a quay for ships), and a pool of a few cells that no sea reaches is land
+_ls,_ns9=ndi.label(sea);_az=ndi.sum(sea,_ls,range(1,_ns9+1))*36;_sm=np.isin(_ls,[i+1 for i in range(_ns9) if _az[i]<1e4]);G=np.where(_sm,.5,G);_sea9=sea&~_sm;_ds=ndi.distance_transform_edt(_sea9)*C;_qm=np.zeros(sea.shape,bool)
+for _a in pickle.load(open('/tmp/h/world.pkl','rb'))['areas']:
+    if _a['k']=='quay':
+        _x0,_y0,_x1,_y1=_a['g'].bounds;_qm[max(0,int((_y0-70)/C)):int((_y1+70)/C)+1,max(0,int((_x0-70)/C)):int((_x1+70)/C)+1]=True
+_cp=-(1.2+_ds*.17);_n0=int((_sea9&~_qm&(G<_cp)).sum());_G9=np.where(_sea9&~_qm&(_ds<420),np.maximum(G,_cp),G);G=np.where(_sea9,ndi.gaussian_filter(_G9,1.5),G).astype(G.dtype);print('pools made land',int((_az<1e4).sum()),'cells of sea made shallower at the shore',_n0)
 np.save('/tmp/h/hf.npy',G);np.save('/tmp/h/wlev.npy',np.where(np.isfinite(WL),WL,-999).astype(np.float32))
 pickle.dump(dict(steep=STEEP,wall=WT,rtn=RTN,rbr=RBR,rsb=RSB,road=[None if r is None else (r['s'],RZ[i],r['b']) for i,r in enumerate(RS)],bz=BZ,river=[(r['s'],r['z'],list(r['l'].coords)) for r in RL],lakes=[(round(float(lev[n+1]),1),g.representative_point().coords[0]) for n,g in enumerate(lk)]),open('/tmp/h/terr.pkl','wb'));json.dump(dict(fix=dict(FIX),list=PROB),open('/tmp/h/problems.json','w'),ensure_ascii=False)

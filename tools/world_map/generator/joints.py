@@ -339,6 +339,8 @@ exec(open('/tmp/h/waterways.py').read())
 exec(open('/tmp/h/square.py').read())
 _ck('surf')
 _rg('ends')
+for _z in W['rbt']:                                        # nobody walks to the middle of a ring
+    _c=Point(_z['x'],_z['y']);RD[:]=[r for r in RD if not(r['c'] in('path','ped','alley','trail','steps') and r['l'].distance(_c)<_z['半径']-6)]
 exec(open('/tmp/h/surf.py').read())
 _ck('clearhouse')
 exec(open('/tmp/h/clearhouse.py').read())

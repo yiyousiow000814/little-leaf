@@ -24,36 +24,8 @@ def _mouthed(c,ba,side,run=52,tap=46,wide=3.3):
         if nose is None and HL.distance(q)-h>_EDG+.7: nose=len(P)-1
     ss=[HL.project(Point(p)) for p in P[:(nose or len(P)-1)+1]];MOUTH.append((min(ss)-1,max(ss)+1,side));return P,H,nose or len(P)-1
 _carr=[r for r in RD if r['c'] in('hw','main','rural','street','lane')];_carT=STRtree([r['l'] for r in _carr]);_railT=STRtree([r['l'] for r in W['rails']])
-for n,x,y,to in EX:
-    s=HL.project(Point(x,y));P0=_hp(s);cand=[r for r in RD if r['c'] in('hw','main','rural','street','track') and r['l'].distance(P0)<8 and r['l'].length>60]
-    if not cand: print('exit without a road',n);continue
-    R=max(cand,key=lambda r:r['l'].length);l=R['l'];s0=l.project(P0);got=[];why=collections.Counter()
-    if R['c']=='track': R['c']='rural';R['w']=6;R.pop('br',None);R['br']=[]
-    _ways=[(l,s0,R['w'],e) for e in(1,-1)]+[(r['l'],r['l'].project(P0),r['w'],e) for r in RD if r is not R and r['c'] in('hw','main','rural','street') and r['l'].length>50 and r['l'].distance(P0)<30 and r['l'].distance(l)<2 for e in(1,-1)]
-    for side in(1,-1):                                    # side of the motorway, then before or after the crossing
-        for ba in(-1,1):
-            ok=None
-            for D,L in((66,250),(66,200),(52,200),(52,160),(80,260),(40,140),(95,300),(120,340),(150,380),(110,230),(38,110),(180,420),(130,260),(200,360),(75,180),(90,200),(230,460),(34,95),(160,300),(260,420)):
-                for l,s0,wR,e in _ways:                    # the end of the old road on this side
-                    q=l.interpolate(s0+e*D) if 0<=s0+e*D<=l.length else None;h=_hd(s);nx,ny=-math.sin(h)*side,math.cos(h)*side
-                    if q is None or (q.x-P0.x)*nx+(q.y-P0.y)*ny<max(D*.4,32): why['old road runs along']+=1;continue
-                    sa=s+ba*L
-                    if not 110<sa<HL.length-110: why['end']+=1;continue
-                    A=_off(sa,side*(_EDG+2.1));ha=_hd(sa);a=_hp(sa);m=(-math.sin(ha)*side,math.cos(ha)*side);t=dirat(l,s0+e*D);tn=(-math.sin(t),math.cos(t));sg=1 if (a.x-q.x)*tn[0]+(a.y-q.y)*tn[1]>0 else -1
-                    B1=(A[0]-math.cos(ha)*ba*L*.5+m[0]*2,A[1]-math.sin(ha)*ba*L*.5+m[1]*2);C1=(q.x+tn[0]*sg*L*.32,q.y+tn[1]*sg*L*.32);c=bez(A,B1,C1,(q.x,q.y),44)
-                    if min(HL.distance(c.interpolate(z)) for z in range(0,int(c.length),3))<_EDG+1.7: why['over the motorway itself']+=1;continue   # where the motorway bends, a curve must not cut across its lanes
-                    if any(BL[i]['g'].distance(c)<6 for i in _bt.query(c.buffer(6))): why['house']+=1;continue
-                    if _dryh(c.buffer(4)).intersection(c).length<c.length-4: why['water']+=1;continue
-                    if any(W['rails'][i]['l'].intersects(c.buffer(3)) and not any(b.distance(W['rails'][i]['l'].intersection(c.buffer(3)))<1 for b in(W['rails'][i].get('tn') or [])) for i in _railT.query(c.buffer(3))): why['rail']+=1;continue
-                    c9=_sub(c,0,c.length-14)
-                    if any(_carr[i]['l'].distance(c9)<_carr[i]['w']/2+4 for i in _carT.query(c9.buffer(9))): why['another road']+=1;continue
-                    if any(o.distance(c9)<9 for o in(x_['l'] for x_ in RAMP if x_['n']==n and x_['s']!=s+ba and x_.get('sd')==side)): why['another ramp']+=1;continue
-                    ok=(c,q,D,wR);break
-                if ok: break
-            if ok:
-                c=ok[0];k=c.length-46;dn=_sub(c,k,c.length);r=way('ramp',dn);r['w']=6.;P,H,ns=_mouthed(_sub(c,0,c.length-ok[3]/2-1.4),ba,side);RAMP.append(dict(l=LineString(P),h=H,ns=ns,n=n,s=s+ba,sd=side,inn=(side*ba>0)));got.append((side,ba));_hn2['ramps']+=1
-    EXO.append(dict(名=n,往=to,s=round(s),x=round(P0.x),y=round(P0.y),接的路=R['n'] or '乡道',匝道=len(got),编号=0))
-    if len(got)<4: print('exit',n,'has only',len(got),'ramps',got,dict(why))
+exec(open('/tmp/h/exits2.py').read())
+if __import__('os').path.exists('/tmp/bt/only_exits'): print('DONE',flush=True);raise SystemExit
 # ---- the two lines meet: a trumpet north of 小叶镇
 _ts=HL.project(_hp(0));_mid=[s for s in np.arange(12000,HL.length,6) if _hp(s).distance(_hp(0))<200];_ms=min(_mid,key=lambda s:_hp(s).distance(_hp(0)));M=_hp(_ms);hm=_hd(_ms);S0=_hp(0)
 _u=(math.cos(hm),math.sin(hm));_v=(-_u[1],_u[0]);_sd=1 if (S0.x-M.x)*_v[0]+(S0.y-M.y)*_v[1]>0 else -1;_v=(_v[0]*_sd,_v[1]*_sd);F=lambda a,b:(M.x+_u[0]*a+_v[0]*b,M.y+_u[1]*a+_v[1]*b);print('motorway meets itself at',[round(v) for v in(M.x,M.y,S0.x,S0.y)],'distance',round(M.distance(S0)))
@@ -139,7 +111,7 @@ for (a,b),(t,nm) in [(q,(_ord[q[0]],{'stay':'白帆大桥','susp':'长绳大桥'
 _big={0:0};
 print('MOTORWAY',round(HL.length),'m, spans over water',[(round(a),round(b),[round(v) for v in _hp((a+b)/2).coords[0]]) for a,b in SPAN],'height',round(float(z.min())),round(float(z.max())),'steepest',round(float(np.abs(np.diff(z)).max()/20*100),1),'% kinds',{k:round(sum(b-a for a,b,t in SEG if t==k)) for k in 'vegct'},dict(_hn2),'crossed',collections.Counter(c for _,c,_ in _wx))
 # ---- the land makes room
-_kb=HL.buffer(HW_/2+6);_RB=unary_union([r['l'].buffer(6.5) for r in RAMP]);_KB=unary_union([_kb,_RB]);_kt=STRtree(poly(_KB) if 'poly' in globals() else list(getattr(_KB,'geoms',[_KB])));_kg=_kt.geometries
+_kb=HL.buffer(HW_/2+6);_RB=unary_union([r['l'].buffer(6.5) for r in RAMP]+[r['l'].buffer(7) for r in RD if r.get('lk')]);_KB=unary_union([_kb,_RB]);_kt=STRtree(poly(_KB) if 'poly' in globals() else list(getattr(_KB,'geoms',[_KB])));_kg=_kt.geometries
 _no={'water','lake','shoal','reef','sandbar','cloud','mist','seagrass','riprap','quay','pier','dam'}
 for a in list(AR):
     h=_kt.query(a['g'],predicate='intersects')
@@ -150,7 +122,7 @@ for a in list(AR):
 _o=[]
 for l in LN:
     h=_kt.query(l['l'],predicate='intersects')
-    if l['k'] in('hv','cable','ug','seacable','ferry','cargo','brook','stream','upipe') or not len(h): _o.append(l);continue
+    if l['k'] in('hv','cable','ug','seacable','ferry','cargo','brook','stream','upipe','canal','drain','ditch','rill','leachditch') or not len(h): _o.append(l);continue
     d_=l['l'].difference(unary_union([_kg[i] for i in h]));_o+=[{**l,'l':u} for u in getattr(d_,'geoms',[d_]) if u.geom_type=='LineString' and u.length>4];_hn2['hedges and fences cut']+=1
 LN[:]=_o;_n0=len(PT);PT[:]=[p for p in PT if not len(_kt.query(Point(p[1],p[2]),predicate='intersects'))];_hn2['things moved out']=_n0-len(PT)
 for b in BL:                                          # a silo stands too close: it moves
@@ -188,10 +160,17 @@ W['hwy']=dict(l=HL,w=HW_,seg=SEG,ramps=RAMP,ex=EXO,br=BR,wall=WL_,bay=BAYS,mouth
 json.dump(dict(说明='高速走在旧路上面，自己一层。两边各两条车道，中间有隔离带，靠左行驶。真的速度 30 公里，画面上显示 70。',长度公里=round(HL.length/1000,1),宽=HW_,出口=sorted(EXO,key=lambda q:q['编号']),大桥=[{k:v for k,v in b.items() if k not in('t',)} for b in BR],每100米的路面高度=W['hwy']['z'],分段=[dict(从=round(a),到=round(b),样子={'v':'高架','e':'路堤','g':'地面','c':'路堑','t':'隧道'}[t]) for a,b,t in SEG],中线=[[round(x,1),round(y,1)] for x,y in HL.simplify(.6).coords]),open('/tmp/h/highway.json','w'),ensure_ascii=False,separators=(',',':'))
 # ===== roundabouts
 RBT=[ENDRB,('半岛东',13978,8160,'一截被海冲上来的大树桩，里面住着蘑菇'),('镇西',6874,7102,'三只石头兔子，朝着三条路'),('镇南',9704,7936,'麦捆堆成的小塔，每年秋天换新的'),('旧城西',9564,10288,'旧城门留下的半截石柱'),('绿洲口',13217,7204,'一圈仙人掌，中间一口浅井'),('东望口',15700,6390,'退役的灯塔顶，晚上还会亮'),('星川南',26153,10509,'会倒映夜空的一池浅水'),('樱花口',22134,13341,'一棵垂枝樱，落花的时候车都开得很慢'),('半岛口',13265,8615,'一根风向杆，挂着渔网做的风袋'),('白鹤北',25930,11480,'两只石鹤，一只低头一只抬头'),('海边东',6970,11330,'一只漆成蓝色的旧船')]
+_RK={q:i for i,q in enumerate(['半岛东','镇西','镇南','旧城西','绿洲口','东望口','星川南','樱花口','半岛口','白鹤北','海边东','高速终点','森林口','小叶北口','绿洲北口南','绿洲北口北','红岩口南','红岩口北','东岬口','海门口','长桥口南','长桥口北','枫林西口','渡口村口','旧城港口南','盐田口','海边口','麦丘西口东','麦丘西口西','鹿鸣口','白鹤东口','旧城港口北'])}
+_RM=dict(森林口='一圈高高低低的鸟屋',小叶北口='一架旧雪橇，冬天真的有人来借',绿洲北口南='三只大陶水缸，谁渴了都能舀',绿洲北口北='耙出一圈圈纹路的沙子',红岩口南='叠起来的红石头，没有人记得是谁叠的',红岩口北='一截变成石头的树干',东岬口='一只大船锚',海门口='两根鲸骨，对着弯成一道门',长桥口南='旧桥拆下来的一段铁架',长桥口北='一圈小灯笼',枫林西口='三棵枫树，树下总有扫不完的叶子',渡口村口='一条倒扣着的旧渡船',旧城港口南='港口退下来的铜钟',旧城港口北='一大盘旧缆绳，粗得两只手抱不住',盐田口='一小堆白盐和一把木耙',海边口='一串彩色浮球，绕成螺旋',麦丘西口东='拼布一样的花圃',麦丘西口西='一对老石磨',鹿鸣口='木头雕的一对鹿角',白鹤东口='长着芦苇的小水塘')
+for n_,x_,y_,R_,sd_ in NEWRB:
+    two=[q for q in NEWRB if q[0]==n_];k_=n_
+    if len(two)>1:
+        o_=next(q for q in two if q[4]!=sd_);dx,dy=x_-o_[1],y_-o_[2];k_=n_+(('东' if dx>0 else '西') if n_=='麦丘西口' else ('南' if dy>0 else '北'))
+    RBT.append((k_,x_,y_,_RM[k_],R_))
 W['rbt']=[];_ss=__import__('shapely.ops',fromlist=['s']).substring
-for n,x,y,mid in RBT:
-    p0=Point(x,y);inc=[r for r in RD if r['c'] in('hw','main','street','rural') and r['l'].distance(p0)<(14 if n!='绿洲口' else 40)];best=None
-    for r in inc:
+for n,x,y,mid,*fx in RBT:
+    p0=Point(x,y);inc=[r for r in RD if r['c'] in('hw','main','street','rural') and r['l'].distance(p0)<(14 if n!='绿洲口' else 40)];best=(0,x,y,fx[0]) if fx else None
+    for r in(inc if not fx else []):
         s0=r['l'].project(p0)
         for d_ in range(-110,111,5):
             if not 0<=s0+d_<=r['l'].length or 9<abs(d_)<34 and len(inc)>1: continue
@@ -213,8 +192,8 @@ for n,x,y,mid in RBT:
     ks=an+[an[0]+2*math.pi]
     for a,b in zip(ks,ks[1:]):
         if b-a<.04: continue
-        m=max(4,int((b-a)*R_/3));g=LineString([(cx+R_*math.cos(a+(b-a)*i/m),cy+R_*math.sin(a+(b-a)*i/m)) for i in range(m+1)]);w=way('main' if 'main' in _TP else 'street',g,None);w['w']=8.4;w['rb']=1;cir.append(g)
-    g0=C.buffer(R_-5.2,48);AR.append(dict(k='green',g=g0));PT.append(('rb_'+str(len(W['rbt'])),cx,cy,0,(R_-5.2)/14.8));W['rbt'].append(dict(名=n+'圆环',x=round(cx,1),y=round(cy,1),半径=R_,中间=mid,路口=len(an),走法='靠左行驶，顺时针绕，进环让环里的车先走'));PT[:]=[p for p in PT if p[0].startswith('rb_') or math.dist(p[1:3],(cx,cy))>R_+6.5]
+        m=max(4,int((b-a)*R_/3));g=LineString([(cx+R_*math.cos(a+(b-a)*i/m),cy+R_*math.sin(a+(b-a)*i/m)) for i in range(m+1)]);w=way('main' if 'main' in _TP else 'street',g,None);w['w']=8.4;w['rb']=1;w['rbm']=5 if any(r['c']=='hw' for r in new) else 4 if any(r['c']=='main' for r in new) else 3;cir.append(g)
+    g0=C.buffer(R_-5.2,48);AR.append(dict(k='green',g=g0));PT.append(('rb_'+str(_RK[n]),cx,cy,0,(R_-5.2)/14.8));W['rbt'].append(dict(名=n+'圆环',x=round(cx,1),y=round(cy,1),半径=R_,中间=mid,路口=len(an),走法='靠左行驶，顺时针绕，进环让环里的车先走'));PT[:]=[p for p in PT if p[0].startswith('rb_') or math.dist(p[1:3],(cx,cy))>R_+6.5]
     W['pois'].append(dict(i='spot',n=n+'圆环',x=cx,y=cy,d=mid+'。',lv=0,set=1))
     for a in AR:
         if a['k'] in('green',) and a['g'] is g0 or a['k'] in _no: continue
