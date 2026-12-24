@@ -267,6 +267,8 @@ DAYBOOK = "game/assets/effects/daybook/daybook-"
 BOOK_LAYERS = inventory.RENDERING + "daybook_layers.gd"
 BOOK_ART = inventory.RENDERING + "cafe_checkout_art.gd"
 BOOK_PACKS = {REGISTER, DAYBOOK + "exchange.frames"} | {DAYBOOK + f"entry-t{i}.frames" for i in range(4)}
+SAVING_PACK = "game/assets/effects/goldleaf.frames"
+SAVING_LAYER = "game/scripts/ui/cafe_saving.gd"
 
 
 def live_resources():
@@ -279,7 +281,7 @@ def live_resources():
                 furniture.add(f"game/assets/furniture/{folder}/{name}{turn}{suffix}")
     furniture.update(LABELS | {path + ".import" for path in LABELS})
     return furniture | set(ROAD_PLATES) | CAR_IMAGES | {p + ".import" for p in CAR_IMAGES} | BOOK_PACKS | {RECALL, RECALL + ".import",
-                                     inventory.CREW + "cook.json", inventory.CREW + "stove_detail.bin"}
+                                     SAVING_PACK, inventory.CREW + "cook.json", inventory.CREW + "stove_detail.bin"}
 
 
 def _daybook(root, path):
@@ -305,6 +307,17 @@ def _daybook(root, path):
 
 
 def resource(root, path):
+    if path == SAVING_PACK:
+        source = (root / SAVING_LAYER).read_text(encoding="utf-8")
+        digest = sha256((root / path).read_bytes()).hexdigest()
+        if (digest != "2a2d20f268e0dc88ce2b08d8e23dc0398c7f53760af5003deeb969bc4f058261"
+                or f'const PATH := "res://{path.removeprefix("game/")}"' not in source
+                or "FileAccess.open(PATH, FileAccess.READ)" not in source
+                or "const COUNT := 312" not in source):
+            raise ValueError("unbound or changed saving frames")
+        # Each texture stacks premultiplied color above its coverage mask.
+        return {"binding": SAVING_LAYER, "sha256": digest, "coordinate_space": "texture",
+                "dimensions": [840, 1320], "units": "px", "frames": 312}
     if path in BOOK_PACKS:
         return _daybook(root, path)
     if path in (SINK_PACK, RECALL) or path.startswith(

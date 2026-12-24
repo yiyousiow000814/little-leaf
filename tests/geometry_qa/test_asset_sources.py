@@ -53,7 +53,7 @@ class AssetSourceTests(unittest.TestCase):
         from tools.geometry_qa import production_inventory as inventory
         files = sources.live_resources() | inventory.CREW_FILES
         scripts = {inventory.RIG, inventory.CAST, inventory.VIEW, inventory.STOVE, inventory.COOKING,
-                   sources.FRAMES, sources.LABEL_SCRIPT, sources.BOOK_ART, sources.BOOK_LAYERS,
+                   sources.FRAMES, sources.LABEL_SCRIPT, sources.BOOK_ART, sources.BOOK_LAYERS, sources.SAVING_LAYER,
                    inventory.RENDERING + "cafe_car_geometry.gd", sources.CARS + "PROVENANCE.json",
                    inventory.RENDERING + "willow_road.gd", sources.ROAD + "PROVENANCE.json"}
         for path in files | scripts:
@@ -61,6 +61,10 @@ class AssetSourceTests(unittest.TestCase):
             target.parent.mkdir(exist_ok=True, parents=True)
             target.write_bytes((ROOT / path).read_bytes())
         rows = {path: sources.resource(self.root, path) for path in files if not path.endswith(".import")}
+        self.assertEqual(rows[sources.SAVING_PACK]["dimensions"], [840, 1320])
+        (self.root / sources.SAVING_PACK).write_bytes(b"truncated")
+        with self.assertRaisesRegex(ValueError, "changed saving frames"):
+            sources.resource(self.root, sources.SAVING_PACK)
         for index, name in enumerate(inventory.SPECIES):
             model = rows[inventory.CREW + name + ".glb.bin"]
             self.assertEqual(model["parent"], f"species:{index}")
