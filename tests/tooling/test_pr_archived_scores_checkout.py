@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PIN = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
 PATTERNS = "/*\n!/docs/art-audio/scores/\n"
 CAPABILITY_ROUTE = ("github.event_name == 'pull_request' && github.event.action == 'opened'"
-                    " && github.head_ref == 'moon/web-capability-once-751-worklet-ready' && github.run_attempt == 1")
+                    " && github.head_ref == 'moon/web-capability-once-754-netlog-receipt' && github.run_attempt == 1")
 CAPABILITY_STEP = "One reviewed private Web capability fixture (normally inert)"
 
 
@@ -49,7 +49,7 @@ class PrArchivedScoresCheckoutTests(unittest.TestCase):
         self.assertEqual(name, "play")
         self.assertEqual(step["name"], CAPABILITY_STEP)
         self.assertEqual([job_name for job_name, job in jobs.items() for item in job["steps"]
-                          if "moon/web-capability-once-751-worklet-ready" in str(item.get("with", {}).get("fetch-depth"))],
+                          if "moon/web-capability-once-754-netlog-receipt" in str(item.get("with", {}).get("fetch-depth"))],
                          ["play"])
         self.assertEqual(step["if"], "env.PLAY_LOCKED_PROVISION == 'true' && " + CAPABILITY_ROUTE)
         self.assertEqual(step["timeout-minutes"], 4)
