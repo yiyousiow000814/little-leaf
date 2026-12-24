@@ -127,6 +127,7 @@ var music_enabled = true
 var music_toggle: Button
 var detail_stats: Label
 var music_tween: Tween
+var save_music_transition: Tween
 var music_positions={}
 var music_available={}
 var music_catalog_ready=false
@@ -530,7 +531,7 @@ func _check_layout_receipt():
 
 func _show_saved_layout():
 	if compact_ui.hud._reduced_motion_requested():
-		_apply_music_selection()
+		_apply_music_selection(true)
 		return
 	saving_reveal=preload("res://scripts/ui/cafe_saving.gd").new()
 	add_child(saving_reveal)
@@ -541,7 +542,7 @@ func _end_saving_reveal():
 	remove_child(saving_reveal)
 	saving_reveal.queue_free()
 	saving_reveal=null
-	_apply_music_selection()
+	_apply_music_selection(true)
 
 func _toggle_edit():
 	if save_recovery_blocked:return
@@ -3325,7 +3326,7 @@ func _ensure_music_player(id:String)->bool:
 	add_child(player);audio_players[id]=player
 	return true
 
-func _apply_music_selection():
+func _apply_music_selection(after_save:=false):
 	var selected=settings_controls.music_track if settings_controls!=null else MusicCatalog.AUTOMATIC
 	var wanted=("busy" if model.customers.size()>=3 else "service") if selected==MusicCatalog.AUTOMATIC else selected
 	if editing:
@@ -3346,7 +3347,7 @@ func _apply_music_selection():
 			wanted=music_before_decoration
 			restored_age=music_age_before_decoration
 		decorating_music_active=false
-	_switch_music(wanted)
+	_switch_music(wanted,after_save)
 	if restored_age>=0.0:music_age=restored_age
 
 func _music_playback_supported()->bool:
@@ -3441,11 +3442,15 @@ func _set_music_crossfade_volume(t:float,player:AudioStreamPlayer,start_gain:flo
 	var power:=lerpf(start_gain*start_gain,finish_gain*finish_gain,blend*blend)
 	player.volume_db=linear_to_db(sqrt(maxf(power,1.0e-12)))
 
-func _switch_music(state:String):
+func _resume_after_save(state:String):
+	_retire_music_player(MusicCatalog.DECORATE)
+	audio_players[state].play(float(music_positions.get(state,0.0)))
+
+func _switch_music(state:String,after_save:=false):
 	if not music_available.get(state,false):return
 	if state==music_state and music_enabled and not music_transport_paused and not browser_suspended and is_instance_valid(music_tween) and music_tween.is_running():
 		var current_player=audio_players.get(state)
-		if is_instance_valid(current_player) and current_player.playing:return
+		if music_tween==save_music_transition or (is_instance_valid(current_player) and current_player.playing):return
 	var outgoing=music_state
 	# A third selection early in a fade must keep the stream actually audible.
 	# Retain at most one outgoing decoder; the existing stream wins ties.
@@ -3465,6 +3470,21 @@ func _switch_music(state:String):
 	music_resume_pending=browser_suspended and music_enabled and not music_transport_paused
 	if not music_enabled or music_transport_paused or browser_suspended or not _music_playback_supported():
 		_finish_music_crossfade(state,music_fade_generation);return
+	# Use the same 1.2 s budget, but stop Quiet Table before resuming the café.
+	# The normal transport owns this tween so mute, pause and new picks cancel it.
+	if after_save and outgoing==MusicCatalog.DECORATE and state!=outgoing and audio_players.has(outgoing):
+		var incoming:AudioStreamPlayer=audio_players[state]
+		if incoming.playing:
+			# A very fast save can interrupt the fade into Decorate.
+			music_positions[state]=incoming.get_playback_position()
+			incoming.stop()
+		incoming.volume_db=-70.0
+		music_tween=create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		save_music_transition=music_tween
+		music_tween.tween_property(audio_players[outgoing],"volume_linear",db_to_linear(-70.0),0.45)
+		music_tween.tween_callback(_resume_after_save.bind(state))
+		music_tween.tween_property(incoming,"volume_linear",db_to_linear(-17.0),0.75)
+		return
 	music_tween=create_tween().set_parallel(true)
 	for id in audio_players:
 		var player=audio_players[id]
@@ -3490,5 +3510,7 @@ func _music_tick(delta: float):
 	if settings_controls!=null and settings_controls.music_track!=MusicCatalog.AUTOMATIC:return
 	# Decorating time does not advance Automatic's service-intensity switch age.
 	music_age+=delta
+	# A queued intensity change must not restart a crossfade with Quiet Table.
+	if is_instance_valid(save_music_transition) and save_music_transition.is_running():return
 	var wanted="busy" if model.customers.size()>=3 else "service"
 	if wanted!=music_state and music_age>15: _switch_music(wanted)

@@ -117,6 +117,7 @@ func run():
 		check(game.audio_players.has("service") and not game.audio_players.has("decorate") and game.audio_players.size()==2,"Rapid desktop switch keeps audible source without a third stream")
 		game.music_tween.pause()
 		game.music_tween.custom_step(1.21)
+	check_saved_music_return()
 	# On a disposable project, the negative-control flag requires Petal's
 	# derivative and resource remap to be removed before launching this fixture.
 	var missing_petal := "--missing-petal-native-loop" in OS.get_cmdline_user_args()
@@ -221,6 +222,38 @@ func run():
 	check(live_players==game.audio_players.size() and live_players<=2,"Only owned BGM nodes survive repeated transport actions")
 	print("MUSIC_TRANSPORT_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"scope":"Actual imported decoder timing under Dummy audio; no audible, browser or visual acceptance","original_player_save_used":false,"timing_evidence":timing_evidence}))
 	game.queue_free();await process_frame;await process_frame;quit(0 if failures.is_empty() else 1)
+
+func check_saved_music_return():
+	game._switch_music(Catalog.DECORATE)
+	game.music_tween.custom_step(1.21)
+	game.music_positions["service"]=7.5
+	game._switch_music("service",true)
+	var fade=game.music_tween
+	var incoming=game.audio_players.service
+	fade.custom_step(.44)
+	check(game.audio_players.decorate.playing and not incoming.playing,"Save fades Quiet Table alone")
+	fade.custom_step(.02)
+	check(not game.audio_players.has("decorate") and incoming.playing,"Save retires Quiet Table before the café starts")
+	check(absf(incoming.get_playback_position()-7.5)<.25,"Save restores the café playback position")
+	fade.custom_step(.75)
+	check(is_equal_approx(incoming.volume_db,-17.0),"Save restores the normal track level within 1.2 seconds")
+	game._switch_music(Catalog.DECORATE)
+	game.music_tween.custom_step(.1)
+	game._switch_music("service",true)
+	check(not incoming.playing,"Fast Apply stops the previous crossfade")
+	game.set_music_transport_paused(true)
+	check(not game.music_tween.is_valid() and not incoming.playing and game.audio_players.size()==1,"Pausing cancels the pending restart")
+	game.set_music_transport_paused(false)
+	game.settings_controls.set_music_track(Catalog.AUTOMATIC)
+	game._switch_music(Catalog.DECORATE)
+	game.music_tween.custom_step(1.21)
+	game._switch_music("busy",true)
+	game.music_age=16.0
+	game._music_tick(.01)
+	check(game.music_state=="busy" and not game.audio_players.busy.playing,"Automatic waits for the save transition")
+	game.music_tween.custom_step(1.21)
+	game._music_tick(.01)
+	check(game.music_state=="service" and not game.audio_players.has("decorate"),"Automatic resumes once Quiet Table has stopped")
 
 func check_catalog_config():
 	var document=JSON.parse_string(FileAccess.get_file_as_string(Catalog.DATA_PATH))
