@@ -466,7 +466,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: ${{ github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'moon/web-capability-once-754-netlog-receipt' && github.run_attempt == 1 && '2' || '1' }}
+          fetch-depth: ${{ (github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'moon/web-capability-once-754-netlog-receipt' && github.run_attempt == 1 || github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'moon/web-launch-once-757-short-scratch' && github.run_attempt == 1) && '2' || '1' }}
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: ${{ env.PLAY_LOCKED_PROVISION == 'true' && env.ARCHIVE_FREE_CHECKOUT || '' }}
@@ -582,6 +582,34 @@ jobs:
           set -e
           if [[ -f "$stage/consumed.json" ]]; then cp "$stage/consumed.json" "$out/consumed.json"; fi
           if [[ ! -s "$out/result.json" || "$(wc -c < "$out/result.json")" -gt 131072 ]]; then
+            printf '%s\n' '{"status":"HOLD","phase":"bounded_or_missing_receipt"}' > "$out/result.json"
+            exit 2
+          fi
+          [[ "$result" == 0 ]]
+      - name: One reviewed private Chrome launch-only preflight (normally inert)
+        if: env.PLAY_LOCKED_PROVISION == 'true' && github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'moon/web-launch-once-757-short-scratch' && github.run_attempt == 1
+        timeout-minutes: 2
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/inbox-browser-tools/node_modules/playwright
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          out="$RUNNER_TEMP/browser-evidence/private-launch-once"
+          mkdir -m 700 "$out"
+          stage="$RUNNER_TEMP/ll-capability-once-$GITHUB_RUN_ID"
+          if ! digest="$(python3 -B tools/qualification/web-launch-once-757/stage.py --stage-launch-approved-hosted)"; then
+            printf '%s\n' '{"status":"HOLD","phase":"admission_or_exact_runtime"}' > "$out/result.json"
+            exit 2
+          fi
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          trap 'rm -rf -- "$stage"' EXIT
+          cp "$stage/binding.json" "$out/binding.json"
+          set +e
+          timeout --kill-after=5s 40s xvfb-run -a node "$stage/runner.cjs" --run-launch-approved-hosted "$stage" "$digest" > "$out/result.json"
+          result=$?
+          set -e
+          if [[ -f "$stage/consumed.json" ]]; then cp "$stage/consumed.json" "$out/consumed.json"; fi
+          if [[ ! -s "$out/result.json" || "$(wc -c < "$out/result.json")" -gt 16384 ]]; then
             printf '%s\n' '{"status":"HOLD","phase":"bounded_or_missing_receipt"}' > "$out/result.json"
             exit 2
           fi
