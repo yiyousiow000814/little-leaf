@@ -1,6 +1,7 @@
 'use strict';
 // A private exact-only static loopback server. Not an external preview/proxy.
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+const {createLedger,AUDIO}=require('./ledger.cjs');
 const HERE=__dirname;
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const PIN={
@@ -85,6 +86,7 @@ function createServer(bundle, options={}){
  const staticBodies=new Map(['/contract.js','/probe.js','/probe.css'].map(n=>[n,fixedLocalFile(path.join(HERE,n.slice(1)),65536)]));
  const cap=options.maxServedBytes??200*1024*1024;requireOK(Number.isInteger(cap)&&cap>0&&cap<=200*1024*1024,'Invalid loopback data cap');
  const events=[];let rejected=0,overflow=false,servedBytes=0;
+ const netLedger=createLedger();
  const server=http.createServer((req,res)=>{
    const bound=server.address();
    const expectedHost=bound&&'127.0.0.1:'+bound.port;
@@ -102,7 +104,16 @@ function createServer(bundle, options={}){
    const payload=method==='HEAD'||row.status===204?0:row.body.length;
    if(servedBytes+payload>cap){overflow=true;row={status:429,headers:{...baseHeaders},body:Buffer.alloc(0),resource:'bounded'};}
    else servedBytes+=payload;
-   if(events.length<200)events.push({resource:row.resource,status:row.status,method:['GET','HEAD'].includes(method)?method:'other'});
+   let receipt=null;
+   if(AUDIO.test(row.resource)){
+    receipt=netLedger.issue(row.resource,method,row.status,row.body.length);
+    if(!receipt){rejected++;row={status:403,headers:{...baseHeaders},body:Buffer.from('Rejected worklet ledger request'),resource:'rejected'};}
+    else{row.headers[receipt.header]=receipt.value;res.once('finish',()=>receipt.finish());res.once('close',()=>{if(!res.writableFinished)receipt.abort();});}
+   }
+   if(events.length<200){
+    const e={resource:row.resource,status:row.status,method:['GET','HEAD'].includes(method)?method:'other'};
+    events.push(e);netLedger.record(e);
+   }
    row.headers['Content-Length']=String(row.body.length);
    res.writeHead(row.status,row.headers);
    res.end(method==='HEAD'||row.status===204?undefined:row.body);
@@ -119,7 +130,7 @@ function createServer(bundle, options={}){
   clearTimeout(timer);server.closeAllConnections?.();
   if(server.listening)await new Promise(resolve=>server.close(()=>resolve()));
  }
- return {start,close,observations(){return {events:events.map(x=>({...x})),rejected,overflow,servedBytes}},server};
+ return {start,close,beginCase:route=>netLedger.begin(route),endCase:(route,proof)=>netLedger.end(route,proof),finishLedger:()=>netLedger.close(),observations(){return {events:events.map(x=>({...x})),rejected,overflow,servedBytes}},server};
 }
 function allowedPath(p){return ROUTES.some(r=>p==='/'+r+'.html')||Object.hasOwn(PIN,p.slice(1))||['/probe.js','/contract.js','/probe.css','/missing.pck','/favicon.ico'].includes(p)}
 module.exports={PIN,ROUTES,readBundle,response,createServer,allowedPath};

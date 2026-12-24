@@ -288,7 +288,7 @@ async function socketTests(){
  // No browser launch, not even the existing hosted binary.
  assert.throws(()=>R.browserPath('/not-hosted/chrome',{}));checks++;
  const adm={status:'admitted_once_scope',mode:'ordinary_play_marker_only',run:'123',source:'a'.repeat(40)};
- const env={GITHUB_ACTIONS:'true',RUNNER_ENVIRONMENT:'github-hosted',RUNNER_OS:'Linux',GITHUB_EVENT_NAME:'pull_request',GITHUB_RUN_ATTEMPT:'1',GITHUB_REPOSITORY:'yiyousiow000814/little-leaf',GITHUB_RUN_ID:'123',GITHUB_SHA:adm.source,GITHUB_HEAD_REF:'moon/web-capability-once-751-worklet-ready',PLAY_LOCKED_PROVISION:'true'};
+ const env={GITHUB_ACTIONS:'true',RUNNER_ENVIRONMENT:'github-hosted',RUNNER_OS:'Linux',GITHUB_EVENT_NAME:'pull_request',GITHUB_RUN_ATTEMPT:'1',GITHUB_REPOSITORY:'yiyousiow000814/little-leaf',GITHUB_RUN_ID:'123',GITHUB_SHA:adm.source,GITHUB_HEAD_REF:'moon/web-capability-once-754-netlog-receipt',PLAY_LOCKED_PROVISION:'true'};
  ok(R.hostContext(env,adm));
  for(const [k,v] of Object.entries(env)){no(R.hostContext({...env,[k]:'wrong'},adm));}
  assert.throws(()=>S.createServer(b,{maxServedBytes:200*1024*1024+1}));checks++;
@@ -300,7 +300,7 @@ async function socketTests(){
 
 function finalAuditTests(){
  const copy=x=>JSON.parse(JSON.stringify(x));
- const rows=C.modeNames.map(route=>({...envelope(route),ok:true}));
+ const rows=C.modeNames.map(route=>({...envelope(route),playwrightOnlyQualified:true}));
  const final={events:rows.flatMap(x=>x.events),rejected:0,overflow:false,servedBytes:1000};
  const closed={browserClosed:true,serverClosed:true};
  let audit=R.globalAudit(rows,final,closed);
@@ -362,6 +362,7 @@ function caseFixture(route,kind='normal'){
    allHeaders:()=>{
     const value={'content-type':x.type,'cross-origin-resource-policy':x.corp,
      'cross-origin-embedder-policy':x.coep};
+    if(x.resource.endsWith('.audio.worklet.js')&&kind==='audio-header-reject')return Promise.reject(Error('synthetic header retrieval rejection'));
     if(x.resource==='/index.js'&&kind==='headers-on-close')return new Promise(r=>{resolveHeader=()=>r(value);});
     if(x.resource==='/index.js'&&kind==='headers-hang')return new Promise(()=>{});
     return Promise.resolve(value);
@@ -373,7 +374,7 @@ function caseFixture(route,kind='normal'){
   async goto(url){
    assert.equal(url,origin+'/'+route+'.html');assert(routeInstalled);
    events.push(...e.events.map(x=>({...x})));
-   for(const response of e.observed)addResponse(response);
+   for(const response of e.observed){if(kind==='no-audio-callback'&&response.resource.endsWith('.audio.worklet.js'))continue;addResponse(response);}
    for(let i=0;i<e.workers.total;i++)handlers.worker({url:()=>origin+'/threaded-index.js'});
    return {status:()=>200,allHeaders:async()=>e.headers};
   },
@@ -418,50 +419,61 @@ async function finalLifecycleTests(){
  for(const route of C.modeNames){
   const f=caseFixture(route);
   const s=await R.one(f.browser,f.origin,f.server,route,{contextCloseMs:500,responseDrainMs:500});
-  eq(f.closeCalls(),1);eq(f.clicks(),0);ok(s.snapshot().contextClosed);ok(s.snapshot().observationsDrained);ok(s.snapshot().ok);
-  await s.finalize();ok(s.snapshot().ok);sessions.push(s.snapshot());
+  eq(f.closeCalls(),1);eq(f.clicks(),0);ok(s.snapshot().contextClosed);ok(s.snapshot().observationsDrained);ok(s.snapshot().playwrightOnlyQualified);
+  await s.finalize();ok(s.snapshot().playwrightOnlyQualified);sessions.push(s.snapshot());
  }
  const final={events:sessions.flatMap(r=>r.events),servedBytes:5000,rejected:0,overflow:false};
  ok(R.globalAudit(sessions,final,{browserClosed:true,serverClosed:true}).ok);
  for(const kind of ['needs-gesture','gesture-fails','gesture-unacknowledged']){
   const g=caseFixture('normal',kind);const session=await R.one(g.browser,g.origin,g.server,'normal',{contextCloseMs:500,responseDrainMs:500});
   eq(g.clicks(),1);eq(g.closeCalls(),1);eq(session.snapshot().gestureAttempted,true);
-  eq(session.snapshot().ok,kind==='needs-gesture');
+  eq(session.snapshot().playwrightOnlyQualified,kind==='needs-gesture');
  }
  let f=caseFixture('normal','late-audio');
  let session=await R.one(f.browser,f.origin,f.server,'normal',{contextCloseMs:500,responseDrainMs:500});
  let snap=session.snapshot();
- ok(snap.contextClosed);no(snap.ok);
+ ok(snap.contextClosed);no(snap.playwrightOnlyQualified);
  ok(snap.events.some(x=>x.resource==='/index.audio.position.worklet.js'));
  f=caseFixture('normal','late-error');
  session=await R.one(f.browser,f.origin,f.server,'normal',{contextCloseMs:500,responseDrainMs:500});
- snap=session.snapshot();ok(snap.contextClosed);eq(snap.pageErrors,1);no(snap.ok);
+ snap=session.snapshot();ok(snap.contextClosed);eq(snap.pageErrors,1);no(snap.playwrightOnlyQualified);
  eq(snap.pageErrorCategories,['audio_initialization_or_teardown']);
+ // The new provisional path must preserve missing-callback vs failed-header
+ // distinctions and may never itself qualify a final browser run.
+ for(const kind of ['audio-header-reject','no-audio-callback']){
+  const a=caseFixture('normal',kind);
+  const z=await R.one(a.browser,a.origin,a.server,'normal',{contextCloseMs:500,responseDrainMs:500});
+  const q=z.snapshot();
+  no(q.playwrightOnlyQualified);eq(q.provisionalStatus,'PROVISIONAL_MISSING_WORKLET');
+  eq(q.responseCallbacks.includes('/index.audio.worklet.js'),kind==='audio-header-reject');
+  eq(q.headerFailures.includes('/index.audio.worklet.js'),kind==='audio-header-reject');
+  eq(q.observed.some(r=>r.resource==='/index.audio.worklet.js'),false);
+ }
  // A response's allHeaders() can be pending at DOM terminal. If closure
  // completes it, the final bounded receipt has the actual required header.
  f=caseFixture('normal','headers-on-close');
  session=await R.one(f.browser,f.origin,f.server,'normal',{contextCloseMs:500,responseDrainMs:100});
- snap=session.snapshot();no(snap.preCloseHeadersDrained);ok(snap.observationsDrained);ok(snap.ok);
+ snap=session.snapshot();no(snap.preCloseHeadersDrained);ok(snap.observationsDrained);ok(snap.playwrightOnlyQualified);
  // Late error from a retired context after its first snapshot must remain
  // a failed row when browser-wide final snapshots are taken.
  f=caseFixture('normal');
  session=await R.one(f.browser,f.origin,f.server,'normal',{contextCloseMs:500,responseDrainMs:500});
- ok(session.snapshot().ok);f.lateError();await session.finalize();
- eq(session.snapshot().pageErrors,1);no(session.snapshot().ok);
+ ok(session.snapshot().playwrightOnlyQualified);f.lateError();await session.finalize();
+ eq(session.snapshot().pageErrors,1);no(session.snapshot().playwrightOnlyQualified);
  // A genuine late engine stderr diagnostic is independent of pageerror
  // and a sampled positive DOM. Final observed verdict must still HOLD.
  f=caseFixture('threaded','late-engine-error');
  session=await R.one(f.browser,f.origin,f.server,'threaded',{contextCloseMs:500,responseDrainMs:500});
- snap=session.snapshot();ok(C.verifyFinal(snap.result,'threaded'));eq(snap.pageErrors,0);no(snap.ok);
+ snap=session.snapshot();ok(C.verifyFinal(snap.result,'threaded'));eq(snap.pageErrors,0);no(snap.playwrightOnlyQualified);
  eq(snap.engineDiagnostics.events.map(e=>e[2]),['error']);
  f=caseFixture('normal');
  session=await R.one(f.browser,f.origin,f.server,'normal',{contextCloseMs:500,responseDrainMs:500});
- ok(session.snapshot().ok);f.lateEngineError();await session.finalize();no(session.snapshot().ok);f.lateEngineError(2);await session.finalize();eq(session.snapshot().engineDiagnostics.events.length,2);no(session.snapshot().ok);
+ ok(session.snapshot().playwrightOnlyQualified);f.lateEngineError();await session.finalize();no(session.snapshot().playwrightOnlyQualified);f.lateEngineError(2);await session.finalize();eq(session.snapshot().engineDiagnostics.events.length,2);no(session.snapshot().playwrightOnlyQualified);
  // Server event created after even a successful close snapshot. Global
  // coverage sees it, rather than losing it between consecutive cases.
  f=caseFixture('normal');
  session=await R.one(f.browser,f.origin,f.server,'normal',{contextCloseMs:500,responseDrainMs:500});
- ok(session.snapshot().ok);const captured=session.snapshot().events.length;f.gapAudio();
+ ok(session.snapshot().playwrightOnlyQualified);const captured=session.snapshot().events.length;f.gapAudio();
  const delta=f.server.observations().events.slice(captured);
  eq(delta,[{resource:'/index.audio.worklet.js',status:200,method:'GET'}]);
  const late={...final,events:[...final.events,...delta]};
@@ -471,14 +483,14 @@ async function finalLifecycleTests(){
  for(const reason of ['close-hang','close-reject']){
   f=caseFixture('normal',reason);
   session=await R.one(f.browser,f.origin,f.server,'normal',{contextCloseMs:30,responseDrainMs:500});
-  snap=session.snapshot();eq(f.closeCalls(),1);no(snap.contextClosed);no(snap.ok);
-  eq(snap.reason,'context_cleanup_not_qualified');await session.finalize();no(session.snapshot().ok);
+  snap=session.snapshot();eq(f.closeCalls(),1);no(snap.contextClosed);no(snap.playwrightOnlyQualified);
+  eq(snap.reason,'context_cleanup_not_qualified');await session.finalize();no(session.snapshot().playwrightOnlyQualified);
  }
  f=caseFixture('normal','headers-hang');
  session=await R.one(f.browser,f.origin,f.server,'normal',{contextCloseMs:500,responseDrainMs:100});
- snap=session.snapshot();ok(snap.contextClosed);no(snap.observationsDrained);no(snap.ok);
+ snap=session.snapshot();ok(snap.contextClosed);no(snap.observationsDrained);no(snap.playwrightOnlyQualified);
  eq(snap.reason,'response_drain_not_qualified');
- await session.finalize();no(session.snapshot().ok);
+ await session.finalize();no(session.snapshot().playwrightOnlyQualified);
  // No hidden unlimited response generation or extended test-supplied cap.
  await assert.rejects(R.bounded(new Promise(()=>{}),10));checks++;
  await assert.rejects(R.one(null,'',null,'normal',{contextCloseMs:4001}));checks++;

@@ -1,6 +1,6 @@
 {
   "schema": "LL-hosted-capability-744-v1",
-  "branch": "moon/web-capability-once-751-worklet-ready",
+  "branch": "moon/web-capability-once-754-netlog-receipt",
   "repo": "yiyousiow000814/little-leaf",
   "repo_id": 1403804463,
   "audio_policy": "test-only real AudioWorklet readiness; idle graph, no playback/sample/audio input; no audio capability claim",
@@ -101,6 +101,45 @@
     "index.pck": {
       "bytes": 1776056,
       "sha256": "48e13a7f24aea72d8d6c098a32302c7f8c72df3fffd09075de08937a0add80d4"
+    }
+  },
+  "network_receipt_policy": "default redacted bounded isolated browser NetLog; exact 6 loopback Worklet headers correlated to finished server response nonces; all local starts retained; raw never published",
+  "runner_sources": {
+    "contract.js": {
+      "bytes": 11015,
+      "sha256": "4f93b7141487c189e05afa45a4f163ec9a68c131a1debda5eb350034c93738e9"
+    },
+    "probe.js": {
+      "bytes": 7410,
+      "sha256": "c537bb9cf5597c95c4b744016d0f24413131effe161a82d5983e8c098c7bb44c"
+    },
+    "probe.css": {
+      "bytes": 245,
+      "sha256": "7a9078d98ec7907f42facde0378fa6f90427e55264f20b80b5f34589270de13f"
+    },
+    "server.cjs": {
+      "bytes": 10433,
+      "sha256": "55d2584f2fe748f5e6e6a835f925378216e8cdf6ceb75ee04376e3504c92b28f"
+    },
+    "run_hosted.cjs": {
+      "bytes": 21592,
+      "sha256": "93c66be30ea7b914432612f0443b94d7ae87dbac9567e208c8de0844d1fbb4c9"
+    },
+    "receipt.cjs": {
+      "bytes": 6292,
+      "sha256": "03df3f84e917a3f8fc62dd86bc43d0258fca65ee335ba4baac614f8e0556667d"
+    },
+    "gate.cjs": {
+      "bytes": 7408,
+      "sha256": "39387350c90479af9d530d453ead487936a85e4042c1ee2f3f6fdb9c1d3cbbc3"
+    },
+    "ledger.cjs": {
+      "bytes": 2766,
+      "sha256": "9133480d793af80ba63cbb7bfe2a237978ef1ffeff056abad50e2e2f2f55a7fd"
+    },
+    "netlog-file.cjs": {
+      "bytes": 1884,
+      "sha256": "0ea9f854dc486b3f5392f95325e8071ff838f162f651c0379a70b4984a3d8ad0"
     }
   }
 }

@@ -4,7 +4,7 @@ from pathlib import Path
 from admission import authorize,PERMIT,require
 import retain_template
 HERE=Path(__file__).resolve().parent
-LOCK_SHA="740b49b1e81897f62f0633f1631a612835bcf1c14d0b81924d059e09855e093c"
+LOCK_SHA="f51aacc30c200dba522c77215e2044539ad7743ef8d4d5aed9910dc63d24df98"
 def sha(b):return hashlib.sha256(b).hexdigest()
 def record(b):return {"bytes":len(b),"sha256":sha(b)}
 def checked_json(raw):
@@ -65,7 +65,12 @@ def prepare():
  stage=rt/("ll-capability-once-"+adm["run"]);stage.mkdir(mode=0o700)
  bdir=stage/"verified";bdir.mkdir(mode=0o700)
  for name,b in blobs.items():(bdir/name).write_bytes(b)
- for name in ["contract.js","probe.js","probe.css","server.cjs","run_hosted.cjs"]:(stage/name).write_bytes(file(HERE,name,65536))
+ expected_sources=set(["contract.js","probe.js","probe.css","server.cjs","run_hosted.cjs","receipt.cjs","gate.cjs","ledger.cjs","netlog-file.cjs"])
+ require(set(l["runner_sources"])==expected_sources,"wrong exact runner source set")
+ for name in sorted(expected_sources):
+  b=file(HERE,name,65536)
+  require(record(b)==l["runner_sources"][name],"changed reviewed runner source")
+  (stage/name).write_bytes(b)
  manifest={"schema":"LL-hosted-capability-bundle-v1","admission":adm,"normal_qualification":normal_receipt,"threaded_qualification":threaded_receipt,"chrome_canary":c,"files":{name:record(b) for name,b in blobs.items()}}
  b=(json.dumps(manifest,indent=2)+"\n").encode()
  (bdir/"bundle.json").write_bytes(b)

@@ -1,7 +1,7 @@
 'use strict';
 // No browser execution unless invoked explicitly after independent review.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const C=require('./contract.js'),S=require('./server.cjs');
+const C=require('./contract.js'),S=require('./server.cjs'),G=require('./gate.cjs'),N=require('./netlog-file.cjs');
 const AUDIO_WORKLET=/\.audio(?:\.position)?\.worklet\.js$/;
 const LIMITS=Object.freeze({contextCloseMs:4000,responseDrainMs:2000,browserCloseMs:5000,serverCloseMs:2000});
 const eventTurn=()=>new Promise(resolve=>setImmediate(resolve));
@@ -96,7 +96,7 @@ function browserPath(p,chromium){
 function hostContext(env,admission){
  return env.GITHUB_ACTIONS==='true'&&env.RUNNER_ENVIRONMENT==='github-hosted'&&env.RUNNER_OS==='Linux'&&
  env.GITHUB_EVENT_NAME==='pull_request'&&env.GITHUB_RUN_ATTEMPT==='1'&&env.GITHUB_REPOSITORY==='yiyousiow000814/little-leaf'&&
- env.GITHUB_RUN_ID===admission.run&&env.GITHUB_SHA===admission.source&&env.GITHUB_HEAD_REF==='moon/web-capability-once-751-worklet-ready'&&
+ env.GITHUB_RUN_ID===admission.run&&env.GITHUB_SHA===admission.source&&env.GITHUB_HEAD_REF==='moon/web-capability-once-754-netlog-receipt'&&
  env.PLAY_LOCKED_PROVISION==='true'&&admission.status==='admitted_once_scope'&&admission.mode==='ordinary_play_marker_only';
 }
 function errorCategory(err){
@@ -118,7 +118,7 @@ function globalAudit(rows,final,cleanup){
  const noRejections=final?.rejected===0&&final?.overflow===false&&actual.length<=200;
  const byteBound=Number.isInteger(final?.servedBytes)&&final.servedBytes>=0&&final.servedBytes<=200*1024*1024;
  const allCases=Array.isArray(rows)&&rows.length===C.modeNames.length&&
-  rows.every((r,i)=>r.route===C.modeNames[i]&&r.ok===true&&validateCase(r));
+  rows.every((r,i)=>r.route===C.modeNames[i]&&r.playwrightOnlyQualified===true&&validateCase(r));
  const browserClosed=cleanup?.browserClosed===true,serverClosed=cleanup?.serverClosed===true;
  return {ok:browserClosed&&serverClosed&&completeCoverage&&boundedWorkletPolicy&&noRejections&&byteBound&&allCases,
   browserClosed,serverClosed,completeCoverage,boundedWorkletPolicy,noRejections,byteBound,allCases,
@@ -128,7 +128,7 @@ function globalAudit(rows,final,cleanup){
 async function one(browser,origin,server,route,options={}){
  const limits=caseLimits(options),before=server.observations();
  let blockedExternal=0,pageErrors=0,workers={total:0,foreign:0},pending=[],phase='context_setup';
- const responses=[],pageErrorCategories=[],engineDiagnostics=C.emptyEngineDiagnostics();
+ const responses=[],pageErrorCategories=[],engineDiagnostics=C.emptyEngineDiagnostics(),responseCallbacks=[],headerFailures=[];
  let context=null,result=null,headers=null,failure=null,contextClosed=false,preCloseHeadersDrained=false,drainedCount=-1,after=null,gestureAttempted=false;
  function fail(phase,reason){if(failure===null)failure={phase,reason};}
  try{
@@ -152,8 +152,9 @@ async function one(browser,origin,server,route,options={}){
    if(pending.length>=200){blockedExternal++;return;}
    let u;try{u=new URL(r.url())}catch(_){blockedExternal++;return;}
    if(u.origin!==origin||!S.allowedPath(u.pathname)){blockedExternal++;return;}
+   responseCallbacks.push(u.pathname);
    pending.push(Promise.resolve().then(()=>r.allHeaders()).then(h=>responses.push({resource:u.pathname,status:r.status(),
-      type:h['content-type']??null,corp:h['cross-origin-resource-policy']??null,coep:h['cross-origin-embedder-policy']??null})).catch(()=>{}));
+      type:h['content-type']??null,corp:h['cross-origin-resource-policy']??null,coep:h['cross-origin-embedder-policy']??null})).catch(()=>headerFailures.push(u.pathname)));
   });
   phase='navigate_local_document';
   const nav=await page.goto(origin+'/'+route+'.html',{waitUntil:'domcontentloaded',timeout:10000});
@@ -210,8 +211,8 @@ async function one(browser,origin,server,route,options={}){
   const evidence={route,result,headers,workers:{...workers},pageErrors,pageErrorCategories:[...pageErrorCategories],engineDiagnostics:{events:engineDiagnostics.events.map(e=>JSON.parse(JSON.stringify(e))),invalid:engineDiagnostics.invalid,overflow:engineDiagnostics.overflow},
    blockedExternal,gestureAttempted,rejected:after.rejected-before.rejected,overflow:after.overflow,
    events:after.events.slice(before.events.length),observed:responses.map(r=>({...r})),
-   contextClosed,preCloseHeadersDrained,observationsDrained:drainedCount===pending.length};
-  return {ok:failure===null&&validateCase(evidence),...evidence,...(failure??{})};
+   contextClosed,preCloseHeadersDrained,observationsDrained:drainedCount===pending.length,responseCallbacks:[...responseCallbacks],headerFailures:[...headerFailures]};
+  const row={...evidence,...(failure??{})};return {...row,playwrightOnlyQualified:failure===null&&validateCase(row),provisionalStatus:G.classify(row)};
  }
  async function finalize(){
   // The runner calls this AGAIN only after browser and server closure. The
@@ -255,20 +256,23 @@ async function run(args){
  }
  process.once('SIGTERM',hardStop);process.once('SIGINT',hardStop);
  hard=setTimeout(hardStop,155000);
- let browserVersion=null,caughtPhase=null,output;
+ let browserVersion=null,caughtPhase=null,output,capture=null,origin=null;
  try{
-  const origin=await server.start();started=true;
+  origin=await server.start();started=true;
+  capture=N.allocate(path.dirname(path.resolve(dir)));
   // Do not disable browser sandbox, cross-origin security, or route via remote
   // browser. No automatic installation/fallback.
   phase='browser_launch';
   browser=await chromium.launch({executablePath:real,headless:false,chromiumSandbox:true,
-   args:['--disable-background-networking'],timeout:15000});
+   env:{...process.env,TMPDIR:capture.dir},args:['--disable-background-networking',...capture.args],timeout:15000});
   browserVersion=browser.version();
   if(browserVersion!==bundle.reference.chrome.browser)throw Error('Hosted Chrome version changed');
   phase='browser_cases';
   for(const route of C.modeNames){
+   if(!server.beginCase(route))throw Error('case epoch not qualified');
    const session=await one(browser,origin,server,route);sessions.push(session);
-   if(!session.snapshot().ok)break;
+   const row=session.snapshot();
+   if(!server.endCase(route,{contextClosed:row.contextClosed,drained:row.observationsDrained})||row.provisionalStatus==='HOLD')break;
   }
  }catch(_){caughtPhase=phase;}
  try{
@@ -281,7 +285,9 @@ async function run(args){
   await Promise.all(sessions.map(session=>session.finalize()));
   await eventTurn();
   const rows=sessions.map(session=>session.snapshot());
-  const final=globalAudit(rows,server.observations(),cleanup);
+  const ledger=server.finishLedger();
+  const netlog=capture?N.readAndRemove(capture,cleanup.browserClosed):{ok:false,reason:'capture_missing'};
+  const final=netlog.ok?G.finalize(rows,ledger,netlog.log,origin,cleanup,server.observations()):{ok:false,reason:netlog.reason};
   if(caughtPhase!==null||!final.ok||aborting){
    output={status:'HOLD',scope:'private actual capability test, no FPS',
     reason:caughtPhase!==null?'browser_or_local_runtime_not_qualified':'final_observations_not_qualified',
@@ -303,4 +309,4 @@ async function run(args){
  console.log(JSON.stringify(output,null,2));
 }
 module.exports={validateCase,validateHeaders,browserPath,hostContext,errorCategory,one,globalAudit,bounded,drainResponses,closeOwned};
-if(require.main===module)run(process.argv.slice(2)).catch(e=>{console.error('HOLD: approved hosted browser prerequisites unavailable');process.exitCode=2});
+if(require.main===module){run(process.argv.slice(2)).catch(()=>{console.error('HOLD: exact separately authorized hosted admission or runtime unavailable');process.exitCode=2;});}
