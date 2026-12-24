@@ -2,16 +2,59 @@
 // No browser execution unless invoked explicitly after independent review.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const C=require('./contract.js'),S=require('./server.cjs');
+const AUDIO_WORKLET=/\.audio(?:\.position)?\.worklet\.js$/;
+const LIMITS=Object.freeze({contextCloseMs:4000,responseDrainMs:2000,browserCloseMs:5000,serverCloseMs:2000});
+const eventTurn=()=>new Promise(resolve=>setImmediate(resolve));
+function bounded(promise,ms){
+ if(!Number.isInteger(ms)||ms<1||ms>LIMITS.browserCloseMs)throw Error('Invalid bounded cleanup limit');
+ let timer;
+ return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Bounded cleanup deadline')),ms)})])
+  .finally(()=>clearTimeout(timer));
+}
+async function drainResponses(pending,ms){
+ // Bounded across the ENTIRE drain, not a fresh deadline for each response.
+ // A newly delivered response increments pending, so drain that generation too.
+ if(!Number.isInteger(ms)||ms<1||ms>LIMITS.responseDrainMs)throw Error('Invalid response drain limit');
+ const deadline=performance.now()+ms;
+ function remaining(){const n=Math.ceil(deadline-performance.now());if(n<1)throw Error('Response drain deadline');return n;}
+ for(;;){
+  const count=pending.length;
+  if(count>200)throw Error('Response count limit');
+  await bounded(Promise.all(pending.slice(0,count)),remaining());
+  await bounded(eventTurn(),remaining());
+  if(pending.length===count)return count;
+ }
+}
+function caseLimits(options={}){
+ const out={contextCloseMs:options.contextCloseMs??LIMITS.contextCloseMs,responseDrainMs:options.responseDrainMs??LIMITS.responseDrainMs};
+ for(const [k,v] of Object.entries(out))if(!Number.isInteger(v)||v<1||v>LIMITS[k])throw Error('Invalid case cleanup limits');
+ return out;
+}
+async function closeOwned(browser,server,started,options={}){
+ const browserCloseMs=options.browserCloseMs??LIMITS.browserCloseMs,serverCloseMs=options.serverCloseMs??LIMITS.serverCloseMs;
+ for(const [k,v] of Object.entries({browserCloseMs,serverCloseMs}))if(!Number.isInteger(v)||v<1||v>LIMITS[k])throw Error('Invalid owned cleanup limits');
+ let browserClosed=browser===null,serverClosed=!started;
+ if(browser!==null){
+  try{await bounded(browser.close(),browserCloseMs);browserClosed=true;}catch(_){}
+ }
+ // Even if closing the owned browser fails or exceeds its deadline, always
+ // close this test's own loopback listener. No next case can qualify.
+ if(started){
+  try{await bounded(server.close(),serverCloseMs);serverClosed=true;}catch(_){}
+ }
+ return {browserClosed,serverClosed};
+}
 function validateHeaders(h,route){
  const iso=route==='threaded';
- return h['cross-origin-opener-policy']===(iso?'same-origin':undefined)&&h['cross-origin-embedder-policy']===(iso?'require-corp':undefined)&&
+ return !!h&&typeof h==='object'&&h['cross-origin-opener-policy']===(iso?'same-origin':undefined)&&h['cross-origin-embedder-policy']===(iso?'require-corp':undefined)&&
   h['cross-origin-resource-policy']==='same-origin'&&h['x-content-type-options']==='nosniff'&&h['cache-control']==='no-store'&&
   (h['content-type']||'').startsWith('text/html')&&!Object.hasOwn(h,'access-control-allow-origin');
 }
-function validateCase({route,result,events,headers,workers,pageErrors,blockedExternal,rejected,overflow,observed}){
- if(!C.verifyFinal(result,route)||!validateHeaders(headers,route)||pageErrors!==0||blockedExternal!==0||rejected!==0||overflow||
+function validateCase({route,result,events,headers,workers,pageErrors,blockedExternal,rejected,overflow,observed,contextClosed,observationsDrained}){
+ if(contextClosed!==true||observationsDrained!==true||!C.verifyFinal(result,route)||!validateHeaders(headers,route)||pageErrors!==0||blockedExternal!==0||rejected!==0||overflow||
     !workers||workers.foreign!==0||workers.total>32||!Array.isArray(events)||!Array.isArray(observed))return false;
  const get=n=>events.filter(e=>e.resource===n&&e.method==='GET');
+ if(events.some(e=>AUDIO_WORKLET.test(e.resource)))return false;
  if(get('/'+route+'.html').length!==1||get('/'+route+'.html')[0].status!==200)return false;
  if(events.some(e=>!S.allowedPath(e.resource)||e.method==='other'||(e.status!==200&&e.status!==204&&!(route==='fault'&&e.resource==='/missing.pck'&&e.status===404))))return false;
  for(const n of ['/probe.js','/contract.js','/probe.css'])if(get(n).length!==1)return false;
@@ -40,22 +83,50 @@ function browserPath(p,chromium){
 function hostContext(env,admission){
  return env.GITHUB_ACTIONS==='true'&&env.RUNNER_ENVIRONMENT==='github-hosted'&&env.RUNNER_OS==='Linux'&&
  env.GITHUB_EVENT_NAME==='pull_request'&&env.GITHUB_RUN_ATTEMPT==='1'&&env.GITHUB_REPOSITORY==='yiyousiow000814/little-leaf'&&
- env.GITHUB_RUN_ID===admission.run&&env.GITHUB_SHA===admission.source&&env.GITHUB_HEAD_REF==='moon/web-capability-once-744'&&
+ env.GITHUB_RUN_ID===admission.run&&env.GITHUB_SHA===admission.source&&env.GITHUB_HEAD_REF==='moon/web-capability-once-749-silent'&&
  env.PLAY_LOCKED_PROVISION==='true'&&admission.status==='admitted_once_scope'&&admission.mode==='ordinary_play_marker_only';
 }
-async function one(browser,origin,server,route){
- const before=server.observations();
+function errorCategory(err){
+ const m=String(err?.message||'').slice(0,2048);
+ if(/AudioWorkletNode|AudioContext|audioWorklet/i.test(m))return 'audio_initialization_or_teardown';
+ if(/WebAssembly|wasm|RuntimeError/i.test(m))return 'wasm_runtime';
+ if(/WebGL|GLctx|context lost/i.test(m))return 'webgl_runtime';
+ if(/TypeError|null|undefined/i.test(m))return 'other_type_or_null';
+ return 'other_page_error';
+}
+function globalAudit(rows,final,cleanup){
+ // Source of truth is the server AFTER the browser and loopback server have
+ // both closed. An event arriving between cases must not escape a case's
+ // silence/security check. Every observed request must belong to a row.
+ const actual=Array.isArray(final?.events)?final.events:[];
+ const completeCoverage=Array.isArray(rows)&&Array.isArray(final?.events)&&
+  JSON.stringify(rows.flatMap(r=>Array.isArray(r.events)?r.events:[]))===JSON.stringify(actual);
+ const silent=Array.isArray(final?.events)&&!actual.some(e=>AUDIO_WORKLET.test(e.resource));
+ const noRejections=final?.rejected===0&&final?.overflow===false&&actual.length<=200;
+ const byteBound=Number.isInteger(final?.servedBytes)&&final.servedBytes>=0&&final.servedBytes<=200*1024*1024;
+ const allCases=Array.isArray(rows)&&rows.length===C.modeNames.length&&
+  rows.every((r,i)=>r.route===C.modeNames[i]&&r.ok===true&&validateCase(r));
+ const browserClosed=cleanup?.browserClosed===true,serverClosed=cleanup?.serverClosed===true;
+ return {ok:browserClosed&&serverClosed&&completeCoverage&&silent&&noRejections&&byteBound&&allCases,
+  browserClosed,serverClosed,completeCoverage,silent,noRejections,byteBound,allCases,
+  eventCount:actual.length,rejected:Number.isInteger(final?.rejected)?final.rejected:null,overflow:final?.overflow===true,
+  servedBytes:Number.isInteger(final?.servedBytes)?final.servedBytes:null};
+}
+async function one(browser,origin,server,route,options={}){
+ const limits=caseLimits(options),before=server.observations();
  let blockedExternal=0,pageErrors=0,workers={total:0,foreign:0},pending=[],phase='context_setup';
- const responses=[];
- const context=await browser.newContext({viewport:{width:640,height:480},acceptDownloads:false,serviceWorkers:'block',permissions:[]});
+ const responses=[],pageErrorCategories=[];
+ let context=null,result=null,headers=null,failure=null,contextClosed=false,preCloseHeadersDrained=false,drainedCount=-1,after=null;
+ function fail(phase,reason){if(failure===null)failure={phase,reason};}
  try{
+  context=await browser.newContext({viewport:{width:640,height:480},acceptDownloads:false,serviceWorkers:'block',permissions:[]});
   await context.route('**/*',r=>{
    let u;try{u=new URL(r.request().url())}catch(_){blockedExternal++;return r.abort();}
    if(u.origin!==origin||u.search||u.hash||!S.allowedPath(u.pathname)){blockedExternal++;return r.abort();}
    return r.continue();
   });
   const page=await context.newPage();
-  page.on('pageerror',()=>pageErrors++);
+  page.on('pageerror',err=>{pageErrors++;if(pageErrorCategories.length<8)pageErrorCategories.push(errorCategory(err));});
   page.on('worker',w=>{
     workers.total++;
     try{const u=new URL(w.url());if(u.origin!==origin||!((u.protocol==='blob:')||S.allowedPath(u.pathname)))workers.foreign++;}
@@ -65,36 +136,58 @@ async function one(browser,origin,server,route){
    if(pending.length>=200){blockedExternal++;return;}
    let u;try{u=new URL(r.url())}catch(_){blockedExternal++;return;}
    if(u.origin!==origin||!S.allowedPath(u.pathname)){blockedExternal++;return;}
-   pending.push(r.allHeaders().then(h=>responses.push({resource:u.pathname,status:r.status(),
+   pending.push(Promise.resolve().then(()=>r.allHeaders()).then(h=>responses.push({resource:u.pathname,status:r.status(),
       type:h['content-type']??null,corp:h['cross-origin-resource-policy']??null,coep:h['cross-origin-embedder-policy']??null})).catch(()=>{}));
   });
   phase='navigate_local_document';
   const nav=await page.goto(origin+'/'+route+'.html',{waitUntil:'domcontentloaded',timeout:10000});
   assert(nav&&nav.status()===200&&new URL(page.url()).origin===origin);
   phase='observe_document_headers';
-  const headers=await nav.allHeaders();
+  const h=await nav.allHeaders();
+  headers={'cross-origin-opener-policy':h['cross-origin-opener-policy'],
+   'cross-origin-embedder-policy':h['cross-origin-embedder-policy'],'cross-origin-resource-policy':h['cross-origin-resource-policy'],
+   'x-content-type-options':h['x-content-type-options'],'cache-control':h['cache-control'],'content-type':h['content-type'],
+   ...(Object.hasOwn(h,'access-control-allow-origin')?{'access-control-allow-origin':h['access-control-allow-origin']}:{})};
   phase='await_terminal_fixture_receipt';
   await page.waitForFunction(()=>document.getElementById('result')?.dataset.terminal==='true',null,{timeout:30000});
   phase='read_terminal_fixture_receipt';
   const text=await page.locator('#result').textContent({timeout:2000});
   if(!text||text.length>16384)throw Error('Invalid private DOM receipt size');
-  const result=JSON.parse(text);
+  result=JSON.parse(text);
+  // Allow real response headers to resolve while the context still exists.
   phase='observe_resource_headers';
-  await Promise.all(pending);
-  const after=server.observations();
-  const evidence={route,result,headers:{'cross-origin-opener-policy':headers['cross-origin-opener-policy'],
-    'cross-origin-embedder-policy':headers['cross-origin-embedder-policy'],'cross-origin-resource-policy':headers['cross-origin-resource-policy'],
-    'x-content-type-options':headers['x-content-type-options'],'cache-control':headers['cache-control'],'content-type':headers['content-type'],
-    ...(Object.hasOwn(headers,'access-control-allow-origin')?{'access-control-allow-origin':headers['access-control-allow-origin']}:{})},
-    workers,pageErrors,blockedExternal,rejected:after.rejected-before.rejected,overflow:after.overflow,
-    events:after.events.slice(before.events.length),observed:responses};
-  if(!validateCase(evidence))return {ok:false,...evidence};
-  return {ok:true,...evidence};
- }catch(_){
-  const after=server.observations();
-  return {ok:false,route,phase,reason:'phase_not_qualified',workers,pageErrors,blockedExternal,
-    rejected:after.rejected-before.rejected,overflow:after.overflow,events:after.events.slice(before.events.length)};
- }finally{await context.close();}
+  // This early drain is only opportunistic: a header promise may settle
+  // when the context closes. Final bounded drain and actual required
+  // header verification are mandatory; never accept an incomplete final.
+  try{drainedCount=await drainResponses(pending,limits.responseDrainMs);preCloseHeadersDrained=true;}
+  catch(_){drainedCount=-1;}
+ }catch(_){fail(phase,'phase_not_qualified');}
+ finally{
+  if(context!==null){
+   try{await bounded(context.close(),limits.contextCloseMs);contextClosed=true;}
+   catch(_){fail('context_cleanup','context_cleanup_not_qualified');}
+  }
+  // The evidence boundary is context closure, not the earlier terminal DOM.
+  // Observe any queued response/pageerror callbacks and all late server rows.
+  try{drainedCount=await drainResponses(pending,limits.responseDrainMs);}
+  catch(_){fail('post_close_observations','response_drain_not_qualified');}
+  after=server.observations();
+ }
+ function snapshot(){
+  const evidence={route,result,headers,workers:{...workers},pageErrors,pageErrorCategories:[...pageErrorCategories],
+   blockedExternal,rejected:after.rejected-before.rejected,overflow:after.overflow,
+   events:after.events.slice(before.events.length),observed:responses.map(r=>({...r})),
+   contextClosed,preCloseHeadersDrained,observationsDrained:drainedCount===pending.length};
+  return {ok:failure===null&&validateCase(evidence),...evidence,...(failure??{})};
+ }
+ async function finalize(){
+  // The runner calls this AGAIN only after browser and server closure. The
+  // mutable pageerror/worker/etc counters remain live until final output.
+  // A prior timeout/failure cannot be erased by eventually closing.
+  try{drainedCount=await drainResponses(pending,limits.responseDrainMs);}
+  catch(_){fail('final_observations','response_drain_not_qualified');}
+ }
+ return {snapshot,finalize};
 }
 async function run(args){
  const [flag,dir,digest,exe]=args;
@@ -114,20 +207,22 @@ async function run(args){
  const {chromium}=require(modulePath);
  const real=browserPath(exe,chromium);
  const server=S.createServer(bundle,{maxMs:165000});
- let browser=null,started=false,closing=false,hard,phase='local_server_start',rows=[];
- async function close(){
-  if(closing)return;closing=true;clearTimeout(hard);
-  if(browser)await browser.close().catch(()=>{});
-  if(started)await server.close().catch(()=>{});
+ let browser=null,started=false,closePromise=null,hard,phase='local_server_start',sessions=[],aborting=false;
+ function close(){
+  if(closePromise!==null)return closePromise;
+  closePromise=closeOwned(browser,server,started);
+  return closePromise;
  }
  function hardStop(){
-  // Even if browser.close stalls, the caller must also impose an external
-  // process-group timeout. A timed-out arm is never reported as success.
-  process.exitCode=2;setTimeout(()=>process.exit(2),5000).unref();
-  close().then(()=>process.exit(2));
+  // The existing outer process-group deadline still applies. A failed or
+  // stalled cleanup cannot qualify, and cannot hold the runner indefinitely.
+  if(aborting)return;
+  aborting=true;process.exitCode=2;setTimeout(()=>process.exit(2),8000).unref();
+  close().then(()=>process.exit(2),()=>process.exit(2));
  }
  process.once('SIGTERM',hardStop);process.once('SIGINT',hardStop);
  hard=setTimeout(hardStop,155000);
+ let browserVersion=null,caughtPhase=null,output;
  try{
   const origin=await server.start();started=true;
   // Do not disable browser sandbox, cross-origin security, or route via remote
@@ -135,22 +230,44 @@ async function run(args){
   phase='browser_launch';
   browser=await chromium.launch({executablePath:real,headless:false,chromiumSandbox:true,
    args:['--disable-background-networking'],timeout:15000});
-  if(browser.version()!==bundle.reference.chrome.browser)throw Error('Hosted Chrome version changed');
+  browserVersion=browser.version();
+  if(browserVersion!==bundle.reference.chrome.browser)throw Error('Hosted Chrome version changed');
   phase='browser_cases';
-  for(const route of ['normal','threaded','fallback','reject','fault']){
-   const row=await one(browser,origin,server,route);rows.push(row);
-   if(!row.ok){
-    console.log(JSON.stringify({status:'HOLD',scope:'private actual capability test, no FPS',browserVersion:browser.version(),bundleSha:digest,rows},null,2));
-    process.exitCode=2;return;
-   }
+  for(const route of C.modeNames){
+   const session=await one(browser,origin,server,route);sessions.push(session);
+   if(!session.snapshot().ok)break;
   }
-  console.log(JSON.stringify({status:'minimal_private_browser_capability_verified',browserVersion:browser.version(),bundleSha:digest,
-    scope:'same exact 1.774MB synthetic real-resource PCK, browser feature/draw/worker only; not production gameplay/GPU/display FPS',rows},null,2));
- }catch(e){
-  // Preserve only a fixed failure category, not URLs, account data or arbitrary stacks.
-  console.log(JSON.stringify({status:'HOLD',scope:'private browser capability, no FPS',reason:'browser_or_local_runtime_not_qualified',phase,browserOpened:browser!==null,bundleSha:digest,rows}));
-  process.exitCode=2;
- }finally{await close();}
+ }catch(_){caughtPhase=phase;}
+ try{
+  phase='final_owned_cleanup';
+  const cleanup=await close();
+  // A successful close means no owned browser context/process or HTTP
+  // listener remains. Drain delivered events after closure, then take
+  // the *only* final snapshots used for a positive result.
+  await eventTurn();
+  await Promise.all(sessions.map(session=>session.finalize()));
+  await eventTurn();
+  const rows=sessions.map(session=>session.snapshot());
+  const final=globalAudit(rows,server.observations(),cleanup);
+  if(caughtPhase!==null||!final.ok||aborting){
+   output={status:'HOLD',scope:'private actual capability test, no FPS',
+    reason:caughtPhase!==null?'browser_or_local_runtime_not_qualified':'final_observations_not_qualified',
+    phase:caughtPhase??phase,browserOpened:browser!==null,browserVersion,bundleSha:digest,rows,final};
+   process.exitCode=2;
+  }else output={status:'minimal_private_browser_capability_verified',browserVersion,bundleSha:digest,
+    scope:'same exact 1.774MB synthetic real-resource PCK, silent browser feature/draw/worker only; not production gameplay/GPU/display FPS',rows,final};
+ }catch(_){
+  output={status:'HOLD',scope:'private actual capability test, no FPS',
+   reason:'final_observations_not_qualified',phase,browserOpened:browser!==null,browserVersion,bundleSha:digest,
+   rows:sessions.map(session=>session.snapshot())};process.exitCode=2;
+ }finally{
+  const cleanup=await close();
+  // Keep the independent hard deadline active if cleanup was not confirmed.
+  // The unchanged outer provider process-group timeout is the final bound
+  // on this failed private run; failure is never reported as successful.
+  if(cleanup.browserClosed&&cleanup.serverClosed)clearTimeout(hard);
+ }
+ console.log(JSON.stringify(output,null,2));
 }
-module.exports={validateCase,validateHeaders,browserPath,hostContext};
+module.exports={validateCase,validateHeaders,browserPath,hostContext,errorCategory,one,globalAudit,bounded,drainResponses,closeOwned};
 if(require.main===module)run(process.argv.slice(2)).catch(e=>{console.error('HOLD: approved hosted browser prerequisites unavailable');process.exitCode=2});
