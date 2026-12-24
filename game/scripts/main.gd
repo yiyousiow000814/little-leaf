@@ -529,6 +529,9 @@ func _check_layout_receipt():
 		_layout_save_failed()
 
 func _show_saved_layout():
+	if compact_ui.hud._reduced_motion_requested():
+		_apply_music_selection()
+		return
 	saving_reveal=preload("res://scripts/ui/cafe_saving.gd").new()
 	add_child(saving_reveal)
 	if not saving_reveal.start(settings_controls):_end_saving_reveal()

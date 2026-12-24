@@ -63,6 +63,7 @@ func keyboard_guide():
   check(reached,"keyboard reaches "+guide.copy.text)
   if not reached:return
   await press_key(KEY_ENTER)
+  if game.saving_reveal!=null:await press_key(KEY_ESCAPE)
  check(game.model.tutorial_state.status=="completed" and game.model.operating_open and not game.editing and not ui.has_open_popup(),"keyboard completes onboarding")
  check(game.model.coins==coins and game.model.items==items,"keyboard walkthrough leaves wallet and layout intact")
 func mouse_button(point:Vector2,pressed:bool):
