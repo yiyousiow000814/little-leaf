@@ -38,7 +38,7 @@ _ROLES = {
         ordered_pocket_triangles.append_triangles retained_aa_strokes.add_line scalable_body_geometry.build""",
     "atlas": """cafe_prebaked_atlas.try_load
         furniture_atlas_painter._draw furniture_static_atlas.bounds moving_art_atlas.add_part moving_art_painter._draw""",
-    "pose and contact": """character_arm_occlusion.torso_points cleaning_tool_pose.table_pose
+    "pose and contact": """character_arm_occlusion.rounded cleaning_tool_pose.table_pose
         cooking_tool_pose.stroke dining_pose.grip stance_geometry.leg_pose illustrated_motion.project
         shared_work_stance.solve table_work_contact.contact""",
     "station and furnishing": """asset_stove.draw_item cafe_checkout_art.height cafe_sink_wash_art.drop_geometry

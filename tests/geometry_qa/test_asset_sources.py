@@ -12,6 +12,13 @@ from tools.geometry_qa.report import build_report
 ROOT = Path(__file__).resolve().parents[2]
 
 
+class GeneratorSourceTests(unittest.TestCase):
+    def test_each_reviewed_entry_point_still_exists(self):
+        for name in sources._ENTRIES:
+            with self.subTest(script=name):
+                sources.generator(ROOT, "game/scripts/" + name)
+
+
 @unittest.skipUnless((ROOT / sources.MODEL).is_file(), "requires the production asset checkout")
 class AssetSourceTests(unittest.TestCase):
     def setUp(self):
