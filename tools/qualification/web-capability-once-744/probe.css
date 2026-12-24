@@ -1,0 +1,4 @@
+html,body{margin:0;background:#eff3e9;color:#20352d;font:14px system-ui,sans-serif}
+main{padding:10px}
+canvas{display:block;width:320px;height:200px;max-width:100%;background:#fff}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
