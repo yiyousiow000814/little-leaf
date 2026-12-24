@@ -7,6 +7,9 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 PIN = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
 PATTERNS = "/*\n!/docs/art-audio/scores/\n"
+CAPABILITY_ROUTE = ("github.event_name == 'pull_request' && github.event.action == 'opened'"
+                    " && github.head_ref == 'moon/web-capability-once-744' && github.run_attempt == 1")
+CAPABILITY_STEP = "One reviewed private Web capability fixture (normally inert)"
 
 
 class PrArchivedScoresCheckoutTests(unittest.TestCase):
@@ -23,7 +26,8 @@ class PrArchivedScoresCheckoutTests(unittest.TestCase):
                 self.assertEqual(checkout["uses"], PIN)
                 self.assertNotIn("if", checkout)
                 self.assertEqual(checkout["with"], {
-                    "fetch-depth": 1,
+                    "fetch-depth": ("${{ " + CAPABILITY_ROUTE + " && '2' || '1' }}"
+                                    if name == "play" else 1),
                     "persist-credentials": False,
                     "sparse-checkout-cone-mode": False,
                     "sparse-checkout": "${{ " + selector + " == 'true' && env.ARCHIVE_FREE_CHECKOUT || '' }}",
@@ -31,3 +35,35 @@ class PrArchivedScoresCheckoutTests(unittest.TestCase):
         for name, job in jobs.items():
             if name not in by_job:
                 self.assertNotIn("ARCHIVE_FREE_CHECKOUT", job.get("env", {}))
+
+    def test_only_the_one_shot_play_route_has_the_capability_step(self):
+        jobs = yaml.safe_load((ROOT / ".github/workflows/build-web.yml").read_text())["jobs"]
+        matches = [(name, index, step)
+                   for name, job in jobs.items()
+                   for index, step in enumerate(job["steps"])
+                   if (step.get("name") == CAPABILITY_STEP
+                       or "--stage-approved-hosted" in str(step.get("run", ""))
+                       or "--run-approved-hosted" in str(step.get("run", "")))]
+        self.assertEqual(len(matches), 1)
+        name, index, step = matches[0]
+        self.assertEqual(name, "play")
+        self.assertEqual(step["name"], CAPABILITY_STEP)
+        self.assertEqual([job_name for job_name, job in jobs.items() for item in job["steps"]
+                          if "moon/web-capability-once-744" in str(item.get("with", {}).get("fetch-depth"))],
+                         ["play"])
+        self.assertEqual(step["if"], "env.PLAY_LOCKED_PROVISION == 'true' && " + CAPABILITY_ROUTE)
+        self.assertEqual(step["timeout-minutes"], 4)
+        self.assertEqual(step["env"], {
+            "CI_INPUTS_ID": "${{ needs.build.outputs.inputs_id }}",
+            "CI_INPUTS_DIGEST": "${{ needs.build.outputs.inputs_digest }}",
+            "PLAYWRIGHT_MODULE": "${{ runner.temp }}/inbox-browser-tools/node_modules/playwright",
+        })
+        self.assertIn("python3 -B tools/qualification/web-capability-once-744/stage.py --stage-approved-hosted",
+                      step["run"])
+        self.assertIn("timeout --kill-after=10s 180s xvfb-run -a node", step["run"])
+        self.assertIn("--run-approved-hosted", step["run"])
+        steps = jobs[name]["steps"]
+        self.assertEqual(steps[index - 1]["name"], "Record normal PCK directory sizes in Play evidence")
+        self.assertEqual(steps[index + 1]["uses"], "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a")
+        self.assertEqual(steps[index + 1]["if"], "always()")
+        self.assertEqual(steps[index + 1]["with"]["path"], "${{ runner.temp }}/browser-evidence/")

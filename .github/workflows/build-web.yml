@@ -426,7 +426,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 1
+          fetch-depth: ${{ github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'moon/web-capability-once-744' && github.run_attempt == 1 && '2' || '1' }}
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: ${{ env.PLAY_LOCKED_PROVISION == 'true' && env.ARCHIVE_FREE_CHECKOUT || '' }}
@@ -516,6 +516,36 @@ jobs:
           fi
       - name: Record normal PCK directory sizes in Play evidence
         run: python3 -m tools.ci.normal_pck_inventory "$RUNNER_TEMP"
+      - name: One reviewed private Web capability fixture (normally inert)
+        if: env.PLAY_LOCKED_PROVISION == 'true' && github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'moon/web-capability-once-744' && github.run_attempt == 1
+        timeout-minutes: 4
+        env:
+          CI_INPUTS_ID: ${{ needs.build.outputs.inputs_id }}
+          CI_INPUTS_DIGEST: ${{ needs.build.outputs.inputs_digest }}
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/inbox-browser-tools/node_modules/playwright
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          out="$RUNNER_TEMP/browser-evidence/private-web-capability-once"
+          mkdir -m 700 "$out"
+          stage="$RUNNER_TEMP/ll-capability-once-$GITHUB_RUN_ID"
+          if ! digest="$(python3 -B tools/qualification/web-capability-once-744/stage.py --stage-approved-hosted)"; then
+            printf '%s\n' '{"status":"HOLD","phase":"admission_or_exact_runtime"}' > "$out/result.json"
+            exit 2
+          fi
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          trap 'rm -rf -- "$stage"' EXIT
+          cp "$stage/verified/bundle.json" "$out/binding.json"
+          set +e
+          timeout --kill-after=10s 180s xvfb-run -a node "$stage/run_hosted.cjs" --run-approved-hosted "$stage/verified" "$digest" /opt/google/chrome/chrome > "$out/result.json"
+          result=$?
+          set -e
+          if [[ -f "$stage/consumed.json" ]]; then cp "$stage/consumed.json" "$out/consumed.json"; fi
+          if [[ ! -s "$out/result.json" || "$(wc -c < "$out/result.json")" -gt 131072 ]]; then
+            printf '%s\n' '{"status":"HOLD","phase":"bounded_or_missing_receipt"}' > "$out/result.json"
+            exit 2
+          fi
+          [[ "$result" == 0 ]]
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:
