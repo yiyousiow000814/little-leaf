@@ -11,6 +11,7 @@ Keep the relevant notices when redistributing code or assets:
 - **Project artwork:** [HUD provenance](../../game/assets/ui/wood_hud/PROVENANCE.json), its accompanying prompt records, and [wordmark provenance](../../game/assets/branding/PROVENANCE.json)
 - **Decorate save** — [Gold leaf animation and chime](#gold-leaf-save)
 - **Daybook checkout sounds** — [CC0 recordings and preparation](../../game/assets/audio/sfx/README.md#daybook-checkout)
+- **《窗灯亮了》 source files:** [MuseScore_General soundfont notice](scores/window-lights/SOUNDFONT-LICENSE.txt) and [source record](scores/window-lights/README.md)
 - **Music:** [release notice](../../game/assets/audio/NEW_RELEASE_MUSIC_NOTICE.txt), [GeneralUser GS license](../../game/assets/audio/GeneralUser-GS-LICENSE.txt), and [provenance addendum](../../game/assets/audio/MUSIC_PROVENANCE_ADDENDUM.json)
 
 The music records document supplier permission for the included recordings and uncertainty about some historical sample origins. The SoundFont and original composition source are not included.
