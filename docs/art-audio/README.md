@@ -9,6 +9,7 @@ Keep the relevant notices when redistributing code or assets:
 - **Nunito:** [SIL Open Font License 1.1](../../game/assets/fonts/Nunito-OFL.txt)
 - **Tabler icons:** [MIT license](../../game/assets/ui/wood_hud/icons/LICENSE)
 - **Project artwork:** [HUD provenance](../../game/assets/ui/wood_hud/PROVENANCE.json), its accompanying prompt records, and [wordmark provenance](../../game/assets/branding/PROVENANCE.json)
+- **Decorate save** — [Gold leaf animation and chime](#gold-leaf-save)
 - **Daybook checkout sounds** — [CC0 recordings and preparation](../../game/assets/audio/sfx/README.md#daybook-checkout)
 - **Music:** [release notice](../../game/assets/audio/NEW_RELEASE_MUSIC_NOTICE.txt), [GeneralUser GS license](../../game/assets/audio/GeneralUser-GS-LICENSE.txt), and [provenance addendum](../../game/assets/audio/MUSIC_PROVENANCE_ADDENDUM.json)
 
@@ -62,3 +63,11 @@ Historical visual studies retain their original source, approval and evidence li
 - [Camera-range record](history/shared-play-camera-range.md), [zoom clarity](history/zoom-clarity/README.md)
 
 These dated records are not a second current plan. Actual game pixels need source-bound visual acceptance in addition to tests.
+
+## Gold leaf save
+
+[Decorate confirmation](https://github.com/yiyousiow000814/little-leaf/issues/729) uses the approved Little Leaf Blender study (`Goldleaf.blend`, SHA-256 `9b4da68c06a523b96cd9912b72fb8aff879bc367289b47d397d9494760ef2b9d`) and its revised `glow.cjs` compositor (`7e5485a4d092d7f48c7261aabede6c542187d050b611af0ca139b2281baaaeb0`). These editable sources stay with the art study. Omit both background captures and the demo soundtrack. Sample every second frame at 30 fps from the 624-frame study, centred at (560, 417) in a 1120 × 880 transparent field at 0.75 scale.
+
+[goldleaf.frames](../../game/assets/effects/goldleaf.frames) starts with 313 little-endian 32-bit absolute offsets including EOF. Each interval is one 840 × 1320 WebP at quality 82. The upper half holds premultiplied RGB and the lower half holds grayscale coverage. Composite over the live game using the same frame clock for both halves.
+
+[save_ding.wav](../../game/assets/audio/sfx/save_ding.wav) is the approved Sound effect edit, stereo 48 kHz PCM, SHA-256 `8b179fd246fdf02a0ca3d5918a24343c7376e1ab02a3a5af26c0b48a45c712f9`. Two short excerpts from the project’s Sound auditions were trimmed, retimed, filtered and mixed into one chime. Its 110 ms lead aligns the accent with the 8.70 s burst. The current Decorate player continues under an 8 dB dip with a 0.38 s attack and a 1.18 s return starting at 9.08 s.

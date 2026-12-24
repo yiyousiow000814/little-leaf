@@ -225,6 +225,9 @@ BOOT_INPUTS = {
     RENDERING + "stove_part_reader.gd": "4712ac2f7410cc7e4799adbb54688b2444e60e88",
 }
 BOOT_LIVE_BLOBS = LIVE_BLOBS | BOOT_INPUTS | {
+    # #755 only adds the screen-space Saving frames and browser presenter
+    # to export filters. The four water cabinet banks are unchanged.
+    WATER_CABINET_PRESET: "1a55683275f4059a76474751a5e59aad7f6d1008",
     RENDERING + "cafe_background_cache.gd": "4eb54e43f1a8ebc083e6e976bfd039c7a2b14cae",
     RENDERING + "cafe_shape_2d.gd": "953c5ac23fa0dcada5fdfae09d5525f24cd950d2",
     RENDERING + "willow_road.gd": "47c533118fc47e293c1278f8a8c2798719cc32b0",

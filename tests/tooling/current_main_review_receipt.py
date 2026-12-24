@@ -361,7 +361,17 @@
 # exact tree 811a7bff2606c0a90ba4a00ca42aa61ba9c6ecc8 shared with
 # 225bb5c5. 167 processes, 2,554,446 checks, no player saves.
 # Mail claim/render/UI 17/75/149. Storage/UI 989/1620. Native only.
-CURRENT_MAIN_SHA256 = "2f256ac6f8276971e3d7e934623ac031ad69839e539e236c24f0ed6d540cfc55"
-ENGINE_TESTED_COMMIT = "3268aa1f98cf83da209b2460d95a1e8e0dee69ec"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/51468377280"
-LOCAL_RECEIPT_SHA256 = "c306933b1a336c021fd04cdecd77439fd1c7b283c07bcc7a0074e10a4d8e24ba"
+# CURRENT_MAIN_SHA256 = "2f256ac6f8276971e3d7e934623ac031ad69839e539e236c24f0ed6d540cfc55"
+# ENGINE_TESTED_COMMIT = "3268aa1f98cf83da209b2460d95a1e8e0dee69ec"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/51468377280"
+# LOCAL_RECEIPT_SHA256 = "c306933b1a336c021fd04cdecd77439fd1c7b283c07bcc7a0074e10a4d8e24ba"
+
+# #755 plays the Decorate reveal after confirmed persistence. Checked the
+# published SHA-256 for each of nine hosted Godot archives, attempt 1.
+# engine_shards.merge_reports verified the same source, no player saves,
+# 167 processes and 2,554,520 checks. Mail 17/75/149, Storage 989/1620,
+# HUD 716, tutorial 414 and mobile toolbar 3742. Native coverage only.
+CURRENT_MAIN_SHA256 = "bafeb9d85fa89ffb916b27d3af7883b5f568070a2567a2562bc611619e380b56"
+ENGINE_TESTED_COMMIT = "37d1b60378f979ae53283b038488833ca7a26f76"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/51514349950"
+LOCAL_RECEIPT_SHA256 = "15ccc76d2b7c70f3575e1f6e2d69705d15c86e95cba1c912e71e5604dc245c43"
