@@ -748,6 +748,15 @@ async function main() {
     await click('decorate');
     await visible('return-after-cancel', [stage('return').text], stage('return').guide);
     await click('return');
+    // The first tap belongs to the save reveal, even while its backdrop is
+    // fading in and OCR can already read the service card underneath it.
+    report.stage = 'saving-reveal';
+    const revealDeadline = budget.deadline(CUE_MS);
+    await page.waitForFunction(() => window.LittleLeafSaving &&
+      document.querySelectorAll('div[aria-hidden="true"] > img[src^="data:image/webp;"]').length >= 2,
+    null, {timeout: budget.remaining(revealDeadline)});
+    await page.mouse.click(VIEWPORT.width / 2, VIEWPORT.height / 2);
+    await page.waitForFunction(() => !window.LittleLeafSaving, null, {timeout: budget.remaining(revealDeadline)});
     const serviceCard = await visible('service-explanation', [stage('order').text], stage('order').guide);
     await visible('service-next-button', ['Next'], completionButtonRegion(stage('order')), CUE_MS,
       {pixelScale: 2, exactLabel: true, cardFrame: serviceCard});

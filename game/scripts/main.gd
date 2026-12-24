@@ -71,6 +71,8 @@ const LayoutHold=preload("res://scripts/persistence/cafe_layout_hold.gd")
 const LayoutReconcile=preload("res://scripts/gameplay/cafe_layout_reconcile.gd")
 var editing = false
 var layout_apply_pending := false
+var saving_reveal
+var layout_save_generation := 0
 var paused = false
 var platform_music
 var platform_autosave_dirty=false
@@ -339,7 +341,7 @@ func button(words: String,callback: Callable,accent=false) -> Button:
 	n.add_theme_color_override("font_disabled_color",Color("5b6850"))
 	n.pressed.connect(callback)
 	n.pressed.connect(func():
-		if settings_controls!=null: settings_controls.play_sfx("click"))
+		if settings_controls!=null and not layout_apply_pending: settings_controls.play_sfx("click"))
 	return n
 
 func _build_ui():
@@ -479,7 +481,7 @@ func _toggle_business():
 	_sync_service_guests();_update_ui()
 
 func _on_decorate_pressed():
-	if layout_apply_pending or save_recovery_blocked:return
+	if layout_apply_pending or saving_reveal!=null or save_recovery_blocked:return
 	if not editing:
 		_toggle_edit()
 		return
@@ -494,18 +496,60 @@ func _on_decorate_pressed():
 	await get_tree().process_frame
 	if not is_inside_tree():return
 	edit_button.disabled=false
-	if editing and model.decoration_session_active and not save_recovery_blocked:
-		_toggle_edit()
 	help.hide()
-	if editing and not save_recovery_blocked and model.last_error!="":
-		help.show_message(edit_button,model.last_error)
+	if editing and model.decoration_session_active and not save_recovery_blocked:
+		var saved = _toggle_edit()
+		if editing:
+			help.show_message(edit_button,model.last_error)
+		elif saved:
+			_show_saved_layout()
+		elif web_save!=null and web_save.pending:
+			# An earlier autosave may own the in-flight slot. Its acknowledgement
+			# cannot complete this edit. Keep the café usable during a slow write.
+			layout_save_generation=web_save.generation
+			help.show_message(edit_button,"Saving…",true)
+		else:
+			_layout_save_failed()
 	# Drain input queued during validation before the same button can reopen.
 	await get_tree().process_frame
 	layout_apply_pending=false
 
+func _layout_save_failed():
+	var reason=progress_save_error if progress_save_error!="" else "Could not save changes"
+	compact_ui.hud.action_help.show_message(edit_button,reason)
+
+func _check_layout_receipt():
+	if layout_save_generation==0:return
+	if web_save.accepted_generation>=layout_save_generation and not save_recovery_blocked:
+		layout_save_generation=0
+		compact_ui.hud.action_help.hide()
+		_show_saved_layout()
+	elif not web_save.pending or save_recovery_blocked:
+		layout_save_generation=0
+		_layout_save_failed()
+
+func _show_saved_layout():
+	if compact_ui.hud._reduced_motion_requested():
+		_apply_music_selection()
+		return
+	saving_reveal=preload("res://scripts/ui/cafe_saving.gd").new()
+	add_child(saving_reveal)
+	if not saving_reveal.start(settings_controls):_end_saving_reveal()
+
+func _end_saving_reveal():
+	if saving_reveal==null:return
+	remove_child(saving_reveal)
+	saving_reveal.queue_free()
+	saving_reveal=null
+	_apply_music_selection()
+
 func _toggle_edit():
 	if save_recovery_blocked:return
 	if not editing:
+		if layout_save_generation!=0:
+			layout_save_generation=0
+			compact_ui.hud.action_help.hide()
+		_end_saving_reveal()
 		model.service_snapshot=_service_save_snapshot()
 		model.begin_decoration_session()
 		if _stove_art!=null:_stove_art.clear_releases()
@@ -517,11 +561,13 @@ func _toggle_edit():
 		_publish_layout_plan(proposal)
 		model.finish_decoration_session()
 		editing=false
-	_apply_music_selection()
+	if not layout_apply_pending:_apply_music_selection()
 	_cancel_selection()
-	if not editing:_save()
+	var saved = false
+	if not editing:saved=_save()
 	_update_ui()
 	compact_ui.set_tray_open(editing)
+	return saved
 
 func _seed_active_payment(index:int):
 	var worker=staff_states[index]
@@ -862,6 +908,12 @@ func _save():
 func _input(event):
 	if layout_apply_pending:
 		get_viewport().set_input_as_handled();return
+	if saving_reveal!=null:
+		var pointer=event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT)
+		var key=event is InputEventKey and event.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_SPACE]
+		if (pointer and not event.is_pressed()) or (key and event.is_pressed() and not event.echo):
+			_end_saving_reveal()
+		get_viewport().set_input_as_handled();return
 	if cafe_intro!=null and cafe_intro.active and web_lifecycle!=null and web_lifecycle.consume_canceled_session_press(event):
 		get_viewport().set_input_as_handled();return
 	if cafe_intro!=null and cafe_intro.handle_input(event):
@@ -1018,6 +1070,9 @@ func _process(delta):
 	if record_label.installed and not browser_suspended and not music_transport_paused:
 		record_label.advance(audio_players.get(music_state))
 	delta=effective_frame_delta(delta)
+	_check_layout_receipt()
+	if saving_reveal!=null and (save_recovery_blocked or (not browser_suspended and not saving_reveal.advance(delta))):
+		_end_saving_reveal()
 	if OS.has_feature("web") and OS.has_feature("crazygames"):
 		var platform=JavaScriptBridge.get_interface("LittleLeafPlatform")
 		if platform!=null:
@@ -3428,6 +3483,7 @@ func _finish_music_crossfade(state:String,generation:int=-1):
 		if id!=state:_retire_music_player(id)
 
 func _music_tick(delta: float):
+	if saving_reveal!=null or layout_save_generation!=0:return
 	# Handle an actual mode edge once, including restored or synthetic controllers.
 	if decorating_music_active!=editing:_apply_music_selection()
 	if editing or music_transport_paused:return

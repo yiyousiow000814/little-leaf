@@ -32,6 +32,7 @@ var sfx_player:AudioStreamPlayer
 var native_sfx_voices: Array[AudioStreamPlayer] = []
 var world_sources:Dictionary = {}
 var effects={}
+var saving_gain_db := 0.0
 func _init(owner_game=null):
 	game=owner_game
 	persist_enabled=not _review_mode()
@@ -103,13 +104,18 @@ func mark_update_notes_seen(version:String)->bool:
 	if save_preferences():return true
 	last_seen_update_version=previous
 	return false
+func set_saving_gain(db:float):
+	if saving_gain_db==db:return
+	saving_gain_db=db
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("BGM"),linear_to_db(maxf(.0001,bgm_volume/100.0))+db)
+
 func _apply_buses():
 	for kind in ["BGM","SFX"]:
 		var index=AudioServer.get_bus_index(kind)
 		var value=bgm_volume if kind=="BGM" else sfx_volume
 		var enabled=bgm_enabled if kind=="BGM" else sfx_enabled
 		AudioServer.set_bus_mute(index,not enabled or value<=0)
-		AudioServer.set_bus_volume_db(index,linear_to_db(maxf(.0001,value/100)))
+		AudioServer.set_bus_volume_db(index,linear_to_db(maxf(.0001,value/100))+(saving_gain_db if kind=="BGM" else 0.0))
 func setup_audio():
 	for player in game.audio_players.values():player.bus="BGM"
 	# Each overlapping sound needs independent gain, including on Web.

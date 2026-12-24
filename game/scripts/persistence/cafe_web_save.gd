@@ -15,6 +15,7 @@ var pending=false
 var queued=false
 var generation=0
 var inflight_generation=0
+var accepted_generation=0
 var _confirmed_payload=""
 var _inflight_payload=""
 var _callback
@@ -511,6 +512,7 @@ func _on_commit(arguments:Array):
 	revision=int(result.revision)
 	_refresh_inbox(result)
 	platform_managed=platform_ack
+	accepted_generation=inflight_generation
 	_confirmed_payload=_inflight_payload
 	_inflight_payload=""
 	if game.get("platform_dirty_generation")!=null:

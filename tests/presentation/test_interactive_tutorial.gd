@@ -63,6 +63,7 @@ func keyboard_guide():
   check(reached,"keyboard reaches "+guide.copy.text)
   if not reached:return
   await press_key(KEY_ENTER)
+  if game.saving_reveal!=null:await press_key(KEY_ESCAPE)
  check(game.model.tutorial_state.status=="completed" and game.model.operating_open and not game.editing and not ui.has_open_popup(),"keyboard completes onboarding")
  check(game.model.coins==coins and game.model.items==items,"keyboard walkthrough leaves wallet and layout intact")
 func mouse_button(point:Vector2,pressed:bool):
@@ -294,6 +295,8 @@ func run():
  root.size=Vector2i(390,844);await settle()
  await click(game.edit_button,true)
  check(not game.editing and guide.step()==State.ORDER,"real Done exits Decorate and starts the service explanation")
+ await click(game.edit_button,true)
+ check(game.saving_reveal==null and not game.editing,"touch skips the reveal without reopening Decorate")
  await web_geometry("order",guide.next_button)
  reload_state("active",State.ORDER)
  await load_game("user://synthetic-tutorial.json");guide=game.tutorial

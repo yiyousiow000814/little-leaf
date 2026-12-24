@@ -77,9 +77,9 @@ class MailNativeReviewTests(unittest.TestCase):
         # Loading shell successor: only the live presentation changed. Mail claim/render/UI
         # 17/75/149 on run 51306177962; current boot contract rechecked, not a new visual capture.
         current_layout = {
-            # #748 uses an empty candidate before loading either Web authority.
-            # Hosted native 51468377280, Mail 17/75/149. Frozen capture unchanged.
-            "game/scripts/persistence/cafe_web_save.gd": "13c87bf7c21c88672c5c5ccf01661fc5bca1f044a62925181574f1b47a55ccc2",
+            # #755 records the validated generation for Decorate feedback.
+            # Hosted native 51514349950, Mail 17/75/149. Frozen capture unchanged.
+            "game/scripts/persistence/cafe_web_save.gd": "f1a3d776f74945a39f574a2994067f59bda886575fa25c788d46b40d8bca43fe",
             "platform/firebase/support_mail_contract.mjs": "3843c99035f4d9b9f8f7bee38c590bbc79af80c51f5d5a5fa67b5e7f6d36c88a",
             "platform/web/little_leaf_vault.js": "2b533c0d3877a232bf6c659e22898f3016163cca24871955a7e1f1ad6233b132",
             "platform/web/little_leaf_crazygames_shell.html": "191adf17d46687554355c7e1f97e976cf67c308a2632fb855f8cfd7972ba0c9b",

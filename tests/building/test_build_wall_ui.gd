@@ -26,6 +26,15 @@ func run():
  await settle()
  check(not game.layout_apply_pending and not game.edit_button.disabled and not help.panel.visible,"return to a responsive café without a lingering hint")
  check(not game.editing and game.model.wallet_balance()==wallet_before-55 and game.saves==saves_before+1 and game.model.get_wall("x:2:0").material=="leaf_print","tick applies a single payment and save")
+ var show=game.saving_reveal
+ check(show!=null and show.advance(3.0) and show.frame_number==90,"read the layered café without waiting on a playback timer")
+ check(not show.chime.playing and is_equal_approx(game.settings_controls.saving_gain_db,-8.0),"quiet assembly ducks music without playing an effect")
+ check(show.advance(5.58) and not show.chime.playing,"no chime before the final leaf")
+ check(show.advance(.02) and show.chime.playing and show.chime.bus=="SFX","one chime on the final burst")
+ show.chime.stop()
+ check(show.advance(1.0) and not show.chime.playing,"no second note")
+ game._process(1.0)
+ check(game.saving_reveal==null and game.settings_controls.saving_gain_db==0.0,"natural finish releases music and input")
  game._toggle_edit()
  var balance=game.model.wallet_balance()
  check(game.model.place("plant",1,7),"stage a purchase before testing rejection")
@@ -35,11 +44,17 @@ func run():
  game.edit_button.pressed.emit();await settle()
  check(game.editing and game.model.decoration_session_active and not game.layout_apply_pending and not game.edit_button.disabled,"rejected plan returns to editing")
  check(help.panel.visible and help.label.text==game.model.last_error and not game.model.last_error.is_empty(),"show the original rejection reason")
+ check(game.saving_reveal==null,"rejection cannot trigger a reveal")
  check(game.model.items==draft and game.model.coins==reserved,"rejection keeps the purchase and its preview price")
  check(game.model._decoration_baseline.coins==balance and game.saves==saves_before+1,"rejection leaves committed balance and save untouched")
  game.model.duty_counts.chef-=1
  game.edit_button.pressed.emit();await settle()
  check(not game.editing and game.model.wallet_balance()==reserved and reserved<balance and game.saves==saves_before+2 and not help.panel.visible,"corrected draft can be applied once")
+ game.settings_controls.sfx_enabled=false
+ check(game.saving_reveal.advance(8.7) and not game.saving_reveal.chime.playing,"muted retry stays silent")
+ game.settings_controls.sfx_enabled=true
+ var escape=InputEventKey.new();escape.keycode=KEY_ESCAPE;escape.pressed=true;root.push_input(escape,true)
+ check(game.saving_reveal==null and game.settings_controls.saving_gain_db==0.0,"skip releases ducking immediately")
  game._toggle_edit();game._set_catalog_category("Build");ui._set_tray_reveal(1);await settle()
  for view in [Vector2i(1164,624),Vector2i(1360,880),Vector2i(390,844),Vector2i(566,360),Vector2i(844,390)]:
   root.size=view;shop.show_build_products();await settle()

@@ -39,7 +39,8 @@ CURRENT_STORAGE_TEST_SHA = "9da7131315837ab351e0ae26b548131e452b20e5228f6c22c69a
 # PR410 current headless Storage/Parking, Intro and live layout checks passed
 # in run 47326422583 (jobs 145018834318, 145018834447 and 145018834451).
 HUD_TEST = "tests/presentation/test_hud_layout.gd"
-CURRENT_HUD_TEST_SHA = "b166be8ec66d96abfd49f01fca887a491991b3323f7efca0385a0e62f3c59adb"
+# #755 adds dismissal before toolbar input. Run 51514349950, HUD 716.
+CURRENT_HUD_TEST_SHA = "fd440d2fc93bc14436e74ce4d58785c77a355961e47f81e34450136b6c159f92"
 # PR705 mobile sign at 0e2e18d2. HUD layout, intro, mobile toolbar and
 # recovery UI checked, plus 390x844 and 844x390 Web sign landings.
 CURRENT_HUD_SHA = "f6a8356497a326064d03be2b6e30b9daada5183e9f93cfe5ba5a28201bdc0f48"

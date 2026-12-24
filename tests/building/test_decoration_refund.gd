@@ -195,7 +195,11 @@ func mixed_edits_and_finish(game:TestMain,view:Vector2i,apply:bool):
  await click_toolbar(game,game.edit_button if apply else game.compact_ui.hud.edit_cancel)
  check(not game.editing and not model.decoration_session_active,"toolbar finishes the mixed session")
  check(model.items==(draft if apply else baseline) and model.coins==(draft_wallet if apply else wallet) and game.saves==saves+int(apply),"toolbar applies or restores the full mixed session exactly once")
- if not apply:model.remove(sell_id)
+ if apply:
+  check(game.saving_reveal!=null,"confirmed purchase shows the miniature")
+  await click_toolbar(game,game.edit_button)
+  check(game.saving_reveal==null and not game.editing and game.saves==saves+1,"dismissal does not reopen or charge again")
+ else:model.remove(sell_id)
 
 func sell_all_and_finish(game:TestMain,view:Vector2i,apply:bool):
  root.size=view
