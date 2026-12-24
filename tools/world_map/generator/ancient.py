@@ -48,3 +48,4 @@ def _():                                                  # three columns far to
         q=r['l'].interpolate(t);l=LineString([(q.x,q.y),((q.x+s.x)/2+3,(q.y+s.y)/2+2),(s.x,s.y)])
         if not any(b['g'].distance(l)<2.4 for b in BL if b['g'].distance(l)<4) : rd('path',l,None,2.6);break
     print('  columns',round(x),round(y),round(a,2))
+exec(open('/tmp/h/sitefix10.py').read())

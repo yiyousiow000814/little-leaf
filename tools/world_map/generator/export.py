@@ -60,6 +60,7 @@ if _GR is not None:
 _LO=LAND;LAND=pickle.load(open('/tmp/h/coastN.pkl','rb')) if os.path.exists('/tmp/h/coastN.pkl') else LAND        # shores with a natural line (coastnat.py)
 if CUTS:                                                 # the natural shore was drawn before the brooks found their way: it opens for every one of them, with round corners
     _cu=unary_union(CUTS);_cz=unary_union([c.buffer(14) for c in CUTS]);_nl=LAND.difference(_cu);_ne=_nl.intersection(_cz);_ne=_ne.difference(_ne.buffer(-2.4,quad_segs=8).buffer(2.42,quad_segs=8)).intersection(_cu.buffer(5)).buffer(0);LAND=make_valid(_nl.difference(_ne));LAND=unary_union([g for g in getattr(LAND,'geoms',[LAND]) if g.geom_type=='Polygon' and g.area>40])
+exec(open('notch.py').read())
 # ---------------- vegetation: value = type*4 + density(1..3)
 from shapely.strtree import STRtree
 _G19=dict(globals());exec(open('/tmp/h/falls.py').read(),_G19);FALL=_G19['FALL'];_nof=[a['g'] for a in areas if a['k']=='_nofall'];areas[:]=[a for a in areas if a['k']!='_nofall']

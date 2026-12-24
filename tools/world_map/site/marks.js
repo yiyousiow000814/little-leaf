@@ -30,7 +30,7 @@ const Marks = (() => {
     disc(x + sh(1)[0], y + sh(1)[1], r * .68, 'rgba(48,38,56,.28)'); st === 'q' ? hip(x, y, r * 1.3, r * 1.3, col, .5) : cone(x, y, r * .7, col, st === 'o' ? 8 : 16);
   }
   function gate(m) {
-    const big = m.big, hw = m.hw, x1 = hw + (big ? 2 : 1.6), y0 = big ? -3.7 : -3, y1 = big ? 5.4 : 3.6, st = m.st, tx = hw + (big ? 4.4 : 2), ty = big ? 3.4 : 3, r = big ? 4.3 : 1.7, rf = m.col || '#5f7488', s = sh(big ? 4.4 : 3);
+    const big = m.big, hw = m.hw, x1 = hw + (big ? 2 : 1.6), y0 = big ? -3.7 : -3, y1 = big ? 5.4 : 3.6, st = m.st, tx = hw + (big ? 4.4 : 2.4), ty = big ? 3.4 : 3, r = big ? 4.3 : 2.9, rf = m.col || '#5f7488', s = sh(big ? 4.4 : 3);
     // the arch throws its shade on the street at both mouths
     for (const [y, e] of [[y0, -1], [y1, 1]]) for (let i = 0; i < 5; i++) { g.fillStyle = `rgba(40,32,44,${.3 - i * .055})`; g.fillRect(-hw, Math.min(y, y + e * (.5 + i * .5)), hw * 2, .5 + i * .5); }
     g.fillStyle = 'rgba(48,38,56,.26)'; g.beginPath(); g.rect(-x1 + s[0], y0 + s[1], x1 * 2, y1 - y0); for (const e of [-1, 1]) { g.moveTo(e * tx + s[0] + r, ty + s[1]); g.arc(e * tx + s[0], ty + s[1], r, 0, T); } g.fill();
