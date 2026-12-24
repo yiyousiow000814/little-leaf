@@ -18,7 +18,7 @@
 
 **0.1.11 街景与车流**　[#714](https://github.com/yiyousiow000814/little-leaf/pull/714) · [#569](https://github.com/yiyousiow000814/little-leaf/issues/569) · [#668](https://github.com/yiyousiow000814/little-leaf/issues/668) 调整遮挡店面地板角的树，更新街道路面、车辆转弯、停车让行和行人通道。店铺对面保留两个公交泊位，第三辆在站外跟进。四款巴士分别烘焙，转弯与直行共用灯光。桌面明暗对比和实录已验收，合并状态见链接。未发布。
 
-**0.1.11 装修确认反馈**　[#710](https://github.com/yiyousiow000814/little-leaf/issues/710) · [#727](https://github.com/yiyousiow000814/little-leaf/pull/727) 确认后先显示提示，再校验布局。处理期间防止重复提交，校验失败保留装修草稿。合并状态见链接，未发布。[#729](https://github.com/yiyousiow000814/little-leaf/issues/729) · [#755](https://github.com/yiyousiow000814/little-leaf/pull/755) 保存确认后播放可跳过的金叶小屋动画。原装修音乐降低 8 分贝，金叶散开时响一次，结束后恢复营业音乐。
+**0.1.11 装修确认反馈**　[#710](https://github.com/yiyousiow000814/little-leaf/issues/710) · [#727](https://github.com/yiyousiow000814/little-leaf/pull/727) 确认后先显示提示，再校验布局。处理期间防止重复提交，校验失败保留装修草稿。合并状态见链接，未发布。[#729](https://github.com/yiyousiow000814/little-leaf/issues/729) · [#755](https://github.com/yiyousiow000814/little-leaf/pull/755) 保存确认后播放可跳过的金叶小屋动画。原装修音乐降低 8 分贝，金叶散开时响一次，结束后恢复营业音乐。[#758](https://github.com/yiyousiow000814/little-leaf/pull/758) 保存动画播完或跳过时，装修音乐先淡出并停止，原曲再从先前的位置淡入。背景音量用 2.8 秒恢复。合并状态见链接，未发布。
 
 **0.1.11 装修与教程**　[#650](https://github.com/yiyousiow000814/little-leaf/issues/650) · [#651](https://github.com/yiyousiow000814/little-leaf/pull/651) 取消装修或装修中存档时保留玩家主动跳过教程的选择。家具、库存、金币和自动推进的教程步骤沿用装修前的状态。已完成的教程仍可在帮助中重播。合并状态见链接，未发布。
 
