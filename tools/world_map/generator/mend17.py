@@ -76,3 +76,65 @@ if _q:
     if _w:
         _c=_w[0]['g'].centroid;_x,_y=_c.x-4,_c.y-13;PT[:]=[p for p in PT if not(p[0]=='windpump' and math.dist(p[1:3],(_q['x'],_q['y']))<70)]+[('windpump',_x,_y,.4,1)]
         PT[:]=[(p[0],_x+7,_y+1,*p[3:]) if p[0] in('tank','woodtank') and math.dist(p[1:3],(_q['x'],_q['y']))<40 else p for p in PT];_q['x'],_q['y']=_x,_y;C['windpump beside its pond']+=1;print('  windpump',round(_x),round(_y),[round(v) for v in _w[0]['g'].bounds])
+# ---- the landing stages lie right against the bridge: no gap to jump over
+_rl7=[r['l'] for r in W['rails']]
+for _n,_p in enumerate(PT):
+    if _p[0]!='landstage': continue
+    _P=Point(_p[1],_p[2]);_l=min(_rl7,key=lambda l:l.distance(_P));_c=_l.interpolate(_l.project(_P));_d=_c.distance(_P)
+    if _d>3: PT[_n]=('landstage',_c.x+(_P.x-_c.x)*1.6/_d,_c.y+(_P.y-_c.y)*1.6/_d,*_p[3:]);C['landing stages against the bridge']+=1
+# ---- the oasis brook has its spring on the highest ground of its course, and runs from there both ways: to the lake and to the sea
+from shapely.ops import substring
+for _l in [l for l in LN if l['k']=='brook' and l['l'].length>1500 and l['l'].distance(Point(13473,7855))<8 and l['l'].distance(Point(14190,7507))<30]:
+    _s=_l['l'].project(Point(13473,7855));_a,_b=substring(_l['l'],_s,0),substring(_l['l'],_s,_l['l'].length);_c=_l['l'].interpolate(_s)
+    if _a.length>60 and _b.length>60:
+        LN.append(dict(_l,l=_a));_l['l']=_b;C['spring of the oasis brook']+=1;print('  spring',round(_c.x),round(_c.y),round(_a.length),round(_b.length))
+# ---- a path never lies on the sea: it goes round by the land behind the shore, over brooks on a small bridge
+def _way7(a,b,L,obs,wat):
+    x0,x1=sorted((a[0],b[0]));y0,y1=sorted((a[1],b[1]));m=140;x0-=m;y0-=m;s=4.;nx,ny=int((x1+m-x0)/s)+1,int((y1+m-y0)/s)+1;X,Y=np.meshgrid(x0+s*np.arange(nx),y0+s*np.arange(ny));z=box(x0-20,y0-20,x0+nx*s+20,y0+ny*s+20);S9=__import__('shapely');K=L.intersection(z);w=np.full(X.shape,1.);w[~S9.contains_xy(K,X,Y)]=400;w[(w<400)&~S9.contains_xy(K.buffer(-7),X,Y)]=7
+    for g,c in((wat,26),(obs,300)):
+        g=g.intersection(z)
+        if not g.is_empty: h=S9.contains_xy(g.buffer(1.5),X,Y);w[h]=np.maximum(w[h],c)
+    q=lambda p:(int(round((p[1]-y0)/s)),int(round((p[0]-x0)/s)));P={};D=np.full(X.shape,1e18);A,B=q(a),q(b);D[A]=0;import heapq;H=[(0.,A)]
+    while H:
+        d,u=heapq.heappop(H)
+        if u==B: break
+        if d>D[u]: continue
+        for di in(-1,0,1):
+            for dj in(-1,0,1):
+                v=(u[0]+di,u[1]+dj)
+                if (di or dj) and 0<=v[0]<ny and 0<=v[1]<nx:
+                    e=d+math.hypot(di,dj)*(w[u]+w[v])/2
+                    if e<D[v]: D[v]=e;P[v]=u;heapq.heappush(H,(e,v))
+    o=[B]
+    while o[-1] in P: o.append(P[o[-1]])
+    c=list(LineString([a]+[(x0+j*s,y0+i*s) for i,j in o[::-1]][1:-1]+[b]).simplify(3.2).coords)
+    for _ in range(3): c=[c[0]]+[v for p,r in zip(c,c[1:]) for v in((p[0]*.75+r[0]*.25,p[1]*.75+r[1]*.25),(p[0]*.25+r[0]*.75,p[1]*.25+r[1]*.75))]+[c[-1]]
+    return LineString(c).simplify(.3)
+import numpy as np
+from shapely.ops import substring as _ss7
+_bd7=[a['g'] for a in AR if a['k'] in('pier','quay','mole','deck','boardwalk','riprap','shingle')]
+for r in RD:
+    if r['c'] not in('path','trail','ped','alley','track') or r.get('us') or r['l'].length<20 or r['l'].within(_L7): continue
+    _s=r['l'].difference(_L7);_k=[u.buffer(1) for u in (r.get('br') or [])+(r.get('tn') or [])+(r.get('ov') or [])]+[g for g in _bd7 if g.distance(_s)<1]
+    if _k: _s=_s.difference(unary_union(_k))
+    if _s.length<12: continue
+    _p=sorted(r['l'].project(Point(c)) for u in getattr(_s,'geoms',[_s]) for c in(u.coords[0],u.coords[-1]));_a,_b=max(0,_p[0]-26),min(r['l'].length,_p[-1]+26);_A,_B=r['l'].interpolate(_a),r['l'].interpolate(_b);_z=LineString([_A,_B]).buffer(200)
+    _wt=unary_union([a['g'] for a in AR if a['k'] in('water','canalw','brine0','brine1','brine2','brine3','leachpond','leachpond2','reedbed') and a['g'].intersects(_z)]+[l['l'].buffer(2) for l in LN if l['k'] in('brook','canal','drain','ditch','swale') and l['l'].intersects(_z)]);_ob=unary_union([b['g'] for b in W['blds'] if b['g'].intersects(_z)])
+    _n=_way7((_A.x,_A.y),(_B.x,_B.y),_L7,_ob,_wt)
+    if _n.difference(_L7).length>.4*_s.length: print('  sea path stays',round(_A.x),round(_A.y));continue
+    _h=list(_ss7(r['l'],0,_a).coords)[:-1] if _a>1 else [];_t=list(_ss7(r['l'],_b,r['l'].length).coords)[1:] if _b<r['l'].length-1 else [];r['l']=LineString(_h+list(_n.coords)+_t);_x=r['l'].intersection(_wt.buffer(.8));r['br']=[u for u in getattr(_x,'geoms',[_x]) if u.geom_type=='LineString' and u.length>1.5]
+    for f in('tn','ov','oa','un','bt'): r[f]=[]
+    PT[:]=[p for p in PT if p[0] in('lamp','bench','board') or Point(p[1],p[2]).distance(r['l'])>1.9];C['path taken off the sea']+=1;print('  path off the sea',round(_A.x),round(_A.y),round(_n.length),[round(u.length) for u in r['br']])
+# ---- the lake walk ends at the crown of the dam and does not run on through the falling water
+for r in RD:
+    if r['n']=='云影湖步道' and r['l'].length>2000 and r['l'].distance(Point(9014,4375))<8 and r['l'].distance(Point(9090,4412))<12:
+        _s=r['l'].project(Point(9014,4375));_c=list(_ss7(r['l'],0,_s).coords);r['l']=LineString(_c[:-1]+[(9014,4375)]);r['br']=[u for u in r['br'] if u.centroid.distance(r['l'])<1];C['lake walk over the crown of the dam']+=1
+# ---- the gatehouse of the monastery stands in its own wall
+for b in W['blds']:
+    if b.get('use')=='修道院的门房':
+        _c=b['g'].centroid;_G=min((a['g'] for a in AR if a['k'] in('garden','green','lawn') and a['g'].area>1200),key=lambda g:g.distance(Point(10182,10412)));_e=_G.buffer(-3.2);_e=max(getattr(_e,'geoms',[_e]),key=lambda u:u.area).exterior;_q=_e.interpolate(_e.project(Point(10204,10430)))
+        _dx,_dy=_q.x-_c.x,_q.y-_c.y
+        if math.hypot(_dx,_dy)>2: b['g']=__import__('shapely.affinity',fromlist=['x']).translate(b['g'],_dx,_dy);b['parts']=[(p[0]+_dx,p[1]+_dy,*p[2:]) for p in b['parts']];C['gatehouse in its wall']+=1;print('  gatehouse',round(_q.x),round(_q.y))
+for r in RD:
+    if r['n']=='红栏桥' and r.get('br'): r['bt']=[8]*len(r['br']);C['the red bridge is red']+=1
+_nw=len(LN);LN[:]=[l for l in LN if not(l['k']=='wall' and l['l'].length<60 and l['l'].distance(Point(10280,11420))<14)];C['scrap of wall in the grass']+=_nw-len(LN)

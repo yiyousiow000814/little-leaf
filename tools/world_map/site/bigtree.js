@@ -60,8 +60,20 @@ const BigTree = (() => {
   function crown(g, k, X, Y, x1, y1, px) {
     if (!T || !hits(box, X, Y, x1, y1)) return; g.save(); g.lineJoin = 'round';
     if (k > .25) {
-      for (const [x, y, r] of T.pill) { const m = r * 5; if (x + m < X || x - m > x1 || y + m < Y || y - m > y1) continue; const n = 22, ring = (R, dx) => { g.beginPath(); for (let i = 0; i <= n; i++) { const a = i / n * 6.2832, q = R * (.78 + .34 * (i % 2) * H(i, x | 0)); g.lineTo((x + dx + Math.cos(a) * q - X) * k, (y + dx * 1.2 + Math.sin(a) * q - Y) * k); } g.closePath(); };
-        ring(r * 1.9, 1.6); g.fillStyle = 'rgba(35,34,30,.3)'; g.fill(); ring(r * 1.8, 0); g.fillStyle = '#7d5f41'; g.fill(); g.beginPath(); g.arc((x - X) * k, (y - Y) * k, r * k, 0, 7); g.fillStyle = '#a07c54'; g.fill(); g.strokeStyle = '#5c442f'; g.lineWidth = Math.max(.6, k * .25); g.stroke(); if (k > 1.5) { g.strokeStyle = 'rgba(84,58,38,.5)'; for (let i = 1; i < 4; i++) { g.beginPath(); g.arc((x - X) * k + .1 * i * r * k, (y - Y) * k, r * k * i / 4.3, 0, 7); g.stroke(); } } }
+      // props: roots that hang from the boughs, reach the ground and hold them up. Each is a bundle of its own stems, with feet, moss and ferns; never a sawn-off disc
+      for (const [x, y, r] of T.pill) {
+        const m = r * 5; if (x + m < X || x - m > x1 || y + m < Y || y - m > y1) continue; const s = x | 0, h = i => H(i, s), at = (a, d) => [(x + Math.cos(a) * d - X) * k, (y + Math.sin(a) * d - Y) * k], dot = (a, d, q, c, o) => { const p = at(a, d); g.fillStyle = c; g.beginPath(); g.ellipse(p[0] + (o || 0) * k, p[1] + (o || 0) * k * 1.2, q * k, q * k * (.82 + .3 * h(9)), a, 0, 7); g.fill(); };
+        const N = 5 + Math.floor(h(1) * 5), F = 6 + Math.floor(h(2) * 5), t0 = h(3) * 6.28;
+        g.lineCap = g.lineJoin = 'round';                                              // feet: roots that wander off over the ground and thin out
+        for (const sh of [1, 0]) for (let i = 0; i < F; i++) {
+          let a = t0 + (i + .7 * h(i + 20)) / F * 6.2832, d = r * .6, q = at(a, d), w = r * (.42 + .2 * h(i + 40)); const n = 5 + Math.floor(h(i + 30) * 4), o = sh ? 1.3 * k : 0, c = i % 2 ? '#846545' : '#7a5c3f'; let px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
+          for (let j = 0; j < n; j++) { a += (H(i * 11 + j, s + 3) - .5) * .95; const L = r * (.34 + .1 * h(j + 50)), nx = px + Math.cos(a) * L, ny = py + Math.sin(a) * L; g.beginPath(); g.moveTo((px - X) * k + o, (py - Y) * k + o * 1.2); g.lineTo((nx - X) * k + o, (ny - Y) * k + o * 1.2); g.lineWidth = Math.max(.7, w * (1 - j / n * .8) * k); g.strokeStyle = sh ? 'rgba(35,34,30,.2)' : c; g.stroke(); if (!sh && k > 1.5) { g.lineWidth = Math.max(.5, w * .16 * (1 - j / n) * k); g.strokeStyle = 'rgba(206,170,124,.5)'; g.stroke(); } px = nx; py = ny; }
+        }
+        dot(0, 0, r * 1.12, 'rgba(35,34,30,.3)', 1.6); dot(0, 0, r * 1.1, '#6a4f37');
+        for (let i = 0; i < N; i++) { const a = t0 + i / N * 6.2832 + h(i + 60) * .5, d = r * (.5 + .2 * h(i + 70)), q = r * (.36 + .2 * h(i + 80)); dot(a, d, q, '#5a432f', .35); dot(a, d, q * .92, ['#94724c', '#8a6a48', '#a07c54'][i % 3]); if (k > 1.2) { const p = at(a, d); g.strokeStyle = 'rgba(206,170,124,.7)'; g.lineWidth = Math.max(.6, k * .22); g.beginPath(); g.arc(p[0], p[1], q * .62 * k, 3.3, 5); g.stroke(); g.strokeStyle = 'rgba(66,46,32,.55)'; g.beginPath(); g.arc(p[0], p[1], q * .7 * k, .3, 1.9); g.stroke(); } }
+        dot(t0, r * .1, r * .42, '#a98459'); if (k > .8) for (let i = 0; i < 9 + h(4) * 8; i++) dot(h(i + 100) * 6.28, r * (.3 + 1.2 * h(i + 120)), r * (.08 + .13 * h(i + 140)), ['rgba(112,150,82,.85)', 'rgba(140,172,96,.8)', 'rgba(84,124,72,.85)'][i % 3]);
+        if (k > 1.5 && h(5) > .45) { const a = h(6) * 6.28, p = at(a, r * 1.5); g.strokeStyle = '#7fae5c'; g.lineWidth = .35 * k; for (let i = 0; i < 9; i++) { const b = i / 9 * 6.28 + h(7); g.beginPath(); g.moveTo(p[0], p[1]); g.quadraticCurveTo(p[0] + Math.cos(b) * k * 1.4, p[1] + Math.sin(b) * k * 1.4, p[0] + Math.cos(b + .3) * k * 2.2, p[1] + Math.sin(b + .3) * k * 2.2); g.stroke(); } }
+      }
       if (T.x + 80 > X && T.x - 80 < x1 && T.y + 80 > Y && T.y - 80 < y1) trunk(g, k, X, Y);
     }
     const A = clear(k); layer.width = layer.height = px; const c = layer.getContext('2d'); c.beginPath(); for (let i = 0; i < T.out.length; i += 2) c.lineTo((T.x + (T.out[i] - T.x) * .9 - X) * k, (T.y + (T.out[i + 1] - T.y) * .9 - Y) * k); c.closePath(); if (k < .75) { c.fillStyle = '#2f5b3c'; c.fill(); }

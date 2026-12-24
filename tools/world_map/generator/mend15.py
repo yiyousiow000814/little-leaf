@@ -26,18 +26,21 @@ for l in LN:
     l['l']=LineString(c)
 # ---- sandbars: each its own shape, long and thin along the current; two out of three small ones go, only those at the mouth of a stream stay
 sb=[a for a in AR if a['k']=='sandbar' and a['g'].area<330];mo=[Point(l['l'].coords[e]) for l in LN if l['k'] in('brook','stream') for e in(0,-1)]+[Point(q) for r in W['rivers'] for q in []];MT=STRtree(mo);rn=random.Random(77);ALLG=STRtree([a['g'] for a in AR if a['k'] in('pier','quay','mole','deck','boardwalk','riprap','slab','seagrass')]);drop=set();S0=[]
-bd=LAND.boundary
+bd=LAND.boundary;import shapely.affinity;_PQ=STRtree([a['g'] for a in AR if a['k'] in('pier','quay','mole')])
 for a in sorted(sb,key=lambda a:(round(a['g'].centroid.x),round(a['g'].centroid.y))):
     c=a['g'].centroid;j=MT.query_nearest(c,return_distance=True);m=mo[int(j[0][0])];dm=float(j[1][0]);q=bd.interpolate(bd.project(c));ds=q.distance(c)
     if dm>95 or any(o.distance(c)<900 for o in S0): drop.add(id(a));NT['sandbars taken away']+=1;continue
     t=math.atan2(c.y-q.y,c.x-q.x)+math.pi/2 if ds>1 else 0;ok=0
     for _ in range(14):
-        L=rn.uniform(13,34);w=rn.uniform(2.2,5.2);bend=rn.uniform(-.5,.5);tail=rn.uniform(.35,.8);ph=[rn.uniform(0,6.3) for _ in range(3)];up=[];dn=[]
+        _kd=(len(S0)+_//5)%4;L=(rn.uniform(24,38),rn.uniform(9,15),rn.uniform(16,24),rn.uniform(12,20))[_kd];w=(rn.uniform(2.,3.4),rn.uniform(5,8),rn.uniform(3.4,5),rn.uniform(3,6))[_kd];bend=(rn.uniform(-.25,.25),rn.uniform(-.2,.2),rn.choice((-1,1))*rn.uniform(.8,1.3),rn.uniform(-.5,.5))[_kd];tail=rn.uniform(.35,.8);ph=[rn.uniform(0,6.3) for _ in range(3)];up=[];dn=[]
         for i in range(15):
             u=i/14*2-1;y=bend*L*.35*(u*u-.4);h=w*max(0,1-abs(u)**1.7)**.7*(1 if u<0 else 1-(1-tail)*u)*(1+.16*math.sin(u*5+ph[0])+.1*math.sin(u*11+ph[1]));k=.16*math.sin(u*7+ph[2])*w;up.append((u*L,y+h+k));dn.append((u*L,y-h*.8+k))
         C=(c.x+math.cos(t-math.pi/2)*rn.uniform(0,10),c.y+math.sin(t-math.pi/2)*rn.uniform(0,10));s=rn.choice((-1,1));tt=t+rn.uniform(-.25,.25)
-        f=lambda p:(C[0]+math.cos(tt)*p[0]*s-math.sin(tt)*p[1],C[1]+math.sin(tt)*p[0]*s+math.cos(tt)*p[1]);g=Polygon([f(p) for p in up+dn[::-1]]).buffer(0).buffer(.5)
-        if g.is_empty or g.geom_type!='Polygon' or LAND.distance(g)<2.5 or len(ALLG.query(g.buffer(3),predicate='intersects')): continue
+        f=lambda p:(C[0]+math.cos(tt)*p[0]*s-math.sin(tt)*p[1],C[1]+math.sin(tt)*p[0]*s+math.cos(tt)*p[1]);g=Polygon([f(p) for p in up+dn[::-1]]).buffer(0).buffer(.5);g=max(getattr(g,'geoms',[g]),key=lambda u:u.area) if not g.is_empty else g
+        if _kd==1: g=__import__('shapely').affinity.rotate(g,rn.uniform(-40,40)).union(Point(f((L*.5,w*.7))).buffer(w*rn.uniform(.6,.95))).buffer(1.6).buffer(-1.2)
+        if _kd==3: g=g.union(__import__('shapely').affinity.scale(__import__('shapely').affinity.translate(g,math.cos(tt)*L*1.1+math.sin(tt)*w*2,math.sin(tt)*L*1.1-math.cos(tt)*w*2),.55,.55)).buffer(2.4).buffer(-2.)
+        g=max(getattr(g,'geoms',[g]),key=lambda u:u.area) if not g.is_empty else g
+        if g.is_empty or g.geom_type!='Polygon' or LAND.distance(g)<2.5 or len(ALLG.query(g.buffer(3),predicate='intersects')) or len(_PQ.query(g,predicate='dwithin',distance=75)): continue
         a['g']=g;ok=1;break
     if ok: S0.append(c);NT['sandbars with their own shape']+=1
     else: drop.add(id(a));NT['sandbars taken away']+=1

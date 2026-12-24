@@ -195,6 +195,7 @@ ET=STRtree([e['l'] for e in E]);BB=[b['g'] for b in BL];BT=STRtree(BB)
 CW=dict(hw=1.6,main=1,street=1,rural=1.1,lane=1,alley=1.1,ped=1,steps=1.3,ramp=3,path=1.6)
 _n0=len(N);_m0,_lb0=connected_components(csr_matrix((np.ones(len(E)),([e['a'] for e in E],[e['b'] for e in E])),shape=(_n0,_n0)),directed=False);_sz=np.bincount(_lb0,weights=None,minlength=_m0);_big=_sz[_lb0]>=60
 H=[];lone=[];bad=0;WHY=['','墙上的塔楼和角楼，里面没有人，不接水电','石像和小堂只供灯烛，不接水电','草棚和亭子四面通风，不接水电','堆柴放工具的小屋，不接水电','烧柴的窑，不接电','废墟','柱子上的粮仓和料仓，只接电','挂在树上的屋，点树脂灯，用树根泉','云上的屋用接来的云水，点星灯','牲口棚，要用水从农家提过来','离最近的管子太远，自己打井、挖三格池、装两块太阳能板','小岛自己接雨水，屋顶装太阳能板','雪山村庄烧柴点油灯，不拉电线','村里的井和三格池，每季抽一次','脏水进屋后的三格池，每季抽一次','屋子在海底管线到不了的地方','温室的水浇进土里，没有脏水要排','灯塔只接电，水和饭由守灯人从家里带']
+WHY.append('后院的小屋，水和灯从主屋接过来');import re as re9
 def needs(b):                                            # bits: 1 water, 2 sewer, 4 electricity; and the reason if something is left out
     k=b['k'];u=str(b.get('use') or '')+str(b.get('n') or '');A=b['g'].area
     if k in('canopy','arcade','footbridge','wheel'): return None
@@ -251,6 +252,7 @@ for i,b in enumerate(BL):
     sp=special(c.x,c.y)
     if sp: NONEED.append((i,c.x,c.y,0,8));continue
     if not nd[0]: NONEED.append((i,c.x,c.y,0,nd[1]));continue
+    if g.area<150 and re9.search('土仓|小书房|厕所|后巷|小屋',str(b.get('use') or '')) and not len(ET.query(g,predicate='dwithin',distance=40)): NONEED.append((i,c.x,c.y,0,len(WHY)-1));continue
     if hz(c.x,c.y)<=.05 or b['k']=='cloud': lone.append((i,c.x,c.y,nd));continue
     best=None
     js=ET.query(g,predicate='dwithin',distance=70)
@@ -533,6 +535,18 @@ def widen(key,T):
     print('pipe made as wide as the one above it',key,n9)
 put('w',Tw,Uw,dw,lambda i,p:(cold(p),cold(p)));put('s',Ts,Us,ds,lambda i,p:(Gs[i][0],Gs[i][1]) if i is not None and i in Gs else (2.2,2.2));put('r',Tr,Ur,dr,lambda i,p:Gr[i] if i is not None and i in Gr else (.6,.6) if 0 else (1.4,1.4));put('e',Te,Ue,ke,lambda i,p:(.8,.8))
 widen('s',Ts);widen('r',Tr)
+# the few pipes outside the tree of streets: where one would lead away from a wider pipe it runs the other way, or is made as wide
+for _k9 in 'sr':
+    for _ in range(6):
+        _i9=collections.defaultdict(int);_o9=collections.defaultdict(int);_n9=0
+        for k,r in REC.items():
+            if _k9 in r: v=r[_k9];a_,b_=(E[k]['a'],E[k]['b']) if not v[1] else (E[k]['b'],E[k]['a']);_o9[a_]=max(_o9[a_],v[0]);_i9[b_]=max(_i9[b_],v[0])
+        for k,r in REC.items():
+            if _k9 not in r: continue
+            v=r[_k9];a_,b_=(E[k]['a'],E[k]['b']) if not v[1] else (E[k]['b'],E[k]['a'])
+            if v[0]<_i9[a_] and _o9[a_]<_i9[a_]: v[0]=_i9[a_];_n9+=1
+        if not _n9: break
+        print('pipe out of the tree widened',_k9,_n9)
 # ---- one net for power and telephone on each island: the cables of neighbouring places are joined along the road, so that power and calls also come from the other side
 def join_net(key,limit=9000):
     par=list(range(len(N)))

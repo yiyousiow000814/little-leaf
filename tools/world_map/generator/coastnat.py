@@ -86,6 +86,14 @@ def _bank9(g):                                            # no notch and no step
                 if u<3.5 and v<3.5 and t>.6: _nb9+=1;continue      # the tip of a small step goes altogether
                 k=lambda w,l:(b[0]+(w[0]-b[0])*min(.42,8/l),b[1]+(w[1]-b[1])*min(.42,8/l));n+=[k(a,u),k(d,v)];_nb9+=1
             o=n
+            i=0                                          # a sideways step between two stretches that run the same way: the bank passes over it
+            while i<len(o) and len(o)>8:
+                m=len(o);a,b,d,e=o[i-1],o[i],o[(i+1)%m],o[(i+2)%m]
+                if .3<math.dist(b,d)<4.5 and math.dist(a,b)>5 and math.dist(d,e)>5 and _ec9.distance(Point(b))>=2:
+                    w1,w2,w3=(math.atan2(q[1]-p[1],q[0]-p[0]) for p,q in((a,b),(b,d),(d,e)))
+                    if abs(math.remainder(w1-w3,2*math.pi))<.3 and abs(math.remainder(w2-w1,2*math.pi))>.6:
+                        z=(i+1)%m;o[i]=((b[0]+d[0])/2,(b[1]+d[1])/2);o.pop(z);_nb9+=1;continue
+                i+=1
         return o
     for u in getattr(g,'geoms',[g]):
         if u.geom_type!='Polygon': continue

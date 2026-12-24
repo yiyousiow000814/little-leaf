@@ -222,6 +222,8 @@ from navspan import navspans;J['nav']=navspans(W,LAND);print('navigation opening
 if W.get('hwy'):
     from rampcut import cutramp;_h=dict(W['hwy'],ramps=[cutramp(r) for r in W['hwy']['ramps']]);_f1=lambda l:[round(v,2) for c in l.coords for v in c[:2]];_fl=lambda l:[round(v,1) for c in l.simplify(.12).coords for v in c];J['hwy']=dict(name='叶脉高速',l=_fl(_h['l']),seg=[[round(a),round(b),t] for a,b,t in _h['seg']],r=[dict(p=[round(v,2) for c in r['l'].coords for v in c[:2]],**({'f':_f1(r['f'].exterior),'fk':[_f1(z) for z in r['fk']],'fs':_f1(r['fs'])} if r.get('f') is not None else {}),n=r['n'],**({'j':r['jn'],'fd':round(r.get('fd',0),1)} if r.get('jn') else {}),**({'dl':_f1(r['dl']),'ol':_f1(r['ol'])} if r.get('dl') is not None else {}),i=int(bool(r.get('inn'))),o=r.get('over',0),**({'h':[round(float(v),2) for v in r['h']],'ns':r.get('ns',0),'n2':r.get('n2',0)} if r.get('h') else {}),**({'z':r['z']} if r.get('z') else {})) for r in _h['ramps']],bay=[[round(a),b] for a,b in _h['bay']],mo=[[round(a),round(b),c] for a,b,c in _h['mouth']],ex=[[e['名'],e['往'],e['s'],e['编号'],e['x'],e['y'],e['接的路']] for e in _h['ex']],br=[dict(n=b['名'],k=b['式'],t=b['t'],a=round(b['a']),b=round(b['b']),L=b['长']) for b in _h['br']],wall=[[round(a),round(b),s] for a,b,s in _h['wall']],z=_h['z'])
 J['pois']=[{**p,'x':round(p['x']),'y':round(p['y'])} for p in pois];J['labels']=[{**l,'x':round(l['x']),'y':round(l['y'])} for l in labels]
+for _x9,_y9,_r9 in((8912,3468,75),):                      # the mouth of a river into a lake has rounded banks
+    _k9=Point(_x9,_y9).buffer(_r9);_a9=unary_union([LAKES]+[g for g in RIVS if g.intersects(_k9)]).intersection(_k9.buffer(40));_v9=_a9.buffer(9).buffer(-18).buffer(9).intersection(_k9);_o9=_a9.intersection(_k9);print('river mouth rounded',round(_v9.symmetric_difference(_o9).area));LAKES=LAKES.difference(_o9.difference(_v9)).union(_v9.difference(_o9).buffer(.05));RIVS=[g.difference(_o9.difference(_v9)) if g.intersects(_k9) else g for g in RIVS]
 J['bt']=dict(skip=W['bt'].get('skip',[]),x=round(W['bt']['x'],1),y=round(W['bt']['y'],1),out=enc(W['bt']['out']),gaps=[[round(z) for z in q] for q in W['bt']['gaps']],pill=[[round(z,1) for z in q] for q in W['bt']['pill']]);J['land']=[r for r in penc(LAND)];J['lakes']=penc(LAKES);J['rivers']=[];J['fade']=[];J['cold']=[]
 def _mpoly(m,t):
     o=[]
@@ -242,7 +244,7 @@ def _riv(g):                                  # banks of ice, sand or grass: the
 for i,g in enumerate(RIVS):
     if i in _RK: [_riv(u) for u in _RK[i]]
     else: _riv(g)
-J['fade']=[dict(p=penc(s_['g'].buffer(0)),m=[round(v,1) for v in s_['m']],q=[round(v,1) for v in s_['q']],c=int(s_['k']=='canalw')) for s_ in SEAM]
+_cw22=unary_union([a['g'] for a in areas if a['k']=='canalw']).buffer(7);J['fade']=[dict(p=penc(s_['g'].buffer(0)),m=[round(v,1) for v in s_['m']],q=[round(v,1) for v in s_['q']],c=int(s_['k']=='canalw'),**(dict(w=penc(unary_union([u for u in getattr(s_['g'].buffer(0).intersection(_cw22).buffer(0),'geoms',[s_['g'].buffer(0).intersection(_cw22).buffer(0)]) if u.area>350]))) if s_['k']=='canalw' else {})) for s_ in SEAM]
 pickle.dump(dict(LAND=LAND,SEAM=SEAM,RIVS=RIVS),open('coast9.pkl','wb'))
 sh=ndi.gaussian_filter(H,1.5)[::2,::2];sh=np.where(SD[::2,::2]<-4,sh,np.nan);J['cont']=[];nv=0;J['rv']=[dict(n='小叶河',p=enc(LineString([q for i,q in enumerate(W['rivers'][0]) if i<len(W['rivers'][0])-1 and LineString(W['rivers'][0][:i+2]).length<LineString(W['rivers'][0]).length-430]).simplify(3).coords,1))]
 for lv in range(10,1050,10):

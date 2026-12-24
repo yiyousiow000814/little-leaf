@@ -6,7 +6,7 @@ import json,math,collections,pickle,numpy as np
 from rg import *;from walk import Walk;from towns import TL;from inter import IL
 from scipy.spatial import cKDTree
 WF,MODE=sys.argv[1],sys.argv[2];W=pickle.load(open(WF,'rb'));RG=Roads(W,4.1);WK=Walk(W);H=WK.H;n0=json.load(open('/tmp/h/net0.json'));hubs=json.load(open('/tmp/h/hubs.json'))['巴士总站'];HUB={q['名']:q for q in hubs}
-RG.hubs={(q['x'],q['y']) for q in hubs};ND={q[0]:q for q in n0['nodes']};NX=np.array([q[1:3] for q in n0['nodes']],float);_,hi=cKDTree(NX).query(H);REG=np.array([n0['nodes'][i][4] for i in hi]);VC={r:tuple(np.median(H[REG==r],axis=0)) for r in set(REG)};NK=cKDTree(NX)
+RG.hubs={(q['x'],q['y']) for q in hubs}|{tuple(q[1:3]) for q in n0['nodes'] if q[0] in('风沙站','盐田站')};ND={q[0]:q for q in n0['nodes']};NX=np.array([q[1:3] for q in n0['nodes']],float);_,hi=cKDTree(NX).query(H);REG=np.array([n0['nodes'][i][4] for i in hi]);VC={r:tuple(np.median(H[REG==r],axis=0)) for r in set(REG)};NK=cKDTree(NX)
 for l_ in W['labels']:                                   # the middle of a village is where its name stands, if the houses counted with it lie elsewhere
     if l_['t'] in VC and 250<np.hypot(l_['x']-VC[l_['t']][0],l_['y']-VC[l_['t']][1])<1500 and len(cKDTree(H).query_ball_point((l_['x'],l_['y']),200))>=8: print('middle moved',l_['t']);VC[l_['t']]=(l_['x'],l_['y'])
 reg=lambda p:n0['nodes'][NK.query(p)[1]][4]

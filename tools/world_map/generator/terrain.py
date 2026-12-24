@@ -300,7 +300,7 @@ G=np.where(sea,-depth,G).astype(np.float32)
 # ---------------------------------------------------------------- where a brook still climbs it has cut itself a small gorge; roads, tracks and houses keep their ground
 _keep=ndi.binary_dilation(rast([b['g'].buffer(4) for b in blds]+[r['l'].buffer(r['w']/2+3) for r in roads if r['c'] not in('ghost','path','trail')]+[r['l'].buffer(6) for r in rails])>0,iterations=1);_tz=np.full(G.shape,1e4,np.float32);_ng=0
 for l in lines:
-    if l['k'] not in('brook','stream') or l['l'].length<60: continue
+    if l['k'] not in('brook','stream','canal') or l['l'].length<60: continue
     s_,P_=pstep(l['l'],6.);g=samp(np.where(sea,0,G),P_);z=np.minimum.accumulate(g) if g[0]>=g[-1]-1 else np.minimum.accumulate(g[::-1])[::-1]
     if (g-z).max()<2.5: continue
     _ng+=1
