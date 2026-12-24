@@ -3,7 +3,7 @@ _fw=[u for a in areas if a['k']=='water' for u in getattr(a['g'],'geoms',[a['g']
 _ax_=_ax;FALL=[];_fz=[];_fc=[0,0];_fs=[]
 def _hf(x,y): i,j=min(HF.shape[0]-1,max(0,int(y/6))),min(HF.shape[1]-1,max(0,int(x/6)));return float(HF[max(0,i-1):i+2,max(0,j-1):j+2].min())
 def _cut(U,x,y,a,R):                                     # the two banks on a line across the current
-    n=(-math.sin(a),math.cos(a));s=U.intersection(LineString([(x-n[0]*R,y-n[1]*R),(x+n[0]*R,y+n[1]*R)]));s=[u for u in getattr(s,'geoms',[s]) if u.geom_type=='LineString']
+    n=(-math.sin(a),math.cos(a));s=U.intersection(LineString([(x-n[0]*R,y-n[1]*R),(x+n[0]*R,y+n[1]*R)]));s=[u for u in getattr(s,'geoms',[s]) if u.geom_type=='LineString' and len(u.coords)>1]
     if not s: return None
     s=min(s,key=lambda u:u.distance(Point(x,y)));p,q=s.coords[0],s.coords[-1];return (p,q) if (q[0]-p[0])*n[0]+(q[1]-p[1])*n[1]>0 else (q,p)
 _rw19=STRtree([r['l'].buffer(r['w']/2) for r in roads if r['c']!='ghost']+[b['g'] for b in blds]);_mid=lambda c:((c[0][0]+c[1][0])/2,(c[0][1]+c[1][1])/2)

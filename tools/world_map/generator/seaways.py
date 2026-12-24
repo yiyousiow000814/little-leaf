@@ -81,7 +81,13 @@ for (k,n),(a,b) in sorted(_ends.items(),key=lambda t:-_old[t[0]].length):
     d=l
     for o in _acc:
         if o[0]==k: d=d.difference(o[1].buffer(4))
-    LN+=[dict(k=k,l=u,n=n) for u in getattr(d,'geoms',[d]) if u.geom_type=='LineString' and u.length>40];_acc.append((k,l))
+    def _touch(u):                                       # a route that joins another one runs right up to it
+        c=list(u.coords)
+        for e in(0,-1):
+            p=Point(c[e]);z=[o[1] for o in _acc if o[0]==k and o[1].distance(p)<6]
+            if z and p.distance(Point(l.coords[0]))>1 and p.distance(Point(l.coords[-1]))>1: o=min(z,key=lambda g:g.distance(p));q=o.interpolate(o.project(p));c=[(q.x,q.y)]+c if e==0 else c+[(q.x,q.y)]
+        return LineString(c)
+    LN+=[dict(k=k,l=_touch(u),n=n) for u in getattr(d,'geoms',[d]) if u.geom_type=='LineString' and u.length>40];_acc.append((k,l))
     if n in _ci: r=_ci[n];r['公里']=round(l.length/1000,1);r['线']=[[round(x),round(y)] for x,y in l.simplify(3).coords];r['穿过']=[s[4] for s in SHWAY if l.distance(Point(s[:2]))<130]
     if n in _ci and '海边' in(_ci[n]['从'],_ci[n]['到']): r['说明2']='停在海边小镇防波堤里的小货码头。'
 json.dump({'说明':'货轮只走货运航线。大船的水面以上高度是 24 米，海上铁路桥在三处留了 28 米净空，只能从那里穿过。','航线':list(_ci.values())},open('/tmp/h/cargo2.json','w'),ensure_ascii=False,indent=1)

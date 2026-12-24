@@ -127,6 +127,34 @@ for r in _car:                                           # nobody walks more tha
         for i in range(n_):
             s_=a_+(b_-a_)*(i+1)/(n_+1);q=l.interpolate(s_)
             if len(_xt.query(q,predicate='dwithin',distance=26))>=2: zebra(r,s_,'长街中段',1,42) or zebra(r,s_-9,'长街中段',-1,42)
+# two zebras that lead from the same pavement to the same pavement, close to each other, do the same thing: one of them goes. With a side street between them they lead to different corners and both stay
+_rank={'学校门口':0,'车站门口':1,'巴士站':2,'店和医院门口':3,'路口':4,'公园门口':5,'广场边':6,'码头边':6,'停车场出口':7,'步道过马路':5,'长街中段':8};_n3=[(p,mx) for p,mx,ks in NDC if len(arms(p,ks,mx))+sum(min(RN[k]['l'].project(p),RN[k]['l'].length-RN[k]['l'].project(p))<=26 for k in ks)>=3];_n3t=STRtree([p for p,_ in _n3])
+for r in W.pop('ringz',[]):                              # where a pavement ends at a roundabout one crosses to the other side of the road
+    for z in W['rbt']:
+        C_=Point(z['x'],z['y'])
+        for e in(0,-1):
+            if abs(C_.distance(Point(r['l'].coords[e]))-z['半径'])<4 and r['l'].length>40: zebra(r,15 if e==0 else r['l'].length-15,'人行道到圆环为止',step=2)
+_go=set();_xp=[Point(z['x'],z['y']) for z in XREC];_xpt=STRtree(_xp)
+def _dirz(p):
+    j=_crt.query_nearest(p,max_distance=3)
+    if not len(j): return None
+    r=_car[int(j[0])];return r,r['l'].project(p),dirat(r['l'],r['l'].project(p))
+_dz=[_dirz(p) for p in _xp]
+for i in sorted(range(len(XREC)),key=lambda i:_rank.get(XREC[i]['为什么'],5)):
+    if i in _go or _dz[i] is None: continue
+    for j in _xpt.query(_xp[i],predicate='dwithin',distance=60):
+        if j==i or j in _go or _dz[j] is None or _rank.get(XREC[j]['为什么'],5)<_rank.get(XREC[i]['为什么'],5): continue
+        r,s,t=_dz[i];q,u,v=_dz[j]
+        if q is not r and not(r.get('n') and r.get('n')==q.get('n')): continue
+        if q is r: way=substring(r['l'],min(s,u),max(s,u))
+        else:
+            if abs(math.sin(t-v))>.5: continue
+            way=LineString([_xp[i],_xp[j]])
+        if way.length>64 or any(_n3[k][0].distance(way)<_n3[k][1]/2+1 and min(_n3[k][0].distance(_xp[i]),_n3[k][0].distance(_xp[j]))>2 and way.project(_n3[k][0]) not in(0,way.length) for k in _n3t.query(way,predicate='dwithin',distance=9)): continue
+        _go.add(int(j));NT['second zebra to the same pavement taken out']+=1
+if _go:
+    _k=lambda p:int(_xpt.query_nearest(Point(p[1],p[2]))[0]);CX[:]=[p for p in CX if not((p[0].startswith('zeb') or p[0] in('tactile','refuge')) and _k(p) in _go and math.dist(p[1:3],(XREC[_k(p)]['x'],XREC[_k(p)]['y']))<XREC[_k(p)]['宽']/2+5)]
+    print('zebras to the same place taken out',len(_go),[(XREC[i]['路'],XREC[i]['x'],XREC[i]['y'],XREC[i]['为什么']) for i in sorted(_go)][:60]);XREC[:]=[z for i,z in enumerate(XREC) if i not in _go]
 for z_ in XREC:                                          # at schools the road rises to the height of the pavement; on busy wide streets there is a light
     if z_['为什么']=='学校门口': z_['抬高']=True;NT['raised crossing at a school']+=1
 for i_ in range(len(CX)):

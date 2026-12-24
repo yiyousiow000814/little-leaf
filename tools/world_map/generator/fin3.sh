@@ -1,1 +1,1 @@
-cd /tmp/h; : > e.log; rm -f chain.done fin.done; python3 export.py > e.log 2>&1; echo END2 >> e.log; bash chain.sh; python3 pack.py > pack.log; echo OK > fin.done
+cd /tmp/h; rm -f chain.done fin.done; python3 export.py > e.log 2>&1; echo END2 >> e.log; bash chain.sh; python3 under.py > un.log 2>&1; python3 ugdata.py >> un.log 2>&1; node sz.js > sz.log 2>&1; python3 things.py > th.log 2>&1; python3 pack.py > pack.log; echo OK > fin.done

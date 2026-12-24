@@ -95,14 +95,15 @@
     taken = []; hits = []; const k = view.k, small = vw < 520;
     if (!$('list').hidden || true) { const r = $('top').getBoundingClientRect(); taken.push([r.left, r.top, r.right, r.bottom]); }
     { const r = $('info').getBoundingClientRect(); taken.push([r.left, r.top, r.right, r.bottom]); const z = document.querySelector('.zoom').getBoundingClientRect(); taken.push([z.left, z.top, z.right, z.bottom]); }
-    for (const id of ['hp', 'up', 'sec']) if (!$(id).hidden) { const r = $(id).getBoundingClientRect(); taken.push([r.left, r.top, r.right, r.bottom]); }
+    for (const id of ['hp', 'up', 'tp', 'sec']) if (!$(id).hidden) { const r = $(id).getBoundingClientRect(); taken.push([r.left, r.top, r.right, r.bottom]); }
     Transit.under(g, view, sx, sy, vw, vh);
     Heights.over(g, sx, sy, vw, vh, text, places, hits, taken);
     const L = c => World.labels.filter(l => l.c === c);
-    if (k < .5) for (const l of L('town')) text(l.t, sx(l.x), sy(l.y - 640), small ? 19 : 24, { c: '#1f5a34', w: 700, hw: 6, force: true });
-    if (k < .5) for (const l of L('place')) text(l.t, sx(l.x), sy(l.y - (l.r || 350)) - (k > .1 ? 12 : 0), small ? 14 : k < .07 ? 16 : 19, { c: '#2b221a', w: 700, hw: 5, force: k > .035 });
+    if (Transit.on) Transit.paint(g, view, sx, sy, vw, vh, hits, text, taken);
+    if (k < .5) for (const l of L('town')) text(l.t, sx(l.x), sy(l.y - 640), small ? 19 : 24, { c: '#1f5a34', w: 700, hw: 6, force: !Transit.on });
+    if (k < .5) for (const l of L('place')) text(l.t, sx(l.x), sy(l.y - (l.r || 350)) - (k > .1 ? 12 : 0), small ? 14 : k < .07 ? 16 : 19, { c: '#2b221a', w: 700, hw: 5, force: k > .035 && !Transit.on });
     const lit = [], names = [];
-    for (const p of World.pois) {
+    if (!Transit.on) for (const p of World.pois) {
       if (p.n === '忘归谷' && k > .9) continue;
       const at = p.alone ? .075 : p.lv === 3 ? .11 : p.lv === 2 ? .5 : p.lv === 0 ? 4.2 : 1.15; if (k < at) continue; const x = sx(p.x), y = sy(p.y) - (LIFT[p.i] && k > 2.5 ? Math.min(46, k * LIFT[p.i]) + 30 : 0); if (x < -20 || y < -20 || x > vw + 20 || y > vh + 20) continue; lit.push([p, x, y, at]);
     }
@@ -112,10 +113,10 @@
     for (const [p, x, y, r] of names) { const s = p.lv === 3 ? 15 : p.lv === 2 ? 13.5 : 12.5; text(p.n, x, y + r + s * .72 + 3, s, { c: p.i === 'cafe' ? '#1f6a3c' : '#3a2f26' }) || text(p.n, x, y - r - s * .72 - 3, s, {}); }
     if (k > .07 && k < 1.6) for (const l of L('ham')) { if (k < .3) { g.fillStyle = '#5a4630'; g.beginPath(); g.arc(sx(l.x), sy(l.y), 3.4, 0, 7); g.fill(); g.strokeStyle = '#fffaf0'; g.lineWidth = 1.6; g.stroke(); } text(l.t, sx(l.x), sy(l.y - 95) - 10, small ? 12.5 : 13.5, { hw: 4 }); }
     if (k > .32 && k < 3) for (const l of L('isle')) if (k < 1.15 || !World.pois.some(p => p.n === l.t)) text(l.t, sx(l.x), sy(l.y), 13, { c: '#5a4630', op: .9, sp: 2, hw: 4 });
-    if (Transit) Transit.paint(g, view, sx, sy, vw, vh, hits, text, taken);
-    if (k > .75) streets();
+    if (!Transit.on) Transit.paint(g, view, sx, sy, vw, vh, hits, text, taken);
+    if (k > (Transit.on ? 1.3 : .75)) streets();
     if (k > .8 && k < 5) for (const l of L('dist')) text(l.t, sx(l.x), sy(l.y), 17, { c: '#5a4630', op: .78, sp: 5, w: 600, hw: 4 });
-    if (k > .16 && k <= .75) streets();
+    if (!Transit.on && k > .16 && k <= .75) streets();
     if (k > 1.1) for (const l of L('part')) if (k >= (l.z || 4.4) && k < 40) { const x = sx(l.x), y = sy(l.y); if (x > -60 && y > -20 && x < vw + 60 && y < vh + 20) text(l.t, x, y, 11.5, { c: '#57442f', w: 600, hw: 3 }); }
     if (k > .06 && k < 1.6) for (const l of L('water')) text(l.t, sx(l.x), sy(l.y), 13.5, { c: COL.water, halo: '#3f86a0', hw: 3, sp: 2 });
     if (k >= .3 && k < 1.1) for (const l of L('land')) text(l.t, sx(l.x), sy(l.y), 15, { c: COL.land, op: .85, sp: 3, hw: 4 });
@@ -128,12 +129,12 @@
   }
   function foot() {
     const opts = [2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000]; let m = opts[0]; for (const o of opts) if (o * view.k <= 110) m = o; $('bar').style.width = Math.max(18, m * view.k) + 'px'; $('barT').textContent = m >= 1000 ? m / 1000 + ' 公里' : m + ' 米';
-    let best = null; if (view.k > .3) for (const p of places) { const d = Math.hypot(p.x - view.x, p.y - view.y); if (d < p.R && (!best || d / p.R < best[0])) best = [d / p.R, p.t]; } $('where').textContent = best ? best[1] : ''; $('face').hidden = !(view.k > 1.1 && Math.abs(view.x - Valley.X) < 300 && Math.abs(view.y - Valley.Y) < 230 && !Heights.on && !Under.on);
+    let best = null; if (view.k > .3) for (const p of places) { const d = Math.hypot(p.x - view.x, p.y - view.y); if (d < p.R && (!best || d / p.R < best[0])) best = [d / p.R, p.t]; } $('where').textContent = best ? best[1] : ''; $('face').hidden = !(view.k > 1.1 && Math.abs(view.x - Valley.X) < 300 && Math.abs(view.y - Valley.Y) < 230 && !Heights.on && !Under.on && !Transit.on);
   }
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function frame(now) {
     if (ready && anim) { const t = Math.min(1, (now - anim.t0) / anim.d), e = t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; anim.f(e); if (t === 1) anim = null; clamp(); dirty = true; }
-    if (ready && dirty) { dirty = false; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; drawTiles(); const st = !Heights.on && !Under.on && Valley.storm(g, view.k, sx, sy, vw, vh, still ? 0 : now); Heights.under(g, view, vw, vh); Under.under(g, view, vw, vh); drawLabels(); foot(); if (st && !still) setTimeout(() => { dirty = true; }, 90); }
+    if (ready && dirty) { dirty = false; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; drawTiles(); const st = !Heights.on && !Under.on && !Transit.on && Valley.storm(g, view.k, sx, sy, vw, vh, still ? 0 : now); Heights.under(g, view, vw, vh); Under.under(g, view, vw, vh); drawLabels(); foot(); if (st && !still) setTimeout(() => { dirty = true; }, 90); }
     requestAnimationFrame(frame);
   }
 
@@ -173,15 +174,15 @@
   function card(t, lines, x, y) { const c = $('card'); c.replaceChildren(); const b = document.createElement('b'); b.textContent = t; c.append(b); for (const l of lines) if (l) { const s = document.createElement('span'); s.textContent = l; c.append(s); } const q = document.createElement('button'); q.type = 'button'; q.textContent = '×'; q.setAttribute('aria-label', '关闭'); q.onclick = () => { c.hidden = true; picked = null; dirty = true; }; c.append(q); c.hidden = false; picked = { x, y }; dirty = true; }
   const bCard = b => { const a = b.addr ? `${b.addr[0]} ${b.addr[1]} 号` : ''; card(b.name || a || KIND[b.kind] || '房子', [near(b.x, b.y), b.name ? a : '', b.use || (b.name || a ? KIND[b.kind] || '' : ''), b.who ? '住户：' + b.who.join('、') : ''], b.x, b.y); };
   const pCard = p => { const b = World.i_blds.query(p.x - 1, p.y - 1, p.x + 1, p.y + 1).find(b => b.addr && inside(b, p.x, p.y)); card(p.n, [near(p.x, p.y), p.d, b && b.who ? '住户：' + b.who.join('、') : ''], p.x, p.y); const i = Transit.find(p.n); if (i !== undefined) more(i); };
-  const more = i => { const q = document.createElement('p'), a = document.createElement('a'); a.href = '#'; a.textContent = '看班次和换乘'; a.onclick = e => { e.preventDefault(); Transit.stopAt(i); }; q.append(a); $('card').append(q); };
-  const sCard = h => { card(Transit.nodes()[h.stop][0], Transit.brief(h.stop), h.x, h.y); more(h.stop); };
+  const more = i => { const q = document.createElement('p'), a = document.createElement('a'); a.href = '#'; a.textContent = '看班次和换乘'; a.onclick = e => { e.preventDefault(); Transit.stopAt(i); }; q.append(a); $('card').append(Transit.stopChips(i), q); };
+  const sCard = h => { card(Transit.nodes()[h.stop][0], [Transit.brief(h.stop)[0].split(' · ')[0]], h.x, h.y); more(h.stop); };
   function tap(px, py) {
-    let b = null; for (const h of hits) { const d = Math.hypot(h[0] - px, h[1] - py); if (d < h[2] && (!b || d < b[0])) b = [d, h[3]]; } if (Heights.on && Heights.tap(wx(px), wy(py), view.k, b && b[1])) return; if (Under.on && Under.tap(wx(px), wy(py), view.k, b && b[1])) return; if (b) return b[1].stop !== undefined ? sCard(b[1]) : pCard(b[1]);
+    let b = null; for (const h of hits) { const d = Math.hypot(h[0] - px, h[1] - py); if (d < h[2] && (!b || d < b[0])) b = [d, h[3]]; } if (Heights.on && Heights.tap(wx(px), wy(py), view.k, b && b[1])) return; if (Under.on && Under.tap(wx(px), wy(py), view.k, b && b[1])) return; if (Transit.on && Transit.tapLine(px, py, b && b[1])) return; if (b) return b[1].stop !== undefined ? sCard(b[1]) : pCard(b[1]);
     { const v = Highway.tap(wx(px), wy(py), view.k); if (v) return card(v.n, v.l, v.x, v.y); }
     { const v = Valley.tap(wx(px), wy(py), view.k); if (v) { card(v.n, v.l, v.x, v.y); if (v.pic) { const c = v.pic(); c.setAttribute('role', 'img'); c.setAttribute('aria-label', '从正面看的万名碑，刻满看不懂的名字'); $('card').insertBefore(c, $('card').lastChild); } return; } }
     if (view.k > 2.4) { const t = thingAt(wx(px), wy(py)); if (t) return card(t.t[0], [near(t.p.x, t.p.y), t.t[1]], t.p.x, t.p.y); }
     if (view.k > .9) { const x = wx(px), y = wy(py), f = World.i_blds.query(x - 1, y - 1, x + 1, y + 1).find(b => inside(b, x, y)); if (f) return bCard(f); }
-    if (view.k < 3) { let b = null; const m = 8 / view.k, X_ = wx(px), Y_ = wy(py), R_ = []; for (const s of World.sea) { if (X_ < s.b[0] - m || X_ > s.b[2] + m || Y_ < s.b[1] - m || Y_ > s.b[3] + m) continue; for (let i = 0; i + 3 < s.p.length; i += 2) { const dx = s.p[i + 2] - s.p[i], dy = s.p[i + 3] - s.p[i + 1], f = Math.max(0, Math.min(1, ((X_ - s.p[i]) * dx + (Y_ - s.p[i + 1]) * dy) / (dx * dx + dy * dy || 1))); if (Math.hypot(s.p[i] + dx * f - X_, s.p[i + 1] + dy * f - Y_) < m) { R_.push(s); break; } } } if (R_.length === 1) { b = R_[0]; return card(b.n, b.k === 'cargo' ? ['货船走的航线（黑色虚线）', ...b.t] : ['渡轮走的航线（白色点线）', '在左上角的「交通」里看班次'], X_, Y_); } if (R_.length) return card('航线', R_.map(s => s.n + (s.k === 'cargo' ? '（货船）' + s.t[0] : '（渡轮）')), X_, Y_); }
+    if (view.k < 3) { let b = null; const m = 8 / view.k, X_ = wx(px), Y_ = wy(py), R_ = []; for (const s of World.sea) { if (X_ < s.b[0] - m || X_ > s.b[2] + m || Y_ < s.b[1] - m || Y_ > s.b[3] + m) continue; for (let i = 0; i + 3 < s.p.length; i += 2) { const dx = s.p[i + 2] - s.p[i], dy = s.p[i + 3] - s.p[i + 1], f = Math.max(0, Math.min(1, ((X_ - s.p[i]) * dx + (Y_ - s.p[i + 1]) * dy) / (dx * dx + dy * dy || 1))); if (Math.hypot(s.p[i] + dx * f - X_, s.p[i + 1] + dy * f - Y_) < m) { R_.push(s); break; } } } if (R_.length === 1) { b = R_[0]; return card(b.n, b.k === 'cargo' ? ['货船走的航线（黑色虚线）', ...b.t] : ['渡轮走的航线（白色点线）', '按左上角的「交通」，点这条线看班次'], X_, Y_); } if (R_.length) return card('航线', R_.map(s => s.n + (s.k === 'cargo' ? '（货船）' + s.t[0] : '（渡轮）')), X_, Y_); }
     const land = landAt(wx(px), wy(py)); if (land) return card(land[0], [near(wx(px), wy(py)), land[1]], wx(px), wy(py));
     $('card').hidden = true; picked = null; dirty = true;
   }
@@ -212,14 +213,14 @@
   const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
   Promise.all([fetch('world.json').then(r => r.json()), fetch('net.json').then(r => r.json()), img('height.png'), img('veg.png'), img('land.jpg'), img('sea.jpg'), img('valley.webp'), img('valley_dusk.webp'), img('valley_light.webp')]).then(([J, net, h, v, l, s, vf, vd, vl]) => {
     Valley.init(vf, vd, vl); face();
-    { const c = Ground.init(h, v); Wild.init(c.cls, c.VW, c.VH); } Paint.setImages(l, s); World.load(J); BigTree.init(World.bt); Highway.init(J.hwy);
+    { const c = Ground.init(h, v); Wild.init(c.cls, c.VW, c.VH); } Paint.setImages(l, s); World.load(J); BigTree.init(World.bt); Highway.init(J.hwy); Marks.init(J.marks);
     for (const p of World.pois) if (p.i === 'bin') { p.lv = 0; p.set = 1; }
     for (const p of World.pois) p.alone = !p.set && !World.labels.some(l => l.c === 'ham' && Math.hypot(l.x - p.x, l.y - p.y) < 260) && !World.pois.some(q => q !== p && Math.abs(q.x - p.x) < 420 && Math.abs(q.y - p.y) < 420) ? 1 : 0;
     places = World.labels.filter(l => l.c === 'town' || l.c === 'place' || l.c === 'ham').map(l => ({ t: l.t, x: l.x, y: l.y, big: l.c !== 'ham', R: l.c === 'town' ? 900 : l.c === 'place' ? (l.r2 || 450) : 210 })).sort((a, b) => b.big - a.big);
     Heights.init(h, { view, card, inside, near, fly, redraw: () => { dirty = true; } });
     Under.init({ card, inside, redraw: () => { dirty = true; } });
     const ti = places.findIndex(p => p.t === '小叶镇'); places.unshift(...places.splice(ti, 1)); buildIndex();
-    Transit.init(net, { fly, redraw: () => { dirty = true; }, fit: (x0, y0, x1, y1) => { const w = Math.max(300, x1 - x0), q = Math.max(300, y1 - y0), top = 130, k = Math.min(vw / w, (vh - top - 90) / q) * .84; fly((x0 + x1) / 2, (y0 + y1) / 2 - 20 / k, Math.min(3, k)); }, places: () => [...places.map(p => ({ n: p.t, x: p.x, y: p.y })), ...World.pois.map(p => ({ n: p.n, x: p.x, y: p.y }))] }); $('trClear').onclick = Transit.clear;
+    Transit.init(net, { fly, k: () => view.k, card: (t, l) => { card(t, l, 0, 0); picked = null; }, stop: i => { const n = Transit.nodes()[i]; sCard({ stop: i, x: n[1], y: n[2] }); }, redraw: () => { dirty = true; }, fit: (x0, y0, x1, y1) => { const w = Math.max(300, x1 - x0), q = Math.max(300, y1 - y0), top = 130, k = Math.min(vw / w, (vh - top - 90) / q) * .84; fly((x0 + x1) / 2, (y0 + y1) / 2 - 20 / k, Math.min(3, k)); }, places: () => [...places.map(p => ({ n: p.t, x: p.x, y: p.y })), ...World.pois.map(p => ({ n: p.n, x: p.x, y: p.y }))] }); $('trClear').onclick = Transit.clear;
     Transit.nodes().forEach((n, i) => { if (!World.pois.some(p => p.n === n[0])) index.push({ t: n[0], s: '站', go: () => { fly(n[1], n[2], 2.6); sCard({ stop: i, x: n[1], y: n[2] }); } }); });
     resize(); view.k = vw / vh < 1 ? vh / H * .8 : fitK(); const m = /at=([\d.]+),([\d.]+),([\d.]+)/.exec(location.hash + location.search); if (m) { view.x = +m[1]; view.y = +m[2]; view.k = +m[3]; } clamp();
     for (let i = 0; i < 2; i++) make(-5, i, 0);

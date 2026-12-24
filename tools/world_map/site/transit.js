@@ -16,7 +16,7 @@ const Transit = (() => {
   function init(net, a) {
     N = net; api = a; N.nodes.forEach((n, i) => { at.push([]); idx.set(n[0], i); W.push([]); });
     N.lines.forEach(l => { for (const i of new Set(l.s)) at[i].push(l); }); for (const [x, y, d, m] of N.walk) { W[x].push([y, d, m]); W[y].push([x, d, m]); }
-    const b = $('#transit'); b.onclick = () => open(built.tab || 'go'); $('#trX').onclick = close; for (const t of document.querySelectorAll('#trTabs button')) t.onclick = () => tab(t.dataset.t);
+    $('#transit').onclick = () => set(!on); $('#tX').onclick = () => set(false); $('#tGo').onclick = () => open('go'); $('#tAll').onclick = () => open('all'); $('#tRail').onclick = () => open('rail'); $('#tBus').onclick = () => open('bus'); $('#trX').onclick = close; for (const t of document.querySelectorAll('#trTabs button')) t.onclick = () => tab(t.dataset.t);
     $('#tr').addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   }
   function open(t) { $('#tr').hidden = false; tab(t); $('#trX').focus({ preventScroll: true }); }
@@ -43,7 +43,7 @@ const Transit = (() => {
     const u = el('ol', { class: 'st', style: `--c:${l.c}` }); l.s.forEach((i, k) => { const x = at[i].filter(q => q !== l); u.append(el('li', {}, go(nm(i), () => side(stopParts(i))), el('small', { text: k ? `${Math.round(l.t[k])} 分` : '起点' }), ...x.slice(0, 7).map(q => chip(q)))); }); o.push(u);
     const h = {}; for (const t of D) (h[(t / 60 | 0) % 24] = h[(t / 60 | 0) % 24] || []).push(String(Math.round(t % 60)).padStart(2, '0')); const seen = new Set(), tb = el('table', { class: 'tt' }); for (const t of D) { const q = (t / 60 | 0) % 24; if (seen.has(q)) continue; seen.add(q); tb.append(el('tr', {}, el('th', { scope: 'row', text: q + ' 点' }), el('td', { text: h[q].join('  ') }))); }
     o.push(el('details', {}, el('summary', { text: `时刻表（从${R.length > 1 && !l.loop ? '两头的终点站同时' : nm(l.s[0])}开出）` }), tb));
-    const P = l.p.flat(); o.push(el('p', { class: 'act' }, go('在地图上看这条线', () => { const xs = P.filter((_, i) => !(i & 1)), ys = P.filter((_, i) => i & 1); onMap({ k: 'line', l: [l], t: `${l.no} ${l.n}` }, Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)); }))); return side(o);
+    o.push(el('p', { class: 'act' }, go('在地图上看这条线', () => { close(); if (!on) set(true); off9.delete(l.m); [...$('#tKeys').children].forEach((b, i) => b.setAttribute('aria-pressed', !off9.has(KINDS[i][0]))); pickLine(l, []); fitLine(l); }))); return side(o);
   }
   const key = (e, f) => { e.setAttribute('tabindex', 0); e.setAttribute('role', 'button'); e.addEventListener('keydown', q => { if (q.key === 'Enter' || q.key === ' ') { q.preventDefault(); f(); } }); return e; };
 
@@ -144,23 +144,102 @@ const Transit = (() => {
   }
   function ride(v) { const m = v.l.p.length, fwd = v.r === runs(v.l)[0]; return fwd ? v.l.p.slice(v.k, v.j) : v.l.p.slice(m - v.j, m - v.k); }
 
+  // ---- all lines on the big map: one press on 交通
+  const KINDS = [['rail', '火车'], ['bus', '巴士'], ['tram', '电车'], ['ferry', '船'], ['cable', '缆车']], off9 = new Set(), STEP = 12;
+  let on = false, sel = null, geo = null, drawn = [];
+  function set(v) {
+    on = v; sel = null; mode = null; $('#trOn').hidden = true; $('#transit').setAttribute('aria-pressed', on); $('#tp').hidden = !on; $('#card').hidden = true;
+    if (on) { if (Heights.on) Heights.set(false); if (Under.on) Under.set(false); if (!geo) prepare(); if (!$('#tKeys').children.length) keys(); } api.redraw();
+  }
+  function keys() {
+    for (const [m, t] of KINDS) { const L = N.lines.filter(l => l.m === m), b = el('button', { type: 'button', 'aria-pressed': true, 'aria-label': `${t}，${L.length} 条`, onclick: () => { off9.has(m) ? off9.delete(m) : off9.add(m); b.setAttribute('aria-pressed', !off9.has(m)); if (sel && off9.has(sel.m)) { sel = null; $('#card').hidden = true; } api.redraw(); } }, el('i', { class: 'k-' + m }), t); $('#tKeys').append(b); }
+  }
+  /** every line as points at most 12 m apart; where lines share a street or a track each takes its own lane. The lane is counted from the way the first of them runs, so nobody changes sides on the way */
+  function prepare() {
+    const GR = { rail: 'r', bus: 'b', tram: 'b', ferry: 'f', cable: 'c' }, Q = 22, cells = new Map(), key9 = (g, x, y) => g + Math.round(x / Q) + ',' + Math.round(y / Q);
+    geo = N.lines.map((l, q) => {
+      const o = []; let first = true; for (const p of l.p) { for (let i = 0; i + 1 < p.length; i += 2) { const x = p[i], y = p[i + 1]; if (o.length) { const a = o[o.length - 1], D = Math.hypot(x - a[0], y - a[1]); if (D < .5) continue; const n = l.m === 'ferry' || l.m === 'cable' ? Math.ceil(D / 60) : Math.ceil(D / STEP); for (let j = 1; j < n; j++) o.push([a[0] + (x - a[0]) * j / n, a[1] + (y - a[1]) * j / n]); } o.push([x, y]); } first = false; }
+      const n = o.length, dir = o.map((_, i) => { const a = o[Math.max(0, i - 2)], b = o[Math.min(n - 1, i + 2)], m = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / m, (b[1] - a[1]) / m]; }); return { l, q, o, dir, g: GR[l.m] };
+    });
+    for (const G of geo) G.o.forEach((p, i) => { const s = new Set(); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) s.add(key9(G.g, p[0] + a * Q * .45, p[1] + b * Q * .45)); for (const K of s) { let c = cells.get(K); if (!c) cells.set(K, c = new Map()); if (!c.has(G.q)) c.set(G.q, G.dir[i]); } });
+    for (const G of geo) {
+      const n = G.o.length, raw = G.o.map((p, i) => { const c = cells.get(key9(G.g, p[0], p[1])); if (!c || c.size < 2) return 0; const d = G.dir[i], s = [...c].filter(([, e]) => Math.abs(e[0] * d[0] + e[1] * d[1]) > .7).map(e => e[0]).sort((a, b) => a - b); if (s.length < 2) return 0; const r = c.get(s[0]), f = r[0] * d[0] + r[1] * d[1] < 0 ? -1 : 1; return Math.max(-3.5, Math.min(3.5, s.indexOf(G.q) - (s.length - 1) / 2)) * f; });
+      const S9 = 7, sum = [0]; for (let i = 0; i < n; i++) sum.push(sum[i] + raw[i]); G.s = raw.map((_, i) => { const a = Math.max(0, i - S9), b = Math.min(n, i + S9 + 1); return (sum[b] - sum[a]) / (b - a); });
+      G.b = []; for (let i = 0; i < n; i += 40) { const e = Math.min(n - 1, i + 40), b = [1e9, 1e9, -1e9, -1e9]; for (let j = i; j <= e; j++) { const p = G.o[j]; b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); } G.b.push([i, e, b]); }
+    }
+  }
+  const seen9 = l => !off9.has(l.m), local = l => l.m === 'bus' && l.g !== '跨区', shows = l => seen9(l) || l === sel;
+  const wide = (l, k) => { const z = Math.max(0, Math.min(1, (Math.log2(k) + 5.4) / 6)); return l.m === 'rail' ? 3.2 + 3.4 * z : l.m === 'bus' ? (local(l) ? 1.3 : 1.7) + 2.9 * z : 2.1 + 2.6 * z; };
+  function live(g, view, sx, sy, vw, vh) {
+    const k = view.k, x0 = -40, y0 = -40, x1 = vw + 40, y1 = vh + 40; drawn = []; g.save(); g.fillStyle = 'rgba(255,250,240,.52)'; g.fillRect(0, 0, vw, vh); g.lineJoin = 'round'; g.lineCap = 'round';
+    const rank = l => l === sel ? 9 : { ferry: 0, bus: local(l) ? 1 : 2, tram: 3, cable: 4, rail: 5 }[l.m], L = geo.filter(G => shows(G.l)).sort((a, b) => rank(a.l) - rank(b.l)), gap = Math.max(0, Math.min(1, (Math.log2(k) + 4.6) / 3));
+    for (const G of L) {
+      const w = wide(G.l, k), step = Math.max(1, Math.min(20, Math.floor(1.6 / (STEP * k)))), lane = (G.g === 'r' ? 5 : 4.4) * (.25 + .75 * gap) * w / wide(G.l, 1.2) * (G.l.m === 'rail' ? 1.2 : 1), P = []; let run = null;
+      for (const [a, e, b] of G.b) {
+        if (sx(b[2]) < x0 || sx(b[0]) > x1 || sy(b[3]) < y0 || sy(b[1]) > y1) { run = null; continue; }
+        if (!run) P.push(run = []); for (let i = a; ; i = Math.min(e, i + step)) { const p = G.o[i], d = G.dir[i], s = G.s[i] * lane; if (!(run.length && i === a)) run.push([sx(p[0]) - d[1] * s, sy(p[1]) + d[0] * s]); if (i >= e) break; }
+      }
+      if (P.length) drawn.push({ l: G.l, P, w });
+    }
+    const path = P => { g.beginPath(); for (const r of P) r.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); };
+    for (const d of drawn) {
+      const l = d.l, dim = sel && l !== sel, w = l === sel ? d.w + 2.5 : d.w; path(d.P); g.setLineDash([]); g.globalAlpha = dim ? .22 : 1; g.strokeStyle = l.m === 'ferry' ? 'rgba(255,250,240,.75)' : '#fffaf0'; g.lineWidth = w + (l.m === 'bus' ? 1.2 : 2.6) * (.5 + .5 * gap); g.stroke();
+      g.strokeStyle = l.c; g.lineWidth = w; if (l.m === 'ferry') g.setLineDash([.1, w * 2.1]); else if (l.m === 'cable') g.setLineDash([w * 2.4, w * 1.9]); g.stroke(); g.setLineDash([]);
+      if (l.m === 'rail' && !dim && w > 4) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = w * .22; g.stroke(); }
+    }
+    g.restore();
+  }
+  function liveOver(g, view, sx, sy, vw, vh, hits, text, taken) {
+    const k = view.k, S9 = sel && new Set(sel.s), free = b => taken.every(t => b[0] > t[2] || b[2] < t[0] || b[1] > t[3] || b[3] < t[1]), O = []; g.save();
+    N.nodes.forEach((n, i) => {
+      const L = at[i].filter(shows); if (!L.length) return; const mine = S9 && S9.has(i), rail = L.some(l => l.m === 'rail'), other = L.some(l => l.m === 'ferry' || l.m === 'cable'), tram = L.some(l => l.m === 'tram'), big = L.filter(l => l.m === 'rail').length > 1, end = L.some(l => l.s[0] === i || l.s[l.s.length - 1] === i);
+      if (!mine && k < (big ? 0 : rail ? .035 : other ? .07 : tram ? .16 : end ? .2 : .3)) return; const x = sx(n[1]), y = sy(n[2]); if (x < -30 || y < -20 || x > vw + 30 || y > vh + 20) return; O.push({ i, n, x, y, rail, other, tram, big, end, mine, w: (mine ? 100 : 0) + (big ? 20 : rail ? 10 : other ? 6 : tram ? 4 : end ? 2 : 0) + L.length * .1 });
+    }); O.sort((a, b) => b.w - a.w);
+    for (const o of [...O].reverse()) { const dim = S9 && !o.mine, r = o.r = (o.big ? 7 : o.rail ? 5.5 : o.other ? 5 : 3.8) * (k < .05 ? .75 : k > 1 ? 1.25 : 1) + (o.mine ? 1 : 0), one = at[o.i].filter(shows); g.globalAlpha = dim ? .3 : 1; g.beginPath(); g.arc(o.x, o.y, r, 0, 7); g.fillStyle = '#fffdf8'; g.fill(); g.lineWidth = o.big ? 3 : o.rail ? 2.6 : 2; g.strokeStyle = o.mine ? sel.c : o.big || one.length > 1 ? '#3a2c1e' : one[0].c; g.stroke(); g.globalAlpha = 1; hits.push([o.x, o.y, Math.max(o.rail ? 18 : 13, r + 5), { stop: o.i, x: o.n[1], y: o.n[2] }]); }
+    for (const o of O) taken.push([o.x - o.r, o.y - o.r, o.x + o.r, o.y + o.r]);
+    // numbers on the lines first, then the names of the stops
+    const chips = d => { const l = d.l; if (sel ? l !== sel : k < (l.m === 'rail' ? .02 : l.m === 'bus' ? (local(l) ? .22 : .075) : .05)) return; const fs = l === sel ? 13 : 11.5, w = Math.max(20, l.no.length * fs * .66 + (/[^\x00-\x7f]/.test(l.no) ? 6 : 0) + 9), h = fs + 6; let n = 0, last = null; const every = l === sel ? 300 : 460;
+      for (const r of d.P) { let acc = every * .62; for (let i = 1; i < r.length; i++) { const a = r[i - 1], b = r[i], D = Math.hypot(b[0] - a[0], b[1] - a[1]); acc += D; if (acc < (n ? every : 90)) continue; const x = b[0], y = b[1], q = [x - w / 2 - 2, y - h / 2 - 2, x + w / 2 + 2, y + h / 2 + 2]; if (x < 30 || y < 20 || x > vw - 30 || y > vh - 20 || !free(q)) continue; if (last && Math.hypot(x - last[0], y - last[1]) < every * .5) continue; taken.push(q); last = [x, y]; acc = 0; n++; g.fillStyle = '#fffaf0'; rr(g, x - w / 2 - 1.5, y - h / 2 - 1.5, w + 3, h + 3, 6); g.fill(); g.fillStyle = l.c; rr(g, x - w / 2, y - h / 2, w, h, 5); g.fill(); g.fillStyle = ink(l.c); g.font = `700 ${fs}px system-ui,"PingFang SC","Microsoft YaHei",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(l.no, x, y + .5); hits.push([x, y, 15, { line: l }]); if (n >= (l === sel ? 9 : 5)) return; } } };
+    for (const d of [...drawn].reverse()) if (d.l.m !== 'bus' || sel) chips(d);
+    const name = o => { const s = o.big ? 14 : o.rail ? 13 : 12, st = { c: '#2b221a', w: o.rail || o.mine ? 700 : 600, hw: 4 }, t = o.n[0], w = t.length * s / 2, d = o.r + 5; return text(t, o.x, o.y + d + s * .55, s, st) || text(t, o.x, o.y - d - s * .55, s, st) || text(t, o.x + d + w, o.y, s, st) || text(t, o.x - d - w, o.y, s, st); };
+    for (const o of O) if (o.mine || (!sel && k >= (o.big ? .03 : o.rail ? .05 : o.other ? .1 : o.tram ? .5 : o.end ? .55 : 1))) name(o);
+    if (!sel) for (const d of [...drawn].reverse()) if (d.l.m === 'bus') chips(d);
+    g.restore();
+  }
+  /** the line under the finger; where several run together all of them are named */
+  function tapLine(px, py, hit) {
+    if (!on) return false; if (hit && hit.stop !== undefined) return false; if (hit && hit.line) { pickLine(hit.line, []); return true; }
+    const o = []; for (const d of drawn) { let b = 1e9; for (const r of d.P) for (let i = 1; i < r.length; i++) { const [x, y] = r[i - 1], ux = r[i][0] - x, uy = r[i][1] - y, f = Math.max(0, Math.min(1, ((px - x) * ux + (py - y) * uy) / (ux * ux + uy * uy || 1))); b = Math.min(b, Math.hypot(x + ux * f - px, y + uy * f - py)); } if (b < 13) o.push([b, d.l]); }
+    o.sort((a, b) => a[0] - b[0]); if (o.length) { pickLine(o[0][1], o.slice(1).map(q => q[1])); return true; }
+    if (sel && !hit) { sel = null; $('#card').hidden = true; api.redraw(); return true; } return false;
+  }
+  function pickLine(l, also) {
+    sel = l; api.card(`${l.no} ${l.n}`, [`${NAME[l.m]} · ${ends(l)} · ${l.km[l.km.length - 1]} 公里，全程 ${Math.round(l.t[l.t.length - 1])} 分钟`, `首班 ${l.f}，末班 ${l.l}，每 ${l.iv} 分钟一班` + (l.ive !== l.iv ? `，晚上每 ${l.ive} 分钟` : '')]);
+    const c = $('#card'), t = c.firstChild; t.replaceChildren(chip(l), ' ' + l.n); c.lastChild.onclick = () => { sel = null; c.hidden = true; api.redraw(); };
+    c.append(el('div', { class: 'tst' }, ...l.s.map((i, q) => el('button', { type: 'button', onclick: () => { const n = N.nodes[i]; api.fly(n[1], n[2], Math.max(.9, api.k())); api.stop(i); } }, nm(i), el('small', { text: q ? Math.round(l.t[q]) + ' 分' : '起点' })))));
+    if (also.length) c.append(el('div', { class: 'tal' }, '这里还有', ...also.slice(0, 9).map(q => el('button', { type: 'button', 'aria-label': q.n, onclick: () => pickLine(q, [l, ...also.filter(z => z !== q)]) }, chip(q)))));
+    c.append(el('div', { class: 'tbt' }, el('button', { type: 'button', text: '看整条线', onclick: () => fitLine(l) }), el('button', { type: 'button', text: '时刻表', onclick: () => { $('#tr').hidden = false; tab('all'); lineCard(l); } }))); api.redraw();
+  }
+  function fitLine(l) { const P = l.p.flat(), xs = P.filter((_, i) => !(i & 1)), ys = P.filter((_, i) => i & 1); api.fit(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)); }
+  /** what a stop's card shows on the big map: each line that calls there */
+  const stopChips = i => el('div', { class: 'tal' }, ...at[i].map(l => el('button', { type: 'button', 'aria-label': l.n, onclick: () => { if (!on) set(true); pickLine(l, []); } }, chip(l), el('small', { text: `每 ${l.iv} 分钟` }))));
+
   // ---- on the big map
   function under(g, view, sx, sy, vw, vh) {
-    if (!N || !mode) return; const k = view.k, line = p => { g.beginPath(); for (let i = 0; i < p.length; i += 2) i ? g.lineTo(sx(p[i]), sy(p[i + 1])) : g.moveTo(sx(p[0]), sy(p[1])); }, st = (c, w, d) => { g.strokeStyle = c; g.lineWidth = w; g.setLineDash(d || []); g.stroke(); }; g.save(); g.lineJoin = g.lineCap = 'round';
-    if (mode) { g.fillStyle = 'rgba(255,250,240,.38)'; g.fillRect(0, 0, vw, vh); const L = mode.k === 'line' ? mode.l.map(l => ({ l, p: l.p })) : mode.segs, w = Math.max(5, Math.min(11, k * 5)); for (const s of L) for (const p of s.p) { line(p); st('#fffaf0', w + 5); } for (const s of L) for (const p of s.p) { line(p); st(s.l ? s.l.c : '#5a4630', s.l ? w : 4, s.l ? null : [2, 9]); } }
+    if (!N) return; if (on && !mode) return live(g, view, sx, sy, vw, vh); if (!mode) return; const k = view.k, line = p => { g.beginPath(); for (let i = 0; i < p.length; i += 2) i ? g.lineTo(sx(p[i]), sy(p[i + 1])) : g.moveTo(sx(p[0]), sy(p[1])); }, st = (c, w, d) => { g.strokeStyle = c; g.lineWidth = w; g.setLineDash(d || []); g.stroke(); }; g.save(); g.lineJoin = g.lineCap = 'round';
+    if (mode) { g.fillStyle = 'rgba(255,250,240,.38)'; g.fillRect(0, 0, vw, vh); const L = mode.segs, w = Math.max(5, Math.min(11, k * 5)); for (const s of L) for (const p of s.p) { line(p); st('#fffaf0', w + 5); } for (const s of L) for (const p of s.p) { line(p); st(s.l ? s.l.c : '#5a4630', s.l ? w : 4, s.l ? null : [2, 9]); } }
     g.restore();
   }
   function paint(g, view, sx, sy, vw, vh, hits, text, taken) {
-    if (!N) return; const k = view.k; g.save(); const on = mode && mode.k === 'line' ? new Set(mode.l[0].s) : null;
+    if (!N || mode) return; if (on) return liveOver(g, view, sx, sy, vw, vh, hits, text, taken); const k = view.k; g.save();
     for (let i = 0; i < N.nodes.length; i++) {
-      const n = N.nodes[i], bus = !/[rfc]/.test(n[3]); if (on ? !on.has(i) : k < (bus ? .62 : 9e9)) continue; const x = sx(n[1]), y = sy(n[2]); if (x < -20 || y < -20 || x > vw + 20 || y > vh + 20) continue; const r = on ? 7 : Math.min(8.5, 5 + k * 1.6), c = /t/.test(n[3]) ? '#3f8f8c' : '#2f7d4c';
-      if (on) { g.fillStyle = '#fffaf0'; g.strokeStyle = mode.l[0].c; g.lineWidth = 3.5; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); text(n[0], x, y - r - 11, 13, {}); }
-      else { g.fillStyle = '#fffaf0'; rr(g, x - r - 1.2, y - r - 1.2, r * 2 + 2.4, r * 2 + 2.4, 4); g.fill(); g.fillStyle = c; rr(g, x - r, y - r, r * 2, r * 2, 3); g.fill(); g.fillStyle = '#fff'; g.fillRect(x - r * .58, y - r * .55, r * 1.16, r * .92); g.fillStyle = c; g.fillRect(x - r * .4, y - r * .38, r * .8, r * .36); g.fillStyle = '#fff'; g.fillRect(x - r * .5, y + r * .42, r * .28, r * .2); g.fillRect(x + r * .22, y + r * .42, r * .28, r * .2); taken.push([x - r, y - r, x + r, y + r]); if (k > 1.5) text(n[0], x, y + r + 9, 11.5, { c: '#24583a', w: 600, hw: 3 }); }
+      const n = N.nodes[i], bus = !/[rfc]/.test(n[3]); if (k < (bus ? .62 : 9e9)) continue; const x = sx(n[1]), y = sy(n[2]); if (x < -20 || y < -20 || x > vw + 20 || y > vh + 20) continue; const r = Math.min(8.5, 5 + k * 1.6), c = /t/.test(n[3]) ? '#3f8f8c' : '#2f7d4c';
+      { g.fillStyle = '#fffaf0'; rr(g, x - r - 1.2, y - r - 1.2, r * 2 + 2.4, r * 2 + 2.4, 4); g.fill(); g.fillStyle = c; rr(g, x - r, y - r, r * 2, r * 2, 3); g.fill(); g.fillStyle = '#fff'; g.fillRect(x - r * .58, y - r * .55, r * 1.16, r * .92); g.fillStyle = c; g.fillRect(x - r * .4, y - r * .38, r * .8, r * .36); g.fillStyle = '#fff'; g.fillRect(x - r * .5, y + r * .42, r * .28, r * .2); g.fillRect(x + r * .22, y + r * .42, r * .28, r * .2); taken.push([x - r, y - r, x + r, y + r]); if (k > 1.5) text(n[0], x, y + r + 9, 11.5, { c: '#24583a', w: 600, hw: 3 }); }
       hits.push([x, y, 18, { stop: i, x: n[1], y: n[2] }]);
     } g.restore();
   }
   const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
   const stopAt = i => { $('#tr').hidden = false; tab(built.tab || 'go'); side(stopParts(i)); };
   const brief = i => [N.nodes[i][4] + ' · ' + at[i].map(l => l.no + ' ' + l.n).join('、')], find = n => idx.get(n);
-  return { init, open, paint, under, clear, stopAt, brief, find, nodes: () => N ? N.nodes : [], lines: () => N ? N.lines : [], search: (a, b, t) => search({ n: access(look(a)) }, { n: access(look(b)) }, t) };
+  return { init, open, set, tapLine, stopChips, get on() { return on; }, paint, under, clear, stopAt, brief, find, nodes: () => N ? N.nodes : [], lines: () => N ? N.lines : [], search: (a, b, t) => search({ n: access(look(a)) }, { n: access(look(b)) }, t) };
 })();

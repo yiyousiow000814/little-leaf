@@ -48,7 +48,7 @@ button,input { font:inherit; color:inherit; }
 #load { position:fixed; inset:0; display:grid; place-items:center; pointer-events:none; }
 #load div { padding:12px 20px; }
 #hgt, #ug { height:44px; padding:0 14px; border:0; border-left:1px solid var(--line); background:none; cursor:pointer; white-space:nowrap; } #hgt:hover, #ug:hover { background:var(--hover); } #ug { border-radius:0 9px 9px 0; }
-#find #transit { height:44px; padding:0 14px; border:0; border-left:1px solid var(--line); border-radius:0; background:none; } #find #transit:hover { background:var(--hover); } #hList .rule { color:var(--soft); font-size:13px; } #card a { color:var(--leaf); } @media (max-width:480px){ #find #menu, #find #transit, #find #hgt, #find #ug { padding:0 8px; } #find input { min-width:0; } } #hgt[aria-pressed="true"], #ug[aria-pressed="true"], .hb button[aria-pressed="true"] { background:var(--leaf); color:var(--paper); }
+#find #transit { height:44px; padding:0 14px; border:0; border-left:1px solid var(--line); border-radius:0; background:none; } #find #transit:hover { background:var(--hover); } #hList .rule { color:var(--soft); font-size:13px; } #card a { color:var(--leaf); } @media (max-width:480px){ #find #menu, #find #transit, #find #hgt, #find #ug { padding:0 8px; } #find input { min-width:0; } } #hgt[aria-pressed="true"], #ug[aria-pressed="true"], #find #transit[aria-pressed="true"], .hb button[aria-pressed="true"] { background:var(--leaf); color:var(--paper); }
 #hp { position:fixed; left:12px; top:66px; width:min(340px,calc(100vw - 24px)); padding:14px 14px 12px; } #hLg { width:calc(100% - 40px); height:12px; border-radius:3px; display:block; }
 .hs { width:calc(100% - 40px); position:relative; height:20px; font-size:12px; color:var(--soft); } .hs span { position:absolute; white-space:nowrap; } .hs span:nth-child(2) { left:33.3%; transform:translateX(-50%); } .hs span:nth-child(3) { left:66.6%; transform:translateX(-50%); } .hs span:nth-child(4) { right:0; }
 #hSay { margin:8px 0; color:var(--soft); font-size:14px; } .hb { display:flex; gap:8px; } .hb button { flex:1; min-height:44px; border:1px solid var(--line); border-radius:8px; background:none; cursor:pointer; padding:0 8px; white-space:nowrap; font-size:14px; }
@@ -64,11 +64,12 @@ button,input { font:inherit; color:inherit; }
 <body>
 <canvas id="map" tabindex="0" role="application" aria-label="岛屿地图，可以拖动和缩放。方向键移动，加号和减号缩放。"></canvas>
 <div id="top">
-  <div id="find" class="box"><input id="q" type="search" placeholder="找地方、街道、店铺或人物" aria-label="搜索" autocomplete="off"><button id="menu" type="button" aria-expanded="false" aria-controls="list">去哪里</button><button id="transit" type="button">交通</button><button id="hgt" type="button" aria-pressed="false">高度</button><button id="ug" type="button" aria-pressed="false">地下</button></div>
+  <div id="find" class="box"><input id="q" type="search" placeholder="找地方、街道、店铺或人物" aria-label="搜索" autocomplete="off"><button id="menu" type="button" aria-expanded="false" aria-controls="list">去哪里</button><button id="transit" type="button" aria-pressed="false">交通</button><button id="hgt" type="button" aria-pressed="false">高度</button><button id="ug" type="button" aria-pressed="false">地下</button></div>
   <div id="list" class="box" hidden></div>
 </div>
 <div id="hp" class="box" hidden><button type="button" id="hX" aria-label="回到普通地图">×</button><canvas id="hLg" role="img" aria-label="颜色从深海 120 米到山顶 1030 米"></canvas><div class="hs"><span>海深 120</span><span>海面 0</span><span>260</span><span>1030 米</span></div><p id="hSay"></p><div class="hb"><button type="button" id="hSec" aria-pressed="false">拉线看剖面图</button><button type="button" id="hProb" aria-pressed="false">要留意的地方</button></div><div id="hList" hidden></div></div>
 <div id="up" class="box" hidden><button type="button" id="uX" aria-label="回到普通地图">×</button><p>点管子、屋子或水泵，看它通到哪里。</p><div id="uKeys"></div></div>
+<div id="tp" class="box" hidden><button type="button" id="tX" aria-label="关掉交通路线">×</button><p>点一条线或一个站，看班次和时间。</p><div id="tKeys" role="group" aria-label="选要看的交通"></div><div id="tMore"><button type="button" id="tGo">怎么去</button><button type="button" id="tRail">铁路简图</button><button type="button" id="tBus">巴士简图</button><button type="button" id="tAll">全部班次</button></div></div>
 <div id="sec" class="box" hidden><button type="button" id="secX" aria-label="关闭剖面图">×</button><b id="secT"></b><span id="secS"></span><canvas id="secC" role="img" aria-label="剖面图"></canvas></div>
 <div id="trOn" class="box" hidden><b></b><button type="button" id="trClear" aria-label="不再标出这条线">×</button></div>
 <div id="tr" role="dialog" aria-modal="true" aria-label="交通" hidden>
@@ -90,6 +91,7 @@ button,input { font:inherit; color:inherit; }
 <script src="bigtree.js"></script>
 <script src="valley.js"></script>
 <script src="highway.js"></script>
+<script src="marks.js"></script>
 <script src="paint.js"></script>
 <script src="transit.js"></script>
 <script src="heights.js"></script>

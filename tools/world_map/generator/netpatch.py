@@ -18,6 +18,14 @@ for l in n['lines']:
             if d<130 and (best is None or d<best[0]): best=(d,i,q['名'])
     if best:
         m=12 if l['no']=='21' else 5;l['rs']=[best[2],best[1],m];l['t']=[t+(m if j>best[1] else 0) for j,t in enumerate(l['t'])];halts[best[2]].append(dict(线=l['no']+' '+l['n'],停几分钟=m))
+# a line that only passes through a town calls at its terminal too, when a stop of that town lies near; terminals that no line starts from get their lines this way
+via=collections.defaultdict(list)
+for l in n['lines']:
+    if l['m']!='bus': continue
+    for q in T.values():
+        if any(l.get(k) and l[k][0]==q['名'] for k in('tm','te')): continue
+        d=min((math.dist((q['x'],q['y']),n['nodes'][s][1:3]) for s in l['s'] if n['nodes'][s][4]==q['地区']),default=9e9)
+        if d<1500: bay[q['名']]+=1;b_=(bay[q['名']]-1)%q['月台']+1;l.setdefault('tv',[]).append([q['名'],b_]);via[q['名']].append(f"{l['no']} {l['n']}（{b_} 号月台）")
 # buses go round the rings, not through the garden in the middle: keep left, so clockwise as seen on the map
 def rings(p):
     global _nr
@@ -32,12 +40,25 @@ def rings(p):
         d=[g.project(Point(z)) for z in q];q=[z for z,e in zip(q,d) if e<a-2]+L+[z for z,e in zip(q,d) if e>b+2];hit=True
     if hit: _nr+=1
     return [round(v,1) for z in q for v in z] if hit else p
+import busroads;busroads.route(n,'/tmp/h/world.pkl')
 import os
 _rb=json.load(open('/tmp/h/roundabouts.json')) if os.path.exists('/tmp/h/roundabouts.json') else [];_nr=0
 for l in n['lines']:
     if l['m']=='bus': l['p']=[rings(p) if len(p)>3 else p for p in l['p']]
 print('bus stretches led round a ring',_nr)
+# the ferries of the traffic view sail the very lines the map shows
+import pickle as _pk
+_F={l['n']:[(round(x,1),round(y,1)) for x,y in l['l'].coords] for l in _pk.load(open('/tmp/h/world.pkl','rb'))['seaways'] if l['k']=='ferry'};_IN=[k for k in _F if str(k).startswith('内海线')];_nf=0
+for l in n['lines']:
+    if l['m']!='ferry': continue
+    c=[_F[l['n']]] if l['n'] in _F else [_F[k] for k in _IN] if '内海' in l['n'] and len(_IN)==len(l['p']) else None
+    if c is None: print('no sea line for',l['n']);continue
+    for i,(p,q) in enumerate(zip(l['p'],c)):
+        a_,b_=(p[0],p[1]),(p[-2],p[-1]);q=q if math.dist(a_,q[0])+math.dist(b_,q[-1])<=math.dist(a_,q[-1])+math.dist(b_,q[0]) else q[::-1];l['p'][i]=[v for z in q for v in z];_nf+=1
+print('ferry stretches as on the map',_nf)
 json.dump(n,open('/tmp/h/site/net.json','w'),ensure_ascii=False,separators=(',',':'))
 for q in h['长途休息站']: q.pop('巴士停几分钟',None);q['停靠的巴士']=halts.get(q['名'],[]);q['说明'] if q['停靠的巴士'] else q.update(巴士说明='没有固定班车，给货车、包车和自己开车的人用')
 for q in h['巴士总站']: q['在这里始发或终到']=[l['no']+' '+l['n']+f"（{l[k][1]} 号月台）" for l in n['lines'] for k in('tm','te') if l.get(k) and l[k][0]==q['名']]
+for q in h['巴士总站']: q['经过停靠']=via.get(q['名'],[])
+print('terminals without any line',[q['名'] for q in h['巴士总站'] if not q['在这里始发或终到'] and not q['经过停靠']])
 json.dump(h,open('/tmp/h/hubs.json','w'),ensure_ascii=False,indent=1);print('bus lines with a bay',sum(1 for l in n['lines'] if 'tm' in l or 'te' in l),'halts',{k:len(v) for k,v in halts.items()})

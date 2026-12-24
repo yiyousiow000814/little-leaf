@@ -1,7 +1,7 @@
 // The hidden valley. From far away there is only a storm; closer in the storm thins out and the whole floor can be seen, because this map is for the people who build the world.
 // The plan follows a round leaf whose stalk is fixed in the middle: every way is a vein that starts at the stalk and forks towards the slopes. Units are metres, the stalk is the origin.
 const Valley = (() => {
-  const X = 12050, Y = 1850, RX = 640, RY = 520, H = (a, b, c) => Ground.hash(a, b, c || 7), T = Math.PI * 2;
+  const X = 8300, Y = 2500, RX = 640, RY = 520, H = (a, b, c) => Ground.hash(a, b, c || 7), T = Math.PI * 2;
   let g, k;
   const rim = (a, f = 1) => { const w = 1.02 + .05 * Math.sin(3 * a + 1) + .045 * Math.sin(5 * a + 2.2) + .03 * Math.sin(9 * a + .6) + .014 * Math.sin(17 * a + 2); return [262 * w * f * Math.cos(a), 192 * w * f * Math.sin(a)]; };
   const outer = (a, f = 1) => [RX * f * (1 + .10 * Math.sin(3 * a + 1) + .06 * Math.sin(5 * a + 2)) * Math.cos(a), RY * f * (1 + .10 * Math.sin(2 * a + .5) + .06 * Math.sin(4 * a)) * Math.sin(a)];

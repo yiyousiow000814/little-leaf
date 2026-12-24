@@ -27,10 +27,16 @@ def dirat(l,s): a,b=l.interpolate(max(0,s-3)),l.interpolate(min(l.length,s+3));r
 exec(open('/tmp/h/wanggui.py').read())
 exec(open('/tmp/h/watermove.py').read())
 exec(open('/tmp/h/depotroad.py').read())
+exec(open('/tmp/h/railfix.py').read())
 exec(open('/tmp/h/tidy.py').read())
 exec(open('/tmp/h/harbour.py').read())
 exec(open('/tmp/h/seaways.py').read())
 exec(open('/tmp/h/highway.py').read())
+_RMP=[(r,r['l']) for r in RD if r['c']=='ramp']
+def _rg(at):
+    """a motorway ramp keeps its shape: no program that ties loose ends together may draw it on across the fields"""
+    for r,l in _RMP:
+        if r['l'].length>l.length+8: print('ramp put back',at,round(r['l'].length),round(l.length),[round(v) for v in l.coords[0][:2]]);r['l']=l
 # ---------------------------------------------------------------- who drives where
 BUSL=[];n_=json.load(open('/tmp/h/net9.json')) if os.path.exists('/tmp/h/net9.json') else json.load(open('/tmp/h/site/net.json'))
 for l in n_['lines']:
@@ -292,24 +298,55 @@ for r in RD:
             s=substring(l,q-9,q+9);t=dirat(l,q);sd=1 if int(q)%2 else -1;g=LineString([(x-math.sin(t)*sd*1.5,y+math.cos(t)*sd*1.5) for x,y in s.coords]).buffer(r['w']/2,cap_style=2)
             if BT.query(g.buffer(1),predicate='intersects').size or WT.query(g.buffer(1),predicate='intersects').size or RLT.query(g.buffer(4),predicate='intersects').size or not SEA.contains(g) or(bz is not None and bz.intersects(g)) or sum(1 for j in RT.query(g,predicate='intersects') if RD[j] is not r and RD[j]['c']!='trail'): continue
             r.setdefault('bay',[]).append(g);NT['passing place']+=1
+_rg('joins')
 # ---------------------------------------------------------------- one joined surface for all roads, and the pavements round it (surf.py)
 import shapely
 from shapely.geometry import MultiLineString
 K=[r['l'].buffer(r['w']/2,cap_style=1) for r in RD if r['c'] in CAR and not r.get('tn')];KT=STRtree(K);hous=[b['g'] for b in BL if b['k'] not in keepk]
 for r in RD: r.pop('_c',None)
+import os,time
+def _ck(name):                                           # a stage that fails can be tried again from here: mend the program, then touch ck.go
+    import sys
+    while True:
+        sys.stdout.flush();pid=os.fork()
+        if pid==0: return
+        _,st=os.waitpid(pid,0)
+        if st==0: os._exit(0)
+        open('/tmp/h/ck.fail','w').write(name)
+        while not os.path.exists('/tmp/h/ck.go'): time.sleep(1)
+        os.remove('/tmp/h/ck.go');os.path.exists('/tmp/h/ck.fail') and os.remove('/tmp/h/ck.fail')
+_ck('hubs')
 exec(open('/tmp/h/hubs.py').read())
+_rg(315)
 exec(open('/tmp/h/parkpath.py').read())
+exec(open('/tmp/h/elbow.py').read())
 tight_corners(RD)
 exec(open('/tmp/h/straighten.py').read())
+_rg(319)
+exec(open('/tmp/h/movers.py').read(),dict(globals()))
+_ck('farmyards')
+exec(open('/tmp/h/farmyards.py').read(),dict(globals()))
+exec(open('/tmp/h/backyards.py').read(),dict(globals()))
+exec(open('/tmp/h/trailjoin.py').read())
+exec(open('/tmp/h/linkup.py').read(),dict(globals()))
+_rg(325)
+_ck('stationyard')
+exec(open('/tmp/h/stationyard.py').read(),dict(globals()))
+_rg(327)
 _ht0=STRtree([b['g'] for b in BL if b['k'] not in('arcade','canopy','footbridge')])
 exec(open('/tmp/h/alongside.py').read())
+exec(open('/tmp/h/waterways.py').read())
 exec(open('/tmp/h/square.py').read())
+_ck('surf')
+_rg('ends')
 exec(open('/tmp/h/surf.py').read())
+_ck('clearhouse')
 exec(open('/tmp/h/clearhouse.py').read())
 pickle.dump({k:globals()[k] for k in('W','UP','WP','WKU','LOTS','XREC') if k in globals()},open('/tmp/h/park_in.pkl','wb'))
 exec(open('/tmp/h/parks.py').read())
 for g in shard(WKU,420,0): AR.append(dict(k='walk',g=g.simplify(.03),pri=3.4))
 # ---------------------------------------------------------------- zebras, lights, foot bridges (crossings.py)
+_ck('crossings')
 exec(open('/tmp/h/crossings.py').read())
 exec(open('/tmp/h/yards.py').read())
 WK=[a['g'] for a in AR if a['k']=='walk'];KTT=STRtree(WK) if WK else None;o=[]                 # fences stop at the pavement
@@ -367,6 +404,8 @@ for i,p in enumerate(PT):                                # nobody waits for a bu
         j=_wq.query_nearest(q,max_distance=30)
         if len(j):
             z=shapely.shortest_line(q,_wl[int(j[0])]);d=max(z.length,.01);e=z.coords[-1];PT[i]=(p[0],e[0]+(e[0]-q.x)/d*.8,e[1]+(e[1]-q.y)/d*.8,*p[3:]);NT['bus stop put on the pavement']+=1
+_ck('streetkit')
+exec(open('/tmp/h/streetkit.py').read(),dict(globals()))
 W.pop('surfU',None);pickle.dump(W,open('/tmp/h/world.pkl','wb'));print('joints',dict(NT));print('widths',{c:collections.Counter(r['w'] for r in RD if r['c']==c).most_common(6) for c in TG})
 
 exec(open('/tmp/h/ships.py').read())

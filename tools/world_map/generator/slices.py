@@ -37,8 +37,11 @@ for l in W['lines']:
         if x.length<l['l'].length-6:
             n['wall in the sea']+=1
             for u in getattr(x,'geoms',[x]):
-                if u.geom_type=='LineString' and u.length>14: _nw.append({**l,'l':u})
+                if u.geom_type=='LineString' and u.length>60: _nw.append({**l,'l':u})
+                else: n['rest of a wall gone']+=1
             continue
+        _o=[m['l'] for m in W['lines'] if m is not l and m['k']=='wall']+[b['g'] for b in W['blds'] if b['g'].distance(l['l'])<6]
+        if l['l'].length<70 and not any(any(g.distance(Point(l['l'].coords[e]))<4 for g in _o) for e in(0,-1)): n['wall joined to nothing gone']+=1;S.append(('wall',*[round(v) for v in l['l'].centroid.coords[0]]) if 0 else (round(l['l'].centroid.x),round(l['l'].centroid.y),round(l['l'].length)));continue
     _nw.append(l)
 W['lines']=_nw;_qs=[a['g'] for a in W['areas'] if a['k'] in('quay','court')]
 for a in W['areas']:

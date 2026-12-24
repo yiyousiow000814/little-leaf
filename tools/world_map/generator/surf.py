@@ -26,7 +26,7 @@ def blocked(s,w):
 def ends():
     WY=[r for r in RD if r['c']!='ghost'];T=STRtree([r['l'] for r in WY]);n=0
     for r in WY:
-        if r['c'] not in CAR+SOFT or r['l'].length<8: continue
+        if r['c'] not in CAR+SOFT or r['c']=='ramp' or r['l'].length<8: continue
         if r['c'] in CAR and r['c']!='ramp' and not r.get('br') and not r.get('n') and r['l'].length<48:            # a stub nobody lives on
             j=[any(WY[i] is not r and WY[i]['l'].distance(Point(r['l'].coords[e]))<2.4 for i in T.query(Point(r['l'].coords[e]).buffer(2.4))) for e in(0,-1)];g=r['l'].buffer(r['w']/2+10)
             if sum(j)<2 and not len(_ht.query(g,predicate='intersects')) and not len(_yt.query(r['l'].buffer(r['w']/2+3),predicate='intersects')): r['c']='ghost';r['_x']=1;NT['stub gone']+=1;continue
@@ -99,12 +99,13 @@ for k in KK:
             p=p if p.geom_type=='Point' else p.centroid
             if not p.is_empty and not((off(RN[k],p) or off(RN[j],p)) and any((b.distance(p)<1.5) for z in(k,j) for f in('tn','ov') for b in(RN[z].get(f) or []))) and not any(b.crosses(SL[j]) and b.distance(p)<1.5 and min(p.distance(Point(SL[j].coords[0])),p.distance(Point(SL[j].coords[-1])))>3 and min(p.distance(Point(l.coords[0])),p.distance(Point(l.coords[-1])))>3 for b in(RN[k].get('br') or [])+(RN[j].get('br') or [])): node(p,{k,j})
 _cty=[(l['x'],l['y'],{'星川':1250,'小叶镇':1250}[l['t']]) for l in W['labels'] if l.get('t') in('星川','小叶镇')] if W['labels'] and 't' in W['labels'][0] else []
+_xy9=next(((l['x'],l['y']) for l in W['labels'] if l.get('t')=='小叶镇'),None)
 def mat(r):
     c=r['c']
     if c in('hw','ramp'): return 5
     if c=='main': return 4
+    if c=='lane' and not r.get('asp') and not (_xy9 and r.get('town') and r['l'].distance(Point(_xy9))<1250): return 1          # a back lane has the ground of the lanes of its town, or it cuts through the street it comes from
     if c=='rural' or r.get('town') or r.get('asp'): return 3
-    if c=='lane': return 1
     return 3 if any(r['l'].distance(Point(x,y))<R for x,y,R in _cty) else 2
 MT={k:mat(r) for k,r in RN.items() if r['c'] in CAR}
 for k in list(MT):
@@ -116,7 +117,7 @@ REG={k:strip(k) for k in KK}
 for k in KK:
     t=RN[k].get('tn')
     if t: REG[k]=REG[k].difference(_uu([b.buffer(RN[k]['w']/2+.6,cap_style=2) for b in t]))
-APN=[];ADD={1:[],2:[],3:[],4:[],5:[]};FAD=[];WIN=[];NDC=[]
+BND=[];APN=[];ADD={1:[],2:[],3:[],4:[],5:[]};FAD=[];WIN=[];NDC=[]
 def pline(k,e,L): l=SL[k];g=substring(l,0,min(L,l.length)) if e==0 else substring(l,max(0,l.length-L),l.length);c=list(g.coords);return c if e==0 else c[::-1]
 def taper(k,e,W0,L):                                     # from W0 at the node to the road's own width
     l=SL[k];w=RN[k]['w'];a=[];b=[]
@@ -149,6 +150,7 @@ for p,ks in list(ND.values()):
             _,a,b=best;m=min(w(a),w(b));pa=p.x+30*math.cos(a[2]),p.y+30*math.sin(a[2]);pb=p.x+30*math.cos(b[2]),p.y+30*math.sin(b[2])
             q=lambda z:(p.x+4*math.cos(z[2]),p.y+4*math.sin(z[2]));lo=a if rk(a)<rk(b) else b
             if a[0]!=b[0] or a[1]<1: add(lo[0],LineString([q(a),(p.x,p.y),q(b)]).buffer(m/2-.02,cap_style=2,join_style=1))
+            if car and len(A)==2 and a[0]!=b[0] and -math.cos(a[2]-b[2])<.985: BND.append((p,m,(a[0],b[0]),max(w(a),w(b))))
             if abs(w(a)-w(b))>.35:
                 n=a if w(a)<w(b) else b;W0=max(w(a),w(b))
                 if n[1]<1: L=min(SL[n[0]].length*.7,(26 if W0>10 else 6)+4*(W0-w(n)));add(n[0],taper(n[0],n[1],W0,L))
@@ -183,6 +185,7 @@ for k,e,p in OPEN:
         continue
     if any(b.distance(p)<4 for f in('br','tn') for b in(r.get(f) or [])): continue
     if not car: FAD.append(p.buffer(w/2));continue
+    if r['c']=='ramp': continue
     if SL[k].length>30 and Point(SL[k].coords[0]).distance(Point(SL[k].coords[-1]))<3: ADD[MT[k]].append(p.buffer(w/2,quad_segs=8));continue
     nb=[(SL[KK[i]].distance(p),KK[i]) for i in ST.query(p.buffer(15)) if KK[i]!=k and KK[i] in MT and SL[KK[i]].distance(p)<15]
     if nb:
@@ -208,6 +211,15 @@ def grow(U0,wins):
             for i in WT.query(v,predicate='intersects'): v=v.difference(WG[i].buffer(.2))
         add+=[(m,u) for u in poly(v) if u.area>.12]
     return add
+# where one road bends into the next the outer corner is round, not the square end of a strip that sticks out
+_ad=[(m,i) for m,v in ADD.items() for i in range(len(v))];_adt=STRtree([ADD[m][i] for m,i in _ad])
+for p,m_,ks_,mx_ in BND:
+    D_=p.buffer(mx_*1.5+4);q=[_ad[i] for i in _adt.query(p.buffer(mx_/2+3),predicate='intersects')];g=_uu([REG[k].intersection(D_) for k in ks_]+[ADD[m][i].intersection(D_) for m,i in q]).buffer(.05).buffer(-.05);R_=m_/2-.25
+    c_=g.difference(g.buffer(-R_,quad_segs=8).buffer(R_+.02,quad_segs=8)).intersection(p.buffer(mx_*1.1))
+    if c_.area<.15: continue
+    c_=c_.buffer(.02);NT['corner of a bend made round']+=1
+    for k in ks_: REG[k]=REG[k].difference(c_)
+    for m,i in q: ADD[m][i]=ADD[m][i].difference(c_)
 U0=_uu([REG[k] for k in MT]+[g for v in ADD.values() for g in v]);_tick('union')
 _gr=grow(U0,[w for w in WIN if w[3]]);_gt=STRtree([g for _,g in _gr])             # a rounded corner is made of the same material as the bigger road
 _fn=collections.defaultdict(list)
@@ -239,10 +251,11 @@ _yd=STRtree(MOUTH) if MOUTH else None
 def noyard(g): q=[MOUTH[i] for i in _yd.query(g,predicate='intersects')];return g.difference(_uu(q)) if q else g
 U=_uu([Polygon(u.exterior,[h for h in u.interiors if Polygon(h).area>45 or Polygon(h).buffer(-2.2).area>4]) for u in poly(U)]);_tick('corners')
 # ---- 5. pavements: a band round the outer edge of the joined roads, never cut at a corner
-PB=[]
+PB=[];RBK=[]
 for k in MT:
     r=RN[k];c=r['c'];l=SL[k];r.pop('sw',None);ws=0
     near=len(_ht.query(l.buffer(r['w']/2+13),predicate='intersects'))
+    if r.get('rb'): RBK.append(k);continue
     if c in('main','street'): ws=3.
     elif c=='lane' and near>=2 and near/max(l.length,40)*100>=3.4: ws=2.
     elif c in('hw','rural') and near:
@@ -251,6 +264,21 @@ for k in MT:
             if u.geom_type=='LineString' and u.length>26: PB.append(u.buffer(r['w']/2+3,cap_style=2));r['sw']=3.
         continue
     if ws: g=l.buffer(r['w']/2+ws,cap_style=1,quad_segs=6);g=g.difference(_uu(FARS[k])) if k in FARS else g;r['sw']=ws;PB.append(g if not r.get('tn') else g.difference(_uu([b.buffer(12,cap_style=2) for b in r['tn']])))
+exec(open('/tmp/h/footlink.py').read(),globals())
+_pt9=STRtree(PB);RBZ=[]                                   # a roundabout has a pavement only between two roads that have one; elsewhere only the paved strip round its middle
+def _paved(k,e):
+    p=Point(SL[k].coords[e])
+    for j in ST.query(p.buffer(4)):
+        j=KK[j]
+        if j in MT and not RN[j].get('rb') and SL[j].distance(p)<3.5:
+            f=0 if Point(SL[j].coords[0]).distance(p)<Point(SL[j].coords[-1]).distance(p) else -1;L=SL[j].length;s=min(13,L*.6);s=s if f==0 else L-s;q=SL[j].interpolate(s);t=dirat(SL[j],s);o=RN[j]['w']/2+1.4
+            if any(len(_pt9.query(Point(q.x-math.sin(t)*o*d,q.y+math.cos(t)*o*d),predicate='intersects')) for d in(1,-1)): return j
+    return None
+for k in RBK:
+    r=RN[k];l=SL[k];a,b=_paved(k,0),_paved(k,-1);z=min(W['rbt'],key=lambda z:math.dist((z['x'],z['y']),l.coords[0]));D_=Point(z['x'],z['y']).buffer(z['半径'],64);g=l.buffer(r['w']/2+3,cap_style=1,quad_segs=8)
+    if a is not None and b is not None: PB.append(g);r['sw']=3.
+    else: PB.append(g.intersection(D_)); RBZ+=[j for j in(a,b) if j is not None]
+NT['ring sections without a pavement']=sum(1 for k in RBK if not RN[k].get('sw'))
 PB+=[g.buffer(RN[k]['sw']) for k,g in TURN if RN[k].get('sw')];P=_uu(PB);P=_uu([u.buffer(2.5,quad_segs=5).buffer(-2.5,quad_segs=5) for u in poly(P)])
 def tiles(u,s=300):
     x0,y0,x1,y1=u.bounds
@@ -279,7 +307,9 @@ for g in shard(P,300,6):
     q=[WG[i] for i in WT.query(g,predicate='intersects')]
     if q:
         d=[DZ[i] for i in DT.query(g,predicate='intersects')];z.append(_uu(q).buffer(.3).difference(_uu(d)) if d else _uu(q).buffer(.3))
-    h=g.difference(_uu(z));h=h.intersection(_uu([SEA.intersection(box(*h.bounds).buffer(9))]+_us)) if not SEA.contains(h) else h;h=h.buffer(-.42,join_style=2).buffer(.42,join_style=2).intersection(g);WK+=[v for v in poly(h) if v.area>3]
+    h=g.difference(_uu(z))
+    if h.is_empty: continue
+    h=h.intersection(_uu([SEA.intersection(box(*h.bounds).buffer(9))]+_us)) if not SEA.contains(h) else h;h=h.buffer(-.42,join_style=2).buffer(.42,join_style=2).intersection(g);WK+=[v for v in poly(h) if v.area>3]
 WKU=_uu(WK);WK=[u for u in poly(WKU) if u.area>9];WKU=_uu(WK);_tick('pavements %d'%len(WK))
 # ---- 6. paths for people: joined, and they stop at the pavement or the kerb
 F0=_uu([REG[k] for k in RN if k not in MT]+FAD);F0=_uu([F0]+[g for m,g in grow(F0,[w for w in WIN if not w[3]])])
@@ -356,14 +386,17 @@ for z in _dz2:                                           # one parapet round the
         for r in(u.exterior,*u.interiors): PA+=[l for l in lines(LineString(r.coords).intersection(z).intersection(w)) if l.length>3.6]
 _wx=[g for g in(w_.difference(_uu([UP[i] for i in UT.query(w_,predicate='intersects')]+[WP[i] for i in WPT.query(w_,predicate='intersects')])) for w_ in WG) if not g.is_empty];_wxt=STRtree(_wx)     # no parapet where no water can be seen beside it
 PA=[l for l in PA if sum(_wx[i].intersection(l.buffer(3)).area for i in _wxt.query(l,predicate='dwithin',distance=3))>.35*l.length+1]
+_mE=[Point(r['l'].coords[e]) for r in RD if r['c']=='main' for e in(0,-1)];_mT=STRtree(_mE);_cT=STRtree([r['l'] for r in RD if r['c'] in CAR]);_cL=[r for r in RD if r['c'] in CAR]
+for r in RD:                                             # a street that is simply the main road going on round a corner keeps its centre line
+    if r['c']=='street' and r['w']>=6 and any(len(_mT.query(q,predicate='dwithin',distance=1.5)) and len(_cT.query(q,predicate='dwithin',distance=1.5))==2 for q in(Point(r['l'].coords[0]),Point(r['l'].coords[-1]))): r['cl']=1;NT['centre line goes on into a street']+=1
 MK=[];_nd=STRtree([p for p,_,_ in NDC])
 for k in MT:
-    r=RN[k];c=r['c'];w=r['w'];ty='h' if c in('hw','ramp') else 'm' if c=='main' else 'r' if MT[k]==3 and w>=5.4 and not r.get('ow') else None
+    r=RN[k];c=r['c'];w=r['w'];ty='h' if c in('hw','ramp') else 'm' if c=='main' or r.get('cl') else 'r' if MT[k]==3 and w>=5.4 and not r.get('ow') else None
     if not ty: continue
     l=SL[k];z=[NDC[i][0].buffer(NDC[i][1]/2+5.2) for i in _nd.query(l.buffer(3)) if k in NDC[i][2] and len(NDC[i][2])>1 and not(len(NDC[i][2])==2 and all(min(NDC[i][0].distance(Point(SL[j].coords[0])),NDC[i][0].distance(Point(SL[j].coords[-1])))<3.2 for j in NDC[i][2]))]+[b.buffer(3) for b in r.get('tn') or []]
     for s,o in((ty,0),)+((('e',w/2-.7),('e',-(w/2-.7))) if ty=='h' and w>8 else ()):
         g=l if not o else l.offset_curve(o);g=g.difference(_uu(z)) if z else g;q_=[UP[i] for i in UT.query(g,predicate='intersects')];g=g.intersection(_uu(q_).buffer(-.3)) if q_ else LineString()
         MK+=[(s,u) for q in lines(g) for u in cutlines([q]) if u.length>4]
-W['surf']=dict(w=shard(WKU,420,1.2),m=SF,f=FP,ed=ED,pa=PA,bo=BO,mo=MO,mk=MK);W['surfU']=U
+W['surf']=dict(w=shard(WKU,420,1.2),m=SF,f=FP,ed=ED,pa=PA,bo=BO,mo=MO,mk=MK);W['surfU']=U;W['ringz']=[RN[j] for j in set(RBZ)]
 SEAM_={'nodes':ND,'open':OPEN,'SL':SL,'RN':RN,'MT':MT,'WK':WK,'FP':FP,'MOUTH':MOUTH,'BRL':BRL,'PA':PA}
 print('surface',{m:(len(v),round(sum(g.area for g in v))) for m,v in W['surf']['m'].items()},'edge',len(ED),'parapet',len(PA),'border',len(BO),'mouth',len(MO),'mark',len(MK));_tick('done')

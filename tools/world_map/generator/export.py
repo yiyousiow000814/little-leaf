@@ -13,7 +13,7 @@ gh=np.exp(-((((Xg-11680)*.8+(Yg-11740)*.6)/330)**2+((-(Xg-11680)*.6+(Yg-11740)*.
 sak=sak*((Xg>19700)&(Yg>11600)&(Xg<23400))
 ga=lambda x,y,rx,ry:np.exp(-(((Xg-x)/rx)**2+((Yg-y)/ry)**2))
 # ---------------- height: 16 bit, 0.05 m steps, 12 m grid
-_vy,_vx=np.mgrid[0:H.shape[0],0:H.shape[1]];_vx=_vx*6.+3-12050;_vy=_vy*6.+3-1850;_vr=np.hypot(_vx/262,_vy/192);_t=np.clip((_vr-1.42)/.75,0,1);_t=_t*_t*(3-2*_t);_u=np.clip((_vr-1)/.42,0,1);_wall=488+_vr.clip(0,1)*8+68*_u*_u*(3-2*_u)   # the hidden valley: a round floor at 488 to 496 m, walls about 65 m
+_vy,_vx=np.mgrid[0:H.shape[0],0:H.shape[1]];_vx=_vx*6.+3-8300;_vy=_vy*6.+3-2500;_vr=np.hypot(_vx/262,_vy/192);_t=np.clip((_vr-1.42)/.75,0,1);_t=_t*_t*(3-2*_t);_u=np.clip((_vr-1)/.42,0,1);_wall=440+_vr.clip(0,1)*8+68*_u*_u*(3-2*_u)   # the hidden valley: a round floor at 440 to 448 m, walls about 65 m
 _m=_vr<2.2;H=np.where(_m,_wall*(1-_t)+H*_t,H)
 h12=ndi.gaussian_filter(H,.8)[::2,::2];_dq=np.clip(np.round(np.maximum(0,-ndi.gaussian_filter(np.where(SD<0,0,HF),.8))[::2,::2]*2),0,255);_dq=np.where((SD[::2,::2]>=0)&(_dq<1),1,np.where(SD[::2,::2]<0,0,_dq));q=np.clip(np.round(h12*20),0,65535).astype(np.uint16);Image.fromarray(np.dstack([(q>>8).astype(np.uint8),(q&255).astype(np.uint8),_dq.astype(np.uint8)])).save('site/height.png')
 # ---------------- ground colour without shading
@@ -23,7 +23,17 @@ c=mix(c,ramp(h+n2*.03,[(0,'#ecd6a2'),(.1,'#e8c98d'),(.18,'#daae7c'),(.3,'#c28a5e
 rock=sst(ndi.gaussian_filter(SLOPE,1),.55,1.0)*(1-des*.6);c=mix(c,np.broadcast_to(hexc('#a39d90'),c.shape),rock*.75)
 sv=ga(1240*9+290,335*9+30,560,720)+ga(1200*9,262*9,900,500)*.8+ga(1575*9+60,345*9,900,700)*.55+ga(1130*9,108*9,700,500)*.5+ga(900*9,162*9,600,500)*.6+ga(1390*9,262*9,900,600)*.7
 snow=np.clip(sst(h+fbm(SHP,40,4,51)*.07-(SLOPE-.55).clip(0)*.35,.46,.56)*(1-des)+sst(sv+n2*.12,.38,.62)*(1-sst(SLOPE,.9,1.3)*.8),0,1);c=mix(c,np.broadcast_to(hexc('#f6f9fb'),c.shape),snow*.96)
-c=mix(c,np.broadcast_to(hexc('#ecdcae'),c.shape),sst(SD,-60,-14)*(1-sst(h,.02,.06))*(1-snow));c=mix(c,np.broadcast_to(hexc('#dccbb0'),c.shape),sak*.3)
+# no sand between houses: grass reaches 12 m round them and round the streets of a town
+_im=Image.new('L',(SHP[1]//1,SHP[0]//1));_dr=__import__('PIL.ImageDraw',fromlist=['x']).Draw(_im)
+for b in blds:
+    if b['k'] not in('funaya','lighthouse','stilt','tent'):
+        for u in getattr(b['g'],'geoms',[b['g']]): _dr.polygon([(x/6,y/6) for x,y in u.exterior.coords],fill=1,outline=1)
+
+for a in areas:                                            # no beach on the land side of a sea wall
+    if a.get('shore'):
+        for u in getattr(a['g'].buffer(9),'geoms',[a['g'].buffer(9)]): _dr.polygon([(x/6,y/6) for x,y in u.exterior.coords],fill=1,outline=1)
+_hm=np.asarray(_im)>0;_hd=ndi.distance_transform_edt(~_hm).astype(np.float32)*6;_ns=ndi.gaussian_filter(1-sst(_hd,8,22),1.2)
+c=mix(c,np.broadcast_to(hexc('#ecdcae'),c.shape),sst(SD,-60,-14)*(1-sst(h,.02,.06))*(1-snow)*(1-_ns));c=mix(c,np.broadcast_to(hexc('#dccbb0'),c.shape),sak*.3)
 c=mix(c,np.broadcast_to(hexc('#7fa368'),c.shape),np.clip(elf*1.3-.25,0,.6))
 exec(open('zones.py').read());_zn=fbm(SHP,46,4,77);ZT=dict(gold='#dcc573',marsh='#93b489',heath='#b3b17c',clover='#a6cf78',maple='#cfae72',birch='#c2d093',bloom='#d3d48f',wood='#8fb274',bamboo='#8db866');ZM={}
 _bt=W['bt'];_ur=Image.new('L',(SHP[1],SHP[0]),0)
@@ -43,13 +53,20 @@ for m in MOUTHS:                              # river water spreading out and th
     x,y=m['g1'];x0,y0=m['g0'];d=math.dist((x,y),(x0,y0));ux,uy=(x-x0)/d,(y-y0)/d;dx,dy=Xg[::2,::2]-x,Yg[::2,::2]-y;a=dx*ux+dy*uy;b=-dx*uy+dy*ux;R=m['w']*3.2+30;pl=np.exp(-(np.where(a>0,a/(R*1.5),a/(R*2)))**2-(b/(R*.8+np.maximum(a,0)*.45))**2);s_=mix(s_,np.broadcast_to(hexc('#7fc4d0'),s_.shape),pl.astype(np.float32)*.8)
 Image.fromarray(np.clip(s_,0,255).astype(np.uint8)).save('site/sea.jpg',quality=88)
 exec(open('mouthfix.py').read())
+_GR=pickle.load(open('/tmp/h/grown.pkl','rb')) if os.path.exists('/tmp/h/grown.pkl') else None        # new land beside streets and houses at a wide river mouth (headland.py)
+if _GR is not None:
+    RIVS=[g.difference(_GR) if g.intersects(_GR) else g for g in RIVS];_RK={i:[g.difference(_GR) if g.intersects(_GR) else g for g in v] for i,v in _RK.items()}
+    for s_ in SEAM: s_['g']=s_['g'].difference(_GR) if s_['g'].intersects(_GR) else s_['g']
 _LO=LAND;LAND=pickle.load(open('/tmp/h/coastN.pkl','rb')) if os.path.exists('/tmp/h/coastN.pkl') else LAND        # shores with a natural line (coastnat.py)
+if CUTS:                                                 # the natural shore was drawn before the brooks found their way: it opens for every one of them, with round corners
+    _cu=unary_union(CUTS);_cz=unary_union([c.buffer(14) for c in CUTS]);_nl=LAND.difference(_cu);_ne=_nl.intersection(_cz);_ne=_ne.difference(_ne.buffer(-2.4,quad_segs=8).buffer(2.42,quad_segs=8)).intersection(_cu.buffer(5)).buffer(0);LAND=make_valid(_nl.difference(_ne));LAND=unary_union([g for g in getattr(LAND,'geoms',[LAND]) if g.geom_type=='Polygon' and g.area>40])
 # ---------------- vegetation: value = type*4 + density(1..3)
 from shapely.strtree import STRtree
 _G19=dict(globals());exec(open('/tmp/h/falls.py').read(),_G19);FALL=_G19['FALL'];_nof=[a['g'] for a in areas if a['k']=='_nofall'];areas[:]=[a for a in areas if a['k']!='_nofall']
 mk=Image.new('L',(SHP[1],SHP[0]),0);d=ImageDraw.Draw(mk)
 for _g in _nof:
     for u in getattr(_g,'geoms',[_g]): d.polygon([(x/6,y/6) for x,y in u.exterior.coords],fill=255,outline=255)
+_em9=[a for a in areas if a['g'].is_empty or a['g'].area<.05];areas[:]=[a for a in areas if not(a['g'].is_empty or a['g'].area<.05)];print('areas cut away to nothing',len(_em9),sorted({a['k'] for a in _em9}))
 def fill(g):
     for u in getattr(g,'geoms',[g]):
         if u.geom_type=='Polygon': d.polygon([(x/6,y/6) for x,y in u.exterior.coords],fill=255,outline=255)
@@ -62,7 +79,7 @@ for r in rails:
     g=r['l'].difference(unary_union(r['tn']).buffer(1)) if r.get('tn') else r['l']
     for u in getattr(g,'geoms',[g]): ln(u,18)
 for b in blds: fill(b['g'].buffer(5))
-[fill(u.buffer(5)) for u in _gg];fill(Point(12050,1850).buffer(1).__class__([(12050+385*math.cos(t),1850+285*math.sin(t)) for t in np.arange(0,6.28,.05)]));_hw=W.get('hwy');_=[fill(_hw['l'].interpolate(q*150).buffer(1) if 0 else __import__('shapely.ops',fromlist=['s']).substring(_hw['l'],q*150,q*150+152).buffer(22)) for q in range(int(_hw['l'].length//150)+1)]+[fill(r['l'].buffer(8)) for r in _hw['ramps']] if _hw else 0;FREE=('pasture','knoll','graze','longgrass')
+[fill(u.buffer(5)) for u in _gg];fill(Point(8300,2500).buffer(1).__class__([(8300+385*math.cos(t),2500+285*math.sin(t)) for t in np.arange(0,6.28,.05)]));_hw=W.get('hwy');_=[fill(_hw['l'].interpolate(q*150).buffer(1) if 0 else __import__('shapely.ops',fromlist=['s']).substring(_hw['l'],q*150,q*150+152).buffer(22)) for q in range(int(_hw['l'].length//150)+1)]+[fill(r['l'].buffer(8)) for r in _hw['ramps']] if _hw else 0;FREE=('pasture','knoll','graze','longgrass')
 pts_=W['pts']=[p for p in pts_ if p[0] in('boat','net','rack','buoy','duck','egret','torii','dhow','gull','lantern') or not _sunk(p[1],p[2],.6)]
 for a in areas:
     if a['k'] not in FREE+('urban',): fill(a['g'].buffer(3))
@@ -142,7 +159,8 @@ for _k,_f in(('rtn','tn'),('rbr','br')):
         if _f=='br': roads[_i]['pr']=[0]*len(roads[_i].get('br') or [])+[2 if j in _tr['rsb'].get(_i,()) else 1 for j in range(len(_v))]
         roads[_i][_f]=list(roads[_i].get(_f) or [])+_v;roads[_i]['bt']=(list(roads[_i].get('bt') or [])+[0]*99)[:len(roads[_i][_f])] if _f=='br' else roads[_i].get('bt')
 from shapely.ops import substring as _sst
-for _i,_a,_b in _tr['steep']: roads[_i].setdefault('st',[]).append(_sst(roads[_i]['l'],_a,_b))
+for _i,_a,_b in _tr['steep']: roads[_i].__setitem__('st',(roads[_i].get('st') or [])+[_sst(roads[_i]['l'],_a,_b)])
+exec(open('/tmp/h/landings.py').read(),dict(globals()))
 from surfenc import surfenc;J['sf']=surfenc(W['surf'],0,W['roads']);J['jk']=[]
 RO=[]
 for r in roads:
@@ -170,13 +188,14 @@ J['falls']=FALL;J['roads']=RO;J['rails']=[{**dict(p=enc(r['l'].coords)),**({'n':
 _TI={}
 def _tix(t,d): return _TI.setdefault((t,d),len(_TI))+1
 _bk=lambda g:(lambda x,y:1 if snow[min(SHP[0]-1,int(y/6)),min(SHP[1]-1,int(x/6))]>.4 else 2 if des[min(SHP[0]-1,int(y/6)),min(SHP[1]-1,int(x/6))]>.45 else 0)(*g.centroid.coords[0])
-PRI={'walk':3.4,'site':1.5,'parking':1.7,'grass_p':1.7,'solarfield':1.4,'pit':2.6,'slab':2.7,'clar':3,'clar2':3,'filterbed':3,'glasspan':3,'mist':30,'reedbed':2.4,'glacier':.05,'gravel':.3,'snowbridge':5,'floe':4.5,'urban':0,'shoal':.1,'sandbar':.2,'farm':.5,'oasis':.5,'glade':1,'graze':.6,'hayfield':.6,'longgrass':.6,'swath':.7,'glowpool':1.5,'fern':1,'herb':1,'mossbed':1,'schoolyard':1.6,'lawn':1.6,'asphalt':1.7,'park':1,'court':2,'court_d':2,'yard':2,'water':4};areas.sort(key=lambda a:a.get('pri',PRI.get(a['k'],3)))
-J['areas']=[{**dict(k=a['k'],g=penc(a['g'] if a['k']!='water' else a['g'].simplify(.15))),**({'a':round(a['a'],3)} if 'a' in a else {}),**({'n':a['n']} if a.get('n') else {}),**({'dk':[a['dk'][0],a['dk'][1],[[round(v,1) for v in q] for q in a['dk'][2]],[round(v,1) for v in a['dk'][4]]]} if a.get('dk') else {}),**({'s':_bk(a['g'])} if a['k']=='water' and _bk(a['g']) else {}),**({'m':[round(v,1) for v in a['m']]} if a.get('m') else {}),**({'t':_tix(a['t'],a.get('d',''))} if a.get('t') else {})} for a in areas if not a['g'].is_empty]
+PRI={'garden':2.05,'walk':3.4,'site':1.5,'parking':1.7,'grass_p':1.7,'solarfield':1.4,'pit':2.6,'slab':2.7,'clar':3,'clar2':3,'filterbed':3,'glasspan':3,'mist':30,'reedbed':2.4,'glacier':.05,'gravel':.3,'snowbridge':5,'floe':4.5,'urban':0,'shoal':.1,'sandbar':.2,'farm':.5,'oasis':.5,'glade':1,'graze':.6,'hayfield':.6,'longgrass':.6,'swath':.7,'glowpool':1.5,'fern':1,'herb':1,'mossbed':1,'schoolyard':1.6,'lawn':1.6,'asphalt':1.7,'park':1,'court':2,'court_d':2,'yard':2,'water':4};areas.sort(key=lambda a:a.get('pri',PRI.get(a['k'],3)))
+J['areas']=[{**dict(k=a['k'],g=penc(a['g'] if a['k']!='water' else a['g'].simplify(.15))),**({'a':round(a['a'],3)} if 'a' in a else {}),**({'n':a['n']} if a.get('n') else {}),**({'wl':[[v for p in l for v in p] for l in a['wl']],'rp':a['rp']} if a.get('shore') else {}),**({'dk':[a['dk'][0],a['dk'][1],[[round(v,1) for v in q] for q in a['dk'][2]],[round(v,1) for v in a['dk'][4]]]} if a.get('dk') else {}),**({'s':_bk(a['g'])} if a['k']=='water' and _bk(a['g']) else {}),**({'m':[round(v,1) for v in a['m']]} if a.get('m') else {}),**({'t':_tix(a['t'],a.get('d',''))} if a.get('t') else {})} for a in areas if not a['g'].is_empty]
 J['zones']=[dict(x=z[1]*9,y=z[2]*9,rx=z[3]*9,ry=z[4]*9,n=ZI[i][0],d=ZI[i][1]) for i,z in enumerate(ZN)];J['crops']=[list(k) for k in _TI];pk=sorted({p[0] for p in pts_});J['ptk']=pk;J['pts']=[z for p in pts_ for z in(pk.index(p[0]),int(round(p[1]*10)),int(round(p[2]*10)),int(round((p[3]%6.2832)*100)),int(round(p[4]*100)))]
 J['lines']=[{**dict(k=l['k'],p=enc(l['l'].coords)),**({'n':l['n']} if l.get('n') else {})} for l in lines]
 J['sea']=[dict(k=s_['k'],n=s_['n'],p=enc(s_['l'].simplify(1).coords),t=s_['t']) for s_ in W.get('seaways',[])]
+J['marks']=W.get('marks',[])
 if W.get('hwy'):
-    _h=W['hwy'];_fl=lambda l:[round(v,1) for c in l.simplify(.12).coords for v in c];J['hwy']=dict(name='叶脉高速',l=_fl(_h['l']),seg=[[round(a),round(b),t] for a,b,t in _h['seg']],r=[dict(p=_fl(r['l']),n=r['n'],i=int(bool(r.get('inn'))),o=r.get('over',0)) for r in _h['ramps']],ex=[[e['名'],e['往'],e['s'],e['编号'],e['x'],e['y'],e['接的路']] for e in _h['ex']],br=[dict(n=b['名'],k=b['式'],t=b['t'],a=round(b['a']),b=round(b['b']),L=b['长']) for b in _h['br']],wall=[[round(a),round(b),s] for a,b,s in _h['wall']],z=_h['z'])
+    _h=W['hwy'];_fl=lambda l:[round(v,1) for c in l.simplify(.12).coords for v in c];J['hwy']=dict(name='叶脉高速',l=_fl(_h['l']),seg=[[round(a),round(b),t] for a,b,t in _h['seg']],r=[dict(p=[round(v,2) for c in r['l'].coords for v in c[:2]],n=r['n'],i=int(bool(r.get('inn'))),o=r.get('over',0),**({'h':[round(float(v),2) for v in r['h']],'ns':r.get('ns',0),'n2':r.get('n2',0)} if r.get('h') else {}),**({'z':r['z']} if r.get('z') else {})) for r in _h['ramps']],bay=[[round(a),b] for a,b in _h['bay']],mo=[[round(a),round(b),c] for a,b,c in _h['mouth']],ex=[[e['名'],e['往'],e['s'],e['编号'],e['x'],e['y'],e['接的路']] for e in _h['ex']],br=[dict(n=b['名'],k=b['式'],t=b['t'],a=round(b['a']),b=round(b['b']),L=b['长']) for b in _h['br']],wall=[[round(a),round(b),s] for a,b,s in _h['wall']],z=_h['z'])
 J['pois']=[{**p,'x':round(p['x']),'y':round(p['y'])} for p in pois];J['labels']=[{**l,'x':round(l['x']),'y':round(l['y'])} for l in labels]
 J['bt']=dict(skip=W['bt'].get('skip',[]),x=round(W['bt']['x'],1),y=round(W['bt']['y'],1),out=enc(W['bt']['out']),gaps=[[round(z) for z in q] for q in W['bt']['gaps']],pill=[[round(z,1) for z in q] for q in W['bt']['pill']]);J['land']=[r for r in penc(LAND)];J['lakes']=penc(LAKES);J['rivers']=[];J['fade']=[];J['cold']=[]
 def _mpoly(m,t):

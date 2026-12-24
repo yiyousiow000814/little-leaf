@@ -45,4 +45,8 @@ for p in C['LAND'].geoms:
     if not e.is_valid: e=e.buffer(0);e=max(getattr(e,'geoms',[e]),key=lambda u:u.area)
     e=e if e.area>.9*p.area else p;v=worn(e) if e.area>9000 else e;P.append(v if v.area>.9*p.area else e)
 L=unary_union(P);C['LAND']=L if L.geom_type=='MultiPolygon' else MultiPolygon([L]);print('needles and cracks',nw);print('straight shores made natural',n,'islands',len(P),len(C['LAND'].geoms),round(sum(p.area for p in P)/1e6,2),'km2',sorted(where,key=lambda t:-t[2])[:12])
-pickle.dump(C,open('/tmp/h/coast9.pkl','wb'));pickle.dump(C['LAND'],open('/tmp/h/coastN.pkl','wb'))
+exec(open('/tmp/h/headland.py').read());L,_hl=headland(C['LAND'],W,C['RIVS']);C['LAND']=L if L.geom_type=='MultiPolygon' else MultiPolygon([L]);print('headlands under streets, houses and gardens',len(_hl),_hl)
+exec(open('/tmp/h/riverbank.py').read())
+if GROW: _dl=GROW[0];GROW[0]=riverbank(GROW[0],C['RIVS'],W)
+C['LAND']=MultiPolygon([Polygon(p.exterior,[h for h in p.interiors if Polygon(h).area>700]) for p in C['LAND'].geoms])        # no scrap of sea in the middle of the land
+C['RIVS']=[g.difference(GROW[0]) if GROW and g.intersects(GROW[0]) else g for g in C['RIVS']];pickle.dump(GROW[0] if GROW else None,open('/tmp/h/grown.pkl','wb'));pickle.dump(ROOM,open('/tmp/h/room.pkl','wb'));pickle.dump(C,open('/tmp/h/coast9.pkl','wb'));pickle.dump(C['LAND'],open('/tmp/h/coastN.pkl','wb'))

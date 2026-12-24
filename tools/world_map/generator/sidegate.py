@@ -5,7 +5,7 @@ from shapely.strtree import STRtree
 F=sys.argv[1] if len(sys.argv)>1 else '/tmp/h/world.pkl';W=pickle.load(open(F,'rb'));RD=[r for r in W['roads'] if r['c'] not in('ghost','trail','path','track')];T=STRtree([r['l'] for r in RD]);n=0
 B=[p[1:3] for p in W['pts'] if p[0] in('barrier','xing')]
 for r in W['rails']:
-    if 'vz' in r: continue
+    if 'vz' in r and not r.get('sd'): continue
     for i in T.query(r['l'],predicate='intersects'):
         q=RD[i];X=r['l'].intersection(q['l'])
         for p in getattr(X,'geoms',[X]):

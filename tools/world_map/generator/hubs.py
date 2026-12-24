@@ -1,6 +1,6 @@
 # bus terminals, one for every region with roads, and rest stops on the long roads. Buses 10.8 x 2.9 m. exec'd in joints.py before the road surface -> hubs.json
 lns_=lambda g:[u for u in getattr(g,'geoms',[g]) if u.geom_type=='LineString' and u.length>1]
-_HZ=np.load('/tmp/h/land.npz')['H'];_hz=lambda x,y:float(_HZ[min(2933,max(0,int(y/6))),min(4667,max(0,int(x/6)))]);_rh=__import__('random').Random(66);HUBS=[];RESTS=[];LOTS=[]
+_HZ=np.load('/tmp/h/land.npz')['H'];_hz=lambda x,y:float(_HZ[min(2933,max(0,int(y/6))),min(4667,max(0,int(x/6)))]);_rh=__import__('random').Random(66);HUBS=[];BAYS=[];RESTS=[];LOTS=[]
 _soft={'spot','meadow','longgrass','swath','graze','pasture','hayfield','wild','urban','gravel','grass','farm','oasis','glade','walk'}
 def _obst():
     o=[b['g'].buffer(3) for b in BL]+[a['g'] for a in AR if a['k'] not in _soft]+WG+[l.buffer(10) for l in [u for r in W['rails'] for u in lns_(r['l'].difference(unary_union([b.buffer(6) for b in r['tn']])) if r.get('tn') else r['l'])]]+[l['l'].buffer(16) for l in LN if l['k']=='hv'];return o,STRtree(o)
@@ -45,7 +45,10 @@ def furn(h,u,v,n=0):
     h.pt('board',u,v);h.pt('bench',u+2.6,v);h.pt('bin',u+4.6,v)
 def term(name,site,kind,nb,i,note,W_,D_,region):
     """kind: how the buses stand"""
-    h=site;h.clear();g=h.box(0,0,W_,D_);co=min(6,D_*.16);g=g.buffer(-co).buffer(co,quad_segs=6) if i%3 else g.buffer(-2).buffer(2);h.ar('parking',g,1.7);lo,hi=-D_/2,D_/2;hx=W_/2;SP=[]
+    full=site;full.clear();nw=17 if nb>=5 else 0;FW,FD=W_,D_
+    if nw:                                                 # the night side lies away from the way in
+        x,y=full.F(-nw/2,0);site=Hub(x,y,full.t,W_-nw,D_,full.r)
+    h=site;g=full.box(0,0,W_,D_);W_=W_-nw;co=min(6,D_*.16);g=g.buffer(-co).buffer(co,quad_segs=6) if i%3 else g.buffer(-2).buffer(2);h.ar('parking',g,1.7);lo,hi=-D_/2,D_/2;hx=W_/2;SP=[]
     if kind=='锯齿':                                       # one long platform with teeth, noses in at 40 degrees
         L=nb*7.6+6;x0=-hx+(W_-L)/2;y0=hi-17;pl=[(x0-3,hi-3),(x0-3,y0)]
         for j in range(nb): pl+=[(x0+3+j*7.6,y0),(x0+3+j*7.6+5.2,y0-4.6)]
@@ -79,9 +82,16 @@ def term(name,site,kind,nb,i,note,W_,D_,region):
         for j in range(nb): SP.append((-W_/2+13+j*13.2,lo+D_*.37-2.6+0,0));h.pt('bs_pole',-W_/2+13+j*13.2,lo+D_*.37+.9)
         furn(h,-6,lo+D_*.45+2.4)
     e=hx-7.5 if W_>40 else hx-6;h.way(-e);h.way(e)
-    big=nb>=7;par=0
-    if big:                                               # where buses sleep and are washed, away from the passengers
-        for j in range(3 if W_<70 else 4): h.pt('bus',-hx+4.6+j*0,0) if 0 else None
+    h.pt('arrow',-e,lo+3.4,math.pi/2);h.pt('arrow',e,lo+3.4,-math.pi/2);h.pt('arrow',-e,lo+9,math.pi/2)
+    if nw:
+        zx=W_/2+nw/2-1;n9=int((D_-23)//4.3);slope=.26 if i%2 else 0
+        for j in range(n9):
+            v=lo+9.5+j*4.3+2;h.pt('bayb',zx,v,slope)
+            if (j*7+i)%5!=0: h.pt('bus',zx,v,slope)
+        h.ar('pkisle',h.box(W_/2-.3,lo+9+n9*2.15,1.4,n9*4.3).buffer(-.5).buffer(.5),1.8);[h.pt(('round','redmaple','pine','birch','palm')[i%5] if region[0] not in '热沙' else 'palm',W_/2-.3,lo+11+j*8.6,0,.5) for j in range(max(1,n9//2))]
+        hall(h,zx,hi-5.2,11,6.6,i+4,None,'司机休息室：六张床、一口大锅、一块写着明早谁开哪一班的黑板');h.pt('bin',zx-6.4,hi-3);h.pt('hydrant' if 0 else 'barrel',zx+6.4,hi-3.2)
+        if D_>50: h.b(zx,hi-12.2,12.5,4.8,'flat','#a9c3cb','canopy',None,'洗车的棚，一次洗一辆')
+    BAYS.append((name,nb,sum(1 for z in SP if math.hypot(z[0]/(W_/2),z[1]/(D_/2))<1.42)))
     for u,v,a in SP:
         h.pt('bayb',u,v,a)
         if _rh.random()<.62: h.pt('bus',u,v,a)
@@ -91,7 +101,7 @@ def term(name,site,kind,nb,i,note,W_,D_,region):
     for u in(-hx+3.2,hx-3.2): h.pt(pr,u,hi-3.4,0,.6)
     for j in range(3): h.pt('blooms',-4+j*4,lo+1.6,0,.7)
     h.pt('signpost',-e+6,lo+1.2);h.pt('bikerack',e-10,hi-1.8,0,.8)
-    W['pois'].append(dict(i='bus',n=name,x=h.x,y=h.y,d=note,lv=1,set=1));HUBS.append(dict(名=name,地区=region,x=round(h.x),y=round(h.y),月台=nb,样子=kind,宽=W_,深=D_,说明=note));_taken.append(h.box(0,0,W_,D_));NT['bus terminal']+=1
+    W['pois'].append(dict(i='bus',n=name,x=h.x,y=h.y,d=note,lv=1,set=1));HUBS.append(dict(名=name,地区=region,x=round(h.x),y=round(h.y),月台=len(SP),过夜车位=n9 if nw else 0,样子=kind,宽=round(FW),深=round(FD),说明=note));_taken.append(full.box(0,0,FW,FD));NT['bus terminal']+=1
 def oldyard(n):                                          # the old bus yard of that town goes; the terminal stands in its place
     p=next((p for p in W['pois'] if p['n']==n),None)
     if not p: return None
@@ -106,15 +116,42 @@ def oldyard(n):                                          # the old bus yard of t
     RD[:]=[q for q in RD if not(q['c'] in('lane','street') and q['l'].length<45 and min(Point(q['l'].coords[0]).distance(g),Point(q['l'].coords[-1]).distance(g))<3)];LN[:]=[l for l in LN if not g.buffer(2).contains(l['l'])]
     return Hub(c.x,c.y,t,W_,D_,rd),W_,D_
 _i=0
-for old,name,kind,nb,reg,note in(('小叶巴士总站','小叶巴士总站','锯齿',7,'小叶镇','全初晴最大的巴士总站，七个月台。广播报站的人会把每一个地名念得像菜名。'),('旧城巴士场','旧城巴士总站','扇形',4,'欧洲旧城区','大巴士进不了老城，都停在这里，剩下的路用走的。'),('绿洲巴士场','绿洲巴士总站','大棚',4,'沙漠绿洲','整个站都在大棚底下，中午也不烫脚。每辆车出发前先检查水桶。'),('海边巴士场','海边巴士总站','路边湾',2,'海边小镇','候车室的窗玻璃每天早上都要擦一遍盐。'),('枫林巴士场','枫林巴士总站','岛式',4,'枫林城','屋顶做得和老房子一样高，从街上看不出里面停着巴士。'),('星川巴士场','星川巴士总站','岛式',8,'星川','跨区夜车都从这里出发。末班车回来的时候，头班车正好出门。'),('长桥巴士场','长桥巴士总站','锯齿',4,'长桥镇','开往雪笠和雾泉的车，冬天要先绑链条。')):
-    q=oldyard(old)
-    if q: term(name,q[0],kind,nb,_i,note,q[1],q[2],reg);_i+=1
-    else: print('no old yard',old)
-_O,_OT=_obst()
-for reg,(tx,ty),name,kind,nb,W_,D_,note in(('森林小镇',(3941,7776),'森林巴士总站','圆环',5,58,44,'木头搭的圆厅，屋顶中间有一个洞，下雨的时候雨落进中间的水缸。'),('雪山村庄',(11520,3500),'雪山巴士总站','大棚',4,54,34,'大棚的顶很斜，雪自己会滑下来。候车室的炉子从十月烧到四月。'),('红岩峡谷',(16289,5560),'东望巴士总站','路边湾',2,44,24,'一天只有几班车，所以司机都认得每一个客人。'),('灯河港',(24470,13310),'灯河巴士总站','锯齿',5,60,40,'跟着渡轮的时间开车，船晚到，车就等。'),('白鹤城',(26150,12030),'白鹤巴士总站','扇形',5,52,42,'站在城墙外面。末班车开走以后，白鹤会下来占位子。'),('雾泉乡',(23090,7030),'雾泉巴士总站','路边湾',2,42,24,'长椅底下通着温泉水管，等车的人都不急着上车。'),('雪笠村',(21950,6450),'雪笠巴士总站','路边湾',2,46,26,'滑雪板可以插在门口的架子上，没有人会拿错。'),('鹿鸣原',(26420,9330),'鹿鸣巴士总站','圆环',4,54,40,'进站之前要慢慢开，因为鹿常常睡在圆环中间。'),('千层湾',(23150,14480),'千层湾巴士总站','路边湾',3,54,26,'从候车棚看得见一层一层的田。'),('樱花小镇',(21440,13120),'樱花巴士总站','扇形',4,48,38,'春天的时候，每辆巴士出站都会带走一层花瓣。'),('热带岛屿',(6847,14900),'椰风转乘处','路边湾',2,42,24,'岛上只有两辆小巴士，一辆往东绕，一辆往西绕，船到了就开。')):
-    f=find(tx,ty,W_,D_,1100,('main','street','rural','lane','hw'),maxs=7 if reg in('雪山村庄','雪笠村','雾泉乡','千层湾','红岩峡谷') else 5)
+def _old(n):                                              # the old bus yard goes and its ground becomes a small green with benches
+    q=oldyard(n)
+    if not q: print('no old yard',n);return None
+    h,w,d=q;return h,w,d
+_PL=[('小叶镇','小叶巴士总站','小叶巴士总站',(9235,7334),'锯齿',12,124,58,'全初晴最大的巴士总站，十二个月台。广播报站的人会把每一个地名念得像菜名。'),
+('欧洲旧城区','旧城巴士场','旧城巴士总站',(10065,10408),'扇形',6,72,46,'大巴士进不了老城，都停在这里，剩下的路用走的。'),
+('沙漠绿洲','绿洲巴士场','绿洲巴士总站',(14215,8139),'大棚',8,92,58,'整个站都在大棚底下，中午也不烫脚。每辆车出发前先检查水桶。'),
+('海边小镇','海边巴士场','海边巴士总站',(6053,10911),'锯齿',6,82,50,'候车室的窗玻璃每天早上都要擦一遍盐。'),
+('枫林城','枫林巴士场','枫林巴士总站',(24860,7230),'岛式',12,92,68,'屋顶做得和老房子一样高，从街上看不出里面停着巴士。'),
+('星川','星川巴士场','星川巴士总站',(25700,10560),'大棚',12,96,76,'跨区夜车都从这里出发。末班车回来的时候，头班车正好出门。'),
+('长桥镇','长桥巴士场','长桥巴士总站',(21154,7737),'锯齿',6,80,52,'开往雪笠和雾泉的车，冬天要先绑链条。'),
+('森林小镇',None,'森林巴士总站',(3941,7776),'圆环',6,82,54,'木头搭的圆厅，屋顶中间有一个洞，下雨的时候雨落进中间的水缸。'),
+('雪山村庄',None,'雪山巴士总站',(11520,3500),'大棚',5,80,48,'大棚的顶很斜，雪自己会滑下来。候车室的炉子从十月烧到四月。'),
+('红岩峡谷',None,'东望巴士总站',(16330,5530),'路边湾',3,62,30,'一天只有几班车，所以司机都认得每一个客人。'),
+('灯河港',None,'灯河巴士总站',(24470,13310),'岛式',8,88,56,'跟着渡轮的时间开车，船晚到，车就等。'),
+('白鹤城',None,'白鹤巴士总站',(25900,12150),'扇形',6,82,52,'站在城墙外面。末班车开走以后，白鹤会下来占位子。'),
+('雾泉乡',None,'雾泉巴士总站',(23200,6830),'路边湾',4,72,28,'长椅底下通着温泉水管，等车的人都不急着上车。'),
+('雪笠村',None,'雪笠巴士总站',(21950,6350),'路边湾',3,62,30,'滑雪板可以插在门口的架子上，没有人会拿错。'),
+('鹿鸣原',None,'鹿鸣巴士总站',(26420,9330),'圆环',5,78,52,'进站之前要慢慢开，因为鹿常常睡在圆环中间。'),
+('千层湾',None,'千层湾巴士总站',(23150,14480),'路边湾',4,72,30,'从候车棚看得见一层一层的田。'),
+('樱花小镇',None,'樱花巴士总站',(21440,13180),'锯齿',6,80,50,'春天的时候，每辆巴士出站都会带走一层花瓣。'),
+('热带岛屿',None,'椰风转乘处',(6847,14900),'路边湾',3,60,28,'岛上只有两辆小巴士，一辆往东绕，一辆往西绕，船到了就开。')]
+for reg,old,name,(tx,ty),kind,nb,W_,D_,note in _PL:
+    if old:
+        q=_old(old)
+        if q: h_,w_,d_=q;g_=h_.box(0,0,w_-1,d_-1).buffer(-2).buffer(2);AR.append(dict(k='park',g=g_,t=old+'旧址',d='巴士搬走以后种了树，老司机还是习惯坐在这里等车。'));[PT.append((k,*h_.F(u*w_,v*d_),h_.t,1)) for k,u,v in(('round',-.3,-.25),('round',.32,.28),('redmaple',-.34,.3),('birch',.3,-.3),('bench',0,-.12),('bench',0,.16),('blooms',.12,0),('statue',-.08,.02))]
+        _O,_OT=_obst()
+    big=reg in('雪山村庄','雪笠村','雾泉乡','千层湾','红岩峡谷');f=None
+    for R,ms in((420,8),(420,16),(640,24),(1300,18)) if big else ((500,5),(1000,7),(1600,9)):
+        for q_ in((1,1),(.86,.94)) if big else ((1,1),):
+            f=find(tx,ty,W_*q_[0],D_*q_[1],R,('main','street','rural','lane','hw'),maxs=ms)
+            if f: W_*=q_[0];D_*=q_[1];break
+        if f: break
     if not f: print('no room for the terminal of',reg);continue
-    term(name,Hub(f[1],f[2],f[3],W_,D_,f[4]),kind,nb,_i,note,W_,D_,reg);_i+=1;print('terminal',reg,round(f[1]),round(f[2]),'off by',round(math.dist((tx,ty),f[1:3])))
+    term(name,Hub(f[1],f[2],f[3],W_,D_,f[4]),kind,nb,_i,note,W_,D_,reg);_i+=1;print('terminal',reg,round(f[1]),round(f[2]),'off by',round(math.dist((tx,ty),f[1:3])),'on',f[4]['c'],f[4].get('n'));_O,_OT=_obst()
+print('bays',BAYS)
 # ---------------------------------------------------------------- rest stops: about halfway along the long empty roads
 def rest(name,site,i,W_,D_,note,road,fuel,theme):
     h=site;h.clear();lo,hi=-D_/2,D_/2;hx=W_/2;sd=1 if i%2 else -1;cw=W_*(.4+.04*(i%3));base=h.box(0,0,W_,D_).buffer(-5).buffer(5,quad_segs=5);h.ar('grass_p',base,1.6)

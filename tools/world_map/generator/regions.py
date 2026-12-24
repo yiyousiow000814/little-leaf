@@ -10,7 +10,7 @@ def isle(x,y): i=int(LT.nearest(Point(x,y)));return i
 IS={n:isle(x,y) for n,(x,y,r) in A.items()};par={}
 for h,(x,y) in HAM.items():
     c=[n for n in A if IS[n]==isle(x,y)] or list(A);par[h]=min(c,key=lambda n:math.dist((x,y),A[n][:2])-A[n][2])
-G=40;V=(12050,1850);cells=collections.defaultdict(list);S=[(x,y,r,n) for n,(x,y,r) in A.items()]+[(x,y,260,par[h]) for h,(x,y) in HAM.items()]
+G=40;V=(8300,2500);cells=collections.defaultdict(list);S=[(x,y,r,n) for n,(x,y,r) in A.items()]+[(x,y,260,par[h]) for h,(x,y) in HAM.items()]
 for i,p in enumerate(LP):
     x0,y0,x1,y1=p.bounds;own=[s for s in S if IS[s[3]]==i] or S
     if p.area<60000: c=p.representative_point();n=min(own,key=lambda s:math.dist((c.x,c.y),s[:2])-s[2])[3];cells[n].append(p);continue

@@ -59,3 +59,13 @@
 .legs li.w { color:var(--soft); } .legs li.w::before { background:none; border-left:3px dotted var(--soft); width:0; left:5px; border-radius:0; }
 .legs b, .legs li > span { display:block; }
 @media (max-width:420px) { #menu, #transit { padding:0 10px; } }
+#tp { position:fixed; left:12px; top:66px; width:min(372px,calc(100vw - 24px)); padding:12px 12px 6px; } #tp p { margin:0 40px 8px 2px; color:var(--soft); font-size:14px; }
+#tX { position:absolute; right:0; top:0; width:44px; height:44px; border:0; background:none; font-size:20px; cursor:pointer; color:var(--soft); }
+#tKeys { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; } #tKeys button { min-height:44px; padding:4px 0; border:1px solid var(--line); border-radius:8px; background:none; cursor:pointer; font-size:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; }
+#tKeys button[aria-pressed="false"] { opacity:.45; text-decoration:line-through; } #tKeys i { width:30px; height:5px; border-radius:3px; }
+.k-rail { background:#d2453c; } .k-bus { background:#3c8a4e; height:3px !important; } .k-tram { background:#e0a52e; } .k-ferry { background:radial-gradient(circle,#2c6f9b 2.3px,transparent 2.7px) 0 0/7.5px 5px repeat-x; } .k-cable { background:repeating-linear-gradient(90deg,#6b5b95 0 7px,transparent 7px 12px); }
+#tMore { display:flex; margin-top:4px; } #tMore button { flex:1; min-height:44px; padding:0; border:0; background:none; color:var(--leaf); cursor:pointer; font-size:14px; white-space:nowrap; }
+#card .tst { display:flex; flex-wrap:wrap; gap:6px; margin:10px -32px 0 0; max-height:min(150px,20vh); overflow:auto; } #card .tst button, #card .tal button, #card .tbt button { position:static; width:auto; height:auto; min-height:36px; padding:4px 9px; border:1px solid var(--line); border-radius:8px; font-size:14px; color:var(--ink); display:inline-flex; align-items:center; gap:6px; }
+#card small { margin:0; font-size:12px; color:var(--soft); } #card .tal { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:10px -32px 0 0; font-size:13px; color:var(--soft); max-height:min(130px,18vh); overflow:auto; } #card .tal button { padding:4px 7px; } #card .ln { align-self:center; margin:0; color:inherit; }
+#card .tbt { display:flex; gap:8px; margin:10px -32px 0 0; } #card .tbt button { flex:1; justify-content:center; min-height:44px; color:var(--leaf); }
+@media (max-width:480px) { #tp p { display:none; } #tp { padding:8px 8px 2px; } #tKeys { margin-right:40px; } #tKeys button { font-size:13px; } }

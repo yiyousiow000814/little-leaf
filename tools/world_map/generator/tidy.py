@@ -100,7 +100,7 @@ if not any(p['n']=='椰风太阳能场' for p in W['pois']):
             for i in range(3):
                 if (i,j)!=(2,4): PT.append(('solarrow',*f(-20.5+i*18,-18+j*7.4),a,1))
         for u,v,w,h,rf,co,use,nm in((22,15,11,8,'hip','#c9a45c','白天存电，晚上慢慢放。墙是珊瑚石砌的，里面不热','椰风太阳能场'),): b_=affinity.translate(affinity.rotate(box(-w/2,-h/2,w/2,h/2),a,origin=(0,0),use_radians=True),*f(u,v));BL.append({**next(b for b in BL if b['k']=='shed'),'parts':[(*f(u,v),w,h,a,rf,co)],'k':'shed','n':nm,'use':use,'a':None,'h':1,'g':b_,'door':None,'who':None})
-        PT+=[('transformer',*f(12,15),a,1),('transformer',*f(12,10.6),a,1),('bench',*f(30,8.6),a+1.57,1)];ln=LineString([f(3.2,24),f(34,24),f(34,-24),f(-34,-24),f(-34,24),f(-3.2,24)]);LN.append(dict(k='fence',l=ln));PT+=[('prop',*f(s_*3.2,24),a,1.15) for s_ in(-1,1)]
+        PT+=[('transformer',*f(12,15),a,1),('transformer',*f(12,10.6),a,1),('bench',*f(30,8.6),a+1.57,1)];ln=LineString([f(3.2,24),f(34,24),f(34,-24),f(-34,-24),f(-34,24),f(-3.2,24)]);LN.append(dict(k='fence',l=ln));PT+=[('woodpost',*f(s_*3.2,24),a,1.15) for s_ in(-1,1)]
         u=route(f(0,25),z,4,m=50);r_=way('lane',u if u is not None else LineString([f(0,25),z]));r_['w']=4;W['pois'].append(dict(i='sun',n='椰风太阳能场',x=x,y=y,d='全岛的灯都从这里来。椰子会掉下来砸板子，所以旁边一棵椰子树都没有。',lv=1,set=1));json.dump(dict(名='椰风太阳能场',x=round(f(12,24)[0]),y=round(f(12,24)[1]),类='太阳能场',供=['热带岛屿'],白天万瓦=9),open('/tmp/h/solar_tropic.json','w'),ensure_ascii=False);print('solar yard',x,y,round(d))
 print('t2',round(__import__('time').time()%10000,1),flush=True)
 # ---- 2. every way hangs on the net
@@ -165,7 +165,7 @@ for r in list(V):
             l=route((p.x,p.y),(q.x,q.y),r['w'],m=40)
             if l is not None and l.length<d*1.8+15: way('path' if r['c']=='steps' else r['c'],l);_tn['goes on to the next way']+=1;done=1;break
         if done: continue
-        t=math.atan2(p.y-q0.y,p.x-q0.x);n_=_tr.randint(7,9);R=_tr.uniform(3.2,4.6);c=(p.x+math.cos(t)*R*.6,p.y+math.sin(t)*R*.6);g=Polygon([(c[0]+math.cos(2*math.pi*i/n_)*R*_tr.uniform(.88,1.12),c[1]+math.sin(2*math.pi*i/n_)*R*_tr.uniform(.88,1.12)) for i in range(n_)]).buffer(1).buffer(-.6)
+        t=math.atan2(p.y-q0.y,p.x-q0.x);n_=_tr.randint(7,9);R=_tr.uniform(3.2,4.6);c=(p.x+math.cos(t)*R*.6,p.y+math.sin(t)*R*.6);_f1,_f2=_tr.uniform(0,6),_tr.uniform(0,6);g=Polygon([(c[0]+math.cos(a_)*R*1.12*(1+.09*math.sin(2*a_+_f1)+.05*math.sin(3*a_+_f2)),c[1]+math.sin(a_)*R*1.12*(1+.09*math.sin(2*a_+_f1)+.05*math.sin(3*a_+_f2))) for a_ in [i*2*math.pi/36 for i in range(36)]])
         if len(_BWT.query(g,predicate='intersects')) or not SEA.contains(g): _tn['end left as it is']+=1;continue
         sea_=SEA.boundary.distance(p)<70 if len(_lt.query(p.buffer(120)))<4 or 1 else 0;tr_=sum(1 for i in _trt.query(p,predicate='dwithin',distance=16));fd=len(_FAT.query(p,predicate='dwithin',distance=22));K_=('sea1','sea2','sea3') if sea_ else ('wood1','wood2','wood3') if tr_>4 else ('field1','field2') if fd else ('open1','open2','open3');v_=K_[(int(p.x)*7+int(p.y)*3)%len(K_)]
         Q_=lambda f,s_:(c[0]+math.cos(t)*f*R+math.sin(t)*s_*R,c[1]+math.sin(t)*f*R-math.cos(t)*s_*R);add=lambda k,f,s_,a_=0,z=1:PT.append((k,*Q_(f,s_),t+a_,z))
@@ -255,7 +255,7 @@ for l in LN:
     ln=LineString(R_.coords);cut=[g.buffer(.15) for g in hs_]+[p.buffer(w_/2) for p,w_ in gates];ln=ln.difference(unary_union(cut));ln=ln if ln.geom_type!='MultiLineString' else shapely.line_merge(ln)
     for p,w_ in gates:
         s=R_.project(p);a=dirat(LineString(R_.coords),s)
-        for d in(-1,1): PT.append(('stake_b' if l['k']=='rope' else 'prop',p.x+math.cos(a)*d*w_/2,p.y+math.sin(a)*d*w_/2,a,1.15))
+        for d in(-1,1): PT.append(('stake_b' if l['k']=='rope' else 'woodpost',p.x+math.cos(a)*d*w_/2,p.y+math.sin(a)*d*w_/2,a,1.15))
     _o+=[{**l,'l':u} for u in getattr(ln,'geoms',[ln]) if u.geom_type=='LineString' and u.length>1.2]
     for a in x: a['g']=z.buffer(-.12)
     n0=len(PT);R2=LineString(R_.coords).buffer(1.9);shapely.prepare(R2);PT[:]=[p for p in PT if p[0] not in TREES or not R2.contains(Point(p[1],p[2]))];_tn['tree in the fence gone']+=n0-len(PT);_tn['fence built straight, with a gate']+=1;FSP.append((round(z.centroid.x),round(z.centroid.y)))
