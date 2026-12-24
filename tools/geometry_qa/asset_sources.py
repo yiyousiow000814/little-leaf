@@ -28,7 +28,7 @@ _ROLES = {
     "CPU-only loading and crop geometry": "startup_image_job._prepare_traffic stove_part_reader.next",
     "camera": """cafe_camera_bounds.play_rect cafe_camera_gestures.handle_input
         cafe_camera_landmarks.inspection_bounds cafe_render_visibility.visible""",
-    "interaction": """dining_hit.pick cafe_character_pick_geometry.request_query cafe_placement_feedback.draw_cell
+    "interaction": """gameplay/dining_hit.pick cafe_character_pick_geometry.request_query cafe_placement_feedback.draw_cell
         cafe_tile_paint_preview.draw cafe_workface_guidance.blocked_station illustrated_wall_queries.walls_at""",
     "retained drawing": """cafe_background_cache._new_item cafe_background_native.release
         cafe_canvas_draw.draw_polygon cafe_native_draw_node.submit_shape cafe_render_idle.needs_redraw
@@ -56,7 +56,7 @@ _ROLES = {
 }
 
 _ENTRIES = {
-    ("world/" if stem.startswith("world/") else "rendering/") + Path(stem).name + ".gd": (role, symbol)
+    (stem if "/" in stem else "rendering/" + stem) + ".gd": (role, symbol)
     for role, entries in _ROLES.items()
     for entry in entries.split()
     for stem, symbol in [entry.split(".")]
