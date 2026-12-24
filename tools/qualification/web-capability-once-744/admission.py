@@ -3,10 +3,10 @@ import json,os,re,subprocess
 from pathlib import Path
 ROOT_PATH="tools/qualification/web-capability-once-744"
 PERMIT=ROOT_PATH+"/permit.json"
-BRANCH="moon/web-capability-once-749-silent"
+BRANCH="moon/web-capability-once-751-worklet-ready"
 REPO="yiyousiow000814/little-leaf"
 REPO_ID=1403804463
-SCOPE="one synthetic same-PCK ON/OFF capability with test-only Dummy audio in existing ordinary Play only"
+SCOPE="one synthetic same-PCK ON/OFF capability, idle stock AudioWorklet readiness and at most one causal canvas activation per positive case, existing ordinary Play only, no playback/sample/audio input"
 HEX40=r"[0-9a-f]{40}"
 NUM=r"[1-9][0-9]*"
 def require(x,m):
@@ -35,7 +35,7 @@ def authorize(repo,event,env,marker):
  require(fetch(repo,"diff-tree","--no-commit-id","-r","--name-status",a,b)=="A\t"+PERMIT,"not marker-only")
  require(fetch(repo,"ls-tree",b,PERMIT).startswith("100644 blob "),"permit is not regular file")
  permit=json.loads(marker)
- expected={"schema":"LL-hosted-once-v1","scope":SCOPE,"base":a,"base_tree":ah["tree"],"branch":BRANCH,"lock_sha256":"94948c44221ee856f0e09277f472a9b5d91a83265058d67b419dd169e8dfe2ed","fixture_sha256":"f120ff55da35d7dd71b657bb27c5bfc329f713594e32301f2f75de4be23e9c62","max_runtime_s":180,"max_cases":5}
+ expected={"schema":"LL-hosted-once-v1","scope":SCOPE,"base":a,"base_tree":ah["tree"],"branch":BRANCH,"lock_sha256":"740b49b1e81897f62f0633f1631a612835bcf1c14d0b81924d059e09855e093c","fixture_sha256":"48e13a7f24aea72d8d6c098a32302c7f8c72df3fffd09075de08937a0add80d4","max_runtime_s":180,"max_cases":5}
  require(marker==permit_bytes(expected) and permit==expected,"permit bytes or exact reviewed A identity changed")
  require(subprocess.check_output(["git","-C",str(repo),"show",f"{b}:{PERMIT}"],timeout=10)==marker,"tracked marker differs")
  return {"status":"admitted_once_scope","mode":"ordinary_play_marker_only","base":a,"base_tree":ah["tree"],"head":b,"source":v,"tree":vh["tree"],"run":run,"attempt":"1","pr":p["number"]}

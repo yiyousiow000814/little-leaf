@@ -4,7 +4,7 @@ from pathlib import Path
 from admission import authorize,PERMIT,require
 import retain_template
 HERE=Path(__file__).resolve().parent
-LOCK_SHA="94948c44221ee856f0e09277f472a9b5d91a83265058d67b419dd169e8dfe2ed"
+LOCK_SHA="740b49b1e81897f62f0633f1631a612835bcf1c14d0b81924d059e09855e093c"
 def sha(b):return hashlib.sha256(b).hexdigest()
 def record(b):return {"bytes":len(b),"sha256":sha(b)}
 def checked_json(raw):
