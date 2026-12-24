@@ -195,7 +195,7 @@ ET=STRtree([e['l'] for e in E]);BB=[b['g'] for b in BL];BT=STRtree(BB)
 CW=dict(hw=1.6,main=1,street=1,rural=1.1,lane=1,alley=1.1,ped=1,steps=1.3,ramp=3,path=1.6)
 _n0=len(N);_m0,_lb0=connected_components(csr_matrix((np.ones(len(E)),([e['a'] for e in E],[e['b'] for e in E])),shape=(_n0,_n0)),directed=False);_sz=np.bincount(_lb0,weights=None,minlength=_m0);_big=_sz[_lb0]>=60
 H=[];lone=[];bad=0;WHY=['','墙上的塔楼和角楼，里面没有人，不接水电','石像和小堂只供灯烛，不接水电','草棚和亭子四面通风，不接水电','堆柴放工具的小屋，不接水电','烧柴的窑，不接电','废墟','柱子上的粮仓和料仓，只接电','挂在树上的屋，点树脂灯，用树根泉','云上的屋用接来的云水，点星灯','牲口棚，要用水从农家提过来','离最近的管子太远，自己打井、挖三格池、装两块太阳能板','小岛自己接雨水，屋顶装太阳能板','雪山村庄烧柴点油灯，不拉电线','村里的井和三格池，每季抽一次','脏水进屋后的三格池，每季抽一次','屋子在海底管线到不了的地方','温室的水浇进土里，没有脏水要排','灯塔只接电，水和饭由守灯人从家里带']
-WHY.append('后院的小屋，水和灯从主屋接过来');import re as re9
+WHY.append('后面的小屋，水和灯从前面的屋子接过来');WHY.append('水上的木屋，底下没有土可挖：用水从岸边的水井提，脏水装进密封桶由收桶船运走，屋顶装太阳能板');WHY.append('全厂的废水先流进这里处理，干净了再排进街上的污水管');import re as re9
 def needs(b):                                            # bits: 1 water, 2 sewer, 4 electricity; and the reason if something is left out
     k=b['k'];u=str(b.get('use') or '')+str(b.get('n') or '');A=b['g'].area
     if k in('canopy','arcade','footbridge','wheel'): return None
@@ -211,6 +211,7 @@ def needs(b):                                            # bits: 1 water, 2 sewe
     if k=='barn': return (0,10)
     if k in('greenhouse',): return 5,17
     if k=='lighthouse' or '灯塔' in u: return 4,18
+    if '废水' in u: return 5,21
     return 7,0
 NONEED=[];ROUTE=[]
 def service(i,b,nd,kind=0,own=True):
@@ -252,7 +253,7 @@ for i,b in enumerate(BL):
     sp=special(c.x,c.y)
     if sp: NONEED.append((i,c.x,c.y,0,8));continue
     if not nd[0]: NONEED.append((i,c.x,c.y,0,nd[1]));continue
-    if g.area<150 and re9.search('土仓|小书房|厕所|后巷|小屋',str(b.get('use') or '')) and not len(ET.query(g,predicate='dwithin',distance=40)): NONEED.append((i,c.x,c.y,0,len(WHY)-1));continue
+    if g.area<150 and re9.search('土仓|小书房|厕所|后巷|小屋',str(b.get('use') or '')) and not len(ET.query(g,predicate='dwithin',distance=40)): NONEED.append((i,c.x,c.y,0,19));continue
     if hz(c.x,c.y)<=.05 or b['k']=='cloud': lone.append((i,c.x,c.y,nd));continue
     best=None
     js=ET.query(g,predicate='dwithin',distance=70)
@@ -267,8 +268,12 @@ for i,b in enumerate(BL):
     s=best[1];e=E[best[2]];H.append(dict(b=i,h=s.coords[0],f=s.coords[-1],e=best[2],t=e['l'].project(Point(s.coords[-1])),d=max(1,round((b.get('h') or 1)*g.area/90)),x=c.x,y=c.y,ov=best[3],nd=nd))
 service.n=len(E);print('houses at the street',len(H),'set back',len(lone))
 _todo=sorted(lone,key=lambda t:float(shapely.distance(BB[t[0]],ET.geometries[int(ET.query_nearest(BB[t[0]])[0])])));lone=[]
-for i,x,y,nd in _todo:
+_SV=STRtree([BL[h['b']]['g'] for h in H]);_nby=0
+for i,x,y,nd in _todo:                                   # a small house behind another one far from the street hangs on the pipes of that house
+    g=BL[i]['g']
+    if g.area<330 and nd[0]==7 and float(shapely.distance(g,ET.geometries[int(ET.query_nearest(g)[0])]))>38 and len(_SV.query(g,predicate='dwithin',distance=26)): NONEED.append((i,x,y,0,19));_nby+=1;continue
     if not service(i,BL[i],nd,''): lone.append((i,x,y,nd))
+print('houses hanging on the one in front',_nby)
 MACH=[]                                                  # cranes, petrol pumps and charging posts need electricity too
 for p in W['pts']:
     if p[0] in('stscrane','gantry','portcrane','pump','evpost') and not special(p[1],p[2]): MACH.append(p)
@@ -708,7 +713,8 @@ def why(h):
     if x>4800 and x<9300 and y>14000: return 12
     if miss&4: return 11
     return 14 if miss&1 else 15
-own=[[round(h['x']),round(h['y']),(h['b'] in sw)+2*(h['b'] in ss)+4*(h['b'] in se),h['b'],why(h)] for h in H if h['b']>=0 and not(h['b'] in sw and h['b'] in ss and h['b'] in se)]+[[round(x),round(y),0,i,nd[1] or(16 if hz(x,y)<=.05 else 11)] for i,x,y,nd in lone]+[[round(x),round(y),0,i,r] for i,x,y,_,r in NONEED]
+_DK=STRtree([a['g'].buffer(1) for a in W['areas'] if a['k'] in('deck','pier')]);_onwater=lambda i:BL[i]['k'] in('cabin','stilt','funaya','hut','house') and len(_DK.query(BL[i]['g'].centroid,predicate='intersects'))>0
+own=[[round(h['x']),round(h['y']),(h['b'] in sw)+2*(h['b'] in ss)+4*(h['b'] in se),h['b'],why(h)] for h in H if h['b']>=0 and not(h['b'] in sw and h['b'] in ss and h['b'] in se)]+[[round(x),round(y),0,i,nd[1] or(16 if hz(x,y)<=.05 else 20 if _onwater(i) else 11)] for i,x,y,nd in lone]+[[round(x),round(y),0,i,r] for i,x,y,_,r in NONEED]
 def _shore9(own):                                          # no well and no pit under a house that stands in the lake: a shared well and a shared pit on the bank for every few houses
     P=[];n=0
     for o in own:

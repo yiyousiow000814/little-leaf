@@ -215,4 +215,83 @@ def _():                                                  # the warehouses of th
 def _():                                                  # palms stand on land
     if SEA is not None:                                       # the name is old: SEA holds the land
         S=SEA.buffer(1.5);shapely.prepare(S);n=len(PT);PT[:]=[p for p in PT if p[0] not in('palm','round','pine','jpine','sakura','redmaple','bush','birch','ginkgo') or S.contains(Point(p[1:3]))];_n23['trees out of the sea']+=n-len(PT)
+@fix(658)
+def _():                                                  # the lake walk keeps to its own path beside the road between its two halves
+    R=min((r for r in RD if r['c']=='rural' and r['l'].length>1000),key=lambda r:r['l'].distance(Point(6262,5200)));S=[(r,e[:2]) for r in RD if r['n']=='镜湖步道' for e in(r['l'].coords[0],r['l'].coords[-1]) if R['l'].distance(Point(e[:2]))<8 and math.dist(e[:2],(6262,5200))<130]
+    if len(S)!=2: print('  lake walk',len(S));return
+    (ra,a),(rb,b)=sorted(S,key=lambda q:R['l'].project(Point(q[1])));u,v=R['l'].project(Point(a)),R['l'].project(Point(b));w=R['w']/2+5
+    side=max((1,-1),key=lambda s9:sum(1 if any(s9*((R['l'].interpolate(t+1).x-R['l'].interpolate(t).x)*(q[1]-R['l'].interpolate(t).y)-(R['l'].interpolate(t+1).y-R['l'].interpolate(t).y)*(q[0]-R['l'].interpolate(t).x))>0 for q in[r['l'].interpolate(30 if e==r['l'].coords[0][:2] else r['l'].length-30).coords[0]]) else 0 for (r,e),t in zip(sorted(S,key=lambda q:R['l'].project(Point(q[1]))),(u,v))))
+    c=[]
+    for i in range(int((v-u)//12)+1):
+        t=u+6+i*12
+        if t>v-4: break
+        p,q=R['l'].interpolate(t),R['l'].interpolate(t+1);nx,ny=-(q.y-p.y),q.x-p.x;c.append((p.x+nx*side*w,p.y+ny*side*w))
+    l=LineString(c);x=l.buffer(1.8)
+    if _HARD(l.centroid,120).intersects(x): print('  lake walk blocked');return
+    for r,e in S:                                              # both halves let go of the road before they touch it
+        L=r['l'];f=e==L.coords[0][:2];r['l']=substring(L,16,L.length) if f else substring(L,0,L.length-16)
+        if e==a: a=r['l'].coords[0 if f else -1][:2]
+        else: b=r['l'].coords[0 if f else -1][:2]
+    rd('trail',LineString([a,*c[1:-1],b]),'镜湖步道',2.6);nopt(l.buffer(2.2));_n23['lake walk beside the road']+=1
+@fix(889)
+def _():                                                  # scraps of field without a crop
+    T=STRtree([a['g'] for a in AR if a.get('fd')]);B=STRtree([b['g'] for b in BL]);n=len(AR);AR[:]=[a for a in AR if not(a['k']=='farm' and a['g'].area<900 and not len(T.query(a['g'],predicate='dwithin',distance=.8)) and not len(B.query(a['g'],predicate='dwithin',distance=6)))];_n23['scraps of empty field']+=n-len(AR)
+@fix(797)
+def _():
+    P=Point(10312,8431);n=len(AR);AR[:]=[a for a in AR if not(a['k']=='water' and 200<a['g'].area<500 and a['g'].distance(P)<4)];nopt(P.buffer(20),keep=('lamp','round'));_n23['half pond under the motorway gone']+=n-len(AR)
+@fix(853)
+def _():                                                  # the tea closes over the three dry gullies
+    P=Point(11380,9130);k=[a for a in AR if a['k']=='teab' and a['g'].distance(P)<45]
+    if k:
+        w=unary_union([a['g'].buffer(3) for a in AR if a['k']=='water' and a['g'].distance(P)<80]+[r['l'].buffer(r['w']/2+1) for r in RD if r['l'].distance(P)<80]);z=P.buffer(75);U=unary_union([a['g'] for a in k]);g=U.union(U.buffer(9).buffer(-9).intersection(z)).difference(w).buffer(0);b=max(k,key=lambda a:a['g'].area);AR[:]=[a for a in AR if a is b or not any(a is u for u in k)];b['g']=max(getattr(g,'geoms',[g]),key=lambda u:u.area);_n23['gullies in the tea closed']+=1
+@fix(930)
+def _():
+    g=blob(26762,11120,6,4.4,seed=930);nopt(g.buffer(1));ar('water',g);[pt('reed',26762+6.4*math.cos(t),11120+4.8*math.sin(t),t,1) for t in(.3,1.5,2.2,4.1,5.2)];pt('rocks',26767,11116,.5,.7);_n23['spring of a brook']+=1
+@fix(1301)
+def _():                                                  # no way runs out into the middle of a sports ground; ways to the reed ponds arrive there
+    G=[a['g'] for a in AR if a['k'] in('run','turf','sandcourt','ice') and a['g'].area>300];T=STRtree(G);bad=[];_c23=[]
+    for r in RD:
+        if r['c'] not in('path','trail') or r.get('br') or r['l'].length>90: continue
+        k=[G[i] for i in T.query(r['l'],predicate='intersects')]
+        if not k: continue
+        u=unary_union(k).buffer(1.2);L=r['l'];a,b=u.contains(Point(L.coords[0][:2])),u.contains(Point(L.coords[-1][:2]))
+        if a and b: bad.append(r)
+        elif a or b:
+            q=L.difference(u);q=max(getattr(q,'geoms',[q]),key=lambda z:z.length)
+            if q.length<1.5: bad.append(r)
+            else: r['l']=q
+            _n23['ways kept off the sports ground']+=1;_c23.append([round(z) for z in(L.coords[0] if a else L.coords[-1])[:2]])
+    for r in bad: RD.remove(r);_n23['ways kept off the sports ground']+=1
+    print('  sports',_c23)
+    P=[a['g'] for a in AR if a['k']=='leachpond2'];K=[a['g'] for a in AR if a['k']=='pkwalk'];KT=STRtree(K);ends=STRtree([r['l'] for r in RD])
+    for r in list(RD):
+        if r['c'] not in('path','trail') or r.get('br'): continue
+        for e in(r['l'].coords[0][:2],r['l'].coords[-1][:2]):
+            p=Point(e);g=min(P,key=lambda z:z.distance(p))
+            if not 3<g.distance(p)<45 or len(ends.query(p,predicate='dwithin',distance=4))>1: continue
+            k=[K[i] for i in KT.query(p,predicate='dwithin',distance=45) if K[i].distance(g)<3 and K[i].area>60]
+            if not k: continue
+            t=min(k,key=lambda z:z.distance(p))
+            if t.distance(p)<2: continue
+            q=nearest_points(t,p)[0];l=LineString([e,(q.x,q.y)]);w=unary_union([a['g'] for a in AR if a['k'] in('water','leachpond2') and a['g'].distance(p)<60])
+            if l.buffer(1.4).intersects(w):
+                c=unary_union([z.buffer(3.4) for z in getattr(w,'geoms',[w])]);c=min(getattr(c,'geoms',[c]),key=lambda z:z.distance(p));x=c.exterior;L=x.length;u,v=x.project(p),x.project(q);n=(v-u)%L;n=n if n<L/2 else n-L
+                l=LineString([e]+[x.interpolate((u+n*i/12)%L).coords[0] for i in range(12) if not Point(x.interpolate((u+n*i/12)%L)).within(t)]+[(q.x,q.y)]);l=LineString([z for i,z in enumerate(l.coords) if i!=1]);print('  pond way round the water',[round(z) for z in e],round(l.length))
+            rd('path',l,None,r['w']);nopt(l.buffer(1.8));_n23['ways led on to the reed pond']+=1
+    e=[r for r in RD if r['c']=='path' and math.dist(r['l'].coords[0][:2],(24768,6890))<2]
+    if e: rd('path',LineString([e[0]['l'].coords[0][:2],(24773,6888.6)]),None,2.4);_n23['two ends in the garden joined']+=1
+@fix(1302)
+def _():                                                  # a grass verge between every brook or canal and the crop beside it
+    CR=('paddy','paddyw','paddyg','wheat','veg','terr1','terr2','terr3','bean','hayfield','flower','vine','herb','tea','teab','date1','date2','date3','swath')
+    W=[l['l'].buffer(max(1.8,(l.get('w') or 0)/2)+2.3) for l in LN if l['k'] in('brook','canal')]+[a['g'].buffer(2.2) for a in AR if a['k']=='water' and a.get('brook')];T=STRtree(W);new=[]
+    for a in list(AR):
+        if a['k'] not in CR and not a['k'].startswith('fr_'): continue
+        k=[W[i] for i in T.query(a['g'],predicate='intersects')]
+        if not k: continue
+        g=a['g'].difference(unary_union(k));g=g.buffer(-1.6).buffer(1.6)
+        if a['g'].area-g.area<4: continue
+        P=[q.simplify(.15) for q in getattr(g,'geoms',[g]) if q.area>70];_n23['fields kept off the brook']+=1
+        if not P: AR.remove(a);continue
+        P.sort(key=lambda q:-q.area);a['g']=P[0];new+=[dict(a,g=q) for q in P[1:]]
+    AR.extend(new)
 print('sitefix23 finished',{k.replace('river','stream'):v for k,v in _n23.items()},flush=True)

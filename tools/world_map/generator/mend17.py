@@ -138,3 +138,7 @@ for b in W['blds']:
 for r in RD:
     if r['n']=='红栏桥' and r.get('br'): r['bt']=[8]*len(r['br']);C['the red bridge is red']+=1
 _nw=len(LN);LN[:]=[l for l in LN if not(l['k']=='wall' and l['l'].length<60 and l['l'].distance(Point(10280,11420))<14)];C['scrap of wall in the grass']+=_nw-len(LN)
+PT[:]=[p for p in PT if math.dist(p[1:3],(25600.6,11851))>7];PT.append(('castlegate',25600.6,11851.,-.117,1.));C['gate of the castle']+=1
+exec(open('/tmp/h/late24.py').read())
+exec(open('/tmp/h/yards24.py').read())
+exec(open('/tmp/h/late25.py').read())

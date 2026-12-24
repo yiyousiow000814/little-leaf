@@ -146,6 +146,9 @@ const Sprites = (() => {
     stake_g: [1.2, g => { circ(g, .1, .12, .3, sh); circ(g, 0, 0, .3, '#4f9a63'); box(g, .5, 0, .8, .5, '#4f9a63'); }],
     stake_b: [1.2, g => { circ(g, .1, .12, .3, sh); circ(g, 0, 0, .3, '#3f78b0'); box(g, .5, 0, .8, .5, '#3f78b0'); }],
     stake_r: [1.2, g => { circ(g, .1, .12, .3, sh); circ(g, 0, 0, .3, '#c8433a'); box(g, .5, 0, .8, .5, '#c8433a'); }],
+    castlegate: [.8, g => {                            // a gate in the castle wall: a tiled roof over two leaves, seen from above
+      box(g, 1, 1.4, 20.6, 6.4, sh); for (const x of [-9.2, 9.2]) { box(g, x, 0, 2.6, 6.2, '#d9d4c8'); box(g, x, 0, 2, 5.6, '#eeeae0'); } box(g, 0, 0, 20.4, 5.2, '#3f454c');
+      g.fillStyle = '#565d66'; g.fillRect(-10.2, -2.6, 20.4, 2.5); g.fillStyle = '#474d55'; g.fillRect(-10.2, .1, 20.4, 2.5); g.strokeStyle = 'rgba(20,24,28,.4)'; g.lineWidth = .14; g.beginPath(); for (let x = -9.8; x < 10.2; x += .72) { g.moveTo(x, -2.6); g.lineTo(x, 2.6); } g.stroke(); box(g, 0, 0, 20.8, .7, '#7d858e'); for (const x of [-10.2, 10.2]) box(g, x, 0, .6, 5.6, '#8a929b'); }],
     gate_r: [1.2, g => { box(g, .1, .15, 1.7, .3, sh); box(g, 0, 0, 1.7, .5, '#d2473c'); circ(g, -.85, 0, .18, '#6a2f2a'); circ(g, .85, 0, .18, '#6a2f2a'); }],
     gate_b: [1.2, g => { box(g, .1, .15, 1.7, .3, sh); box(g, 0, 0, 1.7, .5, '#3f78b0'); circ(g, -.85, 0, .18, '#28415e'); circ(g, .85, 0, .18, '#28415e'); }],
     skier: [1.6, g => { box(g, .2, .45, 2, .14, 'rgba(40,36,48,.4)'); box(g, 0, -.2, 2, .13, '#c98f3a'); box(g, 0, .2, 2, .13, '#c98f3a'); circ(g, 0, 0, .42, '#d2573f'); circ(g, .1, 0, .22, '#f0e2c6'); }],

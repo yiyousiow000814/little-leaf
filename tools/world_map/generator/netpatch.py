@@ -52,9 +52,21 @@ for l in n['lines']:
     if l['m']!='ferry': continue
     c=[_F[l['n']]] if l['n'] in _F else [_F[k] for k in _IN] if '内海' in l['n'] and len(_IN)==len(l['p']) else None
     if c is None: print('no sea line for',l['n']);continue
+    if len(c)>1:                                             # each leg takes the sea line between the same two piers, whatever the order
+        _e=lambda p,q:min(math.dist((p[0],p[1]),q[0])+math.dist((p[-2],p[-1]),q[-1]),math.dist((p[0],p[1]),q[-1])+math.dist((p[-2],p[-1]),q[0]))
+        c=[min(c,key=lambda q:_e(p,q)) for p in l['p']]
     for i,(p,q) in enumerate(zip(l['p'],c)):
         a_,b_=(p[0],p[1]),(p[-2],p[-1]);q=q if math.dist(a_,q[0])+math.dist(b_,q[-1])<=math.dist(a_,q[-1])+math.dist(b_,q[0]) else q[::-1];l['p'][i]=[v for z in q for v in z];_nf+=1
 print('ferry stretches as on the map',_nf)
+# the sign of a ferry stop stands on the pier, not on the water beside it
+from shapely.geometry import Point as _P
+from shapely.ops import nearest_points as _np,unary_union as _uu
+_PI=_uu([a['g'].buffer(0) for a in _pk.load(open('/tmp/h/world.pkl','rb'))['areas'] if a['k'] in('pier','deck','quay','mole')]);_ns=0
+for q in n['nodes']:
+    if 'f' in q[3]:
+        d=_PI.distance(_P(q[1],q[2]))
+        if 3<d<60: z=_np(_PI,_P(q[1],q[2]))[0];w=1+2/d;q[1],q[2]=round(q[1]+(z.x-q[1])*w),round(q[2]+(z.y-q[2])*w);_ns+=1
+print('ferry signs set on their pier',_ns)
 json.dump(n,open('/tmp/h/site/net.json','w'),ensure_ascii=False,separators=(',',':'))
 for q in h['长途休息站']: q.pop('巴士停几分钟',None);q['停靠的巴士']=halts.get(q['名'],[]);q['说明'] if q['停靠的巴士'] else q.update(巴士说明='没有固定班车，给货车、包车和自己开车的人用')
 for q in h['巴士总站']: q['在这里始发或终到']=[l['no']+' '+l['n']+f"（{l[k][1]} 号月台）" for l in n['lines'] for k in('tm','te') if l.get(k) and l[k][0]==q['名']]
