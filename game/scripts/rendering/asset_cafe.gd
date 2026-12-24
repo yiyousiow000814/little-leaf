@@ -2051,6 +2051,7 @@ const WORLD_BASE := 1048576
 const BAND := 1048576
 var live_world := false
 var layout_model
+var layout_view_size := Vector2.ZERO
 var layout_revision := -1
 var fixed_nodes := {}
 var fixed_camera := Transform2D.IDENTITY
@@ -2446,6 +2447,15 @@ func _sync_live_projection():
 	update_projection()
 	_live_projection=[layout,zoom,pan_offset,tile,ui_scale,origin]
 
+func _sync_world_inputs(size:Vector2, materials:Array)->void:
+	# Resizing can repaint a retained child in the new projection. Rebind
+	# its local geometry and camera together so it isn't scaled twice.
+	if layout_model!=game.model or materials!=world_materials or size!=layout_view_size:
+		_drop_world()
+		world_materials=materials
+		layout_view_size=size
+	elif layout_revision!=game.model.revision:_find_changes()
+
 func _present_live()->void:
 	if not is_inside_tree() or not is_visible_in_tree():return
 	if not _live_supported():
@@ -2454,12 +2464,9 @@ func _present_live()->void:
 		return
 	var began=Time.get_ticks_usec()
 	var materials=[furniture_art.static_atlas.texture,moving_atlas.texture,visibility_layer,light_mask]
-	if layout_model!=game.model or materials!=world_materials:
-		_drop_world()
-		world_materials=materials
-	elif layout_revision!=game.model.revision:_find_changes()
-	_sync_live_projection()
 	var size=get_viewport_rect().size
+	_sync_world_inputs(size,materials)
+	_sync_live_projection()
 	_warmup_view=Rect2(Vector2(0,-size.y*1.35)-pan_offset,Vector2(size.x,size.y*2.35))
 	origin-=pan_offset
 	_presentation_offset=pan_offset

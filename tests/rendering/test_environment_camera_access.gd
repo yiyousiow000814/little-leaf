@@ -58,8 +58,33 @@ func touch_pan(world:Vector2):
    var press=InputEventMouseButton.new();press.button_index=MOUSE_BUTTON_MIDDLE;press.pressed=true;press.position=start;root.push_input(press,true)
    var move=InputEventMouseMotion.new();move.position=start+part;move.relative=part;move.button_mask=MOUSE_BUTTON_MASK_MIDDLE;root.push_input(move,true)
    press=InputEventMouseButton.new();press.button_index=MOUSE_BUTTON_MIDDLE;press.position=start+part;root.push_input(press,true)
+func check_static_projection():
+ # The headless renderer has no texture atlas. Exercise the same invalidation
+ # with pinned world nodes without depending on a graphics driver.
+ var scene=preload("res://scripts/rendering/asset_cafe.gd").new()
+ scene.game=game
+ var wall=Node2D.new()
+ var shelter=Node2D.new()
+ var desktop=Vector2(1360,880)
+ var previous=desktop
+ scene._sync_world_inputs(previous,[])
+ for size in [desktop,Vector2(844,390),Vector2(390,844),desktop]:
+  scene.layout_model=game.model
+  scene.layout_revision=game.model.revision
+  scene.live_world=true
+  for part in [wall,shelter]:
+   part.show()
+   scene.fixed_nodes[part]=Transform2D.IDENTITY
+  scene._sync_world_inputs(size,[])
+  if size==previous:
+   check(scene.live_world and scene.fixed_nodes.size()==2,"Unchanged view preserves retained layers")
+  else:
+   check(not scene.live_world and scene.fixed_nodes.is_empty() and not wall.visible and not shelter.visible,"Resize invalidates both wall and shelter "+str(size))
+  previous=size
+ wall.free();shelter.free();scene.free()
 func run():
  game=TestMain.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false);game.paused=true
+ check_static_projection()
  await process_frame
  for view in [Vector2i(1360,880),Vector2i(390,844),Vector2i(844,390),Vector2i(344,680),Vector2i(566,360),Vector2i(960,540)]:
   root.size=view;game.set_meta("hud_safe_insets",Vector4.ZERO);game.editing=false;game.tray.hide();game.compact_ui._hide_popups();game._update_ui()
