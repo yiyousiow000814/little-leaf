@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),
 const HERE=__dirname;
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const PIN={
- 'index.pck':[1774088,'f120ff55da35d7dd71b657bb27c5bfc329f713594e32301f2f75de4be23e9c62'],
+ 'index.pck':[1776056,'48e13a7f24aea72d8d6c098a32302c7f8c72df3fffd09075de08937a0add80d4'],
  'index.js':[320572,'d2cfafbb7cd83a7fe09a103b598d02ad0b8edbf1c54626dcdf97a57df213f48b'],
  'index.wasm':[37700666,'26b61ce95247012ab3dca3ff51e96d1cdbff44ee91a8c20a83e150afca83f1b6'],
  'index.audio.worklet.js':[7298,'5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3'],

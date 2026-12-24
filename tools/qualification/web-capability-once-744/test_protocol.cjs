@@ -8,7 +8,8 @@ const ok=(v)=>{assert(v);checks++};
 const eq=(a,b)=>{assert.deepEqual(a,b);checks++};
 const no=v=>ok(!v);
 const cap=(iso=false)=>({secure:true,top:true,isolated:iso,sab:iso,fetch:true,loopback:true});
-const native=mode=>({callbacks_before_release:3,completed_callbacks:4,compute_thread:mode==='worker'?'26':'1',
+const ready={driver:'AudioWorklet',gesture_received:false,intervals:[[1000,1005],[2000,2005],[3000,3005],[4000,4005]]};
+const native=mode=>({worklet_readiness:JSON.parse(JSON.stringify(ready)),callbacks_before_release:3,completed_callbacks:4,compute_thread:mode==='worker'?'26':'1',
  data:C.data,draws:1,headless:false,main_thread:'1',mode,ok:true,schema:1,terminal_joins:mode==='worker'?1:0,
  texture_rgba_sha:C.texture,threads:mode==='worker',unfinished_joins:0,web:true});
 const base=(route)=>{const c=cap(route==='threaded'),s=C.select(route,c);
@@ -24,13 +25,15 @@ function envelope(route){
  const worker=route==='threaded',exe=worker?'/threaded-index':'/index';
  const observed=[];
  if(route==='normal'||route==='threaded'||route==='fallback'){
-  routes.push(ev(exe+'.js'),ev(exe+'.wasm'),ev('/index.pck'));
+  routes.push(ev(exe+'.js'),ev(exe+'.wasm'),ev('/index.pck'),ev(exe+'.audio.position.worklet.js'),ev(exe+'.audio.worklet.js'));
   observed.push({resource:exe+'.js',status:200,corp:'same-origin',coep:worker?'require-corp':null,type:'text/javascript'},
     {resource:exe+'.wasm',status:200,corp:'same-origin',coep:worker?'require-corp':null,type:'application/wasm'},
-    {resource:'/index.pck',status:200,corp:'same-origin',coep:null,type:'application/octet-stream'});
+    {resource:'/index.pck',status:200,corp:'same-origin',coep:null,type:'application/octet-stream'},
+    {resource:exe+'.audio.position.worklet.js',status:200,corp:'same-origin',coep:worker?'require-corp':null,type:'text/javascript'},
+    {resource:exe+'.audio.worklet.js',status:200,corp:'same-origin',coep:worker?'require-corp':null,type:'text/javascript'});
  }
  if(route==='fault'){routes.push(ev('/index.js'),ev('/missing.pck',404));observed.push({resource:'/index.js',status:200,corp:'same-origin',coep:null,type:'text/javascript'});}
- return {route,result:base(route),headers:headers(route),workers:{total:worker?2:0,foreign:0},pageErrors:0,blockedExternal:0,rejected:0,overflow:false,events:routes,observed,contextClosed:true,observationsDrained:true};
+ return {route,result:base(route),gestureAttempted:false,headers:headers(route),workers:{total:worker?2:0,foreign:0},pageErrors:0,blockedExternal:0,rejected:0,overflow:false,events:routes,observed,contextClosed:true,observationsDrained:true,engineDiagnostics:C.emptyEngineDiagnostics()};
 }
 function coreTests(){
  for(const route of C.modeNames){
@@ -80,15 +83,62 @@ function coreTests(){
  eq(R.errorCategory(new Error('RuntimeError: wasm trap')),'wasm_runtime');
  eq(R.errorCategory(new Error('WebGL context lost')),'webgl_runtime');
  eq(R.errorCategory(new Error('opaque secret not retained')),'other_page_error');
+ // A prefill, repeated timestamp, fallback driver or missing page module cannot pass.
+ ok(C.verifyWorkletReadiness(ready));
+ for(const bad of [null,{...ready,driver:'Dummy'},{...ready,driver:'ScriptProcessor'},{...ready,gesture_received:'yes'},{...ready,intervals:[]},{...ready,intervals:ready.intervals.slice(0,3)},
+   {...ready,intervals:[[0,1],[1000,1001],[2000,2001],[3000,3001]]},{...ready,intervals:[[1000,1010],[1005,1011],[2000,2010],[3000,3010]]},
+   {...ready,intervals:[[1000,1010],[2000,2010],[3000,3010],[10002000,10002010]]},{...ready,intervals:[[1000,1005],[2000,1990],[3000,3005],[4000,4005]]},
+   {...ready,intervals:[[1000,1005],[2000,2005],[3000,3005],[Infinity,Infinity]]},{...ready,secret:'forbidden'}])no(C.verifyWorkletReadiness(bad));
+ for(const route of ['normal','threaded','fallback']){
+  const good=envelope(route);const stem=route==='threaded'?'/threaded-index':'/index';
+  for(const suffix of ['.audio.worklet.js','.audio.position.worklet.js']){
+   let x=copy(good);x.events=x.events.filter(v=>v.resource!==stem+suffix);no(R.validateCase(x));
+   x=copy(good);x.observed=x.observed.filter(v=>v.resource!==stem+suffix);no(R.validateCase(x));
+  }
+  let x=copy(good);x.gestureAttempted=true;no(R.validateCase(x));
+  x.result.native.worklet_readiness.gesture_received=true;ok(R.validateCase(x));
+  x=copy(good);x.result.native.worklet_readiness.gesture_received=true;no(R.validateCase(x));
+ }
+ const log=e=>C.engineDiagnosticPrefix+JSON.stringify(e);
+ const event=[1,1,'error','after_native',true,['engine','other_engine']];
+ let diagnostic=C.emptyEngineDiagnostics();C.observeEngineDiagnostic(diagnostic,'not private ERROR: secrets');
+ eq(diagnostic.events.length,0);ok(C.verifyEngineDiagnostics(diagnostic,'threaded'));
+ C.observeEngineDiagnostic(diagnostic,log(event));eq(diagnostic.events,[event]);no(C.verifyEngineDiagnostics(diagnostic,'threaded'));
+ // Retain the existing negative missing-pack semantics for valid error events.
+ ok(C.verifyEngineDiagnostics(diagnostic,'fault'));
+ for(const bad of [null,[1,1,'error','after_native',true,['engine','private URL']], [1,9,'error','after_native',true,['engine','other_engine']], [1,1,'site','before_native',false,[0,'arbitrary.cpp','secret',12]], [1,1,'exit','after_exit',true,0]]){
+  diagnostic=C.emptyEngineDiagnostics();C.observeEngineDiagnostic(diagnostic,log(bad));ok(diagnostic.invalid);no(C.verifyEngineDiagnostics(diagnostic,'fault'));eq(diagnostic.events,[]);
+ }
+ diagnostic=C.emptyEngineDiagnostics();C.observeEngineDiagnostic(diagnostic,C.engineDiagnosticPrefix+'['+'s'.repeat(600));
+ ok(diagnostic.invalid);eq(diagnostic.events,[]);
+ diagnostic=C.emptyEngineDiagnostics();
+ for(let i=1;i<=C.diagnosticLimit;i++)C.observeEngineDiagnostic(diagnostic,log([1,i,'error','after_native',true,['engine','other_engine']]));
+ C.observeEngineDiagnostic(diagnostic,log([1,C.diagnosticLimit+1,'overflow','after_native',true,null]));
+ eq(diagnostic.events.length,C.diagnosticLimit);ok(diagnostic.overflow);no(C.verifyEngineDiagnostics(diagnostic,'fault'));
+ eq(C.diagnosticSite('   at: secret_function (/build/root/core/os/thread.cpp:777)'),['thread.cpp',null,777]);
+ eq(C.diagnosticSite('   at: secret_function (/private/file.cs:1)'),null);
+ // Official 4.6.3 source wording, not an observed #751 raw message.
+ eq(C.classifyEngineDiagnostic('ERROR: Attempt of waiting to finish on a thread that was never started.'),'thread_lifecycle');
+ eq(C.diagnosticSite('   at: wait_to_finish (core/os/thread.cpp:78)'),['thread.cpp','wait_to_finish',78]);
+ diagnostic=C.emptyEngineDiagnostics();C.observeEngineDiagnostic(diagnostic,log(event));
+ C.observeEngineDiagnostic(diagnostic,log([1,2,'site','after_native',true,[1,'thread.cpp','wait_to_finish',78]]));
+ C.observeEngineDiagnostic(diagnostic,log([1,3,'site','after_native',true,[1,'thread.cpp','wait_to_finish',78]]));
+ ok(diagnostic.invalid);
+ for(const contradictory of [[1,2,'error','before_native',true,['engine','other_engine']],[1,2,'error','after_native',false,['engine','other_engine']]]){
+  diagnostic=C.emptyEngineDiagnostics();C.observeEngineDiagnostic(diagnostic,log(event));C.observeEngineDiagnostic(diagnostic,log(contradictory));ok(diagnostic.invalid);
+ }
+ diagnostic=C.emptyEngineDiagnostics();C.observeEngineDiagnostic(diagnostic,log(event));C.observeEngineDiagnostic(diagnostic,log([1,2,'exit','after_exit',true,0]));C.observeEngineDiagnostic(diagnostic,log([1,3,'exit','after_exit',true,0]));ok(diagnostic.invalid);
+ let e=envelope('normal');e.engineDiagnostics=C.emptyEngineDiagnostics();C.observeEngineDiagnostic(e.engineDiagnostics,log(event));no(R.validateCase(e));
+
 }
 async function shell(route,fault='good',iso=route==='threaded'){
  const script=fs.readFileSync(__dirname+'/probe.js','utf8');
- let configs=[],loads=[],starts=0,resultText='',terminal=false;
+ let configs=[],loads=[],starts=0,resultText='',terminal=false,workletAwait=false,engineDiagnostics=C.emptyEngineDiagnostics();
  const win={isSecureContext:true,crossOriginIsolated:iso,SharedArrayBuffer:iso?SharedArrayBuffer:undefined,fetch,Response,LLPrivateCapability:C};
  win.top=win.self=win;
  const doc={
   body:{dataset:{route}},getElementById(n){if(n==='canvas')return {};if(n==='result')return {
-   get textContent(){return resultText},set textContent(v){resultText=v},dataset:{set terminal(v){terminal=v==='true'}}
+   get textContent(){return resultText},set textContent(v){resultText=v},dataset:{set terminal(v){terminal=v==='true'},set workletAwait(v){workletAwait=v==='true'}}
   };throw Error('unknown mock element')},
   createElement(n){assert.equal(n,'script');return {};},
   head:{appendChild(tag){loads.push(tag.src);setImmediate(()=>{
@@ -102,15 +152,37 @@ async function shell(route,fault='good',iso=route==='threaded'){
        starts++;
        if(fault==='sync-throw')throw Error('mock setup error');
        if(fault==='pending')return new Promise(()=>{});
-       if(route==='fault')return fault==='wrong-fault-success'?Promise.resolve():Promise.reject(new Error('mock missing pack'));
+       if(fault==='engine-error-before-native-pending'){this.c.onPrintError('ERROR: initializing engine');return new Promise(()=>{});}
+       if(route==='fault'){
+        if(fault==='expected-error-stderr')this.c.onPrintError('ERROR: mock missing pack');
+        return fault==='wrong-fault-success'?Promise.resolve():Promise.reject(new Error('mock missing pack'));
+       }
        const r=native(this.c.executable==='threaded-index'?'worker':'serial');
        if(fault==='bad-data')r.data=[];
        if(fault==='bad-worker')r.compute_thread=r.main_thread;
        if(fault==='no-draw')r.draws=0;
+       if(fault==='bad-worklet')r.worklet_readiness.driver='Dummy';
+       if(fault==='repeated-mix')r.worklet_readiness.intervals[1]=r.worklet_readiness.intervals[0];
+       if(fault==='only-prefill'){this.c.onPrint('LL_PRIVATE_WEB_WORKLET_AWAIT');return Promise.resolve();}
+       if(fault==='duplicate-wait'){this.c.onPrint('LL_PRIVATE_WEB_WORKLET_AWAIT');this.c.onPrint('LL_PRIVATE_WEB_WORKLET_AWAIT');return Promise.resolve();}
+       if(fault==='valid-wait')this.c.onPrint('LL_PRIVATE_WEB_WORKLET_AWAIT');
        const emit=()=>{
-         if(fault==='engine-error')this.c.onPrintError('SCRIPT ERROR: mock');
+         if(['engine-error','engine-error-no-exit'].includes(fault))this.c.onPrintError('SCRIPT ERROR: mock private string must not persist');
          this.c.onPrint('LL_PRIVATE_WEB_CAPABILITY:'+JSON.stringify(r));
-         if(fault!=='no-exit')this.c.onExit(fault==='bad-exit'?2:0);
+         // Exact known stock emitted JS failure may still resolve close().
+         if(fault==='audio-error-clean-exit')this.c.onPrintError('Error closing AudioContext',new Error('unretained private string'));
+         if(fault==='js-type-error-clean-exit')this.c.onPrintError(new TypeError('AudioWorkletNode received null'));
+         if(fault==='benign-warning')this.c.onPrintError('Blocking on the main thread is very dangerous');
+         if(fault==='engine-error-after-native'){
+          this.c.onPrintError("ERROR: Thread object was not finished with wait_to_finish()");
+          this.c.onPrintError("   at: wait_to_finish (core/os/thread.cpp:78)");
+         }
+         if(!['no-exit','engine-error-no-exit'].includes(fault))this.c.onExit(fault==='bad-exit'?2:0);
+         if(fault==='late-engine-error')setImmediate(()=>{
+          this.c.onPrintError('ERROR: WorkerThreadPool is already terminated (not raw output)');
+          this.c.onPrintError('ERROR: unclassified secret https://private.invalid/token');
+          this.c.onPrintError('   at: arbitrary_private_function (/home/name/file-secret.cpp:12)');
+         });
        };
        if(fault==='before-fulfilled'){emit();return Promise.resolve();}
        if(fault==='no-print'){this.c.onExit(0);return Promise.resolve();}
@@ -121,14 +193,14 @@ async function shell(route,fault='good',iso=route==='threaded'){
     tag.onload();
    })}}
  };
- vm.runInNewContext(script,{window:win,document:doc,location:{protocol:'http:',hostname:'127.0.0.1'},setTimeout:(f,n)=>setTimeout(f,n===25000?40:n),clearTimeout});
+ vm.runInNewContext(script,{window:win,document:doc,location:{protocol:'http:',hostname:'127.0.0.1'},setTimeout:(f,n)=>setTimeout(f,n===25000?40:n),clearTimeout,console:{warn:text=>C.observeEngineDiagnostic(engineDiagnostics,text)}});
  await new Promise(r=>setTimeout(r,70));
  ok(terminal);const r=JSON.parse(resultText);
  if(configs.length){
-  const c=configs[0];eq(c.persistentPaths.length,0);eq(Array.from(c.args),['--audio-driver','Dummy']);eq(c.gdextensionLibs.length,0);eq(c.serviceWorker,'');
-  eq(c.mainPack,route==='fault'?'missing.pck':'index.pck');eq(c.fileSizes[c.mainPack],1774088);
+  const c=configs[0];eq(c.persistentPaths.length,0);eq(Array.from(c.args),['--audio-driver','AudioWorklet']);eq(c.gdextensionLibs.length,0);eq(c.serviceWorker,'');
+  eq(c.mainPack,route==='fault'?'missing.pck':'index.pck');eq(c.fileSizes[c.mainPack],C.bytes['index.pck']);
  }
- return {r,loads,starts};
+ return {r,loads,starts,engineDiagnostics,workletAwait};
 }
 async function shellTests(){
  for(const route of C.modeNames){
@@ -137,9 +209,45 @@ async function shellTests(){
   eq(x.loads,route==='reject'?[]:[route==='threaded'?'/threaded-index.js':'/index.js']);
  }
  const before=await shell('threaded','before-fulfilled');ok(C.verifyFinal(before.r,'threaded'));
+ const waited=await shell('threaded','valid-wait');ok(C.verifyFinal(waited.r,'threaded'));no(waited.workletAwait);
+ for(const fault of ['bad-worklet','only-prefill','repeated-mix','duplicate-wait']){
+  const x=await shell('threaded',fault);no(C.verifyFinal(x.r,'threaded'));eq(x.r.status,'failed');no(x.workletAwait);
+ }
  for(const fault of ['script-error','no-feature','no-heap','wrong-heap','bad-data','bad-worker','no-draw','engine-error','bad-exit','pending','sync-throw','no-exit','no-print','no-fulfilled']){
   const x=await shell('threaded',fault);no(C.verifyFinal(x.r,'threaded'));eq(x.r.status,'failed');
  }
+ const beforeError=await shell('threaded','engine-error');
+ eq(beforeError.r.status,'failed');eq(beforeError.r.reason,'engine_error');eq(beforeError.r.exitCode,0);
+ ok(beforeError.r.native!==null);eq(beforeError.r.engineErrors,1);
+ eq(beforeError.engineDiagnostics.events.map(e=>e[2]),['error','exit']);eq(beforeError.engineDiagnostics.events[0][3],'before_native');
+ eq(beforeError.engineDiagnostics.events[1][5],0);
+ no(C.verifyFinal(beforeError.r,'threaded'));no(C.verifyEngineDiagnostics(beforeError.engineDiagnostics,'threaded'));
+ ok(!JSON.stringify(beforeError.engineDiagnostics).includes('private string'));
+ const missingExit=await shell('threaded','engine-error-no-exit');
+ eq(missingExit.r.reason,'engine_error');eq(missingExit.r.exitCode,null);
+ ok(missingExit.r.native!==null);no(C.verifyFinal(missingExit.r,'threaded'));
+ eq(missingExit.engineDiagnostics.events.map(e=>e[2]),['error']);no(C.verifyEngineDiagnostics(missingExit.engineDiagnostics,'threaded'));
+ const beforeNoNative=await shell('threaded','engine-error-before-native-pending');
+ eq(beforeNoNative.r.reason,'engine_error');eq(beforeNoNative.r.exitCode,null);eq(beforeNoNative.r.native,null);
+ eq(beforeNoNative.r.startFulfilled,false);eq(beforeNoNative.engineDiagnostics.events.length,1);
+ no(C.verifyFinal(beforeNoNative.r,'threaded'));
+ const expected=await shell('fault','expected-error-stderr');
+ ok(C.verifyFinal(expected.r,'fault'));ok(C.verifyEngineDiagnostics(expected.engineDiagnostics,'fault'));
+ for(const fault of ['audio-error-clean-exit','js-type-error-clean-exit']){
+  const x=await shell('threaded',fault);eq(x.r.exitCode,0);eq(x.r.engineErrors,1);eq(x.r.reason,'engine_error');no(C.verifyFinal(x.r,'threaded'));
+  eq(x.engineDiagnostics.events[0][5],['engine','audio']);no(JSON.stringify(x.engineDiagnostics).includes('unretained'));
+ }
+ const warning=await shell('threaded','benign-warning');ok(C.verifyFinal(warning.r,'threaded'));eq(warning.r.engineErrors,0);
+ const after=await shell('threaded','engine-error-after-native');
+ eq(after.r.reason,'engine_error');eq(after.r.exitCode,0);ok(after.r.native!==null);
+ eq(after.engineDiagnostics.events.map(e=>e[2]),['error','site','exit']);
+ eq(after.engineDiagnostics.events[0][3],'after_native');eq(after.engineDiagnostics.events[0][5],['engine','thread_lifecycle']);
+ eq(after.engineDiagnostics.events[1][5],[1,'thread.cpp','wait_to_finish',78]);no(C.verifyFinal(after.r,'threaded'));
+ const late=await shell('threaded','late-engine-error');
+ eq(late.r.status,'failed');eq(late.r.reason,'engine_error');eq(late.r.exitCode,0);eq(late.r.engineErrors,2);
+ eq(late.engineDiagnostics.events.map(e=>e[2]),['error','error']);eq(late.engineDiagnostics.events.map(e=>e[3]),['after_exit','after_exit']);
+ ok(!JSON.stringify(late.engineDiagnostics).includes('secret'));ok(!JSON.stringify(late.engineDiagnostics).includes('private.invalid'));
+ no(C.verifyFinal(late.r,'threaded'));no(C.verifyEngineDiagnostics(late.engineDiagnostics,'threaded'));
  const f=await shell('fault','wrong-fault-success');no(C.verifyFinal(f.r,'fault'));eq(f.r.status,'failed');
  const noIsolation=await shell('threaded','good',false);no(C.verifyFinal(noIsolation.r,'threaded'));eq(noIsolation.loads,[]);
  const surprise=await shell('reject','good',true);no(C.verifyFinal(surprise.r,'reject'));eq(surprise.loads,[]);
@@ -180,7 +288,7 @@ async function socketTests(){
  // No browser launch, not even the existing hosted binary.
  assert.throws(()=>R.browserPath('/not-hosted/chrome',{}));checks++;
  const adm={status:'admitted_once_scope',mode:'ordinary_play_marker_only',run:'123',source:'a'.repeat(40)};
- const env={GITHUB_ACTIONS:'true',RUNNER_ENVIRONMENT:'github-hosted',RUNNER_OS:'Linux',GITHUB_EVENT_NAME:'pull_request',GITHUB_RUN_ATTEMPT:'1',GITHUB_REPOSITORY:'yiyousiow000814/little-leaf',GITHUB_RUN_ID:'123',GITHUB_SHA:adm.source,GITHUB_HEAD_REF:'moon/web-capability-once-749-silent',PLAY_LOCKED_PROVISION:'true'};
+ const env={GITHUB_ACTIONS:'true',RUNNER_ENVIRONMENT:'github-hosted',RUNNER_OS:'Linux',GITHUB_EVENT_NAME:'pull_request',GITHUB_RUN_ATTEMPT:'1',GITHUB_REPOSITORY:'yiyousiow000814/little-leaf',GITHUB_RUN_ID:'123',GITHUB_SHA:adm.source,GITHUB_HEAD_REF:'moon/web-capability-once-751-worklet-ready',PLAY_LOCKED_PROVISION:'true'};
  ok(R.hostContext(env,adm));
  for(const [k,v] of Object.entries(env)){no(R.hostContext({...env,[k]:'wrong'},adm));}
  assert.throws(()=>S.createServer(b,{maxServedBytes:200*1024*1024+1}));checks++;
@@ -196,16 +304,16 @@ function finalAuditTests(){
  const final={events:rows.flatMap(x=>x.events),rejected:0,overflow:false,servedBytes:1000};
  const closed={browserClosed:true,serverClosed:true};
  let audit=R.globalAudit(rows,final,closed);
- ok(audit.ok);ok(audit.completeCoverage);ok(audit.silent);ok(audit.allCases);
+ ok(audit.ok);ok(audit.completeCoverage);ok(audit.boundedWorkletPolicy);ok(audit.allCases);
  for(const audio of ['/index.audio.worklet.js','/index.audio.position.worklet.js','/threaded-index.audio.worklet.js','/threaded-index.audio.position.worklet.js']){
   // Late server requests after the last case's terminal/close receipt.
   const f=copy(final);f.events.push({resource:audio,status:200,method:'GET'});
   audit=R.globalAudit(rows,f,closed);
-  no(audit.ok);no(audit.completeCoverage);no(audit.silent);
+  no(audit.ok);no(audit.completeCoverage);no(audit.boundedWorkletPolicy);
  }
  // Even a nonaudio request in a gap between case snapshots is unaccounted.
  const gap=copy(final);gap.events.splice(rows[0].events.length,0,{resource:'/favicon.ico',status:204,method:'GET'});
- audit=R.globalAudit(rows,gap,closed);no(audit.ok);no(audit.completeCoverage);ok(audit.silent);
+ audit=R.globalAudit(rows,gap,closed);no(audit.ok);no(audit.completeCoverage);no(audit.boundedWorkletPolicy);
  for(const [k,v] of [['rejected',1],['overflow',true],['servedBytes',200*1024*1024+1],['servedBytes',-1]]){
   no(R.globalAudit(rows,{...final,[k]:v},closed).ok);
  }
@@ -247,7 +355,7 @@ async function ownedCleanupTests(){
 // substitute. No browser, engine or page navigation occurs.
 function caseFixture(route,kind='normal'){
  const origin='http://127.0.0.1:43123',e=envelope(route),events=[],handlers={},contextHandlers={};
- let closeCalls=0,routeInstalled=false,resolveHeader=null;
+ let closeCalls=0,routeInstalled=false,resolveHeader=null,clicks=0;
  function addResponse(x){
   contextHandlers.response({
    url:()=>origin+x.resource,status:()=>x.status,
@@ -271,7 +379,15 @@ function caseFixture(route,kind='normal'){
   },
   url:()=>origin+'/'+route+'.html',
   async waitForFunction(){},
-  locator(){return {textContent:async()=>JSON.stringify(e.result)}}
+  locator(selector){return {textContent:async()=>JSON.stringify(e.result),evaluate:async()=>{
+    assert.equal(selector,'#result');
+    if(kind==='needs-gesture'||kind==='gesture-fails'||kind==='gesture-unacknowledged')return {terminal:false,pending:true};
+    return {terminal:true,pending:false};
+   },click:async()=>{
+    assert.equal(selector,'#canvas');clicks++;
+    if(kind==='gesture-fails')throw Error('synthetic no activation');
+    if(kind==='needs-gesture')e.result.native.worklet_readiness.gesture_received=true;
+   }}}
  };
  const context={
   async route(pattern,fn){assert.equal(pattern,'**/*');assert.equal(typeof fn,'function');routeInstalled=true;},
@@ -283,6 +399,7 @@ function caseFixture(route,kind='normal'){
    if(kind==='close-reject')return Promise.reject(Error('synthetic close rejection'));
    if(kind==='late-audio')events.push({resource:'/index.audio.position.worklet.js',status:200,method:'GET'});
    if(kind==='late-error')setImmediate(()=>handlers.pageerror(new TypeError('AudioWorkletNode received null')));
+   if(kind==='late-engine-error')setImmediate(()=>handlers.console({text:()=>C.engineDiagnosticPrefix+JSON.stringify([1,1,'error','after_exit',true,['engine','thread_lifecycle']])}));
    if(kind==='headers-on-close'){
     assert.equal(typeof resolveHeader,'function');resolveHeader();
    }
@@ -291,8 +408,9 @@ function caseFixture(route,kind='normal'){
  };
  const browser={async newContext(opts){assert.equal(opts.serviceWorkers,'block');return context;}};
  const server={observations:()=>({events:events.map(x=>({...x})),rejected:0,overflow:false,servedBytes:1000})};
- return {browser,server,origin,closeCalls:()=>closeCalls,lateError:()=>handlers.pageerror(new Error('synthetic late error')),
-  gapAudio:()=>events.push({resource:'/index.audio.worklet.js',status:200,method:'GET'})};
+ return {browser,server,origin,closeCalls:()=>closeCalls,clicks:()=>clicks,lateError:()=>handlers.pageerror(new Error('synthetic late error')),
+  gapAudio:()=>events.push({resource:'/index.audio.worklet.js',status:200,method:'GET'}),
+  lateEngineError:(i=1)=>handlers.console({text:()=>C.engineDiagnosticPrefix+JSON.stringify([1,i,'error','after_exit',true,['engine','thread_lifecycle']])})};
 }
 async function finalLifecycleTests(){
  // Exact same five native receipt/headers/worker route contracts after close.
@@ -300,11 +418,16 @@ async function finalLifecycleTests(){
  for(const route of C.modeNames){
   const f=caseFixture(route);
   const s=await R.one(f.browser,f.origin,f.server,route,{contextCloseMs:500,responseDrainMs:500});
-  eq(f.closeCalls(),1);ok(s.snapshot().contextClosed);ok(s.snapshot().observationsDrained);ok(s.snapshot().ok);
+  eq(f.closeCalls(),1);eq(f.clicks(),0);ok(s.snapshot().contextClosed);ok(s.snapshot().observationsDrained);ok(s.snapshot().ok);
   await s.finalize();ok(s.snapshot().ok);sessions.push(s.snapshot());
  }
  const final={events:sessions.flatMap(r=>r.events),servedBytes:5000,rejected:0,overflow:false};
  ok(R.globalAudit(sessions,final,{browserClosed:true,serverClosed:true}).ok);
+ for(const kind of ['needs-gesture','gesture-fails','gesture-unacknowledged']){
+  const g=caseFixture('normal',kind);const session=await R.one(g.browser,g.origin,g.server,'normal',{contextCloseMs:500,responseDrainMs:500});
+  eq(g.clicks(),1);eq(g.closeCalls(),1);eq(session.snapshot().gestureAttempted,true);
+  eq(session.snapshot().ok,kind==='needs-gesture');
+ }
  let f=caseFixture('normal','late-audio');
  let session=await R.one(f.browser,f.origin,f.server,'normal',{contextCloseMs:500,responseDrainMs:500});
  let snap=session.snapshot();
@@ -325,6 +448,15 @@ async function finalLifecycleTests(){
  session=await R.one(f.browser,f.origin,f.server,'normal',{contextCloseMs:500,responseDrainMs:500});
  ok(session.snapshot().ok);f.lateError();await session.finalize();
  eq(session.snapshot().pageErrors,1);no(session.snapshot().ok);
+ // A genuine late engine stderr diagnostic is independent of pageerror
+ // and a sampled positive DOM. Final observed verdict must still HOLD.
+ f=caseFixture('threaded','late-engine-error');
+ session=await R.one(f.browser,f.origin,f.server,'threaded',{contextCloseMs:500,responseDrainMs:500});
+ snap=session.snapshot();ok(C.verifyFinal(snap.result,'threaded'));eq(snap.pageErrors,0);no(snap.ok);
+ eq(snap.engineDiagnostics.events.map(e=>e[2]),['error']);
+ f=caseFixture('normal');
+ session=await R.one(f.browser,f.origin,f.server,'normal',{contextCloseMs:500,responseDrainMs:500});
+ ok(session.snapshot().ok);f.lateEngineError();await session.finalize();no(session.snapshot().ok);f.lateEngineError(2);await session.finalize();eq(session.snapshot().engineDiagnostics.events.length,2);no(session.snapshot().ok);
  // Server event created after even a successful close snapshot. Global
  // coverage sees it, rather than losing it between consecutive cases.
  f=caseFixture('normal');

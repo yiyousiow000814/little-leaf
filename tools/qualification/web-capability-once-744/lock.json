@@ -1,9 +1,9 @@
 {
   "schema": "LL-hosted-capability-744-v1",
-  "branch": "moon/web-capability-once-749-silent",
+  "branch": "moon/web-capability-once-751-worklet-ready",
   "repo": "yiyousiow000814/little-leaf",
   "repo_id": 1403804463,
-  "audio_policy": "test-only Dummy driver; no audio capability claim",
+  "audio_policy": "test-only real AudioWorklet readiness; idle graph, no playback/sample/audio input; no audio capability claim",
   "normal_reference": {
     "artifact_id": "17709534667",
     "archive_bytes": 26343588,
@@ -62,8 +62,8 @@
     "domVerified": true
   },
   "compressed_fixture": {
-    "bytes": 1289819,
-    "sha256": "394f04cefe1a9a62bd401a1146d3f5aa323b5a2f59ed2a6c849cb033f44adadd"
+    "bytes": 1291825,
+    "sha256": "5e2a36d1d2bd180d2fee5f86ad5e8d57f2267c244778ebeab2c1abb895c89d85"
   },
   "files": {
     "index.js": {
@@ -99,8 +99,8 @@
       "sha256": "be33985bc7160d6bf9646f259cd86b259cd67b02ccb297ee5c44f8ac84327bc8"
     },
     "index.pck": {
-      "bytes": 1774088,
-      "sha256": "f120ff55da35d7dd71b657bb27c5bfc329f713594e32301f2f75de4be23e9c62"
+      "bytes": 1776056,
+      "sha256": "48e13a7f24aea72d8d6c098a32302c7f8c72df3fffd09075de08937a0add80d4"
     }
   }
 }

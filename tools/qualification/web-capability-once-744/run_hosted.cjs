@@ -50,11 +50,23 @@ function validateHeaders(h,route){
   h['cross-origin-resource-policy']==='same-origin'&&h['x-content-type-options']==='nosniff'&&h['cache-control']==='no-store'&&
   (h['content-type']||'').startsWith('text/html')&&!Object.hasOwn(h,'access-control-allow-origin');
 }
-function validateCase({route,result,events,headers,workers,pageErrors,blockedExternal,rejected,overflow,observed,contextClosed,observationsDrained}){
- if(contextClosed!==true||observationsDrained!==true||!C.verifyFinal(result,route)||!validateHeaders(headers,route)||pageErrors!==0||blockedExternal!==0||rejected!==0||overflow||
+function positive(route){return ['normal','threaded','fallback'].includes(route);}
+function workletPolicy(events,route){
+ if(!Array.isArray(events)||!C.modeNames.includes(route))return false;
+ const audio=events.filter(e=>AUDIO_WORKLET.test(e?.resource));
+ if(!positive(route))return audio.length===0;
+ const stem=route==='threaded'?'/threaded-index':'/index';
+ const exact=[stem+'.audio.position.worklet.js',stem+'.audio.worklet.js'].sort();
+ return audio.length===2&&audio.every(e=>e.method==='GET'&&e.status===200)&&
+    JSON.stringify(audio.map(e=>e.resource).sort())===JSON.stringify(exact);
+}
+function validateCase({route,result,events,headers,workers,pageErrors,blockedExternal,rejected,overflow,observed,contextClosed,observationsDrained,engineDiagnostics,gestureAttempted}){
+ if(contextClosed!==true||observationsDrained!==true||!C.verifyFinal(result,route)||!C.verifyEngineDiagnostics(engineDiagnostics,route)||!validateHeaders(headers,route)||pageErrors!==0||blockedExternal!==0||rejected!==0||overflow||
     !workers||workers.foreign!==0||workers.total>32||!Array.isArray(events)||!Array.isArray(observed))return false;
  const get=n=>events.filter(e=>e.resource===n&&e.method==='GET');
- if(events.some(e=>AUDIO_WORKLET.test(e.resource)))return false;
+ if(!workletPolicy(events,route)||typeof gestureAttempted!=='boolean')return false;
+ if(positive(route)){if(gestureAttempted!==result.native.worklet_readiness.gesture_received)return false;}
+ else if(gestureAttempted)return false;
  if(get('/'+route+'.html').length!==1||get('/'+route+'.html')[0].status!==200)return false;
  if(events.some(e=>!S.allowedPath(e.resource)||e.method==='other'||(e.status!==200&&e.status!==204&&!(route==='fault'&&e.resource==='/missing.pck'&&e.status===404))))return false;
  for(const n of ['/probe.js','/contract.js','/probe.css'])if(get(n).length!==1)return false;
@@ -71,6 +83,7 @@ function validateCase({route,result,events,headers,workers,pageErrors,blockedExt
  return get(selected[0]).length>=1&&get(selected[1]).length>=1&&get('/index.pck').length===1&&get('/missing.pck').length===0&&
   other.every(n=>get(n).length===0)&&
   observedExact(selected[0],'text/javascript',isON?'require-corp':null)&&observedExact(selected[1],'application/wasm',isON?'require-corp':null)&&
+  observedExact(selected[2],'text/javascript',isON?'require-corp':null)&&observedExact(selected[3],'text/javascript',isON?'require-corp':null)&&
   observedExact('/index.pck','application/octet-stream',null)&&(!isON||workers.total>0);
 }
 function browserPath(p,chromium){
@@ -83,7 +96,7 @@ function browserPath(p,chromium){
 function hostContext(env,admission){
  return env.GITHUB_ACTIONS==='true'&&env.RUNNER_ENVIRONMENT==='github-hosted'&&env.RUNNER_OS==='Linux'&&
  env.GITHUB_EVENT_NAME==='pull_request'&&env.GITHUB_RUN_ATTEMPT==='1'&&env.GITHUB_REPOSITORY==='yiyousiow000814/little-leaf'&&
- env.GITHUB_RUN_ID===admission.run&&env.GITHUB_SHA===admission.source&&env.GITHUB_HEAD_REF==='moon/web-capability-once-749-silent'&&
+ env.GITHUB_RUN_ID===admission.run&&env.GITHUB_SHA===admission.source&&env.GITHUB_HEAD_REF==='moon/web-capability-once-751-worklet-ready'&&
  env.PLAY_LOCKED_PROVISION==='true'&&admission.status==='admitted_once_scope'&&admission.mode==='ordinary_play_marker_only';
 }
 function errorCategory(err){
@@ -101,22 +114,22 @@ function globalAudit(rows,final,cleanup){
  const actual=Array.isArray(final?.events)?final.events:[];
  const completeCoverage=Array.isArray(rows)&&Array.isArray(final?.events)&&
   JSON.stringify(rows.flatMap(r=>Array.isArray(r.events)?r.events:[]))===JSON.stringify(actual);
- const silent=Array.isArray(final?.events)&&!actual.some(e=>AUDIO_WORKLET.test(e.resource));
+ const boundedWorkletPolicy=completeCoverage&&rows.every(r=>workletPolicy(r.events,r.route));
  const noRejections=final?.rejected===0&&final?.overflow===false&&actual.length<=200;
  const byteBound=Number.isInteger(final?.servedBytes)&&final.servedBytes>=0&&final.servedBytes<=200*1024*1024;
  const allCases=Array.isArray(rows)&&rows.length===C.modeNames.length&&
   rows.every((r,i)=>r.route===C.modeNames[i]&&r.ok===true&&validateCase(r));
  const browserClosed=cleanup?.browserClosed===true,serverClosed=cleanup?.serverClosed===true;
- return {ok:browserClosed&&serverClosed&&completeCoverage&&silent&&noRejections&&byteBound&&allCases,
-  browserClosed,serverClosed,completeCoverage,silent,noRejections,byteBound,allCases,
+ return {ok:browserClosed&&serverClosed&&completeCoverage&&boundedWorkletPolicy&&noRejections&&byteBound&&allCases,
+  browserClosed,serverClosed,completeCoverage,boundedWorkletPolicy,noRejections,byteBound,allCases,
   eventCount:actual.length,rejected:Number.isInteger(final?.rejected)?final.rejected:null,overflow:final?.overflow===true,
   servedBytes:Number.isInteger(final?.servedBytes)?final.servedBytes:null};
 }
 async function one(browser,origin,server,route,options={}){
  const limits=caseLimits(options),before=server.observations();
  let blockedExternal=0,pageErrors=0,workers={total:0,foreign:0},pending=[],phase='context_setup';
- const responses=[],pageErrorCategories=[];
- let context=null,result=null,headers=null,failure=null,contextClosed=false,preCloseHeadersDrained=false,drainedCount=-1,after=null;
+ const responses=[],pageErrorCategories=[],engineDiagnostics=C.emptyEngineDiagnostics();
+ let context=null,result=null,headers=null,failure=null,contextClosed=false,preCloseHeadersDrained=false,drainedCount=-1,after=null,gestureAttempted=false;
  function fail(phase,reason){if(failure===null)failure={phase,reason};}
  try{
   context=await browser.newContext({viewport:{width:640,height:480},acceptDownloads:false,serviceWorkers:'block',permissions:[]});
@@ -127,6 +140,9 @@ async function one(browser,origin,server,route,options={}){
   });
   const page=await context.newPage();
   page.on('pageerror',err=>{pageErrors++;if(pageErrorCategories.length<8)pageErrorCategories.push(errorCategory(err));});
+  // Late sanitized events can invalidate an already read positive DOM result.
+  // Do not retain or forward any other console text.
+  page.on('console',msg=>{C.observeEngineDiagnostic(engineDiagnostics,msg.text());});
   page.on('worker',w=>{
     workers.total++;
     try{const u=new URL(w.url());if(u.origin!==origin||!((u.protocol==='blob:')||S.allowedPath(u.pathname)))workers.foreign++;}
@@ -149,7 +165,24 @@ async function one(browser,origin,server,route,options={}){
    'x-content-type-options':h['x-content-type-options'],'cache-control':h['cache-control'],'content-type':h['content-type'],
    ...(Object.hasOwn(h,'access-control-allow-origin')?{'access-control-allow-origin':h['access-control-allow-origin']}:{})};
   phase='await_terminal_fixture_receipt';
-  await page.waitForFunction(()=>document.getElementById('result')?.dataset.terminal==='true',null,{timeout:30000});
+  // One original host wait envelope for the entire pending-readiness/gesture
+  // sequence. Page 25s and native 10s hard deadlines are unchanged.
+  const waitDeadline=performance.now()+30000;
+  const remaining=()=>{const n=Math.ceil(waitDeadline-performance.now());if(n<1)throw Error('Terminal fixture deadline');return n;};
+  if(positive(route)){
+   await page.waitForFunction(()=>{const d=document.getElementById('result')?.dataset;return d?.terminal==='true'||d?.workletAwait==='true';},null,{timeout:remaining()});
+   // Pending was published by actual native code after data/draw proof.
+   // Only if still pending, make at most one actual deliberate input;
+   // never dispatch a fake event, modify browser API or disable autoplay.
+   const state=await page.locator('#result').evaluate(el=>({terminal:el.dataset.terminal==='true',pending:el.dataset.workletAwait==='true'}),null,{timeout:Math.min(remaining(),2000)});
+   if(state.pending&&!state.terminal){
+    phase='actual_canvas_activation';
+    gestureAttempted=true;
+    await page.locator('#canvas').click({timeout:Math.min(remaining(),2000)});
+   }
+  }
+  phase='await_terminal_fixture_receipt';
+  await page.waitForFunction(()=>document.getElementById('result')?.dataset.terminal==='true',null,{timeout:remaining()});
   phase='read_terminal_fixture_receipt';
   const text=await page.locator('#result').textContent({timeout:2000});
   if(!text||text.length>16384)throw Error('Invalid private DOM receipt size');
@@ -174,8 +207,8 @@ async function one(browser,origin,server,route,options={}){
   after=server.observations();
  }
  function snapshot(){
-  const evidence={route,result,headers,workers:{...workers},pageErrors,pageErrorCategories:[...pageErrorCategories],
-   blockedExternal,rejected:after.rejected-before.rejected,overflow:after.overflow,
+  const evidence={route,result,headers,workers:{...workers},pageErrors,pageErrorCategories:[...pageErrorCategories],engineDiagnostics:{events:engineDiagnostics.events.map(e=>JSON.parse(JSON.stringify(e))),invalid:engineDiagnostics.invalid,overflow:engineDiagnostics.overflow},
+   blockedExternal,gestureAttempted,rejected:after.rejected-before.rejected,overflow:after.overflow,
    events:after.events.slice(before.events.length),observed:responses.map(r=>({...r})),
    contextClosed,preCloseHeadersDrained,observationsDrained:drainedCount===pending.length};
   return {ok:failure===null&&validateCase(evidence),...evidence,...(failure??{})};
@@ -255,7 +288,7 @@ async function run(args){
     phase:caughtPhase??phase,browserOpened:browser!==null,browserVersion,bundleSha:digest,rows,final};
    process.exitCode=2;
   }else output={status:'minimal_private_browser_capability_verified',browserVersion,bundleSha:digest,
-    scope:'same exact 1.774MB synthetic real-resource PCK, silent browser feature/draw/worker only; not production gameplay/GPU/display FPS',rows,final};
+    scope:'same exact new 1776056-byte synthetic real-resource PCK, idle stock Worklet readiness and browser feature/draw/worker only; not production gameplay/GPU/display FPS',rows,final};
  }catch(_){
   output={status:'HOLD',scope:'private actual capability test, no FPS',
    reason:'final_observations_not_qualified',phase,browserOpened:browser!==null,browserVersion,bundleSha:digest,
