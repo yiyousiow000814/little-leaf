@@ -844,7 +844,7 @@ const Paint = (() => {
     for (const p of ps) if (Sprites.isTree(p.n)) Sprites.object(g, p.n, p.x, p.y, p.a, p.s, k, X0, Y0);
     lines(World.i_lines.query(x0, y0, x1, y1), true); Valley.draw(g, k, X0, Y0, x1, y1); mists(ar);
     BigTree.crown(g, k, x0, y0, x1, y1, px);
-    if (k > .2) for (const a of ar) if (a.k === 'cloud') { const w = Math.min(a.b[2] - a.b[0], a.b[3] - a.b[1]) * k; g.save(); g.translate(k * 16, k * 20); g.beginPath(); rings(a.ps, true); for (const q of [.34, .2, .08]) stroke('rgba(90,100,140,.045)', w * q); g.fillStyle = 'rgba(90,100,140,.06)'; g.fill(); g.restore(); g.beginPath(); rings(a.ps, true); for (const q of [.42, .33, .25, .17, .1, .05]) stroke('rgba(255,255,255,.085)', w * q); g.fillStyle = 'rgba(255,255,255,.2)'; g.fill(); }
+    if (k > .2) for (const a of World.i_areas.query(x0 - 70, y0 - 70, x1 + 70, y1 + 70)) if (a.k === 'cloud') { const w = Math.min(a.b[2] - a.b[0], a.b[3] - a.b[1]) * k, T = g.getTransform(), far = 2e4, soft_ = (c, b, dx, dy) => { g.save(); g.shadowColor = c; g.shadowBlur = Math.min(260, b * T.a); g.shadowOffsetX = far + dx * T.a; g.shadowOffsetY = dy * T.a; g.setTransform(T.a, T.b, T.c, T.d, T.e - far, T.f); g.beginPath(); rings(a.ps, true); g.fillStyle = '#fff'; g.fill(); g.restore(); }; soft_('rgba(84,94,134,.2)', w * .42, k * 16, k * 20); soft_('rgba(255,255,255,.62)', w * .5, 0, 0); }
   }
   /** mist that hides what is inside: thick in the middle, torn at the edge, the same at every zoom */
   function mists(ar) {

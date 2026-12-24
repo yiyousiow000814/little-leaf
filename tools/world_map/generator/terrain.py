@@ -297,6 +297,18 @@ for l in lines:
 for v in(12.,4.):
     e=ndi.distance_transform_edt(lane<v)*C;k=sea&(e<150);depth[k]=np.maximum(depth[k],v-np.maximum(0,e[k]-32)*.12)
 G=np.where(sea,-depth,G).astype(np.float32)
+# ---------------------------------------------------------------- where a brook still climbs it has cut itself a small gorge; roads, tracks and houses keep their ground
+_keep=ndi.binary_dilation(rast([b['g'].buffer(4) for b in blds]+[r['l'].buffer(r['w']/2+3) for r in roads if r['c'] not in('ghost','path','trail')]+[r['l'].buffer(6) for r in rails])>0,iterations=1);_tz=np.full(G.shape,1e4,np.float32);_ng=0
+for l in lines:
+    if l['k'] not in('brook','stream') or l['l'].length<60: continue
+    s_,P_=pstep(l['l'],6.);g=samp(np.where(sea,0,G),P_);z=np.minimum.accumulate(g) if g[0]>=g[-1]-1 else np.minimum.accumulate(g[::-1])[::-1]
+    if (g-z).max()<2.5: continue
+    _ng+=1
+    for (x,y),v,h in zip(P_,z,g):
+        if h-v>.4: i,j=ij(x,y);_tz[i,j]=min(_tz[i,j],v)
+if _ng:
+    _d9,_i9=ndi.distance_transform_edt(_tz>9e3,return_indices=True);_t9=_tz[_i9[0],_i9[1]]+np.maximum(0,_d9*C-5)*.62+.3;G=np.where(sea|_keep|(_d9*C>70),G,np.minimum(G,_t9)).astype(np.float32)
+print('small gorges cut by brooks',_ng)
 # ---------------------------------------------------------------- checks on the finished ground
 Gz=np.where(sea,0,G);nv_=0
 for i,r in enumerate(RS):
@@ -305,8 +317,8 @@ for i,r in enumerate(RS):
     if c in('path','trail','steps'):            # walkers follow the ground; steep bits are steps
         v=ndi.gaussian_filter1d(gn,.8,mode='nearest') if len(gn)>3 else gn;RZ[i]=np.where(fr,v,RZ[i]);continue
     near=np.array([act2[ij(*q)] for q in r['P']]);d=RZ[i]-gn;s_=r['s']
-    for a,b in _runs((d>4)&fr):
-        if s_[b-1]-s_[a]>=18: a=max(0,a-1);b=min(len(s_),b+1);r['b'][a:b]=1;RBR.setdefault(i,[]).append(_ss(roads[i]['l'],s_[a],s_[b-1]));nv_+=1
+    for a,b in _runs((d>4)&fr):                    # up to seven metres is a bank of earth, a bridge only where it is higher or water runs below
+        if s_[b-1]-s_[a]>=18 and (d[a:b].max()>7 or c in('street','lane')): a=max(0,a-1);b=min(len(s_),b+1);r['b'][a:b]=1;RBR.setdefault(i,[]).append(_ss(roads[i]['l'],s_[a],s_[b-1]));nv_+=1
     for a,b in _runs((d>7)&(r['b']==0)):
         a=max(0,a-1);b=min(len(s_),b+1);r['b'][a:b]=1;RBR.setdefault(i,[]).append(_ss(roads[i]['l'],s_[a],s_[b-1]));nv_+=1
     for a,b in _runs((d<-7)&fr):

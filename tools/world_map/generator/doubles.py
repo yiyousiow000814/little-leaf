@@ -54,3 +54,5 @@ def _doubles():
         if not todo: break
     print('ways laid double',dict(C),out[:30])
 _doubles()
+
+exec(open('/tmp/h/run19.py').read(),dict(globals()))

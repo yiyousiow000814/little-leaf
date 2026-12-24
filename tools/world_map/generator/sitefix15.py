@@ -1,4 +1,5 @@
 # more single places from the checking list. exec'd in joints.py after sitefix14.py, before surf.py
+if 'LAND' not in globals(): from wl import LAND
 import collections as _c15;_n15=_c15.Counter()
 @fix(811)
 def _():                                                  # the valley road meets the coast road north of the railway, so nothing crosses the rails just before they dive under the road
@@ -8,16 +9,6 @@ def _():                                                  # the valley road meet
     i=min(range(len(c)),key=lambda i:math.dist(c[i],(12750,8678)));q=H['l'].interpolate(H['l'].project(Point(12866,8662)));r['l']=LineString(c[:i+1]+[(12768,8677),(12790,8664),(12812,8650),(12828,8643),(12842,8643),(12853,8649),(q.x,q.y)])
     z=LineString([(12765,8683),(12831,8703)]).buffer(14);LN[:]=[l for l in LN if not(l['k']=='swale' and l['l'].intersects(z))]
     v=r['l'].buffer(8);PT[:]=[p for p in PT if not v.contains(Point(p[1],p[2]))]
-@fix(33)
-def _():                                                  # the path along the beach runs on to the head of the breakwater
-    r=next(r for r in RD if r['n']=='防波堤小径');c=list(r['l'].coords)
-    if math.dist(c[0],(11112,10111))<math.dist(c[-1],(11112,10111)): c=c[::-1]
-    r['l']=LineString(c+[(11124,10111),(11134,10117)]);ar('gravelc',Point(11127,10112).buffer(4.5),a=0)
-@fix(62)
-def _():                                                  # the way from the eastern stairs of the station starts at the stairs
-    r=next(r for r in RD if r['n']=='中央站东口小路');c=list(r['l'].coords)
-    if math.dist(c[0],(25829,10379))>math.dist(c[-1],(25829,10379)): c=c[::-1]
-    i=next(i for i,p in enumerate(c) if math.dist(p,c[0])>14);r['l']=LineString([(25801,10378),(25812,10379),(25821,10383)]+c[i:]);ar('walk',box(25797,10372,25805,10384),a=0);[pt('lamp',25806,y) for y in(10371,10386)]
 @fix(79)
 def _():                                                  # the two farm ponds hang together: a path from the road past the lower pond to the upper one and the pump house
     rd('path',[(25319,7098),(25309,7091),(25303,7078),(25304,7064),(25312,7053),(25322,7050),(25331,7051)],None,2)
@@ -95,4 +86,43 @@ def _():                                                  # the way up the red v
 def _():                                                  # a lane for the boats through the seaweed racks, from the pier straight out to sea
     A_=LineString([(20372,13418),(20290,13480),(20200,13545)]).buffer(13);n=len(PT);PT[:]=[p for p in PT if not(p[0]=='kelp' and A_.contains(Point(p[1],p[2])))];_n15['racks out of the lane']=n-len(PT)
     assert n>len(PT)
+@fix(992)
+def _():                                                  # a road bridge has something below it: water, a road, rails or a real dip of the ground
+    import pickle as _p,numpy as _n
+    from PIL import Image as _I
+    a=_n.asarray(_I.open('/tmp/x/site/height.png')).astype(int);HH=(a[...,0]*256+a[...,1])/20.;hz=lambda q:float(HH[min(HH.shape[0]-1,max(0,int((q.y-3)/12))),min(HH.shape[1]-1,max(0,int((q.x-3)/12)))])
+    G=[g for g in _p.load(open('/tmp/h/coast9.pkl','rb'))['RIVS']]+[l['l'] for l in LN if l['k'] in('brook','canal','drain','ditch','stream')]+[r['l'] for r in W['rails']]+[x['g'] for x in AR if x['k'] in('water','moat','canalw')];T=STRtree(G);CR=[r for r in RD if r['c']!='ghost'];CT=STRtree([r['l'] for r in CR])
+    for r in RD:
+        if r['c'] not in('hw','main','street','rural','lane') or not r.get('br'): continue
+        o=[]
+        for b in r['br']:
+            if b is None or b.length<28 or len(T.query(b.buffer(3),predicate='intersects')) or any(CR[int(i)] is not r and CR[int(i)]['l'].crosses(b) for i in CT.query(b,predicate='intersects')): o.append(b);continue
+            c=[b.interpolate(t/8,normalized=True) for t in range(9)];h=[hz(q) for q in c]
+            if max(h[0]+(h[8]-h[0])*i/8-h[i] for i in range(9))>5.5: o.append(b);continue
+            _n15['bridges over nothing gone']+=1;print('  no bridge',r['n'],round(b.length),[round(v) for v in c[4].coords[0]])
+        r['br']=o
+@fix(1149)
+def _():                                                  # huts of the tropics are not all of one straw: old and new thatch, palm, reed, painted tin
+    COL=('#d9a447','#c98f3e','#b98a4a','#a8874f','#d8b566','#9c7a48','#c7a35a','#6fa7a0','#b5674a','#8f9a63');n=0
+    for b in BL:
+        q=b['g'].centroid
+        if q.x<8300 and q.y>14000 and b['parts'][0][5] in('thatch','hip','gable') and str(b['parts'][0][6]).lower()[1] in 'bcdef' and b['k'] not in('temple','station'):
+            h=(math.sin(q.x*12.9898+q.y*78.233)*43758.5453)%1;c=COL[int(h*len(COL))];b['parts']=[(*p[:6],c) if i==0 or p[6]==b['parts'][0][6] else p for i,p in enumerate(b['parts'])];n+=1
+    _n15['huts with a roof of their own']=n
+@fix(464)
+def _():                                                  # five slipways, five kinds: each as long as its boat needs and no longer
+    Z=box(3290,10260,3520,10460);D=[a for a in AR if a['k']=='deck' and a['g'].intersects(Z) and 500<a['g'].area<3000];H=[p for p in PT if p[0]=='hull' and Z.contains(Point(p[1],p[2]))];k=0
+    for a in D:
+        g=a['g'];h=min(H,key=lambda p:g.distance(Point(p[1],p[2])),default=None)
+        if h is None or g.distance(Point(h[1],h[2]))>1: continue
+        r=g.minimum_rotated_rectangle;c=list(r.exterior.coords);e=sorted(((math.dist(c[i],c[i+1]),i) for i in range(4)));s0,s1=c[e[0][1]],c[e[0][1]+1];t0,t1=c[e[1][1]],c[e[1][1]+1];A_=((s0[0]+s1[0])/2,(s0[1]+s1[1])/2);B_=((t0[0]+t1[0])/2,(t0[1]+t1[1])/2);sea=lambda p: not any(q.contains(Point(p)) for q in getattr(LAND,'geoms',[LAND]))
+        if sea(B_) and not sea(A_): A_,B_=B_,A_                 # A_ is the end in the water
+        L_=math.dist(A_,B_);ux,uy=(B_[0]-A_[0])/L_,(B_[1]-A_[1])/L_;sh=(h[1]-A_[0])*ux+(h[2]-A_[1])*uy;ln=11*(h[4] if len(h)>4 else 1);end=min(L_,sh+ln+3);w=[7,10,8.5,12,6][k%5];f=lambda s,v:(A_[0]+ux*s-uy*v,A_[1]+uy*s+ux*v);a['g']=Polygon([f(0,-w/2),f(end,-w/2),f(end,w/2),f(0,w/2)]);a['k']=['deck','quay','deck','quay','deck'][k%5]
+        if k%5 in(0,3):                                 # rails with sleepers for the cradle
+            for s in range(2,int(end),3): pt('sleeper' if 0 else 'log',*f(s,0),math.atan2(uy,ux)+1.57,.55)
+        if k%5==1: [pt('bollard',*f(s,v),0,.8) for s in(4,end-2) for v in(-w/2+.8,w/2-.8)]
+        if k%5==2: [ar('gravelc',Polygon([f(end,-w/2-2),f(end+5,-w/2-1),f(end+5,w/2+1),f(end,w/2+2)]),a=0)]
+        if k%5==4: bl(*f(end+4.5,0),5,4,math.atan2(uy,ux),'gable','#7d8f8a','shed',None,'绞车小屋')
+        k+=1
+    _n15['slipways']=k;assert k>=4
 print('sitefix15 done',dict(_n15))

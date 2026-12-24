@@ -137,6 +137,31 @@ if MODE=='draft':
 else:
     STOP=FIX['stops']
     for l in LINES: l['s']=FIX['lines'][l['no']]
+# ---- a line that drives past a terminal calls there; of two stops within a few steps of each other a line uses one
+_TM=[i for i,q in enumerate(STOP) if q['n'].endswith('总站')];_f9=[]
+for l in LINES:
+    for i in _TM:
+        p=Point(STOP[i]['x'],STOP[i]['y'])
+        if i in l['s'] or l['L'].distance(p)>12: continue
+        a=l['L'].project(p);S=l['s'];z=[l['L'].project(Point(STOP[j]['x'],STOP[j]['y'])) for j in S];z[0]=0;z[-1]=l['L'].length;k=next((k for k in range(1,len(S)) if z[k]>a),None)
+        if k is None: continue
+        near=[j for j in(k-1,k) if 0<j<len(S)-1 and abs(z[j]-a)<150]
+        if near: S[near[0]]=i
+        else: S.insert(k,i)
+        _f9.append((l['no'],STOP[i]['n']))
+print('terminals the lines drove past',_f9);_two=[]
+_SK9=cKDTree([(s['x'],s['y']) for s in STOP])
+for i,j in sorted(_SK9.query_pairs(48)):
+    use=lambda q:[l for l in LINES if q in l['s']]
+    if j in _TM or len(use(j))>len(use(i)) and i not in _TM: i,j=j,i               # i stays
+    for l in use(j):
+        S=l['s']
+        if i in S:
+            k=S.index(j)
+            if 0<k<len(S)-1: S[:]=[q for q in S if q!=j];_two.append((l['no'],STOP[j]['n'],STOP[i]['n']))
+            elif 0<S.index(i)<len(S)-1: S[:]=[q for q in S if q!=i];_two.append((l['no'],STOP[i]['n'],STOP[j]['n']))
+        elif l['L'].distance(Point(STOP[i]['x'],STOP[i]['y']))<14 and S[0]!=j and S[-1]!=j: S[S.index(j)]=i;_two.append((l['no'],STOP[j]['n'],STOP[i]['n']))
+print('two stops a few steps apart',_two)
 # ---- two stops round one corner that serve the same lines become one
 _by=collections.defaultdict(set);_end=set();_cut=[]
 for l in LINES:
@@ -144,8 +169,15 @@ for l in LINES:
     _end|={l['s'][0],l['s'][-1]}
 _SK=cKDTree([(s['x'],s['y']) for s in STOP]);_gone=set()
 for i in sorted(_by,key=lambda i:len(_by[i])):
-    if i in _end or STOP[i]['n'].endswith(('总站','站前','站','医院')): continue
+    if i in _TM or i in _end or STOP[i]['n'].endswith(('总站','站前','站','医院')): continue
     if any(j!=i and j not in _gone and _by[i]<=_by[j] for j in _SK.query_ball_point((STOP[i]['x'],STOP[i]['y']),95)): _gone.add(i);_cut.append(STOP[i]['n'])
+for l in LINES:                                           # stops of one line are never closer than a two minute walk
+    S=l['s'];k=1
+    while 0<k<len(S)-1:
+        d=min(math.dist((STOP[S[k]]['x'],STOP[S[k]]['y']),(STOP[S[q]]['x'],STOP[S[q]]['y'])) for q in range(len(S)) if q!=k and S[q]!=S[k])
+        if d<135 and not STOP[S[k]]['n'].endswith(('总站','站前','站','医院')) and S[k] not in _TM: _cut.append(l['no']+' '+STOP[S[k]]['n']);S.pop(k)
+        else: k+=1
+_used={a for l in LINES for a in l['s']};_gone|=set(range(len(STOP)))-_used-set(_TM)
 for l in LINES: l['s']=[a for a in l['s'] if a not in _gone]
 _nw={};_ns=[]
 for i,q in enumerate(STOP):

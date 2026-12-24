@@ -140,9 +140,16 @@ FN={'海龟湾线':('F10','贝壳岛码头','海龟湾码头','#3f9f86','08:00',
 '长滩村 — 潮见村':('F4','长滩码头','潮见码头','#4b7fc0','07:30','18:30',60,'不赶时间的人才坐这条船。两边的渔夫在船上换渔获。'),'旧城区 — 樱花小镇':('F5','旧城港','樱花码头','#8a6fb0','07:00','20:00',60,'火车停开的那几天，全靠它。'),'守望岛线':('F6','海边小镇码头','守望岛','#7f8a94','09:00','17:00',240,'一天三班。风大就不开，岛上的人早就习惯了。'),
 '鹭湾村 — 风渡村':('F7','鹭湾码头','风渡码头','#5b8f8a','08:00','18:00',120,'穿过两地之间的小岛，船员会指给你看哪一座住着海豹。'),'海边小镇 — 热带岛屿':('F9','海边小镇码头','椰风码头','#c07a4a','08:30','17:30',90,'甲板上有一架没人会弹的钢琴。')}
 _INN=[l for l in lines if l['k']=='ferry' and str(l.get('n')).startswith('内海线')]
+_o9=['风渡村 —','星川 —','灯河港 —','海心 —'];_INN.sort(key=lambda l:next((i for i,q in enumerate(_o9) if q in l['n']),9))
 if len(_INN)==4:                             # four legs, one round trip on the inner sea
+    _c9=[list(l['l'].coords) for l in _INN]
+    for _i9 in range(4):                     # two legs share the last stretch before a pier: each leg is followed right up to the pier
+        q,g=_c9[_i9][-1],_c9[(_i9+1)%4]
+        if math.dist(q,g[0])<15: continue
+        _g=LineString(g);_s=_g.project(Point(q))
+        _c9[_i9]+=(list(substring(_g,0,_s).coords)[::-1] if _g.distance(Point(q))<25 else [])[1:]+[g[0]]
     _nm9=['风渡码头','星川码头','灯河港码头','海心码头'];[node(a,*l['l'].coords[0],'ferry') for a,l in zip(_nm9,_INN)]
-    addline('F8','内海环线','ferry','#7a7fa8',_nm9+_nm9[:1],[list(l['l'].coords) for l in _INN],[l['l'].length/20*3.6/60+4 for l in _INN],'06:40','21:40',30,'四个码头绕一圈，海心在正中间。傍晚那几班，三座城的灯会一盏一盏亮起来。',1,'渡轮')
+    addline('F8','内海环线','ferry','#7a7fa8',_nm9+_nm9[:1],_c9,[l['l'].length/20*3.6/60+4 for l in _INN],'06:40','21:40',30,'四个码头绕一圈，海心在正中间。傍晚那几班，三座城的灯会一盏一盏亮起来。',1,'渡轮')
 else: print('inner sea ferry?',len(_INN))
 for l in [l for l in lines if l['k']=='ferry']:
     f=FN.get(l.get('n'))

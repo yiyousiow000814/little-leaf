@@ -64,7 +64,8 @@ const Ground = (() => {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const k = (j + 1) * w + i + 1, gx = (z[k + 1] - z[k - 1]) / (2 * p) * 1.25, gy = (z[k + w] - z[k - w]) / (2 * p) * 1.25;
       const l = (-gx * lx - gy * ly + lz) / Math.sqrt(gx * gx + gy * gy + 1) / lz, o = (j * n + i) * 4;
-      if (l < 1) { const a = Math.min(.52, (1 - l) * .58); D[o] = 40; D[o + 1] = 44; D[o + 2] = 78; D[o + 3] = a * 255; }
+      if (l < 1) { const f = (-gx * .7 + gy * .45) / Math.sqrt(gx * gx + gy * gy + 1), a = .45 * (1 - Math.exp(-1.5 * (1 - l))) * (1 - .55 * f);   // never one flat dark patch: a weak second light from the other side keeps the ridges and gullies of a shaded slope readable
+         D[o] = 40; D[o + 1] = 44; D[o + 2] = 78; D[o + 3] = a * 255; }
       else { D[o] = 255; D[o + 1] = 252; D[o + 2] = 236; D[o + 3] = Math.min(.5, (l - 1) * .85) * 255; }
     }
     shadeCanvas.width = shadeCanvas.height = n; shadeCanvas.getContext('2d').putImageData(img, 0, 0);

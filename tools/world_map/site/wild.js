@@ -14,7 +14,10 @@ const Wild = (() => {
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const t = C[j * VW + i]; if (!t) continue; const a = H(i, j, 51), b = H(i, j, 52), c = H(i, j, 53), x = (i + b) * 6, y = (j + c) * 6, patch = Ground.vnoise(i / 9, j / 9), fine = Ground.vnoise(i / 3 + 40, j / 3);
       if (t === 3) {                                  // dunes: long ripples across the wind, small stones, dry bushes
-        if (!(j & 1) && !(i & 1) && k > .3) { const v = Ground.vnoise(i / 14, j / 14); if (v > -.55) { const q = (i * 6) + 3 * a, w = (j * 6) + v * 7, l = 7 + 9 * b, p = line('rgba(150,104,52,.26)', .5).p; p.moveTo(px(q), py(w)); p.quadraticCurveTo(px(q + l * .5), py(w - 2.6 - c * 1.6), px(q + l), py(w + .8)); if (k > 1.2) { const h = line('rgba(255,246,214,.5)', .35).p; h.moveTo(px(q), py(w + .8)); h.quadraticCurveTo(px(q + l * .5), py(w - 1.8 - c * 1.6), px(q + l), py(w + 1.6)); } } }
+        if (!(j & 1) && !(i & 1) && k > .3) {        // the wind turns from place to place: fields of ripples with bare sand between them, now fine, now long
+          const v = Ground.vnoise(i / 14, j / 14), u = Ground.vnoise(i / 23 + 70, j / 23 + 30);
+          if (u > -.08 && c < .55 + u) { const t9 = .55 * Ground.vnoise(i / 46 + 11, j / 46 + 5) + .12 * (a - .5), ca = Math.cos(t9), sa = Math.sin(t9), l = (5 + 9 * b) * (.7 + 1.1 * Math.min(1, u + .25)), up = (1.5 + c * 2.2) * (.7 + u), q = i * 6 + 5 * a, w = j * 6 + v * 7 + 3 * c, P = (n, m) => [px(q + n * ca - m * sa), py(w + n * sa + m * ca)], bow = (z, m) => { z.moveTo(...P(0, m)); z.quadraticCurveTo(...P(l * .42, m - up), ...P(l * .72, m - up * .35)); if (b > .45) z.quadraticCurveTo(...P(l * .9, m), ...P(l * 1.3, m - up * .5)); };
+            bow(line('rgba(150,104,52,.26)', .5).p, 0); if (k > 1.2) bow(line('rgba(255,246,214,.5)', .35).p, .8); } }
         if (a < .02) lump(x, y, .9 + b, '#9aa063', '#b5b878'); else if (a > .985 && k > .6) rock(x, y, .6 + 1.3 * c, i * 7 + j, '#b98f63', '#d6b084');
         if (k > 3 && a > .4) for (let n = 0; n < 5; n++) dot('rgba(140,96,48,.35)', x + 5 * H(i, j, 60 + n) - 2, y + 5 * H(i, j, 70 + n) - 2, .1);
         continue;

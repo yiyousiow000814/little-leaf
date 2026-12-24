@@ -380,7 +380,7 @@ Te=tree([(d['名'],d['x'],d['y']) for d in POW['来源'] if d.get('类') in('变
 # rain: from every paved street to the nearest water
 land=unary_union([a['g'] for a in W['areas'] if a['k'] in('water','lake','sea')][:400]) if 0 else None
 RIV=[r['l'] if 'l' in r else None for r in W['rivers']];RIV=[r for r in RIV if r is not None]+[l['l'] for l in W['lines'] if l['k'] in('stream','canal','brook')];RVT=STRtree(RIV);OUT=[]
-_wa9=[a['g'].boundary for a in W['areas'] if a['k'] in('water','canalw','paddyw') and a['g'].area>300];RIV+=_wa9;RVT=STRtree(RIV)
+_plzT=STRtree([a['g'] for a in W['areas'] if a['k'] in('plaza','court','walk')]);_wa9=[a['g'].boundary for a in W['areas'] if a['k'] in('water','canalw','paddyw') and a['g'].area>300 and not len(_plzT.query(a['g'].representative_point(),predicate='intersects'))]+[u.boundary for g in _C9['RIVS'] for u in _pp(g) if u.area>200];RIV+=_wa9;RVT=STRtree(RIV)
 _pnd=[a['g'] for a in W['areas'] if a.get('soak')];_pndT=STRtree(_pnd) if _pnd else [];NEWP=[]
 _gr9=STRtree([Point(p[1],p[2]) for p in W['pts'] if p[0]=='grate']);_deg=collections.Counter();_rn9=set()
 for k,e in enumerate(E):
@@ -397,6 +397,12 @@ for i,p in enumerate(N):
         for r9 in(36,70):
             f=next(((x,y) for t in range(16) for x,y in[(p[0]+r9*math.cos(t*.3927),p[1]+r9*math.sin(t*.3927))] if hz(x,y)<=.02),None)
             if f: OUT.append(('海',i,f));break
+# one outlet for a stretch of street, at its lowest place: not five pipes side by side to one pond
+_o9=[];_kp=[]
+for o in sorted(OUT,key=lambda o:(Z[o[1]],math.dist(N[o[1]],o[2]))):
+    if any(o[0]==u[0] and math.dist(o[2],u[2])<60 and math.dist(N[o[1]],N[u[1]])<85 for u in _kp): continue
+    _kp.append(o)
+print('rain outlets side by side joined',len(OUT)-len(_kp));OUT=_kp
 PAVED={'main','street','ped','alley','lane','hw'};townE=collections.Counter()
 for h in H: townE[h['e']]+=1
 _cs=np.bincount(_cl,minlength=_mc);_dense=set();
@@ -447,7 +453,7 @@ def _spot(i):                                              # room for a small po
         for z,x,y in sorted(c):
             if .2<z<Z[i]+.3 and not inwater(x,y) and not len(_ob9.query(Point(x,y).buffer(8.5),predicate='intersects')) and all(math.dist((x,y),p[:2])>60 for p in NEWP): return x,y
 for _it in range(45):                                      # where a hollow has no way out: a small pond beside the road where there is room, a pump in the town
-    Tr=tree9(OUT,crn,60000);Ur=flows(Hr,Tr);Gr=grav9();deep=[i for i in Gr if Gr[i][1]>8.8 and Gr[i][0]<=8.8];off=[h for h in Hr if np.isinf(Tr[0][E[h['e']]['a']]) and np.isinf(Tr[0][E[h['e']]['b']])];ch=0;seen=[]
+    Tr=tree9(OUT,crn,60000);Ur=flows(Hr,Tr);Gr=grav9();deep=[i for i in Gr if Gr[i][1]>8.8 and Gr[i][0]<=8.8];off=[h for h in Hr if np.isinf(Tr[0][E[h['e']]['a']]) and np.isinf(Tr[0][E[h['e']]['b']])];ch=0;seen=[];_pn9=[]
     if not deep and not off: break
     if off:
         G9=collections.defaultdict(list)
@@ -460,7 +466,12 @@ for _it in range(45):                                      # where a hollow has 
         sp=_spot(i)
         if sp: NEWP.append((*sp,N[i][0],N[i][1]));OUT.append(('渗水塘',i,sp))
         elif np.isinf(Tr[0][i]): OUT.append(('渗水塘',i,(N[i][0]+7,N[i][1]+7)));NEWP.append((N[i][0]+7,N[i][1]+7,*N[i]));
-        else: RPUMP[i]=Gr[i][0]
+        elif all(math.dist(N[i],N[j])>420 for j in _pn9): RPUMP[i]=Gr[i][0];_pn9.append(i)      # few at a time: one pump often helps the streets around it
+_np9=len(RPUMP)                                          # one deep main does the work of several pumps: a pump goes when the water then runs away by itself no deeper than 12 m
+for i in sorted(RPUMP,key=lambda i:Gr[i][0] if i in Gr else 0):
+    v=RPUMP.pop(i);g=grav9()
+    if max(q[1] for q in g.values())>12.: RPUMP[i]=v
+Gr=grav9();print('rain pumps',_np9,'-> with deep mains',len(RPUMP))
 json.dump([[round(v,1) for v in p] for p in NEWP]+[[round(p.centroid.x,1),round(p.centroid.y,1),0,0] for p in _pnd],open('soak.json','w'));print('ponds from the map',len(_pnd),'new',len(NEWP),'rain pumps',len(RPUMP))
 print('rain outlets',collections.Counter(k for k,_,_ in OUT),'pieces',len(Hr),'reach water',len(Ur[1]),'rounds',_it+1,'deepest',round(max(v[1] for v in Gr.values()),1),'over 6.5 m',sum(v[1]>6.5 for v in Gr.values()));print('sewage pumps',np_)
 # rain pipes that would lie too deep become a ditch
@@ -684,6 +695,19 @@ def why(h):
     if miss&4: return 11
     return 14 if miss&1 else 15
 own=[[round(h['x']),round(h['y']),(h['b'] in sw)+2*(h['b'] in ss)+4*(h['b'] in se),h['b'],why(h)] for h in H if h['b']>=0 and not(h['b'] in sw and h['b'] in ss and h['b'] in se)]+[[round(x),round(y),0,i,nd[1] or(16 if hz(x,y)<=.05 else 11)] for i,x,y,nd in lone]+[[round(x),round(y),0,i,r] for i,x,y,_,r in NONEED]
+def _shore9(own):                                          # no well and no pit under a house that stands in the lake: a shared well and a shared pit on the bank for every few houses
+    P=[];n=0
+    for o in own:
+        if o[3]<0 or (o[2]&3)==3 or not inwater(o[0],o[1]): continue
+        b=None
+        for d in range(4,90,4):
+            c=[(o[0]+d*math.cos(t*.3927),o[1]+d*math.sin(t*.3927)) for t in range(16)];c=[q for q in c if not inwater(*q) and hz(*q)>.4]
+            if c: b=max(c,key=lambda q:hz(*q));break
+        if b is None: continue
+        n+=1;f=o[2];o[2]|=3
+        if not any(math.dist(b,p[:2])<70 for p in P): P.append((round(b[0]),round(b[1]),(f&3)|4,-100-len(P),o[4]))
+    print('houses in the water',n,'shared wells and pits on the bank',len(P));return own+[list(p) for p in P]
+own=_shore9(own)
 import wind;_wl,_wp,_ws,_=wind.farm(W)
 raw=[[l['k'],enc(l['l'].coords)] for l in W['lines'] if l['k'] in('upipe','hv','seacable')]+[['seacable',enc(wind.ISLAND)]]
 _sb=next(((d['x'],d['y']) for d in POW['来源'] if d['名']=='白鹤滨海变电站'),None);_ld=min((c for l in W['lines'] if l['k']=='seacable' for c in l['l'].coords),key=lambda c:math.dist(c,(27119,12528)))

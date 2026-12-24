@@ -69,7 +69,7 @@ def _needles(L):                                         # no needle of land and
     if cr: L=unary_union([L]+[u.buffer(.06) for u in cr])
     print('needles',len(sp),'cracks',len(cr));return MultiPolygon([u for u in getattr(L.buffer(0),'geoms',[L]) if u.geom_type=='Polygon' and u.area>30])
 from shapely.strtree import STRtree
-LAND=_needles(LAND);_pl=prep(LAND) if 'prep' in globals() else __import__('shapely.prepared',fromlist=['p']).prep(LAND);pts_[:]=[p for p in pts_ if p[0]!='palm' or _pl.contains(Point(p[1],p[2]))]
+LAND=_needles(LAND);LAND=LAND.difference(LineString([(16366,5566),(16378,5576),(16385,5589),(16397,5597),(16408,5614)]).buffer(1).buffer(4.2));LAND=unary_union([Polygon(p.exterior,[h for h in p.interiors if Polygon(h).area>1500]) for p in getattr(LAND,'geoms',[LAND])]);LAND=LAND if LAND.geom_type=='MultiPolygon' else MultiPolygon([LAND]);_pl=prep(LAND) if 'prep' in globals() else __import__('shapely.prepared',fromlist=['p']).prep(LAND);pts_[:]=[p for p in pts_ if p[0]!='palm' or _pl.contains(Point(p[1],p[2]))]
 # ---------------- vegetation: value = type*4 + density(1..3)
 from shapely.strtree import STRtree
 _G19=dict(globals());exec(open('/tmp/h/falls.py').read(),_G19);FALL=_G19['FALL'];_nof=[a['g'] for a in areas if a['k']=='_nofall'];areas[:]=[a for a in areas if a['k']!='_nofall']

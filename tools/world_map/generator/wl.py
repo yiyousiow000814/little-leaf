@@ -10,7 +10,7 @@ import lib as _lib9
 def _two(sh,f):                # random fields on the wider sheet: the main island keeps the very same pattern it had on the 18000 x 13500 sheet
     k={(2934,4668):(1,(2250,3000)),(1467,2334):(2,(1125,1500)),(978,1556):(3,(750,1000))}.get(tuple(sh))
     if not k: return f(sh,0)
-    a=f(k[1],0);b=f(sh,1);o=OWN9[::k[0],::k[0]][:sh[0],:sh[1]][:k[1][0],:k[1][1]];b[:k[1][0],:k[1][1]]=np.where(ndi.gaussian_filter(o,12/k[0])>.5,a,b[:k[1][0],:k[1][1]]);return b
+    a=f(k[1],0);b=f(sh,1);o=OWN9[::k[0],::k[0]][:sh[0],:sh[1]][:k[1][0],:k[1][1]];h_,w_=k[1];t=np.clip((ndi.gaussian_filter(o.astype(np.float32),26/k[0])-.3)/.5,0,1);e=np.clip(np.minimum.outer(np.arange(h_)[::-1],np.arange(w_)[::-1])/(80/k[0]),0,1);t=t*e;t=(t*t*(3-2*t)).astype(np.float32);b[:h_,:w_]=a*t+b[:h_,:w_]*(1-t);return b          # the two patterns melt into each other: no seam in the sea or on the land
 def fbm(shape,cell,octv=5,seed=0,gain=.5,ridged=False): return _two(shape,lambda s,e:_lib9.fbm(s,cell,octv,seed+e*500,gain,ridged))
 exec(open('/tmp/h/relief.py').read())
 SK=lambda x,y:(x+SX,y+SY)            # places of the old cherry-blossom sheet, moved with their island
