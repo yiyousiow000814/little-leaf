@@ -496,7 +496,7 @@ def _():                                                   # the stone channel i
             c=list(a['g'].exterior.coords);n=[]
             for p,q in zip(c,c[1:]):
                 L=math.dist(p,q);t=[.0,.12,.3,L/2,L-.3,L-.12] if L<9 else [.0,.12,.4]+[L*i/8 for i in range(1,8)]+[L-.4,L-.12];n+=[(p[0]+(q[0]-p[0])*s/L,p[1]+(q[1]-p[1])*s/L) for s in t]
-            a['g']=Polygon(n);_N['channel with square ends']+=1
+            a['g']=Polygon(n);a['sq']=1;_N['channel with square ends']+=1
 @_l26(21900)
 def _():                                                   # every thatched house of 雪笠村 has its own yard: wood on another side, snow only where it lies in the shade, a lean-to here and there
     import random as _rr;from shapely import affinity as _aff5
@@ -525,4 +525,198 @@ def _():                                                   # every thatched hous
                 zz=z.buffer(.8)
                 if any(OB[int(i)] is not G for i in O.query(zz,predicate='intersects')) or len(BT.query(zz,predicate='intersects')) or len(RT.query(zz,predicate='intersects')) or len(PV.query(zz,predicate='intersects')) or any(z.distance(Point(e[:2]))<e[2] for e in used): continue
                 b['parts']=list(b['parts'])+[(*q,lw,ld,a,'gable',g.choice(['#8a7355','#7a6a58','#94804f']))];b['g']=unary_union([G,z]);_N['lean-to']+=1;break
+@_l26(16460)
+def _():                                                   # neighbouring parks do not have the same things: only one of them is the drying green
+    KIT=('cloth','sandpit','table','well','flowerbed','swing');PK=[a for a in AR if a['k']=='park' and a.get('t')=='街坊的晒场'];TP=STRtree([Point(p[1:3]) for p in PT]);G=STRtree([a['g'] for a in PK]);th={}
+    TH=[('街坊的棋桌园','几张石桌，下棋的人坐着，教棋的人站着。',{'sandpit':('tableset',1),'table':('bench',1),'well':('pottedtree',1),'flowerbed':('pottedtree',1),'swing':('bench',1)},'tableset',3),
+        ('街坊的花园','每家认养一小块花，谁家出远门，隔壁帮忙浇水。',{'sandpit':('blooms',1),'table':('bench',1),'well':('well',1),'flowerbed':('flowerbed',1),'swing':('bench',1)},'blooms',4),
+        ('街坊的游戏角','放学以后最吵，吃饭的时候一下子安静。',{'sandpit':('sandpit',1),'table':('bench',1),'well':('slide',1),'flowerbed':('swing',1),'swing':('swing',1)},'swing',1),
+        ('石头小园','几块大石头是以前盖房子剩下的，现在用来坐，也用来爬。',{'sandpit':('rocks',1),'table':('bench',1),'well':('pine',1),'flowerbed':('bush',1),'swing':('bench',1)},'rocks',2)]
+    dead=set();new=[]
+    for i,a in sorted(enumerate(PK),key=lambda q:(round(q[1]['g'].centroid.x),q[1]['g'].centroid.y)):
+        ne=[th[int(j)] for j in G.query(a['g'].buffer(70),predicate='intersects') if int(j) in th]
+        c=min(range(-1,4),key=lambda q:(ne.count(q),(q+1+i)%5 if ne else q));th[i]=c
+        if c<0: continue
+        t=TH[c];a.update(t=t[0],d=t[1])
+        for j in TP.query(a['g'],predicate='contains'):
+            j=int(j);p=PT[j]
+            if p[0] not in KIT: continue
+            dead.add(j)
+            if p[0]=='cloth': n=t[4];new+=[(t[3],p[1]+math.cos(p[3])*(q-(n-1)/2)*3.6,p[2]+math.sin(p[3])*(q-(n-1)/2)*3.6,p[3],1) for q in range(n)]
+            else: k,z=t[2][p[0]];new.append((k,p[1],p[2],p[3],z if k!=p[0] else (p[4] if len(p)>4 else 1)))
+        _N['park with its own theme']+=1
+    KN={p[0] for p in PT};print('unknown kinds',{p[0] for p in new}-KN);PT[:]=[p for j,p in enumerate(PT) if j not in dead]+new
+@_l26(15625)
+def _():                                                   # the roads that were taken out leave no purple dashes; paths go round houses, not through a school
+    n=len(RD);RD[:]=[r for r in RD if r['c']!='ghost' or '没有这条街' in str(r.get('n'))];_N['removed roads really gone']+=n-len(RD);F=W['surf']['f']
+    def lay(r,c,w=None,Z=None):
+        old=r['l'].buffer(r['w']/2+1);r['l']=LineString(c);w=(w or r['w'])/2;Z=old if Z is None else old.intersection(Z);oth=unary_union([q['l'].buffer(q['w']/2) for q in RD if q is not r and q['c'] in('path','trail') and q['l'].distance(Z)<4] or [Polygon()])
+        o=[g for g in F if g.intersects(Z)];nw=r['l'].buffer(w,cap_style=1);F[:]=[g for g in F if not g.intersects(Z)]+[q for q in _poly(unary_union([g.difference(Z.difference(oth)) for g in o]+[nw]).buffer(.3).buffer(-.3)) if q.area>2];_N['path laid anew']+=1
+    r=min((r for r in RD if r.get('n')=='盐道'),key=lambda r:r['l'].distance(Point(15625,8453)));c=_xy(r['l']);c=c if c[0][0]<c[-1][0] else c[::-1];c=[p for p in c if p[0]<15617.5];lay(r,c+[(15619.6,8452.2)])
+    F.append(LineString([(15640.6,8459.6),(15646.6,8463.2),(15650,8465)]).buffer(1.3,cap_style=2))
+    HT=STRtree([b['g'].buffer(3) for b in BL]);HG=[b['g'].buffer(3) for b in BL]
+    for l in [l for l in LN if l['k']=='salttrack']:
+        z=unary_union([HG[int(i)] for i in HT.query(l['l'],predicate='intersects')]+[a['g'].buffer(1.5) for a in AR if a['k'] in('court','court_d','sandlot','walk') and a['g'].intersects(l['l'])]+[q['l'].buffer(q['w']/2+1.5) for q in RD if q['c'] in('street','lane','main','rural') and q['l'].intersects(l['l'])]);p=[q for q in _line(l['l'].difference(z)) if q.length>24]
+        if not z.is_empty: LN.remove(l);LN.extend(dict(l,l=q) for q in p);_N['old salt track not through houses']+=1
+    r=_road((4321.3,11709.6),(4308.9,11748.7),'path');lay(r,[(4321.3,11709.6),(4321.4,11717),(4317,11725),(4310.6,11732),(4307.4,11739),(4305.4,11747.6)][::1 if math.dist(_xy(r['l'])[0],(4321.3,11709.6))<2 else -1])
+    r=min((r for r in RD if r['c']=='path'),key=lambda r:math.dist(r['l'].coords[0][:2],(21891.4,14315.7))+math.dist(r['l'].coords[-1][:2],(21850.8,14349.4)));lay(r,[(21891.4,14315.7),(21888.3,14316.3),(21884.6,14319.6),(21880,14323.8),(21877.4,14326.4),(21875.6,14329.4),(21872,14333.4),(21865.6,14337),(21859,14341.8),(21854.2,14348),(21852.4,14349.8)])
+    b=min((b for b in BL if b['k']=='ware'),key=lambda b:b['g'].distance(Point(10784,11117)));r=min((r for r in RD if r['c']=='path'),key=lambda r:r['l'].distance(Point(10786,11122)));c=_xy(r['l']);c=c if math.dist(c[0],(10787.8,11117.3))<2 else c[::-1];lay(r,[(10780.4,11122.4),(10779.2,11125.4)]+c[5:])
+@_l26(15565)
+def _():                                                   # the pier of 南灯村 has its bow again; one ship at one berth; no lamp swims in the sea
+    for a in AR:
+        if a['k']=='pier' and a.get('dk') and a.get('t')=='南灯村小货码头':
+            hd=unary_union([LineString(list(zip(q[1::2],q[2::2]))).buffer(q[0]/2,cap_style=2,join_style=2) for q in a['dk'][2]]);g=unary_union([a["g"],hd]+[q.convex_hull for q in _poly(unary_union([a["g"],hd])) if q.area<220]).buffer(.05).buffer(-.05);a['g']=max(_poly(g),key=lambda q:q.area);_N['bow of the pier']+=1
+            for i,p in enumerate(PT):
+                if p[0]=='logbarge' and math.dist(p[1:3],(15564.8,13100.3))<4: PT[i]=(p[0],15563.6,13102.0,*p[3:])
+    n=len(PT);PT[:]=[p for p in PT if not(p[0]=='reefer' and math.dist(p[1:3],(20363,13419))<4 or p[0]=='lantern' and any(math.dist(p[1:3],q)<2 for q in((20427,13549),(21336,8254),(21564,11804),(21581,11834))))];_N['doubled ship and lamps in the sea']+=n-len(PT)
+@_l26(14070)
+def _():                                                   # the path to the works at the canal goes over it; one way into the drying green, not two
+    F=W['surf']['f'];r=_road((14069,10638),(14070,10624),'path');c=_xy(r['l']);c=c if c[-1][1]<c[0][1] else c[::-1];r['l']=LineString(c+[(14070.4,10615.5)]);r['br']=list(r.get('br') or [])+[LineString([(14070,10625),(14070.4,10616.6)])];r['bt']=list(r.get('bt') or [])+[9];F.append(LineString([(14070,10625),(14070.4,10615.5)]).buffer(1.4,cap_style=2));_N['little bridge to the works']+=1
+    a=_road((22271,12806),(22269,12820),'path');b=_road((22269,12820),(22289,12810),'path');Z=b['l'].buffer(2.6).difference(a['l'].buffer(1.5)).difference(unary_union([q['l'].buffer(q['w']/2+1.9) for q in RD if q['c']=='lane' and q['l'].distance(b['l'])<4] or [Polygon()]));RD.remove(b);F[:]=[q for g in F for q in(_poly(g.difference(Z)) if g.intersects(Z) else [g])];_N['second way to the drying green gone']+=1
+@_l26(7000)
+def _():                                                   # the checking list after version 58b4
+    from shapely.ops import substring as _ss
+    F=W['surf']['f']
+    def surf(l,w,Z=None):
+        if Z is not None:
+            oth=unary_union([q['l'].buffer(q['w']/2+.1) for q in RD if q['l'] is not l and q['c'] in('path','trail','alley') and q['l'].distance(Z)<3] or [Polygon()]);Z=Z.difference(oth);F[:]=[q for g in F for q in(_poly(g.difference(Z)) if g.intersects(Z) else [g])]
+        F.append(l.buffer(w,cap_style=1))
+    def cho(c,n=2):
+        for _k in range(n): c=[c[0]]+[q for p,m in zip(c,c[1:]) for q in((p[0]*.75+m[0]*.25,p[1]*.75+m[1]*.25),(p[0]*.25+m[0]*.75,p[1]*.25+m[1]*.75))]+[c[-1]]
+        return c
+    def step(no,fn):
+        try: fn();_N['58b4 done']+=1
+        except Exception: print('late26 58b4',no,'failed',_tl.format_exc()[-300:],flush=True)
+    def a38():
+        r=next(r for r in W['rails'] if r.get('n')=='海边线');T=r['tn'];i=max(range(len(T)),key=lambda i:T[i].coords[-1][1]);t=T[i];s=t.project(Point(6125.9,10654.5));r['tn']=[(_ss(t,0,s) if j==i else u) for j,u in enumerate(T)]
+    def a502():
+        r=_road((4321.3,11709.6),(4305.4,11747.6),'path');Z=r['l'].buffer(2.4);RD.remove(r);F[:]=[q for g in F for q in(_poly(g.difference(Z)) if g.intersects(Z) else [g])]
+    def a672():
+        r=min((r for r in RD if r['c']=='trail'),key=lambda r:r['l'].distance(Point(10143.9,5893.8))+r['l'].distance(Point(10401,6021)));R=min((q for q in W['rails']),key=lambda q:q['l'].distance(Point(10175,5905)))['l'];old=r['l'];n=[]
+        for s in [k*4 for k in range(int(old.length//4)+1)]:
+            p=old.interpolate(s)
+            if p.distance(R)>10.5 or not 10100<p.x<10420: n.append((p.x,p.y));continue
+            t=R.project(p);a,b=R.interpolate(t-1),R.interpolate(t+1);q=R.interpolate(t);dx,dy=(b.x-a.x)/2,(b.y-a.y)/2;n.append((q.x+dy*10.5,q.y-dx*10.5))
+        n.append(tuple(old.coords[-1][:2]));Z=old.buffer(2.6).intersection(box(10085,5820,10450,6060));r['l']=LineString(n).simplify(.5);r['l']=LineString(cho(_xy(r['l']),1));surf(r['l'].intersection(box(10085,5820,10450,6060)),1.4,Z)
+        PT[:]=[p for p in PT if not(p[0]=='xing' and math.dist(p[1:3],(10333,5999))<9) and not(p[0] in TREE and 10085<p[1]<10450 and 5820<p[2]<6060 and r['l'].distance(Point(p[1:3]))<2.4)]
+    def a894():
+        r=_road((16272.6,10601),(16247.5,10698.4),'alley');Z=r['l'].buffer(8.5).intersection(box(16255,10596,16292,10650));surf(_ss(r['l'],0 if r['l'].coords[0][1]<10650 else r['l'].length-52,52 if r['l'].coords[0][1]<10650 else r['l'].length),1.5,Z)
+    def a464():
+        B=box(3440,10280,3482,10316);r=min((r for r in RD if r['c']=='alley'),key=lambda r:r['l'].distance(Point(3466,10310)));F[:]=[q for g in F for q in(_poly(g.difference(B)) if g.intersects(B) else [g])]
+        for q in RD:
+            if q['c'] in('path','alley','trail','lane','track') and q['l'].intersects(B):
+                for u in _line(q['l'].intersection(B.buffer(.1))): F.append(u.buffer(q['w']/2,cap_style=2))
+    def a1264():
+        def tap(c,w0,w1):
+            l=LineString(cho(c,2));n=max(6,int(l.length/4));return unary_union([l.interpolate(k/n,normalized=True).buffer(w0+(w1-w0)*k/n) for k in range(n+1)]+[LineString([l.interpolate(k/n,normalized=True),l.interpolate((k+1)/n,normalized=True)]).buffer(w0+(w1-w0)*(k+1)/n) for k in range(n)])
+        f=lambda k:min((a for a in AR if a['k']==k and a['g'].area>5000),key=lambda a:a['g'].distance(Point(15770,7300)));sa,sh=f('sandp'),f('shingle')
+        up=[[(15775,7545),(15760,7592),(15722,7632),(15694,7668),(15676,7712)],[(15752,7600),(15736,7650),(15742,7696)],[(15750,7168),(15706,7140),(15664,7118),(15622,7104),(15588,7078)],[(15694,7134),(15660,7146),(15626,7170)]];dn=[[(15745,7050),(15728,6990),(15736,6940),(15722,6896)],[(15746,7040),(15756,6985),(15772,6945)],[(15744,7030),(15712,7000),(15694,6962)]]
+        W0=[24,11,15,9];sa['g']=max(_poly(unary_union([sa['g']]+[tap(c,w,2.2) for c,w in zip(up,W0)]+[tap(c,w,2.5) for c,w in zip(dn,(17,13,10))]).buffer(5).buffer(-8).buffer(3)),key=lambda q:q.area)
+        sh['g']=max(_poly(unary_union([sh['g'],tap([(15784,7470)]+up[0],8,1.2),tap(up[1],3.4,1),tap([(15768,7185)]+up[2],5.5,1),tap(up[3],2.6,.9),tap([(15760,7120)]+dn[0][:3],6,1.2),tap([(15748,7070)]+dn[1],4,1)]).buffer(2).buffer(-2)),key=lambda q:q.area)
+        rr=_r5.Random(12);g=sh['g'];x0,y0,x1,y1=g.bounds;hw=[q['l'].buffer(q['w']/2+4) for q in RD if q['l'].distance(g)<30];hw=unary_union(hw or [Polygon()]);n=0
+        for _ in range(6000):
+            p=Point(rr.uniform(x0,x1),rr.uniform(y0,y1))
+            if n<420 and g.contains(p) and not hw.contains(p) and rr.random()<.7: PT.append((rr.choice(('pebbles','stone','pebbles','pebbles','rock')),p.x,p.y,rr.uniform(0,6),rr.uniform(.35,.95)));n+=1
+        PT[:]=[p for p in PT if not(p[0] in TREE and 15560<p[1]<15850 and 6890<p[2]<7720 and g.distance(Point(p[1:3]))<1.5)]
+    def a1321():
+        def fld(x,y,ar): return min((a for a in AR if a['k']=='wheat' and abs(a['g'].area-ar)<ar*.06),key=lambda a:a['g'].distance(Point(x,y)))
+        for p,q in(((7040,8200,3047),(7074,8208,318)),((7055,8150,1582),(7088,8175,460))):
+            a,b=fld(*p),fld(*q);U=unary_union([a['g'],b['g']]).buffer(4.5,join_style=2).buffer(-4.5,join_style=2);oth=unary_union([o['g'].buffer(1.6) for o in AR if o is not a and o is not b and o['k'] not in('farm','swath','zone') and o['g'].area<30000 and o['g'].distance(U)<2]+[o['l'].buffer(o['w']/2+1.4) for o in RD if o['l'].distance(U)<4] or [Polygon()]);a['g']=max(_poly(U.difference(oth).buffer(-2.6,join_style=2).buffer(2.6,join_style=2)),key=lambda q:q.area);AR.remove(b)
+    def a1324():
+        l=min((l for l in LN if l['k']=='drain'),key=lambda l:l['l'].distance(Point(23811,6581.8)));c=_xy(l['l']);c=c if math.dist(c[0],(23811,6581.8))<3 else c[::-1];h=[(23793.5,6563),(23797,6567),(23802.5,6571.2),(23807.6,6576)];l['l']=LineString(h+c)
+        rr=_r5.Random(5);g=Polygon([(23791+math.cos(t*.5236)*(5.6+rr.uniform(-.9,.9)),6560+math.sin(t*.5236)*(4.4+rr.uniform(-.7,.7))) for t in range(12)]).buffer(1.5).buffer(-1.5);AR.append(dict(k='water',g=g,brook=1));_clear(g.buffer(1.5))
+        for t in range(9): z=2.2+t*.47+rr.uniform(-.1,.1);PT.append((rr.choice(('rocks','stone','rock')),23791+math.cos(z)*7,6560+math.sin(z)*5.6,rr.uniform(0,6),rr.uniform(.5,.9)))
+        for t in range(5): z=-.9+t*.4;PT.append(('reeds',23791+math.cos(z)*6.3,6560-math.sin(z)*5,0,rr.uniform(.6,.9)))
+    def a1234():
+        l=LineString(cho([(24904,7484),(24900,7440),(24909,7392),(24903,7342),(24895,7300),(24892,7254)]));RD.append(dict(l=l,w=3.4,c='path',n=None));surf(l,1.7);PT[:]=[p for p in PT if p[0] not in TREE or l.distance(Point(p[1:3]))>3.1 or not 24880<p[1]<24925]
+        for k,s in enumerate(range(14,int(l.length)-8,26)): p,q=l.interpolate(s),l.interpolate(s+1);t=math.atan2(q.y-p.y,q.x-p.x);e=1 if k%2 else -1;PT.append(('lamp',p.x-math.sin(t)*2.7*e,p.y+math.cos(t)*2.7*e,t,1))
+        for s in(88,170): p,q=l.interpolate(s),l.interpolate(s+1);t=math.atan2(q.y-p.y,q.x-p.x);PT.append(('bench',p.x-math.sin(t)*2.9,p.y+math.cos(t)*2.9,t,1))
+    def court():
+        r=_road((15935,12986.4),(16037.7,13082.2),'alley');a=min((a for a in AR if a['k']=='court'),key=lambda a:a['g'].centroid.distance(Point(15969,13020)));a['g']=max(_poly(a['g'].difference(r['l'].buffer(2.6))),key=lambda q:q.area);g=a['g'];AW=box(15935,12990,16000,13050)
+        for i,p in enumerate(PT):
+            if p[0] in('crate','barrel') and AW.contains(Point(p[1:3])) and not g.contains(Point(p[1:3])): c=g.centroid;PT[i]=(p[0],p[1]+(c.x-p[1])*.45,p[2]+(c.y-p[2])*.45,*p[3:])
+    def houses():
+        for q in((20898.1,7636.2,20905.8,7624.1),(13696.9,8101.7,13708.3,8110.6)):
+            r=_road(q[:2],q[2:],'path');b=min((b for b in BL if b['k']=='shed'),key=lambda b:b['g'].distance(Point(q[:2])));n=max(_line(r['l'].difference(b['g'].buffer(-.2))),key=lambda l:l.length);r['l']=n;F[:]=[u for g in F for u in(_poly(g.difference(b['g'])) if g.intersects(b['g']) else [g])]
+        r=min((r for r in RD if r['c']=='path'),key=lambda r:r['l'].distance(Point(15118,6896))+abs(r['l'].length-123)*.1);H=[b['g'] for b in BL if b['g'].distance(r['l'])<4 and b['g'].distance(Point(15124,6900))<25];old=r['l'];n=[]
+        for s in [k*1.5 for k in range(int(old.length/1.5)+1)]+[old.length]:
+            p=old.interpolate(s);p=(p.x,p.y)
+            for _k in range(3):
+                for h in H:
+                    d=h.distance(Point(p))
+                    if d<1.75:
+                        q=nearest_points(h.exterior,Point(p))[0];s_=-1 if h.contains(Point(p)) else 1;dx,dy=(p[0]-q.x)*s_,(p[1]-q.y)*s_;m=math.hypot(dx,dy) or 1;p=(q.x+dx/m*1.8,q.y+dy/m*1.8)
+            n.append(p)
+        k=next((k for k,p in enumerate(n) if p[0]>15128.6 and p[1]<6907.6),0);n=n[k:]                    # it comes out between the two houses, not once round the first
+        r['l']=LineString(n).simplify(.25);surf(r['l'],1.3,old.buffer(1.9).intersection(box(15085,6880,15150,6912)))
+    def bridges():
+        B=[l['l'] for l in LN if l['k'] in('brook','drain','canal','ditch','rill')];TB=STRtree(B)
+        for r in RD:
+            if r['c'] not in('path','trail','alley','track'): continue
+            for i in TB.query(r['l'],predicate='intersects'):
+                x=r['l'].intersection(B[int(i)])
+                for p in getattr(x,'geoms',[x]):
+                    p=p.centroid;s=r['l'].project(p)
+                    if any(g.distance(p)<4 for K in('br','tn','ov') for g in(r.get(K) or [])) or s<3 or s>r['l'].length-3: continue
+                    r['br']=list(r.get('br') or [])+[_ss(r['l'],s-3.4,s+3.4)];r['bt']=(list(r.get('bt') or [])+[9]*len(r['br']))[:len(r['br'])-1]+[9];_N['little bridge over a ditch']+=1
+    TREE={'round','birch','pine','fir','bush','shrub','redmaple','orange_t','ginkgo','sakura','maple','oak','tree','poplar','cedar','spruce','willow','palm'}
+    for no,fn in(('38',a38),('502',a502),('672',a672),('894',a894),('464',a464),('1264',a1264),('1321',a1321),('1324',a1324),('1234',a1234),('court',court),('houses',houses),('bridges',bridges)): step(no,fn)
+@_l26(12301)
+def _():                                                   # its pavements go with the lane up to the railway, both sides, no thorn
+    r=min((r for r in RD if r['c']=='lane'),key=lambda r:r['l'].distance(Point(12269.8,6780))+abs(r['l'].length-138)*.05);L=r['l'];S=W['surf'];rail=min((q['l'] for q in W['rails']),key=lambda l:l.distance(Point(12270,6780)));Z=box(12252,6757,12282,6786).intersection(L.buffer(6.5,cap_style=2))
+    from shapely.ops import substring as _ss
+    L=L if L.coords[0][1]<L.coords[-1][1] else LineString(L.coords[::-1]);X=L.intersection(rail);X=min(getattr(X,'geoms',[X]),key=lambda q:q.distance(Point(12270,6780)));sx=L.project(X);H=lambda s:1.8+.5*max(0,1-s/9)                # the lane comes 4.6 m wide and narrows to 3.6 m over 9 m
+    K=unary_union([LineString([(12260.4,6760),(12263,6765.2),(12264.4,6767.2)]).buffer(2.25,cap_style=2)]+[_ss(L,k*.75,k*.75+.8).buffer(H(k*.75),cap_style=2,join_style=2) for k in range(int((sx+3)/.75))]).buffer(.4).buffer(-.4);top=_ss(L,0,sx-6.2);P=top.buffer(4.1,cap_style=2).difference(K.buffer(.02));N=[q for q in _poly(P) if q.area>3]
+    o=[g for g in S['w'] if g.intersects(Z)];cut=[q for g in o for q in _poly(g.difference(Z))];nw=_poly(unary_union(cut+N).buffer(.06).buffer(-.05));nw=[q for q in nw if q.area>3]
+    S['w'][:]=[g for g in S['w'] if not any(g is q for q in o)]+nw;AR[:]=[a for a in AR if not(a['k']=='walk' and a['g'].intersects(Z))]+[dict(k='walk',g=g) for g in nw]
+    i=next((i for i,g in enumerate(S['m'][1]) if g.distance(Point(12269.8,6776))<.5),None)
+    if i is not None: S['m'][1][i]=max(_poly(unary_union([S['m'][1][i],K]).buffer(.5).buffer(-1).buffer(.5)),key=lambda q:q.area)
+    _N['pavements of the desert lane']+=1
+@_l26(24480)
+def _():                                                   # 枫林旧宫: the channel runs outside the inner wall, not through it, and stone ways lead from the gates to the galleries
+    n=0
+    for a in AR:
+        if a['k']=='water' and a.get('canal') and a['g'].bounds[0]>24405 and a['g'].bounds[2]<24420 and 6190<a['g'].bounds[1]<6370: x=a['g'];a['g']=Polygon([(p-6.2,q) for p,q in x.exterior.coords]);_clear(a['g'].buffer(1.2));n+=1
+    U=unary_union([box(24477,6384,24481.4,6413),box(24476.6,6421,24481,6467),box(24426.4,6383.2,24533.6,6387),box(24426.4,6324,24430.2,6387),box(24529.8,6324,24533.6,6387)]).difference(unary_union([b['g'].buffer(.2) for b in BL if b['g'].distance(Point(24480,6390))<110]))
+    for g in _poly(U): AR.append(dict(k='pkwalk',g=g,pri=3))
+    PT[:]=[p for p in PT if p[0] in('toro','lamp','lantern') or not(24420<p[1]<24540 and 6320<p[2]<6470) or not U.buffer(.8).contains(Point(p[1:3]))]
+    _N['old palace: channel and stone ways']+=n
+@_l26(24481)
+def _():                                                   # ways, raked beds and channels that lay under a court of gravel are seen now
+    n=0;G=[a for a in AR if a['k']=='gravelc' and a.get('pri') is None and a['g'].area>800]
+    for g in G:
+        if any(a['k'] in('pkwalk','raked','water') and (a.get('pri') or 9)<3 and a['g'].area>40 and g['g'].covers(a['g'].representative_point()) and a['g'].intersection(g['g']).area>.6*a['g'].area for a in AR): g['pri']=1.9;n+=1
+    _N['courts of gravel put under their ways']=n
+@_l26(6500)
+def _():                                                   # the road of the fruit growers opens into their yard; the football field of 桥头村 has its own way in, not one across a garden
+    S=W['surf'];z=Polygon([(6489,7299.5),(6513,7306.5),(6513,7330),(6485,7322)]);y=min((a for a in AR if a['k']=='yard'),key=lambda a:a['g'].distance(Point(6530,7312)) if a['g'].area<2500 else 9e9)
+    y['g']=unary_union([y['g'],z.buffer(2).buffer(-2)]).buffer(1.5).buffer(-1.5);z=y['g'].intersection(box(6470,7290,6520,7340))
+    for k in S['m']: S['m'][k]=[q for g in S['m'][k] for q in (_poly(g.difference(z)) if g.intersects(z) else [g])]
+    for k in('w','f'): S[k][:]=[q for g in S[k] for q in (_poly(g.difference(z)) if g.intersects(z) else [g])]
+    S['ed'][:]=[q for g in S['ed'] for q in (_line(g.difference(z.buffer(.3))) if g.intersects(z) else [g])]
+    for a in AR:
+        if a['k']=='walk' and a['g'].intersects(z): a['g']=a['g'].difference(z)
+    r=min((r for r in RD if r['c']=='path' and r['l'].length<30),key=lambda r:r['l'].distance(Point(7638.6,4998.6))+abs(r['l'].centroid.x-7642));RD.remove(r);q=r['l'].buffer(1.9).difference(box(7600,4960,7632.6,5010))
+    S['f'][:]=[t for g in S['f'] for t in (_poly(g.difference(q)) if g.intersects(q) else [g])];_N['yard at a road end']+=1
+@_l26(6318)
+def _():                                                   # every little bridge of a trail is drawn
+    for r in RD:
+        if r['c']=='trail' and r.get('br'):
+            t=(list(r.get('bt') or [])+[0]*99)[:len(r['br'])];n=[k or (2 if u.length<8 else 3) for k,u in zip(t,r['br'])]
+            if n!=t: r['bt']=n;_N['trail bridges drawn']+=1
+@_l26(24917)
+def _():                                                   # no trunk stands against a wall, and a tree close to a house stays small enough not to lie on the roof
+    G=[b['g'] for b in BL];T=STRtree(G);K={'round','redmaple','palm','pine','ginkgo','sakura','orange_t','birch','bamboo_t','jpine'};o=[]
+    for p in PT:
+        if p[0] in K and not(1400<p[1]<4900 and 2300<p[2]<5200):
+            j=T.query_nearest(Point(p[1:3]),max_distance=3.2)
+            if len(j):
+                d=G[int(j[0])].distance(Point(p[1:3]))
+                if d<1.6: _N['trees taken from the walls']+=1;continue
+                if p[4]>.72: p=(*p[:4],.72,*p[5:]);_N['trees by a house kept small']+=1
+        o.append(p)
+    PT[:]=o
+@_l26(8784)
+def _():                                                   # the bare houses of 小叶镇, 海边小镇, 东岔口 and 落羽村 get yards
+    exec(open('/tmp/h/plots25.py').read(),globals());_N['yards for bare houses']=len(plots25())
 print('late26',dict(_N),flush=True)

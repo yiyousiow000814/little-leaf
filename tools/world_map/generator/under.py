@@ -664,11 +664,11 @@ _rd9=collections.Counter();_hk9=collections.defaultdict(list)
 for h in H: _hk9[h['e']].append(h)
 for k in REC:
     e=E[k];l=e['l']
-    if l.length<4 or l.length>160: continue
+    if l.length<4 or l.length>420: continue
     m=_foreign(l)
     if m<1.5: continue
     n9=None
-    for f9 in(1.,.6,1.6):
+    for f9 in((1.,.6,1.6) if l.length<60 else (1.,.6,.2,.06)):         # beside a long quay a step of a few metres is enough
         q9=round9(l.coords[0],l.coords[-1],far=f9)[0];m9=_foreign(q9)
         if n9 is None or m9<n9[0]-.3: n9=(m9,q9)
     if n9[0]<m-1:

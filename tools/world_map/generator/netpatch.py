@@ -72,6 +72,29 @@ for q in n['nodes']:                                         # and there at the 
         e=min(_EN,key=lambda e:math.dist(e,q[1:3]));z=_np(_PI,_P(e))[0]
         if math.dist(e,q[1:3])<70 and z.distance(_P(e))<25: q[1],q[2]=round(z.x),round(z.y);_ns+=1
 print('ferry signs set on their pier',_ns)
+# ---- a bus never drives a few metres past a corner and back, and rounds a fork instead of folding there
+def _bend(a,b,c): return math.remainder(math.atan2(c[1]-b[1],c[0]-b[0])-math.atan2(b[1]-a[1],b[0]-a[0]),2*math.pi)
+def _off(a,b,c,u,v):                                       # how far the end of the shorter leg lies from the longer one
+    (e,f,L)=(a,c,v) if u<v else (c,a,u);return abs((f[0]-b[0])*(e[1]-b[1])-(f[1]-b[1])*(e[0]-b[0]))/(L or 1)
+_sp=collections.Counter()
+for l in n['lines']:
+    if l['m']!='bus': continue
+    for _i,p in enumerate(l['p']):
+        q=[tuple(v) for v in zip(p[::2],p[1::2])];q=[v for i,v in enumerate(q) if i==0 or v!=q[i-1]];go=True
+        while go and len(q)>3:
+            go=False
+            for i in range(1,len(q)-1):
+                a,b,c=q[i-1:i+2];t=abs(_bend(a,b,c));u,v=math.dist(a,b),math.dist(b,c)
+                if t>2.2 and min(u,v)<48 and _off(a,b,c,u,v)<4.5:                    # there and back: the shorter leg goes
+                    if math.dist(a,c)<1.2 and i+1<len(q)-1: del q[i:i+2]
+                    elif math.dist(a,c)<1.2 and i-1>0: del q[i-1:i+1]
+                    else: del q[i]
+                    _sp['spur']+=1;go=True;break
+                if i<len(q)-2:
+                    w=_bend(b,c,q[i+2]);t=_bend(a,b,c)
+                    if t*w<0 and min(abs(t),abs(w))>.8 and v<20 and min(u,math.dist(c,q[i+2]))>3: q[i:i+2]=[((b[0]+c[0])/2,(b[1]+c[1])/2)];_sp['fold']+=1;go=True;break
+        l['p'][_i]=[round(w,1) for v in q for w in v]
+print('bus lines smoothed',dict(_sp))
 json.dump(n,open('/tmp/h/site/net.json','w'),ensure_ascii=False,separators=(',',':'))
 for q in h['长途休息站']: q.pop('巴士停几分钟',None);q['停靠的巴士']=halts.get(q['名'],[]);q['说明'] if q['停靠的巴士'] else q.update(巴士说明='没有固定班车，给货车、包车和自己开车的人用')
 for q in h['巴士总站']: q['在这里始发或终到']=[l['no']+' '+l['n']+f"（{l[k][1]} 号月台）" for l in n['lines'] for k in('tm','te') if l.get(k) and l[k][0]==q['名']]

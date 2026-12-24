@@ -6,6 +6,7 @@ import json,math
 from shapely.geometry import Polygon,LineString
 from shapely.strtree import STRtree
 PT=W['pts'];BL=W['blds'];ST=json.load(open('/tmp/h/bus/stops.json'))['stops'];HB=[(q['x'],q['y']) for q in json.load(open('/tmp/h/hubs.json'))['巴士总站']]
+_n1=[(round(q[1]),round(q[2])) for q in json.load(open('/tmp/h/net1.json'))['nodes'] if q[3]=='b'];_a=len(ST);ST=[s for s in ST if any(abs(s['x']-x)<1.1 and abs(s['y']-y)<1.1 for x,y in _n1)];print('stops no line calls at any more',_a-len(ST))      # the final plan leaves some of the drafted stops out
 STYLE={'小叶镇':'town','雪山村庄':'snow','松林牧场':'snow','雪口驿':'snow','极光湾':'snow','北角渔港':'snow','雪笠村':'snow','欧洲旧城区':'old','沙漠绿洲':'des','红岩村':'des','东望港':'des','盐湾':'des','风沙驿':'des','热带岛屿':'trop','海边小镇':'sea','西湾村':'sea','石滩':'sea','南角':'sea','盐田村':'sea','潮见村':'sea','千层湾':'sea','樱花小镇':'sak','染井村':'sak','海门村':'sea','青榄村':'des','长滩村':'sea','鹭湾村':'sea','南灯村':'sea','风渡村':'sea','长桥镇':'gas','枫脚村':'kyo','东角村':'sea','枫林城':'kyo','鹿鸣原':'kyo','白鹤城':'kyo','雾泉乡':'kyo','星川':'neo','灯河港':'gas'}
 HP=lambda p:any(math.dist(p[1:3],h)<62 for h in HB)
 from shapely.ops import unary_union

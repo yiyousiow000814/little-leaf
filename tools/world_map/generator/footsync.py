@@ -3,6 +3,9 @@ import pickle,collections,shapely,numpy as np
 from shapely.geometry import *;from shapely.ops import unary_union
 from shapely import STRtree
 W=pickle.load(open('/tmp/h/world.pkl','rb'));RD,AR,S=W['roads'],W['areas'],W['surf'];C=collections.Counter();spots=[]
+BL,PT,LN=W['blds'],W['pts'],W['lines'];import math
+try: exec(open('/tmp/h/plots25.py').read(),globals());plots25();exec(open('/tmp/h/plotwet.py').read(),globals());plotwet();exec(open('/tmp/h/plots26.py').read(),globals());plots26();exec(open('/tmp/h/fencecut.py').read(),globals());fencecut()          # yards for all other houses that still stand bare
+except Exception as e: print('plots25 failed',repr(e))
 poly=lambda g:[u for u in getattr(g,'geoms',[g]) if u.geom_type=='Polygon' and u.area>.05]
 F=[g.buffer(0) for g in S['f']];M=[g for v in S['m'].values() for g in v];ALL=F+M+list(S['w']);T=STRtree(ALL);HA=[a['g'] for a in AR if a['k'] in('court','court_d','plaza','yard','parking','gravelc','deck','asphalt','slab','pier','quay','platform','spot','sandlot','snowlot')];HT=STRtree(HA)
 RL=[r for r in RD if r['c'] in('path','ped','alley') and not r.get('us')];new=[]

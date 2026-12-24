@@ -387,23 +387,30 @@ const Paint = (() => {
   const minW = { hw: 2.3, main: 1.5, rural: 1.0, street: 1 };
   const rw = r => Math.max(r.w * k, k < .5 ? (minW[r.c] || .7) * Math.min(1, .55 + k) * (k < .12 ? .9 : 1) : .7);
   /** a bank or a cutting beside the rails: full width in the middle, running out to the width of the track at both ends */
-  function bankend(b, w, w0, col, fr, fz) {
+  function bankend(b, w, w0, col, fr, fz, off = 0) {
     const p = [b[0], b[1]], s = [0]; let d = 0; for (let i = 2; i < b.length; i += 2) { const x = b[i - 2], y = b[i - 1], h = Math.hypot(b[i] - x, b[i + 1] - y), m = Math.max(1, Math.ceil(h / 5)); for (let j = 1; j <= m; j++) { p.push(x + (b[i] - x) * j / m, y + (b[i + 1] - y) * j / m); s.push(d + h * j / m); } d += h; }
     const T = Math.min(26, d * .4) || 1, L = [], R = [];
-    for (let i = 0; i < p.length; i += 2) { const a = Math.max(0, i - 2), z = Math.min(p.length - 2, i + 2), dx = p[z] - p[a], dy = p[z + 1] - p[a + 1], l = Math.hypot(dx, dy) || 1, q = Math.min(1, fr ? 1 : s[i / 2] / T, fz ? 1 : (d - s[i / 2]) / T), h = (w0 + (w - w0) * q * q * (3 - 2 * q)) / 2; L.push([tx(p[i] - dy / l * h), ty(p[i + 1] + dx / l * h)]); R.unshift([tx(p[i] + dy / l * h), ty(p[i + 1] - dx / l * h)]); }
+    for (let i = 0; i < p.length; i += 2) { const a = Math.max(0, i - 2), z = Math.min(p.length - 2, i + 2), dx = p[z] - p[a], dy = p[z + 1] - p[a + 1], l = Math.hypot(dx, dy) || 1, q = Math.min(1, fr === 1 ? 1 : s[i / 2] / (fr ? Math.min(T, 9) : T), fz === 1 ? 1 : (d - s[i / 2]) / (fz ? Math.min(T, 9) : T)), h = (w0 + (w - w0) * q * q * (3 - 2 * q)) / 2, z9 = off * q; L.push([tx(p[i] - dy / l * h + z9 * .57), ty(p[i + 1] + dx / l * h + z9 * .82)]); R.unshift([tx(p[i] + dy / l * h + z9 * .57), ty(p[i + 1] - dx / l * h + z9 * .82)]); }
     g.beginPath(); L.concat(R).forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fillStyle = col; g.fill();
   }
+  /** earth beside the rails in thin layers, nothing at the foot and full at the top, darker away from the sun: no lines, no edge */
+  function softbank(b, w, w0, col, al, e0, e1, off) { const n = Math.max(4, Math.min(12, Math.round(1.3 * k))), a = 1 - Math.pow(1 - al, 1 / n); for (let j = 0; j < n; j++) bankend(b, w + (w0 + .6 - w) * j / n, w0, `rgba(${col},${a})`, e0, e1, off); }
   /** the shadow of a deck falls to its side only, never onto the road that runs on from its end */
   function shade(b, ox, oy) {                              // near its ends the deck comes down to the ground, and so its shadow comes in to it
     const p = [b[0], b[1]], s = [0], o = []; let d = 0;
     for (let i = 2; i < b.length; i += 2) { const x = b[i - 2], y = b[i - 1], h = Math.hypot(b[i] - x, b[i + 1] - y), m = Math.max(1, Math.ceil(h / 14)); for (let j = 1; j <= m; j++) { p.push(x + (b[i] - x) * j / m, y + (b[i + 1] - y) * j / m); s.push(d + h * j / m); } d += h; }
     const T = Math.min(80, d * .42) || 1;
-    for (let i = 0; i < p.length; i += 2) { const a = Math.max(0, i - 2), z = Math.min(p.length - 2, i + 2), dx = p[z] - p[a], dy = p[z + 1] - p[a + 1], l = Math.hypot(dx, dy) || 1, q = Math.min(1, s[i / 2] / T, (d - s[i / 2]) / T), n = (-dy * ox + dx * oy) / l * (.2 + .8 * q * q * (3 - 2 * q)); o.push(p[i] - dy / l * n, p[i + 1] + dx / l * n); }
+    for (let i = 0; i < p.length; i += 2) { const a = Math.max(0, i - 2), z = Math.min(p.length - 2, i + 2), dx = p[z] - p[a], dy = p[z + 1] - p[a + 1], l = Math.hypot(dx, dy) || 1, q = Math.min(1, s[i / 2] / T, (d - s[i / 2]) / T), n = (-dy * ox + dx * oy) / l * q * q * (3 - 2 * q); o.push(p[i] - dy / l * n, p[i + 1] + dx / l * n); }
     return o;
+  }
+  function castdeck(b, ox, oy, w, c) {                      // the shadow of a deck: as wide as the deck, square to it at both ends, so that no corner of it falls on the road before the bridge
+    const o = shade(b, 0, 0), q = shade(b, ox, oy), n = o.length, L = [], R = [];
+    for (let i = 0; i < n; i += 2) { const a = Math.max(0, i - 2), z = Math.min(n - 2, i + 2), dx = o[z] - o[a], dy = o[z + 1] - o[a + 1], l = Math.hypot(dx, dy) || 1, h = w / 2 / k; L.push(tx(q[i] - dy / l * h), ty(q[i + 1] + dx / l * h)); R.push(tx(q[i] + dy / l * h), ty(q[i + 1] - dx / l * h)); }
+    g.beginPath(); for (let i = 0; i < n; i += 2) i ? g.lineTo(L[i], L[i + 1]) : g.moveTo(L[i], L[i + 1]); for (let i = n - 2; i >= 0; i -= 2) g.lineTo(R[i], R[i + 1]); g.closePath(); g.fillStyle = c; g.fill();
   }
   function overpass(list) {                                  // the road goes over the rails: deck with parapets, and its shadow
     if (k < .3) return;
-    for (const r of list) for (const b of r.ov) { const w = rw(r); path(shade(b, 2.4, 2.8), true); stroke('rgba(38,40,58,.26)', w + k * 2, null, 'butt'); bridge(b, w, r); if (r.c === 'hw' && k > 1) { path(b, true); stroke('#fff7df', k * .18, [k * 4, k * 4], 'butt'); } }
+    for (const r of list) for (const b of r.ov) { const w = rw(r); castdeck(b, 2.4, 2.8, w + k * 2, 'rgba(38,40,58,.26)'); bridge(b, w, r); if (r.c === 'hw' && k > 1) { path(b, true); stroke('#fff7df', k * .18, [k * 4, k * 4], 'butt'); } }
   }
   // ---- one joined surface: the material is fixed to the ground, not to each road, so it can never lie on itself
   const TEX = {};
@@ -445,8 +452,8 @@ const Paint = (() => {
     if (k > .5) for (const r of list) for (const b of r.oa) {       // the bank under a ramp: nothing at the foot, broad and high at the bridge
       const e = r.ov.length ? r.ov.flatMap(o => [[o[0], o[1]], [o[o.length - 2], o[o.length - 1]]]) : r.oa.filter(o => o !== b).flatMap(o => [[o[0], o[1]], [o[o.length - 2], o[o.length - 1]]]), far = (x, y) => Math.min(...e.map(q => Math.hypot(q[0] - x, q[1] - y))), N = b.length, up = !e.length || far(b[N - 2], b[N - 1]) < far(b[0], b[1]), Q = up ? b : (() => { const o = []; for (let j = N - 2; j >= 0; j -= 2) o.push(b[j], b[j + 1]); return o; })();
       const S = []; along(Q, 1.4, (x, y, dx, dy) => S.push([x, y, -dy, dx])); if (S.length < 3) continue; const n = S.length - 1, band = (a0, a1, c) => { g.beginPath(); S.forEach((q, j) => { const w = a0 + (a1 - a0) * Math.pow(j / n, .8); g.lineTo(tx(q[0] + q[2] * w), ty(q[1] + q[3] * w)); }); for (let j = n; j >= 0; j--) { const q = S[j], w = a0 + (a1 - a0) * Math.pow(j / n, .8); g.lineTo(tx(q[0] - q[2] * w), ty(q[1] - q[3] * w)); } g.closePath(); g.fillStyle = c; g.fill(); };
-      const h = r.w / 2, foot = !CARS[r.c], W = foot ? 3.1 : 4; g.save(); g.translate(k * .7, k * .9); band(h, h + W, 'rgba(48,46,36,.2)'); g.restore(); band(h + .1, h + W, '#a7b27c'); band(h + .1, h + W * .55, '#b9c08e');
-      if (k > 1.1) { g.beginPath(); S.forEach((q, j) => { if (j < 2) return; const u = h + .3, v = h + W * Math.pow(j / n, .8) - .2; for (const s of [-1, 1]) { g.moveTo(tx(q[0] + q[2] * u * s), ty(q[1] + q[3] * u * s)); g.lineTo(tx(q[0] + q[2] * v * s), ty(q[1] + q[3] * v * s)); } }); stroke('rgba(88,96,54,.45)', k * .13, null, 'butt'); }
+      const h = r.w / 2, foot = !CARS[r.c], W = foot ? 3.1 : 4; const N9 = Math.max(4, Math.min(12, Math.round(1.4 * k))), soft = (c, al, z) => { const a = 1 - Math.pow(1 - al, 1 / N9); g.save(); g.translate(k * .57 * z, k * .82 * z); for (let j = 0; j < N9; j++) band(h + .1, h + .3 + (W + .5) * (1 - j / N9), `rgba(${c},${a})`); g.restore(); };
+      soft('176,190,134', .85, 0); soft('62,72,40', .36, 1); soft('236,240,196', .3, -.9);      // no lines on the slope: only light and shade
       const q = S[n], w = h + W - .3; g.beginPath(); g.moveTo(tx(q[0] + q[2] * w), ty(q[1] + q[3] * w)); g.lineTo(tx(q[0] - q[2] * w), ty(q[1] - q[3] * w)); stroke('#6f6a5e', Math.max(1, k * 1.1), null, 'butt'); g.beginPath(); g.moveTo(tx(q[0] + q[2] * w), ty(q[1] + q[3] * w)); g.lineTo(tx(q[0] - q[2] * w), ty(q[1] - q[3] * w)); stroke('#cfc7b4', Math.max(.6, k * .75), null, 'butt');       // the stone wall that ends the bank
       if (foot) (r._ramp = r._ramp || []).push(S);
     }
@@ -533,7 +540,7 @@ const Paint = (() => {
   }
   function bridge(b, w, r, high) {
     if (high) {                                  // over the sea or a deep hollow: a shadow set off to the side, and piers
-      const o = (high === 2 ? 4.6 : 3.4) * k; g.beginPath(); poly(shade(b, o / k, o * 1.15 / k)); stroke('rgba(38,40,58,.24)', w + k * 1.4, null, 'butt');
+      const o = (high === 2 ? 4.6 : 3.4) * k; castdeck(b, o / k, o * 1.15 / k, w + k * 1.4, 'rgba(38,40,58,.24)');
       if (k > .3) along(b, high === 2 ? 44 : 26, (x, y, dx, dy) => { if (high === 2 && navNear(x, y)) return; const h = (w / k / 2 + 3.2) * k; g.save(); g.translate(tx(x), ty(y)); g.rotate(Math.atan2(dy, dx)); if (high === 2) { g.fillStyle = 'rgba(255,255,255,.38)'; g.beginPath(); g.ellipse(0, 0, 4.6 * k, h + 1.4 * k, 0, 0, 7); g.fill(); } g.fillStyle = '#877f72'; g.beginPath(); g.roundRect(-2.4 * k, -h, 4.8 * k, h * 2, 2.2 * k); g.fill(); g.fillStyle = '#c9c1ae'; g.beginPath(); g.roundRect(-1.7 * k, -h + .7 * k, 3.4 * k, h * 2 - 1.4 * k, 1.6 * k); g.fill(); g.restore(); });
     }
     g.beginPath(); poly(b); const red = r.n === '红栏桥'; stroke(red ? '#7d241b' : '#5b4a3a', w + Math.max(3.6, k * 2.6), null, 'butt'); g.beginPath(); poly(b); stroke(red ? '#d8402f' : r.k ? '#cda877' : '#e9dfcc', w + Math.max(1.6, k * 1.5), null, 'butt'); g.beginPath(); poly(b); stroke(CARS[r.c] && World.sfm && k > .7 ? mats()[r.c === 'hw' || r.c === 'ramp' ? 5 : r.c === 'main' ? 4 : 3] : RS[r.c][1], w, null, 'butt'); }
@@ -572,11 +579,11 @@ const Paint = (() => {
     for (const pass of [0, 1, 2, 3]) for (const r of list) {              // first all banks and cuttings, then bridges, then tracks, so that no siding covers its neighbour
       if (r.s && k < .7) continue; const open = r._o || (r._o = sub(r.p, r.tn)), w = Math.max(k * 3.6, k < .3 ? 2.2 : 2.8), thin = k < 1.4;
       if (!pass) r.tn.forEach((t, i) => { path(t, true); stroke((r.tk || [])[i] ? 'rgba(28,78,112,.8)' : 'rgba(70,62,58,.55)', Math.max(1.4, w * .45), [5, 5], 'butt'); });
-      if (!pass && k > .5) { const meets = (x, y) => [r.br, r.tn, r.cu, r.bk].some(a => (a || []).some(t => { const n = t.length; return (Math.hypot(t[0] - x, t[1] - y) < 5 && Math.hypot(t[n - 2] - x, t[n - 1] - y) > 5 || Math.hypot(t[n - 2] - x, t[n - 1] - y) < 5 && Math.hypot(t[0] - x, t[1] - y) > 5) && !(t._me); }));
-        for (const b of r.bk || []) { b._me = 1; const e0 = meets(b[0], b[1]), e1 = meets(b[b.length - 2], b[b.length - 1]); b._me = 0; bankend(b, 9.4, 3.4, '#a8a87c', e0, e1); bankend(b, 6.4, 3.2, '#bdb88e', e0, e1); if (k > 1.1) { g.beginPath(); along(b, 1.9, (x, y, dx, dy) => { if (!e0 && Math.hypot(x - b[0], y - b[1]) < 20 || !e1 && Math.hypot(x - b[b.length - 2], y - b[b.length - 1]) < 20) return; for (const s of [-1, 1]) { g.moveTo(tx(x - dy * 2.7 * s), ty(y + dx * 2.7 * s)); g.lineTo(tx(x - dy * 4.5 * s), ty(y + dx * 4.5 * s)); } }); stroke('rgba(96,92,56,.55)', k * .16, null, 'butt'); } }
-        for (const b of r.cu || []) { b._me = 1; const e0 = meets(b[0], b[1]), e1 = meets(b[b.length - 2], b[b.length - 1]); b._me = 0; bankend(b, 10.4, 3.6, '#a2977c', e0, e1); bankend(b, 6, 3.2, '#8f8469', e0, e1); if (k > 1.1) { g.beginPath(); along(b, 2.4, (x, y, dx, dy) => { if (!e0 && Math.hypot(x - b[0], y - b[1]) < 20 || !e1 && Math.hypot(x - b[b.length - 2], y - b[b.length - 1]) < 20) return; for (const s of [-1, 1]) { g.moveTo(tx(x - dy * 5.1 * s), ty(y + dx * 5.1 * s)); g.lineTo(tx(x - dy * 3.6 * s), ty(y + dx * 3.6 * s)); } }); stroke('rgba(74,62,44,.6)', k * .2, null, 'butt'); } } }
+      if (!pass && k > .5) { const meets = (x, y) => [r.tn, r.br].map(a => (a || []).some(t => { const n = t.length; return (Math.hypot(t[0] - x, t[1] - y) < 5 && Math.hypot(t[n - 2] - x, t[n - 1] - y) > 5 || Math.hypot(t[n - 2] - x, t[n - 1] - y) < 5 && Math.hypot(t[0] - x, t[1] - y) > 5) && !(t._me); })).reduce((v, z, i) => v || (z ? i + 1 : 0), 0);      // 1: a tunnel mouth, the full width stays; 2: a bridge, the bank comes in quickly to its head
+        for (const b of r.bk || []) { b._me = 1; const e0 = meets(b[0], b[1]), e1 = meets(b[b.length - 2], b[b.length - 1]); b._me = 0; softbank(b, 10.8, 3.6, '178,190,136', .85, e0, e1, 0); softbank(b, 10, 3.6, '70,82,44', .34, e0, e1, 1.1); softbank(b, 10, 3.6, '236,240,196', .3, e0, e1, -1.1); }
+        for (const b of r.cu || []) { b._me = 1; const e0 = meets(b[0], b[1]), e1 = meets(b[b.length - 2], b[b.length - 1]); b._me = 0; softbank(b, 12, 3.8, '160,146,114', .88, e0, e1, 0); softbank(b, 11, 3.8, '64,52,34', .36, e0, e1, -1.2); softbank(b, 11, 3.8, '248,238,208', .28, e0, e1, 1.2); } }
       if (pass === 1) r.br.forEach((b, i) => { if (k < .12) return; const q = (r.bh || [])[i] || [8, 0], hgt = q[0], sea = q[1] === 2, o = Math.min(26, hgt) * .42 * k, L = sea ? 34 : 17, long = b.length > 6;
-        path(shade(b, o / k, o * 1.15 / k), true); stroke('rgba(38,40,58,.24)', w + k * 1.6, null, 'butt');                                   // the higher the deck, the farther its shadow falls
+        castdeck(b, o / k, o * 1.15 / k, w + k * 1.6, 'rgba(38,40,58,.24)');                                   // the higher the deck, the farther its shadow falls
         if (long && k > .3) { if (sea) { along(b, L, (x, y) => { if (navNear(x, y)) return; g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(tx(x), ty(y), k * 5.4, 0, 7); g.fill(); g.fillStyle = '#8f887a'; g.beginPath(); g.arc(tx(x), ty(y), k * 3.9, 0, 7); g.fill(); g.fillStyle = '#c9c1ae'; g.beginPath(); g.arc(tx(x), ty(y), k * 3.1, 0, 7); g.fill(); }); }
           else { g.beginPath(); along(b, L, (x, y, dx, dy) => { g.moveTo(tx(x - dy * 3.9), ty(y + dx * 3.9)); g.lineTo(tx(x + dy * 3.9), ty(y - dx * 3.9)); }); stroke('#7a7164', Math.max(1.6, k * 3.4), null, 'butt'); g.beginPath(); along(b, L, (x, y, dx, dy) => { g.moveTo(tx(x - dy * 3.5), ty(y + dx * 3.5)); g.lineTo(tx(x + dy * 3.5), ty(y - dx * 3.5)); }); stroke('#cbbfa6', Math.max(1, k * 2.4), null, 'butt'); } }
         path(b, true); stroke('#6b5c4a', w + Math.max(2.2, k * 2.3), null, 'butt'); path(b, true); stroke('#d9ceb8', w + Math.max(1, k * 1.5), null, 'butt'); });
@@ -588,7 +595,7 @@ const Paint = (() => {
           for (const o of [-.72, .72]) { g.beginPath(); offset(p, o); stroke('#4f4b4c', Math.max(1, k * .16), null, 'butt'); }
         }
       }
-      if (pass === 3 && k > .5) for (const t of r.tn) for (const e of [0, t.length - 2]) { const j = e ? e - 2 : 2, a = Math.atan2(t[j + 1] - t[e + 1], t[j] - t[e]); g.save(); g.translate(tx(t[e]), ty(t[e + 1])); g.rotate(a); g.fillStyle = '#8f877a'; g.fillRect(-1.5 * k, -4.6 * k, 4 * k, 9.2 * k); g.fillStyle = '#3a3434'; g.fillRect(-1.5 * k, -2.4 * k, 1.8 * k, 4.8 * k); g.restore(); }
+      if (pass === 3 && k > .5) for (const t of r.tn) for (const e of [0, t.length - 2]) { if (inTunnel(r, t[e], t[e + 1])) continue; const j = e ? e - 2 : 2, a = Math.atan2(t[j + 1] - t[e + 1], t[j] - t[e]); g.save(); g.translate(tx(t[e]), ty(t[e + 1])); g.rotate(a); g.fillStyle = '#8f877a'; g.fillRect(-1.5 * k, -4.6 * k, 4 * k, 9.2 * k); g.fillStyle = '#3a3434'; g.fillRect(-1.5 * k, -2.4 * k, 1.8 * k, 4.8 * k); g.restore(); }
     }
   }
   // ---- buildings
@@ -640,6 +647,14 @@ const Paint = (() => {
     if (k > 2.6) { const step = k > 5 ? 1 : 2; for (const th of [false, true]) { g.beginPath(); for (const f of J.out) if (f.th === th) for (const r of f.rows) if (r[4] % step === 0) { g.moveTo(tx(r[0]), ty(r[1])); g.lineTo(tx(r[2]), ty(r[3])); } stroke(th ? 'rgba(110,75,30,.35)' : 'rgba(70,40,30,.24)', Math.max(.5, k * .07), null, 'butt'); }
       if (k > 7) { g.beginPath(); for (const f of J.out) for (const r of f.rows) { const L = Math.hypot(r[2] - r[0], r[3] - r[1]), s0 = (r[0] - f.o[0]) * f.t[0] + (r[1] - f.o[1]) * f.t[1], off = (r[4] % 2) * .3; for (let q = Math.ceil((s0 - off) / .6) * .6 + off; q < s0 + L; q += .6) { const x = r[0] + f.t[0] * (q - s0), y = r[1] + f.t[1] * (q - s0); g.moveTo(tx(x), ty(y)); g.lineTo(tx(x + f.n[0] * .55), ty(y + f.n[1] * .55)); } } stroke('rgba(70,40,30,.24)', k * .045, null, 'butt'); } }
     for (const [p, q, col] of J.ridge) { g.beginPath(); g.moveTo(tx(p[0]), ty(p[1])); g.lineTo(tx(q[0]), ty(q[1])); stroke(hex(col, 1.18), Math.max(.6, k * .16)); }
+  }
+  // two lines that meet below the ground have no portal there: the end of one tunnel lies inside the tunnel of the other line
+  const _inT = new Map();
+  function inTunnel(r, x, y) {
+    const key = x + ',' + y; if (_inT.has(key)) return _inT.get(key); let hit = false;
+    for (const o of World.rails) { if (o === r || hit) continue; for (const t of o.tn || []) { const n = t.length; if (Math.min(Math.hypot(t[0] - x, t[1] - y), Math.hypot(t[n - 2] - x, t[n - 1] - y)) < 5) continue;
+      for (let i = 0; i < n - 2; i += 2) { const dx = t[i + 2] - t[i], dy = t[i + 3] - t[i + 1], u = Math.max(0, Math.min(1, ((x - t[i]) * dx + (y - t[i + 1]) * dy) / (dx * dx + dy * dy || 1))); if (Math.hypot(t[i] + dx * u - x, t[i + 1] + dy * u - y) < 2.5) { hit = true; break; } } if (hit) break; } }
+    _inT.set(key, hit); return hit;
   }
   function roof(p, b, i) {
     const c = corner(p), col = p.col, edge = k > 2.2 ? Math.max(.6, Math.min(1.6, k * .12)) : .6, line = '#5d4a3c';
