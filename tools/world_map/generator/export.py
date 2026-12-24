@@ -80,6 +80,12 @@ for r in rails:
     g=r['l'].difference(unary_union(r['tn']).buffer(1)) if r.get('tn') else r['l']
     for u in getattr(g,'geoms',[g]): ln(u,18)
 for b in blds: fill(b['g'].buffer(5))
+_ovp=[u for r in roads if r['c']=='path' for u in (r.get('ov') or [])]      # one bridge where a trail and a path share it
+for r in roads:
+    if r['c']=='trail' and r.get('ov') and any(u.distance(v)<4 for u in r['ov'] for v in _ovp): r['ov']=[];r['oa']=[]
+    for u in list(r.get('oa') or [])+list(r.get('ov') or []): fill(u.buffer(r['w']/2+7))      # no trees on the ramps of a bridge
+for l in lines:
+    if l['k']=='lift': fill(l['l'].buffer(5))
 [fill(u.buffer(5)) for u in _gg];fill(Point(8300,2500).buffer(1).__class__([(8300+385*math.cos(t),2500+285*math.sin(t)) for t in np.arange(0,6.28,.05)]));_hw=W.get('hwy');_=[fill(_hw['l'].interpolate(q*150).buffer(1) if 0 else __import__('shapely.ops',fromlist=['s']).substring(_hw['l'],q*150,q*150+152).buffer(22)) for q in range(int(_hw['l'].length//150)+1)]+[fill(r['l'].buffer(8)) for r in _hw['ramps']] if _hw else 0;FREE=('pasture','knoll','graze','longgrass')
 pts_=W['pts']=[p for p in pts_ if p[0] in('boat','net','rack','buoy','duck','egret','torii','dhow','gull','lantern') or not _sunk(p[1],p[2],.6)]
 for a in areas:
@@ -94,6 +100,8 @@ for p in pts_:
 free=(np.asarray(mk)==0)&(SD<-16)&(lk>9)
 wm=Image.new('L',(SHP[1],SHP[0]),0);d=ImageDraw.Draw(wm)
 for g in RIVS: fill(g.buffer(7))
+for m in W['marks']:                                       # nothing grows inside the ancient places
+    if m['t'] in('hall','camp','pillars'): fill(affinity.translate(affinity.rotate({'hall':box(-34,-19,30,24),'camp':box(-30,-12,31,25),'pillars':box(-17,-15,30,18)}[m['t']],m['a'],origin=(0,0),use_radians=True),m['x'],m['y']))
 dr=ndi.distance_transform_edt(np.asarray(wm)==0)*6;free&=np.asarray(wm)==0
 v1=fbm(SHP,90,5,91);v2=fbm(SHP,22,4,92)
 fo=np.clip(elf*1.8,0,1.1)+np.clip(west*1.05,0,1)*.95+midf+np.clip(M*1.25,0,1)*.75*(h<.45)+ga(882*9,735*9,220,330)*.9+ga(7825+330,6360+280,420,420)*.8+np.exp(-((dr-25)/45)**2)*.28*(h<.3)+ga(1240*9+290,335*9,900,900)*.35+sak*.42+ga(12250+SX,12000+SY,420,320)*.75
@@ -160,7 +168,12 @@ for _k,_f in(('rtn','tn'),('rbr','br')):
         if _f=='br': roads[_i]['pr']=[0]*len(roads[_i].get('br') or [])+[2 if j in _tr['rsb'].get(_i,()) else 1 for j in range(len(_v))]
         roads[_i][_f]=list(roads[_i].get(_f) or [])+_v;roads[_i]['bt']=(list(roads[_i].get('bt') or [])+[0]*99)[:len(roads[_i][_f])] if _f=='br' else roads[_i].get('bt')
 from shapely.ops import substring as _sst
-for _i,_a,_b in _tr['steep']: roads[_i].__setitem__('st',(roads[_i].get('st') or [])+[_sst(roads[_i]['l'],_a,_b)])
+_stp={}                                                  # steps that nearly touch become one flight; a lone short flight in a path is only a slope
+for _i,_a,_b in sorted(_tr['steep']):
+    q=_stp.setdefault(_i,[])
+    if q and _a-q[-1][1]<10: q[-1][1]=max(q[-1][1],_b)
+    else: q.append([_a,_b])
+for _i,_a,_b in [(i,*q) for i,v in _stp.items() for q in v if q[1]-q[0]>=12 or (q[1]-q[0]>roads[i]['l'].length*.7 and q[1]-q[0]>7)]: roads[_i].__setitem__('st',(roads[_i].get('st') or [])+[_sst(roads[_i]['l'],_a,_b)])
 exec(open('/tmp/h/landings.py').read(),dict(globals()))
 from surfenc import surfenc;J['sf']=surfenc(W['surf'],0,W['roads']);J['jk']=[]
 RO=[]
@@ -196,7 +209,7 @@ J['lines']=[{**dict(k=l['k'],p=enc(l['l'].coords)),**({'n':l['n']} if l.get('n')
 J['sea']=[dict(k=s_['k'],n=s_['n'],p=enc(s_['l'].simplify(1).coords),t=s_['t']) for s_ in W.get('seaways',[])]
 J['marks']=W.get('marks',[])
 if W.get('hwy'):
-    _h=W['hwy'];_fl=lambda l:[round(v,1) for c in l.simplify(.12).coords for v in c];J['hwy']=dict(name='叶脉高速',l=_fl(_h['l']),seg=[[round(a),round(b),t] for a,b,t in _h['seg']],r=[dict(p=[round(v,2) for c in r['l'].coords for v in c[:2]],n=r['n'],i=int(bool(r.get('inn'))),o=r.get('over',0),**({'h':[round(float(v),2) for v in r['h']],'ns':r.get('ns',0),'n2':r.get('n2',0)} if r.get('h') else {}),**({'z':r['z']} if r.get('z') else {})) for r in _h['ramps']],bay=[[round(a),b] for a,b in _h['bay']],mo=[[round(a),round(b),c] for a,b,c in _h['mouth']],ex=[[e['名'],e['往'],e['s'],e['编号'],e['x'],e['y'],e['接的路']] for e in _h['ex']],br=[dict(n=b['名'],k=b['式'],t=b['t'],a=round(b['a']),b=round(b['b']),L=b['长']) for b in _h['br']],wall=[[round(a),round(b),s] for a,b,s in _h['wall']],z=_h['z'])
+    from rampcut import cutramp;_h=dict(W['hwy'],ramps=[cutramp(r) for r in W['hwy']['ramps']]);_f1=lambda l:[round(v,2) for c in l.coords for v in c[:2]];_fl=lambda l:[round(v,1) for c in l.simplify(.12).coords for v in c];J['hwy']=dict(name='叶脉高速',l=_fl(_h['l']),seg=[[round(a),round(b),t] for a,b,t in _h['seg']],r=[dict(p=[round(v,2) for c in r['l'].coords for v in c[:2]],**({'f':_f1(r['f'].exterior),'fk':[_f1(z) for z in r['fk']],'fs':_f1(r['fs'])} if r.get('f') is not None else {}),n=r['n'],i=int(bool(r.get('inn'))),o=r.get('over',0),**({'h':[round(float(v),2) for v in r['h']],'ns':r.get('ns',0),'n2':r.get('n2',0)} if r.get('h') else {}),**({'z':r['z']} if r.get('z') else {})) for r in _h['ramps']],bay=[[round(a),b] for a,b in _h['bay']],mo=[[round(a),round(b),c] for a,b,c in _h['mouth']],ex=[[e['名'],e['往'],e['s'],e['编号'],e['x'],e['y'],e['接的路']] for e in _h['ex']],br=[dict(n=b['名'],k=b['式'],t=b['t'],a=round(b['a']),b=round(b['b']),L=b['长']) for b in _h['br']],wall=[[round(a),round(b),s] for a,b,s in _h['wall']],z=_h['z'])
 J['pois']=[{**p,'x':round(p['x']),'y':round(p['y'])} for p in pois];J['labels']=[{**l,'x':round(l['x']),'y':round(l['y'])} for l in labels]
 J['bt']=dict(skip=W['bt'].get('skip',[]),x=round(W['bt']['x'],1),y=round(W['bt']['y'],1),out=enc(W['bt']['out']),gaps=[[round(z) for z in q] for q in W['bt']['gaps']],pill=[[round(z,1) for z in q] for q in W['bt']['pill']]);J['land']=[r for r in penc(LAND)];J['lakes']=penc(LAKES);J['rivers']=[];J['fade']=[];J['cold']=[]
 def _mpoly(m,t):

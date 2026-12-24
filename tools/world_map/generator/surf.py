@@ -1,3 +1,5 @@
+for _p in W['pois']:                                      # poi texts that were put in the wrong place
+    if isinstance(_p['x'],str): _p['x'],_p['y'],_p['d']=float(_p['y']),float(_p['d']),str(_p['x'])
 # one surface for all roads that meet: strips are joined first, corners rounded, then the material is laid once; pavements grow from the outer edge of the whole.
 # exec'd in joints.py (needs RD BL AR LN WG WT NT poly) -> W['surf']
 import time as _time

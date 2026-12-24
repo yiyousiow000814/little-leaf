@@ -25,9 +25,6 @@ def _():
         if l['k'] in('whitewall','lowwall') and l['l'].distance(q)<2:
             x=l['l'].difference(q.buffer(3));l['l']=max(getattr(x,'geoms',[x]),key=lambda u:u.length)
     x0,y0,x1,y1=g.bounds;[pt(k,x,y,0,s) for k,x,y,s in(('jpine',x0+8,y0+8,1.1),('redmaple',x0+9,y1-9,1),('redmaple',x1-9,y0+9,1),('jpine',x0+20,y1-8,.9))]
-@fix(713)
-def _():
-    l=next(l for l in LN if l['k']=='leachditch');h=W['hwy']['l'];x=l['l'].difference(h.buffer(26));P=sorted(getattr(x,'geoms',[x]),key=lambda u:u.distance(Point(13600,6560)));l['l']=P[0];e=max((Point(P[0].coords[0]),Point(P[0].coords[-1])),key=lambda p:-p.distance(h));t=(e.x,e.y);ar('water',blob(t[0]-4,t[1]-4,11,7,12),pri=.8);[pt('reeds',t[0]-4+10*math.cos(a),t[1]-4+6.5*math.sin(a)) for a in np.arange(0,6.2,.5)];poi('drop','黑水沟沉淀池',t[0]-4,t[1]-4,'垃圾场渗出来的水停在这里，芦苇吸掉一半，剩下的每个月抽走，送去污水处理中心。',3)
 @fix(756)
 def _():
     a=area('yard',20830,7690);P=[Point(p[1],p[2]) for p in PT if p[0].startswith('cont_') and a['g'].distance(Point(p[1],p[2]))<45];o=[p for p in P if not a['g'].contains(p)]

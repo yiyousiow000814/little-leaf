@@ -79,7 +79,8 @@ const Transit = (() => {
   }
 
   // ---- the bus maps: true to the ground, lines that share a street drawn side by side
-  const BM = [['小叶镇', l => l.g === '小叶镇' || (l.g === '跨区' && l.s.some(i => nm(i) === '小叶车站')), [8700, 7000, 2700]], ['初晴跨区线路', l => l.g === '跨区', [10200, 7400, 17800]], ['旧城区', l => l.no === '旧1' || l.no === '14' || l.no === '16', [10350, 10100, 2600]], ['海边小镇', l => ['海1', '14', '15', '20'].includes(l.no), [6300, 11150, 2000]], ['东岬和半岛', l => ['17', '18', '23', '24', '25'].includes(l.no), [15900, 10100, 7600]], ['椰风岛', l => l.no === '椰1', [6900, 15150, 2700]], ['眠风', l => l.g === '眠风', [23900, 10000, 10500]], ['樱花小镇', l => ['30', '31', '32'].includes(l.no), [21600, 12700, 3000]], ['枫林城', l => ['33', '34', '37', '39', '45'].includes(l.no), [24900, 6700, 2600]], ['白鹤城和灯河港', l => ['38', '39', '43', '44', 'T1'].includes(l.no), [24900, 12700, 3300]], ['星川', l => ['36', '39', '40', '41', 'N2', 'T2', 'T3'].includes(l.no), [25500, 10450, 2500]]];
+  // the maps of the bus page: one for the lines of each town (with the long lines that call there), two for the long lines of the whole land
+  const BM = [['小叶镇', [8850, 7050, 2300]], ['欧洲旧城区', [10350, 10250, 1900]], ['海边小镇', [6350, 11200, 1800]], ['森林小镇', [3500, 7750, 1700]], ['沙漠绿洲', [13900, 7750, 1700]], ['雪山村庄', [11400, 3200, 1700]], ['热带岛屿', [6900, 14950, 2000]], ['枫林城', [24750, 6700, 2300]], ['星川', [25350, 10450, 2000]], ['白鹤城', [25850, 12000, 1700]], ['灯河港', [23950, 13250, 1700]], ['樱花小镇', [21350, 12850, 1800]], ['长桥镇', [21250, 7700, 1500]]].map(([g, c]) => [g, l => l.g === g || (/跨区/.test(l.g) && l.s.some(i => N.nodes[i][4] === g)) || (l.m === 'tram' && l.s.some(i => N.nodes[i][4] === g)), c]).concat([['初晴跨区', l => l.g === '跨区', [10200, 7400, 17800]], ['眠风跨区', l => l.g === '眠风跨区', [23900, 10000, 10500]]]);
   function busMap() {
     const host = $('#tr-bus'), bar = el('div', { class: 'chips', role: 'group', 'aria-label': '选地区' }), stage = el('div', { class: 'stage' }); host.append(bar, stage);
     const show = q => { [...bar.children].forEach((b, i) => b.setAttribute('aria-pressed', i === q)); stage.replaceChildren(...busSvg(BM[q])); }; BM.forEach((m, q) => bar.append(el('button', { type: 'button', text: m[0], onclick: () => show(q) }))); show(0);
@@ -168,7 +169,7 @@ const Transit = (() => {
       G.b = []; for (let i = 0; i < n; i += 40) { const e = Math.min(n - 1, i + 40), b = [1e9, 1e9, -1e9, -1e9]; for (let j = i; j <= e; j++) { const p = G.o[j]; b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); } G.b.push([i, e, b]); }
     }
   }
-  const seen9 = l => !off9.has(l.m), local = l => l.m === 'bus' && l.g !== '跨区', shows = l => seen9(l) || l === sel;
+  const seen9 = l => !off9.has(l.m), local = l => l.m === 'bus' && !/跨区/.test(l.g), shows = l => seen9(l) || l === sel;
   const wide = (l, k) => { const z = Math.max(0, Math.min(1, (Math.log2(k) + 5.4) / 6)); return l.m === 'rail' ? 3.2 + 3.4 * z : l.m === 'bus' ? (local(l) ? 1.3 : 1.7) + 2.9 * z : 2.1 + 2.6 * z; };
   function live(g, view, sx, sy, vw, vh) {
     const k = view.k, x0 = -40, y0 = -40, x1 = vw + 40, y1 = vh + 40; drawn = []; g.save(); g.fillStyle = 'rgba(255,250,240,.52)'; g.fillRect(0, 0, vw, vh); g.lineJoin = 'round'; g.lineCap = 'round';

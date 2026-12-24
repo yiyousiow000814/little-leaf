@@ -24,7 +24,7 @@ for L in LOTS:
             v=l.length+(0 if b['k']=='station' else 8)
             if best is None or v<best[0]: best=(v,q,t)
     if best:
-        _,q,t=best;L['ex']=(q.x,q.y);RD.append(dict(c='path',l=LineString([(q.x,q.y),t]),w=3.,n='',town=0,bus=False,trk=False));NT['path from car park to station']+=1
+        _,q,t=best;L['ex']=(q.x,q.y);RD.append(dict(c='path',l=LineString([(q.x,q.y),t]),w=3.,n='',town=0,bus=False,trk=False,sp=1));NT['path from car park to station']+=1
     else: print('no straight way from the car park to',s['n'],[round(v) for v in c.coords[0]])
 # a yard with bays that no road reaches gets a short lane to the nearest road; where there is no room for one it is no car park
 _cr0=[r for r in RD if r['c'] in('main','street','lane','rural') and not r.get('tn')];_ct0=STRtree([r['l'] for r in _cr0]);_lk=[]

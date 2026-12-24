@@ -48,11 +48,12 @@ def _furnish(Y,H,town,who):
     if t==6: P(T_[1],.26,D*.6,0,.8);P(T_[3],.74,D*.72,0,.75);P('flowerbed',.5,1.7,0,.8);P('table',.6,D*.38,0,.75);return 'garden','果树下面放着一张桌子'
     P('flowerbed',.25,D-1.5,0,.8);P('flowerbed',.7,D-1.5,0,.8);P('blooms',.5,D*.5,0,.8);_small(Y,Y.l+1.7,1.9,2.2,2.,'gable','#8f8a80','shed','放单车和雪铲的小棚',H);P('bike',.7,1.6,1.57,.85);return 'garden','种花的院子'
 _pp={l['t']:(l['x'],l['y']) for l in W['labels'] if l['c'] in('town','place','dist','village')};_bwho=[b for b in BL if b.get('who')]
+_lost=[]
 def backyards(only=None):
     for town,Q in _TOWN.items():
         if __import__('os').environ.get('BY_TOWN') and town not in __import__('os').environ['BY_TOWN']: continue
         if town not in _pp: continue
-        Z=Point(_pp[town]).buffer(Q['R']);_fd=STRtree([Point(b['door']) for b in BL if b.get('a') and b.get('door')]);_mid=lambda l:substring(l,min(16,l.length*.4),max(l.length-16,l.length*.6));_od=[r for r in RD if r['c']=='lane' and not r.get('n') and r['l'].length<300 and not r.get('br') and not r.get('ham') and r['l'].within(Z) and len(_fd.query(_mid(r['l']),predicate='dwithin',distance=5.5))<3 and not any(p['x'] is not None and r['l'].distance(Point(p['x'],p['y']))<14 for p in W['pois'])];_yn['old lanes in the middle gone']+=len(_od);_od={id(r) for r in _od};RD[:]=[r for r in RD if id(r) not in _od];
+        Z=Point(_pp[town]).buffer(Q['R']);_fd=STRtree([Point(b['door']) for b in BL if b.get('a') and b.get('door')]);_mid=lambda l:substring(l,min(16,l.length*.4),max(l.length-16,l.length*.6));_od=[r for r in RD if r['c']=='lane' and not r.get('n') and r['l'].length<300 and not r.get('br') and not r.get('ham') and r['l'].within(Z) and len(_fd.query(_mid(r['l']),predicate='dwithin',distance=5.5))<3 and not any(p['x'] is not None and r['l'].distance(Point(p['x'],p['y']))<14 for p in W['pois'])];_yn['old lanes in the middle gone']+=len(_od);_lost.extend(_od);_od={id(r) for r in _od};RD[:]=[r for r in RD if id(r) not in _od];
         rr=[r for r in RD if r['c'] in('street','main','lane','hw') and r['l'].intersects(Z) and not r.get('tn')]
         blocks=[g for g in _pz9(unary_union([r['l'] for r in rr])) if 1500<g.area<95000 and Z.contains(g)];RT=STRtree([r['l'] for r in rr])
         fw=[r for r in RD if r['c'] in('path','ped','alley','steps') and r['l'].intersects(Z)];FT_=STRtree([r['l'] for r in fw]) if fw else None
@@ -252,4 +253,20 @@ def backyards(only=None):
                             p=G9(i9*4.4,sd*max(2.8,WD*.55)); ok9(p,1.2) and PT.append((('planter','bike','bike','ginkgo','bench','pottedtree','vending','bikerack')[(i9*3+(sd>0)*5)%8],*p,a+(math.pi/2 if (i9*3+(sd>0)*5)%8 in(1,2) else 0),.9))
                 PT.append(('well' if big and town!='星川' else 'bench',c.x,c.y,a,.9));_yn['kitchen gardens' if big else 'small greens']+=1
             _yn['blocks '+town]+=1
-backyards(globals().get('BY_ONLY'));print('backyards',dict(_yn));json.dump(BYLOG,open('/tmp/h/backyards.json','w'),ensure_ascii=False)
+def _backlanes():
+    """an old lane whose houses are still there comes back: those houses have no other way to the street"""
+    T=STRtree([r['l'] for r in RD if r['c'] not in('ghost','trail','track') and not r.get('tn')]);H=[b for b in BL if b['g'].area>35 and b['k'] in('house','stone','machiya','adobe','cabin','chalet','shop_b','tower_b','flats','gassho')];HT=STRtree([b['g'] for b in H]);A=[a for a in AR if a.get('yd') or a['k'] in _PLK];n=0
+    for r in _lost:
+        h=[int(i) for i in HT.query(r['l'],predicate='dwithin',distance=12) if not len(T.query(H[i]['g'],predicate='dwithin',distance=15))]
+        if len(h)<4: continue
+        RD.append(r);n+=1;z=r['l'].buffer(r['w']/2+.6,cap_style=2);r['back']=1
+        for a in A:
+            if a['g'].intersects(z): a['g']=max(_parts9(a['g'].difference(z)),key=lambda u:u.area,default=a['g'])
+        PT[:]=[p for p in PT if p[0]=='grate' or not z.contains(Point(p[1],p[2]))]
+        o=[]
+        for l in LN:
+            if l['k'] in _FK9 and l['l'].intersects(z): o+=[{**l,'l':u} for u in getattr(l['l'].difference(z),'geoms',[l['l'].difference(z)]) if u.geom_type=='LineString' and u.length>.9]
+            else: o.append(l)
+        LN[:]=o;q=r['l'].interpolate(.5,normalized=True);print('lane given back',round(q.x),round(q.y),len(h),'houses')
+    _yn['lanes given back']=n
+backyards(globals().get('BY_ONLY'));_backlanes();print('backyards',dict(_yn));json.dump(BYLOG,open('/tmp/h/backyards.json','w'),ensure_ascii=False)

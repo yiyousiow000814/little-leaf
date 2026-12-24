@@ -1,7 +1,7 @@
 # bus lines learn their terminal bay and their halt at a rest stop: net0.json + hubs.json -> site/net.json
 import json,math,collections
 from shapely.geometry import LineString,Point
-n=json.load(open('/tmp/h/net0.json'));h=json.load(open('/tmp/h/hubs.json'));T={q['名']:q for q in h['巴士总站']};bay=collections.Counter();halts=collections.defaultdict(list)
+n=json.load(open('/tmp/h/net1.json'));h=json.load(open('/tmp/h/hubs.json'));T={q['名']:q for q in h['巴士总站']};bay=collections.Counter();halts=collections.defaultdict(list)
 def term(s):
     N=n['nodes'][s];b=min(T.values(),key=lambda q:math.dist((q['x'],q['y']),N[1:3]));return b if math.dist((b['x'],b['y']),N[1:3])<1100 and (b['地区']==N[4] or math.dist((b['x'],b['y']),N[1:3])<600) else None
 for l in n['lines']:
@@ -40,7 +40,6 @@ def rings(p):
         d=[g.project(Point(z)) for z in q];q=[z for z,e in zip(q,d) if e<a-2]+L+[z for z,e in zip(q,d) if e>b+2];hit=True
     if hit: _nr+=1
     return [round(v,1) for z in q for v in z] if hit else p
-import busroads;busroads.route(n,'/tmp/h/world.pkl')
 import os
 _rb=json.load(open('/tmp/h/roundabouts.json')) if os.path.exists('/tmp/h/roundabouts.json') else [];_nr=0
 for l in n['lines']:

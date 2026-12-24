@@ -38,7 +38,7 @@ def _rg(at):
     for r,l in _RMP:
         if r['l'].length>l.length+8: print('ramp put back',at,round(r['l'].length),round(l.length),[round(v) for v in l.coords[0][:2]]);r['l']=l
 # ---------------------------------------------------------------- who drives where
-BUSL=[];n_=json.load(open('/tmp/h/net9.json')) if os.path.exists('/tmp/h/net9.json') else json.load(open('/tmp/h/site/net.json'))
+BUSL=[];n_=json.load(open('/tmp/h/net1.json'))
 for l in n_['lines']:
     if l['m']=='bus':
         for p in l['p']:

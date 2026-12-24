@@ -195,6 +195,7 @@ for nm,x,y in FBN:
             for su in(1,-1):
                 ux,uy=math.cos(t)*su,math.sin(t)*su;Fb=lambda u,v:(p.x+ux*u+n[0]*v,p.y+uy*u+n[1]*v)
                 foot_=[Polygon([Fb(-4.6,k*(w/2+.2)),Fb(13.5,k*(w/2+.2)),Fb(13.5,k*(w/2+6.6)),Fb(-4.6,k*(w/2+6.6))]) for k in(1,-1)]
+                if W.get('hwy') is not None and any(W['hwy']['l'].distance(g)<19 for g in foot_): continue       # its foot never stands on the motorway
                 if any(len(_xt.query(g,predicate='intersects')) or len(_wt.query(g,predicate='intersects')) or len(UT.query(g.buffer(-.4),predicate='intersects')) for g in foot_): continue
                 q=abs(d)-60*wk
                 if best is None or q<best[0]: best=(q,r,p,w,t,n,su,wk)

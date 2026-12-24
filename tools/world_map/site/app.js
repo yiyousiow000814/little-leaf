@@ -134,7 +134,7 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function frame(now) {
     if (ready && anim) { const t = Math.min(1, (now - anim.t0) / anim.d), e = t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; anim.f(e); if (t === 1) anim = null; clamp(); dirty = true; }
-    if (ready && dirty) { dirty = false; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; drawTiles(); const st = !Heights.on && !Under.on && !Transit.on && Valley.storm(g, view.k, sx, sy, vw, vh, still ? 0 : now); Heights.under(g, view, vw, vh); Under.under(g, view, vw, vh); drawLabels(); foot(); if (st && !still) setTimeout(() => { dirty = true; }, 90); }
+    if (ready && dirty) { dirty = false; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; drawTiles(); const st = !Heights.on && !Under.on && !Transit.on && Valley.storm(g, view.k, sx, sy, vw, vh, still ? 0 : now); Heights.under(g, view, vw, vh); Under.under(g, view, vw, vh); drawLabels(); foot(); if (st && !still) setTimeout(() => { dirty = true; }, 60); }
     requestAnimationFrame(frame);
   }
 

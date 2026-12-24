@@ -14,38 +14,32 @@ def _clear9(g):
     PT[:]=[p for p in PT if not g.contains(Point(p[1],p[2]))]
     for l in list(LN):
         if l['k'] in('hedge','fence','drain','ditch','swale') and l['l'].intersects(g): LN.remove(l)
+def _inv(p,o,a): dx,dy=p[0]-o[0],p[1]-o[1];return(dx*math.cos(a)+dy*math.sin(a),-dx*math.sin(a)+dy*math.cos(a))
 @fix(6001)
 def _():                                                  # the great hall: in the middle of the leaf, on the lawn north of the lake
     b=_site9(8664,7200,26,Polygon([(-27,-10),(-14,-17),(4,-17),(20,-10),(28,0),(20,10),(12,22),(2,20),(-14,17),(-27,10)]),(-.12,-.3,.1,-.5,.3));assert b;_,x,y,a,g=b;F=_loc((x,y),a,1);_clear9(g.buffer(1))
     W['marks'].append(dict(t='hall',n='老石厅',x=round(x,1),y=round(y,1),a=round(a,3),f=1,r=46));poi('eye','老石厅',*F(-7,0),'比镇上最老的房子还老，谁也说不出是谁盖的。中间围着一圈石头座位，每一个的大小都不一样。小朋友喜欢挑一个刚好合适的坐。',2)
     W['pois'][-1]['x'],W['pois'][-1]['y']=[round(v,1) for v in F(-7,-1)]
-    P=[r for r in RD if r['c'] in('path','walk') and r['l'].distance(g)<45 and r['l'].length>30]
-    for q in((-26,0),(4,14)):                             # from both openings a trodden way to the park's paths
-        s=Point(F(*q));r=min(P,key=lambda r:r['l'].distance(s));e=r['l'].interpolate(r['l'].project(s))
-        if s.distance(e)<60: rd('path',[(s.x,s.y),(e.x,e.y)],None,2.6)
-    pt('bench',*F(-20,21),a,.9);pt('board',*F(-29,3),a,.9);print('  hall',round(x),round(y),round(a,2))
+    # one way in and no more: the stalk of the leaf is a causeway of the same stone, and it runs into the path that already comes from the street
+    e=Point(F(-25.2,0));P=[r for r in RD if r['c'] in('path','walk') and r['l'].distance(e)<40 and r['l'].length>30];r=min(P,key=lambda r:r['l'].distance(e));q=r['l'].interpolate(r['l'].project(e));m=F(-31,0);rd('path',[(q.x,q.y),((q.x+m[0])/2,(q.y+m[1])/2+.6),m,(e.x,e.y)],None,2.8)
+    W['marks'][-1]['stem']=[[round(v,2) for v in _inv(z,(x,y),a)] for z in((q.x,q.y),((q.x+m[0])/2,(q.y+m[1])/2+.6),m,(e.x,e.y))]
+    pt('bench',*F(-20,20),a,.9);pt('board',*F(-29,-3.4),a,.9);print('  hall',round(x),round(y),round(a,2))
 @fix(6002)
 def _():                                                  # the healing place: quiet, by the river, below the town
     b=_site9(8345,7450,60,box(-27,-11,28,24),(.12,.2,.02,.3,-.1),6);assert b;_,x,y,a,g=b;F=_loc((x,y),a,1);_clear9(g.buffer(1))
     W['marks'].append(dict(t='camp',n='三口老池子',x=round(x,1),y=round(y,1),a=round(a,3),f=1,r=46));poi('eye','三口老池子',*F(1.5,-.6),'池水一年四季都是温的，池底没有泉眼。三间长草的圆石屋一直没人住，里面却从来不脏。镇上的人扭了脚，会来这里泡一泡。',2)
-    s=Point(F(-26,9.6));r=min((r for r in RD if r['c'] in CAR and r['l'].distance(s)<240),key=lambda r:min(Point(r['l'].coords[0]).distance(s),Point(r['l'].coords[-1]).distance(s)));e=min((Point(r['l'].coords[i]) for i in(0,-1)),key=lambda q:q.distance(s));m=((s.x+e.x)/2,(s.y+e.y)/2+8);rd('path',LineString([(e.x,e.y),m,(s.x,s.y)]),None,3.)
-    s2=Point(F(18,9.8));st=[r for r in RD if r['c'] in CAR and r is not r0] if 0 else [o for o in RD if o['c'] in('main','street','lane') and o is not r and o['l'].distance(s2)<220 and o['l'].length>60]
-    for o in sorted(st,key=lambda o:o['l'].distance(s2)):  # and another up to the ring road, between two houses
-        done=False
-        for t in np.arange(max(0,o['l'].project(s2)-120),min(o['l'].length,o['l'].project(s2)+120),4):
-            q=o['l'].interpolate(t);l=LineString([(s2.x,s2.y),(q.x,q.y)])
-            if not any(b['g'].distance(l)<2.6 for b in BL if b['g'].distance(l)<4): rd('path',l,None,2.6);done=True;break
-        if done: break
-    w=Point(F(26,7));R=min(C9['RIVS'],key=lambda u:u.distance(w));q=shapely.shortest_line(w,R.buffer(-3)).coords[1];LN.append(dict(k='brook',l=LineString([(w.x,w.y),((w.x+q[0])/2+5,(w.y+q[1])/2),q])))
+    s=Point(F(-25.4,9.6));r=min((r for r in RD if r['c'] in CAR and r['l'].distance(s)<240),key=lambda r:min(Point(r['l'].coords[0]).distance(s),Point(r['l'].coords[-1]).distance(s)));e=min((Point(r['l'].coords[i]) for i in(0,-1)),key=lambda q:q.distance(s));m=((s.x+e.x)/2,(s.y+e.y)/2+8);rd('path',LineString([(e.x,e.y),m,(s.x,s.y)]),None,3.)
+    w=Point(F(26,9));R=min(C9['RIVS'],key=lambda u:u.distance(w));q=shapely.shortest_line(w,R.buffer(-3)).coords[1];h=F(26.6,17);h2=((h[0]+q[0])/2+4,(h[1]+q[1])/2);T=np.linspace(0,1,22);B=[(w.x,w.y),h,h2,q]
+    LN.append(dict(k='brook',l=LineString([tuple((1-t)**3*B[0][i]+3*(1-t)**2*t*B[1][i]+3*(1-t)*t*t*B[2][i]+t**3*B[3][i] for i in(0,1)) for t in T])))      # it leaves the last pool in a stone channel and runs down to the river
     for u,v in((-24,18),(-11,22),(26,-8),(12,-9)): pt('round',*F(u,v),u,.8)
     print('  pools',round(x),round(y),round(a,2))
 @fix(6003)
 def _():                                                  # three columns far too large for any house, in the wood by the nursery
     b=_site9(8235,6612,70,Polygon([(-15,-6),(-5,-13),(7,-13),(15,-4),(29,9),(27,17),(14,10),(-2,14),(-15,6)]),(.2,.5,-.2,.9,1.6,2.4),6);assert b;_,x,y,a,g=b;F=_loc((x,y),a,1);_clear9(g.buffer(1.5))
     W['marks'].append(dict(t='pillars',n='歪柱子',x=round(x,1),y=round(y,1),a=round(a,3),f=1,r=44));poi('eye','歪柱子',*F(0,-1),'三根柱子，一根站着，一根歪着，一根躺着。要六个大人才抱得过来。没有人找到过它们撑着的那个屋顶。',2)
-    s=Point(F(0,6));r=min((r for r in RD if r['c'] in CAR),key=lambda r:r['l'].distance(s))
+    s=Point(F(-6,-9.4));r=min((r for r in RD if r['c'] in CAR),key=lambda r:r['l'].distance(s))
     for t in sorted(np.arange(0,r['l'].length,4),key=lambda t:r['l'].interpolate(t).distance(s)):
-        q=r['l'].interpolate(t);l=LineString([(q.x,q.y),((q.x+s.x)/2+3,(q.y+s.y)/2+2),(s.x,s.y)])
+        q=r['l'].interpolate(t);l=LineString([(q.x,q.y),((q.x+s.x)/2+2,(q.y+s.y)/2+1.4),(s.x,s.y)])
         if not any(b['g'].distance(l)<2.4 for b in BL if b['g'].distance(l)<4) : rd('path',l,None,2.6);break
     print('  columns',round(x),round(y),round(a,2))
 exec(open('/tmp/h/sitefix10.py').read())

@@ -41,6 +41,7 @@ for n,x,y,to in EX:
                     if not 110<sa<HL.length-110: why['end']+=1;continue
                     A=_off(sa,side*(_EDG+2.1));ha=_hd(sa);a=_hp(sa);m=(-math.sin(ha)*side,math.cos(ha)*side);t=dirat(l,s0+e*D);tn=(-math.sin(t),math.cos(t));sg=1 if (a.x-q.x)*tn[0]+(a.y-q.y)*tn[1]>0 else -1
                     B1=(A[0]-math.cos(ha)*ba*L*.5+m[0]*2,A[1]-math.sin(ha)*ba*L*.5+m[1]*2);C1=(q.x+tn[0]*sg*L*.32,q.y+tn[1]*sg*L*.32);c=bez(A,B1,C1,(q.x,q.y),44)
+                    if min(HL.distance(c.interpolate(z)) for z in range(0,int(c.length),3))<_EDG+1.7: why['over the motorway itself']+=1;continue   # where the motorway bends, a curve must not cut across its lanes
                     if any(BL[i]['g'].distance(c)<6 for i in _bt.query(c.buffer(6))): why['house']+=1;continue
                     if _dryh(c.buffer(4)).intersection(c).length<c.length-4: why['water']+=1;continue
                     if any(W['rails'][i]['l'].intersects(c.buffer(3)) and not any(b.distance(W['rails'][i]['l'].intersection(c.buffer(3)))<1 for b in(W['rails'][i].get('tn') or [])) for i in _railT.query(c.buffer(3))): why['rail']+=1;continue
@@ -221,3 +222,4 @@ for n,x,y,mid in RBT:
             d_=a['g'].difference(C.buffer(R_+7));d_=max([u for u in getattr(d_,'geoms',[d_]) if u.geom_type=='Polygon'],key=lambda u:u.area,default=None)
             if d_ is not None: a['g']=d_
 json.dump(W['rbt'],open('/tmp/h/roundabouts.json','w'),ensure_ascii=False,indent=1);print('ROUNDABOUTS',[(r['名'],r['半径'],r['路口'],round(math.dist((r['x'],r['y']),next(q[1:3] for q in RBT if q[0]+'圆环'==r['名'])))) for r in W['rbt']])
+__import__('pickle').dump(dict(hwy=W['hwy'],roads=RD,rails=W['rails'],blds=BL),open('/tmp/bt/hw.pkl','wb'))

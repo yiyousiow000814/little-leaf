@@ -51,10 +51,6 @@ def _():                                                  # flat paved ground be
     side=[b['g'] for b in BL if b['g'].within(z)];L=r['l'].intersection(z);c=[p for u in getattr(L,'geoms',[L]) for p in u.coords];g=Polygon(sorted(c,key=lambda p:p[1])+[(15752,8540),(15752,8428)]).buffer(0) if len(c)>2 else z;g=g.intersection(SEA.buffer(-.5)).difference(r['l'].buffer(4))
     for u in poly(g): ar('sand',u,pri=1.9)
     print('  ground',round(g.area))
-@fix(713)
-def _():                                                  # what runs off the tip never reaches the date gardens: it ends in its own settling pond this side of the road
-    l=next(l for l in LN if l['k']=='leachditch' and l['l'].distance(Point(13825,6841))<20);m=l['l'];m=m if Point(m.coords[0]).distance(Point(13645,6680))<Point(m.coords[-1]).distance(Point(13645,6680)) else LineString(list(m.coords)[::-1])
-    k=substring(m,0,m.project(Point(13694,6695)));l['l']=k;e=k.coords[-1];g=blob(e[0]+3,e[1]+4,10,7,5,rot=.8);AR.append(dict(k='pond',g=g));LN.append(dict(k='lowwall',l=LineString(g.buffer(1.6).exterior.coords)));print('  leach pond',[round(v) for v in e])
 @fix(991)
 def _():                                                  # the two streams meet once and go on together under the road to the inlet
     A=min((l for l in LN if l['k']=='brook'),key=lambda l:min(q.distance(Point(1759,4375)) for q in _ends(l['l'])));B=min((l for l in LN if l['k']=='brook' and l is not A),key=lambda l:min(q.distance(Point(1775,4362)) for q in _ends(l['l'])))
@@ -66,4 +62,21 @@ def _():                                                  # the two streams meet
 @fix(1254)
 def _():                                                  # two village greens in 小渔村 of the same oval: one becomes a drying ground with nets
     G=sorted((a for a in AR if a['k'] in('green','park','grass','lawn','commons') and a['g'].distance(Point(4222,11750))<110 and 300<a['g'].area<4000),key=lambda a:-a['g'].area);print('  ovals',[(a['k'],round(a['g'].area),[round(v) for v in a['g'].centroid.coords[0]]) for a in G])
+@fix(1270)
+def _():                                                  # one way up the snow mountain, easy to see, with something at every stop; down again by cable car
+    N=('山脊步道','观星步道','滑雪坡小径');old=[r for r in RD if r['c']=='trail' and r.get('n') in N];star=max((r for r in old if r['n']=='观星步道'),key=lambda r:r['l'].length);ski=max((r for r in old if r['n']=='滑雪坡小径'),key=lambda r:r['l'].length)
+    P=Point(11700,2708);gone=[r for r in RD if r['c']=='path' and 800<r['l'].length<1600 and r['l'].distance(Point(11460,2717))<4 and r['l'].distance(P)<9]
+    for r in gone+old+[r for r in RD if r['c']=='trail' and r['l'].length<90 and (r['l'].distance(Point(11629,2640))<3 or r['l'].distance(Point(11815,2657))<3)]: RD.remove(r);_n10['ways over the snow taken away']+=1
+    c=list(star['l'].coords);i=min(range(len(c)),key=lambda i:math.dist(c[i],(11975,2413)));far=c[i:]
+    up=[(11460,2715),(11467,2690),(11479,2664),(11486,2636),(11489,2612),(11500,2594),(11518,2589),(11542,2590),(11570,2574),(11604,2552),(11640,2534),(11668,2512),(11688,2480),(11702,2446),(11716,2416),(11738,2399),(11766,2402),(11790,2424),(11820,2444),(11862,2449),(11906,2440),(11946,2426)]
+    q=LineString(smooth(up,4) if 'smooth' in globals() else up);l=LineString(list(q.coords)+[p for p in far]);rd('path',l,'观星步道',3.4)
+    e=list(ski['l'].coords);j=min(range(len(e)),key=lambda i:math.dist(e[i],(11461,2598)));o=l.interpolate(l.project(Point(11486,2636)));RD.append(dict(ski,l=LineString([(o.x,o.y),((o.x+e[j][0])/2-3,(o.y+e[j][1])/2+4)]+e[j:])));RD[-1]['w']=3.
+    def stop(x,y,rx,ry,a): g=blob(x,y,rx,ry,int(x)%50,24,a,.07);nopt(g);ar('pkwalk',g,pri=3.1);d=l.interpolate(l.project(Point(x,y)));(rd('path',[(d.x,d.y),(x,y)],None,2.6) if g.distance(d)>.4 else 0)
+    stop(11504,2579,9,6,.4);pt('bench',11509,2584,.5);pt('bench',11500,2585,.2);pt('board',11512,2578,.4);poi('eye','瀑布看台',11504,2579,'站在这里，水声大得要靠近耳朵讲话。冬天瀑布外面结一层冰，里面的水还在流。')
+    stop(11742,2388,11,7,0);bl(11747,2382,8,6,.1,'gable','#8a5a3c','chalet','坡顶暖手屋','炉子整天烧着，门口有借雪橇的架子');pt('fire',11736,2389);pt('bench',11732,2387,1.5);pt('bench',11737,2393,.1);pt('sled',11752,2390,.4);pt('sled',11754,2392,.6);poi('hut','坡顶暖手屋',11744,2386,'走上来的人先烤手，再坐雪橇滑回村口，三分钟就到。')
+    stop(11962,2434,12,7,-.3);[pt('stone',11954+i*1.5,2439+(i%2),i,.5-i*.07) for i in range(5)];pt('telescope',11966,2437,.8);pt('bench',11958,2430,-.3);pt('bench',11970,2431,-.2);pt('board',11951,2435,.2);poi('eye','山脊看台',11962,2434,'往南看得到整个雪山村庄，往北是没有人走过的雪原。走到这里的人，会在石堆上加一颗小石头。')
+    # the pond and the fire place are reached from the cable car, not round the whole slope
+    S=Point(11640,2790);r=min((r for r in RD if r['c'] in CAR+('path','ped') and not r.get('tn') and r.get('n')!='观星步道'),key=lambda r:r['l'].distance(Point(11612,2800)));o=r['l'].interpolate(r['l'].project(Point(11612,2800)));print('  to the pond from',r['c'],r.get('n'),round(o.x),round(o.y))
+    rd('path',LineString(smooth([(o.x,o.y),(11634,2785),(11658,2768),(11680,2757),(11712,2758),(11742,2748),(11768,2726),(11796,2708),(11815,2698)],4) if 'smooth' in globals() else [(o.x,o.y),(11658,2768),(11680,2757),(11712,2758),(11742,2748),(11768,2726),(11815,2698)]),'融雪池小路',3.)
+    AR[:]=[a for a in AR if a['k']!='snowbridge'];PT[:]=[p for p in PT if not(p[0] in('round','pine','jpine','birch','shrub','stone') and l.distance(Point(p[1],p[2]))<3)]
 print('sitefix10',dict(_n10))
