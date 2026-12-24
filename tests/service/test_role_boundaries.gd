@@ -43,6 +43,14 @@ func finish(limit=3000):
   if record.cleanup_done:return seen
  return seen
 func run():
+ var washer=preload("res://scripts/gameplay/cafe_dishwashing.gd")
+ var direct={"staff":[{"role":"cleaner","job_kind":"cleanup","job_guest_id":9,"job_step":1,"job_elapsed":.75}],"records":[{"guest_id":9,"plate_owner":"sink","plate_target_id":2}]}
+ var original=direct.duplicate(true)
+ var fixed=washer.for_restore(direct)
+ check(direct==original and fixed.records[0].plate_owner=="dish_queue" and fixed.staff[0].job_kind=="wash","direct pre-ledger restore converts before staff attachment, leaving its source untouched")
+ check(fixed.dishwashing.dishes.size()==1 and is_equal_approx(fixed.dishwashing.dishes[0].elapsed,washer.WASH_SECONDS*.5),"restored wash progress survives in the queue")
+ check(is_same(washer.for_restore(fixed),fixed),"restoring canonical service never re-queues a plate")
+
  game=Fixture.new();root.add_child(game);await process_frame
  game.set_process(false);game.illustration.set_process(false)
  game.model.operating_open=false

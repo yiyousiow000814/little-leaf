@@ -7,6 +7,7 @@ const GUEST_FIELDS=["table_id","chair_id","checkout_register_id"]
 const RECORD_FIELDS=["meal_station_id","meal_pass_id","drink_station_id","plate_target_id","drink_target_id","trash_target_id","dish_sink_id"]
 const STAFF_FIELDS=["station_id","table_face_id"]
 const FLOOR_FIELDS=["trash_target_id"]
+const HOST_FIELDS=["id","kind","x","z","rot"]
 const HOST_KINDS=["table","chair","bench","stove","beverage","sink","register"]
 static func empty()->Dictionary:
  return {"format":FORMAT,"hosts":[],"guests":[],"staff":[],"dishes":[],"floor":[]}
@@ -28,8 +29,14 @@ static func active_staff(service:Dictionary)->Array:
  return result
 static func descriptor(item:Dictionary)->Dictionary:
  var result={}
- for key in ["id","kind","x","z","rot"]:result[key]=item[key]
+ for key in HOST_FIELDS:result[key]=item[key]
  return result
+# The descriptor is already validated. JSON restores integral fields as floats,
+# so compare their numeric values without rounding or mutating the saved data.
+static func same_host(item:Dictionary,prior:Dictionary)->bool:
+ for field in HOST_FIELDS:
+  if item[field]!=prior[field]:return false
+ return true
 static func _map(rows:Array,key:String)->Dictionary:
  var result={}
  for row in rows:
@@ -63,7 +70,7 @@ static func project(state:Dictionary,items:Array,codec)->Dictionary:
  var floor=_map(projected.service.get("floor_tasks",{}).get("messes",[]),"id")
  var actual=_map(items,"id");var hosts={};var used={}
  for host in hold.hosts:
-  if not _shape(host,["id","kind","x","z","rot"]) or not codec._integer(host.id,1,1000000000) or not host.kind is String or codec.workstation_roles.get(host.kind,host.kind) not in HOST_KINDS or not codec._integer(host.x,0,17) or not codec._integer(host.z,0,17) or not codec._integer(host.rot,0,3):return _fail("Invalid held host descriptor")
+  if not _shape(host,HOST_FIELDS) or not codec._integer(host.id,1,1000000000) or not host.kind is String or codec.workstation_roles.get(host.kind,host.kind) not in HOST_KINDS or not codec._integer(host.x,0,17) or not codec._integer(host.z,0,17) or not codec._integer(host.rot,0,3):return _fail("Invalid held host descriptor")
   var id=int(host.id)
   if hosts.has(id) or (actual.has(id) and actual[id].kind!=host.kind):return _fail("Duplicate or incompatible held host")
   hosts[id]=host
@@ -102,7 +109,7 @@ static func project(state:Dictionary,items:Array,codec)->Dictionary:
   if held_staff.has(index):continue
   for field in STAFF_FIELDS:
    var id=int(service.staff[index].get(field,-1))
-   if hosts.has(id) and (not actual.has(id) or descriptor(actual[id])!=hosts[id]):return _fail("Running worker references a held historical host")
+   if hosts.has(id) and (not actual.has(id) or not same_host(actual[id],hosts[id])):return _fail("Running worker references a held historical host")
  var validation_items=[]
  for item in items:validation_items.append(hosts.get(int(item.id),item))
  for id in hosts:
@@ -114,7 +121,7 @@ static func project(state:Dictionary,items:Array,codec)->Dictionary:
    if scope[3].has(int(entry.get(scope[1],-1))):continue
    for field in scope[2]:
     var id=int(entry.get(field,-1))
-    if hosts.has(id) and (not actual.has(id) or descriptor(actual[id])!=hosts[id]):return _fail("Running service references a held historical host")
+    if hosts.has(id) and (not actual.has(id) or not same_host(actual[id],hosts[id])):return _fail("Running service references a held historical host")
  return {"ok":true,"state":projected,"items":validation_items}
 static func detach(state:Dictionary,hold:Dictionary)->Dictionary:
  var result=state.duplicate(true)

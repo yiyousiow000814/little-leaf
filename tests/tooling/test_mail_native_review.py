@@ -1,4 +1,5 @@
 """Fast diagnostic/source guards; synthetic PNG headers are not pixel evidence."""
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -7,6 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from tools.build.project_layout import projected_shells
 from tests.tooling import current_main_review_receipt as current_main_receipt
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -75,15 +77,24 @@ class MailNativeReviewTests(unittest.TestCase):
         # Loading shell successor: only the live presentation changed. Mail claim/render/UI
         # 17/75/149 on run 51306177962; current boot contract rechecked, not a new visual capture.
         current_layout = {
+            # #748 uses an empty candidate before loading either Web authority.
+            # Hosted native 51468377280, Mail 17/75/149. Frozen capture unchanged.
+            "game/scripts/persistence/cafe_web_save.gd": "13c87bf7c21c88672c5c5ccf01661fc5bca1f044a62925181574f1b47a55ccc2",
             "platform/firebase/support_mail_contract.mjs": "3843c99035f4d9b9f8f7bee38c590bbc79af80c51f5d5a5fa67b5e7f6d36c88a",
             "platform/web/little_leaf_vault.js": "2b533c0d3877a232bf6c659e22898f3016163cca24871955a7e1f1ad6233b132",
-            "platform/web/little_leaf_crazygames_shell.html": "5541a8f14bd389a3f109067573d2ffbc6e79826ed1bdcd1acd7d7a4c1f18f8e3",
-            "platform/web/little_leaf_shell.html": "0bf5ff8cc02eb9ce64bb12d7702279c9e5b1c516e640010d061223400b067a6a",
-            "game/scripts/ui/cafe_compact_ui.gd": "667cd20a31d5c37e20a915d2064e65e70f63c9d11cb5c04ab55c62fd86484af7",
+            "platform/web/little_leaf_crazygames_shell.html": "191adf17d46687554355c7e1f97e976cf67c308a2632fb855f8cfd7972ba0c9b",
+            "platform/web/little_leaf_shell.html": "06e88b420bafe00ab9497d4c7739cf9ddd25d77664827a0c8bba073358bfb129",
+            "game/scripts/ui/cafe_compact_ui.gd": "273f53c5fbfea07ed45b24a0a9aeb4766b37e01ca54b6413ce59d17d35abfce5",
             "game/scripts/ui/cafe_support_mail.gd": "ad190cc53268240210dcb881d82b7877889d594470caf3a38d3f16cfd35c4a1a",
             # #697 retired counter removed from grants, preview still gated. Mail UI 149.
             review.FIXTURE: "55ef33fceada9021f33881e046a056c08ab7a66fa8aea252ed2561874ff27da7",
         }
+        # #662 tracks templates above and preserves the exact pre-extraction runtime bytes.
+        self.assertEqual({path: hashlib.sha256(data).hexdigest()
+                          for path, data in projected_shells(ROOT).items()}, {
+            "web/little_leaf_crazygames_shell.html": "5541a8f14bd389a3f109067573d2ffbc6e79826ed1bdcd1acd7d7a4c1f18f8e3",
+            "web/little_leaf_shell.html": "0bf5ff8cc02eb9ce64bb12d7702279c9e5b1c516e640010d061223400b067a6a",
+        })
         original = review.sha
         for path, digest in current_layout.items():
             self.assertEqual(original(ROOT / path), digest, path)

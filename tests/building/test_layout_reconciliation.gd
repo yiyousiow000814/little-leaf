@@ -111,6 +111,15 @@ func run_case(name:String,kind:String):
   check(not resumed.service.has("layout_hold") and resumed.data.version==(15 if kind in ["table","register"] else 17),name+" replacement releases holds and validates the ordinary client contract")
   check_clock_identity(before,{"customers":resumed.customers,"service":resumed.service},name+" resumed")
   publish_for_test(loaded,resumed);check(loaded.save("user://resumed-"+name+".json"),name+" rebound state persists")
+func check_restored_host():
+ var current={"id":8,"kind":"stove","x":4,"z":5,"rot":0}
+ var restored=JSON.parse_string(JSON.stringify(current))
+ check(Hold.same_host(current,restored),"integer and restored JSON hosts match")
+ for field in Hold.HOST_FIELDS:
+  var changed=restored.duplicate()
+  changed[field]="sink" if field=="kind" else changed[field]+1
+  check(not Hold.same_host(current,changed),"changed host field invalidates route "+field)
+
 func run_store_case(name:String,kind:String):
  var m=load_fixture(name);var prior=m.items.duplicate(true);var wallet=m.coins;var next_id=m._next_item_id
  var before={"customers":m.customers.duplicate(true),"service":m.service_snapshot.duplicate(true)}
@@ -134,6 +143,11 @@ func run_store_case(name:String,kind:String):
  if resumed.ok:
   check(not resumed.service.has("layout_hold") and resumed.data.version==17,name+" original work resumes while Storage contract stays explicit")
   check_clock_identity(before,{"customers":resumed.customers,"service":resumed.service},name+" free restored")
+  for index in before.service.staff.size():
+   var owner=before.service.staff[index]
+   if owner.station_id!=target.id:continue
+   var active=resumed.service.staff[index]
+   check(active.destination==owner.destination and active.index==owner.index and active.path==owner.path,name+" exact host restore keeps the valid route")
   publish_for_test(loaded,resumed)
   check(loaded.coins==wallet and loaded._next_item_id==next_id and loaded.storage.items.is_empty(),name+" full store/reload/unpack conserves inventory and coins")
   check(loaded.save("user://stored-resumed-"+name+".json"),name+" resumed stock persists")
@@ -366,6 +380,64 @@ func check_register_turn():
  check(after.pos.is_equal_approx(m.cell_center(2*cell-front)),"turn the cashier onto the opposite face, clear of the payer")
  check(after.job_guest_id==guest.id and after.station_id==register.id and after.job_token==before.job_token and after.job_token==moved.checkout_token and after.job_elapsed==before.job_elapsed,"turn keeps the payment owner, token and work clock")
 
+func check_apply_clearance():
+ var m=Model.new()
+ m.items.assign([{"id":2,"kind":"chair","x":5,"z":4,"rot":0},{"id":3,"kind":"plant","x":4,"z":4,"rot":0},{"id":4,"kind":"stove","x":1,"z":3,"rot":1}])
+ m.built_walls.assign([{"axis":"x","x":2,"z":2,"id":1,"height":"full","material":"sage_panels"}])
+ var host=m.OpeningGeometry.Walls.identity(m.built_walls[0])
+ m.wall_attachments.assign([{"id":1,"kind":"door","wall_ids":[host],"offset":.5,"width":.7}])
+ for changed in [false,true]:
+  if changed:m.items.reverse();m.items[0].rot=3;m.wall_attachments.clear()
+  var space=Reconcile.ApplyGeometry.new(m)
+  for point in [Vector2(5.5,4.5),Vector2(5.1,4.5),Vector2(3.70,4.50),Vector2(3.69,4.5),Vector2(2.5,2.0),Vector2(2.02,2.0),Vector2(0.9,3.4)]:
+   for ignored in [-1,2,3,4,-1]:
+    var included=m.items.filter(func(item):return item.id!=ignored)
+    var exact=m._furniture_body_error(included,[point])=="" and m._opening_body_error(m.built_walls,m.wall_attachments,[point])==""
+    check(space.point_clear(point,ignored)==exact,"bounds, aperture and seat exclusion: "+str([point,ignored]))
+
+func check_draft_staff_route_geometry():
+ # Use the actual naturally generated working-state layout, including its
+ # multi-cell stations, owned boundary and two-sided register.
+ var m=load_fixture("payment")
+ var lookup=Reconcile.ApplyGeometry.new(m)
+ for z in range(-1,20):
+  for x in range(-1,16):
+   var cell=Vector2i(x,z)
+   check(lookup.staff_route_floor(m,cell)==Reconcile._floor(m,cell),"draft route keeps west, ownership and rotated furniture walkability "+str(cell))
+ for worker in m.service_snapshot.staff:
+  check(Reconcile._path_valid(m,worker,lookup)==Reconcile._path_valid(m,worker),"the retained saved worker route has exactly the original verdict")
+ var queue_cells=m._wall_reachable(m.built_walls,m.items,m.owned_parcels)
+ var probe=m.cell_center(m.ENTRY_LANDING)+Vector2(.24,0)
+ check(Reconcile._nearest_floor(m,probe,queue_cells,lookup)==Reconcile._nearest_floor(m,probe,queue_cells),"same first nearest staff cell, without changing tie order")
+ var door_edges=0
+ for wall in m.built_walls:
+  var adjacent=m.WallGeometry.adjacent_cells(wall)
+  if adjacent.size()!=2:continue
+  var a=m.cell_center(adjacent[0]);var b=m.cell_center(adjacent[1])
+  for ends in [[a,b],[b,a],[a+Vector2(.05,-.16),b]]:
+   var expected=m.segment_blocked(ends[0],ends[1])
+   check(lookup.route_segment_blocked(m,ends[0],ends[1])==expected and lookup.route_segment_blocked(m,ends[0],ends[1])==expected,"original wall/opening intersection, both directions and late position")
+   door_edges+=1
+ check(door_edges>0,"the route fixture actually checks signed walls and apertures")
+ # Generate a new ordinary draft. Its index replaces, never revives, the
+ # old transaction's results, even for a cell previously cached as clear.
+ var after=Vector2i(-1,-1)
+ m.begin_decoration_session()
+ var quote=Plan.new()
+ for z in range(1,19):
+  for x in range(1,12):
+   var at=Vector2i(x,z)
+   if not lookup.staff_route_floor(m,at):continue
+   var purchase=quote.prepare(m,"plant",-1,0,at,[],Plan.Context.DECORATE)
+   if purchase.ok and quote.commit(m,purchase):
+    after=at;break
+  if after.x>=0:break
+ check(after.x>=0,"legal actual placement invalidates the old structural query")
+ if after.x>=0:
+  var fresh=Reconcile.ApplyGeometry.new(m)
+  check(not Reconcile._floor(m,after) and not fresh.staff_route_floor(m,after),"next Apply observes current furniture footprint")
+ m.cancel_decoration_session()
+
 func check_prepared_chair_exits():
  var m=load_fixture("table")
  var guests=m.customers.filter(func(guest):return int(guest.chair_id)>0 and int(guest.table_id)>0)
@@ -383,20 +455,21 @@ func warm_static_routes(cafe, label:String):
  var destinations=[origin,Vector2i(-1,0),Vector2i(8,1),Vector2i(4,2),Vector2i(4,1),Vector2i(5,2)]
  for finish in destinations:
   check(cafe._static_service_path(origin,finish)==cafe.model.path_between(origin,finish),label+" keeps ordered route to "+str(finish))
- check(cafe.static_service_trees.has(origin),label+" actually warms a shared predecessor tree")
+ check(cafe.model.walk_table("service").reads>=destinations.size(),label+" queries the shared service graph")
 
 func check_route_reset_after_layout():
  var cafe=Fixture.new();root.add_child(cafe);cafe.set_process(false);cafe.illustration.set_process(false)
  cafe.model.coins=10000
  warm_static_routes(cafe,"pre-rebuild")
+ var old_graph=cafe.model.walk_table("service")
  cafe._rebuild_furniture()
- check(cafe.static_service_trees.is_empty() and cafe.static_service_missed_origins.is_empty(),"explicit furniture rebuild clears both route tables")
+ check(is_same(old_graph,cafe.model.walk_table("service")),"unchanged furniture shares navigation after a visual refresh")
  warm_static_routes(cafe,"post-rebuild")
  cafe._toggle_edit()
  check(cafe.editing and cafe.model.place_wall("x",4,9),"route fixture changes the actual layout")
  cafe._toggle_edit()
  check(not cafe.editing,"route fixture publishes through ordinary Confirm")
- check(cafe.static_service_paths.is_empty() and cafe.static_service_trees.is_empty() and cafe.static_service_missed_origins.is_empty(),"layout publication clears all warm routes before the next query")
+ check(not is_same(old_graph,cafe.model.walk_table("service")),"confirmed wall edit invalidates the service graph")
  warm_static_routes(cafe,"post-Confirm")
  for player in cafe.audio_players.values():player.stop();player.stream=null
  cafe.settings_controls.sfx_player.stop();cafe.settings_controls.sfx_player.stream=null
@@ -442,6 +515,8 @@ func check_seat_approach(game):
 
 func run():
  if not "saveguard" in OS.get_user_data_dir():quit(2);return
+ check_restored_host()
+ check_apply_clearance()
  check_indexed_groups()
  var game=Fixture.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false)
  game.model.first_guest_pending=false;game.model._spawn_walkers(1)
@@ -471,7 +546,7 @@ func run():
    run_case(spec[0],spec[1]);run_store_case(spec[0],spec[1]);run_live_case(game,spec[0],spec[1])
  for name in ["drink_ready","drink_held"]:
   if fixtures.has(name):check_paused_station(game,name,name=="drink_held")
- if fixtures.has("payment"):check_register_turn()
+ if fixtures.has("payment"):check_register_turn();check_draft_staff_route_geometry()
  if fixtures.has("table"):check_prepared_chair_exits()
  unusable_layout();crossed_worker();cancel_and_failure(game);pending_service_capacity(game);await ordinary_layout_contract()
  await check_route_reset_after_layout()

@@ -2,11 +2,15 @@
 
 本页是产品范围、优先级和验收要求的唯一维护入口。设计要求不是完成证明；源码、测试、实际画面／集成、合并、发布应分别记录。只在有对应证据时更新状态。
 
+[英文故事资料](story/README.md) · [人物档案](story/characters/README.md) · [世界与地点](story/world/README.md) · [人物故事](story/side-stories/README.md)
+
 **[暂时冻结 · 2026-12-16](#scope-freeze)**　当前 0.1.11，先看[新人物与魔法托盘](#freeze-proof)。[单人执行规则](#freeze-work) · [十个方向](#life-ten) · [逐版清单](#solo-checklist)。[主线核对与剩余工作](#audit-011-current) · 后续例子不增加当前交付范围。　[开局多族群](#opening-cast)
 
 [十一领域验收](#area-review) · [持续新增人物与登场顺序](#resident-cycle) · [图鉴](#content-atlas) · [开发进度与证据](#freeze-proof) · [无缝进场](#seamless-entry) · [进场逐版分配](#entry-steps) · [到店与脏桌](#arrival-policy) · [世界美术八领域](#world-art) · [逐版街景](#world-steps)
 
 **0.1.11 清扫与接水动作**　[#736](https://github.com/yiyousiow000814/little-leaf/pull/736) · [#535](https://github.com/yiyousiow000814/little-leaf/issues/535) · [#538](https://github.com/yiyousiow000814/little-leaf/issues/538)　扫帚扫到垃圾消失时再收起。开局洗碗工在原工位靠水龙头一侧待命，露出空杯和注水过程。桌面与网页已复查，合并状态见链接，未发布。
+
+**0.1.11 运行逻辑与验证**　[#747](https://github.com/yiyousiow000814/little-leaf/pull/747) · [#748](https://github.com/yiyousiow000814/little-leaf/pull/748)　整合几何、工位、进场和旧档回归检查，统一寻路、开店初始化和网页模板。合并状态见链接，未发布。渲染覆盖和多人实测仍见 [#653](https://github.com/yiyousiow000814/little-leaf/issues/653) 和 [#528](https://github.com/yiyousiow000814/little-leaf/issues/528)。
 
 **0.1.11 专属工位与直接清扫**　[#719](https://github.com/yiyousiow000814/little-leaf/pull/719) · [#691](https://github.com/yiyousiow000814/little-leaf/issues/691)　炉灶前、洗碗台前和 Daybook 后各留一格，供对应员工工作。即使无人值守，其他人也不得借道，家具不能占位。普通通道保留人物互穿。多人靠近同一个非专属工作位置时允许暂时重叠，不新增自动避让。清洁工原地清扫，取消垃圾桶及其购买、赠送和美术资源。专属工位已合并。脏桌提示和清桌后接单分别见 [#666](https://github.com/yiyousiow000814/little-leaf/issues/666) 和 [#667](https://github.com/yiyousiow000814/little-leaf/issues/667)，双端营业实录见 [#693](https://github.com/yiyousiow000814/little-leaf/issues/693) 的验收范围。
 
@@ -364,6 +368,8 @@
 **单人制作顺序。** 先用同一镜头、同一扇门、座椅和杯盘对比三个轮廓。再分别完成无尾人类和尖耳精灵的头部、发型与起步服装适配。最后放回同一间店，互换顾客和员工，正常速度走完进店、点餐、坐下、吃饭、结账、离店以及服务员的 Blink 送水。分步制作，三类共同验收。其余族群、完整衣橱与专属剧情另行推进。新体型暂未达标时，先改姿态和衣服，不能退回只有动物的开局。
 
 **单人开发节奏提案。** 多族群开局完成后，每个大版本都留一个独立的人物更新机会。一次只交付一位能被记住的新人，同时选一位老朋友补一个后续反应。一个人的首次登场、回访、共同故事可以分三次发。优先沿用已有体型、服装件和座位。新族群先做一位代表，在同一把椅子上通过动作验证后再扩。玩法修复版无需凑人数。角色档案增加不提高同屏人数上限，不挤掉已约好的访客。
+
+<a id="resident-arrivals"></a>
 
 ### 登场顺序与回访
 
@@ -2575,6 +2581,8 @@ Little Leaf 实现依据为 dd48fd9 源码中的 cafe_model、cafe_checkout、ca
 - **从开业玩到现在。** 第一次见安禾只看见他摸表。之后在另一次相遇看到他停步。若后续故事尚未制作好，这个动作独立成立。更新后在下一次自然相遇接上，不要求重开新档。
 - **很晚才开始玩。** 即使最新版已能直接坐车，玩家仍可先去旅行。回店后第一次见安禾，他可以拿出过去的照片。旧照片说明小镇发生过的事，日记只写「今天第一次听他说起」，不能写玩家亲历过往。
 - **回来时已跨过多个版本。** 先恢复旧店、人物与订单。每条故事只找下一次合理机会。先让玩家自己营业，不在登录时连放多段剧情。错过一场雨、一个节庆或一段限时演出，可以在平常营业时听见同一段关键故事。
+
+<a id="story-acceptance"></a>
 
 ### 制作和验收 · 每条重要线索留一张记录
 

@@ -49,7 +49,7 @@ def wrap(text, name, slot):
     return text[:header.start()]+wrapper+text[header.end():]
 
 DEEP = {
-    "main": "_staff_idle_cell _idle_scoped_static_path _build_static_service_path _staff_route _assign_service_job _service_destination _update_ui",
+    "main": "_staff_idle_cell _static_service_path _staff_route _assign_service_job _service_destination _update_ui",
     "core/cafe_model": "path_between path_tree_from",
     "rendering/illustrated_cafe": "_process _draw_staff_ground_rings _finish_native_objects paint_native_object _meal",
     "rendering/cafe_shape_2d": "_draw configure",
@@ -58,23 +58,17 @@ DEEP = {
 
 
 def idle_events(text):
-    # Measure the exhaustive fallback only. Never override the stock guard.
-    start = text.index("\n\tfor z in range(model.depth):", text.index("var exact_idle_model:"))
-    end = text.index("\n\treturn best", start)
-    scan = text[start:end]
-    if scan.count("var route=_idle_scoped_static_path") != 1:
-        raise ValueError("Unexpected idle loop")
-    marker = "if model.active_routes!=null:" if "if model.active_routes!=null:" in scan else "var route=_idle_scoped_static_path"
-    scan = scan.replace(marker, "probe_scans+=1\n\t\t\t"+marker,1)
-    return text[:start]+"""
+    """Record actual idle calls, including direct queries and early returns."""
+    call = "\tvar scope_result = _traced__staff_idle_cell(index, claimed, allow_home, frame_claims)"
+    if text.count(call) != 1:
+        raise ValueError("Unexpected idle wrapper")
+    return text.replace(call, """
 	var probe_start=Time.get_ticks_usec()
-	var probe_paths=static_service_paths.size()
-	var probe_scans=0
-""" + scan + """
-	idle_events.append([index,staff.role,staff.job_kind,str(from),str(best),probe_scans,
-		static_service_trees.size(),probe_paths,static_service_paths.size(),
-		Time.get_ticks_usec()-probe_start,str(staff.pos),str(staff.destination),allow_home,exact_idle_model])
-""" + text[end:] + "\nvar idle_events=[]\n"
+	var probe_staff=staff_states[index]
+""" + call + """
+	idle_events.append([index,probe_staff.role,probe_staff.job_kind,str(probe_staff.pos),
+		str(scope_result),Time.get_ticks_usec()-probe_start,allow_home,model.active_routes!=null])
+""") + "\nvar idle_events=[]\n"
 
 
 def prepare(source, output, deep=False):

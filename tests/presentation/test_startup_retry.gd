@@ -3,7 +3,7 @@ const WebSave=preload("res://scripts/persistence/cafe_web_save.gd")
 const Model=preload("res://scripts/core/cafe_model.gd")
 class FakeGame extends Node:
  const Model=preload("res://scripts/core/cafe_model.gd")
- var model=Model.new()
+ var model=Model.new(Model.InitialLayout.EMPTY)
  var fresh_start=false
  var startup_save_source=""
  var startup_notice=""
@@ -34,7 +34,7 @@ func check_idle_home_recovery():
  check(expected.map(func(home):return home.cell)==[Vector2i(8,2),Vector2i(3,1),Vector2i(10,2),Vector2i(7,4)],"all four homes use reachable fixture cells before recovery")
  check(cafe.idle_home_revision==revision and cafe.idle_home_count==count,"idle-home cache is warm before equal-revision replacement")
  for attempt in 2:
-  var replacement=Model.new()
+  var replacement=Model.new(Model.InitialLayout.EMPTY)
   check(replacement.load_save("res://tests/fixtures/startup-retry-v15.json"),"repeated recovery candidate validates")
   check(replacement.revision==revision and replacement.service_snapshot.staff.size()==count,"replacement matches cached revision and roster count")
   var old_node=cafe.staff_states[0].node
@@ -73,6 +73,7 @@ func run():
  var payload=FileAccess.get_file_as_string("res://tests/fixtures/startup-retry-v15.json")
  var bad=JSON.parse_string(payload);bad.items[0].x=9999
  var old=game.model
+ check(old.revision==0 and old.items.is_empty(),"startup checks the saved profile before constructing a layout")
  check(not controller._accept_boot({"ok":true,"source":"authority","profileId":"synthetic","revision":1,"payload":JSON.stringify(bad)}),"native validator rejects invalid layout")
  check(game.model==old and game.model.coins==1200,"failed candidate cannot replace placeholder model")
  check(not controller.ready and game.save_writes_suppressed and game.save_recovery_blocked,"failed candidate cannot enable writes")

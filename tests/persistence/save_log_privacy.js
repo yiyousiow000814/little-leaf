@@ -1,4 +1,5 @@
 'use strict';
+const {renderShell} = require('../tooling/source_paths.js');
 // No browser, storage or network. Exercise the real logger with hostile inputs.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -44,7 +45,7 @@ function load(options = {}) {
   const startMarker = '/* Session-only save diagnostics. No storage, payloads, raw errors or telemetry. */';
   const endMarker = '/* Little Leaf authoritative Web storage. Never mounts or writes Godot IDBFS. */';
   for (const shell of ['little_leaf_shell.html', 'little_leaf_crazygames_shell.html']) {
-    const embedded = fs.readFileSync(path.join(root, 'platform/web', shell), 'utf8');
+    const embedded = renderShell(path.join(root, 'platform/web', shell));
     const start = embedded.indexOf(startMarker), end = embedded.indexOf(endMarker, start);
     check(start >= 0 && end > start && embedded.slice(start, end).trim() === source.trim(), shell + ' embeds the exact standalone diagnostic source bytes');
   }

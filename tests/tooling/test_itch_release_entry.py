@@ -3,13 +3,14 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from build.project_layout import render_shell
 from build.build_web import ROOT
 from build.build_itch_trusted_preview import wrapper_html, STABLE_ORIGIN, STABLE_PATH
 
 
 class ItchReleaseEntryTests(unittest.TestCase):
     def setUp(self):
-        self.shell = (ROOT / 'platform/web/little_leaf_shell.html').read_text(encoding='utf-8').replace('$GODOT_URL', 'index.js')
+        self.shell = render_shell(ROOT / 'platform/web/little_leaf_shell.html').decode('utf-8').replace('$GODOT_URL', 'index.js')
         self.origin = STABLE_ORIGIN + STABLE_PATH.rstrip('/')
 
     def test_generated_wrapper_boundaries(self):

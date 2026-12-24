@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 from build import build_crazygames as cg
 from build import bound_web_gl_handles as handles
-from build.project_layout import source_path
+from build.project_layout import projected_shells, render_shell, source_path
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -104,12 +104,51 @@ class CrazyGamesVariantTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.project = self.root / "project"
         shutil.copytree(REPO / "platform/web", self.project / "web")
+        self.raw = {name: source_path(REPO, name).read_bytes() for name in
+                    ('web/little_leaf_crazygames.js', 'web/little_leaf_crazygames_shell.html')}
+        for name, content in projected_shells(REPO).items():
+            (self.project / name).write_bytes(content)
         self.before = {p.relative_to(self.project).as_posix(): p.read_bytes()
                        for p in self.project.rglob("*") if p.is_file()}
 
     def files(self):
         return {p.relative_to(self.project).as_posix(): p.read_bytes()
                 for p in self.project.rglob("*") if p.is_file()}
+
+    def test_templates_embed_exact_ordered_sources_and_reject_unsafe_inputs(self):
+        for name, staged in projected_shells(REPO).items():
+            source = source_path(REPO, name)
+            template = source.read_bytes()
+            self.assertNotIn(b'/* @inline ', staged)
+            expected = ['inbox', 'save_log', 'vault',
+                        'crazygames' if 'crazygames' in name else 'preferences']
+            start = 0
+            for module in expected:
+                data = source.with_name('little_leaf_' + module + '.js').read_bytes().strip()
+                self.assertNotIn(data, template)
+                self.assertEqual(staged.count(data), 1)
+                start = staged.index(data, start) + len(data)
+
+            path = self.project / name
+            first = b'/* @inline little_leaf_inbox.js */'
+            for broken in [template.replace(first, b''), template + first,
+                           template.replace(first, b'/* @inline ../untracked.js */'),
+                           template.replace(first, b'/* @inline little_leaf_vault.js */')]:
+                path.write_bytes(broken)
+                with self.assertRaises(ValueError):
+                    render_shell(path)
+            path.write_bytes(template)
+            module = path.with_name('little_leaf_vault.js')
+            original = module.read_bytes()
+            try:
+                for broken in [b' ', b'</sCript>', b'/* @inline little_leaf_preferences.js */']:
+                    module.write_bytes(broken)
+                    with self.assertRaises(ValueError):
+                        render_shell(path)
+                module.write_bytes(original + b'/* changed canonical module */')
+                self.assertIn(b'/* changed canonical module */', render_shell(path))
+            finally:
+                module.write_bytes(original)
 
     def test_default_is_byte_identical_and_records_production_keys(self):
         variant = cg.prepare_variant(self.project)
@@ -131,7 +170,7 @@ class CrazyGamesVariantTests(unittest.TestCase):
                 expected = expected.replace(cg.TITLE_MARKER, "<title>$GODOT_PROJECT_NAME" + cg.PREVIEW_TITLE_SUFFIX)
                 expected = expected.replace(cg.LOADING_MARKER, "\t\t\t\t" + cg.PREVIEW_NOTICE + "\n" + cg.LOADING_MARKER)
             self.assertEqual((self.project / name).read_text(encoding="utf-8"), expected)
-            self.assertEqual(source_path(REPO, name).read_bytes(), self.before[name], "source never transformed")
+            self.assertEqual(source_path(REPO, name).read_bytes(), self.raw[name], "source never transformed")
             self.assertEqual(variant["transformed_inputs"][name], {
                 "source_sha256": hashlib.sha256(self.before[name]).hexdigest(),
                 "staged_sha256": cg.sha256(self.project / name)})

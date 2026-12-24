@@ -34,7 +34,7 @@ STORAGE_TEST = "tests/presentation/test_storage_ui.gd"
 # EXT08, head fe93f3ff. Headless 390x844 and 844x390 extension regression.
 # Preserve PR349's exact historical test bytes separately from current QA.
 TOOLBAR_TEST = "tests/presentation/test_toolbar_help.gd"
-CURRENT_TOOLBAR_TEST_SHA = "1a59fc48d3450ab114fe01fa2c0d78a46aafe4f1b9d96b0357b19aa8d1ff66cd"
+CURRENT_TOOLBAR_TEST_SHA = "6f6acf0967dfe6391ea0cb5ca15bcbf0ab37571ccd39f623ca7c03f727650928"
 CURRENT_STORAGE_TEST_SHA = "9da7131315837ab351e0ae26b548131e452b20e5228f6c22c69a7e42bc069072"
 # PR410 current headless Storage/Parking, Intro and live layout checks passed
 # in run 47326422583 (jobs 145018834318, 145018834447 and 145018834451).
@@ -253,7 +253,7 @@ class StorageNativeReviewTests(unittest.TestCase):
                 expected = current_main_receipt.CURRENT_MAIN_SHA256
             if name == "tests/presentation/test_intro_lifecycle_headless.gd":
                 self.assertEqual(captured_sha, "1dd53cc071c75f442077c9db626f5298d186f8db3a10d73d5bac4d51ca867693")
-                expected = "6761cfa5af81066787333038e8cb37a97bf583eb778bdab82ddc15692761b1f7"
+                expected = "b9e3f3d51804a0f315f629dd58f1b8dd922d5b6843075cd77612515956afea69"
             if name == "game/data/prebaked_atlas_manifest.json":
                 self.assertEqual(captured_sha, "81724088c204877ce1f31d2620f8cd9db27aabffca12f2bc3d74d813c526b283")
                 expected = CURRENT_ATLAS_MANIFEST_SHA
@@ -272,7 +272,7 @@ class StorageNativeReviewTests(unittest.TestCase):
         expected["game/scripts/ui/cafe_hud.gd"] = CURRENT_HUD_SHA
         expected["game/scripts/main.gd"] = current_main_receipt.CURRENT_MAIN_SHA256
         intro = "tests/presentation/test_intro_lifecycle_headless.gd"
-        expected[intro] = "6761cfa5af81066787333038e8cb37a97bf583eb778bdab82ddc15692761b1f7"
+        expected[intro] = "b9e3f3d51804a0f315f629dd58f1b8dd922d5b6843075cd77612515956afea69"
         sfx = "tests/audio/test_feedback_sfx.gd"
         expected[sfx] = CURRENT_FEEDBACK_SFX_SHA
         expected["game/data/prebaked_atlas_manifest.json"] = CURRENT_ATLAS_MANIFEST_SHA
@@ -298,7 +298,7 @@ class StorageNativeReviewTests(unittest.TestCase):
             with self.assertRaisesRegex(AssertionError, re.escape(intro)):
                 self.check_current_postimages()
 
-            expected[intro] = "6761cfa5af81066787333038e8cb37a97bf583eb778bdab82ddc15692761b1f7"
+            expected[intro] = "b9e3f3d51804a0f315f629dd58f1b8dd922d5b6843075cd77612515956afea69"
             expected[sfx] = review.REVIEWED_POSTIMAGES[sfx]
             with self.assertRaisesRegex(AssertionError, re.escape(sfx)):
                 self.check_current_postimages()
@@ -309,7 +309,7 @@ class StorageNativeReviewTests(unittest.TestCase):
             "game/scripts/main.gd": current_main_receipt.CURRENT_MAIN_SHA256,
             "tests/audio/test_feedback_sfx.gd": CURRENT_FEEDBACK_SFX_SHA,
             "tests/presentation/test_intro_lifecycle_headless.gd":
-                "6761cfa5af81066787333038e8cb37a97bf583eb778bdab82ddc15692761b1f7",
+                "b9e3f3d51804a0f315f629dd58f1b8dd922d5b6843075cd77612515956afea69",
         }
 
         def captured_digest(path):

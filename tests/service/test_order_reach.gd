@@ -23,7 +23,7 @@ func check_json_guest_keeps_live_order_index():
  # derived query indexes validated IDs as integers. Keep identity testing too.
  guest.id=JSON.parse_string('{"id":201}').id
  check(typeof(guest.id)==TYPE_FLOAT,"fixture uses the JSON-decoded diner ID type")
- g.model.routing_enabled=true;g.model.begin_routing()
+ g.model.begin_routing()
  g._sweep=g.StaffSweep.new();g._prepare_work_plans()
  var first:Dictionary=g._order_geometry()
  check(not first.is_empty() and is_same(first,g._order_geometry()),"unchanged JSON diner reuses the existing order seat index")

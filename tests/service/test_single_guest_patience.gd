@@ -36,7 +36,7 @@ func item(kind:String)->Dictionary:
   if entry.kind==kind:return entry
  return {}
 func valid(snapshot:Dictionary)->Dictionary:
- var runtime={"customers":game.model.customers,"service":snapshot,"next_customer_id":game.model._next_customer_id,"arrival_elapsed":game.model._arrival_elapsed,"walking_customer_id":game.model._walking_customer_id,"next_checkout_ticket":game.model.next_checkout_ticket,"checkout_format":game.SaveContract.CHECKOUT_FORMAT,"layout_motion_format":game.SaveContract.LAYOUT_MOTION_FORMAT}
+ var runtime={"customers":game.model.customers,"service":snapshot,"next_customer_id":game.model._next_customer_id,"arrival_elapsed":game.model._arrival_elapsed,"walking_customer_id":-1,"next_checkout_ticket":game.model.next_checkout_ticket,"checkout_format":game.SaveContract.CHECKOUT_FORMAT,"layout_motion_format":game.SaveContract.LAYOUT_MOTION_FORMAT}
  return Codec.new().validate(Codec.new().encode(runtime),game.model.items,game.model.cooks,game.model.PHASES,game.model.SAVE_VERSION,game.model.staff_roster(),game.model.duty_counts)
 func json_state(value):return JSON.parse_string(JSON.stringify(Codec.new().encode(value),"",true,true))
 func save_payload(path:String)->Dictionary:
@@ -70,7 +70,7 @@ func place_worker_at_target(staff:Dictionary,target:Dictionary):
 func cooking(r:Dictionary,remaining:float):
  var guest=r.guest;guest.phase="cooking";guest.elapsed=0.0;guest.duration=game.model.PHASE_SECONDS.cooking;r.order_done=true
  var chef=worker("chef");game._assign_service_job(chef,game.staff_states.find(chef));chef.job_step=1
- chef.job_elapsed=Model.cooking_seconds(Model.stove_speed_multiplier(item("stove")))-remaining
+ chef.job_elapsed=Model.BASE_COOK_SECONDS-remaining
  place_worker_at_target(chef,item("stove"))
  return chef
 func held_ready(r:Dictionary)->Dictionary:

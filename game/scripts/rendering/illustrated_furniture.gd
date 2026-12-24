@@ -61,7 +61,7 @@ func try_draw_static(artist: Node2D,part: String,p: Vector2,rotation=0) -> bool:
 	_cached_part(artist,part,p,rotation)
 	return true
 
-# Native tests can inspect this exact sequence without baking or a live model.
+# Cached layers, direct painting and faded previews share this depth order.
 static func part_sequence(kind: String,rotation: int) -> Array:
 	var r := posmod(rotation,4)
 	match kind:
@@ -92,7 +92,6 @@ func draw_item(artist: Node2D,kind: String,p: Vector2,rotation: int,id=0):
 	prepare_cache(artist)
 	var cached=_can_cache(artist,p)
 	var retained=use_retained_station_parts and artist.has_method("retain_native_local_object") and artist.use_native_object_nodes and artist.canvas_stream.active
-	if not cached and not retained:return _draw_item_legacy(artist,kind,p,rotation,id)
 	a=artist;origin=p;turn=posmod(rotation,4)
 	for part in sequence:
 		if part=="heat":
@@ -106,7 +105,6 @@ func draw_item(artist: Node2D,kind: String,p: Vector2,rotation: int,id=0):
 				var placement=artist._art_transform.translated_local(p)
 				if not artist.retain_native_local_object(paint,["station-part",part,turn,cached],placement):_paint_retained_part_at(artist,part,p,turn,cached)
 			else:_paint_retained_part_at(artist,part,p,turn,cached)
-			if part=="stove_pan" and artist.has_method("_stove_food"):artist._stove_food(id,turn)
 	return true
 
 # Every atlas cell is rendered from these original procedural helpers. Keep
@@ -123,7 +121,16 @@ func draw_static_part(artist: Node2D,part: String,p: Vector2,rotation: int):
 		"beverage_accessories": beverage_accessories()
 		"bench_seat": _draw_bench_part_legacy(artist,p,turn,false)
 		"bench_back": _draw_bench_part_legacy(artist,p,turn,true)
-		"sink","divider": _draw_item_legacy(artist,part,p,turn,0)
+		"sink":
+			cabinet(CABINET_TILE_SPAN,CABINET_TILE_SPAN,29,"bac4aa","99ad98","cbd7be")
+			# Recessed floor, side walls and front lip, all on the same sink.
+			_sink_cavity()
+			_sink_faucet()
+		"divider":
+			for x in [-.35,.35]:box(x,0,.12,.30,0,3,"b7a978","a5986a","a99d72")
+			box(0,0,.91,.12,3,57,"e5dbb6","aabb93","9cac87","a3b48c")
+			if front_visible():
+				for x in [-.26,0,.26]:edge(point(x,.065,9),point(x,.065,50),"c2caa3",1)
 		"table_body": pass # Reserved atlas slot. All oak views use the HD frame.
 		"chair_seat": artist._atlas_chair(p,turn,false)
 		"chair_back": artist._atlas_chair(p,turn,true)
@@ -338,10 +345,6 @@ func stove_pan():
 	a.ellipse(c+Vector2(0,-7),Vector2(6.8*PAN_WIDTH,2.8*PAN_DEPTH),"718c77")
 	if handle_in_front:_stove_pan_handle()
 
-func draw_stove_food(artist:Node2D,p:Vector2,rotation:int,remaining:float):
-	kitchen_height=true;a=artist;origin=p;turn=posmod(rotation,4)
-	CookingFood.draw_rest_food(artist,point(0,0,34)+Vector2(0,-7),remaining,-1.0 if turn in [2,3] else 1.0)
-
 # Two soft curling ribbon meshes: transparent edges and dissolving tips.
 # Furniture owns exactly two immutable meshes, released with its artist.
 const STEAM_PATHS=[
@@ -488,10 +491,6 @@ func _sink_cavity():
 		drain.append(point(center.x+cos(angle)*.035,center.y+sin(angle)*.032,KitchenGeometry.SINK_BOTTOM_HEIGHT+.18))
 	_sink_clip(drain,opening,"547c70")
 
-func draw_sink_foreground(artist:Node2D,p:Vector2,rotation:int):
-	draw_sink_front_rim(artist,p,rotation)
-	draw_sink_front_tap(artist,p,rotation)
-
 func draw_sink_front_rim(artist:Node2D,p:Vector2,rotation:int):
 	kitchen_height=true;a=artist;origin=p;turn=posmod(rotation,4)
 	var center=KitchenGeometry.SINK_BASIN_CENTER
@@ -515,43 +514,6 @@ func draw_sink_front_tap(artist:Node2D,p:Vector2,rotation:int):
 	# The rear-mounted stem changes depth with rotation. Its spout now clears
 	# the entire six-dish stack in projection, without an always-front trick.
 	if KitchenGeometry.sink_tap_in_front(turn):_sink_faucet()
-
-func _draw_item_legacy(artist: Node2D,kind: String,p: Vector2,rotation: int,_id=0):
-	kitchen_height=kind in ["stove","beverage","sink"]
-	a=artist;origin=p;turn=posmod(rotation,4)
-	match kind:
-		"stove":
-			_stove_base()
-			if a.has_method("_stove_heat"):a._stove_heat(_id,turn)
-			# Local plate (-.20,.30) is behind the raised pan in these views.
-			# Match sub-object depth, rather than painting every dish last.
-			if turn in [0,1] and a.has_method("_station_payloads"):a._station_payloads(_id,"stove",turn)
-			draw_stove_vessel(artist,p,turn,_id)
-			if turn in [2,3] and a.has_method("_station_payloads"):a._station_payloads(_id,"stove",turn)
-			_stove_controls()
-		"beverage":
-			_beverage_base()
-			if not beverage_accessories_in_front(turn):beverage_accessories()
-			if not front_visible() and a.has_method("_station_payloads"):a._station_payloads(_id,"beverage",turn)
-			espresso()
-			if front_visible() and a.has_method("_station_payloads"):a._station_payloads(_id,"beverage",turn)
-			if beverage_accessories_in_front(turn):beverage_accessories()
-		"sink":
-			cabinet(CABINET_TILE_SPAN,CABINET_TILE_SPAN,29,"bac4aa","99ad98","cbd7be")
-			# Recessed floor, side walls and front lip, all on the same sink.
-			_sink_cavity()
-			_sink_faucet()
-		"bench":
-			if turn in [1,2]:draw_bench_part(a,origin,turn,true)
-			draw_bench_part(a,origin,turn,false)
-			if turn in [0,3]:draw_bench_part(a,origin,turn,true)
-		"divider":
-			for x in [-.35,.35]:box(x,0,.12,.30,0,3,"b7a978","a5986a","a99d72")
-			box(0,0,.91,.12,3,57,"e5dbb6","aabb93","9cac87","a3b48c")
-			if front_visible():
-				for x in [-.26,0,.26]:edge(point(x,.065,9),point(x,.065,50),"c2caa3",1)
-		_:return false
-	return true
 
 func draw_bench_part(artist:Node2D,p:Vector2,rotation:int,back_only:bool):
 	prepare_cache(artist)

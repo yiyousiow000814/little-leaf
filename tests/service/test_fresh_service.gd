@@ -138,14 +138,14 @@ func completion_clock():
   guest.phase="cooking";guest.elapsed=0.0;guest.duration=standalone.PHASE_SECONDS.cooking
  standalone._arrival_elapsed=0.0;standalone.tick(.1)
  check(standalone.customers[0].phase=="cooking" and is_equal_approx(standalone.customers[0].elapsed,.1) and is_zero_approx(standalone.customers[1].elapsed),"standalone model keeps its timed recipe and capacity contract")
- check(game.Model.cooking_seconds()==45.0 and game.MEAL_DEPARTURE_SECONDS==120.0,"recipe and abandonment durations stay unchanged")
+ check(game.Model.BASE_COOK_SECONDS==45.0 and game.MEAL_DEPARTURE_SECONDS==120.0,"recipe and abandonment durations stay unchanged")
  await release_game(game)
 func eating_clock(game):
  var guest=game.model.customers[0]
  var identity=guest_identity(guest)
  var wallet=[game.model.coins+game.model.total_wages_paid,game.model.served,game.model.total_earned]
  check(guest.phase=="eating" and is_zero_approx(guest.elapsed) and guest.duration==25.0,"actual beverage completion starts the approved 25-second eating phase")
- check(game.Model.cooking_seconds()==45.0 and game.Model.PHASE_SECONDS.drinking==3.0,"eating adjustment preserves cooking and drinking durations")
+ check(game.Model.BASE_COOK_SECONDS==45.0 and game.Model.PHASE_SECONDS.drinking==3.0,"eating adjustment preserves cooking and drinking durations")
  for step in range(60):
   game.model._arrival_elapsed=0.0;game._tick_live_service(.1)
  check(guest.phase=="eating" and is_equal_approx(guest.elapsed,6.0),"six real service seconds no longer finish eating")

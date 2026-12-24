@@ -5,6 +5,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from build.project_layout import render_shell
 from build.build_firebase import auth_verification_html
 from build.build_itch_trusted_preview import wrapper_html
 from build.build_web import ROOT
@@ -30,7 +31,7 @@ class EntryPresentationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             folder=Path(temporary)
             origin='https://little-leaf-41e5d--itch-embed-test-0b0pnaf7.web.app'
-            shell=(ROOT/'platform/web/little_leaf_shell.html').read_text(encoding='utf-8').replace('$GODOT_URL','index.js')
+            shell=render_shell(ROOT/'platform/web/little_leaf_shell.html').decode('utf-8').replace('$GODOT_URL','index.js')
             config=json.loads((ROOT/'platform/firebase/public-config.json').read_text())
             auth=folder/'auth.html';auth.write_text(auth_verification_html(shell,config,origin),encoding='utf-8')
             manifest=folder/'manifest.json';manifest.write_text(json.dumps({'runtime_origin':origin}))

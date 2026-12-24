@@ -1,11 +1,10 @@
 extends RefCounted
-## Strict scalar codec for the isolated unified-building candidate. Import only
-## consumes the existing reader's validated legacy snapshot without editing it,
-## granting value or creating missing edges. The separate backup helper preserves
-## exact original bytes before a native migration save may replace its target.
+## All supported building formats become one installed grid before publication.
+## Preserve original receipts, edge identity and the native recovery copy.
 const Walls=preload("res://scripts/gameplay/cafe_walls.gd")
 const Openings=preload("res://scripts/gameplay/cafe_wall_openings.gd")
 const WallSupportValidation=preload("res://scripts/gameplay/cafe_wall_support_validation.gd")
+const ShellSegments=preload("res://scripts/gameplay/cafe_shell_segments.gd")
 const LegacyEdges=preload("res://scripts/gameplay/cafe_building_edges.gd")
 const Runtime=preload("res://scripts/persistence/cafe_runtime_codec.gd")
 const Contract=preload("res://scripts/persistence/cafe_save_contract.gd")
@@ -95,6 +94,125 @@ static func read_openings(data:Dictionary,walls:Array)->Dictionary:
 	if not codec._integer(data.get("next_attachment_id"),highest+1,1000000001):return bad
 	var error=WallSupportValidation.error(walls,attachments)
 	if error!="":return {"ok":false,"error":error}
+	return {"ok":true,"attachments":attachments,"next_attachment_id":int(data.next_attachment_id)}
+
+# Old shell roots and segment ledgers exist only while decoding a validated
+# import. Keep the original walls for support checks until projection succeeds.
+static func decode_walls(data:Dictionary,max_width:int,max_depth:int,owned:Callable,floor_styles:Array)->Dictionary:
+	if data.has("building_format") and not Runtime.new()._integer(data.get("wall_format"),PREVIOUS_WALL_FORMAT,WALL_FORMAT):
+		return {"ok":false,"error":"Invalid unified building format marker"}
+	if is_grid_format(int(data.get("wall_format",0))):
+		return read_walls(data,max_width,max_depth,owned,floor_styles)
+	var codec=Runtime.new()
+	var walls:Array[Dictionary]=[]
+	var fail_result:Dictionary={"ok":false,"error":"Invalid saved wall or finish data"}
+	if int(data.version)>=4 and (not data.has("wall_format") or not data.has("built_walls") or not data.has("floor_style") or not data.has("shell_material")):return fail_result
+	if data.has("wall_format") and (not codec._integer(data.wall_format,1,2)):return fail_result
+	if int(data.get("wall_format",1))==2 and int(data.version) not in [Contract.VERSION,Contract.LAYOUT_HOLD_VERSION,Contract.STORAGE_VERSION]:return fail_result
+	if data.has("built_walls") and (not data.built_walls is Array or data.built_walls.size()>(262 if int(data.version)<6 else max_width*(max_depth+1)+(max_width+1)*max_depth)):return fail_result
+	if data.has("built_walls") and not data.has("wall_format"):return fail_result
+	var keys:Dictionary={};var wall_ids={};var highest_wall_id=0
+	for raw in data.get("built_walls",[]):
+		if not Walls.valid_shape(raw,max_width,max_depth):return fail_result
+		var wall:=Walls.make(str(raw.axis),int(raw.x),int(raw.z),str(raw.height),str(raw.material))
+		var sides=Walls.adjacent_cells(wall)
+		var shell_key=ShellSegments.edge_key(wall)
+		var saved_segments=data.get("shell_segment_products",{})
+		if not saved_segments is Dictionary:return fail_result
+		var saved_segment=saved_segments.get(shell_key,{})
+		if not saved_segment is Dictionary:return fail_result
+		var removed=saved_segment.get("removed",false)
+		var edge_error="" if (owned.call(sides[0]) or owned.call(sides[1])) and (shell_key=="" or removed) else "Invalid wall edge"
+		# Preserve historical doorway overlays and player walls on the former
+		# starter gap. The latter replace, rather than overlap, the default edge.
+		var legacy_overlay=(wall.axis=="z" and int(wall.x)==0 and int(wall.z)==5) or Footprint.is_extension_wall(wall)
+		if (edge_error!="" and not legacy_overlay) or keys.has(Walls.key_of(wall)):return fail_result
+		var id=int(raw.get("id",walls.size()+1))
+		if int(data.version)>=5 and not codec._integer(raw.get("id"),1,1000000000):return fail_result
+		if wall_ids.has(id):return fail_result
+		wall["id"]=id
+		for field in ["paid_cost","refund_credit","origin_shell"]:
+			if raw.has(field):wall[field]=raw[field]
+		wall_ids[id]=true;highest_wall_id=maxi(highest_wall_id,id)
+		keys[Walls.key_of(wall)]=true;walls.append(wall)
+	var saved_floor=data.get("floor_style","warm_oak")
+	var saved_shell=data.get("shell_material","original")
+	if saved_floor not in floor_styles or (saved_shell!="original" and saved_shell not in Walls.MATERIALS):return fail_result
+	var products=_validated_shell_products(data,codec)
+	if products.is_empty():return fail_result
+	var segments=ShellSegments.from_save(data,walls,products)
+	if not segments.ok:return {"ok":false,"error":str(segments.error)}
+	var origins={}
+	for wall in walls:
+		if wall.has("paid_cost")!=wall.has("refund_credit"):return fail_result
+		if wall.has("origin_shell"):
+			if not wall.origin_shell is String or origins.has(wall.origin_shell):return fail_result
+			var original=segments.state.segments.get(wall.origin_shell,{})
+			if original.is_empty() or not original.get("removed",false):return fail_result
+			for field in ["paid_cost","refund_credit"]:
+				if wall.get(field)!=original[field]:return fail_result
+			origins[wall.origin_shell]=true
+		elif wall.has("paid_cost"):
+			if not codec._integer(wall.paid_cost,0,int(Walls.PRICES[wall.height])) or int(wall.paid_cost)!=int(Walls.PRICES[wall.height]) or not codec._integer(wall.refund_credit,0,int(Walls.PRICES[wall.height])/2) or int(wall.refund_credit)!=int(wall.paid_cost)/2:return fail_result
+		elif wall.material=="original":return fail_result
+	var next_id=highest_wall_id+1
+	if int(data.version)>=5:
+		if not codec._integer(data.get("next_wall_id"),next_id,1000000001):return fail_result
+		next_id=int(data.next_wall_id)
+	return {"ok":true,"walls":walls,"floor_style":saved_floor,"shell_material":saved_shell,"shell_products":products,"shell_segment_products":segments.state.segments,"next_wall_id":next_id}
+
+static func _validated_shell_products(data:Dictionary,codec)->Dictionary:
+	var legacy=str(data.get("shell_material","original"))
+	if not data.has("shell_products"):
+		return Openings.initial_shell_products(legacy) if int(data.get("version",0))<=10 else {}
+	var raw=data.shell_products
+	if not raw is Dictionary or raw.size()!=Openings.SHELL_HOSTS.size():return {}
+	var result={}
+	for key in Openings.SHELL_HOSTS:
+		if not raw.get(key) is Dictionary:return {}
+		var product=raw[key]
+		if product.get("height") not in Walls.HEIGHTS:return {}
+		if product.get("material")!="original" and product.get("material") not in Walls.MATERIALS:return {}
+		var price=int(ShellSegments.LEGACY_PRICES[product.height])*(Footprint.WIDTH if key=="shell:back" else Footprint.DEPTH)
+		var legacy_price=int(ShellSegments.LEGACY_PRICES[product.height])*(Footprint.WIDTH if key=="shell:back" else Footprint.LEGACY_DEPTH)
+		# Keep the exact amount previously paid; extending the included shell
+		# must neither charge the player nor invent refundable value.
+		if not codec._integer(product.get("paid_cost"),0,price) or int(product.paid_cost) not in [0,legacy_price,price]:return {}
+		result[key]={"height":str(product.height),"material":str(product.material),"paid_cost":int(product.paid_cost)}
+	return result
+
+static func decode_openings(data:Dictionary,checked:Dictionary)->Dictionary:
+	if is_grid_format(int(data.get("wall_format",0))):
+		var result=read_openings(data,checked.walls)
+		if result.ok:result.walls=checked.walls
+		return result
+	var hosted=_hosted_openings(data,checked)
+	if not hosted.ok:return hosted
+	var imported=import_validated(checked.shell_products,checked.shell_segment_products,checked.walls,hosted.attachments)
+	if not imported.ok:return {"ok":false,"error":"Could not import existing building: "+str(imported.error)}
+	return {"ok":true,"walls":imported.walls,"attachments":imported.attachments,"next_attachment_id":hosted.next_attachment_id}
+
+static func _hosted_openings(data:Dictionary,checked:Dictionary)->Dictionary:
+	var codec=Runtime.new()
+	if int(data.version)<5:
+		var legacy=Openings.initial_attachments();legacy[0].width=Footprint.LEGACY_DOOR_WIDTH
+		return {"ok":true,"attachments":legacy,"next_attachment_id":2}
+	var bad={"ok":false,"error":"Invalid hosted door/window data"}
+	if not codec._integer(data.get("wall_attachment_format"),1,1) or not data.get("wall_attachments") is Array or data.wall_attachments.size()>300:return bad
+	var attachments:Array[Dictionary]=[];var ids={};var highest=0
+	for raw in data.wall_attachments:
+		if not raw is Dictionary or not codec._integer(raw.get("id"),1,1000000000) or ids.has(int(raw.id)):return bad
+		if raw.get("kind") not in Openings.PRICES or not raw.get("host_id") is String or raw.host_id.length()>80:return bad
+		var width=raw.get("width");var offset=raw.get("offset")
+		if not (width is int or width is float) or not (offset is int or offset is float) or not is_finite(float(width)) or not is_finite(float(offset)):return bad
+		if not is_equal_approx(float(width),float(Openings.WIDTHS[raw.kind])) and not (raw.kind=="door" and (is_equal_approx(float(width),.76) or is_equal_approx(float(width),Footprint.LEGACY_DOOR_WIDTH) or is_equal_approx(float(width),Footprint.DOOR_WIDTH))):return bad
+		if not codec._integer(raw.get("paid_cost"),0,int(Openings.PRICES[raw.kind])) or int(raw.paid_cost) not in [0,int(Openings.PRICES[raw.kind])]:return bad
+		attachments.append({"id":int(raw.id),"kind":str(raw.kind),"host_id":str(raw.host_id),"offset":float(offset),"width":float(width),"paid_cost":int(raw.paid_cost)})
+		ids[int(raw.id)]=true;highest=maxi(highest,int(raw.id))
+	if not codec._integer(data.get("next_attachment_id"),highest+1,1000000001):return bad
+	var state=ShellSegments.state(checked.shell_products,checked.shell_segment_products)
+	var reason=ShellSegments.support_error(state,checked.walls,attachments)
+	if reason!="":return {"ok":false,"error":reason}
 	return {"ok":true,"attachments":attachments,"next_attachment_id":int(data.next_attachment_id)}
 
 static func import_validated(products:Dictionary,segments:Dictionary,old_walls:Array,old_openings:Array)->Dictionary:

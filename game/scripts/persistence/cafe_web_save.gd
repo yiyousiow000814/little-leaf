@@ -89,7 +89,7 @@ func load_startup():
 
 func _accept_boot(result:Dictionary)->bool:
 	# Validate in isolation. A failed retry cannot replace the displayed model.
-	var candidate=game.Model.new()
+	var candidate=game.Model.new(game.Model.InitialLayout.EMPTY)
 	var source=str(result.source)
 	var requires_repair=false
 	var notice=""
@@ -220,7 +220,7 @@ func _on_takeover(arguments:Array,request_generation:int):
 		_choice_failure(result);return
 	if not result.has("source"):
 		recovery_busy=false;recovery_action="";game.compact_ui._sync_help_content();return
-	var candidate=game.Model.new()
+	var candidate=game.Model.new(game.Model.InitialLayout.EMPTY)
 	if result.get("source","")=="fresh":MinimalStart.apply(candidate)
 	elif result.get("source","")!="authority" or not result.get("payload") is String or not _write_stage(result.payload) or not candidate.load_save(STAGING_FILE):
 		_choice_failure(null);return
@@ -252,7 +252,7 @@ func _on_choice_prepared(arguments:Array,request_generation:int):
 		_choice_failure(result);return
 	if result.get("source","")!="authority" or str(result.get("profileId",""))=="" or int(result.get("revision",0))<1 or str(result.get("selectionToken",""))=="" or not result.get("payload") is String:
 		_choice_failure(null);return
-	var candidate=game.Model.new()
+	var candidate=game.Model.new(game.Model.InitialLayout.EMPTY)
 	if not _write_stage(result.payload) or not candidate.load_save(STAGING_FILE):
 		_choice_failure(null);return
 	# No active model or storage replacement before strict native validation.
@@ -578,7 +578,7 @@ func _on_support_claim(arguments:Array,request_generation:int):
 		return
 	if str(result.get("profileId",""))!=profile_id or not game.model._valid_int(result.get("revision"),revision+1,revision+1) or not result.get("payload") is String:
 		_support_claim_fail("Claim confirmation needs a cloud reload.",true);return
-	var candidate=game.Model.new()
+	var candidate=game.Model.new(game.Model.InitialLayout.EMPTY)
 	if not _write_stage(str(result.payload)) or not candidate.load_save(STAGING_FILE) or not candidate.storage_used:
 		_support_claim_fail("Claim was saved but the café could not be installed. Reload to recover it.",true);return
 	game.model=candidate;game.fresh_start=false

@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
+from build.project_layout import render_shell
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -27,7 +28,7 @@ class ManualReuseTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory(); self.addCleanup(temporary.cleanup)
         self.folder = Path(temporary.name); self.root = Path(__file__).resolve().parents[2]
         self.reuse = self.folder / 'reuse'; web = self.reuse / 'web'; web.mkdir(parents=True)
-        html = (self.root / 'platform/web/little_leaf_shell.html').read_text().replace('$GODOT_URL', 'index.js')
+        html = render_shell(self.root / 'platform/web/little_leaf_shell.html').decode('utf-8').replace('$GODOT_URL', 'index.js')
         (web / 'index.html').write_text(html)
         for name, data in [('index.js', b'fixture'), ('index.wasm', b'\0asmfixture'), ('index.pck', b'GDPCfixture')]:
             (web / name).write_bytes(data)

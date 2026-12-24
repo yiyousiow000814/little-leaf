@@ -4,6 +4,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from build.project_layout import render_shell
 from build.build_itch_trusted_preview import prepare, prepare_stable, wrapper_html, STABLE_ORIGIN
 from build.build_web import ROOT, sha256
 from release.read_firebase_hosting_config import effective_diagnosis
@@ -15,7 +16,7 @@ class TrustedPreviewTests(unittest.TestCase):
     def test_package_is_own_origin_and_hosting_only(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder); build = root / 'build'; web = build / 'web'; web.mkdir(parents=True)
-            shell = (ROOT / 'platform/web/little_leaf_shell.html').read_text().replace('$GODOT_URL', 'index.js')
+            shell = render_shell(ROOT / 'platform/web/little_leaf_shell.html').decode('utf-8').replace('$GODOT_URL', 'index.js')
             (web / 'index.html').write_text(shell)
             for name in ['index.js', 'index.wasm', 'index.pck']:
                 (web / name).write_bytes(b'synthetic engine fixture')
@@ -99,7 +100,7 @@ class TrustedPreviewTests(unittest.TestCase):
             self.assertFalse((root/'wrong-source').exists())
 
     def test_arbitrary_shared_and_lookalike_origins_are_rejected(self):
-        shell = (ROOT / 'platform/web/little_leaf_shell.html').read_text()
+        shell = render_shell(ROOT / 'platform/web/little_leaf_shell.html').decode('utf-8')
         for origin in ['https://html-classic.itch.zone', 'https://evil.example', ORIGIN+'/', ORIGIN+'.evil.example', ORIGIN.replace('https:', 'http:')]:
             with self.subTest(origin=origin), self.assertRaises(ValueError):
                 wrapper_html(shell, origin)

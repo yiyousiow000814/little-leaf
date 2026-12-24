@@ -8,9 +8,6 @@ var active = false
 var preparing = false
 var motion
 var trace_path
-var bake_clock
-var bake_frame := 0
-var use_pack := false
 var web_active := false
 var draw_suspended := false
 var last_view := Vector2.ZERO
@@ -145,11 +142,8 @@ func _load_motion():
 	var base = "res://web/leaf/"
 	if not FileAccess.file_exists(base+"entry.js"):return
 	JavaScriptBridge.eval(FileAccess.get_file_as_string(base+"entry.js"),true)
-	var args = OS.get_cmdline_user_args()
-	if game.fresh_start and "--fresh-review" in args and ("--review-pack" in args or "--bake-opening" in args):
+	if game.fresh_start and "--fresh-review" in OS.get_cmdline_user_args():
 		game.save_writes_suppressed = true
-	if game.fresh_start and game.save_writes_suppressed and "--bake-opening" in args and JavaScriptBridge.eval("!!window.bakeClock"):
-		bake_clock = JavaScriptBridge.get_interface("bakeClock")
 	if JavaScriptBridge.eval("!!window.trackOpening"):trace_path = JavaScriptBridge.get_interface("trackOpening")
 	motion = JavaScriptBridge.get_interface("LittleLeafMotion")
 	if motion != null:
@@ -182,13 +176,9 @@ func start_web():
 	if not web_active:
 		_release_web()
 		return
-	if game.fresh_start and game.save_writes_suppressed and game.model.operating_open and "--review-pack" in OS.get_cmdline_user_args() and last_view==Vector2(1360,880):
-		use_pack = motion.createScene()==true
-	if use_pack:
-		RenderingServer.frame_post_draw.connect(_start_pack,CONNECT_ONE_SHOT)
 	# Warm the settled camera under the opaque sky before live drawing resumes.
 	if game.illustration.background_cache.has_method("prepare_opening"):
-		game.illustration.background_cache.prepare_opening(self, use_pack)
+		game.illustration.background_cache.prepare_opening(self)
 		game.illustration.queue_redraw()
 	cover.hide()
 	_begin_sign()
@@ -211,25 +201,13 @@ func _begin_sign():
 			game.audio_players[TRACK].play(0.02)
 			game.audio_players[TRACK].volume_db = -22.6
 
-func _start_pack():
-	if not web_active or motion==null:return
-	if RenderingServer.render_loop_enabled:
-		RenderingServer.render_loop_enabled = false
-		draw_suspended = true
-	motion.align()
-
 func _web_frame():
 	var view = get_viewport().get_visible_rect().size
 	if view != last_view:
-		if use_pack:finish();return
 		last_view = view
 		var a = _sign(view)
 		motion.resize(a.x,a.y,a.z,a.w)
 	var t = float(motion.time())
-	if bake_clock!=null:
-		bake_frame += 1
-		t = bake_frame/60.0
-		bake_clock.step(bake_frame)
 	elapsed = t
 	if trace_path!=null:
 		var art = game.illustration
@@ -238,12 +216,12 @@ func _web_frame():
 	descent = smoothstep(2.82,5.82,t)
 	# The sky is opaque until the ground comes into view. Keep simulation
 	# and sound active but do not submit a fully hidden WebGL framebuffer.
-	if (use_pack or t<2.70) and not draw_suspended and RenderingServer.render_loop_enabled:
+	if t<2.70 and not draw_suspended and RenderingServer.render_loop_enabled:
 		RenderingServer.render_loop_enabled = false
 		draw_suspended = true
-	if t>=2.70 and not use_pack:_resume_draw()
+	if t>=2.70:_resume_draw()
 	_sign_beat(t)
-	if (bake_clock==null and t>=WEB_DURATION) or bake_frame>502:finish()
+	if t>=WEB_DURATION:finish()
 
 func _sign_beat(t):
 	var alpha = smoothstep(6.00,6.66,t)
@@ -275,9 +253,9 @@ func _release_web():
 		if cache.has_method("end_opening"):
 			if not landed:
 				cache.end_opening(game.illustration)
-			elif not use_pack:
+			else:
 				# Keep the projection until a camera or floor change.
-				cache.settled_review = true
+				cache.settled = true
 		motion.stop()
 		motion = null
 	if web_active or native_leaf!=null:
@@ -315,7 +293,6 @@ var hint: Label
 var loading: Label
 var cloud_seconds := 0.0
 var drift_clouds := false
-var use_retained_clouds=true
 var cloud_meshes={}
 
 func _prepare_clouds():
@@ -418,7 +395,6 @@ func motion_delta(delta: float) -> float:
 	# portion advances the world; there is no catch-up after a stall or tab hide.
 	if preparing or discard_preparation_delta:return 0.0
 	if not is_finite(delta) or delta <= 0.0 or delta > 1.0:return 0.0
-	if bake_clock!=null and active:return 1.0/60.0 if bake_frame>=60 else 0.0
 	return clampf(elapsed + delta - DESCENT_START, 0.0, delta) if active else delta
 
 func _present():
@@ -470,8 +446,7 @@ func _draw_sky():
 		var center = spot * view + Vector2(drift, -descent * view.y * .35)
 		for cloud in [Vector3(-26,4,23), Vector3(0,0,32), Vector3(30,6,25)]:
 			var at=center+Vector2(cloud.x,cloud.y);var tint=Color(1,1,.98,sky_alpha*.42)
-			if use_retained_clouds:cover.draw_mesh(cloud_meshes[float(cloud.z)],null,Transform2D(0,at),tint)
-			else:cover.draw_circle(at,cloud.z,tint)
+			cover.draw_mesh(cloud_meshes[float(cloud.z)],null,Transform2D(0,at),tint)
 
 func render_offset(view: Vector2) -> Vector2:
 	return Vector2(0, view.y * (1.16 if web_active or native_leaf!=null else 1.35) * (1.0 - descent)) if active else Vector2.ZERO

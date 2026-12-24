@@ -1,4 +1,5 @@
 'use strict';
+const {renderShell} = require('../tooling/source_paths.js');
 // Synthetic SDK contract fixtures; no real account/cloud persistence claim.
 const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
 const {webcrypto} = require('node:crypto');
@@ -12,7 +13,8 @@ for (let i = 2; i < process.argv.length; i++) {
   else throw Error('Unknown or incomplete SDK test argument: ' + arg);
 }
 const source = name => fs.readFileSync(path.join(webDir,name+'.js'),'utf8');
-const shell = fs.readFileSync(path.join(webDir,'little_leaf_crazygames_shell.html'),'utf8');
+const shellPath = path.join(webDir, 'little_leaf_crazygames_shell.html');
+const shell = process.argv.includes('--web-dir') ? fs.readFileSync(shellPath, 'utf8') : renderShell(shellPath);
 const adapter = source('little_leaf_crazygames');
 const scripts = [...shell.matchAll(/<script>\s*([\s\S]*?)<\/script>/g)].map(match=>match[1]);
 const embeddedAdapters = scripts.filter(text=>text.includes('/* CrazyGames-only variant.'));

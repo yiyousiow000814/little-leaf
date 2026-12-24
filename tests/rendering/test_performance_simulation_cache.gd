@@ -241,8 +241,7 @@ func verify_eight_way():
  var worker={"pos":m.cell_center(start),"path":[goal],"index":0}
  game.staff_states=[worker]
  for cached in [false,true]:
-  m.routing_enabled=cached
-  m.begin_routing()
+  if cached:m.begin_routing()
   for direction in Model.DIRECTIONS+Model.RouteTable.SLANTS:
    var end=start+direction*2
    var expected=[start,start+direction,end]
@@ -252,7 +251,7 @@ func verify_eight_way():
     worker.role=role
     check(game._staff_route(0,end)==expected.slice(1),"two direct steps "+role+str(direction))
   check(m.walk_table("guest").distance(start,goal)==14,"diagonal has weighted cost")
-  m.end_routing()
+  if cached:m.end_routing()
  for corner in [start+Vector2i.RIGHT,start+Vector2i.DOWN]:
   check(m.Checkout.path(m,start,goal,{corner:true}).size()==3,"claimed side forces two steps")
   m.items.append({"id":1,"kind":"plant","x":corner.x,"z":corner.y,"rot":0})
@@ -276,6 +275,7 @@ func verify_eight_way():
 func verify_route_table():
  var game=Main.new()
  var m=game.model
+ m.reset_new()
  var service=Model.RouteTable.new()
  var staff=Model.RouteTable.new()
  var blocked=m.navigation_cells()
@@ -289,7 +289,11 @@ func verify_route_table():
    for y in m.depth:
     for col in m.width:
      var target=Vector2i(col,y)
-     var route=game._static_tree_route(tree,start,target)
+     var route=[]
+     if tree.has(target):
+      route.append(target)
+      while route[-1]!=start:route.append(tree[route[-1]])
+      route.reverse()
      check(route==service.route(start,target),"service tie order and reachability")
      var expected_cost=-1 if route.is_empty() else 0
      for step in range(1,route.size()):

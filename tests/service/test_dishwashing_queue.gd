@@ -23,7 +23,7 @@ func fill(count:int,sink_id:int):
   game.dishwashing.dishes[id]={"id":id,"sink_id":sink_id,"elapsed":0.0}
 func record()->Dictionary:return game.service_guests.values()[0]
 func valid(snapshot:Dictionary)->Dictionary:
- var runtime={"customers":game.model.customers,"service":snapshot,"next_customer_id":game.model._next_customer_id,"arrival_elapsed":game.model._arrival_elapsed,"walking_customer_id":game.model._walking_customer_id,"next_checkout_ticket":game.model.next_checkout_ticket,"checkout_format":game.SaveContract.CHECKOUT_FORMAT,"layout_motion_format":game.SaveContract.LAYOUT_MOTION_FORMAT}
+ var runtime={"customers":game.model.customers,"service":snapshot,"next_customer_id":game.model._next_customer_id,"arrival_elapsed":game.model._arrival_elapsed,"walking_customer_id":-1,"next_checkout_ticket":game.model.next_checkout_ticket,"checkout_format":game.SaveContract.CHECKOUT_FORMAT,"layout_motion_format":game.SaveContract.LAYOUT_MOTION_FORMAT}
  return Codec.new().validate(Codec.new().encode(runtime),game.model.items,game.model.cooks,game.model.PHASES,game.model.SAVE_VERSION,game.model.staff_roster(),game.model.duty_counts)
 func roundtrip(label:String):
  var cleaner_on=game.worker("cleaner").on_duty
@@ -147,7 +147,7 @@ func run():
  var second_guest=game.model.customers[-1]
  for key in ["phase","paid","seated","admitted","waiting","settlement_mode","checkout_ticket","checkout_register_id","checkout_token","checkout_cell","route","route_index","x","z","exterior_exit","dismounting","egress_cell","dismount_progress"]:
   second_guest[key]=r.guest[key]
- game.model._walking_customer_id=-1;game._sync_service_guests();fill(5,int(sink().id))
+ game._sync_service_guests();fill(5,int(sink().id))
  for worker in game.staff_states:
   if worker.role=="waiter":game._assign_service_job(worker,game.staff_states.find(worker))
  var reservations=0

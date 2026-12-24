@@ -1,4 +1,5 @@
 'use strict';
+const {renderShell} = require('../tooling/source_paths.js');
 // Generated snapshots, production browser codec, retained old-client codec.
 // No browser storage, cloud account, SDK or original save is accessed.
 const assert = require('node:assert/strict');
@@ -82,5 +83,5 @@ for (const mutate of [d => delete d.layout_hold_format, d => delete d.runtime.la
   const broken = structuredClone(storedHeld); mutate(broken); rejects(modern, broken, 15, 'v17 cannot hide mismatched held work');
 }
 for (const shell of ['little_leaf_shell.html', 'little_leaf_crazygames_shell.html'])
-  ok(fs.readFileSync('platform/web/' + shell, 'utf8').includes(current), shell + ' embeds the exact authority codec');
+  ok(renderShell('platform/web/' + shell).includes(current), shell + ' embeds the exact authority codec');
 console.log('LAYOUT_HOLD_BROWSER_CODEC_RESULT', JSON.stringify({checks, failures: [], original_player_save_used: false, browser_verified: false}));

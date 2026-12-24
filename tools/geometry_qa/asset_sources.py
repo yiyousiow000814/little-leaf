@@ -28,7 +28,7 @@ _ROLES = {
     "CPU-only loading and crop geometry": "startup_image_job._prepare_traffic stove_part_reader.next",
     "camera": """cafe_camera_bounds.play_rect cafe_camera_gestures.handle_input
         cafe_camera_landmarks.inspection_bounds cafe_render_visibility.visible""",
-    "interaction": """dining_hit.pick cafe_character_pick_geometry.request_query cafe_placement_feedback.draw_cell
+    "interaction": """gameplay/dining_hit.pick cafe_character_pick_geometry.request_query cafe_placement_feedback.draw_cell
         cafe_tile_paint_preview.draw cafe_workface_guidance.blocked_station illustrated_wall_queries.walls_at""",
     "retained drawing": """cafe_background_cache._new_item cafe_background_native.release
         cafe_canvas_draw.draw_polygon cafe_native_draw_node.submit_shape cafe_render_idle.needs_redraw
@@ -38,7 +38,7 @@ _ROLES = {
         ordered_pocket_triangles.append_triangles retained_aa_strokes.add_line scalable_body_geometry.build""",
     "atlas": """cafe_prebaked_atlas.try_load
         furniture_atlas_painter._draw furniture_static_atlas.bounds moving_art_atlas.add_part moving_art_painter._draw""",
-    "pose and contact": """character_arm_occlusion.torso_points cleaning_tool_pose.table_pose
+    "pose and contact": """character_arm_occlusion.rounded cleaning_tool_pose.table_pose
         cooking_tool_pose.stroke dining_pose.grip stance_geometry.leg_pose illustrated_motion.project
         shared_work_stance.solve table_work_contact.contact""",
     "station and furnishing": """asset_stove.draw_item cafe_checkout_art.height cafe_sink_wash_art.drop_geometry
@@ -56,7 +56,7 @@ _ROLES = {
 }
 
 _ENTRIES = {
-    ("world/" if stem.startswith("world/") else "rendering/") + Path(stem).name + ".gd": (role, symbol)
+    (stem if "/" in stem else "rendering/" + stem) + ".gd": (role, symbol)
     for role, entries in _ROLES.items()
     for entry in entries.split()
     for stem, symbol in [entry.split(".")]

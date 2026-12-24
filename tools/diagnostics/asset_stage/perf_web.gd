@@ -742,7 +742,6 @@ func run():
  if job in ["V","Z"]:stage_hide=OS.get_environment("LEAF_ISOLATE")
  if job in ["bake","Z","M","P","U","E","V"]:
   seed(13017)
-  ProjectSettings.set_setting("little_leaf/navigation/precomputed",OS.get_environment("LEAF_ROUTES")=="1")
   if "planes" in flags:
    require(job in ["M","Z"],"Expected the live artist")
    if "sheets" in flags:
@@ -885,8 +884,6 @@ func run():
   art.kitchen_passes.clear()
  var navigation_replay=OS.get_environment("LEAF_ROUTE_REPLAY")=="1"
  if navigation_replay:report["route_replay"]=[]
- var prior_paths=game.static_service_paths.size() if game else 0
- var prior_origins=game.static_service_trees.size() if game else 0
  var prior_builds=game.model.installed_routes.builds if game and game.model.installed_routes!=null else 0
  var data=[]
  var alloc=Performance.get_monitor(Performance.OBJECT_COUNT)
@@ -963,11 +960,11 @@ func run():
  print("FINISH ",tick)
  report["data"]=data
  report["presentation_us"]=phase_samples
- if game and game.model.routing_enabled:
+ if game:
   var routes=game.model.installed_routes
   require(routes!=null,"Routing requested without an active service tick")
   if routes!=null:
-   report["navigation"]={"revision":routes.topology_revision,"builds":routes.builds,"warm_builds":prior_builds,"us":routes.build_us,"pair_bytes":routes.bytes,"staff":routes.staff.reads,"service":routes.service.reads,"guest_shared":routes.guest==routes.service,"guest":0 if routes.guest==routes.service else routes.guest.reads,"fallback_searches":routes.fallback_searches,"prior_paths":prior_paths,"prior_origins":prior_origins,"old_paths":game.static_service_paths.size(),"old_origins":game.static_service_trees.size()}
+   report["navigation"]={"revision":routes.topology_revision,"builds":routes.builds,"warm_builds":prior_builds,"us":routes.build_us,"pair_bytes":routes.bytes,"staff":routes.staff.reads,"service":routes.service.reads,"guest_shared":routes.guest==routes.service,"guest":0 if routes.guest==routes.service else routes.guest.reads,"fallback_searches":routes.fallback_searches}
  if job=="V":
   var checks=preload("res://stage_checks.gd")
   checks.ordering(self)

@@ -9,7 +9,7 @@ if __name__ == "__main__":
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from build.project_layout import game_root
+from build.project_layout import game_root, projected_shells
 
 STABLE = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
 # Project-specific hotfix releases, not SemVer prereleases: X.Y.Z < X.Y.Za.
@@ -43,19 +43,20 @@ def resolved_version(value, source_commit):
 
 
 def projected_metadata(root, source_commit):
-    """Only these two copied metadata inputs may differ from tested source."""
+    """Exact staged HTML for both hosts, plus the two prerelease metadata fields."""
+    shells = projected_shells(root)
     root = game_root(root)
     value = version(root, source_commit=source_commit)
     project = (root / "project.godot").read_bytes()
     notes_bytes = (root / "data/release_notes.json").read_bytes()
     notes = json.loads(notes_bytes)
     if not re.fullmatch(SOURCE_RELEASE, notes['version']):
-        return {}
+        return shells
     old = ('config/version="' + notes['version'] + '"').encode()
     if project.count(old) != 1:
         raise ValueError("Unique project version required for projection")
     notes['version'] = value
-    return {'project.godot': project.replace(old, ('config/version="' + value + '"').encode()),
+    return {**shells, 'project.godot': project.replace(old, ('config/version="' + value + '"').encode()),
             'data/release_notes.json': (json.dumps(notes, ensure_ascii=False, indent=2) + '\n').encode()}
 
 

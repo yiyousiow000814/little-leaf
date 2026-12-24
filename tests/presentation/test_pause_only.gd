@@ -99,8 +99,14 @@ func run():
  check(snapshot()==before,"resume frame cannot apply background time")
  game._resume_frame=-1;game.paused=true;game.model.operating_open=false
  for level in [1,2,3]:
-  var multiplier=Model.stove_speed_multiplier({"level":level})
-  check(is_equal_approx(multiplier,1.0) and is_equal_approx(Model.cooking_seconds(multiplier),45.0),"legacy stove levels cannot accelerate cooking")
+  var cooking=Model.new()
+  var stove=cooking.items.filter(func(it):return it.kind=="stove")[0]
+  stove.level=level
+  cooking._spawn_customer()
+  var diner=cooking.customers[0]
+  diner.phase="cooking";diner.elapsed=0.0;diner.duration=Model.PHASE_SECONDS.cooking
+  cooking._tick_step(.1)
+  check(is_equal_approx(diner.elapsed,.1) and diner.duration==45.0,"legacy stove levels cannot accelerate cooking")
  game.settings_controls.sfx_player.stop();game.settings_controls.sfx_player.stream=null
  for tween in get_processed_tweens():tween.kill()
  var report={"checks":checks,"failures":failures}

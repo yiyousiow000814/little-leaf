@@ -50,6 +50,40 @@ def resource_name(repository_path):
     return repository_path
 
 
+_SHARED_MODULES = ('inbox', 'save_log', 'vault')
+_SHELL_MODULES = {
+    'little_leaf_shell.html': (*_SHARED_MODULES, 'preferences'),
+    'little_leaf_crazygames_shell.html': (*_SHARED_MODULES, 'crazygames'),
+}
+
+
+def render_shell(path):
+    """Inline only the named, ordered modules from this template's own directory."""
+    template = path.read_bytes()
+    names = [f'little_leaf_{name}.js' for name in _SHELL_MODULES[path.name]]
+    markers = [f'/* @inline {name} */'.encode() for name in names]
+    if re.findall(rb'/\* @inline .*? \*/', template) != markers:
+        raise ValueError('Missing, duplicated or reordered shell scripts in ' + path.name)
+    for name, marker in zip(names, markers):
+        module = path.with_name(name)
+        if module.is_symlink():
+            raise ValueError('Symlink shell module: ' + name)
+        source = module.read_bytes().strip()
+        if not source or b'</script' in source.lower() or b'/* @inline ' in source or source in template:
+            raise ValueError('Unsafe, empty or duplicated shell module: ' + name)
+        template = template.replace(marker, source)
+    return template
+
+
+def projected_shells(repository):
+    """Keep source hashes for templates and JS, and bind the staged HTML separately."""
+    web = Path(repository) / 'platform/web'
+    # Old flat projects and non-Web test fixtures do not have these templates.
+    if not any((web / name).is_file() for name in _SHELL_MODULES):
+        return {}
+    return {'web/' + name: render_shell(web / name) for name in _SHELL_MODULES}
+
+
 def stage_project(repository, destination, *, tests=False, ignore=None):
     """One canonical production tree; overlays exist only in disposable copies."""
     repository, destination = Path(repository), Path(destination)
@@ -65,6 +99,8 @@ def stage_project(repository, destination, *, tests=False, ignore=None):
     shutil.copytree(root, destination, ignore=ignore)
     if root != repository:
         shutil.copytree(repository / 'platform/web', destination / 'web', ignore=ignore)
+        for name, data in projected_shells(repository).items():
+            (destination / name).write_bytes(data)
         if tests:
             shutil.copytree(repository / 'tests', destination / 'tests', ignore=ignore)
             shutil.copytree(repository / 'docs/testing', destination / 'docs/testing', ignore=ignore)
@@ -94,5 +130,21 @@ def _stage_historical_fixture_paths(destination):
             continue
         original = fixture.read_bytes()
         adapted = re.sub(rb'res://scripts/([^/"\s]+\.gd)', resource, original)
+        if label == 'tests/fixtures/before_dishwashing_main.gd':
+            # Keep the frozen controller intact on disk. Only adapt calls to
+            # shared APIs retired since its pre-dishwashing snapshot.
+            adapted = adapted.replace(
+                b'SaveProfiles.first_existing(SaveProfiles.progress_candidates(SAVE_FILE))',
+                b'SaveProfiles.progress_path()')
+            adapted = adapted.replace(b'SettingsControls.new(self,SAVE_FILE)', b'SettingsControls.new(self)')
+            for target in (b'target', b'target_item'):
+                adapted = adapted.replace(
+                    b'Model.cooking_seconds(Model.stove_speed_multiplier(' + target + b'))',
+                    b'Model.BASE_COOK_SECONDS')
         if adapted != original:
             fixture.write_bytes(adapted)
+
+
+if __name__ == '__main__':
+    import sys
+    sys.stdout.buffer.write(render_shell(Path(sys.argv[1])))

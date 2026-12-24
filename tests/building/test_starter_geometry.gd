@@ -74,22 +74,33 @@ func preset_checks():
 	check(second.attachments[0].offset==.5 and second.attachments[0].wall_ids==["wall:18"],"preset openings and support arrays do not share mutable entries")
 	var items=Preset.furniture(true);items[0].x=0
 	check(Preset.furniture(true)[0].x==8,"preset furniture does not share mutable entries")
-	var signals=[0]
-	model.changed.connect(func():signals[0]+=1)
+	var blank=Model.new(Model.InitialLayout.EMPTY)
+	check(blank.revision==0 and blank.items.is_empty() and blank.built_walls.is_empty() and blank.floor_finishes.is_empty() and blank.dining_sets.is_empty(),"decode candidate starts without a placeholder restaurant")
+	Minimal.apply(blank)
+	var ready=[]
+	var record_ready=func():ready.append([model.items.size(),model.dining_sets.size(),model.cashiers,model.first_guest_pending,model.last_event])
+	model.changed.connect(record_ready)
 	Minimal.apply(model)
 	var expected=Preset.furniture(true)
 	expected.append({"id":14,"kind":"register","x":6,"z":4,"rot":1})
 	check(model.items==expected and model._next_item_id==15,"public layout and included register retain exact IDs, positions and sequence")
-	check(signals[0]==3 and model.revision==3,"public startup preserves reset, register and final notifications")
+	check(ready.size()==1 and model.revision==2 and blank.revision==1,"public startup publishes exactly one complete revision")
+	check(ready==[[6,1,1,true,"Your small cafe is ready · Decorate to make it yours"]],"observers see a ready café with the included cashier and first guest pending")
+	check(blank.save_data()==model.save_data(),"a blank model and a reset fixture produce the same public profile")
+	var reference=Model.new()
+	reference.items.assign(Preset.furniture(true))
+	reference.rebuild_dining_sets()
+	check(reference.Checkout.ensure(reference,[],1) and reference.items==model.items and reference.dining_sets==model.dining_sets,"the fixed counter passes the normal checked placement on the public layout")
 	check(model.coins==1200 and model.first_guest_pending and not model.included_checkout_pending,"public preset preserves wallet and startup entitlements")
 	check(model.save(OUT+"/public-preset.json"),"public preset saves through the existing writer")
 	var before=FileAccess.get_sha256(OUT+"/public-preset.json")
-	var loaded=Model.new()
+	var loaded=Model.new(Model.InitialLayout.EMPTY)
 	check(loaded.load_save(OUT+"/public-preset.json") and loaded.items==expected,"public preset round trip retains exact furniture")
 	check(FileAccess.get_sha256(OUT+"/public-preset.json")==before,"public preset load never rewrites the import")
 	Minimal.apply(model)
 	check(model.items==expected and model._next_item_id==15 and model.coins==1200,"repeated fresh reset remains deterministic")
-	check(signals[0]==6 and model.revision==5,"repeated preset preserves notification and revision increments")
+	check(ready.size()==2 and model.revision==3 and ready[0]==ready[1],"repeated preset preserves notification and revision increments")
+	model.changed.disconnect(record_ready)
 
 func _init():
 	if not "geometry-saveguard" in OS.get_user_data_dir():printerr("SAVEGUARD FAILED");quit(2);return

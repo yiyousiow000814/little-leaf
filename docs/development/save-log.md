@@ -1,5 +1,33 @@
 # Save diagnostics and connection recovery
 
+## Validated import and unfinished work
+
+The save contract accepts versions 1–13 and 15–17. Version 14 is foreign.
+The model validates ownership, inventory, actors and receipts before replacing
+live state. All native, Web and explicit imports must pass the same checks.
+Keep original bytes for recovery. A rejected import cannot replace the live
+café or trigger a fresh start.
+
+- Wall formats 1 and 2 use the original shell receipts and hosted openings
+  only during decoding. The building codec checks the full-height supports
+  against the same decoded segments, then projects them to installed edges.
+  Formats 3 and 4 read the grid directly. The host resolver still serves old
+  inputs and authored previews. It is not a second live wall inventory.
+- Before v7, infer dining pairs from occupied seats and adjacent loose pieces.
+  From v7, require the recorded membership ledger. Keep owned benches and the
+  original cost basis, including historical oak prices, when regrouping.
+- A normal new café includes its cashier. Pre-v13 visits have no ticket.
+  While included checkout is pending, each new visit also retains direct
+  payment until it leaves. Placing the register affects future arrivals only.
+  Storing a deployed register does not grant direct payment. Both payment
+  paths post once through the same ledger. Only a valid cashier token may
+  complete a register visit.
+- Pre-ledger sink jobs convert to queue entries before runtime attachment.
+  A cleaner retains the fraction washed. Carried dishes and started gestures
+  stay with their owner until handoff or the next step boundary. A new
+  tabletop task belongs to a waiter. Restoring a current queue cannot enqueue
+  the same dish again or reset its progress.
+
 ## Google cloud startup policy (2026-10-15)
 
 The user-approved Google startup policy always loads the validated server save.

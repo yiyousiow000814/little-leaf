@@ -24,7 +24,6 @@ func setup_dirty(with_floor=true):
  guest.settlement_mode="legacy";guest.checkout_ticket=0;guest.checkout_register_id=-1;guest.checkout_token=-1;guest.checkout_cell=Vector2i(-100,-100)
  guest.route=[];guest.route_index=0;guest.x=-1.5;guest.z=6.5;guest.exterior_exit=true
  guest.dismounting=false;guest.egress_cell=Vector2i(-100,-100);guest.dismount_progress=0.0
- model._walking_customer_id=-1
  _sync_service_guests()
  var record=service_guests[int(guest.id)]
  if with_floor:

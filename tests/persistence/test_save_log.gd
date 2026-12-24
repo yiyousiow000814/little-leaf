@@ -96,7 +96,7 @@ func run():
  check("Session only" in log.log_text.text and "app " in log.log_text.text,"version and copy-before-refresh notice visible")
  var model=game.model;var source=game.startup_save_source;var blocked=game.save_recovery_blocked
  var primary=game.SAVE_FILE
- var absolute=game.SaveProfiles.progress_candidates(primary)[0]
+ var absolute=ProjectSettings.globalize_path(primary).simplify_path()
  var other=absolute.get_base_dir().path_join("copied-profile").path_join(primary.get_file())
  for path in [primary,absolute,other]:
   SaveLog.native_read_accepted(path,primary)

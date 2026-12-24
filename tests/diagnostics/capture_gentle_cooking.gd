@@ -50,7 +50,7 @@ func run():
   for moment in [1.0,2.0,6.0]:
    # Generated review state only: same work clock and ownership on both refs.
    chef.job_elapsed=moment
-   chef.art_phase=moment/game.Model.cooking_seconds(game.Model.stove_speed_multiplier(stove))
+   chef.art_phase=moment/game.Model.BASE_COOK_SECONDS
    for scale_name in ["normal"]:
     var art=game.illustration
     art.pan_offset=normal_pan

@@ -44,7 +44,7 @@ func advance(g,seconds:float):
  for tick in range(roundi(seconds/.05)):
   g._tick_live_service(.05);g._animate_staff(.05);g.animation_time+=.05
 func runtime(g)->Dictionary:
- return {"customers":g.model.customers.duplicate(true),"service":g._service_save_snapshot(),"next_customer_id":g.model._next_customer_id,"arrival_elapsed":g.model._arrival_elapsed,"walking_customer_id":g.model._walking_customer_id,"next_checkout_ticket":g.model.next_checkout_ticket,"checkout_format":g.SaveContract.CHECKOUT_FORMAT,"layout_motion_format":g.SaveContract.LAYOUT_MOTION_FORMAT}
+ return {"customers":g.model.customers.duplicate(true),"service":g._service_save_snapshot(),"next_customer_id":g.model._next_customer_id,"arrival_elapsed":g.model._arrival_elapsed,"walking_customer_id":-1,"next_checkout_ticket":g.model.next_checkout_ticket,"checkout_format":g.SaveContract.CHECKOUT_FORMAT,"layout_motion_format":g.SaveContract.LAYOUT_MOTION_FORMAT}
 func valid(g,state:Dictionary,extra_waiters:int=0)->Dictionary:
  var staffing=g.model.staff_roster();var duty=g.model.duty_counts.duplicate()
  staffing.waiter+=extra_waiters;duty.waiter+=extra_waiters

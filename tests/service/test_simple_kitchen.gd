@@ -43,7 +43,7 @@ func run():
   check(restored.load_save(legacy_path) and not restored.get_item(1).has("level"),"In-flight legacy stove loads at base")
   check(JSON.stringify(restored.service_snapshot)==JSON.stringify(base_restored.service_snapshot) and restored.coins==base_restored.coins,"Normalization preserves canonical staff jobs, dish owners and wallet")
   check(FileAccess.get_sha256(legacy_path)==legacy_hash,"In-flight legacy input remains untouched")
-  check(is_equal_approx(game.Model.cooking_seconds(game.Model.stove_speed_multiplier(stove)),45.0),"Legacy live stove cannot accelerate cooking")
+  check(is_equal_approx(game.illustration._stove_heat_state(1).get("seconds",0.0),45.0),"Legacy live stove cannot accelerate cooking")
   var spy=PlateSpy.new();spy.game=game
   var record=game.service_guests[int(chef.job_guest_id)]
   for action in ["preparing_food","cooking","plating"]:
@@ -53,7 +53,7 @@ func run():
     spy.calls.clear();spy._station_payloads(1,"stove",0)
     check(spy.calls.is_empty() and spy.covered.is_empty(),"The stove draws no plate during cooking")
   chef.art_action="cooking"
-  chef.job_elapsed=game.Model.cooking_seconds(game.Model.stove_speed_multiplier(stove))-.05
+  chef.job_elapsed=game.Model.BASE_COOK_SECONDS-.05
   check(spy._stove_vessel_motion(1).get("visible",true),"The active cook displays the pot")
   game._animate_staff(.1)
   check(chef.job_kind=="cook" and not record.meal_ready and record.plate_owner=="kitchen","Waiting for the lid retains stove custody")
