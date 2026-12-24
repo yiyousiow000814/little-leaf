@@ -350,7 +350,18 @@
 # reassembled all exact same-run reports, without player saves.
 # Preflight rejected only the superseded Main pins. Native evidence only;
 # does not replace any frozen visual evidence or assert Web performance.
-CURRENT_MAIN_SHA256 = "5f4d598e07fed4d391ae78ddbb6a602be3aa072a1d403e774415204fc6ac0375"
-ENGINE_TESTED_COMMIT = "678f11616cc6a404a3e1af8b2e0de5b859e72d87"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/51448582243"
-LOCAL_RECEIPT_SHA256 = "98d284f9d22a828afa63a353cb66391fb0ee562794543979f0a15f4634c91012"
+# CURRENT_MAIN_SHA256 = "5f4d598e07fed4d391ae78ddbb6a602be3aa072a1d403e774415204fc6ac0375"
+# ENGINE_TESTED_COMMIT = "678f11616cc6a404a3e1af8b2e0de5b859e72d87"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/51448582243"
+# LOCAL_RECEIPT_SHA256 = "98d284f9d22a828afa63a353cb66391fb0ee562794543979f0a15f4634c91012"
+
+# PR #748 consolidated routes, staff claims, startup and legacy import.
+# All nine hosted Godot 4.6.3 archives checked against published SHA-256
+# digests. Canonical engine_shards.merge_reports validated attempt 1,
+# exact tree 811a7bff2606c0a90ba4a00ca42aa61ba9c6ecc8 shared with
+# 225bb5c5. 167 processes, 2,554,446 checks, no player saves.
+# Mail claim/render/UI 17/75/149. Storage/UI 989/1620. Native only.
+CURRENT_MAIN_SHA256 = "2f256ac6f8276971e3d7e934623ac031ad69839e539e236c24f0ed6d540cfc55"
+ENGINE_TESTED_COMMIT = "3268aa1f98cf83da209b2460d95a1e8e0dee69ec"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/51468377280"
+LOCAL_RECEIPT_SHA256 = "c306933b1a336c021fd04cdecd77439fd1c7b283c07bcc7a0074e10a4d8e24ba"
