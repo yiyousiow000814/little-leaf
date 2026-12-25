@@ -49,7 +49,7 @@ for z in ZN:
 v0_=fbm(SHP,14,3,88)*.6
 for k_,m in ZM.items(): c=mix(c,np.broadcast_to(hexc(ZT[k_]),c.shape),m*(.62 if k_ not in('wood','clover') else .45)*(.82+.3*n2.clip(-.6,.6)))
 _hp=ZM['heath'];c=mix(c,np.broadcast_to(hexc('#a888a0'),c.shape),_hp*sst(n2+v0_,-.05,.4)*.42);c=mix(c,np.broadcast_to(hexc('#8f8a58'),c.shape),_hp*sst(-n2-v0_,.0,.45)*.35)
-Image.fromarray(np.clip(ndi.gaussian_filter(c,(.7,.7,0)),0,255).astype(np.uint8)).save('site/land.jpg',quality=88)
+_lc9=np.clip(ndi.gaussian_filter(c,(.7,.7,0)),0,255);Image.fromarray(_lc9.astype(np.uint8)).save('site/land.jpg',quality=88)
 _ll,_ln=ndi.label(SD<0);_la=ndi.sum(SD<0,_ll,range(1,_ln+1))*36;_bg=np.isin(_ll,[i+1 for i in range(_ln) if _la[i]>4e5]);_sb=ndi.distance_transform_edt(~_bg)*6/9;_ss=ndi.distance_transform_edt(~((SD<0)&~_bg)|_bg)*6/9
 dp=ndi.gaussian_filter((np.where(_bg,SD/9,_sb)*np.where(SD<0,1,1-.93*np.exp(-(_ss/24)**1.3))).astype(np.float32),4)+fbm(SHP,180,5,61)*14;np.save('dp.npy',dp);s_=ramp(dp[::2,::2],[(0,'#aee0d9'),(10,'#8ed0d3'),(32,'#6cbacb'),(80,'#519fbb'),(170,'#3e87a9'),(330,'#307095')]);s_=mix(s_,np.broadcast_to(hexc('#7cc3cb'),s_.shape),gh[::2,::2]*.7);_h,_w=s_.shape[:2];_e=np.minimum.outer(np.minimum(np.arange(_h),np.arange(_h)[::-1]),np.full(_w,1e9));_e=np.minimum(_e,np.minimum(np.arange(_w),np.arange(_w)[::-1])[None]);_e=np.clip(_e*12/1000,0,1)[...,None];_e=_e*_e*(3-2*_e);_ed9=np.minimum.outer(np.minimum(np.arange(_h),np.arange(_h)[::-1]),np.full(_w,1e9));_ed9=np.minimum(_ed9,np.minimum(np.arange(_w),np.arange(_w)[::-1])[None])*12.;_cd9=np.maximum(np.where(_bg,SD,0),0)[::2,::2];_e=1-(1-_e)*(_cd9/(_cd9+_ed9+1))[...,None];s_=s_*_e+np.array([0x30,0x70,0x95])*(1-_e);
 for m in MOUTHS:                              # river water spreading out and thinning into the sea
@@ -229,6 +229,23 @@ for _i,_a,_b in sorted(_tr['steep']):
     else: q.append([_a,_b])
 for _i,_a,_b in [(i,*q) for i,v in _stp.items() for q in v if q[1]-q[0]>=12 or (q[1]-q[0]>roads[i]['l'].length*.7 and q[1]-q[0]>7)]: roads[_i].__setitem__('st',(roads[_i].get('st') or [])+[_sst(roads[_i]['l'],_a,_b)])
 exec(open('/tmp/h/landings.py').read(),dict(globals()))
+_cr4=[r for r in roads if r['c'] in('lane','street','main','rural','ramp','hw') and r['l'].length>2 and not r.get('gone')];_ct4=STRtree([r['l'] for r in _cr4]);_n4=0    # no flight of steps lies on a carriageway it crosses
+for r in roads:
+    if not r.get('st'): continue
+    o=[]
+    for u in r['st']:
+        z=[]
+        for j in _ct4.query(u,predicate='dwithin',distance=8):
+            c=_cr4[int(j)]
+            if c is r or r['c'] in('lane','street','main','rural') and c['w']<r['w']: continue
+            q=c['l'].buffer(c['w']/2+(2 if c['c'] in('street','main') else .4),cap_style=2)
+            for b in(c.get('br') or [])+(c.get('tn') or []): q=q.difference(b.buffer(c['w']/2+2.2,cap_style=2))
+            z.append(q)
+        for q in z:
+            if u.intersects(q): u=u.difference(q);_n4+=1
+        o+=[v for v in getattr(u,'geoms',[u]) if v.length>1.2]
+    r['st']=o
+print('flights cut at a carriageway',_n4)
 from surfenc import surfenc;J['sf']=surfenc(W['surf'],0,W['roads']);J['jk']=[]
 from trailjoin import trailjoin,seams;J['tj']=trailjoin(W);J['sf']['fs']=seams(J['sf'])
 from canyenc import canyenc;J['cany']=canyenc()
@@ -260,12 +277,45 @@ def _bh(r):
 def _uw(r): return MultiPoint([r['l'].interpolate(s).coords[0] for s,k in zip(r['vs'],r['vk']) if k==7]).buffer(3)
 from turnout import shared,points
 shared(rails);J['tu']=points(rails,W.get('turnouts',[]))
-J['falls']=FALL;J['roads']=RO;J['rails']=[{**dict(p=enc(r['l'].coords)),**({'n':r['n']} if r['n'] else {}),**({'s':1} if r.get('sd') else {}),**{k:[enc(u.coords) for u in r[k]] for k in('br','tn','bk','cu','sh') if r.get(k)},**({'bh':_bh(r)} if r.get('br') and 'vz' in r else {}),**({'tk':[1 if u.intersects(_uw(r)) else 0 for u in r['tn']]} if r.get('tn') and 'vk' in r and (np.asarray(r['vk'])==7).any() else {})} for r in rails]
+_gv9=[0]
+def _gc9(u):                                             # a bank has the colour of the ground beside it: sand in the desert, white in the snow
+    o=[]
+    for s_ in np.linspace(0,u.length,max(3,int(u.length/12))):
+        a_,b_=u.interpolate(max(0,s_-1)),u.interpolate(min(u.length,s_+1));d_=max(.01,a_.distance(b_));nx,ny=-(b_.y-a_.y)/d_,(b_.x-a_.x)/d_
+        for f_ in(-15,15): o.append(_lc9[min(SHP[0]-1,max(0,int((a_.y+ny*f_)/6))),min(SHP[1]-1,max(0,int((a_.x+nx*f_)/6)))])
+    o=np.array(o);_gv9[0]+=int(o.std(0).max()>22);return [int(v) for v in np.median(o,0)]
+J['falls']=FALL;J['roads']=RO;J['rails']=[{**dict(p=enc(r['l'].coords)),**({'n':r['n']} if r['n'] else {}),**({'s':1} if r.get('sd') else {}),**{k:[enc(u.coords) for u in r[k]] for k in('br','tn','bk','cu','sh') if r.get(k)},**{k2:[_gc9(u) for u in r[k]] for k,k2 in(('bk','bc'),('cu','cc')) if r.get(k)},**({'bh':_bh(r)} if r.get('br') and 'vz' in r else {}),**({'tk':[1 if u.intersects(_uw(r)) else 0 for u in r['tn']]} if r.get('tn') and 'vk' in r and (np.asarray(r['vk'])==7).any() else {})} for r in rails]
+from shapely.ops import nearest_points,linemerge
+def _gt(a):                                   # where a way comes onto a stone quay the kerb is open
+    if '_gt' in a: return a['_gt']
+    o=[];e=a['g'].buffer(0).boundary
+    for r in W['roads']:
+        l=r['l']
+        if r.get('gone') or r['c']=='ghost' or l.length<3 or l.distance(e)>1.8 or l.distance(e)>1.8: continue
+        for s in(0,1):
+            c=[Point(q[:2]) for q in l.coords];c=c if s==0 else c[::-1]
+            if c[0].distance(e)>1.8 and not(a['g'].contains(c[0]) and l.crosses(e)): continue
+            far=l.interpolate(6 if s==0 else l.length-6) if l.length>6 else c[-1]
+            if a['g'].contains(far): continue                                      # the way must come from the land
+            q=nearest_points(c[0],e)[1] if not l.crosses(e) else min(getattr(l.intersection(e),'geoms',[l.intersection(e)]),key=lambda u:u.distance(c[0]))
+            q=q if q.geom_type=='Point' else q.centroid;d=math.hypot(far.x-q.x,far.y-q.y)
+            if d<1: continue
+            u=((q.x-far.x)/d,(q.y-far.y)/d);z=LineString([(q.x-u[0]*2.6,q.y-u[1]*2.6),(q.x+u[0]*2.6,q.y+u[1]*2.6)]).buffer(r['w']/2-.1,cap_style=2).intersection(e)
+            z=linemerge(z) if z.geom_type=='MultiLineString' else z;z=[v for v in getattr(z,'geoms',[z]) if v.length>1.2]
+            if z: o.append([round(v,1) for p in max(z,key=lambda v:v.length).simplify(.05).coords for v in p])
+    a['_gt']=o
+    if o: print('quay opens to a way',a.get('t'),len(o),[round(LineString(list(zip(v[::2],v[1::2]))).length,1) for v in o],o[0][:2])
+    return o
 _TI={}
 def _tix(t,d): return _TI.setdefault((t,d),len(_TI))+1
 _bk=lambda g:(lambda x,y:1 if snow[min(SHP[0]-1,int(y/6)),min(SHP[1]-1,int(x/6))]>.4 else 2 if des[min(SHP[0]-1,int(y/6)),min(SHP[1]-1,int(x/6))]>.45 else 0)(*g.centroid.coords[0])
 PRI={'garden':2.05,'green':1.66,'jgarden':1.66,'moss':2.2,'walk':3.4,'site':1.5,'parking':1.7,'grass_p':1.7,'solarfield':1.4,'pit':2.6,'slab':2.7,'clar':3,'clar2':3,'filterbed':3,'glasspan':3,'mist':30,'reedbed':2.4,'glacier':.05,'gravel':.3,'snowbridge':5,'floe':4.5,'urban':0,'shoal':.1,'sandbar':.2,'farm':.5,'oasis':.5,'glade':1,'graze':.6,'hayfield':.6,'longgrass':.6,'swath':.7,'glowpool':1.5,'fern':1,'herb':1,'mossbed':1,'schoolyard':1.6,'lawn':1.6,'asphalt':1.7,'park':1,'court':2,'court_d':2,'yard':2,'water':4};areas.sort(key=lambda a:a.get('pri',PRI.get(a['k'],3)))
-J['areas']=[{**dict(k=a['k'],g=penc(a['g'] if a['k']!='water' or a.get('sq') else a['g'].simplify(.15))),**({'a':round(a['a'],3)} if 'a' in a else {}),**({'n':a['n']} if a.get('n') else {}),**({'wl':[[v for p in l for v in p] for l in a['wl']],'rp':a['rp']} if a.get('shore') else {}),**({'dk':[a['dk'][0],a['dk'][1],[[round(v,1) for v in q] for q in a['dk'][2]],[round(v,1) for v in a['dk'][4]]]} if a.get('dk') else {}),**({'s':_bk(a['g'])} if a['k']=='water' and _bk(a['g']) else {}),**({'m':[round(v,1) for v in a['m']]} if a.get('m') else {}),**({'t':_tix(a['t'],a.get('d',''))} if a.get('t') else {})} for a in areas if not a['g'].is_empty]
+_ua9=[]                                                  # the ground of a town has no hard edge: ten nested outlines, each a tenth of the colour
+for a in areas:
+    if a['k']!='urban': _ua9.append(a);continue
+    for _q9 in np.linspace(9,-9,10): _ua9.append(dict(k='urban',g=a['g'].buffer(float(_q9)).simplify(.3)))
+areas[:]=_ua9
+J['areas']=[{**dict(k=a['k'],g=penc(a['g'] if a['k']!='water' or a.get('sq') else a['g'].simplify(.15))),**({'a':round(a['a'],3)} if 'a' in a else {}),**({'n':a['n']} if a.get('n') else {}),**({'wl':[[v for p in l for v in p] for l in a['wl']],'rp':a['rp']} if a.get('shore') else {}),**({'dk':[a['dk'][0],a['dk'][1],[[round(v,1) for v in q] for q in a['dk'][2]],[round(v,1) for v in a['dk'][4]]]} if a.get('dk') else {}),**({'gt':_gt(a)} if a.get('dk') and a['dk'][0] in(4,5,8) and _gt(a) else {}),**({'s':_bk(a['g'])} if a['k']=='water' and _bk(a['g']) else {}),**({'m':[round(v,1) for v in a['m']]} if a.get('m') else {}),**({'t':_tix(a['t'],a.get('d',''))} if a.get('t') else {})} for a in areas if not a['g'].is_empty]
 J['zones']=[dict(x=z[1]*9,y=z[2]*9,rx=z[3]*9,ry=z[4]*9,n=ZI[i][0],d=ZI[i][1]) for i,z in enumerate(ZN)];J['crops']=[list(k) for k in _TI];pk=sorted({p[0] for p in pts_});J['ptk']=pk;J['pts']=[z for p in pts_ for z in(pk.index(p[0]),int(round(p[1]*10)),int(round(p[2]*10)),int(round((p[3]%6.2832)*100)),int(round(p[4]*100)))]
 J['lines']=[{**dict(k=l['k'],p=enc(l['l'].coords)),**({'n':l['n']} if l.get('n') else {})} for l in lines]
 J['sea']=[dict(k=s_['k'],n=s_['n'],p=enc(s_['l'].simplify(1).coords),t=s_['t']) for s_ in W.get('seaways',[])]

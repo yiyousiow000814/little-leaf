@@ -1,2 +1,10 @@
 cd /tmp/bt; SITES51=/tmp/bt/sites62.json OUT51=/tmp/bt/o56/ python3 -W ignore hall.py w50.pkl w62n.pkl - list56.py list61.py list51.py list53.py list54.py list55.py list57.py list58.py list59.py list60.py list62.py list63.py list64.py list65.py list66.py list67.py list68.py list69.py list70.py list71.py list72.py list73.py list74.py list75.py list76.py list77.py list78.py list79.py list80.py list81.py list82.py list83.py list84.py list85.py list86.py list87.py list88.py list89.py list90.py list91.py list92.py list93.py list94.py list95.py list96.py list97.py list98.py list99.py list100.py list101.py list102.py list103.py list104.py list105.py > h62.log 2>&1 && mv w62n.pkl w62.pkl && cp w62.pkl w51.pkl && cp o56/*.json /tmp/h/ && cp sites62.json /tmp/h/sites52.json && rm -f /tmp/h/fin.done /tmp/h/e.log && bash /tmp/run51.sh
 cd /tmp/bt; python3 -W ignore hall.py w105.pkl w106.pkl - list106.py && python3 -W ignore /tmp/h/canyon.py && for n in 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128; do python3 -W ignore hall.py w$((n-1)).pkl w$n.pkl - list$n.py; done
+cd /tmp/bt; for n in 129 130; do python3 -W ignore hall.py w$((n-1)).pkl w$n.pkl - list$n.py; done; python3 -W ignore hall.py w129.pkl w131.pkl - list130.py list131.py; python3 -W ignore hall.py w131.pkl w132.pkl - list132.py list133.py
+cd /tmp/bt; python3 -W ignore hall.py w132.pkl w134.pkl - list134.py
+cd /tmp/bt; python3 -W ignore hall.py w134.pkl w135.pkl - list135.py list135.py list135.py; python3 -W ignore hall.py w135.pkl w136.pkl - list136.py
+cd /tmp/bt; python3 -W ignore hall.py w136.pkl w137.pkl - list137.py
+cd /tmp/bt; for n in 138 139 140; do python3 -W ignore hall.py w$((n-1)).pkl w$n.pkl - list$n.py; done
+cd /tmp/bt; python3 -W ignore hall.py w140.pkl w141.pkl - list141.py
+cd /tmp/bt; python3 -W ignore hall.py w141.pkl w142.pkl - list142.py
+cd /tmp/bt; for n in 143 144; do python3 -W ignore hall.py w$((n-1)).pkl w$n.pkl - list$n.py; done
