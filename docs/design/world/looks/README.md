@@ -70,6 +70,7 @@
 | 12 | [安栀](01-little-leaf-town-1.md#12-安栀) | [四面图](pictures/12.jpg) |
 | 14 | [铜栗](02-snow-village.md#14-铜栗) | [四面图](pictures/14.jpg) |
 | 18 | [云雀](01-little-leaf-town-1.md#18-云雀) | [四面图](pictures/18.jpg) |
+| 57 | [显影](01-little-leaf-town-3.md#57-显影) | [四面图](pictures/57.jpg) |
 | 61 | [Maple](01-little-leaf-town-3.md#61-maple) | [四面图](pictures/61.jpg) |
 | 81 | [涟涟](05-seaside-town.md#81-涟涟) | [四面图](pictures/81.jpg) |
 | 84 | [抹茶](06-sakura-town.md#84-抹茶) | [四面图](pictures/84.jpg) |
