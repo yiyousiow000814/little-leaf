@@ -79,7 +79,7 @@ def _tri50():
             _Q50b['triangles with a garden']+=1
 def _mini50():                                   # where several roads meet at slanting angles there is a wide empty surface: a small ring with a planted middle and a rim of setts that long vehicles may roll over
     from shapely import maximum_inscribed_circle
-    J=[(10078,8758),(8417,7086),(8899,7348),(24607,13360),(8917,6866),(8321,7095),(8238,7182),(8520,6827),(9875,10178),(6368,11222),(8932,6744),(16489,5399),(8329,7293),(9175,7653),(15017,6851),(8923,7316),(3686,10243),(10096,8671),(8955,7434),(8432,6824),(9040,6838)]
+    J=[(10078,8758),(8417,7086),(8899,7348),(24607,13360),(8917,6866),(8321,7095),(8238,7182),(8520,6827),(9875,10178),(6368,11222),(8932,6744),(16489,5399),(8329,7293),(9175,7653),(15017,6851),(8923,7316),(3686,10243),(10096,8671),(8955,7434),(8432,6824),(9040,6838),(8709,7073),(3548,7545),(9690,6946),(9564,6950),(9010,6771)]
     M=[g for v in S['m'].values() for g in v];mt=_T48(M);L=[r for r in RD if r['c'] in('hw','main','street','rural','lane') and r['l'].length>3 and not r.get('tn')];lt=_T48([r['l'] for r in L]);W['mini']=[]
     for qi,q in enumerate(J):
         b=(q[0]-17,q[1]-17,q[0]+17,q[1]+17);U=max(_pg(unary_union([_clip49(M[int(i)],*b).buffer(.03) for i in mt.query(box(*b),predicate='intersects')])),key=lambda g:g.area);m=maximum_inscribed_circle(U,.1);c=m.coords[0];R=m.length

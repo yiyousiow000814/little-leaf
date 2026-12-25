@@ -21,4 +21,6 @@ The programs expect to run from `/tmp/h` with the page in `/tmp/h/site`, and nee
 2. `bash fin2.sh`: road surface, crossings, car parks, checks, page data, game data, underground plan (about 12 minutes)
 3. `python3 sshow.py` lists every road join that failed the check. `python3 sheets.py` makes picture sheets of random joins for looking at
 
+`patches.sh` runs the latest steps (`list51.py` to `list77.py`) on the finished world: car parks, kerb bays, one-way streets, staggered bus stops and single places. `kerbplan.py` decides which street may have bays, `list62.py` moves the centre line. The rules are in [curb parking](../../docs/design/world/curb-parking.md).
+
 `joints.py` runs the later steps in order. `seam.py` holds the checks: joins between roads, paths, yards, bridges and ditches, and nothing private under a road.

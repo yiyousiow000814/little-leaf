@@ -1,5 +1,5 @@
 // Paints one square of the map at any scale. k = canvas pixels per metre; more is drawn as k grows.
-  const FLAT = /^(cpad|cway|drop[kw]$|kbay|cbay)/;
+  const FLAT = /^(cpad|cway|drop[kw]$|kbay|lbay|cbay)/;
 const Paint = (() => {
   let landImg, seaImg; const LW = 28008, LH = 17604;
   const setImages = (l, s) => { landImg = l; seaImg = s; };
@@ -169,7 +169,7 @@ const Paint = (() => {
       if (a.k.startsWith('paddy')) { paddy(a, x1, y1); continue; }
       if (a.k === 'glowpool') { glowpool(a, x1, y1); continue; }
       if (a.k === 'fern' || a.k === 'herb' || a.k === 'mossbed') { g.beginPath(); rings(a.ps, true); g.globalAlpha = .6; g.fillStyle = AREA[a.k]; g.fill('evenodd'); g.globalAlpha = 1; if (k > 2) dots(a, x1, y1, a.k === 'herb' ? '#c3b3d6' : '#9cc56c', 1.7, .2); continue; }
-      if (a.k === 'teab') { g.fillStyle = k < .28 ? '#7ea45a' : AREA.teab; g.fill('evenodd'); if (k > .5) stroke('rgba(130,120,70,.55)', Math.max(.5, k * .35)); continue; }
+      if (a.k === 'teab') { g.fillStyle = k < .1 ? '#7ea45a' : k < .28 ? '#94b069' : AREA.teab; g.fill('evenodd'); if (k > .5) stroke('rgba(130,120,70,.55)', Math.max(.5, k * .35)); continue; }
       if (a.k === 'knoll') continue;
       if (a.k === 'shoal') { g.beginPath(); rings(a.ps, true); g.globalAlpha = .28; g.fillStyle = AREA.shoal; g.fill(); if (k > .3) { stroke(AREA.shoal, k * 9); g.fill(); } g.globalAlpha = 1; continue; }
       if (a.k === 'sandbar') { g.fillStyle = AREA.sandbar; g.fill(); if (k > .4) stroke('rgba(255,255,255,.75)', k * 1.6); continue; }
@@ -307,7 +307,7 @@ const Paint = (() => {
     if (k > 1.2) flow(L, x1, y1);
     g.fillStyle = '#72bcce'; for (const q of [wat, small]) for (const w of q) { g.beginPath(); rings([w], true); g.fill('evenodd'); }
     for (const c of ['#72bcce', '#6fb3b5']) { const q = walled.filter(w => w.c === c); if (q.length) { g.beginPath(); rings(q); g.fillStyle = c; g.fill(); } }
-    if (fades.length) off(() => { for (const f of fades) { g.fillStyle = plume(f.m, '114,188,206'); g.beginPath(); rings(f.ps, true); g.fill(); } });
+    if (fades.length) off(() => { for (const f of fades) { g.fillStyle = plume(f.m, '114,188,206'); g.beginPath(); if (f.c) rings(f.ps, true); else { const m = f.m, R = Math.hypot(m[2] - m[0], m[3] - m[1]) * 1.31 * k; g.arc(tx(m[0] * 1.3 - m[2] * .3), ty(m[1] * 1.3 - m[3] * .3), R, 0, 7); } g.fill(); } });      // in the open sea it thins out to all sides, no cut edge
     if (k > 1.5) { for (const w of wat) ripples(w.b, x1, y1, [w]); for (const a of small) ripples(a.b, x1, y1, [a]); for (const a of walled) ripples(a.b, x1, y1, [a]); }
     if (k > 1.6) for (const l of L) { if (l.k === 'notch') continue; const h = CW[l.k] / 2 + .55; g.beginPath(); along(l.p, 1.5, (x, y, dx, dy) => { if (x < X0 - 3 || y < Y0 - 3 || x > x1 + 3 || y > y1 + 3) return; const n = Ground.hash(x * 7 | 0, y * 7 | 0, 57), sd = n > .5 ? 1 : -1; if (n > .32 && n < .62) return; const a = x - dy * h * sd, b = y + dx * h * sd, m = .35 + .45 * n; for (const u of [-.3, 0, .3]) { g.moveTo(tx(a + u * .4), ty(b)); g.lineTo(tx(a + u), ty(b - m)); } }); stroke('#6f9448', Math.max(.6, k * .12)); }
   }
@@ -682,11 +682,13 @@ const Paint = (() => {
       g.beginPath(); g.arc(x, y, r, 0, 7); stroke(line, edge); g.fillStyle = '#f6e7b8'; g.beginPath(); g.arc(x, y, Math.max(.7, k * .45), 0, 7); g.fill(); return;
     }
     if (p.roof === 'flat' && (b.kind === 'canopy' || b.kind === 'footbridge')) { g.fillStyle = col; g.beginPath(); quad(c); g.fill(); stroke(line, edge); if (k > 2) { const v = p.w > p.d, L = Math.max(p.w, p.d); g.beginPath(); for (let t = 2 / L; t < 1; t += (b.kind === 'canopy' ? 3 : .7) / L) { const a = v ? mid(c[0], c[1], t) : mid(c[0], c[3], t), q = v ? mid(c[3], c[2], t) : mid(c[1], c[2], t); g.moveTo(tx(a[0]), ty(a[1])); g.lineTo(tx(q[0]), ty(q[1])); } stroke('rgba(60,70,80,.35)', k * .12); } return; }
-    if (p.roof === 'gassho') {                          // very steep thatch: two long faces, cross poles on the ridge, snow left on the shady side
+    if (p.roof === 'gassho') {                          // very steep thatch: two long faces, cross poles on the ridge
       const v = p.d >= p.w, L = (v ? p.d : p.w) / 2, W = (v ? p.w : p.d) / 2, t = v ? p.a + Math.PI / 2 : p.a, C = Math.cos(t), S = Math.sin(t), P = (u, w) => [p.x + C * u - S * w, p.y + S * u + C * w], q4 = (a, b, c1, d) => [P(...a), P(...b), P(...c1), P(...d)];
       for (const s of [-1, 1]) { const l = (-S * s) * -.67 + (C * s) * -.74; g.fillStyle = hex(col, 1 + l * .34); g.beginPath(); quad(q4([-L, 0], [L, 0], [L, s * W], [-L, s * W])); g.fill();
         if (k > 2) { g.beginPath(); for (let i = 1; i < 7; i++) { const a = P(-L, s * W * i / 7), b = P(L, s * W * i / 7); g.moveTo(tx(a[0]), ty(a[1])); g.lineTo(tx(b[0]), ty(b[1])); } stroke('rgba(80,60,25,.30)', k * .1); }
-        g.fillStyle = 'rgba(247,250,252,.9)'; g.beginPath(); const n = 9; for (let i = 0; i <= n; i++) { const a = P(-L + 2 * L * i / n, s * W * (.52 + .3 * Ground.hash(i, b.id, s + 7) + (l > 0 ? .08 : -.14))); i ? g.lineTo(tx(a[0]), ty(a[1])) : g.moveTo(tx(a[0]), ty(a[1])); } for (const u of [L, -L]) { const a = P(u, s * W); g.lineTo(tx(a[0]), ty(a[1])); } g.fill(); }
+        const n = 9, hh = (a, z) => Ground.hash(a, b.id, z), m0 = l > 0 ? .8 : .62, edgeLine = (f, lo) => { g.beginPath(); for (let i = 0; i <= n; i++) { const a = P(-L + 2 * L * i / n, s * W * (lo + .16 * hh(i, s + 7))); i ? g.lineTo(tx(a[0]), ty(a[1])) : g.moveTo(tx(a[0]), ty(a[1])); } for (const u of [L, -L]) { const a = P(u, s * W); g.lineTo(tx(a[0]), ty(a[1])); } g.fillStyle = f; g.fill(); };
+        edgeLine('rgba(112,128,62,.26)', m0); edgeLine('rgba(96,116,54,.26)', m0 + .1);      // moss creeps up from the eaves, more on the shady side
+        if (hh(3, s + 21) < .3) { const u0 = -L + 2 * L * (.1 + .5 * hh(4, s)), u1 = u0 + 2 * L * (.2 + .15 * hh(5, s)); g.fillStyle = 'rgba(222,196,128,.55)'; g.beginPath(); quad(q4([u0, s * W * .08], [u1, s * W * .08], [u1, s * W], [u0, s * W])); g.fill(); } }      // a stretch thatched anew
       g.beginPath(); quad(c); stroke('#5d4a2c', edge); const a = P(-L, 0), z = P(L, 0); g.beginPath(); g.moveTo(tx(a[0]), ty(a[1])); g.lineTo(tx(z[0]), ty(z[1])); stroke('#6b5226', Math.max(1, k * .8), null, 'butt'); if (k > 2.4) { g.beginPath(); for (let u = -L + 1; u < L; u += 2.4) { const m = P(u, -.95), o = P(u, .95); g.moveTo(tx(m[0]), ty(m[1])); g.lineTo(tx(o[0]), ty(o[1])); } stroke('#3f3018', k * .16); } return;
     }
     if (p.roof === 'flat') {
@@ -695,7 +697,39 @@ const Paint = (() => {
       if (k > 3 && i === 0) { const h = Ground.hash(b.id, 1, 1), px = (Ground.hash(b.id, 3, 1) > .5 ? 1 : -1) * p.w * (.26 + .06 * h), py = (Ground.hash(b.id, 2, 1) > .5 ? 1 : -1) * p.d * (.24 + .06 * h); const t = (w, d, u, v, f) => { g.fillStyle = f; g.beginPath(); quad(corner({ x: p.x + u * cs - v * sn, y: p.y + u * sn + v * cs, w, d, a: p.a })); g.fill(); }; if (b.kind === 'ware') { for (let j = -1; j < 2; j++) t(p.w * .2, p.d * .3, j * p.w * .28, 0, '#c3d6dc'); } else { t(2.6, 2.2, px + .25, py + .3, 'rgba(60,45,30,.25)'); t(2.6, 2.2, px, py, hex(col, 1.08)); if (h > .45) { t(2.6, 1.7, -px, -py, ['#a3475a', '#3f8a92', '#c98f3a'][b.id % 3]); t(1.9, 1.1, -px, -py, '#f0dfb6'); } } }
       return;
     }
-    if (p.roof === 'glass') { g.fillStyle = col; g.beginPath(); quad(c); g.fill(); if (k > 1) { g.beginPath(); for (let t = 0; t < 1; t += Math.min(.25, 2.4 / p.d)) { const a = mid(c[0], c[3], t), q = mid(c[1], c[2], t); g.moveTo(tx(a[0]), ty(a[1])); g.lineTo(tx(q[0]), ty(q[1])); } stroke('rgba(255,255,255,.9)', Math.max(.5, k * .15)); } g.beginPath(); quad(c); stroke('#7fa3a8', edge); return; }
+    if (p.roof === 'glass') {
+      // a glasshouse: beds and plants show through the panes, one gable per 5 to 6 m of width, some vents stand open
+      g.fillStyle = col; g.beginPath(); quad(c); g.fill();
+      const lw = p.w >= p.d, GL = (lw ? p.w : p.d) / 2, GW = (lw ? p.d : p.w) / 2, G = (u, v) => { const e = lw ? u : -v, f = lw ? v : u; return [p.x + e * cs - f * sn, p.y + e * sn + f * cs]; };
+      const box = (u0, u1, v0, v1) => [G(u0, v0), G(u1, v0), G(u1, v1), G(u0, v1)], gh = (a, z) => Ground.hash(b.id * 7 + i, a, z), n = Math.max(1, Math.round(2 * GW / 5.6)), sw = 2 * GW / n;
+      if (k > 2.2 && (b.kind === 'greenhouse' || b.kind === 'glasshouse')) {
+        const crops = ['#6f9f58', '#86ad5e', '#5d9066', '#97b46a'], bloom = ['#d9705f', '#e8c25a', '#dc8fb0', '#f2ead4', '#8f7fc0'];
+        for (let m = 0; m < n; m++) for (const e of [-1, 1]) {      // two beds under each gable, a path between them
+          const v0 = -GW + sw * (m + .5) + e * sw * .27, bw = sw * .15;
+          for (let u = -GL + .8, z = 0; u < GL - 1.2; z++) {
+            const u1 = Math.min(GL - .8, u + 4.5 + 4 * gh(z, m * 3 + e)), t = gh(z + 40, m * 3 + e), f = crops[Math.floor(t * 4)], fl = t * 40 % 1 < .4 ? bloom[Math.floor(t * 400 % 5)] : null;
+            g.fillStyle = '#a98f6c'; g.beginPath(); quad(box(u, u1 - .5, v0 - bw, v0 + bw)); g.fill();
+            if (t > .08) {
+              const st = k > 5 ? .8 : 1.5, R = bw * (k > 5 ? .62 : .95);
+              g.fillStyle = f; g.beginPath();
+              for (let a = u + .5; a < u1 - .8; a += st) for (const w of k > 5 ? [-.5, .5] : [0]) { const q = G(a + .16 * gh(a * 10 | 0, z), v0 + w * bw), r = R * (.8 + .35 * gh(z, a * 10 | 0)); g.moveTo(tx(q[0]) + r * k, ty(q[1])); g.arc(tx(q[0]), ty(q[1]), r * k, 0, 7); }
+              g.fill();
+              if (fl && k > 5) { g.fillStyle = fl; g.beginPath(); for (let a = u + .5; a < u1 - .8; a += st) for (const w of [-.5, .5]) { const q = G(a + .1, v0 + w * bw + .06); g.moveTo(tx(q[0]) + .13 * k, ty(q[1])); g.arc(tx(q[0]), ty(q[1]), .13 * k, 0, 7); } g.fill(); }
+            }
+            u = u1;
+          }
+        }
+        g.globalAlpha = .4; g.fillStyle = '#dcecea'; g.beginPath(); quad(c); g.fill(); g.globalAlpha = 1;      // the glass over them
+      }
+      if (k > 1) {
+        for (let m = 0; m < n; m++) { const v0 = -GW + sw * m; g.fillStyle = 'rgba(255,255,255,.2)'; g.beginPath(); quad(box(-GL, GL, v0, v0 + sw / 2)); g.fill(); g.fillStyle = 'rgba(70,110,120,.1)'; g.beginPath(); quad(box(-GL, GL, v0 + sw / 2, v0 + sw)); g.fill(); }
+        g.beginPath(); for (let u = -GL + 2.2; u < GL - .6; u += 2.2) { const a = G(u, -GW), q = G(u, GW); g.moveTo(tx(a[0]), ty(a[1])); g.lineTo(tx(q[0]), ty(q[1])); } stroke('rgba(255,255,255,.75)', Math.max(.5, k * .08));
+        g.beginPath(); for (let m = 1; m < n; m++) { const a = G(-GL, -GW + sw * m), q = G(GL, -GW + sw * m); g.moveTo(tx(a[0]), ty(a[1])); g.lineTo(tx(q[0]), ty(q[1])); } if (n > 1) stroke('#8fb0b2', Math.max(.6, k * .22));
+        g.beginPath(); for (let m = 0; m < n; m++) { const v = -GW + sw * (m + .5), a = G(-GL, v), q = G(GL, v); g.moveTo(tx(a[0]), ty(a[1])); g.lineTo(tx(q[0]), ty(q[1])); } stroke('#f7fcfb', Math.max(.8, k * .2));
+        if (k > 3) for (let m = 0; m < n; m++) for (let u = -GL + 2.2, z = 0; u < GL - 2.4; u += 2.2, z++) if (gh(z + 90, m) < .22) { const v = -GW + sw * (m + .5) + .1, q = box(u + .15, u + 2.05, v, v + sw * .2); g.fillStyle = 'rgba(40,70,78,.28)'; g.beginPath(); quad(q, .12, .22); g.fill(); g.fillStyle = '#eef7f6'; g.beginPath(); quad(q); g.fill(); g.beginPath(); quad(q); stroke('#7fa3a8', Math.max(.4, k * .06)); }
+      }
+      g.beginPath(); quad(c); stroke('#7fa3a8', edge); return;
+    }
     const long = p.w >= p.d, q = long ? c : [c[1], c[2], c[3], c[0]], half = Math.min(p.w, p.d) / 2, len = Math.max(p.w, p.d), hipped = p.roof === 'hip' || p.roof === 'thatch', inset = hipped ? Math.min(.46, half * .85 / len) : 0;
     const m1 = mid(q[0], q[3]), m2 = mid(q[1], q[2]), r1 = mid(m1, m2, inset), r2 = mid(m1, m2, 1 - inset);
     const nx = (q[0][0] - q[3][0]) / (half * 2), ny = (q[0][1] - q[3][1]) / (half * 2), ux = (q[1][0] - q[0][0]) / len, uy = (q[1][1] - q[0][1]) / len;
@@ -711,6 +745,28 @@ const Paint = (() => {
     const t = p.w >= p.d ? p.a : p.a + Math.PI / 2, c = Math.cos(t), s = Math.sin(t), u = (x - p.x) * c + (y - p.y) * s, v = -(x - p.x) * s + (y - p.y) * c, L = Math.max(p.w, p.d) / 2, H = Math.min(p.w, p.d) / 2;
     if (Math.abs(u) > L || Math.abs(v) > H) return -1; const e = p.roof === 'gable' ? 9e9 : (L - Math.abs(u)) * H / Math.max(.1, Math.min(H * .85, L * .92)); return Math.min(H - Math.abs(v), e);
   };
+  // big halls: daylight strips in both slopes, vents along the ridge, sheets put in later, a gutter line
+  const HALL = new Set(['ware', 'factory', 'freight', 'barn', 'market', 'school', 'hospital', 'station', 'canopy']);
+  function hallTop(b) {
+    if (!HALL.has(b.kind) || k < 2) return; const S = b.parts.filter(p => p.roof === 'gable' || p.roof === 'hip');
+    S.forEach((p, i) => {
+      if (p.w * p.d < 200) return; const t = p.w >= p.d ? p.a : p.a + Math.PI / 2, cs = Math.cos(t), sn = Math.sin(t), L = Math.max(p.w, p.d) / 2, H = Math.min(p.w, p.d) / 2, R = (a, z) => Ground.hash(b.id * 5 + i, a, z);
+      const at = (u, v) => [p.x + u * cs - v * sn, p.y + u * sn + v * cs], Q = (u0, u1, v0, v1) => [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)];
+      const free = P => P.every(q => { const h = rise(p, q[0], q[1]); return h > 0 && b.parts.every(o => o === p || (PITCH[o.roof] ? rise(o, q[0], q[1]) < h - .1 : !inPart(o, q))); });
+      const fill = (P, c, x, y) => { g.fillStyle = c; g.beginPath(); quad(P, x, y); g.fill(); };
+      const barn = b.kind === 'barn', soft = b.kind === 'school' || b.kind === 'hospital' || b.kind === 'station', step = (soft ? 7.5 : barn ? 8.5 : 6) + 2.5 * R(1, 1), n = Math.floor((2 * L - 3) / step), off = -(n - 1) * step / 2;
+      for (let j = 0; j < 2 + L / 7; j++) { const u = (R(j, 2) * 2 - 1) * (L - 3), e = R(j, 3) > .5 ? 1 : -1, w = 1 + 1.6 * R(j, 4), v = H * (.12 + .4 * R(j, 5)), P = Q(u - w / 2, u + w / 2, e * v, e * (v + H * .3)); if (free(P)) fill(P, R(j, 6) > .5 ? 'rgba(255,240,220,.13)' : 'rgba(40,28,26,.1)'); }
+      for (let j = 0; j < n; j++) for (const e of [-1, 1]) {
+        const u = off + j * step; if (soft) {                                     // framed roof windows, some pairs left out
+          if (R(j, 8 + e) < .35) continue; const P = Q(u - .6, u + .6, e * H * .38, e * (H * .38 + 1.5)), I = Q(u - .47, u + .47, e * (H * .38 + .13), e * (H * .38 + 1.37)); if (free(P)) { fill(P, 'rgba(50,40,40,.35)', .08, .14); fill(P, '#ece7da'); fill(I, '#86b4cc'); fill(Q(u - .4, u - .05, e * (H * .38 + .2), e * (H * .38 + 1.2)), 'rgba(255,255,255,.4)'); } }
+        else { const w = barn ? .5 : .62, P = Q(u - w, u + w, e * H * .2, e * H * .84); if (free(P)) { fill(P, 'rgba(214,232,232,.62)'); fill(Q(u - w, u - w + .22, e * H * .2, e * H * .84), 'rgba(255,255,255,.4)'); if (k > 4) { g.beginPath(); for (let f = .36; f < .8; f += .16) { const a = at(u - w, e * H * f), z = at(u + w, e * H * f); g.moveTo(tx(a[0]), ty(a[1])); g.lineTo(tx(z[0]), ty(z[1])); } stroke('rgba(90,120,126,.4)', Math.max(.5, k * .06)); } } }
+      }
+      const ridge = p.roof === 'gable' ? L : L - H * .85;                          // turning vents, or on a barn one long ridge vent
+      if (barn) { const P = Q(-ridge * .7, ridge * .7, -.42, .42); if (free(Q(-ridge * .7, ridge * .7, -.2, .2))) { fill(P, 'rgba(50,36,34,.3)', .14, .24); fill(P, hex(p.col, .82)); g.beginPath(); quad(P); stroke('rgba(60,40,36,.55)', Math.max(.5, k * .07)); } }
+      else for (let j = 0; j <= n; j += 2) { const u = off + (j - .5) * step, q = at(u, 0); if (Math.abs(u) > ridge - 1 || !b.parts.every(o => o === p || !inPart(o, q))) continue; const x = tx(q[0]), y = ty(q[1]), r = .46 * k; g.fillStyle = 'rgba(40,34,40,.3)'; g.beginPath(); g.arc(x + r * .45, y + r * .7, r, 0, 7); g.fill(); g.fillStyle = '#c9ced0'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); stroke('#7d8589', Math.max(.5, k * .07)); if (k > 5) { g.beginPath(); for (let a = 0; a < 6.2; a += .785) { g.moveTo(x, y); g.lineTo(x + r * .85 * Math.cos(a), y + r * .85 * Math.sin(a)); } stroke('#9aa3a7', Math.max(.4, k * .05)); g.fillStyle = '#eef0f0'; g.beginPath(); g.arc(x, y, r * .3, 0, 7); g.fill(); } }
+    });
+  }
+  const inPart = (o, q) => { const c = Math.cos(o.a), s = Math.sin(o.a), x = q[0] - o.x, y = q[1] - o.y; return Math.abs(x * c + y * s) < o.w / 2 && Math.abs(-x * s + y * c) < o.d / 2; };
   function roofTop(b) {
     if (!SMALL.has(b.kind)) return; const S = b.parts.filter(p => PITCH[p.roof]); if (!S.length) return;
     let n = 0; const id = b.id, R = () => Ground.hash(id, ++n, 77), pick = a => a[Math.min(a.length - 1, a.length * R() | 0)], used = [];
@@ -768,11 +824,12 @@ const Paint = (() => {
     if (k > 3) for (const b of list) if (b.door) {   // doorstep and awning in front of every numbered door
       const p = b.parts[0], a = Math.atan2(b.door[1] - p.y, b.door[0] - p.x), c = Math.cos(a), s = Math.sin(a); g.fillStyle = '#d9ccb0'; g.beginPath(); quad(corner({ x: b.door[0] + c * .7, y: b.door[1] + s * .7, w: 1.6, d: 1.5, a })); g.fill(); stroke('#a08f70', k * .08); if (k > 5) { g.fillStyle = ['#7a4a32', '#3f6f5a', '#4a6284', '#8a5a2b'][b.id % 4]; g.beginPath(); quad(corner({ x: b.door[0] + c * .1, y: b.door[1] + s * .1, w: .5, d: 1.1, a })); g.fill(); }
     }
-    for (const b of list) { const J = k > .8 && b.parts.length > 1 ? joined(b) : null; if (J) { for (const p of b.parts) if (p.roof === 'flat') roof(p, b, 1); joinedRoof(b, J); b.parts.forEach((p, i) => { if (!J.set.has(p) && p.roof !== 'flat') roof(p, b, 1); }); } else b.parts.forEach((p, i) => roof(p, b, i));  if (k > 2.6) roofTop(b); }
+    for (const b of list) { const J = k > .8 && b.parts.length > 1 ? joined(b) : null; if (J) { for (const p of b.parts) if (p.roof === 'flat') roof(p, b, 1); joinedRoof(b, J); b.parts.forEach((p, i) => { if (!J.set.has(p) && p.roof !== 'flat') roof(p, b, 1); }); } else b.parts.forEach((p, i) => roof(p, b, i));  if (k > 2.6) { hallTop(b); roofTop(b); } }
   }
   // ---- walls, cables, ferries
   function hedges(list) {
-    const h = list.filter(l => l.k === 'tea'); if (!h.length || k < .28) return;
+    const h = list.filter(l => l.k === 'tea'); if (!h.length || k < .1) return;
+    if (k < .28) { g.beginPath(); h.forEach((l, i) => { if (Math.round(l.p[0] + l.p[1] * 3) % 5 < 2) poly(l.p, false); }); stroke('rgba(88,132,62,.8)', 1); return; }
     const all = () => { g.beginPath(); for (const l of h) poly(l.p, false); };
     if (k > 1) { g.save(); g.translate(k * .45, k * .55); all(); stroke('rgba(50,52,34,.30)', k * 2.7); g.restore(); }
     all(); stroke('#5f8a43', Math.max(.7, k * 2.7)); if (k > .7) { g.save(); g.translate(-k * .2, -k * .25); all(); stroke('#7fae58', k * 1.7); g.restore(); }
@@ -842,7 +899,7 @@ const Paint = (() => {
     g = ctx; PX = px; k = px / size; X0 = x0; Y0 = y0; const x1 = x0 + size, y1 = y0 + size, m = 14; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     const pic = im => { const s = im.width / LW, a = Math.max(0, x0), b = Math.max(0, y0), c = Math.min(LW, x1), d = Math.min(LH, y1); if (c > a && d > b) g.drawImage(im, a * s, b * s, (c - a) * s, (d - b) * s, tx(a), ty(b), (c - a) * k, (d - b) * k); };
     g.fillStyle = '#307095'; g.fillRect(0, 0, px, px); pic(seaImg);
-    const fades = World.fades.filter(f => f.b[0] < x1 && f.b[2] > x0 && f.b[1] < y1 && f.b[3] > y0);
+    const fr = f => Math.max(f.q[2] * 2.1, f.q[2] + 26), fades = World.fades.filter(f => { const r = fr(f) + 30; return f.b[0] < x1 && f.b[2] > x0 && f.b[1] < y1 && f.b[3] > y0 || f.q[0] - r < x1 && f.q[0] + r > x0 && f.q[1] - r < y1 && f.q[1] + r > y0; });
     const land = World.i_land.query(x0 - 30, y0 - 30, x1 + 30, y1 + 30);
     if (k > 1.5) { g.beginPath(); const S = k > 5 ? 7 : 15; for (let y = Math.floor(y0 / S); y * S < y1; y++) for (let x = Math.floor(x0 / S); x * S < x1; x++) { const h = Ground.hash(x, y, 14); if (h > .3) continue; const a = (x + h) * S, b = (y + Ground.hash(x, y, 15)) * S, l = S * .4; g.moveTo(tx(a), ty(b)); g.quadraticCurveTo(tx(a + l / 2), ty(b - l * .25), tx(a + l), ty(b)); } stroke('rgba(255,255,255,.30)', Math.max(.7, k * .16)); }
     if (land.length) {
@@ -851,13 +908,13 @@ const Paint = (() => {
         if (!fades.length) foam();
         else {                                   // the surf dies away on both sides of a river mouth
           const main = g; if (!surf) surf = document.createElement('canvas'); surf.width = surf.height = px; g = surf.getContext('2d'); foam(); g.globalCompositeOperation = 'destination-out';
-          for (const f of fades) { const r = f.q[2] * 2.1 * k, x = tx(f.q[0]), y = ty(f.q[1]), c = g.createRadialGradient(x, y, r * .36, x, y, r); for (let i = 0; i <= 6; i++) { const t = i / 6; c.addColorStop(t, `rgba(0,0,0,${(1 - t * t * (3 - 2 * t)).toFixed(3)})`); } g.fillStyle = c; g.fillRect(x - r, y - r, r * 2, r * 2); }
+          for (const f of fades) for (const [u, v, w] of [[f.q[0], f.q[1], fr(f)], [f.m[0], f.m[1], f.q[2] + 22]]) { const r = w * k, x = tx(u), y = ty(v), c = g.createRadialGradient(x, y, r * .36, x, y, r); for (let i = 0; i <= 6; i++) { const t = i / 6; c.addColorStop(t, `rgba(0,0,0,${(1 - t * t * (3 - 2 * t)).toFixed(3)})`); } g.fillStyle = c; g.fillRect(x - r, y - r, r * 2, r * 2); }
           g = main; g.drawImage(surf, 0, 0);
         }
       }
       g.save(); g.beginPath(); rings(land, true); g.clip(); pic(landImg); g.drawImage(Ground.relief(x0, y0, size), 0, 0, px, px);
       if (k > .3) {
-        const beach = () => { g.beginPath(); rings(land, true); stroke('rgba(244,228,184,.75)', k * 11); };
+        const beach = () => { g.beginPath(); rings(land, true); for (let i = 0; i < 13; i++) stroke('rgba(244,228,184,.101)', k * (15 - i * .85)); };
         if (!fades.length) beach();
         else {                                   // the sand thins out where the banks of a stream take over
           const main = g; if (!sandc) sandc = document.createElement('canvas'); sandc.width = sandc.height = px; g = sandc.getContext('2d'); beach(); g.globalCompositeOperation = 'destination-out';
@@ -894,7 +951,20 @@ const Paint = (() => {
     for (const p of ps) if (Sprites.isTree(p.n)) Sprites.object(g, p.n, p.x, p.y, p.a, p.s, k, X0, Y0);
     lines(World.i_lines.query(x0, y0, x1, y1), true); Valley.draw(g, k, X0, Y0, x1, y1); mists(ar);
     BigTree.crown(g, k, x0, y0, x1, y1, px);
-    if (k > .2) for (const a of World.i_areas.query(x0 - 70, y0 - 70, x1 + 70, y1 + 70)) if (a.k === 'cloud') { const w = Math.min(a.b[2] - a.b[0], a.b[3] - a.b[1]) * k, T = g.getTransform(), far = 2e4, soft_ = (c, b, dx, dy) => { g.save(); g.shadowColor = c; g.shadowBlur = Math.min(260, b * T.a); g.shadowOffsetX = far + dx * T.a; g.shadowOffsetY = dy * T.a; g.setTransform(T.a, T.b, T.c, T.d, T.e - far, T.f); g.beginPath(); rings(a.ps, true); g.fillStyle = '#fff'; g.fill(); g.restore(); }; soft_('rgba(84,94,134,.2)', w * .42, k * 16, k * 20); soft_('rgba(255,255,255,.62)', w * .5, 0, 0); }
+    if (k > .2) for (const a of World.i_areas.query(x0 - 160, y0 - 160, x1 + 160, y1 + 160)) if (a.k === 'cloud') { const c = cloudPic(a); g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(c.n, tx(c.x), ty(c.y), c.w * k, c.h * k); g.restore(); }
+  }
+  /** a bank of cloud, painted once and small, so that it runs through all tiles without a seam */
+  const cloudPics = new Map();
+  function cloudPic(a) {
+    const key = a.b.join(); let c = cloudPics.get(key); if (c) return c;
+    const bw = a.b[2] - a.b[0], bh = a.b[3] - a.b[1], w = Math.min(bw, bh), m = w * .8 + 26, x = a.b[0] - m, y = a.b[1] - m, W = bw + 2 * m, H = bh + 2 * m, q = Math.min(1.2, 460 / Math.max(W, H)), n = document.createElement('canvas'), far = 6000;
+    n.width = Math.ceil(W * q); n.height = Math.ceil(H * q); const o = n.getContext('2d');
+    for (const [col, b, dx, dy] of [['rgba(84,94,134,.2)', w * .42, 16, 20], ['rgba(255,255,255,.62)', w * .5, 0, 0]]) {
+      o.shadowColor = col; o.shadowBlur = b * q; o.shadowOffsetX = far + dx * q; o.shadowOffsetY = dy * q; o.fillStyle = '#fff'; o.beginPath();
+      for (const p of a.ps) for (const r of p.r) { for (let i = 0; i < r.length; i += 2) { const u = (r[i] - x) * q - far, v = (r[i + 1] - y) * q; i ? o.lineTo(u, v) : o.moveTo(u, v); } o.closePath(); }
+      o.fill();
+    }
+    c = { n, x, y, w: n.width / q, h: n.height / q }; cloudPics.set(key, c); return c;
   }
   /** mist that hides what is inside: thick in the middle, torn at the edge, the same at every zoom */
   function mists(ar) {

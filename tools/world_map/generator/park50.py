@@ -39,7 +39,7 @@ def _homes50(only=None):
     yt_=T50([a['g'] if a['k'] in('yard','garden','jgarden','court','court_d','farm','wheat','gravelc','raked','moss','mossbed','site','solarfield','schoolyard','slab','step','cemetery','quarry','quay') else Point(0,0) for a in AR])
     H=[b for b in BL if b['k'] in RES50 and b['g'].area>22 and (only is None or only.contains(b['g'].centroid))]
     R=[r for r in RD if r['c'] in('main','street','rural','lane','hw','track') and r['l'].length>4 and not r.get('tn') and r['w']>=2.8 and not _STEP50(r)];L=[LineString([z[:2] for z in r['l'].coords]) for r in R];lt=T50(L)
-    bg=[b['g'] for b in BL];bt=T50(bg);wa=[a['g'] for a in AR if a['k'] in('paddy','paddyw','paddyg','terrace_','water','canalw','pond','deck','platform','quay','brine1','brine2','brine3','parking','court_s','pitch','park','plaza','schoolyard','playground','veg','vegbed','pool','hotspring','track','run')]+_WAT50+[Point(p_['x'],p_['y']).buffer(18) for p_ in W['pois'] if '垃圾站' in p_['n']]+[W['hwy']['l'].buffer(W['hwy']['w']/2+2.5)];wt=T50(wa);M=[g for v in S['m'].values() for g in v];mt=T50(M);rl=T50([r['l'] for r in W['rails']]);PW=[r for r in RD if r['c'] in('steps','path','ped','alley','trail') and not r.get('tn')];ft=T50([r['l'] for r in PW])
+    bg=[b['g'] for b in BL];bt=T50(bg);wa=[a['g'] for a in AR if a['k'] in('paddy','paddyw','paddyg','terrace_','water','canalw','pond','deck','platform','quay','brine1','brine2','brine3','parking','court_s','pitch','park','plaza','plaza_d','plaza_h','schoolyard','playground','veg','vegbed','pool','hotspring','track','run')]+_WAT50+[Point(p_['x'],p_['y']).buffer(18) for p_ in W['pois'] if '垃圾站' in p_['n']]+[W['hwy']['l'].buffer(W['hwy']['w']/2+2.5)];wt=T50(wa);M=[g for v in S['m'].values() for g in v];mt=T50(M);rl=T50([r['l'] for r in W['rails']]);PW=[r for r in RD if r['c'] in('steps','path','ped','alley','trail') and not r.get('tn')];ft=T50([r['l'] for r in PW])
     ND=[]
     for i,l in enumerate(L):
         for e in(0,-1):
@@ -111,23 +111,26 @@ def _homes50(only=None):
             rec.append((b,'自己的车位',0,z));_Q50['drive']+=1
         else: un.append(b)
     ST_=globals().get('_J51') or [];left=[];kr=_c28.Counter()                      # villages far from any car park: shared places in rows across the edge of the lane
+    _nl=json.load(open('/tmp/h/needlane.json')) if os.path.exists('/tmp/h/needlane.json') else [];_nt=T50([Point(q[:2]) for q in _nl] or [Point(0,0)])      # homes the car parks do not reach look further along the lanes
+    # a place at the lane never lies on tilled ground, on a yard or car park, on the island of a ring, before a fire station or at the foot of a footbridge
+    _LB=T50([a['g'] for a in AR if a['k'] in('asphalt','sandp','gravel','gravelc','teab','wheat','farm','terr1','terr2','terr3','fallow','bean','flower','vine','herb','cemetery','raked','parking','pkisle','pkwalk','stall_a','stall_b','stall_g','stall_k','stall_s','nursery','site','camp','solarfield','filterbed','date1','date2','date3','turf','turfgrass','slab','ice','piste','graze','hayfield','boardwalk') or a['k'][:3] in('fr_','flw')]+[Point(r_['x'],r_['y']).buffer(r_['半径']*.72) for r_ in W['rbt']]+[Point(p_[1:3]).buffer(24 if p_[0]=='firetruck' else 6.5) for p_ in PT if p_[0] in('firetruck','fbstair')]+[l_['l'].buffer(1) for l_ in LN if l_['k']=='tea'])
     for b in un:
-        c0=b['g'].centroid;hit=None
-        if ST_ and any(math.dist((c0.x,c0.y),(q['x'],q['y']))<170 for q in ST_): left.append(b);continue
+        c0=b['g'].centroid;hit=None;_k=_nt.query(c0,predicate='dwithin',distance=1);_far=_nl[int(_k[0])][2] if len(_k) and _nl else 0
+        if not _far and ST_ and any(math.dist((c0.x,c0.y),(q['x'],q['y']))<170 for q in ST_): left.append(b);continue
         C_=[]
-        for i in lt.query(c0,predicate='dwithin',distance=75):
+        for i in lt.query(c0,predicate='dwithin',distance=_far or 75):
             i=int(i);l=L[i];s0=l.project(c0)
             if R[i]['w']<3: continue
-            for e in range(-20,21):
+            for e in range(-(int(_far/3.7) or 20),(int(_far/3.7) or 20)+1):
                 s=s0+e*3.7;s=round(s/3.7)*3.7
                 if 4<s<l.length-4: q=l.interpolate(s);C_.append((c0.distance(q),i,s))
-        for d,i,s in sorted(set(C_))[:46]:
+        for d,i,s in [q for q in sorted(set(C_)) if q[0]<(_far or 75)][:420 if _far else 46]:
             for sd in(1,-1):
                 t,n,c=frame(L[i],s,sd);w=R[i]['w'];z=slot(b,L[i],w,s,t,n,c,0,w/2+3.15)
-                if z and (not (yd:=[AR[int(k_)] for k_ in yt_.query(z[1],predicate='intersects')])) and not any(q_['k'] in('whitewall','stonewall','mudwall','adobewall','lowwall','wall','wall2') for q_ in LN50(z[0])): hit=(z,t,n,w,d);break
+                if z and not len(_LB.query(z[0].buffer(.3),predicate='intersects')) and (not (yd:=[AR[int(k_)] for k_ in yt_.query(z[1],predicate='intersects')])) and not any(q_['k'] in('whitewall','stonewall','mudwall','adobewall','lowwall','wall','wall2') for q_ in LN50(z[0])): hit=(z,t,n,w,d);break
             if hit: break
         if not hit: left.append(b);continue
-        (A,pad,P,ps),t,n,w,d=hit;v=w/2+3.15;used.append(A);grid[int(pad.centroid.x//15),int(pad.centroid.y//15)].append(A);gone.update(ps);r=math.atan2(n[1],n[0]);z=P(0,v+3);new.append(('cpad'+_st50(*P(0,w/2)),round(z[0],2),round(z[1],2),round(r,3),1));new.append(('dropk',*(round(q,2) for q in P(0,w/2+1.5)),round(r,3),1))
+        (A,pad,P,ps),t,n,w,d=hit;v=w/2+3.15;ps=ps+[int(i_) for i_ in pt_.query(pad,predicate='dwithin',distance=4.6) if PT[int(i_)][0] in('round','pine','jpine','sakura','ginkgo','birch','redmaple','maple','orange_t','olive','palm','cloudtree','oak','cypress')];used.append(A);grid[int(pad.centroid.x//15),int(pad.centroid.y//15)].append(A);gone.update(ps);r=math.atan2(n[1],n[0]);z=P(0,v+3);new.append(('cpad'+_st50(*P(0,w/2)),round(z[0],2),round(z[1],2),round(r,3),1));new.append(('dropk',*(round(q,2) for q in P(0,w/2+1.5)),round(r,3),1))
         if rg.random()<.5: new.append((rg.choice(('car','car2','car_r','car_g','car_y','car_w','car_v')),round(z[0],2),round(z[1],2),round(r+(math.pi if rg.random()<.7 else 0),3),1))
         rec.append((b,'小巷边的公用车位',round(math.dist((c0.x,c0.y),z)*1.2),z));_Q50['shared place at the lane']+=1
     un=left
@@ -149,6 +152,10 @@ def LN50(A):
 _RB50=[(z['x'],z['y'],z['半径']) for z in json.load(open('/tmp/h/roundabouts.json'))]
 _NG50=[g_.buffer(4) for r_ in W['rails'] for g_ in [r_['l']] if not g_.is_empty]+[a_['g'].buffer(0) for a_ in AR if a_['k'] in('water','canalw','pond','plaza','moat')]+_WAT50;_NT50=_T48(_NG50)
 def _no50(k): return len(_NT50.query(k,predicate='intersects'))>0
+_KP61=json.load(open('/tmp/h/kerbplan.json'));_KT61=_T48([Point(z['x'],z['y']) for z in _KP61])      # kerbplan.py: which streets may have bays, on which sides, which are one way
+def _plan61(l):
+    q=l.interpolate(.5,normalized=True);j=int(_KT61.nearest(q));z=_KP61[j];return z if math.dist((q.x,q.y),(z['x'],z['y']))<2 else None
+def _shop61(b): return b['k'] in('shop','shop_b','market','kiosk') or bool(b.get('n')) and str(b['n'])[-1] in '铺店坊馆市行房超'
 def _kerb50(un,used,only=None):                 # bays along the kerb, near the houses that have no drive; 10 m clear of junctions, clear of zebras and bus stops
     R=[r for r in RD if r['c'] in('main','street','lane') and r['l'].length>24 and not r.get('tn') and not(r.get('br') and any(hasattr(b,'length') for b in r['br'])) and (r['w']>=5.5) and not _STEP50(r) and (only is None or only.intersects(r['l']))];L=[LineString([z[:2] for z in r['l'].coords]) for r in R]
     AL=[LineString([z[:2] for z in r['l'].coords]) for r in RD if r['c'] in('main','street','lane','rural','hw','ramp') and r['l'].length>3];at=_T48(AL);ND=[]
@@ -156,25 +163,35 @@ def _kerb50(un,used,only=None):                 # bays along the kerb, near the 
         for e in(0,-1):
             p=Point(l.coords[e])
             if len(at.query(p,predicate='dwithin',distance=1.4))>1: ND.append(p)
-    nt=_T48(ND);NO=[(p[0],Point(p[1:3])) for p in PT if p[0][:3]=='zeb' and p[0][3:].isdigit() or p[0] in('busbox','xing','stopline') or p[0].startswith('bs_')];ot=_T48([q for _,q in NO]);RJ=lambda k:13.5 if k=='busbox' else 11 if k[:3]=='zeb' else 14 if k=='xing' else 9 if k=='stopline' else 7
+    nt=_T48(ND);NO=[(p[0],Point(p[1:3])) for p in PT if p[0][:3]=='zeb' and p[0][3:].isdigit() or p[0] in('busbox','xing','stopline','dropk','hydrant') or p[0].startswith('bs_')];ot=_T48([q for _,q in NO]);RJ=lambda k:19.5 if k=='busbox' else 11 if k[:3]=='zeb' else 14 if k=='xing' else 9 if k=='stopline' else 9.5 if k=='siteway' else 6.4 if k=='dropk' else 8.4 if k=='hydrant' else 7
+    NO+=[('siteway',Point(z_['x']-z_['n'][0]*(z_['size'][1]/2+z_['off']),z_['y']-z_['n'][1]*(z_['size'][1]/2+z_['off']))) for z_ in globals().get('_J51',[])];ot=_T48([q for _,q in NO])      # nobody parks before the way in of a car park
+    SH=[b['g'] for b in BL if _shop61(b)];sht=_T48(SH);ld=[]
     M=[g for v in S['m'].values() for g in v];mt=_T48(M);wt=_T48(list(S['w']));ut=_T48(used) if used else None;need=list(un);ct=_T48([b['g'].centroid for b in need]) if need else None;left=set(range(len(need)));new=[];rec=[];lm=[a for a in AR if a['k']=='tram'];tr=_T48([l['l'] for l in LN if l['k']=='tram']);spare=[]
     from shapely import prepare
     for i,l in enumerate(L):
-        w=R[i]['w'];both=w>=(11.8 if R[i].get('bus') else 8.6);bus=R[i].get('bus')
-        if w<5.9 or bus and w<9.9: continue
+        w=R[i]['w'];pl=_plan61(l)
+        if w<5.9 or not pl or pl['m']=='none': continue
+        two=pl['m'] in('two','ow2');own={1:[],-1:[]}
         if len(tr.query(l,predicate='dwithin',distance=1.5)) and w<11: continue
         if not len(ct.query(l,predicate='dwithin',distance=70)): continue
         got=0
         for sd in((1,-1)):
-            if sd<0 and not both and got: break
+            if pl['m']=='ow1' and sd!=(1 if pl['d']<0 else -1): continue
             s=6.
             while s<l.length-6:
                 a,b=l.interpolate(s-.5),l.interpolate(s+.5);h=math.dist((a.x,a.y),(b.x,b.y)) or 1;t=((b.x-a.x)/h,(b.y-a.y)/h);n=(-t[1]*sd,t[0]*sd);c=l.interpolate(s);o=w/2-1.3;P=lambda x,y:Point(c.x+t[0]*x+n[0]*y,c.y+t[1]*x+n[1]*y);k=P(0,w/2)
-                bad=_no50(k) or any(math.dist((c.x,c.y),z_[:2])<z_[2]+30 for z_ in _RB50) or len(nt.query(c,predicate='dwithin',distance=13.2+w/4))>0 or any(NO[j][1].distance(k)<RJ(NO[j][0]) for j in ot.query(k,predicate='dwithin',distance=14.5))
+                bad=_no50(k) or any(math.dist((c.x,c.y),z_[:2])<z_[2]+30 for z_ in _RB50) or len(nt.query(c,predicate='dwithin',distance=13.2+w/4))>0 or any(NO[j][1].distance(k)<RJ(NO[j][0]) for j in ot.query(k,predicate='dwithin',distance=20))
                 if not bad: q=box(-3.4,-1.3,3.4,1.3);r=math.atan2(t[1],t[0]);q=_tr48(_rt48(q,r,origin=(0,0),use_radians=True),c.x+n[0]*o,c.y+n[1]*o);bad=ut is not None and len(ut.query(q,predicate='intersects'))>0 or not all(len(mt.query(P(x,w/2-.35),predicate='intersects')) and not len(mt.query(P(x,w/2+.75),predicate='intersects')) for x in(-3.3,0,3.3))
+                if not bad and not two: bad=any(abs(s-v)<31 for v in own[-sd])      # on the other side only where the lane has had room to swing over
                 if bad: s+=1.5;continue
                 z=(c.x+n[0]*o,c.y+n[1]*o);m=[int(j) for j in ct.query(Point(z),predicate='dwithin',distance=110) if int(j) in left]
+                fr=[int(j) for j in sht.query(Point(z),predicate='dwithin',distance=13)]
+                if fr and all(math.dist(z,v)>55 for v in ld):          # a bay for the delivery van before the shops, before anybody parks there
+                    ld.append(z);new.append(('lbay',round(z[0],2),round(z[1],2),round(r if sd<0 else r+math.pi,3),1));own[sd].append(s);s+=7.5;_Q50['bay for deliveries']+=1
+                    if random.Random(round(z[0])).random()<.4: new.append(('van',round(z[0],2),round(z[1],2),round(r+(0 if sd<0 else math.pi),3),.92))
+                    continue
                 if m or got<3 and w>=8: 
+                    own[sd].append(s)
                     new.append(('kbay',round(z[0],2),round(z[1],2),round(r if sd<0 else r+math.pi,3),1));got+=1
                     if m: j=min(m,key=lambda j:need[j]['g'].distance(Point(z)));left.discard(j);rec.append((need[j],'路边车位',round(need[j]['g'].distance(Point(z))),z))
                     else: spare.append(z)

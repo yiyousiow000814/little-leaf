@@ -200,7 +200,7 @@ const Marks = (() => {
   const tra = (list, c, w, dash) => { g.lineJoin = 'round'; g.lineCap = dash ? 'butt' : 'round'; g.strokeStyle = c; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); for (const R of list) R.forEach((p, i) => { if (!i) g.moveTo(...p); else if (i < R.length - 1) { const n = R[i + 1]; g.quadraticCurveTo(p[0], p[1], (p[0] + n[0]) / 2, (p[1] + n[1]) / 2); } else g.lineTo(...p); }); g.stroke(); g.setLineDash([]); g.lineCap = 'butt'; g.lineJoin = 'miter'; };
   function depot(m) {
     const fine = k > 1.2, near = k > 2.6;
-    pth([268.0, -163.7, 271.6, -170.9, 273.2, -177.3, 276.7, -177.5, 279.1, -173.0, 278.9, -169.2, 275.8, -161.5]); g.fillStyle = '#d0d0c8'; g.fill(); g.save(); pth(m.site); g.clip(); g.fillStyle = '#c2b395'; g.fillRect(-4, -216, 432, 218);
+    g.save(); pth(m.site); g.clip(); g.fillStyle = '#c2b395'; g.fillRect(-4, -216, 432, 218);
     if (k > .6) for (let i = 0; i < 260; i++) { const x = H(i, 201) * 424, y = -H(i, 202) * 212, r = 3 + H(i, 203) * 9; g.fillStyle = H(i, 204) > .5 ? 'rgba(150,132,100,.13)' : 'rgba(222,208,176,.16)'; g.beginPath(); g.ellipse(x, y, r * 1.6, r, H(i, 205) * 3, 0, 7); g.fill(); }
     if (near) for (let i = 0; i < 2600; i++) { g.fillStyle = H(i, 208) > .5 ? 'rgba(110,94,70,.45)' : 'rgba(236,226,200,.6)'; const s = .16 + H(i, 209) * .24; g.fillRect(H(i, 206) * 424, -H(i, 207) * 212, s, s); }
     // a green edge inside the fence

@@ -92,7 +92,7 @@ for _u in getattr(_LO.difference(LAND),'geoms',[]): fill(_u)
 def ln(l,w):
     if l.geom_type=='LineString': d.line([(x/6,y/6) for x,y in l.coords],fill=255,width=max(1,int(round(w/6))),joint='curve')
 for r in roads:
-    if not (r.get('tn') and sum(u.length for u in r['tn'])>.9*r['l'].length): ln(r['l'],r['w']+(10 if r['c'] not in('trail','path') else 7))
+    if not (r.get('tn') and sum(u.length for u in r['tn'])>.9*r['l'].length): ln(r['l'],max(17,r['w']+(10 if r['c'] not in('trail','path') else 7)))      # three cells at least: no trunk in a path
 for r in rails:
     g=r['l'].difference(unary_union(r['tn']).buffer(1)) if r.get('tn') else r['l']
     for u in getattr(g,'geoms',[g]): ln(u,18)
@@ -114,7 +114,11 @@ for p in pts_:
     if p[0] in('windmill','windmill_b','windmill_c','greattree','stele','stone','boat','stall'): d.ellipse([p[1]/6-2.5,p[2]/6-2.5,p[1]/6+2.5,p[2]/6+2.5],fill=255)
 for p in pts_:
     if p[0][:4]=='cont' or p[0] in('lorry','reach','forklift','portcrane','busbar','transformer','coop','cart','trash1','trash2','trash3','scrap'): d.ellipse([p[1]/6-1.8,p[2]/6-1.8,p[1]/6+1.8,p[2]/6+1.8],fill=255)
+    if p[0][:4]=='cpad': d.ellipse([p[1]/6-1.35,p[2]/6-1.35,p[1]/6+1.35,p[2]/6+1.35],fill=255)      # no crown over a car place
     if p[0] in('crate_rot','well','fountain','stump','hive','fire'): d.ellipse([p[1]/6-1.6,p[2]/6-1.6,p[1]/6+1.6,p[2]/6+1.6],fill=255)
+_rn={'math':math,'unary_union':unary_union,'Polygon':__import__('shapely.geometry',fromlist=['Polygon']).Polygon};exec(open('/tmp/h/roots.py').read(),_rn)      # no tree on the great roots
+for _i,_q in enumerate(_rn['tree_roots'](2970,3870)):
+    if _i not in(16,17,21): _g=_rn['root_poly'](_q);[fill(_u.buffer(3)) for _u in getattr(_g,'geoms',[_g])]
 free=(np.asarray(mk)==0)&(SD<-16)&(lk>9)
 wm=Image.new('L',(SHP[1],SHP[0]),0);d=ImageDraw.Draw(wm)
 for g in RIVS: fill(g.buffer(7))
@@ -155,6 +159,8 @@ for _g in [g for q in W['surf']['m'].values() for g in q]+list(W['surf']['w'])+l
         for _h in getattr(_u,'interiors',[]):
             if _h.length>40: _hd.polygon([(x/6-.5,y/6-.5) for x,y in _h.coords],fill=1,outline=0)
 _rm=(np.array(_rdv)>0)&~(np.array(_hol)>0);v=np.where(_rm,0,v).astype(np.uint8);print('wild trees off the roads, cells',int((_rm&(dn>0)).sum()))
+_sk=(v>>2)==3;_cl=ndi.binary_opening(ndi.uniform_filter(_sk.astype(np.float32),5)>.55,iterations=2);_sk&=_cl;_dd=ndi.distance_transform_edt(_cl);_rn=np.random.default_rng(7);_nz=ndi.gaussian_filter(_rn.random(v.shape),4);_nz=(_nz-_nz.min())/(_nz.max()-_nz.min());_ed=_dd-_nz*18      # the cherry grove gets thinner toward its edges, in tongues, never cut off along a line
+v=np.where(_sk&(_ed<-9),0,np.where(_sk&(_ed<-2),(v&252)|1,np.where(_sk&(_ed<2),(v&252)|np.minimum(v&3,2),v))).astype(v.dtype)
 Image.fromarray(np.dstack([v,g_,np.zeros_like(v)])).save('site/veg.png');print('trees ~',int((dn==1).sum()*.10+(dn==2).sum()*.26+(dn==3).sum()*.5))
 # ---------------- vectors: coordinates in decimetres, delta coded
 def enc(co,q=10):
@@ -258,7 +264,8 @@ for _x9,_y9,_r9 in((8912,3468,75),):                      # the mouth of a river
     _k9=Point(_x9,_y9).buffer(_r9);_a9=unary_union([LAKES]+[g for g in RIVS if g.intersects(_k9)]).intersection(_k9.buffer(40));_v9=_a9.buffer(9).buffer(-18).buffer(9).intersection(_k9);_o9=_a9.intersection(_k9);print('river mouth rounded',round(_v9.symmetric_difference(_o9).area));LAKES=LAKES.difference(_o9.difference(_v9)).union(_v9.difference(_o9).buffer(.05));RIVS=[g.difference(_o9.difference(_v9)) if g.intersects(_k9) else g for g in RIVS]
 def _smooth9(G,P,R,r):                                     # one stretch of a shore drawn round again: spikes off, notches closed, joined to the rest without a step
     k=Point(P).buffer(R);a=G.intersection(k.buffer(60));v=a.buffer(-r).buffer(2*r).buffer(-r);v=v.intersection(k);o=a.intersection(k);g=G.difference(o.difference(v)).union(v.difference(o).buffer(.05));return MultiPolygon([q for q in getattr(g,'geoms',[g]) if q.geom_type=='Polygon' and q.area>1]),v.symmetric_difference(o).area
-for _P,_R,_r in(((16790,3920),42,16),((25208,7860),40,14),((8752,11488),75,24),((25840,10937),11,4),((14218,10906),18,6),((4186,12212),26,9),((5617,16150),26,9)): LAND,_d9=_smooth9(LAND,_P,_R,_r);print('shore drawn round',_P,round(_d9))
+for _P,_R,_r in(((16790,3920),42,16),((25208,7860),40,14),((8752,11488),75,24),((25840,10937),11,4),((14218,10906),18,6),((4186,12212),26,9),((5617,16150),26,9),((5377,703),9,3),((21192,5937),16,9)): LAND,_d9=_smooth9(LAND,_P,_R,_r);print('shore drawn round',_P,round(_d9))
+LAND=LAND.union(Polygon([(15279,1043.5),(15283,1039),(15285.6,1036),(15286.9,1036.6),(15288.9,1039.9),(15284,1042.6)]).buffer(.4)).union(Polygon([(15287.2,1033.2),(15293.2,1038.2),(15289.1,1039.6),(15286.1,1035.9)]).buffer(.3)).union(Polygon([(5377.1,693.1),(5375.2,698.5),(5376.4,702.2),(5377.8,703.1)]).buffer(.25));LAND=MultiPolygon([q for q in getattr(LAND,'geoms',[LAND]) if q.geom_type=='Polygon' and q.area>1])
 for _P in((21192,5946),(25588,5284)):                       # the points of land beside a mouth lose their tip, the mouth stays open
     _k9=Point(_P).buffer(24);_a9=LAND.intersection(_k9.buffer(40));_o9=_a9.difference(_a9.buffer(-6).buffer(6)).intersection(_k9);LAND=LAND.difference(_o9);print('tips of land rounded',_P,round(_o9.area))
 for _P,_t9,_R9,_r9b in(((10838,10463),3,34,13),((10775,10497),3,34,13),((12637,4078),12,24,10),((4583,3415),12,30,12)):                    # steps in the bank where the mouth of a river begins

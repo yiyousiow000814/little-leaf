@@ -5,7 +5,7 @@ from shapely.geometry import mapping
 W=pickle.load(open('world.pkl','rb'));O='gamedata/';shutil.rmtree(O,ignore_errors=True);os.makedirs(O)
 R=lambda c:[round(float(c[0]),1),round(float(c[1]),1)] if not hasattr(c[0],'__len__') else [R(q) for q in c]
 def put(n,F):
-    F=[f for f in F if f];json.dump(dict(type='FeatureCollection',features=[dict(type='Feature',properties={k:v for k,v in p.items() if v not in(None,'',[])},geometry=dict(type=(m:=mapping(g))['type'],coordinates=R(m['coordinates']))) for g,p in F]),open(O+n+'.geojson','w'),ensure_ascii=False,separators=(',',':'));print(n,len(F),os.path.getsize(O+n+'.geojson')//1024,'KB')
+    F=[f for f in F if f and not f[0].is_empty];json.dump(dict(type='FeatureCollection',features=[dict(type='Feature',properties={k:v for k,v in p.items() if v not in(None,'',[])},geometry=dict(type=(m:=mapping(g))['type'],coordinates=R(m['coordinates']))) for g,p in F]),open(O+n+'.geojson','w'),ensure_ascii=False,separators=(',',':'));print(n,len(F),os.path.getsize(O+n+'.geojson')//1024,'KB')
 PLC=[(l['t'],l['x'],l['y'],900 if l['c']=='town' else (l.get('r2') or 450) if l['c']=='place' else 210) for l in W['labels'] if l['c'] in('town','place','ham')]
 def near(x,y):
     b=min(((math.hypot(x-a,y-c)/r,n) for n,a,c,r in PLC));return b[1] if b[0]<1.15 else None
@@ -13,7 +13,7 @@ poly=lambda g:[u for u in getattr(g,'geoms',[g]) if u.geom_type=='Polygon']
 _C9=pickle.load(open('coast9.pkl','rb'));LAND=_C9['LAND']
 put('海岸线',[(g,{}) for g in poly(LAND)])
 put('水面',[(g,dict(kind='lake')) for g in poly(LAKES)]+[(u,dict(kind='river')) for g in RIVS for u in poly(g)])
-put('道路',[(r['l'],dict(kind=r['c'],name=r['n'],width=r['w'])) for r in W['roads']])
+put('道路',[(r['l'],dict(kind=r['c'],name=r['n'],width=r['w'],**({'oneway':'forward' if r['ow']>0 else 'backward'} if r.get('ow') else {}))) for r in W['roads']])
 _MN={1:'巷子',2:'石砖',3:'柏油',4:'柏油（大街）',5:'柏油（公路）'};put('路面',[(g,dict(material=_MN[m])) for m,v in W['surf']['m'].items() for g in v]+[(g,dict(material='人行道石板')) for g in W['surf']['w']]+[(g,dict(material='步道红砖')) for g in W['surf']['f']])
 put('桥和隧道',[(u,dict(kind=k,on=t)) for t,L in(('road',W['roads']),('rail',W['rails'])) for r in L for k,q in(('bridge','br'),('tunnel','tn')) for u in(r.get(q) or [])])
 put('铁路',[(r['l'],dict(name=r.get('n'))) for r in W['rails']])
@@ -47,3 +47,6 @@ if os.path.exists('/tmp/h/hubs.json'): shutil.copy('/tmp/h/hubs.json',O+'巴士�
 # signs, speeds, motorway, roundabouts and piers: written by joints.py and limits.py
 for a,b in dict(limits='限速牌',speeds='车速',highway='高速',roundabouts='圆环',harbour='码头').items():
     if os.path.exists(f'/tmp/h/{a}.json'): json.dump(json.load(open(f'/tmp/h/{a}.json')),open(O+b+'.json','w'),ensure_ascii=False,indent=1)
+
+import shutil as _sh
+for _a,_b in(('oneway.json','单行道.json'),('curb.md','路边停车标准.md')): _sh.copy('/tmp/h/'+_a,'/tmp/h/gamedata/'+_b)
