@@ -64,7 +64,24 @@ def surfenc(S,D,roads=()):
         for r in _line(z.boundary) or []:
             hit=q.query(r,predicate='intersects')
             if len(hit): x=unary_union([al[i] for i in hit]).intersection(r);x=linemerge(x) if hasattr(x,'geoms') else x;ed+=[l for l in _line(x) if 2<l.length<40]
-    S=dict(S);S['bo']=list(S['bo'])+ed;print('regions',len(Z),'bands between regions',len(ed))
+    
+    _t=open('/tmp/h/site/pavedata.js').read();_PV,_=json.JSONDecoder().raw_decode(_t[_t.index('{'):]);_PV=_PV['r'];ml=[(int(k),g) for k,gs in S['m'].items() for g in gs];mt=STRtree([g for _,g in ml])
+    def look(x,y):                                       # what one sees on the ground here
+        p=Point(x,y);c=next((ml[int(i)][0] for i in mt.query(p,predicate='within')),None)
+        if c is None: return None
+        if c==5: return 'c5'
+        z=next((Z[int(i)][0] for i in T.query(p,predicate='within')),wild);r=_PV[z]['s'];return r[2 if c==1 else 1 if c==2 else 1 if c==3 and r[1][0]=='柏油' else 0]
+    def alike(a,b):                                      # asphalt meets asphalt without a band of setts; so does the same paving in the same colour
+        if a=='c5' or b=='c5': return a==b
+        h=lambda v:[int(v[i:i+2],16) for i in(1,3,5)]
+        return a[0]==b[0] and (a[0]=='柏油' or math.dist(h(a[3][0]),h(b[3][0]))<26)
+    keep=[];gone=0
+    for l in list(S['bo'])+ed:
+        x,y=l.coords[0],l.coords[-1];h=math.dist(x[:2],y[:2]) or 1;d=(-(y[1]-x[1])/h,(y[0]-x[0])/h);o=l.interpolate(.5,normalized=True);v=[]
+        for sg in(1,-1): v.append(next((u for u in(look(o.x+d[0]*sg*f,o.y+d[1]*sg*f) for f in(1.5,3,5)) if u is not None),None))
+        if None not in v and alike(*v): gone+=1;continue
+        keep.append(l)
+    print('bands where nothing changes',gone);S=dict(S);S['bo']=keep;print('regions',len(Z),'bands between regions',len(ed))
     return dict(w=cut(S.get('w',[])),m=m,f=cut(S['f']),d=D,**{k:[e(l.simplify(.02).coords) for l in S[k]] for k in('ed','pa','bo','mo')},mk=[[t,e(l.simplify(.04).coords)] for t,l in S['mk']])
 if __name__=='__main__':                                 # only the surface again, in the page data that is there
     import pickle,json

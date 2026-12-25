@@ -64,6 +64,12 @@ _LO=LAND;LAND=pickle.load(open('/tmp/h/coastN.pkl','rb')) if os.path.exists('/tm
 if CUTS:                                                 # the natural shore was drawn before the brooks found their way: it opens for every one of them, with round corners
     _cu=unary_union(CUTS);_cz=unary_union([c.buffer(14) for c in CUTS]);_nl=LAND.difference(_cu);_ne=_nl.intersection(_cz);_ne=_ne.difference(_ne.buffer(-2.4,quad_segs=8).buffer(2.42,quad_segs=8)).intersection(_cu.buffer(5)).buffer(0);LAND=make_valid(_nl.difference(_ne));LAND=unary_union([g for g in getattr(LAND,'geoms',[LAND]) if g.geom_type=='Polygon' and g.area>40])
 exec(open('notch.py').read())
+_smr=0
+for _i,_g in enumerate(RIVS):                            # a wide river has no steps in its banks where two stretches of it meet
+    if _g.is_empty or _g.area<15000: continue
+    _c=_g.buffer(-4).buffer(4.1).intersection(_g);_d=_c.buffer(5,quad_segs=8).buffer(-5,quad_segs=8).difference(_g);_ad=[u for u in getattr(_d,'geoms',[_d]) if u.geom_type=='Polygon' and .3<u.area<70]
+    if _ad: _u=unary_union([_g.buffer(.02)]+[u.buffer(.05) for u in _ad]);RIVS[_i]=_u;_smr+=len(_ad)
+print('steps in river banks smoothed',_smr)
 def _needles(L):                                         # no needle of land and no crack of water on a natural shore; walls, piers, houses, streets and the mouths of streams stay as built
     L=L.buffer(0);P_=lambda g:[u for u in getattr(g,'geoms',[g]) if u.geom_type=='Polygon' and u.area>6];keep=STRtree([a['g'] for a in areas if a['k'] in('quay','pier','mole','dam','asphalt','deck','plaza')]+[b['g'] for b in blds]+[r['l'] for r in roads if r['c']!='ghost']+[l['l'] for l in lines if l['k'] in('brook','canal','drain','ditch','lowwall','stonewall')]+[g for g in RIVS]);n=[0,0]
     sp=[u for u in P_(L.difference(L.buffer(-3,quad_segs=6).buffer(3.05,quad_segs=6))) if not len(keep.query(u,predicate='dwithin',distance=7))];cr=[u for u in P_(L.buffer(3,quad_segs=6).buffer(-3.05,quad_segs=6).difference(L)) if not len(keep.query(u,predicate='dwithin',distance=7))]
@@ -138,6 +144,16 @@ for a in areas:
     if a['k'] in FREE:
         x0,y0,x1,y1=[int(v/6) for v in a['g'].bounds];im=Image.new('L',(x1-x0+2,y1-y0+2),0);ImageDraw.Draw(im).polygon([(x/6-x0,y/6-y0) for x,y in a['g'].exterior.coords],fill=1);b_=np.asarray(im)>0;w_=g_[y0:y0+b_.shape[0],x0:x0+b_.shape[1]];w_[b_]=13;vv=v[y0:y0+b_.shape[0],x0:x0+b_.shape[1]];vv[b_&(rg[y0:y0+b_.shape[0],x0:x0+b_.shape[1]]>.12)]=0
 g_[~free]=0
+_rdv=Image.new('L',(SHP[1],SHP[0]),0);_rdd=ImageDraw.Draw(_rdv)                   # no tree of the wild woods stands on a road, a pavement or a yard
+for _g in [g for q in W['surf']['m'].values() for g in q]+list(W['surf']['w'])+list(W['surf']['f'])+[a['g'] for a in areas if a['k'] in('asphalt','parking','gravelc','plaza','platform','court')]:
+    for _u in getattr(_g,'geoms',[_g]):
+        if _u.geom_type=='Polygon': _rdd.polygon([(x/6-.5,y/6-.5) for x,y in _u.exterior.coords],fill=1,outline=1)
+_hol=Image.new('L',(SHP[1],SHP[0]),0);_hd=ImageDraw.Draw(_hol)                    # ... but the blocks inside a ring of streets keep theirs
+for _g in [g for q in W['surf']['m'].values() for g in q]+list(W['surf']['w'])+list(W['surf']['f']):
+    for _u in getattr(_g,'geoms',[_g]):
+        for _h in getattr(_u,'interiors',[]):
+            if _h.length>40: _hd.polygon([(x/6-.5,y/6-.5) for x,y in _h.coords],fill=1,outline=0)
+_rm=(np.array(_rdv)>0)&~(np.array(_hol)>0);v=np.where(_rm,0,v).astype(np.uint8);print('wild trees off the roads, cells',int((_rm&(dn>0)).sum()))
 Image.fromarray(np.dstack([v,g_,np.zeros_like(v)])).save('site/veg.png');print('trees ~',int((dn==1).sum()*.10+(dn==2).sum()*.26+(dn==3).sum()*.5))
 # ---------------- vectors: coordinates in decimetres, delta coded
 def enc(co,q=10):
@@ -174,6 +190,19 @@ for b in sorted(blds,key=lambda b:b['g'].centroid.y):
     bo.append(r)
 J['blds']=bo;J['cols']=cols;J['roofs']=rd
 _tr=pickle.load(open('terr.pkl','rb'))
+_ov27=STRtree([g for r in RIVS for g in getattr(r,'geoms',[r])]+[a['g'] for a in areas if a['k'] in('water','canalw')]+[r['l'].buffer(1) for r in rails]);_rt27=STRtree([r['l'] for r in roads])
+def _via27(i,l):                                         # a bridge crosses something. A small road that only runs above a hollow lies on a bank
+    r=roads[i]
+    if len(_ov27.query(l,predicate='intersects')): return True
+    if r['c']=='hw' and l.length>40:                         # or a hollow in the ground, measured
+        n=max(6,int(l.length/8));z=[float(HF[min(HF.shape[0]-1,int(q.y/6)),min(HF.shape[1]-1,int(q.x/6))]) for q in(l.interpolate(i/n,normalized=True) for i in range(n+1))]
+        if max(min(max(z[:i+1]),max(z[i:]))-z[i] for i in range(n+1))>4.5: return True          # a dip between two higher sides, not a road that only climbs
+    return any(int(j)!=i and roads[int(j)]['c'] not in('ghost',) and roads[int(j)]['l'].intersection(l).distance(l.boundary)>4 for j in _rt27.query(l,predicate='crosses'))
+_n27=0
+for _i,_v in list(_tr['rbr'].items()):
+    _k27=[j for j,l in enumerate(_v) if _via27(_i,l)]
+    if len(_k27)<len(_v): _n27+=len(_v)-len(_k27);_s27=_tr['rsb'].get(_i,());_tr['rbr'][_i]=[_v[j] for j in _k27];_tr['rsb'][_i]=[n for n,j in enumerate(_k27) if j in _s27]
+print('viaducts over nothing taken out',_n27)
 for _k,_f in(('rtn','tn'),('rbr','br')):
     for _i,_v in _tr[_k].items():
         if _f=='br': roads[_i]['pr']=[0]*len(roads[_i].get('br') or [])+[2 if j in _tr['rsb'].get(_i,()) else 1 for j in range(len(_v))]
@@ -228,7 +257,7 @@ for _x9,_y9,_r9 in((8912,3468,75),):                      # the mouth of a river
     _k9=Point(_x9,_y9).buffer(_r9);_a9=unary_union([LAKES]+[g for g in RIVS if g.intersects(_k9)]).intersection(_k9.buffer(40));_v9=_a9.buffer(9).buffer(-18).buffer(9).intersection(_k9);_o9=_a9.intersection(_k9);print('river mouth rounded',round(_v9.symmetric_difference(_o9).area));LAKES=LAKES.difference(_o9.difference(_v9)).union(_v9.difference(_o9).buffer(.05));RIVS=[g.difference(_o9.difference(_v9)) if g.intersects(_k9) else g for g in RIVS]
 def _smooth9(G,P,R,r):                                     # one stretch of a shore drawn round again: spikes off, notches closed, joined to the rest without a step
     k=Point(P).buffer(R);a=G.intersection(k.buffer(60));v=a.buffer(-r).buffer(2*r).buffer(-r);v=v.intersection(k);o=a.intersection(k);g=G.difference(o.difference(v)).union(v.difference(o).buffer(.05));return MultiPolygon([q for q in getattr(g,'geoms',[g]) if q.geom_type=='Polygon' and q.area>1]),v.symmetric_difference(o).area
-for _P,_R,_r in(((16790,3920),42,16),((25208,7860),40,14),((8752,11488),75,24),((25840,10937),11,4)): LAND,_d9=_smooth9(LAND,_P,_R,_r);print('shore drawn round',_P,round(_d9))
+for _P,_R,_r in(((16790,3920),42,16),((25208,7860),40,14),((8752,11488),75,24),((25840,10937),11,4),((21192,5946),20,7),((25588,5284),20,7),((14218,10906),18,6),((4186,12212),26,9),((5617,16150),26,9)): LAND,_d9=_smooth9(LAND,_P,_R,_r);print('shore drawn round',_P,round(_d9))
 for _P in((10838,10463),(10775,10497)):                    # steps in the bank where the mouth of a river begins
     for _i9,_v in _RK.items():
         for _j9,g in enumerate(_v):
