@@ -69,6 +69,7 @@
 | 7 | [老秤](01-little-leaf-town-1.md#7-老秤) | [四面图](pictures/7.jpg) |
 | 12 | [安栀](01-little-leaf-town-1.md#12-安栀) | [四面图](pictures/12.jpg) |
 | 14 | [铜栗](02-snow-village.md#14-铜栗) | [四面图](pictures/14.jpg) |
+| 18 | [云雀](01-little-leaf-town-1.md#18-云雀) | [四面图](pictures/18.jpg) |
 | 81 | [涟涟](05-seaside-town.md#81-涟涟) | [四面图](pictures/81.jpg) |
 | 84 | [抹茶](06-sakura-town.md#84-抹茶) | [四面图](pictures/84.jpg) |
 | 86 | [沙枣](08-desert-oasis.md#86-沙枣) | [四面图](pictures/86.jpg) |
