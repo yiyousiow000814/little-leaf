@@ -40,7 +40,7 @@ for f in('height.png','veg.png','land.jpg','sea.jpg'): shutil.copy('site/'+f,O+f
 from PIL import Image;a=np.asarray(Image.open(O+'height.png')).astype(int);h=(a[...,0]*256+a[...,1])/20;print(a.shape,h.min(),h.max(),Image.open(O+'veg.png').size)
 exec(open('gdh.py').read())
 if os.path.exists('/tmp/h/parks.json'):
-    _pk=json.load(open('/tmp/h/parks.json'));json.dump(dict(说明='每个停车场的排法都不一样。车位 4.4 × 6.3 米，和游戏里 café 的停车场一样大',停车场=_pk,总车位=sum(p['车位'] for p in _pk)),open(O+'停车场.json','w'),ensure_ascii=False,indent=1)
+    _pk=json.load(open('/tmp/h/parks.json'));_pk+=json.load(open('/tmp/h/parks51.json'));_hp=json.load(open('/tmp/h/homepark.json'));json.dump(_hp,open(O+'每户停车.json','w'),ensure_ascii=False);json.dump(dict(说明='每个停车场的排法都不一样。车位 4.4 × 6.3 米，和游戏里 café 的停车场一样大',停车场=_pk,总车位=sum(p['车位'] for p in _pk)),open(O+'停车场.json','w'),ensure_ascii=False,indent=1)
     if os.path.exists(O+'电力.json'):
         _e=json.load(open(O+'电力.json'));_e['停车棚太阳能']=dict(千瓦=sum(p['千瓦'] for p in _pk),说明='白天先供停车场的灯、充电桩和旁边的车站，多出来的送回镇上的电网。老城的瓦棚不装板',每处=[dict(名=p['名'],千瓦=p['千瓦']) for p in _pk if p['千瓦']]);json.dump(_e,open(O+'电力.json','w'),ensure_ascii=False,indent=1)
 if os.path.exists('/tmp/h/hubs.json'): shutil.copy('/tmp/h/hubs.json',O+'巴士总站和休息站.json')

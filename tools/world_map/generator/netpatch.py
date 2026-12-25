@@ -42,6 +42,20 @@ def rings(p):
     return [round(v,1) for z in q for v in z] if hit else p
 import os
 _rb=json.load(open('/tmp/h/roundabouts.json')) if os.path.exists('/tmp/h/roundabouts.json') else [];_nr=0
+_mini=[dict(x=z[0],y=z[1],半径=(z[2]+z[3])/2) for z in __import__('pickle').load(open('/tmp/h/world.pkl','rb')).get('mini',[])];_rb+=_mini
+# a stop whose sign would stand in the garden of a small ring stands where the buses halt, before the ring
+_PT=[p for p in __import__('pickle').load(open('/tmp/h/world.pkl','rb'))['pts'] if p[0]=='busbox']
+for si,q in enumerate(n['nodes']):
+    c=next((c for c in _mini if q[3]=='b' and math.dist(q[1:3],(c['x'],c['y']))<c['半径']+3),None)
+    b=min(_PT,key=lambda p:math.dist(p[1:3],q[1:3])) if c else None
+    if not c or math.dist(b[1:3],q[1:3])>60: continue
+    print('stop moved out of a ring',q[0],q[1:3],'to',b[1:3]);q[1],q[2]=round(b[1]),round(b[2])
+    for l in n['lines']:
+        for i,s in enumerate(l['s']):
+            if s!=si or l['m']!='bus': continue
+            A=l['p'][i-1] if i else None;B=l['p'][i] if i<len(l['p']) else None;z=list(zip((A or [])[::2],(A or [])[1::2]))+list(zip((B or [])[::2],(B or [])[1::2]));g=LineString(z);d=g.project(Point(q[1],q[2]));m=g.interpolate(d);e=[g.project(Point(k)) for k in z]
+            if A is None or B is None: continue
+            l['p'][i-1]=[round(v,1) for k,u in zip(z,e) if u<d-1 for v in k]+[round(m.x,1),round(m.y,1)];l['p'][i]=[round(m.x,1),round(m.y,1)]+[round(v,1) for k,u in zip(z,e) if u>d+1 for v in k]
 for l in n['lines']:
     if l['m']=='bus': l['p']=[rings(p) if len(p)>3 else p for p in l['p']]
 print('bus stretches led round a ring',_nr)
@@ -119,28 +133,55 @@ for _l in _d['lines']:
             _p=[w for z in o for w in z]
         _l['p'][_i]=_p
 _j.dump(_d,open('/tmp/h/site/net.json','w'),ensure_ascii=False,separators=(',',':'));print('bus corners rounded',_n)
-# 站前坡 now comes into 眠风环路 square; the lines follow it. A tram stop on the map stands where its shelter is.
-import pickle as _pk2
-from shapely.geometry import LineString as _LS,Point as _Pt
-_d=_j.load(open('/tmp/h/site/net.json'));_w=_pk2.load(open('/tmp/h/world.pkl','rb'));_a=next(r['l'] for r in _w['roads'] if r.get('n')=='站前坡' and r['l'].distance(_Pt(24240,13299))<6);_b=[r['l'] for r in _w['roads'] if r.get('n')=='眠风环路' and r['c']=='hw' and r['l'].distance(_Pt(24217,13309))<4][0]
-_c=[z[:2] for z in _a.coords];_c=_c if _c[0][0]>_c[-1][0] else _c[::-1];_k=[z for z in _c if z[0]<24252];_e=[z[:2] for z in _b.coords];_e=_e if _e[0][0]>_e[-1][0] else _e[::-1];_g=_LS(_e);_s=_g.project(_Pt(_c[-1]));_k+=[(_g.interpolate(_s+v).x,_g.interpolate(_s+v).y) for v in range(4,int(_g.length-_s),4)]+[_e[-1]];_n=0
-_old=_LS([(24298,13323),(24272.9,13312.1),(24238,13298),(24212,13287),(24191,13278)])
+# 灯河港, 站前坡: the lines take the new way through the junction (list49). A tram stop on the map stands where its shelter is.
+import pickle as _pk2,heapq as _hq
+from shapely.geometry import LineString as _LS,Point as _Pt,box as _bx
+_d=_j.load(open('/tmp/h/site/net.json'));_w=_pk2.load(open('/tmp/h/world.pkl','rb'));_Z=_bx(24140,13215,24312,13392);_R=[r['l'] for r in _w['roads'] if r['c'] in('hw','main','street','rural') and r['l'].intersects(_Z)];_G={}
+for _l in _R:
+    _q=[(round(_l.interpolate(s).x,1),round(_l.interpolate(s).y,1)) for s in [i*2. for i in range(int(_l.length/2)+1)]+[_l.length] if _Z.buffer(30).contains(_l.interpolate(s))]
+    for a,b in zip(_q,_q[1:]):
+        if a!=b and math.dist(a,b)<5: _G.setdefault(a,{})[b]=math.dist(a,b);_G.setdefault(b,{})[a]=math.dist(a,b)
+for _l in _R:                                    # ends join what they run into
+    for e in(0,-1):
+        a=(round(_l.coords[e][0],1),round(_l.coords[e][1],1))
+        if a in _G:
+            for b in list(_G):
+                if a!=b and math.dist(a,b)<2.6: _G[a][b]=_G[b][a]=math.dist(a,b)
+def _way(a,b):
+    D={a:0};P={};h=[(0,a)]
+    while h:
+        d,u=_hq.heappop(h)
+        if u==b: break
+        if d>D[u]: continue
+        for v,w in _G[u].items():
+            if d+w<D.get(v,9e9): D[v]=d+w;P[v]=u;_hq.heappush(h,(d+w,v))
+    if b not in D: return None
+    o=[b]
+    while o[-1]!=a: o.append(P[o[-1]])
+    return o[::-1]
+_nr=lambda p:min(_G,key=lambda q:math.dist(p,q));_n=0;_B=_bx(24186,13268,24304,13384)
 for _l in _d['lines']:
     if _l['m'] not in('bus','tram'): continue
     for _i,_p in enumerate(_l['p']):
-        q=list(zip(_p[::2],_p[1::2]));o=[];i=0
-        if len(q)<2: continue
-        for a,b in zip(q,q[1:]):
-            o.append(a);
-            if _Pt(a).distance(_old)<2.5 and _Pt(b).distance(_old)<2.5 and min(a[0],b[0])<24214:
-                x,y=sorted((a[0],b[0]));m=[z for z in _k if x+1<z[0]<y-1];o+=m if a[0]>b[0] else m[::-1];_n+=1
-        o.append(q[-1]);o=[z for z in o if math.dist(z,(24212,13287))>2.5 or z in(_k[-1],)] if _Pt(24212,13287).distance(_LS(q))<3 else o
-        _l['p'][_i]=[round(v,1) for z in o for v in z]
+        q=list(zip(_p[::2],_p[1::2]))
+        if len(q)<2 or not _LS(q).intersects(_B): continue
+        g=_LS(q);z=[g.interpolate(s) for s in [i*2. for i in range(int(g.length/2)+1)]+[g.length]];ins=[k for k,p in enumerate(z) if _B.contains(p)]
+        if not ins: continue
+        a,b=ins[0],ins[-1];s=_way(_nr((z[a].x,z[a].y)),_nr((z[b].x,z[b].y)))
+        if not s or len(s)<2: continue
+        s=list(_LS(s).simplify(.3).coords);pre=[c for c in q if g.project(_Pt(c))<a*2-1];post=[c for c in q if g.project(_Pt(c))>min(b*2,g.length)+1];_l['p'][_i]=[round(v,1) for c in pre+s+post for v in c];_n+=1
 _sh=[p for p in _w['pts'] if p[0]=='bs_tram'];_m=0
 for v in (_d['nodes'].values() if isinstance(_d['nodes'],dict) else _d['nodes']):
     if v[3]!='t' or not _sh: continue
-    p=min(_sh,key=lambda p:math.dist(p[1:3],v[1:3]));e=math.dist(p[1:3],v[1:3]);far=v[0]=='站前坡'
-    if far: p=min(_sh,key=lambda p:math.dist(p[1:3],(24285,13311)));e=20
+    p=min(_sh,key=lambda p:math.dist(p[1:3],v[1:3]));e=math.dist(p[1:3],v[1:3])
+    if v[0]=='站前坡': p=min(_sh,key=lambda p:math.dist(p[1:3],(24285,13311)));e=20
     if e<45:
         n_=(p[1]-math.sin(p[3])*-5.6,p[2]+math.cos(p[3])*-5.6);n2=(p[1]+math.sin(p[3])*-5.6,p[2]-math.cos(p[3])*-5.6);v[1:3]=[round(z) for z in min((n_,n2),key=lambda z:min((r['l'].distance(_Pt(z)) for r in _w['roads'] if r['l'].distance(_Pt(z))<14),default=99))];_m+=1
-_j.dump(_d,open('/tmp/h/site/net.json','w'),ensure_ascii=False,separators=(',',':'));print('lines at 站前坡',_n,'tram stops at their shelters',_m)
+_bb=[p for p in _w['pts'] if p[0]=='busbox']
+for v in (_d['nodes'].values() if isinstance(_d['nodes'],dict) else _d['nodes']):          # a stop stands where its painted place is
+    if 'b' in v[3] and _bx(24200,13260,24312,13392).contains(_Pt(v[1:3])):
+        q=[p for p in _bb if math.dist(p[1:3],v[1:3])<34]
+        if len(q)>1: q=sorted(q,key=lambda p:math.dist(p[1:3],v[1:3]))[:2];v[1:3]=[round((q[0][1]+q[1][1])/2),round((q[0][2]+q[1][2])/2)]
+_t=next(l for l in _d['lines'] if l.get('no')=='T1');_T9=_w['tram49'];_N=_d['nodes'];_ar=[(24169.4+20.3*math.cos(x),13250.7+20.3*math.sin(x)) for x in [math.atan2(_T9['main'][-1][1]-13250.7,_T9['main'][-1][0]-24169.4)*(1-i/12)+(math.atan2(_T9['west'][0][1]-13250.7,_T9['west'][0][0]-24169.4))*(i/12) for i in range(1,12)]]
+_a=[c for c in zip(_t['p'][0][::2],_t['p'][0][1::2]) if c[0]>24264]+[c for c in _T9['main'] if c[0]<24264]+_ar+list(_T9['west']);_g=_LS(_a);_v=_N[_t['s'][1]];_c=_g.project(_Pt(_v[1:3]));_t['p'][0]=[round(z,1) for c in [c for c in _a if _g.project(_Pt(c))<_c]+[_g.interpolate(_c).coords[0]] for z in c];_t['p'][1]=[round(z,1) for c in [_g.interpolate(_c).coords[0]]+[c for c in _a if _g.project(_Pt(c))>_c] for z in c]
+_j.dump(_d,open('/tmp/h/site/net.json','w'),ensure_ascii=False,separators=(',',':'));print('lines at 站前坡',_n,'tram stops at their shelters',_m,'T1',_v[0],len(_t['p'][0])//2,len(_t['p'][1])//2)

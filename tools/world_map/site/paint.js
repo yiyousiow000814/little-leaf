@@ -1,4 +1,5 @@
 // Paints one square of the map at any scale. k = canvas pixels per metre; more is drawn as k grows.
+  const FLAT = /^(cpad|cway|drop[kw]$|kbay|cbay)/;
 const Paint = (() => {
   let landImg, seaImg; const LW = 28008, LH = 17604;
   const setImages = (l, s) => { landImg = l; seaImg = s; };
@@ -777,13 +778,21 @@ const Paint = (() => {
     all(); stroke('#5f8a43', Math.max(.7, k * 2.7)); if (k > .7) { g.save(); g.translate(-k * .2, -k * .25); all(); stroke('#7fae58', k * 1.7); g.restore(); }
     if (k > 1.6) for (const l of h) along(l.p, k > 4 ? .75 : 1.5, (x, y) => { const q = Ground.hash(x * 7 | 0, y * 7 | 0, 17), u = Ground.hash(x * 7 | 0, y * 7 | 0, 18); g.fillStyle = q > .5 ? '#9cc870' : '#6c9a4c'; g.beginPath(); g.arc(tx(x + (q - .5) * 1.8), ty(y + (u - .5) * 1.8), k * (.2 + .2 * u), 0, 7); g.fill(); });
   }
+  // tram rails lie in the street, a track for each direction; drawn after the road so that they can be seen
+  function trams(list) {
+    if (k < .3) return; for (const l of list) if (l.k === 'tram' || l.k === 'tram1') for (const c of l.k === 'tram' ? [-2.15, 2.15] : [0]) {
+      if (k <= 1.3) { g.beginPath(); offset(l.p, c); stroke('rgba(84,92,94,.55)', Math.max(.7, k * .9), null, 'butt'); continue; }
+      g.beginPath(); offset(l.p, c); stroke('rgba(108,104,98,.26)', k * 2.3, null, 'butt');
+      for (const o of [-.72, .72]) { g.beginPath(); offset(l.p, c + o); stroke('rgba(52,50,54,.6)', Math.max(1, k * .27), null, 'butt'); g.beginPath(); offset(l.p, c + o); stroke('#c9cfd1', Math.max(.6, k * .1), null, 'butt'); }
+    }
+  }
   function lines(list, top) {
     for (const l of list) {
       const p = l.p, t = l.k; if (t === 'damcrest' ? top !== 2 : top !== (t === 'hv' || t === 'ug' || t === 'scaffold' || t === 'cable' || t === 'bridge' || t === 'rope' || t === 'lift' || t === 'power')) continue;
       if (t === 'wall' || t === 'adobewall') { if (k < .12) continue; const w = Math.max(1.6, k * (t === 'wall' ? 4.6 : 3.4)), c = t === 'wall' ? '#b3ab9b' : '#d3ab74'; path(p); g.save(); g.translate(k * 1.6, k * 1.8); path(p); stroke('rgba(48,38,56,.28)', w, null, 'butt'); g.restore(); path(p); stroke('#6b5f50', w + Math.max(1, k * .5), null, 'butt'); path(p); stroke(c, w, null, 'butt'); if (k > 1.6) for (const o of [-1, 1]) { g.beginPath(); offset(p, o * (t === 'wall' ? 1.75 : 1.2)); stroke(hex(c, 1.14), k * .7, [k * .9, k * .7], 'butt'); } }
       else if (t === 'tea' || CW[t] || t === 'rootlet') continue;
       else if (t === 'whitewall' || t === 'stonewall') { if (k < .35) continue; const st = t === 'stonewall', w = st ? 2.6 : 1.5; g.save(); g.translate(k * .8, k * 1); path(p); stroke('rgba(48,38,56,.28)', k * w, null, 'butt'); g.restore(); path(p); stroke(st ? '#8d877b' : '#f4f0e4', Math.max(1, k * w), null, 'butt'); if (!st) { path(p); stroke('#5a5f66', Math.max(.7, k * .8), null, 'butt'); } if (k > 1.8) { path(p); stroke(st ? 'rgba(60,54,46,.4)' : '#7d8288', k * (st ? w : .8), st ? [k * .16, k * 1.3] : [k * .14, k * .5], 'butt'); } }
-      else if (t === 'tram') { if (k < .22) continue; path(p, true); stroke('rgba(120,128,122,.55)', Math.max(1.2, k * 2.6), null, 'butt'); if (k > 1.2) for (const o of [-.72, .72]) { g.beginPath(); offset(p, o); stroke('#5f6663', Math.max(.6, k * .16)); } }
+      else if (t === 'tram' || t === 'tram1') continue;
       else if (t === 'wall2') { if (k < .5) continue; path(p); stroke('#5f452e', k * 1.1); if (k > 1.5) { g.fillStyle = '#9a7550'; along(p, .8, (x, y) => { g.beginPath(); g.arc(tx(x), ty(y), k * .36, 0, 7); g.fill(); }); } }
       else if (t === 'lowwall' || t === 'mudwall') { if (k < .8) continue; const c = t === 'lowwall' ? '#b3ab9b' : '#d8b583'; g.save(); g.translate(k * .5, k * .6); path(p); stroke('rgba(48,38,56,.26)', k * 1.1, null, 'butt'); g.restore(); path(p); stroke('#75664f', k * 1.35, null, 'square'); path(p); stroke(c, k * 1.05, null, 'square'); if (k > 4) { path(p); stroke(hex(c, 1.12), k * .5, [k * 1.1, k * .16], 'butt'); } }
       else if (t === 'narrow') { if (k < .5) continue; if (k > 1.6) { g.beginPath(); path(p); stroke('#8b6a4b', k * 1.5, [k * .22, k * .55], 'butt'); } path(p); stroke('#5f574e', Math.max(.8, k * .85), null, 'butt'); path(p); stroke('#d6cdb6', Math.max(.4, k * .62), null, 'butt'); if (k > 1.6) { path(p); stroke('#8b6a4b', k * .62, [k * .22, k * .55], 'butt'); } }
@@ -871,11 +880,12 @@ const Paint = (() => {
     const rds = World.i_roads.query(x0 - m, y0 - m, x1 + m, y1 + m); for (const a of ar) if (a.k === 'riprap') riprap(a, x1, y1); for (const a of ar) if (a.k === 'quay') quay(a, x1, y1); roads(rds); areas(ar, x1, y1, true);
     for (const a of ar) if (a.dk) dock(a, x1, y1); else if (a.k === 'pier' || a.k === 'mole' || a.k === 'dam') { g.save(); g.translate(k * 1.1, k * 1.3); g.beginPath(); rings(a.ps); g.fillStyle = 'rgba(20,50,70,.25)'; g.fill(); g.restore(); g.beginPath(); rings(a.ps); g.fillStyle = AREA[a.k]; g.fill('evenodd'); stroke(a.k === 'pier' ? '#7f5a30' : '#77705f', Math.max(.8, k * .4)); if (a.k !== 'dam') pave(a, x1, y1); }
     if (lq.some(l => l.k === 'damcrest')) lines(lq, 2);
-    dips(rds);
+    dips(rds); trams(World.i_lines.query(x0 - 6, y0 - 6, x1 + 6, y1 + 6));
     rails(World.i_rails.query(x0 - m, y0 - m, x1 + m, y1 + m)); overpass(rds); Highway.draw(g, k, X0, Y0, x1, y1); navspans(x0, y0, x1, y1); Marks.draw(g, k, X0, Y0, x1, y1, 0);
     if (k > .05) buildings(World.i_blds.query(x0 - 2, y0 - 2, x1 + 2, y1 + 2));
     const ps = k > .45 ? World.i_pts.query(x0 - m, y0 - m, x1 + m, y1 + m) : [];
-    for (const p of ps) if (!Sprites.isTree(p.n)) Sprites.object(g, p.n, p.x, p.y, p.a, p.s, k, X0, Y0);
+    for (const p of ps) if (FLAT.test(p.n)) Sprites.object(g, p.n, p.x, p.y, p.a, p.s, k, X0, Y0);
+    for (const p of ps) if (!Sprites.isTree(p.n) && !FLAT.test(p.n)) Sprites.object(g, p.n, p.x, p.y, p.a, p.s, k, X0, Y0);
     Marks.draw(g, k, X0, Y0, x1, y1, 1);
     if (k >= .7) {
       const all = []; for (let i = 0; i < tr.length; i += 5) all.push([tr[i + 1], tr[i], tr[i + 2], tr[i + 3], tr[i + 4]]);
