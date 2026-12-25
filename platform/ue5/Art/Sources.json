@@ -1,0 +1,85 @@
+{
+  "commit": "c1c795f94a2818ae8140ed72dca890415a4d9545",
+  "assets": {
+    "bear.glb": {
+      "path": "game/assets/furniture/kitchen/crew/bear.glb.bin",
+      "sha256": "32e11a2087ce4da597e0d26a49d32cfb51476b070f3a950d1d39701a535285af",
+      "source_blob": "345240154112acd4ab633b89e14b9b2ffed5e43f"
+    },
+    "cloche.glb": {
+      "path": "game/assets/furniture/kitchen/crew/cloche.glb.bin",
+      "sha256": "8d7b525bc405345a92d5854bcf0a107de14eefc5fd0d833cb436267d79dfa904",
+      "source_blob": "ba4b7e4a20d282fdbc69218026b0ba31fcade286"
+    },
+    "cloche.png": {
+      "path": "game/assets/furniture/kitchen/crew/cloche.png.bin",
+      "sha256": "f0a22f15119ba8f5b69e23cb0c39358f3878ba5e3ebd8e479186aed699910b4d",
+      "source_blob": "240aac168765b450e1f88171731938b8628ef6c5"
+    },
+    "fox.glb": {
+      "path": "game/assets/furniture/kitchen/crew/fox.glb.bin",
+      "sha256": "4b00c2bce0ceab48a4a46d37564680e93d69d0f26cfa9ac741346f45bc8d6661",
+      "source_blob": "6c6f641a7f6e61be5bcc8722f7d05ad8262322b4"
+    },
+    "Glaze.txt": {
+      "path": "docs/art-audio/blender/stove-b/render/covered_meal.py",
+      "sha256": "2853331a2ce3bd8558ea39e6edd90f1d68f5ef8ced02143134f744757baddabc",
+      "source_blob": "709ff21e06e7b0f10d1a48b8b9075dfeb3185867"
+    },
+    "Hud/rail.png": {
+      "path": "game/assets/ui/fidelity_hud/rail.png",
+      "sha256": "b576f3be6fa6a7a0e93bc7a07ac45af5e9ea3944a11224fecd093af54a9d8289",
+      "source_blob": "3664e36a0dd4a44988981a27df0120e7d455bfbd"
+    },
+    "Hud/sign.png": {
+      "path": "game/assets/ui/fidelity_hud/sign.png",
+      "sha256": "7c3e482508bef721488ca34c7403ba6a787ae1cdc95deec040e5b1ad336ac828",
+      "source_blob": "9b2ce41acabd092d9a8d6124c0eebc846994cb35"
+    },
+    "Hud/wallet.png": {
+      "path": "game/assets/ui/fidelity_hud/wallet.png",
+      "sha256": "0d8c9b7164b4923f70efd1909427d243c2faaf2cb40fef4aec6eef6149a03e79",
+      "source_blob": "289e49e61c601add7b5fcb3b8f8153ef879bb31e"
+    },
+    "Little-Leaf-Simmer.blend": {
+      "path": "docs/art-audio/blender/stove-b/sources/Little-Leaf-Simmer.blend",
+      "sha256": "5ed4c7c52eb49f566560b6d213cfa1407f934a70541ac2e39f2c13da702c2597",
+      "source_blob": "d110c1bacca9a8df4938dd390557d5e0a793a4a5"
+    },
+    "Oak.blend": {
+      "path": "docs/art-audio/blender/oak/Oak.blend",
+      "sha256": "66063111b0fb5303c7ea410d8649215bfaa9fa7a26a4966a9cc2c0711e3ac039",
+      "source_blob": "adf2188b722878136c6fa3a415c6d13f0ba2f559"
+    },
+    "rabbit.glb": {
+      "path": "game/assets/furniture/kitchen/crew/rabbit.glb.bin",
+      "sha256": "d2e0989e47de28f7721ef43f150b845883990c997d6552ab903e8e4746605a5a",
+      "source_blob": "ce36f0d6c1f41c3266aeb22e227b3c83f9832dc9"
+    },
+    "chair.json": {
+      "path": "game/assets/furniture/kitchen/crew/chair.json",
+      "sha256": "e50aab40cf0116650b0840fd8768f466d55399439e5abaeeac9d0727fc645edf",
+      "source_blob": "aa2b4396ecc7486e16de0f1f4e9ec6755ee083ae"
+    },
+    "cook.json": {
+      "path": "game/assets/furniture/kitchen/crew/cook.json",
+      "sha256": "988d103849e995b4e128d7b56128cef760c369996f535abb7ac39f4ee7822afd",
+      "source_blob": "5f31152ae3b215821f244db7866a488cf1114c5f"
+    },
+    "fox-walk.json": {
+      "path": "game/assets/furniture/kitchen/crew/fox-walk.json",
+      "sha256": "275de2f58005302637431ec0930f87b1bd20a2a758a0663c1abf2d77811b0582",
+      "source_blob": "d824cc581d355324bef4b20097bbf47556cacaa4"
+    },
+    "daybook.frames": {
+      "path": "game/assets/furniture/daybook.frames",
+      "sha256": "5d001c0b4c8277cf2f7714c7902bec3c0f85448195ae932996c12e4406b5ad54",
+      "source_blob": "c8f8121e1c1c432bda75e6dca290ec792588b1c5"
+    },
+    "service.json": {
+      "path": "game/assets/furniture/kitchen/crew/service.json",
+      "sha256": "e6211c52a674ba26b81373f323d71e86483b49d2c38d81888c1324f46e1f2780",
+      "source_blob": "5111f2b1af50b1a28548079492b35b66a8fafd5a"
+    }
+  }
+}
