@@ -213,7 +213,7 @@
   const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
   Promise.all([fetch('world.json').then(r => r.json()), fetch('net.json').then(r => r.json()), img('height.png'), img('veg.png'), img('land.jpg'), img('sea.jpg'), img('valley.webp'), img('valley_dusk.webp'), img('valley_light.webp')]).then(([J, net, h, v, l, s, vf, vd, vl]) => {
     Valley.init(vf, vd, vl); face();
-    { const c = Ground.init(h, v); Wild.init(c.cls, c.VW, c.VH); } Paint.setImages(l, s); World.load(J); BigTree.init(World.bt); Highway.init(J.hwy); Marks.init(J.marks);
+    { const c = Ground.init(h, v); Ground.fill(J.cany && J.cany.fl); Wild.init(c.cls, c.VW, c.VH); } Paint.setImages(l, s); World.load(J); BigTree.init(World.bt); Highway.init(J.hwy); Marks.init(J.marks);
     for (const p of World.pois) if (p.i === 'bin') { p.lv = 0; p.set = 1; }
     for (const p of World.pois) p.alone = !p.set && !World.labels.some(l => l.c === 'ham' && Math.hypot(l.x - p.x, l.y - p.y) < 260) && !World.pois.some(q => q !== p && Math.abs(q.x - p.x) < 420 && Math.abs(q.y - p.y) < 420) ? 1 : 0;
     places = World.labels.filter(l => l.c === 'town' || l.c === 'place' || l.c === 'ham').map(l => ({ t: l.t, x: l.x, y: l.y, big: l.c !== 'ham', R: l.c === 'town' ? 900 : l.c === 'place' ? (l.r2 || 450) : 210 })).sort((a, b) => b.big - a.big);

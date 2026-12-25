@@ -19,6 +19,7 @@ for i in(0,1,2,3,4,6,7,8,10,11,12):
         t=k/n;s=t*D;p=l.interpolate(s);q=l.interpolate(s+4);a=math.atan2(q.y-p.y,q.x-p.x);e=min(1,(1-t)*3.2)*min(1,.35+t*3)
         o=e*(9+w*.35)*(math.sin(s/37+ph[0])+.6*math.sin(s/19+ph[1])+.3*math.sin(s/71+ph[2]));P.append((p.x-math.sin(a)*o,p.y+math.cos(a)*o))
         W.append(max(1.1,(1.1+(w-1.1)*t**1.25)*(1+.16*(1-t)*math.sin(s/13+ph[3]))))
+    if i!=10: P,W=P[4 if i==0 else 2:],W[4 if i==0 else 2:]      # the brook from the hills (list114) already lies here: no stub beside it
     head=_band(P,W);keep=RIVS[i].difference(_flare(l,D-1,w*2.6,D+60,0,1,1)) if 0 else RIVS[i].difference(substring(l,0,D-1).buffer(w0h*1.2+4,cap_style=2)).difference(Point(l.coords[0]).buffer(w0h*2+4))
     RIVS[i]=max(_ps(unary_union([keep,head]).buffer(.6).buffer(-.6)),key=lambda g:g.area) if (_ps:=lambda g:[u for u in getattr(g,'geoms',[g]) if u.geom_type=='Polygon']) else 0
     HEADS.append(dict(i=i,p=P,w=w,D=D))

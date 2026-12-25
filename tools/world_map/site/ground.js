@@ -24,7 +24,12 @@ const Ground = (() => {
     const cls = new Uint8Array(veg.length); for (let i = 0; i < veg.length; i++) { veg[i] = q[i * 4]; cls[i] = q[i * 4 + 1]; } return { cls, VW, VH };
   }
   // cubic B-spline: no creases between cells however far you zoom in
-  function height(x, y) {
+  const H0 = () => H;
+  let HR = null;
+  /** ground without the gorge, for the shading alone */
+  function fill(f) { if (!f) return; HR = H.slice(); let i = 0; for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++, i++) if (f.v[i] >= 0) HR[(f.y + y) * GW + f.x + x] = f.v[i] / 2; }
+  function height(x, y, H_) {
+    const H = H_ || H0();
     let gx = x / CELL, gy = y / CELL;
     gx = Math.max(1, Math.min(GW - 3.01, gx)); gy = Math.max(1, Math.min(GH - 3.01, gy));
     const i = Math.floor(gx), j = Math.floor(gy), u = gx - i, v = gy - j;
@@ -43,7 +48,7 @@ const Ground = (() => {
     const n = 256, p = size / n, w = n + 2;
     const step = 1, cw = Math.ceil(w / step) + 2;
     const coarse = new Float32Array(cw * cw);
-    for (let j = 0; j < cw; j++) for (let i = 0; i < cw; i++) coarse[j * cw + i] = height(x0 + (i * step - 1) * p, y0 + (j * step - 1) * p);
+    for (let j = 0; j < cw; j++) for (let i = 0; i < cw; i++) coarse[j * cw + i] = height(x0 + (i * step - 1) * p, y0 + (j * step - 1) * p, HR);
     const z = new Float32Array(w * w), slope = new Float32Array(cw * cw);
     for (let j = 0; j < cw; j++) for (let i = 0; i < cw; i++) {
       const a = j * cw + i, r = i < cw - 1 ? 1 : -1, d = j < cw - 1 ? cw : -cw; slope[a] = Math.hypot(coarse[a + r] - coarse[a], coarse[a + d] - coarse[a]) / (p * step);
@@ -83,5 +88,5 @@ const Ground = (() => {
       out.push((i + .15 + .7 * h2) * 6, (j + .15 + .7 * h3) * 6, t, R[t] * (.72 + .5 * h4), h4 * 97 | 0);
     }
   }
-  return { init, height, relief, trees, hash, vnoise };
+  return { init, fill, height, relief, trees, hash, vnoise };
 })();

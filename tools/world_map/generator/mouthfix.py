@@ -55,9 +55,10 @@ _new=[]
 for a in areas:                                # small streams
     if a['k']=='water' and a.get('m'):
         b=min((l for l in lines if l['k']=='brook'),key=lambda l:l['l'].distance(Point(a['m'][2:4]))+Point(a['m'][2:4]).distance(Point(l['l'].coords[-1])));l=b['l']
-        if l.intersection(a['g']).length<a['g'].length*.2:          # the end of a field drain: no brook of its own, its middle runs along the little pool on the beach
+        if a.get('cl') is not None: l=a['cl']                       # a drain that comes out on a beach carries its own middle line
+        elif l.intersection(a['g']).length<a['g'].length*.2:          # the end of a field drain: no brook of its own, its middle runs along the little pool on the beach
             q_=a['g'].minimum_rotated_rectangle.exterior.coords;e_=sorted(((math.dist(q_[i],q_[i+1]),i) for i in range(2)));i_=e_[0][1];h_=lambda i:((q_[i%4][0]+q_[(i+1)%4][0])/2,(q_[i%4][1]+q_[(i+1)%4][1])/2);u_,v_=h_(i_),h_(i_+2);l=LineString([u_,v_] if math.dist(v_,a['m'][2:4])<math.dist(u_,a['m'][2:4]) else [v_,u_])
-        ks=open_mouth(a['g'],l,min(l.length,_coastat(l,_L0)),'water',w=_wid(a['g'],l,max(1,l.length-75)) or 1.6);a.pop('m')
+        ks=open_mouth(a['g'],l,min(l.length,_coastat(l,_L0)),'water',w=a.get('hw') or _wid(a['g'],l,max(1,l.length-75)) or 1.6);a.pop('m')
         a['g']=unary_union(ks) if ks else Polygon()
 for a in [a for a in areas if a['k']=='canalw' and a.get('cl') is not None]:
     l=a['cl'];ks=open_mouth(a['g'],l,_coastat(_sub(l,0,l.length),_L0),'canalw',w=12.5,Lf=62);a['g']=unary_union(ks)

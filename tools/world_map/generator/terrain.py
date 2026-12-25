@@ -32,6 +32,8 @@ for r in W['rails']:
 _far=np.clip((ndi.distance_transform_edt(~(_nr|(rast([g for g in RIVS for g in getattr(g,'geoms',[g])]+list(getattr(LAKES,'geoms',[LAKES])))>0)|sea))*C-15)/60,0,1)
 _sl=ndi.gaussian_filter(np.hypot(*np.gradient(H0,C)),5);_w=_dn*_far*np.clip((_sl-.08)/.1,0,1);_g=ndi.gaussian_filter(H0,11);H0=(H0*(1-_w)+_g*_w).astype(np.float32);print('eased ground',int((_w>.5).sum()))
 exec(open('/tmp/h/basins.py').read())
+_CY=pickle.load(open('/tmp/h/cany.pkl','rb'));_cy=np.ix_(_CY['gy'],_CY['gx']);H0[_cy]=np.where(_CY['m'],_CY['z'],H0[_cy])        # 红岩峡谷 (canyon.py)
+from dunes import dunes;H0,_DM=dunes(H0)                                      # 大沙丘 (dunes.py)
 G=H0.copy()
 # ---------------------------------------------------------------- lakes and rivers
 lk=[g for g in getattr(LAKES,'geoms',[LAKES]) if g.geom_type=='Polygon'];LR=rast(lk,1);lev=np.zeros(len(lk)+1)
@@ -387,5 +389,5 @@ for _a in pickle.load(open('/tmp/h/world.pkl','rb'))['areas']:
     if _a['k']=='quay':
         _x0,_y0,_x1,_y1=_a['g'].bounds;_qm[max(0,int((_y0-70)/C)):int((_y1+70)/C)+1,max(0,int((_x0-70)/C)):int((_x1+70)/C)+1]=True
 _cp=-(1.2+_ds*.17);_n0=int((_sea9&~_qm&(G<_cp)).sum());_G9=np.where(_sea9&~_qm&(_ds<420),np.maximum(G,_cp),G);G=np.where(_sea9,ndi.gaussian_filter(_G9,1.5),G).astype(G.dtype);print('pools made land',int((_az<1e4).sum()),'cells of sea made shallower at the shore',_n0)
-np.save('/tmp/h/hf.npy',G);np.save('/tmp/h/wlev.npy',np.where(np.isfinite(WL),WL,-999).astype(np.float32))
+G[_cy]=np.where(_CY['m'],_CY['z'],G[_cy]);np.save('/tmp/h/hf.npy',G);np.save('/tmp/h/wlev.npy',np.where(np.isfinite(WL),WL,-999).astype(np.float32))
 pickle.dump(dict(steep=STEEP,wall=WT,rtn=RTN,rbr=RBR,rsb=RSB,road=[None if r is None else (r['s'],RZ[i],r['b']) for i,r in enumerate(RS)],bz=BZ,river=[(r['s'],r['z'],list(r['l'].coords)) for r in RL],lakes=[(round(float(lev[n+1]),1),g.representative_point().coords[0]) for n,g in enumerate(lk)]),open('/tmp/h/terr.pkl','wb'));json.dump(dict(fix=dict(FIX),list=PROB),open('/tmp/h/problems.json','w'),ensure_ascii=False)

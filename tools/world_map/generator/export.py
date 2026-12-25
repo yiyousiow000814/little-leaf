@@ -78,6 +78,7 @@ def _needles(L):                                         # no needle of land and
     print('needles',len(sp),'cracks',len(cr));return MultiPolygon([u for u in getattr(L.buffer(0),'geoms',[L]) if u.geom_type=='Polygon' and u.area>30])
 from shapely.strtree import STRtree
 LAND=_needles(LAND);_cb=box(25828,10922,25853,10947);_cp9=LAND.intersection(_cb);_cq=_cp9.difference(_cp9.buffer(-3.5).buffer(3.6)).intersection(_cb.buffer(-4));LAND=LAND.difference(_cq.buffer(.05));LAND=LAND.difference(LineString([(16366,5566),(16378,5576),(16385,5589),(16397,5597),(16408,5614)]).buffer(1).buffer(4.2));LAND=unary_union([Polygon(p.exterior,[h for h in p.interiors if Polygon(h).area>1500]) for p in getattr(LAND,'geoms',[LAND])]);LAND=LAND if LAND.geom_type=='MultiPolygon' else MultiPolygon([LAND]);_pl=prep(LAND) if 'prep' in globals() else __import__('shapely.prepared',fromlist=['p']).prep(LAND);pts_[:]=[p for p in pts_ if p[0]!='palm' or _pl.contains(Point(p[1],p[2]))]
+exec(open('splint.py').read())
 # ---------------- vegetation: value = type*4 + density(1..3)
 from shapely.strtree import STRtree
 _G19=dict(globals());exec(open('/tmp/h/falls.py').read(),_G19);FALL=_G19['FALL'];_nof=[a['g'] for a in areas if a['k']=='_nofall'];areas[:]=[a for a in areas if a['k']!='_nofall']
@@ -122,6 +123,9 @@ for _i,_q in enumerate(_rn['tree_roots'](2970,3870)):
 free=(np.asarray(mk)==0)&(SD<-16)&(lk>9)
 wm=Image.new('L',(SHP[1],SHP[0]),0);d=ImageDraw.Draw(wm)
 for g in RIVS: fill(g.buffer(7))
+for r in rails:                                          # the mouth of a tunnel stays free of trees
+    for u in r.get('tn') or []:
+        for e in(0,-1): fill(Point(u.coords[e][:2]).buffer(9))
 for m in W['marks']:                                       # nothing grows inside the ancient places
     if m['t'] in('hall','camp','pillars'): fill(affinity.translate(affinity.rotate({'hall':box(-34,-19,30,24),'camp':box(-30,-12,31,25),'pillars':box(-17,-15,30,18)}[m['t']],m['a'],origin=(0,0),use_radians=True),m['x'],m['y']))
 dr=ndi.distance_transform_edt(np.asarray(wm)==0)*6;free&=np.asarray(wm)==0
@@ -161,6 +165,7 @@ for _g in [g for q in W['surf']['m'].values() for g in q]+list(W['surf']['w'])+l
 _rm=(np.array(_rdv)>0)&~(np.array(_hol)>0);v=np.where(_rm,0,v).astype(np.uint8);print('wild trees off the roads, cells',int((_rm&(dn>0)).sum()))
 _sk=(v>>2)==3;_cl=ndi.binary_opening(ndi.uniform_filter(_sk.astype(np.float32),5)>.55,iterations=2);_sk&=_cl;_dd=ndi.distance_transform_edt(_cl);_rn=np.random.default_rng(7);_nz=ndi.gaussian_filter(_rn.random(v.shape),4);_nz=(_nz-_nz.min())/(_nz.max()-_nz.min());_ed=_dd-_nz*18      # the cherry grove gets thinner toward its edges, in tongues, never cut off along a line
 v=np.where(_sk&(_ed<-9),0,np.where(_sk&(_ed<-2),(v&252)|1,np.where(_sk&(_ed<2),(v&252)|np.minimum(v&3,2),v))).astype(v.dtype)
+_CY=pickle.load(open('/tmp/h/cany.pkl','rb'));_cm9=np.zeros(SHP,bool);_cm9[np.ix_(_CY['gy'],_CY['gx'])]=_CY['m'];v=np.where(ndi.binary_dilation(_cm9,iterations=2),0,v).astype(np.uint8)
 Image.fromarray(np.dstack([v,g_,np.zeros_like(v)])).save('site/veg.png');print('trees ~',int((dn==1).sum()*.10+(dn==2).sum()*.26+(dn==3).sum()*.5))
 # ---------------- vectors: coordinates in decimetres, delta coded
 def enc(co,q=10):
@@ -190,11 +195,13 @@ for b in sorted(blds,key=lambda b:b['g'].centroid.y):
     f=[];
     for x,y,w,d_,a,rf,c_ in b['parts']: f+=[int(round(x*10)),int(round(y*10)),int(round(w*10)),int(round(d_*10)),int(round((a%(2*math.pi))*1000)),rd.index(rf if rf in rd else 'gable'),col(c_)]
     r=[f,kinds.index(b['k']),b['h'],[strs.index(b['a'][0]),b['a'][1]] if b['a'] else 0,b['n'] or 0,b.get('who') or 0]
-    if b.get('use') or b.get('door'): r.append([int(round(b['door'][0]*10)),int(round(b['door'][1]*10))] if b.get('door') else 0);r.append(uses.index(b['use'])+1 if b.get('use') else 0)
-    elif b.get('door'): r.append([int(round(b['door'][0]*10)),int(round(b['door'][1]*10))])
+    if b.get('use') or b.get('door'): r.append([int(round(b['door'][0]*10)),int(round(b['door'][1]*10))]+([int(round(math.degrees(b['dr'][0]))),b['dr'][1]] if b.get('dr') else []) if b.get('door') else 0);r.append(uses.index(b['use'])+1 if b.get('use') else 0)
+    elif b.get('door'): r.append([int(round(b['door'][0]*10)),int(round(b['door'][1]*10))]+([int(round(math.degrees(b['dr'][0]))),b['dr'][1]] if b.get('dr') else []))
     else:
         while r and r[-1]==0 and len(r)>3: r.pop()
     bo.append(r)
+_gp=[Point(p[1:3]) for p in W['pts'] if p[0] in('roofgear','roofsun','roofgarden','watertank','solarrow','helipad')];from shapely.strtree import STRtree as _ST0
+_gt=_ST0(_gp);J['gear']=[i for i,b in enumerate(sorted(blds,key=lambda b:b['g'].centroid.y)) if len(_gt.query(b['g'],predicate='contains'))]      # roofs with real equipment get no painted hatch
 J['blds']=bo;J['cols']=cols;J['roofs']=rd
 _tr=pickle.load(open('terr.pkl','rb'))
 _ov27=STRtree([g for r in RIVS for g in getattr(r,'geoms',[r])]+[a['g'] for a in areas if a['k'] in('water','canalw')]+[r['l'].buffer(1) for r in rails]);_rt27=STRtree([r['l'] for r in roads])
@@ -223,8 +230,13 @@ for _i,_a,_b in sorted(_tr['steep']):
 for _i,_a,_b in [(i,*q) for i,v in _stp.items() for q in v if q[1]-q[0]>=12 or (q[1]-q[0]>roads[i]['l'].length*.7 and q[1]-q[0]>7)]: roads[_i].__setitem__('st',(roads[_i].get('st') or [])+[_sst(roads[_i]['l'],_a,_b)])
 exec(open('/tmp/h/landings.py').read(),dict(globals()))
 from surfenc import surfenc;J['sf']=surfenc(W['surf'],0,W['roads']);J['jk']=[]
+from trailjoin import trailjoin,seams;J['tj']=trailjoin(W);J['sf']['fs']=seams(J['sf'])
+from canyenc import canyenc;J['cany']=canyenc()
+_f9=ndi.gaussian_filter(np.where(_cm9,Z['H'],HF).astype(np.float32),.8)[::2,::2];_m9=ndi.binary_dilation(_cm9,iterations=3)[::2,::2];_y9,_x9=np.nonzero(_m9);_a9,_b9,_c9_,_d9=_y9.min(),_y9.max()+1,_x9.min(),_x9.max()+1
+J['cany']['fl']=dict(x=int(_c9_),y=int(_a9),w=int(_d9-_c9_),h=int(_b9-_a9),v=[int(round(float(q)*2)) if t else -1 for q,t in zip(_f9[_a9:_b9,_c9_:_d9].ravel(),_m9[_a9:_b9,_c9_:_d9].ravel())])
 RO=[]
 for r in roads:
+    if r.get('n')=='云端公路' and r.get('br'): r['pr']=[3 if _CY['layers'][0].distance(b)<1 and b.length>40 else p for b,p in zip(r['br'],(list(r.get('pr') or [])+[0]*99))]
     e=dict(c=r['c'],p=enc(r['l'].coords),w=round(r['w'],1))
     if r['n']: e['n']=r['n']
     for k in('br','tn','st'):
@@ -239,14 +251,16 @@ for r in roads:
     if r.get('cap'): e['e']=[r['cap'].get(0,-1),r['cap'].get(-1,-1)]
     if r.get('sw'): e['sw']=round(r['sw'],1)
     if r.get('bus'): e['b']=1
-    RO.append(e)
+    if not r.get('gone'): RO.append(e)
 def _bh(r):
     o=[]
     for u in r['br']:
         a,b=sorted((r['l'].project(Point(u.coords[0])),r['l'].project(Point(u.coords[-1]))));m=(r['vs']>=a-1)&(r['vs']<=b+1);k=np.asarray(r['vk'])[m];o.append([round(float((r['vz']-r['vg'])[m].max())),2 if (k==5).sum()*2>len(k) else 1 if (k==4).any() else 0] if m.any() else [6,0])
     return o
 def _uw(r): return MultiPoint([r['l'].interpolate(s).coords[0] for s,k in zip(r['vs'],r['vk']) if k==7]).buffer(3)
-J['falls']=FALL;J['roads']=RO;J['rails']=[{**dict(p=enc(r['l'].coords)),**({'n':r['n']} if r['n'] else {}),**({'s':1} if r.get('sd') else {}),**{k:[enc(u.coords) for u in r[k]] for k in('br','tn','bk','cu') if r.get(k)},**({'bh':_bh(r)} if r.get('br') and 'vz' in r else {}),**({'tk':[1 if u.intersects(_uw(r)) else 0 for u in r['tn']]} if r.get('tn') and 'vk' in r and (np.asarray(r['vk'])==7).any() else {})} for r in rails]
+from turnout import shared,points
+shared(rails);J['tu']=points(rails,W.get('turnouts',[]))
+J['falls']=FALL;J['roads']=RO;J['rails']=[{**dict(p=enc(r['l'].coords)),**({'n':r['n']} if r['n'] else {}),**({'s':1} if r.get('sd') else {}),**{k:[enc(u.coords) for u in r[k]] for k in('br','tn','bk','cu','sh') if r.get(k)},**({'bh':_bh(r)} if r.get('br') and 'vz' in r else {}),**({'tk':[1 if u.intersects(_uw(r)) else 0 for u in r['tn']]} if r.get('tn') and 'vk' in r and (np.asarray(r['vk'])==7).any() else {})} for r in rails]
 _TI={}
 def _tix(t,d): return _TI.setdefault((t,d),len(_TI))+1
 _bk=lambda g:(lambda x,y:1 if snow[min(SHP[0]-1,int(y/6)),min(SHP[1]-1,int(x/6))]>.4 else 2 if des[min(SHP[0]-1,int(y/6)),min(SHP[1]-1,int(x/6))]>.45 else 0)(*g.centroid.coords[0])

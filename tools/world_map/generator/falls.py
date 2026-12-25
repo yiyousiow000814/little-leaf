@@ -22,6 +22,8 @@ for p in [p for p in pts_ if p[0]=='fall']:
         if cc is None or not _clr(_mid(cc)): continue
         q=_mid(cc);d=_hf(q[0]-math.cos(a)*11,q[1]-math.sin(a)*11)-_hf(q[0]+math.cos(a)*13,q[1]+math.sin(a)*13);d-=abs(s)*.02+max(0,math.dist(*cc)/max(w,2)-1.15)*3
         if best is None or d>best[0]: best=(d,q,cc)
+    if p[4]>2 and (best is None or best[0]<6):           # a waterfall with a name always falls
+        best=(6.5,m,c)
     if best is None or best[0]<2.6: _fc[1]+=1;continue
     d,m,c=best;w=math.dist(*c);L=min(9.,max(1.8,d*.42)) if big else min(4.6,max(1.6,1.+d*.2));n=6;lip=[];base=[];S=[]
     for i in range(5):

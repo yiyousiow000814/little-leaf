@@ -47,3 +47,30 @@ for l in N['lines']:
             q=q+k if e else k[::-1]+q;how='on'
         l['p'][i]=[round(v,1) for c in q for v in c];n+=1;print(how,l['no'],s[0],round(d),'->',round(math.dist(q[-1] if e else q[0],b)))
 json.dump(N,open('/tmp/h/site/net.json','w'),ensure_ascii=False,separators=(',',':'));print('bus lines led to their stop',n)
+# stops where nobody lives are gone: every line, time and transfer is counted anew
+import os
+if os.path.exists('/tmp/h/stops_out.json'):
+    X=set(json.load(open('/tmp/h/stops_out.json')));N=json.load(open('/tmp/h/site/net.json'));mp={};k=0
+    if len(N['nodes'])==433:
+        for i in range(433):
+            if i not in X: mp[i]=k;k+=1
+        for l in N['lines']:
+            j=0
+            while j<len(l['s']):
+                if l['s'][j] in X:
+                    n0=len(l['s']);p=l['p']
+                    if 0<j<n0-1: p[j-1]=p[j-1]+(p[j][2:] if p[j][:2]==p[j-1][-2:] else p[j]);del p[j]
+                    elif j==0: del p[0]
+                    else: del p[-1]
+                    for q in('s','km','t'): del l[q][j]
+                    if l.get('rs') and isinstance(l['rs'][1],int) and l['rs'][1]>=j and j>0: l['rs'][1]-=1
+                    print('stop out of line',l['no'],len(l['s']),len(p))
+                else: j+=1
+            l['s']=[mp[v] for v in l['s']]
+        N['walk']=[[mp[w[0]],mp[w[1]]]+w[2:] for w in N['walk'] if w[0] in mp and w[1] in mp]
+        for q,v in N['sch'].items():
+            if q=='n': N['sch'][q]={str(mp[int(a)]):b for a,b in v.items() if int(a) in mp}
+        N['nodes']=[v for i,v in enumerate(N['nodes']) if i not in X]
+        for v in N['nodes']:
+            if v[0]=='东望公路' and v[3]=='b': v[0]='红岩峡谷南缘'
+        json.dump(N,open('/tmp/h/site/net.json','w'),ensure_ascii=False,separators=(',',':'));print('stops now',len(N['nodes']))
