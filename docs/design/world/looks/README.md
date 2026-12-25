@@ -87,6 +87,7 @@
 | 61 | [Maple](01-little-leaf-town-3.md#61-maple) | [四面图](pictures/61.jpg) |
 | 81 | [涟涟](05-seaside-town.md#81-涟涟) | [四面图](pictures/81.jpg) |
 | 84 | [抹茶](06-sakura-town.md#84-抹茶) | [四面图](pictures/84.jpg) |
+| 85 | [藤椰](07-tropical-islands.md#85-藤椰) | [四面图](pictures/85.jpg) |
 | 86 | [沙枣](08-desert-oasis.md#86-沙枣) | [四面图](pictures/86.jpg) |
 | 99 | [拾穗](11-wanderers.md#99-拾穗) | [四面图](pictures/99.jpg) |
 | 129 | [锚伯](14-lantern-harbour.md#129-锚伯) | [四面图](pictures/129.jpg) |
