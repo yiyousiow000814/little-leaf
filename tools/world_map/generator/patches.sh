@@ -11,3 +11,6 @@ cd /tmp/bt; for n in 143 144; do python3 -W ignore hall.py w$((n-1)).pkl w$n.pkl
 cd /tmp/bt; python3 -W ignore hall.py w144.pkl w146.pkl - list146.py
 cd /tmp/bt; python3 -W ignore hall.py w146.pkl w147.pkl - list145.py
 cd /tmp/bt; python3 -W ignore hall.py w147.pkl w148.pkl - list148.py
+cd /tmp/bt; python3 -W ignore hall.py w148.pkl w150.pkl - list150.py; python3 -W ignore hall.py w150.pkl w151.pkl - list151.py
+cd /tmp/bt; python3 water152.py /tmp/cand/cand22/world.json; python3 -W ignore hall.py w151.pkl w152.pkl - list152.py
+cd /tmp/bt; python3 -W ignore hall.py w152.pkl w153.pkl - list153.py

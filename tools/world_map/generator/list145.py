@@ -76,7 +76,7 @@ for i,n in todo:
             if R.length>30 and R.length>1.3*math.dist(o[0],o[-1]): R=None                 # a way that runs round a fence and back is no way
             break
     c0=g.representative_point()
-    if R is not None and min(math.hypot(R.centroid.x-q[0],R.centroid.y-q[1]) for q in((4168,11605),(14220,7550),(4197,11641)))<12: R=None      # would run across the boats and the drying places
+    if R is not None and min(math.hypot(R.centroid.x-q[0],R.centroid.y-q[1]) for q in((10217,10147),(4168,11605),(14220,7550),(4197,11641)))<12: R=None      # would run across the boats and the drying places
     if R is None: fail.append((K[i]['k'],round(g.area),round(c0.x),round(c0.y)));continue
     b=R.buffer(w2/2,cap_style=1);bb=b.buffer(2).bounds;hard=unary_union([q for q in extra if q.intersects(b)]+[shapely.clip_by_rect(way[int(j)],*bb) for j in WT.query(b)]+[BL[int(j)]['g'] for j in BT5.query(b)]);inside=unary_union([K[j]['g'] for j in grp]).buffer(-.08);sh=b.difference(hard).difference(inside)
     sh=max(getattr(sh,'geoms',[sh]),key=lambda v:v.area);u8=unary_union([hard,sh]);u8=u8.buffer(1).buffer(-1).difference(hard).difference(inside).intersection(b.buffer(1.4));u8=u8.difference(unary_union([block[int(j)] for j in OT.query(b)] or [Polygon()])).buffer(-.35).buffer(.35)
