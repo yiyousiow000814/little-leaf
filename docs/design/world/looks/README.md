@@ -22,7 +22,7 @@
 - 精灵森林里的精灵老得慢，这一点还是暂定。
 - 芝麻的外貌已经定了，性格和故事可能会改。
 
-能搜名字的页面：[Little Leaf 人物外貌设定](https://claude.ai/artifact/2KdSLQm54aaoFwhZCUbsyV)（目前只有作者能打开）。
+能搜名字的页面：[Little Leaf 人物外貌设定](https://claude.ai/artifact/2KdSLQm54aaoFwhZCUbsyV)（目前只有作者能打开）。同一份页面的文件在 [page](page/index.html)，要用本地服务器打开，例如在 `page` 里运行 `python3 -m http.server`。
 
 ## 按地区找人
 
@@ -32,6 +32,30 @@
 | 小叶镇 | [01-little-leaf-town-2.md](01-little-leaf-town-2.md) | 麦香、鱼婶、桂圆、阿柜、针针、秤星、三七、小笺、绒绒、果冻、布丁、苏木、石头、啾啾、丢丢、墨团、老铃、灯芯、阿夜、桶叔 |
 | 小叶镇 | [01-little-leaf-town-3.md](01-little-leaf-town-3.md) | 糖霜、雾里、阿锁、眠眠、巡巡、陶陶、榆叔、小岚、墨墨、栗卷、书伯、显影、响木、线轴、Maple、麦克、莉榛、核桃、老周、阿银 |
 | 小叶镇 | [01-little-leaf-town-4.md](01-little-leaf-town-4.md) | 算盘、呼呼、半糖、泡泡、剪剪、丈丈、阿堵、大橘、牙牙、琴姨、鸽叔、年糕、汤圆、土根、锅巴、新房客、老辙、刷刷、垂露 |
+| 雪山村庄 | [02-snow-village.md](02-snow-village.md) | 铜栗、雪绒、冬藏、炉炉、镐头、银砂、岩壶、滑滑、晚灯 |
+| 森林小镇 | [03-forest-town.md](03-forest-town.md) | 榛伞、蜡烛、木客、青苔婆、木耳、胖胖伞、守年轮、松脂、杏仁、磨磨 |
+| 云端城市 | [04-cloud-city.md](04-cloud-city.md) | 微明、风铃、启明、米星、余晖、萤火、高云、绒羽、折折、霄霄、望秋 |
+| 海边小镇 | [05-seaside-town.md](05-seaside-town.md) | 涟涟、海螺、浪花婆、贝贝、咸仔、网姨、帆布、砂砂 |
+| 樱花小镇 | [06-sakura-town.md](06-sakura-town.md) | 抹茶、花婆、团点、白练、跳跳、樱芽、绢绢 |
+| 热带岛屿 | [07-tropical-islands.md](07-tropical-islands.md) | 藤椰、椰壳、阿蕉、潮鼓、蕨卷、珊珊 |
+| 沙漠绿洲 | [08-desert-oasis.md](08-desert-oasis.md) | 沙枣、驼铃、月井、糖罂、沙沙、仙掌、瓮叔 |
+| 旧城区 | [09-old-town.md](09-old-town.md) | 铜壶、刁刁、铆钉、半回、阿湛、纸鸢、皮皮、钩针、老绳 |
+| 精灵森林 | [10-elf-forest.md](10-elf-forest.md) | 夜蕨、苔苔、千叶、藤桥、珠露、枯荣、雀舌、弓弓、根须、小蘖、朽木、绿绿 |
+| 四处走 | [11-wanderers.md](11-wanderers.md) | 阿笔、千里、弦弦、快门、拾穗 |
+| 枫林城 | [12-maple-city.md](12-maple-city.md) | 瓦楞、绯绯、守默、小枫、程远、闻笛、墩子、巧穗、灰豆、叔平、薄荷叶、坛坛、伞盖儿 |
+| 星川 | [13-star-river.md](13-star-river.md) | 高木、何婆、霓霓、暗河、十点、金圈、丫丫、准准、球球、阿昔、漫漫、玻儿、盆盆 |
+| 灯河港 | [14-lantern-harbour.md](14-lantern-harbour.md) | 锚伯、玻璃花、票根、溶溶、顺水、谢安、暖暖、囤囤 |
+| 白鹤城 | [15-white-crane-city.md](15-white-crane-city.md) | 鹤老、翎、云片、白榜、傅砚、纪棠、素素、望角 |
+| 雾泉乡 | [16-mist-spring.md](16-mist-spring.md) | 汤伯、棉花、滴答、水姜、杉生、梁晚、拖拖 |
+| 雪笠村 | [17-snow-hat-village.md](17-snow-hat-village.md) | 茅公、雪球、罗罗、铁冬、棱棱 |
+| 鹿鸣原 | [18-deer-plain.md](18-deer-plain.md) | 鹿伯年、呦呦、苇声、青角、迷迭、春分、栗团、孟秋、慢菇 |
+| 千层湾 | [19-terrace-bay.md](19-terrace-bay.md) | 田螺、海葵、飞飞、顾潮、打盹 |
+| 红岩峡谷 | [20-red-rock-canyon.md](20-red-rock-canyon.md) | 赭赭、层层、砾伯、釉釉、裂冰、风蚀、阿嵯 |
+| 小村落 | [21-small-villages-1.md](21-small-villages-1.md) | 灯奶奶、青芽、麦垄、穗穗、靛青、葱伯、米粒、渡渡、麻花、迎潮、橹橹、苇叔、望望、盐奶奶、青节、笋笋、陶铃、老鸦、飘飘、铁灰 |
+| 小村落 | [21-small-villages-2.md](21-small-villages-2.md) | 分秒、板板、榄榄、草垛、白鹭 |
+| 忘归谷 | [22-hidden-valley-1.md](22-hidden-valley-1.md) | 垂露、晚灯、望秋、柄爷、握握、眠川、绕绕、雾绡、存存、泉姑、灯母、炉祖、芒种、小穗儿、收声、铃儿、缝天、剪风、慢慢、昨昨 |
+| 忘归谷 | [22-hidden-valley-2.md](22-hidden-valley-2.md) | 算无、骰骰、磐、苔衣、铸七、琉衣、归土、替手、两两、诊诊、阿疼、渡魂、梦婆婆、呼噜、墨先生、数数、轻轻、坠坠、影姨、弦歌 |
+| 忘归谷 | [22-hidden-valley-3.md](22-hidden-valley-3.md) | 尝尝、酿酿、网眼、镜生、寒生、雷伯、兽语、化化、愿愿、灰灰 |
 
 ## 已经有图的人
 
@@ -43,3 +67,10 @@
 | 4 | [小满](01-little-leaf-town-1.md#4-小满) | [四人图](pictures/1-4-cafe-staff.jpg) |
 | 6 | [圆麦](01-little-leaf-town-1.md#6-圆麦) | [四面图](pictures/6.jpg) |
 | 7 | [老秤](01-little-leaf-town-1.md#7-老秤) | [四面图](pictures/7.jpg) |
+| 14 | [铜栗](02-snow-village.md#14-铜栗) | [四面图](pictures/14.jpg) |
+| 81 | [涟涟](05-seaside-town.md#81-涟涟) | [四面图](pictures/81.jpg) |
+| 84 | [抹茶](06-sakura-town.md#84-抹茶) | [四面图](pictures/84.jpg) |
+| 86 | [沙枣](08-desert-oasis.md#86-沙枣) | [四面图](pictures/86.jpg) |
+| 99 | [拾穗](11-wanderers.md#99-拾穗) | [四面图](pictures/99.jpg) |
+| 129 | [锚伯](14-lantern-harbour.md#129-锚伯) | [四面图](pictures/129.jpg) |
+| 211 | [砾伯](20-red-rock-canyon.md#211-砾伯) | [四面图](pictures/211.jpg) |

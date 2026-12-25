@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-Hans"><head><meta charset="utf-8">
+<title>Little Leaf 人物外貌设定</title>
+<meta name="claude:search" content="游戏 Little Leaf 310 个人物的外貌设定图鉴。可以按名字、发色、衣服或地区搜索，点开一个人看脸、头发、身高、衣服、背面、神态、动作、声音和标志。顶部是所有人的发色点阵。角色设定集、美术档案、人物图鉴。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101a14);--ink:light-dark(#17251c,#e9f1e6);--sub:light-dark(#566459,#a3b3a5);--line:light-dark(#dfe6da,#26362b);--head:light-dark(#2b6343,#173524);--hi:#ffcf5c;--soft:light-dark(#f1f6ea,#18271d);--mark:light-dark(#8a4b00,#ffcf5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:130px}
+.in{max-width:1080px;margin:auto;padding-inline:16px}
+header{background:var(--head);color:#fff;padding:28px 0 22px}
+h1{font:900 clamp(30px,7vw,48px)/1.1 "Noto Serif SC","Songti SC",serif;margin:0 0 8px}
+header p{margin:0 0 16px;color:#d9ead9;max-width:44em}
+#dots{display:flex;flex-wrap:wrap;gap:5px}
+#dots button{width:19px;height:19px;border-radius:50% 50% 50% 6px;border:1px solid #ffffff55;padding:0;cursor:pointer}
+#dots button:hover,#dots button:focus-visible{outline:3px solid var(--hi);outline-offset:1px}
+#dots button.off{opacity:.13}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0}
+nav .in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+input,select{font:inherit;color:inherit;background:var(--soft);border:1px solid var(--line);border-radius:10px;height:46px;padding:0 12px;width:100%}
+#q{grid-column:1/-1}
+input:focus-visible,select:focus-visible,.row:focus-visible{outline:3px solid var(--hi);outline-offset:1px}
+#count{color:var(--sub);font-size:14px;margin:12px 0 0}
+h2{font:900 24px/1.2 "Noto Serif SC","Songti SC",serif;margin:30px 0 6px}
+h2 small{font:400 14px/1 system-ui;color:var(--sub);margin-left:8px}
+.warn{color:var(--mark);font-size:14px;margin:0 0 6px}
+article{border-top:1px solid var(--line)}
+.row{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;width:100%;padding:12px 0;align-items:center}
+.hair{width:34px;height:34px;border-radius:50% 50% 50% 10px;border:1px solid var(--line)}
+.row b{font-size:18px}.row span{color:var(--sub);font-size:14px}.row i{font-style:normal;display:block;font-size:15px;line-height:1.5}
+.sw{display:flex;border-radius:6px;overflow:hidden;border:1px solid var(--line)}.sw u{width:13px;height:30px}
+.body{background:var(--soft);border-radius:14px;padding:6px 16px 14px;margin:0 0 16px}
+dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
+dl div{padding:9px 0;border-bottom:1px solid var(--line)}
+dt{font-size:13px;color:var(--mark);font-weight:600}dd{margin:0}
+.big{grid-column:1/-1}.big dd{font-size:19px;line-height:1.5}
+.art{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;margin:10px 0 8px}.art figure{margin:0;flex:0 1 400px}.art figure+figure{flex-basis:220px;opacity:.75}.art img{display:block;width:100%;height:auto;border-radius:12px;background:var(--line)}.art figure.wide{flex:1 1 100%;max-width:100%}.art.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.art.four figure{opacity:1}@media(max-width:700px){.art.four{grid-template-columns:repeat(2,minmax(0,1fr))}}figcaption{font-size:14px;color:var(--sub);margin-top:4px}
+.row em{font-style:normal;font-size:13px;font-weight:600;color:var(--mark);margin-left:6px}
+.src{color:var(--sub);font-size:14px;margin:10px 0 0}
+#none{padding:40px 0}
+footer{margin:40px 0 0;padding:20px 0 40px;border-top:1px solid var(--line);color:var(--sub);font-size:14px}
+@media(max-width:700px){dl{grid-template-columns:minmax(0,1fr)}.sw u{width:9px}#dots{gap:4px}#dots button{width:17px;height:17px}}
+</style></head><body>
+<header><div class="in"><h1>Little Leaf 人物外貌设定</h1>
+<p>310 个人，每个人都写到能照着画出来。下面每片叶子是一个人的发色，点一下就到那个人。</p>
+<div id="dots" aria-label="所有人的发色"></div></div></header>
+<nav><div class="in"><input id="q" type="search" placeholder="搜名字、发色、衣服、气质…" aria-label="搜索" autocomplete="off">
+<select id="g" aria-label="地区"><option value="">全部地区</option></select>
+<select id="a" aria-label="年龄"><option value="">全部年龄</option></select>
+<select id="b" aria-label="体型"><option value="">全部体型</option></select></div></nav>
+<main class="in"><p id="count" role="status">正在读取人物…</p><div id="list"></div><p id="none" hidden>没有找到。换一个词，或者把地区改回全部。</p>
+<footer>第一版，2026 年 12 月 25 日，还没有定稿。身高不算兽耳、鹿角和伞盖。颜色是照文字配的示意色，不是定案的色号。</footer></main>
+<script>
+{
+const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const paint=(e,c)=>{const h=c.filter(x=>/^[0-9a-f]{6}$/.test(x)).map(x=>'#'+x);e.style.background=h.length>1?`linear-gradient(135deg,${h[0]} 55%,${h[1]} 55%)`:h[0]||'#999'};
+const years=a=>/\d$/.test(a)?a+' 岁':a;
+let P=[],nodes=new Map(),dots=new Map(),heads=[];
+const body=p=>{const w=el('div','body'),dl=el('dl');if(p.img){const a=el('div',p.img.length>3?'art four':'art');for(const[f,c]of p.img){const g=el('figure',c==='四面图'?'wide':''),i=el('img');i.src='img/'+f;i.alt=p.n+'，'+c;g.append(i,el('figcaption','',c));a.append(g)}w.append(a)}for(const[k,t]of p.L){const d=el('div',k==='示范台词'||k.startsWith('真样子')?'big':'');d.append(el('dt','',k),el('dd','',t));dl.append(d)}
+ if(p.t&&p.g!=='忘归谷'){const d=el('div','big');d.append(el('dt','','真样子（剧透）'),el('dd','',p.t+'。'));dl.append(d)}
+ w.append(dl);if(p.src)w.append(el('p','src','原设定，没有改。'+p.src));return w};
+const toggle=(p,open)=>{const n=nodes.get(p.id),r=n.firstChild,is=n.children.length>1;if(open===undefined)open=!is;if(open&&!is)n.append(body(p));if(!open&&is)n.lastChild.remove();r.setAttribute('aria-expanded',open)};
+const filter=()=>{const w=$('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean),g=$('g').value,a=$('a').value,b=$('b').value;let c=0;const per={};
+ const named=w.length===1&&P.some(p=>p.n.toLowerCase()===w[0]);
+ for(const p of P){const ok=(!g||p.g===g)&&(!a||p.al===a)&&(!b||p.b===b)&&(named?p.n.toLowerCase()===w[0]:w.every(x=>p.k.includes(x)));nodes.get(p.id).hidden=!ok;dots.get(p.id).classList.toggle('off',!ok);if(ok){c++;per[p.g]=(per[p.g]||0)+1}}
+ for(const[h,name]of heads){h.hidden=!per[name];h.querySelector('small').textContent=(per[name]||0)+' 人'}
+ $('count').textContent=c===P.length?`一共 ${c} 人，点名字展开`:`找到 ${c} 人`;$('none').hidden=c>0;
+ if(c===1){const p=P.find(p=>!nodes.get(p.id).hidden);toggle(p,true)}};
+const go=id=>{const p=P.find(x=>x.id===id);if(!p)return;if(nodes.get(id).hidden){for(const i of['q','g','a','b'])$(i).value='';filter()}toggle(p,true);nodes.get(id).scrollIntoView({block:'start'})};
+const fromHash=()=>{const m=/^#p-(\d+)$/.exec(location.hash);if(m)go(+m[1])};
+const start=saved=>{fetch('people.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{P=d;
+ const groups=[...new Set(P.map(p=>p.g))];groups.forEach(g=>$('g').append(new Option(g,g)));
+ ['小孩（12 岁以下）','少年（13–19）','青年（20–34）','中年（35–54）','年长（55–69）','老人（70 以上）'].forEach(a=>$('a').append(new Option(a,a)));
+ [...new Set(P.map(p=>p.b))].forEach(b=>$('b').append(new Option(b,b)));
+ for(const g of groups){const s=el('section'),h=el('h2','',g);h.append(el('small'));s.append(h);heads.push([s,g]);
+  if(g==='忘归谷')s.append(el('p','warn','整个地区都是剧透。前面写平常的样子，最后写真样子。'));
+  if(g==='小叶镇')s.append(el('p','src','小叶镇 café 的制服：深棕为主，配米白衬衫和一点橄榄绿，围裙上绣一枝金色叶子，扣子和镶边用金色。松饼、芝麻、海盐、小满都照这个穿，收盘的老秤和圆麦穿自己的衣服。'));
+  for(const p of P.filter(p=>p.g===g)){p.k=[p.n,p.g,p.r,p.o,p.a,p.s==='女'||p.s==='男'?p.s+'性':'',p.src,p.img?'有定线图':'',...p.L.flat()].join(' ').toLowerCase();
+   const n=el('article');n.id='p-'+p.id;const r=el('button','row');r.type='button';r.setAttribute('aria-expanded','false');
+   const c=el('div','hair');paint(c,p.c);const m=el('div');const top=el('div');top.append(el('b','',p.n),' ',el('span','',`${p.r!==p.g?p.r+'，':''}${p.o}，${years(p.a)}，${p.h}`));if(p.img)top.append(el('em','','有定线图'));m.append(top,el('i','',p.L[0][1]));
+   const sw=el('div','sw');p.w.forEach(x=>{const u=el('u');paint(u,[x]);sw.append(u)});r.append(c,m,sw);r.onclick=()=>toggle(p);n.append(r);s.append(n);nodes.set(p.id,n);
+   const t=el('button');t.type='button';t.title=p.n+'，'+p.g;t.setAttribute('aria-label',t.title);paint(t,p.c);t.onclick=()=>go(p.id);$('dots').append(t);dots.set(p.id,t)}
+  $('list').append(s)}
+ if(saved)for(const i of['q','g','a','b'])if(typeof saved[i]==='string')$(i).value=saved[i];
+ filter();for(const i of['q','g','a','b'])$(i).addEventListener('input',filter);addEventListener('hashchange',fromHash);fromHash()
+}).catch(()=>{$('count').textContent='人物资料没有读到，请刷新一次。'})};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({q:$('q').value,g:$('g').value,a:$('a').value,b:$('b').value}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
