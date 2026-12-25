@@ -67,6 +67,7 @@
 | 4 | [小满](01-little-leaf-town-1.md#4-小满) | [四人图](pictures/1-4-cafe-staff.jpg) |
 | 6 | [圆麦](01-little-leaf-town-1.md#6-圆麦) | [四面图](pictures/6.jpg) |
 | 7 | [老秤](01-little-leaf-town-1.md#7-老秤) | [四面图](pictures/7.jpg) |
+| 11 | [安禾](01-little-leaf-town-1.md#11-安禾) | [四面图](pictures/11.jpg) |
 | 12 | [安栀](01-little-leaf-town-1.md#12-安栀) | [四面图](pictures/12.jpg) |
 | 14 | [铜栗](02-snow-village.md#14-铜栗) | [四面图](pictures/14.jpg) |
 | 18 | [云雀](01-little-leaf-town-1.md#18-云雀) | [四面图](pictures/18.jpg) |
