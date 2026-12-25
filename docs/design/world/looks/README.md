@@ -69,6 +69,7 @@
 | 7 | [老秤](01-little-leaf-town-1.md#7-老秤) | [四面图](pictures/7.jpg) |
 | 11 | [安禾](01-little-leaf-town-1.md#11-安禾) | [四面图](pictures/11.jpg) |
 | 12 | [安栀](01-little-leaf-town-1.md#12-安栀) | [四面图](pictures/12.jpg) |
+| 13 | [老陆](01-little-leaf-town-1.md#13-老陆) | [四面图](pictures/13.jpg) |
 | 14 | [铜栗](02-snow-village.md#14-铜栗) | [四面图](pictures/14.jpg) |
 | 18 | [云雀](01-little-leaf-town-1.md#18-云雀) | [四面图](pictures/18.jpg) |
 | 56 | [书伯](01-little-leaf-town-3.md#56-书伯) | [四面图](pictures/56.jpg) |
