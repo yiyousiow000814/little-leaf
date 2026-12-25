@@ -81,6 +81,7 @@
 | 19 | [阿页](01-little-leaf-town-1.md#19-阿页) | [四面图](pictures/19.jpg) |
 | 21 | [杜若](01-little-leaf-town-1.md#21-杜若) | [四面图](pictures/21.jpg) |
 | 23 | [麦香](01-little-leaf-town-2.md#23-麦香) | [四面图](pictures/23.jpg) |
+| 41 | [榛伞](03-forest-town.md#41-榛伞) | [四面图](pictures/41.jpg) |
 | 56 | [书伯](01-little-leaf-town-3.md#56-书伯) | [四面图](pictures/56.jpg) |
 | 57 | [显影](01-little-leaf-town-3.md#57-显影) | [四面图](pictures/57.jpg) |
 | 61 | [Maple](01-little-leaf-town-3.md#61-maple) | [四面图](pictures/61.jpg) |
