@@ -7,7 +7,7 @@
 
 全部是提案。
 
-地方看[地图说明](map.md)，每个人的外貌、喜好和故事看[人物](characters.md)，忘归谷看[忘归谷](hidden-valley.md)。
+地方看[地图说明](map.md)，每个人的外貌看[人物外貌设定](looks/README.md)，喜好和故事看[人物](characters.md)，忘归谷看[忘归谷](hidden-valley.md)。
 
 ## 这个世界的道理
 
