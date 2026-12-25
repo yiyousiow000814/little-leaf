@@ -20,7 +20,6 @@
 - 「背面」写头发、披风和尾巴怎么垂，做 3D 时用。
 - 小叶镇 café 的制服只有在店里上班的人穿，收盘的老秤和圆麦也不穿。
 - 精灵森林里的精灵老得慢，这一点还是暂定。
-- 芝麻的外貌已经定了，性格和故事可能会改。
 
 能搜名字的页面：[Little Leaf 人物外貌设定](https://claude.ai/artifact/2KdSLQm54aaoFwhZCUbsyV)（目前只有作者能打开）。同一份页面的文件在 [page](page/index.html)，要用本地服务器打开，例如在 `page` 里运行 `python3 -m http.server`。
 
