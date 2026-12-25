@@ -8,3 +8,6 @@ cd /tmp/bt; for n in 138 139 140; do python3 -W ignore hall.py w$((n-1)).pkl w$n
 cd /tmp/bt; python3 -W ignore hall.py w140.pkl w141.pkl - list141.py
 cd /tmp/bt; python3 -W ignore hall.py w141.pkl w142.pkl - list142.py
 cd /tmp/bt; for n in 143 144; do python3 -W ignore hall.py w$((n-1)).pkl w$n.pkl - list$n.py; done
+cd /tmp/bt; python3 -W ignore hall.py w144.pkl w146.pkl - list146.py
+cd /tmp/bt; python3 -W ignore hall.py w146.pkl w147.pkl - list145.py
+cd /tmp/bt; python3 -W ignore hall.py w147.pkl w148.pkl - list148.py

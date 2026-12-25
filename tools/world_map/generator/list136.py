@@ -26,7 +26,13 @@ _n=0
 if _pc:
     U=unary_union([u.buffer(.02) for u,_ in _pc]);B=[]
     for u in getattr(U,'geoms',[U]):
-        z=u.centroid.buffer(max(6,u.length/2+3));k=[int(i) for i in _WT.query(z)];w=unary_union([_cl([S['w'][i] for i in k],z).intersection(z),u]);h=unary_union([_ob[int(i)]['g'] for i in _OT.query(z)]);t=unary_union([w,h.intersection(z)]);cl=t.buffer(2.2).buffer(-2.2).intersection(u.buffer(2.2));m=_cl([_MT.geometries[int(i)] for i in _MT.query(z)],z);p=unary_union([u,cl.intersection(m)]);p=max(getattr(p,'geoms',[p]),key=lambda q:q.area)
+        z=u.centroid.buffer(max(6,u.length/2+3));k=[int(i) for i in _WT.query(z)];w=unary_union([_cl([S['w'][i] for i in k],z).intersection(z),u]);h=unary_union([_ob[int(i)]['g'] for i in _OT.query(z)]);t=unary_union([w,h.intersection(z)]);cl=t.buffer(2.2).buffer(-2.2).intersection(u.buffer(2.2));m=_cl([_MT.geometries[int(i)] for i in _MT.query(z)],z);p=unary_union([u,cl.intersection(m)]);core=unary_union([_rl[int(j)]['l'].intersection(z.buffer(9)).buffer(_rl[int(j)]['w']/2-.04,cap_style=2) for j in _rt.query(z)]);p=p.difference(core).buffer(-.12).buffer(.12)
+        # the new kerb runs in one curve: knobs are shaved off, notches filled
+        for _ in range(2):
+            cw=m.difference(p.buffer(.02));p=p.difference(cw.buffer(2.6).buffer(-2.6));t2=unary_union([t.difference(u),p])
+            fl=t2.buffer(1.6).buffer(-1.6).intersection(m).intersection(u.buffer(3.2));p=unary_union([p,fl]).buffer(-.05).buffer(.05)
+        if p.is_empty: continue
+        p=max(getattr(p,'geoms',[p]),key=lambda q:q.area)
         if p.area<8: B.append(p)
     BT=STRtree(B);A=unary_union([p.buffer(.03) for p in B])
     for m in S['m']:

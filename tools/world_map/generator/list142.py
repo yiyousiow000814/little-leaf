@@ -1,6 +1,11 @@
 # pavement pieces that lie a hair apart, with an outline between them, become one piece; the notches beside the join are rounded off
 from shapely.geometry import Point,box
-from shapely.ops import unary_union
+from shapely.ops import unary_union as _uu
+import shapely
+def unary_union(q):                                              # on a fine grid where the plain union trips over itself
+    q=list(q) if not hasattr(q,'geom_type') else [q]
+    try: return _uu(q)
+    except shapely.errors.GEOSException: return shapely.union_all([v.buffer(0) for v in q],grid_size=1e-4)
 from shapely.strtree import STRtree
 def polys(g): return [p for p in getattr(g,'geoms',[g]) if p.geom_type=='Polygon' and p.area>.3]
 road=[g for m in S['m'] for g in S['m'][m]];HT=STRtree(road);BT_=STRtree([b['g'] for b in BL]);WT=STRtree(S['w']);FT=STRtree(S['f']);XT=STRtree([Point(p[1:3]) for p in PT]);keep=[];off=[]
