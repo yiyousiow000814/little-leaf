@@ -447,6 +447,10 @@ const Paint = (() => {
     for (const c of [1, 2, 3, 4, 5]) for (const [z, ps] of byZ(M.filter(p => p.m === c))) {      // lane, street, town asphalt, main road, highway; each in the material of its region
       P(ps); if (k < 1.6 || c === 5) { if (k > 1.6) fillTex('a' + C[c]); else g.fillStyle = C[c] || C[2]; g.fill(); } else lay(z, c === 1 ? 2 : c === 2 ? 1 : c === 3 && PAVE.r[z].s[1][0] === '柏油' ? 1 : 0);
     }
+    if (k >= 1.6) for (const z of World.sfb || []) {              // two towns, one road: their asphalts run into each other
+      if (z.b[2] < X0 || z.b[0] > X0 + PX / k || z.b[3] < Y0 || z.b[1] > Y0 + PX / k) continue;
+      const G = g.createLinearGradient(tx(z.x), ty(z.y), tx(z.x + z.dx * 16), ty(z.y + z.dy * 16)), n = [1, 3, 5].map(i => parseInt(z.c.slice(i, i + 2), 16)).join(); G.addColorStop(0, `rgba(${n},.5)`); G.addColorStop(1, `rgba(${n},0)`); g.beginPath(); poly(z.p, true); g.fillStyle = G; g.fill();
+    }
     if (k > 1 && k <= 2.2) lines('bo', '#d2cab7', k * 1.1);
     if (k > 2.2) { lines('ed', '#d9cfb6', Math.max(1, k * .2)); if (k > 6) lines('ed', 'rgba(140,124,94,.6)', k * .2, [k * .05, k * .95]); lines('bo', '#8d8472', k * 1.16); lines('bo', '#d2cab7', k * 1.04, [k * .4, k * .05]); if (k > 4) lines('bo', '#8d8472', k * .05); lines('mo', '#a99c82', k * .95); lines('mo', '#ece2ca', k * .72, [k * .8, k * .08]); }
     if (k > 1.3) { const w = Math.max(.7, k * .14), c = k > 1.6 ? 'rgba(255,253,244,.95)' : 'rgba(190,150,80,.75)'; lines('m', c, w, [k * 2.4, k * 2.4]); lines('h', c, w * 1.1, [k * 4, k * 4]); lines('e', c, w); if (k > 2.2) lines('r', c, w, [k * 1.6, k * 2.6]); }
@@ -757,7 +761,8 @@ const Paint = (() => {
       for (const b of list) { if (b.kind === 'shed') continue; g.fillStyle = hex(b.parts[0].col, .86); g.beginPath(); quad(corner(b.parts[0])); g.fill(); } return;
     }
     g.fillStyle = 'rgba(48,38,56,.30)'; g.beginPath();
-    for (const b of list) for (const p of b.parts) { const h = b.kind === 'shed' ? .7 : .9 + b.h * .75; if (p.roof === 'dome' || p.roof === 'cone') { g.moveTo(tx(p.x + h) + p.w / 2 * k, ty(p.y + h * 1.1)); g.arc(tx(p.x + h), ty(p.y + h * 1.1), p.w / 2 * k, 0, 7); } else { const c = corner(p); if ((c[1][0] - c[0][0]) * (c[2][1] - c[0][1]) - (c[1][1] - c[0][1]) * (c[2][0] - c[0][0]) < 0) c.reverse(); quad(c, h, h * 1.1); } }
+    for (const b of list) for (const p of b.parts) { const h = b.kind === 'shed' ? .7 : b.kind === 'tower' && p !== b.parts[0] ? 1.6 : .9 + b.h * .75; if (p.roof === 'dome' || p.roof === 'cone') { g.moveTo(tx(p.x + h) + p.w / 2 * k, ty(p.y + h * 1.1)); g.arc(tx(p.x + h), ty(p.y + h * 1.1), p.w / 2 * k, 0, 7); } else { const c = corner(p), area = q => { let z = 0; for (let i = 0; i < q.length; i++) { const u = q[i], v = q[(i + 1) % q.length]; z += u[0] * v[1] - v[0] * u[1]; } return z; }; if (area(c) < 0) c.reverse(); quad(c, h, h * 1.1);
+      for (let i = 0; i < 4; i++) { const u = c[i], v = c[(i + 1) % 4], q = [u, v, [v[0] + h, v[1] + h * 1.1], [u[0] + h, u[1] + h * 1.1]]; if (area(q) < 0) q.reverse(); quad(q); } } }        // the shadow hangs together with the foot of the wall, also of a tower
     g.fill('nonzero');
     if (k > 3) for (const b of list) if (b.door) {   // doorstep and awning in front of every numbered door
       const p = b.parts[0], a = Math.atan2(b.door[1] - p.y, b.door[0] - p.x), c = Math.cos(a), s = Math.sin(a); g.fillStyle = '#d9ccb0'; g.beginPath(); quad(corner({ x: b.door[0] + c * .7, y: b.door[1] + s * .7, w: 1.6, d: 1.5, a })); g.fill(); stroke('#a08f70', k * .08); if (k > 5) { g.fillStyle = ['#7a4a32', '#3f6f5a', '#4a6284', '#8a5a2b'][b.id % 4]; g.beginPath(); quad(corner({ x: b.door[0] + c * .1, y: b.door[1] + s * .1, w: .5, d: 1.1, a })); g.fill(); }

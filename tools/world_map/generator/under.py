@@ -681,7 +681,18 @@ for k in list(REC):
     for i in _bt0.query(l,predicate='intersects'):
         G=_bg0[int(i)];l=e['l']
         if G.geom_type!='Polygon' or G.intersection(l).length<5: continue
-        a_,b_=Point(l.coords[0]),Point(l.coords[-1])
+        for z_,n_ in((0,e['a']),(-1,e['b'])):                    # a junction of pipes below a shed is moved out before its wall, with every pipe that meets there
+            P_=Point(l.coords[z_])
+            if G.contains(P_) or G.distance(P_)<.05:
+                R_=G.buffer(.9,join_style=2).exterior;q_=R_.interpolate(R_.project(P_));N[n_]=(q_.x,q_.y);_rd9['junction moved out']+=1
+                for k_ in REC:
+                    y_=E[k_]
+                    if n_ in(y_['a'],y_['b']):
+                        c_=list(y_['l'].coords)
+                        if y_['a']==n_: c_[0]=N[n_]
+                        if y_['b']==n_: c_[-1]=N[n_]
+                        y_['l']=LineString(c_);y_['L']=y_['l'].length
+        l=e['l'];a_,b_=Point(l.coords[0]),Point(l.coords[-1])
         if G.contains(a_) or G.contains(b_): _rd9['begins inside']+=1;continue
         d_=min(.9,.9*min(a_.distance(G),b_.distance(G)))
         if d_<.05: _rd9['begins at the wall']+=1;continue

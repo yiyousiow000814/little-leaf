@@ -78,14 +78,27 @@ def surfenc(S,D,roads=()):
         if a=='c5' or b=='c5': return a==b
         h=lambda v:[int(v[i:i+2],16) for i in(1,3,5)]
         return a[0]==b[0] and (a[0]=='柏油' or math.dist(h(a[3][0]),h(b[3][0]))<26)
-    keep=[];gone=0
+    keep=[];gone=0;bl=[]
+    def across(l):                                       # a band runs from kerb to kerb; a scrap along the edge of the road is none
+        c=l.interpolate(.5,normalized=True);x,y=l.coords[0],l.coords[-1];h=math.dist(x[:2],y[:2]) or 1;e=((y[0]-x[0])/h,(y[1]-x[1])/h);X=LineString([(c.x-e[0]*14,c.y-e[1]*14),(c.x+e[0]*14,c.y+e[1]*14)]);W=unary_union([al[i].buffer(.06) for i in q.query(X,predicate='intersects')]);X=X.intersection(W);u=max((v.length for v in _line(X) if v.distance(c)<.8),default=0);return u and l.length>u*.62
+    n_=len(S['bo'])+len(ed);S=dict(S);S['bo']=[l for l in S['bo'] if across(l)];ed=[l for l in ed if across(l)];print('scraps of bands',n_-len(S['bo'])-len(ed))
     for l in list(S['bo'])+ed:
         x,y=l.coords[0],l.coords[-1];h=math.dist(x[:2],y[:2]) or 1;d=(-(y[1]-x[1])/h,(y[0]-x[0])/h);o=l.interpolate(.5,normalized=True);v=[]
         for sg in(1,-1): v.append(next((u for u in(look(o.x+d[0]*sg*f,o.y+d[1]*sg*f) for f in(1.5,3,5)) if u is not None),None))
-        if None not in v and alike(*v): gone+=1;continue
+        if None not in v and alike(*v):
+            gone+=1;h2=lambda t:[int(t[i:i+2],16) for i in(1,3,5)]
+            if v[0]!='c5' and v[0][0]=='柏油' and math.dist(h2(v[0][3][0]),h2(v[1][3][0]))>4:       # the two asphalts run into each other over 2 x 16 m
+                w=l.length/2+4;t=(-d[1],d[0])
+                for sg,oc in((1,v[1]),(-1,v[0])):
+                    R_=Polygon([(o.x+t[0]*w,o.y+t[1]*w),(o.x-t[0]*w,o.y-t[1]*w),(o.x-t[0]*w+d[0]*sg*16,o.y-t[1]*w+d[1]*sg*16),(o.x+t[0]*w+d[0]*sg*16,o.y+t[1]*w+d[1]*sg*16)])
+                    for i in mt.query(R_,predicate='intersects'):
+                        if ml[int(i)][0]==5: continue
+                        for u in _poly(ml[int(i)][1].intersection(R_)):
+                            if u.area>.5: bl.append([e(orient(u).exterior.coords),round(o.x,1),round(o.y,1),round(d[0]*sg,3),round(d[1]*sg,3),oc[3][0]])
+            continue
         keep.append(l)
-    print('bands where nothing changes',gone);S=dict(S);S['bo']=keep;print('regions',len(Z),'bands between regions',len(ed))
-    return dict(w=cut(S.get('w',[])),m=m,f=cut(S['f']),d=D,**{k:[e(l.simplify(.02).coords) for l in S[k]] for k in('ed','pa','bo','mo')},mk=[[t,e(l.simplify(.04).coords)] for t,l in S['mk']])
+    print('bands where nothing changes',gone,'colours that run into each other',len(bl));S=dict(S);S['bo']=keep;print('regions',len(Z),'bands between regions',len(ed))
+    return dict(bl=bl,w=cut(S.get('w',[])),m=m,f=cut(S['f']),d=D,**{k:[e(l.simplify(.02).coords) for l in S[k]] for k in('ed','pa','bo','mo')},mk=[[t,e(l.simplify(.04).coords)] for t,l in S['mk']])
 if __name__=='__main__':                                 # only the surface again, in the page data that is there
     import pickle,json
     W=pickle.load(open('/tmp/h/world.pkl','rb'));J=json.load(open('/tmp/h/site/world.json'));J['sf']=surfenc(W['surf'],0,W['roads']);json.dump(J,open('/tmp/h/site/world.json','w'),ensure_ascii=False,separators=(',',':'))
