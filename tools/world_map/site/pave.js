@@ -31,5 +31,7 @@ const Pave = (() => {
   }
   /** the region a point belongs to; the last one is open country */
   const at = (x, y) => { let b = PAVE.r.length - 1, m = 0; PAVE.r.forEach((r, i) => { const d = (x - r.x) ** 2 + (y - r.y) ** 2 - r.r ** 2; if (r.r > 1 && d < m) { m = d; b = i; } }); return b; };
-  return { tile, at, mean };
+  // the joints come in little by little as one zooms in, instead of all at once
+  const soft = (t, q, s) => { tile(t, q, s); const u = Math.min(s[1], s[2]) * q; if (/^(柏油|夯土|细沙)$/.test(s[0]) || !(u >= 1.7 && u < 4.4)) return; t.save(); t.globalAlpha = .82 * (1 - (u - 1.7) / 2.7); t.fillStyle = mean(s[3]); t.fillRect(0, 0, S * q, S * q); t.restore(); };
+  return { tile: soft, at, mean };
 })();

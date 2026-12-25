@@ -294,8 +294,10 @@ def _lotway(dry=False):                                       # where cars stand
         D=[c.buffer(.12) for _,c in DR];DT=STRtree(D);cut=lambda g:unary_union([D[int(i)] for i in DT.query(g,predicate='intersects')])
         S['w'][:]=[z for q in S['w'] for z in(_pg(q.difference(cut(q)),.6) if len(DT.query(q,predicate='intersects')) else [q])]
         S['f'][:]=[dict(z,g=u) if isinstance(z,dict) else u for z in S['f'] for u in(_pg((z['g'] if isinstance(z,dict) else z).difference(cut(z['g'] if isinstance(z,dict) else z)),.6) if len(DT.query(z['g'] if isinstance(z,dict) else z,predicate='intersects')) else [z['g'] if isinstance(z,dict) else z])]
-        for b in AR:
-            if b['k']=='walk' and len(DT.query(b['g'],predicate='intersects')): b['g']=max(_pg(b['g'].difference(cut(b['g']))),key=lambda z:z.area,default=b['g'])
+        for b in list(AR):
+            if b['k']=='walk' and len(DT.query(b['g'],predicate='intersects')):
+                q_=sorted(_pg(b['g'].difference(cut(b['g'])),.6),key=lambda z:-z.area)
+                if q_: b['g']=q_[0];AR.extend(dict(b,g=z) for z in q_[1:])
         LN[:]=[q for l in LN for q in([l] if l['k'] in('pipe','cable') or not len(DT.query(l['l'],predicate='dwithin',distance=.4)) else [dict(l,l=u) for u in _ln(l['l'].difference(unary_union([D[int(i)].buffer(.4) for i in DT.query(l['l'],predicate='dwithin',distance=.4)])),1.5)])]
         P_=[Point(p[1:3]) for p in PT];k=set(int(i) for i in STRtree(P_).query(D,predicate='dwithin',distance=.8)[1]);PT[:]=[p for i,p in enumerate(PT) if i not in k or str(p[0]).startswith(('zeb','manhole','drain'))]
     print('lots without a way in',out);return out

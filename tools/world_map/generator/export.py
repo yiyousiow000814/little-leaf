@@ -113,6 +113,7 @@ for l in lines:
 for p in pts_:
     if p[0] in('windmill','windmill_b','windmill_c','greattree','stele','stone','boat','stall'): d.ellipse([p[1]/6-2.5,p[2]/6-2.5,p[1]/6+2.5,p[2]/6+2.5],fill=255)
 for p in pts_:
+    if p[0][:4]=='cont' or p[0] in('lorry','reach','forklift','portcrane','busbar','transformer','coop','cart','trash1','trash2','trash3','scrap'): d.ellipse([p[1]/6-1.8,p[2]/6-1.8,p[1]/6+1.8,p[2]/6+1.8],fill=255)
     if p[0] in('crate_rot','well','fountain','stump','hive','fire'): d.ellipse([p[1]/6-1.6,p[2]/6-1.6,p[1]/6+1.6,p[2]/6+1.6],fill=255)
 free=(np.asarray(mk)==0)&(SD<-16)&(lk>9)
 wm=Image.new('L',(SHP[1],SHP[0]),0);d=ImageDraw.Draw(wm)
@@ -257,11 +258,13 @@ for _x9,_y9,_r9 in((8912,3468,75),):                      # the mouth of a river
     _k9=Point(_x9,_y9).buffer(_r9);_a9=unary_union([LAKES]+[g for g in RIVS if g.intersects(_k9)]).intersection(_k9.buffer(40));_v9=_a9.buffer(9).buffer(-18).buffer(9).intersection(_k9);_o9=_a9.intersection(_k9);print('river mouth rounded',round(_v9.symmetric_difference(_o9).area));LAKES=LAKES.difference(_o9.difference(_v9)).union(_v9.difference(_o9).buffer(.05));RIVS=[g.difference(_o9.difference(_v9)) if g.intersects(_k9) else g for g in RIVS]
 def _smooth9(G,P,R,r):                                     # one stretch of a shore drawn round again: spikes off, notches closed, joined to the rest without a step
     k=Point(P).buffer(R);a=G.intersection(k.buffer(60));v=a.buffer(-r).buffer(2*r).buffer(-r);v=v.intersection(k);o=a.intersection(k);g=G.difference(o.difference(v)).union(v.difference(o).buffer(.05));return MultiPolygon([q for q in getattr(g,'geoms',[g]) if q.geom_type=='Polygon' and q.area>1]),v.symmetric_difference(o).area
-for _P,_R,_r in(((16790,3920),42,16),((25208,7860),40,14),((8752,11488),75,24),((25840,10937),11,4),((21192,5946),20,7),((25588,5284),20,7),((14218,10906),18,6),((4186,12212),26,9),((5617,16150),26,9)): LAND,_d9=_smooth9(LAND,_P,_R,_r);print('shore drawn round',_P,round(_d9))
-for _P in((10838,10463),(10775,10497)):                    # steps in the bank where the mouth of a river begins
+for _P,_R,_r in(((16790,3920),42,16),((25208,7860),40,14),((8752,11488),75,24),((25840,10937),11,4),((14218,10906),18,6),((4186,12212),26,9),((5617,16150),26,9)): LAND,_d9=_smooth9(LAND,_P,_R,_r);print('shore drawn round',_P,round(_d9))
+for _P in((21192,5946),(25588,5284)):                       # the points of land beside a mouth lose their tip, the mouth stays open
+    _k9=Point(_P).buffer(24);_a9=LAND.intersection(_k9.buffer(40));_o9=_a9.difference(_a9.buffer(-6).buffer(6)).intersection(_k9);LAND=LAND.difference(_o9);print('tips of land rounded',_P,round(_o9.area))
+for _P,_t9,_R9,_r9b in(((10838,10463),3,34,13),((10775,10497),3,34,13),((12637,4078),12,24,10),((4583,3415),12,30,12)):                    # steps in the bank where the mouth of a river begins
     for _i9,_v in _RK.items():
         for _j9,g in enumerate(_v):
-            if g.boundary.distance(Point(_P))<3 and g.area>5000: _v[_j9],_d9=_smooth9(g,_P,34,13);print('bank drawn round',_P,_i9,_j9,round(_d9))
+            if g.boundary.distance(Point(_P))<_t9 and g.area>1500: _v[_j9],_d9=_smooth9(g,_P,_R9,_r9b);print('bank drawn round',_P,_i9,_j9,round(_d9))
 J['bt']=dict(skip=W['bt'].get('skip',[]),x=round(W['bt']['x'],1),y=round(W['bt']['y'],1),out=enc(W['bt']['out']),gaps=[[round(z) for z in q] for q in W['bt']['gaps']],pill=[[round(z,1) for z in q] for q in W['bt']['pill']]);J['land']=[r for r in penc(LAND)];J['lakes']=penc(LAKES);J['rivers']=[];J['fade']=[];J['cold']=[]
 def _mpoly(m,t):
     o=[]

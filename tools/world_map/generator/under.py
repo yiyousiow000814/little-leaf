@@ -675,6 +675,30 @@ for k in REC:
         s0=e['L'];e['l']=n9[1];e['L']=n9[1].length;_rd9['led round']+=1
         for h in _hk9[k]: h['t']=min(e['L'],max(0,e['l'].project(Point(h['f'] if h.get('f') is not None else h['h']))))
     else: _rd9['no way round']+=1
+# a line that runs just inside the wall of a long shed is moved out beside the wall
+for k in list(REC):
+    e=E[k];l=e['l']
+    for i in _bt0.query(l,predicate='intersects'):
+        G=_bg0[int(i)];l=e['l']
+        if G.geom_type!='Polygon' or G.intersection(l).length<5: continue
+        a_,b_=Point(l.coords[0]),Point(l.coords[-1])
+        if G.contains(a_) or G.contains(b_): _rd9['begins inside']+=1;continue
+        d_=min(.9,.9*min(a_.distance(G),b_.distance(G)))
+        if d_<.05: _rd9['begins at the wall']+=1;continue
+        R=G.buffer(d_,join_style=2).exterior;x_=l.intersection(R);P_=[q for q in getattr(x_,'geoms',[x_]) if q.geom_type=='Point']
+        if len(P_)<2: continue
+        P_.sort(key=l.project);p_,q_=P_[0],P_[-1];u_,v_=sorted((R.project(p_),R.project(q_)));A_=shapely.ops.substring(R,u_,v_);B_=LineString(list(shapely.ops.substring(R,v_,R.length).coords)+list(shapely.ops.substring(R,0,u_).coords)[1:])
+        c_=[]
+        for z_ in(A_,B_):
+            if z_.length<.01: continue
+            w_=list(z_.coords)
+            if Point(w_[0]).distance(p_)>Point(w_[-1]).distance(p_): w_.reverse()
+            n_=LineString(list(shapely.ops.substring(l,0,l.project(p_)).coords)+w_+list(shapely.ops.substring(l,l.project(q_),l.length).coords));c_.append((sum(inwater(*z_.interpolate(t,normalized=True).coords[0]) for t in(.2,.35,.5,.65,.8))*40+n_.length+5*under9(n_),n_))
+        if not c_: continue
+        n_=min(c_,key=lambda t:t[0])[1]
+        if under9(n_)<under9(l)-3:
+            e['l']=n_;e['L']=n_.length;_rd9['out beside the wall']+=1
+            for h in _hk9[k]: h['t']=min(e['L'],max(0,n_.project(Point(h['f'] if h.get('f') is not None else h['h']))))
 print('below a house that is not theirs',dict(_rd9))
 # a pipe ends at its last user: empty ends are taken away, the last piece stops just behind the last branch
 _srcn={q:{t[0] for t in T[5]} for q,T in(('w',Tw),('s',Ts),('e',Te),('r',Tr))};CAP={};TRIM={};_ut=collections.defaultdict(list);PR=collections.Counter()

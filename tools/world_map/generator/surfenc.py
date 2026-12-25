@@ -7,7 +7,7 @@ from shapely.strtree import STRtree
 from pavespec import R as REGION
 _poly=lambda g:[u for u in getattr(g,'geoms',[g]) if u.geom_type=='Polygon' and not u.is_empty]
 _line=lambda g:[u for u in getattr(g,'geoms',[g]) if u.geom_type=='LineString' and not u.is_empty]
-def zones(roads):
+def zones(roads,jz=()):
     """one shape for every region; where a road crosses the border, the border runs square across the road"""
     L=list(REGION.values());Z=[None]*len(L);C=[(i,*r['中心'],r['半径']) for i,r in enumerate(L) if r['中心']]
     for i,x,y,q in C:
@@ -36,6 +36,9 @@ def zones(roads):
     for r in json.load(open('/tmp/h/roundabouts.json')):   # a roundabout is paved in one go: one region for the whole ring
         c=Point(r['x'],r['y']);D=c.buffer(r['半径']+12,48);i=next((i for i,g in enumerate(Z) if g is not None and g.contains(c)),None)
         Z=[g if g is None else (g.union(D) if k==i else g.difference(D)) for k,g in enumerate(Z)]
+    for x,y,D in jz:                                       # a junction that is paved in one go belongs to one region as well
+        c=Point(x,y);i=next((i for i,g in enumerate(Z) if g is not None and g.contains(c)),None)
+        Z=[g if g is None else (g.union(D) if k==i else g.difference(D)) if g.intersects(D) else g for k,g in enumerate(Z)]
     return [(i,g) for i,g in enumerate(Z) if g is not None]
 def surfenc(S,D,roads=()):
     def e(c,q=20):                                       # half decimetres, delta coded
@@ -44,7 +47,7 @@ def surfenc(S,D,roads=()):
             a,b=int(round(u*q)),int(round(v*q));o+=[a-x,b-y];x,y=a,b
         return o
     pg=lambda g:[e(orient(g.simplify(.02)).exterior.coords)]+[e(i.coords) for i in orient(g.simplify(.02)).interiors if i.length>.5]
-    Z=zones(roads);T=STRtree([g for _,g in Z]);wild=len(REGION)-1;ed=[]
+    Z=zones(roads,S.get('jz',()));T=STRtree([g for _,g in Z]);wild=len(REGION)-1;ed=[]
     def cut(gs):
         o={}
         for g in gs:
@@ -63,7 +66,7 @@ def surfenc(S,D,roads=()):
     for _,z in Z:                                        # a band of stone, level with the road, where one region ends
         for r in _line(z.boundary) or []:
             hit=q.query(r,predicate='intersects')
-            if len(hit): x=unary_union([al[i] for i in hit]).intersection(r);x=linemerge(x) if hasattr(x,'geoms') else x;ed+=[l for l in _line(x) if 2<l.length<40]
+            if len(hit): x=unary_union([al[i] for i in hit]).intersection(r);x=linemerge(x) if hasattr(x,'geoms') else x;ed+=[l for l in _line(x) if 2<l.length<40 and not any(l.hausdorff_distance(b)<2.5 for b in S['bo'])]
     
     _t=open('/tmp/h/site/pavedata.js').read();_PV,_=json.JSONDecoder().raw_decode(_t[_t.index('{'):]);_PV=_PV['r'];ml=[(int(k),g) for k,gs in S['m'].items() for g in gs];mt=STRtree([g for _,g in ml])
     def look(x,y):                                       # what one sees on the ground here
