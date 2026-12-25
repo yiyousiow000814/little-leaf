@@ -1,0 +1,12 @@
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+*.sln
+*.slnx
+*.blend1
+__pycache__/
+
+# Created by Tools/Palette.py on first launch, including local import metadata.
+/Content/Leaf/*.uasset
