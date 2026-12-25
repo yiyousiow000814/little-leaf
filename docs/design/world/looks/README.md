@@ -65,6 +65,7 @@
 | 2 | [芝麻](01-little-leaf-town-1.md#2-芝麻) | [四人图](pictures/1-4-cafe-staff.jpg) |
 | 3 | [海盐](01-little-leaf-town-1.md#3-海盐) | [四人图](pictures/1-4-cafe-staff.jpg) |
 | 4 | [小满](01-little-leaf-town-1.md#4-小满) | [四人图](pictures/1-4-cafe-staff.jpg) |
+| 5 | [藤婆](01-little-leaf-town-1.md#5-藤婆) | [四面图](pictures/5.jpg) |
 | 6 | [圆麦](01-little-leaf-town-1.md#6-圆麦) | [四面图](pictures/6.jpg) |
 | 7 | [老秤](01-little-leaf-town-1.md#7-老秤) | [四面图](pictures/7.jpg) |
 | 11 | [安禾](01-little-leaf-town-1.md#11-安禾) | [四面图](pictures/11.jpg) |
