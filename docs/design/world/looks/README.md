@@ -68,6 +68,7 @@
 | 5 | [藤婆](01-little-leaf-town-1.md#5-藤婆) | [四面图](pictures/5.jpg) |
 | 6 | [圆麦](01-little-leaf-town-1.md#6-圆麦) | [四面图](pictures/6.jpg) |
 | 7 | [老秤](01-little-leaf-town-1.md#7-老秤) | [四面图](pictures/7.jpg) |
+| 8 | [豆芽](01-little-leaf-town-1.md#8-豆芽) | [四面图](pictures/8.jpg) |
 | 11 | [安禾](01-little-leaf-town-1.md#11-安禾) | [四面图](pictures/11.jpg) |
 | 12 | [安栀](01-little-leaf-town-1.md#12-安栀) | [四面图](pictures/12.jpg) |
 | 13 | [老陆](01-little-leaf-town-1.md#13-老陆) | [四面图](pictures/13.jpg) |
