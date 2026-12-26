@@ -22,6 +22,11 @@ for i in todo:
     if free[j]>0: free[j]-=1
     else: k=max((k for k in P[j]['给谁'] if k!='住家'),key=lambda k:P[j]['给谁'][k]);P[j]['给谁'][k]-=1
     P[j]['给谁']['住家']=P[j]['给谁'].get('住家',0)+1;h['停在']=P[j]['名'];h['走']=round(math.hypot(P[j]['x']-h['x'],P[j]['y']-h['y'])*1.25);far+=h['走']>250
+mk={(m[0],m[1]):m for m in json.load(open('/tmp/bt/made181.json'))}
+for h in hs:
+    m=mk.get((h['x'],h['y']))
+    if not m and h['走']>520: h['停在']='屋子离车路远，走小路进去，门口没有车';h['走']=0
+    if m: h['停在']='自己的车位';h['走']=max(4,round(math.hypot(m[2]-h['x'],m[3]-h['y'])))
 json.dump(H,open('/tmp/h/homepark.json','w'),ensure_ascii=False)
 print('moved',len(todo),'no home found',why,'walk over 250 m now',sum(h['走']>250 for h in hs),'without',sum('没有' in h['停在'] for h in hs),'farthest',max(h['走'] for h in hs))
 

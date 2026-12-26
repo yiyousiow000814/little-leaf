@@ -20,3 +20,21 @@ cd /tmp/bt; python3 -W ignore hall.py w163.pkl w165.pkl - list164.py list165.py;
 cd /tmp/bt; python3 -W ignore hall.py w166.pkl w168.pkl - list167.py list168.py; python3 -W ignore hall.py w168.pkl w170.pkl - list169.py list170.py
 cd /tmp/bt; python3 -W ignore hall.py w170.pkl w171.pkl - list171.py; python3 -W ignore hall.py w171.pkl w174.pkl - list172.py list173.py list174.py
 cd /tmp/bt; python3 -W ignore hall.py w174.pkl w175.pkl - list175.py; python3 -W ignore hall.py w175.pkl w177.pkl - list176.py list177.py; python3 homefix.py
+cd /tmp/bt; python3 -W ignore hall.py w177.pkl w178.pkl - list178.py; python3 -W ignore hall.py w178.pkl w179.pkl - list179.py; python3 -W ignore hall.py w179.pkl w180.pkl - list180.py
+cd /tmp/bt; python3 -W ignore hall.py w180.pkl w181.pkl - list181.py; python3 -W ignore hall.py w181.pkl w182.pkl - list182.py; python3 homefix.py
+cd /tmp/bt; python3 -W ignore hall.py w182.pkl w183.pkl - list183.py
+cd /tmp/bt; python3 -W ignore hall.py w183.pkl w184.pkl - list184.py
+cd /tmp/bt; python3 -W ignore hall.py w184.pkl w185.pkl - list185.py
+cd /tmp/bt; python3 -W ignore hall.py w185.pkl w187.pkl - list186.py list187.py
+cd /tmp/bt; python3 -W ignore hall.py w187.pkl w188.pkl - list188.py
+cd /tmp/bt; python3 -W ignore hall.py w188.pkl w189.pkl - list189.py
+cd /tmp/bt; python3 -W ignore hall.py w189.pkl w190.pkl - list190.py
+cd /tmp/bt; python3 -W ignore hall.py w190.pkl w191.pkl - list191.py
+cd /tmp/bt; python3 -W ignore hall.py w191.pkl w192.pkl - list192.py
+cd /tmp/bt; python3 -W ignore hall.py w192.pkl w193.pkl - list193.py
+cd /tmp/bt; python3 -W ignore hall.py w193.pkl w194.pkl - list194.py
+cd /tmp/bt; python3 -W ignore hall.py w194.pkl w195.pkl - list195.py
+cd /tmp/bt; python3 -W ignore hall.py w195.pkl w196.pkl - list196.py
+cd /tmp/bt; python3 -W ignore hall.py w196.pkl w197.pkl - list197.py list198.py list199.py; cp w197.pkl w200.pkl
+cd /tmp/bt; python3 -W ignore hall.py w200.pkl w202.pkl - list201.py list202.py
+cd /tmp/bt; python3 -W ignore hall.py w202.pkl w203.pkl - list203.py

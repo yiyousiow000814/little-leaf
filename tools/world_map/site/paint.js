@@ -467,7 +467,7 @@ const Paint = (() => {
   const mats = () => { const t = Math.max(0, Math.min(1, (k - 1.6) / 2)); return t <= 0 ? { 5: '#f6bf5b', 4: '#ffe3a0', 3: '#f3efe2', 2: '#fbf4e2' } : { 5: '#c2c4bb', 4: '#cbccc2', 3: '#d3d3c8', 2: '#fbf4e2' }; };
   function surface(under) {
     const m = 2, q = i => i.query(X0 - m, Y0 - m, X0 + PX / k + m, Y0 + PX / k + m), M = q(World.i_sfm), L = q(World.i_sfl), F = q(World.i_sff), C = mats();
-    const P = ps => { g.beginPath(); for (const p of ps) for (const r of p.r) poly(r, true); }, lines = (t, col, w, dash) => { const a = L.filter(l => l.t === t); if (!a.length) return; g.beginPath(); for (const l of a) poly(l.p, false); stroke(col, w, dash, dash || t === 'bo' ? 'butt' : 'round'); };
+    const P = ps => { g.beginPath(); for (const p of ps) for (const r of p.r) poly(r, true); }, lines = (t, col, w, dash) => { const a = L.filter(l => l.t === t); if (!a.length) return; g.beginPath(); for (const l of a) poly(l.p, false); stroke(col, w, dash, dash || t === 'bo' || t === 'mo' ? 'butt' : 'round'); };
     const byZ = l => { const o = new Map(); for (const p of l) o.has(p.z) ? o.get(p.z).push(p) : o.set(p.z, [p]); return o; }, lay = (z, f) => { if (k > 2.2) fillTex('@' + z + '/' + f); else { g.fillStyle = Pave.mean(PAVE.r[z].s[f][3]); } g.fill(); };
     const K = q(World.i_sfw); if (K.length) { P(K); if (F.length) { P(F); stroke('#a98a62', Math.max(1, k * .22)); P(K); } stroke('#a99c80', Math.max(1, k * .24)); for (const [z, ps] of byZ(K)) { P(ps); lay(z, 3); } }
     if (F.length) { if (!K.length) { P(F); stroke('#a98a62', Math.max(1, k * .22)); } for (const [z, ps] of byZ(F)) { P(ps); lay(z, 4); } }
@@ -475,6 +475,10 @@ const Paint = (() => {
     if (k > 1.2) for (const j of q(World.i_tj)) {                 // a path runs into a trail or a field track: one outline round both, and one colour fades into the other
       const n = j.c === 'trail' ? '207,178,131' : '232,220,184', G = g.createRadialGradient(tx(j.x), ty(j.y), j.a * k, tx(j.x), ty(j.y), j.w * k); G.addColorStop(0, `rgba(${n},1)`); G.addColorStop(1, `rgba(${n},0)`);
       g.beginPath(); for (const l of j.l) poly(l, false); stroke(j.c === 'trail' ? '#b39468' : '#a6936c', Math.max(1, k * .24)); g.beginPath(); for (const r of j.g) poly(r, true); g.fillStyle = G; g.fill('evenodd');
+    }
+    if (k > 1.6 && World.i_yj) for (const j of q(World.i_yj)) {     // the end of a track runs out into the ground of the yard
+      const c = AREA[j.k] || '#d8d0b8', n = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join(), R = j.w / 2 + .45, d = Math.max(.6, Math.min(3.6, j.s * .75)), u = j.f ? Math.max(0, j.s - 2.6) : 0, v = j.f ? j.s + j.w * .3 : d, X = z => tx(j.x + (j.ex - j.x) / j.s * z), Z = z => ty(j.y + (j.ey - j.y) / j.s * z), G = g.createLinearGradient(X(u), Z(u), X(v), Z(v));
+      g.save(); g.beginPath(); for (const q of j.r) for (const r of q.r) poly(r, true); g.clip('evenodd'); for (const [t, v] of [[0, 0], [.3, .2], [.7, .8], [1, 1]]) G.addColorStop(t, `rgba(${n},${v})`); g.beginPath(); poly(j.l, false); stroke(G, R * 2 * k); g.restore();
     }
     lines('ed', '#8f8168', Math.max(1.2, k * .34)); lines('pa', 'rgba(40,44,56,.3)', Math.max(2, k * 1.5));
     for (const c of [1, 2, 3, 4, 5]) for (const [z, ps] of byZ(M.filter(p => p.m === c))) {      // lane, street, town asphalt, main road, highway; each in the material of its region
@@ -485,7 +489,7 @@ const Paint = (() => {
       const G = g.createLinearGradient(tx(z.x), ty(z.y), tx(z.x + z.dx * 16), ty(z.y + z.dy * 16)), n = [1, 3, 5].map(i => parseInt(z.c.slice(i, i + 2), 16)).join(); G.addColorStop(0, `rgba(${n},.5)`); G.addColorStop(1, `rgba(${n},0)`); g.beginPath(); poly(z.p, true); g.fillStyle = G; g.fill();
     }
     if (k > 1 && k <= 2.2) lines('bo', '#d2cab7', k * 1.1);
-    if (k > 2.2) { lines('ed', '#d9cfb6', Math.max(1, k * .2)); if (k > 6) lines('ed', 'rgba(140,124,94,.6)', k * .2, [k * .05, k * .95]); lines('bo', '#8d8472', k * 1.16); lines('bo', '#d2cab7', k * 1.04, [k * .4, k * .05]); if (k > 4) lines('bo', '#8d8472', k * .05); lines('mo', '#a99c82', k * .95); lines('mo', '#ece2ca', k * .72, [k * .8, k * .08]); }
+    if (k > 2.2) { lines('ed', '#d9cfb6', Math.max(1, k * .2)); if (k > 6) lines('ed', 'rgba(140,124,94,.6)', k * .2, [k * .05, k * .95]); lines('bo', '#8d8472', k * 1.16); lines('bo', '#d2cab7', k * 1.04, [k * .4, k * .05]); if (k > 4) lines('bo', '#8d8472', k * .05); lines('mo', '#a39a86', k * .5); lines('mo', '#c9c1ae', k * .42, [k * .56, k * .04]); }
     if (k > 1.3) { const w = Math.max(.7, k * .14), c = k > 1.6 ? 'rgba(255,253,244,.95)' : 'rgba(190,150,80,.75)'; lines('m', c, w, [k * 2.4, k * 2.4]); lines('h', c, w * 1.1, [k * 4, k * 4]); lines('e', c, w); if (k > 2.2) lines('r', c, w, [k * 1.6, k * 2.6]); }
     lines('pa', '#5b4a3a', Math.max(1.6, k * .7)); lines('pa', '#d9ceb8', Math.max(.8, k * .4));
   }
@@ -527,7 +531,7 @@ const Paint = (() => {
         if (k > 1.6) { g.beginPath(); S.forEach((q, j) => { if (j % (k > 4 ? 1 : 2)) return; g.moveTo(tx(q[0] + q[2] * h), ty(q[1] + q[3] * h)); g.lineTo(tx(q[0] - q[2] * h), ty(q[1] - q[3] * h)); }); stroke('rgba(110,98,74,.5)', k * .1, null, 'butt'); }
         for (const e of [-1, 1]) { line(e * (h + .05), '#4f5a56', Math.max(.8, k * .16)); if (k > 3) { g.fillStyle = '#39423f'; S.forEach((q, j) => { if (j % 2) return; g.beginPath(); g.arc(tx(q[0] + q[2] * h * e), ty(q[1] + q[3] * h * e), k * .13, 0, 7); g.fill(); }); } }
         if (k > 3) for (let j = 4; j < n; j += 8) { const q = S[j], p = S[j - 1], a = Math.atan2(q[1] - p[1], q[0] - p[0]); g.save(); g.translate(tx(q[0]), ty(q[1])); g.rotate(a); g.beginPath(); g.moveTo(-.5 * k, -.45 * k); g.lineTo(.1 * k, 0); g.lineTo(-.5 * k, .45 * k); stroke('rgba(255,252,240,.95)', k * .16); g.restore(); } } r._ramp = null; }
-    for (const r of list) if (r.br.length && k > .16 && !(one && CARS[r.c]) && RS[r.c] && k >= RS[r.c][3]) r.br.forEach((b, i) => b.t ? crossing(b, r) : r.c !== 'trail' && bridge(b, rw(r), r, (r.pr || [])[i]));
+    const foot = []; for (const r of list) if (r.br.length && k > .16 && !(one && CARS[r.c]) && RS[r.c] && k >= RS[r.c][3]) r.br.forEach((b, i) => b.t ? crossing(b, r) : CARS[r.c] || r.n === '红栏桥' || k < .7 ? r.c !== 'trail' && bridge(b, rw(r), r, (r.pr || [])[i]) : foot.push([b, r])); footdecks(foot);
   }
   /** where a highway turns into a street: width and colour change little by little */
   function taper(p, w0, r, c0) {
@@ -584,6 +588,15 @@ const Paint = (() => {
       const q = (o, w, col) => { g.strokeStyle = col; g.lineWidth = w * k; g.beginPath(); g.moveTo(tx(n[0] - s * o - c * 1.6), ty(n[1] + c * o - s * 1.6)); g.lineTo(tx(n[0] - s * o + c * 1.6), ty(n[1] + c * o + s * 1.6)); g.stroke(); };
       for (const f of [-1, 1]) { q(f * (n[3] + .5), 1.3, '#fbf8ee'); q(f * (n[3] + .5), .7, '#e0a53a'); }      // the mark on the deck's edge right over the deep channel
     }
+  }
+  /** wooden decks for people: all shades, then all rails, then all planks, so that two decks that meet become one */
+  function footdecks(F) {
+    const hw = r => Math.min(r.w, r.c === 'trail' ? 2.2 : 3.4) / 2 + .15;
+    for (const [b, r] of F) castdeck(b, .9, 1, (hw(r) * 2 + .5) * k, 'rgba(38,40,50,.22)');
+    for (const [b, r] of F) { g.beginPath(); poly(b); stroke('#5f4630', (hw(r) * 2 + .56) * k, null, 'butt'); }
+    if (k > 2.4) for (const [b, r] of F) { const h = hw(r) + .3; g.fillStyle = '#4d3826'; along(b, 2.4, (x, y, dx, dy) => { for (const s of [-1, 1]) { g.save(); g.translate(tx(x - dy * h * s), ty(y + dx * h * s)); g.rotate(Math.atan2(dy, dx)); g.fillRect(-.17 * k, -.17 * k, .34 * k, .34 * k); g.restore(); } }); }
+    for (const [b, r] of F) { g.beginPath(); poly(b); stroke('#c69c69', hw(r) * 2 * k, null, 'butt'); }
+    if (k > 2.4) for (const [b, r] of F) { const h = hw(r); g.beginPath(); along(b, k > 5 ? .46 : .92, (x, y, dx, dy) => { g.moveTo(tx(x - dy * h), ty(y + dx * h)); g.lineTo(tx(x + dy * h), ty(y - dx * h)); }); stroke('rgba(92,62,36,.42)', Math.max(.5, k * .055), null, 'butt'); }
   }
   function bridge(b, w, r, high) {
     if (high && high !== 3) {                                  // 3: over 红岩峡谷, whose picture has the shadow; over the sea or a deep hollow: a shadow set off to the side, and piers
