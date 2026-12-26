@@ -107,11 +107,13 @@
 | 90 | [海螺](05-seaside-town.md#90-海螺) | [四面图](pictures/90.jpg) |
 | 92 | [千里](11-wanderers.md#92-千里) | [四面图](pictures/92.jpg) |
 | 93 | [弦弦](11-wanderers.md#93-弦弦) | [四面图](pictures/93.jpg) |
+| 94 | [刁刁](09-old-town.md#94-刁刁) | [四面图](pictures/94.jpg) |
 | 96 | [快门](11-wanderers.md#96-快门) | [四面图](pictures/96.jpg) |
 | 99 | [拾穗](11-wanderers.md#99-拾穗) | [四面图](pictures/99.jpg) |
 | 103 | [瓦楞](12-maple-city.md#103-瓦楞) | [四面图](pictures/103.jpg) |
 | 104 | [绯绯](12-maple-city.md#104-绯绯) | [四面图](pictures/104.jpg) |
 | 108 | [闻笛](12-maple-city.md#108-闻笛) | [四面图](pictures/108.jpg) |
+| 110 | [巧穗](12-maple-city.md#110-巧穗) | [四面图](pictures/110.jpg) |
 | 111 | [灰豆](12-maple-city.md#111-灰豆) | [四面图](pictures/111.jpg) |
 | 116 | [高木](13-star-river.md#116-高木) | [四面图](pictures/116.jpg) |
 | 117 | [何婆](13-star-river.md#117-何婆) | [四面图](pictures/117.jpg) |
@@ -139,6 +141,7 @@
 | 164 | [孟秋](18-deer-plain.md#164-孟秋) | [四面图](pictures/164.jpg) |
 | 166 | [田螺](19-terrace-bay.md#166-田螺) | [四面图](pictures/166.jpg) |
 | 168 | [飞飞](19-terrace-bay.md#168-飞飞) | [四面图](pictures/168.jpg) |
+| 170 | [打盹](19-terrace-bay.md#170-打盹) | [四面图](pictures/170.jpg) |
 | 172 | [团点](06-sakura-town.md#172-团点) | [四面图](pictures/172.jpg) |
 | 177 | [铁灰](21-small-villages-1.md#177-铁灰) | [四面图](pictures/177.jpg) |
 | 178 | [分秒](21-small-villages-2.md#178-分秒) | [四面图](pictures/178.jpg) |
@@ -157,6 +160,7 @@
 | 210 | [层层](20-red-rock-canyon.md#210-层层) | [四面图](pictures/210.jpg) |
 | 211 | [砾伯](20-red-rock-canyon.md#211-砾伯) | [四面图](pictures/211.jpg) |
 | 213 | [裂冰](20-red-rock-canyon.md#213-裂冰) | [四面图](pictures/213.jpg) |
+| 214 | [风蚀](20-red-rock-canyon.md#214-风蚀) | [四面图](pictures/214.jpg) |
 | 218 | [余晖](04-cloud-city.md#218-余晖) | [四面图](pictures/218.jpg) |
 | 219 | [萤火](04-cloud-city.md#219-萤火) | [四面图](pictures/219.jpg) |
 | 222 | [折折](04-cloud-city.md#222-折折) | [四面图](pictures/222.jpg) |
@@ -169,6 +173,7 @@
 | 236 | [藤桥](10-elf-forest.md#236-藤桥) | [四面图](pictures/236.jpg) |
 | 237 | [珠露](10-elf-forest.md#237-珠露) | [四面图](pictures/237.jpg) |
 | 240 | [弓弓](10-elf-forest.md#240-弓弓) | [四面图](pictures/240.jpg) |
+| 246 | [麻花](21-small-villages-1.md#246-麻花) | [四面图](pictures/246.jpg) |
 | 247 | [麦垄](21-small-villages-1.md#247-麦垄) | [四面图](pictures/247.jpg) |
 | 249 | [苇叔](21-small-villages-1.md#249-苇叔) | [四面图](pictures/249.jpg) |
 | 250 | [盐奶奶](21-small-villages-1.md#250-盐奶奶) | [四面图](pictures/250.jpg) |
@@ -182,5 +187,6 @@
 | 258 | [板板](21-small-villages-2.md#258-板板) | [四面图](pictures/258.jpg) |
 | 259 | [白鹭](21-small-villages-2.md#259-白鹭) | [四面图](pictures/259.jpg) |
 | 260 | [灯奶奶](21-small-villages-1.md#260-灯奶奶) | [四面图](pictures/260.jpg) |
+| 267 | [绕绕](22-hidden-valley-1.md#267-绕绕) | [四面图](pictures/267.jpg) |
 | 281 | [算无](22-hidden-valley-2.md#281-算无) | [四面图](pictures/281.jpg) |
 | 309 | [愿愿](22-hidden-valley-3.md#309-愿愿) | [四面图](pictures/309.jpg) |
