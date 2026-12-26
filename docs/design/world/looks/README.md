@@ -21,6 +21,7 @@
 ## 看的时候要知道
 
 - 左和右都是人物自己的左右。
+- 12 月 26 日起，新画的人身上不带工作用的工具，工作从衣服的感觉和颜色看出来，工具等做动作时再拿在手上。相机、弓、笛子这类本身就是标志的东西照旧。
 - 身高不算兽耳、鹿角和伞盖。大人多数在 1.45 到 1.96 米之间，矮人 1.17 到 1.42 米。
 - 「背面」写头发、披风和尾巴怎么垂，做 3D 时用。
 - 小叶镇 café 的制服只有在店里上班的人穿，收盘的老秤和圆麦也不穿。
@@ -104,6 +105,7 @@
 | 86 | [沙枣](08-desert-oasis.md#86-沙枣) | [四面图](pictures/86.jpg) |
 | 87 | [铜壶](09-old-town.md#87-铜壶) | [四面图](pictures/87.jpg) |
 | 88 | [夜蕨](10-elf-forest.md#88-夜蕨) | [四面图](pictures/88.jpg) |
+| 89 | [风铃](04-cloud-city.md#89-风铃) | [四面图](pictures/89.jpg) |
 | 90 | [海螺](05-seaside-town.md#90-海螺) | [四面图](pictures/90.jpg) |
 | 91 | [阿笔](11-wanderers.md#91-阿笔) | [四面图](pictures/91.jpg) |
 | 92 | [千里](11-wanderers.md#92-千里) | [四面图](pictures/92.jpg) |
@@ -142,9 +144,11 @@
 | 158 | [呦呦](18-deer-plain.md#158-呦呦) | [四面图](pictures/158.jpg) |
 | 159 | [苇声](18-deer-plain.md#159-苇声) | [四面图](pictures/159.jpg) |
 | 161 | [迷迭](18-deer-plain.md#161-迷迭) | [四面图](pictures/161.jpg) |
+| 162 | [春分](18-deer-plain.md#162-春分) | [四面图](pictures/162.jpg) |
 | 164 | [孟秋](18-deer-plain.md#164-孟秋) | [四面图](pictures/164.jpg) |
 | 166 | [田螺](19-terrace-bay.md#166-田螺) | [四面图](pictures/166.jpg) |
 | 168 | [飞飞](19-terrace-bay.md#168-飞飞) | [四面图](pictures/168.jpg) |
+| 169 | [顾潮](19-terrace-bay.md#169-顾潮) | [四面图](pictures/169.jpg) |
 | 170 | [打盹](19-terrace-bay.md#170-打盹) | [四面图](pictures/170.jpg) |
 | 172 | [团点](06-sakura-town.md#172-团点) | [四面图](pictures/172.jpg) |
 | 173 | [白练](06-sakura-town.md#173-白练) | [四面图](pictures/173.jpg) |
@@ -178,6 +182,7 @@
 | 231 | [阿蕉](07-tropical-islands.md#231-阿蕉) | [四面图](pictures/231.jpg) |
 | 232 | [潮鼓](07-tropical-islands.md#232-潮鼓) | [四面图](pictures/232.jpg) |
 | 234 | [珊珊](07-tropical-islands.md#234-珊珊) | [四面图](pictures/234.jpg) |
+| 235 | [千叶](10-elf-forest.md#235-千叶) | [四面图](pictures/235.jpg) |
 | 236 | [藤桥](10-elf-forest.md#236-藤桥) | [四面图](pictures/236.jpg) |
 | 237 | [珠露](10-elf-forest.md#237-珠露) | [四面图](pictures/237.jpg) |
 | 240 | [弓弓](10-elf-forest.md#240-弓弓) | [四面图](pictures/240.jpg) |
