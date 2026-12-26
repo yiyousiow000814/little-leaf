@@ -124,6 +124,7 @@
 | 137 | [鹤老](15-white-crane-city.md#137-鹤老) | [四面图](pictures/137.jpg) |
 | 138 | [翎](15-white-crane-city.md#138-翎) | [四面图](pictures/138.jpg) |
 | 139 | [云片](15-white-crane-city.md#139-云片) | [四面图](pictures/139.jpg) |
+| 141 | [傅砚](15-white-crane-city.md#141-傅砚) | [四面图](pictures/141.jpg) |
 | 146 | [棉花](16-mist-spring.md#146-棉花) | [四面图](pictures/146.jpg) |
 | 147 | [滴答](16-mist-spring.md#147-滴答) | [四面图](pictures/147.jpg) |
 | 149 | [杉生](16-mist-spring.md#149-杉生) | [四面图](pictures/149.jpg) |
@@ -144,6 +145,7 @@
 | 182 | [笋笋](21-small-villages-1.md#182-笋笋) | [四面图](pictures/182.jpg) |
 | 187 | [松脂](03-forest-town.md#187-松脂) | [四面图](pictures/187.jpg) |
 | 188 | [杏仁](03-forest-town.md#188-杏仁) | [四面图](pictures/188.jpg) |
+| 192 | [咸仔](05-seaside-town.md#192-咸仔) | [四面图](pictures/192.jpg) |
 | 196 | [冬藏](02-snow-village.md#196-冬藏) | [四面图](pictures/196.jpg) |
 | 199 | [银砂](02-snow-village.md#199-银砂) | [四面图](pictures/199.jpg) |
 | 201 | [滑滑](02-snow-village.md#201-滑滑) | [四面图](pictures/201.jpg) |
@@ -161,14 +163,18 @@
 | 230 | [椰壳](07-tropical-islands.md#230-椰壳) | [四面图](pictures/230.jpg) |
 | 234 | [珊珊](07-tropical-islands.md#234-珊珊) | [四面图](pictures/234.jpg) |
 | 236 | [藤桥](10-elf-forest.md#236-藤桥) | [四面图](pictures/236.jpg) |
+| 237 | [珠露](10-elf-forest.md#237-珠露) | [四面图](pictures/237.jpg) |
 | 240 | [弓弓](10-elf-forest.md#240-弓弓) | [四面图](pictures/240.jpg) |
+| 247 | [麦垄](21-small-villages-1.md#247-麦垄) | [四面图](pictures/247.jpg) |
 | 249 | [苇叔](21-small-villages-1.md#249-苇叔) | [四面图](pictures/249.jpg) |
+| 250 | [盐奶奶](21-small-villages-1.md#250-盐奶奶) | [四面图](pictures/250.jpg) |
 | 251 | [橹橹](21-small-villages-1.md#251-橹橹) | [四面图](pictures/251.jpg) |
 | 252 | [老鸦](21-small-villages-1.md#252-老鸦) | [四面图](pictures/252.jpg) |
 | 253 | [飘飘](21-small-villages-1.md#253-飘飘) | [四面图](pictures/253.jpg) |
 | 254 | [陶铃](21-small-villages-1.md#254-陶铃) | [四面图](pictures/254.jpg) |
 | 255 | [草垛](21-small-villages-2.md#255-草垛) | [四面图](pictures/255.jpg) |
 | 256 | [迎潮](21-small-villages-1.md#256-迎潮) | [四面图](pictures/256.jpg) |
+| 257 | [榄榄](21-small-villages-2.md#257-榄榄) | [四面图](pictures/257.jpg) |
 | 258 | [板板](21-small-villages-2.md#258-板板) | [四面图](pictures/258.jpg) |
 | 259 | [白鹭](21-small-villages-2.md#259-白鹭) | [四面图](pictures/259.jpg) |
 | 260 | [灯奶奶](21-small-villages-1.md#260-灯奶奶) | [四面图](pictures/260.jpg) |
