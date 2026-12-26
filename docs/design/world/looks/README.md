@@ -90,6 +90,7 @@
 | 21 | [杜若](01-little-leaf-town-1.md#21-杜若) | [四面图](pictures/21.jpg) |
 | 22 | [青芽](21-small-villages-1.md#22-青芽) | [四面图](pictures/22.jpg) |
 | 23 | [麦香](01-little-leaf-town-2.md#23-麦香) | [四面图](pictures/23.jpg) |
+| 26 | [桂圆](01-little-leaf-town-2.md#26-桂圆) | [四面图](pictures/26.jpg) |
 | 27 | [阿柜](01-little-leaf-town-2.md#27-阿柜) | [四面图](pictures/27.jpg) |
 | 41 | [榛伞](03-forest-town.md#41-榛伞) | [四面图](pictures/41.jpg) |
 | 42 | [微明](04-cloud-city.md#42-微明) | [四面图](pictures/42.jpg) |
@@ -128,6 +129,7 @@
 | 118 | [霓霓](13-star-river.md#118-霓霓) | [四面图](pictures/118.jpg) |
 | 119 | [暗河](13-star-river.md#119-暗河) | [四面图](pictures/119.jpg) |
 | 120 | [十点](13-star-river.md#120-十点) | [四面图](pictures/120.jpg) |
+| 121 | [金圈](13-star-river.md#121-金圈) | [四面图](pictures/121.jpg) |
 | 122 | [丫丫](13-star-river.md#122-丫丫) | [四面图](pictures/122.jpg) |
 | 125 | [阿昔](13-star-river.md#125-阿昔) | [四面图](pictures/125.jpg) |
 | 127 | [玻儿](13-star-river.md#127-玻儿) | [四面图](pictures/127.jpg) |
@@ -152,6 +154,7 @@
 | 156 | [棱棱](17-snow-hat-village.md#156-棱棱) | [四面图](pictures/156.jpg) |
 | 158 | [呦呦](18-deer-plain.md#158-呦呦) | [四面图](pictures/158.jpg) |
 | 159 | [苇声](18-deer-plain.md#159-苇声) | [四面图](pictures/159.jpg) |
+| 160 | [青角](18-deer-plain.md#160-青角) | [四面图](pictures/160.jpg) |
 | 161 | [迷迭](18-deer-plain.md#161-迷迭) | [四面图](pictures/161.jpg) |
 | 162 | [春分](18-deer-plain.md#162-春分) | [四面图](pictures/162.jpg) |
 | 164 | [孟秋](18-deer-plain.md#164-孟秋) | [四面图](pictures/164.jpg) |
@@ -170,6 +173,7 @@
 | 182 | [笋笋](21-small-villages-1.md#182-笋笋) | [四面图](pictures/182.jpg) |
 | 187 | [松脂](03-forest-town.md#187-松脂) | [四面图](pictures/187.jpg) |
 | 188 | [杏仁](03-forest-town.md#188-杏仁) | [四面图](pictures/188.jpg) |
+| 189 | [磨磨](03-forest-town.md#189-磨磨) | [四面图](pictures/189.jpg) |
 | 192 | [咸仔](05-seaside-town.md#192-咸仔) | [四面图](pictures/192.jpg) |
 | 195 | [砂砂](05-seaside-town.md#195-砂砂) | [四面图](pictures/195.jpg) |
 | 196 | [冬藏](02-snow-village.md#196-冬藏) | [四面图](pictures/196.jpg) |
