@@ -140,6 +140,7 @@
 | 205 | [纸鸢](09-old-town.md#205-纸鸢) | [四面图](pictures/205.jpg) |
 | 210 | [层层](20-red-rock-canyon.md#210-层层) | [四面图](pictures/210.jpg) |
 | 211 | [砾伯](20-red-rock-canyon.md#211-砾伯) | [四面图](pictures/211.jpg) |
+| 213 | [裂冰](20-red-rock-canyon.md#213-裂冰) | [四面图](pictures/213.jpg) |
 | 218 | [余晖](04-cloud-city.md#218-余晖) | [四面图](pictures/218.jpg) |
 | 219 | [萤火](04-cloud-city.md#219-萤火) | [四面图](pictures/219.jpg) |
 | 222 | [折折](04-cloud-city.md#222-折折) | [四面图](pictures/222.jpg) |
@@ -149,6 +150,7 @@
 | 234 | [珊珊](07-tropical-islands.md#234-珊珊) | [四面图](pictures/234.jpg) |
 | 236 | [藤桥](10-elf-forest.md#236-藤桥) | [四面图](pictures/236.jpg) |
 | 240 | [弓弓](10-elf-forest.md#240-弓弓) | [四面图](pictures/240.jpg) |
+| 249 | [苇叔](21-small-villages-1.md#249-苇叔) | [四面图](pictures/249.jpg) |
 | 251 | [橹橹](21-small-villages-1.md#251-橹橹) | [四面图](pictures/251.jpg) |
 | 252 | [老鸦](21-small-villages-1.md#252-老鸦) | [四面图](pictures/252.jpg) |
 | 253 | [飘飘](21-small-villages-1.md#253-飘飘) | [四面图](pictures/253.jpg) |
