@@ -4,7 +4,7 @@ H=json.load(open('/tmp/h/homepark.json'));src='/tmp/bt/homepark_base.json'
 import os
 if not os.path.exists(src): json.dump(H,open(src,'w'),ensure_ascii=False)
 H=json.load(open(src));hs=H['每户'];P=H['停车场和停车楼'];print(P[0],hs[0]);print(H['说明'])
-E_=[('gonepads',('自己的车位','屋里的车库','小巷边的公用车位')),('gonelone',('自己的车位','小巷边的公用车位')),('gonebays',('路边车位','小巷边的公用车位')),('gone167',('自己的车位','小巷边的公用车位'))]
+E_=[('gonepads',('自己的车位','屋里的车库','小巷边的公用车位')),('gonelone',('自己的车位','小巷边的公用车位')),('gonebays',('路边车位','小巷边的公用车位')),('gone167',('自己的车位','小巷边的公用车位')),('gone173',('自己的车位','小巷边的公用车位'))]
 free=[p['车位']-sum(v for v in p['给谁'].values()) if isinstance(p['给谁'],dict) else 0 for p in P];used=set();src_={};todo=[];why=0
 for f,k in E_:
     G_=json.load(open(f'/tmp/bt/{f}.json'));kp=json.load(open('/tmp/bt/keeplone.json')) if f=='gonelone' and os.path.exists('/tmp/bt/keeplone.json') else []
@@ -17,6 +17,7 @@ far=0;no=0
 for i in todo:
     h=hs[i];c=sorted((math.hypot(p['x']-h['x'],p['y']-h['y']),j) for j,p in enumerate(P));j=next((j for d,j in c if free[j]>0 and d<330),None)
     if j is None: j=next((j for d,j in c if isinstance(P[j]['给谁'],dict) and d<200 and max((v for k,v in P[j]['给谁'].items() if k!='住家'),default=0)>8),None)
+    if j is None: j=next((j for d,j in c if free[j]>0 and d<1500),None)
     if j is None: no+=1;h['停在']='没有画出来的车位';h['走']=0;continue
     if free[j]>0: free[j]-=1
     else: k=max((k for k in P[j]['给谁'] if k!='住家'),key=lambda k:P[j]['给谁'][k]);P[j]['给谁'][k]-=1
