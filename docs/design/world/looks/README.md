@@ -13,7 +13,7 @@
 - 羽翼族是人加翅膀。水岸族是人加鳍耳。鹿族是人加鹿耳、鹿角和短尾。
 - 会发光的平常只有两族：星灯族亮在发尾，石陶族亮在手。
 - 石陶族是正常人的皮肤和真的头发，各人的釉色留在发色和衣服上。祖先是窑火烧出来的陶人，手里留着一点窑火：双手从指尖到手背有几条很细的光纹，像魔法纹路，到手腕消失。平时若隐若现，认真做事或激动时亮一点。手的皮肤光滑正常，脸、脖子、手臂和衣服不发光。四面图画干净的手，不画光纹，做 3D 时也不做进模型；人物放进游戏后，再在手上加一层会变亮变暗的发光线。
-- 石陶族每人的纹路和光色都不同。裂冰是冰裂纹、淡金色，有一张发光参考图。其他人是建议：层层是岩层的平行弯线、橘红色；陶铃是铃声散开的波纹、浅蓝色；砾伯是绳桥的交叉线、暗橘色，木手指上没有；釉釉只有左手有，是釉水流下的线、青色，因为釉还没上完；阿柜是木头年轮、琥珀色；石头是还没接上的短线、淡青灰色，敢跑起来时会接成一条；陶陶是十七道补纹、奶白色；砂砂是细沙一样的光点连成的线、沙黄色；瓮叔是手指上高低不同的水位线、银白色；坛坛是酱缸箍一样的环纹、酱紫红色；赭赭是往上窜的火苗、赤红色。
+- 石陶族每人的纹路和光色都不同。裂冰是冰裂纹、淡金色，有一张发光参考图。其他人是建议：层层是岩层的平行弯线、橘红色；陶铃是铃声散开的波纹、浅蓝色；砾伯是绳桥的交叉线、暗橘色，木手指上没有；釉釉只有左手有，是釉水流下的线、青色，因为釉还没上完；阿柜是木头年轮、琥珀色；石头是还没接上的短线、淡青灰色，敢跑起来时会接成一条；陶陶是十七道补纹、奶白色；砂砂是细沙一样的光点连成的线、沙黄色；瓮叔是手背上几道水位一样的细横纹、银白色，图上已经画出来，只是不发光；坛坛是酱缸箍一样的环纹、酱紫红色；赭赭是往上窜的火苗、赤红色，手背上几条细纹图上已经画出来，只是不发光。
 - 星灯族只有发梢会亮，每人有自己的光色，皮肤和衣服不发光。别的种族发尾都不亮，住在星川的也一样。蘑菇小民头上长着伞盖，像戴一顶帽子。芽灵头上长着叶子或花。山地矮人是矮而宽的人。林地精灵是长尖耳。
 - 忘归谷住的是守脉人，都有 3000 到 8000 岁，真正的样子很老，平常用魔法易容。前面几行写的是易容以后的样子，画图照这个画；最后的真样子才是老了的他们。每个人的真实年龄和真正的样子还是暂定。谷里没有胖的人，老人也好看，每个人都要让人觉得不简单。气质的分法在[忘归谷](../hidden-valley.md#谷里的人看起来是什么样)。
 - 苔苔和根须不穿衣服，身上长出来的叶皮或青苔像一件袍子，把身体盖住。
@@ -87,12 +87,16 @@
 | 17 | [阿轨](01-little-leaf-town-1.md#17-阿轨) | [四面图](pictures/17.jpg) |
 | 18 | [云雀](01-little-leaf-town-1.md#18-云雀) | [四面图](pictures/18.jpg) |
 | 19 | [阿页](01-little-leaf-town-1.md#19-阿页) | [四面图](pictures/19.jpg) |
+| 20 | [小站](01-little-leaf-town-1.md#20-小站) | [四面图](pictures/20.jpg) |
 | 21 | [杜若](01-little-leaf-town-1.md#21-杜若) | [四面图](pictures/21.jpg) |
 | 22 | [青芽](21-small-villages-1.md#22-青芽) | [四面图](pictures/22.jpg) |
 | 23 | [麦香](01-little-leaf-town-2.md#23-麦香) | [四面图](pictures/23.jpg) |
+| 24 | [葱伯](21-small-villages-1.md#24-葱伯) | [四面图](pictures/24.jpg) |
+| 26 | [桂圆](01-little-leaf-town-2.md#26-桂圆) | [四面图](pictures/26.jpg) |
 | 27 | [阿柜](01-little-leaf-town-2.md#27-阿柜) | [四面图](pictures/27.jpg) |
 | 41 | [榛伞](03-forest-town.md#41-榛伞) | [四面图](pictures/41.jpg) |
 | 42 | [微明](04-cloud-city.md#42-微明) | [四面图](pictures/42.jpg) |
+| 47 | [雾里](01-little-leaf-town-3.md#47-雾里) | [四面图](pictures/47.jpg) |
 | 49 | [眠眠](01-little-leaf-town-3.md#49-眠眠) | [四面图](pictures/49.jpg) |
 | 56 | [书伯](01-little-leaf-town-3.md#56-书伯) | [四面图](pictures/56.jpg) |
 | 57 | [显影](01-little-leaf-town-3.md#57-显影) | [四面图](pictures/57.jpg) |
@@ -119,38 +123,55 @@
 | 99 | [拾穗](11-wanderers.md#99-拾穗) | [四面图](pictures/99.jpg) |
 | 103 | [瓦楞](12-maple-city.md#103-瓦楞) | [四面图](pictures/103.jpg) |
 | 104 | [绯绯](12-maple-city.md#104-绯绯) | [四面图](pictures/104.jpg) |
+| 105 | [守默](12-maple-city.md#105-守默) | [四面图](pictures/105.jpg) |
+| 107 | [程远](12-maple-city.md#107-程远) | [四面图](pictures/107.jpg) |
 | 108 | [闻笛](12-maple-city.md#108-闻笛) | [四面图](pictures/108.jpg) |
 | 110 | [巧穗](12-maple-city.md#110-巧穗) | [四面图](pictures/110.jpg) |
 | 111 | [灰豆](12-maple-city.md#111-灰豆) | [四面图](pictures/111.jpg) |
+| 113 | [薄荷叶](12-maple-city.md#113-薄荷叶) | [四面图](pictures/113.jpg) |
 | 115 | [伞盖儿](12-maple-city.md#115-伞盖儿) | [四面图](pictures/115.jpg) |
 | 116 | [高木](13-star-river.md#116-高木) | [四面图](pictures/116.jpg) |
 | 117 | [何婆](13-star-river.md#117-何婆) | [四面图](pictures/117.jpg) |
 | 118 | [霓霓](13-star-river.md#118-霓霓) | [四面图](pictures/118.jpg) |
 | 119 | [暗河](13-star-river.md#119-暗河) | [四面图](pictures/119.jpg) |
 | 120 | [十点](13-star-river.md#120-十点) | [四面图](pictures/120.jpg) |
+| 121 | [金圈](13-star-river.md#121-金圈) | [四面图](pictures/121.jpg) |
 | 122 | [丫丫](13-star-river.md#122-丫丫) | [四面图](pictures/122.jpg) |
+| 123 | [准准](13-star-river.md#123-准准) | [四面图](pictures/123.jpg) |
+| 124 | [球球](13-star-river.md#124-球球) | [四面图](pictures/124.jpg) |
 | 125 | [阿昔](13-star-river.md#125-阿昔) | [四面图](pictures/125.jpg) |
+| 126 | [漫漫](13-star-river.md#126-漫漫) | [四面图](pictures/126.jpg) |
 | 127 | [玻儿](13-star-river.md#127-玻儿) | [四面图](pictures/127.jpg) |
 | 129 | [锚伯](14-lantern-harbour.md#129-锚伯) | [四面图](pictures/129.jpg) |
 | 130 | [玻璃花](14-lantern-harbour.md#130-玻璃花) | [四面图](pictures/130.jpg) |
+| 131 | [票根](14-lantern-harbour.md#131-票根) | [四面图](pictures/131.jpg) |
 | 132 | [溶溶](14-lantern-harbour.md#132-溶溶) | [四面图](pictures/132.jpg) |
 | 133 | [顺水](14-lantern-harbour.md#133-顺水) | [四面图](pictures/133.jpg) |
 | 134 | [谢安](14-lantern-harbour.md#134-谢安) | [四面图](pictures/134.jpg) |
+| 135 | [暖暖](14-lantern-harbour.md#135-暖暖) | [四面图](pictures/135.jpg) |
+| 136 | [囤囤](14-lantern-harbour.md#136-囤囤) | [四面图](pictures/136.jpg) |
 | 137 | [鹤老](15-white-crane-city.md#137-鹤老) | [四面图](pictures/137.jpg) |
 | 138 | [翎](15-white-crane-city.md#138-翎) | [四面图](pictures/138.jpg) |
 | 139 | [云片](15-white-crane-city.md#139-云片) | [四面图](pictures/139.jpg) |
+| 140 | [白榜](15-white-crane-city.md#140-白榜) | [四面图](pictures/140.jpg) |
 | 141 | [傅砚](15-white-crane-city.md#141-傅砚) | [四面图](pictures/141.jpg) |
+| 142 | [纪棠](15-white-crane-city.md#142-纪棠) | [四面图](pictures/142.jpg) |
+| 143 | [素素](15-white-crane-city.md#143-素素) | [四面图](pictures/143.jpg) |
 | 144 | [望角](15-white-crane-city.md#144-望角) | [四面图](pictures/144.jpg) |
 | 146 | [棉花](16-mist-spring.md#146-棉花) | [四面图](pictures/146.jpg) |
 | 147 | [滴答](16-mist-spring.md#147-滴答) | [四面图](pictures/147.jpg) |
 | 148 | [水姜](16-mist-spring.md#148-水姜) | [四面图](pictures/148.jpg) |
 | 149 | [杉生](16-mist-spring.md#149-杉生) | [四面图](pictures/149.jpg) |
+| 150 | [梁晚](16-mist-spring.md#150-梁晚) | [四面图](pictures/150.jpg) |
+| 151 | [拖拖](16-mist-spring.md#151-拖拖) | [四面图](pictures/151.jpg) |
 | 152 | [茅公](17-snow-hat-village.md#152-茅公) | [四面图](pictures/152.jpg) |
 | 154 | [罗罗](17-snow-hat-village.md#154-罗罗) | [四面图](pictures/154.jpg) |
 | 155 | [铁冬](17-snow-hat-village.md#155-铁冬) | [四面图](pictures/155.jpg) |
 | 156 | [棱棱](17-snow-hat-village.md#156-棱棱) | [四面图](pictures/156.jpg) |
+| 157 | [鹿伯年](18-deer-plain.md#157-鹿伯年) | [四面图](pictures/157.jpg) |
 | 158 | [呦呦](18-deer-plain.md#158-呦呦) | [四面图](pictures/158.jpg) |
 | 159 | [苇声](18-deer-plain.md#159-苇声) | [四面图](pictures/159.jpg) |
+| 160 | [青角](18-deer-plain.md#160-青角) | [四面图](pictures/160.jpg) |
 | 161 | [迷迭](18-deer-plain.md#161-迷迭) | [四面图](pictures/161.jpg) |
 | 162 | [春分](18-deer-plain.md#162-春分) | [四面图](pictures/162.jpg) |
 | 164 | [孟秋](18-deer-plain.md#164-孟秋) | [四面图](pictures/164.jpg) |
@@ -160,6 +181,7 @@
 | 170 | [打盹](19-terrace-bay.md#170-打盹) | [四面图](pictures/170.jpg) |
 | 172 | [团点](06-sakura-town.md#172-团点) | [四面图](pictures/172.jpg) |
 | 173 | [白练](06-sakura-town.md#173-白练) | [四面图](pictures/173.jpg) |
+| 174 | [跳跳](06-sakura-town.md#174-跳跳) | [四面图](pictures/174.jpg) |
 | 176 | [绢绢](06-sakura-town.md#176-绢绢) | [四面图](pictures/176.jpg) |
 | 177 | [铁灰](21-small-villages-1.md#177-铁灰) | [四面图](pictures/177.jpg) |
 | 178 | [分秒](21-small-villages-2.md#178-分秒) | [四面图](pictures/178.jpg) |
@@ -167,28 +189,41 @@
 | 180 | [望望](21-small-villages-1.md#180-望望) | [四面图](pictures/180.jpg) |
 | 181 | [青节](21-small-villages-1.md#181-青节) | [四面图](pictures/181.jpg) |
 | 182 | [笋笋](21-small-villages-1.md#182-笋笋) | [四面图](pictures/182.jpg) |
+| 183 | [青苔婆](03-forest-town.md#183-青苔婆) | [四面图](pictures/183.jpg) |
 | 187 | [松脂](03-forest-town.md#187-松脂) | [四面图](pictures/187.jpg) |
 | 188 | [杏仁](03-forest-town.md#188-杏仁) | [四面图](pictures/188.jpg) |
+| 189 | [磨磨](03-forest-town.md#189-磨磨) | [四面图](pictures/189.jpg) |
+| 191 | [贝贝](05-seaside-town.md#191-贝贝) | [四面图](pictures/191.jpg) |
 | 192 | [咸仔](05-seaside-town.md#192-咸仔) | [四面图](pictures/192.jpg) |
+| 193 | [网姨](05-seaside-town.md#193-网姨) | [四面图](pictures/193.jpg) |
 | 195 | [砂砂](05-seaside-town.md#195-砂砂) | [四面图](pictures/195.jpg) |
 | 196 | [冬藏](02-snow-village.md#196-冬藏) | [四面图](pictures/196.jpg) |
+| 197 | [炉炉](02-snow-village.md#197-炉炉) | [四面图](pictures/197.jpg) |
 | 199 | [银砂](02-snow-village.md#199-银砂) | [四面图](pictures/199.jpg) |
 | 201 | [滑滑](02-snow-village.md#201-滑滑) | [四面图](pictures/201.jpg) |
+| 203 | [半回](09-old-town.md#203-半回) | [四面图](pictures/203.jpg) |
 | 204 | [阿湛](09-old-town.md#204-阿湛) | [四面图](pictures/204.jpg) |
 | 205 | [纸鸢](09-old-town.md#205-纸鸢) | [四面图](pictures/205.jpg) |
 | 206 | [皮皮](09-old-town.md#206-皮皮) | [四面图](pictures/206.jpg) |
+| 207 | [钩针](09-old-town.md#207-钩针) | [四面图](pictures/207.jpg) |
+| 209 | [赭赭](20-red-rock-canyon.md#209-赭赭) | [四面图](pictures/209.jpg) |
 | 210 | [层层](20-red-rock-canyon.md#210-层层) | [四面图](pictures/210.jpg) |
 | 211 | [砾伯](20-red-rock-canyon.md#211-砾伯) | [四面图](pictures/211.jpg) |
 | 213 | [裂冰](20-red-rock-canyon.md#213-裂冰) | [四面图](pictures/213.jpg) |
 | 214 | [风蚀](20-red-rock-canyon.md#214-风蚀) | [四面图](pictures/214.jpg) |
+| 215 | [阿嵯](20-red-rock-canyon.md#215-阿嵯) | [四面图](pictures/215.jpg) |
+| 216 | [启明](04-cloud-city.md#216-启明) | [四面图](pictures/216.jpg) |
 | 218 | [余晖](04-cloud-city.md#218-余晖) | [四面图](pictures/218.jpg) |
 | 219 | [萤火](04-cloud-city.md#219-萤火) | [四面图](pictures/219.jpg) |
 | 220 | [高云](04-cloud-city.md#220-高云) | [四面图](pictures/220.jpg) |
+| 221 | [绒羽](04-cloud-city.md#221-绒羽) | [四面图](pictures/221.jpg) |
 | 222 | [折折](04-cloud-city.md#222-折折) | [四面图](pictures/222.jpg) |
+| 223 | [霄霄](04-cloud-city.md#223-霄霄) | [四面图](pictures/223.jpg) |
 | 224 | [驼铃](08-desert-oasis.md#224-驼铃) | [四面图](pictures/224.jpg) |
 | 226 | [糖罂](08-desert-oasis.md#226-糖罂) | [四面图](pictures/226.jpg) |
 | 227 | [沙沙](08-desert-oasis.md#227-沙沙) | [四面图](pictures/227.jpg) |
 | 228 | [仙掌](08-desert-oasis.md#228-仙掌) | [四面图](pictures/228.jpg) |
+| 229 | [瓮叔](08-desert-oasis.md#229-瓮叔) | [四面图](pictures/229.jpg) |
 | 230 | [椰壳](07-tropical-islands.md#230-椰壳) | [四面图](pictures/230.jpg) |
 | 231 | [阿蕉](07-tropical-islands.md#231-阿蕉) | [四面图](pictures/231.jpg) |
 | 232 | [潮鼓](07-tropical-islands.md#232-潮鼓) | [四面图](pictures/232.jpg) |
@@ -196,6 +231,8 @@
 | 235 | [千叶](10-elf-forest.md#235-千叶) | [四面图](pictures/235.jpg) |
 | 236 | [藤桥](10-elf-forest.md#236-藤桥) | [四面图](pictures/236.jpg) |
 | 237 | [珠露](10-elf-forest.md#237-珠露) | [四面图](pictures/237.jpg) |
+| 238 | [枯荣](10-elf-forest.md#238-枯荣) | [四面图](pictures/238.jpg) |
+| 239 | [雀舌](10-elf-forest.md#239-雀舌) | [四面图](pictures/239.jpg) |
 | 240 | [弓弓](10-elf-forest.md#240-弓弓) | [四面图](pictures/240.jpg) |
 | 246 | [麻花](21-small-villages-1.md#246-麻花) | [四面图](pictures/246.jpg) |
 | 247 | [麦垄](21-small-villages-1.md#247-麦垄) | [四面图](pictures/247.jpg) |
@@ -212,7 +249,16 @@
 | 259 | [白鹭](21-small-villages-2.md#259-白鹭) | [四面图](pictures/259.jpg) |
 | 260 | [灯奶奶](21-small-villages-1.md#260-灯奶奶) | [四面图](pictures/260.jpg) |
 | 262 | [晚灯](05-seaside-town.md#262-晚灯) | [四面图](pictures/262.jpg) |
+| 265 | [握握](22-hidden-valley-1.md#265-握握) | [四面图](pictures/265.jpg) |
 | 266 | [眠川](22-hidden-valley-1.md#266-眠川) | [四面图](pictures/266.jpg) |
 | 267 | [绕绕](22-hidden-valley-1.md#267-绕绕) | [四面图](pictures/267.jpg) |
+| 268 | [雾绡](22-hidden-valley-1.md#268-雾绡) | [四面图](pictures/268.jpg) |
+| 269 | [存存](22-hidden-valley-1.md#269-存存) | [四面图](pictures/269.jpg) |
+| 270 | [泉姑](22-hidden-valley-1.md#270-泉姑) | [四面图](pictures/270.jpg) |
+| 275 | [收声](22-hidden-valley-1.md#275-收声) | [四面图](pictures/275.jpg) |
+| 278 | [剪风](22-hidden-valley-1.md#278-剪风) | [四面图](pictures/278.jpg) |
 | 281 | [算无](22-hidden-valley-2.md#281-算无) | [四面图](pictures/281.jpg) |
+| 282 | [骰骰](22-hidden-valley-2.md#282-骰骰) | [四面图](pictures/282.jpg) |
+| 287 | [归土](22-hidden-valley-2.md#287-归土) | [四面图](pictures/287.jpg) |
+| 295 | [墨先生](22-hidden-valley-2.md#295-墨先生) | [四面图](pictures/295.jpg) |
 | 309 | [愿愿](22-hidden-valley-3.md#309-愿愿) | [四面图](pictures/309.jpg) |
