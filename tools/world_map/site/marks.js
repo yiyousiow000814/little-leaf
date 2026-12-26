@@ -290,7 +290,7 @@ const Marks = (() => {
   const shade = (m, h) => { const c = Math.cos(m.a), s = Math.sin(m.a), X = h * .42, Y = h * .5; return [X * c + Y * s, (-X * s + Y * c) * m.f]; };
   const cast = (pts, v, col) => { const P = pts.concat(pts.map(p => [p[0] + v[0], p[1] + v[1]])).sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = Q => { const o = []; for (const p of Q) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (p[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (p[0] - o[o.length - 2][0]) <= 0) o.pop(); o.push(p); } o.pop(); return o; }; face(half(P).concat(half(P.slice().reverse())).flat(), col); };
   const PUGC = { wood: ['#8d6f52', '#c8b79c', '#6f7f8c'], city: ['#8d979c', '#c9ccca', '#4f7fae'], town: ['#a4866a', '#cfc6b2', '#6d8f7a'], green: ['#6f7f5a', '#c3c4ae', '#5f8a5a'], stone: ['#a8987c', '#d0c6ae', '#a4553f'], sea: ['#7f9aa6', '#d3d3c6', '#3f7f95'], sand: ['#b98f62', '#dcc8a2', '#b5653c'], snow: ['#8a7462', '#d9dadb', '#5f7f8c'] };
-  const sign = (x, y) => { box(x + .25, y + .3, 1.5, 1.5, 'rgba(48,38,56,.3)'); box(x, y, 1.5, 1.5, '#3f78b0'); line([x - .3, y + .5, x - .3, y - .5, x + .1, y - .5, x + .35, y - .25, x + .1, y, x - .3, y], '#fff', .2); };
+  const sign = (x, y) => { g.save(); g.translate(x, y); g.scale(1, O.f); g.rotate(-O.a); box(.2, .25, 1.5, 1.5, 'rgba(48,38,56,.3)'); box(0, 0, 1.5, 1.5, '#3f78b0'); line([-.3, .5, -.3, -.5, .1, -.5, .35, -.25, .1, 0, -.3, 0], '#fff', .2); g.restore(); };
   // Underground car park: only the ramp, a roof over its lower end and the house with stairs and lift are seen. The outline of the hall below is drawn thin when near.
   function pug(m) {
     const P = PUGC[m.st] || PUGC.city, fine = k > 2.2, R = i => H(i, m.sd + 900), w = m.w, d = m.d, y0 = -d / 2;

@@ -204,9 +204,10 @@ _gp=[Point(p[1:3]) for p in W['pts'] if p[0] in('roofgear','roofsun','roofgarden
 _gt=_ST0(_gp);J['gear']=[i for i,b in enumerate(sorted(blds,key=lambda b:b['g'].centroid.y)) if len(_gt.query(b['g'],predicate='contains'))]      # roofs with real equipment get no painted hatch
 J['blds']=bo;J['cols']=cols;J['roofs']=rd
 _tr=pickle.load(open('terr.pkl','rb'))
-_ov27=STRtree([g for r in RIVS for g in getattr(r,'geoms',[r])]+[a['g'] for a in areas if a['k'] in('water','canalw')]+[r['l'].buffer(1) for r in rails]);_rt27=STRtree([r['l'] for r in roads])
+_nw27=len([g for r in RIVS for g in getattr(r,'geoms',[r])]+[a for a in areas if a['k'] in('water','canalw')]);_ov27=STRtree([g for r in RIVS for g in getattr(r,'geoms',[r])]+[a['g'] for a in areas if a['k'] in('water','canalw')]+[r['l'].buffer(1) for r in rails]);_rt27=STRtree([r['l'] for r in roads])
 def _via27(i,l):                                         # a bridge crosses something. A small road that only runs above a hollow lies on a bank
     r=roads[i]
+    if r.get('ovd') and l.length<90 and any(l.distance(v)<3 for v in r['ov']) and not any(_ov27.geometries[int(j)].area>0 and int(j)<_nw27 for j in _ov27.query(l,predicate='intersects')): return False      # that bridge is the one over the railway already
     if len(_ov27.query(l,predicate='intersects')): return True
     if r['c']=='hw' and l.length>40:                         # or a hollow in the ground, measured
         n=max(6,int(l.length/8));z=[float(HF[min(HF.shape[0]-1,int(q.y/6)),min(HF.shape[1]-1,int(q.x/6))]) for q in(l.interpolate(i/n,normalized=True) for i in range(n+1))]
@@ -264,6 +265,7 @@ for r in roads:
     if r.get('pr'): e['pr']=r['pr']
     for k in('ov','oa'):
         if r.get(k): e[k]=[enc(u.coords) for u in r[k]]
+    if r.get('ovd'): e['od']=[penc(g) for g in r['ovd']];e['op']=[enc(u.coords) for u in r['ovp']]
     if r.get('tp2'): e['tp']=[[[round(v,1) for c in q for v in c],w,c_] for q,w,c_ in r['tp2']]
     if r.get('cap'): e['e']=[r['cap'].get(0,-1),r['cap'].get(-1,-1)]
     if r.get('sw'): e['sw']=round(r['sw'],1)

@@ -1,5 +1,5 @@
 // Paints one square of the map at any scale. k = canvas pixels per metre; more is drawn as k grows.
-  const FLAT = /^(cpad|cway|drop[kw]$|kbay|lbay|cbay)/;
+  const FLAT = /^(cpad|cway|drop[kw]$|kbay|lbay|cbay|treepit)/;
 const Paint = (() => {
   let landImg, seaImg; const LW = 28008, LH = 17604;
   const setImages = (l, s) => { landImg = l; seaImg = s; };
@@ -15,7 +15,7 @@ const Paint = (() => {
     else { g.moveTo(tx(p[0]), ty(p[1])); for (let i = 1; i < n - 1; i++) g.quadraticCurveTo(tx(p[i * 2]), ty(p[i * 2 + 1]), tx(mx(i)), ty(my(i))); g.lineTo(tx(p[n * 2 - 2]), ty(p[n * 2 - 1])); }
   }
   const rings = (ps, s) => { for (const q of ps) for (const r of q.r) s ? soft(r, true) : poly(r, true); };
-  function stroke(col, w, dash, cap) { g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.lineCap = cap || 'round'; g.lineJoin = 'round'; g.stroke(); }
+  function stroke(col, w, dash, cap) { g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.lineCap = cap || 'round'; g.lineJoin = 'round'; g.stroke(); if (dash) g.setLineDash([]); }
   /** colour that thins out from m[0..1] to m[2..3]: river water running into the sea */
   function fade(m, c, a) { const l = g.createLinearGradient(tx(m[0]), ty(m[1]), tx(m[2]), ty(m[3])); for (let i = 0; i <= 8; i++) { const t = i / 8; l.addColorStop(t, `rgba(${c},${(a * (1 - t * t * (3 - 2 * t))).toFixed(3)})`); } return l; }
   /** the same as a plume: rounded fronts that weaken to the sides as well */
@@ -68,6 +68,21 @@ const Paint = (() => {
     clipArea(a); const c = Math.cos(a.a || (wood ? .3 : 0)), s = Math.sin(a.a || (wood ? .3 : 0)), cx = a.b[0], cy = a.b[1], r = Math.hypot(a.b[2] - a.b[0], a.b[3] - a.b[1]);
     g.beginPath(); for (let v = -r; v < r; v += st) { g.moveTo(tx(cx - r * c - v * s), ty(cy - r * s + v * c)); g.lineTo(tx(cx + r * c - v * s), ty(cy + r * s + v * c)); if (!wood) { g.moveTo(tx(cx + v * c + r * s), ty(cy + v * s - r * c)); g.lineTo(tx(cx + v * c - r * s), ty(cy + v * s + r * c)); } }
     stroke(wood ? 'rgba(110,70,30,.38)' : 'rgba(120,100,70,.22)', Math.max(.6, k * .07)); g.restore();
+  }
+  // ---- the way of a house for its car, and the path to its door: the ground, the joints, the edge
+  const DRV = { dvg: ['#d6c9aa', '#ddd0b4', '#cbbd9d'], dvb: ['#c79a7c', '#bd8c74', '#c9a489'], dvf: ['#cfc6b2', '#c6bda9', '#d6ccb6'], dvc: ['#c9c6bc', '#c2c1ba', '#d0ccc0'], dvd: ['#aeb0ae', '#b6b3ab', '#a7aaab'], dvs: ['#bcb09b', '#b3a996', '#c3b59d'], dvp: ['#dfe2e2', '#d8dcdd', '#e4e4df'], dve: ['#d2b78a', '#cbb084', '#d8be94'], dvl: ['#b5d192', '#aeca8a', '#bcd49a'] };
+  function drive(a, x1, y1) {
+    if (k < .7) return; const cx = (a.b[0] + a.b[2]) / 2, cy = (a.b[1] + a.b[3]) / 2, h = Ground.hash(cx * 3 | 0, cy * 3 | 0, 51), t = a.k[2], col = DRV[a.k][(h * 3) | 0], E = { g: '#a99b7a', b: '#94705a', f: '#a09680', c: '#a3a096', d: '#8b8e8d', s: '#92866f', p: '#b4babd', e: '#b0966a', l: '#8fb06a' }[t];
+    g.beginPath(); rings(a.ps); g.fillStyle = col; g.fill();
+    if (k > 3.2 && t !== 'l') {
+      clipArea(a); const c = Math.cos(a.a || 0), s = Math.sin(a.a || 0), r = Math.hypot(a.b[2] - a.b[0], a.b[3] - a.b[1]) / 2 + .5, L = (u0, v0, u1, v1) => { g.moveTo(tx(cx + u0 * c - v0 * s), ty(cy + u0 * s + v0 * c)); g.lineTo(tx(cx + u1 * c - v1 * s), ty(cy + u1 * s + v1 * c)); }, H = (i, j, n) => Ground.hash(i + 900 | 0, j + (h * 999 | 0), n);
+      if (t === 'g' || t === 'e') { g.restore(); dots(a, x1, y1, t === 'g' ? '#bfb08e' : '#b99a69', .62, .11); dots(a, x1, y1, t === 'g' ? '#e6dcc4' : '#e3cda4', .83, .1); clipArea(a); g.beginPath(); for (const v of [-.78, .78]) L(-r, v, r, v); stroke('rgba(120,98,60,.10)', k * .55, null, 'butt'); }
+      else if (t === 'c' || t === 'd') { g.beginPath(); for (let u = -r; u < r; u += 1.5) L(u, -r, u, r); L(-r, 0, r, 0); stroke('rgba(90,88,80,.28)', Math.max(.6, k * .05), null, 'butt'); if (t === 'd') { g.beginPath(); for (let u = -r + .75; u < r; u += 1.5) L(u, -r, u, r); stroke('rgba(255,255,255,.10)', k * .7, null, 'butt'); } }
+      else { const q = t === 'b' ? [.24, .5] : t === 's' ? [.34, .42] : t === 'p' ? [.8, 1.1] : [.62, .95]; if (k * q[0] > 2.6) { for (let i = 0, u = -r; u < r; u += q[0], i++) for (let j = 0, v = -r + (i % 2 ? q[1] / 2 : 0); v < r; v += q[1], j++) { const z = H(i, j, 52); if (z < .36) { g.fillStyle = z < .18 ? 'rgba(255,248,230,.20)' : 'rgba(70,52,34,.10)'; g.beginPath(); g.moveTo(tx(cx + u * c - v * s), ty(cy + u * s + v * c)); for (const [m, n] of [[q[0], 0], [q[0], q[1]], [0, q[1]]]) g.lineTo(tx(cx + (u + m) * c - (v + n) * s), ty(cy + (u + m) * s + (v + n) * c)); g.fill(); } } }
+        if (k * q[0] > 1.8) { g.beginPath(); for (let i = 0, u = -r; u < r; u += q[0], i++) { L(u, -r, u, r); for (let v = -r + (i % 2 ? q[1] / 2 : 0); v < r; v += q[1]) L(u, v, u + q[0], v); } stroke(t === 'p' ? 'rgba(120,132,140,.30)' : 'rgba(84,66,46,.26)', Math.max(.5, k * .035), null, 'butt'); } }
+      g.beginPath(); rings(a.ps); stroke(E, k * .42); g.beginPath(); rings(a.ps); stroke(col, k * .3); if (k > 6) { g.beginPath(); rings(a.ps); stroke('rgba(80,64,44,.28)', k * .3, [k * .04, k * .4], 'butt'); } g.restore();
+    } else if (t === 'l' && k > 3) dots(a, x1, y1, '#93bd6f', .9, .16);
+    if (t !== 'l') { g.beginPath(); rings(a.ps); stroke(E, Math.max(.5, k * .07)); }
   }
   /** pavement slabs, always square to the map so that neighbouring pieces run on */
   function slabs(a, x1, y1) {
@@ -124,6 +139,7 @@ const Paint = (() => {
       if (a.k.startsWith('stall_')) { if (k < .6) continue; g.fillStyle = AREA[a.k]; g.fill('evenodd'); if (k > 5 && a.k !== 'stall_a') { clipArea(a); g.beginPath(); const s = a.k === 'stall_g' ? .5 : .8; for (let x = Math.floor(a.b[0] / s) * s; x < a.b[2]; x += s) { g.moveTo(tx(x), ty(a.b[1])); g.lineTo(tx(x), ty(a.b[3])); } for (let y = Math.floor(a.b[1] / s) * s; y < a.b[3]; y += s) { g.moveTo(tx(a.b[0]), ty(y)); g.lineTo(tx(a.b[2]), ty(y)); } stroke(a.k === 'stall_g' ? 'rgba(226,222,200,.75)' : 'rgba(110,84,56,.16)', k * (a.k === 'stall_g' ? .12 : .06), null, 'butt'); g.restore(); } continue; }
       if (a.k === 'shingle') {                                 // a stony beach: small stones of every size and colour
         stroke('#a9a598', Math.max(.5, k * .2)); g.fillStyle = AREA.shingle; g.fill(); if (k > 1.1) { dots(a, x1, y1, '#aeaa9e', 1.3, .5); if (k > 3) { dots(a, x1, y1, '#d6d2c6', 1.05, .34); dots(a, x1, y1, '#93969a', 1.9, .32); } } continue; }
+      if (a.k[0] === 'd' && DRV[a.k]) { drive(a, x1, y1); continue; }
       if (a.k === 'gravelc') { g.fillStyle = AREA.gravelc; g.fill(); stroke('#b9ad92', Math.max(.5, k * .3)); if (k > 1.6) dots(a, x1, y1, '#cbc2ac', 1.5, .5); continue; }
       if (a.k === 'raked') { g.fillStyle = AREA.raked; g.fill(); stroke('#8f8778', Math.max(.5, k * .35)); if (k > 1.6) raked(a); continue; }
       if (a.k === 'jdeck') { if (k < .5) continue; stroke('#5b4a3a', Math.max(1, k * 1.1)); g.fillStyle = '#e9dfcc'; g.fill('evenodd'); continue; }
@@ -420,7 +436,14 @@ const Paint = (() => {
   }
   function overpass(list) {                                  // the road goes over the rails: deck with parapets, and its shadow
     if (k < .3) return;
-    for (const r of list) for (const b of r.ov) { const w = rw(r); castdeck(b, 2.4, 2.8, w + k * 2, 'rgba(38,40,58,.26)'); bridge(b, w, r); if (r.c === 'hw' && k > 1) { path(b, true); stroke('#fff7df', k * .18, [k * 4, k * 4], 'butt'); } }
+    const dk = k > 1.2 ? list.filter(r => r.od && r.od.length) : [];
+    if (dk.length) {
+      const O = () => { g.beginPath(); for (const r of dk) for (const q of r.od) for (const c of q.r) poly(c, true); };
+      g.save(); g.beginPath(); g.rect(-9, -9, PX + 18, PX + 18); for (const r of dk) for (const q of r.od) for (const c of q.r) poly(c, true); g.clip('evenodd'); for (const r of dk) for (const b of r.ov) castdeck(b, 2.2, 2.6, rw(r) + k * 3, 'rgba(38,40,58,.28)'); g.restore();
+      O(); g.fillStyle = '#d4d3cb'; g.fill(); g.save(); O(); g.clip(); surface(); g.restore();
+      for (const r of dk) for (const l of r.op) { g.save(); g.translate(k * .3, k * .36); g.beginPath(); poly(l, false); stroke('rgba(40,36,48,.25)', k * .8, null, 'butt'); g.restore(); g.beginPath(); poly(l, false); stroke('#6b5a48', k * .95, null, 'butt'); g.beginPath(); poly(l, false); stroke('#ddd3bf', k * .5, null, 'butt'); if (k > 5) { g.beginPath(); poly(l, false); stroke('rgba(90,76,60,.5)', k * .5, [k * .06, k * 1.44], 'butt'); } }
+    }
+    for (const r of list) if (!dk.includes(r)) for (const b of r.ov) { const w = rw(r); castdeck(b, 2.4, 2.8, w + k * 2, 'rgba(38,40,58,.26)'); bridge(b, w, r); if (r.c === 'hw' && k > 1) { path(b, true); stroke('#fff7df', k * .18, [k * 4, k * 4], 'butt'); } }
   }
   // ---- one joined surface: the material is fixed to the ground, not to each road, so it can never lie on itself
   const TEX = {};
@@ -984,7 +1007,7 @@ const Paint = (() => {
     }
     Wild.draw(g, k, x0, y0, x1, y1); Canyon.draw(g, k, X0, Y0, x1, y1);
     const wat = World.i_water.query(x0 - 5, y0 - 5, x1 + 5, y1 + 5), ar = World.i_areas.query(x0 - m, y0 - m, x1 + m, y1 + m), lq = World.i_lines.query(x0, y0, x1, y1);
-    areas(ar, x1, y1); water(wat, ar, lq, x1, y1, fades, land); areas(ar.filter(a => OVER[a.k]), x1, y1, 2); hedges(lq); lines(lq, false); rootlets(lq); falls(World.i_falls.query(x0 - 40, y0 - 40, x1 + 40, y1 + 40));
+    areas(ar, x1, y1); water(wat, ar, lq, x1, y1, fades, land); areas(ar.filter(a => OVER[a.k] || (a.k === 'tact' || a.k === 'pkwalk') && ar.some(d => d.k === 'deck' && (a.b[0] + a.b[2]) / 2 > d.b[0] && (a.b[0] + a.b[2]) / 2 < d.b[2] && (a.b[1] + a.b[3]) / 2 > d.b[1] && (a.b[1] + a.b[3]) / 2 < d.b[3])), x1, y1, 2); hedges(lq); lines(lq, false); rootlets(lq); falls(World.i_falls.query(x0 - 40, y0 - 40, x1 + 40, y1 + 40));
     BigTree.ground(g, k, x0, y0, x1, y1);
     const tr = []; if (k > .05) Ground.trees(x0 - m, y0 - m, x1 + m, y1 + m, tr);
     if (k < .7) for (let i = 0; i < tr.length; i += 5) tinyTree(tr, i);

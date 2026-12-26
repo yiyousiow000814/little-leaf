@@ -14,3 +14,6 @@ cd /tmp/bt; python3 -W ignore hall.py w147.pkl w148.pkl - list148.py
 cd /tmp/bt; python3 -W ignore hall.py w148.pkl w150.pkl - list150.py; python3 -W ignore hall.py w150.pkl w151.pkl - list151.py
 cd /tmp/bt; python3 water152.py /tmp/cand/cand22/world.json; python3 -W ignore hall.py w151.pkl w152.pkl - list152.py
 cd /tmp/bt; python3 -W ignore hall.py w152.pkl w153.pkl - list153.py
+cd /tmp/bt; python3 -W ignore hall.py w153.pkl w154.pkl - list154.py list154b.py list154c.py; python3 -W ignore hall.py w154.pkl w157.pkl - list155.py list156.py list157.py
+cd /tmp/bt; python3 -W ignore hall.py w157.pkl w158.pkl - list158.py; python3 -W ignore hall.py w158.pkl w159.pkl - list159.py; python3 -W ignore hall.py w159.pkl w161.pkl - list160.py list161.py; python3 -W ignore hall.py w161.pkl w162.pkl - list162.py; python3 -W ignore hall.py w162.pkl w163.pkl - list163.py; python3 homefix.py; bash jsall.sh /tmp/h/site
+cd /tmp/bt; python3 -W ignore hall.py w163.pkl w165.pkl - list164.py list165.py; python3 -W ignore hall.py w165.pkl w166.pkl - list166.py
