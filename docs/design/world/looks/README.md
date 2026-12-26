@@ -4,7 +4,7 @@
 
 已经有图的人，文字照图写，外貌以图为准。没有图的人只有文字，衣服还可以再设计。
 
-余晖、白鹭、仙掌、玻儿、珊珊、泡泡、纸鸢、蜡烛、玻璃花、陶铃、绯绯、橹橹、迷迭、云片、杉生和草垛是 18 到 21 岁的少女，柔软、让人想保护。白鹭、陶铃、云片、草垛和橹橹已经有图，照图；其他人的衣服只写了方向，画图时自由设计。
+余晖、白鹭、仙掌、玻儿、珊珊、泡泡、纸鸢、蜡烛、玻璃花、陶铃、绯绯、橹橹、迷迭、云片、杉生和草垛是 18 到 21 岁的少女，柔软、让人想保护。白鹭、陶铃、云片、草垛、橹橹、绯绯和余晖已经有图，照图；其他人的衣服只写了方向，画图时自由设计。
 
 ## 半兽人是什么样子
 
@@ -96,8 +96,10 @@
 | 86 | [沙枣](08-desert-oasis.md#86-沙枣) | [四面图](pictures/86.jpg) |
 | 87 | [铜壶](09-old-town.md#87-铜壶) | [四面图](pictures/87.jpg) |
 | 88 | [夜蕨](10-elf-forest.md#88-夜蕨) | [四面图](pictures/88.jpg) |
+| 90 | [海螺](05-seaside-town.md#90-海螺) | [四面图](pictures/90.jpg) |
 | 99 | [拾穗](11-wanderers.md#99-拾穗) | [四面图](pictures/99.jpg) |
 | 103 | [瓦楞](12-maple-city.md#103-瓦楞) | [四面图](pictures/103.jpg) |
+| 104 | [绯绯](12-maple-city.md#104-绯绯) | [四面图](pictures/104.jpg) |
 | 117 | [何婆](13-star-river.md#117-何婆) | [四面图](pictures/117.jpg) |
 | 120 | [十点](13-star-river.md#120-十点) | [四面图](pictures/120.jpg) |
 | 125 | [阿昔](13-star-river.md#125-阿昔) | [四面图](pictures/125.jpg) |
@@ -107,6 +109,7 @@
 | 139 | [云片](15-white-crane-city.md#139-云片) | [四面图](pictures/139.jpg) |
 | 146 | [棉花](16-mist-spring.md#146-棉花) | [四面图](pictures/146.jpg) |
 | 152 | [茅公](17-snow-hat-village.md#152-茅公) | [四面图](pictures/152.jpg) |
+| 154 | [罗罗](17-snow-hat-village.md#154-罗罗) | [四面图](pictures/154.jpg) |
 | 158 | [呦呦](18-deer-plain.md#158-呦呦) | [四面图](pictures/158.jpg) |
 | 159 | [苇声](18-deer-plain.md#159-苇声) | [四面图](pictures/159.jpg) |
 | 166 | [田螺](19-terrace-bay.md#166-田螺) | [四面图](pictures/166.jpg) |
@@ -116,7 +119,9 @@
 | 204 | [阿湛](09-old-town.md#204-阿湛) | [四面图](pictures/204.jpg) |
 | 210 | [层层](20-red-rock-canyon.md#210-层层) | [四面图](pictures/210.jpg) |
 | 211 | [砾伯](20-red-rock-canyon.md#211-砾伯) | [四面图](pictures/211.jpg) |
+| 218 | [余晖](04-cloud-city.md#218-余晖) | [四面图](pictures/218.jpg) |
 | 222 | [折折](04-cloud-city.md#222-折折) | [四面图](pictures/222.jpg) |
+| 236 | [藤桥](10-elf-forest.md#236-藤桥) | [四面图](pictures/236.jpg) |
 | 251 | [橹橹](21-small-villages-1.md#251-橹橹) | [四面图](pictures/251.jpg) |
 | 254 | [陶铃](21-small-villages-1.md#254-陶铃) | [四面图](pictures/254.jpg) |
 | 255 | [草垛](21-small-villages-2.md#255-草垛) | [四面图](pictures/255.jpg) |
