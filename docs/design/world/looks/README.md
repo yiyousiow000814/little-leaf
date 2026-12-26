@@ -104,6 +104,7 @@
 | 99 | [拾穗](11-wanderers.md#99-拾穗) | [四面图](pictures/99.jpg) |
 | 103 | [瓦楞](12-maple-city.md#103-瓦楞) | [四面图](pictures/103.jpg) |
 | 104 | [绯绯](12-maple-city.md#104-绯绯) | [四面图](pictures/104.jpg) |
+| 108 | [闻笛](12-maple-city.md#108-闻笛) | [四面图](pictures/108.jpg) |
 | 117 | [何婆](13-star-river.md#117-何婆) | [四面图](pictures/117.jpg) |
 | 120 | [十点](13-star-river.md#120-十点) | [四面图](pictures/120.jpg) |
 | 125 | [阿昔](13-star-river.md#125-阿昔) | [四面图](pictures/125.jpg) |
@@ -121,6 +122,7 @@
 | 158 | [呦呦](18-deer-plain.md#158-呦呦) | [四面图](pictures/158.jpg) |
 | 159 | [苇声](18-deer-plain.md#159-苇声) | [四面图](pictures/159.jpg) |
 | 161 | [迷迭](18-deer-plain.md#161-迷迭) | [四面图](pictures/161.jpg) |
+| 164 | [孟秋](18-deer-plain.md#164-孟秋) | [四面图](pictures/164.jpg) |
 | 166 | [田螺](19-terrace-bay.md#166-田螺) | [四面图](pictures/166.jpg) |
 | 168 | [飞飞](19-terrace-bay.md#168-飞飞) | [四面图](pictures/168.jpg) |
 | 177 | [铁灰](21-small-villages-1.md#177-铁灰) | [四面图](pictures/177.jpg) |
