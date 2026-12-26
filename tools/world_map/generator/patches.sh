@@ -52,3 +52,8 @@ cd /tmp/bt; python3 -W ignore hall.py w221.pkl w222.pkl - list222.py
 cd /tmp/bt; python3 -W ignore hall.py w222.pkl w223.pkl - list223.py
 cd /tmp/bt; python3 -W ignore hall.py w223.pkl w224.pkl - list224.py
 cd /tmp/bt; python3 -W ignore hall.py w224.pkl w225.pkl - list225.py; python3 -W ignore hall.py w225.pkl w226.pkl - list226.py
+cd /tmp/bt; python3 -W ignore hall.py w226.pkl w228.pkl - list227.py list228.py
+cd /tmp/bt; python3 -W ignore hall.py w228.pkl w229.pkl - list229.py
+cd /tmp/bt; python3 -W ignore hall.py w229.pkl w230.pkl - list230.py
+cd /tmp/bt; python3 -W ignore hall.py w230.pkl w231.pkl - list231.py
+cd /tmp/bt; python3 -W ignore hall.py w231.pkl w232.pkl - list232.py list233.py list234.py list236.py list241.py
