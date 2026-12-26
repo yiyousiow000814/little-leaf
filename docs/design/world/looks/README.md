@@ -145,6 +145,7 @@
 | 147 | [滴答](16-mist-spring.md#147-滴答) | [四面图](pictures/147.jpg) |
 | 148 | [水姜](16-mist-spring.md#148-水姜) | [四面图](pictures/148.jpg) |
 | 149 | [杉生](16-mist-spring.md#149-杉生) | [四面图](pictures/149.jpg) |
+| 151 | [拖拖](16-mist-spring.md#151-拖拖) | [四面图](pictures/151.jpg) |
 | 152 | [茅公](17-snow-hat-village.md#152-茅公) | [四面图](pictures/152.jpg) |
 | 154 | [罗罗](17-snow-hat-village.md#154-罗罗) | [四面图](pictures/154.jpg) |
 | 155 | [铁冬](17-snow-hat-village.md#155-铁冬) | [四面图](pictures/155.jpg) |
@@ -214,5 +215,6 @@
 | 262 | [晚灯](05-seaside-town.md#262-晚灯) | [四面图](pictures/262.jpg) |
 | 266 | [眠川](22-hidden-valley-1.md#266-眠川) | [四面图](pictures/266.jpg) |
 | 267 | [绕绕](22-hidden-valley-1.md#267-绕绕) | [四面图](pictures/267.jpg) |
+| 278 | [剪风](22-hidden-valley-1.md#278-剪风) | [四面图](pictures/278.jpg) |
 | 281 | [算无](22-hidden-valley-2.md#281-算无) | [四面图](pictures/281.jpg) |
 | 309 | [愿愿](22-hidden-valley-3.md#309-愿愿) | [四面图](pictures/309.jpg) |
