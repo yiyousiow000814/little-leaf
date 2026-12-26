@@ -13,7 +13,7 @@
 - 羽翼族是人加翅膀。水岸族是人加鳍耳。鹿族是人加鹿耳、鹿角和短尾。
 - 会发光的平常只有两族：星灯族亮在发尾，石陶族亮在手。
 - 石陶族是正常人的皮肤和真的头发，各人的釉色留在发色和衣服上。祖先是窑火烧出来的陶人，手里留着一点窑火：双手从指尖到手背有几条很细的光纹，像魔法纹路，到手腕消失。平时若隐若现，认真做事或激动时亮一点。手的皮肤光滑正常，脸、脖子、手臂和衣服不发光。四面图画干净的手，不画光纹，做 3D 时也不做进模型；人物放进游戏后，再在手上加一层会变亮变暗的发光线。
-- 石陶族每人的纹路和光色都不同。裂冰是冰裂纹、淡金色，有一张发光参考图。其他人是建议：层层是岩层的平行弯线、橘红色；陶铃是铃声散开的波纹、浅蓝色；砾伯是绳桥的交叉线、暗橘色，木手指上没有；釉釉只有左手有，是釉水流下的线、青色，因为釉还没上完；阿柜是木头年轮、琥珀色；石头是还没接上的短线、淡青灰色，敢跑起来时会接成一条；陶陶是十七道补纹、奶白色；砂砂是细沙一样的光点连成的线、沙黄色；瓮叔是手背上几道水位一样的细横纹、银白色，图上已经画出来，只是不发光；坛坛是酱缸箍一样的环纹、酱紫红色；赭赭是往上窜的火苗、赤红色。
+- 石陶族每人的纹路和光色都不同。裂冰是冰裂纹、淡金色，有一张发光参考图。其他人是建议：层层是岩层的平行弯线、橘红色；陶铃是铃声散开的波纹、浅蓝色；砾伯是绳桥的交叉线、暗橘色，木手指上没有；釉釉只有左手有，是釉水流下的线、青色，因为釉还没上完；阿柜是木头年轮、琥珀色；石头是还没接上的短线、淡青灰色，敢跑起来时会接成一条；陶陶是十七道补纹、奶白色；砂砂是细沙一样的光点连成的线、沙黄色；瓮叔是手背上几道水位一样的细横纹、银白色，图上已经画出来，只是不发光；坛坛是酱缸箍一样的环纹、酱紫红色；赭赭是往上窜的火苗、赤红色，手背上几条细纹图上已经画出来，只是不发光。
 - 星灯族只有发梢会亮，每人有自己的光色，皮肤和衣服不发光。别的种族发尾都不亮，住在星川的也一样。蘑菇小民头上长着伞盖，像戴一顶帽子。芽灵头上长着叶子或花。山地矮人是矮而宽的人。林地精灵是长尖耳。
 - 忘归谷住的是守脉人，都有 3000 到 8000 岁，真正的样子很老，平常用魔法易容。前面几行写的是易容以后的样子，画图照这个画；最后的真样子才是老了的他们。每个人的真实年龄和真正的样子还是暂定。谷里没有胖的人，老人也好看，每个人都要让人觉得不简单。气质的分法在[忘归谷](../hidden-valley.md#谷里的人看起来是什么样)。
 - 苔苔和根须不穿衣服，身上长出来的叶皮或青苔像一件袍子，把身体盖住。
@@ -91,6 +91,7 @@
 | 21 | [杜若](01-little-leaf-town-1.md#21-杜若) | [四面图](pictures/21.jpg) |
 | 22 | [青芽](21-small-villages-1.md#22-青芽) | [四面图](pictures/22.jpg) |
 | 23 | [麦香](01-little-leaf-town-2.md#23-麦香) | [四面图](pictures/23.jpg) |
+| 24 | [葱伯](21-small-villages-1.md#24-葱伯) | [四面图](pictures/24.jpg) |
 | 26 | [桂圆](01-little-leaf-town-2.md#26-桂圆) | [四面图](pictures/26.jpg) |
 | 27 | [阿柜](01-little-leaf-town-2.md#27-阿柜) | [四面图](pictures/27.jpg) |
 | 41 | [榛伞](03-forest-town.md#41-榛伞) | [四面图](pictures/41.jpg) |
@@ -122,6 +123,7 @@
 | 99 | [拾穗](11-wanderers.md#99-拾穗) | [四面图](pictures/99.jpg) |
 | 103 | [瓦楞](12-maple-city.md#103-瓦楞) | [四面图](pictures/103.jpg) |
 | 104 | [绯绯](12-maple-city.md#104-绯绯) | [四面图](pictures/104.jpg) |
+| 105 | [守默](12-maple-city.md#105-守默) | [四面图](pictures/105.jpg) |
 | 107 | [程远](12-maple-city.md#107-程远) | [四面图](pictures/107.jpg) |
 | 108 | [闻笛](12-maple-city.md#108-闻笛) | [四面图](pictures/108.jpg) |
 | 110 | [巧穗](12-maple-city.md#110-巧穗) | [四面图](pictures/110.jpg) |
@@ -147,6 +149,7 @@
 | 133 | [顺水](14-lantern-harbour.md#133-顺水) | [四面图](pictures/133.jpg) |
 | 134 | [谢安](14-lantern-harbour.md#134-谢安) | [四面图](pictures/134.jpg) |
 | 135 | [暖暖](14-lantern-harbour.md#135-暖暖) | [四面图](pictures/135.jpg) |
+| 136 | [囤囤](14-lantern-harbour.md#136-囤囤) | [四面图](pictures/136.jpg) |
 | 137 | [鹤老](15-white-crane-city.md#137-鹤老) | [四面图](pictures/137.jpg) |
 | 138 | [翎](15-white-crane-city.md#138-翎) | [四面图](pictures/138.jpg) |
 | 139 | [云片](15-white-crane-city.md#139-云片) | [四面图](pictures/139.jpg) |
@@ -159,6 +162,7 @@
 | 147 | [滴答](16-mist-spring.md#147-滴答) | [四面图](pictures/147.jpg) |
 | 148 | [水姜](16-mist-spring.md#148-水姜) | [四面图](pictures/148.jpg) |
 | 149 | [杉生](16-mist-spring.md#149-杉生) | [四面图](pictures/149.jpg) |
+| 150 | [梁晚](16-mist-spring.md#150-梁晚) | [四面图](pictures/150.jpg) |
 | 151 | [拖拖](16-mist-spring.md#151-拖拖) | [四面图](pictures/151.jpg) |
 | 152 | [茅公](17-snow-hat-village.md#152-茅公) | [四面图](pictures/152.jpg) |
 | 154 | [罗罗](17-snow-hat-village.md#154-罗罗) | [四面图](pictures/154.jpg) |
@@ -185,11 +189,13 @@
 | 180 | [望望](21-small-villages-1.md#180-望望) | [四面图](pictures/180.jpg) |
 | 181 | [青节](21-small-villages-1.md#181-青节) | [四面图](pictures/181.jpg) |
 | 182 | [笋笋](21-small-villages-1.md#182-笋笋) | [四面图](pictures/182.jpg) |
+| 183 | [青苔婆](03-forest-town.md#183-青苔婆) | [四面图](pictures/183.jpg) |
 | 187 | [松脂](03-forest-town.md#187-松脂) | [四面图](pictures/187.jpg) |
 | 188 | [杏仁](03-forest-town.md#188-杏仁) | [四面图](pictures/188.jpg) |
 | 189 | [磨磨](03-forest-town.md#189-磨磨) | [四面图](pictures/189.jpg) |
 | 191 | [贝贝](05-seaside-town.md#191-贝贝) | [四面图](pictures/191.jpg) |
 | 192 | [咸仔](05-seaside-town.md#192-咸仔) | [四面图](pictures/192.jpg) |
+| 193 | [网姨](05-seaside-town.md#193-网姨) | [四面图](pictures/193.jpg) |
 | 195 | [砂砂](05-seaside-town.md#195-砂砂) | [四面图](pictures/195.jpg) |
 | 196 | [冬藏](02-snow-village.md#196-冬藏) | [四面图](pictures/196.jpg) |
 | 197 | [炉炉](02-snow-village.md#197-炉炉) | [四面图](pictures/197.jpg) |
@@ -200,6 +206,7 @@
 | 205 | [纸鸢](09-old-town.md#205-纸鸢) | [四面图](pictures/205.jpg) |
 | 206 | [皮皮](09-old-town.md#206-皮皮) | [四面图](pictures/206.jpg) |
 | 207 | [钩针](09-old-town.md#207-钩针) | [四面图](pictures/207.jpg) |
+| 209 | [赭赭](20-red-rock-canyon.md#209-赭赭) | [四面图](pictures/209.jpg) |
 | 210 | [层层](20-red-rock-canyon.md#210-层层) | [四面图](pictures/210.jpg) |
 | 211 | [砾伯](20-red-rock-canyon.md#211-砾伯) | [四面图](pictures/211.jpg) |
 | 213 | [裂冰](20-red-rock-canyon.md#213-裂冰) | [四面图](pictures/213.jpg) |
@@ -211,6 +218,7 @@
 | 220 | [高云](04-cloud-city.md#220-高云) | [四面图](pictures/220.jpg) |
 | 221 | [绒羽](04-cloud-city.md#221-绒羽) | [四面图](pictures/221.jpg) |
 | 222 | [折折](04-cloud-city.md#222-折折) | [四面图](pictures/222.jpg) |
+| 223 | [霄霄](04-cloud-city.md#223-霄霄) | [四面图](pictures/223.jpg) |
 | 224 | [驼铃](08-desert-oasis.md#224-驼铃) | [四面图](pictures/224.jpg) |
 | 226 | [糖罂](08-desert-oasis.md#226-糖罂) | [四面图](pictures/226.jpg) |
 | 227 | [沙沙](08-desert-oasis.md#227-沙沙) | [四面图](pictures/227.jpg) |
@@ -250,5 +258,7 @@
 | 275 | [收声](22-hidden-valley-1.md#275-收声) | [四面图](pictures/275.jpg) |
 | 278 | [剪风](22-hidden-valley-1.md#278-剪风) | [四面图](pictures/278.jpg) |
 | 281 | [算无](22-hidden-valley-2.md#281-算无) | [四面图](pictures/281.jpg) |
+| 282 | [骰骰](22-hidden-valley-2.md#282-骰骰) | [四面图](pictures/282.jpg) |
+| 287 | [归土](22-hidden-valley-2.md#287-归土) | [四面图](pictures/287.jpg) |
 | 295 | [墨先生](22-hidden-valley-2.md#295-墨先生) | [四面图](pictures/295.jpg) |
 | 309 | [愿愿](22-hidden-valley-3.md#309-愿愿) | [四面图](pictures/309.jpg) |
