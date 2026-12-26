@@ -100,11 +100,13 @@
 | 87 | [铜壶](09-old-town.md#87-铜壶) | [四面图](pictures/87.jpg) |
 | 88 | [夜蕨](10-elf-forest.md#88-夜蕨) | [四面图](pictures/88.jpg) |
 | 90 | [海螺](05-seaside-town.md#90-海螺) | [四面图](pictures/90.jpg) |
+| 93 | [弦弦](11-wanderers.md#93-弦弦) | [四面图](pictures/93.jpg) |
 | 96 | [快门](11-wanderers.md#96-快门) | [四面图](pictures/96.jpg) |
 | 99 | [拾穗](11-wanderers.md#99-拾穗) | [四面图](pictures/99.jpg) |
 | 103 | [瓦楞](12-maple-city.md#103-瓦楞) | [四面图](pictures/103.jpg) |
 | 104 | [绯绯](12-maple-city.md#104-绯绯) | [四面图](pictures/104.jpg) |
 | 108 | [闻笛](12-maple-city.md#108-闻笛) | [四面图](pictures/108.jpg) |
+| 111 | [灰豆](12-maple-city.md#111-灰豆) | [四面图](pictures/111.jpg) |
 | 117 | [何婆](13-star-river.md#117-何婆) | [四面图](pictures/117.jpg) |
 | 118 | [霓霓](13-star-river.md#118-霓霓) | [四面图](pictures/118.jpg) |
 | 120 | [十点](13-star-river.md#120-十点) | [四面图](pictures/120.jpg) |
@@ -115,6 +117,7 @@
 | 132 | [溶溶](14-lantern-harbour.md#132-溶溶) | [四面图](pictures/132.jpg) |
 | 133 | [顺水](14-lantern-harbour.md#133-顺水) | [四面图](pictures/133.jpg) |
 | 137 | [鹤老](15-white-crane-city.md#137-鹤老) | [四面图](pictures/137.jpg) |
+| 138 | [翎](15-white-crane-city.md#138-翎) | [四面图](pictures/138.jpg) |
 | 139 | [云片](15-white-crane-city.md#139-云片) | [四面图](pictures/139.jpg) |
 | 146 | [棉花](16-mist-spring.md#146-棉花) | [四面图](pictures/146.jpg) |
 | 149 | [杉生](16-mist-spring.md#149-杉生) | [四面图](pictures/149.jpg) |
@@ -159,5 +162,6 @@
 | 256 | [迎潮](21-small-villages-1.md#256-迎潮) | [四面图](pictures/256.jpg) |
 | 258 | [板板](21-small-villages-2.md#258-板板) | [四面图](pictures/258.jpg) |
 | 259 | [白鹭](21-small-villages-2.md#259-白鹭) | [四面图](pictures/259.jpg) |
+| 260 | [灯奶奶](21-small-villages-1.md#260-灯奶奶) | [四面图](pictures/260.jpg) |
 | 281 | [算无](22-hidden-valley-2.md#281-算无) | [四面图](pictures/281.jpg) |
 | 309 | [愿愿](22-hidden-valley-3.md#309-愿愿) | [四面图](pictures/309.jpg) |
