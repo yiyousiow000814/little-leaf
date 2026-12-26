@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<title>Little Leaf 岛屿地图</title>
+<meta name="claude:search" content="Little Leaf 世界的可缩放地图：初晴、眠风、热带群岛、各个城镇和村落、街道、门牌、铁路图、巴士图和路线查询">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="transit.css">
+<style>
+:root { --paper:#fffaf0; --ink:#3a2f26; --soft:#6b5640; --line:#cdbb9a; --leaf:#1f6a3c; --hover:#f3e8d0; --shadow:0 2px 10px rgba(60,40,20,.22); color-scheme:light dark; }
+@media (prefers-color-scheme:dark) { :root:not([data-theme="light"]) { --paper:#2b2620; --ink:#f4ead8; --soft:#cbb898; --line:#5a4d3c; --leaf:#8fd0a2; --hover:#3a332a; --shadow:0 2px 12px rgba(0,0,0,.5); } }
+:root[data-theme="dark"] { --paper:#2b2620; --ink:#f4ead8; --soft:#cbb898; --line:#5a4d3c; --leaf:#8fd0a2; --hover:#3a332a; --shadow:0 2px 12px rgba(0,0,0,.5); }
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; overflow:hidden; background:#307095; color:var(--ink); font:15px/1.5 "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","WenQuanYi Zen Hei",system-ui,sans-serif; }
+#map { position:fixed; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; display:block; outline-offset:-3px; }
+#map.drag { cursor:grabbing; }
+button,input { font:inherit; color:inherit; }
+.box { background:var(--paper); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); }
+#top { position:fixed; left:12px; top:12px; width:min(340px,calc(100vw - 24px)); }
+#find { display:flex; align-items:center; }
+#q { flex:1; min-width:0; height:44px; border:0; background:none; padding:0 14px; font-size:16px; }
+#q:focus { outline:2px solid var(--leaf); outline-offset:-2px; border-radius:9px; }
+#q::placeholder { color:var(--soft); opacity:1; }
+#menu { height:44px; padding:0 14px; border:0; border-left:1px solid var(--line); background:none; cursor:pointer; white-space:nowrap; }
+#list { margin-top:6px; max-height:min(60vh,460px); overflow:auto; padding:6px; }
+#list h2 { margin:8px 10px 2px; font-size:13px; font-weight:600; color:var(--soft); }
+#list button { display:block; width:100%; min-height:44px; padding:7px 10px; border:0; border-radius:7px; background:none; text-align:left; cursor:pointer; }
+#list button:hover, #list button:focus-visible, #menu:hover, .zoom button:hover { background:var(--hover); }
+#list small { color:var(--soft); margin-left:8px; font-size:13px; }
+#list p { margin:10px; color:var(--soft); }
+#face { position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%); display:flex; align-items:center; gap:2px; padding:3px 10px 3px 3px; max-width:calc(100vw - 150px); font-size:13px; }
+#face[hidden] { display:none; }
+#face button { width:32px; height:36px; border:0; border-radius:8px; background:none; font:inherit; cursor:pointer; }
+#face button[aria-pressed=true] { background:#3d6b45; color:#fff; }
+#face span { margin-left:6px; }
+.zoom { position:fixed; right:12px; bottom:calc(24px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; overflow:hidden; }
+.zoom button { width:44px; height:44px; border:0; background:none; cursor:pointer; font-size:22px; line-height:1; }
+.zoom button + button { border-top:1px solid var(--line); }
+.zoom button.t { font-size:13px; }
+#info { position:fixed; left:12px; bottom:calc(24px + env(safe-area-inset-bottom)); max-width:min(320px,calc(100vw - 90px)); }
+#card { padding:12px 44px 12px 14px; margin-bottom:8px; position:relative; }
+#card b { display:block; font-size:17px; line-height:1.35; }
+#card span { display:block; color:var(--soft); margin-top:2px; }
+#card button { position:absolute; right:0; top:0; width:44px; height:44px; border:0; background:none; font-size:20px; cursor:pointer; color:var(--soft); }
+#foot { display:inline-flex; align-items:flex-end; gap:12px; padding:6px 12px; font-size:13px; }
+#bar { border:2px solid var(--ink); border-top:0; height:7px; margin-bottom:3px; }
+#where:empty { display:none; }
+#load { position:fixed; inset:0; display:grid; place-items:center; pointer-events:none; }
+#load div { padding:12px 20px; }
+#hgt, #ug { height:44px; padding:0 14px; border:0; border-left:1px solid var(--line); background:none; cursor:pointer; white-space:nowrap; } #hgt:hover, #ug:hover { background:var(--hover); } #ug { border-radius:0 9px 9px 0; }
+#find #transit { height:44px; padding:0 14px; border:0; border-left:1px solid var(--line); border-radius:0; background:none; } #find #transit:hover { background:var(--hover); } #hList .rule { color:var(--soft); font-size:13px; } #card a { color:var(--leaf); } @media (max-width:480px){ #find #menu, #find #transit, #find #hgt, #find #ug { padding:0 8px; } #find input { min-width:0; } } #hgt[aria-pressed="true"], #ug[aria-pressed="true"], #find #transit[aria-pressed="true"], .hb button[aria-pressed="true"] { background:var(--leaf); color:var(--paper); }
+#hp { position:fixed; left:12px; top:66px; width:min(340px,calc(100vw - 24px)); padding:14px 14px 12px; } #hLg { width:calc(100% - 40px); height:12px; border-radius:3px; display:block; }
+.hs { width:calc(100% - 40px); position:relative; height:20px; font-size:12px; color:var(--soft); } .hs span { position:absolute; white-space:nowrap; } .hs span:nth-child(2) { left:33.3%; transform:translateX(-50%); } .hs span:nth-child(3) { left:66.6%; transform:translateX(-50%); } .hs span:nth-child(4) { right:0; }
+#hSay { margin:8px 0; color:var(--soft); font-size:14px; } .hb { display:flex; gap:8px; } .hb button { flex:1; min-height:44px; border:1px solid var(--line); border-radius:8px; background:none; cursor:pointer; padding:0 8px; white-space:nowrap; font-size:14px; }
+#card .cutb { position:static; display:block; width:100%; height:auto; padding:0; margin-top:10px; text-align:left; cursor:zoom-in; } .cutb small { display:block; margin:0 0 6px; font-size:13px; } .cutb canvas { display:block; border-radius:8px; }
+.cutd { width:min(1212px,100vw - 16px); max-width:none; max-height:96vh; padding:14px 16px 12px; border:1px solid var(--line); border-radius:14px; background:#fffaf0; color:#3a2c1e; overflow:auto; } .cutd::backdrop { background:rgba(30,24,16,.5); } .cutd b { font-size:18px; } .cutd button { position:absolute; right:6px; top:4px; width:44px; height:44px; border:0; background:none; color:inherit; font-size:20px; cursor:pointer; } .cutd div { overflow-x:auto; margin-top:10px; border-radius:10px; } .cutd canvas { display:block; } .cutd ul { margin:10px 0 0; padding-left:20px; font-size:14px; line-height:1.6; }
+#up { position:fixed; left:12px; top:66px; width:min(340px,calc(100vw - 24px)); padding:12px 14px; } #up p { margin:0 40px 10px 0; color:var(--soft); font-size:14px; } #uKeys { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; } #uKeys button { min-height:44px; border:1px solid var(--line); border-radius:8px; background:none; cursor:pointer; font-size:14px; white-space:nowrap; padding:0 6px; } #uKeys i { display:inline-block; width:14px; height:5px; border-radius:3px; margin-right:6px; vertical-align:middle; } #uKeys button[aria-pressed="false"] { opacity:.45; text-decoration:line-through; } #card small { display:block; color:var(--soft); margin-top:8px; } .ucut { display:block; width:100%; height:190px; margin-top:4px; border-radius:6px; }
+#hX, #uX, #secX { position:absolute; right:0; top:0; width:44px; height:44px; border:0; background:none; font-size:20px; cursor:pointer; color:var(--soft); }
+#hList { margin-top:8px; max-height:min(44vh,360px); overflow:auto; } #hList p { margin:4px 0 6px; color:var(--soft); font-size:14px; } #hList button { display:block; width:100%; min-height:44px; padding:6px 4px; border:0; border-top:1px solid var(--line); background:none; text-align:left; cursor:pointer; } #hList small { display:block; color:var(--soft); }
+#sec { position:fixed; left:12px; right:70px; bottom:calc(24px + env(safe-area-inset-bottom)); max-width:900px; margin:0 auto; padding:10px 14px; z-index:2; } #secT { font-size:16px; margin-right:12px; } #secS { color:var(--soft); font-size:14px; } #secC { display:block; width:100%; height:min(190px,28vh); margin-top:6px; touch-action:none; }
+[hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<canvas id="map" tabindex="0" role="application" aria-label="岛屿地图，可以拖动和缩放。方向键移动，加号和减号缩放。"></canvas>
+<div id="top">
+  <div id="find" class="box"><input id="q" type="search" placeholder="找地方、街道、店铺或人物" aria-label="搜索" autocomplete="off"><button id="menu" type="button" aria-expanded="false" aria-controls="list">去哪里</button><button id="transit" type="button" aria-pressed="false">交通</button><button id="hgt" type="button" aria-pressed="false">高度</button><button id="ug" type="button" aria-pressed="false">地下</button></div>
+  <div id="list" class="box" hidden></div>
+</div>
+<div id="hp" class="box" hidden><button type="button" id="hX" aria-label="回到普通地图">×</button><canvas id="hLg" role="img" aria-label="颜色从深海 120 米到山顶 1030 米"></canvas><div class="hs"><span>海深 120</span><span>海面 0</span><span>260</span><span>1030 米</span></div><p id="hSay"></p><div class="hb"><button type="button" id="hSec" aria-pressed="false">拉线看剖面图</button><button type="button" id="hProb" aria-pressed="false">要留意的地方</button></div><div id="hList" hidden></div></div>
+<div id="up" class="box" hidden><button type="button" id="uX" aria-label="回到普通地图">×</button><p>点管子、屋子或水泵，看它通到哪里。</p><div id="uKeys"></div></div>
+<div id="tp" class="box" hidden><button type="button" id="tX" aria-label="关掉交通路线">×</button><p>点一条线或一个站，看班次和时间。</p><div id="tKeys" role="group" aria-label="选要看的交通"></div><div id="tMore"><button type="button" id="tGo">怎么去</button><button type="button" id="tRail">铁路简图</button><button type="button" id="tBus">巴士简图</button><button type="button" id="tAll">全部班次</button></div></div>
+<div id="sec" class="box" hidden><button type="button" id="secX" aria-label="关闭剖面图">×</button><b id="secT"></b><span id="secS"></span><canvas id="secC" role="img" aria-label="剖面图"></canvas></div>
+<div id="trOn" class="box" hidden><b></b><button type="button" id="trClear" aria-label="不再标出这条线">×</button></div>
+<div id="tr" role="dialog" aria-modal="true" aria-label="交通" hidden>
+  <div id="trTop"><div id="trTabs" role="tablist"><button type="button" role="tab" data-t="go">怎么去</button><button type="button" role="tab" data-t="rail">铁路图</button><button type="button" role="tab" data-t="bus">巴士图</button><button type="button" role="tab" data-t="all">全部线路</button></div><button type="button" id="trX">回到地图</button></div>
+  <div id="trBody"><section id="tr-go" role="tabpanel" hidden></section><section id="tr-rail" role="tabpanel" class="pic" hidden></section><section id="tr-bus" role="tabpanel" class="pic" hidden></section><section id="tr-all" role="tabpanel" hidden></section><aside id="trSide" class="box" hidden></aside></div>
+</div>
+<div id="face" class="box" role="group" aria-label="忘归谷露出多少真样子" hidden></div>
+<div class="zoom box"><button type="button" id="zin" aria-label="放大">+</button><button type="button" id="zout" aria-label="缩小">−</button><button type="button" id="zall" class="t" aria-label="看整张地图">全图</button></div>
+<div id="info"><div id="card" class="box" hidden role="status"></div><div id="foot" class="box"><div><div id="barT"></div><div id="bar"></div></div><div id="where"></div></div></div>
+<div id="load"><div class="box">正在打开地图…</div></div>
+<script src="icons.js"></script>
+<script src="ground.js"></script>
+<script src="pavedata.js"></script>
+<script src="pave.js"></script>
+<script src="sprites.js"></script>
+<script src="things.js"></script>
+<script src="world.js"></script>
+<script src="wild.js"></script>
+<script src="bigtree.js"></script>
+<script src="valley.js"></script>
+<script src="highway.js"></script>
+<script src="marks.js"></script>
+<script src="canyon.js"></script>
+<script src="paint.js"></script>
+<script src="transit.js"></script>
+<script src="heights.js"></script>
+<script src="cut.js"></script>
+<script src="under.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+const {chromium}=require('playwright');const fs=require('fs');(async()=>{const b=await chromium.launch();const p=await b.newPage();
+await p.setContent('<canvas id=c></canvas>');for(const f of ['world','ground','sprites'])try{await p.addScriptTag({content:fs.readFileSync('site/'+f+'.js','utf8')})}catch(e){console.log(f,e.message)}
+const names=[...new Set((fs.readFileSync('site/sprites.js','utf8').match(/^    '?[a-z_0-9]+'?: \[/gm)||[]).map(s=>s.replace(/[ ':\[]/g,'')))];
+const r=await p.evaluate(names=>{const out={};const c=document.createElement('canvas');c.width=c.height=900;const g=c.getContext('2d',{willReadFrequently:true});
+for(const n of names)for(const k of [40,10,4]){try{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,900,900);Sprites.object(g,n,0,0,0,1,k,-450/k,-450/k);const d=g.getImageData(0,0,900,900).data;let a=900,b=900,e=-1,f=-1;for(let i=0;i<810000;i++)if(d[i*4+3]>170){const x=i%900,y=i/900|0;if(x<a)a=x;if(x>e)e=x;if(y<b)b=y;if(y>f)f=y}if(e<0){continue}if((a<3||e>896||b<3||f>896)&&k>4)continue;out[n]=[((e-a)/k).toFixed(1),((f-b)/k).toFixed(1)];break}catch(x){out[n]='E '+x.message.slice(0,60);break}}return out},names);
+fs.writeFileSync('sz.json',JSON.stringify(r));console.log(names.length,Object.entries(r).map(([k,v])=>k+' '+(Array.isArray(v)?v.join('x'):v)).join('; '));await b.close()})()
