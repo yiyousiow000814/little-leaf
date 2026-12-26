@@ -4,7 +4,7 @@
 
 已经有图的人，文字照图写，外貌以图为准。没有图的人只有文字，衣服还可以再设计。
 
-余晖、白鹭、仙掌、玻儿、珊珊、泡泡、纸鸢、蜡烛、玻璃花、陶铃、绯绯、橹橹、迷迭、云片、杉生和草垛是 18 到 21 岁的少女，柔软、让人想保护。白鹭、陶铃、云片、草垛、橹橹、绯绯、余晖、仙掌和珊珊已经有图，照图；其他人的衣服只写了方向，画图时自由设计。
+余晖、白鹭、仙掌、玻儿、珊珊、泡泡、纸鸢、蜡烛、玻璃花、陶铃、绯绯、橹橹、迷迭、云片、杉生和草垛是 18 到 21 岁的少女，柔软、让人想保护。白鹭、陶铃、云片、草垛、橹橹、绯绯、余晖、仙掌、珊珊、玻儿、纸鸢、玻璃花和迷迭已经有图，照图；其他人的衣服只写了方向，画图时自由设计。
 
 ## 半兽人是什么样子
 
@@ -90,6 +90,7 @@
 | 56 | [书伯](01-little-leaf-town-3.md#56-书伯) | [四面图](pictures/56.jpg) |
 | 57 | [显影](01-little-leaf-town-3.md#57-显影) | [四面图](pictures/57.jpg) |
 | 61 | [Maple](01-little-leaf-town-3.md#61-maple) | [四面图](pictures/61.jpg) |
+| 62 | [米粒](21-small-villages-1.md#62-米粒) | [四面图](pictures/62.jpg) |
 | 81 | [涟涟](05-seaside-town.md#81-涟涟) | [四面图](pictures/81.jpg) |
 | 84 | [抹茶](06-sakura-town.md#84-抹茶) | [四面图](pictures/84.jpg) |
 | 85 | [藤椰](07-tropical-islands.md#85-藤椰) | [四面图](pictures/85.jpg) |
@@ -103,7 +104,9 @@
 | 117 | [何婆](13-star-river.md#117-何婆) | [四面图](pictures/117.jpg) |
 | 120 | [十点](13-star-river.md#120-十点) | [四面图](pictures/120.jpg) |
 | 125 | [阿昔](13-star-river.md#125-阿昔) | [四面图](pictures/125.jpg) |
+| 127 | [玻儿](13-star-river.md#127-玻儿) | [四面图](pictures/127.jpg) |
 | 129 | [锚伯](14-lantern-harbour.md#129-锚伯) | [四面图](pictures/129.jpg) |
+| 130 | [玻璃花](14-lantern-harbour.md#130-玻璃花) | [四面图](pictures/130.jpg) |
 | 132 | [溶溶](14-lantern-harbour.md#132-溶溶) | [四面图](pictures/132.jpg) |
 | 137 | [鹤老](15-white-crane-city.md#137-鹤老) | [四面图](pictures/137.jpg) |
 | 139 | [云片](15-white-crane-city.md#139-云片) | [四面图](pictures/139.jpg) |
@@ -112,11 +115,16 @@
 | 154 | [罗罗](17-snow-hat-village.md#154-罗罗) | [四面图](pictures/154.jpg) |
 | 158 | [呦呦](18-deer-plain.md#158-呦呦) | [四面图](pictures/158.jpg) |
 | 159 | [苇声](18-deer-plain.md#159-苇声) | [四面图](pictures/159.jpg) |
+| 161 | [迷迭](18-deer-plain.md#161-迷迭) | [四面图](pictures/161.jpg) |
 | 166 | [田螺](19-terrace-bay.md#166-田螺) | [四面图](pictures/166.jpg) |
 | 177 | [铁灰](21-small-villages-1.md#177-铁灰) | [四面图](pictures/177.jpg) |
+| 179 | [靛青](21-small-villages-1.md#179-靛青) | [四面图](pictures/179.jpg) |
+| 181 | [青节](21-small-villages-1.md#181-青节) | [四面图](pictures/181.jpg) |
+| 182 | [笋笋](21-small-villages-1.md#182-笋笋) | [四面图](pictures/182.jpg) |
 | 188 | [杏仁](03-forest-town.md#188-杏仁) | [四面图](pictures/188.jpg) |
 | 201 | [滑滑](02-snow-village.md#201-滑滑) | [四面图](pictures/201.jpg) |
 | 204 | [阿湛](09-old-town.md#204-阿湛) | [四面图](pictures/204.jpg) |
+| 205 | [纸鸢](09-old-town.md#205-纸鸢) | [四面图](pictures/205.jpg) |
 | 210 | [层层](20-red-rock-canyon.md#210-层层) | [四面图](pictures/210.jpg) |
 | 211 | [砾伯](20-red-rock-canyon.md#211-砾伯) | [四面图](pictures/211.jpg) |
 | 218 | [余晖](04-cloud-city.md#218-余晖) | [四面图](pictures/218.jpg) |
@@ -125,6 +133,7 @@
 | 234 | [珊珊](07-tropical-islands.md#234-珊珊) | [四面图](pictures/234.jpg) |
 | 236 | [藤桥](10-elf-forest.md#236-藤桥) | [四面图](pictures/236.jpg) |
 | 251 | [橹橹](21-small-villages-1.md#251-橹橹) | [四面图](pictures/251.jpg) |
+| 252 | [老鸦](21-small-villages-1.md#252-老鸦) | [四面图](pictures/252.jpg) |
 | 254 | [陶铃](21-small-villages-1.md#254-陶铃) | [四面图](pictures/254.jpg) |
 | 255 | [草垛](21-small-villages-2.md#255-草垛) | [四面图](pictures/255.jpg) |
 | 258 | [板板](21-small-villages-2.md#258-板板) | [四面图](pictures/258.jpg) |
