@@ -94,6 +94,7 @@
 | 27 | [阿柜](01-little-leaf-town-2.md#27-阿柜) | [四面图](pictures/27.jpg) |
 | 41 | [榛伞](03-forest-town.md#41-榛伞) | [四面图](pictures/41.jpg) |
 | 42 | [微明](04-cloud-city.md#42-微明) | [四面图](pictures/42.jpg) |
+| 47 | [雾里](01-little-leaf-town-3.md#47-雾里) | [四面图](pictures/47.jpg) |
 | 49 | [眠眠](01-little-leaf-town-3.md#49-眠眠) | [四面图](pictures/49.jpg) |
 | 56 | [书伯](01-little-leaf-town-3.md#56-书伯) | [四面图](pictures/56.jpg) |
 | 57 | [显影](01-little-leaf-town-3.md#57-显影) | [四面图](pictures/57.jpg) |
@@ -120,6 +121,7 @@
 | 99 | [拾穗](11-wanderers.md#99-拾穗) | [四面图](pictures/99.jpg) |
 | 103 | [瓦楞](12-maple-city.md#103-瓦楞) | [四面图](pictures/103.jpg) |
 | 104 | [绯绯](12-maple-city.md#104-绯绯) | [四面图](pictures/104.jpg) |
+| 107 | [程远](12-maple-city.md#107-程远) | [四面图](pictures/107.jpg) |
 | 108 | [闻笛](12-maple-city.md#108-闻笛) | [四面图](pictures/108.jpg) |
 | 110 | [巧穗](12-maple-city.md#110-巧穗) | [四面图](pictures/110.jpg) |
 | 111 | [灰豆](12-maple-city.md#111-灰豆) | [四面图](pictures/111.jpg) |
@@ -132,16 +134,19 @@
 | 121 | [金圈](13-star-river.md#121-金圈) | [四面图](pictures/121.jpg) |
 | 122 | [丫丫](13-star-river.md#122-丫丫) | [四面图](pictures/122.jpg) |
 | 125 | [阿昔](13-star-river.md#125-阿昔) | [四面图](pictures/125.jpg) |
+| 126 | [漫漫](13-star-river.md#126-漫漫) | [四面图](pictures/126.jpg) |
 | 127 | [玻儿](13-star-river.md#127-玻儿) | [四面图](pictures/127.jpg) |
 | 129 | [锚伯](14-lantern-harbour.md#129-锚伯) | [四面图](pictures/129.jpg) |
 | 130 | [玻璃花](14-lantern-harbour.md#130-玻璃花) | [四面图](pictures/130.jpg) |
 | 132 | [溶溶](14-lantern-harbour.md#132-溶溶) | [四面图](pictures/132.jpg) |
 | 133 | [顺水](14-lantern-harbour.md#133-顺水) | [四面图](pictures/133.jpg) |
 | 134 | [谢安](14-lantern-harbour.md#134-谢安) | [四面图](pictures/134.jpg) |
+| 135 | [暖暖](14-lantern-harbour.md#135-暖暖) | [四面图](pictures/135.jpg) |
 | 137 | [鹤老](15-white-crane-city.md#137-鹤老) | [四面图](pictures/137.jpg) |
 | 138 | [翎](15-white-crane-city.md#138-翎) | [四面图](pictures/138.jpg) |
 | 139 | [云片](15-white-crane-city.md#139-云片) | [四面图](pictures/139.jpg) |
 | 141 | [傅砚](15-white-crane-city.md#141-傅砚) | [四面图](pictures/141.jpg) |
+| 143 | [素素](15-white-crane-city.md#143-素素) | [四面图](pictures/143.jpg) |
 | 144 | [望角](15-white-crane-city.md#144-望角) | [四面图](pictures/144.jpg) |
 | 146 | [棉花](16-mist-spring.md#146-棉花) | [四面图](pictures/146.jpg) |
 | 147 | [滴答](16-mist-spring.md#147-滴答) | [四面图](pictures/147.jpg) |
@@ -174,11 +179,13 @@
 | 187 | [松脂](03-forest-town.md#187-松脂) | [四面图](pictures/187.jpg) |
 | 188 | [杏仁](03-forest-town.md#188-杏仁) | [四面图](pictures/188.jpg) |
 | 189 | [磨磨](03-forest-town.md#189-磨磨) | [四面图](pictures/189.jpg) |
+| 191 | [贝贝](05-seaside-town.md#191-贝贝) | [四面图](pictures/191.jpg) |
 | 192 | [咸仔](05-seaside-town.md#192-咸仔) | [四面图](pictures/192.jpg) |
 | 195 | [砂砂](05-seaside-town.md#195-砂砂) | [四面图](pictures/195.jpg) |
 | 196 | [冬藏](02-snow-village.md#196-冬藏) | [四面图](pictures/196.jpg) |
 | 199 | [银砂](02-snow-village.md#199-银砂) | [四面图](pictures/199.jpg) |
 | 201 | [滑滑](02-snow-village.md#201-滑滑) | [四面图](pictures/201.jpg) |
+| 203 | [半回](09-old-town.md#203-半回) | [四面图](pictures/203.jpg) |
 | 204 | [阿湛](09-old-town.md#204-阿湛) | [四面图](pictures/204.jpg) |
 | 205 | [纸鸢](09-old-town.md#205-纸鸢) | [四面图](pictures/205.jpg) |
 | 206 | [皮皮](09-old-town.md#206-皮皮) | [四面图](pictures/206.jpg) |
@@ -201,6 +208,7 @@
 | 235 | [千叶](10-elf-forest.md#235-千叶) | [四面图](pictures/235.jpg) |
 | 236 | [藤桥](10-elf-forest.md#236-藤桥) | [四面图](pictures/236.jpg) |
 | 237 | [珠露](10-elf-forest.md#237-珠露) | [四面图](pictures/237.jpg) |
+| 239 | [雀舌](10-elf-forest.md#239-雀舌) | [四面图](pictures/239.jpg) |
 | 240 | [弓弓](10-elf-forest.md#240-弓弓) | [四面图](pictures/240.jpg) |
 | 246 | [麻花](21-small-villages-1.md#246-麻花) | [四面图](pictures/246.jpg) |
 | 247 | [麦垄](21-small-villages-1.md#247-麦垄) | [四面图](pictures/247.jpg) |
@@ -219,6 +227,8 @@
 | 262 | [晚灯](05-seaside-town.md#262-晚灯) | [四面图](pictures/262.jpg) |
 | 266 | [眠川](22-hidden-valley-1.md#266-眠川) | [四面图](pictures/266.jpg) |
 | 267 | [绕绕](22-hidden-valley-1.md#267-绕绕) | [四面图](pictures/267.jpg) |
+| 268 | [雾绡](22-hidden-valley-1.md#268-雾绡) | [四面图](pictures/268.jpg) |
+| 275 | [收声](22-hidden-valley-1.md#275-收声) | [四面图](pictures/275.jpg) |
 | 278 | [剪风](22-hidden-valley-1.md#278-剪风) | [四面图](pictures/278.jpg) |
 | 281 | [算无](22-hidden-valley-2.md#281-算无) | [四面图](pictures/281.jpg) |
 | 309 | [愿愿](22-hidden-valley-3.md#309-愿愿) | [四面图](pictures/309.jpg) |
