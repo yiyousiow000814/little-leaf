@@ -104,6 +104,7 @@
 | 86 | [沙枣](08-desert-oasis.md#86-沙枣) | [四面图](pictures/86.jpg) |
 | 87 | [铜壶](09-old-town.md#87-铜壶) | [四面图](pictures/87.jpg) |
 | 88 | [夜蕨](10-elf-forest.md#88-夜蕨) | [四面图](pictures/88.jpg) |
+| 89 | [风铃](04-cloud-city.md#89-风铃) | [四面图](pictures/89.jpg) |
 | 90 | [海螺](05-seaside-town.md#90-海螺) | [四面图](pictures/90.jpg) |
 | 91 | [阿笔](11-wanderers.md#91-阿笔) | [四面图](pictures/91.jpg) |
 | 92 | [千里](11-wanderers.md#92-千里) | [四面图](pictures/92.jpg) |
