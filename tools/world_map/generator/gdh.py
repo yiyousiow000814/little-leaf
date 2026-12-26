@@ -173,5 +173,6 @@ open(O+'高度和分层说明.md','w').write(f"""# 高度和分层说明
 
 结果在 `高度检查结果.json`，地图的「高度」模式里也看得到。已经修好的和还要留意的分开列。符合上面这些规则的坡地房子、台阶路，还有路边没有房子的天然山崖，都算正常，不列进去。
 """)
+import coast3d_site;coast3d_site.run()
 # the map and the files must say the same
 _a=np.asarray(Image.open('site/height.png')).astype(int);_ph=(_a[...,0]*256+_a[...,1])/20-_a[...,2]/2;_g=np.asarray(Image.open(O+'高度图_16位.png')).astype(float)/50-200;_d=np.abs(_ph[:_g.shape[0]//2,:_g.shape[1]//2]-_g[::2,::2][:_ph.shape[0],:_ph.shape[1]]) ;print('map against file: median',np.median(_d),'p99',np.percentile(_d,99),'max',_d.max(),'roads',_nr,'steepest highway or main',_mx)
