@@ -313,6 +313,7 @@ for l in lines:
 if _ng:
     _d9,_i9=ndi.distance_transform_edt(_tz>9e3,return_indices=True);_t9=_tz[_i9[0],_i9[1]]+np.maximum(0,_d9*C-5)*.62+.3;G=np.where(sea|_keep|(_d9*C>70),G,np.minimum(G,_t9)).astype(np.float32)
 print('small gorges cut by brooks',_ng)
+import redrock;_g0=G;G=redrock.lay(G).astype(np.float32);_d0=np.abs(G-_g0);print('红岩峡谷 exact heights: cells moved over 0.3 m',int((_d0>.3).sum()),'most',round(float(_d0.max()),2))      # changes agreed with the 3D world (redrock.py)
 # ---------------------------------------------------------------- checks on the finished ground
 Gz=np.where(sea,0,G);nv_=0
 for i,r in enumerate(RS):

@@ -10,8 +10,8 @@ def _cb(g,q,d):
     try: return g.intersection(b).buffer(0)
     except Exception: return shapely.make_valid(g).buffer(0).intersection(b)
 _lc=lambda T,L,q,d,b=0:[_cb(L[int(j)],q,d+2).buffer(b,join_style=2) for j in T.query(q,'dwithin',distance=d)]
-_YO=('park','quay','pkwalk','walk','parking','asphalt','field','pen','pond','water','pool')
-_isy=lambda a:(a['k'] in('garden','court','jgarden','court_d','lawn') or a.get('yd')) and a['k'] not in _YO and a['k'][:2]!='dv' and a['g'].geom_type=='Polygon'
+_SV={'court_d','sandlot','snowlot','yard','asphalt','plaza','parking'};_YO=('park','quay','pkwalk','walk','parking','asphalt','field','pen','pond','water','pool')
+_isy=lambda a:(a['k'] in('garden','court','jgarden','lawn') or a.get('yd')) and a['k'] not in _YO and a['k'] not in _SV and a['k'][:2]!='dv' and a['g'].geom_type=='Polygon'
 _live=pickle.load(open('/tmp/bt/w262.pkl','rb'));_ow={l['l'].wkb for l in _live['lines'] if l['k'] in WK_};_ob=[b['g'] for b in _live['blds']];_nk={b['g'].wkb for b in BL}
 _ch=[g for g in _ob if g.wkb not in _nk and g.area>30];_cT=shapely.STRtree(_ch);_oa={a['g'].wkb for a in _live['areas']}
 _wat=[shape(f['geometry']).buffer(0) for f in json.load(open('/tmp/h/gamedata/水面.geojson'))['features'] if 'Polygon' in f['geometry']['type']]+[a['g'] for a in AR if a['k'] in('water','pond') and a['g'].area<200 and a['g'].area>.5];_wat=[shapely.make_valid(g) for g in _wat];_wT=shapely.STRtree(_wat)
@@ -20,14 +20,26 @@ _dv=[a['g'] for a in AR if a['k'].startswith('dv') or a['k'] in('pkwalk','walk',
 YK=[n for n,a in enumerate(AR) if _isy(a) and 12<a['g'].area<1500 and (a['g'].wkb not in _oa or len(_cT.query(a['g'],'dwithin',distance=.8)))]
 def _open(u,r): 
     p=_pp(shapely.intersection(u.buffer(-r,join_style=2).buffer(r,join_style=2).buffer(0),shapely.make_valid(u),grid_size=.01),.5);return max(p,key=lambda t:t.area) if p else None
-_yg=[]
+_yg=[];_ho={}
 for n in YK:   # the yard: dry, without narrow arms, without tiny steps
-    g=AR[n]['g'].buffer(0);w=[_wat[int(j)] for j in _wT.query(g,'dwithin',distance=.8) if _wat[int(j)].area>=200]
+    g=AR[n]['g'].buffer(0)
+    if g.geom_type=='Polygon' and g.interiors:      # the hole under a pond is no edge of the yard: closed here, cut again at the end
+        _ho[n]=[Polygon(q) for q in g.interiors if Polygon(q).area<140 and len(_wT.query(Polygon(q),'intersects'))];g=g if not _ho[n] else unary_union([g]+[q.buffer(.02) for q in _ho[n]]).buffer(0)
+    w=[_wat[int(j)] for j in _wT.query(g,'dwithin',distance=.8) if _wat[int(j)].area>=200]
     if w: g=g.difference(unary_union([_cb(z,g,5).buffer(.8) for z in w]));wc['yard out of the water']+=1
     if g.geom_type!='Polygon': g=max(_pp(g) or [Polygon()],key=lambda t:t.area)
     o=_open(g,1.15) if g.area>3 else None
     if o is None or o.area<8: AR[n]['g']=Polygon([(0,0),(.01,0),(0,.01)]);wc['yard gone']+=1;_yg.append(None);continue
     if o.area<g.area-.6: wc['arm off']+=1
+    w2=_open(o,2.1)      # a small box on a thin neck goes, a slit closes
+    if w2 is not None and 0<o.area-w2.area<45 and w2.area>.6*o.area:
+        for q in _pp(o.difference(w2.buffer(.05)),9):
+            if q.buffer(-1.6).area>1: o=_open(o.difference(q.buffer(.3,join_style=2)),1.15) or o;wc['box off']+=1
+    q=o.buffer(1.1,join_style=2).buffer(-1.1,join_style=2).difference(o)
+    if q.area>.8:
+        q=q.difference(unary_union(_lc(_bT,_bg,o,2,.02)+_lc(_sT,_sf,o,2,.05)+_lc(_dT,_dv,o,2,.05)));u=_pp(unary_union([o,q.buffer(.03)]).buffer(.14,join_style=2).buffer(-.14,join_style=2).difference(unary_union(_lc(_bT,_bg,o,2,0))),5);u=max(u,key=lambda t:t.area) if u else o
+        if u.area>o.area+.5: o=Polygon(u.exterior) if u.interiors and Polygon(u.exterior).area<u.area+4 else u;wc['slit closed']+=1
+    if o.area<60 and not len(_bT.query(o,'dwithin',distance=1.2)): AR[n]['g']=Polygon([(0,0),(.01,0),(0,.01)]);wc['yard of no house gone']+=1;_yg.append(None);continue
     s=o.simplify(.25);AR[n]['g']=s if s.is_valid and s.geom_type=='Polygon' else o;_yg.append(AR[n]['g'])
 # a yard reaches its house: the gap left by the smaller house belongs to it
 _alk=[n for n,a in enumerate(AR) if a['k'] not in('meadow','grass','forest','wood','urban','suburb') and a['g'].area<20000 and a['g'].area>.5];_alT=shapely.STRtree([AR[n]['g'] for n in _alk])
@@ -81,7 +93,8 @@ def _cell(g):
 for j,(n,g) in sorted(enumerate(Y),key=lambda q:-q[1][1].area):
     if sum(had.get(j,Counter()).values())<3: continue
     k=had[j].most_common(1)[0][0];I=g.buffer(-.3,join_style=2)
-    if I.geom_type!='Polygon' or I.is_empty: continue
+    if I.is_empty: continue
+    if I.geom_type!='Polygon': I=max(_pp(I),key=lambda t:t.area)
     R=I.exterior;ob=_lc(_bT,_bg,g,1.4,.75)+_lc(_sT,_sf,g,.6,.25)+_lc(_dT,_dv,g,.6,.3)+_lc(_wT,_wat,g,.6,.6)
     nb=[K[int(i)] for i in KT.query(g,'dwithin',distance=1.4)]+list({id(z):z for c in _cell(g) for z in done.get(c,[]) if z.distance(g)<1.6}.values())
     M=R.difference(unary_union(ob+[z.buffer(1.5,cap_style=2) for z in nb]))
@@ -113,6 +126,10 @@ for a in AR:
         p=_pp(shapely.make_valid(a['g']).difference(unary_union(js).buffer(.9)),.2);p=max(p,key=lambda q:q.area).buffer(-.5).buffer(.5) if p else None
         if p is not None and p.geom_type=='Polygon' and p.area>4: a['g']=p.simplify(.05);wc['pond inside']+=1
         else: a['g']=Polygon([(0,0),(.01,0),(0,.01)]);wc['pond gone']+=1
+for n,hs_ in _ho.items():
+    if hs_:
+        u=AR[n]['g'].difference(unary_union(hs_))
+        if u.geom_type=='Polygon' and u.area>8: AR[n]['g']=u;wc['pond hole kept']+=1
 # the path of the leaning pillar reaches the steps
 _e=LineString([(8231.6,6601.4),(8232.4,6604.6)]).buffer(1.15,cap_style=2);_j=min(range(len(S['f'])),key=lambda j:S['f'][j].distance(Point(8232.2,6599.8)));S['f'][_j]=unary_union([S['f'][_j],_e,Point(8231.6,6601.4).buffer(1.15)]).buffer(.4).buffer(-.8).buffer(.4)
 for r in RD:

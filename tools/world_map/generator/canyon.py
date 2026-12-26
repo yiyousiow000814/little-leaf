@@ -22,7 +22,7 @@ P=curve([c[:2] for c in C]);cl=LineString(P);sk=np.array([cl.project(Point(c[:2]
 ss=np.arange(0,cl.length,1.);pts=np.array([cl.interpolate(s).coords[0] for s in ss]);hw=np.interp(ss,sk,[c[2] for c in C]);fz=np.interp(ss,sk,[c[3] for c in C]);hw=ndi.gaussian_filter1d(hw,12);fz=ndi.gaussian_filter1d(fz,9)
 idx=np.full((H_,W_),-1,np.int32);ix=(pts[:,0]-X0).astype(int);iy=(pts[:,1]-Y0).astype(int);idx[iy,ix]=np.arange(len(ss));D,(jy,jx)=ndi.distance_transform_edt(idx<0,return_indices=True);S=idx[jy,jx];HW=ndi.gaussian_filter(hw[S].astype(np.float32),6);FZ=ndi.gaussian_filter(fz[S].astype(np.float32),8)
 yy,xx=np.mgrid[Y0:Y1,X0:X1].astype(np.float32)
-base=np.load('/tmp/x/h0b.npy').astype(np.float32);bz=ndi.map_coordinates(base,[(yy-6000)/6-.5,(xx-13800)/6-.5],order=1);bz=ndi.gaussian_filter(bz,3)
+base=np.load(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'canyon_base.npy')).astype(np.float32);bz=ndi.map_coordinates(base,[(yy-6000)/6-.5,(xx-13800)/6-.5],order=1);bz=ndi.gaussian_filter(bz,3)
 q=D/HW+noise(90,1)*np.clip((HW-24)/70,.10,.36)+noise(26,2)*np.clip(9/HW,.05,.22);inside=q<1
 lb,n=ndi.label(inside);inside=lb==lb[iy[len(iy)//2],ix[len(ix)//2]];inside=ndi.binary_fill_holes(inside)
 g=ndi.gaussian_filter(inside.astype(np.float32),1.6);inside=g>.5
@@ -55,6 +55,15 @@ f=ndi.gaussian_filter(f,.6);depth=np.clip(bz-FZ,2,None);fade=np.clip((bz-FZ)/14,
 z=np.where(inside,FZ+depth*f,bz)
 # the 6 m grid of the world
 gx=np.arange(X0//6+1,X1//6-1);gy=np.arange(Y0//6+1,Y1//6-1);k=ndi.uniform_filter(z,5);k2=ndi.uniform_filter(inside.astype(np.float32),5);cx=(gx*6+3-X0);cy=(gy*6+3-Y0);ZG=k[np.ix_(cy,cx)];MG=k2[np.ix_(cy,cx)]>.02
+# the changes made for the 3D world: exact on the 6 m grid, smoothed in between for the drawing
+import redrock
+_cx,_cy,_b,_a=redrock.heights();_n=ZG.shape;_dg=np.zeros((H_//6+3,W_//6+3),np.float32);_dg[_cy-Y0//6+1,_cx-X0//6+1]=_a-_b
+_kp={(int(q[0]),int(q[1])) for q in np.loadtxt(os.path.join(os.path.dirname(os.path.abspath(redrock.__file__)),'redrock_keep.csv'),delimiter=',',skiprows=1,ndmin=2)};_ok=(_cx>=gx[0])&(_cx<=gx[-1])&(_cy>=gy[0])&(_cy<=gy[-1])&np.array([(a,b) not in _kp for a,b in zip(_cx,_cy)]);print('3D changes',len(_cx),'outside the canyon grid',int((~_ok).sum()))
+ZG[_cy[_ok]-gy[0],_cx[_ok]-gx[0]]=_a[_ok];MG[_cy[_ok]-gy[0],_cx[_ok]-gx[0]]=True
+DZ=ndi.gaussian_filter(ndi.map_coordinates(_dg,[(yy-Y0-2.5)/6+1,(xx-X0-2.5)/6+1],order=1),1.6);z=z+DZ
+# the side gullies are dents in the slope: the relief of the ground shows them, only the edge of the gorge is a cliff
+inside=ndi.gaussian_filter(inside.astype(np.float32),1.2)>.5;_up=np.clip((DZ-5)/12,0,1);_rn=_up*(3.4*noise(22,23)+1.6*noise(7,24));f=np.where(inside,np.clip((z+_rn*np.clip(ndi.gaussian_gradient_magnitude(z,2)/1.2,.15,1.6)*2.2-FZ)/depth,0,1),1).astype(np.float32);din=ndi.distance_transform_edt(inside)
+tops.append((0,0,ndi.binary_opening(inside&(DZ>14)&(f>.86),iterations=3)))
 def polys(m,lv=.5,sig=.7,tol=.22,amin=5):
     a=np.pad(ndi.gaussian_filter(m.astype(np.float32),sig) if m.dtype==bool else m,1,constant_values=0);R=[]
     for c in find_contours(a,lv):
@@ -96,18 +105,43 @@ for r_ in [g for p in rim.geoms for g in [p.exterior,*p.interiors]]:
         p=r_.interpolate(s);L=R.choice([2.6,3.4,4.2,7,9.5]);c=crack(p.x,p.y,L)
         if len(c)>2 and depth[min(H_-1,max(0,int(p.y-Y0))),min(W_-1,max(0,int(p.x-X0)))]>16: cr.append((c,R.random()))
         s+=R.uniform(1.6,6.5)
+# cracks down the walls of the new ridges
+_gy,_gx=np.gradient(ndi.gaussian_filter(z,1.5));_sy,_sx=gyf,gxf;gyf,gxf=-_gy,-_gx
+for p in polys(inside&(DZ>12)&(f>.8),sig=1.2,tol=.3,amin=60).geoms:
+    s=0
+    while s<p.exterior.length:
+        q=p.exterior.interpolate(s);a,b=int(q.y-Y0),int(q.x-X0)
+        if 0<=a<H_ and 0<=b<W_ and math.hypot(gxf[a,b],gyf[a,b])>.9:
+            c=crack(q.x,q.y,R.choice([2.6,3.4,5,8]))
+            if len(c)>2: cr.append((c,R.random()))
+        s+=R.uniform(1.8,6)
+gyf,gxf=_sy,_sx
 # grass on the rim and on the ledges, in patches; the valley floor has a green strip along the wash
-dout=ndi.distance_transform_edt(~inside);gn=noise(34,11);far=np.clip(1-np.abs(xx-15080)/900,0,1)
-grass=polys((~inside)&(depth>18)&(dout<7+22*np.clip(gn+.25,0,1)*far)&(gn>-.38),sig=2,tol=.5,amin=25)
+dout=ndi.distance_transform_edt(~inside);gn=noise(34,11);gf=noise(9,12)
+_crk=np.ones((H_,W_),bool);_c=redrock.creek()
+for u,v in _c[:,:2]:
+    if 0<=int(v-Y0)<H_ and 0<=int(u-X0)<W_: _crk[int(v-Y0),int(u-X0)]=False
+dc=ndi.distance_transform_edt(_crk)
+# bare sandstone round the rim and in the side gullies, running out into the sand
+_hd=np.clip((depth-6)/30,0,1)
+grass=polys((~inside)&((dout<_hd*(5+36*np.clip(gn+.42+.35*gf,0,1)))|((DZ<-3.5)&(gn+.5*gf>-.3))),sig=1.6,tol=.4,amin=25)
+rock2=polys((~inside)&(dout<_hd*(2.5+13*np.clip(gn+.5+.5*gf,0,1))),sig=1.2,tol=.35,amin=12)
 ledge=polys(inside&(f>.525)&(f<.60)&(led>.55)&(gn>-.1),sig=.8,tol=.3,amin=6)
-topg=polys(np.any([t[2] for t in tops],axis=0)&(n3>-.45),sig=1,tol=.3,amin=8)
+# flat tops: the columns and the backs of the ridges are the same bare, light sandstone
+_sl=ndi.gaussian_gradient_magnitude(z,2.0);_flat=inside&(f>.40)&(_sl<.62)&(depth>14)&(din>3);_flat=ndi.binary_opening(_flat,iterations=3);_tp=ndi.binary_closing(_flat|np.any([t[2] for t in tops],axis=0),iterations=3)&inside
+topg=polys(_tp,sig=1.4,tol=.3,amin=40);_big=ndi.binary_erosion(_tp,iterations=7);topo=polys(_big&(noise(30,31)+.4*gf>-.12),sig=2.2,tol=.5,amin=60)
+_py,_px=np.nonzero(_tp&ndi.binary_erosion(_tp,iterations=2));_R=random.Random(9)
+for _ in range(len(_py)//2500):
+    _i=_R.randrange(len(_py));x,y=_px[_i]+X0+_R.random(),_py[_i]+Y0+_R.random();_t=_R.choice((.5,.5,2.0))+_R.uniform(-.3,.3);c=[(x,y)]
+    for _k in range(_R.randint(3,9)): _t+=_R.uniform(-.28,.28);x+=1.1*math.cos(_t);y+=1.1*math.sin(_t);c.append((x,y))
+    if all(0<=int(v-Y0)<H_ and 0<=int(u-X0)<W_ and _tp[int(v-Y0),int(u-X0)] for u,v in c): cr.append((c,_R.random()*.6))
 wash=[];
 fl=ndi.binary_opening(inside&(f<.03),iterations=1)
 W1=curve([(15332,6704),(15250,6766),(15165,6783),(15090,6742),(15010,6696),(14945,6655),(14905,6612),(14850,6535),(14770,6530),(14735,6535),(14680,6550),(14650,6562),(14565,6556),(14530,6535),(14470,6555),(14400,6574),(14310,6596),(14200,6632),(14090,6664),(14020,6672),(13985,6677)]);wl_=LineString(W1);w_=lambda a:unary_union([wl_.interpolate(s).buffer(a*(1+.32*math.sin(s/37)+.2*math.sin(s/13+1))*(1+.9*(lambda t:t*t*(3-2*t))(min(1,max(0,(s-wl_.length+75)/60))))) for s in np.arange(0,wl_.length,3.)]).buffer(2).buffer(-2)
-bed=w_(7.5);ledge=ledge.difference(bed.buffer(3.5)) if hasattr(ledge,'difference') else ledge;ledge=__import__('shapely').MultiPolygon([u for u in getattr(ledge,'geoms',[ledge]) if u.geom_type=='Polygon' and u.area>6 and u.distance(Point(14095,6662))>25]);stream=LineString([(p.x+2.2*math.sin(s/17),p.y+2.2*math.sin(s/11+2)) for s,p in((s,wl_.interpolate(s)) for s in np.arange(0,wl_.length-150,5))])
-meadow=polys(inside&(f<.05)&(gn>-.25)&(HW>40),sig=2.5,tol=.6,amin=60)
-pickle.dump(dict(box=(X0,Y0,X1,Y1),gx=gx,gy=gy,z=ZG,m=MG,layers=layers,lv=LV,shadow=shp,dshadow=dshp,cracks=cr,grass=grass,ledge=ledge,topg=topg,bed=bed,stream=stream,meadow=meadow,cl=cl,buttes=B),open('/tmp/h/cany.pkl','wb'))
-np.savez_compressed('/tmp/x/cany_z.npz',z=z.astype(np.float32),inside=inside,f=f.astype(np.float32),fz=FZ)
+bed=w_(7.5);ledge=ledge.difference(bed.buffer(3.5)) if hasattr(ledge,'difference') else ledge;ledge=__import__('shapely').MultiPolygon([u for u in getattr(ledge,'geoms',[ledge]) if u.geom_type=='Polygon' and u.area>6 and u.distance(Point(14095,6662))>25]);stream=LineString(redrock.creek()[::4,:2]).simplify(.15)
+_wd=np.clip((HW-26)/60,.25,1);meadow=polys(inside&(f<.055)&(dc<_wd*(26+62*np.clip(gn+.45+.25*gf,0,1))),sig=2.5,tol=.6,amin=60);mead2=polys(inside&(f<.05)&(dc<_wd*(9+34*np.clip(gn+.35+.5*gf,0,1))),sig=1.8,tol=.5,amin=40)
+pickle.dump(dict(box=(X0,Y0,X1,Y1),gx=gx,gy=gy,z=ZG,m=MG,layers=layers,lv=LV,shadow=shp,dshadow=dshp,cracks=cr,grass=grass,ledge=ledge,topg=topg,topo=topo,rock2=rock2,mead2=mead2,bed=bed,stream=stream,meadow=meadow,cl=cl,buttes=B),open('/tmp/h/cany.pkl','wb'))
+np.savez_compressed('/tmp/rr/z_new.npz',z=z.astype(np.float32),inside=inside,f=f.astype(np.float32),fz=FZ)
 print('layers',[(len(g.geoms),round(g.area)) for g in layers],'cracks',len(cr),'depth at bridge',round(float(bz[6810-Y0,15160-X0]-FZ[6783-Y0,15160-X0])),round(float(depth[inside].max())))
 i=lambda x,y:round(float(z[y-Y0,x-X0]))
 print('rim/floor',[(x,i(x,6400),min(int(z[yy_,x-X0]) for yy_ in range(H_))) for x in range(14000,15500,100)])

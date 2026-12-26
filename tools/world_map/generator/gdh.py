@@ -5,6 +5,7 @@ from coastfix import coastfix as _cfx
 from shapely.geometry import shape as _shp9
 _L9=[_shp9(q['geometry']).buffer(0) for q in json.load(open(O+'海岸线.geojson'))['features']]
 _wl=np.where(_wl>-900,_wl,np.nan);_hf,_sea,_wet=_cfx(_hf,np.load('land.npz')['sd'],_L9,_wl,np.ones(_hf.shape,bool),rim=1e9,small=0);_wl=np.where(_sea,0,np.where(np.isfinite(_wl)&(_wl==0)&~_wet,np.nan,_wl));np.save('hf_coast.npy',_hf)
+import coast3d;_hf,_wl=coast3d.lay(_hf,_wl)
 _L=json.load(open('levels.json'));_P=json.load(open('problems.json'))
 from PIL import Image
 Image.fromarray(np.clip(np.round((_hf+200)*50),0,65535).astype(np.uint16)).save(O+'高度图_16位.png')
@@ -47,6 +48,8 @@ open(O+'高度和分层说明.md','w').write(f"""# 高度和分层说明
 - `高度图_16位.png`：{_hf.shape[1]} × {_hf.shape[0]} 格，一格 6 米。格子 (列, 行) 的中心在 x = 列 × 6 + 3，y = 行 × 6 + 3。
 - 高度（米）= 像素值 ÷ 50 − 200。精度 0.02 米。海里全部是负数，就是海底，从岸边往外慢慢变深；陆地除了河口和湖底都高过 0。沙滩和港口缓缓下到水边，悬崖保持陡直。现在最低 {_hf.min():.0f} 米，最高 {_hf.max():.0f} 米。
 - `水面高度图_16位.png`：换算一样。像素值 0 表示这里没有水面。水深 = 水面高度 − 高度图。
+- 红岩峡谷的山体、支沟和溪流在 2026-12-27 按 3D 工程的 RedRock-Sync 同步包改过，6,226 个点里有 6,223 个和同步包一样；(15255, 6795)、(15237, 6801)、(15243, 6801) 三点在一间房子的平台上，用地图的 199.2 米。地图和 3D 工程谁改了地形、坐标、高度或布局，都要告诉另一边。
+- 全图海岸在 2026-12-27 按 3D 工程的 Coast-Sync 同步包改过：高度图 167,096 个点、水面图 1 个点，和同步包全部一样，不要再改第二次。
 - 两格之间按直线内插。路、铁路、房子不要从高度图读，用下面各自的文件，它们更准。
 
 ## 换成游戏里的单位
