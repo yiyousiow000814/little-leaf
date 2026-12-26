@@ -19,3 +19,4 @@ cd /tmp/bt; python3 -W ignore hall.py w157.pkl w158.pkl - list158.py; python3 -W
 cd /tmp/bt; python3 -W ignore hall.py w163.pkl w165.pkl - list164.py list165.py; python3 -W ignore hall.py w165.pkl w166.pkl - list166.py
 cd /tmp/bt; python3 -W ignore hall.py w166.pkl w168.pkl - list167.py list168.py; python3 -W ignore hall.py w168.pkl w170.pkl - list169.py list170.py
 cd /tmp/bt; python3 -W ignore hall.py w170.pkl w171.pkl - list171.py; python3 -W ignore hall.py w171.pkl w174.pkl - list172.py list173.py list174.py
+cd /tmp/bt; python3 -W ignore hall.py w174.pkl w175.pkl - list175.py; python3 -W ignore hall.py w175.pkl w177.pkl - list176.py list177.py; python3 homefix.py

@@ -58,3 +58,10 @@ for r in RD:
                 del c[i];ch=True;break
     if len(c)<c0: r['l']=LineString(c);_n+=1
 print('lines doubling back',_n,'kept',len(_kp),_kp[:40])
+_h=S['w']+[g for v in S['m'].values() for g in v];_T=STRtree(_h);_g=[]
+for a in AR:
+    if a['k'][:2]!='dv' or a['g'].area<14: continue
+    s=sum(_h[int(i)].intersection(a['g']).area for i in _T.query(a['g'],predicate='intersects'))
+    if s>.55*a['g'].area: _g.append(a)
+_i={id(a) for a in _g};AR[:]=[a for a in AR if id(a) not in _i];_z=unary_union([a['g'] for a in _g]).buffer(.3);PT[:]=[p for p in PT if not(p[0][:3]=='car' and _z.contains(Point(p[1:3])))]
+print('drives under the street',len(_g),[(round(a['g'].centroid.x),round(a['g'].centroid.y),round(a['g'].area)) for a in _g][:30])

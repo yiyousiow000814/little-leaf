@@ -17,7 +17,7 @@ def _wig():
                 i=T.query(u,predicate='dwithin',distance=1.2)
                 if len(i): out.append((k,u.centroid.x,u.centroid.y,u.length))
     return out
-HB=STRtree([b['g'] for b in BL]);HG=[b['g'] for b in BL];n=0;sk=0
+HB=STRtree([b['g'] for b in BL]);HG=[b['g'] for b in BL];n=0;sk=0;UND=[]
 for rnd_ in range(1):
     P=_wig();print('found',len(P));seen=[]
     for k,x,y,ln in P:
@@ -42,13 +42,16 @@ for rnd_ in range(1):
         if wi:
             E_=D.buffer(1.5);op=nw.buffer(-.85).buffer(.9);scr=[q for q in _pp(nw.intersection(E_).difference(op),.05)];sc=unary_union([q for q in scr if q.distance(nm)<.1 and q.distance(op)<.3 or q.distance(nm)<.1]);nw=nw.difference(unary_union(scr)).buffer(0) if scr else nw
             nm=unary_union([nm,sc.buffer(.06).difference(nw)]).buffer(.05).buffer(-.05);nm=unary_union([nm.difference(E_),nm.buffer(.8).buffer(-.8).intersection(E_).difference(nw)]).buffer(.02).buffer(-.02)
+        if wi:                                             # never eat a pavement: undo when it loses ground or falls in two
+            D2=D.buffer(2.5);ls_=W0.intersection(D2).difference(nw.buffer(.02));gr_=sum(q.area for q in _pp(ls_.buffer(-.3).buffer(.3),.05));cu=lambda g:len(_pp(g.buffer(.03),.3))
+            if ls_.area>1.8 or gr_>1.0 or cu(nw)>cu(W0) or cu(nw.intersection(D2))>cu(W0.intersection(D2)): sk+=1;UND.append((round(x),round(y)));continue
         ids={id(g) for g in mi+wi};S['m'][m][:]=[g for g in S['m'][m] if id(g) not in ids]+_pp(nm,.5);S['w'][:]=[g for g in S['w'] if id(g) not in ids]+_pp(nw,.5)
         ed=[g for g in S['ed'] if g.intersects(D)]
         if ed:
             keep=[u for g in ed for u in _ls(g.difference(D))];b=nm.boundary.intersection(D);b=b.intersection(unary_union([g.intersection(D) for g in ed]).buffer(1.3));b=linemerge(b) if b.geom_type=='MultiLineString' else b
             es={id(g) for g in ed};S['ed'][:]=[g for g in S['ed'] if id(g) not in es]+keep+_ls(b)
         n+=1
-print('smoothed',n,'left',sk,'now',len(_wig()))
+print('undone',len(UND));print('smoothed',n,'left',sk,'now',len(_wig()))
 _q=json.load(open('/tmp/bt/wigp.json'))[28];q=Point(_q[0]+1.1,_q[1]-1.4).buffer(2.3)
 _m=min(((g.distance(q.centroid),m) for m,v in S['m'].items() for g in v))[1];mi=[g for g in S['m'][_m] if g.distance(q)<.5];wi=[g for g in S['w'] if g.intersects(q)]
 ins=unary_union([g.intersection(q) for g in wi]);u=unary_union(mi+[ins]);out_=Point(_q[0],_q[1]+20);print('hook',ins.area)
