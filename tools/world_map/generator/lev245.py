@@ -7,7 +7,7 @@ for t in L[K]:
         if math.dist((t['x'],t['y']),(x,y))<4:
             a=(t['方式'],t['路面高'],t['净空']);g=t['地面高'];z=t['轨面高']
             if m=='flat': t.update(方式='平交道，只有铃和告示牌',净空=None,路面高=z)
-            if m=='over': t.update(方式='人行桥在上，铁轨在下',净空=round(max(g,z+5.6)-z-.6,1),路面高=round(max(g,z+5.6),1))
+            if m=='over': t.update(方式='人行桥在上，铁轨在下',净空=round(max(g,z+6.6)-z-.6,1),路面高=round(max(g,z+6.6),1))
             if m=='under': t.update(方式='铁轨在上，路从下面过',净空=round(max(z-g,2.6)-.9,1),路面高=round(min(g,z-2.6),1))
             if m=='tn': t.update(方式='铁路隧道在下',净空=None,路面高=g)
             print(t.get('公路'),x,y,'rail',z,'ground',g,a,'->',t['方式'],t['路面高']);n+=1

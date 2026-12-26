@@ -19,7 +19,7 @@ const World = (() => {
     W.rails = J.rails.map(r => { const p = dec(r.p, 10); return { ...r, p, b: bbox(p), br: (r.br || []).map(a => dec(a, 10)), tn: (r.tn || []).map(a => dec(a, 10)), bk: (r.bk || []).map(a => dec(a, 10)), cu: (r.cu || []).map(a => dec(a, 10)), sh: (r.sh || []).map(a => dec(a, 10)) }; }); W.tu = (J.tu || []).map(t => { const p = t.p.map(v => v / 50), q = t.q.map(v => v / 50); return { ...t, p, q, b: bbox(p.concat(q)) }; });
     W.areas = J.areas.map(a => { const ps = polys(a.g); let b = null; for (const q of ps) b = b ? [Math.min(b[0], q.b[0]), Math.min(b[1], q.b[1]), Math.max(b[2], q.b[2]), Math.max(b[3], q.b[3])] : q.b.slice(); return { ...a, ps, b: b || [0, 0, 0, 0] }; });
     W.lines = J.lines.map(l => { const p = dec(l.p, 10); return { ...l, p, b: bbox(p).map((v, i) => v + (i < 2 ? -12 : 12)) }; });
-    W.nav = J.nav || []; W.sea = (J.sea || []).map(s => { const p = dec(s.p, 10); return { ...s, p, b: bbox(p) }; }); W.cont = J.cont.map(c => { const p = dec(c.slice(1), 1); return { z: c[0], p, b: bbox(p) }; });
+    W.nav = J.nav || []; W.cliff = (J.cliff || []).map(p => ({ p, b: bbox(p) })); W.sea = (J.sea || []).map(s => { const p = dec(s.p, 10); return { ...s, p, b: bbox(p) }; }); W.cont = J.cont.map(c => { const p = dec(c.slice(1), 1); return { z: c[0], p, b: bbox(p) }; });
     W.blds = J.blds.map((d, id) => {
       const f = d[0], parts = []; let b = [1e9, 1e9, -1e9, -1e9];
       for (let i = 0; i < f.length; i += 7) { const p = { x: f[i] / 10, y: f[i + 1] / 10, w: f[i + 2] / 10, d: f[i + 3] / 10, a: f[i + 4] / 1000, roof: J.roofs[f[i + 5]], col: J.cols[f[i + 6]] }; parts.push(p); const r = Math.hypot(p.w, p.d) / 2; b = [Math.min(b[0], p.x - r), Math.min(b[1], p.y - r), Math.max(b[2], p.x + r), Math.max(b[3], p.y + r)]; }
@@ -37,9 +37,9 @@ const World = (() => {
       const near = (r, x, y) => { let m = 1e9; for (let i = 0; i < r.p.length - 2; i += 2) { const ax = r.p[i], ay = r.p[i + 1], dx = r.p[i + 2] - ax, dy = r.p[i + 3] - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))); m = Math.min(m, Math.hypot(ax + dx * t - x, ay + dy * t - y)); } return m; };
       const YK = new Set(['yard', 'court', 'court_d', 'sandlot', 'snowlot', 'gravelc']); W.yj = []; for (const r of F) for (const e of [0, 1]) {
         const n = r.p.length / 2, at = i => e ? [r.p[(n - 1 - i) * 2], r.p[(n - 1 - i) * 2 + 1]] : [r.p[i * 2], r.p[i * 2 + 1]], [x, y] = at(0), a = iy.query(x, y, x, y).filter(a => inp(a, x, y)).sort((p, q) => (YK.has(p.k) ? 1 : 0) - (YK.has(q.k) ? 1 : 0) || Y.indexOf(p) - Y.indexOf(q)).pop(); if (!a) continue;
-        if (iF.query(x - 2, y - 2, x + 2, y + 2).some(o => o !== r && near(o, x, y) < 1.2)) continue;
+        if (a.k !== 'gravelc' && iF.query(x - 2, y - 2, x + 2, y + 2).some(o => o !== r && near(o, x, y) < 1.2)) continue;
         const l = [x, y]; let s = 0, out = null; for (let i = 0; i < n - 1 && !out && s < 9; i++) { const A = at(i), B = at(i + 1), L = Math.hypot(B[0] - A[0], B[1] - A[1]); for (let u = .2; u < L + .2; u += .2) { const v = Math.min(1, u / L), X = A[0] + (B[0] - A[0]) * v, Y1 = A[1] + (B[1] - A[1]) * v; l.push(X, Y1); if (!inp(a, X, Y1)) { out = [X, Y1]; s += u; break; } if (s + u > 9) { out = [X, Y1]; s += u; break; } } if (!out) s += L; }
-        if (!out || s < 1) continue; W.yj.push({ k: YK.has(a.k) ? a.k : 'farm', f: !YK.has(a.k), r: a.ps, x: out[0], y: out[1], ex: x, ey: y, s, w: r.w, l, b: bbox(l).map((v, i) => v + (i < 2 ? -3 : 3)) });
+        if (!out || s < (a.k === 'gravelc' ? .3 : 1)) continue; W.yj.push({ k: YK.has(a.k) ? a.k : 'farm', f: !YK.has(a.k), r: a.ps, x: out[0], y: out[1], ex: x, ey: y, s, w: r.w, l, b: bbox(l).map((v, i) => v + (i < 2 ? -3 : 3)) });
       } W.i_yj = new Index(W.yj);
     }
     W.sfs = (J.sf?.fs || []).map(([z, x, y, dx, dy, q]) => { const p = dec(q, 20); return { z, x, y, dx, dy, p, b: bbox(p) }; }); W.i_sfs = new Index(W.sfs);

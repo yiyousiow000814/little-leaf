@@ -1,5 +1,11 @@
 # heights for the game: every surface, track, road, river and house in metres above the sea
-_T=pickle.load(open('terr.pkl','rb'));_hf=np.load('hf.npy');_wl=np.load('wlev.npy');_L=json.load(open('levels.json'));_P=json.load(open('problems.json'))
+_T=pickle.load(open('terr.pkl','rb'));_hf=np.load('hf.npy');_wl=np.load('wlev.npy');
+# the drawn coastline has the last word: sea cells under the sea, dry land above it, seen from the line the game reads (海岸线.geojson)
+from coastfix import coastfix as _cfx
+from shapely.geometry import shape as _shp9
+_L9=[_shp9(q['geometry']).buffer(0) for q in json.load(open(O+'海岸线.geojson'))['features']]
+_wl=np.where(_wl>-900,_wl,np.nan);_hf,_sea,_wet=_cfx(_hf,np.load('land.npz')['sd'],_L9,_wl,np.ones(_hf.shape,bool),rim=1e9,small=0);_wl=np.where(_sea,0,np.where(np.isfinite(_wl)&(_wl==0)&~_wet,np.nan,_wl));np.save('hf_coast.npy',_hf)
+_L=json.load(open('levels.json'));_P=json.load(open('problems.json'))
 from PIL import Image
 Image.fromarray(np.clip(np.round((_hf+200)*50),0,65535).astype(np.uint16)).save(O+'高度图_16位.png')
 _w=np.where(np.isfinite(_wl)&(_wl>-900),_wl,-200);Image.fromarray(np.clip(np.round((_w+200)*50),0,65535).astype(np.uint16)).save(O+'水面高度图_16位.png')
@@ -39,7 +45,7 @@ open(O+'高度和分层说明.md','w').write(f"""# 高度和分层说明
 ## 高度图怎么读
 
 - `高度图_16位.png`：{_hf.shape[1]} × {_hf.shape[0]} 格，一格 6 米。格子 (列, 行) 的中心在 x = 列 × 6 + 3，y = 行 × 6 + 3。
-- 高度（米）= 像素值 ÷ 50 − 200。精度 0.02 米。海里是负数，就是海底。现在最低 {_hf.min():.0f} 米，最高 {_hf.max():.0f} 米。
+- 高度（米）= 像素值 ÷ 50 − 200。精度 0.02 米。海里全部是负数，就是海底，从岸边往外慢慢变深；陆地除了河口和湖底都高过 0。沙滩和港口缓缓下到水边，悬崖保持陡直。现在最低 {_hf.min():.0f} 米，最高 {_hf.max():.0f} 米。
 - `水面高度图_16位.png`：换算一样。像素值 0 表示这里没有水面。水深 = 水面高度 − 高度图。
 - 两格之间按直线内插。路、铁路、房子不要从高度图读，用下面各自的文件，它们更准。
 
@@ -125,7 +131,7 @@ open(O+'高度和分层说明.md','w').write(f"""# 高度和分层说明
 | 1 | 高架、跨河桥、跨海桥、跨过铁路的路桥 |
 
 - 同一个位置最多三层，每层分开做碰撞和遮挡。
-- 铁路跨路：桥底离路面至少 5 米。路跨铁路：桥底离轨面至少 6 米。
+- 铁路跨路：桥底离路面至少 5 米。路跨铁路：桥底离轨面至少 5.7 米，人行桥至少 6 米；火车高 4 米。
 - 普通渡轮高 5.5 米，货轮高 24 米。只有三处桥洞够货轮过。
 - 平交道的路面和轨面一样高，两边有栏杆。
 - 铁路坡度不超过 7%，车站是平的。公路不超过 12%，大街不超过 14%，街道和乡道不超过 18%，雪山和云端城市可以再放宽四分之一。小路陡过 20% 就做成台阶，位置在 `道路高度.json` 的「台阶」里。

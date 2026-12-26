@@ -61,3 +61,20 @@ cd /tmp/bt; python3 -W ignore hall.py w232.pkl w245.pkl - list235.py list237.py 
 cd /tmp/bt; python3 -W ignore hall.py w245.pkl w252.pkl - list246.py list247.py list248.py list249.py list250.py list251.py list252.py
 cd /tmp/bt; python3 -W ignore hall.py w252.pkl w256.pkl - list253.py list254.py list255.py list256.py
 cd /tmp/bt; python3 -W ignore hall.py w256.pkl w262.pkl - list257.py list258.py list259.py list260.py list261.py list262.py
+cd /tmp/bt; python3 -W ignore hall.py w262.pkl w266.pkl - list263.py list264.py list265.py list266.py
+cd /tmp/bt; python3 -W ignore hall.py w266.pkl w267.pkl - list267.py
+cd /tmp/bt; python3 -W ignore hall.py w267.pkl w272.pkl - list268.py list269.py list270.py list271.py list272.py
+cd /tmp/bt; python3 -W ignore hall.py w272.pkl w273.pkl - list273.py
+python3 -W ignore hall.py w273.pkl w274.pkl - list274.py
+python3 -W ignore hall.py w274.pkl w278.pkl - list275.py list276.py list277.py list278.py
+python3 -W ignore hall.py w278.pkl w280.pkl - list279.py list280.py
+python3 -W ignore hall.py w280.pkl w282.pkl - list281.py
+python3 -W ignore hall.py w282.pkl w285.pkl - list283.py list284.py list285.py
+python3 -W ignore hall.py w285.pkl w286.pkl - list286.py
+python3 -W ignore hall.py w286.pkl w289.pkl - list287.py list288.py list289.py
+python3 -W ignore hall.py w289.pkl w291.pkl - list290.py list291.py
+python3 -W ignore hall.py w291.pkl w292.pkl - list291b.py list292.py
+python3 -W ignore hall.py w292.pkl w293.pkl - list293.py
+python3 -W ignore hall.py w293.pkl w295.pkl - list294.py list295.py
+python3 -W ignore hall.py w295.pkl w296.pkl - list296.py
+python3 -W ignore hall.py w296.pkl w299.pkl - list297.py list298.py list299.py

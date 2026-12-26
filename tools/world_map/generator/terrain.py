@@ -22,6 +22,8 @@ def rast(gs,val=None):
 from PIL import Image
 def prob(kind,x,y,txt,lv=1): PROB.append(dict(k=kind,x=round(float(x)),y=round(float(y)),t=txt,lv=lv))
 def pstep(l,d=12.): n=max(1,int(round(l.length/d)));s=np.linspace(0,l.length,n+1);return s,np.array([l.interpolate(v).coords[0] for v in s])
+from coastfix import coastfix,shoreramp
+H0=shoreramp(H0,SD,blds,areas,roads,rails,rast);H=H0.copy()
 # steep towns stand on ground that has been eased: lumps go, the hill stays
 _dn=np.zeros(H0.shape,np.float32)
 for b in blds: q=b['g'].centroid;_dn[ij(q.x,q.y)]+=1
@@ -388,6 +390,6 @@ _ls,_ns9=ndi.label(sea);_az=ndi.sum(sea,_ls,range(1,_ns9+1))*36;_sm=np.isin(_ls,
 for _a in pickle.load(open('/tmp/h/world.pkl','rb'))['areas']:
     if _a['k']=='quay':
         _x0,_y0,_x1,_y1=_a['g'].bounds;_qm[max(0,int((_y0-70)/C)):int((_y1+70)/C)+1,max(0,int((_x0-70)/C)):int((_x1+70)/C)+1]=True
-_cp=-(1.2+_ds*.17);_n0=int((_sea9&~_qm&(G<_cp)).sum());_G9=np.where(_sea9&~_qm&(_ds<420),np.maximum(G,_cp),G);G=np.where(_sea9,ndi.gaussian_filter(_G9,1.5),G).astype(G.dtype);print('pools made land',int((_az<1e4).sum()),'cells of sea made shallower at the shore',_n0)
+G,_sea9,_wt9=coastfix(G,SD,LAND,WL,_qm);print('pools made land',int((_az<1e4).sum()))
 G[_cy]=np.where(_CY['m'],_CY['z'],G[_cy]);np.save('/tmp/h/hf.npy',G);np.save('/tmp/h/wlev.npy',np.where(np.isfinite(WL),WL,-999).astype(np.float32))
 pickle.dump(dict(steep=STEEP,wall=WT,rtn=RTN,rbr=RBR,rsb=RSB,road=[None if r is None else (r['s'],RZ[i],r['b']) for i,r in enumerate(RS)],bz=BZ,river=[(r['s'],r['z'],list(r['l'].coords)) for r in RL],lakes=[(round(float(lev[n+1]),1),g.representative_point().coords[0]) for n,g in enumerate(lk)]),open('/tmp/h/terr.pkl','wb'));json.dump(dict(fix=dict(FIX),list=PROB),open('/tmp/h/problems.json','w'),ensure_ascii=False)

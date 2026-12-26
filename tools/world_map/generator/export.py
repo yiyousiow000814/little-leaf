@@ -36,7 +36,8 @@ for a in areas:                                            # no beach on the lan
     if a.get('shore'):
         for u in getattr(a['g'].buffer(9),'geoms',[a['g'].buffer(9)]): _dr.polygon([(x/6,y/6) for x,y in u.exterior.coords],fill=1,outline=1)
 _hm=np.asarray(_im)>0;_hd=ndi.distance_transform_edt(~_hm).astype(np.float32)*6;_ns=ndi.gaussian_filter(1-sst(_hd,8,22),1.2)
-c=mix(c,np.broadcast_to(hexc('#ecdcae'),c.shape),sst(SD,-60,-14)*(1-sst(h,.02,.06))*(1-snow)*(1-_ns));c=mix(c,np.broadcast_to(hexc('#dccbb0'),c.shape),sak*.3)
+_rg9=((SD<0)&(HF>=0)).astype(np.float32);_ch9=ndi.gaussian_filter(np.maximum(HF,0)*_rg9*(SD>-60),6)/np.maximum(ndi.gaussian_filter(_rg9*(SD>-60),6),.01);_cl9=1-sst(_ch9,12,20)          # no sand on top of a sea cliff
+c=mix(c,np.broadcast_to(hexc('#ecdcae'),c.shape),_cl9*sst(SD,-60,-14)*(1-sst(h,.02,.06))*(1-snow)*(1-_ns));c=mix(c,np.broadcast_to(hexc('#dccbb0'),c.shape),sak*.3)
 c=mix(c,np.broadcast_to(hexc('#7fa368'),c.shape),np.clip(elf*1.3-.25,0,.6))
 exec(open('zones.py').read());_zn=fbm(SHP,46,4,77);ZT=dict(gold='#dcc573',marsh='#93b489',heath='#b3b17c',clover='#a6cf78',maple='#cfae72',birch='#c2d093',bloom='#d3d48f',wood='#8fb274',bamboo='#8db866');ZM={}
 _bt=W['bt'];_ur=Image.new('L',(SHP[1],SHP[0]),0)
@@ -230,7 +231,7 @@ for _i,_a,_b in sorted(_tr['steep']):
     else: q.append([_a,_b])
 for _i,_a,_b in [(i,*q) for i,v in _stp.items() for q in v if q[1]-q[0]>=12 or (q[1]-q[0]>roads[i]['l'].length*.7 and q[1]-q[0]>7)]: roads[_i].__setitem__('st',(roads[_i].get('st') or [])+[_sst(roads[_i]['l'],_a,_b)])
 exec(open('/tmp/h/landings.py').read(),dict(globals()))
-_cr4=[r for r in roads if r['c'] in('lane','street','main','rural','ramp','hw') and r['l'].length>2 and not r.get('gone')];_ct4=STRtree([r['l'] for r in _cr4]);_n4=0    # no flight of steps lies on a carriageway it crosses
+_cr4=[r for r in roads if r['c'] in('lane','street','main','rural','ramp','hw') and r['l'].length>2 and not r.get('gone')];_ct4=STRtree([r['l'] for r in _cr4]);_n4=0;_ya4=[a['g'] for a in areas if a['k'] in('yard','court','court_d','sandlot','plaza','snowlot','parking','asphalt','gravelc','quay','platform')];_yt4=STRtree(_ya4)    # no flight of steps lies on a carriageway it crosses
 for r in roads:
     if not r.get('st'): continue
     o=[]
@@ -245,6 +246,8 @@ for r in roads:
         for q in z:
             if u.intersects(q): u=u.difference(q);_n4+=1
         o+=[v for v in getattr(u,'geoms',[u]) if v.length>1.2]
+    if r['c'] in('path','trail','lane','alley'):      # the ground of a yard is even: a flight ends at its edge
+        for j in {int(j) for u in o for j in _yt4.query(u,predicate='intersects')}: o=[v for u in o for v in getattr(u.difference(_ya4[j]),'geoms',[u.difference(_ya4[j])]) if v.geom_type=='LineString' and v.length>2.4]
     r['st']=o
 print('flights cut at a carriageway',_n4)
 from surfenc import surfenc;J['sf']=surfenc(W['surf'],0,W['roads']);J['jk']=[]
@@ -317,7 +320,7 @@ for a in areas:
     if a['k']!='urban': _ua9.append(a);continue
     for _q9 in np.linspace(9,-9,10): _ua9.append(dict(k='urban',g=a['g'].buffer(float(_q9)).simplify(.3)))
 areas[:]=_ua9
-J['areas']=[{**dict(k=a['k'],g=penc(a['g'] if a['k']!='water' or a.get('sq') else a['g'].simplify(.15))),**({'a':round(a['a'],3)} if 'a' in a else {}),**({'n':a['n']} if a.get('n') else {}),**({'wl':[[v for p in l for v in p] for l in a['wl']],'rp':a['rp']} if a.get('shore') else {}),**({'dk':[a['dk'][0],a['dk'][1],[[round(v,1) for v in q] for q in a['dk'][2]],[round(v,1) for v in a['dk'][4]]]} if a.get('dk') else {}),**({'gt':_gt(a)} if a.get('dk') and a['dk'][0] in(4,5,8) and _gt(a) else {}),**({'s':_bk(a['g'])} if a['k']=='water' and _bk(a['g']) else {}),**({'m':[round(v,1) for v in a['m']]} if a.get('m') else {}),**({'t':_tix(a['t'],a.get('d',''))} if a.get('t') else {})} for a in areas if not a['g'].is_empty]
+J['areas']=[{**dict(k=a['k'],g=penc(a['g'] if a['k']!='water' or a.get('sq') else a['g'].simplify(.15))),**({'a':round(a['a'],3)} if 'a' in a else {}),**({'n':a['n']} if a.get('n') else {}),**({'wl':[[v for p in l for v in p] for l in a['wl']],'rp':a['rp']} if a.get('shore') else {}),**({'dk':[a['dk'][0],a['dk'][1],[[round(v,1) for v in q] for q in a['dk'][2]],[round(v,1) for v in a['dk'][4]]]} if a.get('dk') else {}),**({'gt':_gt(a)} if a.get('dk') and _gt(a) else {}),**({'s':_bk(a['g'])} if a['k']=='water' and _bk(a['g']) else {}),**({'m':[round(v,1) for v in a['m']]} if a.get('m') else {}),**({'t':_tix(a['t'],a.get('d',''))} if a.get('t') else {})} for a in areas if not a['g'].is_empty]
 J['zones']=[dict(x=z[1]*9,y=z[2]*9,rx=z[3]*9,ry=z[4]*9,n=ZI[i][0],d=ZI[i][1]) for i,z in enumerate(ZN)];J['crops']=[list(k) for k in _TI];pk=sorted({p[0] for p in pts_});J['ptk']=pk;J['pts']=[z for p in pts_ for z in(pk.index(p[0]),int(round(p[1]*10)),int(round(p[2]*10)),int(round((p[3]%6.2832)*100)),int(round(p[4]*100)))]
 J['lines']=[{**dict(k=l['k'],p=enc(l['l'].coords)),**({'n':l['n']} if l.get('n') else {})} for l in lines]
 J['sea']=[dict(k=s_['k'],n=s_['n'],p=enc(s_['l'].simplify(1).coords),t=s_['t']) for s_ in W.get('seaways',[])]
@@ -371,6 +374,7 @@ _T=pickle.load(open('terr.pkl','rb'));_ord=sorted(range(len(blds)),key=lambda i:
 def _dl(z): z=[int(round(float(v)*10)) for v in z];return [z[0]]+[b-a for a,b in zip(z,z[1:])]
 json.dump(dict(road=[0 if t is None else _dl(t[1]) for t in _T['road']],rail=[[_dl(r['vz']),''.join(str(int(k)) for k in r['vk'])] if 'vz' in r else 0 for r in rails],base=_dl([_T['bz'][i] for i in _ord]),river=[[enc(c,1),_dl(z)] for s_,z,c in _T['river']],lake=[[round(x),round(y),z] for z,(x,y) in _T['lakes']],
  cross=[[round(t['x']),round(t['y']),t['方式'],t['净空'],t['轨面高'],t['路面高'],t['铁路'],t['公路']] for t in _L9['铁路和道路交叉']],water=[[round(t['x']),round(t['y']),t['铁路'],t['种类'],t['桥底离水面']] for t in _L9['铁路过水']],ship=[[round(t['x']),round(t['y']),t['航线'],t['桥'],t['净空'],t['船高']] for t in _L9['船从桥下过']],**json.load(open('problems.json'))),open('site/heights.json','w'),ensure_ascii=False,separators=(',',':'))
+from cliff import cliffs;J['cliff']=cliffs(LAND,HF);print('sea cliffs',len(J['cliff']))
 json.dump(J,open('site/world.json','w'),ensure_ascii=False,separators=(',',':'))
 print('contour verts',nv,{k:len(json.dumps(v,ensure_ascii=False)) for k,v in J.items() if len(json.dumps(v))>50000})
 os.system('ls -la site; gzip -c site/world.json | wc -c')

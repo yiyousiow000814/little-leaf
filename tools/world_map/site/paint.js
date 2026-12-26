@@ -349,6 +349,28 @@ const Paint = (() => {
   }
   /** dressed stone: a darker face to the water, a pale coping, then paving */
   // a walk along the sea: a wall with a coping on the water side only, a low kerb on the land side, a stone ramp down to the sand at each end
+  /** the rock face of a sea cliff, seen from above: dark foot, lit ledges, cracks across, turf hanging over the top */
+  function cliffFace(cl, line, x0, y0, x1, y1) {
+    if (!cl.length) return;
+    g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+    for (const [w, c] of [[25, 'rgba(96,110,64,.20)'], [21, 'rgba(120,112,92,.55)'], [18, '#a79c88'], [13.5, '#938877'], [8.5, '#80766a'], [4, '#696157']]) { g.beginPath(); cl.forEach(line); stroke(c, k * w); }
+    if (k > .3) {                                            // the rim is ragged: spurs of rock run up into the turf
+      const each = (S, f) => { for (const c of cl) { let acc = 0; for (let i = 2; i < c.p.length; i += 2) { const ax = c.p[i - 2], ay = c.p[i - 1], L = Math.hypot(c.p[i] - ax, c.p[i + 1] - ay); if (L < .01) continue; const ux = (c.p[i] - ax) / L, uy = (c.p[i + 1] - ay) / L; for (; acc < L; acc += S) { const x = ax + ux * acc, y = ay + uy * acc; if (x > x0 - 20 && x < x1 + 20 && y > y0 - 20 && y < y1 + 20) f(x, y, ux, uy, Ground.hash(Math.round(x * 2), Math.round(y * 2), 41), Ground.hash(Math.round(x * 2), Math.round(y * 2), 42)); } acc -= L; } } };
+      for (const [col, o, q] of [['rgba(120,112,92,.5)', 9.2, 1], ['#a79c88', 7.2, 1], ['#938877', 4.6, .8]]) { g.beginPath(); each(4.2, (x, y, u, v, h, h2) => { for (const s of [1, -1]) { const n = o + h * 4.2 * q, r = (1.3 + h2 * 3) * q, X = tx(x - v * s * n), Y = ty(y + u * s * n); g.moveTo(X + r * k * 1.5, Y); g.ellipse(X, Y, r * k * 1.5, r * k, Math.atan2(v, u) + (h2 - .5), 0, 7); } }); g.fillStyle = col; g.fill(); }
+    }
+    if (k > .7) {
+      const S = 3.2; g.beginPath(); const lit = [], rocks = [];
+      for (const c of cl) { let acc = 0; for (let i = 2; i < c.p.length; i += 2) {
+        const ax = c.p[i - 2], ay = c.p[i - 1], bx = c.p[i], by = c.p[i + 1], L = Math.hypot(bx - ax, by - ay); if (L < .01) continue; const ux = (bx - ax) / L, uy = (by - ay) / L;
+        for (; acc < L; acc += S) { const x = ax + ux * acc, y = ay + uy * acc; if (x < x0 - 14 || x > x1 + 14 || y < y0 - 14 || y > y1 + 14) continue;
+          const h = Ground.hash(Math.round(x * 3), Math.round(y * 3), 31), h2 = Ground.hash(Math.round(x * 3), Math.round(y * 3), 32), n0 = 1 + h * 3, n1 = n0 + 3 + h2 * 5;
+          for (const s of [1, -1]) { const nx = -uy * s, ny = ux * s, sk = (h2 - .5) * 2.4; g.moveTo(tx(x + nx * n0), ty(y + ny * n0)); g.lineTo(tx(x + nx * (n0 + n1) / 2 + ux * sk), ty(y + ny * (n0 + n1) / 2 + uy * sk)); g.lineTo(tx(x + nx * n1), ty(y + ny * n1)); if (h > .45) lit.push([x + nx * (4.5 + h2 * 4), y + ny * (4.5 + h2 * 4), ux, uy, 1.2 + h * 2]); if (h2 > .72) rocks.push([x + nx * 1.4, y + ny * 1.4, .7 + h * 1.1]); } }
+        acc -= L; } }
+      stroke('rgba(66,58,50,.34)', Math.max(.6, k * .28)); g.beginPath(); for (const [x, y, u, v, l] of lit) { g.moveTo(tx(x - u * l), ty(y - v * l)); g.lineTo(tx(x + u * l), ty(y + v * l)); } stroke('rgba(222,212,190,.55)', Math.max(.6, k * .5));
+      g.beginPath(); for (const [x, y, r] of rocks) { g.moveTo(tx(x) + r * k, ty(y)); g.ellipse(tx(x), ty(y), r * k, r * k * .8, x, 0, 7); } g.fillStyle = '#8d8375'; g.fill(); stroke('rgba(60,54,48,.4)', Math.max(.5, k * .15));
+    }
+    g.restore();
+  }
   function shoreWalk(a, x1, y1) {
     const line = q => { g.beginPath(); for (let i = 0; i < q.length; i += 2) i ? g.lineTo(tx(q[i]), ty(q[i + 1])) : g.moveTo(tx(q[0]), ty(q[1])); }, W = (c, w, d) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.setLineDash(d || []); g.stroke(); g.setLineDash([]); };
     g.save(); g.translate(k * .9, k * 1.1); for (const q of a.wl) { line(q); W('rgba(20,50,70,.26)', k * 2.2); } g.restore();
@@ -404,9 +426,9 @@ const Paint = (() => {
     const eg = solid ? Math.max(1, k * 1.3) : Math.max(.8, k * .5); g.beginPath(); rings(a.ps); stroke(solid ? c0 : c1, eg); if (solid && k > 2.4) { g.beginPath(); rings(a.ps); stroke('rgba(255,252,240,.35)', k * 1.3); g.beginPath(); rings(a.ps); stroke('rgba(84,76,62,.5)', k * 1.3, [k * .06, k * 1.4], 'butt'); if (m === 5) { g.beginPath(); rings(a.ps); stroke('#e6b93c', k * .2, [k * 1.2, k * .8], 'butt'); } }
     g.restore(); g.beginPath(); rings(a.ps); stroke(c2, Math.max(.7, k * .12));
     if (m === 5 && k > 3) { g.beginPath(); rings(a.ps); stroke('rgba(38,36,36,.85)', k * .34, [k * .34, k * 3.4], 'round'); }
-    if (a.gt && solid) for (const q of a.gt) {                              // a way comes on here: no kerb, only the joint between the two pavings
+    if (a.gt) for (const q of a.gt) {                              // a way comes on here: no kerb, only the joint between the two pavings
       const ln = () => { g.beginPath(); for (let i = 0; i < q.length; i += 2) g[i ? 'lineTo' : 'moveTo'](tx(q[i]), ty(q[i + 1])); };
-      ln(); stroke(c0, k * 1.62, null, 'butt'); if (k > 2.4) { ln(); stroke('rgba(84,76,62,.4)', Math.max(.6, k * .07), null, 'butt'); }
+      ln(); stroke(c0, k * (solid ? 1.62 : .56), null, 'butt'); if (k > 2.4) { ln(); stroke('rgba(84,76,62,.4)', Math.max(.6, k * .07), null, 'butt'); }
     }
   }
   /** loose rocks that break the waves */
@@ -1034,12 +1056,15 @@ const Paint = (() => {
       g.save(); g.beginPath(); rings(land, true); g.clip(); pic(landImg); g.drawImage(Ground.relief(x0, y0, size), 0, 0, px, px);
       if (k > .3) {
         const beach = () => { g.beginPath(); rings(land, true); for (let i = 0; i < 13; i++) stroke('rgba(244,228,184,.101)', k * (15 - i * .85)); };
-        if (!fades.length) beach();
+        const cl = (World.cliff || []).filter(c => c.b[0] < x1 + 40 && c.b[2] > x0 - 40 && c.b[1] < y1 + 40 && c.b[3] > y0 - 40), line = c => { g.moveTo(tx(c.p[0]), ty(c.p[1])); for (let i = 2; i < c.p.length; i += 2) g.lineTo(tx(c.p[i]), ty(c.p[i + 1])); };
+        const cliffCut = () => { if (!cl.length) return; g.save(); g.globalCompositeOperation = 'destination-out'; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); cl.forEach(line); stroke('#000', k * 36); g.restore(); };
+        if (!fades.length && !cl.length) beach();
         else {                                   // the sand thins out where the banks of a stream take over
-          const main = g; if (!sandc) sandc = document.createElement('canvas'); sandc.width = sandc.height = px; g = sandc.getContext('2d'); beach(); g.globalCompositeOperation = 'destination-out';
+          const main = g; if (!sandc) sandc = document.createElement('canvas'); sandc.width = sandc.height = px; g = sandc.getContext('2d'); beach(); cliffCut(); g.globalCompositeOperation = 'destination-out';
           for (const f of fades) { const m = f.m, r = Math.hypot(m[2] - m[0], m[3] - m[1]) * k * 1.75, x = tx(m[0] - (m[2] - m[0]) * .8), y = ty(m[1] - (m[3] - m[1]) * .8), c = g.createRadialGradient(x, y, r * .5, x, y, r); for (let i = 0; i <= 6; i++) { const t = i / 6; c.addColorStop(t, `rgba(0,0,0,${(1 - t * t * (3 - 2 * t)).toFixed(3)})`); } g.fillStyle = c; g.fillRect(x - r, y - r, r * 2, r * 2); }
           g = main; g.drawImage(sandc, 0, 0);
         }
+        cliffFace(cl, line, x0, y0, x1, y1);
       }
       g.restore();
     }

@@ -642,8 +642,8 @@ for l,v,n,t in TN:
     for j in EL.query(l,predicate='intersects'):
         if j not in REC or 's' not in REC[j] and 'w' not in REC[j]: continue
         p=l.intersection(E[j]['l']).centroid;z=v[min(len(v)-1,round(l.project(p)/l.length*(len(v)-1)))];top=hz(p.x,p.y)-(z+6.3);cross+=1
-        d=max([REC[j][k][5] for k in REC[j]])+.6
-        if top<d and top>-3: hit.append((round(p.x),round(p.y),n,round(top,1),round(d,1)));REC[j]['x']=round(top,1)
+        d=max([REC[j][k][5] for k in REC[j] if k!='x'])+.6
+        if top<d and top>-3: hit.append((round(p.x),round(p.y),n,round(top,1),round(d,1)));REC[j]['x']=min(REC[j].get('x',99),round(top,1))
 print('pipes over tunnels',cross,'too little room',hit[:20])
 # ---- out
 SN=[];
