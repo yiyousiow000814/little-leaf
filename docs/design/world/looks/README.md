@@ -94,6 +94,8 @@
 | 24 | [葱伯](21-small-villages-1.md#24-葱伯) | [四面图](pictures/24.jpg) |
 | 26 | [桂圆](01-little-leaf-town-2.md#26-桂圆) | [四面图](pictures/26.jpg) |
 | 27 | [阿柜](01-little-leaf-town-2.md#27-阿柜) | [四面图](pictures/27.jpg) |
+| 28 | [针针](01-little-leaf-town-2.md#28-针针) | [四面图](pictures/28.jpg) |
+| 35 | [苏木](01-little-leaf-town-2.md#35-苏木) | [四面图](pictures/35.jpg) |
 | 41 | [榛伞](03-forest-town.md#41-榛伞) | [四面图](pictures/41.jpg) |
 | 42 | [微明](04-cloud-city.md#42-微明) | [四面图](pictures/42.jpg) |
 | 47 | [雾里](01-little-leaf-town-3.md#47-雾里) | [四面图](pictures/47.jpg) |
@@ -128,6 +130,7 @@
 | 108 | [闻笛](12-maple-city.md#108-闻笛) | [四面图](pictures/108.jpg) |
 | 110 | [巧穗](12-maple-city.md#110-巧穗) | [四面图](pictures/110.jpg) |
 | 111 | [灰豆](12-maple-city.md#111-灰豆) | [四面图](pictures/111.jpg) |
+| 112 | [叔平](12-maple-city.md#112-叔平) | [四面图](pictures/112.jpg) |
 | 113 | [薄荷叶](12-maple-city.md#113-薄荷叶) | [四面图](pictures/113.jpg) |
 | 115 | [伞盖儿](12-maple-city.md#115-伞盖儿) | [四面图](pictures/115.jpg) |
 | 116 | [高木](13-star-river.md#116-高木) | [四面图](pictures/116.jpg) |
@@ -158,6 +161,7 @@
 | 142 | [纪棠](15-white-crane-city.md#142-纪棠) | [四面图](pictures/142.jpg) |
 | 143 | [素素](15-white-crane-city.md#143-素素) | [四面图](pictures/143.jpg) |
 | 144 | [望角](15-white-crane-city.md#144-望角) | [四面图](pictures/144.jpg) |
+| 145 | [汤伯](16-mist-spring.md#145-汤伯) | [四面图](pictures/145.jpg) |
 | 146 | [棉花](16-mist-spring.md#146-棉花) | [四面图](pictures/146.jpg) |
 | 147 | [滴答](16-mist-spring.md#147-滴答) | [四面图](pictures/147.jpg) |
 | 148 | [水姜](16-mist-spring.md#148-水姜) | [四面图](pictures/148.jpg) |
@@ -176,9 +180,11 @@
 | 162 | [春分](18-deer-plain.md#162-春分) | [四面图](pictures/162.jpg) |
 | 164 | [孟秋](18-deer-plain.md#164-孟秋) | [四面图](pictures/164.jpg) |
 | 166 | [田螺](19-terrace-bay.md#166-田螺) | [四面图](pictures/166.jpg) |
+| 167 | [海葵](19-terrace-bay.md#167-海葵) | [四面图](pictures/167.jpg) |
 | 168 | [飞飞](19-terrace-bay.md#168-飞飞) | [四面图](pictures/168.jpg) |
 | 169 | [顾潮](19-terrace-bay.md#169-顾潮) | [四面图](pictures/169.jpg) |
 | 170 | [打盹](19-terrace-bay.md#170-打盹) | [四面图](pictures/170.jpg) |
+| 171 | [花婆](06-sakura-town.md#171-花婆) | [四面图](pictures/171.jpg) |
 | 172 | [团点](06-sakura-town.md#172-团点) | [四面图](pictures/172.jpg) |
 | 173 | [白练](06-sakura-town.md#173-白练) | [四面图](pictures/173.jpg) |
 | 174 | [跳跳](06-sakura-town.md#174-跳跳) | [四面图](pictures/174.jpg) |
@@ -201,6 +207,7 @@
 | 197 | [炉炉](02-snow-village.md#197-炉炉) | [四面图](pictures/197.jpg) |
 | 199 | [银砂](02-snow-village.md#199-银砂) | [四面图](pictures/199.jpg) |
 | 201 | [滑滑](02-snow-village.md#201-滑滑) | [四面图](pictures/201.jpg) |
+| 202 | [铆钉](09-old-town.md#202-铆钉) | [四面图](pictures/202.jpg) |
 | 203 | [半回](09-old-town.md#203-半回) | [四面图](pictures/203.jpg) |
 | 204 | [阿湛](09-old-town.md#204-阿湛) | [四面图](pictures/204.jpg) |
 | 205 | [纸鸢](09-old-town.md#205-纸鸢) | [四面图](pictures/205.jpg) |
@@ -234,6 +241,7 @@
 | 238 | [枯荣](10-elf-forest.md#238-枯荣) | [四面图](pictures/238.jpg) |
 | 239 | [雀舌](10-elf-forest.md#239-雀舌) | [四面图](pictures/239.jpg) |
 | 240 | [弓弓](10-elf-forest.md#240-弓弓) | [四面图](pictures/240.jpg) |
+| 244 | [绿绿](10-elf-forest.md#244-绿绿) | [四面图](pictures/244.jpg) |
 | 246 | [麻花](21-small-villages-1.md#246-麻花) | [四面图](pictures/246.jpg) |
 | 247 | [麦垄](21-small-villages-1.md#247-麦垄) | [四面图](pictures/247.jpg) |
 | 249 | [苇叔](21-small-villages-1.md#249-苇叔) | [四面图](pictures/249.jpg) |
@@ -261,4 +269,6 @@
 | 282 | [骰骰](22-hidden-valley-2.md#282-骰骰) | [四面图](pictures/282.jpg) |
 | 287 | [归土](22-hidden-valley-2.md#287-归土) | [四面图](pictures/287.jpg) |
 | 295 | [墨先生](22-hidden-valley-2.md#295-墨先生) | [四面图](pictures/295.jpg) |
+| 296 | [数数](22-hidden-valley-2.md#296-数数) | [四面图](pictures/296.jpg) |
+| 299 | [影姨](22-hidden-valley-2.md#299-影姨) | [四面图](pictures/299.jpg) |
 | 309 | [愿愿](22-hidden-valley-3.md#309-愿愿) | [四面图](pictures/309.jpg) |
