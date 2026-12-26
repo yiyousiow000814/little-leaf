@@ -109,6 +109,7 @@
 | 152 | [茅公](17-snow-hat-village.md#152-茅公) | [四面图](pictures/152.jpg) |
 | 158 | [呦呦](18-deer-plain.md#158-呦呦) | [四面图](pictures/158.jpg) |
 | 166 | [田螺](19-terrace-bay.md#166-田螺) | [四面图](pictures/166.jpg) |
+| 177 | [铁灰](21-small-villages-1.md#177-铁灰) | [四面图](pictures/177.jpg) |
 | 188 | [杏仁](03-forest-town.md#188-杏仁) | [四面图](pictures/188.jpg) |
 | 201 | [滑滑](02-snow-village.md#201-滑滑) | [四面图](pictures/201.jpg) |
 | 204 | [阿湛](09-old-town.md#204-阿湛) | [四面图](pictures/204.jpg) |
