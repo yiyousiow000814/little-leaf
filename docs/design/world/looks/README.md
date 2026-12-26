@@ -4,7 +4,7 @@
 
 已经有图的人，文字照图写，外貌以图为准。没有图的人只有文字，衣服还可以再设计。
 
-余晖、白鹭、仙掌、玻儿、珊珊、泡泡、纸鸢、蜡烛、玻璃花、陶铃、绯绯、橹橹、迷迭、云片、杉生和草垛是 18 到 21 岁的少女，柔软、让人想保护。白鹭、陶铃、云片、草垛、橹橹、绯绯、余晖、仙掌、珊珊、玻儿、纸鸢、玻璃花和迷迭已经有图，照图；其他人的衣服只写了方向，画图时自由设计。
+余晖、白鹭、仙掌、玻儿、珊珊、泡泡、纸鸢、蜡烛、玻璃花、陶铃、绯绯、橹橹、迷迭、云片、杉生和草垛是 18 到 21 岁的少女，柔软、让人想保护。除了泡泡，其他人都已经有图，照图；泡泡的衣服只写了方向，画图时自由设计。
 
 ## 半兽人是什么样子
 
@@ -89,6 +89,7 @@
 | 42 | [微明](04-cloud-city.md#42-微明) | [四面图](pictures/42.jpg) |
 | 56 | [书伯](01-little-leaf-town-3.md#56-书伯) | [四面图](pictures/56.jpg) |
 | 57 | [显影](01-little-leaf-town-3.md#57-显影) | [四面图](pictures/57.jpg) |
+| 59 | [蜡烛](03-forest-town.md#59-蜡烛) | [四面图](pictures/59.jpg) |
 | 61 | [Maple](01-little-leaf-town-3.md#61-maple) | [四面图](pictures/61.jpg) |
 | 62 | [米粒](21-small-villages-1.md#62-米粒) | [四面图](pictures/62.jpg) |
 | 81 | [涟涟](05-seaside-town.md#81-涟涟) | [四面图](pictures/81.jpg) |
@@ -111,6 +112,7 @@
 | 137 | [鹤老](15-white-crane-city.md#137-鹤老) | [四面图](pictures/137.jpg) |
 | 139 | [云片](15-white-crane-city.md#139-云片) | [四面图](pictures/139.jpg) |
 | 146 | [棉花](16-mist-spring.md#146-棉花) | [四面图](pictures/146.jpg) |
+| 149 | [杉生](16-mist-spring.md#149-杉生) | [四面图](pictures/149.jpg) |
 | 152 | [茅公](17-snow-hat-village.md#152-茅公) | [四面图](pictures/152.jpg) |
 | 154 | [罗罗](17-snow-hat-village.md#154-罗罗) | [四面图](pictures/154.jpg) |
 | 158 | [呦呦](18-deer-plain.md#158-呦呦) | [四面图](pictures/158.jpg) |
