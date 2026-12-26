@@ -105,6 +105,7 @@
 | 87 | [铜壶](09-old-town.md#87-铜壶) | [四面图](pictures/87.jpg) |
 | 88 | [夜蕨](10-elf-forest.md#88-夜蕨) | [四面图](pictures/88.jpg) |
 | 90 | [海螺](05-seaside-town.md#90-海螺) | [四面图](pictures/90.jpg) |
+| 91 | [阿笔](11-wanderers.md#91-阿笔) | [四面图](pictures/91.jpg) |
 | 92 | [千里](11-wanderers.md#92-千里) | [四面图](pictures/92.jpg) |
 | 93 | [弦弦](11-wanderers.md#93-弦弦) | [四面图](pictures/93.jpg) |
 | 94 | [刁刁](09-old-town.md#94-刁刁) | [四面图](pictures/94.jpg) |
@@ -135,6 +136,7 @@
 | 149 | [杉生](16-mist-spring.md#149-杉生) | [四面图](pictures/149.jpg) |
 | 152 | [茅公](17-snow-hat-village.md#152-茅公) | [四面图](pictures/152.jpg) |
 | 154 | [罗罗](17-snow-hat-village.md#154-罗罗) | [四面图](pictures/154.jpg) |
+| 155 | [铁冬](17-snow-hat-village.md#155-铁冬) | [四面图](pictures/155.jpg) |
 | 156 | [棱棱](17-snow-hat-village.md#156-棱棱) | [四面图](pictures/156.jpg) |
 | 158 | [呦呦](18-deer-plain.md#158-呦呦) | [四面图](pictures/158.jpg) |
 | 159 | [苇声](18-deer-plain.md#159-苇声) | [四面图](pictures/159.jpg) |
@@ -144,6 +146,7 @@
 | 168 | [飞飞](19-terrace-bay.md#168-飞飞) | [四面图](pictures/168.jpg) |
 | 170 | [打盹](19-terrace-bay.md#170-打盹) | [四面图](pictures/170.jpg) |
 | 172 | [团点](06-sakura-town.md#172-团点) | [四面图](pictures/172.jpg) |
+| 173 | [白练](06-sakura-town.md#173-白练) | [四面图](pictures/173.jpg) |
 | 176 | [绢绢](06-sakura-town.md#176-绢绢) | [四面图](pictures/176.jpg) |
 | 177 | [铁灰](21-small-villages-1.md#177-铁灰) | [四面图](pictures/177.jpg) |
 | 178 | [分秒](21-small-villages-2.md#178-分秒) | [四面图](pictures/178.jpg) |
@@ -190,6 +193,7 @@
 | 258 | [板板](21-small-villages-2.md#258-板板) | [四面图](pictures/258.jpg) |
 | 259 | [白鹭](21-small-villages-2.md#259-白鹭) | [四面图](pictures/259.jpg) |
 | 260 | [灯奶奶](21-small-villages-1.md#260-灯奶奶) | [四面图](pictures/260.jpg) |
+| 262 | [晚灯](02-snow-village.md#262-晚灯) | [四面图](pictures/262.jpg) |
 | 266 | [眠川](22-hidden-valley-1.md#266-眠川) | [四面图](pictures/266.jpg) |
 | 267 | [绕绕](22-hidden-valley-1.md#267-绕绕) | [四面图](pictures/267.jpg) |
 | 281 | [算无](22-hidden-valley-2.md#281-算无) | [四面图](pictures/281.jpg) |
