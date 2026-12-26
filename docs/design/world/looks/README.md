@@ -153,6 +153,7 @@
 | 253 | [飘飘](21-small-villages-1.md#253-飘飘) | [四面图](pictures/253.jpg) |
 | 254 | [陶铃](21-small-villages-1.md#254-陶铃) | [四面图](pictures/254.jpg) |
 | 255 | [草垛](21-small-villages-2.md#255-草垛) | [四面图](pictures/255.jpg) |
+| 256 | [迎潮](21-small-villages-1.md#256-迎潮) | [四面图](pictures/256.jpg) |
 | 258 | [板板](21-small-villages-2.md#258-板板) | [四面图](pictures/258.jpg) |
 | 259 | [白鹭](21-small-villages-2.md#259-白鹭) | [四面图](pictures/259.jpg) |
 | 281 | [算无](22-hidden-valley-2.md#281-算无) | [四面图](pictures/281.jpg) |
