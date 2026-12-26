@@ -34,7 +34,7 @@ for r in W['roads']:
         for i in range(max(1,int(r['l'].length//200))+1): q=r['l'].interpolate(min(1,i*200/r['l'].length),normalized=True);rn[r['n']][of(q.x,q.y)]+=1
 for r,c in rn.items():
     for n in c: out[n]['路名'].append(r)
-H=json.load(open('/mnt/project-files/story/人物草稿/homes.json'));valley=[l.split('|')[0] for l in open('/mnt/project-files/story/人物草稿/忘归谷/叶骨族50人.txt') if '|' in l];away={'垂露':'小叶镇','晚灯':'雪山村庄','望秋':'云端城市'}
+H=json.load(open('/mnt/project-files/story/人物草稿/homes.json'));valley=[l.split('|')[0] for l in open('/mnt/project-files/story/人物草稿/忘归谷/叶骨族50人.txt') if '|' in l];away={'垂露':'灯河港','晚灯':'海边小镇','望秋':'千层湾'}
 PP=json.load(open('/mnt/project-files/story/人物草稿/people310.json'));RV={rep(n):n for n in N};lost=[]
 for q in PP:
     k,t=q['n'],q.get('town') or '';n=('忘归谷' if k not in away else away[k]) if k in valley else RV.get(t) or par.get(t) or next((v for u,v in list(RV.items())+list(par.items()) if u in t or t and t in u),None) or (of(H[k]['x'],H[k]['y']) if k in H else None)

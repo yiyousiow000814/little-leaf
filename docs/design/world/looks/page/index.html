@@ -76,7 +76,7 @@ const start=saved=>{fetch('people.json').then(r=>{if(!r.ok)throw 0;return r.json
  ['小孩（12 岁以下）','少年（13–19）','青年（20–34）','中年（35–54）','年长（55–69）','老人（70 以上）'].forEach(a=>$('a').append(new Option(a,a)));
  [...new Set(P.map(p=>p.b))].forEach(b=>$('b').append(new Option(b,b)));
  for(const g of groups){const s=el('section'),h=el('h2','',g);h.append(el('small'));s.append(h);heads.push([s,g]);
-  if(g==='忘归谷')s.append(el('p','warn','整个地区都是剧透。前面写平常的样子，最后写真样子。'));
+  if(g==='忘归谷')s.append(el('p','warn','整个地区都是剧透。前面写易容以后平常看到的样子，画图照这个；最后写真样子，都很老。真实年龄和老了的样子是暂定。'));
   if(g==='小叶镇')s.append(el('p','src','小叶镇 café 的制服：深棕为主，配米白衬衫和一点橄榄绿，围裙上绣一枝金色叶子，扣子和镶边用金色。松饼、芝麻、海盐、小满都照这个穿，收盘的老秤和圆麦穿自己的衣服。'));
   for(const p of P.filter(p=>p.g===g)){p.k=[p.n,p.g,p.r,p.o,p.a,p.s==='女'||p.s==='男'?p.s+'性':'',p.src,p.img?'有定线图':'',...p.L.flat()].join(' ').toLowerCase();
    const n=el('article');n.id='p-'+p.id;const r=el('button','row');r.type='button';r.setAttribute('aria-expanded','false');
