@@ -106,6 +106,7 @@
 | 104 | [绯绯](12-maple-city.md#104-绯绯) | [四面图](pictures/104.jpg) |
 | 108 | [闻笛](12-maple-city.md#108-闻笛) | [四面图](pictures/108.jpg) |
 | 117 | [何婆](13-star-river.md#117-何婆) | [四面图](pictures/117.jpg) |
+| 118 | [霓霓](13-star-river.md#118-霓霓) | [四面图](pictures/118.jpg) |
 | 120 | [十点](13-star-river.md#120-十点) | [四面图](pictures/120.jpg) |
 | 125 | [阿昔](13-star-river.md#125-阿昔) | [四面图](pictures/125.jpg) |
 | 127 | [玻儿](13-star-river.md#127-玻儿) | [四面图](pictures/127.jpg) |
@@ -128,6 +129,7 @@
 | 177 | [铁灰](21-small-villages-1.md#177-铁灰) | [四面图](pictures/177.jpg) |
 | 178 | [分秒](21-small-villages-2.md#178-分秒) | [四面图](pictures/178.jpg) |
 | 179 | [靛青](21-small-villages-1.md#179-靛青) | [四面图](pictures/179.jpg) |
+| 180 | [望望](21-small-villages-1.md#180-望望) | [四面图](pictures/180.jpg) |
 | 181 | [青节](21-small-villages-1.md#181-青节) | [四面图](pictures/181.jpg) |
 | 182 | [笋笋](21-small-villages-1.md#182-笋笋) | [四面图](pictures/182.jpg) |
 | 188 | [杏仁](03-forest-town.md#188-杏仁) | [四面图](pictures/188.jpg) |
@@ -138,10 +140,14 @@
 | 210 | [层层](20-red-rock-canyon.md#210-层层) | [四面图](pictures/210.jpg) |
 | 211 | [砾伯](20-red-rock-canyon.md#211-砾伯) | [四面图](pictures/211.jpg) |
 | 218 | [余晖](04-cloud-city.md#218-余晖) | [四面图](pictures/218.jpg) |
+| 219 | [萤火](04-cloud-city.md#219-萤火) | [四面图](pictures/219.jpg) |
 | 222 | [折折](04-cloud-city.md#222-折折) | [四面图](pictures/222.jpg) |
+| 226 | [糖罂](08-desert-oasis.md#226-糖罂) | [四面图](pictures/226.jpg) |
 | 228 | [仙掌](08-desert-oasis.md#228-仙掌) | [四面图](pictures/228.jpg) |
+| 230 | [椰壳](07-tropical-islands.md#230-椰壳) | [四面图](pictures/230.jpg) |
 | 234 | [珊珊](07-tropical-islands.md#234-珊珊) | [四面图](pictures/234.jpg) |
 | 236 | [藤桥](10-elf-forest.md#236-藤桥) | [四面图](pictures/236.jpg) |
+| 240 | [弓弓](10-elf-forest.md#240-弓弓) | [四面图](pictures/240.jpg) |
 | 251 | [橹橹](21-small-villages-1.md#251-橹橹) | [四面图](pictures/251.jpg) |
 | 252 | [老鸦](21-small-villages-1.md#252-老鸦) | [四面图](pictures/252.jpg) |
 | 253 | [飘飘](21-small-villages-1.md#253-飘飘) | [四面图](pictures/253.jpg) |
