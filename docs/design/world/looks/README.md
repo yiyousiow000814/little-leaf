@@ -4,7 +4,7 @@
 
 已经有图的人，文字照图写，外貌以图为准。没有图的人只有文字，衣服还可以再设计。
 
-余晖、白鹭、仙掌、玻儿、珊珊、泡泡、纸鸢、蜡烛、玻璃花、陶铃、绯绯、橹橹、迷迭、云片、杉生和草垛是 18 到 21 岁的少女，柔软、让人想保护。除了泡泡，其他人都已经有图，照图；泡泡的衣服只写了方向，画图时自由设计。
+余晖、白鹭、仙掌、玻儿、珊珊、泡泡、纸鸢、蜡烛、玻璃花、陶铃、绯绯、橹橹、迷迭、云片、杉生和草垛是 18 到 21 岁的少女，柔软、让人想保护。16 位都已经有图，照图。
 
 ## 半兽人是什么样子
 
@@ -92,6 +92,7 @@
 | 59 | [蜡烛](03-forest-town.md#59-蜡烛) | [四面图](pictures/59.jpg) |
 | 61 | [Maple](01-little-leaf-town-3.md#61-maple) | [四面图](pictures/61.jpg) |
 | 62 | [米粒](21-small-villages-1.md#62-米粒) | [四面图](pictures/62.jpg) |
+| 71 | [泡泡](01-little-leaf-town-4.md#71-泡泡) | [四面图](pictures/71.jpg) |
 | 81 | [涟涟](05-seaside-town.md#81-涟涟) | [四面图](pictures/81.jpg) |
 | 84 | [抹茶](06-sakura-town.md#84-抹茶) | [四面图](pictures/84.jpg) |
 | 85 | [藤椰](07-tropical-islands.md#85-藤椰) | [四面图](pictures/85.jpg) |
@@ -99,6 +100,7 @@
 | 87 | [铜壶](09-old-town.md#87-铜壶) | [四面图](pictures/87.jpg) |
 | 88 | [夜蕨](10-elf-forest.md#88-夜蕨) | [四面图](pictures/88.jpg) |
 | 90 | [海螺](05-seaside-town.md#90-海螺) | [四面图](pictures/90.jpg) |
+| 96 | [快门](11-wanderers.md#96-快门) | [四面图](pictures/96.jpg) |
 | 99 | [拾穗](11-wanderers.md#99-拾穗) | [四面图](pictures/99.jpg) |
 | 103 | [瓦楞](12-maple-city.md#103-瓦楞) | [四面图](pictures/103.jpg) |
 | 104 | [绯绯](12-maple-city.md#104-绯绯) | [四面图](pictures/104.jpg) |
@@ -119,6 +121,7 @@
 | 159 | [苇声](18-deer-plain.md#159-苇声) | [四面图](pictures/159.jpg) |
 | 161 | [迷迭](18-deer-plain.md#161-迷迭) | [四面图](pictures/161.jpg) |
 | 166 | [田螺](19-terrace-bay.md#166-田螺) | [四面图](pictures/166.jpg) |
+| 168 | [飞飞](19-terrace-bay.md#168-飞飞) | [四面图](pictures/168.jpg) |
 | 177 | [铁灰](21-small-villages-1.md#177-铁灰) | [四面图](pictures/177.jpg) |
 | 179 | [靛青](21-small-villages-1.md#179-靛青) | [四面图](pictures/179.jpg) |
 | 181 | [青节](21-small-villages-1.md#181-青节) | [四面图](pictures/181.jpg) |
@@ -136,6 +139,7 @@
 | 236 | [藤桥](10-elf-forest.md#236-藤桥) | [四面图](pictures/236.jpg) |
 | 251 | [橹橹](21-small-villages-1.md#251-橹橹) | [四面图](pictures/251.jpg) |
 | 252 | [老鸦](21-small-villages-1.md#252-老鸦) | [四面图](pictures/252.jpg) |
+| 253 | [飘飘](21-small-villages-1.md#253-飘飘) | [四面图](pictures/253.jpg) |
 | 254 | [陶铃](21-small-villages-1.md#254-陶铃) | [四面图](pictures/254.jpg) |
 | 255 | [草垛](21-small-villages-2.md#255-草垛) | [四面图](pictures/255.jpg) |
 | 258 | [板板](21-small-villages-2.md#258-板板) | [四面图](pictures/258.jpg) |
