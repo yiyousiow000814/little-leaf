@@ -111,6 +111,7 @@
 | 129 | [锚伯](14-lantern-harbour.md#129-锚伯) | [四面图](pictures/129.jpg) |
 | 130 | [玻璃花](14-lantern-harbour.md#130-玻璃花) | [四面图](pictures/130.jpg) |
 | 132 | [溶溶](14-lantern-harbour.md#132-溶溶) | [四面图](pictures/132.jpg) |
+| 133 | [顺水](14-lantern-harbour.md#133-顺水) | [四面图](pictures/133.jpg) |
 | 137 | [鹤老](15-white-crane-city.md#137-鹤老) | [四面图](pictures/137.jpg) |
 | 139 | [云片](15-white-crane-city.md#139-云片) | [四面图](pictures/139.jpg) |
 | 146 | [棉花](16-mist-spring.md#146-棉花) | [四面图](pictures/146.jpg) |
@@ -123,10 +124,12 @@
 | 166 | [田螺](19-terrace-bay.md#166-田螺) | [四面图](pictures/166.jpg) |
 | 168 | [飞飞](19-terrace-bay.md#168-飞飞) | [四面图](pictures/168.jpg) |
 | 177 | [铁灰](21-small-villages-1.md#177-铁灰) | [四面图](pictures/177.jpg) |
+| 178 | [分秒](21-small-villages-2.md#178-分秒) | [四面图](pictures/178.jpg) |
 | 179 | [靛青](21-small-villages-1.md#179-靛青) | [四面图](pictures/179.jpg) |
 | 181 | [青节](21-small-villages-1.md#181-青节) | [四面图](pictures/181.jpg) |
 | 182 | [笋笋](21-small-villages-1.md#182-笋笋) | [四面图](pictures/182.jpg) |
 | 188 | [杏仁](03-forest-town.md#188-杏仁) | [四面图](pictures/188.jpg) |
+| 196 | [冬藏](02-snow-village.md#196-冬藏) | [四面图](pictures/196.jpg) |
 | 201 | [滑滑](02-snow-village.md#201-滑滑) | [四面图](pictures/201.jpg) |
 | 204 | [阿湛](09-old-town.md#204-阿湛) | [四面图](pictures/204.jpg) |
 | 205 | [纸鸢](09-old-town.md#205-纸鸢) | [四面图](pictures/205.jpg) |
