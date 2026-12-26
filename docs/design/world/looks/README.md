@@ -118,6 +118,7 @@
 | 116 | [高木](13-star-river.md#116-高木) | [四面图](pictures/116.jpg) |
 | 117 | [何婆](13-star-river.md#117-何婆) | [四面图](pictures/117.jpg) |
 | 118 | [霓霓](13-star-river.md#118-霓霓) | [四面图](pictures/118.jpg) |
+| 119 | [暗河](13-star-river.md#119-暗河) | [四面图](pictures/119.jpg) |
 | 120 | [十点](13-star-river.md#120-十点) | [四面图](pictures/120.jpg) |
 | 125 | [阿昔](13-star-river.md#125-阿昔) | [四面图](pictures/125.jpg) |
 | 127 | [玻儿](13-star-river.md#127-玻儿) | [四面图](pictures/127.jpg) |
@@ -143,6 +144,7 @@
 | 168 | [飞飞](19-terrace-bay.md#168-飞飞) | [四面图](pictures/168.jpg) |
 | 170 | [打盹](19-terrace-bay.md#170-打盹) | [四面图](pictures/170.jpg) |
 | 172 | [团点](06-sakura-town.md#172-团点) | [四面图](pictures/172.jpg) |
+| 176 | [绢绢](06-sakura-town.md#176-绢绢) | [四面图](pictures/176.jpg) |
 | 177 | [铁灰](21-small-villages-1.md#177-铁灰) | [四面图](pictures/177.jpg) |
 | 178 | [分秒](21-small-villages-2.md#178-分秒) | [四面图](pictures/178.jpg) |
 | 179 | [靛青](21-small-villages-1.md#179-靛青) | [四面图](pictures/179.jpg) |
@@ -152,6 +154,7 @@
 | 187 | [松脂](03-forest-town.md#187-松脂) | [四面图](pictures/187.jpg) |
 | 188 | [杏仁](03-forest-town.md#188-杏仁) | [四面图](pictures/188.jpg) |
 | 192 | [咸仔](05-seaside-town.md#192-咸仔) | [四面图](pictures/192.jpg) |
+| 195 | [砂砂](05-seaside-town.md#195-砂砂) | [四面图](pictures/195.jpg) |
 | 196 | [冬藏](02-snow-village.md#196-冬藏) | [四面图](pictures/196.jpg) |
 | 199 | [银砂](02-snow-village.md#199-银砂) | [四面图](pictures/199.jpg) |
 | 201 | [滑滑](02-snow-village.md#201-滑滑) | [四面图](pictures/201.jpg) |
@@ -187,6 +190,7 @@
 | 258 | [板板](21-small-villages-2.md#258-板板) | [四面图](pictures/258.jpg) |
 | 259 | [白鹭](21-small-villages-2.md#259-白鹭) | [四面图](pictures/259.jpg) |
 | 260 | [灯奶奶](21-small-villages-1.md#260-灯奶奶) | [四面图](pictures/260.jpg) |
+| 266 | [眠川](22-hidden-valley-1.md#266-眠川) | [四面图](pictures/266.jpg) |
 | 267 | [绕绕](22-hidden-valley-1.md#267-绕绕) | [四面图](pictures/267.jpg) |
 | 281 | [算无](22-hidden-valley-2.md#281-算无) | [四面图](pictures/281.jpg) |
 | 309 | [愿愿](22-hidden-valley-3.md#309-愿愿) | [四面图](pictures/309.jpg) |
