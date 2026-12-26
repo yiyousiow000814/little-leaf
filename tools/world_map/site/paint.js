@@ -453,7 +453,7 @@ const Paint = (() => {
       O(); g.fillStyle = '#d4d3cb'; g.fill(); g.save(); O(); g.clip(); surface(); g.restore();
       for (const r of dk) for (const l of r.op) { g.save(); g.translate(k * .3, k * .36); g.beginPath(); poly(l, false); stroke('rgba(40,36,48,.25)', k * .8, null, 'butt'); g.restore(); g.beginPath(); poly(l, false); stroke('#6b5a48', k * .95, null, 'butt'); g.beginPath(); poly(l, false); stroke('#ddd3bf', k * .5, null, 'butt'); if (k > 5) { g.beginPath(); poly(l, false); stroke('rgba(90,76,60,.5)', k * .5, [k * .06, k * 1.44], 'butt'); } }
     }
-    for (const r of list) if (!dk.includes(r)) for (const b of r.ov) { const w = rw(r); castdeck(b, 2.4, 2.8, w + k * 2, 'rgba(38,40,58,.26)'); bridge(b, w, r); if (r.c === 'hw' && k > 1) { path(b, true); stroke('#fff7df', k * .18, [k * 4, k * 4], 'butt'); } }
+    for (const r of list) if (!dk.includes(r)) for (const b of r.ov) { const w = rw(r); if (!CARS[r.c] && k >= .7) { castdeck(b, 1.9, 2.2, w + k * .9, 'rgba(38,40,58,.24)'); footdecks([[b, { w: r.w, c: 'path' }]]); continue; } castdeck(b, 2.4, 2.8, w + k * 2, 'rgba(38,40,58,.26)'); bridge(b, w, r); if (r.c === 'hw' && k > 1) { path(b, true); stroke('#fff7df', k * .18, [k * 4, k * 4], 'butt'); } }
   }
   // ---- one joined surface: the material is fixed to the ground, not to each road, so it can never lie on itself
   const TEX = {};
@@ -598,6 +598,16 @@ const Paint = (() => {
       const q = (o, w, col) => { g.strokeStyle = col; g.lineWidth = w * k; g.beginPath(); g.moveTo(tx(n[0] - s * o - c * 1.6), ty(n[1] + c * o - s * 1.6)); g.lineTo(tx(n[0] - s * o + c * 1.6), ty(n[1] + c * o + s * 1.6)); g.stroke(); };
       for (const f of [-1, 1]) { q(f * (n[3] + .5), 1.3, '#fbf8ee'); q(f * (n[3] + .5), .7, '#e0a53a'); }      // the mark on the deck's edge right over the deep channel
     }
+  }
+  /** boards of a level crossing: five points along the track, then the outline of the slab */
+  function xboards(L) {
+    if (k < 1) return;
+    for (const rail of [0, 1]) for (const l of L) { if (l.k !== 'xbd') continue; const c = l.p.slice(0, 10), o = l.p.slice(10), n = c.length;
+      g.save(); g.beginPath(); poly(o, true); if (!rail) { g.fillStyle = '#8b7a62'; g.fill(); } g.clip();
+      if (!rail && k > 2.2) for (let i = 0, v = -1.8; v < 1.95; v += .45, i++) { if (Math.abs(Math.abs(v) - .72) < .12) continue; g.beginPath(); offset(c, v); stroke(i % 2 ? '#b39b78' : '#a68e6c', .39 * k, null, 'butt'); }
+      if (!rail && k > 5) { const dx = c[n - 2] - c[0], dy = c[n - 1] - c[1], D = Math.hypot(dx, dy) || 1; g.beginPath(); for (let i = 0; i < 9; i++) for (const s of [-1.8, -1.35, -.45, 0, .45, 1.35, 1.8]) { const u = (i + (Math.round(s * 20) % 3) * .33) * 2.4, x = c[0] + dx / D * u - dy / D * s, y = c[1] + dy / D * u + dx / D * s; g.moveTo(tx(x + dy / D * .2), ty(y - dx / D * .2)); g.lineTo(tx(x - dy / D * .2), ty(y + dx / D * .2)); } stroke('rgba(70,52,34,.5)', Math.max(.5, k * .05), null, 'butt'); }
+      if (rail) for (const s of [-.72, .72]) { g.beginPath(); offset(c, s); stroke('#6d6154', Math.max(1.4, k * .34), null, 'butt'); g.beginPath(); offset(c, s); stroke('#4d4a48', Math.max(1, k * .17), null, 'butt'); }
+      g.restore(); if (!rail) { g.beginPath(); poly(o, true); stroke('rgba(74,58,42,.75)', Math.max(.8, k * .1), null, 'butt'); } }
   }
   /** wooden decks for people: all shades, then all rails, then all planks, so that two decks that meet become one */
   function footdecks(F) {
@@ -1047,7 +1057,7 @@ const Paint = (() => {
     for (const a of ar) if (a.dk) dock(a, x1, y1); piers(ar, x1, y1);
     if (lq.some(l => l.k === 'damcrest')) lines(lq, 2);
     dips(rds); trams(World.i_lines.query(x0 - 6, y0 - 6, x1 + 6, y1 + 6));
-    rails(World.i_rails.query(x0 - m, y0 - m, x1 + m, y1 + m)); overpass(rds); Highway.draw(g, k, X0, Y0, x1, y1); navspans(x0, y0, x1, y1); Marks.draw(g, k, X0, Y0, x1, y1, 0);
+    rails(World.i_rails.query(x0 - m, y0 - m, x1 + m, y1 + m)); xboards(World.i_lines.query(x0 - 6, y0 - 6, x1 + 6, y1 + 6)); overpass(rds); Highway.draw(g, k, X0, Y0, x1, y1); navspans(x0, y0, x1, y1); Marks.draw(g, k, X0, Y0, x1, y1, 0);
     if (k > .05) buildings(World.i_blds.query(x0 - 2, y0 - 2, x1 + 2, y1 + 2));
     const ps = k > .45 ? World.i_pts.query(x0 - m, y0 - m, x1 + m, y1 + m) : [];
     for (const p of ps) if (FLAT.test(p.n)) Sprites.object(g, p.n, p.x, p.y, p.a, p.s, k, X0, Y0);
