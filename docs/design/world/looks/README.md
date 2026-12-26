@@ -88,6 +88,7 @@
 | 21 | [杜若](01-little-leaf-town-1.md#21-杜若) | [四面图](pictures/21.jpg) |
 | 22 | [青芽](21-small-villages-1.md#22-青芽) | [四面图](pictures/22.jpg) |
 | 23 | [麦香](01-little-leaf-town-2.md#23-麦香) | [四面图](pictures/23.jpg) |
+| 27 | [阿柜](01-little-leaf-town-2.md#27-阿柜) | [四面图](pictures/27.jpg) |
 | 41 | [榛伞](03-forest-town.md#41-榛伞) | [四面图](pictures/41.jpg) |
 | 42 | [微明](04-cloud-city.md#42-微明) | [四面图](pictures/42.jpg) |
 | 56 | [书伯](01-little-leaf-town-3.md#56-书伯) | [四面图](pictures/56.jpg) |
@@ -104,6 +105,7 @@
 | 87 | [铜壶](09-old-town.md#87-铜壶) | [四面图](pictures/87.jpg) |
 | 88 | [夜蕨](10-elf-forest.md#88-夜蕨) | [四面图](pictures/88.jpg) |
 | 90 | [海螺](05-seaside-town.md#90-海螺) | [四面图](pictures/90.jpg) |
+| 92 | [千里](11-wanderers.md#92-千里) | [四面图](pictures/92.jpg) |
 | 93 | [弦弦](11-wanderers.md#93-弦弦) | [四面图](pictures/93.jpg) |
 | 96 | [快门](11-wanderers.md#96-快门) | [四面图](pictures/96.jpg) |
 | 99 | [拾穗](11-wanderers.md#99-拾穗) | [四面图](pictures/99.jpg) |
@@ -130,6 +132,7 @@
 | 149 | [杉生](16-mist-spring.md#149-杉生) | [四面图](pictures/149.jpg) |
 | 152 | [茅公](17-snow-hat-village.md#152-茅公) | [四面图](pictures/152.jpg) |
 | 154 | [罗罗](17-snow-hat-village.md#154-罗罗) | [四面图](pictures/154.jpg) |
+| 156 | [棱棱](17-snow-hat-village.md#156-棱棱) | [四面图](pictures/156.jpg) |
 | 158 | [呦呦](18-deer-plain.md#158-呦呦) | [四面图](pictures/158.jpg) |
 | 159 | [苇声](18-deer-plain.md#159-苇声) | [四面图](pictures/159.jpg) |
 | 161 | [迷迭](18-deer-plain.md#161-迷迭) | [四面图](pictures/161.jpg) |
@@ -161,6 +164,7 @@
 | 227 | [沙沙](08-desert-oasis.md#227-沙沙) | [四面图](pictures/227.jpg) |
 | 228 | [仙掌](08-desert-oasis.md#228-仙掌) | [四面图](pictures/228.jpg) |
 | 230 | [椰壳](07-tropical-islands.md#230-椰壳) | [四面图](pictures/230.jpg) |
+| 231 | [阿蕉](07-tropical-islands.md#231-阿蕉) | [四面图](pictures/231.jpg) |
 | 234 | [珊珊](07-tropical-islands.md#234-珊珊) | [四面图](pictures/234.jpg) |
 | 236 | [藤桥](10-elf-forest.md#236-藤桥) | [四面图](pictures/236.jpg) |
 | 237 | [珠露](10-elf-forest.md#237-珠露) | [四面图](pictures/237.jpg) |
