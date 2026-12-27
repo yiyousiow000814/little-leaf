@@ -69,10 +69,10 @@
 
 | 编号 | 名字 | 图 |
 | --- | --- | --- |
-| 1 | [松饼](01-little-leaf-town-1.md#1-松饼) | [四人图](pictures/1-4-cafe-staff.jpg) |
-| 2 | [芝麻](01-little-leaf-town-1.md#2-芝麻) | [四人图](pictures/1-4-cafe-staff.jpg) |
-| 3 | [海盐](01-little-leaf-town-1.md#3-海盐) | [四人图](pictures/1-4-cafe-staff.jpg) |
-| 4 | [小满](01-little-leaf-town-1.md#4-小满) | [四人图](pictures/1-4-cafe-staff.jpg) |
+| 1 | [松饼](01-little-leaf-town-1.md#1-松饼) | [四面图](pictures/1.jpg) |
+| 2 | [芝麻](01-little-leaf-town-1.md#2-芝麻) | [四面图](pictures/2.jpg) |
+| 3 | [海盐](01-little-leaf-town-1.md#3-海盐) | [四面图](pictures/3.jpg) |
+| 4 | [小满](01-little-leaf-town-1.md#4-小满) | [四面图](pictures/4.jpg) |
 | 5 | [藤婆](01-little-leaf-town-1.md#5-藤婆) | [四面图](pictures/5.jpg) |
 | 6 | [圆麦](01-little-leaf-town-1.md#6-圆麦) | [四面图](pictures/6.jpg) |
 | 7 | [老秤](01-little-leaf-town-1.md#7-老秤) | [四面图](pictures/7.jpg) |
