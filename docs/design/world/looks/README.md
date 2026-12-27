@@ -9,7 +9,7 @@
 ## 半兽人是什么样子
 
 - 每个人都是人的脸、手和身体。动物族只多一对兽耳和一条尾巴，没有爪子、蹄子、动物口鼻和全身的毛。「熊」「兔」「狐狸」写的是种族，不是动物的样子。
-- 毛色只出现在头发、耳朵和尾巴上。脸上干干净净，没有斑点、痘印和大块颜色，鼻头是人的鼻头。只有年糕和汤圆留着小圆斑。
+- 毛色只出现在头发、耳朵和尾巴上。脸上干干净净，没有斑点、痘印和大块颜色，鼻头是人的鼻头。年糕和汤圆脸上也没有小圆斑，看珍珠发夹来认：姐姐年糕在左边，妹妹汤圆在右边。
 - 羽翼族是人加翅膀。水岸族是人加鳍耳。鹿族是人加鹿耳、鹿角和短尾。
 - 会发光的平常只有两族：星灯族亮在发尾，石陶族亮在手。
 - 石陶族是正常人的皮肤和真的头发，各人的釉色留在发色和衣服上。祖先是窑火烧出来的陶人，手里留着一点窑火：双手从指尖到手背有几条很细的光纹，像魔法纹路，到手腕消失。平时若隐若现，认真做事或激动时亮一点。手的皮肤光滑正常，脸、脖子、手臂和衣服不发光。四面图画干净的手，不画光纹，做 3D 时也不做进模型；人物放进游戏后，再在手上加一层会变亮变暗的发光线。
@@ -98,12 +98,17 @@
 | 27 | [阿柜](01-little-leaf-town-2.md#27-阿柜) | [四面图](pictures/27.jpg) |
 | 28 | [针针](01-little-leaf-town-2.md#28-针针) | [四面图](pictures/28.jpg) |
 | 29 | [秤星](01-little-leaf-town-2.md#29-秤星) | [四面图](pictures/29.jpg) |
+| 30 | [三七](01-little-leaf-town-2.md#30-三七) | [四面图](pictures/30.jpg) |
+| 31 | [小笺](01-little-leaf-town-2.md#31-小笺) | [四面图](pictures/31.jpg) |
 | 32 | [绒绒](01-little-leaf-town-2.md#32-绒绒) | [四面图](pictures/32.jpg) |
 | 33 | [果冻](01-little-leaf-town-2.md#33-果冻) | [四面图](pictures/33.jpg) |
 | 34 | [布丁](01-little-leaf-town-2.md#34-布丁) | [四面图](pictures/34.jpg) |
 | 35 | [苏木](01-little-leaf-town-2.md#35-苏木) | [四面图](pictures/35.jpg) |
+| 36 | [石头](01-little-leaf-town-2.md#36-石头) | [四面图](pictures/36.jpg) |
 | 37 | [啾啾](01-little-leaf-town-2.md#37-啾啾) | [四面图](pictures/37.jpg) |
+| 38 | [丢丢](01-little-leaf-town-2.md#38-丢丢) | [四面图](pictures/38.jpg) |
 | 39 | [墨团](01-little-leaf-town-2.md#39-墨团) | [四面图](pictures/39.jpg) |
+| 40 | [老铃](01-little-leaf-town-2.md#40-老铃) | [四面图](pictures/40.jpg) |
 | 41 | [榛伞](03-forest-town.md#41-榛伞) | [四面图](pictures/41.jpg) |
 | 42 | [微明](04-cloud-city.md#42-微明) | [四面图](pictures/42.jpg) |
 | 43 | [灯芯](01-little-leaf-town-2.md#43-灯芯) | [四面图](pictures/43.jpg) |
@@ -127,14 +132,20 @@
 | 63 | [麦克](01-little-leaf-town-3.md#63-麦克) | [四面图](pictures/63.jpg) |
 | 64 | [莉榛](01-little-leaf-town-3.md#64-莉榛) | [四面图](pictures/64.jpg) |
 | 65 | [核桃](01-little-leaf-town-3.md#65-核桃) | [四面图](pictures/65.jpg) |
+| 66 | [老周](01-little-leaf-town-3.md#66-老周) | [四面图](pictures/66.jpg) |
 | 68 | [算盘](01-little-leaf-town-4.md#68-算盘) | [四面图](pictures/68.jpg) |
+| 69 | [呼呼](01-little-leaf-town-4.md#69-呼呼) | [四面图](pictures/69.jpg) |
 | 70 | [半糖](01-little-leaf-town-4.md#70-半糖) | [四面图](pictures/70.jpg) |
 | 71 | [泡泡](01-little-leaf-town-4.md#71-泡泡) | [四面图](pictures/71.jpg) |
 | 72 | [剪剪](01-little-leaf-town-4.md#72-剪剪) | [四面图](pictures/72.jpg) |
 | 73 | [丈丈](01-little-leaf-town-4.md#73-丈丈) | [四面图](pictures/73.jpg) |
 | 74 | [阿堵](01-little-leaf-town-4.md#74-阿堵) | [四面图](pictures/74.jpg) |
+| 75 | [大橘](01-little-leaf-town-4.md#75-大橘) | [四面图](pictures/75.jpg) |
 | 76 | [牙牙](01-little-leaf-town-4.md#76-牙牙) | [四面图](pictures/76.jpg) |
 | 77 | [琴姨](01-little-leaf-town-4.md#77-琴姨) | [四面图](pictures/77.jpg) |
+| 78 | [鸽叔](01-little-leaf-town-4.md#78-鸽叔) | [四面图](pictures/78.jpg) |
+| 79 | [年糕](01-little-leaf-town-4.md#79-年糕) | [四面图](pictures/79.jpg) |
+| 80 | [汤圆](01-little-leaf-town-4.md#80-汤圆) | [四面图](pictures/80.jpg) |
 | 81 | [涟涟](05-seaside-town.md#81-涟涟) | [四面图](pictures/81.jpg) |
 | 82 | [雪绒](02-snow-village.md#82-雪绒) | [四面图](pictures/82.jpg) |
 | 83 | [木客](03-forest-town.md#83-木客) | [四面图](pictures/83.jpg) |
@@ -293,6 +304,7 @@
 | 239 | [雀舌](10-elf-forest.md#239-雀舌) | [四面图](pictures/239.jpg) |
 | 240 | [弓弓](10-elf-forest.md#240-弓弓) | [四面图](pictures/240.jpg) |
 | 241 | [根须](10-elf-forest.md#241-根须) | [四面图](pictures/241.jpg) |
+| 242 | [小蘖](10-elf-forest.md#242-小蘖) | [四面图](pictures/242.jpg) |
 | 243 | [朽木](10-elf-forest.md#243-朽木) | [四面图](pictures/243.jpg) |
 | 244 | [绿绿](10-elf-forest.md#244-绿绿) | [四面图](pictures/244.jpg) |
 | 245 | [渡渡](21-small-villages-1.md#245-渡渡) | [四面图](pictures/245.jpg) |
@@ -343,6 +355,7 @@
 | 290 | [诊诊](22-hidden-valley-2.md#290-诊诊) | [四面图](pictures/290.jpg) |
 | 291 | [匀匀](22-hidden-valley-2.md#291-匀匀) | [四面图](pictures/291.jpg) |
 | 292 | [渡魂](22-hidden-valley-2.md#292-渡魂) | [四面图](pictures/292.jpg) |
+| 293 | [梦婆婆](22-hidden-valley-2.md#293-梦婆婆) | [四面图](pictures/293.jpg) |
 | 294 | [呼噜](22-hidden-valley-2.md#294-呼噜) | [四面图](pictures/294.jpg) |
 | 295 | [墨先生](22-hidden-valley-2.md#295-墨先生) | [四面图](pictures/295.jpg) |
 | 296 | [数数](22-hidden-valley-2.md#296-数数) | [四面图](pictures/296.jpg) |
@@ -351,10 +364,12 @@
 | 299 | [影姨](22-hidden-valley-2.md#299-影姨) | [四面图](pictures/299.jpg) |
 | 300 | [弦歌](22-hidden-valley-2.md#300-弦歌) | [四面图](pictures/300.jpg) |
 | 301 | [尝尝](22-hidden-valley-3.md#301-尝尝) | [四面图](pictures/301.jpg) |
+| 302 | [酿酿](22-hidden-valley-3.md#302-酿酿) | [四面图](pictures/302.jpg) |
 | 303 | [网眼](22-hidden-valley-3.md#303-网眼) | [四面图](pictures/303.jpg) |
 | 304 | [镜生](22-hidden-valley-3.md#304-镜生) | [四面图](pictures/304.jpg) |
 | 305 | [寒生](22-hidden-valley-3.md#305-寒生) | [四面图](pictures/305.jpg) |
 | 306 | [雷伯](22-hidden-valley-3.md#306-雷伯) | [四面图](pictures/306.jpg) |
 | 307 | [兽语](22-hidden-valley-3.md#307-兽语) | [四面图](pictures/307.jpg) |
+| 308 | [化化](22-hidden-valley-3.md#308-化化) | [四面图](pictures/308.jpg) |
 | 309 | [愿愿](22-hidden-valley-3.md#309-愿愿) | [四面图](pictures/309.jpg) |
 | 310 | [灰灰](22-hidden-valley-3.md#310-灰灰) | [四面图](pictures/310.jpg) |
