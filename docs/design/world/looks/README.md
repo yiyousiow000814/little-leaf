@@ -98,6 +98,8 @@
 | 35 | [苏木](01-little-leaf-town-2.md#35-苏木) | [四面图](pictures/35.jpg) |
 | 41 | [榛伞](03-forest-town.md#41-榛伞) | [四面图](pictures/41.jpg) |
 | 42 | [微明](04-cloud-city.md#42-微明) | [四面图](pictures/42.jpg) |
+| 43 | [灯芯](01-little-leaf-town-2.md#43-灯芯) | [四面图](pictures/43.jpg) |
+| 44 | [阿夜](01-little-leaf-town-2.md#44-阿夜) | [四面图](pictures/44.jpg) |
 | 46 | [糖霜](01-little-leaf-town-3.md#46-糖霜) | [四面图](pictures/46.jpg) |
 | 47 | [雾里](01-little-leaf-town-3.md#47-雾里) | [四面图](pictures/47.jpg) |
 | 49 | [眠眠](01-little-leaf-town-3.md#49-眠眠) | [四面图](pictures/49.jpg) |
@@ -107,6 +109,8 @@
 | 59 | [蜡烛](03-forest-town.md#59-蜡烛) | [四面图](pictures/59.jpg) |
 | 61 | [Maple](01-little-leaf-town-3.md#61-maple) | [四面图](pictures/61.jpg) |
 | 62 | [米粒](21-small-villages-1.md#62-米粒) | [四面图](pictures/62.jpg) |
+| 64 | [莉榛](01-little-leaf-town-3.md#64-莉榛) | [四面图](pictures/64.jpg) |
+| 70 | [半糖](01-little-leaf-town-4.md#70-半糖) | [四面图](pictures/70.jpg) |
 | 71 | [泡泡](01-little-leaf-town-4.md#71-泡泡) | [四面图](pictures/71.jpg) |
 | 72 | [剪剪](01-little-leaf-town-4.md#72-剪剪) | [四面图](pictures/72.jpg) |
 | 81 | [涟涟](05-seaside-town.md#81-涟涟) | [四面图](pictures/81.jpg) |
@@ -131,6 +135,7 @@
 | 106 | [小枫](12-maple-city.md#106-小枫) | [四面图](pictures/106.jpg) |
 | 107 | [程远](12-maple-city.md#107-程远) | [四面图](pictures/107.jpg) |
 | 108 | [闻笛](12-maple-city.md#108-闻笛) | [四面图](pictures/108.jpg) |
+| 109 | [墩子](12-maple-city.md#109-墩子) | [四面图](pictures/109.jpg) |
 | 110 | [巧穗](12-maple-city.md#110-巧穗) | [四面图](pictures/110.jpg) |
 | 111 | [灰豆](12-maple-city.md#111-灰豆) | [四面图](pictures/111.jpg) |
 | 112 | [叔平](12-maple-city.md#112-叔平) | [四面图](pictures/112.jpg) |
@@ -210,6 +215,7 @@
 | 196 | [冬藏](02-snow-village.md#196-冬藏) | [四面图](pictures/196.jpg) |
 | 197 | [炉炉](02-snow-village.md#197-炉炉) | [四面图](pictures/197.jpg) |
 | 199 | [银砂](02-snow-village.md#199-银砂) | [四面图](pictures/199.jpg) |
+| 200 | [岩壶](02-snow-village.md#200-岩壶) | [四面图](pictures/200.jpg) |
 | 201 | [滑滑](02-snow-village.md#201-滑滑) | [四面图](pictures/201.jpg) |
 | 202 | [铆钉](09-old-town.md#202-铆钉) | [四面图](pictures/202.jpg) |
 | 203 | [半回](09-old-town.md#203-半回) | [四面图](pictures/203.jpg) |
@@ -221,6 +227,7 @@
 | 209 | [赭赭](20-red-rock-canyon.md#209-赭赭) | [四面图](pictures/209.jpg) |
 | 210 | [层层](20-red-rock-canyon.md#210-层层) | [四面图](pictures/210.jpg) |
 | 211 | [砾伯](20-red-rock-canyon.md#211-砾伯) | [四面图](pictures/211.jpg) |
+| 212 | [釉釉](20-red-rock-canyon.md#212-釉釉) | [四面图](pictures/212.jpg) |
 | 213 | [裂冰](20-red-rock-canyon.md#213-裂冰) | [四面图](pictures/213.jpg) |
 | 214 | [风蚀](20-red-rock-canyon.md#214-风蚀) | [四面图](pictures/214.jpg) |
 | 215 | [阿嵯](20-red-rock-canyon.md#215-阿嵯) | [四面图](pictures/215.jpg) |
@@ -265,6 +272,7 @@
 | 260 | [灯奶奶](21-small-villages-1.md#260-灯奶奶) | [四面图](pictures/260.jpg) |
 | 261 | [垂露](14-lantern-harbour.md#261-垂露) | [四面图](pictures/261.jpg) |
 | 262 | [晚灯](05-seaside-town.md#262-晚灯) | [四面图](pictures/262.jpg) |
+| 263 | [望秋](19-terrace-bay.md#263-望秋) | [四面图](pictures/263.jpg) |
 | 265 | [握握](22-hidden-valley-1.md#265-握握) | [四面图](pictures/265.jpg) |
 | 266 | [眠川](22-hidden-valley-1.md#266-眠川) | [四面图](pictures/266.jpg) |
 | 267 | [绕绕](22-hidden-valley-1.md#267-绕绕) | [四面图](pictures/267.jpg) |
@@ -276,9 +284,11 @@
 | 278 | [剪风](22-hidden-valley-1.md#278-剪风) | [四面图](pictures/278.jpg) |
 | 281 | [算无](22-hidden-valley-2.md#281-算无) | [四面图](pictures/281.jpg) |
 | 282 | [骰骰](22-hidden-valley-2.md#282-骰骰) | [四面图](pictures/282.jpg) |
+| 286 | [琉衣](22-hidden-valley-2.md#286-琉衣) | [四面图](pictures/286.jpg) |
 | 287 | [归土](22-hidden-valley-2.md#287-归土) | [四面图](pictures/287.jpg) |
 | 291 | [匀匀](22-hidden-valley-2.md#291-匀匀) | [四面图](pictures/291.jpg) |
 | 295 | [墨先生](22-hidden-valley-2.md#295-墨先生) | [四面图](pictures/295.jpg) |
 | 296 | [数数](22-hidden-valley-2.md#296-数数) | [四面图](pictures/296.jpg) |
 | 299 | [影姨](22-hidden-valley-2.md#299-影姨) | [四面图](pictures/299.jpg) |
+| 300 | [弦歌](22-hidden-valley-2.md#300-弦歌) | [四面图](pictures/300.jpg) |
 | 309 | [愿愿](22-hidden-valley-3.md#309-愿愿) | [四面图](pictures/309.jpg) |
