@@ -113,6 +113,7 @@
 | 42 | [微明](04-cloud-city.md#42-微明) | [四面图](pictures/42.jpg) |
 | 43 | [灯芯](01-little-leaf-town-2.md#43-灯芯) | [四面图](pictures/43.jpg) |
 | 44 | [阿夜](01-little-leaf-town-2.md#44-阿夜) | [四面图](pictures/44.jpg) |
+| 45 | [桶叔](01-little-leaf-town-2.md#45-桶叔) | [四面图](pictures/45.jpg) |
 | 46 | [糖霜](01-little-leaf-town-3.md#46-糖霜) | [四面图](pictures/46.jpg) |
 | 47 | [雾里](01-little-leaf-town-3.md#47-雾里) | [四面图](pictures/47.jpg) |
 | 48 | [阿锁](01-little-leaf-town-3.md#48-阿锁) | [四面图](pictures/48.jpg) |
@@ -134,6 +135,7 @@
 | 64 | [莉榛](01-little-leaf-town-3.md#64-莉榛) | [四面图](pictures/64.jpg) |
 | 65 | [核桃](01-little-leaf-town-3.md#65-核桃) | [四面图](pictures/65.jpg) |
 | 66 | [老周](01-little-leaf-town-3.md#66-老周) | [四面图](pictures/66.jpg) |
+| 67 | [阿银](01-little-leaf-town-3.md#67-阿银) | [四面图](pictures/67.jpg) |
 | 68 | [算盘](01-little-leaf-town-4.md#68-算盘) | [四面图](pictures/68.jpg) |
 | 69 | [呼呼](01-little-leaf-town-4.md#69-呼呼) | [四面图](pictures/69.jpg) |
 | 70 | [半糖](01-little-leaf-town-4.md#70-半糖) | [四面图](pictures/70.jpg) |
@@ -162,8 +164,10 @@
 | 93 | [弦弦](11-wanderers.md#93-弦弦) | [四面图](pictures/93.jpg) |
 | 94 | [刁刁](09-old-town.md#94-刁刁) | [四面图](pictures/94.jpg) |
 | 96 | [快门](11-wanderers.md#96-快门) | [四面图](pictures/96.jpg) |
+| 97 | [锅巴](01-little-leaf-town-4.md#97-锅巴) | [四面图](pictures/97.jpg) |
 | 98 | [苔苔](10-elf-forest.md#98-苔苔) | [四面图](pictures/98.jpg) |
 | 99 | [拾穗](11-wanderers.md#99-拾穗) | [四面图](pictures/99.jpg) |
+| 100 | [新房客](01-little-leaf-town-4.md#100-新房客) | [四面图](pictures/100.jpg) |
 | 101 | [老辙](01-little-leaf-town-4.md#101-老辙) | [四面图](pictures/101.jpg) |
 | 102 | [刷刷](01-little-leaf-town-4.md#102-刷刷) | [四面图](pictures/102.jpg) |
 | 103 | [瓦楞](12-maple-city.md#103-瓦楞) | [四面图](pictures/103.jpg) |
@@ -374,3 +378,7 @@
 | 308 | [化化](22-hidden-valley-3.md#308-化化) | [四面图](pictures/308.jpg) |
 | 309 | [愿愿](22-hidden-valley-3.md#309-愿愿) | [四面图](pictures/309.jpg) |
 | 310 | [灰灰](22-hidden-valley-3.md#310-灰灰) | [四面图](pictures/310.jpg) |
+| 311 | [微微](13-star-river.md#311-微微) | [四面图](pictures/311.jpg) |
+| 312 | [安可](13-star-river.md#312-安可) | [四面图](pictures/312.jpg) |
+| 313 | [弯弯](13-star-river.md#313-弯弯) | [四面图](pictures/313.jpg) |
+| 314 | [阿拍](13-star-river.md#314-阿拍) | [四面图](pictures/314.jpg) |
