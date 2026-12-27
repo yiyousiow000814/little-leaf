@@ -38,6 +38,14 @@ with (root/'island.bin').open('rb') as fp:
   t=np.frombuffer(read(),'<f4').reshape(-1,3,3)-origin
   read();read()
   if key.startswith(('I','WindowGlass')):continue
+  if key.startswith('Grove'):
+   local=t+origin
+   for variant,x,base,y,a,width,height in meta['grove']:
+    if variant!=int(key[-1]):continue
+    c,s=np.cos(a)*width,np.sin(a)*width
+    rot=np.array([[c,0,-s],[0,height,0],[s,0,c]],'f')
+    draw(local@rot.T+(np.array([x,base,y],'f')-origin))
+   continue
   draw(t)
 with (root/'shops.bin').open('rb') as fp:
  read()
@@ -50,7 +58,7 @@ with (root/'homes.bin').open('rb') as fp:
  for key,_ in json.loads((root/'homes.json').read_bytes())['groups']:
   t=np.frombuffer(read(),'<f4').reshape(-1,3,3)-origin
   read();read()
-  if '_door' not in key and '_roller' not in key and not key.endswith(('seaGlass','lit')):draw(t)
+  if '_door' not in key and '_roller' not in key and not key.endswith(('seaGlass','lit','shade','hen0','hen1')):draw(t)
 # Bake parked vehicle shadows into the same coordinate space as the buildings.
 with (root/'cars.bin').open('rb') as fp:
  for name in json.loads((root/'cars.json').read_bytes()):

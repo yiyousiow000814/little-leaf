@@ -74,9 +74,18 @@ def paint(poly,col):
   for hole in g.interiors:draw.polygon(xy(hole.coords),fill=(0,0,0))
 for p,g in features('地块'):
  k=p['kind']
- if k in ['sandlot','parking','sandp','saltcrust','court']:paint(g,(82,0,0))
+ if k in ['sandlot','parking','court']:paint(g,(82,0,0))
+ if k=='sandp':paint(g,(41,0,246))
  if k=='park':paint(g,(0,130,0))
  if k=='reef':paint(g,(0,0,100))
+# Feather soft sand around yards before painting public paths.
+soil=np.asarray(mask).copy()
+zone=soil[:,:,0]==82
+mix=gaussian_filter(zone.astype('f'),1.72)
+soil[:,:,0]=np.where(zone|(soil[:,:,0]==0),np.rint(82*mix),soil[:,:,0])
+mask=Image.fromarray(soil)
+draw=ImageDraw.Draw(mask)
+del soil,mix,zone
 for p,g in features('地块'):
  if p['kind'] in ('pkisle','parking','pkwalk','gravelc'):paint(g,(136,0,0))
 from frontage import plan,cuts,routes
@@ -86,7 +95,7 @@ pieces,carriage,footway,retired=plan(features,sh.MultiPoint(list(original_doors.
 protected=sh.union_all([carriage,footway]+[g for p,g in houses])
 shore=surface.copy()
 smooth=gaussian_filter(shore,2.75)
-for cx,cz,radius in [(5732,15855,32),(5957,15832,28),(5779,15826,20)]:
+for cx,cz,radius in [(5732,15855,32),(5957,15832,28),(5779,15826,20),(5773,15806,15)]:
  sl=local(Point(cx,cz),radius)
  X,Z=xx[sl],zz[sl]
  dist=sh.distance(sh.points(X,Z),protected)
@@ -94,9 +103,17 @@ for cx,cz,radius in [(5732,15855,32),(5957,15832,28),(5779,15826,20)]:
   v=np.clip(v,0.,1.)
   return v*v*(3-2*v)
  t=fade((radius-np.hypot(X-cx,Z-cz))/8)*fade((dist-.9)/3.8)*fade((4.-abs(shore[sl]))/2.1)
+ if cx==5773:
+  # Keep the hard landing and adjacent road profile exactly as surveyed.
+  t*=fade((15810.-Z)/3.)*fade((5782.-X)/4.)
  du=.98*np.cos(.31*X+.13*Z)+.56*np.sin(.67*Z-.24*X)
  dv=1.16*np.sin(.4*X+.17*Z)+.62*np.cos(.31*Z-.7*X)
- surface[sl]+=t*(map_coordinates(smooth,[Z-oz+dv,X-ox+du],order=1)-shore[sl])
+ delta=t*(map_coordinates(smooth,[Z-oz+dv,X-ox+du],order=1)-shore[sl])
+ if cx==5773:
+  # Apply after grading so smoothing the pier cannot affect the lane mesh.
+  strand_slice,strand_delta=sl,delta
+ else:
+  surface[sl]+=delta
 # The stone landing runs all the way to the two piers.
 from frontage import grocery_landing
 storefront=grocery_landing()
@@ -243,6 +260,17 @@ def roof(f,w,d,h,r,kind,col):
   n=4
  if kind=='thatch':
   f=f.sub(0,0,key='Thatch_'+f.key)
+  # Keep the existing per-address stream for the room generator.
+  count=max(5,int(r*3.4))
+  for i in range(count):
+   row=ring(i/count)
+   for j in range(n):
+    a,b=row[j-1],row[j]
+    U(.959,1.034)
+    if i<8:
+     for _ in range(max(1,int(hypot(a[0]-b[0],a[1]-b[1])/.39))):
+      U(.05,.23);U(.88,1.14)
+  return fronts.thatch(f,ring,r,col)
  e=ring(0)
  if kind!='cone':f.q(*reversed(e),timber)
  for j in range(n):
@@ -259,11 +287,7 @@ def roof(f,w,d,h,r,kind,col):
    if kind=='gable' and j%2==0:continue
    a,b,c,d1=lo[j-1],lo[j],hi[j],hi[j-1]
    g=shade(col,(.835+.217*i/count)*U(.959,1.034))
-   if kind=='thatch':
-    # Recess the top of each course so it tucks under the next row.
-    btm=lambda p:(p[0],p[1],p[2]-.046)
-    f.q(a,b,btm(c),btm(d1),shade(col,(.953+.035*i/count)*(.98+.02*sin(i*2.15))))
-   else:f.q(a,b,c,d1,g)
+   f.q(a,b,c,d1,g)
    def lower(p):return p[0],p[1],p[2]-.059
    f.q(a,lower(a),lower(b),b,shade(g,.72))
    if kind=='cone' or i>7:continue
@@ -272,9 +296,7 @@ def roof(f,w,d,h,r,kind,col):
    for k in range(splits):
     t=(k+.24*(i%2))/splits
     u,v=lerp(a,b,t),lerp(d1,c,t)
-    if kind=='thatch':
-     U(.05,.23);U(.88,1.14)  # keep existing house random streams
-    else:f.rod(u,v,.032,shade(g,U(1.01,1.19)),n=4)
+    f.rod(u,v,.032,shade(g,U(1.01,1.19)),n=4)
  if kind!='cone':
   top=ring(1)
   f.rod(top[0],top[2],.15,shade(col,1.19))
@@ -547,6 +569,7 @@ def interior(f,k,poly,door,theme,paint,accent):
 
 shop_ids={12108:'grocery',2488:'button',2324:'grill'}
 addresses=[]
+import house_fronts as fronts
 walkways=[]
 for idx,(p,g) in enumerate(houses):
  k=p['id'];a=p['parts'][0]
@@ -577,6 +600,9 @@ for idx,(p,g) in enumerate(houses):
  paint={2023:'388692',2324:'755377',2473:'b74a38',2488:'478290',12108:'3e8666'}.get(k,paints[(idx*3+idx//8)%8])
  accent=accents[(idx+idx//6)%8]
  plaster=pick(['ffdfa9','ffeac6','f8e3b1','f3d8ae','f6edcd','f9dfc3'])
+ room_paint=paint
+ custom_front=theme=='home' and k not in (12102,12157,12109)
+ if custom_front:plaster,paint=fronts.colours(k)
  if k==2023:plaster='fff3d8'
  if k in shop_ids:
   plan=json.loads((Path(__file__).parent/'plans'/(shop_ids[k]+'.json')).read_bytes())
@@ -588,6 +614,12 @@ for idx,(p,g) in enumerate(houses):
  info=dict(id=k,theme=theme,base=h,original=original_doors.get(k),dx=offsets.get(k,0),door=[entry.x,entry.y],vector=[-entry.s,entry.c],width=w,
 
            depth=min(3.25,a['d']*.54),paint=paint,accent=accent,source=p)
+ if k==2168:
+  # The spiral arrives at the open east-northeast grid bay, not at a post.
+  direction=(cos(-pi/8),sin(-pi/8))
+  info.update(theme="pavilion",door=[5909.2+3.7*direction[0],15916.6+3.7*direction[1]],vector=direction,width=2.07,base=6.99)
+  addresses.append(info)
+  continue
  addresses.append(info)
  ramp=worldpoly(entry,box(-w/2-.24,-.34,w/2+.24,2.32))
  walkways.append(ramp.buffer(.59))
@@ -626,6 +658,10 @@ for idx,(p,g) in enumerate(houses):
    if v-u<=.001:return
    mid=(u+v)/2
    side.b(mid,0,wh*.5,v-u,.164,wh,plaster,True)
+   if custom_front:
+    side.b(mid,0,.18,v-u,.226,.32,shade(plaster,.81))
+    side.b(mid,0,.35,v-u,.239,.059,tan)
+    return
    side.b(mid,0,.352,v-u,.201,.627,shade(paint,1.06))
    side.b(mid,-.114,.376,v-u,.043,.617,shade(paint,.843))
    side.b(mid,-.123,.087,v-u,.061,.119,timber)
@@ -642,6 +678,16 @@ for idx,(p,g) in enumerate(houses):
    side.b(t,0,(wh+2.59)/2,w,.17,wh-2.59,plaster,True)
   for left,right in ranges:
    width=right-left
+   if custom_front and l==line:
+    last=left
+    occupied=fronts.prop_side(k,t-w/2,line.length-t-w/2)
+    for offset,ww,sill,head in fronts.windows(k,-1 if left==0 else 1,width,occupied):
+     s=left+offset
+     panel(last,s-ww/2)
+     fronts.casement(side.sub(s,0),k,ww,wh,sill,head,paint,plaster)
+     last=s+ww/2
+    panel(last,right)
+    continue
    count=int(width/(2.68+.22*(idx%3)))
    if count==0 and width>=1.86 and (k in (2324,2023) or L>4):count=1
    if not count:panel(left,right);continue
@@ -669,9 +715,14 @@ for idx,(p,g) in enumerate(houses):
       upper.b(u,.04,.69,2*x1,.086,.044,paint)
       upper.ball(u,.083,1.54,.067,gold,ry=.37)
  if k!=13485:
-  entrance(entry,w,paint,accent,idx%6)
-  if line.length-t-w/2>2.33 and k%3 and k!=12162:bench(entry.sub(w/2+1.28,.653),1.54,paint)
-  if t-w/2>1.52 and k not in (12118,12108,12141,12162):pot(entry,-w/2-.73,.72,0,.313,accent)
+  if custom_front:
+   left,right=t-w/2,line.length-t-w/2
+   sign=fronts.door(entry,w,paint,k,left,right,lamp)
+   fronts.belongings(entry,k,sign,right if sign>0 else left,w,paint,accent,pot,bench,crates)
+  else:
+   entrance(entry,w,paint,accent,idx%6)
+   if line.length-t-w/2>2.33 and k%3 and k!=12162:bench(entry.sub(w/2+1.28,.653),1.54,paint)
+   if t-w/2>1.52 and k not in (12118,12108,12141,12162):pot(entry,-w/2-.73,.72,0,.313,accent)
   entry.b(0,.342,-.048,w+.228,.986,.101,tan) if k!=12162 else entry.b(0,.044,-.047,w+.18,.309,.088,tan)
   if k!=12162:entry.b(0,.98,-.083,w+.42,.38,.065,'b59573')
  # One smooth collision ramp above the two visual treads. Sink its toe below grade.
@@ -698,7 +749,7 @@ for idx,(p,g) in enumerate(houses):
   for sl in sh.get_parts(poly.intersection(LineString([(-30,i),(30,i)]))):
    if sl.length>.23:f.b(sl.centroid.x,i,wh-.18,sl.length,.139,.184,timber)
  room=f.sub(0,0,key='I'+str(k))
- interior(room,k,poly,o,theme,paint,accent)
+ interior(room,k,poly,o,theme,room_paint,accent)
 
  if bespoke:
   for name,fs in groups.items():
@@ -1092,30 +1143,71 @@ for j,g in enumerate(drives):
  for loop in sh.get_parts(sh.orient_polygons(base)):
   for a,b in zip(loop.exterior.coords,list(loop.exterior.coords)[1:]):
    f.q((*a,z-.22),(*b,z-.22),(*b,z+.042),(*a,z+.042),'a29170')
+surface[strand_slice]+=strand_delta
+import chime_square,carports,harbour_props,yard_surfaces,grove
+square=chime_square.area()
+grade(Point(5909.2,15916.6).buffer(4.3),6.79,2.4)
+piers=sh.union_all([g.buffer(0) for p,g in features('地块') if p['kind'] in ('pier','quay')])
+public_parking=carports.build(features,ground)
+courtyards=yard_surfaces.build(features,ground,paving)
+facilities=chime_square.build(ground)
+deck_clearance=sh.union_all([piers.buffer(.84),public_parking.buffer(.23),courtyards,facilities])
 counts=defaultdict(int)
 positions=[]
 parked=[]
 cars=[]
+plain_cars=0
 pavement=sh.union_all([g.buffer(0) for p,g in paving() if p["material"]=="人行道石板"])
 # Relocate verge furniture with the kerb. Never shift houses or parking pads.
 from shapely.ops import nearest_points
 verge=carriage.buffer(.43)
-for j,(p,g) in enumerate(features('小物件')):
+# Replace the survey's obsolete spiral and its obstructing palm.
+def furniture():
+ for p,g in features('小物件'):
+  k=p['kind']
+  if k in ('shells','chime','palm') and square.covers(g):continue
+  if k=='bin' and g.equals(Point(5840.6,15820.6)):g=Point(5838.85,15818.4)
+  if k=='tableset' and g.equals(Point(5807.1,15985.4)):g=Point(5808.85,15984.6)
+  if k=='ladder' and g.equals(Point(5769.1,15800.2)):g=Point(5769.24,15800.94)
+  if k=='palm' and g.equals(Point(5952.8,15846.4)):g=Point(5950.6,15847.8)
+  yield p,g
+ for x,y in chime_square.PLAN['palms']:
+  yield dict(kind='palm',scale=.87),Point(x,y)
+ yield dict(kind='palm',angle=1.2,scale=.8),Point(5706,15914.6)
+ for x,y,k,a,size in [(5871.1,15744.3,'coral_a',.4,1.4),(5870.6,15745.4,'coral_c',2.9,1.3),
+                       (5878.5,15748,'coral_b',1.5,1.3),(5879,15746,'coral_d',.1,1.48)]:
+  yield dict(kind=k,angle=a,scale=size),Point(x,y)
+for j,(p,g) in enumerate(furniture()):
  k=p['kind']
- if k in ('lamp','yield','sign','psign','lantern') and verge.covers(g):
+ if k in ('lamp','yield','sign','lantern') and verge.covers(g):
   g=nearest_points(g,verge.boundary)[1]
  if k=='crate' and carriage.distance(g)<.82:continue
  x,y=g.coords[0];h=ground(x,y)+lift(x,y)
+ if k=='lamp' and piers.covers(g):h=2.11
  if k=='umbrella':
   # Nearest supporting plank, keeping the marker in the survey untouched.
   import shapely.ops
   dock=next(poly for prop,poly in features('地块') if prop['kind']=='pier')
   if atlas is None:x,y=shapely.ops.nearest_points(dock.buffer(-1.55),g)[0].coords[0]
   h=2.1
- if k.startswith('coral'):continue
+ if k in harbour_props.KINDS or k in ('greens','psign','arrow','evpost','paypost','bayg','bayh','giveway','cport_w','solcan'):
+  if k=='swimrope':h=0.
+  if piers.distance(g)<.18 and not k.startswith('coral'):h=2.11
+  if k in ('ladder','bollard','hoist','shellheap') and y<15810:h=2.11
+  a=p.get('angle',0.)
+  positions.append([k,x,y,h,a])
+  counts[k]+=1
+  if k in harbour_props.KINDS:
+   f=Frame(x,y,h,a,'Harbour%d_%d'%(x//36,y//36))
+   harbour_props.build(f,k,p.get('scale',1.))
+   if k=='hammock':
+    for side in (-1,1):
+     u,v,_=f.at(side*2.15,0)
+     palm(Frame(u,v,ground(u,v),a,f.key),.91)
+  continue
  if h<-.18 and k not in ['ferryboat_s','outrig','dinghy','lighter']:h=2.1
  if k in ('palm','bush','round','orange_t') and (drive_map.distance(g)<.51 or car_space.distance(g)<.48):continue
- if keep.contains(g) and k not in ['bell','awning_b','shells']:continue
+ if keep.contains(g) and k not in ['bell','awning_b','shells','palm']:continue
  a=p.get('angle',0);s=p.get('scale',1.)
  if (k,x,y) in fixtures:
   x,y,a=fixtures[k,x,y]
@@ -1124,8 +1216,8 @@ for j,(p,g) in enumerate(features('小物件')):
  positions.append([k,x,y,h,a])
  if k in ['palm','banana']:palm(f,s,k=='banana')
  elif k in ['round','orange_t','pottedtree']:green(f,s)
- elif k in ['bench','swing']:bench(f,1.91,pine)
- elif k in ['bush','flowerbed','blooms','greens']:
+ elif k in ['bench']:bench(f,1.91,pine)
+ elif k in ['bush','flowerbed','blooms']:
   if hard.distance(g)>.16:bushes(f,min(.65,hard.distance(g)*.46))
  elif k in ('grate','tactile'):
   verge_details.mount(f,k)
@@ -1143,18 +1235,19 @@ for j,(p,g) in enumerate(features('小物件')):
   for j1 in range(26):
    def spiral(t):return (-.051+cos(t*.297)*.004*t,.1,2.169+sin(t*.297)*.004*t)
    f.rod(spiral(j1),spiral(j1+1),.009,cream)
- elif k in ['lamp','lantern','psign','yield','arrow','sign']:
+ elif k in ['lamp','lantern','yield','sign']:
   # Clear the grocery's 2.6 m deep eave trim. Keep the corner lamp below the canopy.
   under_eave=(k=='lamp' and hypot(x-5860.72,y-15893.89)<.08)
   z,r=(2.104,.177) if under_eave else (3.01,.235)
   f.rod((0,0,-.13),(0,0,z-.13),.099,pine,.065,7,True)
   lamp(f,0,0,z,r)
- elif k in ['table','tableset']:table(f,1.74,.89,cream,'fish')
- elif k in ['barrel','bollard','hive','skip_b','skip_g','well','bin']:barrel(f,0,0)
- elif k in ['basket','crate','barrow']:crates(f,2)
- elif k=='cart':crates(f,2)
+ elif k=='barrel':barrel(f,0,0)
+ elif k in ['basket','crate']:crates(f,2)
  elif k.startswith('car') or k=='van':
-  colour=pick(paints)
+  # The unspecified paint choices stay independent of vegetation RNG.
+  palette="465d77 598da0 5f8157 5f8157 a55c69 d19648 5f8157 465d77 5f8157 5f8157 d19648 418378 bd5743 465d77 418378".split()
+  colour=palette[plain_cars%len(palette)]
+  if k in ('car','car2','van'):plain_cars+=1
   driveway=next((i for i,plot in enumerate(drives) if plot.covers(g)),None)
   model=variant(k,len(cars),driveway!=None)
   if driveway!=None:
@@ -1177,7 +1270,7 @@ for j,(p,g) in enumerate(features('小物件')):
    colour={'car_r':'be5846','car_b':'547fa4','car_g':'568973'}.get(k,colour)
   if service.covers(g):h=ground(x,y)+.035
   park(x,y,h,a,model,{'car_g':'658b78','car_r':'b64d38','car_w':'f0dfbd','car_v':'78758d','car_b':'497a9b','car_y':'dfa341'}.get(k,colour))
- elif k in ['rack','ladder','cloth','chime','bell','hammock','ropecoil','lifering']:
+ elif k in ['cloth','chime','bell','ropecoil','lifering']:
   for v in [-1,1]:f.rod((v*.846,0,-.18),(v*.846,0,2.16),.06,timber)
   f.b(0,0,2.092,1.85,.107,.12,tan)
   if k in ['ropecoil','lifering']:
@@ -1189,22 +1282,16 @@ for j,(p,g) in enumerate(features('小物件')):
     f.rod((v*.384,0,2.06),(v*.384,0,1.79),.019,dark)
     f.rod((v*.384,0,1.514),(v*.384,0,1.79),.146,gold,.068)
     f.ball(v*.384,0,1.473,.051,timber)
-  elif k in ['ladder','rack']:
-   for n in range(5):f.b(0,0,.25+.37*n,1.69,.14,.092,tan)
   else:
    for n in range(3):f.b((n-1)*.53,0,1.57,.482,.04,.971,[cream,blue,accent][n])
- elif k in ['evpost','paypost']:
-  f.b(0,0,.692,.38,.33,1.43,pine,True);f.b(0,.166,1.2,.25,.047,.25,cream)
  elif k in ['zeb6','zeb4','zeb8']:
   pass # Terrain-conforming paint in streets.bin.
  elif k=='sandpit':
   for q in range(4):f.sub(0,0,0,q*pi*.5).b(0,1,.047,2.,.121,.21,tan)
- elif k in ['shells','shellheap','stone','fire','drift']:
+ elif k in ['shells','stone','drift']:
   for t1 in range(7):
    q=U(-.5,.5);v=U(-.5,.5)
    f.ball(q,v,.065,U(.089,.21),pick([tan,'f6d2a6',cream,'db9081']),1,.62,5)
-  if k=='fire':
-   for i in [-1,1]:f.rod((-1,.45*i,0),(1,-.45*i,.28),.16,timber)
  elif k in ['ferryboat_s','outrig','dinghy','lighter']:vessel(Frame(x,y,0,a,f.key),1.64 if k=='ferryboat_s' else .834)
  elif k=='crane_b':
   f.rod((0,0,0),(0,0,5.93),.23,timber,solid=True)
@@ -1222,11 +1309,10 @@ for i in range(1970):
  x=U(5540,6111);y=U(15773,16232);h=ground(x,y)
  if h<2.55 or (5680<x<6018 and y<16013) or sin(x*.055+y*.04)+sin(y*.074-x*.013)<.57:continue
  f=Frame(x,y,h,0,'wind%d_%d'%(x//48,y//48))
- if i%4==0:palm(f,U(.79,1.42))
- elif i%4==1:green(f,U(.8,1.46))
+ if i%4 in (0,1):continue
  else:bushes(f,U(.89,1.84))
 # Add garden masses where the survey reserves sand plots, away from access.
-garden_exclusion=carriage.union(footway).buffer(.82).union(planter.buffer(3.2))
+garden_exclusion=sh.union_all([carriage.union(footway).buffer(.82),planter.buffer(3.2),square,deck_clearance,Point(5865.9,15813).buffer(7.3)])
 sh.prepare(garden_exclusion)
 for p,g in features('地块'):
  if p['kind'] not in ('sandlot','park'):continue
@@ -1236,19 +1322,20 @@ for p,g in features('地块'):
   x,y=pt.x,pt.y
   f=Frame(x,y,ground(x,y)-.09,0,'greens%d_%d'%(x//39,y//39))
   if j in (2,8):green(f,U(.75,1.37))
-  elif j in (4,10):palm(f,U(.69,1.06))
+  elif j in (4,10) and p['kind']=='park':palm(f,U(.69,1.06))
   else:bushes(f,U(.47,1.17))
 # Salt-tolerant clusters along the banks, leaving lanes and all entrances clear.
 rng.seed(43488)
 roads=sh.union_all([r for v,r in paving()])
-free=sh.union_all([keep.buffer(.57),drive_map.buffer(.34),track,service,car_space.buffer(.16),roads.buffer(.21)]+[g.buffer(.19) for p,g in features('地块') if p['kind'] in ('parking','pkwalk','pkisle')])
+free=sh.union_all([deck_clearance,keep.buffer(.57),drive_map.buffer(.34),track,service,car_space.buffer(.16),roads.buffer(.21)]+[g.buffer(.19) for p,g in features('地块') if p['kind'] in ('parking','pkwalk','pkisle')])
 sh.prepare(free)
+wild=grove.plant(ground,sh.union_all([roads,gate,public_parking,drive_map,car_space]),free)
 for i in range(2800):
  x=U(5520,6130);y=U(15779,16245);h=ground(x,y)
  if not .95<h<3.45 or y<15833 or free.intersects(Point(x,y)):continue
  if sin(x*.092+y*.026)+cos(y*.141-x*.038)<.24:continue
  f=Frame(x,y,h,0,'coast%d_%d'%(x//52,y//52))
- if i%11==0 and h>1.62:palm(f,U(.69,.97))
+
  for j in range(7):
   u=x+U(-3.31,3.31);v=y+U(-2.31,2.31)
   if ground(u,v)<.67 or free.intersects(Point(u,v)):continue
@@ -1275,7 +1362,7 @@ for j in range(20400):
 # Use the same meadow instances across the whole garden, independent of
 # the shape of the parking area. Fewer, shorter blades on worn ground.
 lawn_rng=np.random.default_rng(247103)
-exclusion=sh.union_all([keep.buffer(.14),roads.buffer(.10),car_space.buffer(.12)]+[
+exclusion=sh.union_all([deck_clearance,keep.buffer(.14),roads.buffer(.10),car_space.buffer(.12)]+[
  g.buffer(.12) for p,g in features('地块') if p['kind'] in ('parking','pkwalk','pkisle')])
 sh.prepare(exclusion)
 footprints=[]
@@ -1305,10 +1392,15 @@ for i,x,y,a,road_end,end,level in profiles:
    rise=1.-np.clip(max((across-1.50)/.164,(back_edges[str(i)]-.035-along)/.132),0.,1.)
    ht=max(ht,ht-.017+rise*(level+.059-ht))
   cover.append((u,ht-.012,v,size,lawn_rng.uniform(0,tau),0))
+# Tufts spread beyond their seed, including on elevated quay planks.
+grass=np.asarray(cover,'<f4')
+block=sh.union_all([deck_clearance,roads,brickwork,service,drive_map.buffer(-.08)])
+sh.prepare(block)
+cover=grass[~sh.contains_xy(block,grass[:,0],grass[:,2])]
 np.array(clusters,dtype='<f4').tofile(dest/'festoons.bin')
 print('grass clumps',len(cover),'leaf clusters',len(clusters))
 (dest/'meadow.bin').write_bytes(np.asarray(cover,'<f4').tobytes())
-meta=dict(source=hashlib.sha256(src.read_bytes()).hexdigest(),homes=addresses,back_edges=back_edges,objects=counts,positions=positions,pads=pads,parked=parked,cars=cars,origin=[ox,oz],size=[W,D],resolution=R)
+meta=dict(grove=wild,chimes=[[x,ground(x,y)+3.65,y] for x,y in chime_square.PLAN['poles']],source=hashlib.sha256(src.read_bytes()).hexdigest(),homes=addresses,back_edges=back_edges,objects=counts,positions=positions,pads=pads,parked=parked,cars=cars,origin=[ox,oz],size=[W,D],resolution=R)
 def write(path):
  with path.open('wb') as fp:
   emit(fp,surface.astype('<f4').tobytes());emit(fp,mask.tobytes())

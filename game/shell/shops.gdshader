@@ -4,6 +4,7 @@ uniform vec3 base;
 uniform float angle;
 uniform sampler2D grain: filter_linear_mipmap, repeat_enable;
 uniform int kind;
+uniform int site_id = 0;
 uniform float seconds;
 uniform float dusk;
 varying vec3 p;
@@ -53,15 +54,15 @@ void fragment(){
  float noise=texture(grain,q*.008).r;
  float fibre=texture(grain,q*vec2(.004,.059)).r;
  float puddle=0.;
- float wear=.118*(noise-.5)+.184*(fibre-.5);
+ float wear=.062*(noise-.5);
  if(kind==1){
   vec2 dir=normalize(face.xy+vec2(.0001));
   float u=dot(p.xy,vec2(dir.y,-dir.x));
   float v=p.z;
-  if(base.x>5900.)u=atan(p.y+5.,p.x)*4.;
+  if(site_id==2324)u=atan(p.y+5.,p.x)*4.;
   float w=texture(grain,vec2(u*.091,v*.0059)).r;
-  float band=fract(4.*v+.076*w+.08*noise);
-  wear=.51*(w-.5)+.195*(noise-.5)-.069*exp(-band*7.);
+  float band=fract(3.45*v+.36*w+.39*noise+.061*sin(u*4.));
+  wear=.51*(w-.5)+.195*(noise-.5)-.032*exp(-band*7.);
   NORMAL=normalize(NORMAL+vec3(dFdx(w),dFdy(w),0.)*.36);
  }
  if(kind==3){
@@ -69,7 +70,7 @@ void fragment(){
   float phase=u*6.2-seconds*3.3+.39*sin(seconds*1.66)+.57*(p.z-5.60)/.70;
   wear=.023*(noise-.5)+.095*u*cos(phase)+.026*u*sin(phase*1.87+1.45*(p.z-5.60)/.70);
  }
- if((base.x>5866. && base.x<5867.) || (kind==1 && base.x==5800.)){
+ if(site_id==12108 || (kind==1 && site_id==0)){
   if(!FRONT_FACING)NORMAL=-NORMAL;
   float pores=speck(q*56.);
   float relief=0.;
@@ -103,12 +104,12 @@ void fragment(){
     vec2 drop=p.xy-vec2(1.27,-7.293);
     float wet=min(length(drop*vec2(.68,1.39)),length((drop-vec2(.48,.092))*vec2(.94,1.41))+.12);
     wet+=.142*(noise-.5)+.056*(woodgrain-.5);
-    puddle=1.-smoothstep(.204,.257,wet);
+    puddle=1.-smoothstep(.11,.32,wet);
     col*=1.-.29*(1.-smoothstep(.2,.332,wet));
-    col=mix(col,vec3(.81,.907,.945),.34*puddle*smoothstep(.53,.81,noise)+.26*(1.-smoothstep(.003,.014,abs(wet-.219))));
+    col*=1.-.09*puddle;
    }
    if(kind==10)col=mix(col,vec3(.68,.50,.31),.74*smoothstep(.712,.9,woodgrain*.63+.37*noise));
-  }else if(kind==0 && col.r>col.g && col.g>col.b && col.r-col.b>.085){
+  }else if(kind==26){
    float knots=speck(q*vec2(1.4,9.));
    float vein=speck(vec2(q.x*3.,q.y*62.+knots*3.+sin(q.x*5.)*.45));
    wear=.14*(noise-.5)+.16*(vein-.5)+.08*(pores-.5);
@@ -122,7 +123,7 @@ void fragment(){
 
   NORMAL=normalize(NORMAL+vec3(dFdx(relief),dFdy(relief),0.)*.47);
  }
- if(base.x>5867. || base.x<5866.){
+ else{
   if(!FRONT_FACING)NORMAL=-NORMAL;
   float grit=speck(q*81.);
   float tooth=speck(q*23.);
@@ -159,23 +160,45 @@ void fragment(){
   }else if(kind==7 || kind==6){
    col*=.951+.081*tooth;
    wear=.034*sin(p.z*23.+noise*3.);
-  }else if(kind==0 || kind<0){
+  }else if(kind==26 || kind<0){
    float vein=speck(q*vec2(3.,68.)+vec2(0.,2.*noise+sin(q.x*3.8)));
    wear=.18*(vein-.5)+.097*(noise-.5)+.074*(grit-.5);
    relief=.37*vein;
   }
   NORMAL=normalize(NORMAL+vec3(dFdx(relief),dFdy(relief),0.)*.39);
  }
+ if(kind==20 || kind==27){
+  float fold=sin(q.x*14.+1.6*sin(q.y*3.3)+noise*2.);
+  wear=.042*fold+.069*(speck(q*110.)-.5);
+  NORMAL=normalize(NORMAL+.16*vec3(dFdx(fold),dFdy(fold),0.));
+ }else if(kind==21){
+  wear=.037*(noise-.5)+.032*(fibre-.5);
+ }else if(kind==22 || kind==23 || kind==25 || kind==28){
+  wear=.014*(noise-.5);
+ }else if(kind==24){
+  float pores=speck(q*52.);
+  wear=.162*(noise-.5)+.115*(pores-.5);
+  if(site_id==2488 && p.x>5.75 && a.z>.85){
+   float wet=min(length(p.xy-vec2(8.,-4.4)),length(p.xy-vec2(8.,-6.4)));
+   puddle=.64*(1.-smoothstep(.55,1.5,wet+.46*(noise-.5)));
+   col*=1.-.32*puddle;
+  }
+ }
  col=clamp(col*(1.+wear),vec3(.01),vec3(1.));
  ALBEDO=pow(col,vec3(2.2));
- ROUGHNESS=kind==6?.24:mix(.79,.132,puddle);
+ ROUGHNESS=kind==6?.24:mix(.79,.355,puddle);
  SPECULAR=kind==6?.62:mix(.19,.78,puddle);
+ if(kind==12)EMISSION=ALBEDO*vec3(.085,.06,.037);
+ if(kind==22){METALLIC=.62;ROUGHNESS=.31;SPECULAR=.46;}
+ if(kind==23){ROUGHNESS=.245;SPECULAR=.45;}
+ if(kind==25){METALLIC=.84;ROUGHNESS=.09;SPECULAR=.74;}
+ if(kind==27){EMISSION=ALBEDO*.34;}
  if(kind==17)EMISSION=ALBEDO*(2.13+.58*sin(seconds*3.64+p.x*9.)+.35*cos(seconds*5.14+p.y*13.));
  if(kind==2)EMISSION=ALBEDO*(1.63+.29*sin(seconds*6.+p.x*8.));
  if(kind==7 || kind==6)EMISSION=ALBEDO*(kind==7?.274+.52*dusk:.095);
  if(kind==15){
-  METALLIC=.51;
-  ROUGHNESS=.49;
+  METALLIC=.78;
+  ROUGHNESS=.27;
   EMISSION=vec3(1.,.23,.044)*(.28+.055*sin(seconds*4.))*(1.-smoothstep(2.37,2.88,p.z));
  }
 }

@@ -2,7 +2,12 @@
 from shop_parts import *
 from grocery import wire,stool,lathe,coil,crate,prism
 from random import choice
-from joinery import *
+from craft import scallop,curve,skin,ridge,roundbox
+from workshop_source import restore
+
+# The original layout functions below document dimensions and pivots. Their
+# decorative joinery library was overwritten by home door hardware upstream.
+# workshop() loads the pre-hardware source mesh so no moving pieces are lost.
 from shapely.geometry import Point,Polygon
 import shapely as sh
 pink='e3c0b2'; frame='5c4938';ash='d9cfc0';reed='c7b48c';blue='53688b';red='af3a35'
@@ -372,5 +377,63 @@ def life(g):
   lathe(p,x,y,2.551,[(0,.253),(.056,.223),(.147,.125),(.155,.058)],ivory,24)
   arc(p,x,y,2.551,.252,brass,.012,n=29)
 
+def drying_line(g):
+ # Back wall above the drums. Shorter second cord still being strung.
+ q=g.sub(3.65,-7.68,2.36)
+ cord=layer(q,'cloth')
+ for x in (-1.24,1.24):
+  q.rod((x,-.026,0),(x,.109,0),.035,oak,n=10)
+ def at(t):return (2.48*t-1.24,.076+.035*sin(t*pi),-.235*sin(t*pi))
+ ridge(cord,[at(i/24) for i in range(25)],.008,wood)
+ for i in range(11):
+  t=.035+.093*i
+  p=q.sub(*at(t),.18*sin(i*4.3))
+  count=[2,4,3,4,5,3,4,2,3,4,1][i]
+  def pt(j):return (.034*sin(.84*j+i)*j*.28,.017*sin(1.4*j),-.179*j)
+  line(layer(p,'cloth'),[pt(j) for j in range(count+1)],.005,straw)
+  for j in range(1,count+1):
+   x,y,h=pt(j)
+   scallop(layer(p,'nacre'),x,y+.021,h,.108+.018*sin(7*i+j),[ivory,pink,'df956c',pearl,'92b7af'][(i+2*j)%5],.13*sin(i+j),1.22)
+   globe(layer(p,'nacre'),x,y,h,.021,teal if j==count else oak,n=8)
+  if i==10:line(layer(p,'cloth'),[pt(1),(.037,.055,-.47),(.016,.041,-.65)],.005,straw)
+
+def apron(g):
+ cloth=layer(g,'cloth')
+ for side in (-1,1):
+  curve(cloth,(0,.063,.075),(.095*side,.072,-.046),(.12*side,.091,-.212),.016,straw)
+  curve(cloth,(.216*side,.081,-.49),(.39*side,.132,-.63),(.3*side,.12,-.869),.013,teal)
+ def point(u,v):
+  return (.23*u*(.47+.57*min(1,2.91*v))+.032*v,.103+.02*cos(u*10+v*2)+.041*v,-.2-.94*v+.021*v*sin(5*u))
+ rows=[[point((j-8)/8,v) for j in range(17)] for v in (0,.18,.33,.41,.53,.69,.87,.9,.976,1)]
+ skin(cloth,rows,lambda i,j:shade(straw if i in (6,8) else teal,.94+.08*sin(j*.85)),False)
+ def pocket(u,v):
+  x,y,h=point(u,v)
+  return x,y+.026,h
+ skin(cloth,[[pocket(j/8,v)for j in range(-4,5)]for v in [.44,.46,.62,.66]],lambda i,j:ivory if not i else '569e94',False)
+ for u in (-.36,.36):plate(layer(g,'metal'),*pocket(u,.47),.012,brass,.01,10)
+
+def tools_and_apron(g):
+ # Right wall just inside the east door. No projection into the door opening.
+ q=g.sub(5.437,-2.77,2.04,pi/2)
+ roundbox(q,0,0,0,2.11,.049,.145,wood,.016)
+ metal=layer(q,'metal')
+ for x in [-.786,-.484,-.136,.47]:
+  q.rod((x,0,.006),(x,.129,.066),.026,oak,.034,10)
+ apron(q.sub(.47,0,0))
+ for i,x in enumerate([-.786,-.484]):
+  u=q.sub(x,.096,.027)
+  arc(layer(u,'metal'),0,0,0,.046,brass,.011,True,16)
+  u.rod((0,0,-.042),(0,0,-.216),.034,red if i else oak,.027,12)
+  disk(layer(u,'metal'),0,0,-.195,.035,.031,brass,12)
+  if i:layer(u,'metal').b(0,0,-.339,.069,.023,.264,'a4afac')
+  else:u.rod((-.119,0,-.245),(.118,0,-.245),.067,straw,n=14)
+ # Pair of tongs, burnished ends and a brass pivot.
+ for j in [-1,1]:
+  line(metal,[(-.136+.081*j,.086,-.43),(-.136,.083,-.19),(-.136-.065*j,.081,-.042),(-.136,.078,.081)],.018,iron)
+  wire(q,(-.136+.081*j,.086,-.43),(-.136+.034*j,.084,-.274),.024,red)
+ plate(metal,-.136,.113,-.19,.031,brass,.048)
+
 def workshop(g,plan):
- facade(g);yard(g);machines(g,plan);retail(g);life(g)
+ restore(g,meta)
+ drying_line(g)
+ tools_and_apron(g)

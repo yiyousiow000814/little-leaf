@@ -19,7 +19,7 @@ def lamp(g,x,y,z,h,r,glass,reach=4):
  globe(layer(g,'lit'),x,y,z,r,glass)
  for j in range(4):
   a=j*pi/2
-  line(g,[(x+.99*r*cos(a)*cos(b),y+.99*r*sin(a)*cos(b),z+r*sin(b)) for b in [-1.22,-.64,0,.64,1.22]],.012,wood)
+  line(layer(g,"shade") if g.key.startswith("Shop") else g,[(x+.99*r*cos(a)*cos(b),y+.99*r*sin(a)*cos(b),z+r*sin(b)) for b in [-1.22,-.64,0,.64,1.22]],.012,wood)
  meta['lights'].append([g.at(x,y,z-.12),glass,reach])
 def line(g,v,r,c,n=6):
  for a,b in zip(v,v[1:]):g.rod(a,b,r,c,n=n)
@@ -152,7 +152,13 @@ def coin(f,x,y,z,r):
  plate(t,x,y,z,r,'b4722c',.008,24)
  plate(t,x,y+.003,z,.87*r,'ffda68',.006,24)
  arc(t,x,y+.005,z,r*.69,'e29438',.072*r,True,20)
- for side in [-1,1]:t.rod((x,y+.006,z-r*.28),(x+side*r*.31,y+.006,z+r*.26),r*.14,'fff1aa',n=8)
+ # Embossed leaf, with a recessed midrib and a short petiole.
+ def pt(u,v):return (x+r*(u*.65-v*.76),y+.007,z+r*(u*.76+v*.65))
+ for side in [-1,1]:
+  for i in range(6):
+   a=i/6;b=(i+1)/6
+   t.q(pt(a-.44,0),pt(a-.44,side*.32*sin(pi*a)),pt(b-.44,side*.32*sin(pi*b)),pt(b-.44,0),'fff4ad' if side>0 else 'cb7925')
+ t.rod(pt(-.58,0),pt(.29,0),.038*r,'814724',n=6)
 def ticket(f,x,y,z,v):
  f.b(x,y,z,.222,.021,.147,wood)
  f.b(x,y+.012,z,.207,.009,.13,ivory)

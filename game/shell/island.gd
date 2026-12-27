@@ -13,6 +13,7 @@ var natural_time=0.
 var foliage:ShaderMaterial
 var meadow:ShaderMaterial
 var shop_materials=[]
+var village=preload("res://shell/village.gd").new()
 var mechanisms=[]
 var pulleys=[]
 var home_lights=[]
@@ -27,6 +28,7 @@ var workshop_audio
 var market_audio
 var flame_level=1.
 func animate_shops(t):
+	village.advance(self,t)
 	if workshop_audio:workshop_audio.listen(cam.global_position,t,walking)
 	if walking and market_audio:market_audio.listen(cam.global_position,t)
 	for material in shop_materials:
@@ -67,9 +69,10 @@ func shop_surface(item,retail):
 	m.set_shader_parameter("grain",fields[5])
 	m.set_shader_parameter("base",Vector3(site[0][0],site[0][2],site[0][1]))
 	m.set_shader_parameter("angle",site[1])
-	m.set_shader_parameter("kind",["body","reed","lit","flag","beads","fire","pearl","nacre","coral","plank","hull","tiles","stucco","gravel","basalt","hood","punch","ember","tile","boards"].find(mode))
+	m.set_shader_parameter("site_id",int(parts[0].trim_prefix("Shop").trim_prefix("Home")))
+	m.set_shader_parameter("kind",["body","reed","lit","flag","beads","fire","pearl","nacre","coral","plank","hull","tiles","stucco","gravel","basalt","hood","punch","ember","tile","boards","cloth","paint","metal","ceramic","stone","mirror","wood","shade","numbers"].find("cloth" if mode.begins_with("hen") else mode))
 	item.material_override=m
-	if mode=="lit":item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if mode in ["lit","shade"]:item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if parts[0]=="Shop12108" and mode in ["lit","reedBeam"]:item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if mode=="stern":
 		m.shader=preload("res://shell/stern.gdshader")
@@ -247,7 +250,7 @@ func place_island():
 		light.light_energy=2.5
 		if lamp.size()==4:
 			light.light_energy=lamp[3]
-			light.shadow_enabled=true
+			light.shadow_enabled=lamp[2]>3.
 			light.shadow_opacity=.76
 			light.shadow_bias=.032
 			light.light_size=.16
@@ -315,6 +318,8 @@ func place_island():
 	reed.set_shader_parameter("base",Vector3(5800,0,15800))
 	reed.set_shader_parameter("kind",1)
 	reed.set_shader_parameter("grain",fields[5])
+	var house_finish=mat.duplicate()
+	house_finish.set_shader_parameter("house",true)
 	var panels=[]
 	# Keep moving vertices close to their physical pivot. A world-space spin
 	# at this distance from the map origin causes millimetre jitter.
@@ -341,12 +346,29 @@ func place_island():
 		a[Mesh.ARRAY_COLOR]=cols
 		var mesh=ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+		if group[0].begins_with("Grove"):
+			village.palms(self,mesh,group[0],foliage if group[0].begins_with("GroveLeaf") else mat)
+			continue
 		var item=MeshInstance3D.new()
 		item.mesh=mesh
 		item.name=group[0]
 		item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 		item.material_override=foliage if group[0].begins_with("Leaves") else mat
 		if group[0].begins_with("Thatch_"):item.material_override=reed
+		if group[0]=="ShellSand":
+			item.material_override=mat.duplicate()
+			item.material_override.set_shader_parameter("shell_sand",true)
+		if group[0]=="ChimeLamps":
+			village.glass=mat.duplicate()
+			item.material_override=village.glass
+		if group[0].begins_with("Breeze"):
+			var pendant=mat.duplicate()
+			pendant.set_shader_parameter("hanger",mesh.get_aabb().end.y)
+			item.material_override=pendant
+			item.extra_cull_margin=.24
+			village.strings.append(pendant)
+		if group[0].begins_with("H1") or group[0].begins_with("H2"):
+			item.material_override=house_finish
 		if group[0].begins_with("Setts"):item.material_override=setts
 		if group[0].begins_with("Verge_"):item.material_override=verge
 		if group[0].begins_with("WindowGlass"):
@@ -367,6 +389,7 @@ func place_island():
 		if source==extra:shop_surface(item,retail)
 		if source==cottages:
 			shop_surface(item,houses)
+			if houses.hens.has(group[0]):village.hen(item,houses.hens[group[0]])
 			if pivots.has(group[0]):
 				var material=item.material_override
 				material.set_shader_parameter("base",material.get_shader_parameter("base")-pivots[group[0]])
@@ -415,6 +438,7 @@ func place_island():
 	env.glow_enabled=true
 	env.glow_intensity=.32
 	env.glow_bloom=.022
+	village.setup(self)
 	print("Shell Island ",survey.homes.size()," buildings ",survey.groups.size()," batches")
 func add_static(shape,at):
 	var solid=StaticBody3D.new()
@@ -529,7 +553,7 @@ func _ready():
 
 func market_view(cutaway:bool, light_stage:int):
 	for child in get_children():
-		if child.name in ["Shop12108_reed","Shop12108_reedBeam","Shop12108_lit","Shop12108_basket0","Shop12108_basket1"]:
+		if child.name in ["Shop12108_reed","Shop12108_reedBeam","Shop12108_lit","Shop12108_shade","Shop12108_basket0","Shop12108_basket1"]:
 			child.visible=not cutaway
 		if child is DirectionalLight3D:
 			child.light_energy=[1.62,.124,.8][light_stage]
@@ -545,7 +569,7 @@ func atelier_view(cutaway:bool,stage:int):
 	market_view(false,stage)
 	for c in get_children():
 		if c.name.begins_with("Shop2324_") or c.name.begins_with("Shop2488_"):
-			if c.name.get_slice("_",1) in ["roof","reed","hood","lit","smoke","pearl"]:
+			if c.name.get_slice("_",1) in ["roof","reed","hood","lit","shade","smoke","pearl"]:
 				c.visible=not cutaway
 	for entry in atelier_lights:
 		entry[0].light_energy=entry[1]*[1.,1.68,1.29][stage]*(flame_level if entry[0].omni_range==4.25 else 1.)
@@ -592,7 +616,7 @@ func show_view(t,force=false):
 				lamp[0].light_energy=lamp[1]*[1.,.86,1.04][stage]
 				lamp[0].light_color=[Color("ffe1b7"),Color("ffbc7a"),Color("ffcf94")][stage]
 			for node in get_children():
-				if node.name in ["Thatch_H12102","Thatch_H12109","Thatch_H12157"] or (node.name.begins_with("Home") and (node.name.ends_with("_rafters") or node.name.ends_with("_lit"))):
+				if node.name in ["Thatch_H12102","Thatch_H12109","Thatch_H12157"] or (node.name.begins_with("Home") and (node.name.ends_with("_rafters") or node.name.ends_with("_shade") or node.name.ends_with("_lit"))):
 					node.visible=not cut
 			if cut:
 				cam.set_orthogonal(shot[5],.05,2500.)

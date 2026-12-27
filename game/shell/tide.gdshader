@@ -53,8 +53,8 @@ void fragment(){
  vec3 aqua=mix(vec3(.038,.586,.646),vec3(.292,.861,.778),salt);
  vec3 water=mix(aqua,blue,smoothstep(2.,15.,depth+3.*(salt-.5)));
  vec2 boundary=vec2(369.,306.)-abs(q-vec2(5826.,16017.));
- float clear_bottom=smoothstep(2.,23.,min(boundary.x,boundary.y))*(1.-smoothstep(4.,8.,depth));
- water=mix(water,bottom*vec3(.694,1.,.984),.78*exp(-.22*depth)*clear_bottom);
+ float clear_bottom=smoothstep(2.,23.,min(boundary.x,boundary.y))*(1.-smoothstep(6.,12.,depth));
+ water=mix(water,bottom*vec3(.694,1.,.984),.78*exp(-.158*depth)*clear_bottom);
  // Trace the opaque quay, boats and plants along a rippled reflection ray.
  vec3 reflection=sky;
  float hit=0.;

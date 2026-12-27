@@ -15,12 +15,21 @@ uniform bool traffic_paint=false;
 uniform bool verge_fixture=false;
 uniform bool leaves=false;
 uniform bool tuft=false;
+uniform bool house=false;
+uniform bool shell_sand=false;
+uniform float lantern=0.;
+uniform float hanger=0.;
+uniform float gust=0.;
 uniform float seconds;
 varying vec3 pos;
 varying vec3 axis;
 varying vec2 chart;
 void vertex(){
  pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+ if(hanger>0.){
+  float phase=seconds*3.45+pos.x*1.17+.65*pos.z;
+  VERTEX.xz+=vec2(.17*sin(phase),.10*sin(phase*.83))*gust*clamp(hanger-pos.y,0.,1.2);
+ }
  if(leaves){
   float phase=seconds*1.88+.44*pos.x+.27*pos.z;
   float pulse=sin(phase)+.46*sin(phase*1.81+.35*pos.z)+.23*sin(seconds*3.71-pos.x*.66);
@@ -108,17 +117,21 @@ void fragment(){
   c*=1.-.081*smoothstep(.03,.22,tile.r)*(1.-smoothstep(.41,.64,tile.r));
  }else{
   float grain1=n(p*vec2(2.,25.)+n(p*3.)*.61);
-  c*=.86+.19*stone+.091*grain1;
+  float lime=house?smoothstep(.69,.82,COLOR.g)*smoothstep(.79,.94,COLOR.r):0.;
+  c*=mix(.86+.19*stone+.091*grain1,.963+.074*stone,lime);
   if(!FRONT_FACING)NORMAL=-NORMAL;
   if(leaves){
    vec3 up=(VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz;
    NORMAL=normalize(mix(NORMAL,up,tuft?.94:.55));
+  }else if(shell_sand){
+   float grit=n(u*64.);
+   c=COLOR.rgb*(.88+.23*(stone-.5)+.18*(grit-.5))+.075*smoothstep(.72,.89,grit);
   }else if(cobble){
    c=COLOR.rgb*(.84+.142*(stone-.5)+.107*(n(u*55.)-.5));
   }else{
    float wood=smoothstep(.042,.197,c.r-c.g)*(1.-smoothstep(.59,.97,c.g));
    float vein=n(p*vec2(14.,2.2)+vec2(.54*sin(p.y*3.),0.));
-   c*=1.+wood*(.23*(vein-.5)+.033*sin(vein*13.));
+   c*=1.+(1.-lime)*wood*(.23*(vein-.5)+.033*sin(vein*13.));
   }
  }
  vec2 sun_uv=chart+vec2(.658,-.613)*pos.y/vec2(738.,612.);
@@ -137,7 +150,7 @@ void fragment(){
   vec3 face=normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz);
   float sun=dot(face,normalize(vec3(-.658,1.,.613)));
   c*=mix(vec3(.797,.851,.93),vec3(1.11,1.074,.968),smoothstep(-.22,.88,sun));
-  if(!leaves && axis.y>.38 && axis.y<.949 && c.g<c.r*1.36){
+  if(!leaves && !house && axis.y>.38 && axis.y<.949 && c.g<c.r*1.36){
    vec2 slope=normalize(face.xz);
    vec2 uv=vec2(dot(pos.xz,vec2(slope.y,-slope.x))*2.96,pos.y*3.42);
    uv.x+=.5*mod(floor(uv.y),2.);
@@ -146,7 +159,7 @@ void fragment(){
    c*=1.+visible*(.117*(n(floor(uv)*4.6)-.5)+.093*cos(uv.x*6.283)-.076*edge);
   }
  }
- c*=mix(vec3(1.),vec3(.62,.691,.773),shadow*(1.-fog)*(.74+.26*smoothstep(37.,66.,distance(pos,CAMERA_POSITION_WORLD))));
+ c*=mix(vec3(1.),house?vec3(.743,.723,.70):vec3(.62,.691,.773),shadow*(1.-fog)*(.74+.26*smoothstep(37.,66.,distance(pos,CAMERA_POSITION_WORLD))));
  if(leaves){
   float facing=dot(normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz),normalize(vec3(-.658,1.,.613)));
   c*=mix(vec3(.788,.906,.923),vec3(1.091,1.064,.935),smoothstep(.14,.92,facing));
@@ -175,7 +188,7 @@ void fragment(){
  ROUGHNESS=.96;
  SPECULAR=0.;
  EMISSION=(color*(verge_fixture?0.:.104)+vec3(.44,.684,.796)*fog)*(1.-.89*twilight);
- if(!ground && !leaves && length(COLOR.rgb*255.-vec3(255.,223.,135.))<5.)EMISSION+=vec3(4.,2.72,.96)*twilight;
+ if(!ground && !leaves && length(COLOR.rgb*255.-vec3(255.,223.,135.))<5.)EMISSION+=vec3(4.,2.72,.96)*max(twilight,lantern);
  if(storm.y>.001 && (raised || traffic_paint || cobble)){
   vec4 w=raised?runoff(u-vec2(5680.,15780.)):vec4(.16,0.,0.,0.);
   float level=w.x*(walk_surface?.51:1.);

@@ -84,13 +84,34 @@ def skeleton(p):
  for k in range(13):
   a=U(0,tau);r=U(.057,.118)
   globe(p,r*cos(a),r*sin(a),.677,.004,'bf713a',1.36,.64,6)
-def service(t,j):
- p=t.sub(U(-.036,.031),2.238,0,U(-.11,.122))
+def service(t,j,jitter):
+ p=layer(t,'ceramic').sub(jitter[0],2.238,0,jitter[1])
  if j!=5:
   ceramic=['8cb7ae','ccd7cf','f4cf96','dd8849','657d82'][j]
   lathe(p,0,0,.956,[(0,.05),(.016,.119),(.05,.157),(.058,.157),(.051,.142),(.022,.113),(.021,0)],ceramic,30)
   arc(p,0,0,1.011,.149,ivory,.004)
-  if j in [0,2,4]:
+  if j==1:
+   for i,(x,y) in enumerate([(-.042,-.04),(.046,-.038),(.039,.045),(-.043,.039),(.001,.004)]):
+    citrus(p,x,y,.978+.012*(i==4),.043,i==2)
+   leaf(p,-.057,.007,1.,2.65,.066,.014,'609053')
+  if j==2:
+   # Half of a grilled fish, flesh picked clean from the tail end.
+   for k in range(8):
+    x=.014+.011*k
+    wire(p,(x,0,.989),(x+.011,0,.988),.0037,ivory)
+    for sign in (-1,1):
+     wire(p,(x,0,.989),(x+.018,(.037-.003*k)*sign,.983),.0023,ivory)
+   for sign in (-1,1):
+    p.tri((.09,0,.987),(.127,.033*sign,.993),(.116,0,.988),'c97133')
+   globe(p,-.046,0,.996,.071,'ba5827',.72,.32,16)
+   globe(p,-.082,.01,1.015,.008,tar,n=8)
+   for k in range(3):
+    x=-.043+.02*k
+    wire(p,(x-.017,-.03,1.011),(x,.027,1.012),.003,'5b2e21')
+   for k in range(6):
+    globe(p,.011+.012*cos(k),.032*sin(k),1.001,.009,'ffcd8d',.88,1.33,8)
+   citrus(p,-.021,-.077,.984,.035)
+  if j in [0,4]:
    catch(p.sub(-.024,.017,.998,U(-.43,.47)),.208,j%3,j,True)
    citrus(p,.001,-.068,.983,.034,j==0)
    for k in range(4):leaf(p,.073,.04,.981,k*1.52,.04,.012,'528648')
@@ -102,10 +123,15 @@ def service(t,j):
   roundbox(q,0,.073,-.007,.065,.022,.015,ivory,.006)
  if j not in [3,5]:
   u=-.248;v=2.209+U(-.052,.089)
-  lathe(t,u,v,.957,[(0,.042),(.103,.056),(.119,.051),(.119,.043),(.033,.036)],choice([teal,'b56447',ivory]),20)
-  disk(t,u,v,1.039,.045,.01,'7e4127')
+  lathe(layer(t,"ceramic"),u,v,.957,[(0,.042),(.103,.056),(.119,.051),(.119,.043),(.033,.036)],choice([teal,'b56447',ivory]),20)
+  disk(layer(t,'ceramic'),u,v,1.039,.045,.01,'7e4127')
  elif j==5:
-  pottery(t,-.199,2.199,.956,.082,.111,'b95736')
+  pottery(layer(t,'ceramic'),-.199,2.199,.956,.082,.111,'b95736')
+  # A napkin left hanging over the counter beside the crossed sticks.
+  cloth=layer(t,'cloth')
+  rows=[[(i*.022-.091,y+.005*cos(i),h+.007*sin(i)) for i in range(9)]
+        for y,h in [(2.184,.961),(2.388,.964),(2.451,.959),(2.468,.934),(2.473,.847),(2.48,.829),(2.48,.808)]]
+  skin(cloth,rows,lambda i,j:teal if j==2 or i==4 else 'efddb9',False)
 def grill_load(f):
  # Several irregular groups with empty grate for the next batch.
  for i,(x,y,a,l,s) in enumerate([(-.469,.217,-1.01,.401,1),(-.274,.316,-1.19,.455,0),(-.047,.405,-1.31,.376,2),(.31,.282,-2.41,.471,1),(.48,.093,-2.96,.402,3),(.317,-.255,2.57,.428,0),(-.201,-.351,.99,.492,1),(-.398,-.157,.32,.428,2)]):
@@ -161,7 +187,7 @@ def iceboat(p):
   c=['b34226','c9542d','dc6840','ec7844','f8da9c','d65431'][i]
   ring=[hull(j,i/6) for j in range(57)]
   rim=[hull(j,(i+1)/6) for j in range(57)]
-  skin(p,[ring,rim],c,False)
+  skin(layer(p,'paint'),[ring,rim],c,False)
   ridge(p,rim,.007,shade(c,.82))
   if i in [1,3,5]:
    for j in range(2,56,5):globe(p,*hull(j,(i+.48)/6),.008,brass,n=6)
@@ -172,12 +198,12 @@ def iceboat(p):
  for ring in range(7):
   r=.001+.163*ring
   bed.append([(.876*r*cos(a*.1122),.343*r*sin(a*.1122),.906-.044*r*r+U(-.011,.009)) for a in range(56)])
- skin(p,bed,'abcdd0')
- skin(p,[bed[-1],[(x*.96,y*.93,.791)for x,y,z in bed[-1]]],'84b4bc')
+ skin(layer(p,"ceramic"),bed,'abcdd0')
+ skin(layer(p,"ceramic"),[bed[-1],[(x*.96,y*.93,.791)for x,y,z in bed[-1]]],'84b4bc')
  for j in range(394):
   a=U(0,tau);r=sqrt(U(.001,1))
   x=.838*r*cos(a);y=.299*r*sin(a);h=U(.876,.912)
-  q=p.sub(x,y,h,U(0,pi))
+  q=layer(p,"ceramic").sub(x,y,h,U(0,pi))
   size=U(.013,.049)
   pts=[(size*cos(t*tau/5),size*U(.57,1.11)*sin(t*tau/5),U(-.01,.01)) for t in range(5)]
   spot=choice(['c6e5e2','99c8c8','b5dbdc','e9f9ed','dbefef'])
@@ -214,7 +240,7 @@ def knife_rack(g):
   for h in [.038,.086]:plate(p,0,.022,h,.005,ivory,.012,9)
   edge=[(w*.45,.0),(-w*.46,.0),(-w*.56,-l),(.54*w,-l*.85),(w*1.18,-l*.588),(.97*w,-.019)]
   if j==2:edge=[(.03,0),(-.04,0),(-.04,-l),(.074,-l),(.074,-.02)]
-  for k in range(2,len(edge)):p.tri(*[(x,.01,z) for x,z in [edge[0],edge[k-1],edge[k]]],'99a4aa')
+  for k in range(2,len(edge)):layer(p,'metal').tri(*[(x,.01,z) for x,z in [edge[0],edge[k-1],edge[k]]],'99a4aa')
   ridge(p,[(x,.011,z)for x,z in edge[2:]],.003,'dfe6dd')
   arc(p,0,.013,.155,.026,brass,.005,True,14)
 def dry_fish(p,x,y,z,w,c,j):

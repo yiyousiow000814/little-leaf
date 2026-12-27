@@ -14,5 +14,5 @@ for fun in (grocery,grill,workshop):
  if fun is grocery:fun(g)
  else:fun(g,plan)
 with (dest/'shops.bin').open('wb') as fp:write_geometry(fp,meta)
-(dest/'shops.json').write_text(json.dumps(meta,indent=1))
+(dest/'shops.json').write_text(json.dumps(meta,indent=1),encoding="utf8",newline="\n")
 print(meta['sites'],sum(n for k,n in meta['groups']))

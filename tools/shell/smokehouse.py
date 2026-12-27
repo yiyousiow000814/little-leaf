@@ -21,6 +21,25 @@ def segment(f,r,R,a,b,z,h,c,solid=False):
  for side in [l,q]:
   for j in range(2,6):f.tri(side[0],side[j-1],side[j],shade(c,.86),solid)
 
+def volcanic_stone(f,r,R,a,b,z,h,c):
+ # Rounded, hand-fitted individual stones. Vary the four bevels independently.
+ rng=random.Random(round(1e5*a)+round(1e3*z))
+ centre=(a+b)*.5
+ span=(b-a)*.5
+ taper=rng.uniform(-.084,.084)
+ rise=rng.uniform(-.022,.022)
+ rows=[]
+ for level,scale in [(0,.64),(.15,.93),(.56,1),(.86,.94),(1,.62)]:
+  row=[]
+  for j in range(10):
+   def rounded(t):return copysign(abs(t)**.61,t)
+   u=rounded(cos(j*pi/5));v=rounded(sin(j*pi/5))
+   theta=centre+span*(scale*u+(level-.5)*taper)
+   radius=(r+R)*.5+(R-r)*.5*v*scale+rng.uniform(-.009,.009)
+   row.append((radius*sin(theta),radius*cos(theta),z+level*h+rise*u+rng.uniform(-.009,.009)))
+  rows.append(row)
+ skin(layer(f,'basalt'),rows,lambda i,j:shade(c,[.8,.95,1,1.06][i]),caps=True)
+
 def structure(g,f):
  step(g)
  disk(layer(f,'gravel'),0,0,.009,5.,1.03,'b9ab94',100,True)
@@ -33,14 +52,14 @@ def structure(g,f):
   count=round((end-start)*4.8/.49)
   for j in range(count):
    a=start+(end-start)*j/count;b=start+(end-start)*(j+1)/count
-   segment(f,4.64,4.96,a,b,0,.835,'332d2a',True)
+   segment(layer(f,'basalt'),4.64,4.96,a,b,0,.835,'332d2a',True)
    segment(f,4.58,5.04,a,b-.001,.846,.066,shade(cedar,U(.88,1.08)))
   for j in range(4):
    t=start
    while end-t>.008:
     u=min(end,t+U(.064,.133))
     if end-u<.039:u=end
-    segment(layer(f,'basalt'),4.61+U(-.014,.012),4.998,t,u-.002,.01+.211*j,.202,shade(lava,U(.82,1.21)))
+    volcanic_stone(f,4.571+U(-.014,.012),5.03,t,u,.002+.211*j,.222,shade(lava,U(.79,1.24)))
     t=u
  roof=layer(f,'reed');beams=layer(f,'roof')
  tiers=[(2.62,6.15),(3.55,5.),(6.1,3.15),(8.4,1.9),(10.7,.77)]
@@ -50,10 +69,10 @@ def structure(g,f):
   for j in range(n):
    t=j/n;u=(j+1)/n
    a=r+(R-r)*t;b=r+(R-r)*u
-   lip=.114 if i and not j else .046
+   lip=.08 if i and not j else .012+.006*sin(j*2.07)
    z=h+(H-h)*t
-   band(z=z,r=a+lip,h=h+(H-h)*u,R=b,c=shade('6d5238',1.03+.038*i+U(-.06,.06)),p=roof)
-   band(roof,z,a-.066,z,a+lip,'493322')
+   band(z=z,r=a+lip,h=h+(H-h)*u,R=b,c=shade('6d5238',1.05+.032*i+U(-.023,.023)),p=roof)
+   band(roof,z,a-.066,z,a+lip,'6b5038')
    if not j:
     band(roof,z-.074,a+lip,z,a+lip,'735638')
     for k in range(round(a*57)):
@@ -82,19 +101,30 @@ def structure(g,f):
  for i in range(7):globe(layer(f,'smoke'),0,0,12.24+i*.55,.205,'ece1cf',1,1.27,12)
  # Copper canopy with a hot lining and seams radiating into the flue.
  hood=layer(f,'hood')
- band(hood,2.33,1.124,3.03,.34,copper);band(hood,3.03,.34,10.75,.49,iron)
- for z,r in [(2.33,1.128),(2.441,1.),(2.976,.402)]:arc(hood,0,0,z,r,brass,.024)
- for j in range(12):
-  t=j*pi/6
-  wire(hood,(1.126*cos(t),1.126*sin(t),2.33),(.345*cos(t),.345*sin(t),3.03),.012,'d49055')
+ band(hood,2.33,1.124,3.03,.34,'c97245',112)
+ band(hood,3.03,.34,10.75,.49,iron)
+ # Recessed fire-facing skin, soot accumulating towards the throat.
+ liner=layer(f,'basalt')
+ for z,r,h,R,c in [(2.325,1.104,2.4,1.02,'633928'),(2.4,1.02,2.64,.751,'412926'),(2.64,.751,3.03,.315,'241d1c')]:
+  band(liner,z,r,h,R,c)
+ arc(hood,0,0,2.331,1.121,'9a472c',.023,n=80)
+ for h,count in [(.056,36),(.586,18)]:
+  r=1.124-h*1.12
+  arc(hood,0,0,2.33+h,r,'a95432',.012,n=80)
+  for j in range(count):
+   t=tau*j/count
+   globe(hood,(r+.009)*cos(t),(r+.009)*sin(t),2.338+h,.019,'e2995b',n=8)
 
 def hearth(g,f,plan):
  for j in range(44):
   a=-pi+.32+j*(tau-.64)/44;b=a+(tau-.64)/44
-  segment(f,2.048,2.43,a,b,0,.87,'403831',True)
+  segment(layer(f,'basalt'),2.048,2.43,a,b,0,.87,'403831',True)
   for row in range(4):
-   segment(layer(f,'basalt'),2.043,2.443,a,b-.004,row*.215+.01,.202,shade(lava,U(.84,1.18)))
+   # Stagger joints except at the two ends of the service opening.
+   offset=.044*(row%2)
+   volcanic_stone(f,1.996,2.478,a+(offset if j else 0),b+(offset if j<43 else 0),row*.213,.216,shade(lava,U(.84,1.18)))
   segment(f,2.034,2.45,a,b-.001,.85,.105,shade(cedar,U(.91,1.097)))
+ seats=[]
  for j,item in enumerate(plan['items'][2:8]):
   x=item['u']+.22;y=-item['v']-.22
   p=g.sub(x,y,0,U(-.49,.41))
@@ -102,13 +132,19 @@ def hearth(g,f,plan):
   for i in range(5):disk(p,0,0,.275+.025*i,.179,.022,straw)
   disk(p,0,0,.62,.22,.083,oak,22,True)
   lathe(p,0,0,.61,[(0,.221),(.014,.218),(.019,.193),(.019,0)],shade(tar,U(.92,1.25)),32)
- for i in range(6):
-  a=i*pi/3+.33*j
+  seats.append((p,x,y))
+ for j,(p,x,y) in enumerate(seats):
+  a=j*pi/3+.33*j
   wire(p,(.166*cos(a),.166*sin(a),.084),(.165*cos(a+.07),.165*sin(a+.07),U(.21,.33)),.004,'68402a')
   for r in [.089,.147,.168]:arc(p,.006,-.007,.632,r,wood,.004,n=20)
   a=atan2(-x,y+5)
   t=f.sub(0,0,0,a)
-  service(t,j)
+  # Let each service draw from its own stream. Preserve the original three
+  # jitter draws per stool so the grate, fish and ice boat stay unchanged.
+  jitter=(U(-.036,.031),U(-.11,.122))
+  state=random.getstate()
+  service(t,j,jitter)
+  random.setstate(state)
  for i in range(26):
   a=i*tau/26;b=(i+1)*tau/26
   for j in range(4):segment(layer(f,'basalt'),.71,.936,a,b-.01,j*.194,.186,shade(lava,U(.91,1.16)),True)
@@ -116,10 +152,10 @@ def hearth(g,f,plan):
  disk(f,0,0,.681,.85,.67,'3f2218',32,True)
  embers(f)
  # The circular grid and its adjustable suspension.
- arc(f,0,0,.964,.807,iron,.023,n=52)
+ arc(layer(f,'metal'),0,0,.964,.807,iron,.023,n=52)
  for i in range(-11,12):
   x=i*.07;y=sqrt(.807**2-x*x)
-  wire(f,(x,-y,.96),(x,y,.96),.009,iron)
+  wire(layer(f,'metal'),(x,-y,.96),(x,y,.96),.009,iron)
  grill_load(f)
  meta['lights'].append([f.at(0,0,1.51),'ff8b35',4.25])
 
@@ -128,7 +164,7 @@ def family(g,f):
   a=-1.83+j*.08;b=a+.08
   segment(f,3.97,4.557,a,b-.003,.36,.086,cedar,True)
   if j%3==0:segment(f,4.067,4.48,a,a+.036,0,.369,wood,True)
- padded_bench(f)
+ padded_bench(layer(f,"cloth"))
  p=g.sub(-3.52,-4.17)
  disk(p,0,0,.633,.103,.618,wood,18,True)
  disk(p,0,0,.66,.42,.064,cedar,32,True)
@@ -167,18 +203,18 @@ def family(g,f):
    a=k*2.4
    arc(g,x+.144*sin(a),-8.28+.139*cos(a),.738,U(.004,.013),pearl,.0019,n=8)
   if j<0:
-   for i in range(3):lathe(g,x,-8.28,.662+i*.042,[(0,.047),(.09,.118),(.088,.108),(.013,0)],ivory)
+   for i in range(3):lathe(layer(g,"ceramic"),x,-8.28,.662+i*.042,[(0,.047),(.09,.118),(.088,.108),(.013,0)],ivory)
  rows=[]
  for y,z in [(-8.117,.577),(-7.964,.581),(-7.905,.568),(-7.883,.52),(-7.869,.416),(-7.872,.256)]:
   rows.append([(-2.34+j*.014,y+.009*sin(1.28*j)*(.6-z)*3,z+.013*sin(j*.37)*(1.8-2*z))for j in range(16)])
- skin(g,rows,lambda i,j:shade('a64e3e' if j in [2,4,13] else 'ebddc8',.923+.08*sin(j*1.28)),False)
+ skin(layer(g,"cloth"),rows,lambda i,j:shade('a64e3e' if j in [2,4,13] else 'ebddc8',.923+.08*sin(j*1.28)),False)
  for j in [-1,1]:
   p=g.sub(2.05+.205*j,-8.43)
   disk(p,0,0,.479,.141,.456,tar,16,True)
   rows=[]
   for z,r in [(.01,.152),(.055,.187),(.29,.196),(.473,.18),(.56,.125 if j<0 else .147),(.633,.058 if j<0 else .168),(.677,.093 if j<0 else .162)]:
    rows.append([((r+.009*sin(4*k+z*9))*cos(tau*k/26),r*sin(tau*k/26),z+.046*z*cos(2*k)) for k in range(26)])
-  skin(p,rows,lambda i,k:shade('bb905e' if j>0 else 'c6a77a',.94+.06*sin(k*1.6)))
+  skin(layer(p,"cloth"),rows,lambda i,k:shade('bb905e' if j>0 else 'c6a77a',.94+.06*sin(k*1.6)))
   if j>0:
    disk(p,0,0,.636,.151,.152,tar)
    for k in range(18):globe(p,U(-.097,.097),U(-.1,.1),U(.644,.689),.054,choice([lava,'33292b','272326']),1,.75,7)
@@ -211,21 +247,22 @@ def galley(g):
    roundbox(g,x+s*.242,-8.482,.449,.391,.016,.61,'a9754b',.007)
    for k in [-1,1]:plate(g,x+s*.435,-8.46,.451+k*.238,.013,tar)
    globe(g,x+s*.063,-8.437,.633,.027,brass,n=10)
+ ceramic=layer(g,"ceramic")
  for i in range(15):
   for j in range(3):
    if 1<=i<=4 and j<=1:continue
-   g.b(-1.4+i*.2,-8.6-j*.2,.868,.197,.197,.078,shade('fff2da',U(.92,1.02)))
- g.b(-.9,-8.706,.853,.79,.392,.017,teal)
+   ceramic.b(-1.4+i*.2,-8.6-j*.2,.868,.197,.197,.078,shade('fff2da',U(.92,1.02)))
+ ceramic.b(-.9,-8.706,.853,.79,.392,.017,teal)
  for s in [-1,1]:
-  g.b(-.9+.39*s,-8.706,.881,.024,.395,.06,ivory)
-  g.b(-.9,-8.706+.19*s,.881,.79,.022,.06,ivory)
- line(g,[(-.93,-8.99,.9),(-.93,-8.99,1.206),(-.93,-8.949,1.266),(-.93,-8.731,1.266),(-.93,-8.704,1.192)],.023,brass,12)
+  ceramic.b(-.9+.39*s,-8.706,.881,.024,.395,.06,ivory)
+  ceramic.b(-.9,-8.706+.19*s,.881,.79,.022,.06,ivory)
+ line(layer(g,"metal"),[(-.93,-8.99,.9),(-.93,-8.99,1.206),(-.93,-8.949,1.266),(-.93,-8.731,1.266),(-.93,-8.704,1.192)],.023,brass,12)
  for x in [.21,1.27]:disk(g,x,-9.,1.59,.031,.719,tar)
  g.b(.74,-9,1.55,1.21,.077,.066,tar)
  knife_rack(g)
  roundbox(g,.726,-8.753,.934,.913,.402,.052,cedar,.058,.008,rot=.06)
  for k in range(3):citrus(g,1.265+.066*k,-8.734+.033*k,.912,.061,k==0)
- pottery(g,-1.326,-8.973,.907,.094,.119,'8aa98e')
+ pottery(layer(g,"ceramic"),-1.326,-8.973,.907,.094,.119,'8aa98e')
  for j in range(18):
   x=U(.37,1.016);wire(g,(x,-8.86,.961),(x+.074,-8.71,.961),.002,wood)
  catch(g.sub(.702,-8.71,1.001,.09),.528,2,29)

@@ -45,12 +45,13 @@ def stool(g,r,h,c):
   g.rod((r*.9*cos(a),r*.9*sin(a),0),(r*.57*cos(a),r*.57*sin(a),h-.034),.028,wood,.038,9,True)
  arc(g,0,0,.21,r*.72,wood,.015,n=16)
 def bottle(g,x,y,z,r,h,c):
+ if g.key.startswith("Shop"):g=layer(g,"ceramic")
  lathe(g,x,y,z,[(0,r*.91),(.05*h,r),(.65*h,r),(.77*h,r*.9),(.84*h,r*.42),(.98*h,r*.42)],c,12)
- disk(g,x,y,z+h,r*.48,h*.085,brass,12)
+ disk(layer(g,'metal') if g.key.startswith('Shop') else g,x,y,z+h,r*.48,h*.085,brass,12)
  disk(g,x,y,z+h*.5,r*1.016,.13*h,shade(c,1.24),12)
 def hall(g):
  floor=layer(g,'plank')
- g.b(0,-4.2,-.39,9.4,8.4,.774,'87765d',True)
+ layer(g,'stone').b(0,-4.2,-.39,9.4,8.4,.774,'87765d',True)
  for i in range(35):
   x=-4.35;v=-.35-(i+.5)*7.7/35
   while x<4.349:
@@ -66,7 +67,7 @@ def hall(g):
    a=x+(j-4.5)*.235
    for y in [.024,1.017]:
     plate(g,a,y,2.60-.48*(y-.02),.012,iron)
-   g.q((a-.118,.02,2.6),(a+.118,.02,2.6),(a+.118,1.02,2.12),(a-.118,1.02,2.12),shade('e0703c',U(.87,1.1)))
+   layer(g,'cloth').q((a-.118,.02,2.6),(a+.118,.02,2.6),(a+.118,1.02,2.12),(a-.118,1.02,2.12),shade('e0703c',U(.87,1.1)))
   for a in [x-.91,x+.91]:
    wire(g,(a,.03,.963),(a,.959,2.13),.028,wood)
    wire(g,(a,.016,2.587),(a,1.02,2.106),.04,drift)
@@ -88,7 +89,7 @@ def hall(g):
  for i in range(8):
   x=1.302+.052*i
   y=-.543-.012*sin(i*1.71)
-  g.b(x,y,1.219,.042,.31,2.432,shade(teal,.78+.039*i),True)
+  layer(g,'paint').b(x,y,1.219,.042,.31,2.432,shade(teal,.78+.039*i),True)
   for z in [.27,2.24]:
    g.b(x,y+.156,z,.044,.012,.109,drift)
    plate(g,x,y+.164,z,.009,brass,.007,8)
@@ -322,7 +323,7 @@ def hull(g):
    for i in range(4):
     yy=-v-(w-v)*i/4;xx=sign*(x+(u-x)*i/4)
     if i==0:disk(f,xx*.954,yy-.04,1.003,.016,.006,brass,9)
-   wire(g,(*a,.92),(*b,.92),.029,brass)
+   wire(layer(g,'metal'),(*a,.92),(*b,.92),.029,brass)
    wire(g,(sign*(u*.83-.067),-w-.1*min(1.,6.4-w),.041),(sign*(u-.084),-w,.915),.037,drift)
   prism(g,[(sign*.556,-6.399),(sign*.841,-6.399),(sign*.841,-6.361),(sign*.556,-6.361)],.018,.907,blue)
  # Worn varnish and a sleeping cat's hollow.
@@ -333,24 +334,32 @@ def hull(g):
   for j in range(5):
    x=side*.716;y=-4.72-.323*j
    if side<0:jar(g,x,y,1,.093,.253,choice([rose,brine,coral,'92bb84',linen]),j)
-   elif j<2:
-    for k in range(4):g.b(x,y,1.013+k*.024,.236,.241,.022,linen,rot=U(-.08,.08))
-    g.b(x,y,1.102,.032,.247,.011,blue)
+   elif j==1:
+    for k in range(4):layer(g,'cloth').b(x,y-.081,1.013+k*.024,.236,.21,.022,linen,rot=U(-.08,.08))
+    layer(g,'cloth').b(x,y-.081,1.102,.032,.214,.011,blue)
+ # A paper parcel set down with one flap and the binding still loose.
+ parcel=layer(g,'cloth').sub(.704,-5.465,1.003,-.08)
+ parcel.b(0,0,.056,.195,.29,.108,'c7894f')
+ parcel.b(.022,0,.113,.161,.291,.008,'e0b676')
+ parcel.q((-.097,-.145,.104),(-.097,.145,.104),(-.145,.124,.203),(-.169,-.118,.168),'edc98f')
+ for sign in (-1,1):
+  line(parcel,[(0,.145*sign,.01),(0,.147*sign,.118),(0,.04*sign,.121),(-.045,.015*sign,.123),(-.122,.062*sign,.15)],.006,red)
+ metal=layer(g,'metal')
  # Mechanical scales
- g.b(.713,-6.05,1.052,.246,.359,.106,blue)
- plate(g,.715,-5.98,1.235,.153,brass,.12)
- wire(g,(.714,-6.059,1.084),(.714,-6.059,1.407),.041,brass)
- plate(g,.715,-5.971,1.235,.132,ivory,.009)
- wire(g,(.715,-5.96,1.235),(.767,-5.96,1.316),.009,red)
- disk(g,.715,-6.05,1.414,.127,.027,brass)
+ metal.b(.713,-6.05,1.052,.246,.359,.106,blue)
+ plate(metal,.715,-5.98,1.235,.153,brass,.12)
+ wire(metal,(.714,-6.059,1.084),(.714,-6.059,1.407),.041,brass)
+ plate(metal,.715,-5.971,1.235,.132,ivory,.009)
+ wire(metal,(.715,-5.96,1.235),(.767,-5.96,1.316),.009,red)
+ disk(metal,.715,-6.05,1.414,.127,.027,brass)
  # Visible sweets above the child's small step
  for i in range(2):
-  x=.681;y=-4.622-.26*i
+  x=.681;y=-4.54-.232*i
   disk(g,x,y,1.021,.097,.02,brass)
   layer(g,'seaGlass').rod((x,y,1.02),(x,y,1.227),.092,'c5edef',n=16)
-  for j in range(18):
-   theta=j*2.413
-   globe(g,x+.052*cos(theta),y+.052*sin(theta),1.041+.0096*j,.027,choice([red,coral,ivory,brine]),n=8)
+  for j in range(84):
+   theta=j*2.413;d=.054+.012*sin(.64*j)
+   morsel(layer(g,'ceramic').sub(x+d*cos(theta),y+d*sin(theta),1.034+.00214*j,theta+1.57),.014,choice([red,coral,ivory,brine]),True)
   disk(g,x,y,1.247,.098,.027,wood)
   globe(g,x,y,1.272,.021,brass,n=10)
  t=g.sub(-.021,-5.386,0,.13)
@@ -386,34 +395,77 @@ def jar(g,x,y,z,r,h,c,i):
  H=h*[1.03,.88,.77,.87,.76,1.02][typ]
  profiles=[[(0,.79),(.09,.83),(.83,.83),(.91,.76)],[(0,.68),(.24,1),(.63,1),(.85,.74),(.92,.74)],[(0,.91),(.14,.99),(.67,.95),(.81,.84),(.91,.82)],[(0,.61),(.59,.95),(.76,.92),(.91,.69)],[(0,.71),(.1,.94),(.86,.94),(.91,.96)],[(0,.72),(.56,.72),(.74,.34),(.91,.34)]]
  profile=profiles[typ];cap=profile[-1][1]*r
- lathe(layer(f,'seaGlass'),0,0,0,[(v*H,u*r) for v,u in profile],'eff7eb',18)
- disk(f,0,0,H,cap*1.08,.108*H,[wood,oak,brass,teal,'bc7749',wood][typ],20)
- for v,u in [profile[0],profile[-1]]:arc(f,0,0,.004+v*H,u*r,'b6c6ad',.004,n=16)
- line(f,[(.31*r*u,.947*r*u,H*v) for v,u in profile],.0026,'efe7ca')
+ glass=layer(f,'seaGlass')
+ # A rolled heel and a narrowed lip break up the reflection at each end.
+ rows=[(.001,r*profile[0][1]*.93),(.006,r*profile[0][1])]+[(v*H,u*r) for v,u in profile[1:]]
+ lathe(glass,0,0,0,rows,'eff7eb',20+i%5)
+ lid=[wood,oak,brass,teal,'bc7749',wood][typ]
+ disk(layer(f,'metal') if typ in (2,3,4) else f,0,0,H,cap*1.08,.108*H,lid,20)
+ # The glass shader supplies view-dependent reflections. No opaque upright stripe.
+
  fill=[.65,.36,.74,.48,.23,.56,.69][i%7]
+ food=layer(f,'ceramic')
  if typ==0:
-  for j in range(31):
-   a=j*2.4;d=.65*r*sqrt(j/31)
-   wire(f,(d*cos(a),d*sin(a),.006),(d*cos(a),d*sin(a),H*(.78+.055*sin(7*a))),.008,shade(straw,1.16+.11*sin(7*a)))
+  for j in range(57):
+   a=j*2.4;d=.7*r*sqrt(j/57)
+   wire(food,(d*cos(a),d*sin(a),.006),(d*cos(a+.07),d*sin(a+.07),H*(.78+.055*sin(7*a))),.0047,shade(straw,1.16+.11*sin(7*a)))
  elif typ==5:
-  disk(f,0,0,H*min(.54,fill),r*.69,H*min(.54,fill)-.004,'ad6028',16)
+  disk(food,0,0,H*min(.54,fill),r*.69,H*min(.54,fill)-.004,'ad6028',16)
  else:
-  # Stagger packed layers in contact, including the middle of the jar.
-  radius=.016 if typ!=2 else .021
-  pitch=.009 if typ==3 else radius*1.42
-  for row in range(max(1,round((fill*H-.007)/pitch))):
-   height=.005+pitch*(row+.53)
-   bound=.77*r if typ!=3 else (.57+.27*min(.6,height/H)/.6)*r
-   for j in range(-2,3):
-    for k in range(-2,3):
-     px=(j+.5*(k%2)-.21*float(row%2))*radius*1.87
-     py=(k+.48*(row%2))*radius*1.61
-     if hypot(px,py)>bound-radius*.79:continue
-     pos=(px,py,height+.0017*sin(3*k+j))
-     if typ==3:disk(f,*pos,.015,.008,choice([rose,teal,pearl,oak]),10)
+  # Model the visible rind and the top of the fill. Interior bulk is a shaped core.
+  colours={1:['923e29','743421','bc6634'],2:[coral,teal,ivory,'f5b353'],3:[rose,teal,pearl,oak],4:['e5d788','ebbf6d','d6904a']}[typ]
+  radius={1:.011,2:.014,3:.013,4:.009}[typ]
+  pitch=.011 if typ==3 else radius*1.51
+  count=max(1,int((fill*H-.007)/pitch))
+  rng=random.Random(601+i*11+round(x*100))
+  def bound(t):
+   for (a,u),(b,v) in zip(profile,profile[1:]):
+    if t<=b:return r*(u+(v-u)*(t-a)/(b-a))-.004
+  core=[]
+  for row in range(count):
+   height=.006+pitch*(row+.55)
+   d=bound(height/H)-radius*1.17
+   core.append((height,d-.003))
+   while d>0:
+    steps=max(1,round(tau*d/(radius*2.15)))
+    for k in range(steps):
+     a=(k+.46*row)*tau/steps+rng.uniform(-.06,.06)
+     pos=(d*cos(a),d*sin(a),height+rng.uniform(-.002,.002))
+     tone=rng.choice(colours)
+     if typ==3:disk(food,*pos,radius,.01,tone,8)
      else:
-      tone=choice([['ededcb'],['923e29','743421','bc6634'],[coral,teal,ivory,'f5b353'],[rose],['e5d788','ebbf6d','d6904a']][typ])
-      globe(f,*pos,radius,tone,1.06,.78,6)
+      bean=food.sub(*pos,a+pi/2+rng.uniform(-.6,.6))
+      morsel(bean,radius,tone,typ==2)
+    if row!=count-1:break
+    d-=radius*2
+  lathe(food,0,0,0,core,shade(colours[0],.78),12)
+def morsel(p,r,c,wrapped):
+ # Twenty triangles per curved kernel. End points lie on the long axis,
+ # with a dip in the inner edge of the bean and flared ends on candy.
+ def ring(x):
+  return [(x*r,.77*r*cos(i*tau/5),.715*r*sin(i*tau/5))for i in range(5)]
+ a=ring(-.66);b=ring(.66)
+ for i in range(5):
+  p.q(a[i-1],a[i],b[i],b[i-1],c)
+  for sign,k in [(-1,a),(1,b)]:
+   p.tri(k[i-1],k[i],(sign*r*1.19,.19*r,0),shade(c,.94))
+ if wrapped:
+  for sign in [-1,1]:
+   p.tri((sign*r,0,0),(sign*1.43*r,-.47*r,.32*r),(sign*1.39*r,.46*r,-.29*r),shade(c,1.26))
+
+def mixed_shelf(q,col):
+ # Stacked tins, one rolled onto its side, and the last bottle behind them.
+ m=layer(q,'metal')
+ for i in range(3):
+  x=-.31+.012*sin(i*3);y=.041-.013*i
+  disk(m,x,y,.091*(i+1),.088,.09,[col,brine,red][i])
+  for z in [.008,.089]:disk(m,x,y,.091*i+z,.092,.008,brass)
+ p=m.sub(-.027,.089,.065,-.21)
+ p.rod((-.114,0,0),(.114,0,0),.062,linen,n=20)
+ for x in [-.114,-.065,.077,.114]:
+  p.rod((x-.006,0,0),(x+.006,0,0),.065,brass if abs(x)>.1 else red,n=20)
+ bottle(q,.133,-.088,0,.072,.269,blue)
+ jar(q,.327,.061,0,.086,.285,col,2)
 def racks(g):
  for sign,n in [(-1,5),(1,4)]:
   length=5.6 if sign<0 else 3.9
@@ -432,6 +484,9 @@ def racks(g):
     typ=(i*2+k+int(sign))%5
     col=choice([brine,straw,rose,blue,red,linen,'94aa68','7c9aad'])
     if i==k:ticket(f,u-.195,.244,z-.034,[3,4,5,7,2][k])
+    if (sign,i,k) in [(-1,2,2),(-1,0,3),(-1,4,1),(1,1,1),(1,3,3)]:
+     mixed_shelf(f.sub(u,0,z+.024),col)
+     continue
     if sign==1 and typ in (1,3):
      for j in range(2):
       x=u-.212+.435*j
@@ -444,8 +499,8 @@ def racks(g):
      continue
     if sign==1 and typ==2:
      for dx in [-.212,.211]:
-      plate(f,u+dx,.064,z+.174,.118,iron,.06)
-      arc(f,u+dx,.069,z+.174,.108,brass,.009,True,14)
+      plate(layer(f,'metal'),u+dx,.064,z+.174,.118,iron,.06)
+      arc(layer(f,'metal'),u+dx,.069,z+.174,.108,brass,.009,True,14)
       wire(f,(u+dx+.065,.05,z+.26),(u+dx+.172,.049,z+.361),.019,wood)
      continue
     for j in range(4):
@@ -484,7 +539,7 @@ def kitchen(g):
  # Earthenware crocks, open rice, coopered casks on wedges.
  for i in range(3):
   x=-3.54+i*.644;y=-7.643
-  t=g.sub(x,y,0)
+  t=layer(g,'ceramic').sub(x,y,0)
   c=[red,'a7683f','7f5241'][i]
   lathe(t,0,0,0,[(0,.171),(.1,.23),(.51,.302),(.65,.293),(.72,.234),(.764,.26)],c,22)
   disk(t,0,0,.692,.215,.672,c,16,True)
@@ -497,22 +552,23 @@ def kitchen(g):
  for x in [-1.57,-1.014]:
   for s in [-1,1]:g.b(x+.15*s,-7.65,.179,.109,.63,.326,wood,True)
   g.rod((x,-7.96,.57),(x,-7.343,.57),.269,oak,n=18,solid=True)
-  for y in [-7.42,-7.832]:plate(g,x,y,.57,.278,iron,.043)
+  for y in [-7.42,-7.832]:plate(layer(g,'metal'),x,y,.57,.278,iron,.043)
   arc(g,x,-7.337,.57,.248,drift,.018,True)
   wire(g,(x,-7.353,.434),(x,-7.181,.434),.031,brass)
   wire(g,(x,-7.19,.385),(x,-7.19,.524),.025,brass)
   disk(g,x,-7.207,.064,.139,.039,brass)
   disk(g,x,-7.207,.071,.119,.028,wood)
  from craft import roundbox
- roundbox(g,1.15,-7.76,.453,1.692,.55,.838,'d4e3db',.045,.011,True)
- roundbox(g,1.15,-7.76,.044,1.673,.542,.092,'51483a',.021,.008,True)
- for j in range(8):g.b(1.624+.034*j,-7.482,.243,.014,.012,.112,'738e82')
+ metal=layer(g,'metal')
+ roundbox(metal,1.15,-7.76,.453,1.692,.55,.838,'d4e3db',.045,.011,True)
+ roundbox(metal,1.15,-7.76,.044,1.673,.542,.092,'51483a',.021,.008,True)
+ for j in range(8):metal.b(1.624+.034*j,-7.482,.243,.014,.012,.112,'738e82')
  for x in [.739,1.567]:
-  roundbox(g,x,-7.76,.892,.82,.54,.056,'fcf4dc',.028,.011)
-  g.b(x,-7.477,.849,.706,.029,.027,'638180')
-  g.b(x,-7.424,.845,.273,.074,.047,iron)
-  for side in [-1,1]:g.b(x+side*.339,-7.5,.78,.058,.078,.125,brass)
- g.b(1.154,-7.475,.108,1.679,.058,.079,blue)
+  roundbox(metal,x,-7.76,.892,.82,.54,.056,'fcf4dc',.028,.011)
+  metal.b(x,-7.477,.849,.706,.029,.027,'638180')
+  metal.b(x,-7.424,.845,.273,.074,.047,iron)
+  for side in [-1,1]:metal.b(x+side*.339,-7.5,.78,.058,.078,.125,brass)
+ metal.b(1.154,-7.475,.108,1.679,.058,.079,blue)
  g.b(-.21,-7.764,.281,.78,.502,.54,drift,True)
  for j in range(4):g.b(-.21,-7.503,.082+.123*j,.751,.03,.106,wood)
  disk(g,-.318,-7.76,.71,.179,.161,red)
@@ -543,10 +599,10 @@ def life(g):
   p.b(0,0,0,.071,.106,.003,ivory)
   for s in [-1,1]:disk(p,.012*s,.022*s,.003,.011,.002,red if i%2 else blue,8)
  for x,y in [(.258,.056),(-.096,-.232)]:
-  disk(t,x,y,.735,.069,.018,ivory)
-  disk(t,x,y,.816,.049,.089,brine)
+  disk(layer(t,"ceramic"),x,y,.735,.069,.018,ivory)
+  disk(layer(t,"ceramic"),x,y,.816,.049,.089,brine)
   disk(t,x,y,.818,.039,.008,'5e341d')
-  arc(t,x+.05,y,.78,.025,teal,.008,True,10)
+  arc(layer(t,"ceramic"),x+.05,y,.78,.025,teal,.008,True,10)
  stool(g.sub(-3.522,-1.774,0,.721),.159,.413,drift)
  stool(g.sub(-3.225,-2.703,0,-.34),.187,.48,red)
  crate(g.sub(-2.347,-2.534,0,.299),.391,.343,.36,oak)
@@ -564,10 +620,10 @@ def life(g):
  t.b(.012,-.356,.662,.703,.548,.024,tar)
  for x in [-.141,.16]:
   for j in range(2):
-   t.b(x,-.49+.234*j,.718,.263,.22,.113,linen,rot=U(-.077,.077))
+   layer(t,'cloth').b(x,-.49+.234*j,.718,.263,.22,.113,linen,rot=U(-.077,.077))
    t.b(x,-.49+.234*j,.779,.024,.22,.014,wood)
  t.q((-.369,-.67,.66),(.39,-.67,.66),(.39,-.784,1.009),(-.369,-.784,1.009),oak)
- globe(t,.231,.17,.501,.197,linen,1,1.32)
+ globe(layer(t,'cloth'),.231,.17,.501,.197,linen,1,1.32)
  disk(t,.231,.17,.778,.145,.061,ivory)
  for j in range(21):
   globe(t,.236+.083*sin(j*4),.153+.067*cos(j*2),.783,.006,ivory,1,.45,6)
@@ -663,7 +719,7 @@ def joinery(g):
     g.rod((x-.012*s,y,h),(x+.012*s,y,h),.012,brass,n=7)
  for j in range(6):
   y=-3.963+.063*j;h=.667+.021*cos(j)
-  g.q((2.34,y,.807),(2.334,y+.063,.807),(2.319,y+.063,h),(2.319,y,h),brine if j in [1,4] else linen)
+  layer(g,"cloth").q((2.34,y,.807),(2.334,y+.063,.807),(2.319,y+.063,h),(2.319,y,h),brine if j in [1,4] else linen)
  # Split access plank repair, brass stitching and two worn fragments.
  for x,y,w in [(-1.64,-3.32,.53),(1.31,-2.22,.384),(-1.761,-6.18,.74)]:
   f=layer(g,'plank')
@@ -690,7 +746,7 @@ def grocery(g):
  hall(g);canopy(g);storefront(g);hull(g);racks(g);kitchen(g);life(g);joinery(g)
  for x,y in [(-2.6,-2),(2.6,-2),(0,-4.4),(-2.6,-6.6),(2.6,-6.6)]:
   lamp(layer(g,'reedBeam'),x,y,2.45,3.09,.166,'ffe4ae',4.45)
-  for j in [-1,1]:arc(layer(g,'reedBeam'),x,y,2.45+j*.073,.154,brass,.006,n=18)
+  for j in [-1,1]:arc(layer(g,'shade'),x,y,2.45+j*.073,.154,brass,.006,n=18)
   wire(layer(g,'reedBeam'),(x,y,3.077),(x,min([-1.58,-3.68,-5.78,-7.48],key=lambda p:abs(p-y)),3.077),.035,wood)
  wire(layer(g,'reedBeam'),(-4.35,-4.7,2.976),(4.35,-4.7,2.976),.016,tar)
  for i,x in enumerate([-2,1.9]):

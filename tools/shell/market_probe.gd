@@ -2,15 +2,19 @@ extends SceneTree
 var island
 var q=PhysicsShapeQueryParameters3D.new()
 var sites={}
-var right=Vector3(-.918595866,0,.39519822)
-var front=Vector3(-.39519822,0,-.918595866)
-var origin=Vector3(5866.2,6.7,15893.65)
+var right
+var front
+var origin
 func _initialize():
 	island=load("res://shell/island.tscn").instantiate()
 	start.call_deferred()
 func position_at(x,v):
 	return origin+right*x-front*v
 func start():
+	var site=JSON.parse_string(FileAccess.get_file_as_string("res://shell/shops.json")).sites.Shop12108
+	origin=Vector3(site[0][0],site[0][2],site[0][1])
+	right=Vector3(cos(site[1]),0,sin(site[1]))
+	front=right.cross(Vector3.UP)
 	root.add_child(island)
 	island.set_process(false)
 	await physics_frame
