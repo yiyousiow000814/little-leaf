@@ -122,6 +122,7 @@
 | 72 | [剪剪](01-little-leaf-town-4.md#72-剪剪) | [四面图](pictures/72.jpg) |
 | 73 | [丈丈](01-little-leaf-town-4.md#73-丈丈) | [四面图](pictures/73.jpg) |
 | 74 | [阿堵](01-little-leaf-town-4.md#74-阿堵) | [四面图](pictures/74.jpg) |
+| 76 | [牙牙](01-little-leaf-town-4.md#76-牙牙) | [四面图](pictures/76.jpg) |
 | 81 | [涟涟](05-seaside-town.md#81-涟涟) | [四面图](pictures/81.jpg) |
 | 82 | [雪绒](02-snow-village.md#82-雪绒) | [四面图](pictures/82.jpg) |
 | 83 | [木客](03-forest-town.md#83-木客) | [四面图](pictures/83.jpg) |
