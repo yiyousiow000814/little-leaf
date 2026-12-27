@@ -61,7 +61,7 @@ def route(incoming, start, finish, outgoing=None, node=None, cut=6.):
 def parking(centre, origin, a, rear, sign, R, far, N=240):
     '''Meet a directed lane tangentially given bay centre, exit angle,
     rear axle offset, nose direction (+1 out), radius and setup offset.
-    Returns an outward path and the in-lane portion before/after shifting.'''
+    Return the outward curve, forward approach and forward departure separately.'''
     import math
     from math import pi
     from scipy.optimize import root
@@ -92,19 +92,20 @@ def parking(centre, origin, a, rear, sign, R, far, N=240):
     solution=root(residual,[centre.project(sh.Point(o))+sign*(R+.4),1.])
     d,run=solution.x
     if not solution.success or run<.02:raise ValueError("No tangent for parking bay")
-    if d<4 or d>centre.length-4:raise ValueError("Bay too close to the end of a lane")
     q,theta,target=arc(d)
     t=np.linspace(0,run,max(3,int(50*run)),endpoint=False)
-    exit=np.linspace(0,3.2,91)[1:]
-    def trace(stations):
-        t=np.array([np.r_[*at(s)] for s in stations])
-        t[:,2]=np.unwrap(t[:,2])
-        return t
-    tail=trace(d+sign*exit)
-    path=np.vstack([o+t[:,None]*unit(a),o+run*unit(a)+q,tail[:,:2]])
-    angles=np.r_[np.zeros_like(t)+a,theta+a,tail[:,2]+(pi if sign<0 else 0)]
+    # d is where the car is parallel to its own lane. End the bay curve
+    # there. Only forward travel may use the adjacent lane extensions.
+    path=np.vstack([o+t[:,None]*unit(a),o+run*unit(a)+q])
+    angles=np.r_[np.zeros_like(t)+a,theta+a]
     manoeuvre=np.column_stack([path,np.unwrap(angles)+(pi if sign<0 else 0)])
-    stop=d+sign*exit[-1]
-    extra=trace(stop+np.linspace(-3.99,0,121) if sign>0 else stop+np.linspace(0,5.7,171))
-    extra[:,2]+=2*pi*round((manoeuvre[-1,2]-extra[0,2])/(2*pi))
-    return manoeuvre,extra
+    def road(start,end):
+        if d+start < .26 or d+end > centre.length-.26:
+            raise ValueError("Not enough lane for bay approach or departure")
+        stations=np.linspace(d+start,d+end,1+int(np.ceil((end-start)*30)))
+        points=np.array([np.r_[*at(s)] for s in stations])
+        angle=np.unwrap(points[:,2])
+        tangent=angle[-1] if end==0 else angle[0]
+        points[:,2]=angle+2*pi*round((manoeuvre[-1,2]-tangent)/(2*pi))
+        return points
+    return manoeuvre,road(-4.0 if sign>0 else -3.2,0),road(0,3.2 if sign>0 else 5.7)

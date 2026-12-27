@@ -151,6 +151,7 @@ func capture(scout):
 	var shots=0
 	var audit=[]
 	var detail=OS.get_cmdline_user_args().has("--flag-only")
+	var fixed_camera=OS.get_cmdline_user_args().has("--fixed-camera")
 	if detail:
 		data.scenes=[]
 		frames=3548
@@ -181,7 +182,9 @@ func capture(scout):
 			var eye=Vector3(a[0],a[1],a[2])
 			var focal=base
 			var phase=float(n)/(total-1)
-			if data.get("district",false) and scene.actors.size()<3:
+			if fixed_camera:
+				cam.position=eye
+			elif data.get("district",false) and scene.actors.size()<3:
 				var focus=garage[scene.actors.keys()[0]].car.position+Vector3.UP*.6
 				var weight=.43 if scene.actors.size()==1 else .08
 				focal=base.lerp(focus,weight)
@@ -219,7 +222,7 @@ func capture(scout):
 			var d=garage[k]
 			d.car.transform=d.rest
 			d.car.material_override.set_shader_parameter("wheel_pose",PackedVector4Array([Vector4.ZERO,Vector4.ZERO,Vector4.ZERO,Vector4.ZERO]))
-	if not scout and not data.get("district",false):
+	if not scout and not fixed_camera and not data.get("district",false):
 		# The final shot is a separate storefront detail, outside the drive log.
 		var from=Vector3(5867.83,10.1,15882.06)
 		var to=Vector3(5869.87,11.30,15890.67)

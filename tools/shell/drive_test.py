@@ -122,23 +122,28 @@ def speedpath(t,period,start,stop):
  s=cumulative_trapezoid(rule,ts,initial=0)
  return CubicSpline(length,t)(length[-1]*s/s[-1])
 def stationary(t,d):return np.tile(t,(round(FPS*d),1))
-def bay_path(j):
+def bay_geometry(j):
  radius=[4.25,4.05,3.25,3.25,3.25,4.45][j]
- outgoing,straight=park(j,radius,[.34,.32,.36,0.,0.,.32][j])
- incoming=outgoing[::-1]
- # For nose-out bays first drive past the opening, pause and reverse.
- # For nose-in bays shift forward only after backing into the lane.
- if j in [3,4]:
-  before=speedpath(straight,2.2,0,1.47)
-  before=np.vstack([before,stationary(incoming[0],.63)])
-  after=stationary(outgoing[-1],0)
- else:
-  before=stationary(incoming[0],0)
-  after=np.vstack([stationary(outgoing[-1],.57),speedpath(straight,2.8,1.65,0)])
- fwd=j not in [3,4]
- approach=speedpath(incoming,5.1 if fwd else 7.4,0 if fwd else 1.57,1.95)
- leave=speedpath(outgoing,6.65 if fwd else 5.27,1.65,1.77 if fwd else 0)
- return np.vstack([before,approach,stationary(approach[-1],1.22),leave,after])
+ return park(j,radius,[.34,.32,.36,0.,0.,.32][j])
+
+def bay_path(j):
+ curve,approach,departure=bay_geometry(j)
+ # Reduce speed before alignment. Hold the same pose while selecting gear.
+ # Match reverse duration to the actual length of the manoeuvre.
+ reverse_time=round((dist(curve)[-1]/1.85+1.52)*FPS)/FPS
+ if j in (3,4):
+  # Nose out: pull up, back straight into the turn, leave forwards.
+  before=speedpath(approach,2.5,0,1.60)
+  enter=speedpath(curve[::-1],reverse_time,1.48,1.56)
+  leave=speedpath(np.vstack([curve,departure[1:]]),5.62,1.97,0)
+  return np.vstack([before,stationary(before[-1],.5),enter[1:],
+                    stationary(enter[-1],1.22),leave[1:]])
+ enter=speedpath(np.vstack([approach[:-1],curve[::-1]]),5.1,0,1.95)
+ reverse=speedpath(curve,reverse_time,1.48,1.56)
+ forward=speedpath(departure,3.28,1.98,0)
+ return np.vstack([enter,stationary(enter[-1],1.22),reverse[1:],
+                   stationary(reverse[-1],.47),forward[1:]])
+
 def street(points,period,hold=None):
  # A lower speed through the turn. Pause with the nose behind the yield
  # marks, then ease into the turn once the cross traffic has cleared.
@@ -242,6 +247,13 @@ def control(k,t):
  axis=unit(theta[:-1]+dtheta*.5)
  ds=(axis*delta).sum(1)
  steer=np.arctan(fleet[k]['B']*np.divide(dtheta,ds,out=np.zeros_like(ds),where=abs(ds)>1e-7))
+ # A stopped axle can change steering lock without translating the car.
+ # Blend into the outgoing tangent during the shift, including on a bend.
+ stopped=np.flatnonzero(ds==0)
+ for gap in np.split(stopped,np.where(np.diff(stopped)>1)[0]+1):
+  if len(gap)<2 or gap[0]==0 or gap[-1]+1==len(ds):continue
+  u=np.linspace(0,1,len(gap)+2)[1:-1]
+  steer[gap]=steer[gap[0]-1]+(steer[gap[-1]+1]-steer[gap[0]-1])*u*u*(3-2*u)
  assert max(abs(steer))<.73,(k,max(abs(steer)))
  return dict(start=t[0].tolist(),cmd=np.stack([ds*FPS,steer],axis=1).tolist())
 def camera(i):
@@ -300,6 +312,40 @@ def protected(i,key):
   line=line.difference(Point(point).buffer(4.5))
  return line
 
+def verify_shift(j,key,trace,commands):
+ # Locate the lane-side gear change from signed wheel travel. The other
+ # pause is in the bay itself, where a straight reverse segment is normal.
+ v,steer=np.asarray(commands).T
+ reverse=np.flatnonzero(v < -1e-5)
+ nose_out=j in (3,4)
+ if nose_out:
+  end=reverse[0]
+  start=np.flatnonzero(v[:end]>1e-5)[-1]+1
+  arc=trace[end:]
+ else:
+  start=reverse[-1]+1
+  end=start+np.flatnonzero(v[start:]>1e-5)[0]
+  arc=trace[start::-1]
+ assert .43 <= (end-start)/FPS <= .55 and max(abs(v[start:end]))<1e-5,key
+ assert max(abs(v[start-1]),abs(v[end]))<.015,key
+ assert max(abs(np.diff(v)))*FPS<2.6,key
+ turn_step=max(abs(np.diff(steer[start-1:end+1])))
+ assert turn_step<.025,(key,'steering step',turn_step)
+ rest=trace[start:end+1,:3]
+ drift=np.linalg.norm(rest[:,:2]-rest[0,:2],axis=1).max()
+ assert drift<.004 and np.ptp(rest[:,2])<.001,(key,'shift motion',drift)
+ target=bay_geometry(j)[0][-1]
+ error=np.linalg.norm(rest[0,:2]-target[:2])
+ yaw=math.remainder(rest[0,2]-target[2],2*pi)
+ assert error<.008 and abs(yaw)<.005,(key,'alignment',error,yaw)
+ # Independently check the rendered arc. A straight tail hidden inside
+ # the planner's curve would also move its endpoint, defeating that check.
+ k=np.searchsorted(dist(arc),.45)
+ bend=abs(math.remainder(arc[k,2]-arc[0,2],2*pi))
+ assert bend>.015,(key,'straight reverse at shift',bend)
+ return dict(shift_frame=int(start),hold_frames=int(end-start),shift_drift_m=drift,
+             alignment_error_m=error,shift_steer_step_rad=turn_step)
+
 def verify():
  from markings import paints
  dividers=sh.union_all(list(paints(dividers_only=True)))
@@ -308,6 +354,8 @@ def verify():
  assert report['misses']==0,report['misses']
  results=[];frames=0
  expected=routes()
+ if not (district or neighbours):
+  inputs=json.loads((D/'inputs.json').read_bytes())['scenes']
  assert len(report['traces'])==len(expected)
  for i,(scene,ref) in enumerate(zip(report['traces'],expected)):
   assert set(scene)==set(ref)
@@ -345,6 +393,10 @@ def verify():
     l,w=specs[name][:2]
     parked=translate(rotate(box(-l/2,-w/2,l/2,w/2),a,(0,0),True),x,z)
     assert sh.distance(parked,hull).min()>.3,(name,key)
+   if not (district or neighbours) and i:
+    commands=inputs[i]["actors"][key]["cmd"]
+    assert np.allclose(commands,control(key,ref[key])["cmd"],atol=1e-7),key
+    row.update(verify_shift(i-1,key,trace,commands))
    results.append(row)
   frames+=len(trace)
  print('frames',frames)
