@@ -34,8 +34,13 @@ assert planter.distance(newwalk.union(newroad))>2.05
 blocks=sh.union_all([g.buffer(.08) for p,g in features('线状物') if p['kind']=='fence']+
     [sh.Point(x,z).buffer(.12) for k,x,z,*_ in m['positions'] if k in ('lamp','lantern','yield','psign')])
 from shapely.affinity import rotate,translate
-storefront=translate(rotate(sh.box(-4.7,-.07,4.7,1.56),2.73530902493,(0,0),use_radians=True),5866.2,15893.65)
-strip=newwalk.union(storefront.difference(newroad)).difference(blocks).buffer(-.5)
+from frontage import grocery_landing
+storefront=grocery_landing()
+front_walk=newwalk.union(storefront.difference(newroad)).difference(blocks)
+# The old apron could be disconnected from the walk by a sliver of turf.
+clear=translate(rotate(sh.box(-4.65,1.31,4.65,3.31),2.73530902493,(0,0),use_radians=True),5869.51,15894.96)
+assert front_walk.covers(clear),clear.difference(front_walk).area
+strip=front_walk.buffer(-.5)
 for x,y,parts_required in [(5716,15910,3),(5847,15896,5)]:
     bounds=sh.box(x-23,y-15,x+23,y+15)
     strips=[q for q in sh.get_parts(strip.intersection(bounds)) if q.area>1.2]

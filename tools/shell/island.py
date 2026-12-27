@@ -98,7 +98,8 @@ for cx,cz,radius in [(5732,15855,32),(5957,15832,28),(5779,15826,20)]:
  dv=1.16*np.sin(.4*X+.17*Z)+.62*np.cos(.31*Z-.7*X)
  surface[sl]+=t*(map_coordinates(smooth,[Z-oz+dv,X-ox+du],order=1)-shore[sl])
 # The stone landing runs all the way to the two piers.
-storefront=translate(rotate(box(-4.7,-.07,4.7,1.56),2.73530902493,(0,0),use_radians=True),5866.2,15893.65)
+from frontage import grocery_landing
+storefront=grocery_landing()
 footway=footway.union(storefront.difference(carriage))
 pieces=[(p,footway if p['material']=='人行道石板' else g) for p,g in pieces]
 entries,crosscuts,probes=cuts(features,carriage)
@@ -935,7 +936,7 @@ for prop,point in features('小物件'):
  x,y=point.coords[0];a=prop.get('angle',0)
  rect=worldpoly(Frame(x,y,0,a),box(-2.24,-1.03,2.24,1.03))
  car_space.append(rect)
- if sandlots.covers(point) and not drive_map.covers(point):
+ if (sandlots.covers(point) or any(p['kind']=='dvg' and g.covers(point) for p,g in features('地块'))) and not drive_map.covers(point):
   # Follow the parked vehicle's axis where possible, never cross a building.
   candidates=[]
   for side in [-1,1]:
@@ -968,7 +969,7 @@ blue_mask(service.difference(hard),208)
 f=Frame(key="DriveService")
 for poly in sh.get_parts(service.difference(hard.buffer(-.014))):
  if poly.area<.001:continue
- for tile in sh.get_parts(sh.intersection(poly,sh.box(*[v.ravel() for v in (lambda x,y:(x,y,x+.5,y+.5))(*np.mgrid[5863:5874:.5,15900:15909:.5])]))):
+ for tile in sh.get_parts(sh.intersection(poly,sh.box(*[v.ravel() for v in (lambda x,y:(x,y,x+.5,y+.5))(*np.mgrid[5862:5877:.5,15900:15911:.5])]))):
   if tile.area<.0001:continue
   for tri in sh.get_parts(sh.constrained_delaunay_triangles(tile)):
    f.tri(*[(x,y,ground(x,y)+.035) for x,y in list(tri.exterior.coords)[:3]],tan,True)

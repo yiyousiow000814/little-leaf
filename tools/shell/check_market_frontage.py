@@ -42,6 +42,12 @@ def check_spar():
     roof = shop["Shop12108_reed"]
     body = shop["Shop12108_body"]
     flag = shop["Shop12108_flag"]
+    # Exclude the ground-level sill and overhead eaves from the clear path.
+    low = body.reshape(-1,3)
+    occupied = low[(low[:,2] > .005) & (low[:,2] <= 2.1)]
+    assert np.allclose([x,z],[5869.51,15894.96],rtol=0,atol=.001)
+    assert occupied[:,1].max() <= 1.3
+    print("Shop frontage projection",occupied[:,1].max())
     pole = body[(body[:, :, 0].max(axis=1) < -5.87) & (body[:, :, 2].max(axis=1) > 2.66)]
     gap = roof[:, :, 0].min() - pole[:, :, 0].max()
     # Bound all waves by their maximum displacement; local x can only

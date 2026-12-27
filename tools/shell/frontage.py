@@ -142,6 +142,11 @@ def envelope(features):
     walk=footprint(outer.difference(road))
     return parts,road,walk,outer
 
+def grocery_landing():
+    # Overlap the back edge of the curved public slab all along the front.
+    return translate(rotate(sh.box(-4.7,-.07,4.7,3.24),2.73530902493,
+                            (0,0),use_radians=True),5869.51,15894.96)
+
 def residential_survey(raw):
     """Fit the six domestic bays to the uncut public footway. Never mutate the atlas."""
     lots=list(raw('地块'))
@@ -196,7 +201,44 @@ def residential_survey(raw):
             objects[j]=(p,Point(5850.1,15904.45))
         if p['kind']=='yield' and g.distance(Point(5864.,15872.8))<.03:
             objects[j]=(dict(p,angle=-.517),Point(5871.,15868.6))
+    # Keep the unloading entrance on R10, extending the private pad back
+    # to the moved shop. All changes are local to this edition of the survey.
+    buildings=list(raw('房子'))
+    for j,(p,g) in enumerate(buildings):
+        if p['id']!=12108:continue
+        assert p['door']==[5866.2,15893.7], "Check whether the grocery has already moved"
+        dx,dy=3.31,1.31
+        parts=[dict(a,x=a['x']+dx,y=a['y']+dy) for a in p['parts']]
+        buildings[j]=(dict(p,parts=parts,door=[5869.51,15894.96]),translate(g,dx,dy))
+        for n,(prop,pt) in enumerate(objects):
+            if prop['kind']=='car_v' and pt.distance(Point(5869.5,15903.7))<.02:
+                objects[n]=(prop,translate(pt,dx,dy))
+        for n,(prop,lot) in enumerate(lots):
+            if prop['kind']=='dve':
+                link=LineString([(5865.,15905.4),(5867.1,15906.98),(5872.81,15905.01)])
+                bay=translate(lot.buffer(0),dx,dy)
+                lots[n]=(prop,bay.union(link.buffer(1.67)).difference(buildings[j][1].buffer(.09)))
+    # Keep a 1.5 m walking strip past lamp bases. Use the yard side of
+    # narrow slabs, never place a post in a driveway or through a wall.
+    from shapely.ops import nearest_points
+    pads=sh.union_all([g.buffer(0) for p,g in lots if p['kind'] in ('dve','dvf','dvg')])
+    facades=sh.union_all([g for p,g in buildings])
+    for j,(p,g) in enumerate(objects):
+        if p['kind']!='lamp' or g.distance(road)>2.35:continue
+        edge=nearest_points(g,road.boundary)[1]
+        direction=np.array(g.coords[0])-np.array(edge.coords[0])
+        if road.contains(g):direction=-direction
+        if np.linalg.norm(direction)<.001:continue
+        direction/=np.linalg.norm(direction)
+        for depth in (.32,1.72,1.85):
+            pos=Point(np.array(edge.coords[0])+depth*direction)
+            if depth<1 and not walk.covers(Point(np.array(edge.coords[0])+1.96*direction)):continue
+            if pos.distance(facades)<.63 or pos.distance(pads)<.28 or pos.distance(road)<depth-.02:continue
+            if any(pos.distance(q)<.65 for prop,q in objects if prop['kind']=='dropk'):continue
+            objects[j]=(p,pos)
+            break
     def fitted(k):
+        if k=='房子':return iter(buildings)
         if k=='线状物':return iter(lines)
         if k=='地块':return iter(lots)
         if k=='小物件':return iter(objects)

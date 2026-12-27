@@ -80,29 +80,18 @@ def swept(k,t):
  h=np.asarray(fleet[k]['hull'])-[fleet[k]['rear'],0]
  loc=t[:,None,:2]+h[None,:,0,None]*unit(t[:,2])[:,None]+h[None,:,1,None]*unit(t[:,2]+pi/2)[:,None]
  return sh.convex_hull(sh.multipoints(np.concatenate([loc[:-1],loc[1:]],axis=1)))
-def park(j,side,R,far,N=240):
+def park(j,R,far,N=240):
  i,x,y,a,end,edge,h=profiles[j];k=models[j];rear=fleet[k]['rear']
  parked=next((row for row in m['cars'] if row[0]==k),None)
  sign=1 if j in (3,4) else -1
  origin=np.array([parked[1],parked[3]]) if j not in (2,4) else np.array([x,y])
- o=origin+unit(a)*rear*sign
- # Clothoid entry and exit. Rear axle follows the path, not the centre.
- pad=.80
- length=pi/2*R+pad
- u=np.linspace(0,length,N)
- c=np.minimum(1,np.minimum(u,length-u)/pad)
- theta=cumulative_trapezoid(c,u,initial=0)
- theta*=side*pi*.5/theta[-1]
- q=cumulative_trapezoid(unit(theta),u,axis=0,initial=0)
- run=end+far-np.dot(o-[x,y],unit(a))-q[-1,0]
- if run<.02:return
- q[:,0]+=run
- t=np.linspace(0,run,max(3,int(50*run)),endpoint=False)
- exit=np.linspace(0,3.2,91)[1:]
- q=np.vstack([np.stack([t,np.zeros_like(t)],1),q,q[-1]+exit[:,None]*[0,side]])
- angles=np.r_[np.zeros_like(t),theta,np.full_like(exit,theta[-1])]
- path=o+q[:,0,None]*unit(a)+q[:,1,None]*unit(a+pi/2)
- return np.column_stack([path,angles+a+(pi if sign==-1 else 0)])
+ link=min((i for i in axes if i!=19),key=lambda i:axes[i].distance(Point(x,y)))
+ axis=axes[link];s=axis.project(Point(x,y))
+ direction=np.subtract(axis.interpolate(s+.2).coords[0],axis.interpolate(s-.2).coords[0])
+ signed=link if direction@unit(a-pi/2)>0 else -link
+ centre=track(signed)
+ return parking(centre,origin,a,rear,sign,R,far,N)
+
 def area(j):
  i,x,y,a,end,edge,h=profiles[j]
  mask=Point(x,y).buffer(18)
@@ -134,22 +123,18 @@ def speedpath(t,period,start,stop):
  return CubicSpline(length,t)(length[-1]*s/s[-1])
 def stationary(t,d):return np.tile(t,(round(FPS*d),1))
 def bay_path(j):
- cfg=[(3.15,2.59,1,3.48,2.72,1),(3.35,2.67,1,3.1,2.53,1),(3.34,2.64,1,3.16,2.53,1),
- (3.65,4.18,-1,3.75,3.61,1),(3.86,4.16,1,3.6,3.75,-1),(3.26,5.43,-1,3.95,4.78,1)]
- r1,x1,d1,r2,x2,d2=cfg[j]
- incoming=park(j,d1,r1,x1)[::-1]
- outgoing=park(j,d2,r2,x2)
+ radius=[4.25,4.05,3.25,3.25,3.25,4.45][j]
+ outgoing,straight=park(j,radius,[.34,.32,.36,0.,0.,.32][j])
+ incoming=outgoing[::-1]
  # For nose-out bays first drive past the opening, pause and reverse.
  # For nose-in bays shift forward only after backing into the lane.
  if j in [3,4]:
-  reach=incoming[0]-np.r_[unit(incoming[0,2])*3.99,0.]
-  before=speedpath(np.stack([reach,incoming[0]]),2.2,0,1.47)
+  before=speedpath(straight,2.2,0,1.47)
   before=np.vstack([before,stationary(incoming[0],.63)])
   after=stationary(outgoing[-1],0)
  else:
   before=stationary(incoming[0],0)
-  exit=outgoing[-1]+np.r_[unit(outgoing[-1,2])*5.7,0.]
-  after=np.vstack([stationary(outgoing[-1],.57),speedpath(np.stack([outgoing[-1],exit]),2.8,1.65,0)])
+  after=np.vstack([stationary(outgoing[-1],.57),speedpath(straight,2.8,1.65,0)])
  fwd=j not in [3,4]
  approach=speedpath(incoming,5.1 if fwd else 7.4,0 if fwd else 1.57,1.95)
  leave=speedpath(outgoing,6.65 if fwd else 5.27,1.65,1.77 if fwd else 0)
@@ -157,9 +142,7 @@ def bay_path(j):
 def street(points,period,hold=None):
  # A lower speed through the turn. Pause with the nose behind the yield
  # marks, then ease into the turn once the cross traffic has cleared.
- p=np.array(points)
- curve=CubicSpline(dist(p),p,bc_type='natural')(np.linspace(0,dist(p)[-1],601))
- path=path_sample(curve,1.10)
+ path=path_sample(points,.81)
  if hold:
   d,arrive,leave=hold
   split=np.searchsorted(dist(path),d)
@@ -171,18 +154,22 @@ def street(points,period,hold=None):
  clock=cumulative_trapezoid(1/speed,arc,initial=0)
  return CubicSpline(clock,path)(np.linspace(0,clock[-1],round(FPS*period)+1))
 
+from left_traffic import lane,route,parking
+from world_lanes import island_axes
+import frontage
+axes=island_axes(frontage.routes(features),next(g for p,g in features('道路') if p['kind']=='rural'),
+                 next(g for p,g in features('道路') if p['kind']=='street'))
+widths={9:6.84,14:8.56}
+def track(i):
+ return lane(axes[abs(i)],widths.get(abs(i),6.2),i<0)
+
 def flow():
- return dict(Honey=street([(5710,15892),(5710,15899),(5710.7,15904.8),(5714,15908.45),
-                           (5721,15909.65),(5731,15910.8),(5739,15911.6)],11),
-             Cherry=street([(5729,15913.8),(5719,15912.7),(5712.25,15911.05),
-                            (5708.25,15907.7),(5707,15902),(5706.9,15893)],11))
+ return dict(Honey=street(route(track(9),(5709,15892),(5739,15913)),11),
+             Cherry=street(route(track(-9),(5729,15912),(5709,15893)),11))
 
 def tee_turn():
- return dict(Basil=street([(5745,15914.98),(5733,15914.25),(5719,15912.7),(5712.25,15911.05),
-                           (5708.25,15907.7),(5707,15902),(5707.1,15894)],14),
-             Honey=street([(5723.66,15928.9),(5721.85,15922.5),(5721.96,15916.6),
-                           (5720.25,15913.56),(5716.4,15912.07),(5711,15910.45),
-                           (5707.55,15905.5),(5707,15899)],14,(9.0,3.8,7.3)))
+ return dict(Basil=street(route(track(-9),(5745,15914),(5709,15894)),14),
+             Honey=street(route(track(11),(5726,15929),(5709,15899),track(-9),frontage.tee,5.6),14,(8.1,3.8,7.3)))
 
 def meet(link,station,names,stagger=0):
  # Fixed roadside geometry, left traffic. A driver only responds to a
@@ -194,9 +181,9 @@ def meet(link,station,names,stagger=0):
  u=np.linspace(-24,24,561)
  for sign in [1,-1]:
   s=station+sign*u
-  xz=sh.get_coordinates(sh.line_interpolate_point(axis,s))
-  v=np.gradient(xz,axis=0)
-  t=path_sample(xz+unit(np.arctan2(v[:,1],v[:,0])-pi/2)*1.48,1.32)
+  coords=lane(axis,6.2,sign<0)
+  road=route(coords,axis.interpolate(s[0]),axis.interpolate(s[-1]))
+  t=path_sample(road,1.0)
   paths.append(CubicSpline(dist(t)-dist(t)[len(t)//2],t))
  records={k:[] for k in names}
  progress=[-19.,-19.+stagger]
@@ -215,35 +202,28 @@ def meet(link,station,names,stagger=0):
   if max(progress)>=17:break
  return {k:np.asarray(v) for k,v in records.items()}
 
-def turnhead():
- # R15 terminates at a circular turning head. Ease out to the turning
- # circle inside the flare and finish travelling back on the opposite side.
+def turnhead(distance=11.,flare=7.,radius=3.15):
  from frontage import turn_centre
  x,z=turn_centre.coords[0]
  u=np.linspace(0,pi,260)
- radius=3.15
  xy=np.stack([x+radius*np.cos(u),z+radius*np.sin(u)],axis=1)
- w=np.linspace(0,1,140)
- spread=1.47+(radius-1.47)*w*w*(3.-2*w)
- lead=np.stack([x+spread,z-8.1*(1.-w)],axis=1)
- exit=np.stack([x-spread,z-8.1*(1.-w)],axis=1)[::-1]
- t=path_sample(np.vstack([lead[:-1],xy,exit[1:]]),.78)
+ def leg(sign):
+  path=track(sign*15)
+  d=np.linspace(distance,0,181)
+  coords=sh.get_coordinates(sh.line_interpolate_point(path,path.length-d if sign>0 else d))
+  w=np.clip(1.-d/flare,0,1)[:,None]
+  goal=np.column_stack((np.full_like(d,x+sign*radius),z-d))
+  return coords+(goal-coords)*w*w*(3.-2*w)
+ t=path_sample(np.vstack([leg(1)[:-1],xy,leg(-1)[-2::-1]]),.78)
  return {'Pearl':speedpath(t,11.,0,0)}
 
 def centre_turns():
- # Left into the re-aligned R12, against westbound main street traffic.
- yield dict(Cherry=street([(5823,15901.7),(5831,15898.9),(5834.75,15897.18),
-                            (5836.1,15894.3),(5837.1,15887.5),(5838.12,15882.9)],8),
-            Basil=street([(5861,15890.65),(5848,15896.2),(5839,15899.84),(5825,15904.6)],8))
- yield dict(Honey=street([(5827,15900.55),(5857,15888.87),(5861,15887.2),
-                          (5868,15884.25),(5872,15882.5)],11),
-            Cherry=street([(5845,15914),(5844.3,15909.8),(5842.3,15903.7),
-                            (5841.68,15899.7),(5844.1,15896.4),(5851,15893.2),
-                            (5861,15888.9)],11))
- yield dict(Honey=street([(5860.95,15908),(5858.3,15901),(5856.3,15895.6),
-                          (5856.9,15891.5),(5860.7,15887.3),(5867.8,15884.1),(5873,15882.1)],13,(9.1,3.8,6.2)),
-            Basil=street([(5874,15885.4),(5863,15889.75),(5854,15893.5),
-                         (5845,15897.45),(5829,15903.18)],13))
+ yield dict(Cherry=street(route(track(9),(5823,15902),(5838,15883),track(12),frontage.west,5.6),8),
+            Basil=street(route(track(-9),(5861,15890),(5825,15905)),8))
+ yield dict(Honey=street(route(track(9),(5827,15901),(5872,15883)),11),
+            Cherry=street(route(track(-11),(5845,15914),(5861,15889),track(9),axes[11].coords[0],5.6),11))
+ yield dict(Honey=street(route(track(-10),(5861,15908),(5873,15882),track(9),axes[10].coords[0],6.),13,(8.1,3.8,6.2)),
+            Basil=street(route(track(-9),(5874,15885),(5829,15903)),13))
 
 neighbours='--neighbours' in sys.argv
 district='--district' in sys.argv and not neighbours
@@ -280,6 +260,9 @@ def camera(i):
   return [p[0],y+h,p[1]]
  return [at(end+8.2,8.8,[2,-3,3,-4,4,3][i-1]),at(end-.5,.4,0),51]
 def prepare():
+ if '--fleet' in sys.argv:
+  Path('game/traffic/fleet.json').write_bytes(json.dumps(fleet).encode())
+  return
  scenes=[dict(actors={k:control(k,t) for k,t in tracks.items()},camera=camera(i)) for i,tracks in enumerate(routes())]
  (D/'inputs.json').write_text(json.dumps(dict(fleet=fleet,scenes=scenes,district=district or neighbours)))
 
@@ -296,7 +279,30 @@ def edges():
     blocks.append(tri[:,:,[0,2]])
  faces=sh.polygons(np.concatenate(blocks))
  return sh.STRtree(faces[sh.area(faces)>1e-8])
+def protected_axes(i):
+ # Protect the full centre even between dashed segments. Only exempt the
+ # junction being crossed, or the actual flare where a U-turn is required.
+ if neighbours and i==3:
+  return axes[15].difference(frontage.turn_centre.buffer(6.4))
+ if not (district or neighbours) and i:
+  x,y=profiles[i-1][1:3]
+  return min(axes.values(),key=lambda a:a.distance(Point(x,y)))
+ if neighbours and i:return axes[[9,10,11][i]]
+ roads=sh.union_all([axes[k] for k in (9,10,11,12,14)])
+ # Through traffic still owns its half of the main road past a side road.
+ # Remove side-road stubs in the priority road before opening the turning throat.
+ return axes[9].union(sh.union_all([axes[k] for k in (10,11,12,14)]).difference(axes[9].buffer(3.48)))
+
+def protected(i,key):
+ line=protected_axes(i)
+ if district and (i,key) in [(3,"Cherry"),(4,"Honey")]:
+  point=axes[11 if i==3 else 10].coords[0]
+  line=line.difference(Point(point).buffer(4.5))
+ return line
+
 def verify():
+ from markings import paints
+ dividers=sh.union_all(list(paints(dividers_only=True)))
  kerb=edges()
  report=json.loads((D/'actual.json').read_text())
  assert report['misses']==0,report['misses']
@@ -314,6 +320,9 @@ def verify():
    assert drift<.008,(key,drift)
    hull=swept(key,trace[:,:3])
    spans[key]=hull
+   stripe=sh.distance(hull,dividers).min()
+   axis_gap=sh.distance(hull,protected(i,key)).min()
+   assert stripe>.055 and axis_gap>.055,(i,key,'divider',stripe,axis_gap)
    clearance=sh.distance(hull,surface.boundary).min()
    assert sh.covers(surface,hull).all(),(key,'kerb')
    _,distance=kerb.query_nearest(hull,return_distance=True)
@@ -324,7 +333,7 @@ def verify():
    speed=max(np.diff(dist(trace)))*FPS
    print(i,key, 'edge, margin, step, travel, max m/s',*[round(x,4) for x in (nearest,clearance,jump,travel,speed)])
    assert travel<.11 and jump<.04
-   row=dict(index=i,car=key,stone=nearest,margin=clearance,jump=jump,travel=travel,drift=drift,max_speed=speed,first=frames,count=len(data))
+   row=dict(index=i,car=key,stripe=stripe,axis_gap=axis_gap,stone=nearest,margin=clearance,jump=jump,travel=travel,drift=drift,max_speed=speed,first=frames,count=len(data))
    for other,shape_ in spans.items():
     if other==key:continue
     gap=sh.distance(hull,shape_).min()
@@ -341,6 +350,25 @@ def verify():
  print('frames',frames)
  (D/'metrics.json').write_text(json.dumps(results,indent=2))
 
+def verify_live():
+ from markings import paints
+ data=json.loads((rev/'live.json').read_bytes())
+ assert data['misses']==0
+ spans={}
+ divider=sh.union_all(list(paints(dividers_only=True)))
+ for k,trace in data['traces'][0].items():
+  trace=np.asarray(trace)
+  assert len(trace)==330 and dist(trace)[-1]>35
+  h=swept(k,trace[:,:3])
+  spans[k]=h
+  assert sh.covers(newroad,h).all()
+  print('live',k,'axis, paint, kerb',*[round(sh.distance(h,g).min(),4) for g in (axes[9],divider,newroad.boundary)])
+  assert min(sh.distance(h,g).min() for g in (axes[9],divider,newroad.boundary))>.08
+ gap=sh.distance(spans['Cherry'],spans['Honey']).min()
+ print('live meeting',gap)
+ assert gap>.45
+
 if __name__=='__main__':
- if '--verify' in sys.argv:verify()
+ if '--live' in sys.argv:verify_live()
+ elif '--verify' in sys.argv:verify()
  else:prepare()

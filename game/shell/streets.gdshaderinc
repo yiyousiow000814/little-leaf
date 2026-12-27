@@ -40,8 +40,8 @@ vec3 paving(vec2 u,vec3 base,float site,float dist,float grit,float moss){
  vec2 along=mat2(vec2(.976,.218),vec2(-.218,.976))*q;
  vec3 slabs=slab_color(u,grit);
  float walk=smoothstep(-px,px,edge.g);
- float trim=1.-smoothstep(.104-px,.104+px,abs(edge.g));
- c=mix(c,slabs*(1.-.093*trim),walk_surface?1.:walk);
+ float trim=1.-smoothstep(.132-px,.132+px,abs(edge.g));
+ c=mix(c,mix(slabs,vec3(.795,.732,.614)*(1.+.35*aggregate),trim),walk_surface?1.:walk);
  float fade=1.-smoothstep(18.,78.,dist);
  float curb=edge.r;
  float line=1.-smoothstep(.063,.081+px,abs(curb+.092));
@@ -50,9 +50,9 @@ vec3 paving(vec2 u,vec3 base,float site,float dist,float grit,float moss){
  float inside=max(curb,0.);
  float verge=(1.-smoothstep(.1,.77,inside));
  float rut=smoothstep(.21,.51,inside)*(1.-smoothstep(.77,1.23,inside));
- vec3 macadam=mix(vec3(.791,.768,.698),vec3(.879,.856,.784),.44*moss+.56*grit);
- macadam*=1.+aggregate*.45+(n(u*44.)-.5)*.078-.038*rut+.028*verge;
- vec3 sett=coursed(along,vec2(.441,.286),vec3(.768,.683,.554),.015,grit)*(1.+.7*aggregate);
+ vec3 macadam=vec3(.829,.807,.743)*(1.+.024*(grit-.5));
+ macadam*=1.+aggregate*.115+(n(u*59.)-.5)*.052-.021*rut+.019*verge;
+ vec3 sett=coursed(along,vec2(.354,.211),vec3(.687,.604,.497),.015,grit)*(1.+.7*aggregate);
  vec3 channel=vec3(.54,.522,.469)*(1.+.7*aggregate);
  float gully=(1.-smoothstep(.11-px,.17+px,inside));
  vec3 bed=mix(sett,macadam,black);

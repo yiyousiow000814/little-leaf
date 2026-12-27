@@ -24,8 +24,7 @@ lanes=np.concatenate(blocks).astype(float)
 patch=sh.polygons(lanes[:,:,[0,2]])
 ids=sh.STRtree(patch)
 out=[]
-# Mini-roundabout. Tooth tips face approaching traffic. Splitters and
-# clockwise arrows stay attached to the triangles, not the old map axis.
+# Tooth tips face approaching traffic. Divider checks exclude transverse yield rows.
 def offset(line,s,v=0.):
     # Increasing stations point away from the junction. In XZ the
     # incoming lane of a left-driving vehicle is on the positive normal.
@@ -61,7 +60,7 @@ def stripe(line,start,end):
     curve=gaussian_filter1d(xz,.89/step,axis=0)[k:-k]
     return sh.LineString(curve).simplify(.003).buffer(.061,cap_style=2,quad_segs=3)
 
-def paints(stations=None):
+def paints(stations=None,dividers_only=False):
     from frontage import tee,west_curve
     links={int(i):sh.LineString(pts) for i,pts in json.loads((root/'street_links.json').read_bytes())['axes'].items()}
     pts,_=json.loads((root/'centreline.json').read_bytes())
@@ -74,7 +73,8 @@ def paints(stations=None):
           (links[12],through,3.1,6.6),(links[13],quay.buffer(5.13),3.1,5.6),
           (sh.reverse(links[10]),through,3.1,6.6),(quay,through,4.28,6.1)]
     for line,priority,width,length in arms:
-        yield from approach(line,priority,width,length)
+        pieces=list(approach(line,priority,width,length))
+        yield from (pieces[-1:] if dividers_only else pieces)
     # Re-phase complete runs between junction mouths instead of clipping a
     # pre-spaced dash or leaving a lone stub inside the intersection.
     def dashed(axis,start,end,interruptions):

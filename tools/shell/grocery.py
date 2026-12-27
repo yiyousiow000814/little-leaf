@@ -247,7 +247,7 @@ def storefront(g):
   for h in [-.266,.263]:plate(a,s*1.314,.075,h,.024,brass,.03)
  carvings(a)
  for i,x in enumerate([-4.72,-4.14,-3.5,-2.86,-2.27,2.33,2.98,3.57,4.18,4.74]):
-  t=g.sub(x,1.33,U(2.29,2.35),U(-.15,.15))
+  t=g.sub(x,1.078,U(2.29,2.35),U(-.15,.15))
   wire(t,(0,-.22,.605),(0,0,.18),.012,wood)
   if i in [0,4,7]:
    globe(t,0,0,.11,.148,[brine,coral,blue][i%3],n=20)

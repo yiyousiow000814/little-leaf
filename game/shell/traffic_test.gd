@@ -3,6 +3,7 @@ extends "res://shell/island.gd"
 func lighting_file():
 	return "res://shell/drive_light.bin"
 
+const Driver = preload("res://traffic/left_traffic.gd")
 var garage={}
 var misses=0
 
@@ -27,12 +28,8 @@ func equip(k,model):
 
 func step_car(d,cmd):
 	var ds=cmd[0]/30.
-	var curve=tan(cmd[1])/d.spec.B
-	var delta=ds*curve
 	var p=d.pose
-	p[0]+=ds*cos(p[2]+.5*delta)
-	p[1]+=ds*sin(p[2]+.5*delta)
-	p[2]+=delta
+	var curve=Driver.advance(p,ds,cmd[1],d.spec.B)
 	var h=[]
 	var orient=Vector3(cos(p[2]),0,sin(p[2]))
 	var side=Vector3(-orient.z,0,orient.x)
@@ -72,7 +69,66 @@ func step_car(d,cmd):
 	var rear=d.car.position+Vector3(cos(p[2]),0,sin(p[2]))*d.spec.rear
 	d.trace.append([rear.x,rear.z,atan2(d.car.basis.x.z,d.car.basis.x.x),pt.y,pitch,bank,travel]+h)
 
-func capture(scout):
+# Opening this scene normally runs two live lane followers through the west
+# bend. The film harness below additionally exercises the other junctions,
+# parking and suspension with reproducible speed and steering inputs.
+func _ready():
+	super._ready()
+	var args = OS.get_cmdline_user_args()
+	if not args.has("--film") and not args.has("--scout"):
+		set_process(false)
+		drive_live.call_deferred()
+
+func drive_live():
+	add_tyre_ground()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var driver = Driver.new()
+	driver.load_map()
+	var fleet = JSON.parse_string(FileAccess.get_file_as_string("res://traffic/fleet.json"))
+	var paths = {}
+	for k in ["Honey","Cherry"]:
+		equip(k,fleet[k])
+		paths[k] = driver.track("R09", k=="Cherry")
+	var clock := 0.0
+	var check := OS.get_cmdline_user_args().has("--live-test")
+	while is_inside_tree():
+		for k in paths:
+			var d = garage[k]
+			var road = paths[k]
+			var start = 41.5 if k=="Honey" else 282.0
+			var point = road.sample_baked(start)
+			d.pose = [point.x,point.y,(road.sample_baked(start+.2)-point).angle()]
+			d.spin = [0.,0.,0.,0.]
+			d.trace = []
+			d.speed = 4.0
+		cam.near=.085
+		cam.position=Vector3(5713,33,15914)
+		cam.look_at(Vector3(5715,6,15905))
+		cam.fov=57.
+		update_lod(true)
+		for tick in 660:
+			await get_tree().physics_frame
+			clock += 1./60.
+			if tick%2:continue
+			var distance = Vector2(garage.Honey.pose[0],garage.Honey.pose[1]).distance_to(Vector2(garage.Cherry.pose[0],garage.Cherry.pose[1]))
+			for k in paths:
+				var d = garage[k]
+				var road = paths[k]
+				var s = road.get_closest_offset(Vector2(d.pose[0],d.pose[1]))
+				var heading = Driver.steering(d.pose,road.sample_baked(s+1.45),d.spec.B)
+				var cruise = 3.05 if distance < 9. else 4.1
+				d.speed = Driver.approach(d.speed,cruise,road.get_baked_length()-s,1./30.)
+				step_car(d,[d.speed,heading])
+			weather(clock)
+		if check:
+			var file = FileAccess.open(OS.get_environment("CAFE_OUT")+"/live.json",FileAccess.WRITE)
+			file.store_string(JSON.stringify({"misses":misses,"traces": [{"Cherry":garage.Cherry.trace,"Honey":garage.Honey.trace}]},"",true,true))
+			file.close()
+			get_tree().quit()
+			return
+
+func add_tyre_ground():
 	# Separate tyre layer uses the rendered paving. The walker's collision mesh
 	# includes the original stationary vehicle bodies even after they move.
 	for node in get_children():
@@ -84,6 +140,9 @@ func capture(scout):
 			surface.shape.backface_collision=true
 			ground_body.add_child(surface)
 			add_child(ground_body)
+
+func capture(scout):
+	add_tyre_ground()
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var folder=OS.get_environment("CAFE_OUT")+"/"
