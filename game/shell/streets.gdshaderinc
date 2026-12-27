@@ -43,23 +43,16 @@ vec3 paving(vec2 u,vec3 base,float site,float dist,float grit,float moss){
  float trim=1.-smoothstep(.132-px,.132+px,abs(edge.g));
  c=mix(c,mix(slabs,vec3(.795,.732,.614)*(1.+.35*aggregate),trim),walk_surface?1.:walk);
  float curb=edge.r;
- float line=1.-smoothstep(.063,.081+px,abs(curb+.092));
  float road=smoothstep(-px,px,curb);
- float black=smoothstep(-px,px,edge.b);
  float inside=max(curb,0.);
  float verge=(1.-smoothstep(.1,.77,inside));
  float rut=smoothstep(.21,.51,inside)*(1.-smoothstep(.77,1.23,inside));
- vec3 macadam=vec3(.829,.807,.743)*(1.+.024*(grit-.5));
- macadam*=1.+aggregate*.115+(n(u*59.)-.5)*.052-.021*rut+.019*verge;
- vec3 sett=coursed(along,vec2(.354,.211),vec3(.687,.604,.497),.015,grit)*(1.+.7*aggregate);
+ // The full carriageway uses the main road finish. Ignore the old
+ // asphalt boundary in blue, including at the mouths of side streets.
+ vec3 bed=vec3(.829,.807,.743)*(1.+.024*(grit-.5));
+ bed*=1.+aggregate*.115+(n(u*59.)-.5)*.052-.021*rut+.019*verge;
  vec3 channel=vec3(.54,.522,.469)*(1.+.7*aggregate);
  float gully=(1.-smoothstep(.11-px,.17+px,inside));
- vec3 bed=mix(sett,macadam,black);
- float lip=abs(edge.b);
- float threshold=(1.-smoothstep(.094-px,.094+px,lip))*smoothstep(.06,.21,inside);
- vec3 sill=vec3(.707,.643,.538)*(1.+aggregate*.56+.093*(1.-smoothstep(.058,.083,lip)));
- bed=mix(bed,sill,threshold);
-
  float drop=smoothstep(.08,.68,textureLod(signs,map,2.).g);
  bed=mix(bed,channel,gully*.66*(1.-drop));
  // Keep the earlier unmeshed lots independent of the public slabs.
