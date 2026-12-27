@@ -333,6 +333,7 @@
 | 301 | [尝尝](22-hidden-valley-3.md#301-尝尝) | [四面图](pictures/301.jpg) |
 | 303 | [网眼](22-hidden-valley-3.md#303-网眼) | [四面图](pictures/303.jpg) |
 | 304 | [镜生](22-hidden-valley-3.md#304-镜生) | [四面图](pictures/304.jpg) |
+| 305 | [寒生](22-hidden-valley-3.md#305-寒生) | [四面图](pictures/305.jpg) |
 | 306 | [雷伯](22-hidden-valley-3.md#306-雷伯) | [四面图](pictures/306.jpg) |
 | 307 | [兽语](22-hidden-valley-3.md#307-兽语) | [四面图](pictures/307.jpg) |
 | 309 | [愿愿](22-hidden-valley-3.md#309-愿愿) | [四面图](pictures/309.jpg) |
