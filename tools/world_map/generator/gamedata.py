@@ -20,7 +20,8 @@ put('铁路',[(r['l'],dict(name=r.get('n'))) for r in W['rails']])
 _TP={'#e9ecee':'白色面板屋顶','#b9c2c9':'铝板屋顶','#7f8a94':'石板屋顶露台，有木平台和灯带','#bfe0ea':'玻璃屋顶','#8fb07a':'屋顶花园'}
 put('房子',[(b['g'],dict(id=i,kind=b['k'],name=b.get('n'),floors=b.get('h'),use=b.get('use'),**(dict(design=b['design']) if b.get('design') else {}),**(dict(court='屋子中间有露天小院子，宽约 %.1f 米、深约 2.4 米'%(min(max(b['parts'],key=lambda q:q[2]*q[3])[2:4])-1.4)) if b.get('court') else {}),**(dict(rooftop=_TP[max(b['parts'],key=lambda q:q[2]*q[3])[6]]) if b['k'] in('tower_b','shop_b') and max(b['parts'],key=lambda q:q[2]*q[3])[6] in _TP else {}),street=b['a'][0] if b.get('a') else None,number=b['a'][1] if b.get('a') else None,residents=b.get('who'),door=R(b['door']) if b.get('door') else None,place=near(b['parts'][0][0],b['parts'][0][1]),parts=[dict(x=round(float(p[0]),1),y=round(float(p[1]),1),w=round(float(p[2]),1),d=round(float(p[3]),1),angle=round(float(p[4]),3),roof=p[5],color=p[6]) for p in b['parts']])) for i,b in enumerate(W['blds'])])
 put('地块',[(a['g'],dict(kind=a['k'],name=a.get('n'))) for a in W['areas']])
-put('线状物',[(l['l'],dict(kind=l['k'],name=l.get('n'))) for l in W['lines']])
+_WTH={'fence':(.08,1.1),'hedge':(.6,1.2),'lowwall':(.27,1.),'whitewall':(.4,1.8),'mudwall':(.36,1.6)}      # thickness and height in metres
+put('线状物',[(l['l'],dict(kind=l['k'],name=l.get('n'),**(dict(thick=_WTH[l['k']][0],height=_WTH[l['k']][1]) if l['k'] in _WTH else {}))) for l in W['lines']])
 put('小物件',[(Point(p[1],p[2]),dict(kind=p[0],angle=round(float(p[3]),3),scale=round(float(p[4]),2))) for p in W['pts']])
 put('地标和店铺',[(Point(p['x'],p['y']),dict(name=p['n'],icon=p['i'],note=p.get('d'),level=p.get('lv'),place=near(p['x'],p['y']))) for p in W['pois']])
 put('地名',[(Point(l['x'],l['y']),dict(name=l['t'],kind=l['c'])) for l in W['labels']])
@@ -50,4 +51,4 @@ for a,b in dict(limits='限速牌',speeds='车速',highway='高速',roundabouts=
     if os.path.exists(f'/tmp/h/{a}.json'): json.dump(json.load(open(f'/tmp/h/{a}.json')),open(O+b+'.json','w'),ensure_ascii=False,indent=1)
 
 import shutil as _sh
-for _a,_b in(('oneway.json','单行道.json'),('curb.md','路边停车标准.md')): _sh.copy('/tmp/h/'+_a,'/tmp/h/gamedata/'+_b)
+for _a,_b in(('oneway.json','单行道.json'),('curb.md','路边停车标准.md'),('homes.md','住家院子标准.md')): _sh.copy('/tmp/h/'+_a,'/tmp/h/gamedata/'+_b)

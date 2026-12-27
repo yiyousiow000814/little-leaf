@@ -313,6 +313,15 @@ for l in lines:
 if _ng:
     _d9,_i9=ndi.distance_transform_edt(_tz>9e3,return_indices=True);_t9=_tz[_i9[0],_i9[1]]+np.maximum(0,_d9*C-5)*.62+.3;G=np.where(sea|_keep|(_d9*C>70),G,np.minimum(G,_t9)).astype(np.float32)
 print('small gorges cut by brooks',_ng)
+for a in areas:                                 # still waters of the town parks: level, shallow, with a soft bank; a dock has the level of the sea
+    if not a.get('shal'): continue
+    m=rast([a['g'].buffer(1.5)])>0
+    if a.get('sealv') is not None: v=float(a['sealv'])
+    else:
+        r_=ndi.binary_dilation(m,iterations=2)&~m;v=float(np.percentile(G[r_],25))-.35
+    d_=ndi.distance_transform_edt(m)*C;G=np.where(m,v-np.minimum(a['shal'],.4+d_*.08),G).astype(np.float32);WL[m]=v
+    if a.get('sealv') is None: q_=ndi.distance_transform_edt(~m)*C;G=np.where((q_>0)&(q_<13)&~_keep,np.clip(G,v+.2,v+.35+q_*.12),G).astype(np.float32)
+    print('park water',a.get('n'),'level',round(v,2),'cells',int(m.sum()))
 import redrock;_g0=G;G=redrock.lay(G).astype(np.float32);_d0=np.abs(G-_g0);print('红岩峡谷 exact heights: cells moved over 0.3 m',int((_d0>.3).sum()),'most',round(float(_d0.max()),2))      # changes agreed with the 3D world (redrock.py)
 # ---------------------------------------------------------------- checks on the finished ground
 Gz=np.where(sea,0,G);nv_=0

@@ -24,13 +24,13 @@ def place(i):
     else: k=max((k for k in P[j]['给谁'] if k!='住家'),key=lambda k:P[j]['给谁'][k]);P[j]['给谁'][k]-=1
     P[j]['给谁']['住家']=P[j]['给谁'].get('住家',0)+1;h['停在']=P[j]['名'];h['走']=round(math.hypot(P[j]['x']-h['x'],P[j]['y']-h['y'])*1.25);far+=h['走']>250
 for i in todo: place(i)
-mk={(m[0],m[1]):m for m in json.load(open('/tmp/bt/made181.json'))+json.load(open('/tmp/bt/made304.json'))+json.load(open('/tmp/bt/made307.json'))}
+mk={(m[0],m[1]):m for m in json.load(open('/tmp/bt/made181.json'))+json.load(open('/tmp/bt/made304.json'))+json.load(open('/tmp/bt/made307.json'))+(json.load(open('/tmp/bt/made313.json')) if os.path.exists('/tmp/bt/made313.json') else [])}
 for h in hs:
     m=mk.get((h['x'],h['y']))
     if not m and h['走']>520: h['停在']='屋子离车路远，走小路进去，门口没有车';h['走']=0
     if m: h['停在']='自己的车位';h['走']=max(4,round(math.hypot(m[2]-h['x'],m[3]-h['y'])))
 if os.path.exists('/tmp/bt/own300.json'):      # own place in the list, nothing drawn at the door
-    o=json.load(open('/tmp/bt/own300.json'));g_={tuple(q) for q in o['garage']};n_={tuple(q) for q in o['none']};nw_={(m[0],m[1]) for f in('made304','made307') for m in json.load(open('/tmp/bt/%s.json'%f))}
+    o=json.load(open('/tmp/bt/own300.json'));g_={tuple(q) for q in o['garage']};n_={tuple(q) for q in o['none']};nw_={(m[0],m[1]) for f in('made304','made307','made313') if os.path.exists('/tmp/bt/%s.json'%f) for m in json.load(open('/tmp/bt/%s.json'%f))}
     for i,h in enumerate(hs):
         if h['停在']!='自己的车位': continue
         if (h['x'],h['y']) in g_: h['停在']='屋里的车库';h['走']=0
@@ -46,6 +46,14 @@ n_=defaultdict(list)
 for h in hs:      # three houses of 贝壳岛 moved (list302)
     for x,y,d in((5824.42,15816.97,-2.24),(5782.68,15838.59,.63),(5773.02,15844.25,-.63)):
         if math.hypot(h['x']-x,h['y']-y)<2: h['x']=round(h['x']+d,1);break
+_mv=json.load(open('/tmp/bt/moved313.json')) if os.path.exists('/tmp/bt/moved313.json') else []      # homes set back from the pavement (list313)
+_mg=defaultdict(list)
+for x,y,dx,dy in _mv: _mg[int(x//20),int(y//20)].append((x,y,dx,dy))
+_nm=0
+for h in hs:
+    c=[(math.hypot(h['x']-q[0],h['y']-q[1]),q) for a_ in(-1,0,1) for b_ in(-1,0,1) for q in _mg[int(h['x']//20)+a_,int(h['y']//20)+b_]]
+    if c and min(c)[0]<3: q=min(c)[1];h['x']=round(h['x']+q[2],1);h['y']=round(h['y']+q[3],1);_nm+=1
+print('homes set back',_nm,'of',len(_mv))
 for j,p in enumerate(P): n_[p['名']].append(j)
 at_=defaultdict(list);NO_=[]
 for i,h in enumerate(hs):
