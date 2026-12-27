@@ -3,6 +3,7 @@ render_mode cull_disabled, diffuse_burley;
 instance uniform vec4 finish=vec4(0.);
 varying float alt;
 varying vec3 local;
+uniform vec4 lights; // running, brake, reverse, signed indicator
 uniform bool driven=false;
 uniform vec3 pivots[4];
 uniform vec4 wheel_pose[4]; // roll, steering, vertical travel
@@ -38,6 +39,17 @@ void fragment(){
  }
  ALBEDO=paint*(.74+.26*smoothstep(.17,.84,alt));
  EMISSION=.067*paint+edge*(glass?.077:.019);
+ if(driven && abs(local.x)>1.29 && abs(local.z)>.3 && alt>.28 && alt<1.03){
+  vec3 rgb=COLOR.rgb*255.;
+  bool front=local.x>0.;
+  bool head=front && min(length(rgb-vec3(255,228,161)),length(rgb-vec3(255,241,211)))<6.;
+  bool tail=!front && length(rgb-vec3(191,100,80))<6.;
+  bool amber=min(length(rgb-vec3(219,171,97)),length(rgb-vec3(223,153,72)))<6.;
+  if(head) EMISSION+=lights.x*vec3(4.8,3.65,1.96);
+  if(tail) EMISSION+=vec3(1.,.038,.009)*(.71*lights.x+4.*lights.y);
+  if(amber && !front) EMISSION+=lights.z*vec3(3.,2.77,2.21);
+  if((amber || head) && lights.w*local.z>.15)EMISSION=vec3(5.,1.39,.012);
+ }
  SPECULAR=glass?.47:.23;
  ROUGHNESS=glass?.24:(abs(COLOR.a-.667)<.04?.31:.49);
 }

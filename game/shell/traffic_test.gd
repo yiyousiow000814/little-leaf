@@ -26,10 +26,13 @@ func equip(k,model):
 	car.material_override.set_shader_parameter("pivots",hubs)
 	garage[k]={"car":car,"rest":car.transform,"hubs":hubs,"spec":model}
 
-func step_car(d,cmd):
+func step_car(d,cmd,lane_pose=null):
 	var ds=cmd[0]/30.
 	var p=d.pose
 	var curve=Driver.advance(p,ds,cmd[1],d.spec.B)
+	if lane_pose!=null:
+		p=lane_pose
+		d.pose=p
 	var h=[]
 	var orient=Vector3(cos(p[2]),0,sin(p[2]))
 	var side=Vector3(-orient.z,0,orient.x)

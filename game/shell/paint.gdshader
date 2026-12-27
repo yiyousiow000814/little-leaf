@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
+render_mode cull_disabled, diffuse_lambert_wrap;
 uniform sampler2D sun_map : filter_linear,repeat_disable;
 uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
 uniform sampler2D lots : filter_linear_mipmap,repeat_disable;
@@ -45,6 +45,9 @@ void vertex(){
 }
 float n(vec2 q){return texture(grain,q/512.).r;}
 #include "res://shell/streets.gdshaderinc"
+#include "res://shell/runoff.gdshaderinc"
+uniform float twilight;
+uniform bool dynamic_sun;
 void fragment(){
  vec2 u=pos.xz;
  vec2 p=(axis.y>.67 || yard_id>=6)?u:vec2(axis.x>axis.z?pos.z:pos.x,pos.y);
@@ -120,7 +123,7 @@ void fragment(){
  vec2 sun_uv=chart+vec2(.658,-.613)*pos.y/vec2(738.,612.);
  float shadow=0.;
  float radius=ground?.65:.58;
- for(int j=-1;j<=1;j++){
+ if(!dynamic_sun)for(int j=-1;j<=1;j++){
   for(int i=-1;i<=1;i++){
    float caster=textureLod(sun_map,sun_uv+vec2(float(i),float(j))*radius/vec2(5166.,4284.),0.).r*24.;
    shadow+=smoothstep(.21,.55,caster-pos.y)/9.;
@@ -163,5 +166,16 @@ void fragment(){
  vec3 color=pow(max(c,vec3(.0)),vec3(2.2));
  ALBEDO=color*(1.-fog);
  ROUGHNESS=.96;
- EMISSION=color*.104+vec3(.44,.684,.796)*fog;
+ SPECULAR=0.;
+ EMISSION=(color*.104+vec3(.44,.684,.796)*fog)*(1.-.89*twilight);
+ if(!ground && !leaves && length(COLOR.rgb*255.-vec3(255.,223.,135.))<5.)EMISSION+=vec3(4.,2.72,.96)*twilight;
+ if(storm.y>.001 && (raised || traffic_paint || cobble)){
+  vec4 w=raised?runoff(u-vec2(5680.,15780.)):vec4(.16,0.,0.,0.);
+  float level=w.x*(walk_surface?.51:1.);
+  ALBEDO*=1.-.30*storm.y-.16*level;
+  SPECULAR=.39*storm.y+.32*level;
+  ROUGHNESS=mix(.96,.62,storm.y)-level*.49;
+  NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(w.y,0.,w.z)*level);
+  EMISSION+=vec3(.16,.245,.34)*(.64*w.w+.97*level*length(w.yz)*storm.x);
+ }
 }

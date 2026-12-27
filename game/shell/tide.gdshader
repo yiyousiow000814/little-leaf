@@ -23,6 +23,7 @@ void vertex(){
  VERTEX.y+=surge;
  world.y+=surge;
 }
+uniform float twilight;
 void fragment(){
  vec2 q=world.xz;
  float t=seconds;
@@ -116,5 +117,5 @@ void fragment(){
  white+=.38*foamwash*(1.-smoothstep(.046,.617,lip))*nearby;
  water=mix(water,vec3(.947,1.,.992),min(.94,white)*(1.-smoothstep(220.,754.,dist)));
  water=mix(water,vec3(.586,.805,.884),1.-exp(-max(0.,dist-402.)*.000354));
- ALBEDO=pow(max(water,vec3(0.)),vec3(2.2));
+ ALBEDO=mix(vec3(1.),vec3(.065,.13,.24),twilight)*pow(max(water,vec3(0.)),vec3(2.2));
 }
