@@ -80,7 +80,7 @@ def swept(k,t):
  h=np.asarray(fleet[k]['hull'])-[fleet[k]['rear'],0]
  loc=t[:,None,:2]+h[None,:,0,None]*unit(t[:,2])[:,None]+h[None,:,1,None]*unit(t[:,2]+pi/2)[:,None]
  return sh.convex_hull(sh.multipoints(np.concatenate([loc[:-1],loc[1:]],axis=1)))
-def park(j,R,far,N=240):
+def park(j,R,far,N=240,pull_away=None):
  i,x,y,a,end,edge,h=profiles[j];k=models[j];rear=fleet[k]['rear']
  parked=next((row for row in m['cars'] if row[0]==k),None)
  sign=1 if j in (3,4) else -1
@@ -90,7 +90,7 @@ def park(j,R,far,N=240):
  direction=np.subtract(axis.interpolate(s+.2).coords[0],axis.interpolate(s-.2).coords[0])
  signed=link if direction@unit(a-pi/2)>0 else -link
  centre=track(signed)
- return parking(centre,origin,a,rear,sign,R,far,N)
+ return parking(centre,origin,a,rear,sign,R,far,N,pull_away=pull_away)
 
 def area(j):
  i,x,y,a,end,edge,h=profiles[j]
@@ -122,25 +122,29 @@ def speedpath(t,period,start,stop):
  s=cumulative_trapezoid(rule,ts,initial=0)
  return CubicSpline(length,t)(length[-1]*s/s[-1])
 def stationary(t,d):return np.tile(t,(round(FPS*d),1))
-def bay_geometry(j):
+def bay_geometry(j,exit_turn=False):
  radius=[4.25,4.05,3.25,3.25,3.25,4.45][j]
- return park(j,radius,[.34,.32,.36,0.,0.,.32][j])
+ # A tight bend needs slightly more lateral room to swing the nose clear.
+ pull_away=(math.radians(31),1.5*fleet[models[j]]['B'],.05 if j==2 else -.12) if exit_turn else None
+ return park(j,radius,[.34,.32,.36,0.,0.,.32][j],pull_away=pull_away)
 
 def bay_path(j):
  curve,approach,departure=bay_geometry(j)
- # Reduce speed before alignment. Hold the same pose while selecting gear.
+ # Brake into the shift. Hold the same pose while selecting gear.
  # Match reverse duration to the actual length of the manoeuvre.
- reverse_time=round((dist(curve)[-1]/1.85+1.52)*FPS)/FPS
+ def reverse_time(path):return round((dist(path)[-1]/1.85+1.52)*FPS)/FPS
  if j in (3,4):
   # Nose out: pull up, back straight into the turn, leave forwards.
   before=speedpath(approach,2.5,0,1.60)
-  enter=speedpath(curve[::-1],reverse_time,1.48,1.56)
+  enter=speedpath(curve[::-1],reverse_time(curve),1.48,1.56)
   leave=speedpath(np.vstack([curve,departure[1:]]),5.62,1.97,0)
   return np.vstack([before,stationary(before[-1],.5),enter[1:],
                     stationary(enter[-1],1.22),leave[1:]])
  enter=speedpath(np.vstack([approach[:-1],curve[::-1]]),5.1,0,1.95)
- reverse=speedpath(curve,reverse_time,1.48,1.56)
- forward=speedpath(departure,3.28,1.98,0)
+ back,_,out=bay_geometry(j,exit_turn=True)
+ reverse=speedpath(back,reverse_time(back),1.48,1.56)
+ forward_time=round((dist(out)[-1]/2.25+.95)*FPS)/FPS
+ forward=speedpath(out,forward_time,1.9,0)
  return np.vstack([enter,stationary(enter[-1],1.22),reverse[1:],
                    stationary(reverse[-1],.47),forward[1:]])
 
@@ -334,7 +338,21 @@ def verify_shift(j,key,trace,commands):
  rest=trace[start:end+1,:3]
  drift=np.linalg.norm(rest[:,:2]-rest[0,:2],axis=1).max()
  assert drift<.004 and np.ptp(rest[:,2])<.001,(key,'shift motion',drift)
- target=bay_geometry(j)[0][-1]
+ # Measure the actual heading against the local road, independently of
+ # the turn solver. On a bend the tangent changes even during pull-away.
+ axis=protected_axes(j+1)
+ def heading_gap(pose):
+  d=axis.project(Point(pose[:2]))
+  tangent=np.subtract(axis.interpolate(d+.7).coords[0],axis.interpolate(d-.7).coords[0])
+  return math.degrees(math.remainder(math.atan2(tangent[1],tangent[0])-pose[2],pi))
+ remaining=heading_gap(rest[0])
+ if not nose_out:
+  assert 15<remaining<35,(key,'shift angle',remaining)
+  first_metre=end+np.searchsorted(dist(trace[end:]),1.)
+  assert heading_gap(trace[first_metre])<remaining-8,(key,'failed to turn on launch')
+  assert abs(heading_gap(trace[-1]))<2,(key,'not tracking road')
+  assert max(abs(np.diff(steer[end:])))<.065,(key,'steering jerk')
+ target=bay_geometry(j,exit_turn=not nose_out)[0][-1]
  error=np.linalg.norm(rest[0,:2]-target[:2])
  yaw=math.remainder(rest[0,2]-target[2],2*pi)
  assert error<.008 and abs(yaw)<.005,(key,'alignment',error,yaw)
@@ -344,7 +362,7 @@ def verify_shift(j,key,trace,commands):
  bend=abs(math.remainder(arc[k,2]-arc[0,2],2*pi))
  assert bend>.015,(key,'straight reverse at shift',bend)
  return dict(shift_frame=int(start),hold_frames=int(end-start),shift_drift_m=drift,
-             alignment_error_m=error,shift_steer_step_rad=turn_step)
+             pose_error_m=error,shift_steer_step_rad=turn_step,shift_angle_deg=remaining)
 
 def verify():
  from markings import paints

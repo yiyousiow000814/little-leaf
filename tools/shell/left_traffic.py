@@ -58,10 +58,12 @@ def route(incoming, start, finish, outgoing=None, node=None, cut=6.):
     turn = (1-u)**3*a + 3*u*(1-u)**2*(a+h*d) + 3*u*u*(1-u)*(b-h*e) + u**3*b
     return np.vstack((lead,turn,tail))
 
-def parking(centre, origin, a, rear, sign, R, far, N=240):
+def parking(centre, origin, a, rear, sign, R, far, N=240, *, pull_away=None):
     '''Meet a directed lane tangentially given bay centre, exit angle,
     rear axle offset, nose direction (+1 out), radius and setup offset.
-    Return the outward curve, forward approach and forward departure separately.'''
+    Return the outward curve, forward approach and forward departure separately.
+    For a nose-in exit, pull_away=(angle, radius, offset) leaves part of
+    the turn to forward motion. The parking entry uses the original tangent.'''
     import math
     from math import pi
     from scipy.optimize import root
@@ -70,12 +72,58 @@ def parking(centre, origin, a, rear, sign, R, far, N=240):
         return np.stack([np.cos(t),np.sin(t)],axis=-1)
     o=origin+unit(a)*rear*sign
     # Allow a small outward setup within the same half of the lane.
-    def at(d):
+    def at(d,offset=far):
         d=np.clip(d,.26,centre.length-.26)
         p=centre.interpolate(d)
         t=np.subtract(centre.interpolate(d+.25).coords[0],centre.interpolate(d-.25).coords[0])
         b=math.atan2(t[1],t[0])
-        return np.array(p.coords[0])+far*unit(b+pi/2),b
+        return np.array(p.coords[0])+offset*unit(b+pi/2),b
+    def pull_out(angle,radius,offset):
+        # Integrate the rear axle twice. At the stop the car keeps its
+        # heading but switches both steering lock and direction of travel.
+        def turn(start,change,r,reverse):
+            lead,trail=(.8,.67) if reverse else (.34,.76)
+            initial=0. if reverse else .32
+            s=np.linspace(0,abs(change)*r+.5*(lead*(1-initial)+trail),N)
+            k=np.minimum(1,np.minimum(initial+(1-initial)*s/lead,(s[-1]-s)/trail))
+            t=cumulative_trapezoid(k,s,initial=0)
+            t=start+change*t/t[-1]
+            xy=cumulative_trapezoid(unit(t),s,axis=0,initial=0)
+            return np.column_stack((-xy if reverse else xy,t))
+        def arcs(d):
+            target,b=at(d,offset)
+            total=math.remainder(b-(a+pi),2*pi)
+            remaining=math.copysign(angle,total)
+            back=turn(a+pi,total-remaining,R,True)
+            forward=turn(back[-1,2],remaining,radius,False)
+            return back,forward,target
+        def residual(z):
+            back,forward,target=arcs(z[0])
+            return o+z[1]*unit(a)+back[-1,:2]+forward[-1,:2]-target
+        solution=root(residual,[centre.project(sh.Point(o))-R+radius*angle,1.])
+        d,run=solution.x
+        if not solution.success or run<.02 or d<.26 or d+4.26>centre.length:
+            raise ValueError("Not enough room for a two-part parking exit")
+        back,forward,_=arcs(d)
+        back[:,:2]+=o+run*unit(a)
+        forward[:,:2]+=back[-1,:2]
+        t=np.linspace(0,run,max(3,int(50*run)),endpoint=False)
+        back=np.vstack([np.column_stack((o+t[:,None]*unit(a),t*0+a+pi)),back])
+        # Ease steering into the real bend, including across short map
+        # segments. Integrate the smoothed headings to avoid side slip.
+        extra=np.array([np.r_[*at(s,offset)] for s in np.linspace(d,d+4,121)[1:]])
+        s=np.r_[0.,np.linalg.norm(np.diff(np.vstack([forward,extra])[:,:2],axis=0),axis=1).cumsum()]
+        angles=np.unwrap(np.r_[forward[:,2],extra[:,2]])
+        u=np.linspace(0,s[-1],1+int(s[-1]*80))
+        theta=np.interp(u,s,angles)
+        weight=np.clip((u-.42)/.65,0.,1.)
+        theta+=weight*(gaussian_filter1d(theta,.17/(u[1]-u[0]),mode='reflect')-theta)
+        xy=forward[0,:2]+cumulative_trapezoid(unit(theta),u,axis=0,initial=0)
+        return back,np.column_stack((xy,theta))
+    if pull_away is not None:
+        if sign>0:raise ValueError("Pull-away is only for nose-in parking")
+        back,forward=pull_out(*pull_away)
+        return back,None,forward
     def arc(d):
         target,b=at(d)
         angle=(b-a+(pi if sign<0 else 0)+pi)%(2*pi)-pi
