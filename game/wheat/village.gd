@@ -1,0 +1,251 @@
+extends Node3D
+## One metre per map unit. Each home owns its attachments and collider
+## relative to its first surveyed part. Only stable IDs identify buildings.
+var info:Dictionary
+var homes:Dictionary={}
+var mats:Dictionary={}
+var cam:=Camera3D.new()
+var sky=preload("res://kit/climate.gd").new()
+var crops=preload("res://wheat/crops.gd").new()
+var terrain:ImageTexture
+var grain:=NoiseTexture2D.new()
+var rotor:MeshInstance3D
+var axle:Vector3
+var shaft:Vector3
+var preview:=false
+var view_index=0
+
+func block(fp:FileAccess):
+	var n=fp.get_32()
+	var count=fp.get_32()
+	var decoded=fp.get_buffer(count).decompress(n,FileAccess.COMPRESSION_DEFLATE)
+	assert(decoded.size()==n)
+	return decoded
+
+func vec(v):
+	return Vector3(v[0],v[1],v[2])
+
+func surface(key):
+	if mats.has(key):return mats[key]
+	var mode={"Land":0,"Cobbles":1,"Foot":1,"Walk":2,"Highway":3,"Roofs":4,"Shrubs":5,"Stone":6,"Timber":7,"Walls":8,"Windows":9,"PorchLight":10,"Water":11,"Straw":12}.get(key,13)
+	var m=ShaderMaterial.new()
+	m.shader=preload("res://wheat/morning.gdshader")
+	m.set_shader_parameter("mode",mode)
+	m.set_shader_parameter("noise_map",grain)
+	m.set_shader_parameter("lots",terrain)
+	if mode==9:sky.register_glass(m,1.28)
+	if mode==10:sky.register_glass(m,2.5)
+	if key=="Steam":m.shader=preload("res://wheat/steam.gdshader")
+	mats[key]=m
+	return m
+
+func attach(parent,key,points,normals,colors=null,indices=null):
+	var data=[]
+	data.resize(Mesh.ARRAY_MAX)
+	data[Mesh.ARRAY_VERTEX]=points
+	data[Mesh.ARRAY_NORMAL]=normals
+	data[Mesh.ARRAY_COLOR]=colors
+	data[Mesh.ARRAY_INDEX]=indices
+	var mesh=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+	var node=MeshInstance3D.new()
+	node.mesh=mesh
+	node.name=key
+	node.material_override=surface(key)
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	if key in ["Steam","Water","Land","Paint","Foot","Walk","Highway","Cobbles"]:
+		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(node)
+	return node
+
+func solid(parent,pts):
+	if pts.is_empty():return
+	var body=StaticBody3D.new()
+	var c=CollisionShape3D.new()
+	var shape=ConcavePolygonShape3D.new()
+	shape.backface_collision=true
+	shape.set_faces(pts)
+	c.shape=shape
+	body.add_child(c)
+	parent.add_child(body)
+
+func earth(fp):
+	var w=int(info.size[0])
+	var h=int(info.size[1])
+	var ys=block(fp).to_float32_array()
+	terrain=ImageTexture.create_from_image(Image.create_from_data(w*5,h*5,false,Image.FORMAT_RGB8,block(fp)))
+	var wheat=block(fp).to_vector3_array()
+	var grass=block(fp).to_vector3_array()
+	crops.plant(wheat,grass,info.trees)
+	crops.weather(Vector2(.85,.53),0.)
+	var vertices=PackedVector3Array()
+	var normals=PackedVector3Array()
+	var ix=PackedInt32Array()
+	vertices.resize(ys.size())
+	normals.resize(ys.size())
+	ix.resize(w*h*6)
+	var stride=w+1
+	for j in h+1:
+		for i in w+1:
+			var a=j*stride+i
+			vertices[a]=Vector3(info.origin[0]+i,ys[a],info.origin[1]+j)
+			var b=a+stride
+			normals[a]=Vector3(ys[maxi(a-1,0)]-ys[mini(ys.size()-1,a+1)],2.,ys[maxi(0,a-stride)]-ys[mini(ys.size()-1,b)]).normalized()
+			if j<h and i<w:
+				var q=6*(j*w+i)
+				ix[q]=a
+				ix[q+1]=a+1
+				ix[q+2]=b
+				ix[q+3]=b
+				ix[q+4]=a+1
+				ix[q+5]=b+1
+	attach(self,"Land",vertices,normals,null,ix)
+	var ground=StaticBody3D.new()
+	var shape=HeightMapShape3D.new()
+	shape.map_width=stride
+	shape.map_depth=h+1
+	shape.map_data=ys
+	var cs=CollisionShape3D.new()
+	cs.shape=shape
+	ground.add_child(cs)
+	ground.position=Vector3(info.origin[0]+w*.5,0.,info.origin[1]+h*.5)
+	add_child(ground)
+
+func load_stream(stream):
+	var fp=FileAccess.open("res://wheat/"+stream+".bin",FileAccess.READ)
+	if stream=="village":earth(fp)
+	var faces=block(fp).to_vector3_array()
+	if stream=="homes":
+		for id in info.anchors:
+			var a=info.anchors[id]
+			var node=homes[id]
+			solid(node, node.transform.affine_inverse()*faces.slice(int(a[3]),int(a[3]+a[4])))
+	else:solid(self,faces)
+	for row in info[stream]:
+		var bits=row[0].split("#")
+		var owner=self if bits.size()==1 else homes[bits[1]]
+		var v=block(fp).to_vector3_array()
+		var n=block(fp).to_vector3_array()
+		var colors=block(fp).to_color_array()
+		if owner!=self:v=owner.transform.affine_inverse()*v
+		if bits[0]=="Rotor":
+			axle=Vector3(info.axle[0],info.axle[2],info.axle[1])-owner.position
+			shaft=vec(info.axis).normalized()
+			v=Transform3D(Basis.IDENTITY,-axle)*v
+			rotor=attach(owner,bits[0],v,n,colors)
+			rotor.position=axle
+		else:attach(owner,bits[0],v,n,colors)
+	assert(fp.get_position()==fp.get_length())
+
+func place(id:int,anchor:Vector3,angle:float):
+	var key=str(id)
+	assert(homes.has(key))
+	homes[key].transform=Transform3D(Basis(Vector3.UP,info.anchors[key][5]-angle),anchor)
+
+func _ready():
+	info=JSON.parse_string(FileAccess.get_file_as_string("res://wheat/village.json"))
+	var noise=FastNoiseLite.new()
+	noise.frequency=.21
+	grain.noise=noise
+	grain.seamless=true
+	get_viewport().msaa_3d=Viewport.MSAA_4X
+	add_child(cam)
+	cam.near=.17
+	cam.far=1600.
+	add_child(sky)
+	sky.setup(cam)
+	sky.sun.directional_shadow_max_distance=125.
+	sky.sun.light_angular_distance=0.
+	sky.sun.shadow_bias=.018
+	sky.sun.shadow_normal_bias=.28
+	sky.sun.directional_shadow_pancake_size=64.
+	sky.env.tonemap_exposure=.725
+	sky.env.ssao_radius=1.45
+	sky.env.ssao_intensity=2.64
+	sky.env.glow_enabled=false
+	sky.process_priority=-1
+	add_child(crops)
+	for id in info.anchors:
+		var home=Node3D.new()
+		home.position=vec(info.anchors[id])
+		home.name="Home_"+id
+		homes[id]=home
+		add_child(home)
+	load_stream("village")
+	load_stream("homes")
+	for p in info.lights:
+		var lamp=OmniLight3D.new()
+		lamp.position=vec(p)
+		lamp.light_color=Color("ffcf8a")
+		lamp.omni_range=8.8
+		add_child(lamp)
+		sky.register_light(lamp,3.8)
+	frame("Mill")
+	var args=OS.get_cmdline_user_args()
+	preview=args.has("--photos") or args.has("--tour")
+	if args.has("--tour"):tour()
+	elif preview:photos()
+
+func frame(key):
+	var v=info.shots[key]
+	cam.projection=Camera3D.PROJECTION_ORTHOGONAL if key=="Survey" else Camera3D.PROJECTION_PERSPECTIVE
+	cam.size=632.
+	cam.look_at_from_position(vec(v[0]),vec(v[1]),Vector3.FORWARD if key=="Survey" else Vector3.UP)
+	cam.fov={"Village":57.,"Mill":58.,"Lane":58.}.get(key,61.)
+	sky.hour=20.2 if key=="Night" else 15.63
+	sky.advance(0.)
+
+func photos():
+	var target=OS.get_environment("CAFE_OUT").path_join("Views")
+	DirAccess.make_dir_recursive_absolute(target)
+	for i in 10:await RenderingServer.frame_post_draw
+	for key in info.shots:
+		frame(key)
+		for i in 7:await RenderingServer.frame_post_draw
+		var err=get_viewport().get_texture().get_image().save_jpg(target.path_join(key+".jpg"),.967)
+		print(key," ",err)
+	get_tree().quit()
+
+func tour():
+	var target=OS.get_environment("CAFE_OUT").path_join("Tour")
+	DirAccess.make_dir_recursive_absolute(target)
+	for i in 10:await RenderingServer.frame_post_draw
+	var index=0
+	for item in [["Village",105,25.],["Main",95,2.2],["Shop",80,.85],["Stop",72,1.85],
+		["Diner",77,1.],["Repair",75,1.65],["Rail",81,2.],["Tracks",79,3.5],
+		["Allotment",85,2.1],["School",83,1.5],["Park",68,1.7],["Bend",90,4.],
+		["Lane",105,2.9],["Mill",118,1.2],["Night",90,1.]]:
+		frame(item[0])
+		var start=cam.position
+		for t in item[1]:
+			var u=smoothstep(0.,1.,t/float(item[1]-1))
+			cam.position=start-cam.basis.z*item[2]*u
+			await RenderingServer.frame_post_draw
+			if get_viewport().get_texture().get_image().save_jpg(target.path_join("%04d.jpg"%index),.948)!=OK:
+				get_tree().quit(1)
+				return
+			index+=1
+	print("TOUR ",index)
+	get_tree().quit()
+
+func _process(dt):
+	sky.env.ambient_light_energy=lerpf(.14,.29,sky.day)
+	sky.sun.directional_shadow_max_distance=780. if cam.position.y>150. else 125.
+	sky.env.fog_density=.000035 if cam.position.y>150. else .00054
+	if rotor:rotor.rotate(shaft,dt*.24)
+	if preview:return
+	var d=Vector3(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_SPACE))-int(Input.is_key_pressed(KEY_CTRL)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
+	cam.position+=cam.basis*d.normalized()*dt*(33. if Input.is_key_pressed(KEY_SHIFT) else 5.)
+
+func _input(e):
+	if preview:return
+	if e is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		cam.rotation.y-=e.relative.x*.003
+		cam.rotation.x=clampf(cam.rotation.x-e.relative.y*.003,-1.52,1.52)
+	if e is InputEventKey and e.pressed and not e.echo:
+		match e.keycode:
+			KEY_T:sky.rate=.52 if sky.rate==0. else 0.
+			KEY_N:sky.hour=20. if sky.day>.5 else 15.
+			KEY_TAB:
+				view_index=(view_index+1)%info.shots.size()
+				frame(info.shots.keys()[view_index])

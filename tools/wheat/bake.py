@@ -1,0 +1,389 @@
+"""Build the exterior from the unmodified Maiqiu package, Python 3 + Shapely 2.1."""
+import io,sys,json,hashlib,random,zipfile,csv
+from pathlib import Path
+from math import *
+from collections import Counter
+import numpy as np
+from scipy.ndimage import gaussian_filter,map_coordinates
+from scipy.spatial import cKDTree
+from PIL import Image,ImageDraw
+import shapely as sh
+from shapely.geometry import box,shape,Point,LineString,Polygon
+root=Path(__file__).resolve().parents[2]
+sys.path.insert(1,str(root/'tools/shell'))
+from mesh import Frame,write_geometry,groups,collision,shade,emit
+import rail,mill
+R=random.Random(740)
+out=root/'game/wheat'
+source=Path(sys.argv[1])
+sha=hashlib.sha256(source.read_bytes()).hexdigest()
+assert sha=='fce5b72f1e19a60a2a699de3de1dee64ae2b313a773d3e59638e81cae50d201d'
+meta=dict(commit='660e2771',source=sha,trees=[],lights=[],anchors={},shots={})
+X,Y,W,H=7050,8286,672,624
+area=box(X,Y,X+W,Y+H)
+meta.update(origin=[X,Y],size=[W,H])
+with zipfile.ZipFile(source) as zf:
+ files={Path(k).name:zf.read(k) for k in zf.namelist() if k.endswith(('.json','.geojson','.png','.csv'))}
+def features(name):
+ for f in json.loads(files[name+'.geojson'])['features']:
+  geom=shape(f['geometry'])
+  if not geom.is_valid:geom=geom.buffer(0)
+  yield f['properties'],geom
+houses=list(features('房子'))
+district=[p['id'] for p,g in houses if p.get('place')=='麦丘']
+assert len(houses)==110 and len(district)==98
+meta['district']=district
+levels={k:v for k,*v in json.loads(files['房子高度.json'])['房子']}
+objects=list(features('小物件'))
+plots=list(features('地块'))
+extra=json.loads(files['新平面.json'])['加地']
+plots.extend((dict(kind='wheat',label=a['名字']),Polygon(a['边']).buffer(0)) for a in extra)
+lines=list(features('线状物'))
+paves=list(features('路面'))
+terrain=np.asarray(Image.open(io.BytesIO(files['高度图_16位.png']))).astype(float)/50-200
+yy,xx=np.mgrid[Y:Y+H+1,X:X+W+1]
+original=map_coordinates(terrain,[(yy-Y-3)/6,(xx-X-3)/6],order=3,mode='nearest')
+surface=original.copy()
+def fit(g,level,reach):
+ a,b,c,d=g.bounds
+ sl=np.s_[max(0,floor(b-Y-reach)):ceil(d-Y+reach+1), max(0,floor(a-X-reach)):ceil(c-X+reach+1)]
+ dist=sh.distance(sh.points(xx[sl],yy[sl]),g)
+ t=np.clip((dist-.62)/reach,0,1)
+ surface[sl]=level+(surface[sl]-level)*t*t*(3-2*t)
+for p,g in houses:
+ if p['kind']!='footbridge':fit(g,levels[p['id']][0]-.14,3.4)
+roads=json.loads(files['道路高度.json'])['道路']
+samples=[];paths=[];highways=[]
+for p in roads:
+ v=np.array(p['线形'])
+ if len(v)<2 or not area.intersects(LineString(v[:,:2])):continue
+ if p['种类'] in ('track','path','trail'):paths.append((p,LineString(v[:,:2]).intersection(area)))
+ if p['种类']=='hw':highways.append(LineString(v[:,:2]))
+ for a,b in zip(v,v[1:]):
+  if not area.buffer(25).intersects(LineString([a[:2],b[:2]])):continue
+  for x,y,h in np.linspace(a,b,ceil(np.linalg.norm(a[:2]-b[:2])*3)+1):
+   samples.append((x,y,h,p['宽']*.5+p['人行道宽']))
+grid=np.asarray(samples)
+assert len(roads)==31
+dist,idx=cKDTree(grid[:,:2]).query(np.stack([xx,yy],axis=-1))
+weight=np.clip((dist-grid[idx,3]-.22)/3.6,0,1)
+weight=weight**2*(3-2*weight)
+level=gaussian_filter(grid[idx,2],1.15)
+surface=surface*weight+(level-.071)*(1-weight)
+# The foundation takes precedence right at the wall.
+for p,g in houses:
+ if p['kind']!='footbridge':fit(g,levels[p['id']][0]-.142,1.37)
+surface=gaussian_filter(surface,.54)
+import transport
+paved=sh.union_all([g for p,g in paves if p['material']!='步道红砖'])
+# At shop 11059 the frontage is above pavement grade. Support it on a
+# stone landing instead of pulling up the whole zebra crossing.
+for p,g in houses:
+ if p['id']!=11059:continue
+ m=sh.contains_xy(g.buffer(5.5),xx,yy)&sh.contains_xy(paved.buffer(.45),xx,yy)
+ surface[m]=level[m]-.071
+# The historic mill is lower than the adjoining lot. Keep its entrance
+# level, leaving the change in grade for the stair that follows the side wall.
+for p,g in houses:
+ if p['id']==1999:
+  dx,dy=xx-7401.9,yy-8567.3
+  along=.572*dx+.820*dy
+  across=-.82*dx+.572*dy
+  side=(along>=-5.4)&(along<=5.6)&(across>-.18)&(across<=1.73)
+  surface[side]=67.58+np.clip((along[side]-1.41)*.54,0.,2.05)
+meta['parking_grade']=transport.grade(surface,xx,yy,objects,plots,paved,houses,levels)
+rail.grade(files,xx,yy,surface)
+water=sh.union_all([g for p,g in plots if p['kind']=='water'])
+bed=surface.copy()
+# Cut the complete width touched by the stair cells, including the
+# corners of the 1 m triangulation behind the retaining wall.
+under=(along>=-5.65)&(along<=5.94)&(across>-.87)&(across<2.71)
+bed[under]=np.minimum(bed[under],67.39+np.clip((along[under]-1.57)*.51,0.,1.98))
+def cut_stream():
+ for g in sh.get_parts(water):
+  a,b,c,d=g.bounds
+  sl=np.s_[max(0,floor(b-Y-3)):ceil(d-Y+4),max(0,floor(a-X-3)):ceil(c-X+4)]
+  dist=sh.distance(sh.points(xx[sl],yy[sl]),g)
+  bed[sl]-=.91*np.clip(1.-dist/1.84,0.,1.)**2
+cut_stream()
+def z(x,y,field=surface):
+ u,v=min(W-.0001,max(0,x-X)),min(H-.0001,max(0,y-Y))
+ i,j=int(u),int(v);s,t=u-i,v-j
+ a=field[j,i]
+ return float(a+(field[j,i+1]-a)*s+(field[j+1,i]-a)*t+(field[j+1,i+1]+a-field[j+1,i]-field[j,i+1])*max(s+t-1,0))
+land=Image.new('RGB',(W*5,H*5),'#96b662')
+draw=ImageDraw.Draw(land)
+def fill(g,c):
+ for poly in sh.get_parts(g):
+  if poly.geom_type!='Polygon' or poly.is_empty:continue
+  # Keep interior rings clear, notably the sidewalk around the village
+  # and the eight individual plots inside the allotment.
+  to_px=lambda ring:[((x-X)*5,(y-Y)*5) for x,y in ring.coords]
+  if not poly.interiors:
+   draw.polygon(to_px(poly.exterior),fill='#'+c)
+  else:
+   mask=Image.new('1',land.size,0)
+   brush=ImageDraw.Draw(mask)
+   brush.polygon(to_px(poly.exterior),fill=1)
+   for ring in poly.interiors:brush.polygon(to_px(ring),fill=0)
+   land.paste('#'+c,(0,0,*land.size),mask)
+def priority(row):
+ return {'farm':-2,'lawn':-1,'garden':0,'vegbed':2,'veg':2,'pkwalk':3,'walk':3}.get(row[0]['kind'],1)
+for p,g in sorted(plots,key=priority):
+ t=p['kind']
+ color={'garden':'a4bb72','yard':'c7b580','vegbed':'9c744c','court':'d6ba8c','court_d':'ceac7c','green':'91ad61','water':'958767','farm':'b7b55d','parking':'a49983','park':'8caa61','jgarden':'86a566','veg':'968053'}.get(t)
+ if t in ('gravelc','walk','pkwalk','spot'):color='cbb28e'
+ color={'terr1':'aeb762','terr2':'b6b660','terr3':'c5bd72','dvc':'bcbaa6','dvf':'b6a584','dve':'ba976c','dvg':'b8aa8d','dvs':'c9b692','dvb':'ba8062','dvd':'918b7f','pkisle':'88ac54','turf':'88ab51','lawn':'9ab565','stall_g':'a6ad81','stall_a':'919087'}.get(t,color)
+ if color:fill(g,color)
+paths_union=sh.union_all([g.buffer(.5*p['宽'])for p,g in paths])
+for p,g in plots:
+ if p['kind'] in ('pkisle','turf'):fill(g,dict(pkisle='83a652',turf='92b458')[p['kind']])
+fill(paths_union,'ccb284')
+print('surface',len(houses),surface.min(),surface.max(),flush=True)
+def polygons(seq):
+ return sh.union_all([g.buffer(0)for p,g in paves if p['material'] in seq]).simplify(.024,preserve_topology=True)
+road=polygons(['巷子','柏油（公路）','平石收边'])
+walk=polygons(['人行道石板']).difference(road)
+hard=road.union(walk)
+occupied=sh.union_all([g for p,g in houses])
+sh.prepare(hard);sh.prepare(occupied)
+foot=polygons(['步道红砖']).difference(hard)
+railbed=rail.corridor(files)
+protected=sh.union_all([hard,occupied,foot,paths_union,railbed,water]+[g for p,g in plots if p['kind'] not in ('farm','wheat','park','green','lawn','turf')]+[g.buffer(.58) for p,g in objects if p['kind'] in ('bench','lamp','gdoor')])
+crop=sh.union_all([g for p,g in plots if p['kind']=='wheat']).difference(protected.buffer(.49))
+for p,g in plots:
+ if p['kind']=='wheat':fill(g.intersection(crop),R.choice(['d9ae59','dfb95d','e7c373','d5ac52','e2be67']))
+# Hide soil directly under the paved meshes on steep slopes.
+for source_mask in [hard,foot]:
+ sh.prepare(source_mask)
+ bed[sh.contains_xy(source_mask,xx,yy)]-=.078
+no_grass=sh.union_all([hard,occupied,foot,paths_union,railbed,water,crop]+[g for p,g in plots if p['kind'] not in ('farm','wheat','park','green','garden','lawn','jgarden')]+[g.buffer(1.12) for p,g in objects if p['kind'] not in ('round','orange_t')])
+rng=np.random.default_rng(740)
+def seeds(mask,spacing):
+ sh.prepare(mask)
+ pts=np.mgrid[X:X+W:spacing,Y:Y+H:spacing].reshape(2,-1).T
+ pts+=rng.uniform(.05,.95,pts.shape)*spacing
+ pts=pts[sh.contains_xy(mask,*pts.T)]
+ return np.array([(x,z(x,y),y) for x,y in pts],dtype='<f4')
+wheat=seeds(crop,1.)
+grass=seeds(area.difference(no_grass.buffer(.45)),2.45)
+meta['fields']=[dict(area=round(g.area,2),label=p['label'],roots=int(sh.contains_xy(g,wheat[:,0],wheat[:,2]).sum()))for p,g in plots if 'label'in p]
+assert all(p['roots'] for p in meta['fields']) and not sh.contains_xy(protected,wheat[:,0],wheat[:,2]).any()
+print('fields',len(wheat),len(grass),meta['fields'],flush=True)
+drop=sh.union_all([g.buffer(1.96)for p,g in objects if p['kind'] in ('dropk','dropw','tactile','zeb5')])
+def curb(x,y):return .021+.093*min(1,drop.distance(Point(x,y))/.97)
+def layer(x,y):return .069+curb(x,y)
+def pave(key,g,tone,rise,solid):
+ f=Frame(key=key)
+ # Grid cut ensures the tessellation follows the local terrain at bends.
+ for poly in sh.get_parts(g):
+  if poly.geom_type!='Polygon' or poly.area<.004:continue
+  a,b,c,d=poly.bounds
+  x,y=np.meshgrid(np.arange(int(a),c),np.arange(int(b),d))
+  boxes=sh.box(x.ravel(),y.ravel(),x.ravel()+1,y.ravel()+1)
+  sh.prepare(poly)
+  bits=sh.intersection(poly,boxes[sh.intersects(poly,boxes)])
+  tris=sh.get_parts(sh.constrained_delaunay_triangles(bits))
+  for v in sh.get_coordinates(tris).reshape(-1,4,2):
+   xyz=[(x,y,z(x,y)+rise(x,y)) for x,y in v[:3]]
+   f.tri(*xyz,tone,solid)
+for material,name,tone in [('巷子','Cobbles','d4ba93'),('柏油（公路）','Highway','93948d'),('平石收边','Border','e7d4ac')]:
+ pave(name,polygons([material]),tone,lambda x,y:.07 if name!='Border' else .078,True)
+pave('Walk',walk,'e2cfac',layer,True)
+pave('Foot',polygons(['步道红砖']).difference(hard),'c48a6a',lambda x,y:.038,False)
+for p,g in plots:
+ if p['kind'] in ('dvf','dvb','dvs'):
+  pave('Cobbles',g.difference(hard),dict(dvf='bfae92',dvb='bd825e',dvs='d5bf9e')[p['kind']],lambda x,y:.017,False)
+ if p['kind']=='turf':
+  pitch=g.buffer(-.72)
+  boxline=LineString(pitch.exterior.coords)
+  coords=list(boxline.coords)
+  for mark in [boxline,pitch.centroid.buffer(2.8).boundary]:
+   pave('Paint',mark.buffer(.054),'efedcf',lambda x,y:.038,False)
+kerb=Frame(key='Kerb')
+for poly in sh.get_parts(walk):
+ if poly.geom_type!='Polygon' or poly.is_empty:continue
+ for ring in [poly.exterior,*poly.interiors]:
+  coords=list(ring.segmentize(.85).coords)
+  for a,b in zip(coords,coords[1:]):
+   length=hypot(b[0]-a[0],b[1]-a[1])
+   if length<.01:continue
+   x,y=a;v,w=b;h=z(*a)+layer(*a);l=z(*b)+layer(*b)
+   kerb.q((x,y,h),(v,w,l),(v,w,l-.23),(x,y,h-.23),'aa9476')
+   if road.distance(Point((x+v)/2,(y+w)/2))<.17:
+    dx,dy=(w-y)*.07/length,(x-v)*.07/length
+    kerb.q((x-dx,y-dy,h+.006),(v-dx,w-dy,l+.006),(v+dx,w+dy,l+.006),(x+dx,y+dy,h+.006),'f1dfb8')
+for axis in highways:
+ for t in np.arange(.6,axis.length-3,6.):
+  pt=axis.interpolate(t)
+  if all(g.distance(pt)>6 for p,g in objects if p['kind']=='refuge') and road.contains(pt) and road.boundary.distance(pt)>4.:
+   for j in range(5):
+    a=axis.interpolate(t+j*.53);b=axis.interpolate(t+(j+1)*.53)
+    dx=(b.y-a.y)*.118;dy=(a.x-b.x)*.118
+    def dot(q,s):return(q.x+s*dx,q.y+s*dy,z(q.x+s*dx,q.y+s*dy)+.087)
+    kerb.q(dot(a,-1),dot(b,-1),dot(b,1),dot(a,1),'ffedc0')
+# Streams use the same survey edge as the water polygons. Carve under decks
+# separately so that the height of roads above water stays continuous.
+def water_level(x,y):
+ return min(z(x,y),z(x,y,original))-.41
+for g in sh.get_parts(water):
+ pave('Water',g.buffer(.21),'64afa6',lambda x,y:water_level(x,y)-z(x,y),False)
+bridges=set()
+for p,axis in features('桥和隧道'):
+ if p['on']!='road' or axis.wkb in bridges:continue
+ bridges.add(axis.wkb)
+ x,y=axis.coords[0];u,v=axis.coords[-1]
+ angle=atan2(v-y,u-x)
+ q=Frame(x,y,0,angle,'Bridge')
+ center=axis.interpolate(.5,normalized=True)
+ near=min(roads,key=lambda r:LineString(r['线形']).distance(center))
+ width=near['宽']*.5+near['人行道宽']
+ n=ceil(axis.length/1.6)
+ for sign in (-1,1):
+  prev=None
+  for j in range(n+1):
+   a,b,_=q.at(axis.length*j/n,sign*width)
+   h=z(a,b)+.1
+   f=Frame(a,b,h,angle,'Bridge')
+   f.b(0,0,.52,.17,.2,1.14,'8c7964',True)
+   if prev:
+    for k in (.4,1.):
+     f.rod((0,0,k),(-axis.length/n,0,k+prev-h),.072,'956746',n=8)
+    f.b(-axis.length/(2*n),0,-.476,axis.length/n+.02,.27,.94,'ad9b80',True)
+   prev=h
+meta['road_bridges']=len(bridges)
+meta['rail']=rail.build(files,z,houses,levels,objects)
+import buildings,shops,transport,gardens,fences
+transport.ground=z
+buildings.garages=fences.garage_centres(objects,houses)
+# Replace the hedge along the narrow mill entry by a thin retaining wall.
+mill_access=LineString([(7397.86,8563.5),(7404.34,8572.8)]).buffer(.91)
+edge_lines=[(p,g.difference(mill_access) if p['kind']=='hedge' and g.intersects(mill_access) else g) for p,g in lines]
+meta['edges']=fences.build(edge_lines,objects,z,hard,houses,levels)
+count=Counter()
+def base(x,y):
+ return z(x,y)+(layer(x,y) if walk.contains(Point(x,y)) else .07 if road.contains(Point(x,y)) else .018)
+for p,g in objects:
+ t=p['kind'];x,y=g.coords[0];a=p.get('angle',0)
+ s=p.get('scale',1.)
+ h=base(x,y)
+ f=Frame(x,y,h,a,'Props')
+ if t=='person':continue
+ if t in ('round','orange_t','birch','pottedtree','sakura','pine','oak','poplar'):
+  meta['trees'].append([x,h,y,(1.02 if t=='pottedtree' else 2.36)*s,'round' if t=='pottedtree' else t,a])
+  if t=='pottedtree':f.rod((0,0,-.11),(0,0,.49),.33,'b55934',.447,13)
+ elif t=='bench':
+  for j in range(4):f.b(0,j*.135-.21,.467,1.92,.125,.081,'bd824b',True)
+  for j in range(3):f.b(0,-.291,.685+j*.124,1.92,.065,.112,'aa693a')
+  for i in [-.717,.717]:
+   for j in [-.2,.2]:f.b(i,j,.194,.089,.089,.664,'474943')
+   f.b(i,-.313,.614,.069,.071,.753,'474943')
+ elif t=='lamp':
+  f.rod((0,0,-.19),(0,0,3.24),.086,'425956',.057,8,True)
+  f.rod((0,0,-.08),(0,0,.36),.174,'475356',.121)
+  f.sub(0,0,key='PorchLight').rod((0,0,3.22),(0,0,3.659),.164,'ffd682',.224)
+  f.rod((0,0,3.657),(0,0,3.89),.327,'40514a',.061)
+  for j in range(4):
+   q=f.sub(0,0,0,pi*j/2.)
+   q.rod((.16,0,3.2),(.226,0,3.68),.022,'374844')
+  meta['lights'].append([x,h+3.31,y])
+ elif t=='zeb5':
+  for j in range(6):
+   q=f.sub(0,(j-2.5)*.558)
+   xy=[q.at(i,l)[:2] for i,l in [(-2.41,-.178),(2.41,-.178),(2.41,.178),(-2.41,.178)]]
+   pave('Paint',Polygon(xy).intersection(road),'fff3d5',lambda x,y:.085,False)
+ elif t=='refuge':
+  for sign in (-1,1):
+   q=f.sub(sign*2.64,0)
+   q.rod((0,0,-.08),(0,0,.154),.69,'e7d7b7',.66,18,True)
+   q.rod((0,0,.15),(0,0,.79),.078,'4c6355')
+   q.rod((0,0,.59),(0,0,.74),.08,'ebb245')
+ elif t=='tactile':
+  for j in range(10):
+   for l in (-1,1):
+    u,v,_=f.at((j-4.5)*.305,l*.1525)
+    q=Frame(u,v,base(u,v),a,'Walk')
+    q.b(0,0,.009,.30,.3,.016,'c79248')
+    for m in (-1,0,1):
+     for e in (-1,0,1):q.rod((m*.085,e*.085,.015),(m*.085,e*.085,.026),.022,'daaa66')
+ elif t in ('dropk','dropw','boom','fbstair','fblift','windmill','bgate','gdoor') or t.startswith('cgate_'):pass
+ elif not (transport.prop(f,p,R) or gardens.prop(f,p,R,z,occupied)):raise ValueError(t)
+ count[t]+=1
+wild=list(csv.DictReader(io.StringIO(files['野树.csv'].decode('utf-8-sig'))))
+for tree in wild:
+ x,y=float(tree['x']),float(tree['y'])
+ meta['trees'].append([x,z(x,y),y,float(tree['树冠半径']),tree['种类'],R.uniform(0,tau)])
+# Additional rows within the surveyed vegetable polygons. Preserve all
+# existing planted markers and posts, including their working clearances.
+plots_grown=[]
+avoid=sh.union_all([occupied,hard,foot,paths_union]+[g.buffer(1.68 if p['kind']=='greens' else .72) for p,g in objects])
+for p,g in plots:
+ if p['kind'] not in ('vegbed','veg'):continue
+ bed_area=g.buffer(-.34).difference(avoid)
+ q=Frame(g.centroid.x,g.centroid.y,0,-.573 if p['kind']=='vegbed' else .2,'Shrubs')
+ total=0
+ for row in range(-13,14):
+  for col in range(-21,22):
+   u,v,_=q.at(row*.92+R.uniform(-.036,.036),col*.506+R.uniform(-.06,.06))
+   if not bed_area.contains(Point(u,v)) or R.random()<.08:continue
+   total+=1
+   scale=R.uniform(.73,1.16)
+   plant=Frame(u,v,z(u,v),R.random()*tau,'Shrubs')
+   if row%4==0:
+    plant.rod((0,0,-.04),(0,0,.74*scale),.017,'685934',n=5)
+    for k in range(3):plant.ball(.08*cos(k*2),.08*sin(k*2),(.29+.109*k)*scale,.078,'cd5e36',n=5)
+   for k in range(7):
+    tip=(.22+.15*(row%4==0))*scale
+    tip*=R.uniform(.73,1.1)
+    leaf=plant.sub(0,0,0,k*2.39)
+    h=(.066*k if row%4==0 else -.03)
+    color=R.choice(['588536','659039','82a240','719c42','89aa54'])
+    leaf.q((0,0,h),(.118,-.089,h+.108),(.215,0,h+tip),(.113,.081,h+.109),color)
+   plant.ball(0,0,.135*scale,.097*scale,'a5be62',n=5)
+ plots_grown.append(total)
+meta['vegetables']=plots_grown
+meta['fixtures']=dict(count)
+meta['wild']=len(wild)
+assert sum(count.values())==1452 and len(wild)==93
+meta['heights']={str(p['id']):levels[p['id']] for p,g in houses}
+for key,x,y,u,v,elev,aim in [
+ ('Village',7422,8774,7383,8558,199,0),('Survey',7386,8598,7386,8598,530,0),('Main',7384,8599,7415,8582,2,3.35),
+ ('Shop',7397,8589,7407,8601,1.76,3.05),('Mill',7319,8479,7304,8449,2.28,12.15),
+ ('Lane',7401,8449.4,7374,8454,1.74,2.5),('School',7328,8486,7339,8509,2.,4.3),
+ ('Park',7298,8505,7284,8470,16.,.4),('Rail',7514,8564,7520,8528,9.,2.9),
+ ('Bend',7350,8485,7352,8410,39,1),('Night',7385,8596,7415,8582,2,3.8),
+ ('Diner',7348,8631,7363,8643,1.72,2.45),('Farm',7281,8471,7311,8444,8.,8.),
+ ('Bell',7321,8641,7325,8628,1.9,2.),('Repair',7449,8615,7431,8627,4.,3.),
+ ('Allotment',7301,8588,7333,8603,18.,1.),('Stop',7354,8628,7362,8611,1.88,2.54),
+ ('Depot',7315,8657,7335,8677,13.,2.),('Flour',7404.48,8572.68,7401.9,8567.3,1.73,1.05),('MillDoor',7401.0,8568.05,7401.9,8567.3,1.59,1.45),
+ ('Orchard',7442,8381,7444,8407,3.,3.),('South',7508,8722,7499,8696,3.,2.),
+ ('Rails',7437,8530,7468,8501,5.,1.),('Corn',7338,8448,7355,8450,2.18,1.8),('Brook',7122,8422,7124,8439,9,0),('RailPark',7541,8619,7543,8597,14,0),
+ ('West',7593,8499,7614,8503,2.,2.),('Upper',7395,8555,7380,8540,92,1),
+ ('Tracks',7424,8546,7474,8496,16.,1.),('Green',7331,8469,7370,8447,2.,2.2),('Wind',7328,8446,7304,8449,2.,9.),('Rows',7330,8433,7304,8449,1.65,9.)]:
+ meta['shots'][key]=[[x,z(x,y)+elev,y],[u,z(u,v)+aim,v]]
+def save(name):
+ print(name,sum(map(len,groups.values())),flush=True)
+ block={}
+ with (out/(name+'.bin')).open('wb') as fp:
+  if name=='village':
+   for raw in (bed.astype('<f4').tobytes(),land.tobytes(),wheat.tobytes(),grass.tobytes()):emit(fp,raw)
+  write_geometry(fp,block)
+ meta[name]=block['groups']
+ groups.clear()
+ collision.clear()
+save('village')
+for p,g in houses:
+ if p['kind']=='footbridge':continue
+ key=p['id']
+ part=p['parts'][0]
+ start=len(collision)
+ if key==2076:mill.mill(part,levels[key],meta)
+ else:
+  buildings.build(p,g,levels)
+  shops.decorate(p,g,levels,z)
+ meta['anchors'][key]=[part['x'],levels[key][0],part['y'],start*3,3*(len(collision)-start),part['angle']]
+ for group in list(groups):
+  if '#' not in group:groups[group+'#'+str(key)]=groups.pop(group)
+save('homes')
+(out/'village.json').write_bytes((json.dumps(meta,ensure_ascii=False,indent=1)+'\n').encode())
+print('complete',len(meta['anchors']),sum(count.values()))
