@@ -124,6 +124,15 @@ static func create(digest: String):
 	return candidate
 
 func _draw() -> void:
+	if shared_stage!=null:
+		background_cache.hide()
+		update_projection(false)
+		_warmup_view=Rect2(-1e5,-1e5,2e5,2e5)
+		_begin_drawing_lookups()
+		if plain_water!=null:plain_water.begin_frame(self)
+		shared_stage.render(self)
+		_finish_drawing_lookups()
+		return
 	if live_world and _live_supported():return
 	_drop_world()
 	_select_layout()
@@ -2449,6 +2458,9 @@ func _sync_live_projection():
 	_live_projection=[layout,zoom,pan_offset,tile,ui_scale,origin]
 
 func _present_live()->void:
+	if shared_stage!=null:
+		queue_redraw()
+		return
 	if not is_inside_tree() or not is_visible_in_tree():return
 	if not _live_supported():
 		_drop_world()

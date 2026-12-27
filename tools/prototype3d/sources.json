@@ -1,0 +1,50 @@
+{
+  "Sink.blend": {
+    "sha256": "654b9b16a5412887d8b1ced9795115ff85b9c4bd357b0dc0e92592ef9a88b7c9",
+    "frame": 1
+  },
+  "Water.blend": {
+    "sha256": "0b14958e02269fe87e227ed5ae7dac68776cffef01390592762b75ce37e80c8a",
+    "frame": 1
+  },
+  "Oak.blend": {
+    "sha256": "66063111b0fb5303c7ea410d8649215bfaa9fa7a26a4966a9cc2c0711e3ac039",
+    "frame": 1
+  },
+  "Leaf-Bookcase.blend": {
+    "sha256": "5882b5b4adc9d4a79743aa1ae06d86aa686d8e9956fd310725c3b230919d05b0",
+    "frame": 1
+  },
+  "Little-Leaf-Simmer.blend": {
+    "sha256": "5ed4c7c52eb49f566560b6d213cfa1407f934a70541ac2e39f2c13da702c2597",
+    "frame": 5
+  },
+  "Dish-T1-B.blend": {
+    "sha256": "cf08abaa2f3ff558891acdad632481ca4e7945df0f7ab838a3da7045d3b6ff7f",
+    "frame": 1
+  },
+  "Glass.blend": {
+    "sha256": "783788601beb32b90b6de7cddbd1e97bf076eeea8f7dc069c5433bee1002b459",
+    "frame": 1
+  },
+  "Pour.blend": {
+    "sha256": "b65d3e2f3d25c7c23952bb732f01f50d93ba1719bae0dcd1b47537cf7da9c227",
+    "frame": 1
+  },
+  "NativeIso.blend": {
+    "sha256": "171cef14aa3e27227a94425ecdc6e6f11f882db72cc596d2120323cb2bcabee1",
+    "frame": 1
+  },
+  "Little-Leaf-Vinyl.blend": {
+    "sha256": "a27d34dc3eb863b74eda66eb44fa414cced1b3cfb44967cf1e67bc54ff57b303",
+    "frame": 1
+  },
+  "MintHD.blend": {
+    "sha256": "af8a4f4350ce636b0fbdc52a00acfb4b13cb00d6b41b03534e92fb48d22ab545",
+    "frame": 1
+  },
+  "CoralHD.blend": {
+    "sha256": "94b4f954d963c05f715ca303524fc8db242cb8d1468c203bbbb03625c1c7190f",
+    "frame": 1
+  }
+}

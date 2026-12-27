@@ -1,0 +1,238 @@
+shader_type spatial;
+render_mode cull_disabled, fog_disabled,ambient_light_disabled,specular_disabled;
+uniform bool receive_canopy=false;
+uniform sampler2D habitat : filter_linear_mipmap,repeat_disable,hint_default_black;
+uniform sampler2D coast : filter_linear, repeat_disable;
+uniform sampler2D ground : filter_linear, repeat_disable;
+uniform sampler2D runoff : filter_linear, repeat_disable;
+uniform sampler2D zones : filter_linear, repeat_disable;
+uniform sampler2D shape_map : filter_linear, repeat_disable;
+uniform sampler2D pigment : filter_linear_mipmap, repeat_enable;
+uniform bool shell_island = false;
+uniform int layer = 0; // bed, inland water, sea
+uniform float clock_s = 0.0;
+uniform float aerial = 0.0;
+uniform int wall_count=0;
+varying vec3 rock_normal;
+varying flat float wall_mix;
+varying vec3 p;
+varying vec2 uv;
+varying float water_margin;
+const vec2 extent = vec2(28008.,17604.);
+const vec3 lightdir=vec3(-.806,.454,.405);
+float n(vec2 st){return texture(pigment,st/512.).r;}
+float wash(vec2 st){return n(st)*.52+n(st*2.37)*.28+n(st*5.8)*.14+n(st*14.)*.06;}
+float bed(vec2 st){return textureLod(ground,st,0.).r;}
+// #740 export.py palettes in sRGB, with distances in the map's 9 m units.
+vec3 sea_tint(float d){
+ vec3 c=mix(vec3(174,224,217),vec3(142,208,211),clamp(d/10.,0.,1.));
+ c=mix(c,vec3(108,186,203),clamp((d-10.)/22.,0.,1.));
+ c=mix(c,vec3(81,159,187),clamp((d-32.)/48.,0.,1.));
+ c=mix(c,vec3(62,135,169),clamp((d-80.)/90.,0.,1.));
+ return mix(c,vec3(48,112,149),clamp((d-170.)/160.,0.,1.))/255.;
+}
+vec3 meadow(float h){
+ vec3 c=mix(vec3(195,207,152),vec3(188,208,143),clamp(h/30.,0.,1.));
+ c=mix(c,vec3(171,198,131),clamp((h-30.)/90.,0.,1.));
+ c=mix(c,vec3(149,179,116),clamp((h-120.)/140.,0.,1.));
+ c=mix(c,vec3(147,160,122),clamp((h-260.)/120.,0.,1.));
+ return mix(c,vec3(178,172,160),clamp((h-380.)/260.,0.,1.))/255.;
+}
+#include "res://terrain/relief.gdshaderinc"
+#include "res://terrain/canyon.gdshaderinc"
+#include "res://terrain/littoral.gdshaderinc"
+void vertex(){
+ rock_normal=NORMAL;
+ wall_mix=VERTEX_ID<wall_count?.61:.39;
+ vec3 v=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+ if(layer<2){
+  v.xz=min(v.xz,extent-3.);
+  VERTEX.xz=v.xz-MODEL_MATRIX[3].xz;
+  v.y= (layer==0 ? textureLod(ground,v.xz/extent,0.).r : textureLod(runoff,v.xz/extent,0.).r)+VERTEX.y;
+  if(layer==0 && VERTEX.y==0.){
+    v.y=inset_height(v,CAMERA_POSITION_WORLD);
+    v.y=shoreline(v);
+    vec2 rim_uv=(v.xz-vec2(13950.,6240.)+.5)/vec2(1572.,660.);
+    if(all(lessThan(abs(rim_uv-.5),vec2(.5)))){
+      vec4 wash_map=textureLod(valley,rim_uv,0.);
+      v.y=mix(v.y,textureLod(ground,v.xz/extent,0.).r,smoothstep(0.,.5,max(wash_map.r,wash_map.g)));
+      v.y+=18.*textureLod(canyon_rim,rim_uv,0.).r-3.5*wash_map.a;
+    }
+  }
+  VERTEX.y=v.y;
+ }
+ p=v;
+ uv=v.xz/extent;
+ water_margin=UV.y;
+}
+void fragment(){
+ if(shell_island && layer==0 && all(lessThan(abs(p.xz-vec2(5826.,16017.)),vec2(369.,306.))))discard;
+ vec3 eye=CAMERA_POSITION_WORLD;
+ vec3 ray=normalize(p-eye);
+ float dist=distance(p,eye);
+ vec2 st=p.xz;
+ vec4 biome=texture(zones,uv);
+ vec4 shade=texture(coast,uv);
+ vec4 info=texture(shape_map,uv);
+ float h=bed(uv);
+ vec2 outside=max(abs(st-extent*.5)-extent*.5,vec2(0.));
+ if(layer==2)h=mix(min(h,0.),-120.,smoothstep(0.,750.,length(outside)));
+ float broad=wash(st*.0037);
+ float mid=wash(st*.026);
+ float small=wash(st*.26);
+ float clouds=smoothstep(.33,.81,wash(st*.00173+clock_s*.026));
+ vec3 c=vec3(0.);
+ vec4 gorge_map=textureLod(canyon_map,(st-vec2(13950.,6240.)+.5)/vec2(1572.,660.),0.);
+ if(layer==3){
+  vec3 normal=normalize(cross(dFdy(p),dFdx(p)));
+  if(dot(normal,ray)>0.)normal=-normal;
+  if(dot(rock_normal,rock_normal)>.1){
+   vec3 soft=normalize(rock_normal);
+   if(dot(soft,normal)<0.)soft=-soft;
+   // Keep the break between planes but soften isolated triangle highlights.
+   float blend=wall_mix;
+   if(wall_mix>.5)blend+=.28*(1.-smoothstep(.6,.94,dot(normal,soft)));
+   normal=normalize(mix(normal,soft,blend));
+  }
+  c=gorge(p,normal,c,gorge_map,dist,true);
+ }else if(layer==0 || layer==4){
+  vec2 d=6./extent;
+  vec3 norm=normalize(vec3(bed(uv-vec2(d.x,0))-bed(uv+vec2(d.x,0)),12.,bed(uv-vec2(0,d.y))-bed(uv+vec2(0,d.y))));
+  vec3 geometric=normalize(cross(dFdy(p),dFdx(p)));
+  if(geometric.y<0.)geometric=-geometric;
+  norm=normalize(mix(norm,geometric,(layer==4?.64:.19)*(1.-smoothstep(40.,240.,dist))));
+  float gradient=1.-norm.y;
+  float cliff=smoothstep(.068,.264,gradient+.16*(mid-.5)+.094*(small-.5));
+  float grit=.5*(broad-.5)+.26*(mid-.5)+.094*(small-.5);
+  float dry=clamp(biome.r+grit*1.5*biome.r*(1.-biome.r),0.,1.);
+  float slope=length(norm.xz)/max(norm.y,.01);
+  float snow=smoothstep(460.,560.,h+grit*177.-max(slope-.55,0.)*350.)*(1.-dry);
+  snow=clamp(snow+smoothstep(.38,.62,biome.g+(mid-.5)*.15)*(1.-smoothstep(.9,1.3,slope)*.8),0.,1.);
+  float broken=field(st/106.).r-.5;
+  snow*=1.-.92*smoothstep(.83,1.75,slope+broken*.72);
+  cliff=clamp(cliff+broken*1.75*cliff*(1.-cliff),0.,1.);
+  vec3 grass=mix(meadow(h),vec3(.827,.803,.588),smoothstep(-.15,.23,grit)*.48);
+  float moisture=smoothstep(.04,.42,.55*(mid-.5)+.82*(broad-.5)+.27*(small-.5)+norm.z*.22);
+  grass=mix(grass,vec3(.494,.661,.397),.67*moisture);
+  vec3 sand=mix(vec3(236,214,162),vec3(232,201,141),smoothstep(0.,100.,h));
+  sand=mix(sand,vec3(218,174,124),smoothstep(100.,180.,h));
+  sand=mix(sand,vec3(194,138,94),smoothstep(180.,300.,h));
+  grass=mix(grass,sand/255.,dry);
+  float near_water=1.-smoothstep(.07,.81,info.a);
+  grass=mix(grass,vec3(.46,.655,.373),near_water*.51);
+  vec4 ecology=texture(habitat,uv);
+  float hollow=ecology.b-.5;
+  float soil=clamp(ecology.g*.81+.42*(mid-.5)+.18*small,0.,1.);
+  float fertile=(1.-dry)*(1.-cliff)*(1.-snow);
+  vec3 grasses=mix(vec3(.828,.791,.483),vec3(.319,.597,.325),soil);
+  grass=mix(grass,grasses,.65*fertile);
+  grass*=mix(vec3(1.),vec3(.451,.663,.545),min(1.,ecology.r*1.69)*fertile);
+  float strand=info.b+.075*(mid-.5)+.022*(small-.5);
+  float beach=(1.-smoothstep(2.8,8.,h))*(1.-smoothstep(.045,.264,strand))*(1.-smoothstep(.01,.2,shade.b));
+  grass=mix(grass,vec3(.926,.863,.682),beach);
+  float fracture=wash(vec2((st.x+st.y)*.047,h*.17+mid*2.3));
+  vec3 stone=mix(vec3(.54,.523,.49),vec3(.79,.755,.687),.65*broad+.35*fracture);
+  stone=mix(stone,mix(vec3(.605,.335,.218),vec3(.881,.692,.49),fracture),dry);
+  vec3 planes=p*vec3(.019,.027,.019);
+  planes.y+=(st.x*.0047+st.y*.0017)+.062*(mid-.5);
+  vec4 bedding=project_stone(planes,norm*norm);
+  float strata=smoothstep(.21,.84,bedding.r*.61+fracture*.29+.155*mid);
+  float cool=smoothstep(-.34,.21,dot(norm,vec3(.56,-.23,-.66))+.33*(broad-.5));
+  stone=mix(stone,mix(vec3(.352,.383,.464),vec3(.769,.722,.648),strata),.62*(1.-dry));
+  stone*=mix(vec3(1.),vec3(.788,.85,.96),cool*.65);
+  float face_break=(bedding.r-.46)*.57+(mid-.5)*.43;
+  cliff=clamp(cliff+cliff*(1.-cliff)*face_break*2.6,0.,1.);
+  c=mix(grass,stone,cliff);
+  c=mix(c,mix(vec3(.897,.922,.978),vec3(.997,.995,1.),mid),snow);
+  float diffuse=dot(norm,lightdir);
+  float sun=smoothstep(-.15,.32,diffuse)*.42+max(diffuse,0.)*.58;
+  float occlusion=clamp(.94+(info.r-.5)*.41+(info.g-.5)*.24,.45,1.21);
+  vec3 lit=mix(vec3(.63,.704,.79),vec3(1.197,1.149,1.09),sun)*occlusion;
+  lit*=mix(vec3(1.),vec3(.68,.741,.829),shade.r*.78);
+  lit*=mix(vec3(1.),vec3(.88,.921,.978),clouds*.55);
+  lit*=mix(vec3(1.),vec3(.746,.836,.967),smoothstep(.045,.45,hollow)*.76);
+  lit*=1.+smoothstep(.12,.43,-hollow)*.063;
+  c*=mix(lit,vec3(1.),.098+.34*aerial);
+  c=mix(c,c*vec3(.677,.806,.947),snow*.714*smoothstep(.09,.79,cool));
+  c*=1.+(.14+moisture*.12)*(small-.5)+.129*(mid-.5);
+  // Dry gravel gives way to a narrow line of wet stones at the waterline.
+  float shore_noise=field(twist(st)/14.).b-.5;
+  float bank=(1.-smoothstep(1.,5.,-bank_distance(uv)+shore_noise*3.))*smoothstep(.0,.18,shade.b);
+  float reed=smoothstep(.291,.749,mid+shore_noise*.53+small*.11);
+  vec3 mud=mix(vec3(.469,.422,.284),vec3(.811,.734,.534),small+shore_noise*.39);
+  mud=mix(mud,vec3(.428,.582,.293),reed*.814);
+  c=mix(c,mud*lit,bank*.85);
+  c=finish_ground(p,norm,c,dist,cliff,dry,snow,beach,bank);
+  if(beach>0.)c=tide_ground(p,c,lit,norm,biome.b,beach,dist);
+  if(gorge_map.r>0.)c=gorge(p,norm,c,gorge_map,dist,false);
+ }else{
+  if(layer==1){
+   // The border of the height interpolation apron is dry, even on bends.
+   float narrow=1.-textureLod(banks,uv,0.).g;
+   float channel=max(bank_distance(uv),min((biome.a-.5)*6.,(shade.b-.31)*12.)-6.*(1.-narrow));
+   if(channel<-.27 || shade.b<.16)discard;
+  }
+  float depth=max(0.,p.y-h);
+  vec2 drift=vec2(.24,.067)*clock_s;
+  float swells=wash(st*vec2(.042,.216)+drift);
+  float waves=n(st*vec2(.2,1.14)-drift*1.87);
+  float foam=swells*.667+waves*.333;
+  float shore_dist=shade.a*330.+(broad-.5)*10.;
+  float margin=min(min(st.x,st.y),min(extent.x-st.x,extent.y-st.y));
+  // Extend the shallow shelf around the small islet at the northern limit.
+  float fade=1.-smoothstep(-580.,490.,margin);
+  float north=length((st-vec2(10836.,60.))/vec2(1.32,1.));
+  fade*=smoothstep(60.,530.,north);
+  c=mix(sea_tint(shore_dist),sea_tint(330.),fade);
+  if(layer==1)c=mix(vec3(.535,.805,.787),vec3(.414,.734,.813),smoothstep(.28,8.6,depth));
+  float edge=1.-smoothstep(.08,1.33+.81*mid,depth+foam*.34);
+  if(layer==1){
+    edge=0.;
+    vec2 swell_uv=twist(st);
+    vec4 a=field(swell_uv*vec2(.056,.238)+drift*.15);
+    vec4 b=field(st*vec2(.14,.043)-drift*.078);
+    float wave=a.b*.41+b.b*.34+swells*.25;
+    float reflection=pow(1.-clamp(-ray.y,0.,1.),3.);
+    float shallows=1.-smoothstep(.10,3.1,depth);
+    c=mix(c,vec3(.128,.504,.589),.51);
+    c*=.96+.139*(mid-.35);
+    c=mix(c,vec3(.536,.808,.753),shallows*.95);
+    c=mix(c,vec3(.779,.905,.93),reflection*.68);
+    c+=vec3(.095,.143,.156)*(wave-.5);
+    c+=vec3(.307,.288,.215)*smoothstep(.686,.84,wave)*(.41+reflection);
+    float contact=1.-smoothstep(-.75,2.,bank_distance(uv)+1.8*(a.r-.5));
+    c=mix(c,vec3(.437,.695,.567),contact*.81);
+    c+=vec3(.095,.104,.071)*smoothstep(.53,.73,wave+contact*.047);
+    c+=vec3(.118,.107,.076)*contact*smoothstep(.42,.74,wave);
+  }
+  float phase=depth*4.1+mid*9.-clock_s*1.45;
+  float line=smoothstep(.84,.974,sin(phase))*(1.-smoothstep(.94,2.75,depth))*.46;
+  if(layer==1)line=0.;
+  if(layer==2){
+    float shore=1.-smoothstep(0.,680.,length(outside));
+    edge=0.;
+    line=0.;
+    c=mix(c,shelf(c,st,depth,biome.b,dist,ray.y,foam,shade.r),shore*(1.-aerial)*(1.-smoothstep(1800.,6500.,dist)));
+  }
+  float glint=smoothstep(.727,.925,foam);
+  float path=pow(max(0.,dot(normalize(ray.xz+vec2(.0001)),normalize(lightdir.xz))),8.);
+  vec3 still=c;
+  c*=.933+.096*broad+.059*mid+.092*(swells-.5)-.116*clouds;
+  c+=vec3(.133,.104,.045)*path*(.17+swells);
+  if(layer==1)c*=mix(vec3(1.),vec3(.55,.745,.88),shade.r);
+  c+=glint*(.11+.59*path);
+  c=mix(c,still,.24+.74*aerial);
+  c=mix(c,vec3(.873,.994,.977),clamp(edge*.93+line,0.,1.));
+ }
+ float low=1.-smoothstep(140.,930.,p.y);
+ float haze=(1.-exp(-max(0.,dist-80.)*(.000119+.000108*low)))*(1.-aerial);
+ vec3 mist=mix(vec3(.589,.81,.896),vec3(.916,.922,.834),pow(max(0.,dot(ray,lightdir)),3.));
+ c=mix(c,mist,haze);
+ vec3 value=OUTPUT_IS_SRGB?c:mix(c/12.92,pow((max(c,vec3(0.))+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));
+ float direct=receive_canopy?.62*(1.-smoothstep(160.,250.,dist)):0.;
+ EMISSION=value*(1.-direct);
+ ALBEDO=value*direct;
+}
+void light(){
+ DIFFUSE_LIGHT+=vec3(ATTENUATION);
+}
