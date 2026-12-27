@@ -51,4 +51,4 @@ for a,b in dict(limits='限速牌',speeds='车速',highway='高速',roundabouts=
     if os.path.exists(f'/tmp/h/{a}.json'): json.dump(json.load(open(f'/tmp/h/{a}.json')),open(O+b+'.json','w'),ensure_ascii=False,indent=1)
 
 import shutil as _sh
-for _a,_b in(('oneway.json','单行道.json'),('curb.md','路边停车标准.md'),('homes.md','住家院子标准.md')): _sh.copy('/tmp/h/'+_a,'/tmp/h/gamedata/'+_b)
+for _a,_b in(('oneway.json','单行道.json'),('curb.md','路边停车标准.md'),('homes.md','住家院子标准.md'),('bigall.json','大型建筑.json'),('towers321.json','星川高楼.json'),('street321.json','星川街上的造型.json')): _sh.copy('/tmp/h/'+_a,'/tmp/h/gamedata/'+_b)

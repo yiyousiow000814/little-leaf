@@ -6,6 +6,7 @@ from shapely.geometry import shape as _shp9
 _L9=[_shp9(q['geometry']).buffer(0) for q in json.load(open(O+'海岸线.geojson'))['features']]
 _wl=np.where(_wl>-900,_wl,np.nan);_hf,_sea,_wet=_cfx(_hf,np.load('land.npz')['sd'],_L9,_wl,np.ones(_hf.shape,bool),rim=1e9,small=0);_wl=np.where(_sea,0,np.where(np.isfinite(_wl)&(_wl==0)&~_wet,np.nan,_wl));np.save('hf_coast.npy',_hf)
 import coast3d;_hf,_wl=coast3d.lay(_hf,_wl)
+_sb=np.load('/tmp/h/shell_base.npy').astype(float)/50-200;_w9=_hf[2612:2722,905:1035];print('贝壳岛 keeps the ground of the 3D world: posts put back',int((np.abs(_w9-_sb)>.02).sum()));_hf[2612:2722,905:1035]=_sb
 _L=json.load(open('levels.json'));_P=json.load(open('problems.json'))
 from PIL import Image
 Image.fromarray(np.clip(np.round((_hf+200)*50),0,65535).astype(np.uint16)).save(O+'高度图_16位.png')
