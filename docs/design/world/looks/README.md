@@ -93,6 +93,7 @@
 | 22 | [青芽](21-small-villages-1.md#22-青芽) | [四面图](pictures/22.jpg) |
 | 23 | [麦香](01-little-leaf-town-2.md#23-麦香) | [四面图](pictures/23.jpg) |
 | 24 | [葱伯](21-small-villages-1.md#24-葱伯) | [四面图](pictures/24.jpg) |
+| 25 | [鱼婶](01-little-leaf-town-2.md#25-鱼婶) | [四面图](pictures/25.jpg) |
 | 26 | [桂圆](01-little-leaf-town-2.md#26-桂圆) | [四面图](pictures/26.jpg) |
 | 27 | [阿柜](01-little-leaf-town-2.md#27-阿柜) | [四面图](pictures/27.jpg) |
 | 28 | [针针](01-little-leaf-town-2.md#28-针针) | [四面图](pictures/28.jpg) |
@@ -344,3 +345,4 @@
 | 306 | [雷伯](22-hidden-valley-3.md#306-雷伯) | [四面图](pictures/306.jpg) |
 | 307 | [兽语](22-hidden-valley-3.md#307-兽语) | [四面图](pictures/307.jpg) |
 | 309 | [愿愿](22-hidden-valley-3.md#309-愿愿) | [四面图](pictures/309.jpg) |
+| 310 | [灰灰](22-hidden-valley-3.md#310-灰灰) | [四面图](pictures/310.jpg) |
