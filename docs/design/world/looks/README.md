@@ -17,7 +17,7 @@
 - 星灯族只有发梢会亮，每人有自己的光色，皮肤和衣服不发光。别的种族发尾都不亮，住在星川的也一样。蘑菇小民头上长着伞盖，像戴一顶帽子。芽灵头上长着叶子或花。林地精灵是长尖耳。
 - 山地矮人个子矮，1.25 到 1.42 米；肩膀很宽，手臂和小腿肌肉结实，手大，腿短，男女都一样壮。脸是正常大小的动漫脸，干干净净，不留胡子。偶尔会生出一个例外，又小又细，银砂就是。
 - 忘归谷住的是守脉人，都有 3000 到 8000 岁，真正的样子很老，平常用魔法易容。前面几行写的是易容以后的样子，画图照这个画；最后的真样子才是老了的他们。每个人的真实年龄和真正的样子还是暂定。谷里没有胖的人，老人也好看，每个人都要让人觉得不简单。气质的分法在[忘归谷](../hidden-valley.md#谷里的人看起来是什么样)。
-- 苔苔不穿衣服，身上长出来的叶皮或青苔像一件袍子，把身体盖住。根须照 12 月 27 日的图改成穿普通衣服。
+- 根须和苔苔原来不穿衣服，都照 12 月 27 日的图改成穿普通衣服。
 
 ## 看的时候要知道
 
@@ -26,7 +26,7 @@
 - 身高不算兽耳、鹿角和伞盖。大人多数在 1.45 到 1.96 米之间，矮人 1.25 到 1.42 米。
 - 「背面」写头发、披风和尾巴怎么垂，做 3D 时用。
 - 小叶镇 café 的制服只有在店里上班的人穿，收盘的老秤和圆麦也不穿。
-- 阿昔的右手和帆布的左小腿是科幻的机械义肢（流线、哑光白和石墨黑、一条青色细线，不发光），月井从小看不见，柄爷驼背，衣服要薄，不能挡住。这些是他们平常的样子，不是可怜的地方，画和写都不要当成弱点。算无永远眯着眼，睁开只在真样子里。
+- 阿昔的右手和帆布的左小腿是科幻的机械义肢（流线、哑光白和石墨黑、一条青色细线，不发光），月井从小看不见。柄爷照 12 月 27 日的图几乎不驼了。这些是他们平常的样子，不是可怜的地方，画和写都不要当成弱点。算无永远眯着眼，睁开只在真样子里。
 - 山地矮人老得慢，已经定了。实际年龄不变，40 多到 50 多岁看起来 30 岁左右，60 多岁看起来 40 岁左右。13 个矮人都有图了，图上比这个还年轻一点，照图。
 - 精灵森林里的精灵老得慢，这一点还是暂定。
 
@@ -98,6 +98,7 @@
 | 27 | [阿柜](01-little-leaf-town-2.md#27-阿柜) | [四面图](pictures/27.jpg) |
 | 28 | [针针](01-little-leaf-town-2.md#28-针针) | [四面图](pictures/28.jpg) |
 | 29 | [秤星](01-little-leaf-town-2.md#29-秤星) | [四面图](pictures/29.jpg) |
+| 32 | [绒绒](01-little-leaf-town-2.md#32-绒绒) | [四面图](pictures/32.jpg) |
 | 33 | [果冻](01-little-leaf-town-2.md#33-果冻) | [四面图](pictures/33.jpg) |
 | 34 | [布丁](01-little-leaf-town-2.md#34-布丁) | [四面图](pictures/34.jpg) |
 | 35 | [苏木](01-little-leaf-town-2.md#35-苏木) | [四面图](pictures/35.jpg) |
@@ -118,6 +119,7 @@
 | 55 | [栗卷](01-little-leaf-town-3.md#55-栗卷) | [四面图](pictures/55.jpg) |
 | 56 | [书伯](01-little-leaf-town-3.md#56-书伯) | [四面图](pictures/56.jpg) |
 | 57 | [显影](01-little-leaf-town-3.md#57-显影) | [四面图](pictures/57.jpg) |
+| 58 | [响木](01-little-leaf-town-3.md#58-响木) | [四面图](pictures/58.jpg) |
 | 59 | [蜡烛](03-forest-town.md#59-蜡烛) | [四面图](pictures/59.jpg) |
 | 60 | [线轴](01-little-leaf-town-3.md#60-线轴) | [四面图](pictures/60.jpg) |
 | 61 | [Maple](01-little-leaf-town-3.md#61-maple) | [四面图](pictures/61.jpg) |
@@ -125,6 +127,7 @@
 | 63 | [麦克](01-little-leaf-town-3.md#63-麦克) | [四面图](pictures/63.jpg) |
 | 64 | [莉榛](01-little-leaf-town-3.md#64-莉榛) | [四面图](pictures/64.jpg) |
 | 65 | [核桃](01-little-leaf-town-3.md#65-核桃) | [四面图](pictures/65.jpg) |
+| 68 | [算盘](01-little-leaf-town-4.md#68-算盘) | [四面图](pictures/68.jpg) |
 | 70 | [半糖](01-little-leaf-town-4.md#70-半糖) | [四面图](pictures/70.jpg) |
 | 71 | [泡泡](01-little-leaf-town-4.md#71-泡泡) | [四面图](pictures/71.jpg) |
 | 72 | [剪剪](01-little-leaf-town-4.md#72-剪剪) | [四面图](pictures/72.jpg) |
@@ -147,7 +150,9 @@
 | 93 | [弦弦](11-wanderers.md#93-弦弦) | [四面图](pictures/93.jpg) |
 | 94 | [刁刁](09-old-town.md#94-刁刁) | [四面图](pictures/94.jpg) |
 | 96 | [快门](11-wanderers.md#96-快门) | [四面图](pictures/96.jpg) |
+| 98 | [苔苔](10-elf-forest.md#98-苔苔) | [四面图](pictures/98.jpg) |
 | 99 | [拾穗](11-wanderers.md#99-拾穗) | [四面图](pictures/99.jpg) |
+| 101 | [老辙](01-little-leaf-town-4.md#101-老辙) | [四面图](pictures/101.jpg) |
 | 102 | [刷刷](01-little-leaf-town-4.md#102-刷刷) | [四面图](pictures/102.jpg) |
 | 103 | [瓦楞](12-maple-city.md#103-瓦楞) | [四面图](pictures/103.jpg) |
 | 104 | [绯绯](12-maple-city.md#104-绯绯) | [四面图](pictures/104.jpg) |
@@ -309,6 +314,7 @@
 | 261 | [垂露](14-lantern-harbour.md#261-垂露) | [四面图](pictures/261.jpg) |
 | 262 | [晚灯](05-seaside-town.md#262-晚灯) | [四面图](pictures/262.jpg) |
 | 263 | [望秋](19-terrace-bay.md#263-望秋) | [四面图](pictures/263.jpg) |
+| 264 | [柄爷](22-hidden-valley-1.md#264-柄爷) | [四面图](pictures/264.jpg) |
 | 265 | [握握](22-hidden-valley-1.md#265-握握) | [四面图](pictures/265.jpg) |
 | 266 | [眠川](22-hidden-valley-1.md#266-眠川) | [四面图](pictures/266.jpg) |
 | 267 | [绕绕](22-hidden-valley-1.md#267-绕绕) | [四面图](pictures/267.jpg) |
@@ -318,6 +324,7 @@
 | 271 | [灯母](22-hidden-valley-1.md#271-灯母) | [四面图](pictures/271.jpg) |
 | 272 | [炉祖](22-hidden-valley-1.md#272-炉祖) | [四面图](pictures/272.jpg) |
 | 273 | [芒种](22-hidden-valley-1.md#273-芒种) | [四面图](pictures/273.jpg) |
+| 274 | [小穗儿](22-hidden-valley-1.md#274-小穗儿) | [四面图](pictures/274.jpg) |
 | 275 | [收声](22-hidden-valley-1.md#275-收声) | [四面图](pictures/275.jpg) |
 | 276 | [铃儿](22-hidden-valley-1.md#276-铃儿) | [四面图](pictures/276.jpg) |
 | 277 | [缝天](22-hidden-valley-1.md#277-缝天) | [四面图](pictures/277.jpg) |
@@ -335,9 +342,12 @@
 | 289 | [两两](22-hidden-valley-2.md#289-两两) | [四面图](pictures/289.jpg) |
 | 290 | [诊诊](22-hidden-valley-2.md#290-诊诊) | [四面图](pictures/290.jpg) |
 | 291 | [匀匀](22-hidden-valley-2.md#291-匀匀) | [四面图](pictures/291.jpg) |
+| 292 | [渡魂](22-hidden-valley-2.md#292-渡魂) | [四面图](pictures/292.jpg) |
+| 294 | [呼噜](22-hidden-valley-2.md#294-呼噜) | [四面图](pictures/294.jpg) |
 | 295 | [墨先生](22-hidden-valley-2.md#295-墨先生) | [四面图](pictures/295.jpg) |
 | 296 | [数数](22-hidden-valley-2.md#296-数数) | [四面图](pictures/296.jpg) |
 | 297 | [轻轻](22-hidden-valley-2.md#297-轻轻) | [四面图](pictures/297.jpg) |
+| 298 | [坠坠](22-hidden-valley-2.md#298-坠坠) | [四面图](pictures/298.jpg) |
 | 299 | [影姨](22-hidden-valley-2.md#299-影姨) | [四面图](pictures/299.jpg) |
 | 300 | [弦歌](22-hidden-valley-2.md#300-弦歌) | [四面图](pictures/300.jpg) |
 | 301 | [尝尝](22-hidden-valley-3.md#301-尝尝) | [四面图](pictures/301.jpg) |
