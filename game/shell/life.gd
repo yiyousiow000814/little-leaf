@@ -52,6 +52,7 @@ var audit=[]
 var override_rain=-1.
 var next_shot=false
 var empty_road=false
+var parking_review=false
 
 func capture(scout):
 	await run_island(true,scout)
@@ -118,6 +119,9 @@ func begin(name):
 			var side=direct.orthogonal()
 			var v=direct*9.8+side*[-2.,3.,-3.,4.,-4.,-3.][i]
 			if alternate:v=direct*10.+side*(5. if i%2==0 else -5.)
+			if parking_review and alternate and i in [1,3]:
+				# Keep the camera over the lane, clear of the opposite eaves.
+				v=direct*5.2-side*3.
 			view_from(pt.lerp(traffic.parking.center,.67),Vector3(v.x,8.6 if alternate else 12.,v.y))
 			if not empty_road:
 				if alternate:
@@ -142,6 +146,12 @@ func lens(name,u):
 		eye+=Vector3(-3.,10.,4.)*u
 	else:
 		eye-=offset*.36*sin(PI*u)
+	if parking_review and subject!="":
+		# Ease in on the tyres and dropped kerb during the manoeuvre.
+		var approach=smoothstep(.04,.38,u)*(1.-smoothstep(.66,.96,u))
+		var car=garage[subject].car
+		focus=focus.lerp(car.position+Vector3.UP*.47,.48+.34*approach)
+		eye=focus+offset*Vector3(1.-.36*approach,1.-.68*approach,1.-.36*approach)
 	cam.position=eye
 	cam.look_at(focus)
 
@@ -157,13 +167,16 @@ func run_island(record,scout):
 		if fixtures.has(item[0]):fixtures[item[0]].append(item)
 	empty_road=OS.get_cmdline_user_args().has("--solo")
 	if OS.get_cmdline_user_args().has("--weather"):tour=weather_tour
+	parking_review=OS.get_cmdline_user_args().has("--parking")
+	if parking_review:
+		tour=tour.filter(func(shot):return shot[0].begins_with("bay") or shot[0].begins_with("back"))
 	if empty_road:
 		tour=[]
 		for j in 6:
 			tour.append(["bay"+str(j),18,8.,10.,0.])
 			var b=traffic.routes.bays[j]
 			tour.append(["back"+str(j),ceili((b.leave-b.stop+b.opposite.size())/30.)+1,8.,10.,0.])
-	elif scout:
+	elif scout and not parking_review:
 		for kind in fixtures:
 			for item in fixtures[kind]:tour.append(["inspect",1,11.,11.,0.,item])
 	var folder=OS.get_environment("CAFE_OUT")+"/"

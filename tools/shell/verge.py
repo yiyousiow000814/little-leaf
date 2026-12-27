@@ -5,6 +5,54 @@ import shapely as sh
 from scipy.ndimage import gaussian_filter
 from mesh import Frame, groups
 
+def tread_points(folder):
+    """Local XZ coordinates from the lowest six millimetres of every tyre."""
+    from pathlib import Path
+    import json,struct,zlib
+    folder=Path(folder)
+    models={}
+    with (folder/'cars.bin').open('rb') as f:
+        def read():
+            size,packed=struct.unpack('<II',f.read(8))
+            return zlib.decompress(f.read(packed))
+        for name in json.loads((folder/'cars.json').read_bytes()):
+            v=np.frombuffer(read(),'<f4').reshape(-1,3)
+            models[name]=np.unique(v[v[:,1]<.006,::2],axis=0)
+            read();read();read()
+    return models
+
+def settle_yards(surface,xx,zz,ground,lots,hard,models):
+    """Fit the smallest local soil correction beneath actual tread vertices.
+
+    Preserve the road, walk and building foundations. Fit both triangulations
+    of the terrain grid so the contact is stable even along a cell diagonal.
+    """
+    from scipy.optimize import lsq_linear
+    ox,oz=xx[0,0],zz[0,0]
+    for name,x,y,a in lots:
+        tyres=models[name]
+        px,py=(tyres@np.array([[cos(a),sin(a)],[-sin(a),cos(a)]])+[x-ox,y-oz]).T
+        i,j=np.floor(px).astype(int),np.floor(py).astype(int)
+        u,v=px-i,py-j
+        # Bilinear and both possible triangle splits use the same four corners.
+        cross=np.concatenate((np.minimum(u,v),np.maximum(0,u+v-1)))
+        u,v=np.tile(u,2),np.tile(v,2)
+        w=np.stack((1-u-v+cross,u-cross,v-cross,cross),axis=1)
+        cells=j*surface.shape[1]+i
+        ids,corners=np.unique(cells[:,None]+[0,1,surface.shape[1],surface.shape[1]+1],return_inverse=True)
+        A=np.zeros((len(w),len(ids)))
+        A[np.arange(len(w))[:,None],np.tile(corners.reshape(-1,4),(2,1))]=w
+        error=ground(x,y)-A@surface.flat[ids]
+        if np.max(abs(error))<.004:continue
+        free=~sh.intersects_xy(hard,xx.flat[ids],zz.flat[ids])
+        B=A[:,free]
+        # Prefer a light touch across load-bearing corners; do not flatten
+        # the entire yard to correct a single tyre.
+        ridge=.18*np.eye(B.shape[1])
+        dz=lsq_linear(np.vstack((B,ridge)),np.r_[error,np.zeros(len(ridge))],bounds=(-.45,.45)).x
+        surface.flat[ids[free]]+=dz
+        assert max(abs(error-B@dz))<.008, name
+
 def fair(surface,xx,zz,streets,locked,drives,homes):
     # Minimize local changes of gradient in the built corridor. Keep the
     # original coast, door thresholds and flat floors as boundary conditions.
@@ -78,6 +126,21 @@ def tie_ins(ground,profiles):
             if i<6 or abs(x-u)>6 or abs(y-v)>6:continue
             d=(x-u)*cos(a)+(y-v)*sin(a)-edge
             across=abs((y-v)*cos(a)-(x-u)*sin(a))
+            # The downhill corner of a steep apron needs the full run
+            # to meet the gutter. Interpolate each lateral section to its
+            # own landing, matching the pad and road tangents at the ends.
+            run=end-edge
+            if run>2.8 and -.25<=d<run and across<2.1:
+                along=run-d
+                c,s=cos(a),sin(a)
+                X,Y=x+c*along,y+s*along
+                gutter=ground(X,Y)
+                t=max(0.,d/run)
+                w=t*t*(3-2*t)
+                tangent=(ground(X+.35*c,Y+.35*s)-gutter)/.35
+                ramp=h-.002+w*(gutter-h+.002)+run*t*t*(t-1)*tangent
+                fade=min(1.,max(0.,(across-1.22)/.88))
+                return ramp+(z-ramp)*fade*fade*(3-2*fade)
             if d<-.25 or d>1.86 or across>2.1:continue
             t=min(1.,max(0.,(d-.19)/1.67,(across-1.19)/.91))
             # The dropped slabs rise 44 mm above terrain at this edge.

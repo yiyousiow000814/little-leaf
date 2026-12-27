@@ -12,7 +12,7 @@ data = root / "game/shell"
 plans = Path(__file__).parent / "plans"
 
 
-def road_digest(directory):
+def road_digest(directory, planar=False):
     info = json.loads((directory / "island.json").read_bytes())
     digest = hashlib.sha256()
     with (directory / "island.bin").open("rb") as stream:
@@ -30,8 +30,12 @@ def road_digest(directory):
             chunk()
             if name.startswith(("Lane_", "Trim_", "Walk_", "Drive", "Verge_")):
                 digest.update(name.split("_")[0].encode())
+                if planar:
+                    points = b"".join(struct.pack("<ff", x, z) for x, _, z in struct.iter_unpack("<fff", points))
                 digest.update(points)
     for key in ("cars", "parked", "pads", "back_edges"):
+        if planar and key == "cars":
+            continue
         digest.update(json.dumps(info[key], sort_keys=True).encode())
     for row in info["positions"]:
         if row[0] in ("grate", "tactile", "lamp"):
@@ -56,7 +60,9 @@ def check():
     fronts = json.loads((plans / "fronts.json").read_bytes())
     assert len(fronts) == len({row[0] for row in fronts}) == 65
     assert {row[0] for row in fronts if row[-1] == "sample"} == {12102, 12157, 12109}
-    assert road_digest(data) == "c02bd753ccce0150291cbdbf171a7f98cf06ccaacec4f9d4a038ed4644c5b8ad", "Check against the approved b45da5c lanes and driveways"
+    # Keep the original b45da5c plan independently of driveway grades and parked poses.
+    assert road_digest(data, planar=True) == "46e74a4df125b5d5c04f914318f7ed2c8e7234844a1650646528e5a1944ab2db", "Lane or driveway plan changed"
+    assert road_digest(data) == "e592d1365bd3be14ea41cc943ee3385bc53bc9c92e3f350c8d01d7ef2b866634", "Check parking grades and poses"
     print("Shell Island survey passed")
 
 

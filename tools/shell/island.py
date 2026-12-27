@@ -982,11 +982,21 @@ sandlots=sh.union_all([g.buffer(0) for p,g in features('地块') if p['kind']=='
 sand_traces=[]
 hard=sh.union_all([footway,carriage])
 car_space=[]
+# The pickup's front right tyre used to be on the public walk. Set it
+# 1.32 m farther back in its existing sand lot, along its own axis.
+def yard_point(prop,point):
+ if prop['kind']=='car2' and point.equals(Point(5719.1,15930.5)):
+  a=prop['angle']
+  return Point(point.x-1.32*cos(a),point.y-1.32*sin(a))
+ return point
+yard_cars=[]
 for prop,point in features('小物件'):
  if prop['kind'] not in ('van','car','car_r','car_w','car_g','car_v','car_y','car2','car_b'):continue
  x,y=point.coords[0];a=prop.get('angle',0)
  rect=worldpoly(Frame(x,y,0,a),box(-2.24,-1.03,2.24,1.03))
+ adjusted=yard_point(prop,point)
  car_space.append(rect)
+ if not drive_map.covers(point) and not service.covers(point):yard_cars.append((variant(prop["kind"],len(car_space)-1,False),adjusted.x,adjusted.y,a))
  if (sandlots.covers(point) or any(p['kind']=='dvg' and g.covers(point) for p,g in features('地块'))) and not drive_map.covers(point):
   # Follow the parked vehicle's axis where possible, never cross a building.
   candidates=[]
@@ -1144,6 +1154,15 @@ for j,g in enumerate(drives):
   for a,b in zip(loop.exterior.coords,list(loop.exterior.coords)[1:]):
    f.q((*a,z-.22),(*b,z-.22),(*b,z+.042),(*a,z+.042),'a29170')
 surface[strand_slice]+=strand_delta
+# Resolve the final model against the same survey order used by park().
+tyres=verge_details.tread_points(root/'game/shell')
+# Do not resample the chassis at the centre after adjusting the four
+# tyres. A changed corner can also contribute to that centre sample.
+rest_levels={name:ground(x,y) for name,x,y,_ in yard_cars}
+verge_details.settle_yards(surface,xx,zz,ground,yard_cars,hard.union(plots),tyres)
+shell_court=sh.union_all([g for p,g in features('地块') if p['kind']=='court'])
+# Keep vegetation off the repositioned vehicle as well as the original track.
+car_space=car_space.union(sh.union_all([worldpoly(Frame(x,y,0,a),box(-2.24,-1.03,2.24,1.03)) for _,x,y,a in yard_cars]))
 import chime_square,carports,harbour_props,yard_surfaces,grove
 square=chime_square.area()
 grade(Point(5909.2,15916.6).buffer(4.3),6.79,2.4)
@@ -1170,7 +1189,7 @@ def furniture():
   if k=='tableset' and g.equals(Point(5807.1,15985.4)):g=Point(5808.85,15984.6)
   if k=='ladder' and g.equals(Point(5769.1,15800.2)):g=Point(5769.24,15800.94)
   if k=='palm' and g.equals(Point(5952.8,15846.4)):g=Point(5950.6,15847.8)
-  yield p,g
+  yield p,yard_point(p,g)
  for x,y in chime_square.PLAN['palms']:
   yield dict(kind='palm',scale=.87),Point(x,y)
  yield dict(kind='palm',angle=1.2,scale=.8),Point(5706,15914.6)
@@ -1263,12 +1282,14 @@ for j,(p,g) in enumerate(furniture()):
     # Existing older plots can have a separate apron, invisible in the dvf polygon.
     u,v=x,y
     if driveway>=6:raise ValueError((x,y,'parking geometry'))
-   height=pads[driveway][2]+.039
+   height=pads[driveway][2]+.048
    parked.append([driveway,x,y,u,v,a,k])
    x,y,h=u,v,height
-   positions[-1]=[k,u,v,height,a]
    colour={'car_r':'be5846','car_b':'547fa4','car_g':'568973'}.get(k,colour)
   if service.covers(g):h=ground(x,y)+.035
+  elif driveway is None:
+   h=rest_levels[model]+(.021 if shell_court.covers(g) else 0.)
+  positions[-1]=[k,x,y,h,a]
   park(x,y,h,a,model,{'car_g':'658b78','car_r':'b64d38','car_w':'f0dfbd','car_v':'78758d','car_b':'497a9b','car_y':'dfa341'}.get(k,colour))
  elif k in ['cloth','chime','bell','ropecoil','lifering']:
   for v in [-1,1]:f.rod((v*.846,0,-.18),(v*.846,0,2.16),.06,timber)
