@@ -140,6 +140,7 @@ U=rng.uniform
 tau=2*pi
 tan='d8ab73';cream='fff1cc';timber='8b5137';dark='59342c';pine='38685c';gold='f2ad50';blue='418791';leaf='79983c';red='ce6045'
 from mesh import Frame, groups, collision, shade, rgb, emit
+from ownership import Owners
 from streets import bake
 bake(features,paving,emit,dest,entries,crosscuts)
 
@@ -569,8 +570,50 @@ def interior(f,k,poly,door,theme,paint,accent):
 
 shop_ids={12108:'grocery',2488:'button',2324:'grill'}
 addresses=[]
+floors={k:material for k,n,material,*_ in json.loads((Path(__file__).parent/'plans/families.json').read_bytes())}
+finishes={'宽木板':('a07a52',.31),'窄木板':('c9a272',.16),'旧船板':('8f6f4c',.24),'水泥地':('b9ae98',0),'红陶砖':('c97f5a',.32),'压平的石灰地':('cdb79a',0)}
 import house_fronts as fronts
+from home_layouts import layout as house_layout
+
+def tall_fittings(entry,items):
+ # Same door-local plan as neighbours.furnish, independent of prior binary exports.
+ return [worldpoly(entry.sub(x,y,0,axis*pi/2),box(-w/2,-d/2,w/2,d/2))
+         for tag,x,y,axis,w,d in items if tag in ('bath','wardrobe','kitchen','bunk')]
+
+def fit_windows(side,left,right,proposed,fittings,street):
+ # The original glazing stays in place wherever the room behind it is clear.
+ margin=min(.4,(right-left-.78)/2) if street else .38
+ spans=[(left+margin,right-margin)]
+ def reserve(a,b):
+  spans[:]=[(l,r) for x,y in spans for l,r in ((x,min(a,y)),(max(b,x),y)) if r-l>=.78]
+ for shape in fittings:
+  strip=localpoly(side,shape).intersection(box(left,-.58,right,.02))
+  if not strip.is_empty:
+   x,_,y,_=strip.bounds
+   reserve(x-.11,y+.11)
+ keep=[]
+ adjust=[]
+ gap=.42 if street else .76
+ for i,(s,w,sill,head) in enumerate(proposed):
+  if any(a<=s-w/2+.0001 and b>=s+w/2-.0001 for a,b in spans):
+   keep.append((s,w,sill,head,i))
+   reserve(s-w/2-gap,s+w/2+gap)
+  else:adjust.append((s,w,sill,head,i))
+ for s,w,sill,head,i in adjust:
+  candidates=[]
+  for a,b in spans:
+   width=min(w,b-a)
+   if width<.78:continue
+   centre=max(a+width/2,min(s,b-width/2))
+   candidates.append((abs(centre-s)+1.35*(w-width),centre,width))
+  if not candidates:continue
+  _,centre,width=min(candidates)
+  keep.append((centre,width,sill,head,i))
+  reserve(centre-width/2-gap,centre+width/2+gap)
+ return sorted(keep)
+
 walkways=[]
+owners=Owners()
 for idx,(p,g) in enumerate(houses):
  k=p['id'];a=p['parts'][0]
  _,h,_,wh,rh,top=levels[k]
@@ -627,6 +670,7 @@ for idx,(p,g) in enumerate(houses):
  paintmask=worldpoly(entry,box(-w/2-.19,.1,w/2+.19,3.33))
  draw.polygon(xy(paintmask.exterior.coords),fill=(144,0,0))
  if k in shop_ids:continue
+ owners.begin(k)
  # Keep the same deterministic trim stream and mapped roofs for the neighbours.
  # Replaced shells never enter the exported surfaces or physics.
  bespoke=k in (12102,12157,12109)
@@ -634,14 +678,28 @@ for idx,(p,g) in enumerate(houses):
   previous={name:len(fs) for name,fs in groups.items()}
   old_faces=len(collision)
   assert abs(wh-3.2)<.001,levels[k]
- f.flat(poly,.0,'c48d58',True)
+ if custom_front:
+  fittings=tall_fittings(entry,house_layout(k))
+  material=floors[k]
+  tone,stride=finishes[material]
+  f.flat(poly,0,shade(tone,.71 if stride else 1.),True)
+  tile=material=='红陶砖'
+  dye=random.Random(k+318)
+  if stride:
+   for j in np.arange(poly.bounds[1],poly.bounds[3],stride):
+    for x in np.arange(poly.bounds[0],poly.bounds[2],stride if tile else 40):
+     cell=box(x,j,x+(stride if tile else 40)-.006,j+stride-.006)
+     for piece in sh.get_parts(cell.intersection(poly)):
+      if piece.area>.001:f.flat(piece,.006,shade(tone,dye.uniform(.94,1.06)))
+ else:f.flat(poly,.0,'c48d58',True)
 
  for j in np.arange(poly.bounds[1]+.175,poly.bounds[3],.36):
   board=poly.intersection(LineString([(-22,j),(22,j)]))
   for e in sh.get_parts(board):
    if e.length>.14:
     u,_,v,_=e.bounds
-    f.b((u+v)/2,j,.004,v-u,.343,.008,shade('c28c5d',U(.91,1.09)))
+    tone=shade('c28c5d',U(.91,1.09))
+    if not custom_front:f.b((u+v)/2,j,.004,v-u,.343,.008,tone)
  for i,l in enumerate(edges):
   L=l.length
   if L<.026:continue
@@ -678,18 +736,29 @@ for idx,(p,g) in enumerate(houses):
    side.b(t,0,(wh+2.59)/2,w,.17,wh-2.59,plaster,True)
   for left,right in ranges:
    width=right-left
-   if custom_front and l==line:
+   count=int(width/(2.68+.22*(idx%3)))
+   if count==0 and width>=1.86 and (k in (2324,2023) or L>4):count=1
+   if custom_front:
+    if l==line:
+     occupied=fronts.prop_side(k,t-w/2,line.length-t-w/2)
+     proposed=[(left+s,ww,sill,head) for s,ww,sill,head in fronts.windows(k,-1 if left==0 else 1,width,occupied)]
+     # These offset doors have no second usable return. Let in daylight
+     # beside the clock rack and above the planter, below the porch light.
+     if k==12110 and left>0:proposed=[(left+.81,.78,1.02,1.94)]
+     if k==12124 and left==0:proposed=[(width/2,.78,1.09,1.94)]
+    else:
+     proposed=[(left+(r+.5)*width/count,min(width/count-.76,[1.32,1.49,1.69,1.85][(idx+i)%4]),.97,2.46)
+               for r in range(count)]
     last=left
-    occupied=fronts.prop_side(k,t-w/2,line.length-t-w/2)
-    for offset,ww,sill,head in fronts.windows(k,-1 if left==0 else 1,width,occupied):
-     s=left+offset
+    for s,ww,sill,head,r in fit_windows(side,left,right,proposed,fittings,l==line):
      panel(last,s-ww/2)
-     fronts.casement(side.sub(s,0),k,ww,wh,sill,head,paint,plaster)
+     if l==line:fronts.casement(side.sub(s,0),k,ww,wh,sill,head,paint,plaster)
+     else:
+      opening(side.sub(s,0),ww,wh,paint,plaster,accent,r+idx+i)
+      if last>left:side.b((last+s-ww/2)/2,0,wh*.5,.126,.235,wh,timber)
      last=s+ww/2
     panel(last,right)
     continue
-   count=int(width/(2.68+.22*(idx%3)))
-   if count==0 and width>=1.86 and (k in (2324,2023) or L>4):count=1
    if not count:panel(left,right);continue
    for r in range(count):
     u=left+r*width/count;v=u+width/count
@@ -749,7 +818,7 @@ for idx,(p,g) in enumerate(houses):
   for sl in sh.get_parts(poly.intersection(LineString([(-30,i),(30,i)]))):
    if sl.length>.23:f.b(sl.centroid.x,i,wh-.18,sl.length,.139,.184,timber)
  room=f.sub(0,0,key='I'+str(k))
- interior(room,k,poly,o,theme,room_paint,accent)
+ if not custom_front:interior(room,k,poly,o,theme,room_paint,accent)
 
  if bespoke:
   for name,fs in groups.items():
@@ -762,6 +831,7 @@ for idx,(p,g) in enumerate(houses):
   assert hypot(xy0[0]-p['door'][0],xy0[1]-p['door'][1])<.16
   info.update(door=xy0,width=gap['到']-gap['从'],vector=[-sill.s,sill.c],paint=spec['材料'][3]['颜色'][1:])
  if k==2473:barrel(entry,2.76,.72)
+ owners.end(k)
 
 print('buildings',len(addresses),'maximum door snap',max(hypot(*(np.array(d['door'])-d['original']-[d['dx'],0])) for d in addresses if d['original']),flush=True)
 
@@ -1169,7 +1239,11 @@ grade(Point(5909.2,15916.6).buffer(4.3),6.79,2.4)
 piers=sh.union_all([g.buffer(0) for p,g in features('地块') if p['kind'] in ('pier','quay')])
 public_parking=carports.build(features,ground)
 courtyards=yard_surfaces.build(features,ground,paving)
-facilities=chime_square.build(ground)
+def village_pavilion(base,rng):
+ owners.begin(2168)
+ chime_square.pavilion(base,rng)
+ owners.end(2168)
+facilities=chime_square.build(ground,village_pavilion)
 deck_clearance=sh.union_all([piers.buffer(.84),public_parking.buffer(.23),courtyards,facilities])
 counts=defaultdict(int)
 positions=[]
@@ -1447,3 +1521,4 @@ def write(path):
 scratch=dest/'island.tmp'
 write(scratch)
 scratch.replace(dest/'island.bin')
+owners.write(dest/'island_owners.json',meta)

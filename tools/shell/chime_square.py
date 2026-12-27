@@ -282,7 +282,7 @@ def supper(frame):
         frame.ball(*polar(.124, tau*j/5, .951), .079, "e9a438" if j%2 else "d76236")
 
 
-def build(ground):
+def build(ground, build_pavilion=pavilion):
     rng = Random(2168)
     path = sh.Polygon(PLAN["path"])
     spine = sh.LineString(PLAN["centerline"])
@@ -297,7 +297,7 @@ def build(ground):
                                          for s, t in [(-1, -1), (1, -1), (1, 1), (-1, 1)]]))
         return frame
 
-    pavilion(site(PLAN["pavilion"]), rng)
+    build_pavilion(site(PLAN["pavilion"]), rng)
     for index, (x, y) in enumerate(PLAN["poles"]):
         foot = sh.Point(x, y)
         near = spine.interpolate(spine.project(foot))

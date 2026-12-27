@@ -1,5 +1,7 @@
 # Little Leaf · Godot 3D 制作进度
 
+[通用建筑、风与天气实景 · 整栋迁移核对](elements/README.md)
+
 [贝壳岛五批实景对照与同步坐标](shell/island-review.md) · [游戏草稿 #765](https://github.com/yiyousiow000814/little-leaf/pull/765)　·　[地图与设定 #740](https://github.com/yiyousiow000814/little-leaf/pull/740)　·　[贝壳岛路口实测与同步数据](shell/README.md)
 
 给地图维护者：请从 #765 的最新提交看这里。地图原稿由 #740 维护，游戏场景在本分支迭代。两边需要逐项对照，合并本 PR 会把游戏改动写入地图分支，现阶段请保持草稿。[全图车辆与待核对路段](shell/README.md#checks) 已加入。两处路口已在游戏中改线，给 Claude 的坐标、同机位对照与实测见上方同步数据。

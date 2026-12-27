@@ -90,7 +90,7 @@ func start():
 			var delta=island.body.position-pos(start[0],start[1])
 			print(key," door ",start," moved ",-front.dot(delta)," rise ",delta.y)
 			if -front.dot(delta)<2.04 or abs(delta.y)>.18:errors+=1
-	if island.room_doors.size()!=14 or island.door_sets.size()!=10:errors+=1
+	if island.room_doors.size()!=200 or island.door_sets.size()!=134:errors+=1
 	for door in island.room_doors:
 		check_joinery(door)
 		if door.paired:continue

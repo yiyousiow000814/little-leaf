@@ -2,13 +2,13 @@
 from craft import *
 from joinery import sliding, inset_hinges, bronze, gold, GAP, PANEL
 
-def install(g,house,wall_color):
+def install(g,house,wall_color,panels=None):
  # hinge side, centre of the measured opening, panel, bathroom
  layout={
   12102:[(1,1.70,5.67,teal,True)],
   12157:[(-1,-2.20,6.35,'966048',False),(1,-.40,6.35,'438385',True),(1,1.35,6.35,'577c91',False)],
   12109:[(-1,-3.,5.75,'709256',True),(0,1.55,4.65,'849560',False)]}
- for i,(sign,x,v,color,privacy) in enumerate(layout[house]):
+ for i,(sign,x,v,color,privacy) in enumerate(panels if panels is not None else layout[house]):
   f=g.sub(x,-v,0,0 if sign else -pi/2)
   lintel=layer(f,'rafters')
   lintel.b(0,0,2.328,1.10,.10,.344,wall_color,True)
@@ -81,11 +81,11 @@ def install(g,house,wall_color):
    spec['hinge']=f.at(0,z)
    sliding(f,leaf,z)
 
-def entrance(frame,opening,height,color,yard):
+def entrance(frame,opening,height,color,yard,angle=None):
  # Street doors open inside, clear of the steps. The yard has a partition
  # directly behind its right jamb, so that pair opens into the sheltered court.
  f=frame.sub(0,.062,0,pi) if yard else frame.sub(0,-.062)
- angle=96 if opening<1.2 else 108
+ if angle is None:angle=96 if opening<1.2 else 108
  name='doorYard' if yard else 'doorFront'
  half=opening/2
  plane=-.073

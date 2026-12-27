@@ -2,6 +2,9 @@ extends "res://terrain/world.gd"
 const PAINT=preload("res://shell/paint.gdshader")
 const TIDE=preload("res://shell/tide.gdshader")
 var survey=JSON.parse_string(FileAccess.get_file_as_string("res://shell/island.json"))
+# Optional before add_child: {12125: {"door": [east, south], "base": metres, "angle": radians}}.
+var relocations: Dictionary = {}
+var relocation=preload("res://shell/relocation.gd").new()
 var tide=ShaderMaterial.new()
 var site:Image
 var body=CharacterBody3D.new()
@@ -229,6 +232,7 @@ func place_island():
 	floor_shape.map_data=site_bytes.to_float32_array()
 	add_static(floor_shape,loc)
 	var retail=JSON.parse_string(FileAccess.get_file_as_string("res://shell/shops.json"))
+	relocation.update_metadata("shops",retail)
 	var shop=retail.sites.Shop12108
 	market_audio=preload("res://shell/market_audio.gd").new()
 	market_audio.position=Vector3(shop[0][0],shop[0][2],shop[0][1])
@@ -236,13 +240,21 @@ func place_island():
 	add_child(market_audio)
 	workshop_audio=preload("res://shell/workshop_audio.gd").new()
 	add_child(workshop_audio)
+	# Same source order as tools/shell/duo_sound.py: surf, fire, press, tumbler.
+	for i in workshop_audio.get_child_count():
+		var emitter=workshop_audio.get_child(i)
+		emitter.position=relocation.world_point([2324,2324,2488,2488][i],emitter.position)
 	var extra=FileAccess.open("res://shell/shops.bin",FileAccess.READ)
-	var faces=chunk(f).to_vector3_array()
-	faces.append_array(chunk(extra).to_vector3_array())
+	# Repartition the transformed collisions into the existing physics cells.
+	var faces=relocation.collision("island",chunk(f).to_vector3_array())
+	faces.append_array(relocation.collision("shops",chunk(extra).to_vector3_array()))
 	var houses=JSON.parse_string(FileAccess.get_file_as_string("res://shell/homes.json"))
+	relocation.update_metadata("homes",houses)
 	var cottages=FileAccess.open("res://shell/homes.bin",FileAccess.READ)
-	faces.append_array(chunk(cottages).to_vector3_array())
-	for lamp in retail.lights+houses.lights:
+	faces.append_array(relocation.collision("homes",chunk(cottages).to_vector3_array()))
+	var lamps=retail.lights+houses.lights
+	for lamp_index in lamps.size():
+		var lamp=lamps[lamp_index]
 		var light=OmniLight3D.new()
 		light.light_color=Color(lamp[1])
 		light.position=Vector3(lamp[0][0],lamp[0][2],lamp[0][1])
@@ -256,7 +268,7 @@ func place_island():
 			light.light_size=.16
 			light.omni_attenuation=1.09
 			home_lights.append([light,light.light_energy])
-		elif Vector2(lamp[0][0],lamp[0][1]).distance_to(Vector2(shop[0][0],shop[0][1]))<8.:
+		elif relocation.market_lamp(lamp_index):
 			light.light_energy=1.58
 			light.omni_attenuation=1.16
 			light.shadow_enabled=true
@@ -334,11 +346,12 @@ func place_island():
 		if group[0].begins_with("Home"):source=cottages
 		var a=[]
 		a.resize(Mesh.ARRAY_MAX)
-		var points=chunk(source).to_vector3_array()
+		# ArrayMesh computes its culling bounds from the final vertex positions.
+		var points=relocation.geometry(group[0],chunk(source).to_vector3_array(),false)
 		if pivots.has(group[0]):
 			points=Transform3D(Basis.IDENTITY,-pivots[group[0]])*points
 		a[Mesh.ARRAY_VERTEX]=points
-		a[Mesh.ARRAY_NORMAL]=chunk(source).to_vector3_array()
+		a[Mesh.ARRAY_NORMAL]=relocation.geometry(group[0],chunk(source).to_vector3_array(),true)
 		var color=chunk(source).to_float32_array()
 		var cols=PackedColorArray()
 		cols.resize(int(group[1])*3)
@@ -394,7 +407,7 @@ func place_island():
 				var material=item.material_override
 				material.set_shader_parameter("base",material.get_shader_parameter("base")-pivots[group[0]])
 			if houses.doors.has(group[0]):panels.append(item)
-			if group[0].ends_with("_body") or group[0].ends_with("_lit"):
+			if houses.get("families",{}).has(group[0].get_slice("_",0)) or group[0].ends_with("_body") or group[0].ends_with("_lit"):
 				item.visibility_range_end=66.
 				item.visibility_range_end_margin=6.
 		add_child(item)
@@ -453,6 +466,9 @@ func front(d,outside,level=1.65,side=0.):
 
 func _ready():
 	var args=OS.get_cmdline_user_args()
+	if not relocation.prepare(survey,relocations,args):
+		get_tree().quit(1)
+		return
 	for d in survey.homes:
 		gallery.append([2,front(d,6.4,2.51),front(d,0,2.2),front(d,3.45),front(d,-2.,1.46)])
 		tests.append([2,front(d,2.),front(d,-3.,1.44),front(d,-min(1.38,d.depth)),front(d,-3.5,1.46)])

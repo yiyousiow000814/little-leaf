@@ -1,5 +1,6 @@
-"""Three hand-built rooms in the surveyed frames. Local y points out to the street."""
+"""Shell Island homes in the surveyed frames. Local y points out to the street."""
 from craft import *
+from ownership import Owners
 from loofah import courtyard
 from household import vessel as bowl
 from random import uniform as u
@@ -1006,8 +1007,10 @@ def details(g,k):
 
 
 builders={12102:sailor,12157:family,12109:garden}
+owners=Owners()
 plans={k:json.loads((Path(__file__).parent/'plans'/f'home{k}.json').read_bytes()) for k in builders}
 for k,fn in builders.items():
+ owners.begin(k,meta)
  spec=plans[k]
  m=spec['地图位置'];key='Home'+str(k)
  random.seed(k)
@@ -1018,6 +1021,10 @@ for k,fn in builders.items():
  install(g,k,spec["材料"][2]["颜色"][1:])
  fn(g)
  details(g,k)
+ owners.end(k,meta)
+from neighbours import furnish
+furnish(bed,chair,cabinet,table,cup,pleat,owners)
 with (dest/'homes.bin').open('wb') as fp:write_geometry(fp,meta)
+owners.write(dest/'homes_owners.json',meta)
 (dest/'homes.json').write_bytes(json.dumps(meta,indent=1).encode())
 print(meta['sites'],sum(n for k,n in meta['groups']))

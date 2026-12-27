@@ -115,23 +115,10 @@ def casement(f,k,w,h,sill,head,paint,plaster):
 def door(f,w,paint,k,left,right,lamp):
     prop=FRONTS[k][-1]
     sign=prop_side(k,left,right)
-    # The mapped opening stays clear. Leaves park on the returns of the facade.
-    for s,space in [(-1,left),(1,right)]:
+    # Movable entrance leaves belong to the interior layer.
+    for s in (-1,1):
         f.b(s*(w/2+.05),0,1.31,.14,.315,2.62,WOOD,True)
         f.b(s*(w/2+.05),.11,.2,.215,.22,.4,OAK)
-        if space<.51 or (s==sign and k%3):
-            continue
-        width=min(space-.18,.36 if s==sign else .42+.11*(k%2))
-        p=f.sub(s*(w/2+.099),.173,0,s*(.14+.16*(k%3)))
-        for j in range(4):
-            p.b(s*(j+.5)*width/4,0,1.29,width/4-.006,.064,2.46,shade(paint,1+.056*cos(j+k)))
-        for z in [.25,2.32]:
-            p.b(s*width/2,.052,z,width,.05,.113,shade(paint,.79))
-        if k%2:
-            p.rod((0,.058,.26),(s*width,.058,2.29),.038,OAK,n=4)
-        else:
-            p.b(s*width/2,.043,1.18,width,.056,.116,WOOD)
-        p.ball(s*(width-.063),.105,1.1,.052,'d69c4e')
     f.b(0,.04,2.615,w+.34,.341,.167,WOOD)
     offset=sign*min(.36,max(0,(right if sign>0 else left)-.52))*(k%3)/2
     f.b(offset,.15,2.756,w+.52+2*abs(offset),.48,.116,paint)

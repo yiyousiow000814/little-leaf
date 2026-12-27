@@ -49,7 +49,7 @@ func setup(parent):
 		sound.max_distance=23.
 		sound.unit_size=3.6
 		sound.volume_db=-18.
-		sound.position=Vector3(5909.2,9.55,15916.6)
+		sound.position=parent.relocation.world_point(2168,Vector3(5909.2,9.55,15916.6))
 		parent.add_child(sound)
 		sources.append(sound)
 
@@ -98,7 +98,7 @@ func advance(scene,t):
 	clock=t
 	if not scene.walking or t<next_tap or sources.is_empty():return
 	var listener=scene.cam.global_position
-	var nearest=Vector3(5909.2,9.55,15916.6)
+	var nearest=scene.relocation.world_point(2168,Vector3(5909.2,9.55,15916.6))
 	for lamp in lamps:
 		if lamp.position.distance_squared_to(listener)<nearest.distance_squared_to(listener):nearest=lamp.position
 	if nearest.distance_to(listener)>22.:return
