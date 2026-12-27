@@ -1,6 +1,6 @@
 # Little Leaf 故事集
 
-[人物小传](lives/README.md) · [五篇交叉故事](lives/encounters.md)（第二轮提案，含剧透）
+[人物小传](lives/README.md) · [六篇交叉故事](lives/encounters.md)（第二轮提案，含剧透） · [星川双胞胎《今天轮到谁当姐姐》](lives/encounters.md#今天轮到谁当姐姐)
 
 
 **没有主线，只有很多人的故事。** 每个故事都能单独看完。把它们连在一起的是伏笔：有些很快就有回音，有些要过很多年，隔着很多个故事，才让人想起当初那一眼。

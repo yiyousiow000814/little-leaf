@@ -2,7 +2,7 @@
 
 **作者用，含剧透。** 这批小传是第二轮故事提案。写到人物后来会做的事，是一种可能的走向。开店第一天，文中的相遇、毕业、迁居和揭晓未必已经发生。
 
-[五篇交叉故事](encounters.md) · [原人物表](../characters.md) · [忘归谷](../hidden-valley.md) · [故事集](../stories.md)
+[六篇交叉故事](encounters.md) · [原人物表](../characters.md) · [忘归谷](../hidden-valley.md) · [故事集](../stories.md)
 
 按地区找人，也可以在本页搜索姓名或编号。每篇末尾列出与这段经历有关的人，包含从对方那一面才能读到的往来。线索相关的人未必见过面。守脉人在外居住的三位只列在当地，正文同时写出谷前后的生活。年龄沿用档案，守脉人另列真龄，均随设定修订。
 
@@ -64,7 +64,7 @@
 
 ## [星川](region-15.md) · 19 人
 
-116 [高木](region-15.md#id-116)　117 [何婆](region-15.md#id-117)　118 [霓霓](region-15.md#id-118)　119 [暗河](region-15.md#id-119)　120 [十点](region-15.md#id-120)　121 [金圈](region-15.md#id-121)　122 [丫丫](region-15.md#id-122)　123 [准准](region-15.md#id-123)　124 [球球](region-15.md#id-124)　125 [阿昔](region-15.md#id-125)　126 [漫漫](region-15.md#id-126)　127 [玻儿](region-15.md#id-127)　128 [盆盆](region-15.md#id-128)　311 [微微](region-15.md#id-311)　312 [安可](region-15.md#id-312)　313 [弯弯](region-15.md#id-313)　314 [阿拍](region-15.md#id-314)　315 [淡淡](region-15.md#id-315)　316 [温温](region-15.md#id-316)
+116 [高木](region-15.md#id-116)　117 [何婆](region-15.md#id-117)　118 [霓霓](region-15.md#id-118)　119 [暗河](region-15.md#id-119)　120 [十点](region-15.md#id-120)　121 [金圈](region-15.md#id-121)　122 [丫丫](region-15.md#id-122)　123 [准准](region-15.md#id-123)　124 [球球](region-15.md#id-124)　125 [阿昔](region-15.md#id-125)　126 [漫漫](region-15.md#id-126)　127 [玻儿](region-15.md#id-127)　128 [盆盆](region-15.md#id-128)　311 [微微](region-15.md#id-311)　312 [安可](region-15.md#id-312)　313 [弯弯](region-15.md#id-313)　314 [阿拍](region-15.md#id-314)　315 [绵音](region-15.md#id-315)　316 [跳音](region-15.md#id-316)
 
 ## [灯河港](region-16.md) · 9 人
 

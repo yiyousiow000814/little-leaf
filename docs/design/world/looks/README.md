@@ -51,7 +51,7 @@
 | 精灵森林 | [10-elf-forest.md](10-elf-forest.md) | 夜蕨、苔苔、千叶、藤桥、珠露、枯荣、雀舌、弓弓、根须、小蘖、朽木、绿绿 |
 | 四处走 | [11-wanderers.md](11-wanderers.md) | 阿笔、千里、弦弦、快门、拾穗 |
 | 枫林城 | [12-maple-city.md](12-maple-city.md) | 瓦楞、绯绯、守默、小枫、程远、闻笛、墩子、巧穗、灰豆、叔平、薄荷叶、坛坛、伞盖儿 |
-| 星川 | [13-star-river.md](13-star-river.md) | 高木、何婆、霓霓、暗河、十点、金圈、丫丫、准准、球球、阿昔、漫漫、玻儿、盆盆、微微、安可、弯弯、阿拍、淡淡、温温 |
+| 星川 | [13-star-river.md](13-star-river.md) | 高木、何婆、霓霓、暗河、十点、金圈、丫丫、准准、球球、阿昔、漫漫、玻儿、盆盆、微微、安可、弯弯、阿拍、绵音、跳音 |
 | 灯河港 | [14-lantern-harbour.md](14-lantern-harbour.md) | 锚伯、玻璃花、票根、溶溶、顺水、谢安、暖暖、囤囤、垂露 |
 | 白鹤城 | [15-white-crane-city.md](15-white-crane-city.md) | 鹤老、翎、云片、白榜、傅砚、纪棠、素素、望角 |
 | 雾泉乡 | [16-mist-spring.md](16-mist-spring.md) | 汤伯、棉花、滴答、水姜、杉生、梁晚、拖拖 |
@@ -383,5 +383,5 @@
 | 312 | [安可](13-star-river.md#312-安可) | [四面图](pictures/312.jpg) |
 | 313 | [弯弯](13-star-river.md#313-弯弯) | [四面图](pictures/313.jpg) |
 | 314 | [阿拍](13-star-river.md#314-阿拍) | [四面图](pictures/314.jpg) |
-| 315 | [淡淡](13-star-river.md#315-淡淡) | [四面图](pictures/315.jpg) |
-| 316 | [温温](13-star-river.md#316-温温) | [四面图](pictures/316.jpg) |
+| 315 | [绵音](13-star-river.md#315-绵音) | [四面图](pictures/315.jpg) |
+| 316 | [跳音](13-star-river.md#316-跳音) | [四面图](pictures/316.jpg) |
