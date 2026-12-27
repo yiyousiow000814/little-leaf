@@ -187,3 +187,53 @@ def small(D,W):
     for t in D.get('街上的造型',[]):
         b=BL[int(t['房子'])] if str(t.get('房子') or '').isdigit() else min(BL,key=lambda b:b['g'].distance(Point(t['边'][0])));b.setdefault('deco',[]).append(['p',t['边'],t['名字'],t.get('顶',3),t.get('颜色','#d9a441')]);n['figure']+=1
     print('small change',D.get('地方'),dict(n))
+STONE={'圆石':['卵石',.34,.3],'石板':['错缝石板',.9,.45],'碎石砖':['碎拼石',.6,.45],'白石':['错缝石板',.8,.4],'陶砖':['人字砖',.6,.3],'沙':['细沙',0,0],'船板':['木板',2.1,.24]}
+def dress(D,W,PV,CO):
+    """own paving for single streets (PV: street -> [pattern, long, wide, colours, joint]) and the things of the streets (CO: word in the name -> colour)"""
+    AR,PT,LN,BL,RD,S=W['areas'],W['pts'],W['lines'],W['blds'],W['roads'],W['surf'];n=Counter();S.setdefault('own',[]);dn=unary_union([g.buffer(.01) for _,_,v in S['own'] for g in v] or [Polygon()]);live=[q for q in RD if not q.get('gone')]
+    A=[Polygon(t['边']).centroid for t in D.get('街上的造型',[]) if t.get('边')];mid=(sum(p.x for p in A)/len(A),sum(p.y for p in A)/len(A)) if A else None
+    order={'main':0,'street':1,'rural':2,'lane':3,'alley':4}
+    at={r['名字']:Point(r['在']) for r in D.get('改路',[]) if r.get('在')}
+    def roads(nm):
+        L=[q for q in live if q.get('n')==nm]
+        if not L and nm in at:
+            q=min(live,key=lambda q:q['l'].distance(at[nm]));L=[q] if q['l'].distance(at[nm])<6 and not q.get('n') else []
+            if not L: print('  a name on a street that has one, or none near:',nm,q.get('n'),q['c'],round(q['l'].distance(at[nm]),1))
+            for q in L: q['n']=nm
+        return [q for q in L if mid is None or q['l'].distance(Point(mid))<2500]
+    for r in sorted(D.get('改路',[]),key=lambda r:order.get((roads(r['名字']) or [{'c':'alley'}])[0]['c'],9)):
+        L=roads(r['名字'])
+        if not L: print('  no such street',r['名字']);n['STREET NOT FOUND']+=1;continue
+        for q in L: q['pave']=r['路面'];n['street']+=1
+        if r['名字'] not in PV: print('  only noted, not painted:',r['名字'],r['路面'],L[0]['c']);continue
+        z=unary_union([q['l'].buffer(q['w']/2+6,cap_style=2) for q in L]);core=unary_union([q['l'].buffer(q['w']/2+.35) for q in L]);ks=[k for k in S['m'] if k!=5 and sum(g.intersection(core).area for g in S['m'][k] if g.intersects(core))>.3*core.area]
+        oth=unary_union([q['l'].buffer(q['w']/2+.3) for q in live if q.get('n')!=r['名字'] and q['c'] in order and q['l'].distance(z)<1 and order[q['c']]<=order.get(L[0]['c'],4)]+[Polygon()])
+        g=unary_union([h.buffer(.02) for k in ks for h in S['m'][k] if h.intersects(z)]).intersection(z.difference(oth).union(core)).difference(dn);P=pp(g,1.5)
+        if not P: print('  nothing to pave',r['名字'],L[0]['c'],ks);n['NOTHING PAVED']+=1;continue
+        dn=dn.union(unary_union(P).buffer(.01));S['own'].append((r['名字'],PV[r['名字']],P));n['m2 paved']+=round(sum(u.area for u in P))
+    bt=STRtree([b['g'] for b in BL]);road=[g for v in S['m'].values() for g in v];rt=STRtree(road);st=[]
+    for t in D.get('街上的造型',[]):
+        if t.get('种类')=='过街':
+            L=[e['点'] for e in t['两头']];b=BL[int(bt.nearest(LineString(L)))];b.setdefault('deco',[]).append(['l',L,t['名字'],t.get('最低',4)])
+            for e in t['两头']:
+                if e.get('接','杆子')=='杆子': b['deco'].append(['o',[list(e['点'])],'杆',t.get('高',5)]);st.append(Point(e['点']).buffer(.3))
+        else:
+            g=Polygon(t['边']).buffer(0);b=BL[int(t['房子'])] if str(t.get('房子') or '').isdigit() else BL[int(bt.nearest(g.centroid))];c=t.get('颜色') or next((v for k,v in CO.items() if k in t['名字']),'#c9a77a');b.setdefault('deco',[]).append(['p',t['边'],t['名字'],t.get('顶',3),c])
+            if t.get('种类','站')=='站' and t.get('底',0)<.5:
+                st.append(g.buffer(.4));o=sum(road[int(i)].intersection(g).area for i in rt.query(g,predicate='intersects'));h=sum(BL[int(i)]['g'].intersection(g).area for i in bt.query(g,predicate='intersects'))
+                if o>.3: print('  stands on a road',t['名字'],[round(v,1) for v in g.centroid.coords[0]],round(o,1));n['ON A ROAD']+=1
+                if h>.3: print('  stands in a house',t['名字'],[round(v,1) for v in g.centroid.coords[0]],round(h,1));n['IN A HOUSE']+=1
+        n['street piece']+=1
+    if st:
+        su=STRtree(st)
+        for i,p in enumerate(PT):                          # small things step aside
+            h=su.query(Point(p[1],p[2]),'within')
+            if not len(h) or p[0] in('dropk','tactile') or p[0][:3]=='zeb': continue
+            c=st[int(h[0])].centroid;f=math.atan2(p[2]-c.y,p[1]-c.x);w=4.6 if p[0]=='sandpit' else .8;ok=None
+            for d in range(1,60):
+                for e in(0,.7,-.7,1.4,-1.4,2.2,-2.2):
+                    q=Point(p[1]+math.cos(f+e)*d*.4,p[2]+math.sin(f+e)*d*.4)
+                    if not len(su.query(q,'dwithin',distance=w)) and not len(rt.query(q,'dwithin',distance=.3)) and not len(bt.query(q,'dwithin',distance=.5)): ok=q;break
+                if ok: break
+            if ok: PT[i]=(p[0],ok.x,ok.y,*p[3:]);n['stepped aside '+p[0]]+=1
+    print('dressed',D.get('地方'),dict(n));return n

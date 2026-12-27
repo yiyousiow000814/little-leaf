@@ -451,6 +451,7 @@ const Sprites = (() => {
     basket: [1.6, g => { circ(g, .25, .3, .9, sh); circ(g, 0, 0, .9, '#b98a4f'); circ(g, 0, 0, .66, '#86a852'); }],
     mushlog: [1.2, g => { box(g, .3, .35, 5, .9, sh); box(g, 0, 0, 5, .9, '#6f5238'); for (let i = 0; i < 6; i++) circ(g, -2 + i * .8, i % 2 ? .3 : -.3, .32, i % 3 ? '#d9b98a' : '#c8674a'); }],
     lamp: [2.2, g => { circ(g, 0, 0, 1.5, 'rgba(255,226,140,.38)'); circ(g, .25, .3, .42, sh); circ(g, 0, 0, .42, '#4a4038'); circ(g, 0, 0, .26, '#ffe9a3'); }],
+    conchlamp: [2.2, g => { circ(g, 0, 0, 1.6, 'rgba(255,214,150,.38)'); circ(g, .28, .34, .46, sh); circ(g, 0, 0, .5, '#b9604a'); circ(g, 0, 0, .43, '#ffe6cc'); g.strokeStyle = '#e58f7c'; g.lineWidth = .11; g.beginPath(); for (let i = 0; i < 40; i++) { const a = i * .34, r = .4 * (1 - i / 40); i ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(r, 0); } g.stroke(); }],
     lantern: [1.6, g => { circ(g, 0, 0, 1.2, 'rgba(255,170,110,.32)'); circ(g, 0, 0, .5, '#d8553f'); circ(g, 0, 0, .22, '#ffe2a8'); }],
     bench: [3, g => { box(g, .15, .2, 2, .7, sh); box(g, 0, 0, 2, .7, '#a4764a'); g.fillStyle = '#7a5433'; g.fillRect(-1, -.08, 2, .12); }],
     ...Object.fromEntries([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map(n => ['zeb' + n, [1.1, g => { for (let i = 0; i < n; i++) box(g, i - (n - 1) / 2, 0, .52, 3.2, 'rgba(255,253,244,.96)'); }]])),

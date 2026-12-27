@@ -98,7 +98,7 @@ def surfenc(S,D,roads=()):
             continue
         keep.append(l)
     print('bands where nothing changes',gone,'colours that run into each other',len(bl));S=dict(S);S['bo']=keep;print('regions',len(Z),'bands between regions',len(ed))
-    return dict(bl=bl,w=cut(S.get('w',[])),m=m,f=cut(S['f']),d=D,**{k:[e(l.simplify(.02).coords) for l in S[k]] for k in('ed','pa','bo','mo')},fl=[e(l.simplify(.02).coords) for l in S.get('fl',[])],mk=[[t,e(l.simplify(.04).coords)] for t,l in S['mk']])
+    return dict(own=[[n,c,[pg(u) for u in v]] for n,c,v in S.get('own',[])],bl=bl,w=cut(S.get('w',[])),m=m,f=cut(S['f']),d=D,**{k:[e(l.simplify(.02).coords) for l in S[k]] for k in('ed','pa','bo','mo')},fl=[e(l.simplify(.02).coords) for l in S.get('fl',[])],mk=[[t,e(l.simplify(.04).coords)] for t,l in S['mk']])
 if __name__=='__main__':                                 # only the surface again, in the page data that is there
     import pickle,json
     W=pickle.load(open('/tmp/h/world.pkl','rb'));J=json.load(open('/tmp/h/site/world.json'));J['sf']=surfenc(W['surf'],0,W['roads']);json.dump(J,open('/tmp/h/site/world.json','w'),ensure_ascii=False,separators=(',',':'))

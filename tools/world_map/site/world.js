@@ -42,7 +42,7 @@ const World = (() => {
         if (!out || s < (a.k === 'gravelc' ? .3 : 1)) continue; W.yj.push({ k: YK.has(a.k) ? a.k : 'farm', f: !YK.has(a.k), r: a.ps, x: out[0], y: out[1], ex: x, ey: y, s, w: r.w, l, b: bbox(l).map((v, i) => v + (i < 2 ? -3 : 3)) });
       } W.i_yj = new Index(W.yj);
     }
-    W.sfs = (J.sf?.fs || []).map(([z, x, y, dx, dy, q]) => { const p = dec(q, 20); return { z, x, y, dx, dy, p, b: bbox(p) }; }); W.i_sfs = new Index(W.sfs);
+    W.own = (J.sf?.own || []).map(([n, s, v]) => v.map(q => { const r = q.map(a => dec(a, 20)); return { n, s, r, b: bbox(r[0]) }; })).flat(); W.i_own = new Index(W.own); W.sfs = (J.sf?.fs || []).map(([z, x, y, dx, dy, q]) => { const p = dec(q, 20); return { z, x, y, dx, dy, p, b: bbox(p) }; }); W.i_sfs = new Index(W.sfs);
     if (J.sf) { const pc = (q, x) => { const r = q.map(a => dec(a, 20)); return { ...x, r, b: bbox(r[0]) }; }, ln = (a, t) => { const p = dec(a, 20); return { t, p, b: bbox(p) }; }; W.sfb = (J.sf.bl || []).map(([q, x, y, dx, dy, c]) => { const p = dec(q, 20); return { p, x, y, dx, dy, c, b: bbox(p) }; }); W.sfm = []; for (const [m, z, v] of J.sf.m) for (const q of v) W.sfm.push(pc(q, { m, z })); W.sff = J.sf.f.flatMap(([z, v]) => v.map(q => pc(q, { z }))); W.sfw = J.sf.w.flatMap(([z, v]) => v.map(q => pc(q, { z }))); W.sfl = []; for (const t of ['bo', 'mo', 'ed', 'pa', 'fl']) for (const a of J.sf[t]) W.sfl.push(ln(a, t)); for (const [t, a] of J.sf.mk) W.sfl.push(ln(a, t)); for (const k of ['sfm', 'sff', 'sfw', 'sfl']) W['i_' + k] = new Index(W[k]); }
     for (const k of ['jk', 'falls', 'land', 'lakes', 'water', 'roads', 'rails', 'tu', 'areas', 'lines', 'cont', 'blds', 'pts']) W['i_' + k] = new Index(W[k]);
   }
