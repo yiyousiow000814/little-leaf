@@ -326,6 +326,7 @@
 | 280 | [昨昨](22-hidden-valley-1.md#280-昨昨) | [四面图](pictures/280.jpg) |
 | 281 | [算无](22-hidden-valley-2.md#281-算无) | [四面图](pictures/281.jpg) |
 | 282 | [骰骰](22-hidden-valley-2.md#282-骰骰) | [四面图](pictures/282.jpg) |
+| 283 | [磐](22-hidden-valley-2.md#283-磐) | [四面图](pictures/283.jpg) |
 | 284 | [苔衣](22-hidden-valley-2.md#284-苔衣) | [四面图](pictures/284.jpg) |
 | 285 | [铸七](22-hidden-valley-2.md#285-铸七) | [四面图](pictures/285.jpg) |
 | 286 | [琉衣](22-hidden-valley-2.md#286-琉衣) | [四面图](pictures/286.jpg) |
