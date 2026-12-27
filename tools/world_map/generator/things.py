@@ -9,7 +9,7 @@ for c in 'abcde': N['neon_'+c]=['霓虹招牌','装在墙上，伸出来 1.4 米
 N['billboard']=['屋顶广告牌','立在屋顶边上，面向街道，后面有铁架撑着。']
 for k,a,b in(('bayg','停车位','4.4 × 6.3 米，前面有轮挡和两块反光片。'),('bayh','无障碍停车位','离入口最近，旁边留了一条给轮椅上下车的空位。'),('bayb','巴士和货车的停车位','12 × 3.9 米，直进直出。'),('booth','停车场岗亭',''),('boom','停车场闸杆',''),('paypost','停车缴费机',''),('bikeshed','单车棚',''),('giveway','让行线','出去的车在这里先停一停。'),('solcan','停车棚','棚顶是太阳能板，下面净高 3 米。发的电先给停车场的灯和充电桩用。'),('snowcan','停车棚','太阳能板斜着放，雪会自己滑下来。'),('clothcan','遮阳布棚','布上缝着软的太阳能片。'),('tilecan','瓦顶停车棚','老城的规矩，屋顶不装太阳能板。'),('woodcan','木停车棚','太阳能板装在朝南的那一面。'),('neon_a','霓虹招牌','装在墙上，伸出来 1.4 米，底边离地 3.5 米，人从下面走过。')): N[k]=[a,b]
 Z=json.load(open('/tmp/h/sz.json'))
-SZ={'ambul':(5.8,2.4),'cont_':(12.2,2.4),'skip_':(4,2),'st_':(3,2.4),'bale_':(1.2,1),'person':(.9,.6),'reed':(1.4,1.4),'telesc':(1,.6)}   # drawn by a shared routine: size given here
+SZ={'ambul':(5.8,2.4),'car_b':(5.1,2.8),'cont_':(12.2,2.4),'skip_':(4,2),'st_':(3,2.4),'bale_':(1.2,1),'person':(.9,.6),'reed':(1.4,1.4),'telesc':(1,.6)}   # drawn by a shared routine: size given here
 for k in N:
     if k not in Z:
         for a,v in SZ.items():

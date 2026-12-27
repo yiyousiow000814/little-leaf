@@ -57,7 +57,7 @@ for l in list(LN):
         z=l['l'].difference(_all.buffer(-.1));LN.remove(l);LN.extend([{**l,'l':v} for v in getattr(z,'geoms',[z]) if v.geom_type=='LineString' and v.length>.5]);_n1['fence cut at a wall']+=1
 _nfl=[p for p in PT if 24800<p[1]<25800 and 9600<p[2]<11200]
 # street pieces: each goes with the tower next to it
-_COL={'红幕戏台框的柱子':'#8a4a34','红幕戏台框':'#b4413c','月亮灯':'#f6e9c0','面具墙':'#a9764a','矮戏台':'#b4413c','面具小摊':'#c9a15e','大耳机':'#3c4450','大唱片':'#2f3440','街边钢琴':'#34312f','三只叠起来的大皮箱':'#b5774a','旅馆门廊':'#a33f3c','一排五个挂钟':'#cfa24a','木头指路牌':'#b98e62','大灯泡':'#fbe6a0','大收音机':'#e58a5a','大风扇':'#8fc3cc','小舞台（先空着）':'#e8ddc6','小吃车':'#e9b44c','花车':'#7fae6a'}
+_COL={'红幕戏台框的柱子':'#8a4a34','红幕戏台框':'#b4413c','月亮灯':'#f6e9c0','面具墙':'#a9764a','矮戏台':'#b4413c','面具小摊':'#c9a15e','大耳机':'#3c4450','大唱片':'#2f3440','街边钢琴':'#34312f','三只叠起来的大皮箱':'#b5774a','旅馆门廊':'#a33f3c','一排五个挂钟':'#cfa24a','木头指路牌':'#b98e62','大灯泡':'#fbe6a0','大收音机':'#e58a5a','大风扇':'#8fc3cc','四等星的小舞台':'#e8ddc6','小吃车':'#e9b44c','花车':'#7fae6a'}
 _blk=[]
 for t in _S1['造型']:
     if t['种类']=='过街': L=LineString([a['点'] for a in t['两头']]);it=['l',[list(c) for c in L.coords],t['名字'],t['最低']];g=L
