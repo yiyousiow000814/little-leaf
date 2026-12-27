@@ -11,9 +11,9 @@ for j,p in enumerate(PT):
         if d>0: _gone.add(j);_n[p[0]+' off']+=1
         continue
     if _pl[i]=='星川' and d>0: _gone.add(j);_n['tank off']+=1;continue
-    if max(b_[2]*b_[3] for b_ in BL[i]['parts']) and max(BL[i]['parts'],key=lambda r:r[2]*r[3])[5]=='flat' and d==0: continue
+    if max(b_[2]*b_[3] for b_ in BL[i]['parts']) and max(BL[i]['parts'],key=lambda r:r[2]*r[3])[5]=='flat' and d==0 and math.hypot(p[1]-26430,p[2]-9308)>3: continue
     r=1.7*p[4]
-    if d<r+.25: _mv.append((j,i,r))
+    if d<r+.25 or math.hypot(p[1]-26430,p[2]-9308)<3: _mv.append((j,i,r))
 _done=[]
 for j,i,r in _mv:
     p=PT[j];hit=None
@@ -21,7 +21,7 @@ for j,i,r in _mv:
         x,y=p[1]+t[0],p[2]+t[1];c=Point(x,y)
         if len(_bt.query(c.buffer(r+.3),predicate='intersects')) or any(math.hypot(x-a,y-b)<r+s+.3 for a,b,s in _done): continue
         if any(int(k)!=j and int(k) not in [m[0] for m in _mv] and k not in _gone for k in _pt.query(c.buffer(r+1.6),predicate='intersects')): continue
-        if any(l['l'].distance(c)<r+.4 for l in LN if l['k'] not in('pipe','cable') and l['l'].distance(c)<r+.4): continue
+        if any(l['l'].distance(c)<r+1.1 for l in LN if l['k'] not in('pipe','cable')): continue
         if any(q['l'].distance(c)<q['w']/2+r+.3 for q in RD): continue
         hit=(x,y);break
     if hit:
@@ -52,3 +52,10 @@ for h in _hp:
             print('  ->',hit)
             if hit: PT[j]=(p[0],round(hit[0],2),round(hit[1],2),*p[3:]);_k+=1
 print('pads',len(_hp),'moved',_k)
+# three water butts whose roofs are drawn wider than the walls: set by hand on free ground
+_hand={(26430.1,9308.0):(26432.8,9310.8),(14214,3173.3):(14217.8,3172.5),(14218,3173.5):(14221.7,3177.1)}
+for (a,b),(c,d) in _hand.items():
+    js=[j for j,p in enumerate(PT) if p[0]=='watertank' and math.hypot(p[1]-c,p[2]-d)<14];j=min(js,key=lambda j:math.hypot(PT[j][1]-a,PT[j][2]-b)) if js else None
+    if j is not None: print('by hand',PT[j][1:3],'->',(c,d));PT[j]=(PT[j][0],c,d,*PT[j][3:])
+for l in W['labels']:
+    if l['t']=='雨水池' and math.hypot(l['x']-14216,l['y']-3172)<5: l['x'],l['y']=14213.2,3172.

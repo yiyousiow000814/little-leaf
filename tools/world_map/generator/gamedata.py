@@ -14,7 +14,7 @@ _C9=pickle.load(open('coast9.pkl','rb'));LAND=_C9['LAND']
 put('海岸线',[(g,{}) for g in poly(LAND)])
 put('水面',[(g,dict(kind='lake')) for g in poly(LAKES)]+[(u,dict(kind='river')) for g in RIVS for u in poly(g)])
 put('道路',[(r['l'],dict(kind=r['c'],name=r['n'],width=r['w'],**({'oneway':'forward' if r['ow']>0 else 'backward'} if r.get('ow') else {}))) for r in W['roads']])
-_MN={1:'巷子',2:'石砖',3:'柏油',4:'柏油（大街）',5:'柏油（公路）'};put('路面',[(g,dict(material=_MN[m])) for m,v in W['surf']['m'].items() for g in v]+[(g,dict(material='人行道石板')) for g in W['surf']['w']]+[(g,dict(material='步道红砖')) for g in W['surf']['f']])
+_MN={1:'巷子',2:'石砖',3:'柏油',4:'柏油（大街）',5:'柏油（公路）'};put('路面',[(g,dict(material=_MN[m])) for m,v in W['surf']['m'].items() for g in v]+[(g.buffer(.21,cap_style=2),dict(material='平石收边')) for g in W['surf'].get('fl',[])]+[(g,dict(material='人行道石板')) for g in W['surf']['w']]+[(g,dict(material='步道红砖')) for g in W['surf']['f']])
 put('桥和隧道',[(u,dict(kind=k,on=t)) for t,L in(('road',W['roads']),('rail',W['rails'])) for r in L for k,q in(('bridge','br'),('tunnel','tn')) for u in(r.get(q) or [])])
 put('铁路',[(r['l'],dict(name=r.get('n'))) for r in W['rails']])
 _TP={'#e9ecee':'白色面板屋顶','#b9c2c9':'铝板屋顶','#7f8a94':'石板屋顶露台，有木平台和灯带','#bfe0ea':'玻璃屋顶','#8fb07a':'屋顶花园'}

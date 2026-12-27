@@ -499,7 +499,7 @@ const Paint = (() => {
   const mats = () => { const t = Math.max(0, Math.min(1, (k - 1.6) / 2)); return t <= 0 ? { 5: '#f6bf5b', 4: '#ffe3a0', 3: '#f3efe2', 2: '#fbf4e2' } : { 5: '#c2c4bb', 4: '#cbccc2', 3: '#d3d3c8', 2: '#fbf4e2' }; };
   function surface(under) {
     const m = 2, q = i => i.query(X0 - m, Y0 - m, X0 + PX / k + m, Y0 + PX / k + m), M = q(World.i_sfm), L = q(World.i_sfl), F = q(World.i_sff), C = mats();
-    const P = ps => { g.beginPath(); for (const p of ps) for (const r of p.r) poly(r, true); }, lines = (t, col, w, dash) => { const a = L.filter(l => l.t === t); if (!a.length) return; g.beginPath(); for (const l of a) poly(l.p, false); stroke(col, w, dash, dash || t === 'bo' || t === 'mo' ? 'butt' : 'round'); };
+    const P = ps => { g.beginPath(); for (const p of ps) for (const r of p.r) poly(r, true); }, lines = (t, col, w, dash) => { const a = L.filter(l => l.t === t); if (!a.length) return; g.beginPath(); for (const l of a) poly(l.p, false); stroke(col, w, dash, dash || t === 'bo' || t === 'mo' || t === 'fl' ? 'butt' : 'round'); };
     const byZ = l => { const o = new Map(); for (const p of l) o.has(p.z) ? o.get(p.z).push(p) : o.set(p.z, [p]); return o; }, lay = (z, f) => { if (k > 2.2) fillTex('@' + z + '/' + f); else { g.fillStyle = Pave.mean(PAVE.r[z].s[f][3]); } g.fill(); };
     const K = q(World.i_sfw); if (K.length) { P(K); if (F.length) { P(F); stroke('#a98a62', Math.max(1, k * .22)); P(K); } stroke('#a99c80', Math.max(1, k * .24)); for (const [z, ps] of byZ(K)) { P(ps); lay(z, 3); } }
     if (F.length) { if (!K.length) { P(F); stroke('#a98a62', Math.max(1, k * .22)); } for (const [z, ps] of byZ(F)) { P(ps); lay(z, 4); } }
@@ -521,7 +521,7 @@ const Paint = (() => {
       const G = g.createLinearGradient(tx(z.x), ty(z.y), tx(z.x + z.dx * 16), ty(z.y + z.dy * 16)), n = [1, 3, 5].map(i => parseInt(z.c.slice(i, i + 2), 16)).join(); G.addColorStop(0, `rgba(${n},.5)`); G.addColorStop(1, `rgba(${n},0)`); g.beginPath(); poly(z.p, true); g.fillStyle = G; g.fill();
     }
     if (k > 1 && k <= 2.2) lines('bo', '#d2cab7', k * 1.1);
-    if (k > 2.2) { lines('ed', '#d9cfb6', Math.max(1, k * .2)); if (k > 6) lines('ed', 'rgba(140,124,94,.6)', k * .2, [k * .05, k * .95]); lines('bo', '#8d8472', k * 1.16); lines('bo', '#d2cab7', k * 1.04, [k * .4, k * .05]); if (k > 4) lines('bo', '#8d8472', k * .05); lines('mo', '#a39a86', k * .5); lines('mo', '#c9c1ae', k * .42, [k * .56, k * .04]); }
+    if (k > 2.2) { lines('ed', '#d9cfb6', Math.max(1, k * .2)); if (k > 6) lines('ed', 'rgba(140,124,94,.6)', k * .2, [k * .05, k * .95]); lines('bo', '#8d8472', k * 1.16); lines('bo', '#d2cab7', k * 1.04, [k * .4, k * .05]); if (k > 4) lines('bo', '#8d8472', k * .05); lines('fl', '#9c9483', k * .5); lines('fl', '#ddd7c8', k * .42, k > 5 ? [k * .95, k * .05] : undefined); lines('mo', '#a39a86', k * .5); lines('mo', '#c9c1ae', k * .42, [k * .56, k * .04]); }
     if (k > 1.3) { const w = Math.max(.7, k * .14), c = k > 1.6 ? 'rgba(255,253,244,.95)' : 'rgba(190,150,80,.75)'; lines('m', c, w, [k * 2.4, k * 2.4]); lines('h', c, w * 1.1, [k * 4, k * 4]); lines('e', c, w); if (k > 2.2) lines('r', c, w, [k * 1.6, k * 2.6]); }
     lines('pa', '#5b4a3a', Math.max(1.6, k * .7)); lines('pa', '#d9ceb8', Math.max(.8, k * .4));
   }
