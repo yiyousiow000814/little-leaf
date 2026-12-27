@@ -99,6 +99,7 @@
 | 29 | [秤星](01-little-leaf-town-2.md#29-秤星) | [四面图](pictures/29.jpg) |
 | 33 | [果冻](01-little-leaf-town-2.md#33-果冻) | [四面图](pictures/33.jpg) |
 | 35 | [苏木](01-little-leaf-town-2.md#35-苏木) | [四面图](pictures/35.jpg) |
+| 39 | [墨团](01-little-leaf-town-2.md#39-墨团) | [四面图](pictures/39.jpg) |
 | 41 | [榛伞](03-forest-town.md#41-榛伞) | [四面图](pictures/41.jpg) |
 | 42 | [微明](04-cloud-city.md#42-微明) | [四面图](pictures/42.jpg) |
 | 43 | [灯芯](01-little-leaf-town-2.md#43-灯芯) | [四面图](pictures/43.jpg) |
@@ -108,6 +109,7 @@
 | 48 | [阿锁](01-little-leaf-town-3.md#48-阿锁) | [四面图](pictures/48.jpg) |
 | 49 | [眠眠](01-little-leaf-town-3.md#49-眠眠) | [四面图](pictures/49.jpg) |
 | 50 | [巡巡](01-little-leaf-town-3.md#50-巡巡) | [四面图](pictures/50.jpg) |
+| 51 | [陶陶](01-little-leaf-town-3.md#51-陶陶) | [四面图](pictures/51.jpg) |
 | 53 | [小岚](01-little-leaf-town-3.md#53-小岚) | [四面图](pictures/53.jpg) |
 | 54 | [墨墨](01-little-leaf-town-3.md#54-墨墨) | [四面图](pictures/54.jpg) |
 | 55 | [栗卷](01-little-leaf-town-3.md#55-栗卷) | [四面图](pictures/55.jpg) |
@@ -116,6 +118,7 @@
 | 59 | [蜡烛](03-forest-town.md#59-蜡烛) | [四面图](pictures/59.jpg) |
 | 61 | [Maple](01-little-leaf-town-3.md#61-maple) | [四面图](pictures/61.jpg) |
 | 62 | [米粒](21-small-villages-1.md#62-米粒) | [四面图](pictures/62.jpg) |
+| 63 | [麦克](01-little-leaf-town-3.md#63-麦克) | [四面图](pictures/63.jpg) |
 | 64 | [莉榛](01-little-leaf-town-3.md#64-莉榛) | [四面图](pictures/64.jpg) |
 | 65 | [核桃](01-little-leaf-town-3.md#65-核桃) | [四面图](pictures/65.jpg) |
 | 70 | [半糖](01-little-leaf-town-4.md#70-半糖) | [四面图](pictures/70.jpg) |
@@ -203,6 +206,7 @@
 | 162 | [春分](18-deer-plain.md#162-春分) | [四面图](pictures/162.jpg) |
 | 163 | [栗团](18-deer-plain.md#163-栗团) | [四面图](pictures/163.jpg) |
 | 164 | [孟秋](18-deer-plain.md#164-孟秋) | [四面图](pictures/164.jpg) |
+| 165 | [慢菇](18-deer-plain.md#165-慢菇) | [四面图](pictures/165.jpg) |
 | 166 | [田螺](19-terrace-bay.md#166-田螺) | [四面图](pictures/166.jpg) |
 | 167 | [海葵](19-terrace-bay.md#167-海葵) | [四面图](pictures/167.jpg) |
 | 168 | [飞飞](19-terrace-bay.md#168-飞飞) | [四面图](pictures/168.jpg) |
@@ -221,6 +225,7 @@
 | 181 | [青节](21-small-villages-1.md#181-青节) | [四面图](pictures/181.jpg) |
 | 182 | [笋笋](21-small-villages-1.md#182-笋笋) | [四面图](pictures/182.jpg) |
 | 183 | [青苔婆](03-forest-town.md#183-青苔婆) | [四面图](pictures/183.jpg) |
+| 184 | [木耳](03-forest-town.md#184-木耳) | [四面图](pictures/184.jpg) |
 | 185 | [胖胖伞](03-forest-town.md#185-胖胖伞) | [四面图](pictures/185.jpg) |
 | 186 | [守年轮](03-forest-town.md#186-守年轮) | [四面图](pictures/186.jpg) |
 | 187 | [松脂](03-forest-town.md#187-松脂) | [四面图](pictures/187.jpg) |
@@ -281,6 +286,7 @@
 | 245 | [渡渡](21-small-villages-1.md#245-渡渡) | [四面图](pictures/245.jpg) |
 | 246 | [麻花](21-small-villages-1.md#246-麻花) | [四面图](pictures/246.jpg) |
 | 247 | [麦垄](21-small-villages-1.md#247-麦垄) | [四面图](pictures/247.jpg) |
+| 248 | [穗穗](21-small-villages-1.md#248-穗穗) | [四面图](pictures/248.jpg) |
 | 249 | [苇叔](21-small-villages-1.md#249-苇叔) | [四面图](pictures/249.jpg) |
 | 250 | [盐奶奶](21-small-villages-1.md#250-盐奶奶) | [四面图](pictures/250.jpg) |
 | 251 | [橹橹](21-small-villages-1.md#251-橹橹) | [四面图](pictures/251.jpg) |
@@ -303,8 +309,10 @@
 | 269 | [存存](22-hidden-valley-1.md#269-存存) | [四面图](pictures/269.jpg) |
 | 270 | [泉姑](22-hidden-valley-1.md#270-泉姑) | [四面图](pictures/270.jpg) |
 | 271 | [灯母](22-hidden-valley-1.md#271-灯母) | [四面图](pictures/271.jpg) |
+| 272 | [炉祖](22-hidden-valley-1.md#272-炉祖) | [四面图](pictures/272.jpg) |
 | 273 | [芒种](22-hidden-valley-1.md#273-芒种) | [四面图](pictures/273.jpg) |
 | 275 | [收声](22-hidden-valley-1.md#275-收声) | [四面图](pictures/275.jpg) |
+| 277 | [缝天](22-hidden-valley-1.md#277-缝天) | [四面图](pictures/277.jpg) |
 | 278 | [剪风](22-hidden-valley-1.md#278-剪风) | [四面图](pictures/278.jpg) |
 | 279 | [慢慢](22-hidden-valley-1.md#279-慢慢) | [四面图](pictures/279.jpg) |
 | 280 | [昨昨](22-hidden-valley-1.md#280-昨昨) | [四面图](pictures/280.jpg) |
@@ -315,6 +323,7 @@
 | 287 | [归土](22-hidden-valley-2.md#287-归土) | [四面图](pictures/287.jpg) |
 | 288 | [替手](22-hidden-valley-2.md#288-替手) | [四面图](pictures/288.jpg) |
 | 289 | [两两](22-hidden-valley-2.md#289-两两) | [四面图](pictures/289.jpg) |
+| 290 | [诊诊](22-hidden-valley-2.md#290-诊诊) | [四面图](pictures/290.jpg) |
 | 291 | [匀匀](22-hidden-valley-2.md#291-匀匀) | [四面图](pictures/291.jpg) |
 | 295 | [墨先生](22-hidden-valley-2.md#295-墨先生) | [四面图](pictures/295.jpg) |
 | 296 | [数数](22-hidden-valley-2.md#296-数数) | [四面图](pictures/296.jpg) |
