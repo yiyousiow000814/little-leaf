@@ -146,7 +146,7 @@ def bay_path(j):
  forward_time=round((dist(out)[-1]/2.25+.95)*FPS)/FPS
  forward=speedpath(out,forward_time,1.9,0)
  return np.vstack([enter,stationary(enter[-1],1.22),reverse[1:],
-                   stationary(reverse[-1],.47),forward[1:]])
+                   stationary(reverse[-1],7/FPS),forward[1:]])
 
 def street(points,period,hold=None):
  # A lower speed through the turn. Pause with the nose behind the yield
@@ -256,6 +256,13 @@ def control(k,t):
  stopped=np.flatnonzero(ds==0)
  for gap in np.split(stopped,np.where(np.diff(stopped)>1)[0]+1):
   if len(gap)<2 or gap[0]==0 or gap[-1]+1==len(ds):continue
+  # On a quick reverse-to-drive shift, start unwinding as the car
+  # settles. Only blend within 2 cm/s so the rolling path stays intact.
+  lo,hi=gap[0],gap[-1]
+  if ds[lo-1]<0<ds[hi+1]:
+   while lo>1 and -.02/FPS<ds[lo-1]<0:lo-=1
+   while hi+2<len(ds) and 0<ds[hi+1]<.02/FPS:hi+=1
+   gap=np.arange(lo,hi+1)
   u=np.linspace(0,1,len(gap)+2)[1:-1]
   steer[gap]=steer[gap[0]-1]+(steer[gap[-1]+1]-steer[gap[0]-1])*u*u*(3-2*u)
  assert max(abs(steer))<.73,(k,max(abs(steer)))
@@ -330,10 +337,10 @@ def verify_shift(j,key,trace,commands):
   start=reverse[-1]+1
   end=start+np.flatnonzero(v[start:]>1e-5)[0]
   arc=trace[start::-1]
- assert .43 <= (end-start)/FPS <= .55 and max(abs(v[start:end]))<1e-5,key
+ assert end-start==(15 if nose_out else 7) and max(abs(v[start:end]))<1e-5,key
  assert max(abs(v[start-1]),abs(v[end]))<.015,key
  assert max(abs(np.diff(v)))*FPS<2.6,key
- turn_step=max(abs(np.diff(steer[start-1:end+1])))
+ turn_step=max(abs(np.diff(steer[start-4:end+4])))
  assert turn_step<.025,(key,'steering step',turn_step)
  rest=trace[start:end+1,:3]
  drift=np.linalg.norm(rest[:,:2]-rest[0,:2],axis=1).max()
