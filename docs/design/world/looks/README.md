@@ -271,6 +271,7 @@
 | 222 | [折折](04-cloud-city.md#222-折折) | [四面图](pictures/222.jpg) |
 | 223 | [霄霄](04-cloud-city.md#223-霄霄) | [四面图](pictures/223.jpg) |
 | 224 | [驼铃](08-desert-oasis.md#224-驼铃) | [四面图](pictures/224.jpg) |
+| 225 | [月井](08-desert-oasis.md#225-月井) | [四面图](pictures/225.jpg) |
 | 226 | [糖罂](08-desert-oasis.md#226-糖罂) | [四面图](pictures/226.jpg) |
 | 227 | [沙沙](08-desert-oasis.md#227-沙沙) | [四面图](pictures/227.jpg) |
 | 228 | [仙掌](08-desert-oasis.md#228-仙掌) | [四面图](pictures/228.jpg) |
