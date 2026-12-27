@@ -86,7 +86,7 @@ func advance(delta:float):
 		m.set_shader_parameter("daylight",day)
 		m.set_shader_parameter("dusk",dusk)
 		m.set_shader_parameter("rain",rain)
-	var fade=clampf(1.-day+.18*dusk+rain*.35,0.,1.)
+	var fade=clampf(1.-day+.18*dusk+rain*.19,0.,1.)
 	for row in panes:
 		var power=row[1]*smoothstep(.12+row[2],.62+row[2],fade)
 		if row[0] is ShaderMaterial:row[0].set_shader_parameter("glow",power)

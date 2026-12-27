@@ -61,6 +61,17 @@ void fragment() {
 	vec3 c = vec3(1.);
 	float h = 0.;
 	float rough = .91;
+	// Mineral deposits and sheltered runoff vary continuously over joined wall panels.
+	// There is no assumed ground height or bounding box for the building.
+	float bloom = 0.;
+	float rinse = 0.;
+	if (surface < 2) {
+		float wet = wash(p * vec2(1.7,.71) + .18 * brush + vec2(6.7,1.2));
+		float path = wash(p * vec2(16.,1.6) + vec2(.56*cloud,.21*grain));
+		rinse = smoothstep(.46,.83,wet) * smoothstep(.34,.77,path) * (1. - abs(normal.y));
+		float powder = .51*cloud + .25*brush + .16*grain + .08*dust;
+		bloom = smoothstep(.612,.745,powder) * middle;
+	}
 	if (surface == 0) {
 		// Hand-dressed blocks with wandering bed joints and unequal widths.
 		vec2 q = p + vec2(.023 * (brush - .5), .032 * (cloud - .5));
@@ -69,12 +80,16 @@ void fragment() {
 		float row = floor(q.y / .325);
 		float span = mix(.395, .643, seed(vec2(row, 9.)));
 		vec2 cell = vec2(q.x / span + seed(vec2(row, 5.)) * 4., q.y / .325);
+		// Shift adjoining vertical joints together, leaving varied block lengths.
+		cell.x += .142*sin(2.763*cell.x+row*4.11) + .016*sin(cell.y*5.3+row);
 		vec2 id = floor(cell);
 		vec2 uv = fract(cell) - .5;
 		float tone = seed(id);
 		float radius = mix(.039, .108, seed(id + 23.1));
 		vec2 corner = abs(uv) * vec2(span,.325) - .5 * vec2(span,.325) + radius;
 		float edge = radius - length(max(corner, vec2(0.))) - min(max(corner.x,corner.y),0.);
+		float pock = smoothstep(.697,.912,grain+.16*(dust-.5)) * fine;
+		edge -= pock*.011;
 		float joint = smoothstep(.006, .016 + .3 * sample_size, edge);
 		float bevel = smoothstep(.006, .041, edge);
 		vec3 stone = mix(vec3(.41,.297,.204),vec3(.764,.639,.448),tone);
@@ -84,16 +99,28 @@ void fragment() {
 		vec3 lime = vec3(.39,.30,.213) * (.89 + .23 * grain);
 		c = mix(lime,stone,mix(.89,joint,middle));
 		c *= 1. + fine * (.145 * (grain - .5) - .18 * smoothstep(.75,.93,dust));
-		h = .012 * bevel + .0037 * brush + .0012 * grain * fine;
+		float shell = smoothstep(.827,.952,dust+.08*brush) * fine;
+		c = mix(c,vec3(.898,.779,.567),.278*bloom+.135*shell);
+		c *= 1. - .062*rinse - .089*pock;
+		h = .012 * bevel + .0037 * brush + .0012 * grain * fine - .0016*pock;
 	} else if (surface == 1) {
 		// Chalk, warm sand and short curved trowel marks.
 		vec2 q = vec2(.87 * p.x + .49 * p.y, .87 * p.y - .49 * p.x);
 		float strokes = wash(q * vec2(7.,21.) + cloud * 2.);
+		float skim = wash(vec2(q.x-q.y,q.x+q.y) * vec2(2.5,6.5)+.24*brush);
+		// Raised edges left by a thin second coat over sandy plaster.
+		float patch = .41*skim + .32*cloud + .14*brush + .09*grain + .04*dust;
+		float exposed = smoothstep(.681,.713,patch) * middle;
+		float chalk = smoothstep(.652,.687,patch) * (1. - exposed) * middle;
 		float pores = smoothstep(.74,.91,dust) * fine;
 		c = mix(vec3(.773,.614,.417),vec3(.996,.872,.669),.23 + .66 * cloud);
-		c *= 1. + middle * (.058 * (strokes - .5) + .036 * (brush - .5));
+		c = mix(c,vec3(.988,.916,.748),.44*bloom+.58*chalk);
+		c = mix(c,vec3(.767,.574,.355)*(.94+.11*grain),.74*exposed);
+		c *= 1. + middle * (.068 * (strokes - .5) + .083 * (brush - .5) + .134*(skim-.5));
+		c *= 1. - vec3(.046,.067,.086)*rinse;
 		c *= 1. + fine * (.048 * (grain - .5) - .078 * pores);
-		h = .0026 * strokes + .0018 * brush + .00085 * (grain - pores) * fine;
+		h = .0031 * strokes + .0022 * brush + .0011 * (grain - pores) * fine;
+		h += .0012*chalk - .0027*exposed + .0016*skim;
 	} else if (surface == 2) {
 		c = vec3(.564,.136,.066);
 		if (!modeled) {
@@ -109,16 +136,21 @@ void fragment() {
 			h = arc * .038 + .017 * (rim - fract(foot));
 		}
 		c *= .92 + .145 * cloud + .077 * (brush - .5) + .066 * fine * (grain - .5);
+		float firing = smoothstep(.61,.857,brush*.52 + cloud*.31 + grain*.17);
+		c *= 1. + vec3(.133,.217,.263)*firing*middle;
+		c = mix(c,vec3(.802,.422,.226),.13*smoothstep(.881,.979,dust+.043*brush)*fine);
 		h += .0009 * grain * fine;
 		rough = .763;
 	} else if (surface == 3) {
 		// Mostly continuous straw fibres, with only soft hints of courses.
-		float u = p.x + .013 * wash(p*vec2(4.,2.7)) + .005 * sin(p.y*11.+p.x*5.);
+		float u = p.x + .017 * wash(p*vec2(4.,2.7)) + .008 * sin(p.y*9.+p.x*5.);
 		float bundle = wash(vec2(u * 19., p.y * 2.1));
 		float straw = wash(vec2(u * 121., p.y * 5.6));
 		float strand = wash(vec2(u * 237., p.y * 7.9));
 		c = mix(vec3(.365,.201,.069),vec3(.734,.493,.202),.31 + .39 * cloud);
-		c *= 1. + middle * .298 * (bundle - .5) + fine * (.51 * (straw - .5) + .181 * (strand - .5));
+		c *= 1. + middle * .344 * (bundle - .5) + fine * (.44 * (straw - .5) + .181 * (strand - .5));
+		float sunfade = smoothstep(.51,.83,.48 * bundle + .34 * brush + .18 * straw);
+		c = mix(c,vec3(.818,.607,.312),.31*sunfade*middle);
 		if (!modeled) {
 			float band = fract(p.y * 3.1 + .22 * cloud + .092 * bundle);
 			c *= 1. - middle * .101 * exp(-7. * band);

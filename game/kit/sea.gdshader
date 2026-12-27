@@ -10,6 +10,7 @@ uniform sampler2D bed_color : hint_screen_texture, repeat_disable, filter_linear
 
 varying vec3 sea_position;
 varying vec2 swell_slope;
+varying float surge;
 
 float seed(vec2 cell) {
 	vec3 q = fract(cell.xyx * vec3(.1031,.1030,.0973));
@@ -34,7 +35,8 @@ void vertex() {
 	vec3 gradient = weights*cos(phase);
 	swell_slope = vec2(dot(gradient,vec3(.27,-.75,1.21)),dot(gradient,vec3(.94,1.48,.71)));
 	float distance_xz = length(CAMERA_POSITION_WORLD.xz-VERTEX.xz);
-	VERTEX.y += dot(weights,sin(phase))*(1.-smoothstep(18.,62.,distance_xz));
+	surge = dot(weights,sin(phase))*(1.-smoothstep(18.,62.,distance_xz));
+	VERTEX.y += surge;
 	sea_position = VERTEX;
 }
 
@@ -47,6 +49,28 @@ float water_depth(vec2 uv, vec3 surface, mat4 inv_proj, mat4 inv_view) {
 	#endif
 	vec4 hit = inv_proj*vec4(uv*2.-1.,raw,1.);
 	return surface.y-(inv_view*vec4(hit.xyz/hit.w,1.)).y;
+}
+
+// Optional world-space terrain elevations keep the same colour from every
+// viewpoint. Outside the surveyed patch the opaque depth buffer is used.
+uniform sampler2D bathymetry : filter_linear, repeat_disable;
+uniform vec4 sea_rect=vec4(0.);
+
+// Film between irregular pockets of air, torn by the undertow.
+float bubbles(vec2 p, float aa) {
+	vec2 id = floor(p);
+	vec2 f = fract(p);
+	vec2 best = vec2(4.);
+	for (int i=-1;i<=1;i++) {
+		for (int j=-1;j<=1;j++) {
+			vec2 cell = vec2(float(i),float(j));
+			float r = seed(id+cell);
+			vec2 delta = cell+.13+.74*fract(vec2(12.31,29.73)*r)-f;
+			float d = dot(delta,delta);
+			best = vec2(min(best.x,d),min(best.y,max(best.x,d)));
+		}
+	}
+	return 1.-smoothstep(.015,.105+aa,sqrt(best.y)-sqrt(best.x));
 }
 
 // Two spreading rings per drop. The radius is bounded inside its jittered cell.
@@ -68,7 +92,7 @@ void fragment() {
 	vec3 ray = normalize(sea_position-CAMERA_POSITION_WORLD);
 	float dist = length(sea_position-CAMERA_POSITION_WORLD);
 	float px = length(fwidth(q));
-	float depth = max(.0,water_depth(SCREEN_UV,sea_position,INV_PROJECTION_MATRIX,INV_VIEW_MATRIX));
+	float bed = max(.0,water_depth(SCREEN_UV,sea_position,INV_PROJECTION_MATRIX,INV_VIEW_MATRIX));
 	float near_weight = 1.-smoothstep(.06,.38,px);
 	float far_weight = 1.-smoothstep(.34,2.9,px);
 	vec2 wind = vec2(.138,-.43)*t;
@@ -87,20 +111,29 @@ void fragment() {
 	float fresnel = pow(1.-clamp(dot(normal,-ray),0.,1.),3.);
 	float patch = .64*wash(q*.114+wind*.065)+.36*wash(q*.36+drift*.47);
 	patch = mix(.5,patch,far_weight);
-	float shoal = smoothstep(.11,1.8,depth*(1.37-.67*patch));
-	float offshore = smoothstep(1.4,9.,depth+1.7*(patch-.5));
-	vec3 lagoon = mix(vec3(.30,.83,.71),vec3(.018,.525,.564),shoal);
-	vec3 deep = mix(vec3(.039,.384,.539),vec3(.027,.267,.457),smoothstep(5.,14.,depth));
-	vec3 water = mix(lagoon,deep,offshore)*(.83+.33*patch+.16*drift.y*far_weight);
+	float depth = bed;
+	if (sea_rect.z>0. && sea_rect.w>0.) {
+		vec2 uv=(q-sea_rect.xy)/sea_rect.zw;
+		vec2 border=min(uv,1.-uv)*sea_rect.zw;
+		float inner=smoothstep(.0,6.,min(border.x,border.y));
+		float chart=max(0.,sea_position.y-textureLod(bathymetry,uv,0.).r);
+		depth=mix(min(14.,bed),min(14.,chart),inner);
+	}
+	float shoal = smoothstep(.08,1.53,depth*(1.31-.67*patch));
+	float offshore = smoothstep(.96,6.4,depth+1.57*(patch-.5));
+	vec3 lagoon = mix(vec3(.36,.823,.726),vec3(.115,.619,.621),shoal);
+	vec3 deep = mix(vec3(.133,.522,.622),vec3(.138,.433,.576),smoothstep(5.,14.,depth));
+	vec3 water = mix(lagoon,deep,offshore)*(.87+.26*patch+.13*drift.y*far_weight);
 	vec3 light = mix(vec3(.174,.29,.448),vec3(1.),daylight);
 	water *= light;
+	water = mix(water,vec3(.184,.312,.428),.39*dusk);
 	water = mix(water,vec3(.067,.178,.249)*light,rain*.57);
 	vec3 horizon = mix(vec3(.073,.137,.236),vec3(.716,.888,.981),daylight);
 	horizon = mix(horizon,vec3(1.,.435,.231),dusk*.83);
 	horizon = mix(horizon,vec3(.313,.412,.51)*light,.79*rain);
 	vec3 sky = mix(horizon,vec3(.114,.442,.734)*light,smoothstep(.0,.56,reflection.y));
 
-	if (depth<6.) {
+	if (bed<6.) {
 		// Reject refraction that would sample above-water sand or a foreground object.
 		vec2 offset = slope*.054*smoothstep(.0,.57,depth)*near_weight;
 		vec2 uv = clamp(SCREEN_UV+offset,vec2(.001),vec2(.999));
@@ -116,9 +149,9 @@ void fragment() {
 		float net = 1.-smoothstep(.017,.095,abs(prism-.5));
 		sand *= mix(vec3(1.),vec3(.48,1.04,.99),smoothstep(.0,1.26,depth));
 		sand += vec3(.136,.203,.147)*net*near_weight*daylight*(1.-rain)*smoothstep(.036,.29,depth);
-		water = mix(water,sand,exp(-1.02*depth)*(1.-smoothstep(4.,6.,depth)));
+		water = mix(water,sand,exp(-1.6*bed)*(1.-smoothstep(2.,6.,bed)));
 	}
-	water = mix(water,sky,(.048+.59*fresnel)*smoothstep(.0,.33,depth));
+	water = mix(water,sky,(.055+.43*fresnel)*smoothstep(.0,.44,depth));
 	// Long broken light tracks follow the sky, including the moon opposite the sun.
 	vec3 solar = normalize(sun_dir);
 	vec3 source = solar.y<0. ? -solar : solar;
@@ -127,25 +160,30 @@ void fragment() {
 	float path = exp(-23.*(1.-facing));
 	float dash = smoothstep(.59,.87,wash(q*vec2(1.33,8.31)+drift*2.71+wind*2.04));
 	float sparkle = pow(facing,327.)+.72*dash*path*far_weight;
-	float line = wash(q*vec2(1.61,10.7)+drift*2.36+wind*1.57);
+	float line = wash(q*vec2(2.65,9.3)+drift*2.36+wind*1.57+1.91*ripple);
 	float crest_glint = smoothstep(.66,.89,line)*smoothstep(.51,.71,drift.y+.47);
-	water += vec3(.64,.85,.867)*crest_glint*far_weight*light*.39*(1.-rain);
+	water += vec3(.64,.85,.867)*crest_glint*far_weight*light*.25*(1.-rain);
 	float visibility = smoothstep(-.02,.045,abs(solar.y))*(1.-rain*.98);
 	water += tint*(.178*path+1.37*sparkle)*visibility*smoothstep(.0,.28,depth);
 	water += vec3(.49,.75,.81)*light*rings*.41;
 
 	if (depth<1.75) {
 		// Retreating wash follows the depth contour around rocks as well as sand.
-		float grain = wash(q*8.7+drift*2.57+wind*1.24);
-		float froth = wash(q*4.3+wind*1.73+ripple+drift);
-		float burst = smoothstep(.42,.74,.47*grain+.53*froth);
-		float lip = depth+.049*(froth-.5)+.026*drift.y;
-		float edge = 1.-smoothstep(.004,.032+.016*burst,abs(lip-.049-.034*patch));
-		float roll = cos(depth*8.4+t*1.79+2.78*patch+.728*drift.y+.71*froth);
-		float crest = smoothstep(.72,.982,roll)*(1.-smoothstep(.27,1.75,depth));
-		float washout = (1.-smoothstep(.035,.29,lip))*(.14+.73*burst);
-		float lace = max(.81*edge,washout)+crest*(.16+.61*burst);
-		vec3 foam = mix(vec3(.31,.399,.54),vec3(.91,1.,.966),daylight);
+		vec2 flow = q+drift*.32+ripple*.092+vec2(.12,-.28)*sin(t*.76+4.*patch);
+		float grain = wash(flow*11.6+wind*.68);
+		float froth = wash(flow*3.6+wind*.71);
+		float surge_noise = wash(flow*.925+wind*.31);
+		float cell = bubbles(flow*8.42+wind*.64+.82*ripple,min(.19,px*2.));
+		float lip = max(.0,depth+.127*(froth-.5)+.183*(surge_noise-.5));
+		float flush = (1.-smoothstep(.016,.34+.19*patch,lip));
+		float roll = sin(lip*5.41+t*1.71+3.81*patch+1.64*drift.y);
+		float crest = smoothstep(.36,1.,roll)*(1.-smoothstep(.18,1.41,lip));
+		float bubbles_mask = smoothstep(.21,.81,.58*froth+.47*grain+.41*(surge_noise-.5));
+		float washout = flush*(.043+.96*bubbles_mask+.34*cell);
+		float spray = crest*smoothstep(.23,.66,surge_noise)*(.063+.37*cell+.81*bubbles_mask);
+		float lace = max(washout,spray)*mix(.44,1.19,grain);
+		water *= 1.-.123*flush*(1.-bubbles_mask);
+		vec3 foam = mix(vec3(.31,.399,.54),vec3(.834,.941,.889),daylight);
 		foam = mix(foam,vec3(1.,.75,.54),.44*dusk);
 		water = mix(water,foam,min(.95,lace*far_weight)*smoothstep(.0,.012,depth));
 	}

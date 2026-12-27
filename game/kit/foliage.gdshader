@@ -21,11 +21,12 @@ float stipple(vec2 p) {
 void vertex() {
 	rest = VERTEX;
 	float phase = dot(VERTEX.xz, vec2(0.86, 0.51)) - TIME * 1.62;
-	float swell = sin(phase) + 0.36 * sin(2.18 * phase + VERTEX.z * 0.42);
+	float gust = 0.69 + 0.31 * sin(0.23 * VERTEX.z - TIME * 0.74 + 0.11 * VERTEX.x);
+	float swell = 0.31 + gust * (sin(phase) + 0.36 * sin(2.18 * phase + VERTEX.z * 0.42));
 	float flutter = sin(VERTEX.y * 3.2 + VERTEX.z * 2.5 - TIME * 3.58);
 	float sway = UV.x * wind;
 	VERTEX.xz += sway * vec2(0.75 * swell + 0.13 * flutter, 0.42 * swell - 0.23 * flutter);
-	VERTEX.y -= 0.09 * sway * swell * swell;
+	VERTEX.y -= 0.112 * sway * swell * swell;
 	pigment = OUTPUT_IS_SRGB ? COLOR.rgb : pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4));
 }
 

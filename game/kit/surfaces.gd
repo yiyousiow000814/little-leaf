@@ -2,6 +2,7 @@ extends RefCounted
 ## Metric architectural finishes and a two-pitch roof. Coordinates are in metres.
 const FINISH := preload("res://kit/masonry.gdshader")
 const NAMES := ["stone", "plaster", "tiles", "thatch", "oak"]
+const CLAY_PROFILE := [0.,.014,.124,.786,1.,.786,.124,.014,0.]
 var _materials := {}
 
 
@@ -56,6 +57,16 @@ class Batch:
 		for end in [a,b]:
 			quad(end+u+v,end-u+v,end-u-v,end+u-v,end-a if end==b else a-b,tone)
 
+	func peg(center: Vector3, normal: Vector3, radius: float) -> void:
+		var u := normal.cross(Vector3.UP).normalized()*radius
+		var v := normal.cross(u)
+		var front := center+normal*.012
+		for j in 7:
+			var a := u*cos(j*TAU/7.)+v*sin(j*TAU/7.)
+			var b := u*cos((j+1)*TAU/7.)+v*sin((j+1)*TAU/7.)
+			quad(center+a,center+b,front+.78*b,front+.78*a,a+b,Color(.59,.57,.52))
+			tri(front,front+.78*b,front+.78*a,normal,Color(.82,.78,.7))
+
 	func bake(parent: Node3D, name: String, mat: Material) -> void:
 		var item := MeshInstance3D.new()
 		item.name = name
@@ -98,11 +109,18 @@ func _frame(batch: Batch, cover: Batch, w: float, d: float, rise: float, sign_z:
 		var u: Vector3 = axis*w*s
 		batch.quad(foot+u,peak+u,peak+u+above,foot+u+above,u,_tone(.81))
 		batch.beam(foot+u-normal*.039,peak+u-normal*.039,.117,.173,_tone(1.06))
-	batch.beam(foot-axis*(w+.074)-normal*.069,foot+axis*(w+.074)-normal*.069,.126,.17,_tone(.91))
+	var fascia := foot-normal*.069
+	batch.beam(fascia-axis*(w+.074),fascia+axis*(w+.074),.126,.17,_tone(.91))
+	var bead := fascia+out*.062-Vector3.UP*.055
+	batch.beam(bead-axis*(w+.078),bead+axis*(w+.078),.027,.031,_tone(1.16))
 	var count := maxi(2,ceili(2.*w/.81))
 	for i in count:
 		var x := axis * w * (2.*(i+.5)/count-1.)
-		batch.beam(foot+x-normal*.091+out*.074,peak+x-normal*.091,.119,.186,_tone(.8))
+		var tail := foot+x-normal*.097+out*.094
+		var along := (peak+x-normal*.097-tail).normalized()
+		batch.beam(tail,peak+x-normal*.097,.119,.186,_tone(.76+.065*cos(i*4.17)))
+		batch.beam(tail+along*.012,tail+along*.051,.135,.198,_tone(1.06))
+		batch.peg(tail,-along,.021)
 
 
 func _tiles(batch: Batch, w: float, d: float, rise: float, s: float, rng: RandomNumberGenerator) -> void:
@@ -118,24 +136,41 @@ func _tiles(batch: Batch, w: float, d: float, rise: float, s: float, rng: Random
 		for col in cols:
 			var x := -w-.062+width*col
 			var color := Color(1., rng.randf_range(.86,1.13), rng.randf_range(.88,1.14)) * _tone(rng.randf_range(.86,1.13))
-			var rolled := rng.randf_range(.047,.061)
+			var rolled := rng.randf_range(.057,.075)
+			var bulge := rng.randf_range(-.027,.027)
+			var kick := rng.randf_range(-.012,.012)
+			var chipped := rng.randf()<.123
+			var chip_at := rng.randi_range(1,CLAY_PROFILE.size()-2)
 			var lower := Vector3.ZERO
 			var upper := Vector3.ZERO
-			for j in 7:
-				var u := float(j)/6.
-				var arc := .5-.5*cos(TAU*u)
-				var t := t0-.012*arc/length
-				var a := Vector3(x+width*u,rise*t+.154+rolled*arc,s*d*(1.-t))
-				var b := Vector3(a.x,rise*t1+.093+.043*arc,s*d*(1.-t1))
+			var rim := Vector3.ZERO
+			for j in CLAY_PROFILE.size():
+				var u := float(j)/(CLAY_PROFILE.size()-1)
+				# Half-round cover rolls over a shallow, open pan. A continuous
+				# clay bed under the overlaps prevents pinholes at the broken rims.
+				var curve: float = CLAY_PROFILE[j]
+				var t := t0-(.018*curve+kick+.009*(u-.5))/length
+				var skew := bulge*curve
+				var seam := x+width*u
+				var a := Vector3(seam+width*skew,rise*t+.158+rolled*curve,s*d*(1.-t))
+				var b := Vector3(seam,rise*t1+.093+.051*curve,s*d*(1.-t1))
+				var nick := .016 if chipped and j==chip_at else 0.
+				var edge_point := a+outer*(.01-nick)-Vector3.UP*(.009+nick*.68)
 				if j:
 					batch.quad(lower,a,b,upper,normal,color)
-					var lip := Vector3.DOWN*.073
-					batch.quad(lower,lower+lip,a+lip,a,outer,color*_tone(.76))
-				if j==0 or j==6:
+					batch.quad(lower,a,edge_point,rim,normal+outer,color*_tone(1.16))
+					var lip := Vector3.DOWN*.074
+					batch.quad(rim,lower+lip,a+lip,edge_point,outer,color*_tone(.77))
+					if row==0:
+						var back := Vector3.UP*.024-outer*.061
+						batch.quad(lower+lip,a+lip,a+lip+back,lower+lip+back,-normal,color*_tone(.58))
+				if j==0 or j==CLAY_PROFILE.size()-1:
 					var edge := Vector3.LEFT if not j else Vector3.RIGHT
-					batch.quad(a,b,b-Vector3.UP*.026,a-Vector3.UP*.062,edge,color*_tone(.8))
+					var inset := edge*.002
+					batch.quad(a,b,b-Vector3.UP*.026-inset,a-Vector3.UP*.062-inset,edge,color*_tone(.8))
 				lower=a
 				upper=b
+				rim=edge_point
 
 
 func _reeds(batch: Batch, w: float, d: float, rise: float, s: float, rng: RandomNumberGenerator) -> void:
@@ -146,28 +181,56 @@ func _reeds(batch: Batch, w: float, d: float, rise: float, s: float, rng: Random
 	var normal := Vector3(0.,d,rise*s).normalized()
 	var out := Vector3.BACK*s
 	for row in rows:
-		var t := float(row)/rows
+		var t := float(row)/rows + (.019*sin(row*2.27))/length
 		var end := minf(1.,float(row+1)/rows+.041/length)
 		var previous := Vector3.ZERO
 		var top := Vector3.ZERO
 		for j in range(cols+1):
 			var x := -w-.08+dx*j
-			var fray := rng.randf_range(-.017,.017)+.017*sin(x*3.+row*7.3)
+			var fray := rng.randf_range(-.021,.021)+.032*sin(x*3.+row*7.3)+.013*cos(x*6.5)
 			var v := t - ((.068 if row==0 else .018)+fray)/length
 			var a := Vector3(x,rise*v+.305+rng.randf_range(-.008,.008),s*d*(1.-v))
-			var b := Vector3(x,rise*end+.233,s*d*(1.-end))
+			var b := Vector3(x,rise*end+.251,s*d*(1.-end))
 			if j:
-				var color := _tone(rng.randf_range(.928,1.083))
-				batch.quad(previous,a,b,top,normal,color)
-				var lip := Vector3.DOWN*(.255 if row==0 else .084)
-				batch.quad(previous,previous+lip,a+lip,a,out,color*_tone(.86 if row==0 else .96))
+				var color := _tone(rng.randf_range(.922,1.086))
+				# Cupped handfuls. Bundle ends are rounded over the barge
+				# rather than sliced on one flat vertical plane.
+				var mid := previous.lerp(a,rng.randf_range(.38,.62))+normal*rng.randf_range(.008,.023)
+				var crown := (b+top)*.5 + normal*.004
+				batch.quad(previous,mid,crown,top,normal,color)
+				batch.quad(mid,a,b,crown,normal,color)
 				if row==0:
+					var knee := out*.036-Vector3.UP*.095
+					var skirt := Vector3.DOWN*(.246+.024*sin(x*7.04))
+					var bend := mid+knee+out*.031
+					batch.quad(previous,mid,bend,previous+knee,out+normal,color)
+					batch.quad(mid,a,a+knee,bend,out+normal,color)
+					batch.quad(previous+knee,previous+skirt,mid+skirt,bend,out,color*_tone(.91))
+					batch.quad(bend,mid+skirt,a+skirt,a+knee,out,color*_tone(.91))
+					for strand in 9:
+						var u := strand/9.
+						var c := previous.lerp(a,u)+knee+out*.024
+						var e := previous.lerp(a,u+.136)+knee+out*.024
+						var tip := (c+e)*.5 + out*rng.randf_range(-.042,.039) - Vector3.UP*rng.randf_range(.147,.292)
+						tip.x += rng.randf_range(-.047,.047)
+						var straw := color*_tone(rng.randf_range(.77,1.18))
+						batch.tri(c,e,tip,out,straw)
+						if strand%2==0:
+							var root := previous.lerp(a,u)+normal*.016
+							batch.quad(c,e,root+Vector3.RIGHT*.016,root,out+normal,straw)
+				else:
+					var lip := Vector3.DOWN*.079
+					batch.quad(previous,previous+lip,mid+lip,mid,out,color*_tone(.93))
+					batch.quad(mid,mid+lip,a+lip,a,out,color*_tone(.93))
 					for strand in 4:
-						var c := previous.lerp(a,strand*.25)
-						var e := previous.lerp(a,(strand+1)*.25)
-						var tip := (c+e)*.5 + out*rng.randf_range(.017,.067) - Vector3.UP*rng.randf_range(.278,.407)
-						tip.x += rng.randf_range(-.036,.036)
-						batch.tri(c,e,tip,out,color*_tone(rng.randf_range(.78,1.09)))
+						var base := previous.lerp(a,.25*strand)
+						var peak := mid if strand<2 else a
+						var root := previous if strand<2 else mid
+						var c := root.lerp(peak,.5*(strand%2))
+						var e := root.lerp(peak,.5*(strand%2)+.55)
+						var tuft := base+out*rng.randf_range(.022,.065)+Vector3.DOWN*rng.randf_range(.045,.093)
+						tuft.x += rng.randf_range(-.009,.035)
+						batch.tri(c,e,tuft,out+normal,color*_tone(rng.randf_range(.87,1.11)))
 			if j==0 or j==cols:
 				var edge := Vector3.LEFT if not j else Vector3.RIGHT
 				batch.quad(a,b,b-Vector3.UP*.218,a-Vector3.UP*.28,edge,_tone(.86))
@@ -175,7 +238,7 @@ func _reeds(batch: Batch, w: float, d: float, rise: float, s: float, rng: Random
 			top=b
 
 
-func _ridge(batch: Batch, w: float, rise: float, reed: bool, rng: RandomNumberGenerator) -> void:
+func _ridge(batch: Batch, wood: Batch, w: float, rise: float, reed: bool, rng: RandomNumberGenerator) -> void:
 	var count := maxi(1,ceili(2.*w/(.283 if reed else .397)))
 	var dx := (2.*w+.24)/count
 	var radius := .188 if reed else .156
@@ -189,8 +252,20 @@ func _ridge(batch: Batch, w: float, rise: float, reed: bool, rng: RandomNumberGe
 		for i in 10:
 			var u := Vector3(0.,sin(i*PI/10.),cos(i*PI/10.))
 			var v := Vector3(0.,sin((i+1)*PI/10.),cos((i+1)*PI/10.))
-			var r := radius+.018
+			var r := radius+(.009 if reed else .022)
 			batch.quad(a+u*r,b+u*radius,b+v*radius,a+v*r,u+v,color)
+			if reed and j%2==0:
+				# Paired cane bindings over the crown. Three exposed sides share
+				# adjoining ends along the curve, with no internal caps.
+				for offset in [.012,.046]:
+					var knot: Vector3 = a+Vector3.RIGHT*offset
+					var along := Vector3.RIGHT*.009
+					var first := knot+u*(r+.016)
+					var last := knot+v*(r+.016)
+					wood.quad(first-along,last-along,last+along,first+along,u+v,_tone(.98))
+					for direction in [Vector3.RIGHT,Vector3.LEFT]:
+						var anchor: Vector3 = knot+direction*.009
+						wood.quad(anchor+u*radius,anchor+v*radius,last+direction*.009,first+direction*.009,direction,_tone(.78))
 			batch.tri(a,a+u*r,a+v*r,Vector3.LEFT,color*_tone(.74))
 			if j==count-1:
 				batch.tri(b,b+u*radius,b+v*radius,Vector3.RIGHT,color*_tone(.76))
@@ -216,7 +291,7 @@ func roof(parent: Node3D, at: Vector3, width: float, depth: float, rise: float, 
 		else:
 			_tiles(cover,width*.5,depth*.5,rise,s,rng)
 	wood.beam(Vector3(-width*.5-.1,rise-.111,0.),Vector3(width*.5+.1,rise-.111,0.),.202,.209,_tone(.97))
-	_ridge(cover,width*.5,rise,reed,rng)
+	_ridge(cover,wood,width*.5,rise,reed,rng)
 	wood.bake(root,"Frame",_finish("oak",true))
 	cover.bake(root,"Cover",_finish(kind,true))
 	return root

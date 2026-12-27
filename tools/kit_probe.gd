@@ -30,6 +30,22 @@ func run():
 	c.target_rain=1.
 	for i in range(60):c.advance(.1)
 	check(c.rain==1. and c.drops._field.visible,"downpour")
+	var flow=lab.runoff
+	flow.clear()
+	flow.refresh()
+	var source=flow.catchment.duplicate()
+	var peak=0.
+	for step in 80:flow.step(1.)
+	var before=flow.remaining
+	for i in flow.incoming.size():
+		peak=maxf(peak,flow.cells[i*4+1])
+	check(peak>.002 and peak<.05,"bounded pools")
+	check(absf(flow.supplied-before-flow.discharged-flow.absorbed)<.001,"conserved water")
+	for step in 10:flow.step(0.)
+	check(flow.remaining>0. and flow.remaining<before,"slow retreat")
+	for step in 300:flow.step(0.)
+	check(flow.remaining<.0001,"infiltration")
+	print("Peak depth ",peak," m, residual ",flow.remaining)
 	var saved={}
 	for node in house.find_children("*","Node3D",true,false):
 		saved[node]=house.global_transform.affine_inverse()*node.global_transform
@@ -38,6 +54,13 @@ func run():
 	await physics_frame
 	c.advance(0.)
 	for node in saved:check((house.global_transform*saved[node]).is_equal_approx(node.global_transform),"assembly "+str(node.name))
+	flow.refresh()
+	var free=0
+	var covered=0
+	for i in source.size():
+		if source[i]==0. and flow.catchment[i]==1.:free+=1
+		if source[i]==0. and flow.catchment[i]==0.:covered+=1
+	check(free>50 and covered>50,"roof supply follows only moved assembly")
 	check(other.global_transform==pos,"other address")
 	check(lab.houses[&"Kiln"]==house,"address")
 	var map=c.drops._roof_map
@@ -57,6 +80,9 @@ func run():
 		check(house.get_world_3d().direct_space_state.intersect_ray(query).is_empty()==(angle>0.),"leaf physics")
 	c.target_rain=0.
 	for i in range(60):c.advance(.1)
+	for stream in c.drops._streams.values():check(stream.visible,"drips outlast rain")
+	c.advance(10.)
+	for stream in c.drops._streams.values():check(not stream.visible,"drips fade")
 	check(c.rain==0. and not c.drops._field.visible,"rain off")
 	for i in range(96):
 		c.hour=i*.25
