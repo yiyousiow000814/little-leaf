@@ -113,3 +113,77 @@ def place(D,W):
                 for u in pp(w,.5): AR.append(dict(k='dvc',g=u))
     LN.extend(dict(k=l['种类'],l=LineString(l['线'])) for l in D.get('线',[]));PT.extend((t['种类'],t['x'],t['y'],t.get('角度',0),t.get('大小',1)) for t in D.get('东西',[]))
     n['new road']=len(new);n['new house']=len(idm);n['left out']=sum(1 for b in BL if b.get('_out'));print('new plan',D.get('地方'),dict(n));return idm
+def small(D,W):
+    """a small change (方式: 小改): only what the file names, everything else stays"""
+    AR,PT,LN,BL,RD,S=W['areas'],W['pts'],W['lines'],W['blds'],W['roads'],W['surf'];n=Counter()
+    for t in D.get('拿走',[]):
+        k=min((i for i,p in enumerate(PT) if p[0]==t['种类']),key=lambda i:math.dist(PT[i][1:3],(t['x'],t['y'])));e=math.dist(PT[k][1:3],(t['x'],t['y']));
+        if e>1: print('not a placed thing, a wild tree?',t['种类'],t['x'],t['y']);n['not found']+=1;continue
+        PT.pop(k);n['taken']+=1
+    for t in D.get('加东西',[]): PT.append((t['种类'],t['x'],t['y'],t.get('角度',0),t.get('大小',1)));n['thing']+=1
+    for l in D.get('加线',[]): LN.append(dict(k=l['种类'],l=LineString(l['线'])));n['line']+=1
+    for a in D.get('加地',[]):
+        g=Polygon(a['边']).buffer(0);hard=unary_union([h for v in [*S['m'].values(),S['w'],S['f']] for h in v if h.intersects(g)]+[b['g'] for b in BL if b['g'].intersects(g)]+[q['g'] for q in AR if q['g'].intersects(g) and q['k'] in('pkwalk','walk','court','parking','water','gravelc','plaza')]);u0=g.difference(hard)
+        for q in AR:
+            if q['k'] not in STAY and q['k'] not in('pkwalk','walk','court','parking','water','gravelc','plaza') and q['g'].intersects(u0) and q['g'].intersection(u0).area>.5: n['under it: '+q['k']]+=1
+        for u in pp(u0,3): AR.append({**dict(k=a['种类'],g=u),**({'a':a['角度']} if '角度' in a else {}),**({'t':a['作物'],'pri':2.05} if a.get('作物') else {}),**({'n':a['名字']} if a.get('名字') else {}),**({'d':a['说明']} if a.get('说明') else {})});n['ground m2']+=round(u.area)
+    FIX=('sr_','neon');FX={'gdoor','bstep','roofsun','roofgear','watertank','acfl','ladder'}
+    def fixed(g): return [i for i,p in enumerate(PT) if (p[0] in FX or str(p[0]).startswith(FIX)) and g.distance(Point(p[1],p[2]))<.9]
+    parts=lambda h:[(q['x'],q['y'],q['w'],q['d'],q.get('angle',0),q.get('roof','gable'),q.get('color','#b9725a')) for q in h['块']]
+    def clear(g,me):                                       # the ground a changed house needs: yards and lines give way, roads and pavements do not
+        hz=unary_union([h for v in [*S['m'].values(),S['w']] for h in v if h.intersects(g)]);o=g.intersection(hz).area
+        if o>.3: print('  on road or pavement',me,round(o,1));n['TOO NEAR A ROAD']+=1
+        for q in BL:
+            if q is not me and q.get('g') is not None and q['g'].intersects(g) and q['g'].intersection(g).area>.3: print('  on another house',q.get('n'),[round(c) for c in g.centroid.coords[0]]);n['ON A HOUSE']+=1
+        LN[:]=[{**l,'l':u} for l in LN for u in([l['l']] if l['k'] in('brook','xbd') or not l['l'].intersects(g) else ll(l['l'].difference(g.buffer(.1))))]
+        k0=len(PT);PT[:]=[p for p in PT if not g.buffer(-.1).contains(Point(p[1],p[2])) or p[0] in FX or str(p[0]).startswith(FIX)];n['thing gave way']+=k0-len(PT)
+    def path(d,g):
+        ln=unary_union([h for v in [*S['m'].values(),S['w'],S['f']] for h in v if h.distance(Point(d))<30]+[q['g'] for q in AR if q['k'] in('pkwalk','court','walk','plaza') and q['g'].distance(Point(d))<30])
+        if ln.is_empty: n['door without a way']+=1;return
+        q=nearest_points(Point(d),ln)[1]
+        if q.distance(Point(d))<.4: return
+        for v in pp(LineString([d,(q.x,q.y)]).buffer(.65,cap_style=2).difference(unary_union([g,ln])),.4)[:1]: AR.append(dict(k='pkwalk',g=v,pri=2.2));n['path to a door']+=1
+    turn=lambda t:math.atan2(math.sin(t),math.cos(t))
+    for h in D.get('改房子',[]):
+        b=BL[int(h['旧编号'])];o=b['g']
+        if h.get('块'):
+            b['parts']=parts(h);b['g']=unary_union([rect(p) for p in b['parts']]);clear(b['g'],b);b.pop('deco',None) if not h.get('造型留着') else None
+            for i in sorted(fixed(o),reverse=True): PT.pop(i)
+        if h.get('门'): d=h['门'];e=min((LineString(x) for x in zip(b['g'].exterior.coords,b['g'].exterior.coords[1:])),key=lambda x:x.distance(Point(d))) if b['g'].geom_type=='Polygon' else None;b['door']=tuple(d);c=b['g'].centroid;f=math.atan2(e.coords[1][1]-e.coords[0][1],e.coords[1][0]-e.coords[0][0])+math.pi/2 if e is not None else 0;f=f if math.cos(f)*(d[0]-c.x)+math.sin(f)*(d[1]-c.y)>0 else f+math.pi;b['dr']=(turn(f),2);path(d,b['g'])
+        for a,k in(('名字','n'),('种类','k'),('层数','h'),('用途','use')):
+            if h.get(a): b[k]=h[a]
+        n['house changed']+=1
+    for h in D.get('搬房子',[]):
+        b=BL[int(h['旧编号'])];o=b['g'];c=b['parts'][0];t=h.get('转',0);X,Y=h['到'];C_,S_=math.cos(t),math.sin(t);T=lambda x,y:(X+(x-c[0])*C_-(y-c[1])*S_,Y+(x-c[0])*S_+(y-c[1])*C_);fx=fixed(o)
+        b['parts']=[(*T(q[0],q[1]),q[2],q[3],q[4]+t,*q[5:]) for q in b['parts']];b['g']=unary_union([rect(q) for q in b['parts']])
+        for i in fx: q=PT[i];PT[i]=(q[0],*T(q[1],q[2]),q[3]+t,*q[4:])
+        for q in W['pois']:
+            if o.buffer(1).contains(Point(q['x'],q['y'])): q['x'],q['y']=T(q['x'],q['y'])
+        if b.get('dr'): b['dr']=(turn(b['dr'][0]+t),*b['dr'][1:])
+        if b.get('door'): b['door']=(*T(*b['door'][:2]),*b['door'][2:]);path(b['door'][:2],b['g'])
+        clear(b['g'],b);n['house moved']+=1
+    for h in D.get('新房子',[]):
+        P=parts(h);g=unary_union([rect(q) for q in P]);d=h.get('门') or tuple(g.centroid.coords[0]);c=g.centroid;b=dict(parts=P,k=h.get('种类','house'),n=h.get('名字') or None,a=(h['街'],h['门牌']) if h.get('街') and h.get('门牌') else None,h=h.get('层数',1),g=g,door=tuple(d),dr=(math.atan2(d[1]-c.y,d[0]-c.x),2))
+        if h.get('用途') and h['用途']!='住家': b['use']=h['用途']
+        BL.append(b);clear(g,b);path(d,g);n['new house']+=1
+    for r in D.get('改路',[]):
+        x=Point(r['在']);q=min((q for q in RD if not q.get('gone')),key=lambda q:q['l'].distance(x));assert q['l'].distance(x)<3,('no road here',r)
+        if r.get('名字'): q['n']=r['名字']
+        if r.get('路面'):
+            m=MAT[r['路面']];z=q['l'].buffer(q['w']/2+.3,cap_style=2)
+            for k in S['m']:
+                if k==m: continue
+                o=[]
+                for g in S['m'][k]:
+                    if not g.intersects(z): o.append(g);continue
+                    o+=pp(g.difference(z),.3);S['m'][m]+=pp(g.intersection(z),.3)
+                S['m'][k][:]=o
+        assert not r.get('宽') or abs(r['宽']-q['w'])<.3,('a new width needs the whole block',r);n['road changed']+=1
+    for r in D.get('加路',[]):
+        assert r['种类'] in WALKY,('only paths here, a street needs the whole block',r);l=LineString(r['线']);g=l.buffer(r.get('宽',2.4)/2,cap_style=2,join_style=1).difference(unary_union([h for v in [*S['m'].values(),S['w'],S['f']] for h in v if h.distance(l)<5]+[b['g'] for b in BL if b['g'].distance(l)<5]))
+        for u in pp(g,.5): AR.append(dict(k='gravelc' if r['种类'] in('track','trail') else 'pkwalk',g=u,pri=2.2))
+        RD.append(dict(c=r['种类'],n=r.get('名字') or None,l=l,w=r.get('宽',2.4),br=[],tn=[],bt=[],ov=[],oa=[],un=[]));n['path']+=1
+        LN[:]=[{**q,'l':u} for q in LN for u in([q['l']] if q['k'] in('brook','xbd') or not q['l'].intersects(g) else ll(q['l'].difference(g.buffer(.2))))]
+    for t in D.get('街上的造型',[]):
+        b=BL[int(t['房子'])] if str(t.get('房子') or '').isdigit() else min(BL,key=lambda b:b['g'].distance(Point(t['边'][0])));b.setdefault('deco',[]).append(['p',t['边'],t['名字'],t.get('顶',3),t.get('颜色','#d9a441')]);n['figure']+=1
+    print('small change',D.get('地方'),dict(n))
