@@ -17,7 +17,7 @@
 - 星灯族只有发梢会亮，每人有自己的光色，皮肤和衣服不发光。别的种族发尾都不亮，住在星川的也一样。蘑菇小民头上长着伞盖，像戴一顶帽子。芽灵头上长着叶子或花。林地精灵是长尖耳。
 - 山地矮人个子矮，1.25 到 1.42 米；肩膀很宽，手臂和小腿肌肉结实，手大，腿短，男女都一样壮。脸是正常大小的动漫脸，干干净净，不留胡子。偶尔会生出一个例外，又小又细，银砂就是。
 - 忘归谷住的是守脉人，都有 3000 到 8000 岁，真正的样子很老，平常用魔法易容。前面几行写的是易容以后的样子，画图照这个画；最后的真样子才是老了的他们。每个人的真实年龄和真正的样子还是暂定。谷里没有胖的人，老人也好看，每个人都要让人觉得不简单。气质的分法在[忘归谷](../hidden-valley.md#谷里的人看起来是什么样)。
-- 苔苔和根须不穿衣服，身上长出来的叶皮或青苔像一件袍子，把身体盖住。
+- 苔苔不穿衣服，身上长出来的叶皮或青苔像一件袍子，把身体盖住。根须照 12 月 27 日的图改成穿普通衣服。
 
 ## 看的时候要知道
 
@@ -98,7 +98,9 @@
 | 28 | [针针](01-little-leaf-town-2.md#28-针针) | [四面图](pictures/28.jpg) |
 | 29 | [秤星](01-little-leaf-town-2.md#29-秤星) | [四面图](pictures/29.jpg) |
 | 33 | [果冻](01-little-leaf-town-2.md#33-果冻) | [四面图](pictures/33.jpg) |
+| 34 | [布丁](01-little-leaf-town-2.md#34-布丁) | [四面图](pictures/34.jpg) |
 | 35 | [苏木](01-little-leaf-town-2.md#35-苏木) | [四面图](pictures/35.jpg) |
+| 37 | [啾啾](01-little-leaf-town-2.md#37-啾啾) | [四面图](pictures/37.jpg) |
 | 39 | [墨团](01-little-leaf-town-2.md#39-墨团) | [四面图](pictures/39.jpg) |
 | 41 | [榛伞](03-forest-town.md#41-榛伞) | [四面图](pictures/41.jpg) |
 | 42 | [微明](04-cloud-city.md#42-微明) | [四面图](pictures/42.jpg) |
@@ -116,6 +118,7 @@
 | 56 | [书伯](01-little-leaf-town-3.md#56-书伯) | [四面图](pictures/56.jpg) |
 | 57 | [显影](01-little-leaf-town-3.md#57-显影) | [四面图](pictures/57.jpg) |
 | 59 | [蜡烛](03-forest-town.md#59-蜡烛) | [四面图](pictures/59.jpg) |
+| 60 | [线轴](01-little-leaf-town-3.md#60-线轴) | [四面图](pictures/60.jpg) |
 | 61 | [Maple](01-little-leaf-town-3.md#61-maple) | [四面图](pictures/61.jpg) |
 | 62 | [米粒](21-small-villages-1.md#62-米粒) | [四面图](pictures/62.jpg) |
 | 63 | [麦克](01-little-leaf-town-3.md#63-麦克) | [四面图](pictures/63.jpg) |
@@ -127,6 +130,7 @@
 | 73 | [丈丈](01-little-leaf-town-4.md#73-丈丈) | [四面图](pictures/73.jpg) |
 | 74 | [阿堵](01-little-leaf-town-4.md#74-阿堵) | [四面图](pictures/74.jpg) |
 | 76 | [牙牙](01-little-leaf-town-4.md#76-牙牙) | [四面图](pictures/76.jpg) |
+| 77 | [琴姨](01-little-leaf-town-4.md#77-琴姨) | [四面图](pictures/77.jpg) |
 | 81 | [涟涟](05-seaside-town.md#81-涟涟) | [四面图](pictures/81.jpg) |
 | 82 | [雪绒](02-snow-village.md#82-雪绒) | [四面图](pictures/82.jpg) |
 | 83 | [木客](03-forest-town.md#83-木客) | [四面图](pictures/83.jpg) |
@@ -281,6 +285,7 @@
 | 238 | [枯荣](10-elf-forest.md#238-枯荣) | [四面图](pictures/238.jpg) |
 | 239 | [雀舌](10-elf-forest.md#239-雀舌) | [四面图](pictures/239.jpg) |
 | 240 | [弓弓](10-elf-forest.md#240-弓弓) | [四面图](pictures/240.jpg) |
+| 241 | [根须](10-elf-forest.md#241-根须) | [四面图](pictures/241.jpg) |
 | 243 | [朽木](10-elf-forest.md#243-朽木) | [四面图](pictures/243.jpg) |
 | 244 | [绿绿](10-elf-forest.md#244-绿绿) | [四面图](pictures/244.jpg) |
 | 245 | [渡渡](21-small-villages-1.md#245-渡渡) | [四面图](pictures/245.jpg) |
@@ -312,12 +317,14 @@
 | 272 | [炉祖](22-hidden-valley-1.md#272-炉祖) | [四面图](pictures/272.jpg) |
 | 273 | [芒种](22-hidden-valley-1.md#273-芒种) | [四面图](pictures/273.jpg) |
 | 275 | [收声](22-hidden-valley-1.md#275-收声) | [四面图](pictures/275.jpg) |
+| 276 | [铃儿](22-hidden-valley-1.md#276-铃儿) | [四面图](pictures/276.jpg) |
 | 277 | [缝天](22-hidden-valley-1.md#277-缝天) | [四面图](pictures/277.jpg) |
 | 278 | [剪风](22-hidden-valley-1.md#278-剪风) | [四面图](pictures/278.jpg) |
 | 279 | [慢慢](22-hidden-valley-1.md#279-慢慢) | [四面图](pictures/279.jpg) |
 | 280 | [昨昨](22-hidden-valley-1.md#280-昨昨) | [四面图](pictures/280.jpg) |
 | 281 | [算无](22-hidden-valley-2.md#281-算无) | [四面图](pictures/281.jpg) |
 | 282 | [骰骰](22-hidden-valley-2.md#282-骰骰) | [四面图](pictures/282.jpg) |
+| 284 | [苔衣](22-hidden-valley-2.md#284-苔衣) | [四面图](pictures/284.jpg) |
 | 285 | [铸七](22-hidden-valley-2.md#285-铸七) | [四面图](pictures/285.jpg) |
 | 286 | [琉衣](22-hidden-valley-2.md#286-琉衣) | [四面图](pictures/286.jpg) |
 | 287 | [归土](22-hidden-valley-2.md#287-归土) | [四面图](pictures/287.jpg) |
