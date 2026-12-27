@@ -119,6 +119,7 @@
 | 49 | [眠眠](01-little-leaf-town-3.md#49-眠眠) | [四面图](pictures/49.jpg) |
 | 50 | [巡巡](01-little-leaf-town-3.md#50-巡巡) | [四面图](pictures/50.jpg) |
 | 51 | [陶陶](01-little-leaf-town-3.md#51-陶陶) | [四面图](pictures/51.jpg) |
+| 52 | [榆叔](01-little-leaf-town-3.md#52-榆叔) | [四面图](pictures/52.jpg) |
 | 53 | [小岚](01-little-leaf-town-3.md#53-小岚) | [四面图](pictures/53.jpg) |
 | 54 | [墨墨](01-little-leaf-town-3.md#54-墨墨) | [四面图](pictures/54.jpg) |
 | 55 | [栗卷](01-little-leaf-town-3.md#55-栗卷) | [四面图](pictures/55.jpg) |
