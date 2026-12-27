@@ -1,6 +1,6 @@
 # 贝壳岛 · 路口同步说明
 
-[全岛统一路面与地图差异](surface.md) · [全项目](../README.md) · [双向出位与路缘复测](two-way.md) · [上一轮车流与天气实录](life.md) · [西口](#west) · [中央街区](#centre) · [同步数据](#sync) · [停车换挡](#parking) · [实测与复现](#checks)
+[贝壳岛五批实景对照与同步坐标](island-review.md) · [全岛统一路面与地图差异](surface.md) · [全项目](../README.md) · [双向出位与路缘复测](two-way.md) · [上一轮车流与天气实录](life.md) · [西口](#west) · [中央街区](#centre) · [同步数据](#sync) · [停车换挡](#parking) · [实测与复现](#checks)
 
 下文记录上轮路口调整，照片为当时的铺装。#740 已收录路口数据，无需再次套用。最新路面见[统一路面](surface.md)。
 
