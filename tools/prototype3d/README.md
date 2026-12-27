@@ -1,6 +1,6 @@
 # Little Leaf shared Godot 3D preview
 
-This is a desktop review of one preset in an isolated checkout. It does not replace the default game. Use Godot 4.6.3 with Compatibility rendering. Import the game once before running the preview in a clean checkout. Set GODOT4 to the console executable or pass -Godot.
+This is a desktop review of one preset in an isolated checkout. It does not replace the default game. Use Godot 4.6.3 with Compatibility rendering. Import the game once before running the preview in a clean checkout. Use preview.ps1 with Python 3 and Git on PATH. The launcher applies cafe-stage.patch to a temporary copy of the imported café, then discards that copy on exit. The production renderer stays unchanged. Set GODOT4 to the console executable or pass -Godot.
 
 ```powershell
 & $env:GODOT4 --headless --path game --import
@@ -12,7 +12,7 @@ This is a desktop review of one preset in an isolated checkout. It does not repl
 ./tools/prototype3d/preview.ps1 -Mode Benchmark
 ```
 
-Preview and Original play one service at a nominal 30 Hz. In Preview use Q/E to orbit, W/S to zoom and R to reset. The camera cuts away the wall facing it. Camera motion is for inspection only. Gameplay input, rearrangement and picking are outside this preview. Keep the window at 1280 e- 800. All modes use a disposable profile and skip music, intro and file saves. Record stores every rendered frame. Tour records short arcs from a continuous run. The two timing modes disable frame capture and run the same 1/30 s simulation steps as fast as possible.
+Preview and Original play one service at a nominal 30 Hz. In Preview use Q/E to orbit, W/S to zoom and R to reset. The camera cuts away the wall facing it. Camera motion is for inspection only. Gameplay input, rearrangement and picking are outside this preview. Keep the window at 1280 x 800. All modes use a disposable profile and skip music, intro and file saves. Record stores every rendered frame. Tour records short arcs from a continuous run. The two timing modes disable frame capture and run the same 1/30 s simulation steps as fast as possible.
 
 The runner seeds the real café model with 7431. One visitor starts in the exterior lane. Further arrivals are held until the first wash cycle completes. Compare the resulting service.csv files byte for byte. Each row contains the simulation step, visitor phase and X/Z, followed by role, action and X/Z for each employee. This does not prove identical poses, shading, clipping or input behavior.
 

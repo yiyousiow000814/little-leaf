@@ -491,9 +491,6 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 	if prop.has("table_at"):instance.held.position=prop.table_at
 	if action in ["collecting_plate","collecting"]:instance.pickup_surface=actor.art_target_id
 	elif action not in ["carrying_plate","carrying_dishes"]:instance.pickup_surface=-1
-	if a.shared_stage!=null:
-		a.shared_stage.place_actor(instance,a.screen_to_world(e.anchor),e)
-		return
 	a.art_transform(e.anchor,0,Vector2.ONE*unit)
 	if name=="take0" and action=="collecting_drink":
 		var item=a._presentation_item(actor.art_target_id)

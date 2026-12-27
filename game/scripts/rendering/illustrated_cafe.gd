@@ -41,7 +41,6 @@ var use_retained_presentation=true
 var _presentation_offset=Vector2.ZERO
 var _warmup_view=Rect2()
 var retained_geometry=preload("res://scripts/rendering/retained_canvas_geometry.gd").new()
-var shared_stage
 var use_background_cache=true
 var shell_draw_cache=preload("res://scripts/rendering/cafe_shell_draw_cache.gd").new()
 var background_cache=preload("res://scripts/rendering/cafe_background_cache.gd").new()
@@ -1366,17 +1365,11 @@ func _draw_cook_tile(cell:Vector2i,toward:Vector2i):
 	# faces the hot plate, not the screen, including when rotated or dragged.
 	var up=iso(cell.x+.5+toward.x,cell.y+.5+toward.y)-center
 	var right=iso(cell.x+.5-toward.y,cell.y+.5+toward.x)-center
-	var shapes=cook_tile_shapes(center,right,up)
-	var corners=shapes[0]
+	var slab=Transform2D(right,up,center)
+	var corners=slab*PackedVector2Array([Vector2(-.5,.5),Vector2(.5,.5),Vector2(.5,-.5),Vector2(-.5,-.5)])
 	_retained_fill(corners,col("b7b4ac"))
 	corners.append(corners[0])
 	art_polyline(corners,col("a29d92"),.65*ui_scale*zoom)
-	_retained_fill(shapes[1],col("f8efda"))
-	_retained_fill(shapes[2],col("f8efda"))
-
-static func cook_tile_shapes(center:Vector2,right:Vector2,up:Vector2)->Array:
-	var slab=Transform2D(right,up,center)
-	var corners=slab*PackedVector2Array([Vector2(-.5,.5),Vector2(.5,.5),Vector2(.5,-.5),Vector2(-.5,-.5)])
 	var inlay=Transform2D(right*1.25,up*1.20,center-up*.08)
 	var hat=inlay*PackedVector2Array([Vector2(-.15,-.11),Vector2(-.156,.005),Vector2(-.245,.03),Vector2(-.275,.09),
 		Vector2(-.26,.15),Vector2(-.215,.19),Vector2(-.15,.20),Vector2(-.116,.135),Vector2(-.095,.226),
@@ -1384,7 +1377,8 @@ static func cook_tile_shapes(center:Vector2,right:Vector2,up:Vector2)->Array:
 		Vector2(.15,.20),Vector2(.215,.19),Vector2(.26,.15),Vector2(.275,.09),Vector2(.245,.03),
 		Vector2(.156,.005),Vector2(.15,-.11)])
 	var band=inlay*PackedVector2Array([Vector2(-.17,-.162),Vector2(.17,-.162),Vector2(.16,-.248),Vector2(-.16,-.248)])
-	return [corners,hat,band]
+	_retained_fill(hat,col("f8efda"))
+	_retained_fill(band,col("f8efda"))
 
 func _draw_stove_posts(items:Array):
 	for item in items:
@@ -1663,7 +1657,7 @@ func _append_people(entities:Array,show_service:bool):
 	# Admission and painting share the same projection within this draw.
 	for guest in game.model.customers:
 		if not show_service:break
-		if (shared_stage==null and _street_guest(guest)) or guest.phase in ["dirty","cleaning"]:continue
+		if _street_guest(guest) or guest.phase in ["dirty","cleaning"]:continue
 		var motion_key="guest_%s"%guest.id
 		var render_pos=_render_position(motion_key,Vector2(float(guest.x),float(guest.z)))
 		var anchor=iso(render_pos.x,render_pos.y)
@@ -1770,7 +1764,7 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 	var order=painter_order(entities) if slots==null else slots
 	for slot in order:
 		var e:Dictionary=entities[slot]
-		if slots!=null and shared_stage==null:canvas_stream.cursor=e.order
+		if slots!=null:canvas_stream.cursor=e.order
 		if e.type=="daybook":
 			daybook.paint(self,e)
 			continue
@@ -1817,7 +1811,7 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 			if overlay:cast_3d.foreground(self,e)
 			# From behind the table the casting paw goes behind the light.
 			# From the near side the worker must occlude it instead.
-			if shared_stage==null and e.type=="staff" and d.art_action=="collecting" and not e.get("hide_reach",false):
+			if e.type=="staff" and d.art_action=="collecting" and not e.get("hide_reach",false):
 				_collect_glass(d)
 			if overlay:continue
 			var cached=_staff_samples.get(key) if frame_library!=null and e.type=="staff" and not e.get("reach_overlay",false) else null
@@ -1907,10 +1901,6 @@ func _submit_person(e:Dictionary,pose:Dictionary,moving:bool,seated:bool,action:
 	var d:Dictionary=e.entry
 	var p:Vector2=e.anchor
 	cast_3d.draw(self,e,action,progress,direction,seated,pose,payload)
-	if shared_stage!=null:
-		if e.type=="guest" and shared_stage.yaw==0.0 and shared_stage.zoom==1.0:_guest_symbol(e,moving,pose)
-		art_transform(Vector2.ZERO)
-		return
 	if e.type=="guest" and seated and pose.seat_mix<.94:
 		_cover_seat_step(d,p,pose.seat_mix)
 	if e.type=="staff" and not bool(d.get("on_duty",true)):
@@ -2412,7 +2402,7 @@ static func bubble_symbol_geometry(words:String)->Dictionary:
 const CUP_RECALL_CONTACT=DiningPlacement.RECALL_START+(DiningPlacement.RECALL_END-DiningPlacement.RECALL_START)*24.5/47.0
 static var _recall_page:CanvasTexture
 
-func _recall_cup(base:Vector2,phase:float,target=null):
+func _recall_cup(base:Vector2,phase:float):
 	if phase<=DiningPlacement.RECALL_START or phase>=DiningPlacement.RECALL_END:return
 	var alpha=opacity
 	var time=inverse_lerp(DiningPlacement.RECALL_START,DiningPlacement.RECALL_END,phase)
@@ -2426,8 +2416,7 @@ func _recall_cup(base:Vector2,phase:float,target=null):
 		_recall_page.diffuse_texture=preload("res://assets/effects/CupRecall.png")
 		_recall_page.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var region=Rect2((frame%8)*256,floori(frame/8.0)*320,256,320)
-	var receiver=self if target==null else target
-	receiver.art_draw_texture_rect_region(_recall_page,Rect2(base-Vector2(12.8,24),Vector2(25.6,32)),region,Color(1,1,1,alpha))
+	art_draw_texture_rect_region(_recall_page,Rect2(base-Vector2(12.8,24),Vector2(25.6,32)),region,Color(1,1,1,alpha))
 
 func _meal(table_id: int):
 	if game==null: return

@@ -33,7 +33,7 @@ try {
     $env:LOCALAPPDATA=Join-Path $profileRoot 'local'
     $env:CAFE_OUT=$Output
     New-Item -ItemType Directory -Force -Path $env:APPDATA,$env:LOCALAPPDATA | Out-Null
-    $opts=@('--path',"$root/game",'--audio-driver','Dummy','--resolution','1280x800','--disable-vsync','--script','res://prototype3d/preview.gd')
+    $opts=@('--audio-driver','Dummy','--resolution','1280x800','--disable-vsync','--script','res://prototype3d/preview.gd')
     if ($Mode -notin 'Preview','Original') { $opts += @('--fixed-fps','30') }
     $opts+=@('--','--skip-intro','--visual-qa')
     if ($RecordOriginal -or $Mode -in 'Original','Baseline') { $opts+='--original' }
@@ -44,7 +44,7 @@ try {
     if ($Showroom) { $opts+='--showroom' }
     if ($Cooking -or $InspectStove) { $opts+='--cooking' }
     if ($InspectStove) { $opts+='--inspect-stove' }
-    & $Godot @opts
+    & python "$PSScriptRoot/run_preview.py" $Godot @opts
     if ($LASTEXITCODE) { throw "Godot exited with $LASTEXITCODE" }
 } finally {
     $env:APPDATA,$env:LOCALAPPDATA,$env:CAFE_OUT=$old
