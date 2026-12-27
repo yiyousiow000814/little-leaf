@@ -2,7 +2,7 @@
 
 [全部人物](README.md) · [交叉故事](encounters.md)
 
-[高木](region-15.md#id-116) · [何婆](region-15.md#id-117) · [霓霓](region-15.md#id-118) · [暗河](region-15.md#id-119) · [十点](region-15.md#id-120) · [金圈](region-15.md#id-121) · [丫丫](region-15.md#id-122) · [准准](region-15.md#id-123) · [球球](region-15.md#id-124) · [阿昔](region-15.md#id-125) · [漫漫](region-15.md#id-126) · [玻儿](region-15.md#id-127) · [盆盆](region-15.md#id-128) · [微微](region-15.md#id-311) · [安可](region-15.md#id-312) · [弯弯](region-15.md#id-313) · [阿拍](region-15.md#id-314)
+[高木](region-15.md#id-116) · [何婆](region-15.md#id-117) · [霓霓](region-15.md#id-118) · [暗河](region-15.md#id-119) · [十点](region-15.md#id-120) · [金圈](region-15.md#id-121) · [丫丫](region-15.md#id-122) · [准准](region-15.md#id-123) · [球球](region-15.md#id-124) · [阿昔](region-15.md#id-125) · [漫漫](region-15.md#id-126) · [玻儿](region-15.md#id-127) · [盆盆](region-15.md#id-128) · [微微](region-15.md#id-311) · [安可](region-15.md#id-312) · [弯弯](region-15.md#id-313) · [阿拍](region-15.md#id-314) · [淡淡](region-15.md#id-315) · [温温](region-15.md#id-316)
 
 <a name="id-116"></a>
 
@@ -173,3 +173,23 @@
 原先替小剧场搬布景，算得清一晚灯光和场租，却在第一次领队时把自己的晚饭忘了。三个队友从此盯着她吃完。盆盆借她屋顶排练，楼下住户嫌晚，她把跺脚那段挪去白天，才发现白天安可得教课。新合同谈到加场，她先把四个人各自靠什么付房租写给剧场看。
 
 [盆盆](region-15.md#id-128) · [安可](region-15.md#id-312)　[《她们排练到几点》](encounters.md#她们排练到几点)
+
+<a name="id-315"></a>
+
+## 315　淡淡
+
+人类，工作待补 · 22 岁（暂定）
+
+待补。温温的姐姐。
+
+[温温](region-15.md#id-316)
+
+<a name="id-316"></a>
+
+## 316　温温
+
+人类，工作待补 · 20 岁（暂定）
+
+待补。淡淡的妹妹。
+
+[淡淡](region-15.md#id-315)
