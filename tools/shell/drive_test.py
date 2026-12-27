@@ -51,7 +51,7 @@ from math import pi
 from scipy.integrate import cumulative_trapezoid
 from shapely.affinity import rotate,translate
 
-from frontage import hub
+from frontage import bend
 D=rev/'Driving';D.mkdir(parents=True,exist_ok=True)
 models=['Cherry','Basil','Pearl','Rosemary','Lychee','Comet','Honey']
 def unit(a):return np.stack([np.cos(a),np.sin(a)],axis=-1)
@@ -111,21 +111,6 @@ def area(j):
 
 from scipy.ndimage import gaussian_filter1d
 from scipy.interpolate import CubicSpline
-center=np.array(hub.coords[0]);R=5.03
-def leg(b,side,off,turn,far):
- delta=np.arcsin((turn+side*off)/(turn+R))
- dot=np.sqrt((turn+R)**2-(side*turn+off)**2)
- circle=center+unit(b)*dot+unit(b+pi/2)*(side*turn+off)
- f=b+side*np.linspace(pi/2,delta,205)
- arc=circle-turn*unit(f)
- spine=center+unit(b)*np.linspace(far,dot,203)[:,None]+off*unit(b+pi/2)
- # Offset the rear axle through the bend, without cutting the divider on exit.
- d=np.linspace(far,dot,203)
- if 0<b<.2:
-  spine+=unit(b+pi/2)*CubicSpline([7,10,13,18,23],[0.,0.,.35,1.58,2.14],bc_type='natural')(d)[:,None]
- if .5<b<.7:
-  spine+=unit(b+pi/2)*(np.maximum(d-11,0)**2*.031)[:,None]
- return np.vstack([spine[:-1],arc]),f[-1]
 def path_sample(path,sigma):
  lengths=np.r_[0.,np.linalg.norm(np.diff(path,axis=0),axis=1).cumsum()]
  ds=np.linspace(0,lengths[-1],int(lengths[-1]/.022))
@@ -135,23 +120,6 @@ def path_sample(path,sigma):
   xy=gaussian_filter1d(padded,sigma/ds[1],axis=0)[170:-170]
  deriv=np.gradient(xy,axis=0)
  return np.column_stack([xy,np.unwrap(np.arctan2(deriv[:,1],deriv[:,0]))])
-def rotary(start,end,extra=0):
- p,a=leg(*start);q,b=leg(*end)
- ang=a+np.linspace(0,(b-a)%(2*pi)+extra*2*pi,1220)
- t=path_sample(np.vstack([p,center+unit(ang[1:-1])*R,q[::-1]]),.47)
- return t
-N=(-1.59,1,1.55,4.4,16.)
-n=(-1.59,-1,-1.55,4.4,16.)
-E=(.043,1,1.58,4.5,23.)
-e=(.043,-1,-1.58,4.5,21.)
-S=(.577,1,1.36,4.3,15.)
-s=(.577,-1,-1.46,4.3,15.)
-ring=[('Cherry',N,e),('Honey',E,s),('Basil',S,n)]
-def gap(t,k,q):
- w=swept(k,t[::4])
- if sh.covers(q,w).all():return sh.distance(q.boundary,w).min()
- g=sh.area(sh.difference(w,q));return -g.max(),t[g.argmax()*4]
-
 FPS=30
 def dist(t):return np.r_[0.,np.cumsum(np.linalg.norm(np.diff(t[:,:2],axis=0),axis=1))]
 def speedpath(t,period,start,stop):
@@ -166,7 +134,7 @@ def speedpath(t,period,start,stop):
  return CubicSpline(length,t)(length[-1]*s/s[-1])
 def stationary(t,d):return np.tile(t,(round(FPS*d),1))
 def bay_path(j):
- cfg=[(3.15,2.59,1,3.48,2.72,1),(3.35,2.67,1,3.1,2.53,1),(4.12,2.58,-1,3.16,2.53,1),
+ cfg=[(3.15,2.59,1,3.48,2.72,1),(3.35,2.67,1,3.1,2.53,1),(3.34,2.64,1,3.16,2.53,1),
  (3.65,4.18,-1,3.75,3.61,1),(3.86,4.16,1,3.6,3.75,-1),(3.26,5.43,-1,3.95,4.78,1)]
  r1,x1,d1,r2,x2,d2=cfg[j]
  incoming=park(j,d1,r1,x1)[::-1]
@@ -186,23 +154,35 @@ def bay_path(j):
  approach=speedpath(incoming,5.1 if fwd else 7.4,0 if fwd else 1.57,1.95)
  leave=speedpath(outgoing,6.65 if fwd else 5.27,1.65,1.77 if fwd else 0)
  return np.vstack([before,approach,stationary(approach[-1],1.22),leave,after])
-def flow():
- tracks=[]
- for idx,(key,a,b) in enumerate(ring):
-  p=rotary(a,b)
-  if idx==0:
-   t=speedpath(p,11.65,0,2.1)
-  if idx==1:
-   # Yield to the car already circulating.
-   approach=speedpath(p[:455],4.5,0,2.25)
-   rest=speedpath(p[454:],13.5,2.3,2.2)
-   t=np.vstack([approach,stationary(approach[-1],.66),rest])
-  if idx==2:
-   t=np.vstack([stationary(p[0],1.55),speedpath(p,12.65,2.2,2.1)])
-  tracks.append((key,t))
- n=max(len(t) for key,t in tracks)
- return {key:np.vstack([t,np.tile(t[-1],(n-len(t),1))])for key,t in tracks}
+def street(points,period,hold=None):
+ # A lower speed through the turn. Pause with the nose behind the yield
+ # marks, then ease into the turn once the cross traffic has cleared.
+ p=np.array(points)
+ curve=CubicSpline(dist(p),p,bc_type='natural')(np.linspace(0,dist(p)[-1],601))
+ path=path_sample(curve,1.10)
+ if hold:
+  d,arrive,leave=hold
+  split=np.searchsorted(dist(path),d)
+  braking=speedpath(path[:split+1],arrive,0,2.)
+  return np.vstack([braking,stationary(braking[-1],leave-arrive),
+                    speedpath(path[split:],period-leave,1.85,0)[1:]])
+ arc=dist(path)
+ speed=np.clip(1/np.sqrt(.039+abs(np.gradient(path[:,2],arc))),2.45,4.65)
+ clock=cumulative_trapezoid(1/speed,arc,initial=0)
+ return CubicSpline(clock,path)(np.linspace(0,clock[-1],round(FPS*period)+1))
 
+def flow():
+ return dict(Honey=street([(5710,15892),(5710,15899),(5710.7,15904.8),(5714,15908.45),
+                           (5721,15909.65),(5731,15910.8),(5739,15911.6)],11),
+             Cherry=street([(5729,15913.8),(5719,15912.7),(5712.25,15911.05),
+                            (5708.25,15907.7),(5707,15902),(5706.9,15893)],11))
+
+def tee_turn():
+ return dict(Basil=street([(5745,15914.98),(5733,15914.25),(5719,15912.7),(5712.25,15911.05),
+                           (5708.25,15907.7),(5707,15902),(5707.1,15894)],14),
+             Honey=street([(5723.66,15928.9),(5721.85,15922.5),(5721.96,15916.6),
+                           (5720.25,15913.56),(5716.4,15912.07),(5711,15910.45),
+                           (5707.55,15905.5),(5707,15899)],14,(9.0,3.8,7.3)))
 
 def meet(link,station,names,stagger=0):
  # Fixed roadside geometry, left traffic. A driver only responds to a
@@ -251,25 +231,30 @@ def turnhead():
  return {'Pearl':speedpath(t,11.,0,0)}
 
 def centre_turns():
- # Waypoints follow the rear axle in the near lane. Interpolate in metres,
- # then integrate the steering inputs in the same test scene as the rotary.
- paths=[
- ('Cherry',10.,[(5831,15899.2),(5838.5,15896.6),(5842.35,15895.1),(5844.3,15892.1),(5844.3,15888.3),(5842.92,15883.85),(5838.2,15880.02),(5831,15875.22)]),
- ('Honey',11.,[(5860.95,15908),(5858.3,15901),(5856.3,15895.6),(5856.9,15891.5),(5860.7,15887.3),(5867.8,15884.1),(5877,15880.6)]),
- ('Basil',11.,[(5873.5,15856.6),(5870.47,15863.7),(5868.1,15868.5),(5867.85,15871.5),(5869,15873.8),(5872.3,15879.3),(5874.85,15881.1),(5879.2,15880.1),(5885.7,15878.)])]
- for name,period,pts in paths:
-  points=np.array(pts)
-  arc=dist(points)
-  curve=CubicSpline(arc,points,bc_type='natural')(np.linspace(0,arc[-1],530))
-  yield {name:speedpath(path_sample(curve,1.12),period,0,0)}
+ # Left into the re-aligned R12, against westbound main street traffic.
+ yield dict(Cherry=street([(5823,15901.7),(5831,15898.9),(5834.75,15897.18),
+                            (5836.1,15894.3),(5837.1,15887.5),(5838.12,15882.9)],8),
+            Basil=street([(5861,15890.65),(5848,15896.2),(5839,15899.84),(5825,15904.6)],8))
+ yield dict(Honey=street([(5827,15900.55),(5857,15888.87),(5861,15887.2),
+                          (5868,15884.25),(5872,15882.5)],11),
+            Cherry=street([(5845,15914),(5844.3,15909.8),(5842.3,15903.7),
+                            (5841.68,15899.7),(5844.1,15896.4),(5851,15893.2),
+                            (5861,15888.9)],11))
+ yield dict(Honey=street([(5860.95,15908),(5858.3,15901),(5856.3,15895.6),
+                          (5856.9,15891.5),(5860.7,15887.3),(5867.8,15884.1),(5873,15882.1)],13,(9.1,3.8,6.2)),
+            Basil=street([(5874,15885.4),(5863,15889.75),(5854,15893.5),
+                         (5845,15897.45),(5829,15903.18)],13))
 
-district='--district' in sys.argv
+neighbours='--neighbours' in sys.argv
+district='--district' in sys.argv and not neighbours
 if district or '--recheck' in sys.argv:
  D=rev/'Streets'/('Pass' if district else 'Parking')
  D.mkdir(parents=True,exist_ok=True)
 def routes():
  if district:
-  return [*centre_turns(),flow(),meet(10,59,['Cherry','Basil']),meet(11,179,['Honey','Lychee'],.9),turnhead()]
+  return [flow(),tee_turn(),*centre_turns()]
+ if neighbours:
+  return [flow(),meet(10,59,['Cherry','Basil']),meet(11,179,['Honey','Lychee'],.9),turnhead()]
  return [flow()]+[{k:bay_path(j)} for j,k in enumerate(models[:6])]
 def control(k,t):
  theta=t[:,2];dtheta=np.diff(theta)
@@ -280,14 +265,14 @@ def control(k,t):
  assert max(abs(steer))<.73,(k,max(abs(steer)))
  return dict(start=t[0].tolist(),cmd=np.stack([ds*FPS,steer],axis=1).tolist())
 def camera(i):
- if district and i<3:
-  return [[[5848,25,15896],[5843,6.5,15891],54],[[5860,25,15899],[5862,6.5,15890],53],[[5879,26,15877],[5871,6,15873],55]][i]
- if district:i-=3
- if i==0:
-  x,z=center
-  return [[x-6,28,z+7],[x+6,5,z+1],48]
  if district:
+  return [[[5713,31,15914],[5715,6,15905],57],[[5715,29,15923],[5721,6,15912],61],
+          [[5836,30,15899],[5840,6,15895],56],[[5854,34,15908],[5847,6,15898],58],
+          [[5859,31,15902],[5856,6,15892],58]][i]
+ if neighbours and i:
   return [None,[[5887,25,15939],[5876,6.3,15946],54],[[5718,24,15977],[5727,5,15968],54],[[5953,26,15844],[5956.8,4,15838],52]][i]
+ if i==0:
+  return [[5713,31,15914],[5715,6,15905],57]
  _,x,z,a,end,edge,h=profiles[i-1]
  u=unit(a);v=unit(a+pi/2)
  def at(d,y,w):
@@ -296,7 +281,7 @@ def camera(i):
  return [at(end+8.2,8.8,[2,-3,3,-4,4,3][i-1]),at(end-.5,.4,0),51]
 def prepare():
  scenes=[dict(actors={k:control(k,t) for k,t in tracks.items()},camera=camera(i)) for i,tracks in enumerate(routes())]
- (D/'inputs.json').write_text(json.dumps(dict(fleet=fleet,scenes=scenes,district=district)))
+ (D/'inputs.json').write_text(json.dumps(dict(fleet=fleet,scenes=scenes,district=district or neighbours)))
 
 
 def edges():
@@ -306,7 +291,7 @@ def edges():
   for _ in range(3):chunk(f)
   for name,size in m['groups']:
    blob=chunk(f);chunk(f);chunk(f)
-   if name.startswith('Trim_') or name=='Rotary':
+   if name.startswith('Trim_') or name=='Planter':
     tri=np.frombuffer(blob,'<f4').reshape(-1,3,3)
     blocks.append(tri[:,:,[0,2]])
  faces=sh.polygons(np.concatenate(blocks))
@@ -320,8 +305,8 @@ def verify():
  assert len(report['traces'])==len(expected)
  for i,(scene,ref) in enumerate(zip(report['traces'],expected)):
   assert set(scene)==set(ref)
-  if district:surface=newroad.intersection(Point(next(iter(ref.values()))[0,:2]).buffer(58))
-  else:surface=area(i-1) if i else newroad.intersection(hub.buffer(36))
+  if district or neighbours:surface=newroad.intersection(Point(next(iter(ref.values()))[0,:2]).buffer(58))
+  else:surface=area(i-1) if i else newroad.intersection(bend.buffer(36))
   spans={}
   for key,data in scene.items():
    trace=np.asarray(data)

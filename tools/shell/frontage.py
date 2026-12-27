@@ -24,12 +24,12 @@ def fair(g):
     return footprint(sh.union_all([Polygon(ring(q.exterior),[ring(r) for r in q.interiors if Polygon(r).area>.52]).buffer(0)
                          for q in sh.get_parts(g) if q.area>.5]))
 
-hub=Point(5708.55,15909.15)
-island_radius=2.27
-outer_radius=8.12
+bend=Point(5711,15908)
+planter=Point(5705.6,15914.6)
+west=(5838.95656,15898.15837)
+tee=(5724.,15911.6)
 turn_centre=Point(5956.8,15839.5)
-branch=LineString([(5708.55,15909.15),(5718.5,15915.63),(5720.55,15917.24),(5722.2,15919.4),(5725.65,15926.1),(5728.84,15931.15)])
-east_axis=LineString([(5708.55,15909.15),(5720.,15909.58),(5726,15911.84),(5731,15912.42)])
+east_axis=LineString([tee,(5731,15912.42)])
 
 def rejoin(line,station,knots):
     # A clamped spline rejoins the untouched road with its original tangent.
@@ -60,29 +60,30 @@ def routes(features):
         line=LineString(axis(np.linspace(0,d[-1],int(d[-1]*3)+1))).simplify(.009)
         # Keep the shop approach. Take the western pair to its own crossing,
         # and terminate the NE lane on the quay instead of a second diagonal.
-        west=(5845.85,15895.3357)
-        if i==11:line=rejoin(line,34.,[west,(5846.78,15902.5),(5846.23,15912.25)])
-        if i==12:line=rejoin(line,17.,[west,(5845.68,15889.9),(5844.6,15884.6)])
+        if i==11:
+            line=rejoin(line,34.,[west,(5841.38,15904.4),(5843.4,15912),(5843.6,15919)])
+            line=sh.reverse(rejoin(sh.reverse(line),25.,[tee,(5723.4,15917.4),
+                (5723.55,15923.6),(5726.3,15931.),(5727.2,15937),(5726.4,15944)]))
+        if i==12:line=rejoin(line,27.,[west,(5837.5,15892.6),(5838.65,15885.5),(5838.57,15881.9),(5836.45,15877.65)])
+        if i==19:line=rejoin(line,10.,[tee,(5717,15910.8),(5712.7,15909.5),(5709.65,15906.35),(5708.6,15902.1)])
         if i==13:
             quay=next(g for p,g in features('道路') if p['kind']=='street')
             meet=line.intersection(quay)
             line=rejoin(line,33.,[meet.coords[0],(5868.72,15865.5)])
         yield i,line
 
-def rotary(lane,outer,features):
+def streets(outer,features):
     links=dict(routes(features))
     # Re-cut the whole fork, including the old R19 diagonal past the two
     # houses. Otherwise its surface fills the space between both mouths.
     # The old paving includes two invented stubs and a duplicate diagonal;
     # keep the surveyed main roads, regenerate the lanes from their axes.
     main=sh.union_all([g.buffer(0) for p,g in features('路面') if p['material'] in ('柏油','石砖')])
-    main=main.difference(sh.box(5670,15890,5726,15927))
+    main=main.difference(sh.box(5670,15890,5728,15927))
     # Leave a continuous footway beside the few older houses set close to the street.
     walls=sh.union_all([g for p,g in features('房子')])
     roads=[g.buffer(3.10,quad_segs=16) for g in links.values()]
-    north=LineString([hub,(5708.55,15905.6)]).buffer(3.1)
-    south=branch.buffer(3.18)
-    east=east_axis.buffer(3.42)
+    east=west_curve(links[19]).buffer(3.42,cap_style=2)
     # Stop the R15 centreline INSIDE its turning head. The old stub protruded
     # into the pedestrian link to R09.
     roads.append(turn_centre.buffer(6.4,64))
@@ -94,13 +95,12 @@ def rotary(lane,outer,features):
     quay=next(g for p,g in features('道路') if p['kind']=='street')
     splice=through.buffer(3.48).union(quay.buffer(4.28,cap_style=2)).intersection(patch)
     main=main.difference(patch).union(splice)
-    ring=hub.buffer(outer_radius,64)
-    full=sh.union_all([main,ring,north,east,south]+roads)
+    full=sh.union_all([main,east]+roads)
     full=full.buffer(.77,quad_segs=12).buffer(-.77,quad_segs=12)
     # Round the inside corners of the two crossings and the quay junction.
     # Local repair avoids widening unrelated curves and parking approaches.
     corners=sh.union_all([Point(x,y).buffer(r) for x,y,r in [
-        (5845.85,15895.34,10),(5856,15891,9),(5865,15871,12),(5872.6,15884,10),(5956.8,15868.5,9)]])
+        (*west,10),(*tee,9),(5856,15891,9),(5865,15871,12),(5872.6,15884,10),(5956.8,15868.5,9)]])
     rounded=full.buffer(1.95,quad_segs=18).buffer(-1.95,quad_segs=18)
     full=full.union(rounded.intersection(corners)).difference(walls.buffer(1.33))
     original=outer
@@ -112,7 +112,7 @@ def rotary(lane,outer,features):
     # Taper just the outside edge beside existing building corners.
     walls=walls.buffer(.28)
     outer=outer.difference(walls.buffer(.49)).buffer(.49)
-    return full.difference(hub.buffer(island_radius,48)),outer
+    return full,outer
 
 def section(axis,d,r):
     p=axis.interpolate(d)
@@ -120,10 +120,13 @@ def section(axis,d,r):
     n=np.array([-v[1],v[0]])*(r/np.linalg.norm(v))
     return LineString([p.coords[0]+n,p.coords[0]-n])
 
+def west_curve(north):
+    return LineString([*sh.reverse(sh.ops.substring(north,0,21)).coords,*east_axis.coords[1:]])
+
 def corridor(features):
     main=next(g for p,g in features('道路') if p['kind']=='rural')
     axis=sh.ops.substring(main,main.project(Point(5728,15912)),main.length)
-    return sh.union_all([hub.buffer(outer_radius,64),east_axis.buffer(3.47),axis.buffer(3.53)])
+    return west_curve(dict(routes(features))[19]).buffer(3.53,cap_style=2).union(axis.buffer(3.53))
 
 def main_surface(features,road):
     return road.intersection(corridor(features))
@@ -133,7 +136,7 @@ def envelope(features):
     def union(names):return sh.union_all([g for p,g in parts if p['material'] in names],grid_size=.002)
     lane=union(('巷子','柏油','石砖'))
     outer=fair(lane.union(union(('人行道石板',))))
-    lane,outer=rotary(lane,outer,features)
+    lane,outer=streets(outer,features)
     outer=fair(outer)
     road=fair(lane)
     walk=footprint(outer.difference(road))
@@ -175,10 +178,18 @@ def residential_survey(raw):
     lines=list(raw('线状物'))
     for j,(p,g) in enumerate(lines):
         if p['kind']=='fence' and g.coords[0]==(5836.3,15892.1):
-            lines[j]=(p,LineString([(5836.3,15892.1),(5839.8,15890.64),(5840.0,15889.94),
-                                  (5839.98,15887.61),(5839.26,15885.61),(5838.18,15884.55),(5833.3,15881.24)]))
+            lines[j]=(p,LineString([(5832.25,15893.6),(5832.1,15890.4),(5832.75,15886.4),(5832.93,15881.44)]))
+        if p['kind']=='fence' and g.coords[0]==(5831.9,15879.9):
+            lines[j]=(p,translate(g,-.36,.84))
+    # Keep both lamp bases and the two old dropped kerbs off the new running surface.
+    returns={(5861.7,15898.5):(5860.72,15893.89),
+             (5839.6,15893.8):(5841.91,15891.65),(5711.4,15895.7):(5712.1,15898.6),
+             (5844.8,15886.1):(5842.27,15886.1),(5722.9,15927.8):(5721.,15928.9),
+             (5834.5,15894.9):(5832.2,15895.7)}
     # Transfer lamp and give-way post from the retired fork to its new kerb.
     for j,(p,g) in enumerate(objects):
+        if (g.x,g.y) in returns and p['kind'] in ('lamp','dropk'):
+            objects[j]=(p,Point(returns[g.x,g.y]))
         if p['kind']=='lamp' and (g.x,g.y)==(5859.6,15878.3):
             objects[j]=(p,Point(5863.4,15877.25))
         if p['kind']=='lamp' and (g.x,g.y)==(5853.2,15903.9):
@@ -211,9 +222,12 @@ def plan(features,doors):
         for v in (-2.20,2.20):
             probe=world(LineString([(depth-.45,v),(end-.45,v)]))
             shoulder.append(Point(probe.coords[0]).distance(probe.intersection(walk))+depth-.45)
-        assert all(depth-.03<t<depth+.55 for t in shoulder),(i,depth,shoulder)
+        # On the outside of a bend the far shoulder can lag the near one.
+        # Carry the shared slab into the walk on both sides without a fold.
+        assert all(depth-.03<t<end-.45 for t in shoulder),(i,depth,shoulder)
+        join=max(shoulder)+.09
         patch=world(Polygon([(shoulder[0],-2.2),(depth,-1.47),(depth,1.47),
-                             (shoulder[1],2.2),(depth+.62,2.2),(depth+.62,-2.2)]))
+                             (shoulder[1],2.2),(join,2.2),(join,-2.2)]))
         walk=walk.union(patch).difference(road)
     tar=main_surface(features,road)
     pieces=[({'material':'柏油'},tar),({'material':'石砖'},road.difference(tar)),({'material':'人行道石板'},walk)]

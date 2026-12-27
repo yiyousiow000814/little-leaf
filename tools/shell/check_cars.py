@@ -17,7 +17,9 @@ def ground(x,z):
 from shapely.geometry import box,shape,Point
 import shapely as sh
 from shapely.affinity import rotate,translate
-buildings=sh.union_all([shape(t['geometry']).buffer(0) for t in json.loads((rev/'new房子.json').read_bytes())])
+from survey import load
+survey=load(Path('tools/world_map/data/world_data.tar.xz'))
+buildings=sh.union_all([shape(t['geometry']).buffer(0) for t in survey['房子.geojson']['features']])
 # The unloading bay is an independent triangulated surface. Measure the
 # wheel contact height against those triangles, not the soil underneath.
 with open("game/shell/island.bin","rb") as fp:

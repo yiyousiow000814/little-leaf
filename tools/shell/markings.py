@@ -35,7 +35,7 @@ def offset(line,s,v=0.):
 
 def approach(line,priority,width,length):
     # Find the give-way edge in each track across the approach. A skew
-    # intersection needs staggered stations, a rotary needs a curved row.
+    # intersection needs staggered stations to follow the kerb.
     def limit(side):
         lo,hi=.25,13.
         for _ in range(17):
@@ -62,26 +62,14 @@ def stripe(line,start,end):
     return sh.LineString(curve).simplify(.003).buffer(.061,cap_style=2,quad_segs=3)
 
 def paints(stations=None):
-    from frontage import hub,east_axis,branch
-    from math import cos,sin,pi
-    x,y=hub.coords[0]
+    from frontage import tee,west_curve
     links={int(i):sh.LineString(pts) for i,pts in json.loads((root/'street_links.json').read_bytes())['axes'].items()}
-    for b in (1.48,3.04,5.52):
-        radius=5.03
-        def arc(u,v):
-            a=b+u/radius
-            return (x+(radius+v)*cos(a),y+(radius+v)*sin(a))
-        shaft=np.linspace(-1.19,.43,22)
-        points=[arc(u,.086) for u in shaft]+[arc(.31,.315),arc(1.09,0),arc(.31,-.315)]
-        points.extend(arc(u,-.086) for u in shaft[::-1])
-        yield sh.Polygon(points).buffer(-.018).buffer(.018,quad_segs=3)
     pts,_=json.loads((root/'centreline.json').read_bytes())
     main=sh.LineString(pts)
     quay=sh.LineString([(5872.6,15884.0),(5857.5,15857.4),(5851.3,15843.9),(5847.3,15830.0),(5841.8,15801.9)])
-    ring=hub.buffer(9.05,96)
+    bend=west_curve(links[19])
     through=main.buffer(4.39,quad_segs=16)
-    arms=[(links[19],ring,3.1,4.8),(east_axis,ring,3.42,6.9),
-          (branch,hub.buffer(9.75,96),3.18,7.9),
+    arms=[(sh.reverse(links[11]),bend.buffer(4.31),3.1,6.3),
           (links[10],through,3.1,5.6),(links[11],through,3.1,5.7),
           (links[12],through,3.1,6.6),(links[13],quay.buffer(5.13),3.1,5.6),
           (sh.reverse(links[10]),through,3.1,6.6),(quay,through,4.28,6.1)]
@@ -101,7 +89,7 @@ def paints(stations=None):
                     yield stripe(axis,mid-1.17,mid+1.17)
             cursor=max(cursor,b)
     avoid=[]
-    for lane,_,_,_ in arms[3:]:
+    for lane,_,_,_ in arms[1:]:
         d=main.project(sh.Point(lane.coords[0]))
         if lane is not links[13]:avoid.append((d-4.5,d+4.5))
     for a,b,_,_ in crossings:
@@ -109,7 +97,8 @@ def paints(stations=None):
         if main.distance(q)<1.:
             d=main.project(q)
             avoid.append((d-2.25,d+2.25))
-    yield from dashed(main,30.,main.length-9.,avoid)
+    yield from dashed(bend,1.4,bend.project(sh.Point(tee))-4.5,[])
+    yield from dashed(main,main.project(sh.Point(tee))+4.5,main.length-9.,avoid)
     t=quay.project(sh.Point(links[13].coords[0]))
     yield from dashed(quay,t+4.7,quay.length-11.,[])
 def marks(stations=None):

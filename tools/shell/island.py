@@ -923,7 +923,7 @@ for i,x,y,a,end in probes:
   amount*=ease((clearance-.26)/1.1)
  surface[sample]+=amount*(target-surface[sample])
  profiles.append([i,x,y,a,end,edge,h])
-(dest/'street_links.json').write_text(json.dumps(dict(retired=retired,profiles=profiles,axes={i:list(q.coords) for i,q in routes(features)}),indent=1))
+(dest/'street_links.json').write_text(json.dumps(dict(retired=retired,profiles=profiles,axes={i:list(q.coords) for i,q in routes(features)}),indent=1),encoding="utf-8",newline="\n")
 # Level the local tyre contact patches before meshing the kerbs. The 6 m source stays intact.
 from shapely.ops import nearest_points
 sandlots=sh.union_all([g.buffer(0) for p,g in features('地块') if p['kind']=='sandlot'])
@@ -1031,28 +1031,29 @@ for j,(p,g) in enumerate(features('线状物')):
     for sg in [.29,.679]:f.b(0,0,sg,L/n+.018,.106,.123,tan,True)
     f.b(-L/n*.48,0,.427,.126,.132,1.1,'a4754d',True)
     f.b(-L/n*.48,0,.979,.163,.163,.085,cream)
-from frontage import hub
+from frontage import bend,planter
 from kerbs import construct
-# A single continuous crossfall through the rotary. Match the existing
+# A single continuous crossfall through the western bend. Match the existing
 # contours outside it, and keep the two house foundations undisturbed.
-sample=local(hub,16)
-u,v=xx[sample]-hub.x,zz[sample]-hub.y
+sample=local(bend,16)
+u,v=xx[sample]-bend.x,zz[sample]-bend.y
 distance=np.hypot(u,v)
-rise=(ground(hub.x,hub.y+7)-ground(hub.x,hub.y-7))/14.
-tilt=(ground(hub.x+7,hub.y)-ground(hub.x-7,hub.y))/14.
-grade_mix=ease((11.2-distance)/4.1)*ease((sh.distance(sh.points(xx[sample],zz[sample]),plots)-.3)/1.7)
-target=ground(hub.x,hub.y)+v*np.clip(rise,-.072,.072)+u*np.clip(tilt,-.042,.042)
+rise=(ground(bend.x,bend.y+7)-ground(bend.x,bend.y-7))/14.
+tilt=(ground(bend.x+7,bend.y)-ground(bend.x-7,bend.y))/14.
+protected=plots.union(gate)
+grade_mix=ease((11.2-distance)/4.1)*ease((sh.distance(sh.points(xx[sample],zz[sample]),protected)-.3)/1.7)
+target=ground(bend.x,bend.y)+v*np.clip(rise,-.072,.072)+u*np.clip(tilt,-.042,.042)
 surface[sample]+=grade_mix*(target-surface[sample])
 
 lift=construct(Frame,ground,paving,features,collision,gate.buffer(-.51),entries,crosscuts,carriage,footway)
 # Low coral-stone planting ring. Keep the outer paving exposed beside the kerb.
 def garden():
- x,y=hub.coords[0]
- f=Frame(key='Rotary')
+ x,y=planter.coords[0]
+ f=Frame(key='Planter')
  rr=random.Random(12101)
  def pt(a,r,z):
   u,v=x+cos(a)*r,y+sin(a)*r
-  return u,v,ground(u,v)+.16+z
+  return u,v,ground(u,v)+.025+z
  for j in range(32):
   a=j*tau/32;b=a+tau/32
   f.tri(pt(0,0,.25),pt(a,1.80,.116),pt(b,1.80,.116),'826544')
@@ -1147,8 +1148,8 @@ for j,(p,g) in enumerate(features('小物件')):
    def spiral(t):return (-.051+cos(t*.297)*.004*t,.1,2.169+sin(t*.297)*.004*t)
    f.rod(spiral(j1),spiral(j1+1),.009,cream)
  elif k in ['lamp','lantern','psign','yield','arrow','sign']:
-  # Clear the grocery's 2.6 m deep eave trim. Preserve the survey pole position.
-  under_eave=(k=='lamp' and hypot(x-5862.128,y-15898.316)<.08)
+  # Clear the grocery's 2.6 m deep eave trim. Keep the corner lamp below the canopy.
+  under_eave=(k=='lamp' and hypot(x-5860.72,y-15893.89)<.08)
   z,r=(2.104,.177) if under_eave else (3.01,.235)
   f.rod((0,0,-.13),(0,0,z-.13),.099,pine,.065,7,True)
   lamp(f,0,0,z,r)
@@ -1229,7 +1230,7 @@ for i in range(1970):
  elif i%4==1:green(f,U(.8,1.46))
  else:bushes(f,U(.89,1.84))
 # Add garden masses where the survey reserves sand plots, away from access.
-garden_exclusion=carriage.union(footway).buffer(.82)
+garden_exclusion=carriage.union(footway).buffer(.82).union(planter.buffer(3.2))
 sh.prepare(garden_exclusion)
 for p,g in features('地块'):
  if p['kind'] not in ('sandlot','park'):continue
@@ -1333,7 +1334,7 @@ def write(path):
    emit(fp,np.repeat(np.column_stack([color,np.full(len(color),255,dtype='u1')]).astype('<f4')/255.,3,axis=0).tobytes())
    total+=len(verts)
  print('triangles',total,'collision',len(collision),'groups',len(meta['groups']),'props',sum(counts.values()))
- (dest/'island.json').write_text(json.dumps(meta,ensure_ascii=False,indent=1))
+ (dest/'island.json').write_text(json.dumps(meta,ensure_ascii=False,indent=1),encoding="utf-8",newline="\n")
 scratch=dest/'island.tmp'
 write(scratch)
 scratch.replace(dest/'island.bin')

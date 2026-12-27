@@ -58,6 +58,7 @@ def check_spar():
 
 def check_throats():
     faces = np.concatenate([v for _, v in geometry("island", 3, "Walk_")])[:, :, [0, 2]]
+    lanes = np.concatenate([v for _, v in geometry("island", 3, "Lane_")])[:, :, [0, 2]]
     profiles = json.loads((ROOT / "street_links.json").read_bytes())["profiles"]
     from fleet_specs import specs
     meta=json.loads((ROOT / "island.json").read_bytes())
@@ -80,7 +81,13 @@ def check_throats():
             return section.bounds[0]
         left,right=start(-2.2),start(2.2)
         assert front<=min(left,right)+.01
-        missing = sh.box(front+.003,-1.45,end-.46,1.45).difference(local).area
+        # At a skew driveway the street can enter the check rectangle on
+        # one side first. Check to the rendered curved edge on every section.
+        nearby=lanes[np.linalg.norm(lanes[:,0]-(x,z),axis=1)<9.]
+        street=transform(sh.union_all(sh.polygons(nearby)))
+        sweep=sh.box(front+.003,-1.45,end-.46,1.45)
+        assert sh.box(front+.003,-1.45,front+1.5,1.45).disjoint(street)
+        missing = sweep.difference(street).difference(local).area
         assert missing < .0001,(i,missing)
         bricks=np.concatenate([v for key,v in geometry("island",3,"Setts"+str(i))])
         apron=transform(sh.convex_hull(sh.multipoints(bricks[:,:,[0,2]].reshape(-1,2))))

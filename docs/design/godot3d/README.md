@@ -1,8 +1,8 @@
 # Little Leaf · Godot 3D 制作进度
 
-[游戏草稿 #765](https://github.com/yiyousiow000814/little-leaf/pull/765)　·　[地图与设定 #740](https://github.com/yiyousiow000814/little-leaf/pull/740)　·　[贝壳岛地图差异与路口讨论](shell/README.md)
+[游戏草稿 #765](https://github.com/yiyousiow000814/little-leaf/pull/765)　·　[地图与设定 #740](https://github.com/yiyousiow000814/little-leaf/pull/740)　·　[贝壳岛路口实测与同步数据](shell/README.md)
 
-给地图维护者：请从 #765 的最新提交看这里。地图原稿由 #740 维护，游戏场景在本分支迭代。两边需要逐项对照，合并本 PR 会把游戏改动写入地图分支，现阶段请保持草稿。两处路口仍待确定，暂缓回写。
+给地图维护者：请从 #765 的最新提交看这里。地图原稿由 #740 维护，游戏场景在本分支迭代。两边需要逐项对照，合并本 PR 会把游戏改动写入地图分支，现阶段请保持草稿。两处路口已在游戏中改线，给 Claude 的坐标、同机位对照与实测见上方同步数据。
 
 ## 世界地形
 
@@ -26,11 +26,11 @@
 
 ## 贝壳岛
 
-![主街](junction.jpg)
+![主街](shell/centre.jpg)
 
 [岛屿场景](../../../game/shell/island.tscn) · [道路与标线](shell/README.md) · [建筑设计数据](../../../tools/shell/plans) · [试车场景](../../../game/shell/traffic_test.tscn)
 
-按 #740 的 acaedd35 所含地图重新生成，岛内 76 处建筑完成进出探测。精修范围包括三间店和三户住宅样板，其余建筑的通过测试仅指入口通行。西口及中央路口方案仍需确认。
+按 #740 的 acaedd35 所含地图重新生成，岛内 76 处建筑完成进出探测。精修范围包括三间店和三户住宅样板，其余建筑的通过测试仅指入口通行。西口已改为顺弯接丁字口，中央两组路口的中心间距调整为 18.49 米。
 
 ## 咖啡馆营业
 

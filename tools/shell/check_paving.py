@@ -1,6 +1,6 @@
 """Check the rendered map against the surveyed street polygons and their markings."""
-from drive_test import chunk, newroad, newwalk, parts, np, sh, root, features
-from frontage import turn_centre, branch, section
+from drive_test import chunk, newroad, newwalk, parts, np, sh, root, features, m
+from frontage import turn_centre, routes, section, planter
 from markings import marks
 
 with (root/'streets.bin').open('rb') as f:
@@ -14,7 +14,7 @@ for j,g in enumerate([newroad,newwalk,parts[0][1]]):
     print(j,int(inside.sum()),int(bad.sum()))
     assert not bad.any(), (j,'missing paving')
 paint=[b for _,bars in marks() for b in bars]
-assert len(paint)>140
+assert len(paint)==149
 tree=sh.STRtree(paint)
 i,j=tree.query(paint,predicate='intersects')
 assert not (i!=j).any(), [(paint[a].centroid,paint[b].centroid) for a,b in zip(i,j) if a<b]
@@ -22,8 +22,25 @@ for b in paint:
     assert newroad.contains(b) and newroad.boundary.distance(b)>.18,b.centroid
 print('Paint pieces, min kerb margin',len(paint),min(newroad.boundary.distance(b) for b in paint))
 assert newroad.contains(turn_centre.buffer(6.3))
-assert newroad.intersection(section(branch,13.,4.)).length>5.6
+assert newroad.intersection(section(sh.reverse(dict(routes(features))[11]),13.,4.)).length>5.6
 walls=sh.union_all([q for _,q in features('房子')])
 assert newroad.disjoint(walls) and newwalk.disjoint(walls)
 paths=[g for p,g in parts if p['material']=='步道红砖' and g.distance(turn_centre)<10]
 assert any(g.distance(newwalk)<.05 and g.length>24 for g in paths)
+assert planter.distance(newwalk.union(newroad))>2.05
+
+# Require continuous walking strips round both junctions with the fences
+# and posts included. The inner and outer edges must not pinch into islands.
+blocks=sh.union_all([g.buffer(.08) for p,g in features('线状物') if p['kind']=='fence']+
+    [sh.Point(x,z).buffer(.12) for k,x,z,*_ in m['positions'] if k in ('lamp','lantern','yield','psign')])
+from shapely.affinity import rotate,translate
+storefront=translate(rotate(sh.box(-4.7,-.07,4.7,1.56),2.73530902493,(0,0),use_radians=True),5866.2,15893.65)
+strip=newwalk.union(storefront.difference(newroad)).difference(blocks).buffer(-.5)
+for x,y,parts_required in [(5716,15910,3),(5847,15896,5)]:
+    bounds=sh.box(x-23,y-15,x+23,y+15)
+    strips=[q for q in sh.get_parts(strip.intersection(bounds)) if q.area>1.2]
+    print('Continuous one metre footways',x,len(strips))
+    assert len(strips)==parts_required
+    for q in strips:
+        ends=sh.get_parts(q.intersection(bounds.boundary))
+        assert sum(s.length>.06 for s in ends)>=2
