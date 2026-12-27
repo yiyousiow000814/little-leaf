@@ -761,11 +761,66 @@ const Paint = (() => {
     box.forEach((B, i) => { const R = Math.min(...[1]); for (const [p, q] of B.lines) { const L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(2, Math.ceil(L / .3)); let st = null; for (let j = 0; j <= n; j++) { const x = p[0] + (q[0] - p[0]) * j / n, y = p[1] + (q[1] - p[1]) * j / n; let me = 0, ot = -1; for (const f of F) if (inp(f.poly, x, y)) { const h = hgt(f, x, y); if (f.i === i) me = Math.max(me, h); else ot = Math.max(ot, h); } const v = me >= ot - .03; if (v && !st) st = [x, y]; if (st && (!v || j === n)) { ridge.push([st, [x, y], B.p.col]); st = null; } } } });
     return b._r = { out, ridge, set: new Set(P), P, box };
   }
+  // ---- what a pitched roof is covered with, seen from near: straw, snow, turf or mossy shingles
+  const SNOWC = new Set(['#f7f9fa', '#dfe8ee', '#ecdfd6', '#f1f5f7', '#e6edf1', '#eef3f6', '#f7fafc']), TURFC = new Set(['#8fa35f', '#9aad66', '#869a58']), MOSSC = new Set(['#7f8f4f']);
+  const cover = (roof, col) => roof === 'thatch' ? 'straw' : SNOWC.has(col) ? 'snow' : TURFC.has(col) ? 'turf' : MOSSC.has(col) ? 'moss' : null;
+  function skin(kind, S, nx, ny, id, col) {           // S = polygons of one slope, n = the way down
+    const ux = -ny, uy = nx; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const s of S) for (const p of s) { const u = p[0] * ux + p[1] * uy, v = p[0] * nx + p[1] * ny; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+    if (!(u1 > u0)) return; const W = u1 - u0, H = v1 - v0, X = (u, v) => tx((u0 + u) * ux + (v0 + v) * nx), Y = (u, v) => ty((u0 + u) * uy + (v0 + v) * ny), R = (a, z) => Ground.hash(id * 3 + (nx > .1 ? 1 : 0) + (ny > .1 ? 2 : 0), a, z);
+    g.save(); g.beginPath(); for (const s of S) { s.forEach((p, i) => i ? g.lineTo(tx(p[0]), ty(p[1])) : g.moveTo(tx(p[0]), ty(p[1]))); g.closePath(); } g.clip();
+    const blob = (u, v, r, f) => { g.fillStyle = f; g.beginPath(); g.arc(X(u, v), Y(u, v), r * k, 0, 7); g.fill(); };
+    if (kind === 'straw') {
+      const step = .95, n = Math.ceil(H / step), wave = (u, j) => .04 * Math.sin(u * 1.7 + j * 2.1) + .03 * Math.sin(u * 5.3 + j);
+      g.fillStyle = 'rgba(255,238,196,.10)'; g.fillRect(0, 0, 1e5, 1e5); for (let i = 0; i < W * H / 9; i++) { const u = R(i, 1) * W, v = R(i, 2) * H; g.fillStyle = R(i, 3) > .5 ? 'rgba(255,232,170,.13)' : 'rgba(84,60,28,.08)'; g.beginPath(); quadL([[u - .9, v - .7], [u + .8, v - .8], [u + .9, v + .8], [u - .8, v + .7]]); g.fill(); }
+      if (k > 5) { g.beginPath(); const m = k > 9 ? .13 : .26; for (let j = 0; j < n; j++) for (let u = (j % 2) * m / 2; u < W; u += m) { const h = R((u * 100 | 0) + j * 97, 4), a = H - j * step - h * .25, d = .3 + .62 * h; g.moveTo(X(u, a), Y(u, a)); g.lineTo(X(u + .1 * (h - .5), a - d), Y(u + .1 * (h - .5), a - d)); } stroke('rgba(104,74,30,.26)', Math.max(.4, k * .03), null, 'butt'); }
+      for (let j = 1; j < n; j++) { const pts = []; for (let u = 0; u <= W + .3; u += .6) pts.push([u, H - j * step + wave(u, j)]); g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(X(...p), Y(...p)) : g.moveTo(X(...p), Y(...p))); stroke('rgba(92,64,26,.20)', Math.max(.5, k * .13), null, 'butt'); }
+      g.beginPath(); g.moveTo(X(0, H - .12), Y(0, H - .12)); g.lineTo(X(W, H - .12), Y(W, H - .12)); stroke('rgba(255,236,180,.35)', k * .16, null, 'butt');
+    } else if (kind === 'snow') {
+      for (let i = 0; i < 1 + W * H / 16; i++) { const u = R(i, 1) * W, v = R(i, 2) * H, l = 1.4 + 2 * R(i, 3); g.beginPath(); g.moveTo(X(u - l, v), Y(u - l, v)); g.quadraticCurveTo(X(u, v - .3), Y(u, v - .3), X(u + l, v + .1), Y(u + l, v + .1)); stroke(i % 3 ? 'rgba(255,255,255,.38)' : 'rgba(150,176,200,.14)', k * (.3 + .4 * R(i, 4))); }
+      if (k > 4) { g.beginPath(); for (let i = 0; i < W * H / 11; i++) { const u = R(i, 5) * W, v = R(i, 6) * H, l = .5 + 1.4 * R(i, 7); g.moveTo(X(u, v), Y(u, v)); g.quadraticCurveTo(X(u + l / 2, v + .22), Y(u + l / 2, v + .22), X(u + l, v), Y(u + l, v)); } stroke('rgba(136,164,190,.38)', Math.max(.5, k * .06)); }
+      g.beginPath(); for (let u = 0; u <= W + .5; u += .5) { const v = H - .34 + .1 * Math.sin(u * 1.9 + id); u ? g.lineTo(X(u, v), Y(u, v)) : g.moveTo(X(u, v), Y(u, v)); } stroke('rgba(140,166,190,.55)', Math.max(.6, k * .1)); g.beginPath(); g.moveTo(X(0, H - .1), Y(0, H - .1)); g.lineTo(X(W, H - .1), Y(W, H - .1)); stroke('#ffffff', k * .3, null, 'butt');
+    } else if (kind === 'turf') {
+      for (let i = 0; i < W * H / 1.6; i++) blob(R(i, 1) * W, R(i, 2) * H, .3 + .5 * R(i, 3), ['rgba(118,146,74,.5)', 'rgba(170,190,112,.45)', 'rgba(98,126,66,.4)'][i % 3]);
+      if (k > 5) { g.beginPath(); for (let i = 0; i < W * H * 1.3; i++) { const u = R(i, 4) * W, v = R(i, 5) * H; for (const e of [-.14, 0, .14]) { g.moveTo(X(u, v), Y(u, v)); g.lineTo(X(u + e, v - .28), Y(u + e, v - .28)); } } stroke('rgba(74,100,46,.55)', Math.max(.4, k * .04)); for (let i = 0; i < W * H / 7; i++) blob(R(i, 6) * W, R(i, 7) * H, .09, ['#fff6d8', '#f0c64a', '#e59ab0'][i % 3]); }
+      g.beginPath(); g.moveTo(X(0, H - .1), Y(0, H - .1)); g.lineTo(X(W, H - .1), Y(W, H - .1)); stroke('#8a6f4a', k * .2, null, 'butt');
+    } else for (let i = 0; i < W * H / 1.2; i++) { const v = H * (1 - R(i, 2) * R(i, 8)); blob(R(i, 1) * W, v, .2 + .42 * R(i, 3), ['rgba(104,132,62,.55)', 'rgba(150,170,88,.5)', 'rgba(92,86,52,.3)', 'rgba(126,152,74,.5)'][i % 4]); }
+    g.restore();
+    function quadL(q) { q.forEach((p, i) => i ? g.lineTo(X(...p), Y(...p)) : g.moveTo(X(...p), Y(...p))); g.closePath(); }
+  }
+  // ---- flat tops of the newest city: the colour says what lies on it
+  const TOPS = { '#e9ecee': 'panel', '#b9c2c9': 'alu', '#7f8a94': 'stone', '#bfe0ea': 'glass', '#8fb07a': 'green' };
+  function cityTop(p, b, what, st) {                  // a house of several parts is drawn in layers, so that its parts share one rim
+    if (st === undefined) { const A = b.parts.filter(q => q.roof === 'flat' && q.col === p.col); if (A[0] === p) for (let s = 0; s < 4; s++) for (const q of A) cityTop(q, b, what, s); return; }
+    const cs = Math.cos(p.a), sn = Math.sin(p.a), W = p.w / 2, D = p.d / 2, M = (u, v) => [p.x + u * cs - v * sn, p.y + u * sn + v * cs], Q = (u0, v0, u1, v1) => [M(u0, v0), M(u1, v0), M(u1, v1), M(u0, v1)], R = (a, z) => Ground.hash(b.id, a, z);
+    const fill = (q, f, x, y) => { g.fillStyle = f; g.beginPath(); quad(q, x, y); g.fill(); }, seg = (a, z) => { g.moveTo(tx(a[0]), ty(a[1])); g.lineTo(tx(z[0]), ty(z[1])); };
+    // a rim of glass wall seen from straight above, then the parapet
+    if (st === 0) { g.beginPath(); quad(Q(-W, -D, W, D)); stroke('#54707e', 2 * (k > 2.2 ? Math.max(.6, Math.min(1.4, k * .1)) : .6)); return; }
+    if (st === 1) { fill(Q(-W, -D, W, D), '#8fc4d8'); const gr = g.createLinearGradient(tx(M(-W, -D)[0]), ty(M(-W, -D)[1]), tx(M(W, D)[0]), ty(M(W, D)[1])); gr.addColorStop(0, 'rgba(255,255,255,.75)'); gr.addColorStop(.35, 'rgba(255,255,255,.1)'); gr.addColorStop(.6, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(40,80,110,.25)'); fill(Q(-W, -D, W, D), gr); return; }
+    const e = .42, w = W - e, d = D - e; if (st === 2) { fill(Q(-w, -d, w, d), what === 'stone' ? '#e3e6e8' : '#f8faf9'); return; } const a = w - .34, c = d - .34, cell = (n, L) => Math.max(1, Math.round(L / n));
+    if (what === 'panel') { fill(Q(-a, -c, a, c), '#dfe4e6'); g.beginPath(); for (let i = 1, n = cell(2.4, 2 * a); i < n; i++) seg(M(-a + 2 * a * i / n, -c), M(-a + 2 * a * i / n, c)); for (let i = 1, n = cell(2.4, 2 * c); i < n; i++) seg(M(-a, -c + 2 * c * i / n), M(a, -c + 2 * c * i / n)); stroke('rgba(150,164,172,.7)', Math.max(.4, k * .06), null, 'butt'); }
+    if (what === 'alu') { fill(Q(-a, -c, a, c), '#b9c2c9'); g.beginPath(); const lo = a > c, L = lo ? c : a; for (let v = -L + .7; v < L; v += .7) lo ? seg(M(-a, v), M(a, v)) : seg(M(v, -c), M(v, c)); stroke('rgba(110,124,134,.45)', Math.max(.4, k * .07), null, 'butt'); fill(lo ? Q(-a, -c, a, -c * .55) : Q(-a, -c, -a * .55, c), 'rgba(255,255,255,.22)'); }
+    if (what === 'stone') {
+      fill(Q(-a, -c, a, c), '#8a949d'); if (k > 3) { g.beginPath(); for (let v = -c + 1.2; v < c; v += 1.2) seg(M(-a, v), M(a, v)); for (let u = -a + 1.2; u < a; u += 1.2) seg(M(u, -c), M(u, c)); stroke('rgba(60,70,80,.28)', Math.max(.4, k * .04), null, 'butt'); }
+      const s = R(1, 9) > .5 ? 1 : -1, u0 = Math.min(s * a * .94, s * a * .3), u1 = Math.max(s * a * .94, s * a * .3), T = [u0, -c * .92, u1, c * .3]; const own = !b.gear && b.parts.length < 2; if (k > 2 && own) fill(Q(...T), '#a98a68'); if (k > 4 && own) { g.beginPath(); for (let v = T[1] + .3; v < T[3]; v += .3) seg(M(u0, v), M(u1, v)); stroke('rgba(90,60,34,.35)', k * .04, null, 'butt'); }
+      if (b.parts.length < 2) { g.beginPath(); quad(Q(-a + .2, -c + .2, a - .2, c - .2)); } else g.beginPath(); stroke(['#ffd98a', '#9fe3ee', '#f3a7c6'][b.id % 3], Math.max(.7, k * .12));
+    }
+    if (what === 'glass') {
+      fill(Q(-a, -c, a, c), '#9fd0e2'); const n = cell(1.7, 2 * a), m = cell(1.7, 2 * c); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const h = R(i * 31 + j, 5); if (h < .55) fill(Q(-a + 2 * a * i / n, -c + 2 * c * j / m, -a + 2 * a * (i + 1) / n, -c + 2 * c * (j + 1) / m), h < .2 ? 'rgba(255,255,255,.5)' : h < .4 ? 'rgba(60,120,150,.22)' : 'rgba(255,236,190,.35)'); }
+      g.beginPath(); for (let i = 1; i < n; i++) seg(M(-a + 2 * a * i / n, -c), M(-a + 2 * a * i / n, c)); for (let j = 1; j < m; j++) seg(M(-a, -c + 2 * c * j / m), M(a, -c + 2 * c * j / m)); stroke('rgba(255,255,255,.85)', Math.max(.5, k * .09), null, 'butt'); g.beginPath(); seg(M(-a, 0), M(a, 0)); stroke('#f7fbfc', Math.max(.8, k * .22), null, 'butt');
+      const z = .6 * Math.min(a, c), q = Q(-a + .5, c - .5 - z, -a + .5 + z, c - .5); fill(q, 'rgba(40,50,64,.3)', .3, .45); fill(q, '#eef1f2');
+    }
+    if (what === 'green') {
+      fill(Q(-a, -c, a, c), '#d8cfb8'); const b0 = Q(-a + .5, -c + .5, a - .5, c - .5); fill(b0, '#93b478'); g.save(); g.beginPath(); quad(b0); g.clip(); for (let i = 0; i < a * c * 1.5; i++) { const q = M((R(i, 1) * 2 - 1) * a, (R(i, 2) * 2 - 1) * c); g.fillStyle = ['rgba(122,158,92,.6)', 'rgba(176,196,120,.55)', 'rgba(196,140,120,.35)'][i % 3]; g.beginPath(); g.arc(tx(q[0]), ty(q[1]), k * (.35 + .5 * R(i, 3)), 0, 7); g.fill(); }
+      const v = (R(1, 4) - .5) * c * .6; fill(Q(-a, v - .5, a, v + .5), '#d8cfb8'); fill(Q(-.5, -c, .5, c), '#d8cfb8'); g.restore();
+      for (let i = 0; i < 3 + a * c / 26; i++) { const u = (R(i, 6) * 2 - 1) * (a - 1.5), y = (R(i, 7) * 2 - 1) * (c - 1.5); if (Math.abs(u) < 1.2 || Math.abs(y - v) < 1.2) continue; const q = M(u, y), r = .55 + .5 * R(i, 8); g.fillStyle = 'rgba(40,48,40,.3)'; g.beginPath(); g.arc(tx(q[0] + .25), ty(q[1] + .35), r * k, 0, 7); g.fill(); g.fillStyle = ['#5f9350', '#74a45c', '#4f8560'][i % 3]; g.beginPath(); g.arc(tx(q[0]), ty(q[1]), r * k, 0, 7); g.fill(); }
+    }
+  }
   function joinedRoof(b, J) {
     const edge = k > 2.2 ? Math.max(.6, Math.min(1.6, k * .12)) : .6; for (const p of J.P) { g.beginPath(); quad(corner(p)); stroke('#5d4a3c', edge * 2); }
     for (const f of J.out) { const c = hex(f.col, lit(f.n[0], f.n[1])); g.fillStyle = c; g.beginPath(); for (const s of f.S) { s.forEach((p, i) => i ? g.lineTo(tx(p[0]), ty(p[1])) : g.moveTo(tx(p[0]), ty(p[1]))); g.closePath(); } g.fill(); stroke(c, .5); }
-    if (k > 2.6) { const step = k > 5 ? 1 : 2; for (const th of [false, true]) { g.beginPath(); for (const f of J.out) if (f.th === th) for (const r of f.rows) if (r[4] % step === 0) { g.moveTo(tx(r[0]), ty(r[1])); g.lineTo(tx(r[2]), ty(r[3])); } stroke(th ? 'rgba(110,75,30,.35)' : 'rgba(70,40,30,.24)', Math.max(.5, k * .07), null, 'butt'); }
-      if (k > 7) { g.beginPath(); for (const f of J.out) for (const r of f.rows) { const L = Math.hypot(r[2] - r[0], r[3] - r[1]), s0 = (r[0] - f.o[0]) * f.t[0] + (r[1] - f.o[1]) * f.t[1], off = (r[4] % 2) * .3; for (let q = Math.ceil((s0 - off) / .6) * .6 + off; q < s0 + L; q += .6) { const x = r[0] + f.t[0] * (q - s0), y = r[1] + f.t[1] * (q - s0); g.moveTo(tx(x), ty(y)); g.lineTo(tx(x + f.n[0] * .55), ty(y + f.n[1] * .55)); } } stroke('rgba(70,40,30,.24)', k * .045, null, 'butt'); } }
+    for (const f of J.out) { f.cv = cover(f.th ? 'thatch' : '', f.col); if (f.cv && k > 2.6) skin(f.cv, f.S, f.n[0], f.n[1], b.id, f.col); }
+    if (k > 2.6) { const step = k > 5 ? 1 : 2; for (const th of [false, true]) { g.beginPath(); for (const f of J.out) if (f.th === th && !(k > 2.6 && f.cv && f.cv !== 'moss')) for (const r of f.rows) if (r[4] % step === 0) { g.moveTo(tx(r[0]), ty(r[1])); g.lineTo(tx(r[2]), ty(r[3])); } stroke(th ? 'rgba(110,75,30,.35)' : 'rgba(70,40,30,.24)', Math.max(.5, k * .07), null, 'butt'); }
+      if (k > 7) { g.beginPath(); for (const f of J.out) if (!f.cv || f.cv === 'moss') for (const r of f.rows) { const L = Math.hypot(r[2] - r[0], r[3] - r[1]), s0 = (r[0] - f.o[0]) * f.t[0] + (r[1] - f.o[1]) * f.t[1], off = (r[4] % 2) * .3; for (let q = Math.ceil((s0 - off) / .6) * .6 + off; q < s0 + L; q += .6) { const x = r[0] + f.t[0] * (q - s0), y = r[1] + f.t[1] * (q - s0); g.moveTo(tx(x), ty(y)); g.lineTo(tx(x + f.n[0] * .55), ty(y + f.n[1] * .55)); } } stroke('rgba(70,40,30,.24)', k * .045, null, 'butt'); } }
     for (const [p, q, col] of J.ridge) { g.beginPath(); g.moveTo(tx(p[0]), ty(p[1])); g.lineTo(tx(q[0]), ty(q[1])); stroke(hex(col, 1.18), Math.max(.6, k * .16)); }
   }
   // two lines that meet below the ground have no portal there: the end of one tunnel lies inside the tunnel of the other line
@@ -805,10 +860,11 @@ const Paint = (() => {
         if (hh(3, s + 21) < .3) { const u0 = -L + 2 * L * (.1 + .5 * hh(4, s)), u1 = u0 + 2 * L * (.2 + .15 * hh(5, s)); g.fillStyle = 'rgba(222,196,128,.55)'; g.beginPath(); quad(q4([u0, s * W * .08], [u1, s * W * .08], [u1, s * W], [u0, s * W])); g.fill(); } }      // a stretch thatched anew
       g.beginPath(); quad(c); stroke('#5d4a2c', edge); const a = P(-L, 0), z = P(L, 0); g.beginPath(); g.moveTo(tx(a[0]), ty(a[1])); g.lineTo(tx(z[0]), ty(z[1])); stroke('#6b5226', Math.max(1, k * .8), null, 'butt'); if (k > 2.4) { g.beginPath(); for (let u = -L + 1; u < L; u += 2.4) { const m = P(u, -.95), o = P(u, .95); g.moveTo(tx(m[0]), ty(m[1])); g.lineTo(tx(o[0]), ty(o[1])); } stroke('#3f3018', k * .16); } return;
     }
+    if (p.roof === 'flat' && k > .8 && TOPS[col] && (b.kind === 'tower_b' || b.kind === 'shop_b' || b.kind === 'house')) { cityTop(p, b, TOPS[col]); return; }
     if (p.roof === 'flat') {
       g.fillStyle = col; g.beginPath(); quad(c); g.fill(); stroke(line, edge);
       if (k > 1.6) { const q = corner({ ...p, w: p.w - 1.1, d: p.d - 1.1 }); g.fillStyle = hex(col, .92); g.beginPath(); quad(q); g.fill(); g.beginPath(); quad(q); stroke(hex(col, .72), Math.max(.5, k * .12)); }
-      if (k > 3 && i === 0 && (!b.gear || b.kind === 'ware')) { const h = Ground.hash(b.id, 1, 1), px = (Ground.hash(b.id, 3, 1) > .5 ? 1 : -1) * p.w * (.26 + .06 * h), py = (Ground.hash(b.id, 2, 1) > .5 ? 1 : -1) * p.d * (.24 + .06 * h); const t = (w, d, u, v, f) => { g.fillStyle = f; g.beginPath(); quad(corner({ x: p.x + u * cs - v * sn, y: p.y + u * sn + v * cs, w, d, a: p.a })); g.fill(); }; if (b.kind === 'ware') { for (let j = -1; j < 2; j++) t(p.w * .2, p.d * .3, j * p.w * .28, 0, '#c3d6dc'); } else { t(2.6, 2.2, px + .25, py + .3, 'rgba(60,45,30,.25)'); t(2.6, 2.2, px, py, hex(col, 1.08)); if (h > .45) { t(2.6, 1.7, -px, -py, ['#a3475a', '#3f8a92', '#c98f3a'][b.id % 3]); t(1.9, 1.1, -px, -py, '#f0dfb6'); } } }
+      if (k > 3 && i === 0 && !b.plain && (!b.gear || b.kind === 'ware')) { const h = Ground.hash(b.id, 1, 1), px = (Ground.hash(b.id, 3, 1) > .5 ? 1 : -1) * p.w * (.26 + .06 * h), py = (Ground.hash(b.id, 2, 1) > .5 ? 1 : -1) * p.d * (.24 + .06 * h); const t = (w, d, u, v, f) => { g.fillStyle = f; g.beginPath(); quad(corner({ x: p.x + u * cs - v * sn, y: p.y + u * sn + v * cs, w, d, a: p.a })); g.fill(); }; if (b.kind === 'ware') { for (let j = -1; j < 2; j++) t(p.w * .2, p.d * .3, j * p.w * .28, 0, '#c3d6dc'); } else { t(2.6, 2.2, px + .25, py + .3, 'rgba(60,45,30,.25)'); t(2.6, 2.2, px, py, hex(col, 1.08)); if (h > .45) { t(2.6, 1.7, -px, -py, ['#a3475a', '#3f8a92', '#c98f3a'][b.id % 3]); t(1.9, 1.1, -px, -py, '#f0dfb6'); } } }
       return;
     }
     if (p.roof === 'glass') {
@@ -849,7 +905,7 @@ const Paint = (() => {
     const nx = (q[0][0] - q[3][0]) / (half * 2), ny = (q[0][1] - q[3][1]) / (half * 2), ux = (q[1][0] - q[0][0]) / len, uy = (q[1][1] - q[0][1]) / len;
     const F = [[[r1, r2, q[1], q[0]], nx, ny], [[r2, r1, q[3], q[2]], -nx, -ny]]; if (hipped) F.push([[r1, r1, q[0], q[3]], -ux, -uy], [[r2, r2, q[2], q[1]], ux, uy]);
     const n = Math.max(2, Math.round(half / (k > 5 ? .55 : .95)));
-    for (const [f, a, d] of F) { g.fillStyle = hex(col, lit(a, d)); g.beginPath(); quad(f); g.fill(); if (k > 2.6) tiles(f, 0, n, p.roof === 'thatch' ? 'rgba(110,75,30,.35)' : 'rgba(70,40,30,.24)'); }
+    for (const [f, a, d] of F) { g.fillStyle = hex(col, lit(a, d)); g.beginPath(); quad(f); g.fill(); if (k > 2.6) { const cv = cover(p.roof, col); if (cv) skin(cv, [f], a, d, b.id, col); if (!cv || cv === 'moss') tiles(f, 0, n, 'rgba(70,40,30,.24)'); } }
     if (k > 1.2) { g.beginPath(); g.moveTo(tx(r1[0]), ty(r1[1])); g.lineTo(tx(r2[0]), ty(r2[1])); if (hipped) for (const [a, e] of [[r1, q[0]], [r1, q[3]], [r2, q[1]], [r2, q[2]]]) { g.moveTo(tx(a[0]), ty(a[1])); g.lineTo(tx(e[0]), ty(e[1])); } stroke(hex(col, 1.18), Math.max(.6, k * .16)); }
     g.beginPath(); quad(c); stroke(line, edge);
   }
@@ -882,7 +938,7 @@ const Paint = (() => {
   }
   const inPart = (o, q) => { const c = Math.cos(o.a), s = Math.sin(o.a), x = q[0] - o.x, y = q[1] - o.y; return Math.abs(x * c + y * s) < o.w / 2 && Math.abs(-x * s + y * c) < o.d / 2; };
   function roofTop(b) {
-    if (!SMALL.has(b.kind)) return; const S = b.parts.filter(p => PITCH[p.roof]); if (!S.length) return;
+    if (!SMALL.has(b.kind) || b.plain) return; const S = b.parts.filter(p => PITCH[p.roof]); if (!S.length) return;
     let n = 0; const id = b.id, R = () => Ground.hash(id, ++n, 77), pick = a => a[Math.min(a.length - 1, a.length * R() | 0)], used = [];
     const main = S.reduce((a, p) => p.w * p.d > a.w * a.d ? p : a), kind = b.kind;
     const frame = p => { const t = p.w >= p.d ? p.a : p.a + Math.PI / 2, c = Math.cos(t), s = Math.sin(t); return { p, L: Math.max(p.w, p.d) / 2, H: Math.min(p.w, p.d) / 2, t, at: (u, v) => [p.x + u * c - v * s, p.y + u * s + v * c], n: v => [-s * v, c * v] }; };

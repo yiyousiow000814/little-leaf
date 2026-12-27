@@ -203,7 +203,7 @@ for b in sorted(blds,key=lambda b:b['g'].centroid.y):
     bo.append(r)
 _gp=[Point(p[1:3]) for p in W['pts'] if p[0] in('roofgear','roofsun','roofgarden','watertank','solarrow','helipad')];from shapely.strtree import STRtree as _ST0
 _gt=_ST0(_gp);J['gear']=[i for i,b in enumerate(sorted(blds,key=lambda b:b['g'].centroid.y)) if len(_gt.query(b['g'],predicate='contains'))]      # roofs with real equipment get no painted hatch
-J['blds']=bo;J['cols']=cols;J['roofs']=rd
+J['plain']=[i for i,b in enumerate(sorted(blds,key=lambda b:b['g'].centroid.y)) if b.get('plain')];J['blds']=bo;J['cols']=cols;J['roofs']=rd
 _tr=pickle.load(open('terr.pkl','rb'))
 _nw27=len([g for r in RIVS for g in getattr(r,'geoms',[r])]+[a for a in areas if a['k'] in('water','canalw')]);_ov27=STRtree([g for r in RIVS for g in getattr(r,'geoms',[r])]+[a['g'] for a in areas if a['k'] in('water','canalw')]+[r['l'].buffer(1) for r in rails]);_rt27=STRtree([r['l'] for r in roads])
 def _via27(i,l):                                         # a bridge crosses something. A small road that only runs above a hollow lies on a bank

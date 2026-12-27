@@ -3,7 +3,7 @@ const Heights = (() => {
   const GW = 2334, GH = 1467, C = 12, $ = id => document.getElementById(id);
   const LAND = [[0, '#6fae7a'], [10, '#9cc67c'], [30, '#c9d886'], [70, '#ecdf92'], [130, '#e8bf74'], [220, '#d3935a'], [340, '#b06f4c'], [500, '#8f5f56'], [700, '#a3929a'], [880, '#d6d2da'], [1030, '#ffffff']];
   const SEA = [[0, '#c4ebe6'], [4, '#9bd8dc'], [12, '#69b9d3'], [30, '#4391c2'], [70, '#2c66a4'], [120, '#1f3f7c']];
-  const TYPE = ['地面', '路堤', '路堑', '高架', '跨河桥', '跨海桥', '隧道', '水下隧道'], ROOF = { gable: .35, hip: .35, thatch: .5, gassho: .8, dome: .5, cone: .9, glass: .25, round: .3, flat: 0 };
+  const TYPE = ['地面', '路堤', '路堑', '高架', '跨河桥', '跨海桥', '隧道', '水下隧道'], ROOF = { gable: .35, hip: .35, thatch: .5, gassho: .942, dome: .5, cone: .9, glass: .25, round: .3, flat: 0 };
   let H, D, X, on = false, data = null, wait = null, showProb = false, pickA = null, picking = false, prof = null, mark = null;
   const S = document.createElement('canvas');
   const lut = (T, n, m) => { const o = new Uint8ClampedArray(n * 3), h = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); for (let i = 0; i < n; i++) { const v = i / (n - 1) * m; let j = 0; while (j < T.length - 2 && v > T[j + 1][0]) j++; const t = Math.min(1, (v - T[j][0]) / (T[j + 1][0] - T[j][0])), a = h(T[j][1]), b = h(T[j + 1][1]); for (let q = 0; q < 3; q++) o[i * 3 + q] = a[q] + (b[q] - a[q]) * t; } return o; };
@@ -57,7 +57,7 @@ const Heights = (() => {
   const zAt = (z, f) => { const u = Math.max(0, Math.min(1, f)) * (z.length - 1), i = Math.min(z.length - 2, u | 0); return z.length < 2 ? z[0] : z[i] + (z[i + 1] - z[i]) * (u - i); };
   const grade = (z, f, L) => { const n = z.length - 1, i = Math.max(0, Math.min(n - 1, Math.floor(f * n))); return n ? Math.abs(z[i + 1] - z[i]) / (L / n) * 100 : 0; };
   function ground(x, y) { const z = at(x, y); if (z < 0) return [`海面 0 米，水深 ${f1(-z)}`]; const gx = (at(x + 9, y) - at(x - 9, y)) / 18, gy = (at(x, y + 9) - at(x, y - 9)) / 18, s = Math.hypot(gx, gy), a = Math.round(Math.atan2(-gy, -gx) / (Math.PI / 4)); return [`海拔 ${f1(z)}`, s < .015 ? '这里是平的' : `坡度 ${Math.round(s * 100)}%（${Math.round(Math.atan(s) * 57.3)} 度），往${DIR[(a + 8) % 8]}边低下去`]; }
-  function house(b) { const z = data ? data.base[b.id] : at(b.x, b.y), p = b.parts.reduce((m, q) => q.w * q.d > m.w * m.d ? q : m, b.parts[0]), wall = 3.2 + 3 * (b.h - 1), top = p.roof === 'flat' ? .6 : Math.min(9, Math.min(p.w, p.d) * (ROOF[p.roof] || .3)); return [`地面海拔 ${f1(z)}`, `${b.h} 层，墙高 ${wall.toFixed(1)} 米，连屋顶高 ${(wall + top).toFixed(1)} 米`, `屋顶最高处海拔 ${f1(z + wall + top)}`]; }
+  function house(b) { const z = data ? data.base[b.id] : at(b.x, b.y), p = b.parts.reduce((m, q) => q.w * q.d > m.w * m.d ? q : m, b.parts[0]), wall = p.roof === 'gassho' ? 3.2 : 3.2 + 3 * (b.h - 1), top = p.roof === 'flat' ? .6 : Math.min(p.roof === 'gassho' ? 12 : 9, Math.min(p.w, p.d) * (ROOF[p.roof] || .3)); return [`地面海拔 ${f1(z)}`, `${b.h} 层，墙高 ${wall.toFixed(1)} 米，连屋顶高 ${(wall + top).toFixed(1)} 米`, `屋顶最高处海拔 ${f1(z + wall + top)}`]; }
   function tap(x, y, k, hit) {
     if (!on) return false;
     if (picking) { if (!pickA) { pickA = [x, y]; say(); X.redraw(); } else { const a = pickA; pickA = null; picking = false; say(); line(a, [x, y]); } return true; }

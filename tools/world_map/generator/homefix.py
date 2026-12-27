@@ -52,6 +52,9 @@ for i,h in enumerate(hs):
     if h['停在'] in n_:
         j=min(n_[h['停在']],key=lambda j:abs(D_(P[j],h)*1.25-h['走'])+D_(P[j],h)*.01);at_[j].append(i)
     elif h['停在'] in('家里没有车，附近没有空的车位','没有画出来的车位','车停在村口路边，没有画线的车位'): NO_.append(i)
+_g308=json.load(open('/tmp/bt/garage308.json')) if os.path.exists('/tmp/bt/garage308.json') else []      # shops whose design has no garage door
+for i,h in enumerate(hs):
+    if h['停在']=='屋里的车库' and any(math.hypot(h['x']-x,h['y']-y)<4.5 for x,y in _g308): NO_.append(i);print('garage gone',h)
 cap_=lambda j:P[j]['车位'] if P[j]['形式'] not in('旅游大巴停车场',) else 0
 for j,l in list(at_.items()):
     l.sort(key=lambda i:D_(P[j],hs[i]));NO_+=l[cap_(j):];at_[j]=l[:cap_(j)]
