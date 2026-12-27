@@ -293,6 +293,8 @@ func place_island():
 	glazing.set_shader_parameter("grain",fields[5])
 	var paving=surf.duplicate()
 	paving.set_shader_parameter("raised",true)
+	var verge=mat.duplicate()
+	verge.set_shader_parameter("verge_fixture",true)
 	var setts=mat.duplicate()
 	setts.set_shader_parameter("cobble",true)
 	var drives={}
@@ -346,6 +348,7 @@ func place_island():
 		item.material_override=foliage if group[0].begins_with("Leaves") else mat
 		if group[0].begins_with("Thatch_"):item.material_override=reed
 		if group[0].begins_with("Setts"):item.material_override=setts
+		if group[0].begins_with("Verge_"):item.material_override=verge
 		if group[0].begins_with("WindowGlass"):
 			item.material_override=glazing
 			item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

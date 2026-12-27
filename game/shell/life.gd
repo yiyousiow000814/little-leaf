@@ -4,6 +4,27 @@ extends "res://shell/traffic_test.gd"
 var traffic=preload("res://shell/road_users.gd").new()
 var climate=preload("res://shell/island_climate.gd").new()
 var tour=[
+	["bend",9,7.1,9.2,0.],
+	["crosswalk",7,9.2,10.,0.],
+	["tiles",5,10.,11.,0.],
+	["bay0",21,11.,11.5,0.],
+	["back0",17,11.5,12.,0.],
+	["bay1",21,12.,12.5,0.],
+	["back1",17,12.5,13.,0.],
+	["bay2",21,13.,13.5,0.],
+	["back2",18,13.5,14.,0.],
+	["north",9,14.,14.5,0.],
+	["bay3",20,14.5,15.,0.],
+	["back3",14,15.,15.5,0.],
+	["bay4",20,15.5,16.,0.],
+	["back4",14,16.,16.5,0.],
+	["bay5",21,16.5,17.,0.],
+	["back5",19,17.,17.2,0.],
+	["harbour",8,17.2,17.3,1.],
+	["wettiles",5,17.3,17.4,1.],
+	["gutter",7,17.4,17.55,1.],
+	["clearing",10,17.55,18.3,0.]]
+var weather_tour=[
 	["sunrise",6,5.62,7.1,0.],
 	["bend",10,7.1,9.2,0.],
 	["east",12,9.2,10.5,0.],
@@ -25,6 +46,8 @@ var center:Vector3
 var offset:Vector3
 var subject=""
 var shots=0
+var fixtures={"grate":[],"tactile":[]}
+var fixture=[]
 var audit=[]
 var override_rain=-1.
 var next_shot=false
@@ -78,29 +101,39 @@ func begin(name):
 			traffic.approach_road("Comet","9",pt,17. if name!="clearing" else 26.,4.3)
 			traffic.approach_road("Honey","-9",pt,14.,3.8)
 			view_from(pt,Vector3(1.,10.,11.) if name=="crosswalk" else Vector3(-5.,7.,11.))
-		"gutter":
-			center=Vector3(5849.4,6.04,15848.8)
-			offset=Vector3(.79,1.13,1.27)
+		"gutter","tiles","wettiles","inspect":
+			var item=fixture if name=="inspect" else fixtures["grate"][2] if name=="gutter" else fixtures["tactile"][0 if name=="wettiles" else 12]
+			center=Vector3(item[1],item[3],item[2])
+			offset=Vector3(.79,1.13,1.27) if name=="gutter" else Vector3(1.,3.9,2.3)
 		_:
 			var i=int(name.right(1))
-			traffic.park(i)
+			var alternate=name.begins_with("back")
+			var link=traffic.routes.bays[i].link
+			var other=str(-int(link))
+			traffic.park(i,other if alternate else link,alternate)
 			var b=traffic.parking.bay
 			subject=b.key
 			var pt=traffic.xy(b.space)
 			var direct=(traffic.parking.center-pt).normalized()
 			var side=direct.orthogonal()
 			var v=direct*9.8+side*[-2.,3.,-3.,4.,-4.,-3.][i]
-			view_from(pt.lerp(traffic.parking.center,.67),Vector3(v.x,12.,v.y))
-			if not empty_road:traffic.approach_road("Honey",b.link,traffic.parking.center,31. if b.stop<200 else 35.,3.55)
+			if alternate:v=direct*10.+side*(5. if i%2==0 else -5.)
+			view_from(pt.lerp(traffic.parking.center,.67),Vector3(v.x,8.6 if alternate else 12.,v.y))
+			if not empty_road:
+				if alternate:
+					traffic.approach_road("Honey",link,traffic.parking.center,10.+i*.57,3.55)
+					traffic.approach_road("Basil" if i==0 else "Cherry",other,traffic.parking.center,14.-i*.3,3.35)
+				else:
+					traffic.approach_road("Honey",link,traffic.parking.center,[29.,32.,27.,25.7,24.8,30.][i],3.55)
 
 func lens(name,u):
 	var focus=center
 	var eye=center+offset
 	if subject!="":
 		var target=garage[subject].car.position+Vector3.UP*.58
-		var mix=.54 if name.begins_with("bay") else .57
+		var mix=.54 if (name.begins_with("bay") or name.begins_with("back")) else .57
 		focus=center.lerp(target,mix)
-		eye=focus+offset*(1.-.11*sin(PI*u) if name.begins_with("bay") else 1.)
+		eye=focus+offset*(1.-.11*sin(PI*u) if (name.begins_with("bay") or name.begins_with("back")) else 1.)
 	elif name in ["sunrise","sunset"]:
 		eye+=Vector3(0,4.,-2.)*(1.-u)
 	elif name=="gutter":
@@ -120,14 +153,24 @@ func run_island(record,scout):
 	for k in fleet:equip(k,fleet[k])
 	traffic.setup(self)
 	climate.setup(self)
+	for item in survey.positions:
+		if fixtures.has(item[0]):fixtures[item[0]].append(item)
 	empty_road=OS.get_cmdline_user_args().has("--solo")
+	if OS.get_cmdline_user_args().has("--weather"):tour=weather_tour
 	if empty_road:
 		tour=[]
-		for j in 6:tour.append(["bay"+str(j),18,8.,10.,0.])
+		for j in 6:
+			tour.append(["bay"+str(j),18,8.,10.,0.])
+			var b=traffic.routes.bays[j]
+			tour.append(["back"+str(j),ceili((b.leave-b.stop+b.opposite.size())/30.)+1,8.,10.,0.])
+	elif scout:
+		for kind in fixtures:
+			for item in fixtures[kind]:tour.append(["inspect",1,11.,11.,0.,item])
 	var folder=OS.get_environment("CAFE_OUT")+"/"
 	while is_inside_tree():
 		for shot in tour:
 			var label=shot[0]
+			if label=="inspect":fixture=shot[5]
 			begin(label)
 			var log_row={name=label,trace={},states={}}
 			for k in traffic.active:

@@ -100,7 +100,8 @@ def paints(stations=None,dividers_only=False):
     yield from dashed(bend,1.4,bend.project(sh.Point(tee))-4.5,[])
     yield from dashed(main,main.project(sh.Point(tee))+4.5,main.length-9.,avoid)
     t=quay.project(sh.Point(links[13].coords[0]))
-    yield from dashed(quay,t+4.7,quay.length-11.,[])
+    # Re-phase complete dashes between the three driveway crossing envelopes.
+    yield from dashed(quay,t+4.7,quay.length-11.,[(36.7,40.15),(43.85,47.12),(61.58,65.12)])
 def marks(stations=None):
     for x,z,a,n in crossings:
         bars=[]

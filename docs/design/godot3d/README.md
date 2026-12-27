@@ -28,7 +28,7 @@
 
 ![主街](shell/centre.jpg)
 
-[岛屿场景](../../../game/shell/island.tscn) · [道路与标线](shell/README.md) · [建筑设计数据](../../../tools/shell/plans) · [试车场景](../../../game/shell/traffic_test.tscn)
+[岛屿场景](../../../game/shell/island.tscn) · [双向出位与路缘复测](shell/two-way.md) · [道路与标线](shell/README.md) · [建筑设计数据](../../../tools/shell/plans) · [试车场景](../../../game/shell/traffic_test.tscn)
 
 按 #740 的 acaedd35 所含地图重新生成，岛内 76 处建筑完成进出探测。精修范围包括三间店和三户住宅样板，其余建筑的通过测试仅指入口通行。西口已改为顺弯接丁字口，中央两组路口的中心间距调整为 18.49 米。
 

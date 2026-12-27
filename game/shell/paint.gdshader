@@ -12,6 +12,7 @@ uniform int yard_id=-1;
 uniform vec4 driveway;
 uniform bool raised=false;
 uniform bool traffic_paint=false;
+uniform bool verge_fixture=false;
 uniform bool leaves=false;
 uniform bool tuft=false;
 uniform float seconds;
@@ -154,7 +155,13 @@ void fragment(){
   c*=1.+(shapes-.5)*.257+(n(twig*3.)-.5)*.22;
   c+=vec3(.047,.043,.004)*smoothstep(.33,.8,stone);
  }
- if(!ground && !leaves && c.r>.89 && c.g>.73 && c.b<.615)c+=vec3(.132,.082,.038);
+ if(!verge_fixture && !ground && !leaves && c.r>.89 && c.g>.73 && c.b<.615)c+=vec3(.132,.082,.038);
+ if(verge_fixture){
+  // Unglazed ochre concrete and cast iron. No lamp tint or lacquer.
+  c=COLOR.rgb*(.965+.081*(n(u*25.)-.5)+.046*(n(u*67.)-.5));
+  c*=mix(.69,1.,smoothstep(.65,.96,axis.y));
+  c*=1.-.10*storm.y-.22*shadow;
+ }
  if(traffic_paint){
   float weather=n(u*9.)*.46+n(u*33.)*.35+n(u*64.)*.19;
   float scuff=1.-smoothstep(.169,.313,weather);
@@ -167,7 +174,7 @@ void fragment(){
  ALBEDO=color*(1.-fog);
  ROUGHNESS=.96;
  SPECULAR=0.;
- EMISSION=(color*.104+vec3(.44,.684,.796)*fog)*(1.-.89*twilight);
+ EMISSION=(color*(verge_fixture?0.:.104)+vec3(.44,.684,.796)*fog)*(1.-.89*twilight);
  if(!ground && !leaves && length(COLOR.rgb*255.-vec3(255.,223.,135.))<5.)EMISSION+=vec3(4.,2.72,.96)*twilight;
  if(storm.y>.001 && (raised || traffic_paint || cobble)){
   vec4 w=raised?runoff(u-vec2(5680.,15780.)):vec4(.16,0.,0.,0.);

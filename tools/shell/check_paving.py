@@ -14,7 +14,27 @@ for j,g in enumerate([newroad,newwalk,parts[0][1]]):
     print(j,int(inside.sum()),int(bad.sum()))
     assert not bad.any(), (j,'missing paving')
 paint=[b for _,bars in marks() for b in bars]
-assert len(paint)==149
+# Two former quay dashes conflicted with opposite-lane departures.
+assert len(paint)==147
+from drive_test import veh, zc
+from shapely.affinity import rotate,translate
+from collections import Counter
+fixtures=Counter()
+clearances=[]
+for kind,x,z,h,yaw in m['positions']:
+    if kind not in ('tactile','grate'):continue
+    fixtures[kind]+=1
+    a,b=(1.04,.29) if kind=='tactile' else (.42,.197)
+    foot=translate(rotate(sh.box(-a,-b,a,b),yaw,(0,0),use_radians=True),x,z)
+    if kind=='tactile':
+        assert newwalk.covers(foot) and zc.covers(foot),(x,z)
+    else:
+        gap=newroad.boundary.distance(foot)
+        assert newroad.covers(foot) and .019<gap<.06 and foot.distance(veh.union(zc))>.52,(x,z,gap)
+        clearances.append(gap)
+assert fixtures=={'tactile':14,'grate':8}
+assert len([g for g,n in m['groups'] if g.startswith('Verge_') and n>0])==22
+print('Fixtures',fixtures,'grate offsets',min(clearances),max(clearances))
 tree=sh.STRtree(paint)
 i,j=tree.query(paint,predicate='intersects')
 assert not (i!=j).any(), [(paint[a].centroid,paint[b].centroid) for a,b in zip(i,j) if a<b]
@@ -33,7 +53,6 @@ assert planter.distance(newwalk.union(newroad))>2.05
 # and posts included. The inner and outer edges must not pinch into islands.
 blocks=sh.union_all([g.buffer(.08) for p,g in features('线状物') if p['kind']=='fence']+
     [sh.Point(x,z).buffer(.12) for k,x,z,*_ in m['positions'] if k in ('lamp','lantern','yield','psign')])
-from shapely.affinity import rotate,translate
 from frontage import grocery_landing
 storefront=grocery_landing()
 front_walk=newwalk.union(storefront.difference(newroad)).difference(blocks)

@@ -67,7 +67,7 @@ def construct(frame,ground,paving,features,collision,thresholds,entries,crosscut
                         return (x,y,ground(x,y)+levels(x,y)[kind]+d)
                     # Taper the raised stones into a flush, traversable channel.
                     # Its cap follows the grade of the pavement behind it.
-                    drop=max(0.,1.-sh.Point(a,b).distance(entries)/.77) if kind else 0.
+                    drop=max(0.,1.-sh.Point(a,b).distance(ramps)/.77) if kind else 0.
                     crown=.016-.012*drop
                     rows.append([at(0,-.215),at(0,.001),at(.024,crown),at(.163,crown),at(.179,-.002),at(-.49,-.201)])
                 travel=0.
@@ -79,7 +79,7 @@ def construct(frame,ground,paving,features,collision,thresholds,entries,crosscut
                     side.q(prev[0],row[0],row[1],prev[1],face)
                     mid=sh.Point((a+prev[1][0])*.5,(b+prev[1][1])*.5)
                     travel+=math.dist(row[1],prev[1])
-                    if kind and mid.distance(boundary)<.002 and mid.distance(entries)<=.095:
+                    if kind and mid.distance(boundary)<.002 and mid.distance(ramps)<=.095:
                         sill=mat('Sill',a,b)
                         for j,tint in enumerate(['bfae91','d7c7aa' if int(travel/.86)%3 else 'd1c2a6','bbaa8a'],1):
                             sill.q(prev[j],row[j],row[j+1],prev[j+1],tint)

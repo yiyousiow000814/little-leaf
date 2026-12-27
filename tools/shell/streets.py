@@ -2,12 +2,9 @@
 from PIL import Image, ImageDraw
 import numpy as np
 import shapely as sh
-from shapely.affinity import rotate, translate
-from shapely.geometry import box
 from scipy.ndimage import distance_transform_edt, gaussian_filter
-from math import degrees
 
-def bake(features,paving,emit,dest,entries):
+def bake(features,paving,emit,dest,entries,crosscuts):
     scale=12
     shape=(340*scale,224*scale)
     layers=[Image.new("L",shape) for i in range(6)]
@@ -37,17 +34,8 @@ def bake(features,paving,emit,dest,entries):
     # Signed edge distance keeps sand/grass at the verge, away from the throat.
     yards=sh.union_all([g.buffer(0) for p,g in features('地块') if p['kind'] in ('dvf','dve')])
     polygon(4,yards.union(entries.intersection(walk)))
-    crossings=[]
-    for p,g in features('小物件'):
-        k=p['kind']
-        def rect(x,y,w,d):
-            return translate(rotate(box(x-w*.5,y-d*.5,x+w*.5,y+d*.5),degrees(p['angle']),(0,0)),g.x,g.y)
-        if k in ('zeb4','zeb6','zeb8'):
-            crossings.append(g)
-            n=int(k[-1])+2
-            # Fine stripes use the survey transform directly in the shader.
-            polygon(5,rect(0,0,n*.78+3,3.1))
-        if k=='tactile':polygon(5,rect(0,0,1.34,.52),140)
+    # The gutter fades out at the actual dropped edge of each ramp.
+    polygon(5,crosscuts.buffer(.28),255)
     # Mark the through road only. Crossings and side junctions interrupt the dashes.
     road=next(g for p,g in features('道路') if p['kind']=='rural')
     # The mesh pass in markings.py phases the actual dashes after road shaping.

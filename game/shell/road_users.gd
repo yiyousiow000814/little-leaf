@@ -83,13 +83,23 @@ func approach_road(key,lane,center,gap,speed):
 	var path=routes.paths[lane]
 	return spawn(key,lane,project(path,center)-gap,speed)
 
-func park(index):
-	var b=routes.bays[index]
+func park(index,destination,from_rest=false):
+	var b=routes.bays[index].duplicate(false)
+	var opposite=destination!=b.link
+	assert(destination==b.link or destination==str(-int(b.link)))
+	if opposite:b.cmd=b.cmd.slice(0,int(b.leave))+b.opposite
 	var path=routes.paths[b.link]
 	var s=project(path,xy(b.space))
 	var d=spawn(b.key,b.link,project(path,xy(b.start)),b.cmd[0][0])
 	d.pose=b.start.duplicate()
-	parking={key=b.key,bay=b,step=0,center=xy(pose(path,s)),delay=0}
+	parking={key=b.key,bay=b,step=0,center=xy(pose(path,s)),delay=0,exit_lane=destination,opposite=opposite}
+	if from_rest:
+		# For a second departure the car is already in its exact parked pose.
+		for i in int(b.stop):
+			var input=b.cmd[i]
+			preload("res://traffic/left_traffic.gd").advance(d.pose,input[0]*STEP,input[1],d.spec.B)
+		parking.step=int(b.stop)
+		d.speed=0.
 	var normal=Vector2.from_angle(pose(path,s)[2]).orthogonal()
 	parking.side=signf((xy(b.space)-parking.center).dot(normal))
 
@@ -104,24 +114,40 @@ func occupied(key,center,seconds):
 		if offset.length()<4.4 or (ahead>0. and offset.length()<4.8+d.speed*seconds):return true
 	return false
 
+func exit_blocked(d):
+	# Measure following traffic on the lane itself. The centre point of the
+	# opposite lane is several metres away, especially on a bend.
+	for k in active:
+		var visitor=active[k]
+		if visitor==d:continue
+		if visitor.path!=d.path and not parking.opposite:continue
+		var gap=project(visitor.path,parking.center)-visitor.s
+		if gap < -4.:continue
+		var seconds=5.4 if parking.opposite else 3.8
+		if gap<4.6+visitor.speed*seconds:return true
+	return false
+
 func manoeuvre(d):
 	var b=parking.bay
 	var i=parking.step
 	d.signal=0.
-	if i==b.leave and occupied(b.key,parking.center,3.8):
+	if i==b.leave and exit_blocked(d):
 		parking.delay+=1
 		return [0.,0.]
 	if i>=b.cmd.size():
 		if not parking.has("joined"):
+			d.path=routes.paths[parking.exit_lane]
 			d.s=project(d.path,xy(d.pose))
+			d.cruise=3.45
 			parking.joined=true
 		var target=pose(d.path,d.s+1.55)
 		var heading=preload("res://traffic/left_traffic.gd").steering(d.pose,xy(target),d.spec.B)
-		var speed=move_toward(d.speed,3.45,1.22*STEP)
+		var limit=target_speed(parking.key,d)
+		var speed=move_toward(d.speed,limit,(1.22 if limit>d.speed else 2.09)*STEP)
 		d.s+=speed*STEP
 		return [speed,move_toward(d.steer,heading,.047)]
 	var cmd=b.cmd[i]
-	d.signal=(1. if i<b.stop else -1.)*parking.side
+	d.signal=(1. if i<b.stop or parking.opposite else -1.)*parking.side
 	if i>=b.stop and i<b.leave:d.signal=0.
 	if i>b.leave and absf(cmd[1])<.05 and cmd[0]>0.:d.signal=0.
 	parking.step+=1
@@ -155,14 +181,26 @@ func target_speed(key,d):
 	for k in active:
 		if k==key:continue
 		var other=active[k]
+		# Use distance along the same lane around corners. From the moment
+		# a car merges it also follows the car ahead, even if that car stops.
+		if other.path==d.path and (parking.get("key")!=k or parking.has("joined")):
+			if other.s>d.s:desired=minf(desired,approach_speed(other.s-d.s-5.8))
+			continue
 		var dif=xy(other.pose)-at
 		if parking.get("key")==k:
 			if parking.has("joined"):
 				if dif.dot(fwd)>0. and absf(dif.cross(fwd))<1.95:
 					desired=minf(desired,approach_speed(dif.dot(fwd)-5.6))
-			elif parking.step<parking.bay.stop or parking.step>parking.bay.leave:
-				var approach=(parking.center-at).dot(fwd)
-				if approach>0.:desired=minf(desired,approach_speed(approach-7.))
+			elif parking.step<parking.bay.release and other.path==d.path:
+				# The swept body has to clear the lane, not finish parking.
+				# Ease off early only if we'll catch it before that happens.
+				var approach=project(d.path,parking.center)-d.s
+				var clear_in=(parking.bay.release-parking.step)*STEP
+				if approach>0.:
+					desired=minf(desired,maxf(0.,approach-6.)/(clear_in+.32))
+			elif parking.step>parking.bay.leave:
+				var approach=project(d.path,parking.center)-d.s
+				if approach>0.:desired=minf(desired,approach_speed(approach-6.))
 			continue
 		if junction.get("key")==k and not other.committed and cos(other.pose[2]-d.pose[2])<.66:continue
 		var alignment=cos(other.pose[2]-d.pose[2])

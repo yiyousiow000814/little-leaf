@@ -124,7 +124,7 @@ tau=2*pi
 tan='d8ab73';cream='fff1cc';timber='8b5137';dark='59342c';pine='38685c';gold='f2ad50';blue='418791';leaf='79983c';red='ce6045'
 from mesh import Frame, groups, collision, shade, rgb, emit
 from streets import bake
-bake(features,paving,emit,dest,entries)
+bake(features,paving,emit,dest,entries,crosscuts)
 
 def worldpoly(f,g):return translate(rotate(g,f.a,(0,0),use_radians=True),f.x,f.y)
 def localpoly(f,g):return rotate(translate(g,-f.x,-f.y),-f.a,(0,0),use_radians=True)
@@ -957,6 +957,9 @@ rng.seed(2023)
 gate=sh.union_all(walkways)
 plots=sh.union_all([g for p,g in houses])
 keep=gate.union(plots.buffer(.26))
+import verge as verge_details
+fixtures=verge_details.fixtures(carriage,footway,entries.union(crosscuts),features)
+verge_details.fair(surface,xx,zz,hard,sh.union_all([plots,gate.intersection(plots.buffer(1.28)),car_space]),drives,addresses)
 sh.prepare(keep)
 # Blue channel above sea level stores a softly feathered sand/shell track.
 track=sh.union_all(sand_traces).difference(plots).difference(hard)
@@ -1046,7 +1049,7 @@ grade_mix=ease((11.2-distance)/4.1)*ease((sh.distance(sh.points(xx[sample],zz[sa
 target=ground(bend.x,bend.y)+v*np.clip(rise,-.072,.072)+u*np.clip(tilt,-.042,.042)
 surface[sample]+=grade_mix*(target-surface[sample])
 
-lift=construct(Frame,ground,paving,features,collision,gate.buffer(-.51),entries,crosscuts,carriage,footway)
+lift=construct(Frame,verge_details.tie_ins(ground,profiles),paving,features,collision,gate.buffer(-.51),entries,crosscuts,carriage,footway)
 # Low coral-stone planting ring. Keep the outer paving exposed beside the kerb.
 def garden():
  x,y=planter.coords[0]
@@ -1114,6 +1117,9 @@ for j,(p,g) in enumerate(features('小物件')):
  if k in ('palm','bush','round','orange_t') and (drive_map.distance(g)<.51 or car_space.distance(g)<.48):continue
  if keep.contains(g) and k not in ['bell','awning_b','shells']:continue
  a=p.get('angle',0);s=p.get('scale',1.)
+ if (k,x,y) in fixtures:
+  x,y,a=fixtures[k,x,y]
+  h=ground(x,y)+lift(x,y)
  f=Frame(x,y,h,a,'objects%d_%d'%(x//36,y//36))
  positions.append([k,x,y,h,a])
  if k in ['palm','banana']:palm(f,s,k=='banana')
@@ -1121,19 +1127,8 @@ for j,(p,g) in enumerate(features('小物件')):
  elif k in ['bench','swing']:bench(f,1.91,pine)
  elif k in ['bush','flowerbed','blooms','greens']:
   if hard.distance(g)>.16:bushes(f,min(.65,hard.distance(g)*.46))
- elif k=='grate':
-  start=len(groups[f.key])
-  f.b(0,0,.006,.808,.387,.019,'4f544e')
-  f.b(0,0,.016,.736,.316,.018,'273537')
-  for j2 in range(11):f.b(.068*(j2-5),0,.032,.027,.322,.017,'758078')
-  for sign in [-1,1]:f.b(0,.166*sign,.029,.771,.034,.022,'85847a')
-  # Each rib follows the street instead of floating on the downhill side.
-  def seated(pt):
-   u,v,w=pt
-   return u,v,ground(u,v)+.034+.039*min(1.,carriage.boundary.distance(Point(u,v))/2.55)+w-h
-  for ind in range(start,len(groups[f.key])):
-   t=groups[f.key][ind]
-   groups[f.key][ind]=(*map(seated,t[:3]),t[3])
+ elif k in ('grate','tactile'):
+  verge_details.mount(f,k)
  elif k in ('sp_25','sp_35'):
   f.rod((0,0,-.04),(0,0,2.15),.044,pine)
   f.rod((0,0,2.15),(0,.063,2.15),.338,red,n=32)

@@ -29,7 +29,6 @@ func setup(scene):
 			scene.add_child(bulb)
 		if entry[0]=="grate":
 			grates.append(Vector2(entry[1]-5680.,entry[2]-15780.))
-	seat_drains(scene,grates)
 	print("Storm drains ",grates.size()," lamps ",lights.size())
 	for node in scene.get_children():
 		if node is DirectionalLight3D:sun=node
@@ -98,45 +97,3 @@ func draw(scene,hour):
 	spray.set_shader_parameter("seconds",elapsed)
 	spray.set_shader_parameter("rain",rain)
 	scene.weather(elapsed)
-
-# The old castings use the survey height field. The paved surface has
-# its own camber, so seat each rib on that mesh using its lower vertices.
-func seat_drains(scene,grates):
-	var count=0
-	var space=scene.get_world_3d().direct_space_state
-	for node in scene.get_children():
-		if not node is MeshInstance3D or not node.name.begins_with("objects"):continue
-		var bounds=node.get_aabb().grow(.5)
-		for loc in grates:
-			var at=loc+Vector2(5680,15780)
-			if not Rect2(bounds.position.x,bounds.position.z,bounds.size.x,bounds.size.z).has_point(at):continue
-			var arrays=node.mesh.surface_get_arrays(0)
-			var verts=arrays[Mesh.ARRAY_VERTEX]
-			var colors=arrays[Mesh.ARRAY_COLOR]
-			var base={}
-			var keys={}
-			for i in verts.size():
-				var pos=Vector2(verts[i].x,verts[i].z)
-				if at.distance_squared_to(pos)>.225:continue
-				var red=colors[i].r8
-				if not red in [39,79,117,133]:continue
-				var key=Vector3(pos.x,red,pos.y)
-				base[key]=minf(base.get(key,INF),verts[i].y)
-				keys[i]=key
-			if not keys:continue
-			assert(keys.size()==540)
-			var levels={}
-			for key in base:
-				var p=Vector3(key.x,10.,key.z)
-				var ray=PhysicsRayQueryParameters3D.create(p,p-Vector3.UP*11.,4)
-				ray.hit_back_faces=true
-				var hit=space.intersect_ray(ray)
-				assert(hit)
-				levels[key]=hit.position.y-base[key]+{39:-.011,79:-.013,117:.009,133:.007}[int(key.y)]
-			for i in keys:
-				verts[i].y+=levels[keys[i]]
-			arrays[Mesh.ARRAY_VERTEX]=verts
-			node.mesh=ArrayMesh.new()
-			node.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
-			count+=1
-	print("Grates seated ",count)

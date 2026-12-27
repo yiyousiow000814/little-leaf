@@ -42,7 +42,6 @@ vec3 paving(vec2 u,vec3 base,float site,float dist,float grit,float moss){
  float walk=smoothstep(-px,px,edge.g);
  float trim=1.-smoothstep(.132-px,.132+px,abs(edge.g));
  c=mix(c,mix(slabs,vec3(.795,.732,.614)*(1.+.35*aggregate),trim),walk_surface?1.:walk);
- float fade=1.-smoothstep(18.,78.,dist);
  float curb=edge.r;
  float line=1.-smoothstep(.063,.081+px,abs(curb+.092));
  float road=smoothstep(-px,px,curb);
@@ -61,8 +60,7 @@ vec3 paving(vec2 u,vec3 base,float site,float dist,float grit,float moss){
  vec3 sill=vec3(.707,.643,.538)*(1.+aggregate*.56+.093*(1.-smoothstep(.058,.083,lip)));
  bed=mix(bed,sill,threshold);
 
- float code=textureLod(signs,(floor(map*vec2(4080.,2688.))+.5)/vec2(4080.,2688.),0.).g;
- float drop=max(smoothstep(.552,.71,textureLod(signs,map,1.).g),step(.93,code));
+ float drop=smoothstep(.08,.68,textureLod(signs,map,2.).g);
  bed=mix(bed,channel,gully*.66*(1.-drop));
  // Keep the earlier unmeshed lots independent of the public slabs.
  float yard=(textureLod(signs,map,0.).r*255.-128.)/144.;
@@ -83,12 +81,5 @@ vec3 paving(vec2 u,vec3 base,float site,float dist,float grit,float moss){
  bed*=1.-(1.-drop)*.26*(1.-smoothstep(.01,.19+px,inside));
  c=mix(c,bed,road);
  c=mix(c,coursed(along.yx,vec2(.291,.145),vec3(.794,.507,.38),.012,grit)*(1.+aggregate),smoothstep(-px,px,edge.a));
- if(code>.19 && code<.64 && fade>.01){
-  float dots=smoothstep(.12,.34,length(fract(q*14.)-.5));
-  float slits=smoothstep(.36,.5,abs(fract(along.y*9.)-.5));
-  vec3 iron=mix(vec3(.191,.23,.22),vec3(.377,.393,.36),slits);
-  vec3 warning=vec3(.923,.698,.362)*(1.084-.131*dots);
-  c=mix(c,code>.38?warning:iron,fade*(1.-drop));
- }
  return c;
 }

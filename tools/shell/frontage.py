@@ -306,7 +306,7 @@ def cuts(features,road):
     for p,q in features('小物件'):
         kind=p['kind'];a=p.get('angle',0)
         if kind.startswith('zeb'):
-            r=int(kind[-1])*.5+1.85
+            r=int(kind[-1])*.5+2.55
             cross.append(strip(q.x,q.y,a,-r,r,1.29))
         elif kind in ('dropk','dropw'):
             # A drop point is on the pavement, not on the kerb. Project to
