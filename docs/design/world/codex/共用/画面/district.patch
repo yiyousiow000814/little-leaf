@@ -1,0 +1,19 @@
+--- a/game/town/district.gd
++++ b/game/town/district.gd
+@@ -1,6 +1,7 @@
+ extends "res://wheat/village.gd"
+ 
+ var elevation:ImageTexture
++var grove_script="res://town/coast_grove.gd"
+ var lamps=[]
+ var pools=[]
+ var meadow=preload("res://town/meadow.gd").new()
+@@ -404,7 +405,7 @@
+ 		assert(fp.get_position()==fp.get_length())
+ 
+ func grove(trees):
+-	var seaside=load("res://town/coast_grove.gd").new() if district=="coast" else null
++	var seaside=load(grove_script).new() if district=="coast" else null
+ 	var flowering=district in ["maple","crane","cherry","fogport"]
+ 	if regional:
+ 		seaside=preload("res://town/spring_grove.gd").new() if flowering else load("res://town/reg_grove.gd").new()

@@ -1,0 +1,53 @@
+// 星川的楼：照 spec.json 画一层。u 往右，v 往屋里，z 往上
+import {Shop,THREE,wood,plaster,floorT,cloth,flat,glow,metal,glass,shade,setSeed,rr} from './kit.js';
+import {picture} from './life.js';import {furn2} from './新家具.js';
+const PI=Math.PI,PIC={海边和小船:0,山和太阳:1,水果:2,抽象的色块:3};
+export const outOf=(S,f)=>S.轮廓.find(o=>o.从层<=f+1&&o.到层>=f+1).轮廓;
+export const real=(S,f)=>{const F=S.里面[f];return F.房间?F:S.里面[F.跟哪一层一样-1]};
+const FM=(g)=>({木地板:()=>wood(g.颜色,'v',.15,.25),方砖:()=>floorT(g.颜色,shade(g.颜色,.95),.3),水磨石:()=>plaster(g.颜色,.16),水泥:()=>plaster(g.颜色,.08),地毯:()=>cloth(g.颜色,shade(g.颜色,.95),.5)}[g.料]||(()=>flat(g.颜色)))();
+const inP=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[d,e]=P[j];if((b>y)!=(e>y)&&x<(d-a)*(y-b)/(e-b)+a)c=!c}return c};
+const poly=m=>m.形||[[m.范围[0],m.范围[1]],[m.范围[2],m.范围[1]],[m.范围[2],m.范围[3]],[m.范围[0],m.范围[3]]];
+const ccw=P=>{let a=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];a+=p[0]*q[1]-q[0]*p[1]}return a>0?P:[...P].reverse()};
+const clean=P=>{P=P.filter((p,i)=>{const q=P[(i+1)%P.length];return Math.hypot(p[0]-q[0],p[1]-q[1])>.01});return P.filter((p,i)=>{const a=P[(i+P.length-1)%P.length],b=P[(i+1)%P.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);return L<.01||Math.abs((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]))/L>.004})};
+export function floorC(S,f,cut,o={}){setSeed(S.编号*7+f+3);const s=new Shop({W:S.宽,D:S.深});s.cut=cut;const F=real(S,f),h=S.每层[f].净高,E=S.外观,T=S.外墙厚,OUT=outOf(S,f).map(p=>clean(ccw(p))),wm=plaster('#ece7da'),pw=plaster('#f0ece1',.04);
+ const lev=f+1,ops=[...E.窗.filter(w=>w.层==lev).map(w=>({...w,k:'w',t:w.中})),...E.橱窗.filter(w=>w.层==lev).map(w=>({...w,k:'w',t:w.中})),...(f?[]:E.门.map(w=>({...w,k:'d',t:w.沿墙,底:0})))];
+ for(const w of ops){const[a,b,c,d]=w.墙,L=Math.hypot(c-a,d-b);w.u=[(c-a)/L,(d-b)/L];w.p=[a+w.u[0]*w.t,b+w.u[1]*w.t];w.top=Math.min(w.底+w.高,h-.03)}
+ const holes=(x0,y0,ux,uy,L,r)=>ops.flatMap(w=>{const dx=w.p[0]-x0,dy=w.p[1]-y0,t=dx*ux+dy*uy,n=Math.abs(-dx*uy+dy*ux);return n<r&&Math.abs(w.u[0]*uy-w.u[1]*ux)<.06&&t>-w.宽/2&&t<L+w.宽/2?[[t-w.宽/2,t+w.宽/2,w.底,w.top]]:[]});
+ const ind=(x0,y0,ux,uy,L,r)=>F.内门.flatMap(d=>{const[px,py]=d.向=='u'?[d.中,d.在]:[d.在,d.中];if(Math.abs(d.向=='u'?uy:ux)>.1)return[];const dx=px-x0,dy=py-y0,t=dx*ux+dy*uy,n=Math.abs(-dx*uy+dy*ux);return n<r&&t>-.05&&t<L+.05?[[t-d.宽/2,t+d.宽/2,0,d.高]]:[]});
+ // 外墙
+ s.on('out',()=>{for(const P of OUT)for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.02)continue;const ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L;const g=s.at(a[0],a[1],0,Math.atan2(uy,ux),()=>s.wall('u',0,-.0,L,0,h,T,wm,holes(a[0],a[1],ux,uy,L,.2)));g.userData.n=[uy,-ux]}});
+ for(const w of ops){const an=Math.atan2(w.u[1],w.u[0]),fr=flat(w.k=='d'?w.颜色:E.窗框.颜色,{roughness:.5}),W2=w.宽/2;s.on('win',()=>{const g=s.at(w.p[0],w.p[1],0,an,()=>{if(cut)return cut<1.6||w.k=='d'?0:s.box(-W2,.12,w.底,w.宽,.01,Math.min(w.top,cut)-w.底,glass('#cfe2ea',.35));const H=w.top-w.底;if(w.k=='w'){for(const x of[-W2,W2-.06])s.box(x,.08,w.底,.06,.08,H,fr);for(const z of[w.底,w.top-.06])s.box(-W2,.08,z,w.宽,.08,.06,fr);const n=Math.max(1,Math.round(w.宽/(w.竖梃间距||(w.宽>2.6?1.5:w.宽>1?.75:9))));for(let i=1;i<n;i++)s.box(-W2+i*w.宽/n-.02,.09,w.底,.04,.06,H,fr);s.box(-W2,.11,w.底,w.宽,.008,H,glass('#dbe9ea',.2))}
+  else if(/店门|大堂/.test(w.种)){for(const x of[-W2,-.025,W2-.05])s.box(x,.08,0,.05,.07,H,fr);s.box(-W2,.08,w.top-.07,w.宽,.07,.07,fr);s.box(-W2,.08,0,w.宽,.07,.1,fr);s.box(-W2,.1,0,w.宽,.01,H,glass('#dbe9ea',.25));for(const x of[-.09,.07])s.rod([x,.2,.9],[x,.2,1.3],.012,metal('#b9bfc2'))}
+  else s.box(-W2,.1,0,w.宽,.06,H,wood(w.颜色,'v',.2))});g.userData.n=[w.u[1],-w.u[0]]})}
+ // 隔墙
+ s.on('walls',()=>{for(const[a,b,c,d]of F.隔墙){if(c-a>=d-b)s.wall('u',b,a,c,0,h,d-b,pw,F.内门.filter(q=>q.向=='u'&&q.在>b-.08&&q.在<d+.08&&q.中>a&&q.中<c).map(q=>[q.中-q.宽/2,q.中+q.宽/2,0,q.高]));else s.wall('v',a,b,d,0,h,c-a,pw,F.内门.filter(q=>q.向=='v'&&q.在>a-.08&&q.在<c+.08&&q.中>b&&q.中<d).map(q=>[q.中-q.宽/2,q.中+q.宽/2,0,q.高]))}});
+ // 内门
+ if(!cut)for(const d of F.内门){if(d.种=='通口')continue;const c={住户大门:'#7a5a40',公司大门:'#5f6f74',房门:'#6b4a3a',楼梯门:'#7f8a86',电梯门:'#b9bfc2',店的后门:'#8a8478'}[d.种]||'#d8c3a0',m=d.种=='电梯门'?metal(c,.3):wood(c,'v',.25),fm=flat(shade(c,.8));s.on('doors',()=>s.at(d.向=='u'?d.中:d.在,d.向=='u'?d.在:d.中,0,d.向=='u'?0:PI/2,()=>{const W=d.宽/2;for(const x of[-W-.05,W-.01])s.box(x,-.09,0,.06,.18,d.高+.05,fm);s.box(-W-.05,-.09,d.高-.01,d.宽+.1,.18,.06,fm);if(d.种=='电梯门'){s.box(-W,-.03,0,W-.006,.05,d.高,m);s.box(.006,-.03,0,W-.006,.05,d.高,m)}else if((o.open||[]).includes(d.中)||d.种=='门'&&(o.ajar??false))s.at(-W,0,0,1.4,()=>s.box(0,-.02,0,d.宽-.02,.04,d.高-.02,m));else{s.box(-W,-.025,0,d.宽,.05,d.高-.01,m);for(const e of[-.05,.05])s.rod([W-.1,e,1],[W-.2,e,1],.011,metal('#c9b48a'))}}))}
+ const shp=F.房间.map(poly),SR=S.楼梯.filter(q=>q.通到>=lev),EL=(S.电梯||[]).filter(q=>q.通到>=lev);
+ const slab=(P,z,t,m)=>s.slab(P,null,z,t,m);
+ s.on('base',()=>OUT.forEach(P=>slab(P,-.06,.05,plaster('#cfcabd',.05))));
+ F.房间.forEach((m,n)=>{const P=clean(ccw(shp[n]));if(m.地面)slab(P,-.01,.012,FM(m.地面));
+  // 每间房自己的墙面颜色
+  if(!globalThis.PLANM)s.on('skin',()=>{const pm=plaster(m.墙色||'#f0ece1',.04),tm=m.墙砖?floorT(m.墙砖.颜色,shade(m.墙砖.颜色,.96),.15):null;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.05)continue;const ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,open=t=>{const x=a[0]+ux*t+uy*.06,y=a[1]+uy*t-ux*.06;return shp.some((q,k)=>k!=n&&inP(q,x,y))||SR.some(q=>x>q.范围[0]&&x<q.范围[2]&&y>q.范围[1]&&y<q.范围[3])};const H=[...holes(a[0],a[1],ux,uy,L,.5),...ind(a[0],a[1],ux,uy,L,.3)];const N=Math.max(1,Math.ceil(L/.1));let t0=null;const seg=[];for(let k=0;k<=N;k++){const t=(k+.5)*L/N,bad=k==N||open(t);if(!bad&&t0==null)t0=k*L/N;if(bad&&t0!=null){seg.push([t0,k*L/N]);t0=null}}if(seg.length)s.at(a[0],a[1],0,Math.atan2(uy,ux),()=>{for(const[p,q]of seg){s.wall('u',-.001,p,q,0,h,.012,pm,H);if(tm)s.wall('u',.008,p,q,0,m.墙砖.到,.01,tm,H);else s.wall('u',.008,p,q,0,.08,.012,flat(shade(m.墙色||'#eee8da',.8)),H)}})}});
+  for(const q of m.家具||[])if(!o.nofurn)furn2(s,q);
+  if(m.地毯){const q=m.地毯.范围;s.box(q[0],q[1],.003,q[2]-q[0],q[3]-q[1],.012,cloth(m.地毯.颜色,shade(m.地毯.颜色,.86),.16));s.box(q[0]+.08,q[1]+.08,.005,q[2]-q[0]-.16,q[3]-q[1]-.16,.012,cloth(shade(m.地毯.颜色,1.08),m.地毯.颜色,.1))}
+  if(!cut){for(const L of m.灯||[])L.位置.forEach(([x,y],k)=>s.on('lamp',()=>{if(L.种=='长条灯'){s.box(x-.6,y-.05,h-.07,1.2,.1,.05,flat('#e8e6df'));s.box(x-.58,y-.04,h-.08,1.16,.08,.012,glow('#fff4dc',1.6))}else if(L.种=='圆吸顶灯')s.cyl(x,y,h-.09,.2,.09,glow('#fff0d2',1.1),.22,26);else{const z=L.底;s.rod([x,y,z+.18],[x,y,h],.005,flat('#33332f'));s.cyl(x,y,z,.17,.2,flat(L.颜色||'#3f4a4a',{roughness:.5,side:THREE.DoubleSide}),.05,24);s.ball(x,y,z+.05,.06,glow('#ffe2a0',2))}if(o.lit?.includes(n)&&k<(o.nl||4))s.light(x,y,L.种=='饭桌上的吊灯'||L.种=='吊灯'?L.底-.06:h-.35,L.光,L.种=='长条灯'?4:3.4,7)}));
+   for(const q of m.画||[])s.on('hang',()=>{const r={前:PI,后:0,左:PI/2,右:-PI/2}[q.墙],e={前:.025,后:-.025,左:.025,右:-.025}[q.墙],[x,y]=q.墙=='前'||q.墙=='后'?[q.中,q.在+e]:[q.在+e,q.中];picture(s,x,y,q.中高,q.宽,q.高,r,PIC[q.图]||0)});
+   if(m.窗帘)for(const w of ops){if(w.k!='w'||/小/.test(w.种))continue;const nx=-w.u[1],ny=w.u[0],x=w.p[0]+nx*(T+.12),y=w.p[1]+ny*(T+.12);if(!inP(shp[n],x,y))continue;s.on('hang',()=>s.at(w.p[0]+nx*(T+.02),w.p[1]+ny*(T+.02),0,Math.atan2(w.u[1],w.u[0]),()=>{const z0=Math.max(.03,w.底-.15),z1=Math.min(h-.05,w.top+.1),ww=Math.min(.45,.18*w.宽+.1),c=m.窗帘.颜色,mt=cloth(c,shade(c,.88),.07);for(const e of[-1,1]){const x0=e<0?-w.宽/2-.12:w.宽/2+.12-ww;for(let i=0;i<5;i++)s.box(x0+i*ww/5,(i%2)*.025,z0,ww/5,.04,z1-z0,mt)}s.rod([-w.宽/2-.2,.02,z1+.01],[w.宽/2+.2,.02,z1+.01],.012,flat('#5b4a3a'))}))}}
+ });
+ // 楼梯
+ const con=plaster('#c9c4b8',.08),con2=plaster('#b5b0a4',.08),rl=metal('#4a4e52',.5);
+ for(const st of SR){const[a,b,c,d]=st.范围,fr=st.从哪边进[0]=='前',up=lev<st.通到,qs=st.每段[Math.min(f,st.每段.length-1)],qd=f?st.每段[Math.min(f-1,st.每段.length-1)]:null;s.on('stairs',()=>{
+  if(st.种=='回转'){const cx=(a+c)/2;s.at(cx,fr?b:d,0,fr?0:PI,()=>{const W=(c-a)/2,D=d-b,fw=W-.03;// 右手上，左手下
+   const n=qs.级数,n1=Math.ceil(n/2),r=qs.每级高,run=(D-1)/(n1-1);
+   if(up){for(let i=0;i<n1-1;i++){const z=(i+1)*r;if(cut&&z>cut)break;s.box(.03,i*run,cut?0:Math.max(0,z-r-.12),fw,run+.02,cut?z:Math.min(z,r+.12),i%2?con:con2)}
+    if(!cut){const zl=n1*r;s.box(-W,D-1,zl-.15,2*W,1,.15,con);for(let i=0;i<n-n1;i++){const z=(n1+i+1)*r;s.box(-W,D-1-(i+1)*run,z-r-.12,fw,run+.02,r+.12,i%2?con:con2)}
+     s.rod([.06,run*.5,r+.9],[.06,D-1,zl+.9],.024,rl);s.rod([-.06,D-1,zl+.9],[-.06,D-1-(n-n1)*run,n*r+.9],.024,rl);for(let i=0;i<n1-1;i++)s.rod([.06,(i+.5)*run,(i+1)*r],[.06,(i+.5)*run,(i+1)*r+.9],.012,rl)}}
+   if(f){// 从下面上来的那段，只看得到靠楼板的几级
+    const m=Math.floor(qd.级数/2);if(!cut||1)for(let i=1;i<=(cut?m:m);i++){const z=-i*qd.每级高;s.box(-W,(i-1)*run,z-.12,fw,run+.02,.12,i%2?con:con2)}if(!up){for(const z of[.5,1])s.rod([.03,.03,z],[W,.03,z],.022,rl);for(let i=0;i<=5;i++)s.rod([.03+i*(W-.03)/5,.03,0],[.03+i*(W-.03)/5,.03,1],.012,rl);if(cut)s.box(.03,.04,-.05,fw,D-1.04,.04,flat('#6a655c'))}}})}
+  else{const x=(a+c)/2,y=(b+d)/2,rd=Math.min(c-a,d-b)/2;s.cyl(x,y,0,.06,cut?1.15:h,rl,.06,16);const q=up?qs:qd;for(let i=0;i<q.级数-1;i++){const z=(i+1)*q.每级高-(up?0:qd.升);if(cut&&z>cut)break;const t=(fr?-PI/2:PI/2)+i*5.6/q.级数;s.at(x,y,z-.05,t,()=>s.quad([.05,-.05,.05],[rd-.02,-.18,.05],[rd-.02,.18,.05],[.05,.05,.05],con,.05));if(!cut)s.rod([x+(rd-.05)*Math.cos(t),y+(rd-.05)*Math.sin(t),z],[x+(rd-.05)*Math.cos(t),y+(rd-.05)*Math.sin(t),z+.9],.012,rl)}}})}
+ for(const e of EL){const[a,b,c,d]=e.范围;s.on('stairs',()=>{s.box(a,b,-.01,c-a,d-b,.012,flat('#5a5e60'));const x=(a+c)/2,y=(b+d)/2;s.box(x-.65,y-.67,.0,1.3,1.34,.03,flat('#c9b48a'));if(cut){for(const q of[[x-.7,y-.7,.05,1.4],[x+.65,y-.7,.05,1.4]])s.box(q[0],q[1],0,q[2],q[3],1.1,metal('#aeb4b6',.4))}})}
+ if(!cut)s.on('roof',()=>F.房间.forEach((m,n)=>slab(clean(ccw(shp[n])),h,.05,flat(m.天花||'#f6f3ea'))));
+ return s}
+// 街上的样子（简单版，进门和窗外看得到）
+export function outside(g){const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d'),G=x.createLinearGradient(0,0,0,512);G.addColorStop(0,'#a9cbe0');G.addColorStop(.7,'#dfe9ea');x.fillStyle=G;x.fillRect(0,0,1024,512);let q=0,k=0;const C=['#d9cdb8','#c9b8a0','#b8c4c6','#d8b8a0','#e2dccb','#a9b4b8'];while(q<1024){const w=60+(k*37%50),h=170+(k*83%230);x.fillStyle=C[k%6];x.fillRect(q,512-h,w-3,h);x.fillStyle='#7f98a6';for(let z=512-h+14;z<470;z+=30)for(let y=q+8;y<q+w-16;y+=22)x.fillRect(y,z,13,17);x.fillStyle=['#8a5a4a','#4f6a72','#c9a45a'][k%3];x.fillRect(q+4,470,w-11,8);q+=w;k++}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshBasicMaterial({map:t})}
