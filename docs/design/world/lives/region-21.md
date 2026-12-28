@@ -2,7 +2,7 @@
 
 [全部人物](README.md) · [交叉故事](encounters.md)
 
-[田螺](region-21.md#id-166) · [海葵](region-21.md#id-167) · [飞飞](region-21.md#id-168) · [顾潮](region-21.md#id-169) · [打盹](region-21.md#id-170) · [望秋](region-21.md#id-263) · [汐白](region-21.md#id-320) · [小鲭](region-21.md#id-323) · [望舒](region-21.md#id-326)
+[田螺](region-21.md#id-166) · [海葵](region-21.md#id-167) · [飞飞](region-21.md#id-168) · [顾潮](region-21.md#id-169) · [打盹](region-21.md#id-170) · [望秋](region-21.md#id-263) · [汐白](region-21.md#id-320) · [小鲭](region-21.md#id-323) · [望舒](region-21.md#id-326) · [靛珠](region-21.md#id-340)
 
 <a name="id-166"></a>
 
@@ -105,3 +105,13 @@
 第二场她请夜阑把字幕往中间挪，挨户上楼看了一遍。开场前最后一个跑下来的是海葵，抱着一把折椅。望舒问楼上还缺哪几个字。老人说，字都齐了，一个人笑有什么意思。
 
 [海葵](region-21.md#id-167) · [暗河](region-15.md#id-119) · [夜阑](region-15.md#id-317) · [汐白](region-21.md#id-320) · [拾音](region-15.md#id-322) · [外貌与说话方式](../looks/19-terrace-bay.md#326-望舒)
+
+<a name="id-340"></a>
+
+## 340　靛珠
+
+人类，潜水行领队 · 28 岁
+
+少时她跟父亲下水，知道逞强的人最爱竖拇指。第一次带团，队里有人在水下朝她摆手，她立刻折返。岸上才知道对方只是想给她看一条鱼。从此她下水前总要多教一个手势，意思是「快看这边」。
+
+[外貌与说话方式](../looks/24-new-people-1.md#340-靛珠)
