@@ -60,8 +60,15 @@ const BigTree = (() => {
   function crown(g, k, X, Y, x1, y1, px) {
     if (!T || !hits(box, X, Y, x1, y1)) return; g.save(); g.lineJoin = 'round';
     if (k > .25) {
-      // props: roots that hang from the boughs, reach the ground and hold them up. Each is a bundle of its own stems, with feet, moss and ferns; never a sawn-off disc
-      for (const [x, y, r] of T.pill) {
+      // roots that hang from the boughs. Only a few reach the ground; the others end in the air: a small end with a few hair roots, nothing on the ground
+      if (k > 1) for (const [x, y, r, on] of T.pill) {
+        if (on || x + 8 < X || x - 8 > x1 || y + 8 < Y || y - 8 > y1) continue; const s = x | 0, px = (x - X) * k, py = (y - Y) * k; g.lineCap = 'round';
+        for (let i = 0; i < 5; i++) { const a = H(i, s) * 1.2 + i * 1.2566, d = r * (1.3 + .9 * H(i + 9, s)); g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + Math.cos(a) * d * .6 * k, py + Math.sin(a) * d * .6 * k, px + Math.cos(a + .5) * d * k, py + Math.sin(a + .5) * d * k); g.strokeStyle = 'rgba(148,118,80,.75)'; g.lineWidth = Math.max(.5, k * .13); g.stroke(); }
+        const c = g.createRadialGradient(px - r * .3 * k, py - r * .3 * k, 0, px, py, r * k); c.addColorStop(0, '#b8956a'); c.addColorStop(.7, '#8a6a48'); c.addColorStop(1, '#6a4f37'); g.fillStyle = c; g.beginPath(); g.ellipse(px, py, r * .9 * k, r * .75 * k, H(3, s) * 3, 0, 7); g.fill(); if (k > 2.5) { g.fillStyle = 'rgba(140,172,96,.8)'; g.beginPath(); g.arc(px + r * .3 * k, py + r * .2 * k, r * .22 * k, 0, 7); g.fill(); }
+      }
+      // those on the ground hold the boughs up. Each is a bundle of its own stems, with feet, moss and ferns; never a sawn-off disc
+      for (const [x, y, r, on] of T.pill) {
+        if (on === 0) continue;
         const m = r * 5; if (x + m < X || x - m > x1 || y + m < Y || y - m > y1) continue; const s = x | 0, h = i => H(i, s), at = (a, d) => [(x + Math.cos(a) * d - X) * k, (y + Math.sin(a) * d - Y) * k], dot = (a, d, q, c, o) => { const p = at(a, d); g.fillStyle = c; g.beginPath(); g.ellipse(p[0] + (o || 0) * k, p[1] + (o || 0) * k * 1.2, q * k, q * k * (.82 + .3 * h(9)), a, 0, 7); g.fill(); };
         const N = 5 + Math.floor(h(1) * 5), F = 6 + Math.floor(h(2) * 5), t0 = h(3) * 6.28;
         g.lineCap = g.lineJoin = 'round';                                              // feet: roots that wander off over the ground and thin out

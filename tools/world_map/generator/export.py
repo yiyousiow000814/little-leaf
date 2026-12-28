@@ -341,7 +341,7 @@ for _P,_t9,_R9,_r9b in(((10838,10463),3,34,13),((10775,10497),3,34,13),((12637,4
     for _i9,_v in _RK.items():
         for _j9,g in enumerate(_v):
             if g.boundary.distance(Point(_P))<_t9 and g.area>1500: _v[_j9],_d9=_smooth9(g,_P,_R9,_r9b);print('bank drawn round',_P,_i9,_j9,round(_d9))
-J['bt']=dict(skip=W['bt'].get('skip',[]),x=round(W['bt']['x'],1),y=round(W['bt']['y'],1),out=enc(W['bt']['out']),gaps=[[round(z) for z in q] for q in W['bt']['gaps']],pill=[[round(z,1) for z in q] for q in W['bt']['pill']]);J['land']=[r for r in penc(LAND)];J['lakes']=penc(LAKES);J['rivers']=[];J['fade']=[];J['cold']=[]
+J['bt']=dict(skip=W['bt'].get('skip',[]),x=round(W['bt']['x'],1),y=round(W['bt']['y'],1),out=enc(W['bt']['out']),gaps=[[round(z) for z in q] for q in W['bt']['gaps']],pill=[[round(z,2) for z in q] for q in W['bt']['pill']],lv=[[z,[enc(r) for r in e]] for z,e in W['bt'].get('lv',[])],dam=[enc(d) for d in W['bt'].get('dam',[])]);J['land']=[r for r in penc(LAND)];J['lakes']=penc(LAKES);J['rivers']=[];J['fade']=[];J['cold']=[]
 def _mpoly(m,t):
     o=[]
     for c_ in measure.find_contours(np.pad(ndi.gaussian_filter(m[::4,::4].astype(np.float32),1),1),t):
