@@ -445,7 +445,7 @@ def factory(p,f,h,k):
     if k==2474:
         for i in range(4):
             q=f.sub((i-1.5)*3.121,-1.72,key='Stone')
-            q.rod((0,0,h),(0,0,h+3.53),.683,'af6848',.406,n=12)
+            q.rod((0,0,h-7.323),(0,0,h+1.591),.683,'af6848',.406,n=12)
             quad(layer(f,'Windows'),(i-1.5)*3.121,.112,1.943,1.214,.492,'db733e')
     if k==2469:
         f.b(1.577,.212,1.528,1.413,.079,.078,OAK)
@@ -455,8 +455,11 @@ def factory(p,f,h,k):
             q.rod((0,0,1.345),(0,0,1.356),.166,'493b31',n=9)
             for s in (-1,1):q.rod((s*.184,0,1.293),(0,0,1.564),.018,IRON,n=5)
     if k==2003:
-        q=f.sub(0,-1.569,h,key='Iron')
+        q=f.sub(-.23,-5.48,h-.049,key='Iron')
         q.rod((0,0,0),(0,0,2.63),.031,IRON,n=5)
+        q.rod((-.623,0,2.572),(.677,0,2.572),.016,IRON,n=5)
+        q.tri((.486,0,2.675),(.794,0,2.572),(.486,0,2.476),'ab5235')
+        q.q((-.642,0,2.708),(-.394,0,2.641),(-.394,0,2.507),(-.642,0,2.432),'ab5235')
         for j in range(3):
             t=q.sub(0,0,2.382,j*tau/3)
             t.rod((0,0,0),(.356,0,0),.018,IRON,n=4)
@@ -519,6 +522,10 @@ def build(p,g,levels,z,info,district,surfaces,rng):
     if district=='盐湾' and k%13==3:col='d5b47d'
     cfg=dict(style=district,stone=stone,walls=[(material,col)],frame=frame,
              base=foot,surface=cladding(district),rise=total-h)
+    if district in ('长滩村','风草村','风沙驿'):
+        mounts=[(o,pt) for o,pt in site._fixtures.get(k,()) if o['kind'] in ('roofsun','roofgarden')]
+        if mounts:
+            cfg['rise']=rack(p,mounts,base,h,pitch)
     if district=='半山驿':cfg['walls'].append(('Timber','956444'))
     if district in ('盐田村','青榄村'):
         cfg['shutters']=True
@@ -551,7 +558,8 @@ def build(p,g,levels,z,info,district,surfaces,rng):
             reg_homes.galleries[k]=depth
         if base>low:
             q=f.sub(0,depth or 0)
-            landing(q,info['width'],z)
+            if k==2365:clinic_ramp(q,z)
+            else:landing(q,info['width'],z)
     if district=='盐田村' and kind=='house':
         from _reg_tropic import water_jar
         s=1 if info['right']>-info['left'] else -1
@@ -623,3 +631,35 @@ def repair_dock(p,info,base,h,z,rng):
                     q.rod(hull(j,r/4,s*.938),hull(j,(r+1)/4,s*.938),.061,'bd8151',n=4)
     for j in range(8):
         f.b(-5.176,-5.45,.126+j*.171,6.759-j*.172,.312,.159,shade('bd8e56',.869+.129*sin(j)),True)
+
+def clinic_ramp(f,z):
+    q=layer(f,'Stone')
+    length=4.28
+    drop=z(*q.at(0,length)[:2])-q.h
+    q.q((-1,0,0),(1,0,0),(1,length,drop),(-1,length,drop),'e2d9bd',True)
+    for s in (-1,1):
+        q.q((s,0,0),(s,length,drop),(s,length,drop-.23),(s,0,drop-.23),'c6baa3')
+        r=layer(q,'Iron')
+        x=.953*s
+        for j in range(5):
+            y=length*j*.25
+            t=drop*j*.25
+            r.rod((x,y,t),(x,y,t+.821),.042,'658384',n=6)
+        r.rod((x,0,.821),(x,length,.821+drop),.048,'719899',n=6)
+
+
+def rack(p,mounts,base,h,pitch):
+    # Keep the mapped array centres and angles. Leg lengths vary across
+    # pitched roofs and over the shoulders of the adobe domes.
+    rise=max(min(a['w'],a['d'])*(.527 if not pitch else tan(pitch*pi/180)/2)
+             for a in p['parts'])+(.479 if pitch==20 else .239)
+    for o,pt in mounts:
+        q=Frame(pt.x,pt.y,base+h,o['angle'],'Timber')
+        garden=o['kind']=='roofgarden'
+        X,Y=(3.09,1.859) if garden else (1.967,.832)
+        for s in (-1,1):
+            q.b(s*X,0,rise-.042,.119,Y*2+.093,.116,OAK)
+            for t in (-1,1):
+                q.b(s*X,t*Y,rise/2,.088,.094,rise,OAK)
+            q.b(0,s*Y,rise-.087,2*X+.117,.13,.104,OAK)
+    return rise
