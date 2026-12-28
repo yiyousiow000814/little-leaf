@@ -34,6 +34,12 @@ for t in _D5['加东西']:
             if not _bad(c,r): z=c;_n5['tree moved']+=1;print('  tree moved',t['树种'],t['街'],(round(q.x),round(q.y)),round(q.distance(c),1));break
     if not z: _n5['TREE LEFT OUT']+=1;print('  tree left out',t['树种'],t['街'],(t['x'],t['y']));continue
     k,m=_K[t['树种']];PT.append((k,z.x,z.y,0,round(r/m,3)));_tk.append(z);t['x'],t['y']=round(z.x,2),round(z.y,2);_n5['tree '+t['树种']]+=1
+# five trunks a last bit further from kerbs, tactile strips and the mouth of a lane
+_F5=[((8319.59, 7094.29), (8319.75, 7094.45)), ((9090.62, 7107.18), (9090.88, 7108.2)), ((8901.41, 7338.5), (8901.25, 7338.34)), ((8710.1, 7070.05), (8708.52, 7064.06)), ((8704.51, 6500.3), (8704.6, 6500.55))]
+for _a,_b in _F5:
+    i=min(range(len(PT)-len(_tk),len(PT)),key=lambda i:math.dist(PT[i][1:3],_a));assert math.dist(PT[i][1:3],_a)<.1;PT[i]=(PT[i][0],*_b,*PT[i][3:]);_tk[i-len(PT)+len(_tk)]=Point(_b)
+    for t in _D5['加东西']:
+        if math.dist((t['x'],t['y']),_a)<.1: t['x'],t['y']=_b
 # small things under a new trunk step aside
 _tt=STRtree(_tk)
 for i,p in enumerate(PT[:len(PT)-len(_tk)]):
