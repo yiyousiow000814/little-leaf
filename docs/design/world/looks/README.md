@@ -1,8 +1,8 @@
 # 人物外貌设定
 
-316 个人的样子以这里为准：脸、头发、身高、衣服、配件、背面、气质、动作和声音。别的文件如果写得不一样，看这里。喜好、住处和故事在[人物](../characters.md)，忘归谷的能力和规矩在[忘归谷](../hidden-valley.md)。画图时连所在地区的故事一起看：[故事集](../stories.md)、[地图说明](../map.md)、[各地区铺面手册](../paving.md)。
+326 个人的样子以这里为准：脸、头发、身高、衣服、配件、背面、气质、动作和声音。别的文件如果写得不一样，看这里。喜好、住处和故事在[人物](../characters.md)，忘归谷的能力和规矩在[忘归谷](../hidden-valley.md)。画图时连所在地区的故事一起看：[故事集](../stories.md)、[地图说明](../map.md)、[各地区铺面手册](../paving.md)。
 
-316 个人都有图，文字照图写，外貌以图为准。
+326 个人都有图，文字照图写，外貌以图为准。317 到 326 的身高照图估算，暂定。
 
 后续绘制统一按[十张画风基准](wardrobe/README.md)处理。原图保留身份与日常装，风格偏差见[316 人正面初审](wardrobe/audit.md)。
 
@@ -53,16 +53,16 @@
 | 精灵森林 | [10-elf-forest.md](10-elf-forest.md) | 夜蕨、苔苔、千叶、藤桥、珠露、枯荣、雀舌、弓弓、根须、小蘖、朽木、绿绿 |
 | 四处走 | [11-wanderers.md](11-wanderers.md) | 阿笔、千里、弦弦、快门、拾穗 |
 | 枫林城 | [12-maple-city.md](12-maple-city.md) | 瓦楞、绯绯、守默、小枫、程远、闻笛、墩子、巧穗、灰豆、叔平、薄荷叶、坛坛、伞盖儿 |
-| 星川 | [13-star-river.md](13-star-river.md) | 高木、何婆、霓霓、暗河、十点、金圈、丫丫、准准、球球、阿昔、漫漫、玻儿、盆盆、微微、安可、弯弯、阿拍、绵音、跳音 |
+| 星川 | [13-star-river.md](13-star-river.md) | 高木、何婆、霓霓、暗河、十点、金圈、丫丫、准准、球球、阿昔、漫漫、玻儿、盆盆、微微、安可、弯弯、阿拍、绵音、跳音、夜阑、小跃、拾音 |
 | 灯河港 | [14-lantern-harbour.md](14-lantern-harbour.md) | 锚伯、玻璃花、票根、溶溶、顺水、谢安、暖暖、囤囤、垂露 |
 | 白鹤城 | [15-white-crane-city.md](15-white-crane-city.md) | 鹤老、翎、云片、白榜、傅砚、纪棠、素素、望角 |
 | 雾泉乡 | [16-mist-spring.md](16-mist-spring.md) | 汤伯、棉花、滴答、水姜、杉生、梁晚、拖拖 |
-| 雪笠村 | [17-snow-hat-village.md](17-snow-hat-village.md) | 茅公、雪球、罗罗、铁冬、棱棱 |
+| 雪笠村 | [17-snow-hat-village.md](17-snow-hat-village.md) | 茅公、雪球、罗罗、铁冬、棱棱、绒雪、橘里 |
 | 鹿鸣原 | [18-deer-plain.md](18-deer-plain.md) | 鹿伯年、呦呦、苇声、青角、迷迭、春分、栗团、孟秋、慢菇 |
-| 千层湾 | [19-terrace-bay.md](19-terrace-bay.md) | 田螺、海葵、飞飞、顾潮、打盹、望秋 |
+| 千层湾 | [19-terrace-bay.md](19-terrace-bay.md) | 田螺、海葵、飞飞、顾潮、打盹、望秋、汐白、小鲭、望舒 |
 | 红岩峡谷 | [20-red-rock-canyon.md](20-red-rock-canyon.md) | 赭赭、层层、砾伯、釉釉、裂冰、风蚀、阿嵯 |
 | 小村落 | [21-small-villages-1.md](21-small-villages-1.md) | 灯奶奶、青芽、麦垄、穗穗、靛青、葱伯、米粒、渡渡、麻花、迎潮、橹橹、苇叔、望望、盐奶奶、青节、笋笋、陶铃、老鸦、飘飘、铁灰 |
-| 小村落 | [21-small-villages-2.md](21-small-villages-2.md) | 分秒、板板、榄榄、草垛、白鹭 |
+| 小村落 | [21-small-villages-2.md](21-small-villages-2.md) | 分秒、板板、榄榄、草垛、白鹭、南枝、茴香 |
 | 忘归谷 | [22-hidden-valley-1.md](22-hidden-valley-1.md) | 垂露、晚灯、望秋、柄爷、握握、眠川、绕绕、雾绡、存存、泉姑、灯母、炉祖、芒种、小穗儿、收声、铃儿、缝天、剪风、慢慢、昨昨 |
 | 忘归谷 | [22-hidden-valley-2.md](22-hidden-valley-2.md) | 算无、骰骰、磐、苔衣、铸七、琉衣、归土、替手、两两、诊诊、匀匀、渡魂、梦婆婆、呼噜、墨先生、数数、轻轻、坠坠、影姨、弦歌 |
 | 忘归谷 | [22-hidden-valley-3.md](22-hidden-valley-3.md) | 尝尝、酿酿、网眼、镜生、寒生、雷伯、兽语、化化、愿愿、灰灰 |
@@ -387,3 +387,13 @@
 | 314 | [阿拍](13-star-river.md#314-阿拍) | [四面图](pictures/314.jpg) |
 | 315 | [绵音](13-star-river.md#315-绵音) | [四面图](pictures/315.jpg) |
 | 316 | [跳音](13-star-river.md#316-跳音) | [四面图](pictures/316.jpg) |
+| 317 | [夜阑](13-star-river.md#317-夜阑) | [四面图](pictures/317.jpg) |
+| 318 | [南枝](21-small-villages-2.md#318-南枝) | [四面图](pictures/318.jpg) |
+| 319 | [小跃](13-star-river.md#319-小跃) | [四面图](pictures/319.jpg) |
+| 320 | [汐白](19-terrace-bay.md#320-汐白) | [四面图](pictures/320.jpg) |
+| 321 | [茴香](21-small-villages-2.md#321-茴香) | [四面图](pictures/321.jpg) |
+| 322 | [拾音](13-star-river.md#322-拾音) | [四面图](pictures/322.jpg) |
+| 323 | [小鲭](19-terrace-bay.md#323-小鲭) | [四面图](pictures/323.jpg) |
+| 324 | [绒雪](17-snow-hat-village.md#324-绒雪) | [四面图](pictures/324.jpg) |
+| 325 | [橘里](17-snow-hat-village.md#325-橘里) | [四面图](pictures/325.jpg) |
+| 326 | [望舒](19-terrace-bay.md#326-望舒) | [四面图](pictures/326.jpg) |
