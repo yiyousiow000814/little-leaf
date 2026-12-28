@@ -544,6 +544,9 @@ const Sprites = (() => {
     flag: [1, g => { circ(g, 0, 0, .5, '#5a4a3a'); g.fillStyle = '#c0453a'; g.beginPath(); g.moveTo(0, -.3); g.lineTo(3.6, .3); g.lineTo(0, 1.5); g.fill(); }],
     chimney: [.6, g => { circ(g, .9, 1.1, 2.2, sh); circ(g, 0, 0, 2.2, '#a9553f'); circ(g, 0, 0, 1.2, '#4a3530'); }],
     rack: [.9, g => { box(g, .4, .4, 5, 2.4, sh); g.strokeStyle = '#8b6a4b'; g.lineWidth = .25; g.strokeRect(-2.5, -1.2, 5, 2.4); for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? '#a9bcc4' : '#8fa6b0'; g.beginPath(); g.ellipse(-2 + i * .5, 0, .16, .8, 0, 0, 7); g.fill(); } }],
+    strawstack: [.8, g => { circ(g, .5, .65, 1.5, sh); circ(g, 0, 0, 1.5, '#cda348'); circ(g, -.06, -.08, 1.25, '#e2be58'); circ(g, -.12, -.16, .8, '#f0d27a'); g.strokeStyle = 'rgba(138,100,40,.5)'; g.lineWidth = .07; for (let i = 0; i < 14; i++) { const a = i * .449; g.beginPath(); g.moveTo(Math.cos(a) * .3, Math.sin(a) * .3); g.lineTo(Math.cos(a) * 1.45, Math.sin(a) * 1.45); g.stroke(); } circ(g, -.12, -.16, .2, '#a87c34'); }],
+    springpool: [1.1, g => { circ(g, .03, .13, 1, 'rgba(150,116,92,.5)'); circ(g, 0, 0, 1, '#f3e6cf'); circ(g, 0, -.03, .9, '#fbf7ee'); circ(g, 0, -.04, .8, '#9ed9d6'); circ(g, .02, .03, .68, '#b4e6e0'); }],
+    lowlamp: [2, g => { circ(g, 0, 0, 1.3, 'rgba(255,220,140,.22)'); circ(g, .1, .14, .3, sh); circ(g, 0, 0, .28, '#8a6242'); circ(g, 0, 0, .15, '#ffe2a0'); }],
     hay: [1, g => { circ(g, .4, .5, 1.8, sh); circ(g, 0, 0, 1.8, '#e2c56b'); g.strokeStyle = '#b8963f'; g.lineWidth = .14; for (const r of [.5, 1, 1.45]) { g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); } }],
     // ---- 眠风
     toro: [1.6, g => { circ(g, .25, .35, .75, sh); circ(g, 0, 0, .7, '#8f8c84'); circ(g, 0, 0, .45, '#b5b1a6'); box(g, 0, 0, .34, .34, '#ffe2a8'); }],
