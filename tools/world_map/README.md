@@ -9,7 +9,7 @@ Draws the zoomable map of the Little Leaf world and writes the data that later s
 - `site/`: source of the map page (canvas, no framework). The generated page data is not tracked
 - `data/world_data.tar.xz`: the finished world as GeoJSON and JSON, plus 16-bit height images. Units are metres, 1 cell = 1 m, origin top left, sheet 28008 x 17604
 - `data/paving.json`: ground materials, colours and street furniture of every region; the map is drawn from the same table
-- `data/people.json`, `data/homes.json`: 326 characters and the house each one lives in (315 to 326 have no house yet)
+- `data/people.json`, `data/homes.json`: 331 characters and the house each one lives in (315 to 331 have no house yet; 327 to 331 also have no name, region or story yet)
 
 Unpack the data with `tar -xJf tools/world_map/data/world_data.tar.xz -C <folder>`. `高度和分层说明.md` inside explains the files, sizes and levels.
 
