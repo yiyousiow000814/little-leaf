@@ -20,7 +20,7 @@ def terrain(RS,RZ,BZ,G,WT=None):                    # before the heights are sav
         for r,c,a,b in json.load(open(_D+'ground358.json')):
             if abs((G[r,c]+200)*50-a)<4:G[r,c]=b/50-200;m+=1
         print('ground raised under houses',m)
-    for f in('359','360'):                                # later states: trails without spikes (trailfix.py), more floors
+    for f in('359','360','361','362','363'):                                # later states: trails without spikes (trailfix.py), more floors
         if not os.path.exists(_D+f'ground{f}.json'):continue
         m=k_=0
         for a,k,x,y,b,c in json.load(open(_D+f'road{f}.json')):
@@ -53,7 +53,7 @@ def files(roads,rows):                              # the exported numbers, to t
         for i,b,c in json.load(open(p)):
             if abs(rows[i][1]-b)<.21:rows[i][1]=c;rows[i][5]=round(c+rows[i][4],1);m+=1
         print('raised on a base or posts',m)
-    for f in('359','360'):
+    for f in('359','360','361','362','363'):
         if not os.path.exists(_D+f'lift{f}.json'):continue
         m=t=0
         for a,k,x,y,b,c in json.load(open(_D+f'road{f}.json')):
@@ -62,3 +62,12 @@ def files(roads,rows):                              # the exported numbers, to t
         for i,b,c in json.load(open(_D+f'lift{f}.json')):
             if abs(rows[i][1]-b)<.21:rows[i][1]=c;rows[i][5]=round(c+rows[i][4],1);m+=1
         print('state',f,'files: trail points',t,'floors',m)
+    p=_D+'add363.json'                              # where a narrow way leaves the pavement: a new point [road, place in the new line, x, y, height]; always last, every other table counts the points before these are put in
+    if os.path.exists(p):
+        A=json.load(open(p));m=0
+        for a,k,x,y,z in A:
+            q=roads[a]['线形']
+            if 0<k<len(q) and math.dist(q[k-1][:2],(x,y))+math.dist((x,y),q[k][:2])<math.dist(q[k-1][:2],q[k][:2])+1.5:q.insert(k,[x,y,z]);m+=1
+        for a in {q[0] for q in A}:
+            l=np.array(roads[a]['线形'],float);roads[a]['最陡百分比']=round(float((abs(np.diff(l[:,2]))/np.maximum(1,np.hypot(*np.diff(l[:,:2],axis=0).T))).max()*100))
+        print('points put in',m,'of',len(A))

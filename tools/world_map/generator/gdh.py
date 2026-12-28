@@ -43,6 +43,7 @@ for q in _L['车站']:
     if f:
         if f.get('形式'): q['形式']=f['形式']
         q.update({k:v for k,v in f.items() if k!='形式' and v is not None})
+import rails362;rails362.table(W,_L)
 json.dump(_L,open(O+'立体分层.json','w'),ensure_ascii=False,separators=(',',':'));shutil.copy('cargo2.json' if os.path.exists('cargo2.json') else 'cargo.json',O+'货运航线.json');shutil.copy('searescue.json',O+'跨海铁路救援.json')
 json.dump({'已经修好':_P['fix'],'还要留意':[{'种类':p['k'],'x':p['x'],'y':p['y'],'说明':p['t'],'要紧':bool(p['lv'])} for p in _P['list']]},open(O+'高度检查结果.json','w'),ensure_ascii=False,indent=0)
 _nr=len(_o);_mx=max(o['最陡百分比'] for o in _o if o['种类'] in('hw','main'))

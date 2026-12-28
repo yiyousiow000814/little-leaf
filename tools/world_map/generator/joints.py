@@ -18,8 +18,6 @@ from shapely.ops import unary_union,substring
 from shapely.strtree import STRtree
 from shapely import affinity
 W=pickle.load(open('/tmp/h/world.pkl','rb'));RD,BL,AR,PT,LN=[W[k] for k in('roads','blds','areas','pts','lines')];C9=pickle.load(open('/tmp/h/coast9.pkl','rb'));NT=collections.Counter()
-for _q in W['pois']:                                   # 'nobody may speak of fallen leaves' was dropped
-    if isinstance(_q.get('d'),str): _q['d']=_q['d'].replace('在这里不准谈论落叶。','')
 if any(a['k']=='walk' for a in AR): raise SystemExit('joints already made')
 CAR=('hw','ramp','main','street','rural','lane');FOOT=('path','ped','alley','steps','trail','track');RK=dict(hw=6,ramp=5,main=5,street=4,rural=4,lane=3,ped=2,alley=2,steps=1,track=1,path=1,trail=0,ghost=-1)
 poly=lambda g:[u for u in getattr(g,'geoms',[g]) if u.geom_type=='Polygon' and not u.is_empty]
