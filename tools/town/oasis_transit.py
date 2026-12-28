@@ -13,7 +13,7 @@ from mesh import Frame, shade
 import town_traffic as town
 from town_traffic import features, slab, panel, ribbon, IRON, GOLD, GLASS
 
-IDS = {*range(109,117),1991,*range(13504,13509),13511,16610,17308}
+IDS = {*range(109,116),*range(13504,13509),13511,16610,17308}
 KINDS = set(town.CARS)|set('''lamp cport_w cport_v clothcan bus bs_des psign evpost sp_50
         sp_25 sp_35 paypost bufstop lorry gtruck firetruck lift mapboard boom coach_r
         coach_g ambulance ticketm gates booth'''.split())
@@ -325,15 +325,25 @@ def parking(f,w,d):
 def awning(f,k,w,d,topo,rng):
     platform = k in range(110,116)
     count = 3 if platform else max(2,ceil(w/5))
-    roof = 3.63 if k!=13511 else 3.87
+    roof = 3.63 if k!=13511 else 4.49
+    if k==13511:
+        f.b(0,0,-.087,w,d,.17,FOOT)
+        for j in range(-36,37):
+            f.b(j*.17,0,.009,.12,.36,.036,WOOD)
+        for side in SIGNS:
+            f.b(0,side*1.22,.013,w,2.03,.033,SAND)
+        w+=1.
+        d+=1.
     def floor(x,y):
         u,v,_ = f.at(x,y)
         return (deck_z(u) if platform else topo.z(u,v))-f.h
-    for x in np.linspace(-w/2+.44,w/2-.44,count):
+    border=.44 if k!=13511 else 1.15
+    for x in np.linspace(-w/2+border,w/2-border,count):
         for j in SIGNS:
-            y = j*(d/2-.288)
+            y = j*(d/2-.288) if k!=13511 else j*2.1
             h = floor(x,y)
-            f.b(x,y,(h+roof)/2,.163,.172,roof-h+.111,WOOD,True)
+            if k==13511:f.b(x,y,(h+roof)/2,.5,.5,roof-h,EARTH,True)
+            else:f.b(x,y,(h+roof)/2,.163,.172,roof-h+.111,WOOD,True)
             f.b(x,y,h+.231,.286,.288,.509,FOOT)
             f.rod((x,y,roof-.864),(x,y-j*.832,roof-.109),.074,'7a5232',n=5)
         f.b(x,0,roof-.121,.217,d,.212,WOOD)
@@ -430,12 +440,8 @@ def buildings(D,topo,rng,decks):
         x,y,w,d = (obj[key] for key in ('x','y','w','d'))
         h = deck_z(x) if k in range(110,116) else heights[k]
         f = Frame(x,y,h,obj['angle'],'station')
-        if k==116:
-            main_station(f,p['parts'],topo)
-        elif k==109:
+        if k==109:
             overpass(obj,decks,topo)
-        elif k==1991:
-            warehouse(f,w,d)
         elif k==17308:
             parking(f,w,d)
         else:

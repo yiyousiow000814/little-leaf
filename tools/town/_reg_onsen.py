@@ -1,5 +1,6 @@
 """Mist valley. Preserve map centres, cut mineral shelves into the sloping banks."""
 import json
+import _onsen_walk
 from math import pi, sin, cos
 import numpy as np
 import shapely as sh
@@ -20,6 +21,7 @@ def prepare(t):
         weight=blur(lanes.astype(float),sigma)
         fit=blur(level*lanes,sigma)/np.maximum(weight,.001)
         level+=(fit-level)*np.minimum(weight*3,1.)*t._fade(dist,1.,4.)
+    _onsen_walk.crown(t,dist)
     wet=t._mask([(t.wet,1)])>0
     bank,shore=edt(~wet,return_indices=True)
     # Interpolate the approaches from the surveyed deck axis. In particular,
@@ -185,6 +187,7 @@ def finish(t):
             z=np.median(curb_z)-.018
         bed+=(z-bed)*t._fade(r,3.18,3.95)*ground
         surface[ground]=bed[ground]
+    _onsen_walk.prepare_walks(t)
 
 
 def bridge(steps,w,red,t):
@@ -307,9 +310,11 @@ def springs(t,lines):
     base=t.ground(*center.T)
     reach=np.ones(len(verts))
     direction=verts-center[idx]
-    for _ in range(6):
-        upper=t.ground(*(center[idx]+direction*reach[:,None]).T)>base[idx]+.29
-        reach[upper]*=.73
+    for _ in range(10):
+        edge_height=t.ground(*(center[idx]+direction*reach[:,None]).T)
+        # The updated valley road is up to 8 m higher in places. Taper
+        # the downhill side too so a small spring cannot form a tower.
+        reach[(edge_height>base[idx]+.29)|(edge_height<base[idx]-.5)]*=.73
     verts=center[idx]+direction*reach[:,None]
     ground=t.ground(*verts.T)
     stage=t.water(*xy.T)
@@ -339,8 +344,8 @@ def springs(t,lines):
     # chalk lip overhanging a weathered, recessed band.
     bottom=row(.99,np.minimum(ground-.39,h-.23))
     apron=bottom.copy()
-    apron[:,:2]+=direction*.14
-    apron[:,2]=np.minimum(ground-.03,h-.19)
+    apron[:,:2]+=direction*reach[:,None]*.14
+    apron[:,2]=np.minimum(t.ground(*apron[:,:2].T)-.03,h-.19)
     band(bottom,apron,'d6c3ad')
     band(apron,row(.947,h-.108),'e5d7ca')
     band(row(.947,h-.108),outer,'eedcc0')

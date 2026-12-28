@@ -292,8 +292,9 @@ def boat_home(k,w,d,h,tone,z):
         f.b(x-s*.286,0,.982,1.05,d,.2,WOOD,True)
         f.b(x,0,deck-.41,.34,d+.52,.26,WOOD)
         for y in (-b+.22,0,b-.22):
-            f.rod((x,y,-2.3),(x,y,deck),.19,OIL,.155,9,True)
-            f.rod((x,y,-.13),(x,y,.59),.21,'394649',n=9)
+            pier=x+.092 if k==362 and s==1 and y<0 else x
+            f.rod((pier,y,-2.3),(pier,y,deck),.19,OIL,.155,9,True)
+            f.rod((pier,y,-.13),(pier,y,.59),.21,'394649',n=9)
             f.rod((x,y,deck-1.5),(x-s*1.29,y,deck-.21),.095,WOOD)
         f.b(s*(a-.08),0,deck+1.5,.16,d,3,WOOD)
         for u in (-.56,0,.56):lattice(f.sub(s*a,b*u,deck+1.51,-s*pi/2),1.36,tone)
@@ -309,12 +310,34 @@ def boat_home(k,w,d,h,tone,z):
         u,v=22953.7,14771.9
         length=hypot(u-door.x,v-door.y)
         walk=Frame(door.x,door.y,z0,atan2(door.x-u,v-door.y),'Timber')
-        for j in range(15):
-            t=(j+.5)/15
-            walk.b(0,t*length,(z(u,v)-z0)*t-.062,1.42,length/15,.125,WOOD,True)
-        for s in SIDES:
-            walk.rod((s*.628,0,.86),(s*.628,length,.86+z(u,v)-z0),.054,WOOD)
-            for i in (0,.5,1):walk.rod((s*.628,i*length,-2.21),(s*.628,i*length,.886+i*(z(u,v)-z0)),.068,OIL)
+        # One clear 1.20 m aisle between the two post faces. The last board
+        # sits just proud of the bank and the first below the door sill.
+        deck_rise=z(u,v)-z0+.048
+        n=ceil(length/.206)
+        def grade(y):
+            return deck_rise*(y/length)-.019+.024*sin(pi*y/length)
+        for j in range(n):
+            y=(j+.5)*length/n
+            c=shade(WOOD,1.04+.065*sin(51*j))
+            walk.b(0,y,grade(y)-.053,1.45,length/n-.003,.106,c,True)
+            for side in SIDES:
+                walk.rod((side*.49,y,grade(y)),(side*.49,y,grade(y)+.004),.011,DARK,n=7)
+        for side in SIDES:
+            x=side*.676
+            near,far=.147,length-.106
+            walk.rod((side*.5,0,-.169),(side*.5,length,deck_rise-.169),.102,OIL,n=8)
+            for i in range(4):
+                y=near+(far-near)*i/3
+                h=grade(y)
+                walk.b(x,y,h*.5-.408,.126,.126,h+3.055,OIL,True)
+                walk.b(x,y,h+1.126,.152,.153,.063,WOOD)
+                for g in (.16,.212,.93):
+                    walk.b(x,y,h+g,.139,.14,.034,ROPE)
+                if i:
+                    old=y-(far-near)/3
+                    for g,r in ((.43,.032),(.73,.032),(1.094,.055)):
+                        walk.rod((x,old,grade(old)+g),(x,y,h+g),r,WOOD,n=9)
+                    walk.rod((side*.49,y,h-.93),(side*.49,(old+y)/2,h-.194),.054,OIL,n=7)
     else:site.landing(door,1.18,z,back=True)
     for s in SIDES:
         # Cover the shore landing with timber where it meets the seawall.
@@ -344,7 +367,10 @@ def boat_home(k,w,d,h,tone,z):
             for x in (.31,.74):g.rod((x,.78,height-.024),(x,.78,height+.112),.074,OIL)
         else:g.rod((-a,.78,height),(a,.78,height),.051,ROPE)
     if k%5:
-        g.rod((-a,.481,2.281),(a,.481,2.281),.017,DARK)
+        for s in SIDES:
+            g.rod((s*(a-.084),.482,-.031),(s*(a-.084),.482,2.44),.046,WOOD,n=8)
+            g.rod((s*(a-.084),0,2.28),(s*(a-.084),.49,2.28),.042,WOOD,n=7)
+        g.rod((-a,.481,2.281),(a,.481,2.281),.024,DARK)
         for i in range(3+k%4):
             x=-a+.555+i*.54
             if k%3==1:

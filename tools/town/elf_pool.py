@@ -238,7 +238,7 @@ def _dam(row,level,lower,high,split,rng):
         if i: run += hypot(x-curve[i-1,0],y-curve[i-1,1])
         def pt(s,d):
             return (x+s*nx,y+s*ny,d)
-        cap = h+.16+.1*sin(run*.94)+.078*sin(run*.33)
+        cap = h+.19+.12*sin(run*.94)+.087*sin(run*.33)+.133*sin(.178*run+.7)
         # Worn scuppers, with a wider split in the first root.
         cracked = split and abs(i-16)<=1
         spill = i in spills or cracked
@@ -249,7 +249,7 @@ def _dam(row,level,lower,high,split,rng):
                     (-.13,.06),(.18,.04),(.4,0),(.62,-.06),(.8,-.15),(.93,-.3),
                     (.91,-.49),(.84,-.63),(.91,-.79),(.86,-1),(.73,-1.15),
                     (.67,-1.29),(.78,-1.64),(.88,-1.85),(.94,-2.06),(1,-3.55)]:
-            ring.append(pt(a*rr,cap+d+.036*sin(1.71*run+d*3.3)))
+            ring.append(pt(a*rr,cap+d+.048*sin(1.71*run+d*3.3)+min(.22,abs(d)*.21)*sin(run*.52+d*1.2)))
         if old:
             for j,col in enumerate(('564938','6b5b3e','847355','819057','72944e',
                                     '8fb960','6e9d53','788448','82704d','736047',
@@ -274,6 +274,36 @@ def _dam(row,level,lower,high,split,rng):
                     colour=rng.choice(('72934e','69904e','557a4f','729e54'))
                     leaves.rod(hanging(.42*rr,a,-.016),hanging(1.005*rr,b,-.24),.095,colour,.08,5)
                     leaves.rod(hanging(1.005*rr,b,-.24),hanging(rr+.04,a,-tail),.081,colour,.009,5)
+        # Old buttresses split at the water line. Build in the moving normal
+        # frame, so no dangling ends on inside bends, and leave every fall open.
+        if wet[i] and not spill and not {i-1,i+1}.intersection(spills):
+            sprout = Random(3801+i+round(curve[0,0]*730.))
+            if sprout.random()<.29+.21*sin(.159*run):
+                u,v=tangent[i]
+                drift=sprout.uniform(-.69,.69)
+                bulge=sprout.uniform(.13,.49)
+                def rootpoint(t,b,across,w):
+                    X,Y,Z=pt(t*rr+b,cap+across)
+                    return X+u*w,Y+v*w,Z
+                split_width=sprout.uniform(.36,.93)
+                for side in (-1,1):
+                    sense=side*split_width
+                    strength=sprout.uniform(.39,.79)
+                    chain = [(rootpoint(.36,0,-.09,0),.23),
+                             (rootpoint(.95,.055,-.3,drift*.26),.21),
+                             (rootpoint(.89,bulge*.51,-.79,drift+.1*sense),.166),
+                             (rootpoint(.84,bulge,-1.37,.76*drift+.29*sense),.129),
+                             (rootpoint(.96,bulge*1.4,-1.94,.5*drift+.43*sense),.093),
+                             (rootpoint(1.,bulge*2.,-2.82,.3*drift+.81*sense),.038)]
+                    for idx,((a,r0),(b,r1)) in enumerate(zip(chain,chain[1:])):
+                        c=('748941','645338','6f553a','544432','403e31')[idx]
+                        bark.rod(a,b,r0*strength,c,r1*strength,8)
+                        if idx<4:bark.ball(*b,r1*strength,c,n=7)
+                for _ in range(sprout.randint(2,5)):
+                    d=sprout.random()
+                    leaf=rootpoint(.63+.23*d,.07,-.052-.17*d,sprout.uniform(-.38,.38))
+                    leaves.ball(*leaf,sprout.uniform(.21,.39),sprout.choice(('658442','7d9e55','90a955')),rz=.54,n=7)
+                    if d<.5:_plant(leaves,*leaf,sprout,sprout.uniform(.8,1.58))
         if not spill:continue
         u,v = tangent[i]
         low = level-2.2

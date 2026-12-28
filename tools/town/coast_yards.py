@@ -22,6 +22,7 @@ def _lines(D,topo,avoid,rng):
     clipped, towers, trimmed = [], set(), []
     drive = sh.STRtree([sh.geometry.shape(r['geometry']) for r in _rows(D,'路面')
                         if r['properties']['material'].startswith(('柏油','巷子'))])
+    reserved = __import__('entrance_steps').yard_clearance(D)
     wet_length = 0.
     for item in _rows(D,'线状物'):
         p = item['properties']
@@ -33,6 +34,11 @@ def _lines(D,topo,avoid,rng):
         if not area.covers(line):
             spans = [g for g in sh.get_parts(line.intersection(area))
                      if g.geom_type=='LineString' and g.length>.01]
+            clipped.append([k,line.coords[0],line.coords[-1],
+                            [(g.coords[0],g.coords[-1]) for g in spans]])
+        if k in ('fence','hedge') and reserved.intersects(line):
+            spans=[g for part in spans for g in sh.get_parts(part.difference(reserved))
+                   if g.geom_type=='LineString' and g.length>.21]
             clipped.append([k,line.coords[0],line.coords[-1],
                             [(g.coords[0],g.coords[-1]) for g in spans]])
         for seg in spans:
@@ -304,12 +310,16 @@ def build(D,topo):
     avoid = sh.STRtree([sh.geometry.shape(r['geometry']) for r in _rows(D,'路面')]+[g for p,g in houses])
     stats = _lines(D,topo,avoid,Random(74011))
     stats.update(_grow(D,topo,avoid,Random(74117)))
+    reserved=__import__('entrance_steps').yard_clearance(D)
     counts,fitted = Counter(),[]
     for i,(p,point) in enumerate(objects):
         k = p['kind']
         if k not in KINDS:
             continue
         x,y = point.coords[0]
+        if reserved.distance(point)<(1.8 if 'gate' in k else .43):
+            fitted.append([k,x,y,'stairwell'])
+            continue
         rng = Random(74119+257*i)
         s = p['scale']
         f = Frame(x,y,topo.z(x,y),p['angle'],'Shrubs')

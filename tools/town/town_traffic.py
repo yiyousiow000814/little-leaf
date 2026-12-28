@@ -10,7 +10,7 @@ import shapely as sh
 from shapely.ops import substring
 from mesh import Frame, shade, collision
 
-HOUSES = {1926,1927,1928,1929,13308,13309,13310,17351,17352,17353,17354}
+HOUSES = {1926,1927,1928,13309,17351,17352,17353,17354}
 # Length, width, roof height, rear and front window fractions, paint.
 CARS = {'car':(5.1,2.35,2.16,-.69,.56,'60859a'),
         'car_r':(5.1,2.28,2.16,-.76,.51,'b34736'),
@@ -580,41 +580,6 @@ def station(D,topo,objects):
             gallery(Frame(x,y,annex,0,'station'),w,d,False)
         elif k in (1927,1928):
             stair(Frame(x,y,h,pi,'station'),d,w,annex-h)
-        elif k==13308:
-            gallery(Frame(x,y,top,0,'station'),d,w,True)
-            for u in (-16,-4,4,16):
-                for v in (-6.68,6.68):
-                    xx,yy = x+u,y+v
-                    base = topo.ground(xx,yy)
-                    stage.b(xx,yy,(base+top)/2,.427,.429,top-base,IRON,True)
-        elif k==13310:
-            f.b(0,0,2.51,w,d,5.059,'e7d6ba',True)
-            for j in SIGNS:
-                f.b(0,j*4.982,.527,w,.194,1.054,'ad8a73')
-                for i in (-6,-4,4,6):
-                    f.b(i,j*5,2.63,1.21,.142,2.77,WOOD)
-                    panel(f,i,j*5.089,2.63,1.074,2.564,GLASS)
-                    panel(f,i,j*5.098,2.63,.076,2.554,STRAW)
-                f.q((-8,j*5,5.034),(8,j*5,5.034),(4,0,6.38),(-4,0,6.38),'b65441')
-                f.tri((j*8,-5,5.034),(j*8,5,5.034),(j*4,0,6.38),'a94b37')
-                f.b(0,j*5,5.043,w,.15,.249,STRAW)
-            f.b(0,5,1.731,4.341,.168,3.464,WOOD)
-            for j in SIGNS:
-                panel(f,j*1.065,5.098,2.02,1.87,2.37,GLASS)
-            f.b(0,5.63,3.54,5.43,1.36,.238,'527772')
-            f.b(0,0,6.404,8.21,.212,.18,'934433')
-        elif k==1929:
-            # The east entrance interrupts the long freight awning.
-            for ya,yb in ((y-d/2,7100.75),(7117.04,y+d/2)):
-                middle = (ya+yb)/2
-                for side in SIGNS:
-                    stage.q((x,ya,h+6.31),(x,yb,h+6.31),(x+side*w/2,yb,h+3.51),(x+side*w/2,ya,h+3.51),'7b9097')
-                    stage.b(x+side*w/2,middle,h+3.49,.167,yb-ya,.28,IRON)
-                for yy in np.linspace(ya+.45,yb-.45,ceil((yb-ya)/5.1)+1):
-                    for j in SIGNS:
-                        stage.b(x+j*3.85,yy,h+1.87,.214,.198,3.84,WOOD,True)
-                        stage.rod((x+j*4.5,yy,h+3.482),(x,yy,h+6.28),.107,IRON,n=4)
-                    stage.b(x,yy,h+3.47,8.938,.234,.181,WOOD)
     for p,g in objects:
         if p['kind'] not in ('lift','stairs'):
             continue

@@ -17,9 +17,24 @@ SIDES = (-1,1)
 @lru_cache(None)
 def _survey(D):
     items=json.loads((D.parent/'共用'/'坏掉的东西.json').read_bytes())['东西']
-    return {(r['地图上的种类'],r['x'],r['y']):r for r in items
+    rows={(r['地图上的种类'],r['x'],r['y']):r for r in items
             if r['地方']==D.name and '房子id' not in r
             and r['地图上的种类'] not in ('lamp','gaslamp','glowlamp')}
+    if not rows:
+        return {}
+    # The damage register is rounded to decimetres. Resolve its anchors once
+    # for both omission of the intact prop and placement of its replacement.
+    points={(a['properties']['kind'],*a['geometry']['coordinates'])
+            for a in json.loads((D/'地图/小物件.geojson').read_bytes())['features']
+            if a['geometry']['type']=='Point'}
+    for key in list(rows):
+        kind,x,y=key
+        if key in points or rows[key].get('位置'):
+            continue
+        matched=[p for p in points if p[0]==kind and abs(p[1]-x)<=.051 and abs(p[2]-y)<=.051]
+        if len(matched)==1:
+            rows[matched[0]]=rows.pop(key)
+    return rows
 
 
 def skip(D,p,x,y):
@@ -714,7 +729,7 @@ def build(D,topo):
     result={}
     for key,row in rows.items():
         kind,x,y=key
-        if row.get('位置'):
+        if row.get('位置') or (key not in props and kind in ('boat_flip','boat_sand') and D.name in SHORE):
             x,y,angle=SHORE[D.name]
             scale=1.
         else:
@@ -722,6 +737,8 @@ def build(D,topo):
             angle,scale=p['angle'],p['scale']
         h=z(x,y)
         f=Model(Frame(x,y,h,angle,'Props'),scale,z)
+        if kind in ('boat_sand','boat_flip'):
+            kind='rowboat' if D.name=='石滩' else 'boat'
         HANDLERS[kind](f,D.name)
         result[row['东西']]=[x,y,float(h),angle,scale]
     if D.name=='旧城区':

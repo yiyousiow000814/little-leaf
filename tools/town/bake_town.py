@@ -96,7 +96,7 @@ def terrain(path,arid=False,coast=False):
     meta['survey']={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(M.iterdir()) if f.is_file() and f.suffix in ('.geojson','.json','.png','.csv')}
     a.close(meta)
 
-RAIL={1926,1927,1928,1929,13308,13309,13310,17351,17352,17353,17354}
+RAIL={1926,1927,1928,13309,17351,17352,17353,17354}
 def architecture_layer(path):
     import architecture,civic,trades
     houses=list(geo('房子'))
@@ -105,17 +105,27 @@ def architecture_layer(path):
     for k,h in topo.snow_floors.items():levels[k][0]=h
     architecture.configure(houses,props)
     trades.setup(D)
+    import facades5
+    facades=facades5.load(D)
     a=Archive(path,'houses')
     anchors={}
     for p,g in sorted(houses,key=lambda r:r[0]['id']):
         k=p['id']
         if k in RAIL:continue
-        if not civic.build(p,g,levels,topo.z):
+        if k in facades:levels[k][0]=facades5.build(facades[k],topo.z)
+        elif not civic.build(p,g,levels,topo.z):
             architecture.build(p,g,levels,topo.z)
             trades.build(p,g,levels,topo.z)
         assert any(mesh.groups.values()),k
         base=levels[k][0]
         anchors[str(k)]=[g.centroid.x,base,g.centroid.y,0,0,p['parts'][0].get('angle',0),p['kind'],p.get('door')]
+        a.drain(k)
+    for k in sorted(set(facades)-set(levels)):
+        h=facades[k]
+        assert k//100 in levels
+        z=facades5.build(h,topo.z)
+        x,y=h['位置']['门面正中']
+        anchors[str(k)]=[x,z,y,0,0,math.atan2(*h['位置']['往右'][::-1]),'annex',None]
         a.drain(k)
     meta=civic.grounds(D,topo.z,topo.water)
     a.drain()
@@ -142,8 +152,9 @@ def fixtures(path):
         if not (trades.fixture(p,f) or things.fixture(p,f)):missing[k]+=1
         counts[k]+=1
         if i%1700==0:a.drain()
+    verges=__import__('walkable').edges(D,topo)
     a.drain()
-    a.close(dict(counts=dict(counts),missing=dict(missing)))
+    a.close(dict(verges=verges,counts=dict(counts),missing=dict(missing)))
     print('unhandled',missing)
 
 def views(path):
@@ -194,7 +205,9 @@ if __name__=='__main__':
     path.mkdir(exist_ok=True)
     topo.setup(D)
     import street_grade,architecture
+    __import__('cityqa_ground').walkways(D,topo)
     rows=street_grade.fit(topo,D.name,architecture)
+    __import__('cityqa_ground').fit(D,topo)
     if not sys.argv[3:] or 'earth' in sys.argv[3:]:
         jsonfile(path/'thresholds.json',rows)
     for step in sys.argv[3:] or ('earth','streets','town_traffic','houses','yards','leaves','fixtures','views'):

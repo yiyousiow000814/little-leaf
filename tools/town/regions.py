@@ -72,6 +72,9 @@ def shots():
     from region_views import extra
     extra(slug,shot,views,topo)
     if slug=='sylvan':__import__('sylvan').views(shot,views)
+    if slug=='snow':
+        views['Sheepfold']=[[11477.3,277.56,3387.12],[11477.36,276.3,3373.98]]
+        views['SheepfoldHill']=[[11460.,287.31,3382.42],[11478.24,277.51,3373.21]]
     jsonfile(out/'views.json',views)
 
 def canal_lights():
@@ -96,25 +99,33 @@ def homes():
     for k,z in getattr(topo,'snow_floors',{}).items():levels[k][0]=z
     reg_homes.configure(D,topo,houses,objects)
     reg_trades.configure(D,topo,houses,objects)
+    facade={}
+    if D.name in ('旧城区','海边小镇','枫林城','长桥镇','云端城市','樱花小镇','沙漠绿洲','小叶镇'):
+        import facades5
+        facade=facades5.load(D)
     a=Archive(out,'houses')
     anchors={}
     for p,g in sorted(houses,key=lambda row:row[0]['id']):
-        if p['kind']=='footbridge' or (slug=='canopy' and p['id']==44):continue
+        if p['kind']=='footbridge' or (slug=='canopy' and p['id']==44) or (slug=='viaduct' and p['id']==16627):continue
         k=p['id']
-        if slug=='viaduct' and k==1993:
+        if k in facade:
+            levels[k][0]=facades5.build(facade[k],topo.z)
+        elif slug=='viaduct' and k==1993:
             from reg_transfer import inspection
             inspection(p,g,levels[k],objects)
         else:
             reg_homes.build(p,g,levels,topo.z)
             reg_trades.build(p,g,levels,topo.z)
+            if slug=='snow' and k==8132:
+                __import__('reg_snow_8132').switchback(reg_homes.frontage(p,g,levels)['f'],topo)
         assert any(mesh.groups.values()),k
         anchors[str(k)]=[g.centroid.x,levels[k][0],g.centroid.y,0,0,p['parts'][0]['angle'],p['kind'],p.get('door')]
         a.drain(k if k else -1)  # Stream zero is world geometry.
     for i,h in reg_homes.platforms.items():
-        if h is not None and str(i) in anchors:anchors[str(i)][1]=h
+        if i not in facade and h is not None and str(i) in anchors:anchors[str(i)][1]=h
     market=reg_trades.street(D,topo)
     a.drain()
-    a.close(dict(anchors=anchors,count=len(houses),shutters=getattr(reg_homes,'shutters',[]),
+    a.close(dict(anchors=anchors,tower_lights=getattr(__import__('_reg_antler'),'tower_lights',[]) if slug=='antler' else [],count=len(houses),shutters=getattr(reg_homes,'shutters',[]),
                  changes=getattr(reg_homes,'changes',[]),market=market,
                  ridges=__import__('_reg_maple').ridges if slug=='maple' else {},
                  clocks=__import__('_reg_docklands').clocks if slug in ('fogport','viaduct') else [],
@@ -125,6 +136,8 @@ def homes():
                  beacon_windows=__import__('_reg_fog').lights if slug=='fogport' else {},
                  flights=__import__('_reg_crane').flights if slug=='crane' else {},
                  chimes=reg_homes.chimes,benches=reg_homes.benches,chimneys=reg_homes.chimneys))
+
+SURVEY_FIT = set('oldcity maple cloud cherry canopy snow breeze kiln brine shingle tea westbay strand pans heron ridge sandpost moss coconut fogport crane sheaves kasa antler'.split())
 
 def objects():
     import reg_port,reg_yards,reg_roads,reg_transit,reg_grove,reg_trades,reg_wear,reg_props
@@ -171,6 +184,8 @@ def objects():
         _reg_viaduct.siding(topo)
     if slug=='antler':__import__('_reg_antler').meadows(topo)
     if slug=='sheaves':__import__('_reg_sheaves').extras(topo)
+    if slug in SURVEY_FIT:
+        jsonfile(out/'verges.json',__import__('walkable').edges(D,topo))
     data=reg_wear.build(D,topo)
     extra=__import__('_reg_onsen').extras(topo) if slug=='onsen' else {}
     a.drain()
@@ -190,6 +205,8 @@ def bake(steps):
     if slug!='sylvan':reg_track.cut(D,topo)
     import reg_roads
     reg_roads.prepare(D,topo)
+    if slug in SURVEY_FIT:
+        __import__('walkable').fit(D,topo)
     if slug=='onsen':__import__('_reg_onsen').finish(topo)
     import reg_thresholds
     if slug=='sylvan':__import__('sylvan').prepare()
@@ -198,7 +215,10 @@ def bake(steps):
     if D.name in street_grade.SLOPES:
         import reg_homes
         street_grade.fit(topo,D.name,reg_homes,thresholds)
+        if slug=='snow':__import__('reg_snow_8132').adjust(topo,thresholds)
+    if slug=='antler':__import__('antler_homes').fit(D,topo)
     if slug=='sheaves':__import__('_reg_sheaves').prepare(topo)
+    if slug in ('oldcity','maple','cloud','viaduct','cherry'):__import__('cityqa_ground').fit(D,topo)
     if slug=='kasa':__import__('_reg_kasa').prepare(topo)
     out.mkdir(exist_ok=True)
     if not steps or 'earth' in steps:

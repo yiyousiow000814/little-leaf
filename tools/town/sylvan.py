@@ -25,6 +25,15 @@ def outer(x,y):
 def prepare():
     import elf_pool
     elf_pool.prepare()
+    # A coarse height chord cuts inside the sixth trail's switchback.
+    # Continue the grassy shoulder under that chord, leaving its mud edge intact.
+    x0,y0,*_=topo.bounds
+    y,x=np.mgrid[4056:4068,3209:3223]
+    w=topo._fade(np.hypot(x-3216.,y-4061.4),3.6,6.)
+    i=y-y0,x-x0
+    grade=topo._road[i]-.058
+    for field in (topo._bed,topo._surface):
+        field[i]+=w*(grade-field[i])
 
 def views(shot,V):
     V.clear()

@@ -38,7 +38,7 @@ func _ready():
 	var direction=-Vector2(forward.x,forward.z).normalized()
 	if mill:direction=direction.rotated(-.43)
 	add_child(weather)
-	weather.manual=args.has("--shots") or args.has("--lapse")
+	weather.manual=args.has("--shots") or args.has("--lapse") or args.has("--full")
 	weather.reduced_flashes=args.has("--dim")
 	var started=weather.start(world,area,741,direction)
 	assert(started)
@@ -50,7 +50,17 @@ func _ready():
 	if not weather.manual:return
 	DirAccess.make_dir_recursive_absolute(destination)
 	for n in 8:await RenderingServer.frame_post_draw
-	if args.has("--lapse"):
+	if args.has("--full"):
+		# One deterministic clock for climate, rain and shader TIME. Pair
+		# with --fixed-fps 20, then encode the numbered images at 20 fps.
+		for i in 10800:
+			weather.elapsed=i/20.
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var saved=get_viewport().get_texture().get_image().save_jpg(destination.path_join("%05d.jpg"%i),.88)
+			assert(saved==OK)
+			frame_id+=1
+	elif args.has("--lapse"):
 		var schedule=[]
 		for i in 541:schedule.append(float(i))
 		for s in strikes:

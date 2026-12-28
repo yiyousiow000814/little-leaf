@@ -69,7 +69,7 @@ def rusted_foot(f,paint):
 
 
 def lantern(f,rng,stats):
-    marker = round(f.x,1),round(f.y,1)
+    marker = next((point for point in WEAR if abs(f.x-point[0])<=.051 and abs(f.y-point[1])<=.051),None)
     state,reason = WEAR.get(marker,('ok',''))
     color = rng.choice(('30434b','355966','354e49'))
     rust = 'ae6742'

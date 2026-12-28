@@ -58,12 +58,18 @@ def buildings():
     for k,h in topo.snow_floors.items():levels[k][0]=h
     adobe.configure(houses,list(geo('小物件')))
     spices.setup(D)
+    import facades5
+    facade=facades5.load(D)
     a=Archive(out,'houses')
     anchors={}
     for p,g in sorted(houses,key=lambda r:r[0]['id']):
         k=p['id']
         if k in traffic.IDS:continue
-        if k in rampart.IDS:
+        if k in (2238,2266,2267,2293):continue  # Contiguous compounds use the same parent.
+        if k in facade:levels[k][0]=facades5.build(facade[k],topo.z)
+        elif k in (108,13364,13365):
+            __import__('facade_wells').build(p,levels[k][0])
+        elif k in rampart.IDS:
             assert rampart.build(p,g,levels,topo.z)
         else:
             adobe.build(p,g,levels,topo.z)
@@ -99,8 +105,9 @@ def fixtures():
         counts[k]+=1
     spice_stats=spices.street(topo.z)
     drink=desert_props.add_drinker(topo)
+    verges=__import__('walkable').edges(D,topo)
     a.drain()
-    a.close(dict(counts=dict(counts),missing=dict(missing),market=spice_stats,drink=drink))
+    a.close(dict(verges=verges,counts=dict(counts),missing=dict(missing),market=spice_stats,drink=drink))
     print('unhandled',missing,flush=True)
 
 def bake(D,steps):
@@ -111,7 +118,10 @@ def bake(D,steps):
     oasis_water.prepare(D,topo)
     import street_grade,adobe
     out.mkdir(exist_ok=True)
+    __import__('cityqa_ground').walkways(D,topo)
     rows=street_grade.fit(topo,D.name,adobe)
+    __import__('cityqa_ground').fit(D,topo)
+    __import__('facade_wells').sink(geo('房子'),topo,{k:v for k,*v in read('房子高度.json')['房子']})
     if not steps or 'earth' in steps:
         jsonfile(out/'thresholds.json',rows)
     for step in steps or ['views','earth','streets','town_traffic','houses','fixtures','yards','leaves']:

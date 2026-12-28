@@ -71,12 +71,15 @@ def buildings():
     for k,h in topo.snow_floors.items():levels[k][0]=h
     coast_homes.configure(houses,list(geo('小物件')))
     coast_trades.setup(D)
+    import facades5
+    facade=facades5.load(D)
     a=Archive(out,'houses')
     anchors={}
     for p,g in sorted(houses,key=lambda r:r[0]['id']):
         k=p['id']
         if k in traffic.IDS:continue
-        if k in coast_port.IDS:assert coast_port.canopy(p,g,levels,topo.z)
+        if k in facade:levels[k][0]=facades5.build(facade[k],topo.z)
+        elif k in coast_port.IDS:assert coast_port.canopy(p,g,levels,topo.z)
         elif k in rampart.IDS:
             assert rampart.build(p,g,levels,topo.z)
         else:
@@ -114,8 +117,9 @@ def fixtures():
         if not (coast_trades.fixture(p,f) or coast_props.fixture(p,f) or things.fixture(p,f)):missing[k]+=1
         counts[k]+=1
     spice_stats=coast_trades.street(topo.z)
+    verges=__import__('walkable').edges(D,topo)
     a.drain()
-    a.close(dict(counts=dict(counts),missing=dict(missing),market=spice_stats))
+    a.close(dict(verges=verges,counts=dict(counts),missing=dict(missing),market=spice_stats))
     print('unhandled',missing,flush=True)
 
 def bake(D,steps):
@@ -128,7 +132,9 @@ def bake(D,steps):
     coast_roads.prepare(D,topo)
     import street_grade
     out.mkdir(exist_ok=True)
+    __import__('cityqa_ground').walkways(D,topo)
     rows=street_grade.fit(topo,D.name,coast_homes)
+    __import__('cityqa_ground').fit(D,topo)
     if not steps or 'earth' in steps:
         jsonfile(out/'thresholds.json',rows)
     coast_homes.configure(list(geo("房子")),list(geo("小物件")))

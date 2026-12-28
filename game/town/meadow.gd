@@ -25,6 +25,10 @@ func make_tuft(blades:int,material:Material):
 	return tool.commit()
 
 func sow(parent,v,c,material):
+	# The dummy renderer cannot return MultiMesh instance buffers for LOD
+	# duplication. These patches are visual only, never physics or navigation.
+	if DisplayServer.get_name()=="headless" and RenderingServer.get_rendering_device()==null:
+		return
 	if not sprigs:
 		sprigs=make_tuft(18,material)
 		distant=make_tuft(4,material)

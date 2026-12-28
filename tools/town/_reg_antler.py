@@ -310,51 +310,13 @@ def hall(f):
         _shade(f.sub(3.6*cos(a),3.6*sin(a),31.7+sin(3*a),a),rng,5.63,'98bf58')
 
 
+tower_lights=[]
+
+
 def tower(f):
-    n=96
-    def at(i,r,t=0):
-        a=tau*i/n
-        return r*cos(a),r*sin(a),38*i/(6*n)+t
-    turf=layer(f,'LivingRoof')
-    for j in range(12):
-        for r in (2.99,5.82):
-            i=j*8
-            if j==0 and r>4:continue
-            stem(f,at(i,r,-6.7),at(i,r,34.87),.159,DARK,.133)
-            if r<4:
-                for level in range(6):
-                    if j==11 and level==5:continue
-                    q=i+level*n
-                    stem(f,at(q,r),at(q+8,r,3.28 if level==5 else 5.42),.094,WOOD)
-    for i in range(n*6):
-        def plank(g,r,s,h,t,c,solid=False):
-            g.q(at(i,r,h),at(i,s,t),at(i+1,s,t),at(i+1,r,h),c,solid)
-        loose=i in (226,227)
-        z=.036 if loose else 0
-        plank(f,3.08,5.74,z,0,'cc9b64' if loose or i%3 else WOOD,True)
-        plank(f,5.74,5.74,0,-.19,DARK)
-        plank(turf,2.87,5.99,4.42,3.39,MOSS)
-        plank(f,2.87,5.99,4.21,3.18,WOOD)
-        plank(f,5.99,5.99,3.39,3.18,DARK)
-        if not i%4:stem(f,at(i,2.91,4.14),at(i,5.97,3.11),.082,DARK)
-        for r in (3.13,5.68):
-            if (r>5 and i<4) or (r<4 and i>=6*n-7):continue
-            if not i%4:stem(f,at(i,r),at(i,r,1.1),.071,DARK)
-            for h in (.49,1.05):stem(f,at(i,r,h),at(i+1,r,h),.052,PALE)
-    # Top landing joins the last section on its inside edge.
-    for k in range(n*6-6,n*6):
-        def lip(i):return at(i,2.87,38-38*i/(6*n))
-        f.q(at(k,3.08),at(k+1,3.08),lip(k+1),lip(k),WOOD)
-    for j in range(12):
-        a=tau*j/12
-        x,y=2.82*cos(a),2.82*sin(a)
-        stem(f,(x,y,37.65),(x,y,42.32),.107,DARK)
-        stem(f,(x,y,40.06),(0,0,42.81),.111,WOOD)
-    f.rod((0,0,37.79),(0,0,38),2.946,WOOD,n=48,solid=True)
-    for i in range(n):
-        a,b=tau*i/n,tau*(i+1)/n
-        def tip(t):return (3.03*cos(t),3.03*sin(t),42.37)
-        turf.tri(tip(a),tip(b),(0,0,43),MOSS)
+    import bake_town
+    import deertower
+    deertower.build(f, bake_town.D, tower_lights)
 
 
 def shelter(f,w,d,h,gate=False):
@@ -406,6 +368,12 @@ def build(p,g,levels,z,info):
     if k in (2362,2363,337,13302,338,13559):
         frontage(f,a['w'],a['d'],levels[k][3],k,info)
         return
+    if p.get('place')=='鹿鸣原' and p['kind']=='machiya':
+        import bake_town,antler_homes
+        if (bake_town.D/'房子设计/房子').is_dir():
+            h=antler_homes.survey(bake_town.D)[k]
+            metrics[k]=antler_homes.build(h,base,z)
+            return
     if k==4541:return biscuits(f,a['w'],a['d'],k)
     if p.get('place')=='鹿鸣原' and p['kind']=='machiya':
         return turf_house(p,levels[k],z,info)
@@ -423,7 +391,7 @@ def fixture(p,f,topo):
         f.rod((0,0,.239),(0,0,.352),.118,'b1a587',n=8)
         f.rod((0,0,.343),(0,0,.444),.214,'6c7061',.064,n=8)
     elif k=='lowlamp':
-        dx=.212 if hypot(f.x-26731.8,f.y-9232.2)<.11 else 0
+        dx=.212 if hypot(f.x-26732.56,f.y-9239.33)<.11 else 0
         stem(f,(0,0,-.19),(dx,0,.79),.064,DARK,.043)
         f.rod((dx,0,.765),(dx,0,.872),.213,'594735',.072,n=11)
         layer(f,'PorchLight').rod((dx,0,.69),(dx,0,.765),.115,PAPER,.146,n=10)
@@ -482,7 +450,7 @@ def meadows(topo):
                        [sh.Point(26320,9236).buffer(62),sh.Point(26732,9234).buffer(64)])
     skip=sh.union_all([g for p,g in topo.paves if field.intersects(g)]+
                       [g for p,g in topo._rows('房子') if field.intersects(g)]+
-                      [g for p,g in topo._rows('地块') if p['kind'] in ('water','veg','vegbed') and field.intersects(g)])
+                      [g for p,g in topo._rows('地块') if p['kind'] in ('water','veg','vegbed','pkwalk','gravelc') and field.intersects(g)])
     field=field.difference(skip.buffer(.36))
     sh.prepare(field)
     rng=np.random.default_rng(740335)

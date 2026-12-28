@@ -17,6 +17,23 @@ var camera:Camera3D
 var day := 1.
 var dusk := 0.
 
+var weather_calendar
+
+func _connect_weather():
+	var world=get_parent()
+	# Both district.gd and village.gd initialise info and preview after
+	# setup(). The shared studio and the dedicated storm review run their
+	# own weather and do not have the same district lifecycle.
+	if not is_instance_valid(world) or world.get("sky")!=self:return
+	if world.get("info")==null or world.get("preview")==null:return
+	var args=OS.get_cmdline_user_args()
+	if args.has("--shots") or args.has("--lapse"):return
+	var calendar=preload("res://kit/thunder/calendar.gd").new()
+	var review=world.preview or world!=get_tree().current_scene or args.has("--survey")
+	if not calendar.configure(world.info,args,review):return
+	weather_calendar=calendar
+	weather_calendar.advance(world,hour,0.)
+
 func setup(view:Camera3D):
 	camera=view
 	env.background_mode=Environment.BG_SKY
@@ -47,6 +64,7 @@ func setup(view:Camera3D):
 	add_child(drops)
 	camera.environment=env
 	receivers.append(sky_mat)
+	_connect_weather.call_deferred()
 	advance(0.)
 
 func register_glass(mat:Material, power:float, offset:float=0.):
@@ -61,6 +79,7 @@ func _process(delta):
 
 func advance(delta:float):
 	if not is_instance_valid(camera):return
+	if weather_calendar and delta>0.:weather_calendar.advance(get_parent(),hour,delta*rate)
 	hour=fposmod(hour+delta*rate,24.)
 	rain=move_toward(rain,target_rain,delta*.24)
 	var phase=(hour-6.)*PI/12.

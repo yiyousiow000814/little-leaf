@@ -92,25 +92,40 @@ def check_antler(folder,homes,earth,props,parcels,fixtures):
     roofs=[]
     for row in parcels:
         p=row['properties']
-        if p['kind']!='machiya' or p.get('place')!='鹿鸣原' or p['id']==4541:continue
+        if p['kind']!='machiya' or p.get('place')!='鹿鸣原' or (p['id']==4541 and '4541' not in homes['turf']):continue
         k=p['id']
         a=p['parts'][0]
         x,y=a['x'],a['y']
         axis=np.array([-sin(a['angle']),cos(a['angle'])])
         normal=axis*np.sign((np.array(p['door'])-[x,y])@axis)
         mesh=np.concatenate(models[k])
-        seam=mesh[np.abs((mesh[:,::2]-[x,y])@normal+a['d']/2)<.004]
+        info=homes['turf'][str(k)]
+        if len(info)>2:
+            # Dimensioned eaves extend beyond the old main rectangle. Measure
+            # the independently packed outer edge, excluding adjoining sheds.
+            start,end=np.asarray(info[2]).reshape(2,2)
+            u=end-start
+            r=(mesh[:,::2]-start)@u/(u@u)
+            seam=mesh[np.linalg.norm(mesh[:,::2]-start-r[:,None]*u,axis=1)<.004]
+        else:
+            seam=mesh[np.abs((mesh[:,::2]-[x,y])@normal+a['d']/2)<.004]
         assert len(seam)>9,k
         xy=seam[:,::2]-earth['origin']
-        ground=map_coordinates(dem,xy.T[::-1],order=1,mode='nearest')
+        # Match topo._sample's two planar triangles per cell. A bilinear
+        # patch measures a different surface near sharply profiled fields.
+        i,j=np.floor(xy).astype(int).T
+        u,v=xy.T-[i,j]
+        a,b,c,d=dem[j,i],dem[j,i+1],dem[j+1,i],dem[j+1,i+1]
+        ground=a+(b-a)*u+(c-a)*v+(a+d-b-c)*np.maximum(0.,u+v-1.)
         gap=seam[:,1]-ground
         roofs.append((k,float(gap.min()),float(gap.max())))
-    assert len(roofs)==134 and set(homes['turf'])=={str(r[0]) for r in roofs}
+    assert len(roofs)==(135 if '4541' in homes['turf'] else 134) and set(homes['turf'])=={str(r[0]) for r in roofs}
     lights=[f['geometry']['coordinates'] for f in fixtures if f['properties']['kind']=='lowlamp']
     got=np.array(props['low_lights'])[:,:2]
-    assert len(lights)==len(got)==76
+    assert len(lights)==len(got)==54
     assert (np.linalg.norm(got-np.array(lights),axis=1)>.01).sum()==1
-    assert abs(np.concatenate(models[336])[:,1].max()-homes['anchors']['336'][1]-43)<.01
+    assert abs(np.concatenate(models[336])[:,1].max()-homes['anchors']['336'][1]-33.4)<.05
+    assert len(homes['tower_lights'])==36
     assert max(t[2] for t in roofs)<.001 and min(t[1] for t in roofs)>-.09
     return roofs
 
@@ -290,7 +305,7 @@ def check(D,views,note,todo):
             for x,y,a in harbour['tidal_cranes']:
                 changes.append([[x,y],'岸外水域','浅滩白鹤','退潮后觅食'])
             changes.append([[25685,12027],'两条桥线有重合','合并为一座桥','消除桥面重叠'])
-            changes.append([[25580,11798],'护城河无水面记录','外环15.34米，内环19.23米','以桥面下净高定水位'])
+            changes.append([[25580,11798],'原来内外环各一片水','外环3至17.1米，内环15.9至20.8米','13道拦水石分段，按水面高度图分别找平'])
     if slug=='viaduct':
         from _reg_viaduct import STUCK,CART,REPAIR
         from audit_world import sample,gaps
@@ -317,15 +332,15 @@ def check(D,views,note,todo):
         table('seams',[['编号','后檐相对地面最低值 m','最高值 m']]+[[k,round(a,4),round(b,4)] for k,a,b in seams])
         changes.extend([
             [[26470,9074],'335 鹿鸣大殿','三层环形草檐和通天老树','首层四面敞开，保留前庭'],
-            [[26320,9236],'336 鹿影塔','六圈螺旋坡道，第三圈两板松动','中心线坡度约 22.9%，松板未接角色触发'],
+            [[26320,9236],'336 鹿影塔','六圈螺旋坡道，第三圈两板松动','中心线坡度约 9%，松板绑定角色接触触发'],
             [[26193.4,9446],'4519 三条街','左侧塌角，加支撑和绳','绕开受损草檐'],
             [[26161.9,9521.7],'10930 饼屋弄','一格纸窗改贴暖色纸','窗格修补'],
-            [[26731.8,9232.2],'灯笼步道矮灯','灯头横偏 0.212 米，底座不动','鹿角碰歪后仍向下照明'],
+            [[26732.56,9239.33],'灯笼步道矮灯','灯头横偏 0.212 米，底座不动','鹿角碰歪后仍向下照明'],
             [[26015,9273],'站台边无单列草棚坐标','增加 4.3 × 3.12 米弃棚和一只鹿','按说明落在空地，单独记录供补图'],
             [[26013.5,9310],'339 车站无门口点','两翼间留 4.36 米通道，柱间略窄','接站前和站台'],
             [[26000,9310],'双线站段纵断面','y 9257 至 9363 轨高 32.5 米，平台 33 米','顺接站台与外段，平面不变'],
             [[26400,8860],'13458 望火塔','十字木撑与高位瞭望室','区别于普通楼房'],
-            [[26386.4,9428.2],'4541 栗团鹿饼铺','灰褐瓦双坡顶、双高度货架','保留店铺独立设计']])
+            [[26386.4,9428.2],'4541 栗团鹿饼铺','草坡顶、双高度货架' if '4541' in homes['turf'] else '灰褐瓦双坡顶、双高度货架','新版房子设计优先于旧占位造型']])
         for k in homes['turf']:
             changes.append([anchors[k][:3:2],k+' 临街屋顶','后缘压入草地，临街纸窗','保留地块和门向，按鹿行方向覆草'])
     if slug=='cherry':
@@ -348,7 +363,7 @@ def check(D,views,note,todo):
             [[24022.6,12894],'19732 灯船屋','台阶接平台','衔接高低差'],
             [[23704,13262],'旧海关钟楼','四面钟快七分钟','跟随场景时间']])
     if slug=='kiln':
-        changes.append(['15167.4,6813.5 → 15168.9,6737.1','原桥纵断面采到谷底','南193.49 / 中189.68 / 北188.18 米','两端栈道顺接崖肩'])
+        changes.append(['15168.4,6809.4 → 15169.4,6742.2','桥头原有高差','南189.7 / 中188.5 / 北189.7 米','按修订纵断面保持谷底净空'])
     if slug=='oldcity':
         for x in (11122,11138,11154):changes.append([[x,10509],'系船绳无船点','补拖网船','按码头清单与绳端'])
         changes.append([[10168.1,10413.8],'修道院梨树无坐标','药草畦西侧','按说明补种'])

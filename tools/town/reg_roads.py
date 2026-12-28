@@ -114,7 +114,7 @@ def _areas(topo,palette):
     return areas,road,used
 
 
-_GORGE = [(15167.4,6813.5),(15168.4,6809.4),(15169.4,6742.2),(15168.9,6737.1)]
+_GORGE = [(15168.4,6809.4),(15169.4,6742.2)]
 
 
 def _abutments(topo):
@@ -131,14 +131,18 @@ def _abutments(topo):
         dx,dy = x-end[0],y-end[1]
         away = -dx*u[0]-dy*u[1]
         wt = topo._fade(np.hypot(dx,dy),2.45,7.)*topo._fade(-away,.6,2.6)
-        # A short level sill, then a ramp round the turn onto the north bank.
-        grade = -dy*.77-dx*.62 if u[1]>0 else away*.81
-        height = h + np.clip(.15*(grade-.85),0,.89)
+        # Match the revised approach profile on each bank, including
+        # the four-and-a-half metre rise toward the southern alley.
+        height = h + np.clip(away,0.,10.6)*(-.7/8.6 if u[1]>0 else 4.5/10.6)
         ij = y-y0,x-x0
         for field in (topo._road,topo._surface):
             field[ij] += wt*(height-field[ij])
         bed = topo._bed[ij]
-        topo._bed[ij] = bed - wt*np.maximum(0.,bed-height+.125)
+        # Support each narrow sill at its landward edge and retain the
+        # open ravine beyond it. No ground ribbon beneath the span.
+        cap = bed - wt*np.maximum(0.,bed-height+.125)
+        seat = topo._fade(np.hypot(dx,dy),2.1,3.7)*topo._fade(-away,.36,1.22)
+        topo._bed[ij] = cap + seat*np.maximum(0.,height-.14-cap)
 
 
 def _gorge_gap(occupied,counts):

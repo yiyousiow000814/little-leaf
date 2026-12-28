@@ -119,8 +119,6 @@ def _stair(axis,lo,hi,topo,keep,width,offset,special,counts,old=False,base=None)
     n = 324 if old else ceil(progress[-1])
     s = np.interp(np.linspace(0,progress[-1],n+1),progress,dist)
     line = sh.get_coordinates(sh.line_interpolate_point(axis,s),include_z=True)
-    if special=='onsen' and base is None:
-        line[:,2]=__import__('_reg_onsen').stair_height(s)
     d = np.gradient(line[:,:2],axis=0)
     normal = d[:,::-1]*[-1,1]/np.maximum(.001,np.linalg.norm(d,axis=1))[:,None]
     left = line[:,:2]+normal*(offset-width/2)
@@ -247,6 +245,9 @@ def build(D,topo,areas,occupied,walk,counts):
         col = {'雪山村庄':'dce2e6','茶坡':'bd8764'}.get(D.name,'ba9f7a')
         st._geometry('SandRoad',st._surfaced(dirt,1.35,topo.road,topo),col,True)
         counts['dirt_m2'] = round(dirt.area,2)
+    if D.name=='雾泉乡':
+        from _onsen_walk import walkways
+        walkways(topo,occupied,walk,counts)
     cloud = D.name=='云端城市'
     special = 'cloud' if cloud else 'snow' if D.name=='雪山村庄' else ''
     cuts = sh.union_all([g.buffer(.25) for p,g in topo.plots if p['kind'].startswith('dv')])
@@ -261,7 +262,9 @@ def build(D,topo,areas,occupied,walk,counts):
     def side(xy):
         return inside(xy)&sh.contains_xy(walk_area,*xy.T)&~sh.contains_xy(cuts,*xy.T)
     totals = {}
-    for p in _profiles(D):
+    for idx, p in enumerate(_profiles(D)):
+        if D.name=='雾泉乡' and idx in (3,13):
+            continue
         name = p['名字']
         axis = sh.LineString(p['线形'])
         width = p['宽']
@@ -272,8 +275,7 @@ def build(D,topo,areas,occupied,walk,counts):
                 where = np.arange(0,axis.length,.12)
                 outside = full(sh.get_coordinates(sh.line_interpolate_point(axis,where)))
                 lo = where[np.flatnonzero(outside)[0]]
-            style='onsen' if D.name=='雾泉乡' else special
-            n = _stair(axis,lo,axis.length,topo,full,width,0,style if name else '',counts,old)
+            n = _stair(axis,lo,axis.length,topo,full,width,0,special if name else '',counts,old)
             if old:
                 _walls(D,topo,counts)
                 counts['stone_groups'] = n//3

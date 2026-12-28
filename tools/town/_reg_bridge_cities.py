@@ -46,31 +46,11 @@ def window(t,g,pad):
     return sl,i+x0,j+y0
 
 
-def moat(D,t):
-    # The water atlas has no observations inside either closed ring.
-    # Establish independent, flat surfaces below each ring's lowest bridge.
-    t.city_rings = []
-    for p,g in t.plots:
-        if p['kind']!='moat':
-            continue
-        z = 15.34 if g.area>30000 else 19.23
-        t.city_rings.append((g,z))
-        sl,x,y = window(t,g,12)
-        inside = sh.contains_xy(g,x,y)
-        d = edt(~inside)
-        mix = t._fade(d,3.8,7.8)
-        t._water[sl] += mix*(z-t._water[sl])
-        # Preserve the streets crossing the moat while hollowing the bed below.
-        bed = t._bed[sl]
-        shore = z+np.clip(d*.627-.83,-.83,.23)
-        bed += (shore-bed)*t._fade(d,1.38,7.85)
-        t.wet = t.wet.union(g)
-
-
 def grade(D,t):
     before = t._surface==t._bed
     if D.name==CRANE:
-        moat(D,t)
+        import crane_moat
+        crane_moat.grade(t)
     else:
         # A pair of sidings is labelled as a cutting beneath the station.
         # Restore the original land over the explicitly mapped tunnel.

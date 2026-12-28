@@ -166,25 +166,21 @@ def snowline(g,k,topo):
                     f.b(p[0],p[1],p[2]+.806,.028,.027,1.213,'d36f3f')
 
 def skybridge(g,start,end,sag):
-    # The two endpoints touch tower walls just below the top storey eaves.
-    s,x,y,a = run(g,.429)
+    s,x,y,a = run(g,.42)
     t = s/s[-1]
     z = (1-t)*start+t*end-4*sag*t*(1-t)
     pts = [Frame(*v,'traffic') for v in zip(x,y,z,a)]
-    deck = Frame(key='traffic')
-    for i,(q,r) in enumerate(zip(pts,pts[1:])):
-        ribbon(deck,q,r,-1.167,1.167,-.092,-.092,WOOD,True)
-        ribbon(deck,q,r,-1.167,1.167,0,0,('bd9163','bd936b','b07d51','b48960')[i%4])
-        for j in SIGNS:
-            if i%4==0:
-                q.b(0,j*1.095,.513,.084,.097,1.346,WOOD)
-            ribbon(deck,q,r,1.164*j,1.164*j,-.19,.02,'805837')
-    for i in range(0,len(pts)-1,4):
-        q,r = pts[i],pts[min(i+4,len(pts)-1)]
-        for j in SIGNS:
-            for h in (1.121,.487):
-                deck.rod(q.at(0,j*1.096,h),r.at(0,j*1.096,h),.052,'947044',n=5)
-            deck.rod(q.at(0,j*1.096,.478),r.at(0,j*1.096,1.114),.019,WOOD,n=4)
+    deck=Frame(key='traffic')
+    for i,q in enumerate(pts):
+        q.b(0,0,-.055,.32,1.4,.11,('bd9163','bd936b','b07d51','b48960')[i%4])
+        if i:
+            for j in SIGNS:
+                deck.rod(pts[i-1].at(0,j*.68,-.08),q.at(0,j*.68,-.08),.056,WOOD,n=4)
+        if i%4==0 and i<len(pts)-1:
+            r=pts[min(i+4,len(pts)-1)]
+            for j in SIGNS:
+                q.rod((0,j*.69,0),(0,j*.69,1.1),.031,WOOD,n=4)
+                deck.rod(q.at(0,j*.69,1.1),r.at(0,j*.69,1.1),.041,'947044',n=5)
 
 
 def narrow(g,z):
@@ -219,12 +215,13 @@ def lines(D,topo,z):
     counts = Counter()
     if D.name not in ('云端城市','雪山村庄','旧城区','雾泉乡'):
         return {}
-    heights = {r[0]:r[1] for r in json.loads((D/'地图/房子高度.json').read_bytes())['房子']}
+    bridges=json.loads((D/'房子设计/吊桥.json').read_bytes()) if D.name=='云端城市' else []
     for p,g in features(D,'线状物'):
         k = p['kind']
         if k=='skyb':
             j = counts[k]
-            skybridge(g,heights[19+2*j]+16.19,heights[20+2*j]+16.19,(.53,1.79,1.89,2.17,1.09,1.88)[j])
+            record=bridges[j]
+            skybridge(sh.LineString(record['线']),*record['两头海拔'],1.5)
         elif k in ('lift','cable'):
             cable(g,topo,p.get('name','cable'))
         elif k in ('skitrack','safenet'):

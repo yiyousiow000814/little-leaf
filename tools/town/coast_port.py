@@ -14,7 +14,7 @@ from streets import _triangles, _geometry
 
 IDS={13470,13471,13472,13473}
 BOATS={'boat','trawler','ferryboat_s','dinghy','rowboat','coaster'}
-KINDS=BOATS|set('buoy bollard ladder netrack net ropecoil fishbox lifering drift crane hoist fishtable handcart fishscale rack2 icebox stall climb'.split())
+KINDS=BOATS|set('boat_dry buoy bollard ladder netrack net ropecoil fishbox lifering drift crane hoist fishtable handcart fishscale rack2 icebox stall climb'.split())
 BLUE, GREEN, RED, GOLD, WHITE='2f6f86','3f7a5e','a5452f','d9a03c','e8e0cc'
 DARK, CEDAR, OAK, TWINE, ICE='304451','784c38','b87e4e','c8a778','cae9ed'
 DECK=1.60
@@ -354,11 +354,11 @@ def _boat(f,k,length,width,c,roll=0,slope=0,up=False,repair=False):
         f.tri((mast,0,top-.681),(mast,0,top-.119),(mast+.948,.266,top-.367),RED)
 
 
-def _repair_boat(z):
+def _repair_boat(z,anchor=None):
     # The chart marks the old boat approximately. Keep the brick path and
     # pier entrance clear, setting the keel level on three wooden cradles.
-    x,y=6515.8,11451.5
-    f=Frame(x,y,z(x,y)+1.216,-1.66,'Paint')
+    x,y,angle=anchor or (6515.8,11451.5,-1.66)
+    f=Frame(x,y,z(x,y)+1.216,angle,'Paint')
     _boat(f,'boat',10.8,3.3,BLUE,repair=True)
     for x in (-3.32,0,3.08):
         f.b(x,0,-.544,.321,3.574,.224,'95613e',True)
@@ -658,7 +658,7 @@ def build(D,topo):
     catalog=D.parent/'共用'/'坏掉的东西.json'
     if catalog.exists():
         damage={row['地图上的种类']:row for row in json.loads(catalog.read_bytes())['东西']
-                if row['地方']=='海边小镇' and row['地图上的种类'] in ('boat','net')}
+                if row['地方']=='海边小镇' and row['地图上的种类'] in ('boat','boat_dry','net')}
     broken={}
     for f in _read(D,'小物件.geojson')['features']:
         p=f['properties']
@@ -669,7 +669,10 @@ def build(D,topo):
         x,y=f['geometry']['coordinates']
         a,s=p.get('angle',0),p.get('scale',1)
         h=fixture_z(x,y)
-        if k=='net' and k in damage and (x,y)==(damage[k]['x'],damage[k]['y']):
+        if k=='boat_dry':
+            broken[k]=_repair_boat(topo.z,(x,y,a))
+            continue
+        if k=='net' and k in damage and (round(x,1),round(y,1))==(damage[k]['x'],damage[k]['y']):
             _cut_net(Frame(x,y,h,a,'Props'),fixture_z)
             broken[k]=[x,y]
             # Preserve the existing variations on the other net racks.

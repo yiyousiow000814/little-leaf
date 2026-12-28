@@ -27,7 +27,7 @@ void vertex() {
         pulse = .5 + .5 * sin(beat);
         anchor += .41 * vec3(sin(beat * .57), .46 * sin(beat * 1.12), cos(beat * .83));
         float dist = distance(anchor, CAMERA_POSITION_WORLD);
-        float radius = (.17 + min(.37, dist*.0037)) * (.76 + .6 * COLOR.r);
+        float radius = (.24 + min(.47, dist*.0042)) * (.76 + .6 * COLOR.r);
         vec3 corner = radius * (INV_VIEW_MATRIX[0].xyz * wing.x + INV_VIEW_MATRIX[1].xyz * wing.y);
         VERTEX = (inverse(MODEL_MATRIX) * vec4(anchor + corner, 1.)).xyz;
     }
@@ -44,7 +44,7 @@ void fragment() {
         float intensity = (.3 + .7 * pulse) * (.06 + .94 * night) * fading_pool;
         vec3 light = mix(vec3(.12,1.26,1.12),vec3(.86,1.15,.34),smoothstep(.62,.86,phase));
         ALBEDO = mix(light,vec3(2.7,3.1,2.9),core);
-        ALPHA = (core + .53 * halo) * intensity;
+        ALPHA = (core + .62 * halo) * intensity;
     } else if (mode == 3) {
         // Reflected light lifts the underside of each overhang. Streaks follow
         // the horizontal grain and stay anchored to the root during camera pans.
@@ -91,7 +91,7 @@ void fragment() {
         vec3 sky = mix(vec3(.08,.28,.27),vec3(.22,.68,.51),sap);
         vec3 bed = mix(vec3(.049,.265,.275),vec3(.085,.425,.368),sap);
         vec3 lit = mix(bed,sky,.13+.65*edge) + shelf*vec3(.095,.135,.088);
-        vec3 glow = mix(vec3(.01,.107,.134),vec3(.031,.285,.29),sap);
+        vec3 glow = mix(vec3(.009,.064,.099),vec3(.034,.295,.268),sap);
         glow += vec3(.015,.16,.13) * shelf;
         float horizon = pow(max(dot(reflect(-eye,vec3(0.,1.,0.)),sun_dir),0.),8.);
         vec3 tone = mix(lit,glow*fading_pool,night * smoothstep(.32,.57,COLOR.g));

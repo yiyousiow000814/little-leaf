@@ -66,7 +66,10 @@ def audit(source,folder,docs):
         observed.update({k:kinds[k] for k in ('palm','pottedtree','bamboo_t')})
         assert len(rails['lamps'])+sum(v['state'] in ('out','weakA','weakB') for v in rails['wear'])==kinds['lamp']
         assert len(flora['trees'])==flora['surveyed']+len(flora['park_pines'])+len((source/'野树.csv').read_text('utf-8-sig').splitlines())-1
-        assert len(flora['outside_trees'])==24
+        x,y=earth['origin']
+        w,h=earth['size']
+        assert flora['outside_trees']==[t for t in flora['trees'][flora['planted']:]
+                                        if not (x<=t[0]<=x+w and y<=t[1]<=y+h)]
         assert sum(harbour['designs'].values())==len(json.loads((source/'街上的造型.json').read_bytes())['东西'])
     print('unmapped',kinds-observed,'extra',observed-kinds)
     assert observed==kinds
