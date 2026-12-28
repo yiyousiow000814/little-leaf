@@ -1,6 +1,7 @@
 extends "res://terrain/world.gd"
 const PAINT=preload("res://shell/paint.gdshader")
 const TIDE=preload("res://shell/tide.gdshader")
+var pearl=preload("res://shell/pearl.gd").new()
 var survey=JSON.parse_string(FileAccess.get_file_as_string("res://shell/island.json"))
 # Optional before add_child: {12125: {"door": [east, south], "base": metres, "angle": radians}}.
 var relocations: Dictionary = {}
@@ -89,6 +90,7 @@ func shop_surface(item,retail):
 		pulleys.append([item,Vector3(cos(site[1]),0,sin(site[1]))*(1.22 if mode=="basket0" else -.91)])
 		item.extra_cull_margin=1.4
 	if mode=="flag":
+		if pearl:m.set_shader_parameter("flag_offset",2.505)
 		# Thin translucent cloth cannot self-shadow reliably at street scale.
 		item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if mode=="water":m.shader=preload("res://shell/rinse.gdshader")
@@ -98,6 +100,7 @@ func shop_surface(item,retail):
 		item.extra_cull_margin=.3
 	if mode=="smoke":
 		m.shader=preload("res://shell/plume.gdshader")
+		if pearl:m.set_shader_parameter("outlet",site[0][2]+6.24)
 		item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if mode in ["smoke","flag","lit","fire","water","ember","beads","punch","hood","nacre"]:shop_materials.append(m)
 	if retail.parts.has(str(item.name)):
@@ -158,7 +161,7 @@ func place_island():
 	var mat=ShaderMaterial.new()
 	mat.shader=PAINT
 	mat.set_shader_parameter("grain",fields[5])
-	var light_raw=FileAccess.get_file_as_bytes(lighting_file()).decompress(w*h*98,FileAccess.COMPRESSION_DEFLATE)
+	var light_raw=FileAccess.get_file_as_bytes("res://shell/round_light.bin" if pearl else lighting_file()).decompress(w*h*98,FileAccess.COMPRESSION_DEFLATE)
 	var sun_map=ImageTexture.create_from_image(Image.create_from_data(w*7,h*7,false,Image.FORMAT_RG8,light_raw))
 	mat.set_shader_parameter("sun_map",sun_map)
 	mat.set_shader_parameter("lots",ImageTexture.create_from_image(lots))
@@ -232,64 +235,77 @@ func place_island():
 	floor_shape.map_data=site_bytes.to_float32_array()
 	add_static(floor_shape,loc)
 	var retail=JSON.parse_string(FileAccess.get_file_as_string("res://shell/shops.json"))
-	relocation.update_metadata("shops",retail)
-	var shop=retail.sites.Shop12108
-	market_audio=preload("res://shell/market_audio.gd").new()
-	market_audio.position=Vector3(shop[0][0],shop[0][2],shop[0][1])
-	market_audio.rotation.y=-shop[1]
-	add_child(market_audio)
 	workshop_audio=preload("res://shell/workshop_audio.gd").new()
 	add_child(workshop_audio)
 	# Same source order as tools/shell/duo_sound.py: surf, fire, press, tumbler.
 	for i in workshop_audio.get_child_count():
 		var emitter=workshop_audio.get_child(i)
 		emitter.position=relocation.world_point([2324,2324,2488,2488][i],emitter.position)
-	var extra=FileAccess.open("res://shell/shops.bin",FileAccess.READ)
-	# Repartition the transformed collisions into the existing physics cells.
-	var faces=relocation.collision("island",chunk(f).to_vector3_array())
-	faces.append_array(relocation.collision("shops",chunk(extra).to_vector3_array()))
-	var houses=JSON.parse_string(FileAccess.get_file_as_string("res://shell/homes.json"))
-	relocation.update_metadata("homes",houses)
-	var cottages=FileAccess.open("res://shell/homes.bin",FileAccess.READ)
-	faces.append_array(relocation.collision("homes",chunk(cottages).to_vector3_array()))
-	var lamps=retail.lights+houses.lights
-	for lamp_index in lamps.size():
-		var lamp=lamps[lamp_index]
-		var light=OmniLight3D.new()
-		light.light_color=Color(lamp[1])
-		light.position=Vector3(lamp[0][0],lamp[0][2],lamp[0][1])
-		light.omni_range=lamp[2]
-		light.light_energy=2.5
-		if lamp.size()==4:
-			light.light_energy=lamp[3]
-			light.shadow_enabled=lamp[2]>3.
-			light.shadow_opacity=.76
-			light.shadow_bias=.032
-			light.light_size=.16
-			light.omni_attenuation=1.09
-			home_lights.append([light,light.light_energy])
-		elif relocation.market_lamp(lamp_index):
-			light.light_energy=1.58
-			light.omni_attenuation=1.16
-			light.shadow_enabled=true
-			light.shadow_opacity=.69
-			light.shadow_bias=.04
-			light.omni_shadow_mode=OmniLight3D.SHADOW_CUBE
-			light.light_size=.13
-			light.light_color=Color("ffdfb4")
-			market_lights.append(light)
-		else:
-			var hearth=lamp[1]=="ff8b35"
-			light.light_energy=1.94 if hearth else 1.05
-			light.light_size=.21
-			light.omni_attenuation=1.05
-			light.shadow_enabled=hearth
-			light.shadow_bias=.045
-			atelier_lights.append([light,light.light_energy])
-		light.distance_fade_enabled=true
-		light.distance_fade_begin=27.
-		light.distance_fade_shadow=16. if market_lights.has(light) else 27.
-		add_child(light)
+	var extra
+	var cottages
+	var faces
+	var houses={"groups":[],"doors":{}}
+	if pearl:
+		retail.groups=[]
+		faces=pearl.install(self,chunk(f).to_vector3_array(),mat)
+		var pose=pearl.poses[12108]
+		market_audio=preload("res://shell/market_audio.gd").new()
+		market_audio.position=pose[0]
+		market_audio.rotation.y=atan2(pose[2].x,pose[2].z)
+		add_child(market_audio)
+	else:
+		relocation.update_metadata("shops",retail)
+		var shop=retail.sites.Shop12108
+		market_audio=preload("res://shell/market_audio.gd").new()
+		market_audio.position=Vector3(shop[0][0],shop[0][2],shop[0][1])
+		market_audio.rotation.y=-shop[1]
+		add_child(market_audio)
+		extra=FileAccess.open("res://shell/shops.bin",FileAccess.READ)
+		# Repartition the transformed collisions into the existing physics cells.
+		faces=relocation.collision("island",chunk(f).to_vector3_array())
+		faces.append_array(relocation.collision("shops",chunk(extra).to_vector3_array()))
+		houses=JSON.parse_string(FileAccess.get_file_as_string("res://shell/homes.json"))
+		relocation.update_metadata("homes",houses)
+		cottages=FileAccess.open("res://shell/homes.bin",FileAccess.READ)
+		faces.append_array(relocation.collision("homes",chunk(cottages).to_vector3_array()))
+		var lamps=retail.lights+houses.lights
+		for lamp_index in lamps.size():
+			var lamp=lamps[lamp_index]
+			var light=OmniLight3D.new()
+			light.light_color=Color(lamp[1])
+			light.position=Vector3(lamp[0][0],lamp[0][2],lamp[0][1])
+			light.omni_range=lamp[2]
+			light.light_energy=2.5
+			if lamp.size()==4:
+				light.light_energy=lamp[3]
+				light.shadow_enabled=lamp[2]>3.
+				light.shadow_opacity=.76
+				light.shadow_bias=.032
+				light.light_size=.16
+				light.omni_attenuation=1.09
+				home_lights.append([light,light.light_energy])
+			elif relocation.market_lamp(lamp_index):
+				light.light_energy=1.58
+				light.omni_attenuation=1.16
+				light.shadow_enabled=true
+				light.shadow_opacity=.69
+				light.shadow_bias=.04
+				light.omni_shadow_mode=OmniLight3D.SHADOW_CUBE
+				light.light_size=.13
+				light.light_color=Color("ffdfb4")
+				market_lights.append(light)
+			else:
+				var hearth=lamp[1]=="ff8b35"
+				light.light_energy=1.94 if hearth else 1.05
+				light.light_size=.21
+				light.omni_attenuation=1.05
+				light.shadow_enabled=hearth
+				light.shadow_bias=.045
+				atelier_lights.append([light,light.light_energy])
+			light.distance_fade_enabled=true
+			light.distance_fade_begin=27.
+			light.distance_fade_shadow=16. if market_lights.has(light) else 27.
+			add_child(light)
 	var cells={}
 	for index in range(0,faces.size(),3):
 		var pt=faces[index]
@@ -344,6 +360,12 @@ func place_island():
 	for group in survey.groups+retail.groups+houses.groups:
 		var source=extra if group[0].begins_with("Shop") else f
 		if group[0].begins_with("Home"):source=cottages
+		if pearl and pearl.removed.has(group[0]):
+			for channel in 3:
+				source.get_32()
+				var size=source.get_32()
+				source.seek(source.get_position()+size)
+			continue
 		var a=[]
 		a.resize(Mesh.ARRAY_MAX)
 		# ArrayMesh computes its culling bounds from the final vertex positions.
@@ -357,6 +379,9 @@ func place_island():
 		cols.resize(int(group[1])*3)
 		for i in cols.size():cols[i]=Color(color[4*i],color[4*i+1],color[4*i+2])
 		a[Mesh.ARRAY_COLOR]=cols
+		if pearl:
+			for slot in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_COLOR]:
+				a[slot]=pearl.adjust(group[0],a[slot],slot==Mesh.ARRAY_VERTEX)
 		var mesh=ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
 		if group[0].begins_with("Grove"):
@@ -412,10 +437,11 @@ func place_island():
 				item.visibility_range_end_margin=6.
 		add_child(item)
 	for panel in panels:add_room_door(panel,houses.doors[str(panel.name)])
-	assert(extra.get_position()==extra.get_length())
-	extra.close()
-	assert(cottages.get_position()==cottages.get_length())
-	cottages.close()
+	if not pearl:
+		assert(extra.get_position()==extra.get_length())
+		extra.close()
+		assert(cottages.get_position()==cottages.get_length())
+		cottages.close()
 	assert(f.get_position()==f.get_length())
 	f.close()
 	var capsule=CapsuleShape3D.new()
@@ -452,6 +478,7 @@ func place_island():
 	env.glow_intensity=.32
 	env.glow_bloom=.022
 	village.setup(self)
+	if pearl:pearl.setup(self)
 	print("Shell Island ",survey.homes.size()," buildings ",survey.groups.size()," batches")
 func add_static(shape,at):
 	var solid=StaticBody3D.new()
@@ -466,6 +493,10 @@ func front(d,outside,level=1.65,side=0.):
 
 func _ready():
 	var args=OS.get_cmdline_user_args()
+	if args.has("--legacy-houses"):
+		pearl=null
+	else:
+		pearl.prepare(self)
 	if not relocation.prepare(survey,relocations,args):
 		get_tree().quit(1)
 		return
@@ -847,6 +878,7 @@ func step_room_doors(delta):
 
 func _unhandled_input(e):
 	if e is InputEventKey and e.pressed and not e.echo:
+		if pearl and e.keycode==KEY_N:pearl.hour=12. if pearl.hour>18 else 21.
 		if walking and e.keycode==KEY_E:
 			if use_room_door():return
 			for part in mechanisms:
@@ -869,6 +901,7 @@ func _physics_process(delta):
 	body.move_and_slide()
 	cam.position=body.position+Vector3.UP*1.625
 func _process(delta):
+	if pearl:pearl.advance(self,delta)
 	if not walking:super._process(delta)
 	if manual:
 		natural_time+=delta

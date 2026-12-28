@@ -42,7 +42,7 @@ func setup(scene):
 	sky.set_shader_parameter("grain",scene.fields[5])
 	scene.cam.environment.sky.sky_material=sky
 	scene.cam.environment.sky.process_mode=Sky.PROCESS_MODE_REALTIME
-	scene.cam.environment.ssr_enabled=true
+	scene.cam.environment.ssr_enabled=RenderingServer.get_current_rendering_method()=="forward_plus"
 	scene.cam.environment.ssr_max_steps=48
 	var m=MultiMesh.new()
 	m.transform_format=MultiMesh.TRANSFORM_3D
@@ -72,6 +72,7 @@ func draw(scene,hour):
 	var altitude=sin(angle)
 	var daylight=smoothstep(-.16,.30,altitude)
 	dark=1.-daylight
+	if scene.pearl:scene.pearl.illuminate(dark)
 	var gold=1.-smoothstep(.0,.48,absf(altitude))
 	var direction=Vector3(cos(angle),altitude,.44).normalized()
 	lamps=maxf(smoothstep(.16,.82,dark),rain*.8)

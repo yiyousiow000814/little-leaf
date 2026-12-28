@@ -9,13 +9,14 @@ uniform float seconds;
 uniform float dusk;
 varying vec3 p;
 varying vec3 face;
+uniform float flag_offset=6.015;
 void vertex(){
  vec3 t=VERTEX-base;
  mat2 m=mat2(vec2(cos(angle),-sin(angle)),vec2(sin(angle),cos(angle)));
  p=vec3(m*t.xz,t.y);
  face=vec3(m*NORMAL.xz,NORMAL.y);
  if(kind==3){
-  float u=clamp((p.x+6.015)/1.05,0.,1.);
+  float u=clamp((p.x+flag_offset)/1.05,0.,1.);
   float v=(p.z-5.60)/.70;
   float wave=u*6.2-seconds*3.3+.39*sin(1.66*seconds)+.57*v;
   float gust=.80+.18*sin(seconds*1.97);
@@ -66,7 +67,7 @@ void fragment(){
   NORMAL=normalize(NORMAL+vec3(dFdx(w),dFdy(w),0.)*.36);
  }
  if(kind==3){
-  float u=(p.x+6.015)/1.05;
+  float u=(p.x+flag_offset)/1.05;
   float phase=u*6.2-seconds*3.3+.39*sin(seconds*1.66)+.57*(p.z-5.60)/.70;
   wear=.023*(noise-.5)+.095*u*cos(phase)+.026*u*sin(phase*1.87+1.45*(p.z-5.60)/.70);
  }
