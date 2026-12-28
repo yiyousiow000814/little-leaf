@@ -131,7 +131,7 @@ def connections(t):
 
 
 def link(p,f,t):
-    if (f.x,f.y) not in t.links:return f
+    if (f.x,f.y) not in getattr(t, 'links', {}):return f
     w,g=t.links[f.x,f.y]
     gate=p['kind']=='torii'
     n=ceil(g.length/(.54 if gate else .58))

@@ -179,6 +179,8 @@ def fit(d,t):
     t.walk_aprons = _door_pads(d,t,protected)
     if d.name in HILLS:
         _terraces(d,t,motor,raised,(t._mask(preserve)==0)&road)
+    if d.name in '潮见村 染井村 杉下村 麦笛村 竹里村 风渡村 东角村 枫脚村 东望港 极光湾 松林牧场 北角渔港 雪口驿 雾松哨'.split():
+        _balance(t,rows,fixed|(t._mask(preserve)>0))
     return t.walk_aprons
 
 
@@ -308,6 +310,67 @@ def risers(d,t,occupied,counts):
             n=reg_risers._stair(line,0,line.length,t,inside,p['宽']*.86,0,'',counts,base=t.road)
             counts['treads']+=n
             counts['stair_runs']+=int(n>0)
+
+
+def _balance(t,rows,fixed):
+    """Ease the full path width after grading the aprons, preserving the map in plan.
+
+    A section is sampled across its full width, using the actual two triangles of
+    each terrain cell. Project the steepest differences back onto all four corners.
+    Crossing constraints share a vertex correction. Retain local height limits so
+    bridges, sills and car pads cannot drift even when profiles conflict.
+    """
+    from scipy.sparse import csr_matrix
+    origin=np.asarray(t.bounds[:2])
+    height,width=t._road.shape
+    sections=[]
+    for row in rows:
+        a,s=_axis(row)
+        if len(s)<2:continue
+        stations=np.linspace(0,s[-1],max(2,math.ceil(s[-1]/.5)+1))
+        xy=np.column_stack([np.interp(stations,s,q) for q in a[:,:2].T])-origin
+        tan=np.gradient(xy,axis=0)
+        unit=tan[:,::-1]*[1,-1]/np.maximum(.001,np.linalg.norm(tan,axis=1))[:,None]
+        half=max(.47,row['宽']*.44)
+        lane=xy[:,None,:]+unit[:,None,:]*np.linspace(-half,half,5)[None,:,None]
+        slope=.36 if row['种类'] in ('trail','track') else .121
+        for j in range(5):
+            sections.append((lane[:-1,j],lane[1:,j],slope))
+            if j:sections.append((lane[:,j-1],lane[:,j],.015))
+    if not sections:return
+    pairs=np.concatenate([np.stack((a,b),1) for a,b,_ in sections])
+    limits=np.concatenate([np.full(len(a),limit) for a,b,limit in sections])
+    ok=((pairs>=1)&(pairs<[width-2,height-2])).all(axis=(1,2))
+    pairs=pairs[ok]
+    if not len(pairs):return
+    limits=limits[ok]*np.linalg.norm(pairs[:,1]-pairs[:,0],axis=1)
+    ij=np.floor(pairs).astype(int)
+    u,v=(pairs-ij).transpose(2,0,1)
+    q=np.maximum(0.,u+v-1.)
+    weights=np.stack((1-u-v+q,u-q,v-q,q),axis=2)
+    weights[:,0]*=-1
+    ids=(ij[:,:,1]*width+ij[:,:,0])[:,:,None]+[0,1,width,width+1]
+    verts,indices=np.unique(ids.ravel(),return_inverse=True)
+    mat=csr_matrix((weights.ravel(),indices,np.arange(0,ids.size+1,8)),shape=(len(pairs),len(verts)))
+    mat.sum_duplicates()
+    z=t._road.ravel()[verts].copy()
+    cap=np.where(fixed.ravel()[verts],0.,.22)
+    divisor=np.asarray(abs(mat).sum(axis=0)).ravel()+.05
+    delta=np.zeros_like(z)
+    for _ in range(80):
+        slope=mat@(z+delta)
+        over=slope-np.clip(slope,-limits,limits)
+        delta=np.clip(delta-.88*(mat.T@over)/divisor,-cap,cap)
+    shift=np.zeros_like(t._road)
+    shift.ravel()[verts]=delta
+    # Feather the correction onto neighbouring shoulder vertices.
+    for _ in range(3):
+        shift=gaussian_filter(shift,.78)
+        shift.ravel()[verts]=delta
+    shift[fixed]=0.
+    t._road+=shift
+    t._surface+=shift
+    t._bed+=shift
 
 
 def _openings(t):
