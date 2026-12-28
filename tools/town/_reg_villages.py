@@ -502,7 +502,8 @@ def build(p,g,levels,z,info,district,surfaces,rng):
         return steep(p,info,base,col,tone,z,rng)
     if district=='苔径口':
         h=2.362
-    if k in (2116,2117,2168,2038,2180,2491):
+    if k==2116:return repair_dock(p,info,base,levels[k][2],z,rng)
+    if k in (2117,2168,2038,2180,2491):
         return hall(p,base,levels[k][2],total,info,tone)
     if k in (2329,2005,2011,2028,2030,2027,2026,2031,2000,2019,2029,2365):h=max(h,height+3)
     if kind in ('ware','factory','barn'):h=max(h,levels[k][2])
@@ -526,6 +527,7 @@ def build(p,g,levels,z,info,district,surfaces,rng):
     if district=='海门村':cfg['window']=lintel
     if district=='风草村':cfg.update(width=.719,wh=.87,lift=-.173)
     if district=='风沙驿':cfg.update(window=leadlight,width=.741,wh=.812)
+    if k==2006:cfg.update(width=1.883,wh=1.916,window=sail_window)
     if k==2030:cfg.update(width=1.782,wh=.449)
     if k==2186:cfg.update(width=1.678,wh=1.747)
     if k in (17260,2490):cfg.update(no_windows=True)
@@ -554,9 +556,70 @@ def build(p,g,levels,z,info,district,surfaces,rng):
         from _reg_tropic import water_jar
         s=1 if info['right']>-info['left'] else -1
         q=f.sub(s*(max(info['right'],-info['left'])-.651),.432)
-        water_jar(q,rng)
-        q.rod((0,-.18,.491),(0,-.18,h+.018),.041,WHITE,n=7)
+        ground=z(q.x,q.y)-base
+        water_jar(q.sub(0,0,ground-.019),rng)
+        q.rod((0,-.18,ground+.918),(0,-.18,h+.018),.041,WHITE,n=7)
+        q.rod((0,-.18,ground+.918),(0,0,ground+.862),.041,WHITE,n=7)
     if district=='半山驿' and n>1:
         from _reg_timbers import gallery as balcony
         balcony(p,info,h,'98633e',rng,surfaces)
     factory(p,f,total,k)
+
+def sail_window(f,w,h):
+    # Cream and ochre folds just behind tall, white-painted mullions.
+    trim(f,0,0,1.553,w+.174,h+.184,.079,WHITE)
+    quad(layer(f,'Windows'),0,.081,1.553,w,h,'526769')
+    for j in range(7):
+        x=w*(j-3)/8
+        b=1.553-h*(.172+j*.041)
+        t=1.553+h*.424
+        quad(layer(f,'Paint'),x,.093,(b+t)/2,w/8+.004,t-b,'dcc79a' if j%2 else 'b4a582')
+    trim(f,0,.088,1.56,.077,h,.045,WHITE)
+    trim(f,0,.094,1.884,w,.079,.045,WHITE)
+
+
+def repair_dock(p,info,base,h,z,rng):
+    a=p['parts'][0]
+    f=Frame(a['x'],a['y'],base,a['angle'],'Timber')
+    w,d=a['w'],a['d']
+    h=max(h,3.782)
+    pitched(p,a,base,h,'西湾村','864737','51463b',info,rng)
+    # The long seaward elevation is open. The original service door is
+    # retained in the east gable, independently of the boat entrance.
+    f.b(0,0,-.183,w,d,.338,'8d765a',True)
+    for t in (-1,1):
+        q=f.sub(t*w/2,0,0,-t*pi/2)
+        q.b(0,0,h*.5-.213,d,.168,h+.426,'52493e',True)
+        for j in range(ceil(d/.276)):
+            quad(q,(j+.5)*d/ceil(d/.276)-d/2,.087,h*.5,.028,h,'332e2b')
+        f.b(0,t*d/2,h-.135,w,.273,.262,'422e23')
+    f.b(0,-d/2,h*.5-.144,w,.191,h+.288,'54463a',True)
+    for x in (-10.843,-8.12,8.12,10.843):
+        f.b(x,0,h-.193,.187,d,.216,OAK)
+        for s in (-1,1):
+            f.b(x,s*(d/2-.106),h/2,.239,.226,h,'674735',True)
+            f.rod((x,s*6.842,h-1.271),(x,s*5.183,h-.133),.097,OAK,n=4)
+    site.door(info['f'].sub(0,.093),info['width'],info['color'])
+    landing(info['f'],info['width'],z)
+    # A fishing boat on stocks, with an open patch of missing planking.
+    q=f.sub(0,2.09)
+    for x in (-3.,0,3.):
+        q.b(x,0,.162,.262,3.837,.324,'68432c',True)
+        for s in (-1,1):
+            q.rod((x,s*1.658,.186),(x,s*1.108,.918),.107,OAK,n=4)
+    def hull(j,t,s):
+        u=j/8-1
+        return 5.8*u+.312*t*u,s*(.083+sin(.5*pi*t)*1.774)*(1-u*u),.324+1.673*t+.451*u*u
+    for s in (-1,1):
+        for j in range(16):
+            for r in range(7):
+                if s>0 and 4<=j<8 and 2<=r<=4:continue
+                u,v=r/7,(r+1)/7
+                colour=('5b5145','4e453b','874936','537972','5d857d','d6c7a2','527976')[r]
+                q.q(hull(j,u,s),hull(j+1,u,s),hull(j+1,v,s),hull(j,v,s),colour,True)
+            q.rod(hull(j,1,s),hull(j+1,1,s),.071,'c5965d',n=5)
+            if j>0:
+                for r in range(4):
+                    q.rod(hull(j,r/4,s*.938),hull(j,(r+1)/4,s*.938),.061,'bd8151',n=4)
+    for j in range(8):
+        f.b(-5.176,-5.45,.126+j*.171,6.759-j*.172,.312,.159,shade('bd8e56',.869+.129*sin(j)),True)
