@@ -170,7 +170,8 @@
   "sunk": "下沉的庭院",
   "scramble": "大十字路口",
   "pink1": "粉色花地",
-  "shellway": "沙和贝壳的小路"
+  "shellway": "沙和贝壳的小路",
+  "travert": "白石池的底，浅色的石头台"
  },
  "线状物": {
   "fence": "木栅栏",
@@ -217,7 +218,8 @@
   "bridge": "桥",
   "narrow": "窄桥",
   "string": "挂绳",
-  "damcrest": "坝顶"
+  "damcrest": "坝顶",
+  "coppergut": "铜水槽，热水在里面流"
  },
  "屋顶 roof": {
   "gable": "人字屋顶",
