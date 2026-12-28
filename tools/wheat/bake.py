@@ -106,6 +106,13 @@ for p,g in houses:
   across=-.82*dx+.572*dy
   side=(along>=-5.4)&(along<=5.6)&(across>-.18)&(across<=1.73)
   surface[side]=67.58+np.clip((along[side]-1.41)*.54,0.,2.05)
+if region==7:
+ # Preserve the road profile through the cut, including both shoulders.
+ u=((xx-6006)*9.5+(yy-8889.6)*3.2)/hypot(9.5,3.2)
+ v=((yy-8889.6)*9.5-(xx-6006)*3.2)/hypot(9.5,3.2)
+ ramp=np.clip((20.-np.abs(u))/6.,0.,1.)*np.clip((13.-np.abs(v))/5.,0.,1.)
+ datum=np.interp(u,[-20,-10.2,0,10.1,20],[95,95.5,96.,96.9,97.7])-.071
+ surface+=ramp*(datum-surface)
 if region==6:
  # A flight across the slope keeps a landing at the waiting-room door.
  local=(xx>=10091)&(xx<=10093)&(yy>=8633)&(yy<=8642)
@@ -256,6 +263,44 @@ for p,g in plots:
   coords=list(boxline.coords)
   for mark in [boxline,pitch.centroid.buffer(2.8).boundary]:
    pave('Paint',mark.buffer(.054),'efedcf',lambda x,y:.038,False)
+if region==7:
+ # Carry the lane, pedestrian verge and narrow grass shoulders over the
+ # cutting. The railway and road keep their independent surveyed heights.
+ span=Frame(6006,8889.6,0,atan2(3.2,9.5),'Stone')
+ def pier(u,v):
+  x,y,_=span.at(u,v)
+  return x,y,z(x,y)-.026
+ def under(p,d):
+  return p[0],p[1],p[2]-d
+ concrete=Frame(key='Stone')
+ steel=Frame(key='Bridge')
+ for j in range(-15,15):
+  for side in (-1,1):
+   a=pier(j,side*7.4)
+   b=pier(j+1,side*7.4)
+   concrete.q(a,b,under(b,.87),under(a,.87),'ac9780',True)
+   if (-5<=j<9 if side<0 else -11<=j<12):
+    def post(u,h):
+     x,y,z0=pier(u,side*7.27)
+     return x,y,z0+h
+    steel.rod(post(j,0),post(j,.92),.068,'4a5150',n=7)
+    for h0 in (.45,.9):steel.rod(post(j,h0),post(j+1,h0),.054,'6b5544',n=7)
+    steel.rod(post(j,.14),post(j+1,.14),.15,'a1927c',n=6,solid=True)
+   for v in (0,1,2,3,4,5,6,7):
+    a,b,c,d=[pier(u,side*w) for u,w in ((j,v),(j+1,v),(j+1,min(v+1,7.4)),(j,min(v+1,7.4)))]
+    steel.q(a,b,c,d,'a7ad6d',True)
+    concrete.q(*[under(p,.85) for p in (a,b,c,d)],'867864',True)
+ for side in (-1,1):
+  for i in range(-15,15):
+   def corner(v):
+    # Railway skew relative to the crossing, plus lateral clearance.
+    return pier(-.362*v+side*4.52,v)
+   a,b=corner(i*.495),corner((i+1)*.495)
+   concrete.q(under(a,.78),under(b,.78),under(b,10.8),under(a,10.8),'9c907b',True)
+   for v in (-7.32,7.32):
+    if i==0:
+     x,y,h=corner(v)
+     concrete.b(x,y,h-5.35,1.17,1.23,10.12,'b8a68a',True)
 kerb=Frame(key='Kerb')
 for poly in sh.get_parts(walk):
  if poly.geom_type!='Polygon' or poly.is_empty:continue
@@ -329,6 +374,11 @@ mill_access=LineString([(7397.86,8563.5),(7404.34,8572.8)]).buffer(.91)
 edge_lines=[(p,g.difference(mill_access) if p['kind']=='hedge' and g.intersects(mill_access) else g) for p,g in lines]
 if region>1:
  edge_lines=[(p,seg) for p,g in lines for seg in sh.get_parts(g.intersection(area)) if seg.geom_type=='LineString' and seg.length>.01]
+if region==7:
+ # Leave a gate-width opening in the bordering garden for the hall entrance.
+ hall_access=LineString([(5754.9,8813.05),(5755.86,8815.68),(5757,8815.7)]).buffer(.94)
+ edge_lines=[(p,g.difference(hall_access) if p['kind']=='hedge' else g) for p,g in edge_lines]
+ pave('Walk',hall_access.difference(hard.union(occupied)),'c6ab80',lambda x,y:.045,True)
 meta['edges']=fences.build(edge_lines,objects,z,hard,houses,levels)
 count=Counter()
 def base(x,y):

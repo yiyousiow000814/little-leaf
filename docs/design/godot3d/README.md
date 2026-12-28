@@ -1,5 +1,7 @@
 # Little Leaf · Godot 3D 制作进度
 
+[七地外景 · 全景、街景和调整坐标](villages.md)
+
 [通用建筑、风与天气实景 · 整栋迁移核对](elements/README.md)
 
 [贝壳岛五批实景对照与同步坐标](shell/island-review.md) · [游戏草稿 #765](https://github.com/yiyousiow000814/little-leaf/pull/765)　·　[地图与设定 #740](https://github.com/yiyousiow000814/little-leaf/pull/740)　·　[贝壳岛路口实测与同步数据](shell/README.md)
