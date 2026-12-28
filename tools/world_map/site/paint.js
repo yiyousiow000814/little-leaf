@@ -1096,6 +1096,12 @@ const Paint = (() => {
         if (k > 3) for (let i = 1, N = Math.max(6, Math.round(Math.max(ax, ay) / 1.1)); i < N; i++) line([A(i / N, e * (1 - Math.abs(i / N * 2 - 1)) + .03), A(i / N, 1 - e * (1 - Math.abs(i / N * 2 - 1)) - .03)], 'rgba(34,40,66,.22)', .06);
         line([A(0, .5), A(1, .5)], '#f4efe4', up ? .3 : .4); face([...lo, ...hi.slice().reverse()], null, 'rgba(40,42,62,.7)'); if (up) for (const u of [.02, .98]) { const q = A(u, .5); disc(q[0], q[1], .28, '#fbfaf6'); } continue;
       }
+      if (/^圆滑的铜顶/.test(n)) {                               // smooth copper, light in the middle and darker to the eaves, a seam now and then
+        const L = ax >= ay, A = (u, v) => L ? I(u, v) : I(v, u), F = [.8, .9, 1, 1.07, 1.12, 1.08, 1, .92, .84, .74], l = Math.max(ax, ay); F.forEach((f, i) => face([A(0, i / 10), A(1, i / 10), A(1, (i + 1.04) / 10), A(0, (i + 1.04) / 10)], tint(c, f)));
+        if (k > 3) for (let i = 1, N = Math.max(4, Math.round(l / 1.5)); i < N; i++) line([A(i / N, 0), A(i / N, 1)], 'rgba(62,104,92,.28)', .07); face(P, null, 'rgba(70,96,88,.75)');
+        if (/小气窗/.test(n)) for (let i = 1, N = Math.max(4, Math.round(l / 2.6)); i < N; i++) { const q = A(i / N, .5), o = .5 / l, z = .55 / Math.min(ax, ay); face([A(i / N - o, .5 - z), A(i / N + o, .5 - z), A(i / N + o, .5 + z), A(i / N - o, .5 + z)], '#f3ead6', '#7f9f95'); if (i % 3 === 1) disc(q[0] + .6, q[1] - .7, 1, 'rgba(255,255,255,.35)'); }
+        continue;
+      }
       if (n === '八面的尖瓦顶') { P.forEach((p, i) => { const q = P[(i + 1) % P.length], a = Math.atan2((p[1] + q[1]) / 2 - y, (p[0] + q[0]) / 2 - x); face([p, q, [x, y]], tint(c, 1 - .2 * Math.cos(a - .8))); }); for (const r of [.72, .44]) for (let i = 0; i < P.length; i++) { const f = z => [x + (z[0] - x) * r, y + (z[1] - y) * r]; line([f(P[i]), f(P[(i + 1) % P.length])], 'rgba(34,40,66,.3)', .12); } P.forEach(p => line([p, [x, y]], '#e9e4d8', .16)); disc(x, y, .5, '#e0b04a'); continue; }
       if (n === '晾布的高架') {                                 // four posts, long cloths hanging between them, a small roof on top: one looks down between the cloths
         line([P[0], P[1], P[2], P[3], P[0]], c, .26); const C = ['#e2603f', '#f0a23c', '#3f6fa8', '#c93f45', '#5d8f63'], j = Math.abs(Math.round(x * 3 + y)) % 5; for (let i = 0; i < 4; i++) { const v = .14 + i * .24; line([I(.07, v), I(.93, v)], C[(i + j) % 5], .42); line([I(.07, v + .05), I(.93, v + .05)], 'rgba(255,248,230,.45)', .08); }
