@@ -2,7 +2,7 @@
 # The numbers come from walkfix.py, run on the exported files; each is set only where the old number is still what walkfix saw.
 import json,os,math,numpy as np
 _D=os.path.dirname(os.path.abspath(__file__))+'/';_W=json.load(open(_D+'walk357.json'))   # road: [road, point, x, y, before, after]; floor: [id, before, after]; ground: [row, column, before, after]
-def terrain(RS,RZ,BZ,G,WT=None):                    # before the heights are saved: the map and the height map
+def terrain(RS,RZ,BZ,G,WT=None,RTN=None):                    # before the heights are saved: the map and the height map
     ix=[i for i,r in enumerate(RS) if r];n=[0,0,0,0]
     for i in ix:RZ[i]=np.array(RZ[i],float)
     for a,k,x,y,b,c in _W['road']:
@@ -20,7 +20,7 @@ def terrain(RS,RZ,BZ,G,WT=None):                    # before the heights are sav
         for r,c,a,b in json.load(open(_D+'ground358.json')):
             if abs((G[r,c]+200)*50-a)<4:G[r,c]=b/50-200;m+=1
         print('ground raised under houses',m)
-    for f in('359','360','361','362','363'):                                # later states: trails without spikes (trailfix.py), more floors
+    for f in('359','360','361','362','363','364'):                                # later states: trails without spikes (trailfix.py), more floors
         if not os.path.exists(_D+f'ground{f}.json'):continue
         m=k_=0
         for a,k,x,y,b,c in json.load(open(_D+f'road{f}.json')):
@@ -32,6 +32,8 @@ def terrain(RS,RZ,BZ,G,WT=None):                    # before the heights are sav
             if abs((G[r,c]+200)*50-a)<4:G[r,c]=b/50-200;g+=1
             else:k_+=1
         print('state',f,'trail points',m,'ground',g,'left alone',k_)
+    if os.path.exists(_D+'open364.json'):            # 炉火街 is an open street, the program had made 251 m of it a tunnel
+        for a in json.load(open(_D+'open364.json')):RS[ix[a]]['b']=np.where(RS[ix[a]]['b']==2,0,RS[ix[a]]['b']);RTN is not None and RTN.pop(ix[a],None)
     if WT is not None:                              # the walls round the floors that moved
         moved={i for i,*_ in _W['floor']}
         for i in moved&set(WT):WT[i]=min(WT[i],4.9)
@@ -53,7 +55,7 @@ def files(roads,rows):                              # the exported numbers, to t
         for i,b,c in json.load(open(p)):
             if abs(rows[i][1]-b)<.21:rows[i][1]=c;rows[i][5]=round(c+rows[i][4],1);m+=1
         print('raised on a base or posts',m)
-    for f in('359','360','361','362','363'):
+    for f in('359','360','361','362','363','364'):
         if not os.path.exists(_D+f'lift{f}.json'):continue
         m=t=0
         for a,k,x,y,b,c in json.load(open(_D+f'road{f}.json')):
