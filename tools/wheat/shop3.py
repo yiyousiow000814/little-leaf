@@ -67,7 +67,24 @@ def curds(f,z):
     disk(stone,0,0,0,.488,.167,'898476',26)
     disk(stone,0,0,.169,.389,.239,'b4af99',26)
     ring(stone,0,0,.383,.392,'968877',.023,False,26)
+    # The runner has a central feed eye. Its dressing marks curve toward
+    # a wooden outlet where the paste drains into a handled pail.
+    for k in range(11):
+        for j in (0,1):
+            def notch(n):
+                a=k*tau/11+n*.144
+                return (.117+.126*n)*cos(a),(.117+.126*n)*sin(a),.994
+            rod(stone,notch(j),notch(j+1),.005,'928d7e',4)
     disk(t,0,0,.989,.098,.014,'564337')
+    t.b(0,.505,.719,.199,.341,.031,oak)
+    for s in (-1,1):t.b(.092*s,.511,.736,.022,.339,.049,wood)
+    t.b(0,.548,.738,.148,.244,.009,'e4d6ad')
+    pail=sit(f,-2.174,1.363,z)
+    pail.rod((0,0,0),(0,0,.373),.148,'8e9f98',.196,16)
+    disk(pail,0,0,.371,.182,.008,'f1e4c9')
+    ring(pail,0,0,.372,.193,iron,.011)
+    ring(pail,0,0,.358,.182,iron,.008,True,12,pi)
+    rod(t,(0,.669,.744),(-.018,.691,.379+pail.h-t.h),.006,'f0dec1',5)
     rod(t,(.26,0,.91),(.26,0,1.357),.036,wood)
     t.b(.213,0,1.26,.384,.071,.063,oak)
     for j in range(17):
@@ -83,9 +100,18 @@ def curds(f,z):
             tray(t.sub(.369*side,0,h+.021),.625,.438,.114)
             for a in (-1,1):
                 for b in (-1,1):t.b(.367*side+.143*a,.094*b,h+.162,.272,.172,.119,'fff4d8')
-    for i in range(3):
-        u=sit(f,-1.997+.296*i,1.231+.033*sin(i),z)
-        u.ball(0,0,.026,.278,'827c66',.519,.041,10)
+    for i,(x,y,r) in enumerate([(-2.08,1.341,.358),(-1.691,1.382,.177),(2.476,1.04,.329)]):
+        # Irregular damp stone at the foot of the press and drying rack.
+        u=sit(f,x,y,z)
+        def edge(j):
+            a=j*tau/19
+            size=r*(1+.153*sin(4*a+i)+.09*cos(7*a))
+            return size*cos(a),size*.411*sin(a),.014
+        for j in range(19):u.tri((0,0,.015),edge(j),edge(j+1),'958c74')
+        for j in range(5):
+            a=j*.229+.271
+            rod(u,(r*.63*cos(a),r*.27*sin(a),.017),
+                (r*.63*cos(a+.231),r*.27*sin(a+.231),.017),.004,'c7bfa6',4)
 
 
 def model_boat(t):
@@ -119,7 +145,7 @@ def decorate(p,g,levels,z):
     if k==2012:
         tea_table(f.sub(-4.765,-.76),3.354)
         tea_table(f.sub(-7.913,-1.074),2.037)
-        teapot(f.sub(-2.061,-.297,.897),.283)
+        teapot(f.sub(-2.061,-.297,.916),.283)
         stand(f.sub(-2.117,-.322),1.192,.594,.916,green)
     elif k==2251:model_boat(sit(f,3.895,.963,z,.1))
     elif k==2319:fish_pot(sit(f,1.452,.803,z))
