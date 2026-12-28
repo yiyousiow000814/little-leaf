@@ -79,7 +79,7 @@ const Ground = (() => {
   const hash = (i, j, k) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   /** every tree of the wild vegetation in a box; the same place always gives the same trees */
   function trees(x0, y0, x1, y1, out) {
-    const P = [.85, .10, .26, .5], R = [0, 4.1, 3.4, 3.6, 5.0, 4.2, 4.0, 3.6, 3.0, 3.1, 4.2, 4.3, 3.9];
+    const P = [.85, .10, .26, .5], R = [0, 4.1, 3.4, 3.6, 5.0, 4.2, 4.0, 3.6, 3.0, 3.1, 4.2, 4.3, 3.9, 3.6, 4.2, 4.2];
     const i0 = Math.max(0, Math.floor(x0 / 6)), i1 = Math.min(VW - 1, Math.floor(x1 / 6)), j0 = Math.max(0, Math.floor(y0 / 6)), j1 = Math.min(VH - 1, Math.floor(y1 / 6));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const v = veg[j * VW + i]; if (!v) continue;

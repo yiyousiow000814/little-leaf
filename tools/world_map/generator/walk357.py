@@ -15,6 +15,11 @@ def terrain(RS,RZ,BZ,G,WT=None):                    # before the heights are sav
     for r,c,a,b in _W['ground']:
         if abs((G[r,c]+200)*50-a)<4:G[r,c]=b/50-200;n[2]+=1
         else:n[3]+=1
+    if os.path.exists(_D+'ground358.json'):          # the ground under the houses raised to their street (lift358.json)
+        m=0
+        for r,c,a,b in json.load(open(_D+'ground358.json')):
+            if abs((G[r,c]+200)*50-a)<4:G[r,c]=b/50-200;m+=1
+        print('ground raised under houses',m)
     if WT is not None:                              # the walls round the floors that moved
         moved={i for i,*_ in _W['floor']}
         for i in moved&set(WT):WT[i]=min(WT[i],4.9)
@@ -30,3 +35,9 @@ def files(roads,rows):                              # the exported numbers, to t
         if min(abs(r[1]-b),abs(r[1]-c))<.21:r[1]=c;r[5]=round(c+r[4],1);n[1]+=1
         else:n[2]+=1
     print('walkable files: road points',n[0],'floors',n[1],'left alone',n[2])
+    p=_D+'lift358.json'                             # houses of four villages stand on a stone base or on posts: [id, floor before, floor]; their front steps are designed, a later walkfix must not pull them down
+    if os.path.exists(p):
+        m=0
+        for i,b,c in json.load(open(p)):
+            if abs(rows[i][1]-b)<.21:rows[i][1]=c;rows[i][5]=round(c+rows[i][4],1);m+=1
+        print('raised on a base or posts',m)
