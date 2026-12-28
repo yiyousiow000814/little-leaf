@@ -5,6 +5,7 @@ render_mode world_vertex_coords, cull_disabled, diffuse_lambert_wrap, specular_d
 uniform int section = 0;
 uniform vec2 wind = vec2(0.85, 0.53);
 uniform float rain = 0.0;
+uniform float thunder_bend = 0.;
 varying vec3 pigment;
 varying float ripple;
 
@@ -21,6 +22,12 @@ void vertex() {
 	float flutter = sin(crosswind*3.7 + VERTEX.y*2.5 - TIME*4.38);
 	float push = strength*(0.38 + gust*wave);
 	float flex = UV.x;
+	if (thunder_bend>0. && section!=1) {
+		float reach=section==4?.26:.60;
+		float lean=reach*thunder_bend*(.89+.11*wave);
+		VERTEX.xz+=dir*lean*clamp(flex/.19,0.,1.);
+		push*=1.-.88*thunder_bend;
+	}
 	float dist = length(CAMERA_POSITION_WORLD - VERTEX);
 	if (section == 2) {
 		VERTEX.y -= (1.0 - smoothstep(46.0, 59.0, dist)) * 1.27;
@@ -46,6 +53,7 @@ void fragment() {
 	}
 	float light = (section == 1 || section == 4) ? mix(1.0, ripple, min(1.0, UV.x*15.0)) : ripple;
 	ALBEDO = pigment * light * fleck;
+	ALBEDO *= 1.-.07*thunder_bend;
 	if (section == 0 || section == 3) {
 		// Occlusion at the bases of close-packed stems.
 		ALBEDO *= mix(0.56, 1.0, smoothstep(0.01,0.12,UV.x));

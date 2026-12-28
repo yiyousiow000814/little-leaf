@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 
 uniform float field_width = 48.;
+uniform vec2 storm_drift = vec2(0.);
 uniform float elapsed = 0.;
 uniform float ground_y = 0.;
 uniform bool runoff = false;
@@ -123,6 +124,7 @@ void vertex() {
 		target = cam + mod(target - cam + .5 * field_width, field_width) - .5 * field_width;
 		float gust = sin(.14 * target.x + .073 * target.y - .95 * elapsed);
 		drift = vec2(.084 + .037 * gust, .031) + (jitter - .5) * vec2(.045, .026);
+		if (length(storm_drift) > 0.) drift = storm_drift*(1.+.05*gust);
 		float bottom = has_shore && target.y < shore_z ? -1.6 : 0.;
 		surface = surface_at(target);
 		float y = (flight - fall) * speed + bottom;
@@ -131,6 +133,7 @@ void vertex() {
 		span = (.155 + .17 * jitter.y) * (.71 + .34 * strength);
 		opacity = smoothstep(0., .17, fall);
 	}
+	bool storm = length(storm_drift) > 0.;
 	float dist = length(tip - CAMERA_POSITION_WORLD);
 	float fade = (1. - smoothstep(16., 23., length(cam - target))) * smoothstep(.65, 2.45, dist);
 	vec3 pos = tip;
@@ -158,6 +161,7 @@ void vertex() {
 		age = clamp(impact / .36, 0., 1.);
 		pos = vec3(target.x, surface.x + .009, target.y);
 		float size = (.108 + .033 * jitter.x) * (1. + .34 * surface.y + (runoff ? .3 : 0.));
+		if (storm) size=.055;
 		if (runoff || !blocked(pos, drift, size)) {
 			float shore = has_shore ? smoothstep(.24, .84, target.y - shore_z) : 1.;
 			if (VERTEX.z > .5) {
@@ -200,6 +204,8 @@ void fragment() {
 		alpha = max(spark, burst * .8);
 	}
 	vec3 tint = mix(vec3(.38, .58, .77), vec3(.82, .94, .99), daylight);
+	if (length(storm_drift)>0.) tint = vec3(.859,.91,.965);
 	ALBEDO = OUTPUT_IS_SRGB ? tint : pow(tint, vec3(2.2));
 	ALPHA = coverage * alpha;
+	if (length(storm_drift)>0. && effect<.5) ALPHA=min(.27,ALPHA);
 }

@@ -6,11 +6,23 @@ uniform int mode;
 uniform vec4 extent;
 uniform float glow;
 #include "res://wheat/frontage.gdshaderinc"
+#include "res://kit/thunder/wet.gdshaderinc"
+uniform vec3 mill_axis;
+uniform float mill_roll = 0.;
 varying float height_above_sill;
 varying vec3 pos;
 varying vec3 norm;
 float mottling(vec2 st){return texture(noise_map,st/512.).r;}
 void vertex(){
+ if(mill_roll>0. && COLOR.r>.78 && COLOR.g>.67){
+    vec3 axis=normalize(mill_axis);
+    vec3 ux=normalize(cross(vec3(0.,1.,0.),axis));
+    vec2 q=vec2(dot(VERTEX,ux),VERTEX.y);
+    float arm=round((atan(q.y,q.x)-.18)/1.5707963)*1.5707963+.18;
+    vec3 side=ux*cos(arm)+vec3(0.,sin(arm),0.);
+    float u=dot(VERTEX,side);
+    VERTEX+=mill_roll*((.16-.91*u)*side+axis*(.09*sin(u*4.)+.1*u));
+ }
  height_above_sill=VERTEX.y;
  pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
  norm=MODEL_NORMAL_MATRIX*NORMAL;
@@ -65,12 +77,15 @@ void fragment(){
  if(mode==8)c=wall_wash(c,height_above_sill,a,mottling(p*18.)-.5);
  if(mode==9)c=pane_colour(c,n,normalize(CAMERA_POSITION_WORLD-pos),vec2(p.x,height_above_sill),a,glow);
  if(mode==9||mode==10){
-  EMISSION=vec3(1.,.55,.185)*glow;
-  c=mix(c,vec3(.97,.74,.46),min(1.,glow));
+  float room=glow*room_power(pos-MODEL_MATRIX[3].xyz);
+  EMISSION=vec3(1.,.55,.185)*room;
+  c=mix(c,vec3(.97,.74,.46),min(1.,room));
  }
  if(mode==11){
   c+=.113*(mottling(p*vec2(4.,17.)+TIME*1.8)-.5);
  }
  ALBEDO=pow(max(c,vec3(.001)),vec3(2.13));
  ROUGHNESS=mode==11?.26:.91;
+ if(storm_amount>0. || storm_wet>0.)storm_finish(pos,n,normalize(CAMERA_POSITION_WORLD-pos),
+    mode==0 || mode==5,mottling(pos.xz*9.),ALBEDO,ROUGHNESS);
 }

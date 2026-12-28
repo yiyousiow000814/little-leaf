@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled,diffuse_lambert_wrap;
 uniform sampler2D grain:repeat_enable,filter_linear_mipmap;
+#include "res://kit/thunder/wet.gdshaderinc"
 uniform int mode;
 uniform bool wet_stone = false;
 varying vec3 p;
@@ -79,6 +80,8 @@ void fragment(){
  }
  ALBEDO=pow(max(color,vec3(.001)),vec3(2.13));
  ROUGHNESS=.944;
+ if(storm_amount>0. || storm_wet>0.)storm_finish(p,vec3(0.,1.,0.),normalize(CAMERA_POSITION_WORLD-p),
+    false,texture(grain,p.xz/54.).r,ALBEDO,ROUGHNESS);
  if(wet_stone){
   float damp=smoothstep(.21,.67,texture(grain,uv/21.).r);
   ALBEDO*=mix(.93,.66,damp);

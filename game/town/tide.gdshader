@@ -3,6 +3,7 @@ render_mode unshaded, cull_disabled;
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform sampler2D elevation : filter_linear, repeat_disable;
 uniform vec4 extent;
+#include "res://kit/thunder/wet.gdshaderinc"
 uniform float daylight;
 uniform float dusk;
 uniform float rain;
@@ -73,5 +74,19 @@ void fragment(){
  sea+=vec3(1.,.83,.51)*glint*smoothstep(.47,.77,ridge)*daylight;
  sea=mix(sea,vec3(.86,.994,1.)*(.52+.55*daylight),clamp((1.-fresh)*foam+streak*(1.-smoothstep(60.,520.,ds)),0.,1.));
  sea=mix(sea,vec3(.21,.39,.50)*(.33+.67*daylight),rain*.49);
+ if(storm_amount>0.){
+    float shade=storm_amount*smoothstep(60.,120.,storm_time)*(1.-smoothstep(340.,450.,storm_time));
+    vec3 reflection=mix(vec3(.115,.163,.259),vec3(.365,.424,.566),horizon*.51+.52*ridge);
+    reflection+=vec3(.06,.08,.09)*smoothstep(.53,.68,lilt);
+    sea=mix(sea,reflection*mix(.43,1.,daylight),.9*shade);
+    if(ds<60. && rain>0.){
+       vec2 cell=p/.44;
+       float rnd=fract(sin(dot(floor(cell),vec2(57.2,41.8)))*4231.32);
+       float age=fract(t*1.72+rnd);
+       float r=length(fract(cell)-.5);
+       float ring=1.-smoothstep(.02,.062,abs(r-age*.154));
+       sea+=ring*.14*rain*(1.-age)*(1.-smoothstep(22.,60.,ds));
+    }
+ }
  ALBEDO=pow(max(sea,vec3(.003)),vec3(1.98));
 }

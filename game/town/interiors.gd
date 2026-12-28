@@ -1,0 +1,230 @@
+extends RefCounted
+
+# Decode only nearby plans. All meshes, collisions and props share the facade anchor.
+const PAINT = preload("res://town/interior.gdshader")
+const Furnishing = preload("res://town/furnish.gd")
+var furniture = Furnishing.new()
+var bank: FileAccess
+var district: String
+var site: Node3D
+var index: Array
+var offset: int
+var forms: Array
+var occupants: Dictionary = {}
+var hinges: Dictionary = {}
+var lights: Array = []
+var last := Vector3.INF
+var sample := Vector3.INF
+var layers: Dictionary = {}
+var panel_material := StandardMaterial3D.new()
+var edge_material := StandardMaterial3D.new()
+var brass := StandardMaterial3D.new()
+var initial := {}
+
+func setup(scene: Node3D, region: String):
+	site = scene
+	district = region
+	bank = FileAccess.open("res://town/interior_data/"+district+".bin",FileAccess.READ)
+	index = JSON.parse_string(bank.get_buffer(bank.get_32()).get_string_from_utf8())
+	offset = bank.get_position()
+	var box := BoxMesh.new()
+	box.size = Vector3.ONE
+	var post := CylinderMesh.new()
+	post.height = 1.
+	post.radial_segments = 12
+	post.rings = 0
+	var orb := SphereMesh.new()
+	orb.radial_segments = 16
+	orb.rings = 8
+	var shade := CylinderMesh.new()
+	shade.height = 1.
+	shade.top_radius = .18
+	shade.bottom_radius = .5
+	shade.radial_segments = 18
+	forms = [box,post,_wedge(),orb,shade]
+	var mat := ShaderMaterial.new()
+	mat.shader = PAINT
+	for mesh in forms:
+		mesh.surface_set_material(0,mat)
+	panel_material.albedo_color = Color("b58555")
+	edge_material.albedo_color = Color("805134")
+	brass.albedo_color = Color("d9a055")
+	brass.metallic = .56
+	brass.roughness = .34
+	if "homes" in site:
+		for key in site.homes:
+			initial[key] = site.homes[key].global_transform.affine_inverse()
+	for i in 4:
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color("ffe2b4")
+		lamp.omni_range = 4.75
+		lamp.light_energy = 1.6
+		lamp.visible = false
+		site.add_child(lamp)
+		lights.append(lamp)
+
+func _wedge() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pts = [Vector3.ZERO,Vector3.RIGHT,Vector3.FORWARD]
+	st.set_smooth_group(-1)
+	for i in [0,1,2,5,4,3, 0,3,4,4,1,0, 1,4,5,5,2,1, 2,5,3,3,0,2]:
+		st.add_vertex(pts[i%3]+Vector3.UP*(.5 if i<3 else -.5))
+	st.generate_normals()
+	return st.commit()
+
+func _bind(plan: Array, parent: Node3D):
+	var id: String = plan[0]
+	var house := Node3D.new()
+	house.name = "Interior_"+id
+	parent.add_child(house)
+	var axis := Vector3(plan[4],0,plan[5]).normalized()
+	var pose := Transform3D(Basis(axis,Vector3.UP,axis.cross(Vector3.UP)),Vector3(plan[1],plan[2],plan[3]))
+	var key := id.get_slice("_",0)
+	if initial.has(key):
+		house.transform = initial[key] * pose
+	else:
+		house.global_transform = pose
+	occupants[id] = house
+	bank.seek(offset+int(plan[8]))
+	var data := bank.get_buffer(int(plan[9])).decompress(int(plan[10]),FileAccess.COMPRESSION_DEFLATE)
+	var cursor := 4+data.decode_u32(0)
+	var config = JSON.parse_string(data.slice(4,cursor).get_string_from_utf8())
+	var batches = {}
+	for kind in forms.size():
+		var count := int(config[0][kind])
+		if count==0:
+			continue
+		var geometry := MultiMesh.new()
+		geometry.transform_format = MultiMesh.TRANSFORM_3D
+		geometry.use_colors = true
+		geometry.use_custom_data = true
+		geometry.mesh = forms[kind]
+		geometry.instance_count = count
+		geometry.buffer = data.slice(cursor,cursor+count*80).to_float32_array()
+		cursor += count*80
+		var batch := MultiMeshInstance3D.new()
+		batch.multimesh = geometry
+		house.add_child(batch)
+		batches[kind] = geometry
+	assert(cursor==data.size())
+	var triangles = PackedVector3Array()
+	for pair in config[1]:
+		if pair.size()==5:
+			var a := Vector3(pair[0],pair[4],-pair[1])
+			var b := Vector3(pair[2],pair[4],-pair[3])
+			triangles.append_array(PackedVector3Array([a,b,a+Vector3.UP,b,b+Vector3.UP,a+Vector3.UP]))
+			continue
+		var kind := int(pair[0])
+		var m: Transform3D = batches[kind].get_instance_transform(int(pair[1]))
+		triangles.append_array(m * forms[kind].get_faces())
+	if not triangles.is_empty():
+		var shape := ConcavePolygonShape3D.new()
+		shape.backface_collision = true
+		shape.set_faces(triangles)
+		var collision := CollisionShape3D.new()
+		collision.shape = shape
+		var body := StaticBody3D.new()
+		body.add_child(collision)
+		house.add_child(body)
+	layers[id] = []
+	for p in config[2]:
+		layers[id].append(Vector3(p[0],p[1],p[2]))
+	hinges[id] = []
+	for q in config[3]:
+		var pivot := Node3D.new()
+		pivot.position = Vector3(q[0],q[1],q[2])
+		pivot.rotation.y = q[3]*PI*.5
+		pivot.position -= pivot.basis.x*(q[4]*.5-.006)
+		house.add_child(pivot)
+		var leaf := Node3D.new()
+		pivot.add_child(leaf)
+		var width = q[4]-.012
+		var h = q[5]-.018
+		_panel(leaf,Vector3(width*.5,h*.5,0),Vector3(width,h,.04),panel_material)
+		for x in [.056,width-.056]:
+			_panel(leaf,Vector3(x,h*.5,0),Vector3(.09,h,.055))
+		for y in [.085,h*.48,h-.072]:
+			_panel(leaf,Vector3(width*.5,y,0),Vector3(width-.2,.105,.055))
+		var grip := minf(1.,h*.52)
+		_panel(leaf,Vector3(width-.078,grip,0),Vector3(.045,.053,.142),brass)
+		for side in [-1.,1.]:
+			_panel(leaf,Vector3(width-.126,grip,side*.078),Vector3(.144,.039,.038),brass)
+		for y in [.21,h-.24]:
+			var pin := MeshInstance3D.new()
+			pin.mesh = forms[1]
+			pin.material_override = brass
+			pin.scale = Vector3(.02,.112,.02)
+			pin.position = Vector3(-.002,y,.023)
+			leaf.add_child(pin)
+		hinges[id].append(leaf)
+	furniture.place(house,district,id)
+
+func _panel(parent: Node3D, p: Vector3, size: Vector3, finish: Material = null):
+	var part := MeshInstance3D.new()
+	part.mesh = forms[0]
+	part.material_override = edge_material if finish == null else finish
+	part.scale = size
+	part.position = p
+	parent.add_child(part)
+
+func focus(eye: Vector3):
+	if eye.distance_squared_to(last)>.36:
+		_stream(eye)
+		last = eye
+	if eye.distance_squared_to(sample)>.03:
+		var nearest = []
+		for id in occupants:
+			for p in layers[id]:
+				var pos: Vector3 = occupants[id].to_global(p)
+				var distance := pos.distance_squared_to(eye)
+				if distance<55 and abs(pos.y-eye.y)<1.95:
+					nearest.append([distance,pos])
+		nearest.sort_custom(func(a,b):return a[0]<b[0])
+		for i in lights.size():
+			lights[i].visible = i<nearest.size()
+			if i<nearest.size():
+				lights[i].global_position = nearest[i][1]
+		sample = eye
+	for id in occupants:
+		for leaf in hinges[id]:
+			var d: Vector3 = leaf.get_parent().to_local(eye)
+			var open = abs(d.z)<1.76 and abs(d.x-.47)<1.17 and d.y>0 and d.y<2.3
+			leaf.rotation.y = move_toward(leaf.rotation.y,PI*.48 if open else 0.,site.get_process_delta_time()*4.8)
+
+func _stream(eye:Vector3):
+	var nearby = []
+	for plan in index:
+		var key: String = plan[0].get_slice("_",0)
+		var probe := eye
+		if initial.has(key):
+			probe = (site.homes[key].global_transform * initial[key]).affine_inverse() * eye
+		var dy := probe.y-float(plan[2])
+		if dy < -3. or dy > 5.+float(plan[11])*4.:
+			continue
+		var x := probe.x-float(plan[1])
+		var z := probe.z-float(plan[3])
+		var a := float(plan[4])
+		var b := float(plan[5])
+		var u := x*a+z*b
+		var v := x*b-z*a
+		u -= clampf(u,plan[15],plan[17])
+		v -= clampf(v,plan[16],plan[18])
+		var distance := u*u+v*v
+		if distance < (81. if occupants.has(plan[0]) else 49.):
+			nearby.append([distance,plan])
+	nearby.sort_custom(func(a,b):return a[0]<b[0])
+	var present = {}
+	for i in mini(nearby.size(),4):
+		var plan: Array = nearby[i][1]
+		var id: String = plan[0]
+		present[id] = true
+		if not occupants.has(id):
+			var parent = site.homes.get(id.get_slice("_",0),site) if "homes" in site else site
+			_bind(plan,parent)
+	for id in occupants.keys():
+		if not present.has(id):
+			occupants[id].queue_free()
+			occupants.erase(id)
+			hinges.erase(id)
+			layers.erase(id)

@@ -20,6 +20,7 @@ float banks(vec2 p){
  for(int k=0;k<5;k++){f+=amp*noise(p);p=rot*p; amp*=.49;}
  return f;
 }
+#include "res://kit/thunder/sky.gdshaderinc"
 void sky(){
  vec3 v=EYEDIR;
  float h=clamp(v.y,0.,1.);
@@ -49,6 +50,7 @@ void sky(){
  clouds=mix(clouds,mix(vec3(.008,.02,.047),vec3(.206,.295,.402),daylight)*(.66+edge*.61),rain*.966);
  clouds+=vec3(.15,.083,.041)*smoothstep(.1,.51,h)*(1.-edge)*dusk*(1.-rain);
  vec3 sky_rgb=mix(col,clouds,cap*smoothstep(.015,.16,h)*(1.-.83*exp(-b*11.)*(1.-rain)));
+ if(front>0.)sky_rgb=mix(sky_rgb,storm_clouds(v,h),front);
  #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
  COLOR=sky_rgb;
 #else

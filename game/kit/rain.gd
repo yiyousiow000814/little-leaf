@@ -17,6 +17,8 @@ var _field: MultiMeshInstance3D
 var _seconds := 0.0
 var _streams := {}
 var _runoff := 0.0
+var storm_drift := Vector2.ZERO
+var storm_drips := 0.
 var _drips := ShaderMaterial.new()
 var _terrain: Texture2D
 var _bounds: Rect2
@@ -89,6 +91,7 @@ func eaves(house: Node3D, y: float, half_width: float, half_depth: float) -> voi
 
 func _weather_uniforms(mat: ShaderMaterial, amount: float, daylight: float) -> void:
 	mat.set_shader_parameter("elapsed", _seconds)
+	mat.set_shader_parameter("storm_drift",storm_drift)
 	mat.set_shader_parameter("strength", amount)
 	mat.set_shader_parameter("daylight", clampf(daylight, 0.0, 1.0))
 	mat.set_shader_parameter("ground_y", ground_y)
@@ -133,7 +136,7 @@ func set_weather(cam: Camera3D, rain: float, daylight: float, delta: float) -> v
 	var strength := clampf(rain, 0.0, 1.0)
 	var dt := maxf(0.0, delta)
 	_seconds += dt
-	_sync_eaves(cam, strength, daylight, dt)
+	_sync_eaves(cam, maxf(strength,storm_drips), daylight, dt)
 	if strength <= 0.0 or not is_instance_valid(cam):
 		if _field:
 			_field.visible = false

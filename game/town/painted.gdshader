@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
+#include "res://kit/thunder/wet.gdshaderinc"
 uniform int finish;
 uniform float glow;
 uniform bool street_detail=false;
@@ -139,7 +140,7 @@ void fragment(){
     float glint=.085*smoothstep(.852,.93,reflection)+.08*smoothstep(.93,.98,reflection);
     vec3 pane=mix(c*vec3(.54,.66,.76),c*vec3(.95,1.045,1.04),glass);
     pane+=vec3(.83,.95,1.)*(glint+.065*horizon);
-    float lamp=clamp(glow,0.,1.);
+    float lamp=clamp(glow,0.,1.)*room_power(pos-MODEL_MATRIX[3].xyz);
     float warm=(finish==12?.67+.28*seed:.38+.56*room_seed)*(.82+.18*sin(vertical*3.14));
     if(finish==12){
         float depth=smoothstep(.0,.22,vertical)*(1.-smoothstep(.79,1.,vertical));
@@ -165,6 +166,8 @@ void fragment(){
  c*=1.-.065*smoothstep(.77,.97,rim);
  ALBEDO=pow(max(c,vec3(.001)),vec3(2.08));
  ROUGHNESS=1.;
+ if(storm_amount>0. || storm_wet>0.)storm_finish(pos,normalize(norm),normalize(CAMERA_POSITION_WORLD-pos),
+    finish==13 || finish==14 || finish==16,texture(grain,pos.xz/54.).r,ALBEDO,ROUGHNESS);
 }
 void light(){
  float sun=dot(NORMAL,LIGHT);
