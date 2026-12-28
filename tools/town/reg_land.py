@@ -93,6 +93,7 @@ def _shore(name,t,frame):
 def prepare(D, topo):
     t = topo
     t.floor_overrides=[]
+    t.slipways=[]
     frame = sh.box(*t.bounds)
     t.land = sh.union_all([g for p,g in t._rows('海岸线')]).intersection(frame)
     t.sea = frame.difference(t.land)
@@ -131,6 +132,22 @@ def prepare(D, topo):
         j,i = np.mgrid[sl]
         dist = sh.distance(g,sh.points(i+t.bounds[0],j+t.bounds[1]))
         bed = t._bed[sl]
+        if D.name=='西湾村' and p['kind'] in ('deck','pier'):
+            # The landward half is a slipway, not a flat cut at sea level.
+            # Use one datum on the shared pier, then rise to meet dry land.
+            tx,ty=i+t.bounds[0],j+t.bounds[1]
+            if p['kind']=='deck':
+                near=np.array(sorted(list(g.exterior.coords)[:4],key=lambda q:q[1]))
+                a,b=near[:2].mean(axis=0),near[2:].mean(axis=0)
+                axis=b-a
+                u=((tx-a[0])*axis[0]+(ty-a[1])*axis[1])/(axis@axis)
+                height=max(1.49,float(t.z(*b))-.06)
+                t.slipways.append((a,axis,height))
+                cap=1.49+(height-1.49)*(1-t._fade(u,.58,1.))
+                bed+=(np.where(u<.58,np.minimum(bed,1.365),cap-.125)-bed)*t._fade(dist,1.36,4.9)
+            else:
+                bed-=np.maximum(0,bed-1.365)*t._fade(dist,1.42,5.)
+            continue
         bed -= np.maximum(0,bed-cap)*t._fade(dist,1.42,3.4)
     t._surface[terrain] = t._bed[terrain]
 

@@ -41,6 +41,17 @@ def _plots(D):
 def _level(k,topo,x,y):
     # Water houses sit at 1.60. Keep the continuous planks below their sill.
     h=topo.z(x,y)
+    if topo._dir.parent.name=='西湾村' and k in ('deck','pier'):
+        # The same longitudinal profile drives every cross-section, including
+        # the joint and both edges. Never drape boards over the grass below.
+        h=np.full_like(h,1.55,dtype=float)
+        for a,axis,height in topo.slipways:
+            dx,dy=x-a[0],y-a[1]
+            u=(dx*axis[0]+dy*axis[1])/(axis@axis)
+            side=np.abs(dx*axis[1]-dy*axis[0])/np.linalg.norm(axis)
+            mask=(side<5.2)&(u>=.58)&(u<1.04)
+            h=np.where(mask,1.55+(height-1.49)*(1-topo._fade(u,.58,1.)),h)
+        return h
     if k=='deck':
         h=np.where(h<0,1.55,h+.055)
     else:
@@ -158,7 +169,8 @@ def _platform(k,g,topo,material,rng,guide=None):
     def level(x,y):
         return _level(k,topo,x,y)
     if wood:
-        _skin(g,'Timber',shade(c,.596),lambda x,y:level(x,y)-.023,2.25)
+        recess=.165 if topo._dir.parent.name=='西湾村' else .023
+        _skin(g,'Timber',shade(c,.596),lambda x,y:level(x,y)-recess,2.25)
         _boards(g,level,c,rng,guide,material=='竹排')
     else:
         _skin(g,'Stone',c,level,1.66)

@@ -86,6 +86,7 @@ def fit(D,topo):
     entries,tree=_surfaces(D,t)
     original=t._bed.copy()
     changes=[]
+    landings=[]
     for p,g in homes:
         if p['kind'] in ('footbridge','wheel','canopy'):
             continue
@@ -109,6 +110,7 @@ def fit(D,topo):
         if fixed>floor+.055:
             new=round(fixed+.12,3)
             t.snow_floors[k]=new
+        landings.append((f,w,new,landing))
         if before>new+.01:
             _trim(t,f,w,new)
         after=float(t.ground(*landing.T).max())
@@ -124,8 +126,135 @@ def fit(D,topo):
         on_slab[hits]=True
         key=j[~on_slab],i[~on_slab]
         t._surface[key]=t._bed[key]
+    _hillsides(t,homes,levels,changes,entries)
+    if len(changes)>len(landings):
+        by_id={p['id']:(p,g) for p,g in homes}
+        for r in changes[len(landings):]:
+            p,g=by_id[r['id']]
+            info=reg_homes.frontage(p,g,levels)
+            f,w=info['f'],info['width']
+            uv=f.at(np.linspace(-w*.5,w*.5,7),np.linspace(0.,.8,5)[:,None])
+            landings.append((f,w,r['corrected'],np.array(uv[:2]).reshape(2,-1).T))
     _terraces(t,homes,changes,entries)
+    if D.name in ('西湾村','风沙驿'):
+        # A private bay may end less than one metre from the porch. In
+        # that case finish both at one grade before trimming the landing.
+        by_id={p['id']:(p,g) for p,g in homes}
+        tracked={r['id'] for r in changes}
+        for p,g in homes:
+            k=p['id']
+            if k in tracked or not p.get('door') or p['kind']=='footbridge':continue
+            u,v=p['door']
+            h=levels[k][0]
+            if t.ground(u,v)<=h:continue
+            f=reg_homes.frontage(p,g,levels)
+            uv=f['f'].at(np.linspace(-f['width']*.5,f['width']*.5,7),np.linspace(0.,.8,5)[:,None])
+            landings.append((f['f'],f['width'],h,np.array(uv[:2]).reshape(2,-1).T))
+            changes.append(dict(id=k,xy=[u,v],floor=h,corrected=h,ground=round(float(t.ground(u,v)),3),
+                                surface='hillside',survey_door=True))
+        for r,(_,_,_,landing) in zip(changes,landings):
+            if r['surface']!='hillside':continue
+            u,v=r['xy']
+            adjoining=[a[0] for a in t.bay_changes if np.hypot(u-a[0][0],v-a[0][1])<5.35]
+            if not adjoining:continue
+            slab=max(float(t.ground(*xy)) for xy in adjoining)
+            if slab>r['corrected']+.10:
+                r['corrected']=round(slab+.14,3)
+                t.snow_floors[r['id']]=r['corrected']
+                g=by_id[r['id']][1]
+                a,b,c,d=g.bounds
+                x,y=t.bounds[:2]
+                sl=np.s_[max(0,int(b)-y-5):int(d)-y+6,max(0,int(a)-x-5):int(c)-x+6]
+                j,i=np.mgrid[sl]
+                dist=sh.distance(g,sh.points(i+x,j+y))
+                bed=t._bed[sl]
+                amount=np.maximum(slab-.13-bed,0)*t._fade(dist,1.4,5.1)
+                amount[t._surface[sl]!=bed]=0
+                bed+=amount
+                t._surface[sl]+=amount
+    # A neighbouring raised lot can spill onto a lower landing. Recheck
+    # the finished field and keep the change log tied to the final surface.
+    snapshot=t._bed.copy()
+    for r,(f,w,new,landing) in zip(changes,landings):
+        new=r['corrected']
+        if t.ground(*landing.T).max()>new+.01:_trim(t,f,w,new)
+    cuts=(t._bed<snapshot)&(t._surface==snapshot)
+    t._surface[cuts]=t._bed[cuts]
+    for r,(_,_,_,landing) in zip(changes,landings):
+        r['after']=round(float(t.ground(*landing.T).max()),3)
+    for a in t.bay_changes:a[2]=round(float(t.ground(*a[0])),3)
     return changes
+
+
+def _hillsides(t,homes,levels,changes,entries):
+    # A raised street needs an embankment through the block, rather than
+    # independent towers under the houses on the high side. Diffuse a
+    # grade envelope from affected lots and pin other paths and tracks.
+    from scipy.ndimage import distance_transform_edt as edt
+    seeds={r['id']:r['corrected'] for r in changes if r['corrected']-r['floor']>2.5}
+    if not seeds:return
+    x0,y0=t.bounds[:2]
+    grade=np.full_like(t._bed,-10000.)
+    slopes=.205 if t._dir.parent.name in ('西湾村','风沙驿') else .32
+    if t._dir.parent.name in ('西湾村','风沙驿'):
+        paving=[g for p,g in t.paves if p['material']=='人行道石板']
+        walks=sh.STRtree(paving)
+        for p,g in homes:
+            if not p.get('door') or not paving:continue
+            door=sh.Point(*p['door'])
+            edge=sh.shortest_line(door,paving[walks.nearest(door)])
+            if edge.length>5.:continue
+            curb=float(t.road(*edge.coords[-1]))+.12
+            h=levels[p['id']][0]
+            if curb-h>1.12:
+                seeds[p['id']]=max(seeds.get(p['id'],h),curb+.125)
+                t.snow_floors[p['id']]=seeds[p['id']]
+                r=next((r for r in changes if r['id']==p['id']),None)
+                if r is None:
+                    r=dict(id=p['id'],xy=p['door'],floor=h,ground=round(float(t.ground(*p['door'])),3),survey_door=True)
+                    changes.append(r)
+                r.update(corrected=round(seeds[p['id']],3),after=round(curb,3),surface='street apron')
+    for p,g in homes:
+        if p['id'] not in seeds:continue
+        x,y,X,Y=g.bounds
+        sl=np.s_[max(0,int(y)-y0-59):int(Y)-y0+60,max(0,int(x)-x0-59):int(X)-x0+60]
+        j,i=np.mgrid[sl]
+        dist=sh.distance(g,sh.points(i+x0,j+y0))
+        pad=seeds[p['id']]-.27-slopes*np.maximum(0.,dist-1.4)
+        grade[sl]=np.maximum(grade[sl],pad)
+    locks=[poly for _,poly in entries]
+    locks.extend(g.buffer(3.2) for p,g in t._rows('铁路'))
+    locks.extend(g.buffer(1.) for p,g in t._rows('道路') if p['kind']=='steps')
+    locks.extend(g for p,g in t.plots if p['kind'] in ('water','ice','platform','pier'))
+    protected=t._mask((g,1) for g in locks)>0
+    wet=(t._bed<.15)|(t._mask([(t.wet,1)])>0)
+    influence=1-t._fade(edt(~(protected|wet)),1.45,6.)
+    influence=np.where((grade<t._road-.11)&(~protected)&(~wet)&(influence<1),1.,influence)
+    influence[protected|wet]=0
+    prior=t._bed.copy()
+    delta=np.maximum(grade-prior,0.)
+    t._bed+=delta*influence
+    changed=(t._bed>prior)&(~protected)
+    t._surface[changed]=t._bed[changed]
+    records={r['id']:r for r in changes}
+    for p,g in homes:
+        k=p['id']
+        if k in seeds or k in reg_homes.platforms or p['kind'] in ('footbridge','wheel','canopy'):continue
+        xy=sh.get_coordinates(g.segmentize(1.3))
+        floor=levels[k][0]
+        base=t.snow_floors.get(k,floor)
+        diff=t.ground(*xy.T)-t._sample(prior,*xy.T)
+        if diff.max()<.12:continue
+        u,v=p.get('door') or g.centroid.coords[0]
+        top=t.ground(*xy.T)[diff>.1]
+        level=round(max(float(np.percentile(top,74)),float(t.ground(u,v)))+.17,3)
+        if level<=base+.08:continue
+        t.snow_floors[k]=level
+        if k not in records:
+            records[k]=dict(id=k,xy=[round(u,3),round(v,3)],floor=floor,ground=round(float(t._sample(prior,u,v)),3),
+                            after=round(float(t.ground(u,v)),3),survey_door=bool(p.get('door')))
+            changes.append(records[k])
+        records[k].update(corrected=level,surface='hillside')
 
 
 def _terraces(t,homes,changes,entries):
@@ -138,6 +267,7 @@ def _terraces(t,homes,changes,entries):
     drives=[g for p,g in t.plots if p['kind'].startswith('dv') and not g.is_empty]
     tree=sh.STRtree(drives)
     vehicles=[g for p,g in t._rows('小物件') if p['kind'] in town_traffic.CARS]
+    t.bay_changes=[]
     if not raised and not vehicles:return
     protect=[g for _,g in entries]
     protect.extend(g for p,g in t.plots if p['kind'] in ('water','ice','platform'))
@@ -145,7 +275,11 @@ def _terraces(t,homes,changes,entries):
     guard=edt(t._mask((g,1) for g in protect)==0)
     fixed=edt(t._mask((g,1) for p,g in homes if p['id'] not in raised)==0)
     free=(1-t._fade(fixed,1.,4.))*(guard>1.45)
+    all_clear=edt(t._mask((g,1) for p,g in homes)==0) if any(r['surface']=='hillside' for r in changes) else fixed
+    # Keep the apron below adjacent sills even beside newly graded homes.
+    driveway_free=free*(1-t._fade(all_clear,.7,2.6)) if all_clear is not fixed else free.copy()
     free[(t._bed<0.)|(t._mask([(t.wet,1)])>0)]=0
+    driveway_free[free==0]=0
     old=t._bed.copy()
     if raised:
         rows=[(g,raised[p['id']]-.21) for p,g in homes if p['id'] in raised]
@@ -155,7 +289,6 @@ def _terraces(t,homes,changes,entries):
         pad+=(gaussian_filter(pad,2.)-pad)*(1-t._fade(dist,.6,4.))
         t._bed+=np.maximum(0.,pad-t._bed)*t._fade(dist,1.36,12.)*free
     # Grade only steep private bays. Use the end at the sidewalk as datum.
-    t.bay_changes=[]
     for g in vehicles:
         hits=tree.query(g,predicate='intersects')
         if not len(hits):continue
@@ -174,7 +307,7 @@ def _terraces(t,homes,changes,entries):
         h=float(np.median(t._road[sl][lip]))+.03 if lip.any() else float(np.median(bed[bay]))
         if abs(h-float(np.median(bed[bay])))>9:continue
         before=float(t.ground(g.x,g.y))
-        bed+=(h-bed)*t._fade(dist,1.15,4.6)*free[sl]
+        bed+=(h-bed)*t._fade(dist,1.15,4.6)*driveway_free[sl]
         t.bay_changes.append([[g.x,g.y],round(before,3),round(float(t.ground(g.x,g.y)),3)])
     for p,g in homes:
         if p['id'] in raised or not p.get('door'):continue
@@ -182,5 +315,31 @@ def _terraces(t,homes,changes,entries):
         if not (x<=u<t.bounds[2] and y<=v<t.bounds[3]):continue
         sl=np.s_[max(0,int(v)-y-2):int(v)-y+4,max(0,int(u)-x-2):int(u)-x+4]
         t._bed[sl]=np.minimum(t._bed[sl],old[sl])
+    if t._dir.parent.name in ('西湾村','风沙驿'):
+        # A vehicle straddling the feathered boundary needs a single contact
+        # plane. Set the whole four-wheel patch, then feather *outside* it.
+        for p,g in t._rows('小物件'):
+            if p['kind'] not in town_traffic.CARS:continue
+            u,v=g.coords[0]
+            i,j=int(u)-x,int(v)-y
+            sl=np.s_[max(0,j-8):j+10,max(0,i-8):i+10]
+            yy,xx=np.mgrid[sl]
+            dx,dy=xx-i-(u-int(u)),yy-j-(v-int(v))
+            c,s=np.cos(p['angle']),np.sin(p['angle'])
+            a,b=town_traffic.CARS[p['kind']][:2]
+            scale=p.get('scale',1.)
+            outside=np.hypot(np.maximum(0,np.abs(dx*c+dy*s)-.44*a*scale),
+                             np.maximum(0,np.abs(dy*c-dx*s)-.51*b*scale))
+            bed=t._bed[sl]
+            patch=outside<.95
+            if not patch.any() or np.ptp(bed[patch])<.23:continue
+            lip=patch&(guard[sl]<=1.5)
+            h=float(np.median(t._road[sl][lip]))+.025 if lip.any() else float(np.median(bed[patch]))
+            weight=t._fade(outside,.99,3.48)*(guard[sl]>1.)*((all_clear[sl]>0)|((bed>h)&(outside<1.)))
+            # Let a higher kerb feather down, never raise the carriageway.
+            weight=np.where((guard[sl]>0)&(guard[sl]<=1.)&(bed>h),t._fade(outside,.99,2.),weight)
+            if not any(a[0]==[u,v] for a in t.bay_changes):
+                t.bay_changes.append([[u,v],round(float(t.ground(u,v)),3),h])
+            bed+=(h-bed)*weight
     changed=t._bed!=old
     t._surface[changed]=t._bed[changed]

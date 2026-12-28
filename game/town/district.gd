@@ -260,6 +260,13 @@ func _ready():
 	folder="res://town/"+district+"/"
 	info=read_data("earth")
 	info.shots=read_data("views")
+	if regional and not OS.get_cmdline_user_args().has("--survey"):
+		# Public tour stops are reviewed angles. Keep diagnostic probes available separately.
+		var tours=JSON.parse_string(FileAccess.get_file_as_string("res://town/itinerary.json"))
+		var stops={}
+		for key in tours.get(district,[]):
+			if info.shots.has(key):stops[key]=info.shots[key]
+		if not stops.is_empty():info.shots=stops
 	var noise=FastNoiseLite.new()
 	noise.frequency=.21
 	grain.noise=noise

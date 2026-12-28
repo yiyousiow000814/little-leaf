@@ -1,0 +1,23 @@
+{
+    "breeze": ["Village", "Lane1", "Spot1", "Front1", "Weave", "Night", "Dusk", "SupperNight", "Sails", "Patch", "Scull"],
+    "kiln": ["Village", "Front7", "Span", "Bridge", "Spot7", "West", "Clay", "Night", "Highway"],
+    "oldcity": ["Town", "Barrel", "Gate", "BarrelNight", "Quay", "Village", "Lane5"],
+    "canopy": ["Forest", "Lane2", "Wheel", "Stump", "Front1", "Night"],
+    "cloud": ["Above", "Lane3", "Hills", "Spire", "Clouds", "Night", "Base8229"],
+    "snow": ["Slope", "Front2", "Spot5", "Spot10", "Lane1", "Night", "Base4643"],
+    "brine": ["Court", "Lane3", "Spot1", "Spot2", "Spot4", "Front4"],
+    "shingle": ["Centre", "Front0", "Spot0", "Spot3", "Lane1", "Night"],
+    "tea": ["Centre", "Front3", "Spot0", "Spot1", "Lane2", "Spot4"],
+    "olive": ["Centre", "Front0", "Spot0", "Spot2", "Lane3", "Night"],
+    "seagate": ["Court", "Lane2", "Spot0", "Spot1", "Spot2", "Front4"],
+    "westbay": ["Court", "Lane0", "Spot4", "Front3", "Front4", "Night", "Base11462"],
+    "strand": ["Court", "Front1", "Front0", "Front5", "Front6", "Spot3", "Night"],
+    "pans": ["Centre", "Front0", "Court", "Spot2", "Spot5", "Front1", "Front4", "Night"],
+    "heron": ["Centre", "Lane1", "Front1", "Front4", "Spot2", "Spot5", "Night"],
+    "ridge": ["Court", "Lane2", "Centre", "Spot4", "Front0", "Front6", "Front7", "Night"],
+    "lantern": ["Court", "Front1", "Spot4", "Front0", "Front3", "Night"],
+    "windgrass": ["Court", "Front1", "Centre", "Lane0", "Front0", "Front3", "Night"],
+    "sandpost": ["Court", "Lane0", "Spot3", "Front2", "Front4", "Base11340", "Lane3"],
+    "moss": ["Court", "Front2", "Centre", "Lane1", "Spot3", "Spot4", "Front4", "Night"],
+    "coconut": ["Centre", "Lane2", "Village", "Spot5", "Front0", "Front1", "Front3", "Front4", "Night"]
+}

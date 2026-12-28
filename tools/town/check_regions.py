@@ -6,6 +6,29 @@ from audit import verify
 from regions import PLACES,shared
 from shapely.geometry import shape
 
+def check_ground(folder,earth,anchors):
+    """Check the final stored DEM, independently of the terrain builder."""
+    import struct, zlib
+    import numpy as np
+    from scipy.ndimage import map_coordinates
+    with (folder/'ground.bin').open('rb') as fp:
+        for _ in range(2):
+            size,packed=struct.unpack('<II',fp.read(8))
+            raw=zlib.decompress(fp.read(packed))
+            assert len(raw)==size
+        assert not fp.read(1)
+    w,h=earth['size']
+    field=np.frombuffer(raw,'<f4').reshape(h+1,w+1)
+    assert np.isfinite(field).all()
+    doors=[(k,v[7],v[1]) for k,v in anchors.items() if v[7]]
+    if not doors:return 0
+    xy=np.array([p for k,p,z in doors])-earth['origin']
+    heights=map_coordinates(field,xy.T[::-1],order=1,mode='nearest')
+    blocked=[(k,float(a-z)) for a,(k,p,z) in zip(heights,doors) if a>z+.1]
+    assert not blocked,blocked
+    return len(doors)
+
+
 def check(D,views,note,todo):
     slug=PLACES[D.name]
     folder=shared.ROOT/'game/town'/slug
@@ -23,6 +46,10 @@ def check(D,views,note,todo):
     anchors=homes['anchors']
     assert {str(0 if i==-1 else i) for stream in homes['streams'] for k,i in stream if i}==set(anchors)
     assert all(str(r[0]) in anchors for r in homes['shutters'])
+    doors=check_ground(folder,earth,anchors)
+    itinerary=json.loads((folder.parent/'itinerary.json').read_bytes())[slug]
+    assert set(itinerary)<=json.loads((folder/'views.json').read_bytes()).keys()
+    assert len(itinerary)==len(set(itinerary))
     exceptions=set(traffic['station_parts'])
     if slug=='canopy':exceptions.add(44)
     ids={f['properties']['id'] for f in features('房子')}
@@ -74,7 +101,7 @@ def check(D,views,note,todo):
     if len(changes)==1:changes.append(['全区','地图平面','保留','仅新增三维外景'])
     table('inventory',inventory)
     table('changes',changes)
-    stats=dict(houses=len(ids),objects=len(features('小物件')),roads=len(features('道路')),trees=len(flora['trees']),
+    stats=dict(doors=doors,houses=len(ids),objects=len(features('小物件')),roads=len(features('道路')),trees=len(flora['trees']),
                landmarks=len(features('地标和店铺')),lamps=len(traffic['lamps']),shutters=len(homes['shutters']))
     out=Path(os.environ['CAFE_OUT'])
     print(stats)
