@@ -1,5 +1,6 @@
 extends "res://wheat/village.gd"
 
+var elevation:ImageTexture
 var lamps=[]
 var pools=[]
 var last=Vector3.INF
@@ -10,6 +11,20 @@ var subset=false
 func surface(key):
 	if mats.has(key):return mats[key]
 	var modes={"Asphalt":0,"Paving":1,"Herringbone":2,"Sidewalk":3,"Path":4}
+	if district=="oasis" and key=="Water":
+		var pond=ShaderMaterial.new()
+		pond.shader=preload("res://town/water.gdshader")
+		pond.set_shader_parameter("grain",grain)
+		pond.set_shader_parameter("elevation",elevation)
+		pond.set_shader_parameter("extent",Vector4(info.origin[0],info.origin[1],info.size[0],info.size[1]))
+		mats[key]=pond
+		return pond
+	if district=="oasis" and key in ["Walls","Mud","Adobe","Sand"]:
+		var clay=ShaderMaterial.new()
+		clay.shader=preload("res://town/clay.gdshader")
+		clay.set_shader_parameter("grain",grain)
+		mats[key]=clay
+		return clay
 	if modes.has(key):
 		var mat=ShaderMaterial.new()
 		mat.shader=preload("res://town/road.gdshader")
@@ -38,7 +53,9 @@ func land():
 	var mat=ShaderMaterial.new()
 	mat.shader=preload("res://town/ground.gdshader")
 	mat.set_shader_parameter("lots",terrain)
-	mat.set_shader_parameter("dem",ImageTexture.create_from_image(height))
+	mat.set_shader_parameter("sand",district=="oasis")
+	elevation=ImageTexture.create_from_image(height)
+	mat.set_shader_parameter("dem",elevation)
 	mat.set_shader_parameter("grain",grain)
 	mat.set_shader_parameter("extent",Vector4(info.origin[0],info.origin[1],w,h))
 	var patches={}
@@ -86,6 +103,7 @@ func unpack_stream(key,meta):
 		assert(fp.get_position()==fp.get_length())
 
 func grove(trees):
+	var fruit=load("res://town/oasis_fruit.gd").new() if district=="oasis" else null
 	var cells={}
 	for row in trees:
 		var k=str(row[3])
@@ -97,7 +115,7 @@ func grove(trees):
 	for group in cells.values():
 		var k={"redmaple":"orange_t","fruit":"fr_apple","old":"round","young":"round","linden":"round"}.get(group[0],group[0])
 		for lod in 2:
-			var model=crops._tree_mesh(k,group[1],lod==1)
+			var model=fruit.model(crops,k,group[1],lod==1) if k in ["date","pomegranate"] else crops._tree_mesh(k,group[1],lod==1)
 			var batch=MultiMesh.new()
 			batch.transform_format=MultiMesh.TRANSFORM_3D
 			batch.mesh=model
@@ -180,7 +198,7 @@ func _ready():
 				pools.append(lamp)
 		unpack_stream(key,metadata)
 		print(key," ",metadata.faces)
-	frame("Boulevard")
+	frame("Boulevard" if info.shots.has("Boulevard") else info.shots.keys()[0])
 	preview=args.has("--photos") or args.has("--tour")
 	if preview:
 		if args.has("--tour"):tour()
@@ -188,6 +206,12 @@ func _ready():
 
 func frame(key):
 	super.frame(key)
+	if key=="StreetNight":
+		sky.hour=19.05
+		sky.advance(0.)
+	if district=="oasis" and key not in ["Night","StreetNight"]:
+		sky.hour=16.56 if key not in ["Dusk","Shade"] else 17.43
+		sky.advance(0.)
 	if key=="Lights":
 		sky.hour=18.8
 		sky.advance(0.)

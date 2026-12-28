@@ -146,8 +146,11 @@ def _streets(bed):
     level = bed.copy()
     # Separate paths from the carriageway. A lane beside a wide road may be
     # closer to its far curb than the road centreline, but on a different grade.
+    footways = {'path','track','trail'}
+    if _dir.parent.name == '沙漠绿洲':
+        footways.add('alley')  # The oasis maps its narrow streets as brick footpaths.
     for pedestrian,mask in ((True,path),(False,motor)):
-        data = _profiles((a,r) for a,r,t in profiles if (t in ('path','track','trail'))==pedestrian)
+        data = _profiles((a,r) for a,r,t in profiles if (t in footways)==pedestrian)
         if data is None:
             continue
         samples,margin = data

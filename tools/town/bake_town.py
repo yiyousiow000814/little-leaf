@@ -17,12 +17,12 @@ def geo(name):
     for f in read(name+'.geojson')['features']:
         yield f['properties'],shape(f['geometry'])
 
-def terrain(path):
+def terrain(path,arid=False):
     import streets
     x,y,x1,y1=topo.bounds
     w,h=x1-x,y1-y
     meta=dict(origin=[x,y],size=[w,h],place=D.name)
-    land=Image.new('RGB',(w*2,h*2),'#a7ba72')
+    land=Image.new('RGB',(w*2,h*2),'#ddb782' if arid else '#a7ba72')
     paint=ImageDraw.Draw(land)
     cols=dict(garden='a4b872',court='d6bb90',dvg='bfad89',walk='d0b08b',pkwalk='e1c69c',
         jgarden='98b467',dvf='cdba9c',lawn='9aba67',grass_p='91a55c',paved='c4afa1',
@@ -31,6 +31,10 @@ def terrain(path):
         parking='938b80',yard='c5a47d',asphalt='898784',slab='c0b8a6',site='ccb482',
         testtrack='968d7d',track='bf7653',filterbed='699d9c',court_d='c68c62',sandlot='dbbf8e',
         deck='996848',pier='996848',clar='85aaaa',pit='856550')
+    if arid:
+        cols.update(court_d='cea370',garden='c5ac70',oasis='a6b06c',date1='b39c5c',date2='aba563',
+                    date3='af995d',walk='d7b282',plaza_d='d4b183',stall_k='bf8d60',stall_s='c19065',
+                    sandlot='d4af78',court='d0ab7e',tact='cf9850',jgarden='a59758',lawn='b1ab6b')
     def fill(poly,col):
         for b in sh.get_parts(poly):
             if b.geom_type=='Polygon':
@@ -43,7 +47,7 @@ def terrain(path):
     mask=sh.STRtree([b for p,b in topo.paves])
     for p,g in features:
         k=p['kind']
-        if k in ('deck','pier','walk','pkwalk','slab','track','asphalt','plaza','testtrack','parking') or k.startswith('dv'):
+        if (k in ('tact','sandp') and arid) or k in ('deck','pier','walk','pkwalk','slab','track','asphalt','plaza','testtrack','parking') or k.startswith('dv'):
             if not g.is_valid:g=g.buffer(0)
             for ix in mask.query(g):
                 surface=topo.paves[ix][1]
@@ -60,15 +64,15 @@ def terrain(path):
             streets._geometry(grp,pos,cols.get(k,'c9b188'))
     a.drain()
     with (path/'ground.bin').open('wb') as f:
-        block(f,np.asarray(land.filter(ImageFilter.GaussianBlur(.62))))
+        block(f,np.asarray(land.filter(ImageFilter.GaussianBlur(.95 if arid else .62))))
         yy,xx=np.mgrid[y:y1+1,x:x1+1]
         dem=topo.ground(xx,yy).astype('<f4')
         block(f,dem)
     if not topo.wet.is_empty:
-        v=streets._triangles(topo.wet.buffer(1.7),2.65)
+        v=streets._triangles(topo.wet.buffer(1.7),1.25 if arid else 2.65)
         if len(v):
             pos=streets._xyz(v,topo.water)
-            streets._geometry('Water',pos,'68b5b9')
+            streets._geometry('Water',pos,'479ca8' if arid else '68b5b9')
             a.drain()
     meta['plots']=dict(Counter(p['kind'] for p,g in features))
     meta['survey']={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(M.iterdir()) if f.is_file() and f.suffix in ('.geojson','.json','.png','.csv')}
