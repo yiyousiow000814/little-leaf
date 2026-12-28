@@ -62,7 +62,7 @@
 | 千层湾 | [19-terrace-bay.md](19-terrace-bay.md) | 田螺、海葵、飞飞、顾潮、打盹、望秋、汐白、小鲭、望舒 |
 | 红岩峡谷 | [20-red-rock-canyon.md](20-red-rock-canyon.md) | 赭赭、层层、砾伯、釉釉、裂冰、风蚀、阿嵯 |
 | 小村落 | [21-small-villages-1.md](21-small-villages-1.md) | 灯奶奶、青芽、麦垄、穗穗、靛青、葱伯、米粒、渡渡、麻花、迎潮、橹橹、苇叔、望望、盐奶奶、青节、笋笋、陶铃、老鸦、飘飘、铁灰 |
-| 小村落 | [21-small-villages-2.md](21-small-villages-2.md) | 分秒、板板、榄榄、草垛、白鹭、南枝、茴香 |
+| 小村落 | [21-small-villages-2.md](21-small-villages-2.md) | 分秒、板板、榄榄、南枝、茴香、草垛、白鹭 |
 | 忘归谷 | [22-hidden-valley-1.md](22-hidden-valley-1.md) | 垂露、晚灯、望秋、柄爷、握握、眠川、绕绕、雾绡、存存、泉姑、灯母、炉祖、芒种、小穗儿、收声、铃儿、缝天、剪风、慢慢、昨昨 |
 | 忘归谷 | [22-hidden-valley-2.md](22-hidden-valley-2.md) | 算无、骰骰、磐、苔衣、铸七、琉衣、归土、替手、两两、诊诊、匀匀、渡魂、梦婆婆、呼噜、墨先生、数数、轻轻、坠坠、影姨、弦歌 |
 | 忘归谷 | [22-hidden-valley-3.md](22-hidden-valley-3.md) | 尝尝、酿酿、网眼、镜生、寒生、雷伯、兽语、化化、愿愿、灰灰 |
