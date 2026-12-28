@@ -403,5 +403,7 @@ for _a in pickle.load(open('/tmp/h/world.pkl','rb'))['areas']:
     if _a['k']=='quay':
         _x0,_y0,_x1,_y1=_a['g'].bounds;_qm[max(0,int((_y0-70)/C)):int((_y1+70)/C)+1,max(0,int((_x0-70)/C)):int((_x1+70)/C)+1]=True
 G,_sea9,_wt9=coastfix(G,SD,LAND,WL,_qm);print('pools made land',int((_az<1e4).sum()))
-G[_cy]=np.where(_CY['m'],_CY['z'],G[_cy]);np.save('/tmp/h/hf.npy',G);np.save('/tmp/h/wlev.npy',np.where(np.isfinite(WL),WL,-999).astype(np.float32))
+G[_cy]=np.where(_CY['m'],_CY['z'],G[_cy])
+import walk357;walk357.terrain(RS,RZ,BZ,G,WT)                          # crossings, streets and doors that can be walked
+np.save('/tmp/h/hf.npy',G);np.save('/tmp/h/wlev.npy',np.where(np.isfinite(WL),WL,-999).astype(np.float32))
 pickle.dump(dict(steep=STEEP,wall=WT,rtn=RTN,rbr=RBR,rsb=RSB,road=[None if r is None else (r['s'],RZ[i],r['b']) for i,r in enumerate(RS)],bz=BZ,river=[(r['s'],r['z'],list(r['l'].coords)) for r in RL],lakes=[(round(float(lev[n+1]),1),g.representative_point().coords[0]) for n,g in enumerate(lk)]),open('/tmp/h/terr.pkl','wb'));json.dump(dict(fix=dict(FIX),list=PROB),open('/tmp/h/problems.json','w'),ensure_ascii=False)

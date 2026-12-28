@@ -1,0 +1,32 @@
+# walk357.py : streets, crossings and front doors that can be walked (user, 2026-12-28 18:36, card: 可以,放进地图).
+# The numbers come from walkfix.py, run on the exported files; each is set only where the old number is still what walkfix saw.
+import json,os,math,numpy as np
+_D=os.path.dirname(os.path.abspath(__file__))+'/';_W=json.load(open(_D+'walk357.json'))   # road: [road, point, x, y, before, after]; floor: [id, before, after]; ground: [row, column, before, after]
+def terrain(RS,RZ,BZ,G,WT=None):                    # before the heights are saved: the map and the height map
+    ix=[i for i,r in enumerate(RS) if r];n=[0,0,0,0]
+    for i in ix:RZ[i]=np.array(RZ[i],float)
+    for a,k,x,y,b,c in _W['road']:
+        r=RS[ix[a]]
+        if k<len(r['s']) and math.dist(r['P'][k],(x,y))<.3 and abs(RZ[ix[a]][k]-b)<.12:
+            RZ[ix[a]][k]=c;n[0]+=1
+        else:n[3]+=1
+    for i,b,c in _W['floor']:
+        BZ[i]=c;n[1]+=1
+    for r,c,a,b in _W['ground']:
+        if abs((G[r,c]+200)*50-a)<4:G[r,c]=b/50-200;n[2]+=1
+        else:n[3]+=1
+    if WT is not None:                              # the walls round the floors that moved
+        moved={i for i,*_ in _W['floor']}
+        for i in moved&set(WT):WT[i]=min(WT[i],4.9)
+    print('walkable: road points',n[0],'floors',n[1],'ground',n[2],'left alone',n[3])
+def files(roads,rows):                              # the exported numbers, to the centimetre
+    n=[0,0,0]
+    for a,k,x,y,b,c in _W['road']:
+        p=roads[a]['线形'][k]
+        if math.dist(p[:2],(x,y))<.3 and min(abs(p[2]-b),abs(p[2]-c))<.12:p[2]=c;n[0]+=1
+        else:n[2]+=1
+    for i,b,c in _W['floor']:
+        r=rows[i]
+        if min(abs(r[1]-b),abs(r[1]-c))<.21:r[1]=c;r[5]=round(c+r[4],1);n[1]+=1
+        else:n[2]+=1
+    print('walkable files: road points',n[0],'floors',n[1],'left alone',n[2])

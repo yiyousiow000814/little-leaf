@@ -24,12 +24,16 @@ for _i,(r,t) in enumerate(zip(W['roads'],_T['road'])):
     if t is None: continue
     s,z,b=t;_o.append({'名字':r['n'],'种类':r['c'],'宽':round(float(r['w']),1),'人行道宽':round(float(r.get('sw',0)),1),'巴士':bool(r.get('bus')),'垃圾车':bool(r.get('trk')),'最陡百分比':round(float((np.abs(np.diff(z))/np.maximum(np.diff(s),1)).max()*100)) if len(s)>1 else 0,'分段':_seg(s,b),'台阶':_st.get(_i,[]),'线形':_zl(r['l'],s,z)})
 import sync765;sync765.bridge(_o)
-json.dump({'说明':'线形的每个点是 x、y、路面高度。单位都是米，海面是 0。分段的起止是从路的起点量起的米数。','道路':_o},open(O+'道路高度.json','w'),ensure_ascii=False,separators=(',',':'))
 json.dump({'说明':'线形的每个点是 x、y、水面高度，从源头排到河口，水面只会越来越低。','河':[{'线形':_zl(LineString(c),s,z)} for s,z,c in _T['river']],'湖':[{'x':round(x),'y':round(y),'水面':z} for z,(x,y) in _T['lakes']]},open(O+'河湖水面高度.json','w'),ensure_ascii=False,separators=(',',':'))
 _RF=dict(gable=.35,hip=.35,thatch=.5,gassho=.942,dome=.5,cone=.9,glass=.25,round=.3);_b=[]
 for i,b in enumerate(W['blds']):
     h=b.get('h') or 1;m=max(b['parts'],key=lambda p:p[2]*p[3]);wall=b['eave'] if b.get('eave') else 3.2 if m[5]=='gassho' else 3.2+3*(h-1);top=.6 if m[5]=='flat' else min(12 if m[5]=='gassho' else 9,min(m[2],m[3])*_RF.get(m[5],.3));z=float(_T['bz'][i]);top=b['top']-wall if b.get('shell') else b['tall']-wall if b.get('eave') else max(.6,b['tall']-wall) if b.get('tall') else top;_b.append([i,round(z,1),h,round(wall,1),round(wall+top,1),round(z+wall+top,1)])
-from oneroof import oneroof;import sync765;print('floors from the 3D world',sync765.floors(_b));oneroof(_b)
+from oneroof import oneroof;import sync765;print('floors from the 3D world',sync765.floors(_b));import walk357;walk357.files(_o,_b)
+for _q in _o:
+    _l=np.array(_q['线形'],float)
+    if len(_l)>1: _q['最陡百分比']=round(float((np.abs(np.diff(_l[:,2]))/np.maximum(np.hypot(*np.diff(_l[:,:2],axis=0).T),1)).max()*100))
+json.dump({'说明':'线形的每个点是 x、y、路面高度。单位都是米，海面是 0。分段的起止是从路的起点量起的米数。','道路':_o},open(O+'道路高度.json','w'),ensure_ascii=False,separators=(',',':'))
+oneroof(_b)
 json.dump({'说明':'id 和「房子.geojson」的 id 一样。单位是米。','列':['id','一楼地面海拔','层数','墙高','连屋顶高','屋顶最高处海拔'],'房子':_b},open(O+'房子高度.json','w'),ensure_ascii=False,separators=(',',':'))
 for f_,n_ in(('plates','车牌'),('motor','汽车牌子'),('sites','正在盖的东西'),('waterworks','饮水和污水'),('power','电力'),('lost','失传的魔法'),('dispatch','铁路调度'),('crossings','过马路设施'),('hubs','巴士总站和休息站')):
     shutil.copy(f_+'.json',O+n_+'.json')
