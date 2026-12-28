@@ -350,3 +350,174 @@ def weathered(p,base,h,info):
         for j in range(8):
             t=q.sub(.091,0,1.323,j*2.399,key='Shrubs')
             t.q((0,0,0),(.116,.403,.398),(.015,.807,.144),(-.102,.412,.337),'84ac45')
+
+def domes(a,base,h,col,k):
+    f=Frame(a['x'],a['y'],base,a['angle'],'Walls')
+    w,d=a['w'],a['d']
+    if w<d:
+        f=f.sub(0,0,0,pi/2)
+        w,d=d,w
+    n=max(1,round(w/d))
+    f.b(0,0,h-.057,w+.132,d+.128,.167,col)
+    h1=min(w/n,d)*.527
+    for j in range(n):
+        q=f.sub((j+.5)*w/n-w/2,0)
+        site.round_roof(q,w/n,d,h,h+h1,shade(col,1+.034*cos(k+j)))
+    return h+h1
+
+
+def lookout(a,base,total,h):
+    f=Frame(a['x'],a['y'],base,a['angle'],'Timber')
+    for j in range(4):
+        q=f.sub(0,0,0,pi/2*j)
+        q.rod((3.22,3.22,-.57),(2.06,2.06,h),.192,'6d4d32',.145,6,True)
+        for t in range(5):
+            b=(h-3)*t/5
+            u=(h-3)*(t+1)/5
+            X=3.22-1.16*b/h
+            Y=3.22-1.16*u/h
+            q.rod((-X,X,b),(Y,Y,u),.069,OAK,n=4)
+            q.b(0,Y,u,2*Y,.164,.194,OAK)
+        q.b(0,2.162,h-2.,4.45,.104,1.11,'936d43')
+        quad(layer(q,'Windows'),0,2.156,h-.788,4.056,1.202,'738b90')
+        layer(q,'Roofs').tri((-2.837,2.837,h),(2.837,2.837,h),(0,0,total),'626768')
+
+
+def palm_school(a,base,h,total):
+    f=Frame(a['x'],a['y'],base,a['angle'],'Timber')
+    r=a['w']/2
+    f.rod((0,0,-.165),(0,0,.026),r,'b47846',n=24,solid=True)
+    layer(f,'Straw').rod((0,0,h),(0,0,total),r+1,'b0965c',.124,n=32)
+    for i in range(14):
+        q=f.sub(0,0,0,i*tau/14)
+        q.rod((0,r-.27,-.44),(0,r-.27,h),.128,OAK,n=7,solid=True)
+        q.rod((0,r+.984,h),(0,0,total-.072),.089,OAK,n=5)
+        q.b(0,r*.603,.433,1.24,.39,.096,'af8355')
+        for t in (-.485,.485):q.b(t,r*.603,.222,.127,.266,.443,OAK)
+
+
+def steep(p,info,base,col,tone,z,rng):
+    for j,a in enumerate(p['parts']):
+        H=pitched(p,a,base,.5,'苔径口',tone,col,info,rng,j>0)
+        f=Frame(a['x'],a['y'],base,a['angle'],'Timber')
+        w,d=a['w'],a['d']
+        if abs(cos(info['f'].a-f.a))<.708:
+            w,d=d,w
+            f=f.sub(0,0,0,pi/2)
+        f.b(0,0,-.144,w,d,1.129,col,True)
+        for s in (-1,1):
+            f.tri((w/2,s*d/2,.367),(-w/2,s*d/2,.367),(0,s*d/2,H-.163),col,True)
+        if j:continue
+        front=info['f']
+        site.door(front,info['width'],info['color'])
+        for l,r in ((info['left']+.816,-.802),(.802,info['right']-.816)):
+            if r-l>1.078:
+                window(front,(l+r)/2,1.375,min(1.774,r-l),1.384,None,'ddc8a6','苔径口',True)
+        if H>5:
+            u=f.sub(0,d/2,0)
+            if cos(u.a-front.a)<0:u=f.sub(0,-d/2,0,pi)
+            window(u,0,3.557,1.18,1.352,None,'dabf92','苔径口',True)
+        landing(front,info['width'],z)
+
+
+def factory(p,f,h,k):
+    if k==2490:
+        iron=layer(f,'Iron')
+        x=2.516
+        for u in (-.493,.493):
+            iron.rod((x+u,0,1.24),(x+u,1.58,.671),.079,'536f73',n=5)
+        iron.q((x-.484,0,1.194),(x+.484,0,1.194),(x+.484,1.585,.617),(x-.484,1.585,.617),'82a19b')
+    if k==2474:
+        for i in range(4):
+            q=f.sub((i-1.5)*3.121,-1.72,key='Stone')
+            q.rod((0,0,h),(0,0,h+3.53),.683,'af6848',.406,n=12)
+            quad(layer(f,'Windows'),(i-1.5)*3.121,.112,1.943,1.214,.492,'db733e')
+    if k==2469:
+        f.b(1.577,.212,1.528,1.413,.079,.078,OAK)
+        for j in range(3):
+            q=f.sub(1.119+.431*j,.297,key='Iron')
+            q.rod((0,0,.926),(0,0,1.34),.139,'bc6344',.192,9)
+            q.rod((0,0,1.345),(0,0,1.356),.166,'493b31',n=9)
+            for s in (-1,1):q.rod((s*.184,0,1.293),(0,0,1.564),.018,IRON,n=5)
+    if k==2003:
+        q=f.sub(0,-1.569,h,key='Iron')
+        q.rod((0,0,0),(0,0,2.63),.031,IRON,n=5)
+        for j in range(3):
+            t=q.sub(0,0,2.382,j*tau/3)
+            t.rod((0,0,0),(.356,0,0),.018,IRON,n=4)
+            t.rod((.356,0,0),(.356,.076,0),.052,'bc8854',.112,n=6)
+
+
+def build(p,g,levels,z,info,district,surfaces,rng):
+    k=p['id']
+    a=p['parts'][0]
+    kind=p['kind']
+    low,n,_,total,_=levels[k]
+    base=info['base']
+    height,pitch,over,material,colors,tiles,doors=RECIPES[district]
+    col=rng.choice(colors.split())
+    tone=rng.choice(tiles.split()) if tiles else col
+    h=height+3*(n-1)
+    if k==13457:return lookout(a,base,total,levels[k][2])
+    if k==2254:return palm_school(a,base,3,total)
+    if k==17241:return weathered(p,base,h,info)
+    if kind=='glasshouse':return site.build(dict(p,kind='greenhouse'),g,levels,z)
+    if district=='苔径口' and kind not in ('shed',):
+        return steep(p,info,base,col,tone,z,rng)
+    if district=='苔径口':
+        h=2.362
+    if k in (2116,2117,2168,2038,2180,2491):
+        return hall(p,base,levels[k][2],total,info,tone)
+    if k in (2329,2005,2011,2028,2030,2027,2026,2031,2000,2019,2029,2365):h=max(h,height+3)
+    if kind in ('ware','factory','barn'):h=max(h,levels[k][2])
+    if k==2489:h=4.643
+    foot=.39
+    stone='aaa392'
+    frame='e9e0d1'
+    if district=='南灯村':
+        foot=.95
+        stone='2f5f7f' if k%5 else ('b04a38','d79b3a','3f7565')[k%3]
+        info['skirt']=stone
+    if district in ('茶坡','青榄村'):frame='66472f'
+    if district=='盐湾' and k%13==3:col='d5b47d'
+    cfg=dict(style=district,stone=stone,walls=[(material,col)],frame=frame,
+             base=foot,surface=cladding(district),rise=total-h)
+    if district=='半山驿':cfg['walls'].append(('Timber','956444'))
+    if district in ('盐田村','青榄村'):
+        cfg['shutters']=True
+    if district=='南灯村':cfg.update(skirt='Paint')
+    if district=='盐湾':cfg.update(window=deep_window,width=.648,wh=.789)
+    if district=='海门村':cfg['window']=lintel
+    if district=='风草村':cfg.update(width=.719,wh=.87,lift=-.173)
+    if district=='风沙驿':cfg.update(window=leadlight,width=.741,wh=.812)
+    if k==2030:cfg.update(width=1.782,wh=.449)
+    if k==2186:cfg.update(width=1.678,wh=1.747)
+    if k in (17260,2490):cfg.update(no_windows=True)
+    if base>low:
+        cfg.update(stilts=True,landing=False)
+        Frame(h=base,key='Timber').flat(g,0,'967350',True)
+    if k in (17222,17260,17201,17145,17257):weathered(p,base,h,info)
+    shared_face(p,g,base,h,n,z,info,cfg,rng)
+    if district=='盐湾':salt_roof(p,g,base,h,info,col,surfaces)
+    else:
+        for j,part in enumerate(p['parts']):
+            if district=='青榄村':peak=olive_roof(part,base,h,info,tone,col)
+            elif district=='风沙驿':peak=domes(part,base,h,col,k)
+            else:peak=pitched(p,part,base,h,district,tone,col,info,rng,j>0)
+            if not j:total=peak
+    f=info['f']
+    if district=='青榄村' and kind=='adobe' or base>low:
+        depth=gallery(info,k,surfaces,district,rng)
+        if base>low:
+            q=f.sub(0,depth or 0)
+            landing(q,info['width'],z)
+    if district=='盐田村' and kind=='house':
+        from _reg_tropic import water_jar
+        s=1 if info['right']>-info['left'] else -1
+        q=f.sub(s*(max(info['right'],-info['left'])-.651),.432)
+        water_jar(q,rng)
+        q.rod((0,-.18,.491),(0,-.18,h+.018),.041,WHITE,n=7)
+    if district=='半山驿' and n>1:
+        from _reg_timbers import gallery as balcony
+        balcony(p,info,h,'98633e',rng,surfaces)
+    factory(p,f,total,k)
