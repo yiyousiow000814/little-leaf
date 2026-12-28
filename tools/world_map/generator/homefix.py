@@ -80,6 +80,12 @@ for j,p in enumerate(P):
         p['给谁'].pop('住家',None)
         if at_[j]: p['给谁']={'住家':len(at_[j]),**p['给谁']}
 print('moved on',mv_,'left',len(lf_),[(round(hs[i]['x']),round(hs[i]['y'])) for i in lf_])
+# 47 houses and a car tower east of the main crossing of 星川 (list349)
+_p9=json.load(open('/tmp/bt/home349.json'));P.append(_p9['tower']);_c9=json.loads(json.dumps(_p9['homes']))
+for h in _c9:
+    q=[p for p in P if p['名']==h['停在'] and D_(p,h)<420 and (h['停在']!='星川停车塔' or abs(p['x']-25349)<2)]
+    if q: q[0]['给谁']['住家']=q[0]['给谁'].get('住家',0)+1;h['走']=round(D_(q[0],h)*1.25);assert q[0]['给谁']['住家']<=q[0]['车位'],q[0]
+hs+=_c9
 json.dump(H,open('/tmp/h/homepark.json','w'),ensure_ascii=False);json.dump(H,open('/tmp/h/gamedata/每户停车.json','w'),ensure_ascii=False)
 print('moved',len(todo),'no home found',why,'walk over 250 m now',sum(h['走']>250 for h in hs),'without',sum('没有' in h['停在'] for h in hs),'farthest',max(h['走'] for h in hs))
 
