@@ -37,7 +37,9 @@ def garage(f,z):
     for i in range(3):
         disk(t,.063+i*.219,.022,.783,.069,.136,cream)
         disk(t,.063+i*.219,.022,.915,.059,.009,iron)
-    wheel(f.sub(0,.258,2.586),.261)
+    # Fasten the wheel above the 2.86 m opening, away from tall loads.
+    rod(f,(0,.181,2.963),(0,.262,2.963),.048,iron)
+    wheel(f.sub(0,.258,2.963),.224)
 
 
 def warehouse(f,z):
@@ -96,14 +98,29 @@ def decorate(p,g,levels,z):
     if k not in (2002,2098,2099,2295,2311,2438,2484,11258,11259,16587):return
     f=front(p,g,levels)
     if k==2002:
-        tea_table(f.sub(-5.36,-1.061),4.939)
+        # Set the long table outdoors on the garden side of the front fence.
+        # The counter remains in the shade, with an aisle to the door.
+        tea_table(sit(f,-5.36,1.087,z),4.939)
+        buffet=f.sub(-5.446,-1.523)
+        stand(buffet,3.824,.597,.861,blue)
+        for i,c in enumerate((iron,brick,green)):
+            x=-1.418+.461*i
+            disk(buffet,x,0,.862,.186,.278,c,16)
+            disk(buffet,x,0,1.141,.195,.026,cream,16)
+            buffet.ball(x,0,1.192,.042,brass,1,.868)
+            ring(buffet,x,0,.964,.187,brass,.009)
+        for i in range(5):
+            bowl(buffet,.276+.299*i,.083,.863,.107,False)
+        teapot(buffet.sub(.034,-.052,.862,-.671),.159)
         stand(f.sub(-1.956,-.527),1.231,.864,1.013,blue)
         teapot(f.sub(-1.948,-.491,1.022),.29)
         for i in range(4):bowl(f,-2.32+.233*i,-.189,1.015,.079,False)
     elif k==11258:
         for s in (-1,1):
-            tea_table(f.sub(s*2.845,-.818),3.216,True)
-            tea_table(sit(f,2.866*s,.968,z),2.966,True)
+            tea_table(f.sub(s*2.845,-1.073),3.216,True)
+        # The mapped garage and lowered kerb occupy the left apron.
+        # Seat the street table from behind; the pavement stays passable.
+        tea_table(sit(f,2.997,.938,z,pi),2.966,True)
     elif k==2311:garage(f,z)
     elif k==2295:clinic(f)
     elif k==16587:fuel_counter(f,z)
