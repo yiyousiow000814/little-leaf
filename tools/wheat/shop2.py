@@ -119,6 +119,30 @@ def birdhouse(t,col):
     rod(t,(0,.16,2.014),(0,.299,2.014),.017,wood)
 
 
+def loose_quill(t,length):
+    # Slightly cupped vanes leave the ochre shaft visible on the ground.
+    def pt(i,side):
+        u=i/8
+        return (length*(u-.34),length*(.13*u*u+side*.152*sin(pi*u)**.71),
+                .012+.029*u*u+.012*abs(side)*sin(pi*u))
+    for i in range(8):
+        rod(t,pt(i,0),pt(i+1,0),.0038,'d9bf89',4)
+        for s in (-1,1):
+            t.q(pt(i,0),pt(i,s),pt(i+1,s),pt(i+1,0),'fffbf0' if s<0 else 'dfe7e8')
+    rod(t,(-.47*length,0,.011),pt(0,0),.004,'d9bf89',4)
+
+
+def orchard_ladder(t):
+    # Narrow crown for getting in between the fruit branches.
+    def rail(u,s):return (.353*s*(1-.49*u),.61*(1-u),2.47*u-.077)
+    for s in (-1,1):
+        rod(t,rail(0,s),rail(1,s),.032,oak)
+        rod(t,rail(.93,s),rail(.968,s),.036,blue)
+    for i in range(8):
+        u=.097+.108*i
+        rod(t,rail(u,-1),rail(u,1),.024,wood)
+
+
 def decorate(p,g,levels,z):
     k=p['id']
     if k not in (2022,2255,2452,12243,12252,13657,13662,13665):return
@@ -135,6 +159,8 @@ def decorate(p,g,levels,z):
                 feather(t,.14*sin(j*2.4),.13*cos(j*2.4),.279,.351+.057*cos(j+x),.674*sin(j*2.4))
             ring(t,0,0,.394,.148,blue,.022)
         birdhouse(sit(f,4.176,.333,z),cream)
+        for x,y,a,l in [(2.146,.978,.336,.213),(6.421,1.021,2.41,.164),(6.633,1.342,-.702,.187)]:
+            loose_quill(sit(f,x,y,z,a),l)
     elif k==2255:
         birdhouse(sit(f,-7.039,.706,z),blue)
         birdhouse(sit(f,6.145,.639,z),cream)
@@ -143,7 +169,9 @@ def decorate(p,g,levels,z):
         t=sit(f,-2.708,.662,z)
         stand(t,2.555,.622,.528,blue)
         for i in range(3):fruit(t.sub((i-1)*.813,0,.528,.025*sin(i)),i)
-        if k==12243:
+        if k==13657:
+            orchard_ladder(sit(f,1.586,.028,z))
+        else:
             f.ball(0,.235,2.708,.232,brick,.48,1.035,12)
             rod(f,(0,.233,2.873),(.06,.23,3.006),.023,wood)
             f.ball(.139,.233,2.955,.126,green,.24,.35)

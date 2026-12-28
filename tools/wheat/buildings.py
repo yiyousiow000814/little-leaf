@@ -95,7 +95,7 @@ def lantern(g,x,z):
         a=j*tau/3
         p.b(cos(a)*.095,sin(a)*.095,0,.017,.017,.24,iron)
 
-def entrance(g,w,k,rng,c,style,lamp_side=-1):
+def entrance(g,w,k,rng,c,style,lamp_side=-1,design_info=None):
     barn=style=='barn'
     school=style=='school'
     shed=style=='shed'
@@ -109,6 +109,8 @@ def entrance(g,w,k,rng,c,style,lamp_side=-1):
         timber.b(s*(w/2+.055),.048,h/2,.148,.252,h,wood)
         sill.b(s*(w/2+.055),.062,.137,.207,.264,.273,fieldstone)
     timber.b(0,.088,h+.058,w+.415,.26,.169,beam)
+    if design_info:
+        design_info.entry(g,w,h,style)
     door=layer(g,'Paint')
     door.b(0,.021,h*.5,w,.114,h,shade(c,.7),True)
     split=barn or school
@@ -137,6 +139,7 @@ def entrance(g,w,k,rng,c,style,lamp_side=-1):
             metal.rod((w*j,.197,h+.107),(w*j,.276,h+.107),.077,iron,n=9)
         return
     lantern(g,lamp_side*(w/2+.251),1.931)
+    if design_info and not school:return
     if shed or k in (2435,2244) or (region>1 and k in shop_signs):return
     if school or k%3!=1:
         reach=1.37 if school else .796
@@ -149,7 +152,7 @@ def entrance(g,w,k,rng,c,style,lamp_side=-1):
         n=ceil(span/.254)
         for j in range(n):
             a,b=span*(j/n-.5),span*((j+1)/n-.5)
-            color=rng.choice(['b95f45','b45d3f','bd6246'])
+            color=design_info.tile if design_info else rng.choice(['b95f45','b45d3f','bd6246'])
             cover.q((a,0,h+.438),(b,0,h+.438),(b,reach,h+.214),(a,reach,h+.214),color)
             cover.rod((a,0,h+.438),(a,reach,h+.214),.033,shade(color,1.1),n=5)
         timber.b(0,reach-.014,h+.18,span,.091,.085,beam)
@@ -381,6 +384,9 @@ def without(runs,a,b):
     return [(l,r) for u,v in runs for l,r in ((u,min(a,v)),(max(b,u),v)) if r-l>.002]
 
 region=1
+# Explicitly select the village, never enable a new design on another map.
+design=0
+avoid=None
 shop_signs={2022,12243,12252,2012,11708,11709,2319,2251,13113,2002,11258,11259,16587,2295,1952,2494,11979,16660,2317,11209,13074,11367}
 open_fronts={2012,13113,2002,11258,2311,2484,2017,2001,2483,2004}
 
@@ -447,7 +453,7 @@ def feather_bundle(f,x,z,w):
             p.tri((u*.441,y,top*.337),mid,(u,y,top),['fff9e8','edece1','fffae7'][i%3])
     p.b(0,.018,.121,w*.276,.047,.044,'af8965')
 
-def airy_frame(f,a,h,total,k,rng):
+def airy_frame(f,a,h,total,k,rng,style=None):
     # A continuous raised deck with structural posts. Slats and glass
     # have independent mesh layers and no opaque wall behind them.
     w,d=a['w'],a['d']
@@ -486,12 +492,15 @@ def airy_frame(f,a,h,total,k,rng):
                 x=w*(i/ceil(w/2.16)-.5)
                 f.rod((x,sign*d/2,h),(x,0,total-.054),.046,'877761',n=5)
         f.b(0,0,total-.047,w,.117,.094,'977a59')
+    elif a['roof']=='flat' and style and style.region>2:
+        style.shed_cover(f,a,h,total)
     elif a['roof']=='flat':
         layer(f,'Iron').b(0,0,total-.081,w+.34,d+.34,.162,a['color'])
         for s in [-1,1]:
             f.b(0,d*.47*s,(h+total)/2,w,.143,total-h,beam)
     else:
-        roof(f,a,h,total-h,k,rng,'b18662')
+        if not style or not style.roof(f,a,h,total,True):
+            roof(f,a,h,total-h,k,rng,'b18662')
     if k==2167:
         for y in [-d*.311,0.,d*.311]:
             for z in (1.83,4.21):
@@ -524,12 +533,23 @@ def build(p,g,levels):
     if k==2076 or p['kind']=='footbridge':return
     base,storeys,h,total,_=levels[k]
     rng=Random(k)
+    style=None
+    if 2<=region<=7 and design==region:
+        from regional import Style
+        style=Style(region,p,avoid)
     if p['kind']=='silo' or k==2244:
+        if style and region==7:
+            style.granary(p,base,h)
+            p=dict(p,parts=[dict(p['parts'][0],color=style.tile)])
         cylinder(p,base,h,total,rng)
         return
     if k==2476:
         # The malt works is one survey entry with separate hall and conical bin.
-        cylinder(dict(p,parts=p['parts'][1:]),base,h,total,rng)
+        bin_part=dict(p,parts=p['parts'][1:])
+        if style:
+            style.granary(bin_part,base,h)
+            bin_part=dict(p,parts=[dict(bin_part['parts'][0],color=style.tile)])
+        cylinder(bin_part,base,h,total,rng)
         g=max(g.geoms,key=lambda part:part.area)
         p=dict(p,parts=p['parts'][:1])
     kind=p['kind']
@@ -544,9 +564,11 @@ def build(p,g,levels):
         rng.choice([sage,sage,sage,sage,'678b7a','698694','875c45','b46545']))
     a=p['parts'][0]
     wall,plaster,color=regional_palette(k,kind,wall,plaster,color)
+    if style:
+        wall,plaster,color=style.wall,style.plaster,style.door
     origin=Frame(a['x'],a['y'],base,a['angle'])
     if region>1 and (kind in ('canopy','greenhouse') or k in (2167,2256,13657,16702)):
-        airy_frame(origin,a,h,total,k,rng)
+        airy_frame(origin,a,h,total,k,rng,style)
         return
     coords=list(sh.orient_polygons(g.simplify(.056)).exterior.coords)
     edges=[LineString([v,u]) for u,v in zip(coords,coords[1:]) if dist(u,v)>.03]
@@ -573,8 +595,9 @@ def build(p,g,levels):
             if edge.distance(pos)<.23:
                 gx=edge.project(pos)
                 gaps.append((gx-1.77,gx+1.77))
+        if style and main:style.porch(f,L,centre,door_w,gaps)
         if main and k in open_fronts:
-            runs=open_bay(f,L,centre,h,k,plaster,a['color'])
+            runs=open_bay(f,L,centre,h,k,plaster,style.tile if style else a['color'])
         elif main:
             left,right=centre-door_w/2,centre+door_w/2
             runs=without(runs,left,right)
@@ -584,8 +607,8 @@ def build(p,g,levels):
             if k in SHOP_WIDTH:
                 local_shop_door()(entry,door_w,k,rng)
             else:
-                entrance(entry,door_w,k,rng,wood if boards else color,'barn' if barn else kind,1 if left<.46 else -1)
-                if k==2251:portico(entry,3.92,2.17,a['color'])
+                entrance(entry,door_w,k,rng,wood if boards and not style else color,'barn' if barn else kind,1 if left<.46 else -1,style)
+                if k==2251:portico(entry,3.92,2.17,style.tile if style else a['color'])
                 if k==2243:
                     book(entry,3.44)
                     bell=entry.sub(0,.366,4.51,key='Iron')
@@ -602,6 +625,7 @@ def build(p,g,levels):
         for lo,hi in gaps:clear=without(clear,lo,hi)
         for lo,hi in clear:
             mid=(hi+lo)/2
+            if style and style.base(f,lo,hi):continue
             if region==5:
                 span=hi-lo
                 timber.b(mid,.144,-.093,span,.448,.186,'977c5d',True)
@@ -647,15 +671,16 @@ def build(p,g,levels):
                     if rng.random()<.37:
                         f.tri((x-.065,.05,.419),(x+.046,.05,.417),(x-.03,.05,rng.uniform(.52,.797)),'b07b58')
                 continue
-            if boards and k not in (2311,2484,2099):
+            if boards and k not in (2311,2484,2099) and (not style or wall=='Timber'):
                 for i in range(ceil((hi-lo)/.272)):
                     x=lo+i*.272
                     f.b(x,.014,h*.5+.173,.036,.058,h-.408,shade(plaster,.795))
-        timber.b(.012,.021,h/2,.153,.168,h,beam)
+        if style:style.edge(f,L,h,storeys)
+        else:timber.b(.012,.021,h/2,.153,.168,h,beam)
         if k in (13649,13654):continue
         for j in range(storeys):
             z=3.2+j*3
-            timber.b(L/2,.018,z-.124,L,.188,.168,beam)
+            if not style:timber.b(L/2,.018,z-.124,L,.188,.168,beam)
             if not j and k==2246:continue
             spans=[(0,L)] if j else clear
             if main:
@@ -673,15 +698,25 @@ def build(p,g,levels):
                     level=j*3+1.657
                     # Leave the raised end of the basement stair clear.
                     if k==1999 and main and j==0 and x>centre:continue
-                    casement(f,x,level,width,color,rng,not (boards or school) and side-width>1.25 and k%7!=1,kind)
+                    if style:
+                        style.window(f,x,level,width,color,not shed and side-width>1.13)
+                        if region==6 and not j:
+                            for sign in (-1,1):
+                                timber.b(x+sign*(width*.5+.207),.047,(h+.73)/2,.118,.163,h-.73,style.trim)
+                    else:
+                        casement(f,x,level,width,color,rng,not (boards or school) and side-width>1.25 and k%7!=1,kind)
                     if k==2022:feather_bundle(f,x,level,width)
-                    if not j and school:
+                    if not j and school and (not style or region==4):
                         for s in (-1,1):timber.b(x+s*(side*.5-.106),.079,h/2,.153,.178,h-.14,beam)
                     if not j and main and k not in SHOP_WIDTH and k not in shop_signs and not (school or boards or k==2435) and rng.random()<.29:
                         pot(f,x,.399,rng)
     for j,a in enumerate(p['parts']):
         f=Frame(a['x'],a['y'],base,a['angle'],'Roofs')
         H=(total-h)*(.758 if j and k!=2245 else 1.)
-        roof(f,a,h,H,k,rng,plaster,wall if region>1 else None)
-        if not j and kind=='house' and k!=2017 and (k%4!=0 or k in SHOP_WIDTH):
-            stack(f,a,h,total,k)
+        if style and region>2 and a['roof']=='flat':
+            style.shed_cover(f,a,h,h+H)
+        elif not style or not style.roof(f,a,h,h+H,not j):
+            roof(f,a,h,H,k,rng,plaster,wall if region>1 else None)
+        if not j and (style.has_flue() if style else kind=='house' and k!=2017 and (k%4!=0 or k in SHOP_WIDTH)):
+            if style and region>2:style.flue(f,a,h,total)
+            else:stack(f,a,h,total,k)
