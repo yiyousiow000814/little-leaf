@@ -87,13 +87,16 @@ def light(t,h):
     disk(t,0,0,h+.247,.103,.055,bark)
 
 
-def stand(t,w,d,h,c=woody,solid=False):
+def stand(t,w,d,h,c=woody,solid=False,ground=None):
     for j in range(5):
         t.b(0,(j-2)*d/5,h-.039,w,d/5-.005,.076,shade(c,.949+.085*cos(j*4.32)))
     for s in (-1,1):
         x=s*(w/2-.142)
         y=d/2-.113
-        for v in (-1,1):t.b(x,v*y,h/2-.044,.089,.096,h+.042,woody)
+        for v in (-1,1):
+            foot=-.065 if ground is None else ground(*t.at(x,v*y)[:2])-t.h-.109
+            top=h-.023
+            t.b(x,v*y,(top+foot)/2,.089,.096,top-foot,woody)
         t.b(x,0,h-.133,.105,d-.111,.118,woody)
         t.b(0,s*y,h-.128,w-.166,.053,.119,shade(c,.851),solid)
     t.b(0,0,h*.375,w-.196,.063,.078,woody)

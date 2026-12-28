@@ -229,7 +229,7 @@ def _hardscape(t):
         key='Asphalt' if k in ('asphalt','parking','testtrack','track') else 'Paving'
         if k=='ice':
             pos[:,:,2]=306.5 if p.get('name')=='镜面冰场' else 307.
-            key='Paint'
+            key='Rink'
         streets._geometry(key,pos,PLOTS.get(k,'c8b393'))
 
 

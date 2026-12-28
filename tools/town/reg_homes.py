@@ -11,6 +11,7 @@ import architecture as site
 
 shutters=[]
 changes={}
+galleries={}
 chimes=[]
 benches=[]
 chimneys=[]
@@ -37,6 +38,7 @@ def configure(D,topo,houses,objects):
     district=d.parent.name
     shutters.clear()
     changes.clear()
+    galleries.clear()
     chimes.clear()
     benches.clear()
     chimneys.clear()

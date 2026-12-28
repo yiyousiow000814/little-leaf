@@ -38,6 +38,14 @@ func reflections():
 func surface(key):
 	if mats.has(key):return mats[key]
 	var modes={"Asphalt":0,"Paving":1,"Herringbone":2,"Sidewalk":3,"Path":4,"ShellStone":5,"Pebble":6,"PebbleWide":7,"TideStone":8,"Shipboard":9,"SandRoad":10,"OldPavers":11}
+	if key in ["CloudBank","SaltMirror","Rink","ChimneyMist"]:
+		var vapor=ShaderMaterial.new()
+		vapor.shader=preload("res://town/reg_air.gdshader")
+		vapor.set_shader_parameter("grain",grain)
+		vapor.set_shader_parameter("mode",["CloudBank","SaltMirror","Rink","ChimneyMist"].find(key))
+		sky.receivers.append(vapor)
+		mats[key]=vapor
+		return vapor
 	if key=="Foothills":
 		var edge=ShaderMaterial.new()
 		edge.shader=preload("res://town/reg_edge.gdshader")
@@ -169,7 +177,7 @@ func unpack_stream(key,meta):
 				waterwheel.position=hub
 				continue
 			var o=attach(owner,part,v,n,c if c.size() else null,idx if idx.size() else null)
-			if part in ["SandRoad","OldPavers","Asphalt","Sidewalk","Path","Paving","Marking","Herringbone","Drain","Tide","ShellStone","Pebble","PebbleWide","TideStone","Shipboard"]:
+			if part in ["CloudBank","SaltMirror","Rink","SandRoad","OldPavers","Asphalt","Sidewalk","Path","Paving","Marking","Herringbone","Drain","Tide","ShellStone","Pebble","PebbleWide","TideStone","Shipboard"]:
 				o.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		assert(fp.get_position()==fp.get_length())
 
@@ -259,6 +267,18 @@ func _ready():
 				home.name="Building_"+id
 				homes[id]=home
 				add_child(home)
+			if metadata.get("chimneys",[]).size():
+				var sheet=QuadMesh.new()
+				sheet.size=Vector2(2.2,3.8)
+				sheet.material=surface("ChimneyMist")
+				for row in metadata.chimneys:
+					var owner=homes[str(int(row[0]))]
+					var smoke=MeshInstance3D.new()
+					smoke.mesh=sheet
+					smoke.position=Vector3(row[1],row[3]+1.84,row[2])-owner.position
+					smoke.rotation=Vector3(PI,.4,0.)
+					smoke.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					owner.add_child(smoke)
 			if metadata.get("shutters",[]).size():
 				woven=ShaderMaterial.new()
 				woven.shader=preload("res://town/weave.gdshader")

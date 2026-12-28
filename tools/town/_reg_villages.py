@@ -6,7 +6,7 @@ import shapely as sh
 from mesh import Frame,shade
 import architecture as site
 from architecture import layer,along,edges,quad,trim,free,landing,mix
-from _reg_streets import shared_face,window,OAK,IRON
+from _reg_streets import shared_face,window,OAK,IRON,hall
 
 # Ground floor wall height, pitch (degrees), projection, wall material,
 # plaster/stone, tile colour, door paint.
@@ -163,7 +163,7 @@ def pitched(p,a,b,h,district,tone,col,info,rng,partial=False):
             else:
                 f.q(l,m,q,p,shade(tone,1+.033*cos(j*3.223)))
         f.q(u,v,(*v[:2],eave-t),(*u[:2],eave-t),fascia)
-        layer(f,'Timber').q(*[(*v[:2],v[2]-t)for v in (u,v,b,a)],shade(fascia,.821))
+        if k!=17222:layer(f,'Timber').q(*[(*v[:2],v[2]-t)for v in (u,v,b,a)],shade(fascia,.821))
     for s in (-1,1):
         u,v=(s*W,s*D,eave),(s*W,-s*D,eave)
         a1,b1=(0,s*r,H),(0,-s*r,H)
@@ -235,8 +235,23 @@ def gallery(i,k,surfaces,style,rng):
     left,right=i['left']+.126,i['right']-.126
     if right-left<1.546:return
     depth=2. if style=='长滩村' else 1.8
-    while depth>.572 and not clear(f,k,(left+right)/2,depth/2+.07,right-left,depth,surfaces):
-        depth-=.226
+    if style=='青榄村':
+        # Only the two posts touch the ground. Span a private front path,
+        # but keep both supports off the paving and out of the entrance.
+        left=max(left,-3.141)
+        right=min(right,3.141)
+        for side in (-1,1):
+            x=left if side<0 else right
+            while abs(x)>1.193 and not clear(f,k,x,1.803,.203,.203,surfaces):
+                x-=side*.189
+            if side<0:left=x
+            else:right=x
+        if left>-.94 or right<.94:return
+        while depth>.572 and not all(clear(f,k,x,depth,.2,.2,surfaces) for x in (left,right)):
+            depth-=.226
+    else:
+        while depth>.572 and not clear(f,k,(left+right)/2,depth/2+.07,right-left,depth,surfaces):
+            depth-=.226
     if depth<=.572:return
     width=right-left
     x=(left+right)/2
@@ -254,7 +269,7 @@ def gallery(i,k,surfaces,style,rng):
                 y=rng.uniform(0,depth)
                 z=rng.uniform(2.519,2.751)
                 q.tri((u-.219,y,z),(u+.161,y-.227,z+.113),(u+.169,y+.283,z+.023),rng.choice(('739346','9dac5a','658549')))
-        if width>5 and depth>1.07 and not i['shop']:
+        if width>4.24 and depth>1.07 and not i['shop'] and clear(f,k,left+.8 if -left>right else right-.8,depth*.56,1.16,1.16,surfaces):
             q=f.sub(left+.819 if -left>right else right-.819,depth*.56)
             q.rod((0,0,-.096),(0,0,.731),.084,tone,n=6)
             q.rod((0,0,.711),(0,0,.793),.577,tone,n=12)
@@ -458,6 +473,27 @@ def build(p,g,levels,z,info,district,surfaces,rng):
     col=rng.choice(colors.split())
     tone=rng.choice(tiles.split()) if tiles else col
     h=height+3*(n-1)
+    if k==17260:
+        # Bare frame, visible bolt heads on the floor beyond the missing glass.
+        q=info['f']
+        for e in edges(g):
+            v=along(e,base,'Timber')
+            if e==info['edge']:
+                w=e.length
+                if w>1.396:
+                    for s in (-1,1):v.b(w*.5+s*(w*.25+.312),0,1.272,w*.5-.624,.115,2.548,'865c42',True)
+                    for t in (.578,1.927):v.b(w*.5,0,t,1.382,.123,.096,'b6966c')
+                    v.b(w*.5,0,.207,1.289,.095,.662,'865c42')
+                    v.b(w*.5,0,2.285,1.289,.114,.652,'865c42')
+            else:v.b(e.length/2,0,1.14,e.length,.153,2.958,'795743',True)
+        for i in range(13):
+            x=((i%4)-1.5)*.221
+            y=-.524-i//4*.212
+            m=layer(q,'Iron')
+            m.rod((x,y,.04),(x+.111,y,.808),.057,'965538',n=7)
+            m.rod((x+.111,y,.808),(x+.134,y,.912),.103,'bb754b',n=6)
+        pitched(p,a,base,2.551,district,tone,col,info,rng)
+        return
     if k==13457:return lookout(a,base,total,levels[k][2])
     if k==2254:return palm_school(a,base,3,total)
     if k==17241:return weathered(p,base,h,info)
@@ -508,6 +544,9 @@ def build(p,g,levels,z,info,district,surfaces,rng):
     f=info['f']
     if district=='青榄村' and kind=='adobe' or base>low:
         depth=gallery(info,k,surfaces,district,rng)
+        if depth:
+            import reg_homes
+            reg_homes.galleries[k]=depth
         if base>low:
             q=f.sub(0,depth or 0)
             landing(q,info['width'],z)

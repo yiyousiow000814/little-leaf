@@ -52,7 +52,7 @@ def rounded_stand(f,p,g,z,obstacles,roads):
     at=edge.project(Point(f.x,f.y))
     barrel=Point(f.at(1.294,.478)[:2])
     door=Polygon([f.at(x,y)[:2] for x,y in ((-.935,-.17),(.935,-.17),(.935,1.74),(-.935,1.74))])
-    made=0
+    spots=[]
     for j,pos in enumerate((-1.847,-2.482,2.61,-3.091,3.213) if k!=2279 else (-6.42,-3.524,3.524,6.42)):
         u=edge.interpolate((at+pos)%edge.length)
         l,r=[edge.interpolate((at+pos+off)%edge.length)for off in (-.53,.53)]
@@ -61,9 +61,15 @@ def rounded_stand(f,p,g,z,obstacles,roads):
         if (area.intersects(g) or area.intersects(door) or area.distance(barrel)<.449 or
             len(obstacles.query(area,predicate='intersects')) or len(roads.query(area,predicate='intersects'))):
             continue
-        made+=1
-        q=q.sub(0,0,z(q.x,q.y)-q.h)
-        stand(q,1.431,.662,.719,oak)
+        # The circular houses stand on hills. Sample the full tabletop and
+        # favour a gentler side of the lot before cutting each leg to length.
+        heights=[z(*q.at(x,y)[:2]) for x in (-.712,0,.712) for y in (-.33,0,.33)]
+        span=max(heights)-min(heights)
+        if span>1.297:continue
+        floor=max(heights[4],max(heights)-.232)
+        spots.append((span+j*.036,j,q.sub(0,0,floor-q.h)))
+    for _,j,q in sorted(spots):
+        stand(q,1.431,.662,.719,oak,ground=z)
         for i in [-1,1]:
             t=q.sub(i*.332,0,.722)
             if k==4666:lamp(t,.143+.036*i)
@@ -92,7 +98,7 @@ def rounded_stand(f,p,g,z,obstacles,roads):
             elif use in ('热汤店','餐厅'):bowl(t,k+i)
             else:pantry_item(t,k+i,use)
         if k!=2279:break
-    if not made:
+    if not spots:
         from _reg_windows import transom
         transom(f,1.13,p)
 
@@ -263,7 +269,11 @@ def board(t,k,c):
 
 
 def outdoor(info,f,k,z):
-    def at(x,y=.526):return f.sub(x,y,z(*f.at(x,y)[:2])-f.h)
+    import reg_homes
+    depth=reg_homes.galleries.get(k,0) if k in (12631,12636,12660,12056) else 0
+    def at(x,y=.526):
+        if depth:return f.sub(x,min(y,depth-.252))
+        return f.sub(x,y,z(*f.at(x,y)[:2])-f.h)
     if k in (2007,11506):
         t=at(2.439)
         seat(t,1.727,.46,wood)
@@ -278,8 +288,9 @@ def outdoor(info,f,k,z):
     elif k==12660:
         for i in range(6):boot(at(1.417+.348*i,.473+.031*sin(i)).sub(0,0,0,1.548+.138*cos(i)),i//2)
     elif k==11426:
-        for i in range(3):
-            u=at(1.556+.676*i,.551)
+        # Leave the outer corner for the roof drain and its open water jar.
+        for i in range(2):
+            u=at(1.437+.688*i,.531)
             h=.729+.119*cos(i)
             jug(u,h,.284,brick if i%2 else wood)
             disk(u,0,0,h-.012,.169,.064,oak,12)

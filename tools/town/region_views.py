@@ -7,6 +7,18 @@ def extra(slug,shot,views,topo):
         shot("Supper",6797,15210,6792,15218,1.55,1.4)
         shot("SupperNight",6797,15210,6792,15218,1.55,1.4)
         views['WeaveNight']=views['Weave']
+    if slug=='cloud':
+        shot('Hills',13698,3615,14101,3165,290)
+        shot('Clouds',13889,3236,13638,3590,23)
+        shot('Spire',14266,3157,14235,3125,3,10)
+        shot('Nets',14158,2975,14189,2953,13)
+        shot('Above',14082,3370,14164,3136,143)
+    if slug=='snow':
+        shot('Hearth',11407,2996,11409,2980)
+        shot('Inn',11494,3005,11494,2983)
+        shot('Slope',11468,3347,11432,2968,168)
+        shot('Skate',11517,3172,11517,3148,6)
+        views['InnNight']=views['Inn']
     if slug=='canopy':
         shot('Mill',3726,7574,3718,7585,2,3)
         views['Wheel']=[[3727,54,7581],[3718,53.5,7585]]
