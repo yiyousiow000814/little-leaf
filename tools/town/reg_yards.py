@@ -119,6 +119,18 @@ def _lines(D,topo,avoid,roads,lanes,stats):
     z = topo.z
     extent = sh.box(*topo.bounds)
     towers = set()
+    openings = []
+    if D.name=='雪山村庄':
+        # The survey carries several short fence runs across the foot of
+        # the snow gallery. Open only the route to the nearest walk.
+        walks=[g for p,g in topo.paves if p['material']=='人行道石板']
+        tree=sh.STRtree(walks)
+        for p,house in topo._rows('房子'):
+            if p['kind']!='chalet' or not p.get('door'):continue
+            pt=sh.Point(p['door'])
+            link=sh.shortest_line(pt,walks[tree.nearest(pt)])
+            if link.length<5.:openings.append(link.buffer(.89))
+    gaps=sh.STRtree(openings)
     counts = Counter()
     for i,(p,line) in enumerate(_read(D,'线状物')):
         k = p['kind']
@@ -131,6 +143,14 @@ def _lines(D,topo,avoid,roads,lanes,stats):
                      if g.geom_type=='LineString' and g.length>.012]
             stats['clipped'].append([k,line.coords[0],line.coords[-1],
                                      [(a.coords[0],a.coords[-1]) for a in parts]])
+        if k=='fence' and openings:
+            nearby=gaps.query(line,predicate='intersects')
+            if len(nearby):
+                cut=sh.union_all([openings[i] for i in nearby])
+                parts=[g for seg in parts for g in sh.get_parts(seg.difference(cut))
+                       if g.geom_type=='LineString' and g.length>.15]
+                stats['clipped'].append([k,line.coords[0],line.coords[-1],
+                                         [(a.coords[0],a.coords[-1]) for a in parts]])
         for g in parts:
             if k in ('hedge','fence','lowwall'):
                 points = _slope(g,z,3.54 if D.name in GARDEN_TOWNS else 2.93 if k=='fence' else 2.18)

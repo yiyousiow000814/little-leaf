@@ -346,6 +346,13 @@ def build(D,topo):
     areas,road,occupied = _areas(topo,palette)
     _crossings(D,objects,areas,counts)
     level = _Levels(topo,road,objects)
+    if D.name=='雪山村庄':
+        # The two dropw markers represent a double vehicle entrance. Ease
+        # the full apron into the road, including the edge of both lanes.
+        decks=[sh.Point(p['door']) for p,g in topo._rows('房子') if p['kind']=='pdeck']
+        for ramp in level.ramps:
+            if any(pt.distance(sh.Point(*ramp[:2]))<4. for pt in decks):
+                ramp[4]=3.2
     main, clay = [], []
     for name,poly in areas.items():
         key,colour = palette[name]

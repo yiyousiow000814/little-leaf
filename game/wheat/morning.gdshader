@@ -5,10 +5,13 @@ uniform sampler2D lots : repeat_disable,filter_linear_mipmap;
 uniform int mode;
 uniform vec4 extent;
 uniform float glow;
+#include "res://wheat/frontage.gdshaderinc"
+varying float height_above_sill;
 varying vec3 pos;
 varying vec3 norm;
 float mottling(vec2 st){return texture(noise_map,st/512.).r;}
 void vertex(){
+ height_above_sill=VERTEX.y;
  pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
  norm=MODEL_NORMAL_MATRIX*NORMAL;
 }
@@ -41,8 +44,7 @@ void fragment(){
   if(d>.02)uv=vec2(dot(normalize(vec2(n.z,-n.x)),p),pos.y);
   c*=.975+.072*(mottling(uv*vec2(3.,14.))-.5)+.121*(mottling(uv*.84)-.5);
   if(abs(n.y)>.15&&abs(n.y)<.96){
-   float joint=abs(fract(uv.x/.294)-.5);
-   c*=1.-.096*smoothstep(.416,.499,joint)*(1.-smoothstep(10.,57.,dist));
+   c=shingle_colour(c,vec2(uv.x,height_above_sill),a);
   }
  }else if(mode==5){
   c*=.94+.19*a+.135*(mottling((p+pos.y)*6.)-.5);
@@ -60,6 +62,8 @@ void fragment(){
   if(mode==12)c*=.868+.236*mottling(uv*vec2(111.,17.));
   c*=.976+.13*a+.061*mottling(uv*52.);
  }
+ if(mode==8)c=wall_wash(c,height_above_sill,a,mottling(p*18.)-.5);
+ if(mode==9)c=pane_colour(c,n,normalize(CAMERA_POSITION_WORLD-pos),vec2(p.x,height_above_sill),a,glow);
  if(mode==9||mode==10){
   EMISSION=vec3(1.,.55,.185)*glow;
   c=mix(c,vec3(.97,.74,.46),min(1.,glow));

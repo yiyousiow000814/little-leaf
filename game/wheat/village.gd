@@ -10,6 +10,27 @@ var cam:=Camera3D.new()
 var sky=preload("res://kit/climate.gd").new()
 var crops=preload("res://wheat/crops.gd").new()
 var terrain:ImageTexture
+var height_samples:PackedFloat32Array
+
+# Altitude above the local triangle, including when the camera leaves a low
+# street for a high plateau. Absolute sea level is not a camera distance.
+func clearance() -> float:
+	if height_samples.is_empty():return cam.position.y
+	var width=int(info.size[0])
+	var depth=int(info.size[1])
+	var x=clampf(cam.position.x-info.origin[0],0.,width)
+	var z=clampf(cam.position.z-info.origin[1],0.,depth)
+	var i=mini(int(x),width-1)
+	var j=mini(int(z),depth-1)
+	var k=j*(width+1)+i
+	var a=height_samples[k]
+	var b=height_samples[k+1]
+	var c=height_samples[k+width+1]
+	var d=height_samples[k+width+2]
+	var u=x-i
+	var v=z-j
+	return cam.position.y-(a+(b-a)*u+(c-a)*v+(a+d-b-c)*maxf(0.,u+v-1.))
+
 var grain:=NoiseTexture2D.new()
 var rotor:MeshInstance3D
 var axle:Vector3
@@ -87,6 +108,7 @@ func earth(fp):
 	var w=int(info.size[0])
 	var h=int(info.size[1])
 	var ys=block(fp).to_float32_array()
+	height_samples=ys
 	terrain=ImageTexture.create_from_image(Image.create_from_data(w*5,h*5,false,Image.FORMAT_RGB8,block(fp)))
 	var wheat=block(fp).to_vector3_array()
 	var grass=block(fp).to_vector3_array()
@@ -251,8 +273,9 @@ func tour():
 
 func _process(dt):
 	sky.env.ambient_light_energy=lerpf(.14,.29,sky.day)
-	sky.sun.directional_shadow_max_distance=780. if cam.position.y>150. else 125.
-	sky.env.fog_density=.000035 if cam.position.y>150. else .00054
+	var aerial=smoothstep(45.,180.,clearance())
+	sky.sun.directional_shadow_max_distance=lerpf(125.,780.,aerial)
+	sky.env.fog_density=lerpf(.00054,.000035,aerial)
 	if rotor:rotor.rotate(shaft,dt*.24)
 	if preview:return
 	var d=Vector3(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_SPACE))-int(Input.is_key_pressed(KEY_CTRL)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))

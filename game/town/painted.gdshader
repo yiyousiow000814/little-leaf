@@ -5,9 +5,12 @@ uniform int finish;
 uniform float glow;
 uniform bool street_detail=false;
 uniform float ember = 0.;
+#include "res://wheat/frontage.gdshaderinc"
+varying float height_above_sill;
 varying vec3 pos;
 varying vec3 norm;
 void vertex(){
+ height_above_sill=VERTEX.y;
  pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
  norm=MODEL_NORMAL_MATRIX*NORMAL;
  if(finish==11){
@@ -63,10 +66,7 @@ void fragment(){
  if(finish==10)c*=.97+.077*smoothstep(.28,.72,brush);
  if(finish==7 && abs(n.y)>.19 && abs(n.y)<.999){
     vec2 along=normalize(vec2(n.z,-n.x));
-    vec2 t=vec2(dot(along,pos.xz)/.236,pos.y/.16);
-    float fade=1.-smoothstep(.18,.58,max(fwidth(t.x),fwidth(t.y)));
-    float lip=smoothstep(.76,.96,fract(t.y));
-    c*=1.+near*fade*(.073*cos(t.x*6.283185)-.13*lip);
+    c=shingle_colour(c,vec2(dot(along,pos.xz),height_above_sill),brush-.5);
  }
  if(street_detail && near>.001){
     if(finish==2 || finish==11){
@@ -76,20 +76,12 @@ void fragment(){
        c*=1.+near*.23*(fibre-.5);
     }
     if(finish==0 || finish==1 || finish==8){
-       float blot=texture(grain,uv*.023).r;
-       c*=1.+near*(.14*(blot-.5)+.064*(brush-.5));
-    }
-    if(finish==3 || finish==9){
-       vec3 eye=normalize(CAMERA_POSITION_WORLD-pos);
-       vec3 reflection=reflect(-eye,n);
-       float band=smoothstep(-.32,.51,reflection.y+.11*(wash-.5));
-       float streak=smoothstep(.84,.96,sin(dot(reflection,vec3(12.,14.,8.))));
-       c=mix(c,vec3(.70,.84,.95),near*band*(.16+.12*streak));
+       c=mix(c,wall_wash(c,height_above_sill,wash-.5,brush-.5),near);
     }
  }
- if(finish==3){
-    float pane=smoothstep(.56,.63,fract((uv.y+.29*uv.x)*.51));
-    c=mix(c,vec3(.64,.866,.96),.15+.17*pane);
+ if(finish==3 || finish==9){
+    vec3 eye=normalize(CAMERA_POSITION_WORLD-pos);
+    c=pane_colour(c,n,eye,vec2(uv.x,height_above_sill),wash-.5,glow);
  }
  if(finish==3||finish==4){
     c=mix(c,vec3(1.,.788,.498),min(1.,glow));

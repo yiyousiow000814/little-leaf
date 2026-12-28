@@ -169,6 +169,10 @@ def bake(steps):
     reg_roads.prepare(D,topo)
     import reg_thresholds
     thresholds=reg_thresholds.fit(D,topo)
+    import street_grade
+    if D.name in street_grade.SLOPES:
+        import reg_homes
+        street_grade.fit(topo,D.name,reg_homes,thresholds)
     out.mkdir(exist_ok=True)
     if not steps or 'earth' in steps:
         jsonfile(out/'thresholds.json',thresholds)

@@ -102,6 +102,7 @@ def architecture_layer(path):
     houses=list(geo('房子'))
     props=list(geo('小物件'))
     levels={k:v for k,*v in read('房子高度.json')['房子']}
+    for k,h in topo.snow_floors.items():levels[k][0]=h
     architecture.configure(houses,props)
     trades.setup(D)
     a=Archive(path,'houses')
@@ -192,6 +193,10 @@ if __name__=='__main__':
     path=ROOT/'game'/'town'/sys.argv[2]
     path.mkdir(exist_ok=True)
     topo.setup(D)
+    import street_grade,architecture
+    rows=street_grade.fit(topo,D.name,architecture)
+    if not sys.argv[3:] or 'earth' in sys.argv[3:]:
+        jsonfile(path/'thresholds.json',rows)
     for step in sys.argv[3:] or ('earth','streets','town_traffic','houses','yards','leaves','fixtures','views'):
         print('building',step,flush=True)
         if step=='views':views(path)

@@ -148,6 +148,86 @@ def snowroof(p,h,total,base,rng,chimneys):
         chimneys.append([k,*f.at(x,.736,top+1.171),-f.s,f.c])
 
 
+def ski_garage(p,base,top,z):
+    """Three covered floors plus the open roof. Local +Y points downhill."""
+    a=p['parts'][0]
+    w,d=a['w'],a['d']
+    q=Frame(a['x'],a['y'],base,a['angle']+pi,'Stone')
+    dx,dy=p['door'][0]-q.x,p['door'][1]-q.y
+    entry=dx*q.c+dy*q.s
+    pitch=(top-.78)/3
+    # A continuous stone plinth follows the slope down to undisturbed ground.
+    wood=layer(q,'Timber')
+    rail=layer(q,'Iron')
+    for side in (-1,1):
+        for u in range(23):
+            x=(u/22-.5)*(w-2)
+            y=side*(d/2-.18)
+            lo=min(-.55,z(*q.at(x,y)[:2])-base-.65)
+            q.b(x,y,lo*.5,2.02,.35,-lo,'9b9389',True)
+        for u in range(20):
+            x=side*(w/2-.18)
+            y=(u/19-.5)*(d-2)
+            lo=min(-.55,z(*q.at(x,y)[:2])-base-.65)
+            q.b(x,y,lo*.5,.35,2.,-lo,'9b9389',True)
+    for level in range(4):
+        h=pitch*level
+        q.b(0,0,h-.143,w,d,.286,'adb0ab',True)
+        for side in (-1,1):
+            y=side*(d/2-.16)
+            # Split the low parapet at the actual mapped access bay.
+            intervals=[(-w/2,w/2)]
+            if level==0 and side==1:intervals=[(-w/2,entry-3.18),(entry+3.18,w/2)]
+            for l,r in intervals:
+                mid=(l+r)/2
+                q.b(mid,y,h+.29,r-l,.3,.58,'b9b2a7',True)
+                wood.b(mid,y+side*.164,h+.51,r-l,.103,.186,'805038')
+                rail.b(mid,y,h+.924,r-l,.078,.089,IRON)
+                count=ceil((r-l)/1.87)
+                for j in range(count+1):
+                    rail.b(l+.05+(r-l-.1)*j/count,y,h+.741,.07,.084,.415,IRON)
+                if level==3:q.b(mid,y,h+.994,r-l,.14,.074,'e8f1fa')
+            q.b(side*(w/2-.15),0,h+.37,.30,d,.74,'bcb9ad',True)
+            wood.b(side*(w/2-.15),0,h+.8,.33,d,.124,'844d31')
+            for j in range(6):
+                y=(j/5-.5)*(d-.75)
+                if level<3:
+                    q.b(side*(w/2-.26),y,h+pitch/2,.47,.51,pitch,'998c7b',True)
+            if level<3:
+                y=side*(d/2-.22)
+                wood.b(0,y,h+pitch-.345,w,.47,.258,'553d32')
+                for x in (-21.94,-17.25,-10.38,-3.46,3.46,10.38,17.25,21.94):
+                    wood.b(x,y,h+pitch*.5,.36,.39,pitch,'774432',True)
+                    for s in (-1,1):
+                        if abs(x+s*.73)<w/2:
+                            wood.rod((x,y,h+pitch-.99),(x+s*.73,y,h+pitch-.32),.105,'824635',n=4)
+                    q.b(x,y,h+.305,.477,.485,.61,'958a7c')
+                for x in (-13.8,0,13.8):
+                    layer(q,'PorchLight').b(x,y-side*.85,h+pitch-.264,1.12,.22,.117,'ffe4ae')
+        if level<3:
+            for x in (-17.25,-10.38,-3.46,3.46,10.38,17.25):
+                for y in (-10.5,0,10.5):
+                    q.b(x,y,h+pitch*.5,.46,.46,pitch,'a0988d',True)
+        # Three nine-space runs per deck, leaving the front aisle clear.
+        for y in (-16.3,-4.8,6.9):
+            for j in range(10):
+                layer(q,'Paint').b((j-4.5)*2.86,y,h+.009,.085,4.98,.015,'f3e0b2')
+    # Entrance snow hood, larch battens and a ramp spanning the verge.
+    w0=d/2
+    wood.b(entry,w0+.39,2.65,7.04,1.37,.19,'6b4835')
+    q.b(entry,w0+.39,2.795,7.1,1.45,.113,'f1f6fc')
+    for s in (-1,1):
+        wood.b(entry+s*3.26,w0,1.35,.24,.46,2.7,'84432e')
+        for j in range(4):
+            layer(wood,'Paint').b(entry+s*3.26,w0+.242,.34+j*.30,.22,.04,.112,'f1c26b')
+    for i in range(16):
+        l=entry-3.12+i*.39
+        def point(x,end):
+            y=w0+(-.08 if not end else 2.5)
+            return (x,y,.012 if not end else z(*q.at(x,y)[:2])-base+.019)
+        q.q(point(l,0),point(l+.39,0),point(l+.39,1),point(l,1),'b1aaa2',True)
+
+
 def build(p,g,levels,z,info,style,benches,chimneys,surfaces,rng):
     k=p['id']
     base,n,h,total,_=levels[k]
@@ -155,6 +235,7 @@ def build(p,g,levels,z,info,style,benches,chimneys,surfaces,rng):
     a=p['parts'][0]
     if k==43:return hall(p,base,h,total,info,'766042')
     if kind=='pdeck':
+        if style==SNOW:return ski_garage(p,base,total,z)
         q=Frame(a['x'],a['y'],base,a['angle'],'Stone')
         q.b(0,0,-.124,a['w'],a['d'],.242,'caced0',True)
         return

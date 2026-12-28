@@ -68,6 +68,7 @@ def buildings():
     import coast_homes,coast_trades,coast_beacons as rampart,coast_port,coast_transit as traffic
     houses=list(geo('房子'))
     levels={k:v for k,*v in read('房子高度.json')['房子']}
+    for k,h in topo.snow_floors.items():levels[k][0]=h
     coast_homes.configure(houses,list(geo('小物件')))
     coast_trades.setup(D)
     a=Archive(out,'houses')
@@ -125,8 +126,12 @@ def bake(D,steps):
     import coast_topo,coast_roads,coast_homes
     coast_topo.prepare(D,topo)
     coast_roads.prepare(D,topo)
-    coast_homes.configure(list(geo("房子")),list(geo("小物件")))
+    import street_grade
     out.mkdir(exist_ok=True)
+    rows=street_grade.fit(topo,D.name,coast_homes)
+    if not steps or 'earth' in steps:
+        jsonfile(out/'thresholds.json',rows)
+    coast_homes.configure(list(geo("房子")),list(geo("小物件")))
     for step in steps or ['views','earth','streets','town_traffic','houses','fixtures','yards','leaves']:
         print('building',step,flush=True)
         if step=='views':locations()

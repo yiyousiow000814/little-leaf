@@ -67,8 +67,9 @@ for p,g in houses:
         continue
     a=anchors[k]
     part=p['parts'][0]
-    assert a[:3]==[part['x'],data['heights'][k][0],part['y']] and a[5]==part['angle']
-    assert abs(bounds[k]-sum(data['heights'][k][::3][:2]))<.03,(k,bounds[k],data['heights'][k])
+    base=data.get('frontages',{}).get(k,data['heights'][k][0])
+    assert a[:3]==[part['x'],base,part['y']] and a[5]==part['angle']
+    assert abs(bounds[k]-(base+data['heights'][k][3]))<.03,(k,bounds[k],data['heights'][k])
 assert data['district']==[p['id'] for p,g in houses if p.get('place')==place]
 objects=features('小物件')
 counts=Counter(p['kind'] for p,g in objects)

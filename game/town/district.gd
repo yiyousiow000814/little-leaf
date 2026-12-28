@@ -158,8 +158,8 @@ func surface(key):
 		painted.set_shader_parameter("grain",grain)
 		var finish={"Linen":11,"BeaconBrick":8,"BeaconGlass":9,"Copper":10,"RiverSilk":5,"RiverSilkDrop":6,"Stone":1,"Timber":2,"Windows":3,"signallight":3,"PorchLight":4,"lampglass":4,"LampWeakA":4,"LampWeakB":4}.get(key,0)
 		painted.set_shader_parameter("finish",finish)
-		if key=="Roofs" and district in ["maple","crane","fogport"]:painted.set_shader_parameter("finish",7)
-		if district in ["crane","maple","fogport","cherry"]:
+		if key=="Roofs" and district not in ["brine","cloud","kiln","sandpost","snow","breeze","heron","moss","windgrass","coconut","pans"]:painted.set_shader_parameter("finish",7)
+		if key in ["Walls","Stone","Timber","Linen","BeaconBrick","BeaconGlass"]:
 			painted.set_shader_parameter("street_detail",true)
 		if finish==9:sky.register_glass(painted,1.22)
 		if finish==3:sky.register_glass(painted,1.13)
@@ -204,7 +204,9 @@ func land():
 	var lots=Image.create_from_data(w*2,h*2,false,Image.FORMAT_RGB8,block(fp))
 	lots.generate_mipmaps()
 	terrain=ImageTexture.create_from_image(lots)
-	var height=Image.create_from_data(w+1,h+1,false,Image.FORMAT_RF,block(fp))
+	var samples=block(fp)
+	height_samples=samples.to_float32_array()
+	var height=Image.create_from_data(w+1,h+1,false,Image.FORMAT_RF,samples)
 	var mat=ShaderMaterial.new()
 	mat.shader=preload("res://town/ground.gdshader")
 	mat.set_shader_parameter("lots",terrain)
@@ -462,11 +464,13 @@ func frame(key):
 	if key=="Lights":
 		sky.hour=18.8
 		sky.advance(0.)
-	cam.near=2. if cam.position.y>150. else .17
+	cam.near=lerpf(.14,2.,smoothstep(58.,176.,clearance()))
 	nearby()
 
 func _process(dt):
 	super._process(dt)
+	var altitude=clearance()
+	cam.near=lerpf(.14,2.,smoothstep(58.,176.,altitude))
 	for hand in hands:hand[0].basis=Basis(hand[1],-TAU*(sky.hour+7./60.)/hand[2])
 	if woven:woven.set_shader_parameter("opening",smoothstep(.17,.94,sky.day))
 	for assembly in rotors:
@@ -477,7 +481,9 @@ func _process(dt):
 		sky.env.ambient_light_color=Color("8ca7ee").lerp(Color("e0e9ff"),sky.day)
 		sky.env.ambient_light_energy=lerpf(.265,.434,sky.day)
 		sky.env.ssao_intensity=1.34
-		sky.env.fog_density=.0028 if district=="fogport" and cam.position.y<26. and sky.day<.6 else .000051 if cam.position.y>115. else (.00032 if cam.position.y>33. else .00088)
+		var mist=lerpf(.00094,.00032,smoothstep(13.,52.,altitude))
+		if district=="fogport":mist+=.00186*(1.-smoothstep(16.,34.,altitude))*(1.-smoothstep(.36,.64,sky.day))
+		sky.env.fog_density=lerpf(mist,.000051,smoothstep(58.,150.,altitude))
 		sky.env.tonemap_exposure=lerpf(1.04,.66,sky.day)
 		sky.sun.light_energy*=.87
 		sky.env.glow_enabled=true

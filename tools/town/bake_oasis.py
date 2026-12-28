@@ -55,6 +55,7 @@ def buildings():
     import adobe,spices,oasis_wall as rampart,oasis_transit as traffic
     houses=list(geo('房子'))
     levels={k:v for k,*v in read('房子高度.json')['房子']}
+    for k,h in topo.snow_floors.items():levels[k][0]=h
     adobe.configure(houses,list(geo('小物件')))
     spices.setup(D)
     a=Archive(out,'houses')
@@ -108,7 +109,11 @@ def bake(D,steps):
     shared.M=D/'地图'
     topo.setup(D)
     oasis_water.prepare(D,topo)
+    import street_grade,adobe
     out.mkdir(exist_ok=True)
+    rows=street_grade.fit(topo,D.name,adobe)
+    if not steps or 'earth' in steps:
+        jsonfile(out/'thresholds.json',rows)
     for step in steps or ['views','earth','streets','town_traffic','houses','fixtures','yards','leaves']:
         print('building',step,flush=True)
         if step=='views':locations()

@@ -27,6 +27,26 @@ void fragment(){
    float close=1.-smoothstep(9.,38.,distance(p,CAMERA_POSITION_WORLD.xz));
    c*=1.+.078*tint+close*(.019*cos(13.74*ripple)+.076*(texture(grain,p/7.4).r-.5));
  }
+ // Cool undercuts, warm grass tips and broken strata at exposed banks.
+ // Use the surface gradient, leaving paving, water and level sand alone.
+ vec3 face_n=normalize(cross(dFdx(cliff),dFdy(cliff)));
+ float steep=1.-smoothstep(.39,.86,abs(face_n.y));
+ float green=smoothstep(.012,.14,c.g-c.b)*smoothstep(-.06,.052,c.g-c.r);
+ float patch=texture(grain,p/236.).r-.5;
+ float tips=texture(grain,p*vec2(.043,.112)).r;
+ float under=1.-smoothstep(.28,.54,tips+patch*.38);
+ c+=green*(vec3(.045,.041,-.02)*smoothstep(.57,.68,tips+patch*.42)
+      -vec3(.047,.036,.008)*under)*(.38+.62*(1.-smoothstep(20.,96.,distance(cliff,CAMERA_POSITION_WORLD))));
+ if(!canyon && steep>.002){
+   float along=dot(p,vec2(.77,.64));
+   float h=cliff.y+.42*sin(.56*along)+1.05*patch;
+   float fleck=texture(grain,vec2(along*.022,h*.079)).r;
+   float row=h*.52+.29*fleck;
+   float seam=smoothstep(.8,.995,fract(row));
+   float band=.034*floor(fleck*4.)+.032*cos(floor(row)*2.1)-.078*seam;
+   vec3 pigment=mix(vec3(.55,.48,.425),vec3(.81,.612,.42),sand?1.:.23)+band;
+   c=mix(c,pigment,steep*.77);
+ }
  if(canyon){
    vec3 n=normalize(cross(dFdx(cliff),dFdy(cliff)));
    float exposure=1.-smoothstep(.31,.76,abs(n.y));

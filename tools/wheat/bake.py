@@ -90,6 +90,31 @@ weight=np.clip((dist-grid[idx,3]-.22)/3.6,0,1)
 weight=weight**2*(3-2*weight)
 level=gaussian_filter(grid[idx,2],1.15)
 surface=surface*weight+(level-.071)*(1-weight)
+# The road is pinned at surveyed elevation. Transfer a large uphill change
+# to the house and its yard rather than letting it form a bank at the door.
+# Keep the original heights in the handoff for survey comparisons.
+survey_levels={str(k):row.copy() for k,row in levels.items()}
+frontages={}
+walks=[g for p,g in paves if p['material']!='步道红砖']
+walk_tree=sh.STRtree(walks)
+for p,g in houses:
+ if not p.get('door') or p['kind'] not in ('house','cabin'):continue
+ k=p['id']
+ if k in (2001,11059):continue  # ferry waiting room and shop have their own stairs
+ door=Point(*p['door'])
+ line=sh.shortest_line(door,walks[walk_tree.nearest(door)])
+ if line.length>6.:continue
+ pt=line.coords[-1]
+ i,j=round(pt[0]-X),round(pt[1]-Y)
+ if not (0<=i<W and 0<=j<H):continue
+ high=float(level[j,i])
+ rise=high-levels[k][0]
+ if rise<.49:continue
+ h=round(high+.21,3)
+ levels[k][0]=h
+ frontages[str(k)]=h
+ fit(g,h-.14,4.5)
+meta['frontages']=frontages
 # The foundation takes precedence right at the wall.
 for p,g in houses:
  if p['kind']!='footbridge':fit(g,levels[p['id']][0]-.142,1.37)
@@ -489,7 +514,7 @@ meta['vegetables']=plots_grown
 meta['fixtures']=dict(count)
 meta['wild']=len(wild)
 assert sum(count.values())==sum(p['kind']!='person' for p,g in objects)
-meta['heights']={str(p['id']):levels[p['id']] for p,g in houses}
+meta['heights']={str(p['id']):survey_levels[str(p['id'])] for p,g in houses}
 for key,x,y,u,v,elev,aim in [
  ('Village',7422,8774,7383,8558,199,0),('Survey',7386,8598,7386,8598,530,0),('Main',7384,8599,7415,8582,2,3.35),
  ('Shop',7397,8589,7407,8601,1.76,3.05),('Mill',7319,8479,7304,8449,2.28,12.15),
@@ -525,6 +550,7 @@ if source.is_dir():
  assert old['heights']==json.loads(json.dumps(meta['heights']))
  assert old['fixtures']==meta['fixtures'] and old['origin']==meta['origin']
  assert old['district']==meta['district']
+ assert old.get('frontages',{})==meta['frontages']
  meta=old
  meta["anchors"]={}
  meta['exterior_source']=design_hash
