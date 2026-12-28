@@ -7,18 +7,18 @@ Godot 实机截图取自各村场景的同名镜头。数字为独立外观锚�
 |地点|场景|外观|斜灯坐标|护栏段|实拍|
 |---|---|---:|---|---:|---|
 |潮见村|nori|69|20724.31, 13449.47|10|[俯视](nori-Village.jpg) · [街面](nori-Lane6.jpg) · [黄昏](nori-Shop2488Dusk.jpg)|
-|染井村|indigo|69|22196.46, 13160.48|104|[俯视](indigo-Village.jpg) · [街面](indigo-Lane5.jpg) · [黄昏](indigo-Shop12414Dusk.jpg)|
-|杉下村|cedar|67|26260.72, 12462.59|341|[俯视](cedar-Village.jpg) · [街面](cedar-Lane4.jpg) · [黄昏](cedar-Shop12916Dusk.jpg)|
-|麦笛村|barley|64|26865.2, 9338.82|179|[俯视](barley-Village.jpg) · [街面](barley-Lane2.jpg) · [黄昏](barley-Shop12865Dusk.jpg)|
-|竹里村|bamboo|64|21842.31, 14313.42|205|[俯视](bamboo-Village.jpg) · [街面](bamboo-Lane2.jpg) · [黄昏](bamboo-Shop12958Dusk.jpg) · [门阶](bamboo-Switchback.jpg)|
-|风渡村|sail|62|21275.62, 8212.73|32|[俯视](sail-Village.jpg) · [街面](sail-Lane0.jpg) · [黄昏](sail-Shop12779Dusk.jpg) · [停车塔](sail-Tower.jpg) · [停车楼](sail-Deck.jpg)|
-|东角村|plum|58|24277.09, 14266.93|334|[俯视](plum-Village.jpg) · [街面](plum-Lane9.jpg) · [黄昏](plum-Shop13023Dusk.jpg)|
-|枫脚村|persimmon|52|25782.44, 6550.85|45|[俯视](persimmon-Village.jpg) · [街面](persimmon-Lane2.jpg) · [黄昏](persimmon-Shop2370Dusk.jpg)|
-|东望港|oyster|93|16518.51, 5402.12|353|[俯视](oyster-Village.jpg) · [街面](oyster-Lane1.jpg) · [黄昏](oyster-Shop11838Dusk.jpg)|
-|极光湾|aurora|53|9853.24, 789.7|379|[俯视](aurora-Village.jpg) · [街面](aurora-Lane2.jpg) · [黄昏](aurora-Shop2010Dusk.jpg)|
+|染井村|indigo|69|22196.46, 13160.48|112|[俯视](indigo-Village.jpg) · [街面](indigo-Lane5.jpg) · [黄昏](indigo-Shop12414Dusk.jpg)|
+|杉下村|cedar|67|26260.72, 12462.59|342|[俯视](cedar-Village.jpg) · [街面](cedar-Lane4.jpg) · [黄昏](cedar-Shop12916Dusk.jpg)|
+|麦笛村|barley|64|26865.2, 9338.82|191|[俯视](barley-Village.jpg) · [街面](barley-Lane2.jpg) · [黄昏](barley-Shop12865Dusk.jpg)|
+|竹里村|bamboo|64|21842.31, 14313.42|235|[俯视](bamboo-Village.jpg) · [街面](bamboo-Lane2.jpg) · [黄昏](bamboo-Shop12958Dusk.jpg) · [门阶](bamboo-Switchback.jpg)|
+|风渡村|sail|62|21275.62, 8212.73|29|[俯视](sail-Village.jpg) · [街面](sail-Lane0.jpg) · [黄昏](sail-Shop12779Dusk.jpg) · [停车塔](sail-Tower.jpg) · [停车楼](sail-Deck.jpg)|
+|东角村|plum|58|24277.09, 14266.93|366|[俯视](plum-Village.jpg) · [街面](plum-Lane9.jpg) · [黄昏](plum-Shop13023Dusk.jpg)|
+|枫脚村|persimmon|52|25782.44, 6550.85|47|[俯视](persimmon-Village.jpg) · [街面](persimmon-Lane2.jpg) · [黄昏](persimmon-Shop2370Dusk.jpg)|
+|东望港|oyster|93|16518.51, 5402.12|364|[俯视](oyster-Village.jpg) · [街面](oyster-Lane1.jpg) · [黄昏](oyster-Shop11838Dusk.jpg)|
+|极光湾|aurora|53|9853.24, 789.7|397|[俯视](aurora-Village.jpg) · [街面](aurora-Lane2.jpg) · [黄昏](aurora-Shop2010Dusk.jpg)|
 |松林牧场|dairy|19|11995.57, 5013.96|8|[俯视](dairy-Village.jpg) · [街面](dairy-Lane3.jpg) · [黄昏](dairy-Shop2481Dusk.jpg)|
-|北角渔港|fishnet|91|5153.83, 1369.35|55|[俯视](fishnet-Village.jpg) · [街面](fishnet-Lane5.jpg) · [黄昏](fishnet-Shop11548Dusk.jpg)|
-|雪口驿|snowgate|38|6838.84, 1214.3|56|[俯视](snowgate-Village.jpg) · [街面](snowgate-Lane4.jpg) · [黄昏](snowgate-Shop12020Dusk.jpg)|
+|北角渔港|fishnet|91|5153.83, 1369.35|66|[俯视](fishnet-Village.jpg) · [街面](fishnet-Lane5.jpg) · [黄昏](fishnet-Shop11548Dusk.jpg)|
+|雪口驿|snowgate|38|6838.84, 1214.3|54|[俯视](snowgate-Village.jpg) · [街面](snowgate-Lane4.jpg) · [黄昏](snowgate-Shop12020Dusk.jpg)|
 |雾松哨|resin|30|1819.08, 2790.18|40|[俯视](resin-Village.jpg) · [街面](resin-Lane4.jpg) · [黄昏](resin-Shop2009Dusk.jpg)|
 
 ## 局部修正
