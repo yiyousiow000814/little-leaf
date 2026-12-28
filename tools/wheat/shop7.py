@@ -50,7 +50,7 @@ def grain(t):
         rod(t,(x,.229,.331),(x,.18,.475),.015,brick)
 
 
-def malt(t):
+def malt(t,germinating):
     stand(t,3.396,1.411,.763,wood)
     for i in range(3):
         for j in range(2):
@@ -62,8 +62,30 @@ def malt(t):
                     x=(a-5)*.084+.019*cos(b*5+a)
                     y=(b-2.5)*.081+.018*sin(a*3+b)
                     u.ball(x,y,.133,.035,cream if (a+b)%4==0 else reed,.559,.624,5)
-                    if (a+b)%3==0:
+                    if germinating and (a+b)%3==0:
                         rod(u,(x,y,.145),(x+.026,y+.037,.215),.009,'cdd66b',4)
+                    elif not germinating and (2*a+b)%5==1:
+                        rod(u,(x-.034,y+.02,.157),(x+.039,y-.011,.165),.005,'bb8536',4)
+    # A short wooden rake laid across the empty space between trays.
+    if not germinating:
+        q=t.sub(.541,-.12,.925,-.155)
+        rod(q,(0,.548,0),(0,-.414,0),.016,wood)
+        q.b(0,-.375,0,.322,.048,.058,oak)
+        for j in range(6):rod(q,((j-2.5)*.054,-.38,0),((j-2.5)*.054,-.417,-.058),.01,wood)
+
+
+def loose_straw(f,z,side):
+    # Chaff and a few flattened stalks where the sacks were dragged outside.
+    for j in range(29):
+        a=j*2.39996
+        x=side*(4.43+.811*cos(a)*sin(3*j))
+        y=1.153+.328*sin(a)+.071*cos(4*j)
+        t=sit(f,x,y,z,a*.077)
+        length=.15+.108*sin(a*8)
+        t.tri((-length,0,.026),(0,.016,.032),(length,0,.026),reed if j%3 else 'cb913d')
+        if j%5==0:
+            rod(t,(-length,0,.027),(length,0,.028),.007,reed,4)
+            rod(t,(length,0,.028),(length+.075,.018,.046),.016,'dbb45e',4)
 
 
 def decorate(p,g,levels,z):
@@ -75,7 +97,7 @@ def decorate(p,g,levels,z):
     elif k==2476:
         # South wall across from the drying yard. Chimney follows its own map point.
         t=f.sub(0,-p['parts'][0]['d'],0,pi)
-        for s in (-1,1):malt(sit(t,4.49*s,1.257,z,.052*s))
+        for s in (-1,1):malt(sit(t,4.49*s,1.257,z,.052*s),s>0)
     elif k==11367:
         t=sit(f,-3.556,.686,z)
         stand(t,2.243,.735,.63,green)
@@ -88,6 +110,7 @@ def decorate(p,g,levels,z):
         grain(sit(f,-1.908,.636,z))
     else:
         side=1 if k%2 else -1
+        loose_straw(f,z,side)
         for i in range(2+k%4):
             grain(sit(f,(4.733+.537*i)*side,.581+.101*cos(i),z,.34*sin(i)))
         t=sit(f,3.775*side,.391,z)
