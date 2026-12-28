@@ -27,7 +27,7 @@ def _surfaces(D,t):
     return entries,sh.STRtree([g for kind,g in entries])
 
 
-def _obstacle(t,D,entries,tree,xy,depth,floor):
+def _obstacle(t,D,entries,tree,xy,depth,floor,parcel):
     candidates=tree.query(sh.box(*xy.min(axis=0),*xy.max(axis=0)))
     top,kind=-np.inf,None
     for n in candidates:
@@ -55,6 +55,10 @@ def _obstacle(t,D,entries,tree,xy,depth,floor):
             # Walkways climb across the face of the shops. Size the step at
             # the threshold, allowing the distant sidewalk to rise away.
             h=(levels[high]-np.maximum(0.,depth[mask][high]-.4)*.46).max()
+        if D.name=='枫林城' and parcel in (18651,18652,5865,3957,3981,18746) and label in ('人行道石板','步道红砖'):
+            # At these six steep frontages the top of the far pavement was
+            # incorrectly setting the full storey height across the entrance.
+            h=(levels[high]-np.maximum(0.,depth[mask][high]-.24)*.68).max()
         if h>top:
             top,kind=float(h),label
     return top,kind
@@ -145,7 +149,7 @@ def fit(D,topo):
         landing=xy[depth<=.8]
         before=float(t.ground(*landing.T).max())
         floor=float(levels[k][0])
-        fixed,label=_obstacle(t,D,entries,tree,xy,depth,floor)
+        fixed,label=_obstacle(t,D,entries,tree,xy,depth,floor,k)
         if fixed<=floor+.055 and before<=floor+.01:
             continue
         new=floor

@@ -161,6 +161,26 @@ def _streets(bed):
             weight[(path>0)&(motor==0)] *= .04
         level += (samples-level)*weight
     level = gaussian_filter(level,1.05)
+    if _dir.parent.name=='枫林城':
+        # Six shopfronts straddle the red pedestrian apron and pavement.
+        # Continue the walk grade across the apron instead of interpolating
+        # down to the raw terrain and back up at each material boundary.
+        base=level.copy()
+        for parcel,g in _rows('房子'):
+            if parcel['id'] not in (3957,3981,5865,18651,18652,18746):continue
+            door=np.array(parcel['door'])
+            outward=door-np.array(g.centroid.coords[0])
+            outward/=np.linalg.norm(outward)
+            u,v=np.rint(door-bounds[:2]).astype(int)
+            sl=np.s_[v-8:v+9,u-8:u+9]
+            j,i=np.mgrid[sl]
+            dx,dy=i+bounds[0]-door[0],j+bounds[1]-door[1]
+            along=dx*outward[0]+dy*outward[1]
+            side=dy*outward[0]-dx*outward[1]
+            source=np.clip(2.6-along,0.,4.6)
+            shoulder=_sample(base,i+bounds[0]+source*outward[0],j+bounds[1]+source*outward[1])
+            weight=_fade(abs(side),2.2,6.5)*_fade(abs(along),1.,2.6)
+            level[sl]+=(shoulder-level[sl])*weight
     for item in _rail.get('铁路和道路交叉', []):
         if '平交' not in item['方式']:
             continue
