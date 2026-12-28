@@ -19,6 +19,7 @@
 | 16 | [云端城市](cloud/README.md) | 616 | 57 | 592 | [高处](cloud/Above.jpg) · [街上](cloud/Lane3.jpg) | [调整](cloud/changes.csv) · [清单](cloud/inventory.csv) |
 | 17 | [雪山村庄](snow/README.md) | 196 | 47 | 177 | [高处](snow/Slope.jpg) · [街上](snow/Front2.jpg) | [调整](snow/changes.csv) · [清单](snow/inventory.csv) |
 | 18 | [枫林城](maple/README.md) | 3189 | 175 | 2441 | [高处](maple/Stream.jpg) · [街上](maple/Loom.jpg) | [调整](maple/changes.csv) · [清单](maple/inventory.csv) |
+| 19 | [白鹤城](crane/README.md) | 1200 | 116 | 904 | [高处](crane/RoostDusk.jpg) · [街上](crane/Salt.jpg) | [调整](crane/changes.csv) · [清单](crane/inventory.csv) |
 | 22 | [盐湾](brine/README.md) | 69 | 29 | 63 | [高处](brine/Court.jpg) · [街上](brine/Lane3.jpg) | [调整](brine/changes.csv) · [清单](brine/inventory.csv) |
 | 23 | [石滩](shingle/README.md) | 19 | 18 | 17 | [高处](shingle/Centre.jpg) · [街上](shingle/Front0.jpg) | [调整](shingle/changes.csv) · [清单](shingle/inventory.csv) |
 | 24 | [茶坡](tea/README.md) | 53 | 21 | 41 | [高处](tea/Centre.jpg) · [街上](tea/Front3.jpg) | [调整](tea/changes.csv) · [清单](tea/inventory.csv) |
