@@ -42,7 +42,8 @@ def audit(source,folder,docs):
     assert {f['properties']['id'] for f in homes}==ids.union(rails['station_parts'])
     assert len(homes)==houses['count']
     assert not props['missing']
-    assert sum(yards['lines'].values())+sum(houses.get('lines',{}).values())==len(read('线状物'))
+    harbour=road.get('harbour',{})
+    assert sum(harbour.get('lines',{}).values())+sum(yards['lines'].values())+sum(houses.get('lines',{}).values())==len(read('线状物'))
     objs=read('小物件')
     kinds=Counter(f['properties']['kind'] for f in objs)
     observed=Counter(rails['counts'])+Counter(yards['objects'])+Counter(props['counts'])
@@ -58,6 +59,15 @@ def audit(source,folder,docs):
     if oasis:
         observed.update(road['waterworks']['objects'])
         observed.update({k:kinds[k] for k in ('palm','pottedtree')})
+    if harbour:
+        observed.update(harbour['counts'])
+        assert sum(road['supplement'].get(k,0) for k in ('zeb9','zeb5'))==len(road['registry_only'])+road['supplement'].get('refuge',0)
+        observed.subtract(road['supplement'])
+        observed.update({k:kinds[k] for k in ('palm','pottedtree','bamboo_t')})
+        assert len(rails['lamps'])+sum(v['state']!='repaired' for v in rails['wear'])==kinds['lamp']
+        assert len(flora['trees'])==flora['surveyed']+len(flora['park_pines'])+len((source/'野树.csv').read_text('utf-8-sig').splitlines())-1
+        assert len(flora['outside_trees'])==24
+        assert sum(harbour['designs'].values())==len(json.loads((source/'街上的造型.json').read_bytes())['东西'])
     print('unmapped',kinds-observed,'extra',observed-kinds)
     assert observed==kinds
     assert len(flora['trees'])==flora['planted']+flora['wild']
@@ -72,7 +82,7 @@ def audit(source,folder,docs):
             assert abs(a[0]-g.centroid.x)<.001 and abs(a[2]-g.centroid.y)<.001 and a[7]==p.get('door')
         rows.append([k,p.get('name',p['kind']),round(g.centroid.x,2),round(g.centroid.y,2),
                      a[1] if k in ids else '',p.get('door',''),'独立建筑' if k in ids else '交通设施'])
-        if not oasis and k in (13308,1926,1929):
+        if folder.name=='leaf' and k in (13308,1926,1929):
             changes.append([rows[-1][2:4],str(k)+' '+{13308:'65.9 m',1926:'64.7 m',1929:'整座棚顶'}[k],
                 {13308:'桥面 70.93 m',1926:'桥面 70.52 m',1929:'y=7100.75–7117.04 留通道'}[k],'避让铁路或东口'])
     tree=sh.STRtree([shape(f['geometry']) for f in homes])
@@ -88,7 +98,7 @@ def audit(source,folder,docs):
     for k,*coords,after in yards['clipped']:
         before=coords if oasis else coords[0]
         changes.append([before,k+' 延伸出地形边界',after,'限本次有地面的范围'])
-    for coord in () if oasis else ((8993.3,7113.1),(8988.7,7113.1),(8996.7,7112.6),(9000.2,7112.3),(9001.1,7112.3),(8999.2,7112.4)):
+    for coord in () if folder.name!='leaf' else ((8993.3,7113.1),(8988.7,7113.1),(8996.7,7112.6),(9000.2,7112.3),(9001.1,7112.3),(8999.2,7112.4)):
         changes.append([coord,'旧店前陈设','采用新设计的座椅和花桶','防止外摆重复'])
     if oasis:
         changes.extend([
@@ -109,6 +119,22 @@ def audit(source,folder,docs):
             if prop['id'] in range(110,116):
                 ctr=shape(f['geometry']).centroid
                 changes.append([[round(ctr.x,1),round(ctr.y,1)],'站棚 '+str(prop['id']),'随站台 85.85–86.66','柱脚贴站台'])
+    if harbour:
+        changes.append([[6811.3,11416.6],"坡面植树","石砌树池","树根接地"])
+        for x,y,h,variation in earth['bowls']:
+            changes.append([[x,y],'鱼池及外沿水面落差 %.2f m'%variation,'水平池水 %.2f m'%h,'原位砌池沿，阻止水面沿山坡外挂'])
+        for k,p in houses['elevations'].items():
+            changes.append([[p['x'],p['y']],k+' 原%s层 %sm'%(p['survey_floors'],p['survey_height']),'%s层 %sm'%(p['floors'],p['height']),'沿港高屋和商住分层，保留首层与门位'])
+        for q in rails['wear']:
+            changes.append([[q['x'],q['y']],'普通路灯',dict(out='熄灭',weakA='间歇减光',weakB='间歇减光',repaired='修补后点亮')[q['state']],q['why']])
+        for xy in road['registry_only']:changes.append([xy,'仅在过街登记表','补画标线','沿用登记位置'])
+        for xy in flora['park_pines']:changes.append([xy,'公园空地','补松树','沙堤公园设定'])
+        for x,y,z,*_ in flora['outside_trees']:changes.append([[x,y],'在地形外','补边至调查高度 '+str(z),'野树根部接地'])
+        for _,xy,w,u in yards['trimmed']:changes.append([xy,'树篱宽 '+str(w),str(u),'给巷道留空间'])
+        for k in road['stair_wall_contacts']:changes.append([houses['anchors'][str(k)][:3:2],k,'台阶按墙角裁切','避让建筑'])
+        for xy in [[6128.5,10676.2],[6146.6,10736.5]]:changes.append([xy,'道岔两表高差','沿共轨段顺接','同一轨顶'])
+        for xy in [[6718,11263],[6722,11270]]:changes.append([xy,'公园空地','翻扣旧船','沙堤公园设定'])
+        changes.append([[6241.9,10795.5],'球网深 1.57m','1.16m','让出步道'])
     csvfile('buildings',rows)
     csvfile('changes',changes)
     csvfile('landmarks',[['名称','坐标']]+[[f['properties']['name'],f['geometry']['coordinates']] for f in read('地标和店铺')])

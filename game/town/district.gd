@@ -7,10 +7,53 @@ var last=Vector3.INF
 var waterwheel:MeshInstance3D
 var bearing:Vector3
 var subset=false
+var weak_lamps=[]
+var clock_time=0.
+
+func dim_lamps():
+	for row in weak_lamps:
+		# Two different slow interruptions. Glass and pool share one envelope.
+		var cycle=fposmod(clock_time+row.offset,row.period)
+		var strength=.62-.604*smoothstep(.1,.65,cycle)*(1.-smoothstep(.86,1.64,cycle))
+		var power=strength*smoothstep(.12,.62,clampf(1.-sky.day+.18*sky.dusk+.19*sky.rain,0.,1.))
+		row.light.light_energy=power*4.1
+		row.light.visible=power>.01
+		if mats.has(row.mat):mats[row.mat].set_shader_parameter("glow",2.5*power)
+
+func reflections():
+	if not mats.has("Tide"):return
+	var positions=PackedVector3Array()
+	var close=lamps.filter(func(p):return p.y<10. and p.distance_squared_to(cam.position)<260100.)
+	close.sort_custom(func(a,b):return a.distance_squared_to(cam.position)<b.distance_squared_to(cam.position))
+	for i in mini(16,close.size()):positions.append(close[i])
+	mats.Tide.set_shader_parameter("count",positions.size())
+	positions.resize(16)
+	mats.Tide.set_shader_parameter("lamps",positions)
+
 
 func surface(key):
 	if mats.has(key):return mats[key]
-	var modes={"Asphalt":0,"Paving":1,"Herringbone":2,"Sidewalk":3,"Path":4}
+	var modes={"Asphalt":0,"Paving":1,"Herringbone":2,"Sidewalk":3,"Path":4,"ShellStone":5,"Pebble":6,"PebbleWide":7,"TideStone":8,"Shipboard":9}
+	if key=="Tide" or (key=="Water" and district=="coast"):
+		var sea=ShaderMaterial.new()
+		sea.shader=preload("res://town/tide.gdshader")
+		sea.set_shader_parameter("grain",grain)
+		sea.set_shader_parameter("inland",key=="Water")
+		sea.set_shader_parameter("elevation",elevation)
+		sea.set_shader_parameter("extent",Vector4(info.origin[0],info.origin[1],info.size[0],info.size[1]))
+		sky.receivers.append(sea)
+		mats[key]=sea
+		return sea
+	if district=="coast" and key not in ["Glass","Water","Leaves","Vegetation","Shrubs","Steam"] and not modes.has(key):
+		var painted=ShaderMaterial.new()
+		painted.shader=preload("res://town/painted.gdshader")
+		painted.set_shader_parameter("grain",grain)
+		var finish={"Stone":1,"Timber":2,"Windows":3,"signallight":3,"PorchLight":4,"lampglass":4,"LampWeakA":4,"LampWeakB":4}.get(key,0)
+		painted.set_shader_parameter("finish",finish)
+		if finish==3:sky.register_glass(painted,1.13)
+		if finish==4 and not key.begins_with("LampWeak"):sky.register_glass(painted,2.35)
+		mats[key]=painted
+		return painted
 	if district=="oasis" and key=="Water":
 		var pond=ShaderMaterial.new()
 		pond.shader=preload("res://town/water.gdshader")
@@ -98,11 +141,12 @@ func unpack_stream(key,meta):
 				waterwheel.position=hub
 				continue
 			var o=attach(owner,part,v,n,c if c.size() else null,idx if idx.size() else null)
-			if part in ["Asphalt","Sidewalk","Path","Paving","Marking","Herringbone","Drain"]:
+			if part in ["Asphalt","Sidewalk","Path","Paving","Marking","Herringbone","Drain","Tide","ShellStone","Pebble","PebbleWide","TideStone","Shipboard"]:
 				o.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		assert(fp.get_position()==fp.get_length())
 
 func grove(trees):
+	var seaside=load("res://town/coast_grove.gd").new() if district=="coast" else null
 	var fruit=load("res://town/oasis_fruit.gd").new() if district=="oasis" else null
 	var cells={}
 	for row in trees:
@@ -115,7 +159,7 @@ func grove(trees):
 	for group in cells.values():
 		var k={"redmaple":"orange_t","fruit":"fr_apple","old":"round","young":"round","linden":"round"}.get(group[0],group[0])
 		for lod in 2:
-			var model=fruit.model(crops,k,group[1],lod==1) if k in ["date","pomegranate"] else crops._tree_mesh(k,group[1],lod==1)
+			var model=seaside.model(crops,group[0],group[1],lod==1) if seaside else fruit.model(crops,k,group[1],lod==1) if k in ["date","pomegranate"] else crops._tree_mesh(k,group[1],lod==1)
 			var batch=MultiMesh.new()
 			batch.transform_format=MultiMesh.TRANSFORM_3D
 			batch.mesh=model
@@ -136,6 +180,7 @@ func grove(trees):
 func nearby():
 	if cam.position.distance_squared_to(last)<9.:return
 	last=cam.position
+	reflections()
 	var closest=[]
 	for a in lamps:
 		if a.distance_squared_to(last)<2601.:closest.append(a)
@@ -188,6 +233,15 @@ func _ready():
 			grove(metadata.trees)
 			crops.weather(Vector2(.85,.53),0.)
 		if key=="town_traffic":
+			for item in metadata.get("wear",[]):
+				if item.state not in ["weakA","weakB"]:continue
+				var light=OmniLight3D.new()
+				light.light_color=Color("ffbf7c")
+				light.omni_range=8.2
+				light.position=Vector3(item.x,item.h,item.y)
+				add_child(light)
+				var a=item.state=="weakA"
+				weak_lamps.append({"light":light,"mat":"LampWeakA" if a else "LampWeakB","period":12.6 if a else 17.1,"offset":0. if a else 6.7})
 			for item in metadata.lamps:lamps.append(Vector3(item[0],item[2],item[1]))
 			for i in 16:
 				var lamp=OmniLight3D.new()
@@ -212,6 +266,11 @@ func frame(key):
 	if district=="oasis" and key not in ["Night","StreetNight"]:
 		sky.hour=16.56 if key not in ["Dusk","Shade"] else 17.43
 		sky.advance(0.)
+	if district=="coast":
+		if key in ["Weak","WeakLow"]:clock_time=.76 if key=="WeakLow" else 2.9
+		sky.hour=20.1 if key in ["Night","Weak","WeakLow","StreetNight","SeaLights"] else (9.65 if key in ["Ice","Tiles","Market","Pier","Tower","Beach","Mended"] else 14.45)
+		sky.advance(0.)
+		dim_lamps()
 	if key=="Lights":
 		sky.hour=18.8
 		sky.advance(0.)
@@ -220,5 +279,16 @@ func frame(key):
 
 func _process(dt):
 	super._process(dt)
+	if district=="coast":
+		if not preview or OS.get_cmdline_user_args().has('--tour'):clock_time+=dt
+		dim_lamps()
+		sky.env.ambient_light_color=Color("8ca7ee").lerp(Color("e0e9ff"),sky.day)
+		sky.env.ambient_light_energy=lerpf(.265,.434,sky.day)
+		sky.env.ssao_intensity=1.34
+		sky.env.fog_density=.000051 if cam.position.y>115. else (.00032 if cam.position.y>33. else .00088)
+		sky.env.tonemap_exposure=lerpf(1.04,.66,sky.day)
+		sky.sun.light_energy*=.87
+		sky.env.glow_enabled=true
+		sky.env.glow_intensity=.31
 	if waterwheel:waterwheel.rotate(bearing,dt*.22)
 	if not preview:nearby()

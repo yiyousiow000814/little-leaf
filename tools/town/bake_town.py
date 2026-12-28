@@ -17,7 +17,7 @@ def geo(name):
     for f in read(name+'.geojson')['features']:
         yield f['properties'],shape(f['geometry'])
 
-def terrain(path,arid=False):
+def terrain(path,arid=False,coast=False):
     import streets
     x,y,x1,y1=topo.bounds
     w,h=x1-x,y1-y
@@ -39,6 +39,12 @@ def terrain(path,arid=False):
         for b in sh.get_parts(poly):
             if b.geom_type=='Polygon':
                 paint.polygon([((u-x)*2,(v-y)*2) for u,v in b.exterior.coords],fill='#'+col)
+    if coast:
+        cols.update(sandlot='edd5aa',tact='dfab65',beach='f1d9ad',sandcourt='edcda4')
+        for patch in sh.get_parts(topo.beach):
+            fill(patch,'f4dbac')
+            for ring in patch.interiors:
+                fill(sh.Polygon(ring),'a7ba72')
     a=Archive(path,'earth')
     features=list(geo('地块'))
     for p,g in features:
@@ -47,7 +53,8 @@ def terrain(path,arid=False):
     mask=sh.STRtree([b for p,b in topo.paves])
     for p,g in features:
         k=p['kind']
-        if (k in ('tact','sandp') and arid) or k in ('deck','pier','walk','pkwalk','slab','track','asphalt','plaza','testtrack','parking') or k.startswith('dv'):
+        if coast and k=='pier':continue
+        if (k in ('tact','sandp') and (arid or coast)) or k in ('deck','pier','walk','pkwalk','slab','track','asphalt','plaza','testtrack','parking') or k.startswith('dv'):
             if not g.is_valid:g=g.buffer(0)
             for ix in mask.query(g):
                 surface=topo.paves[ix][1]
@@ -69,11 +76,22 @@ def terrain(path,arid=False):
         dem=topo.ground(xx,yy).astype('<f4')
         block(f,dem)
     if not topo.wet.is_empty:
-        v=streets._triangles(topo.wet.buffer(1.7),1.25 if arid else 2.65)
+        v=streets._triangles(topo.wet.buffer(2. if coast else 1.7),1.25 if arid else 2.65)
         if len(v):
             pos=streets._xyz(v,topo.water)
             streets._geometry('Water',pos,'479ca8' if arid else '68b5b9')
             a.drain()
+    if coast:
+        from coast_boundary import extend
+        extend(M,topo)
+        from coast_boundary import fishponds
+        meta["bowls"]=fishponds(topo)
+        # Offshore apron, with no triangles beneath the rest of the town.
+        sea=topo.sea.buffer(1.65).union(sh.box(x-3500,y-3500,x1+3500,y1+3500).difference(sh.box(x,y,x1,y1)))
+        for b in sh.get_parts(sea):
+            for t in sh.get_parts(sh.constrained_delaunay_triangles(b)):
+                mesh.Frame(key='Tide').tri(*[(u,v,0.) for u,v in list(t.exterior.coords)[:3]],'489fb5')
+        a.drain()
     meta['plots']=dict(Counter(p['kind'] for p,g in features))
     meta['survey']={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(M.iterdir()) if f.is_file() and f.suffix in ('.geojson','.json','.png','.csv')}
     a.close(meta)
