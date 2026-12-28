@@ -35,6 +35,8 @@ TROPIC='热带岛屿'
 _TRADE={117,118,119,2075,3633,9753,9788}
 
 
+PALETTES.update({'樱花小镇':('a87a58',),'灯河港':('784431',)})
+
 def configure(D,topo,houses,objects):
     global district,surfaces
     d=Path(D)
@@ -51,7 +53,7 @@ def configure(D,topo,houses,objects):
     if district=='云端城市':
         things=json.loads((d/'街上的造型.json').read_text('utf-8-sig'))['东西']
         fog_nets.extend(t for t in things if t.get('名字')=='雾网')
-    if topo is not None and district in ('旧城区','森林小镇','雪山村庄','青榄村','海门村','鹭湾村','风草村','白鹤城'):
+    if topo is not None and district in ('旧城区','森林小镇','雪山村庄','青榄村','海门村','鹭湾村','风草村','白鹤城','樱花小镇','灯河港'):
         import reg_track
         for p,g in houses:
             if p['kind']=='canopy':
@@ -64,6 +66,10 @@ def configure(D,topo,houses,objects):
     if road.exists():
         source=json.loads(road.read_text('utf-8-sig'))
         surfaces=sh.STRtree([sh.geometry.shape(t['geometry'])for t in source['features']])
+    if district in ('樱花小镇','灯河港'):
+        import _reg_traders
+        _reg_traders.configure(d.parent,topo,houses,objects)
+        __import__('_reg_cherry' if district=='樱花小镇' else '_reg_fog').configure(d,topo,houses,objects)
     if district=='白鹤城':
         import _reg_crane
         _reg_crane.configure(d,topo,houses,objects)
@@ -73,6 +79,9 @@ def configure(D,topo,houses,objects):
 
 
 def is_shop(p):
+    if district in ('樱花小镇','灯河港'):
+        import _reg_traders
+        return _reg_traders.is_shop(p)
     if district=='枫林城':return p.get('use') in MAPLE_TRADE or p['id'] in (2348,16582,19730)
     if district=='白鹤城':return p.get('use') in CRANE_TRADE or p['id']==2359
     if district==TROPIC:return p['id'] in _TRADE
@@ -100,7 +109,7 @@ def frontage(p,g,levels):
         k=p['id']
         palette=PALETTES.get(district,('587574','835338','bc7832'))
         w=1.38 if is_shop(p) else 2.32 if p['kind'] in ('hospital','station','school','chapel') else 3.04 if p['kind']=='ware' else 1.093
-        if district in ('枫林城','白鹤城'):w=p.get('design',{}).get('门宽',w)
+        if district in ('枫林城','白鹤城','樱花小镇','灯河港'):w=p.get('design',{}).get('门宽',w)
         update_front(i,p,g,w,palette[(k*37+k//7)%len(palette)],False)
         if district not in PALETTES:
             import _reg_villages
@@ -151,6 +160,8 @@ def build(p,g,levels,z):
                         survey_height=total,height=round(total+2.7,3))
         levels={k:[base,2,h+2.7,total+2.7,base+total+2.7]}
     info=frontage(p,g,levels)
+    if district in ('樱花小镇','灯河港'):
+        return __import__('_reg_cherry' if district=='樱花小镇' else '_reg_fog').build(p,g,levels,z,info)
     if district=='枫林城':
         import _reg_maple
         return _reg_maple.build(p,g,levels,z,info)

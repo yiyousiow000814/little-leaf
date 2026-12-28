@@ -21,5 +21,7 @@
     "moss": ["Court", "Front2", "Centre", "Lane1", "Spot3", "Spot4", "Front4", "Night"],
     "coconut": ["Centre", "Lane2", "Village", "Spot5", "Front0", "Front1", "Front3", "Front4", "Night"],
     "maple": ["Stream", "Loom", "Roofline", "HillDusk", "Fabric", "Weir", "Racks", "West", "Row", "Worn", "Shuttle", "TempleStreet", "Arc", "Booth", "Arcade", "Lane", "LanternNight", "Pool", "PoolNight", "Fire", "Palace", "PalaceNight", "Bell", "BellDusk", "Garden", "SkyNight"],
-    "crane": ["RoostDusk", "Salt", "Castle", "Harbour", "Birds", "Bridge", "River", "Gate", "SaltDusk", "Porch", "SupperNight", "GardenGate", "Cake", "Lookout", "CastleNight"]
+    "crane": ["RoostDusk", "Salt", "Castle", "Harbour", "Birds", "Bridge", "River", "Gate", "SaltDusk", "Porch", "SupperNight", "GardenGate", "Cake", "Lookout", "CastleNight"],
+    "cherry": ["Copper", "Walk", "Tree", "Bloom", "Petals", "TeaNight", "BathDusk", "Bath", "Umbrella", "Street", "Washi", "CourtNight", "Hills", "Temple", "Nest", "Station", "Steps", "Rise", "Canopy", "Spring", "Terrace", "Florist", "Snack", "Village", "Centre", "Court", "Bend"],
+    "fogport": ["ClockDusk", "Glass", "Clock", "Time", "Wharf", "Warehouse", "View", "AmberNight", "LaneNight", "Slope", "HillNight", "Dock", "DockTop", "Ship", "Station", "Yard", "Pier", "BeamNight", "BankNight", "RiverDusk", "FerryDusk", "PierNight", "Village", "Centre", "Court", "Port"]
 }

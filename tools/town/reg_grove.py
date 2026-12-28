@@ -18,7 +18,7 @@ KINDS = set("palm pine pottedtree bamboo_t orange_t round banana raintree redmap
 WILD = {'椰子树':'palm', '阔叶树':'round', '橙黄秋叶树':'orange_t', '白桦':'birch',
         '针叶树':'pine', '疏林的树（黄绿）':'lime', '精灵森林的大树':'ancient'}
 WILD.update({'红枫树':'redmaple','橙红枫树':'orange_t','银杏（黄）':'ginkgo','樱花树':'sakura','竹丛':'bamboo_t'})
-STREET = {'枫树，红、橙、黄都有，往水面歪一点':('redmaple','river_maple'), '面包树':('round','breadfruit'), '芒果树':('round','mango'), '椰子树':('palm','palm'),
+STREET = {'樱花':('sakura','sakura'), '枫树，红、橙、黄都有，往水面歪一点':('redmaple','river_maple'), '面包树':('round','breadfruit'), '芒果树':('round','mango'), '椰子树':('palm','palm'),
           '阔叶树':('round','canopy'), '矮而平的树，叶子疏':('acacia','acacia')}
 SIZES = {'palm':(9.4,3.14), 'mango':(7.9,4.04), 'breadfruit':(8.16,4.04),
          'round':(7.65,3.04), 'orange_t':(6.94,2.91), 'bamboo_t':(5.37,1.44),
@@ -39,7 +39,7 @@ def _seed(x,y):
 
 def _species(place,k,x,y,s,rng,wild=False):
     """Apply each district's planting notes without changing the root location."""
-    if place in ('枫林城','白鹤城'):
+    if place in ('枫林城','白鹤城','樱花小镇','灯河港'):
         k={'maple':'redmaple','bamboo':'bamboo_t','jpine':'windpine'}.get(k,k)
     h,r=SIZES[k] if k!='windpine' else SIZES['jpine']
     if wild:
@@ -316,6 +316,8 @@ def build(D,topo):
     folder=D/'地图'
     ground=surface(D,topo) if hasattr(topo,'wet') else topo.z
     path=folder/'街上的造型.json'
+    if D.name=='樱花小镇':
+        path=folder/'加种的樱花.json'
     street=json.loads(path.read_bytes()) if path.exists() else {}
     # Coordinates in the object layer are rounded to decimetres. Preserve
     # the exact surveyed streets and match each object once, species first.
@@ -324,6 +326,7 @@ def build(D,topo):
         kind,species=STREET.get(t['树种'],('pine','fir'))
         p=(t['x'],t['y'])
         markers[p]=(kind,species,t['大小'])
+    street_sakura=[]
     river=[]
     if D.name=='枫林城':
         shore=sh.STRtree([poly.boundary for poly in sh.get_parts(topo.wet) if poly.geom_type=='Polygon'])
@@ -341,7 +344,7 @@ def build(D,topo):
         s=p['scale']
         if k=='pottedtree':
             z=float(ground(x,y))
-            if D.name in ('枫林城','白鹤城'):
+            if D.name in ('枫林城','白鹤城','樱花小镇','灯河港'):
                 from _reg_garden_cities import courtyard_pot
                 courtyard_pot(Frame(x,y,z,p['angle'],'Timber'),s,_seed(x,y))
             elif D.name in ('红岩村','盐湾','风沙驿'):
@@ -378,7 +381,16 @@ def build(D,topo):
             _old_olive(Frame(x,y,z,.88,'Timber'),topo)
             landmarks.append([x,y,z,'old_olive'])
             continue
-        rows.append([x,y,z,*_species(D.name,k,x,y,s,_seed(x,y))])
+        row=[x,y,z,*_species(D.name,k,x,y,s,_seed(x,y))]
+        if D.name=='樱花小镇' and k=='sakura':
+            if near:
+                street_sakura.append(row)
+            elif (x,y)==(21468.,12341.):
+                # Broad elder at the east of the temple forecourt.
+                row[4:]=[8.49,4.51]
+            elif (x,y) in ((21428.,12338.),(21470.,12296.),(21430.,12290.)):
+                row[4:]=[7.86,3.88]
+        rows.append(row)
     if markers:
         raise ValueError(('Unmatched street trees',markers))
     surveyed=len(rows)
@@ -409,7 +421,7 @@ def build(D,topo):
     wild=len(rows)-surveyed-int(D.name=='旧城区')
     orchards=Counter()
     _orchards(folder,rows,topo,orchards)
-    return dict(trees=rows,river_maples=river,lamps=lamps,landmarks=landmarks,planted=len(rows)-wild+len(landmarks),
+    return dict(trees=rows,street_sakura=street_sakura,river_maples=river,lamps=lamps,landmarks=landmarks,planted=len(rows)-wild+len(landmarks),
                 wild_markers=wild+len(overlap),merged_wild=overlap,
                 surveyed=surveyed,wild=wild,pots=pots,street_trees=dict(street_counts),
                 orchards=dict(orchards),outside_trees=outside,

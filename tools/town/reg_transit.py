@@ -19,7 +19,7 @@ from town_traffic import features, panel, slab, IRON, WOOD, STONE, STRAW, GLASS,
 
 KINDS = set(town.KINDS) | reg_alpine.KINDS | set("""
     gaslamp glowlamp bs_sea bs_trop bs_des bs_snow bs_wood bs_old bs_kyo bs_neo
-    fw_b fw_o subway sp_60
+    fw_b fw_o fw_c fw_l tramcar bs_sak bs_gas bs_tram subway sp_60
     cport_g tilecan snowcan woodcan clothcan coach_b coach_g
     noentry oneway ticketm gates booth fbstair fblift queue railcar groomer
     bike bik2 bik3 guardbike bikerack bikeshed
@@ -29,7 +29,7 @@ WEAR = {
     '雪山村庄':('lean','snow'), '盐湾':('weakB','salt'), '茶坡':('out','vine'),
     '西湾村':('lean','guy'), '鹭湾村':('weakB','warmup'), '南灯村':('weakA','oil'),
     '风草村':('weakA','wind'), '风沙驿':('weakB','sand'), '苔径口':('out','branch'),
-    '椰影岛':('out','bent')
+    '椰影岛':('out','bent'),'樱花小镇':('out','nest'),'灯河港':('out','glass')
 }
 CAP = {'热带岛屿':'8c826d','旧城区':'46635a','云端城市':'858dab','森林小镇':'596143',
        '红岩村':'ac5530','雪山村庄':'883f33','南灯村':'824530'}
@@ -37,6 +37,11 @@ TROPIC = ('热带岛屿','椰影岛')
 
 
 def defects(D):
+    # Described in the town briefs, absent from the common damage register.
+    if D.name=='樱花小镇':
+        return {(21385.2,12739.1):{'样子和原因':'花见大道，灯罩内有鸟窝，暂时不点灯'}}
+    if D.name=='灯河港':
+        return {(23750.7,13117.8):{'样子和原因':'灯河岸边，等点灯人带新玻璃罩'}}
     records = json.loads((D.parent/'共用'/'坏掉的东西.json').read_bytes())['东西']
     return {(r['x'],r['y']):r for r in records if r['地方']==D.name and r['地图上的种类']=='lamp'}
 
@@ -63,7 +68,9 @@ def lantern(f,k,region,record,rng,stats):
     wood = region in TROPIC+('森林小镇','茶坡','苔径口','雪山村庄','枫林城')
     tone = rng.choice(('725134','886142','76543d')) if wood else rng.choice(('324647','3f5658','37464c'))
     cap = CAP.get(region,tone)
-    if region=='白鹤城':
+    if region=='樱花小镇':
+        cap,tone,wood='7aa59b','a87a58',True
+    elif region=='白鹤城':
         cap,tone = '4f5c80','39405a'
     elif region=='枫林城':
         cap,tone = '66789a','6b4636'
@@ -91,7 +98,23 @@ def lantern(f,k,region,record,rng,stats):
     if mode in ('oil','warmup'):
         c = 'ffad60'
     n = 4 if k=='gaslamp' or region in ('旧城区','白鹤城') else 8
-    if k=='glowlamp':
+    if mode in ('nest','glass'):
+        f.rod((0,0,h-.158),(0,0,h-.088),.13,'775837',.084,n=7)
+        if mode=='nest':
+            for i in range(17):
+                a=i*.74
+                r=.119+.0038*i
+                def twig(b,z):
+                    return r*cos(b),r*sin(b),h+z
+                f.rod(twig(a,-.097+i*.006),twig(a+2.18,-.064+i*.006),.019,
+                      ('966338','70412d','d3a358')[i%3],n=5)
+            for a in (0,2.1,4.2):
+                x,y=.063*cos(a),.063*sin(a)
+                for i,(u,v) in enumerate(((.019,.048),(.048,.043),(.043,.016))):
+                    f.rod((x,y,h-.022+.04*i),(x,y,h+.018+.04*i),u,'bed9cf',v,n=7)
+        else:
+            shell.rod((0,0,h-.09),(0,0,h+.011),.032,'524a42',n=6)
+    elif k=='glowlamp':
         shell.ball(0,0,h,.252,c,rz=1.27,n=10)
     else:
         shell.rod((0,0,h-.181),(0,0,h+.231),.168,c,.243,n=n)
@@ -104,7 +127,7 @@ def lantern(f,k,region,record,rng,stats):
     f.rod((0,0,h+.475),(0,0,h+.556),.047,'af8654',.027,n=6)
     if region=='雪山村庄':
         f.rod((0,0,h+.285),(0,0,h+.563),.372,'f5f7fa',.09,n=10)
-    if mode and mode!='bent':
+    if mode and mode not in ('bent','nest','glass'):
         damage(f,mode,h,shell)
     x,y,z = f.at(0,0,h+.025)
     if record:
@@ -152,6 +175,30 @@ def cycles(f,k,z,rng):
 
 
 def shelter(f,k,z,rng):
+    if k=='bs_sak':
+        from _reg_bridge_spring import copper
+        copper(f,4.59,1.195,2.564,.648)
+        for i in SIGNS:
+            for j in SIGNS:
+                low=z(*f.at(1.928*i,.769*j)[:2])-f.h-.238
+                f.b(1.928*i,.769*j,(2.99+low)/2,.135,.139,2.99-low,'b08460',True)
+            f.b(0,i*.769,2.923,4.37,.136,.18,'a87a58')
+            f.b(i*1.286,-.523,.15,.16,.421,.678,STONE,True)
+            f.b(i*.91,-.523,.528,1.779,.449,.086,'b4544b')
+        f.b(0,-.523,.427,3.77,.491,.127,'ac7047')
+        return town.shelter(f.sub(1.93,.769),True,'789e98')
+    if k in ('bs_gas','bs_tram'):
+        w,d=(2.56,.786) if k=='bs_tram' else (2.17,.992)
+        for side in SIGNS:
+            x=w*side*.87
+            low=z(*f.at(x,-.6*d)[:2])-f.h-.276
+            f.rod((x,-.6*d,low),(x,-.6*d,2.796),.087,'435052',n=6,solid=True)
+            f.rod((x,-.6*d,1.976),(x,d*.834,2.647),.057,IRON,n=5)
+            f.b(0,side*d,2.585,2*w,.102,.13,'414e50')
+            f.q((-w,d*side,2.621),(w,d*side,2.621),(w,0,3.102),(-w,0,3.102),'5f7f8c')
+            f.b(x*.611,-d*.413,.162,.172,.391,.617,STONE,True)
+        f.b(0,-d*.413,.475,w*1.482,.393,.109,STONE)
+        return town.shelter(f.sub(w*.87,d*.702),True,'80584c' if k=='bs_tram' else '385f62')
     if k=='bs_neo':
         return town.shelter(f,False,'49697d')
     if k=='bs_sea':
@@ -321,7 +368,10 @@ def build(D,topo):
         stats['platforms'] = len(platforms)
     roads = [g for p,g in features(D,'道路') if p['kind'] not in ('path','trail','track','steps')]
     index = sh.STRtree(roads)
-    if D.name in ('枫林城','白鹤城'):
+    if D.name=='灯河港':
+        from _reg_bridge_spring import tram
+        stats['tram_m']=tram(D,topo)
+    if D.name in ('枫林城','白鹤城','灯河港','樱花小镇'):
         import _reg_bridge_cities as city
         signals = json.loads((D/'地图/停车和过马路.json').read_bytes())['红绿灯']
         if D.name=='枫林城':
@@ -333,11 +383,27 @@ def build(D,topo):
             continue
         x,y = g.coords[0]
         h = reg_track.DATUM[D.name] if any(d.covers(g) for d in platforms) else z(x,y)
+        # Two survey points sit just beyond the boarding platform boundary.
+        # Support each fixture on a cantilever instead of down on the ballast.
+        if D.name in ('灯河港','樱花小镇') and k in ('lamp','ticketm') and any(
+                0.<d.distance(g)<.69 for d in platforms):
+            h=reg_track.DATUM[D.name]
+            ledge=Frame(x,y,h,0,'station')
+            if k=='lamp':
+                ledge.b(0,.173,-.112,.596,.662,.216,'b6ab97')
+            else:
+                ledge.b(-.173,0,-.134,1.227,1.379,.263,'b6ab97',True)
         f = Frame(x,y,h,p.get('angle',0.),'traffic')
         s = p.get('scale',1.)
         counts[k]+=1
         if k in ('lamp','gaslamp','glowlamp'):
             lantern(f,k,D.name,broken.get((x,y)),rng,stats)
+        elif k=='tramcar':
+            from _reg_bridge_spring import tramcar
+            tramcar(f)
+        elif k in ('fw_c','fw_l'):
+            from _reg_bridge_spring import goods
+            goods(f,k,routes)
         elif k in ('fw_o','fw_b'):
             city.freight(f,k,routes)
         elif k in ('subway','stairs'):
@@ -349,7 +415,10 @@ def build(D,topo):
             q = Frame(x,y,h,a+pi/2 if k=='signal' else a,'traffic')
             town.signal(q,k=='walksig',(abs(cos(a))>.707)==(k=='signal'))
         elif k in town.CARS:
-            town.car(f,k,s,z,rng)
+            # Two outer rows of parking share the raised freight apron.
+            apron=D.name=='灯河港' and ((24243<x<24270 and 12830<y<12844) or
+                                      (24307<x<24328 and 12813<y<12818))
+            town.car(f,k,s,(lambda a,b:7.75) if apron else z,rng)
         elif k in town.HEAVY or k in ('coach_b','coach_g'):
             town.heavy(f,k if k in town.HEAVY else 'bus',z)
         elif k in ('forklift','digger'):

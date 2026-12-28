@@ -10,6 +10,8 @@ uniform vec3 sun_dir;
 uniform int count;
 uniform bool inland;
 uniform vec3 lamps[16];
+uniform vec3 hues[16];
+uniform bool beacon_trails = false;
 varying vec3 place;
 void vertex(){
  place=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -47,14 +49,21 @@ void fragment(){
  float streak=smoothstep(.618,.777,ridge)*(.24+.45*rollers)*(1.-.66*fresh);
  float ds=distance(place,CAMERA_POSITION_WORLD);
  vec3 light=vec3(1.,.733,.391);
+ vec3 reflected=vec3(0.);
  vec2 axis=normalize(eye.xz+vec2(.0001));
  for(int i=0;i<count;i++){
+    if(beacon_trails)light=hues[i];
     vec2 delta=p-lamps[i].xz;
     float trail=dot(delta,axis);
     float lateral=abs(dot(delta,vec2(-axis.y,axis.x))+(.5-lilt)*.97);
     float w=.29+max(trail,0.)*.055;
+    if(beacon_trails)w+=.67+.74*sparkle;
     float fall=(1.-smoothstep(0.,w+.31,lateral))*(1.-smoothstep(0.,29.,trail))*smoothstep(-1.8,.5,trail);
-    sea+=light*(1.-daylight)*fall*(.104+smoothstep(.389,.69,ridge)*1.18);
+    float fleck=.104+smoothstep(.389,.69,ridge)*1.18;
+    if(beacon_trails){
+       fall*=1.-smoothstep(4.,19.,length(delta));
+       reflected+=pow(light,vec3(1.7))*(1.-daylight)*fall*fleck*.44;
+    }else sea+=light*(1.-daylight)*fall*fleck;
  }
  float glint=pow(max(0.,dot(reflect(-eye,vec3(0.,1.,0.)),sun_dir)),11.);
  sea+=vec3(1.,.83,.51)*glint*smoothstep(.47,.77,ridge)*daylight;
@@ -62,5 +71,5 @@ void fragment(){
  sea=mix(sea,vec3(.21,.39,.50)*(.33+.67*daylight),rain*.49);
  ALPHA=mix(.35,1.,smoothstep(.02,4.1,depth)+.0);
  ALPHA=mix(ALPHA,1.,clamp(horizon+foam+streak,0.,1.));
- ALBEDO=pow(max(sea,vec3(.003)),vec3(1.98));
+ ALBEDO=pow(max(sea,vec3(.003)),vec3(1.98))+reflected;
 }

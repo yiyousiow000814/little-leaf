@@ -65,6 +65,9 @@ def configure(D,topo,houses,objects):
 
 
 def build(p,g,levels,z):
+    if district in ('樱花小镇','灯河港'):
+        import _reg_traders
+        return _reg_traders.build(p,g,levels,z,reg_homes)
     if district in ('枫林城','白鹤城'):
         import _reg_shops
         return _reg_shops.build(p,g,levels,z,reg_homes)
@@ -141,6 +144,9 @@ def _cloth_school(f,scale,z):
 
 
 def street(D,topo):
+    if district in ('樱花小镇','灯河港'):
+        import _reg_traders
+        return _reg_traders.street(D,topo)
     stats=Counter()
     if district=='热带岛屿':
         import _reg_banquet

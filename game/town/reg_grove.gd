@@ -15,7 +15,7 @@ const REGIONAL := {
 	"canopy":["21463d","345d38","58843f","80a94b","afc958"],
 	"ancient":["1c4039","2a5941","45794e","709851","a9c66f"],
 	"lime":["364f38","516f38","819b4d","a5bc55","c5d66d"],
-	"sakura":["894e60","c17579","e9a09f","f5c3bd","ffe6d1"],
+	"sakura":["b4769b","e79db7","ffbccd","ffcfdb","ffe1e8"],
 	"ginkgo":["775730","ae7d23","d49c21","efbe37","ffdd6a"],
 	"windpine":["274346","3b6154","528164","83a773","b3ca88"],
 	"cloudtree":["526777","788f95","aec0bd","e2e4ce","fff6db"],
@@ -24,6 +24,7 @@ const REGIONAL := {
 	"snowbirch":["4a5464","626f81","8fa4bc","aac5d7","e8f4f8"],
 	"sapling":["25554a","346843","548e4e","88b459","a8cf75"],
 }
+var month := 4
 var _orchard := preload("res://town/oasis_fruit.gd").new()
 
 
@@ -33,9 +34,12 @@ func model(crops, kind: String, variant: int, far: bool) -> ArrayMesh:
 	if not REGIONAL.has(kind):
 		return super.model(crops,kind,variant,far)
 	var key := "%s.%s.%s"%[kind,variant,far]
+	if kind=="sakura" and month!=4:
+		key += ".leaf"
 	if not _cache.has(key):
 		_palette.clear()
-		for tint in REGIONAL[kind]:
+		var palette_kind := "canopy" if kind=="sakura" and month!=4 else kind
+		for tint in REGIONAL[palette_kind]:
 			_palette.append(Color(tint).darkened(.032*variant))
 		_far = far
 		_out = crops._start()
@@ -47,7 +51,8 @@ func model(crops, kind: String, variant: int, far: bool) -> ArrayMesh:
 			"fir","snowfir","sapling": _conifer(kind,variant)
 			"windpine","cloudtree","windleaf": _wind_tree(kind,variant)
 			"snowbirch": _winter(variant)
-			"canopy","ancient","lime","sakura","ginkgo": _deciduous(kind,variant)
+			"sakura": _sakura(variant)
+			"canopy","ancient","lime","ginkgo": _deciduous(kind,variant)
 		_cache[key] = crops._finish(_out,1)
 		_out = null
 	return _cache[key]
@@ -355,3 +360,92 @@ func _winter(variant: int):
 		_crown(elbow,.29,.44,i*TURN,i+variant,1.)
 		if i%2==0:
 			_crown(end,.238,.625,i*TURN,i*.6,1.)
+
+
+func _sakura(variant: int):
+	# Branches share the same elbows and crown centres in both detail levels.
+	# Four habits range from a horizontal double fan to a taller open vase.
+	var wood := Color("67434b")
+	var n := 4 if _far else 8
+	var angle := TURN*variant
+	var fork := UP*(.61+.043*variant)
+	var bend := fork + _dir(angle)*(.171-.025*variant) + UP*.289
+	var leader := bend + UP*(.476+.081*variant) - _dir(angle)*.164
+	_stem(-UP*.17,fork,.103,.077,wood,n)
+	_stem(fork,bend,.081,.063,wood,n)
+	_stem(bend,leader,.064,.042,wood,n)
+	if not _far:
+		for i in 5:
+			_stem(UP*.182,_dir(1.257*i)*.24-UP*.034,.068,.024,wood,5)
+	for i in 8:
+		var a := i*TURN+angle+.21*cos(variant*4.+i)
+		var axis := _dir(a)
+		var high := float(i)/7.
+		var reach := (.649-.156*high+.08*cos(a-angle)-variant*.019) if i<7 else .02
+		var joint := fork if i<3 else bend if i<6 else leader
+		var at := axis*reach+UP*(1.166+.745*high+.083*variant+.107*sin(a*2.+variant))
+		var elbow := joint.lerp(at,.58) + axis.cross(UP)*.071-UP*.113
+		if _far:
+			_stem(joint,at,.044,.014,wood,3)
+		else:
+			_stem(joint,elbow,.055,.033,wood,6)
+			_stem(elbow,at,.036,.013,wood,5)
+		var size := .463+.052*sin(i*8.71+variant)
+		_cherry_cloud(at,a,size,high)
+		if not _far:
+			# Small sunlit sprays break the outline of the larger flowering branches.
+			for k in 3:
+				var theta := a+float(k-1)*1.47+.38*sin(i*7.2)
+				var offset := _dir(theta)*(.70+.12*sin(i+k*2.1))+UP*(.1+.29*cos(i+k*4.2))
+				_cherry_cloud(at+size*offset,theta,size*(.29+.077*cos(i*1.94+k)),high)
+		if not _far and i<6:
+			var tip := elbow+axis.cross(UP)*.211+axis*.124+UP*.157
+			_stem(elbow,tip,.023,.007,wood,4)
+			_cherry_cloud(tip,a+1.84,.214,high*.7)
+
+
+func _cherry_cloud(at: Vector3,a: float,r: float,tier: float):
+	var upper := at+UP*r*.763
+	var lower := at-UP*r*.423
+	var last := Vector3.ZERO
+	var last_inner := Vector3.ZERO
+	var n := 6 if _far else 11
+	for i in range(n+1):
+		var t := TAU*(i%n)/n+a
+		var d := _dir(t)
+		var wave := cos(3.*t+a)*.111+.054*sin(5.*t)
+		var edge := at+r*(d*(1.+wave)+UP*(.101*sin(4.*t+a)))
+		var inner := at+r*(d*(.71+wave)+UP*(.491+.077*cos(3.*t)))
+		if i:
+			var rim := _dir(t-PI/n)
+			var lit := .55+.28*tier+.16*sin(3.*t)
+			var shadow := _palette[0].lerp(_palette[1],lit)
+			var mid := _palette[1].lerp(_palette[2],lit)
+			var bright := _palette[2].lerp(_palette[3],lit)
+			var cap := _palette[3].lerp(_palette[4],lit)
+			var normal := (UP+rim*.36).normalized()
+			_tri(lower,last,edge,shadow,(rim-UP*.42).normalized(),.024)
+			if _far:
+				_tri(upper,last,edge,cap if i%3 else bright,normal,.026)
+			else:
+				_tri(last_inner,last,edge,mid,rim,.026)
+				_tri(last_inner,edge,inner,bright,(rim+UP*.66).normalized(),.026)
+				_tri(upper,last_inner,inner,cap,normal,.026)
+				if i%2:
+					var root := (last+edge)*.5
+					if month==4:
+						# Five rounded petals carried on the rim, warm pink below.
+						var right := rim.cross(UP)
+						var eye := root+rim*r*.073
+						for j in 5:
+							var p := j*TAU/5.+a
+							var axis := right*cos(p)+UP*sin(p)
+							var tip := eye+axis*r*.192+rim*.064*r
+							var wing := axis.cross(rim)*r*.091
+							var waist := eye.lerp(tip,.626)
+							_tri(eye,waist+wing,tip,cap,rim,.031)
+							_tri(eye,tip,waist-wing,bright,rim,.031)
+					else:
+						_spray(root,rim,r*.31,bright,-.28)
+		last=edge
+		last_inner=inner

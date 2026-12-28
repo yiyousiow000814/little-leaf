@@ -41,6 +41,20 @@ void fragment(){
     float sheen=texture(grain,pos.xz*vec2(.02,.069)-vec2(0.,TIME*.034)).r;
     c=mix(c,vec3(.35,.52,.54),.16+.24*smoothstep(.4,.68,sheen));
  }
+ if(finish==8){
+    vec2 brick=uv/vec2(.31,.125);
+    brick.x+=floor(brick.y)*.5;
+    vec2 mortar=abs(fract(brick)-.5);
+    float seam=smoothstep(.458,.49,max(mortar.x,mortar.y));
+    float fade=1.-smoothstep(.3,.85,max(fwidth(brick.x),fwidth(brick.y)));
+    c*=1.+.105*fade*(texture(grain,floor(brick)*.04).r-.5);
+    c=mix(c,vec3(.86,.795,.738),fade*.47*seam);
+ }
+ if(finish==9){
+    EMISSION=pow(c,vec3(1.85))*glow*1.34;
+    c*=.83;
+ }
+ if(finish==10)c*=.97+.077*smoothstep(.28,.72,brush);
  if(finish==7 && abs(n.y)>.19 && abs(n.y)<.999){
     vec2 along=normalize(vec2(n.z,-n.x));
     vec2 t=vec2(dot(along,pos.xz)/.236,pos.y/.16);

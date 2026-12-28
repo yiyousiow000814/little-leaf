@@ -11,7 +11,7 @@ import oasis_roads as ink
 from coast_roads import _Levels
 from mesh import Frame, rgb
 
-KINDS = st.KINDS | {'zeb13', 'zeb14', 'zeb16', 'rb_9', 'rb_30'}
+KINDS = st.KINDS | {'zeb13', 'zeb14', 'zeb16', 'rb_9', 'rb_30','rb_32'}
 DEFAULTS = {
     '平石收边': ('Kerb', 'cbbda3'), '巷子': ('SandRoad', 'd8c7aa'),
     '石砖': ('Paving', 'd3c9ae'), '柏油（公路）': ('Asphalt', 'c4c5ba'),
@@ -32,17 +32,26 @@ def _palette(D, topo):
         name = p['material']
         if name not in DEFAULTS:
             key, col = LOCAL.get(D.name,('Paving','d4c4ab'))
-            if D.name in ('云端城市','雪山村庄','枫林城','白鹤城'):
+            if D.name in ('云端城市','雪山村庄','枫林城','白鹤城','樱花小镇','灯河港'):
                 col = p['colors'][0][1:]
             custom[name] = key, col
     base = dict(DEFAULTS)
-    if D.name in ('枫林城','白鹤城'):
+    if D.name in ('枫林城','白鹤城','樱花小镇','灯河港'):
         materials = json.loads((D/'地图/路面怎么铺.json').read_bytes())['地区'][0]['面']
         for k,m,key in [('步道红砖','步道','Pebble'),('石砖','街道','Paving'),
                          ('柏油（大街）','大马路','Asphalt'),('人行道石板','人行道','Sidewalk'),
                          ('巷子','巷子','Paving')]:
             base[k] = key, materials[m]['颜色'][0][1:]
         base['平石收边'] = 'Kerb','8a9295' if D.name=='枫林城' else 'acaeaf'
+    if D.name=='樱花小镇':
+        base['平石收边']='Kerb','c8c0b6'
+        base['步道红砖']='SandRoad','d8cfbf'
+        base['巷子']='PebbleWide','c5c0ba'
+    if D.name=='灯河港':
+        base['石砖']='OldPavers','b7b5b0'
+        base['平石收边']='Kerb','b2aea9'
+        base['柏油（公路）']='Asphalt','bdbfbe'
+        base['步道红砖']='Path','a98c69'
     if D.name in ('热带岛屿','椰影岛'):
         base.update({'柏油（大街）':('SandRoad','d8c49a'),
                      '平石收边':('SandRoad','cfb48c'), '人行道石板':('SandRoad','e4d0ac'),
@@ -260,7 +269,7 @@ def _paint(D,topo,objects,areas,road,crown,sidewalk,counts):
     bays = st._Marks()
     for obj in objects:
         k,x,y,a,scale = obj
-        if k in ('rb_9','rb_30'):
+        if k in ('rb_9','rb_30','rb_32'):
             from _reg_bridge_cities import island
             island(topo,x,y,int(k[3:]) * scale)
             continue

@@ -51,6 +51,10 @@ def _obstacle(t,D,entries,tree,xy,depth,floor):
         if not high.any():
             continue
         h=levels[high].max()
+        if D.name=='樱花小镇' and label=='人行道石板':
+            # Walkways climb across the face of the shops. Size the step at
+            # the threshold, allowing the distant sidewalk to rise away.
+            h=(levels[high]-np.maximum(0.,depth[mask][high]-.4)*.46).max()
         if h>top:
             top,kind=float(h),label
     return top,kind
@@ -118,7 +122,7 @@ def fit(D,topo):
         levels[k][0]=z
     entries,tree=_surfaces(D,t)
     original=t._bed.copy()
-    if D.name in ('枫林城','白鹤城'):_downhill(t,homes,levels,entries,tree)
+    if D.name in ('枫林城','白鹤城','樱花小镇','灯河港'):_downhill(t,homes,levels,entries,tree)
     changes=[]
     landings=[]
     for p,g in homes:
@@ -128,6 +132,10 @@ def fit(D,topo):
         info=reg_homes.frontage(p,g,levels)
         f=info['f']
         if not (t.bounds[0]<=f.x<=t.bounds[2] and t.bounds[1]<=f.y<=t.bounds[3]):
+            # Neighbouring parcel partly inside this tile. Only trim the DEM
+            # shoulder overlapping the cropped entrance, never move the house.
+            if D.name=='樱花小镇' and k==12375:
+                _trim(t,f,info['width'],levels[k][0])
             continue
         w=info['width']
         u=np.linspace(-w*.5,w*.5,7)
@@ -282,6 +290,10 @@ def _hillsides(t,homes,levels,changes,entries):
         u,v=p.get('door') or g.centroid.coords[0]
         top=t.ground(*xy.T)[diff>.1]
         level=round(max(float(np.percentile(top,74)),float(t.ground(u,v)))+.17,3)
+        if t._dir.parent.name=='樱花小镇' and k==5039:
+            # The rear touches an uphill terrace. Retain that bank behind
+            # the house rather than raising its front to the rear elevation.
+            level=min(level,round(float(t.road(u,v))+.34,3))
         if level<=base+.08:continue
         t.snow_floors[k]=level
         if k not in records:

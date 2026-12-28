@@ -47,9 +47,66 @@ func dim_lamps():
 		row.light.visible=power>.01
 		if mats.has(row.mat):mats[row.mat].set_shader_parameter("glow",2.5*power)
 
+var month=4
+var hands=[]
+var beacons=[]
+func falling(trees):
+	if trees.is_empty() or month!=4:return
+	var petal=QuadMesh.new()
+	var m=ShaderMaterial.new()
+	m.shader=preload("res://town/reg_petals.gdshader")
+	petal.material=m
+	var rng=RandomNumberGenerator.new()
+	rng.seed=4617
+	var batch=MultiMesh.new()
+	batch.transform_format=MultiMesh.TRANSFORM_3D
+	batch.mesh=petal
+	batch.instance_count=trees.size()*14
+	for i in batch.instance_count:
+		var p=trees[i/14]
+		var point=Vector3(p[0]+rng.randf_range(-.71,.71)*p[5],p[2]+p[4]*.66,p[1]+rng.randf_range(-.71,.71)*p[5])
+		var b=Basis(Vector3.UP,rng.randf_range(-PI,PI)).scaled(Vector3(.044,p[4]*.0088,.043))
+		batch.set_instance_transform(i,Transform3D(b,point))
+	var patch=MultiMeshInstance3D.new()
+	patch.multimesh=batch
+	patch.extra_cull_margin=7.
+	patch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(patch)
+
+func clock_faces(owner,part,v,n,c,faces):
+	for face in faces:
+		var pivot=vec(face)-owner.position
+		var axis=Vector3(face[3],0.,face[5])
+		var vertices=PackedVector3Array()
+		var normals=PackedVector3Array()
+		var colors=PackedColorArray()
+		for i in v.size():
+			if (v[i]-pivot).length_squared()<5.:
+				vertices.append(v[i]-pivot)
+				normals.append(n[i])
+				colors.append(c[i])
+		assert(vertices.size()==9)
+		var needle=attach(owner,part,vertices,normals,colors)
+		needle.position=pivot
+		hands.append([needle,axis,12. if part=="HourHand" else 1.])
+
 func reflections():
 	if not mats.has("Tide"):return
 	var positions=PackedVector3Array()
+	if district=="fogport" and not beacons.is_empty():
+		var hues=PackedVector3Array()
+		var reach=beacons.filter(func(b):return b[0].distance_squared_to(cam.position)<110000.)
+		reach.sort_custom(func(a,b):return a[0].distance_squared_to(cam.position)<b[0].distance_squared_to(cam.position))
+		for i in mini(16,reach.size()):
+			positions.append(reach[i][0])
+			hues.append(reach[i][1])
+		mats.Tide.set_shader_parameter("count",positions.size())
+		mats.Tide.set_shader_parameter("beacon_trails",true)
+		positions.resize(16)
+		hues.resize(16)
+		mats.Tide.set_shader_parameter("hues",hues)
+		mats.Tide.set_shader_parameter("lamps",positions)
+		return
 	var close=lamps.filter(func(p):return p.y<10. and p.distance_squared_to(cam.position)<260100.)
 	close.sort_custom(func(a,b):return a.distance_squared_to(cam.position)<b.distance_squared_to(cam.position))
 	for i in mini(16,close.size()):positions.append(close[i])
@@ -99,9 +156,10 @@ func surface(key):
 		var painted=ShaderMaterial.new()
 		painted.shader=preload("res://town/painted.gdshader")
 		painted.set_shader_parameter("grain",grain)
-		var finish={"RiverSilk":5,"RiverSilkDrop":6,"Stone":1,"Timber":2,"Windows":3,"signallight":3,"PorchLight":4,"lampglass":4,"LampWeakA":4,"LampWeakB":4}.get(key,0)
+		var finish={"BeaconBrick":8,"BeaconGlass":9,"Copper":10,"RiverSilk":5,"RiverSilkDrop":6,"Stone":1,"Timber":2,"Windows":3,"signallight":3,"PorchLight":4,"lampglass":4,"LampWeakA":4,"LampWeakB":4}.get(key,0)
 		painted.set_shader_parameter("finish",finish)
 		if key=="Roofs" and district in ["maple","crane"]:painted.set_shader_parameter("finish",7)
+		if finish==9:sky.register_glass(painted,2.2)
 		if finish==3:sky.register_glass(painted,1.13)
 		if finish==4 and not key.begins_with("LampWeak"):sky.register_glass(painted,2.35)
 		mats[key]=painted
@@ -186,6 +244,12 @@ func unpack_stream(key,meta):
 			if id:
 				owner=homes[str(0 if id==-1 else id)]
 				v=owner.transform.affine_inverse()*v
+			if part=="MinuteHand" or part=="HourHand":
+				clock_faces(owner,part,v,n,c,meta.clocks)
+				continue
+			if month!=4 and district=="cherry":
+				if part=="Petal":continue
+				if part=="Blossom":c.fill(Color("80ac68"))
 			if part=="LooseShade":
 				var axis=weak_lamps[0].home
 				v=Transform3D(Basis.IDENTITY,-axis)*v
@@ -222,7 +286,9 @@ func unpack_stream(key,meta):
 
 func grove(trees):
 	var seaside=load("res://town/coast_grove.gd").new() if district=="coast" else null
-	if regional:seaside=load("res://town/reg_grove.gd").new()
+	if regional:
+		seaside=load("res://town/reg_grove.gd").new()
+		seaside.month=month
 	var fruit=load("res://town/oasis_fruit.gd").new() if district=="oasis" else null
 	var cells={}
 	for row in trees:
@@ -266,6 +332,8 @@ func nearby():
 		if pools[i].visible:pools[i].position=closest[i]
 
 func _ready():
+	for option in OS.get_cmdline_user_args():
+		if option.begins_with("--month="):month=clampi(int(option.get_slice("=",1)),1,12)
 	regional=district not in ["leaf","oasis","coast"]
 	folder="res://town/"+district+"/"
 	info=read_data("earth")
@@ -307,6 +375,9 @@ func _ready():
 		var metadata=read_data(key)
 		if key=="houses":
 			info.anchors=metadata.anchors
+			for light in metadata.get("canal_lights",[]):
+				var tint=Color(light[3])
+				beacons.append([Vector3(light[0],light[2],light[1]),Vector3(tint.r,tint.g,tint.b)])
 			for id in info.anchors:
 				var home=Node3D.new()
 				home.position=vec(info.anchors[id])
@@ -333,6 +404,7 @@ func _ready():
 		if key=="leaves":
 			for item in metadata.get("lamps",[]):lamps.append(Vector3(item[0],item[2],item[1]))
 			grove(metadata.trees)
+			if district=="cherry":falling(metadata.street_sakura)
 			crops.weather(Vector2(.85,.53),0.)
 		if key=="town_traffic":
 			for item in metadata.get("wear",[]):
@@ -374,7 +446,7 @@ func frame(key):
 		sky.advance(0.)
 		dim_lamps()
 	if regional:
-		if district in ["maple","crane"]:
+		if district in ["maple","crane","cherry","fogport"]:
 			cam.fov=44. if key in ["Stakes","Harbour","Tide","Roofline","HillDusk","Birds"] else 55.
 		sky.hour=20.05 if key.ends_with("Night") else (17.69 if key.ends_with("Dusk") else 14.21)
 		sky.advance(0.)
@@ -386,6 +458,7 @@ func frame(key):
 
 func _process(dt):
 	super._process(dt)
+	for hand in hands:hand[0].basis=Basis(hand[1],-TAU*(sky.hour+7./60.)/hand[2])
 	if woven:woven.set_shader_parameter("opening",smoothstep(.17,.94,sky.day))
 	for assembly in rotors:
 		assembly[0].rotate(assembly[1],dt*assembly[2])
@@ -395,7 +468,7 @@ func _process(dt):
 		sky.env.ambient_light_color=Color("8ca7ee").lerp(Color("e0e9ff"),sky.day)
 		sky.env.ambient_light_energy=lerpf(.265,.434,sky.day)
 		sky.env.ssao_intensity=1.34
-		sky.env.fog_density=.000051 if cam.position.y>115. else (.00032 if cam.position.y>33. else .00088)
+		sky.env.fog_density=.0028 if district=="fogport" and cam.position.y<26. and sky.day<.6 else .000051 if cam.position.y>115. else (.00032 if cam.position.y>33. else .00088)
 		sky.env.tonemap_exposure=lerpf(1.04,.66,sky.day)
 		sky.sun.light_energy*=.87
 		sky.env.glow_enabled=true

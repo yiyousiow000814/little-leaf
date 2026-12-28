@@ -90,6 +90,39 @@ def _shore(name,t,frame):
     t._bed[j,i] = np.where(inside,value,np.minimum(value,-.013))
 
 
+def _canal(t):
+    # The tidal channel is a separate feature, absent from the inland water
+    # layer. Carve the bed only inside the surveyed banks. Keep the sea datum.
+    g=sh.union_all([g for p,g in t.plots if p['kind']=='canalw'])
+    x,y,X,Y=t.bounds
+    mask=t._mask([(g,1)])>0
+    yy,xx=np.nonzero(edt(~mask)<4.2)
+    pts=sh.points(xx+x,yy+y)
+    dist=sh.distance(pts,g.boundary)*np.where(sh.contains(g,pts),1.,-1.)
+    weight=1.-t._fade(dist,-.4,1.1)
+    b=t._bed[yy,xx]
+    t._bed[yy,xx]=b+weight*np.minimum(0.,-1.4-b)
+    t._water[yy,xx]=0.
+    t.wet=t.wet.difference(g.buffer(.3))
+    t.sea=t.sea.union(g)
+    # Dock apron, seven steps and pile line. Do not let the DEM close off
+    # the two submerged treads, or fill over the small timber landing.
+    j,i=np.mgrid[12877-y:12955-y,23990-x:24087-x]
+    u,v=i+x-24038.95,j+y-12927.85
+    a,b=u*np.cos(.153)-v*np.sin(.153),u*np.sin(.153)+v*np.cos(.153)
+    keep=[]
+    for p,poly in t.plots:
+        if p['kind']=='plaza' and 24000<poly.centroid.x<24070 and 12889<poly.centroid.y<12951:
+            if poly.area<700:continue
+            gap=sh.distance(poly,sh.points(x+i,y+j))
+            t._bed[j,i]+=(1.52-t._bed[j,i])*t._fade(gap,.84,2.8)
+        keep.append((p,poly))
+    t.plots=keep
+    q=t._bed[j,i]
+    inset=t._fade(abs(a),22.,24.)*t._fade(abs(b-5.9),9.1,11.)
+    t._bed[j,i]+=np.minimum(0.,-.68+.45*b-q)*inset
+
+
 def prepare(D, topo):
     t = topo
     t.floor_overrides=[]
@@ -107,6 +140,7 @@ def prepare(D, topo):
         t.plots.append(({'kind':'slab','name':'锦街市场'},floor))
     terrain = t._surface == t._bed
     _shore(D.name,t,frame)
+    if D.name=='灯河港':_canal(t)
     t.salt=[]
     if D.name=='盐湾':
         for p,g in t.plots:
@@ -156,6 +190,9 @@ def prepare(D, topo):
             continue
         bed -= np.maximum(0,bed-cap)*t._fade(dist,1.42,3.4)
     t._surface[terrain] = t._bed[terrain]
+    if D.name=='灯河港':
+        import _reg_cargo
+        _reg_cargo.prepare(t)
 
 
 # Closely related settlements share materials, not their ground palettes.
@@ -164,7 +201,7 @@ BASE = {'热带岛屿':'9abb73','红岩村':'c5845c','旧城区':'a9b677','森�
         '茶坡':'95b568','青榄村':'b5bb76','海门村':'a8b277','西湾村':'93aa6e',
         '长滩村':'adc17f','盐田村':'c6c081','鹭湾村':'99b67c','半山驿':'9fad71',
         '南灯村':'c1bd79','风草村':'bbb969','风沙驿':'dfb784','苔径口':'84a46a',
-        '椰影岛':'97bb72','枫林城':'a4ab6e','白鹤城':'93ac75'}
+        '椰影岛':'97bb72','枫林城':'a4ab6e','白鹤城':'93ac75','樱花小镇':'9bbb74','灯河港':'92a57a'}
 PLOTS = dict(court='d6bb90',dvg='bfad89',walk='d0b08b',pkwalk='e1c69c',
         jgarden='94ad6b',dvf='cdba9c',lawn='9aba67',grass_p='91a55c',paved='c4afa1',
         plaza='d5bf9f',veg='a48355',sandp='e1cfa6',green='85a85b',gravelc='b7a88d',

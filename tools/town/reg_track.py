@@ -12,7 +12,7 @@ from town_traffic import (features, slab, panel, ribbon, pier, run, stair, WOOD,
 from oasis_transit import arch
 
 DATUM = dict(旧城区=88.93,雪山村庄=256.37,森林小镇=76.58,青榄村=43.63,
-             海门村=19.93,鹭湾村=16.13,风草村=19.52,白鹤城=21.48)
+             海门村=19.93,鹭湾村=16.13,风草村=19.52,白鹤城=21.48,樱花小镇=46.40,灯河港=13.70)
 
 
 @lru_cache(maxsize=12)
@@ -32,6 +32,9 @@ def platform(D,topo):
     f = Frame(key='station')
     for poly in decks(D):
         h = DATUM[D.name]
+        if D.name=='灯河港' and poly.centroid.x<24470:
+            from _reg_bridge_spring import station_steps
+            poly=station_steps(f,poly,h)
         f.flat(poly,h,'d1bfa8',True)
         points = list(poly.exterior.coords)
         for a,b in zip(points,points[1:]):
@@ -86,11 +89,16 @@ def walkway(p,topo,objects,D):
             for j in SIGNS:
                 f.b(t+j*.976,0,-2.78,.471,.874,5.575,'988b79',True)
             stair(f.sub(t,side*(d/2+4.856),-5.493,pi if side==1 else 0),9.712,2.465,5.493)
+        if D.name=='樱花小镇':
+            from _reg_bridge_spring import copper
+            copper(f,w,d/2+.131,2.622,.782)
         for side in SIGNS:
             for t in np.linspace(-w/2+.082,w/2-.082,ceil(w/4)+1):
                 if not any(abs(t-o)<1.232 for o in openings[side]):
                     f.b(t,side*(d/2-.099),1.324,.131,.117,2.938,WOOD)
             f.b(0,side*(d/2-.1),2.597,w,.15,.191,WOOD)
+            if D.name=='樱花小镇':
+                continue
             f.q((-w/2,0,3.438),(w/2,0,3.438),(w/2,side*(d/2+.131),2.622),
                 (-w/2,side*(d/2+.131),2.622),'885f44' if D.name=='森林小镇' else '556867')
     else:
@@ -170,6 +178,9 @@ def gorge_path(topo):
 
 
 def bridges(D,topo):
+    if D.name in ('樱花小镇','灯河港'):
+        from _reg_bridge_spring import bridges as spring_bridges
+        return spring_bridges(D,topo)
     if D.name in ('枫林城','白鹤城'):
         from _reg_bridge_cities import bridges as urban
         return urban(D,topo)
@@ -253,7 +264,7 @@ def profiles(D,topo):
     area = sh.box(*topo.bounds)
     sides = []
     for r in specs:
-        if r['线'] in ('待避线','铜栗停车线','森林停车场','枫林货场','眠风车辆段'):
+        if r['线'] in ('待避线','铜栗停车线','森林停车场','枫林货场','眠风车辆段','灯河货港'):
             if not sides or sides[-1][-1]['线形'][-1]!=r['线形'][0]:
                 sides.append([])
             sides[-1].append(r)
@@ -282,6 +293,15 @@ def profiles(D,topo):
             profile[ss==t,:2]-np.array(axis.interpolate(t).coords[0]),axis=1))],2] for t in unique])
         if len(unique)<2:
             continue
+        if D.name=='灯河港' and not name:
+            # The two freight dockets give the same switch coordinates. The
+            # drawn sidings diverge at separate switches on the curve.
+            trunk = next(g for p,g in lines if p.get('name')=='灯河货港支线')
+            trunk_xyz = np.array(next(r['线形'] for r in specs if r['线']=='灯河货港支线'))
+            chain = sh.line_locate_point(trunk,sh.points(trunk_xyz[:,:2]))
+            end = np.interp(trunk.project(sh.Point(xy[-1])),chain,trunk_xyz[:,2])
+            unique = np.array([0.,axis.length])
+            zz = np.array([zz[0],end])
         cut = axis.intersection(area)
         if cut.is_empty:
             continue
@@ -308,6 +328,9 @@ def profiles(D,topo):
         elif D.name=='白鹤城' and double:
             layer[(y>=12186.6)&(y<=12212.5)] = 1
             layer[y>12630.5] = 1
+        if double and D.name in ('樱花小镇','灯河港'):
+            from _reg_bridge_spring import station_profile
+            station_profile(D,x,y,h,layer)
         yield s,x,y,h,angle,layer,double
 
 
@@ -322,7 +345,10 @@ def cut(D,topo):
     if D.name in ('枫林城','白鹤城'):
         from _reg_bridge_cities import grade
         grade(D,topo)
-    if D.name not in ('旧城区','森林小镇','雪山村庄','半山驿','风沙驿','枫林城','白鹤城'):
+    if D.name in ('樱花小镇','灯河港'):
+        from _reg_bridge_spring import grade
+        grade(D,topo,decks(D),DATUM[D.name])
+    if D.name not in ('旧城区','森林小镇','雪山村庄','半山驿','风沙驿','枫林城','白鹤城','樱花小镇','灯河港'):
         return
     x0,y0,x1,y1 = topo.bounds
     delta = np.zeros_like(topo._bed)

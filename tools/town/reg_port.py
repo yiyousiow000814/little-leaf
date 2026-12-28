@@ -19,6 +19,7 @@ BOATS=set('boat rowboat sailer trawler tug fireboat waterbus ferryboat ferryboat
 KINDS=set('boat rowboat sailer net trawler tug fireboat waterbus ferryboat ferryboat_s coaster lighter reefer dhow punt outrig dinghy buoy bollard ladder netrack ropecoil fishbox lifering drift portcrane hoist fishtable potstack lifejk anchor quaystep hull winch kelprack oars sailrolls sailcloth coral_a coral_b coral_c coral_d shells'.split())
 PLOTS={'pier','quay','deck','reef','sandbar','shoal','riprap'}
 KINDS.update('crane crane_b gantry pipearm scrap chute steam saltheap saltsack'.split())
+KINDS.update(('cargoship','barge','stscrane'))
 WOOD={'松木板':'b89061','涂焦油的木板':'735745','红木板':'a96d4f','竹排':'c8ad6a','旧灰木板':'91887b'}
 STONE={'混凝土':'a7a598','石块':'a59684','珊瑚石':'dec59c'}
 
@@ -54,6 +55,8 @@ def _level(k,topo,x,y):
         return h
     if k=='deck':
         h=np.where(h<0,1.55,h+.055)
+        if topo._dir.parent.name=='灯河港':
+            h=np.where(y<12920,1.55,h)
     else:
         h=np.maximum(1.55,h+.055)
     if not topo.wet.is_empty:
@@ -67,8 +70,14 @@ def surface(D,topo):
     if not rows:
         return topo.z
     tree=sh.STRtree([g for k,g in rows])
+    cap=None
+    if Path(D).name=='灯河港':
+        from _reg_docks import wall_surface
+        cap=wall_surface(topo)
     def sample(x,y):
         h=topo.z(x,y)
+        if cap is not None:
+            h=max(h,cap(x,y))
         indices=tree.query(Point(x,y),predicate='intersects')
         return max(float(_level(rows[i][0],topo,x,y)) for i in indices) if len(indices) else h
     return sample
@@ -348,6 +357,10 @@ def _traffic(D,topo,fleet,floor):
             continue
         counts[k]+=1
         if k=='moorl':
+            if D.name=='灯河港':
+                from _reg_docks import LEAN,TIED
+                if line.coords[-1]==LEAN:
+                    line=LineString([line.coords[0],TIED])
             if D.name=='西湾村' and line.coords[0] in ((3404.1,10334.2),(3400.3,10334.1)):
                 u,v=line.coords[0]
                 line=LineString([(u-1.3,v+2.2),line.coords[-1]])
@@ -403,10 +416,36 @@ def build(D,topo):
             coral(t,k,s*{'coral_a':.667,'coral_b':1.34,'coral_c':.986,'coral_d':1.045}[k],rng)
             continue
         f=_Marine(x,y,floor(x,y),a,'Props')
+        if D.name=='灯河港':
+            import _reg_docks as docks
+            if k in ('cargoship','barge'):
+                ship=Frame(x,y,0,a,'Paint')
+                free=docks.freight(ship,k,*[v*s for v in dims[k][2:4]])
+                fleet.append((ship,free))
+                continue
+            if k=='stscrane':
+                docks.ship_crane(f,s,floor)
+                continue
+            if k=='quaystep':
+                docks.ferry_stairs(f,s)
+                continue
+            if k=='bollard' and (x,y) in (docks.LEAN,docks.TIED):
+                docks.mooring_post(f,(x,y)==docks.LEAN)
+                continue
         if k in BOATS:
             w,d=[v*s for v in dims[k][2:4]]
             c=rng.choice([port.GREEN,port.WHITE,port.BLUE,port.RED,port.GOLD])
             fleet.append(_vessel(topo,f,k,w,d,c))
+            if D.name=='灯河港' and k=='punt':
+                t=fleet[-1][0].sub(-w*.326,0,key='Timber')
+                t.rod((0,0,.21),(0,0,1.85),.038,port.CEDAR,n=6)
+                f.sub(-w*.326,0,t.h-f.h,key='PorchLight').ball(0,0,1.84,.141,'ffd27a',1,1.25,8)
+                t.rod((0,0,1.981),(0,0,2.025),.111,port.DARK,.067,7)
+            if D.name=='灯河港' and k=='fireboat':
+                for u in (-.24*w,.21*w):
+                    f.b(u,0,.127,.489,d*.986,.263,port.CEDAR)
+                    for side in (-1,1):
+                        f.rod((u,side*.416*d,-.11),(u,side*.357*d,.834),.123,port.OAK,n=4)
         elif k=='shells':
             _shells(f,floor,rng)
         elif k=='ladder':
@@ -421,6 +460,8 @@ def build(D,topo):
             port._fixtures(f,k,s,topo,floor,rng)
         else:
             _equipment(f,k,s,topo,floor,rng)
+            if D.name=='灯河港' and k=='hull' and y>13300:
+                docks.school_deck(f,s,floor)
     added=_missing(D,dims,fleet)
     lines,routes=_traffic(D,topo,fleet,floor)
     stats=dict(counts=dict(counts),plots=decks,lines=lines,routes=routes,additional_hulls=added)
@@ -430,6 +471,13 @@ def build(D,topo):
     elif D.name=='白鹤城':
         from _reg_rivers import white_cranes
         stats.update(white_cranes(topo))
+    elif D.name=='樱花小镇':
+        from _reg_docks import cherry
+        stats.update(cherry(topo))
+    elif D.name=='灯河港':
+        from _reg_docks import lamp_harbour,repair_seams
+        repair_seams()
+        stats.update(lamp_harbour(topo))
     return stats
 
 
@@ -517,7 +565,7 @@ def _ship(f,k,w,d,c):
                     f.b(x+.57*s,.726*j,h+.574,.124,1.331,1.17,port.CEDAR)
 
 
-def _ribs(f,s,z):
+def _ribs(f,s,z,school=False):
     """Open shipyard frames and the slipway sled cut to the local grade."""
     w,d=23.8*s,7.5*s
     def run(u):
@@ -541,13 +589,22 @@ def _ribs(f,s,z):
             t=j/4
             rib.append((x,span*sin(t*1.397),h+(1-cos(t*1.397))*d*.559))
         for j in range(8):
+            if school and i in (9,10) and j<2:
+                continue
             f.rod(rib[j],rib[j+1],.123,port.OAK,n=4)
         if prev:
             for j in (0,2,4,6,8):
+                if school and 9<=i<=11 and j==0:
+                    continue
                 f.rod(prev[j],rib[j],.222 if j==4 else .116,port.CEDAR,n=4)
             for j in (2,3,4,5,6):
                 if j<6 or i<11:
                     f.q(prev[j],prev[j+1],rib[j+1],rib[j],shade(port.OAK,.76+(j%2)*.138))
+            if school:
+                for j in (0,1,7):
+                    if j<2 and 9<=i<=11:
+                        continue
+                    f.q(prev[j],prev[j+1],rib[j+1],rib[j],port.BLUE if j in (0,7) else port.WHITE)
         if i%4==2:
             f.rod((x,0,run(x)-.216),(x,0,h),.288,port.CEDAR,n=4,solid=True)
             for side in (-1,1):
@@ -664,7 +721,7 @@ def _equipment(f,k,s,topo,floor,rng):
     elif k=='portcrane':
         _gantry(f,s)
     elif k=='hull':
-        _ribs(f,s,floor)
+        _ribs(f,s,floor,topo._dir.parent.name=='灯河港' and f.y>13300)
     elif k=='anchor':
         g=f.sub(0,0,key='Iron')
         g.rod((-1.31*s,0,.188),(1.39*s,0,.188),.106*s,port.DARK,n=6)

@@ -2,7 +2,7 @@
 
 [贝壳岛](pearl/README.md) · [麦丘村至南麦村](villages.md) · [小叶镇](leaf/README.md) · [沙漠绿洲](oasis/README.md) · [海边小镇](coast/README.md)
 
-首批 21 处按 #740 的 `c87186ff` 制作。枫林城与白鹤城按 `2f643644` 制作，序号按 `46a79765` 排列。场景可独立打开，地区之间尚未拼接。
+首批 21 处按 #740 的 `c87186ff` 制作。枫林城与白鹤城按 `2f643644` 制作，樱花小镇、灯河港和地区顺序按 `46a79765`。场景可独立打开，地区之间尚未拼接。
 
 ![栈桥、红岩吊桥、旧城门、水车、云端城市和雪山村庄](region-highlights.jpg)
 
@@ -20,6 +20,7 @@
 | 17 | [雪山村庄](snow/README.md) | 196 | 47 | 177 | [高处](snow/Slope.jpg) · [街上](snow/Front2.jpg) | [调整](snow/changes.csv) · [清单](snow/inventory.csv) |
 | 18 | [枫林城](maple/README.md) | 3189 | 175 | 2441 | [高处](maple/Stream.jpg) · [街上](maple/Loom.jpg) | [调整](maple/changes.csv) · [清单](maple/inventory.csv) |
 | 19 | [白鹤城](crane/README.md) | 1200 | 116 | 904 | [高处](crane/RoostDusk.jpg) · [街上](crane/Salt.jpg) | [调整](crane/changes.csv) · [清单](crane/inventory.csv) |
+| 20 | [樱花小镇](cherry/README.md) | 1080 | 87 | 843 | [高处](cherry/Copper.jpg) · [街上](cherry/Walk.jpg) | [调整](cherry/changes.csv) · [清单](cherry/inventory.csv) |
 | 22 | [盐湾](brine/README.md) | 69 | 29 | 63 | [高处](brine/Court.jpg) · [街上](brine/Lane3.jpg) | [调整](brine/changes.csv) · [清单](brine/inventory.csv) |
 | 23 | [石滩](shingle/README.md) | 19 | 18 | 17 | [高处](shingle/Centre.jpg) · [街上](shingle/Front0.jpg) | [调整](shingle/changes.csv) · [清单](shingle/inventory.csv) |
 | 24 | [茶坡](tea/README.md) | 53 | 21 | 41 | [高处](tea/Centre.jpg) · [街上](tea/Front3.jpg) | [调整](tea/changes.csv) · [清单](tea/inventory.csv) |

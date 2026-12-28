@@ -15,6 +15,7 @@ KINDS = set('greens flowerbed blooms bush potrow herbs bgate cgate_w1 cgate_w2 '
             'fern shrub hedge reeds roundbed lily linen reed glasswort sr_court sr_courtr'.split())
 LINES = set('fence hedge lowwall mudwall whitewall wall2 stonewall brook tea swale notch '
             'canal drain ditch hv xbd scaffold hoard upipe pipe rope string'.split())
+GARDEN_TOWNS = cities.CITIES + ('樱花小镇','灯河港')
 FIELDS = set('paddy paddyw paddyg copra veg vegbed flower herb moss mossbed reedbed '
              'wheat bean vine teab longgrass pasture meadow raked'.split())
 FLOWERS = ('ed7253','f6bc45','f89a82','faf1cb','e0606f')
@@ -132,7 +133,7 @@ def _lines(D,topo,avoid,roads,lanes,stats):
                                      [(a.coords[0],a.coords[-1]) for a in parts]])
         for g in parts:
             if k in ('hedge','fence','lowwall'):
-                points = _slope(g,z,3.54 if D.name in cities.CITIES else 2.93 if k=='fence' else 2.18)
+                points = _slope(g,z,3.54 if D.name in GARDEN_TOWNS else 2.93 if k=='fence' else 2.18)
                 if len(points)<2:
                     continue
                 if k=='hedge' and D.name in ('热带岛屿','椰影岛'):
@@ -269,7 +270,7 @@ def _objects(D,topo,avoid,stats,hard):
                   .563*s if k=='linen' else s,z,rng,avoid,stats['fitted'])
         elif k in ('sr_court','sr_courtr'):
             cities.rear_shop(f.sub(0,0,key='Timber'),k,s,z,rng)
-        elif D.name in cities.CITIES and k=='hedge':
+        elif D.name in GARDEN_TOWNS and k=='hedge':
             cities.hedge_plant(f,s,rng)
         elif k in ('shrub','bush','hedge'):
             _low_bush(f,s,z,hard,rng,k=='hedge',D.name in ('盐湾','红岩村','风草村','风沙驿'))
@@ -415,7 +416,7 @@ def build(D,topo):
         rng = Random(71123+i*1193)
         counts[k] += 1
         # Surveyed drying racks and apothecary beds sit *inside* paved courts.
-        mask = hard if k in ('copra','herb','raked') or (k=='moss' and D.name in cities.CITIES) else avoid
+        mask = hard if k in ('copra','herb','raked') or (k=='moss' and D.name in GARDEN_TOWNS) else avoid
         for j in mask.query(poly,predicate='intersects'):
             poly = poly.difference(mask.geometries[j].buffer(.212))
         for part in sh.get_parts(poly):
@@ -423,7 +424,10 @@ def build(D,topo):
                 continue
             if k=='raked':
                 planted[k] += cities.raked(part,topo.z)
-            elif D.name in cities.CITIES and k in ('veg','paddy','paddyg','paddyw','wheat'):
+            elif D.name=='樱花小镇' and k=='flower':
+                from _reg_blossoms import flower_farm
+                planted[k] += flower_farm(part,topo.z,rng)
+            elif D.name in GARDEN_TOWNS and k in ('veg','paddy','paddyg','paddyw','wheat'):
                 planted[k] += cities.trellises(part,k,topo.z,rng)
             elif k.startswith('paddy'):
                 planted[k] += _paddy(part,k,topo.z,rng)
@@ -435,6 +439,9 @@ def build(D,topo):
     if D.name=='旧城区':
         from reg_yard_fields import monastery
         stats['monastery_herb_beds'] = monastery(D,topo.z)
+    if D.name=='樱花小镇':
+        from _reg_blossoms import details
+        stats.update(details(D,topo))
     if D.name=='白鹤城':
         stats['moat_grass'] = cities.moat_grasses(plots,topo,avoid)
     stats.update(fields=dict(counts),planted=dict(planted))
