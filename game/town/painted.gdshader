@@ -16,6 +16,14 @@ void vertex(){
  room_seed=fract(dot(mod(MODEL_MATRIX[3].xz,vec2(47.)),vec2(.374,.629)));
  pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
  norm=MODEL_NORMAL_MATRIX*NORMAL;
+ if(finish==16){
+    float gust=sin(dot(pos.xz,vec2(.5,.32))+TIME*1.65)+.3*sin(pos.z*2.01+TIME*3.1);
+    VERTEX.xz+=vec2(.11,.047)*gust*VERTEX.y;
+ }
+ if(finish==14){
+    float breeze=sin(dot(pos.xz,vec2(.61,.33))+TIME*1.42);
+    VERTEX.xz+=vec2(.033,.021)*(breeze+.36*sin(pos.y*5.6+TIME*3.14));
+ }
  if(finish==11){
     float hem=1.-smoothstep(2.075,2.435,VERTEX.y);
     float billow=sin(TIME*1.37+dot(pos.xz,vec2(.81,.71)))+.32*sin(TIME*3.13+pos.x*4.);
@@ -37,6 +45,22 @@ void fragment(){
  float wash=texture(grain,uv/330.).r;
  float brush=texture(grain,uv*vec2(1.,2.9)/63.).r;
  c*=.98+.056*smoothstep(.4,.63,wash)+.025*(brush-.5);
+ if(finish==13 || finish==14){
+    float field=texture(grain,pos.xz/38.).r;
+    c*=.88+.14*smoothstep(.28,.7,field)+.11*brush;
+    c+=vec3(.08,.047,.009)*smoothstep(.52,.79,field);
+    if(finish==14)EMISSION=c*c*.09;
+ }
+ if(finish==16){
+    float tip=clamp(height_above_sill,0.,1.);
+    c*=.97+.14*tip+.16*(wash-.5);
+    EMISSION=c*c*.051;
+ }
+ if(finish==15){
+    float warmth=.72+.18*room_seed+.10*cos(pos.y*1.56);
+    c*=.96+.07*wash;
+    EMISSION=vec3(1.,.615,.268)*warmth*glow;
+ }
  if(finish==0){
     c*=.974+.032*smoothstep(.42,.58,texture(grain,uv/19.).r);
  }

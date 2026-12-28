@@ -53,7 +53,7 @@ func register_glass(mat:Material, power:float, offset:float=0.):
 	if mat is StandardMaterial3D:mat.emission_enabled=true
 	panes.append([mat,power,offset])
 
-func register_light(light:OmniLight3D,power:float,offset:float=0.):
+func register_light(light:Light3D,power:float,offset:float=0.):
 	lights.append([light,power,offset])
 
 func _process(delta):

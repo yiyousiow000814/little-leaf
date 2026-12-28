@@ -201,7 +201,7 @@ BASE = {'热带岛屿':'9abb73','红岩村':'c5845c','旧城区':'a9b677','森�
         '茶坡':'95b568','青榄村':'b5bb76','海门村':'a8b277','西湾村':'93aa6e',
         '长滩村':'adc17f','盐田村':'c6c081','鹭湾村':'99b67c','半山驿':'9fad71',
         '南灯村':'c1bd79','风草村':'bbb969','风沙驿':'dfb784','苔径口':'84a46a',
-        '椰影岛':'97bb72','枫林城':'a4ab6e','白鹤城':'93ac75','樱花小镇':'9bbb74','灯河港':'92a57a','长桥镇':'9eaf75'}
+        '椰影岛':'97bb72','枫林城':'a4ab6e','白鹤城':'93ac75','樱花小镇':'9bbb74','灯河港':'92a57a','鹿鸣原':'a6be70','长桥镇':'9eaf75'}
 PLOTS = dict(court='d6bb90',dvg='bfad89',walk='d0b08b',pkwalk='e1c69c',
         jgarden='94ad6b',dvf='cdba9c',lawn='9aba67',grass_p='91a55c',paved='c4afa1',
         plaza='d5bf9f',veg='a48355',sandp='e1cfa6',green='85a85b',gravelc='b7a88d',
@@ -271,7 +271,7 @@ def _ground_image(name,t):
     return np.asarray(image.filter(ImageFilter.GaussianBlur(.65)))
 
 
-def _hardscape(t):
+def _hardscape(t, district):
     import streets
     surfaces=[g for p,g in t.paves]
     tree=sh.STRtree(surfaces)
@@ -292,6 +292,7 @@ def _hardscape(t):
         pos=streets._xyz(v,t.z)
         pos[:,:,2]+=.024
         key='Asphalt' if k in ('asphalt','parking','testtrack','track') else 'Paving'
+        if district=='鹿鸣原' and k=='plaza':key='SandRoad'
         if k=='ice':
             pos[:,:,2]=306.5 if p.get('name')=='镜面冰场' else 307.
             key='Rink'
@@ -369,7 +370,7 @@ def _island_edge(t,texture,atlas):
 def _horizon(name,t,texture):
     """Join each metre on the perimeter. Progressively coarser strips take the
     terrain beyond the viewing distance, keeping the survey area unchanged."""
-    if name=='长桥镇':
+    if name in ('长桥镇','鹿鸣原'):
         return _island_edge(t,texture,_atlas())
     import streets
     from scipy.spatial import Delaunay
@@ -460,7 +461,7 @@ def terrain(D,topo,out):
     with (out/'ground.bin').open('wb') as fp:
         block(fp,texture)
         block(fp,topo._bed.astype('<f4'))
-    _hardscape(topo)
+    _hardscape(topo,D.name)
     archive.drain()
     _horizon(D.name,topo,texture)
     archive.drain()

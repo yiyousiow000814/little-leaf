@@ -152,7 +152,9 @@ def _lines(D,topo,avoid,roads,lanes,stats):
                 stats['clipped'].append([k,line.coords[0],line.coords[-1],
                                          [(a.coords[0],a.coords[-1]) for a in parts]])
         for g in parts:
-            if k in ('hedge','fence','lowwall'):
+            if D.name=='鹿鸣原' and k in ('fence','whitewall') and g.centroid.x<26900:
+                __import__('_reg_antler').woven(g,z)
+            elif k in ('hedge','fence','lowwall'):
                 points = _slope(g,z,3.54 if D.name in GARDEN_TOWNS else 2.93 if k=='fence' else 2.18)
                 if len(points)<2:
                     continue
@@ -443,7 +445,7 @@ def build(D,topo):
             if part.geom_type!='Polygon' or part.area<.52:
                 continue
             if k=='raked':
-                planted[k] += cities.raked(part,topo.z)
+                planted[k] += cities.raked(part,topo.z,'SandRoad' if D.name=='鹿鸣原' else 'Stone')
             elif D.name=='樱花小镇' and k=='flower':
                 from _reg_blossoms import flower_farm
                 planted[k] += flower_farm(part,topo.z,rng)

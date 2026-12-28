@@ -11,7 +11,7 @@ import oasis_roads as ink
 from coast_roads import _Levels
 from mesh import Frame, rgb
 
-KINDS = st.KINDS | {'zeb13', 'zeb14', 'zeb16', 'rb_9', 'rb_30','rb_32'}
+KINDS = st.KINDS | {'zeb12', 'zeb13', 'zeb14', 'zeb16', 'rb_9', 'rb_29', 'rb_30','rb_32'}
 DEFAULTS = {
     '平石收边': ('Kerb', 'cbbda3'), '巷子': ('SandRoad', 'd8c7aa'),
     '石砖': ('Paving', 'd3c9ae'), '柏油（公路）': ('Asphalt', 'c4c5ba'),
@@ -36,6 +36,9 @@ def _palette(D, topo):
                 col = p['colors'][0][1:]
             custom[name] = key, col
     base = dict(DEFAULTS)
+    if D.name=='鹿鸣原':
+        for m in custom:custom[m]='SandRoad','d9ceb8'
+        base['步道红砖']='Path','d1bf9b'
     if D.name in ('枫林城','白鹤城','樱花小镇','灯河港'):
         materials = json.loads((D/'地图/路面怎么铺.json').read_bytes())['地区'][0]['面']
         for k,m,key in [('步道红砖','步道','Pebble'),('石砖','街道','Paving'),
@@ -269,7 +272,7 @@ def _paint(D,topo,objects,areas,road,crown,sidewalk,counts):
     bays = st._Marks()
     for obj in objects:
         k,x,y,a,scale = obj
-        if k in ('rb_9','rb_30','rb_32'):
+        if k in ('rb_9','rb_29','rb_30','rb_32'):
             from _reg_bridge_cities import island
             island(topo,x,y,int(k[3:]) * scale)
             continue

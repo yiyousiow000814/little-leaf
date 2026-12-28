@@ -65,6 +65,56 @@ def check_inspection(folder,homes,objects):
     assert found==3,found
 
 
+def check_antler(folder,homes,earth,props,parcels,fixtures):
+    """Measure the exported roof seam against the separately packed ground grid."""
+    import struct,zlib
+    import numpy as np
+    from math import cos,sin
+    from scipy.ndimage import map_coordinates
+    def block(f):
+        n,size=struct.unpack('<II',f.read(8))
+        raw=zlib.decompress(f.read(size))
+        assert len(raw)==n
+        return np.frombuffer(raw,'<f4')
+    with (folder/'ground.bin').open('rb') as f:
+        block(f)
+        w,h=earth['size']
+        dem=block(f).reshape(h+1,w+1)
+    models={}
+    for i,stream in enumerate(homes['streams']):
+        with (folder/('houses%02d.bin'%i)).open('rb') as fp:
+            for key,owner in stream:
+                if key=='LivingRoof' or owner==336:
+                    models.setdefault(owner,[]).append(block(fp).reshape(-1,3))
+                    count=3
+                else:count=4
+                for _ in range(count):fp.seek(struct.unpack('<II',fp.read(8))[1],1)
+    roofs=[]
+    for row in parcels:
+        p=row['properties']
+        if p['kind']!='machiya' or p.get('place')!='鹿鸣原' or p['id']==4541:continue
+        k=p['id']
+        a=p['parts'][0]
+        x,y=a['x'],a['y']
+        axis=np.array([-sin(a['angle']),cos(a['angle'])])
+        normal=axis*np.sign((np.array(p['door'])-[x,y])@axis)
+        mesh=np.concatenate(models[k])
+        seam=mesh[np.abs((mesh[:,::2]-[x,y])@normal+a['d']/2)<.004]
+        assert len(seam)>9,k
+        xy=seam[:,::2]-earth['origin']
+        ground=map_coordinates(dem,xy.T[::-1],order=1,mode='nearest')
+        gap=seam[:,1]-ground
+        roofs.append((k,float(gap.min()),float(gap.max())))
+    assert len(roofs)==134 and set(homes['turf'])=={str(r[0]) for r in roofs}
+    lights=[f['geometry']['coordinates'] for f in fixtures if f['properties']['kind']=='lowlamp']
+    got=np.array(props['low_lights'])[:,:2]
+    assert len(lights)==len(got)==76
+    assert (np.linalg.norm(got-np.array(lights),axis=1)>.01).sum()==1
+    assert abs(np.concatenate(models[336])[:,1].max()-homes['anchors']['336'][1]-43)<.01
+    assert max(t[2] for t in roofs)<.001 and min(t[1] for t in roofs)>-.09
+    return roofs
+
+
 def check(D,views,note,todo):
     slug=PLACES[D.name]
     folder=shared.ROOT/'game/town'/slug
@@ -165,6 +215,22 @@ def check(D,views,note,todo):
             [anchors[str(STUCK)][:3:2],'慢车巷 '+str(STUCK),'信号臂锈住','其余按黄昏时刻依次放下'],
             [anchors[str(REPAIR)][:3:2],'接站大街 '+str(REPAIR),'局部换浅色布边','雨棚修补'],
             [anchors[str(CART)][:3:2],'行李街 '+str(CART),'独轮花车，下垫木箱','坏掉的行李车改作花架']])
+    if slug=='antler':
+        seams=check_antler(folder,homes,earth,props,features("房子"),features("小物件"))
+        table('seams',[['编号','后檐相对地面最低值 m','最高值 m']]+[[k,round(a,4),round(b,4)] for k,a,b in seams])
+        changes.extend([
+            [[26470,9074],'335 鹿鸣大殿','三层环形草檐和通天老树','首层四面敞开，保留前庭'],
+            [[26320,9236],'336 鹿影塔','六圈螺旋坡道，第三圈两板松动','中心线坡度约 22.9%，松板未接角色触发'],
+            [[26193.4,9446],'4519 三条街','左侧塌角，加支撑和绳','绕开受损草檐'],
+            [[26161.9,9521.7],'10930 饼屋弄','一格纸窗改贴暖色纸','窗格修补'],
+            [[26731.8,9232.2],'灯笼步道矮灯','灯头横偏 0.212 米，底座不动','鹿角碰歪后仍向下照明'],
+            [[26015,9273],'站台边无单列草棚坐标','增加 4.3 × 3.12 米弃棚和一只鹿','按说明落在空地，单独记录供补图'],
+            [[26013.5,9310],'339 车站无门口点','两翼间留 4.36 米通道，柱间略窄','接站前和站台'],
+            [[26000,9310],'双线站段纵断面','y 9257 至 9363 轨高 32.5 米，平台 33 米','顺接站台与外段，平面不变'],
+            [[26400,8860],'13458 望火塔','十字木撑与高位瞭望室','区别于普通楼房'],
+            [[26386.4,9428.2],'4541 栗团鹿饼铺','灰褐瓦双坡顶、双高度货架','保留店铺独立设计']])
+        for k in homes['turf']:
+            changes.append([anchors[k][:3:2],k+' 临街屋顶','后缘压入草地，临街纸窗','保留地块和门向，按鹿行方向覆草'])
     if slug=='cherry':
         assert len(flora['street_sakura'])==250 and roads['harbour']['river_petals']>0
         changes.extend([

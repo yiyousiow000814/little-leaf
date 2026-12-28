@@ -3,6 +3,9 @@ extends "res://wheat/village.gd"
 var elevation:ImageTexture
 var lamps=[]
 var pools=[]
+var meadow=preload("res://town/meadow.gd").new()
+var trail_points=[]
+var trail_lights=[]
 var last=Vector3.INF
 var waterwheel:MeshInstance3D
 var bearing:Vector3
@@ -159,12 +162,13 @@ func surface(key):
 		var painted=ShaderMaterial.new()
 		painted.shader=preload("res://town/painted.gdshader")
 		painted.set_shader_parameter("grain",grain)
-		var finish={"StationPane":12,"Linen":11,"BeaconBrick":8,"BeaconGlass":9,"Copper":10,"RiverSilk":5,"RiverSilkDrop":6,"Stone":1,"Timber":2,"Windows":3,"signallight":3,"PorchLight":4,"lampglass":4,"LampWeakA":4,"LampWeakB":4}.get(key,0)
+		var finish={"GrassSeed":16,"LivingRoof":13,"Sedge":14,"RicePaper":15,"StationPane":12,"Linen":11,"BeaconBrick":8,"BeaconGlass":9,"Copper":10,"RiverSilk":5,"RiverSilkDrop":6,"Stone":1,"Timber":2,"Windows":3,"signallight":3,"PorchLight":4,"lampglass":4,"LampWeakA":4,"LampWeakB":4}.get(key,0)
 		painted.set_shader_parameter("finish",finish)
 		if key=="Roofs" and district not in ["brine","cloud","kiln","sandpost","snow","breeze","heron","moss","windgrass","coconut","pans"]:painted.set_shader_parameter("finish",7)
 		if key in ["Walls","Stone","Timber","Linen","BeaconBrick","BeaconGlass"]:
 			painted.set_shader_parameter("street_detail",true)
 		if district=="viaduct" and finish==3:painted.set_shader_parameter("rail_town",true)
+		if finish==15:sky.register_glass(painted,1.04)
 		if finish==12:sky.register_glass(painted,.87)
 		if finish==9:sky.register_glass(painted,1.22)
 		if finish==3:sky.register_glass(painted,1.13)
@@ -253,6 +257,9 @@ func unpack_stream(key,meta):
 			if id:
 				owner=homes[str(0 if id==-1 else id)]
 				v=owner.transform.affine_inverse()*v
+			if part=="GrassSeed":
+				meadow.sow(self,v,c,surface(part))
+				continue
 			if part=="MinuteHand" or part=="HourHand":
 				clock_faces(owner,part,v,n,c,meta.clocks)
 				continue
@@ -355,6 +362,12 @@ func nearby():
 		pools[i].visible=i<closest.size()
 		if pools[i].visible:pools[i].position=closest[i]
 
+	if not trail_lights.is_empty():
+		trail_points.sort_custom(func(a,b):return a.distance_squared_to(last)<b.distance_squared_to(last))
+		for i in trail_lights.size():
+			trail_lights[i].position=trail_points[i]
+			trail_lights[i].visible=last.distance_squared_to(trail_points[i])<4900.
+
 func _ready():
 	for option in OS.get_cmdline_user_args():
 		if option.begins_with("--month="):month=clampi(int(option.get_slice("=",1)),1,12)
@@ -397,6 +410,17 @@ func _ready():
 	for key in ["streets","town_traffic","houses","yards","leaves","fixtures"]:
 		if subset and key=="houses":break
 		var metadata=read_data(key)
+		if key=="fixtures" and district=="antler":
+			for item in metadata.low_lights:trail_points.append(Vector3(item[0],item[2],item[1]))
+			for i in mini(16,trail_points.size()):
+				var beam=SpotLight3D.new()
+				beam.rotation.x=-PI/2.
+				beam.spot_range=2.65
+				beam.spot_angle=74.
+				beam.light_color=Color("ffda99")
+				add_child(beam)
+				sky.register_light(beam,1.68)
+				trail_lights.append(beam)
 		if key=="houses":
 			info.anchors=metadata.anchors
 			for light in metadata.get("canal_lights",[]):
@@ -473,6 +497,7 @@ func frame(key):
 		if district in ["maple","crane","cherry","fogport"]:
 			cam.fov=44. if key in ["Stakes","Harbour","Tide","Roofline","HillDusk","Birds"] else 55.
 		sky.hour=20.05 if key.ends_with("Night") else (17.69 if key.ends_with("Dusk") else 14.21)
+		if key.ends_with("Dawn"):sky.hour=6.67
 		sky.advance(0.)
 	if key=="Lights":
 		sky.hour=18.8
@@ -507,6 +532,7 @@ func _process(dt):
 		sky.env.ambient_light_energy=lerpf(.265,.434,sky.day)
 		sky.env.ssao_intensity=1.34
 		var mist=lerpf(.00094,.00032,smoothstep(13.,52.,altitude))
+		if district=="antler":mist+=.0015*(1.-smoothstep(.3,2.1,abs(sky.hour-6.6)))
 		if district=="fogport":mist+=.00186*(1.-smoothstep(16.,34.,altitude))*(1.-smoothstep(.36,.64,sky.day))
 		sky.env.fog_density=lerpf(mist,.000051,smoothstep(58.,150.,altitude))
 		sky.env.tonemap_exposure=lerpf(1.04,.66,sky.day)

@@ -11,7 +11,7 @@ from town_traffic import (features, slab, panel, ribbon, pier, run, stair, WOOD,
                           STEEL, STRAW, IRON, GLASS, GOLD, RED, SIGNS)
 from oasis_transit import arch
 
-DATUM = dict(长桥镇=15.92,旧城区=88.93,雪山村庄=256.37,森林小镇=76.58,青榄村=43.63,
+DATUM = dict(鹿鸣原=33.,长桥镇=15.92,旧城区=88.93,雪山村庄=256.37,森林小镇=76.58,青榄村=43.63,
              海门村=19.93,鹭湾村=16.13,风草村=19.52,白鹤城=21.48,樱花小镇=46.40,灯河港=13.70)
 
 
@@ -352,6 +352,8 @@ def profiles(D,topo):
             if double and D.name in ('樱花小镇','灯河港'):
                 from _reg_bridge_spring import station_profile
                 station_profile(D,x,y,h,layer)
+            if D.name=='鹿鸣原':
+                h+=(32.5-h)*topo._fade(abs(y-9310),53.,172.)
             yield s,x,y,h,angle,layer,double
 
 
@@ -369,7 +371,7 @@ def cut(D,topo):
     if D.name in ('樱花小镇','灯河港'):
         from _reg_bridge_spring import grade
         grade(D,topo,decks(D),DATUM[D.name])
-    if D.name not in ('旧城区','森林小镇','雪山村庄','半山驿','风沙驿','枫林城','白鹤城','樱花小镇','灯河港','长桥镇'):
+    if D.name not in ('旧城区','森林小镇','雪山村庄','半山驿','风沙驿','枫林城','白鹤城','樱花小镇','灯河港','长桥镇','鹿鸣原'):
         return
     x0,y0,x1,y1 = topo.bounds
     delta = np.zeros_like(topo._bed)

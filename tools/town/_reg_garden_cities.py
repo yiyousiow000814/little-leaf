@@ -90,9 +90,9 @@ def courtyard_pot(f,s,rng):
             leaf.tri((0,0,.657*h),(x-.413*y,y+.413*x,1.37*h),
                      (x+.415*y,y-.415*x,1.34*h),color)
 
-def raked(poly,z):
+def raked(poly,z,material='Stone'):
     from reg_yards import _field_rows
-    f = Frame(key='Stone')
+    f = Frame(key=material)
     count = 0
     # Narrow parallel warm ridges on a continuous light sand bed. Only the bevel
     # receives a second colour. Subdivide long contours so they follow the grade.
@@ -109,7 +109,7 @@ def raked(poly,z):
             row = [at(-spacing*.5,.054),at(-spacing*.427,.064),at(spacing*.5,.054)]
             if prev:
                 f.q(prev[0],row[0],row[1],prev[1],'dbcdb5')
-                f.q(prev[1],row[1],row[2],prev[2],'f4ebda' if dense else 'eee6d3')
+                f.q(prev[1],row[1],row[2],prev[2],'dbc8ad' if material=='SandRoad' else 'f4ebda' if dense else 'eee6d3')
             prev = row
         count += 1
     return count
