@@ -434,6 +434,9 @@ def build(D,topo):
     for i,(p,poly) in enumerate(plots):
         k = p['kind']
         if D.name=='千层湾' and k.startswith('paddy'):continue
+        if D.name=='雪笠村' and k.startswith('paddy'):
+            counts[k]+=1
+            continue
         if k not in FIELDS:
             continue
         rng = Random(71123+i*1193)
@@ -468,5 +471,6 @@ def build(D,topo):
     if D.name=='白鹤城':
         stats['moat_grass'] = cities.moat_grasses(plots,topo,avoid)
     if D.name=='千层湾':stats['terraces']=__import__('_reg_sheaves').terrace(topo)
+    if D.name=='雪笠村':stats['terraces']=__import__('_reg_kasa').terrace(topo)
     stats.update(fields=dict(counts),planted=dict(planted))
     return stats

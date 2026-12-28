@@ -372,7 +372,7 @@ def build(D,topo):
     if D.name=='灯河港':
         from _reg_bridge_spring import tram
         stats['tram_m']=tram(D,topo)
-    if D.name in ('枫林城','白鹤城','灯河港','樱花小镇','长桥镇','鹿鸣原','千层湾'):
+    if D.name in ('枫林城','白鹤城','灯河港','樱花小镇','长桥镇','鹿鸣原','千层湾','雪笠村'):
         import _reg_bridge_cities as city
         signals = json.loads((D/'地图/停车和过马路.json').read_bytes())['红绿灯']
         if D.name=='枫林城':
@@ -423,7 +423,7 @@ def build(D,topo):
             apron=D.name=='灯河港' and ((24243<x<24270 and 12830<y<12844) or
                                       (24307<x<24328 and 12813<y<12818))
             town.car(f,k,s,(lambda a,b:7.75) if apron else z,rng,trim=D.name=="千层湾")
-        elif D.name in ('长桥镇','鹿鸣原','千层湾') and (k in town.HEAVY or k in ('coach_g','coach_b')):
+        elif D.name in ('长桥镇','鹿鸣原','千层湾','雪笠村') and (k in town.HEAVY or k in ('coach_g','coach_b')):
             from reg_coach import vehicle
             vehicle(f,k,z)
         elif k in town.HEAVY or k in ('coach_b','coach_g'):

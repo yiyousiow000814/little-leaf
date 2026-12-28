@@ -246,6 +246,9 @@ def bridges(D,topo):
                     u.b(0,0,-1.1,3.171,2*w,1.227,'a79a86')
                 else:
                     pier(u,w,base)
+        if D.name=='雪笠村':
+            for j in SIGNS:
+                steps[-1].b(0,j*w,h+.392,.154,.158,1.171,colour,True)
         if rope:
             for u in (steps[0],steps[-1]):
                 for j in SIGNS:

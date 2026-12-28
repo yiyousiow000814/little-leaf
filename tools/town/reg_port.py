@@ -451,6 +451,16 @@ def build(D,topo):
                         f.rod((u,side*.416*d,-.11),(u,side*.357*d,.834),.123,port.OAK,n=4)
         elif k=='shells':
             _shells(f,floor,rng)
+        elif k=='ladder' and D.name=='雪笠村':
+            # The bicycle shed is reserved. Rest its ladder on the ground
+            # until a wall exists to support it. Keep its survey centre.
+            for side in (-1,1):
+                x=side*.42*s
+                ends=[(x,y,topo.z(*f.at(x,y)[:2])-f.h+.047) for y in (-1.2*s,1.2*s)]
+                f.rod(*ends,.044,'754934')
+            for y in np.linspace(-s,s,7):
+                ends=[(x,y,topo.z(*f.at(x,y)[:2])-f.h+.046) for x in (-.42*s,.42*s)]
+                f.rod(*ends,.034,'bf925a')
         elif k=='ladder':
             _ladder(f,s,topo,edges,floor,rng)
         elif k=='steam' and D.name=='枫林城' and (x,y)==(25786.,7600.):

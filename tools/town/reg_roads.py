@@ -36,6 +36,12 @@ def _palette(D, topo):
                 col = p['colors'][0][1:]
             custom[name] = key, col
     base = dict(DEFAULTS)
+    if D.name=='雪笠村':
+        for p,_ in topo.paves:
+            if p['material'] in custom:custom[p['material']]='TideStone',p['colors'][0][1:]
+        base.update({'步道红砖':('Pebble','bfb7a7'),'石砖':('PebbleWide','b8b3a9'),
+                     '巷子':('SandRoad','b79f7c'),'人行道石板':('Sidewalk','bebcb6'),
+                     '柏油':('Asphalt','b3b9bc')})
     if D.name=='千层湾':
         custom['舟屋街自己的铺地']='TideStone','dfd3ba'
     if D.name=='鹿鸣原':

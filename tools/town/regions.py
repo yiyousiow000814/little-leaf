@@ -9,7 +9,7 @@ from bake_town import geo, read, mesh, topo, Archive, jsonfile
 PLACES = dict(zip('热带岛屿 红岩村 旧城区 森林小镇 云端城市 雪山村庄 盐湾 石滩 茶坡 青榄村 海门村 西湾村 长滩村 盐田村 鹭湾村 半山驿 南灯村 风草村 风沙驿 苔径口 椰影岛'.split(),
                   'breeze kiln oldcity canopy cloud snow brine shingle tea olive seagate westbay strand pans heron ridge lantern windgrass sandpost moss coconut'.split()))
 
-PLACES.update({'千层湾':'sheaves','鹿鸣原':'antler','长桥镇':'viaduct','枫林城':'maple','白鹤城':'crane','樱花小镇':'cherry','灯河港':'fogport'})
+PLACES.update({'雪笠村':'kasa','千层湾':'sheaves','鹿鸣原':'antler','长桥镇':'viaduct','枫林城':'maple','白鹤城':'crane','樱花小镇':'cherry','灯河港':'fogport'})
 
 def shots():
     views={}
@@ -152,7 +152,8 @@ def objects():
         if slug=='canopy' and k=='waterwheel':continue
         if slug=='canopy' and k=='stump' and (x,y)==(3450,7670):continue
         f=mesh.Frame(x,y,surface(x,y),p.get('angle',0),'Props')
-        if slug=='sheaves' and __import__('_reg_sheaves').fixture(p,f,topo):pass
+        if slug=='kasa' and __import__('_reg_kasa').fixture(p,f,topo):pass
+        elif slug=='sheaves' and __import__('_reg_sheaves').fixture(p,f,topo):pass
         elif slug=='antler' and __import__('_reg_antler').fixture(p,f,topo):pass
         elif slug=='viaduct' and __import__('_reg_viaduct').fixture(k,f):pass
         elif slug in ('fogport','viaduct') and k=='cwayb':
@@ -185,12 +186,13 @@ def bake(steps):
     import reg_roads
     reg_roads.prepare(D,topo)
     import reg_thresholds
-    thresholds=reg_thresholds.fit(D,topo)
+    thresholds=[] if slug=='kasa' else reg_thresholds.fit(D,topo)
     import street_grade
     if D.name in street_grade.SLOPES:
         import reg_homes
         street_grade.fit(topo,D.name,reg_homes,thresholds)
     if slug=='sheaves':__import__('_reg_sheaves').prepare(topo)
+    if slug=='kasa':__import__('_reg_kasa').prepare(topo)
     out.mkdir(exist_ok=True)
     if not steps or 'earth' in steps:
         jsonfile(out/'thresholds.json',thresholds)
@@ -201,7 +203,8 @@ def bake(steps):
         print(step,flush=True)
         if step=='views':shots()
         elif step=='earth':reg_land.terrain(D,topo,out)
-        elif step=='houses':homes()
+        elif step=='houses':
+            if slug!='kasa':homes()
         elif step=='fixtures':objects()
         else:
             a=Archive(out,step)

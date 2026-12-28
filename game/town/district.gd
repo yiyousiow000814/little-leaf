@@ -159,7 +159,7 @@ func surface(key):
 		if regional and key=="Tide":sea.shader=preload("res://town/lagoon.gdshader")
 		sea.set_shader_parameter("grain",grain)
 		sea.set_shader_parameter("inland",key=="Water")
-		if key=="Water" and district in ["maple","crane"]:sea.set_shader_parameter("canal",true)
+		if key=="Water" and district in ["maple","crane","kasa"]:sea.set_shader_parameter("canal",true)
 		sea.set_shader_parameter("elevation",elevation)
 		sea.set_shader_parameter("extent",Vector4(info.origin[0],info.origin[1],info.size[0],info.size[1]))
 		sky.receivers.append(sea)
@@ -418,6 +418,7 @@ func _ready():
 	subset=args.has("--base-only")
 	for key in ["streets","town_traffic","houses","yards","leaves","fixtures"]:
 		if subset and key=="houses":break
+		if key=="houses" and info.get("ground_only",false):continue
 		var metadata=read_data(key)
 		if key=="fixtures" and district=="antler":
 			for item in metadata.low_lights:trail_points.append(Vector3(item[0],item[2],item[1]))
@@ -574,7 +575,7 @@ func _process(dt):
 		sky.env.ambient_light_energy=lerpf(.265,.434,sky.day)
 		sky.env.ssao_intensity=1.34
 		var mist=lerpf(.00094,.00032,smoothstep(13.,52.,altitude))
-		if district in ["antler","sheaves"]:mist+=.0015*(1.-smoothstep(.3,2.1,abs(sky.hour-6.6)))
+		if district in ["antler","sheaves","kasa"]:mist+=.0015*(1.-smoothstep(.3,2.1,abs(sky.hour-6.6)))
 		if district=="fogport":mist+=.00186*(1.-smoothstep(16.,34.,altitude))*(1.-smoothstep(.36,.64,sky.day))
 		sky.env.fog_density=lerpf(mist,.000051,smoothstep(58.,150.,altitude))
 		sky.env.tonemap_exposure=lerpf(1.04,.66,sky.day)
