@@ -83,7 +83,12 @@ coords=wheat[:,[0,2]]
 for p in extra:
     patch=sh.Polygon(p['边'])
     assert sh.contains_xy(patch,*coords.T).any()
-avoid=sh.union_all([g for p,g in roads+houses]+[g for p,g in plots if p['kind'] not in ('wheat','park','green','lawn','farm','turf')])
-sh.prepare(avoid)
-assert not sh.contains_xy(avoid,*coords.T).any()
+# Test independent surfaces: round-off at a shared edge must not merge two plots.
+for p,g in roads+houses+[(p,g) for p,g in plots if p['kind'] not in ('wheat','park','green','lawn','farm','turf')]:
+    if not g.is_valid:g=g.buffer(0)
+    if not len(coords):continue
+    a,b,c,d=g.bounds
+    u,v=coords.T
+    candidates=(u>=a)&(u<=c)&(v>=b)&(v<=d)
+    assert not sh.contains_xy(g,u[candidates],v[candidates]).any(),p
 print('Survey and payload OK',len(houses),'structures,',len(objects),'source marks,',len(wheat),'wheat,',len(grass),'grass')

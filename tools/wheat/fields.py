@@ -1,10 +1,10 @@
 """Seed only surveyed parcels; hydrology and the canopy layer use map metres."""
-import io,random
+import io,random,json
 import numpy as np
 from PIL import Image
 import shapely as sh
-from scipy.ndimage import gaussian_filter,distance_transform_edt,map_coordinates
-from mesh import Frame
+from scipy.ndimage import distance_transform_edt,map_coordinates
+
 
 COLORS=dict(meadow='9ab75f',plaza='d4b787',flower='839d50',fallow='b99762',
             schoolyard='c8ad86',grass_p='8eb258',asphalt='938f82',sandp='e5cc9d',
@@ -23,16 +23,11 @@ def basin(files,water,bed,z,xx,yy,original):
     x0,y0,_,_=files['bounds']
     ij=[(yy-y0-3)/6,(xx-x0-3)/6]
     heights=map_coordinates(water_heights,ij,order=1,mode='nearest')
-    mask=map_coordinates(valid.astype(float),ij,order=1,mode='nearest')
-    wet=gaussian_filter(mask,1.65)>.43
-    bed[wet]=np.minimum(bed[wet],heights[wet]-.28)
-    # Merge contiguous wet runs before smoothing the shoreline.
-    runs=[]
-    for j,row in enumerate(wet):
-        edges=np.flatnonzero(np.diff(np.r_[False,row,False]))
-        for a,b in edges.reshape(-1,2):
-            runs.append(sh.box(x0+a-.5,y0+j-.5,x0+b-.5,y0+j+.5))
-    lake=sh.union_all(runs).buffer(2.3).buffer(-2.1).simplify(.23)
+    # Survey vectors define the bank. A grid mask alone would step by six metres.
+    lake=sh.union_all([sh.make_valid(sh.geometry.shape(f['geometry'])) for f in json.loads(files['水面.geojson'])['features']])
+    sh.prepare(lake)
+    wet=sh.contains_xy(lake,xx,yy)
+    bed[wet]=np.minimum(bed[wet],heights[wet]-.45)
     zone=lake.buffer(1.4)
     sh.prepare(zone)
     def surface(x,y):
