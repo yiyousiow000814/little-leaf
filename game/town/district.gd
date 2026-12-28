@@ -151,7 +151,7 @@ func unpack_stream(key,meta):
 			var idx=block(fp).to_int32_array()
 			var owner=self
 			if id:
-				owner=homes[str(id)]
+				owner=homes[str(0 if id==-1 else id)]
 				v=owner.transform.affine_inverse()*v
 			if part=="HingeTin":
 				var pivot=Vector3(0,3.47,0)

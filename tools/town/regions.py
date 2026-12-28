@@ -73,7 +73,7 @@ def homes():
         reg_trades.build(p,g,levels,topo.z)
         assert any(mesh.groups.values()),k
         anchors[str(k)]=[g.centroid.x,levels[k][0],g.centroid.y,0,0,p['parts'][0]['angle'],p['kind'],p.get('door')]
-        a.drain(k)
+        a.drain(k if k else -1)  # Stream zero is world geometry.
     for i,h in reg_homes.platforms.items():
         if h is not None and str(i) in anchors:anchors[str(i)][1]=h
     market=reg_trades.street(D,topo)

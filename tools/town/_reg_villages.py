@@ -273,7 +273,7 @@ def gallery(i,k,surfaces,style,rng):
             q=f.sub(left+.819 if -left>right else right-.819,depth*.56)
             q.rod((0,0,-.096),(0,0,.731),.084,tone,n=6)
             q.rod((0,0,.711),(0,0,.793),.577,tone,n=12)
-        return
+        return depth
     f.b(x,depth/2,-.091,width+.204,depth+.127,.177,'977553',True)
     for u in (left,right):
         f.b(u,depth,1.028,.139,.146,3.061,OAK,True)

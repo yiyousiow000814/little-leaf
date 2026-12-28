@@ -21,7 +21,7 @@ def check(D,views,note,todo):
         assert hashlib.sha256((D/'地图'/file).read_bytes()).hexdigest()==sha
     assert not props['missing'],props['missing']
     anchors=homes['anchors']
-    assert {str(i) for stream in homes['streams'] for k,i in stream if i}==set(anchors)
+    assert {str(0 if i==-1 else i) for stream in homes['streams'] for k,i in stream if i}==set(anchors)
     assert all(str(r[0]) in anchors for r in homes['shutters'])
     exceptions=set(traffic['station_parts'])
     if slug=='canopy':exceptions.add(44)
