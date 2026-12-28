@@ -100,6 +100,13 @@ for h in sorted(_c9+_q0['homes'],key=lambda h:min(D_(p,h) for p in P)):
     if not c: h['停在']='还没有车位';_r0.append(h);hs.append(h);continue
     p=P[c[0][1]];p['给谁']['住家']=p['给谁'].get('住家',0)+1;h['停在']=p['名'];h['走']=round(D_(p,h)*1.25);hs.append(h)
 print('new houses: without a bay',len(_r0),'farthest',max(h['走'] for h in hs[-319:]),'over 400',sum(h['走']>400 for h in hs[-319:]))
+# long walks in 星川: where a place nearer by is free, take it
+_nl=0
+for h in sorted((h for h in hs if h['走']>400 and 24700<h['x']<25800 and 9600<h['y']<10850),key=lambda h:-h['走']):
+    o=min((p for p in P if p['名']==h['停在']),key=lambda p:abs(D_(p,h)*1.25-h['走']),default=None);c=min((p for p in P if p['形式']!='旅游大巴停车场' and _fr(p)>0),key=lambda p:D_(p,h))
+    if o is None or D_(c,h)*1.25>h['走']-60: continue
+    o['给谁']['住家']-=1;c['给谁']['住家']=c['给谁'].get('住家',0)+1;h['停在']=c['名'];h['走']=round(D_(c,h)*1.25);_nl+=1
+print('long walks made shorter',_nl,'still over 400',sum(h['走']>400 and 24700<h['x']<25800 and 9600<h['y']<10850 for h in hs))
 json.dump(H,open('/tmp/h/homepark.json','w'),ensure_ascii=False);json.dump(H,open('/tmp/h/gamedata/每户停车.json','w'),ensure_ascii=False)
 print('moved',len(todo),'no home found',why,'walk over 250 m now',sum(h['走']>250 for h in hs),'without',sum('没有' in h['停在'] for h in hs),'farthest',max(h['走'] for h in hs))
 

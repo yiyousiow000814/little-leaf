@@ -35,7 +35,7 @@ for r in RD:
 def _wild(b):
     V=np.asarray(Image.open('/tmp/h/site/veg.png'))[:,:,0];M=0xffffffff
     def h(i,j,k): x=(i*374761393+j*668265263+k*1274126177)&M;x=((x^(x>>13))*1274126177)&M;return (x^(x>>16))/4294967296
-    return [((i+.15+.7*h(i,j,2))*6,(j+.15+.7*h(i,j,3))*6) for j in range(int(b[1]//6),int(b[3]//6)+1) for i in range(int(b[0]//6),int(b[2]//6)+1) if V[j,i] and h(i,j,1)<[0,.10,.26,.5][V[j,i]&3]]
+    return [((i+.15+.7*h(i,j,2))*6,(j+.15+.7*h(i,j,3))*6) for j in range(int(b[1]//6),int(b[3]//6)+1) for i in range(int(b[0]//6),int(b[2]//6)+1) if V[j,i] and h(i,j,1)<[.85,.10,.26,.5][V[j,i]&3]]
 _wt=STRtree([Point(p) for p in _wild((2500,3400,3450,4340))]);_nr=Near(W,box(2450,3350,3500,4400));_gl=[a['g'] for a in AR if a['k']=='glade' and a.get('n')=='古树空地'][0]
 _wy=STRtree([r['l'].buffer(r['w']/2) for r in RD if not r.get('gone') and r['c'] in('path','trail','ped','steps')]);_rp=STRtree([l['l'] for l in LN if l['k']=='rope'] or [Point(0,0)]);_wa=STRtree([a['g'] for a in AR if a['k'] in('glowpool','pond','lake','water','spring','deck','plaza','court','stage')]);_o=[]
 for t in _P8['加东西']:
