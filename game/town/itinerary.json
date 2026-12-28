@@ -23,5 +23,6 @@
     "maple": ["Stream", "Loom", "Roofline", "HillDusk", "Fabric", "Weir", "Racks", "West", "Row", "Worn", "Shuttle", "TempleStreet", "Arc", "Booth", "Arcade", "Lane", "LanternNight", "Pool", "PoolNight", "Fire", "Palace", "PalaceNight", "Bell", "BellDusk", "Garden", "SkyNight", "BankSteps", "BankEast", "CanalDoor", "EastLane", "NorthLane", "JettyLane"],
     "crane": ["RoostDusk", "Salt", "Castle", "Harbour", "Birds", "Bridge", "River", "Gate", "SaltDusk", "Porch", "SupperNight", "GardenGate", "Cake", "Lookout", "CastleNight"],
     "cherry": ["Copper", "Walk", "Tree", "Bloom", "Petals", "TeaNight", "BathDusk", "Bath", "Umbrella", "Street", "Washi", "CourtNight", "Hills", "Temple", "Nest", "Station", "Steps", "Rise", "Canopy", "Spring", "Terrace", "Florist", "Snack", "Village", "Centre", "Court", "Bend"],
+    "viaduct": ["BridgeDusk","Hall","Arch","Tracks","WestDusk","WestNight","Platform","Sidetrack","Main","Cases","Cart","RooftopsDusk","HomeNight","Slow","SignalDusk","Diner","Depot","Aerial","BridgeNight","HallNight"],
     "fogport": ["ClockDusk", "Glass", "Clock", "Time", "Wharf", "Warehouse", "View", "AmberNight", "LaneNight", "Slope", "HillNight", "Dock", "DockTop", "Ship", "Station", "Yard", "Pier", "BeamNight", "BankNight", "RiverDusk", "FerryDusk", "PierNight", "Village", "Centre", "Court", "Port"]
 }

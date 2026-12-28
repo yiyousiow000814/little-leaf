@@ -29,7 +29,7 @@ WEAR = {
     '雪山村庄':('lean','snow'), '盐湾':('weakB','salt'), '茶坡':('out','vine'),
     '西湾村':('lean','guy'), '鹭湾村':('weakB','warmup'), '南灯村':('weakA','oil'),
     '风草村':('weakA','wind'), '风沙驿':('weakB','sand'), '苔径口':('out','branch'),
-    '椰影岛':('out','bent'),'樱花小镇':('out','nest'),'灯河港':('out','glass')
+    '椰影岛':('out','bent'),'樱花小镇':('out','nest'),'灯河港':('out','glass'),'长桥镇':('weakA','fault')
 }
 CAP = {'热带岛屿':'8c826d','旧城区':'46635a','云端城市':'858dab','森林小镇':'596143',
        '红岩村':'ac5530','雪山村庄':'883f33','南灯村':'824530'}
@@ -349,6 +349,7 @@ def build(D,topo):
     rng = random.Random(740)
     objects = features(D,'小物件')
     broken = defects(D)
+    if D.name=='长桥镇':broken[21185.,7536.8]={'样子和原因':'西站台接触不良'}
     from reg_port import surface
     z = surface(D,topo)
     lamps = []
@@ -371,7 +372,7 @@ def build(D,topo):
     if D.name=='灯河港':
         from _reg_bridge_spring import tram
         stats['tram_m']=tram(D,topo)
-    if D.name in ('枫林城','白鹤城','灯河港','樱花小镇'):
+    if D.name in ('枫林城','白鹤城','灯河港','樱花小镇','长桥镇'):
         import _reg_bridge_cities as city
         signals = json.loads((D/'地图/停车和过马路.json').read_bytes())['红绿灯']
         if D.name=='枫林城':

@@ -210,7 +210,8 @@ def fit(D,topo):
                 g=by_id[r['id']][1]
                 a,b,c,d=g.bounds
                 x,y=t.bounds[:2]
-                sl=np.s_[max(0,int(b)-y-5):int(d)-y+6,max(0,int(a)-x-5):int(c)-x+6]
+                sl=np.s_[max(0,int(b)-y-5):min(t._bed.shape[0],int(d)-y+6),
+                 max(0,int(a)-x-5):min(t._bed.shape[1],int(c)-x+6)]
                 j,i=np.mgrid[sl]
                 dist=sh.distance(g,sh.points(i+x,j+y))
                 bed=t._bed[sl]
@@ -345,7 +346,8 @@ def _terraces(t,homes,changes,entries):
         drive=drives[hits[0]]
         if drive.area>110:continue
         a,b,c,d=drive.bounds
-        sl=np.s_[max(0,int(b)-y-5):int(d)-y+6,max(0,int(a)-x-5):int(c)-x+6]
+        sl=np.s_[max(0,int(b)-y-5):min(t._bed.shape[0],int(d)-y+6),
+                 max(0,int(a)-x-5):min(t._bed.shape[1],int(c)-x+6)]
         j,i=np.mgrid[sl]
         points=sh.points(i+x,j+y)
         dist=sh.distance(drive,points)

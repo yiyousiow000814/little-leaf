@@ -7,10 +7,12 @@ uniform bool street_detail=false;
 uniform float ember = 0.;
 #include "res://wheat/frontage.gdshaderinc"
 varying float height_above_sill;
+varying float room_seed;
 varying vec3 pos;
 varying vec3 norm;
 void vertex(){
  height_above_sill=VERTEX.y;
+ room_seed=fract(dot(mod(MODEL_MATRIX[3].xz,vec2(47.)),vec2(.374,.629)));
  pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
  norm=MODEL_NORMAL_MATRIX*NORMAL;
  if(finish==11){
@@ -83,7 +85,35 @@ void fragment(){
     vec3 eye=normalize(CAMERA_POSITION_WORLD-pos);
     c=pane_colour(c,n,eye,vec2(uv.x,height_above_sill),wash-.5,glow);
  }
- if(finish==3||finish==4){
+ // Paint a cooler interior and broken reflected skyline across the whole
+ // building. Object-relative heights keep the storeys coherent on slopes.
+ if(finish==12 || finish==3){
+    float level=height_above_sill/(finish==12?3.62:2.94);
+    float vertical=fract(level);
+    float plane=uv.x*.32+room_seed*3.;
+    float seed=fract(dot(mod(vec2(floor(plane),floor(level)),vec2(71.)),vec2(.283,.417))+room_seed);
+    float skyline=.46+.056*sin(plane*4.31)+.035*sin(plane*8.2)+.082*(wash-.5);
+    float glass=smoothstep(skyline-.145,skyline+.16,vertical);
+    if(finish==12){
+        glass=smoothstep(.16,.88,height_above_sill/17.+.09*sin(plane*.94));
+    }
+    float horizon=1.-smoothstep(.01,.046,abs(skyline-vertical));
+    float reflection=sin(uv.x*1.98+pos.y*1.47);
+    float glint=.085*smoothstep(.852,.93,reflection)+.08*smoothstep(.93,.98,reflection);
+    vec3 pane=mix(c*vec3(.54,.66,.76),c*vec3(.95,1.045,1.04),glass);
+    pane+=vec3(.83,.95,1.)*(glint+.065*horizon);
+    float lamp=clamp(glow,0.,1.);
+    float warm=(finish==12?.67+.28*seed:.38+.56*room_seed)*(.82+.18*sin(vertical*3.14));
+    if(finish==12){
+        float depth=smoothstep(.0,.22,vertical)*(1.-smoothstep(.79,1.,vertical));
+        warm*=.57+.32*depth+.19*smoothstep(.15,.84,seed);
+        pane=mix(pane,c*.83,.28);
+    }
+    float lit=lamp*warm;
+    c=mix(pane,vec3(1.,.796,.541),lit);
+    EMISSION=vec3(1.,.48,.16)*lit*lit;
+ }
+ if(finish==4){
     c=mix(c,vec3(1.,.788,.498),min(1.,glow));
     EMISSION=mix(vec3(1.,.543,.209),vec3(1.,.077,.012),ember)*glow;
  }

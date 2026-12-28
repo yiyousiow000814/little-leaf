@@ -55,15 +55,21 @@ def run(parent,ref,out):
     summary=[['地区','场景','建筑锚点','有门坐标','旧地面高过门槛10cm','新地面高过门槛10cm','旧落差超过1.25m','新落差超过1.25m','基底改高程','地形网格改点','来源快照']]
     changes=[['地区','编号','中心 X','中心 Y','旧地坪 m','新地坪 m','原门槛减地面 m','现门槛减地面 m']]
     flags=[['地区','编号','中心 X','中心 Y','门槛减地面 m','用途']]
+    subprocess.run(['git','rev-parse','--verify',ref+'^{commit}'],cwd=ROOT,check=True,stdout=subprocess.PIPE)
     for f in sorted((ROOT/'game/town').glob('*/earth.json'))+sorted((ROOT/'game/wheat').rglob('village.json')):
         d=f.parent
         info,a,dem=sample(d)
+        # Only compare paired extracts. Newly added places use check_regions.
+        key=f.relative_to(ROOT).as_posix()
+        if subprocess.run(['git','cat-file','-e',ref+':'+key],cwd=ROOT,stderr=subprocess.PIPE).returncode:
+            print('No baseline for',key,'in',ref,flush=True)
+            continue
         prev,b,old=sample(d,ref)
         assert a.keys()==b.keys() and info['origin']==prev['origin'] and info['size']==prev['size']
         slug=d.name if d.name!='wheat' else 'maiqiu'
         name='麦丘村' if slug=='maiqiu' else info['place']
         extra={}
-        for src in ('c87186ff','2f643644','46a79765','734f7b83','c152484c','7a9ecf0a'):
+        for src in ('c87186ff','2f643644','46a79765','54502f59','734f7b83','c152484c','7a9ecf0a'):
             root=parent/src/name/'地图'
             if not root.exists():continue
             if all((root/k).exists() and hashlib.sha256((root/k).read_bytes()).hexdigest()==sha for k,sha in info.get('survey',{}).items()):break

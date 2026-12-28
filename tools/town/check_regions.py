@@ -109,6 +109,24 @@ def check(D,views,note,todo):
                 changes.append([[x,y],'岸外水域','浅滩白鹤','退潮后觅食'])
             changes.append([[25685,12027],'两条桥线有重合','合并为一座桥','消除桥面重叠'])
             changes.append([[25580,11798],'护城河无水面记录','外环15.34米，内环19.23米','以桥面下净高定水位'])
+    if slug=='viaduct':
+        from _reg_viaduct import STUCK,CART,REPAIR
+        from audit_world import sample,gaps
+        info,centers,field=sample(folder)
+        offsets=gaps(info,centers,field,{})
+        assert len(offsets)==doors and min(offsets.values())>=-.1 and max(offsets.values())<=1.25
+        assert len(homes['clocks'])==2 and len(homes['arms'])==175
+        assert [int(k) for k,v in homes['arms'].items() if v[7]]==[STUCK]
+        assert traffic['platforms']==3 and traffic['profiles']==14 and len(traffic['weak'])==1
+        assert len(ids)==291 and len(features('小物件'))==3023
+        changes.extend([
+            [[21290,7548.5],'409 主跨文字约 70 米','以图上 26 × 58 米为准','不拓宽原占地'],
+            [[21290,7579],'410 前站房','正面设走时钟和入口廊','保留站前广场的独立钟柱'],
+            [[21185,7536.8],'西端路灯','接触不良','夜间灯泡和光斑同步减弱'],
+            [[21167,7536],'西侧草地','短段弃轨','与现役轨道分开'],
+            [anchors[str(STUCK)][:3:2],'慢车巷 '+str(STUCK),'信号臂锈住','其余按黄昏时刻依次放下'],
+            [anchors[str(REPAIR)][:3:2],'接站大街 '+str(REPAIR),'局部换浅色布边','雨棚修补'],
+            [anchors[str(CART)][:3:2],'行李街 '+str(CART),'独轮花车，下垫木箱','坏掉的行李车改作花架']])
     if slug=='cherry':
         assert len(flora['street_sakura'])==250 and roads['harbour']['river_petals']>0
         changes.extend([

@@ -11,7 +11,7 @@ from town_traffic import (features, slab, panel, ribbon, pier, run, stair, WOOD,
                           STEEL, STRAW, IRON, GLASS, GOLD, RED, SIGNS)
 from oasis_transit import arch
 
-DATUM = dict(旧城区=88.93,雪山村庄=256.37,森林小镇=76.58,青榄村=43.63,
+DATUM = dict(长桥镇=15.92,旧城区=88.93,雪山村庄=256.37,森林小镇=76.58,青榄村=43.63,
              海门村=19.93,鹭湾村=16.13,风草村=19.52,白鹤城=21.48,樱花小镇=46.40,灯河港=13.70)
 
 
@@ -19,7 +19,7 @@ DATUM = dict(旧城区=88.93,雪山村庄=256.37,森林小镇=76.58,青榄村=43
 def decks(D):
     if D.name not in DATUM:
         return []
-    return [g for p,g in features(D,'地块') if p['kind']=='platform']
+    return [g for p,g in features(D,'地块') if p['kind']=='platform' and (D.name!='长桥镇' or g.centroid.y<7590)]
 
 
 def deck_z(D,topo,x,y):
@@ -268,12 +268,24 @@ def profiles(D,topo):
             if not sides or sides[-1][-1]['线形'][-1]!=r['线形'][0]:
                 sides.append([])
             sides[-1].append(r)
+    if D.name=='长桥镇':
+        # The survey contains one extra short switch per depot. Match by
+        # its buffer stop instead of shifting all subsequent siding profiles.
+        for r in specs:
+            if r['线'] in ('长桥停车场','长桥货场'):
+                if not sides or sides[-1][-1]['线形'][-1]!=r['线形'][0]:
+                    sides.append([])
+                sides[-1].append(r)
     for p,axis in lines:
         name = p.get('name','')
         if name:
             rows = [r for r in specs if r['线']==name]
         elif sides:
-            rows = sides.pop(0)
+            if D.name=='长桥镇':
+                end=sh.Point(axis.coords[-1])
+                rows=sides.pop(min(range(len(sides)),key=lambda i:end.distance(sh.Point(sides[i][-1]['线形'][-1][:2]))))
+            else:
+                rows = sides.pop(0)
         else:
             continue
         if not rows:
@@ -288,6 +300,8 @@ def profiles(D,topo):
         ds = np.r_[0,np.cumsum(np.hypot(*np.diff(xy,axis=0).T))]
         profile = np.array([v for r in rows for v in r['线形']])
         ss = sh.line_locate_point(axis,sh.points(profile[:,:2]))
+        if D.name=='长桥镇' and name=='眠风环线' and axis.is_closed:
+            ss[-1]=axis.length
         unique = np.unique(np.clip(ss,0,axis.length))
         zz = np.array([profile[np.where(ss==t)[0][np.argmin(np.linalg.norm(
             profile[ss==t,:2]-np.array(axis.interpolate(t).coords[0]),axis=1))],2] for t in unique])
@@ -305,33 +319,40 @@ def profiles(D,topo):
         cut = axis.intersection(area)
         if cut.is_empty:
             continue
-        clip = sh.line_locate_point(axis,sh.points(sh.get_coordinates(cut)))
-        lo,hi = max(min(clip),min(unique)),min(max(clip),max(unique))
-        if hi-lo<1.:
-            continue
-        s = np.linspace(lo,hi,ceil((hi-lo)/2.221)+1)
-        x,y = np.interp(s,ds,xy[:,0]),np.interp(s,ds,xy[:,1])
-        h = np.interp(s,unique,zz)
-        angle = np.unwrap(np.arctan2(np.gradient(y),np.gradient(x)))
-        layer = np.zeros_like(s)
-        double = rows[0]['股道']=='双线'
-        for r in rows:
-            u,v = (axis.project(sh.Point(*pt[:2])) for pt in (r['线形'][0],r['线形'][-1]))
-            layer[(s>=min(u,v))&(s<=max(u,v))] = r['图层']
-        if D.name=='枫林城':
-            # The station concourse and tracks sit under the department store;
-            # the plan explicitly marks all four through tracks as tunnels.
-            if rows[0]['线'] in ('待避线','眠风环线'):
-                layer[(x>=24684)&(x<=25037.3)] = -1
-            if double:
-                layer[(x>=24343.5)&(x<=24375.4)] = 1
-        elif D.name=='白鹤城' and double:
-            layer[(y>=12186.6)&(y<=12212.5)] = 1
-            layer[y>12630.5] = 1
-        if double and D.name in ('樱花小镇','灯河港'):
-            from _reg_bridge_spring import station_profile
-            station_profile(D,x,y,h,layer)
-        yield s,x,y,h,angle,layer,double
+        # Closed loops can leave the extract and re-enter at the origin.
+        # Clip each arc separately, keeping the final metre at chainage L.
+        arcs=sh.get_parts(cut) if D.name=='长桥镇' and axis.is_closed else [cut]
+        for arc in arcs:
+            clip=sh.line_locate_point(axis,sh.points(sh.get_coordinates(arc)))
+            if D.name=='长桥镇' and axis.is_closed and max(clip)>axis.length*.5:
+                clip[clip==0]=axis.length
+            lo,hi = max(min(clip),min(unique)),min(max(clip),max(unique))
+            if hi-lo<1.:
+                continue
+            s = np.linspace(lo,hi,ceil((hi-lo)/2.221)+1)
+            x,y = np.interp(s,ds,xy[:,0]),np.interp(s,ds,xy[:,1])
+            h = np.interp(s,unique,zz)
+            angle = np.unwrap(np.arctan2(np.gradient(y),np.gradient(x)))
+            layer = np.zeros_like(s)
+            double = rows[0]['股道']=='双线'
+            for r in rows:
+                u,v = (axis.project(sh.Point(*pt[:2])) for pt in (r['线形'][0],r['线形'][-1]))
+                if D.name=='长桥镇' and axis.is_closed and v==0 and u>0:v=axis.length
+                layer[(s>=min(u,v))&(s<=max(u,v))] = r['图层']
+            if D.name=='枫林城':
+                # The station concourse and tracks sit under the department store;
+                # the plan explicitly marks all four through tracks as tunnels.
+                if rows[0]['线'] in ('待避线','眠风环线'):
+                    layer[(x>=24684)&(x<=25037.3)] = -1
+                if double:
+                    layer[(x>=24343.5)&(x<=24375.4)] = 1
+            elif D.name=='白鹤城' and double:
+                layer[(y>=12186.6)&(y<=12212.5)] = 1
+                layer[y>12630.5] = 1
+            if double and D.name in ('樱花小镇','灯河港'):
+                from _reg_bridge_spring import station_profile
+                station_profile(D,x,y,h,layer)
+            yield s,x,y,h,angle,layer,double
 
 
 def cut(D,topo):
@@ -348,7 +369,7 @@ def cut(D,topo):
     if D.name in ('樱花小镇','灯河港'):
         from _reg_bridge_spring import grade
         grade(D,topo,decks(D),DATUM[D.name])
-    if D.name not in ('旧城区','森林小镇','雪山村庄','半山驿','风沙驿','枫林城','白鹤城','樱花小镇','灯河港'):
+    if D.name not in ('旧城区','森林小镇','雪山村庄','半山驿','风沙驿','枫林城','白鹤城','樱花小镇','灯河港','长桥镇'):
         return
     x0,y0,x1,y1 = topo.bounds
     delta = np.zeros_like(topo._bed)

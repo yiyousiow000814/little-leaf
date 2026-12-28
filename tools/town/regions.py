@@ -9,7 +9,7 @@ from bake_town import geo, read, mesh, topo, Archive, jsonfile
 PLACES = dict(zip('热带岛屿 红岩村 旧城区 森林小镇 云端城市 雪山村庄 盐湾 石滩 茶坡 青榄村 海门村 西湾村 长滩村 盐田村 鹭湾村 半山驿 南灯村 风草村 风沙驿 苔径口 椰影岛'.split(),
                   'breeze kiln oldcity canopy cloud snow brine shingle tea olive seagate westbay strand pans heron ridge lantern windgrass sandpost moss coconut'.split()))
 
-PLACES.update({'枫林城':'maple','白鹤城':'crane','樱花小镇':'cherry','灯河港':'fogport'})
+PLACES.update({'长桥镇':'viaduct','枫林城':'maple','白鹤城':'crane','樱花小镇':'cherry','灯河港':'fogport'})
 
 def shots():
     views={}
@@ -112,7 +112,8 @@ def homes():
     a.close(dict(anchors=anchors,count=len(houses),shutters=getattr(reg_homes,'shutters',[]),
                  changes=getattr(reg_homes,'changes',[]),market=market,
                  ridges=__import__('_reg_maple').ridges if slug=='maple' else {},
-                 clocks=__import__('_reg_docklands').clocks if slug=='fogport' else [],
+                 clocks=__import__('_reg_docklands').clocks if slug in ('fogport','viaduct') else [],
+                 arms=__import__('_reg_viaduct').arms if slug=='viaduct' else {},
                  canal_lights=canal_lights() if slug=='fogport' else [],
                  beacon_windows=__import__('_reg_fog').lights if slug=='fogport' else {},
                  flights=__import__('_reg_crane').flights if slug=='crane' else {},
@@ -145,13 +146,17 @@ def objects():
         if slug=='canopy' and k=='waterwheel':continue
         if slug=='canopy' and k=='stump' and (x,y)==(3450,7670):continue
         f=mesh.Frame(x,y,surface(x,y),p.get('angle',0),'Props')
-        if slug=='fogport' and k=='cwayb':
+        if slug=='viaduct' and __import__('_reg_viaduct').fixture(k,f):pass
+        elif slug in ('fogport','viaduct') and k=='cwayb':
             f.b(0,0,.596,1.02,.12,1.21,'63797d')
             f.b(0,0,1.21,1.047,.145,.067,'b6a88d')
             f.b(.48,0,.55,.068,.151,1.46,'685a4c')
         elif slug=='fogport' and _reg_cargo.fixture(p,f):pass
         elif not (reg_banks.fixture(D.name,p,f) or reg_props.fixture(p,f) or reg_misc.fixture(p,f) or coast_props.fixture(p,f) or things.fixture(p,f)):missing[k]+=1
         counts[k]+=1
+    if slug=='viaduct':
+        import _reg_viaduct
+        _reg_viaduct.siding(topo)
     data=reg_wear.build(D,topo)
     a.drain()
     a.close(dict(counts=counts,missing=missing,repairs=data,rotors=reg_props.rotors))

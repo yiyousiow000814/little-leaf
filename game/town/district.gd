@@ -12,6 +12,8 @@ var weak_lamps=[]
 var loose_shade:MeshInstance3D
 var clock_time=0.
 var rotors=[]
+var semaphores=[]
+var last_arm_hour=-1.
 var woven:ShaderMaterial
 var regional:bool
 
@@ -85,6 +87,7 @@ func clock_faces(owner,part,v,n,c,faces):
 				vertices.append(v[i]-pivot)
 				normals.append(n[i])
 				colors.append(c[i])
+		if vertices.is_empty():continue # Another building owns this clock.
 		assert(vertices.size()==9)
 		var needle=attach(owner,part,vertices,normals,colors)
 		needle.position=pivot
@@ -156,11 +159,12 @@ func surface(key):
 		var painted=ShaderMaterial.new()
 		painted.shader=preload("res://town/painted.gdshader")
 		painted.set_shader_parameter("grain",grain)
-		var finish={"Linen":11,"BeaconBrick":8,"BeaconGlass":9,"Copper":10,"RiverSilk":5,"RiverSilkDrop":6,"Stone":1,"Timber":2,"Windows":3,"signallight":3,"PorchLight":4,"lampglass":4,"LampWeakA":4,"LampWeakB":4}.get(key,0)
+		var finish={"StationPane":12,"Linen":11,"BeaconBrick":8,"BeaconGlass":9,"Copper":10,"RiverSilk":5,"RiverSilkDrop":6,"Stone":1,"Timber":2,"Windows":3,"signallight":3,"PorchLight":4,"lampglass":4,"LampWeakA":4,"LampWeakB":4}.get(key,0)
 		painted.set_shader_parameter("finish",finish)
 		if key=="Roofs" and district not in ["brine","cloud","kiln","sandpost","snow","breeze","heron","moss","windgrass","coconut","pans"]:painted.set_shader_parameter("finish",7)
 		if key in ["Walls","Stone","Timber","Linen","BeaconBrick","BeaconGlass"]:
 			painted.set_shader_parameter("street_detail",true)
+		if finish==12:sky.register_glass(painted,.87)
 		if finish==9:sky.register_glass(painted,1.22)
 		if finish==3:sky.register_glass(painted,1.13)
 		if finish==4 and not key.begins_with("LampWeak"):sky.register_glass(painted,2.35)
@@ -254,6 +258,14 @@ func unpack_stream(key,meta):
 			if month!=4 and district=="cherry":
 				if part=="Petal":continue
 				if part=="Blossom":c.fill(Color("80ac68"))
+			if part=="Semaphore":
+				var signal_data=meta.arms[str(id)]
+				var pivot=vec(signal_data)-owner.position
+				var arm=attach(owner,part,Transform3D(Basis.IDENTITY,-pivot)*v,n,c,idx if idx.size() else null)
+				arm.position=pivot
+				if not signal_data[7]:
+					semaphores.append([arm,Vector3(signal_data[3],0,signal_data[5]),signal_data[6],-1.])
+				continue
 			if part=="LooseShade":
 				var axis=weak_lamps[0].home
 				v=Transform3D(Basis.IDENTITY,-axis)*v
@@ -471,7 +483,19 @@ func _process(dt):
 	super._process(dt)
 	var altitude=clearance()
 	cam.near=lerpf(.14,2.,smoothstep(58.,176.,altitude))
-	for hand in hands:hand[0].basis=Basis(hand[1],-TAU*(sky.hour+7./60.)/hand[2])
+	if not semaphores.is_empty() and sky.hour!=last_arm_hour:
+		last_arm_hour=sky.hour
+		for arm in semaphores:
+			var start=arm[2] if sky.hour>12. else arm[2]-11.4
+			var down=smoothstep(start,start+.057,sky.hour)
+			if sky.hour<=12.:down=1.-down
+			var angle=down*1.169
+			if is_equal_approx(arm[3],angle):continue
+			arm[0].basis=Basis(arm[1],angle)
+			arm[3]=angle
+	for hand in hands:
+		var hour=sky.hour+7./60. if district=="fogport" else sky.hour
+		hand[0].basis=Basis(hand[1],-TAU*hour/hand[2])
 	if woven:woven.set_shader_parameter("opening",smoothstep(.17,.94,sky.day))
 	for assembly in rotors:
 		assembly[0].rotate(assembly[1],dt*assembly[2])
