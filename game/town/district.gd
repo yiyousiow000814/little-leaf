@@ -145,6 +145,18 @@ func spring_fog(plumes):
 func surface(key):
 	if mats.has(key):return mats[key]
 	var modes={"Asphalt":0,"Paving":1,"Herringbone":2,"Sidewalk":3,"Path":4,"ShellStone":5,"Pebble":6,"PebbleWide":7,"TideStone":8,"Shipboard":9,"SandRoad":10,"OldPavers":11}
+	if district=="sylvan" and key in ["ElderBark","ElderLeaves","ElderGlow","ElfTrail","ElfFern","ElfPool","ElfCascade","ElfGlimmer","ElfWeir"]:
+		var m=ShaderMaterial.new()
+		var water=["ElfPool","ElfCascade","ElfGlimmer","ElfWeir"]
+		m.shader=preload("res://town/elf_water.gdshader") if key in water else preload("res://town/elder.gdshader")
+		m.set_shader_parameter("mode",water.find(key) if key in water else ["ElderBark","ElderLeaves","ElderGlow","ElfTrail","ElfFern"].find(key))
+		m.set_shader_parameter("grain",grain)
+		if key in water:
+			m.set_shader_parameter("elevation",elevation)
+			m.set_shader_parameter("extent",Vector4(info.origin[0],info.origin[1],info.size[0],info.size[1]))
+		sky.receivers.append(m)
+		mats[key]=m
+		return m
 	if key in ["CloudBank","SaltMirror","Rink","ChimneyMist"]:
 		var vapor=ShaderMaterial.new()
 		vapor.shader=preload("res://town/reg_air.gdshader")
@@ -165,6 +177,7 @@ func surface(key):
 		var edge=ShaderMaterial.new()
 		edge.shader=preload("res://town/reg_edge.gdshader")
 		edge.set_shader_parameter("grain",grain)
+		edge.set_shader_parameter("forest",district=="sylvan")
 		mats[key]=edge
 		return edge
 	if key=="UpperSlope":
@@ -281,6 +294,7 @@ func land():
 	mat.set_shader_parameter("dem",elevation)
 	mat.set_shader_parameter("grain",grain)
 	mat.set_shader_parameter("extent",Vector4(info.origin[0],info.origin[1],w,h))
+	if district=="sylvan":mat.set_shader_parameter("forest",true)
 	var patches={}
 	for y in range(0,h,128):
 		for x in range(0,w,128):
@@ -361,7 +375,7 @@ func unpack_stream(key,meta):
 				continue
 			var o=attach(owner,part,v,n,c if c.size() else null,idx if idx.size() else null)
 			if district=="sheaves" and (id or part=="Paint"):o.layers=1|16384
-			if part in ["RiceMirror","ArcadeGlass","CloudBank","SaltMirror","Rink","SandRoad","OldPavers","Asphalt","Sidewalk","Path","Paving","Marking","Herringbone","Drain","Tide","ShellStone","Pebble","PebbleWide","TideStone","Shipboard"]:
+			if part in ["ElfWeir","ElfTrail","ElfPool","ElfCascade","ElfGlimmer","ElderLeaves","ElderGlow","RiceMirror","ArcadeGlass","CloudBank","SaltMirror","Rink","SandRoad","OldPavers","Asphalt","Sidewalk","Path","Paving","Marking","Herringbone","Drain","Tide","ShellStone","Pebble","PebbleWide","TideStone","Shipboard"]:
 				o.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		assert(fp.get_position()==fp.get_length())
 
@@ -370,6 +384,7 @@ func grove(trees):
 	var flowering=district in ["maple","crane","cherry","fogport"]
 	if regional:
 		seaside=preload("res://town/spring_grove.gd").new() if flowering else load("res://town/reg_grove.gd").new()
+		if district=="sylvan":seaside=preload("res://town/elf_grove.gd").new()
 		seaside.month=month
 	var fruit=load("res://town/oasis_fruit.gd").new() if district=="oasis" else null
 	var spring: ShaderMaterial
@@ -431,6 +446,21 @@ func nearby():
 			trail_lights[i].position=trail_points[i]
 			trail_lights[i].visible=last.distance_squared_to(trail_points[i])<4900.
 
+func forest_light():
+	var light=MeshInstance3D.new()
+	var quad=QuadMesh.new()
+	quad.size=Vector2(2,2)
+	var haze=ShaderMaterial.new()
+	haze.shader=preload("res://town/elf_light.gdshader")
+	haze.render_priority=91
+	haze.set_shader_parameter("grain",grain)
+	sky.receivers.append(haze)
+	quad.material=haze
+	light.mesh=quad
+	light.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	light.extra_cull_margin=9000.
+	cam.add_child(light)
+
 func _ready():
 	for option in OS.get_cmdline_user_args():
 		if option.begins_with("--month="):month=clampi(int(option.get_slice("=",1)),1,12)
@@ -467,6 +497,7 @@ func _ready():
 	sky.process_priority=-1
 	add_child(crops)
 	land()
+	if district=="sylvan":forest_light()
 	unpack_stream("earth",info)
 	var args=OS.get_cmdline_user_args()
 	subset=args.has("--base-only")
@@ -639,6 +670,21 @@ func _process(dt):
 		sky.sun.light_energy*=.87
 		sky.env.glow_enabled=true
 		sky.env.glow_intensity=.31
+		if district=="sylvan":
+			var high=smoothstep(160.,680.,altitude)
+			var far=smoothstep(600.,1400.,cam.position.distance_to(Vector3(2970,100,3870)))
+			sky.env.fog_density=lerpf(.00134,.000054,max(high,far))
+			sky.env.fog_light_color=Color("214477").lerp(Color("8ad9ca"),sky.day)
+			sky.env.fog_sky_affect=.28
+			sky.env.ambient_light_color=Color("63afe5").lerp(Color("a3dfdc"),sky.day)
+			sky.env.ambient_light_energy=lerpf(.32,.6,sky.day)
+			sky.env.glow_intensity=.73
+			if mats.has("ElfTrail"):
+				var player=get_tree().get_first_node_in_group("player")
+				if player is Node3D:mats.ElfTrail.set_shader_parameter("visitor",player.global_position)
+				else:mats.ElfTrail.set_shader_parameter("visitor",Vector3(0.,-500.,0.))
+			sky.env.tonemap_exposure=lerpf(.98,.635,sky.day)
+			cam.far=8700.
 	for flap in tin_flaps:
 		var gust=.5+.32*sin(clock_time*1.61)+.18*cos(clock_time*2.49)
 		var lift=clampf(.034+.482*gust*gust+.042*sky.rain,0.,.56)

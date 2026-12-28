@@ -9,7 +9,7 @@ from bake_town import geo, read, mesh, topo, Archive, jsonfile
 PLACES = dict(zip('热带岛屿 红岩村 旧城区 森林小镇 云端城市 雪山村庄 盐湾 石滩 茶坡 青榄村 海门村 西湾村 长滩村 盐田村 鹭湾村 半山驿 南灯村 风草村 风沙驿 苔径口 椰影岛'.split(),
                   'breeze kiln oldcity canopy cloud snow brine shingle tea olive seagate westbay strand pans heron ridge lantern windgrass sandpost moss coconut'.split()))
 
-PLACES.update({'雾泉乡':'onsen','雪笠村':'kasa','千层湾':'sheaves','鹿鸣原':'antler','长桥镇':'viaduct','枫林城':'maple','白鹤城':'crane','樱花小镇':'cherry','灯河港':'fogport'})
+PLACES.update({'精灵森林':'sylvan','雾泉乡':'onsen','雪笠村':'kasa','千层湾':'sheaves','鹿鸣原':'antler','长桥镇':'viaduct','枫林城':'maple','白鹤城':'crane','樱花小镇':'cherry','灯河港':'fogport'})
 
 def shots():
     views={}
@@ -71,6 +71,7 @@ def shots():
         views['Base'+str(p['id'])]=[[a-20*dx/r+11*dy/r,z+3.6,b-20*dy/r-11*dx/r],[a,z-1,b]]
     from region_views import extra
     extra(slug,shot,views,topo)
+    if slug=='sylvan':__import__('sylvan').views(shot,views)
     jsonfile(out/'views.json',views)
 
 def canal_lights():
@@ -186,12 +187,13 @@ def bake(steps):
     reg_land.prepare(D,topo)
     if slug=='onsen':__import__('_reg_onsen').prepare(topo)
     import reg_track
-    reg_track.cut(D,topo)
+    if slug!='sylvan':reg_track.cut(D,topo)
     import reg_roads
     reg_roads.prepare(D,topo)
     if slug=='onsen':__import__('_reg_onsen').finish(topo)
     import reg_thresholds
-    thresholds=[] if slug in ('kasa','onsen') else reg_thresholds.fit(D,topo)
+    if slug=='sylvan':__import__('sylvan').prepare()
+    thresholds=[] if slug in ('kasa','onsen','sylvan') else reg_thresholds.fit(D,topo)
     import street_grade
     if D.name in street_grade.SLOPES:
         import reg_homes
@@ -208,6 +210,7 @@ def bake(steps):
         print(step,flush=True)
         if step=='views':shots()
         elif step=='earth':reg_land.terrain(D,topo,out)
+        elif slug=='sylvan':__import__('sylvan').layer(step,out)
         elif step=='houses':
             if slug not in ('kasa','onsen'):homes()
         elif step=='fixtures':objects()

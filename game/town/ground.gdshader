@@ -5,6 +5,7 @@ uniform sampler2D lots : filter_linear_mipmap,repeat_disable;
 uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
 uniform vec4 extent;
 uniform bool sand;
+uniform bool forest=false;
 uniform bool canyon;
 uniform bool upper_slope = false;
 varying vec3 cliff;
@@ -69,5 +70,10 @@ void fragment(){
    c=mix(c,layers,exposure);
  }
  ALBEDO=pow(max(c,vec3(.001)),vec3(2.13));
+ if(forest){
+    float s=texture(grain,p/840.).r*.57+.31*texture(grain,p/133.).r+.12*texture(grain,p/22.).r;
+    ALBEDO*=mix(vec3(.22,.42,.56),vec3(1.36,1.13,.72),smoothstep(.40,.68,s));
+    EMISSION=ALBEDO*.045;
+ }
  ROUGHNESS=.91;
 }

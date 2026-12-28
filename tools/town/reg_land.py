@@ -196,7 +196,7 @@ def prepare(D, topo):
 
 
 # Closely related settlements share materials, not their ground palettes.
-BASE = {'雾泉乡':'94af73','雪笠村':'98b56a','千层湾':'9db96c','热带岛屿':'9abb73','红岩村':'c5845c','旧城区':'a9b677','森林小镇':'86a563',
+BASE = {'精灵森林':'709852','雾泉乡':'94af73','雪笠村':'98b56a','千层湾':'9db96c','热带岛屿':'9abb73','红岩村':'c5845c','旧城区':'a9b677','森林小镇':'86a563',
         '云端城市':'98af82','雪山村庄':'f1f2ed','盐湾':'d7b991','石滩':'a8b282',
         '茶坡':'95b568','青榄村':'b5bb76','海门村':'a8b277','西湾村':'93aa6e',
         '长滩村':'adc17f','盐田村':'c6c081','鹭湾村':'99b67c','半山驿':'9fad71',
@@ -254,6 +254,7 @@ def _ground_image(name,t):
     for p,g in t.plots:
         k=p['kind']
         if name=='千层湾' and k.startswith('paddy'):continue
+        if name=='精灵森林' and k=='deck':continue
         col=PLOTS.get(k,'c8b393' if k.startswith('dv') else None)
         if name=='千层湾' and k=='farm':col='a6b370'
         if name=='雪笠村' and (k=='farm' or k.startswith('paddy')):col='9eae61'
@@ -392,7 +393,7 @@ def _island_edge(t,texture,atlas):
 def _horizon(name,t,texture):
     """Join each metre on the perimeter. Progressively coarser strips take the
     terrain beyond the viewing distance, keeping the survey area unchanged."""
-    if name in ('长桥镇','鹿鸣原','千层湾','雪笠村','雾泉乡'):
+    if name in ('长桥镇','鹿鸣原','千层湾','雪笠村','雾泉乡','精灵森林'):
         return _island_edge(t,texture,_atlas())
     import streets
     from scipy.spatial import Delaunay
@@ -483,7 +484,7 @@ def terrain(D,topo,out):
     with (out/'ground.bin').open('wb') as fp:
         block(fp,texture)
         block(fp,topo._bed.astype('<f4'))
-    _hardscape(topo,D.name)
+    if D.name!='精灵森林':_hardscape(topo,D.name)
     archive.drain()
     _horizon(D.name,topo,texture)
     archive.drain()
@@ -500,7 +501,7 @@ def terrain(D,topo,out):
               plots=dict(Counter(p['kind'] for p,g in topo.plots)),
               survey={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(m.iterdir())
                       if f.suffix in ('.geojson','.json','.png','.csv')})
-    if D.name in ('雪笠村','雾泉乡'):meta['ground_only']=True
+    if D.name in ('雪笠村','雾泉乡','精灵森林'):meta['ground_only']=True
     if topo.floor_overrides:
         meta['floor_overrides']=topo.floor_overrides
     archive.close(meta)

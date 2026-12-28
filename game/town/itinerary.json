@@ -1,4 +1,5 @@
 {
+    "sylvan": ["SeaDusk", "Morning", "Roots", "Circle", "Hollow", "Spiral", "Bough", "Veil", "HoverNight", "VastNight", "Path17", "Grove", "Path22", "Path12", "Step", "Walk", "Path18", "Rays", "Source", "Duck", "Layers", "WaterDawn", "PoolDusk", "BlueNight", "HeartNight", "Rim", "RimNight", "LanternNight", "StarsNight", "VeilNight"],
     "breeze": ["Village", "Lane1", "Spot1", "Front1", "Weave", "Night", "Dusk", "SupperNight", "Sails", "Patch", "Scull"],
     "kiln": ["Village", "Front7", "Span", "Bridge", "Spot7", "West", "Clay", "Night", "Highway"],
     "oldcity": ["Town", "Barrel", "Gate", "BarrelNight", "Quay", "Village", "Lane5"],
