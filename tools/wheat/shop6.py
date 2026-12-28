@@ -2,7 +2,7 @@
 from shop2 import (pi,tau,cos,sin,front,sit,rod,disk,ring,stand,fruit,tray,
                    steam,firehouse,oak,wood,cream,iron,brass,green,blue,reed,brick)
 from shop3 import fish_pot
-from shop5 import paddle,oil_lamp
+from shop5 import paddle,drying_net
 
 
 def bench(t,w):
@@ -50,6 +50,15 @@ def ropewalk(f):
         for j in range(8):
             rod(t,(0,.336,0),(.524*cos(j*pi/4),.336,.524*sin(j*pi/4)),.021,oak)
     for i in range(4):coil(f.sub(-15.576+8.461*i,-.447,.024,.486*i),.318)
+    # Two bundles hang loose over the spindle while the three plies twist.
+    for j in range(2):
+        q=f.sub(17.431-j*.757,-.092)
+        for r in (.292,.311,.332):
+            ring(q,0,0,.883,r,'c79c66',.021,True,21)
+        rod(q,(0,0,1.181),(.021,0,1.353),.032,wood)
+        rod(q,(.021,0,1.353),(.021,-1.238,1.353),.029,oak)
+        rod(q,(.021,-1.238,1.355),(.021,-1.238,.05),.032,wood)
+        for i in (-1,1):rod(q,(i*.042,0,1.141),(i*.034,0,1.251),.015,brick)
 
 
 def boatbell(f):
@@ -98,6 +107,12 @@ def decorate(p,g,levels,z):
         t=sit(f,3.531,.648,z)
         for j in range(k-2093):tray(t.sub(0,0,.369*j),.93,.631,.37)
         coil(sit(f,-3.621,.709,z),.393)
+        if k==2095:
+            drying_net(sit(f,5.521,.757,z,-.041),2.535,1.696)
+        if k==2096:
+            # The inverted dinghy is stored in the yard, clear of the big doors.
+            from docks import skiff
+            skiff(sit(f,-4.317,2.32,z,-.112),3.581,1.271,True,'467371')
     elif k==2317:
         fish_pot(sit(f,-2.267,.766,z))
         a=p['parts'][0]
