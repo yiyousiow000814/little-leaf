@@ -100,8 +100,12 @@ def homes():
     for p,g in sorted(houses,key=lambda row:row[0]['id']):
         if p['kind']=='footbridge' or (slug=='canopy' and p['id']==44):continue
         k=p['id']
-        reg_homes.build(p,g,levels,topo.z)
-        reg_trades.build(p,g,levels,topo.z)
+        if slug=='viaduct' and k==1993:
+            from reg_transfer import inspection
+            inspection(p,g,levels[k],objects)
+        else:
+            reg_homes.build(p,g,levels,topo.z)
+            reg_trades.build(p,g,levels,topo.z)
         assert any(mesh.groups.values()),k
         anchors[str(k)]=[g.centroid.x,levels[k][0],g.centroid.y,0,0,p['parts'][0]['angle'],p['kind'],p.get('door')]
         a.drain(k if k else -1)  # Stream zero is world geometry.

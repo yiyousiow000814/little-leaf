@@ -29,6 +29,42 @@ def check_ground(folder,earth,anchors):
     return len(doors)
 
 
+def check_inspection(folder,homes,objects):
+    """Test the exported loading shed against the three complete truck envelopes."""
+    import numpy as np
+    import struct,zlib
+    from math import sin,cos
+    from shapely.geometry import box,Point,MultiPoint
+    triangles=[]
+    for i,stream in enumerate(homes['streams']):
+        with (folder/('houses%02d.bin'%i)).open('rb') as fp:
+            for key,owner in stream:
+                for part in range(4):
+                    n,length=struct.unpack('<II',fp.read(8))
+                    if owner==1993 and part==0:
+                        xyz=np.frombuffer(zlib.decompress(fp.read(length)),'<f4').reshape(-1,3,3)
+                        triangles.append(xyz[:,:,[0,2,1]])
+                    else:fp.seek(length,1)
+    origin=homes['anchors']['1993']
+    mesh=np.concatenate(triangles)
+    # A conservative horizontal projection of all triangles through cargo height.
+    near=mesh[(mesh[:,:,2].min(axis=1)<origin[1]+3.57)&(mesh[:,:,2].max(axis=1)>origin[1]-.23)]
+    # #740's 10.4 x 3.3 m reservation is wider than the mesh, including the mirrors.
+    footprint=box(-5.2,-1.65,5.2,1.65)
+    found=0
+    for item in objects:
+        if item['properties']['kind']!='lorry':continue
+        x,y=item['geometry']['coordinates']
+        if Point(x,y).distance(Point(origin[0],origin[2]))>32:continue
+        a=item['properties']['angle']
+        local=(near[:,:,:2]-[x,y])@np.array([[cos(a),-sin(a)],[sin(a),cos(a)]])
+        gap=min(MultiPoint(t).convex_hull.distance(footprint) for t in local)
+        assert gap>.42,(x,y,gap)
+        print('Shed clearance (m)',x,y,round(gap,3))
+        found+=1
+    assert found==3,found
+
+
 def check(D,views,note,todo):
     slug=PLACES[D.name]
     folder=shared.ROOT/'game/town'/slug
@@ -117,6 +153,8 @@ def check(D,views,note,todo):
         assert len(offsets)==doors and min(offsets.values())>=-.1 and max(offsets.values())<=1.25
         assert len(homes['clocks'])==2 and len(homes['arms'])==175
         assert [int(k) for k,v in homes['arms'].items() if v[7]]==[STUCK]
+        check_inspection(folder,homes,features('小物件'))
+        assert traffic['bus_platforms']==4
         assert traffic['platforms']==3 and traffic['profiles']==14 and len(traffic['weak'])==1
         assert len(ids)==291 and len(features('小物件'))==3023
         changes.extend([

@@ -164,6 +164,7 @@ func surface(key):
 		if key=="Roofs" and district not in ["brine","cloud","kiln","sandpost","snow","breeze","heron","moss","windgrass","coconut","pans"]:painted.set_shader_parameter("finish",7)
 		if key in ["Walls","Stone","Timber","Linen","BeaconBrick","BeaconGlass"]:
 			painted.set_shader_parameter("street_detail",true)
+		if district=="viaduct" and finish==3:painted.set_shader_parameter("rail_town",true)
 		if finish==12:sky.register_glass(painted,.87)
 		if finish==9:sky.register_glass(painted,1.22)
 		if finish==3:sky.register_glass(painted,1.13)

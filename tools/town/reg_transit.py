@@ -378,6 +378,9 @@ def build(D,topo):
         if D.name=='枫林城':
             city.bus_decks(D,topo)
             stats['bus_platforms']=4
+        elif D.name=='长桥镇':
+            from reg_transfer import boarding
+            stats['bus_platforms']=boarding(features(D,'地块'),z)
     for p,g in objects:
         k = p['kind']
         if k not in KINDS:
@@ -420,6 +423,9 @@ def build(D,topo):
             apron=D.name=='灯河港' and ((24243<x<24270 and 12830<y<12844) or
                                       (24307<x<24328 and 12813<y<12818))
             town.car(f,k,s,(lambda a,b:7.75) if apron else z,rng)
+        elif D.name=='长桥镇' and (k in town.HEAVY or k=='coach_g'):
+            from reg_coach import vehicle
+            vehicle(f,k,z)
         elif k in town.HEAVY or k in ('coach_b','coach_g'):
             town.heavy(f,k if k in town.HEAVY else 'bus',z)
         elif k in ('forklift','digger'):

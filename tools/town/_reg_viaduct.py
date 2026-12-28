@@ -13,6 +13,7 @@ CREAM='f8ecd6'
 INK='27494b'
 RED='c85f49'
 GLASS='86afbd'
+SIGNS=(-1,1)
 arms={}
 STUCK=10979
 REPAIR=4549
@@ -155,6 +156,15 @@ def platform(f,w,d,h,top):
         f.b(x,0,.32,.327,.43,.684,'aa9982')
         for side in (-1,1):beam(f,(x,0,h-1.04),(x,d*.425*side,h+.04),.088,TEAL)
         layer(f,'PorchLight').b(x+.5,0,h-.13,.71,.19,.114,CREAM)
+        f.b(x,0,1.17,.219,.247,.086,GILT)
+        f.b(x,0,.657,.381,.481,.114,INK)
+        if j%2==0:
+            for side in SIGNS:
+                lamp=f.sub(x,side*d*.29,h-.303)
+                beam(lamp,(0,0,.303+.42*(top-h)),(0,0,0),.024,INK)
+                lamp.rod((0,0,-.02),(0,0,.092),.211,TEAL,.079,n=12)
+                layer(lamp,'PorchLight').rod((0,0,-.201),(0,0,-.023),.088,CREAM,.138,n=12)
+                lamp.rod((0,0,-.226),(0,0,-.195),.094,GILT,n=10)
     for sign in (-1,1):
         y=d*.5*sign
         f.q((-w/2,y,h),(w/2,y,h),(w/2,0,top),(-w/2,0,top),'b6624b')
@@ -241,6 +251,203 @@ def workshop(f,w,d,h,H):
         for x in (-w/2,w/2):f.tri((x,b,h),(x,b,H),(x,e,h),TEAL)
 
 
+def basket(q,rng):
+    # Hung from the shop's outer beam. Leave at least 2.2 m clear below.
+    f=q.sub(0,0,-.526)
+    for i in range(3):
+        a=i*tau/3
+        beam(f,(0,0,.46),(.208*cos(a),.208*sin(a),.115),.008,'885235')
+    f.rod((0,0,.006),(0,0,.172),.141,'9a5338',.23,n=12)
+    f.rod((0,0,.15),(0,0,.204),.239,'d98a5c',n=12)
+    f.rod((0,0,.195),(0,0,.215),.206,'634938',n=12)
+    col=rng.choice(['ffd490','ec8663','ffdeb1','faaca1'])
+    for i in range(6):
+        a=i*tau/6
+        s=f.sub(.174*cos(a),.174*sin(a),.21,a)
+        foliage(s,rng,.159,col)
+        # Paired leaves continue below the pot rim in short trailing sprays.
+        for j in range(rng.randint(3,7)):
+            u=.115+.054*sin(j*.46)
+            z=.046-.07*j
+            for side in SIGNS:
+                v=side*.078
+                s.q((u,0,z),(u+.051,v*.443,z+.016),(u+.085,v,z-.05),
+                    (u+.047,v*.285,z-.05),('829947','a1b954','548049')[j%3])
+            if j==0:prior=(.012,0,0)
+            s.q(prior,(prior[0],.011,prior[2]),(u,.011,z),(u,0,z),'789148')
+            prior=(u,0,z)
+
+
+def kettle(f,hot):
+    body='d18545' if hot else '93b6b0'
+    f.rod((0,0,0),(0,0,.192),.125,body,.154,n=16)
+    f.rod((0,0,.192),(0,0,.23),.154,body,.097,n=16)
+    f.rod((0,0,.23),(0,0,.251),.108,INK,.068,n=14)
+    f.rod((0,0,.25),(0,0,.289),.026,GILT,n=8)
+    f.rod((.086,0,.098),(.23,0,.222),.062,body,.031,n=10)
+    f.rod((.23,0,.218),(.256,0,.229),.037,GILT,n=10)
+    for i in range(10):
+        def point(n):
+            return -.154+.088*cos(pi/2+pi*n/10),0,.127+.085*sin(pi/2+pi*n/10)
+        beam(f,point(i),point(i+1),.014,INK)
+
+
+def casement(f,w,shop,seed,display,upper):
+    """A physical reveal, drapery, transom and shop display in front of the blue backing."""
+    rng=Random(seed)
+    a=w*.5
+    h=.915 if shop else .635
+    trim=layer(f,'Timber')
+    paint=IRON if shop else rng.choice(('6a8977','926d54','f2dfbd','577674'))
+    for j in SIGNS:
+        trim.b(j*(a+.046),.091,0,.088,.137,2*h+.124,paint)
+    trim.b(0,.119,h+.046,w+.228,.211,.101,paint)
+    trim.b(0,.113,-h-.036,w+.186,.161,.07,paint)
+    trim.b(0,.162,h+.104,w+.244,.151,.029,GILT if shop else CREAM)
+    if not shop:
+        if seed%4:
+            curtain=rng.choice(('efdbb4','d0b79f','bac5b4','f6e1bf'))
+            for j in SIGNS:
+                def pt(r,u):
+                    return j*a*(1-r),.102,u
+                reach=rng.uniform(.24,.5)
+                f.q(pt(0,h),pt(reach,h),pt(.118,-.254),pt(0,-.254),curtain)
+                f.tri(pt(0,h),pt(reach*.55,h),pt(.108,-.254),shade(curtain,.91))
+                f.q(pt(0,-.254),pt(.118,-.254),pt(reach*.63,-h),pt(0,-h),curtain)
+                quad(trim,j*a*.93,.111,-.258,.127*a,.046,'a47b52')
+        if upper and seed%7==0:
+            for j in SIGNS:trim.b(j*a*.754,.147,-h-.19,.089,.28,.202,paint)
+            planter(f.sub(0,.23,-h-.069),w*.964,rng)
+        return
+    trim.b(0,.138,.486,w,.094,.069,TEAL)
+    for s in (-.338,-.164,.164,.338):quad(trim,w*s,.125,.716,.027,.393,GILT)
+    curtain=rng.choice(('dfa365','99bcb1','e5c096','d4876a','e7d9be'))
+    for s in SIGNS:
+        x=s*(a-.074)
+        quad(trim,x,.134,.061,.144,.781,curtain)
+        trim.tri((x-s*.072,.134,.449),(x-s*.072,.134,.102),(x-s*.176,.134,.449),curtain)
+        quad(trim,x,.14,.008,.143,.039,shade(curtain,.61))
+    if w<1.04:return
+    for row in range(1+int(seed%3!=0)):
+        base=-.823+row*.43
+        trim.b(0,.159,base,w-.039,.191,.06,'905737')
+        trim.b(0,.257,base+.021,w-.039,.029,.022,GILT)
+        n=int((w-.36)/.261)
+        for i in range(n):
+            if rng.random()<.235 and i:continue
+            q=f.sub((i-(n-1)*.5)*.261,.172,base+.029)
+            col=rng.choice(('d9824d','77a391','b55f47','f6d497','b5b86e','f3ead4'))
+            if display==0:
+                h=rng.uniform(.121,.258)
+                q.b(0,0,h*.5,.225,.146,h,col)
+                q.b(0,0,h*.64,.23,.151,.017,INK)
+                for j in SIGNS:
+                    quad(q,j*.071,.081,h*.5,.018,h,'75442d')
+                    q.b(j*.041,0,h+.014,.012,.023,.039,INK)
+                q.b(0,0,h+.037,.094,.022,.013,'7e4539')
+                quad(q,0,.084,h*.64,.041,.033,GILT)
+            elif display==1:
+                if i==0 and w>1.39 and row==0:
+                    kettle(q,True)
+                    continue
+                if i==1 and w>1.39 and row==0:continue
+                height=rng.uniform(.155,.247)
+                q.rod((0,0,0),(0,0,height*.73),.068,col,.079,n=9)
+                q.rod((0,0,height*.73),(0,0,height),.079,col,.037,n=9)
+                q.rod((0,0,height),(0,0,height+.049),.038,CREAM,n=9)
+                quad(q,0,.081,.081,.073,.071,GILT)
+            elif display==2:
+                q.b(0,0,.084,.189,.143,.166,col)
+                q.b(0,0,.171,.204,.156,.034,shade(col,.81))
+                quad(q,0,.083,.097,.039,.19,CREAM)
+            else:
+                q.rod((0,0,0),(0,0,.134),.064,'ab6348',.093,n=8)
+                foliage(q.sub(0,0,.124),rng,.131,col)
+
+
+def foliage(f,rng,r,col):
+    for i in range(10):
+        a=i*2.4
+        u,v=cos(a)*r,sin(a)*r
+        top=rng.uniform(.05,.168)
+        end=(u,v,top-.065)
+        mid=(.45*u,.45*v,top)
+        for side in SIGNS:
+            p=(.49*u+side*.24*v,.49*v-side*.24*u,top-.037)
+            f.q((0,0,0),p,end,mid,('617f48','94ad58','718f49','b1bd69')[(side+i)%4])
+    for i in range(3):
+        x,y=r*.59*cos(i*2.094),r*.59*sin(i*2.094)
+        z=rng.uniform(.115,.192)
+        f.tri((0,0,0),(.012,0,0),(x,y,z),'78914d')
+        for j in range(5):
+            a=j*tau/5+i
+            u,v=cos(a)*.043,sin(a)*.043
+            f.q((x,y,z),(x+u*.68-v*.38,y+v*.68+u*.38,z+.019),
+                (x+u,y+v,z+.014),(x+u*.68+v*.38,y+v*.68-u*.38,z+.018),col)
+        f.tri((x-.019,y,z+.014),(x,y+.023,z+.014),(x+.019,y-.017,z+.014),GILT)
+
+
+def station_door(f,w):
+    q=layer(f,'Timber')
+    for s in SIGNS:
+        x=s*(w/2+.081)
+        q.b(x,.091,1.23,.122,.214,2.46,INK)
+        for h in (.236,2.31):
+            q.b(x,.109,h,.149,.24,.074,GILT)
+        q.b(x,.102,.157,.158,.245,.258,'674638')
+    q.b(0,.151,2.455,w+.382,.308,.137,TEAL)
+    q.b(0,.24,2.56,w+.483,.322,.063,INK)
+    q.b(0,.241,2.514,w+.393,.32,.028,GILT)
+    for j in range(1,5):
+        q.b(w*(j/5-.5),.155,.566,.029,.045,.609,'34514b')
+
+
+def tyre_shop(front):
+    """The two snow-chain racks hang clear of the doorway and stay with the shop."""
+    for sign in SIGNS:
+        f=front.sub(sign*6.84,0,3.15)
+        f.b(0,.448,0,9.74,.93,.115,IRON)
+        f.b(0,.902,-.088,9.74,.088,.14,TEAL)
+        for x in (-4.56,0,4.56):
+            beam(f,(x,.076,-.631),(x,.814,-.054),.056,TEAL)
+            f.b(x,.073,-.403,.16,.136,.832,IRON)
+        beam(f,(-4.55,.58,-.118),(4.55,.58,-.118),.04,'624533')
+        for i in range(8):
+            q=f.sub((i-3.5)*1.11,.58,-.118,.07*sin(4*i))
+            scale=.313+.028*sin(i*1.64)
+            for s in SIGNS:
+                for j in range(14):
+                    a,b=j*tau/14,(j+1)*tau/14
+                    def node(t):
+                        return scale*sin(t),.078*s,(cos(t)-1)*.38-.039
+                    beam(q,node(a),node(b),.018,INK if j%2 else '829790')
+                    if j%2==0 and s==1:
+                        x,y,h=node(a)
+                        beam(q,(x,-y,h),(x,y,h),.021,GILT if j==0 else 'a29c85')
+            q.b(0,0,-.007,.046,.205,.087,GILT)
+        rack=front.sub(sign*4.37,.69)
+        for y in (-.182,.182):
+            rack.b(0,y,.103,2.77,.069,.132,IRON)
+            rack.b(0,y,.17,2.79,.072,.021,GILT)
+        for x in (-1.316,1.316):
+            rack.b(x,0,.115,.079,.504,.23,INK)
+            beam(rack,(x,0,.126),(x,-.126,.61),.042,TEAL)
+        for i in range(3):
+            q=front.sub(sign*(3.5+i*.87),.69,.536,.098*sin(i*5))
+            q.rod((0,-.124,0),(0,.124,0),.403,'303237',n=24)
+            q.rod((0,.124,0),(0,.142,0),.26,'999b90',n=24)
+            q.rod((0,.142,0),(0,.18,0),.114,INK,n=16)
+            for j in range(6):
+                u=.184*cos(j*tau/6)
+                v=.184*sin(j*tau/6)
+                q.rod((u,.142,v),(u,.148,v),.043,INK,n=7)
+                q.rod((u*.44,.179,v*.44),(u*.44,.19,v*.44),.014,GILT,n=6)
+            for j in range(16):
+                x=.397*cos(j*tau/16)
+                y=.397*sin(j*tau/16)
+                beam(q,(x,-.126,y),(x,.125,y),.021,'424449')
+
+
 def street_house(p,g,info,levels,z):
     k=p['id']
     a=p['parts'][0]
@@ -293,13 +500,21 @@ def street_house(p,g,info,levels,z):
                     shop=main and not floor and trade
                     u=min((r-l)/panes-.28,2.33 if shop else 1.35)
                     site.window(q,x,1.57+floor*2.84,u,1.83 if shop else 1.27,IRON,CREAM if not shop else IRON,GLASS,int(main))
+                    if main and (home or k==2371):
+                        seed=k*437+int(x*100)+floor*141
+                        display=0 if p.get('street')=='行李街' else 1 if k==2371 else 1+k%3
+                        casement(q.sub(x,0,1.57+floor*2.84),u,shop,seed,display,floor)
         if main and home and n>1 and k%4:
             q.b(L/2,.41,3.15,L-.28,.88,.149,INK)
             lattice(q.sub(L/2,.823,3.21),L-.37,.865,1.37)
             for x in (.181,L-.181):lattice(q.sub(x,.434,3.21,pi/2),.78,.865)
         if main and trade and k!=2371:
             canopy(q.sub(L/2,0,2.969),L-.15,1.49,k==REPAIR)
-    site.door(front,info['width'],info['color'],info['width']>2.4)
+            for u in (.68,L-.68):
+                if L>3.55 and (k%3==1 or (k%3==0)==(u<1)):
+                    basket(q.sub(u,1.055,2.969),Random(149*k+int(u*12)))
+    site.door(front,info['width'],info['color'],info['width']>2.4 and k!=2371,trade)
+    if trade:station_door(front,info['width'])
     site.landing(front,info['width'],z,trade)
     twin(front,info['width']*.5+.193)
     for j,v in enumerate(p['parts']):
@@ -313,7 +528,7 @@ def street_house(p,g,info,levels,z):
                 layer(q,'Windows').b(0,5.325*side,3.09,22,1.65,.08,GLASS)
                 for i in range(-10,11,2):q.b(i,5.32*side,3.044,.083,1.74,.133,IRON)
             dial(front.sub(0,.19,3.57))
-        elif k in (1993,2407,13332):
+        elif k in (2407,13332):
             workshop(q,w,d,h,H)
             if k==2407 and not j:
                 for side in (-1,1):
@@ -332,7 +547,9 @@ def street_house(p,g,info,levels,z):
             if cos(front.a-q.a)<0:q=q.sub(0,0,0,pi)
             roof(q,w,d,h,H if not j else h+.66,tone,wall,gable)
             if home and j==0 and (k%5 or k==STUCK):semaphore(q.sub(0,d*.42,H-.18),k)
-    if k==CART:
+    if k==13332:
+        tyre_shop(front)
+    elif k==CART:
         flower_cart(front.sub(-2.19,.62,0))
     elif home or k==2371:
         for idx,(l,r) in enumerate(info['bays']):
@@ -342,11 +559,7 @@ def street_house(p,g,info,levels,z):
                 baggage(front.sub(x,.426,0),rng,k==2371)
             elif (k+idx)%3==0 or busy:
                 planter(front.sub(x,.193,.647 if trade else .889),min(1.35,r-l-.06),rng)
-            if trade and r-l>1.31:
-                f=front.sub(x,.046,2.382)
-                for col in range(7):
-                    f.b((col-3)*.159,.094,0,.14,.103,.048,IRON)
-                f.b(0,.074,.063,1.24,.176,.091,shade(TEAL,1.09))
+
 
 
 
@@ -372,19 +585,19 @@ def planter(f,w,rng):
     for j in range(7):
         x=(j-3)*(w-.178)/6
         y=rng.uniform(-.07,.07)
-        h=rng.uniform(.083,.2)
-        f.ball(x,y,h,.127,rng.choice(('719858','517643','91a445')),1,.86,5)
-        for a in range(2):
-            f.ball(x+.077*sin(j+a),y+.09*cos(j+a),h+.096-.087*a,.052,col,1,.72,5)
+        foliage(f.sub(x,y,.047),rng,.134,col)
 
 
 def baggage(f,rng,meals):
     if meals:
         f.b(0,0,.718,1.18,.586,.09,'a86c42')
         for x in (-.46,.46):f.b(x,0,.349,.094,.48,.69,IRON)
-        for x in (-.31,.14,.342):
-            f.rod((x,0,.77),(x,0,.931),.095,'fff8dc',.061,n=12)
-            f.rod((x,0,.928),(x,0,1.002),.049,TEAL)
+        kettle(f.sub(-.326,0,.763),rng.random()<.55)
+        for x,y in ((.084,.069),(.327,-.107),(.346,.138)):
+            f.rod((x,y,.763),(x,y,.788),.107,CREAM,n=14)
+            f.rod((x,y,.787),(x,y,.921),.053,CREAM,.074,n=14)
+            f.rod((x,y,.921),(x,y,.924),.064,'ac6234',n=14)
+            f.rod((x,y,.846),(x,y,.862),.067,TEAL,n=14)
         return
     for j in range(rng.randint(1,3)):
         s=f.sub(0,0,.17+j*.31,rng.uniform(-.134,.134))
@@ -398,7 +611,7 @@ def baggage(f,rng,meals):
 def flower_cart(f):
     f.b(0,0,.517,1.22,.622,.135,'876043')
     f.rod((-.398,-.34,.264),(-.398,.34,.264),.042,INK,n=12)
-    f.rod((-.398,.26,.264),(-.398,.34,.264),.23,INK,n=20)
+    f.rod((-.398,.26,.264),(-.398,.34,.264),.265,INK,n=24)
     f.rod((-.398,.34,.264),(-.398,.351,.264),.181,'815137',n=20)
     for i in range(8):
         t=tau*i/8
@@ -407,21 +620,30 @@ def flower_cart(f):
     for y in (-.241,.241):
         beam(f,(.49,y,.503),(.836,y,.689),.029,IRON)
         beam(f,(.832,y,.687),(1.07,y,.687),.037,'895035')
-    f.b(.41,0,.208,.38,.51,.475,'9d7653')
+    # An upturned luggage crate supports the missing wheel end.
+    f.b(.41,0,.208,.376,.51,.475,'694531')
+    for n in range(4):f.b(.41,.257,.057+n*.108,.39,.023,.101,('986644','ad744d')[n%2])
+    for x in (.237,.579):f.b(x,.275,.219,.063,.043,.436,'754939')
+    for t in (.079,.377):f.b(.41,.292,t,.405,.019,.024,INK)
     for y in (-.303,.303):
         f.b(0,y,.62,1.22,.056,.168,'92563c')
         for x in (-.466,.466):
             f.b(x,y,.62,.058,.079,.211,TEAL)
     for j in range(4):
         x=j*.282-.421
-        f.rod((x,0,.561),(x,0,.84),.122,'a3503c',.152)
-        f.ball(x,0,.881,.192,'618448',1.,.68)
+        f.rod((x,0,.561),(x,0,.84),.104,'a3503c',.133)
+        f.rod((x,0,.818),(x,0,.864),.139,'d48958',n=12)
+        f.rod((x,0,.859),(x,0,.867),.132,'553e32',n=12)
         for m in range(9):
             a=tau*m/9+j
             u,v=.243*cos(a),.192*sin(a)
             f.tri((x,0,.922),(x+u*.46-v*.36,v*.46+u*.36,1.032),(x+u,v,.889+.128*sin(a*4)),('84a753','afc260','669754')[m%3])
-        for t in range(6):
-            f.ball(x+.126*sin(t),.128*cos(t),.957,.063,('f8dab4','ff9270','ffe594')[j%3])
+        rng=Random(451+j)
+        for t in range(7):
+            u,v=.118*sin(t*2.4),.121*cos(t*2.4)
+            height=.878+rng.uniform(0,.104)
+            beam(f,(x,0,.85),(x+u,v,height),.018,'71934c')
+            foliage(f.sub(x+u,v,height),rng,.123,('ffe6af','ff8065','fff0cd','ffad55')[j])
 
 
 def build(p,g,levels,z,info):

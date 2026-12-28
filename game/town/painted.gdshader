@@ -4,6 +4,7 @@ uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
 uniform int finish;
 uniform float glow;
 uniform bool street_detail=false;
+uniform bool rail_town=false;
 uniform float ember = 0.;
 #include "res://wheat/frontage.gdshaderinc"
 varying float height_above_sill;
@@ -108,6 +109,13 @@ void fragment(){
         float depth=smoothstep(.0,.22,vertical)*(1.-smoothstep(.79,1.,vertical));
         warm*=.57+.32*depth+.19*smoothstep(.15,.84,seed);
         pane=mix(pane,c*.83,.28);
+    }
+    if(rail_town && finish==3){
+        // Pale sky above eye level, honey-coloured bounce over the display shelf.
+        float sill=1.-smoothstep(.19,.68,vertical);
+        pane=mix(pane,vec3(.28,.44,.435),.21+.32*sill);
+        pane+=vec3(.134,.068,.013)*sill+vec3(.074,.066,.034)*glass;
+        warm*=.8+.18*seed;
     }
     float lit=lamp*warm;
     c=mix(pane,vec3(1.,.796,.541),lit);

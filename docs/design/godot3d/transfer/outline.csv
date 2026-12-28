@@ -1,0 +1,953 @@
+﻿地区,路面要素序号（从1起）,材质,校验结果,X,Y
+东岔口,3,巷子,Too few points in geometry component,10812.5,6833.6
+东岔口,19,人行道石板,Self-intersection,10655.7,6866.2
+东岔口,22,人行道石板,Ring Self-intersection,10658.7,6884
+东岔口,26,人行道石板,Ring Self-intersection,10553.4,6869
+东岔口,27,人行道石板,Too few points in geometry component,10979.8,6895.1
+东岔口,29,人行道石板,Ring Self-intersection,10933.2,6894.7
+东岔口,37,步道红砖,Self-intersection,10582,6863.4
+东岔口,46,步道红砖,Self-intersection,10784.4,7011.7
+云端城市,19,石砖,Self-intersection,14240.3,3234.8
+云端城市,29,石砖,Ring Self-intersection,14367.2,3123.2
+云端城市,31,石砖,Self-intersection,13991.4,2987.8
+云端城市,33,柏油（大街）,Ring Self-intersection,14216.4,3425.4
+云端城市,35,柏油（大街）,Ring Self-intersection,14225.4,3246.3
+云端城市,48,纸鸢阶自己的铺地,Self-intersection,14393.4666666667,3358.3
+云端城市,53,上环自己的铺地,Self-intersection,14387,3362.8
+云端城市,55,中环自己的铺地,Self-intersection,14344.5,3298.35833333333
+云端城市,56,中环自己的铺地,Self-intersection,14208.775,3318.825
+云端城市,57,下环自己的铺地,Ring Self-intersection,14222.1,3242.2
+云端城市,58,下环自己的铺地,Ring Self-intersection,14367.3,3123.6
+云端城市,59,风铃大道自己的铺地,Ring Self-intersection,14236.4,3230.6
+云端城市,60,人行道石板,Ring Self-intersection,14096.3,2961.9
+云端城市,61,人行道石板,Ring Self-intersection,14083.1,2994
+云端城市,64,人行道石板,Self-intersection,14337.1,3285.5
+云端城市,68,人行道石板,Ring Self-intersection,13992.4,2938.3
+云端城市,69,人行道石板,Ring Self-intersection,14222,3314.1
+云端城市,71,人行道石板,Self-intersection,14240.4,3235.1
+云端城市,72,人行道石板,Ring Self-intersection,14229.5,3187.6
+云端城市,73,人行道石板,Ring Self-intersection,14215.6,3557.6
+云端城市,76,步道红砖,Self-intersection,14023.7,3015
+云端城市,80,步道红砖,Self-intersection,14035.6,3322.9
+云端城市,98,步道红砖,Self-intersection,14464.1,3178.9
+千层湾,6,巷子,Self-intersection,23132.5,14436.6
+半山驿,5,柏油,Self-intersection,4975,7599.9
+半山驿,9,柏油（公路）,Ring Self-intersection,4859.8,7568.2
+半山驿,13,人行道石板,Ring Self-intersection,5153.1,7424.7
+半山驿,14,人行道石板,Self-intersection,4918.5,7553.3
+半山驿,15,人行道石板,Ring Self-intersection,5095.1,7447.9
+半山驿,16,人行道石板,Ring Self-intersection,4840.4,7571.8
+半山驿,18,人行道石板,Ring Self-intersection,4883.8,7578.5
+半山驿,26,人行道石板,Self-intersection,5061.5,7504.2
+半山驿,30,步道红砖,Self-intersection,5126.6,7443.4
+半山驿,33,步道红砖,Ring Self-intersection,5063.6,7514.3
+半山驿,34,步道红砖,Self-intersection,4965.8,7570.4
+南灯村,4,巷子,Ring Self-intersection,15899,12919.1
+南灯村,13,平石收边,Ring Self-intersection,15718,12851.8
+南灯村,15,人行道石板,Self-intersection,15902.3,12917.35
+南灯村,16,人行道石板,Ring Self-intersection,15891.5,12911.8
+南灯村,17,人行道石板,Self-intersection,15996.9,12914.6
+南灯村,19,人行道石板,Self-intersection,15919.9,12941.3
+南灯村,20,人行道石板,Too few points in geometry component,15962.3,12965.8
+南灯村,21,人行道石板,Self-intersection,15926.7,12990.5
+南灯村,25,步道红砖,Ring Self-intersection,16001.1,12959.7
+南灯村,28,步道红砖,Ring Self-intersection,16025,13069.5
+南灯村,29,步道红砖,Ring Self-intersection,15989.3,13186.7
+南灯村,30,步道红砖,Self-intersection,16150.2,13282.6
+南麦村,7,柏油,Self-intersection,5883.2,8867.36666666667
+南麦村,8,柏油,Self-intersection,5721.6,8846.2
+南麦村,12,平石收边,Ring Self-intersection,5635.3,8889.1
+南麦村,19,步道红砖,Ring Self-intersection,5556.2,8774.8
+南麦村,22,步道红砖,Self-intersection,5756,8810.9
+南麦村,25,步道红砖,Self-intersection,5727.4,8874.9
+小叶镇,1,巷子,Self-intersection,8692,6249.9
+小叶镇,22,柏油（公路）,Ring Self-intersection,8570.2,8041.8
+小叶镇,25,柏油（公路）,Self-intersection,9622.2,6722.4
+小叶镇,28,柏油（公路）,Ring Self-intersection,9617.6,7234.5
+小叶镇,30,柏油（公路）,Self-intersection,8691.5,6262.6
+小叶镇,33,柏油（公路）,Ring Self-intersection,9680.9,6942.5
+小叶镇,35,柏油（公路）,Ring Self-intersection,9569.8,6955.4
+小叶镇,40,平石收边,Ring Self-intersection,8443.8,7795.2
+小叶镇,43,早市街自己的铺地,Self-intersection,9140.3,6980.8
+小叶镇,45,匠人巷自己的铺地,Ring Self-intersection,8905.3,6860.9
+小叶镇,46,灯火巷自己的铺地,Too few points in geometry component,8916.2,7321.7
+小叶镇,49,人行道石板,Ring Self-intersection,8549.5,6479.4
+小叶镇,50,人行道石板,Ring Self-intersection,8604.2,6420.8
+小叶镇,63,人行道石板,Ring Self-intersection,8032.3,6938.9
+小叶镇,67,人行道石板,Ring Self-intersection,8531.5,6817.5
+小叶镇,74,人行道石板,Ring Self-intersection,8485,6778.8
+小叶镇,76,人行道石板,Ring Self-intersection,8755.5,6978.5
+小叶镇,77,人行道石板,Ring Self-intersection,8535.5,7094.4
+小叶镇,78,人行道石板,Self-intersection,8316.8,7005.6
+小叶镇,80,人行道石板,Self-intersection,8419.3,6991.7
+小叶镇,96,人行道石板,Ring Self-intersection,8481.1,7192.6
+小叶镇,97,人行道石板,Self-intersection,8128.8,7148.3
+小叶镇,103,人行道石板,Ring Self-intersection,8507.1,7359.2
+小叶镇,104,人行道石板,Ring Self-intersection,8497.2,7397.9
+小叶镇,105,人行道石板,Self-intersection,8636.5,7669.8
+小叶镇,107,人行道石板,Self-intersection,8444.3,7791.7
+小叶镇,108,人行道石板,Self-intersection,8677,7910
+小叶镇,116,人行道石板,Self-intersection,9026.1,6497.7
+小叶镇,128,人行道石板,Ring Self-intersection,9163.9,6737.1
+小叶镇,130,人行道石板,Ring Self-intersection,8847.6,6795.5
+小叶镇,138,人行道石板,Ring Self-intersection,9091.1,6838.4
+小叶镇,142,人行道石板,Self-intersection,9079.00921985816,6922.30921985816
+小叶镇,143,人行道石板,Ring Self-intersection,9024.1,6956.2
+小叶镇,152,人行道石板,Self-intersection,8850.2,7032.6
+小叶镇,153,人行道石板,Ring Self-intersection,8981.1,7058.7
+小叶镇,155,人行道石板,Ring Self-intersection,9166.8,6979.7
+小叶镇,159,人行道石板,Ring Self-intersection,9196.8,7291.9
+小叶镇,161,人行道石板,Ring Self-intersection,9159.1,7160.1
+小叶镇,162,人行道石板,Ring Self-intersection,8893,7281.5
+小叶镇,165,人行道石板,Self-intersection,8916.3,7322.1
+小叶镇,167,人行道石板,Ring Self-intersection,9063.1,7336.4
+小叶镇,173,人行道石板,Ring Self-intersection,8840.6,7353.1
+小叶镇,174,人行道石板,Self-intersection,8674.3,7648.8
+小叶镇,179,人行道石板,Ring Self-intersection,8690.6,7886.3
+小叶镇,182,人行道石板,Self-intersection,9386,7078.4
+小叶镇,196,人行道石板,Ring Self-intersection,8855.4,6807.7
+小叶镇,197,人行道石板,Ring Self-intersection,8584.5,6937.5
+小叶镇,199,人行道石板,Self-intersection,8871.7,7402.26666666667
+小叶镇,200,人行道石板,Self-intersection,8711.5,7060.2
+小叶镇,201,人行道石板,Ring Self-intersection,8407.6,7087
+小叶镇,203,人行道石板,Ring Self-intersection,9021.3,6771.2
+小叶镇,221,人行道石板,Ring Self-intersection,9577.3,6938.3
+小叶镇,225,人行道石板,Ring Self-intersection,9120.8,6961.3
+小叶镇,226,人行道石板,Ring Self-intersection,9142.7,6859.6
+小叶镇,231,人行道石板,Ring Self-intersection,9039.9,6885.4
+小叶镇,237,人行道石板,Self-intersection,9282.7,6692.6
+小叶镇,239,人行道石板,Ring Self-intersection,8824.2,7039.6
+小叶镇,241,人行道石板,Too few points in geometry component,9504.1,7502.9
+小叶镇,242,人行道石板,Self-intersection,9374.5,7663.3
+小叶镇,245,人行道石板,Ring Self-intersection,8558.7,7273.6
+小叶镇,247,人行道石板,Ring Self-intersection,9057.2,7173.2
+小叶镇,248,人行道石板,Self-intersection,8268.7,7633
+小叶镇,270,步道红砖,Self-intersection,8161.3,6744.4
+小叶镇,275,步道红砖,Self-intersection,8169.8,6998.1
+小叶镇,276,步道红砖,Self-intersection,7969.4,6969.1
+小叶镇,288,步道红砖,Self-intersection,8210.8,7858.7
+小叶镇,294,步道红砖,Ring Self-intersection,8426.5,7975.6
+小叶镇,302,步道红砖,Ring Self-intersection,8529.4,6967.7
+小叶镇,325,步道红砖,Ring Self-intersection,8869.3,6535.9
+小叶镇,334,步道红砖,Self-intersection,8721.9,7476.7
+小叶镇,345,步道红砖,Self-intersection,8732,8054.9
+小叶镇,349,步道红砖,Self-intersection,9070.4,6472.4
+小叶镇,369,步道红砖,Ring Self-intersection,9172.7,6724.3
+小叶镇,371,步道红砖,Self-intersection,9122.9,6788.2
+小叶镇,393,步道红砖,Ring Self-intersection,8620,8012.3
+小叶镇,398,步道红砖,Ring Self-intersection,8386.7,7914.9
+小叶镇,400,步道红砖,Ring Self-intersection,8737.6,7321.1
+小叶镇,401,步道红砖,Self-intersection,8582.3,7438.2
+旧城区,1,巷子,Self-intersection,9896.1,9978.5
+旧城区,2,巷子,Ring Self-intersection,10066,10008.7
+旧城区,4,巷子,Ring Self-intersection,9905.8,10101.1
+旧城区,9,巷子,Ring Self-intersection,10236.7,10321
+旧城区,12,巷子,Self-intersection,10886.2,10338.5
+旧城区,13,巷子,Ring Self-intersection,10912.3,10428.6
+旧城区,20,巷子,Ring Self-intersection,10005.3,10094.3
+旧城区,22,巷子,Ring Self-intersection,10043.1,10271.5
+旧城区,23,巷子,Self-intersection,10370.4,10141.4
+旧城区,24,巷子,Ring Self-intersection,10355.5,10108.4
+旧城区,26,巷子,Self-intersection,10004,10022.9
+旧城区,27,巷子,Ring Self-intersection,10804.1,10140.8
+旧城区,31,巷子,Ring Self-intersection,10069.2,10431.5
+旧城区,33,巷子,Self-intersection,10844.6,10257.2
+旧城区,40,巷子,Ring Self-intersection,10295.6,10376.2
+旧城区,42,石砖,Ring Self-intersection,9923.4,9863.1
+旧城区,54,石砖,Ring Self-intersection,10061,10131.2
+旧城区,55,石砖,Self-intersection,10052.8,10275.2
+旧城区,57,石砖,Ring Self-intersection,10019.9,10083.9
+旧城区,60,石砖,Ring Self-intersection,10006.8,10314.5
+旧城区,62,石砖,Ring Self-intersection,10880.6,10349.5
+旧城区,63,石砖,Ring Self-intersection,10912.4,10428.6
+旧城区,65,石砖,Ring Self-intersection,10938.6,10505.2
+旧城区,67,石砖,Ring Self-intersection,9724.4,10171.7
+旧城区,70,石砖,Ring Self-intersection,10299.8,10167.6
+旧城区,72,石砖,Ring Self-intersection,10121.7,10453.1
+旧城区,73,石砖,Ring Self-intersection,10813.5,10187.7
+旧城区,74,石砖,Ring Self-intersection,10366.4,10138.9
+旧城区,75,石砖,Ring Self-intersection,10045.5,10274.3
+旧城区,76,石砖,Ring Self-intersection,10043.5,10271.7
+旧城区,77,石砖,Ring Self-intersection,10183.7,10130.1
+旧城区,78,石砖,Ring Self-intersection,10938.6,10517.7
+旧城区,92,柏油（大街）,Self-intersection,10971.2,10005.2
+旧城区,97,柏油（大街）,Ring Self-intersection,11047.1,10513
+旧城区,98,柏油（大街）,Ring Self-intersection,11024.6,10271.2
+旧城区,99,柏油（大街）,Ring Self-intersection,9955.2,10168.6
+旧城区,104,柏油（大街）,Ring Self-intersection,10373,10223.6
+旧城区,109,柏油（公路）,Self-intersection,9611.7,10245
+旧城区,126,平石收边,Ring Self-intersection,10377.2,10134.1
+旧城区,140,学者街自己的铺地,Too few points in geometry component,9958.2,10049
+旧城区,141,学者街自己的铺地,Ring Self-intersection,10047.9,10132.8
+旧城区,142,酒桶街自己的铺地,Self-intersection,10044.9,10274.0285714286
+旧城区,147,铜壶街自己的铺地,Self-intersection,10377.2,10134.4
+旧城区,148,石砖街自己的铺地,Self-intersection,10236.1267716535,10321.2519685039
+旧城区,150,水手街自己的铺地,Ring Self-intersection,10777.2,10106.4
+旧城区,151,水手街自己的铺地,Ring Self-intersection,10958.9,10682.5
+旧城区,154,内环街自己的铺地,Self-intersection,10220.8,10250.3
+旧城区,158,中环街自己的铺地,Self-intersection,9995.1,10302.2
+旧城区,159,外环街自己的铺地,Self-intersection,10059.3,9996.7
+旧城区,163,外环街自己的铺地,Self-intersection,9948.91886792453,10359.2
+旧城区,165,外环街自己的铺地,Ring Self-intersection,10367.1,10138.9
+旧城区,166,外环街自己的铺地,Ring Self-intersection,10271.5,10384.2
+旧城区,167,外环街自己的铺地,Self-intersection,10332.5,10325
+旧城区,169,人行道石板,Ring Self-intersection,9940.6,9737.5
+旧城区,179,人行道石板,Ring Self-intersection,9908.1,10250.3
+旧城区,181,人行道石板,Self-intersection,9872,10268.7
+旧城区,184,人行道石板,Ring Self-intersection,9889.1,10306.2
+旧城区,197,人行道石板,Ring Self-intersection,10888.6,10126.3
+旧城区,205,人行道石板,Ring Self-intersection,10362.7,10288.8
+旧城区,206,人行道石板,Ring Self-intersection,10161.7,10308.2
+旧城区,207,人行道石板,Ring Self-intersection,10343.7,10319.3
+旧城区,214,人行道石板,Self-intersection,10124.6,9997.5
+旧城区,215,人行道石板,Too few points in geometry component,10009.3,10080.3
+旧城区,216,人行道石板,Self-intersection,9862,10021.8
+旧城区,217,人行道石板,Ring Self-intersection,10005.3,10094.3
+旧城区,218,人行道石板,Ring Self-intersection,10051.6,10248.7
+旧城区,219,人行道石板,Self-intersection,9988.9,10205.6
+旧城区,220,人行道石板,Self-intersection,10259.3,10392.2
+旧城区,222,人行道石板,Ring Self-intersection,10822.2,10202.7
+旧城区,223,人行道石板,Ring Self-intersection,10918.7,10442.1
+旧城区,224,人行道石板,Self-intersection,10982.8,10173.2
+旧城区,227,人行道石板,Ring Self-intersection,9528.8,10314.6
+旧城区,228,人行道石板,Ring Self-intersection,9952.4,9734.9
+旧城区,229,人行道石板,Ring Self-intersection,10799,10147.2
+旧城区,230,人行道石板,Ring Self-intersection,10277.1,10273
+旧城区,231,人行道石板,Ring Self-intersection,10269.7,10026.5
+旧城区,234,人行道石板,Ring Self-intersection,10888.1,10053
+旧城区,235,人行道石板,Ring Self-intersection,10785.3,10104.5
+旧城区,236,人行道石板,Ring Self-intersection,10042.2,10279.8
+旧城区,238,人行道石板,Self-intersection,9951.8,10034.5
+旧城区,239,人行道石板,Too few points in geometry component,9895.9,9978.4
+旧城区,240,人行道石板,Self-intersection,10370.4,10141.4
+旧城区,243,人行道石板,Ring Self-intersection,10255.1,10007.9
+旧城区,244,人行道石板,Self-intersection,10278.5,10389.4
+旧城区,245,人行道石板,Self-intersection,10259.3636363636,10245.7
+旧城区,247,人行道石板,Self-intersection,10028.6,10099.5
+旧城区,248,人行道石板,Too few points in geometry component,9955.3,10362.6
+旧城区,249,人行道石板,Self-intersection,9905.8,10101.1
+旧城区,251,人行道石板,Ring Self-intersection,9807.3,9973.7
+旧城区,252,人行道石板,Ring Self-intersection,10060.2,10413.9
+旧城区,254,人行道石板,Self-intersection,10004.1,10022.9
+旧城区,255,人行道石板,Ring Self-intersection,10151.8,9997
+旧城区,256,人行道石板,Ring Self-intersection,10308.7,10052.3
+旧城区,258,人行道石板,Ring Self-intersection,10355.5,10108.4
+旧城区,259,人行道石板,Self-intersection,10127.2,10540.9
+旧城区,260,人行道石板,Ring Self-intersection,10886.7,10337.7
+旧城区,261,人行道石板,Self-intersection,10133.1,10449.4
+旧城区,263,人行道石板,Too few points in geometry component,11082.6,9944.4
+旧城区,264,人行道石板,Ring Self-intersection,11041.9,10507.7
+旧城区,266,人行道石板,Ring Self-intersection,10228,10081.8
+旧城区,267,人行道石板,Self-intersection,10316.7,10060.3
+旧城区,268,人行道石板,Too few points in geometry component,10309.5,10223.8
+旧城区,270,人行道石板,Self-intersection,10062.7333333333,10422.4666666667
+旧城区,271,人行道石板,Ring Self-intersection,10099.5,10316
+旧城区,272,人行道石板,Ring Self-intersection,10069.9,10409.4
+旧城区,273,人行道石板,Ring Self-intersection,9937.2,10183.6
+旧城区,274,人行道石板,Too few points in geometry component,9929.4,10065.2
+旧城区,286,人行道石板,Self-intersection,10358.5,10280.7
+旧城区,287,人行道石板,Ring Self-intersection,10380,10247.2
+旧城区,290,人行道石板,Self-intersection,9906.6,10049.4
+旧城区,292,步道红砖,Too few points in geometry component,9896.8,9684.8
+旧城区,293,步道红砖,Ring Self-intersection,10057.3,9945.8
+旧城区,294,步道红砖,Ring Self-intersection,10241.3,9941.6
+旧城区,295,步道红砖,Ring Self-intersection,10316.1,9981.2
+旧城区,296,步道红砖,Ring Self-intersection,9973.4,9961
+旧城区,305,步道红砖,Ring Self-intersection,9846.8,10302.9
+旧城区,306,步道红砖,Self-intersection,9902.1,10406
+旧城区,307,步道红砖,Ring Self-intersection,10091.9,10497
+旧城区,308,步道红砖,Ring Self-intersection,10190.1,10494
+旧城区,309,步道红砖,Self-intersection,10321.4,10426.1
+旧城区,310,步道红砖,Ring Self-intersection,10414.7,10311.9
+旧城区,313,步道红砖,Self-intersection,10084.3,10246.9
+旧城区,320,步道红砖,Ring Self-intersection,9732,10400.3
+旧城区,325,步道红砖,Self-intersection,9374.7,10673.2
+旧城区,371,步道红砖,Self-intersection,10134.2,11035.8
+旧城区,381,步道红砖,Self-intersection,10412.2,10248.2
+旧城区,446,步道红砖,Ring Self-intersection,10428.8,10178.1
+枫林城,36,巷子,Self-intersection,24727.5,6986.1
+枫林城,38,巷子,Ring Self-intersection,24629.5,6690.2
+枫林城,39,巷子,Ring Self-intersection,24722,7101.5
+枫林城,44,巷子,Self-intersection,24710.2,7132.4
+枫林城,45,巷子,Self-intersection,25403.7,6656.2
+枫林城,49,巷子,Ring Self-intersection,24891.9,6967.3
+枫林城,57,巷子,Ring Self-intersection,24350.2,6290.1
+枫林城,58,巷子,Too few points in geometry component,24309.3,6666.2
+枫林城,60,巷子,Ring Self-intersection,24290.6,6899.7
+枫林城,64,巷子,Ring Self-intersection,24182.5,6948.9
+枫林城,65,巷子,Self-intersection,24719.1,6619.9
+枫林城,69,巷子,Ring Self-intersection,24182.3,6948.8
+枫林城,70,巷子,Self-intersection,24182,6948.8
+枫林城,73,巷子,Self-intersection,24532.8,7014.3
+枫林城,77,石砖,Ring Self-intersection,24347,6185.7
+枫林城,78,石砖,Ring Self-intersection,24733.5,6055.4
+枫林城,80,石砖,Ring Self-intersection,24140.5,6346
+枫林城,90,石砖,Self-intersection,24351.9,6635.3
+枫林城,91,石砖,Ring Self-intersection,24357.3,6620.3
+枫林城,94,石砖,Self-intersection,24606.5,6635.1
+枫林城,98,石砖,Self-intersection,24842,6766.4
+枫林城,99,石砖,Self-intersection,24728.1,6773.7
+枫林城,100,石砖,Self-intersection,24248.1,6913.7
+枫林城,107,石砖,Ring Self-intersection,24603.7,7054.6
+枫林城,119,石砖,Ring Self-intersection,24949.8,7108.1
+枫林城,123,石砖,Ring Self-intersection,24238.1,6343.6
+枫林城,124,石砖,Self-intersection,24356.1,6483.9
+枫林城,126,石砖,Self-intersection,24129,6354.2
+枫林城,130,石砖,Ring Self-intersection,24114,6501.1
+枫林城,132,石砖,Self-intersection,24340.9,6913.6
+枫林城,135,石砖,Ring Self-intersection,25014.5,7046.2
+枫林城,136,石砖,Ring Self-intersection,24350.5,6293.6
+枫林城,139,石砖,Ring Self-intersection,24853,6652.4
+枫林城,141,石砖,Ring Self-intersection,24606.2,6765.9
+枫林城,142,石砖,Self-intersection,24366.1,6775
+枫林城,143,石砖,Ring Self-intersection,25131.5,6497.7
+枫林城,155,柏油,Self-intersection,24733.5,6055.5
+枫林城,156,柏油,Ring Self-intersection,25368.7,7154.8
+枫林城,163,柏油（大街）,Self-intersection,24258.9499192246,6625.90016155089
+枫林城,171,柏油（大街）,Self-intersection,24485.6,6760.8
+枫林城,173,柏油（大街）,Self-intersection,24860.8,6634.3
+枫林城,175,柏油（大街）,Ring Self-intersection,24485.6,6900.7
+枫林城,179,柏油（大街）,Ring Self-intersection,24485.6,7039.8
+枫林城,185,柏油（大街）,Self-intersection,24474.8,6495.8
+枫林城,186,柏油（大街）,Ring Self-intersection,24474.4,6636.2
+枫林城,192,柏油（大街）,Ring Self-intersection,24847.7,6626.5
+枫林城,193,柏油（大街）,Self-intersection,25125.1,6635.56666666667
+枫林城,194,柏油（大街）,Ring Self-intersection,24485.5,6780.8
+枫林城,198,柏油（大街）,Ring Self-intersection,24232.7,7045.4
+枫林城,199,柏油（大街）,Ring Self-intersection,24356.5,7060.7
+枫林城,200,柏油（大街）,Self-intersection,24594.6,6625.9
+枫林城,201,柏油（大街）,Self-intersection,24238.6,6639.1
+枫林城,203,柏油（大街）,Self-intersection,24162.8,7106.3
+枫林城,204,柏油（大街）,Ring Self-intersection,24883.9,7110.5
+枫林城,205,柏油（大街）,Self-intersection,25015.4,7053.95
+枫林城,207,柏油（大街）,Self-intersection,24417.4,7109.23333333333
+枫林城,208,柏油（大街）,Self-intersection,24844,7110.7
+枫林城,266,织布街自己的铺地,Self-intersection,24243.6875,6257.109375
+枫林城,268,织布街自己的铺地,Self-intersection,24244.6,6580.2
+枫林城,273,寺前街自己的铺地,Self-intersection,24595,6625.8
+枫林城,274,寺前街自己的铺地,Self-intersection,24606,7045.2
+枫林城,276,锦街自己的铺地,Self-intersection,24724.2,6623.3
+枫林城,277,锦街自己的铺地,Self-intersection,24722.8,6640.5
+枫林城,278,锦街自己的铺地,Self-intersection,24717.9056737589,6712.89219858156
+枫林城,281,锦街自己的铺地,Ring Self-intersection,24725.5,7106.9
+枫林城,283,花见小路自己的铺地,Self-intersection,25139,6635.7
+枫林城,287,河沿自己的铺地,Ring Self-intersection,24367.3,6493.7
+枫林城,288,河沿自己的铺地,Self-intersection,24367.8,6913.9
+枫林城,289,枫川西岸自己的铺地,Self-intersection,24792.3,6486.1
+枫林城,293,枫川东岸自己的铺地,Self-intersection,24925.4,6906.9
+枫林城,294,枫川东岸自己的铺地,Ring Self-intersection,24940.8,7054.8
+枫林城,297,人行道石板,Ring Self-intersection,24357.3,6620.3
+枫林城,303,人行道石板,Too few points in geometry component,24751.3,6406.8
+枫林城,305,人行道石板,Self-intersection,24871.6,6610.7
+枫林城,306,人行道石板,Self-intersection,24676.5,6650.8
+枫林城,307,人行道石板,Self-intersection,24883.2,6685.8
+枫林城,311,人行道石板,Self-intersection,25022.4,6832.7
+枫林城,312,人行道石板,Ring Self-intersection,24949.1,6841.5
+枫林城,313,人行道石板,Self-intersection,24621.8,6864.5
+枫林城,315,人行道石板,Too few points in geometry component,24944.1,6960.7
+枫林城,319,人行道石板,Ring Self-intersection,25213,7055.6
+枫林城,323,人行道石板,Self-intersection,25237.5,7062.4
+枫林城,324,人行道石板,Ring Self-intersection,25795.9,6524.5
+枫林城,325,人行道石板,Ring Self-intersection,25780.7,6566.3
+枫林城,326,人行道石板,Ring Self-intersection,25773.6,6708.6
+枫林城,327,人行道石板,Self-intersection,24309.1,6666.1
+枫林城,328,人行道石板,Ring Self-intersection,24580.8,6703.5
+枫林城,329,人行道石板,Ring Self-intersection,24703.7,6860.2
+枫林城,330,人行道石板,Self-intersection,24822.15,6535.71250000003
+枫林城,331,人行道石板,Self-intersection,24839.0195876289,6657.38762886598
+枫林城,332,人行道石板,Self-intersection,24756.5,6649
+枫林城,333,人行道石板,Self-intersection,25443,6717.5
+枫林城,334,人行道石板,Self-intersection,25075.3,6835.8
+枫林城,335,人行道石板,Ring Self-intersection,25088.5,6968.3
+枫林城,336,人行道石板,Too few points in geometry component,25205.9,7042.9
+枫林城,340,人行道石板,Too few points in geometry component,24114.8,6636
+枫林城,342,人行道石板,Self-intersection,25215.0031746032,6634.99682539683
+枫林城,343,人行道石板,Ring Self-intersection,25403.7,6656.3
+枫林城,344,人行道石板,Ring Self-intersection,25268.1,6700
+枫林城,345,人行道石板,Ring Self-intersection,25331,6725.9
+枫林城,346,人行道石板,Self-intersection,25352.275,6717.9
+枫林城,347,人行道石板,Ring Self-intersection,24916.2,6916.9
+枫林城,349,人行道石板,Ring Self-intersection,24304.7,6904.4
+枫林城,350,人行道石板,Too few points in geometry component,24278.5,6297.3
+枫林城,351,人行道石板,Too few points in geometry component,24185.7,6412.7
+枫林城,352,人行道石板,Ring Self-intersection,24176.1,6543.4
+枫林城,354,人行道石板,Ring Self-intersection,25417.3,6657.4
+枫林城,355,人行道石板,Ring Self-intersection,25272.8,6744.4
+枫林城,357,人行道石板,Ring Self-intersection,24941.9,7056.1
+枫林城,358,人行道石板,Self-intersection,24806.3,6719.69999999999
+枫林城,359,人行道石板,Ring Self-intersection,24729.9,6625.7
+枫林城,360,人行道石板,Self-intersection,24713.2,7103.6
+枫林城,361,人行道石板,Self-intersection,24620.5,6681.6
+枫林城,362,人行道石板,Ring Self-intersection,24581.4,6863.8
+枫林城,363,人行道石板,Ring Self-intersection,24347,6185.7
+枫林城,364,人行道石板,Self-intersection,24538.9,7095.8
+枫林城,365,人行道石板,Ring Self-intersection,24297.2,6395.6
+枫林城,368,人行道石板,Ring Self-intersection,24798.2,6585.7
+枫林城,370,人行道石板,Ring Self-intersection,24892,6967.3
+枫林城,371,人行道石板,Self-intersection,24805,7002.1
+枫林城,372,人行道石板,Ring Self-intersection,24714.2,6549.9
+枫林城,373,人行道石板,Ring Self-intersection,24701,6723.5
+枫林城,374,人行道石板,Ring Self-intersection,24662.5,6979.1
+枫林城,375,人行道石板,Ring Self-intersection,24674.5,6354.2
+枫林城,376,人行道石板,Too few points in geometry component,24608.7,6194.4
+枫林城,377,人行道石板,Too few points in geometry component,24603.8,7059.6
+枫林城,378,人行道石板,Too few points in geometry component,24604.5,6778.3
+枫林城,379,人行道石板,Ring Self-intersection,24581.2,6573.3
+枫林城,380,人行道石板,Ring Self-intersection,24532.9,7004.3
+枫林城,381,人行道石板,Ring Self-intersection,24422.9,6668.4
+枫林城,382,人行道石板,Ring Self-intersection,24421.2,6990.9
+枫林城,383,人行道石板,Ring Self-intersection,24366.1,6775
+枫林城,384,人行道石板,Ring Self-intersection,24423,6587.6
+枫林城,385,人行道石板,Ring Self-intersection,24421.7,7100
+枫林城,386,人行道石板,Self-intersection,24415.9,6721.5
+枫林城,387,人行道石板,Ring Self-intersection,24317.7,6250.5
+枫林城,388,人行道石板,Ring Self-intersection,24350.2,6290.1
+枫林城,389,人行道石板,Self-intersection,24244.1997455471,7064.4
+枫林城,392,人行道石板,Ring Self-intersection,24184.1,6561.2
+枫林城,393,人行道石板,Self-intersection,24187.3,6829.7
+枫林城,394,人行道石板,Ring Self-intersection,24184.7,6998
+枫林城,395,人行道石板,Self-intersection,24230.3,6343.1
+枫林城,396,人行道石板,Self-intersection,24180.7,6392.8
+枫林城,397,人行道石板,Ring Self-intersection,24185.3,6306.6
+枫林城,399,人行道石板,Self-intersection,24181.7,6812.5
+枫林城,400,人行道石板,Too few points in geometry component,24129.3,6766.3
+枫林城,401,人行道石板,Too few points in geometry component,24128.8,6345.8
+枫林城,402,人行道石板,Self-intersection,24883.8,7107.2
+枫林城,420,人行道石板,Self-intersection,24276.7928571429,6295.29285714286
+枫林城,421,人行道石板,Ring Self-intersection,24420.6,6670.1
+枫林城,422,人行道石板,Self-intersection,24186.5,6593.8
+枫林城,726,步道红砖,Ring Self-intersection,24662.5,6818.2
+枫林城,764,步道红砖,Self-intersection,24441.6,6960.6
+枫林城,1139,步道红砖,Ring Self-intersection,25768.4,6602.7
+枫林城,1140,步道红砖,Self-intersection,25791.2,6613.2
+枫林城,1141,步道红砖,Ring Self-intersection,25770.6,6655
+枫林城,1146,步道红砖,Self-intersection,25820.1,6938.3
+桥头村,10,柏油（公路）,Self-intersection,7572.1,4933.3
+桥头村,15,人行道石板,Ring Self-intersection,7680.9,4966
+桥头村,16,人行道石板,Self-intersection,7756.6,5003.7
+桥头村,18,人行道石板,Self-intersection,7825.7,5106.1
+桥头村,19,人行道石板,Ring Self-intersection,7864.1,5168.4
+桥头村,24,步道红砖,Self-intersection,7667.8,4990.9
+桥头村,30,步道红砖,Ring Self-intersection,7761.4,5090.9
+桥头村,33,步道红砖,Ring Self-intersection,7794.9,4980.8
+森林小镇,10,巷子,Self-intersection,3316.3,7431.7
+森林小镇,11,巷子,Self-intersection,3126,7528.9
+森林小镇,12,巷子,Ring Self-intersection,3221.5,7697.4
+森林小镇,19,石砖,Ring Self-intersection,3634.3,7695.9
+森林小镇,21,石砖,Self-intersection,3325.4,7694.13333333333
+森林小镇,23,石砖,Ring Self-intersection,3625.5,7661.6
+森林小镇,30,柏油（大街）,Self-intersection,3624.8,7684.1
+森林小镇,32,柏油（大街）,Ring Self-intersection,3240.1,7478.3
+森林小镇,37,柏油（大街）,Ring Self-intersection,3483.1,7943.6
+森林小镇,38,柏油（大街）,Ring Self-intersection,3454.4,7701.8
+森林小镇,39,柏油（大街）,Self-intersection,3439.7,7691.7
+森林小镇,62,松果巷自己的铺地,Self-intersection,3171.00833333333,7557.80833333333
+森林小镇,64,人行道石板,Ring Self-intersection,2949.3,7247.5
+森林小镇,66,人行道石板,Too few points in geometry component,3624.5,7649.3
+森林小镇,69,人行道石板,Ring Self-intersection,3458.1,7551.2
+森林小镇,70,人行道石板,Ring Self-intersection,3925.6,7595.5
+森林小镇,72,人行道石板,Self-intersection,3251.2,7595.1
+森林小镇,73,人行道石板,Self-intersection,3386,7673.7
+森林小镇,74,人行道石板,Ring Self-intersection,3898.7,7625.5
+森林小镇,75,人行道石板,Ring Self-intersection,3899.4,7629.6
+森林小镇,81,人行道石板,Self-intersection,3427.39888535032,7717.50891719745
+森林小镇,83,人行道石板,Ring Self-intersection,3154,7683
+森林小镇,85,人行道石板,Ring Self-intersection,3206.4,7577.1
+森林小镇,86,人行道石板,Self-intersection,3527.40786516854,7692.4
+森林小镇,87,人行道石板,Self-intersection,3573.5,7934.2
+森林小镇,91,人行道石板,Self-intersection,3957.47692307692,7621.22307692308
+森林小镇,92,人行道石板,Ring Self-intersection,2959.8,7196.3
+森林小镇,93,人行道石板,Ring Self-intersection,3646.5,7878.8
+森林小镇,94,人行道石板,Self-intersection,3575.19335664336,7661.79965034965
+森林小镇,95,人行道石板,Self-intersection,3602.1,7845.3
+森林小镇,97,人行道石板,Ring Self-intersection,3542.9,7558.4
+森林小镇,98,人行道石板,Ring Self-intersection,3490.3,7707.5
+森林小镇,102,人行道石板,Self-intersection,3470.5,7573.88571428571
+森林小镇,104,人行道石板,Ring Self-intersection,3311.2,7494.5
+森林小镇,105,人行道石板,Self-intersection,3236.5,7520.1
+森林小镇,106,人行道石板,Ring Self-intersection,3254,7849.5
+森林小镇,107,人行道石板,Ring Self-intersection,3233.4,7755
+森林小镇,110,人行道石板,Self-intersection,3537.1,8361.9
+森林小镇,111,人行道石板,Self-intersection,3335.3,7446.6
+森林小镇,112,人行道石板,Self-intersection,3356.9,7536.5
+森林小镇,143,步道红砖,Self-intersection,3481.7,7632.6
+椰影岛,3,巷子,Ring Self-intersection,8595.2,15596.7
+椰影岛,5,巷子,Self-intersection,8725.2,15669.1
+椰影岛,8,柏油,Self-intersection,8440.8,15702.8
+椰影岛,12,人行道石板,Ring Self-intersection,8448.3,15693.8
+椰影岛,13,人行道石板,Ring Self-intersection,8435.4,15710.4
+椰影岛,14,人行道石板,Ring Self-intersection,8444.6,15691.1
+椰影岛,15,步道红砖,Ring Self-intersection,8586.8,15588.2
+椰影岛,29,步道红砖,Self-intersection,8734.3,15733.6
+樱花小镇,5,巷子,Ring Self-intersection,21615.3,12842.5
+樱花小镇,8,巷子,Ring Self-intersection,21609.2,12767.6
+樱花小镇,9,巷子,Self-intersection,21495.8,12684.7
+樱花小镇,10,巷子,Self-intersection,21163.7,12773.5
+樱花小镇,18,巷子,Ring Self-intersection,21416.4,13209.3
+樱花小镇,24,巷子,Ring Self-intersection,21321.2,12658.2
+樱花小镇,28,石砖,Self-intersection,21582,12251.4037037037
+樱花小镇,34,石砖,Ring Self-intersection,21277.8,12698.2
+樱花小镇,35,石砖,Self-intersection,21619.1,12862.9
+樱花小镇,36,石砖,Self-intersection,21506,12850.7
+樱花小镇,40,石砖,Self-intersection,21387.9,12604.9
+樱花小镇,42,石砖,Self-intersection,21362.1,12852.8
+樱花小镇,61,柏油（大街）,Ring Self-intersection,21164.8,13003.1
+樱花小镇,62,柏油（大街）,Ring Self-intersection,21162.5,13266.1
+樱花小镇,63,柏油（大街）,Ring Self-intersection,21378.6,12598.7
+樱花小镇,64,柏油（大街）,Ring Self-intersection,21152.9,12939.3
+樱花小镇,66,柏油（大街）,Ring Self-intersection,21382,12856.9
+樱花小镇,72,平石收边,Self-intersection,21382.4,12837.6
+樱花小镇,74,平石收边,Self-intersection,21163.9,12701.4
+樱花小镇,97,花见大道自己的铺地,Self-intersection,21381,12521.3
+樱花小镇,98,人行道石板,Ring Self-intersection,21034.6,12787.8
+樱花小镇,106,人行道石板,Ring Self-intersection,21595.4,12453.1
+樱花小镇,107,人行道石板,Ring Self-intersection,20994.7,12611.7
+樱花小镇,108,人行道石板,Self-intersection,21387.9,12605
+樱花小镇,109,人行道石板,Self-intersection,21495.7,12635.7
+樱花小镇,110,人行道石板,Ring Self-intersection,21369.9,12698.7
+樱花小镇,112,人行道石板,Ring Self-intersection,21478,12920.8
+樱花小镇,115,人行道石板,Ring Self-intersection,20958.8,12826.5
+樱花小镇,116,人行道石板,Ring Self-intersection,21496.6,12700
+樱花小镇,118,人行道石板,Self-intersection,21070.7636363636,12893.9636363636
+樱花小镇,120,人行道石板,Ring Self-intersection,21459.9,12945.6
+樱花小镇,126,人行道石板,Ring Self-intersection,21266.8,12729.7
+樱花小镇,127,人行道石板,Ring Self-intersection,21264.1,12605.1
+樱花小镇,128,人行道石板,Ring Self-intersection,21312.8,13032.2
+樱花小镇,129,人行道石板,Ring Self-intersection,21621.2,12858.8
+樱花小镇,130,人行道石板,Ring Self-intersection,21620.6,12656.6
+樱花小镇,132,人行道石板,Ring Self-intersection,21558.5,13031.9
+樱花小镇,133,人行道石板,Ring Self-intersection,21508,12684.9
+樱花小镇,134,人行道石板,Too few points in geometry component,21496.5,12698.2
+樱花小镇,135,人行道石板,Ring Self-intersection,21386.4,12612.4
+樱花小镇,136,人行道石板,Ring Self-intersection,21316.9,12994.4
+樱花小镇,137,人行道石板,Too few points in geometry component,21166.5,12843.9
+樱花小镇,138,人行道石板,Ring Self-intersection,21077.8,12794.7
+樱花小镇,142,人行道石板,Ring Self-intersection,21368.3,12864.3
+樱花小镇,143,人行道石板,Self-intersection,21274,12930.8
+樱花小镇,154,步道红砖,Self-intersection,20842.9,12715.8
+樱花小镇,155,步道红砖,Ring Self-intersection,21566.2,12826
+樱花小镇,162,步道红砖,Ring Self-intersection,20885.7,12962.5
+樱花小镇,175,步道红砖,Self-intersection,21751.7,12370.3
+樱花小镇,176,步道红砖,Self-intersection,20891.28,12685.5
+沙漠绿洲,17,柏油（大街）,Self-intersection,14060.8843971631,7655
+沙漠绿洲,30,人行道石板,Self-intersection,14189.8,8168.7
+沙漠绿洲,35,人行道石板,Too few points in geometry component,14217.5,7655
+沙漠绿洲,36,人行道石板,Self-intersection,14081.3,7562.7
+沙漠绿洲,39,步道红砖,Self-intersection,13880.8,7483.4
+沙漠绿洲,42,步道红砖,Self-intersection,13999,7745.6
+沙漠绿洲,61,步道红砖,Self-intersection,13988.4,7914.9
+沙漠绿洲,63,步道红砖,Ring Self-intersection,14296.6,7703.3
+海边小镇,2,巷子,Ring Self-intersection,6324.9,11071.7
+海边小镇,18,巷子,Ring Self-intersection,6402.6,11131.3
+海边小镇,21,巷子,Self-intersection,6618.4,11303.1
+海边小镇,22,巷子,Ring Self-intersection,6492.3,11202.3
+海边小镇,24,巷子,Self-intersection,6423,11184.9
+海边小镇,29,巷子,Self-intersection,6173.4,11033.2
+海边小镇,33,巷子,Ring Self-intersection,6840.1,11540.3
+海边小镇,34,石砖,Self-intersection,6478.7,11305.7
+海边小镇,37,石砖,Ring Self-intersection,6730.7,11441
+海边小镇,38,石砖,Self-intersection,6382.4,11213.1
+海边小镇,39,石砖,Self-intersection,6124.2,10941.4
+海边小镇,44,石砖,Ring Self-intersection,6304.3,11172.5
+海边小镇,49,柏油（大街）,Ring Self-intersection,6597.3,11234.1
+海边小镇,50,柏油（大街）,Self-intersection,6263.9,11224.2
+海边小镇,51,柏油（大街）,Self-intersection,6081.3,10941.9
+海边小镇,52,柏油（大街）,Self-intersection,6501.9,11200
+海边小镇,55,柏油（大街）,Ring Self-intersection,6745.8,11591.8
+海边小镇,57,柏油（大街）,Self-intersection,6540.7,11416.5
+海边小镇,58,柏油（大街）,Self-intersection,6325.5,11071.45
+海边小镇,80,平石收边,Ring Self-intersection,6389.8,11118.2
+海边小镇,96,贝壳街自己的铺地,Ring Self-intersection,6730.7,11441
+海边小镇,97,渔网巷自己的铺地,Self-intersection,6325.775,11071.775
+海边小镇,98,渔网巷自己的铺地,Ring Self-intersection,6267.4,11223.5
+海边小镇,99,帆布巷自己的铺地,Ring Self-intersection,6839.3,11540
+海边小镇,101,鱼市坡自己的铺地,Self-intersection,6507.8,11418.5
+海边小镇,113,人行道石板,Ring Self-intersection,6171.3,11020
+海边小镇,115,人行道石板,Self-intersection,6966.13333333333,11322.8
+海边小镇,116,人行道石板,Self-intersection,6112,11081.7
+海边小镇,117,人行道石板,Ring Self-intersection,6114,11102
+海边小镇,120,人行道石板,Self-intersection,6566.98497357992,11320.7356340819
+海边小镇,121,人行道石板,Self-intersection,6550.8,11325.1
+海边小镇,122,人行道石板,Self-intersection,6587.57531712474,11365.334685518
+海边小镇,123,人行道石板,Self-intersection,6764.8,11421.8
+海边小镇,125,人行道石板,Self-intersection,6232.6,11056
+海边小镇,126,人行道石板,Ring Self-intersection,6082.2,11058.4
+海边小镇,128,人行道石板,Self-intersection,7085.75,11364.05
+海边小镇,130,人行道石板,Self-intersection,6668.70869565217,11379.5956521739
+海边小镇,133,人行道石板,Self-intersection,6403,11192.4
+海边小镇,134,人行道石板,Self-intersection,6454.2,11283.9
+海边小镇,135,人行道石板,Self-intersection,6459.40037869225,11391.8981570311
+海边小镇,136,人行道石板,Ring Self-intersection,6324.9,11071.7
+海边小镇,137,人行道石板,Self-intersection,6183.6,11081.6
+海边小镇,138,人行道石板,Self-intersection,6163,11006.1
+海边小镇,142,人行道石板,Ring Self-intersection,6068.9,10962.2
+海边小镇,145,人行道石板,Ring Self-intersection,6796.5,11564.6
+海边小镇,146,人行道石板,Ring Self-intersection,6423.6,11185.6
+海边小镇,149,人行道石板,Too few points in geometry component,6791.6,11563.1
+海边小镇,150,人行道石板,Self-intersection,6273.9,11141.4
+海边小镇,151,人行道石板,Self-intersection,6556.6,11266.4
+海边小镇,152,人行道石板,Self-intersection,6186.2,11167.3
+海边小镇,153,人行道石板,Ring Self-intersection,6760.7,11613.5
+海边小镇,169,步道红砖,Ring Self-intersection,6426,11424
+海门村,4,柏油,Self-intersection,18556.2,7566.8
+海门村,8,平石收边,Self-intersection,18460.9,7417.8
+海门村,9,人行道石板,Self-intersection,18518.3,7274.9
+海门村,10,人行道石板,Ring Self-intersection,18602.3,7334.8
+海门村,11,人行道石板,Ring Self-intersection,18444.1,7440.8
+海门村,12,人行道石板,Ring Self-intersection,18599.6,7349.4
+海门村,13,人行道石板,Self-intersection,18551.3,7370.2
+海门村,14,人行道石板,Too few points in geometry component,18586.6,7362.3
+海门村,17,步道红砖,Ring Self-intersection,18624.2,7155.7
+渡口村,8,柏油,Ring Self-intersection,10185.5,8547.4
+渡口村,13,柏油（公路）,Ring Self-intersection,10082.2,8743.2
+渡口村,15,柏油（公路）,Self-intersection,10106.3,8591
+渡口村,19,人行道石板,Self-intersection,10101.6,8542.4
+渡口村,21,人行道石板,Too few points in geometry component,10128.5,8645
+渡口村,31,人行道石板,Self-intersection,10095,8434.7
+渡口村,35,步道红砖,Ring Self-intersection,10064.7,8527.6
+渡口村,47,步道红砖,Ring Self-intersection,10128.5,8645.1
+湖尾村,1,巷子,Ring Self-intersection,6041.4,5653.1
+湖尾村,13,人行道石板,Self-intersection,6044.8,5653
+湖尾村,22,步道红砖,Ring Self-intersection,5980.3,5842.4
+湖尾村,27,步道红砖,Self-intersection,6163.3,5886.9
+灯河港,2,巷子,Self-intersection,23692.8,13466.8
+灯河港,14,巷子,Ring Self-intersection,23510.1,13534.9
+灯河港,16,巷子,Ring Self-intersection,24109.8,13259
+灯河港,19,巷子,Self-intersection,23989,13216.6
+灯河港,22,巷子,Ring Self-intersection,23817.3,13436
+灯河港,23,巷子,Self-intersection,23804,13423.2
+灯河港,24,巷子,Self-intersection,23786.6,13514.4
+灯河港,28,巷子,Ring Self-intersection,24122.2,13332.2
+灯河港,29,巷子,Ring Self-intersection,23886.8,13482.3
+灯河港,31,巷子,Ring Self-intersection,23874.3,13074.7
+灯河港,33,巷子,Ring Self-intersection,23667.1,13346.2
+灯河港,34,巷子,Ring Self-intersection,23594.1,13375.9
+灯河港,43,石砖,Self-intersection,23953.8,13140.3
+灯河港,44,石砖,Ring Self-intersection,23483.9,13460.5
+灯河港,45,石砖,Ring Self-intersection,24014.9,13285.2
+灯河港,46,石砖,Ring Self-intersection,23930.7,13402.5
+灯河港,51,石砖,Ring Self-intersection,23858,13037.5
+灯河港,52,石砖,Ring Self-intersection,23702.8,13469.2
+灯河港,53,石砖,Ring Self-intersection,23536,13261
+灯河港,55,石砖,Ring Self-intersection,24240.5,13277
+灯河港,57,石砖,Self-intersection,23926.3,13062.7
+灯河港,63,柏油,Ring Self-intersection,24248.7,13261.9
+灯河港,68,柏油（大街）,Ring Self-intersection,23736,13208.4
+灯河港,69,柏油（大街）,Ring Self-intersection,23666.2,13299.9
+灯河港,71,柏油（大街）,Self-intersection,23437.5,13294.9
+灯河港,72,柏油（大街）,Self-intersection,24081.6,13163.5
+灯河港,73,柏油（大街）,Ring Self-intersection,23813,13421
+灯河港,74,柏油（大街）,Ring Self-intersection,24048.2,13193
+灯河港,117,人行道石板,Self-intersection,23737.1,13537.4
+灯河港,118,人行道石板,Ring Self-intersection,23591.7,13172.8
+灯河港,119,人行道石板,Ring Self-intersection,23502.2,13203.9
+灯河港,123,人行道石板,Ring Self-intersection,23548.1,13348.9
+灯河港,124,人行道石板,Ring Self-intersection,23510.1,13534.9
+灯河港,127,人行道石板,Ring Self-intersection,23860.2,13049.7
+灯河港,131,人行道石板,Ring Self-intersection,23815.3,13170
+灯河港,133,人行道石板,Self-intersection,23864.5914634146,13323.4731707317
+灯河港,135,人行道石板,Self-intersection,23878.0790128577,13344.4063873911
+灯河港,137,人行道石板,Self-intersection,23983,13466.9
+灯河港,140,人行道石板,Ring Self-intersection,23785.7,13511.6
+灯河港,141,人行道石板,Ring Self-intersection,23716.7,13536.7
+灯河港,144,人行道石板,Ring Self-intersection,23858.7,13238.1
+灯河港,147,人行道石板,Ring Self-intersection,23886.8,13482.3
+灯河港,148,人行道石板,Ring Self-intersection,24101.5,13239.4
+灯河港,151,人行道石板,Ring Self-intersection,23983.4,13311.6
+灯河港,152,人行道石板,Self-intersection,23700.6,13465.6
+灯河港,154,人行道石板,Ring Self-intersection,24435.4,13357.5
+灯河港,158,人行道石板,Ring Self-intersection,23885,13451.7
+灯河港,159,人行道石板,Self-intersection,23992.2106382979,13186.429787234
+灯河港,160,人行道石板,Self-intersection,23949.4394160584,13286.6868613139
+灯河港,162,人行道石板,Too few points in geometry component,23698.5,13456.8
+灯河港,163,人行道石板,Ring Self-intersection,23673.1,13377.9
+灯河港,167,人行道石板,Ring Self-intersection,24195.6,13274.6
+灯河港,169,人行道石板,Self-intersection,23955.9,13129.7
+灯河港,170,人行道石板,Too few points in geometry component,23931.4,13001.2
+灯河港,171,人行道石板,Self-intersection,23786.6,13514.5
+灯河港,172,人行道石板,Ring Self-intersection,23736,13208.4
+灯河港,173,人行道石板,Too few points in geometry component,23698,13086.8
+灯河港,174,人行道石板,Self-intersection,23627.1,13239.9
+灯河港,177,人行道石板,Self-intersection,23444.55,13300.4
+灯河港,185,人行道石板,Ring Self-intersection,23801.5,13354.2
+灯河港,186,人行道石板,Ring Self-intersection,23712,13143.7
+灯河港,187,人行道石板,Self-intersection,23946.0721311475,13201.9557377049
+灯河港,203,步道红砖,Ring Self-intersection,23786.5,12844.4
+灯河港,229,步道红砖,Ring Self-intersection,23965.8,13390.1
+灯河港,252,步道红砖,Ring Self-intersection,23410.6,13060.4
+热带岛屿,16,巷子,Self-intersection,7110.1,14766.2
+热带岛屿,17,巷子,Ring Self-intersection,6871,15045.4
+热带岛屿,23,柏油（大街）,Ring Self-intersection,6960.7,15080.7
+热带岛屿,24,柏油（大街）,Ring Self-intersection,6870.5,15163.4
+热带岛屿,31,柏油（大街）,Self-intersection,6606.8,15150.4
+热带岛屿,32,柏油（大街）,Self-intersection,6608.3,15149.1
+热带岛屿,38,椰风路自己的铺地,Ring Self-intersection,7101.4,15095.7
+热带岛屿,39,贝风巷自己的铺地,Self-intersection,6870.8,15045.2
+热带岛屿,42,藤编巷自己的铺地,Self-intersection,6763.6,15250.6
+热带岛屿,46,藤编巷一巷自己的铺地,Self-intersection,6756.9,15093
+热带岛屿,52,人行道石板,Ring Self-intersection,6603.8,15110.2
+热带岛屿,53,人行道石板,Self-intersection,7271.5,15117.9333333333
+热带岛屿,54,人行道石板,Ring Self-intersection,6658.8,15160.3
+热带岛屿,56,人行道石板,Ring Self-intersection,7112.6,14875
+热带岛屿,59,人行道石板,Ring Self-intersection,6742.9,15128.3
+热带岛屿,60,人行道石板,Ring Self-intersection,6743.6,14502.4
+热带岛屿,63,人行道石板,Ring Self-intersection,6333.6,15061.3
+热带岛屿,70,人行道石板,Self-intersection,6826.7,15223.6
+热带岛屿,72,人行道石板,Ring Self-intersection,6695.7,15159.4
+热带岛屿,73,人行道石板,Self-intersection,6714.7,15082.9
+热带岛屿,74,人行道石板,Ring Self-intersection,6710.4,15081
+热带岛屿,75,人行道石板,Ring Self-intersection,6702.9,15082.6
+热带岛屿,76,人行道石板,Ring Self-intersection,6685.2,15082.4
+热带岛屿,77,人行道石板,Self-intersection,6671.1,15081.3
+热带岛屿,78,人行道石板,Ring Self-intersection,6698.1,15115.8
+热带岛屿,80,人行道石板,Ring Self-intersection,7115,14770.1
+热带岛屿,85,人行道石板,Self-intersection,7045.8,14557.2
+热带岛屿,86,人行道石板,Self-intersection,6876.5,15038.6
+热带岛屿,87,人行道石板,Ring Self-intersection,6763.4,15089.7
+热带岛屿,88,人行道石板,Ring Self-intersection,6843.2,15135
+热带岛屿,102,步道红砖,Ring Self-intersection,6956.5,15060.3
+热带岛屿,104,步道红砖,Ring Self-intersection,6761.1,15185.2
+热带岛屿,121,步道红砖,Ring Self-intersection,7391,14917.8
+热带岛屿,123,步道红砖,Self-intersection,7213.8,15158.4
+白鹤城,8,巷子,Self-intersection,26220.4,12509.4
+白鹤城,23,巷子,Self-intersection,25496.2,12186.4
+白鹤城,38,石砖,Ring Self-intersection,25879.9,12170.3
+白鹤城,39,石砖,Self-intersection,25780.5,12162.7
+白鹤城,49,柏油,Self-intersection,26215.4,12515.6
+白鹤城,55,柏油（大街）,Ring Self-intersection,25969.8,12053.6
+白鹤城,56,柏油（大街）,Ring Self-intersection,26102.5,12040.5
+白鹤城,65,柏油（公路）,Ring Self-intersection,25934.4,11508.3
+白鹤城,70,平石收边,Ring Self-intersection,26414.1,12547
+白鹤城,72,寺前街自己的铺地,Ring Self-intersection,26094.6,11957.3
+白鹤城,74,锻冶坊自己的铺地,Ring Self-intersection,25936.7,11649.3
+白鹤城,80,城前大街自己的铺地,Self-intersection,25684.3220588235,12057.4602941176
+白鹤城,90,人行道石板,Self-intersection,26186.6,11448.6
+白鹤城,93,人行道石板,Ring Self-intersection,25673,12069.1
+白鹤城,94,人行道石板,Ring Self-intersection,26183.3,11893.5
+白鹤城,99,人行道石板,Self-intersection,25989,12168.4
+白鹤城,108,人行道石板,Ring Self-intersection,25984.9,11892
+白鹤城,109,人行道石板,Ring Self-intersection,26155.9,12016.7
+白鹤城,110,人行道石板,Ring Self-intersection,26081.1,12127.4
+白鹤城,111,人行道石板,Self-intersection,26109.9002895968,12084.8127422589
+白鹤城,112,人行道石板,Ring Self-intersection,25677.2,12082.5
+白鹤城,113,人行道石板,Self-intersection,25783,12265.8
+白鹤城,114,人行道石板,Ring Self-intersection,25983.5,12183
+白鹤城,116,人行道石板,Ring Self-intersection,25489.3,12146.1
+白鹤城,117,人行道石板,Ring Self-intersection,26110.9,12145.8
+白鹤城,118,人行道石板,Self-intersection,25804,12102.3
+白鹤城,119,人行道石板,Self-intersection,26233.5433333333,12057.9
+白鹤城,121,人行道石板,Self-intersection,25879.7,12169.4
+白鹤城,122,人行道石板,Ring Self-intersection,25879.6,12170.2
+白鹤城,157,步道红砖,Self-intersection,25585.8976744186,12177.9
+白鹤城,238,步道红砖,Ring Self-intersection,25753.3,11769.2
+白鹤城,240,步道红砖,Self-intersection,25400.2,11802.1
+盐湾,1,巷子,Ring Self-intersection,15622.1,8389.8
+盐湾,3,巷子,Ring Self-intersection,15540.7,8552.9
+盐湾,5,巷子,Self-intersection,15570.1,8482.9
+盐湾,11,柏油,Ring Self-intersection,15585.3,8441
+盐湾,12,柏油,Self-intersection,15534.65,8565.4
+盐湾,20,人行道石板,Ring Self-intersection,15531.6,8548.9
+盐湾,21,人行道石板,Ring Self-intersection,15577.8,8556.8
+盐湾,22,人行道石板,Ring Self-intersection,15629,8579.2
+盐湾,23,人行道石板,Self-intersection,15646.3,8347.6
+盐湾,25,人行道石板,Ring Self-intersection,15649.1,8573.2
+盐湾,26,人行道石板,Ring Self-intersection,15605.5,8427.3
+盐湾,27,人行道石板,Self-intersection,15700.5,8499.5
+盐湾,29,人行道石板,Ring Self-intersection,15609.1,8533.5
+盐湾,31,人行道石板,Ring Self-intersection,15629.2,8353.7
+盐湾,32,人行道石板,Ring Self-intersection,15573.4,8416.4
+盐湾,39,步道红砖,Ring Self-intersection,15602,8592.3
+盐湾,40,步道红砖,Self-intersection,15503.9,8599.9
+盐田村,9,柏油（公路）,Self-intersection,9155.5,10610.7
+盐田村,13,人行道石板,Ring Self-intersection,9144.2,10592
+盐田村,14,人行道石板,Self-intersection,9021.9,10679.2
+盐田村,15,人行道石板,Self-intersection,9052.8,10685.1
+盐田村,18,人行道石板,Ring Self-intersection,9133.9,10623.4
+石滩,7,柏油,Ring Self-intersection,1904.7,8655.1
+石滩,10,人行道石板,Self-intersection,2072.1,8543.2
+石滩,11,人行道石板,Self-intersection,2056.9,8531.7
+石滩,12,人行道石板,Ring Self-intersection,2008.2,8604.8
+石滩,17,步道红砖,Ring Self-intersection,1964.9,8610
+石滩,18,步道红砖,Self-intersection,2024.3,8617.2
+石滩,20,步道红砖,Ring Self-intersection,1933.2,8662.7
+精灵森林,2,步道红砖,Ring Self-intersection,2787.3,3851
+精灵森林,3,步道红砖,Self-intersection,3327.7,3906.9
+精灵森林,4,步道红砖,Self-intersection,3301.5,4020.5
+精灵森林,7,步道红砖,Self-intersection,3005.1,3641
+精灵森林,8,步道红砖,Ring Self-intersection,3191.8,4137.6
+红岩村,2,巷子,Ring Self-intersection,15014.1,6825.9
+红岩村,8,柏油（公路）,Self-intersection,15247.2,7020.7
+红岩村,12,平石收边,Self-intersection,15247.4,7020.7
+红岩村,20,人行道石板,Self-intersection,15172,6944.2
+红岩村,21,人行道石板,Ring Self-intersection,15201.7,6951.4
+红岩村,22,人行道石板,Ring Self-intersection,15217.6,6992
+红岩村,23,人行道石板,Self-intersection,15221.3,6971
+红岩村,26,人行道石板,Self-intersection,15235,7031.4
+红岩村,29,人行道石板,Ring Self-intersection,15005.5,6836.3
+红岩村,31,人行道石板,Self-intersection,15123.8,6972.4
+红岩村,32,人行道石板,Self-intersection,15089.06,6893.66
+红岩村,36,步道红砖,Ring Self-intersection,15122,6877.7
+红岩村,44,步道红砖,Self-intersection,15203.0230769231,7007.63846153846
+苔径口,7,柏油（公路）,Ring Self-intersection,2118,6241
+苔径口,8,柏油（公路）,Self-intersection,2259.4,6399.8
+苔径口,14,人行道石板,Ring Self-intersection,2126.6,6271.7
+苔径口,27,步道红砖,Ring Self-intersection,2145.5,6443.6
+茶坡,1,巷子,Self-intersection,11475.8,8435.4
+茶坡,2,巷子,Self-intersection,11466.7,8458
+茶坡,11,人行道石板,Ring Self-intersection,11464.6,8435.3
+茶坡,12,人行道石板,Self-intersection,11462.6,8459.4
+茶坡,15,步道红砖,Self-intersection,11161.3,8249
+茶坡,29,步道红砖,Self-intersection,11400.8,8484.7
+落羽村,10,柏油（公路）,Ring Self-intersection,6653.3,7042.4
+落羽村,11,柏油（公路）,Self-intersection,6475.5,7037.38333333333
+落羽村,17,人行道石板,Self-intersection,6595.3,6986.3
+落羽村,21,人行道石板,Self-intersection,6653,7029
+落羽村,27,步道红砖,Self-intersection,6415,6831
+西湾村,8,人行道石板,Ring Self-intersection,3391.6,10538.8
+西湾村,12,人行道石板,Self-intersection,3441.3,10467.2
+西湾村,15,步道红砖,Ring Self-intersection,3299.4,10404.8
+贝壳岛,27,步道红砖,Self-intersection,5800.3,15897.3
+贝壳岛,57,步道红砖,Ring Self-intersection,5800.3,15897.2
+长桥镇,5,巷子,Self-intersection,21219.5,7755.9
+长桥镇,7,巷子,Self-intersection,21378.3,7781.6
+长桥镇,12,石砖,Ring Self-intersection,21074,7717.6
+长桥镇,18,石砖,Self-intersection,21169.1,7477.6
+长桥镇,19,石砖,Ring Self-intersection,21174.1,7477.4
+长桥镇,24,柏油,Self-intersection,20960.8,7609.42941176471
+长桥镇,28,柏油（大街）,Ring Self-intersection,21561.5,7636.9
+长桥镇,30,柏油（大街）,Self-intersection,21426.7,7644.36666666667
+长桥镇,31,柏油（大街）,Ring Self-intersection,21328.3,7641.9
+长桥镇,46,人行道石板,Too few points in geometry component,21234,7657.3
+长桥镇,48,人行道石板,Ring Self-intersection,21423.7,7729.9
+长桥镇,53,人行道石板,Self-intersection,21382.9,7782.5
+长桥镇,54,人行道石板,Self-intersection,21340.8424242424,7868.79393939392
+长桥镇,55,人行道石板,Ring Self-intersection,21320.4,7876
+长桥镇,59,人行道石板,Too few points in geometry component,21097.8,7718.1
+长桥镇,60,人行道石板,Ring Self-intersection,21233.1,7668.1
+长桥镇,61,人行道石板,Ring Self-intersection,20964.6,7613.8
+长桥镇,73,步道红砖,Self-intersection,20967,7882.6
+长桥镇,74,步道红砖,Self-intersection,20913.1,7333.7
+长滩村,11,人行道石板,Self-intersection,14187.5,10679.9
+长滩村,12,人行道石板,Ring Self-intersection,14173,10702.6
+长滩村,18,人行道石板,Ring Self-intersection,14275.6,10639.8
+长滩村,19,人行道石板,Ring Self-intersection,14299.8,10582.1
+长滩村,20,人行道石板,Self-intersection,14186.4,10668.7
+长滩村,22,步道红砖,Ring Self-intersection,13980.3,10646.4
+长滩村,24,步道红砖,Ring Self-intersection,13941.4,10760
+雪山村庄,6,巷子,Ring Self-intersection,11361,2822.3
+雪山村庄,8,石砖,Ring Self-intersection,11525.5,2943.7
+雪山村庄,10,石砖,Ring Self-intersection,11548.7,3201.9
+雪山村庄,11,石砖,Ring Self-intersection,11522.8,3233.1
+雪山村庄,12,石砖,Ring Self-intersection,11406.5,3297
+雪山村庄,14,柏油,Too few points in geometry component,11104.2,2971.1
+雪山村庄,17,柏油（大街）,Self-intersection,11432,3095.9
+雪山村庄,18,柏油（大街）,Self-intersection,11474.2,2894.4
+雪山村庄,19,柏油（大街）,Self-intersection,11450,3288.9
+雪山村庄,20,柏油（大街）,Self-intersection,11450.9,3415.9
+雪山村庄,34,平石收边,Self-intersection,11475.6,2882.5
+雪山村庄,36,热可可巷自己的铺地,Self-intersection,11443.9,2940
+雪山村庄,37,铜勺巷自己的铺地,Self-intersection,11562.7882352941,3089.2
+雪山村庄,38,松灯巷自己的铺地,Ring Self-intersection,11364.9,2793.3
+雪山村庄,39,松灯巷自己的铺地,Self-intersection,11360.5,2822.4
+雪山村庄,40,雪檐巷自己的铺地,Ring Self-intersection,11529.9,3227.5
+雪山村庄,42,炉火街自己的铺地,Ring Self-intersection,11474.1,2894.4
+雪山村庄,43,人行道石板,Self-intersection,11380.5,3084.8
+雪山村庄,44,人行道石板,Ring Self-intersection,11420.7,3332.1
+雪山村庄,50,人行道石板,Ring Self-intersection,11548.7,3201.9
+雪山村庄,59,人行道石板,Ring Self-intersection,11475,2912.3
+雪山村庄,62,人行道石板,Self-intersection,11376.7,3360.7
+雪山村庄,63,人行道石板,Ring Self-intersection,11447.9,3404.7
+雪山村庄,68,步道红砖,Ring Self-intersection,11116.4,2945.5
+雪山村庄,70,步道红砖,Ring Self-intersection,11382.6,2977.7
+雪笠村,2,巷子,Ring Self-intersection,21802.2,6159.4
+雪笠村,10,石砖,Self-intersection,21951.3,6456.1
+雪笠村,11,石砖,Ring Self-intersection,21803.9,6145.7
+雪笠村,15,平石收边,Ring Self-intersection,21951.3,6456.3
+雪笠村,18,雪笠道自己的铺地,Ring Self-intersection,21865.9,6245.2
+雪笠村,20,萱场弄自己的铺地,Ring Self-intersection,21952.5,6442.8
+雪笠村,23,人行道石板,Self-intersection,21743.1,6189
+雪笠村,30,人行道石板,Ring Self-intersection,21712.6,6365
+雪笠村,33,步道红砖,Ring Self-intersection,21857,6344.8
+雪笠村,48,步道红砖,Ring Self-intersection,22033.7,6171.4
+雪笠村,52,步道红砖,Self-intersection,21928.4,6206.9
+雪笠村,54,步道红砖,Ring Self-intersection,21780.1,6217
+雪笠村,60,步道红砖,Ring Self-intersection,21980.7,6432
+雪笠村,61,步道红砖,Ring Self-intersection,22033.2,6397.8
+雪笠村,67,步道红砖,Ring Self-intersection,21912,6483.9
+雪笠村,68,步道红砖,Ring Self-intersection,22004.3,6500.4
+雪笠村,72,步道红砖,Self-intersection,22049.1,6249.6
+雪笠村,74,步道红砖,Self-intersection,21706.9,6222.4
+雾泉乡,6,巷子,Self-intersection,23123.3,6992.5
+雾泉乡,7,巷子,Self-intersection,23491.4,6899.9
+雾泉乡,18,柏油（公路）,Self-intersection,23386.2,6795.5
+雾泉乡,21,石板路口自己的铺地,Self-intersection,23039.9378378378,6946.54324324324
+雾泉乡,23,青石坡自己的铺地,Self-intersection,23067.9454545455,7038.7
+雾泉乡,33,人行道石板,Self-intersection,23065.4,7012.3
+雾泉乡,48,步道红砖,Ring Self-intersection,23004,6788.5
+青榄村,8,巷子,Ring Self-intersection,14986.2,9637.9
+青榄村,14,柏油（公路）,Self-intersection,15002.8,9770.1
+青榄村,24,人行道石板,Ring Self-intersection,15111.8,9663.5
+青榄村,26,人行道石板,Self-intersection,14999.7,9734.1
+青榄村,27,人行道石板,Ring Self-intersection,15010.8,9799.9
+青榄村,39,人行道石板,Self-intersection,15049.2,9750
+青榄村,40,步道红砖,Ring Self-intersection,15106,9542.2
+青榄村,52,步道红砖,Self-intersection,14899.7,9820.6
+风沙驿,6,柏油（公路）,Ring Self-intersection,12302.2,6717.9
+风沙驿,9,人行道石板,Ring Self-intersection,12339.3,6622.9
+风沙驿,10,人行道石板,Self-intersection,12344.7,6633.3
+风沙驿,16,人行道石板,Ring Self-intersection,12314.1,6769
+风沙驿,20,人行道石板,Too few points in geometry component,12272.1,6723.7
+风沙驿,21,人行道石板,Too few points in geometry component,12262.5,6768.5
+风草村,1,巷子,Self-intersection,16726.4,7864.9
+风草村,4,巷子,Self-intersection,16880.8,7980.8
+风草村,7,柏油,Self-intersection,16978.2,7763.7
+风草村,23,人行道石板,Self-intersection,16861.7,7996.9
+风草村,24,人行道石板,Ring Self-intersection,17133.6,7931
+风草村,35,步道红砖,Self-intersection,17018,8133.7
+风草村,36,步道红砖,Ring Self-intersection,16819.9,7932.6
+鹭湾村,4,巷子,Ring Self-intersection,16690.8,10747
+鹭湾村,5,石砖,Ring Self-intersection,16663.7,10749.9
+鹭湾村,7,柏油,Self-intersection,16570.4,10907.4
+鹭湾村,10,柏油（公路）,Self-intersection,16602.1,10879.3
+鹭湾村,12,柏油（公路）,Self-intersection,16559.6,10777.2
+鹭湾村,18,平石收边,Ring Self-intersection,16543,10759.7
+鹭湾村,23,人行道石板,Self-intersection,16470.04,10721.54
+鹭湾村,25,人行道石板,Too few points in geometry component,16594.8,10840.3
+鹭湾村,27,人行道石板,Ring Self-intersection,16585.6,10872.2
+鹭湾村,30,人行道石板,Self-intersection,16665.7,11017.3
+鹭湾村,31,人行道石板,Self-intersection,16680.3,10740
+鹭湾村,34,人行道石板,Self-intersection,16601.8,10778.4
+鹭湾村,35,人行道石板,Self-intersection,16602.2,10871.3
+鹭湾村,36,人行道石板,Ring Self-intersection,16600.2,10862.4
+鹭湾村,38,步道红砖,Ring Self-intersection,16531.3,10680
+鹭湾村,44,步道红砖,Too few points in geometry component,16736.2,10975
+鹿鸣原,5,巷子,Self-intersection,26300.5,9459.5
+鹿鸣原,13,石砖,Ring Self-intersection,26447.4,9285.6
+鹿鸣原,19,柏油,Self-intersection,27073.1,9549.6
+鹿鸣原,21,柏油,Ring Self-intersection,26908.4,9403.5
+鹿鸣原,22,柏油（大街）,Self-intersection,26285.8,9460.95
+鹿鸣原,23,柏油（大街）,Ring Self-intersection,26075.9,9464.3
+鹿鸣原,29,柏油（公路）,Self-intersection,26535.4,9648.7
+鹿鸣原,30,柏油（公路）,Self-intersection,26976.7,9538.9
+鹿鸣原,37,三条街自己的铺地,Ring Self-intersection,26163.2,9466.7
+鹿鸣原,40,若草路自己的铺地,Ring Self-intersection,26173.5,9457.1
+鹿鸣原,42,林荫步道自己的铺地,Ring Self-intersection,26464.1,9215.1
+鹿鸣原,45,人行道石板,Ring Self-intersection,27067,9546
+鹿鸣原,48,人行道石板,Self-intersection,26422,9543.2
+鹿鸣原,50,人行道石板,Ring Self-intersection,26075.8,9453.7
+鹿鸣原,52,人行道石板,Ring Self-intersection,27058,9550.2
+鹿鸣原,53,人行道石板,Ring Self-intersection,26065.3,9464.9
+鹿鸣原,57,人行道石板,Ring Self-intersection,27015.8,9348.4
+鹿鸣原,62,步道红砖,Ring Self-intersection,26428.8,9274.3
+鹿鸣原,80,步道红砖,Ring Self-intersection,26620.9,8894.1
+鹿鸣原,82,步道红砖,Self-intersection,26968.1,9057.9
+麦丘村,2,巷子,Ring Self-intersection,7420.4,8583.3
+麦丘村,11,人行道石板,Self-intersection,7322.2,8656.6
+麦丘村,12,人行道石板,Self-intersection,7589,8511.6
+麦丘村,13,人行道石板,Self-intersection,7320.94117647059,8646.95882352941
+麦丘村,14,人行道石板,Self-intersection,7177.1,8498.9
+麦丘村,15,人行道石板,Ring Self-intersection,7456.3,8550.7
+麦丘村,17,人行道石板,Ring Self-intersection,7513.2,8543.8
+麦丘村,24,步道红砖,Self-intersection,7334.9,8479.9
+麦丘村,26,步道红砖,Self-intersection,7241.4,8567
+麦丘村,32,步道红砖,Ring Self-intersection,7151.6,8499

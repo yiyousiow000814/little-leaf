@@ -35,8 +35,9 @@ func check():
 		var dest=OS.get_environment("CAFE_OUT").path_join("Film")
 		DirAccess.make_dir_recursive_absolute(dest)
 		var index=0
-		for shot in [["Aerial",75,14.3,14.3,23.],["Main",75,15.1,15.1,4.],["Cart",60,15.5,15.5,.91],
-				["Tracks",75,16.,16.,6.],["Platform",75,16.9,16.9,5.],["RooftopsDusk",90,17.,17.5,4.],
+		for shot in [["Aerial",75,14.3,14.3,23.],["Transfer",90,14.7,14.7,3.],["Freight",75,14.9,14.9,4.],
+				["Main",75,15.1,15.1,4.],["Cart",60,15.5,15.5,.91],
+				["Diner",60,15.7,15.7,1.2],["Chains",60,15.9,15.9,.89],["Tracks",75,16.,16.,6.],["Platform",75,16.9,16.9,5.],["RooftopsDusk",90,17.,17.5,4.],
 				["SignalDusk",90,17.5,18.,.37],["WestDusk",75,18.,18.4,2.],["BridgeNight",90,18.4,19.8,9.]]:
 			town.frame(shot[0])
 			if shot[0]=="SignalDusk":

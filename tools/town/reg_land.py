@@ -298,9 +298,79 @@ def _hardscape(t):
         streets._geometry(key,pos,PLOTS.get(k,'c8b393'))
 
 
+def _atlas():
+    """Read just the contiguous elevation field of the checked-in world bake."""
+    import struct
+    import zlib
+    with (Path(__file__).resolve().parents[2]/'game/terrain/archipelago.bin').open('rb') as fp:
+        def read():
+            raw,packed=struct.unpack('<II',fp.read(8))
+            blob=zlib.decompress(fp.read(packed))
+            assert raw==len(blob)
+            return blob
+        meta=json.loads(read())
+        assert meta['spacing']==6
+        return np.frombuffer(read(),'<f4').reshape(meta['rows'],meta['width'])
+
+
+def _island_edge(t,texture,atlas):
+    """Keep every boundary sample. Only the non-playable ring uses the wider atlas."""
+    import streets
+    from mesh import Frame
+    from scipy.spatial import Delaunay
+    from scipy.ndimage import map_coordinates
+    x,y,X,Y=t.bounds
+    for start,end,normal in [((x,y),(X,y),(0,-1)),((X,y),(X,Y),(1,0)),
+                             ((X,Y),(x,Y),(0,1)),((x,Y),(x,y),(-1,0))]:
+        a,b=np.array(start),np.array(end)
+        length=int(np.linalg.norm(b-a))
+        axis=(b-a)/length
+        rows=[]
+        depth=0
+        while depth<=5200:
+            stride=1 if not depth else 6 if depth<148 else 13 if depth<580 else 27 if depth<1680 else 61
+            n=int(np.ceil((length+2*depth)/stride))+1
+            rows.append(a+np.linspace(-depth,length+depth,n)[:,None]*axis+depth*np.array(normal))
+            depth+=stride
+        pts=np.vstack(rows)
+        u,v=pts.T
+        dist=np.hypot(u-u.clip(x,X),v-v.clip(y,Y))
+        dem=map_coordinates(atlas,[(v-3)/6,(u-3)/6],order=1,mode='nearest')
+        w=t._fade(dist,0.,39.)
+        heights=w*t.ground(u.clip(x,X),v.clip(y,Y))+(1-w)*dem
+        assert np.max(np.abs(heights[:length+1]-t._bed[(v[:length+1]-y).astype(int),
+                                                         (u[:length+1]-x).astype(int)]))<.002
+        indices=Delaunay(pts).simplices
+        tri=np.column_stack((pts,heights))[indices]
+        east,south,z=tri.mean(axis=1).T
+        brink=texture[np.clip(((south-y)*2).astype(int),0,texture.shape[0]-1),
+                      np.clip(((east-x)*2).astype(int),0,texture.shape[1]-1)]
+        slope=np.ptp(tri[:,:,2],axis=1)/np.maximum(1.,np.linalg.norm(np.ptp(tri[:,:,:2],axis=1),axis=1))
+        mottling=np.cos(.037*east+.027*south)+np.sin(.021*east-.031*south)
+        meadow=_colour('aec271')+mottling[:,None]*6
+        trees=(1.-t._fade(z+mottling*6,9.,41.))[:,None]
+        land=meadow*(1.-trees)+(_colour('547f68')+mottling[:,None]*5)*trees
+        cliff=(1.-t._fade(slope,.29,.7))[:,None]
+        land=land*(1.-cliff)+_colour('82908a')*cliff
+        beach=t._fade(z,.88,4.5)[:,None]
+        land=land*(1.-beach)+_colour('e7d2a6')*beach
+        far=(1.-t._fade(dist[indices].mean(axis=1),135.,1920.))[:,None]
+        land=land*(1.-far)+_colour('7996a5')*far
+        seam=t._fade(dist[indices].mean(axis=1),0.,41.)[:,None]
+        streets._geometry('Foothills',tri,brink*seam+land*(1.-seam))
+        if t.sea.is_empty:
+            # Only cover the outer ring; the survey's streams and lots own the centre.
+            sea=Frame(key='Tide')
+            p,q=rows[0][0],rows[0][-1]
+            r,s=rows[-1][-1],rows[-1][0]
+            sea.q((*p,0),(*q,0),(*r,0),(*s,0),'489fb5')
+
+
 def _horizon(name,t,texture):
     """Join each metre on the perimeter. Progressively coarser strips take the
     terrain beyond the viewing distance, keeping the survey area unchanged."""
+    if name=='长桥镇':
+        return _island_edge(t,texture,_atlas())
     import streets
     from scipy.spatial import Delaunay
     x,y,X,Y=t.bounds
