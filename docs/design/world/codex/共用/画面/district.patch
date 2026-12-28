@@ -1,14 +1,15 @@
 --- a/game/town/district.gd
 +++ b/game/town/district.gd
-@@ -1,6 +1,7 @@
+@@ -1,6 +1,8 @@
  extends "res://wheat/village.gd"
  
  var elevation:ImageTexture
 +var grove_script="res://town/coast_grove.gd"
++var town_grove=""
  var lamps=[]
  var pools=[]
  var meadow=preload("res://town/meadow.gd").new()
-@@ -404,7 +405,7 @@
+@@ -404,10 +406,10 @@
  		assert(fp.get_position()==fp.get_length())
  
  func grove(trees):
@@ -16,4 +17,17 @@
 +	var seaside=load(grove_script).new() if district=="coast" else null
  	var flowering=district in ["maple","crane","cherry","fogport"]
  	if regional:
- 		seaside=preload("res://town/spring_grove.gd").new() if flowering else load("res://town/reg_grove.gd").new()
+-		seaside=preload("res://town/spring_grove.gd").new() if flowering else load("res://town/reg_grove.gd").new()
++		seaside=load(town_grove).new() if town_grove else preload("res://town/spring_grove.gd").new() if flowering else load("res://town/reg_grove.gd").new()
+ 		if district=="sylvan":seaside=preload("res://town/elf_grove.gd").new()
+ 		seaside.month=month
+ 	var fruit=load("res://town/oasis_fruit.gd").new() if district=="oasis" else null
+@@ -440,7 +442,7 @@
+ 				batch.set_instance_color(i,Color("dee8c8").lerp(Color.WHITE,posmod(hash(r[0]),97)/96.))
+ 			var patch=MultiMeshInstance3D.new()
+ 			patch.multimesh=batch
+-			if spring and k=="sakura":patch.material_override=spring
++			if spring and k=="sakura" and not town_grove:patch.material_override=spring
+ 			patch.visibility_range_begin=164. if lod else 0.
+ 			patch.visibility_range_end=0. if lod else 164.
+ 			patch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED

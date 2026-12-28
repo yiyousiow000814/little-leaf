@@ -3,6 +3,7 @@ render_mode cull_disabled,specular_disabled,ambient_light_disabled,skip_vertex_t
 uniform sampler2D leaf:filter_linear_mipmap;
 uniform vec3 amb:source_color=vec3(.4,.5,.8);
 uniform float amb_e=.6;
+uniform float lift=1.; // pale petals glow a little in the shade
 varying vec3 wn;varying vec4 tint;varying float ao;
 void vertex(){
  // CUSTOM0.xy = card corner in metres of mesh space, w = spin
@@ -24,7 +25,7 @@ void fragment(){
  ALBEDO=tint.rgb*(.72+.36*t.r);
  AO=1.;
  float up=.5+.5*wn.y;
- EMISSION=ALBEDO*amb*amb_e*mix(.42,1.05,up)*mix(.45,1.,ao);
+ EMISSION=ALBEDO*amb*amb_e*lift*mix(.42,1.05,up)*mix(.45,1.,ao);
  ROUGHNESS=1.;
 }
 void light(){

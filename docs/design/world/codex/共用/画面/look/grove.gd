@@ -6,21 +6,37 @@ const TINTS := {
 	"pine": ["2f6050","477d51","76a254","a3bd62"],
 	"birch": ["6d8f3b","99b344","c8cf55","e4de77"],
 	"orange_t": ["a8552c","d07a2f","eba53e","f8cd62"],
+	"sakura": ["dd93b4","f3b0ca","ffcddc","ffe8ee"],
+	"ginkgo": ["a9792b","d6a32c","f2c63f","ffe27a"],
+	"lime": ["5f7f3c","8fab49","bfd05c","dfe37c"],
+	"apple": ["4d7038","76963f","a9bd4c","cfdb68"],
+	"olive": ["4c6350","728a62","9caf7d","c6d3a0"],
+	"windpine": ["2f5c55","467a57","72a064","a6c07a"],
+	"snowbirch": ["8794bd","adbfe0","d6e4f6","ffffff"],
 	"redmaple": ["93353a","c04a3a","e2703f","f7a158"],
 }
 static var leaf_mat: ShaderMaterial
+static var blossom_mat: ShaderMaterial
 var boughs: Array = []
-var kind_now := ""
 
-static func material() -> ShaderMaterial:
-	if leaf_mat: return leaf_mat
-	leaf_mat = ShaderMaterial.new()
-	leaf_mat.shader = load("res://look/leaf.gdshader")
-	var im := Image.load_from_file("res://look/leaf.png")
+static func painted(file: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://look/leaf.gdshader")
+	var im := Image.load_from_file(file)
 	im.convert(Image.FORMAT_RGBA8)
 	im.generate_mipmaps()
-	leaf_mat.set_shader_parameter("leaf",ImageTexture.create_from_image(im))
+	m.set_shader_parameter("leaf",ImageTexture.create_from_image(im))
+	return m
+
+static func material() -> ShaderMaterial:
+	if not leaf_mat: leaf_mat = painted("res://look/leaf.png")
 	return leaf_mat
+
+static func blossom() -> ShaderMaterial:
+	if not blossom_mat:
+		blossom_mat = painted("res://look/blossom.png")
+		blossom_mat.set_shader_parameter("lift",1.7)
+	return blossom_mat
 
 func _crown(at: Vector3, size: float, depth: float, _a: float, seed_value: float, tier: float):
 	boughs.append([at,size,depth,seed_value,tier])
@@ -45,18 +61,24 @@ func model(crops, kind: String, variant: int, far: bool) -> ArrayMesh:
 	var key := "%s.%s.%s"%[kind,variant,far]
 	if _cache.has(key): return _cache[key]
 	boughs = []
-	var mesh: ArrayMesh = super.model(crops,kind,variant,far)
+	return dress(super.model(crops,kind,variant,far),boughs,kind,variant,far)
+
+## Covers the boughs [centre, radius, depth, seed, tier] of one tree with cards.
+static func dress(mesh: ArrayMesh, boughs: Array, kind: String, variant: int, far: bool) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(key.get_slice(".",0))+variant
+	rng.seed = hash(kind)+variant
 	var mid := Vector3.ZERO
 	var low := 99.; var high := 0.
+	var widest := 0.
 	for b in boughs:
 		mid += b[0]/boughs.size()
+		widest = maxf(widest,b[1])
 		low = minf(low,b[0].y-b[1]*b[2]); high = maxf(high,b[0].y+b[1]*b[2])
 	var st := begin()
 	var tones: Array = TINTS[kind].map(func(t): return Color(t))
 	for b in boughs:
-		var count := 9 if far else 34
+		var share := pow(b[1]/widest,1.6) if kind=="sakura" else 1.
+		var count := maxi(3 if far else 7,int((9 if far else 34)*share*(1.7 if kind=="sakura" else 1.)))
 		for i in count:
 			var y := 1.-1.72*(i+.5)/count
 			var r := sqrt(maxf(0.,1.-y*y))
@@ -68,7 +90,7 @@ func model(crops, kind: String, variant: int, far: bool) -> ArrayMesh:
 			var f := clampf(t*1.7+d.y*.55+rng.randf_range(-.25,.25),0.,2.99)
 			var c: Color = tones[int(f)].lerp(tones[mini(3,int(f)+1)],f-int(f))
 			c.a = clampf(.42+.38*t+.28*d.y,.15,1.)
-			card(st,p,n,b[1]*rng.randf_range(.40,.56)*(1.5 if far else 1.),rng.randf()*TAU,c)
-	st.set_material(material())
+			card(st,p,n,b[1]*rng.randf_range(.40,.56)*(1.5 if far else 1.)*(.72 if kind=="sakura" else 1.),rng.randf()*TAU,c)
+	st.set_material(blossom() if kind=="sakura" else material())
 	st.commit(mesh)
 	return mesh

@@ -5,7 +5,11 @@ var style = preload("res://look/style.gd").new()
 var Grove = load("res://look/grove.gd")
 
 func _ready():
-	if look: grove_script = "res://look/grove.gd"
+	if OS.has_environment("TOWN"): district = OS.get_environment("TOWN")
+	if look:
+		grove_script = "res://look/grove.gd"
+		town_grove = "res://look/grove_town.gd"
+		style.place = district
 	super._ready()
 
 func land():
@@ -21,7 +25,7 @@ func surface(key):
 
 func _process(dt):
 	super._process(dt)
-	if look: style.apply(self,Grove.material())
+	if look: style.apply(self,[Grove.material(),Grove.blossom()])
 
 # Takes pictures listed in $SHOTS. Original look unless --look is passed.
 func photos():

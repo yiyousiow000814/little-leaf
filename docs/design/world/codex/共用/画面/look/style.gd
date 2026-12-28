@@ -12,11 +12,24 @@ const KEYS := {
 	20.0: ["0b1a4d","1f3a80","4d68a8","5a70ae","263a74","1c2038","9dbcff",.50,"4f6fe0",.58,"405a9c",.0013,1.05,1.,.85],
 	24.0: ["081440","182f70","3a5494","5f76b6","253a75","161a30","9dbcff",.50,"4a69da",.54,"344d8c",.0013,1.05,1.,.85],
 }
+## Each place multiplies the same table, so its own air holds from dawn to night.
+## top, mid, rim, cloud lit, cloud shade, sun glow, sunlight, ambient, fog colour,
+## then sun energy, ambient energy, fog density, exposure, cloud amount,
+## and how far the blue of the shade is calmed towards grey,
+## and how far sky and haze lose their colour (sea fog).
+const PLACES := {
+	"cherry":  [[1.15,1.10,1.0],[1.12,1.05,1.0],[1.12,.97,.97],[1.,.965,.97],[1.16,.98,1.0],[1.1,.9,1.],[1.02,.97,.94],[1.14,.98,1.0],[1.18,.97,.98],.74,1.22,1.5,1.0,.95,.42,0.],
+	"snow":    [[.70,.88,.98],[.80,.96,1.05],[.92,.99,1.05],[1.,1.,1.02],[.92,1.0,1.08],[1.,.95,.9],[1.04,.97,.86],[.80,.97,1.08],[.88,.98,1.06],.84,.90,1.25,.88,.8,.42,0.],
+	"fogport": [[1.9,1.35,.80],[1.6,1.16,.86],[1.06,1.0,.93],[.96,.97,.95],[1.16,1.06,.88],[.8,.8,.8],[1.02,.97,.88],[1.04,1.10,.90],[1.12,1.02,.90],.72,1.10,5.0,1.0,.55,.45,.42],
+	"oldcity": [[1.05,1.02,.95],[1.08,1.03,.95],[1.08,1.0,.88],[1.03,.99,.93],[1.08,.98,.96],[1.3,1.,.8],[1.06,.96,.80],[1.06,.94,.98],[1.12,1.0,.88],1.06,1.02,1.4,.97,1.0,.45,0.],
+	"maple":   [[.85,.86,1.0],[.92,.96,1.02],[1.08,.98,.88],[1.02,.98,.92],[1.0,.95,1.02],[1.2,.95,.8],[1.05,.95,.78],[.92,.94,1.04],[1.1,.97,.88],1.0,.98,1.2,.98,.85,.28,0.],
+}
+var place := ""
 var row: Array
 
 func at(hour: float) -> Array:
 	var ks := KEYS.keys()
-	if hour < ks[0]: return KEYS[24.0]
+	hour = maxf(hour,ks[0])
 	var i := 0
 	while i < ks.size()-2 and ks[i+1] <= hour: i += 1
 	var t := smoothstep(0.,1.,clampf((hour-ks[i])/(ks[i+1]-ks[i]),0.,1.))
@@ -24,6 +37,21 @@ func at(hour: float) -> Array:
 	for k in KEYS[ks[i]].size():
 		var a = KEYS[ks[i]][k]; var b = KEYS[ks[i+1]][k]
 		out.append(Color(a).lerp(Color(b),t) if a is String else lerpf(a,b,t))
+	if PLACES.has(place):
+		var f: Array = PLACES[place]
+		var cols := [0,1,2,3,4,5,6,8,10]
+		for i2 in 9:
+			var c: Color = out[cols[i2]]
+			var m: Array = f[i2]
+			out[cols[i2]] = Color(minf(1.,c.r*m[0]),minf(1.,c.g*m[1]),minf(1.,c.b*m[2]))
+		var amb: Color = out[8]
+		var grey := amb.get_luminance()*1.12
+		out[8] = amb.lerp(Color(grey,grey,grey),f[14])
+		for j in [0,1,2,3,4,10]:
+			var h: Color = out[j]
+			var v := h.get_luminance()
+			out[j] = h.lerp(Color(v*.97,v*1.04,v*1.07),f[15])
+		out[7] *= f[9]; out[9] *= f[10]; out[11] *= f[11]; out[12] *= f[12]
 	return out
 
 ## Same shaders, small text changes, so the game keeps one source of truth.
@@ -48,6 +76,7 @@ func adapt(key: String, m: Material):
   EMISSION+=ALBEDO*vec3(1.,.70,.42)*bounce*(1.-smoothstep(0.,5.5,height_above_sill));
  }
  if(finish==7)ALBEDO*=vec3(1.06,.96,.86);
+ if(finish==5||finish==6)EMISSION+=ALBEDO*.42*bounce/.16; // silk lets the sun through
 """).replace("uniform float glow;","uniform float glow;\nuniform float bounce=.0;")
 	elif path.ends_with("road.gdshader"):
 		code = code.replace("color*=1.+.135*band-.247*joint*atten;","""
@@ -67,7 +96,7 @@ func adapt(key: String, m: Material):
 	sh.code = code
 	m.shader = sh
 
-func apply(world, leaf: ShaderMaterial):
+func apply(world, leaves: Array):
 	var sky = world.sky
 	var k := at(sky.hour)
 	row = k
@@ -86,13 +115,15 @@ func apply(world, leaf: ShaderMaterial):
 	var s: ShaderMaterial = sky.sky_mat
 	for i in 6: s.set_shader_parameter(["top_col","mid_col","rim_col","lit_col","shade_col","glow_col"][i],k[i])
 	s.set_shader_parameter("stars",k[13])
+	s.set_shader_parameter("amount",PLACES[place][13] if PLACES.has(place) else 1.)
 	var e: Environment = sky.env
 	e.ambient_light_color = k[8]
 	e.ambient_light_energy = k[9]
 	e.fog_light_color = k[10]
 	e.fog_light_energy = 1.
 	e.fog_sun_scatter = .12
-	e.fog_density = k[11]
+	# From a hill or the air the same haze would hide the town.
+	e.fog_density = k[11]*lerpf(1.,.22,smoothstep(25.,150.,world.clearance()))
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
 	e.tonemap_exposure = k[12]
 	e.glow_enabled = true
@@ -107,8 +138,9 @@ func apply(world, leaf: ShaderMaterial):
 	e.adjustment_contrast = 1.03
 	var evening: float = 1.-smoothstep(-.10,.10,v.y)
 	for m in panes: m.set_shader_parameter("evening",evening)
-	leaf.set_shader_parameter("amb",k[8])
-	leaf.set_shader_parameter("amb_e",k[9])
+	for leaf in leaves:
+		leaf.set_shader_parameter("amb",k[8])
+		leaf.set_shader_parameter("amb_e",k[9])
 	for key in world.mats:
 		var m = world.mats[key]
 		if m is ShaderMaterial: m.set_shader_parameter("bounce",.16*k[7]/2.8)
