@@ -165,17 +165,83 @@ def _stair(axis,lo,hi,topo,keep,width,offset,special,counts,old=False,base=None)
     return int(ok.sum())
 
 
+def _snow_bridges(D,topo,tracks,counts):
+    # The bridge polygons finish several metres above the ravines. Extend
+    # the timber landings to the two banks without filling the stream bed.
+    from shapely.ops import substring
+    f = Frame(key='Timber')
+    wood = ['a57855','b48864','a98061','bd8c62']
+    masks = []
+    for row in st._read(D,'桥和隧道'):
+        p = row['properties']
+        if p.get('on')!='road' or p['kind']!='bridge':
+            continue
+        span = sh.geometry.shape(row['geometry'])
+        path = min(tracks,key=span.centroid.distance)
+        if path.distance(span.centroid)>1:
+            continue
+        a,b = sorted(path.project(sh.Point(t)) for t in (span.coords[0],span.coords[-1]))
+        steep = abs(topo.road(*span.coords[0])-topo.road(*span.coords[-1]))>4
+        lo,hi = (a-5.58,b+7.6) if steep else (a-7.4,b+8.6)
+        masks.append(substring(path,lo+.12,hi-.12).buffer(2.,cap_style='flat'))
+        s = np.linspace(lo,hi,ceil((hi-lo)/(.186 if steep else .375))+1)
+        xy = sh.get_coordinates(sh.line_interpolate_point(path,s))
+        v = np.gradient(xy,axis=0)
+        side = v[:,::-1]*[-1,1]/np.linalg.norm(v,axis=1)[:,None]
+        left,right = xy+side*1.49,xy-side*1.49
+        z = topo.road(*xy.T)
+        h = np.maximum(z[:-1],z[1:])+.036
+        def at(edge,start):
+            return np.column_stack([edge[start:start+len(h)],h])
+        l,r,t,u = at(left,0),at(right,0),at(right,1),at(left,1)
+        seq = np.arange(len(h))
+        _quad(l,r,t,u,np.array([rgb(c) for c in wood])[seq%4],'Timber',True)
+        for a0,b0 in ((l,r),(r,t),(t,u),(u,l)):
+            _quad(a0,b0,b0-[0,0,.272],a0-[0,0,.272],'805d46','Timber')
+        _quad(u-[0,0,.272],t-[0,0,.272],r-[0,0,.272],l-[0,0,.272],'614432','Timber')
+        # Joists and cross-braced timber piles continue below the landing.
+        for start,end in ((lo,a),(a,b),(b,hi)):
+            ids = np.searchsorted(s,np.linspace(start,end,ceil((end-start)/2.28)+1))
+            last = None
+            for i in ids:
+                i = min(i,len(s)-1)
+                pts = [np.r_[xy[i]+side[i]*k,z[i]] for k in (-1.24,1.24)]
+                if last is not None:
+                    for q,w in zip(last,pts):
+                        f.rod(q-[0,0,.202],w-[0,0,.202],.124,'684735',n=6)
+                        if start!=a:
+                            for hh in (.512,.993):
+                                f.rod(q+[0,0,hh],w+[0,0,hh],.055,'906548',n=6)
+                last = pts
+                if i==ids[-1] and end!=hi:
+                    continue
+                bases = []
+                for q in pts:
+                    base = np.r_[q[:2],min(topo.ground(*q[:2])-.4,q[2]-.5)]
+                    bases.append(base)
+                    f.rod(base,q+[0,0,1.056 if start!=a else -.21],.119,'755239',n=7)
+                if z[i]-max(v[2] for v in bases)>1.72:
+                    for q,w in zip(bases,pts[::-1]):
+                        f.rod(q+[0,0,.35],w-[0,0,.26],.079,'906346',n=6)
+        counts['timber_treads']+=len(h)
+    return sh.union_all(masks)
+
+
 def build(D,topo,areas,occupied,walk,counts):
     bounds = sh.box(*topo.bounds)
     tracks = []
+    axes = []
     for f in st._read(D,'道路'):
         p = f['properties']
         if p['kind'] in ('trail','track'):
             g = sh.geometry.shape(f['geometry'])
+            axes.append(g)
             tracks.append(g.buffer(p['width']/2,quad_segs=4).intersection(bounds))
             counts[p['kind']]+=1
     if tracks:
         dirt = sh.union_all(tracks).difference(occupied)
+        if D.name=='雪山村庄':
+            dirt = dirt.difference(_snow_bridges(D,topo,axes,counts))
         col = {'雪山村庄':'dce2e6','茶坡':'bd8764'}.get(D.name,'ba9f7a')
         st._geometry('SandRoad',st._surfaced(dirt,1.35,topo.road,topo),col,True)
         counts['dirt_m2'] = round(dirt.area,2)

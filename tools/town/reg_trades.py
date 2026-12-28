@@ -59,7 +59,8 @@ def configure(D,topo,houses,objects):
         edge=min(edges,key=score)
         w=min(edge.length-.171,(3.5 if kind.startswith('aws') else 5.)*p.get('scale',1))
         x=max(w/2+.082,min(edge.length-w/2-.082,edge.project(g)))
-        f=walls.along(edge,levels[k][0],'Props').sub(x,0)
+        base=reg_homes.frontage(hp,geom,levels)['base'] if district in ('长滩村','椰影岛') else levels[k][0]
+        f=walls.along(edge,base,'Props').sub(x,0)
         _signs[g.x,g.y]=f,w,k
 
 
@@ -97,6 +98,16 @@ def build(p,g,levels,z):
         from _reg_windows import transom
         transom(f,info['width'],p)
     return True
+
+
+class _ShallowAwning(Frame):
+    # Keep the valance and its wall brackets clear of narrow traffic lanes.
+    def __init__(self,f,depth):
+        super().__init__(f.x,f.y,f.h,f.a,f.key)
+        self.depth=depth
+
+    def at(self,x,y,z=0):
+        return super().at(x,y*self.depth,z)
 
 
 def _cloth_school(f,scale,z):
@@ -150,6 +161,8 @@ def street(D,topo):
         elif kind.startswith('aw'):
             t,w,k=_signs.get((g.x,g.y),(f,4.259,round(g.x)))
             c={'awning_b':'51869b','awning_g':'51846e','awning':'bd6644'}.get(kind,coast.paints[k%7])
+            if k in (11426,12674,12671):
+                t=_ShallowAwning(t,(.939 if k==11426 else .809)/(1.222+.132*sin(k*.389)))
             coast.shadecloth(t,w,c,k)
         elif kind=='prop':coast.propeller(f,round(f.x))
         elif district=='热带岛屿' or kind=='coconuts':

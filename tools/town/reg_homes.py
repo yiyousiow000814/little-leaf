@@ -15,6 +15,7 @@ chimes=[]
 benches=[]
 chimneys=[]
 platforms={}
+fog_nets=[]
 PALETTES={
  '旧城区':('4f6352','7c4238','566a7a'),
  '森林小镇':('7c3f30','56704a','b98a3e','40605c'),
@@ -40,6 +41,10 @@ def configure(D,topo,houses,objects):
     benches.clear()
     chimneys.clear()
     platforms.clear()
+    fog_nets.clear()
+    if district=='云端城市':
+        things=json.loads((d/'街上的造型.json').read_text('utf-8-sig'))['东西']
+        fog_nets.extend(t for t in things if t.get('名字')=='雾网')
     if topo is not None and district in ('旧城区','森林小镇','雪山村庄','青榄村','海门村','鹭湾村','风草村'):
         import reg_track
         for p,g in houses:
@@ -133,6 +138,7 @@ def build(p,g,levels,z):
     info=frontage(p,g,levels)
     if district=='云端城市':
         import _reg_cloud
+        if k==2261:_reg_cloud.fog_collector(fog_nets,z)
         return _reg_cloud.build(p,g,levels,z,info,chimes)
     import _reg_streets
     return _reg_streets.build(p,g,levels,z,info,district,benches,chimneys,surfaces)

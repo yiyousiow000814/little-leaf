@@ -175,3 +175,31 @@ def build(p,g,levels,z,info,chimes):
                 q=Frame(*u,base,atan2(v[1]-u[1],v[0]-u[0])).sub(aux[1],0)
                 lancet(q,aux[2],2.13,info['color'],True)
                 landing(q,aux[2],z,back=True)
+
+def fog_collector(nets,z):
+    for net in nets:
+        a,b,c,d=net['边']
+        x,y=Polygon(net['边']).centroid.coords[0]
+        f=Frame(x,y,z(x,y)+net['底'],atan2(b[1]-a[1],b[0]-a[0]),'Timber')
+        L=Point(a).distance(Point(b))
+        D=Point(b).distance(Point(c))
+        H=net['顶']-net['底']
+        w=L/2-.068
+        t=layer(f,'Stone')
+        for s in (-1,1):
+            f.rod((s*w,0,-.494),(s*w,0,H),.077,'80634a',.054,7,True)
+            t.b(0,s*(D/2-.046),.177,L-.23,.088,.391,'a8a498',True)
+            t.b(s*(w-.109),0,.179,.098,D,.387,'a8a498')
+        layer(f,'Paint').b(0,0,.261,L-.387,D-.116,.036,'81b0b3')
+        for h in (.564,H-.098):
+            f.rod((-w,0,h),(w,0,h),.027,'9e825f',n=5)
+        strands=layer(f,'Paint')
+        for j in range(1,39):
+            x=w*(2*j/39-1)
+            strands.q((x-.007,0,.566),(x-.007,0,H-.113),(x+.007,0,H-.113),(x+.007,0,.566),net['颜色'])
+            if j%4==0:
+                u=.51+.043*sin(j*3.8)
+                strands.rod((x,0,.556),(x,0,u),.014,'a1cbd2',.019,5)
+        for j in range(1,25):
+            y=.571+(H-.681)*j/25
+            strands.q((-w,0,y),(w,0,y),(w,0,y+.012),(-w,0,y+.012),net['颜色'])
