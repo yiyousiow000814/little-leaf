@@ -16,8 +16,13 @@ import rail,mill
 R=random.Random(740)
 out=root/'game/wheat'
 source=Path(sys.argv[1])
-sha=hashlib.sha256(source.read_bytes()).hexdigest()
-region,slug,place,commit,X,right,Y,bottom=json.loads(Path(__file__).with_name('regions.json').read_text('utf8'))[sha]
+if source.is_dir():
+ import survey
+ (region,slug,place,commit,X,right,Y,bottom),files,design_hash=survey.load(source)
+ sha=None
+else:
+ sha=hashlib.sha256(source.read_bytes()).hexdigest()
+ region,slug,place,commit,X,right,Y,bottom=json.loads(Path(__file__).with_name('regions.json').read_text('utf8'))[sha]
 W,H=right-X,bottom-Y
 if region>1:
  out=out/slug
@@ -25,8 +30,9 @@ if region>1:
 meta=dict(commit=commit,source=sha,trees=[],lights=[],anchors={},shots={},place=place)
 area=box(X,Y,X+W,Y+H)
 meta.update(origin=[X,Y],size=[W,H])
-with zipfile.ZipFile(source) as zf:
- files={Path(k).name:zf.read(k) for k in zf.namelist() if k.endswith(('.json','.geojson','.png','.csv'))}
+if sha:
+ with zipfile.ZipFile(source) as zf:
+  files={Path(k).name:zf.read(k) for k in zf.namelist() if k.endswith(('.json','.geojson','.png','.csv'))}
 files['bounds']=area.bounds
 def features(name):
  if name+'.geojson' not in files:return
@@ -512,7 +518,22 @@ def save(name):
  meta[name]=block['groups']
  groups.clear()
  collision.clear()
-save('village')
+if source.is_dir():
+ # The street/terrain layer stays byte-identical. Match every source placement
+ # before changing the separately encoded house stream.
+ old=json.loads((out/'village.json').read_text('utf8'))
+ assert old['heights']==json.loads(json.dumps(meta['heights']))
+ assert old['fixtures']==meta['fixtures'] and old['origin']==meta['origin']
+ assert old['district']==meta['district']
+ meta=old
+ meta["anchors"]={}
+ meta['exterior_source']=design_hash
+ groups.clear()
+ collision.clear()
+ if region>1:
+  buildings.design=region
+  buildings.avoid=hard.union(occupied)
+else:save('village')
 for p,g in houses:
  if p['kind']=='footbridge':continue
  key=p['id']
@@ -521,7 +542,11 @@ for p,g in houses:
  if key==2076:mill.mill(part,levels[key],meta)
  else:
   buildings.build(p,g,levels)
-  shops.decorate(p,g,levels,z)
+  shops.decorate(p,g,levels,base if region>1 and source.is_dir() else z)
+  if region==1 and source.is_dir() and p['kind']=='house' and key in (11040,11052,11068,11079,11092,11101):
+   from doorstep import boots
+   eye=boots(p,g,levels[key][0])
+   meta['shots']['Boots'+str(key)]=eye
  meta['anchors'][key]=[part['x'],levels[key][0],part['y'],start*3,3*(len(collision)-start),part['angle']]
  for group in list(groups):
   if '#' not in group:groups[group+'#'+str(key)]=groups.pop(group)

@@ -8,14 +8,21 @@ from shapely.geometry import shape
 
 source=Path(sys.argv[1])
 root=Path(__file__).resolve().parents[2]/'game/wheat'
-sha=hashlib.sha256(source.read_bytes()).hexdigest()
-region,slug,place,commit,x,xmax,y,ymax=json.loads(Path(__file__).with_name('regions.json').read_text('utf8'))[sha]
+if source.is_dir():
+    import survey
+    (region,slug,place,commit,x,xmax,y,ymax),raw,digest=survey.load(source)
+else:
+    sha=hashlib.sha256(source.read_bytes()).hexdigest()
+    region,slug,place,commit,x,xmax,y,ymax=json.loads(Path(__file__).with_name('regions.json').read_text('utf8'))[sha]
 if region>1:root=root/slug
 w,h=xmax-x,ymax-y
 data=json.loads((root/'village.json').read_text('utf8'))
-assert hashlib.sha256(source.read_bytes()).hexdigest()==data['source']
-with zipfile.ZipFile(source) as archive:
-    raw={Path(name).name:archive.read(name) for name in archive.namelist()}
+if source.is_dir():
+    assert digest==data['exterior_source']
+else:
+    assert hashlib.sha256(source.read_bytes()).hexdigest()==data['source']
+    with zipfile.ZipFile(source) as archive:
+        raw={Path(name).name:archive.read(name) for name in archive.namelist()}
 def features(name):
     return [(f['properties'], shape(f['geometry']).buffer(0) if f['geometry']['type']=='Polygon' else shape(f['geometry']))
             for f in json.loads(raw[name+'.geojson'])['features']]
