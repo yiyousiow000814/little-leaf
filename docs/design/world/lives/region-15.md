@@ -2,7 +2,7 @@
 
 [全部人物](README.md) · [交叉故事](encounters.md)
 
-[高木](region-15.md#id-116) · [何婆](region-15.md#id-117) · [霓霓](region-15.md#id-118) · [暗河](region-15.md#id-119) · [十点](region-15.md#id-120) · [金圈](region-15.md#id-121) · [丫丫](region-15.md#id-122) · [准准](region-15.md#id-123) · [球球](region-15.md#id-124) · [阿昔](region-15.md#id-125) · [漫漫](region-15.md#id-126) · [玻儿](region-15.md#id-127) · [盆盆](region-15.md#id-128) · [微微](region-15.md#id-311) · [安可](region-15.md#id-312) · [弯弯](region-15.md#id-313) · [阿拍](region-15.md#id-314) · [绵音](region-15.md#id-315) · [跳音](region-15.md#id-316) · [夜阑](region-15.md#id-317) · [小跃](region-15.md#id-319) · [拾音](region-15.md#id-322)
+[高木](region-15.md#id-116) · [何婆](region-15.md#id-117) · [霓霓](region-15.md#id-118) · [暗河](region-15.md#id-119) · [十点](region-15.md#id-120) · [金圈](region-15.md#id-121) · [丫丫](region-15.md#id-122) · [准准](region-15.md#id-123) · [球球](region-15.md#id-124) · [阿昔](region-15.md#id-125) · [漫漫](region-15.md#id-126) · [玻儿](region-15.md#id-127) · [盆盆](region-15.md#id-128) · [微微](region-15.md#id-311) · [安可](region-15.md#id-312) · [弯弯](region-15.md#id-313) · [阿拍](region-15.md#id-314) · [绵音](region-15.md#id-315) · [跳音](region-15.md#id-316) · [夜阑](region-15.md#id-317) · [小跃](region-15.md#id-319) · [拾音](region-15.md#id-322) · [绢铃](region-15.md#id-336) · [金栎](region-15.md#id-339)
 
 <a name="id-116"></a>
 
@@ -247,3 +247,23 @@
 她把这段留在剧场。给望舒做露天场试音时，她另外录了海边的空场，戴耳机听了半天，发现小跃也在里面，小声问了三回「现在能吃了吗」。
 
 [阿拍](region-15.md#id-314) · [夜阑](region-15.md#id-317) · [小跃](region-15.md#id-319) · [望舒](region-21.md#id-326) · [外貌与说话方式](../looks/13-star-river.md#322-拾音)
+
+<a name="id-336"></a>
+
+## 336　绢铃
+
+人类，剧场服装助理 · 18 岁
+
+她原来排在合唱队第一排，一上台就忘词。转去后台后，金栎的披风脱线，她踩着鼓点拆掉整圈金边。那晚她第一次听到观众喊裁缝出来。
+
+[金栎](region-15.md#id-339)
+
+<a name="id-339"></a>
+
+## 339　金栎
+
+人类，剧场替角 · 25 岁
+
+做了六年替角才等到第一场主角戏，偏赶上披风散架。他即兴演了个破产国王。加演时导演要故意撕衣服，他让绢铃先把工钱谈妥。
+
+[绢铃](region-15.md#id-336)
