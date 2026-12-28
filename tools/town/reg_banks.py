@@ -2,7 +2,7 @@
 from math import cos, sin, tau
 
 # Deliberately unlit paper inserts, kept on surveyed garden lights.
-OUT = {'枫林城':{(24460.,6388.),(24304.,6972.),(25122.,6460.)},
+OUT = {'雾泉乡':set(),'枫林城':{(24460.,6388.),(24304.,6972.),(25122.,6460.)},
        '白鹤城':{(25744.4,11771.3),(25439.2,11925.8)}}
 
 

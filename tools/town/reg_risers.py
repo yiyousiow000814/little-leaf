@@ -119,6 +119,8 @@ def _stair(axis,lo,hi,topo,keep,width,offset,special,counts,old=False,base=None)
     n = 324 if old else ceil(progress[-1])
     s = np.interp(np.linspace(0,progress[-1],n+1),progress,dist)
     line = sh.get_coordinates(sh.line_interpolate_point(axis,s),include_z=True)
+    if special=='onsen' and base is None:
+        line[:,2]=__import__('_reg_onsen').stair_height(s)
     d = np.gradient(line[:,:2],axis=0)
     normal = d[:,::-1]*[-1,1]/np.maximum(.001,np.linalg.norm(d,axis=1))[:,None]
     left = line[:,:2]+normal*(offset-width/2)
@@ -270,7 +272,8 @@ def build(D,topo,areas,occupied,walk,counts):
                 where = np.arange(0,axis.length,.12)
                 outside = full(sh.get_coordinates(sh.line_interpolate_point(axis,where)))
                 lo = where[np.flatnonzero(outside)[0]]
-            n = _stair(axis,lo,axis.length,topo,full,width,0,special if name else '',counts,old)
+            style='onsen' if D.name=='雾泉乡' else special
+            n = _stair(axis,lo,axis.length,topo,full,width,0,style if name else '',counts,old)
             if old:
                 _walls(D,topo,counts)
                 counts['stone_groups'] = n//3

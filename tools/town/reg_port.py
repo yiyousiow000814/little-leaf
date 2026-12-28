@@ -408,6 +408,7 @@ def build(D,topo):
         if reg_wear.skip(D,p,x,y):
             continue
         counts[k]+=1
+        if D.name=='雾泉乡' and k=='steam':continue
         a,s=p.get('angle',0),p.get('scale',1)
         rng=Random(f'{k}:{x}:{y}')
         if k.startswith('coral_'):

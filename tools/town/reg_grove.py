@@ -39,7 +39,7 @@ def _seed(x,y):
 
 def _species(place,k,x,y,s,rng,wild=False):
     """Apply each district's planting notes without changing the root location."""
-    if place in ('枫林城','白鹤城','樱花小镇','灯河港','鹿鸣原','千层湾','雪笠村'):
+    if place in ('枫林城','白鹤城','樱花小镇','灯河港','鹿鸣原','千层湾','雪笠村','雾泉乡'):
         k={'maple':'redmaple','bamboo':'bamboo_t','jpine':'windpine'}.get(k,k)
     h,r=SIZES[k] if k!='windpine' else SIZES['jpine']
     if wild:

@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled,diffuse_lambert_wrap;
 uniform sampler2D grain:repeat_enable,filter_linear_mipmap;
 uniform int mode;
+uniform bool wet_stone = false;
 varying vec3 p;
 void vertex(){p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
 
@@ -78,4 +79,9 @@ void fragment(){
  }
  ALBEDO=pow(max(color,vec3(.001)),vec3(2.13));
  ROUGHNESS=.944;
+ if(wet_stone){
+  float damp=smoothstep(.21,.67,texture(grain,uv/21.).r);
+  ALBEDO*=mix(.93,.66,damp);
+  ROUGHNESS=mix(.51,.22,damp);
+ }
 }

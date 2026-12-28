@@ -196,7 +196,7 @@ def prepare(D, topo):
 
 
 # Closely related settlements share materials, not their ground palettes.
-BASE = {'雪笠村':'98b56a','千层湾':'9db96c','热带岛屿':'9abb73','红岩村':'c5845c','旧城区':'a9b677','森林小镇':'86a563',
+BASE = {'雾泉乡':'94af73','雪笠村':'98b56a','千层湾':'9db96c','热带岛屿':'9abb73','红岩村':'c5845c','旧城区':'a9b677','森林小镇':'86a563',
         '云端城市':'98af82','雪山村庄':'f1f2ed','盐湾':'d7b991','石滩':'a8b282',
         '茶坡':'95b568','青榄村':'b5bb76','海门村':'a8b277','西湾村':'93aa6e',
         '长滩村':'adc17f','盐田村':'c6c081','鹭湾村':'99b67c','半山驿':'9fad71',
@@ -242,6 +242,7 @@ def _ground_image(name,t):
     rgb += (mottling*3.1)[...,None]
     if name=='雪笠村':
         rgb+=(_colour('aa9b70')-rgb)*t.bank_tint[...,None]*.76
+    if name=='雾泉乡':rgb+=(_colour('e9d8bd')-rgb)*t.calcite[...,None]*.96
     if not t.beach.is_empty:
         dry = _colour('c9bfaa' if name=='石滩' else 'f0d8a6')
         wet = _colour('a59d8a' if name=='石滩' else 'c9ae83')
@@ -280,7 +281,20 @@ def _hardscape(t, district):
     import streets
     surfaces=[g for p,g in t.paves]
     tree=sh.STRtree(surfaces)
-    for p,g in t.plots:
+    layers=t.plots
+    if district=='雾泉乡':
+        # Surveyed pedestrian strips lie inside the station forecourts.
+        # Keep only the visible polygon, not two coplanar sets of triangles.
+        cover=sh.GeometryCollection()
+        layers=[]
+        rank={'tact':0,'pkwalk':1,'walk':2,'plaza':4,'parking':5}
+        for p,g in sorted(t.plots,key=lambda pair:rank.get(pair[0]['kind'],3)):
+            k=p['kind']
+            if k not in HARD and not k.startswith('dv'):continue
+            top=g.difference(cover)
+            if top.area>.001:layers.append((p,top))
+            cover=cover.union(g)
+    for p,g in layers:
         k=p['kind']
         if k not in HARD and not k.startswith('dv'):
             continue
@@ -294,6 +308,9 @@ def _hardscape(t, district):
             v=streets._triangles(sh.set_precision(sh.make_valid(g),.001),1.65)
         if not len(v):
             continue
+        if district=='雾泉乡':
+            # Refine the hill approaches, not flat parking aprons.
+            if k!='parking':v=streets._split(v,.62)
         pos=streets._xyz(v,t.z)
         pos[:,:,2]+=.024
         key='Asphalt' if k in ('asphalt','parking','testtrack','track') else 'Paving'
@@ -375,7 +392,7 @@ def _island_edge(t,texture,atlas):
 def _horizon(name,t,texture):
     """Join each metre on the perimeter. Progressively coarser strips take the
     terrain beyond the viewing distance, keeping the survey area unchanged."""
-    if name in ('长桥镇','鹿鸣原','千层湾','雪笠村'):
+    if name in ('长桥镇','鹿鸣原','千层湾','雪笠村','雾泉乡'):
         return _island_edge(t,texture,_atlas())
     import streets
     from scipy.spatial import Delaunay
@@ -483,7 +500,7 @@ def terrain(D,topo,out):
               plots=dict(Counter(p['kind'] for p,g in topo.plots)),
               survey={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(m.iterdir())
                       if f.suffix in ('.geojson','.json','.png','.csv')})
-    if D.name=='雪笠村':meta['ground_only']=True
+    if D.name in ('雪笠村','雾泉乡'):meta['ground_only']=True
     if topo.floor_overrides:
         meta['floor_overrides']=topo.floor_overrides
     archive.close(meta)

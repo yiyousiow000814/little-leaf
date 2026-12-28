@@ -11,7 +11,7 @@ from town_traffic import (features, slab, panel, ribbon, pier, run, stair, WOOD,
                           STEEL, STRAW, IRON, GLASS, GOLD, RED, SIGNS)
 from oasis_transit import arch
 
-DATUM = dict(千层湾=29.45,鹿鸣原=33.,长桥镇=15.92,旧城区=88.93,雪山村庄=256.37,森林小镇=76.58,青榄村=43.63,
+DATUM = dict(雾泉乡=81.80,千层湾=29.45,鹿鸣原=33.,长桥镇=15.92,旧城区=88.93,雪山村庄=256.37,森林小镇=76.58,青榄村=43.63,
              海门村=19.93,鹭湾村=16.13,风草村=19.52,白鹤城=21.48,樱花小镇=46.40,灯河港=13.70)
 
 
@@ -202,6 +202,10 @@ def bridges(D,topo):
         h = .12 if r['人行道宽'] else 0.
         s,x,y,theta = run(g,1.653 if trail else 2.456)
         steps = [Frame(xx,yy,topo.road(xx,yy),a,'traffic') for xx,yy,a in zip(x,y,theta)]
+        if D.name=='雾泉乡' and r.get('名字') in ('红栏桥','汤桥'):
+            __import__('_reg_onsen').bridge(steps,w,r['名字']=='红栏桥',topo)
+            count+=1
+            continue
         if rope:
             for q in steps:
                 q.h = gorge_height(q.y)
@@ -246,7 +250,7 @@ def bridges(D,topo):
                     u.b(0,0,-1.1,3.171,2*w,1.227,'a79a86')
                 else:
                     pier(u,w,base)
-        if D.name=='雪笠村':
+        if D.name in ('雪笠村','雾泉乡'):
             for j in SIGNS:
                 steps[-1].b(0,j*w,h+.392,.154,.158,1.171,colour,True)
         if rope:
@@ -374,7 +378,7 @@ def cut(D,topo):
     if D.name in ('樱花小镇','灯河港'):
         from _reg_bridge_spring import grade
         grade(D,topo,decks(D),DATUM[D.name])
-    if D.name not in ('旧城区','森林小镇','雪山村庄','半山驿','风沙驿','枫林城','白鹤城','樱花小镇','灯河港','长桥镇','鹿鸣原','千层湾'):
+    if D.name not in ('雾泉乡','旧城区','森林小镇','雪山村庄','半山驿','风沙驿','枫林城','白鹤城','樱花小镇','灯河港','长桥镇','鹿鸣原','千层湾'):
         return
     x0,y0,x1,y1 = topo.bounds
     delta = np.zeros_like(topo._bed)

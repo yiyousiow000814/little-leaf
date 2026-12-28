@@ -9,7 +9,7 @@ from bake_town import geo, read, mesh, topo, Archive, jsonfile
 PLACES = dict(zip('热带岛屿 红岩村 旧城区 森林小镇 云端城市 雪山村庄 盐湾 石滩 茶坡 青榄村 海门村 西湾村 长滩村 盐田村 鹭湾村 半山驿 南灯村 风草村 风沙驿 苔径口 椰影岛'.split(),
                   'breeze kiln oldcity canopy cloud snow brine shingle tea olive seagate westbay strand pans heron ridge lantern windgrass sandpost moss coconut'.split()))
 
-PLACES.update({'雪笠村':'kasa','千层湾':'sheaves','鹿鸣原':'antler','长桥镇':'viaduct','枫林城':'maple','白鹤城':'crane','樱花小镇':'cherry','灯河港':'fogport'})
+PLACES.update({'雾泉乡':'onsen','雪笠村':'kasa','千层湾':'sheaves','鹿鸣原':'antler','长桥镇':'viaduct','枫林城':'maple','白鹤城':'crane','樱花小镇':'cherry','灯河港':'fogport'})
 
 def shots():
     views={}
@@ -129,6 +129,7 @@ def objects():
     import reg_port,reg_yards,reg_roads,reg_transit,reg_grove,reg_trades,reg_wear,reg_props
     import things,coast_props,reg_misc,reg_banks
     skip={'roofsun','gdoor','bstep','roofgarden'}
+    if slug=='onsen':skip.update(('springpool','sr_egg'))
     # These surveyed features live on the corresponding building anchors.
     if slug=='maple':skip.update(('roofgear','pagoda','helipad'))
     if slug=='crane':skip.update(('castlegate','omikuji'))
@@ -152,7 +153,8 @@ def objects():
         if slug=='canopy' and k=='waterwheel':continue
         if slug=='canopy' and k=='stump' and (x,y)==(3450,7670):continue
         f=mesh.Frame(x,y,surface(x,y),p.get('angle',0),'Props')
-        if slug=='kasa' and __import__('_reg_kasa').fixture(p,f,topo):pass
+        if slug=='onsen' and k=='wellhead':__import__('_reg_onsen').well(f)
+        elif slug=='kasa' and __import__('_reg_kasa').fixture(p,f,topo):pass
         elif slug=='sheaves' and __import__('_reg_sheaves').fixture(p,f,topo):pass
         elif slug=='antler' and __import__('_reg_antler').fixture(p,f,topo):pass
         elif slug=='viaduct' and __import__('_reg_viaduct').fixture(k,f):pass
@@ -169,8 +171,9 @@ def objects():
     if slug=='antler':__import__('_reg_antler').meadows(topo)
     if slug=='sheaves':__import__('_reg_sheaves').extras(topo)
     data=reg_wear.build(D,topo)
+    extra=__import__('_reg_onsen').extras(topo) if slug=='onsen' else {}
     a.drain()
-    a.close(dict(counts=counts,missing=missing,repairs=data,rotors=reg_props.rotors,
+    a.close(dict(**extra,counts=counts,missing=missing,repairs=data,rotors=reg_props.rotors,
                  bay_props=__import__('_reg_sheaves').shore_details if slug=='sheaves' else [],
                  low_lights=__import__('_reg_antler').low_lights if slug=='antler' else []))
     print('unhandled',missing)
@@ -181,12 +184,14 @@ def bake(steps):
     shared.M=D/'地图'
     reg_land.setup(D,topo)
     reg_land.prepare(D,topo)
+    if slug=='onsen':__import__('_reg_onsen').prepare(topo)
     import reg_track
     reg_track.cut(D,topo)
     import reg_roads
     reg_roads.prepare(D,topo)
+    if slug=='onsen':__import__('_reg_onsen').finish(topo)
     import reg_thresholds
-    thresholds=[] if slug=='kasa' else reg_thresholds.fit(D,topo)
+    thresholds=[] if slug in ('kasa','onsen') else reg_thresholds.fit(D,topo)
     import street_grade
     if D.name in street_grade.SLOPES:
         import reg_homes
@@ -204,7 +209,7 @@ def bake(steps):
         if step=='views':shots()
         elif step=='earth':reg_land.terrain(D,topo,out)
         elif step=='houses':
-            if slug!='kasa':homes()
+            if slug not in ('kasa','onsen'):homes()
         elif step=='fixtures':objects()
         else:
             a=Archive(out,step)

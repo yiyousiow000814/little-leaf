@@ -121,6 +121,27 @@ func reflections():
 	mats.Tide.set_shader_parameter("lamps",positions)
 
 
+func spring_fog(plumes):
+	var styles=[]
+	for i in 3:
+		var mist=ShaderMaterial.new()
+		mist.shader=preload("res://town/spring_mist.gdshader")
+		mist.set_shader_parameter("grain",grain)
+		mist.set_shader_parameter("kind",i)
+		sky.receivers.append(mist)
+		var quad=QuadMesh.new()
+		quad.material=mist
+		quad.size=[Vector2(2.8,4.3),Vector2(7.,5.6),Vector2(31.,6.8)][i]
+		styles.append(quad)
+	for p in plumes:
+		var o=MeshInstance3D.new()
+		o.mesh=styles[int(p[3])]
+		o.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		o.position=Vector3(p[0],p[1]+o.mesh.size.y*.30,p[2])
+		o.extra_cull_margin=o.mesh.size.x*.51
+		add_child(o)
+
+
 func surface(key):
 	if mats.has(key):return mats[key]
 	var modes={"Asphalt":0,"Paving":1,"Herringbone":2,"Sidewalk":3,"Path":4,"ShellStone":5,"Pebble":6,"PebbleWide":7,"TideStone":8,"Shipboard":9,"SandRoad":10,"OldPavers":11}
@@ -146,6 +167,32 @@ func surface(key):
 		edge.set_shader_parameter("grain",grain)
 		mats[key]=edge
 		return edge
+	if key=="UpperSlope":
+		var hill=ShaderMaterial.new()
+		hill.shader=preload("res://town/ground.gdshader")
+		hill.set_shader_parameter("upper_slope",true)
+		hill.set_shader_parameter("dem",elevation)
+		hill.set_shader_parameter("grain",grain)
+		hill.set_shader_parameter("lots",terrain)
+		hill.set_shader_parameter("extent",Vector4(info.origin[0],info.origin[1],info.size[0],info.size[1]))
+		mats[key]=hill
+		return hill
+	if key=="Calcite":
+		var chalk=ShaderMaterial.new()
+		chalk.shader=preload("res://town/calcite.gdshader")
+		chalk.set_shader_parameter("grain",grain)
+		mats[key]=chalk
+		return chalk
+	if district=="onsen" and key in ["Water","HotPool"]:
+		var spring=ShaderMaterial.new()
+		spring.shader=preload("res://town/mineral.gdshader")
+		spring.set_shader_parameter("grain",grain)
+		spring.set_shader_parameter("still",key=="HotPool")
+		spring.set_shader_parameter("elevation",elevation)
+		spring.set_shader_parameter("extent",Vector4(info.origin[0],info.origin[1],info.size[0],info.size[1]))
+		sky.receivers.append(spring)
+		mats[key]=spring
+		return spring
 	if key=="RiceMirror":
 		var rice=ShaderMaterial.new()
 		rice.shader=preload("res://town/paddy.gdshader")
@@ -201,6 +248,7 @@ func surface(key):
 		var mat=ShaderMaterial.new()
 		mat.shader=preload("res://town/road.gdshader")
 		mat.set_shader_parameter("mode",modes[key])
+		if district=="onsen" and key=="TideStone":mat.set_shader_parameter("wet_stone",true)
 		mat.set_shader_parameter("grain",grain)
 		mats[key]=mat
 		return mat
@@ -367,6 +415,12 @@ func nearby():
 	for a in lamps:
 		if a.distance_squared_to(last)<2601.:closest.append(a)
 	closest.sort_custom(func(a,b):return a.distance_squared_to(last)<b.distance_squared_to(last))
+	if district=="onsen" and mats.has("Water"):
+		var glow=PackedVector3Array()
+		for i in mini(8,closest.size()):glow.append(closest[i])
+		mats.Water.set_shader_parameter("count",glow.size())
+		glow.resize(8)
+		mats.Water.set_shader_parameter("lamps",glow)
 	for i in pools.size():
 		pools[i].visible=i<closest.size()
 		if pools[i].visible:pools[i].position=closest[i]
@@ -420,6 +474,9 @@ func _ready():
 		if subset and key=="houses":break
 		if key=="houses" and info.get("ground_only",false):continue
 		var metadata=read_data(key)
+		if key=="fixtures" and district=="onsen":
+			spring_fog(metadata.vapor)
+			for p in metadata.lanterns:lamps.append(Vector3(p[0],p[1],p[2]))
 		if key=="fixtures" and district=="antler":
 			for item in metadata.low_lights:trail_points.append(Vector3(item[0],item[2],item[1]))
 			for i in mini(16,trail_points.size()):

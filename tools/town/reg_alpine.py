@@ -217,7 +217,7 @@ def wagon(f,z):
 
 def lines(D,topo,z):
     counts = Counter()
-    if D.name not in ('云端城市','雪山村庄','旧城区'):
+    if D.name not in ('云端城市','雪山村庄','旧城区','雾泉乡'):
         return {}
     heights = {r[0]:r[1] for r in json.loads((D/'地图/房子高度.json').read_bytes())['房子']}
     for p,g in features(D,'线状物'):

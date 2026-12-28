@@ -36,6 +36,10 @@ def _palette(D, topo):
                 col = p['colors'][0][1:]
             custom[name] = key, col
     base = dict(DEFAULTS)
+    if D.name=='雾泉乡':
+        for p,_ in topo.paves:
+            if p['material'] in custom:custom[p['material']]='TideStone',p['colors'][0][1:]
+        base.update({'石砖':('Paving','b0aca4'),'巷子':('TideStone','aba79f'),'柏油':('Asphalt','b9b8b2')})
     if D.name=='雪笠村':
         for p,_ in topo.paves:
             if p['material'] in custom:custom[p['material']]='TideStone',p['colors'][0][1:]
@@ -166,7 +170,7 @@ def prepare(D,topo):
         x = np.clip(ij[:,0]+dx,0,topo._bed.shape[1]-1)
         y = np.clip(ij[:,1]+dy,0,topo._bed.shape[0]-1)
         topo._bed[y,x] = np.minimum(topo._bed[y,x],topo._road[y,x]-.103)
-    if D.name in ('旧城区','云端城市','雪山村庄'):
+    if D.name in ('雾泉乡','旧城区','云端城市','雪山村庄'):
         import reg_risers
         reg_risers.prepare(D,topo)
 
@@ -294,6 +298,9 @@ def _paint(D,topo,objects,areas,road,crown,sidewalk,counts):
         elif k.startswith('zeb') and not on_road:
             lines = lots
         paint = marks if k=='arrow' and on_road else lots
+        if D.name=='雾泉乡' and k.startswith('zeb'):
+            __import__('_reg_onsen').crossing(obj,objects,lines)
+            continue
         st._details([obj],lines,tiles,grates if on_road else walk_drains,paint,topo)
     if bays.tris:
         pts = np.asarray(bays.tris)[:,:,:2]
@@ -389,7 +396,7 @@ def build(D,topo):
         counts['wells']=_tree_wells(D,areas['人行道石板'],sidewalk)
     if clay:
         _aggregate(clay,counts)
-    if D.name in ('旧城区','云端城市','雪山村庄','茶坡'):
+    if D.name in ('雾泉乡','旧城区','云端城市','雪山村庄','茶坡'):
         import reg_risers
         reg_risers.build(D,topo,areas,occupied,sidewalk,counts)
     else:

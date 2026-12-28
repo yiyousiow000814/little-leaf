@@ -147,6 +147,7 @@ def _streets(bed):
     # Separate paths from the carriageway. A lane beside a wide road may be
     # closer to its far curb than the road centreline, but on a different grade.
     footways = {'path','track','trail'}
+    if _dir.parent.name=='雾泉乡':footways.add('steps')
     if _dir.parent.name == '沙漠绿洲':
         footways.add('alley')  # The oasis maps its narrow streets as brick footpaths.
     for pedestrian,mask in ((True,path),(False,motor)):
@@ -289,7 +290,7 @@ def setup(place):
     _rail = json.loads(rail.read_bytes()) if rail.exists() else {}
     source = _expand(dem)
     _bed = source.copy()
-    _foundations(_bed)
+    if _dir.parent.name!='雾泉乡':_foundations(_bed)
     _road,paved,walk = _streets(_bed)
     distance = distance_transform_edt(~paved)
     _bed += (_road-.11-_bed)*_fade(distance,1.,3.1)
