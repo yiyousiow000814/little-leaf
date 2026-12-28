@@ -52,6 +52,21 @@ def shots():
         shot("Scull",6713,15320,6717,15315,1.45,.65)
     else:
         views['Night']=views.get('Front0',views.get('Lane0',views['Village']))
+    if list(PLACES.values()).index(slug)>=6:
+        import numpy as np
+        points=[g.centroid.coords[0] for p,g in geo('房子') if p.get("place")==D.name]
+        if points:
+            cx,cy=np.median(points,axis=0)
+            reach=max(42.,min(138.,np.percentile(np.hypot(*(np.asarray(points)-[cx,cy]).T),75)))
+            shot('Centre',cx+.26*reach,cy+.78*reach,cx,cy,.76*reach,2)
+            shot('Court',cx-.34*reach,cy-.40*reach,cx,cy,.40*reach,2.5)
+    for p,g in geo('房子'):
+        if p['id'] not in (8229,11462,11340,4643,3403,5183) or not p.get('door'):continue
+        a,b=g.centroid.coords[0]
+        dx,dy=p['door'][0]-a,p['door'][1]-b
+        r=max(.1,hypot(dx,dy))
+        z=topo.snow_floors.get(p['id'],topo.z(a,b))
+        views['Base'+str(p['id'])]=[[a-20*dx/r+11*dy/r,z+3.6,b-20*dy/r-11*dx/r],[a,z-1,b]]
     from region_views import extra
     extra(slug,shot,views,topo)
     jsonfile(out/'views.json',views)
@@ -116,7 +131,12 @@ def bake(steps):
     reg_track.cut(D,topo)
     import reg_roads
     reg_roads.prepare(D,topo)
+    import reg_thresholds
+    thresholds=reg_thresholds.fit(D,topo)
     out.mkdir(exist_ok=True)
+    if not steps or 'earth' in steps:
+        jsonfile(out/'thresholds.json',thresholds)
+        jsonfile(out/'bays.json',getattr(topo,'bay_changes',[]))
     if not steps or 'views' in steps:
         (out.parent/(slug+'.tscn')).write_bytes((out.parent/'coast.tscn').read_bytes().replace(b'Coast',slug.title().encode()).replace(b'"coast"',('"'+slug+'"').encode()))
     for step in steps or ['earth','views','streets','leaves','houses','town_traffic','yards','fixtures']:

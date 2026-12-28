@@ -66,6 +66,11 @@ def check(D,views,note,todo):
         for x in (11122,11138,11154):changes.append([[x,10509],'系船绳无船点','补拖网船','按码头清单与绳端'])
         changes.append([[10168.1,10413.8],'修道院梨树无坐标','药草畦西侧','按说明补种'])
     if slug=='westbay':changes.append([[3402.2,10334.15],'绳端无船点',[3400.9,10336.35],'补小船，避开滑道'])
+    for r in json.loads((folder/'thresholds.json').read_bytes()):
+        changes.append([r['xy'],str(r['id'])+' 门口地面 '+str(r['ground']),
+                        str(r['after'])+' / 底层 '+str(r['corrected']),'入口衔接 '+r['surface']])
+    for xy,h,z in json.loads((folder/'bays.json').read_bytes()):
+        changes.append([xy,h,z,'院内停车坡接人行道，原地整平'])
     if len(changes)==1:changes.append(['全区','地图平面','保留','仅新增三维外景'])
     table('inventory',inventory)
     table('changes',changes)

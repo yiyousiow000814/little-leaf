@@ -187,6 +187,29 @@ def ornament(f,L,h,k,story,c):
             f.rod((x,.052,-.413),(x,.211,-.037),.088,'998977',.134,5)
 
 
+def retaining(root,L,base,z,stone):
+    # Project the foundation courses only where the rear wall is exposed.
+    # Keep buttresses and coping below the doorsill.
+    bays=max(1,ceil(L/2.45))
+    width=L/bays
+    for i in range(bays):
+        centre=(i+.5)*width
+        depth=base-z(*root.at(centre,.16)[:2])
+        if depth<1.58:continue
+        f=layer(root,'Stone')
+        for j in range(ceil(depth/.48)):
+            tint=shade(stone,.81+.038*((i*7+j*3)%5))
+            quad(f,centre,.012,-.41-.48*j,width-.012,.463,tint)
+            quad(f,centre+width*(.21 if j%2 else -.21),.019,-.41-.48*j,.019,.456,shade(stone,.67))
+        f.b(centre,.036,-.114,width,.134,.144,shade(stone,1.12))
+        if depth<2.54 or width<.95:continue
+        x=i*width+.138
+        drop=base-z(*root.at(x,.2)[:2])
+        if drop>1.56:
+            f.b(x,.045,-drop*.5-.24,.234,.219,drop+.12,shade(stone,.81))
+            f.b(x,.074,-.297,.314,.263,.214,shade(stone,1.06))
+
+
 def shared_face(p,g,base,h,floors,z,info,cfg,rng):
     """Windows and shop recesses are laid out after reserving all entrances."""
     k=p['id']
@@ -240,6 +263,8 @@ def shared_face(p,g,base,h,floors,z,info,cfg,rng):
             root.b(L/2,0,-.074,L,.186,.182,OAK)
         else:
             quad(layer(root,cfg.get('skirt','Stone')),L/2,0,(low+foot)/2,L,foot-low,cfg['stone'],True)
+            if low< -1.68 and L>.56:
+                retaining(root,L,base,z,cfg['stone'])
         for story in range(floors):
             material,c=cfg['walls'][min(story,len(cfg['walls'])-1)]
             bottom=3*story

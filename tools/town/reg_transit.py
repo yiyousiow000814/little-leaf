@@ -77,6 +77,9 @@ def lantern(f,k,region,record,rng,stats):
         f.pivot = h-.662
         f.rod((0,0,f.pivot),(0,0,h-.241),.074,tone,n=7)
     f.rod((0,0,h-.308),(0,0,h-.164),.101,tone,.189,n=8)
+    if mode=='wind':
+        f=copy(f)
+        f.key='LooseShade'
     shell = copy(f)
     shell.key = coast.GLOW.get(state,'lampglass')
     c = '566161' if state=='out' else 'd3f6f4' if k=='glowlamp' else 'ffdb94' if k=='gaslamp' else 'ffe7ad'

@@ -144,7 +144,12 @@ def pitched(p,a,b,h,district,tone,col,info,rng,partial=False):
     slope=tan(pi*pitch/180)
     H=h+w*.5*slope+t
     eave=h-over*slope+t
-    if district=='苔径口':H=min(8.06,H);eave=.482
+    if district=='苔径口':H=min(8.06,H);eave=.482 if h<1 else h-.047
+    if district=='椰影岛':
+        # Set the palm sheets on a raised ring beam so the wide eaves
+        # shelter an adult walking the gallery without crossing the glass.
+        eave=h-.183+t
+        f.b(0,0,h+.25,w,d,.579,'8b6039')
     fascia=WHITE if district=='西湾村' else '5e4b36' if turf else shade(tone,.797)
     def panel(u,v,a,b):
         n=max(4,min(18,round(W/.367)))
@@ -167,7 +172,28 @@ def pitched(p,a,b,h,district,tone,col,info,rng,partial=False):
                 f.q(l,m,mm,ll,shade(tone,.931))
                 f.q(ll,mm,q,p,tone)
             else:
-                f.q(l,m,q,p,shade(tone,1+.033*cos(j*3.223)))
+                if district!='苔径口':
+                    f.q(l,m,q,p,shade(tone,1+.033*cos(j*3.223)))
+                    continue
+                # Tessellate a continuous low-relief moss mat. The outer
+                # vertices stay on the cut fascia and neighbouring ridge.
+                rows=ceil(W/.638)
+                cols=ceil(D/.411)
+                prev=None
+                for row in range(rows+1):
+                    line=[]
+                    for cell in range(cols+1):
+                        inside=0<row<rows and 0<cell<cols
+                        fraction=(row+rng.uniform(-.284,.284)*inside)/rows
+                        u0=(cell+rng.uniform(-.293,.293)*inside)/cols
+                        x,y,z=mix(mix(l,p,fraction),mix(m,q,fraction),u0)
+                        dz=(.061+.046*sin(cell*1.511+row*.944)+rng.uniform(-.013,.026))*inside
+                        line.append((x,y,z+dz))
+                    if prev:
+                        for i in range(cols):
+                            tint=1+.029*cos(i*1.16+row*.985)+rng.uniform(-.019,.019)
+                            f.q(prev[i],prev[i+1],line[i+1],line[i],shade(tone,tint),True)
+                    prev=line
         f.q(u,v,(*v[:2],eave-t),(*u[:2],eave-t),fascia)
         if k!=17222:layer(f,'Timber').q(*[(*v[:2],v[2]-t)for v in (u,v,b,a)],shade(fascia,.821))
     for s in (-1,1):
@@ -187,6 +213,13 @@ def pitched(p,a,b,h,district,tone,col,info,rng,partial=False):
                 f.tri((-x,s*D,mid),(x,s*D,mid),a1,tone)
                 f.tri((-x,s*D,mid-t),(x,s*D,mid-t),(*a1[:2],H-t),fascia)
                 f.q((-x,s*D,mid),(x,s*D,mid),(x,s*D,mid-.371),(-x,s*D,mid-.371),fascia)
+            elif district=='苔径口':
+                bottom=h-.111
+                end.tri((-w/2,0,bottom),(0,0,H-.125),(w/2,0,bottom),col,True)
+                for j in range(1,ceil(w/.235)):
+                    x=w*(j/ceil(w/.235)-.5)
+                    top=H-.126-(H-.126-bottom)*abs(2*x/w)
+                    quad(end,x,.007,(bottom+top)/2,.021,top-bottom,shade(col,.665))
             else:end.tri((-W,0,eave-t-.056),(0,0,H-.064),(W,0,eave-t-.056),col)
             for m in (-1,1):
                 start=(m*W,s*D,eave)
@@ -246,7 +279,7 @@ def olive_roof(a,b,h,info,tone,col):
     return H+.146
 
 
-def gallery(i,k,surfaces,style,rng):
+def gallery(i,k,surfaces,style,rng,z=None):
     f=i['f']
     left,right=i['left']+.126,i['right']-.126
     if right-left<1.546:return
@@ -292,7 +325,11 @@ def gallery(i,k,surfaces,style,rng):
         return depth
     f.b(x,depth/2,-.091,width+.204,depth+.127,.177,'977553',True)
     for u in (left,right):
-        f.b(u,depth,1.028,.139,.146,3.061,OAK,True)
+        if style=='椰影岛' and z:
+            bottom=min(-.184,z(*f.at(u,depth)[:2])-f.h-.191)
+            f.b(u,depth,(2.454+bottom)/2,.139,.146,2.454-bottom,OAK,True)
+            f.rod((u,depth,1.836),(u,depth-.583,2.481),.067,OAK,n=4)
+        else:f.b(u,depth,1.028,.139,.146,3.061,OAK,True)
         f.b(u,depth/2,.93,.067,depth,.084,OAK)
         for j in range(4):
             f.b(u,(j+.5)*depth/4,.449,.048,.044,.896,OAK)
@@ -306,6 +343,24 @@ def gallery(i,k,surfaces,style,rng):
     roof.q((left-.203,-.034,2.792),(right+.203,-.034,2.792),(right+.203,depth+.222,2.427),(left-.203,depth+.222,2.427),
            '99a8a8' if style=='长滩村' else 'b69054')
     f.b(x,depth,2.41,width+.285,.148,.131,OAK)
+    if style=='椰影岛':
+        for j in range(ceil(width/.104)):
+            u=left+j*width/ceil(width/.104)
+            roof.tri((u,depth+.219,2.431),(u+.139,depth+.219,2.431),
+                     (u+.076,depth+.249,2.312+rng.uniform(-.058,.068)),rng.choice(('bfa065','ac814b','987849')))
+        if not i['shop'] and depth>1.363 and max(-left,right)>2.627:
+            x=left+1.024 if -left>right else right-1.024
+            q=f.sub(x,.461)
+            for j in range(4):
+                q.b(0,(j-1.5)*.106,.411,1.461,.101,.066,'b28551')
+            for u in (-.549,.549):
+                q.b(u,0,.188,.096,.31,.386,'815637')
+            b=layer(q,'Props')
+            for j in range(6):
+                x=(j%3-1)*.256
+                y=j//3*.241+.268
+                bottom=z(*q.at(x,y)[:2])-q.h if z else -1.317
+                if bottom<-.484:b.ball(x,y,bottom+.139,.147,'997249' if j%3 else '818541',ry=1.124,n=5)
     return depth
 
 
@@ -427,28 +482,51 @@ def palm_school(a,base,h,total):
         for t in (-.485,.485):q.b(t,r*.603,.222,.127,.266,.443,OAK)
 
 
+def pitched_portal(f,w,color,wide):
+    # A small projecting roof encloses an off-centre doorway that would
+    # otherwise project beyond a sloping gable, or cut through the eave.
+    h=2.999 if wide else 2.469
+    q=layer(f,'Timber')
+    q.b(0,-.598,h/2,w+.241,1.849,h,'644933',True)
+    roof=layer(f,'Shrubs')
+    roof.b(0,-.56,h+.096,w+.514,2.052,.191,'7d944d')
+    site.door(q.sub(0,.33),w,color,wide)
+
+
 def steep(p,info,base,col,tone,z,rng):
+    front=info['f']
     for j,a in enumerate(p['parts']):
         H=pitched(p,a,base,.5,'苔径口',tone,col,info,rng,j>0)
         f=Frame(a['x'],a['y'],base,a['angle'],'Timber')
         w,d=a['w'],a['d']
-        if abs(cos(info['f'].a-f.a))<.708:
+        if abs(cos(front.a-f.a))<.708:
             w,d=d,w
             f=f.sub(0,0,0,pi/2)
+        if cos(front.a-f.a)<0:f=f.sub(0,0,0,pi)
         f.b(0,0,-.144,w,d,1.129,col,True)
-        for s in (-1,1):
-            f.tri((w/2,s*d/2,.367),(-w/2,s*d/2,.367),(0,s*d/2,H-.163),col,True)
-        if j:continue
-        front=info['f']
-        site.door(front,info['width'],info['color'])
-        for l,r in ((info['left']+.816,-.802),(.802,info['right']-.816)):
-            if r-l>1.078:
-                window(front,(l+r)/2,1.375,min(1.774,r-l),1.384,None,'ddc8a6','苔径口',True)
+        if j:
+            if H>4.045 and d>2.88 and w>5.1:
+                window(f.sub(0,d/2),0,2.99,1.26,1.205,None,'d9c49f','苔径口',True)
+            continue
+        centre=(f.x-front.x)*front.c+(f.y-front.y)*front.s
+        safe=w/2*(H-2.413)/(H-.517)-.146
+        if abs(centre)+info['width']/2>safe:
+            pitched_portal(front,info['width'],info['color'],False)
+        else:site.door(front.sub(0,.106),info['width'],info['color'])
+        # Mask the two side windows to the triangular part of the facade.
+        for l,r in ((max(centre-safe,info['left']+.165),-.918),(.918,min(centre+safe,info['right']-.165))):
+            if r-l>.764:
+                window(front.sub(0,.109),(l+r)/2,1.375,min(1.774,r-l),1.384,None,'ddc8a6','苔径口',True)
         if H>5:
-            u=f.sub(0,d/2,0)
-            if cos(u.a-front.a)<0:u=f.sub(0,-d/2,0,pi)
-            window(u,0,3.557,1.18,1.352,None,'dabf92','苔径口',True)
+            window(f.sub(0,d/2),0,3.557,1.18,1.352,None,'dabf92','苔径口',True)
         landing(front,info['width'],z)
+    for edge,entries in info['reserved'].items():
+        for l,r,aux in entries:
+            if not aux:continue
+            tag,u,w=aux
+            q=along(edge,base,'Timber').sub(u,0)
+            pitched_portal(q,w,info['color'],tag=='gdoor')
+            if tag=='bstep':landing(q,w,z,back=True)
 
 
 def factory(p,f,h,k):
@@ -533,6 +611,19 @@ def build(p,g,levels,z,info,district,surfaces,rng):
     if k==2254:return palm_school(a,base,3,total)
     if k==17241:return weathered(p,base,h,info)
     if kind=='glasshouse':return site.build(dict(p,kind='greenhouse'),g,levels,z)
+    if k in (2168,2169):
+        hall(p,base,levels[k][2],total,info,tone)
+        if k==2169:
+            q=Frame(a['x'],a['y'],base,a['angle'],'Timber')
+            for j in range(4):
+                y=(j-1.5)*1.56
+                for i in range(13):
+                    x=(i-6)*.496
+                    q.rod((x,y-.428,-.108),(x,y+.305,.813),.142,'614635',n=7)
+                    for t in range(3):
+                        layer(q,'Props').rod((x,y-.262+t*.172,.275+.193*t),
+                            (x,y-.262+t*.172,.329+.193*t),.114,'c59a62',.046,n=6)
+        return
     if district=='苔径口' and kind not in ('shed',):
         return steep(p,info,base,col,tone,z,rng)
     if district=='苔径口':
@@ -571,6 +662,7 @@ def build(p,g,levels,z,info,district,surfaces,rng):
     if k==2364:cfg.update(width=1.85,wh=1.154,lift=-.224)
     if k==2030:cfg.update(width=2.315,wh=.449)
     if k==2186:cfg.update(width=1.678,wh=1.747)
+    if district=='椰影岛':cfg.update(lift=-.247,wh=.924)
     if k in (17260,2490):cfg.update(no_windows=True)
     if k==2474:cfg.update(occupied=(-6.066,6.066))
     if base>low:
@@ -587,7 +679,7 @@ def build(p,g,levels,z,info,district,surfaces,rng):
             if not j:total=peak
     f=info['f']
     if district=='青榄村' and kind=='adobe' or base>low:
-        depth=gallery(info,k,surfaces,district,rng)
+        depth=gallery(info,k,surfaces,district,rng,z)
         if depth:
             import reg_homes
             reg_homes.galleries[k]=depth

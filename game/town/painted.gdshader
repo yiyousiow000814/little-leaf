@@ -3,6 +3,7 @@ render_mode cull_disabled, specular_disabled;
 uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
 uniform int finish;
 uniform float glow;
+uniform float ember = 0.;
 varying vec3 pos;
 varying vec3 norm;
 void vertex(){
@@ -36,7 +37,7 @@ void fragment(){
  }
  if(finish==3||finish==4){
     c=mix(c,vec3(1.,.788,.498),min(1.,glow));
-    EMISSION=vec3(1.,.543,.209)*glow;
+    EMISSION=mix(vec3(1.,.543,.209),vec3(1.,.077,.012),ember)*glow;
  }
  float rim=1.-abs(dot(VIEW,NORMAL));
  c*=1.-.065*smoothstep(.77,.97,rim);

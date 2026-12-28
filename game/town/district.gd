@@ -9,6 +9,7 @@ var bearing:Vector3
 var subset=false
 var tin_flaps=[]
 var weak_lamps=[]
+var loose_shade:MeshInstance3D
 var clock_time=0.
 var rotors=[]
 var woven:ShaderMaterial
@@ -19,7 +20,29 @@ func dim_lamps():
 		# Two different slow interruptions. Glass and pool share one envelope.
 		var cycle=fposmod(clock_time+row.offset,row.period)
 		var strength=.62-.604*smoothstep(.1,.65,cycle)*(1.-smoothstep(.86,1.64,cycle))
-		var power=strength*smoothstep(.12,.62,clampf(1.-sky.day+.18*sky.dusk+.19*sky.rain,0.,1.))
+		var dark=smoothstep(.12,.62,clampf(1.-sky.day+.18*sky.dusk+.19*sky.rain,0.,1.))
+		var power=strength*dark
+		var ember=0.
+		match row.mode:
+			"cracked":power=.78*dark
+			"salt":power=.39*dark
+			"sand":power=.58*dark
+			"warmup":
+				var warm=smoothstep(18.53,19.32,sky.hour) if sky.hour>12. else 1.
+				ember=1.-warm
+				row.light.light_color=Color("c53318").lerp(Color("ffbb70"),warm)
+				power=dark*lerpf(.091,.84,warm)
+			"oil":
+				var flutter=sin(clock_time*5.4+.65*sin(clock_time*3.))+sin(clock_time*8.8)*.42
+				row.light.position=row.home+Vector3(.042*flutter,.048*flutter,0.)
+				row.light.light_color=Color("ffa052")
+				power=dark*(.68+.14*flutter)
+			"wind":
+				var angle=clock_time*.74+.59*sin(clock_time*1.25)+.19*sin(clock_time*2.15)
+				if loose_shade:loose_shade.rotation.y=angle
+				row.light.position=row.home+Vector3(-.37*cos(angle),0.,.37*sin(angle))
+				power=dark*.76
+		if regional and mats.has(row.mat):mats[row.mat].set_shader_parameter("ember",ember)
 		row.light.light_energy=power*4.1
 		row.light.visible=power>.01
 		if mats.has(row.mat):mats[row.mat].set_shader_parameter("glow",2.5*power)
@@ -153,6 +176,12 @@ func unpack_stream(key,meta):
 			if id:
 				owner=homes[str(0 if id==-1 else id)]
 				v=owner.transform.affine_inverse()*v
+			if part=="LooseShade":
+				var axis=weak_lamps[0].home
+				v=Transform3D(Basis.IDENTITY,-axis)*v
+				loose_shade=attach(owner,part,v,n,c,idx if idx.size() else null)
+				loose_shade.position=axis
+				continue
 			if part=="HingeTin":
 				var pivot=Vector3(0,3.47,0)
 				var angle=info.anchors[str(id)][5]
@@ -297,7 +326,7 @@ func _ready():
 				light.position=Vector3(item.x,item.h,item.y)
 				add_child(light)
 				var a=item.state=="weakA"
-				weak_lamps.append({"light":light,"mat":"LampWeakA" if a else "LampWeakB","period":12.6 if a else 17.1,"offset":0. if a else 6.7})
+				weak_lamps.append({"light":light,"mode":item.get("mode","fault"),"home":light.position,"mat":"LampWeakA" if a else "LampWeakB","period":12.6 if a else 17.1,"offset":0. if a else 6.7})
 			for item in metadata.lamps:lamps.append(Vector3(item[0],item[2],item[1]))
 			for i in 16:
 				var lamp=OmniLight3D.new()
