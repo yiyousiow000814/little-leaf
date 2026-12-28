@@ -20,6 +20,18 @@ def terrain(RS,RZ,BZ,G,WT=None):                    # before the heights are sav
         for r,c,a,b in json.load(open(_D+'ground358.json')):
             if abs((G[r,c]+200)*50-a)<4:G[r,c]=b/50-200;m+=1
         print('ground raised under houses',m)
+    for f in('359','360'):                                # later states: trails without spikes (trailfix.py), more floors
+        if not os.path.exists(_D+f'ground{f}.json'):continue
+        m=k_=0
+        for a,k,x,y,b,c in json.load(open(_D+f'road{f}.json')):
+            r=RS[ix[a]]
+            if k<len(r['s']) and math.dist(r['P'][k],(x,y))<.3 and abs(RZ[ix[a]][k]-b)<.12:RZ[ix[a]][k]=c;m+=1
+            else:k_+=1
+        g=0
+        for r,c,a,b in json.load(open(_D+f'ground{f}.json')):
+            if abs((G[r,c]+200)*50-a)<4:G[r,c]=b/50-200;g+=1
+            else:k_+=1
+        print('state',f,'trail points',m,'ground',g,'left alone',k_)
     if WT is not None:                              # the walls round the floors that moved
         moved={i for i,*_ in _W['floor']}
         for i in moved&set(WT):WT[i]=min(WT[i],4.9)
@@ -41,3 +53,12 @@ def files(roads,rows):                              # the exported numbers, to t
         for i,b,c in json.load(open(p)):
             if abs(rows[i][1]-b)<.21:rows[i][1]=c;rows[i][5]=round(c+rows[i][4],1);m+=1
         print('raised on a base or posts',m)
+    for f in('359','360'):
+        if not os.path.exists(_D+f'lift{f}.json'):continue
+        m=t=0
+        for a,k,x,y,b,c in json.load(open(_D+f'road{f}.json')):
+            q=roads[a]['线形'][k]
+            if math.dist(q[:2],(x,y))<.3 and min(abs(q[2]-b),abs(q[2]-c))<.12:q[2]=c;t+=1
+        for i,b,c in json.load(open(_D+f'lift{f}.json')):
+            if abs(rows[i][1]-b)<.21:rows[i][1]=c;rows[i][5]=round(c+rows[i][4],1);m+=1
+        print('state',f,'files: trail points',t,'floors',m)
