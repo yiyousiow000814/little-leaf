@@ -65,7 +65,7 @@ def configure(D,topo,houses,objects):
 
 
 def build(p,g,levels,z):
-    if district in ('长桥镇','鹿鸣原'):return False
+    if district in ('长桥镇','鹿鸣原','千层湾'):return False
     if district in ('樱花小镇','灯河港'):
         import _reg_traders
         return _reg_traders.build(p,g,levels,z,reg_homes)

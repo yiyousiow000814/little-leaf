@@ -36,6 +36,8 @@ def _palette(D, topo):
                 col = p['colors'][0][1:]
             custom[name] = key, col
     base = dict(DEFAULTS)
+    if D.name=='千层湾':
+        custom['舟屋街自己的铺地']='TideStone','dfd3ba'
     if D.name=='鹿鸣原':
         for m in custom:custom[m]='SandRoad','d9ceb8'
         base['步道红砖']='Path','d1bf9b'

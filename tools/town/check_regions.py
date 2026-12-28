@@ -115,6 +115,102 @@ def check_antler(folder,homes,earth,props,parcels,fixtures):
     return roofs
 
 
+def check_sheaves(folder,earth,homes,yards,props,features,changes,table):
+    """Measure the baked bay, including both triangles of every DEM cell."""
+    import struct,zlib
+    import numpy as np
+    from math import sin,cos
+    from town_traffic import CARS
+
+    def block(f):
+        n,size=struct.unpack('<II',f.read(8))
+        raw=zlib.decompress(f.read(size))
+        assert len(raw)==n
+        return np.frombuffer(raw,'<f4')
+    with (folder/'ground.bin').open('rb') as f:
+        block(f)
+        w,h=earth['size']
+        dem=block(f).reshape(h+1,w+1)
+
+    def sample(x,y,a,u,v):
+        xx=x+cos(a)*u-sin(a)*v-earth['origin'][0]
+        yy=y+sin(a)*u+cos(a)*v-earth['origin'][1]
+        i,j=xx.astype(int),yy.astype(int)
+        dx,dy=xx-i,yy-j
+        p,q,r,s=dem[j,i],dem[j,i+1],dem[j+1,i],dem[j+1,i+1]
+        return p+(q-p)*dx+(r-p)*dy+(p+s-q-r)*np.maximum(dx+dy-1,0)
+
+    terraces=yards['terraces']
+    assert Counter(v[0] for v in terraces)=={'stubble':44,'paddy':250,'paddyg':90,'leak':1,'paddyw':228}
+    water=[]
+    for i,stream in enumerate(yards['streams']):
+        with (folder/('yards%02d.bin'%i)).open('rb') as fp:
+            for key,owner in stream:
+                if key=='RiceMirror':
+                    water.append(block(fp).reshape(-1,3,3))
+                for _ in range(3 if key=='RiceMirror' else 4):
+                    fp.seek(struct.unpack('<II',fp.read(8))[1],1)
+    sheet=np.concatenate(water)
+    assert np.ptp(sheet[:,:,1],axis=1).max()<.0001
+    assert set(np.round(sheet[:,0,1].astype(float),2))=={v[3] for v in terraces if v[0]=='paddyw'}
+    assert props['counts']['strawstack']==44 and props['counts']['ricerack']==1
+    table('terraces',[['状态','地图 x','地图 y','田面海拔 m','内圈面积 m²']]+terraces)
+    slips=[]
+    for record in features('房子'):
+        p=record['properties']
+        if p['kind']!='funaya':continue
+        a=p['parts'][0]
+        u,v=np.mgrid[-1.25:1.251:.25,0:a['d']/2+5:.25]
+        depth=-sample(a['x'],a['y'],a['angle'],u,v).max()
+        assert depth>1.,p['id']
+        layers,tone=homes['thatch'][str(p['id'])]
+        assert 2<=layers<=6
+        slips.append([p['id'],a['x'],a['y'],round(float(depth),3),layers,tone])
+        changes.append([[a['x'],a['y']],str(p['id'])+' 水岸地面','底层开敞，船道床面不高于 -1.13 米','局部接海，房子平面不动'])
+    assert len(slips)==58
+    table('slips',[['舟屋','地图 x','地图 y','中央 2.5 米范围最小水深 m','屋顶层数','配色']]+slips)
+    cars=[]
+    import shapely as sh
+    from shapely.affinity import rotate
+    footprints=[(row['properties']['id'],shape(row['geometry'])) for row in features('房子')
+                if row['properties']['kind']!='canopy']
+    clearance=[]
+    for row in features('小物件'):
+        p=row['properties']
+        k=p['kind']
+        if k not in CARS:continue
+        x,y=row['geometry']['coordinates']
+        length,width=CARS[k][:2]
+        axle=length*.3215*p['scale']
+        track=width*.5*p['scale']-.047
+        z=sample(x,y,p['angle'],np.array([[-axle],[axle]]),np.array([-track,track]))
+        pitch=np.ptp(z.mean(1))/(2*axle)
+        roll=np.ptp(z.mean(0))/(2*track)
+        assert max(pitch,roll)<.08,(x,y,pitch,roll)
+        cars.append([x,y,round(100*pitch,2),round(100*roll,2)])
+        a,b=length*p['scale']/2,width*p['scale']/2
+        box=rotate(sh.box(x-a,y-b,x+a,y+b),p['angle'],use_radians=True)
+        gap,key=min((box.distance(g),key) for key,g in footprints)
+        assert gap>0,(x,y,key)
+        clearance.append([x,y,key,round(gap,3)])
+    table('clearance',[['地图 x','地图 y','最近建筑编号','车身外接矩形至建筑占地 m（不含雨棚）']]+sorted(clearance,key=lambda a:a[3]))
+    assert len(cars)==98
+    print('Wheel points: max longitudinal / lateral %',np.max(np.array(cars)[:,2:],axis=0))
+    table('wheel-grade',[['地图 x','地图 y','四轮处地面纵坡 %','四轮处地面横坡 %']]+cars)
+    for what,x,y in props['bay_props']:
+        changes.append([[x,y],'浅滩','旧船和水鸟','按地区说明保留已做的浅滩预览'])
+    changes.extend([
+        [[22990,14728.4],'2419 门前碎石地','保留，暂不补田','地图未标蓄水田轮廓'],
+        [[23092.8,14421.7],'车站附近一处 ricerack 及舟屋街未标位置的低晒架','均未摆放','按 #740 7928af7c 第 24 行等位置'],
+        [[22891.95,14730.61],'三色回收箱','旁边补海漂瓶箱','学校收瓶做风铃'],
+        [[23375.1,14744.9],'7961','废屋灰草顶下沉','东头空屋'],
+        [[22961.2,14781],'363','船道裂，外柱系船','保留外泊点'],
+        [[22939.8,14781.2],'361','竹栏断处绑绳','只修这一户'],
+        [[22953.7,14771.9],'362 入口与屋体有间距','木桥接后门','保留原入口点'],
+        [[22770.37,14524.68],'水田','缺口和干田','暴雨冲毁石埂'],
+        ['全区 613 块田','斜坡','按每块田中位高程分层，见 terraces.csv','水平田面并避让道路']])
+
+
 def check(D,views,note,todo):
     slug=PLACES[D.name]
     folder=shared.ROOT/'game/town'/slug
@@ -215,6 +311,7 @@ def check(D,views,note,todo):
             [anchors[str(STUCK)][:3:2],'慢车巷 '+str(STUCK),'信号臂锈住','其余按黄昏时刻依次放下'],
             [anchors[str(REPAIR)][:3:2],'接站大街 '+str(REPAIR),'局部换浅色布边','雨棚修补'],
             [anchors[str(CART)][:3:2],'行李街 '+str(CART),'独轮花车，下垫木箱','坏掉的行李车改作花架']])
+    if slug=='sheaves':check_sheaves(folder,earth,homes,yards,props,features,changes,table)
     if slug=='antler':
         seams=check_antler(folder,homes,earth,props,features("房子"),features("小物件"))
         table('seams',[['编号','后檐相对地面最低值 m','最高值 m']]+[[k,round(a,4),round(b,4)] for k,a,b in seams])
@@ -283,6 +380,8 @@ def check(D,views,note,todo):
 底图含 {len(ids)} 条建筑、{stats['roads']} 条道路、{stats['objects']} 个小物件点和 {stats['landmarks']} 个命名地标。已核对底图摘要、所有建筑编号、可移动建筑锚点和门口、七层模型数据与未分类物件。清单按源记录计数，不能据此判定每个设施的通行、遮挡或角色交互。仅供外景美术评审，未做室内、人物或性能验收。
 
 """
+    if slug=='sheaves':
+        body+='[舟屋水深](slips.csv) · [每块田](terraces.csv) · [四轮处坡度](wheel-grade.csv) · [车与建筑间距](clearance.csv)\n\n'
     if slug=='maple' and (docs/'slopes.md').exists():
         body+='[六处坡口同机位对照和实测](slopes.md)\n\n'
     if slug in ('cherry','crane','maple','fogport') and (docs.parent/'streetcraft/README.md').exists():

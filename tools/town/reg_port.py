@@ -435,6 +435,9 @@ def build(D,topo):
         if k in BOATS:
             w,d=[v*s for v in dims[k][2:4]]
             c=rng.choice([port.GREEN,port.WHITE,port.BLUE,port.RED,port.GOLD])
+            if D.name=='千层湾' and k=='rowboat':
+                import _reg_sheaves as bay
+                c=bay.dye(bay.boats[x,y])
             fleet.append(_vessel(topo,f,k,w,d,c))
             if D.name=='灯河港' and k=='punt':
                 t=fleet[-1][0].sub(-w*.326,0,key='Timber')

@@ -74,24 +74,28 @@ class Suspension(Frame):
         return super().at(x,y,z+self.lift+x*self.pitch+y*self.roll)
 
 
-def wheels(f,a,b,r):
+def wheels(f,a,b,r,trim=False):
     for i in SIGNS:
         for j in SIGNS:
             x,y = a*i,b*j
             h = r+f.contacts[i,j]-f.lift-x*f.pitch-y*f.roll
             prev = None
-            for k in range(9):
-                u,v = x+r*cos(pi*k/4),h+r*sin(pi*k/4)
+            n=16 if trim else 8
+            for k in range(n+1):
+                u,v=x+r*cos(2*pi*k/n),h+r*sin(2*pi*k/n)
                 p = u,y-.134*j,v
                 q = u,y+.11*j,v
                 if prev:
                     f.q(prev[0],prev[1],q,p,DARK)
                     f.tri((x,y+.11*j,h),prev[1],q,DARK)
                 prev = p,q
-            flank(f,x,y+j*.122,h,r*.805,r*.805,STONE)
+            if trim:
+                for offset,radius,colour in ((.118,.71,'9f9583'),(.133,.59,'625f60'),(.143,.465,'e2d7be'),(.151,.233,'99836a')):
+                    f.rod((x,y+j*(offset-.019),h),(x,y+j*offset,h),r*radius,colour,n=14)
+            else:flank(f,x,y+j*.122,h,r*.805,r*.805,STONE)
 
 
-def car(f,k,scale,z,rng):
+def car(f,k,scale,z,rng,trim=False):
     length,width,height,u,v,tone = CARS[k]
     a,w,h = length*scale/2,width*scale/2,height*scale
     r,ax,b = w*.357,.643*a,w-.047
@@ -130,7 +134,11 @@ def car(f,k,scale,z,rng):
         f.q((x,-w+.12,belt),(x,w-.12,belt),(t,w-.218,h-.137),(t,-w+.218,h-.137),'587783')
     f.b((l+m)/2,0,h-.076,m-l+.136,2*w-.306,.155,roof)
     flank(f,a-.024,0,belt-.342,.68,.144,IRON)
-    wheels(f,ax,b,r)
+    if trim:
+        for side in SIGNS:
+            panel(f,.41*side,w*side-side*.083,belt-.118,.224,.037,'f1dfbb')
+            f.b(.53*a,side*(w+.036),belt+.102,.186,.161,.097,paint)
+    wheels(f,ax,b,r,trim)
 
 
 def heavy(f,k,z):

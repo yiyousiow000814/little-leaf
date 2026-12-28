@@ -9,7 +9,7 @@ from bake_town import geo, read, mesh, topo, Archive, jsonfile
 PLACES = dict(zip('热带岛屿 红岩村 旧城区 森林小镇 云端城市 雪山村庄 盐湾 石滩 茶坡 青榄村 海门村 西湾村 长滩村 盐田村 鹭湾村 半山驿 南灯村 风草村 风沙驿 苔径口 椰影岛'.split(),
                   'breeze kiln oldcity canopy cloud snow brine shingle tea olive seagate westbay strand pans heron ridge lantern windgrass sandpost moss coconut'.split()))
 
-PLACES.update({'鹿鸣原':'antler','长桥镇':'viaduct','枫林城':'maple','白鹤城':'crane','樱花小镇':'cherry','灯河港':'fogport'})
+PLACES.update({'千层湾':'sheaves','鹿鸣原':'antler','长桥镇':'viaduct','枫林城':'maple','白鹤城':'crane','樱花小镇':'cherry','灯河港':'fogport'})
 
 def shots():
     views={}
@@ -117,6 +117,7 @@ def homes():
                  changes=getattr(reg_homes,'changes',[]),market=market,
                  ridges=__import__('_reg_maple').ridges if slug=='maple' else {},
                  clocks=__import__('_reg_docklands').clocks if slug in ('fogport','viaduct') else [],
+                 thatch=__import__('_reg_sheaves').roof_stats if slug=='sheaves' else {},
                  turf=__import__('_reg_antler').metrics if slug=='antler' else {},
                  arms=__import__('_reg_viaduct').arms if slug=='viaduct' else {},
                  canal_lights=canal_lights() if slug=='fogport' else [],
@@ -151,7 +152,8 @@ def objects():
         if slug=='canopy' and k=='waterwheel':continue
         if slug=='canopy' and k=='stump' and (x,y)==(3450,7670):continue
         f=mesh.Frame(x,y,surface(x,y),p.get('angle',0),'Props')
-        if slug=='antler' and __import__('_reg_antler').fixture(p,f,topo):pass
+        if slug=='sheaves' and __import__('_reg_sheaves').fixture(p,f,topo):pass
+        elif slug=='antler' and __import__('_reg_antler').fixture(p,f,topo):pass
         elif slug=='viaduct' and __import__('_reg_viaduct').fixture(k,f):pass
         elif slug in ('fogport','viaduct') and k=='cwayb':
             f.b(0,0,.596,1.02,.12,1.21,'63797d')
@@ -164,9 +166,11 @@ def objects():
         import _reg_viaduct
         _reg_viaduct.siding(topo)
     if slug=='antler':__import__('_reg_antler').meadows(topo)
+    if slug=='sheaves':__import__('_reg_sheaves').extras(topo)
     data=reg_wear.build(D,topo)
     a.drain()
     a.close(dict(counts=counts,missing=missing,repairs=data,rotors=reg_props.rotors,
+                 bay_props=__import__('_reg_sheaves').shore_details if slug=='sheaves' else [],
                  low_lights=__import__('_reg_antler').low_lights if slug=='antler' else []))
     print('unhandled',missing)
 
@@ -186,6 +190,7 @@ def bake(steps):
     if D.name in street_grade.SLOPES:
         import reg_homes
         street_grade.fit(topo,D.name,reg_homes,thresholds)
+    if slug=='sheaves':__import__('_reg_sheaves').prepare(topo)
     out.mkdir(exist_ok=True)
     if not steps or 'earth' in steps:
         jsonfile(out/'thresholds.json',thresholds)

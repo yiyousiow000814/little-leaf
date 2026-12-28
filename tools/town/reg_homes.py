@@ -18,6 +18,7 @@ chimneys=[]
 platforms={}
 fog_nets=[]
 PALETTES={
+ '千层湾':('3f7fae','d1583f','e8ab3e','3f9a8c','e9e2d0'),
  '枫林城':('6b4636','724a36','654236'),
  '白鹤城':('39405a',),
  '旧城区':('4f6352','7c4238','566a7a'),
@@ -53,7 +54,7 @@ def configure(D,topo,houses,objects):
     if district=='云端城市':
         things=json.loads((d/'街上的造型.json').read_text('utf-8-sig'))['东西']
         fog_nets.extend(t for t in things if t.get('名字')=='雾网')
-    if topo is not None and district in ('鹿鸣原','长桥镇','旧城区','森林小镇','雪山村庄','青榄村','海门村','鹭湾村','风草村','白鹤城','樱花小镇','灯河港'):
+    if topo is not None and district in ('千层湾','鹿鸣原','长桥镇','旧城区','森林小镇','雪山村庄','青榄村','海门村','鹭湾村','风草村','白鹤城','樱花小镇','灯河港'):
         import reg_track
         for p,g in houses:
             if p['kind']=='canopy':
@@ -79,6 +80,7 @@ def configure(D,topo,houses,objects):
 
 
 def is_shop(p):
+    if district=='千层湾':return p['id'] in (7989,16624)
     if district=='鹿鸣原':
         return p['id'] in (4540,4541,4542,2362,12865,12883) or p.get('street')=='饼屋弄' and p['id']%3==1
     if district=='长桥镇':
@@ -114,6 +116,7 @@ def frontage(p,g,levels):
         palette=PALETTES.get(district,('587574','835338','bc7832'))
         w=1.38 if is_shop(p) else 2.32 if p['kind'] in ('hospital','station','school','chapel') else 3.04 if p['kind']=='ware' else 1.093
         if district in ('枫林城','白鹤城','樱花小镇','灯河港','长桥镇'):w=p.get('design',{}).get('门宽',w)
+        if district=='千层湾':w=p.get('design',{}).get('门宽',w)
         if district=='鹿鸣原' and p['kind']=='machiya':w=p.get('design',{}).get('门宽',1.71)
         update_front(i,p,g,w,palette[(k*37+k//7)%len(palette)],False)
         if district not in PALETTES:
@@ -165,6 +168,7 @@ def build(p,g,levels,z):
                         survey_height=total,height=round(total+2.7,3))
         levels={k:[base,2,h+2.7,total+2.7,base+total+2.7]}
     info=frontage(p,g,levels)
+    if district=='千层湾':return __import__('_reg_sheaves').build(p,g,levels,z,info)
     if district=='鹿鸣原':return __import__('_reg_antler').build(p,g,levels,z,info)
     if district=='长桥镇':
         import _reg_viaduct

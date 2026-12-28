@@ -146,6 +146,13 @@ func surface(key):
 		edge.set_shader_parameter("grain",grain)
 		mats[key]=edge
 		return edge
+	if key=="RiceMirror":
+		var rice=ShaderMaterial.new()
+		rice.shader=preload("res://town/paddy.gdshader")
+		rice.set_shader_parameter("grain",grain)
+		sky.receivers.append(rice)
+		mats[key]=rice
+		return rice
 	if key=="Tide" or (key=="Water" and (district=="coast" or regional)):
 		var sea=ShaderMaterial.new()
 		sea.shader=preload("res://town/tide.gdshader")
@@ -162,12 +169,13 @@ func surface(key):
 		var painted=ShaderMaterial.new()
 		painted.shader=preload("res://town/painted.gdshader")
 		painted.set_shader_parameter("grain",grain)
-		var finish={"GrassSeed":16,"LivingRoof":13,"Sedge":14,"RicePaper":15,"StationPane":12,"Linen":11,"BeaconBrick":8,"BeaconGlass":9,"Copper":10,"RiverSilk":5,"RiverSilkDrop":6,"Stone":1,"Timber":2,"Windows":3,"signallight":3,"PorchLight":4,"lampglass":4,"LampWeakA":4,"LampWeakB":4}.get(key,0)
+		var finish={"Thatch":17,"GrassSeed":16,"LivingRoof":13,"Sedge":14,"RicePaper":15,"StationPane":12,"Linen":11,"BeaconBrick":8,"BeaconGlass":9,"Copper":10,"RiverSilk":5,"RiverSilkDrop":6,"Stone":1,"Timber":2,"Windows":3,"signallight":3,"PorchLight":4,"lampglass":4,"LampWeakA":4,"LampWeakB":4}.get(key,0)
 		painted.set_shader_parameter("finish",finish)
 		if key=="Roofs" and district not in ["brine","cloud","kiln","sandpost","snow","breeze","heron","moss","windgrass","coconut","pans"]:painted.set_shader_parameter("finish",7)
 		if key in ["Walls","Stone","Timber","Linen","BeaconBrick","BeaconGlass"]:
 			painted.set_shader_parameter("street_detail",true)
 		if district=="viaduct" and finish==3:painted.set_shader_parameter("rail_town",true)
+		if district=="sheaves" and finish==15:painted.set_shader_parameter("quay",true)
 		if finish==15:sky.register_glass(painted,1.04)
 		if finish==12:sky.register_glass(painted,.87)
 		if finish==9:sky.register_glass(painted,1.22)
@@ -257,8 +265,8 @@ func unpack_stream(key,meta):
 			if id:
 				owner=homes[str(0 if id==-1 else id)]
 				v=owner.transform.affine_inverse()*v
-			if part=="GrassSeed":
-				meadow.sow(self,v,c,surface(part))
+			if part in ["GrassSeed","RiceSeed"]:
+				meadow.sow(self,v,c,surface("GrassSeed"))
 				continue
 			if part=="MinuteHand" or part=="HourHand":
 				clock_faces(owner,part,v,n,c,meta.clocks)
@@ -304,7 +312,8 @@ func unpack_stream(key,meta):
 				waterwheel.position=hub
 				continue
 			var o=attach(owner,part,v,n,c if c.size() else null,idx if idx.size() else null)
-			if part in ["ArcadeGlass","CloudBank","SaltMirror","Rink","SandRoad","OldPavers","Asphalt","Sidewalk","Path","Paving","Marking","Herringbone","Drain","Tide","ShellStone","Pebble","PebbleWide","TideStone","Shipboard"]:
+			if district=="sheaves" and (id or part=="Paint"):o.layers=1|16384
+			if part in ["RiceMirror","ArcadeGlass","CloudBank","SaltMirror","Rink","SandRoad","OldPavers","Asphalt","Sidewalk","Path","Paving","Marking","Herringbone","Drain","Tide","ShellStone","Pebble","PebbleWide","TideStone","Shipboard"]:
 				o.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		assert(fp.get_position()==fp.get_length())
 
@@ -474,6 +483,7 @@ func _ready():
 				pools.append(lamp)
 		unpack_stream(key,metadata)
 		print(key," ",metadata.faces)
+	if district=="sheaves" and mats.has("Tide"):make_reflection()
 	frame("Boulevard" if info.shots.has("Boulevard") else info.shots.keys()[0])
 	preview=args.has("--photos") or args.has("--tour")
 	if preview:
@@ -505,8 +515,40 @@ func frame(key):
 	cam.near=lerpf(.14,2.,smoothstep(58.,176.,clearance()))
 	nearby()
 
+var reflected_eye: Camera3D
+
+func reflect_quay():
+	if not reflected_eye or not cam:return
+	var vp=reflected_eye.get_viewport()
+	var span=get_viewport().get_visible_rect().size
+	vp.size=Vector2i(736,maxi(1,roundi(736*span.y/maxf(1.,span.x))))
+	var strength=(1.-smoothstep(95.,148.,cam.position.y))*smoothstep(14645.,14735.,cam.position.z)
+	var active=strength>0. and cam.projection==Camera3D.PROJECTION_PERSPECTIVE
+	vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
+	mats.Tide.set_shader_parameter("bay",strength if active else 0.)
+	if not active:return
+	reflected_eye.fov=cam.fov
+	var flip=Vector3(1,-1,1)
+	reflected_eye.global_position=cam.global_position*flip
+	reflected_eye.global_basis=Basis(cam.global_basis.x*flip,-cam.global_basis.y*flip,cam.global_basis.z*flip)
+
+func make_reflection():
+	# Only boat frames, boats and homes. Water never samples its own viewport.
+	var vp=SubViewport.new()
+	vp.world_3d=get_viewport().world_3d
+	vp.transparent_bg=true
+	vp.positional_shadow_atlas_size=0
+	add_child(vp)
+	reflected_eye=Camera3D.new()
+	reflected_eye.cull_mask=16384
+	reflected_eye.far=502.
+	vp.add_child(reflected_eye)
+	reflected_eye.current=true
+	mats.Tide.set_shader_parameter("huts",vp.get_texture())
+
 func _process(dt):
 	super._process(dt)
+	if reflected_eye:reflect_quay()
 	var altitude=clearance()
 	cam.near=lerpf(.14,2.,smoothstep(58.,176.,altitude))
 	if not semaphores.is_empty() and sky.hour!=last_arm_hour:
@@ -532,7 +574,7 @@ func _process(dt):
 		sky.env.ambient_light_energy=lerpf(.265,.434,sky.day)
 		sky.env.ssao_intensity=1.34
 		var mist=lerpf(.00094,.00032,smoothstep(13.,52.,altitude))
-		if district=="antler":mist+=.0015*(1.-smoothstep(.3,2.1,abs(sky.hour-6.6)))
+		if district in ["antler","sheaves"]:mist+=.0015*(1.-smoothstep(.3,2.1,abs(sky.hour-6.6)))
 		if district=="fogport":mist+=.00186*(1.-smoothstep(16.,34.,altitude))*(1.-smoothstep(.36,.64,sky.day))
 		sky.env.fog_density=lerpf(mist,.000051,smoothstep(58.,150.,altitude))
 		sky.env.tonemap_exposure=lerpf(1.04,.66,sky.day)

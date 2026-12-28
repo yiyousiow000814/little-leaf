@@ -196,7 +196,7 @@ def prepare(D, topo):
 
 
 # Closely related settlements share materials, not their ground palettes.
-BASE = {'热带岛屿':'9abb73','红岩村':'c5845c','旧城区':'a9b677','森林小镇':'86a563',
+BASE = {'千层湾':'9db96c','热带岛屿':'9abb73','红岩村':'c5845c','旧城区':'a9b677','森林小镇':'86a563',
         '云端城市':'98af82','雪山村庄':'f1f2ed','盐湾':'d7b991','石滩':'a8b282',
         '茶坡':'95b568','青榄村':'b5bb76','海门村':'a8b277','西湾村':'93aa6e',
         '长滩村':'adc17f','盐田村':'c6c081','鹭湾村':'99b67c','半山驿':'9fad71',
@@ -250,7 +250,9 @@ def _ground_image(name,t):
     draw = ImageDraw.Draw(image)
     for p,g in t.plots:
         k=p['kind']
+        if name=='千层湾' and k.startswith('paddy'):continue
         col=PLOTS.get(k,'c8b393' if k.startswith('dv') else None)
+        if name=='千层湾' and k=='farm':col='a6b370'
         if not col:
             continue
         for poly in sh.get_parts(g):
@@ -370,7 +372,7 @@ def _island_edge(t,texture,atlas):
 def _horizon(name,t,texture):
     """Join each metre on the perimeter. Progressively coarser strips take the
     terrain beyond the viewing distance, keeping the survey area unchanged."""
-    if name in ('长桥镇','鹿鸣原'):
+    if name in ('长桥镇','鹿鸣原','千层湾'):
         return _island_edge(t,texture,_atlas())
     import streets
     from scipy.spatial import Delaunay

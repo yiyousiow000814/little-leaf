@@ -182,7 +182,7 @@ def fit(D,topo):
             uv=f.at(np.linspace(-w*.5,w*.5,7),np.linspace(0.,.8,5)[:,None])
             landings.append((f,w,r['corrected'],np.array(uv[:2]).reshape(2,-1).T))
     _terraces(t,homes,changes,entries)
-    if D.name in ('西湾村','风沙驿'):
+    if D.name in ('西湾村','风沙驿','千层湾'):
         # A private bay may end less than one metre from the porch. In
         # that case finish both at one grade before trimming the landing.
         by_id={p['id']:(p,g) for p,g in homes}
@@ -242,8 +242,8 @@ def _hillsides(t,homes,levels,changes,entries):
     if not seeds:return
     x0,y0=t.bounds[:2]
     grade=np.full_like(t._bed,-10000.)
-    slopes=.205 if t._dir.parent.name in ('西湾村','风沙驿') else .32
-    if t._dir.parent.name in ('西湾村','风沙驿'):
+    slopes=.205 if t._dir.parent.name in ('西湾村','风沙驿','千层湾') else .32
+    if t._dir.parent.name in ('西湾村','风沙驿','千层湾'):
         paving=[g for p,g in t.paves if p['material']=='人行道石板']
         walks=sh.STRtree(paving)
         for p,g in homes:
@@ -367,7 +367,7 @@ def _terraces(t,homes,changes,entries):
         if not (x<=u<t.bounds[2] and y<=v<t.bounds[3]):continue
         sl=np.s_[max(0,int(v)-y-2):int(v)-y+4,max(0,int(u)-x-2):int(u)-x+4]
         t._bed[sl]=np.minimum(t._bed[sl],old[sl])
-    if t._dir.parent.name in ('西湾村','风沙驿'):
+    if t._dir.parent.name in ('西湾村','风沙驿','千层湾'):
         # A vehicle straddling the feathered boundary needs a single contact
         # plane. Set the whole four-wheel patch, then feather *outside* it.
         for p,g in t._rows('小物件'):

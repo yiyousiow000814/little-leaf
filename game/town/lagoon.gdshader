@@ -9,6 +9,8 @@ uniform float rain;
 uniform vec3 sun_dir;
 uniform int count;
 uniform bool inland;
+uniform sampler2D huts : filter_linear, repeat_disable;
+uniform float bay=0.;
 uniform vec3 lamps[16];
 uniform vec3 hues[16];
 uniform bool beacon_trails = false;
@@ -72,4 +74,14 @@ void fragment(){
  ALPHA=mix(.35,1.,smoothstep(.02,4.1,depth)+.0);
  ALPHA=mix(ALPHA,1.,clamp(horizon+foam+streak,0.,1.));
  ALBEDO=pow(max(sea,vec3(.003)),vec3(1.98))+reflected;
+ if(bay>0.){
+    vec2 offset=vec2(.007*(rollers-.45),.017*(lilt-.51)+.004*(ridge-.4));
+    vec4 pier=texture(huts,vec2(SCREEN_UV.x,1.-SCREEN_UV.y)+offset);
+    float shore=bay*(1.-smoothstep(100.,324.,ds));
+    vec3 quiet=mix(vec3(.03,.067,.14),vec3(.207,.481,.683),daylight);
+    quiet=mix(quiet,vec3(.53,.285,.322),.7*dusk);
+    ALBEDO=mix(ALBEDO,quiet,.48*shore);
+    ALBEDO=mix(ALBEDO,pier.rgb*.77+quiet*.126,clamp(pier.a*shore*(.719-.27*rain-.09*sparkle),0.,.96));
+    ALPHA=max(ALPHA,shore*.91);
+ }
 }

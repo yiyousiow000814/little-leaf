@@ -5,6 +5,7 @@ uniform int finish;
 uniform float glow;
 uniform bool street_detail=false;
 uniform bool rail_town=false;
+uniform bool quay=false;
 uniform float ember = 0.;
 #include "res://wheat/frontage.gdshaderinc"
 varying float height_above_sill;
@@ -45,6 +46,12 @@ void fragment(){
  float wash=texture(grain,uv/330.).r;
  float brush=texture(grain,uv*vec2(1.,2.9)/63.).r;
  c*=.98+.056*smoothstep(.4,.63,wash)+.025*(brush-.5);
+ if(finish==17){
+    float straw=texture(grain,uv*vec2(.57,.056)).r;
+    float clump=texture(grain,uv*vec2(.094,.039)).r;
+    c*=.83+.23*clump+.107*straw+.18*near*(straw-.5);
+    EMISSION=c*c*.041;
+ }
  if(finish==13 || finish==14){
     float field=texture(grain,pos.xz/38.).r;
     c*=.88+.14*smoothstep(.28,.7,field)+.11*brush;
@@ -60,6 +67,11 @@ void fragment(){
     float warmth=.72+.18*room_seed+.10*cos(pos.y*1.56);
     c*=.96+.07*wash;
     EMISSION=vec3(1.,.615,.268)*warmth*glow;
+    if(quay){
+        float occupied=smoothstep(.11,.64,room_seed);
+        c=mix(vec3(.42,.612,.69),c,.29+occupied*.33);
+        EMISSION=vec3(1.,.505,.185)*warmth*glow*(.17+.67*occupied);
+    }
  }
  if(finish==0){
     c*=.974+.032*smoothstep(.42,.58,texture(grain,uv/19.).r);
