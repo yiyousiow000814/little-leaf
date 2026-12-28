@@ -1,0 +1,372 @@
+diff --git a/game/town/elder.gdshader b/game/town/elder.gdshader
+index 6699c954..364c9d75 100644
+--- a/game/town/elder.gdshader
++++ b/game/town/elder.gdshader
+@@ -31,11 +31,23 @@ void fragment(){
+    ALBEDO=c*mix(vec3(.46,.65,.66),vec3(1.35,1.14,.92),light);
+    EMISSION=c*vec3(.06,.1,.13);
+  }else if(mode==1){
+-   float veins=texture(grain,plane/3560.).r;
+-   c*=.59+.66*veins+.25*smoothstep(.4,.55,scale+.33*d-.2);
+-   float sky=smoothstep(-.6,.42,norm.y);
+-   ALBEDO=c*mix(vec3(.085,.31,.34),vec3(1.21,1.1,.95),sky);
+-   EMISSION=c*mix(vec3(.01,.055,.083),vec3(.027,.16,.13)+.19*light,daylight);
++   // COLOR.a is openness to the sky, continuous around the whole crown.
++   // Three painted tones share it with the leaf noise, so the change from
++   // light to shade wanders through the leaves instead of drawing a line.
++   vec3 side=abs(norm)+.001;
++   side/=side.x+side.y+side.z;
++   float leaf=texture(grain,world.xz/41.).r*side.y+texture(grain,world.xy/41.).r*side.z+texture(grain,world.zy/41.).r*side.x;
++   float spray=texture(grain,world.xz/190.+world.y*vec2(.0031,-.0023)).r;
++   float open=COLOR.a+.5*(spray-.5)+.42*(leaf-.5)+.2*(patch-.5);
++   // At dusk the leaves settle towards the evening light, not neon green.
++   c=mix(c,vec3(dot(c,vec3(.3,.6,.1)))*vec3(1.16,1.,.8),.3*dusk);
++   vec3 shade=c*vec3(.24,.44,.5);
++   vec3 body=c*vec3(.66,.79,.72);
++   vec3 sunlit=c*vec3(1.2,1.1,.84);
++   vec3 tone=mix(shade,body,smoothstep(.27,.5,open));
++   tone=mix(tone,sunlit,smoothstep(.6,.84,open));
++   ALBEDO=tone;
++   EMISSION=tone*mix(vec3(.03,.1,.14),vec3(.1,.17,.12),daylight);
+  }else if(mode==2){
+    ALBEDO=c;
+    EMISSION=c*mix(2.2,.14,daylight);
+diff --git a/tools/town/elder_tree.py b/tools/town/elder_tree.py
+index 8dd07ef7..2d5776e6 100644
+--- a/tools/town/elder_tree.py
++++ b/tools/town/elder_tree.py
+@@ -268,73 +268,266 @@ def _roots(data,cx,cy,floor,rng):
+                           scale*rng.uniform(.44,1.),rng.choice(['8fc25c','6aa658']),.83,.34,6)
+ 
+ 
++def _ball(level):
++    # Subdivided icosahedron, shared by all clumps of one size.
++    g=(1+5**.5)/2
++    v=[(-1,g,0),(1,g,0),(-1,-g,0),(1,-g,0),(0,-1,g),(0,1,g),
++       (0,-1,-g),(0,1,-g),(g,0,-1),(g,0,1),(-g,0,-1),(-g,0,1)]
++    f=[(0,11,5),(0,5,1),(0,1,7),(0,7,10),(0,10,11),(1,5,9),(5,11,4),(11,10,2),
++       (10,7,6),(7,1,8),(3,9,4),(3,4,2),(3,2,6),(3,6,8),(3,8,9),(4,9,5),
++       (2,4,11),(6,2,10),(8,6,7),(9,8,1)]
++    v=[np.array(p)/np.linalg.norm(p) for p in v]
++    for _ in range(level):
++        seen={}
++        def mid(i,j):
++            k=(min(i,j),max(i,j))
++            if k not in seen:
++                q=v[i]+v[j]
++                seen[k]=len(v)
++                v.append(q/np.linalg.norm(q))
++            return seen[k]
++        f=[t for a,b,c in f for x,y,z in [(mid(a,b),mid(b,c),mid(c,a))]
++           for t in ((a,x,z),(b,y,x),(c,z,y),(x,y,z))]
++    return np.array(v),np.array(f)
++
++
++def _smooth(points,faces):
++    n=np.cross(points[faces[:,1]]-points[faces[:,0]],points[faces[:,2]]-points[faces[:,0]])
++    out=np.zeros_like(points)
++    for k in range(3):np.add.at(out,faces[:,k],n)
++    return out/np.maximum(np.linalg.norm(out,axis=1),1e-9)[:,None]
++
++
++def _spread_out(points,sizes,limit):
++    # Dart throwing in the given order. A clump keeps `limit` of its own
++    # radius free, so sizes mix without forming a lattice.
++    keep=[]
++    cells={}
++    for i,((x,y),r) in enumerate(zip(points.tolist(),sizes.tolist())):
++        a,b=int(x//110),int(y//110)
++        near=(j for u in (a-1,a,a+1) for v in (b-1,b,b+1) for j in cells.get((u,v),()))
++        if any((x-points[j,0])**2+(y-points[j,1])**2<(limit*.5*(r+sizes[j]))**2 for j in near):continue
++        keep.append(i)
++        cells.setdefault((a,b),[]).append(i)
++    return np.array(keep)
++
++
++def _spray(p,n,faces,depth,r,col,gen):
++    # Leaf sprays lie over a mass like shingles, tips out and a little down.
++    # They share its normal, so they read as dabs of leaf, not as cards, and
++    # they give the outline its ragged edge.
++    a,b,c=np.moveaxis(p[faces],1,0)
++    area=np.linalg.norm(np.cross(b-a,c-a),axis=1)*.5
++    area*=(depth[faces].mean(1)>-.03)
++    if area.sum()<1:
++        return np.zeros((0,3)),np.zeros((0,3)),np.zeros((0,3),int),np.zeros((0,3)),np.zeros(0)
++    count=int(np.ceil(area.sum()/SPRAY))
++    k=gen.choice(len(faces),count,p=area/area.sum())
++    w=gen.dirichlet((1,1,1),count)
++    def mix(v):return (v[faces[k]]*(w[:,:,None] if v.ndim>1 else w)).sum(1)
++    at,out,deep=mix(p),mix(n),mix(depth)
++    out/=np.maximum(np.linalg.norm(out,axis=1),1e-9)[:,None]
++    along=gen.normal(size=(count,3))+[0,0,-.55]
++    along-=out*(along*out).sum(1)[:,None]
++    along/=np.maximum(np.linalg.norm(along,axis=1),1e-9)[:,None]
++    along+=out*gen.uniform(.12,.62,(count,1))
++    side=np.cross(out,along)
++    size=(9.6+.185*r)*gen.uniform(.65,1.35,(count,1))
++    at=at+out*.8
++    wide=size*gen.uniform(.27,.4,(count,1))
++    v=np.stack([at-along*size*.42,at+side*wide,at+along*size*.7,at-side*wide],axis=1)
++    lean=out+gen.normal(0,.2,(count,3))
++    lean/=np.linalg.norm(lean,axis=1)[:,None]
++    shade=np.asarray(col)*gen.uniform(.86,1.1,(count,1))
++    i=np.arange(count)[:,None]*4
++    f=np.concatenate([i+[0,2,1],i+[0,3,2]])
++    return v.reshape(-1,3),np.repeat(lean,4,axis=0),f,np.repeat(shade,4,axis=0),np.repeat(deep+gen.normal(0,.05,count),4)
++
++
++# One spray for this many square metres of visible leaf.
++SPRAY=150.
++
++# Vertex alpha of the crown carries openness to the sky: 0 deep below, 1 on
++# the sunlit shoulders. It has no jump anywhere, least of all at the rim.
++canopy=[]
++
+ def _crown(data,cx,cy,floor,rng):
+-    # One continuous volume instead of a column of leaf balls per tree.
+-    # Pin both skins at the surveyed edge and three circular skylights.
++    # Many rounded boughs of leaf, each with its own light top and shaded
++    # underside. They roll over the rim, so no single line divides a light
++    # upper skin from a dark lower one.
+     from scipy.spatial import Delaunay
++    canopy.clear()
+     polygon=sh.Polygon(data['树冠的边'])
+     for p in data['树冠的空隙']:
+         polygon=polygon.difference(sh.Point(p['x'],p['y']).buffer(p['半径']))
+     sh.prepare(polygon)
+-    boundary=sh.get_coordinates(sh.segmentize(polygon.boundary,11.))
+-    x,y=np.mgrid[-1500:1580:15.,-1410:1410:15.]
+     gen=np.random.default_rng(2750)
++    boundary=sh.get_coordinates(sh.segmentize(polygon.boundary,11.))
++    rim=cKDTree(boundary)
++
++    def envelope(x,y):
++        gap=rim.query(np.column_stack([x,y]))[0]
++        d2=((x-cx)**2+(y-cy)**2)/1520.**2
++        edge=np.sqrt(np.clip(gap/195.,0.,1.))
++        h=np.sin(x/134+y/87)*16+np.sin(x/71-y/83)*15+np.sin(x/46+.9)*9
++        mid=floor+385.-d2*153.+h*.59
++        spread=178.-d2*113.+h*.25
++        return gap,mid,mid+spread*edge,mid-(spread*.48+2)*edge
++
++    def scatter(n,low,high,limit,inset):
++        # `inset`: smallest distance to the surveyed edge, in own radii.
++        x0,y0,x1,y1=polygon.bounds
++        xy=gen.uniform((x0,y0),(x1,y1),(n,2))
++        r=low+(high-low)*gen.random(n)**1.6
++        ok=sh.contains_xy(polygon,*xy.T)
++        ok&=rim.query(xy)[0]>r*inset
++        xy,r=xy[ok],r[ok]
++        order=np.argsort(-r+gen.uniform(0,.5*(high-low),len(r)))
++        xy,r=xy[order],r[order]
++        k=_spread_out(xy,r,limit)
++        return xy[k],r[k]
++
++    centres,radii,flat,levels=[],[],[],[]
++    def add(xy,r,z,squash,level):
++        centres.append(np.column_stack([xy,z]))
++        radii.append(r)
++        flat.append(squash)
++        levels.append(np.full(len(r),level))
++    # The broad masses, then lesser boughs between and upon them.
++    xy,r=scatter(26000,64.,118.,.86,.86)
++    gap,mid,up,low=envelope(*xy.T)
++    add(xy,r,up-r*gen.uniform(.36,.74,len(r)),gen.uniform(.62,.84,len(r)),2)
++    xy,r=scatter(40000,27.,56.,1.12,.92)
++    gap,mid,up,low=envelope(*xy.T)
++    add(xy,r,up+r*gen.uniform(-.34,.34,len(r)),gen.uniform(.66,.9,len(r)),2)
++    # Boughs hang over the rim at uneven heights, from shoulder to fringe.
++    ring=sh.get_coordinates(sh.segmentize(polygon.boundary,3.))
++    for low_r,high_r,rise in ((34.,72.,.45),(26.,60.,-.1),(20.,46.,-.62)):
++        xy=ring[gen.permutation(len(ring))]+gen.normal(0,5.,(len(ring),2))
++        r=low_r+(high_r-low_r)*gen.random(len(xy))**1.4
++        pull=rim.query(xy)[0]
++        k=_spread_out(xy,r,1.02 if rise>0 else 1.2)
++        xy,r=xy[k],r[k]
++        # Step inward along the nearest interior direction, so that the
++        # leaves end at the surveyed line.
++        best=xy.copy()
++        far=np.full(len(xy),-1.)
++        for a in np.linspace(0,tau,24,endpoint=False):
++            q=xy+.84*r[:,None]*np.array([cos(a),sin(a)])
++            g=np.where(sh.contains_xy(polygon,*q.T),rim.query(q)[0],-1.)
++            best[g>far]=q[g>far]
++            far=np.maximum(far,g)
++        ok=far>.55*r
++        xy,r=best[ok],r[ok]
++        gap,mid,up,low=envelope(*xy.T)
++        height=mid+rise*r*1.15+gen.normal(0,13.,len(r))
++        add(xy,r,height,gen.uniform(.6,.9,len(r)),2)
++    # Uneven hanging masses break the ceiling when seen from the village.
++    xy,r=scatter(9000,34.,82.,1.5,1.05)
++    gap,mid,up,low=envelope(*xy.T)
++    add(xy,r,low+r*gen.uniform(.02,.3,len(r)),gen.uniform(.36,.55,len(r)),2)
++    centre=np.concatenate(centres)
++    radius=np.concatenate(radii)
++    squash=np.concatenate(flat)
++    level=np.concatenate(levels)
++    # Mostly alike. Now and then one mass is a little yellower or cooler.
++    tint=np.array([[127,192,98],[134,196,100],[118,186,102],[147,204,102],[102,176,106]])
++    tint=tint[gen.choice(5,len(radius),p=[.46,.22,.2,.07,.05])]*.55+tint[0]*.45
++    neighbours=cKDTree(centre).query(centre,k=20,workers=-1)[1][:,1:]
++    balls={k:_ball(k) for k in (1,2)}
++    shell=[]
++    spray=[]
++    for i,(c,r,s) in enumerate(zip(centre,radius,squash)):
++        unit,faces=balls[level[i]]
++        phase=gen.uniform(0,tau,9)
++        axis=gen.normal(size=(9,3))
++        axis*=np.array([2.1,2.4,2.8,4.6,5.2,5.9,9.,10.,11.])[:,None]/np.linalg.norm(axis,axis=1)[:,None]
++        weight=np.array([.13,.12,.11,.07,.065,.06,.03,.028,.025])
++        swell=1.+np.sin(unit@axis.T+phase)@weight+gen.normal(0,.03,len(unit))
++        scale=np.array([1.,1.,s])
++        p=c+unit*r*swell[:,None]*scale
++        # Depth inside the surrounding masses gives soft creases, and
++        # whatever is wholly buried is not drawn.
++        j=neighbours[i]
++        delta=(p[:,None,:]-centre[j])/(radius[j,None]*np.column_stack([np.ones(19),np.ones(19),squash[j]]))
++        depth=(np.linalg.norm(delta,axis=2)-1.).min(1)
++        faces=faces[(depth[faces]>-.2).any(1)]
++        if not len(faces):continue
++        n=_smooth(p,balls[level[i]][1])
++        n=n*.8+unit*.2
++        n/=np.linalg.norm(n,axis=1)[:,None]
++        shell.append((p,n,faces,tint[i],depth))
++        spray.append(_spray(p,n,faces,depth,r,tint[i],gen))
++    # Two loose inner skins close the sight lines between the masses.
++    x,y=np.mgrid[-1500:1580:26.,-1410:1410:26.]
+     inner=np.stack([x.ravel()+cx,y.ravel()+cy],axis=1)
+-    inner+=gen.uniform(-5.8,5.8,size=inner.shape)
+-    inner=inner[sh.contains_xy(polygon.buffer(-6),*inner.T)]
+-    xy=np.vstack([inner,boundary])
++    inner+=gen.uniform(-9,9,size=inner.shape)
++    inner=inner[sh.contains_xy(polygon.buffer(-12),*inner.T)]
++    line=sh.get_coordinates(sh.segmentize(polygon.buffer(-9.).boundary,20.))
++    xy=np.vstack([inner,line])
+     tri=Delaunay(xy).simplices
+     tri=tri[sh.contains_xy(polygon,*xy[tri].mean(1).T)]
++    gap,mid,up,low=envelope(*xy.T)
++    bump=cKDTree(inner[gen.choice(len(inner),1500,replace=False)]).query(xy)[0]
++    bump=np.exp(-(bump/38.)**2)
++    e=np.clip(gap/90.,0,1)
++    a,b,c=np.moveaxis(xy[tri],1,0)
++    turn=(b[:,0]-a[:,0])*(c[:,1]-a[:,1])-(b[:,1]-a[:,1])*(c[:,0]-a[:,0])<0
++    tri[turn]=tri[turn][:,::-1]
++    for z,f,col in ((up-52.*e,tri,(96,160,92)),(low-13.*bump*e,tri[:,::-1],(104,168,98))):
++        p=np.column_stack([xy,z])
++        shell.append((p,_smooth(p,f),f,np.array(col,float),np.full(len(p),-.1)))
++    for p,n,f,col,depth in shell+spray:
++        if not len(p):continue
++        # Lean leaves back from the three skylights, so their shafts stay open.
++        for hole in data['树冠的空隙']:
++            off=p[:,:2]-[hole['x'],hole['y']]
++            far=np.maximum(np.hypot(*off.T),.01)
++            keep=hole['半径']*1.12
++            inside=far<keep+30.
++            # Compress the last metres instead of lining leaves on one ring.
++            reach=keep+30.*(far/(keep+30.))**2
++            p[inside,:2]=np.array([hole['x'],hole['y']])+off[inside]*(reach/far)[inside,None]
++        gap,mid,up,low=envelope(*p[:,:2].T)
++        # Position within the whole crown, over its full thickness, and the
++        # facing of the separate mass. Neither one dominates the other.
++        body=np.clip((p[:,2]-low+18.)/np.maximum(up-low+18.,130.),0.,1.)
++        crease=np.clip((depth+.14)/.4,0.,1.)
++        sky=body*.4+(n[:,2]*.5+.5)*.33+crease*.27
++        canopy.append((p,n,f,np.column_stack([np.broadcast_to(np.asarray(col)/255.,(len(p),3)),sky])))
+     x,y=xy.T
+-    r=np.hypot(x-cx,y-cy)
+-    d=r/1520.
+-    gap=cKDTree(boundary).query(xy)[0]
+-    edge=np.sqrt(np.clip(gap/195.,0.,1.))
+-    h=np.sin(x/134+y/87)*16+np.sin(x/71-y/83)*15+np.sin(x/46+.9)*9
+-    # Soft bunches at three scales. Dips in the crown are both darker
+-    # and cooler than the little clusters catching direct sunlight.
+-    def tuft(count, width):
+-        pts=inner[gen.choice(len(inner),count,replace=False)]
+-        dist=cKDTree(pts).query(xy,k=2)[0]/width
+-        return np.exp(-dist[:,0]**2)+.27*np.exp(-dist[:,1]**2)
+-    p=tuft(670,74.)
+-    q=tuft(3200,33.)
+-    v=tuft(7200,17.)
+-    bulge=p*41.+q*19.+v*9.-39.
+-    mid=385.-d*d*153.+h*.59
+-    spread=178.-d*d*113.+h*.25+bulge
+-    upper=floor+mid+spread*edge
+-    lower=floor+mid-(spread*.48+2)*edge
+-    # Prefer hanging fringes to a crisp geometric boundary.
+-    z=gen.normal(0.,2.55,size=len(x))
+-    top=np.column_stack([x,y,upper+z])
+-    under=np.column_stack([x,y,lower-z*edge+z*(1-edge)])
+-    clump=np.clip(.48*p+.33*q+.19*v,0.,1.)
+-    faces=mesh.groups[CROWN]
+-    for surface,ids,base,tint in (
+-            (top,tri,[74,149,94],[81,65,9]),
+-            (under,tri[:,::-1],[61,136,95],[55,53,16])):
+-        colors=(np.array(base)+np.array(tint)*clump[ids].mean(1)[:,None]).astype(int)
+-        faces.extend((a,b,c,col) for (a,b,c),col in zip(surface[ids].tolist(),colors.tolist()))
+-    # Protruding sprays break up the silhouette in long views. They stay
+-    # clear of the three shafts so the light reaches the terrain.
+-    for j in np.where((gap>15)&(gap<125)&(q>.45))[0][::5]:
+-        radius=min(gap[j]*.96,rng.uniform(11.,46.))
+-        angle=rng.random()*tau
+-        col=rng.choice(['79b85f','87bf61','63ad70','74aa61'])
+-        for k in range(3):
+-            a=angle+k*2.13
+-            w=radius*rng.uniform(.42,.71)
+-            u=x[j]+.29*radius*cos(a)
+-            v=y[j]+.29*radius*sin(a)
+-            t=np.arange(7)*(tau/7)+a
+-            heights=np.array([-.85,-.41,.21,.55,.77])[:,None]
+-            rr=w*np.array([.12,.76,1.,.75,.16])[:,None]*(1+.13*np.sin(t*4+a))
+-            zz=upper[j] if k else lower[j]
+-            puff=np.stack([u+rr*np.cos(t),v+rr*np.sin(t),
+-                           zz+w*heights+.12*rr*np.cos(t*3)],axis=2)
+-            _strip(puff,mesh.rgb(col),CROWN)
+-    return np.column_stack([x,y,.69*lower+.31*upper])[gap>45.]
++    gap,mid,up,low=envelope(x,y)
++    return np.column_stack([x,y,.69*low+.31*up])[gap>45.]
++
++
++def canopy_layer(a):
++    """Write the crown with smooth normals, in broad tiles for culling."""
++    from stream import block
++    tiles={}
++    for p,n,f,rgba in canopy:
++        # Clumps stay whole. The two wide skins are cut by triangle.
++        whole=len(p)<1200 or len(p)==2*len(f)
++        key=(p.mean(0)[None,:2] if whole else p[f].mean(1)[:,:2])//520
++        for k in np.unique(key,axis=0):
++            part=f if whole else f[(key==k).all(1)]
++            used,ix=np.unique(part,return_inverse=True)
++            tiles.setdefault(tuple(k),[]).append((p[used],n[used],ix.reshape(-1,3),rgba[used]))
++    for parts in tiles.values():
++        a.start()
++        a.files[-1].append([CROWN,0])
++        shift=np.cumsum([0]+[len(q[0]) for q in parts])
++        p=np.concatenate([q[0] for q in parts])[:,[0,2,1]]
++        n=np.concatenate([q[1] for q in parts])[:,[0,2,1]]
++        f=np.concatenate([q[2]+o for q,o in zip(parts,shift)])
++        # Nothing joins the crown edge to edge, so short decimals are safe
++        # here and keep the archive small.
++        block(a.fp,(np.round(p*16)/16).astype('<f4'))
++        block(a.fp,(np.round(n*32)/32).astype('<f4'))
++        block(a.fp,(np.round(np.concatenate([q[3] for q in parts])*128)/128).astype('<f4'))
++        # The axis swap mirrors the survey frame: outward faces are clockwise.
++        block(a.fp,f.astype('<i4'))
++        a.count+=len(f)
++    canopy.clear()
+ 
+ 
+ def _aerial(roots,rng,anchors):
+diff --git a/tools/town/sylvan.py b/tools/town/sylvan.py
+index 4d6567f9..2f22f40e 100644
+--- a/tools/town/sylvan.py
++++ b/tools/town/sylvan.py
+@@ -123,6 +123,7 @@ def layer(key,out):
+         import elder_tree,elf_pool
+         data['elder']=elder_tree.build()
+         a.drain()
++        elder_tree.canopy_layer(a)
+         elf_pool.build()
+         a.drain()
+     a.drain()
