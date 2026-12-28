@@ -150,40 +150,6 @@ def _castaway(f):
     _hermit(f.sub(.44,-.634,f.grade(.44,-.634),pi-.54))
 
 
-HANDLERS={'boat':lambda f,name:_castaway(f),'bench':_bench}
-# These three entries are explicitly marked approximate and have no marker.
-SHORE={'热带岛屿':(6716,15313,2.87), '旧城区':(11073,10305,pi/2)}
-
-
-def build(D,topo):
-    from reg_port import surface
-    D=Path(D)
-    rows=_survey(D)
-    if not rows:
-        return {}
-    z=surface(D,topo)
-    props={}
-    for obj in json.loads((D/'地图'/'小物件.geojson').read_bytes())['features']:
-        p=obj['properties']
-        key=(p['kind'],*obj['geometry']['coordinates'])
-        if key in rows:
-            props[key]=p
-    result={}
-    for key,row in rows.items():
-        kind,x,y=key
-        if row.get('位置'):
-            x,y,angle=SHORE[D.name]
-            scale=1.
-        else:
-            p=props[key]
-            angle,scale=p['angle'],p['scale']
-        h=z(x,y)
-        f=Model(Frame(x,y,h,angle,'Props'),scale,z)
-        HANDLERS[kind](f,D.name)
-        result[row['东西']]=[x,y,float(h),angle,scale]
-    return result
-
-
 def _inlaid_stone(f):
     for s in SIDES:
         x=s*.702
@@ -349,15 +315,10 @@ def _vessel(f,name):
         _keel(f)
     elif name=='长滩村':
         _mooring(f)
-    elif name=='石滩':
-        _puncture(f)
     elif name=='鹭湾村':
         _nest(f)
     else:
         raise KeyError(name)
-
-
-HANDLERS.update(boat=_vessel,well=_well,toro=_toro)
 
 
 def _mushrooms(f):
@@ -543,9 +504,6 @@ def _surf(f):
         f.b(.284,s*.137,.501,.221,.039,.011,'e2bc7e',rot=-.178)
 
 
-HANDLERS.update(hive=_hive,logs=_logs,lantern=_lantern,rack=_rack,board=_board)
-
-
 def _wheel(f,kind):
     c=RUST if kind=='盐湾' else BARK
     r=.369 if kind=='青榄村' else .263
@@ -576,8 +534,8 @@ def _barrow(f,name):
         f.rod((-.951,.317*s,.63),(.687,.092*s,wheel+.273),.042,WOOD)
         f.rod((-.52,.259*s,f.grade(-.52,.259*s)),(-.343,.189*s,.511),.031,c)
         f.q((-.34,.213*s,.487),(.367,.213*s,.336),(.554,.352*s,.683),(-.487,.352*s,.813),c)
-        f.q((-.34,.213*s,.487),(-.34,-.213*s,.487),(-.487,-.352*s,.813),(-.487,.352*s,.813),shade(c,.92))
         f.rod((-.487,.352*s,.813),(.554,.352*s,.683),.016,ZINC)
+    f.q((-.34,.213,.487),(-.34,-.213,.487),(-.487,-.352,.813),(-.487,.352,.813),shade(c,.92))
     f.q((-.34,.213,.487),(.367,.213,.336),(.367,-.213,.336),(-.34,-.213,.487),shade(c,.756))
     f.q((.367,.213,.336),(.554,.352,.683),(.554,-.352,.683),(.367,-.213,.336),shade(c,.931))
     if name=='盐湾':
@@ -733,5 +691,40 @@ def _puncture(f,name):
         f.rod(pt(i,.189),pt(i+1,.189),.012,WHITE,n=4)
 
 
-HANDLERS.update(barrow=_barrow,cart=_cart,pump=_pump,tent=_tent,net=_net,rowboat=_puncture)
-SHORE['石滩']=(2058.12,8485.353,.017)
+HANDLERS=dict(boat=_vessel,bench=_bench,well=_well,toro=_toro,hive=_hive,logs=_logs,
+              lantern=_lantern,rack=_rack,board=_board,barrow=_barrow,cart=_cart,
+              pump=_pump,tent=_tent,net=_net,rowboat=_puncture)
+# These three entries are explicitly marked approximate and have no marker.
+SHORE={'热带岛屿':(6716,15313,2.87), '旧城区':(11073,10305,pi/2), '石滩':(2058.12,8485.353,.017)}
+
+
+def build(D,topo):
+    from reg_port import surface
+    D=Path(D)
+    rows=_survey(D)
+    if not rows:
+        return {}
+    z=surface(D,topo)
+    props={}
+    for obj in json.loads((D/'地图'/'小物件.geojson').read_bytes())['features']:
+        p=obj['properties']
+        key=(p['kind'],*obj['geometry']['coordinates'])
+        if key in rows:
+            props[key]=p
+    result={}
+    for key,row in rows.items():
+        kind,x,y=key
+        if row.get('位置'):
+            x,y,angle=SHORE[D.name]
+            scale=1.
+        else:
+            p=props[key]
+            angle,scale=p['angle'],p['scale']
+        h=z(x,y)
+        f=Model(Frame(x,y,h,angle,'Props'),scale,z)
+        HANDLERS[kind](f,D.name)
+        result[row['东西']]=[x,y,float(h),angle,scale]
+    if D.name=='旧城区':
+        import reg_walls
+        result['fortifications']=reg_walls.build(D,topo)
+    return result

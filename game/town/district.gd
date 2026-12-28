@@ -38,6 +38,12 @@ func reflections():
 func surface(key):
 	if mats.has(key):return mats[key]
 	var modes={"Asphalt":0,"Paving":1,"Herringbone":2,"Sidewalk":3,"Path":4,"ShellStone":5,"Pebble":6,"PebbleWide":7,"TideStone":8,"Shipboard":9,"SandRoad":10,"OldPavers":11}
+	if key=="Foothills":
+		var edge=ShaderMaterial.new()
+		edge.shader=preload("res://town/reg_edge.gdshader")
+		edge.set_shader_parameter("grain",grain)
+		mats[key]=edge
+		return edge
 	if key=="Tide" or (key=="Water" and (district=="coast" or regional)):
 		var sea=ShaderMaterial.new()
 		sea.shader=preload("res://town/tide.gdshader")
@@ -102,6 +108,7 @@ func land():
 	mat.shader=preload("res://town/ground.gdshader")
 	mat.set_shader_parameter("lots",terrain)
 	mat.set_shader_parameter("sand",district=="oasis")
+	mat.set_shader_parameter("canyon",district=="kiln")
 	elevation=ImageTexture.create_from_image(height)
 	mat.set_shader_parameter("dem",elevation)
 	mat.set_shader_parameter("grain",grain)

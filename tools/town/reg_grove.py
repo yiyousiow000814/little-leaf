@@ -125,15 +125,21 @@ def _shade(f, rng, radius, tone):
         leaf.tri(p,q,(0,0,cap),shade(tone,rng.uniform(.96,1.12)))
     for _ in range(43):
         direction=rng.random()*tau
-        u=rng.uniform(.26,1.14)
-        x,y=cos(direction)*radius*u,sin(direction)*radius*u*.83
-        z=cap*(.71-.74*u+rng.uniform(-.46,.37))
+        u=rng.uniform(.24,.995)
+        # Root each spray on a particular sloping crown facet so there
+        # are no free-floating sprigs around the outer edge of the canopy.
+        sector=direction*16/tau
+        a,b=edge[int(sector)],edge[(int(sector)+1)%16]
+        t=sector%1.
+        x,y,z=(u*(i+(j-i)*t) for i,j in zip(a,b))
+        upper=rng.random()>.38
+        z+=(1.-u)*cap*(.987 if upper else -.389)
         spray=leaf.sub(x,y,z,direction)
         color=shade(tone,rng.uniform(.69,1.21))
         for j in range(5):
             g=spray.sub(0,0,0,(j-2)*.71)
             l=rng.uniform(.24,.54)
-            bend=rng.uniform(-.24,.23)
+            bend=rng.uniform(-.16,.28) if upper else rng.uniform(-.29,.13)
             g.tri((0,0,0),(l*.57,-l*.38,bend+.08),(l,0,bend),color)
             g.tri((0,0,0),(l,0,bend),(l*.56,l*.39,bend+.07),shade(color,1.14))
 
@@ -211,14 +217,20 @@ def _old_olive(f,topo):
     count=32
     def ring(i,layer,inner):
         a=i*tau/count
-        twist=.087*sin(a*3.17+layer*.68)
+        twist=.087*sin(a*3.+layer*.68)
         wobble=.043*cos(3.*a)+.076*sin(7.*a+.72*layer)
         r=(.97,.99,1.,.96,.75,.38)[layer] if inner else (1.74,1.49,1.36,1.31,1.30,1.18)[layer]
-        z=(-.41,.52,1.42,1.99,2.36,2.91)[layer]
+        z=(-.41,.52,1.17,1.99,2.36,2.91)[layer]
+        # An irregular arch rises in the split between the two root flares.
+        j=min(i%count,count-(i%count))
+        if j<=4:
+            twist+=a*.08*sin(layer*2.) if a<pi else (a-tau)*.08*sin(layer*2.)
+            if layer==3:
+                z=2.136-.7*(j/4.)**2+.045*sin((i%count)*1.19)
         return (r+wobble)*cos(a+twist),(r+wobble)*sin(a+twist),z
     for i in range(count):
         d=min(i,count-1-i)
-        low=3 if d<4 else 2 if d==4 else 0
+        low=3 if d<4 else 0
         wood=rng.choice(('76583d','856746','907256','69533d','947250'))
         for j in range(low,5):
             out_a,out_b=ring(i,j,False),ring(i+1,j,False)
@@ -233,7 +245,7 @@ def _old_olive(f,topo):
         f.tri(ring(i+1,5,True),ring(i,5,True),(0,0,2.95),'534433')
     for sign in (-1,1):
         for j in range(3):
-            i=sign*(4 if j==2 else 5)
+            i=(4*sign)%count
             f.q(ring(i,j,False),ring(i,j,True),ring(i,j+1,True),ring(i,j+1,False),'896847',True)
     for i in range(11):
         a=i*tau/11

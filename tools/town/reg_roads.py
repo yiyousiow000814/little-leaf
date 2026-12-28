@@ -1,6 +1,7 @@
 """District street surfaces and measured road markings, in map metres."""
 from collections import Counter
 import json
+from math import atan2, cos, sin, pi
 
 import numpy as np
 import shapely as sh
@@ -82,7 +83,53 @@ def _areas(topo,palette):
     return areas,road,used
 
 
+_GORGE = [(15167.4,6813.5),(15168.4,6809.4),(15169.4,6742.2),(15168.9,6737.1)]
+
+
+def _abutments(topo):
+    # The surveyed trail continues over the void. The timber deck is emitted
+    # by reg_track, so grade only the shoulders where the earth meets it.
+    from reg_track import gorge_height
+    x0,y0,*_ = topo.bounds
+    for end,next_pt in ((_GORGE[0],_GORGE[1]),(_GORGE[-1],_GORGE[-2])):
+        u = np.subtract(next_pt,end)
+        u /= np.linalg.norm(u)
+        h = gorge_height(end[1])
+        i,j = np.floor(end).astype(int)
+        y,x = np.mgrid[j-8:j+9,i-8:i+9]
+        dx,dy = x-end[0],y-end[1]
+        away = -dx*u[0]-dy*u[1]
+        wt = topo._fade(np.hypot(dx,dy),2.45,7.)*topo._fade(-away,.6,2.6)
+        # A short level sill, then a ramp round the turn onto the north bank.
+        grade = -dy*.77-dx*.62 if u[1]>0 else away*.81
+        height = h + np.clip(.15*(grade-.85),0,.89)
+        ij = y-y0,x-x0
+        for field in (topo._road,topo._surface):
+            field[ij] += wt*(height-field[ij])
+        bed = topo._bed[ij]
+        topo._bed[ij] = bed - wt*np.maximum(0.,bed-height+.125)
+
+
+def _gorge_gap(occupied,counts):
+    from reg_track import gorge_height
+    for end,next_pt in ((_GORGE[0],_GORGE[1]),(_GORGE[-1],_GORGE[-2])):
+        dx,dy = np.subtract(next_pt,end)
+        f = Frame(*end,gorge_height(end[1]),atan2(dy,dx),'Kerb')
+        f.b(-.09,0,-.565,1.07,3.14,.92,'955e44',True)
+        for i in range(4):
+            f.b(-.145,(i-1.5)*.769,-.071,.531,.764,.191,('c58c64','d6a479')[i%2],True)
+    axis = sh.LineString(_GORGE)
+    counts['gorge_span_m'] = round(axis.length,2)
+    return occupied.union(axis.buffer(2.4,cap_style='flat'))
+
+
 def prepare(D,topo):
+    if D.name=='红岩村':
+        _abutments(topo)
+    if D.name=='雪山村庄':
+        import reg_gallery,reg_land
+        reg_gallery.prepare(D,topo)
+        reg_land.fit_snow(topo,topo.snow_floors)
     # Include the corners of ground cells crossed by sub-metre returns.
     # Only trim the land underneath paving, never raise a water bed.
     walk = [g for p,g in topo.paves]
@@ -95,16 +142,10 @@ def prepare(D,topo):
     if D.name in ('旧城区','云端城市','雪山村庄'):
         import reg_risers
         reg_risers.prepare(D,topo)
-    if D.name=='雪山村庄':
-        import reg_gallery,reg_land
-        reg_gallery.prepare(D,topo)
-        if hasattr(reg_land,'fit_snow'):
-            reg_land.fit_snow(topo,topo.snow_floors)
 
 
-def _aggregate(patches,topo,counts):
-    # Tumbled pottery in the red street surface, concentrated near the
-    # shoulders. These chips are embedded and never block a wheel or a foot.
+def _aggregate(patches,counts):
+    # Tumbled pottery embedded in the red street surface.
     rng = np.random.default_rng(18721)
     colors = np.array([rgb(c) for c in ('b36e48','d5a37c','98593d','efcb9c','8c7161')])
     total = 0
@@ -147,6 +188,43 @@ def _objects(D):
         if p['kind'] in KINDS:
             rows.append((p['kind'],*row['geometry']['coordinates'],p['angle'],p['scale']))
     return rows
+
+
+def _crossings(D,objects,areas,counts):
+    table = json.loads((D/'地图'/'停车和过马路.json').read_bytes())['斑马线']
+    marks = sh.MultiPoint([(x,y) for k,x,y,*_ in objects if k.startswith('zeb')])
+    bays = sh.MultiPoint([(x,y) for k,x,y,*_ in objects if k in ('kbay','lbay','busbox')])
+    routes = [(f['properties'],sh.geometry.shape(f['geometry'])) for f in st._read(D,'道路')]
+    counts['crossings'] = len(table)
+    counts['registry_only'] = []
+    counts['parking_conflicts'] = []
+    for row in table:
+        x,y,width = row['x'],row['y'],row['宽']
+        q = sh.Point(x,y)
+        if q.distance(marks)<5.:
+            continue
+        if not bays.is_empty and q.distance(bays)<7.75:
+            counts['parking_conflicts'].append([x,y])
+            continue
+        matching = [g for p,g in routes if row['路'] and p.get('name')==row['路']]
+        axis = min(matching or [g for p,g in routes if p['kind'] not in ('path','steps','trail')],key=q.distance)
+        s = axis.project(q)
+        d = np.subtract(axis.interpolate(s+1).coords[0],axis.interpolate(max(0,s-1)).coords[0])
+        a = atan2(d[1],d[0])+pi/2
+        if row.get('安全岛'):
+            objects.append(('refuge',x,y,a-pi/2,1.))
+            for side in (-1,1):
+                u = side*(width/4+.5)
+                objects.append(('zeb5',x+cos(a)*u,y+sin(a)*u,a,(width-2)/10))
+        else:
+            n = round(width)
+            objects.append(('zeb'+str(n),x,y,a,width/n))
+        for side in (-1,1):
+            u = side*(width/2+.85)
+            xy = x+cos(a)*u,y+sin(a)*u
+            if sh.contains_xy(areas['人行道石板'],*xy):
+                objects.append(('tactile',*xy,a-pi/2,1.))
+        counts['registry_only'].append([x,y])
 
 
 def _paint(D,topo,objects,areas,road,crown,sidewalk,counts):
@@ -216,6 +294,7 @@ def build(D,topo):
     counts = Counter(k for k,*_ in objects)
     palette = _palette(D,topo)
     areas,road,occupied = _areas(topo,palette)
+    _crossings(D,objects,areas,counts)
     level = _Levels(topo,road,objects)
     main, clay = [], []
     for name,poly in areas.items():
@@ -239,16 +318,17 @@ def build(D,topo):
     crown = st._Surface(np.concatenate(main),topo.road)
     _paint(D,topo,objects,areas,road,crown,sidewalk,counts)
     if clay:
-        _aggregate(clay,topo,counts)
+        _aggregate(clay,counts)
     if D.name in ('旧城区','云端城市','雪山村庄','茶坡'):
         import reg_risers
         reg_risers.build(D,topo,areas,occupied,sidewalk,counts)
     else:
+        if D.name=='红岩村':
+            occupied = _gorge_gap(occupied,counts)
         st._trails(D,topo,occupied,counts)
     if D.name=='雪山村庄':
         import reg_gallery
         reg_gallery.build(D,topo,road,counts)
     counts['surface_m2'] = {k:round(g.area,2)for k,g in areas.items()}
     counts['named_roads'] = sum('自己的铺地' in k for k in areas)
-    counts['crossings'] = len(json.loads((D/'地图'/'停车和过马路.json').read_bytes())['斑马线'])
     return dict(counts)

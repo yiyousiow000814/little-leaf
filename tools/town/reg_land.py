@@ -273,7 +273,7 @@ def _horizon(name,t,texture):
         colour=tint*fade+_colour(BASE[name])*(1-fade)
         if oceanic:
             colour[centres[:,2]<1.12]=_colour('e9d4aa')
-        streets._geometry('Paint',tri,colour)
+        streets._geometry('Foothills',tri,colour)
 
 
 def _waters(t,archive):

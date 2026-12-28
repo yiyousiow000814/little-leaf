@@ -60,6 +60,12 @@ def check(D,views,note,todo):
     for r in flora.get('merged_wild',[]):changes.append([r[:2],r[2],'合用一棵树','同点重复'])
     for k,v in homes['changes'].items():
         changes.append([anchors.get(str(k),[None,None,None])[:3:2],k,v,'依地区外观要求调整'])
+    if slug=='kiln':
+        changes.append(['15167.4,6813.5 → 15168.9,6737.1','原桥纵断面采到谷底','南193.49 / 中189.68 / 北188.18 米','两端栈道顺接崖肩'])
+    if slug=='oldcity':
+        for x in (11122,11138,11154):changes.append([[x,10509],'系船绳无船点','补拖网船','按码头清单与绳端'])
+        changes.append([[10168.1,10413.8],'修道院梨树无坐标','药草畦西侧','按说明补种'])
+    if slug=='westbay':changes.append([[3402.2,10334.15],'绳端无船点',[3400.9,10336.35],'补小船，避开滑道'])
     if len(changes)==1:changes.append(['全区','地图平面','保留','仅新增三维外景'])
     table('inventory',inventory)
     table('changes',changes)

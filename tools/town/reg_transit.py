@@ -13,10 +13,11 @@ import town_traffic as town
 import oasis_transit as oasis
 import coast_transit as coast
 import reg_track
+import reg_alpine
 from reg_track import deck_z
 from town_traffic import features, panel, slab, IRON, WOOD, STONE, STRAW, GLASS, SIGNS
 
-KINDS = set(town.KINDS) | set("""
+KINDS = set(town.KINDS) | reg_alpine.KINDS | set("""
     gaslamp glowlamp bs_sea bs_trop bs_des bs_snow bs_wood bs_old
     cport_g tilecan snowcan woodcan clothcan coach_b coach_g
     noentry oneway ticketm gates booth fbstair fblift queue railcar groomer
@@ -299,6 +300,7 @@ def build(D,topo):
     routes = reg_track.tracks(D,topo,rng)
     stats['profiles'] = len(routes)
     stats['bridges'] = reg_track.bridges(D,topo)
+    stats['aerial'] = reg_alpine.lines(D,topo,z)
     for p,g in features(D,'房子'):
         if p['kind']=='footbridge':
             reg_track.walkway(p,topo,objects,D)
@@ -344,6 +346,8 @@ def build(D,topo):
             groomer(f,z,s)
         elif k=='queue':
             queue(f)
+        elif k in reg_alpine.KINDS:
+            reg_alpine.gear(f,k,s,z,rng)
         elif k in ('cport_w','cport_v','cport_g','solcan'):
             town.canopy(f,k,z,rng)
         elif k.startswith('sp_'):

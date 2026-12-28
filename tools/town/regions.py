@@ -20,6 +20,9 @@ def shots():
     shot('Survey',a,b,a,b,span*1.2)
     roads=[(p,line) for p,line in geo('道路') if line.geom_type=='LineString' and line.length>15]
     roads.sort(key=lambda pair:pair[1].length*min(pair[0].get('width',4),6),reverse=True)
+    from shapely import box,get_parts
+    crop=box(x+4,y+4,u-4,v-4)
+    roads=[(p,l) for p,r in roads for l in get_parts(r.intersection(crop)) if l.length>28]
     for i,(p,line) in enumerate(roads[:6]):
         shot('Lane'+str(i),*line.interpolate(.49,normalized=True).coords[0],*line.interpolate(line.length*.49+12).coords[0])
     for i,(p,g) in enumerate(geo('地标和店铺')):
@@ -27,7 +30,7 @@ def shots():
         shot('Spot'+str(i),a+13,b+22,a,b,9,1.6)
     j=0
     for p,g in geo('房子'):
-        if not p.get('door') or p.get('place')!=D.name:continue
+        if not p.get('door') or p.get('place') not in (D.name,'欧洲旧城区'):continue
         a,b=p['door']
         dx,dy=a-g.centroid.x,b-g.centroid.y
         r=max(.1,hypot(dx,dy))
@@ -71,14 +74,17 @@ def homes():
         assert any(mesh.groups.values()),k
         anchors[str(k)]=[g.centroid.x,levels[k][0],g.centroid.y,0,0,p['parts'][0]['angle'],p['kind'],p.get('door')]
         a.drain(k)
+    for i,h in reg_homes.platforms.items():
+        if h is not None and str(i) in anchors:anchors[str(i)][1]=h
     market=reg_trades.street(D,topo)
     a.drain()
     a.close(dict(anchors=anchors,count=len(houses),shutters=getattr(reg_homes,'shutters',[]),
-                 changes=getattr(reg_homes,'changes',[]),market=market))
+                 changes=getattr(reg_homes,'changes',[]),market=market,
+                 chimes=reg_homes.chimes,benches=reg_homes.benches,chimneys=reg_homes.chimneys))
 
 def objects():
     import reg_port,reg_yards,reg_roads,reg_transit,reg_grove,reg_trades,reg_wear,reg_props
-    import things,coast_props
+    import things,coast_props,reg_misc
     skip={'roofsun','gdoor','bstep','roofgarden'}
     for group in (reg_port,reg_yards,reg_roads,reg_transit,reg_grove,reg_trades):
         skip.update(group.KINDS)
@@ -93,7 +99,7 @@ def objects():
         if slug=='canopy' and k=='waterwheel':continue
         if slug=='canopy' and k=='stump' and (x,y)==(3450,7670):continue
         f=mesh.Frame(x,y,surface(x,y),p.get('angle',0),'Props')
-        if not (reg_props.fixture(p,f) or coast_props.fixture(p,f) or things.fixture(p,f)):missing[k]+=1
+        if not (reg_props.fixture(p,f) or reg_misc.fixture(p,f) or coast_props.fixture(p,f) or things.fixture(p,f)):missing[k]+=1
         counts[k]+=1
     data=reg_wear.build(D,topo)
     a.drain()

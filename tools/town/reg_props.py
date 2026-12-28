@@ -94,6 +94,29 @@ def fixture(p,f):
         for i in range(6):f.b(0,0,.16*i,.12,2.85,.154,shade(WOOD,.84+i*.042))
         f.rod((0,0,.72),(0,0,1.45),.068,IRON)
         things.ring(f.sub(0,0,1.46),.24,.204,'b44834')
+    elif k=='redrock':
+        for i in range(4):
+            q=f.sub(rng.uniform(-1.4,1.4)*s,rng.uniform(-1.2,1.2)*s)
+            h=s*rng.uniform(.7,1.89)
+            for j in range(4):
+                u=(1-j*.092)*s
+                q.rod((0,0,h*j*.28-.22),(.042,0,h*(j+1)*.28-.19),u,['8b473c','b76346','be714d','ce865a'][j],u*.894,n=7)
+    elif k in ('woodpile','logs2','log','logs_s'):
+        for j in range(4):
+            for i in range(5-j):
+                y=(i+j*.5-2)*.255
+                a=rng.uniform(.72,.96)
+                z=.12+j*.223
+                f.rod((-a,y,z),(a,y,z),.127,shade(WOOD,rng.uniform(.57,.94)))
+                for side in (-1,1):f.rod((side*a,y,z),(side*(a+.01),y,z),.102,'d8ab6f')
+        if k=='logs_s':f.ball(0,0,.92,.98,'e2eff4',.41,.13)
+    elif k=='kilnd':
+        f.rod((0,0,-.18),(0,0,.93),1.65,'ae5639',1.37,n=16)
+        f.rod((0,0,.93),(0,0,1.57),1.37,'c57348',.46,n=16)
+        f.rod((0,0,1.57),(0,0,2.38),.45,'985342',.31,n=12)
+        f.rod((0,0,2.38),(0,0,2.39),.23,'402938',n=12)
+        f.b(0,1.51,.32,.86,.32,.62,'401f21')
+        f.rod((0,1.21,.58),(0,1.63,.58),.43,'401f21',n=14)
     elif k=='menhir':
         f.rod((0,0,-.27),(.2,0,1.99),.926,'928a7a',.39)
         f.rod((.2,0,1.99),(.16,0,2.17),.39,'bab2a0',.14)

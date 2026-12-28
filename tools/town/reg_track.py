@@ -134,6 +134,41 @@ def walkway(p,topo,objects,D):
                 f.b(t,side*(d/2-.042),.518,.079,.079,1.097,STEEL)
 
 
+def gorge_height(y):
+    # The source trail profile samples the ravine bottom. Carry the planks
+    # between the abutments at the two cliff shoulders instead.
+    t = (6813.5-y)/76.4
+    return 193.49-5.31*t-4.8*t*(1-t)
+
+
+def gorge_path(topo):
+    x0,y0,*_ = topo.bounds
+    y,x = np.mgrid[6735:6816,15164:15174]
+    ij = y-y0,x-x0
+    axis = np.interp(y,[6737.1,6742.2,6809.4,6813.5],[15168.9,15169.4,15168.4,15167.4])
+    # The shared road sampler also filled the ground under the trail, making
+    # an 80 m tall artificial wall. Keep only the deck in that layer.
+    dem = topo._expand(topo._image('高度图_16位.png'))
+    canyon = dem[ij]
+    floor = np.minimum(topo._bed[ij],canyon)
+    restore = topo._fade(abs(x-axis),3.73,4.55)*topo._fade(abs(y-6775.3),31.5,34.)
+    for field in (topo._bed,topo._road,topo._surface):
+        field[ij] += (floor-field[ij])*restore
+    weight = topo._fade(abs(x-axis),2.22,3.49)*topo._fade(abs(y-6775.3),37.8,40.1)
+    for field in (topo._road,topo._surface):
+        field[ij] += (gorge_height(y)-field[ij])*weight
+    # The highway crosses the same gorge further west. Keep its measured
+    # grade and remove the replicated road embankment below the concrete span.
+    axis = sh.LineString([(14982.4,6722.7),(15005.6,6670.4),(15011.8,6650.6)])
+    y,x = np.mgrid[6638:6736,14969:15025]
+    ij = y-y0,x-x0
+    samples = sh.points(x,y)
+    offset = sh.distance(axis,samples)
+    along = sh.line_locate_point(axis,samples)
+    weight = topo._fade(offset,9.81,12.24)*(1-topo._fade(np.minimum(along,axis.length-along),.04,3.22))
+    topo._bed[ij] -= np.maximum(topo._bed[ij]-dem[ij],0)*weight
+
+
 def bridges(D,topo):
     if not (D/'地图/桥和隧道.geojson').exists():
         return 0
@@ -147,14 +182,26 @@ def bridges(D,topo):
         r = min(lines,key=lambda pair:pair[0].distance(g.centroid))[1]
         trail = r['种类'] in ('trail','track','path')
         rope = trail and D.name=='红岩村'
+        if rope:
+            g = sh.LineString([(15167.4,6813.5),*g.coords,(15168.9,6737.1)])
         w = r['宽']/2 + r['人行道宽']
         h = .12 if r['人行道宽'] else 0.
         s,x,y,theta = run(g,1.653 if trail else 2.456)
         steps = [Frame(xx,yy,topo.road(xx,yy),a,'traffic') for xx,yy,a in zip(x,y,theta)]
+        if rope:
+            for q in steps:
+                q.h = gorge_height(q.y)
         for i,(u,v) in enumerate(zip(steps,steps[1:])):
             colour = WOOD if trail else 'b5a99a'
             low = -.263 if trail else -.635
             ribbon(deck,u,v,-w,w,-.039,-.039,colour,True)
+            if rope:
+                for j in range(5):
+                    def plank(t,side):
+                        return tuple((1-t)*a+t*b for a,b in zip(u.at(0,w*side,0),v.at(0,w*side,0)))
+                    a,b = j*.2+.005,(j+1)*.2-.005
+                    deck.q(plank(a,-1),plank(a,1),plank(b,1),plank(b,-1),
+                           ('b68051','ad754a','c19363','b07954','9d643f')[(j+i)%5])
             ribbon(deck,u,v,-w,w,low,low,'776c56')
             for j in SIGNS:
                 t = j*w
@@ -170,7 +217,21 @@ def bridges(D,topo):
                 for z in (.587,1.004):
                     deck.rod(u.at(0,t,h+z),v.at(0,t,h+z),.056,colour if trail else IRON,n=5)
             if not rope and i%5==2 and 4<s[i]<s[-1]-4:
-                pier(u,w,topo.ground(u.x,u.y))
+                base = topo.ground(u.x,u.y)
+                if D.name=='红岩村':
+                    if i%10==2:
+                        continue
+                    height = u.h-base
+                    for j in SIGNS:
+                        bottom = min(topo.ground(*u.at(dx,j*w*.63+dy)[:2])
+                                     for dx in (-1.29,1.29) for dy in (-1.112,1.112))
+                        depth = u.h-min(bottom,base)-.037
+                        u.b(0,j*w*.63,-depth/2-.42,2.579,2.221,depth,'978678',True)
+                    for level in np.arange(2.,height,16.):
+                        u.b(0,0,-level,3.051,1.82*w,1.927,'958677')
+                    u.b(0,0,-1.1,3.171,2*w,1.227,'a79a86')
+                else:
+                    pier(u,w,base)
         if rope:
             for u in (steps[0],steps[-1]):
                 for j in SIGNS:
@@ -242,6 +303,8 @@ def cut(D,topo):
     Work in small raster neighbourhoods of the rail heads, keeping surveyed
     roads at their own grade. Leave the hill intact between tunnel portals.
     """
+    if D.name=='红岩村':
+        gorge_path(topo)
     if D.name not in ('旧城区','森林小镇','雪山村庄','半山驿','风沙驿'):
         return
     x0,y0,x1,y1 = topo.bounds

@@ -142,6 +142,42 @@ def _entry(f,x,width,topo,blocked):
     return True
 
 
+def _banks(topo,frontages,blocked,counts):
+    """Banked snow at the ends of plough passes, interrupted at every gate."""
+    street = sh.union_all([g for p,g in topo.paves if p['material']=='炉火街自己的铺地'])
+    walk = sh.union_all([g for p,g in topo.paves if p['material']=='人行道石板'])
+    gaps = [sh.Point(x,y).buffer(2.75) for p,q in topo._rows('小物件')
+            if p['kind'] in ('dropk','dropw','tactile','bs_pole','grate')
+            for x,y in q.coords]
+    free = walk.difference(sh.union_all([blocked,*frontages,*gaps]).buffer(.09))
+    path = street.buffer(.37).boundary.intersection(free)
+    f = Frame(key='Kerb')
+    length = 0.
+    for row in sh.get_parts(path):
+        if row.geom_type!='LineString' or row.length<1.45:
+            continue
+        station = np.linspace(.25,row.length-.25,ceil(row.length/.78)+1)
+        xy = sh.get_coordinates(sh.line_interpolate_point(row,station))
+        v = np.gradient(xy,axis=0)
+        across = v[:,::-1]*[-1,1]/np.maximum(.001,np.linalg.norm(v,axis=1))[:,None]
+        previous = None
+        for i,point in enumerate(xy):
+            off = np.array([-.213,-.126,.044,.151,.21])
+            sample = point + off[:,None]*across[i]
+            if not sh.contains_xy(free,*sample.T).all():
+                previous = None
+                continue
+            high = (.212+.068*np.sin(point[1]*1.23))*min(1.,(i+.2)*.72,(len(xy)-i-.8)*.72)
+            h = topo.road(*sample.T)+.12 + np.array([-.027,.71,1.,.59,-.026])*high
+            current = np.column_stack([sample,h])
+            if previous is not None:
+                for j,c in enumerate(('c1cfdc','f1f5f6','e6eef3','b8cadb')):
+                    f.q(previous[j],previous[j+1],current[j+1],current[j],c)
+                length += station[i]-station[i-1]
+            previous = current
+    counts['ploughed_edge_m'] = round(float(length),2)
+
+
 def build(D,topo,road,counts):
     floor = {k:z for k,z,*_ in json.loads((D/'地图'/'房子高度.json').read_bytes())['房子']}
     floor.update(topo.snow_floors)
@@ -153,6 +189,7 @@ def build(D,topo,road,counts):
             obstacles.append(sh.geometry.shape(f['geometry']).buffer(.65 if k=='bgate' else 1.78))
     blocked = sh.union_all(obstacles)
     sh.prepare(blocked)
+    _banks(topo,[sh.Polygon(xy) for xy,p,z in topo.gallery],blocked,counts)
     counts['gallery_changes'] = topo.gallery_changes
     counts['gallery_cuts'] = []
     for xy,p,original in topo.gallery:
@@ -166,7 +203,12 @@ def build(D,topo,road,counts):
             z0 = z1 = floor[p['id']]
             door = np.dot(np.array(p['door'])-a,v)/L if p.get('door') else -100.
         root = Frame(*a,z0,atan2(v[1],v[0]),'Timber')
-        spans = list(_spans(a,b,width,blocked))
+        spans = list(_spans(a,b,width+.13,blocked))
+        for smaller in (1.72,1.47,1.21):
+            if spans:
+                break
+            width = min(smaller,width)
+            spans = list(_spans(a,b,width+.13,blocked))
         if sum(y-x for x,y in spans)<L-.05:
             counts['gallery_cuts'].append([round(a[0],2),round(a[1],2),round(L,2),
                                            round(float(sum(y-x for x,y in spans)),2)])

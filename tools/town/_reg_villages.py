@@ -1,0 +1,352 @@
+"""Small settlement building kit. Roof pitch, eaves and wall finish are local."""
+from math import atan2,ceil,cos,pi,sin,tan,tau
+from random import Random
+from shapely.geometry import Point,Polygon
+import shapely as sh
+from mesh import Frame,shade
+import architecture as site
+from architecture import layer,along,edges,quad,trim,free,landing,mix
+from _reg_streets import shared_face,window,OAK,IRON
+
+# Ground floor wall height, pitch (degrees), projection, wall material,
+# plaster/stone, tile colour, door paint.
+RECIPES={
+'盐湾':(3.,0,0,'Walls','e9dfc9 e2d5ba efe8d8 dccbab','e9dfc9','5b7f8c 7d8f8a 8a6c4c'),
+'石滩':(2.5,20,.5,'Stone','9a9b96 a5a397','6e6250 776b58','5e7f86 8d4c3a e6dfcc'),
+'茶坡':(2.7,17,1.1,'Walls','e6d9bd dfd0b0','7b4a38 86543f','5b6b4c 6f4f35 4c5c56'),
+'青榄村':(2.8,10,.3,'Stone','d6c6a4 cdbb97 ddd0b3','b98a62 c29872','6c7d5c 8a7a5a 7f9296'),
+'海门村':(2.8,23,.2,'Stone','a2614a ab6a51 97584a','5f666b','3f6a5c 8f3f37 3f5f86'),
+'西湾村':(2.7,32,.2,'Timber','5b544c 675e53 4f5354','8a4a3a 7f5042','a94f3c d3a54a 5f97a0'),
+'长滩村':(2.9,17,.5,'Timber','e3ddcc cfdad6 ead9bd d9dfd0','9aa6a6 a8a199','6f9a9c c98a5c 7f8f6a'),
+'盐田村':(3.,20,.3,'Walls','e8cfb0 ecd9c0 e6d6a8 dcc6b4','f2efe6','54756a 6a5a4a 4f6f86'),
+'鹭湾村':(2.45,29,.8,'Timber','a9aaa2 b5b2a5 9da19c','a08c66 94866a','5f7f7c 7b6a52 8f9a86'),
+'半山驿':(2.7,18,.8,'Stone','a39d90 aba392','7d8384 868a86','6a4a32 4d6152 7d3f32'),
+'南灯村':(2.8,19,.3,'Walls','efebe0 f3efe6 e9dfc6','6f93a5 7f9fae','2f5f7f b04a38 3f7565'),
+'风草村':(2.25,20,.3,'Stone','a89f8a 9d9582','8fa055 a3a75c','3f6f86 a8563f d3a13f'),
+'风沙驿':(2.55,0,0,'Walls','d9bd8c d2b27e e2cba0','d9bd8c','5a4030 3f7f8f 7a5a3a'),
+'苔径口':(.5,60,.22,'Timber','6b5744 75604a 5f5142','76904c 86954f','8a5a35 4f6f60 a3532f'),
+'椰影岛':(2.4,32,1.,'Timber','cfae72 c19d62 d9bf8a','b3955c a58a58','3f8f8a 8a5a35 d0703f')}
+WORK={2011,2028,2172,2181,2309,2186}
+WIDE={2115,2175,2176,2177,2178,2329,2331,2005,2180}
+WHITE='f3eddc'
+
+
+def front(i,p,g,district,update):
+    recipe=RECIPES[district]
+    k=p['id']
+    w=3.26 if k in WIDE else 3.65 if k in WORK else i['width']
+    update(i,p,g,w,Random(k*407).choice(recipe[-1].split()),k in WORK)
+    i['workshop']=k in WORK
+    if k in WORK or district=='苔径口':i['bays']=[]
+    if district in ('长滩村','椰影岛') and p['kind'] in ('hut','house','shop','hospital'):
+        lift=.6 if district=='长滩村' else 1.15
+        i.update(f=i['f'].sub(0,0,lift),base=i['base']+lift)
+
+
+def clear(f,k,x,y,w,d,surfaces):
+    area=Polygon([f.at(x+a*w/2,y+b*d/2)[:2]for a,b in ((1,1),(-1,1),(-1,-1),(1,-1))])
+    if surfaces is not None and len(surfaces.query(area,predicate='intersects')):return False
+    return all(site._owners[j]==k for j in site._footprints.query(area,predicate='intersects'))
+
+
+def cladding(name):
+    def surface(p,edge,f,storey,main,L,height,foot,c,runs,info):
+        b=0 if storey else foot
+        k=p['id']
+        if storey:runs=[(0,L)]
+        for a,t in runs:
+            if t-a<.04:continue
+            if name in ('西湾村','长滩村','鹭湾村','椰影岛') or name=='半山驿' and storey:
+                n=ceil((height-b)/.198)
+                for j in range(n):
+                    h=b+(j+.5)*(height-b)/n
+                    quad(f,(a+t)/2,.009,h,t-a,.019,shade(c,.653))
+                if name=='椰影岛':
+                    n=ceil((t-a)/.195)
+                    for j in range(n):
+                        x=a+(t-a)*(j+.5)/n
+                        quad(f,x,.014,(b+height)/2,.045,height-b,shade(c,1.097))
+            if name=='茶坡':
+                trim(f,(a+t)/2,0,height-.214,t-a,.476,.039,'593a2a')
+                n=ceil((t-a)/.177)
+                for j in range(n):
+                    quad(f,a+(t-a)*(j+.5)/n,.054,height-.214,.104,.462,'946946')
+            if name=='石滩':
+                # Shore stones are domed polygon faces with a lighter shoulder.
+                rows=max(2,round((height-b)/.443))
+                for j in range(rows):
+                    n=max(1,round((t-a)/.68)+(j%2))
+                    for u in range(n):
+                        x=a+(u+.5)*(t-a)/n
+                        h=b+(j+.512)*(height-b)/rows
+                        r=(t-a)/n*.501
+                        scale=.983+.148*sin(3.914*u+2.481*j+k)
+                        pts=[(x+r*cos(y*pi/3),.004,h+(height-b)/rows*.528*sin(y*pi/3))for y in range(6)]
+                        for y in range(6):
+                            f.tri(pts[y-1],pts[y],(x,.057,h),shade(c,scale*(1.025 if y<4 else .946)))
+            if name=='南灯村' and not storey and foot<.944:
+                tone=info['skirt']
+                quad(layer(f,'Paint'),(a+t)/2,.011,.479,t-a,.951,tone)
+        if name=='半山驿' and storey:
+            trim(f,L/2,0,.08,L+.145,.172,.179,OAK)
+        if main and name=='海门村':
+            trim(f,-info['left'],0,2.431,info['width']+.44,.146,.197,'e3d3ad')
+    return surface
+
+
+def deep_window(f,w,h):
+    trim(f,0,-.01,1.626,w+.285,h+.26,.156,'d9c7a6')
+    quad(layer(f,'Windows'),0,.161,1.626,w,h,'566569')
+    for x in (-.19,.19):quad(f,x,.204,1.626,.046,h,OAK)
+    trim(f,0,.14,1.626-h/2-.042,w+.291,.081,.135,'ecdfc2')
+
+
+def leadlight(f,w,h):
+    palette=('3f8fa8','4f9f7a','d9963a','a8434a')
+    trim(f,0,0,1.472,w+.147,h+.149,.069,'755233')
+    for i in range(3):
+        for j in range(3):
+            quad(layer(f,'Windows'),w*(i-1)/3,.073,1.47+(j-1)*h/3,w/3-.025,h/3-.028,palette[(2*i+j)%4])
+
+
+def lintel(f,w,h):
+    window(f,0,1.575,w,h,None,'f0ddbc','海门村',True)
+    trim(f,0,0,1.696+h/2,w+.416,.143,.118,'e3d3ad')
+
+
+def flue(f,x,y,h,tone):
+    q=layer(f,'Stone')
+    q.b(x,y,h-.322,.726,.649,2.059,tone)
+    q.b(x,y,h+.756,.854,.809,.159,shade(tone,1.124))
+    q.b(x,y,h+.849,.448,.394,.027,'52433a')
+
+
+def pitched(p,a,b,h,district,tone,col,info,rng,partial=False):
+    k=p['id']
+    wall,pitch,over,material,*_=RECIPES[district]
+    f=Frame(a['x'],a['y'],b,a['angle'],'Roofs')
+    w,d=a['w'],a['d']
+    angle=info['f'].a-f.a
+    if district in ('西湾村','苔径口'):
+        if abs(cos(angle))<.708:f=f.sub(0,0,0,pi/2);w,d=d,w
+    elif w>d:f=f.sub(0,0,0,pi/2);w,d=d,w
+    if cos(info['f'].a-f.a)<0:f=f.sub(0,0,0,pi)
+    W,D=w/2+over,d/2+over
+    hip=district in ('长滩村','盐田村','椰影岛')
+    reed=district=='鹭湾村'
+    turf=district in ('风草村','苔径口')
+    if turf:f=layer(f,'Shrubs')
+    if reed or district=='椰影岛':f=layer(f,'Straw')
+    if district=='长滩村' or k in (2482,2489):f=layer(f,'Iron')
+    if k in (2482,2489):tone='656767'
+    r=max(.028,D-W) if hip else D-.248*W if reed else D
+    t=.345 if reed or turf else .197 if district=='椰影岛' else .144
+    slope=tan(pi*pitch/180)
+    H=h+w*.5*slope+t
+    eave=h-over*slope+t
+    if district=='苔径口':H=min(8.06,H);eave=.482
+    fascia=WHITE if district=='西湾村' else '5e4b36' if turf else shade(tone,.797)
+    def panel(u,v,a,b):
+        n=max(4,min(18,round(W/.367)))
+        if turf or district=='长滩村':n=1
+        for j in range(n):
+            l,m=mix(u,a,j/n),mix(v,b,j/n)
+            p,q=mix(u,a,(j+1)/n),mix(v,b,(j+1)/n)
+            if k==17222 and j==1:
+                f.q(l,mix(l,m,.44),mix(p,q,.44),p,tone)
+                f.q(mix(l,m,.68),m,q,mix(p,q,.68),tone)
+                continue
+            if district=='盐田村':
+                ll,mm=(*l[:2],p[2]),(*m[:2],q[2])
+                f.q(l,m,mm,ll,shade(tone,.931))
+                f.q(ll,mm,q,p,tone)
+            else:
+                f.q(l,m,q,p,shade(tone,1+.033*cos(j*3.223)))
+        f.q(u,v,(*v[:2],eave-t),(*u[:2],eave-t),fascia)
+        layer(f,'Timber').q(*[(*v[:2],v[2]-t)for v in (u,v,b,a)],shade(fascia,.821))
+    for s in (-1,1):
+        u,v=(s*W,s*D,eave),(s*W,-s*D,eave)
+        a1,b1=(0,s*r,H),(0,-s*r,H)
+        panel(u,v,a1,b1)
+        if hip:
+            panel(u,(-s*W,s*D,eave),a1,a1)
+            f.rod(u,a1,.058,tone,n=4)
+            f.rod(v,b1,.058,tone,n=4)
+        else:
+            end=f.sub(0,s*d/2,0,0 if s>0 else pi,key=material)
+            if reed:
+                mid=H-.346*(H-eave)
+                x=.346*W
+                end.q((-w/2,0,h-.12),(-x,0,mid),(x,0,mid),(w/2,0,h-.12),col)
+                f.tri((-x,s*D,mid),(x,s*D,mid),a1,tone)
+                f.q((-x,s*D,mid),(x,s*D,mid),(x,s*D,mid-.371),(-x,s*D,mid-.371),fascia)
+            else:end.tri((-W,0,eave-t-.056),(0,0,H-.064),(W,0,eave-t-.056),col)
+            for m in (-1,1):
+                start=(m*W,s*D,eave)
+                f.q(start,a1,(*a1[:2],H-t),(*start[:2],eave-t),fascia)
+                if district=='南灯村':
+                    end.rod((m*W,0,eave+.071),(0,0,H+.071),.167,WHITE,n=4)
+            if district=='西湾村' and w>3.7:
+                end.b(0,.413,H-.462,.126,1.234,.135,'74503b')
+                end.rod((0,.976,H-.474),(0,.976,H-.938),.018,'bda66e',n=4)
+                layer(end,'Iron').rod((0,.917,H-.936),(0,1.024,H-.936),.071,IRON,n=8)
+                if H-h>1.602:window(end,0,h+.493,.734,.743,None,WHITE,'西湾村',False)
+        if district=='长滩村':
+            count=ceil(2*D/.283)
+            for j in range(count):
+                f.rod((s*W,D*(2*j/count-1),eave),(0,r*(2*j/count-1),H),.022,shade(tone,1.089),n=4)
+        if turf:
+            for j in range(ceil(2*D/.136)):
+                y=-D+j*.136
+                f.tri((W*s,y,eave),(W*s,y+.093,eave),(s*(W+.089),y+.045,eave+.131+.068*sin(j)),shade(tone,1+.084*sin(j*1.338)))
+    f.rod((0,-r,H),(0,r,H),.084,tone,n=6)
+    if district=='石滩':
+        for i in range(round(2*r/.692)):
+            f.ball(0,-r+.346+i*.692,H+.09,rng.uniform(.146,.238),'99958b',ry=1.307,rz=.694,n=5)
+    if not partial and (district=='海门村' or k in (2477,2489,2011,2172)):
+        flue(f,w*.091,d*.217,H+.213,'aa614b' if district=='海门村' else '8c8070')
+    return H
+
+
+def olive_roof(a,b,h,info,tone,col):
+    f=Frame(a['x'],a['y'],b,a['angle'],'Roofs')
+    w,d=a['w']/2,a['d']/2
+    if abs(cos(f.a-info['f'].a))<.7:f=f.sub(0,0,0,pi/2);w,d=d,w
+    if cos(f.a-info['f'].a)<0:f=f.sub(0,0,0,pi)
+    X,Y=w+.3,d+.3
+    H=h+.176327*2*Y
+    wall=layer(f,'Stone')
+    quad(wall,0,-d,(h+H)/2,2*w,H-h,col)
+    for s in (-1,1):
+        wall.tri((s*w,d,h),(s*w,-d,H),(s*w,-d,h),col)
+    n=ceil(2*Y/.394)
+    for j in range(n):
+        y=Y*(1-2*j/n)
+        v=y-2*Y/n
+        k=h+(H-h)*j/n
+        t=k+(H-h)/n
+        f.q((-X,y,k+.146),(X,y,k+.146),(X,v,t+.129),(-X,v,t+.129),tone)
+        f.q((-X,y,k),(X,y,k),(X,y,k+.146),(-X,y,k+.146),shade(tone,.839))
+    return H+.146
+
+
+def gallery(i,k,surfaces,style,rng):
+    f=i['f']
+    left,right=i['left']+.126,i['right']-.126
+    if right-left<1.546:return
+    depth=2. if style=='长滩村' else 1.8
+    while depth>.572 and not clear(f,k,(left+right)/2,depth/2+.07,right-left,depth,surfaces):
+        depth-=.226
+    if depth<=.572:return
+    width=right-left
+    x=(left+right)/2
+    if style=='青榄村':
+        tone='8d684a'
+        for u in (left,right):
+            f.b(u,depth,1.237,.13,.132,2.474,tone,True)
+            f.b(u,depth/2,2.509,.148,depth+.18,.133,tone)
+        f.b(x,depth,2.536,width+.23,.146,.154,tone)
+        for j in range(ceil(width/.357)+1):
+            u=left+width*j/ceil(width/.357)
+            f.b(u,depth/2,2.597,.085,depth+.281,.078,tone)
+            q=layer(f,'Shrubs')
+            for t in range(5):
+                y=rng.uniform(0,depth)
+                z=rng.uniform(2.519,2.751)
+                q.tri((u-.219,y,z),(u+.161,y-.227,z+.113),(u+.169,y+.283,z+.023),rng.choice(('739346','9dac5a','658549')))
+        if width>5 and depth>1.07 and not i['shop']:
+            q=f.sub(left+.819 if -left>right else right-.819,depth*.56)
+            q.rod((0,0,-.096),(0,0,.731),.084,tone,n=6)
+            q.rod((0,0,.711),(0,0,.793),.577,tone,n=12)
+        return
+    f.b(x,depth/2,-.091,width+.204,depth+.127,.177,'977553',True)
+    for u in (left,right):
+        f.b(u,depth,1.028,.139,.146,3.061,OAK,True)
+        f.b(u,depth/2,.93,.067,depth,.084,OAK)
+        for j in range(4):
+            f.b(u,(j+.5)*depth/4,.449,.048,.044,.896,OAK)
+    for u,v in ((left,-.737),(.737,right)):
+        if v-u<.682:continue
+        f.b((u+v)/2,depth,.927,v-u,.081,.067,OAK)
+        f.b(v,depth,.454,.064,.073,.908,OAK)
+        for j in range(ceil((v-u)/.171)):
+            f.b(u+j*(v-u)/ceil((v-u)/.171),depth,.462,.04,.04,.924,OAK)
+    roof=layer(f,'Iron' if style=='长滩村' else 'Straw')
+    roof.q((left-.203,-.034,2.792),(right+.203,-.034,2.792),(right+.203,depth+.222,2.427),(left-.203,depth+.222,2.427),
+           '99a8a8' if style=='长滩村' else 'b69054')
+    f.b(x,depth,2.41,width+.285,.148,.131,OAK)
+    return depth
+
+
+def salt_roof(p,g,base,h,i,col,surfaces):
+    k=p['id']
+    f=Frame(h=base,key='Walls')
+    f.flat(g,h,col,True)
+    landing_edge=None
+    for e in sorted(edges(g),key=lambda a:-a.length):
+        q=along(e,base)
+        w=e.length
+        if not landing_edge and w>5.337 and not i['reserved'].get(e) and clear(q,k,w/2,.61,5.102,1.06,surfaces):
+            landing_edge=e
+            n=ceil(h/.182)
+            for j in range(n):
+                x=(w-5.076)*.5+(j+.5)*4.117/n
+                t=h*(j+1)/n
+                q.b(x,.567,t*.5-.069,4.117/n+.003,1.014,t+.138,shade(col,.956+.034*sin(j)),True)
+                q.b(x,1.004,t*.5+.216,4.117/n+.003,.164,t+.621,col)
+            q.b(w/2+2.079,.558,h/2-.094,.982,1.037,h+.181,col,True)
+            q.b(w/2-.467,0,h+.22,w-.921,.176,.441,col,True)
+        else:q.b(w/2,0,h+.226,w+.123,.173,.452,col,True)
+    if p['kind']=='adobe':
+        a=p['parts'][0]
+        q=Frame(a['x'],a['y'],base+h,a['angle'],'Timber')
+        X=min(1.547,a['w']*.37)
+        Y=min(1.12,a['d']*.37)
+        for u in (-X,X):
+            for v in (-Y,Y):q.b(u,v,1.077,.094,.092,2.154,OAK)
+            q.b(u,0,2.119,.117,Y*2+.267,.116,OAK)
+        for j in range(12):q.b(0,Y*(j/5.5-1),2.209,X*2+.358,.14,.059,'b88a5c')
+        q.b(0,0,.234,1.382,.636,.083,'b58d66')
+        for u in (-.518,.518):q.b(u,0,.119,.068,.447,.237,OAK)
+    return h+.451
+
+
+def weathered(p,base,h,info):
+    k=p['id']
+    f=info['f']
+    leaf=layer(f,'Shrubs')
+    if k==17222:
+        for j in range(9):
+            q=leaf.sub(-.613,.093,0,j*1.441)
+            q.rod((0,0,0),(0,.147,.917),.017,'735736',n=4)
+            for m in range(5):
+                q.tri((0,.132,m*.136+.189),(.132,.171,m*.145+.243),(.069,.336,m*.149+.364),'6a913c')
+    elif k==17260:
+        for j in range(12):
+            x=.419+(j%4)*.134
+            y=-.124+j//4*.125
+            layer(f,'Iron').rod((x,y,.041),(x+.047,y,.373),.057,'935336',n=6)
+            layer(f,'Iron').rod((x+.047,y,.348),(x+.047,y,.423),.086,'9f613b',n=6)
+    elif k==17145:
+        for m in range(12):
+            x=1.062+.131*cos(m*2.1)
+            layer(f,'Paint').rod((x,.062,m*.047),(x+.062,.106,m*.047+.082),.075,'eee8df',.008,4)
+    elif k==17201:
+        for j in range(11):f.b(.786+.112*sin(j),.263,.053*j,.552,.419,.052,'737981',rot=j*.718)
+        leaf.ball(.826,.296,.633,.067,'877c43',ry=1.713,rz=.667,n=5)
+        leaf.rod((.819,.275,.633),(.716,.065,.63),.036,'877c43',.004,n=5)
+    elif k==17257:
+        for x in (-1.,0,1.):
+            f.rod((x,.028,h-.176),(x*1.247,1.276,-.044),.021,'b8a17e',n=4)
+            for j in range(3):
+                t=.196+j*.117
+                leaf.ball(x*(1+.247*t),.026+1.25*t,(h-.176)*(1-t),.064,'efe7cf',n=4)
+    elif k==17241:
+        a=p['parts'][0]
+        q=Frame(a['x'],a['y'],base,a['angle'],'Timber')
+        for s in (-1,1):
+            for t in (-1,1):q.b(s*1.147,t*.917,1.201,.126,.129,2.83,OAK,True)
+        q.rod((0,0,-.22),(.091,0,1.336),.097,'ac8753',.047,7)
+        for j in range(8):
+            t=q.sub(.091,0,1.323,j*2.399,key='Shrubs')
+            t.q((0,0,0),(.116,.403,.398),(.015,.807,.144),(-.102,.412,.337),'84ac45')

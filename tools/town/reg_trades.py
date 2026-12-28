@@ -15,11 +15,13 @@ KINDS.update('st_'+name for name in ('veg','lamp','cloth','bread','fruit','fish'
 _fixtures=[]
 _layout=[]
 _signs={}
+_clearance=None
+_roads=None
 district=''
 
 
 def configure(D,topo,houses,objects):
-    global district
+    global district,_clearance,_roads
     d=Path(D)
     if d.name!='地图':d=d/'地图'
     district=d.parent.name
@@ -30,6 +32,13 @@ def configure(D,topo,houses,objects):
         _layout.extend(json.loads(source.read_text(encoding='utf-8-sig')).get('东西',[]))
     _fixtures[:]=[(p,g) for p,g in objects if p['kind'] in KINDS]
     levels={k:r for k,*r in json.loads((d/'房子高度.json').read_bytes())['房子']}
+    if district=='云端城市':
+        _clearance=sh.STRtree([g for p,g in houses]+[g.buffer(1.24 if p['kind']=='gdoor' else .437)
+                                 for p,g in objects if p['kind'] in ('gdoor','bench','lamp','pottedtree','bstep','crate','barrel')])
+        _roads=sh.STRtree([sh.geometry.shape(v['geometry']).buffer(0) for v in json.loads((d/'路面.geojson').read_bytes())['features']
+                           if '柏油' in v['properties']['material']])
+    for k,height in getattr(topo,'snow_floors',{}).items():
+        if k in levels:levels[k][0]=height
     tree=sh.STRtree([g for p,g in houses])
     for p,g in _fixtures:
         kind=p['kind']
@@ -68,9 +77,19 @@ def build(p,g,levels,z):
     if p['id'] in (2278,2339):
         hall(p,levels)
         return True
-    if not reg_homes.is_shop(p):return False
+    from _reg_merchants import WORKSHOPS,OUTSIDE,workshop,outdoor
+    k=p['id']
+    if not reg_homes.is_shop(p) and k not in WORKSHOPS:return False
     info=reg_homes.frontage(p,g,levels)
     f=info['f'].sub(0,0,key='Props')
+    if k in WORKSHOPS:
+        workshop(f,k)
+        return True
+    if k in OUTSIDE:outdoor(info,f,k,z)
+    if district=='云端城市':
+        from _reg_merchants import rounded_stand
+        rounded_stand(f,p,g,z,_clearance,_roads)
+        return True
     bays=info['bays']
     for j,(a,b) in enumerate(bays):
         showcase(f.sub((a+b)/2,-.442,.603),b-a-.133,p,j)
@@ -78,6 +97,33 @@ def build(p,g,levels,z):
         from _reg_windows import transom
         transom(f,info['width'],p)
     return True
+
+
+def _cloth_school(f,scale,z):
+    # The awning on the salt flat has no wall, so all four corners need posts.
+    from trades_stock import seat
+    w,k=5.*scale,round(f.x)
+    d=1.222+.132*sin(k*.389)
+    t=f.sub(0,-d/2)
+    coast.shadecloth(t,w,'bf6949',k)
+    for side in (-1,1):
+        x=side*(w/2-.097)
+        for y,h in ((0.,2.789),(d-.047,2.336)):
+            ground=z(*t.at(x,y)[:2])-t.h
+            t.rod((x,y,ground-.128),(x,y,h),.061,'805539',n=7)
+            t.rod((x,y,h-.412),(x-.387*side,y,h),.032,'a57850',n=6)
+            for i in range(3):
+                b=h-.111+i*.033
+                t.rod((x,y,b),(x,y,b+.028),.071,'dbb778',n=8)
+    for j in range(3):
+        x,y=(j-1)*1.359,.088*sin(j*3.733)
+        u=f.sub(x,y,z(*f.at(x,y)[:2])-f.h,.062*sin(j*1.915))
+        seat(u,.867,.358,'ba8653')
+        v=u.sub(.027,-.007,.36,.147-.097*j)
+        v.b(0,0,.009,.328,.201,.017,'537470')
+        for side in (-1,1):
+            v.b(.078*side,0,.021,.149,.189,.011,'f7e6be')
+        v.rod((.207,.065,.014),(.256,-.09,.014),.009,'c85a37',n=6)
 
 
 def street(D,topo):
@@ -99,6 +145,8 @@ def street(D,topo):
             # The architecture pass handles roof vents at each roof datum.
             from _reg_windows import emblem
             emblem(_signs[g.x,g.y][0],kind)
+        elif district=='盐湾' and kind=='awning' and (g.x,g.y) not in _signs:
+            _cloth_school(f,p.get('scale',1.),ground)
         elif kind.startswith('aw'):
             t,w,k=_signs.get((g.x,g.y),(f,4.259,round(g.x)))
             c={'awning_b':'51869b','awning_g':'51846e','awning':'bd6644'}.get(kind,coast.paints[k%7])

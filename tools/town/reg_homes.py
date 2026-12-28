@@ -60,6 +60,7 @@ def is_shop(p):
     if district=='红岩村':return p['id'] in (2013,11763,11766,11779,11793,11813)
     k=p['id']
     if k in OPEN_AIR:return False
+    if k in (2011,2028,2172,2181,2309,2186,2027,12660,11143,12671,11506,11338):return True
     return (p.get('use')in STOCK or p['kind']=='shop' or
         k in {2335,45,46,47,2302,2316,2858,2951,5227,8640,14,2279,4666,4703,4723,4825,8179,8398,
               2,12,2301,2523,2524,2556,4644,8127,8142,12600} or
@@ -81,6 +82,9 @@ def frontage(p,g,levels):
         palette=PALETTES.get(district,('587574','835338','bc7832'))
         w=1.38 if is_shop(p) else 2.32 if p['kind'] in ('hospital','station','school','chapel') else 3.04 if p['kind']=='ware' else 1.093
         update_front(i,p,g,w,palette[(k*37+k//7)%len(palette)],False)
+        if district not in PALETTES:
+            import _reg_villages
+            _reg_villages.front(i,p,g,district,update_front)
         if district=='云端城市':
             import _reg_cloud
             _reg_cloud.orient(i,p)
@@ -120,7 +124,7 @@ def build(p,g,levels,z):
     if k in platforms:
         levels={k:[platforms[k],*levels[k][1:]]}
     base,n,h,total,_=levels[k]
-    if n==1 and ((district=='森林小镇' and p['kind']=='cabin' and k%5!=0) or
+    if n==1 and ((district=='森林小镇' and p['kind']=='cabin' and k%5!=0 or district=='半山驿' and p['kind']=='cabin' and k%5!=0) or
              (district=='云端城市' and p['kind']=='cloud' and k%5 in (1,3))):
         a=p['parts'][0]
         changes[k]=dict(x=a['x'],y=a['y'],survey_floors=1,floors=2,

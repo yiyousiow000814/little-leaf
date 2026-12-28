@@ -93,13 +93,13 @@ def pen(t,k):
         rod(t,(.113,.024,.269),(.024+.044*i,.038*cos(i),.561+.073*sin(i)),.012,colour[i],4)
 
 
-def pantry_item(t,k,use):
-    if k==5412:kettle(t)
-    elif k==5445:boot(t,k)
-    elif k==8913:pen(t,k)
-    elif k==5566:costume(t,k)
-    elif k==8965:cask(t)
-    elif k==5590 or use=='房屋行':
+def pantry_item(t,k,use,special_id=None):
+    if special_id==5412:kettle(t)
+    elif special_id==5445:boot(t,k)
+    elif special_id==8913:pen(t,k)
+    elif special_id==5566:costume(t,k)
+    elif special_id==8965:cask(t)
+    elif special_id==5590 or use=='房屋行':
         t.b(0,0,.359,.463,.072,.719,wood)
         for i in range(6):
             u=t.sub((i%3-1)*.134,.071,.295+(i//3)*.304)
@@ -117,7 +117,7 @@ def pantry_item(t,k,use):
     elif use=='杂货店':box(t,'fruit',k)
     elif use=='花店':bucket(t,colour[k%6],k,False)
     elif use=='洗衣店':cloth(t,k)
-    elif use=='餐厅' or k==2335:platter(t,k)
+    elif use=='餐厅' or special_id==2335:platter(t,k)
     elif use in ('茶馆','咖啡馆'):cups(t,.494,k)
     elif use in ('店铺','楼下店铺，楼上住家') and k%2:cloth(t,k)
     else:jug(t,.523,.167,colour[k%6])
@@ -135,7 +135,7 @@ def showcase(t,w,p,j):
         v=t.sub((i-(n-1)*.5)*min(.774,w/n),0)
         seed=k+13*j+7*i
         if k in (5412,5445,8913,5566,8965,5590,2335):
-            if i==0:pantry_item(v,k,use)
+            if i==0:pantry_item(v,k,use,k)
             elif k==5412:cups(v,.492,seed)
             elif k==5445:boot(v,seed)
             elif k==8913:volumes(v,.613,seed)
@@ -278,10 +278,12 @@ def violin(t):
 def special(t,w,p,j):
     k=p['id']
     use=p.get('use','')
+    from _reg_merchants import local_sample
     n=max(1,min(3,int(w/.722)))
     for i in range(n):
         q=t.sub((i-(n-1)*.5)*min(w/n,.82),0)
         seed=k+j*7+i
+        if local_sample(q,k,use,seed,i):continue
         if k==46:
             if i==1:band(q,'d99130',i)
             else:honey(q,i)

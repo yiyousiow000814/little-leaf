@@ -219,9 +219,27 @@ def shared_face(p,g,base,h,floors,z,info,cfg,rng):
                 q=root.sub((l+r)/2+x,0)
                 showcase(q,r-l,tone)
                 if old:lantern_arch(q,r-l,ASHLAR)
+        workshop=main and info.get('workshop')
+        if workshop:
+            half=info['width']/2
+            wall_runs=cut(wall_runs,x-half,x+half)
+            q=layer(front,'Timber')
+            for sign in (-1,1):
+                q.b(sign*(half+.054),-1.127,1.244,.122,2.31,2.493,cfg['stone'],True)
+                q.b(sign*(half+.056),0,1.185,.112,.154,2.365,OAK)
+            q.b(0,-1.11,-.06,half*2,2.34,.116,'a08664',True)
+            q.b(0,-2.315,1.254,half*2+.132,.134,2.508,'77513a',True)
+            q.b(0,-1.115,2.427,2*half+.225,2.372,.161,OAK)
+            quad(root,x,0,(2.377+min(h,3))/2,half*2,min(h,3)-2.377,cfg['walls'][0][1])
         low=min(-.378,min(z(*root.at(t,0)[:2])for t in (0,L/2,L))-base-.217)
         foot=.026 if taken else cfg.get('base',.51)
-        quad(layer(root,'Stone'),L/2,0,(low+foot)/2,L,foot-low,cfg['stone'],True)
+        if cfg.get('stilts'):
+            for j in range(ceil(L/2.24)):
+                root.b(L*j/ceil(L/2.24),0,low/2,.177,.191,-low,OAK,True)
+            foot=.018
+            root.b(L/2,0,-.074,L,.186,.182,OAK)
+        else:
+            quad(layer(root,cfg.get('skirt','Stone')),L/2,0,(low+foot)/2,L,foot-low,cfg['stone'],True)
         for story in range(floors):
             material,c=cfg['walls'][min(story,len(cfg['walls'])-1)]
             bottom=3*story
@@ -243,6 +261,7 @@ def shared_face(p,g,base,h,floors,z,info,cfg,rng):
             if main and not story and cfg.get('occupied'):
                 l,r=cfg['occupied']
                 free_runs=cut(free_runs,l+x,r+x)
+            if cfg.get('no_windows'):continue
             if L<1.141 or p['kind'] in ('shed','temple'):continue
             if not main and not free(f,L/2,.63,k) and not free(f,.76,.63,k):continue
             slots=[(.116,L-.116)] if story else free_runs
@@ -263,13 +282,17 @@ def shared_face(p,g,base,h,floors,z,info,cfg,rng):
                     if old and not story and not trade and k%11==1 and main and cell>2.171:
                         infilled_arch(f.sub(u,0))
                         continue
-                    w=min(cell-.367,1.183 if p['kind']=='school' else .961)
+                    w=min(cell-.367,cfg.get('width',1.183 if p['kind']=='school' else .961))
                     shutters=tone if cfg.get('shutters') and cell>w+1.041 else None
-                    height_w=.963 if height<2.68 else 1.249
+                    height_w=cfg.get('wh',.963 if height<2.68 else 1.249)
+                    if cfg.get('window'):
+                        cfg['window'](f.sub(u,0),w,height_w)
+                        continue
                     window(f,u,1.606+cfg.get('lift',0),w,height_w,shutters,cfg['frame'],cfg['style'],
                            main or not story,main and j==0 and story==1 and k%9==2)
     w=info['width']
-    if old and w<2.63:arch(layer(front,'Stone'),w,2.448 if trade else 2.293,tone,.132)
+    if info.get('workshop'):pass
+    elif old and w<2.63:arch(layer(front,'Stone'),w,2.448 if trade else 2.293,tone,.132)
     else:site.door(front,w,tone,w>2.64,trade)
     if cfg.get('landing',True):landing(front,w,z,trade)
     if old and min(-info['left'],info['right'])>w/2+.411:

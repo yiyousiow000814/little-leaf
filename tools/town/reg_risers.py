@@ -195,8 +195,6 @@ def build(D,topo,areas,occupied,walk,counts):
     totals = {}
     for p in _profiles(D):
         name = p['名字']
-        if name=='天边栈道':
-            continue  # Its elevated walkway deck is supplied by the transport pass.
         axis = sh.LineString(p['线形'])
         width = p['宽']
         if p['种类']=='steps':
