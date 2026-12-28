@@ -10,7 +10,7 @@ _hl=[h for h in hs if h['停在']==_ot['名'] and min(_tw,key=lambda p:abs(_dt(p
 for h in _hl: h['停在']='没有画出来的车位';h['走']=0
 print('old tower: homes to place again',len(_hl))
 P.append(json.load(open('/tmp/bt/newpark304.json')));print(P[0],hs[0]);print(H['说明'])
-E_=[('gonepads',('自己的车位','屋里的车库','小巷边的公用车位')),('gonelone',('自己的车位','小巷边的公用车位')),('gonebays',('路边车位','小巷边的公用车位')),('gone167',('自己的车位','小巷边的公用车位')),('gone173',('自己的车位','小巷边的公用车位')),('gone300',('自己的车位','屋里的车库','小巷边的公用车位','路边车位')),('gone304',('自己的车位','屋里的车库','小巷边的公用车位')),('gone364',('自己的车位','屋里的车库','小巷边的公用车位','路边车位'))]
+E_=[('gonepads',('自己的车位','屋里的车库','小巷边的公用车位')),('gonelone',('自己的车位','小巷边的公用车位')),('gonebays',('路边车位','小巷边的公用车位')),('gone167',('自己的车位','小巷边的公用车位')),('gone173',('自己的车位','小巷边的公用车位')),('gone300',('自己的车位','屋里的车库','小巷边的公用车位','路边车位')),('gone304',('自己的车位','屋里的车库','小巷边的公用车位'))]
 free=[p['车位']-sum(v for v in p['给谁'].values()) if isinstance(p['给谁'],dict) else 0 for p in P];used=set();src_={};todo=[];why=0
 for f,k in E_:
     G_=json.load(open(f'/tmp/bt/{f}.json'));kp=json.load(open('/tmp/bt/keeplone.json')) if f=='gonelone' and os.path.exists('/tmp/bt/keeplone.json') else []
@@ -35,9 +35,11 @@ for h in hs:
     m=mk.get((h['x'],h['y']))
     if not m and h['走']>520: h['停在']='屋子离车路远，走小路进去，门口没有车';h['走']=0
     if m: h['停在']='自己的车位';h['走']=max(4,round(math.hypot(m[2]-h['x'],m[3]-h['y'])))
-for g in (json.load(open('/tmp/bt/gone364.json')) if os.path.exists('/tmp/bt/gone364.json') else []):      # the car taken off the map in list364: its home is the nearest one
-    i=min(range(len(hs)),key=lambda i:math.hypot(hs[i]['x']-g[0],hs[i]['y']-g[1]))
-    if hs[i]['停在']=='自己的车位': place(i)
+_m365=json.load(open('/tmp/bt/move365.json')) if os.path.exists('/tmp/bt/move365.json') else dict(空车道不做平台=[],搬车=[])
+_nh=lambda x,y:min(range(len(hs)),key=lambda i:math.hypot(hs[i]['x']-x,hs[i]['y']-y))
+for g in _m365['空车道不做平台']:      # the drive was taken off the map in list365
+    i=_nh(g[1],g[2])
+    if hs[i]['停在']=='自己的车位' and math.hypot(hs[i]['x']-g[1],hs[i]['y']-g[2])<25: place(i)
 if os.path.exists('/tmp/bt/own300.json'):      # own place in the list, nothing drawn at the door
     o=json.load(open('/tmp/bt/own300.json'));g_={tuple(q) for q in o['garage']};n_={tuple(q) for q in o['none']};nw_={(m[0],m[1]) for f in('made304','made307','made313') if os.path.exists('/tmp/bt/%s.json'%f) for m in json.load(open('/tmp/bt/%s.json'%f))}
     for i,h in enumerate(hs):
@@ -110,12 +112,12 @@ for h in sorted((h for h in hs if h['走']>400 and 24700<h['x']<25800 and 9600<h
     if o is None or D_(c,h)*1.25>h['走']-60: continue
     o['给谁']['住家']-=1;c['给谁']['住家']=c['给谁'].get('住家',0)+1;h['停在']=c['名'];h['走']=round(D_(c,h)*1.25);_nl+=1
 print('long walks made shorter',_nl,'still over 400',sum(h['走']>400 and 24700<h['x']<25800 and 9600<h['y']<10850 for h in hs))
-for x,y,n in((11556.4,2787.3,'羊栏停车场'),(23343.8,6840.5,'雾铃巡守屋停车场')):      # two homes of list364 with a free place farther off
-    h=min(hs,key=lambda h:math.hypot(h['x']-x,h['y']-y));p=min((p for p in P if p['名']==n),key=lambda p:D_(p,h))
-    if h['停在'] in('还没有车位','枫林医院地下停车场'):
-        for q in P:
-            if q['名']==h['停在'] and isinstance(q['给谁'],dict):q['给谁']['住家']-=1
-        h['停在']=n;h['走']=round(D_(p,h)*1.25);p['给谁']['住家']=p['给谁'].get('住家',0)+1
+for q in _m365['搬车']:      # the car stands beside the street now (list365)
+    h=hs[_nh(*q['原来'])]
+    if math.hypot(h['x']-q['原来'][0],h['y']-q['原来'][1])<25 and h['停在'] not in('屋里的车库',): 
+        for p in P:
+            if p['名']==h['停在'] and isinstance(p['给谁'],dict) and p['给谁'].get('住家') and D_(p,h)*1.25-h['走']<2 and D_(p,h)*1.25-h['走']>-2: p['给谁']['住家']-=1
+        h['停在']='路边车位';h['走']=round(math.hypot(h['x']-q['新位'][0],h['y']-q['新位'][1])*1.25)
 json.dump(H,open('/tmp/h/homepark.json','w'),ensure_ascii=False);json.dump(H,open('/tmp/h/gamedata/每户停车.json','w'),ensure_ascii=False)
 print('moved',len(todo),'no home found',why,'walk over 250 m now',sum(h['走']>250 for h in hs),'without',sum('没有' in h['停在'] for h in hs),'farthest',max(h['走'] for h in hs))
 

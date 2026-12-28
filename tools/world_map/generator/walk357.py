@@ -20,7 +20,7 @@ def terrain(RS,RZ,BZ,G,WT=None,RTN=None):                    # before the height
         for r,c,a,b in json.load(open(_D+'ground358.json')):
             if abs((G[r,c]+200)*50-a)<4:G[r,c]=b/50-200;m+=1
         print('ground raised under houses',m)
-    for f in('359','360','361','362','363','364'):                                # later states: trails without spikes (trailfix.py), more floors
+    for f in('359','360','361','362','363','364','365'):                                # later states: trails without spikes (trailfix.py), more floors
         if not os.path.exists(_D+f'ground{f}.json'):continue
         m=k_=0
         for a,k,x,y,b,c in json.load(open(_D+f'road{f}.json')):
@@ -55,7 +55,7 @@ def files(roads,rows):                              # the exported numbers, to t
         for i,b,c in json.load(open(p)):
             if abs(rows[i][1]-b)<.21:rows[i][1]=c;rows[i][5]=round(c+rows[i][4],1);m+=1
         print('raised on a base or posts',m)
-    for f in('359','360','361','362','363','364'):
+    for f in('359','360','361','362','363','364','365'):
         if not os.path.exists(_D+f'lift{f}.json'):continue
         m=t=0
         for a,k,x,y,b,c in json.load(open(_D+f'road{f}.json')):
