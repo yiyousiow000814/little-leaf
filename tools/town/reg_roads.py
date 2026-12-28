@@ -309,6 +309,36 @@ def _paint(D,topo,objects,areas,road,crown,sidewalk,counts):
         lots.emit(lambda x,y:np.maximum(surface(x,y),topo.ground(x,y))+.028,'Marking')
 
 
+def _tree_wells(D,walk,surface):
+    # Keep the continuous sidewalk collision. A flush inset follows the actual
+    # triangles, including sloping streets. Never straddle a kerb or ramp.
+    trees=json.loads((D/'地图/加种的樱花.json').read_bytes())['加种的树']
+    sh.prepare(walk)
+    ring=Frame(key='Stone')
+    soil=Frame(key='Paint')
+    wells=[]
+    for t in trees:
+        x,y=t['x'],t['y']
+        if not walk.contains(sh.Point(x,y).buffer(.628)):continue
+        theta=np.arange(16)*pi/8
+        X=x+np.array([.19,.49,.602])[:,None]*np.cos(theta)
+        Y=y+np.array([.19,.49,.602])[:,None]*np.sin(theta)
+        Z=surface(X.ravel(),Y.ravel()).reshape(X.shape)
+        if np.ptp(Z)>.125:continue
+        center=(x,y,surface(np.array([x]),np.array([y]))[0]+.017)
+        def point(r,i,dz):return (X[r,i],Y[r,i],Z[r,i]+dz)
+        for i in range(16):
+            soil.tri(center,point(0,i-1,.018),point(0,i,.018),'785843')
+            soil.q(point(0,i-1,.018),point(0,i,.018),point(1,i,.019),point(1,i-1,.019),
+                   ('926d55','97735a','87644e')[i%3])
+            ring.q(point(1,i-1,.039),point(1,i,.039),point(2,i,.027),point(2,i-1,.027),
+                   ('ac9b83','bba890','b2a18b')[i%3])
+            for r,dz in [(1,.039),(2,.027)]:
+                ring.q(point(r,i-1,dz),point(r,i,dz),point(r,i,-.028),point(r,i-1,-.028),'806f61')
+        wells.append([x,y])
+    return wells
+
+
 def build(D,topo):
     objects = _objects(D)
     counts = Counter(k for k,*_ in objects)
@@ -337,6 +367,8 @@ def build(D,topo):
             clay.append(tri)
     crown = st._Surface(np.concatenate(main),topo.road)
     _paint(D,topo,objects,areas,road,crown,sidewalk,counts)
+    if D.name=='樱花小镇':
+        counts['wells']=_tree_wells(D,areas['人行道石板'],sidewalk)
     if clay:
         _aggregate(clay,counts)
     if D.name in ('旧城区','云端城市','雪山村庄','茶坡'):

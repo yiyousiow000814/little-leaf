@@ -161,6 +161,10 @@ def check(D,views,note,todo):
 底图含 {len(ids)} 条建筑、{stats['roads']} 条道路、{stats['objects']} 个小物件点和 {stats['landmarks']} 个命名地标。已核对底图摘要、所有建筑编号、可移动建筑锚点和门口、七层模型数据与未分类物件。清单按源记录计数，不能据此判定每个设施的通行、遮挡或角色交互。仅供外景美术评审，未做室内、人物或性能验收。
 
 """
+    if slug=='maple' and (docs/'slopes.md').exists():
+        body+='[六处坡口同机位对照和实测](slopes.md)\n\n'
+    if slug in ('cherry','crane','maple','fogport') and (docs.parent/'streetcraft/README.md').exists():
+        body+='[街面细节同机位对比](../streetcraft/README.md)\n\n'
     for key in views:
         shutil.copyfile(out/'Views'/(key+'.jpg'),docs/(key+'.jpg'))
         body+=f'![{key}]({key}.jpg)\n\n'

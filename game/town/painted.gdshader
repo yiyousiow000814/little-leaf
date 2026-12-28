@@ -3,12 +3,18 @@ render_mode cull_disabled, specular_disabled;
 uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
 uniform int finish;
 uniform float glow;
+uniform bool street_detail=false;
 uniform float ember = 0.;
 varying vec3 pos;
 varying vec3 norm;
 void vertex(){
  pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
  norm=MODEL_NORMAL_MATRIX*NORMAL;
+ if(finish==11){
+    float hem=1.-smoothstep(2.075,2.435,VERTEX.y);
+    float billow=sin(TIME*1.37+dot(pos.xz,vec2(.81,.71)))+.32*sin(TIME*3.13+pos.x*4.);
+    VERTEX.xz+=vec2(.014,.019)*hem*billow;
+ }
  if(finish==5 || finish==6){
     float drift=sin(dot(pos.xz,vec2(.59,.48))+TIME*1.62+pos.y*.73);
     float ripple=sin(dot(pos.xz,vec2(-1.17,1.56))-TIME*2.42+pos.y*1.78);
@@ -61,6 +67,25 @@ void fragment(){
     float fade=1.-smoothstep(.18,.58,max(fwidth(t.x),fwidth(t.y)));
     float lip=smoothstep(.76,.96,fract(t.y));
     c*=1.+near*fade*(.073*cos(t.x*6.283185)-.13*lip);
+ }
+ if(street_detail && near>.001){
+    if(finish==2 || finish==11){
+       vec2 timber=uv*vec2(3.3,.37);
+       timber.x+=.023*sin(uv.y*8.6+timber.x);
+       float fibre=texture(grain,timber*.19).r;
+       c*=1.+near*.23*(fibre-.5);
+    }
+    if(finish==0 || finish==1 || finish==8){
+       float blot=texture(grain,uv*.023).r;
+       c*=1.+near*(.14*(blot-.5)+.064*(brush-.5));
+    }
+    if(finish==3 || finish==9){
+       vec3 eye=normalize(CAMERA_POSITION_WORLD-pos);
+       vec3 reflection=reflect(-eye,n);
+       float band=smoothstep(-.32,.51,reflection.y+.11*(wash-.5));
+       float streak=smoothstep(.84,.96,sin(dot(reflection,vec3(12.,14.,8.))));
+       c=mix(c,vec3(.70,.84,.95),near*band*(.16+.12*streak));
+    }
  }
  if(finish==3){
     float pane=smoothstep(.56,.63,fract((uv.y+.29*uv.x)*.51));

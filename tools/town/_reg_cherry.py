@@ -5,6 +5,7 @@ from random import Random
 import shapely as sh
 from mesh import Frame,shade
 import architecture as site
+import _reg_streetcraft as craft
 from architecture import layer,along,edges,cut,trim,quad,landing
 
 CLOTH='fffaf0'
@@ -303,6 +304,8 @@ def facade(p,g,info,n,h,col,z,rng):
                         quad(q,l+(r-l)*j/count,.018,(top+foot)/2,.016,top-foot,'b78a65')
                 if shed or r-l<.79:continue
                 if main:
+                    if r-l>1.43 and (k+round(l))%3==1 and site.free(q,(l+r)/2,.49,k):
+                        craft.sill(q,(l+r)/2,.819,min(1.45,r-l-.13),k)
                     count=max(1,round((r-l)/4.642))
                     for j in range(count):
                         ribbon(q,l+(r-l)*(j+.5)/count,(r-l)/count-.073,1.604,1.494,True,k%5==2)
@@ -319,6 +322,8 @@ def facade(p,g,info,n,h,col,z,rng):
                 count=max(1,round(L/5.339))
                 for i in range(count):
                     ribbon(q,L*(i+.5)/count,1.632,4.107,.892,False,k%3==0)
+    if not shed and not info['shop'] and k%6==2 and info['width']<2.2:
+        craft.linen(front,info['width'],k,True)
     joinery(front,info['width'],info['width']>2.636)
     landing(front,info['width'],z,info['shop'])
     if p.get('street') in ('茶屋街','灯笼巷') or info['shop'] and k%3==0:

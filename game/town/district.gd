@@ -156,10 +156,12 @@ func surface(key):
 		var painted=ShaderMaterial.new()
 		painted.shader=preload("res://town/painted.gdshader")
 		painted.set_shader_parameter("grain",grain)
-		var finish={"BeaconBrick":8,"BeaconGlass":9,"Copper":10,"RiverSilk":5,"RiverSilkDrop":6,"Stone":1,"Timber":2,"Windows":3,"signallight":3,"PorchLight":4,"lampglass":4,"LampWeakA":4,"LampWeakB":4}.get(key,0)
+		var finish={"Linen":11,"BeaconBrick":8,"BeaconGlass":9,"Copper":10,"RiverSilk":5,"RiverSilkDrop":6,"Stone":1,"Timber":2,"Windows":3,"signallight":3,"PorchLight":4,"lampglass":4,"LampWeakA":4,"LampWeakB":4}.get(key,0)
 		painted.set_shader_parameter("finish",finish)
-		if key=="Roofs" and district in ["maple","crane"]:painted.set_shader_parameter("finish",7)
-		if finish==9:sky.register_glass(painted,2.2)
+		if key=="Roofs" and district in ["maple","crane","fogport"]:painted.set_shader_parameter("finish",7)
+		if district in ["crane","maple","fogport","cherry"]:
+			painted.set_shader_parameter("street_detail",true)
+		if finish==9:sky.register_glass(painted,1.22)
 		if finish==3:sky.register_glass(painted,1.13)
 		if finish==4 and not key.begins_with("LampWeak"):sky.register_glass(painted,2.35)
 		mats[key]=painted
@@ -286,10 +288,16 @@ func unpack_stream(key,meta):
 
 func grove(trees):
 	var seaside=load("res://town/coast_grove.gd").new() if district=="coast" else null
+	var flowering=district in ["maple","crane","cherry","fogport"]
 	if regional:
-		seaside=load("res://town/reg_grove.gd").new()
+		seaside=preload("res://town/spring_grove.gd").new() if flowering else load("res://town/reg_grove.gd").new()
 		seaside.month=month
 	var fruit=load("res://town/oasis_fruit.gd").new() if district=="oasis" else null
+	var spring: ShaderMaterial
+	if flowering and month==4:
+		spring=ShaderMaterial.new()
+		spring.shader=preload("res://town/spring.gdshader")
+		spring.set_shader_parameter("grain",grain)
 	var cells={}
 	for row in trees:
 		var k=str(row[3])
@@ -314,6 +322,7 @@ func grove(trees):
 				batch.set_instance_color(i,Color("dee8c8").lerp(Color.WHITE,posmod(hash(r[0]),97)/96.))
 			var patch=MultiMeshInstance3D.new()
 			patch.multimesh=batch
+			if spring and k=="sakura":patch.material_override=spring
 			patch.visibility_range_begin=164. if lod else 0.
 			patch.visibility_range_end=0. if lod else 164.
 			patch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED

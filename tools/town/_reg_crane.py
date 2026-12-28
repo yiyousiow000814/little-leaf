@@ -6,6 +6,7 @@ from random import Random
 import shapely as sh
 
 import architecture as site
+import _reg_streetcraft as craft
 from architecture import quad,layer,trim
 from mesh import Frame,shade
 
@@ -173,6 +174,7 @@ def _arrival(f,k,h,street):
     quad(leaf,0,.162,1.033,.029,2.066,'91342d')
     for s in (-1,1):
         quad(leaf,s*.078,.179,1.042,.026,.185,'662f32')
+    craft.landing_hardware(q,width,'b8342c')
     if k==CLOSED:
         for s in (-1,1):
             u=-.89
@@ -185,6 +187,9 @@ def _arrival(f,k,h,street):
         return
     w=2.34+(k%3)*.112
     reach=1.444+(k%4)*.072
+    trim(q,0,reach,-.072,w+.035,.102,.04,'735448')
+    for side in (-1,1):
+        trim(q,side*(w*.5-.205),reach+.041,-.097,.129,.145,.025,INK)
     q.b(0,reach/2,-.105,w,reach,.21,'554549',True)
     for i in range(7):
         y=reach*i/7
@@ -327,6 +332,8 @@ def _wall(p,i,edge,z,n,h,white,red,cross,flight):
             u=l+(r-l)*(j+.5)/count
             if not main and not site.free(f,u,.98,k):continue
             w=min((r-l)/count*.62,2.32 if main else 1.47)
+            if main and w>1.12 and (k+j+round(l))%3==1 and site.free(f,u,.46,k):
+                craft.sill(f,u,.792,w,k+j)
             _window(f,u,1.496,w,1.249 if main else .965,k+j,main)
     if tiny:return
     if n>1 and length>1.8:

@@ -5,6 +5,7 @@ from random import Random
 import shapely as sh
 from mesh import Frame,shade
 import architecture as site
+import _reg_streetcraft as craft
 from architecture import quad,trim,layer,cut,along,edges,landing
 from _reg_streets import showcase
 
@@ -295,6 +296,8 @@ def shell(p,g,info,h,n,col,c,rng,z,bank,loft):
         if not (main and info['shop']) and not shed:
             for l,r in slots:
                 if r-l<.717:continue
+                if main and r-l>1.64 and (k+round(l))%5==2 and site.free(q,(l+r)/2,.47,k):
+                    craft.sill(q,(l+r)/2,.72,min(1.51,r-l-.18),k)
                 if public:
                     count=max(1,round((r-l)/3.356))
                     for i in range(count):
@@ -320,6 +323,8 @@ def shell(p,g,info,h,n,col,c,rng,z,bank,loft):
     x=w/2-info['edge'].project(sh.Point(f.x,f.y))
     barge(f.sub(x,0),w+.117,c,.59 if k==6696 else .786,.227 if k==10002 else 0)
     street=p.get('street')
+    if k not in (6696,10002) and info['width']<2.35 and (info['shop'] or (street in WEAVE and k%3!=1) or k%9==3):
+        craft.linen(f,info['width'],k)
     if (loft or n>1) and h>4.212 and w>3.436 and k!=10002 and rng.random()<(.713 if street in WEAVE else .118):
         skeins(f,x,min(w-.539,5.843),k,rng)
     if street=='花见小路' or k==2428 or not info['shop'] and k%11==7:

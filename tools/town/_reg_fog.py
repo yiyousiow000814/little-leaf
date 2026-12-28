@@ -8,6 +8,7 @@ import shapely as sh
 from mesh import Frame,shade
 from architecture import layer,quad,trim
 import architecture as site
+import _reg_streetcraft as craft
 
 SLATE=('5f7f8c','6c8792','577283','587680')
 CLAY=('d08a74','bb6e5e','e0a88e','a9786e','c7806d')
@@ -169,6 +170,8 @@ def _sash(f,x,z,w,h,seed,near):
     for offset in (-1,1):
         quad(iron,x,.076,z+offset*h*.157,w,.037,IRON)
     if near:
+        if w>.78:
+            craft.casement(f,x,z,w,h,seed)
         trim(stone,x,.032,z-h*.5-.088,w+.289,.119,.123,'ded9cf')
         quad(stone,x,.082,z+h*.5+.071,w+.249,.108,'e9ddcc')
 
