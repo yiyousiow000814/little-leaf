@@ -303,7 +303,7 @@ const Marks = (() => {
   }
   // Parking tower: a lift in the middle and cars on pallets left and right of it, a turntable in front of the door.
   function ptw(m) {
-    const P = PUGC[m.st] || PUGC.city, d = m.d, w = m.w, ty = d / 2 - 4.6, R = i => H(i, m.sd + 950), v = shade(m, 24); box(0, 0, w, d, '#c9ccca');
+    const P = PUGC[m.st] || PUGC.city, d = m.d, w = m.w, ty = d / 2 - 4.6, R = i => H(i, m.sd + 950), v = shade(m, m.hh || 24); box(0, 0, w, d, '#c9ccca');
     cast([[-4, ty - 4.2], [4, ty - 4.2], [4, ty + 4.2], [-4, ty + 4.2]], v, 'rgba(48,38,56,.24)'); disc(0, -d / 2 + 3.2, 2.75, '#8f959a'); disc(0, -d / 2 + 3.2, 2.5, '#b7bcbf'); if (k > 1.5) { line([-1, -d / 2 + 1.3, -1, -d / 2 + 5.1], '#8f959a', .18); line([1, -d / 2 + 1.3, 1, -d / 2 + 5.1], '#8f959a', .18); }
     if (R(1) < .6) { const c = ['#5f93ab', '#c96a4a', '#f1eee6', '#5f7f55', '#d9b04a'][(R(2) * 5) | 0]; box(.3, -d / 2 + 3.5, 2, 4.5, 'rgba(48,38,56,.26)', .5); box(0, -d / 2 + 3.2, 2, 4.5, c, .5); box(0, -d / 2 + 3.3, 1.7, 2.3, tone(c, 1.2), .3); }
     const c = ['#7f98a8', '#a88f7c', '#8fa08c', '#9a92a6'][(R(3) * 4) | 0]; box(0, ty, 8, 8.4, tone(c, .8)); box(0, ty, 7.5, 7.9, tone(c, 1.12)); box(-1.6, ty - 1.6, 3.2, 3.2, tone(c, .92)); box(-1.6, ty - 1.6, 2.6, 2.6, tone(c, 1.25)); for (let i = 0; i < 3; i++) box(1.9, ty - 2.6 + i * 1.5, 2.6, 1.2, '#35507e'); box(1.6, ty + 2.4, 1.6, 1.6, '#c3c9cb'); disc(1.6, ty + 2.4, .6, '#8f979b'); box(0, ty - 4.35, 3.4, .5, P[2]); if (k > 2) sign(-w / 2 + 1, -d / 2 + 1);

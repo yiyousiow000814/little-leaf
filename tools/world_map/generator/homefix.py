@@ -3,7 +3,13 @@ import json,math
 H=json.load(open('/tmp/h/homepark.json'));src='/tmp/bt/homepark_base.json'
 import os
 if not os.path.exists(src): json.dump(H,open(src,'w'),ensure_ascii=False)
-H=json.load(open(src));hs=H['每户'];P=H['停车场和停车楼'];P.append(json.load(open('/tmp/bt/newpark304.json')));print(P[0],hs[0]);print(H['说明'])
+H=json.load(open(src));hs=H['每户'];P=H['停车场和停车楼'];
+# the car tower at (25228, 10114) made room for 塔影公园 and stands at (25692.7, 9678.8) since list317: the cars of the old place go elsewhere
+_ot=[p for p in P if abs(p['x']-25228)<1 and abs(p['y']-10114.3)<1][0];_tw=[p for p in P if p['名']==_ot['名']];_dt=lambda p,h:math.hypot(p['x']-h['x'],p['y']-h['y'])
+_hl=[h for h in hs if h['停在']==_ot['名'] and min(_tw,key=lambda p:abs(_dt(p,h)*1.25-h['走'])+_dt(p,h)*.01) is _ot];_ot.update(x=25692.7,y=9678.8)
+for h in _hl: h['停在']='没有画出来的车位';h['走']=0
+print('old tower: homes to place again',len(_hl))
+P.append(json.load(open('/tmp/bt/newpark304.json')));print(P[0],hs[0]);print(H['说明'])
 E_=[('gonepads',('自己的车位','屋里的车库','小巷边的公用车位')),('gonelone',('自己的车位','小巷边的公用车位')),('gonebays',('路边车位','小巷边的公用车位')),('gone167',('自己的车位','小巷边的公用车位')),('gone173',('自己的车位','小巷边的公用车位')),('gone300',('自己的车位','屋里的车库','小巷边的公用车位','路边车位')),('gone304',('自己的车位','屋里的车库','小巷边的公用车位'))]
 free=[p['车位']-sum(v for v in p['给谁'].values()) if isinstance(p['给谁'],dict) else 0 for p in P];used=set();src_={};todo=[];why=0
 for f,k in E_:
@@ -80,12 +86,20 @@ for j,p in enumerate(P):
         p['给谁'].pop('住家',None)
         if at_[j]: p['给谁']={'住家':len(at_[j]),**p['给谁']}
 print('moved on',mv_,'left',len(lf_),[(round(hs[i]['x']),round(hs[i]['y'])) for i in lf_])
+_q0=json.load(open('/tmp/bt/home350.json'))
+for t in _q0['towers']:
+    p=min((p for p in P if p['形式']=='停车塔'),key=lambda p:math.hypot(p['x']-t[0],p['y']-t[1]));assert math.hypot(p['x']-t[0],p['y']-t[1])<1,t
+    p['车位']=54;p['层']=1;p['高']=36
 # 47 houses and a car tower east of the main crossing of 星川 (list349)
 _p9=json.load(open('/tmp/bt/home349.json'));P.append(_p9['tower']);_c9=json.loads(json.dumps(_p9['homes']))
-for h in _c9:
-    q=[p for p in P if p['名']==h['停在'] and D_(p,h)<420 and (h['停在']!='星川停车塔' or abs(p['x']-25349)<2)]
-    if q: q[0]['给谁']['住家']=q[0]['给谁'].get('住家',0)+1;h['走']=round(D_(q[0],h)*1.25);assert q[0]['给谁']['住家']<=q[0]['车位'],q[0]
-hs+=_c9
+# 272 houses more, nine towers 12 m higher with 18 cars more (list350)
+_fr=lambda p:p['车位']-(p['给谁'].get('住家',0) if isinstance(p['给谁'],dict) else 0);_r0=[]
+for h in sorted(_c9+_q0['homes'],key=lambda h:min(D_(p,h) for p in P)):
+    if h['停在']=='没有车': hs.append(h);continue
+    c=sorted((D_(p,h)+(0 if p['名']==h['停在'] else 400),j) for j,p in enumerate(P) if _fr(p)>0 and p['形式'] not in('旅游大巴停车场',) and D_(p,h)<520)
+    if not c: h['停在']='还没有车位';_r0.append(h);hs.append(h);continue
+    p=P[c[0][1]];p['给谁']['住家']=p['给谁'].get('住家',0)+1;h['停在']=p['名'];h['走']=round(D_(p,h)*1.25);hs.append(h)
+print('new houses: without a bay',len(_r0),'farthest',max(h['走'] for h in hs[-319:]),'over 400',sum(h['走']>400 for h in hs[-319:]))
 json.dump(H,open('/tmp/h/homepark.json','w'),ensure_ascii=False);json.dump(H,open('/tmp/h/gamedata/每户停车.json','w'),ensure_ascii=False)
 print('moved',len(todo),'no home found',why,'walk over 250 m now',sum(h['走']>250 for h in hs),'without',sum('没有' in h['停在'] for h in hs),'farthest',max(h['走'] for h in hs))
 
