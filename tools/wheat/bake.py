@@ -106,6 +106,11 @@ for p,g in houses:
   across=-.82*dx+.572*dy
   side=(along>=-5.4)&(along<=5.6)&(across>-.18)&(across<=1.73)
   surface[side]=67.58+np.clip((along[side]-1.41)*.54,0.,2.05)
+if region==6:
+ # A flight across the slope keeps a landing at the waiting-room door.
+ local=(xx>=10091)&(xx<=10093)&(yy>=8633)&(yy<=8642)
+ profile=47.85+np.clip((8638.54-yy)*.58,0.,2.65)
+ surface[local]=np.minimum(profile[local],surface[local])
 meta['parking_grade']=transport.grade(surface,xx,yy,objects,plots,paved,houses,levels)
 if region!=7:rail.grade(files,xx,yy,surface)
 water=sh.union_all([g for p,g in plots if p['kind']=='water'])
@@ -130,6 +135,36 @@ def z(x,y,field=surface):
  return float(a+(field[j,i+1]-a)*s+(field[j+1,i]-a)*t+(field[j+1,i+1]+a-field[j+1,i]-field[j,i+1])*max(s+t-1,0))
 import fields
 water,water_level=fields.basin(files,water,bed,z,xx,yy,original)
+if region==6:
+ step=Frame(10092.41,8638.55,48.1,0,'Stone')
+ rise=(z(10094.,8633.8)+.179-48.1)/16
+ step.b(-.29,1.,-.262,1.95,2.03,.52,'b99e79',True)
+ for j in range(16):
+  high=rise*(j+1)
+  step.b(0,-.145-j*.29,high-.375,1.54,.295,.75,'c5af89',True)
+  step.b(.821,-.145-j*.29,1.042,.136,.295,2.924,'af9774',True)
+  if j%3==0:step.b(-.704,-.14-j*.29,high+.399,.086,.082,.88,'72503a')
+ step.rod((-.704,-.14,rise+.84),(-.704,-4.49,rise*16+.84),.061,'674938')
+ # Fan the landing into the surveyed sloping footway. Match its boundary
+ # per strip rather than terminating the stone cap on the grass bank.
+ for j in range(10):
+  y0=8632.61+j*.13
+  def join(y):
+   x=10094.3-(y-8631.3)*(.2/5.7)
+   return x+.018,y,z(x,y)+.183
+  a,b=join(y0),join(y0+.13)
+  h=48.1+16*rise
+  lip=Frame(key='Stone')
+  c=(10093.15,y0,h)
+  d=(10093.15,y0+.13,h)
+  lip.q(c,a,b,d,'c4af8d',True)
+  lip.b(10092.395,y0+.065,h-.55,1.51,.13,1.10,'c4af8d',True)
+  if j==0:
+   lip.q(c,a,(a[0],a[1],a[2]-1.1),(c[0],c[1],h-1.1),'af9573',True)
+  if j==9:
+   lip.q(d,b,(b[0],b[1],b[2]-1.1),(d[0],d[1],h-1.1),'af9573',True)
+ step.b(.841,1.,1.01,.187,2.08,2.94,'b29b76',True)
+ step.b(.841,1.,2.482,.24,2.09,.098,'dbc6a1')
 land=Image.new('RGB',(W*5,H*5),'#96b662')
 draw=ImageDraw.Draw(land)
 def fill(g,c):
@@ -265,6 +300,10 @@ for p,axis in features('桥和隧道'):
    h=z(a,b)+.1
    f=Frame(a,b,h,angle,'Bridge')
    f.b(0,0,.52,.17,.2,1.14,'8c7964',True)
+   if region==6 and axis.length>40 and j%6==3:
+    bottom=water_level(a,b)-1.7
+    f.rod((0,-sign*.44,bottom-h),(0,-sign*.44,-.65),.58,'816e5b',.39,10,True)
+    f.b(0,-sign*.44,-.6,1.3,1.21,.53,'998571')
    if prev:
     for k in (.4,1.):
      f.rod((0,0,k),(-axis.length/n,0,k+prev-h),.072,'956746',n=8)
