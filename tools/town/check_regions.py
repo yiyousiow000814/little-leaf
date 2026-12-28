@@ -1,0 +1,90 @@
+"""Verify compressed Godot surfaces against #740 and publish a map-readable handoff."""
+import csv, hashlib, json, sys, shutil, os
+from pathlib import Path
+from collections import Counter
+from audit import verify
+from regions import PLACES,shared
+from shapely.geometry import shape
+
+def check(D,views,note,todo):
+    slug=PLACES[D.name]
+    folder=shared.ROOT/'game/town'/slug
+    docs=shared.ROOT/'docs/design/godot3d'/slug
+    docs.mkdir(parents=True,exist_ok=True)
+    def features(name):return json.loads((D/'地图'/(name+'.geojson')).read_bytes())['features']
+    def table(name,rows):
+        with (docs/(name+'.csv')).open('w',encoding='utf-8-sig',newline='') as f:
+            csv.writer(f,lineterminator='\n').writerows(rows)
+    earth,roads,traffic,homes,yards,flora,props=[verify(folder,s) for s in
+        ('earth','streets','town_traffic','houses','yards','leaves','fixtures')]
+    for file,sha in earth['survey'].items():
+        assert hashlib.sha256((D/'地图'/file).read_bytes()).hexdigest()==sha
+    assert not props['missing'],props['missing']
+    anchors=homes['anchors']
+    assert {str(i) for stream in homes['streams'] for k,i in stream if i}==set(anchors)
+    assert all(str(r[0]) in anchors for r in homes['shutters'])
+    exceptions=set(traffic['station_parts'])
+    if slug=='canopy':exceptions.add(44)
+    ids={f['properties']['id'] for f in features('房子')}
+    assert ids==set(map(int,anchors))|exceptions,(ids-set(map(int,anchors))-exceptions)
+    inventory=[['类别','编号或名称','地图 x','地图 y','底层高程','门口']]
+    changes=[['位置 (x,y 米)','原来','改后','原因']]
+    levels={k:v for k,*v in json.loads((D/'地图/房子高度.json').read_bytes())['房子']}
+    for f in features('房子'):
+        p=f['properties']
+        g=shape(f['geometry']).centroid
+        i=p['id']
+        x,y=round(g.x,3),round(g.y,3)
+        row=anchors.get(str(i))
+        h=levels[i][0]
+        if row:
+            assert abs(row[0]-x)<.001 and abs(row[2]-y)<.001 and row[7]==p.get('door')
+            if abs(row[1]-h)>.001:changes.append([[x,y],str(i)+' 地坪 '+str(h),row[1],'衔接站台或门前道路'])
+        inventory.append([p['kind'],i,x,y,row[1] if row else h,p.get('door','')])
+        if slug=='breeze' and (p['parts'][0]['w']*p['parts'][0]['d']>=80.6 or i in (118,119,2294)) and levels[i][3]>5:
+            changes.append([[x,y],str(i)+' 屋面参考','双层屋面候选','街上造型未逐户列出通气顶，按面积、总高及用途选取'])
+    for key in ['道路','地标和店铺','小物件','地块','线状物']:
+        for f in features(key):
+            p=f['properties']
+            c=shape(f['geometry']).centroid
+            inventory.append([key,p.get('name') or p.get('kind'),round(c.x,3),round(c.y,3),'',''])
+    for item in json.loads((D.parent/'共用/坏掉的东西.json').read_bytes())['东西']:
+        if item['地方']!=D.name:continue
+        x,y=item['x'],item['y']
+        new=props['repairs'].get(item['东西'],[x,y])[:2]
+        changes.append([[x,y],item['地图上的种类'],item['东西']+' '+str(new),item['样子和原因']])
+    for k,x,y,w,d,u,v in yards['fitted']:
+        changes.append([[x,y],f'{k} {w} × {d}',f'{u} × {v}','避让邻近通道'])
+    for k,*ps,after in yards['clipped']:changes.append([ps,k,after,'限本次地图范围'])
+    for r in flora['outside_trees']:changes.append([r[:2],r[3],'保留原点和调查高程','点位在高程裁切范围外，待拼接'])
+    for r in flora.get('merged_wild',[]):changes.append([r[:2],r[2],'合用一棵树','同点重复'])
+    for k,v in homes['changes'].items():
+        changes.append([anchors.get(str(k),[None,None,None])[:3:2],k,v,'依地区外观要求调整'])
+    if len(changes)==1:changes.append(['全区','地图平面','保留','仅新增三维外景'])
+    table('inventory',inventory)
+    table('changes',changes)
+    stats=dict(houses=len(ids),objects=len(features('小物件')),roads=len(features('道路')),trees=len(flora['trees']),
+               landmarks=len(features('地标和店铺')),lamps=len(traffic['lamps']),shutters=len(homes['shutters']))
+    out=Path(os.environ['CAFE_OUT'])
+    print(stats)
+    (out/'stats.json').write_text(json.dumps(stats))
+    if not views:return
+    body=f"""# {D.name} · 室外场景
+
+{note}
+
+需要地图配合：{todo}
+
+资料取自 #740 的 `{os.environ['DESIGN'].split('/')[-1]}`，本次只更新 #765 草稿。场景为 `game/town/{slug}.tscn`，在仓库根目录运行 `python tools/town/regions.py "<资料目录>/{D.name}"` 可重建。进入 Godot 4.6.3，Forward+，附加参数 `-- --photos`，截图输出到 CAFE_OUT 下的 Views。
+
+[地图原始清单](inventory.csv) · [调整和特殊处理](changes.csv)
+
+底图含 {len(ids)} 条建筑、{stats['roads']} 条道路、{stats['objects']} 个小物件点和 {stats['landmarks']} 个命名地标。已核对底图摘要、所有建筑编号、可移动建筑锚点和门口、七层模型数据与未分类物件。清单按源记录计数，不能据此判定每个设施的通行、遮挡或角色交互。仅供外景美术评审，未做室内、人物或性能验收。
+
+"""
+    for key in views:
+        shutil.copyfile(out/'Views'/(key+'.jpg'),docs/(key+'.jpg'))
+        body+=f'![{key}]({key}.jpg)\n\n'
+    (docs/'README.md').write_bytes((body.rstrip()+'\n').encode())
+if __name__=='__main__':
+    check(Path(sys.argv[1]),sys.argv[4:],sys.argv[2],sys.argv[3])

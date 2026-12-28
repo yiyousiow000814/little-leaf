@@ -1,0 +1,134 @@
+"""Regional building pass shared by the settlement baker and shop dressing.
+
+Coordinates are metres, +Y looks out of the entrance and +Z is up.
+The survey continues to own plot, orientation, door and sill elevation.
+"""
+from pathlib import Path
+import json
+import shapely as sh
+from shapely.geometry import Point
+import architecture as site
+
+shutters=[]
+changes={}
+chimes=[]
+benches=[]
+chimneys=[]
+platforms={}
+PALETTES={
+ '旧城区':('4f6352','7c4238','566a7a'),
+ '森林小镇':('7c3f30','56704a','b98a3e','40605c'),
+ '云端城市':('a8473a','d09a3c','3f6f8f','5b7f58','7a5a8c','3f7f80'),
+ '雪山村庄':('527158','d3a845','547a98','e7ddc3','7c5a3a')}
+STOCK=set('楼下店铺，楼上住家 咖啡馆 药铺 奶酪铺 裁缝铺 面包店 书店 餐厅 钟表店 花店 帽子店 店铺 杂货店 房屋行 药房 修理铺 钟表工坊 旅馆 茶馆 洗衣店 乐器铺 木匠铺 玩具店 蘑菇铺 手工作坊 热汤店 羊毛铺 茶亭 风筝铺 饮品铺 便当铺 咖啡座 超市'.split())
+OPEN_AIR={2278,2339}
+
+district=''
+surfaces=None
+TROPIC='热带岛屿'
+_TRADE={117,118,119,2075,3633,9753,9788}
+
+
+def configure(D,topo,houses,objects):
+    global district,surfaces
+    d=Path(D)
+    if d.name!='地图':d=d/'地图'
+    district=d.parent.name
+    shutters.clear()
+    changes.clear()
+    chimes.clear()
+    benches.clear()
+    chimneys.clear()
+    platforms.clear()
+    if topo is not None and district in ('旧城区','森林小镇','雪山村庄','青榄村','海门村','鹭湾村','风草村'):
+        import reg_track
+        for p,g in houses:
+            if p['kind']=='canopy':
+                pt=g.centroid
+                if any(r.covers(pt)for r in reg_track.decks(d.parent)):
+                    platforms[p['id']]=reg_track.deck_z(d.parent,topo,pt.x,pt.y)
+    site.configure(houses,objects)
+    surfaces=None
+    road=d/'路面.geojson'
+    if road.exists():
+        source=json.loads(road.read_text('utf-8-sig'))
+        surfaces=sh.STRtree([sh.geometry.shape(t['geometry'])for t in source['features']])
+
+
+def is_shop(p):
+    if district==TROPIC:return p['id'] in _TRADE
+    if district=='红岩村':return p['id'] in (2013,11763,11766,11779,11793,11813)
+    k=p['id']
+    if k in OPEN_AIR:return False
+    return (p.get('use')in STOCK or p['kind']=='shop' or
+        k in {2335,45,46,47,2302,2316,2858,2951,5227,8640,14,2279,4666,4703,4723,4825,8179,8398,
+              2,12,2301,2523,2524,2556,4644,8127,8142,12600} or
+        any(v in p.get('name','')for v in ('铺','饭馆','超市')))
+
+
+def frontage(p,g,levels):
+    i=site.frontage(p,g,levels)
+    if district==TROPIC:
+        w=1.56 if is_shop(p) else 1.326
+        wall=i['edge']
+        x=wall.project(Point(i['f'].x,i['f'].y))
+        i.update(shop=is_shop(p),open=True,left=-x,right=wall.length-x,width=w,color='7a5b3c')
+        i['bays']=[(a,b)for a,b in ((-x+.228,-w/2-.103),(w/2+.103,wall.length-x-.228))if b-a>.464]
+    elif district=='红岩村':
+        update_front(i,p,g,2.27 if is_shop(p) else 1.156,'4f7376',is_shop(p))
+    else:
+        k=p['id']
+        palette=PALETTES.get(district,('587574','835338','bc7832'))
+        w=1.38 if is_shop(p) else 2.32 if p['kind'] in ('hospital','station','school','chapel') else 3.04 if p['kind']=='ware' else 1.093
+        update_front(i,p,g,w,palette[(k*37+k//7)%len(palette)],False)
+        if district=='云端城市':
+            import _reg_cloud
+            _reg_cloud.orient(i,p)
+    return i
+
+
+def update_front(i,p,g,width,col,opened):
+    wall=i['edge']
+    x=wall.project(Point(i['f'].x,i['f'].y))
+    w=min(width,max(.693,2*min(x,wall.length-x)-.298))
+    i.update(left=-x,right=wall.length-x,shop=is_shop(p),width=w,color=col,open=opened)
+    i.pop('reserved',None)
+    i['reserved']=site.fixture_runs(p,site.edges(g),i)
+    for l,r,aux in i['reserved'][wall]:
+        if not aux:continue
+        if r<x:i['left']=max(i['left'],r-x+.06)
+        elif l>x:i['right']=min(i['right'],l-x-.06)
+        elif aux[1]>x:i['right']=w*.5+.132
+        else:i['left']=-w*.5-.132
+    i['bays']=[]
+    for a,b in ((i['left']+.213,-w/2-.14),(w/2+.14,i['right']-.213)):
+        if b-a<.547:continue
+        n=1+int((b-a)/3.94)
+        for j in range(n):
+            i['bays'].append((a+(b-a)*j/n+.032,a+(b-a)*(j+1)/n-.032))
+
+
+def build(p,g,levels,z):
+    if district==TROPIC:
+        import _reg_tropic
+        return _reg_tropic.build(p,g,levels,z,frontage(p,g,levels),shutters,surfaces)
+    if district=='红岩村':
+        import _reg_clay
+        return _reg_clay.build(p,g,levels,z,frontage(p,g,levels))
+    k=p['id']
+    if p['kind']=='footbridge' or p['kind']=='wheel':return
+    if k in platforms:
+        levels={k:[platforms[k],*levels[k][1:]]}
+    base,n,h,total,_=levels[k]
+    if n==1 and ((district=='森林小镇' and p['kind']=='cabin' and k%5!=0) or
+             (district=='云端城市' and p['kind']=='cloud' and k%5 in (1,3))):
+        a=p['parts'][0]
+        changes[k]=dict(x=a['x'],y=a['y'],survey_floors=1,floors=2,
+                        survey_height=total,height=round(total+2.7,3))
+        levels={k:[base,2,h+2.7,total+2.7,base+total+2.7]}
+    info=frontage(p,g,levels)
+    if district=='云端城市':
+        import _reg_cloud
+        return _reg_cloud.build(p,g,levels,z,info,chimes)
+    import _reg_streets
+    return _reg_streets.build(p,g,levels,z,info,district,benches,chimneys,surfaces)

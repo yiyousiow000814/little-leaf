@@ -13,7 +13,7 @@ vec3 coastal_blocks(vec3 base, vec2 world, int kind) {
  float radius = .013;
  float seam = .006;
  vec3 joint = vec3(.88,.86,.82);
- if(kind==5){
+ if(kind==11){size=vec2(.30,.26);seam=.009;}else if(kind==5){
   uv = mat2(vec2(.838,-.546),vec2(.546,.838))*world;
  }else if(kind==6 || kind==7){
   size = kind==6 ? vec2(.34,.30) : vec2(.40,.34);
@@ -49,7 +49,12 @@ vec3 coastal_blocks(vec3 base, vec2 world, int kind) {
 void fragment(){
  vec2 uv=mat2(vec2(.82,.572),vec2(-.572,.82))*p.xz;
  vec3 color=COLOR.rgb;
- if(mode>=5){
+ if(mode==10){
+  float wind=texture(grain,uv/217.).r;
+  float dirt=texture(grain,uv/29.).r;
+  color*=.95+.09*smoothstep(.29,.68,wind)+.064*(dirt-.48);
+  color+=vec3(.047,.028,-.013)*(wind-.5);
+ }else if(mode>=5){
   color=coastal_blocks(color,p.xz,mode);
  }else{
  float fleck=texture(grain,uv/13.).r-.5;

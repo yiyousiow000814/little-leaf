@@ -1,0 +1,137 @@
+"""Bake the external map extracts for PR 765. One command per place, optional named layers."""
+import sys
+from pathlib import Path
+from collections import Counter
+from math import hypot, cos, sin
+import bake_town as shared
+from bake_town import geo, read, mesh, topo, Archive, jsonfile
+
+PLACES = dict(zip('热带岛屿 红岩村 旧城区 森林小镇 云端城市 雪山村庄 盐湾 石滩 茶坡 青榄村 海门村 西湾村 长滩村 盐田村 鹭湾村 半山驿 南灯村 风草村 风沙驿 苔径口 椰影岛'.split(),
+                  'breeze kiln oldcity canopy cloud snow brine shingle tea olive seagate westbay strand pans heron ridge lantern windgrass sandpost moss coconut'.split()))
+
+def shots():
+    views={}
+    x,y,u,v=topo.bounds
+    a,b=(x+u)/2,(y+v)/2
+    span=max((u-x)*.7, v-y)
+    def shot(label,x,y,u,v,h=1.63,z=2.6):
+        views[label]=[[x,topo.z(x,y)+h,y],[u,topo.z(u,v)+z,v]]
+    shot('Village',a,b+.42*span,a,b,.982*span)
+    shot('Survey',a,b,a,b,span*1.2)
+    roads=[(p,line) for p,line in geo('道路') if line.geom_type=='LineString' and line.length>15]
+    roads.sort(key=lambda pair:pair[1].length*min(pair[0].get('width',4),6),reverse=True)
+    for i,(p,line) in enumerate(roads[:6]):
+        shot('Lane'+str(i),*line.interpolate(.49,normalized=True).coords[0],*line.interpolate(line.length*.49+12).coords[0])
+    for i,(p,g) in enumerate(geo('地标和店铺')):
+        a,b=g.centroid.coords[0]
+        shot('Spot'+str(i),a+13,b+22,a,b,9,1.6)
+    j=0
+    for p,g in geo('房子'):
+        if not p.get('door') or p.get('place')!=D.name:continue
+        a,b=p['door']
+        dx,dy=a-g.centroid.x,b-g.centroid.y
+        r=max(.1,hypot(dx,dy))
+        if not (p.get('name') or j<3):continue
+        shot('Front'+str(j),a+(9*dx+3*dy)/r,b+(9*dy-3*dx)/r,a,b)
+        j+=1
+        if j>=12:break
+    if slug=='breeze':
+        shot("Bay",7060,15408,7096,15211,60)
+        shot("Wind",6375,14916,6436,14775,26)
+        shot("Rain",6776,15228,6788,15220,1.66,2.52)
+        shot("Canteen",6937,15071,6935,15052)
+        shot("Sea",7106,15264,7108,15238,4.6)
+        shot("Lane",6794,15196,6784,15178)
+        shot("Weave",6788,15189,6784,15178)
+        shot("Dusk",6776,15228,6788,15220)
+        shot("Night",6788,15189,6784,15178)
+        shot("Patch",6942,15076,6939.4,15072.7,1.3,.62)
+        shot("Scull",6713,15320,6717,15315,1.45,.65)
+    else:
+        views['Night']=views.get('Front0',views.get('Lane0',views['Village']))
+    from region_views import extra
+    extra(slug,shot,views,topo)
+    jsonfile(out/'views.json',views)
+
+def homes():
+    import reg_homes,reg_trades
+    houses=list(geo('房子'))
+    objects=list(geo('小物件'))
+    levels={k:v for k,*v in read('房子高度.json')['房子']}
+    for k,z in getattr(topo,'snow_floors',{}).items():levels[k][0]=z
+    reg_homes.configure(D,topo,houses,objects)
+    reg_trades.configure(D,topo,houses,objects)
+    a=Archive(out,'houses')
+    anchors={}
+    for p,g in sorted(houses,key=lambda row:row[0]['id']):
+        if p['kind']=='footbridge' or (slug=='canopy' and p['id']==44):continue
+        k=p['id']
+        reg_homes.build(p,g,levels,topo.z)
+        reg_trades.build(p,g,levels,topo.z)
+        assert any(mesh.groups.values()),k
+        anchors[str(k)]=[g.centroid.x,levels[k][0],g.centroid.y,0,0,p['parts'][0]['angle'],p['kind'],p.get('door')]
+        a.drain(k)
+    market=reg_trades.street(D,topo)
+    a.drain()
+    a.close(dict(anchors=anchors,count=len(houses),shutters=getattr(reg_homes,'shutters',[]),
+                 changes=getattr(reg_homes,'changes',[]),market=market))
+
+def objects():
+    import reg_port,reg_yards,reg_roads,reg_transit,reg_grove,reg_trades,reg_wear,reg_props
+    import things,coast_props
+    skip={'roofsun','gdoor','bstep','roofgarden'}
+    for group in (reg_port,reg_yards,reg_roads,reg_transit,reg_grove,reg_trades):
+        skip.update(group.KINDS)
+    surface=reg_port.surface(D,topo)
+    coast_props._ground=topo.z
+    a=Archive(out,'fixtures')
+    counts,missing=Counter(),Counter()
+    for p,g in geo('小物件'):
+        k=p['kind']
+        x,y=g.coords[0]
+        if k in skip or reg_wear.skip(D,p,x,y):continue
+        if slug=='canopy' and k=='waterwheel':continue
+        if slug=='canopy' and k=='stump' and (x,y)==(3450,7670):continue
+        f=mesh.Frame(x,y,surface(x,y),p.get('angle',0),'Props')
+        if not (reg_props.fixture(p,f) or coast_props.fixture(p,f) or things.fixture(p,f)):missing[k]+=1
+        counts[k]+=1
+    data=reg_wear.build(D,topo)
+    a.drain()
+    a.close(dict(counts=counts,missing=missing,repairs=data,rotors=reg_props.rotors))
+    print('unhandled',missing)
+
+def bake(steps):
+    import reg_land
+    shared.D=D
+    shared.M=D/'地图'
+    reg_land.setup(D,topo)
+    reg_land.prepare(D,topo)
+    import reg_track
+    reg_track.cut(D,topo)
+    import reg_roads
+    reg_roads.prepare(D,topo)
+    out.mkdir(exist_ok=True)
+    if not steps or 'views' in steps:
+        (out.parent/(slug+'.tscn')).write_bytes((out.parent/'coast.tscn').read_bytes().replace(b'Coast',slug.title().encode()).replace(b'"coast"',('"'+slug+'"').encode()))
+    for step in steps or ['earth','views','streets','leaves','houses','town_traffic','yards','fixtures']:
+        print(step,flush=True)
+        if step=='views':shots()
+        elif step=='earth':reg_land.terrain(D,topo,out)
+        elif step=='houses':homes()
+        elif step=='fixtures':objects()
+        else:
+            a=Archive(out,step)
+            module={'streets':'reg_roads','town_traffic':'reg_transit','yards':'reg_yards','leaves':'reg_grove'}[step]
+            data=__import__(module).build(D,topo)
+            a.drain()
+            if step=='streets':
+                import reg_port
+                data['harbour']=reg_port.build(D,topo)
+                a.drain()
+            a.close(data)
+
+if __name__=='__main__':
+    D=Path(sys.argv[1])
+    slug=PLACES[D.name]
+    out=shared.ROOT/'game'/'town'/slug
+    bake(sys.argv[2:])

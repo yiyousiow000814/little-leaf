@@ -1,0 +1,254 @@
+"""District street surfaces and measured road markings, in map metres."""
+from collections import Counter
+import json
+
+import numpy as np
+import shapely as sh
+
+import streets as st
+import oasis_roads as ink
+from coast_roads import _Levels
+from mesh import Frame, rgb
+
+KINDS = st.KINDS | {'zeb13', 'zeb14', 'zeb16'}
+DEFAULTS = {
+    '平石收边': ('Kerb', 'cbbda3'), '巷子': ('SandRoad', 'd8c7aa'),
+    '石砖': ('Paving', 'd3c9ae'), '柏油（公路）': ('Asphalt', 'c4c5ba'),
+    '柏油（大街）': ('Asphalt', 'b7b8b0'), '柏油': ('Asphalt', 'c6c5b9'),
+    '人行道石板': ('Sidewalk', 'ded2b9'), '步道红砖': ('Path', 'c49178')
+}
+LOCAL = {
+    '热带岛屿': ('SandRoad', 'd8c49a'), '红岩村': ('SandRoad', 'c08d64'),
+    '旧城区': ('OldPavers', 'aaa294'), '森林小镇': ('SandRoad', 'a08362'),
+    '云端城市': ('TideStone', 'd6cfc1'), '雪山村庄': ('SandRoad', 'eceff1'),
+}
+SOFT = {'热带岛屿','椰影岛','红岩村','雪山村庄'}
+
+
+def _palette(D, topo):
+    custom = {}
+    for p, _ in topo.paves:
+        name = p['material']
+        if name not in DEFAULTS:
+            key, col = LOCAL.get(D.name,('Paving','d4c4ab'))
+            if D.name in ('云端城市','雪山村庄'):
+                col = p['colors'][0][1:]
+            custom[name] = key, col
+    base = dict(DEFAULTS)
+    if D.name in ('热带岛屿','椰影岛'):
+        base.update({'柏油（大街）':('SandRoad','d8c49a'),
+                     '平石收边':('SandRoad','cfb48c'), '人行道石板':('SandRoad','e4d0ac'),
+                     '步道红砖':('SandRoad','dfc99d'), '巷子':('SandRoad','d3bb91')})
+        if D.name == '椰影岛':
+            base = {m:('SandRoad','d8c49a') for m in base}
+    elif D.name == '红岩村':
+        base.update({'步道红砖':('SandRoad','ca956f'),'人行道石板':('SandRoad','d4a27b')})
+    elif D.name in ('森林小镇','苔径口'):
+        base.update({'柏油（大街）':('PebbleWide','a4aa94'),'石砖':('PebbleWide','aab19e'),
+                     '步道红砖':('SandRoad','a9906c'),'巷子':('SandRoad','aa8c67')})
+    elif D.name in ('旧城区','云端城市'):
+        base.update({'步道红砖':('Paving','bdb39f'),'巷子':('Pebble','b4a896')})
+    elif D.name == '雪山村庄':
+        base.update({'步道红砖':('SandRoad','e3e9ed'),'人行道石板':('SandRoad','f0f3f4'),
+                     '巷子':('SandRoad','e0e6e9'),'石砖':('SandRoad','dce2e6')})
+    elif D.name == '茶坡':
+        base['步道红砖'] = 'SandRoad', 'bd8764'
+    elif D.name in ('盐湾','风沙驿'):
+        base['步道红砖'] = 'SandRoad', 'd7bb90'
+    elif D.name == '石滩':
+        base['步道红砖'] = 'Pebble', 'b3ae9e'
+    return {**custom,**base}
+
+
+def _areas(topo,palette):
+    by_type = {k:[] for k in palette}
+    for p,g in topo.paves:
+        by_type[p['material']].append(g.simplify(.021))
+    used = sh.Polygon()
+    areas = {}
+    for name,polys in by_type.items():
+        if name == '人行道石板':
+            road = used
+        if not polys:
+            continue
+        # The named streets overlay the carriageways in the source. Cut their
+        # footprint out of the asphalt instead of drawing coplanar surfaces.
+        area = sh.union_all(polys).difference(used)
+        if area.geom_type=='GeometryCollection':
+            area = area.buffer(0)  # Discard zero-width contacts at ring junctions.
+        if not area.is_empty:
+            areas[name] = area
+            used = used.union(area)
+    return areas,road,used
+
+
+def prepare(D,topo):
+    # Include the corners of ground cells crossed by sub-metre returns.
+    # Only trim the land underneath paving, never raise a water bed.
+    walk = [g for p,g in topo.paves]
+    xy = sh.get_coordinates(sh.segmentize(walk,.4))
+    ij = np.floor(xy-topo.bounds[:2]).astype(int)
+    for dx,dy in ((0,0),(1,0),(1,1),(0,1)):
+        x = np.clip(ij[:,0]+dx,0,topo._bed.shape[1]-1)
+        y = np.clip(ij[:,1]+dy,0,topo._bed.shape[0]-1)
+        topo._bed[y,x] = np.minimum(topo._bed[y,x],topo._road[y,x]-.103)
+    if D.name in ('旧城区','云端城市','雪山村庄'):
+        import reg_risers
+        reg_risers.prepare(D,topo)
+    if D.name=='雪山村庄':
+        import reg_gallery,reg_land
+        reg_gallery.prepare(D,topo)
+        if hasattr(reg_land,'fit_snow'):
+            reg_land.fit_snow(topo,topo.snow_floors)
+
+
+def _aggregate(patches,topo,counts):
+    # Tumbled pottery in the red street surface, concentrated near the
+    # shoulders. These chips are embedded and never block a wheel or a foot.
+    rng = np.random.default_rng(18721)
+    colors = np.array([rgb(c) for c in ('b36e48','d5a37c','98593d','efcb9c','8c7161')])
+    total = 0
+    for mesh in patches:
+        a,b,c = mesh.transpose(1,0,2)
+        cross = np.cross(b-a,c-a)
+        area = np.abs(cross[:,2])*.5
+        ids = rng.choice(len(mesh),int(area.sum()*.65),p=area/area.sum())
+        weights = rng.dirichlet([2,2,2],len(ids))
+        pos = np.einsum('ij,ijk->ik',weights,mesh[ids])
+        ang = rng.uniform(0,6.28,(len(ids),1))+np.array([0,1.8,4.28])
+        size = rng.uniform(.022,.064,(len(ids),1))
+        delta = np.stack([np.cos(ang),np.sin(ang)],axis=-1)*size[:,:,None]
+        tri = np.repeat(pos[:,None,:],3,axis=1)
+        tri[:,:,:2] += delta
+        n = cross[ids]
+        tri[:,:,2] += .004 - np.einsum('ijk,ik->ij',delta,n[:,:2])/n[:,2,None]
+        st._geometry('Kerb',tri,colors[rng.integers(0,len(colors),len(ids))])
+        total += len(ids)
+    counts['ceramic_chips'] = total
+
+
+def _edge(poly,level,colour):
+    rings = sh.get_rings(sh.get_parts(sh.orient_polygons(poly).segmentize(1.15)))
+    xy, ids = sh.get_coordinates(rings,return_index=True)
+    mask = ids[1:]==ids[:-1]
+    a,b = xy[:-1][mask],xy[1:][mask]
+    front = level.edge.query(.5*(a+b))[0]<.21
+    length = np.linalg.norm(a[front]-b[front],axis=1).sum()
+    p,q = st._xyz(a,level.walk),st._xyz(b,level.walk)
+    r,s = q-[0,0,.38],p-[0,0,.38]
+    st._geometry('Kerb',np.concatenate([np.stack([s,r,q],1),np.stack([s,q,p],1)]),colour)
+    return float(length)
+
+
+def _objects(D):
+    rows = []
+    for row in st._read(D,'小物件'):
+        p = row['properties']
+        if p['kind'] in KINDS:
+            rows.append((p['kind'],*row['geometry']['coordinates'],p['angle'],p['scale']))
+    return rows
+
+
+def _paint(D,topo,objects,areas,road,crown,sidewalk,counts):
+    marks,tiles,grates,lots,walk_drains = [st._Marks() for _ in range(5)]
+    parking,guides = [],[]
+    mask = sh.STRtree([g for p,g in topo.paves])
+    for row in st._read(D,'地块'):
+        kind = row['properties']['kind']
+        if kind=='tact':
+            guides.append(sh.geometry.shape(row['geometry']).buffer(0))
+        elif kind in ('parking','sandp','asphalt','plaza') or kind.startswith('dv'):
+            g = sh.geometry.shape(row['geometry'])
+            if not g.is_valid:
+                g = g.buffer(0)
+            for i in mask.query(g):
+                paved = topo.paves[i][1]
+                if g.intersects(paved):
+                    g = g.difference(paved)
+            if not g.is_empty:
+                parking.append(g)
+    if guides:
+        ribbon = sh.union_all(guides).intersection(areas['人行道石板']).simplify(.014)
+        ink._street_ink(tiles,st._triangles(ribbon,.68),'d9a74c')
+        counts['guide_m2'] = round(ribbon.area,2)
+    sh.prepare(road)
+    bays = st._Marks()
+    for obj in objects:
+        k,x,y,a,scale = obj
+        if k == 'tactile':
+            ink._warning(tiles,x,y,a,scale)
+            continue
+        on_road = sh.contains_xy(road,x,y)
+        lines = marks
+        if k in ('kbay','lbay','busbox'):
+            lines = bays
+        elif k.startswith('zeb') and not on_road:
+            lines = lots
+        paint = marks if k=='arrow' and on_road else lots
+        st._details([obj],lines,tiles,grates if on_road else walk_drains,paint,topo)
+    if bays.tris:
+        pts = np.asarray(bays.tris)[:,:,:2]
+        inside = sh.contains_xy(road,*pts.reshape(-1,2).T).reshape(-1,3).all(axis=1)
+        for col in (rgb(st.WHITE),rgb(st.YELLOW)):
+            same = (np.array(bays.colors)==col).all(axis=1)
+            ink._street_ink(marks,pts[same & inside],col)
+            for face in sh.polygons(pts[same & ~inside]):
+                ink._street_ink(marks,st._triangles(face.intersection(road),.81),col)
+    # No centre stripe on a sand road or a walking lane.
+    highways = sh.union_all([g for k,g in areas.items() if k.startswith('柏油')])
+    if not highways.is_empty and D.name not in ('热带岛屿','椰影岛'):
+        counts['divider_dashes'] = st._centrelines(D,highways,marks,objects)
+    marks.emit(crown,'Marking')
+    grates.emit(crown,'Drain')
+    tiles.emit(sidewalk,'Marking')
+    walk_drains.emit(sidewalk,'Drain')
+    if lots.tris:
+        surface = topo.z
+        if parking:
+            tri = np.concatenate([st._triangles(g,1.6)for g in parking])
+            if len(tri):
+                surface = st._Surface(st._xyz(tri,topo.z),topo.z)
+        lots.emit(lambda x,y:np.maximum(surface(x,y),topo.ground(x,y))+.028,'Marking')
+
+
+def build(D,topo):
+    objects = _objects(D)
+    counts = Counter(k for k,*_ in objects)
+    palette = _palette(D,topo)
+    areas,road,occupied = _areas(topo,palette)
+    level = _Levels(topo,road,objects)
+    main, clay = [], []
+    for name,poly in areas.items():
+        key,colour = palette[name]
+        if name=='人行道石板':
+            tri = st._surfaced(poly,1.17,level.walk,topo)
+            sidewalk = st._Surface(tri,level.walk)
+            if D.name in SOFT:
+                length = _edge(poly,level,{'雪山村庄':'c0cbd5','红岩村':'ac7656'}.get(D.name,'c4a679'))
+            else:
+                length = st._kerbs(poly,level)
+            counts['kerb_metres'] = round(length,2)
+        elif name=='步道红砖':
+            tri = st._surfaced(poly,1.38,topo.road,topo)
+        else:
+            tri = st._surfaced(poly,1.88,topo.road,topo)
+            main.append(tri)
+        st._geometry(key,tri,colour,True)
+        if D.name=='红岩村' and '自己的铺地' in name and len(tri):
+            clay.append(tri)
+    crown = st._Surface(np.concatenate(main),topo.road)
+    _paint(D,topo,objects,areas,road,crown,sidewalk,counts)
+    if clay:
+        _aggregate(clay,topo,counts)
+    if D.name in ('旧城区','云端城市','雪山村庄','茶坡'):
+        import reg_risers
+        reg_risers.build(D,topo,areas,occupied,sidewalk,counts)
+    else:
+        st._trails(D,topo,occupied,counts)
+    if D.name=='雪山村庄':
+        import reg_gallery
+        reg_gallery.build(D,topo,road,counts)
+    counts['surface_m2'] = {k:round(g.area,2)for k,g in areas.items()}
+    counts['named_roads'] = sum('自己的铺地' in k for k in areas)
+    counts['crossings'] = len(json.loads((D/'地图'/'停车和过马路.json').read_bytes())['斑马线'])
+    return dict(counts)

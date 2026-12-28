@@ -10,6 +10,9 @@ var subset=false
 var tin_flaps=[]
 var weak_lamps=[]
 var clock_time=0.
+var rotors=[]
+var woven:ShaderMaterial
+var regional:bool
 
 func dim_lamps():
 	for row in weak_lamps:
@@ -34,10 +37,11 @@ func reflections():
 
 func surface(key):
 	if mats.has(key):return mats[key]
-	var modes={"Asphalt":0,"Paving":1,"Herringbone":2,"Sidewalk":3,"Path":4,"ShellStone":5,"Pebble":6,"PebbleWide":7,"TideStone":8,"Shipboard":9}
-	if key=="Tide" or (key=="Water" and district=="coast"):
+	var modes={"Asphalt":0,"Paving":1,"Herringbone":2,"Sidewalk":3,"Path":4,"ShellStone":5,"Pebble":6,"PebbleWide":7,"TideStone":8,"Shipboard":9,"SandRoad":10,"OldPavers":11}
+	if key=="Tide" or (key=="Water" and (district=="coast" or regional)):
 		var sea=ShaderMaterial.new()
 		sea.shader=preload("res://town/tide.gdshader")
+		if regional and key=="Tide":sea.shader=preload("res://town/lagoon.gdshader")
 		sea.set_shader_parameter("grain",grain)
 		sea.set_shader_parameter("inland",key=="Water")
 		sea.set_shader_parameter("elevation",elevation)
@@ -45,7 +49,7 @@ func surface(key):
 		sky.receivers.append(sea)
 		mats[key]=sea
 		return sea
-	if district=="coast" and key not in ["Glass","Water","Leaves","Vegetation","Shrubs","Steam"] and not modes.has(key):
+	if (district=="coast" or regional) and key not in ["Glass","Water","Leaves","Vegetation","Shrubs","Steam"] and not modes.has(key):
 		var painted=ShaderMaterial.new()
 		painted.shader=preload("res://town/painted.gdshader")
 		painted.set_shader_parameter("grain",grain)
@@ -116,7 +120,7 @@ func land():
 			var patch=MeshInstance3D.new()
 			patch.mesh=patches[span]
 			patch.position=Vector3(info.origin[0]+x+span.x*.5,0.,info.origin[1]+y+span.y*.5)
-			patch.custom_aabb=AABB(Vector3(-span.x*.5,-250,-span.y*.5),Vector3(span.x,800,span.y))
+			patch.custom_aabb=AABB(Vector3(-span.x*.5,-250,-span.y*.5),Vector3(span.x,1350,span.y))
 			patch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(patch)
 
@@ -142,6 +146,14 @@ func unpack_stream(key,meta):
 				tin.position=pivot
 				tin_flaps.append([tin,Vector3(cos(angle),0,sin(angle))])
 				continue
+			if part.begins_with("Sails_"):
+				var rotor_data=meta.rotors[part]
+				var hub=vec(rotor_data)
+				v=Transform3D(Basis.IDENTITY,-hub)*v
+				var blades=attach(owner,part,v,n,c)
+				blades.position=hub
+				rotors.append([blades,Vector3(rotor_data[3],0.,rotor_data[4]),rotor_data[5]])
+				continue
 			if part=="MillWheel":
 				var hub=vec(meta.wheel.center)
 				bearing=vec(meta.wheel.axis).normalized()
@@ -150,12 +162,13 @@ func unpack_stream(key,meta):
 				waterwheel.position=hub
 				continue
 			var o=attach(owner,part,v,n,c if c.size() else null,idx if idx.size() else null)
-			if part in ["Asphalt","Sidewalk","Path","Paving","Marking","Herringbone","Drain","Tide","ShellStone","Pebble","PebbleWide","TideStone","Shipboard"]:
+			if part in ["SandRoad","OldPavers","Asphalt","Sidewalk","Path","Paving","Marking","Herringbone","Drain","Tide","ShellStone","Pebble","PebbleWide","TideStone","Shipboard"]:
 				o.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		assert(fp.get_position()==fp.get_length())
 
 func grove(trees):
 	var seaside=load("res://town/coast_grove.gd").new() if district=="coast" else null
+	if regional:seaside=load("res://town/reg_grove.gd").new()
 	var fruit=load("res://town/oasis_fruit.gd").new() if district=="oasis" else null
 	var cells={}
 	for row in trees:
@@ -176,7 +189,7 @@ func grove(trees):
 			batch.instance_count=group[2].size()
 			for i in batch.instance_count:
 				var r=group[2][i]
-				var basis=Basis(Vector3.UP,(hash(r[0])%360)*.0174533).scaled(Vector3(r[2],r[1]/max(.1,model.get_aabb().end.y),r[2]))
+				var basis=Basis(Vector3.UP,0. if k in ["windpine","windleaf","cloudtree"] else (hash(r[0])%360)*.0174533).scaled(Vector3(r[2],r[1]/max(.1,model.get_aabb().end.y),r[2]))
 				batch.set_instance_transform(i,Transform3D(basis,r[0]))
 				batch.set_instance_color(i,Color("dee8c8").lerp(Color.WHITE,posmod(hash(r[0]),97)/96.))
 			var patch=MultiMeshInstance3D.new()
@@ -199,6 +212,7 @@ func nearby():
 		if pools[i].visible:pools[i].position=closest[i]
 
 func _ready():
+	regional=district not in ["leaf","oasis","coast"]
 	folder="res://town/"+district+"/"
 	info=read_data("earth")
 	info.shots=read_data("views")
@@ -238,7 +252,13 @@ func _ready():
 				home.name="Building_"+id
 				homes[id]=home
 				add_child(home)
+			if metadata.get("shutters",[]).size():
+				woven=ShaderMaterial.new()
+				woven.shader=preload("res://town/weave.gdshader")
+				sky.register_glass(woven,1.44)
+				preload("res://town/louvres.gd").new().build(homes,metadata.shutters,woven)
 		if key=="leaves":
+			for item in metadata.get("lamps",[]):lamps.append(Vector3(item[0],item[2],item[1]))
 			grove(metadata.trees)
 			crops.weather(Vector2(.85,.53),0.)
 		if key=="town_traffic":
@@ -280,6 +300,9 @@ func frame(key):
 		sky.hour=20.1 if key in ["Night","Weak","WeakLow","StreetNight","SeaLights","RustNight"] else (9.65 if key in ["Ice","Tiles","Market","Pier","Tower","Beach","Mended"] else 14.45)
 		sky.advance(0.)
 		dim_lamps()
+	if regional:
+		sky.hour=20.05 if key.ends_with("Night") else (17.69 if key=="Dusk" else 14.21)
+		sky.advance(0.)
 	if key=="Lights":
 		sky.hour=18.8
 		sky.advance(0.)
@@ -288,7 +311,10 @@ func frame(key):
 
 func _process(dt):
 	super._process(dt)
-	if district=="coast":
+	if woven:woven.set_shader_parameter("opening",smoothstep(.17,.94,sky.day))
+	for assembly in rotors:
+		assembly[0].rotate(assembly[1],dt*assembly[2])
+	if district=="coast" or regional:
 		if not preview or OS.get_cmdline_user_args().has('--tour'):clock_time+=dt
 		dim_lamps()
 		sky.env.ambient_light_color=Color("8ca7ee").lerp(Color("e0e9ff"),sky.day)
