@@ -868,6 +868,12 @@ O.kbay = [1, g => { box(g, 0, .06, 6.4, 2.12, 'rgba(86,78,66,.17)'); g.strokeSty
   const FIT = { car: 1.16, car2: 1.16, car_r: 1.09, car_g: 1.14, car_y: 1.14, car_w: 1.14, car_v: 1.14, van: 1.1, lorry: 1.12, bus: 1, well: .6, pot: .42, basket: .45, barrel: .42, hive: .4, crate_rot: .6, hay: .5, stump: .5, sheep: .72, horse: .65, cow: .74, camel: .7, goose: .65, duck: .75, crow: .42, dog: .8, egret: .7, toro: .65, umbrella: .6, stone: .5, kite: .6, churn: .6, turtle: .8 };
   function object(g, name, x, y, rot, s, k, tx, ty) { SRROT.a = rot || 0;        // tx,ty: tile origin in metres
     s *= FIT[name] || 1;
+    if (name === 'cloudtree') {                               // the west wind has bent it: a short trunk leaning east, the low crown all to that side
+      const r = 2.7 * s * k, X = (x - tx) * k, Y = (y - ty) * k, h = i => Ground.hash(Math.round(x * 3) + i, Math.round(y * 3), 91); if (r < 1) return; const C = [['#6f8f62', '#86a474'], ['#7b9468', '#93aa7c'], ['#658862', '#7fa077']][h(1) * 3 | 0];
+      g.save(); g.setLineDash([]); g.fillStyle = 'rgba(58,62,86,.22)'; g.beginPath(); g.ellipse(X + r * .95, Y + r * .42, r * 1.05, r * .62, 0, 0, 7); g.fill(); g.strokeStyle = '#6d5440'; g.lineCap = 'round'; g.lineWidth = Math.max(.7, r * .13); g.beginPath(); g.moveTo(X - r * .55, Y); g.quadraticCurveTo(X, Y - r * .08, X + r * .5, Y); g.stroke();
+      const n = r > 7 ? 11 : 6; for (let q = 0; q < 2; q++) for (let i = 0; i < n; i++) { const a = i / n, u = (.02 + 1.35 * a) * r, w = Math.sin(Math.PI * (.12 + .8 * a)) * r * .5 * (h(i + 2) * 2 - 1) * .9, z = r * (.27 + .16 * Math.sin(Math.PI * a) + .06 * h(i + 20)) * (q ? .62 : 1); g.fillStyle = q ? C[1] : C[0]; g.beginPath(); g.ellipse(X + u - (q ? r * .07 : 0), Y + w - (q ? r * .1 : 0), z * 1.2, z, 0, 0, 7); g.fill(); }
+      g.restore(); return;
+    }
     const t = TREEPT[name];
     if (t) { const r = t[1] * s * k; if (r < .5) return; const sp = tree(name === 'cloudtree' ? 3 : t[0], r, Math.abs(Math.round(x + y)) % 9); g.drawImage(sp.c, (x - tx) * k - sp.h, (y - ty) * k - sp.h); return; }
     const o = OBJ[name]; if (!o || k < o[0]) return;

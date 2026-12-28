@@ -906,10 +906,12 @@ const Paint = (() => {
     const long = p.w >= p.d, q = long ? c : [c[1], c[2], c[3], c[0]], half = Math.min(p.w, p.d) / 2, len = Math.max(p.w, p.d), hipped = p.roof === 'hip' || p.roof === 'thatch', inset = hipped ? Math.min(.46, half * .85 / len) : 0;
     const m1 = mid(q[0], q[3]), m2 = mid(q[1], q[2]), r1 = mid(m1, m2, inset), r2 = mid(m1, m2, 1 - inset);
     const nx = (q[0][0] - q[3][0]) / (half * 2), ny = (q[0][1] - q[3][1]) / (half * 2), ux = (q[1][0] - q[0][0]) / len, uy = (q[1][1] - q[0][1]) / len;
+    const soft4 = hipped && b.kind === 'cloud', arcs = () => { const R = Math.min(p.w, p.d) * .3; g.beginPath(); for (let i = 0; i < 4; i++) { const a = c[i], z = c[(i + 1) % 4], o = c[(i + 2) % 4], h = Math.min(.5, R / Math.hypot(z[0] - a[0], z[1] - a[1])), h2 = Math.min(.5, R / Math.hypot(o[0] - z[0], o[1] - z[1])), s = mid(a, z, 1 - h), e = mid(z, o, h2); i ? g.lineTo(tx(s[0]), ty(s[1])) : g.moveTo(tx(s[0]), ty(s[1])); g.quadraticCurveTo(tx(z[0]), ty(z[1]), tx(e[0]), ty(e[1])); } g.closePath(); }; if (soft4) { g.save(); arcs(); g.clip(); }
     const F = [[[r1, r2, q[1], q[0]], nx, ny], [[r2, r1, q[3], q[2]], -nx, -ny]]; if (hipped) F.push([[r1, r1, q[0], q[3]], -ux, -uy], [[r2, r2, q[2], q[1]], ux, uy]);
     const n = Math.max(2, Math.round(half / (k > 5 ? .55 : .95)));
     for (const [f, a, d] of F) { g.fillStyle = hex(col, lit(a, d)); g.beginPath(); quad(f); g.fill(); if (k > 2.6) { const cv = cover(p.roof, col); if (cv) skin(cv, [f], a, d, b.id, col); if (!cv || cv === 'moss') tiles(f, 0, n, 'rgba(70,40,30,.24)'); } }
     if (k > 1.2) { g.beginPath(); g.moveTo(tx(r1[0]), ty(r1[1])); g.lineTo(tx(r2[0]), ty(r2[1])); if (hipped) for (const [a, e] of [[r1, q[0]], [r1, q[3]], [r2, q[1]], [r2, q[2]]]) { g.moveTo(tx(a[0]), ty(a[1])); g.lineTo(tx(e[0]), ty(e[1])); } stroke(hex(col, 1.18), Math.max(.6, k * .16)); }
+    if (soft4) { g.restore(); arcs(); stroke(line, edge); return; }
     g.beginPath(); quad(c); stroke(line, edge);
   }
   // ---- what stands on a roof. Every house draws its own lot: windows in the slope, dormers, chimneys, panels, moss, mended tiles; the kind of house decides what is likely.
@@ -1040,7 +1042,7 @@ const Paint = (() => {
     g.fill('nonzero');
   }
   // the big things of the streets seen from above: what stands, what hangs, the ropes
-  const HIGH = /棕榈枝棚|老藤$|章鱼|大鱼|船头门的船|船头门的桅|沉船的桅|扣子$|挂鱼的绳/;                       // hangs over the street: painted after the things that stand there
+  const HIGH = /过街的石拱|雪檐$|引水的木槽|棕榈枝棚|老藤$|章鱼|大鱼|船头门的船|船头门的桅|沉船的桅|扣子$|挂鱼的绳/;                       // hangs over the street: painted after the things that stand there
   const tint = (c, f) => { const v = parseInt(c.slice(1), 16), q = i => Math.max(0, Math.min(255, Math.round((v >> i & 255) * f))); return `rgb(${q(16)},${q(8)},${q(0)})`; };
   const PANE = ['#e8573f', '#f0a03c', '#f6d265', '#3fa9b8', '#2b6fc8', '#e07a94', '#fff0c8'];                  // the coloured panes of the mouth
   function shell(P, c, e, x, y, m, face, line, disc) {
@@ -1084,7 +1086,7 @@ const Paint = (() => {
     }
     for (const d of L.filter(d => d[0] === 'p').sort((a, b) => a[3] - b[3])) {
       const P = d[1], n = d[2], c = d[4], xs = P.map(p => p[0]), ys = P.map(p => p[1]), x = (Math.min(...xs) + Math.max(...xs)) / 2, y = (Math.min(...ys) + Math.max(...ys)) / 2, w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys), m = Math.min(w, h), ax = Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]), ay = Math.hypot(P[2][0] - P[1][0], P[2][1] - P[1][1]), I = (u, v) => [P[0][0] + (P[1][0] - P[0][0]) * u + (P[3][0] - P[0][0]) * v, P[0][1] + (P[1][1] - P[0][1]) * u + (P[3][1] - P[0][1]) * v], cell = (a, b, e, f, F, W) => face([I(a, b), I(e, b), I(e, f), I(a, f)], F, W), s = Math.min(1.6, .25 + d[3] * .1);
-      if (n === '扇贝候船厅' || /^(砖拱屋顶|各家搬来|门前晾的网|晒网的木架|小潮灯塔|晒藤条)/.test(n) || /^(石水渠|渠上的石板|老井|香料席子|老藤|棕榈枝棚|撑老藤的木柱|站前雨棚|木板水车|三角门头)$|尖顶门面|石门框/.test(n)) ; else if (n === '集会堂的蓝顶') disc(x + 1.2, y + 1.4, m / 2, 'rgba(48,38,56,.24)'); else if (d[5] && d[5][0] === 'tower') disc(x + s, y + s * 1.1, m / 2, 'rgba(48,38,56,.24)'); else if (/钟楼|红白灯塔/.test(n)) disc(x + s, y + s * 1.1, m / 2, 'rgba(48,38,56,.24)'); else if (/布做的大鱼|章鱼的头/.test(n)) { g.beginPath(); P.forEach((p, i) => { const e = P[(i + 1) % 4], q = [(p[0] + e[0]) / 2 + s, (p[1] + e[1]) / 2 + s * 1.1], f = [e[0] + s, e[1] + s * 1.1], h = [(e[0] + P[(i + 2) % 4][0]) / 2 + s, (e[1] + P[(i + 2) % 4][1]) / 2 + s * 1.1]; if (!i) g.moveTo(tx(q[0]), ty(q[1])); g.quadraticCurveTo(tx(f[0]), ty(f[1]), tx(h[0]), ty(h[1])); }); g.fillStyle = 'rgba(48,38,56,.24)'; g.fill(); }
+      if (n === '扇贝候船厅' || /^(过街的石拱|雪檐|两家之间|石渠的|石阶边|引水的|雾网|砖拱屋顶|各家搬来|门前晾的网|晒网的木架|小潮灯塔|晒藤条)/.test(n) || /^(石水渠|渠上的石板|老井|香料席子|老藤|棕榈枝棚|撑老藤的木柱|站前雨棚|木板水车|三角门头)$|尖顶门面|石门框/.test(n)) ; else if (n === '集会堂的蓝顶') disc(x + 1.2, y + 1.4, m / 2, 'rgba(48,38,56,.24)'); else if (d[5] && d[5][0] === 'tower') disc(x + s, y + s * 1.1, m / 2, 'rgba(48,38,56,.24)'); else if (/钟楼|红白灯塔/.test(n)) disc(x + s, y + s * 1.1, m / 2, 'rgba(48,38,56,.24)'); else if (/布做的大鱼|章鱼的头/.test(n)) { g.beginPath(); P.forEach((p, i) => { const e = P[(i + 1) % 4], q = [(p[0] + e[0]) / 2 + s, (p[1] + e[1]) / 2 + s * 1.1], f = [e[0] + s, e[1] + s * 1.1], h = [(e[0] + P[(i + 2) % 4][0]) / 2 + s, (e[1] + P[(i + 2) % 4][1]) / 2 + s * 1.1]; if (!i) g.moveTo(tx(q[0]), ty(q[1])); g.quadraticCurveTo(tx(f[0]), ty(f[1]), tx(h[0]), ty(h[1])); }); g.fillStyle = 'rgba(48,38,56,.24)'; g.fill(); }
       else if (/灯泡|耳机|舞台/.test(n)) disc(x + s, y + s * 1.1, /耳机/.test(n) ? 0 : m / 2, 'rgba(48,38,56,.24)'); else face(P.map(p => [p[0] + s, p[1] + s * 1.1]), 'rgba(48,38,56,.24)');
       const blob = (F, st) => { g.beginPath(); P.forEach((p, i) => { const e = P[(i + 1) % 4], h = P[(i + 2) % 4]; if (!i) g.moveTo(tx((p[0] + e[0]) / 2), ty((p[1] + e[1]) / 2)); g.quadraticCurveTo(tx(e[0]), ty(e[1]), tx((e[0] + h[0]) / 2), ty((e[1] + h[1]) / 2)); }); g.fillStyle = F; g.fill(); if (st) { g.strokeStyle = st; g.lineWidth = Math.max(.6, .1 * k); g.stroke(); } };
       if (d[5]) { shell(P, c, d[5], x, y, m, face, line, disc); continue; }
@@ -1111,6 +1113,24 @@ const Paint = (() => {
       else if (n === '小钟塔') { face(P, '#f3ecdd', '#6d7a80'); const q = P.map(p => [x + (p[0] - x) * .86, y + (p[1] - y) * .86]), F = ['#5b8fb8', '#3f6f97', '#365f83', '#4f83ad']; for (let i = 0; i < 4; i++) face([q[i], q[(i + 1) % 4], [x, y]], F[i], 'rgba(40,60,80,.5)'); disc(x, y, .26, '#f0c456', '#8a6a24'); }
       else if (n === '三角门头') { cell(0, 0, .5, 1, '#f4eee0', '#8d8674'); cell(.5, 0, 1, 1, '#ddd5c3', '#8d8674'); line([I(.5, 0), I(.5, 1)], '#fffdf5', .16); if (k > 4) for (let i = 0; i < 6; i++) { const e = I(.06 + i * .176, 1.0); disc(e[0], e[1], .3, '#fbf7ec', '#8d8674'); } }
       else if (n === '小圆顶') { disc(x, y, m * .5, '#efe9db', '#8d8674'); disc(x, y, m * .4, '#8fa3aa', '#66777d'); disc(x - .4, y - .45, m * .2, 'rgba(255,255,255,.35)'); disc(x, y, .3, '#f0c456', '#8a6a24'); }
+      else if (n === '过街的石拱') {                          // from wall to wall over the lane; the wide ones carry a room with a tiled roof
+        const L = ax >= ay, A = (u, v) => L ? I(u, v) : I(v, u), l = Math.max(ax, ay), w = Math.min(ax, ay); const sh = f => '#' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * f)).toString(16).padStart(2, '0')).join('');
+        face(P.map(q => [q[0] + 1, q[1] + 1.15]), 'rgba(48,38,56,.24)');
+        if (w < 2) { face(P, c, '#5f574a'); if (k > 4) { const m2 = Math.round(l / .55); for (let i = 1; i < m2; i++) line([A(i / m2, 0), A(i / m2, 1)], 'rgba(70,62,50,.4)', .05); } for (const v of [.08, .92]) line([A(0, v), A(1, v)], '#c9bfac', .14); }
+        else { face([A(0, 0), A(1, 0), A(1, .5), A(0, .5)], sh(1.1)); face([A(0, .5), A(1, .5), A(1, 1), A(0, 1)], sh(.84)); if (k > 3) for (let i = 1; i < 8; i++) line([A(0, i / 8), A(1, i / 8)], 'rgba(60,40,28,.26)', .06); line([A(0, .5), A(1, .5)], sh(1.3), .18); face(P, null, '#54443a'); }
+      }
+      else if (/雪檐$/.test(n)) {                               // a covered walk: thick snow on a sloping wooden roof, the brown edge of the boards shows along the street
+        const L = ax >= ay, A = (u, v) => L ? I(u, v) : I(v, u), l = Math.max(ax, ay), w = Math.min(ax, ay), j = /接起来/.test(n);
+        face(P.map(q => [q[0] + .55, q[1] + .65]), 'rgba(58,62,96,.3)'); face(P, '#96694a', '#6b4a33'); const e = .24 / w, o = .16 / l; face([A(o, e), A(1 - o, e), A(1 - o, 1 - e), A(o, 1 - e)], j ? '#e6ebf0' : c); if (k > 4) { line([A(o, .5), A(1 - o, .5)], 'rgba(120,136,166,.45)', .12); for (let i = 1, m2 = Math.max(1, Math.round(l / 2.4)); i < m2; i++) for (const v of [0, 1]) { const q = A(i / m2, v); disc(q[0], q[1], .09, '#5f4530'); } }
+      }
+      else if (n === '石阶边的矮墙') { const L = ax >= ay, A = (u, v) => L ? I(u, v) : I(v, u), l = Math.max(ax, ay); face(P.map(q => [q[0] + .2, q[1] + .25]), 'rgba(48,38,56,.22)'); face(P, '#b3a994', '#776e5e'); if (k > 5) for (let i = 1, m2 = Math.round(l / .8); i < m2; i++) line([A(i / m2, 0), A(i / m2, 1)], 'rgba(80,70,56,.45)', .05); }
+      else if (n === '药草畦') { const L = ax >= ay, A = (u, v) => L ? I(u, v) : I(v, u), l = Math.max(ax, ay), sd = Math.abs(Math.round(x * 5 + y * 3)); face(P, '#8f8672', '#6c6454'); const a = .14 / Math.min(ax, ay), b = .14 / l; face([A(b, a), A(1 - b, a), A(1 - b, 1 - a), A(b, 1 - a)], '#7d6248'); const cs = [['#7f9a5c', '#94ab70'], ['#8fa38c', '#a9b8a2'], ['#6d8a52', '#a98bc0'], ['#8aa05a', '#e3d27a']][sd % 4]; for (let i = 0; i < 24; i++) { const q = A(.1 + (i % 8) * .115, .22 + (i >> 3) * .28); disc(q[0] + ((i * 7 + sd) % 5 - 2) * .03, q[1], .2, cs[(i + sd) % 3 ? 0 : 1]); } }
+      else if (n === '老井') { disc(x + .3, y + .35, m * .55, 'rgba(48,38,56,.24)'); disc(x, y, m * .5, '#aaa08c', '#6c6454'); disc(x, y, m * .33, '#33424a', '#6c6454'); line([[x - m * .62, y], [x + m * .62, y]], '#6d4f35', .16); }
+      else if (n === '引水的木槽') { const L = ax >= ay, A = (u, v) => L ? I(u, v) : I(v, u), l = Math.max(ax, ay); face(P.map(q => [q[0] + 1.6, q[1] + 1.8]), 'rgba(48,38,56,.2)'); face(P, c, '#5a4029'); face([A(.003, .24), A(.997, .24), A(.997, .76), A(.003, .76)], '#83bdc9'); for (let i = 0, m2 = Math.round(l / 4); i <= m2; i++) line([A(i / m2, -.25), A(i / m2, 1.25)], '#6b4c31', .16); }
+      else if (n === '泉水石槽') { face(P, '#a09d8e', '#6d6a5e'); face([I(.14, .14), I(.86, .14), I(.86, .86), I(.14, .86)], '#7fb9c6', '#6d6a5e'); }
+      else if (n === '石渠的石边') { face(P, null); g.save(); g.lineJoin = 'round'; line([...P, P[0]], '#7d7a6d', .75); line([...P, P[0]], '#aba898', .5); g.restore(); }
+      else if (n === '石渠的坎') { face(P, '#a5a293', '#6f6c60'); const L = ax >= ay, A = (u, v) => L ? I(u, v) : I(v, u); line([A(.12, 1.3), A(.88, 1.3)], 'rgba(255,255,255,.75)', .3); }
+      else if (n === '雾网') { const L = ax >= ay, A = (u, v) => L ? I(u, v) : I(v, u); face(P.map(q => [q[0] + .8, q[1] + .9]), 'rgba(58,62,96,.14)'); face(P, '#a7a39b', '#7a766e'); line([A(0, .5), A(1, .5)], '#f3efe4', .26); line([A(0, .5), A(1, .5)], '#8a8578', .08); for (const u of [0, .5, 1]) { const q = A(u, .5); disc(q[0], q[1], .16, '#6d4f35'); } }
       else if (/^砖拱屋顶/.test(n)) {                            // brick barrels side by side, bright on the crown, dark in the valleys
         const N = +n.slice(4) || 1, F = [.78, .92, 1.03, 1.11, 1.14, 1.08, .99, .87, .75], sh = f => '#' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * f)).toString(16).padStart(2, '0')).join('');
         for (let j = 0; j < N; j++) for (let i = 0; i < 9; i++) cell((j + i / 9) / N, 0, (j + (i + 1.06) / 9) / N, 1, sh(F[i]));
@@ -1242,6 +1262,13 @@ const Paint = (() => {
     if (k > 1.6) for (const l of h) along(l.p, k > 4 ? .75 : 1.5, (x, y) => { const q = Ground.hash(x * 7 | 0, y * 7 | 0, 17), u = Ground.hash(x * 7 | 0, y * 7 | 0, 18); g.fillStyle = q > .5 ? '#9cc870' : '#6c9a4c'; g.beginPath(); g.arc(tx(x + (q - .5) * 1.8), ty(y + (u - .5) * 1.8), k * (.2 + .2 * u), 0, 7); g.fill(); });
   }
   // tram rails lie in the street, a track for each direction; drawn after the road so that they can be seen
+  // a steep lane between two flights of steps: the middle stays a paved slope for the few cars that live there, the walks on both sides climb in treads, a rope on posts along one of them, a gutter along the other
+  function stairs(list) {
+    if (k < 2) return; for (const l of list) if (l.k === 'stairs') { const p = l.p;
+      for (const s of [-1, 1]) { g.beginPath(); along(p, .55, (x, y, dx, dy) => { g.moveTo(tx(x - dy * 2.2 * s), ty(y + dx * 2.2 * s)); g.lineTo(tx(x - dy * 3.95 * s), ty(y + dx * 3.95 * s)); }); stroke('rgba(96,88,104,.55)', Math.max(.5, k * .1), null, 'butt'); }
+      g.beginPath(); offset(p, 2.25); stroke('#8d9a9e', k * .22, null, 'butt'); if (k > 3) { g.beginPath(); offset(p, -2.3); stroke('#c9ab7c', Math.max(.7, k * .08), null, 'butt'); along(p, 2.6, (x, y, dx, dy) => { g.fillStyle = '#7a5538'; g.beginPath(); g.arc(tx(x + dy * 2.3), ty(y - dx * 2.3), k * .13, 0, 7); g.fill(); }); }
+    }
+  }
   function trams(list) {
     if (k < .3) return; for (const l of list) if (l.k === 'tram' || l.k === 'tram1') for (const c of l.k === 'tram' ? [-2.15, 2.15] : [0]) {
       if (k <= 1.3) { g.beginPath(); offset(l.p, c); stroke('rgba(84,92,94,.55)', Math.max(.7, k * .9), null, 'butt'); continue; }
@@ -1357,7 +1384,7 @@ const Paint = (() => {
     const rds = World.i_roads.query(x0 - m, y0 - m, x1 + m, y1 + m); for (const a of ar) if (a.k === 'riprap') riprap(a, x1, y1); for (const a of ar) if (a.k === 'quay') quay(a, x1, y1); roads(rds); areas(ar, x1, y1, true);
     for (const a of ar) if (a.dk) dock(a, x1, y1); piers(ar, x1, y1);
     if (lq.some(l => l.k === 'damcrest')) lines(lq, 2);
-    dips(rds); trams(World.i_lines.query(x0 - 6, y0 - 6, x1 + 6, y1 + 6));
+    dips(rds); stairs(World.i_lines.query(x0 - 6, y0 - 6, x1 + 6, y1 + 6)); trams(World.i_lines.query(x0 - 6, y0 - 6, x1 + 6, y1 + 6));
     rails(World.i_rails.query(x0 - m, y0 - m, x1 + m, y1 + m)); xboards(World.i_lines.query(x0 - 6, y0 - 6, x1 + 6, y1 + 6)); overpass(rds); Highway.draw(g, k, X0, Y0, x1, y1); navspans(x0, y0, x1, y1); Marks.draw(g, k, X0, Y0, x1, y1, 0);
     if (k > .05) buildings(World.i_blds.query(x0 - 2, y0 - 2, x1 + 2, y1 + 2));
     const ps = k > .45 ? World.i_pts.query(x0 - m, y0 - m, x1 + m, y1 + m) : [];

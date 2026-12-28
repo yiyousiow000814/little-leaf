@@ -322,6 +322,7 @@ for a in areas:                                 # still waters of the town parks
     d_=ndi.distance_transform_edt(m)*C;G=np.where(m,v-np.minimum(a['shal'],.4+d_*.08),G).astype(np.float32);WL[m]=v
     if a.get('sealv') is None: q_=ndi.distance_transform_edt(~m)*C;G=np.where((q_>0)&(q_<13)&~_keep,np.clip(G,v+.2,v+.35+q_*.12),G).astype(np.float32)
     print('park water',a.get('n'),'level',round(v,2),'cells',int(m.sum()))
+import rink;G,_ro=rink.rinks(G,areas,blds,roads);G=G.astype(np.float32);print('ice made level',[q for q in _ro if isinstance(q[0],(str,type(None)))])      # 雪山村庄: the user agreed 2026-12-28
 import redrock;_g0=G;G=redrock.lay(G).astype(np.float32);_d0=np.abs(G-_g0);print('红岩峡谷 exact heights: cells moved over 0.3 m',int((_d0>.3).sum()),'most',round(float(_d0.max()),2))      # changes agreed with the 3D world (redrock.py)
 # ---------------------------------------------------------------- checks on the finished ground
 Gz=np.where(sea,0,G);nv_=0
