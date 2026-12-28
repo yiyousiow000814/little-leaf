@@ -27,7 +27,7 @@ def skiff(t,w,inside=False):
                 if inside:tone=[wood,oak,reed,brick][j]
                 t.q(point(i,j,s),point(i+1,j,s),point(i+1,j+1,s),point(i,j+1,s),tone)
                 rod(t,point(i,j+1,s),point(i+1,j+1,s),.009 if j<3 else .028,wood,5)
-            t.q(point(i,0,s),point(i+1,0,s),point(i+1,0,-s),point(i,0,-s),wood) if s==1 else None
+            if s==1:t.q(point(i,0,s),point(i+1,0,s),point(i+1,0,-s),point(i,0,-s),wood)
         t.b(w*.206*s,0,.051,.149,.911,.354,wood)
         t.b(w*.196*s,0,.452,.174,.698,.051,oak)
         for i in (4,9,14):
@@ -45,6 +45,32 @@ def oil_lamp(f,x,y,h):
         disk(u,0,0,s*.163-.028,.147,.055,iron,12)
         rod(u,(s*.128,0,-.155),(s*.128,0,.165),.014,brass)
     u.rod((0,0,.177),(0,0,.277),.161,iron,.071,12)
+
+
+def drying_net(t,w,h):
+    """Cork float line, open mesh and a slack lead line with sinkers."""
+    post=t.sub(0,0,key='Timber')
+    for s in (-1,1):
+        x=w*.5*s
+        rod(post,(x,0,-.146),(x,0,h+.088),.041,wood)
+        for j in range(3):disk(t,x,0,h-.041+j*.028,.047,.022,reed,8)
+    count=round(w/.16)
+    def knot(i,j):
+        u=(i+.5*(j%2))/count
+        v=j/10
+        sag=sin(pi*u)
+        return w*(u-.5),.071*sag*sin(u*8+v*.6),h-(h-.338)*v-sag*(.161+.134*v)
+    for j in range(1,10,2):
+        for i in range(count):
+            u=knot(i,j)
+            for k in (i,i+1):
+                for row in (j-1,j+1):rod(t,u,knot(k,row),.0068,'7a7255',4)
+    for j in (0,10):
+        for i in range(count):
+            rod(t,knot(i,j),knot(i+1,j),.016,wood,5)
+            if i%2:
+                t.ball(*knot(i,j),.049 if j==0 else .033,
+                       cream if j==0 and i%4==1 else brick if j==0 else iron,.86,1.21,6)
 
 
 def bundles(t):
@@ -90,6 +116,7 @@ def decorate(p,g,levels,z):
             paddle(sit(f,s*2.915,.427,z),2.206,s*.471,blue)
             oil_lamp(f,s*2.523,.405,2.147)
         skiff(sit(f,4.011,1.156,z,.031),2.539,True)
+        drying_net(sit(f,-4.764,.812,z,-.052),2.165,1.487)
     elif k==2494:
         bundles(sit(f,3.406,1.098,z,-.137))
         mat(sit(f,-3.708,.802,z))
@@ -97,9 +124,9 @@ def decorate(p,g,levels,z):
     elif k==2161:mat(sit(f,1.937,.814,z))
     elif k==2451:firehouse(f,-1)
     elif k==11979:
-        t=sit(f,-3.771,.872,z,.038)
+        t=sit(f,-3.771,1.137,z,.038)
         skiff(t,4.112)
-        t.b(0,0,.554,2.59,.729,.069,wood)
+        t.b(0,0,.576,2.59,.729,.069,wood)
         for i in range(3):fruit(t.sub((i-1)*.786,0,.611),i)
         for j in range(3):
             ring(t,.972,.481,.447+j*.011,.15+j*.026,reed,.018,True)
