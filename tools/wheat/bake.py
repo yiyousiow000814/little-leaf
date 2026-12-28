@@ -16,6 +16,11 @@ import rail,mill
 R=random.Random(740)
 out=root/'game/wheat'
 source=Path(sys.argv[1])
+refresh='--full' in sys.argv
+if refresh:
+ assert source.is_dir()
+ commit_arg=sys.argv[sys.argv.index('--full')+1]
+ assert len(commit_arg)==40 and all(c in '0123456789abcdef' for c in commit_arg)
 if source.is_dir():
  import survey
  (region,slug,place,commit,X,right,Y,bottom),files,design_hash=survey.load(source)
@@ -109,7 +114,12 @@ for p,g in houses:
  if not (0<=i<W and 0<=j<H):continue
  high=float(level[j,i])
  rise=high-levels[k][0]
- if rise<.49:continue
+ if source.is_dir() and region==6 and k in (11220,11221,11223,11224,11225,11226):
+  # Six riverbank homes are 2-3 m above the road less than a metre
+  # from their doors. Lower the whole slab, not the public footway.
+  hw=min((LineString(a['线形']) for a in roads if a['种类']=='hw'),key=door.distance)
+  high=hw.interpolate(hw.project(door)).z+.085
+ elif rise<.49:continue
  h=round(high+.21,3)
  levels[k][0]=h
  frontages[str(k)]=h
@@ -149,7 +159,31 @@ if region==6:
  local=(xx>=10091)&(xx<=10093)&(yy>=8633)&(yy<=8642)
  profile=47.85+np.clip((8638.54-yy)*.58,0.,2.65)
  surface[local]=np.minimum(profile[local],surface[local])
+if source.is_dir() and region==6:
+ # Ease the old terrain across the full 12 m highway and both verges
+ # instead of leaving an abrupt berm under the lowered households.
+ for p,g in houses:
+  if p['id'] not in (11220,11221,11223,11224,11225,11226):continue
+  fit(g,levels[p['id']][0]-.146,6.5)
+ for roadrow in roads:
+  if roadrow['种类']!='hw' or roadrow['名字']!='旧城公路':continue
+  hw=LineString(roadrow['线形'])
+  zone=((yy>8484)&(yy<8538))|((yy>8752)&(yy<8837))
+  sel=zone&(xx>=10020)&(xx<=10125)
+  pts=sh.points(xx[sel],yy[sel])
+  dist=sh.distance(hw,pts)
+  at=sh.get_z(sh.line_interpolate_point(hw,sh.line_locate_point(hw,pts)))
+  influence=np.clip((11.2-dist)/2.2,0,1)
+  influence*=np.maximum(np.clip((27-abs(yy[sel]-8511))/9,0,1),np.clip((42-abs(yy[sel]-8794))/10,0,1))
+  surface[sel]+=influence*(at-.071-surface[sel])
 meta['parking_grade']=transport.grade(surface,xx,yy,objects,plots,paved,houses,levels)
+if source.is_dir():
+ # The outer side of a deep timber porch used to hang over the downhill
+ # bank. Seat the whole entry, then ease into the yard beyond it. Never
+ # transfer a mound into an adjoining driveway, sidewalk or waterway.
+ from doorstep import seat_entries
+ vehicles=[g.buffer(3.1) for p,g in objects if p['kind'] in transport.FLEET or p['kind'] in transport.AXLES]
+ meta['aprons']=seat_entries(houses,levels,xx,yy,surface,paved,plots,region,vehicles)
 if region!=7:rail.grade(files,xx,yy,surface)
 water=sh.union_all([g for p,g in plots if p['kind']=='water'])
 bed=surface.copy()
@@ -405,6 +439,10 @@ mill_access=LineString([(7397.86,8563.5),(7404.34,8572.8)]).buffer(.91)
 edge_lines=[(p,g.difference(mill_access) if p['kind']=='hedge' and g.intersects(mill_access) else g) for p,g in lines]
 if region>1:
  edge_lines=[(p,seg) for p,g in lines for seg in sh.get_parts(g.intersection(area)) if seg.geom_type=='LineString' and seg.length>.01]
+if source.is_dir() and region==6:
+ # The boundary wall at this doorway used to cross the exterior landing.
+ access=LineString([(10052.3,8814.8),(10050.46,8813.74)]).buffer(.83)
+ edge_lines=[(p,g.difference(access) if p['kind'] in ('hedge','lowwall','fence') else g) for p,g in edge_lines]
 if region==7:
  # Leave a gate-width opening in the bordering garden for the hall entrance.
  hall_access=LineString([(5754.9,8813.05),(5755.86,8815.68),(5757,8815.7)]).buffer(.94)
@@ -543,7 +581,7 @@ def save(name):
  meta[name]=block['groups']
  groups.clear()
  collision.clear()
-if source.is_dir():
+if source.is_dir() and not refresh:
  # The street/terrain layer stays byte-identical. Match every source placement
  # before changing the separately encoded house stream.
  old=json.loads((out/'village.json').read_text('utf8'))
@@ -556,10 +594,18 @@ if source.is_dir():
  meta['exterior_source']=design_hash
  groups.clear()
  collision.clear()
- if region>1:
-  buildings.design=region
-  buildings.avoid=hard.union(occupied)
-else:save('village')
+else:
+ if refresh:
+  meta.update(commit=commit_arg,exterior_source=design_hash)
+ save('village')
+if source.is_dir() and region>1:
+ buildings.design=region
+ buildings.avoid=hard.union(occupied)
+if source.is_dir() and 'aprons' in meta:
+ from doorstep import stone_landing
+ entrance_limits=hard.union(occupied)
+ sh.prepare(entrance_limits)
+ meta['entry_steps']={}
 for p,g in houses:
  if p['kind']=='footbridge':continue
  key=p['id']
@@ -568,6 +614,9 @@ for p,g in houses:
  if key==2076:mill.mill(part,levels[key],meta)
  else:
   buildings.build(p,g,levels)
+  if 'aprons' in meta and key in meta['aprons'] and region not in (4,5,6) and key not in buildings.SHOP_WIDTH:
+   count_steps=stone_landing(p,g,levels[key][0],z,entrance_limits)
+   if count_steps is not None:meta['entry_steps'][key]=count_steps
   shops.decorate(p,g,levels,base if region>1 and source.is_dir() else z)
   if region==1 and source.is_dir() and p['kind']=='house' and key in (11040,11052,11068,11079,11092,11101):
    from doorstep import boots

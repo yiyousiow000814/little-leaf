@@ -137,6 +137,7 @@ func earth(fp):
 				ix[q+4]=a+1
 				ix[q+5]=b+1
 	attach(self,"Land",vertices,normals,null,ix)
+	preload("res://town/wild_margin.gd").attach(self, surface("Land"))
 	var ground=StaticBody3D.new()
 	var shape=HeightMapShape3D.new()
 	shape.map_width=stride
