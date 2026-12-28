@@ -120,6 +120,8 @@ def _lines(D,topo,avoid,roads,lanes,stats):
     extent = sh.box(*topo.bounds)
     towers = set()
     openings = []
+    if D.name in ('旧城区','云端城市'):
+        openings.append(__import__('entrance_steps').yard_clearance(D))
     if D.name=='雪山村庄':
         # The survey carries several short fence runs across the foot of
         # the snow gallery. Open only the route to the nearest walk.
@@ -143,7 +145,7 @@ def _lines(D,topo,avoid,roads,lanes,stats):
                      if g.geom_type=='LineString' and g.length>.012]
             stats['clipped'].append([k,line.coords[0],line.coords[-1],
                                      [(a.coords[0],a.coords[-1]) for a in parts]])
-        if k=='fence' and openings:
+        if (k=='fence' or k=='whitewall' and D.name=='云端城市') and openings:
             nearby=gaps.query(line,predicate='intersects')
             if len(nearby):
                 cut=sh.union_all([openings[i] for i in nearby])
@@ -152,7 +154,10 @@ def _lines(D,topo,avoid,roads,lanes,stats):
                 stats['clipped'].append([k,line.coords[0],line.coords[-1],
                                          [(a.coords[0],a.coords[-1]) for a in parts]])
         for g in parts:
-            if D.name=='鹿鸣原' and k in ('fence','whitewall') and g.centroid.x<26900:
+            if D.name=='白鹤城' and p.get('name')=='护城河的拦水石':
+                import crane_moat
+                crane_moat.sill(g,p,topo)
+            elif D.name=='鹿鸣原' and k in ('fence','whitewall') and g.centroid.x<26900:
                 __import__('_reg_antler').woven(g,z)
             elif k in ('hedge','fence','lowwall'):
                 points = _slope(g,z,3.54 if D.name in GARDEN_TOWNS else 2.93 if k=='fence' else 2.18)
@@ -270,12 +275,16 @@ def _snow_cap(coords,z):
 def _objects(D,topo,avoid,stats,hard):
     z = topo.z
     counts = Counter()
+    reserved = __import__('entrance_steps').yard_clearance(D) if D.name in ('旧城区','云端城市') else None
     for i,r in enumerate(_rows(D,'小物件')):
         p = r['properties']
         k = p['kind']
         if k not in KINDS:
             continue
         x,y = r['geometry']['coordinates']
+        if reserved is not None and 'gate' in k and reserved.distance(sh.Point(x,y))<1.8:
+            stats['fitted'].append([k,x,y,'stairwell'])
+            continue
         rng = Random(7411+i*257)
         s = p.get('scale',1.)
         f = Frame(x,y,z(x,y),p.get('angle',0),'Shrubs')
@@ -304,6 +313,7 @@ def _objects(D,topo,avoid,stats,hard):
     stats['objects'] = dict(counts)
 
 def _field_rows(poly,pitch):
+    if poly.is_empty:return
     corners = list(poly.minimum_rotated_rectangle.exterior.coords)
     (x,y),(u,v) = max(zip(corners,corners[1:]),key=lambda ab:dist(*ab))
     length = dist((x,y),(u,v))

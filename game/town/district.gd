@@ -19,6 +19,25 @@ var semaphores=[]
 var last_arm_hour=-1.
 var woven:ShaderMaterial
 var regional:bool
+var turf_meshes:Array[MeshInstance3D]=[]
+var sill_lamps:Array[MeshInstance3D]=[]
+
+func activate_turf():
+	# Only build a collision surface once a walker is near that roof. Attach
+	# beneath the mesh so moving the building moves its walkable lawn too.
+	var walker=get_tree().get_first_node_in_group("player")
+	if not walker is Node3D:return
+	for i in range(turf_meshes.size()-1,-1,-1):
+		var patch=turf_meshes[i]
+		if walker.global_position.distance_squared_to(patch.global_position)>1600.:continue
+		var top=patch.mesh.get_faces()
+		# Each skylight is cut through both skins. Include the glazed covers
+		# in the same local shape, so an actor cannot fall into the shaft.
+		var glass=patch.get_parent().get_node_or_null("Windows")
+		if glass:top.append_array(glass.mesh.get_faces())
+		solid(patch,top)
+		turf_meshes.remove_at(i)
+
 
 func dim_lamps():
 	for row in weak_lamps:
@@ -165,7 +184,7 @@ func surface(key):
 		sky.receivers.append(vapor)
 		mats[key]=vapor
 		return vapor
-	if key=="ArcadeGlass":
+	if key in ["ArcadeGlass","Pane5"]:
 		var roof=StandardMaterial3D.new()
 		roof.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 		roof.cull_mode=BaseMaterial3D.CULL_DISABLED
@@ -294,6 +313,7 @@ func land():
 	mat.set_shader_parameter("dem",elevation)
 	mat.set_shader_parameter("grain",grain)
 	mat.set_shader_parameter("extent",Vector4(info.origin[0],info.origin[1],w,h))
+	if district in ["leaf","oasis"]:preload("res://town/wild_margin.gd").attach(self,mat)
 	if district=="sylvan":mat.set_shader_parameter("forest",true)
 	var patches={}
 	for y in range(0,h,128):
@@ -374,6 +394,10 @@ func unpack_stream(key,meta):
 				waterwheel.position=hub
 				continue
 			var o=attach(owner,part,v,n,c if c.size() else null,idx if idx.size() else null)
+			if district=="antler" and part=="LivingRoof" and meta.get("turf",{}).has(str(id)):
+				turf_meshes.append(o)
+			if district=="antler" and part=="PorchLight" and meta.get("turf",{}).has(str(id)):
+				sill_lamps.append(o)
 			if district=="sheaves" and (id or part=="Paint"):o.layers=1|16384
 			if part in ["ElfWeir","ElfTrail","ElfPool","ElfCascade","ElfGlimmer","ElderLeaves","ElderGlow","RiceMirror","ArcadeGlass","CloudBank","SaltMirror","Rink","SandRoad","OldPavers","Asphalt","Sidewalk","Path","Paving","Marking","Herringbone","Drain","Tide","ShellStone","Pebble","PebbleWide","TideStone","Shipboard"]:
 				o.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -422,7 +446,9 @@ func grove(trees):
 			patch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 			add_child(patch)
 
+var rooms
 func nearby():
+	if rooms:rooms.focus(cam.global_position)
 	if cam.position.distance_squared_to(last)<9.:return
 	last=cam.position
 	reflections()
@@ -441,10 +467,14 @@ func nearby():
 		if pools[i].visible:pools[i].position=closest[i]
 
 	if not trail_lights.is_empty():
-		trail_points.sort_custom(func(a,b):return a.distance_squared_to(last)<b.distance_squared_to(last))
+		var points=trail_points.duplicate()
+		for lamp in sill_lamps:
+			if lamp.global_position.distance_squared_to(last)<8100.:
+				points.append(lamp.to_global(lamp.get_aabb().get_center())-Vector3.UP*.044)
+		points.sort_custom(func(a,b):return a.distance_squared_to(last)<b.distance_squared_to(last))
 		for i in trail_lights.size():
-			trail_lights[i].position=trail_points[i]
-			trail_lights[i].visible=last.distance_squared_to(trail_points[i])<4900.
+			trail_lights[i].position=points[i]
+			trail_lights[i].visible=last.distance_squared_to(points[i])<4900.
 
 func forest_light():
 	var light=MeshInstance3D.new()
@@ -521,6 +551,8 @@ func _ready():
 				trail_lights.append(beam)
 		if key=="houses":
 			info.anchors=metadata.anchors
+			if district=="antler":
+				for p in metadata.get("tower_lights",[]):trail_points.append(Vector3(p[0],p[2],p[1]))
 			for light in metadata.get("canal_lights",[]):
 				var tint=Color(light[3])
 				beacons.append([Vector3(light[0],light[2],light[1]),Vector3(tint.r,tint.g,tint.b)])
@@ -530,6 +562,8 @@ func _ready():
 				home.name="Building_"+id
 				homes[id]=home
 				add_child(home)
+			if district=="antler" and homes.has("336"):
+				preload("res://town/deer_step.gd").install(homes["336"])
 			if metadata.get("chimneys",[]).size():
 				var sheet=QuadMesh.new()
 				sheet.size=Vector2(2.2,3.8)
@@ -573,6 +607,9 @@ func _ready():
 		unpack_stream(key,metadata)
 		print(key," ",metadata.faces)
 	if district=="sheaves" and mats.has("Tide"):make_reflection()
+	if not subset and FileAccess.file_exists("res://town/interior_data/"+district+".bin"):
+		rooms=load("res://town/interiors.gd").new()
+		rooms.setup(self,district)
 	frame("Boulevard" if info.shots.has("Boulevard") else info.shots.keys()[0])
 	preview=args.has("--photos") or args.has("--tour")
 	if preview:
@@ -637,6 +674,7 @@ func make_reflection():
 
 func _process(dt):
 	super._process(dt)
+	if not turf_meshes.is_empty():activate_turf()
 	if reflected_eye:reflect_quay()
 	var altitude=clearance()
 	cam.near=lerpf(.14,2.,smoothstep(58.,176.,altitude))

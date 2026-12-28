@@ -167,8 +167,8 @@ def prepare(D, topo):
         else:
             continue
         a,b,c,d = g.bounds
-        sl = np.s_[max(0,int(b)-t.bounds[1]-4):int(d)-t.bounds[1]+5,
-                   max(0,int(a)-t.bounds[0]-4):int(c)-t.bounds[0]+5]
+        sl = np.s_[max(0,int(b)-t.bounds[1]-4):min(t._bed.shape[0],int(d)-t.bounds[1]+5),
+                   max(0,int(a)-t.bounds[0]-4):min(t._bed.shape[1],int(c)-t.bounds[0]+5)]
         j,i = np.mgrid[sl]
         dist = sh.distance(g,sh.points(i+t.bounds[0],j+t.bounds[1]))
         bed = t._bed[sl]
@@ -443,8 +443,10 @@ def _waters(t,archive):
         v=streets._triangles(g.buffer(2.6),3.)
         xy=np.full((*v.shape[:2],1),level)
         streets._geometry('SaltMirror',np.concatenate((v,xy),axis=2),'e0dcdf')
-    if not t.wet.is_empty:
-        v=streets._triangles(t.wet.buffer(2.),.85 if hasattr(t,'bank_tint') else 2.65)
+    import crane_moat
+    ordinary=crane_moat.surfaces(t,t.wet)
+    if not ordinary.is_empty:
+        v=streets._triangles(ordinary.buffer(2.),.85 if hasattr(t,'bank_tint') else 2.65)
         if len(v):
             streets._geometry('Water',streets._xyz(v,t.water),'6ab5b8')
             archive.drain()

@@ -11,7 +11,8 @@ from town_traffic import (features, slab, panel, ribbon, pier, run, stair, WOOD,
                           STEEL, STRAW, IRON, GLASS, GOLD, RED, SIGNS)
 from oasis_transit import arch
 
-DATUM = dict(雾泉乡=81.80,千层湾=29.45,鹿鸣原=33.,长桥镇=15.92,旧城区=88.93,雪山村庄=256.37,森林小镇=76.58,青榄村=43.63,
+# North Cape platform uses the 22.82 m rail datum at centre + 0.92 m.
+DATUM = dict(北角渔港=23.74,雾泉乡=81.80,千层湾=29.45,鹿鸣原=33.,长桥镇=15.92,旧城区=88.93,雪山村庄=256.37,森林小镇=76.58,青榄村=43.63,
              海门村=19.93,鹭湾村=16.13,风草村=19.52,白鹤城=21.48,樱花小镇=46.40,灯河港=13.70)
 
 
@@ -143,10 +144,9 @@ def walkway(p,topo,objects,D):
 
 
 def gorge_height(y):
-    # The source trail profile samples the ravine bottom. Carry the planks
-    # between the abutments at the two cliff shoulders instead.
-    t = (6813.5-y)/76.4
-    return 193.49-5.31*t-4.8*t*(1-t)
+    # Survey bridge endpoints are at 189.7 m, with 1.2 m sag at midspan.
+    t = np.clip((6809.4-y)/67.2,0.,1.)
+    return 189.7-4.8*t*(1-t)
 
 
 def gorge_path(topo):
@@ -162,7 +162,7 @@ def gorge_path(topo):
     restore = topo._fade(abs(x-axis),3.73,4.55)*topo._fade(abs(y-6775.3),31.5,34.)
     for field in (topo._bed,topo._road,topo._surface):
         field[ij] += (floor-field[ij])*restore
-    weight = topo._fade(abs(x-axis),2.22,3.49)*topo._fade(abs(y-6775.3),37.8,40.1)
+    weight = topo._fade(abs(x-axis),2.22,3.49)*topo._fade(abs(y-6775.8),33.6,35.4)
     for field in (topo._road,topo._surface):
         field[ij] += (gorge_height(y)-field[ij])*weight
     # The highway crosses the same gorge further west. Keep its measured
@@ -196,8 +196,6 @@ def bridges(D,topo):
         r = min(lines,key=lambda pair:pair[0].distance(g.centroid))[1]
         trail = r['种类'] in ('trail','track','path')
         rope = trail and D.name=='红岩村'
-        if rope:
-            g = sh.LineString([(15167.4,6813.5),*g.coords,(15168.9,6737.1)])
         w = r['宽']/2 + r['人行道宽']
         h = .12 if r['人行道宽'] else 0.
         s,x,y,theta = run(g,1.653 if trail else 2.456)
@@ -271,7 +269,7 @@ def profiles(D,topo):
     area = sh.box(*topo.bounds)
     sides = []
     for r in specs:
-        if r['线'] in ('待避线','铜栗停车线','森林停车场','枫林货场','眠风车辆段','灯河货港'):
+        if r['线'] in ('待避线','铜栗停车线','森林停车场','枫林货场','眠风车辆段','灯河货港','北角冷库'):
             if not sides or sides[-1][-1]['线形'][-1]!=r['线形'][0]:
                 sides.append([])
             sides[-1].append(r)

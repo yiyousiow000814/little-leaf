@@ -401,15 +401,18 @@ def build(D,topo):
         s = p.get('scale',1.)
         counts[k]+=1
         if k in ('lamp','gaslamp','glowlamp'):
-            lantern(f,k,D.name,broken.get((x,y)),rng,stats)
+            # The maintenance register keeps decimetres after the map moved to cm.
+            defect=broken.get((x,y)) or broken.get((round(x,1),round(y,1)))
+            lantern(f,k,D.name,defect,rng,stats)
         elif k=='tramcar':
             from _reg_bridge_spring import tramcar
             tramcar(f)
         elif k in ('fw_c','fw_l'):
             from _reg_bridge_spring import goods
             goods(f,k,routes)
-        elif k in ('fw_o','fw_b'):
-            city.freight(f,k,routes)
+        elif k in ('fw_o','fw_b','fw_r'):
+            from _reg_bridge_cities import freight
+            freight(f,k,routes)
         elif k in ('subway','stairs'):
             city.entrance(f,k,s)
         elif k in ('signal','walksig'):
@@ -422,8 +425,8 @@ def build(D,topo):
             # Two outer rows of parking share the raised freight apron.
             apron=D.name=='灯河港' and ((24243<x<24270 and 12830<y<12844) or
                                       (24307<x<24328 and 12813<y<12818))
-            town.car(f,k,s,(lambda a,b:7.75) if apron else z,rng,trim=D.name in ("千层湾","雾泉乡"))
-        elif D.name in ('长桥镇','鹿鸣原','千层湾','雪笠村','雾泉乡') and (k in town.HEAVY or k in ('coach_g','coach_b')):
+            town.car(f,k,s,(lambda a,b:7.75) if apron else z,rng,trim=D.name in ("千层湾","雾泉乡","极光湾","雪口驿","雪山村庄"))
+        elif D.name in ('长桥镇','鹿鸣原','千层湾','雪笠村','雾泉乡','极光湾','雪口驿') and (k in town.HEAVY or k in ('coach_g','coach_b')):
             from reg_coach import vehicle
             vehicle(f,k,z)
         elif k in town.HEAVY or k in ('coach_b','coach_g'):
@@ -462,7 +465,8 @@ def build(D,topo):
                 a = atan2(m-v,l-u)-pi/2
             q = Frame(x,y,f.h,a,'traffic')
             if k=='sp_60':
-                city.speed60(q)
+                from _reg_bridge_cities import speed60
+                speed60(q)
             else:
                 town.speed(q,k[-2:])
         elif k in ('oneway','noentry'):

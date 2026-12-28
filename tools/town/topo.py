@@ -245,8 +245,13 @@ def _basins(original, bed, paved):
         coords = sh.get_coordinates(poly)
         datum = np.percentile(_sample(original,*coords.T),30)-.32
         a,b,c,d = poly.bounds
-        sl = np.s_[max(0,int(b)-bounds[1]-9):int(d)-bounds[1]+11,
-                   max(0,int(a)-bounds[0]-9):int(c)-bounds[0]+11]
+        # The elevation cut can end inside a pool. np.ogrid does not clip
+        # oversized slices like the array views it will be aligned with.
+        top,left = max(0,int(b)-bounds[1]-9),max(0,int(a)-bounds[0]-9)
+        bottom,right = min(bed.shape[0],int(d)-bounds[1]+11),min(bed.shape[1],int(c)-bounds[0]+11)
+        if bottom<=top or right<=left:
+            continue
+        sl = np.s_[top:bottom,left:right]
         yy,xx = np.ogrid[sl]
         inside = sh.contains_xy(poly,xx+bounds[0],yy+bounds[1])
         if not inside.any():
