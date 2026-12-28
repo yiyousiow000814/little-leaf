@@ -118,6 +118,11 @@ for q in _m365['搬车']:      # the car stands beside the street now (list365)
         for p in P:
             if p['名']==h['停在'] and isinstance(p['给谁'],dict) and p['给谁'].get('住家') and D_(p,h)*1.25-h['走']<2 and D_(p,h)*1.25-h['走']>-2: p['给谁']['住家']-=1
         h['停在']='路边车位';h['走']=round(math.hypot(h['x']-q['新位'][0],h['y']-q['新位'][1])*1.25)
+for q in json.load(open('/tmp/bt/move366.json')):      # five homes of 云端城市, the way on foot measured (list366)
+    h=min((h for h in hs if math.dist((h['x'],h['y']),q['家'])<25 and h['停在']!='屋里的车库' and (h['走']>600 or h['停在']=='路边车位')),key=lambda h:math.dist((h['x'],h['y']),q['家']))
+    for p in P:
+        if p['名']==h['停在'] and isinstance(p['给谁'],dict) and p['给谁'].get('住家') and abs(D_(p,h)*1.25-h['走'])<2: p['给谁']['住家']-=1
+    h['停在']='路边车位';h['走']=q['走'];print('beside the street',h)
 json.dump(H,open('/tmp/h/homepark.json','w'),ensure_ascii=False);json.dump(H,open('/tmp/h/gamedata/每户停车.json','w'),ensure_ascii=False)
 print('moved',len(todo),'no home found',why,'walk over 250 m now',sum(h['走']>250 for h in hs),'without',sum('没有' in h['停在'] for h in hs),'farthest',max(h['走'] for h in hs))
 

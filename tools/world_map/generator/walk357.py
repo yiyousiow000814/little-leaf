@@ -20,7 +20,7 @@ def terrain(RS,RZ,BZ,G,WT=None,RTN=None):                    # before the height
         for r,c,a,b in json.load(open(_D+'ground358.json')):
             if abs((G[r,c]+200)*50-a)<4:G[r,c]=b/50-200;m+=1
         print('ground raised under houses',m)
-    for f in('359','360','361','362','363','364','365'):                                # later states: trails without spikes (trailfix.py), more floors
+    for f in('359','360','361','362','363','364','365','366'):                                # later states: trails without spikes (trailfix.py), more floors
         if not os.path.exists(_D+f'ground{f}.json'):continue
         m=k_=0
         for a,k,x,y,b,c in json.load(open(_D+f'road{f}.json')):
@@ -55,7 +55,7 @@ def files(roads,rows):                              # the exported numbers, to t
         for i,b,c in json.load(open(p)):
             if abs(rows[i][1]-b)<.21:rows[i][1]=c;rows[i][5]=round(c+rows[i][4],1);m+=1
         print('raised on a base or posts',m)
-    for f in('359','360','361','362','363','364','365'):
+    for f in('359','360','361','362','363','364','365','366'):
         if not os.path.exists(_D+f'lift{f}.json'):continue
         m=t=0
         for a,k,x,y,b,c in json.load(open(_D+f'road{f}.json')):
@@ -73,3 +73,8 @@ def files(roads,rows):                              # the exported numbers, to t
         for a in {q[0] for q in A}:
             l=np.array(roads[a]['线形'],float);roads[a]['最陡百分比']=round(float((abs(np.diff(l[:,2]))/np.maximum(1,np.hypot(*np.diff(l[:,:2],axis=0).T))).max()*100))
         print('points put in',m,'of',len(A))
+    p=_D+'ends366.json'                             # ways that ended metres above their street: a new end, on foot of new steps
+    if os.path.exists(p):
+        for q in json.load(open(p)):
+            r=roads[q['路']];l=r['线形'];assert math.dist(l[-1][:2],q['原终点'])<.3,(q,l[-1])
+            r['线形']=l[:q['留到']]+q['接上'];r['台阶']=q['台阶'];s=np.array(r['线形'],float);r['分段'][-1]['止']=int(round(np.hypot(*np.diff(s[:,:2],axis=0).T).sum()))
