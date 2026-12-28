@@ -17,8 +17,8 @@ R=random.Random(740)
 out=root/'game/wheat'
 source=Path(sys.argv[1])
 sha=hashlib.sha256(source.read_bytes()).hexdigest()
-assert sha=='fce5b72f1e19a60a2a699de3de1dee64ae2b313a773d3e59638e81cae50d201d'
-meta=dict(commit='660e2771',source=sha,trees=[],lights=[],anchors={},shots={})
+assert sha=='a7f1cfae22a94d847916cebad009f1ecf35bb16500befc22e640f50e253071d6'
+meta=dict(commit='c227e35b',source=sha,trees=[],lights=[],anchors={},shots={})
 X,Y,W,H=7050,8286,672,624
 area=box(X,Y,X+W,Y+H)
 meta.update(origin=[X,Y],size=[W,H])
@@ -37,7 +37,11 @@ levels={k:v for k,*v in json.loads(files['房子高度.json'])['房子']}
 objects=list(features('小物件'))
 plots=list(features('地块'))
 extra=json.loads(files['新平面.json'])['加地']
-plots.extend((dict(kind='wheat',label=a['名字']),Polygon(a['边']).buffer(0)) for a in extra)
+for a in extra:
+ ref=Polygon(a['边'])
+ p,g=min(((p,g) for p,g in plots if p['kind']=='wheat'),key=lambda item:ref.symmetric_difference(item[1]).area)
+ assert ref.symmetric_difference(g).area<5 and 'label' not in p
+ p['label']=a['名字']
 lines=list(features('线状物'))
 paves=list(features('路面'))
 terrain=np.asarray(Image.open(io.BytesIO(files['高度图_16位.png']))).astype(float)/50-200
@@ -344,7 +348,7 @@ for p,g in plots:
 meta['vegetables']=plots_grown
 meta['fixtures']=dict(count)
 meta['wild']=len(wild)
-assert sum(count.values())==1452 and len(wild)==93
+assert sum(count.values())==1449 and len(wild)==91
 meta['heights']={str(p['id']):levels[p['id']] for p,g in houses}
 for key,x,y,u,v,elev,aim in [
  ('Village',7422,8774,7383,8558,199,0),('Survey',7386,8598,7386,8598,530,0),('Main',7384,8599,7415,8582,2,3.35),

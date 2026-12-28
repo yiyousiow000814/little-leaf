@@ -63,15 +63,15 @@ objects=features('小物件')
 assert Counter(p['kind'] for p,g in objects)==Counter(data['fixtures'])+Counter(person=2)
 assert data['fixtures']['bs_wood']==4 and len(data['lights'])==27
 wild=list(csv.DictReader(io.StringIO(raw['野树.csv'].decode('utf-8-sig'))))
-assert len(wild)==data['wild']==93
-assert [(float(t['x']),float(t['y']))for t in wild]==[(v[0],v[2])for v in data['trees'][-93:]]
-assert len(data['trees'])==315
+assert len(wild)==data['wild']==91
+assert [(float(t['x']),float(t['y']))for t in wild]==[(v[0],v[2])for v in data['trees'][-91:]]
+assert len(data['trees'])==310
 assert len(data['rail']['lines'])==2 and len(data['rail']['gates'])==8
 assert len(data['rail']['bridges'])==data['road_bridges']==4
 assert len(data['vegetables'])==11 and all(data['vegetables'])
 plots=features('地块')
 roads=features('路面')
-assert len(roads)==32 and len(features('道路'))==31 and len(plots)==326
+assert len(roads)==32 and len(features('道路'))==31 and len(plots)==333
 assert len(features('地标和店铺'))==8
 for k in ('lowwall','hedge','fence'):
     assert data['edges'][k]==sum(p['kind']==k for p,g in features('线状物'))
