@@ -152,6 +152,12 @@ def pitched(p,a,b,h,district,tone,col,info,rng,partial=False):
         for j in range(n):
             l,m=mix(u,a,j/n),mix(v,b,j/n)
             p,q=mix(u,a,(j+1)/n),mix(v,b,(j+1)/n)
+            if k==17201 and j==0:
+                gaps=(.069,.131,.184,.401,.491,.694,.758,.83,.943)
+                for start,stop in zip((0,)+gaps,gaps+(1,)):
+                    if start in (.131,.401,.694):continue
+                    f.q(mix(l,m,start),mix(l,m,stop),mix(p,q,stop),mix(p,q,start),tone)
+                continue
             if k==17222 and j==1:
                 f.q(l,mix(l,m,.44),mix(p,q,.44),p,tone)
                 f.q(mix(l,m,.68),m,q,mix(p,q,.68),tone)
@@ -177,13 +183,23 @@ def pitched(p,a,b,h,district,tone,col,info,rng,partial=False):
             if reed:
                 mid=H-.346*(H-eave)
                 x=.346*W
-                end.q((-w/2,0,h-.12),(-x,0,mid),(x,0,mid),(w/2,0,h-.12),col)
+                end.q((-w/2,0,h-.012),(-x,0,mid-.129),(x,0,mid-.129),(w/2,0,h-.012),col)
                 f.tri((-x,s*D,mid),(x,s*D,mid),a1,tone)
+                f.tri((-x,s*D,mid-t),(x,s*D,mid-t),(*a1[:2],H-t),fascia)
                 f.q((-x,s*D,mid),(x,s*D,mid),(x,s*D,mid-.371),(-x,s*D,mid-.371),fascia)
             else:end.tri((-W,0,eave-t-.056),(0,0,H-.064),(W,0,eave-t-.056),col)
             for m in (-1,1):
                 start=(m*W,s*D,eave)
-                f.q(start,a1,(*a1[:2],H-t),(*start[:2],eave-t),fascia)
+                if reed:
+                    # Continue the eave plane to meet both cut corners.
+                    apex=(m*x,s*D,mid)
+                    f.tri(start,apex,a1,tone)
+                    f.tri((*start[:2],eave-t),(*apex[:2],mid-t),(*a1[:2],H-t),fascia)
+                    f.q(start,apex,(*apex[:2],mid-t),(*start[:2],eave-t),fascia)
+                    for j in range(ceil((W-x)/.166)):
+                        p0=mix(start,apex,j/ceil((W-x)/.166))
+                        f.rod(p0,(p0[0],p0[1]+.034*s,p0[2]-t-.062*sin(j)),.044,shade(tone,.867+.139*sin(j*2.2)),n=4)
+                else:f.q(start,a1,(*a1[:2],H-t),(*start[:2],eave-t),fascia)
                 if district=='南灯村':
                     end.rod((m*W,0,eave+.071),(0,0,H+.071),.167,WHITE,n=4)
             if district=='西湾村' and w>3.7:
@@ -436,6 +452,16 @@ def steep(p,info,base,col,tone,z,rng):
 
 
 def factory(p,f,h,k):
+    if k==2364:
+        q=layer(f,'Timber')
+        for u in (-16.862,-7.759,7.759,16.862):
+            q.b(u,.09,2.649,.152,.198,5.303,'ecdaba')
+        q.b(0,.076,2.902,34.095,.175,.131,'e0ccaa')
+        q.b(0,.561,2.571,4.498,1.322,.153,'645344')
+        for u in (-2.058,2.058):
+            q.b(u,1.061,1.164,.181,.166,2.696,'6d5541',True)
+            q.rod((u,1.061,1.751),(u*.638,1.061,2.471),.061,'967558',n=4)
+        q.rod((0,1.073,2.403),(0,1.073,2.497),.112,'cc9a52',.051,n=9)
     if k==2490:
         iron=layer(f,'Iron')
         x=2.516
@@ -446,7 +472,13 @@ def factory(p,f,h,k):
         for i in range(4):
             q=f.sub((i-1.5)*3.121,-1.72,key='Stone')
             q.rod((0,0,h-7.323),(0,0,h+1.591),.683,'af6848',.406,n=12)
-            quad(layer(f,'Windows'),(i-1.5)*3.121,.112,1.943,1.214,.492,'db733e')
+            u=(i-1.5)*3.121
+            q.rod((0,0,h+1.482),(0,0,h+1.636),.482,'974936',n=12)
+            q.rod((0,0,h+1.632),(0,0,h+1.642),.356,'452e2a',n=12)
+            trim(f,u,.023,1.447,1.666,1.172,.125,'945036')
+            for j in range(4):
+                for l in range(2):
+                    quad(layer(f,'Windows'),u+(j-1.5)*.364,.155,1.447+(l-.5)*.48,.319,.449,'ffb75a' if not l else 'db733e')
     if k==2469:
         f.b(1.577,.212,1.528,1.413,.079,.078,OAK)
         for j in range(3):
@@ -535,9 +567,12 @@ def build(p,g,levels,z,info,district,surfaces,rng):
     if district=='风草村':cfg.update(width=.719,wh=.87,lift=-.173)
     if district=='风沙驿':cfg.update(window=leadlight,width=.741,wh=.812)
     if k==2006:cfg.update(width=1.883,wh=1.916,window=sail_window)
-    if k==2030:cfg.update(width=1.782,wh=.449)
+    if district=='鹭湾村':cfg.update(width=.864,wh=.811,lift=-.197)
+    if k==2364:cfg.update(width=1.85,wh=1.154,lift=-.224)
+    if k==2030:cfg.update(width=2.315,wh=.449)
     if k==2186:cfg.update(width=1.678,wh=1.747)
     if k in (17260,2490):cfg.update(no_windows=True)
+    if k==2474:cfg.update(occupied=(-6.066,6.066))
     if base>low:
         cfg.update(stilts=True,landing=False)
         Frame(h=base,key='Timber').flat(g,0,'967350',True)
