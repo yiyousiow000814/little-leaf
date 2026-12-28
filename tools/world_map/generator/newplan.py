@@ -188,7 +188,7 @@ def small(D,W):
         b=BL[int(t['房子'])] if str(t.get('房子') or '').isdigit() else min(BL,key=lambda b:b['g'].distance(Point(t['边'][0])));b.setdefault('deco',[]).append(['p',t['边'],t['名字'],t.get('顶',3),t.get('颜色','#d9a441')]);n['figure']+=1
     print('small change',D.get('地方'),dict(n))
 STONE={'圆石':['卵石',.34,.3],'石板':['错缝石板',.9,.45],'碎石砖':['碎拼石',.6,.45],'白石':['错缝石板',.8,.4],'陶砖':['人字砖',.6,.3],'沙':['细沙',0,0],'船板':['木板',2.1,.24]}
-def dress(D,W,PV,CO):
+def dress(D,W,PV,CO,trim=False):
     """own paving for single streets (PV: street -> [pattern, long, wide, colours, joint]) and the things of the streets (CO: word in the name -> colour)"""
     AR,PT,LN,BL,RD,S=W['areas'],W['pts'],W['lines'],W['blds'],W['roads'],W['surf'];n=Counter();S.setdefault('own',[]);dn=unary_union([g.buffer(.01) for _,_,v in S['own'] for g in v] or [Polygon()]);live=[q for q in RD if not q.get('gone')]
     A=[Polygon(t['边']).centroid for t in D.get('街上的造型',[]) if t.get('边')];mid=(sum(p.x for p in A)/len(A),sum(p.y for p in A)/len(A)) if A else None
@@ -208,6 +208,9 @@ def dress(D,W,PV,CO):
         if r['名字'] not in PV: print('  only noted, not painted:',r['名字'],r['路面'],L[0]['c']);continue
         z=unary_union([q['l'].buffer(q['w']/2+6,cap_style=2) for q in L]);core=unary_union([q['l'].buffer(q['w']/2+.35) for q in L]);ks=[k for k in S['m'] if k!=5 and sum(g.intersection(core).area for g in S['m'][k] if g.intersects(core))>.3*core.area]
         oth=unary_union([q['l'].buffer(q['w']/2+.3) for q in live if q.get('n')!=r['名字'] and q['c'] in order and q['l'].distance(z)<1 and order[q['c']]<=order.get(L[0]['c'],4)]+[Polygon()])
+        if trim:                                           # the street ends at the edge of the street it runs into, no tongue into it
+            for q in live:
+                if q.get('n')!=r['名字'] and q['c'] in order and q['l'].distance(core)<1 and order[q['c']]<=order.get(L[0]['c'],4) and any(q['l'].distance(Point(e))<1.5 and min(math.dist(e,z0) for z0 in(q['l'].coords[0],q['l'].coords[-1]))>q['w'] and sum(1 for p in L if min(math.dist(e,p['l'].coords[0]),math.dist(e,p['l'].coords[-1]))<1)==1 for p in L for e in(p['l'].coords[0],p['l'].coords[-1])): core=core.difference(q['l'].buffer(q['w']/2+.3))
         g=unary_union([h.buffer(.02) for k in ks for h in S['m'][k] if h.intersects(z)]).intersection(z.difference(oth).union(core)).difference(dn);P=pp(g,1.5)
         if not P: print('  nothing to pave',r['名字'],L[0]['c'],ks);n['NOTHING PAVED']+=1;continue
         dn=dn.union(unary_union(P).buffer(.01));S['own'].append((r['名字'],PV[r['名字']],P));n['m2 paved']+=round(sum(u.area for u in P))

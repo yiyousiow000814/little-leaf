@@ -27,7 +27,7 @@ json.dump({'说明':'线形的每个点是 x、y、路面高度。单位都是�
 json.dump({'说明':'线形的每个点是 x、y、水面高度，从源头排到河口，水面只会越来越低。','河':[{'线形':_zl(LineString(c),s,z)} for s,z,c in _T['river']],'湖':[{'x':round(x),'y':round(y),'水面':z} for z,(x,y) in _T['lakes']]},open(O+'河湖水面高度.json','w'),ensure_ascii=False,separators=(',',':'))
 _RF=dict(gable=.35,hip=.35,thatch=.5,gassho=.942,dome=.5,cone=.9,glass=.25,round=.3);_b=[]
 for i,b in enumerate(W['blds']):
-    h=b.get('h') or 1;m=max(b['parts'],key=lambda p:p[2]*p[3]);wall=3.2 if m[5]=='gassho' else 3.2+3*(h-1);top=.6 if m[5]=='flat' else min(12 if m[5]=='gassho' else 9,min(m[2],m[3])*_RF.get(m[5],.3));z=float(_T['bz'][i]);_b.append([i,round(z,1),h,round(wall,1),round(wall+top,1),round(z+wall+top,1)])
+    h=b.get('h') or 1;m=max(b['parts'],key=lambda p:p[2]*p[3]);wall=3.2 if m[5]=='gassho' else 3.2+3*(h-1);top=.6 if m[5]=='flat' else min(12 if m[5]=='gassho' else 9,min(m[2],m[3])*_RF.get(m[5],.3));z=float(_T['bz'][i]);top=b['top']-wall if b.get('shell') else top;_b.append([i,round(z,1),h,round(wall,1),round(wall+top,1),round(z+wall+top,1)])
 json.dump({'说明':'id 和「房子.geojson」的 id 一样。单位是米。','列':['id','一楼地面海拔','层数','墙高','连屋顶高','屋顶最高处海拔'],'房子':_b},open(O+'房子高度.json','w'),ensure_ascii=False,separators=(',',':'))
 for f_,n_ in(('plates','车牌'),('motor','汽车牌子'),('sites','正在盖的东西'),('waterworks','饮水和污水'),('power','电力'),('lost','失传的魔法'),('dispatch','铁路调度'),('crossings','过马路设施'),('hubs','巴士总站和休息站')):
     shutil.copy(f_+'.json',O+n_+'.json')
