@@ -3,9 +3,13 @@ from wl import *
 import os,shutil
 from shapely.geometry import mapping
 W=pickle.load(open('world.pkl','rb'));O='gamedata/';shutil.rmtree(O,ignore_errors=True);os.makedirs(O)
-R=lambda c:[round(float(c[0]),1),round(float(c[1]),1)] if not hasattr(c[0],'__len__') else [R(q) for q in c]
+import shapely
+R=lambda c:[round(float(c[0]),2),round(float(c[1]),2)] if not hasattr(c[0],'__len__') else [R(q) for q in c]
+def clean(g):                                    # on a grid of 1 cm, valid, no hair-thin leftovers
+    if g.geom_type not in('Polygon','MultiPolygon'): return g
+    q=shapely.set_precision(g if g.is_valid else g.buffer(0),.01);v=[u for u in getattr(q,'geoms',[q]) if u.geom_type=='Polygon' and u.area>.02];return g if not v else v[0] if len(v)==1 else shapely.MultiPolygon(v)
 def put(n,F):
-    F=[f for f in F if f and not f[0].is_empty];json.dump(dict(type='FeatureCollection',features=[dict(type='Feature',properties={k:v for k,v in p.items() if v not in(None,'',[])},geometry=dict(type=(m:=mapping(g))['type'],coordinates=R(m['coordinates']))) for g,p in F]),open(O+n+'.geojson','w'),ensure_ascii=False,separators=(',',':'));print(n,len(F),os.path.getsize(O+n+'.geojson')//1024,'KB')
+    F=[(g,p) for f in F if f for g,p in [(clean(f[0]),f[1])] if not g.is_empty];json.dump(dict(type='FeatureCollection',features=[dict(type='Feature',properties={k:v for k,v in p.items() if v not in(None,'',[])},geometry=dict(type=(m:=mapping(g))['type'],coordinates=R(m['coordinates']))) for g,p in F]),open(O+n+'.geojson','w'),ensure_ascii=False,separators=(',',':'));print(n,len(F),os.path.getsize(O+n+'.geojson')//1024,'KB')
 PLC=[(l['t'],l['x'],l['y'],900 if l['c']=='town' else (l.get('r2') or 450) if l['c']=='place' else 210) for l in W['labels'] if l['c'] in('town','place','ham')]
 def near(x,y):
     b=min(((math.hypot(x-a,y-c)/r,n) for n,a,c,r in PLC));return b[1] if b[0]<1.15 else None
