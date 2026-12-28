@@ -4,7 +4,7 @@
 
 [六篇交叉故事](encounters.md) · [原人物表](../characters.md) · [忘归谷](../hidden-valley.md) · [故事集](../stories.md)
 
-按地区找人，也可以在本页搜索姓名或编号。每篇末尾列出与这段经历有关的人，包含从对方那一面才能读到的往来。线索相关的人未必见过面。守脉人在外居住的三位只列在当地，正文同时写出谷前后的生活。年龄沿用档案，守脉人另列真龄，均随设定修订。
+按地区找人，也可以在本页搜索姓名或编号。每篇末尾列出与这段经历有关的人，包含从对方那一面才能读到的往来。线索相关的人未必见过面。守脉人在外居住的四位只列在当地，正文同时写出谷前后的生活。年龄沿用档案，守脉人另列真龄，均随设定修订。
 
 ## [小叶镇](region-01.md) · 78 人
 
@@ -86,9 +86,9 @@
 
 157 [鹿伯年](region-20.md#id-157)　158 [呦呦](region-20.md#id-158)　159 [苇声](region-20.md#id-159)　160 [青角](region-20.md#id-160)　161 [迷迭](region-20.md#id-161)　162 [春分](region-20.md#id-162)　163 [栗团](region-20.md#id-163)　164 [孟秋](region-20.md#id-164)　165 [慢菇](region-20.md#id-165)　347 [绣枝](region-20.md#id-347)　348 [卷云](region-20.md#id-348)
 
-## [千层湾](region-21.md) · 11 人
+## [千层湾](region-21.md) · 10 人
 
-166 [田螺](region-21.md#id-166)　167 [海葵](region-21.md#id-167)　168 [飞飞](region-21.md#id-168)　169 [顾潮](region-21.md#id-169)　170 [打盹](region-21.md#id-170)　263 [望秋](region-21.md#id-263)　320 [汐白](region-21.md#id-320)　323 [小鲭](region-21.md#id-323)　326 [望舒](region-21.md#id-326)　340 [靛珠](region-21.md#id-340)　341 [冰绡](region-21.md#id-341)
+166 [田螺](region-21.md#id-166)　167 [海葵](region-21.md#id-167)　168 [飞飞](region-21.md#id-168)　169 [顾潮](region-21.md#id-169)　170 [打盹](region-21.md#id-170)　263 [望秋](region-21.md#id-263)　320 [汐白](region-21.md#id-320)　323 [小鲭](region-21.md#id-323)　326 [望舒](region-21.md#id-326)　340 [靛珠](region-21.md#id-340)
 
 ## [长桥镇](region-22.md) · 2 人
 
@@ -154,6 +154,6 @@
 
 260 [灯奶奶](region-37.md#id-260)
 
-## [忘归谷](region-38.md) · 51 人
+## [忘归谷](region-38.md) · 52 人
 
-264 [柄爷](region-38.md#id-264)　265 [握握](region-38.md#id-265)　266 [眠川](region-38.md#id-266)　267 [绕绕](region-38.md#id-267)　268 [雾绡](region-38.md#id-268)　269 [存存](region-38.md#id-269)　270 [泉姑](region-38.md#id-270)　271 [灯母](region-38.md#id-271)　272 [炉祖](region-38.md#id-272)　273 [芒种](region-38.md#id-273)　274 [小穗儿](region-38.md#id-274)　275 [收声](region-38.md#id-275)　276 [铃儿](region-38.md#id-276)　277 [缝天](region-38.md#id-277)　278 [剪风](region-38.md#id-278)　279 [慢慢](region-38.md#id-279)　280 [昨昨](region-38.md#id-280)　281 [算无](region-38.md#id-281)　282 [骰骰](region-38.md#id-282)　283 [磐](region-38.md#id-283)　284 [苔衣](region-38.md#id-284)　285 [铸七](region-38.md#id-285)　286 [琉衣](region-38.md#id-286)　287 [归土](region-38.md#id-287)　288 [替手](region-38.md#id-288)　289 [两两](region-38.md#id-289)　290 [诊诊](region-38.md#id-290)　291 [匀匀](region-38.md#id-291)　292 [渡魂](region-38.md#id-292)　293 [梦婆婆](region-38.md#id-293)　294 [呼噜](region-38.md#id-294)　295 [墨先生](region-38.md#id-295)　296 [数数](region-38.md#id-296)　297 [轻轻](region-38.md#id-297)　298 [坠坠](region-38.md#id-298)　299 [影姨](region-38.md#id-299)　300 [弦歌](region-38.md#id-300)　301 [尝尝](region-38.md#id-301)　302 [酿酿](region-38.md#id-302)　303 [网眼](region-38.md#id-303)　304 [镜生](region-38.md#id-304)　305 [寒生](region-38.md#id-305)　306 [雷伯](region-38.md#id-306)　307 [兽语](region-38.md#id-307)　308 [化化](region-38.md#id-308)　309 [愿愿](region-38.md#id-309)　310 [灰灰](region-38.md#id-310)　332 [茧音](region-38.md#id-332)　333 [霁角](region-38.md#id-333)　334 [砚迟](region-38.md#id-334)　335 [星盏](region-38.md#id-335)
+264 [柄爷](region-38.md#id-264)　265 [握握](region-38.md#id-265)　266 [眠川](region-38.md#id-266)　267 [绕绕](region-38.md#id-267)　268 [雾绡](region-38.md#id-268)　269 [存存](region-38.md#id-269)　270 [泉姑](region-38.md#id-270)　271 [灯母](region-38.md#id-271)　272 [炉祖](region-38.md#id-272)　273 [芒种](region-38.md#id-273)　274 [小穗儿](region-38.md#id-274)　275 [收声](region-38.md#id-275)　276 [铃儿](region-38.md#id-276)　277 [缝天](region-38.md#id-277)　278 [剪风](region-38.md#id-278)　279 [慢慢](region-38.md#id-279)　280 [昨昨](region-38.md#id-280)　281 [算无](region-38.md#id-281)　282 [骰骰](region-38.md#id-282)　283 [磐](region-38.md#id-283)　284 [苔衣](region-38.md#id-284)　285 [铸七](region-38.md#id-285)　286 [琉衣](region-38.md#id-286)　287 [归土](region-38.md#id-287)　288 [替手](region-38.md#id-288)　289 [两两](region-38.md#id-289)　290 [诊诊](region-38.md#id-290)　291 [匀匀](region-38.md#id-291)　292 [渡魂](region-38.md#id-292)　293 [梦婆婆](region-38.md#id-293)　294 [呼噜](region-38.md#id-294)　295 [墨先生](region-38.md#id-295)　296 [数数](region-38.md#id-296)　297 [轻轻](region-38.md#id-297)　298 [坠坠](region-38.md#id-298)　299 [影姨](region-38.md#id-299)　300 [弦歌](region-38.md#id-300)　301 [尝尝](region-38.md#id-301)　302 [酿酿](region-38.md#id-302)　303 [网眼](region-38.md#id-303)　304 [镜生](region-38.md#id-304)　305 [寒生](region-38.md#id-305)　306 [雷伯](region-38.md#id-306)　307 [兽语](region-38.md#id-307)　308 [化化](region-38.md#id-308)　309 [愿愿](region-38.md#id-309)　310 [灰灰](region-38.md#id-310)　332 [茧音](region-38.md#id-332)　333 [霁角](region-38.md#id-333)　334 [砚迟](region-38.md#id-334)　335 [星盏](region-38.md#id-335)　341 [冰绡](region-38.md#id-341)
