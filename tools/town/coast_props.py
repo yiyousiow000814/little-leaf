@@ -248,6 +248,9 @@ def spiral(f):
 
 def fixture(p,f):
     k=p['kind']
+    if k=='bin' and (round(f.x,1),round(f.y,1))==(6342.4,11227.7):
+        tied_lid(f)
+        return True
     if k not in KINDS:
         return False
     ground=_deck if k=='potstack' else _ground
@@ -266,3 +269,41 @@ def fixture(p,f):
     elif k=='rb_10':planter(m)
     elif k=='rb_26':spiral(m)
     return True
+
+def tied_lid(f):
+    """Failed hinge on a slatted bin. The replacement cord follows the raised rim."""
+    paint=f.sub(0,0,key='Paint')
+    wood=f.sub(0,0,key='Timber')
+    r=.211
+    paint.rod((0,0,-.067),(0,0,.66),.189,'27383d',.204,20)
+    for i in range(14):
+        q=wood.sub(0,0,0,tau*i/14)
+        q.b(.192,0,.337,.034,.083,.59,shade('ae8354',.963+.074*cos(i*4.13)))
+    for z in (.074,.57,.675):
+        paint.rod((0,0,z-.026),(0,0,z),r,'396361',r,24)
+    paint.rod((0,0,.676),(0,0,.680),.192,'223434',n=24)
+    # Only one hinge still has its pin.
+    paint.rod((-.13,-.202,.691),(-.031,-.202,.691),.026,'c6854b',n=10)
+    paint.b(.096,-.213,.646,.065,.019,.093,'93583b')
+    def lid(x,y,z):
+        return (x+.016*(y+r),y,.705+.232*(y+r)+.098*x+z)
+    for i in range(24):
+        a,b=[tau*j/24 for j in (i,i+1)]
+        edge=lambda t,z:lid(.231*cos(t),.231*sin(t),z)
+        paint.q(edge(a,0),edge(b,0),edge(b,.025),edge(a,.025),'345958')
+        paint.tri(edge(a,.025),edge(b,.025),lid(0,0,.092),'5d8f80')
+    for i in (-1,1):
+        paint.rod(lid(i*.074,0,.068),lid(i*.074,0,.145),.013,'a27a49')
+    paint.rod(lid(-.081,0,.145),lid(.081,0,.145),.013,'ccac70')
+    red='d14c3c'
+    for turn in [0,.018]:
+        cord=[(.132,-.18,.58+turn),lid(.141,-.185,.037+turn),lid(.12,-.075,.067+turn),
+              lid(.093,.014,.083+turn),lid(.049,.157,.053+turn),lid(.04,.235,.032+turn),
+              (.037,.222,.637+turn),(.024,.221,.571+turn)]
+        for u,v in zip(cord,cord[1:]):paint.rod(u,v,.009,red,n=8)
+    for i in range(28):
+        def knot(t):return (.222*cos(t),.222*sin(t),.576+.013*sin(t*3))
+        paint.rod(knot(tau*i/28),knot(tau*(i+1)/28),.01,red,n=7)
+    paint.ball(.026,.22,.58,.034,'d4533a',n=9)
+    for side in [-1,1]:
+        paint.rod((.024,.225,.58),(.012+.063*side,.23,.436+.031*side),.01,red,n=7)

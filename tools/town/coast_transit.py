@@ -2,6 +2,7 @@
 from pathlib import Path
 from math import atan2, cos, sin, pi, ceil, hypot
 from collections import Counter
+from copy import copy
 import random
 import json
 
@@ -18,6 +19,7 @@ KINDS = set(town.CARS)|set('''lamp bs_sea solcan cport_w cport_v sp_25 sp_35 sp_
  evpost paypost oneway noentry bufstop ticketm van firetruck lift signpost gates mapboard
  forklift ambulance'''.split())
 WEAR = {
+    (6307.9,11694.8): ('lean','小潮灯塔旁栈桥，海风把灯杆下部锈穿一圈，灯向岸边歪，仍亮着'),
     (6468.5,11552.8): ('out','栈桥外端迎浪，灯罩进水，接头锈蚀'),
     (6373.7,11502.5): ('weakA','木栈桥尽头风大，灯帽松动'),
     (6676.7,11532.8): ('weakB','沿岸折角常沾盐雾，灯座接触不稳'),
@@ -35,6 +37,37 @@ def deck_z(x,y):
     return 20.46-.00345*(y-10798)
 
 
+class ShoreLamp(Frame):
+    """Pivot at the metal foot, toward the nearest shore (6288.2,11697)."""
+    def at(self,x,y,z=0):
+        c,s = cos(.113),sin(.113)
+        return super().at(c*x+s*(z-.19),y,.19-s*x+c*(z-.19))
+
+
+def rusted_foot(f,paint):
+    # Pierced sheet with irregular rolled lips, dark inner walls and exposed rust.
+    f.rod((0,0,.198),(0,0,.616),.083,'372928',.069,n=10)
+    for i in range(8):
+        a,b = i*pi/4,(i+1)*pi/4
+        def point(t,h,inset=0):
+            r = .153-.081*h-inset
+            u = a+(b-a)*t
+            return r*cos(u),r*sin(u),h
+        mid = .375+.034*sin(2.7*i)
+        radius = .034+.015*cos(3.8*i)
+        outline = [(0,.196),(.5,.196),(1,.196),(1,.387),(1,.548),(.5,.548),(0,.548),(0,.387)]
+        shape = [(-.22,-.82),(.02,-1),(.26,-.43),(.32,.12),(.18,.94),(-.12,.76),(-.23,.57),(-.34,-.13)]
+        def ring(scale,depth):
+            return [point(.5+t*scale*(.66+.13*cos(1.85*i)),mid+dz*radius*scale,depth) for t,dz in shape]
+        layers = [[point(*p) for p in outline],ring(1.29,0),ring(1,-.004),ring(.92,.021)]
+        for j,(outer,inner) in enumerate(zip(layers,layers[1:])):
+            for k in range(8):
+                tone = (('744939','89583e','9f683f','754539')[i%4],'b7774c','513d36')[j]
+                f.q(outer[k-1],outer[k],inner[k],inner[k-1],tone)
+        for t in (0,.5):
+            f.q(point(t,.548),point(t+.5,.548),point(t+.5,.621),point(t,.621),paint if i%3 else '93452d')
+
+
 def lantern(f,rng,stats):
     marker = round(f.x,1),round(f.y,1)
     state,reason = WEAR.get(marker,('ok',''))
@@ -44,7 +77,11 @@ def lantern(f,rng,stats):
     bad = state in GLOW
     height = rng.uniform(3.34,3.55)
     f.rod((0,0,-.32),(0,0,.19),.214,'938978',.194,n=8,solid=True)
-    f.rod((0,0,.164),(0,0,.619),.14,color,.102,n=8)
+    if state=='lean':
+        f = ShoreLamp(f.x,f.y,f.h,atan2(2.2,-19.7),f.key)
+        rusted_foot(f,color)
+    else:
+        f.rod((0,0,.164),(0,0,.619),.14,color,.102,n=8)
     f.rod((0,0,.605),(0,0,height-.131),.084,color,.062,n=8,solid=True)
     for h in (.172,.625,height-.474):
         f.rod((0,0,h),(0,0,h+.049),.157 if h<.3 else .112,rust if bad else '978267',n=8)
@@ -55,9 +92,10 @@ def lantern(f,rng,stats):
             f.b(0,.098,h+.049,.094,.044,.099,IRON)
             f.rod((0,.1,h+.049),(0,.144,h+.049),.024,'c4b492',n=6)
     f.rod((0,0,height-.253),(0,0,height-.124),.099,color,.196,n=8)
-    core = f.sub(0,0,height,key=GLOW.get(state,'lampglass'))
+    core = copy(f)
+    core.key = GLOW.get(state,'lampglass')
     glass = {'out':'52636b','weakA':'ffd996','weakB':'ffd897'}.get(state,'ffe8af')
-    core.rod((0,0,-.127),(0,0,.303),.17,glass,.237,n=8)
+    core.rod((0,0,height-.127),(0,0,height+.303),.17,glass,.237,n=8)
     for i in range(4):
         x,y = cos(pi*i/2),sin(pi*i/2)
         f.rod((.177*x,.177*y,height-.123),(.248*x,.248*y,height+.318),.021,color,n=4)
@@ -71,11 +109,12 @@ def lantern(f,rng,stats):
                              (.354,.174,.028,.147,color),(.174,.049,.147,.24,shade(color,1.16))):
             f.q(ring(a,r,v),ring(b,r,v),ring(b,u,w),ring(a,u,w),tone)
     f.ball(0,0,height+.564,.071,'ba965f',rz=1.23)
-    h = round(height+f.h+.081,3)
+    lx,ly,lz = f.at(0,0,height+(.088 if state=='lean' else .081))
+    h = round(lz,3)
     if state!='ok':
         stats['wear'].append(dict(x=f.x,y=f.y,state=state,why=reason,h=h))
     if not bad:
-        stats['lamps'].append([f.x,f.y,h])
+        stats['lamps'].append([lx,ly,h])
 
 
 def bus_stop(f,z,rng):

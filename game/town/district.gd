@@ -7,6 +7,7 @@ var last=Vector3.INF
 var waterwheel:MeshInstance3D
 var bearing:Vector3
 var subset=false
+var tin_flaps=[]
 var weak_lamps=[]
 var clock_time=0.
 
@@ -133,6 +134,14 @@ func unpack_stream(key,meta):
 			if id:
 				owner=homes[str(id)]
 				v=owner.transform.affine_inverse()*v
+			if part=="HingeTin":
+				var pivot=Vector3(0,3.47,0)
+				var angle=info.anchors[str(id)][5]
+				v=Transform3D(Basis.IDENTITY,-pivot)*v
+				var tin=attach(owner,part,v,n,c)
+				tin.position=pivot
+				tin_flaps.append([tin,Vector3(cos(angle),0,sin(angle))])
+				continue
 			if part=="MillWheel":
 				var hub=vec(meta.wheel.center)
 				bearing=vec(meta.wheel.axis).normalized()
@@ -268,7 +277,7 @@ func frame(key):
 		sky.advance(0.)
 	if district=="coast":
 		if key in ["Weak","WeakLow"]:clock_time=.76 if key=="WeakLow" else 2.9
-		sky.hour=20.1 if key in ["Night","Weak","WeakLow","StreetNight","SeaLights"] else (9.65 if key in ["Ice","Tiles","Market","Pier","Tower","Beach","Mended"] else 14.45)
+		sky.hour=20.1 if key in ["Night","Weak","WeakLow","StreetNight","SeaLights","RustNight"] else (9.65 if key in ["Ice","Tiles","Market","Pier","Tower","Beach","Mended"] else 14.45)
 		sky.advance(0.)
 		dim_lamps()
 	if key=="Lights":
@@ -290,5 +299,9 @@ func _process(dt):
 		sky.sun.light_energy*=.87
 		sky.env.glow_enabled=true
 		sky.env.glow_intensity=.31
+	for flap in tin_flaps:
+		var gust=.5+.32*sin(clock_time*1.61)+.18*cos(clock_time*2.49)
+		var lift=clampf(.034+.482*gust*gust+.042*sky.rain,0.,.56)
+		flap[0].basis=Basis(flap[1],lift)
 	if waterwheel:waterwheel.rotate(bearing,dt*.22)
 	if not preview:nearby()

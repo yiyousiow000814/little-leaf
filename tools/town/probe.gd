@@ -16,6 +16,13 @@ func test():
 		return
 	if coast:
 		assert(site.weak_lamps.size()==2 and site.mats.has("LampOut"))
+		assert(site.tin_flaps.size()==1)
+		var flap=site.tin_flaps[0][0]
+		var before=flap.global_transform
+		site.clock_time=1.
+		site._process(.05)
+		assert(flap.get_parent()==site.homes["16129"])
+		assert(flap.global_position==before.origin and not flap.global_basis.is_equal_approx(before.basis))
 		site.frame("Weak")
 		var a=site.weak_lamps[0]
 		var b=site.weak_lamps[1]

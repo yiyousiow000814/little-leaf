@@ -217,7 +217,46 @@ def _float(g,x,y,h,r,c):
     g.rod((x,y,h-.137*r),(x,y,h+.137*r),r*1.014,WHITE,n=8)
 
 
-def _boat(f,k,length,width,c,roll=0,slope=0,up=False):
+def _peeling_paint(f,lower,upper):
+    """Small curls catch the light along the exposed edges of three older coats."""
+    for side in (-1,1):
+        for j in (1,2,3,4,6):
+            a=j if side<0 else 16-j
+            b=a+1
+            def point(u,v,off):
+                # Follow the actual facet split of the hull, including at the bow.
+                if side>0:
+                    u=1-u
+                corner=lower[b] if u>v else upper[a]
+                p=[x*(1-max(u,v))+y*abs(u-v)+z*min(u,v)
+                   for x,y,z in zip(lower[a],corner,upper[b])]
+                return p[0],p[1]+side*off,p[2]
+            # Narrow scrapes follow the planks. A few spots expose the primer;
+            # avoid a row of similar, concentric badges on every panel.
+            rng=Random(7304+17*j+side)
+            for scar in range(2 if j in (3,6) else 4):
+                cx=rng.uniform(.17,.77)
+                cy=rng.uniform(.13,.85)
+                rx=min(cx,.999-cx,rng.uniform(.052,.256))
+                ry=min(cy,.996-cy,rng.uniform(.023,.101))
+                if j==2 and not scar:cx,cy,rx,ry=.43,.31,.4,.225
+                jagged=[(.98*cos(t*tau/19),sin(t*tau/19)*rng.uniform(.45,1.07)) for t in range(19)]
+                for idx in range(3 if j==2 and not scar else 1+int(rng.random()<.28)):
+                    tone=('bb7250','cdac76','90b59e')[idx]
+                    lift=.005+idx*.004
+                    loop=[point(cx+x*rx,cy+y*ry,lift) for x,y in jagged]
+                    mid=point(cx,cy,lift)
+                    for i,p in enumerate(loop):f.tri(mid,loop[i-1],p,tone)
+                    if not idx and rx>.15:
+                        lip=point(cx-.33*rx,cy+.42*ry,.036)
+                        f.tri(loop[6],loop[7],lip,'dfc196')
+                        f.tri(loop[7],loop[8],lip,BLUE)
+                    cx-=.19*rx
+                    rx*=.52
+                    ry*=.54
+
+
+def _boat(f,k,length,width,c,roll=0,slope=0,up=False,repair=False):
     """Plank-built hull, laid over on its bilge on shore, or keel-up for play."""
     small=k in ('rowboat','dinghy')
     free=.684 if small else min(length*.093,2.525)
@@ -246,6 +285,8 @@ def _boat(f,k,length,width,c,roll=0,slope=0,up=False):
         h1=ring(sc,v,s)
         for i in range(18):
             f.q(h0[i-1],h0[i],h1[i],h1[i-1],color)
+        if repair and color==c:
+            _peeling_paint(f,h0,h1)
         h0=h1
     for pts,tone in ((ring(.177,-.453,0),CEDAR),(h0,'c0905c')):
         for i in range(8):
@@ -301,15 +342,87 @@ def _boat(f,k,length,width,c,roll=0,slope=0,up=False):
     for side in (-1,1):
         f.rod((mast,0,top-.841),(mast,side*width*.423,top-.841),.063,CEDAR)
         f.rod((mast,side*width*.423,top-.841),(mast-.122*length,side*.31*width,free),.018,DARK,n=4)
-        for i in range(3):
-            _float(f,-length*(.136+i*.087),side*width*.482,free*.676,min(.24,.052*width),GOLD if i==1 else RED)
+        if not repair:
+            for i in range(3):
+                _float(f,-length*(.136+i*.087),side*width*.482,free*.676,min(.24,.052*width),GOLD if i==1 else RED)
     if trawl:
         for s in (-1,1):
             f.rod((-.368*length,s*.304*width,free),(-.456*length,s*.368*width,free+2.476),.102,BLUE)
             f.rod((mast,0,top-.242),(-.456*length,s*.368*width,free+2.476),.023,DARK)
         f.rod((-.456*length,-.368*width,free+2.476),(-.456*length,.368*width,free+2.476),.117,BLUE)
-    elif not cargo:
+    elif not (cargo or repair):
         f.tri((mast,0,top-.681),(mast,0,top-.119),(mast+.948,.266,top-.367),RED)
+
+
+def _repair_boat(z):
+    # The chart marks the old boat approximately. Keep the brick path and
+    # pier entrance clear, setting the keel level on three wooden cradles.
+    x,y=6515.8,11451.5
+    f=Frame(x,y,z(x,y)+1.216,-1.66,'Paint')
+    _boat(f,'boat',10.8,3.3,BLUE,repair=True)
+    for x in (-3.32,0,3.08):
+        f.b(x,0,-.544,.321,3.574,.224,'95613e',True)
+        for side in (-1,1):
+            y=side*1.316
+            base=z(*f.at(x,y)[:2])-f.h-.174
+            f.b(x,y,(base-.59)*.5,.241,.264,-.59-base,CEDAR,True)
+            f.rod((x,y,-.59),(x,side*(.85 if x else 1.09),-.044),.131,OAK,n=4)
+    # Empty propeller flange. The six bolt holes and bare, keyed shaft face aft.
+    for x1,x2,r,c in ((-4.79,-5.28,.127,DARK),(-5.28,-5.44,.214,'b17346'),
+                      (-5.44,-5.47,.18,'d9af66'),(-5.47,-5.745,.059,'788a89')):
+        f.rod((x1,0,-.264),(x2,0,-.264),r,c,n=12)
+    f.b(-5.603,0,-.2,.184,.038,.028,DARK)
+    for j in range(6):
+        y=.129*cos(j*tau/6)
+        h=-.264+.129*sin(j*tau/6)
+        f.rod((-5.468,y,h),(-5.478,y,h),.029,DARK,n=6)
+    return [f.x,f.y]
+
+
+def _cut_net(f,z):
+    # Diamond mesh is cut back right to the sand. Only the supporting posts
+    # collide so that a person can pass through the gap under the top line.
+    def base(x):
+        return z(*f.at(x,0)[:2])-f.h
+    def pt(i,j):
+        x=(i-20)*.159
+        t=j/15
+        arch=1-(x/3.18)**2
+        return (x,.114*sin(x*2.1)*t,
+                2.964+.045*x-arch*.205-t*(2.404+.132*cos(4*x)+arch*.035))
+    def cut(i,j):
+        if j<3:
+            return False
+        center=20+round(.82*sin(j*.73))
+        return abs(i-center)<(5 if j==3 else 7 if j<10 else 6)
+    for x in (-3.18,3.18):
+        f.rod((x,0,base(x)-.18),(x,0,3.17+.045*x),.094,CEDAR,.078,8,True)
+        for j in range(4):
+            h=2.893+.045*x+j*.042
+            f.rod((x,0,h),(x,0,h+.032),.102,TWINE,n=8)
+    for i in range(40):
+        a,b=pt(i,0),pt(i+1,0)
+        f.rod(a,b,.03,TWINE,n=6)
+        if i%4==2:
+            _float(f,*a,.096,(GOLD,WHITE,RED)[i%3])
+    for j in range(15):
+        for i in range(j%2,41,2):
+            if cut(i,j):
+                continue
+            a=pt(i,j)
+            for d in (-1,1):
+                if not 0<=i+d<=40:
+                    continue
+                b=pt(i+d,j+1)
+                if cut(i+d,j+1):
+                    x,y,h=a
+                    b=x+d*.042,y+.036,h-.081-.042*(i%3)
+                    f.rod(a,b,.023,'b78856',n=4)
+                    for sign in (-1,1):
+                        f.rod(b,(b[0]+sign*.033,b[1],b[2]-.063),.009,TWINE,n=4)
+                else:
+                    f.rod(a,b,.013,'31545a' if d<0 else '40726b',n=3)
+    _coil(f,2.72,0,base(2.72),1.07)
 
 
 def _net(f,w,h,ground_z,rng,loose=False):
@@ -541,6 +654,12 @@ def build(D,topo):
     assigned=[]
     counts=Counter()
     fleet=[]
+    damage={}
+    catalog=D.parent/'共用'/'坏掉的东西.json'
+    if catalog.exists():
+        damage={row['地图上的种类']:row for row in json.loads(catalog.read_bytes())['东西']
+                if row['地方']=='海边小镇' and row['地图上的种类'] in ('boat','net')}
+    broken={}
     for f in _read(D,'小物件.geojson')['features']:
         p=f['properties']
         k=p['kind']
@@ -550,6 +669,13 @@ def build(D,topo):
         x,y=f['geometry']['coordinates']
         a,s=p.get('angle',0),p.get('scale',1)
         h=fixture_z(x,y)
+        if k=='net' and k in damage and (x,y)==(damage[k]['x'],damage[k]['y']):
+            _cut_net(Frame(x,y,h,a,'Props'),fixture_z)
+            broken[k]=[x,y]
+            # Preserve the existing variations on the other net racks.
+            rng.randrange(4)
+            rng.random()
+            continue
         if k not in BOATS:
             _fixtures(Frame(x,y,h,a,'Props'),k,s,topo,fixture_z,rng)
             continue
@@ -589,5 +715,8 @@ def build(D,topo):
             # Navigation paths have no physical stroke on the water.
             routes.append(dict(kind=k,name=f['properties']['name'],
                                paths=[list(g.coords) for g in sh.get_parts(line.intersection(sh.box(*topo.bounds)))]))
-    return dict(counts=dict(counts),lines=dict(lines),routes=routes,plots=decks,
+    if 'boat' in damage:
+        broken['boat']=_repair_boat(topo.z)
+    assert broken.keys()==damage.keys()
+    return dict(counts=dict(counts),lines=dict(lines),routes=routes,plots=decks,broken=broken,
                 designs=_details(D,topo,rng),boat_paint=assigned,park_boats=3)

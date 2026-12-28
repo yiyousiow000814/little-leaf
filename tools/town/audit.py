@@ -64,7 +64,7 @@ def audit(source,folder,docs):
         assert sum(road['supplement'].get(k,0) for k in ('zeb9','zeb5'))==len(road['registry_only'])+road['supplement'].get('refuge',0)
         observed.subtract(road['supplement'])
         observed.update({k:kinds[k] for k in ('palm','pottedtree','bamboo_t')})
-        assert len(rails['lamps'])+sum(v['state']!='repaired' for v in rails['wear'])==kinds['lamp']
+        assert len(rails['lamps'])+sum(v['state'] in ('out','weakA','weakB') for v in rails['wear'])==kinds['lamp']
         assert len(flora['trees'])==flora['surveyed']+len(flora['park_pines'])+len((source/'野树.csv').read_text('utf-8-sig').splitlines())-1
         assert len(flora['outside_trees'])==24
         assert sum(harbour['designs'].values())==len(json.loads((source/'街上的造型.json').read_bytes())['东西'])
@@ -120,13 +120,19 @@ def audit(source,folder,docs):
                 ctr=shape(f['geometry']).centroid
                 changes.append([[round(ctr.x,1),round(ctr.y,1)],'站棚 '+str(prop['id']),'随站台 85.85–86.66','柱脚贴站台'])
     if harbour:
+        changes.extend([
+            [[6342.4,11227.7],'诊所附近普通桶盖','坏铰链和红绳','海风吹开桶盖后绑牢'],
+            [[6567.1,11443.3],'旧渔网','剪开破洞','好绳取走补网'],
+            [[6515.8,11451.5],'约 6513,11451','拆桨的待修船','距草图点 2.84m，避开栈桥'],
+            [[6764.1,11565.5],'16129 工具棚','废弃船棚、断梁和半成品船','按原建筑编号定位'],
+        ])
         changes.append([[6811.3,11416.6],"坡面植树","石砌树池","树根接地"])
         for x,y,h,variation in earth['bowls']:
             changes.append([[x,y],'鱼池及外沿水面落差 %.2f m'%variation,'水平池水 %.2f m'%h,'原位砌池沿，阻止水面沿山坡外挂'])
         for k,p in houses['elevations'].items():
             changes.append([[p['x'],p['y']],k+' 原%s层 %sm'%(p['survey_floors'],p['survey_height']),'%s层 %sm'%(p['floors'],p['height']),'沿港高屋和商住分层，保留首层与门位'])
         for q in rails['wear']:
-            changes.append([[q['x'],q['y']],'普通路灯',dict(out='熄灭',weakA='间歇减光',weakB='间歇减光',repaired='修补后点亮')[q['state']],q['why']])
+            changes.append([[q['x'],q['y']],'普通路灯',dict(lean='锈穿且歪向岸边，仍亮',out='熄灭',weakA='间歇减光',weakB='间歇减光',repaired='修补后点亮')[q['state']],q['why']])
         for xy in road['registry_only']:changes.append([xy,'仅在过街登记表','补画标线','沿用登记位置'])
         for xy in flora['park_pines']:changes.append([xy,'公园空地','补松树','沙堤公园设定'])
         for x,y,z,*_ in flora['outside_trees']:changes.append([[x,y],'在地形外','补边至调查高度 '+str(z),'野树根部接地'])

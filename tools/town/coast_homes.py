@@ -447,6 +447,7 @@ def build(p,g,levels,z):
     k=p['id']
     if k in SKIP:return
     base=levels[k][0]
+    if k==16129:return abandoned_shed(p['parts'][0],base,z)
     if k==2421:return watchhouse(p,base,levels,z)
     rng=Random(k*713)
     info=frontage(p,g,levels)
@@ -466,3 +467,123 @@ def build(p,g,levels,z):
     site.roofs(dict(p,parts=wings),base,h,total,dict(info,shop=False),material,col,rng)
     special(k,wings[0],info,h,total)
     site.fixtures(k,total,base)
+
+def _unfinished_dinghy(f):
+    """Keel, steamed frames and staggered lapstrake planks on two cradles."""
+    for x in (-.586,.586):
+        for sign in (-1,1):
+            f.rod((x,sign*.423,.068),(x,sign*.138,.476),.062,'756046',n=4)
+        f.b(x,0,.418,.113,.806,.091,'986644',True)
+        f.b(x,0,.292,.072,.623,.088,'8b673d')
+    def at(t,j,lip=0):
+        r=abs(j)
+        x=(1.032+.094*r)*t
+        y=(.032+.373*(1-t*t)*(.52+.48*r))*sin(j*1.44)
+        z=.508+.45*r**1.79+.157*t*t+.06*t
+        return x,y+(lip if j>0 else -lip),z
+    rail='45827f'
+    for i in range(12):
+        t,u=i/6-1,(i+1)/6-1
+        f.rod(at(t,0),at(u,0),.054,'a86c42',n=5)
+        for side in (-1,1):
+            for j in range(4):
+                # No top two strakes on the open face, so the ribs show.
+                if side>0 and (j==3 or j==2 and i<8):continue
+                lo,hi=side*j/4,side*(j+1)/4
+                a,b=at(t,lo,.016),at(u,lo,.016)
+                c,d=at(u,hi,.023),at(t,hi,.023)
+                f.q(a,b,c,d,('b86c43','d9945f','efbd80','d8975f')[j],True)
+                f.rod(d,c,.013,'915337',n=4)
+            if side<0 or i<4 or i>=8:
+                f.rod(at(t,side),at(u,side),.028,rail if side<0 else 'eeb477',n=5)
+    for i in range(11):
+        for j in range(-4,4):
+            f.rod(at(i/5-1,j/4),at(i/5-1,(j+1)/4),.023,'f0bc79',n=4)
+    f.b(-.307,0,.837,.182,.722,.037,'d8995a')
+    f.b(.615,0,.862,.158,.568,.034,'dca469')
+
+
+def _tin(f,x0,x1,tip,high,end,tone):
+    """Corrugated iron strips, rolled tips and orange salt rust at the torn edge."""
+    n=round((x1-x0)/.122)
+    previous=None
+    for i in range(4*n+1):
+        t=i/(4*n)
+        x=x0+(x1-x0)*t
+        wave=.018*(1-cos(i*pi/2))
+        z=high+wave
+        tail=end+wave+.018*sin(17*t)
+        y=tip+.012*cos(23*t)
+        rust=.058+.053*sin(i*.87)
+        profile=[(x,0,z),(x,y*(1-rust),tail+(z-tail)*rust),
+                 (x,y,tail),(x,y,tail-.025)]
+        if previous:
+            for j in range(3):
+                c=tone if j==0 else 'b6663f' if (i//3)%4 else 'c28258'
+                f.q(previous[j],profile[j],profile[j+1],previous[j+1],shade(c,.985+.054*sin(i*1.571)))
+        previous=profile
+
+
+def abandoned_shed(a,base,z):
+    """Survey 16129. Open towards the park. Broken end hangs below the tin."""
+    f=Frame(a['x'],a['y'],base,a['angle']+pi,'Timber')
+    rng=Random(16129)
+    old='7d573e'
+    wood=('9a7459','ac805a','ad8466','97735d','77908a','91a69a')
+    # Four shoes follow the local grade. No solid box across the open bay.
+    root=min(-.32,min(z(*f.at(x,y)[:2])-base for x in (-1.19,1.19)for y in (-.995,.995))-.183)
+    layer(f,'Stone').b(0,0,(root+.06)/2,2.55,2.159,.06-root,'b5a892',True)
+    for j in range(11):
+        f.b(0,(j-5)*.19,.083,2.518,.187,.043,rng.choice(wood[:4]))
+    for sign in (-1,1):
+        x=1.196*sign
+        for y in (-.986,.986):
+            height=2.693 if y<0 else 2.217 if sign<0 else 1.914
+            f.b(x,y,height/2,.156,.157,height,old,True)
+            layer(f,'Iron').b(x,y,.246,.174,.176,.201,'a76443')
+        f.b(x,0,1.164,.106,1.992,.098,'986846',True)
+        f.b(x,0,1.752,.152,.169,3.46,old,True)
+        f.rod((x,-1.107,2.616),(x,0,3.394),.098,'9a6544',n=4)
+        f.rod((x,.011,3.394),(x,.934,1.931 if sign>0 else 2.142),.091,old,n=4)
+        for j in range(7):
+            y=-.879+j*.251
+            if j==5 and sign<0:continue
+            h=rng.uniform(1.618,2.334) if j<4 else rng.uniform(.793,1.46)
+            f.b(x+sign*.079,y,.086+h/2,.048,.225,h,rng.choice(wood))
+    # Planks at the back have shrunk away from one another. Two are missing.
+    for j in range(13):
+        if j in (3,10):continue
+        x=(j-6)*.192
+        h=rng.uniform(2.357,2.621) if j!=8 else 1.13
+        f.b(x,-1.021,.091+h/2,.17,.056,h,rng.choice(wood))
+    for h in (.273,1.749,2.554):
+        f.b(0,-.942,h,2.551,.086,.108,old,h<2)
+    f.rod((-1.135,-.877,.269),(.991,-.877,1.739),.064,'b38d64',n=4)
+    f.b(0,0,3.37,2.712,.134,.153,'73513b')
+    # Surviving ridge and broken front lintel, with exposed splinters.
+    ends=[((-1.243,.986,2.132),(-.224,.961,1.957)),((1.223,.986,1.848),(.144,1.006,1.533))]
+    for j,(u,v) in enumerate(ends):
+        f.rod(u,v,.124,old,n=4)
+        for m in range(7):
+            x,y,h=v
+            s=1 if j==0 else -1
+            f.rod((x-s*.088,y+.06*sin(m),h+.056*cos(m)),
+                  (x+s*rng.uniform(.024,.162),y+.073*sin(m),h+.105*cos(m)),
+                  .031,'d59b61',.003,n=4)
+    _tin(layer(f,'Iron'),-1.341,1.349,-1.166,3.451,2.656,'73949a')
+    _tin(layer(f,'Iron'),-.128,1.341,1.137,3.435,1.769,'849fa1')
+    _tin(layer(f,'HingeTin'),-1.349,-.161,1.169,3.47,2.257,'629299')
+    for x in (-1.169,-.425):
+        layer(f,'Iron').rod((x-.066,0,3.47),(x+.066,0,3.47),.053,'a1603e',n=7)
+    _unfinished_dinghy(f.sub(0,-.021,.036))
+    # Beach grass and young vine leaves at the damp feet of the posts.
+    plants=layer(f,'Shrubs')
+    for x,y in ((-1.153,1.036),(.991,.958),(-1.199,-.878),(.88,-.745)):
+        for j in range(14):
+            q=plants.sub(x,y,.062,j*2.413)
+            h=rng.uniform(.158,.534)
+            leaf=rng.choice(('738e46','aab850','89a448','77954f'))
+            q.tri((-.048,0,0),(.041,0,.004),(.021,.172,h),leaf)
+        for j in range(6):
+            q=plants.sub(x,y,.121+j*.055,j*2.375)
+            q.q((0,0,0),(-.083,.078,.092),(.011,.162,.105),(.082,.073,.064),'8aad53')
