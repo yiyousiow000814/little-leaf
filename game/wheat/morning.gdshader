@@ -3,6 +3,7 @@ render_mode cull_disabled, diffuse_lambert_wrap;
 uniform sampler2D noise_map : repeat_enable,filter_linear_mipmap;
 uniform sampler2D lots : repeat_disable,filter_linear_mipmap;
 uniform int mode;
+uniform vec4 extent;
 uniform float glow;
 varying vec3 pos;
 varying vec3 norm;
@@ -18,7 +19,7 @@ void fragment(){
  float a=mottling(p*.65)+.53*mottling(p*3.)+.23*mottling(p*15.)-.88;
  vec3 c=COLOR.rgb;
  if(mode==0){
-  vec2 uv=(p-vec2(7050.,8286.))/vec2(672.,624.);
+  vec2 uv=(p-extent.xy)/extent.zw;
   c=texture(lots,uv).rgb;
   float blades=mottling(p*vec2(32.,14.));
   float straw=smoothstep(.73,.89,c.r)*(1.-smoothstep(.39,.54,c.b));

@@ -150,6 +150,144 @@ func _pine() -> ArrayMesh:
 	return _finish(out,1)
 
 
+const ORCHARD = {
+	# Fruit, shoot colour, relative fruit radius, vertical scale.
+	"fr_apple": ["da3b27","84ad47",.039,.86],
+	"fr_cherry": ["a41a30","679347",.025,.91],
+	"fr_peach": ["f68c59","91b852",.038,.84],
+	"fr_pear": ["d6c945","719844",.034,.96],
+	"fr_plum": ["763960","547f47",.031,.88],
+	"fr_persimmon": ["f67821","729440",.041,.91],
+	"fr_young": ["","a5c952",.0,.94],
+}
+
+
+func _fruit(tool: SurfaceTool, at: Vector3, kind: String, bend: float):
+	var r: float = ORCHARD[kind][2]
+	var pigment := Color(ORCHARD[kind][0])
+	var stretch := 1.34 if kind=="fr_pear" else (.78 if kind=="fr_persimmon" else 1.)
+	var inward := -Vector3(at.x,0.,at.z).normalized()
+	var twig := at+inward*r*1.73+UP*.015
+	for pair in (2 if kind=="fr_cherry" else 1):
+		var center := twig-UP*r*stretch
+		if kind=="fr_cherry":
+			center += Vector3((pair*2-1)*r,-r*.43,0.)
+		var stem := center+UP*r*stretch*.72
+		for v in [at,stem+inward*.005,stem-inward*.005,at,stem+UP*.006,stem-UP*.006]:
+			_put(tool,v,Color("68492a"),bend)
+		var flank := inward.cross(UP)*r*.64
+		for v in [stem,twig+flank,twig+inward*r*1.4,stem,twig-flank,twig+inward*r*1.4]:
+			_put(tool,v,Color("719739"),bend)
+		var neck := .51 if kind=="fr_pear" else .83
+		for i in 6:
+			var d := _dir(i*TAU/6.)
+			var e := _dir((i+1)*TAU/6.)
+			var a := d*.88-UP*.48
+			var b := e*.88-UP*.48
+			var c := d*neck+UP*.53
+			var f := e*neck+UP*.53
+			for v in [a,b,-UP,c,f,UP,a,c,b,b,f,c]:
+				var normal: Vector3 = v.normalized()
+				var pt: Vector3 = center + v*r*Vector3(1.,stretch,1.)
+				_put(tool,pt,pigment.lightened(.11) if v.y>.4 else pigment,bend,1.,normal)
+
+
+func _fruiting(mesh: ArrayMesh, kind: String, variant: int) -> ArrayMesh:
+	# Anchor one fruit or pair to an actual outer leaf in each occupied sector.
+	var arrays := mesh.surface_get_arrays(0)
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var pts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var picks := {}
+	for i in pts.size():
+		var p := pts[i]
+		var reach := Vector2(p.x,p.z).length()
+		if uv[i].y<.8 or reach<.47 or p.y<.64 or p.y>1.81:
+			continue
+		var sector := floori(atan2(p.z,p.x)*1.72+variant)
+		var key := Vector2i(sector, floori(p.y*1.9))
+		if not picks.has(key) or reach>picks[key][0]:
+			picks[key] = [reach,i]
+	if picks.is_empty():
+		return mesh
+	var fruit := _start()
+	for row in picks.values():
+		var i: int = row[1]
+		_fruit(fruit,pts[i],kind,uv[i].x)
+	# Both sources need index buffers when combined into the same draw.
+	var out := _start()
+	out.append_from(mesh,0,Transform3D.IDENTITY)
+	out.append_from(_finish(fruit,1),0,Transform3D.IDENTITY)
+	return _finish(out,1)
+
+
+func _palm(variant: int, far: bool) -> ArrayMesh:
+	var out := _start()
+	var height := 2.59+.083*variant
+	var lean := _dir(GOLDEN*variant)*.17
+	var steps := 5 if far else 16
+	for i in steps:
+		var t := float(i)/steps
+		var f := float(i+1)/steps
+		var a := UP*(height*t-.048)+lean*t*t
+		var b := UP*(height*f-.048)+lean*f*f
+		var bark := Color("986549").darkened(.12*(i%3))
+		for j in 8:
+			var d := _dir(j*TAU/8.)
+			var e := _dir((j+1)*TAU/8.)
+			var r := .083-.035*t
+			var s := .083-.035*f
+			for v in [a+d*r,a+e*r,b+e*s,b+e*s,b+d*s,a+d*r]:
+				_put(out,v,bark,.0,.0,(d+e).normalized())
+	var origin := UP*(height-.05)+lean
+	for i in 17:
+		var t := i/16.
+		var d := _dir(GOLDEN*i)
+		var side := d.cross(UP)
+		var reach := .81-.32*t+.045*sin(i*4.1)
+		var color := Color("35643c").lerp(Color("a0bd49"),t)
+		var count := 4 if far else 14
+		var previous := origin
+		for j in count:
+			var f := float(j+1)/count
+			var center := origin+d*reach*f+UP*(f*(.15+1.1*t)-.58*f*f)
+			var normal := (UP+d*(f-.5)).normalized()
+			var spread := .025+.157*sin(PI*f)
+			for sign_x in [-1.,1.]:
+				var edge: Vector3 = previous+side*sign_x*spread+d*.105-UP*(.067+.071*f)
+				for v in [previous,edge,center]:
+					_put(out,v,color.darkened(.16) if v==edge else color,.092*f,1.,normal)
+			previous = center
+	return _finish(out,1)
+
+
+func _orchard_distance(kind: String, variant: int, height: float) -> ArrayMesh:
+	# Thousands of trees in continuous rows. Keep the dark lower canopy,
+	# sunlit caps and short brown trunks at a fraction of the leaf count.
+	var out := _start()
+	var hue := Color(ORCHARD[kind][1])
+	for i in 6:
+		var a := _dir(i*TAU/6.)*.071
+		var b := _dir((i+1)*TAU/6.)*.071
+		for p in [a-UP*.04,b-UP*.04,UP*height*.81]:
+			_put(out,p,Color("754833"),.0,.0,a.normalized())
+	for j in 6:
+		var d := _dir(j*TAU/5.+variant)
+		var center := d*.40+UP*height*(.58+.058*sin(j*GOLDEN+variant))
+		if j==5:
+			center = UP*height*.78+d*.13
+		var r := .53 if j!=5 else .61
+		for i in 6:
+			var a := _dir(i*TAU/6.)
+			var b := _dir((i+1)*TAU/6.)
+			var c := a*.79+UP*.61
+			var f := b*.79+UP*.61
+			for p in [a,b,-UP*.79,a,b,c,b,f,c,c,f,UP]:
+				var n: Vector3 = (p+UP*.44).normalized()
+				var color: Color = hue*(.77+.27*p.y+(.084 if j==5 else .0))
+				_put(out,center+p*Vector3(r,height*.223,r),color,.03,.5,n)
+	return _finish(out,1)
+
+
 func _tree_mesh(kind: String, variant: int, far: bool) -> ArrayMesh:
 	var key := "%s_%s_%s"%[kind,variant,far]
 	if _trees.has(key):
@@ -158,7 +296,11 @@ func _tree_mesh(kind: String, variant: int, far: bool) -> ArrayMesh:
 		if not _trees.has("pine"):
 			_trees["pine"] = _pine()
 		return _trees["pine"]
+	if kind=="palm":
+		_trees[key] = _palm(variant,far)
+		return _trees[key]
 	var bush := kind=="bush"
+	var orchard := ORCHARD.has(kind)
 	var source := _kit._model("Shrub" if bush else "Tree",variant)
 	var arrays := source.surface_get_arrays(0)
 	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
@@ -178,14 +320,31 @@ func _tree_mesh(kind: String, variant: int, far: bool) -> ArrayMesh:
 			colors[i] = Color("ae4923").lerp(Color("ffca51"),shade)
 		elif kind=="sakura":
 			colors[i] = Color("c56981").lerp(Color("ffe5e5"),shade)
+		elif orchard:
+			colors[i] = c.lerp(Color(ORCHARD[kind][1])*(.63+.54*shade),.43)
+		elif kind=="olive":
+			colors[i] = Color("48573a").lerp(Color("acbc83"),shade)
+		elif kind=="ginkgo":
+			colors[i] = Color("799331").lerp(Color("efca3a"),shade)
 		elif kind=="birch":
 			colors[i] = c.lerp(Color("a3ba48"),.3)
 	arrays[Mesh.ARRAY_COLOR] = colors
 	# Preserve the measured crown radius across asymmetric models. The far
 	# silhouette is the same woody structure and canopy without folded leaves.
+	var stature := 1.
+	if orchard:
+		stature = ORCHARD[kind][3]
+	elif kind=="olive":
+		stature = .76
+	elif kind=="ginkgo":
+		stature = 1.18
 	for i in vertices.size():
-		vertices[i] /= radius
+		vertices[i] = vertices[i]*Vector3(1.,stature,1.)/radius
 	arrays[Mesh.ARRAY_VERTEX] = vertices
+	if far and orchard:
+		var height := source.get_aabb().end.y*stature/radius
+		_trees[key] = _orchard_distance(kind,variant,height)
+		return _trees[key]
 	if far:
 		var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 		var keep := PackedInt32Array()
@@ -199,6 +358,8 @@ func _tree_mesh(kind: String, variant: int, far: bool) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	mesh.surface_set_material(0,_materials[1])
+	if orchard and kind!="fr_young" and not far:
+		mesh = _fruiting(mesh,kind,variant)
 	_trees[key] = mesh
 	return mesh
 
@@ -294,8 +455,13 @@ func _grove(trees: Array):
 			kind = "orange_t"
 		elif kind=="阔叶树":
 			kind = "round"
-		var variant := posmod(hash(p), 4 if kind=="bush" else 6)
-		var key := "%s:%d:%d:%d"%[kind,variant,floori(p.x/90.),floori(p.z/90.)]
+		elif kind=="针叶树":
+			kind = "pine"
+		elif kind.begins_with("白桦"):
+			kind = "birch"
+		var variant := posmod(hash(p), 4 if kind=="bush" or ORCHARD.has(kind) else 6)
+		var cell := 38. if ORCHARD.has(kind) else 90.
+		var key := "%s:%d:%d:%d"%[kind,variant,floori(p.x/cell),floori(p.z/cell)]
 		if not batches.has(key):
 			batches[key] = [kind,variant,PackedVector3Array(),PackedFloat32Array(),PackedFloat32Array()]
 		var row: Array = batches[key]
@@ -306,7 +472,7 @@ func _grove(trees: Array):
 		var k: String = row[0]
 		var near := _tree_mesh(k,row[1],false)
 		var distant := _tree_mesh(k,row[1],true)
-		_batches(k,row[2],[near,distant],[98.,0.],row[3],row[4])
+		_batches(k,row[2],[near,distant],[49. if ORCHARD.has(k) else 98.,0.],row[3],row[4])
 
 
 func _tiles(points: PackedVector3Array, width: float) -> Dictionary:

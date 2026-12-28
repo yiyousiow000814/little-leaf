@@ -1,9 +1,10 @@
-"""Maiqiu road furniture, vehicles and utilities. Coordinates in local metres."""
+"""Village road furniture, vehicles and utilities. Coordinates in local metres."""
 from math import ceil, cos, hypot, pi, sin, tau
 from mesh import Frame, shade
 from carports import accessible, equipment
 
 ground = None  # bake supplies its triangulated, road-graded terrain sampler
+region = 1
 IVORY, WOOD, IRON = 'fff1cd', '955732', '384440'
 BLUE, GOLD, RED = '457494', 'e9ab3f', 'bb4934'
 GLASS, TIRE, CHROME = '4c737d', '2f3436', 'd8d7c0'
@@ -56,6 +57,7 @@ def wheel(f,x,y,r,paint):
 # Survey lengths and half-body widths. The last two ratios set the glasshouse
 # ends, allowing different wheelbases, long estate roofs and short city cars.
 FLEET = {
+    'car':   (5.1,1.17,2.31,-.78,.49,'648fa7'),
     'car_r': (5.1,1.135,2.26,-.73,.52,'a34836'),
     'car_v': (3.8,.89,1.92,-.84,.62,'8d7da4'),
     'car_w': (4.9,1.16,2.43,-.91,.58,'ede3ca'),
@@ -64,6 +66,10 @@ FLEET = {
     'car_b': (5.1,1.16,2.32,-.81,.56,'477997'),
     'car_y': (4.5,1.14,2.22,-.71,.54,'dba23e'),
 }
+
+# Longitudinal and transverse wheel offsets for commercial vehicles.
+AXLES = {'lorry':(3.48,1.43), 'van':(2.31,1.28), 'forklift':(.82,.51),
+         'plow':(2.07,1.19)}
 
 
 def grade(surface,xx,yy,objects,plots,hard,houses,levels):
@@ -90,19 +96,26 @@ def grade(surface,xx,yy,objects,plots,hard,houses,levels):
         return t*t*(3.-2.*t)
 
     for p,g in objects:
-        if p['kind'] not in FLEET or public.covers(g):
+        if p['kind'] not in FLEET and p['kind'] not in AXLES:
             continue
         x,y = g.coords[0]
         frame = Frame(x,y,0,p['angle'])
-        length,width = FLEET[p['kind']][:2]
-        a = .32*length*p['scale']
-        b = width*p['scale']-.07
+        if p['kind'] in AXLES:
+            a,b = AXLES[p['kind']]
+        else:
+            length,width = FLEET[p['kind']][:2]
+            a = .32*length*p['scale']
+            b = width*p['scale']-.07
         contact = [frame.at(i*a,j*b)[:2] for i in SIGNS for j in SIGNS]
+        if any(not (x0<=u<xx[0,-1] and y0<=v<yy[-1,0]) for u,v in contact):
+            continue
         before = [sample(original,*pt) for pt in contact]
+        if public.covers(g) and (region==1 or max(before)-min(before)<.31):
+            continue
         if max(before)-min(before)<.11:
             continue
         i,j = int(x-x0),int(y-y0)
-        sl = np.s_[max(j-6,0):j+8,max(i-6,0):i+8]
+        sl = np.s_[max(j-8,0):j+10,max(i-8,0):i+10]
         X,Y = xx[sl],yy[sl]
         u = (X-x)*frame.c+(Y-y)*frame.s
         v = (Y-y)*frame.c-(X-x)*frame.s
@@ -207,7 +220,7 @@ def truck(f):
 
 def skip(f,k):
     # The row pitch is three metres. The long axis runs into the compound.
-    tone = {'skip_b':BLUE,'skip_y':'d29a37','skip_g':'53875b'}[k]
+    tone = {'skip_b':BLUE,'skip_y':'d29a37','skip_g':'53875b','skip_r':'787f85'}[k]
     f.b(0,0,.88,1.92,3.89,1.52,tone,True)
     for s in SIGNS:
         f.b(s*.84,0,.12,.16,3.84,.27,IRON)
@@ -223,7 +236,7 @@ def skip(f,k):
 def markings(f,k,s):
     # The caller has already included the road or apron lift in the frame.
     # Anchor the paint directly to the sampled surface for the whole marking.
-    z = .095 if k in ('busbox','cbay','yield') else .039
+    z = .095 if k in ('busbox','cbay','yield','stopline') else .039
     if ground:
         z -= f.h-ground(f.x,f.y)
     def point(x,y):
@@ -247,11 +260,26 @@ def markings(f,k,s):
             stripe(i*.66-1.32,-.154,.14,.31)
         for x in (-.9,.9):
             stripe(x,.542,.35,.277)
+    elif k=='baya':
+        for side in SIGNS:
+            stripe(side*1.51,0,.109,5.3)
+            stripe(0,side*2.61,3.01,.107)
+        for i in range(27):
+            a = .17*i+.14
+            stripe(.56*cos(a)-.24,.56*sin(a)+.11,.132,.133)
+        stripe(-.25,-.41,.166,1.013)
+        stripe(.13,.132,.91,.133)
+        stripe(.532,.344,.14,.52)
+        stripe(-.26,-1.22,.31,.301)
+        for i in range(19):
+            stripe(1.16,-2.34+.258*i,.49,.103)
     elif k=='cbay':
         for side in SIGNS:
             stripe(0,side*1.7,13,.16)
             stripe(side*6.5,0,.16,3.26)
         f.tri(point(4.2,-1.1),point(5.6,0),point(4.2,1.1),IVORY)
+    elif k=='stopline':
+        stripe(0,0,4,.4)
     elif k=='arrow':
         stripe(-.65,0,1.9,.32)
         f.tri(point(.3,-.7),point(1.7,0),point(.3,.7),IVORY)
@@ -289,7 +317,8 @@ def shelter(f):
         for i in range(7):
             y = i*.137
             h = 2.814-y*.419
-            tone = shade('ae593e',1+.06*sin(3*i))
+            tile = {2:'c36540',3:'b35d43',5:'667255',6:'a8573b',7:'985241'}.get(region,'ae593e')
+            tone = shade(tile,1+.06*sin(3*i))
             f.q((-2.18,y*side,h),(2.18,y*side,h),(2.18,(y+.14)*side,h-.053),
                 (-2.18,(y+.14)*side,h-.053),tone)
         f.b(1.32*side,-.345,.24,.127,.49,.51,IRON)
@@ -309,11 +338,11 @@ def shelter(f):
 
 
 def canopy(f,k,rng):
-    public = k=='solcan'
+    public = k in ('solcan','clothcan')
     vine = k=='cport_v'
     w,d = (2.145,2.496) if public else (2.84,1.686)
     h = (3.09 if public else 2.63)+max(floor(f,x*w,y*d) for x in SIGNS for y in SIGNS)
-    mat = WOOD if vine else '5f7372'
+    mat = WOOD if vine or k=='cport_w' else '5f7372'
     for s in SIGNS:
         y = s*(d-.46)
         f.b(0,y,h+.09,2*w,.145,.178,mat)
@@ -326,6 +355,41 @@ def canopy(f,k,rng):
             f.b(x,y,(h+foot)/2,.124,.124,h-foot+.15,mat,True)
             f.b(x,y,foot+.082,.248,.248,.284,'a99983')
             f.rod((x,y,h-.4),(x+(.38 if public and x<0 else -.4),y,h+.046),.049,mat)
+    if k=='clothcan':
+        # Four cloth strips tensioned between rails, with flexible laminates.
+        fabric = rng.choice(['bb603b','e2b955','41857d','e4cc9d'])
+        def cloth(x,y,z=0):
+            return x,y,h+.215+.22*(y/d)**2+.098*(x/w)**2+z
+        for j in range(10):
+            y,v = -d+j*d/5,-d+(j+1)*d/5
+            for i in range(4):
+                x,u = -w+i*w/2,-w+(i+1)*w/2
+                f.q(cloth(x,y),cloth(u,y),cloth(u,v),cloth(x,v),shade(fabric,1.+.047*(i%2)))
+                f.rod(cloth(x,y),cloth(x,v),.021,IVORY,n=5)
+                if j in (2,3,5,6,7):
+                    x,u = x+.05,u-.05
+                    f.q(cloth(x,y,.021),cloth(u,y,.021),cloth(u,v-.02,.021),
+                        cloth(x,v-.02,.021),'314e69')
+        for s in SIGNS:
+            for x in (-w+.1,w-.1):
+                f.rod((x,s*(d-.46),h+.157),cloth(x,s*d),.046,mat)
+        return
+    if k=='cport_w':
+        # Board-on-board cover, weathered moss colour beside the lake.
+        for side in SIGNS:
+            def eave(x,y):
+                return x,side*y,h+.774-.318*y
+            for i in range(22):
+                x = -w+i*2*w/22
+                u = x+2*w/22
+                tone = shade('737550' if region==5 else 'ab774c',rng.uniform(.9,1.08))
+                f.q(eave(x,0),eave(u,0),eave(u,d),eave(x,d),tone)
+                f.rod(eave(x,0),eave(x,d),.021,shade(tone,1.13),n=5)
+            f.rod(eave(-w,d),eave(w,d),.078,WOOD)
+            for x in (-w,-.372,w):
+                f.rod(eave(x,0),eave(x,d),.073,WOOD)
+        f.rod((-w,0,h+.77),(w,0,h+.77),.096,WOOD)
+        return
     if vine:
         for i in range(10):
             f.b((i-4.5)*.593,0,h+.213,.112,d*2,.103,WOOD)
@@ -363,7 +427,7 @@ def speed(f,number):
         sign = f.sub(0,0,2.18,0 if side>0 else pi)
         sign.rod((0,.046,0),(0,.063,0),.346,IVORY,n=28)
         for x,digit in zip((-.118,.118),number):
-            strokes = {'2':'abdeg','5':'acdfg','0':'abcefg'}[digit]
+            strokes = {'2':'abdeg','5':'acdfg','0':'abcefg','7':'abf'}[digit]
             for j,seg in enumerate('abcdefg'):
                 if seg not in strokes:
                     continue
@@ -372,7 +436,22 @@ def speed(f,number):
 
 
 def utilities(f,k,s):
-    if k=='hydrant':
+    if k=='pump':
+        f.b(0,0,.05,1.63*s,5*s,.27,'c4baa7',True)
+        for side in SIGNS:
+            q = f.sub(0,side*1.3*s,.18)
+            q.b(0,0,.72,.87*s,1.28*s,1.46,RED,True)
+            q.b(0,0,1.45,.91*s,1.32*s,.086,IVORY)
+            for x in SIGNS:
+                q.b(.438*s*x,0,1.04,.06,.96,.58,IVORY)
+                q.b(.475*s*x,0,1.12,.024,.78,.231,GLASS)
+                q.b(.479*s*x,0,.87,.028,.43,.078,IRON)
+            hose = [(.26,-.47,1.39),(.67,-.41,1.17),(.76,-.26,.31),
+                    (.72,.32,.18),(.62,.51,.44),(.49,.48,1.05)]
+            for a,b in zip(hose,hose[1:]):
+                q.rod(a,b,.039,TIRE)
+            q.rod(hose[-1],(.39,.44,1.22),.073,GOLD)
+    elif k=='hydrant':
         f.rod((0,0,-.132),(0,0,1.04*s),.177,RED,n=12,solid=True)
         for h in (.066,.84):
             f.rod((0,0,h*s),(0,0,(h+.08)*s),.237,'912f24',n=12)
@@ -418,25 +497,225 @@ def utilities(f,k,s):
             f.rod((x,.18,2.27),(x,-1.88,2.617),.041,IRON)
 
 
+def freight(f,k,scale=1.):
+    a,b = AXLES[k]
+    f = Chassis(f,a,b)
+    small = k=='forklift'
+    r = .286 if small else (.471 if k=='van' else .607)
+    for side in SIGNS:
+        for x in (-a,a):
+            wheel(f,x,b*side,r,IRON)
+        if k=='lorry':
+            wheel(f,-a+1.39,b*side,r,IRON)
+    if small:
+        f.b(-.238,0,.559,2.02,1.065,.698,GOLD,True)
+        f.b(-.34,0,1.041,.575,.65,.207,TIRE)
+        f.b(-.63,0,1.381,.13,.653,.656,TIRE)
+        f.b(-.217,0,2.16,1.48,1.197,.124,GOLD)
+        for s in SIGNS:
+            f.b(-.817,.49*s,1.501,.081,.079,1.29,IRON)
+            f.b(.498,.49*s,1.501,.081,.079,1.29,IRON)
+            f.b(.792,.37*s,1.327,.107,.126,2.522,IRON)
+            f.b(1.185,.37*s,.124,.956,.121,.071,IRON)
+        return
+    end = {'van':3.56,'lorry':5.13,'plow':2.49}[k]
+    roof = 3.11 if k=='van' else 3.42
+    color = {'van':'e7dcbf','lorry':'568679','plow':'db9134'}[k]
+    rear = -3.37 if k=='plow' else -end
+    f.b((rear+end)/2,0,r*1.49,end-rear,b*1.93,r,IRON,True)
+    coachwork(f,[(r,end-2.29,end,b,color),(1.97,end-2.29,end,b,color),
+                 (roof-.16,end-2.27,end-.29,b-.084,GLASS),
+                 (roof,end-2.31,end-.23,b,IVORY)],True)
+    mid = (rear+end-2.42)/2
+    high = 2.33 if k=='plow' else roof+.23
+    f.b(mid,0,(high+1.13)/2,end-rear-2.42,2*b+.096,high-1.13,'c4c3af',True)
+    for s in SIGNS:
+        f.b(mid,s*(b+.056),1.573,end-rear-2.42,.054,.186,color)
+        f.b(end,.761*s,1.56,.063,.38,.229,IVORY)
+        f.rod((end-.17,(b-.06)*s,1.97),(end-.454,(b-.14)*s,roof-.13),.088,color)
+        for i in range(5):
+            f.b(mid+(i-2)*(end-rear-2.65)/4,s*(b+.071),(high+1.24)/2,.068,.084,high-1.24,IRON)
+        f.b(rear-.037,s*.628,(high+1.17)/2,.075,.061,high-1.17,IRON)
+    f.b(end,0,1.015,.163,b*2,.205,CHROME)
+    for i in range(4):
+        f.b(end+.02,0,1.32+i*.127,.04,1.01,.069,IRON)
+    if k=='plow':
+        # Rolled steel blade, canted to discharge snow on one side.
+        width = 2.46*scale
+        def blade(y,h):
+            return 3.31+.155*y+.37*(h-.78)**2,y,h
+        heights = (.109,.26,.537,.782,1.039,1.29,1.486)
+        for j,(lo,hi) in enumerate(zip(heights,heights[1:])):
+            f.q(blade(-width,lo),blade(width,lo),blade(width,hi),blade(-width,hi),
+                RED if j else IRON,True)
+            for side in SIGNS:
+                f.rod(blade(side*width,lo),blade(side*width,hi),.052,GOLD)
+        for side in SIGNS:
+            y = side*.783
+            f.rod((2.21,y,.788),blade(y,.442),.129,IRON)
+            f.rod((2.351,y,.791),blade(y,1.173),.074,CHROME)
+            f.rod((1.19,y,roof),(1.19,y,roof+.078),.156,IRON)
+            f.rod((1.19,y,roof+.078),(1.19,y,roof+.263),.133,GOLD,.092,n=9)
+        for j in range(12):
+            f.rod(blade(width*(j/6-1),1.486),blade(width*((j+1)/6-1),1.486),
+                  .069,IVORY if j%2 else RED)
+
+
+def workshop(f,k,s):
+    if k=='hoist':
+        for side in SIGNS:
+            x = side*2.46
+            f.b(x,0,.086,.44,2.81,.247,IRON,True)
+            for y in (-1.25,1.25):
+                f.rod((x,y,.161),(x,0,3.74),.122,GOLD)
+        f.b(0,0,3.74,5.39,.257,.325,IRON)
+        f.b(.344,0,3.567,.469,.419,.417,GOLD)
+        f.rod((.344,0,3.48),(.344,0,2.08),.034,IRON)
+        for j in range(9):
+            def hook(i):
+                return .47-.13*cos(i*.502),0,2.08-.13*sin(i*.502)
+            f.rod(hook(j),hook(j+1),.033,IRON)
+    elif k=='watertank':
+        for i in range(4):
+            q = f.sub(0,0,0,i*pi/2)
+            q.rod((-s,-s,-.33),(-s,-s,3.647),.089,IRON,solid=True)
+            q.rod((-s,-s,.266),(s,-s,3.39),.053,IRON)
+        f.rod((0,0,3.42),(0,0,6.26),1.625*s,'94aba8',n=18)
+        for h in (3.46,4.75,6.09):
+            f.rod((0,0,h),(0,0,h+.12),1.651*s,IRON,n=18)
+        f.rod((0,0,6.26),(0,0,6.872),1.706*s,'777d78',.166,n=18)
+        f.rod((0,0,-.09),(0,0,3.45),.154,'799694')
+    elif k=='icebox':
+        f.b(0,0,.49,2.38*s,1.57*s,1.021,IVORY,True)
+        for x in SIGNS:
+            f.b(x*.598*s,0,1.058,1.136*s,1.48*s,.159,BLUE)
+            f.b(x*.598*s,.081,1.154,.873*s,.854*s,.067,'94c6ca')
+    elif k=='vending':
+        f.b(0,0,.973,1.09,.856,1.97,RED,True)
+        f.b(0,.427,1.372,.965,.039,.864,IRON)
+        for i in range(3):
+            for j in range(5):
+                x,h = (j-2)*.171,1.021+i*.264
+                f.rod((x,.462,h),(x,.462,h+.174),.06,[GOLD,IVORY,'79a281',RED,BLUE][(i+j)%5])
+            f.b(0,.469,.994+i*.264,.936,.12,.032,CHROME)
+        f.b(0,.437,.342,.77,.078,.23,TIRE)
+        f.b(.269,.463,.737,.281,.095,.124,IVORY)
+    elif k=='signpost':
+        f.rod((0,0,-.23),(0,0,2.77),.086,WOOD,solid=True)
+        for j,c in enumerate(('567c6c','9d5338',BLUE)):
+            q = f.sub(0,0,2.47-j*.327,(0,pi,.58)[j])
+            q.b(.329,0,0,1.171*s,.184,.258,c)
+            for side in SIGNS:
+                q.tri((.329+.58*s,.087*side,.184),(.329+.58*s,.087*side,-.184),
+                      (.329+.86*s,.087*side,0),c)
+    elif k=='fuelsign':
+        for x in (-.917,.917):
+            f.b(x,0,1.469,.154,.154,3.158,IRON,True)
+        f.b(0,0,3.261,2.595,.464,1.736,RED)
+        for s1 in SIGNS:
+            f.b(-.171,.244*s1,3.25,.921,.084,1.105,IVORY)
+            f.b(-.171,.298*s1,3.469,.601,.069,.393,GLASS)
+            f.rod((.724,.266*s1,3.627),(.724,.266*s1,2.95),.057,IVORY)
+            f.rod((.724,.266*s1,2.95),(.27,.266*s1,3.024),.057,IVORY)
+    elif k=='booth':
+        f.b(0,0,.589,2.14,2.46,1.27,'637e75',True)
+        f.b(0,0,1.808,2.07,2.39,1.181,GLASS,True)
+        for x in SIGNS:
+            for y in SIGNS:
+                f.b(x*1.027,y*1.182,1.784,.133,.121,1.254,IVORY)
+        f.b(0,0,2.486,2.43,2.81,.201,IRON)
+        f.b(0,1.317,1.223,1.81,.391,.106,WOOD)
+
+
+def station(f,k,s):
+    if k=='ticketm':
+        f.b(0,0,.096,1.19,.814,.247,IRON,True)
+        f.b(0,0,1.025,1.138,.754,1.677,BLUE,True)
+        f.b(0,0,1.879,1.212,.837,.124,IVORY)
+        f.b(0,.38,1.339,.993,.056,.732,IRON)
+        f.b(-.109,.419,1.338,.664,.031,.518,'9cd1c1')
+        for i,c in enumerate((GOLD,IVORY,RED)):
+            f.b(.351,.426,1.17+.173*i,.127,.045,.107,c)
+        f.b(.288,.418,.831,.331,.126,.116,GOLD)
+        f.b(.288,.49,.831,.246,.023,.044,TIRE)
+        f.b(-.128,.394,.542,.714,.063,.218,TIRE)
+        f.b(-.128,.463,.437,.737,.211,.06,CHROME)
+    elif k=='mapboard':
+        for x in (-1.121,1.121):
+            f.b(x,0,1.094,.136,.145,2.322,WOOD,True)
+        f.b(0,0,1.471,2.223,.122,1.373,'56796d',True)
+        f.b(0,0,2.268,2.608,.508,.143,WOOD)
+        route = [(-.89,1.15),(-.53,1.56),(-.142,1.56),(.23,1.24),(.54,1.24),(.892,1.74)]
+        for side in SIGNS:
+            f.b(0,.067*side,1.47,2.041,.029,1.199,IVORY)
+            for (x,h),(u,v) in zip(route,route[1:]):
+                f.rod((x,.088*side,h),(u,.088*side,v),.03,BLUE)
+            for i,(x,h) in enumerate(route):
+                f.rod((x,.091*side,h),(x,.138*side,h),.07,RED if i==2 else GOLD,n=10)
+    elif k=='gates':
+        for i in range(-2,3):
+            x = 1.4*s*i
+            f.b(x,0,.49,.218,1.67*s,1.03,CHROME,True)
+            f.b(x,0,1.017,.24,1.71*s,.126,IRON)
+            for side in SIGNS:
+                f.b(x,.863*s*side,1.014,.174,.032,.073,'6dd99b' if side>0 else RED)
+                f.b(x,.585*s*side,1.088,.148,.154,.023,GOLD)
+            if abs(i)<2:
+                f.b(x+.126,0,.644,.052,1.16*s,.569,GLASS)
+
+
+def drainage(f,k,s):
+    if k=='grate':
+        z = max(0.,ground(f.x,f.y)+.087-f.h) if ground else 0.
+        f.b(0,0,z,.714,.416,.042,TIRE)
+        for y in (-.188,0,.188):
+            f.b(0,y,z+.029,.714,.042,.032,'737a72')
+        for j in range(-5,6):
+            f.b(.067*j,0,z+.03,.031,.39,.036,'85877a')
+    else:
+        # Headwall with twin outfalls, deep stone collars and recessed iron grilles.
+        f.b(0,0,.449,.546*s,4.36*s,1.891,'97998c',True)
+        f.b(0,0,1.425,.73*s,4.52*s,.196,'bfbca7')
+        for side in SIGNS:
+            f.b(0,side*2.065*s,.417,.79*s,.32*s,1.98,'aaa999')
+            y = side*1.014*s
+            for face in SIGNS:
+                # Frame.rod caps its second end only.
+                f.rod((face*.25*s,y,.429),(face*.383*s,y,.429),.809,'c2bfae',n=16)
+                f.rod((face*.382*s,y,.429),(face*.388*s,y,.429),.672,'273c3c',n=16)
+                x = face*.395*s
+                for j in range(-2,3):
+                    h = (.672**2-(j*.231)**2)**.5
+                    f.rod((x,y+j*.231,.429-h),(x,y+j*.231,.429+h),.034,'626c66')
+
+
 def prop(f: Frame, p, rng):
     k,s = p['kind'],p.get('scale',1.)
     if k in FLEET:
         car(f,k,s,rng)
+    elif k in AXLES:
+        freight(f,k,s)
+    elif k in ('ticketm','mapboard','gates'):
+        station(f,k,s)
+    elif k in ('grate','culvert'):
+        drainage(f,k,s)
+    elif k in ('hoist','watertank','icebox','signpost','fuelsign','vending','booth'):
+        workshop(f,k,s)
     elif k=='gtruck':
         truck(f)
-    elif k in ('skip_g','skip_b','skip_y'):
+    elif k in ('skip_g','skip_b','skip_y','skip_r'):
         skip(f,k)
-    elif k in ('arrow','yield','giveway','bayg','bayh','busbox','cbay'):
+    elif k in ('arrow','yield','giveway','bayg','bayh','busbox','cbay','baya','stopline'):
         markings(f,k,s)
     elif k=='bs_wood':
         shelter(f)
     elif k in ('evpost','psign','paypost'):
         equipment(f,k)
-    elif k in ('cport_g','cport_v','solcan'):
+    elif k in ('cport_g','cport_v','cport_w','solcan','clothcan'):
         canopy(f,k,rng)
-    elif k in ('sp_25','sp_50'):
+    elif k in ('sp_25','sp_50','sp_70'):
         speed(f,k[-2:])
-    elif k in ('hydrant','pumpwell','hosec','boom','awning_b'):
+    elif k in ('pump','hydrant','pumpwell','hosec','boom','awning_b'):
         utilities(f,k,s)
     elif k!='sr_wheat':
         return False

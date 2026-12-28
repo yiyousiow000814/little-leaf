@@ -1,15 +1,16 @@
-"""Maiqiu railways, level crossings and the Hukou pedestrian overpass.
+"""Village railways, level crossings, station platforms and pedestrian overpasses.
 
 XY follows the map, Z is elevation. Heights are to the running face of the
 rail. Use the detailed centre lines for plan curvature and project longitudinal
 profiles onto them, including the survey stations outside the terrain tile.
 """
 import json
-from math import atan2, ceil, hypot, sin
+from math import atan2, ceil, cos, hypot, pi, sin
 import numpy as np
 from scipy.spatial import cKDTree
 import shapely as sh
 from shapely.geometry import Point, LineString, box, shape
+from shapely.ops import substring
 
 from mesh import Frame, collision, shade
 
@@ -33,11 +34,11 @@ def smooth(x):
 
 
 class Track:
-    def __init__(self,name,axis,profile):
+    def __init__(self,name,axis,profile,area):
         self.name = name
         self.offsets = (-1.92,1.92) if profile[0]['股道']=='双线' else (0.,)
         self.width = self.offsets[-1]+1.94
-        clipped = axis.intersection(AREA)
+        clipped = axis.intersection(area)
         # Both lines run monotonically east/west in this tile. Remove the
         # backtracking trace through the turnout, x=7444.6 -> 7452.4.
         pts = [clipped.coords[0]]
@@ -45,7 +46,7 @@ class Track:
         for x,y in list(clipped.coords)[1:]:
             if direction*(x-pts[-1][0])>0:
                 pts.append((x,y))
-        self.axis = LineString(pts).simplify(.113)
+        self.axis = (LineString(pts) if area.equals(AREA) else clipped).simplify(.113)
         self.length = self.axis.length
         start = axis.project(Point(self.axis.coords[0]))
         end = axis.project(Point(self.axis.coords[-1]))
@@ -68,6 +69,15 @@ class Track:
         self.tree = cKDTree(self.xy)
         self.bridges = []
         self.crossings = []
+        self.viaducts = []
+        self.tunnels = []
+        self.platforms = []
+        for seg in profile:
+            if seg['类型'] not in ('高架','隧道'):
+                continue
+            lo,hi = sorted(self.axis.project(Point(*seg['线形'][i][:2])) for i in (0,-1))
+            if hi-lo>.1:
+                (self.viaducts if seg['类型']=='高架' else self.tunnels).append((lo,hi))
 
     def loc(self,t):
         x,y = self.axis.interpolate(float(t)).coords[0]
@@ -77,16 +87,34 @@ class Track:
 
 
 def survey(files):
+    if '铁路高度.json' not in files:
+        return []
     data = json.loads(files['铁路高度.json'])
+    area = box(*files['bounds']) if 'bounds' in files else AREA
     tracks = []
     for p,axis in features(files,'铁路'):
         segments = [s for s in data['铁路分段'] if s['线']==p['name']]
-        tracks.append(Track(p['name'],axis,segments))
+        if segments and axis.intersects(area):
+            tracks.append(Track(p['name'],axis,segments,area))
+    if not tracks:
+        return []
     # Single line traverses both through tracks at grade. Follow the through
     # profile in the diamond and ease back onto its own profile on the exits.
-    branch,main = sorted(tracks,key=lambda r:r.width)
-    distance,idx = main.tree.query(branch.xy)
-    branch.h += (main.h[idx]-branch.h)*(1-smooth((distance-2.8)/2.3))
+    if len(tracks)==2:
+        branch,main = sorted(tracks,key=lambda r:r.width)
+        distance,idx = main.tree.query(branch.xy)
+        branch.h += (main.h[idx]-branch.h)*(1-smooth((distance-2.8)/2.3))
+    for p,g in features(files,'地块'):
+        if p['kind']!='platform':
+            continue
+        r = min(tracks,key=lambda a:a.axis.distance(g))
+        start = min(r.axis.project(Point(v)) for v in g.exterior.coords)
+        end = max(r.axis.project(Point(v)) for v in g.exterior.coords)
+        level = platform_height(files,g)
+        # Keep the platform straight and level, 1.10 m above both rail heads.
+        t = np.maximum(start-r.s,r.s-end)
+        r.h += (level-1.10-r.h)*(1-smooth(t/24.))
+        r.platforms.append((g,level))
     for p,g in features(files,'桥和隧道'):
         if p.get('on')!='rail' or p['kind']!='bridge':
             continue
@@ -114,7 +142,25 @@ def survey(files):
 
 
 def corridor(files):
-    return sh.union_all([r.axis.buffer(r.width+.42) for r in survey(files)])
+    bounds = []
+    for r in survey(files):
+        axis = substring(r.axis,0,r.tunnels[0][0]+8.) if r.tunnels else r.axis
+        bounds.append(axis.buffer(r.width+.42))
+        bounds.extend(g for g,h in r.platforms)
+    return sh.union_all(bounds)
+
+
+def is_boom(p,g,files):
+    if p['kind']!='boom' or '铁路高度.json' not in files:
+        return False
+    return any(row['kind']=='xbd' and axis.distance(g)<13.
+               for row,axis in features(files,'线状物'))
+
+
+def platform_height(files,g):
+    levels = {row[0]:row[1] for row in json.loads(files['房子高度.json'])['房子']}
+    return next(levels[p['id']] for p,b in features(files,'房子')
+                if p['kind']=='canopy' and b.intersects(g))
 
 
 def grade(files,xx,yy,surface):
@@ -138,18 +184,28 @@ def grade(files,xx,yy,surface):
         # distance than an ordinary cut bank. This keeps the lane driveable.
         reach = np.maximum(reach,11.85*deck)
         blend = 1-smooth((edge-.07)/reach)
-        for a,b in r.bridges:
+        for a,b in r.bridges+r.viaducts:
             inner = np.minimum(t-a,b-t)
             # Shallow streams sometimes arrive with terrain above the soffit.
             # Recess only the terrain within the span, never fill a low bed.
             fade = smooth(inner/1.17)
+            if (a,b) in r.viaducts:
+                fade = smooth((t-a)/2.1)
             level += fade*(np.minimum(original[near],r.h[i]-1.26)-level)
+        for a,b in r.tunnels:
+            # Short cut-and-cover approach. Beyond the portal vegetation and
+            # the landscape remain at their original heights above the bore.
+            blend *= 1-smooth((t-a-5.8)/5.5)
         weight = np.where(edge < best[near],blend,0.)
         surface[near] = np.where(weight>0,original[near]+(level-original[near])*weight,surface[near])
         best[near] = np.minimum(best[near],edge)
+        for g,h in r.platforms:
+            sel = near & (best<9)
+            dist = sh.distance(sh.points(xx[sel],yy[sel]),g)
+            surface[sel] -= np.maximum(surface[sel]-h+.13,0.)*(1-smooth(dist/1.5))
     # Keep the footing of the one very close house intact at the edge of the cut.
     for p,g in features(files,'房子'):
-        if p['kind']=='footbridge':
+        if p['kind'] in ('footbridge','canopy'):
             continue
         a,b,c,d = g.bounds
         local = (xx>a-1.8)&(xx<c+1.8)&(yy>b-1.8)&(yy<d+1.8)&(best<8)
@@ -189,6 +245,82 @@ def bridge(r,lo,hi,z):
         end.b(0,0,-.607,.791,2*w+.18,.343,IVORY)
         for s in (-1,1):
             end.b(0,w*s,-.34,.736,.41,.827,'b6ab94')
+
+
+def viaduct(r,lo,hi,z):
+    f = Frame(key='RailViaduct')
+    w = r.width+.264
+    spans = ceil((hi-lo)/11.5)
+    prev = None
+    for i,t in enumerate(np.linspace(lo,hi,spans*6+1)):
+        q = r.loc(t)
+        q.key = f.key
+        if prev:
+            band(f,prev,q,-w,w,-.353,-.353,'928e80',True)
+            band(f,prev,q,-w,w,-.82,-.82,IRON)
+            for side in (-1,1):
+                y = side*w
+                band(f,prev,q,y,y,-.353,-.82,GREEN)
+                for h in (-.794,-.352,.331,.807):
+                    f.rod(prev.at(0,y,h),q.at(0,y,h),.049,IRON,n=5)
+                q.b(0,y,.187,.076,.082,1.282,GREEN)
+        if not i%6:
+            base = min(z(*q.at(0,y)[:2]) for y in (-1.,0.,1.))-1.42
+            h = max(.57,q.h-base-.81)
+            q.b(0,0,-.924,.886,2*w,.314,IVORY)
+            q.b(0,0,-.81-h/2,.704,2.44,h,STONE,True)
+            q.b(0,0,-.81-h+.248,1.08,3.15,.526,'9b9080')
+        prev = q
+    return spans
+
+
+def portal(r,t):
+    # A short masonry vault through the hillside. The track continues under
+    # the terrain past the visible lining; no artificial open trench above it.
+    q = r.loc(t)
+    q.key = 'RailPortal'
+    for sign in (-1,1):
+        q.b(6.8,sign*2.91,1.29,13.8,.69,3.68,'776c5b',True)
+        q.b(0,sign*2.927,1.287,.841,.78,3.71,STONE,True)
+        q.b(0,sign*2.97,3.02,1.,1.,.195,IVORY)
+        q.b(0,sign*2.97,.127,1.04,.994,.868,'99876d')
+        for row in range(5):
+            q.b(-.431,sign*2.937,.85+row*.449,.037,.771,.029,'a18f76')
+    for i in range(19):
+        a,b = i*pi/19,(i+1)*pi/19
+        def v(x,u,radius):
+            return (x,radius*cos(u),3.07+radius*sin(u))
+        q.q(v(0,a,2.56),v(13.8,a,2.56),v(13.8,b,2.56),v(0,b,2.56),'756955',True)
+        q.q(v(0,a,3.25),v(0,b,3.25),v(13.8,b,3.25),v(13.8,a,3.25),'a3957a')
+        x = -.46 if i==9 else -.401
+        q.q(v(x,a,2.56),v(x,a,3.25),v(x,b,3.25),v(x,b,2.56),IVORY if i%2 else STONE)
+        for radius in (2.56,3.25):
+            q.q(v(x,a,radius),v(0,a,radius),v(0,b,radius),v(x,b,radius),STONE)
+    q.b(10.,0,2.29,.084,5.14,6.47,'302e2b')
+
+
+def station(r,g,level,z):
+    f = Frame(key='Platform')
+    f.flat(g,level,'c5b297',True)
+    outline = list(g.exterior.coords)
+    for a,b in zip(outline,outline[1:]):
+        start,end = z(*a)-1.44,z(*b)-1.44
+        f.q((*a,start),(*b,end),(*b,level),(*a,level),'93836d',True)
+        if hypot(a[0]-b[0],a[1]-b[1])<10. or r.axis.distance(Point(a))>4.:
+            continue
+        yaw = atan2(b[1]-a[1],b[0]-a[0])
+        length = hypot(b[0]-a[0],b[1]-a[1])
+        q = Frame(*a,level,yaw,f.key)
+        side = 1 if g.contains(Point(*q.at(4,1)[:2])) else -1
+        count = ceil(length/1.075)
+        for i in range(count):
+            x = (i+.5)*length/count
+            q.b(x,.142*side,-.052,length/count-.011,.341,.139,IVORY)
+            q.b(x,side,.012,length/count-.02,.177,.022,'e4b447')
+        # Short approach at the station side, clear of the warning strip.
+        x0 = q.c*(g.centroid.x-a[0])+q.s*(g.centroid.y-a[1])
+        for j in range(7):
+            q.b(x0,(4.89+.288*j)*side,-.103-.143*j,3.32,.312,.217,STONE,True)
 
 
 def railway(r):
@@ -356,6 +488,10 @@ def overpass(p,level,objects,z):
         if obj['kind']=='fbstair':
             stairs_meta.append(stairs(obj,g,z,deck))
         if obj['kind']=='fblift':
+            # Some surveys describe the shaft with the axis pointing inward.
+            direction = (part['x']-g.x)*cos(obj['angle'])+(part['y']-g.y)*sin(obj['angle'])
+            if direction>0:
+                obj = dict(obj,angle=obj['angle']+pi)
             lifts.append(lift(obj,g,z,deck))
     return dict(id=p['id'],deck=deck,clearance=deck-.375-pavement,stairs=stairs_meta,lifts=lifts)
 
@@ -371,8 +507,17 @@ def build(files,z,houses,levels,objects):
             meta['bridges'].append([r.name,r.loc(a).at(0,0),r.loc(b).at(0,0)])
         for a,b,h in r.crossings:
             meta['boards'].append([r.name,r.loc((a+b)/2).at(0,0),b-a])
+        for a,b in r.viaducts:
+            spans = viaduct(r,a,b,z)
+            meta.setdefault('viaducts',[]).append([r.name,r.loc(a).at(0,0),r.loc(b).at(0,0),spans])
+        for a,b in r.tunnels:
+            portal(r,a)
+            meta.setdefault('tunnels',[]).append([r.name,r.loc(a).at(0,0),b-a])
+        for g,h in r.platforms:
+            station(r,g,h,z)
+            meta.setdefault('platforms',[]).append([r.name,g.bounds,h])
     for p,g in objects:
-        if p['kind']=='boom':
+        if is_boom(p,g,files):
             barrier(p,g,z)
             meta['gates'].append((g.x,g.y))
     for p,g in houses:

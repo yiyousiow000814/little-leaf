@@ -17,26 +17,31 @@ R=random.Random(740)
 out=root/'game/wheat'
 source=Path(sys.argv[1])
 sha=hashlib.sha256(source.read_bytes()).hexdigest()
-assert sha=='a7f1cfae22a94d847916cebad009f1ecf35bb16500befc22e640f50e253071d6'
-meta=dict(commit='c227e35b',source=sha,trees=[],lights=[],anchors={},shots={})
-X,Y,W,H=7050,8286,672,624
+region,slug,place,commit,X,right,Y,bottom=json.loads(Path(__file__).with_name('regions.json').read_text('utf8'))[sha]
+W,H=right-X,bottom-Y
+if region>1:
+ out=out/slug
+ out.mkdir(exist_ok=True)
+meta=dict(commit=commit,source=sha,trees=[],lights=[],anchors={},shots={},place=place)
 area=box(X,Y,X+W,Y+H)
 meta.update(origin=[X,Y],size=[W,H])
 with zipfile.ZipFile(source) as zf:
  files={Path(k).name:zf.read(k) for k in zf.namelist() if k.endswith(('.json','.geojson','.png','.csv'))}
+files['bounds']=area.bounds
 def features(name):
+ if name+'.geojson' not in files:return
  for f in json.loads(files[name+'.geojson'])['features']:
   geom=shape(f['geometry'])
   if not geom.is_valid:geom=geom.buffer(0)
   yield f['properties'],geom
 houses=list(features('房子'))
-district=[p['id'] for p,g in houses if p.get('place')=='麦丘']
-assert len(houses)==110 and len(district)==98
+district=[p['id'] for p,g in houses if p.get('place')==place]
+assert district and len(set(district))==len(district)
 meta['district']=district
 levels={k:v for k,*v in json.loads(files['房子高度.json'])['房子']}
 objects=list(features('小物件'))
 plots=list(features('地块'))
-extra=json.loads(files['新平面.json'])['加地']
+extra=json.loads(files['新平面.json'])['加地'] if region==1 else []
 for a in extra:
  ref=Polygon(a['边'])
  p,g=min(((p,g) for p,g in plots if p['kind']=='wheat'),key=lambda item:ref.symmetric_difference(item[1]).area)
@@ -68,7 +73,12 @@ for p in roads:
   for x,y,h in np.linspace(a,b,ceil(np.linalg.norm(a[:2]-b[:2])*3)+1):
    samples.append((x,y,h,p['宽']*.5+p['人行道宽']))
 grid=np.asarray(samples)
-assert len(roads)==31
+meta['road_count']=len(list(features('道路')))
+meta['paving_count']=len(paves)
+meta['plot_count']=len(plots)
+# Include short paths which only have a 2D centerline.
+if region>1:
+ paths=[({'宽':p['width']},g.intersection(area)) for p,g in features('道路') if p['kind'] in ('track','path','trail')]
 dist,idx=cKDTree(grid[:,:2]).query(np.stack([xx,yy],axis=-1))
 weight=np.clip((dist-grid[idx,3]-.22)/3.6,0,1)
 weight=weight**2*(3-2*weight)
@@ -79,6 +89,7 @@ for p,g in houses:
  if p['kind']!='footbridge':fit(g,levels[p['id']][0]-.142,1.37)
 surface=gaussian_filter(surface,.54)
 import transport
+transport.region=region
 paved=sh.union_all([g for p,g in paves if p['material']!='步道红砖'])
 # At shop 11059 the frontage is above pavement grade. Support it on a
 # stone landing instead of pulling up the whole zebra crossing.
@@ -96,13 +107,15 @@ for p,g in houses:
   side=(along>=-5.4)&(along<=5.6)&(across>-.18)&(across<=1.73)
   surface[side]=67.58+np.clip((along[side]-1.41)*.54,0.,2.05)
 meta['parking_grade']=transport.grade(surface,xx,yy,objects,plots,paved,houses,levels)
-rail.grade(files,xx,yy,surface)
+if region!=7:rail.grade(files,xx,yy,surface)
 water=sh.union_all([g for p,g in plots if p['kind']=='water'])
 bed=surface.copy()
+if region==7:rail.grade(files,xx,yy,bed)
 # Cut the complete width touched by the stair cells, including the
 # corners of the 1 m triangulation behind the retaining wall.
-under=(along>=-5.65)&(along<=5.94)&(across>-.87)&(across<2.71)
-bed[under]=np.minimum(bed[under],67.39+np.clip((along[under]-1.57)*.51,0.,1.98))
+if region==1:
+ under=(along>=-5.65)&(along<=5.94)&(across>-.87)&(across<2.71)
+ bed[under]=np.minimum(bed[under],67.39+np.clip((along[under]-1.57)*.51,0.,1.98))
 def cut_stream():
  for g in sh.get_parts(water):
   a,b,c,d=g.bounds
@@ -115,6 +128,8 @@ def z(x,y,field=surface):
  i,j=int(u),int(v);s,t=u-i,v-j
  a=field[j,i]
  return float(a+(field[j,i+1]-a)*s+(field[j+1,i]-a)*t+(field[j+1,i+1]+a-field[j+1,i]-field[j,i+1])*max(s+t-1,0))
+import fields
+water,water_level=fields.basin(files,water,bed,z,xx,yy,original)
 land=Image.new('RGB',(W*5,H*5),'#96b662')
 draw=ImageDraw.Draw(land)
 def fill(g,c):
@@ -138,6 +153,8 @@ for p,g in sorted(plots,key=priority):
  color={'garden':'a4bb72','yard':'c7b580','vegbed':'9c744c','court':'d6ba8c','court_d':'ceac7c','green':'91ad61','water':'958767','farm':'b7b55d','parking':'a49983','park':'8caa61','jgarden':'86a566','veg':'968053'}.get(t)
  if t in ('gravelc','walk','pkwalk','spot'):color='cbb28e'
  color={'terr1':'aeb762','terr2':'b6b660','terr3':'c5bd72','dvc':'bcbaa6','dvf':'b6a584','dve':'ba976c','dvg':'b8aa8d','dvs':'c9b692','dvb':'ba8062','dvd':'918b7f','pkisle':'88ac54','turf':'88ab51','lawn':'9ab565','stall_g':'a6ad81','stall_a':'919087'}.get(t,color)
+ if t.startswith('fr_'):color='90aa54'
+ color=fields.COLORS.get(t,color)
  if color:fill(g,color)
 paths_union=sh.union_all([g.buffer(.5*p['宽'])for p,g in paths])
 for p,g in plots:
@@ -146,7 +163,7 @@ fill(paths_union,'ccb284')
 print('surface',len(houses),surface.min(),surface.max(),flush=True)
 def polygons(seq):
  return sh.union_all([g.buffer(0)for p,g in paves if p['material'] in seq]).simplify(.024,preserve_topology=True)
-road=polygons(['巷子','柏油（公路）','平石收边'])
+road=polygons(['巷子','柏油（公路）','平石收边','柏油','石砖'])
 walk=polygons(['人行道石板']).difference(road)
 hard=road.union(walk)
 occupied=sh.union_all([g for p,g in houses])
@@ -168,13 +185,13 @@ def seeds(mask,spacing):
  pts=np.mgrid[X:X+W:spacing,Y:Y+H:spacing].reshape(2,-1).T
  pts+=rng.uniform(.05,.95,pts.shape)*spacing
  pts=pts[sh.contains_xy(mask,*pts.T)]
- return np.array([(x,z(x,y),y) for x,y in pts],dtype='<f4')
+ return np.array([(x,z(x,y),y) for x,y in pts],dtype='<f4').reshape(-1,3)
 wheat=seeds(crop,1.)
 grass=seeds(area.difference(no_grass.buffer(.45)),2.45)
 meta['fields']=[dict(area=round(g.area,2),label=p['label'],roots=int(sh.contains_xy(g,wheat[:,0],wheat[:,2]).sum()))for p,g in plots if 'label'in p]
 assert all(p['roots'] for p in meta['fields']) and not sh.contains_xy(protected,wheat[:,0],wheat[:,2]).any()
 print('fields',len(wheat),len(grass),meta['fields'],flush=True)
-drop=sh.union_all([g.buffer(1.96)for p,g in objects if p['kind'] in ('dropk','dropw','tactile','zeb5')])
+drop=sh.union_all([g.buffer(1.96)for p,g in objects if p['kind'] in ('dropk','dropw','tactile','zeb5','zeb6','zeb7','zeb4','zeb8')])
 def curb(x,y):return .021+.093*min(1,drop.distance(Point(x,y))/.97)
 def layer(x,y):return .069+curb(x,y)
 def pave(key,g,tone,rise,solid):
@@ -191,7 +208,7 @@ def pave(key,g,tone,rise,solid):
   for v in sh.get_coordinates(tris).reshape(-1,4,2):
    xyz=[(x,y,z(x,y)+rise(x,y)) for x,y in v[:3]]
    f.tri(*xyz,tone,solid)
-for material,name,tone in [('巷子','Cobbles','d4ba93'),('柏油（公路）','Highway','93948d'),('平石收边','Border','e7d4ac')]:
+for material,name,tone in [('柏油','Highway','989992'),('石砖','Cobbles','ccb592'),('巷子','Cobbles','d4ba93'),('柏油（公路）','Highway','93948d'),('平石收边','Border','e7d4ac')]:
  pave(name,polygons([material]),tone,lambda x,y:.07 if name!='Border' else .078,True)
 pave('Walk',walk,'e2cfac',layer,True)
 pave('Foot',polygons(['步道红砖']).difference(hard),'c48a6a',lambda x,y:.038,False)
@@ -228,8 +245,6 @@ for axis in highways:
     kerb.q(dot(a,-1),dot(b,-1),dot(b,1),dot(a,1),'ffedc0')
 # Streams use the same survey edge as the water polygons. Carve under decks
 # separately so that the height of roads above water stays continuous.
-def water_level(x,y):
- return min(z(x,y),z(x,y,original))-.41
 for g in sh.get_parts(water):
  pave('Water',g.buffer(.21),'64afa6',lambda x,y:water_level(x,y)-z(x,y),False)
 bridges=set()
@@ -257,23 +272,38 @@ for p,axis in features('桥和隧道'):
    prev=h
 meta['road_bridges']=len(bridges)
 meta['rail']=rail.build(files,z,houses,levels,objects)
-import buildings,shops,transport,gardens,fences
+import buildings,shops,transport,gardens,fences,importlib
+fixture_z=z
+buildings.region=gardens.region=region
+if region>1:
+ import shop2
+ shops=importlib.import_module('shop'+str(region))
+if region in (5,6):
+ import docks
+ meta['docks']=docks.build(files,z,objects,plots,water_level)
+ meta['lights'].extend(meta['docks']['lights'])
+ fixture_z=docks.fixture_z(files,z,plots,water_level)
 transport.ground=z
 buildings.garages=fences.garage_centres(objects,houses)
 # Replace the hedge along the narrow mill entry by a thin retaining wall.
 mill_access=LineString([(7397.86,8563.5),(7404.34,8572.8)]).buffer(.91)
 edge_lines=[(p,g.difference(mill_access) if p['kind']=='hedge' and g.intersects(mill_access) else g) for p,g in lines]
+if region>1:
+ edge_lines=[(p,seg) for p,g in lines for seg in sh.get_parts(g.intersection(area)) if seg.geom_type=='LineString' and seg.length>.01]
 meta['edges']=fences.build(edge_lines,objects,z,hard,houses,levels)
 count=Counter()
 def base(x,y):
- return z(x,y)+(layer(x,y) if walk.contains(Point(x,y)) else .07 if road.contains(Point(x,y)) else .018)
+ return fixture_z(x,y)+(layer(x,y) if walk.contains(Point(x,y)) else .07 if road.contains(Point(x,y)) else .018)
 for p,g in objects:
  t=p['kind'];x,y=g.coords[0];a=p.get('angle',0)
  s=p.get('scale',1.)
  h=base(x,y)
+ if t in ('lily','goose','duck','reed'):
+  p=dict(p,afloat=water.covers(g))
+  if p['afloat']:h=water_level(x,y)+.014
  f=Frame(x,y,h,a,'Props')
  if t=='person':continue
- if t in ('round','orange_t','birch','pottedtree','sakura','pine','oak','poplar'):
+ if t in ('round','orange_t','birch','pottedtree','sakura','pine','oak','poplar','olive','palm','ginkgo'):
   meta['trees'].append([x,h,y,(1.02 if t=='pottedtree' else 2.36)*s,'round' if t=='pottedtree' else t,a])
   if t=='pottedtree':f.rod((0,0,-.11),(0,0,.49),.33,'b55934',.447,13)
  elif t=='bench':
@@ -291,10 +321,11 @@ for p,g in objects:
    q=f.sub(0,0,0,pi*j/2.)
    q.rod((.16,0,3.2),(.226,0,3.68),.022,'374844')
   meta['lights'].append([x,h+3.31,y])
- elif t=='zeb5':
+ elif t in ('zeb4','zeb5','zeb6','zeb7','zeb8'):
   for j in range(6):
    q=f.sub(0,(j-2.5)*.558)
-   xy=[q.at(i,l)[:2] for i,l in [(-2.41,-.178),(2.41,-.178),(2.41,.178),(-2.41,.178)]]
+   w=int(t[-1])/2-.09
+   xy=[q.at(i,l)[:2] for i,l in [(-w,-.178),(w,-.178),(w,.178),(-w,.178)]]
    pave('Paint',Polygon(xy).intersection(road),'fff3d5',lambda x,y:.085,False)
  elif t=='refuge':
   for sign in (-1,1):
@@ -310,9 +341,21 @@ for p,g in objects:
     q.b(0,0,.009,.30,.3,.016,'c79248')
     for m in (-1,0,1):
      for e in (-1,0,1):q.rod((m*.085,e*.085,.015),(m*.085,e*.085,.026),.022,'daaa66')
- elif t in ('dropk','dropw','boom','fbstair','fblift','windmill','bgate','gdoor') or t.startswith('cgate_'):pass
+ elif t in ('awning','awning_g','chimney'):shop2.fixture(p,f)
+ elif t.startswith('st_'):
+  import market
+  market.stall(f,t)
+ elif t=='boat' and region==3:
+  import docks
+  docks.build(files,z,[(p,g)],[],water_level)
+ elif region in (5,6) and t in docks.KINDS:pass
+ elif t=='boom' and rail.is_boom(p,g,files):pass
+ elif t in ('dropk','dropw','fgate_o','fbstair','fblift','windmill','bgate','gdoor') or t.startswith('cgate_'):pass
  elif not (transport.prop(f,p,R) or gardens.prop(f,p,R,z,occupied)):raise ValueError(t)
  count[t]+=1
+meta['planted']=len(meta['trees'])
+if region>1:
+ fields.grow(meta,plots,z,area,sh.union_all([hard,foot,occupied,paths_union,railbed,water]+[g.buffer(1.5) for p,g in objects]))
 wild=list(csv.DictReader(io.StringIO(files['野树.csv'].decode('utf-8-sig'))))
 for tree in wild:
  x,y=float(tree['x']),float(tree['y'])
@@ -348,7 +391,7 @@ for p,g in plots:
 meta['vegetables']=plots_grown
 meta['fixtures']=dict(count)
 meta['wild']=len(wild)
-assert sum(count.values())==1449 and len(wild)==91
+assert sum(count.values())==sum(p['kind']!='person' for p,g in objects)
 meta['heights']={str(p['id']):levels[p['id']] for p,g in houses}
 for key,x,y,u,v,elev,aim in [
  ('Village',7422,8774,7383,8558,199,0),('Survey',7386,8598,7386,8598,530,0),('Main',7384,8599,7415,8582,2,3.35),
@@ -365,6 +408,9 @@ for key,x,y,u,v,elev,aim in [
  ('West',7593,8499,7614,8503,2.,2.),('Upper',7395,8555,7380,8540,92,1),
  ('Tracks',7424,8546,7474,8496,16.,1.),('Green',7331,8469,7370,8447,2.,2.2),('Wind',7328,8446,7304,8449,2.,9.),('Rows',7330,8433,7304,8449,1.65,9.)]:
  meta['shots'][key]=[[x,z(x,y)+elev,y],[u,z(u,v)+aim,v]]
+if region>1:
+ import views
+ meta['shots']=views.frames(region,area,houses,objects,z,hard,occupied)
 def save(name):
  print(name,sum(map(len,groups.values())),flush=True)
  block={}

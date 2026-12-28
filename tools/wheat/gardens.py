@@ -8,6 +8,7 @@ CREAM, WATER, SOIL = 'f5e7c7','719b99','80533b'
 LEAVES = ('608444','749345','8ea74c','457543','537a36')
 PAINT = (MINT,'668696',RED,'d9a24d','e5c593')
 SIGNS = (-1,1)
+region = 1
 
 
 class Model(Frame):
@@ -573,6 +574,9 @@ def prop(f,p,rng,ground=None,occupied=None):
             x,y = (.87*cos(i*2.4),.92*sin(i*2.4)) if i else (0,0)
             m.sub(x,y,m.grade(x,y),rng.uniform(-.27,.27)).ball(
                 0,0,.134,rng.uniform(.412,.739) if i else .821,rng.choice([STONE,'a6987d','93856f']),1.17,rng.uniform(.66,1.09),7)
+    elif region != 1:
+        from village_crafts import prop as local_prop
+        return local_prop(m,p,rng,region)
     else:
         return False
     return True

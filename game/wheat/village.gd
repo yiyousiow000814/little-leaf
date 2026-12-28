@@ -1,6 +1,8 @@
 extends Node3D
 ## One metre per map unit. Each home owns its attachments and collider
 ## relative to its first surveyed part. Only stable IDs identify buildings.
+@export var district:String=""
+var folder:String
 var info:Dictionary
 var homes:Dictionary={}
 var mats:Dictionary={}
@@ -18,6 +20,9 @@ var view_index=0
 func block(fp:FileAccess):
 	var n=fp.get_32()
 	var count=fp.get_32()
+	if n==0:
+		fp.get_buffer(count)
+		return PackedByteArray()
 	var decoded=fp.get_buffer(count).decompress(n,FileAccess.COMPRESSION_DEFLATE)
 	assert(decoded.size()==n)
 	return decoded
@@ -27,12 +32,21 @@ func vec(v):
 
 func surface(key):
 	if mats.has(key):return mats[key]
+	if key=="Glass":
+		var glass=StandardMaterial3D.new()
+		glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		glass.albedo_color=Color(.57,.81,.93,.29)
+		glass.roughness=.17
+		glass.cull_mode=BaseMaterial3D.CULL_DISABLED
+		mats[key]=glass
+		return glass
 	var mode={"Land":0,"Cobbles":1,"Foot":1,"Walk":2,"Highway":3,"Roofs":4,"Shrubs":5,"Stone":6,"Timber":7,"Walls":8,"Windows":9,"PorchLight":10,"Water":11,"Straw":12}.get(key,13)
 	var m=ShaderMaterial.new()
 	m.shader=preload("res://wheat/morning.gdshader")
 	m.set_shader_parameter("mode",mode)
 	m.set_shader_parameter("noise_map",grain)
 	m.set_shader_parameter("lots",terrain)
+	m.set_shader_parameter("extent",Vector4(info.origin[0],info.origin[1],info.size[0],info.size[1]))
 	if mode==9:sky.register_glass(m,1.28)
 	if mode==10:sky.register_glass(m,2.5)
 	if key=="Steam":m.shader=preload("res://wheat/steam.gdshader")
@@ -53,7 +67,7 @@ func attach(parent,key,points,normals,colors=null,indices=null):
 	node.name=key
 	node.material_override=surface(key)
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-	if key in ["Steam","Water","Land","Paint","Foot","Walk","Highway","Cobbles"]:
+	if key in ["Glass","Steam","Water","Land","Paint","Foot","Walk","Highway","Cobbles"]:
 		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(node)
 	return node
@@ -112,7 +126,7 @@ func earth(fp):
 	add_child(ground)
 
 func load_stream(stream):
-	var fp=FileAccess.open("res://wheat/"+stream+".bin",FileAccess.READ)
+	var fp=FileAccess.open(folder+stream+".bin",FileAccess.READ)
 	if stream=="village":earth(fp)
 	var faces=block(fp).to_vector3_array()
 	if stream=="homes":
@@ -143,7 +157,8 @@ func place(id:int,anchor:Vector3,angle:float):
 	homes[key].transform=Transform3D(Basis(Vector3.UP,info.anchors[key][5]-angle),anchor)
 
 func _ready():
-	info=JSON.parse_string(FileAccess.get_file_as_string("res://wheat/village.json"))
+	folder="res://wheat/"+(district+"/" if district!="" else "")
+	info=JSON.parse_string(FileAccess.get_file_as_string(folder+"village.json"))
 	var noise=FastNoiseLite.new()
 	noise.frequency=.21
 	grain.noise=noise
@@ -180,7 +195,7 @@ func _ready():
 		lamp.omni_range=8.8
 		add_child(lamp)
 		sky.register_light(lamp,3.8)
-	frame("Mill")
+	frame("Mill" if district=="" else "Main")
 	var args=OS.get_cmdline_user_args()
 	preview=args.has("--photos") or args.has("--tour")
 	if args.has("--tour"):tour()
@@ -189,7 +204,7 @@ func _ready():
 func frame(key):
 	var v=info.shots[key]
 	cam.projection=Camera3D.PROJECTION_ORTHOGONAL if key=="Survey" else Camera3D.PROJECTION_PERSPECTIVE
-	cam.size=632.
+	cam.size=info.size[1]+8.
 	cam.look_at_from_position(vec(v[0]),vec(v[1]),Vector3.FORWARD if key=="Survey" else Vector3.UP)
 	cam.fov={"Village":57.,"Mill":58.,"Lane":58.}.get(key,61.)
 	sky.hour=20.2 if key=="Night" else 15.63
@@ -211,10 +226,15 @@ func tour():
 	DirAccess.make_dir_recursive_absolute(target)
 	for i in 10:await RenderingServer.frame_post_draw
 	var index=0
-	for item in [["Village",105,25.],["Main",95,2.2],["Shop",80,.85],["Stop",72,1.85],
+	var sequence=[["Village",105,25.],["Main",95,2.2],["Shop",80,.85],["Stop",72,1.85],
 		["Diner",77,1.],["Repair",75,1.65],["Rail",81,2.],["Tracks",79,3.5],
 		["Allotment",85,2.1],["School",83,1.5],["Park",68,1.7],["Bend",90,4.],
-		["Lane",105,2.9],["Mill",118,1.2],["Night",90,1.]]:
+		["Lane",105,2.9],["Mill",118,1.2],["Night",90,1.]]
+	if district!="":
+		sequence=[]
+		for key in info.shots:
+			if key!="Survey":sequence.append([key,90,1.4])
+	for item in sequence:
 		frame(item[0])
 		var start=cam.position
 		for t in item[1]:

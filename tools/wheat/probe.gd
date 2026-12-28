@@ -4,7 +4,8 @@ func _initialize():
 	run.call_deferred()
 
 func run():
-	var village=load("res://wheat/village.tscn").instantiate()
+	var args=OS.get_cmdline_user_args()
+	var village=load(args[0] if args.size() else "res://wheat/village.tscn").instantiate()
 	root.add_child(village)
 	await physics_frame
 	await physics_frame
@@ -26,11 +27,11 @@ func run():
 			tested+=1
 		village.place(int(key),start.origin,a[5])
 		if not start.is_equal_approx(root_node.transform):failures.append(key)
-	if village.homes.size()!=109 or village.sky.lights.size()!=27:failures.append("inventory")
+	if village.homes.size()!=village.info.anchors.size() or village.sky.lights.size()!=village.info.lights.size():failures.append("inventory")
 	for key in ["Night","Main"]:
 		village.frame(key)
 		var lit=key=="Night"
 		if village.sky.lights[0][0].visible!=lit:failures.append(key)
 		if (village.mats["Windows"].get_shader_parameter("glow")>0.)!=lit:failures.append(key)
-	print("MAIQIU ",village.homes.size()," buildings, ",tested," children, failures ",failures)
+	print(village.info.place, " ",village.homes.size()," buildings, ",tested," children, failures ",failures)
 	quit(0 if failures.is_empty() else 1)

@@ -1,4 +1,4 @@
-"""Maiqiu yard boundaries. Survey X/Y, ground Z in metres. Gates are shown open."""
+"""Village yard boundaries and rural utilities. Survey X/Y, ground Z in metres. Gates are shown open."""
 from collections import Counter
 from math import atan2, ceil, cos, hypot, pi, sin
 from random import Random
@@ -23,6 +23,19 @@ def _garages(objects,houses):
         edge=min(edges,key=lambda line:line.distance(g))
         (x,y),(u,v)=edge.coords
         width=2.04 if house['id']==11058 else 3.08
+        # Several narrow fronts have the entrance and garage side by side.
+        # Keep the smaller bay fully on its wall and off the entrance trim.
+        if house.get('door') and house['id'] in (12260,11302,12001,11365):
+            door=edge.project(Point(house['door']))
+            if edge.project(g)<door:
+                width=min(width,door-1.11)
+                t=min(door-.99-width*.5,edge.project(g))
+            else:
+                width=min(width,edge.length-door-1.11)
+                t=max(door+.99+width*.5,edge.project(g))
+            limit=width*.5+.078
+            yield house['id'],g,edge.interpolate(max(limit,min(edge.length-limit,t))),atan2(y-v,x-u),width
+            continue
         limit=width*.5+.078
         t=max(limit,min(edge.length-limit,edge.project(g)))
         yield house['id'],g,edge.interpolate(t),atan2(y-v,x-u),width
@@ -88,9 +101,11 @@ def _gate_leaf(f,w,s,kind,c):
 
 
 def _gate(f,z,half,kind,forbidden):
+    if kind=='fgate_o':
+        return _field_gate(f,z,half,forbidden)
     sliding=kind.endswith('2')
     metal=kind.startswith('cgate_i')
-    c=IRON if metal else ('4f8067' if kind.startswith('cgate_g') else OAK)
+    c=IRON if metal else {'cgate_g1':'e9e8d8','cgate_g2':'4f8067'}.get(kind,OAK)
     h=1.23 if metal else 1.19
     for sign in (-1,1):
         x=sign*(half+.105)
@@ -208,6 +223,150 @@ def _hedge(f,length,slope,h,r,rng):
         y=s*r*.79
         f.q((0,y,-.05),(length,y,slope*length-.05),(length,y,h+slope*length-.15),(0,y,h-.15),'567533',True)
 
+def _field_gate(f,z,half,forbidden):
+    # The orchard entry has one long, open five-bar gate on a braced oak stile.
+    width=2*half-.09
+    for s in (-1,1):
+        x=s*(half+.14)
+        post=f.sub(x,0,z(*f.at(x,0)[:2])-f.h)
+        post.b(0,0,.605,.229,.229,1.57,TIMBER,True)
+        post.rod((0,0,1.386),(0,0,1.474),.158,OAK,.081,4)
+        for h in (.25,1.093):
+            post.b(0,0,h,.248,.252,.082,IRON)
+            post.ball(0,-.128,h,.023,BRASS,n=5)
+    options=[]
+    for side in (-1,1):
+        for s in (-1,1):
+            leaf=f.sub(s*(half+.14),.137*side,0,side*pi/2)
+            options.append((forbidden.intersection(_rect(leaf,0,width,-.1,.1)).area,leaf))
+    leaf=min(options,key=lambda o:o[0])[1]
+    base=max(z(*leaf.at(x*width/12,0)[:2])for x in range(13))
+    q=leaf.sub(0,0,base-f.h)
+    for t in (.06,width*.5,width-.06):
+        q.b(t,0,.685,.115,.083,1.096,TIMBER,True)
+    for j in range(5):
+        q.b(width/2,.051,.219+.232*j,width,.05,.105 if j==4 else .079,OAK,True)
+    q.rod((.026,-.051,.19),(width-.026,-.051,1.176),.062,'b58952',n=4)
+    for h in (.25,1.093):
+        q.b(.218,-.064,h,.447,.045,.07,IRON)
+        q.ball(.375,-.094,h,.02,BRASS,n=6)
+
+
+def _school_wall(f,length,slope,h,r,rng):
+    # Limewashed panels, a stone plinth and a two-step cap.
+    for lo,hi,t,c in [(-.19,.26,r+.025,'998671'),(.26,h-.123,r,'ddd2b8'),
+                      (h-.123,h-.077,r+.014,'9b8060'),(h-.077,h,r+.04,'bd865e')]:
+        for s in [-1,1]:
+            f.q((0,s*t,lo),(length,s*t,slope*length+lo),
+                (length,s*t,slope*length+hi),(0,s*t,hi),c,True)
+        f.q((0,-t,hi),(length,-t,slope*length+hi),(length,t,slope*length+hi),(0,t,hi),c)
+    for x in (0,length):
+        f.b(x,0,slope*x+h*.45,.316,.343,h*1.12,'d0bd9f')
+        f.b(x,0,slope*x+h+.042,.392,.414,.097,'ac7353')
+
+
+def _wire(path,z,forbidden,hv):
+    # Short spans follow hills. Match the wire ends to each crossarm even
+    # when a pole has to step sideways off the pavement.
+    posts=[]
+    points=list(path.segmentize(65 if hv else 36).coords)
+    h,w=(15.4,2.79) if hv else (7.38,1.26)
+    for j,(x,y) in enumerate(points):
+        a,b=points[max(0,j-1)]
+        u,v=points[min(j+1,len(points)-1)]
+        pole=Frame(x,y,z(x,y),atan2(v-b,u-a)+pi/2,'Fences')
+        for i in range(41):
+            p=pole.sub((1 if i%2 else -1)*((i+1)//2)*.46,0)
+            if forbidden.distance(Point(p.x,p.y))>.45:
+                break
+        p.h=z(p.x,p.y)
+        color='667673' if hv else TIMBER
+        p.rod((0,0,-.39),(0,0,h+.24),.233 if hv else .153,color,.116 if hv else .083,8,True)
+        p.b(0,0,.25,.52,.52,.79,'99968b')
+        p.b(0,0,h,2*w+.37,.163,.152,color)
+        for s in (-1,1):
+            p.rod((0,0,h-w*.58),(s*w*.78,0,h),.064,color,n=5)
+        tips=[]
+        for s in (-1,0,1):
+            top=h+(.398 if s else .816)
+            p.rod((s*w,0,h),(s*w,0,top),.052,IRON,n=5)
+            for m in range(3):
+                p.rod((s*w,0,top-.079*m-.063),(s*w,0,top-.079*m),.108,'a8b8ae',.067,6)
+            tips.append(p.at(s*w,0,top))
+        if posts:
+            for start,end in zip(posts,tips):
+                last=start
+                sag=.032*hypot(end[0]-start[0],end[1]-start[1])
+                for n in range(1,13):
+                    t=n/12
+                    x,y,H=[a+(b-a)*t for a,b in zip(start,end)]
+                    nxt=(x,y,H-4*sag*t*(1-t))
+                    Frame(key='Fences').rod(last,nxt,.029 if hv else .021,'404d4c',n=4)
+                    last=nxt
+        posts=tips
+
+
+def _channel(path,z,kind,r):
+    # A shallow dark bed and raised banks, sampled across the slope too.
+    colors=('8a9553','717b46','667447') if kind=='swale' else ('a89975','877e61','648a80')
+    points=list(path.segmentize(.73).coords)
+    last=[]
+    f=Frame(key='Fences')
+    for i,(x,y) in enumerate(points):
+        a,b=points[max(0,i-1)]
+        u,v=points[min(i+1,len(points)-1)]
+        angle=atan2(v-b,u-a)
+        row=[]
+        for dx,dz in ((-1,.012),(-.81,.09),(-.49,.029),(0,.031),(.49,.029),(.81,.09),(1,.012)):
+            px,py=x-r*dx*sin(angle),y+r*dx*cos(angle)
+            row.append((px,py,z(px,py)+dz+(.012 if kind=='notch' else 0)))
+        if last:
+            for j in range(6):
+                f.q(last[j],last[j+1],row[j+1],row[j],colors[min(j,5-j)])
+        last=row
+
+
+def _utilities(lines,z,forbidden,counts):
+    # Brook centre lines already have water polygons. Rail crossings are in rail.py.
+    widths={'drain':.69,'ditch':.55,'canal':1.16,'notch':.237,'swale':.493}
+    for p,g in lines:
+        kind=p['kind']
+        if kind not in widths and kind not in ('hv','power','rope2'):
+            continue
+        counts[kind]+=1
+        if kind in widths:
+            g=g.difference(forbidden.buffer(widths[kind]))
+        for path in sh.get_parts(g):
+            if path.geom_type!='LineString' or path.length<.067:
+                continue
+            if kind in widths:
+                _channel(path,z,kind,widths[kind])
+            elif kind in ('hv','power'):
+                _wire(path,z,forbidden,kind=='hv')
+            else:
+                _rope(path,z)
+
+
+def _rope(path,z):
+    # Ferry guide line between piers, paired drying lines beside the ropewalk.
+    pier=path.length>60
+    posts=[path.interpolate(i/(1 if pier else 5),normalized=True)for i in range(2 if pier else 6)]
+    f=Frame(key='Fences')
+    for i,p in enumerate(posts):
+        h=z(p.x,p.y)+(2.68 if pier else 1.54)
+        f.rod((p.x,p.y,z(p.x,p.y)-.96),(p.x,p.y,h+.18),.142,TIMBER,.113,9,True)
+        for a in (-.092,0,.092):
+            f.rod((p.x,p.y,h+a-.043),(p.x,p.y,h+a+.043),.146,'c79857',n=9)
+        if i:
+            last=(q.x,q.y,H)
+            for j in range(1,25):
+                t=j/24
+                end=(q.x+(p.x-q.x)*t,q.y+(p.y-q.y)*t,H+(h-H)*t-t*(1-t)*(3.21 if pier else .91))
+                f.rod(last,end,.058,'b88747' if j%2 else 'c39555',n=6)
+                last=end
+        q,H=p,h
+
+
 def _moved(moves,kind,g,p,reason):
     if g.distance(p)>.005:
         moves.append({'kind':kind,'from':[g.x,g.y],'to':[round(p.x,3),round(p.y,3)],'reason':reason})
@@ -240,19 +399,26 @@ def build(lines,objects,z,hard,houses,levels):
     entrances=[]
     for p,g in objects:
         tag=p['kind']
-        if tag!='bgate' and not tag.startswith('cgate_'):
+        if tag not in ('bgate','fgate_o') and not tag.startswith('cgate_'):
             continue
         counts[tag]+=1
-        half=.6 if tag=='bgate' else 1.75*p['scale']
-        f=Frame(g.x,g.y,z(g.x,g.y),p['angle'],'Fences')
+        half=.6 if tag=='bgate' else (1.95 if tag=='fgate_o' else 1.75)*p['scale']
+        angle=p['angle']
+        f=Frame(g.x,g.y,z(g.x,g.y),angle,'Fences')
+        # Some surveys reverse the tangent. Keep the threshold, but fold
+        # the leaves towards the yard instead of across the pavement.
+        if (not tag.endswith('2') and hard.intersects(_rect(f,-half-.22,half+.22,.41,.95))
+                and not hard.intersects(_rect(f,-half-.22,half+.22,-.95,-.41))):
+            angle+=pi
+            f=Frame(g.x,g.y,z(g.x,g.y),angle,'Fences')
         # Three back gates fall inside buildings or just on the walk. Keep the
         # tangent and shift only the line of the sill clear of these surfaces.
         if tag=='bgate':
             for v in [0]+[side*.05*i for i in range(1,19) for side in (1,-1)]:
-                if not obstacles.intersects(_rect(f,-half-.22,half+.22,v-.115,v+.115)):
+                if not obstacles.intersects(_rect(f,-half-.22,half+.22,v-.133,v+.115)):
                     x,y,_=f.at(0,v)
                     _moved(moves,tag,g,Point(x,y),'clear wall or sidewalk')
-                    f=Frame(x,y,z(x,y),p['angle'],'Fences')
+                    f=Frame(x,y,z(x,y),angle,'Fences')
                     break
         if tag!='bgate':
             # The returns of angled drives can be closer to the kerb than the
@@ -262,8 +428,11 @@ def build(lines,objects,z,hard,houses,levels):
                 if not hard.intersects(_rect(f,-half-.218,half+.218,v-.142,v+.111)):
                     x,y,_=f.at(0,v)
                     _moved(moves,tag,g,Point(x,y),'jamb clear of sidewalk')
-                    f=Frame(x,y,z(x,y),p['angle'],'Fences')
+                    f=Frame(x,y,z(x,y),angle,'Fences')
                     break
+        if angle!=p['angle']:
+            moves.append({'kind':tag,'from':[g.x,g.y],'to':[round(f.x,3),round(f.y,3)],
+                          'reason':'turn leaves inward 180 degrees to clear pavement'})
         door=_rect(f,-half,half,-.43,1.2)
         entrances.append((f,half,tag,door))
     openings=sh.union_all([v[3]for v in entrances])
@@ -275,8 +444,9 @@ def build(lines,objects,z,hard,houses,levels):
         _moved(moves,'gdoor',src,pt,'garage jamb on exterior wall '+str(k))
         _garage(Frame(pt.x,pt.y,levels[k][0],a,'Fences#'+str(k)),width)
 
-    for kind,fn in [('lowwall',_wall),('fence',_pickets),('hedge',_hedge)]:
-        gap={'fence':.102,'hedge':.372,'lowwall':.168}[kind]
+    _utilities(lines,z,forbidden,counts)
+    for kind,fn in [('wall2',_school_wall),('lowwall',_wall),('fence',_pickets),('hedge',_hedge)]:
+        gap={'wall2':.303,'fence':.102,'hedge':.372,'lowwall':.168}[kind]
         avoid=openings.buffer(gap).union(buildings.buffer(gap*.7)).union(hard.buffer(gap-.009))
         for p,g in lines:
             if p['kind']!=kind:
@@ -292,5 +462,5 @@ def build(lines,objects,z,hard,houses,levels):
                         length=hypot(u-x,v-y)
                         if length<.064:continue
                         f=Frame(x,y,z(x,y),atan2(v-y,u-x),'Shrubs' if kind=='hedge' else 'Fences')
-                        fn(f,length,(z(u,v)-f.h)/length,p['height'],p['thick']*.5,rng)
+                        fn(f,length,(z(u,v)-f.h)/length,p.get('height',1.39),p.get('thick',.26)*.5,rng)
     return dict(counts,moves=moves)
