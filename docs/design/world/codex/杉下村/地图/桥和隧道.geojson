@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"bridge","on":"road"},"geometry":{"type":"LineString","coordinates":[[26083.37,12518.81],[26077.07,12518.8]]}},{"type":"Feature","properties":{"kind":"bridge","on":"rail"},"geometry":{"type":"LineString","coordinates":[[26089.65,12630.53],[26087.24,12632.89],[26078.54,12641.15],[26070.71,12648.34]]}}]}
