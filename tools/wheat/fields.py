@@ -53,6 +53,8 @@ def grow(meta,plots,z,area,avoid):
         a,b,c,d=field.bounds
         spacing=5.95 if orchard else 1.57 if t=='veg' else 1.22
         palette=r.choice([('f9d483','ed9944'),('c87a85','f3bfac'),('8479ad','bcaade'),('f4f2d2','ffcf56')])
+        if t=='flower':
+            meta.setdefault('flower_bands',[]).append((field,palette[0]))
         for j,y in enumerate(np.arange(b+.24,d,spacing)):
             for x in np.arange(a+.23,c,spacing):
                 u=x+r.uniform(-.15,.15)
@@ -64,14 +66,7 @@ def grow(meta,plots,z,area,avoid):
                     radius=r.uniform(1.72,2.28)*(.59 if t=='fr_young' else 1.)
                     meta['trees'].append([u,h,v,radius,t,r.random()*6.28])
                 else:
-                    f=Frame(u,v,h,0,'Shrubs')
-                    for k in range(4):
-                        dx,dy=(k%2-.5)*spacing*.49,(k//2-.5)*spacing*.49
-                        q=f.sub(dx,dy,z(u+dx,v+dy)-h,r.random()*.5)
-                        top=r.uniform(.29,.57)
-                        for side in (-1,1):
-                            q.q((0,-.05,-.06),(.16*side,-.09,top*.72),(.21*side,.015,top),(.01,.081,0),
-                                r.choice(['7d9b46','698d3f','93af4f']) if t!='paddyg' else 'cdaa50')
-                        if t=='flower':
-                            q.ball(.19,0,top,.128,r.choice(palette),n=4)
+                    label='flower'+palette[0] if t=='flower' else t
+                    rows=meta.setdefault('crop_rows',{}).setdefault(label,[])
+                    rows.append([round(u,2),round(h,3),round(v,2)])
     meta['plantings']=count

@@ -91,6 +91,7 @@ func earth(fp):
 	var wheat=block(fp).to_vector3_array()
 	var grass=block(fp).to_vector3_array()
 	crops.plant(wheat,grass,info.trees)
+	crops.rows(info.get("crop_rows",{}))
 	crops.weather(Vector2(.85,.53),0.)
 	var vertices=PackedVector3Array()
 	var normals=PackedVector3Array()

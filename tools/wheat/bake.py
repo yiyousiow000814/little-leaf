@@ -356,6 +356,8 @@ for p,g in objects:
 meta['planted']=len(meta['trees'])
 if region>1:
  fields.grow(meta,plots,z,area,sh.union_all([hard,foot,occupied,paths_union,railbed,water]+[g.buffer(1.5) for p,g in objects]))
+for points,color in meta.pop('flower_bands',[]):
+ fill(points,color)
 wild=list(csv.DictReader(io.StringIO(files['野树.csv'].decode('utf-8-sig'))))
 for tree in wild:
  x,y=float(tree['x']),float(tree['y'])
@@ -365,7 +367,7 @@ for tree in wild:
 plots_grown=[]
 avoid=sh.union_all([occupied,hard,foot,paths_union]+[g.buffer(1.68 if p['kind']=='greens' else .72) for p,g in objects])
 for p,g in plots:
- if p['kind'] not in ('vegbed','veg'):continue
+ if p['kind'] not in ('vegbed','veg') or region>=4 and p['kind']=='veg':continue
  bed_area=g.buffer(-.34).difference(avoid)
  q=Frame(g.centroid.x,g.centroid.y,0,-.573 if p['kind']=='vegbed' else .2,'Shrubs')
  total=0

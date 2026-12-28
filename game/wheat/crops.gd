@@ -538,3 +538,42 @@ func plant(wheat: PackedVector3Array, grass: PackedVector3Array, trees: Array) -
 		_batches("MarginCornflower",blue,[cornflower],[66.])
 		_batches("Meadow",cell,[tuft],[72.])
 	_grove(trees)
+
+
+func _crop_group(kind:String) -> ArrayMesh:
+	var tool:=_start()
+	var bloom:=kind.begins_with("flower")
+	var hue:=Color(kind.substr(6)) if bloom else Color("90af44")
+	for i in 5:
+		var p:=_dir(i*GOLDEN)*(.37 if i else .0)
+		var tip:=p+UP*_rng.randf_range(.45,.68)
+		if kind=="veg":tip=tip.lerp(p,.4)
+		for j in 6:
+			var d:=_dir(j*GOLDEN+i)
+			var w:=d.cross(UP)*(.102 if kind=="veg" else .054)
+			var stem:=p-UP*.128
+			var mid:=p.lerp(tip,.61)+d*.101
+			var leaf:=tip+d*_rng.randf_range(.13,.33)
+			var c:=Color("cda950") if kind=="paddyg" else Color("709037").lerp(Color("a5c353"),_rng.randf())
+			for v in [stem,mid-w,mid+w,mid+w,mid-w,leaf]:
+				_put(tool,v,c,maxf(0.,v.y)*.135)
+		if bloom:
+			var center:=tip+UP*.15
+			for v in [p,p+Vector3(.025,0,0),center]:
+				_put(tool,v,Color("598330"),maxf(v.y,0.)*.135)
+			for j in 6:
+				var d:=_dir(j*TAU/6.)
+				var w:=d.cross(UP)*.063
+				var t:=center+d*.143+UP*.054
+				for v in [center,t-w,t+w]:
+					_put(tool,v,hue.lightened(_rng.randf_range(.01,.19)),.11)
+	return _finish(tool,1)
+
+func rows(source:Dictionary):
+	for key in source:
+		var points:=PackedVector3Array()
+		for pos in source[key]:
+			points.append(Vector3(pos[0],pos[1],pos[2]))
+		var mesh:=_crop_group(key)
+		for tile in _tiles(points,35.).values():
+			_batches("Plants",tile,[mesh],[111.])
