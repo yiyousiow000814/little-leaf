@@ -69,6 +69,14 @@ func surface(key):
 		sky.receivers.append(vapor)
 		mats[key]=vapor
 		return vapor
+	if key=="ArcadeGlass":
+		var roof=StandardMaterial3D.new()
+		roof.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		roof.cull_mode=BaseMaterial3D.CULL_DISABLED
+		roof.albedo_color=Color(.66,.88,.97,.32)
+		roof.roughness=.29
+		mats[key]=roof
+		return roof
 	if key=="Foothills":
 		var edge=ShaderMaterial.new()
 		edge.shader=preload("res://town/reg_edge.gdshader")
@@ -81,6 +89,7 @@ func surface(key):
 		if regional and key=="Tide":sea.shader=preload("res://town/lagoon.gdshader")
 		sea.set_shader_parameter("grain",grain)
 		sea.set_shader_parameter("inland",key=="Water")
+		if key=="Water" and district in ["maple","crane"]:sea.set_shader_parameter("canal",true)
 		sea.set_shader_parameter("elevation",elevation)
 		sea.set_shader_parameter("extent",Vector4(info.origin[0],info.origin[1],info.size[0],info.size[1]))
 		sky.receivers.append(sea)
@@ -90,8 +99,9 @@ func surface(key):
 		var painted=ShaderMaterial.new()
 		painted.shader=preload("res://town/painted.gdshader")
 		painted.set_shader_parameter("grain",grain)
-		var finish={"Stone":1,"Timber":2,"Windows":3,"signallight":3,"PorchLight":4,"lampglass":4,"LampWeakA":4,"LampWeakB":4}.get(key,0)
+		var finish={"RiverSilk":5,"RiverSilkDrop":6,"Stone":1,"Timber":2,"Windows":3,"signallight":3,"PorchLight":4,"lampglass":4,"LampWeakA":4,"LampWeakB":4}.get(key,0)
 		painted.set_shader_parameter("finish",finish)
+		if key=="Roofs" and district in ["maple","crane"]:painted.set_shader_parameter("finish",7)
 		if finish==3:sky.register_glass(painted,1.13)
 		if finish==4 and not key.begins_with("LampWeak"):sky.register_glass(painted,2.35)
 		mats[key]=painted
@@ -206,7 +216,7 @@ func unpack_stream(key,meta):
 				waterwheel.position=hub
 				continue
 			var o=attach(owner,part,v,n,c if c.size() else null,idx if idx.size() else null)
-			if part in ["CloudBank","SaltMirror","Rink","SandRoad","OldPavers","Asphalt","Sidewalk","Path","Paving","Marking","Herringbone","Drain","Tide","ShellStone","Pebble","PebbleWide","TideStone","Shipboard"]:
+			if part in ["ArcadeGlass","CloudBank","SaltMirror","Rink","SandRoad","OldPavers","Asphalt","Sidewalk","Path","Paving","Marking","Herringbone","Drain","Tide","ShellStone","Pebble","PebbleWide","TideStone","Shipboard"]:
 				o.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		assert(fp.get_position()==fp.get_length())
 
@@ -364,7 +374,9 @@ func frame(key):
 		sky.advance(0.)
 		dim_lamps()
 	if regional:
-		sky.hour=20.05 if key.ends_with("Night") else (17.69 if key=="Dusk" else 14.21)
+		if district in ["maple","crane"]:
+			cam.fov=44. if key in ["Stakes","Harbour","Tide","Roofline","HillDusk","Birds"] else 55.
+		sky.hour=20.05 if key.ends_with("Night") else (17.69 if key.ends_with("Dusk") else 14.21)
 		sky.advance(0.)
 	if key=="Lights":
 		sky.hour=18.8

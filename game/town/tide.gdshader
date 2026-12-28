@@ -9,6 +9,7 @@ uniform float rain;
 uniform vec3 sun_dir;
 uniform int count;
 uniform bool inland;
+uniform bool canal = false;
 uniform vec3 lamps[16];
 varying vec3 place;
 void vertex(){
@@ -40,6 +41,18 @@ void fragment(){
  sea*=.906+.15*rollers+.08*smoothstep(.45,.5,lilt);
  sea=mix(sea,vec3(.235,.586,.589)+.025*smoothstep(.38,.61,ridge),fresh*.87);
  sea=mix(sea,vec3(.39,.723,.89),horizon*.75);
+ if(canal){
+    // Follow the local bank, with quiet pools in shade and streaks in open water.
+    float shallows=1.-smoothstep(.05,1.1,depth+.24*(rollers-.5));
+    vec2 across=vec2(-eye.z,eye.x);
+    vec2 sample_uv=uv+(.8+rollers)*across/extent.zw;
+    float bank=smoothstep(-.4,.3,max(texture(elevation,sample_uv).r,
+        texture(elevation,2.*uv-sample_uv).r)-place.y);
+    sea=mix(vec3(.197,.423,.465),vec3(.472,.647,.562),shallows);
+    sea=mix(sea,vec3(.529,.677,.775),.12+.49*horizon+.18*smoothstep(.39,.65,rollers));
+    sea*=1.-.23*bank;
+    sea+=.051*(lilt-.45)+vec3(.164,.193,.171)*smoothstep(.56,.712,ridge);
+ }
  sea=mix(sea,vec3(.51,.366,.511),dusk*.65);
  sea=mix(vec3(.085,.144,.178)+sea*vec3(.09,.113,.16)+vec3(.024,.054,.086)*(lilt-.4),sea,daylight);
  float run=depth+.084*sin(t*1.37+p.x*.21+p.y*.47)+.11*(lilt-.5);

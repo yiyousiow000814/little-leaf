@@ -19,5 +19,7 @@
     "windgrass": ["Court", "Front1", "Centre", "Lane0", "Front0", "Front3", "Night"],
     "sandpost": ["Court", "Lane0", "Spot3", "Front2", "Front4", "Base11340", "Lane3"],
     "moss": ["Court", "Front2", "Centre", "Lane1", "Spot3", "Spot4", "Front4", "Night"],
-    "coconut": ["Centre", "Lane2", "Village", "Spot5", "Front0", "Front1", "Front3", "Front4", "Night"]
+    "coconut": ["Centre", "Lane2", "Village", "Spot5", "Front0", "Front1", "Front3", "Front4", "Night"],
+    "maple": ["Stream", "Loom", "Roofline", "HillDusk", "Fabric", "Weir", "Racks", "West", "Row", "Worn", "Shuttle", "TempleStreet", "Arc", "Booth", "Arcade", "Lane", "LanternNight", "Pool", "PoolNight", "Fire", "Palace", "PalaceNight", "Bell", "BellDusk", "Garden", "SkyNight"],
+    "crane": ["RoostDusk", "Salt", "Castle", "Harbour", "Birds", "Bridge", "River", "Gate", "SaltDusk", "Porch", "SupperNight", "GardenGate", "Cake", "Lookout", "CastleNight"]
 }

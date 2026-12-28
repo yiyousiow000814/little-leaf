@@ -12,7 +12,7 @@ from town_traffic import (features, slab, panel, ribbon, pier, run, stair, WOOD,
 from oasis_transit import arch
 
 DATUM = dict(旧城区=88.93,雪山村庄=256.37,森林小镇=76.58,青榄村=43.63,
-             海门村=19.93,鹭湾村=16.13,风草村=19.52)
+             海门村=19.93,鹭湾村=16.13,风草村=19.52,白鹤城=21.48)
 
 
 @lru_cache(maxsize=12)
@@ -170,6 +170,9 @@ def gorge_path(topo):
 
 
 def bridges(D,topo):
+    if D.name in ('枫林城','白鹤城'):
+        from _reg_bridge_cities import bridges as urban
+        return urban(D,topo)
     if not (D/'地图/桥和隧道.geojson').exists():
         return 0
     roads = json.loads((D/'地图/道路高度.json').read_bytes())['道路']
@@ -250,7 +253,7 @@ def profiles(D,topo):
     area = sh.box(*topo.bounds)
     sides = []
     for r in specs:
-        if r['线'] in ('待避线','铜栗停车线','森林停车场'):
+        if r['线'] in ('待避线','铜栗停车线','森林停车场','枫林货场','眠风车辆段'):
             if not sides or sides[-1][-1]['线形'][-1]!=r['线形'][0]:
                 sides.append([])
             sides[-1].append(r)
@@ -291,10 +294,21 @@ def profiles(D,topo):
         h = np.interp(s,unique,zz)
         angle = np.unwrap(np.arctan2(np.gradient(y),np.gradient(x)))
         layer = np.zeros_like(s)
+        double = rows[0]['股道']=='双线'
         for r in rows:
             u,v = (axis.project(sh.Point(*pt[:2])) for pt in (r['线形'][0],r['线形'][-1]))
             layer[(s>=min(u,v))&(s<=max(u,v))] = r['图层']
-        yield s,x,y,h,angle,layer,rows[0]['股道']=='双线'
+        if D.name=='枫林城':
+            # The station concourse and tracks sit under the department store;
+            # the plan explicitly marks all four through tracks as tunnels.
+            if rows[0]['线'] in ('待避线','眠风环线'):
+                layer[(x>=24684)&(x<=25037.3)] = -1
+            if double:
+                layer[(x>=24343.5)&(x<=24375.4)] = 1
+        elif D.name=='白鹤城' and double:
+            layer[(y>=12186.6)&(y<=12212.5)] = 1
+            layer[y>12630.5] = 1
+        yield s,x,y,h,angle,layer,double
 
 
 def cut(D,topo):
@@ -305,7 +319,10 @@ def cut(D,topo):
     """
     if D.name=='红岩村':
         gorge_path(topo)
-    if D.name not in ('旧城区','森林小镇','雪山村庄','半山驿','风沙驿'):
+    if D.name in ('枫林城','白鹤城'):
+        from _reg_bridge_cities import grade
+        grade(D,topo)
+    if D.name not in ('旧城区','森林小镇','雪山村庄','半山驿','风沙驿','枫林城','白鹤城'):
         return
     x0,y0,x1,y1 = topo.bounds
     delta = np.zeros_like(topo._bed)
@@ -345,6 +362,20 @@ def tracks(D,topo,rng):
         for i,(u,v) in enumerate(zip(frames,frames[1:])):
             if (layer[i]<0)!=(layer[i+1]<0):
                 points = np.column_stack((x[i:i+2],y[i:i+2],h[i:i+2]))
+                if D.name=='枫林城':
+                    # There is only 4.6 m between two of the western sidings.
+                    # Their individual arches must fit inside that spacing.
+                    q = v if layer[i]<0 else u
+                    portal_frame = q.sub(0,0,0,pi/2 if layer[i]<0 else -pi/2)
+                    width = 6.91 if double else 3.644
+                    rise = 2.287 if double else 1.926
+                    arch(portal_frame,-.238,width,3.204,rise,'887d76',.351,1.935)
+                    panel(portal_frame,0,1.55,1.451,width+.048,3.539,'2f3538')
+                    for j in range(16):
+                        def rim(t):
+                            return (width/2+.025)*cos(t*pi/16),1.55,3.204+(rise+.029)*sin(t*pi/16)
+                        portal_frame.tri((0,1.55,3.204),rim(j),rim(j+1),'2f3538')
+                    continue
                 portal(points,layer[i]<0)
             if layer[i]<0 and layer[i+1]<0:
                 continue

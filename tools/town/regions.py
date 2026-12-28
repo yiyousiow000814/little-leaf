@@ -9,6 +9,8 @@ from bake_town import geo, read, mesh, topo, Archive, jsonfile
 PLACES = dict(zip('热带岛屿 红岩村 旧城区 森林小镇 云端城市 雪山村庄 盐湾 石滩 茶坡 青榄村 海门村 西湾村 长滩村 盐田村 鹭湾村 半山驿 南灯村 风草村 风沙驿 苔径口 椰影岛'.split(),
                   'breeze kiln oldcity canopy cloud snow brine shingle tea olive seagate westbay strand pans heron ridge lantern windgrass sandpost moss coconut'.split()))
 
+PLACES.update({'枫林城':'maple','白鹤城':'crane'})
+
 def shots():
     views={}
     x,y,u,v=topo.bounds
@@ -95,12 +97,17 @@ def homes():
     a.drain()
     a.close(dict(anchors=anchors,count=len(houses),shutters=getattr(reg_homes,'shutters',[]),
                  changes=getattr(reg_homes,'changes',[]),market=market,
+                 ridges=__import__('_reg_maple').ridges if slug=='maple' else {},
+                 flights=__import__('_reg_crane').flights if slug=='crane' else {},
                  chimes=reg_homes.chimes,benches=reg_homes.benches,chimneys=reg_homes.chimneys))
 
 def objects():
     import reg_port,reg_yards,reg_roads,reg_transit,reg_grove,reg_trades,reg_wear,reg_props
-    import things,coast_props,reg_misc
+    import things,coast_props,reg_misc,reg_banks
     skip={'roofsun','gdoor','bstep','roofgarden'}
+    # These surveyed features live on the corresponding building anchors.
+    if slug=='maple':skip.update(('roofgear','pagoda','helipad'))
+    if slug=='crane':skip.update(('castlegate','omikuji'))
     for group in (reg_port,reg_yards,reg_roads,reg_transit,reg_grove,reg_trades):
         skip.update(group.KINDS)
     surface=reg_port.surface(D,topo)
@@ -114,7 +121,7 @@ def objects():
         if slug=='canopy' and k=='waterwheel':continue
         if slug=='canopy' and k=='stump' and (x,y)==(3450,7670):continue
         f=mesh.Frame(x,y,surface(x,y),p.get('angle',0),'Props')
-        if not (reg_props.fixture(p,f) or reg_misc.fixture(p,f) or coast_props.fixture(p,f) or things.fixture(p,f)):missing[k]+=1
+        if not (reg_banks.fixture(D.name,p,f) or reg_props.fixture(p,f) or reg_misc.fixture(p,f) or coast_props.fixture(p,f) or things.fixture(p,f)):missing[k]+=1
         counts[k]+=1
     data=reg_wear.build(D,topo)
     a.drain()

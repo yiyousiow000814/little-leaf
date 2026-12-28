@@ -18,11 +18,15 @@ chimneys=[]
 platforms={}
 fog_nets=[]
 PALETTES={
+ '枫林城':('6b4636','724a36','654236'),
+ '白鹤城':('39405a',),
  '旧城区':('4f6352','7c4238','566a7a'),
  '森林小镇':('7c3f30','56704a','b98a3e','40605c'),
  '云端城市':('a8473a','d09a3c','3f6f8f','5b7f58','7a5a8c','3f7f80'),
  '雪山村庄':('527158','d3a845','547a98','e7ddc3','7c5a3a')}
 STOCK=set('楼下店铺，楼上住家 咖啡馆 药铺 奶酪铺 裁缝铺 面包店 书店 餐厅 钟表店 花店 帽子店 店铺 杂货店 房屋行 药房 修理铺 钟表工坊 旅馆 茶馆 洗衣店 乐器铺 木匠铺 玩具店 蘑菇铺 手工作坊 热汤店 羊毛铺 茶亭 风筝铺 饮品铺 便当铺 咖啡座 超市'.split())
+MAPLE_TRADE=set('店铺 楼下店铺，楼上住家 茶馆 花店 旧书店 药铺 酱油铺 木匠铺 布店 餐厅 杂货店 陶器铺 点心铺 小吃铺 腌菜坊 修理铺 手工作坊 酱坊 房屋行 染坊'.split())
+CRANE_TRADE=set('点心铺 杂货店 餐厅 伞铺 梳子铺 茶馆 旧书店 楼下店铺，楼上住家 布店 花店 面馆 纸伞工坊 手工作坊 糕点铺 酿酒坊'.split())
 OPEN_AIR={2278,2339}
 
 district=''
@@ -47,12 +51,12 @@ def configure(D,topo,houses,objects):
     if district=='云端城市':
         things=json.loads((d/'街上的造型.json').read_text('utf-8-sig'))['东西']
         fog_nets.extend(t for t in things if t.get('名字')=='雾网')
-    if topo is not None and district in ('旧城区','森林小镇','雪山村庄','青榄村','海门村','鹭湾村','风草村'):
+    if topo is not None and district in ('旧城区','森林小镇','雪山村庄','青榄村','海门村','鹭湾村','风草村','白鹤城'):
         import reg_track
         for p,g in houses:
             if p['kind']=='canopy':
                 pt=g.centroid
-                if any(r.covers(pt)for r in reg_track.decks(d.parent)):
+                if (district=='白鹤城' and p['id'] in (223,224)) or any(r.covers(pt)for r in reg_track.decks(d.parent)):
                     platforms[p['id']]=reg_track.deck_z(d.parent,topo,pt.x,pt.y)
     site.configure(houses,objects)
     surfaces=None
@@ -60,9 +64,17 @@ def configure(D,topo,houses,objects):
     if road.exists():
         source=json.loads(road.read_text('utf-8-sig'))
         surfaces=sh.STRtree([sh.geometry.shape(t['geometry'])for t in source['features']])
+    if district=='白鹤城':
+        import _reg_crane
+        _reg_crane.configure(d,topo,houses,objects)
+    if district=='枫林城':
+        import _reg_maple
+        _reg_maple.configure(d,houses,surfaces)
 
 
 def is_shop(p):
+    if district=='枫林城':return p.get('use') in MAPLE_TRADE or p['id'] in (2348,16582,19730)
+    if district=='白鹤城':return p.get('use') in CRANE_TRADE or p['id']==2359
     if district==TROPIC:return p['id'] in _TRADE
     if district=='红岩村':return p['id'] in (2013,11763,11766,11779,11793,11813)
     k=p['id']
@@ -88,6 +100,7 @@ def frontage(p,g,levels):
         k=p['id']
         palette=PALETTES.get(district,('587574','835338','bc7832'))
         w=1.38 if is_shop(p) else 2.32 if p['kind'] in ('hospital','station','school','chapel') else 3.04 if p['kind']=='ware' else 1.093
+        if district in ('枫林城','白鹤城'):w=p.get('design',{}).get('门宽',w)
         update_front(i,p,g,w,palette[(k*37+k//7)%len(palette)],False)
         if district not in PALETTES:
             import _reg_villages
@@ -138,6 +151,12 @@ def build(p,g,levels,z):
                         survey_height=total,height=round(total+2.7,3))
         levels={k:[base,2,h+2.7,total+2.7,base+total+2.7]}
     info=frontage(p,g,levels)
+    if district=='枫林城':
+        import _reg_maple
+        return _reg_maple.build(p,g,levels,z,info)
+    if district=='白鹤城':
+        import _reg_crane
+        return _reg_crane.build(p,g,levels,z,info)
     if district=='云端城市':
         import _reg_cloud
         if k==2261:_reg_cloud.fog_collector(fog_nets,z)

@@ -4,6 +4,7 @@ from math import atan2, ceil, cos, dist, floor, pi, sin, tau
 from random import Random
 
 import shapely as sh
+import _reg_garden_cities as cities
 from mesh import Frame, shade
 from yards import _bed, _boundary, _path, _rows, _service, _tuft
 from coast_yards import _frond, _gate, _grass, _wash
@@ -11,11 +12,11 @@ from oasis_yards import _waterway
 
 KINDS = set('greens flowerbed blooms bush potrow herbs bgate cgate_w1 cgate_w2 '
             'cgate_g1 cgate_g2 cgate_i1 cgate_i2 fgate fgate_o cloth cloth_w tuft '
-            'fern shrub hedge reeds roundbed lily linen reed glasswort'.split())
+            'fern shrub hedge reeds roundbed lily linen reed glasswort sr_court sr_courtr'.split())
 LINES = set('fence hedge lowwall mudwall whitewall wall2 stonewall brook tea swale notch '
-            'canal drain ditch hv xbd scaffold hoard upipe rope string'.split())
+            'canal drain ditch hv xbd scaffold hoard upipe pipe rope string'.split())
 FIELDS = set('paddy paddyw paddyg copra veg vegbed flower herb moss mossbed reedbed '
-             'wheat bean vine teab longgrass pasture meadow'.split())
+             'wheat bean vine teab longgrass pasture meadow raked'.split())
 FLOWERS = ('ed7253','f6bc45','f89a82','faf1cb','e0606f')
 GRASS = ('729d4a','86a853','6d994b','91b348','789d45')
 PAVED = set('pkwalk walk parking deck pier platform gravelc asphalt plaza plaza_d quay '
@@ -131,7 +132,7 @@ def _lines(D,topo,avoid,roads,lanes,stats):
                                      [(a.coords[0],a.coords[-1]) for a in parts]])
         for g in parts:
             if k in ('hedge','fence','lowwall'):
-                points = _slope(g,z,2.93 if k=='fence' else 2.18)
+                points = _slope(g,z,3.54 if D.name in cities.CITIES else 2.93 if k=='fence' else 2.18)
                 if len(points)<2:
                     continue
                 if k=='hedge' and D.name in ('热带岛屿','椰影岛'):
@@ -148,6 +149,8 @@ def _lines(D,topo,avoid,roads,lanes,stats):
                 for part in sh.get_parts(g.difference(topo.wet)):
                     if part.length>.49:
                         _service(part,k,topo,roads,towers)
+            elif k=='pipe':
+                _service(g,'upipe',topo,roads,towers)
             elif k in ('hv','swale','upipe','hoard','scaffold','string','xbd'):
                 _service(g,k,topo,roads,towers)
             else:
@@ -264,6 +267,10 @@ def _objects(D,topo,avoid,stats,hard):
         elif k in ('cloth','cloth_w','linen'):
             _wash(f.sub(0,0,key='Props'),'cloth_w' if k=='linen' else k,
                   .563*s if k=='linen' else s,z,rng,avoid,stats['fitted'])
+        elif k in ('sr_court','sr_courtr'):
+            cities.rear_shop(f.sub(0,0,key='Timber'),k,s,z,rng)
+        elif D.name in cities.CITIES and k=='hedge':
+            cities.hedge_plant(f,s,rng)
         elif k in ('shrub','bush','hedge'):
             _low_bush(f,s,z,hard,rng,k=='hedge',D.name in ('盐湾','红岩村','风草村','风沙驿'))
         elif k in ('roundbed','tuft','fern','lily','reed','reeds','glasswort'):
@@ -408,13 +415,17 @@ def build(D,topo):
         rng = Random(71123+i*1193)
         counts[k] += 1
         # Surveyed drying racks and apothecary beds sit *inside* paved courts.
-        mask = hard if k in ('copra','herb') else avoid
+        mask = hard if k in ('copra','herb','raked') or (k=='moss' and D.name in cities.CITIES) else avoid
         for j in mask.query(poly,predicate='intersects'):
             poly = poly.difference(mask.geometries[j].buffer(.212))
         for part in sh.get_parts(poly):
             if part.geom_type!='Polygon' or part.area<.52:
                 continue
-            if k.startswith('paddy'):
+            if k=='raked':
+                planted[k] += cities.raked(part,topo.z)
+            elif D.name in cities.CITIES and k in ('veg','paddy','paddyg','paddyw','wheat'):
+                planted[k] += cities.trellises(part,k,topo.z,rng)
+            elif k.startswith('paddy'):
                 planted[k] += _paddy(part,k,topo.z,rng)
             elif k=='copra':
                 planted[k] += _copra(part,topo.z,rng)
@@ -424,5 +435,7 @@ def build(D,topo):
     if D.name=='旧城区':
         from reg_yard_fields import monastery
         stats['monastery_herb_beds'] = monastery(D,topo.z)
+    if D.name=='白鹤城':
+        stats['moat_grass'] = cities.moat_grasses(plots,topo,avoid)
     stats.update(fields=dict(counts),planted=dict(planted))
     return stats

@@ -18,7 +18,8 @@ from reg_track import deck_z
 from town_traffic import features, panel, slab, IRON, WOOD, STONE, STRAW, GLASS, SIGNS
 
 KINDS = set(town.KINDS) | reg_alpine.KINDS | set("""
-    gaslamp glowlamp bs_sea bs_trop bs_des bs_snow bs_wood bs_old
+    gaslamp glowlamp bs_sea bs_trop bs_des bs_snow bs_wood bs_old bs_kyo bs_neo
+    fw_b fw_o subway sp_60
     cport_g tilecan snowcan woodcan clothcan coach_b coach_g
     noentry oneway ticketm gates booth fbstair fblift queue railcar groomer
     bike bik2 bik3 guardbike bikerack bikeshed
@@ -59,9 +60,13 @@ def coconut(f):
 
 def lantern(f,k,region,record,rng,stats):
     state,mode = WEAR[region] if record else ('ok','')
-    wood = region in TROPIC+('森林小镇','茶坡','苔径口','雪山村庄')
+    wood = region in TROPIC+('森林小镇','茶坡','苔径口','雪山村庄','枫林城')
     tone = rng.choice(('725134','886142','76543d')) if wood else rng.choice(('324647','3f5658','37464c'))
     cap = CAP.get(region,tone)
+    if region=='白鹤城':
+        cap,tone = '4f5c80','39405a'
+    elif region=='枫林城':
+        cap,tone = '66789a','6b4636'
     f.rod((0,0,-.44),(0,0,.208),.223,STONE,.175,n=8,solid=True)
     if state=='lean':
         f = coast.ShoreLamp(f.x,f.y,f.h,f.a,f.key)
@@ -85,7 +90,7 @@ def lantern(f,k,region,record,rng,stats):
     c = '566161' if state=='out' else 'd3f6f4' if k=='glowlamp' else 'ffdb94' if k=='gaslamp' else 'ffe7ad'
     if mode in ('oil','warmup'):
         c = 'ffad60'
-    n = 4 if k=='gaslamp' or region=='旧城区' else 8
+    n = 4 if k=='gaslamp' or region in ('旧城区','白鹤城') else 8
     if k=='glowlamp':
         shell.ball(0,0,h,.252,c,rz=1.27,n=10)
     else:
@@ -147,12 +152,14 @@ def cycles(f,k,z,rng):
 
 
 def shelter(f,k,z,rng):
+    if k=='bs_neo':
+        return town.shelter(f,False,'49697d')
     if k=='bs_sea':
         return coast.bus_stop(f,z,rng)
     if k=='bs_pole':
         return town.shelter(f,True,'387477')
     cap = {'bs_trop':'a89d88','bs_snow':'efefee','bs_wood':'6f774c','bs_des':'c8a475','bs_old':'86513f'}.get(k,IRON)
-    tone = shade(cap,rng.uniform(.94,1.06))
+    tone = shade('657495' if k=='bs_kyo' else cap,rng.uniform(.94,1.06))
     w = 2.22
     d = 1.58 if k=='bs_trop' else 1.07
     for s in SIGNS:
@@ -314,6 +321,12 @@ def build(D,topo):
         stats['platforms'] = len(platforms)
     roads = [g for p,g in features(D,'道路') if p['kind'] not in ('path','trail','track','steps')]
     index = sh.STRtree(roads)
+    if D.name in ('枫林城','白鹤城'):
+        import _reg_bridge_cities as city
+        signals = json.loads((D/'地图/停车和过马路.json').read_bytes())['红绿灯']
+        if D.name=='枫林城':
+            city.bus_decks(D,topo)
+            stats['bus_platforms']=4
     for p,g in objects:
         k = p['kind']
         if k not in KINDS:
@@ -325,6 +338,16 @@ def build(D,topo):
         counts[k]+=1
         if k in ('lamp','gaslamp','glowlamp'):
             lantern(f,k,D.name,broken.get((x,y)),rng,stats)
+        elif k in ('fw_o','fw_b'):
+            city.freight(f,k,routes)
+        elif k in ('subway','stairs'):
+            city.entrance(f,k,s)
+        elif k in ('signal','walksig'):
+            row = min(signals,key=lambda r:hypot(x-r['x'],y-r['y']))
+            a = atan2(y-row['y'],x-row['x'])
+            a = round(a/(pi/2))*pi/2
+            q = Frame(x,y,h,a+pi/2 if k=='signal' else a,'traffic')
+            town.signal(q,k=='walksig',(abs(cos(a))>.707)==(k=='signal'))
         elif k in town.CARS:
             town.car(f,k,s,z,rng)
         elif k in town.HEAVY or k in ('coach_b','coach_g'):
@@ -361,7 +384,11 @@ def build(D,topo):
                 u,v = road.interpolate(max(0,t-1.6)).coords[0]
                 l,m = road.interpolate(t+1.6).coords[0]
                 a = atan2(m-v,l-u)-pi/2
-            town.speed(Frame(x,y,f.h,a,'traffic'),k[-2:])
+            q = Frame(x,y,f.h,a,'traffic')
+            if k=='sp_60':
+                city.speed60(q)
+            else:
+                town.speed(q,k[-2:])
         elif k in ('oneway','noentry'):
             coast.traffic_sign(f,k)
         else:

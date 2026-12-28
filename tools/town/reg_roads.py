@@ -11,7 +11,7 @@ import oasis_roads as ink
 from coast_roads import _Levels
 from mesh import Frame, rgb
 
-KINDS = st.KINDS | {'zeb13', 'zeb14', 'zeb16'}
+KINDS = st.KINDS | {'zeb13', 'zeb14', 'zeb16', 'rb_9', 'rb_30'}
 DEFAULTS = {
     '平石收边': ('Kerb', 'cbbda3'), '巷子': ('SandRoad', 'd8c7aa'),
     '石砖': ('Paving', 'd3c9ae'), '柏油（公路）': ('Asphalt', 'c4c5ba'),
@@ -32,10 +32,17 @@ def _palette(D, topo):
         name = p['material']
         if name not in DEFAULTS:
             key, col = LOCAL.get(D.name,('Paving','d4c4ab'))
-            if D.name in ('云端城市','雪山村庄'):
+            if D.name in ('云端城市','雪山村庄','枫林城','白鹤城'):
                 col = p['colors'][0][1:]
             custom[name] = key, col
     base = dict(DEFAULTS)
+    if D.name in ('枫林城','白鹤城'):
+        materials = json.loads((D/'地图/路面怎么铺.json').read_bytes())['地区'][0]['面']
+        for k,m,key in [('步道红砖','步道','Pebble'),('石砖','街道','Paving'),
+                         ('柏油（大街）','大马路','Asphalt'),('人行道石板','人行道','Sidewalk'),
+                         ('巷子','巷子','Paving')]:
+            base[k] = key, materials[m]['颜色'][0][1:]
+        base['平石收边'] = 'Kerb','8a9295' if D.name=='枫林城' else 'acaeaf'
     if D.name in ('热带岛屿','椰影岛'):
         base.update({'柏油（大街）':('SandRoad','d8c49a'),
                      '平石收边':('SandRoad','cfb48c'), '人行道石板':('SandRoad','e4d0ac'),
@@ -253,6 +260,10 @@ def _paint(D,topo,objects,areas,road,crown,sidewalk,counts):
     bays = st._Marks()
     for obj in objects:
         k,x,y,a,scale = obj
+        if k in ('rb_9','rb_30'):
+            from _reg_bridge_cities import island
+            island(topo,x,y,int(k[3:]) * scale)
+            continue
         if k == 'tactile':
             ink._warning(tiles,x,y,a,scale)
             continue

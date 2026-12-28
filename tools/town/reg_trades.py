@@ -9,8 +9,8 @@ import architecture as walls
 import coast_trades as coast
 import reg_homes
 
-KINDS={'awning','awning_b','awning_g','stall','coconuts','prop','sr_kettle','sr_lamp','sr_stew','sr_bread'}
-KINDS.update(f'aw{i}_{j}' for i in 'ls' for j in range(8))
+KINDS={'sr_loom','sr_cake','awning','awning_b','awning_g','stall','coconuts','prop','sr_kettle','sr_lamp','sr_stew','sr_bread'}
+KINDS.update(f'aw{i}_{j}' for i in 'ls' for j in range(9))
 KINDS.update('st_'+name for name in ('veg','lamp','cloth','bread','fruit','fish','sweet','pickle','hot','spice','bloom','junk'))
 _fixtures=[]
 _layout=[]
@@ -65,6 +65,9 @@ def configure(D,topo,houses,objects):
 
 
 def build(p,g,levels,z):
+    if district in ('枫林城','白鹤城'):
+        import _reg_shops
+        return _reg_shops.build(p,g,levels,z,reg_homes)
     if district=='热带岛屿':
         if not reg_homes.is_shop(p):return False
         import _reg_banquet
@@ -151,6 +154,17 @@ def street(D,topo):
     for p,g in _fixtures:
         kind=p['kind']
         f=Frame(g.x,g.y,ground(g.x,g.y),p.get('angle',0),'Props')
+        if district in ('枫林城','白鹤城'):
+            import _reg_shops
+            # sr_loom and sr_cake are part of the full building, with the
+            # courtyard, shop curtains and stock anchored to its floor.
+            if kind.startswith('aw'):
+                t,w,k=_signs[g.x,g.y]
+                _reg_shops.awning(t,w,k,kind,district=='白鹤城')
+            elif kind.startswith('st_'):
+                _reg_shops.stall(f,kind,ground)
+            stats[kind]+=1
+            continue
         if kind.startswith('sr_'):
             # Dedicated stock at the actual door, even if there is no bay.
             # The architecture pass handles roof vents at each roof datum.

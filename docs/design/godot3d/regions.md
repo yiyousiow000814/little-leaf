@@ -2,7 +2,7 @@
 
 [贝壳岛](pearl/README.md) · [麦丘村至南麦村](villages.md) · [小叶镇](leaf/README.md) · [沙漠绿洲](oasis/README.md) · [海边小镇](coast/README.md)
 
-本轮按 #740 的 `c87186ff` 制作，从热带岛屿到椰影岛共 21 处。最后复核时，`2f643644` 在中间新增了枫林城和白鹤城。下表采用新版序号，未包含这两座新城。场景可独立打开，地区之间尚未拼接。
+首批 21 处按 #740 的 `c87186ff` 制作。枫林城与白鹤城按 `2f643644` 制作，序号按 `46a79765` 排列。场景可独立打开，地区之间尚未拼接。
 
 ![栈桥、红岩吊桥、旧城门、水车、云端城市和雪山村庄](region-highlights.jpg)
 
@@ -18,21 +18,22 @@
 | 15 | [森林小镇](canopy/README.md) | 862 | 60 | 651 | [高处](canopy/Forest.jpg) · [街上](canopy/Lane2.jpg) | [调整](canopy/changes.csv) · [清单](canopy/inventory.csv) |
 | 16 | [云端城市](cloud/README.md) | 616 | 57 | 592 | [高处](cloud/Above.jpg) · [街上](cloud/Lane3.jpg) | [调整](cloud/changes.csv) · [清单](cloud/inventory.csv) |
 | 17 | [雪山村庄](snow/README.md) | 196 | 47 | 177 | [高处](snow/Slope.jpg) · [街上](snow/Front2.jpg) | [调整](snow/changes.csv) · [清单](snow/inventory.csv) |
-| 20 | [盐湾](brine/README.md) | 69 | 29 | 63 | [高处](brine/Court.jpg) · [街上](brine/Lane3.jpg) | [调整](brine/changes.csv) · [清单](brine/inventory.csv) |
-| 21 | [石滩](shingle/README.md) | 19 | 18 | 17 | [高处](shingle/Centre.jpg) · [街上](shingle/Front0.jpg) | [调整](shingle/changes.csv) · [清单](shingle/inventory.csv) |
-| 22 | [茶坡](tea/README.md) | 53 | 21 | 41 | [高处](tea/Centre.jpg) · [街上](tea/Front3.jpg) | [调整](tea/changes.csv) · [清单](tea/inventory.csv) |
-| 23 | [青榄村](olive/README.md) | 87 | 41 | 64 | [高处](olive/Centre.jpg) · [街上](olive/Front0.jpg) | [调整](olive/changes.csv) · [清单](olive/inventory.csv) |
-| 24 | [海门村](seagate/README.md) | 96 | 19 | 84 | [高处](seagate/Court.jpg) · [街上](seagate/Lane2.jpg) | [调整](seagate/changes.csv) · [清单](seagate/inventory.csv) |
-| 25 | [西湾村](westbay/README.md) | 61 | 16 | 47 | [高处](westbay/Court.jpg) · [街上](westbay/Lane0.jpg) | [调整](westbay/changes.csv) · [清单](westbay/inventory.csv) |
-| 26 | [长滩村](strand/README.md) | 57 | 26 | 46 | [高处](strand/Court.jpg) · [街上](strand/Front1.jpg) | [调整](strand/changes.csv) · [清单](strand/inventory.csv) |
-| 27 | [盐田村](pans/README.md) | 72 | 17 | 64 | [高处](pans/Centre.jpg) · [街上](pans/Front0.jpg) | [调整](pans/changes.csv) · [清单](pans/inventory.csv) |
-| 28 | [鹭湾村](heron/README.md) | 76 | 27 | 64 | [高处](heron/Centre.jpg) · [街上](heron/Lane1.jpg) | [调整](heron/changes.csv) · [清单](heron/inventory.csv) |
-| 29 | [半山驿](ridge/README.md) | 114 | 22 | 95 | [高处](ridge/Court.jpg) · [街上](ridge/Lane2.jpg) | [调整](ridge/changes.csv) · [清单](ridge/inventory.csv) |
-| 30 | [南灯村](lantern/README.md) | 70 | 27 | 56 | [高处](lantern/Court.jpg) · [街上](lantern/Front1.jpg) | [调整](lantern/changes.csv) · [清单](lantern/inventory.csv) |
-| 31 | [风草村](windgrass/README.md) | 48 | 26 | 35 | [高处](windgrass/Court.jpg) · [街上](windgrass/Front1.jpg) | [调整](windgrass/changes.csv) · [清单](windgrass/inventory.csv) |
-| 32 | [风沙驿](sandpost/README.md) | 38 | 16 | 36 | [高处](sandpost/Court.jpg) · [街上](sandpost/Lane0.jpg) | [调整](sandpost/changes.csv) · [清单](sandpost/inventory.csv) |
-| 33 | [苔径口](moss/README.md) | 44 | 17 | 38 | [高处](moss/Court.jpg) · [街上](moss/Front2.jpg) | [调整](moss/changes.csv) · [清单](moss/inventory.csv) |
-| 34 | [椰影岛](coconut/README.md) | 64 | 19 | 56 | [高处](coconut/Centre.jpg) · [街上](coconut/Lane2.jpg) | [调整](coconut/changes.csv) · [清单](coconut/inventory.csv) |
+| 18 | [枫林城](maple/README.md) | 3189 | 175 | 2441 | [高处](maple/Stream.jpg) · [街上](maple/Loom.jpg) | [调整](maple/changes.csv) · [清单](maple/inventory.csv) |
+| 22 | [盐湾](brine/README.md) | 69 | 29 | 63 | [高处](brine/Court.jpg) · [街上](brine/Lane3.jpg) | [调整](brine/changes.csv) · [清单](brine/inventory.csv) |
+| 23 | [石滩](shingle/README.md) | 19 | 18 | 17 | [高处](shingle/Centre.jpg) · [街上](shingle/Front0.jpg) | [调整](shingle/changes.csv) · [清单](shingle/inventory.csv) |
+| 24 | [茶坡](tea/README.md) | 53 | 21 | 41 | [高处](tea/Centre.jpg) · [街上](tea/Front3.jpg) | [调整](tea/changes.csv) · [清单](tea/inventory.csv) |
+| 25 | [青榄村](olive/README.md) | 87 | 41 | 64 | [高处](olive/Centre.jpg) · [街上](olive/Front0.jpg) | [调整](olive/changes.csv) · [清单](olive/inventory.csv) |
+| 26 | [海门村](seagate/README.md) | 96 | 19 | 84 | [高处](seagate/Court.jpg) · [街上](seagate/Lane2.jpg) | [调整](seagate/changes.csv) · [清单](seagate/inventory.csv) |
+| 27 | [西湾村](westbay/README.md) | 61 | 16 | 47 | [高处](westbay/Court.jpg) · [街上](westbay/Lane0.jpg) | [调整](westbay/changes.csv) · [清单](westbay/inventory.csv) |
+| 28 | [长滩村](strand/README.md) | 57 | 26 | 46 | [高处](strand/Court.jpg) · [街上](strand/Front1.jpg) | [调整](strand/changes.csv) · [清单](strand/inventory.csv) |
+| 29 | [盐田村](pans/README.md) | 72 | 17 | 64 | [高处](pans/Centre.jpg) · [街上](pans/Front0.jpg) | [调整](pans/changes.csv) · [清单](pans/inventory.csv) |
+| 30 | [鹭湾村](heron/README.md) | 76 | 27 | 64 | [高处](heron/Centre.jpg) · [街上](heron/Lane1.jpg) | [调整](heron/changes.csv) · [清单](heron/inventory.csv) |
+| 31 | [半山驿](ridge/README.md) | 114 | 22 | 95 | [高处](ridge/Court.jpg) · [街上](ridge/Lane2.jpg) | [调整](ridge/changes.csv) · [清单](ridge/inventory.csv) |
+| 32 | [南灯村](lantern/README.md) | 70 | 27 | 56 | [高处](lantern/Court.jpg) · [街上](lantern/Front1.jpg) | [调整](lantern/changes.csv) · [清单](lantern/inventory.csv) |
+| 33 | [风草村](windgrass/README.md) | 48 | 26 | 35 | [高处](windgrass/Court.jpg) · [街上](windgrass/Front1.jpg) | [调整](windgrass/changes.csv) · [清单](windgrass/inventory.csv) |
+| 34 | [风沙驿](sandpost/README.md) | 38 | 16 | 36 | [高处](sandpost/Court.jpg) · [街上](sandpost/Lane0.jpg) | [调整](sandpost/changes.csv) · [清单](sandpost/inventory.csv) |
+| 35 | [苔径口](moss/README.md) | 44 | 17 | 38 | [高处](moss/Court.jpg) · [街上](moss/Front2.jpg) | [调整](moss/changes.csv) · [清单](moss/inventory.csv) |
+| 36 | [椰影岛](coconut/README.md) | 64 | 19 | 56 | [高处](coconut/Centre.jpg) · [街上](coconut/Lane2.jpg) | [调整](coconut/changes.csv) · [清单](coconut/inventory.csv) |
 
 ## 坡地复查
 

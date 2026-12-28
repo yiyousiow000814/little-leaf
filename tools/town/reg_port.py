@@ -411,6 +411,11 @@ def build(D,topo):
             _shells(f,floor,rng)
         elif k=='ladder':
             _ladder(f,s,topo,edges,floor,rng)
+        elif k=='steam' and D.name=='枫林城' and (x,y)==(25786.,7600.):
+            # The hot spring is a natural vent, without an industrial chimney.
+            for j in range(6):
+                t=j*.338
+                f.ball(.168*sin(j),.349*t,.248+t,.31+.073*j,'e5ebdc',1.214,.731,8)
         elif k=='buoy' and (topo.sea.covers(pt) or topo.wet.covers(pt)):
             f.h=0 if topo.sea.covers(pt) else topo.water(x,y)
             port._fixtures(f,k,s,topo,floor,rng)
@@ -418,7 +423,14 @@ def build(D,topo):
             _equipment(f,k,s,topo,floor,rng)
     added=_missing(D,dims,fleet)
     lines,routes=_traffic(D,topo,fleet,floor)
-    return dict(counts=dict(counts),plots=decks,lines=lines,routes=routes,additional_hulls=added)
+    stats=dict(counts=dict(counts),plots=decks,lines=lines,routes=routes,additional_hulls=added)
+    if D.name=='枫林城':
+        from _reg_rivers import maple
+        stats.update(maple(D/'地图',topo))
+    elif D.name=='白鹤城':
+        from _reg_rivers import white_cranes
+        stats.update(white_cranes(topo))
+    return stats
 
 
 def _sailing(f,k,w,d,c):

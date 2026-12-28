@@ -86,7 +86,29 @@ def check(D,views,note,todo):
     for r in flora['outside_trees']:changes.append([r[:2],r[3],'保留原点和调查高程','点位在高程裁切范围外，待拼接'])
     for r in flora.get('merged_wild',[]):changes.append([r[:2],r[2],'合用一棵树','同点重复'])
     for k,v in homes['changes'].items():
-        changes.append([anchors.get(str(k),[None,None,None])[:3:2],k,v,'依地区外观要求调整'])
+        if isinstance(v,dict) and 'survey_floors' in v:
+            changes.append([[v['x'],v['y']],f"{k} 原{v['survey_floors']}层 高{v['survey_height']}米",
+                            f"{v['floors']}层 高{v['height']}米",'按造型说明保留楼下入口，调整上层和屋面'])
+        else:
+            changes.append([anchors.get(str(k),[None,None,None])[:3:2],k,v,'依地区外观要求调整'])
+    if slug in ('maple','crane'):
+        import reg_banks
+        for xy in sorted(reg_banks.OUT[D.name]):
+            changes.append([list(xy),'石灯笼','保留原位，纸灯熄灭','按造型说明保留待修灯'])
+        harbour=roads['harbour']
+        if slug=='maple':
+            assert len(harbour['drying_towers'])==14 and len(harbour['old_piles'])==8
+            for k,x,y,h in harbour['drying_towers']:
+                changes.append([[x,y],str(k)+' 染坊',str(h)+' 米晾架','依街上的造型实测值'])
+            for x,y,h in harbour['old_piles']:
+                changes.append([[x,y],'旧桥',str(h)+' 米残桩','保留冲毁桥址'])
+            changes.append([[24670,6700],'市场中部空地','石板铺地','玻璃拱廊下贯通摊位，扣除已有路面'])
+        else:
+            assert len(homes['flights'])==434
+            for x,y,a in harbour['tidal_cranes']:
+                changes.append([[x,y],'岸外水域','浅滩白鹤','退潮后觅食'])
+            changes.append([[25685,12027],'两条桥线有重合','合并为一座桥','消除桥面重叠'])
+            changes.append([[25580,11798],'护城河无水面记录','外环15.34米，内环19.23米','以桥面下净高定水位'])
     if slug=='kiln':
         changes.append(['15167.4,6813.5 → 15168.9,6737.1','原桥纵断面采到谷底','南193.49 / 中189.68 / 北188.18 米','两端栈道顺接崖肩'])
     if slug=='oldcity':

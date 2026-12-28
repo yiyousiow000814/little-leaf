@@ -72,6 +72,39 @@ def _trim(t,f,width,h):
     bed-=np.maximum(0.,bed-h+.07)*weight
 
 
+def _downhill(t,homes,levels,entries,tree):
+    # A doorway can clear the DEM yet be an entire storey above the pavement.
+    # Lower whole lots with their entries, not the surveyed street or bridges.
+    rows=[]
+    for p,g in homes:
+        if not p.get('door') or p['kind'] in ('footbridge','canopy','arcade'):continue
+        door=sh.Point(p['door'])
+        label,poly=entries[tree.nearest(door)]
+        if label in ('platform','deck','quay','pier','bridge'):continue
+        line=sh.shortest_line(door,poly)
+        if line.length>2.75:continue
+        k=p['id']
+        x,y=line.coords[-1]
+        curb=float(t.road(x,y))+(.12 if label=='人行道石板' else 0.)
+        if levels[k][0]-curb>.54+.38*line.length:
+            h=round(curb+.16+min(.27,line.length*.19),3)
+            rows.append((g,k,h))
+    if not rows:return
+    from scipy.ndimage import distance_transform_edt as edt
+    lots=t._mask((g,i) for i,(g,k,h) in enumerate(rows,1))
+    dist,idx=edt(lots==0,return_indices=True)
+    pad=np.array([0.]+[h-.155 for g,k,h in rows])[lots[tuple(idx)]]
+    ids={k for _,k,_ in rows}
+    adjacent=edt(t._mask((g,1) for p,g in homes if p['id'] not in ids)==0)
+    free=(1.-t._fade(adjacent,.25,2.25))*t._fade(dist,.85,6.8)
+    free[(lots!=0)]=1.
+    free[t._mask((g,1) for _,g in entries)!=0]=0.
+    t._bed-=np.maximum(0.,t._bed-pad)*free
+    for _,k,h in rows:
+        levels[k][0]=h
+        t.snow_floors[k]=h
+
+
 def fit(D,topo):
     """Return JSON-safe edits. Store effective building floor overrides in the
     same lookup used by regions.homes; the input survey and road stay intact."""
@@ -85,6 +118,7 @@ def fit(D,topo):
         levels[k][0]=z
     entries,tree=_surfaces(D,t)
     original=t._bed.copy()
+    if D.name in ('枫林城','白鹤城'):_downhill(t,homes,levels,entries,tree)
     changes=[]
     landings=[]
     for p,g in homes:

@@ -1,4 +1,4 @@
-"""Shared survey terrain for regions 12–32. Distances and heights in metres."""
+"""Shared survey terrain for regions 12–34. Distances and heights in metres."""
 from collections import Counter
 import hashlib
 import json
@@ -99,6 +99,12 @@ def prepare(D, topo):
     t.sea = frame.difference(t.land)
     t.wet = t.wet.intersection(t.land)
     t.plots = list(t._rows('地块'))
+    if D.name=='枫林城':
+        # The footprint of the glazed arcade includes an unpaved lawn in the
+        # map export. Run one stone aisle between the two banks of stalls.
+        halls=[g for p,g in t._rows('房子') if p['kind']=='arcade']
+        floor=sh.union_all(halls).buffer(.12).difference(t.wet)
+        t.plots.append(({'kind':'slab','name':'锦街市场'},floor))
     terrain = t._surface == t._bed
     _shore(D.name,t,frame)
     t.salt=[]
@@ -158,7 +164,7 @@ BASE = {'热带岛屿':'9abb73','红岩村':'c5845c','旧城区':'a9b677','森�
         '茶坡':'95b568','青榄村':'b5bb76','海门村':'a8b277','西湾村':'93aa6e',
         '长滩村':'adc17f','盐田村':'c6c081','鹭湾村':'99b67c','半山驿':'9fad71',
         '南灯村':'c1bd79','风草村':'bbb969','风沙驿':'dfb784','苔径口':'84a46a',
-        '椰影岛':'97bb72'}
+        '椰影岛':'97bb72','枫林城':'a4ab6e','白鹤城':'93ac75'}
 PLOTS = dict(court='d6bb90',dvg='bfad89',walk='d0b08b',pkwalk='e1c69c',
         jgarden='94ad6b',dvf='cdba9c',lawn='9aba67',grass_p='91a55c',paved='c4afa1',
         plaza='d5bf9f',veg='a48355',sandp='e1cfa6',green='85a85b',gravelc='b7a88d',
@@ -238,7 +244,12 @@ def _hardscape(t):
             continue
         for idx in tree.query(g,predicate='intersects'):
             g=g.difference(surfaces[idx])
-        v=streets._triangles(g,1.65)
+        try:
+            v=streets._triangles(g,1.65)
+        except sh.errors.GEOSException:
+            # Clipped edges that coincide to floating precision can leave
+            # zero-width spikes. Snap only the affected slab to a mm grid.
+            v=streets._triangles(sh.set_precision(sh.make_valid(g),.001),1.65)
         if not len(v):
             continue
         pos=streets._xyz(v,t.z)

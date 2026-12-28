@@ -9,6 +9,12 @@ varying vec3 norm;
 void vertex(){
  pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
  norm=MODEL_NORMAL_MATRIX*NORMAL;
+ if(finish==5 || finish==6){
+    float drift=sin(dot(pos.xz,vec2(.59,.48))+TIME*1.62+pos.y*.73);
+    float ripple=sin(dot(pos.xz,vec2(-1.17,1.56))-TIME*2.42+pos.y*1.78);
+    VERTEX.xz+=vec2(.035,.022)*(drift+.31*ripple);
+    if(finish==5)VERTEX.y+=.014*drift+.007*ripple;
+ }
 }
 void fragment(){
  vec3 n=normalize(norm);
@@ -30,6 +36,17 @@ void fragment(){
  }
  if(finish==2){
     c*=1.+near*.073*(texture(grain,uv*vec2(6.,67.)/139.).r-.5);
+ }
+ if(finish==5){
+    float sheen=texture(grain,pos.xz*vec2(.02,.069)-vec2(0.,TIME*.034)).r;
+    c=mix(c,vec3(.35,.52,.54),.16+.24*smoothstep(.4,.68,sheen));
+ }
+ if(finish==7 && abs(n.y)>.19 && abs(n.y)<.999){
+    vec2 along=normalize(vec2(n.z,-n.x));
+    vec2 t=vec2(dot(along,pos.xz)/.236,pos.y/.16);
+    float fade=1.-smoothstep(.18,.58,max(fwidth(t.x),fwidth(t.y)));
+    float lip=smoothstep(.76,.96,fract(t.y));
+    c*=1.+near*fade*(.073*cos(t.x*6.283185)-.13*lip);
  }
  if(finish==3){
     float pane=smoothstep(.56,.63,fract((uv.y+.29*uv.x)*.51));
