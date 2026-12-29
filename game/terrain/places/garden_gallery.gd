@@ -6,6 +6,7 @@ const ORIGIN = Vector3(23345.70,65.0,6936.07)
 const ACROSS = Vector3(-.9813,0,.1924)
 var wood := []
 var deck:Node3D
+var detail_metres := 104.
 var body:StaticBody3D
 
 func mount(parent:Node3D):
@@ -56,7 +57,7 @@ func part(u:float,h:float,v:float,w:float,height:float,d:float,index:int,collide
 	node.mesh=mesh
 	node.position=Vector3(u,h,-v)
 	node.material_override=wood[index]
-	node.visibility_range_end=104.
+	deck.get_node("/root/Quality").distance(node,"scenery",0.,detail_metres)
 	deck.add_child(node)
 	if collide:box(node.position,mesh.size)
 

@@ -113,11 +113,33 @@ func _payload(plan: Array) -> PackedByteArray:
 	bank.seek(offset+int(plan[8]))
 	return bank.get_buffer(int(plan[9])).decompress(int(plan[10]),FileAccess.COMPRESSION_DEFLATE)
 
+# Legacy interior_bake.wall placed the head centre on the post tops,
+# overlapping their visible faces by 34.5 mm and the leaf by 16.5 mm.
+# Match the complete trim assembly, including rotated and raised openings.
+static func _fit_header(rows: PackedFloat32Array, k: int):
+	var a := k-40
+	var b := k-20
+	for i in [a,b]:
+		if not is_equal_approx(Vector2(rows[i],rows[i+8]).length(),.055):return
+		if not is_equal_approx(Vector2(rows[i+2],rows[i+10]).length(),.165):return
+		if absf(rows[i+7]+rows[i+5]*.5-rows[k+7])>.0001:return
+		if roundi(rows[i+15]*255.)!=12:return
+	if not is_equal_approx(Vector2(rows[k+2],rows[k+10]).length(),.165):return
+	if absf(rows[a+3]+rows[b+3]-2.*rows[k+3])>.0001:return
+	if absf(rows[a+11]+rows[b+11]-2.*rows[k+11])>.0001:return
+	# Door leaf height is opening minus 18 mm. Leave 3 mm above it.
+	for i in [a,b]:
+		rows[i+5]-=.015
+		rows[i+7]-=.0075
+	rows[k+7]+=rows[k+5]*.5-.015
+
 # Plinth 0, deck 2 mm, room finish 4 or 5 mm, carpets start at 6 mm.
 # Retain shared collider / visual transforms including triangular infill.
 static func _prepare_surfaces(rows: PackedFloat32Array, kind: int):
 	for k in range(0,rows.size(),20):
 		var thickness := rows[k+5]
+		if kind==0 and k>=40 and is_equal_approx(thickness,.069):
+			_fit_header(rows,k)
 		if absf(thickness-.17)<.0001 and absf(rows[k+7]+.085)<.0001:
 			rows[k+7]+=.002
 		# The baker splits floors and ceilings around stairs and thresholds.
@@ -214,7 +236,7 @@ func _bind(plan: Array, parent: Node3D):
 		for x in [.056,width-.056]:
 			_panel(leaf,Vector3(x,h*.5,0),Vector3(.09,h,.055))
 		for y in [.085,h*.48,h-.072]:
-			_panel(leaf,Vector3(width*.5,y,0),Vector3(width-.2,.105,.055))
+			_panel(leaf,Vector3(width*.5,y,0),Vector3(width-.202,.105,.055))
 		var grip := minf(1.,h*.52)
 		_panel(leaf,Vector3(width-.078,grip,0),Vector3(.045,.053,.142),brass)
 		for side in [-1.,1.]:
@@ -254,13 +276,16 @@ func _panel(parent: Node3D, p: Vector3, size: Vector3, finish: Material = null):
 var targets := []
 var strengths := []
 var last_light_frame := -1
+var sampled_fraction := -1.
 
 func _lighting(eye: Vector3, dt: float):
 	if strengths.is_empty():
 		for lamp in lights:
 			strengths.append(lamp.light_energy)
 			lamp.light_energy = 0.
-	if eye.distance_squared_to(sample)>.014:
+	var fraction: float = site.get_node("/root/Quality").amount("lamps")
+	if eye.distance_squared_to(sample)>.014 or sampled_fraction!=fraction:
+		sampled_fraction=fraction
 		var nearest := []
 		for id in occupants:
 			for p in layers[id]:
@@ -275,7 +300,9 @@ func _lighting(eye: Vector3, dt: float):
 				nearest.append([dist,pos])
 		nearest.sort_custom(func(a,b):return a[0]<b[0])
 		targets.clear()
-		for i in mini(lights.size(),nearest.size()):
+		# Keep the nearest emitters. The lamp fixtures and glowing bulbs never disappear.
+		var allowed := ceili(mini(lights.size(),nearest.size())*fraction)
+		for i in allowed:
 			targets.append(nearest[i][1])
 		sample = eye
 	var missing = targets.duplicate()

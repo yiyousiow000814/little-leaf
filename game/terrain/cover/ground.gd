@@ -5,7 +5,9 @@ const DIR="res://terrain/cover/"
 var pages:Dictionary
 var images:Dictionary
 var shared:Dictionary
-var detail:=2
+var detail:int
+var materials:Dictionary
+@onready var quality=get_node("/root/Quality")
 var tufts
 
 func _image(name:String)->Image:
@@ -15,9 +17,8 @@ func _image(name:String)->Image:
 	return image
 
 func setup(world):
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--ground="):
-			detail=clampi(int(arg.get_slice("=",1)),0,3)
+	detail=quality.level.scenery
+	quality.changed.connect(_quality_changed)
 	pages=JSON.parse_string(FileAccess.get_file_as_string(DIR+"index.json"))
 	var brush:=_image("brush")
 	brush.generate_mipmaps()
@@ -26,19 +27,24 @@ func setup(world):
 	shared={"paint_map":ImageTexture.create_from_image(brush),
 		"cv_region":ImageTexture.create_from_image(region),
 		"cv_nature":ImageTexture.create_from_image(nature),
-		"cover_detail":mini(detail,2)}
-	var quality=get_node_or_null("/root/Quality")
-	if quality and quality.has_method("number"):
-		shared.cover_detail=int(quality.number("scenery","ground"))
+		"cover_detail":int(quality.number("scenery","ground"))}
 	tufts=load(DIR+"tufts.gd").new()
 	add_child(tufts)
-	tufts.setup(world,detail,region,nature)
+	tufts.setup(world,region,nature)
+
+func _quality_changed(keys:Array):
+	if not "scenery" in keys:return
+	detail=quality.level.scenery
+	shared.cover_detail=int(quality.number("scenery","ground"))
+	for material in materials.values():
+		material.set_shader_parameter("cover_detail",shared.cover_detail)
 
 func follow(eye:Vector3):
 	tufts.focus(eye)
 
 func release(origin:Vector2i):
 	if images.erase(origin):
+		materials.erase(origin)
 		tufts.drop(origin)
 
 func bind(id:String,origin:Vector2i,material:ShaderMaterial,lift:Image,tint:Image):
@@ -49,6 +55,7 @@ func bind(id:String,origin:Vector2i,material:ShaderMaterial,lift:Image,tint:Imag
 	assert(raw.size()==width*width*4)
 	var data=Image.create_from_data(width,width,false,Image.FORMAT_RGBA8,raw)
 	images[origin]=data
+	materials[origin]=material
 	var texture=ImageTexture.create_from_image(data)
 	for key in shared:material.set_shader_parameter(key,shared[key])
 	material.set_shader_parameter("cover_on",true)

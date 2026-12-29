@@ -10,6 +10,7 @@ uniform vec2 origin;
 uniform sampler2D fine_lift : filter_linear,repeat_disable;
 uniform sampler2D bore : filter_linear,repeat_disable;
 uniform bool blades=false;
+uniform vec2 crop_fade;
 const vec2 EXTENT=vec2(28008.,17604.);
 varying vec3 p;
 varying vec3 dye;
@@ -59,7 +60,7 @@ void vertex(){
             ground+=across*(floor(row/spacing+.5)*spacing-row)*.88;
             float id=hash(floor(ground*9.));
             float growth=(kind==1.?.927:kind==4.?.39:kind==6.?1.05:.53)*(.8+.35*id);
-            growth*=1.-smoothstep(31.,48.,distance(ground,CAMERA_POSITION_WORLD.xz));
+            growth*=1.-smoothstep(crop_fade.x,crop_fade.y,distance(ground,CAMERA_POSITION_WORLD.xz));
             float y=terrain97(ground);
             blade=VERTEX.y;
             if(textureLod(field,(ground-origin)/96.,0.).r!=attr.r)growth=0.;

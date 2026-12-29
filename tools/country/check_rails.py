@@ -3,6 +3,7 @@ import csv,json,struct,sys,zlib
 from pathlib import Path
 import numpy as np
 import rails
+import rails_mine as mine
 
 def main(D):
     manifest=iter(json.loads((rails.TARGET/'lines.json').read_bytes()))
@@ -33,6 +34,30 @@ def main(D):
             a,b,c,*_=struct.unpack('<6I',payload[:24])
             quads=np.frombuffer(payload,'<f4',a//4,24).reshape(-1,4,3)
             tints=np.frombuffer(payload,'<f4',c//4,24+a+b).reshape(-1,4,4)
+            if hasattr(r,'mine_land'):
+                assert not r.power and rails.powerline(r)==([],[])
+                assert not (r.buffers or r.switches)
+                assert np.isfinite(quads).all()
+                top=quads[np.all(abs(tints[:,0]-rails.color(mine.RUST))<1.e-6,axis=1)]
+                parts=[(0.,mine.BREAKS[0][0]),(mine.BREAKS[0][1],mine.BREAKS[1][0]),
+                       (mine.BREAKS[1][1],r.length)]
+                for left,right in parts:
+                    n=int(np.ceil((right-left)/.5))
+                    assert len(top)>=n*2
+                    mid=(top[:2*n,[0,1]].astype(float)+top[:2*n,[3,2]])*.5
+                    diff=mid[n:]-mid[:n]
+                    assert abs(np.linalg.norm(diff[:,:,[0,2]],axis=-1)-mine.GAUGE).max()<.0001
+                    mm=max(mm,abs(diff[:,:,1]).max()*1000)
+                    line=(mid[n:]+mid[:n])*.5+[x,y,z]
+                    expected=r.sample(np.linspace(left,right,n+1))[:,[0,2,1]]
+                    assert abs(line[:,0]-expected[:-1]).max()<.0001
+                    assert abs(line[:,1]-expected[1:]).max()<.0001
+                    count+=n
+                    ends+=2*n
+                    top=top[2*n:]
+                assert not len(top) and mm<.1
+                error=mm
+                continue
             top=quads[np.all(abs(tints[:,0]-rails.color('b9bcc0'))<1.e-6,axis=1)]
             assert len(top)==len(seg)*2
             # Packed quads run bottom-left, top-left, top-right, bottom-right.

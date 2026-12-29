@@ -14,6 +14,11 @@ import shapely as sh
 from scipy.interpolate import PchipInterpolator
 from scipy.spatial import cKDTree
 
+if __package__:
+    from . import rails_mine
+else:
+    import rails_mine
+
 ROOT=Path(__file__).resolve().parents[2]
 TARGET=ROOT/'game/terrain/rails'
 REPORT=ROOT/'docs/design/godot3d/homes/rails'
@@ -159,6 +164,13 @@ def cant(r):
 
 def zones(folder):
     routes=surveyed(folder)
+    for i,r in enumerate(routes):
+        if r.index!=121 or r.name!='旧矿山':continue
+        points,profile,land,report=rails_mine.survey(np.asarray(r.line.coords),folder)
+        assert not (r.power or r.bridges or r.tunnels)
+        routes[i]=Route(121,points,r.name,profile)
+        routes[i].mine_land=land
+        routes[i].mine_report=report
     lookup={item['站'] for item in load(folder,'铁路高度.json')['车站']}
     stations=[p['geometry']['coordinates'] for p in load(folder,'地标和店铺.geojson')['features']
               if p['properties'].get('name') in lookup and p['properties'].get('icon')=='train']
@@ -218,6 +230,9 @@ def zones(folder):
                 if abs(peer[fork]-1.44)<.55:r.switches.append((start,fork))
     for r in routes:
         r.n[:,2]=cant(r)/1.44
+        if hasattr(r,'mine_land'):
+            rails_mine.masks(r)
+            continue
         if r.line.is_closed:continue
         for i in (0,-1):
             p=r.p[i]
@@ -390,6 +405,9 @@ def turnouts(chunk,r,start,end,counts):
         counts['turnouts']+=1
 
 def section(r,start,end,counts,rng):
+    if hasattr(r,'mine_land'):
+        assert start==0 and end==len(r.x)-1
+        return rails_mine.section(r,Chunk(np.round(r.p[end//2])),counts)
     sel=np.unique(np.r_[np.arange(start,end,4),end,start+np.flatnonzero(
         np.diff(r.draw[start:end+1])|np.diff(r.bridge[start:end+1])|np.diff(r.tunnel[start:end+1]))])
     seg=np.stack([sel[:-1],sel[1:]],axis=1)
@@ -441,6 +459,22 @@ def section(r,start,end,counts,rng):
     turnouts(chunk,r,start,end,counts)
     return chunk
 
+def mine_report(route,counts):
+    report=dict(route.mine_report)
+    report['posts']=counts['mine_posts']
+    report['break_locations']=[route.sample(pair)[:,:2].round(3).tolist() for pair in rails_mine.BREAKS]
+    (TARGET/'mine121.json').write_text(json.dumps(report,indent=1)+'\n',encoding='utf8')
+
+
+def mine_only(D):
+    route=next(r for r in zones(D/'城外/全图') if hasattr(r,'mine_land'))
+    counts=Counter()
+    chunk=section(route,0,len(route.x)-1,counts,None)
+    rails_mine.update_page(TARGET,chunk)
+    mine_report(route,counts)
+    print(route.mine_report['route'],counts)
+
+
 def bake(D):
     from PIL import Image
     from scipy.ndimage import map_coordinates
@@ -476,6 +510,8 @@ def bake(D):
             manifest.append([*chunk.center[SWAP].tolist(),ar,*chunk.write(archive)])
         lines.append([r.index,r.name,round(r.length,3),round(np.diff(r.x)[r.draw[:-1]].sum(),3),len(r.switches),len(r.buffers),len(r.poles)])
     archive.close()
+    for route in routes:
+        if hasattr(route,'mine_land'):mine_report(route,counts)
     (TARGET/'lines.json').write_text(json.dumps(manifest,separators=(',',':')),'utf8')
     (REPORT/'lines.csv').write_text('feature,line,metres,unique_metres,turnouts,buffers,poles\n'+
         ''.join(','.join(map(str,row))+'\n' for row in lines),'utf8')
@@ -485,4 +521,6 @@ def bake(D):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('design',type=Path)
-    bake(parser.parse_args().design)
+    parser.add_argument('--mine-only',action='store_true')
+    args=parser.parse_args()
+    (mine_only if args.mine_only else bake)(args.design)

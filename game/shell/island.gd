@@ -1,4 +1,5 @@
 extends "res://terrain/world.gd"
+var _scene_quality=preload("res://quality/access.gd").current()
 const PAINT=preload("res://shell/paint.gdshader")
 const TIDE=preload("res://shell/tide.gdshader")
 var pearl=preload("res://shell/pearl.gd").new()
@@ -6,6 +7,10 @@ var survey=JSON.parse_string(FileAccess.get_file_as_string("res://shell/island.j
 # Optional before add_child: {12125: {"door": [east, south], "base": metres, "angle": radians}}.
 var relocations: Dictionary = {}
 var relocation=preload("res://shell/relocation.gd").new()
+var ground_finishes=[]
+var room_lamps=[]
+var street_lamps=[]
+var lamp_eye:=Vector3.INF
 var tide=ShaderMaterial.new()
 var site:Image
 var body=CharacterBody3D.new()
@@ -143,7 +148,7 @@ func load_cars():
 		vehicle.material_override=paint
 		vehicle.position=Vector3(car[1],car[2],car[3])
 		vehicle.rotation.y=-car[4]
-		vehicle.visibility_range_end=370.
+		_scene_quality.distance(vehicle,"horizon",0.,370.)
 		if car[0] in ["Cherry","Basil","Rosemary","Comet"]:
 			vehicle.set_instance_shader_parameter("finish",Color(car[5]).srgb_to_linear())
 		add_child(vehicle)
@@ -278,7 +283,7 @@ func place_island():
 			light.light_energy=2.5
 			if lamp.size()==4:
 				light.light_energy=lamp[3]
-				light.shadow_enabled=lamp[2]>3.
+				_scene_quality.lamp(light,lamp[2]>3.,lamp[2]>3.)
 				light.shadow_opacity=.76
 				light.shadow_bias=.032
 				light.light_size=.16
@@ -287,7 +292,7 @@ func place_island():
 			elif relocation.market_lamp(lamp_index):
 				light.light_energy=1.58
 				light.omni_attenuation=1.16
-				light.shadow_enabled=true
+				_scene_quality.lamp(light,true,market_lights.is_empty())
 				light.shadow_opacity=.69
 				light.shadow_bias=.04
 				light.omni_shadow_mode=OmniLight3D.SHADOW_CUBE
@@ -299,7 +304,7 @@ func place_island():
 				light.light_energy=1.94 if hearth else 1.05
 				light.light_size=.21
 				light.omni_attenuation=1.05
-				light.shadow_enabled=hearth
+				_scene_quality.lamp(light,hearth,hearth)
 				light.shadow_bias=.045
 				atelier_lights.append([light,light.light_energy])
 			light.distance_fade_enabled=true
@@ -341,6 +346,7 @@ func place_island():
 			drive.set_shader_parameter("back_edge",survey.back_edges[str(int(row[0]))])
 		drive.set_shader_parameter("driveway",Vector4(row[1],row[2],cos(row[3]),sin(row[3])))
 		drives["Drive"+str(int(row[0]))]=drive
+	ground_finishes=[surf,paving,walk_finish,old_yard]+drives.values()
 	var reed=ShaderMaterial.new()
 	reed.shader=preload("res://shell/shops.gdshader")
 	reed.set_shader_parameter("base",Vector3(5800,0,15800))
@@ -419,11 +425,9 @@ func place_island():
 				item.material_override=drives.get(group[0],old_yard)
 			else:item.material_override=paving
 		if group[0].begins_with("LeavesDetail"):
-			item.visibility_range_end=143.
-			item.visibility_range_end_margin=6.
+			_scene_quality.distance(item,"plants",0.,143.,6.)
 		if group[0].begins_with("I"):
-			item.visibility_range_end=52.
-			item.visibility_range_end_margin=7.
+			_scene_quality.distance(item,"scenery",0.,52.,7.)
 		if source==extra:shop_surface(item,retail)
 		if source==cottages:
 			shop_surface(item,houses)
@@ -433,8 +437,7 @@ func place_island():
 				material.set_shader_parameter("base",material.get_shader_parameter("base")-pivots[group[0]])
 			if houses.doors.has(group[0]):panels.append(item)
 			if houses.get("families",{}).has(group[0].get_slice("_",0)) or group[0].ends_with("_body") or group[0].ends_with("_lit"):
-				item.visibility_range_end=66.
-				item.visibility_range_end_margin=6.
+				_scene_quality.distance(item,"scenery",0.,66.,6.)
 		add_child(item)
 	for panel in panels:add_room_door(panel,houses.doors[str(panel.name)])
 	if not pearl:
@@ -463,22 +466,29 @@ func place_island():
 	sun.shadow_bias=.038
 	sun.shadow_normal_bias=.53
 	sun.light_angular_distance=0.
-	sun.directional_shadow_max_distance=66.
+	_scene_quality.sun(sun,66.)
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	add_child(sun)
 	var env=cam.environment
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color=Color("e2eaff")
 	env.ambient_light_energy=.524
-	env.ssao_enabled=true
+	_scene_quality.air(env,true,true)
 	env.ssao_radius=.8
 	env.ssao_power=1.49
 	env.ssao_intensity=2.2
-	env.glow_enabled=true
 	env.glow_intensity=.32
 	env.glow_bloom=.022
 	village.setup(self)
 	if pearl:pearl.setup(self)
+	room_lamps.append_array(market_lights)
+	for entry in home_lights+atelier_lights:
+		room_lamps.append(entry[0])
+	if pearl:
+		for entry in pearl.lamps:
+			room_lamps.append(entry[0])
+	_scene_quality.changed.connect(_island_quality)
+	_island_quality([])
 	print("Shell Island ",survey.homes.size()," buildings ",survey.groups.size()," batches")
 func add_static(shape,at):
 	var solid=StaticBody3D.new()
@@ -491,7 +501,36 @@ func add_static(shape,at):
 func front(d,outside,level=1.65,side=0.):
 	return [d.door[0]+outside*d.vector[0]+side*d.vector[1],d.base+level,d.door[1]+outside*d.vector[1]-side*d.vector[0]]
 
+func _island_quality(_keys:Array):
+	for mat in ground_finishes:
+		mat.set_shader_parameter("ground_layers",_scene_quality.number("scenery","ground"))
+	var steps:=roundi(15.*float(_scene_quality.number("water","size")))
+	tide.set_shader_parameter("reflection_steps",steps)
+	tide.set_shader_parameter("reflection_stride",pow(1.239,15./maxi(1,steps)))
+	lamp_eye=Vector3.INF
+	_update_lamps()
+
+# Preserve the glow of every fixture. Only the nearest lamps cast light.
+func _update_lamps():
+	var eye:=cam.global_position
+	if lamp_eye.is_finite() and (_scene_quality.amount("lamps")>=1. or lamp_eye.distance_squared_to(eye)<.25):return
+	lamp_eye=eye
+	var fraction:float=_scene_quality.amount("lamps")
+	for group in [room_lamps,street_lamps,village.lamps]:
+		if fraction>=1.:
+			for lamp in group:lamp.visible=true
+			continue
+		var near_lamps=[]
+		for lamp in group:
+			if lamp.global_position.distance_to(eye)<=lamp.distance_fade_begin+lamp.distance_fade_length:
+				near_lamps.append(lamp)
+			else:lamp.visible=false
+		near_lamps.sort_custom(func(a,b):return a.global_position.distance_squared_to(eye)<b.global_position.distance_squared_to(eye))
+		var limit:=ceili(fraction*near_lamps.size())
+		for i in near_lamps.size():near_lamps[i].visible=i<limit
+
 func _ready():
+	_scene_quality.screen(get_viewport())
 	var args=OS.get_cmdline_user_args()
 	if args.has("--legacy-houses"):
 		pearl=null
@@ -901,6 +940,7 @@ func _physics_process(delta):
 	body.move_and_slide()
 	cam.position=body.position+Vector3.UP*1.625
 func _process(delta):
+	if tide.shader:_update_lamps()
 	if pearl:pearl.advance(self,delta)
 	if not walking:super._process(delta)
 	if manual:

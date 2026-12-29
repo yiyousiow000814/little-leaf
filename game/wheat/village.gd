@@ -1,4 +1,5 @@
 extends Node3D
+var _scene_quality=preload("res://quality/access.gd").current()
 ## One metre per map unit. Each home owns its attachments and collider
 ## relative to its first surveyed part. Only stable IDs identify buildings.
 @export var district:String=""
@@ -123,7 +124,8 @@ func earth(fp):
 	var h=int(info.size[1])
 	var ys=block(fp).to_float32_array()
 	height_samples=ys
-	terrain=ImageTexture.create_from_image(Image.create_from_data(w*5,h*5,false,Image.FORMAT_RGB8,block(fp)))
+	var albedo=Image.create_from_data(w*5,h*5,false,Image.FORMAT_RGB8,block(fp))
+	terrain=ImageTexture.create_from_image(_scene_quality.fit_texture(albedo))
 	var wheat=block(fp).to_vector3_array()
 	var grass=block(fp).to_vector3_array()
 	crops.plant(wheat,grass,info.trees)
@@ -200,6 +202,10 @@ func place(id:int,anchor:Vector3,angle:float):
 	assert(homes.has(key))
 	homes[key].transform=Transform3D(Basis(Vector3.UP,info.anchors[key][5]-angle),anchor)
 
+func _soil_detail(_keys:Array):
+	for label in ["Land","Cobbles","Foot","Walk","Highway"]:
+		if mats.has(label):mats[label].set_shader_parameter("ground_layers",_scene_quality.number("scenery","ground"))
+
 func _ready():
 	folder="res://wheat/"+(district+"/" if district!="" else "")
 	info=JSON.parse_string(FileAccess.get_file_as_string(folder+"village.json"))
@@ -207,13 +213,13 @@ func _ready():
 	noise.frequency=.21
 	grain.noise=noise
 	grain.seamless=true
-	get_viewport().msaa_3d=Viewport.MSAA_4X
+	_scene_quality.screen(get_viewport())
 	add_child(cam)
 	cam.near=.17
 	cam.far=1600.
 	add_child(sky)
 	sky.setup(cam)
-	sky.sun.directional_shadow_max_distance=125.
+	_scene_quality.sun(sky.sun,125.)
 	sky.sun.light_angular_distance=0.
 	sky.sun.shadow_bias=.018
 	sky.sun.shadow_normal_bias=.28
@@ -221,7 +227,7 @@ func _ready():
 	sky.env.tonemap_exposure=.725
 	sky.env.ssao_radius=1.45
 	sky.env.ssao_intensity=2.64
-	sky.env.glow_enabled=false
+	_scene_quality.air(sky.env,false,true)
 	sky.process_priority=-1
 	add_child(crops)
 	for id in info.anchors:
@@ -232,6 +238,8 @@ func _ready():
 		add_child(home)
 	load_stream("village")
 	load_stream("homes")
+	_scene_quality.changed.connect(_soil_detail)
+	_soil_detail([])
 	if info.has("entries"):
 		wheat_entries.setup(self)
 		wheat_rooms=preload("res://town/interiors.gd").new()
@@ -299,7 +307,7 @@ func tour():
 func _process(dt):
 	sky.env.ambient_light_energy=lerpf(.14,.29,sky.day)
 	var aerial=smoothstep(45.,180.,clearance())
-	sky.sun.directional_shadow_max_distance=lerpf(125.,780.,aerial)
+	_scene_quality.sun(sky.sun,lerpf(125.,780.,aerial))
 	sky.env.fog_density=lerpf(.00054,.000035,aerial)
 	if rotor:rotor.rotate(shaft,dt*.24)
 	if wheat_rooms:

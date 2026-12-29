@@ -115,6 +115,7 @@ static func fit(original: ArrayMesh, target_radius:=1., target_height:=1.) -> Ar
 # The riverside trunks are part of a baked mesh. Keep those exact branches
 # and build spatially batched fans rooted at their surveyed tips.
 static func river(host: Node3D, tips: Array, streamed := false):
+	var quality := preload("res://quality/access.gd").current()
 	var tiles := {}
 	for item in tips:
 		var p := Vector3(item[0],item[1],item[2])
@@ -125,8 +126,7 @@ static func river(host: Node3D, tips: Array, streamed := false):
 		for lod in (1 if streamed else 2):
 			var part := MeshInstance3D.new()
 			part.mesh = Cards.dress(ArrayMesh.new(),tiles[cell],"redmaple",hash(cell),lod==1)
-			part.visibility_range_begin=164. if lod else 0.
-			part.visibility_range_end=0. if lod or streamed else 164.
+			quality.distance(part,"scenery",164. if lod else 0.,0. if lod or streamed else 164.)
 			part.extra_cull_margin=2.5
 			part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 			host.add_child(part)

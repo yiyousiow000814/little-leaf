@@ -68,11 +68,12 @@ func setup(sky, district: String):
 	var grove = preload("res://look/grove.gd")
 	foliage = [grove.material(),grove.blossom()]
 	sky.sky_mat.shader = preload("res://look/sky.gdshader")
+	sky.configure_clouds()
 	sky.sky_mat.set_shader_parameter("amount", PLACES[place][13] if PLACES.has(place) else 1.)
 	var e: Environment = sky.env
 	e.fog_sun_scatter = .12
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
-	e.glow_enabled = true
+	preload("res://quality/access.gd").current().air(e,true,true)
 	e.glow_strength = 1.05
 	e.glow_hdr_threshold = .95
 	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN

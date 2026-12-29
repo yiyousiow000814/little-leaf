@@ -19,6 +19,7 @@ const TEAL=Color("16768a")
 
 func _ready():
 	host=get_parent()
+	host._scene_quality.changed.connect(_screen_settings)
 	for a in SIGNS:
 		var n:Vector3=a[4]
 		# 4134 curves from the south side to the west. The two other corners turn right.
@@ -107,6 +108,7 @@ func _ready():
 		light.position.y=18.
 		light.omni_range=13.
 		light.light_energy=0.
+		host._scene_quality.lamp(light,false)
 		add_child(light)
 		stages.append({"a":a,"centre":mid,"mat":m,"light":light,"show":null,"ratio":length/a[7],"tick":-1})
 	_process(0.)
@@ -118,8 +120,12 @@ func strip(st,x,y,up,u,v):
 		st.set_normal(norm)
 		st.add_vertex((x if c<2 else y)+(up if c%2==0 else -up))
 
+func _screen_settings(keys:Array):
+	if "scenery" in keys or "lamps" in keys:_process(0.)
+
 func _process(delta):
 	elapsed+=delta
+	var active_lights=[]
 	var outage=float(host.get_meta("screen_storm_mix",0.))
 	for i in stages.size():
 		var s=stages[i]
@@ -133,13 +139,14 @@ func _process(delta):
 		s.light.light_color=hue
 		s.light.light_energy=(1.-host.sky.day)*power*(3.+host.sky.rain*2.)
 		s.light.visible=d<90. and s.light.light_energy>.01
+		if s.light.visible:active_lights.append(s.light)
 		if i==0:
 			# Compatibility scales the gradient in sRGB. Convert only the
 			# multiplier on this screen, keeping spill lights in linear energy.
 			s.mat.emission_energy_multiplier=Color(power,0,0).linear_to_srgb().r if compat else power
 			continue
 		s.mat.emission_energy_multiplier=power
-		var active=d<115. and power>.01 and (d<30. or host.cam.is_position_in_frustum(s.centre))
+		var active=d<host._scene_quality.reach("scenery",115.) and power>.01 and (d<30. or host.cam.is_position_in_frustum(s.centre))
 		if not active:
 			if s.show==null:s.mat.emission=hue*.55
 			continue
@@ -149,10 +156,12 @@ func _process(delta):
 			s.show.make(s.a[0],s.ratio)
 			s.mat.emission_texture=s.show.get_texture()
 			s.mat.emission=Color.WHITE
-		var tick=floori(t*(24. if d<55. else 10.))
+		var tick=floori(t*(24. if d<host._scene_quality.reach("scenery",55.) else 10.))
 		if s.tick==tick:continue
 		s.tick=tick
 		s.show.play(t,host.sky.rain,float(host.get_meta("temperature",18.)))
+
+	host.trim_lights(active_lights)
 
 class Theatre extends SubViewport:
 	var eye=Camera3D.new()
@@ -167,7 +176,7 @@ class Theatre extends SubViewport:
 		own_world_3d=true
 		size=Vector2i(roundi(352.*ratio),352)
 		render_target_update_mode=SubViewport.UPDATE_DISABLED
-		msaa_3d=Viewport.MSAA_2X
+		msaa_3d=Viewport.MSAA_2X # quality: ok - tiny animated billboard texture, separate from the player viewport.
 		eye.projection=Camera3D.PROJECTION_ORTHOGONAL
 		eye.size=5.5
 		eye.position=Vector3(0,2.3,12)

@@ -11,6 +11,7 @@ uniform sampler2D runoff:filter_linear,repeat_disable;
 uniform sampler2D grain:filter_nearest,repeat_enable;
 uniform float wind;
 uniform float spacing;
+uniform float radius;
 varying vec3 color;
 const vec2 extent=vec2(28008.,17604.);
 float bed(vec2 at){return textureLod(ground,at,0.).r;}
@@ -31,7 +32,7 @@ void vertex(){
  float cluster=textureLod(minerals,at/66.,2.).b+.5*textureLod(minerals,at/18.,2.).g;
  float density=clamp((cluster-.45)*1.74+.52*wet,.0,1.);
  float dist=length(CAMERA_POSITION_WORLD-vec3(at.x,y,at.y));
- float k=(1.-smoothstep(.64,1.,dist/(spacing*54.)))*smoothstep(rng-.19,rng+.06,density)*smoothstep(.58,.94,place.a);
+ float k=(1.-smoothstep(.64,1.,dist/(spacing*radius)))*smoothstep(rng-.19,rng+.06,density)*smoothstep(.58,.94,place.a);
  if(y<3.35 || k<.012 || textureLod(zones,uv,0.).a>.01){
   VERTEX=vec3(0.);
   color=vec3(0.);

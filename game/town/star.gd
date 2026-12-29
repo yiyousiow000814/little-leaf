@@ -138,7 +138,7 @@ func install_plaza():
 			assert(status==OK)
 			image.generate_mipmaps()
 			var paint=dye("ffffff")
-			paint.albedo_texture=ImageTexture.create_from_image(image)
+			paint.albedo_texture=ImageTexture.create_from_image(_scene_quality.fit_texture(image))
 			if row.has("位置"):
 				paint.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 				paint.albedo_color=Color(.86,.825,.81)

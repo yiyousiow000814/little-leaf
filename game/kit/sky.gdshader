@@ -1,4 +1,7 @@
 shader_type sky;
+uniform int cloud_detail=2;
+uniform sampler2D cloud_tile : filter_linear_mipmap, repeat_enable;
+uniform sampler2D cloud_cells : filter_linear_mipmap, repeat_enable;
 uniform float daylight=1.;
 uniform float dusk=0.;
 uniform float rain=0.;
@@ -14,9 +17,11 @@ float noise(vec2 p){
  return mix(mix(hash(i),hash(i+vec2(1,0)),a.x),mix(hash(i+vec2(0,1)),hash(i+1.),a.x),a.y);
 }
 float banks(vec2 p){
+ if(cloud_detail==0)return .505+.8*(textureLod(cloud_tile,p*.125,0.).r-.5);
  float f=0.;
  mat2 rot=mat2(vec2(1.87,.98),vec2(-.98,1.87));
  float amp=.53;
+ if(cloud_detail==1)return .53*noise(p)+.2597*noise(rot*p)+.12725*noise(rot*rot*p)+.0464;
  for(int k=0;k<5;k++){f+=amp*noise(p);p=rot*p; amp*=.49;}
  return f;
 }

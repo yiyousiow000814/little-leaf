@@ -1,4 +1,4 @@
-extends Node3D
+extends "res://terrain/stream_quality.gd"
 
 const DIR := "res://terrain/rails/"
 const TRACK := preload("res://terrain/rails/track.gdshader")
@@ -70,12 +70,12 @@ func read_page(i: int) -> Node3D:
 	assert(pos == raw.size())
 	return body
 
-func focus(eye: Vector3):
+func _stream(eye: Vector3):
 	for i in pages.size():
 		var radius := eye.distance_to(centers[i])
 		if active.has(i):
-			if radius > MAX_DISTANCE + 100.0:
+			if radius > horizon_scale * (MAX_DISTANCE + 100.0):
 				active[i].queue_free()
 				active.erase(i)
-		elif radius < MAX_DISTANCE:
+		elif radius < horizon_scale * MAX_DISTANCE:
 			active[i] = read_page(i)

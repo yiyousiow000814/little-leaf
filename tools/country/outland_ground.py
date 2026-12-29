@@ -72,6 +72,7 @@ class Survey:
         self.profiles = []
         self.logs = []
         self.lifts = []
+        self.stone_flights = {}
         self.stats = Counter()
         tracks = [
             shape(f["geometry"]) for f in read(D / "城外/全图/铁路.geojson")["features"]
@@ -317,7 +318,7 @@ def tactile(f, w, y, z):
             f.rod((x, y + t, z + 0.007), (x, y + t, z + 0.021), 0.026, "d6b472", n=5)
 
 
-def flight(f, length, width, dh, n, landing=0, rails=True, inset=0.0):
+def flight(f, length, width, dh, n, landing=0, rails=True):
     """Follow positive local V. Step zero is the inside landing."""
     run = (length - landing) / n
     s = 0
@@ -330,8 +331,8 @@ def flight(f, length, width, dh, n, landing=0, rails=True, inset=0.0):
         block(
             f,
             0,
-            s + 0.026 + inset if dh > 0 else s + run - 0.026 - inset,
-            width - 2 * inset,
+            s + 0.026 if dh > 0 else s + run - 0.026,
+            width,
             0.052,
             h + 0.003,
             0.058,
@@ -554,6 +555,51 @@ def overwater(site):
     site.stats["wood"] += 1
 
 
+def stone_flight(site, run):
+    """Two runs of dressed stone with a level half landing between them."""
+    half, tread, rise, width, gap = 12, 0.28, 0.17, 1.80, 0.95
+    slope = half * tread
+    length = slope * 2 + gap
+    site.stone_flights.setdefault(site.id, []).append(
+        [run.x, run.h, run.y, run.s, -run.c, half, tread, rise, width, gap]
+    )
+    # A single cut stone at each level. The two bevels are part of the
+    # tread and riser, with no inset plate for the depth buffer to resolve.
+    for j in range(half * 2):
+        start = tread * j + (gap if j >= half else 0.0)
+        end = start + tread
+        h = -(j + 1) * rise
+        section = [
+            (start, h), (end - 0.009, h), (end - 0.002, h - 0.013),
+            (end, h - 0.025), (end, h - 0.36), (start, h - 0.36),
+        ]
+        left, right = [
+            [(x, y, z) for y, z in section] for x in (-width / 2, width / 2)
+        ]
+        tone = mesh.shade(SLAB, 0.97 + 0.01 * ((j * 7) % 5))
+        for k, shade in enumerate((1, 1.015, 0.99, 0.97, 0.86)):
+            run.q(left[k], right[k], right[k + 1], left[k + 1], mesh.shade(tone, shade))
+        for k in range(1, len(section) - 1):
+            run.tri(left[0], left[k], left[k + 1], tone)
+            run.tri(right[0], right[k + 1], right[k], tone)
+    block(run, 0, length / 2, width, gap, -half * rise, 0.38, EDGE)
+    # Handrails follow a slope but post feet must sit on actual treads.
+    # Place one shoe at each change of slope rather than doubling the ends.
+    for side in (-1, 1):
+        x = side * (width / 2 - 0.075)
+        breaks = [(0, 0), (slope, -half * rise),
+                  (slope + gap, -half * rise), (length, -2 * half * rise)]
+        for (a, z), (b, h) in zip(breaks, breaks[1:]):
+            for height, radius in ((0.94, 0.038), (0.5, 0.022)):
+                run.rod((x, a, z + height), (x, b, h + height), radius, HAND, n=12)
+        for first, level in ((0, 0), (slope + gap, -half * rise)):
+            for j in (0, 4, 8, 11):
+                y = first + (j + 0.5) * tread
+                foot = level - (j + 1) * rise
+                run.rod((x, y, foot), (x, y, foot + 0.94 + rise / 2), 0.035, HAND, n=10)
+                block(run, x, y, 0.124, 0.124, foot + 0.044, 0.047, "796e60")
+
+
 def granary(site):
     """Return stair between the upper threshing yard and lower brick footpath."""
     f = site.f
@@ -624,9 +670,7 @@ def granary(site):
     rail(f, 10.52, -5.79, -2.14, z - 4.08, z - 4.08)
     for x, y, sign, h in [(1.0, -3.1, 1, z), (8.67, -4.96, -1, z - 4.08)]:
         run = f.sub(x, y, h, -sign * math.pi / 2)
-        # Set the pale tread inlay inside the leading edge and end returns.
-        # It used to lie just .5 mm behind the riser (below map precision).
-        flight(run, 7.67, 1.80, -4.08, 24, 0.95, inset=0.008)
+        stone_flight(site, run)
         for i in range(24):
             v = (i + 0.5) * 0.28 + (0.95 if i >= 12 else 0)
             high = -0.17 * (i + 1) - 0.28
@@ -692,14 +736,15 @@ def granary(site):
     facing(f.sub(8.73, -5.81), 1.75, -4.26, -8.6)
     # Courses on the inner spine follow the upper stair's soffit.
     block(f, 4.855, -3.93, 7.66, 0.09, -4.42, 4.15, "776b5b")
-    for j in range(25):
-        depth = 0.165 * j
-        left = 1.06 + max(0.0, (depth - 0.48) / 0.17) * 0.28
-        if depth > 2.52:
-            left += 0.95
-        if left < 8.53:
-            facing(f.sub(left, -3.984), 8.65 - left, -0.50 - depth, -0.66 - depth)
-    facing(f.sub(1.06, -3.984), 7.57, -4.631, -8.39)
+    # Build outwards from the high abutment, under each tread. Reversing
+    # the interval would put the lining above the stairs, in empty space.
+    # The mortar fills the whole riser pitch with no slit between courses.
+    spine = f.sub(1.06, -3.984)
+    for j in range(1, 25):
+        length = 0.28 * j + (0.95 if j >= 12 else 0) - 0.08
+        top = z - 0.17 * j - 0.06
+        facing(spine, length, top, top - 0.17)
+    facing(spine, 7.59, z - 0.17 * 25 - 0.06, -8.39)
     for i in range(24):
         u = 8.67 - (i + 0.5) * 0.28 - (0.95 if i >= 12 else 0)
         high = -4.09 - (i + 1) * 0.17
@@ -949,7 +994,10 @@ def bake(D):
     site.dump()
     (OUT / "ground.bin.tmp").replace(OUT / "ground.bin")
     (OUT / "ground.json").write_text(
-        json.dumps({"streams": streams, "lifts": site.lifts}, separators=(",", ":")),
+        json.dumps(
+            {"streams": streams, "lifts": site.lifts, "stone_flights": site.stone_flights},
+            separators=(",", ":"),
+        ),
         encoding="utf8",
     )
     print(len(streams), site.stats)

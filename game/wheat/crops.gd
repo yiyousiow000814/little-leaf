@@ -1,4 +1,5 @@
 extends Node3D
+var _scene_quality=preload("res://quality/access.gd").current()
 ## One crop sample per surveyed square metre, in absolute map coordinates.
 ## No placement outside the caller's mask. Tiles swap detail with the camera.
 const MEADOW = preload("res://kit/meadow.gd")
@@ -18,6 +19,17 @@ func _init():
 		m.shader = CROP
 		m.set_shader_parameter("section", i)
 		_materials.append(m)
+
+
+func _ready():
+	_scene_quality.changed.connect(_refresh_ranges)
+	_refresh_ranges([])
+
+
+func _refresh_ranges(_keys: Array):
+	# The shader blends the middle and horizon wheat inside their overlap.
+	for i in [2,3,4]:
+		_materials[i].set_shader_parameter("fade_scale",_scene_quality.reach("plants" if i==4 else "scenery",1.))
 
 
 func weather(wind: Vector2, rain: float) -> void:
@@ -436,12 +448,14 @@ func _batches(label: String, points: PackedVector3Array, models: Array,
 		patch.multimesh = batch
 		# Matching bounds avoid missing or double-rendered crops at a switch.
 		patch.custom_aabb = bounds
-		patch.visibility_range_begin = limits[i-1] if i else 0.
-		patch.visibility_range_end = limits[i]
-		# At the second switch, crossed sheaves grow through the middle
-		# layer over a 16 m interval. Allow a tile diagonal either side.
-		if field and i==1:
-			patch.visibility_range_end = 76.
+		# Keep every surveyed crop row and orchard. Only incidental
+		# wildflowers and meadow tufts can be thinned.
+		var decorative := not (field or tree or label=="Plants")
+		var kind := "plants" if decorative else "scenery"
+		var far := 76. if field and i==1 else float(limits[i])
+		_scene_quality.distance(patch,kind,limits[i-1] if i else 0.,far)
+		if decorative:
+			_scene_quality.scatter(patch)
 		patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if tree else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(patch)
 

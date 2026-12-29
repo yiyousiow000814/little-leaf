@@ -1,4 +1,4 @@
-extends Node3D
+extends "res://terrain/stream_quality.gd"
 ## Country-scale road structures. No scene lighting, origin shift or camera ownership.
 const BASE := "res://terrain/roadbridges/"
 var chunks:Array=[]
@@ -18,19 +18,19 @@ func _ready():
 		var high=Vector3(row[8],row[9],row[10])
 		chunks.append([row,low,high])
 
-func focus(eye:Vector3):
+func _stream(eye:Vector3):
 	for i in chunks.size():
 		var chunk=chunks[i]
 		var delta=eye.clamp(chunk[1],chunk[2]).distance_squared_to(eye)
 		# Keep complete bridge groups; a single camera can see both banks.
-		var radius=3400. if not chunk[0][0].begins_with("路") else 1350.
+		var radius=horizon_scale * (3400. if not chunk[0][0].begins_with("路") else 1350.)
 		if not loaded.has(i):
 			if delta>radius*radius:continue
 			var instance=decode(chunk[0])
 			if not instance:continue
 			add_child(instance)
 			loaded[i]=instance
-		elif delta>(radius+220.)*(radius+220.):
+		elif delta>(radius+220.*horizon_scale)*(radius+220.*horizon_scale):
 			loaded[i].queue_free()
 			loaded.erase(i)
 			continue

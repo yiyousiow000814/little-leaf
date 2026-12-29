@@ -15,11 +15,11 @@ var mat := ShaderMaterial.new()
 var land: ShaderMaterial
 var eye := Vector3.INF
 var dirty := true
-var reach := 60.0
-var quality
+var reach:float
+@onready var quality=get_node("/root/Quality")
 var soil := Soil.new()
 
-func setup(world, detail:int, region:Image, nature:Image):
+func setup(world, region:Image, nature:Image):
 	land=world.mats[0]
 	soil.dem=world.dem
 	soil.water=world.rivers
@@ -30,15 +30,20 @@ func setup(world, detail:int, region:Image, nature:Image):
 		for record in outer.stores.values():
 			var p:Vector3=record[0]
 			soil.reserved.append(Vector3(p.x,p.z,record[1]+.25))
-	quality=get_node_or_null("/root/Quality")
-	if quality and quality.has_method("reach"):
-		reach=quality.reach("plants",60.)
-	if not quality or not quality.has_method("scatter"):
-		soil.amount=[.40,.70,1.,1.][clampi(detail,0,3)]
 	mat.shader=MASK_SHADER
-	mat.set_shader_parameter("reach",reach)
+	quality.changed.connect(_quality_changed)
+	_quality_changed(["plants"])
 	for shape in [[9,.16,0],[5,.22,0],[4,.10,1],[3,.12,2]]:
 		meshes.append(tuft(shape[0],shape[1],shape[2]))
+
+func _quality_changed(keys:Array):
+	if not "plants" in keys:return
+	# Quality.scatter updates density on existing cells. Reuse those instances
+	# while expanding or shrinking the streaming ring around a stationary eye.
+	reach=quality.reach("plants",60.)
+	mat.set_shader_parameter("reach",reach)
+	dirty=true
+	if eye.is_finite():focus(eye)
 
 func page(origin:Vector2i,image:Image,lift:Image,tint:Image):
 	if pages.has(origin):drop(origin)
@@ -77,7 +82,8 @@ func focus(at:Vector3):
 			if d>=reach+6.:continue
 			var origin:=_page_origin(pos)
 			if not pages.has(origin):continue
-			var tier:=0 if d<22. else (1 if d<42. else 2)
+			# Keep a half-diagonal of overlap after each shader fade.
+			var tier:=0 if d<reach*(16./60.)+6. else (1 if d<reach*.6+6. else 2)
 			wanted[pos]=tier
 			if cells.has(pos) and cells[pos][0]==tier:continue
 			pending.append([d,pos])
@@ -149,7 +155,8 @@ func _install(pos:Vector2i,tier:int,buffers:Array):
 		node.extra_cull_margin=.4
 		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		group.add_child(node)
-		if quality and quality.has_method("scatter"):quality.scatter(node)
+		node.set_meta("quality_random",true)
+		quality.scatter(node)
 	cells[pos]=[tier,group]
 
 class Soil:
@@ -158,7 +165,6 @@ class Soil:
 	var dem:Image
 	var water:Image
 	var reserved:=PackedVector3Array()
-	var amount:=1.
 	var broad:=FastNoiseLite.new()
 	var clump:=FastNoiseLite.new()
 	func _init():
@@ -261,7 +267,7 @@ class Patch:
 		var z0:=(pos.y+4.)/48.-.5
 		var tone:=_sample(s.region,x0,z0)
 		var nature:=_sample(s.nature,x0,z0)
-		var quantity:=s.amount*nature.g*2.*64.
+		var quantity:=nature.g*2.*64.
 		var count:=int(quantity*[32.,12.,4.6][tier])
 		if count==0:return
 		var flowers:=_flowers(tone)
@@ -292,7 +298,14 @@ class Patch:
 		var r:=RandomNumberGenerator.new()
 		r.seed=hash(pos)
 		var per:=mask.get_width()/768.
-		var bag:=[PackedFloat32Array(),PackedFloat32Array(),PackedFloat32Array(),PackedFloat32Array()]
+		# Seeds are spatially random, but their index controls fade distance.
+		# Interleave near / mid / far ranks in every density prefix here on
+		# the worker to avoid reading the MultiMesh back from the GPU.
+		var bag:=[]
+		for kind in 4:
+			var bins:=[]
+			for bucket in 16:bins.append(PackedFloat32Array())
+			bag.append(bins)
 		for q in count:
 			var dx:=minf(r.randf()*8.,7.9999)
 			var dz:=minf(r.randf()*8.,7.9999)
@@ -351,10 +364,13 @@ class Patch:
 			var si:=sin(turn)*wide
 			# MultiMesh row-major 3x4 basis and translation, leaf colour,
 			# flower colour and the seed's position in the density sequence.
-			bag[kind].append_array(PackedFloat32Array([
+			bag[kind][q%16].append_array(PackedFloat32Array([
 				co,0.,si,dx, sx*co-sz*si,tall,sx*si+sz*co,y-.013, -si,0.,co,dz,
 				g.r,g.g,g.b,1., f.r,f.g,f.b,(q+.5)/(32.*quantity)]))
-		buffers=bag
+		for bins in bag:
+			var packed:=PackedFloat32Array()
+			for bucket in bins:packed.append_array(bucket)
+			buffers.append(packed)
 
 func _blade_point(surface:SurfaceTool,p:Vector3,up:float,petal:=0.):
 	surface.set_normal(Vector3.UP)

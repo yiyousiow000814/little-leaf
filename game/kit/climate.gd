@@ -1,4 +1,5 @@
 extends Node3D
+var _climate_quality := preload("res://quality/access.gd").current()
 ## A single rig per loaded world. Time is in game hours, independent of rendering fps.
 var legacy_sun := OS.get_cmdline_user_args().has("--legacy-look")
 var hour := 14.0
@@ -19,6 +20,62 @@ var day := 1.
 var dusk := 0.
 
 var weather_calendar
+var _cloud_tile: ImageTexture
+var _cloud_cells: ImageTexture
+var _lamp_count := -1
+var _lamp_eye := Vector3.INF
+var _muted := {}
+
+# Bake once on first use, then drift the maps with the original sky clock.
+func configure_clouds():
+	var detail := int(_climate_quality.number("weather","clouds"))
+	sky_mat.set_shader_parameter("cloud_detail",detail)
+	if detail!=0:return
+	if not _cloud_tile:
+		var noise := FastNoiseLite.new()
+		noise.frequency=.022
+		noise.fractal_octaves=4
+		var image := noise.get_seamless_image(256,256)
+		image.generate_mipmaps()
+		_cloud_tile=ImageTexture.create_from_image(image)
+		noise.noise_type=FastNoiseLite.TYPE_CELLULAR
+		noise.cellular_return_type=FastNoiseLite.RETURN_DISTANCE
+		noise.fractal_type=FastNoiseLite.FRACTAL_NONE
+		noise.frequency=.034
+		image=noise.get_seamless_image(256,256)
+		image.generate_mipmaps()
+		_cloud_cells=ImageTexture.create_from_image(image)
+	sky_mat.set_shader_parameter("cloud_tile",_cloud_tile)
+	sky_mat.set_shader_parameter("cloud_cells",_cloud_cells)
+
+func _climate_setting(keys: Array):
+	if "weather" in keys:configure_clouds()
+	if "lamps" in keys:
+		_lamp_count=-1
+		_rank_lights()
+		for row in lights:
+			if is_instance_valid(row[0]):row[0].visible=row[0].light_energy>.01 and lamp_allowed(row[0])
+
+func lamp_allowed(light:Light3D)->bool:
+	return light.get_meta("town_pool_active",true) and not _muted.has(light)
+
+# Keep every bulb and emissive window. Only cull illumination on the ground.
+func _rank_lights():
+	var fraction := float(_climate_quality.amount("lamps"))
+	if fraction>=1.:
+		_muted.clear()
+		return
+	if _lamp_count==lights.size() and _lamp_eye.distance_squared_to(camera.global_position)<.25:return
+	_lamp_eye=camera.global_position
+	_lamp_count=lights.size()
+	_muted.clear()
+	var nearest := []
+	for row in lights:
+		if is_instance_valid(row[0]) and row[0].is_inside_tree() and not row[0].has_meta("town_pool_active"):
+			nearest.append([row[0].global_position.distance_squared_to(_lamp_eye),row[0]])
+	nearest.sort_custom(func(a,b):return a[0]<b[0])
+	for i in range(ceili(nearest.size()*fraction),nearest.size()):_muted[nearest[i][1]]=true
+
 
 func _connect_weather():
 	var world=get_parent()
@@ -42,14 +99,15 @@ func setup(view:Camera3D):
 	env.sky.process_mode=Sky.PROCESS_MODE_REALTIME
 	env.tonemap_exposure=.85
 	sky_mat.shader=preload("res://kit/sky.gdshader")
+	configure_clouds()
+	_climate_quality.changed.connect(_climate_setting)
 	env.sky.sky_material=sky_mat
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode=Environment.TONE_MAPPER_ACES
-	env.ssao_enabled=true
+	_climate_quality.air(env,true,true)
 	env.ssao_radius=.81
 	env.ssao_intensity=1.55
-	env.glow_enabled=true
 	env.glow_intensity=.21
 	env.glow_hdr_threshold=1.18
 	env.fog_enabled=true
@@ -57,8 +115,7 @@ func setup(view:Camera3D):
 	env.fog_sky_affect=0.
 	for light in [sun,moon]:
 		add_child(light)
-		light.shadow_enabled=true
-		light.directional_shadow_max_distance=80.
+		_climate_quality.sun(light,80.)
 		light.shadow_bias=.032
 		light.shadow_normal_bias=.53
 		light.light_angular_distance=.55
@@ -73,6 +130,7 @@ func register_glass(mat:Material, power:float, offset:float=0.):
 	panes.append([mat,power,offset])
 
 func register_light(light:Light3D,power:float,offset:float=0.):
+	if not light.has_meta("quality_lamp"):_climate_quality.lamp(light,light.shadow_enabled,lights.is_empty())
 	lights.append([light,power,offset])
 
 func _process(delta):
@@ -111,9 +169,10 @@ func advance(delta:float):
 		var power=row[1]*smoothstep(.12+row[2],.62+row[2],fade)
 		if row[0] is ShaderMaterial:row[0].set_shader_parameter("glow",power)
 		else:row[0].emission_energy_multiplier=power
+	_rank_lights()
 	for row in lights:
 		if not is_instance_valid(row[0]):continue
 		row[0].light_energy=row[1]*smoothstep(.12+row[2],.62+row[2],fade)
-		row[0].visible=row[0].light_energy>.01
+		row[0].visible=row[0].light_energy>.01 and lamp_allowed(row[0])
 	for m in wind_materials:m.set_shader_parameter("wind",.81+rain*.92)
 	drops.set_weather(camera,rain,day,delta)

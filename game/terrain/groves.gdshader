@@ -2,13 +2,14 @@ shader_type spatial;
 render_mode unshaded,cull_disabled;
 uniform sampler2D grain:filter_linear_mipmap,repeat_enable;
 uniform float wind;
+uniform vec2 canopy_fade;
 varying vec3 tint;
 varying vec3 point;
 varying float leaf;
 void vertex(){
  vec3 seed=MODEL_MATRIX[3].xyz;
  float range=distance(seed,CAMERA_POSITION_WORLD);
- float radius=1.-smoothstep(735.,1180.,range);
+ float radius=1.-smoothstep(canopy_fade.x,canopy_fade.y,range);
  float id=INSTANCE_CUSTOM.r;
  leaf=COLOR.r;
  vec3 hue=mix(vec3(.248,.456,.229),vec3(.625,.73,.297),INSTANCE_CUSTOM.g);

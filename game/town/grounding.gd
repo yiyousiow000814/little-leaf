@@ -99,5 +99,5 @@ func _add_contacts(home: Node3D):
 	batch.name = &"FloorContacts"
 	batch.multimesh = pool
 	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	batch.visibility_range_end = 17.
+	preload("res://quality/access.gd").current().distance(batch,"scenery",0.,17.)
 	home.add_child(batch)

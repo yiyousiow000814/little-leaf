@@ -8,6 +8,11 @@ var shapes=[]
 var previous=Vector2(-1000.,-1000.)
 var material=ShaderMaterial.new()
 var host
+var quality
+var mask:ImageTexture
+var horizon:float
+var crown_detail:float
+var last_eye:=Vector3.INF
 
 static func tri(buf,a,b,c,value):
 	for point in [a,b,c]:
@@ -90,7 +95,7 @@ static func tree(pine,rich):
 					tri(buf,pt,pt.rotated(Vector3.UP,TAU/3.),join,0.)
 	return buf.commit()
 
-func ground_cover(mask,spacing):
+func ground_cover(spacing):
 	var buf=SurfaceTool.new()
 	buf.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 23:
@@ -114,11 +119,14 @@ func ground_cover(mask,spacing):
 	batch.transform_format=MultiMesh.TRANSFORM_3D
 	batch.use_custom_data=true
 	batch.mesh=buf.commit()
-	batch.instance_count=113*113
-	for j in 113:
-		for i in 113:
-			batch.set_instance_transform(j*113+i,Transform3D.IDENTITY)
-			batch.set_instance_custom_data(j*113+i,Color(i-56,j-56,0.,1.))
+	var radius:float=quality.reach("plants",54.)
+	var side:=ceili(radius)+2
+	var width:=2*side+1
+	batch.instance_count=width*width
+	for j in width:
+		for i in width:
+			batch.set_instance_transform(j*width+i,Transform3D.IDENTITY)
+			batch.set_instance_custom_data(j*width+i,Color(i-side,j-side,0.,1.))
 	var layer=ShaderMaterial.new()
 	layer.shader=preload("res://terrain/understory.gdshader")
 	for prop in ["ground","banks","zones","shape_map","coast","minerals","runoff"]:
@@ -126,32 +134,34 @@ func ground_cover(mask,spacing):
 	layer.set_shader_parameter("habitat",mask)
 	layer.set_shader_parameter("grain",host.fields[5])
 	layer.set_shader_parameter("spacing",spacing)
+	layer.set_shader_parameter("radius",radius)
 	var node=MultiMeshInstance3D.new()
 	node.multimesh=batch
 	node.material_override=layer
 	node.custom_aabb=AABB(Vector3(-10,-130,-10),Vector3(28028,1180,17624))
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	host.add_child(node)
+	quality.scatter(node)
 	under.append(node)
 
 func load_data(scene):
 	host=scene
+	quality=host.get_node("/root/Quality")
 	var sun=DirectionalLight3D.new()
 	sun.look_at_from_position(Vector3(-.806,.454,.405),Vector3.ZERO)
 	sun.shadow_enabled=true
 	sun.shadow_bias=.031
 	sun.shadow_normal_bias=.61
-	sun.directional_shadow_max_distance=268.
+	quality.sun(sun,268.)
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	host.add_child(sun)
 	var f=FileAccess.open("res://terrain/groves.bin",FileAccess.READ)
 	var cover=Image.create_from_data(4668,2934,false,Image.FORMAT_RGBA8,host.chunk(f))
 	cover.generate_mipmaps()
-	var mask=ImageTexture.create_from_image(cover)
+	mask=ImageTexture.create_from_image(cover)
 	for idx in [0,4]:
 		host.mats[idx].set_shader_parameter("habitat",mask)
 		host.mats[idx].set_shader_parameter("receive_canopy",true)
-	for spacing in [.82,2.39]:ground_cover(mask,spacing)
 	var offsets=host.chunk(f).to_int32_array()
 	data=host.chunk(f).to_float32_array()
 	var a=0
@@ -165,21 +175,41 @@ func load_data(scene):
 	for rich in [false,true]:
 		for pine in [false,true]:shapes.append(tree(pine,rich))
 
+	quality.changed.connect(_quality_changed)
+	_quality_changed(["plants"])
+
+func _quality_changed(keys:Array):
+	if not ("plants" in keys or "scenery" in keys or "horizon" in keys):return
+	horizon=quality.reach("horizon",1420.)
+	crown_detail=quality.reach("scenery",298.)
+	material.set_shader_parameter("canopy_fade",Vector2(quality.reach("horizon",735.),quality.reach("horizon",1180.)))
+	if "plants" in keys:
+		for node in under:
+			node.visible=false
+			node.queue_free()
+		under.clear()
+		for spacing in [.82,2.39]:ground_cover(spacing)
+	if last_eye.is_finite():
+		previous=Vector2.INF
+		follow(last_eye)
+
 func follow(eye):
+	last_eye=eye
 	var here=Vector2(eye.x,eye.z)
 	if here.distance_to(previous)<32.:return
 	previous=here
 	var ix=floori(here.x/240.)
 	var iy=floori(here.y/240.)
 	var used={}
-	for y in range(maxi(0,iy-6),mini(74,iy+7)):
-		for x in range(maxi(0,ix-6),mini(117,ix+7)):
+	var radius:=ceili(horizon/240.)
+	for y in range(maxi(0,iy-radius),mini(74,iy+radius+1)):
+		for x in range(maxi(0,ix-radius),mini(117,ix+radius+1)):
 			var d=here.distance_to(Vector2(x+.5,y+.5)*240.)
-			if d>1420.:continue
+			if d>horizon:continue
 			for kind in 2:
 				var key=(y*128+x)*2+kind
 				if not cells.has(key):continue
-				var detailed=d<298. and eye.y<560.
+				var detailed=d<crown_detail and eye.y<560.
 				var model=shapes[kind+(2 if detailed else 0)]
 				used[key]=true
 				if active.has(key):

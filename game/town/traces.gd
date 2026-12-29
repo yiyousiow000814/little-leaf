@@ -67,7 +67,7 @@ func on_leaves(leaves: Array, district: String, id: String):
 		# world-space precision when an open leaf is far from the origin.
 		if row[0] in ["Z/grip_flour","Z/grip_honey","Z/grip_blue"]:
 			part.position.y += .00057
-		part.visibility_range_end = 8.
+		preload("res://quality/access.gd").current().distance(part,"scenery",0.,8.)
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		leaf.add_child(part)
 
@@ -89,7 +89,7 @@ func place(parent: Node3D, district: String, id: String):
 				if fix.size() == 6:
 					part.position += Vector3(fix[4],0.,fix[5])
 				break
-		part.visibility_range_end = 16.
+		preload("res://quality/access.gd").current().distance(part,"scenery",0.,16.)
 		# Full-size additions need a contact shadow. Keep small, nearly
 		# flush wear marks out of the shadow map to avoid dark outlines.
 		var extent: Vector3 = part.mesh.get_aabb().size

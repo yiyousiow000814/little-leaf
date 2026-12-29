@@ -95,7 +95,7 @@ func _ready():
 	add_child(cam)
 	cam.near=.047
 	cam.far=1850.
-	get_viewport().msaa_3d=Viewport.MSAA_4X
+	preload("res://quality/access.gd").current().screen(get_viewport())
 	add_child(climate)
 	climate.setup(cam)
 	climate.drops.shore_z=-8.

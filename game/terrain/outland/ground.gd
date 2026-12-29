@@ -5,6 +5,7 @@ const BASE := "res://terrain/outland/"
 var active := {}
 var rows := {}
 var lifts := {}
+var flights := {}
 var todo := []
 var mat := StandardMaterial3D.new()
 var bank: FileAccess
@@ -12,6 +13,7 @@ var bank: FileAccess
 func _ready():
 	var data = JSON.parse_string(FileAccess.get_file_as_string(BASE+"ground.json"))
 	rows = data.streams
+	flights = data.get("stone_flights", {})
 	for entry in data.lifts:
 		lifts[str(int(entry[0]))] = entry
 	bank = FileAccess.open(BASE+"ground.bin",FileAccess.READ)
@@ -21,6 +23,30 @@ func _ready():
 	mat.roughness = .89
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	set_process(false)
+
+func stride_height(foot: Vector3) -> float:
+	# The collision probe still lands on each stone. The eye follows a
+	# continuous grade through the tread centres, level on each landing.
+	for key in flights:
+		if not active.has(key):
+			continue
+		for row in flights[key]:
+			var d := Vector2(foot.x-row[0], foot.z-row[2])
+			var axis := Vector2(row[3], row[4])
+			if absf(d.cross(axis)) > row[8]*.5:
+				continue
+			var steps: float = row[5]
+			var run: float = row[6]
+			var rise: float = row[7]
+			var along := d.dot(axis) + run*.5
+			if along < 0. or along > 2.*steps*run + row[9]:
+				continue
+			var count := minf(steps, along/run) + maxf(0., (along-row[9])/run-steps)
+			var grade: float = row[1] - count*rise
+			# Do not track a flight overhead, underneath or beyond its edge.
+			if absf(foot.y-grade) <= rise*.5+.021:
+				return grade
+	return foot.y
 
 func focus(eye: Vector3):
 	todo.clear()
@@ -48,17 +74,27 @@ func load_site(key):
 	bank.seek(int(row[0]))
 	var mesh := ArrayMesh.new()
 	var finish: Material = mat
+	var anchor := Vector3.ZERO
 	if key=="13868":
+		anchor = Vector3(row[2][0],row[2][1],row[2][2])
 		var stone := ShaderMaterial.new()
 		stone.shader = preload("res://terrain/terraces/coursed.gdshader")
-		stone.set_shader_parameter("origin", Vector3(row[2][0],row[2][1],row[2][2]))
+		stone.set_shader_parameter("origin", anchor)
 		stone.set_shader_parameter("encoded", true)
 		stone.set_shader_parameter("tint", mat.albedo_color)
 		finish = stone
 	for surface in Cape.read_mesh(bank,row[1]):
+		# Keep neighbouring, nearly edge-on tread vertices in the same
+		# metre frame as the camera before multiplying by the view basis.
+		if anchor != Vector3.ZERO:
+			var vertices: PackedVector3Array = surface[1][Mesh.ARRAY_VERTEX]
+			for i in vertices.size():
+				vertices[i] -= anchor
+			surface[1][Mesh.ARRAY_VERTEX] = vertices
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,surface[1])
 		mesh.surface_set_material(mesh.get_surface_count()-1,finish)
 	var node := MeshInstance3D.new()
+	node.position = anchor
 	node.mesh = mesh
 	node.name = "Apron_"+key
 	add_child(node)

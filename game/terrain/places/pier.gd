@@ -32,7 +32,7 @@ var cube: Array
 var tool: SurfaceTool
 
 func focus(parent: Node3D, eye: Vector3):
-	var inside := Rect2(6910,15220,310,180).grow(420. if not active else 465.).has_point(Vector2(eye.x,eye.z))
+	var inside := Rect2(6910,15220,310,180).grow(parent.scenery_scale * (420. if not active else 465.)).has_point(Vector2(eye.x,eye.z))
 	if inside and not active:
 		active = mount(parent,"breeze")
 	elif not inside and active:

@@ -1,8 +1,7 @@
-extends Node3D
+extends "res://terrain/stream_quality.gd"
 ## Absolute x/z coordinates, streamed independently from the camera and district nodes.
 const BASE := "res://terrain/paving/"
 const SURFACE := preload("res://terrain/paving/stone.gdshader")
-const RADIUS := 1400.0
 var chunks := []
 var loaded := {}
 var material := ShaderMaterial.new()
@@ -18,14 +17,14 @@ func _ready() -> void:
 		chunks.append([filename, low, high, index.get_32(), index.get_32(), index.get_32(), index.get_32()])
 
 
-func focus(eye: Vector3) -> void:
+func _stream(eye: Vector3) -> void:
 	var point := Vector2(eye.x, eye.z)
-	var radius := minf(3150., RADIUS + maxf(0.,eye.y - 450.) * .8)
+	var radius := horizon_scale * minf(3150., 1400. + maxf(0.,eye.y - 450.) * .8)
 	for i in chunks.size():
 		var row = chunks[i]
 		var gap := point.distance_to(point.clamp(row[1], row[2]))
 		if loaded.has(i):
-			if gap > radius + 186.:
+			if gap > radius + horizon_scale * 186.:
 				loaded[i].queue_free()
 				loaded.erase(i)
 		elif gap < radius:

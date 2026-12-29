@@ -1,4 +1,5 @@
 extends Node3D
+var _scene_quality=preload("res://quality/access.gd").current()
 # Map-space character controller. The recorded path and manual movement use the
 # same solid list, stair opening, step limits and hinge clearance.
 const R = .29
@@ -19,6 +20,7 @@ var failed = 0
 
 func build(host):
 	scene=host
+	_scene_quality.changed.connect(_apply_lamps)
 	for p in host.meta.spaces:
 		var root=Node3D.new()
 		add_child(root)
@@ -52,6 +54,9 @@ func build(host):
 		add_child(lamp)
 		lights.append(lamp)
 
+func _apply_lamps(_keys:Array):
+	if active:illuminate(buildings[addr],feet)
+
 func illuminate(p,pos):
 	var i=0
 	for l in p.lights:
@@ -63,6 +68,12 @@ func illuminate(p,pos):
 		lights[i].visible=true
 		i+=1
 	for j in range(i,lights.size()):lights[j].visible=false
+	var keep := ceili(i*_scene_quality.amount("lamps"))
+	if keep < i:
+		var eye = p.root.to_global(pos+Vector3.UP*1.595)
+		var nearby = lights.slice(0,i)
+		nearby.sort_custom(func(a,b):return a.global_position.distance_squared_to(eye)<b.global_position.distance_squared_to(eye))
+		for j in range(keep,i):nearby[j].visible=false
 
 func hinge_angle(p,q):
 	if p.open_shop:return 1.624
@@ -96,7 +107,7 @@ func draw(p,q,angle,tilt):
 	cam.projection=Camera3D.PROJECTION_PERSPECTIVE
 	cam.near=.042
 	cam.fov=83.
-	scene.sun.directional_shadow_max_distance=56.
+	_scene_quality.sun(scene.sun,56.)
 	cam.global_transform=p.root.global_transform*Transform3D(Basis.from_euler(Vector3(tilt,angle,0)),q+Vector3.UP*1.595)
 
 func move(p,prev,q):
@@ -143,7 +154,7 @@ func input(ev):
 			return true
 		if active and ev.keycode in [KEY_ESCAPE,KEY_F]:
 			active=false
-			scene.sun.directional_shadow_max_distance=240.
+			_scene_quality.sun(scene.sun,240.)
 			for l in lights:l.visible=false
 			open(buildings[addr],Vector3.UP*90)
 			return true

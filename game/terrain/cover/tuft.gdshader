@@ -12,10 +12,10 @@ void vertex() {
 	// blades before the CPU changes cells, without an alpha/dither pass.
 	float rank = INSTANCE_CUSTOM.a;
 	float phase = fract(root.x*7.3 + root.z*3.1);
-	float cutoff = rank > .375 ? 16. : (rank > .14375 ? 36. : reach);
-	float fade = min(reach,cutoff);
+	float scale = reach/60.;
+	float fade = rank > .375 ? 16.*scale : (rank > .14375 ? 36.*scale : reach);
 	float keep = 1. - smoothstep(fade*.76,fade,depth_m+phase*3.);
-	float widen = 1. + .45*smoothstep(10.,16.,depth_m) + .75*smoothstep(26.,36.,depth_m);
+	float widen = 1. + .45*smoothstep(10.,16.,depth_m/scale) + .75*smoothstep(26.,36.,depth_m/scale);
 	VERTEX.xz *= widen;
 	VERTEX *= keep;
 	// Gusts travel across adjacent plants. Leave stems fixed at the root.

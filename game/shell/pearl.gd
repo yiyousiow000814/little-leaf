@@ -1,4 +1,5 @@
 extends RefCounted
+var _scene_quality=preload("res://quality/access.gd").current()
 
 const Finish=preload("res://shell/nacre.gd")
 const PILES={"pier22":[2091,2433,2721,3693,3981,4269],"pier35":[1092,1380,1722,2280,2784,4926],"pier36":[1458,1746,2034]}
@@ -124,8 +125,8 @@ func install(scene,points,stone):
 				finishes.append(mat)
 				if mode in ["day","night"]:
 					node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-					node.visibility_range_end=60.
-				if mode=="nacre":node.visibility_range_end=62.
+					_scene_quality.distance(node,"scenery",0.,60.)
+				if mode=="nacre":_scene_quality.distance(node,"scenery",0.,62.)
 			elif mode in ["wingL","wingR"]:
 				var sign_x=1. if mode=="wingR" else -1.
 				var pivot=foot-outside*.264+side*sign_x*(row.width*.5-.058)
@@ -139,7 +140,7 @@ func install(scene,points,stone):
 			elif key.begins_with("Shop") and not key.contains("|"):
 				scene.shop_surface(node,spec)
 			elif id>0 and mode not in ["frame","plinth"]:
-				node.visibility_range_end=60.
+				_scene_quality.distance(node,"scenery",0.,60.)
 			root.add_child(node)
 	assert(source.get_position()==source.get_length())
 	source.close()

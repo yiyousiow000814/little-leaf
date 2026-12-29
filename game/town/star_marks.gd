@@ -47,6 +47,11 @@ func open_at(hour:float, end:float) -> bool:
 	return (hour>=17.5 or hour<end) if end<17.5 else hour>=17.5 and hour<end
 
 
+func _settings_changed(keys:Array):
+	if "lamps" in keys:
+		last_camera=Vector3.INF
+		_process(0.)
+
 func _process(_dt):
 	var town=get_parent()
 	var hour:float=town.sky.hour
@@ -55,8 +60,10 @@ func _process(_dt):
 	if int(last_hour*60.)==int(hour*60.) and last_camera.distance_squared_to(camera)<4.:return
 	last_camera=camera
 	last_hour=hour
+	var active=[]
 	for row in lights:
 		row[0].visible=open_at(hour,row[1])
+		if row[0].visible:active.append(row[0])
 	# Only a handful of the 1,498 small strip lights are close to the viewer.
 	var occupied=0
 	var cell=tile(camera)
@@ -68,19 +75,23 @@ func _process(_dt):
 					var next=OmniLight3D.new()
 					next.light_energy=.6
 					next.omni_range=3.
+					town._scene_quality.lamp(next,false)
 					add_child(next)
 					pool.append(next)
 				var light:OmniLight3D=pool[occupied]
 				light.position=strip[0]
 				light.light_color=strip[1]
 				light.visible=true
+				active.append(light)
 				occupied+=1
+	town.trim_lights(active)
 	for i in range(occupied,pool.size()):
 		pool[i].visible=false
 
 
 func _ready():
 	var town=get_parent()
+	town._scene_quality.changed.connect(_settings_changed)
 	var fp=FileAccess.open(SOURCE,FileAccess.READ)
 	var manifest=town.read_data("marks")
 	var atlas=Image.create_empty(2048,2048,false,Image.FORMAT_RGBA8)
@@ -106,6 +117,7 @@ func _ready():
 		light.light_color=Color(row[3])
 		light.light_energy=3.
 		light.omni_range=8.
+		town._scene_quality.lamp(light,false)
 		light.visible=false
 		add_child(light)
 		lights.append([light,row[4]])

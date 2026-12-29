@@ -1,4 +1,7 @@
 shader_type sky;
+uniform int cloud_detail=2;
+uniform sampler2D cloud_tile : filter_linear_mipmap, repeat_enable;
+uniform sampler2D cloud_cells : filter_linear_mipmap, repeat_enable;
 // Painted sky: clean gradient, banks of round cumulus with flat bases, thin high strokes.
 uniform vec3 top_col:source_color; uniform vec3 mid_col:source_color; uniform vec3 rim_col:source_color;
 uniform vec3 lit_col:source_color; uniform vec3 shade_col:source_color; uniform vec3 glow_col:source_color;
@@ -9,12 +12,18 @@ float h1(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q
 vec2 h2(vec2 p){return vec2(h1(p),h1(p+37.7));}
 float ns(vec2 p){vec2 i=floor(p),a=fract(p);a=a*a*(3.-2.*a);
  return mix(mix(h1(i),h1(i+vec2(1,0)),a.x),mix(h1(i+vec2(0,1)),h1(i+1.),a.x),a.y);}
-float fb(vec2 p){float f=0.,a=.5;for(int i=0;i<4;i++){f+=a*ns(p);p=p*2.03+7.1;a*=.5;}return f;}
+float fb(vec2 p){
+ if(cloud_detail==0)return .47+.74*(textureLod(cloud_tile,p*.125,0.).r-.5);
+ if(cloud_detail==1)return .5*ns(p)+.25*ns(p*2.03+7.1)+.09375;
+ float f=0.,a=.5;for(int i=0;i<4;i++){f+=a*ns(p);p=p*2.03+7.1;a*=.5;}return f;}
 float f1(vec2 p){vec2 i=floor(p);float m=1.;
  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 c=i+vec2(float(x),float(y));vec2 d=c+h2(c)-p;m=min(m,dot(d,d));}
  return m;}
 // Round lobes with sharp creases, from large to small.
-float billow(vec2 p){return .56*(1.-f1(p))+.27*(1.-f1(p*2.17+3.7))+.12*(1.-f1(p*4.6+8.1))+.05*(1.-f1(p*9.3));}
+float billow(vec2 p){
+ if(cloud_detail==0)return 1.-.56*textureLod(cloud_cells,p*.125,0.).r;
+ if(cloud_detail==1)return .56*(1.-f1(p))+.27*(1.-f1(p*2.17+3.7))+.145;
+ return .56*(1.-f1(p))+.27*(1.-f1(p*2.17+3.7))+.12*(1.-f1(p*4.6+8.1))+.05*(1.-f1(p*9.3));}
 float body(vec2 p,float base,float tall,float cell,float seed){
  float x=p.x;
  float env=smoothstep(.40,.80,ns(vec2(x*1.9+seed,seed)))*(.55+.6*ns(vec2(x*6.3+seed,4.)))+.16*smoothstep(.3,.7,ns(vec2(x*4.1,seed)));

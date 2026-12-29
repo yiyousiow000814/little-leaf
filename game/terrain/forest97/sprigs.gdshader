@@ -5,6 +5,7 @@ render_mode world_vertex_coords, cull_disabled, diffuse_lambert_wrap, specular_d
 // Same 6 m samples as the ground. Corrected road-cut pages are excluded by
 // the survey, so the grass never needs to read the fine local displacement.
 uniform sampler2D terrain : filter_linear, repeat_disable;
+uniform vec2 grass_fade;
 varying vec3 pigment;
 
 void vertex() {
@@ -14,7 +15,7 @@ void vertex() {
 	float scale = clamp(radius*.29,.71,1.34);
 	float grade = textureLod(terrain,VERTEX.xz / vec2(28008.,17604.),0.).r;
 	float wave = sin(TIME*1.71 + VERTEX.x*.82+VERTEX.z*.49);
-	float detail = 1.-smoothstep(53.,73.,distance(CAMERA_POSITION_WORLD,foot));
+	float detail = 1.-smoothstep(grass_fade.x,grass_fade.y,distance(CAMERA_POSITION_WORLD,foot));
 	float clump = fract(sin(dot(foot.xz,vec2(.311,.721))+UV.y*13.)*1703.);
 	float frost=thaw_influence(foot.xz)*thaw_cover(vec3(foot.x,grade,foot.z));
 	detail *= smoothstep(.22,.49,clump)*(1.-smoothstep(.24,.90,frost));

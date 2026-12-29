@@ -1,13 +1,13 @@
-extends Node3D
+extends "res://terrain/stream_quality.gd"
 ## Static world exteriors. All coordinates are in the terrain's metre frame.
 ## Each stream belongs to its district. atlas.bin holds offsets and far LODs.
 const ATLAS := "res://terrain/places/atlas.bin"
-const REACH := [160., 425., 115., 365.]
-const SKYLINE := 1700.
-const GRACE := 45.
+const CELL_METRES := [HOUSE_DETAIL, 425., 115., 365.]
 const TREES = preload("res://look/grove_town.gd")
 const CROPS = preload("res://wheat/crops.gd")
+var jambs = preload("res://terrain/places/jambs.gd").new()
 var mill_detail = preload("res://terrain/places/mill_detail.gd").new()
+var sylvan = preload("res://terrain/places/sylvan.gd").new()
 var entries = preload("res://terrain/places/entries.gd").new()
 var terrace_fix = preload("res://terrain/terraces/grade.gd").new()
 var corridors = preload("res://terrain/places/entries.gd").new()
@@ -76,7 +76,7 @@ func _ready():
 		for row in district[4]:
 			var box = AABB(Vector3(row[0], row[1], row[2]), Vector3(row[3], row[4], row[5]))
 			cells.append([box, int(row[6]), int(row[7]), int(row[8]), int(row[9]), int(row[10])])
-		districts[name_key] = [region.grow(SKYLINE + 180.), start, cells.size()]
+		districts[name_key] = [region, start, cells.size()]
 	for glass in [false, true]:
 		var mat = StandardMaterial3D.new()
 		mat.vertex_color_use_as_albedo = true
@@ -95,6 +95,7 @@ func _ready():
 	var plaster = ShaderMaterial.new()
 	plaster.shader = preload("res://terrain/places/mill.gdshader")
 	materials.append(plaster)
+	sylvan.reserve(materials)
 	add_child(crops)
 	reader.start(_worker)
 
@@ -118,13 +119,18 @@ static func block(fp):
 
 # A far building cell is keyed by the negative complement of its near cell.
 # Keep the previous representation until its replacement is ready.
-func focus(eye: Vector3):
+func _stream(eye: Vector3):
 	pier.focus(self,eye)
 	stoops.focus(self,districts,eye)
 	var targets := {}
+	var skyline := 1700. * horizon_scale
+	var reach := PackedFloat32Array()
+	for metres in CELL_METRES:
+		reach.append(metres * scenery_scale)
+	var grace := HOUSE_GRACE * scenery_scale
 	var point = Vector2(eye.x, eye.z)
 	for region in districts.values():
-		if not region[0].has_point(point):
+		if not region[0].grow(skyline + 180.).has_point(point):
 			continue
 		for i in range(region[1], region[2]):
 			var cell = cells[i]
@@ -133,8 +139,8 @@ func focus(eye: Vector3):
 			var distance = eye.distance_to(eye.clamp(box.position, box.end))
 			var key = i
 			var score = distance - 68. if kind == 1 and distance < 68. else distance
-			if distance > REACH[kind] + (GRACE if active.has(i) else 0.):
-				if not cell[3] or distance > SKYLINE or kind != 0:
+			if distance > reach[kind] + (grace if active.has(i) else 0.):
+				if not cell[3] or distance > skyline or kind != 0:
 					continue
 				key = ~i
 				score = 18. + distance * .024
@@ -257,6 +263,7 @@ func on_branches(path, offset, vertices):
 func detailed(rows, files):
 	var moving := {}
 	var meshes := []
+	var forest := {}
 	for mat in 2:
 		var v = PackedByteArray()
 		var n = PackedByteArray()
@@ -287,7 +294,9 @@ func detailed(rows, files):
 				files[file_id] = stream
 			var fp = files[file_id]
 			fp.seek(rows[i+1])
-			var geometry = entries.patch(paths[file_id][0],rows[i+1],[block(fp),block(fp),block(fp)],moving,mat)
+			var edges := []
+			var parts = jambs.fit(source,rows[i+1],[block(fp),block(fp),block(fp)],edges)
+			var geometry = entries.patch(source,rows[i+1],parts,moving,mat)
 			if source=="town/star/houses01.bin" and rows[i+1] in [8984058,9107279]:
 				geometry=preload("res://terrain/places/star_lift.gd").patch(str(rows[i+1]),true)
 			geometry = street_fix.patch(paths[file_id][0],rows[i+1],geometry)
@@ -303,10 +312,22 @@ func detailed(rows, files):
 				if mat==0 and mill_detail.groups.get(rows[i+1]) in ["Walls","Stone","Timber","Roofs"]:
 					meshes.append(surface(geometry[0],geometry[1],geometry[2],3))
 					continue
+			if source.begins_with("town/sylvan/"):
+				var slot := int(sylvan.index_for(source, rows[i+1]))
+				if slot >= 0:
+					if not forest.has(slot):
+						forest[slot] = [PackedByteArray(), PackedByteArray(), PackedByteArray()]
+					for channel in 3:
+						forest[slot][channel].append_array(geometry[channel])
+					continue
 			if timber:
 				var tips = on_branches(source,rows[i+1],geometry[0])
 				if not tips.is_empty():
 					meshes.append([tips])
+			if not edges.is_empty():
+				v.append_array(edges[0])
+				n.append_array(edges[1])
+				c.append_array(edges[2])
 			v.append_array(geometry[0])
 			n.append_array(geometry[1])
 			c.append_array(geometry[2])
@@ -320,6 +341,9 @@ func detailed(rows, files):
 				c.clear()
 		if not v.is_empty():
 			meshes.append(surface(v, n, c, mat))
+	for slot in forest:
+		var chunk = forest[slot]
+		meshes.append(surface(chunk[0], chunk[1], chunk[2], slot))
 	for active_entry in moving.values():
 		var mesh = ArrayMesh.new()
 		for material_index in active_entry[1]:
@@ -337,7 +361,7 @@ func tree_model(kind: String, variant: int, far: bool):
 	return tree_cache[key]
 
 func tree_detail(parent, distance):
-	var close: bool = distance < (78. if parent.get_meta("close",false) else 61.)
+	var close: bool = distance < scenery_scale * (78. if parent.get_meta("close",false) else 61.)
 	if close == parent.get_meta("close",false):
 		return
 	parent.set_meta("close",close)
@@ -374,9 +398,9 @@ func grove(parent, groups, distance):
 		forest.transform_format = MultiMesh.TRANSFORM_3D
 		var kind = {"白桦":"birch", "橙黄秋叶树":"orange_t", "针叶树":"pine", "阔叶树":"round"}.get(species, species)
 		var variant := posmod(hash(Vector2(data[0][0],data[0][2])),4)
-		forest.mesh = tree_model(kind,variant,distance >= 61.)
+		forest.mesh = tree_model(kind,variant,distance >= 61. * scenery_scale)
 		forest.instance_count = data.size()
-		parent.set_meta("close",distance < 61.)
+		parent.set_meta("close",distance < 61. * scenery_scale)
 		for j in data.size():
 			var row = data[j]
 			var basis = Basis(Vector3.UP, row[5]).scaled(Vector3(row[3], row[4], row[3]))
@@ -391,7 +415,7 @@ func grove(parent, groups, distance):
 		node.set_meta("kind",kind)
 		node.set_meta("variant",variant)
 		node.extra_cull_margin = 3.
-		if distance >= 61.:
+		if distance >= 61. * scenery_scale:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(node)
 
@@ -427,10 +451,15 @@ func _process(_dt):
 			if item.size()==3:
 				entries.mount(parent,item)
 				continue
+			if item[1] == sylvan.first:
+				sylvan.attach_pool(self, parent)
+				continue
 			var node = MeshInstance3D.new()
 			var mesh = ArrayMesh.new()
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, item[0])
 			node.mesh = mesh
+			if materials[item[1]] == null:
+				sylvan.prepare(self)
 			node.material_override = materials[item[1]]
 			if key < 0 or cells[key][1] == 1:
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -214,6 +214,8 @@ func move(delta:float, input:Vector3):
 	else:
 		var floor_y := ground(foot)
 		if absf(floor_y-foot.y)<STEP:foot.y=floor_y
-	var y := lerpf(world.cam.position.y,foot.y+EYE,1.-exp(-13.*dt))
+	var stairs = world.get_node_or_null("outland_ground")
+	var eye_floor: float = stairs.stride_height(foot) if stairs else foot.y
+	var y := lerpf(world.cam.position.y,eye_floor+EYE,1.-exp(-13.*dt))
 	world.cam.position=Vector3(foot.x,y,foot.z)
 	world.update_lod()

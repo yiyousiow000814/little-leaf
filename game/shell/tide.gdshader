@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
 uniform sampler2D sun_map : filter_linear,repeat_disable;
+uniform int reflection_steps=15;
+uniform float reflection_stride=1.239;
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform sampler2D bathymetry : filter_linear, repeat_disable;
 uniform sampler2D coast : filter_linear, repeat_disable;
@@ -58,12 +60,12 @@ void fragment(){
  // Trace the opaque quay, boats and plants along a rippled reflection ray.
  vec3 reflection=sky;
  float hit=0.;
- if(dist<128. && view.y>-.068 && gap>.092){
+ if(reflection_steps>0 && dist<128. && view.y>-.068 && gap>.092){
   vec3 bounce=reflect(ray,normalize(mix(vec3(0.,1.,0.),normal,.47)));
   vec3 direction=mat3(VIEW_MATRIX)*bounce;
   float step_len=.28+min(1.2,dist*.009);
   float run=step_len;
-  for(int j=0;j<15;j++){
+  for(int j=0;j<reflection_steps;j++){
    vec3 test=VERTEX+direction*run;
    vec4 proj=PROJECTION_MATRIX*vec4(test,1.);
    vec2 sample_uv=proj.xy/proj.w*.5+.5;
@@ -80,7 +82,7 @@ void fragment(){
      break;
     }
    }
-   step_len*=1.239;
+   step_len*=reflection_stride;
    run+=step_len;
   }
  }

@@ -134,7 +134,7 @@ func _near(eye: Vector3):
 			rooms.warm_frame = Engine.get_process_frames()
 			for lamp in rooms.lights:
 				lamp.light_energy = .94
-				lamp.shadow_enabled = true
+				get_node("/root/Quality").lamp(lamp,true,lamp==rooms.lights[0])
 				lamp.shadow_bias = .04
 				lamp.shadow_normal_bias = .65
 				lamp.light_size = .12

@@ -15,7 +15,7 @@ func _ready():
 	rooms.furniture._load_plan(region)
 	for lamp in rooms.lights:
 		lamp.light_energy=.94
-		lamp.shadow_enabled=true
+		get_node("/root/Quality").lamp(lamp,true,lamp==rooms.lights[0])
 		lamp.shadow_bias=.04
 		lamp.shadow_normal_bias=.65
 		lamp.light_size=.12
@@ -44,16 +44,17 @@ func focus(view:Vector3):
 		holder.set_meta("cape_panels",true)
 		for leaf in rooms.hinges[id]:
 			_finish_leaf(leaf)
+	var scale_factor:float=get_parent().scenery_scale
 	for key in yards:
 		var distance=view.distance_to(yards[key].origin)
-		if distance<135 and not visible_yards.has(key):
+		if distance<135.*scale_factor and not visible_yards.has(key):
 			var yard:=Node3D.new()
 			yard.name="ShopProps_"+key
 			add_child(yard)
 			yard.global_transform=yards[key]
 			rooms.furniture.place(yard,region,key)
 			visible_yards[key]=yard
-		elif distance>162 and visible_yards.has(key):
+		elif distance>162.*scale_factor and visible_yards.has(key):
 			visible_yards[key].queue_free()
 			visible_yards.erase(key)
 	if rooms.occupants.has("2166") and seen.get("smoke")!=rooms.occupants["2166"]:

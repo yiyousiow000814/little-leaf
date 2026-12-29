@@ -18,7 +18,7 @@ func _ready():
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color=Color("e0efff")
 	env.ambient_light_energy=.43
-	env.ssao_enabled=true
+	_scene_quality.air(env,false,true)
 	env.ssao_radius=.9
 	env.ssao_intensity=3.2
 	cam.environment=env
@@ -27,8 +27,8 @@ func _ready():
 	light.rotation_degrees=Vector3(-54,33,0)
 	light.light_energy=1.04
 	light.light_color=Color("fff2db")
-	light.shadow_enabled=true
-	light.directional_shadow_max_distance=16.
+	light.shadow_enabled=true # quality: ok directional studio sun stays on at every level
+	_scene_quality.sun(light,16.)
 	light.shadow_blur=3.
 	var order=JSON.parse_string(FileAccess.get_file_as_string("res://shell/cars.json"))
 	var colors={}
@@ -38,7 +38,7 @@ func _ready():
 	var start=get_child_count()
 	load_cars()
 	for i in order.size():get_child(start+i).hide()
-	get_viewport().msaa_3d=Viewport.MSAA_4X
+	_scene_quality.screen(get_viewport())
 	for i in order.size():
 		var v=get_child(start+i)
 		v.show()

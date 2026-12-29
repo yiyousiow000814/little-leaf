@@ -33,11 +33,11 @@ func chunk(f):
 	assert(bytes.size()==raw)
 	return bytes
 
-func grid(step_size):
+func grid(step_size, cells=CELLS, skirts=true):
 	var mesh=ArrayMesh.new()
 	var verts=PackedVector3Array()
 	var indices=PackedInt32Array()
-	var n=roundi(CELLS/float(step_size))
+	var n=roundi(cells/float(step_size))
 	var stride=n+1
 	for z in range(n+1):
 		for x in range(n+1):
@@ -46,7 +46,7 @@ func grid(step_size):
 				var a=z*stride+x
 				indices.append_array(PackedInt32Array([a,a+1,a+stride,a+stride,a+1,a+stride+1]))
 	# Fill differences between adjacent resolutions below the surface.
-	for edge in range(4):
+	for edge in range(4 if skirts else 0):
 		var start=verts.size()
 		for i in range(n+1):
 			var k=[i,n*stride+i,i*stride,i*stride+n][edge]
@@ -112,7 +112,7 @@ func load_valley(f,light):
 			node.multimesh=pool
 			node.material_override=mats[6]
 			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			node.visibility_range_end=1600.
+			get_node("/root/Quality").distance(node,"scenery",0.,1600.)
 			add_child(node)
 	assert(f.get_position()==f.get_length())
 	f.close()
@@ -124,17 +124,68 @@ var sky
 var graded := false
 var streams := []
 var cover
-var previous_aa := []
+var previous_view := {}
 
 func _exit_tree():
-	if not previous_aa.is_empty():
-		get_viewport().use_taa=previous_aa[0]
-		get_viewport().msaa_3d=previous_aa[1]
-		previous_aa.clear()
+	if not previous_view.is_empty():
+		get_node("/root/Quality").release(get_viewport())
+		for key in previous_view:get_viewport().set(key,previous_view[key])
+		previous_view.clear()
 var pages := {}
 var loaded := {}
 var levels97: Image
-var fine_grid: ArrayMesh
+var patches := {}
+var patch_meshes := []
+var horizon_scale := 1.
+
+# Do not draw an entire 768 m square of water through the dry hillside.
+# Every selected block keeps the original six-metre vertices, including the
+# shared last row. The extra pixel covers linear sampling along both banks.
+func river_meshes(b, pos, box, mesh):
+	var map_rect=Rect2i(Vector2i.ZERO,levels97.get_size())
+	for z in range(0,CELLS,32):
+		for x in range(0,CELLS,32):
+			var area=Rect2i(int(b[0])+x-1,int(b[1])+z-1,35,35).intersection(map_rect)
+			if area.has_area() and levels97.get_region(area).get_data().has(255):
+				create_piece(pos+Vector3(x*STEP,0,z*STEP),mesh,1,
+					AABB(box.position,Vector3(192,box.size.y,192)))
+
+# Collision always uses the full metre grid. Keep its exact diagonal around
+# the player, but let the frustum cull the rest in independent 96 m pieces.
+func patch_page(index:int, detailed:bool):
+	var tile=tiles[index]
+	if not detailed:
+		if patches.has(index):
+			for piece in patches[index]:
+				piece.hide()
+				piece.queue_free()
+			patches.erase(index)
+			tile.show()
+		return
+	if not patches.has(index):
+		var parts=[]
+		var box=tile.custom_aabb
+		box.size=Vector3(96,box.size.y,96)
+		for z in 8:
+			for x in 8:
+				var part=create_piece(tile.position+Vector3(x*96,0,z*96),patch_meshes[0],0,box)
+				part.material_override=tile.material_override
+				parts.append(part)
+		patches[index]=parts
+		tile.hide()
+	for piece in patches[index]:
+		var d=Vector2(piece.position.x+48.-cam.position.x,piece.position.z+48.-cam.position.z).abs()
+		var distance=(d-Vector2(48.,48.)).max(Vector2.ZERO).length()
+		# Reserve a full camera update interval outside the fixed 405 m apron.
+		var tier=0 if distance<453. else (1 if distance<maxf(453.,620.*horizon_scale) else 2)
+		if piece.mesh!=patch_meshes[tier]:piece.mesh=patch_meshes[tier]
+
+func terrain_quality(keys:Array):
+	if not ("scenery" in keys or "horizon" in keys):return
+	var q=get_node("/root/Quality")
+	horizon_scale=q.reach("horizon",1.)
+	last=Vector3.INF
+	if is_node_ready():update_lod(true)
 const PAGES="res://terrain/atlas/"
 
 func install_world():
@@ -184,8 +235,7 @@ func install_world():
 	sun.directional_shadow_split_3=.405
 	sun.shadow_normal_bias=.66
 	sun.shadow_blur=1.35
-	sun.shadow_enabled=true
-	sun.directional_shadow_max_distance=152
+	get_node("/root/Quality").sun(sun,152.)
 	add_child(sun)
 
 # Sparse, metre-sampled grass corrections under verified ground-floor boards.
@@ -354,7 +404,12 @@ func _ready():
 	load_valley(wash,light)
 	for s in [1,2,4,8]:grids.append(grid(s))
 	close_grid=grid(1./3.)
-	if connected:fine_grid=grid(1./6.)
+	var water_patch
+	if connected:
+		water_patch=grid(1.,32,false)
+		for stride in [1.,2.,4.]:patch_meshes.append(grid(stride/STEP,16))
+		terrain_quality(["scenery"])
+		get_node("/root/Quality").changed.connect(terrain_quality)
 	for b in meta.tiles:
 		var pos=Vector3(b[0]*STEP+3.,0,b[1]*STEP+3.)
 		var box=AABB(Vector3(0,b[2]-125,0),Vector3(768,b[3]-b[2]+142,768))
@@ -363,7 +418,8 @@ func _ready():
 		bounds.append(pos+Vector3(384,(b[2]+b[3])*.5,384))
 		if b[4]:
 			# Narrow channels keep their original samples even with far terrain.
-			create_piece(pos,grids[0],1,box)
+			if connected:river_meshes(b,pos,box,water_patch)
+			else:create_piece(pos,grids[0],1,box)
 	var rock=TALUS.stone()
 	for spec in [[71,1.45,.39],[73,4.3,1.02],[77,11.5,3.26],[49,16.,10.2]]:
 		if connected:break # Legacy talus was scattered without transport clearances.
@@ -394,12 +450,9 @@ func _ready():
 	cam.far=64000.
 	cam.near=1.6
 	var viewport := get_viewport()
-	previous_aa=[viewport.use_taa,viewport.msaa_3d]
-	if RenderingServer.get_current_rendering_method()=="forward_plus":
-		viewport.msaa_3d=Viewport.MSAA_DISABLED
-		viewport.use_taa=true
-	else:
-		viewport.msaa_3d=Viewport.MSAA_4X
+	for key in ["use_taa","msaa_3d","scaling_3d_scale","scaling_3d_mode","anisotropic_filtering_level","mesh_lod_threshold","positional_shadow_atlas_size"]:
+		previous_view[key]=viewport.get(key)
+	get_node("/root/Quality").screen(viewport)
 	print("Archipelago ", meta.blob," tiles ",tiles.size()," grid ",meta.width,"x",meta.rows)
 	show_view(0.,true)
 	var args=OS.get_cmdline_user_args()
@@ -421,9 +474,9 @@ func update_lod(force=false):
 	last=cam.position
 	for pool in stones:pool.visible=cam.position.y<1380.
 	for i in tiles.size():
-		var d=cam.position.distance_to(bounds[i])
+		var d=cam.position.distance_to(bounds[i])/horizon_scale
 		var idx=0 if d<1360. else (1 if d<3072. else (2 if d<6250. else 3))
-		if meta.tiles[i][4]:idx=0 if d<4400. else mini(2,idx)
+		if meta.tiles[i][4]:idx=0 if d< (1600. if connected else 4400.) else mini(2,idx)
 		var choice=grids[idx]
 		if idx==0 and not meta.tiles[i][5]:
 			var reach=(cam.position-bounds[i]).abs()-Vector3(384,(meta.tiles[i][3]-meta.tiles[i][2])*.5,384)
@@ -433,7 +486,8 @@ func update_lod(force=false):
 			if reach.max(Vector3.ZERO).length()<radius:choice=close_grid
 		if connected:
 			var reach2=(cam.position-bounds[i]).abs()-Vector3(384,(meta.tiles[i][3]-meta.tiles[i][2])*.5+70,384)
-			if refresh_page(i,reach2.max(Vector3.ZERO).length()<405.):choice=fine_grid
+			var fine=refresh_page(i,reach2.max(Vector3.ZERO).length()<453.)
+			if fine or patches.has(i):patch_page(i,fine)
 		if tiles[i].mesh!=choice:tiles[i].mesh=choice
 	for branch in streams:branch.focus(cam.global_position)
 	if cover:cover.follow(cam.global_position)
@@ -590,12 +644,13 @@ func atlas():
 	# A dedicated offscreen target avoids Windows clamping captures to the monitor.
 	var target=SubViewport.new()
 	target.size=Vector2i(4624,2912)
-	target.msaa_3d=Viewport.MSAA_2X
+	target.msaa_3d=Viewport.MSAA_2X # quality: ok Fixed offline map export, never shown in game.
 	target.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 	add_child(target)
 	var map_cam=cam.duplicate()
 	target.add_child(map_cam)
 	map_cam.current=true
+	for i in patches.keys():patch_page(i,false)
 	for tile in tiles:tile.mesh=grids[0]
 	map_cam.projection=Camera3D.PROJECTION_ORTHOGONAL
 	map_cam.keep_aspect=Camera3D.KEEP_WIDTH

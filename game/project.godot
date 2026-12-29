@@ -44,6 +44,8 @@ anti_aliasing/quality/msaa_3d=2
 environment/defaults/default_clear_color=Color(0.76, 0.81, 0.68, 1)
 
 [autoload]
+Quality="*res://quality/quality.gd"
+QualityMenu="*res://quality/menu.gd"
 
 BootArtPreparation="*res://scripts/rendering/startup_image_owner.gd"
 

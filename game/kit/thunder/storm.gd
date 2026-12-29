@@ -255,7 +255,7 @@ func _lighting(t:float,state:Dictionary):
 		if not is_instance_valid(row[0]):continue
 		var mix_t=smoothstep(120.+fposmod(13.12*i,55.),125.+fposmod(13.12*i,55.),t)*(1.-smoothstep(340.,450.,t))
 		row[0].light_energy=lerpf(row[0].light_energy,row[1]*.5,mix_t)
-		row[0].visible=row[0].light_energy>.01
+		row[0].visible=row[0].light_energy>.01 and rig.lamp_allowed(row[0])
 		if row[0].visible and row[0] is OmniLight3D and pools.size()<8 and state["湿"]>.001:
 			var light=row[0].global_position
 			if light.distance_squared_to(rig.camera.global_position)<2601. and rig.camera.is_position_in_frustum(light):
@@ -279,7 +279,7 @@ func _lighting(t:float,state:Dictionary):
 		var value=lerpf(baseline,forecast.brightness(row[2],row[3],row[4]),amt)*row[1]
 		if row[0] is Light3D:
 			row[0].light_energy=value
-			row[0].visible=value>.01
+			row[0].visible=value>.01 and rig.lamp_allowed(row[0])
 		elif row[0] is ShaderMaterial:row[0].set_shader_parameter("glow",value)
 		else:row[0].emission_energy_multiplier=value
 	for mat in _surfaces:

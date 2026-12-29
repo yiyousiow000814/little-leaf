@@ -25,6 +25,7 @@ var tide_seconds=0.
 var last_arm_hour=-1.
 var woven:ShaderMaterial
 var regional:bool
+var land_materials:Array[ShaderMaterial]=[]
 var turf_meshes:Array[MeshInstance3D]=[]
 var sill_lamps:Array[MeshInstance3D]=[]
 
@@ -74,7 +75,7 @@ func dim_lamps():
 				power=dark*.76
 		if regional and mats.has(row.mat):mats[row.mat].set_shader_parameter("ember",ember)
 		row.light.light_energy=power*4.1
-		row.light.visible=power>.01
+		row.light.visible=power>.01 and row.get("near",true)
 		if mats.has(row.mat):mats[row.mat].set_shader_parameter("glow",2.5*power)
 
 var month=4
@@ -100,6 +101,7 @@ func falling(trees):
 	var patch=MultiMeshInstance3D.new()
 	patch.multimesh=batch
 	patch.extra_cull_margin=7.
+	_scene_quality.scatter(patch)
 	patch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(patch)
 
@@ -123,6 +125,9 @@ func clock_faces(owner,part,v,n,c,faces):
 
 func reflections():
 	if not mats.has("Tide"):return
+	if float(_scene_quality.number("water","size"))<=0.:
+		mats.Tide.set_shader_parameter("count",0)
+		return
 	var positions=PackedVector3Array()
 	if district=="fogport" and not beacons.is_empty():
 		var hues=PackedVector3Array()
@@ -217,6 +222,7 @@ func surface(key):
 	if key=="UpperSlope":
 		var hill=ShaderMaterial.new()
 		hill.shader=preload("res://town/ground.gdshader")
+		_register_ground(hill)
 		hill.set_shader_parameter("upper_slope",true)
 		hill.set_shader_parameter("dem",elevation)
 		hill.set_shader_parameter("grain",grain)
@@ -320,7 +326,7 @@ func land():
 	var h=int(info.size[1])
 	var lots=Image.create_from_data(w*2,h*2,false,Image.FORMAT_RGB8,block(fp))
 	lots.generate_mipmaps()
-	terrain=ImageTexture.create_from_image(lots)
+	terrain=ImageTexture.create_from_image(_scene_quality.fit_texture(lots))
 	var samples=block(fp)
 	if district == "sheaves":
 		bay_crossing = preload("res://town/sheaves_crossing.gd").new()
@@ -329,6 +335,7 @@ func land():
 	var height=Image.create_from_data(w+1,h+1,false,Image.FORMAT_RF,samples)
 	var mat=ShaderMaterial.new()
 	mat.shader=preload("res://town/ground.gdshader")
+	_register_ground(mat)
 	mat.set_shader_parameter("lots",terrain)
 	if daylight_style:mat.set_shader_parameter("graded",true)
 	mat.set_shader_parameter("sand",district=="oasis")
@@ -388,7 +395,7 @@ func unpack_stream(key,meta):
 				owner=homes[str(0 if id==-1 else id)]
 				v=owner.transform.affine_inverse()*v
 			if part in ["GrassSeed","RiceSeed"]:
-				meadow.sow(self,v,c,surface("GrassSeed"))
+				meadow.sow(self,v,c,surface("GrassSeed"),part=="RiceSeed")
 				continue
 			if part=="MinuteHand" or part=="HourHand":
 				clock_faces(owner,part,v,n,c,meta.clocks)
@@ -498,10 +505,40 @@ func grove(trees):
 			var patch=MultiMeshInstance3D.new()
 			patch.multimesh=batch
 			if spring and k=="sakura" and not town_grove:patch.material_override=spring
-			patch.visibility_range_begin=164. if lod else 0.
-			patch.visibility_range_end=0. if lod else 164.
+			_scene_quality.distance(patch,"scenery",164. if lod else 0.,0. if lod else 164.)
 			patch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 			add_child(patch)
+
+func _register_ground(mat:ShaderMaterial):
+	land_materials.append(mat)
+	mat.set_shader_parameter("ground_layers",_scene_quality.number("scenery","ground"))
+
+func _town_settings(keys:Array):
+	if "scenery" in keys:
+		for mat in land_materials:
+			mat.set_shader_parameter("ground_layers",_scene_quality.number("scenery","ground"))
+	if "water" in keys and reflected_eye:reflect_quay()
+	if "lamps" in keys or "water" in keys:
+		last=Vector3.INF
+		nearby()
+		dim_lamps()
+
+# Emitting bulbs, shopfronts and their opening schedules are independent
+# of the nearest real light sources illuminating the scene.
+func trim_lights(active:Array):
+	var allowed=ceili(active.size()*_scene_quality.amount("lamps"))
+	if allowed>=active.size():return
+	var eye=cam.global_position
+	active.sort_custom(func(a,b):return a.global_position.distance_squared_to(eye)<b.global_position.distance_squared_to(eye))
+	for i in range(allowed,active.size()):active[i].visible=false
+
+func _pool_lights(group:Array, points:Array):
+	var allowed=ceili(mini(group.size(),points.size())*_scene_quality.amount("lamps"))
+	for i in group.size():
+		var source:Light3D=group[i]
+		source.set_meta("town_pool_active",i<allowed)
+		source.visible=i<allowed and source.light_energy>.01
+		if i<allowed:source.position=points[i]
 
 var rooms
 func nearby():
@@ -516,12 +553,15 @@ func nearby():
 	if district=="onsen" and mats.has("Water"):
 		var glow=PackedVector3Array()
 		for i in mini(8,closest.size()):glow.append(closest[i])
-		mats.Water.set_shader_parameter("count",glow.size())
+		mats.Water.set_shader_parameter("count",glow.size() if float(_scene_quality.number("water","size"))>0. else 0)
 		glow.resize(8)
 		mats.Water.set_shader_parameter("lamps",glow)
-	for i in pools.size():
-		pools[i].visible=i<closest.size()
-		if pools[i].visible:pools[i].position=closest[i]
+	_pool_lights(pools,closest)
+	if not weak_lamps.is_empty():
+		var ranked=weak_lamps.duplicate()
+		ranked.sort_custom(func(a,b):return a.home.distance_squared_to(last)<b.home.distance_squared_to(last))
+		var count=ceili(ranked.size()*_scene_quality.amount("lamps"))
+		for i in ranked.size():ranked[i].near=i<count
 
 	if not trail_lights.is_empty():
 		var points=trail_points.duplicate()
@@ -529,9 +569,7 @@ func nearby():
 			if lamp.global_position.distance_squared_to(last)<8100.:
 				points.append(lamp.to_global(lamp.get_aabb().get_center())-Vector3.UP*.044)
 		points.sort_custom(func(a,b):return a.distance_squared_to(last)<b.distance_squared_to(last))
-		for i in trail_lights.size():
-			trail_lights[i].position=points[i]
-			trail_lights[i].visible=last.distance_squared_to(points[i])<4900.
+		_pool_lights(trail_lights,points.filter(func(point):return last.distance_squared_to(point)<4900.))
 
 func forest_light():
 	var light=MeshInstance3D.new()
@@ -566,13 +604,14 @@ func _ready():
 	noise.frequency=.21
 	grain.noise=noise
 	grain.seamless=true
-	get_viewport().msaa_3d=Viewport.MSAA_4X
+	_scene_quality.screen(get_viewport())
+	_scene_quality.changed.connect(_town_settings)
 	add_child(cam)
 	cam.near=.23
 	cam.far=4600.
 	add_child(sky)
 	sky.setup(cam)
-	sky.sun.directional_shadow_max_distance=125.
+	_scene_quality.sun(sky.sun,125.)
 	sky.sun.light_angular_distance=0.
 	sky.sun.shadow_bias=.018
 	sky.sun.shadow_normal_bias=.28
@@ -580,7 +619,7 @@ func _ready():
 	sky.env.tonemap_exposure=.72
 	sky.env.ssao_radius=1.45
 	sky.env.ssao_intensity=2.64
-	sky.env.glow_enabled=false
+	_scene_quality.air(sky.env,district=="coast" or regional,true)
 	sky.process_priority=-1
 	if district in ["coast","cherry","snow","fogport","oldcity","maple"] and not OS.get_cmdline_user_args().has("--legacy-look"):
 		daylight_style=preload("res://look/style.gd").new()
@@ -607,6 +646,7 @@ func _ready():
 				beam.spot_angle=74.
 				beam.light_color=Color("ffda99")
 				add_child(beam)
+				beam.set_meta("town_pool_active",false)
 				sky.register_light(beam,1.68)
 				trail_lights.append(beam)
 		if key=="houses":
@@ -658,6 +698,7 @@ func _ready():
 				light.position=Vector3(item.x,item.h,item.y)
 				add_child(light)
 				var a=item.state=="weakA"
+				_scene_quality.lamp(light,false)
 				weak_lamps.append({"light":light,"mode":item.get("mode","fault"),"home":light.position,"mat":"LampWeakA" if a else "LampWeakB","period":12.6 if a else 17.1,"offset":0. if a else 6.7})
 			for item in metadata.lamps:lamps.append(Vector3(item[0],item[2],item[1]))
 			for i in 16:
@@ -665,6 +706,7 @@ func _ready():
 				lamp.light_color=Color("ffcc88")
 				lamp.omni_range=9.4
 				add_child(lamp)
+				lamp.set_meta("town_pool_active",false)
 				sky.register_light(lamp,4.1)
 				pools.append(lamp)
 		unpack_stream(key,metadata)
@@ -712,9 +754,10 @@ func reflect_quay():
 	if not reflected_eye or not cam:return
 	var vp=reflected_eye.get_viewport()
 	var span=get_viewport().get_visible_rect().size
-	vp.size=Vector2i(736,maxi(1,roundi(736*span.y/maxf(1.,span.x))))
+	var width=roundi(736.*float(_scene_quality.number("water","size")))
+	if width>0:vp.size=Vector2i(width,maxi(1,roundi(width*span.y/maxf(1.,span.x))))
 	var strength=(1.-smoothstep(95.,148.,cam.position.y))*smoothstep(14645.,14735.,cam.position.z)
-	var active=strength>0. and cam.projection==Camera3D.PROJECTION_PERSPECTIVE
+	var active=width>0 and strength>0. and cam.projection==Camera3D.PROJECTION_PERSPECTIVE
 	vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
 	mats.Tide.set_shader_parameter("bay",strength if active else 0.)
 	if not active:return
@@ -728,7 +771,7 @@ func make_reflection():
 	var vp=SubViewport.new()
 	vp.world_3d=get_viewport().world_3d
 	vp.transparent_bg=true
-	vp.positional_shadow_atlas_size=0
+	vp.positional_shadow_atlas_size=0 # quality: ok - offscreen boat reflection has no positional lights.
 	add_child(vp)
 	reflected_eye=Camera3D.new()
 	reflected_eye.cull_mask=16384
@@ -775,7 +818,6 @@ func _process(dt):
 		sky.env.fog_density=lerpf(mist,.000051,smoothstep(58.,150.,altitude))
 		sky.env.tonemap_exposure=lerpf(1.04,.66,sky.day)
 		sky.sun.light_energy*=.87
-		sky.env.glow_enabled=true
 		sky.env.glow_intensity=.31
 		if district=="sylvan":
 			var high=smoothstep(160.,680.,altitude)

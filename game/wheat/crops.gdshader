@@ -4,6 +4,7 @@ render_mode world_vertex_coords, cull_disabled, diffuse_lambert_wrap, specular_d
 
 // Section 0 is wheat, 1 is foliage, 2 is the horizon, 3 mid-distance wheat, 4 meadow grass.
 uniform int section = 0;
+uniform float fade_scale = 1.;
 uniform vec2 wind = vec2(0.85, 0.53);
 uniform float rain = 0.0;
 uniform float thunder_bend = 0.;
@@ -29,7 +30,7 @@ void vertex() {
 		VERTEX.xz+=dir*lean*clamp(flex/.19,0.,1.);
 		push*=1.-.88*thunder_bend;
 	}
-	float dist = length(CAMERA_POSITION_WORLD - VERTEX);
+	float dist = length(CAMERA_POSITION_WORLD - VERTEX) / fade_scale;
 	if (section == 2) {
 		VERTEX.y -= (1.0 - smoothstep(46.0, 59.0, dist)) * 1.27;
 	} else if (section == 3) {

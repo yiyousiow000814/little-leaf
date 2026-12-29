@@ -24,11 +24,12 @@ func make_tuft(blades:int,material:Material):
 		tool.add_vertex(tip)
 	return tool.commit()
 
-func sow(parent,v,c,material):
+func sow(parent,v,c,material,crop:=false):
 	# The dummy renderer cannot return MultiMesh instance buffers for LOD
 	# duplication. These patches are visual only, never physics or navigation.
 	if DisplayServer.get_name()=="headless" and RenderingServer.get_rendering_device()==null:
 		return
+	var quality=preload("res://quality/access.gd").current()
 	if not sprigs:
 		sprigs=make_tuft(18,material)
 		distant=make_tuft(4,material)
@@ -50,11 +51,13 @@ func sow(parent,v,c,material):
 			var b=Basis(Vector3.UP,p.x*2.6+p.z).scaled(Vector3(1.,v[j+2].y-p.y,1.))
 			patch.set_instance_transform(i,Transform3D(b,p))
 			patch.set_instance_color(i,c[j])
+		# Duplicate before thinning. Both levels must pick the same seeds.
+		var far_patch=patch.duplicate()
 		for lod in 2:
 			var field=MultiMeshInstance3D.new()
-			field.multimesh=patch.duplicate() if lod else patch
+			field.multimesh=far_patch if lod else patch
 			field.multimesh.mesh=distant if lod else sprigs
-			field.visibility_range_begin=60. if lod else 0.
-			field.visibility_range_end=187. if lod else 60.
+			quality.distance(field,"scenery" if crop else "plants",60. if lod else 0.,187. if lod else 60.)
+			if not crop:quality.scatter(field)
 			field.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			parent.add_child(field)

@@ -1,4 +1,4 @@
-extends Node3D
+extends "res://terrain/stream_quality.gd"
 ## Outer railway and road tunnel shells. Coordinates are absolute metres.
 const BASE := "res://terrain/tunnels/"
 const ACTIVATE := 680.0
@@ -16,18 +16,20 @@ func _ready() -> void:
 	stone.shader = preload("res://terrain/tunnels/lining.gdshader")
 
 
-func focus(eye: Vector3) -> void:
+func _stream(eye: Vector3) -> void:
 	if source == null:
 		return
+	var keep_sq := pow(KEEP * horizon_scale, 2)
+	var activate_sq := pow(ACTIVATE * horizon_scale, 2)
 	for i in blocks.size():
 		var b: Array = blocks[i]
 		var foot := eye.clamp(Vector3(b[3], b[4], b[5]), Vector3(b[6], b[7], b[8]))
 		var range_sq := eye.distance_squared_to(foot)
 		if active.has(i):
-			if range_sq > KEEP * KEEP:
+			if range_sq > keep_sq:
 				active[i].queue_free()
 				active.erase(i)
-		elif range_sq < ACTIVATE * ACTIVATE:
+		elif range_sq < activate_sq:
 			active[i] = _instance(b)
 
 

@@ -6,8 +6,11 @@ const DIR="res://terrain/meadows/"
 const PLOT=preload("res://terrain/meadows/plots.gdshader")
 const LEAF=preload("res://terrain/meadows/foliage.gdshader")
 const SIZE=96
-const VIEW=310.
-const RETAIN=395.
+@onready var quality=get_node("/root/Quality")
+var last_eye:=Vector3.INF
+var page_view:float
+var page_keep:float
+var crop_fade:Vector2
 var pages={}
 var active={}
 var banks={}
@@ -43,6 +46,31 @@ func _ready():
 	for i in 4:
 		assets.append(model(i))
 	sprigs=crops()
+	quality.changed.connect(_quality_changed)
+	_quality_changed(["scenery"])
+
+func _quality_changed(keys:Array):
+	if not "scenery" in keys:return
+	# Plots also carry orchard trees, fences and utilities. Keep every row,
+	# moving only the join from field tint to fully modelled stalks.
+	page_view=quality.reach("scenery",310.)
+	page_keep=quality.reach("scenery",395.)
+	crop_fade=Vector2(quality.reach("scenery",31.),quality.reach("scenery",48.))
+	for patch in active.values():
+		for node in patch.get_children():
+			if node is MultiMeshInstance3D and node.multimesh==sprigs:
+				_crop_range(node)
+	if last_eye.is_finite():focus(last_eye)
+
+func _crop_range(ears:MultiMeshInstance3D):
+	# Visibility is measured from the centre of a 96 m parcel. Simply halving
+	# the cutoff can hide every stalk when standing in the parcel corner.
+	var scale:float=quality.reach("scenery",1.)
+	var cutoff:=111.
+	if scale<1.:
+		cutoff=maxf(cutoff,(SIZE*sqrt(.5)+crop_fade.y)/scale)
+	quality.distance(ears,"scenery",0.,cutoff)
+	ears.material_override.set_shader_parameter("crop_fade",crop_fade)
 
 func face(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,paint:Color):
 	st.set_color(paint)
@@ -270,7 +298,7 @@ func load_page(coord:Vector2i,region:Array):
 			ears.material_override=fields(tex,pos,true,fine)
 			ears.position=Vector3(pos.x,0,pos.y)
 			ears.custom_aabb=AABB(Vector3(0.,region[5],0.),Vector3(96.,region[6],96.))
-			ears.visibility_range_end=111.
+			_crop_range(ears)
 			ears.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			patch.add_child(ears)
 	if not data[1].is_empty():
@@ -301,19 +329,21 @@ func load_page(coord:Vector2i,region:Array):
 	active[coord]=patch
 
 func focus(eye:Vector3):
+	last_eye=eye
 	var here=Vector2(eye.x,eye.z)
 	var nearest=Vector2i((here/SIZE).floor())
 	for point in active.keys():
-		if (Vector2(point)*SIZE+Vector2.ONE*48.).distance_to(here)>RETAIN:
+		if (Vector2(point)*SIZE+Vector2.ONE*48.).distance_to(here)>page_keep:
 			active[point].queue_free()
 			active.erase(point)
 	var batch=[]
-	for ix in range(-4,5):
-		for iz in range(-4,5):
+	var radius:=ceili(page_view/SIZE)
+	for ix in range(-radius,radius+1):
+		for iz in range(-radius,radius+1):
 			var point=nearest+Vector2i(ix,iz)
 			if active.has(point) or not pages.has(point):continue
 			var d=(Vector2(point)*SIZE+Vector2.ONE*48.).distance_to(here)
-			if d<VIEW:batch.append([d,point])
+			if d<page_view:batch.append([d,point])
 	batch.sort_custom(func(a,b):return a[0]<b[0])
 	for item in batch:
 		load_page(item[1],pages[item[1]])

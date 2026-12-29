@@ -1,8 +1,7 @@
-extends Node3D
+extends "res://terrain/stream_quality.gd"
 ## Wheat village doors use the same world-space pivots as the connected shells.
 const Leaves = preload("res://wheat/entry_leaves.gd")
 const VILLAGES = ["wheat", "dongcha", "dukou", "huwei", "luoyu", "nanmai", "qiaotou"]
-const REACH := 160.
 var regions := {}
 var active := {}
 var eye := Vector3.ZERO
@@ -21,12 +20,12 @@ func _ready():
 		regions[slug] = [area,info.entries,low,high]
 	set_process(false)
 
-func focus(world_eye: Vector3):
+func _stream(world_eye: Vector3):
 	eye = world_eye
 	var xz := Vector2(eye.x,eye.z)
 	for slug in regions:
 		var region = regions[slug]
-		var radius := REACH + (45. if active.has(slug) else 0.)
+		var radius := scenery_scale * (HOUSE_DETAIL + (HOUSE_GRACE if active.has(slug) else 0.))
 		if eye.y < region[2]-radius or eye.y > region[3]+radius or not region[0].grow(radius).has_point(xz):
 			if active.has(slug):
 				active[slug][0].queue_free()
@@ -48,7 +47,7 @@ func focus(world_eye: Vector3):
 		# At skyline distances only the low-detail solid hull is present.
 		for portal in leaves.rows:
 			for blade in portal[1]:
-				blade.visibility_range_end = REACH
+				quality.distance(blade,"scenery",0.,HOUSE_DETAIL)
 		if slug == "qiaotou":
 			_tea_sill(root,region[1]["2012"][0])
 		active[slug] = [root,leaves]
@@ -76,7 +75,7 @@ func _tea_sill(parent: Node3D, door: Array):
 	sill.mesh = stone
 	sill.rotation.y = -door[3]
 	sill.position = Vector3(door[0],door[1],door[2])+sill.basis*Vector3(0,.102,-.22)
-	sill.visibility_range_end = REACH
+	quality.distance(sill,"scenery",0.,HOUSE_DETAIL)
 	parent.add_child(sill)
 	var body := StaticBody3D.new()
 	body.collision_layer = 8

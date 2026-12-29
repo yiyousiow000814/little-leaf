@@ -14,6 +14,7 @@ uniform sampler2D lift : filter_linear,repeat_disable;
 uniform sampler2D local_tint : filter_linear,repeat_disable;
 uniform sampler2D tunnel_cut : filter_linear,repeat_disable;
 uniform sampler2D inland : filter_linear,repeat_disable;
+uniform vec4 stepped_pool = vec4(0.);
 uniform sampler2D dryland : filter_linear,repeat_disable;
 uniform sampler2D earth_tint : filter_linear,repeat_disable;
 uniform sampler2D ocean_tint : filter_linear,repeat_disable;
@@ -233,6 +234,9 @@ void fragment(){
    float channel=max(bank_distance(uv),min((biome.a-.5)*6.,(shade.b-.31)*12.)-6.*(1.-narrow));
    if(connected){
      if(texture(inland,uv).r<.43)discard;
+     // The forest's seven horizontal basins supersede the interpolated
+     // survey water only while their complete mesh is on screen.
+     if(all(lessThan(abs(st-stepped_pool.xy),stepped_pool.zw)))discard;
    }else if(channel<-.27 || shade.b<.16)discard;
   }
   float depth=max(0.,p.y-h);

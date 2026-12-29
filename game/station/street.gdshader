@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+uniform int ground_layers=2;
 uniform int kind=0;
 varying vec3 wp;
 varying vec3 wn;
@@ -29,8 +30,8 @@ void fragment(){
  vec3 color=dye;
  vec3 normal=normalize(wn);
  vec2 plane=abs(normal.y)>.67?wp.xz:(abs(normal.x)>.65?wp.zy:wp.xy);
- float grain=noise2(plane*45.);
- float dab=wash(plane*1.33);
+ float grain=ground_layers>1?noise2(plane*45.):.5;
+ float dab=ground_layers>0?wash(plane*1.33):noise2(plane*1.33);
  float shade=1.;
  ROUGHNESS=.86;
  SPECULAR=.21;

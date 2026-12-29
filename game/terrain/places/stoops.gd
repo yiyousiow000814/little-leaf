@@ -21,7 +21,7 @@ func _init():
 func focus(parent: Node3D, districts: Dictionary, eye: Vector3):
 	for slug in by_place:
 		var region: Rect2 = districts[slug][0]
-		if region.grow(-1300.).has_point(Vector2(eye.x,eye.z)):
+		if region.grow(parent.scenery_scale * 580.).has_point(Vector2(eye.x,eye.z)):
 			if not active.has(slug):
 				active[slug] = mount(parent,slug)
 		elif active.has(slug):
@@ -59,7 +59,7 @@ func mount(parent: Node3D, slug: String):
 				mesh.size = Vector3(row[6],rise+.075,heel-lip)
 			node.mesh = mesh
 			node.material_override = stone
-			node.visibility_range_end = 104.
+			parent.get_node("/root/Quality").distance(node,"scenery",0.,104.)
 			node.transform = Transform3D(rot,pivot + rot*Vector3(0,(height-bed)*.5,-row[4]-row[5]*((i+.5)*run-(.044 if i==0 else 0.))))
 			if i == -1:
 				node.transform = Transform3D(rot, pivot + rot*Vector3(0,row[8]-row[7]-(rise+.075)*.5,-(heel+lip)*.5))

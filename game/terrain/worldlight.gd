@@ -85,7 +85,7 @@ func install(world, places):
 		# Keep filtered cascade edges, not the angular penumbra pass.
 		source.light_angular_distance = 0.
 		source.shadow_blur = 1.35
-		source.directional_shadow_max_distance = 152.
+		get_node("/root/Quality").sun(source, 152.)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--hour="):hour = fposmod(arg.get_slice("=",1).to_float(),24.)
 		if arg.begins_with("--rate="):rate = arg.get_slice("=",1).to_float()

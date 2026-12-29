@@ -17,6 +17,7 @@ var rail: CylinderMesh
 var pipes: Dictionary = {}
 
 func _palette():
+	var quality=preload("res://quality/access.gd").current()
 	var file = FileAccess.open(DIR+"palette.bin", FileAccess.READ)
 	var rows = file.get_32()
 	var count = file.get_32()
@@ -40,7 +41,7 @@ func _palette():
 		assert(error == OK)
 		image.convert(Image.FORMAT_RGBA8)
 		image.generate_mipmaps()
-		layers.append(image)
+		layers.append(quality.fit_texture(image))
 	for slot in used:
 		var cursor = int(slot)*48+16
 		var layer = int(entries.decode_float(cursor))

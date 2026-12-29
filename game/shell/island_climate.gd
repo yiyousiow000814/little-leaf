@@ -1,4 +1,5 @@
 extends RefCounted
+var _scene_quality=preload("res://quality/access.gd").current()
 
 var sun
 var lights=[]
@@ -27,8 +28,10 @@ func setup(scene):
 			bulb.distance_fade_length=14.
 			lights.append(bulb)
 			scene.add_child(bulb)
+			scene.street_lamps.append(bulb)
 		if entry[0]=="grate":
 			grates.append(Vector2(entry[1]-5680.,entry[2]-15780.))
+	scene.lamp_eye=Vector3.INF
 	print("Storm drains ",grates.size()," lamps ",lights.size())
 	for node in scene.get_children():
 		if node is DirectionalLight3D:sun=node
@@ -41,9 +44,10 @@ func setup(scene):
 	sky.shader=preload("res://shell/coastal_sky.gdshader")
 	sky.set_shader_parameter("grain",scene.fields[5])
 	scene.cam.environment.sky.sky_material=sky
+	_scene_quality.changed.connect(_cloud_detail)
+	_cloud_detail([])
 	scene.cam.environment.sky.process_mode=Sky.PROCESS_MODE_REALTIME
-	scene.cam.environment.ssr_enabled=RenderingServer.get_current_rendering_method()=="forward_plus"
-	scene.cam.environment.ssr_max_steps=48
+	_scene_quality.air(scene.cam.environment,true,true,true)
 	var m=MultiMesh.new()
 	m.transform_format=MultiMesh.TRANSFORM_3D
 	m.use_custom_data=true
@@ -59,7 +63,11 @@ func setup(scene):
 	drops.custom_aabb=AABB(Vector3(5400.,-10.,15700.),Vector3(800.,90.,650.))
 	spray.shader=preload("res://shell/shower.gdshader")
 	drops.material_override=spray
+	_scene_quality.scatter(drops,"weather")
 	scene.add_child(drops)
+
+func _cloud_detail(_keys:Array):
+	sky.set_shader_parameter("cloud_layers",_scene_quality.number("weather","clouds"))
 
 func advance(dt,amount):
 	elapsed+=dt

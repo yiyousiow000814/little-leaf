@@ -1,4 +1,5 @@
 extends Node3D
+var _scene_quality=preload("res://quality/access.gd").current()
 # Original map metres (east, south, elevation), shifted to Café 12.
 const OX = 8952.1
 const OZ = 7078.9
@@ -62,10 +63,14 @@ func place(key,parent):
 	parent.add_child(node)
 	return node
 
+func _street_detail(_keys:Array):
+	for part in ["pave","asphalt","lawn"]:
+		materials[part].set_shader_parameter("ground_layers",_scene_quality.number("scenery","ground"))
+
 func _ready():
 	survey = OS.get_cmdline_user_args().has("--survey")
 	probe = OS.get_cmdline_user_args().has("--probe")
-	get_viewport().msaa_3d = Viewport.MSAA_4X
+	_scene_quality.screen(get_viewport())
 	add_child(camera)
 	camera.keep_aspect = Camera3D.KEEP_WIDTH
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -85,12 +90,11 @@ func _ready():
 	env.ambient_light_color = Color("d7e4ff")
 	var enhanced = RenderingServer.get_current_rendering_method() == "forward_plus"
 	env.ambient_light_energy = .697 if enhanced else .60
-	env.ssao_enabled = enhanced
+	_scene_quality.air(env, enhanced, enhanced)
 	env.ssao_radius = 1.62
 	env.ssao_power = 1.55
 	env.ssao_intensity = 2.77
 	if enhanced:
-		env.glow_enabled = true
 		env.glow_intensity = .52
 		env.glow_bloom = .074
 		env.adjustment_enabled = true
@@ -109,7 +113,7 @@ func _ready():
 	sun.shadow_enabled = true
 	sun.shadow_opacity = .87
 	sun.light_angular_distance = 1.85 if enhanced else 0.
-	sun.directional_shadow_max_distance = 240.
+	_scene_quality.sun(sun, 240.)
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.shadow_bias = .029
 	sun.shadow_normal_bias = .81
@@ -126,6 +130,8 @@ func _ready():
 		mat.shader=shader
 		mat.set_shader_parameter("kind",materials.size())
 		materials[part]=mat
+	_scene_quality.changed.connect(_street_detail)
+	_street_detail([])
 	var glaze=ShaderMaterial.new()
 	glaze.shader=Shader.new()
 	glaze.shader.code=FileAccess.get_file_as_string("res://station/glass.gdshader")
@@ -166,6 +172,7 @@ func _ready():
 	rng.seed = 740
 	var types = ["bus1","car3","car52","car20","car5","car11","car18","car31","car1","car8","bus3"]
 	for dir in [1,-1]:
+		var rank := 0
 		for j in 22:
 			var key = types[(j+(0 if dir==1 else 4))%types.size()]
 			var body = Node3D.new()
@@ -179,7 +186,13 @@ func _ready():
 				wh.position = Vector3(at[0],at[1],at[2])
 				wheels.append(wh)
 			var sc = 1.5 if key.begins_with("bus") else 1.78
-			fleet.append([body,wheels,dir,8806.+j*47.+rng.randf_range(-8.,8.)+dir*8.,sc])
+			# Keep buses and both directions on their exact schedules. A
+			# coprime stride interleaves the decorative cars on each lane.
+			var priority := -1
+			if not key.begins_with("bus"):
+				priority = (rank*7 + (0 if dir>0 else 3))%18
+				rank += 1
+			fleet.append([body,wheels,dir,8806.+j*47.+rng.randf_range(-8.,8.)+dir*8.,sc,priority])
 	var args=OS.get_cmdline_user_args()
 	if args.has("--fronts"):
 		fronts.call_deferred()
@@ -203,6 +216,7 @@ func lane(x):
 	return Vector3(x-OX,lerp(a[2],b[2],t)-OH,lerp(a[1],b[1],t)-OZ)
 
 func traffic(t):
+	var limit := ceili(18*_scene_quality.amount("crowd"))
 	for car in fleet:
 		var dir = car[2]
 		var speed = 7.35 if dir>0 else 6.65
@@ -210,7 +224,7 @@ func traffic(t):
 		# No route wrap in the continuous aerial take or in the station close-up.
 		var start = 8211.+fposmod(car[3]-8211.,1074.)
 		var end = start+dir*speed*(64. if survey else 5.)
-		car[0].visible = not survey and (t>=5. or (end>8211. and end<9285.))
+		car[0].visible = car[5] < limit and not survey and (t>=5. or (end>8211. and end<9285.))
 		if not car[0].visible:continue
 		var f = (lane(x+2.45)-lane(x-2.45)).normalized()*dir
 		var pos = lane(x)+f.cross(Vector3.UP).normalized()*-3.94

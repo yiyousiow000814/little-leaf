@@ -1,4 +1,4 @@
-extends Node3D
+extends "res://terrain/stream_quality.gd"
 ## Open country. The owning world provides the camera, terrain and daylight.
 ## All positions are absolute Godot metres. Read only the pages around the eye.
 const ROOT := "res://terrain/crossings/"
@@ -198,20 +198,33 @@ func read_page(name: String, far: bool) -> Node3D:
 	return page
 
 
-func focus(eye: Vector3):
+func _quality_changed(keys: Array):
+	last_eye=Vector3.INF
+	super(keys)
+
+func _stream(eye: Vector3):
 	if eye.distance_squared_to(last_eye)<24.:return
 	last_eye=eye
 	var active:={}
 	var col:=floori(eye.x/256.)
 	var row:=floori(eye.z/256.)
-	for y in range(row-4,row+5):
-		for x in range(col-4,col+5):
+	# Custom high detail + short horizon must keep the base under active details.
+	var near_load := 485. * scenery_scale
+	var near_keep := near_load + 42. * scenery_scale
+	var far_load := maxf(970. * horizon_scale, near_load)
+	var far_keep := maxf((970. + 42.) * horizon_scale, near_keep)
+	var radius := ceili(far_keep / 256.)
+	for y in range(row-radius,row+radius+1):
+		for x in range(col-radius,col+radius+1):
 			var key:="%d_%d"%[x,y]
 			if not index.pages.has(key):continue
 			var distance:=Vector2(x*256.+128.-eye.x,y*256.+128.-eye.z).length()
 			for far in [true,false]:
 				var tag:=key+("f" if far else "n")
-				if distance>(970. if far else 485.)+(42. if loaded.has(tag) else 0.):continue
+				var extent := near_keep if loaded.has(tag) else near_load
+				if far:
+					extent = far_keep if loaded.has(tag) else far_load
+				if distance > extent:continue
 				active[tag]=true
 				if not loaded.has(tag):loaded[tag]=read_page(key,far)
 	for tag in loaded.keys():

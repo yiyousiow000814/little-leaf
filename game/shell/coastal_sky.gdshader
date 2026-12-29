@@ -1,4 +1,5 @@
 shader_type sky;
+uniform int cloud_layers=2;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform vec3 solar;
 uniform float daylight;
@@ -23,7 +24,9 @@ void sky(){
  sky+=vec3(6.,4.2,2.1)*(1.-smoothstep(.032,.036,sun));
  sky+=vec3(.72,.86,1.)*(1.-smoothstep(.023,.025,moon)+.21*exp(-10.*moon));
  q=q*vec2(.09,.17)+vec2(seconds*.0017,0.);
- float a=textureLod(grain,q*.145,1.).x*.62+textureLod(grain,q*.4,1.).x*.24+textureLod(grain,q,1.).x*.14;
+ float a=textureLod(grain,q*.145,1.).x*.62;
+ a+=cloud_layers>0?textureLod(grain,q*.4,1.).x*.24:.12;
+ a+=cloud_layers>1?textureLod(grain,q,1.).x*.14:.07;
  float veil=smoothstep(.54-rain*.24,.689-rain*.19,a)*smoothstep(.01,.225,h);
  vec3 cloud=mix(vec3(.047,.085,.15),vec3(1.,.99,.95),daylight);
  cloud=mix(cloud,vec3(1.,.57,.34),warmth*.82);

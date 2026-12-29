@@ -41,6 +41,7 @@ static func tuft(kind,mat):
 
 # Folded leaf pairs spiral around the branch tip. Render as one instanced mesh per cell.
 static func sprays(parent,mat):
+	var _scene_quality=preload("res://quality/access.gd").current()
 	var data=FileAccess.get_file_as_bytes("res://shell/festoons.bin").to_float32_array()
 	var buf=SurfaceTool.new()
 	buf.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -93,12 +94,12 @@ static func sprays(parent,mat):
 			inst.set_instance_transform(i,Transform3D(Basis(Vector3.UP,data[j+4]).scaled(Vector3.ONE*data[j+3]),Vector3(data[j],data[j+1],data[j+2])))
 		var patch=MultiMeshInstance3D.new()
 		patch.multimesh=inst
-		patch.visibility_range_end=52.
-		patch.visibility_range_end_margin=4.
+		_scene_quality.distance(patch,"plants",0.,52.,4.)
 		patch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 		parent.add_child(patch)
 
 static func plant(parent,mat):
+	var _scene_quality=preload("res://quality/access.gd").current()
 	var data=FileAccess.get_file_as_bytes("res://shell/meadow.bin").to_float32_array()
 	var batches={}
 	var models=[tuft(0,mat),tuft(1,mat),tuft(2,mat),tuft(3,mat),tuft(4,mat)]
@@ -115,7 +116,7 @@ static func plant(parent,mat):
 		for i in inst.instance_count:inst.set_instance_transform(i,batches[key][i])
 		var patch=MultiMeshInstance3D.new()
 		patch.multimesh=inst
-		patch.visibility_range_end=106.
-		patch.visibility_range_end_margin=6.
+		_scene_quality.distance(patch,"plants",0.,106.,6.)
+		_scene_quality.scatter(patch)
 		patch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 		parent.add_child(patch)

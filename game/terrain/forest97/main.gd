@@ -35,6 +35,12 @@ var understory := {}
 var soil: ShaderMaterial
 var grass: ArrayMesh
 var last := Vector3.INF
+@onready var quality=get_node("/root/Quality")
+var crown_near: float
+var crown_mid: float
+var horizon: float
+var grass_start: float
+var grass_keep: float
 var grove := Grove.new()
 var crops := Crops.new()
 
@@ -55,6 +61,26 @@ func _ready() -> void:
 	data = FileAccess.open(DIR + "canopy.bin", FileAccess.READ)
 	if not data:
 		push_error("Cannot open forest pages")
+	quality.changed.connect(_quality_changed)
+	_quality_changed(["plants"])
+
+
+func _quality_changed(keys: Array) -> void:
+	if not ("plants" in keys or "scenery" in keys or "horizon" in keys):return
+	crown_near=quality.reach("scenery",176.)
+	crown_mid=quality.reach("scenery",442.)
+	horizon=quality.reach("horizon",1360.)
+	# The nearest root can be half a page diagonal closer than the centre.
+	# Scale the fade and the retention margin, not the size of a map page.
+	var pad:=ceilf(span*sqrt(.5))+1.
+	var fade:=Vector2(quality.reach("plants",53.),quality.reach("plants",73.))
+	grass_start=pad+fade.y
+	grass_keep=pad+quality.reach("plants",104.)
+	if soil:soil.set_shader_parameter("grass_fade",fade)
+	if last.is_finite():
+		var eye:=last
+		last=Vector3.INF
+		focus(eye)
 
 
 func _exit_tree() -> void:
@@ -242,6 +268,7 @@ func _sprout(key: int,nodes: Array) -> void:
 	sprout.extra_cull_margin = 4.
 	understory[key] = sprout
 	add_child(sprout)
+	quality.scatter(sprout)
 
 
 func focus(eye: Vector3) -> void:
@@ -251,18 +278,19 @@ func focus(eye: Vector3) -> void:
 	var here := Vector2(eye.x,eye.z)
 	var around := Vector2i((here/span).floor())
 	var next := {}
-	for j in range(maxi(0,around.y-10),around.y+11):
-		for i in range(maxi(0,around.x-10),around.x+11):
+	var radius:=ceili(horizon/span)
+	for j in range(maxi(0,around.y-radius),around.y+radius+1):
+		for i in range(maxi(0,around.x-radius),around.x+radius+1):
 			var key := j*stride+i
 			if not pages.has(key):
 				continue
 			var distance := here.distance_to(Vector2(i+.5,j+.5)*span)
-			if distance>1360.:
+			if distance>horizon:
 				continue
-			var level := 0 if distance<176. else 1 if distance<442. else 2
+			var level := 0 if distance<crown_near else 1 if distance<crown_mid else 2
 			var nodes: Array = active[key] if active.has(key) else _load_page(key)
 			next[key] = nodes
-			if level==0: _sprout(key,nodes)
+			if distance<grass_start: _sprout(key,nodes)
 			for k in nodes.size():
 				var node: MultiMeshInstance3D = nodes[k]
 				var model := _mesh(int(pages[key][4][k][0]),level,key%3)
@@ -274,7 +302,7 @@ func focus(eye: Vector3) -> void:
 			for node in active[key]:
 				node.queue_free()
 	for key in understory.keys():
-		if not next.has(key) or here.distance_to(Vector2(int(key)%stride+.5,int(int(key)/stride)+.5)*span)>207.:
+		if not next.has(key) or here.distance_to(Vector2(int(key)%stride+.5,int(int(key)/stride)+.5)*span)>grass_keep:
 			understory[key].queue_free()
 			understory.erase(key)
 	active = next

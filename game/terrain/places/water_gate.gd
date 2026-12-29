@@ -3,6 +3,7 @@ extends "res://terrain/places/garden_gallery.gd"
 ## crossing reaches the east gatehouse but leaves a slot of moat between
 ## its western edge and the opposite store door. Keep the river bed open.
 func mount(parent:Node3D):
+	detail_metres = 205.
 	for tint in ["8b919d","babac0","bebec4","c0c0c6","724035","522f2d","504953"]:
 		var paint:=StandardMaterial3D.new()
 		paint.albedo_color=Color(tint)
@@ -75,6 +76,3 @@ func mount(parent:Node3D):
 		# A load-bearing timber cap ties the stone to the inset timber
 		# gatehouse instead of leaving a slit of sky at the upper storey.
 		part(s*5.8,5.265,-4.,4.59,.218,8.14,6,false)
-	for piece in deck.get_children():
-		if piece is MeshInstance3D:
-			piece.visibility_range_end=205.

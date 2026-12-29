@@ -8,6 +8,7 @@ uniform bool ground=false;
 uniform bool cobble=false;
 uniform float back_edge;
 uniform bool walk_surface=false;
+uniform int ground_layers=2;
 uniform int yard_id=-1;
 uniform vec4 driveway;
 uniform bool raised=false;
@@ -81,9 +82,9 @@ void fragment(){
   vec3 summer=mix(vec3(.265,.519,.313),vec3(.743,.778,.371),.67*coverage+.33*stone);
   c=mix(c,summer,(1.-sand)*.5);
   float wear=1.-smoothstep(.0,.08,tile.r);
-  c*=1.+wear*(.066*(n(u*12.)-.5)+.082*(n(u*31.)-.5)+.071*(n(u*57.)-.5));
+  if(ground_layers>1)c*=1.+wear*(.066*(n(u*12.)-.5)+.082*(n(u*31.)-.5)+.071*(n(u*57.)-.5));
   if(pos.y>.5 && tile.b>.02){
-   float chips=n(u*71.);
+   float chips=ground_layers>0?n(u*71.):.5;
    float halo=smoothstep(.06,.54,tile.b+.25*(stone-.5)+.31*(broad-.5));
    vec3 marl=mix(vec3(.699,.561,.381),vec3(.932,.835,.641),.5*broad+.5*stone);
    c=mix(c,marl+.125*(chips-.5)+.18*smoothstep(.715,.96,chips),halo);
@@ -111,7 +112,7 @@ void fragment(){
    float throat=(textureLod(streets,(u-vec2(5680.,15780.))/vec2(340.,224.),0.).g*255.-128.)/(-144.);
    c=mix(slab_color(u,stone),joint,smoothstep(-.08,.045,throat));
   }
-  float sand_grain=n(u*42.1)*.66+.34*n(u*19.1);
+  float sand_grain=ground_layers>0?n(u*42.1)*.66+.34*n(u*19.1):.48;
   float bands=sin(u.x*3.98+u.y*2.77+stone*6.6+4.*broad);
   c*=.873+.234*stone+.081*(sand_grain-.48)+.019*sand*bands;
   c*=1.-.081*smoothstep(.03,.22,tile.r)*(1.-smoothstep(.41,.64,tile.r));

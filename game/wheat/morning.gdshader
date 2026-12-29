@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_lambert_wrap;
 uniform sampler2D noise_map : repeat_enable,filter_linear_mipmap;
 uniform sampler2D lots : repeat_disable,filter_linear_mipmap;
+uniform int ground_layers=2;
 uniform int mode;
 uniform vec4 extent;
 uniform float glow;
@@ -31,12 +32,12 @@ void fragment(){
  vec2 p=pos.xz;
  vec3 n=normalize(norm);
  float dist=distance(CAMERA_POSITION_WORLD,pos);
- float a=mottling(p*.65)+.53*mottling(p*3.)+.23*mottling(p*15.)-.88;
+ float a=mottling(p*.65)+.53*(ground_layers>0?mottling(p*3.):.5)+.23*(ground_layers>1?mottling(p*15.):.5)-.88;
  vec3 c=COLOR.rgb;
  if(mode==0){
   vec2 uv=(p-extent.xy)/extent.zw;
   c=texture(lots,uv).rgb;
-  float blades=mottling(p*vec2(32.,14.));
+  float blades=ground_layers>0?mottling(p*vec2(32.,14.)):.5;
   float straw=smoothstep(.73,.89,c.r)*(1.-smoothstep(.39,.54,c.b));
   c*=.949+.175*a+.088*(blades-.5)+.101*(mottling(p*.134)-.5);
   c+=vec3(.071,.056,.022)*straw*sin((p.x*.858-p.y*.514)*5.1);
@@ -49,7 +50,7 @@ void fragment(){
   float seam=smoothstep(.457,.51,bevel)*(1.-smoothstep(8.,33.,dist));
   c*=.957+.121*(mottling(floor(uv)*3.)-.5)+.103*a-.208*seam;
  }else if(mode==3){
-  c*=.98+.092*a+.097*(mottling(p*28.)-.5);
+  c*=.98+.092*a+.097*((ground_layers>0?mottling(p*28.):.5)-.5);
  }else if(mode==4){
   vec2 uv=p;
   float d=dot(n.xz,n.xz);

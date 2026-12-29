@@ -5,7 +5,7 @@ extends RefCounted
 const FOLIAGE = preload("res://kit/foliage.gdshader")
 const UP = Vector3.UP
 const GOLDEN = 2.399963
-const WHEAT_SWITCH = 31.
+const WHEAT_SEAM_METRES = 31.
 var _material := ShaderMaterial.new()
 var _models := {}
 var _rng := RandomNumberGenerator.new()
@@ -295,6 +295,7 @@ func _patch(parent: Node3D, at: Vector3, kind: String, instances: Array, variant
 	if instances.is_empty():
 		return
 	var batch := MultiMesh.new()
+	var quality := preload("res://quality/access.gd").current()
 	batch.mesh = _model(kind, variant)
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.use_colors = true
@@ -311,12 +312,13 @@ func _patch(parent: Node3D, at: Vector3, kind: String, instances: Array, variant
 	patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if kind == "Wheat":
 		patch.custom_aabb = bounds
-		patch.visibility_range_end = WHEAT_SWITCH
+		quality.distance(patch, "scenery", 0., WHEAT_SEAM_METRES)
 	elif kind == "DistantWheat":
 		patch.custom_aabb = bounds
-		patch.visibility_range_begin = WHEAT_SWITCH
+		quality.distance(patch, "scenery", WHEAT_SEAM_METRES, 0.)
 	else:
-		patch.visibility_range_end = 76.
+		quality.distance(patch, "plants", 0., 76.)
+		quality.scatter(patch)
 		patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	parent.add_child(patch)
 

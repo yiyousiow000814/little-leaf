@@ -45,7 +45,7 @@ func part(parent,p,size,color,solid:=true):
 		mesh.material=mat
 		node.mesh=mesh
 		node.position=p
-		node.visibility_range_end=104.
+		parent.get_node("/root/Quality").distance(node,"scenery",0.,104.)
 		parent.add_child(node)
 	if solid:
 		var body=StaticBody3D.new()

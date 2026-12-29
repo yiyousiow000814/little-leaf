@@ -1,9 +1,8 @@
-extends Node3D
+extends "res://terrain/stream_quality.gd"
 
 # Bridges are global, not duplicated at the district boundaries.
 const DIR = "res://terrain/trainbridges/"
 const FINISH = preload("res://terrain/trainbridges/span.gdshader")
-const RADIUS = [1550.0, 325.0]
 var material := ShaderMaterial.new()
 var pages := []
 var centers := PackedVector3Array()
@@ -38,7 +37,9 @@ func read_page(entry):
 	add_child(body)
 	return body
 
-func focus(eye:Vector3):
+func _stream(eye:Vector3):
+	var reach := [1550. * horizon_scale, 325. * scenery_scale]
+	var keep := [1605. * horizon_scale, 380. * scenery_scale]
 	for j in pages.size():
 		var row: Array = pages[j]
 		var gap: float = eye.distance_to(centers[j]) - row[2]
@@ -46,8 +47,8 @@ func focus(eye:Vector3):
 			if row[3+layer] == null:continue
 			var id := j*2 + layer
 			if active.has(id):
-				if gap > RADIUS[layer] + 55.0:
+				if gap > keep[layer]:
 					active[id].queue_free()
 					active.erase(id)
-			elif gap < RADIUS[layer]:
+			elif gap < reach[layer]:
 				active[id] = read_page(row[3 + layer])

@@ -1,4 +1,5 @@
 extends Node3D
+var _climate_quality := preload("res://quality/access.gd").current()
 ## Camera-following rain. Register the centre of each sheltered footprint at
 ## floor height, then call set_weather each frame. All dimensions are in metres.
 
@@ -13,6 +14,7 @@ var _covers := {}
 var _roof_map: Image
 var _roof_texture: ImageTexture
 var _material := ShaderMaterial.new()
+var _density := -1.
 var _field: MultiMeshInstance3D
 var _seconds := 0.0
 var _streams := {}
@@ -79,6 +81,7 @@ func eaves(house: Node3D, y: float, half_width: float, half_depth: float) -> voi
 	var line := MultiMeshInstance3D.new()
 	line.name = "RoofRunoff"
 	line.multimesh = drops
+	_climate_quality.scatter(line, "weather")
 	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	line.material_override = _drips
 	line.custom_aabb = AABB(Vector3(-half_width, minf(y, 0.0), -half_depth),
@@ -145,7 +148,11 @@ func set_weather(cam: Camera3D, rain: float, daylight: float, delta: float) -> v
 		_build_field()
 	_field.visible = true
 	_field.global_position = Vector3(cam.global_position.x, ground_y, cam.global_position.z)
-	_field.multimesh.visible_instance_count = ceili(DROP_COUNT * pow(strength, 0.74))
+	var density := pow(strength, 0.74)
+	if density != _density:
+		_density = density
+		_field.set_meta("quality_density", density)
+		_climate_quality.scatter(_field, "weather")
 	_weather_uniforms(_material, strength, daylight)
 	_sync_roofs()
 
@@ -188,6 +195,7 @@ func _build_field() -> void:
 	_field = MultiMeshInstance3D.new()
 	_field.name = "Showers"
 	_field.multimesh = field
+	_field.set_meta("quality_random", true)
 	_field.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_field.material_override = _material
 	_field.custom_aabb = AABB(Vector3(-28, -3, -28), Vector3(56, 35, 56))
