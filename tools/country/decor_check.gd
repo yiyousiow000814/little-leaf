@@ -10,6 +10,7 @@ func run():
 	root.add_child(camera)
 	var street=preload("res://terrain/rooms/decor/park.gd").new()
 	var poses=JSON.parse_string(FileAccess.get_file_as_string("res://../docs/design/godot3d/homes/decor/poses.json"))
+	poses.merge(JSON.parse_string(FileAccess.get_file_as_string("res://../docs/design/godot3d/homes/station12/rooms.json")))
 	var count=0
 	var first
 	var q=PhysicsShapeQueryParameters3D.new()
@@ -41,7 +42,7 @@ func run():
 			if not world.get_world_3d().direct_space_state.intersect_shape(q,1).is_empty():issues.append([id,point])
 		print(id," solids ",solid," doors ",world.active.leaf.hinges[id].size())
 		if first==null:first=home.get_instance_id()
-	assert(count==53)
+	assert(count==99 and street.manifest.plans.size()==20)
 	print("Door conflicts ",issues)
 	world.focus(Vector3(-1000,0,-1000))
 	await process_frame

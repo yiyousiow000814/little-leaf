@@ -1,4 +1,4 @@
-"""Build the Park Road sample from #740. Run with PYTHONPATH=tools/town;tools/wheat."""
+"""Build Park Road and the twelve specified station homes from #740. Run with PYTHONPATH=tools/town;tools/wheat."""
 from pathlib import Path
 from collections import Counter
 from copy import deepcopy
@@ -124,7 +124,9 @@ def panels(home, r, floor, z):
         holes = [(g['中']-g['宽']/2,g.get('底',0),g['中']+g['宽']/2,g.get('底',0)+g['高']) for g in gaps]
         for l,u in spans:
             for left,bottom,right,top in ib.cut((l,.002,u,ht),holes):
-                yield [r['墙']['图案'],side,pos+.004*sign,z,left,bottom,right,top]
+                wall = r['墙']
+                key = wall['图案'] if wall['只画'] in ('四面',dict(S='前',N='后',W='左',E='右')[side]) else wall['其他墙']
+                yield [key,side,pos+.004*sign,z,left,bottom,right,top]
 
 
 def make(lib, h, row, source):
@@ -138,12 +140,12 @@ def make(lib, h, row, source):
     for r in rooms:
         i = r['层']-1
         z = h['外观']['层'][i]['底']
-        wall = r['墙']
-        assert wall['只画']=='四面'
-        key = wall['图案']
-        if key not in lib.index['walls']:
-            lib.index['walls'][key] = lib.store((lib.root/'墙面'/(key+'.png')).read_bytes())
-        plan['panels'].extend(panels(h,r,h['里面'][i],z))
+        assert r['墙']['只画'] in ('四面','前','后','左','右')
+        for panel in panels(h,r,h['里面'][i],z):
+            key=panel[0]
+            if key not in lib.index['walls']:
+                lib.index['walls'][key] = lib.store((lib.root/'墙面'/(key+'.png')).read_bytes())
+            plan['panels'].append(panel)
         if '窗帘' in r:
             plan['curtains'].append([*r['范围'],z,r['窗帘'][1]])
         if '地毯' in r:
@@ -154,7 +156,7 @@ def make(lib, h, row, source):
             a,b,c,d=q['范围']
             x,y=(a+c)/2,(b+d)/2
             plan['replace'].append([x,z,-y])
-            items.append([q['换成'],x,y,0,{'前':180,'左':90,'后':0,'右':-90}[q['背靠']],q['色']])
+            items.append([q['换成'],x,y,0,{'前':180,'左':90,'后':0,'右':-90}[q['背靠']],q.get('色','')])
         for key,x,y,base,angle,code in items:
             lib.model(key)
             record = lib.info[key]
@@ -171,10 +173,14 @@ def ib_doors(packet):
     return json.loads(packet[4:4+int.from_bytes(packet[:4],'little')])[3]
 
 
-def build(root):
-    data = json.loads((root/'小叶镇/装修/公园路.json').read_bytes())
-    records = {r['编号']:r for r in data}
-    lib = Library(root)
+def build(root, decor):
+    station={17655,17654,17653,17652,17651,17657,17656,17448,17449,17450,17451,17452}
+    def read(street):
+        return json.loads((decor/'小叶镇/装修'/(street+'.json')).read_bytes())
+    records = {r['编号']:r for r in read('公园路')}
+    records.update({r['编号']:r for street in ('站前街','没有街名') for r in read(street) if r['编号'] in station})
+    assert station <= records.keys()
+    lib = Library(decor)
     bank = (ib.OUT/'leaf.bin').read_bytes()
     start = 4+int.from_bytes(bank[:4],'little')
     plans = {int(p[0]):p for p in json.loads(bank[4:start]) if p[0].isdigit()}
@@ -183,10 +189,10 @@ def build(root):
             p=plans[h['编号']]
             raw=zlib.decompress(bank[start+p[8]:start+p[8]+p[9]])
             make(lib,h,records[h['编号']],raw)
-    assert len(lib.index['plans'])==len(records)==8
+    assert len(lib.index['plans'])==len(records)==20
     lib.save()
     # Archive offsets are looked up by house id, never by map position.
-    # Exactly these three rooms need a shallower inner window reveal.
+    # Projecting upper floors need a shallower inner window reveal.
     facades = ib.OUT.parent/'leaf'
     ext = json.loads((facades/'houses.json').read_bytes())
     lookup = {}
@@ -203,13 +209,13 @@ def build(root):
                 if front>=.4: continue
                 x,y,z,dx,dz=plans[int(key)][1:6]
                 lookup.setdefault('town/leaf/houses%02d.bin'%i,{})[offset]=[int(key),x,y+3.2,z,dz,-dx,front/.4]
-    assert sum(map(len,lookup.values()))==6
+    assert sum(map(len,lookup.values()))==18
     DEST.with_name('linings.json').write_bytes((json.dumps(lookup,indent=1)+'\n').encode())
     totals=Counter()
     for p in lib.index['plans'].values():
         totals.update({k:len(p[k]) for k in ('panels','items','curtains','rugs','replace','lights')})
         totals['solid'] += sum(bool(item[-1]) for item in p['items'])
-    print('Park Road',len(records),len(lib.index['models']),totals)
+    print('Park Road and Station',len(records),len(lib.index['models']),totals)
 
 if __name__=='__main__':
-    build(Path(sys.argv[1]))
+    build(Path(sys.argv[1]),Path(sys.argv[-1]))

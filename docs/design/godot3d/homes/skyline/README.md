@@ -1,8 +1,8 @@
 # 星川 · 街景、住家和阳台基础版
 
-[36 秒游戏实录](Walk.mp4) · [38 个门口的坐标和处理](../doorway/star-thresholds.csv) · [门框、楼梯复查](../quality/Followup.md) · [公园路样板](../decor/README.md) · [站前街改前记录](../station12/README.md) · [回到总览](../README.md)
+[36 秒游戏实录](Walk.mp4) · [38 个门口的坐标和处理](../doorway/star-thresholds.csv) · [门框、楼梯复查](../quality/Followup.md) · [公园路样板](../decor/README.md) · [站前街装修与门面现状](../station12/README.md) · [回到总览](../README.md)
 
-本轮按 [#740 的 80a18e7b](https://github.com/yiyousiow000814/little-leaf/tree/80a18e7b108e0a2dc11002e35c73f061339bad54/docs/design/world/codex/星川) 制作。收尾复读了 [8662baf8 的新要求](https://github.com/yiyousiow000814/little-leaf/blob/8662baf81ad325774114d36aab3b8a5ca1dc6866/docs/design/world/codex/README.md)。两版的星川目录只有地图说明变动。这批是粗版，未逐街验收。当前世界运行的全图地形仍来自 7aa07995，未在这一轮替换城外地形。
+本轮按 [#740 的 80a18e7b](https://github.com/yiyousiow000814/little-leaf/tree/80a18e7b108e0a2dc11002e35c73f061339bad54/docs/design/world/codex/星川) 制作。收尾复读了 [8662baf8 的新要求](https://github.com/yiyousiow000814/little-leaf/blob/8662baf81ad325774114d36aab3b8a5ca1dc6866/docs/design/world/codex/README.md)。两版的星川目录只有地图说明变动。此后 8b0eb115 发布的星川分户装修尚未应用。这批是粗版，未逐街验收。当前世界运行的全图地形仍来自 7aa07995，未在这一轮替换城外地形。
 
 ## 看图
 
