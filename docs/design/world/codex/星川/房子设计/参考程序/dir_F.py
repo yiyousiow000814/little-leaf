@@ -5,7 +5,7 @@ from shapely.ops import triangulate
 SP=json.load(open(os.environ.get('SPEC','/tmp/w/spec_r.json')));OX,OY=json.loads(os.environ['ORG']);RAD=float(os.environ.get('RAD','75'));HOUR=float(os.environ.get('HOUR','20'))
 SX=lambda p:(p[0]-OX,-(p[1]-OY));g0=.0;CX,CY=CAM[0],CAM[1]
 wet=NIGHT
-mat('ground','#a9a59b',.85);mat('conc','#bdb9b1',.8);mat('blk','#2f3640',.5);mat('ac','#dfe1df',.5);mat('pipe','#9aa1a3',.5);mat('gl',pick('#7f9fb0','#6f86a0','#141d2c'),.06,.35);mat('gl2',pick('#a9c6d2','#8f9fb0','#1c2738'),.08,.3);mat('floorin','#b89a74',.6);mat('wallin','#efe6d2',.7);mat('grass','#7f9f5a',.9);mat('soil','#6a5340',.9)
+mat('ground','#a9a59b',.85);mat('conc','#bdb9b1',.8);mat('blk','#2f3640',.5);mat('ac','#dfe1df',.5);mat('pipe','#9aa1a3',.5);mat('gl',pick('#5aa3d6','#6f86a0','#1b2c4a'),.1,.1);mat('gl2',pick('#8fcdec','#8f9fb0','#24395c'),.1,.1);mat('shine',pick('#eefaff','#ffd9c0','#3d5a86'),.4);mat('floorin','#b89a74',.6);mat('wallin','#efe6d2',.7);mat('grass','#7f9f5a',.9);mat('soil','#6a5340',.9)
 mat('r_asph',tex=TEX+'asph.png',rough=pick(.85,.8,.12),spec=pick(.3,.4,.6));mat('r_pave',tex=TEX+'pave.png',rough=pick(.8,.75,.22));mat('r_red','#a9755f',pick(.8,.8,.25));mat('r_lane','#8f8a82',pick(.8,.8,.18));mat('r_kerb','#c9c6be',pick(.7,.7,.3));mat('r_court','#b9b2a5',pick(.85,.85,.35));mat('cur','#e9e2d2',.9);mat('curl','#ffdca8',.6,em=.5,ec='#ffc27a')
 for i,c in enumerate(['#c9523b','#3f7f86','#e2b13c','#6f8f5f','#7a5a88','#e08a5a','#4d6f9a','#efe6d2','#b98f62','#8a6448','#dfe5e4','#3a3d42']):mat('o%d'%i,c,.6)
 q=pickle.load(open('/tmp/w/des.pkl','rb'));ox,oy=OX-25410,OY-10350
@@ -43,9 +43,114 @@ def light(p,c,e,kind='POINT',r=.4,size=None,rot=None):
     o=bpy.data.objects.new('l',l);o.location=p
     if rot is not None:o.rotation_euler=rot
     S.collection.objects.link(o)
+def MT(k,c):
+    if k in('铝板','冲孔铝板'):return mat('al'+c,c,.55,.0)
+    if k=='背漆玻璃':return mat('bg'+c,c,.12,.25)
+    if k in('混凝土','深缝'):return C_(c,.8)
+    k={'竖木板':'木板条','木纹板和灰泥':'灰泥'}.get(k,k);return mat('w'+k[:4]+c,tex=ico.wall2(k,c),rough=.72 if '瓷砖' not in k else .4)
+mat('rgl','#bcd6da',.08,.1,alpha=.38);mat('rfr','#dfe8ea',.5,alpha=.85)
+def fparts(s,W_,tops,near,rnd):
+    E=s['外观'];mk=lambda m:Wl(W_(m[0],m[1]),W_(m[2],m[3]));lv=s['层数']
+    for g in E.get('构件',[]):
+        w=mk(g['墙'])
+        if g['种'] in('底层墙面','顶层墙面'):continue
+        if g['种']=='露台上的花草':
+            z=tops[g['层'][0]-1];a,b=g['沿'];w.bx('white',a,b,-.8,-.2,z,z+.5);n=int((b-a)*(14 if near else 5))
+            for _ in range(n):p=w.p(random.uniform(a,b),random.uniform(-.75,-.2));ball(random.choice(['leafD','leafE','leafC','leafC','g4']),(*p,z+.5+random.random()*.6),random.uniform(.12,.24),1,6,4)
+            continue
+        if g['种']=='爬墙的绿藤':
+            z=0;a,b=g['沿'];h=g['高'][1];w.bx('white',a,b,.03,.36,z,.32);n=int((b-a)*(34 if near else 9))
+            for _ in range(n):
+                t=random.uniform(a,b);q=random.random();top=h*(.65+.35*math.sin(t*2.1+a)**2);p=w.p(t,random.uniform(.05,.2));ball(random.choice(['leafD','leafE','leafC','leafC']),(*p,z+.35+q**.8*(top-.35)),random.uniform(.10,.19),1,6,4)
+            continue
+        if not near and g['种'] in('检修走道','竖梃'):continue
+        m=MT(g['料'],g['颜色']);a,b=g['沿'];o0,o1=g['伸'];h0,h1=g['高'];f0,f1=g['层']
+        if '在' in g:
+            for t in g['在']:w.bx(m,t-g['宽']/2,t+g['宽']/2,o0,o1,tops[f0-1]+h0,tops[f1-1]+h1)
+            continue
+        if g['种']=='立柱':w.bx(m,a,b,o0,o1,tops[f0-1],tops[f1-1]+3.0);continue
+        for f in range(f0,f1+1):
+            if g['种']=='勒脚':
+                D=sorted((d['沿墙']-d['宽']/2-.1,d['沿墙']+d['宽']/2+.1) for d in E['门'] if d.get('墙') and math.dist(d['墙'][:2],g['墙'][:2])<.1);x=a
+                for p,q in D+[(b,b)]:
+                    if p-x>.05:w.bx(m,x,p,o0,o1,h0,h1)
+                    x=max(x,q)
+                continue
+            w.bx(m,a,b,o0,o1,tops[f-1]+h0,tops[f-1]+h1)
+    if dist_ok(s):
+        for e in E.get('阳台',[]):balc(s,e,mk(e['墙']),tops[e['层']-1],near)
+def dist_ok(s):return True
+def balc(s,e,w,z,near):
+    inn=e['式']=='凹进屋里';D=e['深'];t0,t1=e['沿'];O=0 if inn else D;I=-D if inn else 0;z-=.05;cm=MT(e['天花']['料'],e['天花']['颜色']);lm=C_('#e9e5dc',.7);f=e['层']
+    w.bx(lm,t0,t1,I,O+(.04 if inn else 0),z-.17,z);w.bx(cm,t0,t1,I,O-.02,z-.2,z-.17)
+    top=2.95+ (0)
+    if inn and f==s['层数'] or not inn and f==s['层数']:w.bx(lm,t0,t1,I,O,z+2.9,z+3.05);w.bx(cm,t0,t1,I,O-.02,z+2.87,z+2.9)
+    elif inn:w.bx(cm,t0,t1,I,O-.02,z+2.78,z+2.82)
+    q=e.get('开口的上角')
+    if q:
+        R_=q['半径'];mm=MT(s['外观']['墙']['料'],s['外观']['墙']['颜色']);zt=z+2.82
+        for sg,x in((1,t0),(-1,t1)):
+            for i in range(6):
+                a0,a1=math.pi/2*i/6,math.pi/2*(i+1)/6;P0=(x+sg*R_*(1-math.cos(a0)),zt-R_*(1-math.sin(a0)));P1=(x+sg*R_*(1-math.cos(a1)),zt-R_*(1-math.sin(a1)))
+                for o_ in(-.0,-.12):
+                    tri=[(*w.p(x,o_),zt),(*w.p(P0[0],o_),P0[1]),(*w.p(P1[0],o_),P1[1])];face(mm,tri);face(mm,tri[::-1])
+                qd=[(*w.p(P0[0],0),P0[1]),(*w.p(P1[0],0),P1[1]),(*w.p(P1[0],-.12),P1[1]),(*w.p(P0[0],-.12),P0[1])];face(mm,qd);face(mm,qd[::-1])
+    r=e['栏杆'];k=r['式'];c=r['颜色'];H=z+r['高']
+    S_=[('f',t0,t1)]+([] if inn else [('s',t0,0),('s',t1,0)])
+    if '几家' in e['式']:S_=[('f',t0,t1)]
+    def seg(kind,a,b):
+        if kind=='f':
+            o1=O-.02 if not inn else -.01;o0=o1-.05
+            if k=='玻璃':w.bx('rgl',a,b,o0+.02,o1-.01,z+.08,H-.04);w.bx('alu',a,b,o0,o1,H-.04,H);w.bx('alu',a,b,o0,o1,z,z+.08)
+            elif k=='铝板':w.bx(MT('铝板',c),a,b,o0,o1,z-.12,H-.12);w.bx(C_(r['扶手'],.5),a,b,o0-.01,o1+.01,H-.04,H);[w.bx('blk',x-.015,x+.015,o0+.01,o1-.01,H-.13,H-.03) for x in (a+.1,(a+b)/2,b-.1)]
+            elif k=='半墙':w.bx(MT(s['外观']['墙']['料'],c),a,b,o1-.12,o1+.01,z-.17,H-.06);w.bx(C_(r['扶手'],.7),a,b,o1-.15,o1+.04,H-.06,H)
+            else:
+                m=C_(c,.45);w.bx(m,a,b,o0,o1,H-.04,H);w.bx(m,a,b,o0,o1,z+.08,z+.11);x=a+.06
+                while x<b and near:w.bx(m,x-.008,x+.008,o0+.015,o1-.015,z+.1,H-.03);x+=.11
+        else:
+            q0,q1=a-.025,a+.025;m={'玻璃':'rgl','铝板':MT('铝板',c),'半墙':MT(s['外观']['墙']['料'],c)}.get(k)
+            if m:w.bx(m,q0,q1,0,O-.03,z-.0,H-.06);w.bx('alu',q0,q1,0,O-.03,H-.05,H)
+            else:
+                m=C_(c,.45);w.bx(m,q0,q1,0,O-.03,H-.04,H);y=.08
+                while y<O-.05 and near:w.bx(m,a-.008,a+.008,y,y+.016,z,H-.03);y+=.11
+    for q in S_:seg(*q)
+    if '几家' in e['式']:
+        for x in(t0,t1):w.bx('rfr',x-.02,x+.02,.02,O-.1,z,z+2.0);w.bx('alu',x-.025,x+.025,O-.12,O-.08,z,z+2.8)
+    if e.get('外面加玻璃'):
+        n=4
+        for i in range(n):x=t0+(t1-t0)*i/n;w.bx('alu',x,x+.05,-.06,-.02,H,z+2.8)
+        w.q('rgl',t0,t1,H,z+2.8,-.04)
+    if not near:return
+    g=lambda o:(O-o) if not inn else -o
+    for it in e['东西']:
+        a,b=it['沿'];o0,o1=g(it['从外边'][1]),g(it['从外边'][0]);n=it['东西'];h=it['高'];c=it.get('颜色','#dfe1df')
+        if n=='空调外机':w.bx('ac',a,b,o0,o1,z+.05,z+h);p=w.p((a+b)/2-.1,o1+.005);disc('blk',(*p,z+.05+h/2),(*w.n,0),.2,seg=16)
+        elif n=='长花盆':
+            w.bx(C_(c,.8),a,b,o0,o1,z,z+.32)
+            for i in range(int((b-a)*16)):p=w.p(random.uniform(a,b),random.uniform(o0,o1));ball(random.choice(['leafD','leafE','leafC','g4']),(*p,z+.35+random.random()*.6),random.uniform(.07,.13),1,6,4)
+        elif n=='小桌和椅子':
+            m=C_(c,.6);w.bx(m,a+.35,b-.35,o0+.05,o1-.05,z+.68,z+.72);p=w.p((a+b)/2,(o0+o1)/2);cyl(m,(*p,z),(*p,z+.68),.03,6);w.bx(m,a,a+.36,o0+.1,o1-.1,z+.4,z+.44);w.bx(m,a,a+.03,o0+.1,o1-.1,z,z+.85)
+        else:p=w.p((a+b)/2,(o0+o1)/2);cl=C_(c,.5);[cyl('blk',(*w.p(a+.05+.32*math.cos(j*.5)+.2,(o0+o1)/2),z+q+.32*math.sin(j*.5)),(*w.p(a+.05+.32*math.cos(j*.5+.5)+.2,(o0+o1)/2),z+q+.32*math.sin(j*.5+.5)),.02,5) for j in range(13) for q in(.4,1.35)];cyl(cl,(*p,z+.4),(*p,z+1.35),.025,6)
+    q=e.get('晾衣')
+    if q:
+        a,b=q['沿'];o=g(.45);w.bx('alu',a,b,o-.012,o+.012,z+2.05,z+2.075);n=len(q['衣服'])
+        for i,k_ in enumerate(q['衣服']):
+            wd,h={'衬衫':(.5,.7),'毛巾':(.35,.6),'床单':(1.0,1.1),'裤子':(.35,.95),'小衣服':(.3,.35)}[k_['东西']];c=a+(i+.5)*(b-a)/n;wd=min(wd,(b-a)/n-.05);w.bx(C_(k_['颜色'],.85),c-wd/2,c+wd/2,o-.01,o+.01,z+2.05-h,z+2.05)
+    if e.get('竹帘'):q=e['竹帘'];o=g(.12);w.bx(MT('竖木板',q['颜色']),*q['沿'],o-.01,o+.01,z+q['从'],z+q['到'])
+    if NIGHT|DUSK and e['灯']['亮']:p=w.p((t0+t1)/2,I+.12);ball(C_('#fff0cf',.4,em=2.2,ec='#ffdca0'),(*p,z+2.4),.09,1,8,6);light((*w.p((t0+t1)/2,I+.35),z+2.3),'#ffd9a0',14,r=.1)
 def house(s):
     o=s['位置'];F0=SX(o['门面正中']);ux,uy=o['往右'][0],-o['往右'][1];vx,vy=o['往屋里'][0],-o['往屋里'][1];W_=lambda u,v:(F0[0]+ux*u+vx*v,F0[1]+uy*u+vy*v);E=s['外观'];dist=math.dist(W_(0,s['深']/2),(CX,CY));near=dist<RAD
-    wm=mat('w'+E['墙']['料'][:4]+E['墙']['颜色'],tex=ico.wall(E['墙']['料'],E['墙']['颜色']),rough=.75);fr=C_(E['窗框']['颜色'],.5);rnd=random.Random(s['编号']);tops=[0]+[l['地板'] for l in s['每层']][1:]+[s['总高']]
+    wm=mat('w'+E['墙']['料'][:4]+E['墙']['颜色'],tex=ico.wall2(E['墙']['料'],E['墙']['颜色']),rough=.75);fr=C_(E['窗框']['颜色'],.5);rnd=random.Random(s['编号']);tops=[0]+[l['地板'] for l in s['每层']][1:]+[s['总高']]
+    WM={};AB={}
+    if E.get('构件'):
+        wm=MT(E['墙']['料'],E['墙']['颜色'])
+        for g in E['构件']:
+            if g['种'] in('底层墙面','顶层墙面'):
+                for f in range(g['层'][0],g['层'][1]+1):WM[f]=MT(g['料'],g['颜色'])
+        aw=MT(E['墙']['凹阳台里的墙']['料'],E['墙']['凹阳台里的墙']['颜色'])
+        for e in E['阳台']:
+            if e['式']=='凹进屋里':AB.setdefault(e['层'],[]).append(Polygon(e['范围']).buffer(.06))
+        fparts(s,W_,tops,near,rnd)
     ops={}
     for w in E['窗']:ops.setdefault((w['层'],round(w['墙'][0],1),round(w['墙'][1],1)),[]).append((w,'w'))
     for w in E['橱窗']:ops.setdefault((1,round(w['墙'][0],1),round(w['墙'][1],1)),[]).append((w,'s'))
@@ -67,7 +172,7 @@ def house(s):
                 facing=(CX-w.a[0])*w.n[0]+(CY-w.a[1])*w.n[1]>-1
                 if not facing and not NIGHT or dist>150:w.q(wm,0,w.l,z0,z1,0);continue
                 for f in range(O_['从层'],O_['到层']+1):
-                    y0,y1=tops[f-1],tops[f];H=[]
+                    y0,y1=tops[f-1],tops[f];H=[];a2=P[(i+1)%n];wm_=wm;wm=aw if AB.get(f) and any(g.contains(Point(a)) and g.contains(Point(a2)) for g in AB[f]) else WM.get(f,wm)
                     for d,k in ops.get((f,round(a[0],1),round(a[1],1)),[]):
                         t=d['中'];H.append((max(.0,t-d['宽']/2),min(w.l,t+d['宽']/2),y0+d['底'],min(y1-.02,y0+d['底']+d['高']),d,k))
                     H.sort(key=lambda h:h[0]);xs=sorted({0,w.l,*[h[0] for h in H],*[h[1] for h in H]})
@@ -79,7 +184,7 @@ def house(s):
                             z=max(z,c1)
                         if y1>z+.004:w.q(wm,x0,x1,z,y1,0)
                     for x0,x1,b,t,d,k in H:opening(w,x0,x1,b,t,d,k,fr,rnd,near,s,E)
-                    ln=E['墙'].get('层间线')
+                    wm=wm_;ln=E['墙'].get('层间线')
                     if ln and f>1 and near:w.bx(C_(ln['颜色'],.7),0,w.l,0,max(.012,ln['伸出']),y0-ln['高']/2,y0+ln['高']/2)
                 if E.get('竖片') and near:
                     k=E['竖片'];x=.5
@@ -133,7 +238,7 @@ def house(s):
             for i in range(5):t=(i+.5)/5;w=Wl(p,q_);w.bx('o%d'%rnd.randrange(8),t*w.l-.18,t*w.l+.18,-.01,.01,z+1.8-rnd.uniform(.5,1),z+1.8)
         else:prism(wm if n=='电梯机房' else 'ac',P,z,z+g['高'])
 def opening(w,x0,x1,b,t,d,k,fr,rnd,near,s,E):
-    r=.12 if near else .02
+    r=d.get('往里',.12) if near else .02
     if near:   # 窗洞的四边
         for a in((x0,x0),(x1,x1)):
             A,B=w.p(a[0],0),w.p(a[0],-r);P=[(*A,b),(*B,b),(*B,t),(*A,t)];face('conc',P if a[0]==x1 else P[::-1])
@@ -147,6 +252,11 @@ def opening(w,x0,x1,b,t,d,k,fr,rnd,near,s,E):
     if shop and near:interior(w,x0,x1,b,t,s,isopen,rnd,r)
     elif k=='w':
         c=d.get('夜里',{}).get('颜色','#ffd6a0');m=C_(c,.5,em=pick(0,1.1,.6),ec=c) if lit else rnd.choice(['gl','gl','gl2']);w.q(m,x0,x1,b,t,-r-.03)
+        if near and not lit and L>1.1 and (d['中']*7+d['层']*3)%5<2.2:      # 玻璃上斜的反光
+            h=t-b;x=x0+L*.18
+            for a_,wd in((0,.30),(.42,.10)):
+                X=x+a_*min(L,2);e=min(wd,L*.2);sl=min(h*.35,x1-X-e-.05)
+                if sl>.1:face('shine',[(*w.p(X,-r-.024),b+.1),(*w.p(X+e,-r-.024),b+.1),(*w.p(X+e+sl,-r-.024),t-.1),(*w.p(X+sl,-r-.024),t-.1)])
         if near and s['样子']!='办公楼' and rnd.random()<.6 and d['高']>.9:
             cw=min(.5,L*.22);cm='cur' if not lit else 'curl';w.q(cm,x0,x0+cw,b,t,-r-.02);w.q(cm,x1-cw,x1,b,t,-r-.02)
     else:w.q('gl' if not isopen or DAY else C_('#ffdfb0',.5,em=.8,ec='#ffdfb0'),x0,x1,b,t,-r-.03)
@@ -155,6 +265,16 @@ def opening(w,x0,x1,b,t,d,k,fr,rnd,near,s,E):
         g=d.get('竖梃间距') or (1.5 if L>2.6 else .75 if L>1 else 9);n=max(1,round(L/g));n=2 if k=='d' else n
         for i in range(1,n):x=x0+i*L/n;w.bx(fr,x-.02,x+.02,-r-.02,o,b,t)
         if shop:w.q('pane',x0,x1,b,t,-r)
+        q=d.get('框')
+        if q:
+            c=C_(q['颜色'],.5);o1=q['伸出'];h=q['厚'];st=q['式']
+            if '凸窗' in st:
+                w.bx(c,x0-h,x1+h,0,o1,t,t+h);w.bx(c,x0-h,x1+h,0,o1,b-h,b);w.bx(c,x0-h,x0,0,o1,b,t);w.bx(c,x1,x1+h,0,o1,b,t);w.q(m if lit else 'gl2',x0,x1,b,t,o1-.04);w.bx(fr,(x0+x1)/2-.02,(x0+x1)/2+.02,o1-.05,o1-.02,b,t)
+            elif '一圈' in st:
+                for a,c_,p,q_ in((x0-h,x0,b-h,t+h),(x1,x1+h,b-h,t+h),(x0,x1,b-h,b),(x0,x1,t,t+h)):w.bx(c,a,c_,0,o1,p,q_)
+            else:
+                w.bx(c,x0-.08,x1+.08,0,o1,b-h,b)
+                if '过梁' in st:w.bx(c,x0-.12,x1+.12,0,.03,t,t+.22)
         if E['窗框']['窗台伸出'] and k=='w' and b>.3+0:w.bx('conc',x0-.06,x1+.06,0,E['窗框']['窗台伸出'],b-.07,b)
         q_=d.get('浅阳台')
         if q_:
@@ -214,6 +334,12 @@ def sign(w,T,g,s,W_):
         if lit and not main:light((*w.p(x,b+.2),z0+h+.2),n['颜色'],7,r=.2)
         if main:
             for sg in(-1,1):light((*w.p(x+sg*.5,v+.5),z0+h/2),n['颜色'],70,'AREA',size=(e,h),rot=Vector((w.u[0]*sg,w.u[1]*sg,-.1)).to_track_quat('-Z','Y').to_euler())
+if os.path.exists('/tmp/w/tx/scr0.png'):
+    s=SP.get('4213')
+    if s:
+        o=s['位置'];F0=SX(o['门面正中']);W_=lambda u,v:(F0[0]+o['往右'][0]*u+o['往屋里'][0]*v,F0[1]-o['往右'][1]*u-o['往屋里'][1]*v);c=W_(12.85+.5,-.5);A=W_(12.85-9,-.5);B=W_(12.85+.5,9)
+        for i,(p,q_) in enumerate(((A,c),(c,B))):
+            w=Wl(p,q_);m=mat('scr%d'%i,'#0a0d18',tex='/tmp/w/tx/scr%d.png'%i,emtex='/tmp/w/tx/scr%d.png'%i,rough=.4,em=pick(.6,.9,.9));w.bx('blk',0,w.l,-.45,-.01,5.45,14.75);w.q(m,.08,w.l-(0 if i==0 else .08),5.6,14.6,0,[(0,0),(1,0),(1,1),(0,1)])
 AH=(math.sin(math.radians(CAM[3])),math.cos(math.radians(CAM[3])));k_=0
 for s in SP.values():
     c=SX(s['位置']['门面正中']);d=(c[0]-CX,c[1]-CY);al=d[0]*AH[0]+d[1]*AH[1]

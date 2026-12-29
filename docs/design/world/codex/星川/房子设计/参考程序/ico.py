@@ -98,6 +98,26 @@ def wall(kind,c):
     elif '石材' in kind:grid(1.0,.5,1,.035,.5,.8)
     n=r.random((16,16));n=np.array(Image.fromarray((n*255).astype('uint8')).resize((S,S),3),float)/255;a*=.985+.03*n;a*=1+r.normal(0,.012,(S,S))
     Image.fromarray(np.clip(a[...,None]*C,0,255).astype('uint8')).save(p);return p
+def wall2(kind,c):
+    import numpy as np
+    p='/tmp/w/tx/y_%s.png'%hashlib.md5(f'{kind}{c}'.encode()).hexdigest()[:12]
+    if os.path.exists(p):return p
+    S=512;r=np.random.default_rng(3);C=np.array([int(c[i:i+2],16) for i in(1,3,5)],float);a=np.ones((S,S))*1.0;M=S/4  # 4 米一张
+    def grid(bw,bh,gap,var,off,gc):
+        nonlocal a
+        ny=round(4/bh);nx=round(4/bw)
+        for j in range(ny):
+            for i in range(nx+1):
+                x0=int((i+(off if j%2 else 0)-off)*S/nx);x1=int((i+1+(off if j%2 else 0)-off)*S/nx);y0=int(j*S/ny);y1=int((j+1)*S/ny);v=1+r.uniform(-var,var);a[y0:y1,max(0,x0):max(0,x1)]=v;a[y0:y0+gap,max(0,x0):max(0,x1)]=gc;a[y0:y1,max(0,x0):max(0,x0+gap)]=gc
+    if '小方瓷砖' in kind:grid(.125,.125,1,.018,0,.93)
+    elif '长条瓷砖' in kind or '竖条瓷砖' in kind:grid(.25,.125,1,.018,.5,.93) if '长' in kind else grid(.125,.25,1,.018,0,.93)
+    elif '砖' in kind:grid(.25,.08,1,.05,.5,1.12)
+    elif '波纹' in kind:a*=1+.13*np.sin(np.arange(S)*2*np.pi*40/S)[None]
+    elif '木板' in kind:grid(.16,4,2,.04,0,.78)
+    elif '石材' in kind:grid(1.0,.5,1,.015,.5,.88)
+    n=r.random((16,16));n=np.array(Image.fromarray((n*255).astype('uint8')).resize((S,S),3),float)/255;a*=.985+.03*n
+    Image.fromarray(np.clip(a[...,None]*C,0,255).astype('uint8')).save(p);return p
+
 if __name__=='__main__':
     import sys;sys.path[:0]=['/tmp/h/xc'];from sp import PIC
     im=Image.new('RGB',(1000,400),'#fff')
