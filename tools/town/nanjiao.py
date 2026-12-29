@@ -89,14 +89,24 @@ def roof(f, rect, mass, main, tile, wall, nt):
         roof_net(g, length, span, e, h, overhang, end, nt)
 
 
-def opening(f, rec, paint, topo, goat=False):
+def opening(f, rec, paint, topo, goat=False, deep=False):
     w, h = rec['宽'], rec['高']
     if '底' not in rec:
         # The pivot sits at the inner reveal. The open plank lies along the wall.
         jamb = shade(paint, .82)
         for e in (-1, 1):
-            f.b(e*w/2, .376, h/2, .064, .082, h, jamb)
-        f.b(0, .376, h, w+.064, .082, .072, jamb)
+            # The outer stop steps back from the full-depth inner jamb.
+            # Keep its inner edge clear of the existing swinging leaf.
+            if deep:
+                f.b(e*w/2, .262, h/2-.018, .064, .31, h-.036, jamb)
+                f.b(e*(w/2+.021), .033, h/2-.018, .058, .152, h-.036, paint)
+            else:
+                f.b(e*w/2, .376, h/2, .064, .082, h, jamb)
+        if deep:
+            f.b(0, .262, h, w+.064, .31, .072, jamb)
+            f.b(0, .033, h, w+.10, .152, .072, paint)
+        else:
+            f.b(0, .376, h, w+.064, .082, .072, jamb)
         f.b(0, .17, .004, w, .48, .022, STONE)
         opening = topo.entrance(f, w, h, 'wood')
         span = w-.079
@@ -119,11 +129,19 @@ def opening(f, rec, paint, topo, goat=False):
             for face in (-1,1):
                 g.ball(.35*span,face*.068,.98,.039,'c19859')
         return
-    f.sub(key='Pane5').panel(0, .16, 0, w, h, '9ac5cd')
+    if deep:
+        # Split the glass at the muntin and seat each light in the frame.
+        for e in (-1,1):
+            f.sub(key='Pane5').panel(e*w/4, .16, .01, w/2-.026, h-.02, '9ac5cd')
+    else:
+        f.sub(key='Pane5').panel(0, .16, 0, w, h, '9ac5cd')
     for e in (-1, 0, 1):
         # Give the centre post a full rebate for the two meeting lights.
         # Keep the outer frame clear of the stone sill.
-        f.b(w*e/2, .16, h/2, .055 if e else .068, .085 if e else .105, h+.045, TRIM)
+        if deep:
+            f.b(w*e/2, .227 if e else .16, h/2, .06 if e else .082, .276 if e else .105, h+.045, TRIM)
+        else:
+            f.b(w*e/2, .16, h/2, .055 if e else .068, .085 if e else .105, h+.045, TRIM)
     for i in range(4):
         f.b(0, .153, h*i/3, w, .09, .042, TRIM)
     f.b(0, .13, -.025, w+.12, .48, .07, 'd0cabb')
@@ -143,6 +161,7 @@ def walls(f, row, rect, index, height, color, topo):
     u, v, U, V = rect
     x = row['外观']
     interior = row['里面'][0]
+    deep = row['编号'] == 12177
     shared = {'右':'W', '左':'E', '后':'S'}[row['旁边的块'][index-1]['在']] if index else None
     for face, a, b, k, angle, sign in (
             ('S', u, U, v, 0, 1), ('N', u, U, V, pi, -1),
@@ -166,7 +185,18 @@ def walls(f, row, rect, index, height, color, topo):
                 return
             mid = sign*(r+l)/2
             z = (top+bottom)/2
-            g.b(mid, .2, z, r-l, .4, top-bottom, color)
+            if deep:
+                # The painted inner face below closes the wall. A second
+                # face just 1 mm behind it used to bleed through the paint.
+                g.panel(mid, 0, bottom, r-l, top-bottom, color)
+                for dx in (l, r):
+                    if dx in (lo, hi):
+                        dx *= sign
+                        g.q((dx,0,bottom),(dx,.401,bottom),(dx,.401,top),(dx,0,top),color)
+                for dz in (bottom, top):
+                    g.q((l*sign,0,dz),(r*sign,0,dz),(r*sign,.401,dz),(l*sign,.401,dz),color)
+            else:
+                g.b(mid, .2, z, r-l, .4, top-bottom, color)
             if top-bottom > 2.4 and r-l > .38:
                 for i in range(ceil((r-l)/.8)):
                     t = l+.08+i*.8
@@ -191,8 +221,12 @@ def walls(f, row, rect, index, height, color, topo):
             panel(lo, l, 0, height)
             panel(l, r, 0, z)
             panel(l, r, z+h, height)
+            if deep:
+                # Side returns belong only to the open part of this strip.
+                for dx in (l*sign, r*sign):
+                    g.q((dx,0,z),(dx,.401,z),(dx,.401,z+h),(dx,0,z+h),color)
             if '面' in q:
-                opening(g.sub(sign*m, 0, z), q, x['门颜色'], topo, face=='S' and row['行']=='goat')
+                opening(g.sub(sign*m, 0, z), q, x['门颜色'], topo, face=='S' and row['行']=='goat', deep)
             else:
                 g.b(sign*m, .2, -.009, w, .4, .024, interior['地面'].split()[-1])
             lo = r

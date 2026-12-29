@@ -103,18 +103,22 @@ func patch(path: String, offset: int, raw: Array, moving: Dictionary, mat: int):
 	assert(cursor == packet.size())
 	return wall
 
+static func hinge_frame(p: Array) -> Transform3D:
+	var origin = Vector3(p[1],p[2],p[3])
+	var across = Vector3(p[4],0,p[5]).normalized()
+	return Transform3D(Basis.IDENTITY,origin-across*(p[6]*.5-.015)-across.cross(Vector3.UP)*(p[9] if p.size()>9 else .09))
+
 func mount(parent, item):
 	var p = item[0]
 	var origin = Vector3(p[1],p[2],p[3])
 	var across = Vector3(p[4],0,p[5]).normalized()
-	var hinge = origin-across*(p[6]*.5-.015)-across.cross(Vector3.UP)*(p[9] if p.size()>9 else .09)
+	var hinge = hinge_frame(p).origin
 	var pivot = Node3D.new()
 	pivot.name = "Entry_"+str(p[0])
 	pivot.position = hinge
 	parent.add_child(pivot)
 	var leaf = MeshInstance3D.new()
 	leaf.mesh = item[1]
-	leaf.position = -hinge
 	leaf.add_to_group("world_entry_leaf")
 	pivot.add_child(leaf)
 	# A queued chunk may be discarded before it reaches the tree.

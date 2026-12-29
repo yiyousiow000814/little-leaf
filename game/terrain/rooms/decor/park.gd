@@ -2,6 +2,7 @@ extends RefCounted
 ## A district-scoped library. Interior removal also frees this street's model
 ## and print cache, with no per-family copies of the source GLB geometry.
 const PAINT=preload("res://terrain/rooms/decor/paint.gdshader")
+var station=preload("res://terrain/rooms/decor/station.gd").new()
 var bank: FileAccess
 var start: int
 var manifest: Dictionary
@@ -195,6 +196,7 @@ func decorate(house, id, lights):
 	if not manifest.plans.has(id):return
 	var plan=manifest.plans[id]
 	_dress(house,plan)
+	station.polish(house,id)
 	var group=Node3D.new()
 	group.name="ParkRoad"
 	house.add_child(group)

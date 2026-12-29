@@ -75,8 +75,15 @@ def rectangular(f,h,tier,slots):
                 holes.append((x-item['宽']/2,x+item['宽']/2,z,end))
             if side!=item['面'] or abs(plane-item['在'])>.16 or not lo<=x<=hi:
                 continue
-            holes.append((x-item['宽']/2,x+item['宽']/2,z,end))
-            thickness=item.get('墙厚',thickness)
+            if h['编号']==13642 and not item.get('大门'):
+                # Stone frames in the tool shed project 5 cm past the facade.
+                # Measure from the frame and allow a 12 mm return over the plaster.
+                thickness=item['墙厚']-abs(plane-item['在'])+.012
+                half=item['宽']/2-.014
+                holes.append((x-half,x+half,z+.008,end-.008))
+            else:
+                holes.append((x-item['宽']/2,x+item['宽']/2,z,end))
+                thickness=item.get('墙厚',thickness)
         # Remove the parts inside intersecting wings. An inner partition
         # belongs to the room plan, never to both exterior volumes.
         peer_cuts=[]

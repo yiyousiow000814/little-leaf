@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled,specular_disabled;
 // Clear pane by day; after sunset about half of the rooms are lit, unequally.
 uniform float evening=0.;
+uniform float shop_clarity=0.;
 varying vec3 p;varying vec3 wn;
 void vertex(){p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;wn=MODEL_NORMAL_MATRIX*NORMAL;}
 float h(vec3 q){return fract(sin(dot(q,vec3(12.98,78.23,37.72)))*4375.85);}
@@ -17,6 +18,7 @@ void fragment(){
  ALBEDO=mix(vec3(.24,.48,.68),vec3(.75,.9,1.),band);
   ALBEDO=mix(ALBEDO,vec3(.5,.25,.08),on);
  EMISSION=vec3(1.,.36,.075)*on*bright*.95;
- ALPHA=mix(mix(.30,.46,band),.80,on);
+ // Shop panes keep the display legible behind the reflection.
+ ALPHA=mix(mix(.30,.46,band)*(1.-shop_clarity),mix(.80,.48,shop_clarity),on);
  ROUGHNESS=.4;
 }

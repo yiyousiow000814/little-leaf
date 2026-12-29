@@ -7,6 +7,7 @@ uniform vec3 c1;
 uniform vec3 c2;
 uniform vec3 c3;
 uniform int mode;
+uniform bool sewn=false;
 uniform sampler2D art : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D base : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D weights : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -22,7 +23,7 @@ vec3 linearize(vec3 c) {
 }
 
 void vertex() {
-	if(mode==4) UV.y=-VERTEX.y;
+	if(mode==4 && !sewn) UV.y=-VERTEX.y;
 	dye=UV.x<.5 ? COLOR.rgb : linearize((UV.x<1.5?c1:(UV.x<2.5?c2:c3))*UV.y);
 }
 
@@ -43,7 +44,15 @@ void fragment() {
 		vec3 w=texture(art,vec2(UV.x,clamp(UV.y,.002,.998))).rgb;
 		color=linearize(c0*(1.-w.r-w.g-w.b)+c1*w.r+c2*w.g+c3*w.b);
 	}
-	if(mode==4) color=linearize(UV.y<.8?c1:c2);
+	if(mode==4) {
+		color=linearize(UV.y<.8?c1:c2);
+		if(sewn) {
+			float hem=min(min(UV.x,1.-UV.x),min(abs(UV.y-.025),1.-UV.y));
+			float seam=abs(UV.y-.8);
+			float weave=sin(196.*UV.x)*sin(420.*UV.y)*(1.-smoothstep(.004,.009,length(fwidth(UV))));
+			color*=.88+.12*smoothstep(0.,.012,min(abs(hem),seam))+.035*weave;
+		}
+	}
 	if(mode==5) {
 		float edge=min(min(UV.x,UV.y),min(c0.x-UV.x,c0.y-UV.y));
 		int kind=int(c0.z);

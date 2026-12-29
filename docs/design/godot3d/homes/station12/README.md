@@ -2,6 +2,8 @@
 
 [本段要求](https://github.com/yiyousiow000814/little-leaf/blob/8662baf81ad325774114d36aab3b8a5ca1dc6866/docs/design/world/codex/README.md) · [实拍机位](poses.json) · [回到总览](../README.md)
 
+[本轮门面与铺地实拍](Street.md) · [二楼细节复查](inside-review/README.md) · [全图进度](../audit/README.md)
+
 ## 二楼入户
 
 按 [8b0eb115 的新装修](https://github.com/yiyousiow000814/little-leaf/tree/8b0eb1154b53e567aac9d661480b13ed8dfd19c2/docs/design/world/codex/共用/装修) 更新 12 栋内指定的 64 间。合计 514 件物品、1 把替换椅、22 张地毯、35 盏灯。六栋二楼外挑的起点不同，窗框和内衬按实际进深调整。17448、17450、17451、17652、17653、17656 的地图位置均未动。单面图案只贴在指定墙，另外三面沿用各户的底色做法。

@@ -5,6 +5,13 @@ const ATLAS := "res://terrain/places/atlas.bin"
 const CELL_METRES := [HOUSE_DETAIL, 425., 115., 365.]
 const TREES = preload("res://look/grove_town.gd")
 const CROPS = preload("res://wheat/crops.gd")
+const SHOP_DOOR = preload("res://terrain/places/station_door.gd")
+const FINISHES = {"Walls":0,"Stone":1,"Timber":2,"Roofs":3,"Pane5":4}
+var record_finish:Callable
+var finishes=preload("res://terrain/places/station_finish.gd").new()
+var shop_start := 0
+var station_detail = preload("res://terrain/places/station_detail.gd").new()
+var village_wear = preload("res://terrain/places/wear.gd").new()
 var jambs = preload("res://terrain/places/jambs.gd").new()
 var mill_detail = preload("res://terrain/places/mill_detail.gd").new()
 var sylvan = preload("res://terrain/places/sylvan.gd").new()
@@ -120,8 +127,23 @@ func _ready():
 	clear.roughness = .26
 	materials.append(clear)
 	sylvan.reserve(materials)
+	shop_start = materials.size()
+	for i in 7:
+		if i==4:
+			materials.append(materials[1])
+			continue
+		var paint := ShaderMaterial.new()
+		paint.shader = preload("res://terrain/places/station_finish.gdshader")
+		paint.set_shader_parameter("finish",i)
+		paint.set_shader_parameter("maps",finishes.maps)
+		materials.append(paint)
+	shop_quality()
+	quality.changed.connect(shop_quality)
 	add_child(crops)
 	reader.start(_worker)
+
+func shop_quality(_keys=[]):
+	for i in [0,1,2,3,5,6]:materials[shop_start+i].set_shader_parameter("detail",int(quality.number("scenery","ground")))
 
 func _exit_tree():
 	if reader.is_started():
@@ -314,6 +336,8 @@ func detailed(rows, files):
 				continue
 			var file_id = rows[i]
 			var source: String = paths[file_id][0]
+			if village_wear.city_copy(source,rows[i+1]):
+				continue
 			if source=="wheat/nanmai/homes.bin" and replaced_shed.has(int(rows[i+1])):
 				continue
 			var timber := false
@@ -336,9 +360,15 @@ func detailed(rows, files):
 			var fp = files[file_id]
 			fp.seek(rows[i+1])
 			var edges := []
-			var parts = jambs.fit(source,rows[i+1],[block(fp),block(fp),block(fp)],edges)
+			var raw = village_wear.patch(source,rows[i+1],[block(fp),block(fp),block(fp)])
+			var parts = jambs.fit(source,rows[i+1],raw,edges)
 			preload("res://terrain/rooms/decor/linings.gd").fit(source,rows[i+1],parts,edges)
-			var geometry = entries.patch(source,rows[i+1],parts,moving,mat)
+			var finish: int = FINISHES.get(station_detail.kind(source,rows[i+1]),-1)
+			if finish>=0 and mat==1:finish=4
+			if finishes.streets.has(source):
+				var kind=finishes.streets[source].get(str(int(rows[i+1])))
+				if kind!=null:finish=5 if kind=="Sidewalk" else 6
+			var geometry = entries.patch(source,rows[i+1],parts,moving,shop_start+finish if finish>=0 else mat)
 			if station_exteriors.has(source) and station_exteriors[source].has(rows[i+1]):
 				geometry=preload("res://terrain/places/star_lift.gd").patch(str(rows[i+1]),true)
 			geometry = street_fix.patch(paths[file_id][0],rows[i+1],geometry)
@@ -349,6 +379,26 @@ func detailed(rows, files):
 				geometry = corridors.patch(source,rows[i+1],geometry,moving,mat)
 			geometry = preload("res://terrain/places/lookout.gd").adjust(source,rows[i+1],geometry)
 			geometry = terrace_fix.patch(paths[file_id][0],rows[i+1],geometry)
+			if source.begins_with("town/leaf/fixtures"):
+				geometry=station_detail.patch(source,rows[i+1],geometry)
+			if finish>=0:
+				geometry=station_detail.patch(source,rows[i+1],geometry)
+				if finish<4:
+					if not edges.is_empty():
+						for channel in 3:geometry[channel].append_array(edges[channel])
+						edges=[]
+					if record_finish.is_valid():record_finish.call(rows[i+1],finish,geometry)
+				var finish_slot := shop_start+finish
+				if not forest.has(finish_slot):
+					forest[finish_slot]=[PackedByteArray(),PackedByteArray(),PackedByteArray()]
+					if finish<4:
+						for j in 4:forest[finish_slot].append(PackedByteArray())
+				if finish<4 and not record_finish.is_valid():
+					finishes.append(forest[finish_slot],rows[i+1],geometry[0].size()/12)
+				for channel in 3:
+					forest[finish_slot][channel].append_array(geometry[channel])
+					if not edges.is_empty():forest[finish_slot][channel].append_array(edges[channel])
+				continue
 			if source=="wheat/homes.bin":
 				geometry=mill_detail.patch(rows[i+1],geometry)
 				if mat==0 and mill_detail.groups.get(rows[i+1]) in ["Walls","Stone","Timber","Roofs"]:
@@ -385,12 +435,22 @@ func detailed(rows, files):
 			meshes.append(surface(v, n, c, mat))
 	for slot in forest:
 		var chunk = forest[slot]
-		meshes.append(surface(chunk[0], chunk[1], chunk[2], slot))
+		var output=surface(chunk[0],chunk[1],chunk[2],slot)
+		if chunk.size()==7:finishes.apply(output[0],chunk)
+		meshes.append(output)
 	for active_entry in moving.values():
+		var gate = active_entry[0]
+		if SHOP_DOOR.WOOD.has(str(gate[0])):
+			var door = SHOP_DOOR.new().build(gate,materials[shop_start+2],materials[shop_start+4])
+			meshes.append([gate,door,-1])
+			continue
 		var mesh = ArrayMesh.new()
 		for material_index in active_entry[1]:
 			var chunks = active_entry[1][material_index]
 			var arr = surface(chunks[0],chunks[1],chunks[2],material_index)
+			# Store door vertices at their actual pivot instead of rotating
+			# the full island coordinates against a second large translation.
+			arr[0][Mesh.ARRAY_VERTEX] = arr[0][Mesh.ARRAY_VERTEX] * entries.hinge_frame(active_entry[0])
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr[0])
 			mesh.surface_set_material(mesh.get_surface_count()-1,materials[material_index])
 		meshes.append([active_entry[0],mesh,-1])
@@ -518,7 +578,8 @@ func _process(_dt):
 				continue
 			var node = MeshInstance3D.new()
 			var mesh = ArrayMesh.new()
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, item[0])
+			var flags=finishes.FLAGS if item[0][Mesh.ARRAY_CUSTOM0]!=null else 0
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,item[0],[],{},flags)
 			node.mesh = mesh
 			if materials[item[1]] == null:
 				sylvan.prepare(self)

@@ -19,14 +19,17 @@ PLACES = dict(zip(
 def fallen_lamp(d):
     # The briefs specify rounded coordinates. Use the actual point on the street.
     text = (d/'说明.md').read_text('utf8')
-    x,y = map(float,re.search(r'路灯.*?\(([\d.]+),\s*([\d.]+)\)',text).groups())
+    target = re.search(r'^- [^\n]*路灯[^\n]*?坐标约 \(([\d.]+),\s*([\d.]+)\)',text,re.M)
+    if not target:
+        return {}
+    x,y = map(float,target.groups())
     lamps = [p.coords[0] for row,p in r.geo('小物件') if row['kind']=='lamp']
     if not lamps:
         return {}
     loc = min(lamps,key=lambda a:math.dist(a,(x,y)))
     if math.dist(loc,(x,y)) > 1:
         return {}
-    return {loc:{'样子和原因':'歪了，还亮着'}}
+    return {loc:{'样子和原因':target[0].split('。')[0].removeprefix('- ')}}
 
 
 def fit(d,t):
@@ -208,7 +211,9 @@ def main():
     r.out=r.shared.ROOT/'game'/'town'/r.slug
     import reg_land
     reg_land.BASE.update(dict(zip(PLACES,'9bbb74 9bbb74 86a563 bbb969 9bbb74 9eaf75 93ac75 a4ab6e 92a57a 98af82 99b67c 92a57a 98af82 86a563'.split())))
-    reg_transit.WEAR[r.D.name]=('lean','')
+    # Only Wind Ferry and Snowgate lean now. The lower dent at East Port is
+    # modelled over a straight shaft in the per-fixture wear pass.
+    reg_transit.WEAR[r.D.name]=('lean' if r.D.name in ('风渡村','雪口驿') else 'ok','')
     reg_transit.defects=fallen_lamp
     reg_thresholds.fit=fit
     import reg_grove

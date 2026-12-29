@@ -4,6 +4,7 @@ var _scene_quality=preload("res://quality/access.gd").current()
 ## relative to its first surveyed part. Only stable IDs identify buildings.
 @export var district:String=""
 var folder:String
+var village_wear = preload("res://terrain/places/wear.gd").new()
 var tactile_fit = preload("res://terrain/places/street_fix.gd").new(true)
 var info:Dictionary
 var homes:Dictionary={}
@@ -187,6 +188,12 @@ func load_stream(stream):
 				v = moved[0]
 				n = moved[1]
 		var colors=block(fp).to_color_array()
+		if stream=="homes":
+			var patch=village_wear.preview(folder+"homes.bin",original_offset,v,n,colors)
+			if patch:
+				v=patch[0]
+				n=patch[1]
+				colors=patch[2]
 		if owner!=self:v=owner.transform.affine_inverse()*v
 		if bits[0]=="Rotor":
 			axle=Vector3(info.axle[0],info.axle[2],info.axle[1])-owner.position

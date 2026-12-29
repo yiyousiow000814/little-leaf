@@ -1,0 +1,491 @@
+"""Hand-fitted frontages for the twelve designated station shops only.
+Run from the repository with tools/town and tools/shell on PYTHONPATH.
+The argument is the root of the design export containing 小叶镇.
+"""
+from pathlib import Path
+from math import atan2, pi, sin, cos, hypot, sqrt
+import json
+import struct
+import sys
+import zlib
+
+import mesh
+import numpy as np
+from facades5 import Local
+from mesh import shade
+from stream import block
+
+ROOT = Path('game/town/leaf')
+OUT = Path('game/terrain/places/station_detail.bin')
+# Window apron panels, cornice profile, timber face-board nominal width,
+# sill carrier style, blooms. Keep the supplied paint, orientation and width.
+SHOP = {
+    17655: (3, 'cove', .152, 'brass', 'eaca83'),  # tea, exposed upper frame
+    17654: (2, 'round', .133, 'oak', 'fcde98'),  # bread, narrow warm reveals
+    17653: (3, 'step', .181, 'oak', 'e28355'),   # west pears
+    17652: (2, 'step', .176, 'iron', 'd294ac'),  # repair, parallel roof
+    17651: (4, 'round', .141, 'brass', 'e0838c'),
+    17657: (3, 'cove', .146, 'brass', 'efa2a3'),
+    17656: (2, 'step', .164, 'iron', 'dfb680'),  # paired displays either side
+    17448: (3, 'round', .139, 'oak', 'e58863'),
+    17449: (4, 'step', .113, 'iron', 'dc9ca8'),
+    17450: (3, 'round', .135, 'brass', 'f8bf91'),
+    17451: (2, 'cove', .149, 'brass', 'faeac2'),
+    17452: (3, 'step', .172, 'iron', 'e4988d'),
+}
+HARDWARE={'oak':'75513c','iron':'444440','brass':'b38a52'}
+
+
+def circle(g,x,y,z,a,b,c,n=14):
+    for i in range(n):
+        t=i*pi*2/n
+        u=(i+1)*pi*2/n
+        g.tri((x,y,z),(x+a*cos(t),y,z+b*sin(t)),(x+a*cos(u),y,z+b*sin(u)),c)
+
+
+def emblem(g,icon):
+    ink='614331'
+    leaf='497651'
+    def line(points,c=ink,r=.009,depth=0):
+        for (x,z),(a,b) in zip(points,points[1:]):
+            g.rod((x,depth,z),(a,depth,b),r,c,n=7)
+    if icon=='茶壶':
+        line([(-.115,.04),(-.157,.1),(-.205,.063),(-.19,-.027),(-.11,-.04)],r=.018)
+        line([(.086,-.06),(.15,-.018),(.19,.074),(.218,.086)],r=.022)
+        circle(g,0,-.012,-.033,.135,.091,'627c53')
+        circle(g,0,-.016,.06,.095,.02,ink)
+        circle(g,0,-.016,.093,.026,.023,'c98d45')
+        line([(-.075,-.024),(.075,-.024)],'eac78f',.009,-.022)
+    elif icon=='麦穗结面包':
+        circle(g,0,-.015,-.033,.177,.098,'b86b2c')
+        for i in (-1,0,1):line([(i*.069-.017,.018),(i*.069+.01,-.039)],'f8d799',.012,-.018)
+        for s in (-1,1):
+            line([(s*.098,.072),(s*.179,.129)],'aa7935')
+            for j in range(3):circle(g,s*(.108+j*.031),-.008,.09+j*.02,.014,.021,'d59632')
+    elif icon=='梨':
+        circle(g,0,0,-.055,.106,.097,'9f862c')
+        circle(g,-.009,-.005,.012,.073,.086,'9f862c')
+        line([(-.018,.075),(-.028,.134)],ink,.013)
+        circle(g,.028,-.018,.122,.048,.019,leaf)
+        circle(g,-.047,-.021,-.032,.013,.027,'f7df94')
+    elif icon=='齿轮':
+        for i in range(10):
+            t=i*pi/5
+            line([(.103*cos(t),.103*sin(t)),(.149*cos(t),.149*sin(t))],'5d6376',.028)
+        circle(g,0,-.012,0,.124,.124,'5d6376',24)
+        circle(g,0,-.02,0,.064,.064,'fbf1cf')
+    elif icon=='一枝花':
+        line([(.012,-.15),(-.022,.047)],leaf,.011)
+        circle(g,.044,-.003,-.057,.048,.026,leaf)
+        for i in range(6):
+            circle(g,-.022+.074*cos(i*pi/3),-.005,.053+.061*sin(i*pi/3),.046,.04,'c75150')
+        circle(g,-.022,-.01,.053,.042,.042,'f6c671')
+    elif icon=='衬衫':
+        g.panel(0,-.003,-.129,.178,.225,'437290')
+        for s in (-1,1):
+            g.q((0,0,.092),(.124*s,0,.092),(.185*s,0,.014),(.122*s,0,-.042),'437290')
+            line([(s*.06,.094),(0,.034)],'e1e7d6',.009,-.014)
+        for i in range(3):circle(g,0,-.009,.009-.047*i,.009,.009,'e1e7d6')
+    elif icon=='蒸笼':
+        for i in range(3):
+            g.panel(0,0,-.116+.052*i,.28,.044,'9b542b')
+            g.panel(0,-.006,-.11+.052*i,.264,.028,'ce8637')
+        circle(g,0,-.011,.045,.153,.026,ink)
+        for x in (-.08,0,.08):line([(x,.079),(x-.013,.113),(x+.004,.15)],r=.007)
+    elif icon=='线团':
+        circle(g,0,0,0,.126,.13,'b56170')
+        for i in range(4):
+            line([(-.11+i*.039,.041+i*.023),(-.011+i*.038,-.11+i*.032)],'f4bf96',.007,-.014)
+        line([(.061,-.09),(.147,-.142),(.23,-.093)],'b56170')
+    elif icon=='研钵':
+        line([(.052,.007),(.138,.138)],'6d6959',.032)
+        circle(g,0,-.007,-.02,.132,.094,leaf)
+        g.panel(0,-.009,.009,.302,.039,'375d46')
+        g.panel(0,-.01,-.135,.175,.036,'375d46')
+    else:raise ValueError(icon)
+
+
+def plaque(f,h):
+    e=h['外观']
+    k=e['招牌']
+    z=k['铁杆高']
+    x=k['中']
+    g=f.sub(x,-.515,z,pi/2,'Timber')
+    iron='453f39'
+    g.b(.49,0,-.061,.075,.119,.293,iron)
+    g.rod((.48,0,0),(-.36,0,0),.022,iron,n=10)
+    g.rod((.452,0,-.16),(.251,0,-.005),.014,iron,n=8)
+    g.rod((-.36,0,0),(-.387,0,0),.034,'bd935a',n=10)
+    for p in (-.18,.18):g.rod((p,0,0),(p,0,-.132),.013,iron,n=8)
+    g.b(0,0,-.373,.62,.069,.50,'76543a')
+    for s in (-1,1):
+        side=g.sub(0,s*.035,-.373,pi if s>0 else 0)
+        side.b(0,-.005,0,.577,.017,.46,k['颜色'])
+        for p in (-1,1):
+            side.b(0,-.013,p*.214,.56,.007,.011,'c8a563')
+            side.b(p*.272,-.013,0,.011,.007,.421,'c8a563')
+        emblem(side.sub(0,-.031),k['样子'])
+
+
+def flowers(g,x,z,w,petal):
+    g.b(x,-.263,z-.055,w+.034,.029,.054,'ae835e')
+    g.b(x,-.259,z-.20,w+.022,.028,.042,'79543b')
+    for s in (-1,1):
+        g.b(x+s*w*.32,-.19,z-.236,.044,.273,.042,'584537')
+        g.rod((x+s*w*.32,-.061,z-.37),(x+s*w*.32,-.234,z-.24),.02,'584537')
+    # Replace the squared flower cards with branching heads and cupped leaves.
+    n=max(4,round(w/.128))
+    for i in range(n):
+        u=x+w*.88*((i+.5)/n-.5)
+        v=-.216+.031*sin(i*2.4)
+        t=z+.122+.052*cos(i*2.6)
+        g.rod((u,-.18,z-.04),(u+.016,v,t),.008,'56804b',n=5)
+        for j in range(5):
+            theta=i*2.7+j*2.4
+            co,si=cos(theta),sin(theta)
+            length=.118+.024*sin(i+j*3.4)
+            a=(u,v,z+.03)
+            b=(u+co*length,v+si*length*.7,t-.034)
+            m=(u+.064*co,v+.045*si,t-.05)
+            for s in (-1,1):
+                g.tri(a,(m[0]+s*.035*si,m[1]-s*.035*co,m[2]),b,'679754' if s<0 else '76a65f')
+        for j in range(5):
+            theta=j*2*pi/5+i
+            co,si=.045*cos(theta),.045*sin(theta)
+            c=(u+.016,v-.012,t)
+            g.q(c,(c[0]+co*.64+si*.48,v-.02,t+si*.64-co*.48),
+                (c[0]+co,v-.033,t+si),(c[0]+co*.64-si*.48,v-.02,t+si*.64+co*.48),petal)
+        circle(g,u+.016,v-.025,t,.016,.016,'ffd37b',7)
+
+def window_moulding(g,a,b,z,ht,c):
+    # Distinct reveals, undercut drip sill, and a stepped cap at the lintel.
+    mid=(a+b)/2
+    for x in (a-.055,b+.055):
+        g.b(x,-.05,z+ht/2,.086,.055,ht,c)
+    g.b(mid,-.052,z+ht+.055,b-a+.212,.066,.087,c)
+    g.b(mid,-.066,z+ht+.109,b-a+.243,.098,.028,shade(c,1.06))
+    g.b(mid,-.091,z-.065,b-a+.221,.111,.098,shade(c,.89))
+    g.b(mid,-.135,z-.029,b-a+.25,.071,.056,c)
+
+
+def storefront(g,h):
+    e=h['外观']
+    style=e['店面']
+    c=style['颜色']
+    n,profile,width,fitting,_=SHOP[h['编号']]
+    half=h['宽']/2
+    hardware=HARDWARE[fitting]
+    # Each opening gets independent stile stops and a fitted kick panel.
+    door=next(s for s in e['门'] if s['面']=='S')
+    a,b=door['中']-door['宽']/2,door['中']+door['宽']/2
+    for x in (a-.073,b+.073):
+        g.b(x,-.054,door['高']/2,.105,.058,door['高'],shade(c,1.14))
+        g.b(x,-.071,.22,.128,.094,.44,shade(c,.85))
+        g.b(x,-.08,.447,.139,.108,.031,shade(c,1.04))
+    g.b(door['中'],-.068,door['高']+.068,b-a+.264,.081,.11,c)
+    g.b(door['中'],-.076,door['高']+.144,b-a+.31,.10,.045,shade(c,1.21))
+    intervals=[(a-.13,b+.13,0,door['高']+.175)]
+    for w in [win for win in e['窗'] if win['面']=='S' and win['层']==1]:
+        x,span,z,t=w['中'],w['宽'],w['底'],w['高']
+        l,r=x-span/2,x+span/2
+        intervals.append((l-.13,r+.13,0,z+t+.14))
+        window_moulding(g,l,r,z,t,c)
+        count=max(2,round(span/.7))
+        for j in range(1,count):
+            p=l+j*span/count
+            g.b(p,.065,z+t/2,.052,.069,t+.008,shade(c,1.2))
+        g.b(x,.039,z+.72*t,span+.016,.049,.067,shade(c,1.1))
+        for p in (l+.018,r-.018):
+            g.b(p,.05,z+t/2,.055,.098,t+.014,shade(c,1.03))
+        for p in (z+.018,z+t-.018):
+            g.b(x,.047,p,span+.016,.095,.056,shade(c,1.08))
+        for i in range(n):
+            block=span/n
+            u=l+block*(i+.5)
+            g.b(u,-.041,.38,block-.023,.037,.115,shade(c,.91))
+            for side in (-1,1):
+                g.b(u+side*(block/2-.028),-.073,.391,.036,.088,.099,c)
+        for side in (-1,1):
+            u=x+side*span*.388
+            g.b(u,-.082,.41,.084,.14,.081,hardware)
+            g.rod((u,-.067,.354),(u,-.143,.444),.024,hardware,n=6)
+    # Grain follows narrow boards between openings; no cuts across the door.
+    lo=-half+.112
+    hi=half-.112
+    count=round((hi-lo)/width)
+    for i in range(count):
+        a=lo+i*(hi-lo)/count
+        b=lo+(i+1)*(hi-lo)/count
+        bottom=max([.352]+[v for l,r,_,v in intervals if l<b and r>a])
+        g.b((a+b)/2,-.013,(bottom+2.96)/2,b-a-.005,.033,2.96-bottom,c)
+    for s in (-1,1):
+        x=(half-.071)*s
+        g.b(x,-.044,1.62,.135,.096,2.66,shade(c,.91))
+        g.b(x,-.066,2.877,.171,.145,.107,c)
+        g.b(x,-.071,2.943,.188,.151,.041,shade(c,1.15))
+    g.b(0,-.054,3.028,2*half-.014,.114,.194,shade(c,.92))
+    g.b(0,-.088,3.107,2*half-.006,.162,.053,shade(c,1.14))
+    if profile=='round':
+        g.rod((-half+.01,-.119,2.969),(half-.01,-.119,2.969),.032,shade(c,1.08),n=12)
+    elif profile=='cove':
+        g.b(0,-.118,3.038,2*half-.016,.04,.024,shade(c,1.21))
+        g.b(0,-.119,2.969,2*half-.016,.041,.015,shade(c,.77))
+    else:g.b(0,-.098,2.918,2*half-.025,.087,.044,shade(c,1.06))
+
+
+def plinth(f,h):
+    e=h['外观']
+    a=-h['宽']/2
+    b=-a
+    stone=e['石脚']['料'].split('#')[-1]
+    for angle,org,s,t,side in [(0,(0,0),a,b,'S'),(pi/2,(b,0),0,h['深'],'E'),
+                               (-pi/2,(a,0),-h['深'],0,'W'),(pi,(0,h['深']),a,b,'N')]:
+        g=f.sub(*org,a=angle,key='Stone')
+        stop=s
+        doors=[w for w in e['门'] if w['面']==side]
+        gaps=[]
+        for w in doors:
+            x=w['中']*(-1 if side in 'WN' else 1)
+            gaps.append((x-w['宽']/2-.135,x+w['宽']/2+.135))
+        for start,end in sorted(gaps)+[(t,t)]:
+            length=start-stop
+            if length>.06:
+                n=max(1,round(length/.56))
+                for j in range(n):
+                    span=length/n
+                    x=stop+(j+.5)*span
+                    g.b(x,-.027,.053,span-.011,.045,.506,stone)
+                    g.b(x,-.033,.317,span-.008,.072,.059,shade(stone,1.03))
+            stop=end
+
+
+def upper(f,h):
+    e=h['外观']
+    c='f8f2e4'
+    hardware=HARDWARE[SHOP[h['编号']][3]]
+    for win in e['窗']:
+        if win['层']==1 or win['面']!='S':continue
+        x,w=win['中'],win['宽']
+        z=e['层'][win['层']-1]['底']+win['底']
+        height=win['高']
+        window_moulding(f,x-w/2,x+w/2,z,height,c)
+        if win.get('窗板'):
+            tone=win['窗板']
+            for s in (-1,1):
+                u=x+s*(w*.75+.08)
+                for dx in (-1,1):f.b(u+dx*(w*.245-.025),-.099,z+height/2,.043,.038,height,tone)
+                for j in range(1,8):f.b(u,-.098,z+height*j/8+.013,.415*w,.024,.026,shade(tone,1.06))
+                for up in (.145,height-.145):
+                    f.b(u-s*w*.151,-.124,z+up,w*.16,.033,.038,hardware)
+                    f.rod((u-s*w*.226,-.136,z+up-.047),(u-s*w*.226,-.136,z+up+.047),.021,hardware,n=8)
+        if win.get('花箱'):flowers(f,x,z,w,SHOP[h['编号']][4])
+    if '木架' in e:
+        timber=e['木架']['颜色']
+        for level in e['层'][1:]:
+            z=level['底']
+            f.b(0,-.045,z+.092,h['宽'],.092,.173,timber)
+            for x in (-h['宽']/2+.082,0,h['宽']/2-.082):
+                f.b(x,-.035,z+level['高']/2,.151,.082,level['高'],timber)
+
+
+def eaves(f,h):
+    roof=h['外观']['屋顶']
+    w=h['宽']/2
+    z=roof['檐口']
+    color='795341'
+    if roof['脊']=='山墙朝街':
+        high=roof['脊高']
+        over=roof['出檐']
+        b=-roof['山墙出檐']
+        for sign in (-1,1):
+            p=(0,b-.015,high-.11)
+            q=(sign*(w+over),b-.015,z-over*roof['升高']/w-.11)
+            f.rod(p,q,.054,color,n=8)
+            f.rod((0,b-.018,high-.047),(q[0],b-.018,q[2]+.063),.023,shade(color,1.22),n=7)
+            f.rod((sign*(w-.07),-.086,z-.37),(sign*(w+over-.064),-.086,q[2]-.018),.069,color,n=6)
+        f.b(0,-.046,z-.125,2*w,.105,.134,color)
+    else:
+        over=roof['出檐']
+        underside=z-over*roof['升高']/(h['深']/2)-roof['厚']
+        f.b(0,-over-.043,underside+.042,2*w,.079,.077,color)
+        n=round(2*w/.65)
+        for j in range(n):
+            x=-w+(j+.5)*2*w/n
+            f.b(x,-over/2,underside-.041,.092,over+.027,.101,color)
+            f.rod((x,0,underside-.33),(x,-over+.04,underside-.064),.05,color,n=6)
+
+
+def awning(g,cloth,plaque_x):
+    a,b=cloth['从'],cloth['到']
+    # Finish the canvas beside the ironwork on narrow bays.
+    if abs(a-plaque_x)<.11:a=plaque_x+.11
+    if abs(b-plaque_x)<.11:b=plaque_x-.11
+    low,high=cloth['低边'],cloth['高']
+    colors=cloth['颜色']
+    count=max(1,round((b-a)/cloth['宽条']))
+    length=cloth['伸出']
+    front=-length+.045
+    g.rod((a+.007,front,low-.027),(b-.007,front,low-.027),.027,'725f4e',n=10)
+    for u in (a+.011,b-.011):
+        g.b(u,-.061,2.276,.082,.103,.26,'51463d')
+        g.b(u,-.064,high-.095,.082,.106,.117,'51463d')
+        g.rod((u,-.088,2.228),(u,front,low-.031),.024,'51463d',n=9)
+        g.rod((u,-.083,high-.09),(u,front,low-.031),.022,'51463d',n=9)
+        g.rod((u-.034,front,low-.031),(u+.035,front,low-.031),.037,'97724a',n=9)
+    for j in range(count):
+        c=colors[j%2]
+        p=a+j*(b-a)/count
+        q=a+(j+1)*(b-a)/count
+        def at(x,r):
+            return x,-length*r,high+(low-high)*r-.032*sin(r*pi)
+        for i in range(5):
+            l=i/5
+            r=(i+1)/5
+            g.q(at(p,l),at(q,l),at(q,r),at(p,r),c)
+        for k in range(10):
+            def edge(t):
+                u=a+(j+t)*(b-a)/count
+                v=-length-.01*sin(pi*t)
+                z=low-.119-.081*sin(pi*t)**.55
+                return u,v,z
+            x,y,z=edge(k/10)
+            X,Y,Z=edge((k+1)/10)
+            g.q((x,y,z),(X,Y,Z),(X,-length,low),(x,-length,low),c)
+            g.rod((x,y,z),(X,Y,Z),.005,shade(c,.83),n=5)
+
+
+def draw(h):
+    p=h['位置']
+    dx,dy=p['往右']
+    frame=Local(*p['门面正中'],p['一楼地板海拔'],atan2(dy,dx),'Timber')
+    plinth(frame,h)
+    storefront(frame,h)
+    upper(frame,h)
+    eaves(frame,h)
+    plaque(frame,h)
+    if h['外观'].get('布棚'):awning(frame,h['外观']['布棚'],h['外观']['招牌']['中'])
+    return frame
+
+
+def data(fp):
+    length,n=struct.unpack('<II',fp.read(8))
+    return zlib.decompress(fp.read(n)) if n else b''
+
+
+def replacement(v,frame,h,kind):
+    center=(v[:,0]+v[:,1])+v[:,2]
+    points=center.astype(float)/3
+    dx=points[:,0]-frame.x
+    dy=points[:,2]-frame.y
+    x=frame.c*dx+frame.s*dy
+    y=frame.s*dx-frame.c*dy
+    z=points[:,1]-frame.h
+    e=h['外观']
+    if kind=='Timber':
+        b=e['招牌']
+        cuts=(abs(x-b['中'])<.114)&(z>2.595)&(z<3.43)&(y<0)
+        if e.get('布棚'):
+            b=e['布棚']
+            for u in (b['从'],b['到']):
+                cuts|=(abs(x-u)<.058)&(z>2.035)&(z<2.454)&(y<-.01)&(abs(z-(2.08-y*.32/b['伸出']))<.059)
+    else:cuts=np.zeros(len(v),dtype=bool)
+    if kind=='Walls' and e.get('布棚'):
+        b=e['布棚']
+        inside=(x>b['从']-.001)&(x<b['到']+.001)
+        cuts|=inside&(abs(y+b['伸出'])<.005)&(z<b['低边'])&(z>b['低边']-.23)
+        cuts|=inside&(y<-.2)&(abs(z-(b['高']+y*(b['高']-b['低边'])/b['伸出']))<.003)
+    return center[cuts]
+
+
+def bake(root):
+    d=root/'小叶镇/房子设计/房子'
+    homes={h['编号']:h for name in ['站前街','没有街名'] for h in json.loads((d/(name+'.json')).read_bytes()) if h['编号'] in SHOP}
+    archive=json.loads((ROOT/'houses.json').read_bytes())
+    assert homes.keys()==SHOP.keys()
+    batches={}
+    for key,h in homes.items():
+        assert abs(h['位置']['一楼地板海拔']-archive['anchors'][str(key)][1])<.001
+        batches[key]=(draw(h),dict(mesh.groups))
+        mesh.groups.clear()
+    import io
+    target=io.BytesIO()
+    index={}
+    for i,rows in enumerate(archive['streams']):
+        filename=ROOT/('houses%02d.bin'%i)
+        path=filename.relative_to('game').as_posix()
+        with filename.open('rb') as fp:
+            for kind,key in rows:
+                pos=fp.tell()
+                if key not in SHOP:
+                    for j in range(4):
+                        size,width=struct.unpack('<II',fp.read(8));fp.seek(width,1)
+                    continue
+                v=np.frombuffer(data(fp),'<f4').reshape(-1,3,3)
+                for j in range(3):data(fp)
+                frame,groups=batches[key]
+                cuts=replacement(v,frame,homes[key],kind)
+                extra=groups.pop(kind,[])
+                index.setdefault(path,{})[pos]=[kind,key,target.tell() if len(cuts) or extra else -1]
+                if not len(cuts) and not extra:continue
+                target.write(struct.pack('<I',len(cuts)))
+                target.write(cuts.tobytes())
+                raw=np.array(extra,dtype='<f4').reshape(-1,4,3)
+                coords=raw[:,:3,[0,2,1]]
+                n=np.cross(coords[:,2]-coords[:,0],coords[:,1]-coords[:,0])
+                norms=np.linalg.norm(n,axis=1)
+                valid=norms>1e-7
+                n=n[valid]/norms[valid,None]
+                rgba=np.ones((len(n),4),dtype='<f4')
+                rgba[:,:3]=raw[valid,3]/255.
+                block(target,coords[valid])
+                block(target,n.repeat(3,axis=0))
+                block(target,rgba.repeat(3,axis=0))
+                print(key,kind,len(cuts),len(n))
+    assert not any(groups for f,groups in batches.values())
+    # A second marker-driven tent here would slice through the specified
+    # awning, signs and support arms. Preserve all other street furniture.
+    duplicate={17653:195,17651:243,17448:171,17452:219}
+    # Three shops have only a street canvas. Lower its brackets and cloth
+    # together, clearing the new sign while retaining pedestrian headroom.
+    street_only={17652:243,17449:219,17450:219}
+    totals=dict.fromkeys(duplicate|street_only,0)
+    name='town/leaf/fixtures00.bin'
+    with (Path('game')/name).open('rb') as fp:
+        for kind,key in json.loads((ROOT/'fixtures.json').read_bytes())['streams'][0]:
+            pos=fp.tell()
+            v=np.frombuffer(data(fp),'<f4').reshape(-1,3,3)
+            normals=np.frombuffer(data(fp),'<f4').reshape(-1,3,3)
+            colors=np.frombuffer(data(fp),'<f4').reshape(-1,3,4)
+            data(fp)
+            if kind!='Props':continue
+            center=(v[:,0]+v[:,1])+v[:,2]
+            a=center.astype(float)/3
+            taken=np.zeros(len(v),dtype=bool)
+            shift=np.zeros(len(v),dtype=bool)
+            for k in totals:
+                frame=batches[k][0]
+                dx=a[:,0]-frame.x
+                dy=a[:,2]-frame.y
+                u=frame.c*dx+frame.s*dy
+                q=frame.s*dx-frame.c*dy
+                t=a[:,1]-frame.h
+                cut=(abs(u)<homes[k]['宽']/2)&(q<.05)&(q>-1.33)&(t>2.12)&(t<3.1)
+                totals[k]+=int(cut.sum())
+                taken|=cut
+                if k in street_only:shift|=cut
+            if taken.any():
+                index.setdefault(name,{})[pos]=['StationCut',0,target.tell()]
+                target.write(struct.pack('<I',int(taken.sum())))
+                target.write(center[taken].tobytes())
+                moved=v[shift].copy()
+                moved[:,:,1]-=.222
+                block(target,moved)
+                block(target,normals[shift])
+                block(target,colors[shift])
+    assert totals==(duplicate|street_only),totals
+    table=json.dumps(index,separators=(',',':')).encode()
+    OUT.write_bytes(struct.pack('<I',len(table))+table+target.getvalue())
+
+
+if __name__=='__main__':
+    bake(Path(sys.argv[1]))
