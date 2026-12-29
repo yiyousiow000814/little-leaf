@@ -153,7 +153,13 @@ for i in range(len(cl)):
 print('cards',nc)
 
 # ==== 木头全部重来:树冠不变,前面试画的枝先拿掉
-CROWN=(cc,cr,cs,cl);mesh.groups['ElderBark'].clear();NODE.clear();LATER.clear();g=np.random.default_rng(606)
+CROWN=(cc,cr,cs,cl);_CC,_CR,_CS,_CO,_CE=[np.array(v) for v in(cc,cr,cs,co,ce)];_CT=cKDTree(_CC);NEED=[False];_NU=len(unit)
+def incr(p,lim=.04):
+    # 这个点在不在叶团里面
+    p=np.asarray(p,float);j=_CT.query_ball_point(p,360.)
+    if not j:return False
+    d=p-_CC[j];o=_CO[j];a=d[:,0]*o[:,0]+d[:,1]*o[:,1];b=-d[:,0]*o[:,1]+d[:,1]*o[:,0];z=d[:,2]+.22*a;z=np.where(z<0,z/.7,z);return bool((np.sqrt((a/(_CR[j]*_CE[j]))**2+(b/_CR[j])**2+(z/(_CR[j]*_CS[j]))**2)-1).min()<lim)
+mesh.groups['ElderBark'].clear();NODE.clear();LATER.clear();g=np.random.default_rng(606)
 rd=lambda f:json.load(open(D/'地图'/f))['features']
 HOUSE=[]
 for x in rd('房子.geojson'):
@@ -177,15 +183,19 @@ def smooth(p,k):return gaussian_filter1d(p,k,axis=0,mode='nearest')
 def resamp(P,n):
     P=np.asarray(P,float);P,_=spline(P,max(n*2,60));L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))];u=np.linspace(0,L[-1],n);return np.column_stack([np.interp(u,L,P[:,k]) for k in range(3)]),u
 # ---- 六股主木:同一个方向旋上去,各自变成一根大枝
-PRI={'C':(47,132,52,[1,14]),'B':(80,191,74,[2,0]),'H':(135,261,70,[4,3,5]),'D':(180,330,70,[6]),'G':(254,387,52,[10,9,8,7]),'E':(340,439,60,[13,11,12])}
-LIMB={'B':([[-150,14,575],[-420,85,672],[-760,60,705],[-1010,130,660],[-1330,-40,590]],[62,46,33,21,4]),
- 'C':([[-95,120,660],[-190,140,900],[-240,60,1110],[-330,150,1250]],[42,31,20,4]),
- 'D':([[250,-80,640],[380,-100,790],[640,-170,850],[900,-120,960],[1190,-230,930],[1470,-120,800]],[58,48,38,28,17,3]),
- 'G':([[290,160,560],[470,330,600],[700,480,585],[960,760,640]],[43,33,22,3]),
- 'E':([[125,215,640],[90,470,790],[210,760,850],[150,1040,880]],[48,37,26,4]),
- 'H':([[-15,-230,700],[-90,-520,880],[-60,-860,960],[-260,-1090,930]],[56,44,28,4])}
+PRI={'C':(44,150,22,[1,14]),'B':(84,186,80,[2,0]),'H':(141,254,43,[4,3,5]),'D':(188,322,62,[6]),'G':(262,392,45,[10,9,8,7]),'E':(330,446,31,[13,11,12])}
+LIMB={'B':([[-150,14,575],[-420,85,672],[-760,60,705],[-1010,130,660],[-1330,-40,590]],[70,50,35,21,4]),
+ 'C':([[-95,120,660],[-190,140,900],[-240,60,1110],[-330,150,1250]],[20,15,10,3]),
+ 'D':([[250,-80,640],[380,-100,790],[640,-170,850],[900,-120,960],[1190,-230,930],[1470,-120,800]],[56,46,35,24,14,3]),
+ 'G':([[290,160,560],[470,330,600],[700,480,585],[960,760,640]],[42,33,22,3]),
+ 'E':([[125,215,640],[90,470,790],[210,760,850],[150,1040,880]],[28,22,15,3]),
+ 'H':([[-15,-230,700],[-90,-520,880],[-60,-860,960],[-260,-1090,930]],[41,33,21,3])}
 def phi(k,h):a,b=PRI[k][:2];return a+(b-a)*np.clip(np.asarray(h,float),0,480)/480.
-def rho(k):return 104+(62-PRI[k][2])*.35
+A0={'B':106,'D':84,'G':60,'H':49,'E':37,'C':27};A1={'B':80,'D':62,'G':45,'H':43,'E':31,'C':22};RHO={'B':86,'D':98,'G':112,'H':128,'E':136,'C':150}
+WOB={'B':(.05,95,0.),'D':(.07,80,1.),'G':(.09,70,2.3),'H':(.12,62,4.),'E':(.13,52,5.2),'C':(.16,46,.7)}
+def aa(k,h):h=np.asarray(h,float);a,l,p=WOB[k];return (A0[k]+(A1[k]-A0[k])*np.clip((h-40)/420,0,1)**.8)*(1+a*np.sin(h/l+p))
+def rho(k):return RHO[k]
+R1={14:19,3:33,8:7,7:15,12:10};R2={0:8,5:30,9:12,11:21};RF={14:1.1,3:1.45,8:.7,7:.9,12:.7,0:.65,5:1.45,9:.8,11:1.05,1:.75,2:1.5,4:.95,6:1.35,10:1.1,13:.8}
 old=json.load(open(D/'地图/古树.json'));HP=np.array([h[2] for h in HOUSE])
 def pf(q):return np.hypot(*q.T),np.degrees(np.arctan2(q@T,q@S))
 RD=np.concatenate([np.column_stack([np.interp(np.arange(0,n_[-1],2.),n_,l[:,0]),np.interp(np.arange(0,n_[-1],2.),n_,l[:,1])]) for l,_ in ROAD for n_ in [np.r_[0,np.cumsum(np.hypot(*np.diff(l,axis=0).T))]]])
@@ -212,20 +222,59 @@ def wave(q,rad,h0,first):
     for i in range(n-2,-1,-1):z[i]=max(z[i],z[i+1]-dl[i])
     return z,L
 def ground(q):return land(q[:,0]+C[0],q[:,1]+C[1])
-ROOT={};HG={i:v for i,v in enumerate([30,24,19,17,27,31,22,26,16,21,29,25,18,28,20])}
-for i,l in enumerate(old['大树根']):
-    a=np.array(l,float);q=a[:,:2]-C;R=np.hypot(*q.T);m=R>132;q=q[m];w=a[m,2]/2;R=R[m];n=int(len(q)*3.2);u=np.linspace(0,len(q)-1,n);q=smooth(np.column_stack([np.interp(u,np.arange(len(q)),q[:,k]) for k in(0,1)]),4);w=np.interp(u,np.arange(len(w)),w);R=np.hypot(*q.T)
-    rad=w*(1.1+2.7*np.exp(-(R-132)/66));dh=np.linalg.norm(q[:,None]-HP[None],axis=2).min(1);rad=np.minimum(rad,np.maximum(1.,dh-7.2));rad=np.minimum(rad,gaussian_filter1d(rad,4)*1.05)
-    L=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))];hg=HG[i];x_=L/L[-1];e_=rad*(1.02-1.04*x_**1.25)+.13*rad*np.sin(L/(13+i%4*2)+i)*(1-x_);ra=-99+0*L;top_=4*np.logaddexp(ra/4,e_/4);z=top_-.86*rad;rad=gaussian_filter1d(rad,3);ROOT[i]=(np.column_stack([q,ground(q)+z]),rad,z)
+# ==== 树根重新长:沿着屋子和池子中间最宽的空走,根很粗、很长,一路慢慢变细,越远越往土里去
+# 号:(方向, 树脚的半径, 长)
+MAIN={14:(47,54,760),2:(71,37,560),3:(134,50,640),4:(152,30,470),6:(203,46,690),7:(236,43,600),10:(279,40,540),11:(316,48,680),13:(343,30,430),0:(88,20,360),5:(168,21,520),9:(261,17,300),8:(249,11,240),1:(36,13,330),12:(2,17,300)}
+# 岔根:(从哪条, 从多远处分, 偏多少度, 粗是母根的几成, 长)
+FORK={20:(14,.34,27,.6,380),21:(14,.55,-24,.7,250),22:(3,.3,-29,.62,330),23:(3,.52,25,.6,220),24:(6,.38,26,.68,340),25:(6,.36,-31,.42,240),26:(7,.46,-24,.6,260),27:(11,.33,-28,.58,330),28:(11,.58,25,.66,210),29:(2,.45,-25,.62,240),30:(10,.42,27,.55,250),31:(13,.5,24,.6,190),32:(4,.5,24,.6,190)}
+# 每条根自己的样子:拱(在哪里拱起, 多宽, 离地多高) / 沉(钻进土里再出来) ;起伏大小
+ARCH={14:[(.40,.085,17)],11:[(.33,.08,14)],6:[(.5,.075,12)],7:[(.62,.07,8)],3:[(.58,.06,9)],5:[(.35,.08,9)],1:[(.45,.09,7)],27:[(.4,.1,7)],24:[(.45,.1,7)]}
+SINK={2:[(.55,.06)],10:[(.52,.07)],4:[(.6,.07)],13:[(.55,.07)],20:[(.55,.08)],14:[(.68,.05)],6:[(.75,.05)],0:[(.6,.08)],9:[(.62,.08)]}
+UP={14:.16,2:.3,3:.1,4:.26,6:.2,7:.08,10:.24,11:.22,13:.14}
+def shape(i,x,r,base):
+    z=base.copy()
+    for c,w,hh in ARCH.get(i,[]):b=np.exp(-((x-c)/w)**2);z=z*(1-b)+(r+hh)*b
+    for c,w in SINK.get(i,[]):w=max(w,17./len(x));b=np.exp(-((x-c)/w)**2);z=z*(1-b)-1.12*r*b
+    return z
+_H=5.;_ax=np.arange(-1000,1001,_H);_X,_Y=np.meshgrid(_ax,_ax,indexing='ij');_Q=np.column_stack([_X.ravel(),_Y.ravel()]);_R,_A=pf(_Q);_D0=np.minimum(cKDTree(HP).query(_Q)[0]-7.5,sh.distance(sh.points(_Q),POOL)-3)
+def _dir(a):b=np.radians(a);return np.array([np.cos(b)*S[0]+np.sin(b)*T[0],np.cos(b)*S[1]+np.sin(b)*T[1]])
+_nb=[(i,j) for i in(-2,-1,0,1,2) for j in(-2,-1,0,1,2) if (i or j) and not(abs(i)==2 and abs(j)==2) and not(i%2==0 and j%2==0)]
+def plan(p0,a_,r0,ln,wid,others):
+    # 从 p0 往方向 a_ 走 ln 米,挑宽的地方走
+    d=_D0.copy()
+    for q,r in others:d=np.minimum(d,cKDTree(q).query(_Q)[0]-r-5)
+    e=_Q-p0;f=e@_dir(a_);l=np.hypot(*e.T);m=(f>-12)&(l<ln*1.08)&(np.abs(e@_dir(a_+90))<25+l*np.sin(np.radians(wid)))&(d>3);x=np.clip(l/ln,0,1);need=r0*(1-x)**.8+4
+    c=np.where(m,1+3*np.clip(need/np.maximum(d,1)-.8,0,6)**1.5,np.nan);idx=np.full(len(_Q),-1);k=np.flatnonzero(m);idx[k]=np.arange(len(k));n=len(_ax);r_=[];c_=[];v_=[]
+    for i,j in _nb:
+        ii,jj=k//n+i,k%n+j;g_=(ii>=0)&(ii<n)&(jj>=0)&(jj<n);t=idx[(ii*n+jj)[g_]];s=idx[k[g_]];h=t>=0;r_.append(s[h]);c_.append(t[h]);v_.append(np.hypot(i,j)*_H*(c[k[s[h]]]+c[k[t[h]]])/2)
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import dijkstra
+    G=coo_matrix((np.concatenate(v_),(np.concatenate(r_),np.concatenate(c_))),shape=(len(k),)*2).tocsr();s0=int(np.argmin(l[k]));ds,pr=dijkstra(G,indices=s0,return_predecessors=True);z=np.flatnonzero((l[k]>ln*.97)&np.isfinite(ds))
+    if not len(z):z=np.array([np.argmax(np.where(np.isfinite(ds),l[k],-1))])
+    t=int(z[np.argmin(ds[z]+.6*np.abs(_Q[k[z]]-p0)@np.abs(_dir(a_+90)))]);P=[]
+    while t>=0:P.append(_Q[k[t]]);t=int(pr[t])
+    P=np.array(P[::-1]);P[0]=p0;u=np.r_[0,np.cumsum(np.hypot(*np.diff(P,axis=0).T))];uu=np.arange(0,u[-1],3.);P=np.column_stack([np.interp(uu,u,P[:,j]) for j in(0,1)]);P=smooth(P,14.);u=np.r_[0,np.cumsum(np.hypot(*np.diff(P,axis=0).T))]
+    cl=np.minimum(cKDTree(HP).query(P)[0]-7.5,sh.distance(sh.points(P),POOL)-3);x=u/u[-1];r=r0*(1-x)**.8*(1+.07*np.sin(u/37+a_))+1.2;r=np.minimum(r,np.maximum(cl,3.));r=np.minimum(gaussian_filter1d(r,7,mode='nearest'),np.maximum(cl,3.));return P,gaussian_filter1d(r,3,mode='nearest'),x
+HP0=HP;_sp=[np.asarray(p_,float)[:2] for n_,p_ in SPOT if np.hypot(*np.asarray(p_,float)[:2])>140];HP1=np.vstack([HP]+[p_+np.array([[0,0],[8,0],[-8,0],[0,8],[0,-8]]) for p_ in _sp])
+_DA=_D0;_DB=np.minimum(cKDTree(HP1).query(_Q)[0]-7.5,sh.distance(sh.points(_Q),POOL)-3)
+def pick(i):
+    global HP,_D0
+    b=i in(2,6,7,11,24,25,26,27,28,29);HP=HP1 if b else HP0;_D0=_DB if b else _DA
+ROOT={};_oth=[]
+for i,(a_,r0,ln) in MAIN.items():
+    pick(i)
+    P,r,x=plan(_dir(a_)*150.,a_,r0,ln,15,_oth if r0>25 else []);u=x*ln;r=r*(1+.09*np.sin(u/(23+i%5*4)+i)+.06*np.sin(u/11+2*i));zz=shape(i,x,r,r*(.5-1.65*x**1.5)+UP.get(i,.2)*r*np.sin(u/(33+i%4*9)+i*1.7)*np.sin(pi*x));ROOT[i]=(np.column_stack([P,ground(P)+zz]),r,zz);_oth+=[(P[::4][k:k+1],r[::4][k]) for k in range(0,len(P[::4]),6)];print('大根',i,'长',round(ln),'到树心',round(float(np.hypot(*P[-1]))),'粗',r[[0,len(r)//5,2*len(r)//5,3*len(r)//5,4*len(r)//5]].round(),flush=True)
+PAR={};SIDE=[]
 # ---- 一笔到底:树干上的股顺着自己斜的方向离开树干,慢慢放平,流进地上的根。没有急弯,没有接缝
 def onT(k,i,kind,h):
     # 在树干上的那一段
     h=np.asarray(h,float)
-    if kind==0:return cyl(rho(k)+0*h,phi(k,h),h),PRI[k][2]+0*h
+    if kind==0:return cyl(rho(k)+0*h,phi(k,h)+1.5*WOB[k][0]*40*np.sin(h/(WOB[k][1]*1.3)+WOB[k][2]),h),aa(k,h)
     if kind==2:
-        x=ease((h-315)/140.);ro=(193+(i%4)*2+4*np.sin(h/60+i))*(1-x)+(rho(k)-14)*x;return cyl(ro,phi(k,h)+(7 if i%2 else -6)*(1-x),h),(17+i%3*2)*(1-.72*ease((h-180)/290.))
-    return cyl(rho(k)+16-40*ease((h-130)/110.),phi(k,h)+(9,-10,4)[i%3],h),PRI[k][2]*.55*(1-.45*ease((h-130)/110.))
+        x=ease((h-315)/140.);ro=(193+(i%4)*2+4*np.sin(h/60+i))*(1-x)+(rho(k)-14)*x;return cyl(ro,phi(k,h)+(7 if i%2 else -6)*(1-x),h),R2[i]*(1-.72*ease((h-180)/290.))*(1+.1*np.sin(h/37+i))
+    return cyl(rho(k)+16-40*ease((h-130)/110.),phi(k,h)+(9,-10,4)[i%3],h),R1[i]*(1-.5*ease((h-130)/110.))
 def sweep(i,k,kind):
+    pick(i)
     p,rad,z=ROOT[i];Rp=np.hypot(*p[:,:2].T);Lp=np.r_[0,np.cumsum(np.hypot(*np.diff(p[:,:2],axis=0).T))];best=None;rg=np.random.default_rng(100+i);J=np.flatnonzero((Rp>(215 if Lp[-1]<200 else 260))&(Rp<440)&(Lp<.72*Lp[-1]))
     if not len(J):J=np.array([int(len(p)*.5)])
     x=np.linspace(0,1,70)[:,None];H=(2*x**3-3*x*x+1,x**3-2*x*x+x,-2*x**3+3*x*x,x**3-x*x)
@@ -247,22 +296,49 @@ for k,(pg,pt_,a_,rs) in PRI.items():
         out_=i in(11,9,0,5);P,Rr=sweep(i,k,0 if j==0 else 2 if out_ else 1);q=P
         if j==0:
             X,xr=LIMB[k];X=W(np.array(X,float));e,u=resamp(np.vstack([q[-14:-1:4],q[-1:],X]),150);st=np.argmin(np.linalg.norm(e-q[-1],axis=1));kx=[int(np.argmin(np.linalg.norm(e-x_,axis=1))) for x_ in X];rl=np.interp(np.arange(len(e)),[st]+kx,[a_]+xr);P=np.vstack([P,e[st+1:]]);Rr=np.r_[Rr,rl[st+1:]];NODE.append(np.column_stack([e,rl])[st:])
-        k_=3.;P=smooth(P,k_);Rr=gaussian_filter1d(Rr,3);TUBE.append(((k if j==0 else 'o' if out_ else 'r')+str(i),P,Rr,0 if j==0 else 1))
+        k_=3.
+        if j==0:P0_=P.copy();c_=ease((np.arange(len(P))-(len(q)-26))/12.)*ease(((len(q)+34)-np.arange(len(P)))/14.);P=P*(1-c_[:,None])+smooth(P,9.)*c_[:,None]
+        P=smooth(P,k_);Rr=gaussian_filter1d(Rr,3);TUBE.append(((k if j==0 else 'o' if out_ else 'r')+str(i),P,Rr,0 if j==0 else 1))
+for i,(j,f,da,k_,ln) in FORK.items():
+    pick(i)
+    Pj,rj,zj=ROOT[j];Rj_=np.hypot(*Pj[:,:2].T);m=int(np.argmax(Rj_>150+f*(Rj_[-1]-150)));_oth=[v for v in _oth];d=Pj[min(m+4,len(Pj)-1),:2]-Pj[m-4,:2];a0=np.degrees(np.arctan2(d@T[:2],d@S[:2]));o=[(q,r) for q,r in _oth if np.hypot(*(q[0]-Pj[m,:2]))>70];P,r,x=plan(Pj[m,:2].copy(),a0+da,rj[m]*k_*1.05,ln,24,o);r=np.minimum(r,rj[m]*k_*1.05);z0=zj[m]-.12*rj[m];zz=z0*np.exp(-x*6)+(1-np.exp(-x*6))*shape(i,x,r,r*(.3-1.5*x**1.4)+.25*r*np.sin(x*9+i)*(1-x));lp=np.r_[0,np.cumsum(np.hypot(*np.diff(P,axis=0).T))];lj=np.r_[0,np.cumsum(np.hypot(*np.diff(Pj[m:,:2],axis=0).T))];Ls_=min(5.2*rj[m],.55*lp[-1],.8*lj[-1]);e_=ease(lp/Ls_);par=np.column_stack([np.interp(lp,lj,Pj[m:,c]) for c in(0,1)]);zp_=np.interp(lp,lj,zj[m:]-.12*rj[m:]);rq=np.interp(lp,lj,rj[m:])
+    P=par*(1-e_[:,None])+P*e_[:,None];zz=zp_*(1-e_)+zz*e_;r=.84*rq*(1-e_)+r*e_;r=np.minimum(r,np.maximum(np.linalg.norm(P[:,None]-HP[None],axis=2).min(1)-7,2.5))
+    a0_=m
+    while a0_>3 and np.hypot(*(Pj[a0_,:2]-Pj[m,:2]))<1.3*rj[m]:a0_-=1
+    y=np.linspace(0,1,m-a0_)[:,None];Pp=Pj[a0_:m].copy();Pp[:,2]-=.12*rj[a0_:m];rp=(.5+.5*y[:,0])*r[0];P3=np.vstack([Pp,np.column_stack([P,ground(P)+zz])]);r3=np.r_[rp,r];P3=smooth(P3,4.);r3=gaussian_filter1d(r3,3,mode='nearest');ROOT[i]=(P3,r3,P3[:,2]-ground(P3[:,:2]));r=r3;P=P3[:,:2];PAR[i]=j;_oth+=[(P[::4][k:k+1],r[::4][k]) for k in range(0,len(P[::4]),6)];print('岔根',i,'从',j,'粗',r[[0,len(r)//2]].round())
+
+# 从大根侧面钻出来的小根,粗细长短都不一样,弯着进土里
+_g=np.random.default_rng(8)
+for i,(P,r,z) in list(ROOT.items()):
+    L_=np.r_[0,np.cumsum(np.hypot(*np.diff(P[:,:2],axis=0).T))];s_=_g.uniform(90,150)
+    while s_<.8*L_[-1]:
+        k=int(np.searchsorted(L_,s_))
+        if not -.35*r[k]<z[k]<.9*r[k] or np.hypot(*P[k,:2])<190:s_+=9;continue
+        sg=_g.choice([-1,1]);d=P[min(k+3,len(P)-1),:2]-P[k-3,:2];d/=np.hypot(*d);n=np.array([-d[1],d[0]])*sg;rr=min(max(r[k]*_g.choice([.12,.17,.24,.34],p=[.35,.3,.22,.13]),1.1),9);ln=rr*_g.uniform(9,17)+12+.75*r[k];t=np.linspace(0,1,34);b=_g.uniform(.5,1.1);w_=_g.uniform(-.5,.5)
+        a=b*(1-.55*t)+w_*np.sin(t*4);D=np.cos(a)[:,None]*d+np.sin(a)[:,None]*n;q=P[k,:2]+n*r[k]*.25+np.r_[[[0,0]],np.cumsum(D[1:]*ln/33,axis=0)];R_=rr*(1-t)**.8+.25;z0=z[k]+r[k]*_g.uniform(-.25,.3);zz=np.maximum(z0*np.exp(-t*ln/max(r[k]*.75,4)),0)+R_*(.35-1.7*t**1.3)+.35*R_*np.sin(t*9+k)*(1-t)
+        if HP.size and np.linalg.norm(q[:,None]-HP[None],axis=2).min()>rr+6.5 and POOL.distance(sh.Point(*q[-1]))>4:SIDE.append((np.column_stack([q,ground(q)+zz]),R_))
+        s_+=_g.uniform(22,85)
+print('小根',len(SIDE))
+for i,j in PAR.items():TUBE.append(('r'+str(i),ROOT[i][0].copy(),ROOT[i][1].copy(),1))
+for q_,r_ in SIDE:TUBE.append(('s',q_,r_,2))
+HP=HP0
 # 中间一根,往上变成最高的那枝
-h=np.linspace(-15,560,90);cp=np.column_stack([axis(h),F+h]);cr_=54+36*ease((h-28)/62.)-14*ease((h-420)/140.);X=W(np.array([[172,-20,720],[215,-70,1010],[330,-110,1290],[300,-80,1560]],float));e,u=resamp(np.vstack([cp[-12::5],X]),110);st=np.argmin(np.linalg.norm(e-cp[-1],axis=1));kx=[int(np.argmin(np.linalg.norm(e-x_,axis=1))) for x_ in X]
+h=np.linspace(-15,560,90);cp=np.column_stack([axis(h),F+h]);cr_=54+54*ease((h-28)/80.)-32*ease((h-400)/160.);X=W(np.array([[172,-20,720],[215,-70,1010],[330,-110,1290],[300,-80,1560]],float));e,u=resamp(np.vstack([cp[-12::5],X]),110);st=np.argmin(np.linalg.norm(e-cp[-1],axis=1));kx=[int(np.argmin(np.linalg.norm(e-x_,axis=1))) for x_ in X]
 P=np.vstack([cp,e[st+1:]]);Rr=np.r_[cr_,np.interp(np.arange(len(e)),[st]+kx,[cr_[-1],62,46,26,4])[st+1:]];TUBE.append(('A',smooth(P,3),gaussian_filter1d(Rr,3),0));NODE.append(np.column_stack([P,Rr])[95:])
 # 大枝再分的几根,都从母枝里出来
 def fork(k,j,pts,r1):
     T_=[t for t in TUBE if t[0].startswith(k)][0];X=W(np.array(pts,float));a=np.argmin(np.linalg.norm(T_[1]-W(np.array([j],float))[0],axis=1));d=T_[1][a]-T_[1][a-6];e,u=resamp(np.vstack([T_[1][a-6],T_[1][a]+d*.4,X]),70);r_=np.interp(np.linspace(0,1,70),np.linspace(0,1,len(r1)+1),[T_[2][a]*.72]+r1);TUBE.append((k+'x',e,r_,1));NODE.append(np.column_stack([e,r_])[10:])
 fork('C',[-190,140,900],[[-330,330,960],[-560,560,960],[-700,760,1040]],[26,17,3]);fork('H',[-90,-520,880],[[-330,-640,820],[-690,-740,800],[-960,-800,760]],[27,17,3]);fork('A',[215,-70,1010],[[380,-330,1080],[640,-640,1090],[840,-930,1120]],[29,18,3]);fork('E',[90,470,790],[[330,640,760],[560,760,790],[820,860,800]],[20,12,3])
 # 次一级:躺在两股主木中间的沟里,跟着同一个方向走,两头都收进去
-for k,k2,h0,h1,a_ in(('C','B',150,470,17),('B','H',165,455,19),('E','C',120,440,22),('H','D',150,460,18),('D','G',130,450,20),('G','E',140,430,18)):
-    h=np.linspace(h0,h1,90);x=np.linspace(0,1,90);d=(phi(k2,h)-phi(k,h))%360;ph=phi(k,h)+d*(PRI[k][2]/(PRI[k][2]+PRI[k2][2]))+3*np.sin(x*5);TUBE.append((k+k2,cyl(80+64*np.sin(pi*x)**.55,ph,h),a_*(.1+.9*np.sin(pi*np.clip(x,0,1))**.8),1))
+for k,k2,h0,h1,a_ in(('C','B',180,470,7),('B','H',150,470,15),('E','C',105,432,32),('H','D',210,440,9),('D','G',120,455,26),('G','E',150,400,12)):
+    h=np.linspace(h0,h1,90);x=np.linspace(0,1,90);d=(phi(k2,h)-phi(k,h))%360;ph=phi(k,h)+d*(A0[k]/(A0[k]+A0[k2]))+3*np.sin(x*5);TUBE.append((k+k2,cyl(48+96*np.sin(pi*x)**.5,ph,h),a_*(.1+.9*np.sin(pi*np.clip(x,0,1))**.8),1))
 SMALL=[]
 for l in old['小树根']:
     a=np.array(l,float);q=a[:,:2]-C;w=a[:,2]/2
     if np.hypot(*q[0])<134 or len(q)<5:continue
-    n=len(q)*4;u=np.linspace(0,len(q)-1,n);q=smooth(np.column_stack([np.interp(u,np.arange(len(q)),q[:,k]) for k in(0,1)]),2);w=np.interp(u,np.arange(len(w)),w)*1.15;b=min(((np.linalg.norm(P[:,:2]-q[0],axis=1)+0*Rr).min(),j) for j,(P,Rr,z) in ROOT.items())[1];P,Rr,z=ROOT[b];k=np.argmin(np.linalg.norm(P[:,:2]-q[0],axis=1))
+    n=len(q)*4;u=np.linspace(0,len(q)-1,n);q=smooth(np.column_stack([np.interp(u,np.arange(len(q)),q[:,k]) for k in(0,1)]),2);w=np.interp(u,np.arange(len(w)),w)*1.15;b=min(((np.linalg.norm(P[:,:2]-q[0],axis=1)-Rr).min(),j) for j,(P,Rr,z) in ROOT.items())
+    if b[0]>12:continue
+    b=b[1];P,Rr,z=ROOT[b];k=np.argmin(np.linalg.norm(P[:,:2]-q[0],axis=1))
     x_=np.linalg.norm(q-q[0],axis=1);q=q+(P[k,:2]-q[0])*np.exp(-(x_/14)**2)[:,None]
     w=np.minimum(w,np.maximum(.5,np.linalg.norm(q[:,None]-HP[None],axis=2).min(1)-6.8));w=np.minimum(w,Rr[k]*.62)
     if len(q)<8:continue
@@ -279,7 +355,7 @@ for kk,(n,P,R_,lv) in enumerate(TUBE):
     st=np.abs(np.diff(P[:,2]))/np.maximum(np.hypot(*np.diff(P[:,:2],axis=0).T),.1);z=P[-1,2]-ground(P[-1:,:2])[0]+R_[-1]
     if st.max()>.9 or z>0 or dd[j]>3:print('小根',kk,'陡',round(float(st.max()),2),'尾',round(float(z),1),'头离',round(float(dd[j]),1),(P[0,:2]+C).round(),(P[-1,:2]+C).round())
 # 母根已经离地的地方,不再从半空拉小根下来
-_s=[t for t in TUBE if t[0]=='s'];_k=[t[1][0,2]-ground(t[1][:1,:2])[0]<13 for t in _s];print('去掉半空的小根',len(_k)-sum(_k),'/',len(_k));SMALL=[a for a,k in zip(SMALL,_k) if k];_d={id(t) for t,k in zip(_s,_k) if not k};TUBE[:]=[t for t in TUBE if id(t) not in _d]
+_s=[t for t in TUBE if t[0]=='s'];_k=[t[1][0,2]-ground(t[1][:1,:2])[0]<13 for t in _s];print('去掉半空的小根',len(_k)-sum(_k),'/',len(_k));SMALL=[a for a,k in zip(SMALL,_k) if k];_d={id(t) for t,k in zip(_s,_k) if not k}|{id(t) for t in _s if np.abs(np.diff(t[1][:,2])/np.maximum(np.hypot(*np.diff(t[1][:,:2],axis=0).T),.1)).max()>1.3};TUBE[:]=[t for t in TUBE if id(t) not in _d]
 a_=[t for t in TUBE if t[0]=='A'][0];tt=np.linspace(0,tau,24)
 _ring=[np.column_stack([a_[1][0,0]+r_*np.cos(tt),a_[1][0,1]+r_*np.sin(tt)]) for r_ in(0,54,75)];print('主干底',a_[1][:3].round(),'地面',[ (float(ground(q).min().round(1)),float(ground(q).max().round(1))) for q in _ring])
 # ---- 每个方向、每个高度,木头最外面到哪里
@@ -308,10 +384,10 @@ def bark(nm,p,rad,lv):
     for v in d:A=A-v*(A@v);A=A/np.linalg.norm(A);As.append(A)
     A=np.array(As);B=np.cross(d,A);t=np.arange(n)*tau/n;x=u[:,None];big_=np.percentile(rad,92)
     # 几条筋:各自宽窄不同,慢慢拧,中间夹成深沟,有的并在一起,有的分开
-    nl=int(np.clip(round(3+big_/9),3,8));c=np.sort(g.random(nl)*tau);sec=np.full((m,n),0.);
+    nl=int(np.clip(round(3+big_/8),3,12));ws_=np.exp(g.normal(0,.75,nl));ws_=np.maximum(ws_/ws_.sum(),.03);ws_=ws_/ws_.sum()*tau;cs0=np.cumsum(ws_)-ws_/2;hs_=np.clip(.62+.5*np.sqrt(ws_/ws_.max())+g.normal(0,.09,nl),.5,1.12);c=np.sort(g.random(nl)*tau);sec=np.full((m,n),0.);
     W0=tau/nl;best=np.full((m,n),-9.);
     for j in range(nl):
-        cj=j*W0+g.uniform(-.28,.28)*W0+.0021*x*(45/max(big_,12))**.4+.3*W0*np.sin(x/g.uniform(70,130)+g.random()*6);wj=W0*g.uniform(.62,.95)*(1+.25*np.sin(x/g.uniform(60,120)+j));dj=(t-cj+pi)%tau-pi;hj=g.uniform(.75,1.05)*(1+.18*np.sin(x/g.uniform(50,100)+j*2));best=np.maximum(best,hj*(1-(np.abs(dj)/wj)**1.7))
+        W0=ws_[j];cj=cs0[j]+.0021*x*(45/max(big_,12))**.4+.22*np.sin(x/g.uniform(70,130)+g.random()*6)*min(1,W0/.6);wj=W0*g.uniform(.6,.85)*(1+.25*np.sin(x/g.uniform(60,120)+j));dj=(t-cj+pi)%tau-pi;hj=hs_[j]*(1+.18*np.sin(x/g.uniform(50,100)+j*2));best=np.maximum(best,hj*(1-(np.abs(dj)/wj)**1.7))
     f0=nz((m,n),(24,max(.8,n/95)));sec=np.clip(best+.16*np.clip(f0,-1.6,1.6)*(big_>14),-.4,1.15);amp=(.29 if hi else .2)*(1 if nm[0]=='o' or lv else .8)
     # 树皮的裂纹,顺着木头拉长
     f1=nz((m,n),(17 if hi else 11,max(.9,n/60)));f2=nz((m,n),(30,n/16));crack=np.exp(-(f1/.33)**2);R=rad[:,None]*(1-amp*.62+amp*sec+.05*np.clip(f2,-2,2))
@@ -337,13 +413,54 @@ def bark(nm,p,rad,lv):
 # 小一点的木头:从主木上分出来,跨过街的外面,再长回树干里;街就从它们里面穿过去
 def loop(ph,h0,h1,out_,r0):
     x=np.linspace(0,1,60);h=h0+(h1-h0)*x;ph_=ph+.3*(h-h0)+3*np.sin(x*5+ph);w=gaussian_filter1d(env(ph_,h),4,mode='nearest');b=np.sin(pi*np.clip(x,0,1))**1.25;R_=(w-r0*1.5-42)*(1-b)+np.maximum(w+r0*.5,out_+4*np.sin(x*7+ph))*b;TUBE.append(('oL',cyl(R_,ph_,h),r0*(1-.68*x)*(.4+.6*ease(x/.22)),1))
-for a in((33,275,460,178,12),(163,165,325,180,11),(300,120,330,180,13)):loop(*a)
+for a in((33,275,460,190,6),(163,165,325,205,19),(300,120,330,190,9),(215,300,470,190,4.5),(20,110,250,200,5),(345,250,450,185,3.6)):loop(*a)
 # 绕在外面的大股,一路分出小股回到树干
 for nm,p,r_,lv in list(TUBE):
     if nm[0]!='o' or nm=='oL':continue
     h=p[:,2]-F
     for h0,sg,ln in((118,1,170),(255,1,130)):
         a=int(np.argmin(np.abs(h-h0)+1e3*(np.hypot(*p[:,:2].T)>235)));x=np.linspace(0,1,44);q0_=p[a];d0=p[a]-p[a-4];d0/=np.linalg.norm(d0);c=q0_[:2]-axis(np.array(h[a]));f_=np.degrees(np.arctan2(c@T,c@S));hh=h[a]+ln*x*(.85 if sg>0 else 1.1);ph_=f_+sg*13*ease(x*1.3)+(.2 if sg>0 else .42)*(hh-h[a]);R0_=np.hypot(*c);w=gaussian_filter1d(env(ph_,hh),4,mode='nearest');t_=ease(x/.95);P_=cyl(R0_*(1-t_)+(w-3)*t_,ph_,hh);e=ease(x/.22)[:,None];P_=(q0_+d0*(ln*1.1*x)[:,None])*(1-e)+P_*e;TUBE.append(('of',P_,r_[a]*.62*(1-.8*x)+.5,1))
+# ==== 地图上的小路和新的树根:浅的地方让树根钻进土里,深的地方在树根底下留一条能走的空(活的树根拱过去,木头是完整的)
+PASS=[]
+def _road():
+    from scipy.ndimage import label
+    out=[]
+    for a,wd_ in ROAD:
+        a=np.asarray(a)[:,:2]
+        if np.hypot(*a.T).min()>950:continue
+        L=np.r_[0,np.cumsum(np.hypot(*np.diff(a,axis=0).T))];u=np.arange(0,L[-1]+.01,1.);q=np.column_stack([np.interp(u,L,a[:,k]) for k in(0,1)]);out.append((q,float(wd_)))
+    return out
+def _cross(q,z):
+    tp=np.zeros(len(q));who=np.full(len(q),-1)
+    for t,(n,P,r,l) in enumerate(TUBE):
+        m=P[:,2]-F<150
+        if not m.any():continue
+        Pt=P[m];rt=np.asarray(r)[m];d,k=cKDTree(Pt[:,:2]).query(q);h=np.sqrt(np.maximum(rt[k]**2*1.1-d**2,0));top=Pt[k,2]+h-z;bot=Pt[k,2]-h-z;hit=(d<rt[k]*1.05)&(top>-.25)&(bot<5.);w_=hit&(top>tp);tp[w_]=top[w_];who[w_]=t;tp[hit]=np.maximum(tp[hit],.01)
+    return tp,who
+RQ=_road();_nl=0
+for it in range(4):
+    ch=0
+    for q,wd_ in RQ:
+        z=ground(q);tp,who=_cross(q,z);k=np.flatnonzero(tp>0)
+        if not len(k):continue
+        for g_ in np.split(k,np.flatnonzero(np.diff(k)>6)+1):
+            if tp[g_].max()>8:continue
+            for t in set(who[g_][who[g_]>=0]):
+                n,P,r,l=TUBE[t];c=q[g_].mean(0);d=np.hypot(*(P[:,:2]-c).T);r=np.asarray(r);P=P.copy();P[:,2]-=(tp[g_].max()+.9)*np.exp(-(np.maximum(d-len(g_)*.5,0)/(24+3*tp[g_].max()))**2)*(P[:,2]-F<150);TUBE[t]=(n,P,r,l);ch+=1
+    _nl+=ch
+    if not ch:break
+for q,wd_ in RQ:
+    z=ground(q);tp,who=_cross(q,z);k=np.flatnonzero(tp>0)
+    if not len(k):continue
+    for g_ in np.split(k,np.flatnonzero(np.diff(k)>9)+1):
+        if tp[g_].max()<=1.2:continue
+        a,b=max(g_[0]-3,0),min(g_[-1]+3,len(q)-1)
+        if b-a<3:continue
+        p=q[a:b+1];p=np.column_stack([gaussian_filter1d(p[:,0],2.,mode='nearest'),gaussian_filter1d(p[:,1],2.,mode='nearest')]);PASS.append(np.column_stack([p,ground(p)]));print('根下的路',(p[0]+C).round(),(p[-1]+C).round(),'长',b-a,'根高',round(float(tp[g_].max()),1))
+print('压低的树根次数',_nl,'根下的路',len(PASS))
+for n_,p_ in SPOT:
+    p_=np.asarray(p_,float)[None,:2];t_,_=_cross(p_,ground(p_))
+    if t_[0]>.3:print('设施被树根压到',n_,(p_[0]+C).round(),round(float(t_[0]),1))
 for nm,p,r_,lv in TUBE:bark(nm,p,r_,lv if nm!='s' else 2)
 # ==== 从真的树皮上量出来的外面(树皮有沟,比圆管凹)
 E2=ENV2.copy()
@@ -543,8 +660,13 @@ def bench(q,nn,sg):
     o=q+nn*sg*3.2;X=np.array([1.,0,0]);Y=np.array([0,1.,0]);patch([ringat(o,X,Y,2.6,-2.4,12),ringat(o,X,Y,3.1,-.2,12),ringat(o,X,Y,2.9,.12,12),ringat(o,X,Y,.1,.16,12)],'a98a5c');a=np.linspace(-1.1,1.1,7);b0=np.arctan2(nn[1]*sg,nn[0]*sg);tube(np.array([o+[2.1*np.cos(b0+t),2.1*np.sin(b0+t),.55] for t in a]),[.3]*7,6,0,'7a5c3b')
     for t in(-.9,0,.9):lamp(o+[2.7*np.cos(b0+t),2.7*np.sin(b0+t),2.3],.6)
 for i in ROOT:
-    P,R_=tb[str(i)];hf=np.gradient(P[:,2])/np.maximum(np.hypot(*np.gradient(P[:,:2],axis=0).T),.01);R0=np.hypot(*P[:,:2].T);k=np.flatnonzero((R0<330)&(hf>.42));k1=int(k[0]) if len(k) else int(np.argmin(R0[:len(R0)//2]));p=P[:k1+1][::-1].copy();r_=R_[:k1+1][::-1];p[:,2]=np.maximum(p[:,2]+.86*r_+.16,ground(p[:,:2])+.3);p[:,2]=gaussian_filter1d(p[:,2],1.5,mode='nearest')
-    Q,nn,w_,u=strip(p,np.clip(r_*.5,1.5,4.2),'树根的路%d'%i,'树根',rail=0,lampd=0,skirt=1.2,lift=True);WALK[i]=Q
+    if i in PAR:continue
+    P,R_=tb[str(i)];hf=np.gradient(P[:,2])/np.maximum(np.hypot(*np.gradient(P[:,:2],axis=0).T),.01);R0=np.hypot(*P[:,:2].T);k=np.flatnonzero((R0<330)&(hf>.42));k1=int(k[0]) if len(k) else int(np.argmin(R0[:len(R0)//2]));p=P[:k1+1][::-1].copy();r_=R_[:k1+1][::-1];p[:,2]=np.maximum(p[:,2]+.86*r_+.16,ground(p[:,:2])+.3);p[:,2]=gaussian_filter1d(p[:,2],1.5,mode='nearest');d_=p[-1,:2]-p[-4,:2];d_/=np.hypot(*d_);t_=np.arange(1.,13.,1.5)[:,None];e_=p[-1,:2]+d_*t_;zz_=p[-1,2]+(ground(e_)+.1-p[-1,2])*np.clip(t_[:,0]/9.,0,1);p=np.vstack([p,np.column_stack([e_,zz_])]);r_=np.r_[r_,np.full(len(t_),r_[-1])];t9=p[:,2].copy()
+    
+    for q9 in range(14):t9=t9+np.clip(.25-inwood(np.column_stack([p[:,:2],t9+1.]),.98),0,5)
+    t9=t9+0.
+    j9=t9-p[:,2];j9=np.where(j9>25.5,0,j9);p[:,2]+=np.where(j9>.5,1,0)*0+gaussian_filter1d(maximum_filter1d(j9,5),3.,mode='nearest');b_=np.flatnonzero(inwood(p+np.array([0,0,1.]))<-(.14*r_+5.));b_=b_[b_<.6*len(p)];cu_=int(b_[-1])+3 if len(b_) else 0;p=p[cu_:];r_=r_[cu_:];print('根',i,'被别的木头压住,从外面一点开始',cu_)
+    Q,nn,w_,u=strip(p,np.clip(r_*.5,1.5,6.5),'树根的路%d'%i,'树根',rail=0,lampd=0,skirt=1.2,lift=True);WALK[i]=Q
     m=np.flatnonzero(inwood(np.vstack([Q+nn*(w_/2+1.)[:,None],Q-nn*(w_/2+1.)[:,None]])-[0,0,1.2]).reshape(2,-1).max(0)>.3);RL=m[(Q[:,2]-ground(Q[:,:2]))[m]>1.6]
     if len(RL)>6:
         for s2 in(-1,1):tube((Q+nn*(w_/2+.1)[:,None]*s2)[RL[0]:RL[-1]:2]+[0,0,1.1],.12,5,0,'6f8f4a')
@@ -590,7 +712,7 @@ ROAD=nr
 from types import SimpleNamespace
 from collections import Counter
 from scipy.ndimage import map_coordinates
-DECKS=[];SPOT=[];CLIMB=[];LIFT=[]
+QIANG_={};DECKS=[];SPOT=[];CLIMB=[];LIFT=[]
 def deckpt(D,k,off):return cyl(np.array([D.RI[k]+off]),np.array([D.PH[k]]),np.array([D.HH[k]]))[0]
 OSTR=[(p,r_) for nm,p,r_,lv in TUBE if nm[0]=='o']
 def tri(key,v,c,two=True):
@@ -738,11 +860,23 @@ def free(ph,h,w,hh,gap=1.6):
         if du<(w+w2)/2+gap and h<b+h2+gap+1.2 and h+hh+gap+1.2>b:return False
     return True
 def clearO(o,r):return not any((np.linalg.norm(p_-o,axis=1)-r_).min()<r for p_,r_ in OSTR)
-HOME=[];BODY=[]
-QIANG_={}
+# 找一个水能干净落下的地方:不碰木头,不碰路,洞口附近的树皮要平顺,落点在池子里
+VW=8.6;_zp=float(ground(np.array([[POOL.centroid.x,POOL.centroid.y]]))[0])
+def _wpath(f,hh,v=VW):
+    hl=hh-7.2;r0=float(np.max([env(f+a_,hl+b_) for a_ in(-1,0,1) for b_ in(-2,0,2)]))+1.2;t=np.sqrt((F+hl-_zp-.7)/4.9)*np.linspace(0,1,60)**.75;z=hl-4.9*t*t;return r0+v*t,z
+def _wscore(f0,hh):
+    bad=0.
+    for df in(-3.,-1.5,0,1.5,3.):
+        r,z=_wpath(f0+df,hh);P=cyl(r,np.full(60,f0+df),z);bad+=np.clip(1.6-inwood(P)[6:],0,3).sum()
+        for D in DECKS:
+            dp=np.abs((D.PH[None]-(f0+df)+180)%360-180)<1.5;dz=(D.HH[None]-z[:,None]<3)&(D.HH[None]-z[:,None]>-5);m_=dp&dz&(D.RO[None]+1.8>r[:,None]);bad+=3*m_.any(1).sum()
+        if not POOL.buffer(-6).contains(sh.Point(*P[-1,:2])):bad+=25
+    E_=np.array([[float(env(f0+a_,hh+b_)) for a_ in range(-5,6)] for b_ in range(-9,11,3)]);hd=min([abs(float(D.HH[k])-hh) for D in DECKS for k in np.flatnonzero(np.abs((D.PH-f0+180)%360-180)<6)] or [99]);bad+=1.2*np.abs(np.diff(E_,axis=1)).max()+.5*np.ptp(E_)+(40 if hd<13 else 0);return bad
+_b=min((_wscore(f_,h_),f_,h_) for f_ in np.arange(96.,122.,1.5) for h_ in range(140,200,6));WF,WH=float(_b[1]),float(_b[2]);print('瀑布出口',_b)
+_r,_z=_wpath(WF,WH);HOME=[];BODY=[(np.r_[p_[k_,:2],p_[k_,2]+1.],3.2) for p_ in PASS for k_ in range(0,len(p_),6)]+[(cyl(_r[k_:k_+1],np.array([WF]),_z[k_:k_+1])[0],9.) for k_ in range(0,60,3)]+[(cyl(np.array([float(env(WF,WH))-4]),np.array([WF]),np.array([WH]))[0],14.)]
 def reg(nm,cat,grp,on,o,f,w,h,fl,kind,B=None,dp=None):
     if 'dep' in LAST:QIANG_[len(HOME)+1]=dict(fw=round(LAST['wall'][0],3),fr=round(LAST['wall'][1],3))
-    HOME.append({'门前的点':(LAST['door']+O3).round(2).tolist(),**({'最多往里':round(LAST['dep'],1)} if 'dep' in LAST else {}),**LAST.get('more',{}),'轮廓':B.round(2).tolist(),'地板海拔':round(float(o[2]+O3[2]),2),'墙离洞口':dp,'编号':len(HOME)+1,'类':cat,'名字':nm,'群':grp,'在':on,'凹处':kind,'地板中心':(o+O3).round(2).tolist(),'宽':round(float(LAST.get('w',w)),1),'高':round(float(h),1),'层数':int(LAST.get('fl',fl)),'门朝':round(float(atan2(f[1],f[0])%tau),3)})
+    HOME.append({**({'树冠里':True} if '大枝' in on and incr(o+np.array([0,0,3.])) else {}),'门前的点':(LAST['door']+O3).round(2).tolist(),**({'最多往里':round(LAST['dep'],1)} if 'dep' in LAST else {}),**LAST.get('more',{}),'轮廓':B.round(2).tolist(),'地板海拔':round(float(o[2]+O3[2]),2),'墙离洞口':dp,'编号':len(HOME)+1,'类':cat,'名字':nm,'群':grp,'在':on,'凹处':kind,'地板中心':(o+O3).round(2).tolist(),'宽':round(float(LAST.get('w',w)),1),'高':round(float(h),1),'层数':int(LAST.get('fl',fl)),'门朝':round(float(atan2(f[1],f[0])%tau),3)})
 def dims(cat,sz=0):
     if sz:return (g.uniform(10,12.5),g.uniform(5.6,7),1,'疤下') if sz==1 else (g.uniform(9.5,12),g.uniform(8,9.8),2,'洞')
     k=g.choice(['洞','缝','疤下','夹角'],p=[.42,.24,.2,.14]);return dict(洞=(g.uniform(5.4,10.5),g.uniform(3.8,9)),缝=(g.uniform(4.3,6.4),g.uniform(6.6,13)),疤下=(g.uniform(8.,13),g.uniform(3.5,4.8)),夹角=(g.uniform(5.8,11),g.uniform(4.6,9.5)))[k]+(0,k)
@@ -836,6 +970,7 @@ def gapto(p):
             q=Y['P'];m=np.abs(q[:,2]-p[2])<.12
             if m.any():b=min(b,float(np.hypot(*(q[m][:,:2]-p[:2]).T).min()))
     return b
+JF=[]
 def joinup(p,skip,w=2.,lim=21.,ks=('台','主路'),kd='接头'):
     # 两段路的头差几步的地方,补一块平的
     b=(1e9,None)
@@ -843,7 +978,7 @@ def joinup(p,skip,w=2.,lim=21.,ks=('台','主路'),kd='接头'):
         if Y['kind'] not in ks or Y is skip:continue
         q=Y['P'];m=np.abs(q[:,2]-p[2])<.12
         if m.any():d=np.hypot(*(q[m][:,:2]-p[:2]).T);k=int(np.argmin(d));b=min(b,(float(d[k]),tuple(q[m][k])))
-    if b[1] is None or b[0]>lim:print('头接不上',p.round(1),b[0]);return
+    if b[1] is None or b[0]>lim:print('头接不上',p.round(1),b[0]);JF.append(np.array(p));return
     if b[0]>.6:
         a=np.array(p);q=np.array(b[1]);v=q-a;v[2]=0;v/=np.linalg.norm(v);n=max(int(b[0]/.6),2)+1;P=np.linspace(a-v*.8,q+v*.8,n+2);P[:,2]=np.linspace(a[2],q[2],n+2);strip(P,w,kd,kd,rail=0,lampd=0,fix=False)
 def drawroute(X,nm,kind):
@@ -969,7 +1104,53 @@ def decksrc(names,st=6):
         for k in range(2,D.n-2,st):
             if D.FLAT[k] and D.FLAT[k-1:k+2].all():p=cyl(np.array([D.RO[k]-.5]),D.PH[k:k+1],D.HH[k:k+1])[0];c=p[:2]-axis(np.array(D.HH[k]));r.append((p,np.r_[c/np.hypot(*c),0]))
     return r
-_m=voxroute((-330,330,-330,330,F-8,F+112),decksrc(['二段','木湾','背面低']),{i:Q[0] for i,Q in WALK.items()},'树根到主路');print('没接上的根',_m)
+for j_,p_ in enumerate(list(JF)):
+    if p_[2]-F>530:continue
+    _s=[(q_,o_) for q_,o_ in decksrc(list(DK),3) if np.hypot(*(q_-p_)[:2])<75 and abs(q_[2]-p_[2])<16]
+    if _s:print('补断开的头',p_.round(),len(_s),voxroute((p_[0]-90,p_[0]+90,p_[1]-90,p_[1]+90,p_[2]-24,p_[2]+24),_s,{'头%d'%j_:p_},'补路',2.,(1.8,9.)))
+def lian():
+    Y_=[Y for Y in PATHS if Y['kind'] in('台','主路','接头')];X=[];I=[]
+    for i,Y in enumerate(Y_):
+        u=np.r_[0,np.cumsum(np.hypot(*np.diff(Y['P'][:,:2],axis=0).T))];n=max(int(u[-1]),2);v=np.linspace(0,u[-1],n);X.append(np.column_stack([np.interp(v,u,Y['P'][:,k]) for k in range(3)]));I.append(np.full(n,i))
+    I=np.concatenate(I);X=np.vstack(X);W_=np.array([Y['w'] for Y in Y_]);par=list(range(len(Y_)))
+    def fd(a):
+        while par[a]!=a:a=par[a]
+        return a
+    for a,b in cKDTree(X[:,:2]).query_pairs(7.):
+        i,j=I[a],I[b]
+        if i!=j and abs(X[a,2]-X[b,2])<.24 and np.hypot(*(X[a,:2]-X[b,:2]))<(W_[i]+W_[j])/2+.3:par[fd(i)]=fd(j)
+    lab=np.array([fd(i) for i in range(len(Y_))]);sd=[DK[n] for n in('二段','木湾','背面低')];ok_=set()
+    for D in sd:p=cyl(D.RO[D.n//2:D.n//2+1]-1,D.PH[D.n//2:D.n//2+1],D.HH[D.n//2:D.n//2+1])[0];ok_.add(lab[I[np.argmin(np.linalg.norm(X-p,axis=1))]])
+    return Y_,X,I,lab,ok_
+for it_ in range(8):
+    Y_,X_,I_,lab_,ok_=lian();g1=np.isin(lab_[I_],list(ok_));print('主路断开的块',len(set(lab_)-ok_),[ (Y['nm'],Y['P'][0].round().tolist()) for Y,l_ in zip(Y_,lab_) if l_ not in ok_ and Y['kind']=='台'])
+    if g1.all():break
+    d_,k_=cKDTree(X_[g1]).query(X_[~g1]);
+    if len(d_)==0:break
+    S0=X_[g1];U0=X_[~g1];od=np.argsort(d_);done=False;used=[]
+    for q_ in od:
+        if d_[q_]>60:break
+        p_=U0[q_]
+        if any(np.linalg.norm(p_-v)<9 for v in used):continue
+        used.append(p_);s_=S0[(np.hypot(*(S0-p_)[:,:2].T)<60)&(np.abs(S0[:,2]-p_[2])<15)][::4]
+        if len(s_) and not voxroute((p_[0]-85,p_[0]+85,p_[1]-85,p_[1]+85,p_[2]-22,p_[2]+22),[(v,None) for v in s_],{'接%d'%it_:p_},'补路',2.,(1.6,9.)):done=True;print('补上',p_.round());break
+        if len(used)>9:break
+    if not done:break
+_m=voxroute((-330,330,-330,330,F-8,F+112),decksrc(['二段','木湾','背面低']),{i:Q[0] for i,Q in WALK.items()},'树根到主路')
+for _k in(14,30,50,75,105,140):
+    if _m:print('再试',_m,_k);_m=voxroute((-330,330,-330,330,F-8,F+112),decksrc(['二段','木湾','背面低']),{i:WALK[i][_k] for i in _m if len(WALK[i])>_k+20},'树根到主路')
+def _land(skip):
+    r=[]
+    for Y in PATHS:
+        if Y['kind']!='树根' and Y['nm']!='树根到主路' or any(Y['nm']=='树根的路%d'%j for j in skip):continue
+        for a_,b_,z0_,z1_,n_ in Y['segs']:
+            if not n_ and b_-a_>=1.15 and abs(z1_-z0_)<.03:
+                p=np.array([np.interp((a_+b_)/2,Y['u'],Y['P'][:,c]) for c in range(3)]);p[2]=z0_
+                if not r or np.linalg.norm(r[-1][0]-p)>7:r.append((p,None))
+    return r
+for _k in(0,14,30,50,75,105):
+    if _m:_m=voxroute((-330,330,-330,330,F-8,F+150),decksrc([d for d in DK if DK[d].HH.max()<150])+_land(_m),{i:WALK[i][_k] for i in _m if len(WALK[i])>_k+20},'树根到主路',2.,(1.8,9.));print('从旁边的根再试',_k,_m)
+print('没接上的根',_m)
 def cover(ph,h,cat,nm,grp,fl):
     # 两股主木中间天生的一大片凹陷:一间屋子把整片凹陷盖住,轮廓就是凹陷自己的边
     a0=np.radians(ph);out=np.r_[np.cos(a0)*S+np.sin(a0)*T,0];tn=np.r_[-np.sin(a0)*S+np.cos(a0)*T,0];o0=cyl(np.array([0.]),np.array([ph]),np.array([h]))[0];H_=3.1*fl+3.;V=np.linspace(0,H_,19)
@@ -1006,12 +1187,16 @@ def covw(ph,h):
         o_=cyl(np.array([0.]),np.array([ph]),np.array([h+v]))[0];e_=env(ph+np.degrees(u/e0),h+v);W.append(e_-e_[24])
     return np.array(W)
 cc_=[]
-for dn in('木湾','木湾中','二段','过水','西段','避风弯','中段'):
+for dn in DK:
     for k in range(4,DK[dn].n-4,3):
         a=float(DK[dn].PH[k]);W=covw(a,float(DK[dn].HH[k])+.2);L_=W[:,14:19].mean();R__=W[:,30:35].mean();cc_.append((min(L_,R__)-.4*abs(L_-R__)-.3*np.ptp(W[:,24]),dn,k))
-for sc_,dn,k in sorted(cc_,reverse=True)[:120]:
-    n0=len(HOME);DK[dn].FLAT[max(k-1,0):k+2].all() and cover(float(DK[dn].PH[k]),float(DK[dn].HH[k]),'公共','木作屋','木湾' if '湾' in dn and '避' not in dn else dn,4)
-    if len(HOME)>n0:print('盖在',dn,round(float(DK[dn].PH[k])));break
+DONE_=0
+for fl_ in(4,3,2):
+    if DONE_:break
+    for sc_,dn,k in sorted(cc_,reverse=True):
+        n0=len(HOME);DK[dn].FLAT[max(k-1,0):k+2].all() and cover(float(DK[dn].PH[k]),float(DK[dn].HH[k]),'公共','木作屋','木湾' if '湾' in dn and '避' not in dn else dn,fl_)
+        if len(HOME)>n0:joinup(np.array(HOME[-1]['门前的点'])-O3,None,1.8,12.,('台',),'门前')
+        if len(HOME)>n0:print('盖在',dn,round(float(DK[dn].PH[k])));DONE_=1;break
 # ---- 屋子填进凹处。每一群有自己的原因;群和群中间让树皮空着
 Sx=lambda *a:[(n,'店',z) for n,z in a];Ux=lambda *a:[(n,'公共',z) for n,z in a]
 def along(dn,items,homes_,up_=.35,grp=None):
@@ -1088,8 +1273,8 @@ def rootspot(i,s_,sg,cat,nm,sz,grp):
 TB=np.concatenate([np.column_stack([P[:,:2],R_*(P[:,2]-R_-ground(P[:,:2])<26)]) for n,P,R_,lv in TUBE if n!='s' and n[1:].isdigit()]);TB=TB[TB[:,2]>0];cand=[];TH={}
 for i,Q in WALK.items():
     P,R_=RAD[i];r_=R_[cKDTree(P[:,:2]).query(Q[:,:2])[1]];k_=(r_>8.5)&(Q[:,2]-ground(Q[:,:2])>7);TH[i]=Q[k_,:2] if k_.any() else np.full((1,2),9e3)
-for a in range(10,175,3):
-    for r_ in range(150,300,6):
+for a in range(0,360,3):
+    for r_ in range(150,340,6):
         b_=cyl(np.array([float(r_)]),np.array([float(a)]),np.array([0.]))[0][:2];d1=(np.hypot(*(TB[:,:2]-b_).T)-TB[:,2]).min();d2=np.hypot(*(HP-b_).T).min()-7;d3=POOL.distance(sh.Point(*b_));m_=min(d1,d2,d3);kk_=sorted((np.hypot(*(q_-b_).T)).min() for q_ in TH.values());cand.append((min(m_,17)-.35*max(kk_[1]-34,0)-.2*max(kk_[0]-26,0)-.01*r_,a,r_,m_))
 bb=max(cand);print('根湾 方向',bb[1],'离树心',bb[2],'空地半径',round(bb[3]));bay=cyl(np.array([float(bb[2])]),np.array([float(bb[1])]),np.array([0.]))[0][:2]
 BR_=[i for i,Q in WALK.items() if np.hypot(*(Q[:,:2]-bay).T).min()<130];print('根湾旁的根',BR_)
@@ -1101,9 +1286,9 @@ for nm,cat,sz in Sx(('橡果面包铺',2),)+Ux(('大桌屋',2),('跳舞屋',1),(
         d=Q[j+4]-Q[j-4];n2=np.array([-d[1],d[0]]);sg=1 if n2@(bay-Q[j,:2])>0 else -1
         if np.hypot(*(TH[i]-Q[j,:2]).T).min()<3 and np.hypot(*(Q[j,:2]-bay))<45+q*.05 and rootspot(i,j,sg,cat,nm,sz,'根湾'):break
     else:
-        for q in range(22000):
+        for q in range(48000):
             D2=DK[str(g.choice(['二段','背面低','木湾','过水','背面路']))] if q<7000 else DECKS[int(g.integers(len(DECKS)))];k=int(g.integers(4,D2.n-4));lv=0 if q%3==0 else g.uniform(7,14)*g.choice([-1,1],p=[.35,.65]);MIND[0]=None if q<1500 else 4.5
-            if trunk(D2.name,float(D2.PH[k])+.31*lv,float(D2.HH[k])+lv,cat,nm,sz,3. if lv else 0.,5.):print('换地方',nm,D2.name);break
+            if trunk(D2.name,float(D2.PH[k])+.31*lv,float(D2.HH[k])+lv,cat,nm,max(sz-int(q>21000),0),3. if lv else 0.,5.):print('换地方',nm,D2.name,q);break
         else:print('根湾放不下',nm,dict(WHY))
         MIND[0]=None
 # 根湾的地:踩平的土和露出来的细根,中间一张跟着树根弯的长桌
@@ -1224,7 +1409,7 @@ def hangjoin(H,k):
         if 9<ln<95 and abs(b[2]-a[2])<.28*(ln-4):c.append((ln,a,b,H2))
     for ln,a,b,H2 in sorted(c,key=lambda t:t[0])[:4]:
         if clearline(a,b,own=(H[2],H2[2])) and not any(crossb(a,b,q) for q in BR):JP[0]=b;return lambda:bridge(a,b)
-    if len(STAIR.get(k,[]))>=3 or any(abs(H[1]-q)<110 for q in STAIR.get(k,[])):return None
+    if len(STAIR.get(k,[]))>=(5 if NEED[0] else 3) or any(abs(H[1]-q)<110 for q in STAIR.get(k,[])):return None
     for sg in(1,-1):
         for l1 in(H[1]-18,H[1]+18,H[1]):
             X=sidepath(k,sg,l1,H[2][2]+2.)
@@ -1264,6 +1449,7 @@ def joinlimb(k,src,lim=190):
         if clearline(a,b,.35,5.,k=.95) and not any(crossb(a,b,Y['P']) for Y in PATHS if Y['kind'] in('主路','枝路')):bridge(a,b,2.,'接到大枝'+k);print('大枝',k,'接上了 桥长',round(float(d[i,j])),'高低差',round(float(dz[i,j])));return True
     t=int(np.argmin(sc));i,j=np.unravel_index(t,sc.shape);a,b=A[i],B[j];0 and print('试',(a-[0,0,F]).round(),(b-[0,0,F]).round(),inwood(a+(b-a)*np.linspace(0,1,12)[:,None]+[0,0,1.],.95).round(1));print('大枝',k,'接不上',float(sc.min()));return False
 HANG=[]
+QIANG_=globals().get('QIANG_',{});CLC={'B':[700,800,900,990],'G':[700,790]}
 def onlimb(p,p2,rr,d,nn,sl,grp,cat='住家',nm='',kd=None,l_=0.):
     kd=kd or (g.choice(['枝背上','枝下面'],p=[.3,.7]) if rr>9 else '枝下面');L_=g.uniform(7,13);W_=g.uniform(5.2,7);LAST.clear();h=g.uniform(3.2,8);sd=g.choice([-1,1]);up=np.array([0,0,1.]);wall=g.choice(WALLS);lf=g.choice(LEAF+['8a6a45','6f7f45'])
     if kd=='枝背上':
@@ -1272,19 +1458,20 @@ def onlimb(p,p2,rr,d,nn,sl,grp,cat='住家',nm='',kd=None,l_=0.):
         if abs(y)>.5*rr:return False
         sd=-np.sign(y);o=np.r_[p[:2]+nn[:2]*y,p[2]+np.sqrt(rr*rr-y*y)+.3];c_=np.array([o+d*L_*.42*i_+nn*W_*.42*j_ for i_ in(-1,0,1) for j_ in(-1,0,1)]);zt_=barktop(c_-[0,0,3.],.6,12.);o[2]=zt_.max()+.1
         if np.ptp(zt_)>4.5:return False
-        if any(np.linalg.norm(o-q_)<L_*.6+w2+13 for q_,w2 in BODY):return False
+        if NEED[0] and not incr(o+np.array([0,0,3.])) or any(np.linalg.norm(o-q_)<L_*.6+w2+13 for q_,w2 in BODY):return False
         j=int(np.argmin(np.hypot(*(LP[K_][:,2:4]-(o+nn*sd*(W_*.5+2.4))[:2]).T)));e=LP[K_][j,2:5];f_=e-o;s2=1 if f_[:2]@nn[:2]*sd>0 else -1
         if s2<0:return False
         a_=o+nn*sd*(W_*.52+1.6);b_=e.copy()
         if not linkto(a_,b_,1.6,'','',False,.34):return False
+        if (inbark(a_+(b_-a_)*np.linspace(0,1,24)[2:-2,None]+[0,0,1.2])<.15).any():return False
         rec('门前%d'%(len(HOME)+1),2,[0,2.],np.array([a_-nn*sd*.6,a_+nn*sd*.4]),[[0,2.,a_[2],a_[2],0]],'门前');linkto(a_,b_,1.6,'到%d'%(len(HOME)+1),'家路');u_=np.linspace(-1.6,1.6,5);sheet_(np.stack([a_-nn*sd*1.4+np.outer(u_,d),a_+nn*sd*.5+np.outer(u_,d)],1),'a98a5c','Props');LAST['door']=a_;LAST['more']={'最大宽':round(L_*1.05,1),'最大深':round(W_*1.05,1)}
         # 顺着枝长的一间:一头高一头低,屋顶歪到一边
         shell(o,d,nn,[(L_*.52,W_*.55,-5.,0,0),(L_*.56,W_*.6,-1.6,0,0),(L_*.55,W_*.58,.1,0,0),(.1,.1,.1,0,0)],'8a7458',.05);shell(o,d,nn,[(L_*.46,W_*.46,0,0,0),(L_*.5,W_*.5,h*.4,0,0),(L_*.46,W_*.45,h*.72,.3*sd,0)],wall,.07);shell(o,d,nn,[(L_*.62,W_*.68,h*.62,.2*sd,0),(L_*.5,W_*.52,h*.86,.7*sd,0),(L_*.3,W_*.26,h*1.12,L_*.14*sd,0),(.15,.1,h*1.3,L_*.26*sd,0)],lf,.09)
         f=nn*sd;fr=o+f*W_*.52
     else:
         # 挂在枝下面:像一颗编起来的长种子
-        L_=g.uniform(5.4,8.5)*(1.25 if cat!='住家' else 1);W_=max(L_*g.uniform(.7,1.),4.6);h=g.uniform(4.6,10);y=g.uniform(-.95,.95)*rr;o=np.r_[p[:2]+nn[:2]*y,p[2]-np.sqrt(rr*rr-y*y)-g.uniform(5,26)-h]
-        if any(np.linalg.norm(o-q_)<L_*.6+w2+13 for q_,w2 in BODY):return False
+        L_=g.uniform(6.5,9.2)*(1.25 if cat!='住家' else 1);W_=max(L_*g.uniform(.7,1.),4.6);h=g.uniform(4.6,10);y=g.uniform(-.95,.95)*rr;o=np.r_[p[:2]+nn[:2]*y,p[2]-np.sqrt(rr*rr-y*y)-g.uniform(7,26)-h]
+        if NEED[0] and not incr(o+np.array([0,0,3.])) or any(np.linalg.norm(o-q_)<L_*.6+w2+13 for q_,w2 in BODY):return False
         t0=p[2]-np.sqrt(rr*rr-y*y);f=nn*sd;H=(grp,l_,o,L_*.5,W_*.5,d,f,np.r_[p[:2],p[2]+rr*.93])
         J=hangjoin(H,K_)
         if J is None:return False
@@ -1300,12 +1487,12 @@ def limbspot(P,Rr,L,l_,sg,cat,nm,sz,grp):
     p=np.array([np.interp(l_,L,P[:,j]) for j in range(3)]);p2=np.array([np.interp(l_+4,L,P[:,j]) for j in range(3)]);rr=float(np.interp(l_,L,Rr))*.93;d=p2-p;sl=d[2]/max(np.hypot(*d[:2]),.1);d=np.r_[d[:2]/max(np.hypot(*d[:2]),1e-6),0];nn=np.array([-d[1],d[0],0])*sg;w,h,fl,kd=dims(cat,sz);h=min(h,rr*.95)
     if h<3.4 or rr<7 or abs(sl)>1.1:return False
     if cat=='住家' and g.random()<.62:
-        kd=str(g.choice(['枝背上','枝下面'],p=[.35,.65]));kd='枝背上' if len(HANG)>=33 else kd
-        if kd=='枝下面':l_=float(np.clip(g.choice(CL[K_])+g.normal(0,38),12,L[-1]*.7));p=np.array([np.interp(l_,L,P[:,j]) for j in range(3)]);p2=np.array([np.interp(l_+4,L,P[:,j]) for j in range(3)]);rr=float(np.interp(l_,L,Rr))*.93;d=p2-p;sl=d[2]/max(np.hypot(*d[:2]),.1);d=np.r_[d[:2]/max(np.hypot(*d[:2]),1e-6),0];nn=np.array([-d[1],d[0],0])*sg
+        kd=str(g.choice(['枝背上','枝下面'],p=[.35,.65]));kd='枝背上' if len(HANG)>=(12 if NEED[0] else 40) else kd
+        if kd=='枝下面':l_=float(np.clip(g.choice(CLC[K_] if NEED[0] else CL[K_])+g.normal(0,38),12,L[-1]*.8));p=np.array([np.interp(l_,L,P[:,j]) for j in range(3)]);p2=np.array([np.interp(l_+4,L,P[:,j]) for j in range(3)]);rr=float(np.interp(l_,L,Rr))*.93;d=p2-p;sl=d[2]/max(np.hypot(*d[:2]),.1);d=np.r_[d[:2]/max(np.hypot(*d[:2]),1e-6),0];nn=np.array([-d[1],d[0],0])*sg
         return onlimb(p,p2,rr,d,nn,sl,grp,kd=kd,l_=l_)
     if l_<ZE[K_]*.6:return False
     fl=2 if h>6.1 else 1;v0=rr*g.uniform(.0,.4);o=np.r_[p[:2],p[2]+v0]+nn*rr*1.05
-    if any(np.linalg.norm(o-q_)<w*.6+w2+13 for q_,w2 in BODY):return False
+    if NEED[0] and not incr(o+np.array([0,0,3.])) or any(np.linalg.norm(o-q_)<w*.6+w2+13 for q_,w2 in BODY):return False
     X=None
     for s_ in((1,-1) if g.random()<.5 else (-1,1)):
         X=sidepath(K_,sg,l_-s_*(w*.5+1.6),o[2],s_)
@@ -1315,7 +1502,10 @@ def limbspot(P,Rr,L,l_,sg,cat,nm,sz,grp):
     if Bq is None:return False
     w=LAST['w'];dr_=LAST['door'];X=np.vstack([X,dr_[None]]);drawside(X,'到%d'%(len(HOME)+1),K_)
     BODY.append((o,w*.6));reg(nm,cat,grp,'大枝表面',o,nn,w,h,fl,kd,Bq[0],Bq[2]);return True
-_p=[Y for Y in PATHS if Y['nm']=='主路' and abs(Y['P'][-1,2]-F-540)<2][0]['P'][-1];_m=voxroute((-290,300,-240,300,F+530,F+640),[(_p,None)],{k:LP[k][0,2:5] for k in 'BG'},'接到大枝',2.,(2.1,15.));print('大枝没接上',_m)
+_p=[Y for Y in PATHS if Y['nm']=='主路' and abs(Y['P'][-1,2]-F-540)<2][0]['P'][-1];_m=voxroute((-290,300,-240,300,F+530,F+640),[(_p,None)],{k:LP[k][0,2:5] for k in 'BG'},'接到大枝',2.,(2.1,15.))
+for _k in(12,25,40,60,85,110):
+    if _m:print('再试',_m,_k);_m=voxroute((-290,300,-240,300,F+500,F+650),[(_p,None)],{k:LP[k][_k,2:5] for k in _m},'接到大枝',2.,(2.1,20.))
+print('大枝没接上',_m)
 HS={'B':['鸟食铺','斗篷铺'],'G':['颜料铺']}
 want=143-sum(h['类']=='住家' for h in HOME);LM=[]
 for k,cs2,pub in(('B',((.26,.3),(.46,.3),(.6,.15)),(('鸟信屋',1),('看云屋',2))),('G',((.25,.3),(.46,.3),(.62,.1)),(('守夜屋',2),))):
@@ -1334,10 +1524,17 @@ for k,P,Rr,L,cs2,pub in LM:
         else:print('枝上放不下',nm)
 wt=[(m,c,f) for m in LM for c,f in m[4]];pw=np.array([f for *_,f in wt]);pw/=pw.sum()
 for _ in range(want):
-    for q in range(500):
+    NEED[0]=_<30
+    for q in range(900):
         (k,P,Rr,L,_c,_p),c,f=wt[g.choice(len(wt),p=pw)]
+        if NEED[0]:
+            k,P,Rr,L,_c,_p=LM[0 if g.random()<.8 else 1]
+            if limbspot(P,Rr,L,g.uniform(.42,.8)*L[-1],g.choice([-1,1]),'住家','',0,'大枝'+k):break
+            if q<700:continue
+            NEED[0]=False
         if limbspot(P,Rr,L,np.clip(c+g.normal(0,.075)*(1+q/90),.04,.72)*L[-1],g.choice([-1,1]),'住家','',0,'大枝'+k):break
     else:print('枝上住家放不下');break
+NEED[0]=False;print('树冠里',sum(bool(h.get('树冠里')) for h in HOME),'吊着',len(HANG))
 # 小树和草丛,长在台子和屋檐上的土里
 def bush(o,r,tree):
     X=np.array([1.,0,0]);Y=np.array([0,1.,0]);z=0
@@ -1363,6 +1560,45 @@ for Y in PATHS:
 print('缺',[n for n in '橡果面包铺 热汤小馆 果汁铺 糖铺 菜铺 果干坚果铺 鞋铺 斗篷铺 剪发铺 香皂铺 弯枝家具铺 绳篮铺 颜料铺 小苗铺 鸟食铺 旧物铺 听心屋 歇脚屋 小芽屋 果子灯房 洗晒屋 编绳屋 跳舞屋 鸟信屋 澡屋 看云屋 大桌屋 过夜屋 木作屋 画墙屋 玩具屋 棋屋 守夜屋'.split() if n not in {h['名字'] for h in HOME}])
 
 # ---- 把树皮真的挖进去一点:洞口附近的面切细,边往里收,里面的面拿掉
+# ==== 树里的瀑布:水从树干上一个往里凹的大洞里涌出来,先贴着树皮流一段,到树股最鼓的地方整片掉下去,落进树脚的水池
+if 'WF' not in globals():WF,WH=106.,158.
+_o=cyl(np.array([float(env(WF,WH))]),np.array([WF]),np.array([WH]))[0];_out=np.r_[_o[:2]-axis(np.array(WH)).reshape(-1)[:2],0.];_out/=np.linalg.norm(_out);_tn=np.array([-_out[1],_out[0],0.])
+if (cyl(np.array([150.]),np.array([WF+5]),np.array([WH]))[0]-cyl(np.array([150.]),np.array([WF]),np.array([WH]))[0])@_tn<0:_tn=-_tn
+_a=np.linspace(0,tau,41)[:-1];_B=np.column_stack([14.5*np.cos(_a)*(1+.13*np.sin(2*_a+.6)+.07*np.sin(5*_a)),9.5*np.sin(_a)*(1+.16*np.cos(3*_a+1))+3.5*np.cos(_a)+1.5])
+CARVE.append((_o,_tn,_out,_B,-26.,24.))
+def hole():
+    f_=WF+np.degrees(_B[:,0]/float(env(WF,WH)));h_=WH+_B[:,1];R0=cyl(env(f_,h_)+.6,f_,h_);rows=[R0]
+    c=_o+np.array([0,0,1.5])
+    for k,(dp,sc) in enumerate(((2.5,1.0),(6,.93),(12,.8),(20,.62),(30,.38),(36,.05))):
+        q=c+_tn*(_B[:,:1]*sc)+np.array([0,0,1.])*((_B[:,1:]-1.5)*sc)-_out*dp;w=min(1,dp/8.);rows.append((R0-_out*dp)*(1-w)+q*w)
+    cs=['8a6a45','6d5236','4d3b2a','33291f','241e19','1b1714'];n=len(_B)
+    for a,b,c_ in zip(rows[:-1],rows[1:],cs):
+        cc=mesh.rgb(c_);a,b=a+O3,b+O3
+        for i in range(n):
+            j=(i+1)%n;v=[a[i],a[j],b[j],b[i]]
+            for t in((0,1,2),(0,2,3),(0,2,1),(0,3,2)):mesh.groups['Props'].append((v[t[0]],v[t[1]],v[t[2]],cc))
+hole()
+# ==== 树根底下能走的空:洞口往里凹,里面有光
+_PS=np.array([(3.0,-.9),(3.05,1.6),(2.5,3.4),(1.2,4.6),(-.5,4.9),(-2.1,3.9),(-2.95,2.),(-3.0,-.9)])
+def _pd(p):d=np.gradient(p[:,:2],axis=0);d=np.column_stack([gaussian_filter1d(d[:,0],2,mode='nearest'),gaussian_filter1d(d[:,1],2,mode='nearest')]);return d/np.maximum(np.hypot(*d.T),1e-6)[:,None]
+PASSI=[]
+for pi_,p in enumerate(PASS):
+    d=_pd(p);inn=inwood(np.column_stack([p[:,:2],p[:,2]+2.2]),.97)<.6
+    for k in range(0,len(p),5):
+        out_=np.r_[d[k],0.];tn_=np.array([-d[k][1],d[k][0],0.]);CARVE.append((np.r_[p[k,:2],p[k,2]],tn_,out_,_PS*(1+.03*np.sin(k+np.arange(8)*2.))[:,None],-3.4,3.4))
+    u=np.linspace(0,1,15);L_=np.r_[0,np.cumsum(np.hypot(*np.diff(_PS,axis=0).T))]/np.hypot(*np.diff(_PS,axis=0).T).sum();S_=np.column_stack([np.interp(u,L_,_PS[:,j]) for j in(0,1)])
+    G_=[]
+    for k in range(len(p)):
+        s_=S_*(1.02+.035*np.sin(k*.55+np.arange(15)*1.1)+.03*np.sin(k*.21+pi_))[:,None];tn_=np.array([-d[k][1],d[k][0],0.]);G_.append(p[k]+tn_*s_[:,:1]+np.array([0,0,1.])*s_[:,1:])
+    G_=np.array(G_);iw=inwood(((G_[:-1,:-1]+G_[1:,1:])/2).reshape(-1,3),.96).reshape(len(p)-1,14)<-.15;cs2=[mesh.rgb(c) for c in('6b5136','75593b','5d472f','66703a')]
+    for k in range(len(p)-1):
+        for j in range(14):
+            if not iw[k,j]:continue
+            w9=.5+.28*np.sin(j*1.9+.05*k)+.2*np.sin(j*.8+k*.13);v=[(G_[a_]+O3) for a_ in((k,j),(k,j+1),(k+1,j+1),(k+1,j))];cc=tuple(np.array(mesh.rgb('5a4530'))*(1-w9)+np.array(mesh.rgb('8a6c48'))*w9)
+            for t in((0,1,2),(0,2,3),(0,2,1),(0,3,2)):mesh.groups['Props'].append((v[t[0]],v[t[1]],v[t[2]],cc))
+    for n_,k in enumerate(range(4,len(p)-3,11)):
+        if inn[k]:sg=1 if n_%2 else -1;lamp(np.r_[p[k,:2]+np.array([-d[k][1],d[k][0]])*2.55*sg,p[k,2]+2.5],.5)
+    PASSI.append(dict(中线=(p+[C[0],C[1],0]).round(2).tolist(),宽=5.4,高=4.6))
 def emitbark():
     aff={}
     for ci,(o,tn,out,B,fw,wm) in enumerate(CARVE):
@@ -1393,6 +1629,8 @@ def emitbark():
         off+=m_*n_
     print('凹处',len(CARVE),'切细的面',cnt)
 emitbark()
+for h_ in range(0,300,20):print('量',h_,[int(env(a,h_)) for a in range(70,146,5)],'芯',int(np.hypot(*(axis(float(h_))))))
+print('池',POOL.centroid.coords[0],[(int(r),int(a)%360) for r,a in zip(*pf(np.array(POOL.exterior.coords)[::4]))])
 # ---- 水:树杈上的露水,沿着两股主木中间的沟流下来,从下街落进萤光池
 h=np.arange(498,112,-3.);ph=phi('B',h)+((phi('H',h)-phi('B',h))%360)*.5;R_=env(ph,h)+.8;R_=gaussian_filter1d(R_,2)
 def water(q,w,c):
@@ -1408,21 +1646,113 @@ def fall(f0,h0,h1,w,c,f1,spread=0):
 fm=lambda q:float(phi('B',q)+((phi('H',q)-phi('B',q))%360)*.5)
 for d_,w_ in((0,1.5),(1.6,.6),(-1.8,.8),(3.1,.35)):fall(fm(498)+d_,498,360,w_,'b4e2e2',fm(360)+d_*1.6)
 # 下面:从街边的木缝里出来,散成很多股,贴着树根流进池子
-cs_=['d9f2ef','c3e9e8','b2dfe2','e6f7f3'];ld=[]
-for j in range(300):
-    if len(ld)>=14:break
-    f0=g.normal(108,7);top=float(g.uniform(52,84));a0=cyl(np.array([float(env(f0,top))+.6]),np.array([f0]),np.array([top]))[0];a_,r_=g.uniform(0,tau),g.uniform(0,17);e=a0[:2]+r_*np.array([cos(a_),sin(a_)])
-    if not POOL.buffer(-3).contains(sh.Point(*e)) or any(np.hypot(*(np.array(e)-v[:2]))<2.2 for v in ld):continue
-    ze=float(land(*(e+C)))+.6;u=np.linspace(0,1,30);p=np.column_stack([a0[0]+(e[0]-a0[0])*u**.55,a0[1]+(e[1]-a0[1])*u**.55,a0[2]+(ze-a0[2])*u]);w_=g.choice([.35,.7,1.4,2.4],p=[.3,.3,.25,.15]);water(p,w_*(.4+.6*ease(u/.3))*(1+.2*np.sin(u*14+j)),cs_[j%4]);ld.append(np.r_[e,ze])
-print('水落进池子',sum(POOL.contains(sh.Point(e[0],e[1])) for e in ld),len(ld))
-for e in ld:
-    for q in range(3):
-        a=np.linspace(0,tau,9);r_=g.uniform(.8,2.6);c_=e[:2]+g.normal(0,2.4,2);z=float(land(*(c_+C)))+.5+q*.05;v=[np.r_[c_+r_*np.array([cos(b),sin(b)*.8]),z]+O3 for b in a];o=np.r_[c_,z]+O3;cc=mesh.rgb('e6f7f3');mesh.groups['Props']+=[(o,v[i],v[i+1],cc) for i in range(8)]
+cs_=['e9f8f5','cfeeec','b4e0e4','9ad0da','f6fcfa'];ld=[];gw=np.random.default_rng(31)
+zp=float(land(*(np.array([pc.x,pc.y])+C)))
+VW=8.6
+def spout(f0,f1,w,k,dv):
+    # 从洞里冲出来,往外飞一段再落下去;绕树的路从水后面走过去
+    hl=WH-7.2+.35*np.sin(k*1.9);r0=float(np.max([env(f1+a_,hl+b_) for a_ in(-1,0,1) for b_ in(-2,0,2)]))+1.2;e=cyl(np.array([r0]),np.array([f1]),np.array([hl]))[0];n=e[:2]-axis(np.array(hl)).reshape(-1)[:2];n/=np.hypot(*n);H_=e[2]-zp-.7;T_=np.sqrt(H_/4.9);t=T_*np.linspace(0,1,42)**.75;v=VW+dv
+    p=np.column_stack([e[0]+n[0]*v*t,e[1]+n[1]*v*t,e[2]-4.9*t*t]);I_=np.array([e-_out*d_+np.array([0,0,.5+.02*d_]) for d_ in(22,14,8,3)]);q=np.vstack([I_,p]);x=np.linspace(0,1,len(q));ww=w*(.7+.65*ease((x-.2)/.8))*(1+.16*np.sin(x*23+k*1.7));water(q,ww,cs_[int(gw.choice(5,p=[.27,.27,.22,.12,.12]))]);return p[-1]
+# 三股:一股很宽,一股窄,一股细;每股都由很多条叠在一起
+for fc,sp,n_,hw in((WF-.6,2.4,58,.8),(WF+2.9,.4,12,.7),(WF+3.9,.15,4,.5)):
+    for j in range(n_):
+        d=(gw.uniform(-1,1) if gw.random()<.35 else float(gw.choice([-.78,-.1,.55]))+gw.normal(0,.13))*sp;f1=fc+d;e=spout(f1,f1,hw*float(gw.choice([.35,.7,1.2,1.9],p=[.3,.35,.25,.1])),j,gw.uniform(-.9,1.7));ld.append(e)
+ld=[e for e in ld if POOL.contains(sh.Point(e[0],e[1]))]
+# 水落下去的地方:白色的水花和一圈圈水纹
+for e in ld[::2]:
+    for q in range(2):
+        c_=e[:2]+gw.normal(0,3.2,2);r_=gw.uniform(1.2,3.6);a=np.linspace(0,tau,11);v=[np.r_[c_+r_*(1+.2*np.sin(3*b+q))*np.array([cos(b),sin(b)*.8]),zp+.6+.05*q]+O3 for b in a];o=np.r_[c_,zp+.65+.05*q]+O3;cc=mesh.rgb('f6fcfa' if q else 'd9f2ef');mesh.groups['Props']+=[(o,v[i],v[i+1],cc) for i in range(10)]
+    a_=gw.uniform(0,tau);dv=np.array([cos(a_),sin(a_)]);hu=gw.uniform(2,8);u=np.linspace(0,1,7);b_=np.column_stack([e[0]+dv[0]*hu*.8*u,e[1]+dv[1]*hu*.8*u,zp+.5+hu*4*u*(1-u)*.7]);water(b_,.35+.3*np.sin(pi*u),'f0faf8')
+m_=np.mean([e[:2] for e in ld],0)
+for k in range(9):
+    r0=8+k*4.4;a=np.linspace(0,tau,61);q=np.column_stack([m_[0]+r0*1.25*np.cos(a),m_[1]+r0*np.sin(a),0*a+zp+.55]);
+    for s_ in range(0,60,6):
+        if gw.random()<.35+.05*k:continue
+        qq=q[s_:s_+6]
+        if not POOL.buffer(-1).contains(sh.LineString(qq[:,:2])):continue
+        o_=q[s_:s_+6].copy();dd=(qq[:,:2]-m_)/np.hypot(*(qq[:,:2]-m_).T)[:,None];oo=qq.copy();oo[:,:2]+=dd*.45;E._strip(np.stack([qq,oo],1)+O3,np.array(mesh.rgb('dff4f2'),float),'Props',False);E._strip(np.stack([oo,qq],1)+O3,np.array(mesh.rgb('dff4f2'),float),'Props',False)
+print('水落进池子',len(ld),'池面',zp-F)
 # ---- 接到大叶团的枝,每一根都从大枝出来、到叶子里去
+# ==== 树冠里的路:挖出能走的空,路边补小叶子,有些地方留一层叶子或藤要拨开
+GATES=[]
+def leafy():
+    r2=np.random.default_rng(77);O_=O3;pts=[];wid=[];runs=[]
+    for Y in PATHS:
+        if Y['kind'] in('台','树根','门阶'):continue
+        P=np.asarray(Y['P'],float);k=np.linspace(0,len(P)-1,max(int(Y['u'][-1]/1.5),2)).astype(int)
+        if P[:,2].max()-F<520:continue
+        q=P[k];m=np.array([incr(p+[0,0,1.5],.12) for p in q]);pts.append(q[m]);wid+= [Y['w']]*int(m.sum());runs.append((Y,k,m))
+    pts=np.vstack(pts);wid=np.array(wid);Tp=cKDTree(pts*[1,1,.5]);HB=[(np.array(h['地板中心'])-O_,max(h['宽'],h.get('最大深',0),6)*.62,h['高']) for h in HOME if h.get('树冠里')]
+    n0=n1=dr=0
+    for i,(v,n,f,c) in enumerate(E.canopy):
+        w=v-O_;core=len(v)==_NU
+        if core:
+            if not len(f):continue
+            d=Tp.query(w*[1,1,.5])[0].min();hb=min([np.linalg.norm(w-o-[0,0,3],axis=1).min()-r for o,r,_ in HB] or [99])
+            ins=any(True for p in pts[::6] if np.linalg.norm(p-w.mean(0))<np.ptp(w,axis=0).min()*.5) if d<60 else False
+            if d<14 or hb<12 or ins:E.canopy[i]=(v[:0],n[:0],f[:0],c[:0]);dr+=1
+            continue
+        if not len(f):continue
+        m=w[f].mean(1);j=Tp.query(m*[1,1,.5])[1];e=m-pts[j];lat=np.hypot(e[:,0],e[:,1]);bad=(lat<wid[j]/2+3.6)&(e[:,2]>-1.5)&(e[:,2]<6.5)
+        for o,r,h in HB:e=m-o;bad|=(np.hypot(e[:,0],e[:,1])<r+3.6)&(e[:,2]>-3)&(e[:,2]<h+4.5)
+        n1+=len(f);n0+=int(bad.sum())
+        if bad.any():
+            E.canopy[i]=(v,n,f[~bad],c)
+    def leaves(q,sz,al=None):
+        m=len(q);al=r2.normal(0,.5,(m,3))+[0,0,-.7] if al is None else al;al/=np.linalg.norm(al,axis=1)[:,None];sd=np.cross(al,r2.normal(size=(m,3)));sd/=np.linalg.norm(sd,axis=1)[:,None];sz=np.asarray(sz).reshape(-1,1);nn=np.cross(al,sd);nn*=np.sign(nn[:,2:]+1e-6)
+        v=np.stack([q-al*sz*.8,q+sd*sz*.36,q+al*sz,q-sd*sz*.36],1);I=np.arange(m)[:,None]*4;col=np.array([[138,186,92],[152,192,90],[112,170,88],[164,196,90]],float)[r2.integers(0,4,m)]/255*r2.uniform(.85,1.1,(m,1))
+        E.canopy.append((v.reshape(-1,3)+O_,np.repeat(nn,4,0),np.concatenate([I+[0,1,2],I+[0,2,3]]),np.repeat(np.column_stack([col,r2.uniform(.42,.8,m)]),4,0)))
+    allq=np.vstack([np.asarray(Y['P'],float)[::2] for Y,_,_ in runs]);Ta=cKDTree(allq*[1,1,.6]);S_=[]
+    for Y,k,m in runs:
+        q=np.asarray(Y['P'],float)[k]
+        if len(q)<4 or not m.any():continue
+        d=np.gradient(q,axis=0);d/=np.maximum(np.hypot(*d[:,:2].T),1e-6)[:,None]
+        for a in np.flatnonzero(m):
+            for sg in(-1,1):
+                if r2.random()<.45:continue # 有些地方敞开,看得到外面
+                c=q[a]+np.r_[-d[a,1],d[a,0],0]*sg*(Y['w']/2+r2.uniform(1.6,4.5))+[0,0,r2.uniform(-1.2,4.)];z=r2.normal(0,[.8,.8,.7],(int(r2.integers(8,20)),3))+c;S_.append(z)
+    if S_:
+        q=np.vstack(S_);dd=Ta.query(q*[1,1,.6])[0];q=q[dd>1.75]
+        for o,r,h in HB:q=q[~((np.hypot(*(q-o)[:,:2].T)<r+1.4)&(q[:,2]>o[2]-2)&(q[:,2]<o[2]+h+1.5))]
+        leaves(q,r2.uniform(.35,.8,len(q)));print('路边小叶',len(q))
+    doors=np.array([np.array(h['门前的点'])-O_ for h in HOME])
+    def flat(Y,u):
+        for a_,b_,z0,z1,n_ in Y['segs']:
+            if a_<=u<=b_:return not n_ and abs(z1-z0)<.12 and u-a_>.35 and b_-u>.35
+        return False
+    def addg(Y,j,kind,q,H=2.6):
+        P=np.asarray(Y['P'],float);p=P[j]
+        if any(np.linalg.norm(np.array(v[:3])-O_-p)<20 for v in GATES) or np.linalg.norm(doors-p,axis=1).min()<6:return False
+        a,b=P[max(j-2,0)],P[min(j+2,len(P)-1)];t=(b-a)[:2];t=t/np.hypot(*t);s_=np.r_[-t[1],t[0],0];w=float(Y['w'])
+        if kind=='叶':
+            m=330;x=r2.uniform(-.5,.5,m)*(w+1.6);z=r2.uniform(0,1,m)**.8*H+.25;leaves(p+np.outer(x,s_)+np.outer(r2.normal(0,.22,m),np.r_[t,0])+np.outer(z,[0,0,1]),r2.uniform(.28,.55,m),np.column_stack([r2.normal(0,.3,(m,2)),-np.ones(m)]))
+            for x in(-.5,.5):c=p+s_*x*(w+1.8);tube(np.array([c+[0,0,-.4],c+[0,0,1.6],c*.5+(p+[0,0,H*2.])*.5+[0,0,.5]]),[.11,.09,.04],5,0,'6b5136')
+        else:
+            top=q
+            for x in np.linspace(-.5,.5,15)+r2.normal(0,.02,15):
+                b=p+s_*x*(w+1.4)+np.r_[t,0]*r2.normal(0,.2);lo=p[2]+r2.uniform(.25,1.3);u=np.linspace(0,1,9);tube(np.column_stack([b[0]+.12*np.sin(u*7+x*9),b[1]+.12*np.cos(u*6+x*5),top+(lo-top)*u]),.055*(1-u*.5),4,0,'6f7a4e');n_=int((min(top,p[2]+5)-lo)*7);zz=r2.uniform(lo,min(top,p[2]+5),max(n_,2));leaves(np.column_stack([np.full(len(zz),b[0]),np.full(len(zz),b[1]),zz])+r2.normal(0,.08,(len(zz),3)),r2.uniform(.12,.24,len(zz)))
+        GATES.append([*(p+O_).round(2).tolist(),round(float(np.arctan2(t[1],t[0])),3),round(w,2),H,kind]);return True
+    # 叶门:走进叶团的地方先放,里面隔一段不一样的距离再放
+    for Y,k,m in sorted(runs,key=lambda t:-t[2].sum()):
+        u=np.asarray(Y['u'],float);nxt=-1.
+        for a in range(1,len(k)-1):
+            if not m[a]:nxt=-1.;continue
+            if nxt<0:nxt=u[k[a]]+(3 if r2.random()<.55 else 70)
+            if u[k[a]]>=nxt and flat(Y,u[k[a]]) and addg(Y,k[a],'叶',None):nxt=u[k[a]]+r2.uniform(95,240)
+    # 藤门:头顶有大枝、藤能垂下来的地方
+    for Y,k,m in runs:
+        u=np.asarray(Y['u'],float);nxt=r2.uniform(15,60)
+        for a in range(2,len(k)-2):
+            if u[k[a]]<nxt or not flat(Y,u[k[a]]):continue
+            p=np.asarray(Y['P'],float)[k[a]];e=np.hypot(*(WOODP[:,:2]-p[:2]).T);b=WOODP[:,2]-np.sqrt(np.maximum(WOODP[:,3]**2-e**2,0));z=b[(e<WOODP[:,3]*.92)&(b>p[2]+3.2)]
+            if len(z) and z.min()<p[2]+24 and sum(v[6]=='藤' for v in GATES)<16 and addg(Y,k[a],'藤',float(z.min())+.8):nxt=u[k[a]]+r2.uniform(90,170)
+    print('拿掉叶子',n0,'/',n1,'叶团芯',dr,'叶门',Counter(v[6] for v in GATES),'树冠里的路',round(sum(1.5*t[2].sum() for t in runs)),'屋',len(HB))
+if PATHS:leafy()
+
 cc,cr,cs,cl=CROWN;N=np.concatenate(NODE);N=N[(N[:,2]-F>610)&(N[:,3]<60)]
 for i in np.argsort(-cr):
     if cr[i]<92:continue
-    l=cc[i]-[0,0,cr[i]*cs[i]*.1];d=l-N[:,:3];j=int((np.linalg.norm(d,axis=1)+1.6*np.maximum(0,-d[:,2])).argmin());a=N[j];ln=np.linalg.norm(l-a[:3])
+    l=cc[i]-[0,0,cr[i]*cs[i]*.1];d=l-N[:,:3];j=int((np.linalg.norm(d,axis=1)+1.6*np.maximum(0,-d[:,2])+90*(N[:,3]<4)).argmin());a=N[j];ln=np.linalg.norm(l-a[:3])
     if ln<45:continue
     n_=max(8,int(ln/26));u=np.linspace(0,1,n_)[:,None];m=a[:3]*.45+l*.55+[0,0,-.1*ln];p=(1-u)**2*a[:3]+2*u*(1-u)*m+u*u*l;r0=min(a[3]*.6,5+.03*ln+.04*cr[i]);r_=1.2+(r0-1.2)*(1-u[:,0])**.85;tube(p,r_,8,g.random()*6,'857053');N=np.vstack([N,np.column_stack([p,r_])[3:]])
 # 几丛细气根
@@ -1471,6 +1801,6 @@ for nm_,Yn,off,up_ in(('GateMorn','接到大枝',110,50),('GateBMorn','枝路G',
     Y=[y for y in PATHS if y['nm']==Yn][-1]['P'];m_=Y[len(Y)*2//3];o_=m_[:2]/np.hypot(*m_[:2]);e_=m_+np.r_[o_*off,up_*.0+20];views[nm_]=[[float(e_[0]+C[0]),float(e_[2]),float(e_[1]+C[1])],[float(m_[0]+C[0]),float(m_[2]),float(m_[1]+C[1])]]
 vf=views['FootMorn'];views['FootNight']=vf;views['RootNight']=views['RootMorn'];views['FootDusk']=vf;P_=lambda r,f,h:[float(v) for v in (lambda q:(q[0]+C[0],q[2],q[1]+C[1]))(cyl(np.array([float(r)]),np.array([float(f)]),np.array([float(h)]))[0])];HV='B';views['NearMorn']=[P_(272,34,150),P_(150,30,124)];views['CloseMorn']=[P_(205,36,121),P_(150,27,114)];hz=[H for H in HANG if H[0]=='大枝'+HV];c_=np.mean([H[2] for H in hz[:4]],0);f_=hz[0][6];e_2=[c_+f_*s*92+[0,0,-30] for s in(1,-1)];e_2=max(e_2,key=lambda q:q[:2]@T-.0*q[2]);views['HangMorn']=[[float(e_2[0]+C[0]),float(e_2[2]),float(e_2[1]+C[1])],[float(c_[0]+C[0]),float(c_[2]+4),float(c_[1]+C[1])]];views['HangNight']=views['HangMorn'];views['MidNight']=[P_(262,100,262),P_(150,103,236)];views['CloseNight']=views['CloseMorn'];views['BayMorn']=[P_(256,49,34),P_(192,60,9)];views['CloseB']=[P_(212,147,223),P_(165,148,214)];views['CloseBMorn']=views.pop('CloseB');views['BayNight']=views['BayMorn'];views['MidMorn']=[P_(262,100,262),P_(150,103,236)];w_=WALK[0];a_=w_[int(len(w_)*.62)];b_=w_[int(len(w_)*.18)];views['PathMorn']=[[a_[0]+C[0],float(a_[2])+4.4,a_[1]+C[1]],[b_[0]+C[0],float(b_[2])+18,b_[1]+C[1]]];b3_=np.r_[bay,F];d_=bay/np.hypot(*bay);e_3=bay+d_*46;views['BayMorn']=[[float(e_3[0]+C[0]),float(ground(e_3[None])[0])+15,float(e_3[1]+C[1])],[float(bay[0]+C[0]),float(ground(bay[None])[0])+6,float(bay[1]+C[1])]];views['BayNight']=views['BayMorn'];views['PathNight']=views['PathMorn']
 if len(sys.argv)>2:views={k:v for k,v in views.items() if k in sys.argv[2].split(',')}
-(Path(__file__).parent/'墙.json').write_text(json.dumps(QIANG_));(Path(__file__).parent/'位置.json').write_text(json.dumps({'中心':[*C,F],'台和路':[{'名字':d.name,'里边':(cyl(d.RI,d.PH,d.HH)+O3)[::4].round(1).tolist(),'外边':(cyl(d.RO,d.PH,d.HH)+O3)[::4].round(1).tolist()} for d in DECKS],'根背上的路':{str(k):(v+O3)[::3].round(1).tolist() for k,v in WALK.items()},'开口':OPEN,'屋':HOME,'藤篮':LIFT,'木桥':[(q+O3)[::3].round(1).tolist() for q in BR],'走法':[{'名':Y['nm'],'类':Y['kind'],'宽':round(Y['w'],2),**({'外边':(Y['out']+O3).round(2).tolist()} if 'out' in Y else {}),'中线':np.column_stack([Y['u'],Y['P']+O3]).round(2).tolist(),'段':[[round(float(a),2),round(float(b),2),round(float(p),3),round(float(q),3),int(n)] for a,b,p,q,n in Y['segs']]} for Y in PATHS],'台阶':[(q+O3)[::3].round(1).tolist() for q in CLIMB],'木头':[{'名':nm,'点':np.column_stack([p+O3,r])[::5].round(1).tolist()} for nm,p,r,lv in TUBE]},ensure_ascii=False))
+(Path(__file__).parent/'墙的位置.json').write_text(json.dumps(QIANG_,ensure_ascii=False,indent=0));(Path(__file__).parent/'位置.json').write_text(json.dumps({'中心':[*C,F],'根下的路':PASSI,'瀑布':dict(洞口中心=(_o+O3).round(2).tolist(),洞口宽=29,洞口高=19,水落点=[(e_+O3).round(2).tolist() for e_ in ld[::6]],池面海拔=round(zp,2)),'大树根':{n:dict(中线=[[round(float(v),1) for v in (*(p_[:2]+C[:2]),p_[2],r1)] for p_,r1 in list(zip(P_,np.asarray(r_)))[::4] if p_[2]-F<200]) for n,P_,r_,l_ in TUBE if n[0]!='s'},'台和路':[{'名字':d.name,'里边':(cyl(d.RI,d.PH,d.HH)+O3)[::4].round(1).tolist(),'外边':(cyl(d.RO,d.PH,d.HH)+O3)[::4].round(1).tolist()} for d in DECKS],'根背上的路':{str(k):(v+O3)[::3].round(1).tolist() for k,v in WALK.items()},'开口':OPEN,'屋':HOME,'藤篮':LIFT,'叶门':GATES,'木桥':[(q+O3)[::3].round(1).tolist() for q in BR],'走法':[{'名':Y['nm'],'类':Y['kind'],'宽':round(Y['w'],2),**({'外边':(Y['out']+O3).round(2).tolist()} if 'out' in Y else {}),'中线':np.column_stack([Y['u'],Y['P']+O3]).round(2).tolist(),'段':[[round(float(a),2),round(float(b),2),round(float(p),3),round(float(q),3),int(n)] for a,b,p,q,n in Y['segs']]} for Y in PATHS],'台阶':[(q+O3)[::3].round(1).tolist() for q in CLIMB],'木头':[{'名':nm,'点':np.column_stack([p+O3,r])[::5].round(1).tolist()} for nm,p,r,lv in TUBE]},ensure_ascii=False))
 (out/'views.json').write_text(json.dumps(views))
 import elf_pool;elf_pool.build();a.drain();a.close({'elder':{}})

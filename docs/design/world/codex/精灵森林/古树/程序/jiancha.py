@@ -2,7 +2,7 @@
 import json,sys,numpy as np
 from collections import Counter,deque
 from scipy.spatial import cKDTree
-D=sys.argv[1] if len(sys.argv)>1 else '/mnt/project-files/story/精灵古树_树形/定稿/';d=json.load(open(D+'位置.json'));W=d['走法'];H=d['屋'];bad=Counter();ex={}
+D=sys.argv[1] if len(sys.argv)>1 else '../';d=json.load(open(D+'位置.json'));W=d['走法'];H=d['屋'];bad=Counter();ex={}
 def b(k,v):bad[k]+=1;ex.setdefault(k,[]).append(v)
 PT=[];ID=[];FL=[]
 for i,Y in enumerate(W):
