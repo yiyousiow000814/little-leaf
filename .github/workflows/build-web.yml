@@ -101,7 +101,7 @@ jobs:
     needs: guard
     if: needs.guard.outputs.scope == 'full' && needs.guard.outputs.parallel_ci == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     outputs:
       binding: ${{ steps.bind.outputs.binding }}
       browser_packages_id: ${{ steps.browser_packages.outcome == 'success' && steps.browser_packages.outputs.artifact-id || '' }}
