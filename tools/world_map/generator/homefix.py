@@ -123,6 +123,11 @@ for q in json.load(open('/tmp/bt/move366.json')):      # five homes of 云端城
     for p in P:
         if p['名']==h['停在'] and isinstance(p['给谁'],dict) and p['给谁'].get('住家') and abs(D_(p,h)*1.25-h['走'])<2: p['给谁']['住家']-=1
     h['停在']='路边车位';h['走']=q['走'];print('beside the street',h)
+for q in json.load(open('/tmp/bt/move367.json')):      # places that lay against a cliff (list367)
+    h=min(hs,key=lambda h:math.dist((h['x'],h['y']),q['家']));assert math.dist((h['x'],h['y']),q['家'])<3,q
+    for p in P:
+        if p['名']==h['停在'] and isinstance(p['给谁'],dict) and p['给谁'].get('住家') and abs(D_(p,h)*1.25-h['走'])<2: p['给谁']['住家']-=1
+    h['停在']=q['停在'];h['走']=q['走'];print('off the cliff',h)
 json.dump(H,open('/tmp/h/homepark.json','w'),ensure_ascii=False);json.dump(H,open('/tmp/h/gamedata/每户停车.json','w'),ensure_ascii=False)
 print('moved',len(todo),'no home found',why,'walk over 250 m now',sum(h['走']>250 for h in hs),'without',sum('没有' in h['停在'] for h in hs),'farthest',max(h['走'] for h in hs))
 

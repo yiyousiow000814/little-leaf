@@ -20,7 +20,7 @@ def terrain(RS,RZ,BZ,G,WT=None,RTN=None):                    # before the height
         for r,c,a,b in json.load(open(_D+'ground358.json')):
             if abs((G[r,c]+200)*50-a)<4:G[r,c]=b/50-200;m+=1
         print('ground raised under houses',m)
-    for f in('359','360','361','362','363','364','365','366'):                                # later states: trails without spikes (trailfix.py), more floors
+    for f in('359','360','361','362','363','364','365','366','367'):                                # later states: trails without spikes (trailfix.py), more floors
         if not os.path.exists(_D+f'ground{f}.json'):continue
         m=k_=0
         for a,k,x,y,b,c in json.load(open(_D+f'road{f}.json')):
@@ -55,7 +55,7 @@ def files(roads,rows):                              # the exported numbers, to t
         for i,b,c in json.load(open(p)):
             if abs(rows[i][1]-b)<.21:rows[i][1]=c;rows[i][5]=round(c+rows[i][4],1);m+=1
         print('raised on a base or posts',m)
-    for f in('359','360','361','362','363','364','365','366'):
+    for f in('359','360','361','362','363','364','365','366','367'):
         if not os.path.exists(_D+f'lift{f}.json'):continue
         m=t=0
         for a,k,x,y,b,c in json.load(open(_D+f'road{f}.json')):
@@ -78,3 +78,9 @@ def files(roads,rows):                              # the exported numbers, to t
         for q in json.load(open(p)):
             r=roads[q['路']];l=r['线形'];assert math.dist(l[-1][:2],q['原终点'])<.3,(q,l[-1])
             r['线形']=l[:q['留到']]+q['接上'];r['台阶']=q['台阶'];s=np.array(r['线形'],float);r['分段'][-1]['止']=int(round(np.hypot(*np.diff(s[:,:2],axis=0).T).sum()))
+    p=_D+'steps367.json'                            # steps on paths steeper than 20 percent: [road, start, end, steps]
+    if os.path.exists(p):
+        S=json.load(open(p))
+        for a,b,c,t in S:
+            l=roads[a]['线形'];assert math.dist(l[0][:2],b)<.3 and math.dist(l[-1][:2],c)<.3,(a,l[0],l[-1]);roads[a]['台阶']=t
+        print('paths with steps',len(S))
