@@ -25,10 +25,16 @@ void fragment() {
 		float thread=sin(425.*local.x)*sin(461.*local.y);
 		c*=1.+.042*thread*range_fade*(1.-smoothstep(.003,.008,length(fwidth(local))));
 		c*=.75+.25*smoothstep(.0,.05,local.y);
-	} else if(kind==1) {
+	} else if(kind==7) {
+		float stripe=local.x+local.y*.38+.025*sin(local.z*14.);
+		float tip=smoothstep(.12,.22,local.y);
+		c*=1.-.18*tip*smoothstep(.21,.83,sin(stripe*85.));
+		c*=.91+.13*smoothstep(.13,.31,local.y);
+		ROUGHNESS=.98;
+	} else if(kind==1 || kind==6) {
 		float y=local.y+local.z+.0022*sin(local.x*13.+local.z*12.);
 		float grain=sin(y*161.+2.*sin(8.*y))+.53*sin(y*487.+local.x*3.);
-		c*=1.+.067*grain*range_fade;
+		c*=1.+.067*grain*range_fade*(1.-smoothstep(.003,.011,fwidth(y)));
 		ROUGHNESS=.67;
 	} else if(kind==2) {
 		ROUGHNESS=.39;
@@ -68,3 +74,13 @@ void fragment() {
 	}
 	ALBEDO=OUTPUT_IS_SRGB ? pow(c,vec3(1./2.2)) : c;
 }
+
+#ifdef SWING
+// The lamp sits directly over the crossbar. Model indirect illumination
+// from its paper diffuser instead of a point-size filament on bare timber.
+void light() {
+	vec3 light = LIGHT_COLOR*ATTENUATION/PI;
+	vec3 flux = min(light, vec3(1.18));
+	DIFFUSE_LIGHT += flux*max(0.,dot(NORMAL,LIGHT));
+}
+#endif

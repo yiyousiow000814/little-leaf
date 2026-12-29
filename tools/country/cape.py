@@ -134,11 +134,11 @@ def emit(fp,geometry):
     parts = {}
     for name,faces in geometry.items():
         kind = 3 if name=='PorchLight' else 2 if name=='FloatGlass' else 1 if name in ('Glass','Pane5','ArcadeGlass') else 0
-        parts.setdefault(kind,[]).append(faces)
+        parts.setdefault(kind,[]).append((name,faces))
     streams = []
     low,high = np.full(3,np.inf),np.full(3,-np.inf)
     for kind,groups in sorted(parts.items()):
-        chunk = np.asarray(list(itertools.chain.from_iterable(groups)),dtype='<f4')
+        chunk = np.asarray(list(itertools.chain.from_iterable(g for _,g in groups)),dtype='<f4')
         if not len(chunk):
             continue
         assert np.isfinite(chunk).all()
@@ -156,7 +156,21 @@ def emit(fp,geometry):
         high = np.maximum(high,vertices.max(axis=(0,1)))
         streams.append([kind,len(n)])
         write(fp,vertices)
-        write(fp,np.repeat(n,3,axis=0))
+        normals = np.repeat(n,3,axis=0)
+        # Keep curved plaster smooth without welding it to caps, frames or reveals.
+        start = 0
+        for name,faces in groups:
+            end = start + len(faces)
+            if isinstance(name,tuple) and name[0]=='drum':
+                _,cx,cz,slope = name
+                first = 3*np.count_nonzero(keep[:start])
+                xyz = v[start:end][keep[start:end]].reshape(-1,3)
+                radial = xyz[:,[0,2]].astype(float) - [cx,cz]
+                radial /= np.linalg.norm(radial,axis=1)[:,None]
+                normals[first:first+len(xyz)] = np.column_stack((
+                    radial[:,0],np.full(len(xyz),slope),radial[:,1])) / math.hypot(1.,slope)
+            start = end
+        write(fp,normals)
         write(fp,np.repeat(color,3,axis=0))
     assert streams
     return streams, np.r_[low,high].round(3).tolist()

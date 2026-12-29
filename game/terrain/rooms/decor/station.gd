@@ -1,10 +1,11 @@
 extends RefCounted
-## Only the reviewed Station Street upper floors. All positions below are in
+## Only the reviewed Station Street rooms. All positions below are in
 ## the original piece's local axes. No world coordinates, no layout changes.
 const STREET = ["17655","17654","17653","17652","17651","17657",
 	"17656","17448","17449","17450","17451","17452"]
 const SHADER = preload("res://terrain/rooms/decor/station.gdshader")
 const DYES = {
+	"shelfA":["8ea2a7","c8895a","af683e"],"shelfB":["c8895a","af683e","8ea2a7"],
 	"quiltA":["6e9978","f7eddb","6e9978"],"quiltB":["7c9bb7","f7eddb","c76950"],
 	"quiltC":["efdfc2","f7eddb","deb052"],
 	"coatsA":["c96a4f","e0ac50","e0a493"],"coatsB":["6e9a77","7d9bb8","efe2c0"],
@@ -12,6 +13,20 @@ const DYES = {
 	"stoveA":["9abeb0","dfe7d9","8ead9c"],"stoveB":["d49375","eadfc3","deb979"],
 	"stoveC":["afc5d3","efeada","98b1bd"]
 }
+# Ground-floor furniture is anonymous. Match the shop, original mesh size
+# and palette rather than its location so the counters can still move.
+const FLOWERS = {24882:"flowers",6216:"flowerTable",1590:"flowerDesk"}
+const GOODS = {"17655":{1920:"copper",3082:"tea"},
+	"17451":{1846:"table",2944:"jars",432:"pots"},
+	"17450":FLOWERS,"17651":FLOWERS}
+const KEEP = {"copper":[5771,5772,2235],
+	"tea":[8201],
+	"table":[31,2023,2024],
+	"jars":[31,2023,2024],
+	"pots":[5771,5772,2235,2023,2024],
+	"flowers":[805,2688,8011,8013,8015],
+	"flowerTable":[31,805,2880,3045,2774],
+	"flowerDesk":[805,2880,3045,2235,5771,5772]}
 var retained = {}
 var additions = {}
 var materials = {}
@@ -19,7 +34,7 @@ var curtain: ArrayMesh
 
 func _piece(kind: String) -> ArrayMesh:
 	if additions.has(kind):return additions[kind]
-	var bank=FileAccess.open("res://terrain/rooms/decor/station.bin",FileAccess.READ)
+	var bank=FileAccess.open("res://terrain/rooms/decor/goods.bin" if KEEP.has(kind) else "res://terrain/rooms/decor/station.bin",FileAccess.READ)
 	var manifest=JSON.parse_string(bank.get_buffer(bank.get_32()).get_string_from_utf8())
 	var row=manifest[kind]
 	bank.seek(bank.get_position()+int(row[0]))
@@ -40,6 +55,9 @@ func _finish(key: String):
 	if materials.has(key):return materials[key]
 	var mat=ShaderMaterial.new()
 	mat.shader=SHADER
+	if key.begins_with("swing"):
+		mat.shader=Shader.new()
+		mat.shader.code="#define SWING\n"+SHADER.code
 	if key.begins_with("quilt"):mat.set_shader_parameter("pattern",["quiltA","quiltB","quiltC"].find(key))
 	if DYES.has(key):
 		for i in 3:
@@ -51,12 +69,16 @@ func _finish(key: String):
 # stool, legs, lower shelf and glass lantern. Keep source geometry and
 # materials immutable since other streets use the same cached mesh.
 func _keep(kind: String, p: Vector3, slot: int) -> bool:
+	if KEEP.has(kind):return slot in KEEP[kind]
 	if kind=="coats":return p.y<.35 and slot in [31,49,55]
 	if kind=="stove":return p.y>1.84 and p.z<-.05 and slot==6597
 	if kind=="quilt":
 		if slot==1363:return absf(p.y-.42)>.0001 and absf(p.y-.505)>.0001
 		return slot in [1572,1660,1717]
-	if kind=="swing":return slot==7089
+	if kind=="swing":return slot==7089 and not (absf(absf(p.x)-.65)<.001 and p.y>1.92)
+	if kind=="shelf":return slot in [31,49]
+	if kind=="plants":return slot==4530
+	if kind=="basket":return slot in [49,952] or (slot==1430 and p.y>.79)
 	return slot in [31,1208,1209]
 
 func _base(key: String, kind: String, source: ArrayMesh):
@@ -68,7 +90,12 @@ func _base(key: String, kind: String, source: ArrayMesh):
 		var kept=PackedInt32Array()
 		for i in range(0,idx.size(),3):
 			var k=idx[i]
-			if _keep(kind,arr[Mesh.ARRAY_VERTEX][k],roundi(arr[Mesh.ARRAY_TEX_UV2][k].x)):
+			var p=arr[Mesh.ARRAY_VERTEX][k]
+			if kind=="basket":
+				var points=arr[Mesh.ARRAY_VERTEX]
+				var top=maxf(p.y,maxf(points[idx[i+1]].y,points[idx[i+2]].y))
+				p.y=top
+			if _keep(kind,p,roundi(arr[Mesh.ARRAY_TEX_UV2][k].x)):
 				kept.append(idx[i])
 				kept.append(idx[i+1])
 				kept.append(idx[i+2])
@@ -93,7 +120,7 @@ func _gather():
 		for y in profile:
 			var phase=8.*PI*u+.38*y*sin(7.*u)+.23*sin(u*10.)
 			var lift=.008*y*y*(1.+sin(phase))
-			var depth=(.016*sin(phase)+.003*sin(2.*phase))*(.8+.2*y)+.005*y
+			var depth=(.013*sin(phase)+.002*sin(2.*phase))*(.8+.2*y)+.005*y+.024*smoothstep(0.,.10,y)
 			if y in [.012,.8,.996]:depth+=.003
 			st.set_uv(Vector2(u,y))
 			st.add_vertex(Vector3((u-.5)*(.9+.1*y),-y+lift,depth))
@@ -137,6 +164,17 @@ func polish(house: Node3D, id: String):
 					cloth.mesh=_gather()
 					cloth.material_override.set_shader_parameter("sewn",true)
 			_hem(house,node)
+		if GOODS.has(id) and node is MeshInstance3D and is_zero_approx(node.position.y) and node.mesh is ArrayMesh and node.mesh.get_surface_count()>0:
+			var product=GOODS[id].get(node.mesh.surface_get_array_len(0),"")
+			if product!="" and not node.has_node("Goods_"+product):
+				var uv=node.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+				if uv and roundi(uv[0].x) in KEEP[product]:
+					node.mesh=_base(product,product,node.mesh)
+					var goods=MeshInstance3D.new()
+					goods.name="Goods_"+product
+					goods.mesh=_piece(product)
+					goods.material_override=_finish("goods")
+					node.add_child(goods)
 		if not node.has_meta("station_source") or node.position.y<3.:continue
 		var key:String=node.get_meta("station_source")
 		var kind=""
@@ -145,6 +183,9 @@ func polish(house: Node3D, id: String):
 		elif key=="秋千椅_C@叶":kind="swing"
 		elif key.begins_with("双人床_"):kind="quilt"
 		elif key=="工作台_iron@叶":kind="bench"
+		elif key=="猫窝_B@叶":kind="basket"
+		elif key=="花草台_A@叶":kind="plants"
+		elif key in ["花架_A@叶","花架_B@叶"]:kind="shelf"
 		else:continue
 		node.mesh=_base(key,kind,node.mesh)
 		var detail=MeshInstance3D.new()

@@ -54,6 +54,71 @@ func shot(label,key,end,hour,frames):
 		count+=1
 	print(label," ",count)
 
+# Two continuous street views, then the twelve thresholds in walking order.
+# The draft switch takes only the inspection stills, never a time-lapsed movie.
+func traverse():
+	var proof=OS.get_cmdline_user_args().has("--stills")
+	var north=["17655","17654","17653","17652","17651"]
+	var south=["17452","17451","17450","17449","17448","17656","17657"]
+	for line in [north,south]:
+		var a=anchor(line.front())
+		var label="North" if line==north else "South"
+		var start=a[0]-a[1]*6.5-a[2]*4.7
+		var end=anchor(line.back())[0]-a[1]*6.5+a[2]*1.4
+		var frames=roundi(30.*start.distance_to(end)/1.83)
+		var look=a[2]+a[1]*.71+Vector3.UP*.14
+		await prepare(start,look,14.)
+		var height=[]
+		for i in frames:
+			var p=start.lerp(end,i/float(frames-1))
+			height.append(world.height_at(p.x,p.z)+1.70)
+		for i in frames:
+			if proof and i%60!=0 and i!=frames-1:continue
+			var p=start.lerp(end,i/float(frames-1))
+			var smooth=0.
+			for j in range(-8,9):smooth+=height[clampi(i+j,0,frames-1)]
+			p.y=smooth/17.
+			world.cam.look_at_from_position(p,p+look)
+			world.atmosphere(2.+i/30.)
+			world.update_lod()
+			await RenderingServer.frame_post_draw
+			var image=root.get_texture().get_image()
+			if i%60==0 or i==frames-1:image.save_jpg(out.path_join(label+str(i)+".jpg"),.97)
+			if not proof:image.save_jpg(out.path_join("%04d.jpg"%count),.96)
+			count+=1
+		print(label," ",count)
+	for key in north+south:
+		var a=anchor(key)
+		var start=a[0]-a[1]*2.85
+		start.y+=.10
+		var end=a[0]+a[1]*1.56
+		end.y=poses[key][4]
+		var look=a[1]+Vector3.UP*.11
+		await prepare(start,look,14.)
+		for i in 120:
+			var t=smoothstep(.04,.92,i/119.)
+			var p=start.lerp(end,t)
+			p.y=lerpf(start.y,end.y,smoothstep(.12,.62,t))
+			var turn=1.12 if key in ["17655","17653","17449","17448","17656"] else -1.08
+			var angle=turn*smoothstep(.56,.986,i/119.)
+			var view=a[1]*cos(angle)+a[2]*sin(angle)
+			view.y=lerpf(.11,-.17,smoothstep(.08,.94,i/119.))
+			world.cam.look_at_from_position(p,p+view)
+			world.atmosphere(2.+i/30.)
+			world.update_lod()
+			await RenderingServer.frame_post_draw
+			if proof and not i in [0,62,119]:continue
+			var image=root.get_texture().get_image()
+			if i in [0,62,119]:image.save_jpg(out.path_join(key+"-"+str(i)+".jpg"),.97)
+			if not proof:image.save_jpg(out.path_join("%04d.jpg"%count),.96)
+			count+=1
+		print(key," ",count)
+	var a=anchor("17655")
+	var p=a[0]-a[1]*6.5-a[2]*4.7
+	p.y=world.height_at(p.x,p.z)+1.7
+	await prepare(p,a[2]+a[1]*.71+Vector3.UP*.14,19.35)
+	root.get_texture().get_image().save_jpg(out.path_join("Evening.jpg"),.97)
+
 func bench():
 	var a=anchor("17655")
 	var eye=a[0]-a[1]*4.7
@@ -84,6 +149,11 @@ func run():
 	world.set_process(false)
 	world.cam.near=.047
 	world.cam.fov=72.
+	if OS.get_cmdline_user_args().has("--walk-all"):
+		await traverse()
+		world.free()
+		quit()
+		return
 	if OS.get_cmdline_user_args().has("--measure-street"):
 		await bench()
 		world.free()

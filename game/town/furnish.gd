@@ -82,6 +82,11 @@ func model(key: String, cut_at:=0., extension:=0.) -> ArrayMesh:
 		return cache[variant]
 	if paints.is_empty():
 		_palette()
+	if key.begins_with("粮食堆_"):
+		var grain:=ArrayMesh.new()
+		preload("res://terrain/outland/grain.gd").new().build(grain,key)
+		cache[variant]=grain
+		return grain
 	var entry: Array = models[key]
 	var part := int(entry[7]) if entry.size() > 7 else 0
 	if not banks.has(part):
@@ -113,16 +118,12 @@ func model(key: String, cut_at:=0., extension:=0.) -> ArrayMesh:
 				if points[j].y>cut_at-.001:
 					points[j].y+=extension
 			arrays[Mesh.ARRAY_VERTEX]=points
-		if key.begins_with("粮食堆_"):
-			preload("res://terrain/outland/grain.gd").scoop(arrays,key)
 		if key.begins_with("扶手椅_") or key.begins_with("长椅_") or (key.contains("沙发") and key.ends_with("@城")):
 			preload("res://town/upholstery.gd").new().tailor(arrays,shape,key)
 		var flags := Detail.prepare(arrays,key.begins_with("蔬果台"))
 		shape.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},flags)
 		shape.surface_set_material(shape.get_surface_count()-1,paints[layer])
 	assert(cursor == data.size())
-	if key.begins_with("粮食堆_"):
-		preload("res://terrain/outland/grain.gd").build(shape,key)
 	if key.begins_with("架着修的小船_"):
 		Detail.stem(shape,paints[0])
 	if cache.size() >= 384:

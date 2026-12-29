@@ -122,7 +122,7 @@ func _items(group: Node3D, plan: Dictionary, close: bool):
 			if key.begins_with("台_") or key.begins_with("墙_"):group.get_node("/root/Quality").distance(node,"scenery",0.,12.)
 			group.add_child(node)
 
-func _wall(group: Node3D, plan: Dictionary):
+func _wall(group: Node3D, plan: Dictionary, id: String):
 	var batches={}
 	for p in plan.panels:
 		if not batches.has(p[0]):
@@ -148,6 +148,8 @@ func _wall(group: Node3D, plan: Dictionary):
 		var c=Color(plan.colors[0])
 		mat.set_shader_parameter("c0",Vector3(c.r,c.g,c.b))
 		mat.set_shader_parameter("art",_image(manifest.walls[pattern]))
+		if id in station.STREET:
+			mat.set_shader_parameter("handwork",2 if pattern=="木板下墙" else 1)
 		surface.material_override=mat
 		group.add_child(surface)
 
@@ -200,7 +202,7 @@ func decorate(house, id, lights):
 	var group=Node3D.new()
 	group.name="ParkRoad"
 	house.add_child(group)
-	_wall(group,plan)
+	_wall(group,plan,id)
 	_items(group,plan,false)
 	for p in plan.lights:lights.append(Vector3(p[0],p[1],p[2]))
 	house.set_meta("decor",plan.items.size())

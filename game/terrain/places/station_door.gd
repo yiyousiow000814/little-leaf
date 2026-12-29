@@ -1,5 +1,6 @@
 extends RefCounted
 ## Inward-opening station shop doors. Each leaf lives in its own hinge frame.
+const Hardware=preload("res://terrain/places/station_hardware.gd")
 const WOOD={"17655":"a8583f","17448":"a9764a","17449":"5c7d95","17450":"6f8a55",
 	"17451":"a8583f","17452":"77664a","17651":"5f8f78","17652":"a9764a",
 	"17653":"5c7d95","17654":"6f8a55","17656":"77664a","17657":"5f8f78"}
@@ -21,8 +22,8 @@ func board(x,y,z,w,h,d,color):
 
 func pin(x,y,z,r,h,color,angle=0.):
 	var part=CylinderMesh.new()
-	part.radial_segments=20
-	part.rings=1
+	part.radial_segments=32 if r>.016 else (14 if r>.005 else 10)
+	part.rings=0
 	part.top_radius=r
 	part.bottom_radius=r
 	part.height=h
@@ -35,7 +36,8 @@ func build(p:Array,paint,glass):
 	var h=p[7]-.018
 	var base=Color(WOOD[str(p[0])])
 	var edge=base.lightened(.16)
-	var brass=Color("dba054")
+	var detail=Hardware.HANDLES[str(p[0])]
+	var brass=Color(detail[0])
 	var mesh=ArrayMesh.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# The pin is on the room-side arris so the stile clears the jamb.
@@ -48,17 +50,22 @@ func build(p:Array,paint,glass):
 	board(w/2,.47,0,w-.22,.60,.031,base.darkened(.18))
 	board(w/2,.47,0,w-.32,.50,.045,base)
 	for side in [-1,1]:
-		for y in [.187,.753,.905,h-.143]:
+		for y in [.187,.753]:
 			board(w/2,y,side*.023,w-.22,.026,.031,edge)
 		for x in [.125,w-.125]:
 			board(x,.47,side*.023,.03,.539,.031,edge)
-			board(x,(.892+h-.13)/2,side*.023,.029,h-1.074,.031,edge)
-		pin(w-.062,1.035,side*.037,.039,.018,brass,PI/2)
-		pin(w-.062,1.035,side*.067,.014,.05,brass.darkened(.23),PI/2)
-		board(w-.114,1.035,side*.093,.135,.024,.026,brass)
+		Hardware.glazing(self,w,h,side,base)
+		Hardware.face(self,w,side,detail)
+	Hardware.latch(self,w,detail)
 	offset=0.
 	for y in [.27,1.12,h-.23]:
-		pin(0,y,0,.012,.108,brass.darkened(.38))
+		board(.022,y,-.001,.04,.107,.003,brass.darkened(.24))
+		for h0 in [-.035,.035]:
+			Hardware.stud(self,.029,y+h0,.003,-1,brass,brass.darkened(.57))
+		pin(0,y,0,.011,.111,brass.darkened(.46))
+		for i in 5:
+			pin(0,y+(i-2)*.022,0,.012,.020,brass.darkened(.16 if i%2 else .28))
+		for s in [-1,1]:pin(0,y+s*.056,0,.0128,.004,brass.darkened(.12))
 	st.commit(mesh)
 	mesh.surface_set_material(0,paint)
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

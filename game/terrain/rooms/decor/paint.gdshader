@@ -8,6 +8,7 @@ uniform vec3 c2;
 uniform vec3 c3;
 uniform int mode;
 uniform bool sewn=false;
+uniform int handwork=0;
 uniform sampler2D art : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D base : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D weights : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -27,6 +28,15 @@ void vertex() {
 	dye=UV.x<.5 ? COLOR.rgb : linearize((UV.x<1.5?c1:(UV.x<2.5?c2:c3))*UV.y);
 }
 
+// Finish under the supplied artwork. World dimensions come from the
+// wall's own metres, independent of the house anchor and camera angle.
+float dab(vec2 p) {
+	vec2 cell=floor(p);
+	vec2 f=smoothstep(vec2(0.),vec2(1.),fract(p));
+	vec4 h=fract(sin(dot(cell,vec2(23.38,73.41))+vec4(0.,23.38,73.41,96.79))*271.3);
+	return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);
+}
+
 void fragment() {
 	vec3 color=dye;
 	float alpha=1.;
@@ -43,6 +53,20 @@ void fragment() {
 	if(mode==3) {
 		vec3 w=texture(art,vec2(UV.x,clamp(UV.y,.002,.998))).rgb;
 		color=linearize(c0*(1.-w.r-w.g-w.b)+c1*w.r+c2*w.g+c3*w.b);
+		if(handwork!=0) {
+			vec2 p=vec2(UV.x*3.,(1.-UV.y)*2.9);
+			float near=1.-smoothstep(2.25,6.0,length(VERTEX));
+			// The stipple is confined to the bare field, away from painted
+			// motifs. 10–20 cm across, 4% between light and dark.
+			float field=1.-smoothstep(.05,.76,w.x+w.y+w.z);
+			float sponge=.68*dab(p*6.8)+.32*dab(p.yx*9.7);
+			float trowel=dab(p*vec2(1.66,2.91)+vec2(.1*sin(p.y*8.),0.));
+			color*=1.+near*field*(.04*(sponge-.5)+.013*(trowel-.5));
+			if(handwork==2 && p.y<.88) {
+				float fibres=dab(p*vec2(96.,2.2)+vec2(1.7*trowel,0.))-.5;
+				color*=1.+.043*fibres*near*(1.-smoothstep(.005,.013,fwidth(p.x)));
+			}
+		}
 	}
 	if(mode==4) {
 		color=linearize(UV.y<.8?c1:c2);

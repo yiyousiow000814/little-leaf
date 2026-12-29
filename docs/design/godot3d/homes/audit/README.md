@@ -1,29 +1,57 @@
-# 全图进度核查 · 站前街仍待验收
+# 全图进度核查 · 站前街首段待审
 
-[回到总览](../README.md) · [变更与暂停](#这次变了什么) · [第一组与第二组](#检查清单) · [地图与地面](#地图与地面) · [屋内与装修](#屋内与装修) · [地区明细](#地区明细)
+[总览](../README.md) · [首段证据](#小叶镇站前街) · [材料与古树](#本轮设计变更) · [检查清单](#检查清单) · [地图与地面](#地图与地面) · [屋内与装修](#屋内与装修) · [58 项地区明细](#地区明细)
 
-## 复查后的新增要求
+本页固定对照 [#740 设计 e3ac664e][spec] 与 [#765 游戏 3dbbe63b][game]。重新读取两个提交中的设计表、游戏索引、相机脚本和实测数据。游戏照片与帧率来自已提交的实测，本次核查未重新录制。后续提交另计。
 
-复查时 #740 从 e91446e8 前进到 [e3ac664e](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md)。下列更新优先于后文的旧版记录。
+**「粗做约九成、精修不到 1%」是对进度的估计。** 设计没有把地形、全图连接、房屋、室内、美术和通行分配成可相加的工作量。能核验的是以下不同单位的数量。即使一地有了模型，也要走过每段街、进屋看过并取得书面反馈，才能按新规则计为完成。
 
-- 小叶镇先做指定 12 栋，镜头改为离地约 1.7 米。新增[材料和手工](https://github.com/yiyousiow000814/little-leaf/tree/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/共用/材料和手工)的近看要求和三级画质实测。见[门面、路面和进店实录](../station12/Street.md)、[二楼实拍](../station12/inside-review/README.md)、[门框与楼梯检查](../quality/Residual.md)。还没有获得街段验收。
-- **古树下 40 间悬屋已解除暂停。** 改由粗根提梁，细藤不承重，木桥中段下垂不超过 1.2 米。旧方案不适用，尚未接入。大枝近景与新车造型仍按各自进度处理。
-- [小村 28 座棚、35 处灯](../wear/README.md)已在连续世界近景核对，含四组重复模型。未重烘独立预览碰撞、远景。请设计方复核染井村 17170 的全封闭棚、雪口驿海堤灯位。
+| 可以复查的进度 | 数量 | 还不能据此判定什么 |
+|---|---:|---|
+| [地区索引](#地区明细) | 57 地有 19,598 个外观单元，56 地进了共用室内表，另有 97 格城外地表 | 含附属物，贝壳岛单列。换底图、接缝、设施和实走未全部核清 |
+| [室内调度](#屋内与装修) | 计入南角和城外后 17,436 份 | 包含敞面和公共建筑，各处家具未全走通 |
+| [新版分户装修][decor] | 19,994 条设计里有 20 条在游戏计划中按地区和编号对上，约 0.10% | 仅反映此份计划的覆盖率。其余 19,974 条未在该计划中核实，不能由此倒推多少户没有基础室内 |
+| [首段](../station12/Street.md) | 1 段 12 栋有内外复拍，另有公园路 8 栋装修样板 | [检查目录][checks]仍只有旧检查及其图片，未见给这一段写「可以」。按此口径已获书面通过 0 段 |
+| [画面稳定性](../quality/Residual.md) | 69 个微移机位中仍有 19 个出现重复反跳 | 仍需定位闪动。没有证明全图稳定或达到了成品画质 |
 
-## 以下为 e91446e8 基线
+区分「粗版」「待核」和「暂停」。前者已有基础场景，待核表示缺少对应范围的证据，暂停则按最新设计保留原状。以下包括旧检查的处置结果、未过项和设计限制。每个数字只对注明的范围负责。
 
-本页固定对比 [#740 总说明 e91446e8][spec] 和 [#765 游戏 9136cc27][game]。按 Git 对象清点游戏中的索引、设计文件和当时已入库的实测报告。未用当前工作目录里后续制作的文件替换证据，也没有重新运行游戏。**57 个地区有外观数据，56 个地区进了共用室内索引，贝壳岛单列。尚无一段街在这版 [检查记录][review] 里获得新规则下的「可以」。**
+## 小叶镇站前街
 
-这里的「有实测」只对所列版本、地点、镜头或测试条件负责。「粗版」表示有游戏数据，没通过逐街验收。「待核」表示缺少相应范围的证据，不能据此判定完全没做。「暂停」按设计保留现状。后续提交要另附新证据。
+范围为咖啡馆前 x 8910–8985、y 7075–7130。北边 17655、17654、17653、17652、17651，南边 17657、17656、17448、17449、17450、17451、17452。17655 在 `站前街.json`，其他 11 栋在 `没有街名.json`。不改咖啡馆 17369。
 
-## 这次变了什么
+| 核查项 | 已有证据 | 待做或限制 |
+|---|---|---|
+| 街面和近景 | [街景与门面前后图](../station12/Street.md)有两端白天、黄昏、12 栋门前、墙面、木头、窗边、檐下、台阶墙脚、路边及两张斜光与阴影。[二楼复拍](../station12/inside-review/README.md)有 12 张门内图和 17449、17652、17654 三张近照 | 27 张所需题材已有对应图。原门前对比距门约 2.85 米，沿用约 1.6 米眼高。新版街景和近景按约 1.7 米设置。仍需按新眼高统一抽查原角度、补查树下、墙角和地面。具体相机见[实拍脚本](../../../../../tools/country/station_review.gd) |
+| 行走和开门 | [28.5 秒实录](../station12/Street.mp4)入镜 17654 和 17449 两间。[开合记录](../station12/gates.txt)另测全部 12 扇，每门在门槛附近取 28 个样本，最小开角 1.567 弧度，离开后均回零 | 实录分段切镜。脚本相机触发门扇，不能替代带角色碰撞的全程实走。楼上另测 63 个门中心与 58 个装修碰撞盒，未覆盖每件家具 |
+| 局部地面 | 17652 和 17653 两院修正 162 个三角形，除一个零投影面积面，坡度中位数 28.3% 降至 8.9%。房屋和道路平面未动 | 后巷西墙脚局部仍约 41%。给地图方的[139 个地形点](../station12/ground.csv)为 11_9 地块相对双线性基础地面的最终偏移，不能再累加或直接套到 6 米格网 |
+| 屋内外细节 | [同机位近看](../station12/inside-review/README.md)可查衣架、铜壶、炉门、轮子、窗帘和床品。街面调整门把、布棚、窗台与 17653 两箱水果 | 暗部一箱水果、门把和绿植仍难辨。17651 秋千梁高光、17449 猫窝、17652 盆栽仍需改进。逐户复查店内陈列、桌面、墙、窗、檐下和拼接处 |
+| 三级实测 | RTX 3090、Forward+、1080p 窗口，限 60 帧，北侧 8.9 米各跑一次约 12 秒。[低](../station12/low.csv)、[中](../station12/medium.csv)、[高](../station12/high.csv)均值分别 60.00、60.00、59.99 帧 | 低中高各有 1、2、2 帧超过 33.33 毫秒，最慢分别 39.52、39.79、46.84 毫秒。低中内部缩放 70%、90%，未测核显或整个地图 |
 
-1. **小叶镇先做一段。** x 8910–8985，y 7075–7130。北边 17655、17654、17653、17652、17651，南边 17657、17656、17448、17449、17450、17451、17452。17655 在 `站前街.json`，另 11 栋在 `没有街名.json`。不动 17369 咖啡馆。[本段记录](../station12/README.md)有 12 张门面现状、室内全景与近照，处理了六户二楼窗框和内衬的进深。**门面现状仍是修改前的记录**，不能据此宣布整街完成。
-2. **本段还欠的交付。** 从街头到街尾再入户，眼高约 1.6 米，逐处看门窗、墙角、檐底、墙脚、地面、路边、树下、桌面和室内墙面。共用程序改后逐栋复走。最终一套至少 27 张原始游戏截图，白天两端各一张、黄昏一张、各栋门前 2–3 米各一张、一米内拍墙面、木头、窗边、檐或角、墙脚、路边共六张，另取三户各两张室内远近照。已有室内照需核实与最终版本一致。门前地和街设一起收尾后，在 #765 写「这一段做好了」、范围、发现的问题和前后变化，等 #740 的检查结论。此前不往下一街扩建，等待时可以做地形、水、铁路、道路和地区粗形。
-3. **最新的小棚和灯。** [12 月 29 日修改][recent] 与上版相比有 28 个小棚要区分。下表标「复原」的 24 间应按新造型输入重做，另 4 间只保留各自原因造成的破损。歪灯只留石滩 (1900,8616) 石脚、东望港 (16518,5402) 货车碰撞及铁箍、雪口驿 (6839,1214) 雪压、风渡村 (21276,8213) 常风四处。其余小村灯杆应直立。旧[村庄生成逻辑](../../../../../tools/town/villages14.py)仍须按点核对倾斜判断和成品，**本快照没有这次 24 间重建和逐灯复验的记录**。其他损坏、修补、废弃以[指定清单][wear]和当地说明为准，每街最多一处损坏，不能把每户都做旧。
-4. **古树有新版本。** [此前四地报告](../four/README.md)不能代表新树。按[古树设计][tree]重核树干、气根、道路、瀑布、远近分级和实机帧数，补新的野茶、蕨和桥位。地面 28 栋优先核 129、131、137、147、149，地图中的 137 已挪 6 米，需确认游戏同步并移除 129 到 137 的藤桥，补物屋不动。地面的 28 份室内不能抵树上 176 间。树上 136 间已有设计，尚缺这一版覆盖证据。枝下悬屋 40 间与大枝近景暂停。
-5. **装修旧版作废，星川要分户。** 19,994 条的构成与实际接入见下文。星川以 29 日修正版为准，不能拿 28 日或 `8e9ee3fd` 的旧说明继续挖凹阳台。检查卧室家具、窗深、阳台、办公楼玻璃金属石材、医院、学园和消防总站。
-6. **交通模型暂停。** 保留现有替代车。车型所属地区、车厢尺寸、牌照、车身字样规则和靠左通行继续有效，缺全图逐车验证。其他未列地区和缺设计内容暂不补造。
+**本段状态为待审。** 能核到截图、处理记录、实录和待修项。Git 快照不能证明在线 PR 说明的措辞已更新。按[总说明][spec]，复走修正后在 #765 写「这一段做好了」并列范围、问题和改动。等 #740 的街段检查写了「可以」再接站前街其余部分。等待时可继续地面、水、道路、铁路和地区粗形。材料样板的认可与街段实拍的验收分开记录。
+
+## 本轮设计变更
+
+### 近看材料
+
+[材料和手工][materials]列了 16 种做法及各地分配。先用于这一段，禁止整图一次套用。核到[烘焙工具](../../../../../tools/country/station_finish.py)与[运行时](../../../../../game/terrain/places/station_finish.gdshader)接入木抹灰泥、方石、木纹、瓦、石板地、路面六层，48 组开洞后的数据。按构件长向取纹，路边石板沿街铺。低档保留颜色，中档加起伏，高档加外棱法线过渡。
+
+- **仍需核。** 门窗洞边与外角近看是否圆顺，灰泥 2.5 厘米、方石 3 厘米、木头 1 厘米。检查木框 5 毫米缝影、墙脚与檐下 0.1–0.3 米冷色软影、外凸石脚。法线过渡不能证明实物轮廓也倒圆。海绵抹、清水砖与其他地区材料没有逐项完工证据。主墙、围栏和路缘保持直线。
+- **雪区另查。** 墙脚、檐下、背风侧与铲雪边积雪要连片变薄，近处 25 米内按 0.25 米网格连续过渡，路边随人行弯曲约 0.1–0.2 米，屋顶雪缘略垂，阴影淡蓝。融雪带的远景测量不能覆盖这些近景要求。
+- **地区规则。** 墙、石、木、瓦按所在地和用途选材。新城金属、玻璃和混凝土保留工业表面，贝壳屋和古树照各自设计，不随机分配做法。其余地区仍需逐街核对材料表和低中高的色差。
+
+### 古树与树屋
+
+**[40 间悬屋已解除暂停][hanging]，大枝近景仍暂停。** [树屋表][treeindex]共 176 间，分为 115 间凹处、21 间枝背、40 间枝下，按用途为 16 店、17 公共、143 住家。用凹处编号核对[气根表][roots]，40 间一一对应，共 216 条气根。这是设计数据。[四地旧报告](../four/README.md)和地面 28 份室内均未提供树上 176 间的接入证据。
+
+- 旧圆屋和旧吊法作废。按地板、小梁、大梁、承重气根、大枝接力，粗根绷直托梁，细藤自然下垂。核根穿过木台和屋檐的留口，桥中下垂不超过 1.2 米。48 间在树冠内，52 个拨叶藤位置另验。依然按每段验收顺序制作。
+- [古树定稿][tree]需核树干、根、路、瀑布、远近分级和帧率。地面 28 栋优先核 129、131、137、147、149，地图中的 137 移了 6 米，需同步并移除 129 到 137 的藤桥，核野茶和蕨，不动补物屋 150。
+
+### 小棚、灯与交通
+
+- [35 村修正与坐标](../wear/README.md)已恢复 24 间小棚，4 间各按原因处理。35 盏灯中 20 盏原本直立、11 盏扶正、4 盏局部处理。保留石滩石脚、东望港碰伤与铁箍、雪口驿雪压、风渡村风向特征。检查了 108 个替换片段与 30 个重复片段，潮见、杉下、枫脚、麦笛各一对跨区棚灯已排重。现有 12 张抽查图，未重烘世界远景或独立预览旧碰撞。重导原模型后必须再核差量。
+- **请设计方复核**染井村 17170 资料中的无门窗封闭棚，以及雪口驿下层步道灯的位置。其他旧物按[指定清单][wear]及当地说明，每条街最多一处损坏，不批量加脏斑和歪斜。
+- **车和火车造型仍暂停。** 保留替代车。归属地、车厢大小、牌照与车身字样规则、靠左行驶仍需核实。其他未列地区和缺设计内容暂不补造。
 
 ## 检查清单
 
@@ -70,15 +98,15 @@
 ## 屋内与装修
 
 - [入口与室内](../README.md)、[生活细节](../settling/README.md)、[门口实测](../doorway/README.md)、[楼梯](../stair-review/README.md)记录了 305 户旧问题的 293 个入口、11 个敞面和 1 个电梯大堂。历史 56 区加南角共 18,614 扇登记门往返通过。门口的一段穿行不能证明从门口走到每张床、每把椅子、每部楼梯或出入时完全无切换痕迹。
-- [微移复查](../quality/Followup.md)的 69 个机位中，反跳由 2,727 降至 1,833，14 处减少、51 处持平、4 处增加。优先复看 13330 的三处和 2308 回望，12177 回望仍有 299 次反跳，13642 正面机位被车轮遮挡。该指标也会记录反光与阴影变化。门框、楼梯、墙面、圆粮仓近景仍需走动看。
+- [第三次微移复查](../quality/Residual.md)与[原始数据](../quality/residual.csv)显示，在 768×432 下同顺序测 23 栋、69 个角度，反跳由 1,832 降至 1,756，重复位置由 184 降到 170。13642 屋内 9 降到 0，12177 回望 12 降到 7，2511 回望仍有 10。13642 门口旧机位受车轮遮挡。217、12186、1932 还要区分水面、远景和围栏。另测 1080p 固定镜头 24 个角度仍有 143 个重复像素。计数会受到阴影与反光影响，不能当作缺陷数，也不能用个别归零机位宣布门框、楼梯或墙面全修好。
 - 生活痕迹与新版分户装修分开统计。历史 29,791 条生活细节中有 25,874 条处理、[3,917 条待查](../wheat/pending.csv)，其中 214 条待定位、3,703 条待处理。[305 户中余下 52 户 55 条](../wheat/doorway-pending.csv)是子集。[城外记录](../outland/marks.md)另有 871 条中的 315 条待查，后续表面调整不能直接从旧数扣除。
-- 按[装修说明][decor]清点，56 地 396 个文件有 19,807 条，南角 71、散屋 116，合计 **398 个文件、19,994 条**。13,533 条那份作废。星川 6,461 条按楼内分户看，不等于大楼数。游戏 [装修计划](../../../../../game/terrain/rooms/decor/park.bin)能明确对应[公园路 8 栋](../decor/README.md)和[站前街 12 栋](../station12/README.md)。后者 64 间、514 件、1 把替换椅、22 张地毯、35 盏灯。其他设计记录未在这份计划中逐户核实。不能将普通室内、生活痕迹或按户计的装修互相代替。
-- 替换护墙板、画、窗帘、地毯、灯和摆件时，按设计留白，保留家具、门、楼梯。[45 家具名店](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/共用/有名字的店/说明.md)含 42 家分区设计与花瓣信纸坊、慢梭织布坊、一百二十片糕铺三个样板，逐间证据尚缺。核新版铁路模型和挂钟的桌子，按家具型号保留外置 `tex/`。逐户复核墙面方向、近景材质、门窗开关、楼梯净空、阳台进出和物品遮挡。
+- 按[装修说明][decor]清点，56 地 396 个文件有 19,807 条，南角 71、散屋 116，合计 **398 个文件、19,994 条**。13,533 条那份作废。星川 6,461 条按楼内分户看，不等于大楼数。游戏 [装修计划](../../../../../game/terrain/rooms/decor/park.bin)能明确对应[公园路 8 栋](../decor/README.md)和[站前街 12 栋](../station12/README.md)。后者 64 间、514 件、1 把替换椅、22 张地毯、35 盏灯。星川须用编号、单元、层和必要时的楼体半区匹配。其他设计记录未在这份计划中逐户核实。不能将普通室内、生活痕迹或按户计的装修互相代替。
+- 替换护墙板、画、窗帘、地毯、灯和摆件时，按设计留白，保留家具、门、楼梯。逐地抽五户从门口拍照，复查窗外可见物、灯位、墙挂、重叠、穿柜与碰撞范围。[45 家具名店](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/共用/有名字的店/说明.md)含 42 家分区设计与花瓣信纸坊、慢梭织布坊、一百二十片糕铺三个样板，逐间证据尚缺。核新版铁路模型和挂钟的桌子，按家具型号保留外置 `tex/`。逐户复核墙面方向、近景材质、门窗开关、楼梯净空、阳台进出和物品遮挡。
 - [星川粗版](../skyline/README.md)有 2,038 个地图编号、2,044 个单元，普通楼 1,907 个编号因 6971 和 18258 拆分为 1,909 份。1,987 份室内含 7,793 层，7,531 处阳台中有 185 处按门洞补齐。3,148 个定位入口有往返检查，阳台只向外探 34 厘米，7,458 组楼梯未逐一走完。[两部车站电梯](../shelters/README.md)的样例不能外推到普通楼电梯、扶梯。134 栋大楼、住户装修、绿植和临街重复感仍需逐街核。
 
 ## 地区明细
 
-点地名看 #740 的对应条目。所有行都按**粗版、待逐街复查**处理。最后一列是复核重点和暂停边界，不能当作已修清单。「复原」专指最新要求恢复正常的小棚。第 3–8、28–42 按二十一个村的规则，第 43–56 按十四个村的规则。最后十四村另查 49 栋竹里屋顶横拱、7 栋边屋加门和风渡停车塔墙高 23.4 米加拱至 24.8 米。第 24–27 先复核地面，城外在星川前。
+点地名看 #740 的对应条目。所有行都按**粗版、待逐街复查**处理。最后一列是复核重点和暂停边界，不能当作已修清单。「复原」专指[已恢复的小棚](../wear/README.md)，其余提示仍需核查。第 3–8、28–42 按二十一个村的规则，第 43–56 按十四个村的规则。最后十四村另查 49 栋竹里屋顶横拱、7 栋边屋加门和风渡停车塔墙高 23.4 米加拱至 24.8 米。第 24–27 先复核地面，城外在星川前。
 
 - 「外」取 [游戏外观索引](../../../../../game/terrain/places/index.bin)各区第 3 项，有附属块、车棚和摊位等。合计 19,598 个单元。
 - 「内」取 [室内索引](../../../../../game/terrain/rooms/areas.bin)各区第 10 项，56 区合计 16,803 份，白鹤城和杉下村共用 13732，去重后 16,802。贝壳岛不在此表。
@@ -86,66 +114,66 @@
 
 | 序 | 地区 | 游戏代号 | 外 | 内 | 装 | 要核对的设计差异或例外 |
 |---:|---|---|---:|---:|---:|---|
-| 1 | [贝壳岛](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L52) | shell | 75 | 单列 | 0 | 保留贝壳屋与现有成果，昼夜各查一组 |
-| 2 | [麦丘村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L53) | wheat | 109 | 96 | 72 | 96 栋及两处麦田，棚与水塔只做外面 |
-| 3 | [落羽村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L54) | luoyu | 101 | 94 | 76 | 复原 16949，重核野树 |
-| 4 | [桥头村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L55) | qiaotou | 81 | 72 | 55 | 复原 17229，重核野树 |
-| 5 | [东岔口](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L56) | dongcha | 110 | 99 | 77 | 复原 16948，重核野树 |
-| 6 | [湖尾村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L57) | huwei | 53 | 24 | 19 | 保留 17235 沉降，车站先不动 |
-| 7 | [渡口村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L58) | dukou | 66 | 58 | 47 | 复原 17144，重核野树 |
-| 8 | [南麦村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L59) | nanmai | 73 | 49 | 34 | 复原 17205，重核野树 |
-| 9 | [小叶镇](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L60) | leaf | 2190 | 1967 | 1853 | 先站前街 12 栋。17441、17446、17447 照三店设计。17369 不动，走廊、塔、亭、棚和未建完的不做室内 |
-| 10 | [沙漠绿洲](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L61) | oasis | 529 | 506 | 470 | 核 510 栋与环湖双层坡，城门、垃圾站与棚只做外形 |
-| 11 | [海边小镇](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L62) | coast | 1148 | 875 | 875 | 核 877 栋及学校、医院、站、库、灯塔、鱼市等大房子 |
-| 12 | [热带岛屿](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L63) | breeze | 463 | 360 | 346 | 360 栋，接雨棚、水缸、磨坊和小仓只做外形 |
-| 13 | [红岩村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L64) | kiln | 103 | 83 | 78 | 83 栋，天桥、窑和棚只做外形。吊桥端高 189.7 米，垂 1.2 米，南引路加阶 |
-| 14 | [旧城区](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L65) | oldcity | 1664 | 1287 | 1302 | 核 1,305 户、公共楼、专用高度与外观修改表，9054 重做，394 户门窗、343 店图牌、45 户门灯。取消 (10235.5,10006) 过街 |
-| 15 | [森林小镇](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L66) | canopy | 860 | 704 | 638 | 704 栋。凉棚、步行桥、小神社、棚、13249、2375 不做室内 |
-| 16 | [云端城市](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L67) | cloud | 616 | 614 | 520 | 614 栋，4851 北阶、两环街、两辆小车。两水箱只做外形 |
-| 17 | [雪山村庄](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L68) | snow | 196 | 189 | 182 | 189 栋，雪地停车和车坊。未列站房、缆车站与小棚暂停室内 |
-| 18 | [枫林城](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L69) | maple | 3189 | 2365 | 2365 | 2,365 栋及旧宫、寺、祠等公共楼，河边树和枫川西岸高差 |
-| 19 | [白鹤城](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L70) | crane | 1198 | 1142 | 842 | 842 栋及公共楼。护城河两圈水位、拦水石、南门合一层桥面高 20 米 |
-| 20 | [樱花小镇](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L71) | cherry | 1079 | 806 | 806 | 806 栋及花汤、落花寺等公共楼，12375 跨界接潮见村 |
-| 21 | [灯河港](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L72) | fogport | 987 | 978 | 742 | 742 栋及公共楼，7556 不改，19732 后门及木桩平台。货场平台保留，改两处装卸位 |
-| 22 | [长桥镇](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L73) | viaduct | 290 | 281 | 211 | 210 住商与 71 公共，16627 属站房，桥架 26×58 米，1993 檐高 4.78 米，食堂按旧说明，筒仓和车棚照地图 |
-| 23 | [鹿鸣原](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L74) | antler | 255 | 179 | 135 | 135 栋及公共楼。以 9% 新塔替旧塔，旧石灯保留，矮灯余 54，废棚 (26015,9273) |
-| 24 | [千层湾](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L75) | sheaves | 153 | 153 | 144 | 海湾、田、栈桥、路树及 56 道口。7989 仅改内装，晒稻架等位置 |
-| 25 | [雪笠村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L76) | kasa | 75 | 86 | 44 | 地形、河、路、田、树。75 栋与公共楼，屋顶积雪 0.42 米，地面积雪另核 |
-| 26 | [雾泉乡](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L77) | onsen | 68 | 67 | 38 | 河谷、泉田、路树、分校和村外垃圾站。13422 无室内，252 限一楼 |
-| 27 | [精灵森林](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L78) | sylvan | 30 | 28 | 28 | 萤光池、泥路河石、野树、古树新版，地面与树上分列 |
-| 28 | [盐湾](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L79) | brine | 69 | 67 | 58 | 复原 17234，重核野树 |
-| 29 | [石滩](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L80) | shingle | 19 | 18 | 14 | 复原 17149，保留指定歪灯，检查东界树 |
-| 30 | [茶坡](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L81) | tea | 53 | 48 | 36 | 复原 17224 |
-| 31 | [青榄村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L82) | olive | 86 | 74 | 55 | 复原 17263，车站先不动 |
-| 32 | [海门村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L83) | seagate | 95 | 89 | 76 | 复原 17261，重核野树 |
-| 33 | [西湾村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L84) | westbay | 60 | 59 | 42 | 复原 17209，不填高架下方，核 11462 地坪 |
-| 34 | [长滩村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L85) | strand | 57 | 54 | 37 | 复原 17268，停车楼先不动 |
-| 35 | [盐田村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L86) | pans | 71 | 68 | 60 | 复原 17147，重核野树 |
-| 36 | [鹭湾村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L87) | heron | 76 | 67 | 56 | 复原 17272，车站先不动 |
-| 37 | [半山驿](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L88) | ridge | 114 | 109 | 87 | 复原 17142，重核野树 |
-| 38 | [南灯村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L89) | lantern | 70 | 61 | 53 | 复原 17274，重核野树 |
-| 39 | [风草村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L90) | windgrass | 48 | 41 | 29 | 复原 17257，重核野树 |
-| 40 | [风沙驿](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L91) | sandpost | 38 | 38 | 30 | 核 11340、11338 地坪和野树 |
-| 41 | [苔径口](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L92) | moss | 44 | 40 | 33 | 保留 17256 落枝破损，核换小车的位置 |
-| 42 | [椰影岛](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L93) | coconut | 64 | 58 | 51 | 保留 17241 风害，重核野树 |
-| 43 | [潮见村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L94) | nori | 69 | 65 | 54 | 复原 17157，海岸、码头与路树，接樱花小镇 12375 门 |
-| 44 | [染井村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L95) | indigo | 69 | 56 | 52 | 复原 17170，漂布溪、路、田和树 |
-| 45 | [杉下村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L96) | cedar | 67 | 63 | 51 | 复原 17183，杉林、麦田、路和树，核共用编号 13732 |
-| 46 | [麦笛村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L97) | barley | 64 | 55 | 41 | 复原 17182，麦田、路和树 |
-| 47 | [竹里村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L98) | bamboo | 64 | 56 | 51 | 保留 17188 竹害，竹海、柚园、码头和路 |
-| 48 | [风渡村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L99) | sail | 62 | 57 | 47 | 复原 17171，保留指定歪灯，查 17277、17297、海岸码头及路树 |
-| 49 | [东角村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L100) | plum | 58 | 54 | 42 | 复原 17192，海岸、蜜柑园、梅园和路 |
-| 50 | [枫脚村](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L101) | persimmon | 52 | 46 | 37 | 复原 17175，枫林、登山口、泉水 |
-| 51 | [东望港](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L102) | oyster | 93 | 87 | 79 | 海崖、港口、巴士总站地面和道路，保留指定歪灯 |
-| 52 | [极光湾](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L103) | aurora | 53 | 52 | 39 | 海崖、海湾、路和树 |
-| 53 | [松林牧场](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L104) | dairy | 19 | 18 | 12 | 草场、松林、路和围栏，奶酪窖地下一层暂停 |
-| 54 | [北角渔港](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L105) | fishnet | 91 | 88 | 74 | 海岸、港口、铁路、站台和道路，北角站先不改 |
-| 55 | [雪口驿](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L106) | snowgate | 38 | 37 | 29 | 地形、公路、车坊和树。保留指定歪灯，地面雪厚未定，先不盖 |
-| 56 | [雾松哨](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L107) | resin | 30 | 29 | 22 | 松林、伐木场地面和小路 |
-| 57 | [星川](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L108) | star | 2044 | 1987 | 6461 | 最后核全城，新普通楼和公共楼分开，6,461 条装修待逐户接入 |
-| 58 | [城外](https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L109) | 97 格 | 另列 | 92 + 546 | 187 | 先核地形和海、接缝，再核铁路、公路和野树。核南角、散屋与三间车坊 |
+| 1 | [贝壳岛](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L52) | shell | 75 | 单列 | 0 | 保留贝壳屋与现有成果，昼夜各查一组 |
+| 2 | [麦丘村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L53) | wheat | 109 | 96 | 72 | 96 栋及两处麦田，棚与水塔只做外面 |
+| 3 | [落羽村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L54) | luoyu | 101 | 94 | 76 | 复原 16949，重核野树 |
+| 4 | [桥头村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L55) | qiaotou | 81 | 72 | 55 | 复原 17229，重核野树 |
+| 5 | [东岔口](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L56) | dongcha | 110 | 99 | 77 | 复原 16948，重核野树 |
+| 6 | [湖尾村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L57) | huwei | 53 | 24 | 19 | 保留 17235 沉降，车站先不动 |
+| 7 | [渡口村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L58) | dukou | 66 | 58 | 47 | 复原 17144，重核野树 |
+| 8 | [南麦村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L59) | nanmai | 73 | 49 | 34 | 复原 17205，重核野树 |
+| 9 | [小叶镇](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L60) | leaf | 2190 | 1967 | 1853 | 站前街首段 12 栋待审。17441、17446、17447 照三店设计。17369 不动，走廊、塔、亭、棚和未建完的不做室内 |
+| 10 | [沙漠绿洲](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L61) | oasis | 529 | 506 | 470 | 核 510 栋与环湖双层坡，城门、垃圾站与棚只做外形 |
+| 11 | [海边小镇](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L62) | coast | 1148 | 875 | 875 | 核 877 栋及学校、医院、站、库、灯塔、鱼市等大房子 |
+| 12 | [热带岛屿](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L63) | breeze | 463 | 360 | 346 | 360 栋，接雨棚、水缸、磨坊和小仓只做外形 |
+| 13 | [红岩村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L64) | kiln | 103 | 83 | 78 | 83 栋，天桥、窑和棚只做外形。吊桥端高 189.7 米，垂 1.2 米，南引路加阶 |
+| 14 | [旧城区](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L65) | oldcity | 1664 | 1287 | 1302 | 核 1,305 户、公共楼、专用高度与外观修改表，9054 重做，394 户门窗、343 店图牌、45 户门灯。取消 (10235.5,10006) 过街 |
+| 15 | [森林小镇](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L66) | canopy | 860 | 704 | 638 | 704 栋。凉棚、步行桥、小神社、棚、13249、2375 不做室内 |
+| 16 | [云端城市](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L67) | cloud | 616 | 614 | 520 | 614 栋，4851 北阶、两环街、两辆小车。两水箱只做外形 |
+| 17 | [雪山村庄](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L68) | snow | 196 | 189 | 182 | 189 栋，雪地停车和车坊。未列站房、缆车站与小棚暂停室内 |
+| 18 | [枫林城](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L69) | maple | 3189 | 2365 | 2365 | 2,365 栋及旧宫、寺、祠等公共楼，河边树和枫川西岸高差 |
+| 19 | [白鹤城](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L70) | crane | 1198 | 1142 | 842 | 842 栋及公共楼。护城河两圈水位、拦水石、南门合一层桥面高 20 米 |
+| 20 | [樱花小镇](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L71) | cherry | 1079 | 806 | 806 | 806 栋及花汤、落花寺等公共楼，12375 跨界接潮见村 |
+| 21 | [灯河港](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L72) | fogport | 987 | 978 | 742 | 742 栋及公共楼，7556 不改，19732 后门及木桩平台。货场平台保留，改两处装卸位 |
+| 22 | [长桥镇](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L73) | viaduct | 290 | 281 | 211 | 210 住商与 71 公共，16627 属站房，桥架 26×58 米，1993 檐高 4.78 米，食堂按旧说明，筒仓和车棚照地图 |
+| 23 | [鹿鸣原](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L74) | antler | 255 | 179 | 135 | 135 栋及公共楼。以 9% 新塔替旧塔，旧石灯保留，矮灯余 54，废棚 (26015,9273) |
+| 24 | [千层湾](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L75) | sheaves | 153 | 153 | 144 | 海湾、田、栈桥、路树及 56 道口。7989 仅改内装，晒稻架等位置 |
+| 25 | [雪笠村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L76) | kasa | 75 | 86 | 44 | 地形、河、路、田、树。75 栋与公共楼，屋顶积雪 0.42 米，地面积雪另核 |
+| 26 | [雾泉乡](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L77) | onsen | 68 | 67 | 38 | 河谷、泉田、路树、分校和村外垃圾站。13422 无室内，252 限一楼 |
+| 27 | [精灵森林](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L78) | sylvan | 30 | 28 | 28 | 萤光池、泥路河石、野树、古树新版，地面与树上 176 间分列，40 间改用气根 |
+| 28 | [盐湾](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L79) | brine | 69 | 67 | 58 | 复原 17234，重核野树 |
+| 29 | [石滩](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L80) | shingle | 19 | 18 | 14 | 复原 17149，保留指定歪灯，检查东界树 |
+| 30 | [茶坡](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L81) | tea | 53 | 48 | 36 | 复原 17224 |
+| 31 | [青榄村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L82) | olive | 86 | 74 | 55 | 复原 17263，车站先不动 |
+| 32 | [海门村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L83) | seagate | 95 | 89 | 76 | 复原 17261，重核野树 |
+| 33 | [西湾村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L84) | westbay | 60 | 59 | 42 | 复原 17209，不填高架下方，核 11462 地坪 |
+| 34 | [长滩村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L85) | strand | 57 | 54 | 37 | 复原 17268，停车楼先不动 |
+| 35 | [盐田村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L86) | pans | 71 | 68 | 60 | 复原 17147，重核野树 |
+| 36 | [鹭湾村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L87) | heron | 76 | 67 | 56 | 复原 17272，车站先不动 |
+| 37 | [半山驿](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L88) | ridge | 114 | 109 | 87 | 复原 17142，重核野树 |
+| 38 | [南灯村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L89) | lantern | 70 | 61 | 53 | 复原 17274，重核野树 |
+| 39 | [风草村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L90) | windgrass | 48 | 41 | 29 | 复原 17257，重核野树 |
+| 40 | [风沙驿](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L91) | sandpost | 38 | 38 | 30 | 核 11340、11338 地坪和野树 |
+| 41 | [苔径口](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L92) | moss | 44 | 40 | 33 | 保留 17256 落枝破损，核换小车的位置 |
+| 42 | [椰影岛](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L93) | coconut | 64 | 58 | 51 | 保留 17241 风害，重核野树 |
+| 43 | [潮见村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L94) | nori | 69 | 65 | 54 | 复原 17157，海岸、码头与路树，接樱花小镇 12375 门 |
+| 44 | [染井村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L95) | indigo | 69 | 56 | 52 | 复原 17170，漂布溪、路、田和树 |
+| 45 | [杉下村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L96) | cedar | 67 | 63 | 51 | 复原 17183，杉林、麦田、路和树，核共用编号 13732 |
+| 46 | [麦笛村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L97) | barley | 64 | 55 | 41 | 复原 17182，麦田、路和树 |
+| 47 | [竹里村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L98) | bamboo | 64 | 56 | 51 | 保留 17188 竹害，竹海、柚园、码头和路 |
+| 48 | [风渡村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L99) | sail | 62 | 57 | 47 | 复原 17171，保留指定歪灯，查 17277、17297、海岸码头及路树 |
+| 49 | [东角村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L100) | plum | 58 | 54 | 42 | 复原 17192，海岸、蜜柑园、梅园和路 |
+| 50 | [枫脚村](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L101) | persimmon | 52 | 46 | 37 | 复原 17175，枫林、登山口、泉水 |
+| 51 | [东望港](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L102) | oyster | 93 | 87 | 79 | 海崖、港口、巴士总站地面和道路，保留指定歪灯 |
+| 52 | [极光湾](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L103) | aurora | 53 | 52 | 39 | 海崖、海湾、路和树 |
+| 53 | [松林牧场](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L104) | dairy | 19 | 18 | 12 | 草场、松林、路和围栏，奶酪窖地下一层暂停 |
+| 54 | [北角渔港](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L105) | fishnet | 91 | 88 | 74 | 海岸、港口、铁路、站台和道路，北角站先不改 |
+| 55 | [雪口驿](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L106) | snowgate | 38 | 37 | 29 | 地形、公路、车坊和树。保留指定歪灯，地面雪厚未定，先不盖 |
+| 56 | [雾松哨](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L107) | resin | 30 | 29 | 22 | 松林、伐木场地面和小路 |
+| 57 | [星川](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L108) | star | 2044 | 1987 | 6461 | 最后核全城，新普通楼和公共楼分开，6,461 条装修待逐户接入 |
+| 58 | [城外](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md#L109) | 97 格 | 另列 | 92 + 546 | 187 | 先核地形和海、接缝，再核铁路、公路和野树。核南角、散屋与三间车坊 |
 
-[城外报告](../outland/README.md)列 546 个编号，扣除与原有区域重复的 9865、5813、13612、13617 后，新增 542 个。故可调度记录为 16,802 + 92 + 542 = 17,436。#740 概述写散屋 544 栋，需按散屋明细和三间小车坊复核编号，不能按数字差直接增删建筑。门厅、棚、分层和附属单元也不能算作独立住宅。
+[城外报告](../outland/README.md)列 546 个编号，扣除与原有区域重复的 9865、5813、13612、13617 后，新增 542 个。故可调度记录为 16,802 + 92 + 542 = 17,436。**需要地图配合。** #740 [散屋说明](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/城外/房子/散屋/说明.md)写 544 栋，但[设计明细](https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/城外/房子/散屋/大房子.json)实数 543 项、543 个不同地图编号，加三间车坊才是 546 个。请确认说明数量或补齐缺项，不按数字差添加建筑。门厅、棚、分层和附属单元也不能算作独立住宅。
 
 ## 交付前再核
 
@@ -153,14 +181,23 @@
 
 每地地面应在 #765 给出高处、街面、近看地面、水边、树下各一张，贝壳岛日夜两套。用表列坐标、原状、改后和原因。还没有逐地核清最终版每一组照片和表格。房子按前述 27 张样板标准逐段交付，粗版保持标注。缺资料在 PR 说明写「缺设计」加地区、编号和缺项，地图冲突用「需要地图配合」加坐标、量值和复现图，先查[地图回答][answers]是否已有结论。
 
-[spec]: https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md
-[game]: https://github.com/yiyousiow000814/little-leaf/tree/9136cc27d8d3d5e388ace83a6a22df8329fed915
-[review]: https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/检查/2026-12-29.md
-[recent]: https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/README.md#L165-L185
-[answers]: https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/地图回答.md
-[wear]: https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/共用/坏掉的东西.md
-[tree]: https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/精灵森林/古树/说明.md
-[decor]: https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/共用/装修/说明.md
-[ground]: https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/共用/好走的地面.md
-[snow]: https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/雪山村庄/停车/说明.md
-[parking]: https://github.com/yiyousiow000814/little-leaf/blob/e91446e85f993489198faba125dc986b5d695a5e/docs/design/world/codex/共用/停车的地方/其他地区/说明.md
+### 核查口径
+
+对固定提交读取文件。外观索引跳过 8 字节后解压 zlib，按地区读取单元数。室内和装修文件取开头 4 字节小端长度，读取紧随其后的 JSON。逐区统计装修数组，城外两个文件另加。游戏计划的 20 个编号各在小叶镇装修表中出现一次。门扇样本与像素数按所链接的文本和 CSV 汇总。未根据 Git 快照推断网页审核或在线检查结果。
+
+[spec]: https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/README.md
+[game]: https://github.com/yiyousiow000814/little-leaf/tree/3dbbe63bce171f6d425fc136a40722959a818213
+[review]: https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/检查/2026-12-29.md
+[answers]: https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/地图回答.md
+[wear]: https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/共用/坏掉的东西.md
+[tree]: https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/精灵森林/古树/说明.md
+[decor]: https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/共用/装修/说明.md
+[ground]: https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/共用/好走的地面.md
+[snow]: https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/雪山村庄/停车/说明.md
+[parking]: https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/共用/停车的地方/其他地区/说明.md
+
+[checks]: https://github.com/yiyousiow000814/little-leaf/tree/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/检查
+[materials]: https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/共用/材料和手工/说明.md
+[hanging]: https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/精灵森林/古树/屋子/说明.md
+[treeindex]: https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/精灵森林/古树/屋子/一览.json
+[roots]: https://github.com/yiyousiow000814/little-leaf/blob/e3ac664ec3fbb3d96a22d63b2249e707f51d8e19/docs/design/world/codex/精灵森林/古树/屋子/气根.json

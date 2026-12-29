@@ -157,15 +157,61 @@ def flowers(g,x,z,w,petal):
                 (c[0]+co,v-.033,t+si),(c[0]+co*.64-si*.48,v-.02,t+si*.64+co*.48),petal)
         circle(g,u+.016,v-.025,t,.016,.016,'ffd37b',7)
 
+def shutter(f,h,win,z,tone,hardware):
+    """A pair of open leaves fit between adjacent window casings."""
+    w=win['宽']
+    x=win['中']
+    height=win['高']
+    row=[p for p in h['外观']['窗'] if p['面']=='S' and p['层']==win['层']]
+    for s in (-1,1):
+        edge=x+s*(.5*w+.094)
+        stop=h['宽']*.5-s*edge-.065
+        for near in row:
+            if (near['中']-x)*s>0:
+                stop=min(stop,(near['中']-x)*s*.5-(edge-x)*s-.013)
+        span=min(w*.485,stop)
+        assert span>.38
+        mid=edge+s*span/2
+        f.b(mid,-.063,z+.5*height,span,.041,height-.009,shade(tone,.88))
+        for j in (-1,1):
+            f.b(mid+j*(span/2-.022),-.089,z+height/2,.043,.038,height,tone)
+            f.b(mid,-.088,z+height/2+j*(height/2-.035),span-.084,.033,.069,tone)
+        # Overlapping, outward-sloping louvres, fixed between the stiles.
+        n=round((height-.141)/.119)
+        pitch=(height-.141)/n
+        for j in range(n):
+            p=z+.07+pitch*j
+            l,r=mid-span/2+.04,mid+span/2-.04
+            f.q((l,-.106,p),(r,-.106,p),(r,-.084,p+pitch),(l,-.084,p+pitch),tone)
+            f.q((l,-.106,p),(l,-.084,p-.006),(r,-.084,p-.006),(r,-.106,p),shade(tone,.72))
+        for up in (.145,height-.145):
+            f.b(edge+s*.106,-.119,z+up,.228,.027,.037,hardware)
+            f.rod((edge,-.126,z+up-.046),(edge,-.126,z+up+.046),.019,hardware,n=9)
+            f.b(edge-s*.027,-.088,z+up,.075,.077,.051,hardware)
+            for dx in (.068,.186):
+                f.rod((edge+s*dx,-.129,z+up),(edge+s*dx,-.14,z+up),.009,shade(hardware,1.29),n=7)
+
+
+def nosing(g,a,b,z,c):
+    """Solid sill cap, gently pitched, with a rounded drip and end grain."""
+    profile=[(.022,.008),(-.157,.002),(-.173,-.003),(-.18,-.015),
+             (-.18,-.037),(-.173,-.046),(-.164,-.05),(.022,-.05)]
+    for j,(d,h) in enumerate(profile):
+        e,k=profile[(j+1)%len(profile)]
+        g.q((a,d,z+h),(a,e,z+k),(b,e,z+k),(b,d,z+h),shade(c,(1.02,1.06,1.04,1.,.95,.91,.88,.91)[j]))
+        for end in (a,b):
+            g.tri((end,-.075,z-.024),(end,d,z+h),(end,e,z+k),shade(c,.96))
+
+
 def window_moulding(g,a,b,z,ht,c):
-    # Distinct reveals, undercut drip sill, and a stepped cap at the lintel.
     mid=(a+b)/2
     for x in (a-.055,b+.055):
         g.b(x,-.05,z+ht/2,.086,.055,ht,c)
+        g.b(x,-.076,z+ht/2,.054,.028,ht-.007,shade(c,1.06))
     g.b(mid,-.052,z+ht+.055,b-a+.212,.066,.087,c)
     g.b(mid,-.066,z+ht+.109,b-a+.243,.098,.028,shade(c,1.06))
-    g.b(mid,-.091,z-.065,b-a+.221,.111,.098,shade(c,.89))
-    g.b(mid,-.135,z-.029,b-a+.25,.071,.056,c)
+    g.b(mid,-.091,z-.083,b-a+.221,.111,.071,shade(c,.9))
+    nosing(g,a-.125,b+.125,z,c)
 
 
 def storefront(g,h):
@@ -199,16 +245,20 @@ def storefront(g,h):
             g.b(p,.05,z+t/2,.055,.098,t+.014,shade(c,1.03))
         for p in (z+.018,z+t-.018):
             g.b(x,.047,p,span+.016,.095,.056,shade(c,1.08))
+        # Painted inset panels. The two end supports have a curved heel,
+        # flush with the top of the stone course, no exposed spacer blocks.
+        g.b(x,-.068,.388,span+.123,.078,.089,shade(c,.9))
+        g.b(x,-.097,.364,span+.131,.044,.031,c)
         for i in range(n):
-            block=span/n
-            u=l+block*(i+.5)
-            g.b(u,-.041,.38,block-.023,.037,.115,shade(c,.91))
-            for side in (-1,1):
-                g.b(u+side*(block/2-.028),-.073,.391,.036,.088,.099,c)
+            u=l+span*(i+.5)/n
+            g.b(u,-.107,.399,span/n-.048,.024,.036,shade(c,1.02))
         for side in (-1,1):
-            u=x+side*span*.388
-            g.b(u,-.082,.41,.084,.14,.081,hardware)
-            g.rod((u,-.067,.354),(u,-.143,.444),.024,hardware,n=6)
+            u=x+side*(span*.5-.042)
+            g.b(u,-.108,.397,.086,.04,.092,c)
+            g.rod((u,-.116,.39),(u,-.134,.39),.011,hardware,n=9)
+            for j in range(4):
+                y=-.13-j*.009
+                g.b(u,y,.436-.006*cos(j*pi/6),.079-.009*j,.012,.013+.034*cos(j*pi/6),c)
     # Grain follows narrow boards between openings; no cuts across the door.
     lo=-half+.112
     hi=half-.112
@@ -251,9 +301,12 @@ def plinth(f,h):
             length=start-stop
             if length>.06:
                 n=max(1,round(length/.56))
+                g.b(stop+length*.5,-.016,.015,length,.038,.56,shade(stone,.86))
                 for j in range(n):
                     span=length/n
                     x=stop+(j+.5)*span
+                    # Recessed mortar under the sill closes the light leak
+                    # through the lower joints on sloping street returns.
                     g.b(x,-.027,.053,span-.011,.045,.506,stone)
                     g.b(x,-.033,.317,span-.008,.072,.059,shade(stone,1.03))
             stop=end
@@ -270,14 +323,13 @@ def upper(f,h):
         height=win['高']
         window_moulding(f,x-w/2,x+w/2,z,height,c)
         if win.get('窗板'):
-            tone=win['窗板']
-            for s in (-1,1):
-                u=x+s*(w*.75+.08)
-                for dx in (-1,1):f.b(u+dx*(w*.245-.025),-.099,z+height/2,.043,.038,height,tone)
-                for j in range(1,8):f.b(u,-.098,z+height*j/8+.013,.415*w,.024,.026,shade(tone,1.06))
-                for up in (.145,height-.145):
-                    f.b(u-s*w*.151,-.124,z+up,w*.16,.033,.038,hardware)
-                    f.rod((u-s*w*.226,-.136,z+up-.047),(u-s*w*.226,-.136,z+up+.047),.021,hardware,n=8)
+            shutter(f,h,win,z,win['窗板'],hardware)
+        # Recessed first bead against the reveal and painted cross muntin.
+        for s in (-1,1):
+            f.b(x+s*(w/2-.014),.052,z+height/2,.035,.078,height+.006,c)
+            f.b(x,.053,z+height/2+s*(height/2-.014),w+.006,.073,.037,c)
+        f.b(x,.054,z+height/2,.054,.056,height,c)
+        f.b(x,.04,z+height*.72+.019,w,.057,.058,c)
         if win.get('花箱'):flowers(f,x,z,w,SHOP[h['编号']][4])
     if '木架' in e:
         timber=e['木架']['颜色']
@@ -286,6 +338,36 @@ def upper(f,h):
             f.b(0,-.045,z+.092,h['宽'],.092,.173,timber)
             for x in (-h['宽']/2+.082,0,h['宽']/2-.082):
                 f.b(x,-.035,z+level['高']/2,.151,.082,level['高'],timber)
+
+
+def fit_gables(homes):
+    # Shared boundaries observed on the street. Trim only the facing returns;
+    # never let two adjoining roofs run through one another's front wall.
+    for row in ((17655,17654,17653),(17452,17451,17450,17449,17448),(17656,17657)):
+        for l,r in zip(row,row[1:]):
+            left,right=homes[l],homes[r]
+            a,b=[h['位置']['门面正中'] for h in (left,right)]
+            c,s=left['位置']['往右']
+            gap=(b[0]-a[0])*c+(b[1]-a[1])*s-(left['宽']+right['宽'])/2
+            assert abs(gap)<.11
+            for h,sign in ((left,1),(right,-1)):
+                h.setdefault('_joint',{})[sign]=gap*.5-.05
+
+
+def fit_roof(v,frame,h):
+    # Move each entire terminal board, together with front and rear
+    # roof edges, up the pitch. Ridge and original paint are untouched.
+    w=h['宽']/2
+    r=h['外观']['屋顶']
+    local=(v[:,:,0].astype(float)-frame.x)*frame.c+(v[:,:,2].astype(float)-frame.y)*frame.s
+    pts=v.copy()
+    for sign,span in h['_joint'].items():
+        take=local*sign>w+.25
+        d=r['出檐']-span
+        pts[:,:,0][take]-=sign*frame.c*d
+        pts[:,:,2][take]-=sign*frame.s*d
+        pts[:,:,1][take]+=d*r['升高']/w
+    return pts
 
 
 def eaves(f,h):
@@ -297,18 +379,41 @@ def eaves(f,h):
         high=roof['脊高']
         over=roof['出檐']
         b=-roof['山墙出檐']
+        # Mitre the two rake boards on the ridge, with the soffit joint
+        # below them. Catch the shadow of the return, not a floating rod.
+        fall=roof['升高']/w
+        tile=roof['瓦'].split('#')[-1]
         for sign in (-1,1):
-            p=(0,b-.015,high-.11)
-            q=(sign*(w+over),b-.015,z-over*roof['升高']/w-.11)
-            f.rod(p,q,.054,color,n=8)
-            f.rod((0,b-.018,high-.047),(q[0],b-.018,q[2]+.063),.023,shade(color,1.22),n=7)
-            f.rod((sign*(w-.07),-.086,z-.37),(sign*(w+over-.064),-.086,q[2]-.018),.069,color,n=6)
-        f.b(0,-.046,z-.125,2*w,.105,.134,color)
+            over=h.get('_joint',{}).get(sign,roof['出檐'])
+            def rake(start,end,section,tone):
+                def pt(x,j):
+                    d,k=section[j]
+                    return sign*x,b+d,high-fall*x+k
+                for j in range(len(section)):
+                    f.q(pt(start,j-1),pt(end,j-1),pt(end,j),pt(start,j),tone)
+                    if j>=2:f.tri(pt(end,0),pt(end,j-1),pt(end,j),shade(tone,.91))
+            rake(0,w+over+.011,[(.012,-.024),(-.052,-.024),(-.061,-.033),
+                 (-.061,-.175),(-.048,-.188),(.012,-.188)],color)
+            rake(0,w+over+.014,[(-.058,-.086),(-.074,-.092),
+                 (-.074,-.121),(-.058,-.124)],shade(color,1.18))
+            rake(0,w+over,[(-b,-.135),(.001,-.135),(.001,-.162),(-b,-.162)],shade(color,.85))
+            count=round(hypot(w+over,roof['升高']+over*fall)/.31)
+            pitch=(w+over)/count
+            for i in range(count):
+                rake(i*pitch+.002,(i+1)*pitch-.002,[(.092,.015),(-.071,.015),
+                     (-.081,.007),(-.076,-.029),(-.062,-.038),(.092,-.029)],
+                     shade(tile,(.974,1.04,.988,1.008,1.)[(i+sign)%5]))
+            if over>0:f.b(sign*(w-.08),-.064,z-.214,.124,.14,.261,color)
+            else:f.b(sign*(w+over),-.083,z-.079,.087,.198,.229,color)
+        f.b(0,-.056,z-.127,2*w-.033,.132,.161,color)
+        f.b(0,-.077,z-.216,2*w-.049,.139,.028,shade(color,1.16))
+        f.b(0,b-.017,high+.021,.217,.146,.137,shade(tile,1.04))
     else:
         over=roof['出檐']
         underside=z-over*roof['升高']/(h['深']/2)-roof['厚']
         f.b(0,-over-.043,underside+.042,2*w,.079,.077,color)
         n=round(2*w/.65)
+        f.b(0,-over/2,underside-.014,2*w,.98*over,.036,shade(color,.87))
         for j in range(n):
             x=-w+(j+.5)*2*w/n
             f.b(x,-over/2,underside-.041,.092,over+.027,.101,color)
@@ -372,7 +477,7 @@ def data(fp):
     return zlib.decompress(fp.read(n)) if n else b''
 
 
-def replacement(v,frame,h,kind):
+def replacement(v,frame,h,kind,rgba):
     center=(v[:,0]+v[:,1])+v[:,2]
     points=center.astype(float)/3
     dx=points[:,0]-frame.x
@@ -389,6 +494,14 @@ def replacement(v,frame,h,kind):
             for u in (b['从'],b['到']):
                 cuts|=(abs(x-u)<.058)&(z>2.035)&(z<2.454)&(y<-.01)&(abs(z-(2.08-y*.32/b['伸出']))<.059)
     else:cuts=np.zeros(len(v),dtype=bool)
+    if kind=='Walls':
+        tones=np.rint(rgba[:,0,:3]*255).astype(int)
+        shutter_color=e['窗板颜色']
+        boards=(tones==mesh.rgb(shutter_color)).all(axis=1)
+        slats=(tones==shade(shutter_color,.72)).all(axis=1)
+        shutter_faces=(boards|slats)&(z>3.6)&(y<-.03)&(y>-.098)
+        assert shutter_faces.sum()==52*sum(1 for p in e['窗'] if p['面']=='S' and p.get('窗板'))
+        cuts|=shutter_faces
     if kind=='Walls' and e.get('布棚'):
         b=e['布棚']
         inside=(x>b['从']-.001)&(x<b['到']+.001)
@@ -482,6 +595,7 @@ def bake(root):
     homes={h['编号']:h for name in ['站前街','没有街名'] for h in json.loads((d/(name+'.json')).read_bytes()) if h['编号'] in SHOP}
     archive=json.loads((ROOT/'houses.json').read_bytes())
     assert homes.keys()==SHOP.keys()
+    fit_gables(homes)
     batches={}
     for key,h in homes.items():
         assert abs(h['位置']['一楼地板海拔']-archive['anchors'][str(key)][1])<.001
@@ -501,10 +615,16 @@ def bake(root):
                         size,width=struct.unpack('<II',fp.read(8));fp.seek(width,1)
                     continue
                 v=np.frombuffer(data(fp),'<f4').reshape(-1,3,3)
-                for j in range(3):data(fp)
+                data(fp)
+                rgba=np.frombuffer(data(fp),'<f4').reshape(-1,3,4)
+                data(fp)
                 frame,groups=batches[key]
-                cuts=replacement(v,frame,homes[key],kind)
+                cuts=replacement(v,frame,homes[key],kind,rgba)
                 extra=groups.pop(kind,[])
+                if kind=='Roofs' and '_joint' in homes[key]:
+                    cuts=(v[:,0]+v[:,1])+v[:,2]
+                    pts=fit_roof(v,frame,homes[key])
+                    extra=np.concatenate((pts[:,:,[0,2,1]],rgba[:,0:1,:3]*255),axis=1).tolist()
                 index.setdefault(path,{})[pos]=[kind,key,target.tell() if len(cuts) or extra else -1]
                 if not len(cuts) and not extra:continue
                 target.write(struct.pack('<I',len(cuts)))

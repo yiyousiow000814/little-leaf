@@ -15,6 +15,7 @@ var pages={}
 var active={}
 var banks={}
 var palette:ImageTexture
+var crop_ids := {}
 var plate:PlaneMesh
 var sprigs:MultiMesh
 var assets=[]
@@ -32,6 +33,7 @@ func _ready():
 	var lut=Image.create(256,1,false,Image.FORMAT_RGBA8)
 	for i in info.palette.size():
 		var entry=info.palette[i]
+		if int(entry[1]) in [1,3,4,5,6]:crop_ids[i+1]=true
 		var color=Color.html(entry[0])
 		color.a=float(entry[1])/255.
 		lut.set_pixel(i+1,0,color)
@@ -262,6 +264,53 @@ func clear_stores(coord:Vector2i,image:Image):
 			var right:=mini(image.get_width(),floori(c.x+chord-.5)+1)
 			if right>left:image.fill_rect(Rect2i(left,y,right-left,1),Color.BLACK)
 
+# Crop exclusion for rectangular sheds. Their loading pads extend 1.2 m
+# past each jamb-side wall and 2.6 m out from the front (outland/ground).
+# Index only after the sibling building stream has registered its plans.
+var shed_pages := {}
+var sheds_indexed := false
+func index_sheds():
+	var outland=get_node_or_null("../outland")
+	if not outland or not outland.rooms:return
+	sheds_indexed=true
+	for plan in outland.rooms.rooms.index:
+		var doors=outland.plans.get(plan[0],[])
+		if doors.is_empty() or doors[0][6]!="lift":continue
+		var origin:=Vector2(plan[1],plan[3])
+		var across:=Vector2(plan[4],plan[5]).normalized()
+		var into:=Vector2(across.y,-across.x)
+		var pose:=Transform2D(across,into,origin)
+		var walls:=Rect2(Vector2(plan[15],plan[16]),Vector2(plan[17]-plan[15],plan[18]-plan[16]))
+		# The long packing house has a deeper truck apron than the barns.
+		var apron:=Vector2(1.,6.) if plan[0]=="13178" else Vector2(1.2,2.6)
+		var pad:=Rect2(walls.position-apron,Vector2(walls.size.x+2.*apron.x,apron.y))
+		# Cover the head's maximum wind excursion plus half a texel diagonal.
+		for shape in [walls.grow(.54),pad.grow(.49)]:
+			var bounds:Rect2=pose*shape
+			var first:=Vector2i((bounds.position/SIZE).floor())
+			var last:=Vector2i((bounds.end/SIZE).floor())
+			for x in range(first.x,last.x+1):
+				for z in range(first.y,last.y+1):
+					var page:=Vector2i(x,z)
+					if not shed_pages.has(page):shed_pages[page]=[]
+					shed_pages[page].append([pose.affine_inverse(),shape,bounds])
+
+func clear_sheds(coord:Vector2i,image:Image):
+	if not shed_pages.has(coord):return
+	var base:=Vector2(coord*SIZE)
+	for record in shed_pages[coord]:
+		var local:Transform2D=record[0]
+		var rect:Rect2=record[1]
+		var bounds:Rect2=record[2]
+		var first:=Vector2i(((bounds.position-base)*4.).floor()).max(Vector2i.ZERO)
+		var last:=Vector2i(((bounds.end-base)*4.).ceil()).min(image.get_size())
+		for y in range(first.y,last.y):
+			for x in range(first.x,last.x):
+				var pigment:=image.get_pixel(x,y).r8
+				if not pigment or not crop_ids.has(pigment):continue
+				if rect.has_point(local*(base+Vector2(x+.5,y+.5)*.25)):
+					image.set_pixel(x,y,Color.BLACK)
+
 func load_page(coord:Vector2i,region:Array):
 	var part=int(region[0])
 	if not banks.has(part):
@@ -284,6 +333,7 @@ func load_page(coord:Vector2i,region:Array):
 		var fine=local_map(coord*SIZE)
 		var image=Image.create_from_data(384,384,false,Image.FORMAT_RG8,data[0])
 		clear_stores(coord,image)
+		clear_sheds(coord,image)
 		var tex=ImageTexture.create_from_image(image)
 		var soil=MeshInstance3D.new()
 		soil.mesh=plate
@@ -329,6 +379,7 @@ func load_page(coord:Vector2i,region:Array):
 	active[coord]=patch
 
 func focus(eye:Vector3):
+	if not sheds_indexed:index_sheds()
 	last_eye=eye
 	var here=Vector2(eye.x,eye.z)
 	var nearest=Vector2i((here/SIZE).floor())

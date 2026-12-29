@@ -375,7 +375,8 @@ func detailed(rows, files):
 			geometry = street_fix.patch(paths[file_id][0],rows[i+1],geometry)
 			if station_lane.covers(source,rows[i+1]):
 				finish=5
-				geometry = station_lane.base_patch(source,rows[i+1],geometry)
+			if source.begins_with("town/leaf/"):
+				geometry = station_lane.patch(source,rows[i+1],geometry)
 			geometry = cars_fix.patch(paths[file_id][0],rows[i+1],geometry)
 			if passages.banks.has(source):
 				geometry = passages.patch(source,rows[i+1],geometry,moving,mat)

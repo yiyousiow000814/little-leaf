@@ -9,8 +9,9 @@ var _landings := {}
 var _bank: PackedByteArray
 
 func _init(tactile_only := false, grade_only := ""):
-	if grade_only.is_empty() and not tactile_only and FileAccess.file_exists("res://terrain/places/reveals.bin"):
-		var fp := FileAccess.open("res://terrain/places/reveals.bin", FileAccess.READ)
+	var cuts := "res://terrain/places/" + ("reveals" if grade_only.is_empty() else "station_edges") + ".bin"
+	if not tactile_only and FileAccess.file_exists(cuts):
+		var fp := FileAccess.open(cuts, FileAccess.READ)
 		_landings = JSON.parse_string(fp.get_buffer(fp.get_32()).get_string_from_utf8())
 		_bank = fp.get_buffer(fp.get_length() - fp.get_position())
 

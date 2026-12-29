@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
 varying vec3 metre;
+varying vec4 curved_normal;
 varying vec3 face;
 varying vec3 extent;
 varying float upward;
@@ -62,12 +63,34 @@ void vertex() {
     pigment=pow(COLOR.rgb,vec3(2.18));
     contrast=pow(max(INSTANCE_CUSTOM.rgb,vec3(0.)),vec3(2.18));
     if (INSTANCE_CUSTOM.a<.5 && face.y>.99) metre.xz+=INSTANCE_CUSTOM.rg;
+    curved_normal=vec4(0.);
+    if (INSTANCE_CUSTOM.a< -1.5) {
+        vec2 delta=(mat3(MODEL_MATRIX)*VERTEX).xz;
+        float c=cos(INSTANCE_CUSTOM.b);
+        float s=sin(INSTANCE_CUSTOM.b);
+        metre.xz=INSTANCE_CUSTOM.rg+mat2(vec2(c,-s),vec2(s,c))*delta;
+    } else if (INSTANCE_CUSTOM.a<-.5 && face.y<.01) {
+        vec3 radial=mat3(MODEL_MATRIX)*vec3(VERTEX.x+INSTANCE_CUSTOM.r,0.,VERTEX.z+INSTANCE_CUSTOM.g);
+        vec3 tangent=mat3(MODEL_MATRIX)*vec3(-NORMAL.z,0.,NORMAL.x);
+        // Only circumferential plaster. Window returns and stair cuts stay square.
+        if (INSTANCE_CUSTOM.b>.5) {
+            vec3 corner=INSTANCE_CUSTOM.b<1.5?vec3(1.,VERTEX.y,0.):vec3(0.,VERTEX.y,-1.);
+            float d=length(mat3(MODEL_MATRIX)*(VERTEX-corner));
+            curved_normal=vec4(mat3(VIEW_MATRIX)*(-normalize(radial)),d);
+        } else if (abs(dot(normalize(radial),normalize(tangent)))<.17) {
+            curved_normal=vec4(mat3(VIEW_MATRIX)*(-normalize(radial)),0.);
+        }
+    }
     decal=VERTEX.xy+.5;
 }
 
 #include "res://town/crayon.gdshaderinc"
 
 void fragment() {
+    if (dot(curved_normal.xyz,curved_normal.xyz)>.5) {
+        float bevel=1.-smoothstep(.0,.021,curved_normal.w);
+        NORMAL=normalize(mix(NORMAL,normalize(curved_normal.xyz),bevel));
+    }
     vec2 p=face.y>.51?metre.xz:(face.x>.5?metre.zy:metre.xy);
     float smudge=fleck(p*3.5);
     vec2 px=fwidth(p);
@@ -144,7 +167,7 @@ void fragment() {
         float tall=smoothstep(1.75,2.28,extent.y);
         float bottom=1.-smoothstep(.0,.42,metre.y+extent.y*.5);
         float top=1.-smoothstep(.0,.29,extent.y*.5-metre.y);
-        float wall=tall*(1.-face.y);
+        float wall=tall*(1.-face.y)*(1.-step(.5,dot(curved_normal.xyz,curved_normal.xyz)));
         float ceiling=smoothstep(.54,.91,-upward);
         ink*=mix(vec3(1.),vec3(.74,.64,.61),bottom*wall);
         ink*=1.-wall*.17*top;

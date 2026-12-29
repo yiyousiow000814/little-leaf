@@ -124,6 +124,11 @@ def rectangular(f,h,tier,slots):
 
 def round_wall(f,x,y,z,h,r,r2,n,col,slots):
     """Open tapered light towers at their real sill. Never cap through a stair."""
+    # Use the same tessellation for all adjoining paint bands, even above
+    # the lintel. Different chords on either side open pinholes at grazing angles.
+    n=max(n,160)
+    cx,cz,_=f.at(x,y)
+    f=f.sub(key=('drum',cx,cz,(r-r2)/h))
     cuts={z,z+h}
     holes=[]
     for d,b,t in slots:
@@ -134,11 +139,12 @@ def round_wall(f,x,y,z,h,r,r2,n,col,slots):
     def vertex(angle,level):
         radius=r+(r2-r)*(level-z)/h
         return x+radius*cos(angle),y+radius*sin(angle),level
+    angles={i*tau/n for i in range(n+1)}
+    for a,w,l,u in holes:
+        da=w/min(r,r2)
+        angles.update([(a-da)%tau,(a+da)%tau])
     for b,t in zip(sorted(cuts),sorted(cuts)[1:]):
         arcs=[(a,w/min(r,r2)) for a,w,l,u in holes if l<t and u>b]
-        angles={i*tau/n for i in range(n+1)}
-        for a,da in arcs:
-            angles.update([(a-da)%tau,(a+da)%tau])
         for i,j in zip(sorted(angles),sorted(angles)[1:]):
             if any(abs(((i+j)*.5-a+pi)%tau-pi)<da for a,da in arcs):continue
             f.q(vertex(i,b),vertex(j,b),vertex(j,t),vertex(i,t),col)
@@ -219,7 +225,27 @@ def split_plinth(f,p,slots,h):
             return
         cap=max((end for door,start,end in slots if door.get('大门') and start<.2),default=high)
         if cap<high:
+            # Stop the jambs below the head. Let the timber lining sit proud
+            # of the stone instead of occupying the same three reveal planes.
             f.b((x+u)/2,(y+v)/2,(high+cap)/2,u-x,v-y,high-cap,col)
+            high=cap
+            for door,start,end in slots:
+                if door.get('大门') and start<.2 and door['面']=='S':
+                    # Return the sealed timber casing to the inside plaster.
+                    # Cover the cut face but keep the clear swing of the leaf.
+                    back=door['在']+door['墙厚']-.021
+                    start=door['在']+.047
+                    if back>start:
+                        for side in (-1,1):
+                            f.b(side*(door['宽']/2+.011),(back+start)/2,cap/2,
+                                .049,back-start,cap,'917052')
+                        f.b(0,(back+start)/2,cap+.021,door['宽']+.071,back-start,.057,'917052')
+                    for side in (-1,1):
+                        inner=door['宽']/2+.018
+                        extent=(u if side==1 else -x)-inner
+                        if extent>0:
+                            f.b(side*(inner+extent/2),(y+v)/2,(z+cap)/2,extent,v-y,cap-z,col)
+                    return
     horizontal=u-x>v-y
     l,b,r,t=(x,y,u,v) if horizontal else (y,x,v,u)
     span=[(l,r)]
@@ -267,9 +293,17 @@ def outside(f,h,slots,topo):
         elif typ=='圆柱' and p['半径']>2 and any(v.get('圆，几条边') for v in h['体量']):
             r=p['半径']
             if z<0 and z+p['高']<=.4:
-                f.rod((x,y,z),(x,y,-.015),r,color(p['料']),n=36)
+                f.rod((x,y,z),(x,y,-.015),r,color(p['料']),n=160)
             else:
-                round_wall(f,x,y,z,p['高'],r,p.get('上半径',r),p.get('数',32),color(p['料']),slots)
+                # Source band heights round independently to centimetres.
+                # Share the next surveyed ring rather than overlapping the paint.
+                height=p['高']
+                for nxt in h['外面的东西']:
+                    if (nxt['东西']=='圆柱' and nxt['u']==x and nxt['v']==y
+                        and nxt['半径']==p.get('上半径',r) and abs(nxt['底']-z-height)<.011):
+                        height=nxt['底']-z
+                        break
+                round_wall(f,x,y,z,height,r,p.get('上半径',r),p.get('数',32),color(p['料']),slots)
         elif typ=='斜面':
             pts=p['点']
             for i in range(1,len(pts)-1):

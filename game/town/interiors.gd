@@ -162,6 +162,39 @@ static func _prepare_surfaces(rows: PackedFloat32Array, kind: int, inset_lining:
 			rows[k+17]=rows[k+11]
 			rows[k+19]=0.
 
+# Local centre of the surveyed tapered lighthouse shells, measured from the
+# front of the plan. No world coordinates, so the lighting moves with the house.
+const TOWER_DEPTH := {"2511":5., "2508":4.5, "2501":3.5, "2505":3.5,
+	"2498":3.5, "2495":3., "13454":3.5, "13455":3., "13439":3.5}
+
+static func _tower_plaster(rows: PackedFloat32Array, depth: float, heading: float):
+	for k in range(0,rows.size(),20):
+		# The wedge triangulation must not rotate the floor finish on each
+		# triangle. Keep 70 mm wooden stair treads independently oriented.
+		var motif:=roundi(rows[k+15]*255.)
+		if is_equal_approx(rows[k+5],.14) and motif in [0,1,3]:
+			rows[k+16]=rows[k+3]
+			rows[k+17]=rows[k+11]
+			rows[k+18]=heading
+			rows[k+19]=-2.
+		if motif!=5 or rows[k+5]<.15:continue
+		var a:=Vector2(rows[k],rows[k+8])
+		var b:=Vector2(rows[k+2],rows[k+10])
+		var offset:=Vector2(rows[k+3],rows[k+11]+depth)
+		var det:=a.cross(b)
+		if absf(det)<.00001 or offset.length()<depth*.48:continue
+		# Express the radial offset in this wedge's own basis. Do not modify
+		# the collider or the cut faces at window and door returns.
+		rows[k+16]=offset.cross(b)/det
+		rows[k+17]=a.cross(offset)/det
+		rows[k+18]=0.
+		# The 30 mm plaster return at the entry ends in a sharp inside corner.
+		# Tag the common endpoint of the return and jamb for a rounded arris.
+		if absf(offset.x)<.55 and rows[k+7]<1.3 and rows[k+5]>2.:
+			if a.length()<.055 and absf(a.y)<.001 and absf(b.x+a.x)<.001:rows[k+18]=1.
+			if b.length()<.055 and absf(b.y)<.001 and absf(b.x+a.x)<.001:rows[k+18]=2.
+		rows[k+19]=-1.
+
 func _bind(plan: Array, parent: Node3D):
 	var id: String = plan[0]
 	var house := Node3D.new()
@@ -193,6 +226,9 @@ func _bind(plan: Array, parent: Node3D):
 		var rows := data.slice(cursor,cursor+count*80).to_float32_array()
 		if kind == 0 or kind == 2:
 			_prepare_surfaces(rows, kind, district=="outland" or district=="cape")
+		if district=="outland" and kind==2 and TOWER_DEPTH.has(id):
+			_tower_plaster(rows,TOWER_DEPTH[id],atan2(house.global_basis.x.z,house.global_basis.x.x))
+		if district=="outland" and id=="16633":preload("res://terrain/outland/station_jamb.gd").room(rows,kind)
 		geometry.buffer = rows
 		cursor += count*80
 		var batch := MultiMeshInstance3D.new()

@@ -36,7 +36,7 @@ func run():
 		print(id,"  ",curtains," curtain panels  ",items)
 		assert(curtains>0)
 	print(counts)
-	assert(counts=={"quilt":12,"swing":1,"coats":7,"stove":6,"bench":1})
+	assert(counts=={"quilt":12,"basket":2,"plants":1,"shelf":7,"swing":1,"coats":7,"stove":6,"bench":1})
 	world.free()
 	camera.free()
 	quit()

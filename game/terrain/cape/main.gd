@@ -112,6 +112,13 @@ static func decode(row, entrances, result, directory=PATH, record=null):
 			# Seat both cut edges inside the wooden rails. Glass ending
 			# exactly on a lit shelf can expose its bright end face.
 			if entrance[6]=="glass" and part.size()==2 and part[1][0]==1 and part[1][1][Mesh.ARRAY_VERTEX].size()==36:
+				# Raise the lock stile clear of the inset rails. Keep the
+				# handle spindle through the lock stile, clear of the glazing.
+				var frame:PackedVector3Array=part[0][1][Mesh.ARRAY_VERTEX]
+				if frame.size()==423 and is_equal_approx(absf(frame[36].z),.0375) and is_equal_approx(absf(frame[0].x),.1095):
+					for i in range(36,72):frame[i].z*=.085/.075
+					for i in range(270,351):frame[i].x-=.069*piece[2]
+					part[0][1][Mesh.ARRAY_VERTEX]=frame
 				var pane:PackedVector3Array=part[1][1][Mesh.ARRAY_VERTEX]
 				for i in pane.size():
 					pane[i].y+=-.008 if pane[i].y<entrance[5]*.5 else .012

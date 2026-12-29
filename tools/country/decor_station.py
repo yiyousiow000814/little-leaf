@@ -1,4 +1,4 @@
-"""Bake the three Station Street repairs. Run from repository root (NumPy).
+"""Bake the Station Street repairs. Run from repository root (NumPy).
 Local metres, Y up, front toward +Z. No survey edits or node translations.
 """
 from pathlib import Path
@@ -275,6 +275,7 @@ def quilt():
 def swing():
     # The surveyed seat had an unsupported back and the suspension stopped
     # 9 cm above the cushion. Let the V-lines meet eyelets in the side rails.
+    pipe([(-.65,1.97,0),(.65,1.97,0)],.04,'d7bc91',6,32)
     for s in [-1,1]:
         x = s*.45
         pipe([(x,.443,-.216),(x,.925,-.295)],.018,'c9ae85',WOOD)
@@ -293,9 +294,106 @@ def swing():
         box((.096+.062*j,.544,.014),(.062,.028,.394),'f2e8d1' if j%2 else 'c96b51',.006,FABRIC)
 
 
+def oval(center,size,color,sides=16,mat=FABRIC):
+    rings=[]
+    for h in np.linspace(-1.5,1.5,10):
+        rings.append([np.array(center)+np.array(size)*(cos(a)*cos(h),sin(h),sin(a)*cos(h))
+                      for a in np.arange(sides)*tau/sides])
+    shell(rings,color,mat)
+
+
+def basket():
+    # Bent cane lip and a round rush bed, on the original scratching post.
+    pipe([(-.02,h,0) for h in [0.,.017,.086,.128]],[.194,.213,.235,.24],'ad7844',WOOD,40)
+    for j in range(7):
+        h=.023+.017*j
+        p=[]
+        for a in np.linspace(0,tau,109):
+            r=.208+.28*h+.004*sin(26*a+pi*j)
+            p.append((-.02+r*cos(a),h,r*sin(a)))
+        pipe(p,.009,('c39456','cfa469','bd8e52')[j%3],WOOD,6)
+    pipe([(-.02+.241*cos(a),.134,.241*sin(a)) for a in np.linspace(0,tau,65)],.012,'ddae71',WOOD)
+    oval((-.02,.136,0),(.227,.039,.226),'ce7b52',32)
+    for y in [.191,.743]:
+        pipe([(.18,y,-.13),(.18,y+.016,-.13)],.05,'8c6338',WOOD,24)
+    pipe([(.18+.044*cos(t),.207+.535*t/(54*tau),-.13+.044*sin(t)) for t in np.linspace(0,54*tau,433)],.011,'d6ac73',FABRIC,6)
+    # Tucked paws, folded ears and a continuous tail.
+    fur='999383'
+    oval((-.056,.225,-.029),(.159,.09,.143),fur,32,7)
+    tail=[(-.164,.194,-.08),(-.197,.188,-.066),(-.213,.183,0),
+          (-.192,.178,.077),(-.145,.176,.143),(-.086,.173,.181),
+          (-.019,.175,.186),(.018,.18,.174),(.032,.18,.167)]
+    pipe(tail,[.031,.034,.034,.032,.031,.028,.024,.019,.005],'888176',7,16)
+    for s in [-1,1]:
+        oval((.105+s*.032,.18,.128),(.034,.022,.045),'e6d8bf')
+    oval((.1,.235,.082),(.099,.082,.093),fur,32,7)
+    for s in [-1,1]:
+        x=.1+s*.064
+        pipe([(x,.267,.066),(x,.299,.058),(x+.014*s,.335,.05)],
+             [.038,.029,.003],fur,FABRIC)
+        pipe([(x,.28,.089),(x,.299,.079),(x+.013*s,.326,.061)],
+             [.015,.013,.002],'cf9385',FABRIC)
+        x=.1+s*.039
+        pipe([(x-.015,.25,.164+s*.006),(x,.246,.169),(x+.015,.25,.164-s*.006)],
+             [.001,.003,.001],'403936',FABRIC)
+        oval((.1+s*.014,.221,.167),(.024,.018,.014),'eadac3')
+    oval((.1,.232,.18),(.008,.005,.004),'b57568')
+
+
+def plant(x,y,z,kind,rotation,shelf=False):
+    r=.085 if shelf else .09
+    height=.11 if shelf else .12
+    clay=['c8775a','8eaf99','99b5c8','e7d6b3'][kind] if not shelf else ['ff0000','00ff00','0000ff'][kind]
+    pipe([(x,y+h,z) for h in [-height,-height+.01,-.023,-.02,-.004,0]],
+         [r*.65,r*.71,r*.91,r,r,r*.97],clay,GLAZE,20)
+    pipe([(x,y-.001,z),(x,y+.004,z)],r*.87,'634430',FABRIC,20)
+    center=np.array((x,y,z))
+    def blade(root,a,h,length,w,color,arch):
+        d=np.array([cos(a),0,sin(a)])
+        path=[]
+        for t in (.0,.24,.54,.78,1.):
+            u=max(.045,sin(pi*t)**.66)
+            p=root+d*length*t+up*(h*t+arch*sin(pi*t))
+            cross=np.array([-sin(a),0,cos(a)])
+            normal=unit(np.cross(cross,d*length+up*(h+arch*pi*cos(pi*t))))
+            path.append([p+u*w*(cos(theta)*cross+sin(theta)*normal*.22) for theta in np.arange(6)*tau/6])
+        shell(path,color)
+    for j in range([6,11,9,8][kind]):
+        a=rotation+j*2.4
+        f=.5+.5*sin(a*.82)
+        blade(center,a,.042+f*[.04,.133,.107,.171][kind],.106-.045*f,[.023,.041,.03,.016][kind],
+              ['4b843e','76a451','5e9349','92b452'][j%4],.033)
+    if kind!=0:return
+    colors=['e98776','f2c04d','bb8ad3']
+    for j in range(3 if y<1. and rotation>1.35 else 4):
+        a=rotation+j*2.4
+        tip=center+np.array([.059*cos(a),(.124+.017*j)*(1.27 if y>1.05 else 1.),.055*sin(a)])
+        pipe([center,tip],.003,'568440',FABRIC,6)
+        for t in np.arange(6)*tau/6:
+            dye=colors[int(rotation)%3] if j%2 else 'fbe3be'
+            blade(tip,t+a,.019,.041,.016,dye,.009)
+        oval(tip+up*.011,(.013,.011,.013),'edac43',8)
+
+
+def plants():
+    for k,positions in enumerate([
+            [(.45,.27,0),(-.423,.27,-.154),(.345,.27,.289),(-.175,.67,-.243),(.264,.67,.143),(.084,1.07,-.086)],
+            [(.078,.27,-.443),(-.225,.27,.39),(.276,.67,-.117),(-.198,.67,.225),(.033,1.07,.115)],
+            [(-.225,.27,-.39),(.078,.27,.443),(.081,.67,-.289),(.052,.67,.295)],
+            [(.345,.27,-.289),(-.423,.27,.154),(-.3,.67,-.015),(-.116,1.07,-.029)]]):
+        for j,p in enumerate(positions):
+            plant(*p,k,[.3,1.2,2.3,1.8,2.5,1.4][j]+.75*k)
+
+
+def shelf():
+    for j,(x,y,z,k) in enumerate([(.05,.32,0,0),(0,.64,.095,0),(.2,1.09,-.095,0),
+            (.32,.32,0,1),(.30,.64,.095,1),(-.3,.32,0,2),(-.3,.64,.095,2),(-.25,1.09,-.095,2)]):
+        plant(x,y,z,k,1.15+j*.25,True)
+
+
 def build():
     bank, groups = bytearray(), {}
-    for func in [coats, stove, bench, swing, quilt]:
+    for func in [coats, stove, bench, swing, quilt, basket, plants, shelf]:
         xyz.clear()
         normals.clear()
         paint.clear()

@@ -1,0 +1,39 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+17655  14 curtain panels  ["stove", "coats", "quilt"]
+17654  4 curtain panels  ["quilt", "bench"]
+17653  14 curtain panels  ["coats", "quilt", "shelf", "shelf"]
+17652  24 curtain panels  ["plants", "stove", "coats", "quilt", "shelf", "shelf"]
+17651  24 curtain panels  ["swing", "stove", "coats", "quilt"]
+17657  6 curtain panels  ["quilt"]
+17656  10 curtain panels  ["stove", "coats", "shelf", "quilt"]
+17448  6 curtain panels  ["quilt"]
+17449  12 curtain panels  ["stove", "basket", "coats", "quilt", "basket"]
+17450  4 curtain panels  ["quilt", "shelf"]
+17451  12 curtain panels  ["stove", "coats", "quilt", "shelf"]
+17452  6 curtain panels  ["quilt"]
+{ "stove": 6, "coats": 7, "quilt": 12, "bench": 1, "shelf": 7, "plants": 1, "swing": 1, "basket": 2 }
+
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+456 solids 10 doors 7
+17604 solids 5 doors 4
+17607 solids 7 doors 6
+17583 solids 3 doors 4
+17585 solids 3 doors 4
+17588 solids 3 doors 6
+17590 solids 6 doors 6
+17593 solids 4 doors 4
+17448 solids 3 doors 4
+17449 solids 6 doors 6
+17450 solids 5 doors 4
+17451 solids 5 doors 6
+17452 solids 2 doors 4
+17651 solids 7 doors 6
+17652 solids 6 doors 7
+17653 solids 4 doors 6
+17654 solids 4 doors 4
+17656 solids 6 doors 6
+17657 solids 4 doors 4
+17655 solids 6 doors 6
+Door conflicts []

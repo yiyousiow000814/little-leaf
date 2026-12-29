@@ -30,6 +30,26 @@ func setup(world, region:Image, nature:Image):
 		for record in outer.stores.values():
 			var p:Vector3=record[0]
 			soil.reserved.append(Vector3(p.x,p.z,record[1]+.25))
+	# Keep the doorstep and swing arc open, even where a terrain page
+	# classifies the yard as tall grass. Index only intersecting 8 m cells.
+	for district in ["cape","outland"]:
+		var homes=world.get_node_or_null(district)
+		if not homes or not ("plans" in homes):continue
+		for house in homes.plans.values():
+			for door in house:
+				var across:=Vector2.from_angle(door[3])
+				var outside:=Vector2(-across.y,across.x)
+				var depth:float=clampf(door[4]+.55,1.55,2.6)
+				var center:=Vector2(door[0],door[2])+outside*(depth*.5-.12)
+				var half:=Vector2(door[4]*.5+.21,depth*.5+.35)
+				var span:=across.abs()*half.x+outside.abs()*half.y+Vector2.ONE*.56
+				var lo:=Vector2i(((center-span-Vector2(OFFSET))/EDGE).floor())
+				var hi:=Vector2i(((center+span-Vector2(OFFSET))/EDGE).floor())
+				for i in range(lo.x,hi.x+1):
+					for j in range(lo.y,hi.y+1):
+						var cell:=Vector2i(i,j)*EDGE+OFFSET
+						if not soil.approaches.has(cell):soil.approaches[cell]=[]
+						soil.approaches[cell].append([center,across,half,door[1]])
 	mat.shader=MASK_SHADER
 	quality.changed.connect(_quality_changed)
 	_quality_changed(["plants"])
@@ -165,6 +185,7 @@ class Soil:
 	var dem:Image
 	var water:Image
 	var reserved:=PackedVector3Array()
+	var approaches:Dictionary
 	var broad:=FastNoiseLite.new()
 	var clump:=FastNoiseLite.new()
 	func _init():
@@ -306,6 +327,7 @@ class Patch:
 			var bins:=[]
 			for bucket in 16:bins.append(PackedFloat32Array())
 			bag.append(bins)
+		var doors:Array=s.approaches.get(pos,[])
 		for q in count:
 			var dx:=minf(r.randf()*8.,7.9999)
 			var dz:=minf(r.randf()*8.,7.9999)
@@ -346,6 +368,13 @@ class Patch:
 			elif h>.24 and pick>.93:kind=3
 			var tall:=h*lerpf(.62,1.35,v)*lerpf(.75,1.12,lump/1.5)*(1.25 if kind==3 else 1.)
 			if kind==2:tall=maxf(.13,h*1.05)
+			for door in doors:
+				if absf(y-door[3])>1.25:continue
+				var delta:=Vector2(x,z)-Vector2(door[0])
+				var axis:Vector2=door[1]
+				var edge:=Vector2(absf(delta.dot(axis)),absf(delta.cross(axis)))-Vector2(door[2])
+				tall*=smoothstep(0.,.55,edge.max(Vector2.ZERO).length())
+			if not doors.is_empty() and tall<.025:continue
 			var wide:=clampf(tall*1.15,.13,.42)
 			var dry:=c.r8==6 or c.r8==8
 			var g:=Color("85874f").lerp(Color("b0a663"),v) if dry else low.lerp(mid,.45+.75*v)
