@@ -47,6 +47,11 @@ void fragment(){
    vec3 moss=vec3(.148,.31,.087)*(.94+.28*(seed-.38));
    ALBEDO=mix(moss,dirt,path)*mix(vec3(.29,.51,.51),vec3(1.3,1.1,.86),light);
    EMISSION=vec3(.11,.8,.53)*(1.-daylight)*(1.-path)*(1.-smoothstep(.7,3.1,distance(world,visitor)))*smoothstep(.38,.74,seed);
+ }else if(mode==5){
+   // The split logs under the roots receive diffuse light from both portals.
+   float fibre=texture(grain,plane*vec2(.39,.052)).r;
+   ALBEDO=c*(.92+.19*fibre);
+   EMISSION=c*mix(vec3(.063,.088,.114),vec3(.31,.36,.38),daylight)*(.79+.42*fibre);
  }else{
    float fleck=texture(grain,world.xz*.17).r;
    c*=.9+.34*(scale-.5)+.24*fleck;

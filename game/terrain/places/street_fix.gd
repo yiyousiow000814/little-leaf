@@ -15,7 +15,7 @@ func _init(tactile_only := false, grade_only := ""):
 		_landings = JSON.parse_string(fp.get_buffer(fp.get_32()).get_string_from_utf8())
 		_bank = fp.get_buffer(fp.get_length() - fp.get_position())
 
-	var banks := ["tactile_fix", "crane_fix"] if tactile_only else ["street_fix", "tactile_fix", "crane_fix"]
+	var banks := ["tactile_fix", "crane_fix"] if tactile_only else ["street_fix", "tactile_fix", "crane_fix", "motorway_fit"]
 	for filename in ([grade_only] if not grade_only.is_empty() else banks):
 		var blob := FileAccess.get_file_as_bytes("res://terrain/places/" + filename + ".bin")
 		if blob.size() < 4:

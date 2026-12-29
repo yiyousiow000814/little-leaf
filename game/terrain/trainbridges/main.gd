@@ -16,7 +16,7 @@ func _ready():
 	for row in pages:
 		centers.append(Vector3(row[1][0], row[1][1], row[1][2]))
 
-func read_page(entry):
+func read_page(entry, crossing_detail:=false):
 	var index := int(entry[0])
 	if not streams.has(index):
 		streams[index] = FileAccess.open(DIR + "train%d.bin" % index, FileAccess.READ)
@@ -25,6 +25,25 @@ func read_page(entry):
 	var raw := file.get_buffer(int(entry[3])).decompress(int(entry[2]), FileAccess.COMPRESSION_DEFLATE)
 	var count := int(entry[4])*3
 	assert(raw.size() == count*28)
+	# The skew road intersects the north and south side paths at different
+	# chainages. Only the handrail detail changes, never track or bridge bed.
+	if crossing_detail and count == 1536*3:
+		var patch := FileAccess.open(DIR+"crossing56.bin", FileAccess.READ)
+		var digest := HashingContext.new()
+		digest.start(HashingContext.HASH_SHA256)
+		digest.update(raw)
+		if digest.finish() == patch.get_buffer(32):
+			var size := patch.get_32()
+			var replacement := patch.get_32()*3
+			var rails := patch.get_buffer(patch.get_length()-40).decompress(size,FileAccess.COMPRESSION_DEFLATE)
+			assert(rails.size()==replacement*28)
+			# Replace faces [48,192) in the independent vertex and colour streams.
+			var points := raw.slice(0,48*36)+rails.slice(0,replacement*12)+raw.slice(192*36,count*12)
+			var paint := raw.slice(count*12,count*12+48*48)+rails.slice(replacement*12)+raw.slice(count*12+192*48)
+			raw = points+paint
+			count += replacement-144*3
+		else:
+			push_warning("Bridge survey changed. Rebuild crossing56 before review.")
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = raw.slice(0,count*12).to_vector3_array()
@@ -54,4 +73,5 @@ func _stream(eye:Vector3):
 					active[id].queue_free()
 					active.erase(id)
 			elif visible or gap < reach[layer]:
-				active[id] = read_page(row[3 + layer])
+				var crossing_detail := layer==1 and Vector2(centers[j].x,centers[j].z).distance_to(Vector2(23269.3,14297.3))<10.
+				active[id] = read_page(row[3 + layer], crossing_detail)

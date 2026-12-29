@@ -6,7 +6,8 @@ const TILE := 128
 const LOAD := 168.
 var pages := {}
 var loaded := {}
-var bank: FileAccess
+var source_path := ROOT
+var snapshot: PackedByteArray
 var last := Vector2.INF
 var crossings
 var extras
@@ -14,14 +15,28 @@ var extras
 
 func _ready() -> void:
 	crossings = get_parent().get_node("crossings")
-	var index: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ROOT + ".json"))
-	bank = FileAccess.open(ROOT + ".bin", FileAccess.READ)
+	var index: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(source_path + ".json"))
+	var bank = FileAccess.open(source_path + ".bin", FileAccess.READ)
+	# Keep the small (120 KB) payload and its directory as a matched pair.
+	# Re-baking while a client runs must never invalidate active page offsets.
+	snapshot = bank.get_buffer(bank.get_length())
+	if index.has("payload_sha256"):
+		var check = HashingContext.new()
+		check.start(HashingContext.HASH_SHA256)
+		check.update(snapshot)
+		if check.finish().hex_encode() != index.payload_sha256:
+			push_error("Cover prop data and directory are from different bakes.")
+			return
 	# Two town models don't occur along the rural roads. Reuse the same reader
 	# without adding a second active traffic stream to the world.
 	extras = preload("res://terrain/crossings/main.gd").new()
 	extras.material = crossings.material
 	extras.index = {"meshes": index.meshes}
 	extras.library = bank
+	for kind in index.meshes:
+		extras.model(kind)
+	bank.close()
+	extras.library = null
 	for page in index.pages:
 		pages[Vector2i(page[0], page[1])] = page
 
@@ -55,8 +70,8 @@ func focus(eye: Vector3) -> void:
 func _instantiate_page(page: Array) -> Node3D:
 	var group := Node3D.new()
 	add_child(group)
-	bank.seek(int(page[2]))
-	var raw := bank.get_buffer(int(page[3])).decompress(int(page[4]), FileAccess.COMPRESSION_DEFLATE)
+	var offset := int(page[2])
+	var raw := snapshot.slice(offset,offset+int(page[3])).decompress(int(page[4]), FileAccess.COMPRESSION_DEFLATE)
 	var rows: Dictionary = JSON.parse_string(raw.get_string_from_utf8())
 	for kind in rows:
 		var multi := MultiMesh.new()

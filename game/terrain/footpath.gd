@@ -44,6 +44,7 @@ func enter(where: Vector3):
 	check_time = 0.
 
 func leave():
+	if world.has_node("elder"):world.get_node("elder").clear_roots()
 	enabled = false
 	for body in attached.values():
 		if is_instance_valid(body):
@@ -85,6 +86,7 @@ func _nearby(node, keep, furniture=false):
 	attached[key] = body
 
 func refresh():
+	if world.has_node("elder"):world.get_node("elder").walk(foot)
 	var keep := {}
 	var places = world.get_node_or_null("places")
 	if places:

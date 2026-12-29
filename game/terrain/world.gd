@@ -212,6 +212,10 @@ func install_world():
 			"inland":
 				levels97=img
 				masks[item[0]]=ImageTexture.create_from_image(img)
+			"earth_tint","ocean_tint":
+				# Only these two layers carry colour. All terrain passes reuse
+				# one fitted texture per layer, keeping survey data full size.
+				masks[item[0]]=ImageTexture.create_from_image(get_node("/root/Quality").fit_texture(img))
 			_:masks[item[0]]=ImageTexture.create_from_image(img)
 	for i in 4:
 		var material=mats[i]
@@ -263,7 +267,8 @@ func connect_places():
 		env.ambient_light_energy=.68
 		env.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
 	add_child(preload("res://town/grounding.gd").new())
-	for part in ["places","forest97","meadows","trainbridges","roadbridges","rails","crossings","paving","tunnels","cape","outland","rooms","entries","terraces"]:
+	add_child(preload("res://terrain/places/sea_stop.gd").new())
+	for part in ["places","elder","forest97","meadows","trainbridges","roadbridges","rails","crossings","paving","tunnels","cape","outland","rooms","entries","terraces"]:
 		var file="res://terrain/"+part+"/main.gd"
 		if not ResourceLoader.exists(file):
 			push_warning("Missing world part: "+file)

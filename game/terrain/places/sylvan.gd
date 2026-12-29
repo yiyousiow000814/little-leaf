@@ -3,7 +3,7 @@ extends RefCounted
 ## the named sections from the same baked streams as town/district.gd.
 const DIR := "res://town/sylvan/"
 const WATER := ["ElfPool", "ElfCascade", "ElfGlimmer", "ElfWeir"]
-const TREE := ["ElderBark", "ElderLeaves", "ElderGlow", "ElfTrail", "ElfFern"]
+const TREE := ["ElderBark", "ElderLeaves", "ElderGlow", "ElfTrail", "ElfFern", "Timber"]
 var first: int
 var ready := false
 var offsets := {}  # Only touched by the places reader.
@@ -22,7 +22,7 @@ func index_for(source: String, offset: int) -> int:
 		var names := {}
 		offsets[source] = names
 		var stem := source.get_file().get_basename().left(-2)
-		if not stem in ["fixtures", "streets", "town_traffic"]:
+		if not stem in ["fixtures", "streets", "town_traffic", "yards"]:
 			return -1
 		var rows = JSON.parse_string(FileAccess.get_file_as_string(DIR + stem + ".json")).streams
 		var stream := FileAccess.open("res://" + source, FileAccess.READ)

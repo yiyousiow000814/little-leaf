@@ -296,6 +296,11 @@ def path_grades(ground,sites):
         else:
             mask = (dx>=4.78)&(dx<=7.67)&(dz>=1.29)&(dz<=4.8)
             h = top-4.73-np.maximum(0.,dz-4.22)*.68
+            # Recess the approach to the upper flight; the return wall
+            # supports the upper verge. Preserve the side path above.
+            near = (dx>=6.13)&(dx<=8.45)&(dz>=1.12)&(dz<=6.43)
+            mask |= near
+            h[near] = top-4.95-np.clip(dz[near]-2.58,0.,2.42)*.55
         mask &= old>h
         ground.lower(np.column_stack([xz[mask],h[mask]]),number)
 

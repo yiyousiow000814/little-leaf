@@ -1,12 +1,14 @@
 extends StaticBody3D
-## Public stair on the steep 11219 brick path. Three flights in two lanes:
+## Public stair on the steep 11219 brick path. Six flights in two lanes:
 ## the upper flight crosses above the first, preserving full headroom.
-const START=-9.68
+const START=-9.67
 const END=-.49
 const RISE=(END-START)/54.
-const RUN=.35
+const RUN=.30
+const REST=1.20
+const EXTRA=REST-RUN
 const LOWER=1.19
-const UPPER=LOWER+18*RUN
+const UPPER=LOWER+18*RUN+EXTRA
 const LANES=[-.51,.91,-.51]
 const COPING=Color("897568")
 const MASONRY=Color("64574e")
@@ -29,19 +31,19 @@ func deck(x,y,s,w,d):
 	for i in 4:
 		box(Vector3(x,y+.003,-s+d*(.375-i*.25)),Vector3(w-.01,.013,d*.25-.013),Color("9c6551"),false)
 
-func rail(x,y,a,b,slope=0.):
+func rail(x,y,a,b,slope=0.,skip_start=false):
 	var count=ceili((b-a)/.92)
-	for i in count+1:
+	for i in range(int(skip_start),count+1):
 		var s=lerpf(a,b,i/float(count))
-		box(Vector3(x,y+.48+(s-a)*slope,-s),Vector3(.067,1.15,.068),WOOD,false)
+		box(Vector3(x,y+.52+(s-a)*slope,-s),Vector3(.067,1.20,.068),WOOD,false)
 	var middle=Vector3(x,y+(b-a)*.5*slope,-(a+b)*.5)
-	for h in [.49,1.02]:
+	for h in [.49,1.11]:
 		box(middle+Vector3.UP*h,Vector3(.082,.071,b-a),WOOD,false,slope)
 	var solid=CollisionShape3D.new()
 	var shape=ConvexPolygonShape3D.new()
 	var corners=PackedVector3Array()
 	for dx in [-.04,.04]:
-		for height in [0.,1.06]:
+		for height in [0.,1.145]:
 			for s in [a,b]:
 				corners.append(Vector3(x+dx,y+height+(s-a)*slope,-s))
 	shape.points=corners
@@ -59,19 +61,28 @@ func build():
 		var base=START+lane*18*RISE
 		var direction=-1. if lane==1 else 1.
 		for k in 18:
-			var s=(UPPER if lane==1 else LOWER)+direction*RUN*(k+.5)
+			var d=REST if k==8 else RUN
+			var travel=RUN*k+(EXTRA if k>8 else 0.)+d*.5
+			var s=(UPPER if lane==1 else LOWER)+direction*travel
 			var y=base+RISE*(k+1)
 			var dye=Color("9a604a").lightened(.026*((7*k+lane)%4))
-			box(Vector3(x,y-.145,-s),Vector3(1.42,.29,RUN),dye)
+			box(Vector3(x,y-.145,-s),Vector3(1.42,.29,d),dye)
 			# The visual nose wraps the riser with a small crown. The physical
 			# tread below remains at the surveyed elevation.
-			box(Vector3(x,y-.022,-s+direction*.145),Vector3(1.417,.05,.063),COPING,false)
+			box(Vector3(x,y-.022,-s+direction*(d*.5-.029)),Vector3(1.417,.05,.063),COPING,false)
 			if lane<2:
 				var footing=START-.56
-				box(Vector3(x,(y+footing-.29)*.5,-s),Vector3(1.42,y-footing-.29,RUN),MASONRY)
-		var low=base+(18*RISE if lane==1 else 0.)
+				box(Vector3(x,(y+footing-.29)*.5,-s),Vector3(1.42,y-footing-.29,d),MASONRY)
+		# Catch both returns precisely. Keep the top rail level across the rest.
+		var mid=base+9*RISE
+		var a=LOWER+(9 if lane==1 else 8)*RUN
+		var b=a+REST
+		var low=base+(18 if lane==1 else 1)*RISE
+		var high=base+(1 if lane==1 else 18)*RISE
 		for edge in [-.66,.66]:
-			rail(x+edge,low+.09,LOWER,UPPER,direction*RISE/RUN)
+			rail(x+edge,low,LOWER,a,(mid-low)/(a-LOWER))
+			rail(x+edge,mid,a,b,0.,true)
+			rail(x+edge,mid,b,UPPER,(high-mid)/(UPPER-b),true)
 	deck(-.51,START,.53,1.42,1.32)
 	deck(.2,START+18*RISE,8.18,2.84,1.38)
 	deck(.2,START+36*RISE,.53,2.84,1.32)
@@ -83,8 +94,8 @@ func build():
 	rail(.18,END,UPPER,9.16)
 	rail(-1.17,END,UPPER,9.10)
 	for i in 5:
-		box(Vector3(-1.17+i*.685,START+36*RISE+.51,.052),Vector3(.08,1.05,.08),WOOD,false)
-	for dy in [.44,1.01]:
+		box(Vector3(-1.17+i*.685,START+36*RISE+.56,.052),Vector3(.08,1.14,.08),WOOD,false)
+	for dy in [.44,1.1]:
 		box(Vector3(.2,START+36*RISE+dy,.052),Vector3(2.82,.08,.08),WOOD)
 	box(Vector3(.20,START+36*RISE,-8.93),Vector3(2.84,36*RISE,.15),MASONRY)
 	box(Vector3(.90,START+27*RISE,-8.67),Vector3(.25,18*RISE,.28),WOOD)
@@ -97,11 +108,11 @@ func build():
 			box(Vector3(1.61,START+(2*j+1)*RISE-.19,-.245-.63*k),Vector3(.035,RISE*2-.017,.618),tint,false)
 	# Wings retain the two banks along the original incline.
 	for i in 18:
-		var s=LOWER+RUN*(i+.5)
+		var s=LOWER+.35*(i+.5)
 		var height=RISE*(i+1)*3.
 		for x in [-1.245,1.645]:
-			box(Vector3(x,START+height*.5-.24,-s),Vector3(.13,height+.48,RUN),MASONRY)
-			box(Vector3(x,START+height,-s),Vector3(.183,.06,RUN),COPING,false)
+			box(Vector3(x,START+height*.5-.24,-s),Vector3(.13,height+.48,.35),MASONRY)
+			box(Vector3(x,START+height,-s),Vector3(.183,.06,.35),COPING,false)
 			for j in floori(height/.39):
 				var tint=MASONRY.lightened(.022*((j+i*3)%5))
 				box(Vector3(x+sign(x)*.074,START+j*.39+.186,-s),Vector3(.036,.375,.341),tint,false)

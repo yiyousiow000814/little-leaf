@@ -91,36 +91,72 @@ func ivy(x,y,z,slope):
 		foliage.append([Transform3D(b,p),Color("384b29").lightened(rng.randf()*.16)])
 
 func landing():
-	# The bench keeps its surveyed footprint. Seat the feet on the same
-	# shelf and run a short, guarded flight down to the public footpath.
+	# Split the descent around a full-width landing. The upper flight
+	# leaves the bench clear and the lower flight misses the path rail.
 	var y=-4.453
-	var top=4.22
+	var top=2.75
+	var rise=.1668
+	var wood=Color("573d2f")
 	for j in 3:
 		var h=y-.57*j
-		var edge=top+j*.24
-		solid(4.8,7.55,h-1.34,h,1.35,edge,edge)
-		block(6.175,h-.72,(edge+1.35)*.5,2.75,1.24,edge-1.35,Color("685849"))
-		block(6.175,h-.05,(edge+1.35)*.5,2.78,.10,edge-1.25,Color("947c63"))
-	for i in 13:
-		var h=y-(i+1)*.187
-		var z=top+i*.273
-		solid(4.81,6.16,-7.35,h,z,z+.273,z+.273)
-		block(5.485,(h-7.35-.066)*.5,z+.1365,1.35,h+7.35-.066,.273,Color("67594f"))
-		for edge in [4.843,6.127]:
-			solid(edge-.032,edge+.032,h,h+1.,z,z+.273,z+.273)
-			if i%3==0:
-				block(edge,h+.49,z+.136,.076,1.08,.077,Color("573d2f"))
-		block(5.485,h-.033,z+.1365,1.35,.066,.273,Color("a58e79"))
+		for side in [[4.8,6.16,4.22],[6.16,7.55,top]]:
+			var edge=side[2]+j*.24
+			var x=(side[0]+side[1])*.5
+			var w=side[1]-side[0]
+			solid(side[0],side[1],h-1.34,h,1.35,edge,edge)
+			block(x,h-.72,(edge+1.35)*.5,w,1.24,edge-1.35,Color("685849"))
+			block(x,h-.05,(edge+1.35)*.5,w,.10,edge-1.35,Color("947c63"))
+	# Set the masonry return outside the stair, keyed into the bank.
+	for j in 6:
+		var front=1.03+j*.9
+		var cap=-1.45-.54*floori(j/2)
+		solid(7.66,8.65,-7.32,cap,front,front+.9,front+.9)
+		block(8.155,(cap-7.4)*.5,front+.45,.97,cap+7.24,.9,Color("64584c"))
+		block(8.155,cap-.055,front+.45,1.07,.11,.90,Color("988471"))
+		for k in int((cap+7.06)/.34):
+			var tint=Color("726558").lightened(.018*((3*j+5*k)%6))
+			block(7.66,cap-.28-k*.34,front+.45,.062,.329,.886,tint)
+		if j in [0,1,3,5]:
+			plants(8.04,cap,front+.43)
+			ivy(7.585,cap,front+.42,0.)
+	var z=top
+	for i in 15:
+		var h=y-(i+1)*rise
+		var run=1.2 if i==6 else .30
+		var left=4.81 if i>=6 else 6.16
+		var right=7.55 if i<=6 else 6.16
+		solid(left,right,-7.35,h,z,z+run,z+run)
+		block((left+right)*.5,(h-7.35-.066)*.5,z+run*.5,right-left,h+7.35-.066,run,Color("67594f"))
+		if i!=6 and i!=14:
+			for edge in [left+.033,right-.033]:
+				solid(edge-.032,edge+.032,h,h+1.12,z,z+run,z+run)
+		block((left+right)*.5,h-.033,z+run*.5,right-left,.066,run,Color("a58e79"))
+		z+=run
+	var mid=y-7*rise
+	for edge in [6.193,7.517]:
+		handrail(Vector3(edge,y,top),Vector3(edge,mid,top+1.8),wood)
 	for edge in [4.843,6.127]:
-		for rail in [.45,1.]:
-			var vector=Vector3(0,-.187*12,.273*12)
-			var start=Vector3(edge,y-.187+rail,top+.136)
-			blocks.append([Transform3D(Basis(Vector3(.07,0.,0.),Vector3(0,.067,0),vector),start+vector*.5),Color("573d2f")])
-	for j in 5:
-		block(7.46,y+.5,1.5+j*.62,.071,1.05,.071,Color("573d2f"))
-	for d in [.42,1.]:
-		block(7.46,y+d,2.75,.08,.08,2.56,Color("573d2f"))
-	solid(7.42,7.50,y,y+1.,1.47,4.03,4.03)
+		handrail(Vector3(edge,mid,top+3.),Vector3(edge,y-15*rise,z-.3),wood)
+	for edge in [4.843,7.517]:
+		handrail(Vector3(edge,mid,top+1.8),Vector3(edge,mid,top+3.),wood,edge>7.,edge<5.)
+		solid(edge-.032,edge+.032,mid,mid+1.15,top+1.8,top+3.,top+3.)
+	for pos in [[4.85,4.16,y],[6.19,top+2.96,mid]]:
+		for j in 3:
+			block(pos[0]+j*.63,pos[2]+.56,pos[1],.071,1.15,.071,wood)
+		for d in [.42,1.11]:
+			block(pos[0]+.63,pos[2]+d,pos[1],1.34,.08,.08,wood)
+		solid(pos[0]-.04,pos[0]+1.30,pos[2],pos[2]+1.15,pos[1]-.04,pos[1]+.04,pos[1]+.04)
+	handrail(Vector3(7.517,y,1.40),Vector3(7.517,y,top),wood,false,true)
+	solid(7.48,7.55,y,y+1.15,1.4,top,top)
+
+func handrail(a,b,wood,skip_first=false,skip_last=false):
+	var span=b-a
+	var count=ceili(span.z/1.05)
+	for k in range(int(skip_first),count+1-int(skip_last)):
+		var p=a.lerp(b,float(k)/count)
+		block(p.x,p.y+.49,p.z,.076,1.29,.077,wood)
+	for rail in [.45,1.11]:
+		blocks.append([Transform3D(Basis(Vector3(.07,0.,0.),Vector3(0,.067,0),span),a+Vector3.UP*rail+span*.5),wood])
 
 func make_wall(r):
 	bed=StaticBody3D.new()

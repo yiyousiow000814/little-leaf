@@ -68,11 +68,15 @@ class Mesh:
             self.quad(*v[:,::-1].transpose(1,0,2),col)
             self.quad(*u.transpose(1,0,2),col)
 
-    def bank(self,path,side,half,bottom):
+    def bank(self,path,side,half,bottom,stations):
         for sign in [-1,1]:
             top=path+side*sign*half-UP*.12
             foot=top+side*sign*2.1-UP*bottom
-            self.quad(top[:-1],top[1:],foot[1:],foot[:-1],'988b6f')
+            # Highway 57 cuts the ring road obliquely. Keep the surveyed
+            # deck continuous, but return its banks behind the kerblines.
+            s=(stations[:-1]+stations[1:])*.5
+            keep=(s<38404.)|(s>38464.) if sign==1 else (s<38410.)|(s>38464.)
+            self.quad(top[:-1][keep],top[1:][keep],foot[1:][keep],foot[:-1][keep],'988b6f')
 
     def pack(self):
         v=np.concatenate([x[0] for x in self.batch]).astype('<f')
@@ -135,7 +139,7 @@ def highway(m,s,depth,elevated,tunnel,detail):
     # Continuous shoulders around a variable-depth box girder.
     sweep(m,p,d,[(-half,0.),(half,0.)],road)
     sweep(m,p,d,[(half,0.),(half,-.39),(8.8,-.45),(7.9,-depth),(-7.9,-depth),(-8.8,-.45),(-half,-.39),(-half,0.)],stone)
-    if not elevated and not tunnel:m.bank(p,d,half,28.)
+    if not elevated and not tunnel:m.bank(p,d,half,28.,s)
     if not detail:return
     for sign in [-1,1]:
         for offset in [2.3,10.7]:paint(m,p,d,sign*offset)
@@ -541,6 +545,21 @@ def main(root):
                 motorway_end(mesh,s)
             else:
                 highway(mesh,s,elevated or .5,bool(elevated),tunnel,True)
+        if l<=38410.<h:
+            # Close the exposed web ends where the box girder meets the
+            # shallower embankment section above the angled approach.
+            for knot in (38410.,38450.):
+                a,b,c,d=(local_frame(knot,x,h)[0] for x,h in
+                         [(-8.72,-.45),(8.72,-.45),(7.9,-1.30),(-7.9,-1.30)])
+                mesh.quad(a,b,c,d,stone)
+            # Skewed wing walls preserve at least 1.5 m of clear shoulder.
+            for start,finish in [(38410.,38404.),(38464.,38452.)]:
+                a=local_frame(start,-13.2)[0]
+                b=local_frame(finish,13.2)[0]
+                mesh.beam(a-UP*5.,b-UP*5.,.92,9.2,'b3a994')
+                mesh.beam(a-UP*1.61,b-UP*1.61,1.19,.29,stone)
+                if start==38464.:
+                    mesh.beam(b-UP*5.,local_frame(start,13.2)[0]-UP*5.,.92,9.2,'988b6f')
         if l<=1208.<h:
             for s,direction in [(1208.,-1.),(1252.,1.)]:
                 left=local_frame(s,12.84)[0]

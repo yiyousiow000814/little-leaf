@@ -5,6 +5,7 @@ func run():
 	root.add_child(game)
 	game.set_process(false)
 	var walk=game.walk
+	walk.probe.shape.radius=.29
 	var failed=0
 	for r in JSON.parse_string(FileAccess.get_file_as_string("res://terrain/terraces/site.json")):
 		var id=int(r[0])
@@ -24,7 +25,7 @@ func run():
 				Vector3(.91,-6.6166667,-8.12),Vector3(.91,-3.5533333,-.48),
 				Vector3(-.51,-3.5533333,-.48),Vector3(-.51,-.49,-9.05)]
 		else:
-			path=[Vector3(6.63,-4.453,2.6),Vector3(6.63,-4.453,3.84),Vector3(5.485,-4.453,3.84),Vector3(5.485,-6.884,7.94)]
+			path=[Vector3(6.63,-4.453,2.6),Vector3(6.855,-4.453,2.60),Vector3(6.855,-5.6206,5.15),Vector3(5.485,-5.6206,5.15),Vector3(5.485,-7.04,8.33)]
 		for direction in 2:
 			if direction:path.reverse()
 			walk.foot=frame.to_global(path[0])
@@ -51,7 +52,7 @@ func run():
 					steps+=1
 					grade=maxf(grade,absf(last-walk.foot.y))
 				if not ok:break
-			if not ok:failed+=1
+			if not ok or grade>.24:failed+=1
 			print("Walk ",id," run ",direction," steps ",steps," max delta ",grade," end ",frame.to_local(walk.foot))
 			walk.leave()
 	game.queue_free()

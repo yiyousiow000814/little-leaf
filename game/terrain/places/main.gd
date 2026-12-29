@@ -45,6 +45,7 @@ var active := {}
 var wanted := {}
 var materials := []
 var station_exteriors := {}
+var snow_lane = preload("res://terrain/places/snow_lane.gd").new()
 var city_marks: Node3D
 var reader := Thread.new()
 var lock := Mutex.new()
@@ -133,6 +134,7 @@ func _ready():
 		paint.set_shader_parameter("finish",i)
 		paint.set_shader_parameter("maps",finishes.maps)
 		materials.append(paint)
+	snow_lane.reserve(materials)
 	var world=get_parent()
 	if world.get("connected") and world.get("mats"):
 		water_slot=materials.size()
@@ -381,6 +383,9 @@ func detailed(rows, files):
 				continue
 			var file_id = rows[i]
 			var source: String = paths[file_id][0]
+			if source.begins_with("town/sylvan/fixtures"):
+				var tree_slot: int = int(sylvan.index_for(source,rows[i+1])) - sylvan.first - sylvan.WATER.size()
+				if tree_slot in [0,1,2]:continue
 			if village_wear.city_copy(source,rows[i+1]):
 				continue
 			if source=="wheat/nanmai/homes.bin" and replaced_shed.has(int(rows[i+1])):
@@ -452,6 +457,8 @@ func detailed(rows, files):
 				for channel in 3:
 					forest[finish_slot][channel].append_array(geometry[channel])
 					if not edges.is_empty():forest[finish_slot][channel].append_array(edges[channel])
+				continue
+			if source.begins_with("town/snow/") and snow_lane.batch(source,rows[i+1],geometry,forest):
 				continue
 			if source=="wheat/homes.bin":
 				geometry=mill_detail.patch(rows[i+1],geometry)

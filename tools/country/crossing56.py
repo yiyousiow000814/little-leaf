@@ -4,6 +4,7 @@ Keep the raw district streams and global DEM unchanged. Only lower protruding
 nearby lawn samples touching the real road triangles, not the water or the rail.
 """
 
+import hashlib
 import json
 import struct
 import zlib
@@ -107,10 +108,72 @@ def road_lid(road):
     return lid
 
 
-def reserve_rail_deck():
-    """Do not scatter soil grass through the two red walkways of bridge 96."""
+def crossing_bridge(folder):
+    # The 56 crossing moved from bridge 96 to bridge 97 in the survey.
+    # Match the short span by position, not its release-specific number.
+    matches = [r for r in core.read_json(folder/"index.json")["pages"]
+               if np.hypot(r[1][0]-23269.3, r[1][2]-14297.3) < 10]
+    [row] = matches
+    return row
+
+
+def finish_rails(road):
+    """Close the two long gaps and withdraw two rails entering the lane.
+    Store just the four rail runs with a guard against stale page layouts.
+    """
     folder = ROOT / "terrain/trainbridges"
-    row = next(r for r in core.read_json(folder/"index.json")["pages"] if r[0]=="铁96")
+    row = crossing_bridge(folder)
+    file, offset, size, packed, faces = row[4]
+    with (folder/f"train{file}.bin").open("rb") as fp:
+        fp.seek(offset)
+        raw = zlib.decompress(fp.read(packed))
+    assert len(raw) == size and faces == 1536
+    verts = np.frombuffer(raw, "<f4", 9*faces).reshape(-1,3,3).astype(float)
+    color = np.frombuffer(raw, "<f4", 12*faces, 36*faces).reshape(-1,3,4)
+    street = sh.union_all(sh.polygons(road[:,:,[0,2]]))
+    parts, paint = [], []
+    # Each run uses the original two box rails and their post. The west
+    # end has its post nearest the road, the east end nearest the abutment.
+    for start, east, length in [(48,True,5.40), (84,False,.51),
+                                (120,True,.40), (156,False,5.43)]:
+        source = verts[start:start+36]
+        arm = source[:24]
+        post = source[24:]
+        assert np.ptp(post[:,:,1])>1 and np.ptp(arm[:,:,1])<.7
+        assert np.all(np.rint(color[start:start+36,:,0]*255)==140)
+        right = (arm[:,:,0] > arm[:,:,0].mean()) == east
+        a = arm[right].mean(0)
+        b = arm[~right].mean(0)
+        axis = b-a
+        step = axis/np.linalg.norm(axis[[0,2]])
+        assert 1.40 < np.linalg.norm(axis[[0,2]]) < 1.45
+        end = a+step*length
+        arm = arm.copy()
+        arm[~right] += end-b
+        first = len(parts)
+        parts.append(arm)
+        paint.append(color[start:start+24])
+        n = int(np.ceil(length/1.44))
+        for t in np.linspace(0.,length,n+1)[0 if east else 1:]:
+            prop = post + (t*step if east else t*step-axis)
+            parts.append(prop)
+            paint.append(color[start+24:start+36])
+        footprint = np.concatenate(parts[first:])[:,:,[0,2]].reshape(-1,2)
+        gap = sh.MultiPoint(footprint).convex_hull.distance(street)
+        print(row[0], "tip", end.round(3), "minimum edge to asphalt", round(gap,3))
+        assert gap > .18
+    pts = np.concatenate(parts).astype("<f4")
+    colors = np.concatenate(paint)
+    package = pts.tobytes()+colors.tobytes()
+    assert len(package)==len(pts)*84
+    (folder/"crossing56.bin").write_bytes(hashlib.sha256(raw).digest()+struct.pack("<II",len(package),len(pts))+
+                                        zlib.compress(package,6))
+
+
+def reserve_rail_deck():
+    """Do not scatter soil grass through the two red walkways of the local span."""
+    folder = ROOT / "terrain/trainbridges"
+    row = crossing_bridge(folder)
     file, offset, size, packed, faces = row[3]
     with (folder/f"train{file}.bin").open("rb") as fp:
         fp.seek(offset)
@@ -135,12 +198,13 @@ def reserve_rail_deck():
     if count:
         mask[b[selected], a[selected],1] = 0
         page.write_bytes(blob[:4]+zlib.compress(mask.tobytes(),6))
-    print("bridge 96: removed grassy cells",count,"over",round(shape.area,1),"m²")
+    print(row[0],"removed grassy cells",count,"over",round(shape.area,1),"m²")
 
 
 def bake():
     reserve_rail_deck()
     road, refs = deck_and_refs()
+    finish_rails(road)
     lid = road_lid(road)
     with (ATLAS / "full.bin").open("rb") as fp:
         dem = core.read(fp).reshape(2934, 4668)

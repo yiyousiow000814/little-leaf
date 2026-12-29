@@ -1,11 +1,13 @@
 """Bake PR 740 open-ground prop rows. python tools/country/cover_props.py PATH_TO_CODEX
-Use the town/crossings Python environment. Re-run after terrain or entry patches.
+Set GODOT to the engine executable. Use the town/crossings Python environment. Re-run after terrain or entry patches.
 """
 from collections import Counter, defaultdict
+import hashlib, os, tempfile
 import csv, io, json, math, struct, subprocess, sys, zipfile, zlib
 from pathlib import Path
 
 import numpy as np
+from scipy.spatial import ConvexHull
 from scipy.ndimage import map_coordinates
 import shapely as sh
 import crossings as cr
@@ -73,7 +75,15 @@ def models(rows, design):
                 pos,n,m = (lib if key in lib else cr.library)[key]
                 blob.seek(pos)
                 verts=np.frombuffer(zlib.decompress(blob.read(n)),dtype='<f4',count=m//39*9).reshape(-1,3)
-                bounds[key]=(verts.min(axis=0),verts.max(axis=0))
+                bounds[key]=np.unique(verts.astype(float),axis=0)
+    # Crossings overrides the old library shrub with a procedural mesh.
+    with tempfile.TemporaryDirectory() as tmp:
+        script=Path(__file__).resolve().with_name('cover_prop_shapes.gd')
+        subprocess.run([os.environ.get('GODOT','godot'),'--headless','--path',str(walk.GAME),
+                        '--script',str(script),'--quit-after','5','--',tmp],check=True)
+        for key in ('bush','bush_1','bush_2'):
+            verts=np.fromfile(Path(tmp)/(key+'.bin'),dtype='<f4').reshape(-1,3).astype(float)
+            bounds[key]=verts[ConvexHull(verts).vertices]
     return bounds
 
 
@@ -129,32 +139,101 @@ def obstruction(footprints, low, high, omitted):
             print(slug,len(omitted),flush=True)
 
 
+def support_samples(poly):
+    """All vertices where a 1 m terrain triangle meets the projected hull."""
+    edge=sh.get_coordinates(poly)
+    a=edge[:-1]
+    b=edge[1:]
+    pieces=[a]
+    for axis in [(1.,0.),(0.,1.),(1.,1.)]:
+        u,v=a@axis,b@axis
+        levels=np.arange(math.ceil(u.min()),math.ceil(u.max()))
+        i,j=np.where((u[:,None]>levels)!=(v[:,None]>levels))
+        t=(levels[j]-u[i])/(v[i]-u[i])
+        pieces.append(a[i]+(b[i]-a[i])*t[:,None])
+    x,z,X,Z=map(math.floor,poly.bounds)
+    grid=np.mgrid[x:X+1,z:Z+1].reshape(2,-1).T
+    pieces.append(grid[sh.intersects_xy(poly,*grid.T)])
+    return np.vstack(pieces)
+
+
+def mesh_grade(points):
+    # Match world.gd's 1 m close terrain triangles, including the anti-diagonal.
+    cells=np.floor(points).astype(int)
+    x,z=(points-cells).T
+    corners=cells[:,None,:]+np.array([[0,0],[1,0],[0,1],[1,1]])
+    unique,index=np.unique(corners.reshape(-1,2),axis=0,return_inverse=True)
+    h=grade(unique.astype(float))[index].reshape(-1,4)
+    return np.where(x+z<=1.,h[:,0]*(1-x-z)+h[:,1]*x+h[:,2]*z,
+                    h[:,3]*(x+z-1)+h[:,1]*(1-z)+h[:,2]*(1-x))
+
+
 def bake(design):
     rows=list(read_rows())
     assert len(rows)==5592
-    bounds=models(rows,design)
+    shapes=models(rows,design)
     used=Counter()
     samples,footprints,names,heights=[],[],[],[]
+    horizontal=[]
     for district,x,z,k,s,a in rows:
         variant=k+'_'+str(used[k]%3)
-        name=variant if variant in bounds else k
+        name=variant if variant in shapes else k
         used[k]+=1
         names.append(name)
-        lo,hi=np.array(bounds[name])*s
-        heights.append(hi[1])
+        vertices=shapes[name]*s
         c,t=math.cos(a),math.sin(a)
-        rot=np.array([[c,t],[-t,c]])
-        # No gaps larger than 25 cm between terrain samples across the footprint.
-        lines=[np.linspace(lo[j],hi[j],math.ceil((hi[j]-lo[j])/.25)+1) for j in (0,2)]
-        pts=np.column_stack([p.ravel() for p in np.meshgrid(*lines)])@rot+[x,z]
-        samples.append(pts)
-        footprints.append(sh.convex_hull(sh.multipoints(pts)))
-    points=np.vstack(samples)
-    levels=grade(points)
+        projected=vertices[:,[0,2]] @ np.array([[c,t],[-t,c]])
+        horizontal.append((projected,vertices[:,1]))
+        hull=sh.convex_hull(sh.multipoints(projected+[x,z]))
+        samples.append(support_samples(hull))
+    levels=mesh_grade(np.vstack(samples))
+    fitted=[]
+    feet=[]
+    # Fit a tangent at the actual object, not the empty corners of a rectangle.
+    chunks=np.split(levels,np.cumsum([len(s) for s in samples])[:-1])
+    for i,(_,x,z,k,_,_) in enumerate(rows):
+        basis=np.column_stack((samples[i]-[x,z],np.ones(len(samples[i]))))
+        dx,dz,h=np.linalg.lstsq(basis,chunks[i],rcond=None)[0]
+        slope=np.round([dx,dz],5)
+        fitted.append((slope[0],slope[1],h))
+        # Account for the final Godot tilt. Use the union of both silhouettes,
+        # including all overhanging foliage, instead of testing a smaller base.
+        flat,y=horizontal[i]
+        n=np.sqrt(1+slope@slope)
+        offset=(y+(flat@slope)/(1+n))/n
+        tilted=flat-offset[:,None]*slope
+        vertical=(y+flat@slope)/n
+        heights.append(float(vertical.max()))
+        # Rock and shrub models include their own sunken roots. Use the
+        # pivot as their soil datum. For furniture, test actual low vertices.
+        if k in ('bush','rocks','stump3','cloth'):
+            feet.append((np.array([[x,z]]),np.array([0.])))
+        else:
+            contact=y<=max(y.min()+.025,.015)
+            feet.append((tilted[contact]+[x,z],vertical[contact]))
+        hull=sh.convex_hull(sh.multipoints(np.vstack([flat,tilted])+[x,z]))
+        footprints.append(hull)
+        samples[i]=support_samples(hull)
+    levels=mesh_grade(np.vstack(samples))
     chunks=np.split(levels,np.cumsum([len(s) for s in samples])[:-1])
     lo=np.array([s.min() for s in chunks])
     hi=np.array([s.max() for s in chunks])
     excluded={i:'grade' for i in np.nonzero(hi-lo>.25)[0]}
+    ground=mesh_grade(np.vstack([p for p,_ in feet]))
+    start=0
+    for i,(points,y) in enumerate(feet):
+        dx,dz,h=fitted[i]
+        # Prevent floating on a convex ridge or excessive sinking in a hollow.
+        # Preserve intentional below-ground stem and post lengths.
+        gap=h+y-ground[start:start+len(points)]
+        start+=len(points)
+        adjustment=max(0.,gap.min()+.002)
+        if rows[i][3] in ('bush','rocks','stump3','cloth'):
+            adjustment=gap[0]
+        elif gap.min()<-.055:
+            adjustment=gap.min()+.055
+        fitted[i]=(dx,dz,h-adjustment)
+    print('Before geometry checks',len(excluded),flush=True)
     obstruction(footprints,lo+.044,hi+heights,excluded)
     # Adjacent district tables can overlap. Preserve the intentional clusters
     # of bushes but drop duplicate centres and avoid shared footprints for props.
@@ -176,24 +255,37 @@ def bake(design):
         if i in excluded:
             report.append([district,x,z,k,excluded[i],round(float(hi[i]-lo[i]),4)])
             continue
-        basis=np.column_stack((samples[i]-[x,z],np.ones(len(samples[i]))))
-        dx,dz,h=np.linalg.lstsq(basis,chunks[i],rcond=None)[0]
+        dx,dz,h=fitted[i]
         key=(int(x//128),int(z//128))
         pages[key][names[i]].append([x,round(h,4),z,round(a,7),s,round(dx,5),round(dz,5)])
         counts[k]+=1
     OUT.mkdir(exist_ok=True)
     index={'revision':VERSION,'requested':len(rows),'placed':counts,'skipped':report,
            'meshes':cr.library,'pages':[]}
-    with (OUT/'props.bin').open('wb') as f:
+    with io.BytesIO() as f:
         f.write(cr.stream.getvalue())
         for (x,z),page in sorted(pages.items()):
             data=json.dumps(page,separators=(',',':')).encode()
             blob=zlib.compress(data)
             index['pages'].append([x,z,f.tell(),len(blob),len(data)])
             f.write(blob)
+        payload=f.getvalue()
     assert sum(counts.values())+len(report)==len(rows)
-    (OUT/'props.json').write_text(json.dumps(index,separators=(',',':'),ensure_ascii=False)+'\n',encoding='utf8',newline='\n')
+    publish(OUT,payload,index)
     print(sum(counts.values()),counts,Counter(excluded.values()))
+
+
+def publish(folder,payload,index):
+    # Preserve open file handles on running clients. A Windows sharing
+    # violation must leave the old game files intact, never truncate in place.
+    index['payload_sha256']=hashlib.sha256(payload).hexdigest()
+    with tempfile.TemporaryDirectory(dir=folder) as temp:
+        data=Path(temp)/'props.bin'
+        meta=Path(temp)/'props.json'
+        data.write_bytes(payload)
+        meta.write_bytes((json.dumps(index,separators=(',',':'),ensure_ascii=False)+'\n').encode())
+        data.replace(folder/data.name)
+        meta.replace(folder/meta.name)
 
 
 if __name__=='__main__':

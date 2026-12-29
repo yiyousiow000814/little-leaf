@@ -2,8 +2,10 @@ shader_type spatial;
 // The melt loop heats the driving surface. Mineral joints stay matte.
 uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
 varying vec2 p;
+#include "res://town/relative.gdshaderinc"
 void vertex() {
 	p=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
+	POSITION = relative_clip(VERTEX,MODEL_MATRIX,INV_VIEW_MATRIX,VIEW_MATRIX,PROJECTION_MATRIX);
 }
 void fragment() {
 	vec2 local=p-vec2(11480.,3000.);

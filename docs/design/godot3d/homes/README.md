@@ -1,6 +1,10 @@
 # Little Leaf · 屋内与城外
 
-## 对照 #740 e3ac664e 的本轮复查
+## [最新增量和待核项目](progress14.md)
+
+[古树与瀑布](elder14/README.md) · [白鹤城水门](cranenext/README.md) · [三处高架下方](motornext/README.md) · [站牌](facilitynext/README.md) · [星川](starnext/README.md) · [全图坡度复测](walknext/README.md)
+
+## 对照 #740 e3ac664e 的站前街复查
 
 [十二栋逐户实拍与柜体间隙](station12/cabinets/README.md) · [本轮进度及未完成事项](audit/remaining.md) · [逐句生活细节与 45 间店](audit/life.md) · [地面高度同步表](surface_sync/README.md)
 
@@ -72,7 +76,7 @@
 | --- | --- |
 | 星川铁 48，x 约 25772.4 | 站内比相邻轨道低，按铁 91 过渡，最大上调 3.646 米，平面不变。[原高与新高](rails/iron48.csv) · [四处站台桥梁](trainbridges/stations.csv) |
 | 旧城 90、检修库 1978、绿洲货场 105/106 | 原山墙封轨或旧车辆占线。全图层按轨线开口、过滤占线车辆。[旧城](rails/final13.jpg) · [检修库](rails/final235.jpg) · [货场](rails/final284.jpg) |
-| 千层湾 56 号 (23269.3, 14297.3) | 固定护栏已移出道口，停车线一角仍有草皮盖路。[道口对照](crossings/crossings.csv) · [移位](crossings/movement.csv) |
+| 千层湾 56 号 (23269.3, 14297.3) | [斜交护栏已补，两条停车线复测均清楚](crossnext/README.md)。[道口对照](crossings/crossings.csv) · [移位](crossings/movement.csv) |
 | 城外桥隧、路口 | [铁路桥净空 13 处](trainbridges/clearance.csv) · [道岔](trainbridges/turnouts.csv) · [公路桥](roadbridges/README.md) · [公路隧道 7 段](tunnels/map_followup.csv) · [124 处离开铺面的标记](paving/hold.csv) · [待放物件](crossings/deferred.csv) |
 | 道路与地表 | [逐边坐标与修坡量](edges/edges.csv) · [77 个未另铺台阶段、874 个偏短踏面](steps/steps_followup.csv) · [其它道路高度差](steps/steps_elevation.csv) |
 | 雪山 354 (11477.3, 3020.2) | 篝火位置 2 米内高差约 1.78 米，保留原位待改图。炉火街只加热主车道，巷道保留人工铲雪。2425 屋身与车库上层木板色差见[车库资料](garage/README.md)。车库门固定开启，上层只有外观，转向为几何模拟。 |

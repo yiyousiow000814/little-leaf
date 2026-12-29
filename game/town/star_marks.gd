@@ -146,3 +146,4 @@ func _ready():
 		panel.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(panel)
 	assert(fp.get_position()==fp.get_length())
+	add_child(preload("res://town/star_plaza.gd").new())

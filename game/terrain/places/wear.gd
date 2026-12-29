@@ -31,6 +31,17 @@ func city_copy(path: String, offset: int) -> bool:
 	return row != null and row[1] == row[3]
 
 func patch(path: String, offset: int, raw: Array) -> Array:
+	# The two shared bus shelters on the Nori / Cherry seam are baked
+	# twice, 4–5 cm apart. Keep Nori's cm survey and leave Cherry's
+	# standalone preview intact. Only the final two 546-face spans overlap.
+	if path=="town/cherry/town_traffic00.bin" and offset==483118:
+		var places: PackedByteArray=raw[0]
+		if places.size()!=1830*36 or not places.slice(738*36,738*36+12).to_vector3_array()[0].is_equal_approx(Vector3(20751.15234,16.802292,13445.65039)):
+			push_error("Recheck the shared Nori shelters after the traffic bake")
+			return raw
+		for k in 3:
+			raw[k]=raw[k].slice(0,738*(48 if k==2 else 36))
+		return raw
 	if border.has(path) and border[path].has(str(offset)):
 		var span: Array = border[path][str(offset)]
 		if raw[0].size() != int(span[1])*36:
