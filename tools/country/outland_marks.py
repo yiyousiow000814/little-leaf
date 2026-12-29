@@ -3,6 +3,7 @@
 add(home) does not touch the surveyed furniture, openings or colliders. Keep
 unresolved observations in the report, even where some scenery looks similar.
 """
+from functools import lru_cache
 from math import cos, sin, pi, hypot, ceil
 from random import Random
 
@@ -39,6 +40,7 @@ class Marks:
         self.f=f=h['里面'][0]
         self.u=self.v=self.angle=self.z=0.
         self.place=''
+        self.scale=1.
         self.obstacles=[]
         self.doors=[]
         self.bands=None
@@ -72,7 +74,8 @@ class Marks:
                 from outland_rooms import Contacts, STORE, furnish, json, register
                 if not hasattr(Marks,'contacts'):
                     Marks.contacts=Contacts(json.loads((STORE/'catalog.json').read_bytes()))
-                self.volumes=register(self.h,furnish.items(self.h)[0],Marks.contacts)
+                self.home.mark_layout=furnish.items(self.h)[0]
+                self.volumes=register(self.h,self.home.mark_layout,Marks.contacts)
             self.obstacles.extend(map(tuple,self.volumes))
         return not any(blocked(volume,q) for q in self.obstacles)
 
@@ -81,13 +84,13 @@ class Marks:
 
     def p(self,x,y,z):
         c,s=cos(self.angle),sin(self.angle)
-        return self.u+c*x-s*y,self.v+s*x+c*y,self.z+z
+        return self.u+(c*x-s*y)*self.scale,self.v+(s*x+c*y)*self.scale,self.z+z*self.scale
 
     def box(self,x,y,z,w,d,h,color,kind=0,angle=0,style=0):
-        self.home.box(*self.p(x,y,z),w,d,h,color,style,ang=self.angle+angle,kind=kind)
+        self.home.box(*self.p(x,y,z),w*self.scale,d*self.scale,h*self.scale,color,style,ang=self.angle+angle,kind=kind)
 
     def rod(self,a,b,r,col):
-        self.home.rod(self.p(*a),self.p(*b),r,col)
+        self.home.rod(self.p(*a),self.p(*b),r*self.scale,col)
 
     def ring(self,x,y,z,r,c,vertical=False):
         for j in range(12):
@@ -96,6 +99,39 @@ class Marks:
                 return x+r*cos(a),y+(not vertical)*r*sin(a),z+vertical*r*sin(a)
             self.rod(pt(j),pt(j+1),.005,c)
 
+    def projection(self,side,x,y,z):
+        """Project from the surveyed room to the innermost rendered skin.
+
+        outland.rectangular extrudes 26 cm by default or the last matching
+        opening depth (usually 30 cm). Rooms are often drawn at 25 cm.
+        """
+        face='SENW'[side]
+        axis=0 if side%2==0 else 1
+        offset=(x,y)[axis]
+        normal=(x,y)[1-axis]
+        step=1 if face in 'SW' else -1
+        extra=0.
+        for part in self.h['体量']:
+            if part.get('四面敞开') or '圆，几条边' in part:continue
+            if not part['底']<=z<part['顶']:continue
+            limits=part['范围']
+            plane=limits['WSEN'.index(face)]
+            dist=(normal-plane)*step
+            if not .135<=dist<.40:continue
+            lo,hi=limits[axis],limits[axis+2]
+            if not lo<=offset<=hi:continue
+            depth=.26
+            for f in self.h['里面']:
+                for item in f['窗']+[d for d in f['门'] if d.get('大门')]:
+                    if item['面']==face and abs(item['在']-plane)<=.16 and lo<=item['中']<=hi:
+                        depth=item.get('墙厚',depth)
+            extra=max(extra,depth-dist)
+        # Strokes penetrate the support slightly and have at least 5 mm
+        # of relief, even with the 2 mm horizontal ULP near the east coast.
+        return extra+.002
+
+
+
     def perimeter(self,w,d,z,high,near=False,room='',floor=False,back=False):
         # Walk along real room edges, checking the cut wall bands behind a
         # hanging piece. Reject openings, staircase footprints and door sweeps.
@@ -103,7 +139,9 @@ class Marks:
         if near and not gates:raise NoPlace
         opts=[]
         for r in self.f['房间']:
-            if room and room not in r['名']+r['类']:continue
+            if any(word in r['名']+r['类'] for word in ('厕所','洗澡','淋浴','洗手间')):continue
+            stoves=[o for o in r['家具'] if '灶' in o['型号']]
+            if room and room not in r['名']+r['类'] and not (room=='厨' and stoves):continue
             if '形状' in r or r['类'] in ('楼梯','露天院子','挑空'):continue
             l,f,u,v=r['范围']
             if min(u-l,v-f)<d+1.:continue
@@ -122,19 +160,27 @@ class Marks:
                     else:dist=min(t,L-t) if floor else abs(t-L/2)
                     opts.append((dist,px,py,a,r['名']))
         for _,x,y,a,name in sorted(opts):
-            self.frame(x,y,a,z,name+('墙脚' if floor else '墙面'))
+            shift=self.projection(round(a*2/pi),x,y,z)
+            self.frame(x-shift*sin(a),y+shift*cos(a),a,z,name+('墙脚' if floor else '墙面'))
             l,f,u,v=rect(*self.p(-w/2,0,0)[:2],*self.p(w/2,d,0)[:2])
             volume=(l,f,z,u,v,z+high)
             if not self.check(volume):continue
             if self.bands is None:
                 from large_plan import polygon
                 self.bands=[(b['底'],b['顶'],sh.union_all([polygon(q['形']) for q in b['块']])) for b in self.f['墙']]
-            support=sh.LineString([self.p(i*w/2,-.02,0)[:2] for i in (-1,1)])
+            support=sh.LineString([self.p(i*w/2,-shift-.02,0)[:2] for i in (-1,1)])
             bands=[q for low,top,q in self.bands if low<z+high and top>z]
             if not bands or not all(q.covers(support) for q in bands):continue
             self.obstacles.append(volume)
             return
-        raise NoPlace
+        from outland_supports import around
+        try:around(self,w,d,z,high,near,room,floor,back,NoPlace)
+        except NoPlace:
+            # One flat facet of the small circular granaries and towers.
+            if self.h['编号'] not in (13188,13196,13190,2505):raise
+            scale=min(.82,.63/w)
+            around(self,w*scale,d*scale,z,high*scale,near,room,floor,back,NoPlace)
+            self.scale=scale
 
     def sill(self,w,depth=.19):
         for q in self.f['窗']:
@@ -152,8 +198,8 @@ class Marks:
             rect3=(l,f,z-.04,u,v,z+.34)
             if not self.check(rect3):continue
             self.obstacles.append(rect3)
-            self.box(0,depth/2-.015,-.014,w,depth+.03,.031,'b58057')
-            self.frame(*self.p(0,depth/2,0)[:2],a,z+.002,'窗台')
+            self.box(0,depth/2-.015,-.012,w,depth+.03,.036,'b58057')
+            self.frame(*self.p(0,depth/2,0)[:2],a,z+.006,'窗台')
             return
         raise NoPlace
 
@@ -217,22 +263,23 @@ class Marks:
         if '照着每样工具画了影子' in s:
             wall(1.03,.025,.88,.87)
             for j,x in enumerate((-.415,-.21,0,.21,.415)):
-                b(x,.003,.43,.029,.009,.59,INK)
+                b(x,.003,.415,.029,.007,.56,INK,style=5)
                 if j==0:
-                    b(x,.003,.682,.143,.01,.134,INK)
-                    b(x,.005,.749,.14,.008,.081,INK,3)
+                    b(x,.005,.682,.143,.011,.134,INK,style=5)
+                    for k in range(4):
+                        b(x,.005,.752+k*.011,.135-.005*k*k,.011,.012,INK,style=5)
                 elif j==1:
-                    b(x,.003,.675,.151,.01,.023,INK)
-                    for t in range(4):b(x-.069+t*.046,.003,.73,.016,.01,.115,INK)
+                    b(x,.003,.675,.151,.01,.023,INK,style=5)
+                    for t in range(4):b(x-.069+t*.046,.006,.73,.016,.01,.115,INK,style=5)
                 elif j==2:
-                    b(x+.036,.003,.66,.124,.01,.067,INK)
-                    b(x+.081,.003,.66,.041,.01,.108,INK)
+                    b(x+.036,.003,.66,.124,.01,.067,INK,style=5)
+                    b(x+.081,.006,.66,.041,.01,.108,INK,style=5)
                 elif j==3:
-                    b(x,.003,.67,.154,.01,.053,INK)
-                    b(x-.062,.003,.67,.031,.012,.083,INK)
+                    b(x,.003,.67,.154,.01,.053,INK,style=5)
+                    b(x-.062,.003,.67,.031,.012,.083,INK,style=5)
                 else:
-                    b(x,.003,.63,.087,.012,.262,INK)
-                    for k in range(7):b(x+.046,.003,.521+.035*k,.024,.01,.014,INK)
+                    b(x,.003,.63,.087,.012,.262,INK,style=5)
+                    for k in range(7):b(x+.046,.003,.521+.035*k,.024,.01,.014,INK,style=5)
                 screw(x,.013,.162)
             return '墙面农具影形'
         if '钉子都是铜' in s:
@@ -418,8 +465,20 @@ class Marks:
             for x in (.165,.215):b(x,y-.01,t-.091,.055,.006,.055,RED,3)
             b(.19,y-.014,t-.163,.11,.004,.005,BLUE)
             return '箱盖夹着的心形谢卡'
-        if '长椅中间那一块' in s or '鱼放在长椅下' in s:
-            w,d,t=on_model('候车长椅_')
+        if '长椅中间那一块' in s or '鱼放在长椅下' in s or '长椅底下常常有一颗蛋' in s or '长椅底下扫出来的沙' in s:
+            try:w,d,t=on_model('候车长椅_')
+            except NoPlace:
+                if '长椅中间' not in s:raise
+                w,d,t=on_model('木长凳_')
+                b(0,.01,t+.001,.45,.19,.005,'d0a069',3)
+                return '木长凳中段的磨亮处'
+            if '一颗蛋' in s:
+                b(.26,-.284,.03,.055,.074,.056,'eed4b5',3)
+                return '候车椅下的一颗蛋'
+            if '长椅底下扫出来的沙' in s:
+                for j in range(26):
+                    b(rnd.uniform(-.53,.52),rnd.uniform(-.44,-.14),.005,.025,.016,.005,'c7ab88',3)
+                return '候车椅下散沙'
             if '长椅下' in s:
                 fish(0,-.284,.012,1.8)
                 b(0,-.284,.015,.314,.124,.031,'93abac',3)
@@ -429,7 +488,11 @@ class Marks:
                 b(.01,-(.15+j*.115)*d/1.085,.456,.46-.038*j,.066,.004,'c9955c',3)
             return '长椅四条座板的磨痕'
         if '磨亮的那一把' in s or '工具的把手都用' in s:
-            w,d,t=on_model('工具墙_')
+            try:w,d,t=on_model('工具墙_')
+            except NoPlace:
+                if '油漆' not in s:raise
+                from outland_details import draw
+                return draw(self,s,NoPlace)
             full='油漆' in s
             for j in range(-2,3) if full else [1]:
                 for y in (.73,1.23) if full else [1.23]:
@@ -821,14 +884,32 @@ class Marks:
                 b(.6*size,.018,z+.021,.021,.021,.021,INK,3)
             return '三条彩鱼'
 
-        return ''
+        from outland_details import draw
+        return draw(self,s,NoPlace)
+
+
+@lru_cache(maxsize=1)
+def exterior_marks():
+    # Read the bake receipt so a door detail is counted only when attached
+    # to the actual moving panel, and is never duplicated on the wall.
+    from pathlib import Path
+    import json
+    path=Path(__file__).resolve().parents[2]/'game/terrain/outland/index.json'
+    return json.loads(path.read_bytes()).get('details',{})
 
 
 def add(home,report=None):
     marks=Marks(home)
     total=0
+    hardware=exterior_marks().get(str(home.h['编号']),{})
     for i,s in enumerate(home.h['痕迹']):
+        if str(i) in hardware:
+            total+=1
+            if report is not None:
+                report.append([home.h['编号'],i+1,s,'外观细节',hardware[str(i)],0,'房屋外观','','',''])
+            continue
         marks.place=''
+        marks.scale=1.
         before=sum(map(len,home.mesh))
         try:
             detail=marks.draw(s)
@@ -862,7 +943,9 @@ def audit():
         assert not home.collider
         if '--export' in sys.argv:verify(home.export()[0])
     print('houses',len(plans),'observations',len(rows),'phrases',len(set(q[2] for q in rows)),Counter(q[3] for q in rows))
-    print('placements',sum(q[5] for q in rows), 'houses with marks',len(set(q[0] for q in rows if q[5])))
+    print('placements',sum(q[5] for q in rows), 'interior houses',len(set(q[0] for q in rows if q[5])))
+    done=[q for q in rows if q[4]]
+    print('including exteriors',len(done),'houses',len({q[0] for q in done}),'phrases',len({q[2] for q in done}))
     with open(sys.argv[2],'w',encoding='utf-8-sig',newline='') as fp:
         writer=csv.writer(fp,lineterminator='\n')
         writer.writerow('编号 序号 设计原文 状态 实现部分 实例数 位置 u v z'.split())

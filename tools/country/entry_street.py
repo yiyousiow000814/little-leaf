@@ -217,7 +217,7 @@ def load():
     return index, bank
 
 
-def patch(file, pos, v):
+def base_patch(file, pos, v):
     index, bank = load()
     hit = index.get(file, {}).get(str(pos))
     if not hit:
@@ -230,6 +230,31 @@ def patch(file, pos, v):
         bank, "<f4", 9 * n, start + 4 * n
     ).reshape(-1, 9)
     return out.tobytes()
+
+
+@functools.lru_cache(maxsize=1)
+def reveals():
+    path = TARGET.with_name("reveals.bin")
+    if not path.is_file():
+        return {}, b""
+    blob = path.read_bytes()
+    n = 4 + struct.unpack_from("<I", blob)[0]
+    return json.loads(blob[4:n]), blob[n:]
+
+
+def patch(file, pos, v):
+    v = base_patch(file, pos, v)
+    records, data = reveals()
+    hit = records.get(file, {}).get(str(pos))
+    if not hit:
+        return v
+    size, offset, count, kept = hit
+    if len(v) != size * 36:
+        raise ValueError((file, pos, len(v), size))
+    return (
+        b"".join(v[i * 36 : j * 36] for i, j in kept)
+        + data[offset : offset + count * 36]
+    )
 
 
 if __name__ == "__main__":

@@ -67,6 +67,7 @@ def check(against=None,report=None):
             length=int.from_bytes(file.read(4),'little')
             ids={str(r[0]) for r in json.loads(file.read(length))}
         assert before.keys()<=plans.keys()<=ids,area
+        assert plans.keys()<=read(DIR.parent/'furnish'/path.name).keys(),area
         assert int(instances)==sum(map(len,plans.values())),area
         homes+=len(plans)
         active+=bool(plans)

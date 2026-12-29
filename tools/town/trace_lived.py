@@ -278,6 +278,18 @@ def _shelf(key):
 
 
 def draw(key):
+    if key.startswith('J/'):
+        from trace_still import draw as still
+        return still(key)
+    if key.startswith('K/'):
+        from trace_joinery import draw as joinery
+        return joinery(key)
+    if key.startswith('Y/'):
+        from trace_prop import draw as prop
+        return prop(key)
+    if key.startswith('Z/'):
+        from trace_fit import draw as fit
+        return fit(key)
     if key.startswith('X/'):
         from trace_finish import draw as detail
         return detail(key)
@@ -806,6 +818,14 @@ def supplement(h,used,rows,notes,counters,api):
     supplement_more(h,used,rows,notes,counters,api)
     from trace_finish import supplement as finish
     finish(h,rows,notes,counters,api)
+    from trace_fit import supplement as fit
+    from trace_prop import supplement as prop
+    fit(h,rows,notes,counters,api)
+    prop(h,rows,notes,counters,api)
+    from trace_joinery import supplement as join
+    join(h,rows,notes,counters,api)
+    from trace_still import supplement as still
+    still(h,rows,notes,counters,api)
 
 
 def _row(key,x,y,z,a):
@@ -816,6 +836,7 @@ def _fit_frame(key,x,y,z,a,rows):
     """Check the actual rotated local object against already occupied volumes."""
     p,q=bounds(key)
     for prev,px,pz,my,ang in rows:
+        if prev.startswith("Z/grip"):continue
         left,right=bounds(prev)
         if pz+right[2]<z+p[2]-.025 or pz+left[2]>z+q[2]+.025:continue
         if abs(px-x)>3 or abs(-my-y)>3:continue

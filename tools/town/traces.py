@@ -609,7 +609,9 @@ def bake(root):
     counters=Counter()
     audit=[]
     plans_by_slug={}
+    import trace_fit,trace_mount
     for slug,area in (PLACES|dict(star="星川")).items():
+        trace_fit.district=slug
         plans={}
         for h in plans_for(root,slug):
             hid=str(h['编号'])
@@ -679,6 +681,7 @@ def bake(root):
     for slug,plans in plans_by_slug.items():
         (OUT/(slug+'.json')).write_text(exports[slug],encoding='utf8')
     (OUT/'marks.json').write_text(json.dumps(index,separators=(',',':')),encoding='utf8')
+    trace_mount.save(OUT,plans_by_slug)
     if len(sys.argv)>2:
         with open(sys.argv[2],'w',newline='',encoding='utf-8-sig') as report:
             writer=csv.writer(report)

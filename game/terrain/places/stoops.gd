@@ -7,6 +7,14 @@ var stone := StandardMaterial3D.new()
 
 func _init():
 	by_place = JSON.parse_string(FileAccess.get_file_as_string("res://terrain/places/stoops.json"))
+	var extra := "res://terrain/places/stoops2.json"
+	if FileAccess.file_exists(extra):
+		var more: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(extra))
+		for district in more:
+			if not by_place.has(district):by_place[district]=[]
+			by_place[district].append_array(more[district])
+	for key in preload("res://terrain/places/lookout.gd").TOWERS:
+		if not by_place.has(key):by_place[key]=[]
 	stone.albedo_color = Color("675f55")
 	stone.roughness = .91
 
@@ -23,6 +31,11 @@ func focus(parent: Node3D, districts: Dictionary, eye: Vector3):
 func mount(parent: Node3D, slug: String):
 	var holder := Node3D.new()
 	parent.add_child(holder)
+	preload("res://terrain/places/lookout.gd").mount(holder,slug)
+	if slug=="crane":preload("res://terrain/places/water_gate.gd").new().mount(holder)
+	if slug=="wheat":preload("res://terrain/places/wheat_sills.gd").new().mount(holder)
+	if slug=="onsen":preload("res://terrain/places/garden_gallery.gd").new().mount(holder)
+	if slug=="onsen":preload("res://terrain/places/hill_decks.gd").new().mount(holder)
 	for row in by_place.get(slug,[]):
 		var rot := Basis(Vector3.UP,-float(row[3]))
 		var pivot := Vector3(row[1],row[7],row[2])

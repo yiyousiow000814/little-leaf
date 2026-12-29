@@ -14,6 +14,7 @@ import numpy as np
 
 GAME = Path(__file__).resolve().parents[2]/'game'
 PLACES = GAME/'terrain/places'
+TERRACES = json.loads((GAME/'terrain/terraces/fence.json').read_bytes())
 # Same post-bake street and yard corrections as the world scene.
 if Path(__file__).with_name('entry_street.py').is_file():
     import entry_street
@@ -27,6 +28,10 @@ if Path(__file__).with_name('entry_cars.py').is_file():
     import entry_cars
 else:
     entry_cars=None
+if Path(__file__).with_name('entry_passage.py').is_file():
+    import entry_passage
+else:
+    entry_passage=None
 CAPE = GAME/'terrain/cape'
 
 
@@ -70,6 +75,7 @@ def apply(v, patches, source, offset):
 
 def entrances(slug):
     name=PLACES/'entries'/(slug+'.bin')
+    patches=None
     if name.exists():
         f=name.open('rb')
         rows,table=header(f)
@@ -79,8 +85,12 @@ def entrances(slug):
         rows=json.loads((CAPE/'index.json').read_bytes())['doors']
     else:
         rows=json.loads((GAME/'wheat'/('' if slug=='wheat' else slug)/'village.json').read_bytes())['entries']
+        if slug=='wheat':
+            f=(PLACES/'library.bin').open('rb')
+            _,table=header(f)
+            patches=f,f.tell(),{k:dict(zip(v[::2],v[1::2])) for k,v in table.items()}
     return [[key,x,y,z,math.cos(a),math.sin(a),w,h,0] for key,ds in rows.items()
-            for x,y,z,a,w,h,*rest in ds],None
+            for x,y,z,a,w,h,*rest in ds],patches
 
 
 def sources(slug,paths,atlas,regions,patches):
@@ -109,10 +119,32 @@ def sources(slug,paths,atlas,regions,patches):
                 v=packet(f)
                 assert len(v)==n*36
                 if patches:v=apply(v,patches,file,pos)
-                if kind==1 and entry_street:v=entry_street.patch(file,pos,v)
+                if kind==0 and slug in ('fishnet','resin'):
+                    import tower_approach
+                    v=tower_approach.adjust(file,pos,v)
+                if kind==0 and slug in ('crane','sheaves'):
+                    import extra_doors
+                    v=extra_doors.vertices(file,pos,v)
+                if file=='town/star/houses01.bin' and pos in (8984058,9107279):
+                    with (PLACES/'star_lift.bin').open('rb') as lift:
+                        info=header(lift)[str(pos)]
+                        lift.seek(info[0],1)
+                        v=packet(lift)[:info[1]*36]
+                if (kind==1 or (kind==2 and 'town_traffic' in file)) and entry_street:
+                    v=entry_street.patch(file,pos,v)
                 if kind==2 and entry_yard:v=entry_yard.patch(file,pos,v)
                 if kind==2 and 'town_traffic' in file and entry_cars:
                     v=entry_cars.patch(file,pos,v)
+                if kind==2 and entry_passage:
+                    v=entry_passage.patch(file,pos,v)
+                if kind in (0,2) and slug in ('crane','canopy','kasa','leaf','wheat'):
+                    import entry_corridor
+                    v=entry_corridor.patch(file,pos,v)
+                strips=TERRACES.get(file,{}).get(str(pos))
+                if strips:
+                    count,spans=strips
+                    assert len(v)==count*36,(file,pos,len(v),count)
+                    v=b''.join(v[a*36:b*36] for a,b in zip(spans[::2],spans[1::2]))
                 if v:yield ['shell','street','yard'][kind],v
 
 
@@ -142,6 +174,9 @@ def make(slug,output,paths,atlas,regions,design):
     rows,patches=entrances(slug)
     rows=[r[:8] for r in rows if r[0] in ids]
     missing=sorted(ids-{r[0] for r in rows})
+    if Path(__file__).with_name('extra_doors.py').is_file():
+        import extra_doors
+        rows=extra_doors.patch(slug,rows,missing)
     # No fabricated door. A marker flags the front-centre transect at an
     # open shelter, high tower or plan without an identified ground entrance.
     for plan in plans:
@@ -167,10 +202,36 @@ def make(slug,output,paths,atlas,regions,design):
     missing=[]
     xs=[round(r[1]) for r in rows]
     zs=[round(r[3]) for r in rows]
-    u0,v0=min(xs)-5,min(zs)-5
-    grid=np.zeros((max(zs)-v0+7,max(xs)-u0+7),np.int32)
+    if slug=='crane':
+        # Start on the city lane across the west shelf of building 217.
+        for key,x,y,z,c,s,*_ in rows:
+            if key=='217' and s<0:
+                for u in (-7.5,-4):
+                    xs.append(round(x+c*u-2*s))
+                    zs.append(round(z+s*u+2*c))
+    if slug=='star':
+        # Include the entire station walk to the two shafts, not just its front gate.
+        for u in [28,32]:
+            for v in range(0,21,4):
+                xs.append(25732+v)
+                zs.append(10350+u)
+    if slug=='onsen':
+        for key,x,y,z,c,s,*_ in rows:
+            if key not in ('13746','2381'):continue
+            points=[(-4.25,v) for v in range(-1,21,2)] if key=='13746' else [(-8.55,-.81)]
+            for u,v in points+[(-4,-.81)]:
+                xs.append(round(x+c*u+s*v))
+                zs.append(round(z+s*u-c*v))
+    pad=14 if slug in ('fishnet','resin') else 5
+    u0,v0=min(xs)-pad,min(zs)-pad
+    grid=np.zeros((max(zs)-v0+pad+2,max(xs)-u0+pad+2),np.int32)
     for x,z in zip(xs,zs):
         grid[z-v0-3:z-v0+6,x-u0-3:x-u0+6]=1
+    # The approach flights extend beyond the usual doorway transect.
+    for key,x,y,z,*_ in rows:
+        if (slug,key) in [('fishnet','2119'),('resin','2121')]:
+            a,b=round(x)-u0,round(z)-v0
+            grid[max(0,b-12):b+13,max(0,a-12):a+13]=1
     gate=u0,v0,grid.cumsum(0,dtype=np.int32).cumsum(1,dtype=np.int32)
     tmp=output/(slug+'.tmp')
     with tmp.open('wb') as fp:

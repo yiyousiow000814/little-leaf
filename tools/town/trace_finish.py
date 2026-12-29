@@ -132,11 +132,11 @@ RULES=[(t,s,k if '/' in k else 'X/'+k)
        for s,k,*words in (line.split() for line in RULES.strip().splitlines()) for t in words]
 
 
-def ceiling(h,key,rows):
+def ceiling(h,key,rows,kite_owner=False):
     # Do not attach to an unmodelled roof, skylight or stair cutout.
     fl=h['里面'][0]
     low,high=tl.bounds(key)
-    if key.endswith('kite') and not any('风筝' in q.get('东西','') or '纸鸢' in q.get('东西','') for r in tl._rooms(h) for q in tl._furniture(h,r)):return
+    if key.endswith('kite') and not kite_owner and not any('风筝' in q.get('东西','') or '纸鸢' in q.get('东西','') for r in tl._rooms(h) for q in tl._furniture(h,r)):return
     for room in tl._rooms(h):
         height=room.get('净高',fl.get('净高') or fl.get('层高'))
         if not height or height+low[2]<2.035:continue

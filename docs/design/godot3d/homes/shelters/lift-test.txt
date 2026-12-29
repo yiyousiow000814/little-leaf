@@ -1,0 +1,18 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+exit 27.75 1 (25752.01, 38.8, 10377.74)
+exit 27.75 0 (25730.91, 12.845, 10380.0)
+exit 32.2299995422363 1 (25752.01, 38.8, 10382.22)
+exit 32.2299995422363 0 (25730.91, 12.845, 10380.0)
+Station round trips true
+
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+
+Archipelago 7aa079954da47853e7cb29183cdd16207c018495 tiles 851 grid 4668.0x2934.0
+CROSSING (25743.25, 12.8, 10380.0) expected (25743.27, 12.8, 10380.0) cars 2
+CROSSING (25743.27, 12.8, 10377.75) expected (25743.27, 12.8, 10377.75) cars 2
+CROSSING (25752.01, 38.8, 10377.74) expected (25752.01, 38.8, 10377.74) cars 2
+CROSSING (25743.27, 12.8, 10377.74) expected (25743.27, 12.8, 10377.75) cars 2
+CROSSING (25743.27, 12.8, 10380.0) expected (25743.27, 12.8, 10380.0) cars 2
+CROSSING (25730.83, 12.845, 10380.0) expected (25730.81, 12.8, 10380.0) cars 0

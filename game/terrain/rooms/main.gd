@@ -84,7 +84,15 @@ func _read(key: String):
 	var raw := file.get_buffer(int(row[7])).decompress(int(row[8]),FileAccess.COMPRESSION_DEFLATE)
 	var table := {}
 	for item in JSON.parse_string(raw.get_string_from_utf8()):
-		table[Vector2i(item[0],item[1])] = item
+		var cell := Vector2i(item[0],item[1])
+		# The cell index used unraised ground floors for two timber lookouts.
+		var towers: Dictionary = preload("res://terrain/places/lookout.gd").TOWERS
+		if towers.has(key):
+			var tower: Array = towers[key]
+			var location: Vector3 = tower[2]
+			if Rect2(Vector2(cell*step),Vector2.ONE*step).grow(21.).has_point(Vector2(location.x,location.z)):
+				item[3]+=tower[1]
+		table[cell] = item
 	cells[key] = table
 
 func _drop(key: String):

@@ -1,0 +1,10 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Archipelago 7aa079954da47853e7cb29183cdd16207c018495 tiles 851 grid 4668.0x2934.0
+Mole entry (4903.6, 1.6, 1250.0)
+Targets (4906.245, 1.6, 1289.9) distance 311.083411261439 max step 0.03449869155884 samples 6227
+Targets (5080.0, 4.14333, 1114.0) distance 622.166822135448 max step 0.03449869155884 samples 12454
+fishnet returning=false room=true open=true position=(4903.1, 8.604, 1297.05) path=30.7222653478384 peak=0.17948722839355 samples=512
+fishnet returning=true room=false open=false position=(4906.245, 1.6, 1289.9) path=61.4445306956768 peak=0.17948722839355 samples=1024
+resin returning=false room=true open=true position=(1876.37, 19.304, 2800.638) path=39.3393858112395 peak=0.17838287353516 samples=608
+resin returning=true room=false open=false position=(1875.42, 7.220406, 2804.223) path=78.678771622479 peak=0.17838287353516 samples=1216

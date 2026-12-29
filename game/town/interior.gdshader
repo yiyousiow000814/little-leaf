@@ -28,6 +28,14 @@ float inset(vec2 p, float w) {
 }
 
 void vertex() {
+    // The interior lining and the shell share a reveal at doors and windows.
+    // Offset only the lining depth. Keep projection, collision and plan unchanged.
+    vec4 eye_vertex=MODELVIEW_MATRIX*vec4(VERTEX,1.);
+    POSITION=PROJECTION_MATRIX*eye_vertex;
+    if (PROJECTION_MATRIX[3][3]==0.0 && POSITION.w>0.0) {
+        float separation=min(.0035,.002*POSITION.w);
+        POSITION.z += PROJECTION_MATRIX[3][2]*separation/(POSITION.w-separation);
+    }
     extent=vec3(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[1].xyz),length(MODEL_MATRIX[2].xyz));
     metre=extent*VERTEX;
     upward=NORMAL.y;

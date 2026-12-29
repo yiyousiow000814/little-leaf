@@ -55,6 +55,11 @@ summary=[[k,*[d[t]for t in fields]]for k,d in [*sorted(districts.items()),('tota
 def step_at(zone,key,x,z):
     rows=homes.get((zone,key),[])
     nearest=min(rows,key=lambda r:hypot(x-r[5],z-r[7]))
+    gap={('dukou','11235'):.55,('oldcity','3312'):.395,('oldcity','5748'):.47,('star','18094'):.395}.get((zone,key))
+    if gap and hypot(x-nearest[5],z-nearest[7])>.015:
+        # On narrow approaches, the stair flight is parallel to the facade.
+        assert hypot(x+gap*nearest[9]-nearest[5],z-gap*nearest[8]-nearest[7])<.015
+        return nearest
     assert hypot(x-nearest[5],z-nearest[7])<.015,(zone,key,x,z)
     return nearest
 
@@ -65,7 +70,8 @@ with (OUT/'first_steps.csv').open(encoding='utf-8-sig',newline='') as first:
 assert len(steps)==267
 print("Original stoop checks",Counter(r[2] for r in steps))
 source=OUT.parents[4]/'game/terrain/places/stoops.json'
-current=[step_at(zone,key,x,z) for zone,rs in json.loads(source.read_bytes()).items() for key,x,z,*_ in rs]
+current=[step_at(zone,key,x,z) for path in (source,source.with_name('stoops2.json')) if path.exists()
+         for zone,rs in json.loads(path.read_bytes()).items() for key,x,z,*_ in rs]
 print("Current stoop checks",Counter(r[2] for r in current))
 for name,header,rows in [
     ('current_steps','区,房号,测步,类型,路线,东,高,南,向右东,向右南,宽,门高,横移,末段纵距,前高,后高,阻挡',current),
@@ -94,10 +100,17 @@ lines = [
 ]
 for k,title in [('start','起点被占'),('in_blocked','进入碰撞'),('in_grade','进入高差'),('floor','室内标高偏差'),('out_blocked','退出碰撞'),('out_grade','退出高差')]:
     lines.append(f'| {title} | {issues[k]} |')
+if not issues:
+    lines=lines[:5]
+if len(reviews)==1 and reviews[0][:3]==['star','1330702','no_gate']:
+    lines[2]=(f"逐户检查 {len(homes):,} 个房号，其中 **{totals['through']:,} 户有登记门可往返**，"
+              f"{totals['open_bay']} 户从敞面进出。唯一没有独立地面门的是星川 1330702，"
+              "保留在清单中，另见[两部电梯的往返实测](../shelters/lift-test.txt)。")
 p=OUT/'README.md'
 doc=p.read_text(encoding='utf-8-sig')
 doc=doc.split('## 本次结果')[0].split('## 范围')[0].rstrip()+'\n\n'+'\n'.join(lines)+'\n\n## 范围'+doc.split('## 范围',1)[1]
 p.write_text(doc.rstrip()+'\n',encoding='utf8',newline='\n')
 files=['districts.csv','entrances.csv','review.csv','steps.csv','first_steps.csv','current_steps.csv',
-       'trial_521.csv','trial_521.json','lowered.csv','bedding.csv']
+       'trial_521.csv','trial_521.json','lowered.csv','bedding.csv','landings.csv',
+       'followup.csv','revision.csv','passages.csv','room_changes.csv']
 (OUT/'sha256.txt').write_text(''.join(f'{sha256((OUT/name).read_bytes()).hexdigest()}  {name}\n' for name in files),encoding='utf8',newline='\n')

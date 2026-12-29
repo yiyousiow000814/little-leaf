@@ -284,7 +284,7 @@ def verify(payload):
     return len(doors),len(lights),len(colliders)
 
 
-def compile_rooms(base):
+def compile_rooms(base, marks_only=False):
     plans=source(base)
     large_plan.PAVING.update(earth=('a98f68',DIRT),pale=('d2ae7c',WOOD))
     cat=json.loads((STORE/'catalog.json').read_bytes())
@@ -318,6 +318,7 @@ def compile_rooms(base):
         home=Interior(h,AREA)
         home.doors=Hinges(h['编号'],volumes)
         home.mark_obstacles=volumes
+        home.mark_layout=inside
         placed=outland_marks.add(home,marks)
         assert not home.collider
         home.z=0
@@ -346,12 +347,17 @@ def compile_rooms(base):
     for key,(i,size,n) in index.items():
         raw=zlib.decompress(props[i:i+size])
         assert len(raw)==n and all(v[0] in cat for v in json.loads(raw)[0])
+    if marks_only:
+        # Never replace a shared furniture registry during a trace-only bake.
+        assert (STORE/'outland.bin').read_bytes()==props
+        assert json.loads((STORE/'outland.json').read_bytes())==json.loads(data(index))
+    else:
+        publish(STORE/'outland.bin',props)
+        publish(STORE/'outland.json',data(index))
+        regions=json.loads((STORE/'regions.json').read_bytes())
+        regions[AREA]=sorted({s for name in refs for s in cat[name][6]})
+        publish(STORE/'regions.json',data(regions))
     publish(OUT/'outland.bin',struct.pack('<I',len(head))+head+rooms)
-    publish(STORE/'outland.bin',props)
-    publish(STORE/'outland.json',data(index))
-    regions=json.loads((STORE/'regions.json').read_bytes())
-    regions[AREA]=sorted({s for name in refs for s in cat[name][6]})
-    publish(STORE/'regions.json',data(regions))
     DOC.mkdir(parents=True,exist_ok=True)
     with (DOC/'rooms.csv').open('w',newline='',encoding='utf-8-sig') as f:
         out=csv.writer(f,lineterminator='\n')
@@ -374,4 +380,4 @@ def compile_rooms(base):
 
 
 if __name__=='__main__':
-    compile_rooms(Path(sys.argv[1]))
+    compile_rooms(Path(sys.argv[1]),'--marks-only' in sys.argv[2:])

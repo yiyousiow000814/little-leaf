@@ -9,6 +9,7 @@ from cape import BASE, Topo, anchor, emit, mesh, read
 from facades5 import Local, face, wall
 from mesh import shade
 from south_large import entry, features, window
+import outland_hardware
 
 TARGET = BASE/'outland'
 OPEN = {'没有门扇的门口', '没有门扇的拱口', '石拱门'}
@@ -345,7 +346,7 @@ def houses(folder):
 def main(root):
     rows=houses(root)
     TARGET.mkdir(exist_ok=True)
-    meta=dict(anchors={},doors={},streams={},faces=0)
+    meta=dict(anchors={},doors={},streams={},faces=0,details={})
     topo=Topo.__new__(Topo)
     with (TARGET/'shells.bin.tmp').open('wb') as fp:
         for key,h in rows.items():
@@ -354,6 +355,8 @@ def main(root):
             topo.doors=[]
             try:
                 build(h,topo)
+                details=outland_hardware.apply(h,topo)
+                if details:meta["details"][key]=details
                 offset=fp.tell()
                 parts,box=emit(fp,mesh.groups)
                 doors=[door.encode(fp) for door in topo.doors]

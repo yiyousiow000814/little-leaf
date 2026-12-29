@@ -12,6 +12,8 @@ var check_time := 0.
 var probe := PhysicsShapeQueryParameters3D.new()
 var cast := PhysicsRayQueryParameters3D.new()
 var enabled := false
+var spawn_origin := Vector3.ZERO
+var spawn_retry := 0.
 
 func _init(scene):
 	world = scene
@@ -35,6 +37,9 @@ func enter(where: Vector3):
 	# Loading the page replaces the coarse DEM. Re-sample now so entering
 	# walk mode above a raised garden doesn't strand the camera underground.
 	foot.y = world.height_at(foot.x,foot.z)
+	foot.y = preload("res://terrain/places/lookout.gd").floor_at(world,foot,foot.y)
+	spawn_origin = foot
+	spawn_retry = 2.
 	world.cam.position.y = foot.y+EYE
 	check_time = 0.
 
@@ -129,13 +134,75 @@ func advance(step:Vector3) -> bool:
 	foot = dest
 	return true
 
+# The public landing at the cloud stair and the sloping village pavement
+# are higher than the underlying DEM. At spawn only, identify the deck by
+# door ID and verify an upward-facing physical surface at its surveyed height.
+const RAISED_APPROACH := {
+	"cloud": ["16", 2.38, -.048],
+	"dongcha": ["11285", 2.60, .12],
+}
+
+func raised_spawn() -> bool:
+	var places = world.get_node_or_null("places")
+	if not places:return false
+	for slug in RAISED_APPROACH:
+		if not places.stoops.active.has(slug):continue
+		var spec = RAISED_APPROACH[slug]
+		for row in places.stoops.by_place[slug]:
+			if row[0] != spec[0]:continue
+			var d := Vector2(foot.x-row[1],foot.z-row[2]).rotated(-float(row[3]))
+			if absf(d.x)>.42 or d.y < .18 or d.y>spec[1]:continue
+			var expected := float(row[8])+float(spec[2])
+			if expected-foot.y<.17:continue
+			cast.from = Vector3(foot.x,expected+.14,foot.z)
+			cast.to = cast.from-Vector3.UP*.26
+			var h = world.get_world_3d().direct_space_state.intersect_ray(cast)
+			if h.is_empty() or h.normal.y<.8:continue
+			if not places.is_ancestor_of(h.collider) or barrier(h.position):continue
+			foot=h.position
+			world.cam.position=foot+EYE*Vector3.UP
+			spawn_retry=0.
+			return true
+	return false
+
+# Entering from the map starts on the DEM before porches are streamed.
+# Recover only a trapped spawn, never climb through a door during movement.
+func settle_spawn(dt: float):
+	if spawn_retry <= 0.:return
+	spawn_retry -= dt
+	if foot.distance_squared_to(spawn_origin) > .04:
+		spawn_retry = 0.
+		return
+	if motion.length_squared()<.000001 and raised_spawn():return
+	if not barrier(foot):return
+	# Look for the first load-bearing top above the obstructed ground.
+	# Exclude furniture, roofs and wall faces. Require full head clearance.
+	for k in range(1,9):
+		cast.from = foot + Vector3.UP*(.23*k)
+		cast.to = foot + Vector3.UP*(.23*k-.24)
+		var hit = world.get_world_3d().direct_space_state.intersect_ray(cast)
+		if hit.is_empty() or hit.normal.y < .74:continue
+		var candidate:Vector3 = hit.position
+		if candidate.y <= foot.y or barrier(candidate):continue
+		foot = candidate
+		world.cam.position = foot + EYE*Vector3.UP
+		spawn_retry = 0.
+		return
+
 func move(delta:float, input:Vector3):
 	check_time -= delta
 	if check_time<=0.:
 		check_time = .3
 		refresh()
 	var dt := minf(delta,.08)
+	settle_spawn(dt)
 	motion = motion.move_toward(input,dt*6.3)
+	for cab in world.get_tree().get_nodes_in_group("station_cars"):
+		if cab.ride(self,dt):
+			motion=Vector3.ZERO
+			world.cam.position=foot+Vector3.UP*EYE
+			world.update_lod()
+			return
 	var stride := motion*dt
 	var parts := maxi(1,ceili(stride.length()/.053))
 	stride /= float(parts)

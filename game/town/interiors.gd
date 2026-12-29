@@ -27,6 +27,12 @@ func setup(scene: Node3D, region: String):
 	bank = FileAccess.open("res://town/interior_data/"+district+".bin",FileAccess.READ)
 	index = JSON.parse_string(bank.get_buffer(bank.get_32()).get_string_from_utf8())
 	offset = bank.get_position()
+	preload("res://terrain/places/lookout.gd").cabin(region,index)
+	if region in ["crane","sheaves"]:
+		var levels:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://terrain/places/shelter_grade.json"))["levels"][region]
+		for plan in index:
+			if levels.has(plan[0]):
+				plan[2]=levels[plan[0]]
 	var box := BoxMesh.new()
 	box.size = Vector3.ONE
 	var post := CylinderMesh.new()
@@ -76,16 +82,31 @@ func _wedge() -> ArrayMesh:
 var stair_bank: FileAccess
 var stair_index: Dictionary
 var stair_offset: int
+var entry_bank: FileAccess
+var entry_index: Dictionary
+var entry_offset: int
 
 # Only corrected buildings need a second compressed payload. The original
 # plan remains the authoritative anchor and index for room streaming.
 func _payload(plan: Array) -> PackedByteArray:
+	if district=="star" and plan[0] in ["13307","1330702"]:
+		return preload("res://terrain/places/star_lift.gd").patch(plan[0])
 	if stair_bank == null:
 		stair_bank = FileAccess.open("res://town/stair_fixes.bin",FileAccess.READ)
 		if stair_bank:
 			stair_index = JSON.parse_string(stair_bank.get_buffer(stair_bank.get_32()).get_string_from_utf8())
 			stair_offset = stair_bank.get_position()
-	var patch = stair_index.get(district + "/" + str(plan[0]))
+	var address := district + "/" + str(plan[0])
+	if district == "star" or district == "snow" or district == "oasis":
+		if entry_bank == null:
+			entry_bank = FileAccess.open("res://town/entry_rooms.bin",FileAccess.READ)
+			entry_index = JSON.parse_string(entry_bank.get_buffer(entry_bank.get_32()).get_string_from_utf8())
+			entry_offset = entry_bank.get_position()
+		var entry = entry_index.get(address)
+		if entry != null and int(entry[3]) == int(plan[10]) and int(entry[4]) == int(plan[9]):
+			entry_bank.seek(entry_offset + int(entry[0]))
+			return entry_bank.get_buffer(int(entry[1])).decompress(int(entry[2]),FileAccess.COMPRESSION_DEFLATE)
+	var patch = stair_index.get(address)
 	if patch != null and int(patch[3]) == int(plan[10]) and int(patch[4]) == int(plan[9]):
 		stair_bank.seek(stair_offset + int(patch[0]))
 		return stair_bank.get_buffer(int(patch[1])).decompress(int(patch[2]),FileAccess.COMPRESSION_DEFLATE)
@@ -162,6 +183,8 @@ func _bind(plan: Array, parent: Node3D):
 	layers[id] = []
 	for p in config[2]:
 		layers[id].append(Vector3(p[0],p[1],p[2]))
+	if district=="resin" and id=="2121":
+		layers[id]=preload("res://terrain/places/lookout.gd").lamps(house)
 	hinges[id] = []
 	for q in config[3]:
 		var pivot := Node3D.new()
@@ -194,7 +217,15 @@ func _bind(plan: Array, parent: Node3D):
 			leaf.set_meta("reverse",true)
 		hinges[id].append(leaf)
 	furniture.fit_hinges(hinges[id],district,id)
+	furniture.traces.on_leaves(hinges[id],district,id)
 	furniture.place(house,district,id)
+	if district=="star" and id=="1330702":
+		preload("res://terrain/places/star_lift.gd").stations(house)
+	if district=="star" and id=="13307":
+		for piece in house.get_children():
+			if not piece is MeshInstance3D:continue
+			if piece.position.distance_to(Vector3(27.2,5.,-15.1))<.01:piece.position.x=25.68
+			if piece.position.distance_to(Vector3(31.6,5.,-15.1))<.01:piece.position.x=29.99
 
 func _panel(parent: Node3D, p: Vector3, size: Vector3, finish: Material = null):
 	var part := MeshInstance3D.new()
@@ -292,7 +323,9 @@ func _stream(eye:Vector3):
 		var u := x*a+z*b
 		var v := x*b-z*a
 		u -= clampf(u,plan[15],plan[17])
-		v -= clampf(v,plan[16],plan[18])
+		# The through-lifts project 5 m in front of the upper lobby.
+		var low_v = 12.7 if district=="star" and plan[0]=="1330702" else plan[16]
+		v -= clampf(v,low_v,plan[18])
 		var distance := u*u+v*v
 		if distance < (81. if occupants.has(plan[0]) else 49.):
 			nearby.append([distance,plan])

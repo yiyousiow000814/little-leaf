@@ -37,7 +37,7 @@ def flag(h,s,state):
             return NO_RUG
         if has('浴室门口') and not any(r.get('类')=='bath' or any(t in r.get('名','') for t in ('洗澡','浴室')) for r in rooms):
             return NO_ROOM
-        if has('卡着一只','第一只飞丢'):
+        if has('卡着一只','第一只飞丢') and '糊风筝的人' not in str(h.get('住的人')):
             return UNCLEAR
         return WAIT
     if has('藏在','看不见','口袋','抽屉里','枕头里','冰箱里','后面藏','下面埋','塞进','腹里面'):
@@ -59,6 +59,8 @@ def report(root,full):
     with full.open(encoding='utf-8-sig',newline='') as f:
         for area,uid,note,state in list(csv.reader(f))[1:]:
             details[area,uid].append((note,state))
+    from trace_still import RULES as stills
+    static=[]
     cases=[]
     count=Counter()
     seen=set()
@@ -74,7 +76,30 @@ def report(root,full):
             applied=sum(state=='已放置局部细节' for _,state in notes)
             assert applied<=len(plans.get(uid,[])),(area,uid)
             for s,state in notes:
-                if state=='已放置局部细节':continue
+                if state=='已放置局部细节':
+                    for token,_,model,prop in stills:
+                        if token not in s:continue
+                        if not any(item[0]==model for item in plans.get(uid,[])):continue
+                        excluded={
+                            'J/mannequin':'旧衣口袋内容和人物动作',
+                            'J/album':'收相册的动作和对话',
+                            'J/radio':'电台声音和调台逻辑',
+                            'J/schedule':'时刻数据和列车震动逻辑',
+                            'J/socks':'拖动椅子的声音',
+                            'J/azure':'室内拍照和人物行为',
+                            'J/sunday':'周日换装逻辑',
+                            'J/kettle':'烧水声与对话','J/phone':'铃声和夜间接听',
+                            'J/smallhammer':'夜间反应和声音','J/chime':'声音和天气联动',
+                            'J/bell':'雪压触发与声音','J/coffee':'倒掉与喝下的动作',
+                            'J/serve':'送菜人物和专属座位逻辑','J/paws':'猫的动作',
+                            'J/feather':'衣物翻洗与人物动作','J/chalk':'洗衣动作和粉笔变化',
+                            'J/basket':'蒸笼开合与门窗响应','J/crisp':'口感和给熟客的动作',
+                            'J/envelope':'送信人的剧情','J/tilted':'卖出事件',
+                            'J/slice':'吃糕动作与人物变化','J/twist':'留给家人的动作'
+                        }.get(model,'人物行为和时间变化')
+                        static.append((area,uid,s,model,prop,excluded))
+                        break
+                    continue
                 reason=flag(h,s,state)
                 cases.append((area,uid,s,state,reason))
                 count[reason,state]+=1
@@ -83,6 +108,11 @@ def report(root,full):
         out=csv.writer(f,lineterminator='\n')
         out.writerow(['地区','房号','设计说明','状态','复核方向（建议）'])
         out.writerows(cases)
+    with (DOC/'static.csv').open('w',encoding='utf-8-sig',newline='') as f:
+        out=csv.writer(f,lineterminator='\n')
+        out.writerow(['地区','房号','设计说明','模型','本轮静态部分','未实现的行为或效果'])
+        out.writerows(static)
+    print('Static only:',len(static))
     print(len(cases),count)
 
 

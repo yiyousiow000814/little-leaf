@@ -1,6 +1,6 @@
 """Reapply the retained, physically tested approach profiles after a stair bake.
 
-python tools/country/stoops_bedding.py BASE_STOOPS_JSON OUTPUT_STOOPS_JSON
+python tools/country/stoops_bedding.py BASE_STOOPS_JSON OUTPUT_STOOPS_JSON [PROFILES_CSV]
 """
 import csv
 import json
@@ -10,9 +10,9 @@ from pathlib import Path
 SOURCE = Path(__file__).resolve().parents[2] / 'docs/design/godot3d/homes/doorway/bedding.csv'
 
 
-def rebuild(source, target):
+def rebuild(source, target, profiles=SOURCE):
     stairs = json.loads(source.read_bytes())
-    with SOURCE.open(encoding='utf-8-sig', newline='') as f:
+    with profiles.open(encoding='utf-8-sig', newline='') as f:
         rows = csv.reader(f)
         next(rows)
         for slug, key, *raw in rows:
@@ -20,7 +20,9 @@ def rebuild(source, target):
             p = [key, float(x), float(z), float(a), float(face), int(side),
                  float(width), float(low), float(high), int(count), float(run),
                  sill == 'True', float(lip), float(heel), float(bed)]
-            assert 0 < (p[8]-p[7])/(p[9]+1) < .2265 and p[13] > p[12]
+            assert p[13] > p[12] and p[8] > p[7]
+            # A sill without a flight can be bedded deeper than one riser.
+            assert (p[9]==0 and p[11]) or (p[9]>0 and (p[8]-p[7])/(p[9]+1)<.2265)
             district = stairs.setdefault(slug, [])
             if p in district:
                 continue

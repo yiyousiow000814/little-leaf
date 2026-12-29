@@ -1,10 +1,19 @@
 extends RefCounted
 ## Sparse changes to the *shared* visual + physics mesh. Points are in world
-## coordinates and the full vertex order and paint are retained.
+## coordinates. Grade-only changes keep vertex order. Cut-back landings
+## keep the old runs and append replacement positions, normals and paint.
 var _index: Dictionary
 var _data: PackedByteArray
 
+var _landings := {}
+var _bank: PackedByteArray
+
 func _init(tactile_only := false):
+	if not tactile_only and FileAccess.file_exists("res://terrain/places/reveals.bin"):
+		var fp := FileAccess.open("res://terrain/places/reveals.bin", FileAccess.READ)
+		_landings = JSON.parse_string(fp.get_buffer(fp.get_32()).get_string_from_utf8())
+		_bank = fp.get_buffer(fp.get_length() - fp.get_position())
+
 	for filename in (["tactile_fix", "crane_fix"] if tactile_only else ["street_fix", "tactile_fix", "crane_fix"]):
 		var blob := FileAccess.get_file_as_bytes("res://terrain/places/" + filename + ".bin")
 		if blob.size() < 4:
@@ -29,6 +38,26 @@ func mark(path: String, offset: int, v: PackedVector3Array, n: PackedVector3Arra
 	return [geo[0].to_vector3_array(), geo[1].to_vector3_array()]
 
 func patch(path: String, offset: int, geometry: Array) -> Array:
+	geometry = base_patch(path, offset, geometry)
+	var slot = _landings.get(path, {}).get(str(offset))
+	if not slot:
+		return geometry
+	if int(slot[0]) * 36 != geometry[0].size():
+		push_error("Rebuild street_reveals.py for " + path)
+		return geometry
+	var cursor := int(slot[1])
+	for channel in 3:
+		var width := 48 if channel == 2 else 36
+		var block := PackedByteArray()
+		for run in slot[3]:
+			block.append_array(geometry[channel].slice(int(run[0])*width, int(run[1])*width))
+		var tail := cursor + int(slot[2]) * width
+		block.append_array(_bank.slice(cursor, tail))
+		cursor = tail
+		geometry[channel] = block
+	return geometry
+
+func base_patch(path: String, offset: int, geometry: Array) -> Array:
 	if not _index.has(path):
 		return geometry
 	var record = _index[path].get(str(offset))

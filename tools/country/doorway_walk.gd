@@ -40,7 +40,9 @@ var passed := 0
 var examined := 0
 var target: String
 var retry := false
+var only := false
 var trace_items := false
+var trace_routes := false
 
 func _initialize():
 	call_deferred("run")
@@ -55,9 +57,20 @@ func run():
 	if districts.has("--trace-furniture"):
 		trace_items=true
 		districts.remove_at(districts.find("--trace-furniture"))
+	if districts.has("--trace-routes"):
+		trace_routes=true
+		districts.remove_at(districts.find("--trace-routes"))
 	if districts.has("--failed"):
 		retry=true
 		districts.remove_at(districts.find("--failed"))
+	if districts.has("--only"):
+		retry=true
+		only=true
+		districts.remove_at(districts.find("--only"))
+		if not FileAccess.file_exists(target.path_join("recheck.json")):
+			push_error("--only requires recheck.json")
+			quit(1)
+			return
 	if not districts:
 		for name in DirAccess.get_files_at(target):
 			if name.ends_with(".geo"):
@@ -106,7 +119,8 @@ func region(slug):
 	var prior=[]
 	var failed={}
 	if retry:
-		for corrections in ["res://terrain/places/stoops.json",target.path_join("recheck.json")]:
+		for corrections in ["res://terrain/places/stoops.json","res://terrain/places/stoops2.json",target.path_join("recheck.json")]:
+			if only and corrections.begins_with("res://"):continue
 			if FileAccess.file_exists(corrections):
 				var changes=JSON.parse_string(FileAccess.get_file_as_string(corrections))
 				for row in changes.get(slug,[]):
@@ -115,7 +129,7 @@ func region(slug):
 		while prev.get_position()<prev.get_length():
 			var line=prev.get_line()
 			var r=JSON.parse_string(line)
-			if r[2]!="pass":
+			if not only and r[2]!="pass":
 				failed[r[1]]=true
 			prior.append([r[1],line])
 		prev.close()
@@ -181,8 +195,9 @@ func obstruction(at):
 		if not names.has(source):names.append(source)
 	return "+".join(names)
 
-func path(door,right,forward,route):
+func path(door,right,forward,route,base_y=null):
 	var start=door+right*route[0].x+forward*route[0].y
+	if base_y!=null:start.y=base_y
 	walk.foot=start
 	walk.foot.y=walk.ground(start)
 	var initial=walk.foot.y
@@ -230,6 +245,9 @@ func measure(out,slug,gate):
 			if gate[6]>1.6:
 				var u=dx*minf(1.4,gate[6]*.5-.25)
 				routes.append(["wide",u,[Vector2(u,-1.1),Vector2(u,.8)]])
+			if gate[6]>2.55:
+				for lane in [.62,.98]:
+					routes.append(["wide",dx*lane,[Vector2(dx*lane,-1.1),Vector2(dx*lane,.8)]])
 	# Try from the bottom of an exterior flight if a short approach
 	# starts under its top landing rather than on a walkable tread.
 	if role!="porch":
@@ -238,7 +256,9 @@ func measure(out,slug,gate):
 		# fence across it obstructs the perpendicular line. Walk around
 		# the gatepost, and turn inside without cutting the door frame.
 		for sign_x in [-1., 1.]:
-			for dx in [0., side * sign_x, -side * sign_x]:
+			var lanes=[0., side * sign_x, -side * sign_x]
+			if gate[6]>2.55:lanes.append_array([.98,-.98])
+			for dx in lanes:
 				var at: float = dx
 				var start := Vector2(1.34 * sign_x, -.64)
 				routes.append(["alley",at,[start,Vector2(at + .32 * sign_x,-.61),Vector2(at,-.35),Vector2(at,.8)]])
@@ -250,9 +270,61 @@ func measure(out,slug,gate):
 			if side > .12:
 				var at: float = sign_x * side * .52
 				routes.append(["offset",at,[Vector2(at,-1.1),Vector2(at,.8)]])
+		# In narrow passages the opposite facade may be less than one
+		# metre away. Start beyond the jamb, then turn into the entrance.
+		var reach := maxf(1.34,gate[6]*.5+.35)
+		if reach<=2.65:
+			for gap in [.38,.46,.54,.30,.76,.92,.21,.225,.24,.26,.34]:
+				for sx in [-1.,1.]:
+					for dx in [0.,side*sx,-side*sx]:
+						routes.append(["narrow",dx,[Vector2(reach*sx,-gap),Vector2(dx,-gap),Vector2(dx,.8)]])
+			# Come from the far side of a gatepost and turn onto the
+			# centreline in front of a recessed porch.
+			for gap in [1.42,1.88,2.32]:
+				for sx in [-1.,1.]:
+					routes.append(["court",0.,[Vector2(reach*sx,-gap),Vector2(0,-gap),Vector2(0,.8)]])
+	if slug=="dukou" and gate[0]=="11235":
+		routes=[["side_flight",0.,[Vector2(-2.17,-.55),Vector2(0,-.55),Vector2(0,.8)]]]
+	# Side flights at the back gates, starting below the first tread.
+	if slug=="oldcity" and gate[0]=="5748" and abs(door.x-9788.228)<.01:
+		routes=[["side_flight",0.,[Vector2(1.432,-.47),Vector2(0,-.47),Vector2(0,.8)]]]
+	if slug=="oldcity" and gate[0]=="3312" and abs(door.x-9912.104)<.01:
+		routes=[["side_flight",0.,[Vector2(-1.432,-.395),Vector2(0,-.395),Vector2(0,.8)]]]
+	if slug=="star" and gate[0]=="18094" and abs(door.z-10402.72)<.01:
+		routes=[["side_landing",0.,[Vector2(-1.92,-.395),Vector2(0,-.395),Vector2(0,.8)]]]
+	if slug=="onsen" and gate[0] in ["13746","2381"]:
+		routes=[["hill_deck",0.,preload("res://terrain/places/hill_decks.gd").route(gate[0])]]
+	if slug=="onsen" and gate[0]=="16958":
+		# Include the full uphill approach, both bends and the door.
+		routes=[["gallery",0.,[Vector2(-3.1,2.29),Vector2(-2.,2.29),Vector2(-2.,-.59),Vector2(0,-.59),Vector2(0,.8)]]]
+	# Actual foot of the flight, each landing and the elevated cabin.
+	var base_y=null
+	if slug=="leaf" and gate[0]=="1590":
+		# Sample the high street landing, not the ground under the platform.
+		base_y=door.y+1.39
+		routes=[["side_flight",0.,[Vector2(3.45,-1.10),Vector2(0,-1.10),Vector2(0,.8)]]]
+	if slug=="fishnet" and gate[0]=="2119":
+		base_y=1.6
+		routes=[["lookout",0.,[Vector2(3.145,8.),Vector2(3.145,1.32),Vector2(4.205,1.32),Vector2(4.205,5.86),Vector2(3.145,5.86),Vector2(3.145,-1.10),Vector2(0,-1.10),Vector2(0,.85)]]]
+	if slug=="resin" and gate[0]=="2121":
+		base_y=7.17
+		routes=[["lookout",0.,[Vector2(1.75,-2.42),Vector2(-5.68,-2.42),Vector2(-5.68,-1.20),Vector2(0,-1.20),Vector2(0,-2.42),Vector2(-5.68,-2.42),Vector2(-5.68,-1.20),Vector2(0,-1.20),Vector2(0,.85)]]]
+	if slug=="wheat" and gate[4]<0:
+		if gate[0]=="11051":
+			routes=[["terrace",0.,[Vector2(2.81,-.52),Vector2(0,-.52),Vector2(0,.8)]]]
+		if gate[0]=="11065":
+			routes=[["garden_steps",0.,[Vector2(0,-2.95),Vector2(0,.8)]]]
+		if gate[0]=="11082":
+			routes=[["service_steps",0.,[Vector2(-2.63,-1.86),Vector2(-2.63,-.74),Vector2(0,-.74),Vector2(0,.8)]]]
+	if slug=="crane" and gate[0]=="217" and gate[4]==0. and gate[5]<0.:
+		# Walk from the open city lane over the western shelf, turn to
+		# face the store, clear the door and return to the same lane.
+		routes=[["moat",0.,[Vector2(-7.5,-2.),Vector2(-4.,-2.),Vector2(-2.,-1.1),Vector2(0,-1.1),Vector2(0,.85)]]]
 	var picked=""
 	for option in routes:
-		var result=path(door,right,forward,option[2])
+		var result=path(door,right,forward,option[2],base_y)
+		if trace_routes:
+			print("route ",JSON.stringify([slug,gate[0],option[0],option[1],result]))
 		var rank=10. if result[0]=="pass" else 5. if result[0].begins_with("out_") else result[1]
 		if rank>score:
 			best=result

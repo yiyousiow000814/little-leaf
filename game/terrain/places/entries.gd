@@ -5,6 +5,7 @@ extends RefCounted
 const DIR = "res://terrain/places/entries/"
 var banks := {}
 var ignore := {}
+var shelters: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://terrain/places/shelter_grade.json"))["offsets"]
 var leaves := {}
 
 func load_bank(filename: String):
@@ -18,6 +19,14 @@ func load_bank(filename: String):
 		banks[filename_key] = [fp,fp.get_position(),meta[0],lookup]
 
 func patch(path: String, offset: int, raw: Array, moving: Dictionary, mat: int):
+	if shelters.has(path):
+		var level = shelters[path].get(str(offset))
+		if level:
+			# A complete surveyed roof/post stream, not a door leaf.
+			var xyz:PackedVector3Array = raw[0].to_vector3_array()
+			for i in xyz.size():
+				xyz[i].y+=level[1]
+			raw[0]=xyz.to_byte_array()
 	if ignore.has(path):
 		return raw
 	if not banks.has(path):

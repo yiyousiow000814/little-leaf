@@ -554,6 +554,154 @@ def overwater(site):
     site.stats["wood"] += 1
 
 
+def granary(site):
+    """Return stair between the upper threshing yard and lower brick footpath."""
+    f = site.f
+    # A red-brick spur runs beneath both foundations on the old 6 m DEM.
+    # Keep the lower through path, all carriageways and rail formation fixed.
+    site.exclusion = sh.union_all(
+        [
+            site.lanes.buffer(0.20),
+            site.rail,
+            site.road.intersection(sh.box(-30, -30, 30, -6.3)),
+        ]
+    )
+    site.grade(sh.box(-13, -1.6, 10, 4.5), -0.21, 10.5, 0.12, level=4)
+    site.grade(
+        sh.box(10, -4.1, 19, 2.05),
+        lambda u, v: np.clip(v * 1.12 - 3.18, -7.7, -0.23),
+        5.6,
+        0.15,
+        level=5,
+    )
+    site.grade(sh.box(-10, 0, -6, 3.5), 0.35, 2.9, 0.1, level=5)
+    site.grade(sh.box(-1.5, -6.1, 11, -1.96), -8.63, 2.12, 0.35, cut=True, level=9)
+    # The DEM lies below the brick skin. Bring the invisible subgrade under
+    # the last tread up to the measured crossfall while leaving the paving alone.
+    site.exclusion = sh.union_all([site.lanes.buffer(0.2), site.rail])
+    site.grade(
+        sh.box(-1.3, -7.9, 1.3, -6.9),
+        lambda u, v: -8.34 + 0.072 * u,
+        1.74,
+        0.34,
+        level=12,
+    )
+    z = -0.011
+
+    # Abutment buried into the bank with dressed corners and a projecting coping.
+    def masonry(u, v, w, d, h):
+        block(f, u, v, w - 0.10, d - 0.10, h - 0.14, h + 10.5, "907c67")
+        block(f, u, v, w, d, h, 0.145, "c4ad88")
+        for i in range(math.ceil(w / 2.5) + 1):
+            x = u + (w - 0.31) * (i / math.ceil(w / 2.5) - 0.5)
+            block(f, x, v - d / 2, 0.24, 0.17, h - 0.12, h + 10.1, "a18a72")
+        for i in range(1, 5):
+            block(f, u, v - d / 2, w - 0.06, 0.095, h - i * 1.86, 0.095, "b7a086")
+
+    masonry(4.67, -1.09, 11.84, 2.22, z)
+    masonry(-0.10, -3.10, 2.2, 1.8, z)
+    masonry(9.63, -4.01, 1.92, 3.70, z - 4.08)
+    masonry(-0.10, -4.96, 2.2, 1.92, z - 8.16)
+    block(f, -0.1, -6.48, 2.2, 1.14, z - 8.16, 1.3, SLAB)
+    # Return the retaining wall along the bank and guard the exposed edge.
+    for i in range(3):
+        v = -3.07 - i * 1.67
+        block(f, -1.29, v, 0.26, 1.67, z - 2.48 * i, 10.3 - 2.48 * i, "9b836e")
+        block(f, -1.29, v, 0.31, 1.67, z + 0.072 - 2.48 * i, 0.12, "cebc9a")
+    for i in range(4):
+        block(f, -1.29, -3.84, 0.30, 0.42, z - 0.1 - 2.02 * i, 1.98, "87715d")
+    rail(f, -1.13, -3.92, -2.1, z, z)
+    rail(f, 10.52, -5.79, -2.14, z - 4.08, z - 4.08)
+    for x, y, sign, h in [(1.0, -3.1, 1, z), (8.67, -4.96, -1, z - 4.08)]:
+        run = f.sub(x, y, h, -sign * math.pi / 2)
+        flight(run, 7.67, 1.80, -4.08, 24, 0.95)
+        for i in range(24):
+            v = (i + 0.5) * 0.28 + (0.95 if i >= 12 else 0)
+            high = -0.17 * (i + 1) - 0.28
+            block(run, 0, v, 1.69, 0.28, high, h + high + 10.5, "947e69")
+        block(run, 0, 3.835, 1.69, 0.95, -2.24, h + 8.25, "927962")
+    for x, y, X, h in [
+        (-1.13, -3.93, 0.94, z),
+        (8.74, -5.79, 10.52, z - 4.08),
+        (8.74, -2.27, 10.52, z - 4.08),
+        (1.06, -2.13, 10.52, z),
+    ]:
+        rail(f.sub(x, y, 0, -math.pi / 2), 0, 0, X - x, h, h)
+    # Recessed bedding, alternating headers and rough split faces. Railing
+    # and foundation remain straight; stone relief never overhangs the run.
+    rng = np.random.default_rng(13868)
+
+    def facing(frame, length, top, bottom):
+        j = 0
+        while top > bottom:
+            dz = min(rng.uniform(0.19, 0.35), top - bottom)
+            x = 0
+            while x < length - 0.01:
+                width = rng.uniform(0.42, 0.83)
+                if j % 2 and x == 0:
+                    width *= 0.53
+                if x + width > length - 0.18:
+                    width = length - x
+                tone = str(
+                    rng.choice(["ab967b", "ae987e", "b2a18a", "bba38a", "a89580"])
+                )
+                frame.b(
+                    x + width / 2,
+                    -0.022,
+                    top - dz / 2,
+                    width - 0.009,
+                    rng.uniform(0.063, 0.081),
+                    dz - 0.012,
+                    tone,
+                )
+                x += width
+            j += 1
+            top -= dz
+
+    facing(f.sub(-1.14, -3.95), 2.06, -0.17, -8.4)
+    facing(f.sub(-1.15, -2.15, 0, -math.pi / 2), 1.79, -0.17, -8.4)
+    facing(f.sub(1.04, -2.15), 9.46, -0.17, -4.15)
+    facing(f.sub(8.73, -5.81), 1.75, -4.26, -8.6)
+    # Courses on the inner spine follow the upper stair's soffit.
+    block(f, 4.855, -3.93, 7.66, 0.09, -4.42, 4.15, "776b5b")
+    for j in range(25):
+        depth = 0.165 * j
+        left = 1.06 + max(0.0, (depth - 0.48) / 0.17) * 0.28
+        if depth > 2.52:
+            left += 0.95
+        if left < 8.53:
+            facing(f.sub(left, -3.984), 8.65 - left, -0.50 - depth, -0.66 - depth)
+    facing(f.sub(1.06, -3.984), 7.57, -4.631, -8.39)
+    for i in range(24):
+        u = 8.67 - (i + 0.5) * 0.28 - (0.95 if i >= 12 else 0)
+        high = -4.09 - (i + 1) * 0.17
+        facing(f.sub(u - 0.135, -5.805), 0.27, high - 0.49, -8.5)
+    # Small cliff plants grow from projecting stone shelves, away from feet.
+    for x, y, h in [
+        (-1.31, -4.66, -2.43),
+        (-1.32, -6.16, -4.91),
+        (9.67, -5.87, -5.97),
+        (9.32, -5.87, -5.97),
+    ]:
+        block(f, x, y, 0.35, 0.26, h, 0.14, "968165")
+        for _ in range(9):
+            a = rng.uniform(-0.125, 0.125)
+            b = rng.uniform(-0.09, 0.08)
+            r = rng.uniform(0.14, 0.33)
+            root = (x + a, y + b, h - 0.01)
+            tip = (x + a * 2, y + b - 0.09, h + r)
+            leaf = (x + a * 1.7, y + b - 0.04, h + 0.65 * r)
+            for direction in (-1, 1):
+                colour = str(rng.choice(["9cbd5f", "658451", "799948", "abcd64"]))
+                edge = (leaf[0] + 0.045 * direction, leaf[1] - 0.025, leaf[2] - 0.024)
+                f.q(root, edge, tip, leaf, colour)
+            if r > 0.29:
+                f.rod(tip, (tip[0], tip[1], tip[2] + 0.065), 0.027, "efd18d", n=6)
+
+    site.stats["steps"] += 48
+    site.stats["paving"] += 1
+
+
 def house(site, front, rear):
     f = site.f
     h = site.house
@@ -571,7 +719,11 @@ def house(site, front, rear):
         site.grade(sh.box(1.74, -3.65, 3.6, -2.01), -0.91)
         return "壳中已有五级木阶"
     if not floor.is_empty:
-        site.grade(floor, -0.101, 3.35, 0.65)
+        blend = 10.5 if k in (13167, 16689, 16574, 13114, 13866, 13867, 13868) else 3.35
+        site.grade(floor, -0.101, blend, 0.65)
+    if k == 13868:
+        granary(site)
+        return "高差8.16米，改为四跑折返石阶，保留底部通行步道"
     if k in front:
         site.grade(sh.box(-2.8, -0.15, 2.8, 2.6), -0.107, 1.9, 0.46, level=3)
         approach(site, front[k])
@@ -688,7 +840,13 @@ def house(site, front, rear):
                 site.stats["steps"] += n
                 site.stats["overpath"] += 1
                 if not g.is_empty:
-                    site.grade(g, -0.099, 2.6, 0.72, level=2)
+                    site.grade(
+                        g,
+                        -0.099,
+                        11.5 if k in (16689, 13167, 16574) else 2.6,
+                        0.72,
+                        level=2,
+                    )
                 site.stats["paving"] += 1
                 continue
         paved(f, g, -0.011, mat, spacing=0.93 if g.area < 160 else 1.47)
@@ -696,7 +854,9 @@ def house(site, front, rear):
         if g.is_empty:
             memo += " 原铺地与道路或建筑重合"
             continue
-        site.grade(g, -0.099, 2.6, 0.72, level=2)
+        site.grade(
+            g, -0.099, 11.5 if k in (16689, 13167, 16574) else 2.6, 0.72, level=2
+        )
         if n and not front_done:
             steps = sh.box(middle - w / 2, b - run, middle + w / 2, b)
             if steps.intersection(site.exclusion).area > 0.02:

@@ -8,6 +8,9 @@ const GRACE := 45.
 const TREES = preload("res://look/grove_town.gd")
 const CROPS = preload("res://wheat/crops.gd")
 var entries = preload("res://terrain/places/entries.gd").new()
+var terrace_fix = preload("res://terrain/terraces/grade.gd").new()
+var corridors = preload("res://terrain/places/entries.gd").new()
+var passages = preload("res://terrain/places/entries.gd").new()
 var cars_fix = preload("res://terrain/places/cars_fix.gd").new()
 var street_fix = preload("res://terrain/places/street_fix.gd").new()
 var pier = preload("res://terrain/places/pier.gd").new()
@@ -56,6 +59,9 @@ func locate_shed():
 func _ready():
 	locate_shed()
 	entries.load_bank("res://terrain/places/yard_fix.bin")
+	entries.load_bank("res://terrain/places/library.bin")
+	passages.load_bank("res://terrain/places/passage.bin")
+	corridors.load_bank("res://terrain/places/corridors.bin")
 	var fp = FileAccess.open("res://terrain/places/index.bin", FileAccess.READ)
 	var index = JSON.parse_string(block(fp).get_string_from_utf8())
 	paths = index[0]
@@ -128,6 +134,10 @@ func focus(eye: Vector3):
 					continue
 				key = ~i
 				score = 18. + distance * .024
+			elif kind == 0 and distance < 14.:
+				# A sealed skyline proxy can fill the screen from inside a home.
+				# Stream the nearby open shell first on a cold district load.
+				score = distance - 86.
 			elif kind == 0 and cell[3] and not active.has(i) and not active.has(~i):
 				# Put the silhouette on screen while the full geometry streams in.
 				targets[~i] = -1. + distance * .005
@@ -274,8 +284,16 @@ func detailed(rows, files):
 			var fp = files[file_id]
 			fp.seek(rows[i+1])
 			var geometry = entries.patch(paths[file_id][0],rows[i+1],[block(fp),block(fp),block(fp)],moving,mat)
+			if source=="town/star/houses01.bin" and rows[i+1] in [8984058,9107279]:
+				geometry=preload("res://terrain/places/star_lift.gd").patch(str(rows[i+1]),true)
 			geometry = street_fix.patch(paths[file_id][0],rows[i+1],geometry)
 			geometry = cars_fix.patch(paths[file_id][0],rows[i+1],geometry)
+			if passages.banks.has(source):
+				geometry = passages.patch(source,rows[i+1],geometry,moving,mat)
+			if corridors.banks.has(source) and corridors.banks[source][3].has(rows[i+1]):
+				geometry = corridors.patch(source,rows[i+1],geometry,moving,mat)
+			geometry = preload("res://terrain/places/lookout.gd").adjust(source,rows[i+1],geometry)
+			geometry = terrace_fix.patch(paths[file_id][0],rows[i+1],geometry)
 			if timber:
 				var tips = on_branches(source,rows[i+1],geometry[0])
 				if not tips.is_empty():
@@ -353,7 +371,12 @@ func grove(parent, groups, distance):
 		for j in data.size():
 			var row = data[j]
 			var basis = Basis(Vector3.UP, row[5]).scaled(Vector3(row[3], row[4], row[3]))
-			forest.set_instance_transform(j, Transform3D(basis, Vector3(row[0], row[1], row[2])))
+			var origin := Vector3(row[0],row[1],row[2])
+			# Sandpost 11349: transplant the one acacia rooted on the new
+			# stair into the sandy garden, retaining its size and orientation.
+			if species == "acacia" and origin.distance_squared_to(Vector3(12338.57,97.249,6783.03)) < .0025:
+				origin = Vector3(12338.16,97.46,6780.39)
+			forest.set_instance_transform(j, Transform3D(basis, origin))
 		var node = MultiMeshInstance3D.new()
 		node.multimesh = forest
 		node.set_meta("kind",kind)

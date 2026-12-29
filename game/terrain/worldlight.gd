@@ -77,7 +77,10 @@ func install(world, places):
 		source.directional_shadow_split_1 = .055
 		source.directional_shadow_split_2 = .167
 		source.directional_shadow_split_3 = .405
-		source.shadow_normal_bias = .66
+		# Hold a consistent depth offset on oblique walls at world coordinates.
+		source.shadow_bias = .16
+		# The compatibility path needs its native normal offset to avoid banding.
+		source.shadow_normal_bias = 2. if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 1.15
 		# PCSS loses contact on displaced terrain at world-map distances.
 		# Keep filtered cascade edges, not the angular penumbra pass.
 		source.light_angular_distance = 0.
