@@ -1,0 +1,44 @@
+diff --git a/game/terrain/places/main.gd b/game/terrain/places/main.gd
+index 12f1148..bff8c7c 100644
+--- a/game/terrain/places/main.gd
++++ b/game/terrain/places/main.gd
+@@ -16,6 +16,7 @@ var cars_fix = preload("res://terrain/places/cars_fix.gd").new()
+ var street_fix = preload("res://terrain/places/street_fix.gd").new()
+ var pier = preload("res://terrain/places/pier.gd").new()
+ var stoops = preload("res://terrain/places/stoops.gd").new()
++var finish = preload("res://look/finish.gd").new()
+ var tree_models = TREES.new()
+ var tree_cache := {}
+ # Worker-owned. Each river canopy belongs to its actual branch, even if
+@@ -96,6 +97,7 @@ func _ready():
+ 	plaster.shader = preload("res://terrain/places/mill.gdshader")
+ 	materials.append(plaster)
+ 	sylvan.reserve(materials)
++	if finish.on:finish.setup(self)
+ 	add_child(crops)
+ 	reader.start(_worker)
+ 
+@@ -312,6 +314,14 @@ func detailed(rows, files):
+ 				if mat==0 and mill_detail.groups.get(rows[i+1]) in ["Walls","Stone","Timber","Roofs"]:
+ 					meshes.append(surface(geometry[0],geometry[1],geometry[2],3))
+ 					continue
++			if OS.has_environment("DBG") and mat==0:finish.who(source,rows[i+1],geometry)
++			if finish.on and mat==0:
++				var made=finish.mesh(source,rows[i+1],geometry)
++				if not made.is_empty():
++					meshes.append_array(made)
++					if not edges.is_empty():
++						v.append_array(edges[0]);n.append_array(edges[1]);c.append_array(edges[2])
++					continue
+ 			if source.begins_with("town/sylvan/"):
+ 				var slot := int(sylvan.index_for(source, rows[i+1]))
+ 				if slot >= 0:
+@@ -456,7 +466,7 @@ func _process(_dt):
+ 				continue
+ 			var node = MeshInstance3D.new()
+ 			var mesh = ArrayMesh.new()
+-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, item[0])
++			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, item[0], [], {}, (Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)|(Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) if item.size()==4 else 0)
+ 			node.mesh = mesh
+ 			if materials[item[1]] == null:
+ 				sylvan.prepare(self)
