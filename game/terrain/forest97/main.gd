@@ -66,38 +66,7 @@ func _exit_tree() -> void:
 # Refit once per model to a unit crown; the survey controls radius and height.
 func _near(kind: String, variant: int) -> ArrayMesh:
 	var original: ArrayMesh = Ancient.new().forest_tree(crops,variant) if kind=="ancient" else grove.model(crops,kind,variant,false)
-	var unit := ArrayMesh.new()
-	var radius := .01
-	var height := .01
-	var surfaces := []
-	for i in original.get_surface_count():
-		var a := original.surface_get_arrays(i)
-		var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-		var corners = a[Mesh.ARRAY_CUSTOM0]
-		for j in points.size():
-			var p := points[j]
-			var half := 0.
-			if corners != null:
-				half = Vector2(corners[4*j],corners[4*j+1]).length()
-			radius = maxf(radius,Vector2(p.x,p.z).length()+half)
-			height = maxf(height,p.y+half)
-		surfaces.append(a)
-	for i in surfaces.size():
-		var a: Array = surfaces[i]
-		var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-		var corners = a[Mesh.ARRAY_CUSTOM0]
-		for j in points.size():
-			var p := points[j]
-			points[j] = Vector3(p.x/radius,p.y/height,p.z/radius)
-			if corners != null:
-				corners[j*4] /= radius
-				corners[j*4+1] /= radius
-		a[Mesh.ARRAY_VERTEX] = points
-		a[Mesh.ARRAY_CUSTOM0] = corners
-		var fmt := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT if corners != null else 0
-		unit.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,[],{},fmt)
-		unit.surface_set_material(i,original.surface_get_material(i))
-	return unit
+	return Grove.fit(original)
 
 
 func _ring_point(i: int, n: int, r: float, h: float, seed: float) -> Vector3:

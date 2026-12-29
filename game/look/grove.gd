@@ -73,7 +73,7 @@ func model(crops, kind: String, variant: int, far: bool) -> ArrayMesh:
 	return dress(super.model(crops,kind,variant,far),boughs,kind,variant,far)
 
 ## Covers the boughs [centre, radius, depth, seed, tier] of one tree with cards.
-static func dress(mesh: ArrayMesh, boughs: Array, kind: String, variant: int, far: bool) -> ArrayMesh:
+static func dress(mesh: ArrayMesh, boughs: Array, kind: String, variant: int, far: bool, local_tones: Array = []) -> ArrayMesh:
 	if boughs.is_empty():
 		return mesh
 	var rng := RandomNumberGenerator.new()
@@ -86,7 +86,8 @@ static func dress(mesh: ArrayMesh, boughs: Array, kind: String, variant: int, fa
 		widest = maxf(widest,b[1])
 		low = minf(low,b[0].y-b[1]*b[2]); high = maxf(high,b[0].y+b[1]*b[2])
 	var st := begin()
-	var tones: Array = TINTS[kind].map(func(t): return Color(t))
+	var palette: Array = local_tones if not local_tones.is_empty() else TINTS[kind]
+	var tones: Array = palette.map(func(t): return Color(t))
 	for b in boughs:
 		if b.size()>5:
 			# Each surveyed river branch retains its own autumn pigment.

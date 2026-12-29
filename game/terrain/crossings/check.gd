@@ -34,7 +34,13 @@ func test():
 		assert(pair[1][0].rotation.z>1.48)
 		await process_frame
 	for k in kit.index.meshes:
-		assert(kit.model(k).get_surface_count()==1)
+		var species: String = k.trim_suffix("_1").trim_suffix("_2")
+		var cards: bool = species in kit.WOODY and species not in ["palm","banana","bamboo_t"]
+		var shape: ArrayMesh = kit.model(k)
+		assert(shape.get_surface_count()==(2 if cards else 1), k)
+		if cards:
+			assert(shape.surface_get_arrays(1)[Mesh.ARRAY_CUSTOM0]!=null,k)
+			assert(shape.surface_get_material(1).shader.resource_path=="res://look/leaf.gdshader",k)
 	kit.focus(Vector3(27430.,39.,13320.))
 	assert(kit.rotors.size()==13)
 	var wheel=kit.rotors.keys().front()

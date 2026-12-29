@@ -29,20 +29,27 @@ func mount(parent: Node3D, slug: String):
 		var run: float = row[10] if row.size()>10 else .364
 		var rise: float = (row[8]-row[7])/(row[9]+1)
 		var sill: bool = row.size() > 11 and bool(row[11])
+		# In a deep reveal the indoor floor begins behind the inner trim.
+		# Set the stone's two edges separately from the flight's outer edge.
+		var lip: float = row[12] if row.size() > 12 else -.088
+		var heel: float = row[13] if row.size() > 13 else .408
+		# Bedding goes below the lowest sampled support. It cannot change
+		# tread heights, and is identical for mesh and collision.
+		var bed: float = row[14] if row.size() > 14 else .089
 		for i in range(-1 if sill else 0, int(row[9])):
 			var height: float = rise*(row[9]-i)
 			var node := MeshInstance3D.new()
 			var mesh := BoxMesh.new()
-			mesh.size = Vector3(row[6],height+.089,run+.09 if i==0 else run)
+			mesh.size = Vector3(row[6],height+bed,run+.09 if i==0 else run)
 			if i == -1:
 				# A dressed stone across the recessed opening, resting on the plinth.
-				mesh.size = Vector3(row[6],rise+.075,.496)
+				mesh.size = Vector3(row[6],rise+.075,heel-lip)
 			node.mesh = mesh
 			node.material_override = stone
 			node.visibility_range_end = 104.
-			node.transform = Transform3D(rot,pivot + rot*Vector3(0,(height-.089)*.5,-row[4]-row[5]*((i+.5)*run-(.044 if i==0 else 0.))))
+			node.transform = Transform3D(rot,pivot + rot*Vector3(0,(height-bed)*.5,-row[4]-row[5]*((i+.5)*run-(.044 if i==0 else 0.))))
 			if i == -1:
-				node.transform = Transform3D(rot, pivot + rot*Vector3(0,row[8]-row[7]-(rise+.075)*.5,-.16))
+				node.transform = Transform3D(rot, pivot + rot*Vector3(0,row[8]-row[7]-(rise+.075)*.5,-(heel+lip)*.5))
 			holder.add_child(node)
 			var body := StaticBody3D.new()
 			body.collision_layer = 8

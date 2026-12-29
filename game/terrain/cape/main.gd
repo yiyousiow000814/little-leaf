@@ -1,6 +1,8 @@
 extends Node3D
 ## Cape buildings, positioned directly in the continuous terrain metre frame.
 const PATH := "res://terrain/cape/"
+var region := "cape"
+var folder := PATH
 const REACH := 475.
 var anchors := {}
 var streams := {}
@@ -14,7 +16,7 @@ var pending := []
 var tasks := {}
 
 func _ready():
-	var data = JSON.parse_string(FileAccess.get_file_as_string(PATH+"index.json"))
+	var data = JSON.parse_string(FileAccess.get_file_as_string(folder+"index.json"))
 	anchors = data.anchors
 	streams = data.streams
 	plans = data.doors
@@ -37,13 +39,12 @@ func _ready():
 		materials.append(mat)
 	if ResourceLoader.exists(PATH+"rooms.gd"):
 		rooms = load(PATH+"rooms.gd").new()
+		rooms.region = region
 		add_child(rooms)
 	set_process(false)
 
 func focus(eye: Vector3):
 	doors.focus(eye)
-	if rooms:
-		rooms.focus(eye)
 	wanted.clear()
 	pending.clear()
 	for key in streams:
@@ -53,6 +54,8 @@ func focus(eye: Vector3):
 			wanted[key] = d
 			if not active.has(key) and not tasks.has(key):
 				pending.append(key)
+	if rooms:
+		rooms.focus(eye)
 	for key in active.keys():
 		if not wanted.has(key):
 			doors.detach(key)
@@ -68,8 +71,8 @@ static func block(fp):
 	assert(raw.size() == size)
 	return raw
 
-static func decode(row, entrances, result):
-	var fp := FileAccess.open(PATH+"shells.bin",FileAccess.READ)
+static func decode(row, entrances, result, directory=PATH):
+	var fp := FileAccess.open(directory+"shells.bin",FileAccess.READ)
 	fp.seek(int(row[0]))
 	result.append(read_mesh(fp,row[1]))
 	for entrance in entrances:
@@ -102,7 +105,7 @@ func make_mesh(surfaces):
 
 func install(key, models):
 	var node = make_mesh(models[0])
-	node.name = "Cape_" + key
+	node.name = region.capitalize()+"_" + key
 	var parts := []
 	for i in range(1,models.size()):
 		var leaves := []
@@ -127,7 +130,7 @@ func _process(_delta):
 	while tasks.size() < 5 and not pending.is_empty():
 		var key = pending.pop_back()
 		var result = []
-		var id = WorkerThreadPool.add_task(decode.bind(streams[key],plans[key],result))
+		var id = WorkerThreadPool.add_task(decode.bind(streams[key],plans[key],result,folder))
 		tasks[key] = [id,result]
 	if tasks.is_empty():
 		set_process(false)

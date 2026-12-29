@@ -1,12 +1,24 @@
 # Little Leaf · 屋内与城外
 
+[城外六段步行实录与截图](outland/README.md) · [全图昼夜](worldlight/README.md) · [树冠](grove/README.md) · [雪线](snowline/README.md) · [星川屏幕](starscreen/README.md) · [千层湾平交道](crossing56/README.md)
+
+[白鹤城两条路与水门的冲突](crane373/README.md) · [14 处屋后落差](terraces/README.md) · [需设计定位的室内细节](wheat/README.md)
+
+## 本轮对照
+
+读至 [#740 的 47e367ad](https://github.com/yiyousiow000814/little-leaf/commit/47e367ad97e66cbc793d7cb38b920e47c4d664c0)，树上 176 间按最新说明暂停。城外房屋数据取自 995fb006。两版之间雾泉乡 36 个变动的底图格点已与现有世界基础高度相符，未重复抬降。全图仍使用下列基础版及分区修整层，未整体换底图。
+
+56 区和南角共有 16,894 份室内记录。16,562 户至少一个登记门往返通过，另有 27 处敞面通过，305 户待核。101 处家具净距问题已处理。新散屋批次单独统计，546 个编号扣除四个既有编号后，新增 542 个，合计 17,436 份可调度记录。含站厅和敞棚等，不能作为可进入住宅的总数。
+
+## 早期数据与制作记录
+
 [逐户通行](doorway/README.md) · [门和家具](fit/README.md) · [楼梯](stair-review/README.md) · [光影实拍](light/world.md) · [生活细节缺项](wheat/pending.csv) · [门前地面](walk/thresholds.md)
 
 [全图步行与实录](walk/README.md) · [49 区入口](entries/README.md) · [地表调整点](walk/soil.csv)
 
 [32 页选图](World.pdf) · [342 张车窗视角](Rail.pdf) · [456 张边界双向检查](Borders.pdf) · [雷雨原速片段，含闪光](weather/HarbourClips.mp4)
 
-#740 对照至 [35eb5e0b](https://github.com/yiyousiow000814/little-leaf/commit/35eb5e0b4694f7c71d8d46caa2c3da0cbcfafbcc)。全图地形与水面使用 [7aa07995](https://github.com/yiyousiow000814/little-leaf/commit/7aa079954da47853e7cb29183cdd16207c018495) 的城外资料。游戏更改在 #765，未回写 #740。分区文档保留各自制作时的版本和原始对照图。
+此前 #740 对照至 [35eb5e0b](https://github.com/yiyousiow000814/little-leaf/commit/35eb5e0b4694f7c71d8d46caa2c3da0cbcfafbcc)。全图地形与水面使用 [7aa07995](https://github.com/yiyousiow000814/little-leaf/commit/7aa079954da47853e7cb29183cdd16207c018495) 的城外资料。游戏更改在 #765，未回写 #740。分区文档保留各自制作时的版本和原始对照图。
 
 [地形同步与坐标](edges/README.md) · [南角外观](cape/README.md) · [南角屋内](cape-rooms/README.md) · [铁路横坡](rails/level.md) · [之前的分区记录](previous.md)
 
@@ -18,7 +30,7 @@
 
 56 个地区的分区场景共 16,803 份室内布局、33,246 层、204,074 条房间记录，含复用楼层。相对 5335b992 新增 7,204 份、调整 642 份、移除 2 份过期记录。模型共 951,119 个摆放实例，另计 183,703 处窗帘。贝壳岛保留独立实现，未混入以上数字。房屋随建筑编号定位。大地图按距离加载室内，保留同一相机和光照。重复的牛棚 13732 在大地图只载入一次。加上南角，共 16,894 份可调度的室内布局。五条路线已有连续步行实测。
 
-对全部室内索引、入口位置和家具关联做了核对。实际载入 72 份房间样本测碰撞和搬动。[逐户进出测试](doorway/README.md)另列，未逐户人工试走，也未验证每件家具都能使用。29,791 条生活细节中 20,134 条有静态物件，170 条缺位置，9,487 条仍未匹配。窗帘和生活细节不用于推算房间覆盖率。
+对全部室内索引、入口位置和家具关联做了核对。实际载入 72 份房间样本测碰撞和搬动。[逐户进出测试](doorway/README.md)另列，未逐户人工试走，也未验证每件家具都能使用。29,791 条生活细节中 22,176 条有静态物件，240 条缺位置，7,375 条仍未匹配。窗帘和生活细节不用于推算房间覆盖率。
 
 | 地区与项目 | 记录 |
 | --- | --- |

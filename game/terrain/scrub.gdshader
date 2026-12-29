@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
 uniform float clock_s;
 uniform float aerial;
+#include "res://terrain/worldlight.gdshaderinc"
 uniform sampler2D pigment : filter_linear_mipmap, repeat_enable;
 #include "res://terrain/valley_light.gdshaderinc"
 varying vec3 p;
@@ -42,6 +43,7 @@ void fragment(){
   c+=vec3(.052,.046,.04)*smoothstep(.66,.91,sun)*sky;
  }
  float haze=(1.-exp(-max(0.,distance(p,CAMERA_POSITION_WORLD)-100.)*.000152))*(1.-aerial);
- c=mix(c,vec3(.589,.81,.896),haze);
+ if(world_density<0.)c=mix(c,vec3(.589,.81,.896),haze);
  ALBEDO=OUTPUT_IS_SRGB?c:mix(c/12.92,pow((max(c,vec3(0.))+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));
+ ALBEDO=world_air(ALBEDO,distance(p,CAMERA_POSITION_WORLD));
 }

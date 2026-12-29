@@ -17,10 +17,14 @@ CAT=json.loads((STORE/'catalog.json').read_bytes())
 
 def ids(base,slug):
     if slug=='cape':
-        from cape import rows,Topo
         import large_plan
-        for kind,h in rows(Topo(base)):
-            yield large_plan.normalize(h,'cape') if kind=='large' else h
+        # These are building-local coordinates. The elevation uplift was
+        # already folded into #740 and is deliberately not applied here.
+        for rel in ('房子/南角.json','大房子/大房子.json'):
+            for design in json.loads((base/'城外/房子/南角'/rel).read_bytes()):
+                for pose in design.get('同样的还有',[design['位置']]):
+                    h=dict(design,位置=pose,编号=pose.get('编号',design['编号']))
+                    yield large_plan.normalize(h,'cape') if rel.startswith('大') else h
     else:
         yield from records(base,slug)
 
@@ -176,10 +180,16 @@ def inspect(slug,ids,output):
     return count
 
 
+def survey_packets():
+    # This archive covers the 56 districts plus Cape. Other survey batches
+    # have independent packet layouts and are not overwritten by this fit.
+    return sorted(p for p in OUT.glob('*.bin') if p.stem!='outland')
+
+
 def scan(base,folder):
     folder.mkdir(parents=True,exist_ok=True)
     totals=Counter()
-    for path in sorted(OUT.glob('*.bin')):
+    for path in survey_packets():
         slug=path.stem
         places={str(h['编号']):list(gates(h)) for h in ids(base,slug)}
         out={}
@@ -283,7 +293,100 @@ def surfaces(name):
     return np.concatenate(chunks).astype(float)
 
 
-def remedy(packet,gates,active,slug,stats,left):
+
+def candidates(item,key):
+    """Local edits for the compact plan families in the #740 furnishings.
+    Only shorten a freestanding piece along its free axis. Preserve the
+    fixed back of cabinets, booth seats, counters and partitions."""
+    name=item[0].split('_')[0]
+    def step(*args):
+        for dx,dy in args:yield dx,dy,1.,1.
+    def smaller(z=True,axis=0,side=1):
+        b=box(item)
+        for ratio in np.arange(.99,.799,-.01):
+            sx=ratio if not z else 1.
+            sz=ratio if z else 1.
+            c=box(item[:5]+[sx,sz])
+            a=axis+(3 if side==1 else 0)
+            dx=(b[a]-c[a]) if axis==0 else 0.
+            dy=(b[a]-c[a]) if axis==1 else 0.
+            yield dx,dy,sx,sz
+    if name=='饭桌':
+        yield from step((0,-.03),(0,-.05),(0,-.10))
+    if name=='写字桌':
+        yield from step(*[(0,v) for v in [.15,.28,.38,.45,.5]])
+        yield from smaller()
+    if name=='写字台':
+        yield from smaller(True,0,-1)
+    if name=='粮缸':
+        for r in [1.,.98,.95,.92,.90,.88,.86,.84,.82,.8]:
+            for dy in range(1,24):
+                yield 0,-dy*.01,r,r
+        # In these two narrow kitchens use the empty bay beside the stove.
+        if key=='3554':yield -.995,.14,1.,1.
+        if key=='9505':yield 0.,-.083,.76,.76
+    if name=='土灶':
+        yield from smaller(False,1,-1)
+    if name=='书桌':
+        if abs(item[4])>3.0:
+            yield from step(*[(-v,0) for v in [.05,.10,.15,.25,.31]])
+            yield from smaller(True,1,-1)
+        elif item[4]>0:yield from smaller(True,0,-1)
+        else:
+            for r in np.arange(.99,.8,-.01):
+                for s in (1.,.94,.91,.87,.84):
+                    yield .30*(1-r),-.60*(1-s)-.064,s,r
+            yield from smaller()
+    if name=='玩具箱':yield from smaller(True,0,-1)
+    if name=='卡座':yield from smaller(True,0,-1)
+    if name=='长椅':
+        for z in [1,item[6] if len(item)>6 else 1]:
+            for v in np.arange(1,72)*.01: yield 0,v,1,z
+    if name=='厕所隔间':yield from smaller(True,1,-1)
+    if name=='信箱墙':
+        yield from step(*[(0,v) for v in np.arange(1,72)*.01])
+        yield from smaller()
+
+
+def ease_threshold(i,q,outer,boxes,walls,items,paths,offsets,key):
+    """Test actual occupied triangles and reject new box overlaps.
+    Preserve the other door sweeps and the prior width of nearby passages."""
+    b=boxes[i]
+    obs=np.vstack([np.delete(boxes,i,0),walls])
+    obs=obs[(obs[:,5]>b[2]+.032)&(obs[:,2]<b[5]-.004)]
+    old=volume(b,obs)
+    rel=[(g,o) for g,o in paths if g!=q and g[2]<b[5] and g[2]+g[5]>b[2] and
+         b[0]-2.6<g[0]<b[3]+2.6 and b[1]-2.6<g[1]<b[4]+2.6]
+    item=items[i]
+    dx0,dv0=offsets[i][1:3] if i in offsets else (0.,0.)
+    if item[0].startswith('小铁炉_') and len(item)>8 and item[7]<0:
+        # The shader already shortens the pipe. Clip the corresponding
+        # CPU mesh too, so a false solid doesn't protrude upstairs.
+        top=np.where(surfaces(item[0])[:,:,1]>item[8]-.001,
+                     surfaces(item[0])[:,:,1]+item[7],surfaces(item[0])[:,:,1]).max()
+        if item[2]+top<q[2]:
+            boxes[i,5]=item[2]+top
+            offsets[i]=[i,dx0,dv0,item[0],item[6],item[5],'flue']
+            return [0.,0.,item[5],item[6],'flue']
+    allowed=[(g,o,sum(m for _,_,m in blocked(b[None],g,o))) for g,o in rel]
+    for trial in candidates(item,key):
+        dx,dy,sx,sz=[round(float(n),6) for n in trial]
+        cand=item[:5]+[sx,sz,0.,0.]
+        cand[1]+=dx
+        cand[3]-=dy
+        a=np.array(box(cand))
+        if (volume(a,obs)>old+1.e-6).any():continue
+        if any(f for _,f,m in refine(a[None],[cand],q,outer)):continue
+        if any(f or m&~mask for g,o,mask in allowed for _,f,m in refine(a[None],[cand],g,o)):continue
+        boxes[i]=a
+        items[i]=cand
+        change=[i,round(dx0+dx,6),round(dv0-dy,6),item[0]]
+        # Sparse flag enables real-mesh collision on these instances only.
+        offsets[i]=change+[sz,sx,'mesh']
+        return [dx,dy,sx,sz,'mesh']
+
+
+def remedy(packet,gates,active,slug,stats,left,adjustments):
     row,items,leaves,raw,k,counts,collision=packet
     key=row[0]
     boxes=np.array([box(item) for item in items])
@@ -342,6 +445,14 @@ def remedy(packet,gates,active,slug,stats,left):
         items[i][3]+=dv
         if zoom:items[i].extend([1,zoom[0],0,0])
     for kind,j,q,_ in active:
+        outer=kind=='e'
+        if not any(front for _,front,_ in blocked(boxes,q,outer)):continue
+        for i,front,_ in refine(boxes,items,q,outer):
+            if not front:continue
+            patch=ease_threshold(i,q,outer,boxes,walls,items,paths,offsets,key)
+            if patch:
+                adjustments.append([slug,key,kind,j,*q[:3],i,items[i][0],*patch])
+    for kind,j,q,_ in active:
         hits=blocked(boxes,q,kind=='e')
         union=0
         for _,_,m in hits:union|=m
@@ -387,11 +498,12 @@ def remedy(packet,gates,active,slug,stats,left):
 
 
 def solve(folder,apply):
-    totals=Counter(left_swing=0,narrow_i=0,narrow_e=0)
+    adjustments=[]
+    totals=Counter(left_e=0,left_i=0,left_swing=0,narrow_i=0,narrow_e=0)
     result={}
     unresolved=[]
     summary=[]
-    for path in sorted(OUT.glob('*.bin')):
+    for path in survey_packets():
         slug=path.stem
         init,affected=json.loads((folder/(slug+'.json')).read_bytes())
         stats=Counter(init)
@@ -401,7 +513,7 @@ def solve(folder,apply):
             for packet in packets(slug):
                 key=packet[0][0]
                 if key not in affected:continue
-                changes=remedy(packet,*affected[key],slug,stats,unresolved)
+                changes=remedy(packet,*affected[key],slug,stats,unresolved,adjustments)
                 if any(changes):plan[key]=changes
         if plan:result[slug]=plan
         totals.update(stats)
@@ -412,6 +524,7 @@ def solve(folder,apply):
     out=REPORT if apply else folder
     out.mkdir(parents=True,exist_ok=True)
     for name,records in [('conflicts',[['区','房屋','类型','序','u','v','z','家具','38厘米试走侧移'],*unresolved]),
+        ('comfort',[['区','房屋','类型','序','u','v','z','物品序','家具','水平调整','纵深调整','宽度倍率','深度倍率','碰撞'],*adjustments]),
         ('coverage',[['区',*totals],*[[slug,*[stats[k] for k in totals]] for slug,stats in summary]])]:
         with (out/(name+'.csv')).open('w',encoding='utf-8-sig',newline='') as fp:
             csv.writer(fp,lineterminator='\n').writerows(records)

@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode world_vertex_coords, cull_disabled, diffuse_lambert_wrap, specular_disabled;
+#include "res://terrain/snowline.gdshaderinc"
 
 // Section 0 is wheat, 1 is foliage, 2 is the horizon, 3 mid-distance wheat, 4 meadow grass.
 uniform int section = 0;
@@ -39,7 +40,9 @@ void vertex() {
 	VERTEX.xz += flex * (dir*push + across*(0.13*flutter*strength + 0.12*push));
 	VERTEX.y -= flex*(push*push*0.11 + rain*0.23);
 	ripple = 1.0 + 0.071 * gust * wave * strength - 0.09*rain;
-	pigment = OUTPUT_IS_SRGB ? COLOR.rgb : pow((COLOR.rgb+0.055)/1.055,vec3(2.4));
+	vec3 tone=COLOR.rgb;
+	if(section==1 && flex>.001)tone=thaw_foliage(tone,MODEL_MATRIX[3].xyz,normalize(NORMAL).y,UV.y-.5);
+	pigment = OUTPUT_IS_SRGB ? tone : pow((tone+0.055)/1.055,vec3(2.4));
 }
 
 void fragment() {

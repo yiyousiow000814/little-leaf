@@ -3,14 +3,30 @@ extends RefCounted
 ## coordinates and the full vertex order and paint are retained.
 var _index: Dictionary
 var _data: PackedByteArray
-var _start: int
 
-func _init():
-	_data = FileAccess.get_file_as_bytes("res://terrain/places/street_fix.bin")
-	if _data.size() < 4:
-		return
-	_start = 4 + _data.decode_u32(0)
-	_index = JSON.parse_string(_data.slice(4, _start).get_string_from_utf8())
+func _init(tactile_only := false):
+	for filename in (["tactile_fix", "crane_fix"] if tactile_only else ["street_fix", "tactile_fix", "crane_fix"]):
+		var blob := FileAccess.get_file_as_bytes("res://terrain/places/" + filename + ".bin")
+		if blob.size() < 4:
+			continue
+		var start := 4 + blob.decode_u32(0)
+		var index: Dictionary = JSON.parse_string(blob.slice(4, start).get_string_from_utf8())
+		for path in index:
+			if not _index.has(path):
+				_index[path] = {}
+			for offset in index[path]:
+				var record: Array = index[path][offset]
+				record[0] += _data.size()
+				assert(not _index[path].has(offset))
+				_index[path][offset] = record
+		_data.append_array(blob.slice(start))
+
+func mark(path: String, offset: int, v: PackedVector3Array, n: PackedVector3Array) -> Array:
+	var file := path.trim_prefix("res://")
+	if not _index.has(file) or not _index[file].has(str(offset)):
+		return []
+	var geo := patch(file, offset, [v.to_byte_array(), n.to_byte_array()])
+	return [geo[0].to_vector3_array(), geo[1].to_vector3_array()]
 
 func patch(path: String, offset: int, geometry: Array) -> Array:
 	if not _index.has(path):
@@ -24,7 +40,7 @@ func patch(path: String, offset: int, geometry: Array) -> Array:
 		return geometry
 	var xyz := points.to_vector3_array()
 	var normals: PackedVector3Array = geometry[1].to_vector3_array()
-	var pos := _start + int(record[0])
+	var pos := int(record[0])
 	var n := int(record[1])
 	var replacements := _data.slice(pos+n*4, pos+n*40).to_vector3_array()
 	for i in n:

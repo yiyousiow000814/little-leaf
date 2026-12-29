@@ -29,7 +29,7 @@ varying vec3 p;
 varying vec2 uv;
 varying float water_margin;
 const vec2 extent = vec2(28008.,17604.);
-const vec3 lightdir=vec3(-.806,.454,.405);
+#include "res://terrain/worldlight.gdshaderinc"
 float n(vec2 st){return texture(pigment,st/512.).r;}
 float wash(vec2 st){return n(st)*.52+n(st*2.37)*.28+n(st*5.8)*.14+n(st*14.)*.06;}
 float bed(vec2 st){return textureLod(ground,st,0.).r;}
@@ -51,6 +51,7 @@ vec3 meadow(float h){
 #include "res://terrain/relief.gdshaderinc"
 #include "res://terrain/canyon.gdshaderinc"
 #include "res://terrain/littoral.gdshaderinc"
+#include "res://terrain/snowline.gdshaderinc"
 void vertex(){
  rock_normal=NORMAL;
  wall_mix=VERTEX_ID<wall_count?.61:.39;
@@ -135,6 +136,14 @@ void fragment(){
   snow=clamp(snow+smoothstep(.38,.62,biome.g+(mid-.5)*.15)*(1.-smoothstep(.9,1.3,slope)*.8),0.,1.);
   float broken=field(st/106.).r-.5;
   snow*=1.-.92*smoothstep(.83,1.75,slope+broken*.72);
+  float thaw=connected?thaw_influence(st):0.;
+  if(thaw>0.) {
+   // Broad melt interleaved with drifts, revealing grass then bare rock.
+   float cover=thaw_cover(p);
+   float drift=.45*broken+.36*(mid-.5)+.14*(small-.5)+.085*norm.z;
+   float patches=mix(cover,smoothstep(.35,.64,cover+drift),.59);
+   snow=mix(snow,patches*(1.-.85*smoothstep(.68,1.54,slope)),thaw);
+  }
   cliff=clamp(cliff+broken*1.75*cliff*(1.-cliff),0.,1.);
   vec3 grass=mix(meadow(h),vec3(.827,.803,.588),smoothstep(-.15,.23,grit)*.48);
   float moisture=smoothstep(.04,.42,.55*(mid-.5)+.82*(broad-.5)+.27*(small-.5)+norm.z*.22);
@@ -178,7 +187,7 @@ void fragment(){
       painted=mix(painted,town.rgb,town.a);
     }
     float coastal=(1.-smoothstep(0.,3.,h))*(1.-texture(dryland,uv).r);
-    float keep=max(max(coastal,beach),cliff);
+    float keep=max(thaw,max(max(coastal,beach),cliff));
     c=mix(painted*(.902+.125*mid+.071*small),c,.14+keep*.86);
   }
   float diffuse=dot(norm,lightdir);
@@ -267,12 +276,13 @@ void fragment(){
  float low=1.-smoothstep(140.,930.,p.y);
  float haze=(1.-exp(-max(0.,dist-80.)*(.000119+.000108*low)))*(1.-aerial);
  vec3 mist=mix(vec3(.589,.81,.896),vec3(.916,.922,.834),pow(max(0.,dot(ray,lightdir)),3.));
- c=mix(c,mist,haze);
+ if(world_density<0.)c=mix(c,mist,haze);
  vec3 value=OUTPUT_IS_SRGB?c:mix(c/12.92,pow((max(c,vec3(0.))+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));
+ value=world_air(value,dist);
  float direct=receive_canopy?.62*(1.-smoothstep(160.,250.,dist)):0.;
  EMISSION=value*(1.-direct);
  ALBEDO=value*direct;
 }
 void light(){
- DIFFUSE_LIGHT+=vec3(ATTENUATION);
+ if(LIGHT_IS_DIRECTIONAL)DIFFUSE_LIGHT+=vec3(ATTENUATION)*(world_density<0.?1.:min(1.,dot(LIGHT_COLOR,vec3(.42))));
 }

@@ -99,5 +99,5 @@ doc=p.read_text(encoding='utf-8-sig')
 doc=doc.split('## 本次结果')[0].split('## 范围')[0].rstrip()+'\n\n'+'\n'.join(lines)+'\n\n## 范围'+doc.split('## 范围',1)[1]
 p.write_text(doc.rstrip()+'\n',encoding='utf8',newline='\n')
 files=['districts.csv','entrances.csv','review.csv','steps.csv','first_steps.csv','current_steps.csv',
-       'trial_521.csv','trial_521.json']
+       'trial_521.csv','trial_521.json','lowered.csv','bedding.csv']
 (OUT/'sha256.txt').write_text(''.join(f'{sha256((OUT/name).read_bytes()).hexdigest()}  {name}\n' for name in files),encoding='utf8',newline='\n')

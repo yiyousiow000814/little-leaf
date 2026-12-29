@@ -467,6 +467,16 @@ def build(m,r,terrain,seed):
             if k in (0,8):
                 levels[k]=min(ztop-.51,heights[k,j]-xyz[j,2]-.77)
             points.append(f(w+edge[j,int(k>4)],0,levels[k]))
+        # The west snow bank used to cut through workshop 20057. Turn
+        # the outer two strips into a retaining face alongside the building.
+        # The crown, lining and track/road centreline stay where they are.
+        if 11458 < xyz[j,0] < 11461 and 3659 < xyz[j,1] < 3688:
+            weight=min(1.,(xyz[j,1]-3659.)/6.,(3688.-xyz[j,1])/6.)
+            weight=weight**2*(3.-2.*weight)
+            for index,target in [(0,11451.95),(1,11452.12),(8,11451.95),(7,11452.12)]:
+                x,y,z=points[index]
+                if x<target:
+                    points[index]=(x+(target-x)*weight,y,z)
         roof.append(points)
     # Keep soil out of the adjacent bore at the twin junction. The shared
     # shoulder stays above both crowns until the two approaches separate.

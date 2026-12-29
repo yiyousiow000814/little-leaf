@@ -201,7 +201,20 @@ def load():
         return {}, b""
     blob = TARGET.read_bytes()
     end = 4 + struct.unpack_from("<I", blob)[0]
-    return json.loads(blob[4:end]), blob[end:]
+    index = json.loads(blob[4:end])
+    bank = blob[end:]
+    for filename in ("tactile_fix.bin", "crane_fix.bin"):
+        warning = TARGET.with_name(filename)
+        if warning.is_file():
+            b = warning.read_bytes()
+            head = 4 + struct.unpack_from("<I", b)[0]
+            for name, records in json.loads(b[4:head]).items():
+                group = index.setdefault(name, {})
+                for pos, (i, n, size) in records.items():
+                    assert pos not in group
+                    group[pos] = [len(bank) + i, n, size]
+            bank += b[head:]
+    return index, bank
 
 
 def patch(file, pos, v):

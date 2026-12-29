@@ -1,6 +1,8 @@
 extends Node3D
 ## Door leaves are baked relative to their hardware. Only nearby pivots move.
 var gates := {}
+var daylight := false
+var schedule
 var near := []
 var probe := Vector3.INF
 var eye := Vector3.INF
@@ -21,7 +23,7 @@ func attach(key, house, rows, parts):
 			var leaf = parts[i][j]
 			leaf.position = Vector3(row[7][j][0],0.,-row[7][j][1])
 			pivot.add_child(leaf)
-		var gate = [pivot, row, 0., 0.]
+		var gate = [pivot, row, 0., 0., row[6] == "lift" and key in ["20057","20058","13330"]]
 		pose(gate,0.)
 		entries.append(gate)
 	gates[key] = entries
@@ -44,6 +46,11 @@ func _process(dt):
 	var camera := get_viewport().get_camera_3d()
 	if camera:
 		eye = camera.global_position
+	if schedule:
+		var serving: bool = schedule.hour >= 7. and schedule.hour < 18.5
+		if daylight != serving:
+			daylight = serving
+			probe = Vector3.INF
 	if eye.is_finite():
 		advance(eye,dt)
 
@@ -53,7 +60,7 @@ func advance(point: Vector3, dt: float):
 		near.clear()
 		for entries in gates.values():
 			for gate in entries:
-				if gate[0].position.distance_squared_to(point) < 100.:
+				if gate[4] or gate[0].position.distance_squared_to(point) < 100.:
 					near.append(gate)
 				elif gate[2] > 0.:
 					gate[2] = 0.
@@ -66,7 +73,7 @@ func advance(point: Vector3, dt: float):
 		var reach = 4.6 if lift else 2.9
 		var lateral = .78 if row[6] == "porch" else .56
 		var approaching = p.y > -.15 and p.y < row[5]+.32 and absf(p.x) < row[4]*.5+lateral and absf(p.z) < reach
-		gate[3] = .65 if approaching else maxf(0.,gate[3]-dt)
+		gate[3] = .65 if (approaching or (daylight and gate[4])) else maxf(0.,gate[3]-dt)
 		var target = 1. if gate[3] > 0. else 0.
 		var seconds = 1.5 if lift else (.58 if target else .84)
 		var next = move_toward(gate[2],target,dt/seconds)

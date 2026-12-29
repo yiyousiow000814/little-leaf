@@ -177,6 +177,12 @@ func local_map(base:Vector2i):
 		if not fine_cache.has(id):
 			var file=FileAccess.open(world.PAGES+id,FileAccess.READ)
 			var lift=Image.create_from_data(769,769,false,Image.FORMAT_RF,world.chunk(file))
+			# Keep field paint and grass roots level with the walked surface.
+			if world.foundations.has(id):
+				var values:PackedByteArray=world.foundations[id]
+				for k in range(0,values.size(),8):
+					var pos=values.decode_u32(k)
+					lift.set_pixel(pos%769,floori(pos/769.),Color(values.decode_float(k+4),0,0))
 			file.get_32()
 			var packed=file.get_32()
 			file.seek(file.get_position()+packed)

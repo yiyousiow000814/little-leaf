@@ -1,0 +1,771 @@
+"""Local doorstep foundations for #740 outlying houses and stations.
+
+python tools/country/outland_ground.py MAP_ROOT
+Never rewrite atlas pages, approved district elevations or vector roads.
+"""
+
+import csv
+import itertools
+import json
+import math
+import struct
+import sys
+from collections import Counter, defaultdict
+from functools import lru_cache
+from pathlib import Path
+
+import cape
+import mesh
+import numpy as np
+import shapely as sh
+from facades5 import Local
+from scipy.ndimage import map_coordinates
+from shapely.affinity import affine_transform
+from shapely.geometry import shape
+
+BASE = cape.BASE
+OUT = BASE / "outland"
+DOC = cape.ROOT / "docs/design/godot3d/homes/outland"
+read = cape.read
+EDGE = "afa28d"
+SLAB = "c9bca6"
+HAND = "536968"
+OCHRE = "c99d59"
+DECK = "ae8865"
+
+
+def frame(h):
+    p = h["位置"]
+    return Local(
+        *p["门面正中"], p["一楼地板海拔"], math.atan2(*p["往右"][::-1]), "Stone"
+    )
+
+
+def world(f, geom):
+    return affine_transform(geom, [f.c, f.s, f.s, -f.c, f.x, f.y])
+
+
+def local(f, geom):
+    return affine_transform(
+        geom, [f.c, f.s, f.s, -f.c, -f.x * f.c - f.y * f.s, f.y * f.c - f.x * f.s]
+    )
+
+
+def quad(g):
+    return list(sh.get_parts(g)) if not g.is_empty else []
+
+
+class Survey:
+    def __init__(self, D):
+        self.D = D
+        with (BASE / "atlas/full.bin").open("rb") as fp:
+            self.dem = cape.unpack(fp).reshape(2934, 4668)
+        self.locked = defaultdict(set)
+        for name in ("soil", "thresholds", "crossing56"):
+            with (BASE / f"rooms/{name}.bin").open("rb") as fp:
+                while page := fp.read(16):
+                    n = struct.unpack("<I", fp.read(4))[0]
+                    self.locked[page.rstrip(b"\0").decode()].update(
+                        i for i, val in struct.iter_unpack("<If", fp.read(n * 8))
+                    )
+        self.changes = defaultdict(dict)
+        self.profiles = []
+        self.logs = []
+        self.lifts = []
+        self.stats = Counter()
+        tracks = [
+            shape(f["geometry"]) for f in read(D / "城外/全图/铁路.geojson")["features"]
+        ]
+        self.tracks = sh.STRtree(tracks)
+
+    @lru_cache(maxsize=9)  # noqa: B019 - one survey per CLI process
+    def tile(self, i, j):
+        page = BASE / f"atlas/{i}_{j}.bin"
+        if not page.exists():
+            return None
+        with page.open("rb") as fp:
+            return cape.unpack(fp)
+
+    @lru_cache(maxsize=16)  # noqa: B019 - bounded tile cache
+    def cell(self, i, j):
+        root = self.D / "城外/格子" / (chr(i + 65) + str(1 + j))
+        streets, parcels = [], []
+        for src, dest in [("路面", streets), ("地块", parcels)]:
+            path = root / (src + ".geojson")
+            if not path.exists():
+                continue
+            for feat in read(path)["features"]:
+                if src == "地块" and feat["properties"]["kind"] not in (
+                    "platform",
+                    "pier",
+                    "deck",
+                ):
+                    continue
+                geom = shape(feat["geometry"])
+                if not geom.is_valid:
+                    geom = geom.buffer(0)
+                dest.append(
+                    (
+                        feat["properties"].get(
+                            "kind", feat["properties"].get("material", "road")
+                        ),
+                        geom,
+                    )
+                )
+        return sh.STRtree([g for k, g in streets]), parcels, [k for k, g in streets]
+
+    def setup(self, f, h):
+        self.f = f
+        self.house = h
+        self.id = h["编号"]
+        roads = []
+        lanes = []
+        self.plots = defaultdict(list)
+        point = sh.Point(f.x, f.y)
+        for i in range(int((f.x - 65) // 2004), int((f.x + 65) // 2004) + 1):
+            for j in range(int((f.y - 65) // 2004), int((f.y + 65) // 2004) + 1):
+                grid, plots, kinds = self.cell(i, j)
+                for ix in grid.query(point, predicate="dwithin", distance=65):
+                    roads.append(
+                        local(f, grid.geometries[ix].intersection(point.buffer(75)))
+                    )
+                    if kinds[ix] != "步道红砖":
+                        lanes.append(roads[-1])
+                for kind, g in plots:
+                    if g.distance(point) < 65:
+                        self.plots[kind].append(local(f, g))
+        self.road = sh.union_all(roads)
+        self.lanes = sh.union_all(lanes)
+        self.rail = sh.union_all(
+            [
+                local(f, self.tracks.geometries[ix].intersection(point.buffer(80)))
+                for ix in self.tracks.query(point, predicate="dwithin", distance=65)
+            ]
+        ).buffer(2.27)
+        self.exclusion = sh.union_all([self.road.buffer(0.2), self.rail])
+        sh.prepare(self.exclusion)
+        self.lows = {}
+        self.touched = 0
+
+    def grade(self, g, z, blend=2.8, flat=0.84, cut=False, level=1):
+        # Existing district grades take priority over duplicate outland records.
+        if self.id in (13612, 13617, 9865, 5813):
+            return
+        # 1 m samples on both sides of every shared tile seam.
+        if not g.area:
+            return
+        f = self.f
+        a, b, c, d = world(f, g).bounds
+        y, x = np.mgrid[
+            math.floor(b - blend) : math.ceil(d + blend) + 1,
+            math.floor(a - blend) : math.ceil(c + blend) + 1,
+        ]
+        u, v = (x - f.x) * f.c + (y - f.y) * f.s, (x - f.x) * f.s - (y - f.y) * f.c
+        dist = sh.distance(g, sh.points(u, v))
+        keep = (dist < blend) & ~sh.intersects_xy(self.exclusion, u, v)
+        x, y, u, v, dist = (j[keep] for j in (x, y, u, v, dist))
+        a = np.clip((blend - dist) / (blend - flat), 0, 1)
+        weight = a * a * (3 - 2 * a)
+        desired = f.h + (z(u, v) if callable(z) else np.full(len(x), z))
+        base = map_coordinates(self.dem, [(y - 3) / 6, (x - 3) / 6], order=1)
+        for px, py, w, dest, raw in zip(
+            x.tolist(), y.tolist(), weight.tolist(), desired.tolist(), base.tolist()
+        ):
+            for i in {(px - 3) // 768, (px - 4) // 768}:
+                for j in {(py - 3) // 768, (py - 4) // 768}:
+                    page = f"{i}_{j}.bin"
+                    idx = (py - 3 - j * 768) * 769 + px - 3 - i * 768
+                    lift = self.tile(i, j)
+                    if lift is None or idx in self.locked[page]:
+                        continue
+                    before = float(lift[idx]) + raw
+                    if cut:
+                        dest = min(before, dest)
+                    delta = dest - before
+                    score = (w == 1.0, level * w, -abs(delta))
+                    prior = self.changes[page].get(idx)
+                    if prior and prior[0] >= score:
+                        continue
+                    self.changes[page][idx] = (
+                        score,
+                        float(lift[idx]) + delta * w,
+                        self.id,
+                        delta * w,
+                    )
+
+    def dump(self):
+        peaks = defaultdict(float)
+        counts = Counter()
+        with (OUT / "grade.bin.tmp").open("wb") as fp:
+            for page, changes in sorted(self.changes.items()):
+                records = []
+                for i, (_, lift, key, delta) in sorted(changes.items()):
+                    if abs(delta) < 0.002:
+                        continue
+                    peaks[key] = max(peaks[key], abs(delta))
+                    counts[key] += 1
+                    records.append(struct.pack("<If", i, lift))
+                if records:
+                    fp.write(
+                        struct.pack("<16sI", page.encode(), len(records))
+                        + b"".join(records)
+                    )
+        (OUT / "grade.bin.tmp").replace(OUT / "grade.bin")
+        with (DOC / "ground.csv").open("w", encoding="utf-8-sig", newline="") as fp:
+            wr = csv.writer(fp, lineterminator="\n")
+            wr.writerow(
+                [
+                    "编号",
+                    "名称",
+                    "X",
+                    "Y",
+                    "一楼",
+                    "普通台阶",
+                    "地面样本数含跨页",
+                    "最大绝对高差",
+                    "备注",
+                ]
+            )
+            for k, label, x, y, h, n, memo in self.logs:
+                wr.writerow([k, label, x, y, h, n, counts[k], round(peaks[k], 3), memo])
+        print(
+            "grade",
+            len(counts),
+            sum(counts.values()),
+            sorted(peaks.items(), key=lambda x: -x[1])[:14],
+        )
+
+
+def block(f, x, y, w, d, z, t=0.15, c=SLAB):
+    f.b(x, y, z - t * 0.5, w, d, t, c)
+
+
+def paved(f, g, z, c=SLAB, depth=0.35, spacing=0.79):
+    """Cut aprons at carriageways and wall planes, add jointed stone flags."""
+    if g.is_empty or g.area < 0.01:
+        return
+    xmin, ymin, xmax, ymax = g.bounds
+    for patch in quad(g):
+        if patch.area < 0.01:
+            continue
+        for ring in (patch.exterior, *patch.interiors):
+            pts = list(ring.coords)
+            for a, b in itertools.pairwise(pts):
+                f.q(
+                    (*a, z),
+                    (*b, z),
+                    (*b, z - depth),
+                    (*a, z - depth),
+                    mesh.shade(c, 0.82),
+                )
+    # a continuous mortar bed, supported by the facing above
+    for tri in quad(sh.constrained_delaunay_triangles(g)):
+        f.tri(
+            *[
+                (x, y, z - 0.012)
+                for x, y in list(sh.orient_polygons(tri).exterior.coords)[:3]
+            ],
+            mesh.shade(c, 0.78),
+        )
+    n, m = (
+        max(1, round((xmax - xmin) / spacing)),
+        max(1, round((ymax - ymin) / (spacing * 0.72))),
+    )
+    xs = np.linspace(xmin, xmax, n + 1)
+    ys = np.linspace(ymin, ymax, m + 1)
+    sh.prepare(g)
+    for a in range(n):
+        for b in range(m):
+            x, y = xs[a] + 0.006, ys[b] + 0.006
+            X, Y = xs[a + 1] - 0.006, ys[b + 1] - 0.006
+            if x >= X or y >= Y:
+                continue
+            tone = mesh.shade(c, 0.94 + 0.014 * ((a * 3 + b * 5 + a * b) % 8))
+            rect = sh.box(x, y, X, Y)
+            if g.covers(rect):
+                f.q((x, y, z), (X, y, z), (X, Y, z), (x, Y, z), tone)
+            else:
+                for tri in quad(
+                    sh.constrained_delaunay_triangles(g.intersection(rect))
+                ):
+                    f.tri(
+                        *[
+                            (i, j, z)
+                            for i, j in list(sh.orient_polygons(tri).exterior.coords)[
+                                :3
+                            ]
+                        ],
+                        tone,
+                    )
+
+
+def rail(f, x, y, Y, z, Z, tone=HAND):
+    for h, r in ((0.94, 0.038), (0.5, 0.021)):
+        f.rod((x, y, z + h), (x, Y, Z + h), r, tone, n=7)
+    n = max(1, math.ceil(abs(Y - y) / 1.44))
+    for t in np.linspace(0.0, 1.0, n + 1):
+        a = y + t * (Y - y)
+        b = z + t * (Z - z)
+        f.rod((x, a, b - 0.15), (x, a, b + 0.96), 0.035, tone, n=6)
+        block(f, x, a, 0.128, 0.128, b + 0.048, 0.082, "796e60")
+
+
+def tactile(f, w, y, z):
+    block(f, 0, y, w, 0.44, z + 0.011, 0.025, OCHRE)
+    for x in np.arange(-w / 2 + 0.08, w / 2, 0.109):
+        for t in (-0.142, 0, 0.142):
+            f.rod((x, y + t, z + 0.007), (x, y + t, z + 0.021), 0.026, "d6b472", n=5)
+
+
+def flight(f, length, width, dh, n, landing=0, rails=True):
+    """Follow positive local V. Step zero is the inside landing."""
+    run = (length - landing) / n
+    s = 0
+    for j in range(n):
+        if j == n // 2 and landing:
+            block(f, 0, s + landing / 2, width, landing, dh * j / n, 0.38, EDGE)
+            s += landing
+        h = (j + 1) * dh / n
+        block(f, 0, s + run / 2, width, run + 0.001, h, 0.48, SLAB)
+        block(
+            f,
+            0,
+            s + 0.026 if dh > 0 else s + run - 0.026,
+            width,
+            0.052,
+            h + 0.003,
+            0.058,
+            "e6dcc7",
+        )
+        s += run
+    if rails:
+        for side in [-1, 1]:
+            x = (width * 0.5 - 0.065) * side
+            if landing:
+                a = run * (n // 2)
+                z = dh * (n // 2) / n
+                for y, Y, b, B in [
+                    (0, a, 0, z),
+                    (a, a + landing, z, z),
+                    (a + landing, length, z, dh),
+                ]:
+                    rail(f, x, y, Y, b, B)
+            else:
+                rail(f, x, 0, length, 0, dh)
+
+
+def ramp(f, length, width, dh, wood=False):
+    n = max(1, math.ceil(length / (0.28 if wood else 1.1)))
+    edge = width / 2
+    for j in range(n):
+        y, Y = length * j / n, length * (j + 1) / n
+        z, Z = dh * j / n, dh * (j + 1) / n
+        col = mesh.shade(DECK if wood else SLAB, 1 - 0.019 * ((j * 7) % 4))
+        f.q((-edge, y, z), (edge, y, z), (edge, Y, Z), (-edge, Y, Z), col)
+        for x in [-edge, edge]:
+            f.q((x, y, z), (x, Y, Z), (x, Y, Z - 0.21), (x, y, z - 0.21), EDGE)
+        f.q(
+            (-edge, y, z), (edge, y, z), (edge, y, z - 0.21), (-edge, y, z - 0.21), EDGE
+        )
+    for x in [-edge + 0.045, edge - 0.045]:
+        rail(f, x, 0, length, 0, dh, "795942" if wood else HAND)
+
+
+def approach(site, info):
+    f = site.f
+    start, end = np.array(info["起"]), np.array(info["到"])
+    L = np.linalg.norm(end - start)
+    dx, dy = (end - start) / L
+    g = Local(*start, f.h, math.atan2(dx, -dy), "Stone")
+    rise = info["站前广场"] - info["进站口地面"]
+    n = info["几级"]
+    width = info["宽"]
+    landing = info["中间平台"]
+    assert abs(f.h - info["进站口地面"]) < 0.01 and abs(L - n * 0.3 - landing) < 0.024
+    flight(g, L, width, rise, n, landing)
+    for at, z in [(-0.34, 0), (L + 0.34, rise)]:
+        block(g, 0, at, width, 0.72, z - 0.004, 0.36, EDGE)
+        tactile(g, width - 0.24, at, z)
+    # Grade outside the ticket gate in its own frame.
+    site.f = g
+    site.exclusion = local(g, world(f, site.exclusion))
+    site.grade(
+        sh.box(-1.88, -1, 1.88, L + 1.17),
+        lambda u, v: rise * np.clip(v / L, 0, 1) - 0.41,
+        2.27,
+        0.83,
+        level=6,
+    )
+    site.grade(sh.box(-2.2, L + 0.74, 2.2, L + 1.61), rise - 0.074, 2.2, 0.15, level=7)
+    site.grade(sh.box(-1.9, -1.8, 1.9, -0.73), -0.08, 1.6, 0.17, level=7)
+    if "缓坡" in info["旁边"]:
+        # Turn along the front of the station rather than out into the road.
+        run = abs(rise) * 12.1
+        side = 1 if site.id != 16648 else -1
+        block(g, side * 2.22, -0.72, 1.48, 1.44, -0.004, 0.28)
+        ramp(g.sub(side * 2.96, -0.72, -0.004, -side * math.pi / 2), run, 1.42, rise)
+        block(g, side * (3.64 + run), -0.72, 1.36, 1.42, rise - 0.004, 0.22)
+        site.grade(
+            sh.box(
+                min(side * 2.86, side * (run + 4.32)),
+                -1.45,
+                max(side * 2.86, side * (run + 4.32)),
+                0.03,
+            ),
+            lambda x, y: rise * np.clip((x * side - 2.96) / run, 0, 1) - 0.127,
+            1.7,
+            0.46,
+            level=6,
+        )
+        site.stats["front_ramp"] += 1
+    else:
+        # Side guide, twin safety rails, sill plates and an accessible platform.
+        x = 2.43
+        for side in [-1, 1]:
+            z0 = min(0, rise) - 0.15
+            z1 = max(0, rise) + 1.21
+            g.b(x + side * 0.69, 0, (z0 + z1) * 0.5, 0.119, 0.218, z1 - z0, HAND)
+            g.b(x + side * 0.69, 0, z1 + 0.03, 0.175, 0.261, 0.081, "c3996a")
+        for at, z in [(-1.25, 0), (1.25, rise)]:
+            block(g, x, at, 1.68, 1.0, z - 0.008, 0.29)
+        # Connect the remote lift landing to the square at the same elevation.
+        block(g, x, (1.75 + L + 0.7) / 2, 1.68, L + 0.7 - 1.75, rise - 0.01, 0.27)
+        rail(g, x + 0.83, 1.22, L + 0.56, rise, rise)
+        for t in np.arange(1.6, L + 0.4, 1.43):
+            g.b(x, t, rise - abs(rise) / 2 - 0.4, 1.38, 0.24, abs(rise) + 0.6, EDGE)
+        site.grade(
+            sh.box(1.65, -0.74, 3.22, 0.74), min(0, rise) - 0.28, 1.47, 0.27, level=9
+        )
+        site.grade(sh.box(1.65, 0.79, 3.22, L + 0.81), rise - 0.19, 1.4, 0.16, level=8)
+        site.lifts.append([site.id, *g.at(x, 0), g.a, rise])
+        site.stats["lift"] += 1
+    site.stats["front"] += 1
+    site.stats["station_front_steps"] += n
+
+
+def station(site, info):
+    f = site.f
+    dh = info["差"]
+    n = round(abs(dh) / 0.17)
+    # The platform is just 4 m behind the projecting central bay. Turn
+    # both flights along it, with a flush 2.2 m landing at the back door.
+    platform = min(site.plots["platform"], key=lambda g: g.distance(sh.Point(0, 12)))
+    geometry = platform.difference(site.rail)
+    if site.id == 1960:
+        geometry = geometry.union(sh.box(-2, 11.54, 2, 14.85))
+    walls = sh.union_all(
+        [sh.box(*a["范围"]) for a in site.house["体量"] if a["底"] == 0]
+    )
+    geometry = geometry.difference(walls.buffer(0.016, join_style="mitre"))
+    site.grade(geometry, dh - 0.13, 2.5, 0.63, level=2)
+    site.grade(walls, -0.109, 1.7, 0.12, level=3)
+    if not n:
+        paved(f, geometry, -0.011, depth=0.63, spacing=1.43)
+        site.stats["direct"] += 1
+        return
+    # Platforms are parallel to the rails. Stay on the protected side of
+    # the tactile strip; reserve 2.27 m from the rail centreline.
+    v = 12.65 if site.id != 1940 else 12.00
+    sign = 1 if site.id in (1932, 1950, 1964, 1940) else -1
+    a = n * 0.3
+    b = abs(dh) * 12.1
+    limit = 1.15
+    pad = sh.box(-limit, 11.34, limit, v + 1.04)
+    mask = pad.union(
+        sh.box(
+            -a - limit if sign == 1 else -b - limit,
+            v - 1.0,
+            b + limit if sign == 1 else a + limit,
+            v + 1.0,
+        )
+    )
+    deck = geometry.difference(mask)
+    # The published Salt station platform clips the footprint. Bridge
+    # only to the platform edge instead of laying flags over the tracks.
+    if site.id == 1940:
+        v = 11.98
+        mask = sh.box(-a - limit, 11.54, b + limit, v + 0.68)
+        deck = geometry.difference(mask)
+    paved(f, deck, dh - 0.009, depth=0.49, spacing=1.46)
+    pad_depth = v + (1.0 if site.id != 1940 else 0.66) - 11.52
+    block(f, 0, 11.52 + 0.5 * pad_depth, limit * 2, pad_depth, -0.008, 0.43)
+    flight(
+        f.sub(-sign * limit, v, -0.008, sign * math.pi / 2), a, 2.0, dh, n, rails=n > 1
+    )
+    ramp(f.sub(sign * limit, v, -0.008, -sign * math.pi / 2), b, 1.38, dh)
+    site.grade(
+        mask,
+        lambda x, y: (
+            np.where(
+                x * sign < 0,
+                np.clip((-x * sign - limit) / a, 0, 1),
+                np.clip((x * sign - limit) / b, 0, 1),
+            )
+            * dh
+            - 0.257
+        ),
+        1.4,
+        0.68,
+        level=6,
+    )
+    # A small level end landing joins the ramp to the full platform.
+    for di, len_ in [(sign, b), (-sign, a)]:
+        block(f, di * (len_ + limit + 0.58), v, 1.16, 1.38, dh - 0.005, 0.36, EDGE)
+    site.stats["rear_steps"] += n
+    site.stats["rear_ramp"] += 1
+
+
+def overwater(site):
+    f = site.f
+    deck = min(site.plots["deck"], key=lambda g: g.distance(sh.Point(0, 0)))
+    pier = min(site.plots["pier"], key=lambda g: g.distance(deck))
+    # Preserve both the wooden deck and the lake surface below. Cut the deck
+    # around the authored porch (already part of the house shell).
+    solids = [
+        sh.box(*a["范围"])
+        for a in site.house["外面的东西"]
+        if a["东西"] == "方块" and a["底"] < 0
+    ]
+    paved(f, deck.difference(sh.union_all(solids)), -0.029, DECK, 0.165, spacing=0.98)
+    a = np.array(sh.get_coordinates(pier.minimum_rotated_rectangle)[:4])
+    j = np.argmin(np.linalg.norm(np.roll(a, -1, axis=0) - a, axis=1))
+    ends = np.array(
+        [(a[j] + a[(j + 1) % 4]) * 0.5, (a[(j + 2) % 4] + a[(j + 3) % 4]) * 0.5]
+    )
+    if deck.distance(sh.Point(ends[0])) > deck.distance(sh.Point(ends[1])):
+        ends = ends[::-1]
+    start, end = ends
+    # Some pier centrelines reach through the porch to the middle of the
+    # house. Handrails start at the edge of the deck, never in the doorway.
+    approach = sh.LineString([start, end])
+    apron = deck.union(sh.union_all(solids))
+    parts = quad(approach.intersection(apron))
+    if parts:
+        t = max(approach.project(sh.Point(pt)) for pt in sh.get_coordinates(parts))
+        if 0.04 < t < approach.length - 0.5:
+            start = np.array(approach.interpolate(t - 0.03).coords[0])
+    L = np.linalg.norm(end - start)
+    g = f.sub(*start, -0.034, math.atan2(*(end - start)[::-1]) - math.pi / 2)
+    # Land on the existing boardwalk, not the lakebed.
+    ramp(g, L, 1.4, 0, True)
+    for y in np.arange(0.36, L, 2.35):
+        for x in [-0.57, 0.57]:
+            g.rod((x, y, -3.85), (x, y, 0), 0.079, "76533b", n=6)
+    site.stats["wood"] += 1
+
+
+def house(site, front, rear):
+    f = site.f
+    h = site.house
+    k = site.id
+    p = h["位置"]
+    n = p["门前台阶"]
+    memo = ""
+    slabs = [o for o in h["外面的东西"] if o["东西"] == "铺地"]
+    footprints = [sh.box(*o["范围"]) for o in h["体量"] if o["底"] < 0.5]
+    floor = sh.union_all(footprints)
+    if k in range(2148, 2157):
+        overwater(site)
+        return "水屋保留原地，木道按地块；岸接另核"
+    if k == 13059:
+        site.grade(sh.box(1.74, -3.65, 3.6, -2.01), -0.91)
+        return "壳中已有五级木阶"
+    if not floor.is_empty:
+        site.grade(floor, -0.101, 3.35, 0.65)
+    if k in front:
+        site.grade(sh.box(-2.8, -0.15, 2.8, 2.6), -0.107, 1.9, 0.46, level=3)
+        approach(site, front[k])
+        return "站前专用台阶"
+    if k in rear:
+        station(site, rear[k])
+        n = 0
+        memo = "站前、月台按小站专表"
+    if k == 16644:
+        # 0.51 m separates the facade and outer sidewalk edge. Run the
+        # six treads alongside the wall on a 1.15 m deep projecting stoop.
+        block(f, 0, -0.64, 1.38, 1.2, -0.011, 1.35, SLAB)
+        flight(
+            f.sub(-0.69, -0.64, -0.011, math.pi / 2), 1.89, 1.2, -1.02, 6, rails=False
+        )
+        rail(f.sub(-0.69, -0.64, -0.011, math.pi / 2), -0.53, 0, 1.89, 0, -1.02)
+        rail(f, 0.63, -1.18, -0.08, -0.011, -0.011)
+        block(f, -3.02, -0.64, 0.88, 1.2, -1.031, 0.39, EDGE)
+        site.grade(sh.box(-3.56, -1.26, -2.68, -0.24), -1.13, 1.33, 0.1, level=7)
+        site.stats["steps"] += 6
+        return "临人行道的六级台阶沿墙转向左侧，落地到人行道"
+    if k in (1972, 1975):
+        # The published workshop tracks continue through these openings.
+        # Build a recessed concrete sill, leaving the railheads visible.
+        for door in h["里面"][0]["门"]:
+            if not door.get("大门"):
+                continue
+            a, b = door["在"], door["中"]
+            if door["面"] == "E":
+                block(
+                    f, a + 1.49, b, 3.0, 4.16, -0.024, 3.62 if k == 1972 else 1.48, EDGE
+                )
+            elif k == 1972:
+                block(f, b, -0.59, 2.66, 1.16, -0.011, 1.86, EDGE)
+        memo = "检修库原铁轨下补齐道口基础"
+    if k == 13349:
+        slabs = [{"范围": [-1.1, -0.18, 1.1, 0.9], "料": "slab"}]
+    front_done = False
+    for slab in sorted(slabs, key=lambda o: o["范围"][1]):
+        a, b, c, d = slab["范围"]
+        if k in rear:
+            if b > 0:
+                continue
+            b = -3.88 if k not in (1942, 1950) else -2.50
+        width = c - a
+        mat = "ab9270" if slab["料"] == "earth" else SLAB
+        g = (
+            sh.box(a, b, c, d)
+            .difference(floor)
+            .difference(site.road)
+            .difference(site.rail)
+        )
+        if n and not front_done:
+            w = min(3.3, width)
+            run = 0.316 * n
+            middle = (a + c) * 0.5
+            # Keep the authored count. Recess into the landing instead of
+            # letting the bottom tread collide with the existing pavement.
+            found = False
+            for trialwidth in (w, min(w, 1.5)):
+                for pullback in np.arange(0, max(0.05, -b - 0.51), 0.08):
+                    start = b + pullback
+                    trial = sh.box(
+                        middle - trialwidth / 2,
+                        start - run,
+                        middle + trialwidth / 2,
+                        start,
+                    )
+                    if (
+                        trial.intersection(site.exclusion).area > 0.012
+                        or trial.intersection(floor).area > 0.015
+                    ):
+                        continue
+                    found = True
+                    w = trialwidth
+                    if pullback:
+                        g = g.difference(
+                            sh.box(
+                                middle - w / 2 - 0.04,
+                                start - run,
+                                middle + w / 2 + 0.04,
+                                start + 0.005,
+                            )
+                        )
+                        memo += f" 台阶向门内收{pullback:.2f}米"
+                    b = start
+                    break
+                if found:
+                    break
+        # Footway polygons commonly reach right into the house. Preserve
+        # their footprint and all road elevations, cap just the last metres.
+        overpath = not front_done and n and not found and k != 16644
+        if overpath:
+            cap = (
+                sh.box(a, b, c, d)
+                .difference(floor)
+                .difference(site.lanes)
+                .difference(site.rail)
+            )
+            w = min(width, 2.12)
+            steps = sh.box(middle - w / 2, b - run, middle + w / 2, b)
+            if not steps.intersects(site.lanes) and not steps.intersects(site.rail):
+                paved(f, cap, -0.011, mat, spacing=0.93)
+                flight(
+                    f.sub(middle, b, -0.011, math.pi),
+                    run,
+                    w,
+                    -n * 0.17,
+                    n,
+                    rails=n >= 4,
+                )
+                front_done = True
+                memo += " 红砖步道末端按原级数铺阶"
+                site.stats["steps"] += n
+                site.stats["overpath"] += 1
+                if not g.is_empty:
+                    site.grade(g, -0.099, 2.6, 0.72, level=2)
+                site.stats["paving"] += 1
+                continue
+        paved(f, g, -0.011, mat, spacing=0.93 if g.area < 160 else 1.47)
+        site.stats["paving"] += 1
+        if g.is_empty:
+            memo += " 原铺地与道路或建筑重合"
+            continue
+        site.grade(g, -0.099, 2.6, 0.72, level=2)
+        if n and not front_done:
+            steps = sh.box(middle - w / 2, b - run, middle + w / 2, b)
+            if steps.intersection(site.exclusion).area > 0.02:
+                # Shorten the paved landing, never move the road edge.
+                memo += " 楼梯与路面相交待复核"
+                site.stats["clash"] += 1
+                continue
+            front_done = True
+            flight(
+                f.sub(middle, b, -0.011, math.pi), run, w, -n * 0.17, n, rails=n >= 4
+            )
+            site.grade(
+                sh.box(middle - w / 2, b - run - 0.9, middle + w / 2, b),
+                lambda u, v, b=b: -0.23 - 0.17 * np.clip((b - v) / 0.316, 0, n),
+                1.88,
+                0.57,
+                level=4,
+            )
+            site.stats["steps"] += n
+        elif p.get("门前", "").startswith("门口"):
+            site.grade(sh.box(a, -3, c, 0), -0.079, 2.42, 0.89, level=3)
+    if not slabs and p.get("门前", "").startswith("门口"):
+        for door in h["里面"][0]["门"]:
+            if door.get("大门") and door.get("面") == "S":
+                x = door["中"]
+                w = door["宽"] / 2 + 0.4
+                site.grade(
+                    sh.box(x - w, door["在"] - 3, x + w, door["在"]),
+                    -0.069,
+                    2.6,
+                    0.91,
+                    level=3,
+                )
+    return memo
+
+
+def bake(D):
+    root = D / "城外/房子"
+    houses = {
+        s["编号"]: s
+        for rel in ("散屋", "三间小车坊")
+        for s in read(root / rel / "大房子.json")
+    }
+    front = {f["进站口"]: f for f in read(root / "散屋/站前台阶.json")["站"]}
+    rear = {f["id"]: f for f in read(root / "散屋/小站到月台.json")["站"]}
+    assert len(houses) == 546 and len(front) == 7 and len(rear) == 11
+    site = Survey(D)
+    OUT.mkdir(parents=True, exist_ok=True)
+    DOC.mkdir(parents=True, exist_ok=True)
+    streams = {}
+    with (OUT / "ground.bin.tmp").open("wb") as fp:
+        for k, h in sorted(houses.items()):
+            f = frame(h)
+            site.setup(f, h)
+            mesh.groups.clear()
+            notes = house(site, front, rear)
+            site.logs.append(
+                [k, h["名字"], f.x, f.y, f.h, h["位置"]["门前台阶"], notes]
+            )
+            if mesh.groups:
+                streams[k] = [fp.tell(), *cape.emit(fp, mesh.groups)]
+    site.dump()
+    (OUT / "ground.bin.tmp").replace(OUT / "ground.bin")
+    (OUT / "ground.json").write_text(
+        json.dumps({"streams": streams, "lifts": site.lifts}, separators=(",", ":")),
+        encoding="utf8",
+    )
+    print(len(streams), site.stats)
+
+
+if __name__ == "__main__":
+    bake(Path(sys.argv[1]))

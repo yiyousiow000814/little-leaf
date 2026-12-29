@@ -90,10 +90,11 @@ func refresh():
 				continue
 			for m in places.active[k].get_children():
 				_nearby(m,keep)
-	var cape = world.get_node_or_null("cape")
-	if cape:
-		for m in cape.active.values():
-			_nearby(m,keep)
+	for district in ["cape", "outland", "outland_ground"]:
+		var stream = world.get_node_or_null(district)
+		if stream:
+			for m in stream.active.values():
+				_nearby(m,keep)
 	for room in world.get_tree().get_nodes_in_group("world_interiors"):
 		if not world.is_ancestor_of(room):
 			continue

@@ -9,6 +9,8 @@ const SIGNS=[
  [7047,25201.45,10303.1,24.2,Vector3.RIGHT,15.6,0.,8.7,"59dbbc","fed27a"]]
 var stages=[]
 var elapsed:=0.
+var compat=RenderingServer.get_current_rendering_method()=="gl_compatibility"
+var mall_rim=StandardMaterial3D.new()
 var host
 const GOLD=Color("ffba39")
 const WHITE=Color("fff4da")
@@ -30,6 +32,8 @@ func _ready():
 		m.emission_enabled=true
 		m.emission_operator=BaseMaterial3D.EMISSION_OP_MULTIPLY
 		m.emission=Color.WHITE
+		var rim=SurfaceTool.new()
+		if a[0]==4109:rim.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var rail=SurfaceTool.new()
 		var face=SurfaceTool.new()
 		for st in [rail,face]:st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -56,6 +60,10 @@ func _ready():
 			var v=u+x.distance_to(y)/length
 			var up=Vector3.UP*a[7]*.5
 			var inset=(y-x).normalized().cross(Vector3.UP)*.035
+			if a[0]==4109:
+				for edge in [-1.,1.]:
+					var shift=(up+Vector3.UP*.16)*edge
+					strip(rim,x+shift,y+shift,Vector3.UP*.054,u,v)
 			strip(face,x,y,up,u,v)
 			strip(rail,x-inset,y-inset,up+Vector3.UP*.28,u,v)
 			u=v
@@ -71,10 +79,26 @@ func _ready():
 			else:panel.material_override=m
 			add_child(panel)
 		if a[0]==4109:
+			var border=MeshInstance3D.new()
+			border.mesh=rim.commit()
+			border.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mall_rim.cull_mode=BaseMaterial3D.CULL_DISABLED
+			mall_rim.albedo_color=Color("2c6671")
+			mall_rim.emission_enabled=true
+			mall_rim.emission=Color("76f8ff")
+			border.material_override=mall_rim
+			add_child(border)
 			var g=GradientTexture2D.new()
 			g.gradient=Gradient.new()
-			g.gradient.colors=PackedColorArray([Color("d1efdf"),Color("ffe0ba")])
-			g.fill_to=Vector2(1,.5)
+			# The curved part spans 64% of the unrolled sign. Put both
+			# colours on the corner itself, with a soft transition across it.
+			g.width=512
+			g.height=128
+			g.gradient.colors=PackedColorArray([Color("8ff7d7"),Color("c8f9e2"),Color("fff3ce"),Color("ffbf8e")])
+			g.gradient.offsets=PackedFloat32Array([0.,.34,.66,1.])
+			g.fill_from=Vector2(.18,.37)
+			g.fill_to=Vector2(.82,.46)
+			m.texture_repeat=false
 			m.emission_texture=g
 		host.signs.append(m)
 		var light=OmniLight3D.new()
@@ -100,14 +124,21 @@ func _process(delta):
 	for i in stages.size():
 		var s=stages[i]
 		var d=host.cam.global_position.distance_to(s.centre)
-		var power=lerpf(.28,1.16,host.sky.day)*(1.-outage*(.3 if i==0 else 1.))
+		var power=lerpf(.28,1.16,host.sky.day)*(1.-outage)
+		if i==0:
+			power=lerpf(.43,.98,host.sky.day)*(1.-outage*.3)
+			mall_rim.emission_energy_multiplier=(1.-host.sky.day)*1.45*(1.-outage)
 		var t=elapsed+i*2.17
 		var hue=Color(s.a[8]).lerp(Color(s.a[9]),.5+.48*sin(t*.85))
 		s.light.light_color=hue
 		s.light.light_energy=(1.-host.sky.day)*power*(3.+host.sky.rain*2.)
 		s.light.visible=d<90. and s.light.light_energy>.01
+		if i==0:
+			# Compatibility scales the gradient in sRGB. Convert only the
+			# multiplier on this screen, keeping spill lights in linear energy.
+			s.mat.emission_energy_multiplier=Color(power,0,0).linear_to_srgb().r if compat else power
+			continue
 		s.mat.emission_energy_multiplier=power
-		if i==0:continue
 		var active=d<115. and power>.01 and (d<30. or host.cam.is_position_in_frustum(s.centre))
 		if not active:
 			if s.show==null:s.mat.emission=hue*.55

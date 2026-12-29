@@ -35,6 +35,37 @@ func _ready():
 	lens.emission_energy_multiplier=3.
 
 
+# The roadside prop library also contains a few orchard and avenue trees.
+# Retain each baked variant's actual footprint, height and instance transforms.
+const Trees = preload("res://look/grove_town.gd")
+const WOODY := ["round","birch","redmaple","orange_t","pine","jpine","sakura","olive","acacia","bamboo_t","palm","banana"]
+# The crossings layer's orange_t is a bearing citrus, unlike orange_t
+# autumn foliage in the town survey. Keep the oranges and green canopy.
+class Citrus extends "res://look/grove_town.gd":
+	func _fruit(at: Vector3, _r: float, _stretch: float, _hue: Color, bend:=.027):
+		super._fruit(at,.042,1.,Color("ffa342"),bend)
+
+var citrus := Citrus.new()
+var tree_models := Trees.new()
+var tree_materials
+
+func street_tree(kind: String, vertices: PackedVector3Array) -> ArrayMesh:
+	var species := kind.trim_suffix("_1").trim_suffix("_2")
+	if species not in WOODY:return null
+	if not tree_materials:
+		tree_materials = preload("res://wheat/crops.gd").new()
+		add_child(tree_materials)
+		tree_exiting.connect(Trees.Cards.release,CONNECT_ONE_SHOT)
+	var radius := .1
+	var top := .1
+	for p in vertices:
+		radius = maxf(radius,Vector2(p.x,p.z).length())
+		top = maxf(top,p.y)
+	var variant := int(kind.right(1)) if kind!=species else 0
+	if species=="orange_t":return Trees.fit(citrus.model(tree_materials,"apple",variant,false),radius,top)
+	if species=="jpine":species="windpine"
+	return Trees.fit(tree_models.model(tree_materials,species,variant,false),radius,top)
+
 func model(kind: String) -> ArrayMesh:
 	if catalogue.has(kind):return catalogue[kind]
 	var record: Array=index.meshes[kind]
@@ -42,6 +73,10 @@ func model(kind: String) -> ArrayMesh:
 	var data:=library.get_buffer(int(record[1])).decompress(int(record[2]),FileAccess.COMPRESSION_DEFLATE)
 	var n:=int(data.size()/39)
 	var pos:=data.slice(0,36*n).to_vector3_array()
+	var tree := street_tree(kind,pos)
+	if tree:
+		catalogue[kind]=tree
+		return tree
 	var colors:=PackedColorArray()
 	var normals:=PackedVector3Array()
 	colors.resize(n*3)

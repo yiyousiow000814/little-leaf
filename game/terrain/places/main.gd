@@ -5,7 +5,7 @@ const ATLAS := "res://terrain/places/atlas.bin"
 const REACH := [160., 425., 115., 365.]
 const SKYLINE := 1700.
 const GRACE := 45.
-const TREES = preload("res://town/reg_grove.gd")
+const TREES = preload("res://look/grove_town.gd")
 const CROPS = preload("res://wheat/crops.gd")
 var entries = preload("res://terrain/places/entries.gd").new()
 var cars_fix = preload("res://terrain/places/cars_fix.gd").new()
@@ -13,9 +13,17 @@ var street_fix = preload("res://terrain/places/street_fix.gd").new()
 var pier = preload("res://terrain/places/pier.gd").new()
 var stoops = preload("res://terrain/places/stoops.gd").new()
 var tree_models = TREES.new()
+var tree_cache := {}
+# Worker-owned. Each river canopy belongs to its actual branch, even if
+# adjacent foliage and the trunk are streamed in different chunks.
+var maple_layers := {}
+var maple_tips := {}
+var maple_matches := {}
+
 var crops = CROPS.new()
 var paths: Array
 var districts := {}
+var regions := {}
 var cells := []
 var active := {}
 var wanted := {}
@@ -28,8 +36,25 @@ var results := []
 var uploading := []
 var busy := -2147483648
 var finished := false
+var replaced_shed := {}
+
+# The village still uses its old sealed shed in standalone previews. Only
+# the full world has the replacement with a working door and an interior.
+func locate_shed():
+	if not ResourceLoader.exists("res://terrain/outland/main.gd"):return
+	var source="res://wheat/nanmai/"
+	if not FileAccess.file_exists(source+"homes.bin"):return
+	var rows=JSON.parse_string(FileAccess.get_file_as_string(source+"village.json")).homes
+	var fp=FileAccess.open(source+"homes.bin",FileAccess.READ)
+	for i in 1+3*rows.size():
+		if i%3==1 and rows[(i-1)/3][0].ends_with("#13642"):
+			replaced_shed[fp.get_position()]=true
+		fp.get_32()
+		var length=fp.get_32()
+		fp.seek(fp.get_position()+length)
 
 func _ready():
+	locate_shed()
 	entries.load_bank("res://terrain/places/yard_fix.bin")
 	var fp = FileAccess.open("res://terrain/places/index.bin", FileAccess.READ)
 	var index = JSON.parse_string(block(fp).get_string_from_utf8())
@@ -39,6 +64,7 @@ func _ready():
 		var origin = district[0]
 		var size = district[1]
 		var region = Rect2(origin[0], origin[1], size[0], size[1])
+		regions[name_key] = region
 		var start = cells.size()
 		for row in district[4]:
 			var box = AABB(Vector3(row[0], row[1], row[2]), Vector3(row[3], row[4], row[5]))
@@ -71,6 +97,7 @@ func _exit_tree():
 		reader.wait_to_finish()
 	if not uploading.is_empty():
 		uploading[2].free()
+	TREES.Cards.release()
 
 static func block(fp):
 	var size = fp.get_32()
@@ -105,6 +132,8 @@ func focus(eye: Vector3):
 				# Put the silhouette on screen while the full geometry streams in.
 				targets[~i] = -1. + distance * .005
 			targets[key] = score
+			if kind == 3 and active.has(key):
+				tree_detail(active[key], distance)
 	wanted = targets
 	for key in active.keys():
 		if not targets.has(key) and not targets.has(~key):
@@ -172,6 +201,45 @@ func surface(v, n, c, mat):
 func can_pass(world_foot: Vector3) -> bool:
 	return entries.can_pass(world_foot)
 
+func index_maples():
+	var metadata = JSON.parse_string(FileAccess.get_file_as_string("res://town/maple/leaves.json"))
+	if metadata.get("river_tips",[]).is_empty():
+		return
+	for i in metadata.streams.size():
+		var path := "town/maple/leaves%02d.bin" % i
+		var stream := FileAccess.open("res://"+path,FileAccess.READ)
+		var parts := {}
+		for part in metadata.streams[i]:
+			parts[stream.get_position()] = part[0]
+			for channel in 4:
+				stream.get_32()
+				var length := stream.get_32()
+				stream.seek(stream.get_position()+length)
+		maple_layers[path] = parts
+		maple_matches[path] = {}
+	for tip in metadata.river_tips:
+		# Stream vertices and survey points have millimetre quantisation.
+		var p := Vector3(tip[0],tip[1],tip[2])
+		var lo := Vector3i(((p-Vector3.ONE*.004)*40.).floor())
+		var hi := Vector3i(((p+Vector3.ONE*.004)*40.).floor())
+		for x in range(lo.x, hi.x+1):
+			for y in range(lo.y, hi.y+1):
+				for z in range(lo.z, hi.z+1):
+					maple_tips[Vector3i(x,y,z)] = tip
+
+func on_branches(path, offset, vertices):
+	if not maple_matches[path].has(offset):
+		var found := {}
+		for p in vertices.to_vector3_array():
+			var cell := Vector3i((p*40.).floor())
+			if maple_tips.has(cell):
+				var tip = maple_tips[cell]
+				var target := Vector3(tip[0],tip[1],tip[2])
+				if p.distance_squared_to(target)<.000016:
+					found[target] = tip
+		maple_matches[path][offset] = found.values()
+	return maple_matches[path][offset]
+
 func detailed(rows, files):
 	var moving := {}
 	var meshes := []
@@ -183,6 +251,17 @@ func detailed(rows, files):
 			if rows[i+2] != mat:
 				continue
 			var file_id = rows[i]
+			var source: String = paths[file_id][0]
+			if source=="wheat/nanmai/homes.bin" and replaced_shed.has(int(rows[i+1])):
+				continue
+			var timber := false
+			if source.begins_with("town/maple/leaves"):
+				if maple_layers.is_empty():
+					index_maples()
+				var part = maple_layers.get(source,{}).get(rows[i+1])
+				if part == "RiverCrown":
+					continue
+				timber = part == "Timber"
 			if not files.has(file_id):
 				if files.size() >= 32:
 					files.clear()
@@ -197,6 +276,10 @@ func detailed(rows, files):
 			var geometry = entries.patch(paths[file_id][0],rows[i+1],[block(fp),block(fp),block(fp)],moving,mat)
 			geometry = street_fix.patch(paths[file_id][0],rows[i+1],geometry)
 			geometry = cars_fix.patch(paths[file_id][0],rows[i+1],geometry)
+			if timber:
+				var tips = on_branches(source,rows[i+1],geometry[0])
+				if not tips.is_empty():
+					meshes.append([tips])
 			v.append_array(geometry[0])
 			n.append_array(geometry[1])
 			c.append_array(geometry[2])
@@ -220,23 +303,64 @@ func detailed(rows, files):
 		meshes.append([active_entry[0],mesh,-1])
 	return meshes
 
-func grove(parent, groups):
+func tree_model(kind: String, variant: int, far: bool):
+	var key := "%s.%s.%s" % [kind, variant, far]
+	if not tree_cache.has(key):
+		tree_cache[key] = TREES.fit(tree_models.model(crops, kind, variant, far))
+	return tree_cache[key]
+
+func tree_detail(parent, distance):
+	var close: bool = distance < (78. if parent.get_meta("close",false) else 61.)
+	if close == parent.get_meta("close",false):
+		return
+	parent.set_meta("close",close)
+	for node in parent.get_children():
+		node.multimesh.mesh = tree_model(node.get_meta("kind"),node.get_meta("variant"),not close)
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if close else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func grove(parent, groups, distance):
+	# Thaw the southern edge of the snow belt without drawing a line
+	# through a stand. Keep the full shape and the surveyed trunk position.
+	for winter in ["snowfir", "snowbirch"]:
+		if not groups.has(winter):
+			continue
+		var green := "fir" if winter=="snowfir" else "birch"
+		var keep := []
+		for row in groups[winter]:
+			var pos := Vector2(row[0], row[2])
+			if pos.x >= 10900. and pos.x <= 11810. and posmod(hash(pos), 1000) < 1000. * smoothstep(3200., 3400., pos.y):
+				if not groups.has(green):
+					groups[green] = []
+				groups[green].append(row)
+			else:
+				keep.append(row)
+		if keep.is_empty():
+			groups.erase(winter)
+		else:
+			groups[winter] = keep
 	for species in groups:
-		var data = groups[species]
+		var data: Array = groups[species]
+		if TREES.near_workshop(data[0][0],data[0][2]):
+			data = data.filter(func(r):return not TREES.workshop(r[0],r[2],r[3]))
+		if data.is_empty():continue
 		var forest = MultiMesh.new()
 		forest.transform_format = MultiMesh.TRANSFORM_3D
 		var kind = {"白桦":"birch", "橙黄秋叶树":"orange_t", "针叶树":"pine", "阔叶树":"round"}.get(species, species)
-		var model = tree_models.model(crops, kind, 0, true)
-		forest.mesh = model
+		var variant := posmod(hash(Vector2(data[0][0],data[0][2])),4)
+		forest.mesh = tree_model(kind,variant,distance >= 61.)
 		forest.instance_count = data.size()
-		var height = maxf(.1, model.get_aabb().end.y)
+		parent.set_meta("close",distance < 61.)
 		for j in data.size():
 			var row = data[j]
-			var basis = Basis(Vector3.UP, row[5]).scaled(Vector3(row[3], row[4]/height, row[3]))
+			var basis = Basis(Vector3.UP, row[5]).scaled(Vector3(row[3], row[4], row[3]))
 			forest.set_instance_transform(j, Transform3D(basis, Vector3(row[0], row[1], row[2])))
 		var node = MultiMeshInstance3D.new()
 		node.multimesh = forest
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.set_meta("kind",kind)
+		node.set_meta("variant",variant)
+		node.extra_cull_margin = 3.
+		if distance >= 61.:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(node)
 
 func _process(_dt):
@@ -262,9 +386,12 @@ func _process(_dt):
 			uploading.clear()
 			continue
 		if key >= 0 and cells[key][1] == 3:
-			grove(parent, uploading[1])
+			grove(parent, uploading[1],wanted[key])
 		elif not uploading[1].is_empty():
 			var item = uploading[1].pop_back()
+			if item.size()==1:
+				TREES.river(parent,item[0],true)
+				continue
 			if item.size()==3:
 				entries.mount(parent,item)
 				continue

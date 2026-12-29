@@ -75,9 +75,10 @@ func _read(file: FileAccess, span: Array) -> PackedByteArray:
 	file.seek(int(span[0]))
 	return file.get_buffer(int(span[1])).decompress(int(span[2]),FileAccess.COMPRESSION_DEFLATE)
 
-func model(key: String) -> ArrayMesh:
-	if cache.has(key):
-		return cache[key]
+func model(key: String, cut_at:=0., extension:=0.) -> ArrayMesh:
+	var variant:=key if extension==0. else "%s/%f/%f"%[key,cut_at,extension]
+	if cache.has(variant):
+		return cache[variant]
 	if paints.is_empty():
 		_palette()
 	var entry: Array = models[key]
@@ -103,6 +104,14 @@ func model(key: String) -> ArrayMesh:
 			cursor += 8*vertices
 		arrays[Mesh.ARRAY_INDEX] = data.slice(cursor,cursor+4*indices).to_int32_array()
 		cursor += 4*indices
+		if extension!=0. and shape.get_surface_count()==0:
+			# Short pipe crossing the logical height of an upstairs doorway.
+			# Bake the normal shader adjustment into both render and physics.
+			var points:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+			for j in points.size():
+				if points[j].y>cut_at-.001:
+					points[j].y+=extension
+			arrays[Mesh.ARRAY_VERTEX]=points
 		var flags := Detail.prepare(arrays,key.begins_with("蔬果台"))
 		shape.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},flags)
 		shape.surface_set_material(shape.get_surface_count()-1,paints[layer])
@@ -111,7 +120,7 @@ func model(key: String) -> ArrayMesh:
 		Detail.stem(shape,paints[0])
 	if cache.size() >= 384:
 		cache.erase(cache.keys()[0])
-	cache[key] = shape
+	cache[variant] = shape
 	return shape
 
 func _cloth(color: String) -> ArrayMesh:
@@ -215,17 +224,23 @@ func place(parent: Node3D, district: String, id: String):
 			layout[0][index][1]+=change[1]
 			layout[0][index][3]+=change[2]
 			if change.size()>4:
-				layout[0][index].append_array([1.,change[4],0.,0.])
+				var prop:Array=layout[0][index]
+				if prop.size()==5:prop.append_array([1.,1.,0.,0.])
+				prop[6]=change[4]
+				if change.size()>5:prop[5]=change[5]
+				if change.size()>6:prop.append(change[6])
 	for row in layout[0]:
 		var instance = MeshInstance3D.new()
-		instance.mesh = model(row[0])
-		if row[0].begins_with("听故事的圆毯"):
+		var exact:bool=row.size()>9 and row[9] in ["mesh","flue"]
+		var flue:bool=exact and row[9]=="flue"
+		instance.mesh = model(row[0],row[8],row[7]) if flue else model(row[0])
+		if exact or row[0].begins_with("听故事的圆毯"):
 			instance.set_meta("use_geometry",true)
 		instance.position = Vector3(row[1],row[2],row[3])
 		instance.rotation.y = row[4]
 		if row.size() > 5:
 			instance.scale = Vector3(row[5],1.,row[6])
-			if row[7] != 0.:
+			if row[7] != 0. and not flue:
 				var height = row[8] if row.size()>8 else 2.6
 				var code = Vector2(height,row[7])
 				if not pipes.has(code):

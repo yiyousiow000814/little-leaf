@@ -201,7 +201,9 @@ def main():
     out=args.folder
     out.mkdir(parents=True,exist_ok=True)
     with (PLACES/'index.bin').open('rb') as fp:paths,regions=json.loads(packet(fp))
-    districts=sorted((GAME/'town/interior_data').glob('*.bin'),key=lambda p:p.stat().st_size)
+    # Rural outland dwellings use a different entrance/stream catalogue.
+    districts=sorted((p for p in (GAME/'town/interior_data').glob('*.bin')
+                      if p.stem in regions or p.stem=='cape'),key=lambda p:p.stat().st_size)
     with (PLACES/'atlas.bin').open('rb') as atlas:
         for slug in args.regions or [p.stem for p in districts]:
             make(slug,out,paths,atlas,regions,args.design)

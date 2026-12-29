@@ -1,0 +1,133 @@
+extends "res://kit/climate.gd"
+## One weather rig for the entire map. The camera's position, not which pages
+## happen to be in memory, controls how much local colour is visible.
+class Palette extends "res://look/style.gd":
+	const OUTER := 160.
+	const INNER := 120.
+	var zones := {}
+	var neighbours := {}
+	var local := ""
+	var strength := 0.
+
+	func signed_gap(here: Vector2, area: Rect2) -> float:
+		var d := (here-area.get_center()).abs()-area.size*.5
+		return d.max(Vector2.ZERO).length()+minf(0.,maxf(d.x,d.y))
+
+	func follow(eye: Vector3, sky: ShaderMaterial):
+		var here := Vector2(eye.x,eye.z)
+		var weight := 0.
+		var target := ""
+		for key in zones:
+			var area: Rect2 = zones[key]
+			var amount := 1.-smoothstep(-INNER,OUTER,signed_gap(here,area))
+			if amount <= 0.:
+				continue
+			# Nearby towns can be entirely inside a larger atlas rectangle.
+			# Preserve their neutral cores without a seam at the survey edge.
+			for neighbour in neighbours[key]:
+				amount *= smoothstep(-115.,85.,signed_gap(here,neighbour))
+			if amount > weight:
+				weight = amount
+				target = key
+		if target == local and strength == weight:
+			return
+		local = target
+		strength = weight
+		last_hour = -1.
+		var cover := 1.
+		if local != "":
+			cover = lerpf(1.,PLACES[local][13],strength)
+		sky.set_shader_parameter("amount",cover)
+
+	func at(time: float) -> Array:
+		place = ""
+		var baseline := super.at(time)
+		if local.is_empty():
+			return baseline
+		place = local
+		var regional := super.at(time)
+		for i in baseline.size():
+			baseline[i] = lerp(baseline[i],regional[i],strength)
+		return baseline
+
+
+var palette := Palette.new()
+var configured := false
+var last_eye := Vector3.INF
+
+func install(world, places):
+	setup(world.cam)
+	palette.setup(self,"")
+	for foliage in palette.foliage:
+		foliage.set_shader_parameter("directional_gain",.47)
+	for key in palette.PLACES:
+		if places.regions.has(key):
+			palette.zones[key] = places.regions[key]
+			palette.neighbours[key] = []
+			for other in places.regions:
+				if palette.PLACES.has(other):
+					continue
+				if places.regions[key].grow(Palette.OUTER+85.).intersects(places.regions[other]):
+					palette.neighbours[key].append(places.regions[other])
+	# The atlas reserves batch 1 for glazing only. Share one evening uniform
+	# across all subsequent page loads instead of retaining individual houses.
+	places.materials[1] = palette.glass()
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	for source in [sun,moon]:
+		source.directional_shadow_split_1 = .055
+		source.directional_shadow_split_2 = .167
+		source.directional_shadow_split_3 = .405
+		source.shadow_normal_bias = .66
+		# PCSS loses contact on displaced terrain at world-map distances.
+		# Keep filtered cascade edges, not the angular penumbra pass.
+		source.light_angular_distance = 0.
+		source.shadow_blur = 1.35
+		source.directional_shadow_max_distance = 152.
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--hour="):hour = fposmod(arg.get_slice("=",1).to_float(),24.)
+		if arg.begins_with("--rate="):rate = arg.get_slice("=",1).to_float()
+		if arg.begins_with("--rain="):
+			target_rain = clampf(arg.get_slice("=",1).to_float(),0.,1.)
+			rain = target_rain
+	configured = true
+	advance(0.)
+
+func _process(delta):
+	if (camera.global_position != last_eye or hour != palette.last_hour or rate != 0.
+			or rain > 0. or target_rain != rain or rain != palette.last_rain):
+		advance(delta)
+
+func advance(delta: float):
+	if not configured:
+		super.advance(delta)
+		return
+	var world = get_parent()
+	last_eye = camera.global_position
+	var floor_y: float = world.height_at(last_eye.x,last_eye.z,true)
+	drops.ground_y = floor_y
+	super.advance(delta)
+	var altitude := maxf(0.,last_eye.y-floor_y)
+	palette.follow(last_eye,sky_mat)
+	palette.apply(self,altitude)
+	# Fog fades at camera height above *local* terrain, keeping the mountain
+	# streets in their own air. Atlas views must still show the archipelago.
+	var survey := smoothstep(180.,1850.,altitude)
+	env.fog_density *= 1.-survey
+	var direct := sun.light_color.srgb_to_linear()*sun.light_energy
+	var fill := env.ambient_light_color.srgb_to_linear()*env.ambient_light_energy
+	var night := moon.light_color.srgb_to_linear()*moon.light_energy
+	var grade := fill*.52 + direct*.32 + night*.42
+	var direction := sun.global_basis.z
+	# Fade hill relief out at twilight before it switches to moonlight.
+	var over := absf(day*2.-1.)
+	direction = Vector3.UP.lerp(direction if day>.5 else -direction,over).normalized()
+	for material in world.mats:
+		paint_ground(material,direction,grade)
+	for i in world.loaded:
+		paint_ground(world.tiles[i].material_override,direction,grade)
+
+func paint_ground(material, direction: Vector3, grade: Color):
+	material.set_shader_parameter("lightdir",direction)
+	material.set_shader_parameter("world_tint",Vector3(grade.r,grade.g,grade.b))
+	material.set_shader_parameter("world_mist",env.fog_light_color)
+	material.set_shader_parameter("world_density",env.fog_density)

@@ -190,6 +190,8 @@ func _bind(plan: Array, parent: Node3D):
 			pin.position = Vector3(-.002,y,.023)
 			leaf.add_child(pin)
 		leaf.set_meta("swing",0.)
+		if district=="outland" and q[6]==1:
+			leaf.set_meta("reverse",true)
 		hinges[id].append(leaf)
 	furniture.fit_hinges(hinges[id],district,id)
 	furniture.place(house,district,id)
@@ -270,7 +272,7 @@ func focus(eye: Vector3):
 			var open = abs(d.z)<1.76 and abs(d.x-.47)<1.17 and d.y>0 and d.y<2.3
 			var swing := move_toward(float(leaf.get_meta("swing")),1. if open else 0.,site.get_process_delta_time()*1.97)
 			leaf.set_meta("swing",swing)
-			leaf.rotation.y = smoothstep(0.,1.,swing)*PI*.486
+			leaf.rotation.y = smoothstep(0.,1.,swing)*PI*.486*(-1. if leaf.has_meta("reverse") else 1.)
 
 func _stream(eye:Vector3):
 	var nearby = []
@@ -280,7 +282,8 @@ func _stream(eye:Vector3):
 		if initial.has(key):
 			probe = (site.homes[key].global_transform * initial[key]).affine_inverse() * eye
 		var dy := probe.y-float(plan[2])
-		if dy < -3. or dy > 5.+float(plan[11])*4.:
+		var high := float(plan[19]) if district=="outland" else float(plan[11])*4.
+		if dy < -3. or dy > 5.+high:
 			continue
 		var x := probe.x-float(plan[1])
 		var z := probe.z-float(plan[3])

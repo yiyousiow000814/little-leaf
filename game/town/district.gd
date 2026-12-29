@@ -2,6 +2,7 @@ extends "res://wheat/village.gd"
 
 var daylight_style
 var elevation:ImageTexture
+var bay_crossing
 var grove_script="res://town/coast_grove.gd"
 var town_grove=""
 var lamps=[]
@@ -321,6 +322,9 @@ func land():
 	lots.generate_mipmaps()
 	terrain=ImageTexture.create_from_image(lots)
 	var samples=block(fp)
+	if district == "sheaves":
+		bay_crossing = preload("res://town/sheaves_crossing.gd").new()
+		bay_crossing.apply(self, samples)
 	height_samples=samples.to_float32_array()
 	var height=Image.create_from_data(w+1,h+1,false,Image.FORMAT_RF,samples)
 	var mat=ShaderMaterial.new()
@@ -360,10 +364,22 @@ func unpack_stream(key,meta):
 		for row in meta.streams[i]:
 			var id=int(row[1])
 			var part=str(row[0])
+			var stream_start = fp.get_position()
 			var v=block(fp).to_vector3_array()
 			var n=block(fp).to_vector3_array()
 			var c=block(fp).to_color_array()
 			var idx=block(fp).to_int32_array()
+			if part == "Marking" or (district == "crane" and part in ["Pebble", "Paving", "Stone", "Timber", "traffic"]):
+				var moved = tactile_fit.mark(folder + key + ("%02d.bin" % i), stream_start, v, n)
+				if moved:
+					v = moved[0]
+					n = moved[1]
+			if bay_crossing:
+				var shared = bay_crossing.read(self, key + ("%02d" % i), stream_start)
+				if shared:
+					v = shared[0]
+					n = shared[1]
+					c = shared[2]
 			if part=="RiverCrown":
 				if town_grove:continue
 				part="Shrubs"
@@ -432,14 +448,14 @@ func grove(trees):
 	var options=OS.get_cmdline_user_args()
 	if not options.has("--legacy-look") and not options.has("--legacy-leaves"):
 		if district=="coast":grove_script="res://look/grove.gd"
-		if district in ["cherry","snow","fogport","oldcity","maple"]:town_grove="res://look/grove_town.gd"
+		if district!="coast":town_grove="res://look/grove_town.gd"
 	if daylight_style or town_grove or grove_script=="res://look/grove.gd":
 		tree_exiting.connect(preload("res://look/grove.gd").release, CONNECT_ONE_SHOT)
 	var seaside=load(grove_script).new() if district=="coast" else null
 	var flowering=district in ["maple","crane","cherry","fogport"]
-	if regional:
+	if regional or town_grove:
 		seaside=load(town_grove).new() if town_grove else preload("res://town/spring_grove.gd").new() if flowering else load("res://town/reg_grove.gd").new()
-		if district=="sylvan":seaside=preload("res://town/elf_grove.gd").new()
+		if district=="sylvan" and not town_grove:seaside=preload("res://town/elf_grove.gd").new()
 		seaside.month=month
 	var fruit=load("res://town/oasis_fruit.gd").new() if district=="oasis" else null
 	var desert=preload("res://town/reg_grove.gd").new() if district=="oasis" else null
@@ -451,6 +467,7 @@ func grove(trees):
 	var cells={}
 	for row in trees:
 		var k=str(row[3])
+		if preload("res://look/grove_town.gd").workshop(row[0],row[1],row[5]):continue
 		var pos=Vector3(row[0],row[2]-.035,row[1])
 		var variant=posmod(hash(pos),4)
 		var index="%s-%d-%d-%d"%[k,variant,floori(pos.x/125.),floori(pos.z/125.)]

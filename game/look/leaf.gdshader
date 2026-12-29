@@ -1,8 +1,10 @@
 shader_type spatial;
 render_mode cull_disabled,specular_disabled,ambient_light_disabled,skip_vertex_transform;
+#include "res://terrain/snowline.gdshaderinc"
 uniform sampler2D leaf:filter_linear_mipmap;
 uniform vec3 amb:source_color=vec3(.4,.5,.8);
 uniform float amb_e=.6;
+uniform float directional_gain=1.;
 uniform float lift=1.; // pale petals glow a little in the shade
 varying vec3 wn;varying vec4 tint;varying float ao;
 void vertex(){
@@ -15,7 +17,8 @@ void vertex(){
  c.xy+=k*s;
  VERTEX=c;
  wn=normalize(MODEL_NORMAL_MATRIX*NORMAL);
- tint=vec4(pow(COLOR.rgb,vec3(2.2)),COLOR.a);ao=COLOR.a;
+ vec3 leaf_tone=thaw_foliage(COLOR.rgb,MODEL_MATRIX[3].xyz,wn.y,sin(CUSTOM0.w));
+ tint=vec4(pow(leaf_tone,vec3(2.2)),COLOR.a);ao=COLOR.a;
  NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);
 }
 void fragment(){
@@ -33,5 +36,6 @@ void light(){
  float l=.55*smoothstep(-.25,.15,n)+.45*smoothstep(.25,.75,n);
  float back=pow(max(0.,-dot(VIEW,LIGHT)),3.)*.55;
  if(!LIGHT_IS_DIRECTIONAL){l*=.30;back*=.15;}
+ else{l*=directional_gain;back*=directional_gain;}
  DIFFUSE_LIGHT+=(l+back*ALBEDO*vec3(1.2,1.,.5)*1.3)*mix(.30,1.,ATTENUATION)*mix(.5,1.,ao)*LIGHT_COLOR/PI;
 }

@@ -3,6 +3,7 @@ extends Node3D
 ## relative to its first surveyed part. Only stable IDs identify buildings.
 @export var district:String=""
 var folder:String
+var tactile_fit = preload("res://terrain/places/street_fix.gd").new(true)
 var info:Dictionary
 var homes:Dictionary={}
 var wheat_rooms
@@ -175,8 +176,14 @@ func load_stream(stream):
 	for row in info[stream]:
 		var bits=row[0].split("#")
 		var owner=self if bits.size()==1 else homes[bits[1]]
+		var original_offset = fp.get_position()
 		var v=block(fp).to_vector3_array()
 		var n=block(fp).to_vector3_array()
+		if bits[0] == "Walk":
+			var moved = tactile_fit.mark(folder + stream + ".bin", original_offset, v, n)
+			if moved:
+				v = moved[0]
+				n = moved[1]
 		var colors=block(fp).to_color_array()
 		if owner!=self:v=owner.transform.affine_inverse()*v
 		if bits[0]=="Rotor":

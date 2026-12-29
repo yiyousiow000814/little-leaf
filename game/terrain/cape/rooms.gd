@@ -2,6 +2,7 @@ extends Node3D
 
 # #740 South Cape: local plans, same door frame and floor as the facade stream.
 const Interior = preload("res://town/interiors.gd")
+var region := "cape"
 var rooms = Interior.new()
 var eye := Vector3.INF
 var yards := {}
@@ -10,8 +11,8 @@ var seen := {}
 var district := AABB()
 
 func _ready():
-	rooms.setup(self,"cape")
-	rooms.furniture._load_plan("cape")
+	rooms.setup(self,region)
+	rooms.furniture._load_plan(region)
 	for lamp in rooms.lights:
 		lamp.light_energy=.94
 		lamp.shadow_enabled=true
@@ -50,7 +51,7 @@ func focus(view:Vector3):
 			yard.name="ShopProps_"+key
 			add_child(yard)
 			yard.global_transform=yards[key]
-			rooms.furniture.place(yard,"cape",key)
+			rooms.furniture.place(yard,region,key)
 			visible_yards[key]=yard
 		elif distance>162 and visible_yards.has(key):
 			visible_yards[key].queue_free()
@@ -69,7 +70,9 @@ func focus(view:Vector3):
 	if rooms.occupants.has("12183") and seen.get("curtain")!=rooms.occupants["12183"]:
 		seen["curtain"]=rooms.occupants["12183"]
 		rooms.furniture._panel(seen["curtain"],[.4,2.37,-6.08,0.,1.26,.44,"#486575",false])
-	set_process(district.has_point(view))
+	# The world publishes positions every 48 metres. Keep tracking the
+	# camera between updates even outside the seven-metre room radius.
+	set_process(district.has_point(view) and (region=="cape" or not get_parent().wanted.is_empty()))
 
 func _process(delta):
 	# Advance the room hinges every frame even when world tiles update at 5 Hz.

@@ -119,9 +119,6 @@ func region(slug):
 				failed[r[1]]=true
 			prior.append([r[1],line])
 		prev.close()
-		for id in homes.keys():
-			if not failed.has(id):
-				homes.erase(id)
 	var plans=[]
 	for row in rooms.index:
 		if homes.has(row[0]):plans.append(row)
@@ -135,9 +132,13 @@ func region(slug):
 	var before=passed
 	var old=examined
 	for i in range(0,plans.size(),BATCH):
+		var current=plans.slice(i,i+BATCH)
+		# Keep neighbours in the same physics batch as the full run. A
+		# nearby room or furnishing can obstruct the gate under review.
+		if retry and not current.any(func(p):return failed.has(p[0])):
+			continue
 		var group=Node3D.new()
 		world.add_child(group)
-		var current=plans.slice(i,i+BATCH)
 		var keep={}
 		for plan in current:
 			rooms._bind(plan,group)
@@ -151,6 +152,7 @@ func region(slug):
 						walk.attached[child.get_instance_id()].set_meta("item",[plan[0],key,child.position,child.global_position,child.get_aabb()])
 		await physics_frame
 		for plan in current:
+			if retry and not failed.has(plan[0]):continue
 			for gate in homes[plan[0]]:
 				measure(output,slug,gate)
 		output.flush()

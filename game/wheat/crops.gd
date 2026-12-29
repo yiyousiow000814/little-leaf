@@ -446,7 +446,30 @@ func _batches(label: String, points: PackedVector3Array, models: Array,
 		add_child(patch)
 
 
+# Reuse the fruiting twigs and fruit colours specific to each orchard while
+# dressing both orchards and wild rows with the town's wind-driven leaves.
+class Orchard extends "res://look/grove_town.gd":
+	var crop
+	var cultivar := ""
+
+	func _fruit(at: Vector3, _r: float, _stretch: float, _hue: Color, bend:=.027):
+		if cultivar!="fr_young":
+			crop._fruit(_out,at,cultivar,bend)
+
+	func fruit_tree(owner_crop, kind: String, variant: int, far: bool) -> ArrayMesh:
+		crop = owner_crop
+		cultivar = kind
+		var result := model(crop,"pear" if kind=="fr_pear" else "apple",variant,far)
+		crop = null
+		return result
+
 func _grove(trees: Array):
+	var options := OS.get_cmdline_user_args()
+	var cards := not options.has("--legacy-look") and not options.has("--legacy-leaves")
+	var grove := preload("res://look/grove_town.gd").new()
+	var orchards := {}
+	if cards:
+		tree_exiting.connect(preload("res://look/grove.gd").release,CONNECT_ONE_SHOT)
 	var batches := {}
 	for t in trees:
 		var p := Vector3(t[0],t[1],t[2])
@@ -470,8 +493,19 @@ func _grove(trees: Array):
 		row[4].append(float(t[3]))
 	for row in batches.values():
 		var k: String = row[0]
-		var near := _tree_mesh(k,row[1],false)
-		var distant := _tree_mesh(k,row[1],true)
+		var near: ArrayMesh
+		var distant: ArrayMesh
+		if not cards or k=="bush":
+			near = _tree_mesh(k,row[1],false)
+			distant = _tree_mesh(k,row[1],true)
+		elif ORCHARD.has(k):
+			if not orchards.has(k):
+				orchards[k] = Orchard.new()
+			near = orchards[k].fruit_tree(self,k,row[1],false)
+			distant = orchards[k].fruit_tree(self,k,row[1],true)
+		else:
+			near = grove.model(self,k,row[1],false)
+			distant = grove.model(self,k,row[1],true)
 		_batches(k,row[2],[near,distant],[49. if ORCHARD.has(k) else 98.,0.],row[3],row[4])
 
 

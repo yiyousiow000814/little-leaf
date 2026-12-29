@@ -278,6 +278,9 @@ def _shelf(key):
 
 
 def draw(key):
+    if key.startswith('X/'):
+        from trace_finish import draw as detail
+        return detail(key)
     if key=='N/travelchess':
         original('T/chess')
         for a,b,c,col in groups.pop('T/chess'):
@@ -801,6 +804,8 @@ def supplement(h,used,rows,notes,counters,api):
     retry(h,used,rows,notes,counters,api)
     from trace_more import supplement as supplement_more
     supplement_more(h,used,rows,notes,counters,api)
+    from trace_finish import supplement as finish
+    finish(h,rows,notes,counters,api)
 
 
 def _row(key,x,y,z,a):

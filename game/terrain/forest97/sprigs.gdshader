@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode world_vertex_coords, cull_disabled, diffuse_lambert_wrap, specular_disabled;
+#include "res://terrain/snowline.gdshaderinc"
 
 // Same 6 m samples as the ground. Corrected road-cut pages are excluded by
 // the survey, so the grass never needs to read the fine local displacement.
@@ -15,10 +16,11 @@ void vertex() {
 	float wave = sin(TIME*1.71 + VERTEX.x*.82+VERTEX.z*.49);
 	float detail = 1.-smoothstep(53.,73.,distance(CAMERA_POSITION_WORLD,foot));
 	float clump = fract(sin(dot(foot.xz,vec2(.311,.721))+UV.y*13.)*1703.);
-	detail *= smoothstep(.22,.49,clump);
+	float frost=thaw_influence(foot.xz)*thaw_cover(vec3(foot.x,grade,foot.z));
+	detail *= smoothstep(.22,.49,clump)*(1.-smoothstep(.24,.90,frost));
 	VERTEX.y = grade + scale*local_height*detail - .09*(1.-detail);
 	VERTEX.xz += vec2(.026,.014)*UV.x*detail*wave;
-	pigment = pow(max(COLOR.rgb,vec3(.001)),vec3(2.2))*(1.+.08*wave*UV.x);
+	pigment = pow(max(mix(COLOR.rgb,vec3(.77,.84,.8),frost*.78),vec3(.001)),vec3(2.2))*(1.+.08*wave*UV.x);
 }
 void fragment(){
 	NORMAL = normalize((VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz);

@@ -120,6 +120,8 @@ func load_valley(f,light):
 var relief97: ImageTexture
 var water97: ImageTexture
 var connected := false
+var sky
+var graded := false
 var streams := []
 var pages := {}
 var loaded := {}
@@ -162,6 +164,7 @@ func install_world():
 	for b in meta.tiles:
 		var region=Rect2i(int(b[0])-1,int(b[1])-1,131,131).intersection(Rect2i(0,0,4668,2934))
 		b[4]=levels97.get_region(region).get_data().has(255)
+	if graded:return
 	var sun=DirectionalLight3D.new()
 	sun.rotation_degrees=Vector3(-44,-63,0)
 	sun.light_color=Color("fff2db")
@@ -184,8 +187,9 @@ func load_foundations():
 	# Both layers store absolute offsets relative to the same 1 m tile.
 	# Apply thresholds last, exactly as in the collision walk.
 	foundations.clear()
-	for name in ["soil","thresholds"]:
-		var grades=FileAccess.open("res://terrain/rooms/"+name+".bin",FileAccess.READ)
+	for path in ["rooms/soil","rooms/thresholds","rooms/crossing56","outland/grade"]:
+		if not FileAccess.file_exists("res://terrain/"+path+".bin"):continue
+		var grades=FileAccess.open("res://terrain/"+path+".bin",FileAccess.READ)
 		while grades.get_position()<grades.get_length():
 			var page=grades.get_buffer(16).get_string_from_ascii()
 			if not foundations.has(page):
@@ -194,13 +198,14 @@ func load_foundations():
 
 func connect_places():
 	load_foundations()
-	var env=cam.environment
-	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color=Color("dbe7fb")
-	env.ambient_light_energy=.68
+	if not graded:
+		var env=cam.environment
+		env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color=Color("dbe7fb")
+		env.ambient_light_energy=.68
+		env.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
 	add_child(preload("res://town/grounding.gd").new())
-	env.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
-	for part in ["places","forest97","meadows","trainbridges","roadbridges","rails","crossings","paving","tunnels","cape","rooms","entries"]:
+	for part in ["places","forest97","meadows","trainbridges","roadbridges","rails","crossings","paving","tunnels","cape","outland","rooms","entries","terraces"]:
 		var file="res://terrain/"+part+"/main.gd"
 		if not ResourceLoader.exists(file):
 			push_warning("Missing world part: "+file)
@@ -209,6 +214,16 @@ func connect_places():
 		stream.name=part
 		add_child(stream)
 		streams.append(stream)
+
+	if ResourceLoader.exists("res://terrain/outland/ground.gd"):
+		var landings=load("res://terrain/outland/ground.gd").new()
+		landings.name="outland_ground"
+		add_child(landings)
+		if has_node("outland"):
+			var outer=get_node("outland")
+			outer.use_regional_homes()
+			for key in outer.REGIONAL:landings.rows.erase(key)
+		streams.append(landings)
 
 func refresh_page(i,nearby):
 	var tile=tiles[i]
@@ -294,6 +309,7 @@ func _ready():
 		for j in 6:mat.set_shader_parameter(["ground","runoff","zones","shape_map","coast","pigment"][j],fields[j])
 		mats.append(mat)
 	connected=scene_file_path=="res://terrain/world.tscn" and not OS.get_cmdline_user_args().has("--legacy-terrain")
+	graded=connected and not OS.get_cmdline_user_args().has("--legacy-look")
 	if connected:install_world()
 	elif scene_file_path=="res://terrain/world.tscn":
 		wilds=preload("res://terrain/groves.gd").new()
@@ -331,17 +347,23 @@ func _ready():
 	var sea=PlaneMesh.new()
 	sea.size=Vector2(140000,140000)
 	create_piece(Vector3(14004,0,8802),sea,2,sea.get_aabb().grow(1))
-	var env=Environment.new()
-	env.background_mode=Environment.BG_SKY
-	env.sky=Sky.new()
-	var cloud=ShaderMaterial.new()
-	cloud.shader=SKY
-	cloud.set_shader_parameter("pigment",fields[5])
-	env.sky.sky_material=cloud
-	cam.environment=env
+	if not graded:
+		var env=Environment.new()
+		env.background_mode=Environment.BG_SKY
+		env.sky=Sky.new()
+		var cloud=ShaderMaterial.new()
+		cloud.shader=SKY
+		cloud.set_shader_parameter("pigment",fields[5])
+		env.sky.sky_material=cloud
+		cam.environment=env
 	add_child(cam)
 	cam.current=true
 	if connected:connect_places()
+	if graded:
+		sky=preload("res://terrain/worldlight.gd").new()
+		add_child(sky)
+		sky.install(self,get_node("places"))
+		if has_node("outland"):get_node("outland").doors.schedule=sky
 	cam.far=64000.
 	cam.near=1.6
 	get_viewport().msaa_3d=Viewport.MSAA_2X
@@ -379,6 +401,7 @@ func update_lod(force=false):
 			var reach2=(cam.position-bounds[i]).abs()-Vector3(384,(meta.tiles[i][3]-meta.tiles[i][2])*.5+70,384)
 			if refresh_page(i,reach2.max(Vector3.ZERO).length()<405.):choice=fine_grid
 		if tiles[i].mesh!=choice:tiles[i].mesh=choice
+	if sky:sky.advance(0.)
 
 func atmosphere(t):
 	if wilds:
