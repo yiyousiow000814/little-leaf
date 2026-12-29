@@ -1,0 +1,9 @@
+﻿地区,场景,车种,X,Y,轮数,纵坡%,横坡%,合坡%,最大离地或穿入m,逐轮底面高m,逐轮底面减地面m,平面重合待查,复核
+热带岛屿,breeze,car2,6644.9,14430.0,,,,,,,,,withheld
+云端城市,cloud,car_g,14452.68,2925.6,,,,,,,,,withheld
+云端城市,cloud,car_g,14460.6,2918.9,,,,,,,,,withheld
+灯河港,fogport,lorry,23787.6,13037.6,,,,,,,,ware#195,withheld
+灯河港,fogport,lorry,23554.8,13117.2,,,,,,,,fence|ware#189,withheld
+苔径口,moss,car_g,2167.1,6287.5,,,,,,,,,withheld
+沙漠绿洲,oasis,car_v,14292.94,7261.1,,,,,,,,,withheld
+雪口驿,snowgate,car_g,6632.31,1160.04,,,,,,,,,withheld

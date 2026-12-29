@@ -341,22 +341,43 @@ def _verge(t,P,panels,snow):
     m=np.stack([p[1] for p in panels])
     cap=np.stack([p[2] if p[-1] else p[3]+.17 for p in panels])
     bench=np.array([p[5] for p in panels])
+    if snow and any(p[7] for p in panels):
+        # Long alpine panels can bridge several terrain triangles. Sample
+        # their backfill along the wall too so peaks do not pierce the bank.
+        dense=np.array([p[7] for p in panels],bool)
+        parts=np.where(dense,np.ceil(np.linalg.norm(q[:,1]-q[:,0],axis=1)/.21).astype(int),1)
+        parts=np.maximum(1,parts)
+        section=np.repeat(np.arange(len(q)),parts)
+        first=np.repeat(np.cumsum(parts)-parts,parts)
+        f=(np.arange(len(first))[:,None]-first[:,None]+np.array([0,1]))/parts[section,None]
+        def refine(values):
+            a,b=values[section,0],values[section,1]
+            frac=f if a.ndim==1 else f[:,:,None]
+            return a[:,None]+frac*(b-a)[:,None]
+        q,m,cap,bench=refine(q),refine(m),refine(cap),bench[section]
+    else:
+        section=np.arange(len(q))
     # Blend back to the real terrain. Intermediate stations carry a level
     # shelf where there is a second wall. Avoid crossing concave mitres.
     length=np.where(bench,BENCH+.043,BLEND)
-    xy=q[:,:,None,:]+m[:,:,None,:]*(THICK-.013+length[:,None,None,None]*np.linspace(0,1,7)[None,None,:,None])
+    samples=23 if snow and any(p[7] for p in panels) else 7
+    run=length[:,None]
+    if samples>7:
+        x,y=q.transpose(2,0,1)
+        run=run-np.array([p[7] for p in panels])[section,None]*(.29+.19*np.sin(x*2.4+y*1.8)+.08*np.cos(x*4.1-y*3.5))
+    xy=q[:,:,None,:]+m[:,:,None,:]*(THICK-.013+run[:,:,None,None]*np.linspace(0,1,samples)[None,None,:,None])
     x,y=xy.reshape(-1,2).T
     raw=t._sample(P.raw,x,y).reshape(xy.shape[:-1])
     bed=t.ground(x,y).reshape(raw.shape)
-    w=np.linspace(0,1,7)
+    w=np.linspace(0,1,samples)
     w=w*w*(3-2*w)
     z=cap[:,:,None]-.048
     z=np.where(bench[:,None,None],z,z+w[None,None,:]*(raw-z))
     if snow:
         # Where the upper tier meets untouched snow, taper the strip back
         # under the terrain instead of leaving a floating cut through it.
-        tier=np.array([p[7] for p in panels],bool)
-        z=np.where(tier[:,None,None],np.maximum(z,bed+.12),z)
+        tier=np.array([p[7] for p in panels],bool)[section]
+        z=np.where(tier[:,None,None],np.maximum(z,bed+.11),z)
     z=np.where(bench[:,None,None],z,np.maximum(z,bed+.024))
     edge=np.concatenate((xy,z[...,None]),axis=-1)
     A,B=edge[:,0,:-1],edge[:,1,:-1]
