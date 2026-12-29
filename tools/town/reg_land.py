@@ -501,7 +501,7 @@ def terrain(D,topo,out):
             # sampling, including wheel contact and approach grades, is frozen.
             from city_alpine import clear_gallery
             clear_gallery(D,topo,bed)
-        if D.name in ('雾泉乡','雪笠村') and (D/'房子设计/房子').is_dir():
+        if D.name in ('雾泉乡','雪笠村','精灵森林') and (D/'房子设计/房子').is_dir():
             from inside_grade import lower
             lower(bed,(x,y),D)
         block(fp,bed)

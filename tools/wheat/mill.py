@@ -48,7 +48,11 @@ def mill(part,level,meta):
   q.ball(.2*i,5.68,1.28,.075,'cc9445')
   for top in (.45,2.42):q.b(.72*i,5.616,top,.72,.06,.085,'473931')
  q.b(0,5.7,.044,2.81,1.07,.21,'cdbda1',True)
+ sails(f,meta,updated)
+
+def sails(f,meta,updated=True):
  # Raised axle keeps the tips clear of the walkway, even at full extension.
+ a=f.a
  height=13. if updated else 13.84
  span=9.2/10.86 if updated else 1.
  tilt=pi/36 if updated else 0.

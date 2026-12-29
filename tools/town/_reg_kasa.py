@@ -235,12 +235,14 @@ def prepare(t):
     # A shared vertex belongs to the lower shelf, regardless of plot order.
     safe=t._mask([(guard,1)])==0
     source=t._bed.copy()
+    t.terrace_limit=np.full_like(t._bed,np.inf)
     for _,_,g,h in t.beds:
         l,b,r,u=g.bounds
         j,i=np.mgrid[max(0,int(b-y0)-1):min(Y-y0+1,ceil(u-y0)+2),
                      max(0,int(l-x0)-1):min(X-x0+1,ceil(r-x0)+2)]
         touched=sh.intersects(g,sh.box(x0+i-1,y0+j-1,x0+i+1,y0+j+1))
         a,b=j[touched],i[touched]
+        t.terrace_limit[a,b]=np.minimum(t.terrace_limit[a,b],h-.09)
         t._bed[a,b]=np.minimum(t._bed[a,b],h-.09)
         keep=sh.contains_xy(g,x0+i,y0+j)&safe[j,i]
         t._surface[j[keep],i[keep]]=h

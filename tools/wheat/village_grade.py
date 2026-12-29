@@ -11,6 +11,7 @@ import street_levels
 import streets
 import topo
 import parking_grade
+import path_stairs
 from check_walks import PAVEMENT
 from mesh import groups
 from vehicle_support import Ground

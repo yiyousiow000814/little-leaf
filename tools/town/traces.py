@@ -81,6 +81,7 @@ e packs 一只没有人领的小箱子
 e lanterns 门边一箱手电筒
 f talljar 花桶外面一圈白
 y herbs 梁上倒挂着草药 天花板的横梁钉了一排
+
 l shells 窗台上一排最大的蚝壳
 l mitts 窗台上排着没人来领的单只手套
 l bottles 一排吹歪的小瓶子 小瓶里排在窗台
@@ -274,9 +275,9 @@ e strawpair 门口的草鞋底缝了一层毛
 e darned 鞋底补了四次
 e clogs 八双木屐
 """
-EXTRA = {line.split()[1] for line in RULES.split('l shells 窗台上一排最大的蚝壳')[0].strip().splitlines()}
+EXTRA = {line.split()[1] for line in RULES.split('\n\n')[0].strip().splitlines()}
 MATCH = [(s,k,t) for line in RULES.strip().splitlines()
-         for s,k,*tokens in [line.split()] for t in tokens]
+         if line.strip() for s,k,*tokens in [line.split()] for t in tokens]
 
 
 @lru_cache(None)
@@ -602,6 +603,7 @@ def bake(root):
     catalog=json.loads((TARGET/'catalog.json').read_bytes())
     counters=Counter()
     audit=[]
+    plans_by_slug={}
     for slug,area in (PLACES|dict(star="星川")).items():
         plans={}
         for h in plans_for(root,slug):
@@ -631,10 +633,12 @@ def bake(root):
                         rows.append([key,round(u,5),round(z,5),round(-v,5),round(a,6)])
                         counters[key]+=1
                 if rows:plans[hid]=rows
-        (OUT/(slug+'.json')).write_text(json.dumps(plans,separators=(',',':')),encoding='utf8')
+        plans_by_slug[slug]=plans
         print(slug,len(plans),sum(map(len,plans.values())),flush=True)
     index={}
-    with (OUT/'marks.bin').open('wb') as bank:
+    # Finish all models before replacing a working bank or any region's lookup.
+    pending=OUT/'marks.bin.new'
+    with pending.open('wb') as bank:
         for key in sorted(counters):
             draw(key)
             raw=np.array(mesh.groups.pop(key))
@@ -651,6 +655,9 @@ def bake(root):
             packed=zlib.compress(data,7)
             index[key]=[bank.tell(),len(packed),len(data),int(ok.sum()*3)]
             bank.write(packed)
+    pending.replace(OUT/'marks.bin')
+    for slug,plans in plans_by_slug.items():
+        (OUT/(slug+'.json')).write_text(json.dumps(plans,separators=(',',':')),encoding='utf8')
     (OUT/'marks.json').write_text(json.dumps(index,separators=(',',':')),encoding='utf8')
     if len(sys.argv)>2:
         with open(sys.argv[2],'w',newline='',encoding='utf-8-sig') as report:

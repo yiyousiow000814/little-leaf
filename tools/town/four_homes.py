@@ -19,11 +19,14 @@ SOURCES = {
     'xue_li': ('e7523f2a3450d59d763196158e6e37cadca42f70054f40075629c2afcb1434f7', 'PR prof hat eyelid bank old'),
     'wu': ('cec6df3bdac2cb478de9f0b78cd6bdc83b83e589eb2715a727e6df88f8f3d7ae', 'tower sroof rail'),
     'chwu': ('ad097c7b80b5c4b94753d05abefd8d4f861fd68b6068e7dc88aa0ef349192f32', 'HOUSE CK SHN'),
+    'chxin': ('257363326cb31341297d0050d6be08be9bd71c7b1434541bb602c2f02a33cb55', 'dense frame two build'),
+    'chao': ('b0fe02e0650f824ee00dfa697561c4ccb1bbf5a5ece62b6ba388086b45ee91b0', 'poly thatch simple_door window btube'),
+    'chdi': ('91bd0c5999ba9c051f7f46a0858912b6cc414860afa7ddcb344603739b85dc29', 'door skirt planks railing hdi side rad_ Z0'),
     'jing': ('d03db1d7aa680d8f61791d62c3ce81ae4ae833747a606ea42978166f54dee3eb', 'tube curve petal leafroof fruit pod bark home fern shroom'),
-    'chlin': ('939f0d8f8031e3941e1f0d4e1e850e1237ccbb6c89d17a41f4ef2ea6151040c9', 'hlin extra ropes2 LQ LEAF'),
+    'chlin': ('939f0d8f8031e3941e1f0d4e1e850e1237ccbb6c89d17a41f4ef2ea6151040c9', 'extra2 ropes2 LQ LEAF'),
 }
 PROGRAMS = {'千层湾': ('dao','chwan'), '雪笠村': ('xue_li',),
-            '雾泉乡': ('wu','chwu'), '精灵森林': ('jing','chlin')}
+            '雾泉乡': ('wu','chwu'), '精灵森林': ('jing','chlin','chxin','chao','chdi')}
 COLORS = dict(
     wl0='7c5f50',wl1='c79a6c',wl2='5b4a48',wl3='92705e',dr0='3f7fae',dr1='d1583f',
     dr2='e8ab3e',dr3='3f9a8c',dr4='e9e2d0',nb0='6f94b8',cla='efdfc0',clb='e2c69c',bam='d9bd72',
@@ -35,6 +38,8 @@ COLORS = dict(
     tv0='d8ccba',tv1='eee1cf',tur='76baba',nk0='e0773a',nk1='2f7f8a',nk2='b8443c',wtr='628f99',
     bk0='8a7458',bk1='6f5c4a',bk2='9a8464',ms0='8fc25c',ms1='6aa658',lv0='7cb25a',
     lv1='5f9c5c',lv2='a4c766',bkd='66543f',rs0='b4b6a0',rs1='9aa088',rs2='c4bfa6',
+    brk0='94805f',brk1='8a7556',dkw2='5d4632',dim2='a89a62',drk='3b2f26',gloG0='ffe9b4',
+    mo0='6f9a4a',mo1='86ad55',mo2='557f42',nlc9b45a='c9b45a',
     wv0='c9ac74',wv1='b2935f',dkw='5a4636',hol='4f4a40',vn='6f9a4c',cap='d8f0dc',mst='efe6cc',
     gw0='ffe6a2',lfb='7cbc64',lfe='94cc66',lgf='6fb25c',lgg='92c662',gloL='efffb8',gloT='a4ffe4',
     pot0='b98a68',pot1='9a7a5e',pot2='c9b594',
@@ -42,7 +47,7 @@ COLORS = dict(
 FINISH = {m:key for key,ms in {
     'Thatch':'sw0 sw1 sw2 sw3 swd th0 th1 th2 th3 thd lgs lgt',
     'Stone':'bal rs0 rs1 rs2', 'SnowDrift':'snw', 'Copper':'cu0 cu1',
-    'Linen':'nk0 nk1 nk2', 'Walls':'cla clb pla', 'Windows':'gloP gloW gw0',
+    'Linen':'nk0 nk1 nk2', 'Walls':'cla clb pla', 'Windows':'gloP gloW gw0 gloG0',
     'PorchLight':'gloL gloT gloH', 'Paint':'gls0 paper pl tur wtr lgb',
 }.items() for m in ms.split()}
 
@@ -120,13 +125,16 @@ def load_programs(d,spec):
     if d.name=='雪笠村':Frame.colors.update(wl0='6b5450',wl1='a07a64')
     ns=dict(math=math,random=random,np=np,two=Frame.quad,lam=ignore,glow=ignore,
             anime=SimpleNamespace(blades=straw,puff=ignore),leafs=foliage,B=panel,face_=side,
-            P={'org':(0,0)},SP=spec,CLR=None,DARK=False,SMK=None)
+            P={'org':(0,0)},SP=spec.copy(),CLR=None,DARK=False,SMK=None)
     for module in PROGRAMS[d.name]:
         path=d/'房子设计'/'参考程序'/(module+'.py')
         source=path.read_text('utf8')
         digest,names=SOURCES[module]
         if hashlib.sha256(source.encode()).hexdigest()!=digest:
             raise ValueError('Review changed reference before baking: '+str(path))
+        if d.name=='精灵森林':
+            from tree_house import adapt
+            source=adapt(module,source,ns)
         keep=names.split()
         tree=ast.parse(source)
         tree.body=[node for node in tree.body if (
@@ -135,6 +143,9 @@ def load_programs(d,spec):
         exec(compile(tree,str(path),'exec'),ns)
         ns[module]=SimpleNamespace(**{n:ns[n] for n in keep})
     if d.name=='精灵森林':
+        for s in spec.values():
+            for label,prefix in [('墙色','nw'),('叶色','nl')]:
+                for c in s['外观'][label]:Frame.colors[prefix+c[1:]]=c
         for i,colors in enumerate(ns['LEAF']):
             for j,c in enumerate(colors):
                 Frame.colors[f'lh{i}_{j}']=c
@@ -205,31 +216,27 @@ def inn(E,ref,s,mist):
 
 
 def forest(E,ref,s):
-    ref.hlin(E,s,{})
+    ref.hdi(E,s,{})
+    # Flat riverstone where the real path-to-sill drop exceeds one step.
+    f=datum(s)
+    door=next(d for d in s['里面'][0]['门'] if d['种']=='大门')
+    x,v=door['中']
+    gap=f.h-float(topo.ground(*f(x,.53-v)[:2]))
+    if gap>.24:
+        f.cyl('rs1',(x,.53-v,-gap-.21),(x,.53-v,-gap/2),.79,14,.73)
 
 
 def sample_house(E,ref,p,ropes,deck_heights):
-    # chlin.HOUSE keeps the repair shop on jing.home and removes lights from 127.
+    # The agreed repair shop keeps its original silhouette and deck.
     part=p['parts'][0]
     k=p['id']
     q=dict(part,id=k,a=part['angle'])
-    empty=k==127
-    ns=ref.home.__globals__
-    old=ns['fruit']
-    if empty:
-        ns['fruit']=ignore
-        E['C'].DARK=False
-        FINISH['gw0']='Paint'
     deck=[]
     def record(m,points,*args):
         if m=='wv0' and len(points)==3 and not deck:
             deck.append(points[0])
         E['face'](m,points,*args)
-    try:ref.home(dict(E,face=record),q)
-    finally:
-        E['C'].DARK=True
-        ns['fruit']=old
-        FINISH['gw0']='Windows'
+    ref.home(dict(E,face=record),q)
     x,y,z=deck[0]
     for line,_ in ropes:
         for u,v in (line.coords[0],line.coords[-1]):
@@ -239,20 +246,9 @@ def sample_house(E,ref,p,ropes,deck_heights):
             length=math.hypot(u-x,v-y)
             for t in np.arange(5.65,length,.31):
                 g.box('wv1',t,-.8,-.12,t+.30,.8,0)
-                if empty:g.ball('ms0',(t,.68,.02),.14,.46,6)
             for s in (-.8,.8):
                 for h in (.5,1.):g.cyl('vn',(5.65,s,h),(length,s,h),.04,5)
                 for t in (5.65,length):g.cyl('bk1',(t,s,0),(t,s,1),.055,6)
-    if empty:
-        f=Frame(q['x'],q['y'],q['a'],topo.z(q['x'],q['y']))
-        d=min(q['w'],q['d'])*.30*1.62
-        h=topo.z(*f(0,d)[:2])-f.h
-        for side_ in (-1,1):
-            ref.tube(E,'bk1',[f(side_*a,d+.35,h+b) for a,b in [(.76,-.33),(.64,.48),(.6,1.42),(.47,2.34),(.15,2.88)]],
-                     [.68,.58,.54,.45,.31],12,.055)
-        bird=Frame(x,y,q['a'],z)
-        bird.ball('bk1',(0,5.05,1.24),.21,1.42,9)
-        bird.ball('bk0',(0,5.05,1.5),.19,.92,9)
 
 
 def bake(d,out):
@@ -278,7 +274,10 @@ def bake(d,out):
         k=p['id']
         key=str(k)
         row=data.get(key)
-        if k in (127,150) and d.name=='精灵森林':
+        if k==127 and d.name=='精灵森林':
+            from tree_house import abandoned
+            abandoned(E,ref,p,ropes,levels[k][0],Frame)
+        elif k==150 and d.name=='精灵森林':
             sample_house(E,ref,p,ropes,deck_heights)
         elif d.name=='千层湾':
             if k==7989:

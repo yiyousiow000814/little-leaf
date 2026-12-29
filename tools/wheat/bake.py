@@ -28,6 +28,7 @@ if source.is_dir():
 else:
  sha=hashlib.sha256(source.read_bytes()).hexdigest()
  region,slug,place,commit,X,right,Y,bottom=json.loads(Path(__file__).with_name('regions.json').read_text('utf8'))[sha]
+authored=source.is_dir() and ((source/'房子设计/房子/麦丘.json').exists() or (source/'房子'/(source.name+'.json')).exists())
 W,H=right-X,bottom-Y
 if region>1:
  out=out/slug
@@ -103,7 +104,7 @@ frontages={}
 walks=[g for p,g in paves if p['material']!='步道红砖']
 walk_tree=sh.STRtree(walks)
 for p,g in houses:
- if not p.get('door') or p['kind'] not in ('house','cabin'):continue
+ if authored or not p.get('door') or p['kind'] not in ('house','cabin'):continue
  k=p['id']
  if k in (2001,11059):continue  # ferry waiting room and shop have their own stairs
  door=Point(*p['door'])
@@ -336,6 +337,7 @@ for material,name,tone in [('柏油','Highway','989992'),('石砖','Cobbles','cc
  pave(name,polygons([material]),tone,lambda x,y:.07 if name!='Border' else .078,True,True)
 pave('Walk',walk,'e2cfac',layer,True)
 pave('Foot',polygons(['步道红砖']).difference(hard),'c48a6a',lambda x,y:.038,False)
+if surveyed_parking:meta['path_stairs']=village_grade.path_stairs.build(source,village_grade.topo,hard,village=True)
 for p,g in plots:
  if p['kind'] in ('dvf','dvb','dvs'):
   pave('Cobbles',g.difference(hard).difference(parking),dict(dvf='bfae92',dvb='bd825e',dvs='d5bf9e')[p['kind']],lambda x,y:.017,False)
@@ -470,6 +472,9 @@ if region==7:
  hall_access=LineString([(5754.9,8813.05),(5755.86,8815.68),(5757,8815.7)]).buffer(.94)
  edge_lines=[(p,g.difference(hall_access) if p['kind']=='hedge' else g) for p,g in edge_lines]
  pave('Walk',hall_access.difference(hard.union(occupied)),'c6ab80',lambda x,y:.045,True)
+if authored:
+ import home_exteriors
+ edge_lines=home_exteriors.open_walls(source,edge_lines,z)
 meta['edges']=fences.build(edge_lines,objects,z,hard,houses,levels)
 count=Counter()
 def base(x,y):
@@ -618,6 +623,7 @@ if source.is_dir() and not refresh:
  groups.clear()
  collision.clear()
 else:
+ if authored:home_exteriors.lower_wells(source,bed,X,Y)
  if refresh:
   meta.update(commit=commit_arg,exterior_source=design_hash)
  save('village')
@@ -630,12 +636,15 @@ if source.is_dir() and 'aprons' in meta:
  entrance_limits=hard.union(occupied)
  sh.prepare(entrance_limits)
  meta['entry_steps']={}
-for p,g in houses:
- if p['kind']=='footbridge':continue
+owners=home_exteriors.rows(source,houses) if authored else ((p,g,None)for p,g in houses if p['kind']!='footbridge')
+for p,g,plan in owners:
  key=p['id']
  part=p['parts'][0]
  start=len(collision)
- if key==2076:mill.mill(part,levels[key],meta)
+ if plan:
+  home_exteriors.house(source,plan,levels[key],meta,base)
+  meta.setdefault('designed',[]).append(key)
+ elif key==2076:mill.mill(part,levels[key],meta)
  else:
   buildings.build(p,g,levels)
   if 'aprons' in meta and key in meta['aprons'] and region not in (4,5,6) and key not in buildings.SHOP_WIDTH:
@@ -648,7 +657,10 @@ for p,g in houses:
    meta['shots']['Boots'+str(key)]=eye
  meta['anchors'][key]=[part['x'],levels[key][0],part['y'],start*3,3*(len(collision)-start),part['angle']]
  for group in list(groups):
-  if '#' not in group:groups[group+'#'+str(key)]=groups.pop(group)
+  if not groups[group]:groups.pop(group)
+  elif '#' not in group:groups[group+'#'+str(key)]=groups.pop(group)
+if authored:
+ assert len(meta['entries'])==[96,94,72,99,24,58,49][region-1]
 save('homes')
 (out/'village.json').write_bytes((json.dumps(meta,ensure_ascii=False,indent=1)+'\n').encode())
 print('complete',len(meta['anchors']),sum(count.values()))

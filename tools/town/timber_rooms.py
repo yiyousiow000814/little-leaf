@@ -30,7 +30,7 @@ def hole(q):
 
 def flight(home,q,h):
     if '内' in q:
-        home.circular(q,h)
+        home.circular(q,h,home.district!='sylvan')
         return
     rail=None
     for i,x,y,d,a,landing in stairs(q):
@@ -77,6 +77,9 @@ def partition(home,f,wall,height,paint,trim):
     for (x,y),(u,v) in zip(wall['线'],wall['线'][1:]):
         end=start+((u-x)**2+(v-y)**2)**.5
         ang=atan2(v-y,u-x)
+        if near_bark(home,f,(u+x)*.5,(v+y)*.5):
+            start=end
+            continue
         for l,b,r,t in cut((start,0,end,height),gaps):
             m=(l+r)*.5-start
             for low,high,mat,style,extra in [(0,.084,BEAM,WOOD,.024),(.084,1,trim,VERTICAL,.009),
@@ -99,13 +102,15 @@ def furnish_floor(home,f,i):
     floor=base.difference(hole(opening)) if opening else base
     home.slab(floor.buffer(.017,join_style='mitre'),0,.162,deck,WOOD)
     h=f['层高']
+    if home.district=='sylvan':
+        woven(home,f,base,h)
     sky=base
     if f.get('上楼'):
         q=f['上楼']
         flight(home,q,h)
         sky=sky.difference(hole(q))
     lid=h-.165 if i+1<len(home.h['里面']) else h
-    if i+1==len(home.h['里面']) and not f.get('斜顶'):
+    if (i+1==len(home.h['里面']) or home.h['里面'][i+1]['底']-home.z>h+.3) and not f.get('斜顶'):
         home.slab(sky,lid+.035,.035,'d8b894',WOOD,solid=False)
     lining(home,f,lid,paint,trim)
     for q in f['窗']:
@@ -123,6 +128,9 @@ def furnish_floor(home,f,i):
         if room['名'] in ('洗澡间','厕所','洗衣间','浴室'):
             home.slab(poly.intersection(floor),.006,.018,'d8cfba',TILE,'b9ad94',False)
         for q in room['地毯']:
+            if home.district=='sylvan':
+                leaf_mat(home,q)
+                continue
             home.box(*q['心'],.014,q['宽'],q.get('深',q['宽']),.015,CLOTH[q['色']%6],RUG,
                      kind=int(q['形']=='圆'),ang=radians(q.get('朝',0)))
 
@@ -132,6 +140,7 @@ def lining(home,f,height,paint,trim):
     # doors in the facade, including windows straddling two arc segments.
     poly=sh.Polygon(f['里面的边']).buffer(0)
     path=poly.exterior
+    if home.district=='sylvan':paint=home.h['里面的颜色']['编枝墙'];trim=paint
     openings=[]
     for q in f['窗']+f['门']:
         pt=sh.Point(q['中'])
@@ -147,6 +156,9 @@ def lining(home,f,height,paint,trim):
         length=((u-x)**2+(v-y)**2)**.5
         if length<.001:continue
         a=atan2(v-y,u-x)
+        if near_bark(home,f,(x+u)*.5,(y+v)*.5):
+            start+=length
+            continue
         for l,b,r,t in cut((start,0,start+length,height),openings):
             m=(l+r)*.5-start
             xx=x+m*cos(a)
@@ -179,3 +191,79 @@ def paper_window(home,q):
         strip(w*(i/nx-.5),.036,0,.04 if i*2==nx else .018,.037,h,OAK,VERTICAL)
     for i in range(1,ny):
         strip(0,.034,h*(i/ny-.5),w,.031,.018,OAK)
+
+
+def near_bark(home,f,x,y):
+    if home.district!='sylvan' or '在' in f:return False
+    tree=home.h['树']
+    a,b=tree['心']
+    return (x-a)**2+(y-b)**2 < (tree['半径']+.3)**2
+
+
+def woven(home,f,poly,h):
+    tree=home.h['外观']['树']
+    x,y=tree['心']
+    r=tree['半径']
+    cols=home.h['叶子颜色']['五种']
+    if '在' not in f and poly.distance(sh.Point(x,y)) < r+.32:
+        # A collision core at the trunk radius, inside the surveyed bark.
+        home.box(x,y,h*.5,2*r,2*r,h,tree['树皮'],VERTICAL,kind=1,solid=True)
+    if '楼梯口' in f:
+        opening=f['楼梯口']
+        home.guard(arc_path(opening,opening['外']+.04))
+    edge=poly.exterior
+    for i in range(max(1,int(edge.length/1.22))):
+        p=edge.interpolate(.44+1.22*i)
+        if near_bark(home,f,p.x,p.y):continue
+        if any(sh.Point(q['中']).distance(p)<q['宽']*.5+.1 for q in f['窗']+f['门']):continue
+        v=(p.x,p.y,0)
+        for j in range(1,5):
+            t=j*.25
+            end=(p.x+.058*sin(i+3*t),p.y+.051*cos(i*.5-t*4),t*h)
+            home.rod(v,end,.055-.017*t,tree['树皮'])
+            v=end
+    for room in f['房间']:
+        for item in room['家具']:
+            link=item.get('接上去')
+            if not link:continue
+            centers=link['中'] if isinstance(link['中'][0],list) else [link['中']]
+            for center in centers:
+                home.rod((*center,link['从']),(*center,link['到']),link['半径'],tree['树皮'])
+    for i,q in enumerate(f['窗']):
+        a=radians(q['朝'])
+        x,y=q['中']
+        s=q['宽']*.39
+        x+=s*sin(a)-.046*cos(a)
+        y-=s*cos(a)+.046*sin(a)
+        z=q['底']+q['高']
+        home.rod((x,y,z),(x,y,z-.28),.009,'81704d')
+        for j in range(3):
+            u=(-1)**j*.044
+            home.box(x+u*sin(a),y-u*cos(a),z-.135-.075*j,.118,.035,.081,
+                     cols[(i+j)%5],PLASTER,ang=a-pi*.5,kind=3)
+
+
+def leaf_mat(home,q):
+    x,y=q['心']
+    a=radians(q.get('朝',0))
+    w=q['宽']
+    d=q.get('深',w)
+    colors=home.h['叶子颜色']['五种']
+    if q['形']=='圆':
+        home.box(x,y,.007,w,d,.012,'c7ac74',RUG,kind=1)
+        for i in (0,1):
+            r=w*(.44-i*.043)
+            for j in range(36):
+                t=j*pi/18
+                home.rod((x+r*cos(t),y+r*sin(t),.014),
+                         (x+r*cos(t+pi/18),y+r*sin(t+pi/18),.014),.008,colors[i])
+    else:
+        def at(u,v):return x+u*cos(a)-v*sin(a), y+u*sin(a)+v*cos(a)
+        home.rod((*at(0,-d*.5),.014),(*at(0,d*.5),.014),.014,colors[3])
+        for i in range(9):
+            v=(i/9-.45)*d
+            b=w*.48*(.18+.82*sin((i+.5)*pi/9)**.68)
+            for s in (-1,1):
+                poly=sh.Polygon([at(0,v),at(s*b*.46,v-d*.032),at(s*b,v+d*.106),
+                                 at(s*b*.42,v+d*.093),at(0,v+.065*d)])
+                home.slab(poly,.012,.012,colors[1 if i%3 else 4],RUG,solid=False)

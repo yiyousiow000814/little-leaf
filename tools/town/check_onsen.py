@@ -21,7 +21,15 @@ def check(source,photos):
     def rows(name):
         return [(a['properties'],sh.geometry.shape(a['geometry']))
                 for a in json.loads((d/(name+'.geojson')).read_bytes())['features']]
-    assert earth['ground_only'] and len(rows('房子'))==68 and not list(folder.glob('houses*'))
+    homes=verify(folder,'houses')
+    plotted=rows('房子')
+    assert not earth.get('ground_only') and len(plotted)==homes['count']==68
+    assert homes['designs']==68
+    assert {p['id'] for p,g in plotted}==set(map(int,homes['anchors']))=={
+        owner for stream in homes['streams'] for _,owner in stream if owner}
+    for p,g in plotted:
+        a=homes['anchors'][str(p['id'])]
+        assert abs(a[0]-g.centroid.x)<.001 and abs(a[2]-g.centroid.y)<.001 and a[7]==p.get('door')
     assert sum(p['on']=='road' for p,g in rows('桥和隧道'))==traffic['bridges']==6
     assert len(rows('路面'))==52 and len(rows('道路'))==32
     assert Counter(p['kind']for p,g in rows('线状物'))==Counter(yards['lines'])+Counter(traffic['aerial'])+Counter(coppergut=props['channels'])

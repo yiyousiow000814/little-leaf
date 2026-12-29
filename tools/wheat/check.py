@@ -41,6 +41,16 @@ assert len(anchors)==sum(p['kind']!='footbridge' for p,g in houses)
 heights=json.loads(raw['房子高度.json'])['房子']
 assert {str(i):row for i,*row in heights}==data['heights']
 bounds={}
+roofs={}
+reference={}
+if data.get('designed') and region!=1:
+    sys.path.append(str(Path(__file__).resolve().parents[1]/'town'))
+    import villages21
+    for key,spec,model,_,_ in villages21.models(source):
+        # The authored model includes projecting ridge caps, chimney pots and
+        # railings. Check the unscaled geometry rather than a box height.
+        reference[str(key)]=max(p[2] for fs in model.values() for face in fs for p in face)
+    assert reference.keys()==set(map(str,data['designed']))
 for name in ['village','homes']:
     with (root/(name+'.bin')).open('rb') as f:
         if name=='village':
@@ -58,6 +68,8 @@ for name in ['village','homes']:
                 k=key.split('#')[1]
                 assert k in anchors
                 if key.startswith(('Rotor','Steam','Fences')):continue
+                if key.startswith(('Roofs#','Panel_200_280_')):
+                    roofs[k]=max(roofs.get(k,-1),v[:,1].max())
                 bounds[k]=max(bounds.get(k,-1),v[:,1].max())
         assert f.read(1)==b''
 for p,g in houses:
@@ -69,7 +81,12 @@ for p,g in houses:
     part=p['parts'][0]
     base=data.get('frontages',{}).get(k,data['heights'][k][0])
     assert a[:3]==[part['x'],base,part['y']] and a[5]==part['angle']
-    assert abs(bounds[k]-(base+data['heights'][k][3]))<.03,(k,bounds[k],data['heights'][k])
+    if p['id'] in data.get('designed',[]) and region==1:
+        # Ridge height excludes the 14 cm tile thickness and projecting chimneys.
+        assert abs(roofs[k]-(base+data['heights'][k][3]))<.151,(k,roofs[k],data['heights'][k])
+    else:
+        peak=reference.get(k,data['heights'][k][3])
+        assert abs(bounds[k]-(base+peak))<.03,(k,bounds[k],base,peak)
 assert data['district']==[p['id'] for p,g in houses if p.get('place')==place]
 objects=features('小物件')
 counts=Counter(p['kind'] for p,g in objects)

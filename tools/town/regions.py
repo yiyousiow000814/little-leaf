@@ -224,6 +224,10 @@ def bake(steps):
     if slug in ('oldcity','maple','cloud','viaduct','cherry'):__import__('cityqa_ground').fit(D,topo)
     if slug=='kasa':__import__('_reg_kasa').prepare(topo)
     __import__('parking_grade').fit(topo,D)
+    # Street verge grading must not refill the cells cut for rice terraces.
+    if slug=='kasa':
+        import numpy as np
+        np.minimum(topo._bed,topo.terrace_limit,out=topo._bed)
     out.mkdir(exist_ok=True)
     if not steps or 'earth' in steps:
         jsonfile(out/'thresholds.json',thresholds)

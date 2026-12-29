@@ -5,6 +5,8 @@ extends Node3D
 var folder:String
 var info:Dictionary
 var homes:Dictionary={}
+var wheat_rooms
+var wheat_entries = preload("res://wheat/entry_leaves.gd").new()
 var mats:Dictionary={}
 var cam:=Camera3D.new()
 var sky=preload("res://kit/climate.gd").new()
@@ -53,6 +55,17 @@ func vec(v):
 
 func surface(key):
 	if mats.has(key):return mats[key]
+	if key.begins_with("Panel_"):
+		var spec=key.split("_")
+		var tile=ShaderMaterial.new()
+		tile.shader=preload("res://town/village_panels.gdshader")
+		tile.set_shader_parameter("grain",grain)
+		tile.set_shader_parameter("pitch",Vector2(float(spec[1]),float(spec[2]))*.001)
+		tile.set_shader_parameter("joint",float(spec[3])*.001)
+		var tint=Color(spec[4])
+		tile.set_shader_parameter("mortar",Vector3(tint.r,tint.g,tint.b))
+		mats[key]=tile
+		return tile
 	if key=="Glass":
 		var glass=StandardMaterial3D.new()
 		glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -212,6 +225,10 @@ func _ready():
 		add_child(home)
 	load_stream("village")
 	load_stream("homes")
+	if info.has("entries"):
+		wheat_entries.setup(self)
+		wheat_rooms=preload("res://town/interiors.gd").new()
+		wheat_rooms.setup(self,"wheat" if district=="" else district)
 	for p in info.lights:
 		var lamp=OmniLight3D.new()
 		lamp.position=vec(p)
@@ -278,6 +295,9 @@ func _process(dt):
 	sky.sun.directional_shadow_max_distance=lerpf(125.,780.,aerial)
 	sky.env.fog_density=lerpf(.00054,.000035,aerial)
 	if rotor:rotor.rotate(shaft,dt*.24)
+	if wheat_rooms:
+		wheat_rooms.focus(cam.position)
+		wheat_entries.focus(cam.position,dt)
 	if preview:return
 	var d=Vector3(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_SPACE))-int(Input.is_key_pressed(KEY_CTRL)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
 	cam.position+=cam.basis*d.normalized()*dt*(33. if Input.is_key_pressed(KEY_SHIFT) else 5.)
