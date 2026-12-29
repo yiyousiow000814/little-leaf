@@ -44,10 +44,7 @@ class Pads:
             pl=lambda x,y,cx=cx,cy=cy,h=h,e=e,d=d:h+(np.asarray(x)-cx)*e+(np.asarray(y)-cy)*d
             r=sh.Polygon(p['斜坡']).buffer(0) if p.get('斜坡') else sh.Polygon()
             s.items.append((g,pl,r.difference(g)))
-        s.tree=sh.STRtree([g.union(r) for g,_,r in s.items]);s.z0=t.z;s.rails=[]
-        s.few=[p['几辆']<3 for p in rows if not any(sh.Polygon(p['平台']).buffer(0).distance(sh.Point(a))<16 for a in skip)]
-        s.house=sh.STRtree([g.buffer(0) for p,g in t._rows('房子')]);s.shed=[];s.slope()
-        s.raw=t._bed.copy()
+        s.tree=sh.STRtree([g.union(r) for g,_,r in s.items]);s.raw=t._bed.copy();s.z0=t.z
         for i,(g,pl,r) in enumerate(s.items):
             for q,fn in ((g,pl),(r,lambda x,y,i=i:s.ramp(i,x,y))):
                 if q.is_empty:continue
@@ -59,32 +56,6 @@ class Pads:
                 n=np.where(dist<=0,hz,np.where(dist<1.42,np.minimum(B,hz),B))
                 t._bed[Y,X]=n;t._surface[Y,X]=np.where(ground,n,S)
         t.z=s.z
-    def slope(s):
-        '''the hillside is cut back to 1:1.5 behind every place, so that no wall is higher than 1.5 m; deeper ones become a shelter in the slope'''
-        t=s.t;x0,y0=t.bounds[:2];keep=t._mask((g,1) for p,g in t.paves)>0
-        home=t._mask((g.buffer(-1.5),1) for p,g in t._rows('房子') if not g.buffer(-1.5).is_empty)>0;keep|=home       # one metre inside the wall may go down, the stone base hides it
-        keep|=t._mask((g.buffer(1.),1) for p,g in t.plots if p['kind'] in ('walk','pkwalk','plaza','step','platform','court'))>0
-        path=[sh.LineString([q[:2] for q in r['线形']]).buffer(r['宽']/2+.6) for r in json.loads((t._dir/'道路高度.json').read_bytes())['道路'] if len(r['线形'])>1]
-        keep|=t._mask((g,1) for g in path)>0
-        lines=[(r['宽'],np.array(r['线形'])) for r in json.loads((t._dir/'道路高度.json').read_bytes())['道路'] if len(r['线形'])>1 and r['种类'] in ('path','steps','trail')]
-        ways=sh.STRtree([sh.LineString(q[:,:2]) for _,q in lines])
-        for i,(g,pl,r) in enumerate(s.items):
-            u=g.union(r);a,b,c,d=u.buffer(12).bounds
-            ya,yb=max(int(b-y0),0),min(int(d-y0)+2,t._size[0]);xa,xb=max(int(a-x0),0),min(int(c-x0)+2,t._size[1])
-            if yb-ya<2 or xb-xa<2:s.shed.append(False);continue
-            Y,X=np.mgrid[ya:yb,xa:xb];P=sh.points(X+x0,Y+y0);dist=sh.distance(u,P);hz=pl(X+x0,Y+y0);B=t._bed[Y,X]
-            m=(dist>0)&(dist<1.6);cut=float((B-hz)[m].max()) if m.any() else 0.
-            box=g.minimum_rotated_rectangle;e=[hypot(*(np.subtract(*q))) for q in zip(box.exterior.coords,list(box.exterior.coords)[1:])]
-            near=len(s.house.query(g,predicate='dwithin',distance=1.1))
-            shed=s.few[i] and cut>2.2 and not near and 2.3<min(e)<7.5 and max(e)<8 and g.area/box.area>.93
-            s.shed.append(bool(shed));top=np.median(hz)+2.72 if shed else hz+1.5
-            if cut<1.5:continue
-            G=top+np.maximum(dist-.6,0)/1.5+np.maximum(dist-5,0)
-            for j in ways.query(u,predicate='dwithin',distance=9):                      # beside a path too: 1:1.5 from its edge
-                w_,q=lines[j];l=sh.LineString(q[:,:2]);S=np.r_[0,np.cumsum(np.hypot(*np.diff(q[:,:2],axis=0).T))]
-                G=np.minimum(G,np.interp(sh.line_locate_point(l,P),S,q[:,2])+.1+np.maximum(sh.distance(l,P)-w_/2-.4,0)/1.5)
-            n=np.where((dist<12)&~keep[Y,X],np.minimum(B,G),B)
-            S=t._surface[Y,X];t._bed[Y,X]=n;t._surface[Y,X]=np.where(S==B,n,S)
     def ramp(s,i,x,y):
         g,pl,r=s.items[i];x=np.atleast_1d(np.asarray(x,float));y=np.atleast_1d(np.asarray(y,float));P=sh.points(x,y)
         a=sh.get_coordinates(sh.get_point(sh.shortest_line(P,g),1));da=np.hypot(a[:,0]-x,a[:,1]-y)
@@ -130,15 +101,13 @@ def walls(t,P,D):
     drives=sh.union_all([g for p,g in t.plots if p['kind'].startswith('dv')]) if len(t.plots) else sh.Polygon()
     hard=sh.union_all([g.buffer(0) for p,g in t.plots if p['kind'].startswith('dv') or p['kind'] in ('plaza','walk','pkwalk','parking','court','step','deck','platform','water')])
     snow=D.name in SNOW;earth='eef2f7' if snow else '9aa56b';stone=('a9a59e','b2ada5','a19d96')
-    f=Frame(key='Stone');n=dict(walls=0);TH=.28
+    f=Frame(key='Stone');n=dict(walls=0);P.rails=[];TH=.28
     # places that touch share one wall round the outside
     groups=[]
-    sheds=sh.union_all([g.buffer(.34,join_style=2) for (g,_,r),k in zip(P.items,P.shed) if k]);sh.prepare(sheds)
-    U=sh.union_all([(r if k else g.union(r)).buffer(.45,join_style=2) for (g,_,r),k in zip(P.items,P.shed)]).buffer(-.45,join_style=2)
-    if not sheds.is_empty:U=U.difference(sheds)
+    U=sh.union_all([g.union(r).buffer(.45,join_style=2) for g,_,r in P.items]).buffer(-.45,join_style=2)
     for i,(g,pl,r) in enumerate(P.items):
         for q,fn in ((g,pl),(r,lambda x,y,i=i:P.ramp(i,x,y))):
-            q=q.difference(paved).difference(hard.intersection(q.buffer(1)))
+            q=q.difference(paved).difference(drives)
             tri=st._triangles(q,1.4) if not q.is_empty else ()
             if len(tri):
                 v=st._xyz(tri,fn);v[:,:,2]+=.012;st._geometry('SandRoad' if snow else 'Paving',v,earth if snow else 'c8b393',True)
@@ -152,35 +121,24 @@ def walls(t,P,D):
         q=XY(s);pad=P.at(*(q-nr[k]*.12).T);ok=~np.isnan(pad)
         if ok.sum()<3:continue
         pad=np.interp(s,s[ok],pad[ok]);raw=_raw(P,*(q+nr[k]*.6).T)
-        out=sh.points(q+nr[k]*.4);open_=sh.contains(paved,out)|sh.contains(drives,out)|(sh.distance(sheds,out)<.05 if not sheds.is_empty else False);inh=sh.contains(hb,out)
-        want=np.where(open_|inh,pad,np.minimum(np.maximum(raw,pad),pad+1.6))
-        # every side is divided into two to three level panels, the top steps down with the hillside like brickwork
-        H=np.zeros(len(s));cuts=[]
-        for i,L in enumerate(seg):
-            kk=max(1,min(4,round(L/2.)));e=S[i]+L*np.arange(kk+1)/kk;tops=[]
-            for a,b in zip(e,e[1:]):tops.append(float(want[(s>=a-1e-6)&(s<=b+1e-6)&~open_].max(initial=-1e9)))
-            for j in range(1,kk):
-                if abs(tops[j]-tops[j-1])<.28:tops[j]=max(tops[j],tops[j-1])
-            for j in range(kk-2,-1,-1):
-                if abs(tops[j]-tops[j+1])<.28:tops[j]=max(tops[j],tops[j+1])
-            cuts+=[(a,b,z) for a,b,z in zip(e,e[1:],tops)]
-        for a,b,z in cuts:H[(s>=a-1e-6)&(s<=b+1e-6)]=z
-        H=np.where(H<-1e8,pad,H);posts=np.r_[[a for a,*_ in cuts],cuts[-1][1]];level=[z for *_,z in cuts]
+        out=sh.points(q+nr[k]*.4);open_=sh.contains(paved.buffer(.15) if 0 else paved,out);inh=sh.contains(hb,out)
+        want=np.where(open_|inh,pad,np.minimum(np.maximum(raw,pad),pad+2.6))
+        nodes,B=_over(S,s,want,posts,True);H=np.interp(s,nodes,B);H=np.where(H-pad<.2,pad+.1,H)
         O=_offset(c,TH);I=_offset(c,-.0);far=_offset(c,TH+.04);W=lambda R,v:np.array([np.interp(v,S,R[:,0]),np.interp(v,S,R[:,1])]).T
         run=[]
         def done():
             if len(run)>1:P.rails.append((np.array([a for a,_ in run]),np.array([z for _,z in run])))
             run.clear()
-        for (a,b),top in zip(zip(posts,posts[1:]),level):
+        for a,b in zip(posts,posts[1:]):
             m=(s>=a-1e-6)&(s<=b+1e-6)
             if open_[m].mean()>.4 or inh[m].mean()>.6 or b-a<.05:done();continue
             free=s[m&~open_]
             if len(free)<2:done();continue
             a,b=max(a,free[0]),min(b,free[-1])
             if b-a<.2:done();continue
-            up=float((top-pad)[m].max());down=float((pad-raw)[m].max())
-            if top<-1e8 or up<.22 and down<.4:done();continue
-            za=zb=top;base=float(min(raw[m].min(),pad[m].min()))-.35
+            up=float((H-pad)[m].max());down=float((pad-raw)[m].max())
+            if up<.22 and down<.4:done();continue
+            za,zb=(float(np.interp(v,s,H)) for v in (a,b));base=float(min(raw[m].min(),pad[m].min()))-.35
             i0,i1=W(I,[a,b]);o0,o1=W(O,[a,b]);col=stone[n['walls']%3]
             lo=[(*v,base) for v in (i0,i1,o1,o0)];hi=[(*i0,za),(*i1,zb),(*o1,zb),(*o0,za)]
             for j in range(4):f.q(lo[j-1],lo[j],hi[j],hi[j-1],col,True)
@@ -190,13 +148,12 @@ def walls(t,P,D):
             n['walls']+=1
             if max(up,down)>1.:
                 mid=_offset(c,TH/2);
-                if run and abs(run[-1][1]-za-.1)>.02:done()
                 if not run:run.append((W(mid,[a])[0],za+.1))
                 run.append((W(mid,[b])[0],zb+.1))
             else:done()
         done()
         # ground behind: from the coping back to the hillside over two metres, in one piece round the corners
-        ring=poly.buffer(3.2,join_style=2).difference(poly.buffer(TH-.02,join_style=2)).difference(paved.intersection(poly.buffer(4))).difference(U).difference(sheds).difference(P.stairs if P.stairs is not None else sh.Polygon()).difference(house.intersection(poly.buffer(4))).difference(hard.intersection(poly.buffer(4)))
+        ring=poly.buffer(3.2,join_style=2).difference(poly.buffer(TH-.02,join_style=2)).difference(paved.intersection(poly.buffer(4))).difference(U).difference(house.intersection(poly.buffer(4))).difference(hard.intersection(poly.buffer(4)))
         tri=st._triangles(ring,.4) if not ring.is_empty else ()
         if len(tri):
             axis=sh.LineString(c)
@@ -206,81 +163,7 @@ def walls(t,P,D):
                 return np.maximum(wall*(1-w)+r*w,t.ground(x,y))+.05
             v=st._xyz(tri,fill);mid=v.mean(1);keep=np.interp(sh.line_locate_point(axis,sh.points(mid[:,:2])),s,raw-pad)>-.12
             st._geometry('SandRoad' if snow else 'Paving',v[keep],earth,True)
-    n['sheds']=shelters(t,P,D,paved,house,hard);n['rails']=len(P.rails);return n
-
-def shelters(t,P,D,paved,house,hard):
-    '''a roofed parking place set into the slope: stone sides and back, timber front, the roof is level and carries on the hillside'''
-    snow=D.name in SNOW;stone='aaa69f';f=Frame(key='Stone');w=Frame(key='Timber');cap=Frame(key='Kerb' if snow else 'Stone');k=0
-    for (g,pl,r),yes in zip(P.items,P.shed):
-        if not yes:continue
-        k+=1;c=np.array(sh.orient_polygons(g.minimum_rotated_rectangle).exterior.coords)[:-1];m=(c+np.roll(c,-1,0))/2
-        i=int(np.argmin(sh.distance(paved if r.is_empty else r,sh.points(m))));c=np.roll(c,-i,0);a,b,b2,a2=c     # a-b = open front
-        u=(b-a)/hypot(*(b-a));v=(a2-a)/hypot(*(a2-a));L=hypot(*(b-a));E=hypot(*(a2-a));z=float(pl(*g.centroid.coords[0]));top=z+2.72;T=.3
-        Q=lambda p,q:tuple(a+u*p+v*q)
-        def box(fr,p0,p1,q0,q1,lo,hi,col,solid=True):
-            A=[(*Q(p,q),lo) for p,q in ((p0,q0),(p1,q0),(p1,q1),(p0,q1))];B=[(x,y,hi) for x,y,_ in A];fr.q(*B,col,solid);fr.q(*A[::-1],col)
-            for j in range(4):fr.q(A[j-1],A[j],B[j],B[j-1],col,solid)
-        for p0,p1,q0,q1 in ((-T,0,0,E+T),(L,L+T,0,E+T),(0,L,E,E+T)):box(f,p0,p1,q0,q1,z-.6,top-.24,stone)
-        box(w,-T,L+T,-.32,E+T,top-.24,top-.04,'6d5140')                                   # roof slab of timber boards
-        for p in (-.02,L-.18):box(w,p,p+.2,-.04,.16,z-.2,top-.44,'5d4437')               # front posts
-        box(w,-T,L+T,-.08,.14,top-.5,top-.24,'5d4437')                                    # beam over the opening
-        for p in np.arange(.3,L,.62):box(w,p-.05,p+.05,-.42,-.3,top-.22,top-.08,'5d4437') # beam ends
-        o=.05;A=[(*Q(p,q),top-.04) for p,q in ((-T-o,-.38),(L+T+o,-.38),(L+T+o,E+T),(-T-o,E+T))]
-        C=[(*Q(p,q),top+.2) for p,q in ((-T+.08,-.24),(L+T-.08,-.24),(L+T-.08,E+T),(-T+.08,E+T))]
-        cc='eef3f8' if snow else '9db06a'
-        cap.q(*C,cc,True)
-        for j in range(4):cap.q(A[j-1],A[j],C[j],C[j-1],'dfe8f0' if snow else '8a9c5c')
-        # level rail along the front edge and one metre back on both sides
-        rr=np.array([Q(-T+.12,1.3),Q(-T+.12,.02),Q(L/2,.02),Q(L+T-.12,.02),Q(L+T-.12,1.3)]);P.rails.append((rr,np.full(5,top+.1)))
-        # ground next to the building, from its walls to the hillside
-        body=sh.Polygon([Q(-T,0),Q(L+T,0),Q(L+T,E+T),Q(-T,E+T)])
-        ring=body.buffer(2.3,join_style=2).difference(body).difference(sh.Polygon([Q(-4,0),Q(L+4,0),Q(L+4,-4),Q(-4,-4)])).difference(paved.intersection(body.buffer(4)))
-        for h in (house,hard):ring=ring.difference(h.intersection(body.buffer(4)))
-        for h,_,q in P.items:ring=ring.difference(h.union(q))
-        if P.stairs is not None:ring=ring.difference(P.stairs)
-        tri=st._triangles(ring,.4) if not ring.is_empty else ()
-        if len(tri):
-            tv=st._xyz(tri,lambda x,y:np.maximum(_raw(P,x,y),t.ground(x,y))+.05);st._geometry('SandRoad' if snow else 'Paving',tv,'eef2f7' if snow else '9aa56b',True)
-    return k
-
-# ---------- stairs between the pavement and a door ----------
-def under(t,rows):
-    '''the ground goes below the stairs, never through them'''
-    x0,y0=t.bounds[:2]
-    for r in rows:
-        a,b=np.array(r['从']),np.array(r['到']);l=sh.LineString([a[:2],b[:2]]);x1,y1,x2,y2=l.buffer(4).bounds
-        Y,X=np.mgrid[int(y1-y0):int(y2-y0)+1,int(x1-x0):int(x2-x0)+1];P=sh.points(X+x0,Y+y0);k=sh.line_locate_point(l,P)/l.length
-        h=a[2]+(b[2]-a[2])*k-.75;m=(sh.distance(l,P)<r['宽']/2+1.1)&(k>0);B=t._bed[Y,X];S=t._surface[Y,X];n=np.where(m,np.minimum(B,h),B)
-        t._bed[Y,X]=n;t._surface[Y,X]=np.where(S==B,n,S)
-
-def stairs(t,P,D,rows):
-    '''rows: from [x,y,z] to [x,y,z], width; flights of at most 15 risers with a 1.2 m landing between, low stone cheeks, rail on both sides'''
-    snow=D.name in SNOW;f=Frame(key='Paving');s_=Frame(key='Stone')
-    for r in rows:
-        a,b=np.array(r['从']),np.array(r['到']);L=hypot(*(b-a)[:2]);u=(b-a)[:2]/L;v=np.array([-u[1],u[0]]);W=r['宽']/2;n=ceil((b-a)[2]/.17);rise=(b-a)[2]/n
-        fl=ceil(n/15);tread=(L-1.2*(fl-1))/(n-1);d=0.;z=a[2];per=ceil(n/fl);A2=a[:2];pts=[(0.,z)];print('楼梯',n,'级 踏面',round(tread,3))
-        def box(fr,d0,d1,p0,p1,lo,hi,c,solid=True):
-            Z=[(*(A2+u*x+v*y),lo) for x,y in ((d0,p0),(d1,p0),(d1,p1),(d0,p1))];B=[(x,y,hi) for x,y,_ in Z];fr.q(*B,c,solid)
-            for j in range(4):fr.q(Z[j-1],Z[j],B[j],B[j-1],c,solid)
-        for i in range(1,n+1):
-            z+=rise;land=i%per==0 and i<n;e=d+(1.2 if land else tread if i<n else r.get('平台',1.2))
-            box(f,d,e+.03,-W,W,z-.6,z,('c6cacc','d2d7d8','d9dbdc')[i%3] if snow else ('c8bdab','d7cdb8')[i%2])
-            if land or i==n:pts+=[(d,z),(e,z)]
-            d=e
-        # cheeks follow the flights, level beside landings
-        end=pts[-2][0];q=np.array(r['门'])-A2 if r.get('门') else None;door=0 if q is None else (1 if q@v>0 else -1)      # the side towards the door stays open on the top landing
-        for side in (-1,1):
-            pts_=pts[:-1] if side==door else pts
-            o0,o1=side*W,side*(W+.22)
-            for (d0,z0),(d1,z1) in zip(pts_,pts_[1:]):
-                if d1-d0<.05:continue
-                Z=lambda x,y,h:(*(A2+u*x+v*y),h);h=.2;lo=min(float(np.min(t.ground(*(A2[:,None]+u[:,None]*np.linspace(d0,d1,7)+v[:,None]*(side*(W+.3)))))),z0)-.7
-                B=[Z(d0,o0,lo),Z(d1,o0,lo),Z(d1,o1,lo),Z(d0,o1,lo)];C=[Z(d0,o0,z0+h),Z(d1,o0,z1+h),Z(d1,o1,z1+h),Z(d0,o1,z0+h)]
-                s_.q(*C,'dfe4e8' if snow else 'cbc6bc',True)
-                for j in range(4):s_.q(B[j-1],B[j],C[j],C[j-1],'aaa69f',True)
-            q=np.array([A2+u*x+v*side*(W+.11) for x,_ in pts_]);hh=[h+.2 for _,h in pts_]
-            if side==-door:q=np.vstack([q,A2+u*(pts[-1][0]-.06)+v*side*(W+.11),A2+u*(pts[-1][0]-.06)-v*side*W]);hh+=[hh[-1]]*2
-            P.rails.append((q,np.array(hh)))
+    n['rails']=len(P.rails);return n
 
 # ---------- 3. fences: one straight top between two corners, posts upright ----------
 RUNS=[]
@@ -336,13 +219,10 @@ def fences(t,P,D):
     n['heights']=[]
     for c,h,th,fixed in rows:
         if sh.LineString(c).length<.7:continue
-        if fixed is not None:
-            k_=np.r_[True,np.hypot(*np.diff(c,axis=0).T)>.05];c=c[k_];fixed=np.asarray(fixed)[k_]
-            if len(c)<2:continue
         c,ring=(c,False) if fixed is not None else _corners(c)
         seg=np.hypot(*np.diff(c,axis=0).T);S=np.r_[0,np.cumsum(seg)];posts=[0.]
         for i,L in enumerate(seg):m=max(1,round(L/2.4));posts+=list(S[i]+L*np.arange(1,m+1)/m)
-        posts=(np.unique(np.concatenate([S[i]+L*np.arange(0,max(1,ceil(L/2.2))+1)/max(1,ceil(L/2.2)) for i,L in enumerate(seg)])) if fixed is not None else np.array(posts));posts=posts[np.r_[True,np.diff(posts)>1e-3]];s=np.unique(np.r_[np.arange(0,S[-1],.3),posts])
+        posts=S.copy() if fixed is not None else np.array(posts);s=np.unique(np.r_[np.arange(0,S[-1],.3),posts])
         XY=lambda v:np.column_stack([np.interp(v,S,c[:,0]),np.interp(v,S,c[:,1])])
         kk=np.clip(np.searchsorted(S,s,'right')-1,0,len(seg)-1);d=np.diff(c,axis=0)/seg[:,None];nr=np.column_stack([-d[:,1],d[:,0]])
         if fixed is not None:gr=np.interp(s,S,fixed);nodes=S;B=np.array(fixed)
@@ -384,13 +264,13 @@ def _walk(self,x,y):
     d=self.edge.query(np.column_stack([x,y]))[0][i];dz=np.full(len(x),.12)
     np.minimum.at(dz,i,.012+.108*np.clip(np.maximum(side/.9,(d-.1)/.9),0,1));return self.topo.road(x,y)+dz
 
-def install(t,D,rows,skip=(),steps=()):
+def install(t,D,rows,skip=()):
     global _old
     import reg_yards,yards
     __import__('coast_roads')._Levels.walk=_walk
     _old=yards._boundary;reg_yards._boundary=boundary;reg_yards._snow_cap=lambda *a:None
-    print('街面格',streets(t));np.save('/tmp/tidy/road_%s.npy'%D.name,t._road);P=Pads(t,rows,skip);under(t,steps);P.stairs=sh.union_all([sh.LineString([r['从'][:2],r['到'][:2]]).buffer(r['宽']/2+.22,cap_style=2) for r in steps]) if steps else None;b=reg_yards.build
+    print('街面格',streets(t));np.save('/tmp/tidy/road_%s.npy'%D.name,t._road);P=Pads(t,rows,skip);b=reg_yards.build
     def build(D_,topo):
-        r=b(D_,topo);print('墙',walls(t,P,D));stairs(t,P,D,steps);q=fences(t,P,D);json.dump(q.pop('heights'),open('/tmp/tidy/fence_%s.json'%D.name,'w'));print('围栏',q);return r
+        r=b(D_,topo);print('墙',walls(t,P,D));q=fences(t,P,D);json.dump(q.pop('heights'),open('/tmp/tidy/fence_%s.json'%D.name,'w'));print('围栏',q);return r
     reg_yards.build=build
     return P
