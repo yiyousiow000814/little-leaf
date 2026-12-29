@@ -1,5 +1,7 @@
 # Little Leaf · 世界正俯拍
 
+[游戏相机高空直拍、普通加载对照、林地和水面复查](seams/README.md)
+
 [返回检查记录](../craft/README.md) · [离线图册](index.html)（把本目录下载到同一文件夹后打开，图上的点可切到街区）
 
 [全世界](World.jpg) · [大陆](Mainland.jpg) · [东北岛](Northeast.jpg) · [东岛](East.jpg) · [东南岛](Southeast.jpg) · [南部群岛](South.jpg) · [贝壳岛全景](Shell.jpg) · [西侧小岛](West.jpg) · [小叶镇远景](Station.jpg) · [星川远景](Star.jpg)

@@ -10,6 +10,9 @@ const FINISHES = {"Walls":0,"Stone":1,"Timber":2,"Roofs":3,"Pane5":4}
 var record_finish:Callable
 var finishes=preload("res://terrain/places/station_finish.gd").new()
 var shop_start := 0
+var water_slot := -1
+var water_parts := {} # Worker only. Use the baked section, not the paint colour.
+var atlas_crowns := false
 var station_detail = preload("res://terrain/places/station_detail.gd").new()
 var village_wear = preload("res://terrain/places/wear.gd").new()
 var jambs = preload("res://terrain/places/jambs.gd").new()
@@ -138,6 +141,10 @@ func _ready():
 		paint.set_shader_parameter("finish",i)
 		paint.set_shader_parameter("maps",finishes.maps)
 		materials.append(paint)
+	var world=get_parent()
+	if world.get("connected") and world.get("mats"):
+		water_slot=materials.size()
+		materials.append(world.mats[1])
 	shop_quality()
 	quality.changed.connect(shop_quality)
 	add_child(crops)
@@ -273,6 +280,12 @@ func surface(v, n, c, mat):
 		for k in range(0,verts.size(),3):
 			var rail := maxf(verts[k].y,maxf(verts[k+1].y,verts[k+2].y))
 			for j in range(k,k+3):paint[j].a = clampf(rail-verts[j].y,0.,1.)
+	if water_slot>=0 and mat==water_slot:
+		# UV.y=2 tags pre-elevated district water. World grid vertices use 0.
+		var tags=PackedVector2Array()
+		tags.resize(paint.size())
+		tags.fill(Vector2(0,2))
+		data[Mesh.ARRAY_TEX_UV]=tags
 	data[Mesh.ARRAY_COLOR] = paint
 	return [data, mat]
 
@@ -318,6 +331,29 @@ func on_branches(path, offset, vertices):
 		maple_matches[path][offset] = found.values()
 	return maple_matches[path][offset]
 
+func local_water(source: String, offset: int) -> bool:
+	var village=source.get_file()=="village.bin"
+	if water_slot<0 or not (village or source.get_file().begins_with("earth")):return false
+	if not water_parts.has(source):
+		var offsets={}
+		var info=JSON.parse_string(FileAccess.get_file_as_string("res://"+source.get_base_dir()+("/village.json" if village else "/earth.json")))
+		var input=FileAccess.open("res://"+source,FileAccess.READ)
+		# Village files store five terrain channels before the mesh stream.
+		if village:
+			skip_channels(input,5)
+		var sections=info.village if village else info.streams[int(source.get_basename().right(2))]
+		for section in sections:
+			if section[0]=="Water":offsets[input.get_position()]=true
+			skip_channels(input,3 if village else 4)
+		water_parts[source]=offsets
+	return water_parts[source].has(offset)
+
+static func skip_channels(input: FileAccess, count: int):
+	for channel in count:
+		input.get_32()
+		var size=input.get_32()
+		input.seek(input.get_position()+size)
+
 func detailed(rows, files):
 	var moving := {}
 	var meshes := []
@@ -362,6 +398,10 @@ func detailed(rows, files):
 			fp.seek(rows[i+1])
 			var edges := []
 			var raw = village_wear.patch(source,rows[i+1],[block(fp),block(fp),block(fp)])
+			if local_water(source,rows[i+1]):
+				if not forest.has(water_slot):forest[water_slot]=[PackedByteArray(),PackedByteArray(),PackedByteArray()]
+				for channel in 3:forest[water_slot][channel].append_array(raw[channel])
+				continue
 			var parts = jambs.fit(source,rows[i+1],raw,edges)
 			preload("res://terrain/rooms/decor/linings.gd").fit(source,rows[i+1],parts,edges)
 			var finish: int = FINISHES.get(station_detail.kind(source,rows[i+1]),-1)
@@ -462,6 +502,11 @@ func detailed(rows, files):
 	return meshes
 
 func tree_model(kind: String, variant: int, far: bool):
+	if atlas_crowns and far:
+		var outside=get_parent().get_node("forest97")
+		var alias={"fir":"pine","canopy":"round"}.get(kind,kind)
+		var id=outside.species.find(alias)
+		if id>=0:return outside._mesh(id,2,variant)
 	var key := "%s.%s.%s" % [kind, variant, far]
 	if not tree_cache.has(key):
 		tree_cache[key] = TREES.fit(tree_models.model(crops, kind, variant, far))

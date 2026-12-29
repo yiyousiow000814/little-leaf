@@ -19,6 +19,10 @@ uniform sampler2D dryland : filter_linear,repeat_disable;
 uniform sampler2D earth_tint : filter_linear,repeat_disable;
 uniform sampler2D ocean_tint : filter_linear,repeat_disable;
 uniform vec2 corner;
+// Up to three districts currently share a terrain page. Only their colour
+// is feathered. Road cuts, culverts and collision heights stay exact.
+uniform vec4 survey_bounds[8];
+uniform int survey_count=0;
 uniform bool shell_island = false;
 uniform int layer = 0; // bed, inland water, sea
 uniform float clock_s = 0.0;
@@ -61,7 +65,8 @@ void vertex(){
  if(layer<2){
   v.xz=min(v.xz,extent-3.);
   VERTEX.xz=v.xz-MODEL_MATRIX[3].xz;
-  v.y= (layer==0 ? textureLod(ground,v.xz/extent,0.).r : textureLod(runoff,v.xz/extent,0.).r)+VERTEX.y;
+  if(!(connected && layer==1 && UV.y>1.5))
+   v.y= (layer==0 ? textureLod(ground,v.xz/extent,0.).r : textureLod(runoff,v.xz/extent,0.).r)+VERTEX.y;
   if(layer==0 && connected && fine_page) {
     vec2 local_uv=(v.xz-corner+.5)/769.;
     v.y+=textureLod(lift,local_uv,0.).r;
@@ -191,7 +196,18 @@ void fragment(){
       vec2 local_uv=(st-corner+.5)/769.;
       if(texture(tunnel_cut,local_uv).r>.45)discard;
       vec4 town=texture(local_tint,local_uv);
-      painted=mix(painted,town.rgb,town.a);
+      float coverage=town.a;
+      if(survey_count>0 && coverage>0.){
+        float edge=-25.;
+        for(int i=0;i<survey_count;i++){
+          vec4 bounds=survey_bounds[i];
+          vec2 gap=min(st-bounds.xy,bounds.zw-st);
+          edge=max(edge,min(gap.x,gap.y));
+        }
+        float reach=148.+(wash(st*.008)-.5)*118.+(broad-.5)*95.;
+        coverage*=smoothstep(-12.,reach,edge);
+      }
+      painted=mix(painted,town.rgb,coverage);
     }
     if(cover_on)painted=ground_paint(painted,st,dist,broad,mid,small);
     float coastal=(1.-smoothstep(0.,3.,h))*(1.-texture(dryland,uv).r);
@@ -233,7 +249,9 @@ void fragment(){
    float narrow=1.-textureLod(banks,uv,0.).g;
    float channel=max(bank_distance(uv),min((biome.a-.5)*6.,(shade.b-.31)*12.)-6.*(1.-narrow));
    if(connected){
-     if(texture(inland,uv).r<.43)discard;
+     // Local ponds use their authored surface height. Where a river or
+     // lake exists, only its continuous world mesh may write depth.
+     if((texture(inland,uv).r>=.43)==(water_margin>1.5))discard;
      // The forest's seven horizontal basins supersede the interpolated
      // survey water only while their complete mesh is on screen.
      if(all(lessThan(abs(st-stepped_pool.xy),stepped_pool.zw)))discard;

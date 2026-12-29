@@ -27,6 +27,8 @@ class Ancient extends "res://town/elf_grove.gd":
 var data: FileAccess
 var species: Array
 var pages := {}
+var canopy_edge := Rect2()
+var fringe_groups := {}
 var active := {}
 var models := {}
 var span: int
@@ -54,6 +56,8 @@ func _ready() -> void:
 		grass = _grass()
 	var index: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "index.json"))
 	species = index.species
+	var places=get_parent().get_node_or_null("places")
+	if places:canopy_edge=places.regions.get("canopy",Rect2())
 	span = index.span
 	stride = index.stride
 	for page in index.pages:
@@ -179,13 +183,54 @@ func _mesh(id: int, lod: int, variant: int) -> ArrayMesh:
 	return models[key]
 
 
+# Continue the evergreen belt into the surrounding wild survey. The town
+# already uses tall firs on three in four wild sites. Keep the original
+# stems, clearance radius and understorey flags. Never touch planted rows.
+func _fringe(key:int, groups:Array, floats:PackedFloat32Array) -> Array:
+	var base=Vector2(key%stride,key/stride)*span
+	if not canopy_edge.has_area() or not canopy_edge.grow(525.).intersects(Rect2(base,Vector2.ONE*span)):
+		return [groups,floats]
+	var batches={}
+	var index=0
+	var pine=species.find("pine")
+	for group in groups:
+		var kind=int(group[0])
+		for j in int(group[1]):
+			var row=floats.slice(index,index+16)
+			index+=16
+			var output=kind
+			if species[kind] in ["lime","round","pine"]:
+				var at=Vector2(row[3],row[11])
+				var d=(at-canopy_edge.get_center()).abs()/(canopy_edge.size*.5)
+				var radius=pow(pow(d.x,4.)+pow(d.y,4.),.25)
+				var ripple=.12*sin(at.x*.017+at.y*.009)+.085*sin(at.y*.027-at.x*.011)+.035*cos(at.x*.061)
+				var strength=1.-smoothstep(1.08,1.61,radius+ripple)
+				var pick=posmod(hash(at),10000)*.0001
+				if pick<strength*.78:
+					output=pine
+					row[5]=lerpf(row[5],15.+5.*(posmod(hash(Vector2(at.y,at.x)),1000)*.001),strength)
+			if not batches.has(output):batches[output]=[PackedFloat32Array(),PackedFloat32Array()]
+			batches[output][0 if group.size()>2 and j<int(group[2]) else 1].append_array(row)
+	var revised=[]
+	var data_out=PackedFloat32Array()
+	for kind in batches:
+		var batch=batches[kind]
+		revised.append([kind,(batch[0].size()+batch[1].size())>>4,batch[0].size()>>4])
+		data_out.append_array(batch[0])
+		data_out.append_array(batch[1])
+	assert(data_out.size()==floats.size())
+	fringe_groups[key]=revised
+	return [revised,data_out]
+
 func _load_page(key: int) -> Array:
 	var page: Array = pages[key]
 	data.seek(int(page[1]))
 	var floats := data.get_buffer(int(page[2])).decompress(int(page[3]),FileAccess.COMPRESSION_DEFLATE).to_float32_array()
 	var nodes := []
 	var start := 0
-	for group in page[4]:
+	var blended=_fringe(key,page[4],floats)
+	floats=blended[1]
+	for group in blended[0]:
 		var size := int(group[1])
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -250,7 +295,7 @@ func _sprout(key: int,nodes: Array) -> void:
 		return
 	var roots := PackedFloat32Array()
 	for i in nodes.size():
-		var group: Array = pages[key][4][i]
+		var group: Array = fringe_groups.get(key,pages[key][4])[i]
 		if group.size()<3 or int(group[2])==0:
 			continue
 		roots.append_array(nodes[i].multimesh.buffer.slice(0,16*int(group[2])))
@@ -293,7 +338,7 @@ func focus(eye: Vector3) -> void:
 			if distance<grass_start: _sprout(key,nodes)
 			for k in nodes.size():
 				var node: MultiMeshInstance3D = nodes[k]
-				var model := _mesh(int(pages[key][4][k][0]),level,key%3)
+				var model := _mesh(int(fringe_groups.get(key,pages[key][4])[k][0]),level,key%3)
 				if node.multimesh.mesh!=model:
 					node.multimesh.mesh = model
 					node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if level==0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

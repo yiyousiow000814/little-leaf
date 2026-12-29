@@ -310,6 +310,15 @@ func refresh_page(i,nearby):
 			return false
 		var src=FileAccess.open(PAGES+id,FileAccess.READ)
 		mat.set_shader_parameter("fine_page",true)
+		var surveys:=PackedVector4Array()
+		var area:=Rect2(Vector2(origin),Vector2(768,768)).grow(21.)
+		for region:Rect2 in get_node("places").regions.values():
+			if area.intersects(region):
+				surveys.append(Vector4(region.position.x,region.position.y,region.end.x,region.end.y))
+		assert(surveys.size()<=8)
+		mat.set_shader_parameter("survey_count",mini(surveys.size(),8))
+		surveys.resize(8)
+		mat.set_shader_parameter("survey_bounds",surveys)
 		mat.set_shader_parameter("corner",Vector2(tile.position.x,tile.position.z))
 		for item in [["lift",Image.FORMAT_RF],["local_tint",Image.FORMAT_RGBA8],["tunnel_cut",Image.FORMAT_R8]]:
 			var im=Image.create_from_data(769,769,false,item[1],chunk(src))
@@ -320,7 +329,15 @@ func refresh_page(i,nearby):
 						var index=values.decode_u32(k)
 						im.set_pixel(index%769,floori(index/769.),Color(values.decode_float(k+4),0,0))
 				loaded[i]=im
-			if item[0]=="local_tint":tint=im
+			if item[0]=="local_tint":
+				# Shell stores paving indices in the RGB slots. Keep the biome
+				# underneath its streets and the full authored elevation grid.
+				var island:Rect2=get_node("places").regions.get("shell",Rect2())
+				if island.has_area() and area.intersects(island):
+					var mask=Rect2i(island.grow(20))
+					mask.position-=origin
+					im.fill_rect(mask.intersection(Rect2i(0,0,769,769)),Color.TRANSPARENT)
+				tint=im
 			mat.set_shader_parameter(item[0],ImageTexture.create_from_image(im))
 		cover.bind(id,origin,mat,loaded[i],tint)
 		tile.material_override=mat
