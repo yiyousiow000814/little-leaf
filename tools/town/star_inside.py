@@ -6,6 +6,7 @@ import shapely as sh
 import interior_bake as ib
 import furnish as fu
 from star_homes import designs
+import star_junctions as fit
 
 
 def floor(h,r,f):
@@ -51,43 +52,41 @@ class Apt(ib.Home):
     def flat(self,r,f):
         h=self.h
         self.z,height=floor(h,r,f)
-        stairs=[]
-        for st in h.get('楼梯',[]):
-            seg=st['每段']
-            if f<st['通到'] and seg:
-                self.stairs(dict(st,每层=[seg[min(i,len(seg)-1)] for i in range(st['通到']-1)]),f)
-                stairs.append(st['范围'])
-        for st in r.get('楼梯',[]):
-            if '范围' not in st:continue
-            stairs.append(st['范围'])
-            if st.get('往上') and st.get('级数',0)>3:
-                self.stairs(dict(st,种=st['式'],每层=[dict(升=st['升高'],级数=st['级数'])]),0)
+
+        stairs,lids=[],[]
+        if '每层' not in h:
+            stairs,lids=fit.public_openings(self,r,f,height)
+        else:
+            for st in h.get('楼梯',[]):
+                if f<st['通到'] and st['每段']:
+                    fit.turn(self,st,f)
+                    stairs.append(st['范围'])
+                    if f+1<st['通到']:lids.append(st['范围'])
+                    else:self.board(st['范围'],height,.06,'f6f3ea',ib.PLASTER)
+        paint=[]
+        rugs=[]
         for room in r['房间']:
             if '范围' not in room: continue
             a,b,c,d=room['范围']
             face=room.get('地面',{})
-            style=ib.WOOD if '木' in face.get('料','') else ib.TILE
-            if room.get('形'):
-                poly=sh.Polygon(room['形']).buffer(0)
-                for rect in stairs:poly=poly.difference(sh.box(*rect))
-                self.slab(poly,0,.08,face.get('颜色','#d5cdc0'),style)
-                self.slab(poly,height+.06,.06,room.get('天花','#f8f4ee'),ib.PLASTER,solid=False)
+            style={'木地板':ib.WOOD if c-a>d-b else ib.VERTICAL,'地毯':ib.RUG,
+                   '水磨石':ib.PLASTER,'水泥':ib.PLASTER}.get(face.get('料'),ib.TILE)
+            tint=face.get('颜色','#d5cdc0')
+            ceil=room.get('天花','#f8f4ee')
+            if '形' in room or '形状' in room:
+                base=sh.Polygon(room['形']).buffer(0) if '形' in room else fit.large_plan.polygon(room['形状'])
+                deck=top=base
+                for rect in stairs:deck=deck.difference(sh.box(*rect))
+                for rect in lids:top=top.difference(sh.box(*rect))
+                self.slab(deck,0,.08,tint,style)
+                self.slab(top,height+.06,.06,ceil,ib.PLASTER,solid=False)
             else:
                 for shape in ib.cut([a,b,c,d],stairs):
-                    self.board(shape,-.08,.08,face.get('颜色','#d5cdc0'),style,solid=True)
-                    self.board(shape,height,.06,room.get('天花','#f8f4ee'),ib.PLASTER)
-            for picture in room.get('画',[]):
-                side=picture['墙']
-                x,y=picture['中'],picture['在']
-                w,t=picture['宽'],picture['高']
-                horizontal=side in ('后','前')
-                x,y=(x,y) if horizontal else (y,x)
-                ang=0 if horizontal else 1.57079632679
-                z=picture['中高']
-                self.box(x,y,z,w,.052,t,picture['框'],ang=ang)
-                self.box(x,y,z,w-.06,.054,t-.06,'e4d2a5',ang=ang)
-                self.box(x,y,z-.09*t,w-.08,.056,t*.37,'819c9a',ang=ang)
-                self.box(x,y,z+.22*t,.16*w,.057,t*.18,'e07a4b',ang=ang)
+                    self.board(shape,-.08,.08,tint,style,solid=True)
+                for shape in ib.cut([a,b,c,d],lids):
+                    self.board(shape,height,.06,ceil,ib.PLASTER)
+            if room.get('地毯'):rugs.append(room['地毯'])
+            paint.extend(room.get('画',[]))
             for light in room.get('灯',[]):
                 points=light['位置']
                 for u,v in points if points and isinstance(points[0],list) else [points]:
@@ -102,14 +101,22 @@ class Apt(ib.Home):
                     else:
                         self.box(u,v,z,.4,.4,.13,light['光'],ib.GLOW,kind=1)
                     self.lights.append([u,z-.09+self.z,-v])
-            if '吊灯' in room:
-                self.lamp((a+c)/2,(b+d)/2,height)
+            if room.get('吊灯'):
+                nx,ny=room['吊灯']
+                for i in range(nx):
+                    for j in range(ny):
+                        x,y=a+(i+.5)*(c-a)/nx,b+(j+.5)*(d-b)/ny
+                        if '形状' in room and not sh.contains_xy(top,x,y):continue
+                        if not any(l<x<o and s<y<t for l,s,o,t in lids):
+                            self.lamp(x,y,height)
+        all_doors=[dict(k,种='门') if k['种'] in ('住户大门','公司大门','房门','店的后门')
+                   else k for k in r.get('内门',[])]
         for rect in r.get('隔墙',[]):
             x,y,u,v=rect
             near=[q for q in r['房间'] if '范围' in q and q['范围'][0]<u+.02 and q['范围'][2]>x-.02
                   and q['范围'][1]<v+.02 and q['范围'][3]>y-.02]
             tint=near[0].get('墙色','#f2ede0') if near else '#f2ede0'
-            self.wall(rect,r['内门'],height,tint,False)
+            self.wall(rect,all_doors,height,tint,False)
             for q in near:
                 if not q.get('墙砖'): continue
                 tile=q['墙砖']
@@ -124,6 +131,24 @@ class Apt(ib.Home):
                     p=(l+o)/2
                     self.box(p if along else offset,offset if along else p,(s+t)/2,o-l,.01,t-s,tile['颜色'],ib.TILE,
                              ang=0 if along else 1.57079632679)
+        for art in paint:fit.gallery(self,art)
+        for rug in rugs:
+            self.board(rug['范围'],0,.01,rug['颜色'],ib.RUG)
+        if '外观' in h:fit.balconies(self,f+1,r['内门'])
+        for door in r.get('内门',[]):
+            u,v=door['中'],door['在']
+            along=door['向']=='u'
+            x,y=(u,v) if along else (v,u)
+            if door['种']=='阳台的趟门':continue
+            self.box(x,y,-.045,door['宽'],.20,.083,'b9a990',ib.STONE,
+                     ang=0 if along else 1.57079632679,solid=True)
+            if door['种']=='电梯门':
+                for sign in (-1,1):
+                    a=u+sign*door['宽']*.25
+                    self.box(a if along else v,v if along else a,1.05,
+                             door['宽']*.5-.014,.048,2.10,'a6b4bb',ib.COPPER,
+                             ang=0 if along else 1.57079632679,solid=True)
+        if '每层' not in h:fit.public_objects(self,r,f)
         for panel in r.get('墙',[]):
             for block in panel['块']:
                 for rings in block['形']:
@@ -136,7 +161,10 @@ def build(base,local):
     refs=Counter()
     entries=[]
     raw=bytearray()
-    with (fu.TARGET/'star.bin').open('wb') as out:
+    total=Counter()
+    local.mkdir(exist_ok=True,parents=True)
+    temporary=fu.TARGET/'star.bin.new'
+    with temporary.open('wb') as out:
         for h in designs(base):
             if not h.get('里面'):continue
             for i,record in enumerate(h['里面']):
@@ -146,7 +174,15 @@ def build(base,local):
             assert key not in index,key
             try:
                 data=furniture(h)
-                payload,counts=Apt(h,'star').export()
+                home=Apt(h,'star')
+                payload,counts=home.export()
+                total.update(home.totals)
+                if '每层' not in h and counts[-1]:
+                    # Extend public landings across short gaps where a
+                    # stairwell and the next room have separate contours.
+                    payload=fit.indoor_stairs.extend(payload,'star',key)
+                if key in fit.entry_rooms.FRONTS or key=='7263':
+                    payload=fit.threshold(key,payload)
             except Exception:
                 print(key,h.get('名字'),flush=True)
                 raise
@@ -165,12 +201,14 @@ def build(base,local):
             entries.append([key,x,site['一楼地板海拔'],y,*site['往右'],d-b,c-a,len(raw),len(packed),len(payload),*counts,a,b,c,d])
             raw.extend(packed)
             if len(index)%250==0: print(len(index),flush=True)
+    assert not refs.keys()-catalog.keys(),list(refs.keys()-catalog.keys())[:12]
+    temporary.replace(fu.TARGET/'star.bin')
+    print(total)
     fu.save('star.json',index)
     head=json.dumps(entries,separators=(',',':')).encode()
     (ib.OUT/'star.bin').write_bytes(struct.pack('<I',len(head))+head+raw)
     print(len(entries),[sum(row[i] for row in entries) for i in range(11,15)],sum(refs.values()),len(refs))
     (local/'star_models.json').write_text(json.dumps(refs,ensure_ascii=False),'utf8')
-    assert not refs.keys()-catalog.keys(),list(refs.keys()-catalog.keys())[:12]
     (local/'star_regions.json').write_text(json.dumps(sorted({n for key in refs for n in catalog[key][6]})))
 
 

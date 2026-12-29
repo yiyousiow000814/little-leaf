@@ -18,6 +18,19 @@ func load_bank(filename: String):
 			lookup[int(table[i])] = int(table[i+1])
 		banks[filename_key] = [fp,fp.get_position(),meta[0],lookup]
 
+# One surveyed aperture, one trigger, two opposing leaves. Each material
+# contains the complete left half followed by the matching right half.
+const SLIDE_LEFT := 3
+const SLIDE_RIGHT := 4
+
+func _moving_surface(moving: Dictionary, uid: String, gate: Array, mat: int) -> Array:
+	if not moving.has(uid):
+		moving[uid] = [gate,{}]
+	var streams: Dictionary = moving[uid][1]
+	if not streams.has(mat):
+		streams[mat] = [PackedByteArray(),PackedByteArray(),PackedByteArray()]
+	return streams[mat]
+
 func patch(path: String, offset: int, raw: Array, moving: Dictionary, mat: int):
 	if shelters.has(path):
 		var level = shelters[path].get(str(offset))
@@ -68,17 +81,24 @@ func patch(path: String, offset: int, raw: Array, moving: Dictionary, mat: int):
 	for i in range(0,start-1,2):
 		var id = items[i]
 		var target = wall
+		var other: Array = []
 		if id>=0:
 			var uid = path.get_slice("/",1)+":"+str(id)
-			if not moving.has(uid):
-				moving[uid] = [bank[2][id],{}]
-			var streams = moving[uid][1]
-			if not streams.has(mat):
-				streams[mat] = [PackedByteArray(),PackedByteArray(),PackedByteArray()]
-			target = streams[mat]
+			var gate: Array = bank[2][id]
+			target = _moving_surface(moving, uid, gate, mat)
+			if int(gate[8]) == SLIDE_LEFT:
+				assert(items[i+1] % 2 == 0)
+				var right := gate.duplicate()
+				right[8] = SLIDE_RIGHT
+				other = _moving_surface(moving, uid + ":right", right, mat)
 		for j in 3:
 			var n = items[i+1]*(48 if j==2 else 36)
-			target[j].append_array(packet.slice(cursor,cursor+n))
+			if other.is_empty():
+				target[j].append_array(packet.slice(cursor,cursor+n))
+			else:
+				var middle: int = cursor + (n >> 1)
+				target[j].append_array(packet.slice(cursor,middle))
+				other[j].append_array(packet.slice(middle,cursor+n))
 			cursor += n
 	assert(cursor == packet.size())
 	return wall
@@ -130,6 +150,9 @@ func tick(eye: Vector3, dt: float):
 		if p[5]==2:
 			pivot.scale.y = 1.-t*.968
 			pivot.position.y = p[2].y + p[4]*t*.968
+		elif p[5]==SLIDE_LEFT or p[5]==SLIDE_RIGHT:
+			var travel: float = p[3]*.5*(-1. if p[5]==SLIDE_LEFT else 1.)
+			pivot.position = p[2]+p[1]*travel*t
 		elif p[5]:
 			pivot.position = p[2]+p[1]*t*(p[3]+.05)-p[1].cross(Vector3.UP)*.16*smoothstep(0.,.3,t)
 		else:

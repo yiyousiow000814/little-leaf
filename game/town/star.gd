@@ -27,6 +27,14 @@ class StarLight extends "res://look/style.gd":
 
 
 func surface(key):
+	if key=="StarDoorGlass":return super.surface("Pane5")
+	if key in ["StarDoor","StarDetail"]:return super.surface("Walls")
+	if key=="StarDetailWash":
+		if not mats.has(key):
+			var laundry=ShaderMaterial.new()
+			laundry.shader=preload("res://town/star_wash.gdshader")
+			mats[key]=laundry
+		return mats[key]
 	if key!="StarPane":return super.surface(key)
 	if not mats.has(key):
 		var glass=ShaderMaterial.new()
@@ -37,6 +45,7 @@ func surface(key):
 
 func _process(dt):
 	super._process(dt)
+	if mats.has("StarDetailWash"):mats.StarDetailWash.set_shader_parameter("rain",sky.rain)
 	if mats.has("StarPane"):
 		mats.StarPane.set_shader_parameter("hour",sky.hour)
 		mats.StarPane.set_shader_parameter("day",sky.day)

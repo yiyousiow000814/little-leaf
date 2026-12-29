@@ -79,6 +79,11 @@ def main():
             skip[start:stop] = mask
             strip = section[mask].copy()
             shift = -.71 * np.maximum(u[mask] + 1.05, 0.)
+            # The second arch has a 120 mm vertical reveal. Compression
+            # leaves only 3 mm of it near the vertical spring line. Let
+            # the outer skin lap over the soffit, inside the end ribs.
+            if offset == 686474:
+                shift += .016 * np.clip((u[mask] + 1.05) / .45, 0., 1.)
             strip[..., :3] += shift[..., None] * basis[0]
             # Transform the normals on bent faces, retaining their winding.
             for original, changed in zip(section[mask], strip):

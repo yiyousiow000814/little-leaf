@@ -20,7 +20,9 @@ OUT = ROOT / 'terrain/places'
 LAYERS = ('earth', 'streets', 'town_traffic', 'houses', 'fixtures', 'yards', 'leaves', 'ornaments')
 SKIP = {'Tide', 'CloudBank', 'Foothills', 'UpperSlope', 'GrassSeed', 'RiceSeed',
         'Steam', 'rail', 'signallight', 'coast'}
-GLASS = {'Pane5', 'Glass', 'StarPane', 'StationPane', 'BeaconGlass', 'ArcadeGlass'}
+GLASS = {'Pane5', 'Glass', 'StarPane', 'StarDoorGlass', 'StationPane', 'BeaconGlass', 'ArcadeGlass'}
+# Slots 2 and 3 are used by the far hulls and the mill. See places/main.gd.
+STAR_MATERIALS = {'StarDetail': 4, 'StarDetailWash': 5, 'StarPane': 6}
 ROAD = {'Cobbles', 'Highway', 'Border', 'Walk', 'Foot', 'Bridge', 'Footbridge', 'BridgeStairs',
         'BridgeLift', 'Kerb', 'Asphalt', 'Paving', 'SandRoad', 'Water', 'Rink', 'SaltMirror'}
 AZ = np.arange(12) * np.pi / 6
@@ -123,10 +125,15 @@ def trees(p, info):
         yield np.r_[lo, size].round(2).tolist(), groups, len(data)
 
 
-def index(p):
+def index(p, *, houses_only=False):
     info = read_json(p)
     cells = defaultdict(list)
     owners = defaultdict(list)
+    # Star's expanded balconies and fittings can run to several GB uncompressed.
+    # Archive.drain emits each owner's surfaces together, even across volumes.
+    star = p.parent.name == 'star'
+    previous = None
+    hulls = {}
     if p.stem == 'earth':
         anchors = read_json(p.with_name('houses.json'))['anchors']
     elif p.stem == 'village':
@@ -136,6 +143,8 @@ def index(p):
     skipped = Counter()
     files = {}
     for layer, f, rows, header in sources(p, info):
+        if houses_only and layer != 'houses':
+            continue
         path = f.relative_to(ROOT).as_posix()
         files[path] = f.stat().st_size
         with f.open('rb') as fp:
@@ -172,17 +181,27 @@ def index(p):
                 x, _, z = (lo+hi)*.5
                 if owner:
                     x, _, z = anchors[owner][:3]
+                    if star and previous != owner:
+                        if previous is not None:
+                            hulls[previous] = building(owners.pop(previous))
+                        assert owner not in hulls, ('non-contiguous building', owner)
+                        previous = owner
                     owners[owner].append((v, c))
                     kind = 0
                 elif layer == 'streets' or key in ROAD or key.startswith(('Lane_', 'Walk_', 'Drive')):
                     kind = 1
                 else:
                     kind = 2
-                glass = int(key in GLASS or key.startswith('WindowGlass') or key.endswith('_glass'))
+                mat = int(key in GLASS or key.startswith('WindowGlass') or key.endswith('_glass'))
+                if star and owner:
+                    mat = STAR_MATERIALS.get(key, mat)
                 # Dense island shops benefit from independent building fades.
                 span = 20 if kind == 0 and p.stem == 'island' else 64
-                cells[kind, int(x//span), int(z//span)].append((path, offset, glass, n, lo, hi, owner))
+                cells[kind, int(x//span), int(z//span)].append((path, offset, mat, n, lo, hi, owner))
             assert not fp.read(1), f
+    if previous is not None:
+        hulls[previous] = building(owners.pop(previous))
+    count = len(hulls) + len(owners)
     out = []
     proxies = 0
     for cell, records in sorted(cells.items()):
@@ -192,15 +211,15 @@ def index(p):
         bounds = [round(float(v), 2) for v in np.r_[lo, hi-lo]]
         lod = b''
         if kind == 0:
-            geom = [building(owners[k]) for k in sorted({r[6] for r in records})]
+            geom = [hulls[k] if star else building(owners[k]) for k in sorted({r[6] for r in records})]
             geom = [g for g in geom if g]
             proxies += len(geom)
             if geom:
                 lod = b''.join(compress(np.concatenate(a).astype('<f4', copy=False).tobytes())
                                for a in zip(*geom))
         out.append((kind, bounds, [r[:4] for r in records], lod))
-    print(p.parent.name, 'buildings', len(owners), 'proxies', proxies, 'cells', len(out), flush=True)
-    return files, out, len(owners), proxies, skipped
+    print(p.parent.name, 'buildings', count, 'proxies', proxies, 'cells', len(out), flush=True)
+    return files, out, count, proxies, skipped
 
 
 def junctions(source):
@@ -517,7 +536,7 @@ def main():
             for kind, bounds, records, lod in cells:
                 offset = fp.tell()
                 fp.write(lod)
-                refs = [(paths[path], pos, glass, faces) for path, pos, glass, faces in records]
+                refs = [(paths[path], pos, mat, faces) for path, pos, mat, faces in records]
                 fp.write(np.array(refs, '<i4').tobytes())
                 rows.append(bounds + [kind, offset, len(lod), len(records), sum(r[3] for r in records)])
             for bounds, groups, quantity in trees(p, base):

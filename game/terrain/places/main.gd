@@ -32,6 +32,8 @@ var cells := []
 var active := {}
 var wanted := {}
 var materials := []
+var station_exteriors := {}
+var city_marks: Node3D
 var reader := Thread.new()
 var lock := Mutex.new()
 var wake := Semaphore.new()
@@ -63,6 +65,7 @@ func _ready():
 	entries.load_bank("res://terrain/places/library.bin")
 	passages.load_bank("res://terrain/places/passage.bin")
 	corridors.load_bank("res://terrain/places/corridors.bin")
+	corridors.load_bank("res://terrain/places/star_sills.bin")
 	var fp = FileAccess.open("res://terrain/places/index.bin", FileAccess.READ)
 	var index = JSON.parse_string(block(fp).get_string_from_utf8())
 	paths = index[0]
@@ -95,6 +98,27 @@ func _ready():
 	var plaster = ShaderMaterial.new()
 	plaster.shader = preload("res://terrain/places/mill.gdshader")
 	materials.append(plaster)
+	# Keep the three city material IDs in sync with places.py. The remaining
+	# districts retain their original paint, glass, skyline and plaster IDs.
+	materials.append(materials[0].duplicate())
+	for shader in [preload("res://town/star_wash.gdshader"), preload("res://town/star_glass.gdshader")]:
+		var city = ShaderMaterial.new()
+		city.shader = shader
+		materials.append(city)
+	var lift = FileAccess.open("res://terrain/places/star_lift.bin",FileAccess.READ)
+	var spans = JSON.parse_string(lift.get_buffer(lift.get_32()).get_string_from_utf8())
+	for key in spans:
+		if spans[key].size() == 4:
+			var source = "town/star/houses%02d.bin" % int(spans[key][3])
+			if not station_exteriors.has(source):station_exteriors[source] = {}
+			station_exteriors[source][int(key)] = true
+	# Balcony barriers and retail doors are clear glass, never luminous rooms.
+	var clear = StandardMaterial3D.new()
+	clear.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	clear.cull_mode = BaseMaterial3D.CULL_DISABLED
+	clear.albedo_color = Color(.68,.854,.952,.31)
+	clear.roughness = .26
+	materials.append(clear)
 	sylvan.reserve(materials)
 	add_child(crops)
 	reader.start(_worker)
@@ -132,14 +156,19 @@ func _stream(eye: Vector3):
 	for region in districts.values():
 		if not region[0].grow(skyline + 180.).has_point(point):
 			continue
+		var star_region := is_same(region,districts.get("star"))
 		for i in range(region[1], region[2]):
 			var cell = cells[i]
 			var box: AABB = cell[0]
 			var kind = cell[1]
 			var distance = eye.distance_to(eye.clamp(box.position, box.end))
 			var key = i
+			# Dense high-rises dominate shadow passes. Reserve their fine
+			# geometry for the street and its immediate neighbours.
+			var city_block = kind == 0 and star_region
+			var range_end = 112.*scenery_scale if city_block else reach[kind]
 			var score = distance - 68. if kind == 1 and distance < 68. else distance
-			if distance > reach[kind] + (grace if active.has(i) else 0.):
+			if distance > range_end + (grace if active.has(i) else 0.):
 				if not cell[3] or distance > skyline or kind != 0:
 					continue
 				key = ~i
@@ -215,7 +244,13 @@ func surface(v, n, c, mat):
 	data.resize(Mesh.ARRAY_MAX)
 	data[Mesh.ARRAY_VERTEX] = v.to_vector3_array()
 	data[Mesh.ARRAY_NORMAL] = n.to_vector3_array()
-	data[Mesh.ARRAY_COLOR] = c.to_color_array()
+	var paint = c.to_color_array()
+	if mat == 5:
+		var verts: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+		for k in range(0,verts.size(),3):
+			var rail := maxf(verts[k].y,maxf(verts[k+1].y,verts[k+2].y))
+			for j in range(k,k+3):paint[j].a = clampf(rail-verts[j].y,0.,1.)
+	data[Mesh.ARRAY_COLOR] = paint
 	return [data, mat]
 
 func can_pass(world_foot: Vector3) -> bool:
@@ -264,7 +299,13 @@ func detailed(rows, files):
 	var moving := {}
 	var meshes := []
 	var forest := {}
-	for mat in 2:
+	var batches = [0,1]
+	for k in range(0,rows.size(),4):
+		if rows[k+2]==1 and paths[rows[k]][0].begins_with("town/star/houses"):
+			rows[k+2]=7
+	for k in range(2,rows.size(),4):
+		if rows[k] >= 4 and not rows[k] in batches:batches.append(rows[k])
+	for mat in batches:
 		var v = PackedByteArray()
 		var n = PackedByteArray()
 		var c = PackedByteArray()
@@ -296,8 +337,9 @@ func detailed(rows, files):
 			fp.seek(rows[i+1])
 			var edges := []
 			var parts = jambs.fit(source,rows[i+1],[block(fp),block(fp),block(fp)],edges)
+			preload("res://terrain/rooms/decor/linings.gd").fit(source,rows[i+1],parts,edges)
 			var geometry = entries.patch(source,rows[i+1],parts,moving,mat)
-			if source=="town/star/houses01.bin" and rows[i+1] in [8984058,9107279]:
+			if station_exteriors.has(source) and station_exteriors[source].has(rows[i+1]):
 				geometry=preload("res://terrain/places/star_lift.gd").patch(str(rows[i+1]),true)
 			geometry = street_fix.patch(paths[file_id][0],rows[i+1],geometry)
 			geometry = cars_fix.patch(paths[file_id][0],rows[i+1],geometry)
@@ -419,9 +461,29 @@ func grove(parent, groups, distance):
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(node)
 
+func update_star(eye: Vector3):
+	if not regions.has("star"):return
+	var world = get_parent()
+	if not world.get("sky"):return
+	var inside = regions.star.grow(340. if city_marks else 220.).has_point(Vector2(eye.x,eye.z))
+	if not inside:
+		if city_marks:
+			city_marks.queue_free()
+			city_marks = null
+		return
+	if not city_marks:
+		city_marks = preload("res://town/star_marks.gd").new()
+		add_child(city_marks)
+		city_marks.add_child(preload("res://town/star_shows.gd").new())
+	materials[5].set_shader_parameter("rain",world.sky.rain)
+	materials[6].set_shader_parameter("hour",world.sky.hour)
+	materials[6].set_shader_parameter("day",world.sky.day)
+
 func _process(_dt):
 	var camera = get_viewport().get_camera_3d()
-	if camera:entries.tick(camera.global_position,_dt)
+	if camera:
+		entries.tick(camera.global_position,_dt)
+		update_star(camera.global_position)
 	var start = Time.get_ticks_usec()
 	while Time.get_ticks_usec() - start < 1750:
 		if uploading.is_empty():
@@ -461,6 +523,9 @@ func _process(_dt):
 			if materials[item[1]] == null:
 				sylvan.prepare(self)
 			node.material_override = materials[item[1]]
+			if item[1] in [4,5]:
+				quality.distance(node,"scenery",0.,87.,14.)
+				node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 			if key < 0 or cells[key][1] == 1:
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			parent.add_child(node)

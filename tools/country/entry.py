@@ -82,6 +82,8 @@ def extract(root,slug):
             C,S=c*cos(b)+s*sin(b),s*cos(b)-c*sin(b)
             w,t=float(q['宽']),float(q['高'])
             seen=True
+            if slug=='star' and '开法' in q:
+                style+=' / '+q['开法']
             row=[key,x,y,z,C,S,w,t,style]
             result[k].append(row)
         if not seen:missing['no_gate']+=1
@@ -149,6 +151,35 @@ def replace_tower_gate(key,door,pos,norm,col,cut,part,tags):
     return (np.asarray(still+leaf,dtype='<f4').reshape(-1,3,10),
             np.array([0]*len(still)+[1]*len(leaf),dtype='<i4'))
 
+def tagged_panels(pos,norm,col,frames):
+    """Assign whole triangles to surveyed doors, without slicing handles or jambs."""
+    part=np.column_stack((pos.reshape(-1,3),norm.reshape(-1,3),col.reshape(-1,4))).reshape(-1,3,10)
+    xyz=part[:,:,:3]
+    group=np.zeros(len(part),'<i4')
+    for i,(x,y,z,c,s,w,h,*_) in enumerate(frames,1):
+        u=(xyz[:,:,0]-x)*c+(xyz[:,:,2]-z)*s
+        v=(xyz[:,:,0]-x)*s-(xyz[:,:,2]-z)*c
+        keep=((abs(u)<w/2-.035)&(abs(v-.14)<.125)&(xyz[:,:,1]>y)&(xyz[:,:,1]<y+h)).all(axis=1)
+        if group[keep].any() or not keep.any():
+            raise ValueError(('ambiguous or missing tagged door',x,z))
+        group[keep]=i
+    if not group.all():
+        raise ValueError(('unmatched door triangles',xyz[group==0][:1]))
+    return part,group
+
+
+def split_panels(tri,q):
+    # Mode 3 encodes two mirrored leaves in one gate record. Sort triangles
+    # left first for every channel, so the worker can split by byte count.
+    x,_,z,c,s=q[1:6]
+    u=(tri[:,:,0]-x)*c+(tri[:,:,2]-z)*s
+    left=(u<0).all(axis=1)
+    right=(u>0).all(axis=1)
+    if not (left|right).all() or left.sum()!=right.sum():
+        raise ValueError(('unpaired sliding panels',q,left.sum(),right.sum()))
+    return np.concatenate([tri[left],tri[right]])
+
+
 def bake_region(slug,plan,lib,dest):
     d=base/slug
     layout=places.read_json(d/'houses.json')
@@ -159,6 +190,8 @@ def bake_region(slug,plan,lib,dest):
     counts=Counter()
     cuts=np.empty((64000,3,10),'<f4')
     tags=np.empty(len(cuts),'<i4')
+    tagged={owner for rows in layout['streams'] for key,owner in rows
+            if slug=='star' and key=='StarDoor'}
     for index,groups in enumerate(layout['streams']):
         path=d/f'houses{index:02d}.bin'
         name='town/'+slug+'/'+path.name
@@ -167,6 +200,8 @@ def bake_region(slug,plan,lib,dest):
                 owner=str(0 if raw_owner==-1 else raw_owner)
                 doors=plan.get(owner,[]) if raw_owner else []
                 if slug=='crane' and owner=='13732':doors=[]
+                modeled=raw_owner in tagged
+                if modeled and key not in ('StarDoor','StarDoorGlass'):doors=[]
                 offset=fp.tell()
                 if not doors:
                     for _ in range(4):places.read(fp,False)
@@ -183,10 +218,21 @@ def bake_region(slug,plan,lib,dest):
                         ledger[tuple(q)]=len(catalog)
                         catalog.append([ref,round(x,4),round(y,4),round(z,4),round(c,6),round(s,6),w,h,
                                         int('拉' in style or '移门' in style or w>1.65)])
+                        if modeled:
+                            # The hinge axis goes through the door edge inside
+                            # the reveal, not through the centre of the wall.
+                            catalog[-1][8]=0 if style.endswith('往里开') else 3
+                            if catalog[-1][8]==0:catalog[-1].append(.14)
                     ids.append(ledger[tuple(q)])
                     frames.append((x,y,z,c,s,w,h,-.51,2.82 if tower else .82))
                 frames=np.array(frames,'<f8')
                 cut=np.zeros(len(pos)//9,'<i4')
+                if modeled:
+                    part,group=tagged_panels(pos,norm,col,frames)
+                    cut[:]=1
+                    patches[name,offset]=[cut,part,group,ids]
+                    counts.update(ids)
+                    continue
                 ptr=lambda v:ctypes.c_void_p(v.ctypes.data)
                 n=lib.clip(len(cut),ptr(pos),ptr(norm),ptr(col),len(ids),ptr(frames),ptr(cut),len(cuts),ptr(cuts),ptr(tags))
                 if n<0:raise RuntimeError((slug,owner,key))
@@ -216,6 +262,7 @@ def bake_region(slug,plan,lib,dest):
             k=ids[t-1]if t else -1
             if k not in counts:k=-1
             tri=part[idx==t]
+            if k>=0 and catalog[k][8]==3:tri=split_panels(tri,catalog[k])
             attrs.extend([k,len(tri)])
             for a in [tri[:,:,:3],tri[:,:,3:6],tri[:,:,6:]]:buf.extend(a.tobytes())
         entry=[*attrs,-2,*spans]

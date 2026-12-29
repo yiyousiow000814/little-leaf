@@ -38,6 +38,12 @@ def decode(overlay,full=False):
 def opened(tri,gate):
     ident,x,y,z,c,s,w,h,style=gate[:9]
     depth=gate[9] if len(gate)>9 else .09
+    if style==3:
+        # Same ordered pair and half travel as entries.gd.
+        assert len(tri)%2==0
+        half=len(tri)//2
+        offset=np.array([c,0,s])*(w*.5)
+        return np.concatenate([tri[:half]-offset,tri[half:]+offset])
     if style==2:
         tri=tri.copy()
         tri[:,:,1]=y+h+(tri[:,:,1]-y-h)*.032
@@ -131,7 +137,7 @@ def report(src,before,after,folder):
                 counts['leaf_before']+=int(prev[6][2]>0)
                 counts['both_before']+=int(prev[5][2]>0 and prev[6][2]>0)
                 counts['remaining']+=int(fixed[2]>0 or leaf[2]>0)
-                if moving:reason=('swing','slide','roll-up')[q[8]]
+                if moving:reason=('swing','slide','roll-up','split-slide')[q[8]]
                 else:
                     reason=classify(slug,style,fixed)
                     reasons[reason]+=1

@@ -1,0 +1,84 @@
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley;
+// The plan specifies paint mixing in display space. The GLB's COLOR_0
+// is already linear, and the pattern images are masks, not sRGB albedos.
+uniform vec3 c0;
+uniform vec3 c1;
+uniform vec3 c2;
+uniform vec3 c3;
+uniform int mode;
+uniform sampler2D art : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D base : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D weights : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float shine = 0.0;
+uniform float metal = 0.0;
+uniform float rough = 0.9;
+
+varying vec3 dye;
+
+vec3 linearize(vec3 c) {
+	c=clamp(c,vec3(0.),vec3(1.));
+	return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));
+}
+
+void vertex() {
+	if(mode==4) UV.y=-VERTEX.y;
+	dye=UV.x<.5 ? COLOR.rgb : linearize((UV.x<1.5?c1:(UV.x<2.5?c2:c3))*UV.y);
+}
+
+void fragment() {
+	vec3 color=dye;
+	float alpha=1.;
+	if (mode==1 || mode==2) {
+		vec4 image=texture(art,UV);
+		alpha*=image.a;
+		vec3 ink=image.rgb;
+		if(mode==2) {
+			vec3 w=texture(weights,UV).rgb;
+			ink=texture(base,UV).rgb+1.275*(c1*w.r+c2*w.g+c3*w.b);
+		}
+		color=linearize(ink);
+	}
+	if(mode==3) {
+		vec3 w=texture(art,vec2(UV.x,clamp(UV.y,.002,.998))).rgb;
+		color=linearize(c0*(1.-w.r-w.g-w.b)+c1*w.r+c2*w.g+c3*w.b);
+	}
+	if(mode==4) color=linearize(UV.y<.8?c1:c2);
+	if(mode==5) {
+		float edge=min(min(UV.x,UV.y),min(c0.x-UV.x,c0.y-UV.y));
+		int kind=int(c0.z);
+		vec3 stripe=c1;
+		if(kind==1) {
+			float r=length((UV/c0.xy-.5)*2.);
+			if (r>1.) discard;
+			float n=mod(floor(r*25.),5.);
+			stripe=n==2.?c2:(n==4.?c3:c1);
+			stripe*=1.-.1*smoothstep(.8,1.,fract(r*50.));
+		}
+		if(kind==2) stripe=abs(edge-.1)<.018?c3:c1;
+		if(kind==3) stripe=mod(floor(UV.x*7./c0.x),2.)==1.?c2:c1;
+		if(kind==4) {
+			if (edge<.045 && (UV.y<.045 || UV.y>c0.y-.045) && fract(UV.x*38.)<.4) discard;
+			vec2 dist=abs(fract(UV*5.)-.5);
+			stripe=min(dist.x,dist.y)<.045?c2:(edge<.07?c3:c1);
+		}
+		color=linearize(stripe);
+	}
+	if(!FRONT_FACING) NORMAL=-NORMAL;
+	if(alpha<.5) discard;
+	ALBEDO=OUTPUT_IS_SRGB?pow(color,vec3(1./2.2)):color;
+	ROUGHNESS=rough;
+	METALLIC=metal;
+	EMISSION=color*shine;
+}
+
+// Soften the inverse-square hotspot on paper shades. Retain a small
+// cool reflection on polished metal without bleaching the mirror discs.
+void light() {
+	float diffuse=max(0.,dot(NORMAL,LIGHT));
+	float ramp=.22*smoothstep(.03,.27,diffuse)+.78*diffuse;
+	vec3 lit=min(ATTENUATION*LIGHT_COLOR/PI,vec3(1.12));
+	DIFFUSE_LIGHT+=lit*ramp;
+	float gloss=pow(max(0.,dot(NORMAL,normalize(LIGHT+VIEW))),mix(68.,6.,rough));
+	SPECULAR_LIGHT+=lit*gloss*(metal*.36+.04)*(1.-rough);
+}

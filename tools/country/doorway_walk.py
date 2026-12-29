@@ -104,6 +104,11 @@ def sources(slug,paths,atlas,regions,patches):
                     packet(f)
                     packet(f)
         return
+    lift_entries={}
+    if slug=='star':
+        with (PLACES/'star_lift.bin').open('rb') as lift:
+            for k,span in header(lift).items():
+                if len(span)==4:lift_entries[f'town/star/houses{span[3]:02}.bin',int(k)]=span
     records=collections.defaultdict(list)
     for row in regions[slug][4]:
         if row[6]==3:continue
@@ -125,13 +130,16 @@ def sources(slug,paths,atlas,regions,patches):
                 if kind==0 and slug in ('crane','sheaves'):
                     import extra_doors
                     v=extra_doors.vertices(file,pos,v)
-                if file=='town/star/houses01.bin' and pos in (8984058,9107279):
+                if (file,pos) in lift_entries:
                     with (PLACES/'star_lift.bin').open('rb') as lift:
                         info=header(lift)[str(pos)]
                         lift.seek(info[0],1)
                         v=packet(lift)[:info[1]*36]
                 if (kind==1 or (kind==2 and 'town_traffic' in file)) and entry_street:
                     v=entry_street.patch(file,pos,v)
+                if kind in (0,1) and slug=='star':
+                    import star_sills
+                    v=star_sills.patch(file,pos,v)
                 if kind==2 and entry_yard:v=entry_yard.patch(file,pos,v)
                 if kind==2 and 'town_traffic' in file and entry_cars:
                     v=entry_cars.patch(file,pos,v)

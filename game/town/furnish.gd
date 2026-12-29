@@ -155,7 +155,7 @@ func _cloth(color: String) -> ArrayMesh:
 	drapes[color] = st.commit()
 	return drapes[color]
 
-func _panel(parent: Node3D, row: Array):
+func _panel(parent: Node3D, row: Array, park: int = 0):
 	var joint = Node3D.new()
 	joint.position = Vector3(row[0],row[1],row[2])
 	joint.rotation.y = row[3]
@@ -173,16 +173,16 @@ func _panel(parent: Node3D, row: Array):
 	var rod = MeshInstance3D.new()
 	rod.mesh = rail
 	rod.rotation.z = PI*.5
-	var gathered = row.size()>8
+	var gathered = row.size()>8 or park!=0
 	rod.scale.y = row[4]+(.10 if gathered else .36)
 	rod.position.z = 0. if gathered else .047
 	joint.add_child(rod)
-	for side in ([-1] if gathered else ([0] if row[7] else [-1,1])):
+	for side in ([park if park else -1] if gathered else ([0] if row[7] else [-1,1])):
 		var cloth = MeshInstance3D.new()
 		cloth.mesh = _cloth(row[6])
 		var width = row[4] if row[7] else row[4]*.2+.08
 		if gathered:
-			width = row[4]*.2
+			width = minf(row[4]*.2,.31) if park else row[4]*.2
 		cloth.scale = Vector3(width,row[5],1.)
 		var offset = .12 if not gathered else -.02
 		cloth.position = Vector3((row[4]*.5+offset-width*.5)*side,0,rod.position.z)
@@ -218,7 +218,7 @@ func fit_hinges(leaves: Array, district: String, id: String):
 			pose.basis.z=-pose.basis.z
 		pivot.transform=pose
 
-func place(parent: Node3D, district: String, id: String):
+func place(parent: Node3D, district: String, id: String, tracks = null):
 	_load_plan(district)
 	if not homes.has(id):
 		return
@@ -259,6 +259,6 @@ func place(parent: Node3D, district: String, id: String):
 				instance.extra_cull_margin = absf(row[7])
 		parent.add_child(instance)
 	for row in layout[1]:
-		_panel(parent,row)
+		_panel(parent,row,tracks.gather(id,row) if tracks else 0)
 	if FileAccess.file_exists("res://town/traces/"+district+".json"):
 		traces.place(parent,district,id)

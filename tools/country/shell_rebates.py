@@ -32,6 +32,20 @@ def locate(v):
             yield int(index)
 
 
+def thresholds(v, colors):
+    # outland.surround: a 48 cm deep stone set flush with the plinth.
+    # Require the original tint and all twelve triangles of the box.
+    target = np.array([171, 160, 142]) / 255.
+    match = np.all(abs(colors[:, :3] - target) < .0001, axis=1)
+    for i in np.flatnonzero(match & ~np.r_[False, match[:-1]]):
+        while i + 36 <= len(v) and match[i:i+36].all():
+            group = v[i:i+36]
+            if (abs(np.ptp(group[:, 1]) - .056) < .0001
+                    and abs(np.linalg.norm(group[2]-group[0]) - .48) < .004):
+                yield int(i)
+            i += 36
+
+
 def write():
     terrain = Path(__file__).resolve().parents[2] / "game/terrain"
     for region in ["cape", "outland"]:
@@ -47,9 +61,18 @@ def write():
                 vertices = np.frombuffer(zlib.decompress(fp.read(length)), "<f4").reshape(-1, 3)
                 assert len(vertices)*12 == size
                 found = list(locate(vertices))
+                if region == "outland":
+                    _, n = struct.unpack("<II", fp.read(8))
+                    fp.seek(n, 1)  # normal stream
+                    _, n = struct.unpack("<II", fp.read(8))
+                    colors = np.frombuffer(zlib.decompress(fp.read(n)), "<f4").reshape(-1, 4)
+                    flags = list(thresholds(vertices, colors))
+                    if flags:
+                        found.append(flags)
                 if found:
                     offsets[str(address)] = [len(vertices), *found]
-        print(region, len(offsets), "shells", sum(len(r)-1 for r in offsets.values()), "joints")
+        print(region, len(offsets), "shells", sum(isinstance(k, int) for r in offsets.values() for k in r[1:]), "joints",
+              sum(len(r[-1]) for r in offsets.values() if isinstance(r[-1], list)), "sills")
         (directory / "rebates.json").write_bytes((json.dumps(offsets, sort_keys=True)+"\n").encode())
 
 

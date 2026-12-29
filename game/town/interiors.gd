@@ -20,10 +20,12 @@ var panel_material := StandardMaterial3D.new()
 var edge_material := StandardMaterial3D.new()
 var brass := StandardMaterial3D.new()
 var initial := {}
+var tracks
 
 func setup(scene: Node3D, region: String):
 	site = scene
 	district = region
+	if region=="star":tracks=preload("res://town/star_tracks.gd").new()
 	bank = FileAccess.open("res://town/interior_data/"+district+".bin",FileAccess.READ)
 	index = JSON.parse_string(bank.get_buffer(bank.get_32()).get_string_from_utf8())
 	offset = bank.get_position()
@@ -135,13 +137,19 @@ static func _fit_header(rows: PackedFloat32Array, k: int):
 
 # Plinth 0, deck 2 mm, room finish 4 or 5 mm, carpets start at 6 mm.
 # Retain shared collider / visual transforms including triangular infill.
-static func _prepare_surfaces(rows: PackedFloat32Array, kind: int):
+static func _prepare_surfaces(rows: PackedFloat32Array, kind: int, inset_lining: bool):
 	for k in range(0,rows.size(),20):
 		var thickness := rows[k+5]
 		if kind==0 and k>=40 and is_equal_approx(thickness,.069):
 			_fit_header(rows,k)
 		if absf(thickness-.17)<.0001 and absf(rows[k+7]+.085)<.0001:
 			rows[k+7]+=.002
+		# A 38 mm finishing panel cut to the stairwell's exact outline
+		# shows its side through the 140 mm slab. Recess just its edge.
+		if inset_lining and kind==0 and is_equal_approx(thickness,.038) and rows[k+7]>2.:
+			if rows[k]>.1 and rows[k+10]>.1 and rows[k+2]==0. and rows[k+8]==0.:
+				rows[k]-=.012
+				rows[k+10]-=.012
 		# The baker splits floors and ceilings around stairs and thresholds.
 		# Keep a common plan-space pattern across strips. Only single-colour
 		# finishes have spare custom channels. Never anchor paint to world XYZ.
@@ -184,7 +192,7 @@ func _bind(plan: Array, parent: Node3D):
 		geometry.instance_count = count
 		var rows := data.slice(cursor,cursor+count*80).to_float32_array()
 		if kind == 0 or kind == 2:
-			_prepare_surfaces(rows, kind)
+			_prepare_surfaces(rows, kind, district=="outland" or district=="cape")
 		geometry.buffer = rows
 		cursor += count*80
 		var batch := MultiMeshInstance3D.new()
@@ -254,7 +262,8 @@ func _bind(plan: Array, parent: Node3D):
 		hinges[id].append(leaf)
 	furniture.fit_hinges(hinges[id],district,id)
 	furniture.traces.on_leaves(hinges[id],district,id)
-	furniture.place(house,district,id)
+	furniture.place(house,district,id,tracks)
+	if tracks:tracks.mount(id,house)
 	if district=="star" and id=="1330702":
 		preload("res://terrain/places/star_lift.gd").stations(house)
 	if district=="star" and id=="13307":
@@ -339,6 +348,7 @@ func focus(eye: Vector3):
 	last_light_frame=frame
 	_lighting(eye,site.get_process_delta_time())
 	for id in occupants:
+		if tracks:tracks.tick(id,occupants[id],eye,site.get_process_delta_time())
 		for leaf in hinges[id]:
 			var d: Vector3 = leaf.get_parent().to_local(eye)
 			var open = abs(d.z)<1.76 and abs(d.x-.47)<1.17 and d.y>0 and d.y<2.3
@@ -384,6 +394,7 @@ func _stream(eye:Vector3):
 			occupants[id].queue_free()
 			occupants.erase(id)
 			hinges.erase(id)
+			if tracks:tracks.live.erase(id)
 			layers.erase(id)
 
 func _anchor(id: String) -> String:

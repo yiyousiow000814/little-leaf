@@ -80,6 +80,13 @@ static func rebate(vertices: PackedVector3Array, record: Array):
 		push_error("Rebuild the entrance index with tools/country/shell_rebates.py")
 		return
 	for i in range(1,record.size()):
+		if record[i] is Array:
+			# Fit the threshold half way between the plinth and 4 mm floor.
+			# Its apron used to fight the plinth across the entire bay.
+			for start in record[i]:
+				for j in range(int(start),int(start)+36):
+					vertices[j].y+=.002
+			continue
 		var k=int(record[i])
 		var axis=(vertices[k+36]-vertices[k]).normalized()
 		var top=vertices[k+6].y

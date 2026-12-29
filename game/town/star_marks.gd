@@ -33,6 +33,8 @@ void fragment() {
 """
 
 var material=ShaderMaterial.new()
+var quality
+var scene
 var lights=[]
 var strips={}
 var pool=[]
@@ -53,9 +55,8 @@ func _settings_changed(keys:Array):
 		_process(0.)
 
 func _process(_dt):
-	var town=get_parent()
-	var hour:float=town.sky.hour
-	var camera:Vector3=town.cam.position
+	var hour:float=scene.sky.hour
+	var camera:Vector3=scene.cam.position
 	material.set_shader_parameter("hour",hour)
 	if int(last_hour*60.)==int(hour*60.) and last_camera.distance_squared_to(camera)<4.:return
 	last_camera=camera
@@ -75,7 +76,7 @@ func _process(_dt):
 					var next=OmniLight3D.new()
 					next.light_energy=.6
 					next.omni_range=3.
-					town._scene_quality.lamp(next,false)
+					quality.lamp(next,false)
 					add_child(next)
 					pool.append(next)
 				var light:OmniLight3D=pool[occupied]
@@ -84,16 +85,21 @@ func _process(_dt):
 				light.visible=true
 				active.append(light)
 				occupied+=1
-	town.trim_lights(active)
+	var allowed=ceili(active.size()*quality.amount("lamps"))
+	if allowed<active.size():
+		active.sort_custom(func(a,b):return a.global_position.distance_squared_to(camera)<b.global_position.distance_squared_to(camera))
+		for i in range(allowed,active.size()):active[i].visible=false
 	for i in range(occupied,pool.size()):
 		pool[i].visible=false
 
 
 func _ready():
 	var town=get_parent()
-	town._scene_quality.changed.connect(_settings_changed)
+	scene=town.get_parent() if town.name=="places" else town
+	quality=get_node("/root/Quality")
+	quality.changed.connect(_settings_changed)
 	var fp=FileAccess.open(SOURCE,FileAccess.READ)
-	var manifest=town.read_data("marks")
+	var manifest=JSON.parse_string(FileAccess.get_file_as_string("res://town/star/marks.json"))
 	var atlas=Image.create_empty(2048,2048,false,Image.FORMAT_RGBA8)
 	for i in manifest.icons.size():
 		var img=Image.new()
@@ -117,7 +123,7 @@ func _ready():
 		light.light_color=Color(row[3])
 		light.light_energy=3.
 		light.omni_range=8.
-		town._scene_quality.lamp(light,false)
+		quality.lamp(light,false)
 		light.visible=false
 		add_child(light)
 		lights.append([light,row[4]])
@@ -136,6 +142,7 @@ func _ready():
 		var panel=MeshInstance3D.new()
 		panel.mesh=mesh
 		panel.material_override=material
+		quality.distance(panel,"scenery",0.,155.,18.)
 		panel.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(panel)
 	assert(fp.get_position()==fp.get_length())

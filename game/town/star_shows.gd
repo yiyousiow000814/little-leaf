@@ -12,6 +12,7 @@ var elapsed:=0.
 var compat=RenderingServer.get_current_rendering_method()=="gl_compatibility"
 var mall_rim=StandardMaterial3D.new()
 var host
+var quality
 const GOLD=Color("ffba39")
 const WHITE=Color("fff4da")
 const INK=Color("182847")
@@ -19,7 +20,9 @@ const TEAL=Color("16768a")
 
 func _ready():
 	host=get_parent()
-	host._scene_quality.changed.connect(_screen_settings)
+	if host.get_script()==preload("res://town/star_marks.gd"):host=host.scene
+	quality=get_node("/root/Quality")
+	quality.changed.connect(_screen_settings)
 	for a in SIGNS:
 		var n:Vector3=a[4]
 		# 4134 curves from the south side to the west. The two other corners turn right.
@@ -101,14 +104,14 @@ func _ready():
 			g.fill_to=Vector2(.82,.46)
 			m.texture_repeat=false
 			m.emission_texture=g
-		host.signs.append(m)
+		if "signs" in host:host.signs.append(m)
 		var light=OmniLight3D.new()
 		light.position=path[path.size()/2] if path.size()>2 else mid
 		light.position+=n*3.
 		light.position.y=18.
 		light.omni_range=13.
 		light.light_energy=0.
-		host._scene_quality.lamp(light,false)
+		quality.lamp(light,false)
 		add_child(light)
 		stages.append({"a":a,"centre":mid,"mat":m,"light":light,"show":null,"ratio":length/a[7],"tick":-1})
 	_process(0.)
@@ -146,7 +149,7 @@ func _process(delta):
 			s.mat.emission_energy_multiplier=Color(power,0,0).linear_to_srgb().r if compat else power
 			continue
 		s.mat.emission_energy_multiplier=power
-		var active=d<host._scene_quality.reach("scenery",115.) and power>.01 and (d<30. or host.cam.is_position_in_frustum(s.centre))
+		var active=d<quality.reach("scenery",115.) and power>.01 and (d<30. or host.cam.is_position_in_frustum(s.centre))
 		if not active:
 			if s.show==null:s.mat.emission=hue*.55
 			continue
@@ -156,12 +159,17 @@ func _process(delta):
 			s.show.make(s.a[0],s.ratio)
 			s.mat.emission_texture=s.show.get_texture()
 			s.mat.emission=Color.WHITE
-		var tick=floori(t*(24. if d<host._scene_quality.reach("scenery",55.) else 10.))
+		var tick=floori(t*(24. if d<quality.reach("scenery",55.) else 10.))
 		if s.tick==tick:continue
 		s.tick=tick
 		s.show.play(t,host.sky.rain,float(host.get_meta("temperature",18.)))
 
-	host.trim_lights(active_lights)
+	if host.has_method("trim_lights"):
+		host.trim_lights(active_lights)
+	else:
+		var allowed=ceili(active_lights.size()*quality.amount("lamps"))
+		active_lights.sort_custom(func(a,b):return a.global_position.distance_squared_to(host.cam.position)<b.global_position.distance_squared_to(host.cam.position))
+		for i in range(allowed,active_lights.size()):active_lights[i].visible=false
 
 class Theatre extends SubViewport:
 	var eye=Camera3D.new()

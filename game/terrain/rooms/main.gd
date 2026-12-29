@@ -20,6 +20,15 @@ class District extends "res://town/interiors.gd":
 			index.append(plans[int(id)])
 		last = Vector3.INF
 
+	var decor
+
+	func _payload(plan: Array) -> PackedByteArray:
+		if district=="leaf":
+			if not decor:decor=preload("res://terrain/rooms/decor/park.gd").new()
+			var replacement: PackedByteArray=decor.payload(plan[0])
+			if not replacement.is_empty():return replacement
+		return super._payload(plan)
+
 	func _bind(plan: Array, parent: Node3D):
 		# Keep nearest-first order but avoid constructing four sets of
 		# furniture in the same frame. Re-evaluate after movement.
@@ -28,6 +37,8 @@ class District extends "res://town/interiors.gd":
 			return
 		allowance -= 1
 		super._bind(plan,parent)
+		if decor:
+			decor.decorate(occupants[plan[0]],plan[0],layers[plan[0]])
 
 	func warm():
 		# At the edge of a populated 24 m cell, prepare the district
@@ -45,6 +56,7 @@ class District extends "res://town/interiors.gd":
 		allowance = 1
 		pending = false
 		focus(eye)
+		if decor:decor.refresh(occupants, lights, eye)
 		if pending:
 			last = Vector3.INF
 			sample = Vector3.INF

@@ -47,7 +47,8 @@ class Topo:
         levels = read(self.D/'城外/格子/C6/房子高度.json')['房子']
         self.levels = {int(row[0]):row[1] for row in levels}
         for key,_,old,new in read(self.cape/'大房子/一楼_抬高.json')['房子']:
-            assert self.levels[key] == old, key
+            # A later map can already contain the agreed ground floor.
+            assert self.levels[key] in (old,new), key
             self.levels[key] = new
         # The connected terrain mesh draws a 1 m grid over the 6 m DEM.
         self.x, self.y = 5*768+3, 14*768+3

@@ -11,6 +11,12 @@ varying vec3 local;
 varying vec3 source_normal;
 
 void vertex() {
+	// Wall hangings and narrow furniture legs become subpixel at the
+	// far side of a room. Subtract long world coordinates in metres
+	// before rotation. Ease into that frame away from contact details.
+	vec3 origin = MODEL_MATRIX[3].xyz - INV_VIEW_MATRIX[3].xyz;
+	float blend = smoothstep(16., 25., dot(origin, origin));
+	MODELVIEW_MATRIX[3].xyz = mix(MODELVIEW_MATRIX[3].xyz, mat3(VIEW_MATRIX)*origin, blend);
 	material_row = int(UV2.x + 0.5);
 	panel = CUSTOM0;
 	local = VERTEX;

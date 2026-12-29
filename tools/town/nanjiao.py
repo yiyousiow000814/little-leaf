@@ -121,14 +121,18 @@ def opening(f, rec, paint, topo, goat=False):
         return
     f.sub(key='Pane5').panel(0, .16, 0, w, h, '9ac5cd')
     for e in (-1, 0, 1):
-        f.b(w*e/2, .16, h/2, .055, .085, h+.045, TRIM)
+        # Give the centre post a full rebate for the two meeting lights.
+        # Keep the outer frame clear of the stone sill.
+        f.b(w*e/2, .16, h/2, .055 if e else .068, .085 if e else .105, h+.045, TRIM)
     for i in range(4):
         f.b(0, .153, h*i/3, w, .09, .042, TRIM)
     f.b(0, .13, -.025, w+.12, .48, .07, 'd0cabb')
     if rec.get('窗板'):
         color = rec['窗板']
         for e in (-1, 1):
-            x = e*(w*.75+.16)
+            # A 160 mm hinge return sent the outer edge of the open
+            # shutter into adjacent doorways. Hang at the actual reveal.
+            x = e*(w*.75+.062)
             f.b(x, -.03, h/2, w/2, .06, h, color)
             for z in (.23, h-.26):
                 f.b(x, -.071, z, w/2-.06, .03, .08, shade(color, .85))
