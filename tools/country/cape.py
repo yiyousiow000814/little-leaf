@@ -1,5 +1,6 @@
 """Bake #740 Cape exteriors in world metres, without loading district scenes."""
 import argparse
+from contextlib import contextmanager
 import itertools
 import json
 import math
@@ -40,6 +41,7 @@ def write(fp,array):
 
 class Topo:
     def __init__(self,D):
+        self.doors = []
         self.D = Path(D)
         self.cape = self.D/'城外/房子/南角'
         levels = read(self.D/'城外/格子/C6/房子高度.json')['房子']
@@ -72,6 +74,39 @@ class Topo:
 
     z = ground
 
+    def entrance(self, frame, width, height, kind):
+        result = Entrance(frame, width, height, kind)
+        self.doors.append(result)
+        return result
+
+
+class Entrance:
+    """Record each moving surface in hinge space, separate from the static wall."""
+
+    def __init__(self, f, width, height, kind):
+        self.pose = [f.x, f.h, f.y, f.a, width, height, kind]
+        self.parts = []
+
+    @contextmanager
+    def part(self, pivot, depth, swing):
+        from collections import defaultdict
+        from facades5 import Local
+        saved = mesh.groups
+        mesh.groups = defaultdict(list)
+        try:
+            yield Local(0,0,0,0,'Timber')
+            self.parts.append((pivot,depth,swing,mesh.groups))
+        finally:
+            mesh.groups = saved
+
+    def encode(self, fp):
+        leaves = []
+        for pivot,depth,swing,geometry in self.parts:
+            materials,_ = emit(fp,geometry)
+            leaves.append([pivot,depth,swing,materials])
+        assert leaves
+        return [*self.pose,leaves]
+
 
 def rows(topo):
     """All 14 sheds have their own surveyed location, including each prototype."""
@@ -94,9 +129,9 @@ def anchor(kind,row):
     return [x,pose['一楼地板海拔'],z,0,0,math.atan2(s,c),kind,[x,z]]
 
 
-def emit(fp):
+def emit(fp,geometry):
     parts = {}
-    for name,faces in mesh.groups.items():
+    for name,faces in geometry.items():
         kind = 3 if name=='PorchLight' else 2 if name=='FloatGlass' else 1 if name in ('Glass','Pane5','ArcadeGlass') else 0
         parts.setdefault(kind,[]).append(faces)
     streams = []
@@ -153,6 +188,7 @@ def main():
     folder = opt.out
     folder.mkdir(exist_ok=True,parents=True)
     streams = {}
+    doors = {}
     total = 0
     with (folder/'shells.bin.tmp').open('wb') as fp:
         for kind,row in data:
@@ -160,18 +196,26 @@ def main():
                 continue
             key = row['编号']
             assert anchor(kind,row)==anchors[key] and key not in streams, key
+            topo.doors.clear()
             mesh.groups.clear()
             mesh.collision.clear()
             builders[kind](row,topo)
             offset = fp.tell()
-            groups,bounds = emit(fp)
+            groups,bounds = emit(fp,mesh.groups)
+            gates = [entry.encode(fp) for entry in topo.doors]
+            if kind == 'home':
+                expected = len(row['外观']['门']) + bool(row['外观'].get('玻璃门廊'))
+            else:
+                expected = sum(bool(d.get('大门')) for level in row['里面'] for d in level['门'])
+            assert len(gates)==expected and expected, (key,len(gates),expected)
+            doors[key] = gates
             streams[key] = [offset,groups,bounds]
-            count = sum(n for _,n in groups)
+            count = sum(n for _,n in groups) + sum(n for d in gates for leaf in d[7] for _,n in leaf[3])
             total += count
             print(key,kind,count,bounds,flush=True)
     if not opt.only:
         assert set(streams)==set(anchors)
-    meta = dict(anchors=anchors,streams=streams,faces=total)
+    meta = dict(anchors=anchors,streams=streams,doors=doors,faces=total)
     (folder/'index.json.tmp').write_text(json.dumps(meta,separators=(',',':')),encoding='utf8')
     for name in ['shells.bin','index.json']:
         (folder/(name+'.tmp')).replace(folder/name)

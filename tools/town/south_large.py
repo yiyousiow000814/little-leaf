@@ -57,7 +57,7 @@ def window(f, w, colors):
     q.b(0, -0.036, -0.043, span + 0.256, 0.315, 0.10, timber if grid else col)
 
 
-def entry(f, d, colors):
+def entry(f, d, colors, topo):
     w, h = d["宽"], d["高"]
     col = colors["大门"]
     iron = colors["铁件"]
@@ -66,59 +66,46 @@ def entry(f, d, colors):
         timber.b(s * (w / 2 + 0.052), 0.04, h / 2, 0.104, 0.195, h, "7b6046")
     timber.b(0, 0.04, h + 0.072, w + 0.276, 0.225, 0.144, "72543b")
     if d["式"] == "往上拉的大门":
+        opening = topo.entrance(f,w,h,"lift")
         for j in range(8):
-            timber.b(
-                0,
-                0.23 + j * h / 8,
-                h + 0.067,
-                w - 0.04,
-                h / 8 - 0.009,
-                0.09,
-                shade(col, 0.97 + 0.03 * (j % 2)),
-            )
-        for side in (-1, 1):
-            f.sub(key="Iron").rod(
-                (side * w / 2, 0.09, h), (side * w / 2, h + 0.2, h), 0.043, iron
-            )
+            with opening.part(0,.18,0) as section:
+                section.b(0,0,0,w-.028,.073,h/8-.006,shade(col,.97+.03*(j%2)))
+                section.b(0,-.039,h/16-.014,w-.034,.012,.018,iron)
+        for side in (-1,1):
+            rail = f.sub(side*w/2,.18,key="Iron")
+            rail.rod((0,0,0),(0,0,h-.33),.038,iron)
+            for k in range(8):
+                def curve(t):
+                    return 0,.4*(1-cos(t)),h-.33+.4*sin(t)
+                rail.rod(curve(k*pi/16),curve((k+1)*pi/16),.038,iron)
+            rail.rod((0,.4,h+.07),(0,h+.2,h+.07),.038,iron)
         return
-    # Park open leaves at the jambs. No face blocks the entry.
     both = d["式"] == "双开木门"
-    width = w / 2 if both else w
-    for s in (1, -1) if both else (1,):
-        q = timber.sub(s * w / 2, -0.04, a=-pi / 2)
-        glass = d["式"] == "木框玻璃门"
-        if glass:
-            q.sub(key="Pane5").b(
-                width / 2, 0, h * 0.62, width - 0.12, 0.024, h * 0.64, "c6e0dd"
-            )
-            for x in (0.055, width - 0.055):
-                q.b(x, 0, h / 2, 0.109, 0.075, h, col)
-            q.b(width / 2, 0, h * 0.15, width, 0.077, h * 0.30, col)
-            q.b(width / 2, 0, h - 0.057, width, 0.077, 0.114, col)
-        else:
-            num = max(4, round(width / 0.17))
-            for j in range(num):
-                q.b(
-                    (j + 0.5) * width / num,
-                    0,
-                    h / 2,
-                    width / num - 0.004,
-                    0.07,
-                    h - 0.03,
-                    shade(col, 1 - (j % 3) * 0.035),
-                )
-        for z in (0.24, h - 0.24):
-            q.sub(key="Iron").b(0.046, 0, z, 0.138, 0.093, 0.052, iron)
-        q.rod(
-            (width - 0.126, -0.088, 1.03),
-            (width - 0.126, 0.088, 1.03),
-            0.045,
-            "c39351",
-            n=9,
-        )
+    glass = d["式"] == "木框玻璃门"
+    opening = topo.entrance(f,w,h,"double" if both else "glass" if glass else "wood")
+    width = (w/2 if both else w)-.02
+    for s in (1,-1) if both else (1,):
+        with opening.part(s*(w/2-.012),-.043,s) as q:
+            mid = -s*width/2
+            if glass:
+                q.sub(key="Pane5").b(mid,0,h*.62,width-.12,.024,h*.64,"c6e0dd")
+                for x in (.055,width-.055):
+                    q.b(-s*x,0,h/2,.109,.075,h-.042,col)
+                q.b(mid,0,h*.15+.01,width,.077,h*.30-.02,col)
+                q.b(mid,0,h-.075,width,.077,.114,col)
+            else:
+                num = max(4,round(width/.17))
+                for j in range(num):
+                    q.b(-s*(j+.5)*width/num,0,h/2,width/num-.002,.07,
+                        h-.042,shade(col,1-(j%3)*.035))
+            for z in (.24,h-.24):
+                q.sub(key="Iron").b(-s*.046,0,z,.138,.093,.052,iron)
+                q.rod((0,-.044,z-.06),(0,-.044,z+.06),.021,iron)
+            grip = -s*(width-.126)
+            q.rod((grip,-.088,1.03),(grip,.088,1.03),.045,"c39351",n=9)
 
 
-def shell(f, h, volume, part):
+def shell(f, h, volume, part, topo):
     rect = volume["范围"]
     colors = h["颜色"]
     for level, storey in enumerate(h["里面"]):
@@ -156,8 +143,13 @@ def shell(f, h, volume, part):
                 holes.append(
                     (x - item["宽"] / 2, x + item["宽"] / 2, z, z + item["高"])
                 )
-                detail = entry if item.get("大门") else window
-                detail(g.sub(x, 0, z), item, colors)
+                frame = g.sub(x, 0, z)
+                if item.get("大门"):
+                    entry(frame, item, colors, topo)
+                    # Bridge the reveal where the interior floor meets the sill.
+                    frame.b(0, thickness/2, .002, item["宽"], thickness+.026, .018, "ab9f8b")
+                else:
+                    window(frame, item, colors)
             g.key = key
             wall(g, lo, hi, base, top, thickness, color, holes)
             if key == "Timber":
@@ -482,7 +474,7 @@ def build(row, topo):
     assert abs(pose["一楼地板海拔"] - height) < 0.001
     f = Local(*pose["门面正中"], height, atan2(*pose["往右"][::-1]), "Walls")
     for i, v in enumerate(row["体量"]):
-        shell(f, row, v, i)
+        shell(f, row, v, i, topo)
         crown(f, v, row, i)
     features(f, row, topo)
     if not any(p["东西"] == "铺地" for p in row["外面的东西"]):

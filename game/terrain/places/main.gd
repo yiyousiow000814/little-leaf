@@ -7,6 +7,7 @@ const SKYLINE := 1700.
 const GRACE := 45.
 const TREES = preload("res://town/reg_grove.gd")
 const CROPS = preload("res://wheat/crops.gd")
+var entries = preload("res://terrain/places/entries.gd").new()
 var tree_models = TREES.new()
 var crops = CROPS.new()
 var paths: Array
@@ -161,7 +162,11 @@ func surface(v, n, c, mat):
 	data[Mesh.ARRAY_COLOR] = c.to_color_array()
 	return [data, mat]
 
+func can_pass(world_foot: Vector3) -> bool:
+	return entries.can_pass(world_foot)
+
 func detailed(rows, files):
+	var moving := {}
 	var meshes := []
 	for mat in 2:
 		var v = PackedByteArray()
@@ -182,9 +187,10 @@ func detailed(rows, files):
 				files[file_id] = stream
 			var fp = files[file_id]
 			fp.seek(rows[i+1])
-			v.append_array(block(fp))
-			n.append_array(block(fp))
-			c.append_array(block(fp))
+			var geometry = entries.patch(paths[file_id][0],rows[i+1],[block(fp),block(fp),block(fp)],moving,mat)
+			v.append_array(geometry[0])
+			n.append_array(geometry[1])
+			c.append_array(geometry[2])
 			if v.size() >= 36 * 52000:
 				for start in range(0, v.size(), 36 * 52000):
 					var end = mini(v.size(), start + 36 * 52000)
@@ -195,6 +201,14 @@ func detailed(rows, files):
 				c.clear()
 		if not v.is_empty():
 			meshes.append(surface(v, n, c, mat))
+	for active_entry in moving.values():
+		var mesh = ArrayMesh.new()
+		for material_index in active_entry[1]:
+			var chunks = active_entry[1][material_index]
+			var arr = surface(chunks[0],chunks[1],chunks[2],material_index)
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr[0])
+			mesh.surface_set_material(mesh.get_surface_count()-1,materials[material_index])
+		meshes.append([active_entry[0],mesh,-1])
 	return meshes
 
 func grove(parent, groups):
@@ -217,6 +231,8 @@ func grove(parent, groups):
 		parent.add_child(node)
 
 func _process(_dt):
+	var camera = get_viewport().get_camera_3d()
+	if camera:entries.tick(camera.global_position,_dt)
 	var start = Time.get_ticks_usec()
 	while Time.get_ticks_usec() - start < 1750:
 		if uploading.is_empty():
@@ -240,6 +256,9 @@ func _process(_dt):
 			grove(parent, uploading[1])
 		elif not uploading[1].is_empty():
 			var item = uploading[1].pop_back()
+			if item.size()==3:
+				entries.mount(parent,item)
+				continue
 			var node = MeshInstance3D.new()
 			var mesh = ArrayMesh.new()
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, item[0])

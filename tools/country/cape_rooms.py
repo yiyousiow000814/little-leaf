@@ -14,7 +14,7 @@ import numpy as np
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'tools/town'))
-from interior_bake import Home, COPPER, PLASTER, TILE, PAPER, WOOD, OUT
+from interior_bake import Home, WET, COPPER, PLASTER, TILE, PAPER, WOOD, OUT
 import furnish
 import large_plan
 from cape import Topo, rows, anchor
@@ -35,6 +35,66 @@ def add_record(blob,source):
     return span
 
 
+def switchback(home):
+    """Two nine-rise flights. The landing and the upper deck are the last treads."""
+    floor,upper=home.h['里面']
+    q,=floor.pop('楼梯')
+    cut,=upper.pop('楼梯')
+    assert q['范围']==cut['范围'] and q['式']=='回转' and q['口子']=='S'
+    upper.setdefault('地板开口',[]).append(q['范围'])
+    a,b,c,d=q['范围']
+    w,step=q['每段宽'],q['每级深']
+    n=q['级数']//2
+    top=q['升高']
+    assert n*2==q['级数'] and top==upper['地板高']
+    dz=top/(2*n)
+    far=b+(n-1)*step
+    assert d-far>1
+    box,rod=home.box,home.rod
+    cap='b98b56' if home.h['编号']==2308 else 'b1824f'
+    frame='805739'
+    home.board((a,far,c,d),top/2-.235,.235,'ad7951',solid=True)
+    home.board((a,far-.012,c-w,far+.035),top/2-.031,.032,cap)
+    for side,(x,post) in enumerate(((a+w/2,a+w-.046),(c-w/2,c-w+.046))):
+        points=[]
+        for j in range(n-1):
+            y=b+step*(j+.5)
+            z=(2*n-j-1 if side else j+1)*dz
+            depth=min(z,.275)
+            box(x,y,z-depth*.5,w,step,depth,'a8774c',solid=True)
+            nose=y+(.5 if side else -.5)*step
+            box(x,nose,z-.018,w,.032,.035,cap)
+            for px in [x-w/2+.055,x+w/2-.055]:
+                box(px,nose,z+.001,.011,.011,.003,'54463c',COPPER,kind=1)
+            end=j in (0,n-2)
+            thick=.068 if end else .034
+            box(post,y,z+.477,thick,thick,.954,frame)
+            if end:
+                box(post,y,z+.883,.082,.082,.032,cap,COPPER)
+            points.append((post,y,z+.95))
+            if side or j:
+                box(post,y,z-.187,.047,step,.389,frame,solid=True)
+        for offset in [0,.51]:
+            rod((*points[0][:2],points[0][2]-offset),
+                (*points[-1][:2],points[-1][2]-offset),
+                .036 if not offset else .017,cap if not offset else frame)
+        for edge in (x-w/2+.029,x+w/2-.029):
+            rod((edge,points[0][1],points[0][2]-1.11),
+                (edge,points[-1][1],points[-1][2]-1.11),.052,frame)
+        # A continuous invisible guard between posts prevents stepping into the well.
+        for p,r in zip(points,points[1:]):
+            home.collider.append([post,p[1],post,r[1],min(p[2],r[2])-.95])
+    for x in (a+.045,c-.045):
+        box(x,d-.09,top*.25-.1175,.09,.145,top*.5-.235,frame)
+    box((a+c)*.5,far+.055,top*.5-.25,c-a,.11,.06,frame)
+    home.z=top
+    home.guard([(a+.035,b-.044),(c-w+.042,b-.044)])
+    box(c-w+.042,b-.044,.502,.082,.082,1.004,frame)
+    rod((c-w+.042,b-.044,1.),(c-w+.046,b+step*.5,.95-dz),.036,cap)
+    home.z=0
+    home.totals['steps']+=2*n
+
+
 def stories(home):
     """Re-used sheds have their own floor levels, but keep the prototype story."""
     h=home.h
@@ -42,12 +102,12 @@ def stories(home):
     b=home.box
     rod=home.rod
     home.z=0
+    if h['里面'][0].get('楼梯'):switchback(home)
     if key==2021:
         # Empty bamboo perch on the windward side; polish on the stair rail.
         rod((-2.7,14.86,5.18),(1.84,14.86,5.18),.033,'ceac7b')
         for u in [-2.6,1.73]:
             rod((u,14.86,5.18),(u,14.86,6.18),.009,'a08663')
-        rod((-2.014,16.29,1.36),(-2.014,17.47,2.205),.035,'b1824f',COPPER)
     elif key==2166:
         # The four wood samples attach to moving door leaves in rooms.gd.
         for i in range(4):
@@ -146,6 +206,227 @@ def cook(home,layout):
     return flues
 
 
+class Hinges(list):
+    """Retain the surveyed opening. If a door would hit a cupboard or bed,
+    try the opposite jamb, opening into the adjacent room."""
+    def __init__(self,key,boxes):
+        super().__init__()
+        self.key=key
+        self.boxes=boxes
+        self.flipped=[]
+
+    def append(self,leaf):
+        import shapely as sh
+        x,z,y,axis,w,high,_=leaf
+        index=len(self)
+        super().append(leaf)
+        if self.key==12183 and index==0:return  # sliding curtain
+        obstacles=self.boxes[(self.boxes[:,2]<z+high)&(self.boxes[:,5]>z+.01)]
+        a=np.array((x,-y))
+        u=np.array((1,0) if axis==0 else (0,1))
+        v=np.array((-u[1],u[0]))
+        def contacts(sign):
+            root=a-u*sign*(w*.5-.006)
+            angles=np.linspace(0,np.pi*.48,32)[:,None]
+            edge=root+sign*(w-.012)*(u*np.cos(angles)+v*np.sin(angles))
+            sector=sh.Polygon(np.vstack((root,edge))).buffer(.033,quad_segs=3)
+            nearest=np.maximum(np.maximum(obstacles[:,:2]-root,root-obstacles[:,3:5]),0)
+            selected=obstacles[(nearest**2).sum(axis=1)<(w+.033)**2]
+            return any(sh.box(*q[:2],*q[3:5]).intersects(sector) for q in selected)
+        if contacts(1):
+            assert not contacts(-1),(self.key,index)
+            leaf[3]+=2
+            self.flipped.append(index)
+
+
+class Contacts:
+    """Cape-only registration. Read the actual production meshes, including
+    attached chairs, rather than assuming the survey rectangle bounds them."""
+    def __init__(self,cat):
+        self.cat=cat
+        self.cache={}
+        self.rows=[]
+
+    def vertices(self,name):
+        if name not in self.cache:
+            offset,n,size,*_=self.cat[name]
+            part=self.cat[name][7] if len(self.cat[name])>7 else ''
+            with (STORE/f'meshes{part or ""}.bin').open('rb') as f:
+                f.seek(offset)
+                raw=zlib.decompress(f.read(n))
+            assert len(raw)==size
+            i=0
+            pos=[]
+            while i<size:
+                _,verts,faces=struct.unpack_from('<III',raw,i)
+                pos.append(np.frombuffer(raw,'<f4',count=verts*3,offset=i+12).reshape(-1,3))
+                i+=12+40*verts+4*faces
+            assert i==size
+            self.cache[name]=np.concatenate(pos).astype(float)
+        return self.cache[name]
+
+    def fit(self,h,layout):
+        source=[(f,r,item) for f in h['里面'] for r in f['房间'] for item in r['家具']]
+        boxes=[]
+        staged=[]
+        for place,(level,room,item) in zip(layout,source,strict=True):
+            model,x,z,v,angle,*extra=place
+            assert model==item['型号']
+            ax,ay=extra[:2] or (1.,1.)
+            cs,sn=math.cos(angle),math.sin(angle)
+            px,pz,py=self.vertices(model).T
+            # Three bedrooms have exactly the listed clearance between the
+            # bed and the wardrobe. Only the decorative bed edging exceeds it.
+            if h['编号'] in (12201,12222,12233) and model.startswith('双人床_'):
+                ax,ay=1.5/np.ptp(px),2./np.ptp(py)
+                place[5:]=[round(float(ax),7),round(float(ay),7),0,0]
+            xy=np.column_stack((x+px*ax*cs+py*ay*sn,-v+px*ax*sn-py*ay*cs))
+            lo,hi=xy.min(0),xy.max(0)
+            bounds=np.array(room['范围'])
+            shift=np.maximum(bounds[:2]-lo,0)-np.maximum(hi-bounds[2:],0)
+            shift[abs(shift)<.0001]=0
+            if h['编号']==12181 and x<-2 and model.startswith('玩具箱_'):
+                # The lid opens above the bedside table unless moved along its wall.
+                shift[1]=.385
+            boxes.append([*lo,z+pz.min(),*hi,z+pz.max()])
+            staged.append((shift,room,pz,xy))
+        boxes=np.array(boxes)
+        shifts=np.array([q[0] for q in staged]).reshape((-1,2))
+        # Find a minimum-displacement arrangement in each rectangular room.
+        # Use full chair/rope extents and retain each pair's ordering. Do not
+        # pull freestanding pieces through a neighbour just to meet a wall.
+        from scipy.optimize import linprog
+        by_room={}
+        for i,(_,room,*_) in enumerate(staged):
+            by_room.setdefault(id(room),[]).append(i)
+        for ids in by_room.values():
+            n=len(ids)
+            if n<2:continue
+            items=boxes[ids]
+            expected=shifts[ids]
+            bounds=np.asarray(staged[ids[0]][1]['范围'])
+            low=(bounds[:2]-items[:,:2]).flatten()
+            high=(bounds[2:]-items[:,3:5]).flatten()
+            if (low>high+.0001).any():continue
+            rows=[]
+            rhs=[]
+            violated=False
+            for j in range(n):
+                for k in range(j):
+                    if min(items[j,5],items[k,5])-max(items[j,2],items[k,2])<.002:continue
+                    delta=np.stack((items[j,:2]-items[k,3:5],items[k,:2]-items[j,3:5]))
+                    if delta.max()>.7:continue
+                    sign,axis=np.unravel_index(delta.argmax(),delta.shape)
+                    to_right,to_left=(j,k) if not sign else (k,j)
+                    row=np.zeros(2*n)
+                    row[2*to_left+axis]=1.
+                    row[2*to_right+axis]=-1.
+                    violated|=row @ expected.ravel()>delta.max()+.0001
+                    rows.append(row)
+                    rhs.append(delta.max())
+            if violated:
+                eye=np.eye(2*n)
+                a=np.block([[np.array(rows),np.zeros((len(rows),2*n))],[eye,-eye],[-eye,-eye]])
+                result=linprog(np.r_[np.zeros(2*n),np.ones(2*n)],A_ub=a,
+                    b_ub=np.r_[rhs,np.zeros(4*n)],
+                    bounds=[(l,max(l,u)) for l,u in zip(low,high)]+[(0,.325)]*(2*n))
+                if result.success:
+                    shifts[ids]=result.x[:2*n].reshape(-1,2)
+        for i,(place,(_,room,pz,xy)) in enumerate(zip(layout,staged)):
+            name=place[0]
+            shift=shifts[i]
+            shift[abs(shift)<.0001]=0
+            boxes[i,:2]+=shift
+            boxes[i,3:5]+=shift
+            limits=np.asarray(room['范围'])
+            over=max(0.,max(limits[:2]-boxes[i,:2]),max(boxes[i,3:5]-limits[2:]))
+            place[1]=round(place[1]+float(shift[0]),6)
+            place[3]=round(place[3]-float(shift[1]),6)
+            floor=0.
+            if h.get('_large_plan'):
+                if '地面' in room:floor=.005
+            elif '地' in room:floor=.004
+            elif room['类'] in WET:floor=.005
+            # Lift on a carpet only if every bearing point stands on it.
+            base=pz.min()
+            if '地毯' in room:
+                a,b,c,d=room['地毯']['范围']
+                feet=xy[pz<base+.001]+shift
+                if ((feet>=[a,b])&(feet<=[c,d])).all():floor=.018
+            dz=0. if base>.1 else floor-float(base)
+            place[2]=round(place[2]+dz,6)
+            boxes[i,[2,5]]+=dz
+            self.rows.append([h['编号'],room['名'],name,*np.round([*shift,dz,over,*(place[5:7] or [1.,1.])],6)])
+        assert not any(q[6]>.0001 for q in self.rows[-len(layout):])
+        for i,current in enumerate(boxes):
+            for j in range(i):
+                if source[i][1] is not source[j][1]:continue
+                overlap=np.minimum(current[3:],boxes[j,3:])-np.maximum(current[:3],boxes[j,:3])
+                assert overlap.min()<.001,(h['编号'],i,j,overlap)
+        return boxes
+
+
+def casings(home,boxes,curtains):
+    """Return reveals into the window jamb. Keep runs behind cupboards flush."""
+    h=home.h
+    home.z=0.
+    for q in h['外观']['窗']:
+        side=q['面']
+        axis='WSEN'.index(side)
+        along=1-axis%2
+        inward=1 if axis<2 else -1
+        body=(-h['宽']/2,0,h['宽']/2,h['深'])
+        if q.get('块'):body=h['旁边的块'][q['块']-1]['范围']
+        wall=q.get('墙厚',.4)
+        edge=q.get('在',body[axis])+wall*inward
+        x,w=q['中'],q['宽']
+        z=h['里面'][q['层']-1].get('地板高',0.)+q['底']
+        high=q['高']
+        def pt(u,v,h):
+            p=edge+inward*v
+            return (u,p,h) if along==0 else (p,u,h)
+        def trim(u,v,h,length,depth,height,tone):
+            home.box(*pt(u,v,h),length,depth,height,tone,ang=along*math.pi/2)
+        lo=np.array(pt(x-w*.5-.09,-.02,z-.07))
+        hi=np.array(pt(x+w*.5+.09,.145,z+high+.1))
+        crowded=len(boxes) and np.any(((boxes[:,:3]<np.maximum(lo,hi)) &
+                                        (boxes[:,3:]>np.minimum(lo,hi))).all(axis=1))
+        proud=-.009 if crowded else .033
+        for row in curtains:
+            if abs(row[3]-furnish.FACING[side])>1.e-4:continue
+            center=(row[0],-row[2])
+            if abs(center[along]-x)>.005 or abs(center[1-along]-edge)>.01:continue
+            if not z<row[1]<z+high+.22:continue
+            if crowded:
+                # Where there is a stove, wardrobe or shelf, hang the cloth
+                # between the reveals so neither the fabric nor rail clips it.
+                row[0],_,depth=pt(x,-.157,0)
+                row[2]=-depth
+                row[4]=round(w-.31,4)
+                row[1]=z+min(high-.064,row[1]-z)
+                row[5]=round(min(row[5],row[1]-z-.065),4)
+            else:
+                for sign in [-1,1]:
+                    u=x+sign*(w/2+.152)
+                    home.rod(pt(u,0,row[1]),pt(u,.053,row[1]),.012,'655242',COPPER)
+            break
+        frame='976b49' if q['式']!='石框十字格窗' else 'ae9473'
+        lip=wall*.48+proud
+        trim(x,proud-lip/2,z-.018,w+.126,lip,.056,frame)
+        trim(x,proud-.034,z+high+.017,w+.118,.071,.058,frame)
+        for sign in (-1,1):
+            u=x+sign*(w/2+.018)
+            trim(u,proud-.029,z+high/2,.055,.065,high-.004,frame)
+            if '挡风' in q and not crowded:
+                # A small bent hook, fixed to the jamb rather than the curtain rail.
+                at=z+.22
+                u-=sign*.022
+                hook=u-sign*.037
+                home.rod(pt(u,.002,at),pt(hook,.002,at),.011,'604d3b',COPPER)
+                home.rod(pt(hook,.002,at),pt(hook,.002,at+.06),.008,'604d3b',COPPER)
+                home.rod(pt(hook,.002,at+.06),pt(hook+.016*sign,.002,at+.068),.008,'604d3b',COPPER)
+
+
 class Cape(Home):
     def slab(self,polygon,z,thick,c,style=WOOD,alt=None,solid=True):
         # A slanted triangular basis would skew the checkered floors. Keep UVs
@@ -227,7 +508,15 @@ def publish(path,payload):
     if path.exists() and path.read_bytes()==payload:return
     partial=path.with_suffix(path.suffix+".new")
     partial.write_bytes(payload)
-    partial.replace(path)
+    # Godot keeps the previous stream open during Windows camera captures.
+    import time
+    for attempt in range(61):
+        try:
+            partial.replace(path)
+            return
+        except PermissionError:
+            if attempt==60:raise
+            time.sleep(.5)
 
 
 def compile_rooms(base,preview=False):
@@ -235,6 +524,7 @@ def compile_rooms(base,preview=False):
     topo=Topo(base)
     record=json.loads((ROOT/'game/terrain/cape/index.json').read_bytes())
     cat=json.loads((STORE/'catalog.json').read_bytes())
+    contacts=Contacts(cat)
     entries=[]
     index={}
     room_bank=bytearray()
@@ -250,6 +540,9 @@ def compile_rooms(base,preview=False):
         checks.append(test_entry(topo,h))
         house=Cape(h,AREA)
         inside,curtains=furnish.items(h)
+        boxes=contacts.fit(h,inside)
+        house.doors=Hinges(h["编号"],boxes)
+        casings(house,boxes,curtains)
         outside=[furnish.placement(p,p.get('底',0),3.2) for p in h.get('外面的东西',[]) if p['东西']=='家具']
         if kind=='large':
             stories(house)
@@ -261,6 +554,7 @@ def compile_rooms(base,preview=False):
             house.z=0.
             pipes=cook(house,inside)
         payload,metrics=house.export()
+        if house.doors.flipped:print('reverse pivots',key,house.doors.flipped)
         pos=h['位置']
         x,y=pos['门面正中']
         z=pos['一楼地板海拔']
@@ -292,6 +586,11 @@ def compile_rooms(base,preview=False):
         writer=csv.writer(f,lineterminator='\n')
         writer.writerow('编号 门心u 净宽 净高 门口地形相对一楼最高值 室内地形相对一楼最高值 门口相交家具'.split())
         writer.writerows(checks)
+    with (DOC/'fitting.csv').open('w',newline='',encoding='utf-8-sig') as f:
+        writer=csv.writer(f,lineterminator='\n')
+        writer.writerow('编号 房间 型号 U校正 V校正 Z校正 剩余越界 X倍率 Z倍率'.split())
+        writer.writerows(contacts.rows)
+    print('registration',sum(any(q[3:5]) for q in contacts.rows),sum(abs(q[5])>.0001 for q in contacts.rows),sum(q[6]>.0001 for q in contacts.rows))
     print('entrance issues',[c for c in checks if max(c[4:6])>=0 or c[6]])
     print(len(entries),'IDs',len(refs),'models',np.sum([q[5:] for q in audit],axis=0))
 

@@ -89,25 +89,35 @@ def roof(f, rect, mass, main, tile, wall, nt):
         roof_net(g, length, span, e, h, overhang, end, nt)
 
 
-def opening(f, rec, paint, goat=False):
+def opening(f, rec, paint, topo, goat=False):
     w, h = rec['宽'], rec['高']
     if '底' not in rec:
-        f.b(0, .2, h/2, w, .075, h, paint)
-        for i in range(1, 6):
-            f.b(w*(i/6-.5), .161, h/2, .012, .01, h, shade(paint, .76))
+        # The pivot sits at the inner reveal. The open plank lies along the wall.
+        jamb = shade(paint, .82)
         for e in (-1, 1):
-            f.b(e*w/2, .145, h/2, .085, .11, h, shade(paint, .82))
-        f.b(0, .145, h, w+.085, .11, .1, shade(paint, .82))
-        for z in (.28,h-.28):
-            f.b(-.1*w, .143, z, .73*w,.027,.073, IRON)
-        if goat:
-            for k in range(9):
-                a, b = pi*(1.06+k*.097), pi*(1.06+(k+1)*.097)
-                f.rod((.126*cos(a),.15,.62+.09*sin(a)),
-                      (.126*cos(b),.15,.62+.09*sin(b)), .009, shade(paint, .76), n=4)
-            f.ball(-.025,.154,.614,.1,shade(paint,.88),.085,.62)
-        f.ball(.34*w, .12, .98, .061, 'c19859')
-        f.b(0, .17, .006, w, .48, .026, STONE)
+            f.b(e*w/2, .376, h/2, .064, .082, h, jamb)
+        f.b(0, .376, h, w+.064, .082, .072, jamb)
+        f.b(0, .17, .004, w, .48, .022, STONE)
+        opening = topo.entrance(f, w, h, 'wood')
+        span = w-.079
+        with opening.part(-span/2, .402, 1) as leaf:
+            g = leaf.sub(span/2)
+            g.b(0,0,h/2,span,.068,h-.088,paint)
+            for i in range(1, 6):
+                for face in (-1,1):
+                    g.b(span*(i/6-.5),face*.034,h/2,.011,.006,h-.09,shade(paint,.76))
+            for z in (.28,h-.28):
+                g.b(-.125*span,.044,z,.744*span,.027,.073,IRON)
+                leaf.rod((0,.025,z-.083),(0,.025,z+.083),.021,IRON,n=7)
+            if goat:
+                for k in range(9):
+                    a,b = pi*(1.06+k*.097),pi*(1.06+(k+1)*.097)
+                    g.rod((.126*cos(a),-.041,.62+.09*sin(a)),
+                          (.126*cos(b),-.041,.62+.09*sin(b)),.009,shade(paint,.76),n=4)
+                g.ball(-.025,-.037,.614,.1,shade(paint,.88),.085,.62)
+            g.rod((.35*span,-.072,.98),(.35*span,.072,.98),.026,'c19859')
+            for face in (-1,1):
+                g.ball(.35*span,face*.068,.98,.039,'c19859')
         return
     f.sub(key='Pane5').panel(0, .16, 0, w, h, '9ac5cd')
     for e in (-1, 0, 1):
@@ -125,7 +135,7 @@ def opening(f, rec, paint, goat=False):
                 f.b(x-e*(w/4-.045), -.093, z, .08, .022, .05, IRON)
 
 
-def walls(f, row, rect, index, height, color):
+def walls(f, row, rect, index, height, color, topo):
     u, v, U, V = rect
     x = row['外观']
     interior = row['里面'][0]
@@ -178,7 +188,7 @@ def walls(f, row, rect, index, height, color):
             panel(l, r, 0, z)
             panel(l, r, z+h, height)
             if '面' in q:
-                opening(g.sub(sign*m, 0, z), q, x['门颜色'], face=='S' and row['行']=='goat')
+                opening(g.sub(sign*m, 0, z), q, x['门颜色'], topo, face=='S' and row['行']=='goat')
             else:
                 g.b(sign*m, .2, -.009, w, .4, .024, interior['地面'].split()[-1])
             lo = r
@@ -191,7 +201,7 @@ def lamp(f, x, y, z):
     f.rod((x, 0, z+.3), (x, y, z+.3), .015, IRON)
 
 
-def porch(f, pr, tile, wall):
+def porch(f, pr, tile, wall, topo, occupied):
     u, v, U, V = pr['范围']
     low, top, paint = pr['矮墙'], pr['高'], pr['框']
     side = 1 if pr['门']['面']=='E' else -1
@@ -221,15 +231,25 @@ def porch(f, pr, tile, wall):
         g.b(0, .034, top, width, .09, .078, paint)
         if axis:
             g.sub(key='Glass').tri((-axis*width/2,.05,top),(axis*width/2,.05,top),(axis*width/2,.05,top+.35),'abd5db')
-    # The outer door swings away from the passage on the leeward side.
-    g = f.sub(pr['门']['在'], -.2, .03, -.5 if side>0 else pi+.5)
-    g.b(.465, .025, 1.03, .93, .05, 2.06, paint)
-    g.ball(.83, -.035, 1., .046, 'b08c53')
+    # Leave room for the crate/tray on porches with a display next to the jamb.
+    if occupied:
+        side = -side
+    d = pr['门']
+    frame = f.sub(d['在'],d['中'],0,pi/2 if d['面']=='E' else -pi/2)
+    opening = topo.entrance(frame, d['宽'], d['高'], 'porch')
+    span = d['宽']-.073
+    with opening.part(side*span/2,-.037,side) as leaf:
+        g = leaf.sub(-side*span/2)
+        g.b(0,0,1.04,span,.055,2.024,paint)
+        for z in (.23,1.84):
+            leaf.rod((0,0,z-.062),(0,0,z+.062),.018,IRON)
+        for face in (-1,1):
+            g.ball(-side*(span/2-.115),face*.054,1.,.046,'b08c53')
     f.b(u+.9,v+.125,1.78,1.27,.06,.064,'936848')
     for i, c in enumerate(('e0b23c','3f6f7c','e0b23c')):
         x = u+.45+.45*i
         f.rod((x,v+.12,1.78),(x,v+.2,1.75),.022, IRON)
-        f.rod((x,v+.2,.95),(x,v+.2,1.75),.17,c,.06)
+        f.rod((x,v+.2,.95),(x,v+.2,1.75),.114,c,.06)
         f.ball(x,v+.2,1.71,.1,c,1,.9)
     for i in range(4):
         x, c = u+.4+(i//2)*.55+(i%2)*.13, 'c8503c' if i<2 else '3a4a44'
@@ -269,12 +289,14 @@ def entry(f, row, topo):
         f.b(mid,-start-(i+.5)*depth,-base/2-(i+1)*h,w,depth,base,shade(STONE, .98 if i%2 else 1))
 
 
-def props(f, items, topo):
+def props(f, items, topo, landing):
     for item in items:
         u, w, name = item['从'], item['宽'], item['东西']
+        # Preserve surveyed horizontal spans. Limit depth next to a porch door.
+        compact = landing is not None and 0 < u-landing < .3
         # Keep the props at the specified z=0 even where the street sits
         # below the entry. Continue the uncovered stone footing under them.
-        depth = .63 if '竹匾' in name else .49 if '海石竹' in name else .57
+        depth = .36 if compact else .63 if '竹匾' in name else .49 if '海石竹' in name else .57
         base = max(.15, max(f.h-topo.ground(*f.at(a,b)[:2])+.08
                              for a in (u,u+w/2,u+w) for b in (-depth,0)))
         f.b(u+w/2,-depth/2,-base/2,w,depth,base,STONE)
@@ -285,12 +307,26 @@ def props(f, items, topo):
                 if i<2:
                     f.b(t,-.47,.225,.16,.06,.45,'4f8a8a')
         elif '浮球' in name:
+            if compact:
+                f.b(u+w/2,-.195,.2,w,.29,.4,'a5835c')
+                for h in (.06,.33):
+                    f.b(u+w/2,-.346,h,w,.024,.048,'836246')
+                for i in range(6):
+                    f.sub(key='FloatGlass').ball(u+.13+.2*(i%3),-.255+.125*(i//3),.45,.08,'9fd6c8' if i%2 else '8fc0da')
+                continue
             f.b(u+w/2,-.315,.2,w,.47,.4,'a5835c')
             for h in (.06,.33):
                 f.b(u+w/2,-.556,h,w,.024,.048,'836246')
             for i in range(6):
                 f.sub(key='FloatGlass').ball(u+.13+.2*(i%3),-.42+.22*(i//3),.45,.11,'9fd6c8' if i%2 else '8fc0da')
         elif '竹匾' in name:
+            if compact:
+                for a in (.05,w-.4):
+                    f.b(u+a+.175,-.196,.225,.35,.31,.45,'a5835c')
+                f.ball(u+w/2,-.196,.478,.51,'d2b074',.34,.07,n=14)
+                for i in range(5):
+                    f.ball(u+w/2-.3+.15*i,-.196,.53,.032,'a4bdc5',3.4,.9,n=4)
+                continue
             for a in (.05,w-.4):
                 f.b(u+a+.175,-.375,.225,.35,.45,.45,'a5835c')
             t = u+w/2
@@ -317,7 +353,7 @@ def build(row, topo):
         u,v,U,V = rect
         base = max(1.2, max(f.h-topo.ground(*f.at(a,b)[:2])+.16 for a in (u,U) for b in (v,V)))
         f.b((u+U)/2,(v+V)/2,-base/2-.03,U-u+.1,V-v+.1,base,STONE)
-        walls(f, row, rect, i, mass['檐口'], wall)
+        walls(f, row, rect, i, mass['檐口'], wall, topo)
         roof(f, rect, mass, main, tile, wall, nt if nt and (not i or nt['重一点']) else None)
     for ch in x['烟囱']:
         g = f.sub(ch['u'],ch['v'])
@@ -326,7 +362,11 @@ def build(row, topo):
         g.b(0,0,h+.05,w+.14,d+.14,.1,'cfc8b6')
         g.rod((0,0,h+.1),(0,0,h+.5),.13,'c0785a',.1)
         g.rod((0,0,h+.5),(0,0,h+.506),.07,'483733')
+    landing = None
     if pr := x.get('玻璃门廊'):
-        porch(f, pr, tile, wall)
+        if pr['门']['面']=='E':
+            landing = pr['门']['在']
+        occupied = landing is not None and any(0 < it['从']-landing < .3 for it in x['门口的东西'])
+        porch(f, pr, tile, wall, topo, occupied)
     entry(f, row, topo)
-    props(f, x['门口的东西'], topo)
+    props(f, x['门口的东西'], topo, landing)

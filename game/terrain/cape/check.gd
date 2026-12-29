@@ -23,9 +23,11 @@ func run():
 		return
 	var count := 0
 	for key in layer.active:
-		var m = layer.active[key].mesh
-		for i in m.get_surface_count():
-			count += m.surface_get_array_len(i) / 3
+		var shell = layer.active[key]
+		var nodes = [shell] + shell.find_children("*","MeshInstance3D",true,false)
+		for node in nodes:
+			for i in node.mesh.get_surface_count():
+				count += node.mesh.surface_get_array_len(i) / 3
 	layer.focus(Vector3.ZERO)
 	await process_frame
 	assert(layer.active.is_empty() and layer.wanted.is_empty())

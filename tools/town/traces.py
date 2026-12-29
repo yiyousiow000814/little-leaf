@@ -16,7 +16,7 @@ import shapely as sh
 from furnish import placement
 from interior_bake import PLACES, designs
 from furnish_glb import TARGET
-from trace_models import draw
+from trace_lived import draw, supplement
 import mesh
 
 OUT = TARGET.parent/'traces'
@@ -632,6 +632,7 @@ def bake(root):
                         u,v,z,a=slot
                         rows.append([key,round(u,5),round(z,5),round(-v,5),round(a,6)])
                         counters[key]+=1
+                supplement(h,used,rows,audit[-len(h['痕迹']):],counters,sys.modules[__name__])
                 if rows:plans[hid]=rows
         plans_by_slug[slug]=plans
         print(slug,len(plans),sum(map(len,plans.values())),flush=True)

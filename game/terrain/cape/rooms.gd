@@ -37,6 +37,12 @@ func focus(view:Vector3):
 	if not district.has_point(view) and not is_processing():return
 	eye=view
 	rooms.focus(view)
+	for id in rooms.occupants:
+		var holder=rooms.occupants[id]
+		if holder.has_meta("cape_panels"):continue
+		holder.set_meta("cape_panels",true)
+		for leaf in rooms.hinges[id]:
+			_finish_leaf(leaf)
 	for key in yards:
 		var distance=view.distance_to(yards[key].origin)
 		if distance<135 and not visible_yards.has(key):
@@ -79,3 +85,17 @@ func _process(delta):
 		var open=abs(d.z)<1.8 and abs(d.x-.55)<1.24 and d.y>0. and d.y<2.3
 		slide.position.x=move_toward(slide.position.x,1.1 if open else 0.,delta*2.1)
 		slide.position.z=.156
+
+func _finish_leaf(leaf:Node3D):
+	# A thin inner moulding around the recessed wood. Attach the brass plates
+	# to the moving tenon rather than the stationary door frame.
+	var size:Vector3=leaf.get_child(0).scale
+	var w:=size.x
+	var h:=size.y
+	var grip:=minf(1.,h*.52)
+	for side in [-1.,1.]:
+		for x in [.117,w-.117]:
+			rooms._panel(leaf,Vector3(x,h*.5,side*.021),Vector3(.017,h-.283,.006))
+		for y in [.155,h*.48-.072,h*.48+.072,h-.143]:
+			rooms._panel(leaf,Vector3(w*.5,y,side*.021),Vector3(w-.25,.017,.006))
+		rooms._panel(leaf,Vector3(w-.078,grip-.026,side*.031),Vector3(.048,.139,.008),rooms.brass)

@@ -8,6 +8,8 @@ var active := {}
 var wanted := {}
 var materials := []
 var rooms
+var plans := {}
+var doors = preload("res://terrain/cape/doors.gd").new()
 var pending := []
 var tasks := {}
 
@@ -15,6 +17,8 @@ func _ready():
 	var data = JSON.parse_string(FileAccess.get_file_as_string(PATH+"index.json"))
 	anchors = data.anchors
 	streams = data.streams
+	plans = data.doors
+	add_child(doors)
 	for kind in 4:
 		var mat := StandardMaterial3D.new()
 		mat.vertex_color_use_as_albedo = true
@@ -37,6 +41,7 @@ func _ready():
 	set_process(false)
 
 func focus(eye: Vector3):
+	doors.focus(eye)
 	if rooms:
 		rooms.focus(eye)
 	wanted.clear()
@@ -50,6 +55,7 @@ func focus(eye: Vector3):
 				pending.append(key)
 	for key in active.keys():
 		if not wanted.has(key):
+			doors.detach(key)
 			active[key].queue_free()
 			active.erase(key)
 	pending.sort_custom(func(a,b): return wanted[a] > wanted[b])
@@ -62,10 +68,19 @@ static func block(fp):
 	assert(raw.size() == size)
 	return raw
 
-static func decode(row, result):
+static func decode(row, entrances, result):
 	var fp := FileAccess.open(PATH+"shells.bin",FileAccess.READ)
 	fp.seek(int(row[0]))
-	for group in row[1]:
+	result.append(read_mesh(fp,row[1]))
+	for entrance in entrances:
+		var leaves = []
+		for piece in entrance[7]:
+			leaves.append(read_mesh(fp,piece[3]))
+		result.append(leaves)
+
+static func read_mesh(fp, groups):
+	var result = []
+	for group in groups:
 		var data = []
 		data.resize(Mesh.ARRAY_MAX)
 		data[Mesh.ARRAY_VERTEX] = block(fp).to_vector3_array()
@@ -74,14 +89,27 @@ static func decode(row, result):
 		assert(data[Mesh.ARRAY_VERTEX].size() == 3 * int(group[1]))
 		result.append([int(group[0]),data])
 
-func install(key, surfaces):
+	return result
+
+func make_mesh(surfaces):
 	var node := MeshInstance3D.new()
-	node.name = "Cape_" + key
 	var mesh := ArrayMesh.new()
 	for surface in surfaces:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,surface[1])
 		mesh.surface_set_material(mesh.get_surface_count()-1,materials[surface[0]])
 	node.mesh = mesh
+	return node
+
+func install(key, models):
+	var node = make_mesh(models[0])
+	node.name = "Cape_" + key
+	var parts := []
+	for i in range(1,models.size()):
+		var leaves := []
+		for surfaces in models[i]:
+			leaves.append(make_mesh(surfaces))
+		parts.append(leaves)
+	doors.attach(key,node,plans[key],parts)
 	active[key] = node
 	add_child(node)
 
@@ -99,7 +127,7 @@ func _process(_delta):
 	while tasks.size() < 5 and not pending.is_empty():
 		var key = pending.pop_back()
 		var result = []
-		var id = WorkerThreadPool.add_task(decode.bind(streams[key],result))
+		var id = WorkerThreadPool.add_task(decode.bind(streams[key],plans[key],result))
 		tasks[key] = [id,result]
 	if tasks.is_empty():
 		set_process(false)

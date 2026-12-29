@@ -7,6 +7,7 @@ func _initialize():
 	var households := 0
 	var furniture := 0
 	var panels := 0
+	var outdoor := 0
 	var seen := {}
 	for district in regions:
 		setpieces._load_plan(district)
@@ -14,14 +15,20 @@ func _initialize():
 		setpieces.place(probe,district,setpieces.homes.keys()[0])
 		probe.free()
 		var houses = FileAccess.open("res://town/interior_data/"+district+".bin",FileAccess.READ)
+		var plans: int = setpieces.homes.size()
+		assert(houses!=null,district+" missing interiors")
 		if houses:
 			var table = JSON.parse_string(houses.get_buffer(houses.get_32()).get_string_from_utf8())
 			var expected = {}
 			for house in table:
 				expected[house[0]] = true
-			assert(expected.size()==setpieces.homes.size(),district+" interior count")
+			for id in setpieces.homes:
+				if district=="cape" and id.ends_with("_yard"):
+					assert(expected.has(id.trim_suffix("_yard")),id+" missing parent house")
+					plans-=1
+			assert(expected.size()==plans,district+" interior count")
 			assert(setpieces.homes.has_all(expected.keys()),district+" interior IDs")
-		households += setpieces.homes.size()
+		households += plans
 		var local_keys := {}
 		for id in setpieces.homes:
 			var raw = setpieces._read(setpieces.plans,setpieces.homes[id])
@@ -35,7 +42,10 @@ func _initialize():
 				local_keys[prop[0]] = true
 			for curtain in layout[1]:
 				assert(curtain[4] > 0. and curtain[5] > 0.)
-			furniture += layout[0].size()
+			if id.ends_with("_yard"):
+				outdoor += layout[0].size()
+			else:
+				furniture += layout[0].size()
 			panels += layout[1].size()
 		var material_ids = {}
 		for id in regions[district]:
@@ -46,6 +56,6 @@ func _initialize():
 			var model = setpieces.model(key)
 			assert(model.get_aabb().is_finite() and model.get_aabb().has_volume(),key)
 			seen[key] = true
-		print(district," houses ",setpieces.homes.size()," distinct models ",local_keys.size())
-	print("Homes ",households," GLB instances ",furniture," curtains ",panels," distinct models ",seen.size())
+		print(district," houses ",plans," distinct models ",local_keys.size())
+	print("Homes ",households," GLB instances ",furniture," outside ",outdoor," curtains ",panels," distinct models ",seen.size())
 	quit()

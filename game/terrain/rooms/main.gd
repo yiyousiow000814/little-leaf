@@ -1,0 +1,153 @@
+extends Node3D
+## Near-field interior stream for the existing world-space facade anchors.
+## No camera, input or environment ownership. World.focus is coarse (48 m);
+## only the few nearby district grids require frame updates.
+
+class District extends "res://town/interiors.gd":
+	var plans := []
+	var cell := Vector2i(-1,-1)
+	var pending := false
+	var allowance := 0
+	var warm_frame := -1
+	var last_area := Vector3.INF
+
+	func select(which: Vector2i, ids: Array):
+		if which == cell:
+			return
+		cell = which
+		index = []
+		for id in ids:
+			index.append(plans[int(id)])
+		last = Vector3.INF
+
+	func _bind(plan: Array, parent: Node3D):
+		# Keep nearest-first order but avoid constructing four sets of
+		# furniture in the same frame. Re-evaluate after movement.
+		if allowance == 0:
+			pending = true
+			return
+		allowance -= 1
+		super._bind(plan,parent)
+
+	func warm():
+		# At the edge of a populated 24 m cell, prepare the district
+		# directory first, then its print textures on another frame.
+		# Never touch the live GPU resources from a background thread.
+		if warm_frame == Engine.get_process_frames():
+			return
+		warm_frame = Engine.get_process_frames()
+		if furniture.region != district:
+			furniture._load_plan(district)
+		elif furniture.paints.is_empty():
+			furniture._palette()
+
+	func refresh(eye: Vector3):
+		allowance = 1
+		pending = false
+		focus(eye)
+		if pending:
+			last = Vector3.INF
+			sample = Vector3.INF
+
+
+const DATA := "res://terrain/rooms/areas.bin"
+var file: FileAccess
+var origin := 0
+var step := 0
+var bounds := {}
+var zones := {}
+var active := {}
+var cells := {}
+
+func _ready():
+	file = FileAccess.open(DATA,FileAccess.READ)
+	var meta = JSON.parse_string(file.get_buffer(file.get_32()).get_string_from_utf8())
+	origin = file.get_position()
+	step = int(meta[0])
+	zones = meta[1]
+	for key in zones:
+		var row = zones[key]
+		var lo := Vector3(row[0]*step,row[1],row[2]*step)
+		var hi := Vector3((row[3]+1)*step,row[4],(row[5]+1)*step)
+		bounds[key] = AABB(lo,hi-lo).grow(55.)
+	set_process(false)
+
+func _exit_tree():
+	set_process(false)
+	active.clear()
+	cells.clear()
+	file = null
+
+func _read(key: String):
+	var row = zones[key]
+	file.seek(origin+int(row[6]))
+	var raw := file.get_buffer(int(row[7])).decompress(int(row[8]),FileAccess.COMPRESSION_DEFLATE)
+	var table := {}
+	for item in JSON.parse_string(raw.get_string_from_utf8()):
+		table[Vector2i(item[0],item[1])] = item
+	cells[key] = table
+
+func _drop(key: String):
+	if active.has(key):
+		var site: Node3D = active[key].site
+		site.hide()
+		site.queue_free()
+		active.erase(key)
+
+func focus(eye: Vector3):
+	for key in bounds:
+		if bounds[key].has_point(eye):
+			if not cells.has(key):
+				_read(key)
+		elif cells.has(key):
+			_drop(key)
+			cells.erase(key)
+	set_process(not cells.is_empty())
+	_near(eye)
+
+func _process(_delta: float):
+	var camera := get_viewport().get_camera_3d()
+	if camera:
+		_near(camera.global_position)
+
+func _near(eye: Vector3):
+	var here := Vector2i(floori(eye.x/step),floori(eye.z/step))
+	for key in cells:
+		var info = cells[key].get(here)
+		var found: bool = info != null and eye.y >= info[2] and eye.y <= info[3]
+		if not found and not active.has(key):
+			continue
+		if not active.has(key):
+			var site := Node3D.new()
+			site.name = "Rooms_"+key
+			add_child(site)
+			var rooms := District.new()
+			rooms.setup(site,key)
+			rooms.warm_frame = Engine.get_process_frames()
+			for lamp in rooms.lights:
+				lamp.light_energy = .94
+				lamp.shadow_enabled = true
+				lamp.shadow_bias = .04
+				lamp.shadow_normal_bias = .65
+				lamp.light_size = .12
+				lamp.shadow_blur = 1.48
+			rooms.plans = rooms.index
+			assert(rooms.plans.size() == int(zones[key][9]))
+			active[key] = rooms
+		var local: District = active[key]
+		if not found:
+			# Guard against a slow boundary crossing where focus() would
+			# otherwise keep stale rooms for one more sampling interval.
+			if not local.occupants.is_empty():
+				local.last = Vector3.INF
+			local.select(Vector2i(-2,-2),[])
+		else:
+			local.last_area = eye
+			local.select(here,info[4])
+		local.refresh(eye)
+		if found and local.occupants.is_empty() and local.furniture.paints.is_empty():
+			local.warm()
+		# Keep a district's reusable furniture palette through short gaps,
+		# then release the bank, surface resources and fixtures together.
+		if not found and local.last_area.distance_squared_to(eye) > 32. * 32.:
+			_drop(key)

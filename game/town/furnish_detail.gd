@@ -1,0 +1,99 @@
+extends RefCounted
+## Read GLB face-local dimensions once, as each district caches a model.
+## UV and UV2 still carry the supplied print and the exact material ID.
+static func prepare(arrays: Array, produce: bool) -> int:
+	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var ix: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var panel := PackedFloat32Array()
+	panel.resize(4*v.size())
+	var users := PackedByteArray()
+	users.resize(v.size())
+	for id in ix:
+		users[id] = mini(255,users[id]+1)
+	var found := false
+	# Six-index isolated rectangles in the supplied boxes. Never bevel
+	# arbitrary triangle edges, smooth surfaces or skewed hull planks.
+	for i in range(0,ix.size()-5,3):
+		var a := ix[i+2]
+		if ix[i+4]!=a+3 or ix[i+3]!=ix[i] or ix[i+5]!=ix[i+1]:
+			continue
+		if not ((ix[i]==a+1 and ix[i+1]==a+2) or (ix[i]==a+2 and ix[i+1]==a+1)):
+			continue
+		# Adjacent panels can reuse positions, normals and UVs at a seam.
+		# Never interpolate one plank's edge coordinates across a neighbour.
+		if users[a]!=1 or users[a+1]!=2 or users[a+2]!=2 or users[a+3]!=1:
+			continue
+		var x := v[a+1]-v[a]
+		var y := v[a+2]-v[a]
+		var w := x.length()
+		var h := y.length()
+		if minf(w,h)<.004 or absf(x.dot(y))>.001*w*h:
+			continue
+		if (v[a]+x+y).distance_squared_to(v[a+3])>1.e-8 or normals[a].dot(normals[a+3])<.999:
+			continue
+		for j in 4:
+			var at := (a+j)*4
+			panel[at] = w if (j&1) else 0.
+			panel[at+1] = h if (j&2) else 0.
+			panel[at+2] = w
+			panel[at+3] = h
+		found = true
+	if produce:
+		# The surveyed fruit display uses two ring tessellations. Identify
+		# each by its poles rather than by material row or district index.
+		for i in v.size():
+			if normals[i].y<.99999 or panel[4*i+2]!=0.:
+				continue
+			for count in [34,62]:
+				var last: int = i+count-1
+				if last>=v.size() or normals[last].y>-.99999:
+					continue
+				var span := v[i]-v[last]
+				if absf(span.x)+absf(span.z)>.0001 or span.y<.07 or span.y>.26:
+					continue
+				var phase := fposmod(v[i].dot(Vector3(31.34,43.02,91.71)),TAU)
+				for j in range(i,last+1):
+					panel[4*j+2] = -2. if count==62 else -1.
+					panel[4*j+3] = phase
+				found = true
+				break
+	if not found:
+		return 0
+	arrays[Mesh.ARRAY_CUSTOM0] = panel
+	return Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+
+
+# The three 3.2 m repair boats leave a gap between the ends of the port
+# and starboard planks. A fitted stem follows the measured slot from keel
+# to gunwale, sampling the finish of each boat's own hull and rail.
+static func stem(shape: ArrayMesh, material: Material) -> void:
+	var arrays := shape.surface_get_arrays(0)
+	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var ids: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var paint := -1
+	var trim := -1
+	for j in v.size():
+		if v[j].distance_squared_to(Vector3(1.6,.5,.007))<1.e-8:
+			paint = int(ids[j].x)
+		if v[j].distance_squared_to(Vector3(1.6,1.04,.02))<1.e-8 and int(ids[j].x)!=paint:
+			trim = int(ids[j].x)
+	if min(paint,trim)<0:
+		return
+	var builder := SurfaceTool.new()
+	builder.begin(Mesh.PRIMITIVE_TRIANGLES)
+	builder.set_material(material)
+	var heights := [.489,.77,1.022,1.055]
+	var widths := [.015,.025,.027,.025]
+	for side in [-1.,1.]:
+		for level in 3:
+			var id := Vector2(trim if level==2 else paint,0)
+			for step in 12:
+				for c in [0,2,1,1,2,3]:
+					var angle: float = (step+(c&1))*TAU/12.
+					var ring: int = level+(c>>1)
+					builder.set_uv2(id)
+					builder.set_uv(Vector2(.04*(step+(c&1))/12.,heights[ring]*.66))
+					builder.set_normal(Vector3(cos(angle),0.,sin(angle)))
+					builder.add_vertex(Vector3(1.598*side+.016*cos(angle),heights[ring],widths[ring]*sin(angle)))
+	builder.commit(shape)

@@ -152,6 +152,9 @@ def index(p):
                     if match:
                         owner = match[1]
                 skip = key in SKIP or key.startswith(('Rail', 'Grove'))
+                # Shared border. The cedar byre has the same footprint and its own complete plan.
+                if p.parent.name=='crane' and owner=='13732':
+                    skip = True
                 offset = fp.tell()
                 v = read(fp, not skip)
                 normals = read(fp, False)

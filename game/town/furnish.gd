@@ -3,6 +3,7 @@ extends RefCounted
 # Instantiate once per district. Keep the original GLB colors and dimensions.
 const DIR = "res://town/furnish/"
 const PAINT = preload("res://town/furnish.gdshader")
+const Detail = preload("res://town/furnish_detail.gd")
 var models: Dictionary
 var homes: Dictionary
 var cache: Dictionary
@@ -102,9 +103,12 @@ func model(key: String) -> ArrayMesh:
 			cursor += 8*vertices
 		arrays[Mesh.ARRAY_INDEX] = data.slice(cursor,cursor+4*indices).to_int32_array()
 		cursor += 4*indices
-		shape.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		var flags := Detail.prepare(arrays,key.begins_with("蔬果台"))
+		shape.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},flags)
 		shape.surface_set_material(shape.get_surface_count()-1,paints[layer])
 	assert(cursor == data.size())
+	if key.begins_with("架着修的小船_"):
+		Detail.stem(shape,paints[0])
 	if cache.size() >= 384:
 		cache.erase(cache.keys()[0])
 	cache[key] = shape

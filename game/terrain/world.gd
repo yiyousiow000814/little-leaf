@@ -19,6 +19,7 @@ var bounds = []
 var meta
 var seconds := 0.
 var manual := false
+var walk = preload("res://terrain/footpath.gd").new(self)
 var last := Vector3.INF
 var dem: Image
 var rivers: Image
@@ -169,13 +170,20 @@ func install_world():
 	sun.directional_shadow_max_distance=152
 	add_child(sun)
 
+# Sparse, metre-sampled grass corrections under verified ground-floor boards.
+var foundations := {}
+
 func connect_places():
+	var grades=FileAccess.open("res://terrain/rooms/soil.bin",FileAccess.READ)
+	while grades.get_position()<grades.get_length():
+		var page=grades.get_buffer(16).get_string_from_ascii()
+		foundations[page]=grades.get_buffer(grades.get_32()*8)
 	var env=cam.environment
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color=Color("d1e4ff")
 	env.ambient_light_energy=.67
 	env.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
-	for part in ["places","forest97","meadows","trainbridges","roadbridges","rails","crossings","paving","tunnels","cape"]:
+	for part in ["places","forest97","meadows","trainbridges","roadbridges","rails","crossings","paving","tunnels","cape","rooms","entries"]:
 		var file="res://terrain/"+part+"/main.gd"
 		if not ResourceLoader.exists(file):
 			push_warning("Missing world part: "+file)
@@ -198,7 +206,13 @@ func refresh_page(i,nearby):
 		mat.set_shader_parameter("corner",Vector2(tile.position.x,tile.position.z))
 		for item in [["lift",Image.FORMAT_RF],["local_tint",Image.FORMAT_RGBA8],["tunnel_cut",Image.FORMAT_R8]]:
 			var im=Image.create_from_data(769,769,false,item[1],chunk(src))
-			if item[0]=="lift":loaded[i]=im
+			if item[0]=="lift":
+				if foundations.has(id):
+					var values:PackedByteArray=foundations[id]
+					for k in range(0,values.size(),8):
+						var index=values.decode_u32(k)
+						im.set_pixel(index%769,floori(index/769.),Color(values.decode_float(k+4),0,0))
+				loaded[i]=im
 			mat.set_shader_parameter(item[0],ImageTexture.create_from_image(im))
 		tile.material_override=mat
 	return true
@@ -317,7 +331,11 @@ func _ready():
 	print("Archipelago ", meta.blob," tiles ",tiles.size()," grid ",meta.width,"x",meta.rows)
 	show_view(0.,true)
 	var args=OS.get_cmdline_user_args()
-	if args.has("--map"):
+	if args.has("--walk") and connected:
+		var point := Vector3(4270.3,9.38,11785.24)
+		cam.look_at_from_position(point,Vector3(4263.886,9.29,11784.418))
+		walk.enter(point)
+	elif args.has("--map"):
 		atlas.call_deferred()
 	elif args.has("--scout") or args.has("--film"):
 		set_process(false)
@@ -530,7 +548,11 @@ func height_at(x:float,z:float,include_surface=false):
 				for index in loaded:
 					var offset=Vector2(x-tiles[index].position.x,z-tiles[index].position.z)
 					if Rect2(0,0,768,768).has_point(offset):
-						ht+=loaded[index].get_pixel(roundi(offset.x),roundi(offset.y)).r
+						var u0 := floori(offset.x)
+						var v0 := floori(offset.y)
+						var lift:Image=loaded[index]
+						ht+=lerpf(lerpf(lift.get_pixel(u0,v0).r,lift.get_pixel(u0+1,v0).r,offset.x-u0),
+							lerpf(lift.get_pixel(u0,v0+1).r,lift.get_pixel(u0+1,v0+1).r,offset.x-u0),offset.y-v0)
 						break
 		y=maxf(y,ht)
 	if include_surface and x>=13950 and x<15522 and z>=6240 and z<6900:
@@ -539,6 +561,17 @@ func height_at(x:float,z:float,include_surface=false):
 
 func _unhandled_input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode==KEY_G and connected:
+			if walk.enabled:
+				walk.leave()
+			else:
+				update_lod(true)
+				var pos=cam.position
+				pos.y=height_at(pos.x,pos.z)+walk.EYE
+				cam.rotation.x=clampf(cam.rotation.x,-.27,.27)
+				walk.enter(pos)
+		if event.keycode in [KEY_SPACE,KEY_HOME,KEY_TAB] and walk.enabled:
+			walk.leave()
 		if event.keycode==KEY_SPACE:manual=not manual
 		if event.keycode==KEY_HOME:
 			seconds=0.
@@ -561,6 +594,12 @@ func _process(delta):
 		show_view(seconds)
 		return
 	var input=Vector3(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),0,int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
+	if walk.enabled:
+		var speed_m := 2.5 if Input.is_key_pressed(KEY_SHIFT) else 1.48
+		walk.move(delta,Basis(Vector3.UP,cam.rotation.y)*input.limit_length()*speed_m)
+		ambient_seconds+=delta
+		atmosphere(ambient_seconds)
+		return
 	var speed=600. if Input.is_key_pressed(KEY_SHIFT) else 70.
 	input=cam.basis*input+Vector3.UP*(int(Input.is_key_pressed(KEY_E))-int(Input.is_key_pressed(KEY_Q)))
 	cam.position+=input.limit_length()*speed*delta

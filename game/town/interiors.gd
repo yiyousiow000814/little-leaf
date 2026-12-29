@@ -78,6 +78,7 @@ func _bind(plan: Array, parent: Node3D):
 	var house := Node3D.new()
 	house.name = "Interior_"+id
 	parent.add_child(house)
+	house.add_to_group("world_interiors")
 	var axis := Vector3(plan[4],0,plan[5]).normalized()
 	var pose := Transform3D(Basis(axis,Vector3.UP,axis.cross(Vector3.UP)),Vector3(plan[1],plan[2],plan[3]))
 	var key := _anchor(id)
@@ -102,6 +103,13 @@ func _bind(plan: Array, parent: Node3D):
 		geometry.mesh = forms[kind]
 		geometry.instance_count = count
 		var rows := data.slice(cursor,cursor+count*80).to_float32_array()
+		# Many exterior plinths end exactly at y=0. Fit the floor finish
+		# above that surface and under the rugs (bottom y=6 mm). Wedges
+		# and rectangular slabs must share the same offset and collision.
+		if kind == 0 or kind == 2:
+			for k in range(0,rows.size(),20):
+				if absf(rows[k+5]-.17)<.0001 and absf(rows[k+7]+.085)<.0001:
+					rows[k+7]+=.004
 		geometry.buffer = rows
 		cursor += count*80
 		var batch := MultiMeshInstance3D.new()
@@ -163,6 +171,7 @@ func _bind(plan: Array, parent: Node3D):
 			pin.scale = Vector3(.02,.112,.02)
 			pin.position = Vector3(-.002,y,.023)
 			leaf.add_child(pin)
+		leaf.set_meta("swing",0.)
 		hinges[id].append(leaf)
 	furniture.place(house,district,id)
 
@@ -174,29 +183,75 @@ func _panel(parent: Node3D, p: Vector3, size: Vector3, finish: Material = null):
 	part.position = p
 	parent.add_child(part)
 
+# Maintain stable light assignments when the camera crosses a room boundary.
+# Fade a retiring bulb before reusing its slot. Never move a lit shadow caster.
+var targets := []
+var strengths := []
+var last_light_frame := -1
+
+func _lighting(eye: Vector3, dt: float):
+	if strengths.is_empty():
+		for lamp in lights:
+			strengths.append(lamp.light_energy)
+			lamp.light_energy = 0.
+	if eye.distance_squared_to(sample)>.014:
+		var nearest := []
+		for id in occupants:
+			for p in layers[id]:
+				var pos: Vector3 = occupants[id].to_global(p)
+				var dist := pos.distance_squared_to(eye)
+				if dist>=56. or absf(pos.y-eye.y)>=2.4:
+					continue
+				for lamp in lights:
+					if lamp.visible and lamp.global_position==pos:
+						dist*=.80
+						break
+				nearest.append([dist,pos])
+		nearest.sort_custom(func(a,b):return a[0]<b[0])
+		targets.clear()
+		for i in mini(lights.size(),nearest.size()):
+			targets.append(nearest[i][1])
+		sample = eye
+	var missing = targets.duplicate()
+	for i in lights.size():
+		var bulb = lights[i]
+		if not bulb.visible:
+			continue
+		var pos: Vector3 = bulb.global_position
+		var index = missing.find(pos)
+		if index==-1:
+			bulb.light_energy=move_toward(bulb.light_energy,0.,dt*strengths[i]*4.)
+			if bulb.light_energy<=.001:
+				bulb.visible=false
+		else:
+			missing.remove_at(index)
+			var attenuation = (1.-smoothstep(5.2,7.45,eye.distance_to(pos))) * (1.-smoothstep(1.72,2.4,absf(pos.y-eye.y)))
+			bulb.light_energy=move_toward(bulb.light_energy,strengths[i]*attenuation,dt*strengths[i]*4.)
+	for i in lights.size():
+		if missing.is_empty():break
+		var lamp = lights[i]
+		if not lamp.visible:
+			lamp.global_position = missing.pop_front()
+			lamp.light_energy = 0.
+			lamp.visible = true
+
 func focus(eye: Vector3):
 	if eye.distance_squared_to(last)>.36:
 		_stream(eye)
 		last = eye
-	if eye.distance_squared_to(sample)>.03:
-		var nearest = []
-		for id in occupants:
-			for p in layers[id]:
-				var pos: Vector3 = occupants[id].to_global(p)
-				var distance := pos.distance_squared_to(eye)
-				if distance<55 and abs(pos.y-eye.y)<1.95:
-					nearest.append([distance,pos])
-		nearest.sort_custom(func(a,b):return a[0]<b[0])
-		for i in lights.size():
-			lights[i].visible = i<nearest.size()
-			if i<nearest.size():
-				lights[i].global_position = nearest[i][1]
-		sample = eye
+		sample = Vector3.INF
+	var frame := Engine.get_process_frames()
+	if last_light_frame==frame:
+		return
+	last_light_frame=frame
+	_lighting(eye,site.get_process_delta_time())
 	for id in occupants:
 		for leaf in hinges[id]:
 			var d: Vector3 = leaf.get_parent().to_local(eye)
 			var open = abs(d.z)<1.76 and abs(d.x-.47)<1.17 and d.y>0 and d.y<2.3
-			leaf.rotation.y = move_toward(leaf.rotation.y,PI*.48 if open else 0.,site.get_process_delta_time()*4.8)
+			var swing := move_toward(float(leaf.get_meta("swing")),1. if open else 0.,site.get_process_delta_time()*1.97)
+			leaf.set_meta("swing",swing)
+			leaf.rotation.y = smoothstep(0.,1.,swing)*PI*.486
 
 func _stream(eye:Vector3):
 	var nearby = []
