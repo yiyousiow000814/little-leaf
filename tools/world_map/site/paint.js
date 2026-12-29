@@ -1455,7 +1455,7 @@ const Paint = (() => {
     Wild.draw(g, k, x0, y0, x1, y1); Canyon.draw(g, k, X0, Y0, x1, y1);
     const wat = World.i_water.query(x0 - 5, y0 - 5, x1 + 5, y1 + 5), ar = World.i_areas.query(x0 - m, y0 - m, x1 + m, y1 + m), lq = World.i_lines.query(x0, y0, x1, y1);
     areas(ar, x1, y1); water(wat, ar, lq, x1, y1, fades, land); areas(ar.filter(a => OVER[a.k] || (a.k === 'tact' || a.k === 'pkwalk') && ar.some(d => d.k === 'deck' && (a.b[0] + a.b[2]) / 2 > d.b[0] && (a.b[0] + a.b[2]) / 2 < d.b[2] && (a.b[1] + a.b[3]) / 2 > d.b[1] && (a.b[1] + a.b[3]) / 2 < d.b[3])), x1, y1, 2); hedges(lq); lines(lq, false); rootlets(lq); falls(World.i_falls.query(x0 - 40, y0 - 40, x1 + 40, y1 + 40));
-    BigTree.ground(g, k, x0, y0, x1, y1);
+    BigTree.ground(g, k, x0, y0, x1, y1); if (k > .3) for (const a of ar) if (a.k === 'glowpool') glowpool(a, x1, y1);      // the strands go over the pool high up: the pool stays in sight
     const tr = []; if (k > .05) Ground.trees(x0 - m, y0 - m, x1 + m, y1 + m, tr);
     if (k < .7) for (let i = 0; i < tr.length; i += 5) tinyTree(tr, i);
     const rds = World.i_roads.query(x0 - m, y0 - m, x1 + m, y1 + m); for (const a of ar) if (a.k === 'riprap') riprap(a, x1, y1); for (const a of ar) if (a.k === 'quay') quay(a, x1, y1); roads(rds); areas(ar, x1, y1, true);
