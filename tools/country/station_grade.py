@@ -78,6 +78,11 @@ def soil():
     # Lower only terrain behind the 17657 display sill, clear of its stairs.
     sx, sz = np.mgrid[8941:8946, 7119:7122].reshape(2, -1)
     x, z = np.r_[x, sx], np.r_[z, sz]
+    # Trim buried ground only under the paved side court. Stop at the
+    # rear gate line. Outside it the earth remains the walkable floor.
+    px, pz = np.mgrid[8933:8940, 7127:7140].reshape(2, -1)
+    x, z = np.r_[x, px], np.r_[z, pz]
+
     u, d = local(x, z)
     ids = (z - 3 - 9 * 768) * 769 + x - 3 - 11 * 768
     base = map_coordinates(dem, ((z - 3) / 6, (x - 3) / 6), order=1)
@@ -90,6 +95,16 @@ def soil():
     sill = x >= 8941
     target[sill] = 59.8 + np.where(z[sill] == 7119, .064, -.01)
     active |= sill
+    plaza = (z >= 7127) & (z <= 7139) & (x <= 8939)
+    # Constrain the soil to the local lower envelope. Several ground
+    # samples under the bench previously protruded through the paving.
+    from pathlib import Path
+    finish = np.loadtxt(Path(__file__).with_name('station_south.csv'),
+                        delimiter=',',skiprows=1)
+    distance = np.hypot(x[plaza,None]-finish[:,0], z[plaza,None]-finish[:,1])
+    target[plaza] = (finish[:,2]-.18*distance).max(axis=1)-.108
+    active |= plaza & (x > 8934.2 - .28*(z-7131)) & (x < 8939.4+.10*(z-7132))
+
     # Respect earlier foundation/entry corrections on this page.
     lift = lift.copy()
     for name in ('rooms/soil', 'rooms/thresholds', 'rooms/crossing56',

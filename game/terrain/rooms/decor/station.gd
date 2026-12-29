@@ -13,19 +13,26 @@ const DYES = {
 	"stoveA":["9abeb0","dfe7d9","8ead9c"],"stoveB":["d49375","eadfc3","deb979"],
 	"stoveC":["afc5d3","efeada","98b1bd"]
 }
-# Ground-floor furniture is anonymous. Match the shop, original mesh size
-# and palette rather than its location so the counters can still move.
+# Match the plan, original mesh size and palette rather than world location.
 const FLOWERS = {24882:"flowers",6216:"flowerTable",1590:"flowerDesk"}
-const GOODS = {"17657":{1152:"bolts",216:"swatches"},
+const GOODS = {"17449":{1920:"loomShelf",1152:"loomTable",216:"swatches"},
+	"17657":{1152:"bolts",216:"swatches"},
+	"17656":{5176:"produce56",272:"produceDesk",1032:"produceTable",298:"crateA"},
+	"17452":{5176:"produce52",272:"produceDeskB",1032:"produceTableB",298:"crateA"},
 	"17653":{5176:"harvest",1884:"bushels",2072:"prepare",298:"crateA"},
+	"17654":{96:"oven",2204:"bread"},
+	"17652":{4944:"ironTable",7792:"rings",1272:"ironDesk"},
 	"17655":{1920:"copper",3082:"tea"},
 	"17451":{1846:"table",2944:"jars",432:"pots"},
 	"17450":FLOWERS,"17651":FLOWERS}
-const KEEP = {"bolts":[31],"swatches":[2235,5771,5772],
+const KEEP = {"loomShelf":[31],"loomTable":[31],
+	"bolts":[31],"swatches":[2235,5771,5772],
+	"produce56":[4531],"produce52":[4531],"produceTableB":[31],"produceDeskB":[5771,5772,2235],"produceTable":[31],"produceDesk":[5771,5772,2235],
 	"harvest":[4531],"bushels":[1430,1431],"crateA":[970],"crateB":[970],
 	"prepare":[49,465,970,1430,1431,1800,1801,3044,3045],
 	"copper":[5771,5772,2235],
 	"tea":[8201],
+	"oven":[3301],"bread":[2252],"ironTable":[31],"rings":[31],"ironDesk":[5771,5772,2235],
 	"table":[31,2023,2024],
 	"jars":[31,2023,2024],
 	"pots":[5771,5772,2235,2023,2024],
@@ -39,7 +46,10 @@ var curtain: ArrayMesh
 
 func _piece(kind: String) -> ArrayMesh:
 	if additions.has(kind):return additions[kind]
-	var bank=FileAccess.open("res://terrain/rooms/decor/goods.bin" if KEEP.has(kind) else "res://terrain/rooms/decor/station.bin",FileAccess.READ)
+	var file="goods" if KEEP.has(kind) else "station"
+	if kind.begins_with("produce"):file="produce"
+	if kind in ["loomTable","loomShelf"]:file="cloth"
+	var bank=FileAccess.open("res://terrain/rooms/decor/"+file+".bin",FileAccess.READ)
 	var manifest=JSON.parse_string(bank.get_buffer(bank.get_32()).get_string_from_utf8())
 	var row=manifest[kind]
 	bank.seek(bank.get_position()+int(row[0]))
@@ -91,6 +101,34 @@ func _base(key: String, kind: String, source: ArrayMesh):
 	var base=ArrayMesh.new()
 	for s in source.get_surface_count():
 		var arr=source.surface_get_arrays(s)
+		if kind=="oven":
+			# Allow for the two laid stone faces within the surveyed width.
+			var core:PackedVector3Array=arr[Mesh.ARRAY_VERTEX]
+			for j in core.size():
+				if roundi(arr[Mesh.ARRAY_TEX_UV2][j].x)==3301:
+					core[j].x=clampf(core[j].x,-.786,.786)
+			arr[Mesh.ARRAY_VERTEX]=core
+		if kind=="loomShelf":
+			# Two stiles, a backing and five shelves. Seat all boards
+			# inside the uprights instead of exposing coplanar edges.
+			var frame:PackedVector3Array=arr[Mesh.ARRAY_VERTEX]
+			for j in range(2*24,8*24):
+				frame[j].x=clampf(frame[j].x,-.76,.76)
+				if j>=3*24:frame[j].z=maxf(frame[j].z,-.17)
+			arr[Mesh.ARRAY_VERTEX]=frame
+		if kind=="tea":
+			# Fit the five shelves between the stiles, behind their front edges.
+			# The full-height backing also stops at the inside of each stile.
+			var timber: PackedVector3Array=arr[Mesh.ARRAY_VERTEX]
+			# Eight boards, each with four vertices per face. The bake checks
+			# the source order (shelves, two stiles, back) and extents.
+			for j in 8*24:
+				if j>=5*24 and j<7*24:continue
+				var v=timber[j]
+				v.x=clampf(v.x,-.57,.57)
+				if j<5*24:v.z=clampf(v.z,-.18,.143)
+				timber[j]=v
+			arr[Mesh.ARRAY_VERTEX]=timber
 		var idx=arr[Mesh.ARRAY_INDEX]
 		var kept=PackedInt32Array()
 		for i in range(0,idx.size(),3):
@@ -159,9 +197,53 @@ func _hem(house: Node3D, rail: Node3D):
 	if drop>.1:
 		for i in range(1,rail.get_child_count()):rail.get_child(i).scale.y=drop
 
+# Local millimetres measured against the installed wall lining, never
+# against map coordinates. Each record refers to a fixture in the plan;
+# skip it if the source list changes. Only the selected shop is affected.
+const CLEARANCES={
+	"17655":[[0,"柜台_copper",-76,36],[1,"坐垫地台_A",-34,34]],
+	"17654":[[0,"柜台_bread",-76,36],[1,"大烤炉_C",43,36],[2,"面包斜架_C",36,36]],
+	"17653":[[0,"柜台_fruit",0,36],[1,"菜箱斜架_B",0,36],[2,"木箱_B",-33,0],[3,"木箱_B",33,0]],
+	"17652":[[0,"柜台_iron",0,36],[1,"工作台_herb",0,36],[2,"工具墙_A",0,34],[3,"货架_iron",0,36],[4,"木长凳_A",-34,34]],
+	"17651":[[0,"柜台_flower",0,36],[2,"花桶台阶_C",-36,91],[3,"花桶台阶_C",0,91],[4,"工作台_books",0,36],[9,"柴堆_C",0,246]],
+	"17657":[[0,"柜台_cloth",48,0],[8,"柴堆_C",0,246]],
+	"17656":[[0,"柜台_fruit",76,36],[1,"菜箱斜架_B",36,36],[2,"菜箱斜架_B",0,36],[3,"菜箱斜架_B",0,36],[4,"木箱_B",0,38],[9,"柴堆_B",0,246]],
+	"17448":[[0,"面摊吧台_A",56,36],[2,"蒸笼台_A",46,36],[3,"货架_home",0,36]],
+	"17449":[[0,"柜台_cloth",0,36],[2,"工作台_home",36,36],[4,"货架_cloth",36,36],[5,"木长凳_B",0,34],[10,"碗柜_B",57,0],[11,"瓷砖炉小_B",29,0]],
+	"17450":[[4,"工作台_herb",-12,0]],
+	"17451":[[7,"马桶_A",-27,0]],
+	"17452":[[0,"柜台_fruit",76,36],[1,"菜箱斜架_B",36,36],[2,"菜箱斜架_B",0,36],[3,"菜箱斜架_B",-36,36],[4,"木箱_B",25,38]]
+}
+
+static func fit_lining(id:String, rows:Array):
+	for shift in CLEARANCES.get(id,[]):
+		if shift[0]>=rows.size():continue
+		var row:Array=rows[shift[0]]
+		if row[0]!=shift[1]+"@叶" or row[2]!=0.:continue
+		var offset=Basis(Vector3.UP,row[4])*Vector3(shift[2],0,shift[3])*.001
+		row[1]+=offset.x
+		row[3]+=offset.z
+
+# Both side rails originally extended through the posts and shared their
+# outside face. Trim the rails to the mortises in this shop's loom only.
+func _weaver_frame(source: ArrayMesh) -> ArrayMesh:
+	if retained.has("weaverFrame"):return retained["weaverFrame"]
+	if source.get_surface_count()!=1 or source.surface_get_array_len(0)!=1020:return source
+	var arr=source.surface_get_arrays(0)
+	var wood:PackedVector3Array=arr[Mesh.ARRAY_VERTEX]
+	for j in 192:
+		if j%96>=48:wood[j].z=clampf(wood[j].z,-.505,.265)
+	arr[Mesh.ARRAY_VERTEX]=wood
+	var result=ArrayMesh.new()
+	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr,[],{},source.surface_get_format(0))
+	result.surface_set_material(0,source.surface_get_material(0))
+	retained["weaverFrame"]=result
+	return result
+
 func polish(house: Node3D, id: String):
 	if id not in STREET:return
 	var seen_crate=false
+	var rack_index=0
 	for node in house.get_children():
 		if node is Node3D and node.position.y>3. and node.get_child_count()>=2 and node.get_child(0) is MeshInstance3D and node.get_child(0).mesh is CylinderMesh:
 			for i in range(1,node.get_child_count()):
@@ -171,22 +253,33 @@ func polish(house: Node3D, id: String):
 					cloth.material_override.set_shader_parameter("sewn",true)
 			_hem(house,node)
 		if GOODS.has(id) and node is MeshInstance3D and is_zero_approx(node.position.y) and node.mesh is ArrayMesh and node.mesh.get_surface_count()>0:
+			if id=="17449" and node.get_meta("station_source","")=="织布机_B@叶":
+				node.mesh=_weaver_frame(node.mesh)
+				continue
 			var product=GOODS[id].get(node.mesh.surface_get_array_len(0),"")
+			if product=="oven" and node.get_meta("station_source","")!="大烤炉_C@叶":continue
 			if product!="" and not node.has_node("Goods_"+product):
 				var uv=node.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
 				if uv and roundi(uv[0].x) in KEEP[product]:
+					if product=="tea":
+						# The survey references bare walls. Allow for both 29.5 mm
+						# dado caps and the finished floor in this corner.
+						node.position+=node.transform.basis*Vector3(.037,.002,.037)
 					if product=="crateA":
 						if seen_crate:product="crateB"
 						seen_crate=true
 						# Clear the projecting wall lining behind the two boxes.
-						node.position+=node.transform.basis.z*.045
+						if id=="17653":node.position+=node.transform.basis.z*.045
 						node.mesh=_piece(product)
 						node.material_override=_finish("goods")
 						continue
 					node.mesh=_base(product,product,node.mesh)
 					var goods=MeshInstance3D.new()
 					goods.name="Goods_"+product
-					goods.mesh=_piece(product)
+					if product in ["produce52","produce56"]:
+						goods.mesh=_piece(product+str(rack_index))
+						rack_index+=1
+					else:goods.mesh=_piece(product)
 					goods.material_override=_finish("goods")
 					node.add_child(goods)
 		if not node.has_meta("station_source") or node.position.y<3.:continue

@@ -1,5 +1,18 @@
 # Little Leaf · 屋内与城外
 
+## 对照 #740 e3ac664e 的本轮复查
+
+[十二栋逐户实拍与柜体间隙](station12/cabinets/README.md) · [本轮进度及未完成事项](audit/remaining.md) · [逐句生活细节与 45 间店](audit/life.md) · [地面高度同步表](surface_sync/README.md)
+
+| 范围 | 实拍及实测 |
+|---|---|
+| 小叶镇站前街 | [楼梯](station12/facadecheck/stairs/README.md) · [水果铺外墙](station12/facadecheck/README.md) · [两店果蔬](station12/produce/South.md) · [织布铺](station12/clothcheck/README.md) · [阴影距离](station12/shadow/README.md) · [夜窗](station12/windowcheck/README.md) · [广场和坡口](station12/grade2/README.md) |
+| 城外交通 | [南线下穿](sea77/README.md) · [过街设施](crossing56/README.md) · [铁路](rails/README.md) · [铁路桥](trainbridges/README.md) · [桥脚与积雪](snowedge/README.md) · [公路桥](roadbridges/README.md) |
+| 环境 | [野树](wildcheck/README.md) · [南角草边](capecheck/README.md) · [星川屏幕与投光](screencheck/README.md) |
+| 缺设计 | [古树托梁](arbor/README.md) · [白鹤城步道和矿轨](fieldnotes/README.md) |
+
+## 此前各轮
+
 [全世界和 57 地俯拍](overhead/README.md) · [站前街本次提交、粮仓和车站](craft/README.md)
 
 [全图对照与未完成内容](audit/README.md) · [站前街门面、铺地、实录与帧时间](station12/Street.md) · [二楼复查](station12/inside-review/README.md) · [门框楼梯残留](quality/Residual.md) · [35 村路灯与工具棚](wear/README.md)

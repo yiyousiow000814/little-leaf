@@ -1,0 +1,15 @@
+{
+  "understory": 421042,
+  "cells": 97,
+  "survey": 533814,
+  "trees": 532816,
+  "pages": 7186,
+  "adjusted_to_atlas": 2290,
+  "species": 13,
+  "skipped": 998,
+  "moved": 930,
+  "rail": 607,
+  "power": 325,
+  "largest_move": 10.269,
+  "canopy_sha256": "38131a291289f9afe7596d5d0cc8904eaf245c2b637bc6b7397e836830ec1da9"
+}

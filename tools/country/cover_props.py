@@ -11,7 +11,7 @@ import shapely as sh
 import crossings as cr
 import doorway_walk as walk
 
-VERSION = '732930c2'
+VERSION = 'e3ac664e'
 CSV_DIR = 'docs/design/world/codex/共用/空地/要放的东西'
 WORLD = walk.GAME/'terrain'
 OUT = WORLD/'cover'
@@ -35,7 +35,7 @@ def grade(points):
     base = map_coordinates(dem,points.T[::-1]/6-.5,order=1,mode='nearest')
     updates = defaultdict(list)
     for p in ['rooms/soil','rooms/thresholds','rooms/crossing56','outland/grade',
-              'terraces/soil','rooms/sill_grade']:
+              'terraces/soil','rooms/sill_grade','places/station_grade']:
         with (WORLD/(p+'.bin')).open('rb') as f:
             while page := f.read(16):
                 n = struct.unpack('<I',f.read(4))[0]
@@ -131,7 +131,7 @@ def obstruction(footprints, low, high, omitted):
 
 def bake(design):
     rows=list(read_rows())
-    assert len(rows)==5595
+    assert len(rows)==5592
     bounds=models(rows,design)
     used=Counter()
     samples,footprints,names,heights=[],[],[],[]

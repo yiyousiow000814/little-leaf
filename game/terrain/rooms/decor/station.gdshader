@@ -28,6 +28,35 @@ void fragment() {
 		float thread=sin(425.*local.x)*sin(461.*local.y);
 		c*=1.+.042*thread*range_fade*(1.-smoothstep(.003,.008,length(fwidth(local))));
 		c*=.75+.25*smoothstep(.0,.05,local.y);
+	} else if(kind==8) {
+		float wash=sin(local.y*34.+local.x*13.)*cos(local.z*24.-local.x*8.);
+		c*=.965+.045*wash;
+		float soot=smoothstep(.84,.98,local.y)*(1.-smoothstep(1.29,1.6,local.y));
+		float mouth=soot*(1.-smoothstep(.32,.51,abs(local.x)))*smoothstep(.18,.26,local.z);
+		c*=1.-.41*mouth;
+		EMISSION=vec3(.48,.109,.013)*mouth*(1.-smoothstep(.26,.57,local.z));
+	} else if(kind==9) {
+		vec2 uv=vec2(local.x/.704+.5,(local.y-1.02)/.334);
+		float flame=0.;
+		for(int j=0;j<5;j++){
+			float k=float(j);
+			float t=TIME*(1.63+.18*k)+k*2.71;
+			float x=uv.x-.157-.162*k+.045*cos(3.8*k+1.2);
+			x+=uv.y*(.097*sin(t)+.064*sin(9.*uv.y+t)+.03*sin(11.*uv.x+TIME));
+			float h=max(.12,.45+.21*sin(t)+.17*cos(t*.71)+.09*sin(5.*k));
+			float d=abs(x)*(6.6+1.7*cos(k*3.3))*(1.+uv.y)+uv.y/h;
+			flame=max(flame,1.-smoothstep(.19,1.22,d));
+		}
+		float ember=(.78+.12*sin(uv.x*37.+.88*TIME))*(1.-smoothstep(.02,.25,uv.y));
+		float heat=max(ember,flame)*(1.-smoothstep(.32,.52,abs(uv.x-.5)));
+		EMISSION=vec3(.076,.012,.003)+vec3(2.4,.46,.065)*heat+vec3(.47,.63,.1)*heat*heat*heat;
+	} else if(kind==11) {
+		float cracks=sin(local.x*89.+sin(local.y*48.+local.z*44.));
+		EMISSION=vec3(.79,.095,.016)*(.18+.65*smoothstep(.58,.93,cracks))*(.86+.14*cos(2.*TIME+local.x*33.));
+	} else if(kind==10) {
+		float crust=sin(87.*local.x+local.z*22.)*sin(local.z*114.+local.y*45.);
+		c*=.96+.053*crust*range_fade;
+		c=mix(c,vec3(.97,.72,.42),.17*smoothstep(.7,.98,(mat3(INV_VIEW_MATRIX)*NORMAL).y));
 	} else if(kind==7) {
 		float stripe=local.x+local.y*.38+.025*sin(local.z*14.);
 		float tip=smoothstep(.12,.22,local.y);

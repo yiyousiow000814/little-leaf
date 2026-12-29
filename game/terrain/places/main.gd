@@ -532,7 +532,10 @@ func tree_detail(parent, distance):
 		node.multimesh.mesh = tree_model(node.get_meta("kind"),node.get_meta("variant"),not close)
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if close else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-func grove(parent, groups, distance):
+var wild_stems = preload("res://look/wild_stems.gd").new()
+
+func grove(parent, groups, distance, cell):
+	wild_stems.prune(groups, districts, cell)
 	# Thaw the southern edge of the snow belt without drawing a line
 	# through a stand. Keep the full shape and the surveyed trunk position.
 	for winter in ["snowfir", "snowbirch"]:
@@ -542,7 +545,14 @@ func grove(parent, groups, distance):
 		var keep := []
 		for row in groups[winter]:
 			var pos := Vector2(row[0], row[2])
-			if pos.x >= 10900. and pos.x <= 11810. and posmod(hash(pos), 1000) < 1000. * smoothstep(3200., 3400., pos.y):
+			# Low trees in the west gully shed their baked-white crowns
+			# earlier. The shared leaf shader adds back partial frost.
+			var melt := smoothstep(3200., 3400., pos.y)
+			if absf(pos.x-11082.) < 234. and pos.y < 3400.:
+				var elevation := float(row[1])+clampf((3820.-pos.y)*.052,-20.,25.)
+				var valley := (1.-smoothstep(115.,234.,absf(pos.x-11082.)))*smoothstep(2860.,3040.,pos.y)
+				melt = maxf(melt, valley*(1.-smoothstep(188.,238.,elevation)))
+			if pos.x >= 10900. and pos.x <= 11810. and posmod(hash(pos), 1000) < 1000. * melt:
 				if not groups.has(green):
 					groups[green] = []
 				groups[green].append(row)
@@ -626,7 +636,7 @@ func _process(_dt):
 			uploading.clear()
 			continue
 		if key >= 0 and cells[key][1] == 3:
-			grove(parent, uploading[1],wanted[key])
+			grove(parent, uploading[1],wanted[key], key)
 		elif not uploading[1].is_empty():
 			var item = uploading[1].pop_back()
 			if item.size()==1:

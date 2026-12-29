@@ -81,6 +81,9 @@ func install(world, places):
 		source.directional_shadow_split_1 = .055
 		source.directional_shadow_split_2 = .167
 		source.directional_shadow_split_3 = .405
+		# Interpolate adjacent sun/moon maps as the camera crosses a split.
+		# A shop front can otherwise change shadow resolution in one frame.
+		source.directional_shadow_blend_splits = true
 		# Hold a consistent depth offset on oblique walls at world coordinates.
 		source.shadow_bias = .16
 		# The compatibility path needs its native normal offset to avoid banding.

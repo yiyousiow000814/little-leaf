@@ -1,7 +1,7 @@
 """Bake the common highway and all outside-town road bridges.
 
 python tools/country/roadbridges.py path/to/map
-Inputs: #740 7aa07995, 城外/全图. Coordinates are east,south,elevation in metres.
+Inputs: #740 e3ac664e, 城外/全图. Coordinates are east,south,elevation in metres.
 """
 import json, sys, zlib, struct
 from scipy.interpolate import CubicHermiteSpline
@@ -154,6 +154,39 @@ def highway(m,s,depth,elevated,tunnel,detail):
         h=.91+.06*np.sin(s*.82)+.044*np.sin(s*1.81)
         sweep(m,p,d,[(-1.45,.13),(-1.45,h-.13),(-1.22,h),(1.22,h),(1.45,h-.13),(1.45,.13)],hedge)
 
+
+def motorway_end(m,s):
+    """Run out the median into the 9 m two-lane link at the last surveyed
+    height. Keep the link's pre-existing end cap under the tapered asphalt."""
+    p=mg.profile(s)
+    axis=unit(np.cross(UP,mg.profile(s+.3)-mg.profile(s-.3)))
+    t=np.clip((s-40200.)/72.,0.,1.)
+    turn=t*t*(3.-2.*t)
+    # Sink the final overlapping two metres under the rounded link cap.
+    p[:,2]-=.16*np.clip((s-(s[-1]-3.))/3.,0.,1.)
+    width=13.2-8.69*turn
+    verge=1.46*np.maximum(0.,1.-2.*turn)
+    # The existing town road follows the same centre at (24279.3,13843.9).
+    sweep(m,p,axis,[(-width,.0),(width,.0)],road)
+    sweep(m,p,axis,[(width,0.),(width,-.39),(-width,-.39),(-width,0.)],stone)
+    for k in [-1.,1.]:
+        v=shift(p,axis,k*width,-.12)
+        foot=v+axis*(k*1.05)-UP*4.6
+        m.quad(v[:-1],v[1:],foot[1:],foot[:-1],'988b6f')
+        paint(m,p,axis,k*(width-.55-1.95*(1.-turn)))
+        use=s<=40228.
+        paint(m,p[use],axis[use],k*(2.3-1.9*turn[use]))
+        use=s<=40224.
+        bar(m,p[use],axis[use],k*(width[use]-.32),.41,.53,.41,stone)
+        bar(m,p[use],axis[use],k*(width[use]-.30),1.05,.16,.22,trim)
+        foot=shift(p[use],axis[use],k*(width[use]-.30),.36)
+        m.beam(foot,foot+UP*.63,.15,.14,steel,caps=False)
+    use=s<=40236.
+    r=verge[use]
+    h=.91*(r/1.46)+.014
+    sweep(m,p[use],axis[use],[(-r,.013),(-r,h),(.83*r,h),(r,.013)],hedge)
+    paint(m,p[~use],axis[~use],0.)
+
 def local_frame(s,offset=0.,height=0.):
     p=mg.profile(s)
     side=unit(np.cross(UP,mg.profile(np.array(s)+.35)-mg.profile(np.array(s)-.35)))
@@ -252,7 +285,90 @@ def grand(m,b):
                 peak=local_frame(mid+j*0.,sign*(3.8-j*.118),67.+j*3.16)
                 m.beam(peak,local_frame(mid+orientation*j*29.,sign*13.03),.23,.23,'eef5ee',6)
 
+
+def over_track(m,b):
+    """Keep the abutment sections aligned with the holes in the paved surface.
+    Through girders, rather than a deep beam below the deck, leave a continuous
+    corridor for the contact wire below the inclined approach."""
+    fjord=b['编号']=='路130'
+    a,z=b['两头']
+    x,y,_,h,ground=b['墩'][0]
+    points=np.array([a,[x,y,h],z])
+    length=station(points)
+    # The local road survey contains a crest which is not a pier station.
+    crest=np.array([12839.3,8688.2,27.46] if fjord else [9528.1,5815.7,99.06])
+    offset=np.linalg.norm(crest[:2]-points[0,:2])
+    stations=np.r_[0.,offset,length[1:]]
+    heights=np.r_[a[2],crest[2],h,z[2]]
+    d=unit(np.cross(UP,np.gradient(points,axis=0)))
+    # The track crosses obliquely within 1.04 m of the nominal 130 support.
+    # Retain its survey height knot, and seat the actual bent farther south.
+    support=22.8 if fjord else length[1]
+    s=np.unique(np.r_[grid(0.,length[-1],1.45),stations,support])
+    p=np.column_stack([np.interp(s,length,points[:,i]) for i in (0,1)]+[np.interp(s,stations,heights)])
+    n=unit(np.column_stack([np.interp(s,length,d[:,i]) for i in range(3)]))
+    half=b['宽']*.5
+    sweep(m,p,n,[(-half,0.),(-half,-.204),(half,-.204),(half,0.)],stone)
+    sweep(m,p,n,[(-half,0.),(half,0.)],road)
+    for sign in (-1,1):
+        edge=sign*(half-.165)
+        bar(m,p,n,edge,.59,.34,.60,steel)
+        bar(m,p,n,edge,.63,.38,.086,trim)
+        bar(m,p,n,edge,1.13,.102,.111,steel)
+        q=shift(p,n,edge,.625)
+        m.beam(q,q+UP*.485,.089,.086,steel,caps=False)
+    lo=shift(p,n,-.076,.021)
+    hi=shift(p,n,.076,.021)
+    use=(s[:-1]%6.)<3.
+    m.quad(lo[:-1][use],lo[1:][use],hi[1:][use],hi[:-1][use],line)
+    i=np.searchsorted(s,support)
+    v=p[i]
+    column(m,v,np.cross(n[i],UP),ground-v[2]-1.1,-.817,2.,stone)
+    m.beam(v-n[i]*3.85-UP*.519,v+n[i]*3.85-UP*.519,1.65,.67,stone)
+    for j in [0,-1]:
+        top=p[j]-UP*.194
+        m.beam(top-n[j]*half,top+n[j]*half,1.24,.205,trim)
+
+# e3ac664e bridge end controls. Keep plan coordinates even at the two
+# oblique crossings where the wire passes under the very end of the walk.
+WIRE_END = {'路145':32.28,'路101':107.06,'路126':42.14}
+
+
+def clear_span(m,b,detail):
+    # The old 70 pier head crossed the catenary, so keep the survey's
+    # crest as an elevation knot but carry the span on two side girders.
+    points=np.array([b['两头'][0]]+[[x,y,h] for x,y,_,h,*_ in b['墩']]+[b['两头'][1]])
+    key=b['编号']
+    points[-1,2]=WIRE_END.get(key,points[-1,2])
+    chain=station(points)
+    axis=unit(np.gradient(points,chain,axis=0))
+    plan=CubicHermiteSpline(chain,points[:,:2],axis[:,:2])
+    s=np.unique(np.r_[grid(0.,chain[-1],1.7),chain])
+    p=np.column_stack([plan(s),np.interp(s,chain,points[:,2])])
+    n=unit(np.cross(UP,np.column_stack([plan(s,1),np.zeros(len(s))])))
+    w=b['人行道宽']
+    half=b['宽']*.5+w
+    bar(m,p,n,0.,0.,half*2,.217 if w else .345,stone)
+    sweep(m,p,n,[(-half+.012,.006),(half-.012,.006)],road)
+    if detail:
+        for sign in (-1,1):
+            if w:bar(m,p,n,sign*(half-.5*w),.12,w,.126,'ddcdb9')
+            u=sign*(half-.145)
+            top=.77 if w else 1.04
+            bar(m,p,n,u,top,.264,top+.085,steel)
+            bar(m,p,n,u,top+.025,.301,.081,trim)
+            bar(m,p,n,u,1.234,.137,.109,steel)
+            m.beam(shift(p,n,u,top),shift(p,n,u,1.165),.096,.099,steel,caps=False)
+        lo,hi=[shift(p,n,r,.016) for r in (-.076,.076)]
+        use=(s[:-1]%6.)<3.
+        m.quad(lo[:-1][use],lo[1:][use],hi[1:][use],hi[:-1][use],line)
+
+
 def local(m,b,detail):
+    if b['编号'] in ('路145','路126','路70'):
+        return clear_span(m,b,detail)
+    if b['编号'] in ('路130','路137'):
+        return over_track(m,b)
     # Preserve all surveyed controls. Average incoming and outgoing normals so
     # joins are shared on the inside and outside of every corner.
     wood=b['样子'].startswith('木')
@@ -260,6 +376,9 @@ def local(m,b,detail):
     timber=b['样子']=='木桁架桥'
     half=b['宽']*.5+b['人行道宽']
     begin,end=b['两头']
+    if b['编号']=='路101':
+        # Preserve all the timber trusswork, including its underside.
+        end=[*end[:2],WIRE_END[b['编号']]]
     points=np.array([begin]+[[x,y,h] for x,y,_,h,*_ in b['墩']]+[end])
     chain=station(points)
     axis=unit(np.gradient(points,chain,axis=0))
@@ -410,7 +529,7 @@ def main(root):
     # Exact end of centreline takes priority over the last rounded metre in 分段.
     for l in np.arange(0.,mg.distance[-1],480.):
         h=min(mg.distance[-1],l+480.)
-        cuts=np.unique(np.r_[l,h,[z for x in spans for z in x[:2] if l<z<h],[z for x in mg.tunnel for z in x if l<z<h]])
+        cuts=np.unique(np.r_[l,h,([40200.] if l<40200.<h else []),[z for x in spans for z in x[:2] if l<z<h],[z for x in mg.tunnel for z in x if l<z<h]])
         mesh=Mesh()
         for a,z in zip(cuts,cuts[1:]):
             if z-a<.0001:continue
@@ -418,7 +537,10 @@ def main(root):
             mid=(a+z)/2.
             elevated=next((x[2] for x in spans if x[0]<=mid<x[1]),0.)
             tunnel=any(x<=mid<y for x,y in mg.tunnel)
-            highway(mesh,s,elevated or .5,bool(elevated),tunnel,True)
+            if a==40200.:
+                motorway_end(mesh,s)
+            else:
+                highway(mesh,s,elevated or .5,bool(elevated),tunnel,True)
         if l<=1208.<h:
             for s,direction in [(1208.,-1.),(1252.,1.)]:
                 left=local_frame(s,12.84)[0]
@@ -432,8 +554,8 @@ def main(root):
         bake.add('S'+str(int(l)),mesh)
     bake.flush()
     (OUT/'index.json').write_text(json.dumps(bake.index,ensure_ascii=False,separators=(',',':')),encoding='utf8')
-    report={'base':'7aa07995','highway_m':round(float(mg.distance[-1]),3),'structures':len(ordinary),'viaducts':len(bridges['高架']),'ordinary_supports':sum(len(q['墩']) for q in ordinary),'major_supports':sum(len(q['塔或墩']) for q in special),'highway_supports':sum(len(q['墩']) for q in bridges['高架']),'triangles':bake.triangles,'shards':bake.shard,'files':len(bake.index),'major':special,'local_deck_below_ground_x_y_m':warnings,'low_clearance':[q for q in read('桥下太矮_等地图改')['处'] if q['桥'].startswith(('高','路'))]}
-    (DOC/'audit.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+    report={'base':'e3ac664e','highway_m':round(float(mg.distance[-1]),3),'structures':len(ordinary),'viaducts':len(bridges['高架']),'ordinary_supports':sum(len(q['墩']) for q in ordinary if q['编号']!='路70'),'major_supports':sum(len(q['塔或墩']) for q in special),'highway_supports':sum(len(q['墩']) for q in bridges['高架']),'triangles':bake.triangles,'shards':bake.shard,'files':len(bake.index),'major':special,'local_deck_below_ground_x_y_m':warnings,'low_clearance':[q for q in read('桥下太矮_等地图改')['处'] if q['桥'].startswith(('高','路'))]}
+    (DOC/'audit.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf8',newline='\n')
     print(json.dumps({k:v for k,v in report.items() if isinstance(v,(int,float))}))
 
 if __name__=='__main__':

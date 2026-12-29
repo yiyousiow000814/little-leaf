@@ -39,12 +39,30 @@ def read(D, key):
     return json.loads((D/(key+'.json')).read_bytes())
 
 
+@lru_cache(None)
+def south_road_ground():
+    from snowedge import terrain
+    from scipy.interpolate import RegularGridInterpolator
+    x,y=np.arange(8060,8180),np.arange(8260,8330)
+    return RegularGridInterpolator((x,y),terrain(x[:,None],y[None,:]))
+
+
 def ground(x,y):
     u,v = x/6-.5,y/6-.5
     i,j = floor(u),floor(v)
     u,v = u-i,v-j
     return ((dem[j,i]*(1-u)+dem[j,i+1]*u)*(1-v) +
             (dem[j+1,i]*(1-u)+dem[j+1,i+1]*u)*v)/50-200
+
+
+@lru_cache(None)
+def pass_ground():
+    # Near-mesh elevation includes the metre-scale residual, which can
+    # overcut the 6 m DEM by more than 70 cm on the south-pass cliffs.
+    from snowedge import terrain
+    from scipy.interpolate import RegularGridInterpolator
+    x,y=np.arange(10980,11431),np.arange(3310,4470)
+    return RegularGridInterpolator((x,y),terrain(x[:,None],y[None,:]))
 
 
 def ticks(a,b,n):
@@ -138,6 +156,13 @@ class Axis:
                     'spans':dict(Counter(q['样子'] for q in b['跨'])),
                     'max_xy':round(float(np.linalg.norm(error[:,:2],axis=1).max()),3),
                     'max_z':round(float(abs(error[:,2]).max()),3)}
+        # The road runs obliquely under the western end. Use the same
+        # chainage as rails.py and retain the original survey in the audit.
+        if self.line=="横贯线" and abs(target[0,0]-8121.4)<.1 and abs(target[0,1]-8283.1)<.1:
+            assert 5475.5 < s[0] < 5475.8
+            self.audit["survey_start"]=target[0].tolist()
+            self.s[0]=s[0]=5463.
+            self.audit["start"]=route.sample(s[:1])[0].round(4).tolist()
         self.start=s[0]-8
         u=self.start+np.arange(ceil((s[-1]+8-self.start)*4)+2)*.25
         clamped=np.clip(u,0,route.length)
@@ -232,7 +257,14 @@ class Span:
     def deck(self):
         w=self.width
         h=self.H
+        skew="survey_start" in self.A.audit and self.i==1
         def end(x):
+            if skew:
+                # The road shoulder passes under the outside flange. Taper
+                # the fascia to the first span's depth, keep the full web.
+                assert self.shape==BEAM and h==2.
+                return [self.p(x,y,z) for y,z in ((-w,BED),(w,BED),(w,-h),(-2.,-h),
+                                                  (-2.30,-1.2),(-w,-1.2))]
             if self.shape==BOX:
                 return [self.p(x,y,z) for y,z in ((-w,BED),(w,BED),(w,-.99),(1.6,-h),(-1.6,-h),(-w,-.99))]
             bot=-1.50 if self.shape==STONE else -h
@@ -241,6 +273,10 @@ class Span:
         rings=list(map(end,self.spine))
         for u,v in pairs(rings):self.m.band(u,v,col)
         for r in (rings[0],rings[-1]):
+            if skew:
+                self.m.q(r[0],r[1],r[4],r[5],col)
+                self.m.q(*r[1:5],col)
+                continue
             self.m.q(*r[:4],col)
             if len(r)==6:self.m.q(r[0],r[3],r[4],r[5],col)
         for side in SIDES:
@@ -373,6 +409,18 @@ class Span:
         if STONE in types:
             spring=track+min(depths)
             base=min(foot,spring-.54)
+            # The tall south-pass piers flare beyond the preliminary 3.2 x 5.7
+            # footprint. Sample their actual sloping toe, including mid-edges.
+            # Keep the surveyed spring and all bridge deck vertices unchanged.
+            if A.line=="雪山线" and 10985 < px < 11425 and 3330 < py < 4456:
+                for _ in range(4):
+                    extra=(spring-base)/80
+                    corners=rim(1+extra,2.5+extra,0)
+                    edges=[(x,y) for a,b in pairs(corners+corners[:1])
+                           for x,y in zip(ticks(a[0],b[0],40),ticks(a[1],b[1],40))]
+                    clearance=float(pass_ground()(edges).min())-base
+                    if clearance>=.20:break
+                    base-=.64-clearance
             spread=(spring-base)/40
             block(2+spread,5+spread,base,spring+.11,stone(self.st),2,5)
             if abs(depths[0]-depths[1])>.05:
@@ -405,13 +453,26 @@ class Span:
             top=track+max(depths)
             bottom=underside-1.3
             r=1.3 if BOX in types or BOW in types else .9
+            highway="survey_start" in A.audit and self.i==1
+            if highway:
+                perimeter=[pt(r*cos(a),r*sin(a),0)[:2] for a in ticks(0.,tau,80)]
+                foot=min(foot,float(south_road_ground()(perimeter).min())-.72)
             self.m.tube(px,py,min(foot,bottom-.1),r,bottom+.06,self.st,n=20)
-            block(2*r,2*r,bottom,underside+.015,self.st,2.6,4.8)
-            block(2.66,4.87,underside-.23,underside+.016,self.cap)
+            if highway:
+                # Keep the pier centre but shorten the near cantilever so
+                # its low cap stays entirely outside the 6.31 m half-width.
+                def shelf(hw,z):
+                    return [pt(-hw,-1.42,z),pt(hw,-1.42,z),pt(hw,2.42,z),pt(-hw,2.42,z)]
+                self.m.block(rim(r,r,bottom),shelf(1.28,underside-.1),self.st)
+                self.m.block(shelf(1.33,underside-.23),shelf(1.33,underside+.016),self.cap)
+            else:
+                block(2*r,2*r,bottom,underside+.015,self.st,2.6,4.8)
+                block(2.66,4.87,underside-.23,underside+.016,self.cap)
             if top-underside>.04:
                 half=.6 if depths[0]>depths[1] else -.6
                 lo,hi=half-.58,half+.58
-                def toe(z):return [pt(lo,-2.37,z),pt(hi,-2.37,z),pt(hi,2.37,z),pt(lo,2.37,z)]
+                near=-1.36 if highway else -2.37
+                def toe(z):return [pt(lo,near,z),pt(hi,near,z),pt(hi,2.37,z),pt(lo,2.37,z)]
                 self.m.block(toe(underside),toe(top+.04),self.st)
             if water and A.rescue:
                 self.m.tube(px,py,foot,3.1,water[0]+1.5,self.cap,n=28)
@@ -435,6 +496,17 @@ class Span:
 
     def head(self,x,sign):
         if level.query(self.p(x))[0]<=6.:return
+        # At the snow station the surveyed DEM alone misses up to seven
+        # metres of cut. Seat the return walls in the actual one-metre mesh
+        # and omit the buried flare where it would cut through the platform.
+        px,py,_=self.p(x)
+        if ("survey_start" in self.A.audit and sign<0) or (
+                self.A.line=="海边线" and 8085 < px < 8121 and 8300 < py < 8310):
+            self.graded_head(x,sign,south_road_ground(),False)
+            return
+        if self.A.line=="雪山线" and 11360 < px < 11385 and 3320 < py < 3550:
+            self.graded_head(x,sign,pass_ground(),True)
+            return
         # Flared wing walls follow the approach slope, including cuttings.
         for side in SIDES:
             def row(d):
@@ -452,6 +524,44 @@ class Span:
         landing=[self.p(x,u) for u in (-2.75,0,2.75)]
         depth=max(self.H,2.4,max(z-ground(u,v)+.52 for u,v,z in landing))
         self.strip(x-.23,x+.23,-2.75,2.75,-depth,BED-.02,self.st)
+
+    def graded_head(self,x,sign,surface,snow):
+        def ground_at(s,r):
+            u,v,_=self.p(s,r)
+            return surface([[u,v]])[0]
+        bank=min(ground_at(x+ds,r) for ds in (-.44,0,.44) for r in ticks(-3.25,3.25,20))
+        deep=self.p(x)[2]-bank
+        self.strip(x-.42,x+.42,-3.18,3.18,-max(deep+.66,self.H+.5),-self.H+.12,stone(self.st))
+        if deep < 1.35:return
+        # The steep return holds the whole embankment up to the crossing.
+        # Keep it parallel to the rail bed so the bare vertical soil skirt
+        # isn't exposed between two splayed wings.
+        if deep > 3.:
+            for side in SIDES:
+                rows=[]
+                for d in ticks(.18,7.72,18):
+                    s=x+sign*d
+                    bottom=min(ground_at(s,side*r) for r in (2.43,2.75,3.04))-.61
+                    left,right=[self.p(s,side*r,-.51) for r in (2.43,3.04)]
+                    rows.append([(*left[:2],bottom),(*right[:2],bottom),right,left])
+                for a,b in pairs(rows):self.m.band(a,b,stone(self.st))
+                for row in (rows[0],rows[-1]):self.m.q(*row,stone(self.st))
+                to=x+sign*7.73
+                self.strip(x,to,side*2.46,side*3.12,-.71,-.46,self.cap)
+                if snow:self.strip(x,to,side*2.50,side*3.08,-.46,-.39,'ebf0f4')
+            return
+        # Both sides follow the slope. No coincident faces between slices.
+        for side in SIDES:
+            def collar(d):
+                s=x+sign*d
+                r=side*(2.9+.33*d)
+                ends=[self.p(s,r+e) for e in (-.18,.18)]
+                floor=min(ground_at(s,r+e) for e in (-.18,0,.18))
+                y=max(floor-.08,(ends[0][2]+BED+.08)*(1.-d/5.)+(floor-.08)*d/5.)
+                return [(u,v,floor-.68) for u,v,_ in ends]+[(u,v,y) for u,v,_ in ends[::-1]]
+            sections=[collar(d) for d in ticks(.28,5.,12)]
+            for a,b in pairs(sections):self.m.band(a,b,stone(self.st))
+            for end in (sections[0],sections[-1]):self.m.q(*end,stone(self.st))
 
     def rescue(self):
         for t,k,y in self.A.extras:
@@ -494,9 +604,12 @@ def bake(D):
     rescue=read(D,'跨海铁路救援')['跨海桥']
     devices=markers(D)
     axes=[Axis(b,routes,rescue,devices) for b in source['铁路桥']]
-    assert len(axes)==109 and sum(len(a.s)-2 for a in axes)==1199
+    assert "1798528540-ff74" in source["说明"]
+    assert len(axes)==111 and sum(len(a.s)-2 for a in axes)==1196
+    assert all(len(a.b['跨'])==len(a.s)-1 for a in axes)
+    assert len({a.key for a in axes})==len(axes)
     assert Counter(q for a in axes for _,q,_ in a.extras)=={'下水梯':25,'镜头':53,'求救电话':29}
-    data={'bridges':[],'pages':[],'version':'1798504365-2ea7','clearance':read(D,'桥下太矮_等地图改')['处']}
+    data={'bridges':[],'pages':[],'version':'1798528540-ff74','clearance':read(D,'桥下太矮_等地图改')['处']}
     pages=data['pages']
     chunks=[bytearray()]
     shots={}
@@ -517,7 +630,7 @@ def bake(D):
             g.rescue()
             if i==0:g.head(g.a,-1)
             if i==len(A.s)-2:g.head(g.b,1)
-            if g.shape in (BOW,TRUSS) or i==len(A.s)//2:
+            if g.shape in (BOW,TRUSS) or i==min(len(A.s)//2,len(A.s)-2):
                 x=(g.a+g.b)*.5
                 def sample(s,y=0,h=0):
                     X,Y,Z=g.p(s,y,h)
@@ -541,10 +654,11 @@ def bake(D):
             assert 28*count*3==size and np.isfinite(np.frombuffer(raw,'<f4')).all()
     OUT.mkdir(exist_ok=True,parents=True)
     for i,buf in enumerate(chunks):(OUT/f'train{i}.bin').write_bytes(buf)
+    assert {k.split('_')[0] for k in shots} == {a.key for a in axes}
     data['shots']=shots
     for k in ('铁44_3','铁47_12'):
         shots[k][0][1]+=52
-    shots['铁91_11']=[[25760,23.74,10314],[25760,23.51,10389],[25760,23.74,10350],[25746,22.81,10402]]
+    shots['铁92_11']=[[25760,23.74,10314],[25760,23.51,10389],[25760,23.74,10350],[25746,22.81,10402]]
     (OUT/'index.json').write_bytes(json.dumps(data,ensure_ascii=False,separators=(',',':')).encode())
     print(len(axes),'bridges',sum(len(a.s)-1 for a in axes),'spans',len(pages),'pages',
           sum(row[3][4]+(row[4][4] if row[4] else 0) for row in pages),'triangles',list(map(len,chunks)),'bytes')

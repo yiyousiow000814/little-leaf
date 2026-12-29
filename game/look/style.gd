@@ -47,6 +47,16 @@ func at(hour: float) -> Array:
 			var c: Color = out[cols[i2]]
 			var m: Array = f[i2]
 			out[cols[i2]] = Color(minf(1.,c.r*m[0]),minf(1.,c.g*m[1]),minf(1.,c.b*m[2]))
+		# The atlas interpolates this local row into the shared weather rig.
+		# Keep the teal glow below the navy zenith, fading before morning.
+		if place=="star":
+			var night:=smoothstep(18.8,20.,hour)+1.-smoothstep(4.75,6.25,hour)
+			out[0]=out[0].lerp(Color("112448"),night)
+			out[1]=out[1].lerp(Color("185664"),night)
+			out[2]=out[2].lerp(Color("399c91"),night)
+			out[3]=out[3].lerp(Color("4a818c"),night)
+			out[4]=out[4].lerp(Color("233955"),night)
+			out[10]=out[10].lerp(Color("397c92"),night)
 		var amb: Color = out[8]
 		var grey := amb.get_luminance()*1.12
 		out[8] = amb.lerp(Color(grey,grey,grey),f[14])

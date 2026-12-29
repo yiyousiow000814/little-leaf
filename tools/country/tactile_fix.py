@@ -167,11 +167,100 @@ def fit(slug, x, y, changes):
         out[:, :, [0, 2]] = (pos[start:end] + origin).reshape(-1, 3, 2)
         out[:, :, 1] = (
             h[start:end].reshape(-1, 3)
-            + (0.016 if slug in ("luoyu", "dongcha") else 0.0)
+            + {"luoyu": .016, "dongcha": .016, "onsen": .011}.get(slug, 0.)
             + np.where(np.isin(color, [229, 199]), 0.01, 0.015)[:, None]
         )
         changes[path, addr, size].append((idx, out))
         start = end
+
+
+def onsen_crosswalk(changes):
+    """Keep the warning grid out of the bridge landing, and check paint
+    against every road triangle touched, not only its corner samples."""
+    data = {}
+    for name, off, kind, v, color in blocks("onsen"):
+        if kind not in ("Marking","TideStone","Sidewalk"):
+            continue
+        idx = np.flatnonzero(np.linalg.norm(v.mean(1)[:,[0,2]]-[23066,7027],axis=1)<9.)
+        if len(idx):
+            data[kind] = (name,off,v.nbytes,idx,v[idx].astype(float),color[idx])
+    name, off, size, idx, markings, colors = data["Marking"]
+    channels = np.rint(colors[:,0]*255)
+    road, walk = data["TideStone"][4], data["Sidewalk"][4]
+    def substrate(surface):
+        shapes = sh.polygons(surface[:,:,[0,2]])
+        return shapes, sh.STRtree(shapes)
+    def plane(t):
+        matrix = np.column_stack((t[:,[0,2]]-t[0,[0,2]], np.ones(3)))
+        return np.linalg.solve(matrix,t[:,1])
+
+    # Thread a shorter pad between the end of the landing and the lamp.
+    u = np.array([.3455,.9384])
+    n = np.array([.9384,-.3455])
+    origin = [23070.894,7025.165]
+    ids = np.flatnonzero(np.isin(channels,[229,244]) & (markings[:,:,0].mean(1)>23068))
+    patch = markings[ids].copy()
+    delta = patch[:,:,[0,2]]-origin
+    p = ((delta@u)*.385+1.392)[:,:,None]*u + ((delta@n)*.706+.38)[:,:,None]*n
+    pos = (origin+p).astype(np.float32).astype(float)
+    walk_shapes, trees = substrate(walk)
+    for i, corners in enumerate(pos):
+        for j,xy in enumerate(corners):
+            candidates=trees.query(sh.Point(xy),predicate="intersects")
+            k = max(candidates, key=lambda item: walk_shapes[item].area)
+            height = plane(walk[k]) @ np.r_[xy-walk[k,0,[0,2]],1.]
+            patch[i,j] = (xy[0],height+(.022 if channels[ids[i]]==229 else .027),xy[1])
+    changes[name,off,size].append((idx[ids],patch))
+
+    polys, tree = substrate(road)
+    heights = defaultdict(float)
+    ids = np.flatnonzero(channels==241)
+    for t in markings[ids]:
+        paint = sh.Polygon(t[:,[0,2]])
+        for k in tree.query(paint,predicate="intersects"):
+            overlap = paint.intersection(polys[k])
+            if overlap.area<1.e-7:
+                continue
+            points = sh.get_coordinates(overlap)
+            def elevation(tri):
+                return np.column_stack((points-tri[0,[0,2]],np.ones(len(points)))) @ plane(tri)
+            lift = np.max(elevation(road[k])-elevation(t))+.005
+            for v in t:
+                heights[tuple(v)] = max(heights[tuple(v)],lift)
+    assert max(heights.values())<.026
+    patch = markings[ids].copy()
+    for t in patch:
+        for v in t:
+            v[1] += heights[tuple(v)]
+    changes[name,off,size].append((idx[ids],patch))
+
+
+def onsen_lamp(changes):
+    # The upper bridge approach has a dedicated landing. Move the lamp
+    # and its glass as one piece along the inner pavement, lifting its
+    # footing by the difference between the two surveyed sidewalk heights.
+    source = g/"town/onsen/earth.json"
+    moved = {}
+    for layer, path, parts, head in c.sources(source, c.read_json(source)):
+        if layer!="town_traffic":
+            continue
+        with path.open("rb") as fp:
+            for key,_ in parts:
+                offset = fp.tell()
+                data = c.read(fp, key in ("traffic","lampglass"))
+                for _ in range(3):
+                    c.read(fp,False)
+                if key not in ("traffic","lampglass"):
+                    continue
+                v = data.reshape(-1,3,3)
+                near = np.linalg.norm(v[:,:,[0,2]]-[23071.50,7026.50],axis=2)
+                ix = np.flatnonzero(np.max(near,axis=1)<.48)
+                if not ix.size:
+                    continue
+                moved[key] = len(ix)
+                patch = v[ix]+np.float32([1.13,.18951,.47])
+                changes[path.relative_to(g).as_posix(),offset,v.nbytes].append((ix,patch))
+    assert moved == {"traffic":258,"lampglass":24}, moved
 
 
 def make():
@@ -179,6 +268,8 @@ def make():
     for slug, points in xy.items():
         for x, y in points:
             fit(slug, x, y, changes)
+    onsen_crosswalk(changes)
+    onsen_lamp(changes)
     chunks = bytearray()
     refs = defaultdict(dict)
     for (file, addr, size), updates in changes.items():

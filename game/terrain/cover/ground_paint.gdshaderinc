@@ -1,6 +1,8 @@
 // 空地的地面：不是一种颜色，是画出来的草、踩秃的土和石子。
 // cover.png：R 种类，G 草高（厘米），B 踩出来的土，A 255-野花。每格 0.5 米。
 uniform bool cover_on=false;
+uniform bool cape_yards=false;
+uniform sampler2D cape_grass : filter_linear,repeat_disable,hint_default_black;
 uniform int cover_detail=2;                                // 画质 scenery/ground：0 大笔触和土，1 加近处的细草，2 加凹凸和石子
 uniform vec4 cover_rect;                                   // 起点 x z，宽 长（米）
 uniform sampler2D cover_kind : filter_nearest,repeat_disable,hint_default_black;
@@ -18,7 +20,17 @@ vec3 ground_paint(vec3 base_in,vec2 st,float dist,float broad,float mid,float sm
  vec2 at=(st-cover_rect.xy)/cover_rect.zw;
  if(any(lessThan(at,vec2(0.)))||any(greaterThan(at,vec2(1.))))return base;
  float kind=floor(texture(cover_kind,at).r*255.+.5);
- if(kind<.5)return base;
+ // Filter actual grass coverage on both sides of a yard boundary.
+ float edge=1.;
+ float yard=0.;
+ if(cape_yards && (kind==0.||kind==1.||kind==2.||kind==7.)){
+  vec2 margin=vec2(192.)-abs(st-vec2(4240.,11664.));
+  float zone=smoothstep(0.,20.,min(margin.x,margin.y));
+  float mask=texture(cape_grass,at).r;
+  edge=mix(step(.5,kind),mask,zone);
+  yard=zone;
+  if(edge<.001)return base;
+ }else if(kind<.5)return base;
  vec4 s=texture(cover_soft,at);
  vec4 a=texture(paint_map,st/4.),b=texture(paint_map,cv_turn(st,.93)/9.7+.37);
  float near=1.-smoothstep(22.,95.,dist);
@@ -59,5 +71,10 @@ vec3 ground_paint(vec3 base_in,vec2 st,float dist,float broad,float mid,float sm
   float t=texture(paint_map,(st+lightdir.xz/max(.001,length(lightdir.xz))*.035)/4.).r;
   o*=1.+(a.r-t)*.55*fine*(1.-bare);
  }
- return mix(base_in,o,1.-smoothstep(185.,300.,dist));
+ if(yard>0.){
+  // Preserve both endpoints and avoid a second line at the edge of the filter.
+  edge=smoothstep(.0,1.,edge+edge*(1.-edge)*(1.9*(stroke-.5)+.74*(small-.5)));
+  o=mix(o,o*vec3(.94,.932,.96),yard*(1.-bare));
+ }
+ return mix(base_in,o,edge*(1.-smoothstep(185.,300.,dist)));
 }

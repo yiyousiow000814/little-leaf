@@ -382,7 +382,7 @@ func unpack_stream(key,meta):
 					v=adjusted[0]
 					n=adjusted[1]
 					c=adjusted[2]
-			if part == "Marking" or (district == "crane" and part in ["Pebble", "Paving", "Stone", "Timber", "traffic"]):
+			if part == "Marking" or (district == "onsen" and part in ["traffic", "lampglass"]) or (district == "crane" and part in ["Pebble", "Paving", "Stone", "Timber", "traffic"]):
 				var moved = tactile_fit.mark(folder + key + ("%02d.bin" % i), stream_start, v, n)
 				if moved:
 					v = moved[0]
@@ -707,7 +707,10 @@ func _ready():
 				_scene_quality.lamp(light,false)
 				weak_lamps.append({"light":light,"mode":item.get("mode","fault"),"home":light.position,"mat":"LampWeakA" if a else "LampWeakB","period":12.6 if a else 17.1,"offset":0. if a else 6.7})
 			for index in metadata.lamps.size():
-				lamps.append(village_wear.place_lamp(district,index,metadata.lamps[index]))
+				var point:Vector3=village_wear.place_lamp(district,index,metadata.lamps[index])
+				if district=="onsen" and Vector2(point.x,point.z).distance_to(Vector2(23071.5,7026.5))<.01:
+					point+=Vector3(1.13,.18951,.47)
+				lamps.append(point)
 			for i in 16:
 				var lamp=OmniLight3D.new()
 				lamp.light_color=Color("ffcc88")

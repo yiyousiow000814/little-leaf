@@ -17,7 +17,14 @@ def configure(D):
     return tree.data.copy()
 
 def profile(s):
-    z=np.interp(s,np.arange(len(elevation))*100.,elevation)
+    # The last full sample is at 40,200 m. Its 3% grade continues to
+    # the first surveyed point of the 9 m terminal link (road 2429).
+    stations=np.arange(len(elevation))*100.
+    levels=elevation
+    if len(elevation)==403 and elevation[-1]==39.9 and 40278.<distance[-1]<40279.:
+        stations=np.r_[stations,distance[-1]]
+        levels=np.r_[elevation,42.3]
+    z=np.interp(s,stations,levels)
     return np.column_stack([np.interp(s,distance,xy[:,0]),np.interp(s,distance,xy[:,1]),z])
 
 def grade(x,y,original):

@@ -44,7 +44,17 @@ func run():
 	bridges.focus(Vector3(-10000,0,-10000))
 	assert(bridges.active.is_empty())
 	print("Bridge batches validated ",visited.size())
-	for id in ["2_9","3_8","13_33","20_12","44_3","47_12","66_1","70_11","70_12","91_11","95_11","103_8","104_11","108_61"]:
+	# Short station spans otherwise put the inspection camera inside
+	# the waiting hall. Look back at the abutment and the underpass too.
+	shots["铁111_1"][0] = [11365,261,3353]
+	shots["铁111_1"][1] = [11372,255,3335]
+	shots["铁77_1"][0] = [8091,64,8326]
+	shots["铁77_1"][1] = [8102,57,8305]
+	shots["铁66_1"][0] = [8149,54.18,8269]
+	shots["铁66_1"][1] = [8134,55.25,8280]
+	var changed := ["60_10","66_1","77_1","109_61","110_6","111_1"]
+	var views := changed if "--updates" in OS.get_cmdline_user_args() else changed+["2_9","3_8","13_33","20_12","44_3","47_12","70_11","70_12","92_11","96_11","104_8","105_11"]
+	for id in views:
 		var pose = shots["铁"+id]
 		for side in [0,2]:
 			var eye = vector(pose[side])
@@ -54,6 +64,12 @@ func run():
 			scene.update_lod(true)
 			for layer in layers:
 				layer.focus(eye)
+			for k in 96:
+				scene.update_lod()
+				scene.atmosphere(5.)
+				await process_frame
+				var places=scene.get_node("places")
+				if k>=24 and places.active.size()==places.wanted.size() and scene.cover.tufts.settled():break
 			for k in 5:await RenderingServer.frame_post_draw
 			var name = id+("Window" if side else "Outside")+".jpg"
 			var err = root.get_texture().get_image().save_jpg(dir.path_join(name),.965)

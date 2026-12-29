@@ -32,7 +32,7 @@ func run():
 				assert(int(b[l+11]/layer.span)==int(key)/int(layer.stride))
 			node.free()
 	print("pages ",layer.pages.size()," stems ", n," eligible roots ", roots)
-	assert(n==533087)
+	assert(n==532816)
 	for j in 9:
 		for i in 14:
 			var start := Time.get_ticks_usec()

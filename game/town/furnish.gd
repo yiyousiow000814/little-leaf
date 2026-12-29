@@ -237,11 +237,13 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 				prop[6]=change[4]
 				if change.size()>5:prop[5]=change[5]
 				if change.size()>6:prop.append(change[6])
+	if district=="leaf":
+		preload("res://terrain/rooms/decor/station.gd").fit_lining(id,layout[0])
 	for row in layout[0]:
 		var instance = MeshInstance3D.new()
 		var exact:bool=row.size()>9 and row[9] in ["mesh","flue"]
 		var flue:bool=exact and row[9]=="flue"
-		if district=="leaf" and row[2]>=3. and id in preload("res://terrain/rooms/decor/station.gd").STREET:
+		if district=="leaf" and id in preload("res://terrain/rooms/decor/station.gd").STREET:
 			instance.set_meta("station_source",row[0])
 		instance.mesh = model(row[0],row[8],row[7]) if flue else model(row[0])
 		if exact or row[0].begins_with("听故事的圆毯"):

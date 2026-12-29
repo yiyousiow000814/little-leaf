@@ -62,6 +62,9 @@ func bind(id:String,origin:Vector2i,material:ShaderMaterial,lift:Image,tint:Imag
 	material.set_shader_parameter("cover_rect",Vector4(origin.x,origin.y,768.,768.))
 	material.set_shader_parameter("cover_kind",texture)
 	material.set_shader_parameter("cover_soft",texture)
+	if id=="5_15.bin" or id=="5_14.bin":
+		material.set_shader_parameter("cape_grass",preload("res://terrain/cape/lawn.gd").coverage(raw,width,origin))
+		material.set_shader_parameter("cape_yards",true)
 	tufts.page(origin,data,lift,tint)
 
 # A 96 m meadow crosses up to four 768 m terrain pages. Composite only

@@ -157,6 +157,19 @@ def flowers(g,x,z,w,petal):
                 (c[0]+co,v-.033,t+si),(c[0]+co*.64-si*.48,v-.02,t+si*.64+co*.48),petal)
         circle(g,u+.016,v-.025,t,.016,.016,'ffd37b',7)
 
+def arris(g,x,z,height,side,section,colour):
+    """Solid bevelled corner from the front shoulder around the return."""
+    def p(i,t):
+        u,v,k=section[i]
+        return x+u*side,v,z+t
+    for j,(_,_,k) in enumerate(section):
+        l,r=(j-1,j) if side>0 else (j,j-1)
+        g.q(p(l,0),p(r,0),p(r,height),p(l,height),shade(colour,k))
+        if j>1:
+            g.tri(p(0,0),p(r,0),p(l,0),shade(colour,.88))
+            g.tri(p(0,height),p(l,height),p(r,height),colour)
+
+
 def shutter(f,h,win,z,tone,hardware):
     """A pair of open leaves fit between adjacent window casings."""
     w=win['宽']
@@ -174,7 +187,15 @@ def shutter(f,h,win,z,tone,hardware):
         mid=edge+s*span/2
         f.b(mid,-.063,z+.5*height,span,.041,height-.009,shade(tone,.88))
         for j in (-1,1):
-            f.b(mid+j*(span/2-.022),-.089,z+height/2,.043,.038,height,tone)
+            if h['编号']==17452 and j==-s:
+                # A lighter, bevelled inside stile on the fruit shop's walnut
+                # shutters bridges the white casing and the dark louvres.
+                arris(f,edge,z+.003,height-.006,s,[
+                    (-.013,-.062,.86),(-.013,-.092,1.15),
+                    (.004,-.109,1.63),(.026,-.116,1.31),(.046,-.111,1.07),
+                    (.046,-.062,.94)],tone)
+            else:
+                f.b(mid+j*(span/2-.022),-.089,z+height/2,.043,.038,height,tone)
             f.b(mid,-.088,z+height/2+j*(height/2-.035),span-.084,.033,.069,tone)
         # Overlapping, outward-sloping louvres, fixed between the stiles.
         n=round((height-.141)/.119)
@@ -319,7 +340,18 @@ def storefront(g,h):
         bead(g,x,-.091,1.56,2.43,.069,.027,shade(c,1.11),True)
         timber_stop(g,x,-.09,2.795,c)
         if s not in h.get('_joint',{}):
-            g.b(s*(half-.005),.086,1.617,.067,.177,2.643,shade(c,.91))
+            if h['编号']==17452:
+                # Return to the bright side lane with a rounded, painted
+                # corner board. A single profile replaces the square butt.
+                arris(g,s*half,.295,2.586,s,[
+                    (-.026,-.025,.92),(.004,-.025,1.04),(.031,-.009,1.4),
+                    (.052,.016,1.64),(.061,.056,1.41),(.054,.171,1.04),
+                    (-.026,.171,.86)],c)
+                # Wrap the bottom of the upright back into the stone base.
+                g.b(s*(half-.031),.013,.316,.21,.234,.075,shade(c,.89))
+                g.b(s*(half-.031),.017,.365,.221,.247,.029,shade(c,1.12))
+            else:
+                g.b(s*(half-.005),.086,1.617,.067,.177,2.643,shade(c,.91))
             g.b(s*half,.074,2.947,.091,.214,.121,shade(c,1.02))
     g.b(0,-.054,3.028,2*half-.014,.114,.194,shade(c,.92))
     g.b(0,-.088,3.107,2*half-.006,.162,.053,shade(c,1.14))
@@ -360,13 +392,21 @@ def plinth(f,h):
             stop=end
 
 
-def upper(f,h):
+def upper(frame,h):
     e=h['外观']
     c='f8f2e4'
     hardware=HARDWARE[SHOP[h['编号']][3]]
     for win in e['窗']:
-        if win['层']==1 or win['面']!='S':continue
-        x,w=win['中'],win['宽']
+        if win['面']=='S' and win['层']>1:
+            f=frame
+            x=win['中']
+        elif h['编号']==17452 and win['面']=='W':
+            # Exposed return on the alley. Match all five white casings and
+            # crossbars to the front, with local horizontal reversed on W.
+            f=frame.sub(-h['宽']/2,0,a=-pi/2)
+            x=-win['中']
+        else:continue
+        w=win['宽']
         z=e['层'][win['层']-1]['底']+win['底']
         height=win['高']
         window_moulding(f,x-w/2,x+w/2,z,height,c)
@@ -386,9 +426,9 @@ def upper(f,h):
         timber=e['木架']['颜色']
         for level in e['层'][1:]:
             z=level['底']
-            f.b(0,-.045,z+.092,h['宽'],.092,.173,timber)
+            frame.b(0,-.045,z+.092,h['宽'],.092,.173,timber)
             for x in (-h['宽']/2+.082,0,h['宽']/2-.082):
-                f.b(x,-.035,z+level['高']/2,.151,.082,level['高'],timber)
+                frame.b(x,-.035,z+level['高']/2,.151,.082,level['高'],timber)
 
 
 def fit_gables(homes):

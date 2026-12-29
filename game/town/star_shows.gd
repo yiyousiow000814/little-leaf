@@ -3,8 +3,8 @@ extends Node3D
 ## x, z, centre above sea, facade normal, straight panel length, arc radius, height.
 const SIGNS=[
  [4109,25384.7,10325.55,28.2,Vector3.BACK,7.,15.8,15.5,"a7ecd7","ffd0ab"],
- [4213,25690.45,10339.1,28.4,Vector3.BACK,9.,1.88,11.5,"68bdd9","ffac48"],
- [4134,25431.,10328.3,33.1,Vector3.LEFT,2.7,10.85,11.6,"fbc862","f27b61"],
+ [4213,25690.45,10339.1,28.4,Vector3.BACK,9.,3.14,11.5,"68bdd9","ffac48"],
+ [4134,25431.,10328.3,33.1,Vector3.LEFT,2.7,11.53,11.6,"fbc862","f27b61"],
  [18293,25367.6,10139.35,21.4,Vector3.FORWARD,8.2,0.,4.25,"7c92fa","ea947a"],
  [7047,25201.45,10303.1,24.2,Vector3.RIGHT,15.6,0.,8.7,"59dbbc","fed27a"]]
 var stages=[]
@@ -71,6 +71,23 @@ func _ready():
 			strip(face,x,y,up,u,v)
 			strip(rail,x-inset,y-inset,up+Vector3.UP*.28,u,v)
 			u=v
+		if a[0] in [4213,4134]:
+			# Close the top, underside and exposed ends of the projecting
+			# fascia. The return reaches the wall behind the balcony rails.
+			var depth=2.2 if a[0]==4213 else 1.65
+			var lip=Vector3.UP*(a[7]*.5+.28)
+			var last=Vector3.ZERO
+			for j in path.size():
+				var normal=(path[mini(j+1,path.size()-1)]-path[maxi(j-1,0)]).normalized().cross(Vector3.UP)
+				var inner=path[j]-normal*depth
+				if j==0 or j==path.size()-1:strip(rail,path[j],inner,lip,0.,1.)
+				if j>0:
+					for sign_y in [-1.,1.]:
+						var rise=lip*sign_y
+						rail.set_normal(Vector3.UP*sign_y)
+						for vtx in [path[j-1],last,path[j],path[j],last,inner]:
+							rail.add_vertex(vtx+rise)
+				last=inner
 		for st in [rail,face]:
 			var panel=MeshInstance3D.new()
 			panel.mesh=st.commit()
@@ -105,15 +122,29 @@ func _ready():
 			m.texture_repeat=false
 			m.emission_texture=g
 		if "signs" in host:host.signs.append(m)
-		var light=OmniLight3D.new()
-		light.position=path[path.size()/2] if path.size()>2 else mid
-		light.position+=n*3.
-		light.position.y=18.
-		light.omni_range=13.
-		light.light_energy=0.
-		quality.lamp(light,false)
-		add_child(light)
-		stages.append({"a":a,"centre":mid,"mat":m,"light":light,"show":null,"ratio":length/a[7],"tick":-1})
+		# Sample the actual illuminated face including its turn, rather than
+		# lighting the inside of the building or projecting along one axis.
+		var spill=[]
+		var count=ceili(length/14.)
+		for k in count:
+			var distance=length*(k+.5)/count
+			for j in range(1,path.size()):
+				var edge=path[j]-path[j-1]
+				if distance>edge.length():
+					distance-=edge.length()
+					continue
+				var light=OmniLight3D.new()
+				var tangent=edge.normalized()
+				light.position=path[j-1]+tangent*distance+tangent.cross(Vector3.UP)*5.5
+				light.position.y=19.4
+				light.omni_range=17.
+				light.omni_attenuation=.85
+				light.light_energy=0.
+				quality.lamp(light,false)
+				add_child(light)
+				spill.append(light)
+				break
+		stages.append({"a":a,"centre":mid,"mat":m,"spill":spill,"show":null,"ratio":length/a[7],"tick":-1})
 	_process(0.)
 
 func strip(st,x,y,up,u,v):
@@ -122,6 +153,22 @@ func strip(st,x,y,up,u,v):
 		st.set_uv(Vector2(u if c<2 else v,c%2))
 		st.set_normal(norm)
 		st.add_vertex((x if c<2 else y)+(up if c%2==0 else -up))
+
+func spill_colour(id:int,t:float)->Color:
+	match id:
+		4134:
+			var phase=fmod(t,18.)
+			var scene=floori(phase/6.)
+			var paint=[Color("62ede4"),Color("79b5ff"),Color("fa778a")]
+			return paint[scene-1].lerp(paint[scene],smoothstep(0.,.84,fmod(phase,6.)))
+		18293:
+			var phase=fmod(t,15.)
+			var moon=Color("7b9be6")
+			var amber=Color("ffbf78")
+			return moon.lerp(amber,smoothstep(3.55,4.27,phase)-smoothstep(8.49,9.2,phase))
+		7047:return Color("86edbf").lerp(Color("fdc575"),smoothstep(7.9,8.65,fmod(t,12.))-smoothstep(11.,12.,fmod(t,12.)))
+		4213:return Color("75ceff").lerp(Color("ffc76c"),smoothstep(1.,3.,fmod(t,13.26))-smoothstep(10.,12.,fmod(t,13.26)))
+	return Color("a7ecd7")
 
 func _screen_settings(keys:Array):
 	if "scenery" in keys or "lamps" in keys:_process(0.)
@@ -138,11 +185,15 @@ func _process(delta):
 			power=lerpf(.43,.98,host.sky.day)*(1.-outage*.3)
 			mall_rim.emission_energy_multiplier=(1.-host.sky.day)*1.45*(1.-outage)
 		var t=elapsed+i*2.17
-		var hue=Color(s.a[8]).lerp(Color(s.a[9]),.5+.48*sin(t*.85))
-		s.light.light_color=hue
-		s.light.light_energy=(1.-host.sky.day)*power*(3.+host.sky.rain*2.)
-		s.light.visible=d<90. and s.light.light_energy>.01
-		if s.light.visible:active_lights.append(s.light)
+		# Colour follows each scene, never individual high-contrast frames.
+		var hue=spill_colour(s.a[0],t)
+		var strength=(1.-host.sky.day)*power*(6.+3.*host.sky.rain)*(1.-smoothstep(72.,90.,d))
+		for k in s.spill.size():
+			var light=s.spill[k]
+			light.light_color=Color(s.a[8]).lerp(Color(s.a[9]),k*.5) if i==0 else hue
+			light.light_energy=strength
+			light.visible=strength>.01
+			if light.visible:active_lights.append(light)
 		if i==0:
 			# Compatibility scales the gradient in sRGB. Convert only the
 			# multiplier on this screen, keeping spill lights in linear energy.

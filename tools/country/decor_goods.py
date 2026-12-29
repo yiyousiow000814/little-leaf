@@ -19,7 +19,10 @@ mapping={"bolts":["货桌_cloth",1152,[31]],"swatches":["柜台_cloth",216,[2235
          "pots":["柜台_jars",432,[5771,5772,2235,2023,2024]],
          "flowers":["花桶台阶_C",24882,[2688]],
          "flowerTable":["货桌_flower",6216,[31]],
-         "flowerDesk":["柜台_flower",1590,[2235,5771,5772]]}
+         "flowerDesk":["柜台_flower",1590,[2235,5771,5772]],
+         "oven":["大烤炉_C",96,[3301]],"bread":["面包斜架_C",2204,[2252]],
+         "ironTable":["货桌_iron",4944,[31]],"rings":["货架_iron",7792,[31]],
+         "ironDesk":["柜台_iron",1272,[5771,5772,2235]]}
 
 def geos(k):
  a,n,*_=cat[k]
@@ -48,6 +51,21 @@ def components(k):
 def generate(name,key):
     _,n,keep=mapping[name]
     assert len(next(geos(key))[1])==n
+    if name in ('oven','bread','ironTable','rings','ironDesk'):
+        from decor_shop import bakehouse,bread,fittings
+        if name=='oven':bakehouse()
+        elif name=='bread':
+            _,verts,_,_,slots,_=next(geos(key))
+            bread(verts,slots[:,0])
+        else:fittings(name,components(key))
+        return
+    if name=='tea':
+        # station.gd fits the first five boards and last board inside the stiles.
+        _,verts,_,_,slots,_=next(geos(key))
+        assert np.all(slots[:192,0]==8201) and not np.any(slots[192:,0]==8201)
+        boards=verts[:192].reshape(8,24,3)
+        assert np.allclose(np.ptp(boards,axis=1),
+            [[1.2,.025,.35]]*5+[[.03,1.95,.35]]*2+[[1.2,1.95,.02]],atol=1e-6)
     if name.startswith('flower'):
         from decor_flowers import arrangement
         arrangement(name,components(key),palette)
@@ -82,9 +100,21 @@ def generate(name,key):
             pipe([(x-.077-.041*cos(a),y+.081+.045*sin(a),z)
                   for a in np.linspace(-1.96,2.13,19)],.007,'553124')
         elif name=='tea' and slot!=871:
-            turn([(0,.9),(.05,1),(.88,1),(.96,.9),(1,.9)],c,METAL)
-            for a in [.07,.81]: turn([(a,.992),(a+.01,1.02),(a+.025,1.01)],brass,METAL)
-            turn([(.97,.97),(1.02,1),(1.10,.98),(1.13,.89),(1.14,.31)],brass,METAL)
+            # Rolled feet, a short shoulder and a fitted, recessed brass lid.
+            # Keep the recorded 170 mm body + 30 mm lid for each canister.
+            shoulder={8202:.78,8204:.87,8205:.72,8206:.82}[slot]
+            neck={8202:.77,8204:.84,8205:.73,8206:.8}[slot]
+            turn([(0,.82),(.012,.91),(.029,.94),(.049,.94),(.065,.91),
+                  (.087,.965),(.13,.99),(.24,1),(shoulder,1),
+                  (shoulder+.05,.972),(.954,neck),(.98,neck-.03),(1,neck-.03)],c,METAL)
+            turn([(1,neck),(1.012,neck+.035),(1.046,neck+.035),(1.055,neck),
+                  (1.126,neck),(1.15,neck-.028),(1.16,neck-.1),
+                  (1.14,neck-.16),(1.14,.31),(1.17647,.21),(1.17647,.14)],'bc884d',METAL)
+        elif name=='tea':
+            # Porcelain foot ring, flaring lip, and an actual concave interior.
+            turn([(0,.42),(.03,.46),(.12,.46),(.16,.52),(.27,.69),
+                  (.47,.82),(.78,.93),(.96,1),(1,.99),(1,.95),
+                  (.95,.925),(.75,.87),(.48,.76),(.32,.61),(.24,.4),(.23,.15)])
         elif h<.067 or slot==871:
             turn([(0,.5),(.1,.51),(.22,.7),(.68,.94),(.97,1),(1,.96),(.95,.89),(.57,.81),(.22,.45)])
         else:

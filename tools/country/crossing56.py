@@ -107,7 +107,39 @@ def road_lid(road):
     return lid
 
 
+def reserve_rail_deck():
+    """Do not scatter soil grass through the two red walkways of bridge 96."""
+    folder = ROOT / "terrain/trainbridges"
+    row = next(r for r in core.read_json(folder/"index.json")["pages"] if r[0]=="铁96")
+    file, offset, size, packed, faces = row[3]
+    with (folder/f"train{file}.bin").open("rb") as fp:
+        fp.seek(offset)
+        raw = zlib.decompress(fp.read(packed))
+    assert len(raw) == size
+    vertices = np.frombuffer(raw, "<f4", 9*faces).reshape(-1, 3, 3)
+    # Work from the span's surveyed footprint, not a circle around the road.
+    colors = np.frombuffer(raw, "<f4", 12*faces, 36*faces).reshape(-1,3,4)
+    deck = vertices[np.rint(colors[:,0,0]*255)==140]
+    polys = sh.polygons(deck[:,:,[0,2]].astype(float))
+    shape = sh.union_all(polys[sh.area(polys)>.005])
+    assert 160 < shape.area < 260
+    page = ROOT / "terrain/cover/pages" / PAGE
+    blob = page.read_bytes()
+    scale = struct.unpack_from("<I", blob)[0]
+    mask = np.frombuffer(zlib.decompress(blob[4:]), np.uint8).reshape(768*scale,768*scale,4).copy()
+    x, z, right, bottom = shape.bounds
+    a,b = np.mgrid[int((x-23043)*scale)-2:int((right-23043)*scale)+3,
+                   int((z-13827)*scale)-2:int((bottom-13827)*scale)+3]
+    selected = sh.contains_xy(shape.buffer(.16),23043+(a+.5)/scale,13827+(b+.5)/scale)
+    count = np.count_nonzero(mask[b[selected],a[selected],1])
+    if count:
+        mask[b[selected], a[selected],1] = 0
+        page.write_bytes(blob[:4]+zlib.compress(mask.tobytes(),6))
+    print("bridge 96: removed grassy cells",count,"over",round(shape.area,1),"m²")
+
+
 def bake():
+    reserve_rail_deck()
     road, refs = deck_and_refs()
     lid = road_lid(road)
     with (ATLAS / "full.bin").open("rb") as fp:

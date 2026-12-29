@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, fog_disabled, ambient_light_disabled, specular_disabled;
 #include "res://terrain/worldlight.gdshaderinc"
+#include "res://terrain/snowline.gdshaderinc"
 uniform float reach = 60.;
 varying vec3 leaf_color;
 varying float depth_m;
@@ -15,6 +16,10 @@ void vertex() {
 	float scale = reach/60.;
 	float fade = rank > .375 ? 16.*scale : (rank > .14375 ? 36.*scale : reach);
 	float keep = 1. - smoothstep(fade*.76,fade,depth_m+phase*3.);
+	// Keep one snow weight for the entire stem, including its flower.
+	float zone = thaw_influence(root.xz);
+	float frost = zone>0. ? zone*thaw_cover(root) : 0.;
+	keep *= 1.-smoothstep(.19+.17*phase,.72+.22*phase,frost);
 	float widen = 1. + .45*smoothstep(10.,16.,depth_m/scale) + .75*smoothstep(26.,36.,depth_m/scale);
 	VERTEX.xz *= widen;
 	VERTEX *= keep;
@@ -27,6 +32,7 @@ void vertex() {
 	vec3 high = min(COLOR.rgb*vec3(1.13,1.10,1.0),vec3(1.));
 	vec3 tint = UV.x>.5 ? INSTANCE_CUSTOM.rgb : mix(low,high,smoothstep(0.,1.,UV.y));
 	if (UV.x>1.5) tint=vec3(.99,.72,.22);
+	tint = mix(tint,vec3(.76,.84,.79),frost*(.41+.43*UV.y));
 	leaf_color = OUTPUT_IS_SRGB ? tint : mix(tint/12.92,pow((tint+.055)/1.055,vec3(2.4)),step(vec3(.04045),tint));
 }
 

@@ -116,6 +116,10 @@ def surveyed(folder):
         start,end=b['起点'],b['终点']
         r=owner(routes,b['线'],start,end)
         lo,hi=sorted([r.dist(start),r.dist(end)])
+        if r.index==25 and b['编号']=='铁66' and abs(lo-5475.62)<.1:
+            # The revised southern highway cuts diagonally under both lines.
+            # End the embankment and start the girder on the same 75 cm tie.
+            lo=5463.
         r.bridges.append((lo,hi,b))
     for t in load(folder,'隧道.json')['铁路隧道']:
         start,end=[(k['x'],k['y']) for k in t['洞口']]
@@ -176,6 +180,12 @@ def zones(folder):
               if p['properties'].get('name') in lookup and p['properties'].get('icon')=='train']
     crossings=[(k['x'],k['y']) for k in load(folder,'铁路高度.json')['铁路和道路交叉'] if '平交' in k['方式']]
     station_tree,gate_tree=cKDTree(stations),cKDTree(crossings)
+    overhead=[]
+    for b in load(folder,'城外公路桥.json')['桥']:
+        if '铁路' not in str(b.get('下面','')) or b.get('最小高差',100)>8.:continue
+        a,z=b['两头']
+        line=sh.LineString([a[:2]]+[p[:2] for p in b['墩']]+[z[:2]])
+        overhead.append((line,b['宽']*.5+b['人行道宽'],b['编号']))
     for r in routes:
         r.x=np.r_[np.arange(0.,r.length-.2,.75),r.length]
         r.p=r.sample(r.x)
@@ -188,6 +198,14 @@ def zones(folder):
         r.tunnel=within(r.x,r.tunnels)
         r.bridge=within(r.x,r.bridges)
         r.draw=np.ones(len(r.x),bool)
+        r.underpasses=[]
+        if r.power:
+            for axis,half,key in overhead:
+                if not r.line.intersects(axis):continue
+                # Include the mast's 2.8 m lateral offset and the deck fascia.
+                nearby=sh.dwithin(sh.points(r.p[:,:2]),axis,half+3.65)
+                for left,right in np.flatnonzero(np.diff(np.r_[False,nearby,False])).reshape(-1,2):
+                    r.underpasses.append((r.x[left],r.x[right-1],key))
         r.ties=np.ones(len(r.x),bool)
         r.extend=np.zeros(len(r.x))
         r.joins={}
@@ -337,6 +355,20 @@ def powerline(r):
                 r.piers[i]=r.sample([r.dist(pier)])[0]
                 poles=[j for j in poles if abs(r.x[j]-r.x[i])>13.]
                 poles.append(i)
+    # Flank the bridge rather than running a support through its deck.
+    # Lower the wire smoothly before the deck, matching tunnel clearance.
+    r.contact=np.where(r.tunnel,5.1,5.5)
+    for lo,hi,_ in r.underpasses:
+        t=np.clip(np.maximum(lo-r.x,r.x-hi)/30.,0.,1.)
+        r.contact=np.minimum(r.contact,5.1+.4*t*t*(3.-2.*t))
+        if not any(lo<=r.x[i]<=hi for i in poles):continue
+        poles=[i for i in poles if not lo<=r.x[i]<=hi]
+        for side in (-1,1):
+            target=lo-4 if side<0 else hi+4
+            near=np.flatnonzero((abs(r.x-target)<4)&r.draw&~r.tunnel&~r.bridge&~r.gate&(abs(r.extend)<=.12))
+            if not len(near):continue
+            i=int(near[np.argmin(abs(r.x[near]-target))])
+            if all(abs(r.x[j]-r.x[i])>13. for j in poles):poles.append(i)
     poles=sorted(poles)
     anchors=np.unique(np.r_[poles,np.arange(0,len(r.x),12),len(r.x)-1,
                             np.flatnonzero(np.diff(r.draw)),np.flatnonzero(np.diff(r.draw))+1]).astype(int)
@@ -346,7 +378,7 @@ def powerline(r):
 
 def powergear(chunk,r,start,end,counts):
     def anchor(k):
-        return r.p[k]+UP*(5.1 if r.tunnel[k] else 5.5)
+        return r.p[k]+UP*r.contact[k]
     for i in r.poles:
         if not start<=i<end:continue
         base=r.piers.get(i,r.p[i])+r.n[i]*2.8
@@ -356,7 +388,10 @@ def powergear(chunk,r,start,end,counts):
         elbow=base.copy()
         elbow[2]=tip[2]
         chunk.rod(base,base+UP*7.2,.25,'6f7d74')
-        chunk.rod(base-UP*(0 if r.bridge[i] else 1.25),base+UP*.52,.34,'989888')
+        depth=0. if r.bridge[i] else 1.25
+        if depth and r.index in (23,25) and np.linalg.norm(base[:2]-[8106.,8302.])<108.:
+            depth=max(depth,-r.soil[i]+.1)
+        chunk.rod(base-UP*depth,base+UP*.52,.34,'989888')
         chunk.rod(base+UP*.48,base+UP*.55,.37,'bcb6a5')
         for h in (5.65,6.6,7.15):
             chip=base+UP*h
@@ -476,14 +511,16 @@ def mine_only(D):
 
 
 def bake(D):
-    from PIL import Image
     from scipy.ndimage import map_coordinates
     source=D/'城外/全图'
     routes=zones(source)
     views=shots(routes)
     (D.parent/'rail_views.json').write_text(json.dumps(views,ensure_ascii=False),'utf8')
-    with Image.open(source/'高度图_16位.png') as dem:
-        data=np.asarray(dem)
+    # Surveyed tracks and bridge limits follow the current design, but the
+    # bottom skirt must meet the heightfield that the game actually loads.
+    with (ROOT/'game/terrain/atlas/full.bin').open('rb') as f:
+        dem=rails_mine.packet(f).reshape(2934,4668)
+    data=np.rint((dem+200.)*50.).astype('<u2')
     counts=Counter()
     manifest=[]
     archive=None
@@ -499,6 +536,16 @@ def bake(D):
         r.poles,r.wires=powerline(r)
         z=map_coordinates(data,r.p[:,:2].T[::-1]/6-.5,order=1)/50.-200.
         r.soil=np.minimum(-.9,z-r.p[:,2]-1.)
+        if r.index in (23,25):
+            # The two approach skirts and mast footings border the new road
+            # cut. Sample the outer toes on the live 1 m tile, not its centre.
+            ids=np.flatnonzero(np.linalg.norm(r.p[:,:2]-[8106.,8302.],axis=1)<110.)
+            with (ROOT/'game/terrain/atlas/10_10.bin').open('rb') as f:
+                lift=rails_mine.packet(f).reshape(769,769)
+            for side in (-2.85,2.85):
+                q=(r.p[ids]+r.n[ids]*side)[:,:2].T[::-1]-3.
+                h=map_coordinates(dem,q/6.,order=1)+map_coordinates(lift,q-7680.,order=1)
+                r.soil[ids]=np.minimum(r.soil[ids],h-r.p[ids,2]-.6)
         for start in range(0,len(r.x)-1,288):
             end=min(len(r.x)-1,start+288)
             chunk=section(r,start,end,counts,rng)

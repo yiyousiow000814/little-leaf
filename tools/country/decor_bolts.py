@@ -14,7 +14,11 @@ DESK = ((.990, .000, (-.600, -.290), "c88389 718cc2"),)
 
 
 def bolts(desk):
-    for j, (floor, z, centres, colors) in enumerate(DESK if desk else ROWS):
+    folded_rows(DESK if desk else ROWS)
+
+
+def folded_rows(rows):
+    for j, (floor, z, centres, colors) in enumerate(rows):
         ends = []
         for i, (x, color) in enumerate(zip(centres,colors.split(),strict=True)):
             # Each bolt folds back under itself. Round the folded edge and

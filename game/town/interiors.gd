@@ -159,6 +159,28 @@ static func _fit_nosing(rows: PackedFloat32Array, k: int):
 		rows[k+11] += signf(rows[k+11] - rows[tread+11]) * .0065
 		rows[k+7] += .003
 
+# Legacy straight flights have paired 184 mm boards and 36 mm lips.
+# The rise varies by storey. Read it from adjacent boards on the same
+# run, keeping every top, lip and original collision transform in place.
+static func _seat_flights(rows: PackedFloat32Array) -> PackedFloat32Array:
+	var visual := PackedFloat32Array()
+	for k in range(0,rows.size()-60,20):
+		if not is_equal_approx(rows[k+5],.184) or not is_equal_approx(rows[k+25],.036):continue
+		var next := k+40
+		if not is_equal_approx(rows[next+5],.184) or not is_equal_approx(rows[next+25],.036):continue
+		if rows[k] < .25 or rows[k]!=rows[next] or rows[k+3]!=rows[next+3]:continue
+		if rows[k+8]!=0. or rows[k+10]!=rows[next+10]:continue
+		if absf(absf(rows[next+11]-rows[k+11])+.003-rows[k+10])>.0001:continue
+		var rise := rows[next+7]-rows[k+7]
+		if rise<=rows[k+5]+.0001 or rise>.23:continue
+		if visual.is_empty():visual=rows.duplicate()
+		# Each pair also supplies the first board above the landing.
+		for i in [k,next]:
+			visual[i+7]=rows[i+7]-(rise-rows[i+5])*.5
+			visual[i+5]=rise
+	return rows if visual.is_empty() else visual
+
+
 # The chair rail is centred at the panel top. At window and door reveals
 # their end grain overlays by half the rail height in both orientations.
 static func _fit_rail(rows: PackedFloat32Array, k: int):
@@ -275,7 +297,7 @@ func _bind(plan: Array, parent: Node3D):
 			_tower_plaster(rows,TOWER_DEPTH[id],atan2(house.global_basis.x.z,house.global_basis.x.x))
 		if district=="outland" and id in ["1933","1951"]:preload("res://terrain/outland/platform_well.gd").room(id,rows,kind)
 		if district=="outland" and id=="16633":preload("res://terrain/outland/station_jamb.gd").room(rows,kind)
-		geometry.buffer = rows
+		geometry.buffer = _seat_flights(rows) if kind==0 else rows
 		cursor += count*80
 		var batch := MultiMeshInstance3D.new()
 		batch.multimesh = geometry

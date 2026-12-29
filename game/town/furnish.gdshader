@@ -127,6 +127,13 @@ void fragment() {
 	METALLIC = kind.y;
 	EMISSION = glow.rgb*glow.a+(OUTPUT_IS_SRGB ? pow(reflection,vec3(1./2.2)) : reflection);
 #ifdef TRANSLUCENT
+	// Integrate the tiny highlight of curved glass over the pixel footprint.
+	// Flat panes keep the original finish. Only broaden the reflection on
+	// the curved surface, preserving the transmission and tint.
+	vec3 dx = dFdx(n);
+	vec3 dy = dFdy(n);
+	float variance = min(.12,.42*(dot(dx,dx)+dot(dy,dy)));
+	ROUGHNESS = pow(min(1.,pow(ROUGHNESS,4.)+variance),.25);
 	ALPHA = base.a;
 #endif
 }
