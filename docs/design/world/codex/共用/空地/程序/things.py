@@ -65,7 +65,9 @@ def main(d,out,typ):
                     last.setdefault(k,[]).append((x,y));break
     with open(out,'w',newline='',encoding='utf-8') as f:
         w=csv.writer(f);w.writerow(['x','y','kind','大小倍数','朝向度','为什么在这里'])
-        for X,Y,k,s,a in put:w.writerow([round(X,1),round(Y,1),k,round(s,2),int(a),WHY[k]])
+        for X,Y,k,s,a in put:
+            if k in('barrow','pot','stump3'):continue        # 只为了看起来自然的，不放
+            w.writerow([round(X,1),round(Y,1),k,round(s,2),int(a),WHY[k]])
     from collections import Counter
     print(out,len(put),dict(Counter(p[2] for p in put)),'门',len(doors),'轨',len(rail))
 if __name__=='__main__':main(sys.argv[1],sys.argv[2],sys.argv[3] if len(sys.argv)>3 else 'town')
