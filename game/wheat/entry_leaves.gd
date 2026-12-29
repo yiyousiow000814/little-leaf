@@ -37,6 +37,9 @@ func panel(width,height,paint,ring):
 	var metal = Color("6e5542")
 	var brass = Color("d3a35d")
 	var n = maxi(4,roundi(width/.165))
+	# Keep the 3 mm joints, but back them with an inset tongue. Daylight
+	# between the original slats blinked on/off with subpixel camera motion.
+	part(st,cube,stain.darkened(.31),Vector3(width*.5,height*.5,0),Vector3(width-.016,height-.014,.032))
 	for i in n:
 		part(st,cube,stain.darkened(.024*(i%3)),Vector3((i+.5)*width/n,height*.5,0),Vector3(width/n-.003,height,.054))
 	for y in [.125,height-.125]:

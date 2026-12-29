@@ -204,8 +204,35 @@ func fields(tex:ImageTexture,origin:Vector2,tufts:bool,fine:Array):
 	mat.set_shader_parameter("palette",palette)
 	mat.set_shader_parameter("origin",origin)
 	mat.set_shader_parameter("field",tex)
+	if not tufts and get_parent().cover:
+		var paint=get_parent().cover.plot(Vector2i(origin))
+		if paint:mat.set_shader_parameter("painted",paint)
 	mat.set_shader_parameter("blades",tufts)
 	return mat
+
+# Remove seeded cells under a round store at load time. Register against all
+# intersected pages, including when the door and rear wall straddle the seam.
+var stores: Dictionary = {}
+func reserve_store(center:Vector2,radius:float):
+	var reach:=radius+.42 # allow for a quarter-metre cell plus wind
+	var first:=Vector2i(((center-Vector2.ONE*reach)/SIZE).floor())
+	var last:=Vector2i(((center+Vector2.ONE*reach)/SIZE).floor())
+	for x in range(first.x,last.x+1):
+		for z in range(first.y,last.y+1):
+			var page:=Vector2i(x,z)
+			if not stores.has(page):stores[page]=[]
+			stores[page].append([(center-Vector2(page*SIZE))*4.,reach*4.])
+
+func clear_stores(coord:Vector2i,image:Image):
+	if not stores.has(coord):return
+	for data in stores[coord]:
+		var c:Vector2=data[0]
+		var r:float=data[1]
+		for y in range(maxi(0,floori(c.y-r)),mini(image.get_height(),ceili(c.y+r))):
+			var chord:=sqrt(maxf(0.,r*r-(y+.5-c.y)*(y+.5-c.y)))
+			var left:=maxi(0,ceili(c.x-chord-.5))
+			var right:=mini(image.get_width(),floori(c.x+chord-.5)+1)
+			if right>left:image.fill_rect(Rect2i(left,y,right-left,1),Color.BLACK)
 
 func load_page(coord:Vector2i,region:Array):
 	var part=int(region[0])
@@ -228,6 +255,7 @@ func load_page(coord:Vector2i,region:Array):
 	if not data[0].is_empty():
 		var fine=local_map(coord*SIZE)
 		var image=Image.create_from_data(384,384,false,Image.FORMAT_RG8,data[0])
+		clear_stores(coord,image)
 		var tex=ImageTexture.create_from_image(image)
 		var soil=MeshInstance3D.new()
 		soil.mesh=plate

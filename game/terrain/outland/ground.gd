@@ -47,9 +47,17 @@ func load_site(key):
 	var row = rows[key]
 	bank.seek(int(row[0]))
 	var mesh := ArrayMesh.new()
+	var finish: Material = mat
+	if key=="13868":
+		var stone := ShaderMaterial.new()
+		stone.shader = preload("res://terrain/terraces/coursed.gdshader")
+		stone.set_shader_parameter("origin", Vector3(row[2][0],row[2][1],row[2][2]))
+		stone.set_shader_parameter("encoded", true)
+		stone.set_shader_parameter("tint", mat.albedo_color)
+		finish = stone
 	for surface in Cape.read_mesh(bank,row[1]):
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,surface[1])
-		mesh.surface_set_material(mesh.get_surface_count()-1,mat)
+		mesh.surface_set_material(mesh.get_surface_count()-1,finish)
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.name = "Apron_"+key

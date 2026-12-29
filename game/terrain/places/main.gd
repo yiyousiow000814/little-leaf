@@ -7,6 +7,7 @@ const SKYLINE := 1700.
 const GRACE := 45.
 const TREES = preload("res://look/grove_town.gd")
 const CROPS = preload("res://wheat/crops.gd")
+var mill_detail = preload("res://terrain/places/mill_detail.gd").new()
 var entries = preload("res://terrain/places/entries.gd").new()
 var terrace_fix = preload("res://terrain/terraces/grade.gd").new()
 var corridors = preload("res://terrain/places/entries.gd").new()
@@ -91,6 +92,9 @@ func _ready():
 	var skyline = ShaderMaterial.new()
 	skyline.shader = preload("res://terrain/places/distant.gdshader")
 	materials.append(skyline)
+	var plaster = ShaderMaterial.new()
+	plaster.shader = preload("res://terrain/places/mill.gdshader")
+	materials.append(plaster)
 	add_child(crops)
 	reader.start(_worker)
 
@@ -294,6 +298,11 @@ func detailed(rows, files):
 				geometry = corridors.patch(source,rows[i+1],geometry,moving,mat)
 			geometry = preload("res://terrain/places/lookout.gd").adjust(source,rows[i+1],geometry)
 			geometry = terrace_fix.patch(paths[file_id][0],rows[i+1],geometry)
+			if source=="wheat/homes.bin":
+				geometry=mill_detail.patch(rows[i+1],geometry)
+				if mat==0 and mill_detail.groups.get(rows[i+1]) in ["Walls","Stone","Timber","Roofs"]:
+					meshes.append(surface(geometry[0],geometry[1],geometry[2],3))
+					continue
 			if timber:
 				var tips = on_branches(source,rows[i+1],geometry[0])
 				if not tips.is_empty():

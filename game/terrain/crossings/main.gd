@@ -66,8 +66,26 @@ func street_tree(kind: String, vertices: PackedVector3Array) -> ArrayMesh:
 	if species=="jpine":species="windpine"
 	return Trees.fit(tree_models.model(tree_materials,species,variant,false),radius,top)
 
+const SHRUBS=["bush","shrub","hedge"]
+var entries:Array=[]
+
+func reserve_store(door:Vector2,center:Vector2):
+	entries.append([door+(door-center).normalized()*2.75,center,door.distance_to(center)])
+
+func clear_entry(p:Array)->bool:
+	var pos:=Vector2(p[0],p[2])
+	var r:float=1.52*p[4]
+	for e in entries:
+		if pos.distance_squared_to(e[1])>144.:continue
+		if pos.distance_to(e[1])<e[2]+r:return false
+		if pos.distance_to(Geometry2D.get_closest_point_to_segment(pos,e[0],e[1]))<r+.63:return false
+	return true
+
 func model(kind: String) -> ArrayMesh:
 	if catalogue.has(kind):return catalogue[kind]
+	if kind.get_slice("_",0) in SHRUBS:
+		catalogue[kind]=preload("res://terrain/cover/shrub.gd").new().build(kind,material)
+		return catalogue[kind]
 	var record: Array=index.meshes[kind]
 	library.seek(int(record[0]))
 	var data:=library.get_buffer(int(record[1])).decompress(int(record[2]),FileAccess.COMPRESSION_DEFLATE)
@@ -150,6 +168,9 @@ func read_page(name: String, far: bool) -> Node3D:
 	for k in data:
 		if index.landmarks.has(k)!=far:continue
 		var list: Array=data[k]
+		if k.get_slice("_",0) in SHRUBS and not entries.is_empty():
+			list=list.filter(clear_entry)
+			if list.is_empty():continue
 		var multi:=MultiMesh.new()
 		multi.transform_format=MultiMesh.TRANSFORM_3D
 		multi.mesh=model(k)

@@ -14,7 +14,9 @@ func _ready():
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo=true
 	mat.roughness=.95
-	slab.material=mat
+	var finish=ShaderMaterial.new()
+	finish.shader=preload("res://terrain/terraces/coursed.gdshader")
+	slab.material=finish
 	leaves.material=mat
 	leaves.radial_segments=8
 	leaves.rings=4
@@ -47,6 +49,10 @@ func instances(rows: Array, mesh: Mesh):
 		mm.set_instance_color(i,rows[i][1].srgb_to_linear())
 	var visual=MultiMeshInstance3D.new()
 	visual.multimesh=mm
+	if mesh==slab:
+		var finish=mesh.material.duplicate()
+		finish.set_shader_parameter("origin",bed.get_meta("centre"))
+		visual.material_override=finish
 	bed.add_child(visual)
 	rows.clear()
 
@@ -93,13 +99,13 @@ func landing():
 		var h=y-.57*j
 		var edge=top+j*.24
 		solid(4.8,7.55,h-1.34,h,1.35,edge,edge)
-		block(6.175,h-.67,(edge+1.35)*.5,2.75,1.34,edge-1.35,Color("685849"))
-		block(6.175,h-.052,(edge+1.35)*.5,2.78,.10,edge-1.25,Color("947c63"))
+		block(6.175,h-.72,(edge+1.35)*.5,2.75,1.24,edge-1.35,Color("685849"))
+		block(6.175,h-.05,(edge+1.35)*.5,2.78,.10,edge-1.25,Color("947c63"))
 	for i in 13:
 		var h=y-(i+1)*.187
 		var z=top+i*.273
 		solid(4.81,6.16,-7.35,h,z,z+.273,z+.273)
-		block(5.485,(h-7.35)*.5,z+.1365,1.35,h+7.35,.273,Color("67594f"))
+		block(5.485,(h-7.35-.066)*.5,z+.1365,1.35,h+7.35-.066,.273,Color("67594f"))
 		for edge in [4.843,6.127]:
 			solid(edge-.032,edge+.032,h,h+1.,z,z+.273,z+.273)
 			if i%3==0:
@@ -122,6 +128,7 @@ func make_wall(r):
 	bed.collision_mask=0
 	bed.set_meta("source","terrace")
 	bed.set_meta("house",int(r[0]))
+	bed.set_meta("centre",Vector3(r[1],r[2],r[3]))
 	rng.seed=int(r[0])
 	var stone=Color("946544" if int(r[0])==5796 else "655e53")
 	var wood=Color("4c3830")
@@ -142,11 +149,11 @@ func make_wall(r):
 			var z=(da+db)*.5
 			var depth=maxf(da,db)-back+1.14
 			solid(left,right,y-rise,y,back-.73,da+.025,db+.025)
-			block(x,y-rise*.5-.01,z-depth*.5,width,rise,depth,stone,slope)
+			block(x,y-rise*.5-.06,z-depth*.5,width,rise-.10,depth,stone,slope)
 			block(x,y-.065,z+.013,width+.021,.13,.096,stone.lightened(.21),slope)
 			# Cover the coping and planting recess. The scarf extends under
 			# the building but never beyond the mapped rear setback.
-			block(x,y-.055,z-depth*.5,width,.109,depth,stone.lightened(.095),slope)
+			block(x,y-.055,z-depth*.5,width,.11,depth,stone.lightened(.095),slope)
 			var rows=ceili((rise-.145)/.36)
 			var dy=(rise-.145)/rows
 			for j in rows:

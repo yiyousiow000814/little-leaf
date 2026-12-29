@@ -63,7 +63,9 @@ func build():
 			var y=base+RISE*(k+1)
 			var dye=Color("9a604a").lightened(.026*((7*k+lane)%4))
 			box(Vector3(x,y-.145,-s),Vector3(1.42,.29,RUN),dye)
-			box(Vector3(x,y-.025,-s+direction*.145),Vector3(1.417,.05,.063),COPING,false)
+			# The visual nose wraps the riser with a small crown. The physical
+			# tread below remains at the surveyed elevation.
+			box(Vector3(x,y-.022,-s+direction*.145),Vector3(1.417,.05,.063),COPING,false)
 			if lane<2:
 				var footing=START-.56
 				box(Vector3(x,(y+footing-.29)*.5,-s),Vector3(1.42,y-footing-.29,RUN),MASONRY)

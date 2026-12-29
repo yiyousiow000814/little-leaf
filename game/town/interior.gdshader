@@ -22,9 +22,17 @@ float fleck(vec2 p) {
                mix(noise_at(k+vec2(0.,1.)),noise_at(k+1.),f.x),f.y);
 }
 
-float inset(vec2 p, float w) {
+// Filter the two axes separately, before staggering the rows. A seam
+// thinner than a pixel loses coverage instead of spreading into a dark band.
+float joint(vec2 p, vec2 width, vec2 footprint) {
     vec2 f=.5-abs(fract(p)-.5);
-    return smoothstep(w,w+max(.004,length(fwidth(p))*.32),min(f.x,f.y));
+    vec2 half_pixel=max(vec2(.0001),.5*footprint);
+    vec2 coverage=clamp((width+half_pixel-f)/(2.*half_pixel),0.,1.);
+    coverage=min(coverage,width/half_pixel);
+    return (1.-coverage.x)*(1.-coverage.y);
+}
+float inset(vec2 p, float w) {
+    return joint(p,vec2(w),fwidth(p));
 }
 
 void vertex() {
@@ -42,48 +50,61 @@ void vertex() {
     face=abs(NORMAL);
     motif=round(COLOR.a*255.);
     pigment=pow(COLOR.rgb,vec3(2.18));
-    contrast=pow(INSTANCE_CUSTOM.rgb,vec3(2.18));
+    contrast=pow(max(INSTANCE_CUSTOM.rgb,vec3(0.)),vec3(2.18));
+    if (INSTANCE_CUSTOM.a<.5 && face.y>.99) metre.xz+=INSTANCE_CUSTOM.rg;
     decal=VERTEX.xy+.5;
 }
 
 void fragment() {
     vec2 p=face.y>.51?metre.xz:(face.x>.5?metre.zy:metre.xy);
     float smudge=fleck(p*3.5);
-    float dust=fleck(p*72.);
+    vec2 px=fwidth(p);
+    float span=max(px.x,px.y);
+    float dust=mix(fleck(p*72.),.5,smoothstep(.006,.022,span));
     vec3 ink=pigment;
     int id=int(motif+.1);
     ROUGHNESS=.86;
     if (id==0 || id==12) {
         vec2 s=(id==0?p:p.yx)/vec2(1.72,.21);
+        vec2 footprint=fwidth(s);
         s.x+=noise_at(vec2(3.,floor(s.y)))*3.;
         vec2 grain=vec2(s.x*3.,s.y*8.+.37*sin(s.x*4.)+.32*smudge);
-        ink*=.82+.14*noise_at(floor(s))+.19*fleck(grain);
-        ink*=mix(.69,1.,inset(s,.005));
+        float board=noise_at(floor(s));
+        float detail=1.-smoothstep(.13,.68,footprint.y);
+        float fibre=fleck(grain);
+        float curl=sin(grain.y*3.6+2.8*fibre+board*4.);
+        float tone=.899+.116*board+(.18*(fibre-.5)+.032*curl)*detail;
+        ink*=mix(.96,tone,1.-smoothstep(.27,.87,footprint.y));
+        ink*=mix(.66,1.,joint(s,vec2(.0011,.008),footprint));
         ROUGHNESS=.7;
     } else if (id==1 || id==2 || id==3) {
         vec2 s=p/(id==1?vec2(.69,.42):vec2(.256));
+        vec2 footprint=fwidth(s);
         if(id==1) s.x+=mod(floor(s.y),2.)*.5;
         if(id==3){
             vec2 a=vec2(1.,1.73205);
             vec2 f=mod(s,a)-a*.5;
             vec2 g=mod(s+a*.5,a)-a*.5;
             vec2 t=abs(dot(f,f)<dot(g,g)?f:g);
-            ink*=1.-.3*smoothstep(.47,.50,max(t.x,dot(t,vec2(.5,.866))));
+            float radius=max(t.x,dot(t,vec2(.5,.866)));
+            float aa=max(.012,span*2.);
+            ink*=1.-.31*min(1.,.021/aa)*smoothstep(.483-aa,.483+aa,radius);
         } else {
             if(id==2) ink=mix(ink,contrast,mod(floor(s.x)+floor(s.y),2.));
-            ink*=mix(.72,1.,inset(s,.008));
+            ink*=mix(.67,1.,joint(s,id==1?vec2(.003,.005):vec2(.009),footprint));
         }
-        ink*=.91+.15*noise_at(floor(s));
+        ink*=.985+.126*(noise_at(floor(s))-.5)*(1.-smoothstep(.2,.7,max(footprint.x,footprint.y)));
     } else if (id==4) {
         vec2 s=p/vec2(.9,1.8);
-        ink=mix(contrast,ink,smoothstep(.016,.021,.5-abs(fract(s.x)-.5)));
+        ink=mix(contrast,ink,joint(vec2(s.x,.5),vec2(.019),fwidth(s)));
         ink*=.9+.16*dust;
     } else if (id==6) {
         ink=mix(vec3(.18,.077,.046),ink,inset(p/vec2(.26,.38),.025));
         EMISSION=ink*.15;
     } else if (id==7) {
         vec2 s=p/.17;
-        ink*=mix(.78,1.15,smoothstep(.25,.27,dot(abs(fract(s)-.5),vec2(1.))));
+        float aa=max(.01,span*4.);
+        ink*=mix(1.1,mix(.78,1.15,smoothstep(.26-aa,.26+aa,dot(abs(fract(s)-.5),vec2(1.)))),1.-smoothstep(.025,.084,span));
     } else if (id==8) {
         EMISSION=ink*1.25;
     } else if (id==9) {
@@ -97,7 +118,8 @@ void fragment() {
         vec2 f=fract(s)-.5;
         vec2 r=mat2(vec2(.84,.54),vec2(-.54,.84))*f;
         float leaf=length(r*vec2(8.,4.));
-        ink=mix(ink,contrast,.55*(1.-smoothstep(.8,1.,leaf)));
+        float aa=max(.1,span*24.);
+        ink=mix(ink,contrast,.55*mix(.08,1.-smoothstep(.9-aa,.9+aa,leaf),1.-smoothstep(.025,.069,span)));
     } else if (id==10) {
         ROUGHNESS=.39;
         METALLIC=.46;

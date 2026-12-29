@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, world_vertex_coords;
 
 uniform sampler2D field : filter_nearest,repeat_disable;
+uniform sampler2D painted : filter_nearest,repeat_disable,hint_default_black;
 uniform sampler2D palette : filter_nearest,repeat_disable;
 uniform sampler2D terrain : filter_linear,repeat_disable;
 uniform sampler2D water_map : filter_linear,repeat_disable;
@@ -12,6 +13,7 @@ uniform bool blades=false;
 const vec2 EXTENT=vec2(28008.,17604.);
 varying vec3 p;
 varying vec3 dye;
+varying vec3 profile;
 varying float blade;
 varying float shape;
 varying vec2 axis;
@@ -34,6 +36,7 @@ float terrain97(vec2 xz){
 void vertex(){
     blade=0.;
     dye=vec3(0.);
+    profile=vec3(0.,1.,0.);
     p=VERTEX;
     shape=0.;
     axis=vec2(1.,0.);
@@ -73,12 +76,26 @@ void vertex(){
             VERTEX=vec3(c.x,-500.,c.y);
         }
     }else{
+        // Central differences on the shared one-metre elevation lattice.
+        // One-sided samples at parcel boundaries avoid flattening steep banks.
+        vec2 edge=clamp(VERTEX.xz-origin,vec2(0.),vec2(96.));
+        vec2 left=min(edge,vec2(1.)), right=min(96.-edge,vec2(1.));
+        vec2 minus=VERTEX.xz-left, plus=VERTEX.xz+right;
+        vec2 slope=vec2(
+            terrain97(vec2(minus.x,VERTEX.z))-terrain97(vec2(plus.x,VERTEX.z)),
+            terrain97(vec2(VERTEX.x,minus.y))-terrain97(vec2(VERTEX.x,plus.y)))/(left+right);
+        profile=normalize(vec3(slope.x,1.,slope.y));
         VERTEX.y=terrain97(VERTEX.xz)+.016;
         p=VERTEX;
     }
 }
 void fragment(){
     vec2 w=p.xz;
+    // At map scale adjacent fragments can round to the same world position.
+    // Take the cross product in view space, before coverage tests or discard.
+    vec3 face=cross(dFdy(VERTEX),dFdx(VERTEX));
+    vec3 surface=mat3(INV_VIEW_MATRIX)*face;
+    float px=length(fwidth(VERTEX));
     if(!blades && !FRONT_FACING)discard;
     if(texture(bore,(w-origin+.5)/97.).r>.45)discard;
     float range=distance(CAMERA_POSITION_WORLD,p);
@@ -92,8 +109,19 @@ void fragment(){
         if(cell.r<.001)discard;
         vec4 crop=swatch(cell);
         float kind=round(crop.a*255.);
-        vec3 normal=normalize(cross(dFdy(p),dFdx(p)));
+        // Don't put an opaque patch of flat colour back over painted soil.
+        // The old 25 cm parcel edge and the 50/100 cm paint grid can leave
+        // tiny dark triangles between them. Close just this edge by a metre.
+        if (kind==0. && range<300.) {
+            float overlap=texture(painted,st).r;
+            vec2 d=vec2(.75/96.,0.);
+            overlap+=texture(painted,st+d.xy).r+texture(painted,st-d.xy).r;
+            overlap+=texture(painted,st+d.yx).r+texture(painted,st-d.yx).r;
+            if(overlap>.001)discard;
+        }
+        vec3 normal=dot(surface,surface)>1.e-20?normalize(surface):vec3(0.,1.,0.);
         if(normal.y<0.)normal=-normal;
+        normal=normalize(mix(profile,normal,.09));
         NORMAL=normalize(mat3(VIEW_MATRIX)*normal);
         float a=3.14159265*cell.g;
         vec2 line=vec2(-sin(a),cos(a));
@@ -111,6 +139,20 @@ void fragment(){
                 if(texture(field,(uv+tap+.5)/384.).x==cell.x)coverage+=weight;
             }
             if(coverage<2.40+(grain-.5)*.42+.27*fleck(w*14.))discard;
+        }
+        // Warm earth, gravel and pedestrian surfaces use the same daylight
+        // range as their adjacent stonework. Exclude fields, ice and water.
+        int pigment=int(round(cell.r*255.));
+        if (kind==0. && (pigment==6 || (pigment>=8 && pigment<=17))) {
+            vec2 yard=w+vec2(.37,.72)*p.y;
+            float grit=1.-smoothstep(.014,.06,px);
+            float path=fleck(yard*.74+grain*.14);
+            float chips=fleck(yard*21.);
+            float fine=(chips-.5)*grit;
+            float soft=smoothstep(.12,.69,1.-normal.y);
+            paint*=.645+.107*(path-.5)+.064*fine+.057*(clouds-.5);
+            paint*=mix(vec3(1.),vec3(.84,.79,.74),soft);
+            paint+=vec3(.035,.026,.02)*smoothstep(.73,.93,chips)*grit;
         }
         if(kind==0. && crop.g>crop.r){
             float tufts=fleck(w*vec2(11.3,15.7));

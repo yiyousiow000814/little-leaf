@@ -10,6 +10,37 @@ func use_regional_homes():
 		rooms.yards.erase(key+"_yard")
 	rooms.rooms.index = rooms.rooms.index.filter(func(row):return not row[0] in REGIONAL)
 
+var stores: Dictionary = {}
+
+func _ready():
+	super()
+	var store := ShaderMaterial.new()
+	store.shader = preload("res://terrain/outland/store.gdshader")
+	materials.append(store)
+	var meadow=get_node_or_null("../meadows")
+	for key in streams:
+		if int(streams[key][1][-1][0])!=4:continue
+		var row = anchors[key]
+		var bounds = streams[key][2]
+		var radius:float = snappedf((bounds[3]-bounds[0])*.5-.35,.05)
+		var center := Vector3(row[0]+sin(row[5])*radius,row[1],row[2]-cos(row[5])*radius)
+		stores[key]=[center,radius]
+		var roads=get_node_or_null("../crossings")
+		if roads:roads.reserve_store(Vector2(row[0],row[2]),Vector2(center.x,center.z))
+		if meadow:meadow.reserve_store(Vector2(center.x,center.z),radius)
+
+func install(key, models):
+	super(key,models)
+	if not stores.has(key):return
+	for i in models[0].size():
+		if models[0][i][0] != 4:continue
+		var center:Vector3=stores[key][0]
+		var radius:float=stores[key][1]
+		var mat:ShaderMaterial = materials[4].duplicate()
+		mat.set_shader_parameter("anchor",center)
+		mat.set_shader_parameter("radius",radius)
+		active[key].mesh.surface_set_material(i,mat)
+
 func _init():
 	region = "outland"
 	folder = "res://terrain/outland/"

@@ -48,6 +48,7 @@ vec3 meadow(float h){
  c=mix(c,vec3(147,160,122),clamp((h-260.)/120.,0.,1.));
  return mix(c,vec3(178,172,160),clamp((h-380.)/260.,0.,1.))/255.;
 }
+#include "res://terrain/cover/ground_paint.gdshaderinc"
 #include "res://terrain/relief.gdshaderinc"
 #include "res://terrain/canyon.gdshaderinc"
 #include "res://terrain/littoral.gdshaderinc"
@@ -89,6 +90,11 @@ void fragment(){
  if(connected && layer==0 && (inside_portal(vec3(8125.06,163.82,10347.837),vec2(.970896,-.239503))
         || inside_portal(vec3(26703.54,84.95,11272.17),vec2(.123404,-.992357))))discard;
  if(shell_island && layer==0 && all(lessThan(abs(p.xz-vec2(5826.,16017.)),vec2(369.,306.))))discard;
+ // Differentiate the small view-space offsets first. Subtracting two
+ // interpolated atlas positions loses millimetres near the east coast.
+ vec3 footprint_pos=mat3(INV_VIEW_MATRIX)*VERTEX;
+ vec3 area=cross(dFdy(footprint_pos),dFdx(footprint_pos));
+ vec3 facet=dot(area,area)>1.e-22 ? normalize(area) : vec3(0.,1.,0.);
  vec3 eye=CAMERA_POSITION_WORLD;
  vec3 ray=normalize(p-eye);
  float dist=distance(p,eye);
@@ -110,7 +116,7 @@ void fragment(){
   if(connected && ((distance(p.xz,vec2(14814.,6286.))<57. && p.y<222.) ||
         distance(p.xz,vec2(14556.7,6790.57))<34. ||
         distance(p.xz,vec2(14958.9,6841.8))<34.))discard;
-  vec3 normal=normalize(cross(dFdy(p),dFdx(p)));
+  vec3 normal=facet;
   if(dot(normal,ray)>0.)normal=-normal;
   if(dot(rock_normal,rock_normal)>.1){
    vec3 soft=normalize(rock_normal);
@@ -124,7 +130,7 @@ void fragment(){
  }else if(layer==0 || layer==4){
   vec2 d=6./extent;
   vec3 norm=normalize(vec3(bed(uv-vec2(d.x,0))-bed(uv+vec2(d.x,0)),12.,bed(uv-vec2(0,d.y))-bed(uv+vec2(0,d.y))));
-  vec3 geometric=normalize(cross(dFdy(p),dFdx(p)));
+  vec3 geometric=facet;
   if(geometric.y<0.)geometric=-geometric;
   norm=normalize(mix(norm,geometric,(layer==4?.64:.19)*(1.-smoothstep(40.,240.,dist))));
   float gradient=1.-norm.y;
@@ -186,6 +192,7 @@ void fragment(){
       vec4 town=texture(local_tint,local_uv);
       painted=mix(painted,town.rgb,town.a);
     }
+    if(cover_on)painted=ground_paint(painted,st,dist,broad,mid,small);
     float coastal=(1.-smoothstep(0.,3.,h))*(1.-texture(dryland,uv).r);
     float keep=max(thaw,max(max(coastal,beach),cliff));
     c=mix(painted*(.902+.125*mid+.071*small),c,.14+keep*.86);
@@ -208,7 +215,15 @@ void fragment(){
   vec3 mud=mix(vec3(.469,.422,.284),vec3(.811,.734,.534),small+shore_noise*.39);
   mud=mix(mud,vec3(.428,.582,.293),reed*.814);
   c=mix(c,mud*lit,bank*.85);
-  c=finish_ground(p,norm,c,dist,cliff,dry,snow,beach,bank);
+  c=finish_ground(p,footprint_pos,norm,c,dist,cliff,dry,snow,beach,bank);
+  // Preserve the sunlit pigment on pale packed earth. Leave fresh snow
+  // and the distant survey palette alone.
+  if(connected && world_density>=0.){
+    float high=max(max(c.r,c.g),c.b);
+    float peak=max(0.,high-.68);
+    float shoulder=(.68+peak/(1.+1.9*peak))/max(high,.68);
+    c*=mix(1.,shoulder,(1.-snow)*(1.-smoothstep(80.,380.,dist)));
+  }
   if(beach>0.)c=tide_ground(p,c,lit,norm,biome.b,beach,dist);
   if(gorge_map.r>0.)c=gorge(p,norm,c,gorge_map,dist,false);
  }else{

@@ -123,6 +123,14 @@ var connected := false
 var sky
 var graded := false
 var streams := []
+var cover
+var previous_aa := []
+
+func _exit_tree():
+	if not previous_aa.is_empty():
+		get_viewport().use_taa=previous_aa[0]
+		get_viewport().msaa_3d=previous_aa[1]
+		previous_aa.clear()
 var pages := {}
 var loaded := {}
 var levels97: Image
@@ -224,16 +232,33 @@ func connect_places():
 			outer.use_regional_homes()
 			for key in outer.REGIONAL:landings.rows.erase(key)
 		streams.append(landings)
+	cover=preload("res://terrain/cover/ground.gd").new()
+	add_child(cover)
+	cover.setup(self)
+	if has_node("crossings"):
+		var props=preload("res://terrain/cover/props.gd").new()
+		props.name="cover_props"
+		add_child(props)
+		streams.append(props)
 
 func refresh_page(i,nearby):
 	var tile=tiles[i]
 	var id="%d_%d.bin"%[roundi((tile.position.x-3.)/768.),roundi((tile.position.z-3.)/768.)]
-	if not nearby or not pages.has(id):
-		if loaded.erase(i):tile.material_override=mats[0]
+	var origin=Vector2i(tile.position.x,tile.position.z)
+	if not nearby or (not pages.has(id) and not cover.pages.has(id)):
+		if loaded.erase(i):
+			tile.material_override=mats[0]
+			cover.release(origin)
 		return false
 	if not loaded.has(i):
-		var src=FileAccess.open(PAGES+id,FileAccess.READ)
 		var mat=mats[0].duplicate(false)
+		var tint:Image
+		if not pages.has(id):
+			loaded[i]=null
+			cover.bind(id,origin,mat,null,null)
+			tile.material_override=mat
+			return false
+		var src=FileAccess.open(PAGES+id,FileAccess.READ)
 		mat.set_shader_parameter("fine_page",true)
 		mat.set_shader_parameter("corner",Vector2(tile.position.x,tile.position.z))
 		for item in [["lift",Image.FORMAT_RF],["local_tint",Image.FORMAT_RGBA8],["tunnel_cut",Image.FORMAT_R8]]:
@@ -245,9 +270,11 @@ func refresh_page(i,nearby):
 						var index=values.decode_u32(k)
 						im.set_pixel(index%769,floori(index/769.),Color(values.decode_float(k+4),0,0))
 				loaded[i]=im
+			if item[0]=="local_tint":tint=im
 			mat.set_shader_parameter(item[0],ImageTexture.create_from_image(im))
+		cover.bind(id,origin,mat,loaded[i],tint)
 		tile.material_override=mat
-	return true
+	return pages.has(id)
 
 func _ready():
 	if OS.get_cmdline_user_args().has("--coast"):itinerary=COAST
@@ -366,7 +393,13 @@ func _ready():
 		if has_node("outland"):get_node("outland").doors.schedule=sky
 	cam.far=64000.
 	cam.near=1.6
-	get_viewport().msaa_3d=Viewport.MSAA_2X
+	var viewport := get_viewport()
+	previous_aa=[viewport.use_taa,viewport.msaa_3d]
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		viewport.msaa_3d=Viewport.MSAA_DISABLED
+		viewport.use_taa=true
+	else:
+		viewport.msaa_3d=Viewport.MSAA_4X
 	print("Archipelago ", meta.blob," tiles ",tiles.size()," grid ",meta.width,"x",meta.rows)
 	show_view(0.,true)
 	var args=OS.get_cmdline_user_args()
@@ -382,9 +415,10 @@ func _ready():
 
 func update_lod(force=false):
 	if wilds:wilds.follow(cam.position)
-	if not force and cam.position.distance_to(last)<48.:return
+	if not force and cam.position.distance_to(last)<48.:
+		if cover:cover.follow(cam.global_position)
+		return
 	last=cam.position
-	for branch in streams:branch.focus(cam.global_position)
 	for pool in stones:pool.visible=cam.position.y<1380.
 	for i in tiles.size():
 		var d=cam.position.distance_to(bounds[i])
@@ -401,6 +435,8 @@ func update_lod(force=false):
 			var reach2=(cam.position-bounds[i]).abs()-Vector3(384,(meta.tiles[i][3]-meta.tiles[i][2])*.5+70,384)
 			if refresh_page(i,reach2.max(Vector3.ZERO).length()<405.):choice=fine_grid
 		if tiles[i].mesh!=choice:tiles[i].mesh=choice
+	for branch in streams:branch.focus(cam.global_position)
+	if cover:cover.follow(cam.global_position)
 	if sky:sky.advance(0.)
 
 func atmosphere(t):
@@ -586,6 +622,7 @@ func height_at(x:float,z:float,include_surface=false):
 			ht=lerpf(lerpf(im.get_pixel(i,j).r,im.get_pixel(i+1,j).r,a),lerpf(im.get_pixel(i,j+1).r,im.get_pixel(i+1,j+1).r,a),b)
 			if im==dem:
 				for index in loaded:
+					if loaded[index]==null:continue
 					var offset=Vector2(x-tiles[index].position.x,z-tiles[index].position.z)
 					if Rect2(0,0,768,768).has_point(offset):
 						var u0 := floori(offset.x)

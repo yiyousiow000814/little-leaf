@@ -94,7 +94,7 @@ func run():
 			worst=maxf(worst,error)
 			if error>.21:errors+=1
 			tracking.store_csv_line([key,str(i),str(t),str(local.dot(right)),str(local.dot(into)),str(local.y),str(error)])
-			cam.look_at(cam.position+into.rotated(Vector3.UP,-deg_to_rad(out[2]))+Vector3.UP*tan(deg_to_rad(out[3])))
+			cam.basis=Basis.looking_at(into.rotated(Vector3.UP,-deg_to_rad(out[2]))+Vector3.UP*tan(deg_to_rad(out[3])))
 			world.atmosphere(t+6.)
 			await process_frame
 			if not audit and (not scout or i%15==0):

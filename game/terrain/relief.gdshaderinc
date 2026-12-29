@@ -13,10 +13,11 @@ vec3 bump(vec3 pos,vec3 norm,float relief){
  vec3 r=cross(t,norm),q=cross(norm,s);
  float det=dot(s,r);
  vec3 grad=(dFdx(relief)*r+dFdy(relief)*q)*sign(det)/max(abs(det),.00000001);
- return normalize(norm-grad/(1.+length(grad)*.65));
+ vec3 displaced=norm-grad/(1.+length(grad)*.65);
+ return dot(displaced,displaced)>1.e-10 ? normalize(displaced) : norm;
 }
 
-vec3 finish_ground(vec3 world,vec3 normal,vec3 base,float distance_m,
+vec3 finish_ground(vec3 world,vec3 footprint_pos,vec3 normal,vec3 base,float distance_m,
                      float rock,float arid,float frost,float beach,float damp){
  vec3 weights=normal*normal;
  weights*=weights;
@@ -45,7 +46,9 @@ vec3 finish_ground(vec3 world,vec3 normal,vec3 base,float distance_m,
  float meadow=(1.-rock)*(1.-max(gravel,arid))*(1.-frost);
  vec2 wind=twist(u);
  float angle=wind.x*18.+3.*heath.b+debris.r*1.4+1.2*sin(.76*wind.y);
- float ripple=sin(angle)*(1.-smoothstep(.7,3.,fwidth(angle)));
+ float wind_shadow=smoothstep(.495,.66,heath.r*.51+debris.b*.28+sod.b*.21);
+ angle+=4.2*sod.g+1.2*sin(wind.x*.73+heath.g*5.);
+ float ripple=sin(angle)*wind_shadow*(1.-smoothstep(.7,3.,fwidth(angle)));
  float chip=debris.g-.5;
  float facet=(shard.r-.5)*.49+(scree.r-.5)*.13;
  float grains=(debris.a-.5)*.006+(fleck.b-.5)*.009;
@@ -53,7 +56,7 @@ vec3 finish_ground(vec3 world,vec3 normal,vec3 base,float distance_m,
  terrain=mix(terrain,.042*chip+grains,gravel);
  terrain=mix(terrain,(slab.r-.5)*1.85+facet*.29-.081*seams-.15*fissure+.023*scree.g,rock);
  terrain=mix(terrain,.058*shard.b+.014*scree.r+.31*grains,frost);
- vec3 bumped=bump(world,normal,terrain*far);
+ vec3 bumped=bump(footprint_pos,normal,terrain*far);
  float illumination=dot(bumped-normal,lightdir);
  vec3 c=base;
  c+=meadow*(vec3(.061,.034,-.018)*(scatter-.5)+vec3(.032,.052,.013)*(heath.r-.5));

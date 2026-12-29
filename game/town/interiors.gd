@@ -37,16 +37,16 @@ func setup(scene: Node3D, region: String):
 	box.size = Vector3.ONE
 	var post := CylinderMesh.new()
 	post.height = 1.
-	post.radial_segments = 12
+	post.radial_segments = 32
 	post.rings = 0
 	var orb := SphereMesh.new()
-	orb.radial_segments = 16
-	orb.rings = 8
+	orb.radial_segments = 32
+	orb.rings = 16
 	var shade := CylinderMesh.new()
 	shade.height = 1.
 	shade.top_radius = .18
 	shade.bottom_radius = .5
-	shade.radial_segments = 18
+	shade.radial_segments = 36
 	forms = [box,post,_wedge(),orb,shade]
 	var mat := ShaderMaterial.new()
 	mat.shader = PAINT
@@ -113,6 +113,25 @@ func _payload(plan: Array) -> PackedByteArray:
 	bank.seek(offset+int(plan[8]))
 	return bank.get_buffer(int(plan[9])).decompress(int(plan[10]),FileAccess.COMPRESSION_DEFLATE)
 
+# Plinth 0, deck 2 mm, room finish 4 or 5 mm, carpets start at 6 mm.
+# Retain shared collider / visual transforms including triangular infill.
+static func _prepare_surfaces(rows: PackedFloat32Array, kind: int):
+	for k in range(0,rows.size(),20):
+		var thickness := rows[k+5]
+		if absf(thickness-.17)<.0001 and absf(rows[k+7]+.085)<.0001:
+			rows[k+7]+=.002
+		# The baker splits floors and ceilings around stairs and thresholds.
+		# Keep a common plan-space pattern across strips. Only single-colour
+		# finishes have spare custom channels. Never anchor paint to world XYZ.
+		if kind != 0 or thickness > .171 or rows[k] <= 0. or rows[k+10] <= 0.:
+			continue
+		if rows[k+2] != 0. or rows[k+8] != 0.:
+			continue
+		if roundi(rows[k+15]*255.) in [0,1,3,12] and (is_equal_approx(thickness,.17) or is_equal_approx(thickness,.016) or is_equal_approx(thickness,.053)):
+			rows[k+16]=rows[k+3]
+			rows[k+17]=rows[k+11]
+			rows[k+19]=0.
+
 func _bind(plan: Array, parent: Node3D):
 	var id: String = plan[0]
 	var house := Node3D.new()
@@ -142,13 +161,8 @@ func _bind(plan: Array, parent: Node3D):
 		geometry.mesh = forms[kind]
 		geometry.instance_count = count
 		var rows := data.slice(cursor,cursor+count*80).to_float32_array()
-		# Many exterior plinths end exactly at y=0. Fit the floor finish
-		# above that surface and under the rugs (bottom y=6 mm). Wedges
-		# and rectangular slabs must share the same offset and collision.
 		if kind == 0 or kind == 2:
-			for k in range(0,rows.size(),20):
-				if absf(rows[k+5]-.17)<.0001 and absf(rows[k+7]+.085)<.0001:
-					rows[k+7]+=.004
+			_prepare_surfaces(rows, kind)
 		geometry.buffer = rows
 		cursor += count*80
 		var batch := MultiMeshInstance3D.new()

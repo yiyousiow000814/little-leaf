@@ -317,7 +317,7 @@ def tactile(f, w, y, z):
             f.rod((x, y + t, z + 0.007), (x, y + t, z + 0.021), 0.026, "d6b472", n=5)
 
 
-def flight(f, length, width, dh, n, landing=0, rails=True):
+def flight(f, length, width, dh, n, landing=0, rails=True, inset=0.0):
     """Follow positive local V. Step zero is the inside landing."""
     run = (length - landing) / n
     s = 0
@@ -330,8 +330,8 @@ def flight(f, length, width, dh, n, landing=0, rails=True):
         block(
             f,
             0,
-            s + 0.026 if dh > 0 else s + run - 0.026,
-            width,
+            s + 0.026 + inset if dh > 0 else s + run - 0.026 - inset,
+            width - 2 * inset,
             0.052,
             h + 0.003,
             0.058,
@@ -567,9 +567,19 @@ def granary(site):
         ]
     )
     site.grade(sh.box(-13, -1.6, 10, 4.5), -0.21, 10.5, 0.12, level=4)
+
+    def threshing_bank(u, v):
+        # The wheelbarrow was surveyed before the cut for the stair.
+        # Retain a level earthen turnout for its tyre and both feet, then
+        # taper the patch into the bank clear of the lower lane.
+        slope = np.clip(v * 1.12 - 3.18, -7.7, -0.23)
+        radius = np.hypot((u - 16.77) / 2.8, (v - 0.60) / 2.35)
+        t = np.clip((radius - 0.84) / 0.97, 0.0, 1.0)
+        return -1.25 + (slope + 1.25) * t * t * (3.0 - 2.0 * t)
+
     site.grade(
         sh.box(10, -4.1, 19, 2.05),
-        lambda u, v: np.clip(v * 1.12 - 3.18, -7.7, -0.23),
+        threshing_bank,
         5.6,
         0.15,
         level=5,
@@ -614,7 +624,9 @@ def granary(site):
     rail(f, 10.52, -5.79, -2.14, z - 4.08, z - 4.08)
     for x, y, sign, h in [(1.0, -3.1, 1, z), (8.67, -4.96, -1, z - 4.08)]:
         run = f.sub(x, y, h, -sign * math.pi / 2)
-        flight(run, 7.67, 1.80, -4.08, 24, 0.95)
+        # Set the pale tread inlay inside the leading edge and end returns.
+        # It used to lie just .5 mm behind the riser (below map precision).
+        flight(run, 7.67, 1.80, -4.08, 24, 0.95, inset=0.008)
         for i in range(24):
             v = (i + 0.5) * 0.28 + (0.95 if i >= 12 else 0)
             high = -0.17 * (i + 1) - 0.28
@@ -627,14 +639,22 @@ def granary(site):
         (1.06, -2.13, 10.52, z),
     ]:
         rail(f.sub(x, y, 0, -math.pi / 2), 0, 0, X - x, h, h)
-    # Recessed bedding, alternating headers and rough split faces. Railing
-    # and foundation remain straight; stone relief never overhangs the run.
+    # Butter the joints right up to the arris. A deep open slot used to
+    # expose a nearly black underside, then a sunlit lip as the eye rose.
+    # Each dressed stone now curves back a few mm to a shared bed of lime.
     rng = np.random.default_rng(13868)
 
     def facing(frame, length, top, bottom):
+        bed = -0.047
+        frame.b(
+            length / 2, bed + 0.037, (top + bottom) / 2, length, 0.074,
+            top - bottom, "907f6c",
+        )
         j = 0
         while top > bottom:
             dz = min(rng.uniform(0.19, 0.35), top - bottom)
+            if top - bottom - dz < 0.095:
+                dz = top - bottom
             x = 0
             while x < length - 0.01:
                 width = rng.uniform(0.42, 0.83)
@@ -645,15 +665,23 @@ def granary(site):
                 tone = str(
                     rng.choice(["ab967b", "ae987e", "b2a18a", "bba38a", "a89580"])
                 )
-                frame.b(
-                    x + width / 2,
-                    -0.022,
-                    top - dz / 2,
-                    width - 0.009,
-                    rng.uniform(0.063, 0.081),
-                    dz - 0.012,
-                    tone,
-                )
+                relief = rng.uniform(0.003, 0.005)
+                rim = min(0.022, dz * 0.24, width * 0.18)
+                rings = []
+                for inset, y in [(0.002, bed + 0.002), (rim, bed - relief)]:
+                    rings.append([
+                        (x + inset, y, top - dz + inset),
+                        (x + width - inset, y, top - dz + inset),
+                        (x + width - inset, y, top - inset),
+                        (x + inset, y, top - inset),
+                    ])
+                outer, inner = rings
+                frame.q(*inner, tone)
+                for k, value in enumerate((0.96, 0.91, 0.95, 1.00)):
+                    frame.q(
+                        outer[k - 1], outer[k], inner[k], inner[k - 1],
+                        mesh.shade(tone, value),
+                    )
                 x += width
             j += 1
             top -= dz

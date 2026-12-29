@@ -10,6 +10,7 @@ from facades5 import Local, face, wall
 from mesh import shade
 from south_large import entry, features, window
 import outland_hardware
+import granary
 
 TARGET = BASE/'outland'
 OPEN = {'没有门扇的门口', '没有门扇的拱口', '石拱门'}
@@ -105,7 +106,9 @@ def rectangular(f,h,tier,slots):
                 if segment.area<.001:continue
                 x0,z0,x1,z1=segment.bounds
                 wall(g,x0,x1,z0,z1,thickness,color(mat),holes)
-                if mat.startswith('v:'):
+                if h['编号'] in (13866,13867):
+                    granary.siding(g,side,x0,x1,tier,holes,color(mat))
+                elif mat.startswith('v:'):
                     for i in range(1,ceil((x1-x0)/.28)):
                         px=x0+i*.28
                         if not any(l-.025<px<r+.025 for l,r,_,_ in holes):
@@ -313,7 +316,10 @@ def build(h,topo):
             if w['面']=='S' and w['在']==8.45 and w['中']==-1.38:
                 w['中']=-.2  # clear the connecting door
     slots=list(openings(h))
-    for v in h['体量']:
+    silo = granary.applies(h)
+    if silo:
+        granary.fittings(f,h)
+    for v in ([] if silo else h['体量']):
         if not v.get('四面敞开'):
             if v.get('圆，几条边'):
                 a,b,c,d=v['范围']
@@ -326,7 +332,8 @@ def build(h,topo):
         a=p['在']
         g,_,_,sign=face(f,a,a,a,a,p['面'])
         surround(g.sub(sign*p['中'],0,z),p,h,topo)
-    outside(f,h,slots,topo)
+    if not silo:
+        outside(f,h,slots,topo)
 
 
 def houses(folder):
@@ -359,6 +366,7 @@ def main(root):
                 if details:meta["details"][key]=details
                 offset=fp.tell()
                 parts,box=emit(fp,mesh.groups)
+                if granary.applies(h):granary.emit(fp,h,parts,box)
                 doors=[door.encode(fp) for door in topo.doors]
                 assert len(doors)==int(h['名字']=='进站口')+sum(bool(d.get('大门')) and d['式'] not in OPEN for d,_,_ in openings(h))
             except Exception:
