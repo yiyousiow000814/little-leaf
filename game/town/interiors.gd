@@ -355,6 +355,8 @@ func _bind(plan: Array, parent: Node3D):
 		var rows := data.slice(cursor,cursor+count*80).to_float32_array()
 		if kind == 0 or kind == 2:
 			_prepare_surfaces(rows, kind, district=="outland" or district=="cape")
+		if district=="star" and kind==0:
+			preload("res://terrain/rooms/spiral_landing.gd").ground(rows,id)
 		if district=="outland" and kind==2 and TOWER_DEPTH.has(id):
 			if id=="2511": _inset_tower_lining(rows)
 			_tower_plaster(rows,TOWER_DEPTH[id],atan2(house.global_basis.x.z,house.global_basis.x.x))
@@ -362,6 +364,9 @@ func _bind(plan: Array, parent: Node3D):
 		if district=="outland" and id=="16633":preload("res://terrain/outland/station_jamb.gd").room(rows,kind)
 		if district=="leaf" and id=="17652" and kind==2:
 			_spiral_return(rows,config[1])
+			geometry.instance_count=rows.size()/20
+		elif kind==2:
+			preload("res://terrain/rooms/spiral_landing.gd").fit(district+"/"+id,rows,config[1],house.global_basis.x)
 			geometry.instance_count=rows.size()/20
 		var visual := _seat_flights(rows) if kind==0 else rows
 		if district=="leaf" and kind==0:

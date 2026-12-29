@@ -154,7 +154,13 @@ class Home:
         a,b,c,d=st['范围']
         width=(c-a-.06)/2
         mid=(a+c)/2
-        near,far=(c-width,a) if a<0 else (a,c-width)
+        # The harbour plan starts along the eave and returns under the ridge.
+        # Swap the handrail offsets and the guard at the top with the treads.
+        up_right = a < 0
+        if self.district == 'fogport' and st['种'] == '回转' and st.get('反'):
+            # A narrow well may straddle zero. Its centre selects the eave.
+            up_right = mid > 0
+        near,far=(c-width,a) if up_right else (a,c-width)
         top=f==len(st['每层'])
         if st['种']=='螺旋':
             if top:
@@ -172,8 +178,8 @@ class Home:
         n=level['级数']
         rise=level['升']/n
         n1=ceil(n/2)
-        for start,count,base,sign,edge in [(near,n1-1,0,1,mid+(.05 if a<0 else -.05)),
-                                             (far,n-n1,n1,-1,mid+(-.05 if a<0 else .05))]:
+        for start,count,base,sign,edge in [(near,n1-1,0,1,mid+(.05 if up_right else -.05)),
+                                             (far,n-n1,n1,-1,mid+(-.05 if up_right else .05))]:
             run=(d-b-1)/count
             rail=None
             for j in range(count):

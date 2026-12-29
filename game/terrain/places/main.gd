@@ -79,6 +79,8 @@ func _ready():
 	passages.load_bank("res://terrain/places/passage.bin")
 	corridors.load_bank("res://terrain/places/corridors.bin")
 	corridors.load_bank("res://terrain/places/star_sills.bin")
+	corridors.load_bank("res://terrain/places/harbour_shafts.bin")
+	corridors.load_bank("res://terrain/places/oasis_mouths.bin")
 	var fp = FileAccess.open("res://terrain/places/index.bin", FileAccess.READ)
 	var index = JSON.parse_string(block(fp).get_string_from_utf8())
 	paths = index[0]
@@ -154,8 +156,11 @@ func _exit_tree():
 		lock.unlock()
 		wake.post()
 		reader.wait_to_finish()
+	work.clear()
+	results.clear()
 	if not uploading.is_empty():
 		uploading[2].free()
+		uploading.clear()
 	TREES.Cards.release()
 
 static func block(fp):
@@ -511,21 +516,35 @@ func detailed(rows, files):
 		meshes.append(output)
 	for active_entry in moving.values():
 		var gate = active_entry[0]
+		# Queue only arrays and material slots. The headless renderer cannot
+		# allocate meshes here while the scene thread is freeing old cells.
+		var panels := []
 		if SHOP_DOOR.WOOD.has(str(gate[0])):
-			var door = shop_joinery.build(gate,materials[shop_start+2],materials[shop_start+4])
-			meshes.append([gate,door,-1])
+			var baked = shop_joinery.cached_surfaces(gate)
+			if baked:
+				panels = [[baked[1],shop_start+2],[baked[2],shop_start+4]]
+			meshes.append([gate,panels,-1])
 			continue
-		var mesh = ArrayMesh.new()
 		for material_index in active_entry[1]:
 			var chunks = active_entry[1][material_index]
 			var arr = surface(chunks[0],chunks[1],chunks[2],material_index)
 			# Store door vertices at their actual pivot instead of rotating
 			# the full island coordinates against a second large translation.
 			arr[0][Mesh.ARRAY_VERTEX] = arr[0][Mesh.ARRAY_VERTEX] * entries.hinge_frame(active_entry[0])
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr[0])
-			mesh.surface_set_material(mesh.get_surface_count()-1,materials[material_index])
-		meshes.append([active_entry[0],mesh,-1])
+			panels.append(arr)
+		meshes.append([gate,panels,-1])
 	return meshes
+
+func door_mesh(gate, panels: Array) -> ArrayMesh:
+	if panels.is_empty() and SHOP_DOOR.WOOD.has(str(gate[0])):
+		# A changed survey can invalidate the baked leaf. Carve its exact
+		# replacement here too, never on the atlas reader.
+		return shop_joinery.carve(gate,materials[shop_start+2],materials[shop_start+4])
+	var mesh := ArrayMesh.new()
+	for panel in panels:
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,panel[0])
+		mesh.surface_set_material(mesh.get_surface_count()-1,materials[panel[1]])
+	return mesh
 
 func tree_model(kind: String, variant: int, far: bool, skyline: bool=false):
 	if far and (skyline or atlas_crowns or flight_radius()>0.):
@@ -672,6 +691,7 @@ func _process(_dt):
 				TREES.river(parent,item[0],true)
 				continue
 			if item.size()==3:
+				item[1] = door_mesh(item[0],item[1])
 				entries.mount(parent,item)
 				continue
 			if item[1] == sylvan.first:

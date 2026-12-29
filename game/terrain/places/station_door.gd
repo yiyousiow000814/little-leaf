@@ -33,20 +33,26 @@ const BANK := "res://terrain/places/door_joinery.bin"
 var parts: Array
 var shapes: Dictionary
 
-func build(p:Array,paint,glass):
-	var across=Vector3(p[4],0,p[5]).normalized()
-	axes=Basis(across,Vector3.UP,across.cross(Vector3.UP))
+func cached_surfaces(p:Array) -> Array:
 	if shapes.is_empty():
 		var leaf=FileAccess.open_compressed(BANK,FileAccess.READ,FileAccess.COMPRESSION_DEFLATE)
 		if leaf:shapes=leaf.get_var()
 	if not shapes.is_empty():
 		var cached=shapes.get(str(p[0]))
 		if cached and cached[0]==p.slice(4,8):
-			var mesh=ArrayMesh.new()
-			for i in 2:
-				mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,cached[i+1])
-				mesh.surface_set_material(i,glass if i else paint)
-			return mesh
+			return cached
+	return []
+
+func build(p:Array,paint,glass):
+	var across=Vector3(p[4],0,p[5]).normalized()
+	axes=Basis(across,Vector3.UP,across.cross(Vector3.UP))
+	var cached=cached_surfaces(p)
+	if cached:
+		var mesh=ArrayMesh.new()
+		for i in 2:
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,cached[i+1])
+			mesh.surface_set_material(i,glass if i else paint)
+		return mesh
 	return carve(p,paint,glass)
 
 

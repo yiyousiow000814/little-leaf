@@ -241,7 +241,8 @@ jobs:
     if: ${{ !cancelled() && needs.guard.result == 'success' && needs.engine.result == 'success' && needs.guard.outputs.scope == 'full' && (needs.preflight.result == 'success' || needs.preflight.result == 'skipped') }}
     needs: [guard, preflight, engine]
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Full checkout alone took 14m26s on #765. Keep all export and verification steps.
+    timeout-minutes: 25
     outputs:
       artifact_id: ${{ steps.upload.outputs.artifact-id }}
       parallel_ci: ${{ needs.guard.outputs.parallel_ci }}
