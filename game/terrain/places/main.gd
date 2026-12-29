@@ -177,6 +177,7 @@ func _stream(eye: Vector3):
 	pier.focus(self,eye)
 	stoops.focus(self,districts,eye)
 	var targets := {}
+	var air=flight_radius()
 	var skyline := 1700. * horizon_scale
 	var reach := PackedFloat32Array()
 	for metres in CELL_METRES:
@@ -184,7 +185,7 @@ func _stream(eye: Vector3):
 	var grace := HOUSE_GRACE * scenery_scale
 	var point = Vector2(eye.x, eye.z)
 	for region in districts.values():
-		if not region[0].grow(skyline + 180.).has_point(point):
+		if not region[0].grow(maxf(skyline,air) + 180.).has_point(point):
 			continue
 		var star_region := is_same(region,districts.get("star"))
 		for i in range(region[1], region[2]):
@@ -199,10 +200,13 @@ func _stream(eye: Vector3):
 			var range_end = 112.*scenery_scale if city_block else reach[kind]
 			var score = distance - 68. if kind == 1 and distance < 68. else distance
 			if distance > range_end + (grace if active.has(i) else 0.):
-				if not cell[3] or distance > skyline or kind != 0:
+				var delta=eye-eye.clamp(box.position,box.end)
+				var visible_from_air=air>0. and Vector2(delta.x,delta.z).length()<air
+				if kind==0 and cell[3] and (distance<=skyline or visible_from_air):
+					key = ~i
+					score = 18. + distance * .024
+				elif not visible_from_air or kind not in [1,3]:
 					continue
-				key = ~i
-				score = 18. + distance * .024
 			elif kind == 0 and distance < 14.:
 				# A sealed skyline proxy can fill the screen from inside a home.
 				# Stream the nearby open shell first on a cold district load.
@@ -502,7 +506,7 @@ func detailed(rows, files):
 	return meshes
 
 func tree_model(kind: String, variant: int, far: bool):
-	if atlas_crowns and far:
+	if far and (atlas_crowns or flight_radius()>0.):
 		var outside=get_parent().get_node("forest97")
 		var alias={"fir":"pine","canopy":"round"}.get(kind,kind)
 		var id=outside.species.find(alias)
@@ -514,9 +518,11 @@ func tree_model(kind: String, variant: int, far: bool):
 
 func tree_detail(parent, distance):
 	var close: bool = distance < scenery_scale * (78. if parent.get_meta("close",false) else 61.)
-	if close == parent.get_meta("close",false):
+	var skyline_trees=atlas_crowns or flight_radius()>0.
+	if close == parent.get_meta("close",false) and skyline_trees == parent.get_meta("skyline",false):
 		return
 	parent.set_meta("close",close)
+	parent.set_meta("skyline",skyline_trees)
 	for node in parent.get_children():
 		node.multimesh.mesh = tree_model(node.get_meta("kind"),node.get_meta("variant"),not close)
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if close else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -553,6 +559,7 @@ func grove(parent, groups, distance):
 		forest.mesh = tree_model(kind,variant,distance >= 61. * scenery_scale)
 		forest.instance_count = data.size()
 		parent.set_meta("close",distance < 61. * scenery_scale)
+		parent.set_meta("skyline",atlas_crowns or flight_radius()>0.)
 		for j in data.size():
 			var row = data[j]
 			var basis = Basis(Vector3.UP, row[5]).scaled(Vector3(row[3], row[4], row[3]))

@@ -291,11 +291,22 @@ func connect_places():
 		add_child(props)
 		streams.append(props)
 
-func refresh_page(i,nearby):
+# High flights see the graded terrain long after street details unload.
+# Keep the elevation and town tint, never request distant grass masks.
+var aerial_pages:Dictionary={}
+var aerial_reach:=0.
+var aerial_height:=0.
+func refresh_page(i,nearby,relief_only=false):
 	var tile=tiles[i]
 	var id="%d_%d.bin"%[roundi((tile.position.x-3.)/768.),roundi((tile.position.z-3.)/768.)]
 	var origin=Vector2i(tile.position.x,tile.position.z)
-	if not nearby or (not pages.has(id) and not cover.pages.has(id)):
+	if loaded.has(i) and aerial_pages.has(i)!=relief_only:
+		cover.release(origin)
+		tile.material_override=mats[0]
+		loaded.erase(i)
+		aerial_pages.erase(i)
+	if not nearby or (not pages.has(id) and (relief_only or not cover.pages.has(id))):
+		aerial_pages.erase(i)
 		if loaded.erase(i):
 			tile.material_override=mats[0]
 			cover.release(origin)
@@ -339,7 +350,8 @@ func refresh_page(i,nearby):
 					im.fill_rect(mask.intersection(Rect2i(0,0,769,769)),Color.TRANSPARENT)
 				tint=im
 			mat.set_shader_parameter(item[0],ImageTexture.create_from_image(im))
-		cover.bind(id,origin,mat,loaded[i],tint)
+		if relief_only:aerial_pages[i]=true
+		else:cover.bind(id,origin,mat,loaded[i],tint)
 		tile.material_override=mat
 	return pages.has(id)
 
@@ -489,6 +501,12 @@ func update_lod(force=false):
 		if cover:cover.follow(cam.global_position)
 		return
 	last=cam.position
+	if connected:
+		aerial_height=maxf(0.,cam.position.y-height_at(cam.position.x,cam.position.z,true))
+		# Town and country trees must overlap before the last ground tier
+		# disappears. Cap fine terrain streaming even on the full world view.
+		var band=maxf(1360.*smoothstep(180.,355.,aerial_height),(aerial_height-180.)*1.52)
+		aerial_reach=minf(3100.,band)*horizon_scale
 	for pool in stones:pool.visible=cam.position.y<1380.
 	for i in tiles.size():
 		var d=cam.position.distance_to(bounds[i])/horizon_scale
@@ -503,8 +521,11 @@ func update_lod(force=false):
 			if reach.max(Vector3.ZERO).length()<radius:choice=close_grid
 		if connected:
 			var reach2=(cam.position-bounds[i]).abs()-Vector3(384,(meta.tiles[i][3]-meta.tiles[i][2])*.5+70,384)
-			var fine=refresh_page(i,reach2.max(Vector3.ZERO).length()<453.)
-			if fine or patches.has(i):patch_page(i,fine)
+			var near_surface=reach2.max(Vector3.ZERO).length()<453.
+			var overhead=not near_surface and aerial_reach>0. and Vector2(maxf(0.,reach2.x),maxf(0.,reach2.z)).length()<aerial_reach
+			var fine=refresh_page(i,near_surface or overhead,overhead)
+			if fine and overhead:choice=close_grid
+			if near_surface or patches.has(i):patch_page(i,fine and near_surface)
 		if tiles[i].mesh!=choice:tiles[i].mesh=choice
 	for branch in streams:branch.focus(cam.global_position)
 	if cover:cover.follow(cam.global_position)

@@ -16,6 +16,7 @@ from pathlib import Path
 
 import cape
 import mesh
+import station_footings
 import numpy as np
 import shapely as sh
 from facades5 import Local
@@ -992,6 +993,7 @@ def bake(D):
             if mesh.groups:
                 streams[k] = [fp.tell(), *cape.emit(fp, mesh.groups)]
     site.dump()
+    station_footings.apply(write=True, stations=rear)
     (OUT / "ground.bin.tmp").replace(OUT / "ground.bin")
     (OUT / "ground.json").write_text(
         json.dumps(

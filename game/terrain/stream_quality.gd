@@ -26,6 +26,11 @@ func _quality_changed(keys: Array):
 		var camera := get_viewport().get_camera_3d()
 		focus(camera.global_position if camera else stream_eye)
 
+# Horizontal radius for distant geometry. Street detail still tests 3D range.
+func flight_radius() -> float:
+	var metres=get_parent().get("aerial_reach")
+	return metres if metres!=null else 0.
+
 func focus(point: Vector3):
 	stream_eye = point
 	_stream(point)

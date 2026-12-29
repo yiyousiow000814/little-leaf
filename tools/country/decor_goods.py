@@ -4,7 +4,15 @@ from decor_station import (np, Path, json, zlib, struct, sin, cos, tau, shell, p
 f=Path(__file__).resolve().parents[2]/'game/town/furnish/leaf.json'
 cat=json.loads((f.parent/'catalog.json').read_bytes())
 palette=(f.parent/'palette.bin').read_bytes()
-mapping={"copper":["柜台_copper",1920,[5771,5772,2235]],
+from decor_fruit import populate
+
+mapping={"bolts":["货桌_cloth",1152,[31]],"swatches":["柜台_cloth",216,[2235,5771,5772]],
+         "harvest":["菜箱斜架_B",5176,[4531]],
+         "bushels":["果筐_B",1884,[1430,1431]],
+         "prepare":["备菜台_B",2072,[49,465,970,1430,1431,1800,1801,3044,3045]],
+         "crateA":["木箱_B",298,[970]],
+         "crateB":["木箱_B",298,[970]],
+         "copper":["柜台_copper",1920,[5771,5772,2235]],
          "tea":["茶罐柜_A",3082,[8201]],
          "table":["货桌_jars",1846,[31,2023,2024]],
          "jars":["货架_jars",2944,[31,2023,2024]],
@@ -52,6 +60,13 @@ def blossom(p,r,c,s):
 def generate(name,key):
     _,n,keep=mapping[name]
     assert len(next(geos(key))[1])==n
+    if name in ("bolts","swatches"):
+        from decor_bolts import bolts
+        bolts(name=="swatches")
+        return
+    if name in ("harvest","bushels","prepare","crateA","crateB"):
+        populate(name)
+        return
     for slot,p in components(key):
         if slot in keep or len(p)<20 or slot==8203:continue
         mid=(p.min(0)+p.max(0))*.5

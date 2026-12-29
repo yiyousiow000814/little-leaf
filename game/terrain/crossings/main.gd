@@ -158,12 +158,39 @@ func _barrier(node: Node3D, row: Array):
 	animate(id)
 
 
+# Nanmai's grader cut a working apron below the original field level.
+# Keep the implements on that slab, clear of the central double doors.
+# Coordinates here identify only the two legacy prop records on this page.
+func seat_shed_equipment(data: Dictionary):
+	var buildings=get_node_or_null("../outland")
+	if not buildings or not buildings.anchors.has("13642"):return
+	var row:Array=buildings.anchors["13642"]
+	var origin:=Vector3(row[0],row[1],row[2])
+	var across:=Vector3(cos(row[5]),0.,sin(row[5]))
+	var into:=Vector3(across.z,0.,-across.x)
+	# Slab is 11 mm below the sill. Tyres and bale extend 23 / 12 mm
+	# below their authored pivots, so seat both a few mm into the slab.
+	for p in data.get("tiller",[]):
+		if p[0]!=5397.97 or p[2]!=8603.27:continue
+		var at:=origin+across*2.14-into*2.04
+		p[0]=at.x
+		p[1]=at.y+.008
+		p[2]=at.z
+		p[3]=atan2(into.z,into.x)
+	for p in data.get("hay",[]):
+		if p[0]!=5396.57 or p[2]!=8597.71:continue
+		var at:=origin-across*2.13-into*1.32
+		p[0]=at.x
+		p[1]=at.y-.003
+		p[2]=at.z
+
 func read_page(name: String, far: bool) -> Node3D:
 	var page:=Node3D.new()
 	add_child(page)
 	var span: Array=index.pages[name]
 	pages.seek(int(span[0]))
 	var data: Dictionary=JSON.parse_string(pages.get_buffer(int(span[1])).get_string_from_utf8())
+	if name=="21_33":seat_shed_equipment(data)
 	var ids:=[]
 	for k in data:
 		if index.landmarks.has(k)!=far:continue

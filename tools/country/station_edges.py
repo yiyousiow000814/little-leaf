@@ -68,7 +68,10 @@ def inset(poly, bay):
         # Splayed stone reveal. No cut beneath display tables (0.545 m).
         d = depth(p)
         f = np.clip((d - .16) / .32, 0., 1.)
-        return floor + .31 + f * (p[:, 1] - floor - .31)
+        # Low sill return below the blue display window. Keep the original
+        # table feet and the stone stairs outside this recessed strip.
+        height = .115 if bay == BAYS[0] else .31
+        return floor + height + f * (p[:, 1] - floor - height)
 
     faces = []
     for test in (lambda p: .48-depth(p), lambda p: depth(p)+.10,

@@ -135,11 +135,55 @@ static func _fit_header(rows: PackedFloat32Array, k: int):
 		rows[i+7]-=.0075
 	rows[k+7]+=rows[k+5]*.5-.015
 
+# The legacy stair baker embeds the hardwood nosing halfway into the tread.
+# The exposed ends of the two boxes were coplanar. Fit the strip between the
+# ends and keep its top relief clear. Only the decorative strip changes.
+static func _fit_nosing(rows: PackedFloat32Array, k: int):
+	var tread := k - 20
+	var old := is_equal_approx(rows[k+5], .036)
+	if not is_equal_approx(rows[tread+5], .184 if old else .204):return
+	if not is_equal_approx(rows[k+10], .031 if old else .02):return
+	if rows[k] < .25 or not is_equal_approx(rows[k], rows[tread]):return
+	if not is_equal_approx(rows[k+3], rows[tread+3]):return
+	if rows[k+8] != 0. or rows[tread+8] != 0.:return
+	var run := rows[tread+10] - (.003 if old else 0.)
+	if absf(absf(rows[k+11] - rows[tread+11]) - .5*run) > .0001:return
+	var top := rows[tread+7] + .5*rows[tread+5]
+	if absf(top - rows[k+7] - (.017 if old else .023)) > .0001:return
+	rows[k] -= .008
+	if old:
+		# There was only 1 mm above the board and 17 mm embedded into it.
+		# Preserve the front edge, seat 4 mm into the riser instead.
+		rows[k+10] -= .013
+		rows[k+11] += signf(rows[k+11] - rows[tread+11]) * .0065
+		rows[k+7] += .003
+
+# The chair rail is centred at the panel top. At window and door reveals
+# their end grain overlays by half the rail height in both orientations.
+static func _fit_rail(rows: PackedFloat32Array, k: int):
+	var lower := k - 20
+	if not is_equal_approx(rows[lower+5], .95):return
+	if absf(rows[lower+7]+.475-rows[k+7]) > .0001:return
+	if not is_equal_approx(Vector2(rows[k+2],rows[k+10]).length(), .049):return
+	if not is_equal_approx(Vector2(rows[lower+2],rows[lower+10]).length(), .026):return
+	for j in [0,3,8,11]:
+		if absf(rows[k+j] - rows[lower+j]) > .0001:return
+	rows[lower+5] -= .0235
+	rows[lower+7] -= .01175
+	# The nearest curtain fold is 30 mm off the plaster. The centre
+	# of this rail sits 14 mm out; leave the fold room to fall past it.
+	rows[k+2] *= .031/.049
+	rows[k+10] *= .031/.049
+
 # Plinth 0, deck 2 mm, room finish 4 or 5 mm, carpets start at 6 mm.
 # Retain shared collider / visual transforms including triangular infill.
 static func _prepare_surfaces(rows: PackedFloat32Array, kind: int, inset_lining: bool):
 	for k in range(0,rows.size(),20):
 		var thickness := rows[k+5]
+		if kind==0 and k>=20 and (is_equal_approx(thickness,.036) or is_equal_approx(thickness,.034)):
+			_fit_nosing(rows,k)
+		if kind==0 and k>=20 and is_equal_approx(thickness,.047):
+			_fit_rail(rows,k)
 		if kind==0 and k>=40 and is_equal_approx(thickness,.069):
 			_fit_header(rows,k)
 		if absf(thickness-.17)<.0001 and absf(rows[k+7]+.085)<.0001:

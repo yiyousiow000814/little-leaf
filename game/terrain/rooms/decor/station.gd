@@ -16,10 +16,15 @@ const DYES = {
 # Ground-floor furniture is anonymous. Match the shop, original mesh size
 # and palette rather than its location so the counters can still move.
 const FLOWERS = {24882:"flowers",6216:"flowerTable",1590:"flowerDesk"}
-const GOODS = {"17655":{1920:"copper",3082:"tea"},
+const GOODS = {"17657":{1152:"bolts",216:"swatches"},
+	"17653":{5176:"harvest",1884:"bushels",2072:"prepare",298:"crateA"},
+	"17655":{1920:"copper",3082:"tea"},
 	"17451":{1846:"table",2944:"jars",432:"pots"},
 	"17450":FLOWERS,"17651":FLOWERS}
-const KEEP = {"copper":[5771,5772,2235],
+const KEEP = {"bolts":[31],"swatches":[2235,5771,5772],
+	"harvest":[4531],"bushels":[1430,1431],"crateA":[970],"crateB":[970],
+	"prepare":[49,465,970,1430,1431,1800,1801,3044,3045],
+	"copper":[5771,5772,2235],
 	"tea":[8201],
 	"table":[31,2023,2024],
 	"jars":[31,2023,2024],
@@ -156,6 +161,7 @@ func _hem(house: Node3D, rail: Node3D):
 
 func polish(house: Node3D, id: String):
 	if id not in STREET:return
+	var seen_crate=false
 	for node in house.get_children():
 		if node is Node3D and node.position.y>3. and node.get_child_count()>=2 and node.get_child(0) is MeshInstance3D and node.get_child(0).mesh is CylinderMesh:
 			for i in range(1,node.get_child_count()):
@@ -169,6 +175,14 @@ func polish(house: Node3D, id: String):
 			if product!="" and not node.has_node("Goods_"+product):
 				var uv=node.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
 				if uv and roundi(uv[0].x) in KEEP[product]:
+					if product=="crateA":
+						if seen_crate:product="crateB"
+						seen_crate=true
+						# Clear the projecting wall lining behind the two boxes.
+						node.position+=node.transform.basis.z*.045
+						node.mesh=_piece(product)
+						node.material_override=_finish("goods")
+						continue
 					node.mesh=_base(product,product,node.mesh)
 					var goods=MeshInstance3D.new()
 					goods.name="Goods_"+product

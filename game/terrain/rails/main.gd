@@ -71,8 +71,10 @@ func read_page(i: int) -> Node3D:
 	return body
 
 func _stream(eye: Vector3):
+	var air=flight_radius()
 	for i in pages.size():
 		var radius := eye.distance_to(centers[i])
+		if air>0. and Vector2(eye.x-centers[i].x,eye.z-centers[i].z).length()<air:radius=0.
 		if active.has(i):
 			if radius > horizon_scale * (MAX_DISTANCE + 100.0):
 				active[i].queue_free()

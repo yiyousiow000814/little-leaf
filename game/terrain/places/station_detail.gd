@@ -22,9 +22,34 @@ func kind(source: String, offset: int) -> String:
 	return index[source][str(offset)][0]
 
 
+# facades5.window put the 270 mm sill top on the plaster return, with
+# 150 mm of overlap behind the wall face. Match the top and its attached
+# 90 mm fascia as a pair. Seat the board just under the reveal, leaving
+# the fixed exterior moulding and the vertex order of the paint bank intact.
+static func _seat_sills(geometry: Array):
+	var v: PackedVector3Array = geometry[0].to_vector3_array()
+	for k in range(0,v.size()-11,3):
+		if v[k] != v[k+10] or v[k+2] != v[k+7]:continue
+		if v[k+1] != v[k+5] or v[k] != v[k+3] or v[k+2] != v[k+11]:continue
+		if v[k].y != v[k+1].y or v[k].y != v[k+2].y or v[k].y != v[k+4].y:continue
+		if absf(v[k].y - v[k+6].y - .09) > .0001:continue
+		# linings.fit has already shortened the buried part upstairs;
+		# the outdoors overhang is still 120 mm on all twelve façades.
+		var depth := v[k+1].distance_to(v[k+2])
+		if depth < .135 or depth > .272:continue
+		# Leave a short buried overlap to close the joint on rotated shells.
+		var inset = (v[k+1]-v[k+2]).normalized()*.13
+		v[k+1] = v[k+2]+inset
+		v[k+5] = v[k+1]
+		v[k+4] = v[k]+inset
+		for j in [0,1,2,3,4,5,7,10,11]:v[k+j].y-=.004
+	geometry[0]=v.to_byte_array()
+
+
 func patch(source: String, offset: int, geometry: Array) -> Array:
 	if not owns(source,offset):return geometry
 	var row = index[source][str(offset)]
+	if row[0]=="Walls":_seat_sills(geometry)
 	if row[2] < 0:return geometry
 	var cursor=base+int(row[2])
 	# Replace the placeholder plaques and stiff cloth hems with their

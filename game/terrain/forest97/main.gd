@@ -323,19 +323,23 @@ func focus(eye: Vector3) -> void:
 	var here := Vector2(eye.x,eye.z)
 	var around := Vector2i((here/span).floor())
 	var next := {}
-	var radius:=ceili(horizon/span)
+	var flight=get_parent().get("aerial_reach")
+	var farthest=maxf(horizon,flight if flight!=null else 0.)
+	var rise:float=get_parent().aerial_height if flight!=null and flight>0. else 0.
+	var radius:=ceili(farthest/span)
 	for j in range(maxi(0,around.y-radius),around.y+radius+1):
 		for i in range(maxi(0,around.x-radius),around.x+radius+1):
 			var key := j*stride+i
 			if not pages.has(key):
 				continue
 			var distance := here.distance_to(Vector2(i+.5,j+.5)*span)
-			if distance>horizon:
+			if distance>farthest:
 				continue
-			var level := 0 if distance<crown_near else 1 if distance<crown_mid else 2
+			var range_3d:=Vector2(distance,rise).length()
+			var level := 0 if range_3d<crown_near else 1 if range_3d<crown_mid else 2
 			var nodes: Array = active[key] if active.has(key) else _load_page(key)
 			next[key] = nodes
-			if distance<grass_start: _sprout(key,nodes)
+			if range_3d<grass_start: _sprout(key,nodes)
 			for k in nodes.size():
 				var node: MultiMeshInstance3D = nodes[k]
 				var model := _mesh(int(fringe_groups.get(key,pages[key][4])[k][0]),level,key%3)
@@ -347,7 +351,7 @@ func focus(eye: Vector3) -> void:
 			for node in active[key]:
 				node.queue_free()
 	for key in understory.keys():
-		if not next.has(key) or here.distance_to(Vector2(int(key)%stride+.5,int(int(key)/stride)+.5)*span)>grass_keep:
+		if rise>grass_keep or not next.has(key) or here.distance_to(Vector2(int(key)%stride+.5,int(int(key)/stride)+.5)*span)>grass_keep:
 			understory[key].queue_free()
 			understory.erase(key)
 	active = next

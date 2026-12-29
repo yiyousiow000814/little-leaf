@@ -1,4 +1,4 @@
-"""Refit the two paved courts between station shops 17653/17652.
+"""Refit the two paved courts between 17653/17652 and the soil under the 17657 sill.
 
 From the repository root run python tools/country/station_grade.py.
 PR 740 e3ac664e, 小叶镇/地图/地块.geojson. Keep the two plaza
@@ -33,7 +33,12 @@ def profile(u, d):
     lip = 60.6815 + .0159 * u
     yard = 61.105 + .041 * u
     y = lip + (yard - lip) * ease(0., 7.3, d)
-    return y + (62.62 - yard) * ease(8.8, 18.8, d)
+    # Both flanks return to their established rear levels. Spread the rise
+    # from the inner court to the back lane, not just along the last wall.
+    flank = ease(1.25, 3.6, abs(u))
+    crest = 62.56 - np.where(u < 0., .20, .30) * flank
+    t = np.clip((d - 6.4) / 12.2, 0., 1.)
+    return y + (crest - y) * t * (.34 + .66 * t * (3. - 2. * t))
 
 
 def paving():
@@ -43,12 +48,16 @@ def paving():
     assert len(mesh) == 3507
     x, y, z = mesh.transpose(2, 0, 1)
     u, d = local(x.astype(float), z.astype(float))
-    mask = (d > -.03) & (d < 18.75) & (u > -3.65) & (u < 3.47)
-    # Keep the level of the walls along the rear lane.
-    side = ease(1.45, 3.28, abs(u)) * ease(8.45, 10.65, d)
-    weight = (1. - side) * (1. - ease(16., 18.75, d))
-    y[mask] += ((profile(u, d) - y) * weight)[mask]
-    hit = np.flatnonzero((mask & (weight > 0.)).any(axis=1))
+    # Stop before both corner vertices shared with the rear lane.
+    mask = (d > -.03) & (d < 18.75) & (u > -3.662) & (u < 3.50)
+    y[mask] = profile(u, d)[mask]
+    hit = np.flatnonzero(mask.any(axis=1))
+    a, b, c = mesh[hit].astype(float).transpose(1, 0, 2)
+    normal = np.cross(b - a, c - a)
+    surface = normal[abs(normal[:, 1]) > 1e-6]
+    slope = np.linalg.norm(surface[:, [0, 2]], axis=1) / abs(surface[:, 1])
+    print('court slopes, median and max', np.percentile(slope, [50, 100]))
+    assert len(hit) == 162 and len(surface) == 161 and slope.max() < .20
     idx = {PAVING: {str(OFFSET): [0, len(hit), mesh.nbytes]}}
     head = json.dumps(idx).encode()
     (OUT / 'station_lane.bin').write_bytes(
@@ -66,6 +75,9 @@ def soil():
     with (atlas / page).open('rb') as f:
         lift = read(f)
     x, z = np.mgrid[8926:8938, 7072:7093].reshape(2, -1)
+    # Lower only terrain behind the 17657 display sill, clear of its stairs.
+    sx, sz = np.mgrid[8941:8946, 7119:7122].reshape(2, -1)
+    x, z = np.r_[x, sx], np.r_[z, sz]
     u, d = local(x, z)
     ids = (z - 3 - 9 * 768) * 769 + x - 3 - 11 * 768
     base = map_coordinates(dem, ((z - 3) / 6, (x - 3) / 6), order=1)
@@ -75,6 +87,9 @@ def soil():
     side = ease(1.45, 3.28, abs(u)) * ease(8.45, 10.65, d)
     target -= .13 * side
     active = (d > 0.) & (d < 18.8) & (u > -4.3) & (u < 4.)
+    sill = x >= 8941
+    target[sill] = 59.8 + np.where(z[sill] == 7119, .064, -.01)
+    active |= sill
     # Respect earlier foundation/entry corrections on this page.
     lift = lift.copy()
     for name in ('rooms/soil', 'rooms/thresholds', 'rooms/crossing56',

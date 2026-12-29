@@ -557,8 +557,13 @@ def produce(v,colors,frame,taken):
             taken[a:a+52]=True
             phase=j*2.41+box*1.3
             co,si=cos(phase),sin(phase)
-            radius=.081+.002*sin(phase*2.3)-.004*box
-            height=.077+.003*cos(phase)+box*.008
+            radius=.075+.004*sin(phase*2.3)-.002*box
+            origin[0]+=.004*sin(phase*1.7)
+            origin[2]+=.005*cos(phase*1.8)
+            # Plum bloom is dusty blue near the shoulder, not polished black.
+            hue=np.array([.702,.516,.583]) if box else colors[a,0,:3]
+            hue=hue*(.965+.08*cos(phase))+[.057*sin(phase),.03*cos(phase),.02*sin(phase)]
+            height=.072+.009*cos(phase)+box*.012
             lean=.012+.007*cos(j*4.2+box)
             def skin(r,h,t):
                 # Citrus has shallow lobes at the crown, plums a narrow seam.
@@ -568,13 +573,13 @@ def produce(v,colors,frame,taken):
                 else:bulge+=.029*cos(6*t+phase)*max(0.,h)**3
                 width=r*radius*(1+bulge-.056*box*h)
                 z=h*(height if h>0 else .083)
-                tint=1.+.063*h+.036*cos(t+phase)*r-.10*max(0.,h)*(1-r)**2
+                tint=1.+.137*h+.036*cos(t+phase)*r-.10*max(0.,h)*(1-r)**2
                 tilt=.5*h*(h+1)
                 return width*cos(t)+lean*co*tilt,z,.961*width*sin(t)+lean*si*tilt,tint
             turn(origin,[(0,-1),(.31,-.957),(.59,-.83),(.813,-.62),(.891,-.49),
                          (.95,-.34),(.99,-.17),(1,0),(.99,.18),(.955,.35),(.902,.50),
                          (.82,.645),(.731,.759),(.62,.85),(.399,.95),
-                         (.24,.968),(.125,.904),(0,.874)],28,colors[a,0],skin)
+                         (.24,.968),(.125,.904),(0,.874)],28,hue,skin)
             root=origin+np.array([lean*co*.91,height*.88,lean*si*.91])
             def calyx(r,h,t):
                 w=r*(.76+.24*cos(5*t+phase))
@@ -587,6 +592,14 @@ def produce(v,colors,frame,taken):
             tip=.021+.004*sin(j*1.6)+box*.012
             turn(root,[(.0056,.001),(.0047,.012),(.0037,tip),(0,tip+.0004)],
                  7,colors[a+40,0],stem)
+            if j in ((0,4) if box else (1,3,5)):
+                def leaf(r,h,t):
+                    length=.054
+                    across=r*cos(t)*.016
+                    arch=.017*sin(h*pi)+h*.006+r*sin(t)*.002
+                    return h*length*co-across*si,arch,h*length*si+across*co,1.+.15*cos(t)
+                turn(root+[.002*co,tip*.56,.002*si],[(0,0),(.54,.22),(1,.45),(.65,.74),(0,1)],
+                     8,np.array([.43,.60,.24]),leaf)
     return [np.concatenate(field).astype('<f4') for field in zip(*bodies)]
 
 

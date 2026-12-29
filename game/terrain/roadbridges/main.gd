@@ -19,9 +19,11 @@ func _ready():
 		chunks.append([row,low,high])
 
 func _stream(eye:Vector3):
+	var air=flight_radius()
 	for i in chunks.size():
 		var chunk=chunks[i]
-		var delta=eye.clamp(chunk[1],chunk[2]).distance_squared_to(eye)
+		var offset=eye.clamp(chunk[1],chunk[2])-eye
+		var delta=0. if air>0. and Vector2(offset.x,offset.z).length()<air else offset.length_squared()
 		# Keep complete bridge groups; a single camera can see both banks.
 		var radius=horizon_scale * (3400. if not chunk[0][0].begins_with("路") else 1350.)
 		if not loaded.has(i):

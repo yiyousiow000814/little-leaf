@@ -38,17 +38,20 @@ func read_page(entry):
 	return body
 
 func _stream(eye:Vector3):
+	var air=flight_radius()
 	var reach := [1550. * horizon_scale, 325. * scenery_scale]
 	var keep := [1605. * horizon_scale, 380. * scenery_scale]
 	for j in pages.size():
 		var row: Array = pages[j]
 		var gap: float = eye.distance_to(centers[j]) - row[2]
+		var within=air>0. and Vector2(eye.x-centers[j].x,eye.z-centers[j].z).length()-row[2]<air
 		for layer in 2:
+			var visible=within and layer==0
 			if row[3+layer] == null:continue
 			var id := j*2 + layer
 			if active.has(id):
-				if gap > keep[layer]:
+				if not visible and gap > keep[layer]:
 					active[id].queue_free()
 					active.erase(id)
-			elif gap < reach[layer]:
+			elif visible or gap < reach[layer]:
 				active[id] = read_page(row[3 + layer])

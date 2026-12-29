@@ -25,6 +25,7 @@ func shot(label,x,z,width,w,h,alt=4200.):
 	print("Captured ",label," ",photo.get_size())
 
 # Use the world's own camera and active weather. One frame per view.
+var flight_ok=false
 func from_air(all_loaded:bool):
 	var places=world.get_node("places")
 	var views=[
@@ -50,10 +51,26 @@ func from_air(all_loaded:bool):
 			world.sky.advance(0.)
 		else:
 			world.update_lod(true)
-			for frame in 1400:
+			for frame in 6000:
+				OS.delay_msec(3)
 				for tick in 5:places._process(0.)
 				await process_frame
 				if frame>40 and places.active.size()>=places.wanted.size():break
+			# At altitude an empty request set used to pass the count test.
+			if view[0] in ["Lake","Leaf"]:
+				var types={}
+				for id in places.wanted:
+					var k=int(id)
+					if places.active.has(id):
+						types[places.cells[~k if k<0 else k][1]]=true
+				if not types.has_all([0,1,3]):
+					push_error("Missing houses, streets or trees at "+str(view[0]))
+					quit(1)
+					return
+			if places.active.size()<places.wanted.size():
+				push_error("Missing district detail at "+str(view[0]))
+				quit(1)
+				return
 		world.atmosphere(2.)
 		print(view[0]," ",here," to ",aim," loaded ",places.active.size(),"/",places.wanted.size())
 		for frame in 6:
@@ -65,6 +82,8 @@ func from_air(all_loaded:bool):
 			push_error(view[0])
 			quit(1)
 			return
+
+	flight_ok=true
 
 func run():
 	var shell=args.has("--shell")
@@ -86,7 +105,7 @@ func run():
 				return
 		await from_air(args.has("--preload"))
 		target.free()
-		quit()
+		if flight_ok:quit()
 		return
 	root.add_child(world)
 	world.set_process(false)
