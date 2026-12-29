@@ -253,7 +253,7 @@ def shop(E,f,wd,cols,bo):       # 吊着的店：往外开的一面，柜台、�
     two(E,'wv1',[V(A,.9,.25),V(B,.9,.25),V(B,.9,.72),V(A,.9,.72)]);[two(E,'wv%d'%(k%3==0),[V(x,0,.68),V(x+.27,0,.68),V(x+.27,.9,.68),V(x,.9,.68)]) for k,x in enumerate(np.arange(A,B-.1,.285))]
     [good(E,L[k%5],V(x,.92,.5),R,k+7) for k,x in enumerate(np.arange(A+.25,B,.45))];[tube(E,bo,[V(x,0,.1),V(x,2.25,.1)],.08,6) for x in(A,B)];tube(E,bo,[V(A-.2,2.2,.1),V(B+.2,2.2,.1)],.085,6)
 def bridge(E,a,b,k):            # 木桥：两根粗藤，上面一块一块木片，中间垂下去一点
-    R=random.Random(k);a,b=np.array(a,float),np.array(b,float);L=math.dist(a[:2],b[:2]);d=(b-a)[:2]/L;n=np.array([-d[1],d[0]]);sg=L*.035;S=lambda t,o=0,h=0:(a[0]+(b[0]-a[0])*t+n[0]*o,a[1]+(b[1]-a[1])*t+n[1]*o,Z0+a[2]+(b[2]-a[2])*t-sg*4*t*(1-t)+h);m=int(L/.3)
+    R=random.Random(k);a,b=np.array(a,float),np.array(b,float);L=math.dist(a[:2],b[:2]);d=(b-a)[:2]/L;n=np.array([-d[1],d[0]]);sg=min(L*.05,1.2);S=lambda t,o=0,h=0:(a[0]+(b[0]-a[0])*t+n[0]*o,a[1]+(b[1]-a[1])*t+n[1]*o,Z0+a[2]+(b[2]-a[2])*t-sg*4*t*(1-t)+h);m=int(L/.3)
     for i in range(m):
         t,u=i/m,(i+.9)/m;w=.62*R.uniform(.92,1.08);T=[S(t,-w),S(t,w),S(u,w),S(u,-w)];lo=[(x,y,z-.07) for x,y,z in T];two(E,'wv%d'%(R.random()<.4),T);two(E,'bk1',lo);[two(E,'bk1',[T[q],T[(q+1)%4],lo[(q+1)%4],lo[q]]) for q in range(4)]
     for e in(-.6,.6):

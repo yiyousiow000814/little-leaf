@@ -1,6 +1,6 @@
 # 古树上的家和店：每一个尺寸都从 spec.json 来，只有这一段树皮是为了画图摆的
 import os,json,sys
-_v=next((a for a in sys.argv if a[0] in'古吊枝冠闭'),'古远');_n={'古':'a','冠':'c','闭':'d'}.get(_v[0],'b')
+_v=next((a for a in sys.argv if a[0] in'古吊枝冠闭桥'),'古远');_n={'古':'a','冠':'c','闭':'d','桥':'e'}.get(_v[0],'b')
 os.environ['CAMS']='/tmp/t/cams_gu.json'
 exec(open('/tmp/t/chao.py').read().replace('/tmp/t/ao.json','/tmp/t/gu_%s.json'%_n).replace("setdefault('CAMS','/tmp/t/cams_ao.json')","setdefault('CAMS','/tmp/t/cams_gu.json')").replace("\nprep()\n","\nprep() if HO['屋'] else 0\n"))
 from shapely.ops import unary_union
@@ -8,7 +8,7 @@ SG_={s['古树上']:s for s in json.load(open('/tmp/r/gu/spec.json')).values()}
 _c=open('/tmp/t/chdi.py').read();exec(_c[_c.index('def planks('):_c.index('def hdi(')])
 _mg=MATS
 def MATS(E):
-    _mg(E);m=E['mat'];c=set();l=set();[(c.update(s['外观']['墙色']),l.update(s['外观']['叶色'])) for s in SG_.values()];[m('nw'+x[1:],x,var=.04) for x in c];[m('nl'+x[1:],x,var=.03) for x in l];[m('gd'+x[1:],x) for v in list(TH.values())+[FRU] for x in v];m('brk0','#94805f',var=.02);m('brk1','#8a7556',var=.02)
+    _mg(E);E['mat']('vn','#7d7a4a',var=0.03);E['mat']('vlf0','#b9d67a',var=0);E['mat']('vlf1','#a3c868',var=0);E['mat']('vst','#8fa35a',var=0);m=E['mat'];c=set();l=set();[(c.update(s['外观']['墙色']),l.update(s['外观']['叶色'])) for s in SG_.values()];[m('nw'+x[1:],x,var=.04) for x in c];[m('nl'+x[1:],x,var=.03) for x in l];[m('gd'+x[1:],x) for v in list(TH.values())+[FRU] for x in v];m('brk0','#94805f',var=.02);m('brk1','#8a7556',var=.02)
 def thing(E,t,p,a,w,d,h,R):        # 门前摆的东西；p(du,dv,z) 是贴着墙的小坐标
     c=E['cyl'];b=E['ball'];q=lambda m,x0,x1,y0,y1,z0,z1:[two(E,m,[p(*k) for k in F]) for F in(((x0,y0,z1),(x1,y0,z1),(x1,y1,z1),(x0,y1,z1)),((x0,y1,z0),(x1,y1,z0),(x1,y1,z1),(x0,y1,z1)),((x0,y0,z0),(x0,y1,z0),(x0,y1,z1),(x0,y0,z1)),((x1,y0,z0),(x1,y1,z0),(x1,y1,z1),(x1,y0,z1)))];W=w/2;V=d/2
     if '布' in t and '藤' in t or '斗篷' in t or '一卷布' in t:
@@ -99,37 +99,71 @@ def _win(E,f,n,wd,h0,ht,arch,bo,cols):
     if arch!=9:pane(E,V,(-wd/2,wd/2,h0,h0+ht),R.random()<.65,int(wd*50),R,bo);return
     two(E,'drk',[V(-wd/2,h0),V(wd/2,h0),V(wd/2,h0+ht),V(-wd/2,h0+ht)]);stall(E,lambda x,z,o=0:V(x,z,max(o,-.3)+.31 if o<0 else o+.02),-wd/2,wd/2,0,TH_,bo,cols,R);thatch(E,V,-1.15,1.15,2.95,2.4,1.2,cols,R,.15)
 _ns['door']=_door;_ns['window']=_win
+from scipy.ndimage import gaussian_filter1d
+def aroot(E,A,B,r1,r0,ns,pit,k,face,surf=None):      # 活的粗气根：几股长在一起，轴线是直的，上头张开连进大枝
+    from PIL import Image
+    A=np.array(A,float);B=np.array(B,float);L=np.linalg.norm(B-A);R=np.random.default_rng(k);D=(B-A)/L;v1=np.cross(D,[0,1.,0]);v1/=np.linalg.norm(v1);v2=np.cross(D,v1);n=22;a=np.arange(n)*math.tau/n;f0=R.uniform(0,6.28);H=lambda c:np.array([int(c[i:i+2],16) for i in(1,3,5)],float)
+    S_=np.r_[np.linspace(-face,0,4)[:-1],np.arange(0,6,.2),np.arange(6,L,.35),L];m=len(S_);s0=min(R.uniform(3.2,5.5),L*.4)
+    for j in range(ns+int(R.integers(1,3))):
+        thin=j>=ns;am=R.uniform(.82,1.2) if not thin else R.uniform(.22,.38);sp=(R.uniform(.35,1.5) if not thin else R.uniform(.9,2.0));c0=f0+(j+R.uniform(-.25,.25))*math.tau/ns;ox=(v1*math.cos(c0)+v2*math.sin(c0))*(r0*.46+sp*r0/.4);so=s0*R.uniform(.7,1.25);zs=surf(A[0]+ox[0],A[1]+ox[1]) if surf else None;s1=0 if zs is None else float(np.clip(A[2]-zs,-6,3));S_=np.r_[np.linspace(s1-face,s1,4)[:-1],np.arange(s1,s1+3,.2),np.arange(s1+3,L,.35),L];m=len(S_);P=[];bw=gaussian_filter1d(R.normal(size=m),3);bw/=bw.std()
+        for i,s_ in enumerate(S_):
+            t=max(s_,0)/L;r=(r1+(r0-r1)*(1-t)**1.5);y_=1-max(s_,0)/so;y_=.5*(y_+math.sqrt(y_*y_+.004));c=c0+max(s_-so,0)*math.tau/pit;q_=r*.6*am;of=(r*.40 if not thin else r*.98)+sp*y_*(r0/.4);fl=1+1.0*math.exp(-max(s_-s1,0)/.6)+.9*math.exp(-max(s_-s1,0)/2.2)
+            P.append((A+D*s_+(v1*math.cos(c)+v2*math.sin(c))*of,q_*fl*(1+.035*bw[i])))
+        RG=[]
+        bm=gaussian_filter(R.normal(size=(m,n)),(2.,1.4),mode=('nearest','wrap'));bm/=bm.std()
+        for i,(p,q_) in enumerate(P):RG.append([tuple(p+(v1*math.cos(x)+v2*math.sin(x))*q_*(1+.03*bm[i,l])) for l,x in enumerate(a)])
+        h_,w_=int(min(L-s1,34)*34),128;fb=gaussian_filter(R.normal(size=(h_,w_)),(26,1.1),mode=('nearest','wrap'));fb/=fb.std();lg=gaussian_filter(R.normal(size=(h_,w_)),(40,9),mode=('nearest','wrap'));lg/=lg.std();t=fb*.5+lg*.5+R.uniform(-.25,.25)
+        C=np.stack([np.interp(t,[-1.5,-.8,-.65,.25,.4,1.5],[H(c)[e] for c in('#54432f','#695640','#7c6850','#8c775b','#9d8868','#ad9a78')]) for e in range(3)],-1);yy=np.arange(h_)[:,None]/34.;ms=sm((np.exp(-yy/3.)*.9+lg*.5-1.0)/.2);C=C*(1-ms[...,None])+H('#6f8f4e')*ms[...,None]
+        tb=np.exp(-(yy/3.2)**2)[...,None] if '_t' in HO else 0;C=C*(1-tb)+(H('#8f7850')*(1+.09*fb+.06*lg)[...,None])*tb;th=np.arange(w_)*math.tau/w_;cc_=c0+np.maximum(yy+s1-so,0)*math.tau/pit;gr=np.cos(th[None]-cc_);C*=(.60+.40*sm((gr+.55)/.8))[...,None] if not thin else 1      # 股和股中间的缝暗一点
+        f=f'/tmp/t/_ar{k}_{j}.png';Image.fromarray(np.clip(C,0,255).astype('uint8')[::-1]).save(f,compress_level=1);mt=f'ar{k}_{j}';E['mat'](mt,'#8a7454','img',c2=f,rough=.9);V=lambda s_:float(np.clip((s_-s1)/(L-s1),.004,.996))
+        for i in range(m-1):
+            for e in range(n):l=(e+1)%n;E['face'](mt,[RG[i][e],RG[i][l],RG[i+1][l],RG[i+1][e]],[(e/n,V(S_[i])),((e+1)/n,V(S_[i])),((e+1)/n,V(S_[i+1])),(e/n,V(S_[i+1]))],True)
+def realwood(E):          # 古树的对话做的真正位置的大枝、小枝、叶子
+    import bpy,glbr,tk;from scipy.spatial import cKDTree
+    for nm,mt in(('大枝','bkgl'),('小枝','bkgt'),('叶子','lvgl')):
+        v,n,cc,f=glbr.load('/mnt/project-files/story/精灵古树_树形/大枝近看/%s.glb'%nm);v=v.astype(float)
+        if nm=='大枝':HO['_v']=v;HO['_t']=cKDTree(v[:,:2])
+        E['mat'](mt,'#8a7454',var=0,rough=.95);m=tk.mkmat(mt);N=m.node_tree.nodes;L=m.node_tree.links;b=N['Principled BSDF'];[L.remove(k) for k in list(b.inputs['Base Color'].links)];a=N.new('ShaderNodeVertexColor');a.layer_name='Col';L.new(a.outputs[0],b.inputs['Base Color'])
+        V=(v+[0,0,Z0])*[1,-1,1];F=f[:,::-1];me=bpy.data.meshes.new(mt);me.vertices.add(len(V));me.vertices.foreach_set('co',V.astype('f').ravel());me.loops.add(F.size);me.loops.foreach_set('vertex_index',F.astype('i').ravel());me.polygons.add(len(F));me.polygons.foreach_set('loop_start',np.arange(0,F.size,3));me.polygons.foreach_set('use_smooth',np.ones(len(F),bool));me.update();at=me.color_attributes.new('Col','FLOAT_COLOR','POINT');at.data.foreach_set('color',np.column_stack([cc,np.ones(len(cc))]).astype('f').ravel());nn=n*[1,-1,1];me.normals_split_custom_set_from_vertices(nn.astype(float).tolist());me.materials.append(m);o=bpy.data.objects.new(mt,me);bpy.context.scene.collection.objects.link(o)
+def hang(E,T,w2,z,q,W):
+    w=np.concatenate([(lambda w:(lambda u:np.column_stack([np.interp(np.arange(0,u[-1],.25),u,w[:,i]) for i in range(4)]))(np.r_[0,np.cumsum(np.linalg.norm(np.diff(w[:,:3],axis=0),axis=1))]))(np.array(w_,float)-[E['OX'],E['OY'],0,0]) for w_ in POS['绕着的木头']]);R=random.Random(q['号'])
+    def up(x,y):
+        if '_t' in HO:
+            k=[j for j in HO['_t'].query_ball_point((x,y),.7) if HO['_v'][j,2]+Z0>z+7]
+            return x,y,float(np.quantile(HO['_v'][k,2],.6))+Z0+.7 if k else z+25          # 画里的大枝：正上方的底面；不在正下方就往枝里斜一点
+        d=np.hypot(w[:,0]-x,w[:,1]-y);m=(w[:,3]>1.2)&(w[:,2]>z+8);j=np.flatnonzero(m)[np.argmin((d-w[:,3])[m])];c=w[j];k=min(1,c[3]*.8/max(d[j],.01));x,y=c[0]+(x-c[0])*k,c[1]+(y-c[1])*k;d=np.hypot(w[:,0]-x,w[:,1]-y);m&=d<w[:,3]*.97;return x,y,float((w[m,2]-np.sqrt(w[m,3]**2-d[m]**2)).min())
+    BMt={b_:b for b in T['大梁'] for b_ in b['挂在']}
+    for t in T['气根']:
+        x,y=w2(*t['下'][:2]);X,Y,h=up(x,y);b=BMt[t['号']];zb=z+t['下'][2];rb=b['粗'];k=q['号']*10+t['号'];aroot(E,(X,Y,h),(x,y,zb+rb+.42),t['上头粗'],t['粗'],t['几股'],t['绕一圈'],k,5.5 if '_t' in HO else 1.3,lambda x,y:up(x,y)[2])
+        p0,p1=np.array(w2(*b['从'][:2])),np.array(w2(*b['到'][:2]));e=(p1-p0)/np.linalg.norm(p1-p0);nn=np.array([-e[1],e[0]]);rf=t['粗']*.42
+        for o in((-.62,.62) if t['几股']==2 else (-.95,0,.95)):          # 根尾分开，绕过大梁底下又长回自己身上
+            o_=o*t['粗'];g=rb+rf*.75;Q=[(o_*.35,-t['粗']*.35,rb+.85),(o_*.8,-g*.8,rb*.75),(o_*1.1,-g,0),(o_*1.15,-g*.72,-g*.72),(o_*1.1,0,-g),(o_*1.05,g*.72,-g*.72),(o_*1.1,g,0),(o_*.8,g*.8,rb*.75),(o_*.35,t['粗']*.35,rb+.85)]
+            tube(E,f'ar{k}' if 0 else 'bk0',curve([(x+e[0]*a_+nn[0]*b_,y+e[1]*a_+nn[1]*b_,zb+c_) for a_,b_,c_ in Q],4),rf,8)
+    for i,b in enumerate(T['大梁']):
+        a_,b_=w2(*b['从'][:2]),w2(*b['到'][:2]);zz=z+b['从'][2];P=[(a_[0]+(b_[0]-a_[0])*k/8,a_[1]+(b_[1]-a_[1])*k/8,zz) for k in range(9)];tube(E,'bk1',P,[b['粗']*(1.06-.012*k+R.uniform(-.02,.02)) for k in range(9)],14)
+        e=np.array([b_[0]-a_[0],b_[1]-a_[1]]);e/=np.linalg.norm(e)
+        for p,s_ in((a_,-1),(b_,1)):
+            for r_,mt,o in((b['粗']*1.0,'wv0',.012),(b['粗']*.62,'wv1',.02),(b['粗']*.25,'wv0',.028)):two(E,mt,[(p[0]+e[0]*s_*o-e[1]*r_*math.cos(v),p[1]+e[1]*s_*o+e[0]*r_*math.cos(v),zz+r_*math.sin(v)) for v in np.arange(12)*math.tau/12])
+    for a_,b_ in T['小梁']:tube(E,'bk0',[(*w2(*a_[:2]),z+a_[2]),(*w2(*b_[:2]),z+b_[2])],T['小梁粗'],8)
+    for i,l in enumerate(T['细藤']):
+        x,y=w2(*l['上'][:2]);X,Y,h=up(x,y);n=max(4,int(l['长']/1.1));a=R.uniform(0,6);P=[];sw=[R.uniform(-.16,.16) for _ in range(2*n+2)]
+        for k in range(n+1):P.append((X+sw[2*k]*min(1,k/2),Y+sw[2*k+1]*min(1,k/2),h+.4-(l['长']+.4)*k/n))
+        P[-1]=(P[-1][0]+.18*math.cos(a),P[-1][1]+.18*math.sin(a),P[-1][2]+.25);Q=curve(P,4);tube(E,'vst',Q,[l['粗']*(1.2-.8*k/len(Q)) for k in range(len(Q))],5)
+        for k in range(3,len(Q)):          # 藤叶：心形，浅一点，左右一片一片
+            a_=k*math.pi+R.uniform(-.5,.5)+i;s_=R.uniform(.13,.21)*(1.15-.5*k/len(Q));o=(math.cos(a_),math.sin(a_));t_=(-o[1],o[0]);b0=(Q[k][0]+o[0]*.07,Q[k][1]+o[1]*.07,Q[k][2]);HP=[(0,0),(.55,.28),(1.,.05),(.98,-.5),(.55,-1.1),(0,-1.75)];pt=lambda u,v:(b0[0]+t_[0]*u*s_+o[0]*(.35-.30*v)*s_,b0[1]+t_[1]*u*s_+o[1]*(.35-.30*v)*s_,b0[2]+v*s_-abs(u)*.18*s_)
+            for g in(1,-1):two(E,'vlf%d'%(k%2),[pt(g*u,v) for u,v in HP])
 def freeh(E,q0):
     global TH_
     q=dict(q0);x_,y_,a=q['x'],q['y'],0;s=SG_[q['号']];W=s['外观'];TH_=s['架子上'];a=math.radians(q['转']);ca,sa=math.cos(a),math.sin(a);R=random.Random(q['号']);z=Z0+q['z'];w2=lambda u,v:(q0['x']+ca*u-sa*v,q0['y']+sa*u+ca*v);bo='bk%d'%(q['号']%2)
     for b in W['屋身']:
         F=s['里面'][b['层']-1];gx=b.get('墙顶斜');k=dict(号=q['号']*7+b['层'],z=q['z']+b['底'],边=[w2(*p) for p in b['边']],墙高=b['墙高'],墙=W['墙色'] if b['层']%2 else W['墙色'][::-1],叶=W['叶色'],竖=b['墙']=='竖木片',横=b['墙']=='横木片',门=[w2(*d['中']) for d in F['门'] if d['种']=='大门'],窗=[(*w2(*v['中']),v['宽'],v['底'],v['高'],9 if v['样']=='店窗' else 0) for v in F['窗']])
-        if '屋脊' in b:cc=w2(gx[2],gx[3]);k.update(坡向=[gx[0]*ca-gx[1]*sa,gx[0]*sa+gx[1]*ca,*cc],脊=[(*w2(p[0],p[1]),q['z']+p[2]) for p in b['屋脊']],檐=b['檐'],排=b['叶子几排'],弯=.95,垂=.22,瓦={'树皮瓦':['bb1','bb0','bb4'],'厚苔':['mo0','mo1','mo2']}.get(b['屋顶做法']))
+        if '屋脊' in b:cc=w2(gx[2],gx[3]);k.update(脊靠树=1,坡向=[gx[0]*ca-gx[1]*sa,gx[0]*sa+gx[1]*ca,*cc],脊=[(*w2(p[0],p[1]),q['z']+p[2]) for p in b['屋脊']],檐=b['檐'],排=b['叶子几排'],弯=.95,垂=.22,瓦={'树皮瓦':['bb1','bb0','bb4'],'厚苔':['mo0','mo1','mo2']}.get(b['屋顶做法']))
         _ns['build'](E,k)
         for g in b.get('露出来的顶',[]):two(E,'mo0',[(*w2(*p),z+b['底']+b['墙高']+.1) for p in g])
     G=W['门前'];D=Polygon([w2(*p) for p in G['边']]).buffer(0);body=Polygon([w2(*p) for p in W['屋身'][0]['边']]);D=D.union(body.buffer(.05));planks(E,D,z,R.uniform(0,3),R);tube(E,'bk1',[(a_,b_,z-.13) for a_,b_ in D.exterior.segmentize(.8).coords],.09,5);[railing(E,[w2(*p) for p in l],z,R) for l in G['栏杆']]
     for m in G['摆']:
         c=w2(*m['心']);e=math.radians(m['朝']+q['转']);dx,dy=math.cos(e),math.sin(e);thing(E,m['东西'],lambda a_,b_,h_,c=c,dx=dx,dy=dy:(c[0]-dy*a_+dx*b_,c[1]+dx*a_+dy*b_,z+h_),0,m['宽'],m['深'],m['高'],R)
-    if '藤' in W['托']:
-        w=np.array(POS['绕着的木头'][0]);w[:,:3]-=[E['OX'],E['OY'],0];from scipy.interpolate import CubicSpline
-        u=np.r_[0,np.cumsum(np.linalg.norm(np.diff(w[:,:3],axis=0),axis=1))];L=CubicSpline(u,w)(np.linspace(0,u[-1],300));i=int(np.argmin(np.hypot(L[:,0]-q['x'],L[:,1]-q['y'])));lm=L[i]
-        for t in W['托']['藤']:
-            x,y=w2(*t['下'][:2]);d=math.dist((x,y),lm[:2]);k_=min(1,lm[3]*.6/max(d,.01));tx,ty=lm[0]+(x-lm[0])*k_,lm[1]+(y-lm[1])*k_;h=lm[2]-math.sqrt(max(lm[3]**2-math.dist((tx,ty),lm[:2])**2,0));tube(E,'vn',curve([(x,y,z-.15),(x*.8+tx*.2,y*.8+ty*.2,z+(h-z)*.5),(tx,ty,h+.5)],6),t['粗'],6)
-        c=body.centroid;C=body.exterior;kd=W['托']['底下'];cp=[(p.x,p.y) for p in (C.interpolate(j/28,normalized=True) for j in range(28))];K=lambda p,r,zz:(c.x+(p[0]-c.x)*r,c.y+(p[1]-c.y)*r,z+zz)
-        if '网' in kd:
-            for r,zz in((.92,-.5),(.72,-1.2),(.4,-1.8)):tube(E,'vn',[K(p,r,zz) for p in cp+cp[:1]],.05,5)
-            for j in range(0,28,2):tube(E,'vn',[K(cp[j],r,zz) for r,zz in((1,-.1),(.92,-.5),(.72,-1.2),(.4,-1.8),(.1,-2.1))],.045,5)
-        elif '弯枝' in kd:
-            for o in(0,9):tube(E,'bk%d'%(o%2),curve([K(cp[(3+o)%28],1.35,1.2),K(cp[(3+o)%28],1.05,-.35),K(cp[(3+o)%28],.4,-.75),K(cp[(17+o)%28],.4,-.8),K(cp[(17+o)%28],1.05,-.4),K(cp[(17+o)%28],1.4,.9)],5),[.2-.004*k for k in range(26)],8,.06,o)
-            for j in range(0,28,4):tube(E,'bk1',[K(cp[j],1.,-.12),K(cp[(j+14)%28],1.,-.12)],.07,5)
-        elif '苔' in kd:
-            for j in range(90):p=cp[R.randrange(28)];r=R.random()**.5;q_=K(p,r,-.25-.5*(1-r));E['ball']('mo%d'%R.randrange(3),q_,R.uniform(.35,.6),.6,8)
-            for j in range(26):
-                q_=K(cp[j%28],R.uniform(.6,1.02),-.4);l=R.uniform(.6,2.6);tube(E,'vn',[q_,(q_[0]+.06,q_[1],q_[2]-l*.5),(q_[0],q_[1]+.05,q_[2]-l)],.026,4);[petal(E,'lv%d'%(k%3),(q_[0],q_[1],q_[2]-l*k/5),k*2.1+j,0,0,.26,-.18,.12,.2,3) for k in range(6)]
-        else:
-            LV=[(1.02,-.1),(.93,-.5),(.74,-1.0),(.45,-1.5),(.16,-1.9),(.05,-2.5)];wc=['nw'+x[1:] for x in W['墙色']]
-            for a_,(l0,l1) in enumerate(zip(LV,LV[1:])):
-                for j in range(28):two(E,wc[(j+a_)%2],[K(cp[j],*l0),K(cp[(j+1)%28],*l0),K(cp[(j+1)%28],*l1),K(cp[j],*l1)])
+    if '气根' in W['托']:hang(E,W['托'],w2,z,q,W)
     else:
         for t in W['托']['腿']:tube(E,'bk0',[(*w2(*t['上'][:2]),z-.1),(*w2(*t['下'][:2]),z-4.5)],[t['粗']*.8,t['粗']],7)
     dm=next(d for d in s['里面'][0]['门'] if d['种']=='大门')['中']
@@ -147,7 +181,7 @@ def things(E):
         for q in HO['人']:
             if q[1] is None:L_=HO['根路'][2]['线'];q[1]=float(np.interp(q[0],[a[0] for a in L_],[a[1] for a in L_]))
     for h in HO['屋']:front(E,h)
-    [btube(E,w,i) for i,w in enumerate(POS['绕着的木头'])];[freeh(E,q) for q in HO['自由']]
+    realwood(E) if HO.get('真枝') else [btube(E,w,i) for i,w in enumerate(POS['绕着的木头'])];[freeh(E,q) for q in HO['自由']]
     [rootpath(E,p['线'],k,p.get('半宽',.75),p.get('rail',1)) for k,p in enumerate(HO['根路'])];[bridge(E,a,b,k) for k,(a,b) in enumerate(HO['木桥'])]
     for i,b in enumerate(HO['叶丛']):bush(E,*b,i,.9)
     for i,b in enumerate(HO.get('林',[])):bush(E,*b,i,HO.get('叶大',2.6))
