@@ -262,25 +262,34 @@ class Marks:
             return '门后麦收刻痕（未标具体日期）'
         if '照着每样工具画了影子' in s:
             wall(1.03,.025,.88,.87)
+            # Chalk silhouettes on a recessed timber backboard with a
+            # cleat and a pair of hooks for each handle.
+            b(0,.012,.464,1.024,.019,.805,'bf8f5e')
+            for h in (.062,.865):b(0,.026,h,1.028,.034,.028,'865630')
+            for a in (-.5,.5):
+                b(a,.024,.465,.023,.031,.777,'83522f')
+                for z in (.111,.812):screw(a,.046,z)
             for j,x in enumerate((-.415,-.21,0,.21,.415)):
-                b(x,.003,.415,.029,.007,.56,INK,style=5)
+                b(x,.025,.415,.029,.007,.56,INK,style=5)
                 if j==0:
-                    b(x,.005,.682,.143,.011,.134,INK,style=5)
+                    b(x,.025,.682,.143,.011,.134,INK,style=5)
                     for k in range(4):
-                        b(x,.005,.752+k*.011,.135-.005*k*k,.011,.012,INK,style=5)
+                        b(x,.025,.752+k*.011,.135-.005*k*k,.011,.012,INK,style=5)
                 elif j==1:
-                    b(x,.003,.675,.151,.01,.023,INK,style=5)
-                    for t in range(4):b(x-.069+t*.046,.006,.73,.016,.01,.115,INK,style=5)
+                    b(x,.025,.675,.151,.01,.023,INK,style=5)
+                    for t in range(4):b(x-.069+t*.046,.026,.73,.016,.01,.115,INK,style=5)
                 elif j==2:
-                    b(x+.036,.003,.66,.124,.01,.067,INK,style=5)
-                    b(x+.081,.006,.66,.041,.01,.108,INK,style=5)
+                    b(x+.036,.025,.66,.124,.01,.067,INK,style=5)
+                    b(x+.081,.026,.66,.041,.01,.108,INK,style=5)
                 elif j==3:
-                    b(x,.003,.67,.154,.01,.053,INK,style=5)
-                    b(x-.062,.003,.67,.031,.012,.083,INK,style=5)
+                    b(x,.025,.67,.154,.01,.053,INK,style=5)
+                    b(x-.062,.025,.67,.031,.012,.083,INK,style=5)
                 else:
-                    b(x,.003,.63,.087,.012,.262,INK,style=5)
-                    for k in range(7):b(x+.046,.003,.521+.035*k,.024,.01,.014,INK,style=5)
-                screw(x,.013,.162)
+                    b(x,.025,.63,.087,.012,.262,INK,style=5)
+                    for k in range(7):b(x+.046,.025,.521+.035*k,.024,.01,.014,INK,style=5)
+                for dx in (-.031,.031):
+                    r((x+dx,.023,.49),(x+dx,.078,.502),.008,INK)
+                    b(x+dx,.078,.504,.023,.021,.023,BRASS,3,style=10)
             return '墙面农具影形'
         if '钉子都是铜' in s:
             wall(.11,.035,.39,1.49,near=True)

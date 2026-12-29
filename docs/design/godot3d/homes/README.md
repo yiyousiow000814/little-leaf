@@ -6,6 +6,8 @@
 
 ## 本轮对照
 
+[地面闪烁、粮仓和地表四档](surfaces/README.md) · [同帧左右对比](surfaces/Compare.mp4) · [入户](surfaces/Walk.mp4) · [圆仓与磨坊](surfaces/Round.mp4)
+
 [原 305 户、陡坡、墙面与地图复核](settling/README.md) · [走访实录](settling/Visit.mp4) · [坡地与墙面](settling/Walls.mp4)
 
 上轮读至 [#740 的 47e367ad](https://github.com/yiyousiow000814/little-leaf/commit/47e367ad97e66cbc793d7cb38b920e47c4d664c0)，树上 176 间按最新说明暂停。城外房屋数据取自 995fb006。两版之间雾泉乡 36 个变动的底图格点已与现有世界基础高度相符，未重复抬降。全图仍使用下列基础版及分区修整层，未整体换底图。

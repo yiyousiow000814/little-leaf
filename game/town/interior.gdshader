@@ -55,6 +55,8 @@ void vertex() {
     decal=VERTEX.xy+.5;
 }
 
+#include "res://town/crayon.gdshaderinc"
+
 void fragment() {
     vec2 p=face.y>.51?metre.xz:(face.x>.5?metre.zy:metre.xy);
     float smudge=fleck(p*3.5);
@@ -120,6 +122,8 @@ void fragment() {
         float leaf=length(r*vec2(8.,4.));
         float aa=max(.1,span*24.);
         ink=mix(ink,contrast,.55*mix(.08,1.-smoothstep(.9-aa,.9+aa,leaf),1.-smoothstep(.025,.069,span)));
+    } else if (id>=30 && id<57 && face.z>.99) {
+        ink=drawing(ink,decal,float(id-30),dust);
     } else if (id==10) {
         ROUGHNESS=.39;
         METALLIC=.46;

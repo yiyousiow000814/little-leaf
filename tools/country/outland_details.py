@@ -46,13 +46,17 @@ def draw(m,s,NoPlace):
             beam(2.82)
             for i in range(12):
                 x=(i-5.5)*.226
-                z=-.32-.038*(i%3)
+                z=-.317-.049*sin(i*2.2)-.042*cos(i*.89)
                 w=.096+.008*((i*5)%12)
                 r((x,0,-.095),(x,0,z),.008,INK)
-                b(x,0,z,w*.84,w*.84,w,BRASS,3)
-                b(x,0,z-w*.32,w*.89,w*.89,w*.48,'bc7734',1)
-                b(x,0,z-w*.52,w,w,w*.18,BRASS,1)
-                b(x,0,z-w*.68,.036,.036,.046,INK,3)
+                metal=['ca9141','af784b','c98539','c59957','9d6f44'][i%5]
+                b(x,0,-.095,.038,.032,.032,'906239',3,style=10)
+                b(x,0,z+w*.48,.036,.037,.044,'82613d',1,style=10)
+                b(x,0,z,w*.84,w*.84,w,metal,3,style=10)
+                b(x,0,z-w*.32,w*.89,w*.89,w*.48,metal,1,style=10)
+                b(x,0,z-w*.52,w,w,w*.15,BRASS,1,style=10)
+                b(x,0,z-w*.155,w*.91,w*.91,.01,'ebba71',1,style=10)
+                b(x,0,z-w*.66,.036,.036,.046,INK,3,style=10)
             return '十二只不同尺寸的吊铃'
         if '猫头鹰' in s:
             beam(.45,True)
@@ -130,17 +134,16 @@ def draw(m,s,NoPlace):
                     b(x,.006,z-.047,.128,.016,.1,c)
                     b(x+.095,.011,z,.051,.022,.218,PAINT[(i+j)%5],3)
                 else:
-                    b(x,.004,z,.309,.012,.224,CREAM,style=5)
-                    b(x,.013,z+.09,.091,.008,.031,'bd9c73')
-                    width=.165+.011*(i%4)
-                    b(x,.014,z-.012,width,.012,.059,c)
-                    b(x-.052,.019,z+.034,.064+.01*(j%2),.013,.052+.011*(i%3),PAINT[(i+2*j+2)%5])
-                    b(x-.052,.029,z+.037,.038,.009,.026,'a9c4bf')
-                    if (i+j)%2:b(x+.089,.017,z-.01,.038,.013,.029,BRASS,3)
-                    b(x+.056,.018,z+.032,.023,.012,.057+.009*j,INK)
-                    for p in (-1,1):
-                        b(x+.05*p,.022,z-.05,.055,.012,.055,INK,3)
-                        b(x+.05*p,.03,z-.05,.021,.012,.021,BRASS,3)
+                    # One continuous sheet for the wax marks. No stacked
+                    # wheels/windows to hover or flicker in front of the page.
+                    k=j*n+i
+                    x+=.008*sin(k*3.6)
+                    z+=.012*sin(k*1.74)
+                    w=.288+.019*cos(k*2.2)
+                    h=.214+.011*sin(k*.92)
+                    b(x,.007,z,w,.006,h,['fff0c9','faeac4','f8ecd6','ece3c7'][k%4],style=30+k)
+                    for dx in ([-.085,.085] if k%3==0 else [.031*cos(k)]):
+                        b(x+dx,.013,z+h*.5,.052,.005,.026,'d5ab78',style=5)
         return '墙花中间空两朵' if flower else ('借板人的图画' if surf else '成排的儿童火车画')
     if '墙上的梭子' in s or '勺子都是他打的' in s or '五把' in s and '木勺' in s or '面包刀挂' in s:
         knife='面包刀' in s
