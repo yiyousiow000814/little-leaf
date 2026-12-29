@@ -1,5 +1,5 @@
 extends RefCounted
-## Four layers shared by the twelve storefronts, in post-cut triangle order.
+## Six layers shared by the twelve storefronts, in post-cut triangle order.
 const MAP="res://terrain/places/station_finish.bin"
 const FLAGS=(Mesh.ARRAY_CUSTOM_RGB_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)|(Mesh.ARRAY_CUSTOM_RGB_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 var streets:Dictionary

@@ -390,12 +390,14 @@ def encode(folder):
     output = (
         Path(__file__).resolve().parents[2] / "game/terrain/places/station_finish.bin"
     )
-    output.write_bytes(
+    pending = output.with_suffix(".bin.tmp")
+    pending.write_bytes(
         struct.pack("<I", len(header))
         + header
         + data
         + zlib.compress(maps.tobytes(), 9)
     )
+    pending.replace(output)
     print(len(index), len(data), maps.shape, output.stat().st_size)
 
 

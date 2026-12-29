@@ -397,6 +397,86 @@ def replacement(v,frame,h,kind):
     return center[cuts]
 
 
+def produce(v,colors,frame,taken):
+    """Replace just the two crates of six from trades_stock.box at 17653."""
+    bodies=[]
+    def turn(origin,profile,n,paint,vertex):
+        points=[]
+        tints=[]
+        faces=[]
+        for row,(r,h) in enumerate(profile):
+            for j in range(n):
+                x,y,z,light=vertex(r,h,2*pi*j/n)
+                points.append(origin+(x,y,z))
+                tints.append((*np.minimum(1.,paint[:3]*light),1.))
+                if not row:continue
+                a=(row-1)*n+j
+                b=(row-1)*n+(j+1)%n
+                if profile[row-1][0]:faces.append((a,b,a+n))
+                if r:faces.append((b,b+n,a+n))
+        # Normal sharing around each latitude and across the two poles gives
+        # round highlights even at arm's length. Compute before quantization.
+        ix=np.array(faces)
+        p=np.array(points)[ix]
+        face=np.cross(p[:,2]-p[:,0],p[:,1]-p[:,0])
+        smooth=np.zeros((len(points),3))
+        for corner in ix.T:np.add.at(smooth,corner,face)
+        for i in (0,len(points)-n):
+            if not profile[i//n][0]:smooth[i:i+n]=smooth[i:i+n].sum(axis=0)
+        smooth/=np.linalg.norm(smooth,axis=1)[:,None]
+        bodies.append((p,smooth[ix],np.array(tints)[ix]))
+
+    # Source batch: 5 radial segments * 4 bands * 2 triangles plus 12 for
+    # the stem. Confirm centres, palette and source layout before replacement.
+    for box,first in enumerate((15007,15379)):
+        for j in range(6):
+            a=first+52*j
+            shell=np.unique(v[a:a+40].reshape(-1,3),axis=0).astype(float)
+            assert len(shell)==25 and np.all(colors[a:a+40]==colors[a,0])
+            origin=shell.mean(axis=0)
+            origin[1]=(shell[:,1].max()+shell[:,1].min())/2
+            dx,dy=origin[0]-frame.x,origin[2]-frame.y
+            assert abs(frame.c*dx+frame.s*dy-(.615+box*.65+j%3*.177))<.01
+            assert abs(frame.s*dx-frame.c*dy+.682+j//3*.178)<.01
+            assert abs(origin[1]-frame.h-.468)<.01
+            assert np.allclose(colors[a+40:a+52,0,:3],np.array([126,79,53])/255)
+            assert not taken[a:a+52].any()
+            taken[a:a+52]=True
+            phase=j*2.41+box*1.3
+            co,si=cos(phase),sin(phase)
+            radius=.081+.002*sin(phase*2.3)-.004*box
+            height=.077+.003*cos(phase)+box*.008
+            lean=.012+.007*cos(j*4.2+box)
+            def skin(r,h,t):
+                # Citrus has shallow lobes at the crown, plums a narrow seam.
+                t+=phase
+                bulge=.017*cos(3*t+phase)+.012*sin(2*t-phase)
+                if box:bulge-=.055*max(0.,cos(t-phase))**28
+                else:bulge+=.029*cos(6*t+phase)*max(0.,h)**3
+                width=r*radius*(1+bulge-.056*box*h)
+                z=h*(height if h>0 else .083)
+                tint=1.+.063*h+.036*cos(t+phase)*r-.10*max(0.,h)*(1-r)**2
+                tilt=.5*h*(h+1)
+                return width*cos(t)+lean*co*tilt,z,.961*width*sin(t)+lean*si*tilt,tint
+            turn(origin,[(0,-1),(.31,-.957),(.59,-.83),(.813,-.62),(.891,-.49),
+                         (.95,-.34),(.99,-.17),(1,0),(.99,.18),(.955,.35),(.902,.50),
+                         (.82,.645),(.731,.759),(.62,.85),(.399,.95),
+                         (.24,.968),(.125,.904),(0,.874)],28,colors[a,0],skin)
+            root=origin+np.array([lean*co*.91,height*.88,lean*si*.91])
+            def calyx(r,h,t):
+                w=r*(.76+.24*cos(5*t+phase))
+                return w*cos(t),h,w*sin(t),1+.083*sin(t+phase)
+            turn(root,[(0,.0006),(.021,height*.072),(.011,height*.113),(0,.012)],
+                 20,np.array([.39,.444,.192]),calyx)
+            def stem(r,h,t):
+                bend=h*(.08+6*h)
+                return r*cos(t)+bend*co,h,r*sin(t)+bend*si,1.+.08*sin(t)
+            tip=.021+.004*sin(j*1.6)+box*.012
+            turn(root,[(.0056,.001),(.0047,.012),(.0037,tip),(0,tip+.0004)],
+                 7,colors[a+40,0],stem)
+    return [np.concatenate(field).astype('<f4') for field in zip(*bodies)]
+
+
 def bake(root):
     d=root/'小叶镇/房子设计/房子'
     homes={h['编号']:h for name in ['站前街','没有街名'] for h in json.loads((d/(name+'.json')).read_bytes()) if h['编号'] in SHOP}
@@ -473,18 +553,20 @@ def bake(root):
                 totals[k]+=int(cut.sum())
                 taken|=cut
                 if k in street_only:shift|=cut
+            fruit=produce(v,colors,batches[17653][0],taken) if pos==10535530 else None
             if taken.any():
                 index.setdefault(name,{})[pos]=['StationCut',0,target.tell()]
                 target.write(struct.pack('<I',int(taken.sum())))
                 target.write(center[taken].tobytes())
                 moved=v[shift].copy()
                 moved[:,:,1]-=.222
-                block(target,moved)
-                block(target,normals[shift])
-                block(target,colors[shift])
+                for j,layer in enumerate((moved,normals[shift],colors[shift])):
+                    block(target,np.concatenate((layer,fruit[j])) if fruit else layer)
     assert totals==(duplicate|street_only),totals
     table=json.dumps(index,separators=(',',':')).encode()
-    OUT.write_bytes(struct.pack('<I',len(table))+table+target.getvalue())
+    pending=OUT.with_suffix('.bin.tmp')
+    pending.write_bytes(struct.pack('<I',len(table))+table+target.getvalue())
+    pending.replace(OUT)
 
 
 if __name__=='__main__':

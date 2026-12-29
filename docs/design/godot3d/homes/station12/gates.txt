@@ -1,0 +1,13 @@
+Entry 17655 initial 0.0 peak 1.56700003147125 min at sill 1.56700003147125 closed 0.0 samples 28
+Entry 17654 initial 0.0 peak 1.56700003147125 min at sill 1.56700003147125 closed 0.0 samples 28
+Entry 17653 initial 0.0 peak 1.56700003147125 min at sill 1.56700003147125 closed 0.0 samples 28
+Entry 17652 initial 0.0 peak 1.56700003147125 min at sill 1.56700003147125 closed 0.0 samples 28
+Entry 17651 initial 0.0 peak 1.56700003147125 min at sill 1.56700003147125 closed 0.0 samples 28
+Entry 17657 initial 0.0 peak 1.56700003147125 min at sill 1.56700003147125 closed 0.0 samples 28
+Entry 17656 initial 0.0 peak 1.56700003147125 min at sill 1.56700003147125 closed 0.0 samples 28
+Entry 17448 initial 0.0 peak 1.56700003147125 min at sill 1.56700003147125 closed 0.0 samples 28
+Entry 17449 initial 0.0 peak 1.56700003147125 min at sill 1.56700003147125 closed 0.0 samples 28
+Entry 17450 initial 0.0 peak 1.56700003147125 min at sill 1.56700003147125 closed 0.0 samples 28
+Entry 17451 initial 0.0 peak 1.56700003147125 min at sill 1.56700003147125 closed 0.0 samples 28
+Entry 17452 initial 0.0 peak 1.56700003147125 min at sill 1.56700003147125 closed 0.0 samples 28
+Failed 0 of 12

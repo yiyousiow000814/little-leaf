@@ -21,6 +21,7 @@ var corridors = preload("res://terrain/places/entries.gd").new()
 var passages = preload("res://terrain/places/entries.gd").new()
 var cars_fix = preload("res://terrain/places/cars_fix.gd").new()
 var street_fix = preload("res://terrain/places/street_fix.gd").new()
+var station_lane = preload("res://terrain/places/street_fix.gd").new(false,"station_lane")
 var pier = preload("res://terrain/places/pier.gd").new()
 var stoops = preload("res://terrain/places/stoops.gd").new()
 var tree_models = TREES.new()
@@ -372,6 +373,9 @@ func detailed(rows, files):
 			if station_exteriors.has(source) and station_exteriors[source].has(rows[i+1]):
 				geometry=preload("res://terrain/places/star_lift.gd").patch(str(rows[i+1]),true)
 			geometry = street_fix.patch(paths[file_id][0],rows[i+1],geometry)
+			if station_lane.covers(source,rows[i+1]):
+				finish=5
+				geometry = station_lane.base_patch(source,rows[i+1],geometry)
 			geometry = cars_fix.patch(paths[file_id][0],rows[i+1],geometry)
 			if passages.banks.has(source):
 				geometry = passages.patch(source,rows[i+1],geometry,moving,mat)

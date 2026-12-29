@@ -40,6 +40,9 @@ func shot(label,key,end,hour,frames):
 	for i in frames:
 		var t=i/float(frames-1)
 		var pos=eye.lerp(finish,smoothstep(.01,.97,t) if enter else t)
+		if enter:
+			var distance=(a[0]-pos).dot(a[1])
+			pos.y=lerpf(poses[key][4]-.02,eye.y,smoothstep(.35,2.8,distance))
 		var look=view-a[2]*.53*smoothstep(.62,1.,t) if enter else view
 		world.cam.look_at_from_position(pos,pos+look)
 		world.atmosphere(2.+i/30.)

@@ -8,13 +8,14 @@ var _data: PackedByteArray
 var _landings := {}
 var _bank: PackedByteArray
 
-func _init(tactile_only := false):
-	if not tactile_only and FileAccess.file_exists("res://terrain/places/reveals.bin"):
+func _init(tactile_only := false, grade_only := ""):
+	if grade_only.is_empty() and not tactile_only and FileAccess.file_exists("res://terrain/places/reveals.bin"):
 		var fp := FileAccess.open("res://terrain/places/reveals.bin", FileAccess.READ)
 		_landings = JSON.parse_string(fp.get_buffer(fp.get_32()).get_string_from_utf8())
 		_bank = fp.get_buffer(fp.get_length() - fp.get_position())
 
-	for filename in (["tactile_fix", "crane_fix"] if tactile_only else ["street_fix", "tactile_fix", "crane_fix"]):
+	var banks := ["tactile_fix", "crane_fix"] if tactile_only else ["street_fix", "tactile_fix", "crane_fix"]
+	for filename in ([grade_only] if not grade_only.is_empty() else banks):
 		var blob := FileAccess.get_file_as_bytes("res://terrain/places/" + filename + ".bin")
 		if blob.size() < 4:
 			continue
@@ -56,6 +57,9 @@ func patch(path: String, offset: int, geometry: Array) -> Array:
 		cursor = tail
 		geometry[channel] = block
 	return geometry
+
+func covers(path:String, offset:int)->bool:
+	return _index.has(path) and _index[path].has(str(offset))
 
 func base_patch(path: String, offset: int, geometry: Array) -> Array:
 	if not _index.has(path):

@@ -245,7 +245,7 @@ func load_foundations():
 	# Both layers store absolute offsets relative to the same 1 m tile.
 	# Apply thresholds last, exactly as in the collision walk.
 	foundations.clear()
-	for path in ["rooms/soil","rooms/thresholds","rooms/crossing56","outland/grade","terraces/soil","rooms/sill_grade"]:
+	for path in ["rooms/soil","rooms/thresholds","rooms/crossing56","outland/grade","terraces/soil","rooms/sill_grade","places/station_grade"]:
 		if not FileAccess.file_exists("res://terrain/"+path+".bin"):continue
 		var grades=FileAccess.open("res://terrain/"+path+".bin",FileAccess.READ)
 		while grades.get_position()<grades.get_length():
