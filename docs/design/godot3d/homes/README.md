@@ -2,7 +2,11 @@
 
 [32 页选图](World.pdf) · [342 张车窗视角](Rail.pdf) · [456 张边界双向检查](Borders.pdf) · [雷雨原速片段，含闪光](weather/HarbourClips.mp4)
 
-#740 对照至 [99704103](https://github.com/yiyousiow000814/little-leaf/commit/997041033c28b220cd0c99c7011942bf62fda99b)。全图地形与水面使用 [7aa07995](https://github.com/yiyousiow000814/little-leaf/commit/7aa079954da47853e7cb29183cdd16207c018495) 的城外资料。游戏更改在 #765，未回写 #740。分区文档保留各自制作时的版本和原始对照图。
+#740 对照至 [35eb5e0b](https://github.com/yiyousiow000814/little-leaf/commit/35eb5e0b4694f7c71d8d46caa2c3da0cbcfafbcc)。全图地形与水面使用 [7aa07995](https://github.com/yiyousiow000814/little-leaf/commit/7aa079954da47853e7cb29183cdd16207c018495) 的城外资料。游戏更改在 #765，未回写 #740。分区文档保留各自制作时的版本和原始对照图。
+
+[地形同步与坐标](edges/README.md) · [南角外观](cape/README.md) · [南角屋内](cape-rooms/README.md) · [铁路横坡](rails/level.md) · [之前的分区记录](previous.md)
+
+南角单列。71 间住家和 21 栋其他房屋已在大地图加载，共 94 层、378 间房，室内外都按位置复核过载入。12187 原院门遮挡入户门。12186 单车压车道，另有店外物品占道。请地图核对[位置表](cape/forecourts.csv)。
 
 ## 屋内做到哪里
 
@@ -36,7 +40,7 @@
 
 ## 缺设计
 
-城外 636 栋散屋、旧城区 16 座具名建筑、精灵森林新版古树本体及各地明确留空的独立设施等候设计。保留已有古树。忘归谷暂按直径 1,500 米留空。灯河货港尾轨、旧矿车道缺少部分高程，见[分线说明](rails/README.md)。尚无列车和人物运行，未进行全线乘车测试。旧停车核对见[上一轮](../grades/README.md)，其中街边车坡度待复测，不将雪山局部修整外推到所有地区。
+南角以外 544 栋散屋、旧城区 16 座具名建筑、精灵森林新版古树本体及各地明确留空的独立设施等候设计。保留已有古树。忘归谷暂按直径 1,500 米留空。灯河货港尾轨、旧矿车道缺少部分高程，见[分线说明](rails/README.md)。尚无列车和人物运行，未进行全线乘车测试。旧停车核对见[上一轮](../grades/README.md)，其中街边车坡度待复测，不将雪山局部修整外推到所有地区。
 
 ## 地形和复查
 
@@ -44,6 +48,7 @@
 
 ```powershell
 python tools/country/surface.py "$env:DESIGN"
+python tools/country/cape_ground.py "$env:DESIGN"
 python tools/country/forest97.py "$env:DESIGN/城外"
 python tools/country/places.py "$env:DESIGN" --jobs 7
 python tools/country/check_rails.py "$env:DESIGN"

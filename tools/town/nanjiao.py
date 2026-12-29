@@ -1,0 +1,332 @@
+"""South Cape cottages, in the u, v, z frame of 房子/南角.json.
+
+jia.py passes the individual net spacing and thread gauge through to lao.js.
+The limewashed walls are shared between the street and the interior scene.
+"""
+from math import atan2, ceil, cos, pi, sin, tau
+from mesh import shade
+from facades5 import Local
+
+STONE, IRON, TRIM = 'a9a49a', '4a5254', 'f2ecdc'
+
+
+def roof_net(f, length, span, eave, rise, overhang, end, nt):
+    """Local X along the ridge, centred on its projection onto the floor."""
+    half = length/2 + end + .12
+    depth = span/2 + overhang + .12
+    slope = rise/(span/2)
+    cord = nt['颜色']
+    edge = shade(cord, .75)
+    floats = nt['浮球']
+    glass = f.sub(key='FloatGlass')
+    pitch = nt['网眼']
+    r = nt['线粗']/2
+    for sign in (-1, 1):
+        def p(x, v, lift=0):
+            return x, sign*v, eave + rise - slope*v + .09 + lift
+        # Clip the two diagonal families to each of the two sloping sheets.
+        count = ceil((half+depth)/pitch)
+        for i in range(-count, count+1):
+            k = i*pitch
+            lo, hi = max(0., -half-k), min(depth, half-k)
+            if hi-lo > .01:
+                for direction in (-1, 1):
+                    f.rod(p((lo+k)*direction, lo), p((hi+k)*direction, hi), r, cord, n=3)
+        for x in (-half, half):
+            f.rod(p(x, 0), p(x, depth), .022, edge, n=5)
+        f.rod(p(-half, depth), p(half, depth), .022, edge, n=5)
+        n = max(2, round(2*half/2.2))
+        for i in range(n+1):
+            x = (.5-i/n)*(2*half-.5)
+            y = sign*(span/2+.035)
+            z = eave-.75
+            f.rod(p(x, 0, .02), p(x, depth, .02), .032, 'e0d0a6', n=5)
+            f.rod(p(x, depth, .02), (x, y, z), .018, 'e0d0a6', n=4)
+            f.ball(x, y, z, .052, IRON, n=4)
+        n = max(2, round(2*half/floats['每隔']))
+        for i in range(n+1):
+            x, y, z = p(half*(2*i/n-1), depth)
+            radius = floats['直径'][i%3]/2
+            drop = .1+.03*(i%3)
+            f.rod((x, y, z), (x, y, z-drop), .008, edge, n=3)
+            glass.ball(x, y, z-drop-radius, radius, floats['颜色'][int(i%3 == 1)])
+
+
+def slope_panel(f, half, y0, z0, y1, z1, thick, color):
+    def corners(d):
+        return [(-half, y0, z0-d), (half, y0, z0-d), (half, y1, z1-d), (-half, y1, z1-d)]
+    a, b = corners(0), corners(thick)
+    f.q(*a, color)
+    f.q(*b[::-1], shade(color, .73))
+    for i in range(4):
+        f.q(a[i-1], b[i-1], b[i], a[i], shade(color, .85))
+
+
+def roof(f, rect, mass, main, tile, wall, nt):
+    u, v, U, V = rect
+    along = mass['脊'] in ('u', '跟街平行')
+    length, span = (U-u, V-v) if along else (V-v, U-u)
+    g = f.sub((u+U)/2, (v+V)/2, 0, 0 if along else pi/2, 'Roofs')
+    e, h = mass['檐口'], mass['升高']
+    overhang = main['出檐']*(1 if mass is main else .8)
+    end = main['山墙出檐']
+    half = length/2 + end
+    d = span/2 + overhang
+    low = e - h*overhang/(span/2)
+    for sign in (-1, 1):
+        x = sign*length/2
+        g.tri((x, -sign*span/2, e), (x, sign*span/2, e), (x, 0, e+h), wall)
+        y0, z0, y1, z1 = (-d, low, 0, e+h) if sign == -1 else (0, e+h, d, low)
+        slope_panel(g, half, y0, z0, y1, z1, main['厚'], tile)
+        # Overlapping courses follow the actual pitch of the slate.
+        courses = ceil(d/.34)
+        for i in range(1, courses):
+            y = sign*d*i/courses
+            z = e+h+(low-e-h)*i/courses
+            g.b(0, y, z+.003, 2*half, .027, .017, shade(tile, .86))
+    g.b(0, 0, e+h+.03, 2*half+.02, .30, .16, 'efe9dc')
+    if nt:
+        roof_net(g, length, span, e, h, overhang, end, nt)
+
+
+def opening(f, rec, paint, goat=False):
+    w, h = rec['宽'], rec['高']
+    if '底' not in rec:
+        f.b(0, .2, h/2, w, .075, h, paint)
+        for i in range(1, 6):
+            f.b(w*(i/6-.5), .161, h/2, .012, .01, h, shade(paint, .76))
+        for e in (-1, 1):
+            f.b(e*w/2, .145, h/2, .085, .11, h, shade(paint, .82))
+        f.b(0, .145, h, w+.085, .11, .1, shade(paint, .82))
+        for z in (.28,h-.28):
+            f.b(-.1*w, .143, z, .73*w,.027,.073, IRON)
+        if goat:
+            for k in range(9):
+                a, b = pi*(1.06+k*.097), pi*(1.06+(k+1)*.097)
+                f.rod((.126*cos(a),.15,.62+.09*sin(a)),
+                      (.126*cos(b),.15,.62+.09*sin(b)), .009, shade(paint, .76), n=4)
+            f.ball(-.025,.154,.614,.1,shade(paint,.88),.085,.62)
+        f.ball(.34*w, .12, .98, .061, 'c19859')
+        f.b(0, .17, .006, w, .48, .026, STONE)
+        return
+    f.sub(key='Pane5').panel(0, .16, 0, w, h, '9ac5cd')
+    for e in (-1, 0, 1):
+        f.b(w*e/2, .16, h/2, .055, .085, h+.045, TRIM)
+    for i in range(4):
+        f.b(0, .153, h*i/3, w, .09, .042, TRIM)
+    f.b(0, .13, -.025, w+.12, .48, .07, 'd0cabb')
+    if rec.get('窗板'):
+        color = rec['窗板']
+        for e in (-1, 1):
+            x = e*(w*.75+.16)
+            f.b(x, -.03, h/2, w/2, .06, h, color)
+            for z in (.23, h-.26):
+                f.b(x, -.071, z, w/2-.06, .03, .08, shade(color, .85))
+                f.b(x-e*(w/4-.045), -.093, z, .08, .022, .05, IRON)
+
+
+def walls(f, row, rect, index, height, color):
+    u, v, U, V = rect
+    x = row['外观']
+    interior = row['里面'][0]
+    shared = {'右':'W', '左':'E', '后':'S'}[row['旁边的块'][index-1]['在']] if index else None
+    for face, a, b, k, angle, sign in (
+            ('S', u, U, v, 0, 1), ('N', u, U, V, pi, -1),
+            ('E', v, V, U, pi/2, 1), ('W', v, V, u, -pi/2, -1)):
+        if face == shared:
+            continue
+        sn = face in 'SN'
+        g = f.sub(0, k, 0, angle) if sn else f.sub(k, 0, 0, angle)
+        windows = [q for q in x['窗']+x['门'] if q.get('块', 0) == index and q['面'] == face]
+        if not index:
+            for q in interior['内门']:
+                if q['向'] == ('u' if sn else 'v') and abs(q['在']-(k+(.2 if face in 'SW' else -.2))) < .005:
+                    windows.append(q)
+        # Each jamb belongs to just one wall. Annexes use the main house
+        # wall (and the door specified in 内门) on their common side.
+        lo = a + (.4 if not sn and shared != 'S' else 0)
+        hi = b - (.4 if not sn else 0)
+
+        def panel(l, r, bottom, top):
+            if r-l < .001 or top-bottom < .001:
+                return
+            mid = sign*(r+l)/2
+            z = (top+bottom)/2
+            g.b(mid, .2, z, r-l, .4, top-bottom, color)
+            if top-bottom > 2.4 and r-l > .38:
+                for i in range(ceil((r-l)/.8)):
+                    t = l+.08+i*.8
+                    if r-t < .22:
+                        break
+                    y = .51+1.9*((i*.382+abs(k+mid))%1)
+                    width = min(r-t-.035,.39)
+                    g.panel(sign*(t+width/2), -.004, y, width, .135, shade(color, .982))
+            if bottom == 0:
+                g.b(mid, .17, .155, r-l, .44, .39, STONE)
+                # Course joints with small changes in colour and relief.
+                count = ceil((r-l)/.65)
+                step = (r-l)/count
+                for i in range(count):
+                    xpos = mid+(i-(count-1)/2)*step
+                    g.panel(xpos, -.054, .017, step-.014, .16, shade(STONE, .93+.04*(i%4)))
+                    g.panel(xpos, -.056, .188, step-.012, .15, shade(STONE, .98+.035*(i%3)))
+            g.panel(mid, .401, bottom, r-l, top-bottom, interior['墙色'])
+        for q in sorted(windows, key=lambda t: t['中']):
+            m, w, h, z = q['中'], q['宽'], q['高'], q.get('底', 0)
+            l, r = m-w/2, m+w/2
+            panel(lo, l, 0, height)
+            panel(l, r, 0, z)
+            panel(l, r, z+h, height)
+            if '面' in q:
+                opening(g.sub(sign*m, 0, z), q, x['门颜色'], face=='S' and row['行']=='goat')
+            else:
+                g.b(sign*m, .2, -.009, w, .4, .024, interior['地面'].split()[-1])
+            lo = r
+        panel(lo, hi, 0, height)
+
+
+def lamp(f, x, y, z):
+    f.sub(key='PorchLight').rod((x, y, z), (x, y, z+.24), .09, 'ffdc95')
+    f.rod((x, y, z+.24), (x, y, z+.32), .12, IRON, .03)
+    f.rod((x, 0, z+.3), (x, y, z+.3), .015, IRON)
+
+
+def porch(f, pr, tile, wall):
+    u, v, U, V = pr['范围']
+    low, top, paint = pr['矮墙'], pr['高'], pr['框']
+    side = 1 if pr['门']['面']=='E' else -1
+    f.b((u+U)/2, (v-.1)/2, -.6, U-u+.2, -v+.1, 1.2, STONE)
+    slope_panel(f.sub((u+U)/2), (U-u)/2+.12, v-.11, top+.08, .02, top+.43, .08, tile)
+    for axis in (0, -1, 1):
+        g = f.sub((u+U)/2, v) if not axis else f.sub(U if axis>0 else u, v/2, 0, axis*pi/2)
+        width = -v if axis else U-u
+        intervals = [(-width/2, width/2)]
+        if axis == side:
+            d = pr['门']
+            m = side*(d['中']-v/2)
+            intervals = [(-width/2, m-d['宽']/2), (m+d['宽']/2, width/2)]
+            g.b(m, .03, (top+d['高'])/2, d['宽'], .065, top-d['高'], paint)
+        for a, b in intervals:
+            mid, w = (a+b)/2, b-a
+            g.b(mid, .048, low/2, w, .096, low, wall)
+            g.sub(key='Glass').panel(mid, .05, low, w, top-low, 'abd5db')
+            g.b(mid, .04, low, w, .12, .068, paint)
+            n = ceil(w/.58)
+            for i in range(n+1):
+                dx = a+i*w/n
+                h = top+.35*(.5+axis*dx/width) if axis else top
+                g.b(dx, .04, (low+h)/2, .062, .083, h-low, paint)
+        if axis != side:
+            g.b(0, .034, low+(top-low)*.62, width, .075, .05, paint)
+        g.b(0, .034, top, width, .09, .078, paint)
+        if axis:
+            g.sub(key='Glass').tri((-axis*width/2,.05,top),(axis*width/2,.05,top),(axis*width/2,.05,top+.35),'abd5db')
+    # The outer door swings away from the passage on the leeward side.
+    g = f.sub(pr['门']['在'], -.2, .03, -.5 if side>0 else pi+.5)
+    g.b(.465, .025, 1.03, .93, .05, 2.06, paint)
+    g.ball(.83, -.035, 1., .046, 'b08c53')
+    f.b(u+.9,v+.125,1.78,1.27,.06,.064,'936848')
+    for i, c in enumerate(('e0b23c','3f6f7c','e0b23c')):
+        x = u+.45+.45*i
+        f.rod((x,v+.12,1.78),(x,v+.2,1.75),.022, IRON)
+        f.rod((x,v+.2,.95),(x,v+.2,1.75),.17,c,.06)
+        f.ball(x,v+.2,1.71,.1,c,1,.9)
+    for i in range(4):
+        x, c = u+.4+(i//2)*.55+(i%2)*.13, 'c8503c' if i<2 else '3a4a44'
+        f.rod((x,v+.25,.04),(x,v+.25,.32),.055,c,.06)
+        f.ball(x,v+.2,.065,.062,c,1.75,.9)
+    lamp(f, (u+U)/2, -.54, 1.97)
+
+
+def entry(f, row, topo):
+    pos, x = row['位置'], row['外观']
+    pr = x.get('玻璃门廊')
+    if pr:
+        side = 1 if pr['门']['面']=='E' else -1
+        mid = pr['门']['在']+side*.75
+    else:
+        mid = x['门'][0]['中']
+    if cp := x.get('门檐'):
+        w, d, z, m = cp['宽'], cp['伸出'], cp['高'], cp['中']
+        f.b(m,-d/2,z+.09,w,d,.08,'8f939a')
+        for e in (-1,1):
+            u = m+e*(w/2-.15)
+            f.rod((u,0,z-.35),(u,-d+.1,z+.05),.025,IRON)
+    if lp := x.get('门灯'):
+        lamp(f, lp['中'], -.18, lp['高'])
+    if road := pos.get('门前路'):
+        n, h, depth, w = road['级数'], road['每级高'], road['每级深'], road['宽']
+        start = road['长']-n*depth
+    elif pos['门前台阶']:
+        n, depth, w = pos['门前台阶'], .34, 1.4
+        start = 1.4 if pr else .34
+        h = (f.h-topo.ground(*f.at(mid, -start-depth*n)[:2]))/n
+    else:
+        return
+    base = max(1., h*n+.15)
+    f.b(mid,-start/2,-base/2,w,start,base,STONE)
+    for i in range(n):
+        f.b(mid,-start-(i+.5)*depth,-base/2-(i+1)*h,w,depth,base,shade(STONE, .98 if i%2 else 1))
+
+
+def props(f, items, topo):
+    for item in items:
+        u, w, name = item['从'], item['宽'], item['东西']
+        # Keep the props at the specified z=0 even where the street sits
+        # below the entry. Continue the uncovered stone footing under them.
+        depth = .63 if '竹匾' in name else .49 if '海石竹' in name else .57
+        base = max(.15, max(f.h-topo.ground(*f.at(a,b)[:2])+.08
+                             for a in (u,u+w/2,u+w) for b in (-depth,0)))
+        f.b(u+w/2,-depth/2,-base/2,w,depth,base,STONE)
+        if '船桨' in name:
+            for i in range(4):
+                t = u+.1+i*.22
+                f.rod((t,-.45,0),(t+.08,-.06,2.1+i*.12),.022,'b58d5e')
+                if i<2:
+                    f.b(t,-.47,.225,.16,.06,.45,'4f8a8a')
+        elif '浮球' in name:
+            f.b(u+w/2,-.315,.2,w,.47,.4,'a5835c')
+            for h in (.06,.33):
+                f.b(u+w/2,-.556,h,w,.024,.048,'836246')
+            for i in range(6):
+                f.sub(key='FloatGlass').ball(u+.13+.2*(i%3),-.42+.22*(i//3),.45,.11,'9fd6c8' if i%2 else '8fc0da')
+        elif '竹匾' in name:
+            for a in (.05,w-.4):
+                f.b(u+a+.175,-.375,.225,.35,.45,.45,'a5835c')
+            t = u+w/2
+            f.rod((t,-.42,.46),(t,-.42,.51),.5,'d2b074',n=14)
+            for i in range(5):
+                f.ball(t-.3+.15*i,-.6,.54,.032,'a4bdc5',3.4,.9,n=4)
+        elif '海石竹' in name:
+            t = u+.2
+            f.rod((t,-.25,0),(t,-.25,.28),.15,'c0785a',.19)
+            f.ball(t,-.25,.34,.19,'719764',1,.7)
+            for i in range(22):
+                z, r = .39+.075*sin(i*2.2), .16*(1-i/26)
+                f.ball(t+r*cos(i*2.4),-.25+r*sin(i*2.4),z,.036,'d98aa0',n=4)
+
+
+def build(row, topo):
+    pos, x = row['位置'], row['外观']
+    f = Local(*pos['门面正中'], pos['一楼地板海拔'], atan2(*pos['往右'][::-1]), 'Walls')
+    main = x['屋顶']
+    wall, tile = x['墙料'].split()[-1], main['料'].split()[-1]
+    nt = x.get('屋顶的渔网')
+    for i, mass in enumerate([main]+x['块屋顶']):
+        rect = mass['范围'] if i else [-row['宽']/2,0,row['宽']/2,row['深']]
+        u,v,U,V = rect
+        base = max(1.2, max(f.h-topo.ground(*f.at(a,b)[:2])+.16 for a in (u,U) for b in (v,V)))
+        f.b((u+U)/2,(v+V)/2,-base/2-.03,U-u+.1,V-v+.1,base,STONE)
+        walls(f, row, rect, i, mass['檐口'], wall)
+        roof(f, rect, mass, main, tile, wall, nt if nt and (not i or nt['重一点']) else None)
+    for ch in x['烟囱']:
+        g = f.sub(ch['u'],ch['v'])
+        w,d,h,e = ch['宽'],ch['深'],ch['顶'],main['檐口']
+        g.b(0,0,(e+h)/2,w,d,h-e,wall)
+        g.b(0,0,h+.05,w+.14,d+.14,.1,'cfc8b6')
+        g.rod((0,0,h+.1),(0,0,h+.5),.13,'c0785a',.1)
+        g.rod((0,0,h+.5),(0,0,h+.506),.07,'483733')
+    if pr := x.get('玻璃门廊'):
+        porch(f, pr, tile, wall)
+    entry(f, row, topo)
+    props(f, x['门口的东西'], topo)

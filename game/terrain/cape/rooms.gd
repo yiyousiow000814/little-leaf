@@ -1,0 +1,81 @@
+extends Node3D
+
+# #740 South Cape: local plans, same door frame and floor as the facade stream.
+const Interior = preload("res://town/interiors.gd")
+var rooms = Interior.new()
+var eye := Vector3.INF
+var yards := {}
+var visible_yards := {}
+var seen := {}
+var district := AABB()
+
+func _ready():
+	rooms.setup(self,"cape")
+	rooms.furniture._load_plan("cape")
+	for lamp in rooms.lights:
+		lamp.light_energy=.94
+		lamp.shadow_enabled=true
+		lamp.shadow_bias=.04
+		lamp.shadow_normal_bias=.65
+		lamp.light_size=.12
+		lamp.shadow_blur=1.48
+	var first := true
+	for row in rooms.index:
+		var p := Vector3(row[1],row[2],row[3])
+		var axis := Vector3(row[4],0.,row[5]).normalized()
+		if first:
+			district.position=p
+			first=false
+		district=district.expand(p)
+		var key: String = row[0]+"_yard"
+		if rooms.furniture.homes.has(key):
+			yards[key]=Transform3D(Basis(axis,Vector3.UP,axis.cross(Vector3.UP)),p)
+	district=district.grow(199.)
+	set_process(false)
+
+func focus(view:Vector3):
+	if not district.has_point(view) and not is_processing():return
+	eye=view
+	rooms.focus(view)
+	for key in yards:
+		var distance=view.distance_to(yards[key].origin)
+		if distance<135 and not visible_yards.has(key):
+			var yard:=Node3D.new()
+			yard.name="ShopProps_"+key
+			add_child(yard)
+			yard.global_transform=yards[key]
+			rooms.furniture.place(yard,"cape",key)
+			visible_yards[key]=yard
+		elif distance>162 and visible_yards.has(key):
+			visible_yards[key].queue_free()
+			visible_yards.erase(key)
+	if rooms.occupants.has("2166") and seen.get("smoke")!=rooms.occupants["2166"]:
+		seen["smoke"]=rooms.occupants["2166"]
+		var wood=["a56944","845134","ca9e64","a0523b"]
+		var i:=0
+		for leaf in rooms.hinges["2166"]:
+			if i>=4:break
+			var sample:=StandardMaterial3D.new()
+			sample.albedo_color=Color(wood[i])
+			rooms._panel(leaf,Vector3(.45,1.33,.052),Vector3(.27,.12,.043),sample)
+			for dx in [-.101,.101]:rooms._panel(leaf,Vector3(.45+dx,1.33,.078),Vector3(.013,.013,.01),rooms.brass)
+			i+=1
+	if rooms.occupants.has("12183") and seen.get("curtain")!=rooms.occupants["12183"]:
+		seen["curtain"]=rooms.occupants["12183"]
+		rooms.furniture._panel(seen["curtain"],[.4,2.37,-6.08,0.,1.26,.44,"#486575",false])
+	set_process(district.has_point(view))
+
+func _process(delta):
+	# Advance the room hinges every frame even when world tiles update at 5 Hz.
+	var cam=get_viewport().get_camera_3d()
+	if cam and eye.distance_squared_to(cam.global_position)>.0225:
+		focus(cam.global_position)
+	else:
+		rooms.focus(eye)
+	if rooms.hinges.has("12183"):
+		var slide=rooms.hinges["12183"][0]
+		slide.rotation.y=0.
+		var d=slide.get_parent().to_local(eye)
+		var open=abs(d.z)<1.8 and abs(d.x-.55)<1.24 and d.y>0. and d.y<2.3
+		slide.position.x=move_toward(slide.position.x,1.1 if open else 0.,delta*2.1)
+		slide.position.z=.156

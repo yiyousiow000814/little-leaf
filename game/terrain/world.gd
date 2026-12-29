@@ -175,7 +175,7 @@ func connect_places():
 	env.ambient_light_color=Color("d1e4ff")
 	env.ambient_light_energy=.67
 	env.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
-	for part in ["places","forest97","meadows","trainbridges","roadbridges","rails","crossings","paving","tunnels"]:
+	for part in ["places","forest97","meadows","trainbridges","roadbridges","rails","crossings","paving","tunnels","cape"]:
 		var file="res://terrain/"+part+"/main.gd"
 		if not ResourceLoader.exists(file):
 			push_warning("Missing world part: "+file)
