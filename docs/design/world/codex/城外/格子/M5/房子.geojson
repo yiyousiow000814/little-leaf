@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"id":16706,"kind":"shed","floors":1,"use":"海缆登陆小屋","parts":[{"x":26002.3,"y":8192.9,"w":6.0,"d":4.4,"angle":1.46,"roof":"gable","color":"#8a5a4a"}]},"geometry":{"type":"Polygon","coordinates":[[[25999.8,8190.12],[26000.46,8196.08],[26004.84,8195.6],[26004.17,8189.63],[25999.8,8190.12]]]}}]}

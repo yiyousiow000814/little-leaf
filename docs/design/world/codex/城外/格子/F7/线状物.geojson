@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"cargo","name":"热带果蔬船"},"geometry":{"type":"LineString","coordinates":[[10020.0,12562.54],[10439.48,12024.0]]}},{"type":"Feature","properties":{"kind":"ferry","name":"旧城区 — 热带岛屿"},"geometry":{"type":"LineString","coordinates":[[10371.91,12024.0],[10020.0,12479.41]]}}]}

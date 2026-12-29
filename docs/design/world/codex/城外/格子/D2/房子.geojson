@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"id":13231,"kind":"cabin","floors":1,"use":"牧人的草顶小屋","parts":[{"x":6326.3,"y":3798.8,"w":7.1,"d":5.4,"angle":1.231,"roof":"thatch","color":"#b99a5c"}]},"geometry":{"type":"Polygon","coordinates":[[[6322.57,3796.32],[6324.94,3803.02],[6329.99,3801.23],[6327.62,3794.53],[6322.57,3796.32]]]}}]}
