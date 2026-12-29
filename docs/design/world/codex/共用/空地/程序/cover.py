@@ -56,11 +56,20 @@ def build(d,name=None,rect=None):
     def img():
         i=Image.new('L',(W,H),0);return i,ImageDraw.Draw(i)
     P=lambda r:[((x-x0)*S,(y-y0)*S) for x,y,*_ in r]
-    def fill(dr,g,v,hole=0):
+    def fill(im,g,v):
+        """洞里原来画好的东西要留着（环路中间还有别的路），所以有洞的先画在自己的小遮罩上"""
+        dr=ImageDraw.Draw(im)
         for q in polys(g):
-            if len(q[0])>2:dr.polygon(P(q[0]),fill=v)
-            for h in q[1:]:
-                if len(h)>2:dr.polygon(P(h),fill=hole)
+            if len(q[0])<3:continue
+            p=P(q[0]);holes=[P(h) for h in q[1:] if len(h)>2]
+            if not holes:dr.polygon(p,fill=v);continue
+            ax=max(0,int(min(c[0] for c in p))-1);ay=max(0,int(min(c[1] for c in p))-1)
+            bx=min(W,int(max(c[0] for c in p))+2);by=min(H,int(max(c[1] for c in p))+2)
+            if bx<=ax or by<=ay:continue
+            m=Image.new('L',(bx-ax,by-ay),0);md=ImageDraw.Draw(m);f=lambda r:[(x-ax,y-ay) for x,y in r]
+            md.polygon(f(p),fill=255)
+            for h in holes:md.polygon(f(h),fill=0)
+            im.paste(v,(ax,ay),m)
     # 种类：先铺没有写的地（7），再照地块由大到小盖上去
     ci=Image.new('L',(W,H),7);cd=ImageDraw.Draw(ci)
     def area(f):
@@ -68,10 +77,10 @@ def build(d,name=None,rect=None):
     for f in sorted(lots,key=area,reverse=True):
         k=f['properties']['kind']
         if k in('urban','oasis','cloud','mist'):continue
-        fill(cd,f['geometry'],CLASS.get(k,0),CLASS.get(k,0) if False else 7)
+        fill(ci,f['geometry'],CLASS.get(k,0))
     hi,hd=img();ri,rd=img()
-    for f in hs:fill(hd,f['geometry'],1)
-    for f in road+wat:fill(rd,f['geometry'],1)
+    for f in hs:fill(hi,f['geometry'],1)
+    for f in road+wat:fill(ri,f['geometry'],1)
     rail=load(d,'铁路')
     if rect:rail=load(os.environ.get('RAIL') or os.path.join(d,'../../全图'),'铁路')
     for f in rail:                                              # 道床上不长草
