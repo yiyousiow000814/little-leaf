@@ -309,6 +309,7 @@ func land():
 	mat.set_shader_parameter("lots",terrain)
 	mat.set_shader_parameter("sand",district=="oasis")
 	mat.set_shader_parameter("canyon",district=="kiln")
+	mat.set_shader_parameter("snow_country",district in ["snow","snowgate","kasa","resin"])
 	elevation=ImageTexture.create_from_image(height)
 	mat.set_shader_parameter("dem",elevation)
 	mat.set_shader_parameter("grain",grain)

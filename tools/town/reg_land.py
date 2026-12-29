@@ -228,7 +228,10 @@ def _ground_image(name,t):
     gradient = np.hypot(sx,sy)
     rock = {'红岩村':'a76247','雪山村庄':'a5abb8','云端城市':'8a9291',
             '森林小镇':'7c8260','风沙驿':'bb8659','盐湾':'be996c'}.get(name,'988e78')
-    blend = (1-t._fade(gradient,.38,1.18))[...,None]
+    if name=='雪山村庄':
+        blend = (1-t._fade(gradient,1.05,1.70))[...,None]
+    else:
+        blend = (1-t._fade(gradient,.38,1.18))[...,None]
     base = _colour(BASE[name])
     rgb = base+(_colour(rock)-base)*blend
     if name=='红岩村':

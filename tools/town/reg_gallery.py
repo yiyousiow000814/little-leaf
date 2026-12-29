@@ -154,7 +154,7 @@ def _banks(topo,frontages,blocked,counts):
     f = Frame(key='Kerb')
     length = 0.
     for row in sh.get_parts(path):
-        if row.geom_type!='LineString' or row.length<1.45:
+        if row.geom_type!='LineString' or row.length<5.:
             continue
         station = np.linspace(.25,row.length-.25,ceil(row.length/.78)+1)
         xy = sh.get_coordinates(sh.line_interpolate_point(row,station))

@@ -6,6 +6,7 @@ uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
 uniform vec4 extent;
 uniform bool sand;
 uniform bool forest=false;
+uniform bool snow_country=false;
 uniform bool canyon;
 uniform bool upper_slope = false;
 varying vec3 cliff;
@@ -40,6 +41,10 @@ void fragment(){
  // Use the surface gradient, leaving paving, water and level sand alone.
  vec3 face_n=normalize(cross(dFdx(cliff),dFdy(cliff)));
  float steep=1.-smoothstep(.39,.86,abs(face_n.y));
+ if(snow_country){
+   vec3 up=normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
+   steep=1.-smoothstep(.30,.62,abs(up.y));
+ }
  float green=smoothstep(.012,.14,c.g-c.b)*smoothstep(-.06,.052,c.g-c.r);
  float patch=texture(grain,p/236.).r-.5;
  float tips=texture(grain,p*vec2(.043,.112)).r;
@@ -54,6 +59,7 @@ void fragment(){
    float seam=smoothstep(.8,.995,fract(row));
    float band=.034*floor(fleck*4.)+.032*cos(floor(row)*2.1)-.078*seam;
    vec3 pigment=mix(vec3(.55,.48,.425),vec3(.81,.612,.42),sand?1.:.23)+band;
+   if(snow_country) pigment=vec3(.327,.395,.503)+band*.55;
    c=mix(c,pigment,steep*.77);
  }
  if(canyon){

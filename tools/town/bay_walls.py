@@ -131,6 +131,10 @@ def _profiles(t,P,geometry,block,fences,trail,alpine):
         else:
             two=np.zeros(len(q),bool)
         h=base+np.clip(r,.10,2.60)
+        if cable and np.any(two):
+            # The two snow shelves share a horizontal coping on each tier.
+            level=np.min(base[ledge])+1.49
+            h[ledge]=level
         use=keep&np.isfinite(h)&np.isfinite(_next(h))
         low=np.maximum(h-2.60,np.minimum(base,near)-.14)
         for tier in (0,1):
@@ -139,6 +143,8 @@ def _profiles(t,P,geometry,block,fences,trail,alpine):
                 continue
             outer=q if not tier else shifted
             cap=h if not tier else h+np.clip(base+high-h,.16,2.60)
+            if tier and cable:
+                cap[:]=level+1.49
             toe=low if not tier else np.maximum(h-.11,cap-2.60)
             run=sh.linestrings(_pair(outer+.14*m))
             rail=(np.abs(drop)>1. if not tier else cap-h>1.)&~_blocked(fences,run,.47)
@@ -261,6 +267,30 @@ def _return_walls(sections,block):
                 a,u=b,z
 
 
+def _grade_backfill(t,P,sections,block):
+    # Continue the upper shelf into a 1:1.5 snow slope, respecting paths
+    # and foundations, before fitting the finely sampled skin at the coping.
+    upper=[p for p in sections if p[7]]
+    if not upper:
+        return
+    lines=[sh.LineString(q+THICK*m) for q,m,*_ in upper]
+    edge=sh.union_all(lines)
+    a,b,c,d=edge.buffer(14).bounds
+    x0,y0,x1,y1=t.bounds
+    y,x=np.mgrid[max(int(b),y0):min(int(d)+1,y1+1),max(int(a),x0):min(int(c)+1,x1+1)]
+    pts=sh.points(x.ravel(),y.ravel())
+    dist=sh.distance(pts,edge)
+    free=(dist<14)&~_blocked(block,pts)
+    ij=y.ravel()[free]-y0,x.ravel()[free]-x0
+    cap=min(p[2].min() for p in upper)
+    limit=cap+dist[free]/1.5
+    old=t._bed[ij]
+    corrected=np.minimum(limit,old)
+    t._surface[ij]=np.where(abs(t._surface[ij]-old)<.01,corrected,t._surface[ij])
+    t._bed[ij]=corrected
+    P.raw[ij]=np.minimum(P.raw[ij],limit)
+
+
 def _terrace_cut(t,sections,block):
     # No terrain triangle may rise through the walkable bench, even where
     # the original surface climbs several metres within a single grid cell.
@@ -297,6 +327,8 @@ def prepare(t,P,D):
     P.wall_sections=sections
     P.wall_block=block
     if sections:
+        if D.name=='雪山村庄':
+            _grade_backfill(t,P,sections,block)
         _substrate(t,P,sections,block)
         if D.name=='雪山村庄':
             _yard_cut(t,P)
@@ -364,7 +396,7 @@ def _verge(t,P,panels,snow):
     run=length[:,None]
     if samples>7:
         x,y=q.transpose(2,0,1)
-        run=run-np.array([p[7] for p in panels])[section,None]*(.29+.19*np.sin(x*2.4+y*1.8)+.08*np.cos(x*4.1-y*3.5))
+        run=run+np.array([p[7] for p in panels])[section,None]*(1.24+.12*np.sin(x*2.4+y*1.8)+.08*np.cos(x*4.1-y*3.5))
     xy=q[:,:,None,:]+m[:,:,None,:]*(THICK-.013+run[:,:,None,None]*np.linspace(0,1,samples)[None,None,:,None])
     x,y=xy.reshape(-1,2).T
     raw=t._sample(P.raw,x,y).reshape(xy.shape[:-1])
@@ -374,10 +406,14 @@ def _verge(t,P,panels,snow):
     z=cap[:,:,None]-.048
     z=np.where(bench[:,None,None],z,z+w[None,None,:]*(raw-z))
     if snow:
-        # Where the upper tier meets untouched snow, taper the strip back
-        # under the terrain instead of leaving a floating cut through it.
+        # Bridge the lowered raster at the back of the terrace. Smooth
+        # the climb rather than copying the one-metre steps of the DEM.
         tier=np.array([p[7] for p in panels],bool)[section]
-        z=np.where(tier[:,None,None],np.maximum(z,bed+.11),z)
+        f=np.linspace(0.,1.,samples)
+        grade=cap[:,:,None]-.038+run[:,:,None]*f/1.5
+        bank=np.maximum(np.minimum(grade,raw+.10),bed+.097)
+        z=np.where(tier[:,None,None],bank,z)
+        bench=bench|tier
     z=np.where(bench[:,None,None],z,np.maximum(z,bed+.024))
     edge=np.concatenate((xy,z[...,None]),axis=-1)
     A,B=edge[:,0,:-1],edge[:,1,:-1]
