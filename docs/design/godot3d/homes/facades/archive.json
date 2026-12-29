@@ -1,0 +1,38 @@
+{
+  "雪山村庄": {
+    "owners": 189,
+    "annexes": 0,
+    "faces": 600284,
+    "benches": 174,
+    "chimneys": 174
+  },
+  "森林小镇": {
+    "owners": 693,
+    "annexes": 11,
+    "faces": 2261178,
+    "galleries": 502
+  },
+  "热带岛屿": {
+    "owners": 360,
+    "annexes": 0,
+    "faces": 654468,
+    "hinges_and_blinds": 4857
+  },
+  "红岩村": {
+    "owners": 83,
+    "annexes": 0,
+    "faces": 404958
+  },
+  "白鹤城": {
+    "owners": 842,
+    "annexes": 0,
+    "faces": 2092833,
+    "high_doors": 201
+  },
+  "灯河港": {
+    "owners": 742,
+    "annexes": 0,
+    "faces": 1231219,
+    "beacon_houses": 398
+  }
+}
