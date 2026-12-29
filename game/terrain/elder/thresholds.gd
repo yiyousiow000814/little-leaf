@@ -57,6 +57,7 @@ func build(id:String):
 		lamp.omni_attenuation=1.15
 		lamp.position=Vector3(item[0],item[1],item[2])
 		add_child(lamp)
+		get_node("/root/Quality").lamp(lamp,false)
 		lights.append(lamp)
 	live[id]=[pivot,leaves,collider,0.,lights]
 

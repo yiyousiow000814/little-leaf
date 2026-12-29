@@ -1,8 +1,8 @@
-extends Node3D
+extends "res://terrain/stream_quality.gd"
 ## Baked in 48 m cells in all three dimensions. Keep the storey immediately
 ## above and below the camera independent from the terrain's streaming ring.
 const ROOT := "res://terrain/elder/"
-const REACH := {"paths":270., "spans":270., "hollows":245., "free":245., "rooms":105., "supports":245.}
+const DETAIL_METRES := {"paths":270., "spans":270., "hollows":245., "free":245., "rooms":105., "supports":245.}
 var pages := []
 var streams := {}
 var live := {}
@@ -14,7 +14,7 @@ func _ready():
 	finish.shader=preload("res://terrain/elder/bough.gdshader")
 
 func index_pages():
-	for key in REACH:
+	for key in DETAIL_METRES:
 		var file:=FileAccess.open(ROOT+key+".bin",FileAccess.READ)
 		if not file:
 			push_error("Missing tree settlement "+key)
@@ -52,14 +52,19 @@ func load_page(i:int):
 	add_child(node)
 	live[i]=node
 
+func _quality_changed(keys:Array):
+	last=Vector3.INF
+	super._quality_changed(keys)
+
 func focus(eye:Vector3):
+	stream_eye=eye
 	if eye.distance_to(last)<20.:return
 	last=eye
 	if pages.is_empty():index_pages()
 	for i in pages.size():
 		var row=pages[i]
 		var box:AABB=row[1]
-		var reach:float=REACH[row[0]]
+		var reach:float=scenery_scale*DETAIL_METRES[row[0]]
 		if live.has(i):
 			if not box.grow(reach+35.).has_point(eye):
 				live[i].queue_free()

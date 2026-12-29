@@ -66,7 +66,7 @@ func focus(at:Vector3):
 		speed_scale=1.
 		gesture.clear()
 
-func leaves(n:int, material:ShaderMaterial, root:Node3D)->MultiMesh:
+func leaves(n:int, material:ShaderMaterial, root:Node3D, falling:=false)->MultiMesh:
 	var inst=MultiMeshInstance3D.new()
 	var mm=MultiMesh.new()
 	mm.transform_format=MultiMesh.TRANSFORM_3D
@@ -77,6 +77,10 @@ func leaves(n:int, material:ShaderMaterial, root:Node3D)->MultiMesh:
 	inst.material_override=material
 	inst.extra_cull_margin=3.2
 	root.add_child(inst)
+	if falling:
+		# Only loose litter is optional. Door foliage is part of the passage.
+		inst.set_meta("quality_random",true)
+		get_node("/root/Quality").scatter(inst,"plants")
 	return mm
 
 func load_gate(i:int)->Dictionary:
@@ -137,7 +141,7 @@ func scatter(i:int,g:Dictionary):
 	var count=rng.randi_range(0,2) if Time.get_ticks_msec()*.001-last_drop.get(i,-60.)<30. else rng.randi_range(3,6)
 	last_drop[i]=Time.get_ticks_msec()*.001
 	if not count:return
-	if not g.fall:g.fall=leaves(12,g.material,g.node)
+	if not g.fall:g.fall=leaves(12,g.material,g.node,true)
 	for j in count:
 		if g.drops.size()>=12:break
 		g.drops.append([clock,rng.randf_range(2.,3.),rng.randf_range(-.81,.81),rng.randf_range(-.35,.35),rng.randf()*TAU])
@@ -155,7 +159,10 @@ func flutter(g:Dictionary):
 		var b=Basis.from_euler(Vector3(sin(angle*1.4)*.74,angle,.28*cos(angle))).scaled(Vector3.ONE*.17)
 		g.fall.set_instance_transform(j,Transform3D(b,centre))
 		g.fall.set_instance_custom_data(j,Color(0,0,.75,1.5))
-	g.fall.visible_instance_count=g.drops.size()
+	# The slots pool at most twelve particles. Park expired ones at zero
+	# area without overriding the player's density setting.
+	for slot in range(g.drops.size(),g.fall.instance_count):
+		g.fall.set_instance_transform(slot,Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO),Vector3.ZERO))
 
 static func near_tip(v:float,speed:float,f:Array)->bool:
 	var gap:float=f[0]-v
