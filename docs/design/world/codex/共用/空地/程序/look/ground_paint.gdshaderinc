@@ -1,0 +1,61 @@
+// 空地的地面：不是一种颜色，是画出来的草、踩秃的土和石子。
+// cover.png：R 种类，G 草高（厘米），B 踩出来的土，A 255-野花。每格 0.5 米。
+uniform bool cover_on=false;
+uniform int cover_detail=2;                                // 画质 scenery/ground：0 大笔触和土，1 加近处的细草，2 加凹凸和石子
+uniform vec4 cover_rect;                                   // 起点 x z，宽 长（米）
+uniform sampler2D cover_kind : filter_nearest,repeat_disable,hint_default_black;
+uniform sampler2D cover_soft : filter_linear,repeat_disable,hint_default_black;
+uniform sampler2D paint_map : filter_linear_mipmap_anisotropic,repeat_enable;
+uniform sampler2D cv_region : filter_linear,repeat_disable;    // 空地底色.png
+uniform sampler2D cv_nature : filter_linear,repeat_disable;    // 空地性质.png
+uniform vec3 cv_straw=vec3(.80,.76,.47);                      // 干掉的草
+uniform vec3 cv_earth_top=vec3(.68,.56,.42);
+uniform vec3 cv_earth_low=vec3(.53,.43,.33);
+uniform vec3 cv_stone_c=vec3(.80,.77,.70);
+vec2 cv_turn(vec2 q,float a){return vec2(q.x*cos(a)-q.y*sin(a),q.x*sin(a)+q.y*cos(a));}
+vec3 ground_paint(vec3 base_in,vec2 st,float dist,float broad,float mid,float small){
+ vec3 base=base_in;
+ vec2 at=(st-cover_rect.xy)/cover_rect.zw;
+ if(any(lessThan(at,vec2(0.)))||any(greaterThan(at,vec2(1.))))return base;
+ float kind=floor(texture(cover_kind,at).r*255.+.5);
+ if(kind<.5)return base;
+ vec4 s=texture(cover_soft,at);
+ vec4 a=texture(paint_map,st/4.),b=texture(paint_map,cv_turn(st,.93)/9.7+.37);
+ float near=1.-smoothstep(22.,95.,dist);
+ float fine=cover_detail>0?near:0.;
+ float stroke=mix(mix(.43+.35*(small-.5),b.r,1.-smoothstep(60.,220.,dist)),mix(b.r,a.r,.62),fine);
+ a=mix(vec4(b.r,0.,b.b,0.),a,fine);
+ float tall=clamp(s.g*255./34.,0.,1.);
+ vec3 tone=texture(cv_region,st/vec2(28032.,17616.)).rgb;     // 图是 584×367 格，每格 48 米
+ float cv_dry=texture(cv_nature,st/vec2(28032.,17616.)).b;
+ vec3 cv_grass_low=tone*vec3(.60,.79,.70),cv_grass_mid=tone*vec3(.84,.99,.84),cv_grass_top=tone*vec3(1.,1.07,.88);
+ // 草：大片的深浅跟着低处和高处走，干草只在高而薄的地方成片出现
+ vec3 g=mix(cv_grass_low,cv_grass_mid,smoothstep(.22,.56,stroke+.42*(mid-.5)));
+ g=mix(g,cv_grass_top,smoothstep(.54,.86,stroke+.2*(small-.5))*.42+a.g*.34*near);
+ g=mix(g,g*vec3(.80,.90,.84),smoothstep(.45,.62,broad+.35*(mid-.5))*.75);
+ g=mix(g,cv_straw*mix(.86,1.07,stroke),smoothstep(.74-cv_dry*.5,.92-cv_dry*.5,mid+.28*(small-.5)-.12*tall)*.55);
+ g=mix(g,base*(.62+.74*stroke),.18);                         // 留住每个地方自己的底色
+ // 土：踩过的地方露出来，边上是草一簇一簇伸进去，不是渐变
+ vec3 e=mix(cv_earth_low,cv_earth_top,smoothstep(.36,.60,a.b*.6+b.b*.4+.25*(small-.5)));
+ e=mix(e,cv_stone_c*mix(.72,1.08,a.a),smoothstep(.16,.3,a.a)*step(.52,b.b+.25*(mid-.5))*near);
+ float bare=smoothstep(-.13,.13,s.b-.47+(stroke-.45)*-.75+.35*(small-.5));
+ if(kind==4.)bare=max(bare,1.-smoothstep(.10,.32,s.g*255./30.+(stroke-.45)*.6));   // 田和工地
+ if(kind==5.){e=mix(base*(.86+.26*b.b),cv_stone_c*mix(.74,1.06,a.a),smoothstep(.16,.3,a.a)*.75*near);bare=1.-smoothstep(.05,.13,s.g+(stroke-.5)*.10);}
+ if(kind==6.){                                              // 沙和干土：风吹出来的浅纹、几颗石子
+  float rip=sin((st.x*.83+st.y*.55)*7.5+9.*mid+4.*small)*.5+.5;
+  base=mix(base,tone,.75);
+  e=base*(.84+.26*b.b+.075*rip*near*smoothstep(.40,.60,broad+.3*(mid-.5)));
+  e=mix(e,cv_stone_c*mix(.72,1.02,a.a),smoothstep(.16,.3,a.a)*step(.50,b.b)*.7*near);
+  e=mix(e,cv_earth_low*.4+base*.6,s.b*.35);bare=1.-smoothstep(.05,.13,s.g+(stroke-.5)*.10);}
+ if(kind==8.){                                              // 雪：背风处发蓝，踩过的地方压实、露一点土
+  float drift=smoothstep(.36,.64,mid+.4*(small-.5));
+  e=mix(vec3(.80,.87,.96),vec3(.975,.98,.99),drift*.75+.25*b.b);
+  e=mix(e,mix(vec3(.80,.81,.84),cv_earth_top,.35+.3*a.b),smoothstep(.35,.75,s.b+.3*(b.b-.5)));bare=1.;
+ }
+ vec3 o=mix(g*.84,e,bare);
+ if(cover_detail>1&&fine>0.){                               // 凹凸：朝太阳的一边亮，背着的一边暗
+  float t=texture(paint_map,(st+normalize(lightdir.xz)*.035)/4.).r;
+  o*=1.+(a.r-t)*.55*fine*(1.-bare);
+ }
+ return o;
+}

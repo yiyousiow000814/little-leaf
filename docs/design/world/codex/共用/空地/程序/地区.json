@@ -1,0 +1,726 @@
+{
+"东岔口": {
+"kind": "grass",
+"base": "aab574",
+"height": 0.95,
+"density": 0.85,
+"straw": 0.3,
+"flowers": [
+"f6dc58",
+"f7f5ea",
+"f6dc58",
+"f0a24a"
+]
+},
+"东望港": {
+"kind": "grass",
+"base": "9fb27a",
+"height": 0.85,
+"density": 0.85,
+"straw": 0.24,
+"flowers": [
+"f6dc58",
+"f7f5ea",
+"f7f5ea",
+"f0b4c6"
+]
+},
+"东角村": {
+"kind": "grass",
+"base": "a2b878",
+"height": 0.95,
+"density": 0.9,
+"straw": 0.24,
+"flowers": [
+"f6dc58",
+"f7f5ea",
+"f0b4c6",
+"f6dc58"
+]
+},
+"云端城市": {
+"kind": "grass",
+"base": "98af82",
+"height": 0.6,
+"density": 0.95,
+"straw": 0.15,
+"flowers": [
+"f7f5ea",
+"8fb4e6",
+"b9a6e0",
+"f7f5ea"
+]
+},
+"北角渔港": {
+"kind": "grass",
+"base": "a3b083",
+"height": 0.8,
+"density": 0.8,
+"straw": 0.35,
+"flowers": [
+"f7f5ea",
+"b9a6e0",
+"f6dc58",
+"f0b4c6"
+]
+},
+"千层湾": {
+"kind": "grass",
+"base": "9db96c",
+"height": 1.05,
+"density": 1.1,
+"straw": 0.12,
+"flowers": [
+"f6dc58",
+"f7f5ea",
+"f6dc58",
+"f0a24a"
+]
+},
+"半山驿": {
+"kind": "grass",
+"base": "9fad71",
+"height": 0.8,
+"density": 0.85,
+"straw": 0.24,
+"flowers": [
+"b9a6e0",
+"f7f5ea",
+"f6dc58",
+"f7f5ea"
+]
+},
+"南灯村": {
+"kind": "grass",
+"base": "c1bd79",
+"height": 0.95,
+"density": 0.8,
+"straw": 0.45,
+"flowers": [
+"f6dc58",
+"f0a24a",
+"f7f5ea",
+"f6dc58"
+]
+},
+"南麦村": {
+"kind": "grass",
+"base": "b4bf70",
+"height": 1.1,
+"density": 1.0,
+"straw": 0.3,
+"flowers": [
+"f6dc58",
+"dc5a48",
+"8fb4e6",
+"f7f5ea"
+]
+},
+"小叶镇": {
+"kind": "grass",
+"base": "a2c074",
+"height": 1.0,
+"density": 1.0,
+"straw": 0.14,
+"flowers": [
+"f6dc58",
+"f7f5ea",
+"f6dc58",
+"b9a6e0"
+]
+},
+"旧城区": {
+"kind": "grass",
+"base": "a9b677",
+"height": 0.9,
+"density": 0.9,
+"straw": 0.2,
+"flowers": [
+"f6dc58",
+"f7f5ea",
+"f6dc58",
+"f0b4c6"
+]
+},
+"星川": {
+"kind": "grass",
+"base": "97b378",
+"height": 0.8,
+"density": 0.85,
+"straw": 0.12,
+"flowers": [
+"f7f5ea",
+"f6dc58",
+"f7f5ea",
+"f7f5ea"
+]
+},
+"杉下村": {
+"kind": "grass",
+"base": "8cab66",
+"height": 0.8,
+"density": 0.95,
+"straw": 0.1,
+"flowers": [
+"f7f5ea",
+"b9a6e0",
+"f6dc58",
+"f7f5ea"
+]
+},
+"松林牧场": {
+"kind": "grass",
+"base": "9db56f",
+"height": 0.75,
+"density": 1.05,
+"straw": 0.16,
+"flowers": [
+"f6dc58",
+"f7f5ea",
+"f6dc58",
+"b9a6e0"
+]
+},
+"极光湾": {
+"kind": "snow",
+"base": "eef1f0",
+"height": 0.6,
+"density": 0.3,
+"straw": 0.8,
+"flowers": [
+"f7f5ea"
+]
+},
+"枫林城": {
+"kind": "grass",
+"base": "a4ab6e",
+"height": 0.85,
+"density": 0.9,
+"straw": 0.28,
+"flowers": [
+"f7f5ea",
+"b9a6e0",
+"f6dc58",
+"f7f5ea"
+]
+},
+"枫脚村": {
+"kind": "grass",
+"base": "a0ad68",
+"height": 0.9,
+"density": 0.95,
+"straw": 0.26,
+"flowers": [
+"f7f5ea",
+"f6dc58",
+"f0a24a",
+"b9a6e0"
+]
+},
+"染井村": {
+"kind": "grass",
+"base": "9bbb74",
+"height": 0.9,
+"density": 1.0,
+"straw": 0.12,
+"flowers": [
+"f0b4c6",
+"f7f5ea",
+"f6dc58",
+"f7f5ea"
+]
+},
+"桥头村": {
+"kind": "grass",
+"base": "9fb971",
+"height": 1.0,
+"density": 1.0,
+"straw": 0.16,
+"flowers": [
+"f6dc58",
+"f7f5ea",
+"f6dc58",
+"b9a6e0"
+]
+},
+"森林小镇": {
+"kind": "grass",
+"base": "86a563",
+"height": 0.9,
+"density": 1.0,
+"straw": 0.1,
+"flowers": [
+"f7f5ea",
+"f6dc58",
+"b9a6e0",
+"f7f5ea"
+]
+},
+"椰影岛": {
+"kind": "grass",
+"base": "97bb72",
+"height": 1.0,
+"density": 0.95,
+"straw": 0.12,
+"flowers": [
+"f0a24a",
+"f0b4c6",
+"f7f5ea",
+"f6dc58"
+]
+},
+"樱花小镇": {
+"kind": "grass",
+"base": "9bbb74",
+"height": 0.85,
+"density": 1.0,
+"straw": 0.1,
+"flowers": [
+"f7f5ea",
+"f0b4c6",
+"f6dc58",
+"f7f5ea"
+]
+},
+"沙漠绿洲": {
+"kind": "dry",
+"base": "e0bd88",
+"height": 0.8,
+"density": 0.5,
+"straw": 0.65,
+"flowers": [
+"f0b4c6",
+"f6dc58"
+]
+},
+"海边小镇": {
+"kind": "grass",
+"base": "a7ba74",
+"height": 1.0,
+"density": 0.9,
+"straw": 0.28,
+"flowers": [
+"f6dc58",
+"f0b4c6",
+"dc5a48",
+"f7f5ea"
+]
+},
+"海门村": {
+"kind": "grass",
+"base": "a8b277",
+"height": 0.9,
+"density": 0.9,
+"straw": 0.3,
+"flowers": [
+"f0b4c6",
+"b9a6e0",
+"f7f5ea",
+"f6dc58"
+]
+},
+"渡口村": {
+"kind": "grass",
+"base": "9cb974",
+"height": 1.05,
+"density": 1.0,
+"straw": 0.15,
+"flowers": [
+"f6dc58",
+"f7f5ea",
+"f6dc58",
+"8fb4e6"
+]
+},
+"湖尾村": {
+"kind": "grass",
+"base": "96b672",
+"height": 1.05,
+"density": 1.05,
+"straw": 0.12,
+"flowers": [
+"f7f5ea",
+"f6dc58",
+"8fb4e6",
+"f7f5ea"
+]
+},
+"潮见村": {
+"kind": "grass",
+"base": "a0b777",
+"height": 0.95,
+"density": 0.9,
+"straw": 0.2,
+"flowers": [
+"f6dc58",
+"f7f5ea",
+"b9a6e0",
+"f6dc58"
+]
+},
+"灯河港": {
+"kind": "grass",
+"base": "92a57a",
+"height": 0.8,
+"density": 0.75,
+"straw": 0.2,
+"flowers": [
+"f6dc58",
+"f7f5ea",
+"f6dc58",
+"f7f5ea"
+]
+},
+"热带岛屿": {
+"kind": "grass",
+"base": "9abb73",
+"height": 1.1,
+"density": 1.05,
+"straw": 0.1,
+"flowers": [
+"f0a24a",
+"f0b4c6",
+"f7f5ea",
+"dc5a48"
+]
+},
+"白鹤城": {
+"kind": "grass",
+"base": "93ac75",
+"height": 0.8,
+"density": 0.95,
+"straw": 0.12,
+"flowers": [
+"f7f5ea",
+"b9a6e0",
+"f7f5ea",
+"f6dc58"
+]
+},
+"盐湾": {
+"kind": "dry",
+"base": "d7b991",
+"height": 0.6,
+"density": 0.4,
+"straw": 0.6,
+"flowers": [
+"f0b4c6",
+"b9a6e0"
+]
+},
+"盐田村": {
+"kind": "grass",
+"base": "c6c081",
+"height": 0.75,
+"density": 0.6,
+"straw": 0.5,
+"flowers": [
+"f0b4c6",
+"f7f5ea",
+"b9a6e0",
+"f0b4c6"
+]
+},
+"石滩": {
+"kind": "grass",
+"base": "a8b282",
+"height": 0.7,
+"density": 0.7,
+"straw": 0.35,
+"flowers": [
+"f0b4c6",
+"f7f5ea",
+"f6dc58",
+"f7f5ea"
+]
+},
+"竹里村": {
+"kind": "grass",
+"base": "8fb06b",
+"height": 0.8,
+"density": 0.85,
+"straw": 0.1,
+"flowers": [
+"f7f5ea",
+"b9a6e0",
+"f7f5ea",
+"f6dc58"
+]
+},
+"精灵森林": {
+"kind": "grass",
+"base": "709852",
+"height": 0.75,
+"density": 1.05,
+"straw": 0.05,
+"flowers": [
+"f7f5ea",
+"8fb4e6",
+"f7f5ea",
+"b9a6e0"
+]
+},
+"红岩村": {
+"kind": "dry",
+"base": "c5845c",
+"height": 0.8,
+"density": 0.5,
+"straw": 0.75,
+"flowers": [
+"f6dc58",
+"f0a24a"
+]
+},
+"苔径口": {
+"kind": "grass",
+"base": "84a46a",
+"height": 0.7,
+"density": 1.0,
+"straw": 0.06,
+"flowers": [
+"f7f5ea",
+"f7f5ea",
+"f6dc58",
+"8fb4e6"
+]
+},
+"茶坡": {
+"kind": "grass",
+"base": "95b568",
+"height": 0.8,
+"density": 1.0,
+"straw": 0.08,
+"flowers": [
+"f7f5ea",
+"f7f5ea",
+"f6dc58",
+"b9a6e0"
+]
+},
+"落羽村": {
+"kind": "grass",
+"base": "9cb670",
+"height": 1.0,
+"density": 1.0,
+"straw": 0.2,
+"flowers": [
+"f7f5ea",
+"f6dc58",
+"b9a6e0",
+"f7f5ea"
+]
+},
+"西湾村": {
+"kind": "grass",
+"base": "93aa6e",
+"height": 0.9,
+"density": 0.9,
+"straw": 0.2,
+"flowers": [
+"f6dc58",
+"f0b4c6",
+"f7f5ea",
+"f6dc58"
+]
+},
+"贝壳岛": {
+"kind": "grass",
+"base": "a3bf7d",
+"height": 0.85,
+"density": 0.85,
+"straw": 0.16,
+"flowers": [
+"f7f5ea",
+"f0b4c6",
+"b9a6e0",
+"f7f5ea"
+]
+},
+"长桥镇": {
+"kind": "grass",
+"base": "9eaf75",
+"height": 1.0,
+"density": 0.95,
+"straw": 0.2,
+"flowers": [
+"f6dc58",
+"f7f5ea",
+"f6dc58",
+"b9a6e0"
+]
+},
+"长滩村": {
+"kind": "grass",
+"base": "adc17f",
+"height": 0.95,
+"density": 0.85,
+"straw": 0.28,
+"flowers": [
+"f6dc58",
+"f7f5ea",
+"f0b4c6",
+"f6dc58"
+]
+},
+"雪口驿": {
+"kind": "grass",
+"base": "a9b588",
+"height": 0.7,
+"density": 0.8,
+"straw": 0.35,
+"flowers": [
+"f7f5ea",
+"f6dc58",
+"b9a6e0",
+"f7f5ea"
+]
+},
+"雪山村庄": {
+"kind": "snow",
+"base": "f1f2ed",
+"height": 0.7,
+"density": 0.35,
+"straw": 0.8,
+"flowers": [
+"f7f5ea"
+]
+},
+"雪笠村": {
+"kind": "grass",
+"base": "98b56a",
+"height": 0.85,
+"density": 0.9,
+"straw": 0.25,
+"flowers": [
+"f7f5ea",
+"f7f5ea",
+"f6dc58",
+"8fb4e6"
+]
+},
+"雾松哨": {
+"kind": "snow",
+"base": "eef1ee",
+"height": 0.7,
+"density": 0.4,
+"straw": 0.8,
+"flowers": [
+"f7f5ea"
+]
+},
+"雾泉乡": {
+"kind": "grass",
+"base": "94af73",
+"height": 0.9,
+"density": 0.95,
+"straw": 0.1,
+"flowers": [
+"f7f5ea",
+"b9a6e0",
+"f7f5ea",
+"8fb4e6"
+]
+},
+"青榄村": {
+"kind": "grass",
+"base": "b5bb76",
+"height": 0.9,
+"density": 0.8,
+"straw": 0.42,
+"flowers": [
+"dc5a48",
+"f6dc58",
+"f7f5ea",
+"b9a6e0"
+]
+},
+"风沙驿": {
+"kind": "dry",
+"base": "dfb784",
+"height": 0.75,
+"density": 0.4,
+"straw": 0.8,
+"flowers": [
+"f6dc58",
+"f7f5ea"
+]
+},
+"风渡村": {
+"kind": "grass",
+"base": "a5bc74",
+"height": 1.15,
+"density": 1.0,
+"straw": 0.24,
+"flowers": [
+"f6dc58",
+"f7f5ea",
+"b9a6e0",
+"f6dc58"
+]
+},
+"风草村": {
+"kind": "grass",
+"base": "bbb969",
+"height": 1.35,
+"density": 1.1,
+"straw": 0.5,
+"flowers": [
+"f6dc58",
+"f7f5ea",
+"f6dc58",
+"b9a6e0"
+]
+},
+"鹭湾村": {
+"kind": "grass",
+"base": "99b67c",
+"height": 1.05,
+"density": 1.0,
+"straw": 0.14,
+"flowers": [
+"f7f5ea",
+"f6dc58",
+"f7f5ea",
+"b9a6e0"
+]
+},
+"鹿鸣原": {
+"kind": "grass",
+"base": "a6be70",
+"height": 1.25,
+"density": 1.1,
+"straw": 0.26,
+"flowers": [
+"f6dc58",
+"f7f5ea",
+"b9a6e0",
+"f6dc58"
+]
+},
+"麦丘村": {
+"kind": "grass",
+"base": "a9bf6d",
+"height": 1.1,
+"density": 1.0,
+"straw": 0.24,
+"flowers": [
+"f6dc58",
+"dc5a48",
+"f7f5ea",
+"8fb4e6"
+]
+},
+"麦笛村": {
+"kind": "grass",
+"base": "abbf6e",
+"height": 1.1,
+"density": 1.0,
+"straw": 0.24,
+"flowers": [
+"f6dc58",
+"f7f5ea",
+"8fb4e6",
+"f6dc58"
+]
+}
+}
