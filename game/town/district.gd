@@ -172,6 +172,12 @@ func surface(key):
 		mats[key]=daylight_style.glass()
 		return mats[key]
 	var modes={"Asphalt":0,"Paving":1,"Herringbone":2,"Sidewalk":3,"Path":4,"ShellStone":5,"Pebble":6,"PebbleWide":7,"TideStone":8,"Shipboard":9,"SandRoad":10,"SnowDrift":10,"OldPavers":11}
+	if district=="snow" and key=="WetSetts":
+		var wet=ShaderMaterial.new()
+		wet.shader=preload("res://town/wetsetts.gdshader")
+		wet.set_shader_parameter("grain",grain)
+		mats[key]=wet
+		return wet
 	if district=="sylvan" and key in ["ElderBark","ElderLeaves","ElderGlow","ElfTrail","ElfFern","ElfPool","ElfCascade","ElfGlimmer","ElfWeir"]:
 		var m=ShaderMaterial.new()
 		var water=["ElfPool","ElfCascade","ElfGlimmer","ElfWeir"]
@@ -418,7 +424,7 @@ func unpack_stream(key,meta):
 				sill_lamps.append(o)
 			if part=="BayBoat":bay_boats.append([o,id*.77])
 			if district=="sheaves" and (id or part=="Paint"):o.layers=1|16384
-			if part in ["ElfWeir","ElfTrail","ElfPool","ElfCascade","ElfGlimmer","ElderLeaves","ElderGlow","RiceMirror","ArcadeGlass","CloudBank","SaltMirror","Rink","SandRoad","OldPavers","Asphalt","Sidewalk","Path","Paving","Marking","Herringbone","Drain","Tide","ShellStone","Pebble","PebbleWide","TideStone","Shipboard"]:
+			if part in ["ElfWeir","ElfTrail","ElfPool","ElfCascade","ElfGlimmer","ElderLeaves","ElderGlow","RiceMirror","ArcadeGlass","CloudBank","SaltMirror","Rink","WetSetts","SandRoad","OldPavers","Asphalt","Sidewalk","Path","Paving","Marking","Herringbone","Drain","Tide","ShellStone","Pebble","PebbleWide","TideStone","Shipboard"]:
 				o.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		assert(fp.get_position()==fp.get_length())
 

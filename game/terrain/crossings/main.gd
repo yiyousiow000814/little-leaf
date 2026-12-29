@@ -1,0 +1,204 @@
+extends Node3D
+## Open country. The owning world provides the camera, terrain and daylight.
+## All positions are absolute Godot metres. Read only the pages around the eye.
+const ROOT := "res://terrain/crossings/"
+const WARNING := 6.0
+const TRAVEL := 3.1
+var index: Dictionary
+var library: FileAccess
+var pages: FileAccess
+var loaded := {}
+var catalogue := {}
+var material := StandardMaterial3D.new()
+var stripe := StandardMaterial3D.new()
+var lens := StandardMaterial3D.new()
+var arms := {}
+var requests := {}
+var rotors := {}
+var clock := 0.0
+var last_eye := Vector3.INF
+signal bell_changed(crossing_id: int, active: bool)
+
+
+func _ready():
+	index=JSON.parse_string(FileAccess.get_file_as_string(ROOT+"index.json"))
+	library=FileAccess.open(ROOT+"library.bin",FileAccess.READ)
+	pages=FileAccess.open(ROOT+"pages.bin",FileAccess.READ)
+	material.vertex_color_use_as_albedo=true
+	material.vertex_color_is_srgb=true
+	material.cull_mode=BaseMaterial3D.CULL_DISABLED
+	material.roughness=.88
+	stripe.albedo_color=Color("d73727")
+	lens.albedo_color=Color("ff4332")
+	lens.emission_enabled=true
+	lens.emission=Color("ff3522")
+	lens.emission_energy_multiplier=3.
+
+
+func model(kind: String) -> ArrayMesh:
+	if catalogue.has(kind):return catalogue[kind]
+	var record: Array=index.meshes[kind]
+	library.seek(int(record[0]))
+	var data:=library.get_buffer(int(record[1])).decompress(int(record[2]),FileAccess.COMPRESSION_DEFLATE)
+	var n:=int(data.size()/39)
+	var pos:=data.slice(0,36*n).to_vector3_array()
+	var colors:=PackedColorArray()
+	var normals:=PackedVector3Array()
+	colors.resize(n*3)
+	normals.resize(n*3)
+	for i in n:
+		var v:=i*3
+		var offset:=n*36+v
+		var c:=Color8(data[offset],data[offset+1],data[offset+2])
+		var normal:=(pos[v+2]-pos[v]).cross(pos[v+1]-pos[v]).normalized()
+		for j in 3:
+			colors[v+j]=c
+			normals[v+j]=normal
+	var arrays:=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=pos
+	arrays[Mesh.ARRAY_COLOR]=colors
+	arrays[Mesh.ARRAY_NORMAL]=normals
+	var mesh:=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	mesh.surface_set_material(0,material)
+	catalogue[kind]=mesh
+	return mesh
+
+
+func _barrier(node: Node3D, row: Array):
+	var id:=int(row[0])
+	arms[id]=[]
+	for gate in row[1]:
+		var foot:=Node3D.new()
+		node.add_child(foot)
+		foot.position=Vector3(gate[0],gate[2],gate[1])
+		foot.rotation.y=-gate[3]
+		var arm:=Node3D.new()
+		foot.add_child(arm)
+		arm.position=Vector3(.436,1.,.295)
+		var count:=ceili(gate[4]/.48)
+		var bar:=BoxMesh.new()
+		bar.size=Vector3(gate[4]/count,.124,.087)
+		var ivory:=StandardMaterial3D.new()
+		ivory.albedo_color=Color("fff1d8")
+		for i in count:
+			var slat:=MeshInstance3D.new()
+			slat.mesh=bar
+			slat.position.x=(i+.5)*bar.size.x
+			slat.material_override=stripe if i%2==0 else ivory
+			arm.add_child(slat)
+		var pair:=[]
+		for side in [-1,1]:
+			var beam:=MeshInstance3D.new()
+			beam.mesh=SphereMesh.new()
+			beam.mesh.radius=.112
+			beam.mesh.height=.224
+			beam.mesh.radial_segments=12
+			beam.mesh.rings=5
+			beam.scale.z=.31
+			beam.position=Vector3(.204*side,1.965,.234)
+			beam.material_override=lens
+			foot.add_child(beam)
+			pair.append(beam)
+		arms[id].append([arm,pair])
+	animate(id)
+
+
+func read_page(name: String, far: bool) -> Node3D:
+	var page:=Node3D.new()
+	add_child(page)
+	var span: Array=index.pages[name]
+	pages.seek(int(span[0]))
+	var data: Dictionary=JSON.parse_string(pages.get_buffer(int(span[1])).get_string_from_utf8())
+	var ids:=[]
+	for k in data:
+		if index.landmarks.has(k)!=far:continue
+		var list: Array=data[k]
+		var multi:=MultiMesh.new()
+		multi.transform_format=MultiMesh.TRANSFORM_3D
+		multi.mesh=model(k)
+		multi.instance_count=list.size()
+		for i in list.size():
+			var p: Array=list[i]
+			var basis:=Basis(Vector3.UP,-p[3])
+			if p.size()>5:basis=Basis(Quaternion(Vector3.UP,Vector3(-p[5],1.,-p[6]).normalized()))*basis
+			var transform3:=Transform3D(basis.scaled(Vector3.ONE*p[4]),Vector3(p[0],p[1],p[2]))
+			multi.set_instance_transform(i,transform3)
+			if k=="turbine":
+				var wheel:=MeshInstance3D.new()
+				page.add_child(wheel)
+				wheel.mesh=model("rotor")
+				wheel.transform=transform3.translated_local(Vector3(3.8,53.6,0.))
+				rotors[wheel]=[wheel.basis,fposmod(p[0]*.018+p[2]*.013,TAU)]
+		var batch:=MultiMeshInstance3D.new()
+		batch.multimesh=multi
+		if k.begins_with("wire_"):batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		page.add_child(batch)
+		if index.barriers.has(k):
+			_barrier(page,index.barriers[k])
+			ids.append(int(index.barriers[k][0]))
+	page.set_meta("gate_ids",ids)
+	return page
+
+
+func focus(eye: Vector3):
+	if eye.distance_squared_to(last_eye)<24.:return
+	last_eye=eye
+	var active:={}
+	var col:=floori(eye.x/256.)
+	var row:=floori(eye.z/256.)
+	for y in range(row-4,row+5):
+		for x in range(col-4,col+5):
+			var key:="%d_%d"%[x,y]
+			if not index.pages.has(key):continue
+			var distance:=Vector2(x*256.+128.-eye.x,y*256.+128.-eye.z).length()
+			for far in [true,false]:
+				var tag:=key+("f" if far else "n")
+				if distance>(970. if far else 485.)+(42. if loaded.has(tag) else 0.):continue
+				active[tag]=true
+				if not loaded.has(tag):loaded[tag]=read_page(key,far)
+	for tag in loaded.keys():
+		if not active.has(tag):
+			for id in loaded[tag].get_meta("gate_ids"):arms.erase(id)
+			for wheel in rotors.keys():
+				if wheel.get_parent()==loaded[tag]:rotors.erase(wheel)
+			loaded[tag].queue_free()
+			loaded.erase(tag)
+	# Mesh instances hold the models they still need independently.
+	if catalogue.size()>180:catalogue.clear()
+
+
+func closure(id: int) -> float:
+	if not requests.has(id):return 0.
+	var t: Array=requests[id]
+	var u:=clampf((clock-float(t[0]))/TRAVEL,0.,1.)
+	return lerpf(t[1],t[2],smoothstep(0.,1.,u))
+
+
+func set_train_approaching(id: int, approaching: bool):
+	# Do not invent a service schedule. Caller owns the route and the train.
+	if requests.has(id) and (requests[id][2]>0.)==approaching:return
+	if not requests.has(id) and not approaching:return
+	var progress:=closure(id)
+	requests[id]=[clock+(WARNING if approaching else 0.),progress,1. if approaching else 0.]
+	bell_changed.emit(id,approaching)
+	if arms.has(id):animate(id)
+
+
+func animate(id: int):
+	var amount:=closure(id)
+	var flash: bool=requests.has(id) and requests[id][2]>0.
+	for gate in arms[id]:
+		gate[0].rotation.z=1.484*(1.-amount)
+		for i in 2:gate[1][i].visible=flash and i==floori(clock*2.5)%2
+
+
+func _process(delta: float):
+	clock+=delta
+	for wheel in rotors:
+		var rotor: Array=rotors[wheel]
+		wheel.basis=rotor[0]*Basis(Vector3.RIGHT,clock*.76+rotor[1])
+	for id in requests.keys():
+		if arms.has(id):animate(id)
+		if requests[id][2]==0. and clock>=requests[id][0]+TRAVEL:requests.erase(id)

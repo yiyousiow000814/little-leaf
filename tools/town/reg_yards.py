@@ -125,6 +125,7 @@ def _lines(D,topo,avoid,roads,lanes,stats):
     if D.name in ('旧城区','云端城市'):
         openings.append(__import__('entrance_steps').yard_clearance(D))
     if D.name=='雪山村庄':
+        if hasattr(topo,'snow_openings'):openings.append(topo.snow_openings)
         # The survey carries several short fence runs across the foot of
         # the snow gallery. Open only the route to the nearest walk.
         walks=[g for p,g in topo.paves if p['material']=='人行道石板']

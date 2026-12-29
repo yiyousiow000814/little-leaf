@@ -83,9 +83,11 @@ def _roof(f,length,width,dz):
     f.rod((.01,width-.14,2.608),(length-.01,width-.14,2.608+dz),.094,'714b32',n=6)
 
 
-def _columns(f,length,width,dz,door,topo,counts):
+def _columns(f,length,width,dz,door,topo,counts,notch=None):
     posts = np.linspace(.106,length-.106,max(2,ceil(length/3.07)+1))
     posts = [s for s in posts if abs(s-door)>.84]
+    if notch is not None:
+        posts=[x for x in posts if not sh.contains_xy(notch,*f.at(x,width-.13)[:2])]
     if not posts:
         return
     for s in posts:
@@ -228,8 +230,12 @@ def build(D,topo,road,counts):
             p0 = root.sub(x,0,(z1-z0)*x/L)
             dz = (z1-z0)*(y-x)/L
             _roof(p0,y-x,width,dz)
-            _columns(p0,y-x,width,dz,door-x,topo,counts)
-            n = _walk(p0,y-x,width,dz)
+            notch=None
+            if original is not None and p['id']==1 and hasattr(topo,'snow_site'):
+                from snow_parking import gallery
+                notch=gallery(p0,y-x,width,topo.snow_site)
+            _columns(p0,y-x,width,dz,door-x,topo,counts,notch)
+            n = _walk(p0,y-x,width,dz) if notch is None else 1
             if original is None:
                 counts['gallery_treads']+=n
             elif p['id'] not in homes and y-x>=1.32 and x-.12<=door<=y+.12:

@@ -198,6 +198,18 @@ def objects():
     print('unhandled',missing)
 
 def bake(steps):
+    global D
+    if slug=='snow':
+        import snow_garage
+        with snow_garage.stage(D) as (staged,site):
+            original,D=D,staged
+            topo.snow_site=site
+            try:return _bake(steps)
+            finally:D=original
+    return _bake(steps)
+
+
+def _bake(steps):
     import reg_land
     shared.D=D
     shared.M=D/'地图'

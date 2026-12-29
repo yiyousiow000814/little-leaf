@@ -8,6 +8,16 @@ uniform sampler2D runoff : filter_linear, repeat_disable;
 uniform sampler2D zones : filter_linear, repeat_disable;
 uniform sampler2D shape_map : filter_linear, repeat_disable;
 uniform sampler2D pigment : filter_linear_mipmap, repeat_enable;
+uniform bool connected=false;
+uniform bool fine_page=false;
+uniform sampler2D lift : filter_linear,repeat_disable;
+uniform sampler2D local_tint : filter_linear,repeat_disable;
+uniform sampler2D tunnel_cut : filter_linear,repeat_disable;
+uniform sampler2D inland : filter_linear,repeat_disable;
+uniform sampler2D dryland : filter_linear,repeat_disable;
+uniform sampler2D earth_tint : filter_linear,repeat_disable;
+uniform sampler2D ocean_tint : filter_linear,repeat_disable;
+uniform vec2 corner;
 uniform bool shell_island = false;
 uniform int layer = 0; // bed, inland water, sea
 uniform float clock_s = 0.0;
@@ -49,7 +59,11 @@ void vertex(){
   v.xz=min(v.xz,extent-3.);
   VERTEX.xz=v.xz-MODEL_MATRIX[3].xz;
   v.y= (layer==0 ? textureLod(ground,v.xz/extent,0.).r : textureLod(runoff,v.xz/extent,0.).r)+VERTEX.y;
-  if(layer==0 && VERTEX.y==0.){
+  if(layer==0 && connected && fine_page) {
+    vec2 local_uv=(v.xz-corner+.5)/769.;
+    v.y+=textureLod(lift,local_uv,0.).r;
+  }
+  if(layer==0 && !connected && VERTEX.y==0.){
     v.y=inset_height(v,CAMERA_POSITION_WORLD);
     v.y=shoreline(v);
     vec2 rim_uv=(v.xz-vec2(13950.,6240.)+.5)/vec2(1572.,660.);
@@ -65,7 +79,14 @@ void vertex(){
  uv=v.xz/extent;
  water_margin=UV.y;
 }
+bool inside_portal(vec3 mouth,vec2 out_dir){
+ vec2 rel=p.xz-mouth.xz;
+ float forward=dot(rel,out_dir);
+ return forward>-6. && forward<1.5 && abs(dot(rel,vec2(-out_dir.y,out_dir.x)))<13.25 && p.y<mouth.y+6.3 && p.y>mouth.y-.25;
+}
 void fragment(){
+ if(connected && layer==0 && (inside_portal(vec3(8125.06,163.82,10347.837),vec2(.970896,-.239503))
+        || inside_portal(vec3(26703.54,84.95,11272.17),vec2(.123404,-.992357))))discard;
  if(shell_island && layer==0 && all(lessThan(abs(p.xz-vec2(5826.,16017.)),vec2(369.,306.))))discard;
  vec3 eye=CAMERA_POSITION_WORLD;
  vec3 ray=normalize(p-eye);
@@ -84,6 +105,10 @@ void fragment(){
  vec3 c=vec3(0.);
  vec4 gorge_map=textureLod(canyon_map,(st-vec2(13950.,6240.)+.5)/vec2(1572.,660.),0.);
  if(layer==3){
+  // Leave space where the new mountain roads cut through the older red-rock set.
+  if(connected && ((distance(p.xz,vec2(14814.,6286.))<57. && p.y<222.) ||
+        distance(p.xz,vec2(14556.7,6790.57))<34. ||
+        distance(p.xz,vec2(14958.9,6841.8))<34.))discard;
   vec3 normal=normalize(cross(dFdy(p),dFdx(p)));
   if(dot(normal,ray)>0.)normal=-normal;
   if(dot(rock_normal,rock_normal)>.1){
@@ -144,6 +169,18 @@ void fragment(){
   cliff=clamp(cliff+cliff*(1.-cliff)*face_break*2.6,0.,1.);
   c=mix(grass,stone,cliff);
   c=mix(c,mix(vec3(.897,.922,.978),vec3(.997,.995,1.),mid),snow);
+  if(connected) {
+    vec3 painted=texture(earth_tint,uv).rgb;
+    if(fine_page){
+      vec2 local_uv=(st-corner+.5)/769.;
+      if(texture(tunnel_cut,local_uv).r>.45)discard;
+      vec4 town=texture(local_tint,local_uv);
+      painted=mix(painted,town.rgb,town.a);
+    }
+    float coastal=(1.-smoothstep(0.,3.,h))*(1.-texture(dryland,uv).r);
+    float keep=max(max(coastal,beach),cliff);
+    c=mix(painted*(.902+.125*mid+.071*small),c,.14+keep*.86);
+  }
   float diffuse=dot(norm,lightdir);
   float sun=smoothstep(-.15,.32,diffuse)*.42+max(diffuse,0.)*.58;
   float occlusion=clamp(.94+(info.r-.5)*.41+(info.g-.5)*.24,.45,1.21);
@@ -170,7 +207,9 @@ void fragment(){
    // The border of the height interpolation apron is dry, even on bends.
    float narrow=1.-textureLod(banks,uv,0.).g;
    float channel=max(bank_distance(uv),min((biome.a-.5)*6.,(shade.b-.31)*12.)-6.*(1.-narrow));
-   if(channel<-.27 || shade.b<.16)discard;
+   if(connected){
+     if(texture(inland,uv).r<.43)discard;
+   }else if(channel<-.27 || shade.b<.16)discard;
   }
   float depth=max(0.,p.y-h);
   vec2 drift=vec2(.24,.067)*clock_s;
@@ -184,6 +223,7 @@ void fragment(){
   float north=length((st-vec2(10836.,60.))/vec2(1.32,1.));
   fade*=smoothstep(60.,530.,north);
   c=mix(sea_tint(shore_dist),sea_tint(330.),fade);
+  if(connected && layer==2)c=mix(c,texture(ocean_tint,uv).rgb,.72*(1.-fade));
   if(layer==1)c=mix(vec3(.535,.805,.787),vec3(.414,.734,.813),smoothstep(.28,8.6,depth));
   float edge=1.-smoothstep(.08,1.33+.81*mid,depth+foam*.34);
   if(layer==1){

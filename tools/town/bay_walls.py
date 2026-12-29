@@ -213,61 +213,6 @@ def _substrate(t,P,panels,block):
     t._bed[ij]=ground
 
 
-def _yard_cut(t,P):
-    # At the Fire Street pair of drives the original ridge sits five metres
-    # above the apron just inside the chalet footprint. Cut a narrow shelf
-    # there as well, so its masonry plinth replaces the exposed raster peaks.
-    for pad,plane,_ in P.items:
-        if not pad.covers(sh.Point(11457.3,3158.7)):
-            continue
-        x0,y0,x1,y1=t.bounds
-        a,b,c,d=pad.buffer(9).bounds
-        y,x=np.mgrid[max(int(b),y0):min(int(d)+1,y1+1),max(int(a),x0):min(int(c)+1,x1+1)]
-        ix=y-y0,x-x0
-        along=(x-11457.3)*.974-(y-3158.7)*.227
-        across=(y-3158.7)*.974+(x-11457.3)*.227
-        # Continue the bench past the chalet corner. Along the climbing path
-        # the shoulder rises at one grade and rejoins its uphill edge.
-        ceiling=290.27+.066*along+.68*np.maximum(along-7.6,0.)
-        ceiling+=.53*np.maximum(abs(across)-6.30,0.)**2
-        ceiling+=.40*np.maximum(1.-along,0.)**2
-        protected=t._mask([(g,1) for _,g in t.paves])[ix]>0
-        ceiling=np.where(protected,np.inf,ceiling)
-        P.raw[ix]=np.minimum(P.raw[ix],ceiling)
-        old=t._bed[ix]
-        ground=np.minimum(old,ceiling-.04)
-        t._surface[ix]=np.where(abs(t._surface[ix]-old)<.01,ground,t._surface[ix])
-        t._bed[ix]=ground
-
-
-def _return_walls(sections,block):
-    # Continue both outside corners of the cut along the alignments of the
-    # two snow yards. The north return stops short of the neighbouring car,
-    # the south return stops before the pedestrian ramp.
-    centre=np.array([11457.3,3158.7])
-    back=np.array([.974,-.227])
-    for q,m,h,lo,_,_,trail,_,cut in sections.copy():
-        if trail or not cut:
-            continue
-        for i,end in enumerate(q):
-            if np.linalg.norm(end-centre)>1.80:
-                continue
-            normal=np.sign(end[1]-centre[1])*np.array([.227,.974])
-            extent=4.21 if i==0 else 4.18
-            a=end.copy()
-            u=h[i]
-            for dist in (.5,1.):
-                b=end+normal*extent*dist
-                z=h[i]-.32*dist
-                outer=np.stack((b,a) if i==0 else (a,b))
-                ray=np.stack([back,back])
-                alt=np.array((z,u) if i==0 else (u,z))
-                if block.query(sh.LineString(outer+.12*back+.16*normal),predicate='dwithin',distance=.09).size:
-                    break
-                sections.append((outer,ray,alt,alt-2.6,True,False,False,0,True))
-                a,u=b,z
-
-
 def _grade_backfill(t,P,sections,block):
     # Continue the upper shelf into a 1:1.5 snow slope, respecting paths
     # and foundations, before fitting the finely sampled skin at the coping.
@@ -324,7 +269,7 @@ def prepare(t,P,D):
     for trail,shape in [(False,apron),(True,path)]:
         sections.extend(_profiles(t,P,shape,block,fences,trail,D.name=='雪山村庄'))
     if D.name=='雪山村庄':
-        _return_walls(sections,block)
+        sections=[s for s in sections if not t.snow_openings.intersects(sh.LineString(s[0]))]
     P.wall_sections=sections
     P.wall_block=block
     if sections:
@@ -332,7 +277,6 @@ def prepare(t,P,D):
             _grade_backfill(t,P,sections,block)
         _substrate(t,P,sections,block)
         if D.name=='雪山村庄':
-            _yard_cut(t,P)
             _terrace_cut(t,sections,block)
     else:
         t.wall_top=lambda x,y:np.full(np.broadcast_shapes(np.shape(x),np.shape(y)),np.nan)

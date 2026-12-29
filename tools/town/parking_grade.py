@@ -190,12 +190,6 @@ def _wheel_margins(t,D,rows):
         if not k.startswith(('car','bus','coach')):
             continue
         x,y = g.x,g.y
-        if (x,y)==(11479.9,2996.5) and D.name=='雪山村庄':
-            # The brick trail crosses a bay. Finish the trail flush with
-            # the parking slab at both ends, never on top of the vehicle.
-            geom = pads.geometries[pads.nearest(g)]
-            t.paves = [(p,poly.difference(geom) if p['material']=='步道红砖'
-                        else poly) for p,poly in t.paves]
         if (x,y) not in fixes:
             continue
         a,b = (4.15,1.72) if k.startswith(('coach','bus')) else (2.,1.43)
@@ -233,13 +227,21 @@ def prepare(t,D):
     _wheel_margins(t,D,rows)
     if not rows:
         return
+    if D.name=='雪山村庄':
+        import snow_garage
+        rows=snow_garage.survey(t,D,rows)
     t.parking = P = Pads(t,rows)
     t.z = P.z
     import bay_walls
+    if D.name=='雪山村庄':
+        snow_garage.prepare(t,P,D)
     bay_walls.prepare(t,P,D)
     for ix,ceiling in P.underlay:
         t._bed[ix] = np.minimum(t._bed[ix],ceiling)
     P.underlay.clear()
+    if D.name=='雪山村庄':
+        import snow_clear
+        snow_clear.prepare(t,P,D)
 
 
 def trim(t,poly):
@@ -274,6 +276,9 @@ def build(t,D):
             v[:,:,2] += .012
             st._geometry(mat,v,col,True)
     counts['walls'] = bay_walls.build(t,P,D)
-    if snow:
+    if D.name=='雪山村庄':
+        import snow_garage
+        counts.update(snow_garage.build(t,P,D))
+    elif snow:
         counts['snow_faces'] = __import__('snowdrifts').build(t,P,D)
     return counts

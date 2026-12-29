@@ -229,7 +229,7 @@ def _ground_image(name,t):
     rock = {'红岩村':'a76247','雪山村庄':'a5abb8','云端城市':'8a9291',
             '森林小镇':'7c8260','风沙驿':'bb8659','盐湾':'be996c'}.get(name,'988e78')
     if name=='雪山村庄':
-        blend = (1-t._fade(gradient,1.05,1.70))[...,None]
+        blend = (1-t._fade(gradient,2.2,3.2))[...,None]
     else:
         blend = (1-t._fade(gradient,.38,1.18))[...,None]
     base = _colour(BASE[name])
@@ -259,6 +259,8 @@ def _ground_image(name,t):
         if name=='千层湾' and k.startswith('paddy'):continue
         if name=='精灵森林' and k=='deck':continue
         col=PLOTS.get(k,'c8b393' if k.startswith('dv') else None)
+        if name=='雪山村庄' and (k in ('parking','yard','walk','pkwalk') or k.startswith('dv')):
+            col='e7edf3'
         if name=='千层湾' and k=='farm':col='a6b370'
         if name=='雪笠村' and (k=='farm' or k.startswith('paddy')):col='9eae61'
         if not col:
@@ -329,7 +331,10 @@ def _hardscape(t, district, bed=None):
         if k=='ice':
             pos[:,:,2]=306.5 if p.get('name')=='镜面冰场' else 307.
             key='Rink'
-        streets._geometry(key,pos,PLOTS.get(k,'c8b393'))
+        if district=='雪山村庄' and (k in ('parking','walk','pkwalk') or k.startswith('dv')):
+            streets._geometry('SandRoad',pos,'e7edf3')
+        else:
+            streets._geometry(key,pos,PLOTS.get(k,'c8b393'))
 
 
 def _atlas():

@@ -477,8 +477,11 @@ def build(D,topo):
     main, clay = [], []
     for name,poly in areas.items():
         key,colour = palette[name]
+        cut=None
+        if D.name=='雪山村庄' and hasattr(getattr(topo,'parking',None),'wet'):
+            cut=__import__('snow_clear').surfaced(topo,name,poly,level)
         if name=='人行道石板':
-            tri = st._surfaced(poly,1.17,level.walk,topo)
+            tri = cut if cut is not None else st._surfaced(poly,1.17,level.walk,topo)
             sidewalk = st._Surface(tri,level.walk)
             if D.name in SOFT:
                 length = _edge(poly,level,{'雪山村庄':'c0cbd5','红岩村':'ac7656'}.get(D.name,'c4a679'))
@@ -488,9 +491,9 @@ def build(D,topo):
         elif name=='步道红砖':
             tri = st._surfaced(poly,1.38,topo.road,topo)
         else:
-            tri = st._surfaced(poly,1.88,topo.road,topo)
+            tri = cut if cut is not None else st._surfaced(poly,1.88,topo.road,topo)
             main.append(tri)
-        st._geometry(key,tri,colour,True)
+        if cut is None:st._geometry(key,tri,colour,True)
         if D.name=='红岩村' and '自己的铺地' in name and len(tri):
             clay.append(tri)
     crown = st._Surface(np.concatenate(main),topo.road)

@@ -1,0 +1,53 @@
+extends Node3D
+## Absolute x/z coordinates, streamed independently from the camera and district nodes.
+const BASE := "res://terrain/paving/"
+const SURFACE := preload("res://terrain/paving/stone.gdshader")
+const RADIUS := 1400.0
+var chunks := []
+var loaded := {}
+var material := ShaderMaterial.new()
+
+
+func _ready() -> void:
+	material.shader = SURFACE
+	var index := FileAccess.open(BASE + "index.bin", FileAccess.READ)
+	while index.get_position() < index.get_length():
+		var filename := index.get_buffer(4).get_string_from_ascii()
+		var low := Vector2(index.get_float(), index.get_float())
+		var high := Vector2(index.get_float(), index.get_float())
+		chunks.append([filename, low, high, index.get_32(), index.get_32(), index.get_32(), index.get_32()])
+
+
+func focus(eye: Vector3) -> void:
+	var point := Vector2(eye.x, eye.z)
+	var radius := minf(3150., RADIUS + maxf(0.,eye.y - 450.) * .8)
+	for i in chunks.size():
+		var row = chunks[i]
+		var gap := point.distance_to(point.clamp(row[1], row[2]))
+		if loaded.has(i):
+			if gap > radius + 186.:
+				loaded[i].queue_free()
+				loaded.erase(i)
+		elif gap < radius:
+			_load_section(i, row)
+
+
+func _load_section(id: int, row: Array) -> void:
+	var source := FileAccess.open(BASE + row[0] + ".bin", FileAccess.READ)
+	source.seek(row[3])
+	var raw := source.get_buffer(row[4]).decompress(row[5], FileAccess.COMPRESSION_DEFLATE)
+	assert(raw.size() == row[5])
+	var count: int = row[6]
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = raw.slice(0, count * 12).to_vector3_array()
+	arrays[Mesh.ARRAY_TEX_UV] = raw.slice(count * 12, count * 20).to_vector2_array()
+	arrays[Mesh.ARRAY_INDEX] = raw.slice(count * 20).to_int32_array()
+	var resource := ArrayMesh.new()
+	resource.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var page := MeshInstance3D.new()
+	page.mesh = resource
+	page.material_override = material
+	page.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(page)
+	loaded[id] = page

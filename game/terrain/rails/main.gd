@@ -1,0 +1,81 @@
+extends Node3D
+
+const DIR := "res://terrain/rails/"
+const TRACK := preload("res://terrain/rails/track.gdshader")
+const MAX_DISTANCE := 800.0
+
+var pages: Array
+var centers := PackedVector3Array()
+var streams := {}
+var active := {}
+var track := ShaderMaterial.new()
+var fittings := StandardMaterial3D.new()
+var sleeper := BoxMesh.new()
+var cable := CylinderMesh.new()
+
+func _ready():
+	pages = JSON.parse_string(FileAccess.get_file_as_string(DIR + "lines.json"))
+	for row in pages:
+		centers.append(Vector3(row[0],row[1],row[2]))
+	track.shader = TRACK
+	sleeper.size = Vector3.ONE
+	cable.height = 1.0
+	cable.radial_segments = 7
+	cable.rings = 0
+	fittings.vertex_color_use_as_albedo = true
+	fittings.roughness = 0.84
+
+func read_page(i: int) -> Node3D:
+	var row: Array = pages[i]
+	var archive := int(row[3])
+	if not streams.has(archive):
+		streams[archive] = FileAccess.open(DIR+"line_%02d.bin" % archive, FileAccess.READ)
+	var f: FileAccess = streams[archive]
+	f.seek(int(row[4]))
+	var raw := f.get_buffer(int(row[5])).decompress(int(row[6]),FileAccess.COMPRESSION_DEFLATE)
+	var pos := 24
+	var body := Node3D.new()
+	body.position = centers[i]
+	add_child(body)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	for k in 6:
+		var size := raw.decode_u32(k*4)
+		if size == 0:
+			continue
+		var field := raw.slice(pos,pos+size)
+		pos += size
+		match k:
+			0: arrays[Mesh.ARRAY_VERTEX] = field.to_vector3_array()
+			1: arrays[Mesh.ARRAY_NORMAL] = field.to_vector3_array()
+			2: arrays[Mesh.ARRAY_COLOR] = field.to_color_array()
+			3:
+				arrays[Mesh.ARRAY_INDEX] = field.to_int32_array()
+				var bed := MeshInstance3D.new()
+				bed.mesh = ArrayMesh.new()
+				bed.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+				bed.material_override = track
+				body.add_child(bed)
+			_:
+				var detail := MultiMeshInstance3D.new()
+				var multi := MultiMesh.new()
+				multi.mesh = sleeper if k==4 else cable
+				multi.transform_format = MultiMesh.TRANSFORM_3D
+				multi.use_colors = true
+				multi.instance_count = size >> 6
+				multi.buffer = field.to_float32_array()
+				detail.multimesh = multi
+				detail.material_override = fittings
+				body.add_child(detail)
+	assert(pos == raw.size())
+	return body
+
+func focus(eye: Vector3):
+	for i in pages.size():
+		var radius := eye.distance_to(centers[i])
+		if active.has(i):
+			if radius > MAX_DISTANCE + 100.0:
+				active[i].queue_free()
+				active.erase(i)
+		elif radius < MAX_DISTANCE:
+			active[i] = read_page(i)

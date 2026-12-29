@@ -116,6 +116,93 @@ func load_valley(f,light):
 	assert(f.get_position()==f.get_length())
 	f.close()
 
+var relief97: ImageTexture
+var water97: ImageTexture
+var connected := false
+var streams := []
+var pages := {}
+var loaded := {}
+var levels97: Image
+var fine_grid: ArrayMesh
+const PAGES="res://terrain/atlas/"
+
+func install_world():
+	var spec=JSON.parse_string(FileAccess.get_file_as_string(PAGES+"manifest.json"))
+	meta.blob=spec.version
+	for file in spec.pages:pages[file]=true
+	var source=FileAccess.open(PAGES+"full.bin",FileAccess.READ)
+	var masks={}
+	for item in [["land",4668,2934,Image.FORMAT_RF],["lakes",4668,2934,Image.FORMAT_RF],
+			["runoff",4668,2934,Image.FORMAT_RF],["inland",4668,2934,Image.FORMAT_R8],
+			["dryland",9336,5868,Image.FORMAT_R8],["earth_tint",4668,2934,Image.FORMAT_RGB8],
+			["ocean_tint",2334,1467,Image.FORMAT_RGB8]]:
+		var img=Image.create_from_data(item[1],item[2],false,item[3],chunk(source))
+		match item[0]:
+			"land":
+				dem=img
+				relief97=ImageTexture.create_from_image(img)
+				fields[0]=relief97
+			"lakes":
+				rivers=img
+				water97=ImageTexture.create_from_image(img)
+			"runoff":
+				fields[1]=ImageTexture.create_from_image(img)
+			"inland":
+				levels97=img
+				masks[item[0]]=ImageTexture.create_from_image(img)
+			_:masks[item[0]]=ImageTexture.create_from_image(img)
+	for i in 4:
+		var material=mats[i]
+		material.set_shader_parameter("connected",true)
+		material.set_shader_parameter("ground",relief97)
+		material.set_shader_parameter("runoff",fields[1])
+		material.set_shader_parameter("receive_canopy",true)
+		for key in masks:material.set_shader_parameter(key,masks[key])
+	for b in meta.tiles:
+		var region=Rect2i(int(b[0])-1,int(b[1])-1,131,131).intersection(Rect2i(0,0,4668,2934))
+		b[4]=levels97.get_region(region).get_data().has(255)
+	var sun=DirectionalLight3D.new()
+	sun.rotation_degrees=Vector3(-44,-63,0)
+	sun.light_color=Color("fff2db")
+	sun.light_energy=1.19
+	sun.shadow_enabled=true
+	sun.directional_shadow_max_distance=152
+	add_child(sun)
+
+func connect_places():
+	var env=cam.environment
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color=Color("d1e4ff")
+	env.ambient_light_energy=.67
+	env.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
+	for part in ["places","forest97","meadows","trainbridges","roadbridges","rails","crossings","paving","tunnels"]:
+		var file="res://terrain/"+part+"/main.gd"
+		if not ResourceLoader.exists(file):
+			push_warning("Missing world part: "+file)
+			continue
+		var stream=load(file).new()
+		stream.name=part
+		add_child(stream)
+		streams.append(stream)
+
+func refresh_page(i,nearby):
+	var tile=tiles[i]
+	var id="%d_%d.bin"%[roundi((tile.position.x-3.)/768.),roundi((tile.position.z-3.)/768.)]
+	if not nearby or not pages.has(id):
+		if loaded.erase(i):tile.material_override=mats[0]
+		return false
+	if not loaded.has(i):
+		var src=FileAccess.open(PAGES+id,FileAccess.READ)
+		var mat=mats[0].duplicate(false)
+		mat.set_shader_parameter("fine_page",true)
+		mat.set_shader_parameter("corner",Vector2(tile.position.x,tile.position.z))
+		for item in [["lift",Image.FORMAT_RF],["local_tint",Image.FORMAT_RGBA8],["tunnel_cut",Image.FORMAT_R8]]:
+			var im=Image.create_from_data(769,769,false,item[1],chunk(src))
+			if item[0]=="lift":loaded[i]=im
+			mat.set_shader_parameter(item[0],ImageTexture.create_from_image(im))
+		tile.material_override=mat
+	return true
+
 func _ready():
 	if OS.get_cmdline_user_args().has("--coast"):itinerary=COAST
 	if OS.get_cmdline_user_args().has("--valley"):itinerary=VALLEY
@@ -175,7 +262,9 @@ func _ready():
 		mat.set_shader_parameter("layer",i)
 		for j in 6:mat.set_shader_parameter(["ground","runoff","zones","shape_map","coast","pigment"][j],fields[j])
 		mats.append(mat)
-	if scene_file_path=="res://terrain/world.tscn":
+	connected=scene_file_path=="res://terrain/world.tscn" and not OS.get_cmdline_user_args().has("--legacy-terrain")
+	if connected:install_world()
+	elif scene_file_path=="res://terrain/world.tscn":
 		wilds=preload("res://terrain/groves.gd").new()
 		wilds.load_data(self)
 	var strata=ArrayMesh.new()
@@ -191,6 +280,7 @@ func _ready():
 	load_valley(wash,light)
 	for s in [1,2,4,8]:grids.append(grid(s))
 	close_grid=grid(1./3.)
+	if connected:fine_grid=grid(1./6.)
 	for b in meta.tiles:
 		var pos=Vector3(b[0]*STEP+3.,0,b[1]*STEP+3.)
 		var box=AABB(Vector3(0,b[2]-125,0),Vector3(768,b[3]-b[2]+142,768))
@@ -202,6 +292,7 @@ func _ready():
 			create_piece(pos,grids[0],1,box)
 	var rock=TALUS.stone()
 	for spec in [[71,1.45,.39],[73,4.3,1.02],[77,11.5,3.26],[49,16.,10.2]]:
+		if connected:break # Legacy talus was scattered without transport clearances.
 		var pool=TALUS.new()
 		pool.configure(mats[0],TALUS.ledge() if spec[2]>5. else rock,spec[0],spec[1],spec[2])
 		add_child(pool)
@@ -219,6 +310,7 @@ func _ready():
 	cam.environment=env
 	add_child(cam)
 	cam.current=true
+	if connected:connect_places()
 	cam.far=64000.
 	cam.near=1.6
 	get_viewport().msaa_3d=Viewport.MSAA_2X
@@ -235,6 +327,7 @@ func update_lod(force=false):
 	if wilds:wilds.follow(cam.position)
 	if not force and cam.position.distance_to(last)<48.:return
 	last=cam.position
+	for branch in streams:branch.focus(cam.global_position)
 	for pool in stones:pool.visible=cam.position.y<1380.
 	for i in tiles.size():
 		var d=cam.position.distance_to(bounds[i])
@@ -247,6 +340,9 @@ func update_lod(force=false):
 			if Rect2(13950,6240,1572,660).intersects(Rect2(tiles[i].position.x,tiles[i].position.z,768,768)):
 				radius=820.
 			if reach.max(Vector3.ZERO).length()<radius:choice=close_grid
+		if connected:
+			var reach2=(cam.position-bounds[i]).abs()-Vector3(384,(meta.tiles[i][3]-meta.tiles[i][2])*.5+70,384)
+			if refresh_page(i,reach2.max(Vector3.ZERO).length()<405.):choice=fine_grid
 		if tiles[i].mesh!=choice:tiles[i].mesh=choice
 
 func atmosphere(t):
@@ -256,6 +352,8 @@ func atmosphere(t):
 			layer.visible=cam.position.y<590.
 			layer.material_override.set_shader_parameter("wind",t)
 	var factor=smoothstep(1150.,7500.,cam.position.y)
+	for index in loaded:
+		tiles[index].material_override.set_shader_parameter("clock_s",t)
 	for m in mats:
 		m.set_shader_parameter("clock_s",t)
 		m.set_shader_parameter("aerial",factor)
@@ -426,6 +524,14 @@ func height_at(x:float,z:float,include_surface=false):
 		var ht=im.get_pixel(i+1,j).r*minf(a,1.-b)+im.get_pixel(i,j+1).r*minf(b,1.-a)
 		if a+b<=1.:ht+=im.get_pixel(i,j).r*(1.-a-b)
 		else:ht+=im.get_pixel(i+1,j+1).r*(a+b-1.)
+		if connected:
+			ht=lerpf(lerpf(im.get_pixel(i,j).r,im.get_pixel(i+1,j).r,a),lerpf(im.get_pixel(i,j+1).r,im.get_pixel(i+1,j+1).r,a),b)
+			if im==dem:
+				for index in loaded:
+					var offset=Vector2(x-tiles[index].position.x,z-tiles[index].position.z)
+					if Rect2(0,0,768,768).has_point(offset):
+						ht+=loaded[index].get_pixel(roundi(offset.x),roundi(offset.y)).r
+						break
 		y=maxf(y,ht)
 	if include_surface and x>=13950 and x<15522 and z>=6240 and z<6900:
 		y=maxf(y,rock_top.get_pixel(floori(x-13950),floori(z-6240)).r)

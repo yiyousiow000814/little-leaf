@@ -162,7 +162,10 @@ def snow(f,h,ground):
     # interruptions at driveways. Only the stairs belong to the house.
     reach=max((p['深'] for p in e.get('雪檐',[]) if p['从']<entry<p['到']),default=0)
     front=f.sub(entry,1.9,a=pi/2) if clinic else f.sub(entry,0)
-    if k==8132:
+    if k==1:
+        # The surveyed stone flight now meets the gallery directly.
+        pass
+    elif k==8132:
         # Eleven straight treads approach the surveyed garden gate. The
         # offset door is to their left, beside the stove bench.
         front.sub(key='Timber').b(.51,-.44,-.095,2.54,.88,.19,'946540')
