@@ -7,6 +7,38 @@ var sections := {}
 var barriers := {}
 var spring: Node3D
 var level := -1
+var village
+var gates
+var furnishings
+var thresholds
+
+func settlement(eye:Vector3, nearby:bool):
+	if not nearby:
+		if village:
+			for item in [village,gates,furnishings,thresholds]:item.queue_free()
+			village=null
+			gates=null
+			furnishings=null
+			thresholds=null
+		return
+	if not village:
+		village=preload("res://terrain/elder/village.gd").new()
+		thresholds=preload("res://terrain/elder/thresholds.gd").new()
+		gates=preload("res://terrain/elder/leaf_gates.gd").new()
+		furnishings=preload("res://terrain/elder/furnish.gd").new()
+		for item in [village,gates,furnishings,thresholds]:add_child(item)
+	village.focus(eye)
+	gates.focus(eye)
+	furnishings.focus(eye)
+
+func _process(delta):
+	if village:
+		var world=get_parent()
+		thresholds.follow(world.cam.global_position,delta,world.sky.day if world.sky else 1.)
+		village.focus(world.cam.global_position)
+		furnishings.focus(world.cam.global_position)
+		if world.sky:village.finish.set_shader_parameter("daylight",world.sky.day)
+
 
 func read_mesh(stem: String) -> ArrayMesh:
 	var fp := FileAccess.open("res://terrain/elder/"+stem+".bin",FileAccess.READ)
@@ -33,6 +65,7 @@ func focus(eye: Vector3):
 	if spring and not spring.is_inside_tree():
 		get_parent().get_node("places").sylvan.prepare(get_parent().get_node("places"))
 		add_child(spring)
+	settlement(eye,next==0)
 	if next==level:
 		return
 	level=next
@@ -55,6 +88,10 @@ func focus(eye: Vector3):
 		models[key].mesh=read_mesh(key+str(level))
 
 func clear_roots():
+	if village:village.clear_solids()
+	clear_bark()
+
+func clear_bark():
 	for body in barriers.values():
 		body.queue_free()
 	barriers.clear()
@@ -62,8 +99,9 @@ func clear_roots():
 # Build only the surfaces that can touch the walking capsule. This index
 # includes long triangles that span more than one 64 m square.
 func walk(foot: Vector3):
-	if level!=0 or foot.y>164.:
-		clear_roots()
+	if village:village.walk(foot)
+	if level!=0:
+		clear_bark()
 		return
 	var fp:FileAccess
 	if sections.is_empty():

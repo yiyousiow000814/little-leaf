@@ -2,6 +2,7 @@
 Requires numpy, scipy, shapely, manifold3d 4 and trimesh 5. Run from repo root.
 """
 import ast
+from bough_clear import prepare
 from pathlib import Path
 import subprocess
 import json
@@ -80,6 +81,7 @@ edge=np.stack([14.5*np.cos(phi)*(1+.13*np.sin(2*phi+.6)+.07*np.sin(5*phi)),
 cave=sweep(mouth+np.array([-36,-25,-15,0,36])[:,None]*forward,
            np.array([.06,.56,.93,1,1.12])[:,None,None]*edge,True)
 holes=tunnels+[cave]
+trim=prepare(data,origin,sweep)
 bark=[]
 solids=[]
 def timber(row):
@@ -101,6 +103,7 @@ def timber(row):
         if bounds_overlap(obj,h):
             obj=obj-h
     assert obj.status()==md.Error.NoError
+    obj=trim(obj)
     solids.append(obj)
     result=obj.to_mesh()
     v=result.vert_properties[:,:3].astype(float)+origin
@@ -224,12 +227,14 @@ export('crown',leaves,45.)
 # Keep ground collision at full resolution but never cook the whole crown.
 v,f,_=group(bark)
 tri=v[f]
-tri=tri[tri[:,:,2].min(1)<170.]
-cells=np.floor(tri[:,:,:2].mean(axis=1)/64).astype(int)
+
+cells=np.floor(tri.mean(axis=1)/64).astype(int)
 with (OUT/'near.bin').open('wb') as fp:
     keys,ix=np.unique(cells,axis=0,return_inverse=True)
-    for index in range(len(keys)):
-        face=tri[ix.ravel()==index][:,:,[0,2,1]].astype('<f4')
+    order=np.argsort(ix.ravel(),kind='stable')
+    edges=np.flatnonzero(np.diff(ix.ravel()[order]))+1
+    for indices in np.split(order,edges):
+        face=tri[indices][:,:,[0,2,1]].astype('<f4')
         points=face.reshape(-1,3)
         fp.write(struct.pack('<6fI',*points.min(0),*points.max(0),face.nbytes))
         fp.write(face.tobytes())

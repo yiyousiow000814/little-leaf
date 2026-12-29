@@ -742,7 +742,6 @@ func _unhandled_input(event):
 			else:
 				update_lod(true)
 				var pos=cam.position
-				pos.y=height_at(pos.x,pos.z)+walk.EYE
 				cam.rotation.x=clampf(cam.rotation.x,-.27,.27)
 				walk.enter(pos)
 		if event.keycode in [KEY_SPACE,KEY_HOME,KEY_TAB] and walk.enabled:

@@ -263,6 +263,8 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 				instance.set_surface_override_material(0,pipes[code])
 				instance.extra_cull_margin = absf(row[7])
 		parent.add_child(instance)
+		if district=="outland":
+			preload("res://terrain/outland/lifeouter15.gd").install(parent,id,row[0],instance)
 	for row in layout[1]:
 		_panel(parent,row,tracks.gather(id,row) if tracks else 0)
 	if FileAccess.file_exists("res://town/traces/"+district+".json"):

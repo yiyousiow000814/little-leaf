@@ -36,8 +36,15 @@ func enter(where: Vector3):
 	world.update_lod(true)
 	# Loading the page replaces the coarse DEM. Re-sample now so entering
 	# walk mode above a raised garden doesn't strand the camera underground.
-	foot.y = world.height_at(foot.x,foot.z)
-	foot.y = preload("res://terrain/places/lookout.gd").floor_at(world,foot,foot.y)
+	var tree=world.get_node_or_null("elder")
+	var deck=null
+	if tree and tree.village:
+		deck=tree.village.floor_near(foot)
+	if deck!=null:
+		foot.y=deck
+	else:
+		foot.y = world.height_at(foot.x,foot.z)
+		foot.y = preload("res://terrain/places/lookout.gd").floor_at(world,foot,foot.y)
 	spawn_origin = foot
 	spawn_retry = 2.
 	world.cam.position.y = foot.y+EYE
@@ -206,6 +213,8 @@ func move(delta:float, input:Vector3):
 			world.update_lod()
 			return
 	var stride := motion*dt
+	var tree=world.get_node_or_null("elder")
+	if tree and tree.gates:stride*=tree.gates.speed_scale
 	var parts := maxi(1,ceili(stride.length()/.053))
 	stride /= float(parts)
 	if motion.length_squared()>.000001:

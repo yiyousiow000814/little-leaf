@@ -170,6 +170,9 @@ func _near(eye: Vector3):
 			local.last_area = eye
 			local.select(here,info[4])
 		local.refresh(eye)
+		var sky = get_parent().get("sky")
+		if sky and sky.rain > 0.:
+			preload("res://terrain/rooms/shelter.gd").register(local,sky.drops)
 		if found and local.occupants.is_empty() and local.furniture.paints.is_empty():
 			local.warm()
 		# Keep a district's reusable furniture palette through short gaps,
