@@ -262,6 +262,102 @@ def _crossings(D,objects,areas,counts):
         counts['registry_only'].append([x,y])
 
 
+def _access_post(topo, pad, obj):
+    """A two-sided marker beyond the head of the stall, clear of the aisle."""
+    kind,x,y,a,scale = obj
+    half = (2.6 if kind=='baya' else 3.15)*scale
+    axis = np.array([-sin(a),cos(a)])
+    # Prefer the end nearest the edge of the parking platform, away from
+    # other stalls. Do not put the pole on the footway or in the bay.
+    centre = np.array([x,y])
+    options = []
+    walls = [sh.LineString(q) for q,*_ in topo.parking.wall_sections
+             if np.linalg.norm(q[0]-centre)<14.]
+    across = np.array([cos(a),sin(a)])
+    # Keep the icon visible beside tall parked vehicles in wide stalls.
+    # Short surveyed bays may end before their standard paint template.
+    for short in (False,True):
+        ends = (2.49,) if short else (half+.39,half+.27,half+.17,half+.05)
+        sides = (-1.29,1.29) if short else ((1.42,-1.42,0.) if kind=='bayh' else (0.,))
+        for side in (-1,1):
+            for end in ends:
+                for lateral in sides:
+                    u,v = centre+axis*side*end+across*lateral
+                    pt = sh.Point(u,v)
+                    if not pad.contains(pt) or pad.boundary.distance(pt)<.14:
+                        continue
+                    if topo.parking.paved.query(pt,predicate='dwithin',distance=.36).size:
+                        continue
+                    if any(pt.distance(line)<.36 for line in walls):
+                        continue
+                    cost = pad.boundary.distance(pt)+abs(end-half-.32)
+                    if kind=='bayh' and lateral==0.:
+                        cost += .4
+                    options.append((cost,u,v))
+        if options:
+            break
+    if not options:
+        return None
+    _,u,v = min(options)
+    h = topo.z(u,v)+.012
+    f = Frame(u,v,h,a,'Timber')
+    f.rod((0,0,-.08),(0,0,1.61),.049,'644c3d',n=10)
+    f.rod((0,0,-.02),(0,0,.21),.086,'455759',n=10)
+    f.rod((0,0,1.32),(0,0,1.38),.055,'bd9864',n=10)
+    f = f.sub(0,0,1.73,key='Paint')
+    f.rod((0,-.038,0),(0,.038,0),.331,'445459',n=32)
+    for side in (0,pi):
+        face = f.sub(0,0,0,side)
+        face.rod((0,.034,0),(0,.046,0),.314,'f5edd4',n=32)
+        face.rod((0,.045,0),(0,.051,0),.292,'32677e',n=32)
+        # A clean raised pictogram, with a break in the wheel at the seat.
+        pale='fff6dd'
+        face.rod((-.061,.05,.161),(-.061,.065,.161),.041,pale,n=16)
+        def stroke(p,q):
+            face.rod((p[0],.06,p[1]),(q[0],.06,q[1]),.017,pale,n=8)
+        seat=[(-.061,.092),(-.027,-.027),(.087,-.027),(.151,-.145),(.191,-.13)]
+        for p,q in zip(seat,seat[1:]):
+            stroke(p,q)
+        stroke((-.049,.047),(.068,.047))
+        arc = [(-.065+.116*cos(t),-.076+.116*sin(t)) for t in np.linspace(1.97,6.17,22)]
+        for p,q in zip(arc,arc[1:]):
+            stroke(p,q)
+    return [round(float(u),3),round(float(v),3)]
+
+
+def _snow_bays(D,topo,areas,objects,counts):
+    """Resolve snow coverage from the same surfaces as the terrain bake."""
+    from bay_walls import SNOW
+    if D.name not in SNOW:
+        return set()
+    pads = getattr(topo,'parking',None)
+    covered = set()
+    signs = []
+    for obj in objects:
+        k,x,y,_,_ = obj
+        if k in ('kbay','lbay','busbox'):
+            # Only the lanes with a packed snow finish hide curb paint.
+            if D.name=='雪山村庄' and any(
+                sh.contains_xy(g,x,y) for name,g in areas.items()
+                if name in ('巷子','石砖') or name.endswith('自己的铺地')):
+                covered.add(obj)
+        elif pads is not None and k in ('bay','baya','bayg','bayh','bayb','cbay'):
+            pt = sh.Point(x,y)
+            for i in pads.tree.query(pt,predicate='intersects'):
+                pad = pads.items[i][0]
+                if not pad.covers(pt):
+                    continue
+                covered.add(obj)
+                if k in ('baya','bayh'):
+                    signs.append([x,y,_access_post(topo,pad,obj)])
+                break
+    counts['covered_bays'] = dict(Counter(obj[0] for obj in sorted(covered)))
+    if any(point is None for _,_,point in signs):
+        raise ValueError(f'No clear position for an accessible snow marker: {signs}')
+    counts['winter_access_posts'] = signs
+    return covered
+
+
 def _paint(D,topo,objects,areas,road,crown,sidewalk,counts):
     marks,tiles,grates,lots,walk_drains = [st._Marks() for _ in range(5)]
     parking,guides = [],[]
@@ -286,7 +382,10 @@ def _paint(D,topo,objects,areas,road,crown,sidewalk,counts):
         counts['guide_m2'] = round(ribbon.area,2)
     sh.prepare(road)
     bays = st._Marks()
+    covered = _snow_bays(D,topo,areas,objects,counts)
     for obj in objects:
+        if obj in covered:
+            continue
         k,x,y,a,scale = obj
         if k in ('rb_9','rb_29','rb_30','rb_32'):
             from _reg_bridge_cities import island

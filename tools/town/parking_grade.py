@@ -253,7 +253,7 @@ def build(t,D):
     P = getattr(t,'parking',None)
     if P is None:
         return {}
-    snow = D.name in ('雪山村庄','雪笠村','雾松哨','雪口驿')
+    snow = D.name in bay_walls.SNOW
     mat,col = ('SandRoad','eef2f7') if snow else ('Paving','c8b393')
     counts = dict(pads=len(P.items),ramps=0)
     for i,(g,plane,r) in enumerate(P.items):
@@ -274,6 +274,6 @@ def build(t,D):
             v[:,:,2] += .012
             st._geometry(mat,v,col,True)
     counts['walls'] = bay_walls.build(t,P,D)
-    if D.name in bay_walls.SNOW:
+    if snow:
         counts['snow_faces'] = __import__('snowdrifts').build(t,P,D)
     return counts

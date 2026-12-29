@@ -12,7 +12,8 @@ THICK = .28
 COPING = .09
 BENCH = 1.50
 BLEND = 2.2
-SNOW = {'雪山村庄', '雪笠村', '雪口驿', '雾松哨'}
+# Ground cover, independent of roof snow or the region's name.
+SNOW = {'雪山村庄'}
 
 
 def _obstacles(t, platforms):
