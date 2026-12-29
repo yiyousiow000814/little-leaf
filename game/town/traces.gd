@@ -45,6 +45,12 @@ func _load_district(district: String):
 		material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	if area != district:
 		plans = JSON.parse_string(FileAccess.get_file_as_string(DIR+district+".json"))
+		# #740 cd169154f. The station twelve no longer instantiate the
+		# optional story illustrations, including their moving grip marks.
+		# Do this upstream of both paths, without editing the furnished rooms.
+		if district == "leaf":
+			for key in preload("res://terrain/rooms/decor/station.gd").STREET:
+				plans.erase(key)
 		area = district
 
 # A flour trace needs to turn with the same leaf and inherit its actual

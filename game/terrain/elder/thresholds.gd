@@ -3,6 +3,7 @@ extends Node3D
 ## furniture. Four narrow timber leaves fold together against each post.
 const BOARDS := 8
 const WIDTH := .149
+var stock := {}
 var sites := {}
 var live := {}
 var last := Vector3.INF
@@ -11,15 +12,45 @@ func _ready():
 	for row in JSON.parse_string(FileAccess.get_file_as_string("res://terrain/elder/entries.json")):
 		sites[row[0]]=[Vector3(row[1][0],row[1][1],row[1][2]),row[2],Color(row[3]),row[4]]
 
-func timber(parent:Node3D,at:Vector3,size:Vector3,ink:Color):
-	var wood:=BoxMesh.new()
-	wood.size=size
+# Eight short edge flats give the thin leaves a planed edge without
+# increasing their folded envelope. Build each piece once per settlement.
+func plank(size:Vector3, bevel:float) -> ArrayMesh:
+	if stock.has(size):return stock[size]
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var half:=size*.5
+	var rings:=[]
+	for layer in 4:
+		var end:=layer==0 or layer==3
+		var ext:=half-Vector3(bevel,bevel,0.) if end else half-Vector3.BACK*bevel
+		var z:=ext.z*(-1. if layer<2 else 1.)
+		var x:=ext.x
+		var y:=ext.y
+		var k:=bevel*(.62 if end else 1.5)
+		rings.append([Vector3(-x+k,-y,z),Vector3(x-k,-y,z),Vector3(x,-y+k,z),
+			Vector3(x,y-k,z),Vector3(x-k,y,z),Vector3(-x+k,y,z),Vector3(-x,y-k,z),Vector3(-x,-y+k,z)])
+	for i in 8:
+		var j:=(i+1)%8
+		for layer in 3:
+			var a:Array=rings[layer]
+			var b:Array=rings[layer+1]
+			for v in [a[i],b[i],b[j],a[i],b[j],a[j]]:st.add_vertex(v)
+		for v in [Vector3.FORWARD*half.z,rings[0][i],rings[0][j],
+				Vector3.BACK*half.z,rings[3][j],rings[3][i]]:st.add_vertex(v)
+	st.generate_normals()
+	st.index()
+	stock[size]=st.commit()
+	return stock[size]
+
+func timber(parent:Node3D,at:Vector3,size:Vector3,ink:Color,iron:=false):
 	var material:=StandardMaterial3D.new()
 	material.albedo_color=ink
-	material.roughness=.85
-	wood.material=material
+	material.roughness=.58 if iron else .83
+	material.metallic=.42 if iron else 0.
 	var mesh:=MeshInstance3D.new()
-	mesh.mesh=wood
+	mesh.mesh=plank(size,.006 if iron else .003)
+	mesh.material_override=material
 	mesh.position=at
 	parent.add_child(mesh)
 
@@ -43,12 +74,12 @@ func build(id:String):
 		var hinge:=Node3D.new()
 		pivot.add_child(hinge)
 		leaves.append(hinge)
-		var tint:Color=spec[2].darkened(.22+.07*sin(k*4.+float(id)))
+		var tint:Color=spec[2].darkened(.17+.028*sin(k*4.+float(id)))
 		timber(hinge,Vector3(0,1.15,0),Vector3(WIDTH-.002,2.27,.019),tint)
 		for h in [.33,1.96]:
 			timber(hinge,Vector3(0,h,0),Vector3(WIDTH-.003,.068,.027),tint.darkened(.21))
 		if k%4==3:
-			timber(hinge,Vector3(0,1.06,0),Vector3(.041,.21,.044),Color("775039"))
+			timber(hinge,Vector3(0,1.06,0),Vector3(.041,.21,.044),Color("4b3930"),true)
 	var lights:=[]
 	for item in spec[3]:
 		var lamp:=OmniLight3D.new()

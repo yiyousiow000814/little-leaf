@@ -4,6 +4,7 @@ render_mode cull_disabled;
 uniform sampler2D pbr : filter_nearest, repeat_disable;
 uniform sampler2DArray prints : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float pipe_extension = 0.0;
+instance uniform bool station_boards = false;
 uniform float pipe_height = 2.6;
 varying flat int material_row;
 varying vec4 panel;
@@ -57,6 +58,12 @@ void fragment() {
 	// GLB factors are linear on both backends. Compatibility samples the
 	// print in display space whereas Forward+ converts source_color itself.
 	vec4 print_color = texture(prints,vec3(UV,max(0.,kind.x)));
+	bool board=station_boards && (material_row==31 || material_row==49 ||
+		material_row==8201 || (material_row>=8306 && material_row<=8308) || material_row==5772);
+	if (board) {
+		// Last mip = mean dye. The face-local long axis supplies continuous grain below.
+		print_color=textureLod(prints,vec3(UV,max(0.,kind.x)),12.);
+	}
 	if (kind.x >= 0.) {
 		if (OUTPUT_IS_SRGB) print_color.rgb = pow(print_color.rgb,vec3(2.2));
 		base *= print_color;
@@ -89,7 +96,7 @@ void fragment() {
 		if (kind.x>=0. && kind.y<.2 && kind.z>.63) {
 			vec2 axis = size.x>=size.y ? p : p.yx;
 			float g = grain(axis+vec2(local.y*.06,UV.y*.025));
-			tint *= 1.+g*.105*fade;
+			tint *= 1.+g*(board?.175:.105)*fade;
 			wear = g*.056;
 		}
 		tint = mix(tint,tint*.83+vec3(.135,.095,.051),.44*rim);

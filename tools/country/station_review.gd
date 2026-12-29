@@ -158,6 +158,16 @@ func run():
 	world.set_process(false)
 	world.cam.near=.047
 	world.cam.fov=72.
+	if OS.get_cmdline_user_args().has("--frontage"):
+		for key in ["17655","17452","17657"]:
+			var a=anchor(key)
+			var eye=a[0]-a[1]*5.4
+			for hour in [14.,19.35]:
+				await prepare(eye,a[2]+a[1]*.65+Vector3.UP*.17,hour)
+				root.get_texture().get_image().save_jpg(out.path_join("street"+key+"-"+str(int(hour))+".jpg"),.97)
+		world.free()
+		quit()
+		return
 	if OS.get_cmdline_user_args().has("--walk-all"):
 		await traverse()
 		world.free()

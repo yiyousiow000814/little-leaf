@@ -297,13 +297,19 @@ func _bind(plan: Array, parent: Node3D):
 			_tower_plaster(rows,TOWER_DEPTH[id],atan2(house.global_basis.x.z,house.global_basis.x.x))
 		if district=="outland" and id in ["1933","1951"]:preload("res://terrain/outland/platform_well.gd").room(id,rows,kind)
 		if district=="outland" and id=="16633":preload("res://terrain/outland/station_jamb.gd").room(rows,kind)
-		geometry.buffer = _seat_flights(rows) if kind==0 else rows
+		var visual := _seat_flights(rows) if kind==0 else rows
+		if district=="leaf" and kind==0:
+			visual=preload("res://terrain/places/station_detail.gd").wainscot(id,visual)
+			visual=preload("res://terrain/rooms/decor/prints.gd").mount(id,visual)
+			geometry.instance_count=visual.size()/20
+		geometry.buffer = visual
 		cursor += count*80
 		var batch := MultiMeshInstance3D.new()
 		batch.multimesh = geometry
 		house.add_child(batch)
 		batches[kind] = rows
 	assert(cursor==data.size())
+	if district=="snow":preload("res://terrain/rooms/stair_life.gd").place(house,district,id,batches)
 	var triangles = PackedVector3Array()
 	for pair in config[1]:
 		if pair.size()==5:

@@ -212,8 +212,20 @@ def build():
                 for i in b['挂在']:
                     beams[i]=(left,right,b['粗'])
                 total['beam']+=1
-            for a,b in data.get('小梁',[]):
-                carve.cylinder(tr(a),tr(b),data['小梁粗'],'joist',rng)
+            for i,(a,b) in enumerate(data.get('小梁',[]),1):
+                left,right=tr(a),tr(b)
+                if uid==1152 and i==8:
+                    # Match the recessed stair pocket at the end of bridge 479.
+                    # Set the end joist under the header, across the final tread.
+                    bridge=source('位置.json')['走法'][478]
+                    q=np.array(bridge['中线'])
+                    axis=unit(q[-1,1:3]-q[-2,1:3])
+                    side=np.array([-axis[1],axis[0]])
+                    end=q[-1,1:3]-axis*(q[-1,0]-bridge['段'][-1][0]-.14)
+                    half=np.linalg.norm(left-right)*.5
+                    left[:2]=end+side*half
+                    right[:2]=end-side*half
+                carve.cylinder(left,right,data['小梁粗'],'joist',rng)
                 total['joist']+=1
             for t in data.get('气根',[]):
                 bottom,planned=tr(t['下']),tr(t['上'])
@@ -238,6 +250,11 @@ def build():
                 samples.append([uid,'root',t['号'],*planned,*contact,*end])
             for i,t in enumerate(data.get('腿',[]),1):
                 top,base=tr(t['上']),tr(t['下'])
+                if uid==1113 and i==2:
+                    # Keep the post under the same floor, inside the north
+                    # edge of the lower walk. Trace the shifted foot anew.
+                    top[1]-=1.05
+                    base[1]-=1.05
                 # The foot may need to extend down to a cut made for a landing.
                 start=np.r_[base[:2],top[2]+10.]
                 hits=mesh.trace(start,-UP,75.)

@@ -23,7 +23,7 @@ const GOODS = {"17449":{1920:"loomShelf",1152:"loomTable",216:"swatches"},
 	"17654":{96:"oven",2204:"bread"},
 	"17652":{4944:"ironTable",7792:"rings",1272:"ironDesk"},
 	"17655":{1920:"copper",3082:"tea"},
-	"17451":{1846:"table",2944:"jars",432:"pots"},
+	"17451":{2484:"cabinet",1846:"table",2944:"jars",432:"pots"},
 	"17450":FLOWERS,"17651":FLOWERS}
 const KEEP = {"loomShelf":[31],"loomTable":[31],
 	"bolts":[31],"swatches":[2235,5771,5772],
@@ -33,9 +33,10 @@ const KEEP = {"loomShelf":[31],"loomTable":[31],
 	"copper":[5771,5772,2235],
 	"tea":[8201],
 	"oven":[3301],"bread":[2252],"ironTable":[31],"rings":[31],"ironDesk":[5771,5772,2235],
-	"table":[31,2023,2024],
-	"jars":[31,2023,2024],
-	"pots":[5771,5772,2235,2023,2024],
+	"cabinet":[8306,8307,8308,45],
+	"table":[31],
+	"jars":[31],
+	"pots":[5771,5772,2235],
 	"flowers":[2688],
 	"flowerTable":[31],
 	"flowerDesk":[2235,5771,5772]}
@@ -47,6 +48,7 @@ var curtain: ArrayMesh
 func _piece(kind: String) -> ArrayMesh:
 	if additions.has(kind):return additions[kind]
 	var file="goods" if KEEP.has(kind) else "station"
+	if kind in ["cabinet","table","jars","pots"]:file="medicine"
 	if kind.begins_with("produce"):file="produce"
 	if kind in ["loomTable","loomShelf"]:file="cloth"
 	var bank=FileAccess.open("res://terrain/rooms/decor/"+file+".bin",FileAccess.READ)
@@ -101,6 +103,15 @@ func _base(key: String, kind: String, source: ArrayMesh):
 	var base=ArrayMesh.new()
 	for s in source.get_surface_count():
 		var arr=source.surface_get_arrays(s)
+		if kind in ["cabinet","table","jars","pots"] and s==1:
+			# Glass body is now a closed, shouldered ceramic vessel.
+			continue
+		if kind=="cabinet":
+			var boards: PackedVector3Array=arr[Mesh.ARRAY_VERTEX]
+			for j in range(24,4*24):
+				boards[j].x=clampf(boards[j].x,-.72,.72)
+				if j>=48:boards[j].z=clampf(boards[j].z,-.17,.037)
+			arr[Mesh.ARRAY_VERTEX]=boards
 		if kind=="oven":
 			# Allow for the two laid stone faces within the surveyed width.
 			var core:PackedVector3Array=arr[Mesh.ARRAY_VERTEX]
@@ -245,6 +256,8 @@ func polish(house: Node3D, id: String):
 	var seen_crate=false
 	var rack_index=0
 	for node in house.get_children():
+		if node is MeshInstance3D and node.has_meta("station_source"):
+			node.set_instance_shader_parameter("station_boards",true)
 		if node is Node3D and node.position.y>3. and node.get_child_count()>=2 and node.get_child(0) is MeshInstance3D and node.get_child(0).mesh is CylinderMesh:
 			for i in range(1,node.get_child_count()):
 				var cloth=node.get_child(i)
@@ -257,6 +270,7 @@ func polish(house: Node3D, id: String):
 				node.mesh=_weaver_frame(node.mesh)
 				continue
 			var product=GOODS[id].get(node.mesh.surface_get_array_len(0),"")
+			if product=="cabinet" and node.get_meta("station_source","")!="药柜墙_A@叶":continue
 			if product=="oven" and node.get_meta("station_source","")!="大烤炉_C@叶":continue
 			if product!="" and not node.has_node("Goods_"+product):
 				var uv=node.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]

@@ -1,7 +1,7 @@
 """V14 tree: footbridges, entry balconies, doorstep objects and basket hoists."""
 import csv
 from bough_hollows import Front
-from bough_paths import Route
+from bough_paths import Route, local_paths
 from pathlib import Path
 
 import numpy as np
@@ -64,10 +64,27 @@ def fence(line, height, bridge=False, repair=False):
         last = s
 
 
+def wing(route):
+    """Fan the inner corner where ring 138 turns across the foot of 485."""
+    start, after = np.array(route['中线'])[:2,1:3]
+    axis = unit(after-start)
+    lateral = np.array([-axis[1],axis[0]])
+    pts = np.array([[-.43,.67],[1.45,.67],[1.45,1.03],[1.23,1.41],[-.43,1.8]])
+    return sh.Polygon(start+pts@np.array([axis,lateral]))
+
+
 def bridges(data):
     # Side triangles are only needed along the outer rims and each step face.
     # At a riser the high plank closes the step, leaving no doubled vertical face.
     records = []
+    decks = []
+    for r in data['走法']:
+        if r['类']=='门前' and r['中线'][0][1:]==r['中线'][-1][1:]:
+            rim = Route(r, np.array(data['中心'][:2]), [])
+            poly = sh.Polygon(rim.edges[rim.outer])
+            if r['名']=='门前138':
+                poly = poly.union(wing(data['走法'][484]))
+            decks.append((rim.zs[0], poly))
     for index, route in enumerate(data['走法']):
         if route['类'] != '木桥':
             continue
@@ -89,7 +106,10 @@ def bridges(data):
         samples, levels, hand = [], [], []
         for start, end, z0, z1, count in seg:
             m = int(count) or max(1, round((end-start)/.345))
-            samples.extend(np.linspace(start, end, m+1)[:-1])
+            # Centre the tread on the design altitude, then allow 25 mm
+            # of nosing on the downhill side. Pitch and rise stay unchanged.
+            tread = np.linspace(start, end, m+1)[:-1]
+            samples.extend(tread + (.15-.025*np.sign(z1-z0) if count else 0.))
             z = np.linspace(z0, z1, m+1)
             levels.extend(np.c_[z[:-1], z[1:]] if not count else np.repeat(z[1:, None], 2, axis=1))
             hand.extend(np.linspace(start, end, max(1, int(np.ceil((end-start)/1.4)))+1)[:-1])
@@ -102,6 +122,12 @@ def bridges(data):
         samples.append(b[-1])
         hand.append(b[-1])
         L, R = (edge(samples, side*width*.5) for side in (-1, 1))
+        # The last plank bears on the approach. Keep both the authored
+        # endpoint and the edge of its receiving deck over solid timber.
+        for end, prev in [(0,1),(-1,-2)]:
+            axis = unit(q[end,1:3]-q[prev,1:3])
+            L[end] += axis*.062
+            R[end] += axis*.062
         levels = np.array(levels)
         count = len(levels)
         top = np.concatenate([np.stack([L[:-1], L[1:], R[1:], R[:-1]], 1),
@@ -152,6 +178,25 @@ def bridges(data):
                         if sh.Point(ray[:2]).distance(merge) >= .775:
                             break
                     pts = np.vstack((ray,pts[start:])) if np.linalg.norm(ray-pts[start])>.02 else pts[start:]
+            # Trim only where an extended approach deck supports both sides.
+            for reverse in (False, True):
+                if reverse:
+                    pts = pts[::-1]
+                for zdeck, rim in decks:
+                    if abs(zdeck-pts[0,2]) > .2:
+                        continue
+                    if not rim.contains(sh.Point(pts[0,:2])):
+                        continue
+                    path = sh.LineString(pts[:8,:2])
+                    overlap = path.intersection(rim.buffer(-.025))
+                    if overlap.length < .02:
+                        continue
+                    along = np.r_[0,np.cumsum(np.linalg.norm(np.diff(pts[:,:2],axis=0),axis=1))]
+                    cut = min(max(0,overlap.length-.045),along[-1]-.5)
+                    meet = np.array([np.interp(cut,along,c) for c in pts.T])
+                    pts = np.vstack((meet,pts[along>cut+.013]))
+                if reverse:
+                    pts = pts[::-1]
             fence(pts, 1.1, True)
         records.append([index, *q[0,1:], *q[-1,1:], b[-1], width, int(steps.sum()),
                         min(lengths[1:-1][~stair[1:-1]]), max(abs(high-low)/np.maximum(steps,1)*stair),
@@ -214,7 +259,27 @@ def terraces(homes, data):
         clear = entry.buffer(.57)
         for pt in deck.get('桥头', []):
             clear = clear.union(sh.Point(world(pt)).buffer(.72))
+        if home['编号']==1110:
+            # Side path 364 joins the porch along 5.18 metres at floor+13mm.
+            # Return the original balustrade where the path itself begins.
+            side = local_paths(data)[363]
+            approach = Route(side, np.array(data['中心'][:2]), [])
+            section = (approach.x >= 3.) & (approach.x <= 12.8)
+            assert max(abs(approach.level(approach.x[section])-offset[2])) < .02
+            border = np.vstack([approach.edges[0][section], approach.edges[1][section][::-1]])
+            clear = clear.union(sh.Polygon(border).buffer(-.046))
         old_area = poly.area
+        if home['编号']==1122:
+            poly = poly.union(wing(data['走法'][484]))
+        if home['编号']==1152:
+            # The original apron projects across the final flight of bridge 479.
+            # Let the treads bear on the flat header, not beneath a second floor.
+            bridge = data['走法'][478]
+            q = np.array(bridge['中线'])
+            axis = unit(q[-1,1:3]-q[-2,1:3])
+            edge = q[-1,1:3] - axis*(q[-1,0]-bridge['段'][-1][0]-.04)
+            pocket = sh.LineString([edge-axis*2,edge]).buffer(.91,cap_style='flat')
+            poly = poly.difference(pocket)
         poly = poly.union(lip)
         for strip in deck['栏杆']:
             line = sh.LineString(world(strip))

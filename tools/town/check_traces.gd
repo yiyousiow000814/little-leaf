@@ -16,6 +16,19 @@ func run():
 			continue
 		var slug = f.get_basename()
 		traces._load_district(slug)
+		if slug == "leaf":
+			var records = JSON.parse_string(FileAccess.get_file_as_string(Traces.DIR+f))
+			var omitted := 0
+			var local := 0
+			for id in records:
+				if id in preload("res://terrain/rooms/decor/station.gd").STREET:
+					omitted += records[id].size()
+					local += 1
+					assert(not traces.plans.has(id))
+				else:
+					assert(traces.plans[id] == records[id])
+			assert(local == 12 and omitted == 33)
+			print("Station Street: 12 shop IDs, 33 optional cues disabled")
 		areas += 1
 		for id in traces.plans:
 			var house = Node3D.new()

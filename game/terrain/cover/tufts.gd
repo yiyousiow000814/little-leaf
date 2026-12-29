@@ -25,6 +25,22 @@ func setup(world, region:Image, nature:Image):
 	soil.water=world.rivers
 	soil.region=region
 	soil.nature=nature
+	# Only the 17 low tree houses need a grass mask. The 45 cm margin
+	# already includes the spread of blades outside each centre point.
+	if world.has_node("elder"):
+		var plots=JSON.parse_string(FileAccess.get_file_as_string("res://terrain/elder/plots.json"))
+		for plot in plots:
+			var polygon:=PackedVector2Array()
+			for point in plot[2]:polygon.append(Vector2(point[0],point[1]))
+			var bounds:=Rect2(polygon[0],Vector2.ZERO)
+			for point in polygon:bounds=bounds.expand(point)
+			var start:=Vector2i(((bounds.position-Vector2(OFFSET))/EDGE).floor())
+			var finish:=Vector2i(((bounds.end-Vector2(OFFSET))/EDGE).floor())
+			for i in range(start.x,finish.x+1):
+				for j in range(start.y,finish.y+1):
+					var cell:=Vector2i(i,j)*EDGE+OFFSET
+					if not soil.tree_floors.has(cell):soil.tree_floors[cell]=[]
+					soil.tree_floors[cell].append(polygon)
 	var outer=world.get_node_or_null("outland")
 	if outer:
 		for record in outer.stores.values():
@@ -186,6 +202,7 @@ class Soil:
 	var water:Image
 	var reserved:=PackedVector3Array()
 	var approaches:Dictionary
+	var tree_floors:Dictionary
 	var broad:=FastNoiseLite.new()
 	var clump:=FastNoiseLite.new()
 	func _init():
@@ -328,6 +345,7 @@ class Patch:
 			for bucket in 16:bins.append(PackedFloat32Array())
 			bag.append(bins)
 		var doors:Array=s.approaches.get(pos,[])
+		var floors:Array=s.tree_floors.get(pos,[])
 		for q in count:
 			var dx:=minf(r.randf()*8.,7.9999)
 			var dz:=minf(r.randf()*8.,7.9999)
@@ -347,6 +365,8 @@ class Patch:
 			var blocked:=false
 			for silo in nearby:
 				if (x-silo.x)*(x-silo.x)+(z-silo.y)*(z-silo.y)<silo.z*silo.z:blocked=true
+			for outline in floors:
+				if Geometry2D.is_point_in_polygon(Vector2(x,z),outline):blocked=true
 			if blocked:continue
 			var idx:=int(dx)+int(dz)*9
 			var fx:=dx-int(dx)

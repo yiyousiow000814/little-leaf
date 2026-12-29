@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 from bough_mesh import source
+from bough_paths import local_paths, Route, junctions, sample
 
 folder=Path(os.environ['CAFE_OUT'])
 shots=[]
@@ -43,7 +44,9 @@ for group in ['住家','店','公共屋子']:
             shots.extend([['porch'+key,*point(u+1.5,-8,3.25),*point(0,0,1.65)],
                           ['inside'+key,*point(u,.27,1.48),*point(0,4,1.1)],
                           ['night'+key,*point(u-.55,-3,1.75),*point(u,0,1.45)]])
-for i,p in enumerate(source('位置.json')['走法'],1):
+data=source('位置.json')
+runs=local_paths(data)
+for i,p in enumerate(runs,1):
     a=np.array(p['中线'])[:,[1,3,2]]
     probes['route'+str(i)]=a.tolist()
     if len(a)>10:
@@ -53,5 +56,20 @@ for i,p in enumerate(source('位置.json')['走法'],1):
 report=Path('docs/design/godot3d/homes/canopy15')
 report.mkdir(exist_ok=True)
 (report/'homes.csv').write_bytes(('id,niche,type,siting,levels,details,east,elevation,map_y\n'+'\n'.join(','.join(map(str,row)) for row in sorted(rows))+'\n').encode())
-Path('game/terrain/elder/entries.json').write_bytes(json.dumps(entries,separators=(',',':')).encode())
+target=Path('game/terrain/elder/entries.json')
+if not target.exists() or json.loads(target.read_bytes())!=entries:
+    target.write_bytes(json.dumps(entries,separators=(',',':')).encode())
 print(len(rows),sum(r[5] for r in rows),len(probes))
+
+
+# A second pass follows actual flight and landing levels, including the
+# intervals between design stations. Preserve both versions for comparison.
+routes=[Route(run,np.array(data['中心'][:2]),[]) for run in runs]
+junctions(routes)
+dense={}
+for i,route in enumerate(routes,1):
+    stations=np.linspace(0,route.length,int(np.ceil(route.length/.2))+1)
+    xy=sample(stations,route.x,route.xy)
+    dense['route'+str(i)]=np.column_stack((xy[:,0],route.level(stations),xy[:,1])).tolist()
+(folder/'dense').mkdir(exist_ok=True)
+(folder/'dense/probes.json').write_text(json.dumps(dense))

@@ -50,6 +50,19 @@ void fragment() {
 	// Keep the supplied paint dominant. Lift the raised grain and gently
 	// separate individual sawn boards in the shade below the fabric.
 	if(finish==2)value+=.084*(fract(seed*7.31)-.5)+.10*(a.b-.5);
+	bool lining=finish==0&&COLOR.a<.2;
+	bool rebate=finish==0&&COLOR.a>.22&&COLOR.a<.36;
+	bool board=finish==2&&COLOR.a>.39&&COLOR.a<.51;
+	bool cloth=finish==2&&COLOR.a>.61&&COLOR.a<.71;
+	if(finish==0){
+		// Very shallow trowel ridges. No broad wash inside or upstairs.
+		value=rebate?.34:1.+.05*(a.a-.5);
+		relief=.14;
+	}
+	if(finish==2){
+		value=1.+.085*(a.a-.5)+.024*(fract(seed*7.31)-.5);
+		relief=.13;
+	}
 	float blend=1.;
 	if(finish>=5){
 		vec2 margin=abs(point.xz-vec2(8947.5,7102.5));
@@ -70,7 +83,7 @@ void fragment() {
 		vec3 g=(r1*dFdx(d)+r2*dFdy(d))*sign(det)/max(abs(det),1e-9);
 		float gl=length(g);
 		if(gl>.0001&&gl<4.)bent-=g/gl*k*.69;
-		value+=k*(finish==2?.16:.08);
+		value+=k*(board?-.46:(finish==2?.11:.005));
 	}
 	NORMAL=normalize(mat3(VIEW_MATRIX)*MODEL_NORMAL_MATRIX*bent);
 	vec3 pigment=pow(max(COLOR.rgb,vec3(0.)),vec3(2.2))*max(.15,value);
@@ -81,6 +94,25 @@ void fragment() {
 	}
 	ALBEDO=pigment*vec3(.312,.307,.305);
 	EMISSION=pigment*vec3(1.0,.87,.69)*bounce*1.55;
+	if(board) {
+		vec3 soft=mix(pigment,vec3(dot(pigment,vec3(.3,.58,.12))),.065);
+		ALBEDO=soft*vec3(.32,.318,.317);
+		EMISSION=soft*vec3(1.,.91,.8)*bounce*1.55;
+	}
+	if(lining) {
+		// Same chalk pigment and response as the partition across the room.
+		NORMAL=FRONT_FACING?NORMAL:-NORMAL;
+		ALBEDO=pigment*.88;
+		EMISSION=pigment*vec3(.082,.074,.068);
+	}
+	if(cloth) {
+		// Thin woven fabric transmits skylight through to the underside.
+		vec3 dye=pow(clamp(COLOR.rgb,vec3(0.),vec3(1.)),vec3(2.2));
+		NORMAL=FRONT_FACING?NORMAL:-NORMAL;
+		ALBEDO=dye*.27;
+		float canvas=mix(1.4,2.12,abs(n.y));
+		EMISSION=dye*vec3(.94,1.,1.16)*bounce*canvas;
+	}
 	if(finish>=5){
 		// Narrow paving bevels can extrapolate outside the vertex colour range at MSAA edges.
 		ALBEDO=pow(clamp(COLOR.rgb,vec3(0.),vec3(1.)),vec3(2.2))*vec3(.28,.28,.29)*value;

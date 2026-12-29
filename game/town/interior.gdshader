@@ -76,6 +76,7 @@ void vertex() {
 }
 
 #include "res://town/crayon.gdshaderinc"
+#include "res://terrain/rooms/decor/prints.gdshaderinc"
 
 void fragment() {
     if (dot(curved_normal.xyz,curved_normal.xyz)>.5) {
@@ -90,7 +91,15 @@ void fragment() {
     vec3 ink=pigment;
     int id=int(motif+.1);
     ROUGHNESS=.86;
-    if (id==0 || id==12) {
+    if (id==14 || id==15) {
+        // The station dado uses continuous staves and unbroken chair rails.
+        vec2 plank=id==15?p.yx:p;
+        float fibre=fleck(vec2(plank.x*2.7,plank.y*38.+smudge*.31));
+        vec2 joint_uv=vec2(.5,plank.y/.165);
+        float indent=id==15?joint(joint_uv,vec2(0.,.009),fwidth(joint_uv)):1.;
+        ink*=(.975+.119*(fibre-.5))*mix(.74,1.,indent);
+        ROUGHNESS=.74;
+    } else if (id==0 || id==12) {
         vec2 s=(id==0?p:p.yx)/vec2(1.72,.21);
         vec2 footprint=fwidth(s);
         s.x+=noise_at(vec2(3.,floor(s.y)))*3.;
@@ -133,6 +142,8 @@ void fragment() {
         ink*=mix(1.1,mix(.78,1.15,smoothstep(.26-aa,.26+aa,dot(abs(fract(s)-.5),vec2(1.)))),1.-smoothstep(.025,.084,span));
     } else if (id==8) {
         EMISSION=ink*1.25;
+    } else if (id>=57 && id<61) {
+        ink=face.z>.99?station_print(decal,extent.xy,id-57,contrast,dust):vec3(.14,.054,.023);
     } else if (id==9) {
         vec2 s=decal;
         float ridge=.44+.10*sin(8.*s.x)+.11*sin(4.*s.x);

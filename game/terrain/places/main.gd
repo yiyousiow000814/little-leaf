@@ -125,13 +125,13 @@ func _ready():
 	materials.append(clear)
 	sylvan.reserve(materials)
 	shop_start = materials.size()
-	for i in 7:
+	for i in 8:
 		if i==4:
 			materials.append(materials[1])
 			continue
 		var paint := ShaderMaterial.new()
 		paint.shader = preload("res://terrain/places/station_finish.gdshader")
-		paint.set_shader_parameter("finish",i)
+		paint.set_shader_parameter("finish",2 if i==7 else i)
 		paint.set_shader_parameter("maps",finishes.maps)
 		materials.append(paint)
 	snow_lane.reserve(materials)
@@ -145,7 +145,7 @@ func _ready():
 	reader.start(_worker)
 
 func shop_quality(_keys=[]):
-	for i in [0,1,2,3,5,6]:materials[shop_start+i].set_shader_parameter("detail",int(quality.number("scenery","ground")))
+	for i in [0,1,2,3,5,6,7]:materials[shop_start+i].set_shader_parameter("detail",int(quality.number("scenery","ground")))
 
 func _exit_tree():
 	if reader.is_started():
@@ -440,6 +440,7 @@ func detailed(rows, files):
 			geometry = terrace_fix.patch(paths[file_id][0],rows[i+1],geometry)
 			if source.begins_with("town/leaf/fixtures"):
 				geometry=station_detail.patch(source,rows[i+1],geometry)
+				station_detail.tent(source,rows[i+1],geometry,forest,shop_start+7)
 			if finish>=0:
 				geometry=station_detail.patch(source,rows[i+1],geometry)
 				if finish<4:
@@ -447,6 +448,8 @@ func detailed(rows, files):
 						for channel in 3:geometry[channel].append_array(edges[channel])
 						edges=[]
 					if record_finish.is_valid():record_finish.call(rows[i+1],finish,geometry)
+				if finish==4:
+					preload("res://terrain/places/station_lights.gd").tag_windows(geometry)
 				var finish_slot := shop_start+finish
 				if not forest.has(finish_slot):
 					forest[finish_slot]=[PackedByteArray(),PackedByteArray(),PackedByteArray()]

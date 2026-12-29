@@ -4,9 +4,11 @@ render_mode cull_disabled,specular_disabled;
 uniform float evening=0.;
 uniform float shop_clarity=0.;
 #include "res://town/relative.gdshaderinc"
+varying vec4 pane;
 varying vec3 p;varying vec3 wn;
 void vertex(){
  p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+ pane=COLOR;
  wn=MODEL_NORMAL_MATRIX*NORMAL;
  POSITION=relative_clip(VERTEX,MODEL_MATRIX,INV_VIEW_MATRIX,VIEW_MATRIX,PROJECTION_MATRIX);
 }
@@ -49,15 +51,41 @@ void fragment(){
  EMISSION=vec3(1.,.36,.075)*evening*level*.95;
  // Shop panes keep the display legible behind the reflection.
  ALPHA=mix(mix(.30,.46,band)*(1.-shop_clarity),mix(.80,.48,shop_clarity),on);
- // Shop interiors stream at 7 m from their footprint in 60 cm steps.
- // Let the sky reflection take over before the display can disappear.
+ // Keep the near view through the real interior. At street distance,
+ // the sill, curtain folds and lamp pool stay anchored to the pane.
  if(shop_clarity>0.){
     float veil=smoothstep(3.55,6.12,distance(p.xz,CAMERA_POSITION_WORLD.xz));
-    float high=smoothstep(-.26,.48,r.y);
-    vec3 sky=mix(vec3(.089,.067,.06),vec3(.195,.182,.18),high);
-    ALBEDO=mix(ALBEDO,sky+band*.014,veil*(1.-on));
-    // Reflected skylight is not shadowed by the shop's own awning.
-    EMISSION+=mix(vec3(.095,.089,.089),vec3(.205,.213,.245),high)*veil*(1.-evening);
+    bool tagged=abs(pane.a-.5)<.02;
+    vec2 uv=tagged ? pane.rg : vec2(.5,smoothstep(-.25,.28,r.y));
+    float seed=tagged ? pane.b : .65;
+    float lamp_x=.31+.38*fract(seed*5.);
+    float halo=exp(-5.2*dot(uv-vec2(lamp_x,.62),uv-vec2(lamp_x,.62)));
+    float occupancy=smoothstep(.24,.32,seed)*(.58+seed*.36);
+    float edge=min(uv.x,1.-uv.x);
+    float curtain=1.-smoothstep(.06,.105,edge-.135*uv.y*uv.y);
+    float fold=.72+.19*cos(uv.x*80.);
+    float shelf_height=.17+.13*fract(seed*4.77);
+    float shelf=1.-smoothstep(.012,.023,abs(uv.y-shelf_height));
+    float col=uv.x*(3.+floor(seed*5.))+seed;
+    float jar_width=.18+.09*sin(floor(col)*4.+seed);
+    float jar_height=.094+.072*cos(floor(col)*5.+seed);
+    float rel_y=uv.y-shelf_height;
+    float mouth=1.-smoothstep(jar_height*.62,jar_height*.91,rel_y);
+    float profile=jar_width*mix(.46,1.,mouth);
+    float rim=abs(fract(col)-.5);
+    float lip=1.-smoothstep(.005,.016,abs(rel_y-jar_height+.013));
+    float crock=(1.-smoothstep(-.003,.012,max(max(-rel_y,rel_y-jar_height),(rim-profile-.045*lip)*.22)))
+                *smoothstep(.12,.35,fract(floor(col)*.77+seed));
+    float shade=1.-.67*curtain*fold-.45*max(shelf,crock);
+    float line=uv.x-.41*uv.y-.18;
+    float blur=min(.12,fwidth(line));
+    float streak=1.-smoothstep(.014,.043+blur,abs(line));
+    streak+=.42*(1.-smoothstep(.003,.021+blur,abs(line-.083)));
+    vec3 sky=mix(vec3(.032,.056,.086),vec3(.24,.444,.635),smoothstep(.05,1.,uv.y));
+    vec3 day_view=(sky+vec3(.12,.102,.08)*halo)*(.55+.45*shade)+streak*vec3(.15,.18,.195);
+    vec3 night_view=vec3(.013,.025,.05)+vec3(1.,.638,.289)*occupancy*(.088+.66*halo)*shade;
+    ALBEDO=mix(ALBEDO,day_view*.23,veil);
+    EMISSION=mix(EMISSION,mix(day_view*.85,night_view,evening),veil);
     ALPHA=mix(ALPHA,1.,veil);
  }
  ROUGHNESS=.4;

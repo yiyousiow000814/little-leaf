@@ -49,7 +49,8 @@ def hollows(origin):
 def prepare(data,origin,sweep):
     voids=list(hollows(origin))
     walks=[]
-    for path in data['走法']:
+    from bough_paths import local_paths
+    for path in local_paths(data):
         line=np.array(path['中线'])[:,1:]
         if len(line)<2: continue
         # Split long bends so subtraction is local even where a path wraps
@@ -62,7 +63,24 @@ def prepare(data,origin,sweep):
             if len(pts)<2:continue
             delta=pts[[1,-2]]-pts[[0,-1]]
             pts[[0,-1]]-=delta/np.maximum(np.linalg.norm(delta,axis=1,keepdims=True),.01)*.38
-            walks.append(sweep(pts,ring,True))
+            # A swept profile folds over itself on a hairpin and can
+            # leave sheets of bark across the way. Cut short convex spans
+            # there instead. Shared ends overlap without closing the bend.
+            d=np.diff(pts[:,:2],axis=0)
+            tangent=d/np.maximum(np.linalg.norm(d,axis=1,keepdims=True),1.e-8)
+            tight=np.linalg.norm(np.diff(tangent,axis=0),axis=1)*half > np.minimum(
+                np.linalg.norm(d[1:],axis=1),np.linalg.norm(d[:-1],axis=1))*.55
+            if not np.any(tight):
+                walks.append(sweep(pts,ring,True))
+                continue
+            theta=np.arange(8)*np.pi/4
+            rim=half*np.stack([np.cos(theta),np.sin(theta)],axis=1)
+            cap=np.concatenate([np.column_stack([rim*scale,np.full(8,z)])
+                                for scale,z in [(1.,-.41),(1.,2.36),(.75,2.8)]])
+            for j in range(0,len(pts)-1,5):
+                section=pts[j:j+6]-origin
+                cross=section[:,None,:]+cap
+                walks.append(md.Manifold.hull_points(cross.reshape(-1,3)))
     cuts=voids+walks
     lo,hi=np.array([obj.bounding_box() for obj in cuts]).reshape(-1,2,3).transpose(1,0,2)
     def cut(obj):

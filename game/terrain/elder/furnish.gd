@@ -4,6 +4,7 @@ extends Node3D
 const Library = preload("res://terrain/elder/furnish_library.gd")
 var layout: Dictionary
 var library: Library
+var marks := preload("res://terrain/elder/furnish_marks.gd").new()
 var live := {}
 var shapes := {}
 var zones := {}
@@ -86,7 +87,10 @@ func place(id: String, frame: Transform3D):
 		branch(house,row)
 	for row in info.rugs:
 		rug(house,row)
-	preload("res://terrain/elder/keepsakes.gd").new().place(house,id)
+	if int(id) <= 1010:
+		preload("res://terrain/elder/keepsakes.gd").new().place(house,id)
+	else:
+		marks.place(house,id)
 	add_child(house)
 	live[id] = house
 

@@ -759,6 +759,7 @@ def bake(root):
     # together, clearing the new sign while retaining pedestrian headroom.
     street_only={17652:243,17449:219,17450:219}
     totals=dict.fromkeys(duplicate|street_only,0)
+    removed_basket=False
     name='town/leaf/fixtures00.bin'
     with (Path('game')/name).open('rb') as fp:
         for kind,key in json.loads((ROOT/'fixtures.json').read_bytes())['streams'][0]:
@@ -783,6 +784,23 @@ def bake(root):
                 totals[k]+=int(cut.sum())
                 taken|=cut
                 if k in street_only:shift|=cut
+            # #740 a3f91a5c3: keep the planters pending the new sample.
+            # Only remove the free-standing basket at 17452 (things.basket):
+            # vessel, rim, fill, handle and four green contents, in that order.
+            if pos==10903889:
+                start=6388
+                for count,tone in ((24,'c28c4d'),(24,'d59a54'),(24,'704932'),(42,'ab7545')):
+                    assert np.allclose(colors[start:start+count,:,:3],np.array(mesh.rgb(tone))/255)
+                    start+=count
+                basket=slice(6388,start+4*16)
+                frame=batches[17452][0]
+                x,y,z=frame.at(.302,-1.306,.374)
+                offset=a[basket]-[x,z,y]
+                assert np.max(np.linalg.norm(offset[:,[0,2]],axis=1))<.36
+                assert np.max(np.abs(offset[:,1]))<.26
+                assert not taken[basket].any()
+                taken[basket]=True
+                removed_basket=True
             fruit=produce(v,colors,batches[17653][0],taken) if pos==10535530 else None
             if taken.any():
                 index.setdefault(name,{})[pos]=['StationCut',0,target.tell()]
@@ -792,6 +810,7 @@ def bake(root):
                 moved[:,:,1]-=.222
                 for j,layer in enumerate((moved,normals[shift],colors[shift])):
                     block(target,np.concatenate((layer,fruit[j])) if fruit else layer)
+    assert removed_basket
     assert totals==(duplicate|street_only),totals
     table=json.dumps(index,separators=(',',':')).encode()
     pending=OUT.with_suffix('.bin.tmp')

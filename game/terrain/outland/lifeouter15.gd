@@ -1,27 +1,17 @@
 extends RefCounted
 ## Static traces attached to the same room as the furniture, in its metre frame.
 ## Only emit on a verified furniture layout. No extra walk or hinge surfaces.
-const ROUTES := {
-	"9881": [Vector2(-2.75,6.245), Vector2(-2.90,4.22), Vector2(-2.88,5.59), 6],
-	"9907": [Vector2(-4.85,.845), Vector2(-2.52,.95), Vector2(-3.64,1.05), 5],
-	"9921": [Vector2(-2.205,6.85), Vector2(-3.70,4.85), Vector2(-2.91,6.34), 7],
-}
 const INK := preload("res://terrain/outland/lifeouter15.gdshader")
 
-static func mark(kind: int):
+static func mark():
 	var mat := ShaderMaterial.new()
 	mat.shader = INK
-	mat.set_shader_parameter("kind",kind)
 	return mat
 
 static func install(house: Node3D, id: String, model: String, item: MeshInstance3D):
-	if id in ROUTES and model.begins_with("单人矮床_"):
-		var info: Array = ROUTES[id]
-		if Vector2(item.position.x,-item.position.z).distance_to(info[0])<.01:
-			steps(house,info)
 	if id in ["13254","13288"] and model.begins_with("长饭桌和长凳_"):
 		# Paint the existing wood. An extra flat mesh at seat height flickers.
-		item.material_overlay = mark(1)
+		item.material_overlay = mark()
 	if id=="13514" and model=="长饭桌和长凳_C@叶":
 		var fish := new()
 		fish.catch_tray()
@@ -47,33 +37,6 @@ static func install(house: Node3D, id: String, model: String, item: MeshInstance
 		var pair := new()
 		pair.cups()
 		pair.mount(house,"Stargazers",Vector3(-1.762,.004,-4.36))
-
-static func steps(house: Node3D, route: Array):
-	var start: Vector2 = route[1]
-	var finish: Vector2 = route[2]
-	var count: int = route[3]
-	var dir := start.direction_to(finish)
-	var side := Vector2(dir.y,-dir.x)
-	var pen := SurfaceTool.new()
-	pen.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in count:
-		var foot := 1. if k%2 else -1.
-		var t := float(k)/(count-1)
-		var p := start.lerp(finish,t) + side*(foot*.063-.059*sin(PI*t))
-		var heading := dir.rotated(foot*(-.1-.037*cos(k*7.))+.15*cos(PI*t))
-		var across := Vector2(heading.y,-heading.x)
-		for corner in [Vector2(-1,-1),Vector2(-1,1),Vector2(1,1),Vector2(-1,-1),Vector2(1,1),Vector2(1,-1)]:
-			var v: Vector2 = p+heading*.104*corner.y+across*.064*corner.x
-			pen.set_uv(Vector2(foot*corner.x,corner.y))
-			pen.set_uv2(Vector2(t,k))
-			pen.set_normal(Vector3.UP)
-			pen.add_vertex(Vector3(v.x,.0055,-v.y))
-	var print_set := MeshInstance3D.new()
-	print_set.name="LittleSteps"
-	print_set.mesh=pen.commit()
-	print_set.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	print_set.material_override=mark(0)
-	house.add_child(print_set)
 
 var tool := SurfaceTool.new()
 
