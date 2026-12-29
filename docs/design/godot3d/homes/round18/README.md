@@ -1,6 +1,6 @@
 # 从街头到每层再返回 · 第 18 轮
 
-[总入口 83ed1729](https://github.com/yiyousiow000814/little-leaf/blob/83ed17294ebd083b7db5b931461e1648e207b4a4/docs/design/world/codex/README.md) · [第 17 轮八项](../round17/README.md) · [全表](walk.csv) · [待查](review.csv) · [按地区](districts.csv) · [汇总](totals.csv)
+[总入口 83ed1729](https://github.com/yiyousiow000814/little-leaf/blob/83ed17294ebd083b7db5b931461e1648e207b4a4/docs/design/world/codex/README.md) · [第 17 轮八项](../round17/README.md) · [全表](walk.csv) · [待查](review.csv) · [按地区](districts.csv) · [汇总](totals.csv) · [全部 281 批统一复测](confirm/README.md)
 
 #740 从 0f106335a 更新到 83ed1729，三份说明有改动，图纸未变。店面、门、窗板颜色保持原样，等样板。店铺靠商品、陈列、营业方式和光辨认。未开新街段，57 个地方仍是粗建，精修验收新增 0。
 

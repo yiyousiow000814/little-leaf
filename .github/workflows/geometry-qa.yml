@@ -47,7 +47,8 @@ jobs:
   coordinate-evidence:
     name: Geometry inventory and coordinate observations
     runs-on: ubuntu-24.04
-    timeout-minutes: 9
+    # Checkout took 5-8 min before the full coordinate capture even began.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
