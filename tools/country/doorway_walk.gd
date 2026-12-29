@@ -232,6 +232,22 @@ func measure(out,slug,gate):
 	# starts under its top landing rather than on a walkable tread.
 	if role!="porch":
 		routes.append(["stairs",0.,[Vector2(0,-2.9),Vector2(0,.8)]])
+		# A narrow alley may offer a lateral approach while the house or
+		# fence across it obstructs the perpendicular line. Walk around
+		# the gatepost, and turn inside without cutting the door frame.
+		for sign_x in [-1., 1.]:
+			for dx in [0., side * sign_x, -side * sign_x]:
+				var at: float = dx
+				var start := Vector2(1.34 * sign_x, -.64)
+				routes.append(["alley",at,[start,Vector2(at + .32 * sign_x,-.61),Vector2(at,-.35),Vector2(at,.8)]])
+			for dx in [side * sign_x,0.]:
+				var at: float = dx
+				var bend := Vector2(at + .49 * sign_x,.8)
+				routes.append(["hall",at,[Vector2(at,-1.1),Vector2(at,.29),bend]])
+				routes.append(["hall",at,[Vector2(at,-1.1),Vector2(at,.29),Vector2(at - .49 * sign_x,.8)]])
+			if side > .12:
+				var at: float = sign_x * side * .52
+				routes.append(["offset",at,[Vector2(at,-1.1),Vector2(at,.8)]])
 	var picked=""
 	for option in routes:
 		var result=path(door,right,forward,option[2])

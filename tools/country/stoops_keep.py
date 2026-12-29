@@ -12,8 +12,14 @@ for zone, proposals in stairs.items():
     for line in (folder / (zone + ".rows")).read_text(encoding="utf8").splitlines():
         if line.endswith("]"):
             r = json.loads(line)
-            gates[r[1], round(r[3], 2), round(r[5], 2)] = r[2]
-    keep = [p for p in proposals if gates[p[0], round(p[1], 2), round(p[2], 2)] == "pass"]
+            gates.setdefault(r[1], []).append(r)
+    keep = []
+    for p in proposals:
+        matches = [r for r in gates[p[0]] if abs(r[3]-p[1]) < .005 and abs(r[5]-p[2]) < .005]
+        if len(matches) != 1:
+            raise ValueError((zone, p, matches))
+        if matches[0][2] == "pass":
+            keep.append(p)
     if keep:
         accepted[zone] = keep
 target.write_text(json.dumps(accepted, separators=(",", ":")), encoding="utf8")
