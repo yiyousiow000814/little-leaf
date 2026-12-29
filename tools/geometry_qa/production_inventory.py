@@ -237,12 +237,33 @@ BOOT_PATH_FINGERPRINT = "b34efac33d83308f6b7c78df2e49f09757e7981ca5076ce95686691
 BOOT_SOURCE_TREE = "4f72075a9e414ca30fd7119ef632bff9992f3645"
 
 
+# #765 adds two settings autoloads. Archive the original optional loader
+# separately. The new owner and page expose options, not any cafe geometry.
+# The loader tree names fdea0b56. The preset below adds only levels.json
+# to the six include filters and is bound independently of that source tree.
+QUALITY_SOURCE_TREE = "a87f589a624b069bbbaa8382c54c73741da25435"
+QUALITY_INPUTS = {
+    "game/project.godot": "3d99e8d26af5c08450b6d07a9d83dbb4c9b30dc2",
+    "game/quality/quality.gd": "6106a1ce93b62b6d121e1efe1d953b5a3dae7a1f",
+    "game/quality/menu.gd": "4c94c08ae9b958f395d9c5f031ecdda057f93c9a",
+    "game/quality/page.gd": "879239ca91fece1cb1408744c6f3831750098c47",
+    "game/quality/levels.json": "2612e4b276f7892131244521d1c5c295450e9695",
+    "game/scripts/ui/cafe_settings.gd": "0a11f242fb9f37ba362c317f0918e621c5d64ad9",
+    WATER_CABINET_PRESET: "8dffdd30279c91daa6c8056148e1c1c3e17e3aa2",
+}
+QUALITY_LIVE_BLOBS = BOOT_LIVE_BLOBS | QUALITY_INPUTS
+BOOT_COHORTS = (BOOT_LIVE_BLOBS, QUALITY_LIVE_BLOBS)
+
+
 def _live_cohort(root):
     # Look at file presence, not a trusted configuration value. Missing or
     # mixed inputs then fail the full identity checks rather than falling back.
+    project = root / "game/project.godot"
+    if (any((root / path).is_file() for path in QUALITY_INPUTS if path.startswith("game/quality/"))
+            or (project.is_file() and b"res://quality/" in project.read_bytes())):
+        return QUALITY_LIVE_BLOBS
     if any((root / path).is_file() for path in BOOT_INPUTS if path.endswith(".gd")):
         return BOOT_LIVE_BLOBS
-    project = root / "game/project.godot"
     if project.is_file() and b"BootArtPreparation=" in project.read_bytes():
         return BOOT_LIVE_BLOBS
     return LIVE_BLOBS
@@ -529,7 +550,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
         for retired in (ACTOR, TABLET):
             reviewed.pop(retired)
     cue_blobs = cue_sources(root)
-    water = extended in (WATER_CABINET_BLOBS, LIVE_BLOBS, BOOT_LIVE_BLOBS)
+    water = extended in (WATER_CABINET_BLOBS, LIVE_BLOBS, *BOOT_COHORTS)
     cues = live or any((root / path).is_file() for path in cue_blobs)
     cue_verified = cues
     dish_alias = cue_blobs in (CUE_DISH_ALIAS_COHORT, CUE_PADDED_COHORT)
@@ -565,8 +586,8 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
                                           WATER_CABINET_REVISION if water else
                                           PICK_REVISION if extended in PICK_COHORTS else
                                           SLOT_REVISION if extended == SLOT_BLOBS else EXTENSION_REVISION)
-        if extended is BOOT_LIVE_BLOBS and path in extended:
-            facts["loader_source_tree"] = BOOT_SOURCE_TREE
+        if extended in BOOT_COHORTS and path in extended:
+            facts["loader_source_tree"] = QUALITY_SOURCE_TREE if extended is QUALITY_LIVE_BLOBS else BOOT_SOURCE_TREE
         records[key] = (category, identity, path, _metadata(symbol, **facts))
 
     for path, expected in reviewed.items():
@@ -588,7 +609,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
         tracked_paths = set(tracked_paths)
         if live:
             cohort = _live_cohort(root)
-            fingerprint = BOOT_PATH_FINGERPRINT if cohort is BOOT_LIVE_BLOBS else LIVE_PATH_FINGERPRINT
+            fingerprint = BOOT_PATH_FINGERPRINT if cohort in BOOT_COHORTS else LIVE_PATH_FINGERPRINT
             if _path_fingerprint(tracked_paths) != fingerprint:
                 issues.append("game/scripts: source paths changed, review for undiscovered producers")
             for path in sorted((cohort.keys() | CREW_FILES | WATER_HD) - tracked_paths):
@@ -636,7 +657,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
         if not live and _path_fingerprint(tracked_paths) != fingerprint:
             issues.append("game/scripts: rendering, world or gameplay source paths changed, review for undiscovered producers")
 
-    if extended is LIVE_BLOBS or extended is BOOT_LIVE_BLOBS:
+    if extended is LIVE_BLOBS or extended in BOOT_COHORTS:
         try:
             _check_files(root, RETRO_FILES, RETRO_DIGEST)
         except (OSError, ValueError) as error:
@@ -648,7 +669,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
         for category, identity, symbol, tokens in entries:
             if live and (path == DINING or symbol in {"_covered_plate", "_dustpan", "_draw_floor_tools", "_action_prop"}):
                 continue
-            if identity == "street_bus" and extended is BOOT_LIVE_BLOBS:
+            if identity == "street_bus" and extended in BOOT_COHORTS:
                 tokens = ("CoachTurn.paint(", "Cars.exposure(", "Cars.draw_hub(")
             if live and identity == "bus_stop_bench":
                 tokens = ("ShelterArt.draw(a,false)", "for b in STOP_BENCHES", "quad_height(a,b.position.x,b.position.y")

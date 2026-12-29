@@ -279,9 +279,9 @@ class ProductionInventoryTests(unittest.TestCase):
         with TemporaryDirectory() as folder:
             root = Path(folder)
             sources = set(cohort)
-            if cohort in (inventory.LIVE_BLOBS, inventory.BOOT_LIVE_BLOBS):
+            if cohort in (inventory.LIVE_BLOBS, *inventory.BOOT_COHORTS):
                 sources.update(inventory.WATER_HD)
-            if cohort in (inventory.WATER_CABINET_BLOBS, inventory.LIVE_BLOBS, inventory.BOOT_LIVE_BLOBS):
+            if cohort in (inventory.WATER_CABINET_BLOBS, inventory.LIVE_BLOBS, *inventory.BOOT_COHORTS):
                 sources.update(inventory.WATER_CABINET_PACKS)
             _copy_sources(self.root, root, sources)
             self.assertEqual(inventory._extension_sources(root), cohort)
@@ -421,7 +421,8 @@ class ProductionInventoryTests(unittest.TestCase):
 
 
     def test_optional_boot_requires_every_reviewed_input(self):
-        if inventory._live_cohort(self.root) is not inventory.BOOT_LIVE_BLOBS:
+        cohort = inventory._live_cohort(self.root)
+        if cohort not in inventory.BOOT_COHORTS:
             self.skipTest("Prior source without the optional startup pipeline.")
         rows, issues = inventory.discover(self.root)
         self.assertEqual(issues, ())
@@ -433,19 +434,20 @@ class ProductionInventoryTests(unittest.TestCase):
             path = inventory.RENDERING + name + ".gd"
             self.assertEqual(asset_sources.generator(self.root, path)["producer"], symbol)
         markers = {facts.get("loader_source_tree") for _, _, path, facts in rows
-                   if path in inventory.BOOT_LIVE_BLOBS}
-        self.assertEqual(markers, {inventory.BOOT_SOURCE_TREE})
+                   if path in cohort}
+        current = cohort is inventory.QUALITY_LIVE_BLOBS
+        self.assertEqual(markers, {inventory.QUALITY_SOURCE_TREE if current else inventory.BOOT_SOURCE_TREE})
         with TemporaryDirectory() as folder:
             root = Path(folder)
-            _copy_sources(self.root, root, inventory.BOOT_LIVE_BLOBS.keys() |
-                          inventory.WATER_HD | inventory.WATER_CABINET_PACKS.keys())
-            for path in inventory.BOOT_INPUTS:
+            _copy_sources(self.root, root, cohort.keys() | inventory.WATER_HD | inventory.WATER_CABINET_PACKS.keys())
+            inputs = inventory.BOOT_INPUTS | inventory.QUALITY_INPUTS if current else inventory.BOOT_INPUTS
+            for path in inputs:
                 file = root / path
                 data = file.read_bytes()
                 file.unlink()
                 self.assertFalse(inventory._extension_sources(root), path)
                 file.write_bytes(data)
-            self.assertEqual(inventory._extension_sources(root), inventory.BOOT_LIVE_BLOBS)
+            self.assertEqual(inventory._extension_sources(root), cohort)
 
     def test_menu_review_is_bound_to_each_producer(self):
         if inventory._live(self.root):
