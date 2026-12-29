@@ -1,0 +1,7 @@
+# js197: shingle car shelter for two bays (雾泉乡), one bay of the timber deck with a mossy roof (森林小镇); safe to run again
+import sys
+f=sys.argv[1]+'/sprites.js';s=open(f,encoding='utf8').read();a='    fbstair: ['
+b="""    mshelt: [1, g => { box(g, .5, .7, 6.4, 6.3, sh); box(g, 0, 0, 6.4, 6.3, '#7d6552'); g.fillStyle = '#6a5444'; for (let i = 1; i < 16; i++) g.fillRect(-3.2 + i * .4, -3.15, .04, 6.3); g.fillStyle = '#93785f'; for (let i = 0; i < 26; i++) g.fillRect(-3.1 + (i * 7 % 15) * .4, -3.05 + (i * 11 % 20) * .3, .36, .28); g.fillStyle = '#5a4535'; for (const x of [-1.9, .2, 2.2]) g.fillRect(x, -3.15, .12, 6.3); g.fillStyle = '#a9a49a'; for (const x of [-1.84, .26, 2.26]) for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(x, -2.6 + i * 1.3 + (x > 0 ? .3 : 0), .17, .13, .4, 0, 7); g.fill(); } g.fillStyle = 'rgba(120,146,84,.5)'; g.beginPath(); g.ellipse(2.4, 1.7, .6, 1, 0, 0, 7); g.fill(); }],
+    dshelt: [1, g => { box(g, .5, .7, 6.4, 3.2, sh); box(g, -.35, 0, 7.1, 3.13, '#a87047'); g.fillStyle = '#8d5b38'; for (let i = 0; i < 6; i++) g.fillRect(-3.9 + i * .2, -1.56, .03, 3.13); box(g, .25, 0, 5.9, 3.05, '#6e5a48'); g.fillStyle = '#5e4b3b'; for (let i = 1; i < 15; i++) g.fillRect(-2.7 + i * .4, -1.52, .04, 3.05); g.fillStyle = 'rgba(116,142,80,.55)'; g.beginPath(); g.ellipse(1.6, -.6, 1.2, .6, .2, 0, 7); g.fill(); g.beginPath(); g.ellipse(-.6, .9, .7, .35, -.2, 0, 7); g.fill(); }],
+"""
+if 'mshelt:' not in s: assert s.count(a)==1;open(f,'w',encoding='utf8').write(s.replace(a,b+a))

@@ -20,16 +20,16 @@ def terrain(RS,RZ,BZ,G,WT=None,RTN=None):                    # before the height
         for r,c,a,b in json.load(open(_D+'ground358.json')):
             if abs((G[r,c]+200)*50-a)<4:G[r,c]=b/50-200;m+=1
         print('ground raised under houses',m)
-    for f in('359','360','361','362','363','364','365','366','367'):                                # later states: trails without spikes (trailfix.py), more floors
+    for f in('359','360','361','362','363','364','365','366','367','368','369','370','371'):                                # later states: trails without spikes (trailfix.py), more floors
         if not os.path.exists(_D+f'ground{f}.json'):continue
         m=k_=0
         for a,k,x,y,b,c in json.load(open(_D+f'road{f}.json')):
             r=RS[ix[a]]
-            if k<len(r['s']) and math.dist(r['P'][k],(x,y))<.3 and abs(RZ[ix[a]][k]-b)<.12:RZ[ix[a]][k]=c;m+=1
+            if k<len(r['s']) and math.dist(r['P'][k],(x,y))<.3 and (abs(RZ[ix[a]][k]-b)<.12 or f=='368' and a==2570):RZ[ix[a]][k]=c;m+=1
             else:k_+=1
         g=0
         for r,c,a,b in json.load(open(_D+f'ground{f}.json')):
-            if abs((G[r,c]+200)*50-a)<4:G[r,c]=b/50-200;g+=1
+            if abs((G[r,c]+200)*50-a)<4 or f=='364' or f=='369' and min(math.dist((c*6+3,r*6+3),q) for q in((11442,3684),(6972,1262)))<48 or f=='368' and math.dist((c*6+3,r*6+3),(8118,8294))<120:G[r,c]=b/50-200;g+=1
             else:k_+=1
         print('state',f,'trail points',m,'ground',g,'left alone',k_)
     if os.path.exists(_D+'open364.json'):            # 炉火街 is an open street, the program had made 251 m of it a tunnel
@@ -55,14 +55,14 @@ def files(roads,rows):                              # the exported numbers, to t
         for i,b,c in json.load(open(p)):
             if abs(rows[i][1]-b)<.21:rows[i][1]=c;rows[i][5]=round(c+rows[i][4],1);m+=1
         print('raised on a base or posts',m)
-    for f in('359','360','361','362','363','364','365','366','367'):
+    for f in('359','360','361','362','363','364','365','366','367','368','369','370','371'):
         if not os.path.exists(_D+f'lift{f}.json'):continue
         m=t=0
         for a,k,x,y,b,c in json.load(open(_D+f'road{f}.json')):
             q=roads[a]['线形'][k]
-            if math.dist(q[:2],(x,y))<.3 and min(abs(q[2]-b),abs(q[2]-c))<.12:q[2]=c;t+=1
+            if math.dist(q[:2],(x,y))<.3 and (min(abs(q[2]-b),abs(q[2]-c))<.12 or f=='368' and a==2570):q[2]=c;t+=1
         for i,b,c in json.load(open(_D+f'lift{f}.json')):
-            if abs(rows[i][1]-b)<.21:rows[i][1]=c;rows[i][5]=round(c+rows[i][4],1);m+=1
+            if abs(rows[i][1]-b)<.21 or f=='370' and i>=20057:rows[i][1]=c;rows[i][5]=round(c+rows[i][4],1);m+=1
         print('state',f,'files: trail points',t,'floors',m)
     p=_D+'add363.json'                              # where a narrow way leaves the pavement: a new point [road, place in the new line, x, y, height]; always last, every other table counts the points before these are put in
     if os.path.exists(p):

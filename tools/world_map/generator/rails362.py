@@ -40,8 +40,10 @@ def table(W,L):
             l=substring(r['l'],s[a],s[b]);q={round(float(r['l'].project(Point(c))),1) for c in l.simplify(.4).coords[1:-1]}|{round(float(s[a+i]),1) for i in _dp(s[a:b+1],z[a:b+1],.08)};q=sorted(v_ for v_ in q if s[a]-.2<=v_<=s[b]+.2);p=[]
             for v_ in q: c=r['l'].interpolate(v_);p.append([round(c.x,1),round(c.y,1),round(float(np.interp(v_,s,z)),2)])
             g=float(np.abs(np.diff(z[a:b+1])/np.maximum(np.diff(s[a:b+1]),.5)).max()*100);st=max(st,g)
-            o.append(dict(线=r.get('n') or r.get('dep') or '待避线',类型=_VK[v],起=round(float(s[a])),止=round(float(s[b])),起点高=round(float(z[a]),2),终点高=round(float(z[b]),2),坡度=round(g,1),股道='单线' if one else '双线',图层=_LY[v],线形=p))
+            o.append(dict(线=r.get('n') or r.get('dep') or '待避线',类型=_VK[v],起=round(float(s[a])),止=round(float(s[b])),起点高=round(float(z[a]),2),终点高=round(float(z[b]),2),坡度=round(g,1),股道='单线',图层=_LY[v],线形=p))
     print('rail table',len(L['铁路分段']),'->',len(o),'steepest',round(st,1));L['铁路分段']=o
+    for q in L['铁路和道路交叉']:              # 南线公路 runs under both lines (w368)
+        if q['公路']=='南线公路' and abs(q['x']-8102.9)<3: q.update(方式='铁轨在上，路从下面过',净空=4.6,路面高=53.2,地面高=53.2)
     for q in L['车站']:
         if q['站']=='枫林中央站': q['月台高']=13.5
 def branch(W):
