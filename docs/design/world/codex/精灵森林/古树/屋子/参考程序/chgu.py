@@ -1,6 +1,6 @@
 # 古树上的家和店：每一个尺寸都从 spec.json 来，只有这一段树皮是为了画图摆的
 import os,json,sys
-_v=next((a for a in sys.argv if a[0] in'古吊枝'),'古远');_n='a' if _v[0]=='古' else 'b'
+_v=next((a for a in sys.argv if a[0] in'古吊枝冠闭'),'古远');_n={'古':'a','冠':'c','闭':'d'}.get(_v[0],'b')
 os.environ['CAMS']='/tmp/t/cams_gu.json'
 exec(open('/tmp/t/chao.py').read().replace('/tmp/t/ao.json','/tmp/t/gu_%s.json'%_n).replace("setdefault('CAMS','/tmp/t/cams_ao.json')","setdefault('CAMS','/tmp/t/cams_gu.json')").replace("\nprep()\n","\nprep() if HO['屋'] else 0\n"))
 from shapely.ops import unary_union
@@ -148,8 +148,10 @@ def things(E):
             if q[1] is None:L_=HO['根路'][2]['线'];q[1]=float(np.interp(q[0],[a[0] for a in L_],[a[1] for a in L_]))
     for h in HO['屋']:front(E,h)
     [btube(E,w,i) for i,w in enumerate(POS['绕着的木头'])];[freeh(E,q) for q in HO['自由']]
-    [rootpath(E,p['线'],k,p.get('半宽',.75)) for k,p in enumerate(HO['根路'])];[bridge(E,a,b,k) for k,(a,b) in enumerate(HO['木桥'])]
+    [rootpath(E,p['线'],k,p.get('半宽',.75),p.get('rail',1)) for k,p in enumerate(HO['根路'])];[bridge(E,a,b,k) for k,(a,b) in enumerate(HO['木桥'])]
     for i,b in enumerate(HO['叶丛']):bush(E,*b,i,.9)
-    for i,b in enumerate(HO.get('林',[])):bush(E,*b,i,4.)
+    for i,b in enumerate(HO.get('林',[])):bush(E,*b,i,HO.get('叶大',2.6))
     for i,(x,z,s_) in enumerate(HO['蕨']):jing.fern(E,x,E['Y'](x,z)-.05,Z0+z,s_,i,True)
     for x,y,z,f,c in HO['人']:E['person'](x,y,Z0+z,f,c,ear=1,skin='sk1')
+
+if _n in'cd':exec(open('/tmp/t/guan.py').read())

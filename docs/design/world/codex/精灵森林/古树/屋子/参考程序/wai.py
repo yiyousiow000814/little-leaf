@@ -32,8 +32,8 @@ def one(s):
         if q:fw,fr=q['fw'],q['fr']
         else:fr=max(b['墙离洞口'],.6);fw=dw-.8-fr
         off=fw
-    else:off=s['深']/2;fr=None
-    og=(o[0]+out[0]*off,o[1]+out[1]*off);s['位置']=dict(门面正中=[r2(og[0]),r2(og[1])],往右=[round(cc[0],4),round(cc[1],4)],往屋里=[round(-out[0],4),round(-out[1],4)],一楼地板海拔=r2(z0));loc=lambda p:((p[0]-og[0])*cc[0]+(p[1]-og[1])*cc[1],-((p[0]-og[0])*out[0]+(p[1]-og[1])*out[1]))
+    else:off=s['深']/2+s.get('挪',[0,0])[1];fr=None
+    su=s.get('挪',[0,0])[0];og=(o[0]+out[0]*off+cc[0]*su,o[1]+out[1]*off+cc[1]*su);s['位置']=dict(门面正中=[r2(og[0]),r2(og[1])],往右=[round(cc[0],4),round(cc[1],4)],往屋里=[round(-out[0],4),round(-out[1],4)],一楼地板海拔=r2(z0));loc=lambda p:((p[0]-og[0])*cc[0]+(p[1]-og[1])*cc[1],-((p[0]-og[0])*out[0]+(p[1]-og[1])*out[1]))
     dm=next(d for d in s['里面'][0]['门'] if d['种']=='大门')['中'];gp=loc(b['门前的点']);n=len(s['里面']);k=i*7+i//5;W=dict(墙色=WC[(i*7+i//11)%len(WC)],叶色=LC_[(i*4+i//9)%len(LC_)]);home=s['用途']=='住家'
     # 到门前来的路（同一个高度的那一段）
     near=[]

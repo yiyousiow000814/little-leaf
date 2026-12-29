@@ -4,6 +4,8 @@ sys.path[:0]=['/tmp/r/di','/tmp/r','/tmp/r/lin']
 import di
 from pu import *            # 带着 nao、build、K、MID、fill、dense
 from di import cutroom,edges,shape_,ext,rot_,tr_,sc_
+from free import free
+SD=int(next((a[3:] for a in sys.argv if a.startswith('sd=')),0))
 POS=next((a[4:] for a in sys.argv if a.startswith('pos=')),'/mnt/project-files/story/精灵古树_树形/第十次/位置.json');OUT='/tmp/r/gu/'
 OLD=json.load(open('/tmp/r/lin/all.json'));OLD=list(OLD.values()) if isinstance(OLD,dict) else OLD
 BY={o['名字']:o for o in OLD if o['名字']};HM_=[o for o in OLD if o['用途']=='住家']
@@ -139,7 +141,7 @@ def house(b,k,seed):
         D=max(4.2,min(lim,cap/W0*1.12))*R.uniform(.93,1);O=[wood_in(kind,*s0,D,R)]
     else:
         n=1 if ONE else n
-        w,d=b.get('最大宽') or max(b['宽'],6.2),b.get('最大深') or max(b['深'],5.6);w=min(w,{'共':10.5,'店':8.5}.get(t,8));nm=R.choice(list(di.SH));O=[shape_(nm,R,R.choice((1,-1)),R.uniform(-20,20),(w/9.4,d/7.2))];y0=O[0].bounds[1];O=[tr_(O[0],0,-y0)];x0,_,x1,y1=O[0].bounds;q_=min(1,(b.get('最大宽') or 9)/(x1-x0),(b.get('最大深') or 9)/y1);O=[tr_(sc_(O[0],q_,q_,origin=(0,0)),-(x0+x1)/2*q_,0)]
+        w,d=b.get('最大宽') or max(b['宽'],6.2),b.get('最大深') or max(b['深'],5.6);w=min(w,{'共':10.5,'店':8.5}.get(t,8));q_=R.uniform(.62,1) if b.get('_窄') else 1;w*=q_;d*=R.uniform(.62,1) if b.get('_窄') else 1;nm=R.choice(list(di.SH));O=[shape_(nm,R,R.choice((1,-1)),R.uniform(-20,20),(w/9.4,d/7.2))];y0=O[0].bounds[1];O=[tr_(O[0],0,-y0)];x0,_,x1,y1=O[0].bounds;q_=min(1,(b.get('最大宽') or 9)/(x1-x0),(b.get('最大深') or 9)/y1);O=[tr_(sc_(O[0],q_,q_,origin=(0,0)),-(x0+x1)/2*q_,0)]
     O[0]=O[0].simplify(.01)
     if n>1:
         if front:
@@ -149,6 +151,13 @@ def house(b,k,seed):
             P1=max(getattr(P1,'geoms',[P1]),key=lambda g:g.area)
         else:P1=O[0].buffer(R.uniform(-.45,.1)).simplify(.01)
         O.append(P1)
+    sh_=(0,0)
+    if not front:
+        dp_=O[0].bounds[3]-O[0].bounds[1];Q_=[Polygon([(x,dp_/2-y) for x,y in o_.buffer(.22).exterior.coords]) for o_ in O];U_=[free(b,3. if f_==0 else 5.9).buffer(.05) for f_ in range(n)];fw_=b['门朝'];gw=(b['门前的点'][0]-b['地板中心'][0])*math.cos(fw_)+(b['门前的点'][1]-b['地板中心'][1])*math.sin(fw_)
+        for g_ in range(1 if not b.get('_窄') else 60):
+            su,sw=(0,0) if g_==0 else (R.uniform(-1,1)*g_/60*4.5,R.uniform(-1,.6)*g_/60*4.5)
+            if dp_/2+sw<gw-.6 and all(u_.contains(tr_(q_,su,sw)) for u_,q_ in zip(U_,Q_)):sh_=(su,sw);break
+        else:return None,'碰到木头'
     PL=rooms_(I,[p.area for p in O],n,R);st=None
     if n>1:
         J=O[0].intersection(O[1]);r=.5;rm=1.08;sw=math.degrees(NS*.285/rm);best=None;x0,y0,x1,y1=J.bounds
@@ -163,7 +172,7 @@ def house(b,k,seed):
     # 大门
     C=[(x,y,a) for x,y,a,kk,_ in edges(O[0],.1) if math.sin(a)>.9 and kk<.2 and y<(.1 if front else 1.6) and (not front or min(topz(b,x-.65),topz(b,x+.65))>2.55)]
     if st:C=[c for c in C if math.hypot(c[0]-st['心'][0],c[1]-st['心'][1])>2.75]
-    dx=b['_门'];C=[c for c in C if abs(c[0]-dx)<(DOORW if front else 1.3)]
+    dx=b['_门']-sh_[0];C=[c for c in C if abs(c[0]-dx)<(DOORW if front else 1.3)]
     if not C:return None,'没有地方开大门'
     x,y,a=R.choice(C);main=((x,y),a,1.2,'大门');ent=(x+math.cos(a)*.5,y+math.sin(a)*.5);sh=None;shw=None
     if t=='店':
@@ -212,7 +221,7 @@ def house(b,k,seed):
             g,y_=floor_(f)
             if g:break
         else:return None,y_
-    return dict(b=b,I=I,FL=FL,st=st,O=O,n=n,fh=fh,R=R,front=front,main=main,seed=seed),None
+    return dict(b=b,I=I,FL=FL,st=st,O=O,n=n,fh=fh,R=R,front=front,main=main,seed=seed,sh=sh_),None
 pts=lambda P,e=.02:[[r2(x),r2(y)] for x,y in P.simplify(e).exterior.coords[:-1]]
 def pack(h):          # 写成数字；外观在 wai() 里接
     b=h['b'];o=h['I']['o'];R=h['R'];st=h['st'];x0,y0,x1,y1=h['O'][0].bounds
@@ -224,7 +233,7 @@ def pack(h):          # 写成数字；外观在 wai() 里接
         if F.up:d['上楼']=F.up
         if F.hole:d['楼梯口']=F.hole
         S['里面'].append(d)
-    S['门偏']=r2(h['main'][0][0]-b['_门']);return S
+    S['挪']=[r2(h['sh'][0]),r2(h['sh'][1])];S['门偏']=r2(h['main'][0][0]-b['_门']+h['sh'][0]);return S
 def show(h):
     from PIL import ImageFont
     s=26;W=int(16*s);n=len(h['FL']);im=Image.new('RGB',(W*2,int(10.5*s)),'#f6f1e4');d=ImageDraw.Draw(im);ft=ImageFont.truetype('/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc',12);cx=h['O'][0].centroid.x
@@ -242,8 +251,8 @@ def show(h):
     d.text((6,4),'%d %s %s %s'%(h['b']['编号'],h['b']['类'],h['I']['nm'] or h['I']['o']['住的人']['谁'][:12],h['b']['凹处']),'#302820',ft);return im
 def run(a):
     global ONE,DOORW
-    b,k=a;why=[];t=time.time()
-    for s in range(3000):
+    b,k=a;b['_窄']=b['编号'] in NAR;why=[];t=time.time()
+    for s in range(SD,SD+3000):
         if time.time()-t>TL:break
         DOORW=.3 if time.time()-t<TL*.45 else .9;ONE=time.time()-t>TL*.65
         try:h,y=house(b,k,s)
@@ -254,6 +263,7 @@ def run(a):
             show(h).save(f"{OUT}p/{b['编号']}.png");return b['编号'],s,h['n'],[round(p.area) for p in h['O']],round(time.time()-t,1),why
         why.append(y)
     return b['编号'],None,b['层数'],b['凹处'],b['类'],why
+NAR=[129,174,161,100,123,125,120,143,158,109]
 TL=float(next((a[3:] for a in sys.argv if a.startswith('tl=')),25));ONE=0;DOORW=.3
 if __name__=='__main__':
     B_=json.load(open(POS))['屋'];k=0;L=[];SG=json.load(open(OUT+'sg.json'))
