@@ -12,6 +12,11 @@ func run():
 	var props:=0
 	var doors:=0
 	var roofs:=0
+	var attachments={
+		"13163":"Staves", "16592":"Drying", "13105":"Stargazers",
+		"13840":"NightWater", "9881":"CopperPot", "9907":"CopperPot", "9921":"CopperPot"
+	}
+	var mats=["9855","9893","9925"]
 	for r in indoor.index:
 		var key=r[0]
 		layer.wanted={key:0.}
@@ -29,6 +34,13 @@ func run():
 			if item is MeshInstance3D:
 				assert(item.mesh!=null and item.mesh.get_surface_count()>0)
 				count+=1
+				for part in item.get_children():
+					if part is MeshInstance3D and part.name in [&"Staves", &"Drying", &"Stargazers", &"NightWater", &"CopperPot"]:
+						assert(attachments.get(key)==str(part.name) and part.mesh != null)
+						attachments.erase(key)
+				if item.material_overlay is ShaderMaterial and item.material_overlay.shader == preload("res://terrain/outland/lifeouter16.gdshader"):
+					assert(key in mats)
+					mats.erase(key)
 		doors+=indoor.hinges[key].size()
 		if module.yards.has(key+"_yard"):
 			var yard=module.visible_yards[key+"_yard"]
@@ -41,6 +53,7 @@ func run():
 			assert(indoor.occupants.has(key))
 			roofs+=1
 		await process_frame
+	assert(attachments.is_empty() and mats.is_empty())
 	layer.wanted.clear()
 	module.focus(Vector3.ZERO)
 	print("Outland ",indoor.index.size()," houses, ",count," inside, ",props," outside, ",doors," hinges, ",roofs," high roofs, ",indoor.occupants.size()," not unloaded")

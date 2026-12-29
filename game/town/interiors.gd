@@ -234,6 +234,33 @@ static func _prepare_surfaces(rows: PackedFloat32Array, kind: int, inset_lining:
 const TOWER_DEPTH := {"2511":5., "2508":4.5, "2501":3.5, "2505":3.5,
 	"2498":3.5, "2495":3., "13454":3.5, "13455":3., "13439":3.5}
 
+# The 38 mm veneer is partly boxes (already recessed above), partly
+# triangular wedges. Keep the latter 6 mm inside the cut too. The
+# opening of tower 2511 spans local x -0.30..1.70 and z -6..-4.
+static func _lining_corner(p: Vector2) -> Vector2:
+	var d := p - Vector2(.7, -5.)
+	if maxf(absf(d.x), absf(d.y)) <= 1.0001:
+		if absf(absf(d.x)-1.) < .0001:
+			p.x += signf(d.x)*.006
+		if absf(absf(d.y)-1.) < .0001:
+			p.y += signf(d.y)*.006
+	return p
+
+static func _inset_tower_lining(rows: PackedFloat32Array):
+	for k in range(0, rows.size(), 20):
+		if not is_equal_approx(rows[k+5], .038) or rows[k+7]<2.:
+			continue
+		var origin := Vector2(rows[k+3], rows[k+11])
+		var a := _lining_corner(origin)
+		var b := _lining_corner(origin + Vector2(rows[k],rows[k+8]))
+		var c := _lining_corner(origin - Vector2(rows[k+2],rows[k+10]))
+		rows[k]=b.x-a.x
+		rows[k+8]=b.y-a.y
+		rows[k+2]=a.x-c.x
+		rows[k+10]=a.y-c.y
+		rows[k+3]=a.x
+		rows[k+11]=a.y
+
 static func _tower_plaster(rows: PackedFloat32Array, depth: float, heading: float):
 	for k in range(0,rows.size(),20):
 		# The wedge triangulation must not rotate the floor finish on each
@@ -261,6 +288,41 @@ static func _tower_plaster(rows: PackedFloat32Array, depth: float, heading: floa
 			if a.length()<.055 and absf(a.y)<.001 and absf(b.x+a.x)<.001:rows[k+18]=1.
 			if b.length()<.055 and absf(b.y)<.001 and absf(b.x+a.x)<.001:rows[k+18]=2.
 		rows[k+19]=-1.
+
+# Repair shop 17652 has a square 1.90 m well. The circular cut ends
+# 80 to 280 mm before the landing, leaving a hole past its last tread.
+# Return each tread's outer lip to that floor without moving its riser.
+static func _spiral_return(rows: PackedFloat32Array, solids: Array):
+	for span in [[32,3.2],[62,6.14]]:
+		var rim := []
+		for index in [span[0],span[0]+1]:
+			var k: int = index*20
+			if k+20>rows.size() or absf(rows[k+7]+rows[k+5]*.5-span[1])>.001:return
+			var c:=Vector2(rows[k+3],rows[k+11])
+			for p in [c,c+Vector2(rows[k],rows[k+8]),c-Vector2(rows[k+2],rows[k+10])]:
+				if p.y> -5.4 and p.x< -2.5 and not rim.any(func(q):return q.distance_to(p)<.001):
+					rim.append(p)
+		assert(rim.size()==2)
+		rim.sort_custom(func(p,q):return p.x<q.x)
+		var a:Vector2=rim[0]
+		var b:Vector2=rim[1]
+		var e:=Vector2(a.x,-5.)
+		var f:=Vector2(-2.35,-5.)
+		var c:=Vector2(-2.3665,-5.9092)
+		for tri in [[a,e,b],[b,e,f],[b,f,c]]:
+			var p:Vector2=tri[0]
+			var u:Vector2=tri[1]-p
+			var v:Vector2=p-tri[2]
+			var k:int=span[0]*20
+			var extra:=rows.slice(k,k+20)
+			extra[0]=u.x
+			extra[8]=u.y
+			extra[2]=v.x
+			extra[10]=v.y
+			extra[3]=p.x
+			extra[11]=p.y
+			solids.append([2,rows.size()/20])
+			rows.append_array(extra)
 
 func _bind(plan: Array, parent: Node3D):
 	var id: String = plan[0]
@@ -294,9 +356,13 @@ func _bind(plan: Array, parent: Node3D):
 		if kind == 0 or kind == 2:
 			_prepare_surfaces(rows, kind, district=="outland" or district=="cape")
 		if district=="outland" and kind==2 and TOWER_DEPTH.has(id):
+			if id=="2511": _inset_tower_lining(rows)
 			_tower_plaster(rows,TOWER_DEPTH[id],atan2(house.global_basis.x.z,house.global_basis.x.x))
 		if district=="outland" and id in ["1933","1951"]:preload("res://terrain/outland/platform_well.gd").room(id,rows,kind)
 		if district=="outland" and id=="16633":preload("res://terrain/outland/station_jamb.gd").room(rows,kind)
+		if district=="leaf" and id=="17652" and kind==2:
+			_spiral_return(rows,config[1])
+			geometry.instance_count=rows.size()/20
 		var visual := _seat_flights(rows) if kind==0 else rows
 		if district=="leaf" and kind==0:
 			visual=preload("res://terrain/places/station_detail.gd").wainscot(id,visual)
@@ -375,7 +441,6 @@ func _bind(plan: Array, parent: Node3D):
 			leaf.set_meta("reverse",true)
 		hinges[id].append(leaf)
 	furniture.fit_hinges(hinges[id],district,id)
-	furniture.traces.on_leaves(hinges[id],district,id)
 	furniture.place(house,district,id,tracks)
 	if tracks:tracks.mount(id,house)
 	if district=="star" and id=="1330702":

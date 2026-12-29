@@ -76,7 +76,7 @@ func _read(file: FileAccess, span: Array) -> PackedByteArray:
 	file.seek(int(span[0]))
 	return file.get_buffer(int(span[1])).decompress(int(span[2]),FileAccess.COMPRESSION_DEFLATE)
 
-func model(key: String, cut_at:=0., extension:=0.) -> ArrayMesh:
+func model(key: String, cut_at:=0., extension:=0., station:=false) -> ArrayMesh:
 	var variant:=key if extension==0. else "%s/%f/%f"%[key,cut_at,extension]
 	if cache.has(variant):
 		return cache[variant]
@@ -95,6 +95,7 @@ func model(key: String, cut_at:=0., extension:=0.) -> ArrayMesh:
 	var data = _read(banks[part],entry)
 	var shape = ArrayMesh.new()
 	var cursor = 0
+	var originals := []
 	while cursor < data.size():
 		var layer = data.decode_u32(cursor)
 		var vertices = data.decode_u32(cursor+4)
@@ -120,10 +121,14 @@ func model(key: String, cut_at:=0., extension:=0.) -> ArrayMesh:
 			arrays[Mesh.ARRAY_VERTEX]=points
 		if key.begins_with("扶手椅_") or key.begins_with("长椅_") or (key.contains("沙发") and key.ends_with("@城")):
 			preload("res://town/upholstery.gd").new().tailor(arrays,shape,key)
+		if key.begins_with("墙·挂着的干草束_") and key.ends_with("@雪"):
+			Detail.bind_sheaves(arrays)
 		var flags := Detail.prepare(arrays,key.begins_with("蔬果台"))
+		if station: originals.append(arrays)
 		shape.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},flags)
 		shape.surface_set_material(shape.get_surface_count()-1,paints[layer])
 	assert(cursor == data.size())
+	if station: shape.set_meta("station_arrays", originals)
 	if key.begins_with("架着修的小船_"):
 		Detail.stem(shape,paints[0])
 	if cache.size() >= 384:
@@ -245,7 +250,7 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 		var flue:bool=exact and row[9]=="flue"
 		if district=="leaf" and id in preload("res://terrain/rooms/decor/station.gd").STREET:
 			instance.set_meta("station_source",row[0])
-		instance.mesh = model(row[0],row[8],row[7]) if flue else model(row[0])
+		instance.mesh = model(row[0],row[8],row[7]) if flue else model(row[0],0.,0.,instance.has_meta("station_source"))
 		if exact or row[0].begins_with("听故事的圆毯"):
 			instance.set_meta("use_geometry",true)
 		instance.position = Vector3(row[1],row[2],row[3])

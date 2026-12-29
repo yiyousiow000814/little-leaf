@@ -32,6 +32,7 @@ func _ready():
 func install(key, models):
 	if key in ["1933","1951"]:preload("res://terrain/outland/platform_well.gd").shell(key,models,anchors)
 	if key=="16633":preload("res://terrain/outland/station_jamb.gd").shell(models)
+	if key=="20057":seat_tracks(models,anchors[key][5])
 	super(key,models)
 	if not stores.has(key):return
 	for i in models[0].size():
@@ -46,3 +47,23 @@ func install(key, models):
 func _init():
 	region = "outland"
 	folder = "res://terrain/outland/"
+
+
+# Twin lift doors. The guide tube axes sit exactly on the jamb plane,
+# leaving half of each dark cylinder through the sunlit return. Let them
+# into the jamb, preserving the overlap with the moving door panels.
+static func seat_tracks(models: Array, yaw: float):
+	var arrays: Array = models[0][0][1]
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	if vertices.size()!=8439:return
+	var right:=Vector3(cos(yaw),0,sin(yaw))
+	# Four 10-section guides with seven-sided tubes, 3 m apart and
+	# a 4.3 m door pitch. Skip if a later bake changes that layout.
+	for i in [1,2,3]:
+		var delta:=vertices[5919+630*i]-vertices[5919]
+		if (delta-right*[0.,3.,4.3,7.3][i]).length()>.003:return
+	for rail in 4:
+		var shift:=right*(.012 if rail%2 else -.012)
+		var start:=vertices.size()-2520+rail*630
+		for j in range(start,start+630):vertices[j]+=shift
+	arrays[Mesh.ARRAY_VERTEX]=vertices

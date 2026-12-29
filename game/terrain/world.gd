@@ -13,6 +13,7 @@ var grids = []
 var close_grid: ArrayMesh
 const TALUS=preload("res://terrain/talus.gd")
 var stones=[]
+var relief_groups := []
 var mats = []
 var tiles = []
 var bounds = []
@@ -62,14 +63,16 @@ func grid(step_size, cells=CELLS, skirts=true):
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	return mesh
 
-func create_piece(pos,mesh,mode,box):
+func create_piece(pos,mesh,mode,box,group=null):
 	var node=MeshInstance3D.new()
 	node.mesh=mesh
 	node.position=pos
 	node.custom_aabb=box
 	node.material_override=mats[mode]
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
+	if group:group.add_child(node)
+	else:add_child(node)
+	if connected and mode in [3,4,5]:relief_groups.append([node,box.get_center(),box.size*.5])
 	return node
 
 func load_valley(f,light):
@@ -137,18 +140,22 @@ var levels97: Image
 var patches := {}
 var patch_meshes := []
 var horizon_scale := 1.
+var apron_scale := 1.
 
 # Do not draw an entire 768 m square of water through the dry hillside.
 # Every selected block keeps the original six-metre vertices, including the
 # shared last row. The extra pixel covers linear sampling along both banks.
 func river_meshes(b, pos, box, mesh):
+	var page=Node3D.new()
+	add_child(page)
+	relief_groups.append([page,pos+box.get_center(),box.size*.5])
 	var map_rect=Rect2i(Vector2i.ZERO,levels97.get_size())
 	for z in range(0,CELLS,32):
 		for x in range(0,CELLS,32):
 			var area=Rect2i(int(b[0])+x-1,int(b[1])+z-1,35,35).intersection(map_rect)
 			if area.has_area() and levels97.get_region(area).get_data().has(255):
 				create_piece(pos+Vector3(x*STEP,0,z*STEP),mesh,1,
-					AABB(box.position,Vector3(192,box.size.y,192)))
+					AABB(box.position,Vector3(192,box.size.y,192)),page)
 
 # Collision always uses the full metre grid. Keep its exact diagonal around
 # the player, but let the frustum cull the rest in independent 96 m pieces.
@@ -176,14 +183,17 @@ func patch_page(index:int, detailed:bool):
 	for piece in patches[index]:
 		var d=Vector2(piece.position.x+48.-cam.position.x,piece.position.z+48.-cam.position.z).abs()
 		var distance=(d-Vector2(48.,48.)).max(Vector2.ZERO).length()
-		# Reserve a full camera update interval outside the fixed 405 m apron.
-		var tier=0 if distance<453. else (1 if distance<maxf(453.,620.*horizon_scale) else 2)
+		# Keep a complete 48 m refresh margin outside the detailed apron.
+		# Each tier samples the same page including its terminal vertices.
+		# The metre-grid height query remains independent of render stride.
+		var tier=0 if distance<48.+104.*apron_scale else (1 if distance<48.+245.*apron_scale else 2)
 		if piece.mesh!=patch_meshes[tier]:piece.mesh=patch_meshes[tier]
 
 func terrain_quality(keys:Array):
 	if not ("scenery" in keys or "horizon" in keys):return
 	var q=get_node("/root/Quality")
 	horizon_scale=q.reach("horizon",1.)
+	apron_scale=q.reach("scenery",1.)
 	last=Vector3.INF
 	if is_node_ready():update_lod(true)
 const PAGES="res://terrain/atlas/"
@@ -512,11 +522,20 @@ func update_lod(force=false):
 		# disappears. Cap fine terrain streaming even on the full world view.
 		var band=maxf(1360.*smoothstep(180.,355.,aerial_height),(aerial_height-180.)*1.52)
 		aerial_reach=minf(3100.,band)*horizon_scale
+	# Beyond the street haze the base relief is still drawn. Omit only
+	# the superimposed canyon detail and water inside distant inland tiles.
+	# Restore everything on ascent, in ungraded views and for map export.
+	if connected and graded:
+		var limit:=maxf(6100.,7400.*horizon_scale)
+		for row in relief_groups:
+			var gap:Vector3=(cam.position-row[1]).abs()-row[2]
+			row[0].visible=aerial_height>65. or gap.max(Vector3.ZERO).length()<limit
 	for pool in stones:pool.visible=cam.position.y<1380.
 	for i in tiles.size():
 		var d=cam.position.distance_to(bounds[i])/horizon_scale
 		var idx=0 if d<1360. else (1 if d<3072. else (2 if d<6250. else 3))
-		if meta.tiles[i][4]:idx=0 if d< (1600. if connected else 4400.) else mini(2,idx)
+		if meta.tiles[i][4] and not connected:
+			idx=0 if d<4400. else mini(2,idx)
 		var choice=grids[idx]
 		if idx==0 and not meta.tiles[i][5]:
 			var reach=(cam.position-bounds[i]).abs()-Vector3(384,(meta.tiles[i][3]-meta.tiles[i][2])*.5,384)
@@ -695,6 +714,7 @@ func atlas():
 	map_cam.current=true
 	for i in patches.keys():patch_page(i,false)
 	for tile in tiles:tile.mesh=grids[0]
+	for row in relief_groups:row[0].show()
 	map_cam.projection=Camera3D.PROJECTION_ORTHOGONAL
 	map_cam.keep_aspect=Camera3D.KEEP_WIDTH
 	map_cam.size=28900.

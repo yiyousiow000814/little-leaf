@@ -842,8 +842,7 @@ class Marks:
                 r((x,.03,.224),(x,.16,.224),.022,'697c77')
                 r((x,.16,.224),(x,.16,.146),.022,'697c77')
                 b(x,.093,.267,.069,.019,.033,RED)
-            b(-.33,.16,.098,.021,.021,.039,'7ccfd9',3)
-            return '水龙头与静态水滴'
+            return '洗靴水龙头'
         if '太阳' in s or '墙上画一个笑脸' in s or '墙上画着一只被电到的猫' in s:
             if '太阳' in s and '画了一个太阳' not in s:return ''
             wall(.41,.033,1.31,.435)
@@ -908,6 +907,7 @@ def exterior_marks():
 
 
 def add(home,report=None):
+    from outland_fixtures import INTERIOR
     marks=Marks(home)
     total=0
     hardware=exterior_marks().get(str(home.h['编号']),{})
@@ -916,6 +916,10 @@ def add(home,report=None):
             total+=1
             if report is not None:
                 report.append([home.h['编号'],i+1,s,'外观细节',hardware[str(i)],0,'房屋外观','','',''])
+            continue
+        if home.h['编号'] not in INTERIOR.get(s,()):
+            if report is not None:
+                report.append([home.h['编号'],i+1,s,'仅作背景','',0,'','','',''])
             continue
         marks.place=''
         marks.scale=1.

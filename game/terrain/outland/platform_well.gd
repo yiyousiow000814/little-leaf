@@ -36,11 +36,10 @@ static func room(key: String, rows: PackedFloat32Array, kind: int):
 	var across := key=="1951"
 	var offset := 3 if across else 11
 	var delta := -1.39 if across else 1.545
-	if kind==0 and rows.size()==17*20:
-		for i in 16:rows[i*20+offset]+=delta
-		# The seventeenth box is the walkable slab and its collision.
+	if kind==0 and rows.size()==20:
+		# Only the walkable slab remains after removing the post marks.
 		var span := 1.16 if across else 1.
-		rows[16*20+(0 if across else 10)]=span
-		rows[16*20+offset]+=(-1. if across else 1.)*(3.4-span)*.5
+		rows[(0 if across else 10)]=span
+		rows[offset]+=(-1. if across else 1.)*(3.4-span)*.5
 	elif kind==1 and rows.size()==7*20:
 		for i in 7:rows[i*20+offset]+=delta

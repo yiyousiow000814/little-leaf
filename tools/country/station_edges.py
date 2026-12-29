@@ -108,6 +108,16 @@ def adjust(key, v, c):
     if key in ('Sidewalk', 'Kerb'):
         select = run & (dist > .09) & (dist < .218)
         z[select] += dist[select] - .012
+        # Pharmacy 17451 has a flush entrance. The old backing kerb and
+        # walk ended 307 mm above the shop. Regrade both shared edge rows,
+        # preserving the stone thickness and keeping the road edge fixed.
+        u = (x-8975.0117)*.9946 - (z-7115.7701)*.1038
+        d = (7115.7701-z)*.9946 - (x-8975.0117)*.1038
+        weight = np.clip((3.65-abs(u))/2.42,0,1)*np.clip((3.32-d)/3.30,0,1)
+        slope = (d>-.04) & (weight>0) & (abs(y-62.)<.7)
+        # Local walk rises about 49 mm/m along this facade.
+        y[slope] -= ((.295 + .049*u)*weight)[slope]
+        select |= slope
     else:
         select = run & (abs(dist) < .25)
         y[select] -= .22

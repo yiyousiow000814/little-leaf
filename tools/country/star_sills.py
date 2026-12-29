@@ -108,6 +108,75 @@ def drape_hems(grouped, patches, door_packets):
         raise ValueError(('missing drapes', set(raised) - changed))
 
 
+def open_stairwells(patches, door_packets):
+    """Clip the thin podium roof only where approved flights continue upstairs."""
+    from collections import Counter
+    from doorway_walk import header
+    from through_walk import Source
+    import shapely as sh
+    db = Source()
+    cuts = {}
+    split = Counter()
+    with (es.core.ROOT/'town/interior_data/star.bin').open('rb') as stream:
+        plans = {int(p[0]):p for p in header(stream)}
+    for path in sorted(db.ref):
+        if not path.startswith('星川/房子设计/房子/') or not path.endswith('.json'):
+            continue
+        for h in db.read(path):
+            uid = h['编号']
+            if '哪一半' in h:
+                split[uid] += 1
+                uid = uid*10 + split[uid]
+            if uid not in plans:
+                continue
+            x,y,z,c,s = plans[uid][1:6]
+            for tier in h['轮廓'][:-1]:
+                level = tier['到层']
+                wells = []
+                for stair in h.get('楼梯',[]):
+                    if stair['通到']<=level or not stair['每段']:
+                        continue
+                    uv = np.array(sh.box(*stair['范围']).exterior.coords)
+                    wells.append(sh.Polygon(uv@np.array([[c,s],[s,-c]])+[x,z]))
+                if wells:
+                    top = y + h['每层'][level]['地板'] - .035
+                    cuts.setdefault(uid,[]).append((top,sh.union_all(wells)))
+    db.close()
+    changed = set()
+    for uid,addr,data in walls(cuts,door_packets):
+        mask = np.zeros(len(data),bool)
+        result = []
+        match = (np.abs(data[:,0,6:9]-[182/255.,190/255.,196/255.])<.0005).all(1)
+        for top,well in cuts[uid]:
+            ids = np.flatnonzero(match & (np.abs(data[:,:,1]-top)<.001).all(1))
+            for j in ids:
+                tri = data[j]
+                poly = sh.Polygon(tri[:,[0,2]])
+                if not poly.is_valid or not well.intersects(poly):
+                    continue
+                keep = poly.difference(well)
+                if poly.area-keep.area < 1e-7:
+                    continue
+                mask[j] = True
+                for t in sh.constrained_delaunay_triangles(keep).geoms:
+                    vertices = tri.copy()
+                    vertices[:,[0,2]] = np.asarray(sh.orient_polygons(t).exterior.coords)[:3]
+                    if sh.Polygon(vertices[:,[0,2]]).area>1e-7:
+                        result.append(vertices)
+        if not mask.any():
+            continue
+        old, extra = patches.get(addr, ([],[]))
+        for a,b in zip(old[::2],old[1::2]):
+            assert not mask[a:b].any()
+            mask[a:b] = True
+        if result:
+            extra = extra + [(-1,np.array(result,dtype='<f4'))]
+        patches[addr] = (np.flatnonzero(np.diff(np.r_[0,mask,0])).tolist(), extra)
+        changed.add(uid)
+    print('Xingchuan tier caps',len(cuts),'cut',len(changed))
+    assert 4132 in changed
+
+
 def build(gates, door_packets):
     grouped = defaultdict(list)
     for g in gates:
@@ -153,4 +222,5 @@ def build(gates, door_packets):
     if not landing or len(changed)!=len(lips):
         raise ValueError([LIPS[i] for i in range(len(lips)) if i not in changed])
     drape_hems(grouped, patches, door_packets)
+    open_stairwells(patches, door_packets)
     return entry_finish.encode([], patches)

@@ -420,6 +420,9 @@ def main(root):
     (TARGET/'index.json.tmp').write_bytes(json.dumps(meta,separators=(',',':')).encode())
     for item in ['shells.bin','index.json']:
         (TARGET/(item+'.tmp')).replace(TARGET/item)
+    # These keys are shell byte offsets. They must change in the same bake.
+    from shell_rebates import write_region
+    write_region('outland', TARGET)
     print(len(rows),'exteriors',sum(map(len,meta['doors'].values())),'gates',meta['faces'],'faces')
 
 

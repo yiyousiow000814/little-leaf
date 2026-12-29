@@ -1,4 +1,4 @@
-extends Node3D
+extends "res://terrain/stream_quality.gd"
 ## Treat the 3 km crown as a landmark. The legacy town cells die off
 ## hundreds of metres before the ends of its branches can be seen.
 const CENTER := Vector3(2970,840,3870)
@@ -6,7 +6,8 @@ var models := {}
 var sections := {}
 var barriers := {}
 var spring: Node3D
-var level := -1
+var lod
+var collision_active := false
 var village
 var gates
 var furnishings
@@ -32,6 +33,12 @@ func settlement(eye:Vector3, nearby:bool):
 	furnishings.focus(eye)
 
 func _process(delta):
+	if lod:
+		var cam=get_parent().get("cam")
+		if cam and lod.eye.distance_squared_to(cam.global_position)>64.:
+			lod.select_pages(cam.global_position,sections,scenery_scale,horizon_scale)
+		lod.pump()
+
 	if village:
 		var world=get_parent()
 		thresholds.follow(world.cam.global_position,delta,world.sky.day if world.sky else 1.)
@@ -52,11 +59,10 @@ func read_mesh(stem: String) -> ArrayMesh:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	return mesh
 
-func focus(eye: Vector3):
+func _stream(eye: Vector3):
 	var d := eye.distance_to(CENTER)
-	var next := -1
-	if d < (10500. if level>=0 else 9900.):
-		next = 0 if d < (2250. if level==0 else 2050.) else 1
+	# Preserve the settlement and walking-collision envelope on all presets.
+	collision_active=d<(2250. if collision_active else 2050.)
 	if d<1550. and not spring:
 		spring=preload("res://terrain/elder/spring.gd").new()
 	elif d>1650. and spring:
@@ -65,27 +71,24 @@ func focus(eye: Vector3):
 	if spring and not spring.is_inside_tree():
 		get_parent().get_node("places").sylvan.prepare(get_parent().get_node("places"))
 		add_child(spring)
-	settlement(eye,next==0)
-	if next==level:
+	settlement(eye,collision_active)
+	if d>horizon_scale*(10500. if lod else 9900.):
+		if lod:
+			clear_roots()
+			for item in models.values():
+				item.queue_free()
+			lod=null
+			models.clear()
 		return
-	level=next
-	if level<0:
-		clear_roots()
-		for item in models.values():
-			item.queue_free()
-		models.clear()
-		return
-	var places=get_parent().get_node("places")
-	var forest=places.sylvan
-	forest.prepare(places)
-	for key in ["trunk","crown"]:
-		if not models.has(key):
-			var node:=MeshInstance3D.new()
-			node.name=key
-			add_child(node)
-			models[key]=node
-			node.material_override=places.materials[forest.first+forest.WATER.size()+int(key=="crown")]
-		models[key].mesh=read_mesh(key+str(level))
+	if not lod:
+		var places=get_parent().get_node("places")
+		var forest=places.sylvan
+		forest.prepare(places)
+		var start:int=forest.first+forest.WATER.size()
+		lod=preload("res://terrain/elder/lod.gd").new()
+		lod.open(self,models,places.materials.slice(start,start+2))
+		index_bark()
+	lod.select_pages(eye,sections,scenery_scale,horizon_scale)
 
 func clear_roots():
 	if village:village.clear_solids()
@@ -98,11 +101,7 @@ func clear_bark():
 
 # Build only the surfaces that can touch the walking capsule. This index
 # includes long triangles that span more than one 64 m square.
-func walk(foot: Vector3):
-	if village:village.walk(foot)
-	if level!=0:
-		clear_bark()
-		return
+func index_bark():
 	var fp:FileAccess
 	if sections.is_empty():
 		fp=FileAccess.open("res://terrain/elder/near.bin",FileAccess.READ)
@@ -110,8 +109,18 @@ func walk(foot: Vector3):
 			var lo:=Vector3(fp.get_float(),fp.get_float(),fp.get_float())
 			var hi:=Vector3(fp.get_float(),fp.get_float(),fp.get_float())
 			var bytes:=fp.get_32()
-			sections[fp.get_position()]=[AABB(lo,hi-lo),bytes]
-			fp.seek(fp.get_position()+bytes)
+			var start:=fp.get_position()
+			var witness:=Vector3(fp.get_float(),fp.get_float(),fp.get_float())
+			sections[start]=[AABB(lo,hi-lo),bytes,witness]
+			fp.seek(start+bytes)
+
+func walk(foot: Vector3):
+	if village:village.walk(foot)
+	if not collision_active:
+		clear_bark()
+		return
+	index_bark()
+	var fp:FileAccess
 	for offset in sections:
 		var row=sections[offset]
 		if barriers.has(offset):

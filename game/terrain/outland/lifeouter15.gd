@@ -1,49 +1,32 @@
 extends RefCounted
-## Static traces attached to the same room as the furniture, in its metre frame.
-## Only emit on a verified furniture layout. No extra walk or hinge surfaces.
-const INK := preload("res://terrain/outland/lifeouter15.gdshader")
-
-static func mark():
-	var mat := ShaderMaterial.new()
-	mat.shader = INK
-	return mat
-
-static func install(house: Node3D, id: String, model: String, item: MeshInstance3D):
-	if id in ["13254","13288"] and model.begins_with("长饭桌和长凳_"):
-		# Paint the existing wood. An extra flat mesh at seat height flickers.
-		item.material_overlay = mark()
-	if id=="13514" and model=="长饭桌和长凳_C@叶":
-		var fish := new()
-		fish.catch_tray()
-		fish.mount(item,"Catch",Vector3(0.,.001,.576))
-	if id=="13317" and model=="锻炉_B@城" and abs(item.position.z+6.67)<.01:
-		var iron := new()
-		iron.shoe()
-		iron.mount(house,"ForgedShoe",Vector3(-16.662,1.51,-5.12))
-
-	if id=="13293" and model=="单人床_A":
-		var pebbles := new()
-		pebbles.stones()
-		pebbles.mount(item,"Collection",Vector3(.28,0,0))
+## Functional items only. The paired cooking vessels share these mesh helpers.
+static func install(_house: Node3D, id: String, model: String, item: MeshInstance3D):
 	if id=="13163" and model=="木长凳_C":
 		var sticks := new()
 		sticks.staves()
-		sticks.mount(house,"Staves",Vector3(.934,.004,-.33))
+		sticks.mount_at(item,"Staves",Vector3(.934,.004,-.33))
 	if id=="16592" and model=="瓷砖炉_C@叶":
 		var line := new()
 		line.gloves()
-		line.mount(house,"Drying",Vector3(-3.75,1.67,-3.))
+		line.mount_at(item,"Drying",Vector3(-3.75,1.67,-3.))
 	if id=="13105" and model=="望远镜_B":
 		var pair := new()
 		pair.cups()
-		pair.mount(house,"Stargazers",Vector3(-1.762,.004,-4.36))
+		pair.mount_at(item,"Stargazers",Vector3(-1.762,.004,-4.36))
+
+# Keep the surveyed room pose, but unload each attached item with its
+# owning furniture, like the vessels in lifeouter16. This also lets the
+# room distinguish original floor-plan furniture from its small fittings.
+func mount_at(item: MeshInstance3D, label: String, origin: Vector3):
+	var shape := mount(item, label, Vector3.ZERO)
+	shape.transform = item.transform.affine_inverse() * Transform3D(Basis.IDENTITY, origin)
 
 var tool := SurfaceTool.new()
 
 func _init():
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-func mount(parent: Node3D, label: String, offset: Vector3):
+func mount(parent: Node3D, label: String, offset: Vector3) -> MeshInstance3D:
 	var shape := MeshInstance3D.new()
 	shape.name=label
 	shape.position=offset
@@ -57,6 +40,7 @@ func mount(parent: Node3D, label: String, offset: Vector3):
 	tool.generate_normals()
 	shape.mesh=tool.commit()
 	parent.add_child(shape)
+	return shape
 
 func quad(a: Vector3,b: Vector3,c: Vector3,d: Vector3,tone: String):
 	tool.set_color(Color(tone))
@@ -78,83 +62,6 @@ func dot_shape(pos: Vector3,r: Vector3,tone: String):
 		if k:band(ring,last,tone)
 		last=ring
 
-func shoe():
-	# Riveted crescent with chamfered edges, suspended on a capped peg.
-	var last: Array=[]
-	for k in 45:
-		var angle := (k-22)*.098
-		var radial := Vector3(0,cos(angle),sin(angle))
-		var crown := radial*(.101+.006*sin(3.*angle))
-		crown.y-=.10*pow(absf(k-22)/22.,5.)
-		var ring: Array=[]
-		for v in [Vector2(.002,-.012),Vector2(.002,.012),Vector2(.006,.016),Vector2(.018,.016),Vector2(.023,.012),Vector2(.023,-.012),Vector2(.019,-.016),Vector2(.006,-.016)]:
-			ring.append(crown+Vector3.RIGHT*v.x+radial*v.y)
-		if k:
-			for j in 8:
-				quad(last[j-1],ring[j-1],ring[j],last[j],["6d5650","3a3642","91745b","b68a67","665354","3a3442","9f7755","665354"][j])
-		if k==0 or k==44:
-			quad(ring[0],ring[1],ring[4],ring[5],"665354")
-		last=ring
-		if k in [4,9,14,30,35,40]:
-			dot_shape(crown+Vector3(.023,0,0),Vector3(.003,.006,.006),"282333")
-	cylinder_path([Vector3(-.096,.075,0),Vector3(.024,.075,0)],.012,"895234")
-	dot_shape(Vector3(.015,.075,0),Vector3(.029,.011,.011),"977453")
-	dot_shape(Vector3(.038,.075,0),Vector3(.008,.02,.02),"c39466")
-
-func catch_tray():
-	# Thin turned rim, two dark bands and a woven straw base.
-	var last: Array=[]
-	for v in [Vector2(.001,.002),Vector2(.79,.002),Vector2(.94,.024),Vector2(1,.07),Vector2(.982,.074),Vector2(.953,.069),Vector2(.90,.032),Vector2(.75,.014),Vector2(.001,.014)]:
-		var ring: Array=[]
-		for j in 52:
-			var a:=TAU*j/52.
-			ring.append(Vector3(.337*v.x*cos(a),v.y,.119*v.x*sin(a)))
-		if last:
-			for j in 52:
-				var tone: String="a56538" if j%2 else "c68b4e"
-				if v.y>.069:tone="e1b368"
-				elif v.y<.024:tone="955935"
-				quad(last[j-1],ring[j-1],ring[j],last[j],tone)
-		last=ring
-	for k in 3:
-		var stripe: Array=[]
-		for j in 53:
-			var a:=TAU*j/52.
-			var o:=Vector3(.337*cos(a),0,.119*sin(a))
-			var base:=o*(.953+.018*k)+Vector3.UP*(.029+k*.013+.002*cos(26*a))
-			if j:quad(stripe[0],stripe[1],base+.005*Vector3.UP,base,"895132")
-			stripe=[base,base+.005*Vector3.UP]
-	# One arched fish resting on its side. Pale belly faces the room.
-	var hues:=["435961","55787b","72978c","90afa1","c2be96","f0d3a0","f0d6ad","d7b999","b68e72","73999e","466778","33536c"]
-	last=[]
-	for j in 25:
-		var t:=j/24.
-		var r:=.032+.97*pow(sin(PI*pow(t,.8)),.79)+.108*t
-		var ring: Array=[]
-		for k in 12:
-			var a:=k*TAU/12.
-			ring.append(Vector3(-.227+.393*t,.055+.038*r*sin(a),-.068*r*cos(a)+.023*t*t))
-		if j:
-			for k in 12:
-				quad(last[k-1],ring[k-1],ring[k],last[k],hues[k])
-		last=ring
-	for s in [-1.,1.]:
-		quad(Vector3(.155,.056,.013),Vector3(.171,.057,.024),Vector3(.253,.053,.024+s*.044),Vector3(.21,.064,.021),"61819a")
-	quad(Vector3(-.092,.055,-.049),Vector3(-.03,.064,-.092),Vector3(.039,.062,-.085),Vector3(.061,.052,-.043),"50778b")
-	dot_shape(Vector3(-.177,.081,-.013),Vector3(.015,.005,.014),"e8b65f")
-	dot_shape(Vector3(-.177,.085,-.013),Vector3(.009,.004,.009),"19293d")
-	dot_shape(Vector3(-.18,.089,-.016),Vector3(.003,.002,.003),"fff6dd")
-	var gill: Array=[]
-	for j in 13:
-		var a:=j*PI/12.
-		gill.append(Vector3(-.14+.029*sin(a),.055+.035*sin(a),.054*cos(a)))
-	cylinder_path(gill,.0027,"766353")
-	quad(Vector3(-.102,.093,.002),Vector3(-.082,.097,.026),Vector3(-.018,.093,.041),Vector3(-.038,.098,.013),"ad9268")
-	for j in 10:
-		var t:=.28+j*.048
-		var r:=.032+.97*pow(sin(PI*pow(t,.8)),.79)+.108*t
-		dot_shape(Vector3(-.227+.393*t,.055+.033*r,-.031*r+.023*t*t),Vector3(.005,.0025,.004),"cee6ce")
-
 func cylinder_path(path: Array, r: float, tone: String):
 	var last: Array=[]
 	for i in path.size():
@@ -165,24 +72,6 @@ func cylinder_path(path: Array, r: float, tone: String):
 			ring.append(path[i]+radius.rotated(along,j*TAU/10.))
 		if i:band(ring,last,tone)
 		last=ring
-
-func stones():
-	for i in 10:
-		var x := .012*cos(i*37.)
-		var z := (i-4.5)*.16
-		var h := .030+.013*cos(i*1.91)
-		var tone: String=["a78e74","968978","bc9f83","847461","978d83","a46d4f"][i%6]
-		var last: Array=[]
-		for m in 9:
-			var phi := -.93+m*.309
-			var ring: Array=[]
-			for j in 16:
-				var angle:=j*TAU/16.
-				var rim:=cos(phi)*(1.+.128*sin(angle*3.+i*1.7)+.078*sin(angle*2.+phi+i))
-				var y:=h*(sin(phi)+.806)*(1.+rim*.34*cos(angle+float(i)*1.54))
-				ring.append(Vector3(x+(.068+.011*cos(i*4.))*rim*cos(angle),y,z+.066*rim*sin(angle)))
-			if m:band(ring,last,"b59884" if i%4==0 and m==5 else tone)
-			last=ring
 
 func staves():
 	for i in 3:

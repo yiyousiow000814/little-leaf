@@ -25,11 +25,8 @@ static func shell(models: Array):
 	arrays[Mesh.ARRAY_VERTEX]=vertices
 
 static func room(rows: PackedFloat32Array, kind: int):
-	# Keep the children's height marks on the front column and use the
-	# same centres for the embedded collision shapes and visible shaft.
-	if kind==0 and rows.size()==17*20:
-		for i in 16: rows[20*i+3]+=SIDE
-	elif kind==1 and rows.size()==6*20:
+	# Only the load-bearing posts remain on the platform.
+	if kind==1 and rows.size()==6*20:
 		rows[2*20+3]+=SIDE
 		rows[3*20+3]+=SIDE
 		rows[3*20+11]+=SETBACK

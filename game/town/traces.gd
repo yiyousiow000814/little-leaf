@@ -3,6 +3,50 @@ extends RefCounted
 # Tiny household details share geometry. The only transforms here are local to
 # the house, so placement survives a change to the street plan.
 const DIR = "res://town/traces/"
+# #740 0f106335a. This bank predates the distinction between working
+# objects and optional narrative illustrations. Only instantiate the former.
+# Authored furniture, contents and facilities are handled by furnish.gd.
+enum { ENTRY, LINEN, COOK, TRADE, HOME }
+const USEFUL = {
+	"A/cloak":ENTRY, "F/boots":ENTRY, "F/brooms":ENTRY, "F/canes":ENTRY, "F/pack":ENTRY,
+	"F/rainboots":ENTRY, "F/shoes":ENTRY, "F/slippers":ENTRY, "F/tall":ENTRY,
+	"M/floor_basin":ENTRY, "M/floor_boots":ENTRY, "M/floor_broom":ENTRY, "M/floor_brushes":ENTRY,
+	"M/floor_coats":ENTRY, "M/floor_gloves":ENTRY, "M/floor_hooks":ENTRY, "M/floor_hose":ENTRY,
+	"M/floor_low":ENTRY, "M/floor_nine":ENTRY, "M/floor_pump":ENTRY, "M/floor_seven":ENTRY,
+	"M/floor_slippers":ENTRY, "M/floor_sticks":ENTRY, "M/floor_three":ENTRY,
+	"M/floor_umbrella":ENTRY, "M/floor_wallboots":ENTRY, "M/seat_boots":ENTRY,
+	"M/storage_boots":ENTRY, "N/bamboo":ENTRY, "N/brolly":ENTRY, "N/shoes":ENTRY, "N/shovel":ENTRY,
+	"W/coats":ENTRY, "W/hooks":ENTRY, "Y/boots":ENTRY, "Y/parasols":ENTRY, "Y/raincoat":ENTRY,
+	"Y/schoolbag":ENTRY, "Y/shoes":ENTRY, "Y/umbrellabin":ENTRY,
+	"A/linen":LINEN, "A/uniform":LINEN, "J/sunday":LINEN, "M/floor_aprons":LINEN,
+	"M/seat_blanket":LINEN, "M/seat_coat":LINEN, "M/wall_l_towels":LINEN, "N/cloth":LINEN,
+	"N/cloth2":LINEN, "W/aprons":LINEN, "W/gloves":LINEN, "W/towels":LINEN, "X/towels":LINEN,
+	"Y/apron":LINEN, "Y/cloth":LINEN, "Y/mittens":LINEN, "Y/mittens4":LINEN, "Y/uniform":LINEN,
+	"Y/wet":LINEN,
+	"A/covered":COOK, "A/paste":COOK, "A/steamer":COOK, "A/turned":COOK, "J/basket":COOK,
+	"J/kettle":COOK, "M/paste":COOK, "M/wall_w_cups":COOK, "M/wall_w_knives":COOK,
+	"M/wall_w_ladles":COOK, "M/wall_w_spoons":COOK, "N/knives":COOK, "N/ladle":COOK,
+	"N/spice":COOK, "N/spoonset":COOK, "N/stack":COOK, "N/thermos":COOK, "N/thermos2":COOK,
+	"N/tray":COOK, "R/Y/kettles":COOK, "T/flourpot":COOK, "T/jars_spice":COOK, "T/oldpot":COOK,
+	"X/kettle":COOK, "Y/bamboo":COOK, "Y/borrowed":COOK, "Y/cupshelf":COOK, "Y/handles":COOK,
+	"Y/ladle":COOK,
+	"A/cans":TRADE, "A/gear":TRADE, "A/herbs":TRADE, "A/lanterns":TRADE, "A/molds":TRADE,
+	"M/floor_logs":TRADE, "M/scissors":TRADE, "M/storage_candles":TRADE, "M/storage_cheese":TRADE,
+	"M/storage_clock":TRADE, "M/storage_dyes":TRADE, "M/storage_fabric":TRADE,
+	"M/storage_lunch":TRADE, "M/storage_mugs":TRADE, "M/storage_nuts":TRADE, "M/storage_oil":TRADE,
+	"M/storage_onion":TRADE, "M/storage_pickles":TRADE, "M/storage_scales":TRADE,
+	"M/storage_sweets":TRADE, "M/storage_wicker":TRADE, "M/wall_c_herbs":TRADE,
+	"M/wall_w_brush":TRADE, "M/wall_w_irons":TRADE, "M/wall_w_pump":TRADE, "N/goggles":TRADE,
+	"N/hookset":TRADE, "N/oilcan":TRADE, "N/scissors":TRADE, "R/Y/candy":TRADE, "R/Y/drug":TRADE,
+	"R/Y/sugar":TRADE, "R/Y/vacuum":TRADE, "X/bento":TRADE, "X/till":TRADE, "X/tools":TRADE,
+	"Y/anvil":TRADE, "Y/brooms":TRADE, "Y/brushes":TRADE, "Y/drugbox":TRADE, "Y/hammer":TRADE,
+	"Y/hoe":TRADE, "Y/paddle":TRADE, "Y/scissors":TRADE, "Y/shovel":TRADE, "Y/thermometer":TRADE,
+	"A/brasslamp":HOME, "J/phone":HOME, "J/serve":HOME, "M/floor_lantern":HOME,
+	"M/wall_g_blackout":HOME, "M/wall_g_curtain":HOME, "R/Y/heaters":HOME, "R/Y/incubator":HOME,
+	"W/clock":HOME, "Y/blind":HOME, "Y/catbed":HOME, "Y/cistern":HOME, "Y/cradle":HOME,
+	"Y/cradle2":HOME, "Y/lantern":HOME, "Y/nightlight":HOME,
+}
+
 var bank: FileAccess
 var spans: Dictionary
 var plans: Dictionary
@@ -53,37 +97,14 @@ func _load_district(district: String):
 				plans.erase(key)
 		area = district
 
-# A flour trace needs to turn with the same leaf and inherit its actual
-# hinge correction. The first field here identifies an interior door, not X.
-func on_leaves(leaves: Array, district: String, id: String):
-	if leaves.is_empty() or not FileAccess.file_exists(DIR+district+".json"):
-		return
-	_load_district(district)
-	for row in plans.get(id, []):
-		if not row[0].begins_with("Z/grip"):
-			continue
-		var n := int(row[1])
-		if n < 0 or n >= leaves.size():
-			continue
-		var leaf: Node3D = leaves[n]
-		var part := MeshInstance3D.new()
-		part.mesh = _mesh(row[0])
-		part.position = Vector3(row[3],row[2],0)
-		# The thinnest specks are 0.35 mm high. Allow clearance for
-		# world-space precision when an open leaf is far from the origin.
-		if row[0] in ["Z/grip_flour","Z/grip_honey","Z/grip_blue"]:
-			part.position.y += .00057
-		preload("res://quality/access.gd").current().distance(part,"scenery",0.,8.)
-		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		leaf.add_child(part)
-
 func place(parent: Node3D, district: String, id: String):
 	_load_district(district)
 	var items: Array = plans.get(id, [])
 	var shifts: Array = mounts.get(district,{}).get(id,[])
 	for i in items.size():
 		var row: Array = items[i]
-		if row[0].begins_with("Z/grip"):
+		# Keep the original index. Placement corrections refer to the raw rows.
+		if not USEFUL.has(row[0]):
 			continue
 		var part = MeshInstance3D.new()
 		part.mesh = _mesh(row[0])
@@ -96,8 +117,8 @@ func place(parent: Node3D, district: String, id: String):
 					part.position += Vector3(fix[4],0.,fix[5])
 				break
 		preload("res://quality/access.gd").current().distance(part,"scenery",0.,16.)
-		# Full-size additions need a contact shadow. Keep small, nearly
-		# flush wear marks out of the shadow map to avoid dark outlines.
+		# Full-size additions need a contact shadow. Skip shadows for
+		# thin pieces against the wall to avoid dark outlines.
 		var extent: Vector3 = part.mesh.get_aabb().size
 		if extent.y < .18 or minf(extent.x,extent.z) < .095:
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -50,30 +50,34 @@ def write():
     terrain = Path(__file__).resolve().parents[2] / "game/terrain"
     for region in ["cape", "outland"]:
         directory = terrain / region
-        data = json.loads((directory / "index.json").read_bytes())
-        offsets = {}
-        with (directory / "shells.bin").open("rb") as fp:
-            for key, (address, groups, _) in data["streams"].items():
-                if not groups or groups[0][0] != 0 or not data["doors"][key]:
-                    continue
-                fp.seek(address)
-                size, length = struct.unpack("<II", fp.read(8))
-                vertices = np.frombuffer(zlib.decompress(fp.read(length)), "<f4").reshape(-1, 3)
-                assert len(vertices)*12 == size
-                found = list(locate(vertices))
-                if region == "outland":
-                    _, n = struct.unpack("<II", fp.read(8))
-                    fp.seek(n, 1)  # normal stream
-                    _, n = struct.unpack("<II", fp.read(8))
-                    colors = np.frombuffer(zlib.decompress(fp.read(n)), "<f4").reshape(-1, 4)
-                    flags = list(thresholds(vertices, colors))
-                    if flags:
-                        found.append(flags)
-                if found:
-                    offsets[str(address)] = [len(vertices), *found]
-        print(region, len(offsets), "shells", sum(isinstance(k, int) for r in offsets.values() for k in r[1:]), "joints",
-              sum(len(r[-1]) for r in offsets.values() if isinstance(r[-1], list)), "sills")
-        (directory / "rebates.json").write_bytes((json.dumps(offsets, sort_keys=True)+"\n").encode())
+        write_region(region, directory)
+
+
+def write_region(region, directory):
+    data = json.loads((directory / "index.json").read_bytes())
+    offsets = {}
+    with (directory / "shells.bin").open("rb") as fp:
+        for key, (address, groups, _) in data["streams"].items():
+            if not groups or groups[0][0] != 0 or not data["doors"][key]:
+                continue
+            fp.seek(address)
+            size, length = struct.unpack("<II", fp.read(8))
+            vertices = np.frombuffer(zlib.decompress(fp.read(length)), "<f4").reshape(-1, 3)
+            assert len(vertices)*12 == size
+            found = list(locate(vertices))
+            if region == "outland":
+                _, n = struct.unpack("<II", fp.read(8))
+                fp.seek(n, 1)  # normal stream
+                _, n = struct.unpack("<II", fp.read(8))
+                colors = np.frombuffer(zlib.decompress(fp.read(n)), "<f4").reshape(-1, 4)
+                flags = list(thresholds(vertices, colors))
+                if flags:
+                    found.append(flags)
+            if found:
+                offsets[str(address)] = [len(vertices), *found]
+    print(region, len(offsets), "shells", sum(isinstance(k, int) for r in offsets.values() for k in r[1:]), "joints",
+          sum(len(r[-1]) for r in offsets.values() if isinstance(r[-1], list)), "sills")
+    (directory / "rebates.json").write_bytes((json.dumps(offsets, sort_keys=True)+"\n").encode())
 
 
 if __name__ == "__main__":

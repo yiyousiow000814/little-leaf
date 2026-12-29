@@ -187,10 +187,12 @@ func _stream(eye: Vector3):
 		reach.append(metres * scenery_scale)
 	var grace := HOUSE_GRACE * scenery_scale
 	var point = Vector2(eye.x, eye.z)
-	for region in districts.values():
+	for slug in districts:
+		var region = districts[slug]
+		var separate_doors:bool = slug in preload("res://terrain/entries/main.gd").VILLAGES
 		if not region[0].grow(maxf(skyline,air) + 180.).has_point(point):
 			continue
-		var star_region := is_same(region,districts.get("star"))
+		var star_region:bool = slug=="star"
 		for i in range(region[1], region[2]):
 			var cell = cells[i]
 			var box: AABB = cell[0]
@@ -200,7 +202,12 @@ func _stream(eye: Vector3):
 			# Dense high-rises dominate shadow passes. Reserve their fine
 			# geometry for the street and its immediate neighbours.
 			var city_block = kind == 0 and star_region
-			var range_end = 112.*scenery_scale if city_block else reach[kind]
+			var range_end:float = reach[kind]
+			if kind==0 and cell[3]:
+				# Full cells extend up to 64 m beyond the nearest facade.
+				# Leave small villages on the shared hinged-door radius.
+				if city_block:range_end=90.*scenery_scale
+				elif not separate_doors:range_end=maxf(76.,104.*scenery_scale)
 			var score = distance - 68. if kind == 1 and distance < 68. else distance
 			if distance > range_end + (grace if active.has(i) else 0.):
 				var delta=eye-eye.clamp(box.position,box.end)
@@ -219,7 +226,7 @@ func _stream(eye: Vector3):
 				targets[~i] = -1. + distance * .005
 			targets[key] = score
 			if kind == 3 and active.has(key):
-				tree_detail(active[key], distance)
+				tree_detail(active[key])
 	wanted = targets
 	for key in active.keys():
 		if not targets.has(key) and not targets.has(~key):
@@ -520,31 +527,35 @@ func detailed(rows, files):
 		meshes.append([active_entry[0],mesh,-1])
 	return meshes
 
-func tree_model(kind: String, variant: int, far: bool):
-	if far and (atlas_crowns or flight_radius()>0.):
-		var outside=get_parent().get_node("forest97")
+func tree_model(kind: String, variant: int, far: bool, skyline: bool=false):
+	if far and (skyline or atlas_crowns or flight_radius()>0.):
+		var outside=get_parent().get_node_or_null("forest97")
 		var alias={"fir":"pine","canopy":"round"}.get(kind,kind)
-		var id=outside.species.find(alias)
+		var id=outside.species.find(alias) if outside else -1
 		if id>=0:return outside._mesh(id,2,variant)
 	var key := "%s.%s.%s" % [kind, variant, far]
 	if not tree_cache.has(key):
 		tree_cache[key] = TREES.fit(tree_models.model(crops, kind, variant, far))
 	return tree_cache[key]
 
-func tree_detail(parent, distance):
-	var close: bool = distance < scenery_scale * (78. if parent.get_meta("close",false) else 61.)
-	var skyline_trees=atlas_crowns or flight_radius()>0.
-	if close == parent.get_meta("close",false) and skyline_trees == parent.get_meta("skyline",false):
-		return
-	parent.set_meta("close",close)
-	parent.set_meta("skyline",skyline_trees)
+# A town grove can span 136 m. LOD and culling operate on smaller stands,
+# keeping the source variant, survey transform and all trees in the stand.
+func tree_detail(parent):
 	for node in parent.get_children():
-		node.multimesh.mesh = tree_model(node.get_meta("kind"),node.get_meta("variant"),not close)
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if close else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var box:AABB=node.get_meta("stand")
+		var d:=stream_eye.distance_to(stream_eye.clamp(box.position,box.end))
+		var old:int=node.get_meta("tier",-1)
+		var tier:=0 if d<scenery_scale*(78. if old==0 else 61.) else 1
+		if tier>0 and (atlas_crowns or flight_radius()>0. or d>scenery_scale*(148. if old==2 else 172.)):
+			tier=2
+		if old==tier:continue
+		node.set_meta("tier",tier)
+		node.multimesh.mesh=tree_model(node.get_meta("kind"),node.get_meta("variant"),tier>0,tier==2)
+		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tier==0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 var wild_stems = preload("res://look/wild_stems.gd").new()
 
-func grove(parent, groups, distance, cell):
+func grove(parent, groups, _distance, cell):
 	wild_stems.prune(groups, districts, cell)
 	# Thaw the southern edge of the snow belt without drawing a line
 	# through a stand. Keep the full shape and the surveyed trunk position.
@@ -577,31 +588,39 @@ func grove(parent, groups, distance, cell):
 		if TREES.near_workshop(data[0][0],data[0][2]):
 			data = data.filter(func(r):return not TREES.workshop(r[0],r[2],r[3]))
 		if data.is_empty():continue
-		var forest = MultiMesh.new()
-		forest.transform_format = MultiMesh.TRANSFORM_3D
 		var kind = {"白桦":"birch", "橙黄秋叶树":"orange_t", "针叶树":"pine", "阔叶树":"round"}.get(species, species)
 		var variant := posmod(hash(Vector2(data[0][0],data[0][2])),4)
-		forest.mesh = tree_model(kind,variant,distance >= 61. * scenery_scale)
-		forest.instance_count = data.size()
-		parent.set_meta("close",distance < 61. * scenery_scale)
-		parent.set_meta("skyline",atlas_crowns or flight_radius()>0.)
-		for j in data.size():
-			var row = data[j]
-			var basis = Basis(Vector3.UP, row[5]).scaled(Vector3(row[3], row[4], row[3]))
-			var origin := Vector3(row[0],row[1],row[2])
-			# Sandpost 11349: transplant the one acacia rooted on the new
-			# stair into the sandy garden, retaining its size and orientation.
-			if species == "acacia" and origin.distance_squared_to(Vector3(12338.57,97.249,6783.03)) < .0025:
-				origin = Vector3(12338.16,97.46,6780.39)
-			forest.set_instance_transform(j, Transform3D(basis, origin))
-		var node = MultiMeshInstance3D.new()
-		node.multimesh = forest
-		node.set_meta("kind",kind)
-		node.set_meta("variant",variant)
-		node.extra_cull_margin = 3.
-		if distance >= 61. * scenery_scale:
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		parent.add_child(node)
+		var stands:={}
+		for row in data:
+			var loc:=Vector2i(floori(row[0]/40.),floori(row[2]/40.))
+			if not stands.has(loc):stands[loc]=[]
+			stands[loc].append(row)
+		for stand in stands.values():
+			add_stand(parent,species,kind,variant,stand)
+	tree_detail(parent)
+
+func add_stand(parent,species,kind,variant,data):
+	var forest = MultiMesh.new()
+	forest.transform_format = MultiMesh.TRANSFORM_3D
+	forest.instance_count = data.size()
+	var box:=AABB(Vector3(data[0][0],data[0][1],data[0][2]),Vector3.ZERO)
+	for j in data.size():
+		var row = data[j]
+		var basis = Basis(Vector3.UP, row[5]).scaled(Vector3(row[3], row[4], row[3]))
+		var origin := Vector3(row[0],row[1],row[2])
+		# Sandpost 11349: transplant the one acacia rooted on the new
+		# stair into the sandy garden, retaining its size and orientation.
+		if species == "acacia" and origin.distance_squared_to(Vector3(12338.57,97.249,6783.03)) < .0025:
+			origin = Vector3(12338.16,97.46,6780.39)
+		box=box.expand(origin).expand(origin+Vector3.UP*row[4])
+		forest.set_instance_transform(j, Transform3D(basis, origin))
+	var node = MultiMeshInstance3D.new()
+	node.multimesh = forest
+	node.set_meta("kind",kind)
+	node.set_meta("variant",variant)
+	node.set_meta("stand",box)
+	node.extra_cull_margin = 3.
+	parent.add_child(node)
 
 func update_star(eye: Vector3):
 	if not regions.has("star"):return

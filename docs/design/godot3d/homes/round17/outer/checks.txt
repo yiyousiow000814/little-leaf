@@ -1,0 +1,24 @@
+test_outland_rooms.gd
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Outland 546 houses, 6196 inside, 68 outside, 831 hinges, 22 high roofs, 0 not unloaded
+
+outland_check.gd
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Checked 546 shells and room frames, 496 moving entrances
+
+check_workmanship.gd
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Tower radial samples 2400
+Portal minimum vertex margin 0.1838526725769 m, local height 2.38535614013672
+粮食堆_B@野 4611 kernels, size (2.482524, 1.35, 2.568032)
+粮食堆_A@野 4537 kernels, size (2.482524, 1.35, 2.568032)
+粮食堆_C@野 4557 kernels, size (2.482524, 1.35, 2.568032)
+Stores 21 failures 0
+
+check_outland17.py
+Houses 546 changed interiors 298 removed primitives 9905
+Static contacts 85745 lights 2996 interior doors 831
+Rebated shells 447 exterior doors 496

@@ -97,3 +97,36 @@ static func stem(shape: ArrayMesh, material: Material) -> void:
 					builder.set_normal(Vector3(cos(angle),0.,sin(angle)))
 					builder.add_vertex(Vector3(1.598*side+.016*cos(angle),heights[ring],widths[ring]*sin(angle)))
 	builder.commit(shape)
+
+
+# Each bunch is five 14 mm stems. The stock mesh collapses the tops to
+# one point, and the two outer stems miss the rounded head at the bottom.
+# Bind them in two staggered rows within the rail and seat all five in the
+# head. Keep the source rings, UVs and material rows; rotate their normals
+# with each stem. Only the three snow-country variants share this topology.
+static func bind_sheaves(arrays: Array) -> void:
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	if points.size() != 852 or normals.size() != 852:
+		return
+	for bunch in 4:
+		var x := -.33 + .22 * bunch
+		for stem in 5:
+			var start := 36 + 204 * bunch + 34 * stem
+			var foot := points[start+18]
+			var tie := points[start+27]
+			if tie.distance_to(Vector3(x, .55, .05)) > .0001 or foot.distance_to(Vector3(x + (stem-2)*.035, .23, .07)) > .0001:
+				return
+			var row := 1. if stem % 2 == 0 else -1.
+			var base := Vector3(x + (stem-2)*.010, .23, .07 + .007*row)
+			var hook := Vector3(x + (stem-2)*.008, .55, .05 + .007*row)
+			var axis := tie-foot
+			var span := hook-base
+			var rotate := Quaternion(axis.normalized(), span.normalized())
+			for j in range(start,start+34):
+				var delta := points[j]-foot
+				var t := delta.dot(axis)/axis.length_squared()
+				points[j] = base + t*span + rotate*(delta-t*axis)
+				normals[j] = rotate*normals[j]
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals

@@ -60,7 +60,9 @@ class District extends "res://town/interiors.gd":
 		allowance = 1
 		pending = false
 		focus(eye)
-		if decor:decor.refresh(occupants, lights, eye)
+		if decor:
+			decor.refresh(occupants, lights, eye)
+			decor.station.warm(plans,eye)
 		if pending:
 			last = Vector3.INF
 			sample = Vector3.INF
@@ -90,6 +92,8 @@ func _ready():
 
 func _exit_tree():
 	set_process(false)
+	for local in active.values():
+		if local.decor:local.decor.station.finish_job()
 	active.clear()
 	cells.clear()
 	file = null
@@ -113,6 +117,7 @@ func _read(key: String):
 
 func _drop(key: String):
 	if active.has(key):
+		if active[key].decor:active[key].decor.station.finish_job()
 		var site: Node3D = active[key].site
 		site.hide()
 		site.queue_free()

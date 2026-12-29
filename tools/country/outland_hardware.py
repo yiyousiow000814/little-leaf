@@ -264,11 +264,11 @@ def tower_details(f,h,s):
             for j in range(16):
                 def p(k):
                     return .278*sin(k*pi/8),-.123,.762+.278*cos(k*pi/8)
-                g.rod(p(j),p(j+1),.091,'946949' if i==5 and j in (10,11) else '343338',n=8)
+                g.rod(p(j),p(j+1),.091,'343338',n=8)
         else:
             for j in range(6):
                 g.ball(j*.095-.227,.009,.093+.038*cos(2*j+i),.079,'56744a' if j%2 else MOSS,.63,.86)
-    return '塔脚旧轮胎和一处补丁' if wheel else '塔脚青苔'
+    return '塔脚防撞轮胎' if wheel else '塔脚青苔'
 
 
 def inward(door):
@@ -286,12 +286,15 @@ def inward(door):
 
 
 def apply(h,topo):
+    from outland_fixtures import EXTERIOR
     pose=h['位置']
     f=Local(*pose['门面正中'],pose['一楼地板海拔'],atan2(*pose['往右'][::-1]),'Walls')
     gates=[d for d in h['里面'][0]['门'] if d.get('大门') and d['式'] not in
            ('没有门扇的门口','没有门扇的拱口','石拱门')]
     details={}
     for j,s in enumerate(h['痕迹']):
+        if h['编号'] not in EXTERIOR.get(s,()):
+            continue
         name=''
         if gates and topo.doors:
             door=topo.doors[0]

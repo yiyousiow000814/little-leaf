@@ -45,8 +45,62 @@ var additions = {}
 var materials = {}
 var curtain: ArrayMesh
 
+# Decode one nearby product at a time. The job owns its file and arrays,
+# never a scene node or a rendering resource. A teleport can still load a
+# piece synchronously; the pending copy is then discarded on collection.
+var pending := -1
+var loading := ""
+var decoded := []
+var warm_frame := -1
+var locations := {}
+
+func finish_job():
+	if pending<0:return
+	WorkerThreadPool.wait_for_task_completion(pending)
+	pending=-1
+	if not additions.has(loading):
+		additions[loading]=_upload(decoded)
+	decoded=[]
+
+func warm(plans: Array, eye: Vector3):
+	if warm_frame==Engine.get_process_frames():return
+	warm_frame=Engine.get_process_frames()
+	if pending>=0:
+		if not WorkerThreadPool.is_task_completed(pending):return
+		finish_job()
+	if locations.is_empty():
+		for plan in plans:
+			if not GOODS.has(plan[0]):continue
+			var pieces: Array=[]
+			for kind in GOODS[plan[0]].values():
+				if kind in ["produce52","produce56"]:
+					for j in 3:pieces.append(kind+str(j))
+				else:
+					pieces.append(kind)
+					if kind=="crateA":pieces.append("crateB")
+			locations[plan[0]]=[Vector3(plan[1],plan[2],plan[3]),pieces]
+	var closest:=34.*34.
+	var next_piece:=""
+	for entry in locations.values():
+		var d:=eye.distance_squared_to(entry[0])
+		if d>=closest:continue
+		for kind in entry[1]:
+			if additions.has(kind):continue
+			next_piece=kind
+			closest=d
+			break
+	if next_piece.is_empty():return
+	loading=next_piece
+	pending=WorkerThreadPool.add_task(_unpack.bind(loading,decoded),false,"Station goods")
+
 func _piece(kind: String) -> ArrayMesh:
 	if additions.has(kind):return additions[kind]
+	var arrays:=[]
+	_unpack(kind,arrays)
+	additions[kind]=_upload(arrays)
+	return additions[kind]
+
+static func _unpack(kind: String, arrays: Array):
 	var file="goods" if KEEP.has(kind) else "station"
 	if kind in ["cabinet","table","jars","pots"]:file="medicine"
 	if kind.begins_with("produce"):file="produce"
@@ -57,15 +111,15 @@ func _piece(kind: String) -> ArrayMesh:
 	bank.seek(bank.get_position()+int(row[0]))
 	var raw=bank.get_buffer(int(row[1])).decompress(int(row[2]),FileAccess.COMPRESSION_DEFLATE)
 	var n=int(row[3])
-	var arrays=[]
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX]=raw.slice(0,12*n).to_vector3_array()
 	arrays[Mesh.ARRAY_NORMAL]=raw.slice(12*n,24*n).to_vector3_array()
 	arrays[Mesh.ARRAY_COLOR]=raw.slice(24*n,40*n).to_color_array()
 	arrays[Mesh.ARRAY_INDEX]=raw.slice(40*n).to_int32_array()
+
+static func _upload(arrays: Array) -> ArrayMesh:
 	var result=ArrayMesh.new()
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
-	additions[kind]=result
 	return result
 
 func _finish(key: String):
@@ -98,11 +152,18 @@ func _keep(kind: String, p: Vector3, slot: int) -> bool:
 	if kind=="basket":return slot in [49,952] or (slot==1430 and p.y>.79)
 	return slot in [31,1208,1209]
 
+# Read the original vertex streams before upload. The outer array is
+# private to each replacement, packed members are copy-on-write.
+func _arrays(source: ArrayMesh, surface: int) -> Array:
+	var rows: Array=source.get_meta("station_arrays",[])
+	if surface<rows.size():return rows[surface].duplicate()
+	return source.surface_get_arrays(surface)
+
 func _base(key: String, kind: String, source: ArrayMesh):
 	if retained.has(key):return retained[key]
 	var base=ArrayMesh.new()
 	for s in source.get_surface_count():
-		var arr=source.surface_get_arrays(s)
+		var arr=_arrays(source,s)
 		if kind in ["cabinet","table","jars","pots"] and s==1:
 			# Glass body is now a closed, shouldered ceramic vessel.
 			continue
@@ -240,7 +301,7 @@ static func fit_lining(id:String, rows:Array):
 func _weaver_frame(source: ArrayMesh) -> ArrayMesh:
 	if retained.has("weaverFrame"):return retained["weaverFrame"]
 	if source.get_surface_count()!=1 or source.surface_get_array_len(0)!=1020:return source
-	var arr=source.surface_get_arrays(0)
+	var arr=_arrays(source,0)
 	var wood:PackedVector3Array=arr[Mesh.ARRAY_VERTEX]
 	for j in 192:
 		if j%96>=48:wood[j].z=clampf(wood[j].z,-.505,.265)
@@ -273,7 +334,7 @@ func polish(house: Node3D, id: String):
 			if product=="cabinet" and node.get_meta("station_source","")!="药柜墙_A@叶":continue
 			if product=="oven" and node.get_meta("station_source","")!="大烤炉_C@叶":continue
 			if product!="" and not node.has_node("Goods_"+product):
-				var uv=node.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+				var uv=_arrays(node.mesh,0)[Mesh.ARRAY_TEX_UV2]
 				if uv and roundi(uv[0].x) in KEEP[product]:
 					if product=="tea":
 						# The survey references bare walls. Allow for both 29.5 mm
