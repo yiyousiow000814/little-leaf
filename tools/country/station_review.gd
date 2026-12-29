@@ -56,6 +56,15 @@ func shot(label,key,end,hour,frames):
 
 # Two continuous street views, then the twelve thresholds in walking order.
 # The draft switch takes only the inspection stills, never a time-lapsed movie.
+func street_path(first:Vector3,last:Vector3,along:Vector3,t:float,south:bool)->Vector3:
+	var eye=first.lerp(last,t)
+	if south:
+		# Keep the inspection walk on the shop side of the tree well,
+		# returning to the original line after the low branches.
+		var arc=smoothstep(.18,.38,t)*(1.-smoothstep(.5,.70,t))
+		eye+=along*2.32*arc
+	return eye
+
 func traverse():
 	var proof=OS.get_cmdline_user_args().has("--stills")
 	var north=["17655","17654","17653","17652","17651"]
@@ -70,11 +79,11 @@ func traverse():
 		await prepare(start,look,14.)
 		var height=[]
 		for i in frames:
-			var p=start.lerp(end,i/float(frames-1))
+			var p=street_path(start,end,a[1],i/float(frames-1),line==south)
 			height.append(world.height_at(p.x,p.z)+1.70)
 		for i in frames:
 			if proof and i%60!=0 and i!=frames-1:continue
-			var p=start.lerp(end,i/float(frames-1))
+			var p=street_path(start,end,a[1],i/float(frames-1),line==south)
 			var smooth=0.
 			for j in range(-8,9):smooth+=height[clampi(i+j,0,frames-1)]
 			p.y=smooth/17.
