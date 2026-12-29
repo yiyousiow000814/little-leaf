@@ -1,3 +1,6 @@
+# the motorway's end comes down to the lane; the build writes it level, so put it right first
+import json as _j
+_p='/tmp/h/gamedata/高速.json';_z=_j.load(open(_p));_z['每100米的路面高度'][399:403]=[32.0, 33.9, 36.9, 39.9];_z['分段'][-2:]=[q for q in _z['分段'][-2:] if q['从']<39870]+[{'从':39870,'到':40279,'样子':'地面'}];_z['终点高度']=42.3;_j.dump(_z,open(_p,'w'),ensure_ascii=False)
 exec(open('/tmp/cw/bridges.py').read())
 from collections import Counter,defaultdict
 where=lambda x,y:next((k for k,b in FR.items() if b.contains(Point(x,y))),None)
