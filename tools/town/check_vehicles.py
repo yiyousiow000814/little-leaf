@@ -248,7 +248,9 @@ def main():
             scale=CLIPPED.get((place,k,x,y),1.)
             decision=withheld(place,k,x,y,scale)
             reason='请扩大北侧图幅并补完整院内车位' if decision['reason']=='incomplete_tile' else '保留车位坐标，等地图腾出完整车位'
-            writer.writerow([place,slug,k,x,y,*(round(v*scale,3) for v in CARS[k][:2]),
+            if decision['reason']=='short_bay':
+                reason='货车侵入仓库，请提供完整装卸位或更短的车辆'
+            writer.writerow([place,slug,k,x,y,*(round(v*scale,3) for v in (CARS.get(k) or HEAVY[k])[:2]),
                              decision.get('available',''),decision.get('required',''),reason])
     with (args.output/'summary.csv').open('w',encoding='utf-8-sig',newline='') as f:
         csv.writer(f,lineterminator='\n').writerows(summary(rows))

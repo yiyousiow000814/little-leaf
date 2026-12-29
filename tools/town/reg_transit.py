@@ -344,6 +344,18 @@ def queue(f):
         f.rod((-2.878,y,.958),(2.878,y,.958),.054,'ac7943',n=6)
 
 
+# Small offsets within the same bay, keyed by surveyed owner and centre.
+# The final car is checked against the baked surface at its adjusted position.
+MOVES = {
+    ('热带岛屿','car_g',6627.8,15110.5):[6627.96,15110.5],
+    ('热带岛屿','car_b',7108.,15091.77):[7107.59,15091.81],
+    ('旧城区','car_g',10324.7,10332.3):[10324.89,10332.46],
+    ('旧城区','car_w',10082.9,10000.8):[10082.86,10000.56],
+    ('枫林城','car_y',25794.36,6586.21):[25794.75,6586.26],
+    ('枫脚村','car_y',25794.36,6586.21):[25794.75,6586.26],
+}
+
+
 def build(D,topo):
     D = Path(D)
     rng = random.Random(740)
@@ -388,6 +400,10 @@ def build(D,topo):
         if k not in KINDS:
             continue
         x,y = g.coords[0]
+        target=MOVES.get((D.name,k,x,y))
+        if target:
+            stats.setdefault('vehicle_adjustments',[]).append(dict(kind=k,source=[x,y],target=target))
+            x,y=target
         h = reg_track.DATUM[D.name] if any(d.covers(g) for d in platforms) else z(x,y)
         # Two survey points sit just beyond the boarding platform boundary.
         # Support each fixture on a cantilever instead of down on the ballast.
@@ -404,7 +420,7 @@ def build(D,topo):
         hold=withheld(D.name,k,x,y,s)
         if hold:
             stats.setdefault('withheld_vehicles',[]).append(hold)
-            rng.random()  # Preserve the colour draw for all following cars.
+            if k in town.CARS:rng.random()  # Preserve the colour draw for all following cars.
             continue
         counts[k]+=1
         if k in ('lamp','gaslamp','glowlamp'):

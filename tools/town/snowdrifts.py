@@ -121,7 +121,7 @@ def build(t,P,D):
             trap = np.exp(-(dist/1.68)**2)
         # One rounded bank runs into both sides of each inner corner.
         scallop = .14*np.sin(x*2.1+y*.84)+.082*np.cos(x*.94-y*1.75)+.044*np.sin(x*4.2+y*3.16)
-        width = (.41+.94*wind+1.56*trap+scallop)*fade
+        width = (.41+.94*wind+1.24*trap+scallop)*fade
         if tier:
             width = np.minimum(1.36,width)
         if len(clear) and not tier:
@@ -137,14 +137,20 @@ def build(t,P,D):
         if not tier:
             # Trim at the actual pad around concave bends and narrow ramps.
             inside = P.at(*xy.reshape(-1,2).T).reshape(xy.shape[:-1])
-            valid = np.isfinite(inside)&(np.abs(inside-ground[:,None])<.105)
+            valid = np.isfinite(inside)&(np.abs(inside-ground[:,None])<.24)
             ground = np.where(valid,inside+.012,ground[:,None])
-            rise *= np.where(valid[:,1:].all(1),1.,0.)
+            # A section can run off the pad near a turn. Melt just the
+            # outer part of its profile into the pad, never drop the crest.
+            limit = np.min(np.where(valid[:,1:],1.,v[None,1:]),axis=1)
+            limit = np.min(limit[None,:]+np.abs(u[:,None]-u[None,:])*length*.39,axis=1)
+            rise *= _fade(limit/.45)
         else:
             ground = ground[:,None]
         shape = v[None,:] ** (1.15+.17*np.sin(x*.64+y*.37))[:,None]
         lee = .5+.5*np.cos(1.73*x+.93*y+.5*np.sin(y*2.))
         curl = np.exp(-((v[None,:]-.65)/.14)**2)*lee[:,None]
         z = ground + rise[:,None]*(1.-_fade(shape)+.114*curl)-.018
+        if not tier:
+            z = ground-.018 + (z-ground+.018)*_fade((limit[:,None]-v[None,:])/.29)
         count += _strip(xy,z,'e7effa',v)
     return count

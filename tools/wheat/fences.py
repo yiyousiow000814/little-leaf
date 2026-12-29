@@ -191,7 +191,7 @@ def _pickets(f,length,slope,h,r,rng):
     n=max(1,round(length/.20))
     for j in range(n):
         x=(j+.5)*length/n
-        t=h+rng.uniform(-.045,.018)
+        t=h
         c=rng.choice(['a46e43','b37a49','be8a57','bb8350'])
         p=f.sub(x,-.019,slope*x)
         p.b(0,0,t*.46,.134,.051,t-.078,c)
@@ -445,9 +445,17 @@ def build(lines,objects,z,hard,houses,levels):
         _garage(Frame(pt.x,pt.y,levels[k][0],a,'Fences#'+str(k)),width)
 
     _utilities(lines,z,forbidden,counts)
+    # The seven older villages also use the shared survey-edge grade.
+    import sys
+    from pathlib import Path
+    town=str(Path(__file__).resolve().parents[1]/'town')
+    if town not in sys.path:
+        sys.path.append(town)
+    import fence_grade
     for kind,fn in [('wall2',_school_wall),('lowwall',_wall),('fence',_pickets),('hedge',_hedge)]:
         gap={'wall2':.303,'fence':.102,'hedge':.372,'lowwall':.168}[kind]
         avoid=openings.buffer(gap).union(buildings.buffer(gap*.7)).union(hard.buffer(gap-.009))
+        runs={}
         for p,g in lines:
             if p['kind']!=kind:
                 continue
@@ -457,10 +465,28 @@ def build(lines,objects,z,hard,houses,levels):
                 path=_setback(part,hard,gap).difference(avoid)
                 for piece in sh.get_parts(path):
                     if piece.geom_type!='LineString' or piece.length<.08:continue
+                    if kind!='hedge':
+                        runs.setdefault((p.get('height',1.39),p.get('thick',.26)*.5),[]).append(piece)
+                        continue
                     xy=piece.segmentize(1.87).coords
                     for (x,y),(u,v) in zip(xy,list(xy)[1:]):
                         length=hypot(u-x,v-y)
                         if length<.064:continue
                         f=Frame(x,y,z(x,y),atan2(v-y,u-x),'Shrubs' if kind=='hedge' else 'Fences')
                         fn(f,length,(z(u,v)-f.h)/length,p.get('height',1.39),p.get('thick',.26)*.5,rng)
+        for (h,r),pieces in runs.items():
+            for run in fence_grade.joined(pieces):
+                fit=fence_grade.profile(run,z,getattr(z,'wall_top',None),scalar=True)
+                if fit is None:
+                    continue
+                xy,grade,panels=fit
+                for i,(low,clear) in enumerate(panels):
+                    x,y=xy[i]
+                    u,v=xy[i+1]
+                    a,b=grade[i:i+2]
+                    length=hypot(u-x,v-y)
+                    if clear>.2:
+                        fence_grade.plinth((x,y,a),(u,v,b),low-.2,max(.111,r))
+                    f=Frame(x,y,a,atan2(v-y,u-x),'Fences')
+                    fn(f,length,(b-a)/length,h,r,rng)
     return dict(counts,moves=moves)

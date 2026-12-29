@@ -99,6 +99,11 @@ CLIPPED = {
 def withheld(place,k,x,y,scale):
     if CLIPPED.get((place,k,x,y))==scale:
         return dict(kind=k,x=x,y=y,reason='incomplete_tile',scale=scale)
+    # A full lorry at these points enters warehouse 195 or 189.
+    if place=='灯河港' and k=='lorry' and scale==1.0:
+        available={(23787.6,13037.6):7.55,(23554.8,13117.2):8.4}.get((x,y))
+        if available:
+            return dict(kind=k,x=x,y=y,reason='short_bay',available=available,required=10.4)
     span=HOLD.get((place,k,x,y))
     if span is None or scale!=1.0:return None
     return dict(kind=k,x=x,y=y,reason='sidewalk_overlap',available=span,required=2.44)

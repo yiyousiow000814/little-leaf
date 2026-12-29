@@ -9,24 +9,32 @@ def mill(part,level,meta):
  f=Frame(x,y,h,a,'Walls')
  def course(k,z1,z2,r,r2,c):
   f.sub(0,0,key=k).rod((0,0,z1),(0,0,z2),r,c,r2,48,k=='Walls')
- course('Walls',-1.6,wall+3.6,5.55,3.44,'f4ecd7')
+ # The new four-storey survey already includes the upper gallery.
+ updated=total<18
+ eaves=wall if updated else wall+3.6
+ top=4.15 if updated else 3.44
+ def radius(z):return 5.55-(z+1.6)*(5.55-top)/(eaves+1.6)
+ course('Walls',-1.6,eaves,5.55,top,'f4ecd7')
  course('Stone',-2.,1.22,5.62,5.25,'b7a98a')
  course('Stone',1.21,1.4,5.36,5.34,'ead8b7')
  for z in [4.95,10.35,15.42]:
-  r=5.55-(z+1.6)*2.11/(wall+5.2)
+  z*=eaves/15.8
+  r=radius(z)
   course('Walls',z,z+.17,r+.103,r+.101,'e4d6b9')
  for i in range(16):
-  z=wall+3.6+i*.325
+  dz=(total-.2-eaves)/16
+  z=eaves+i*dz
   r=4.17-i*.25
-  course('Roofs',z,z+.35,r,r-.35,shade('a2442f',1.+.045*cos(2.3*i)))
- course('Timber',15.52,15.86,3.76,4.24,'6b432c')
+  course('Roofs',z,z+dz+.025,r,r-.35,shade('7a4a32' if updated else 'a2442f',1.+.045*cos(2.3*i)))
+ course('Timber',eaves-.28,eaves+.06,top+.04,4.24,'6b432c')
  course('Iron',total-.24,total,.32,.07,'594438')
  for idx in range(6):
   t=tau*idx/6
   q=f.sub(0,0,0,t,'Timber')
   for elev in (3.42,8.11,13.38):
    if idx in (0,1) and elev<5:continue
-   r=5.55-(elev+1.6)*2.11/(wall+5.2)
+   elev*=eaves/15.8
+   r=radius(elev)
    q.b(0,r,elev,1.18,.34,1.78,'68432c')
    q.sub(0,0,key='Windows').b(0,r+.18,elev,.91,.02,1.48,'536566')
    q.b(0,r+.2,elev,.055,.08,1.55,'ecdcb1')
@@ -41,16 +49,19 @@ def mill(part,level,meta):
   for top in (.45,2.42):q.b(.72*i,5.616,top,.72,.06,.085,'473931')
  q.b(0,5.7,.044,2.81,1.07,.21,'cdbda1',True)
  # Raised axle keeps the tips clear of the walkway, even at full extension.
- height=13.84
- f.rod((0,2.8,height),(0,6.82,height),.43,'623c26',.27,16)
+ height=13. if updated else 13.84
+ span=9.2/10.86 if updated else 1.
+ tilt=pi/36 if updated else 0.
+ def axis_point(y,z=0.):return y*cos(tilt)-z*sin(tilt),z*cos(tilt)+y*sin(tilt)
+ f.rod((0,2.8,height-4.02*sin(tilt)),(0,6.82,height),.43,'623c26',.27,16)
  rotor=f.sub(0,6.83,height,key='Rotor')
  meta['axle']=list(rotor.at(0,0,0))
- meta['axis']=[-sin(a),0,cos(a)]
- rotor.rod((0,-.4,0),(0,.53,0),.67,'85522b',.51,12)
- rotor.rod((0,.54,0),(0,.79,0),.23,'4e4433',.21,14)
+ meta['axis']=[-sin(a)*cos(tilt),sin(tilt),cos(a)*cos(tilt)]
+ rotor.rod((0,*axis_point(-.4)),(0,*axis_point(.53)),.67,'85522b',.51,12)
+ rotor.rod((0,*axis_point(.54)),(0,*axis_point(.79)),.23,'4e4433',.21,14)
  for i in range(4):
   t=i*pi*.5+.18
-  def pt(u,v,d=0):return (u*cos(t)-v*sin(t),d,v*cos(t)+u*sin(t))
+  def pt(u,v,d=0):return (span*(u*cos(t)-v*sin(t)),*axis_point(d,span*(v*cos(t)+u*sin(t))))
   def beam(u,v,b,c,r):rotor.rod(pt(u,v),pt(b,c),r,'684022',n=8)
   beam(0,0,0,10.86,.132)
   beam(1.22,2.38,2.05,10.35,.077)

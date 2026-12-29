@@ -154,7 +154,8 @@ if region==7:
  ramp=np.clip((20.-np.abs(u))/6.,0.,1.)*np.clip((13.-np.abs(v))/5.,0.,1.)
  datum=np.interp(u,[-20,-10.2,0,10.1,20],[95,95.5,96.,96.9,97.7])-.071
  surface+=ramp*(datum-surface)
-if region==6:
+raised_ferry=region==6 and levels.get(2001,[0])[0]>50.
+if region==6 and not raised_ferry:
  # A flight across the slope keeps a landing at the waiting-room door.
  local=(xx>=10091)&(xx<=10093)&(yy>=8633)&(yy<=8642)
  profile=47.85+np.clip((8638.54-yy)*.58,0.,2.65)
@@ -176,7 +177,9 @@ if source.is_dir() and region==6:
   influence=np.clip((11.2-dist)/2.2,0,1)
   influence*=np.maximum(np.clip((27-abs(yy[sel]-8511))/9,0,1),np.clip((42-abs(yy[sel]-8794))/10,0,1))
   surface[sel]+=influence*(at-.071-surface[sel])
-meta['parking_grade']=transport.grade(surface,xx,yy,objects,plots,paved,houses,levels)
+surveyed_parking=source.is_dir() and (source.parent/'共用/停车的地方/停车平台'/(source.name+'.json')).exists()
+if not surveyed_parking:
+ meta['parking_grade']=transport.grade(surface,xx,yy,objects,plots,paved,houses,levels)
 if source.is_dir():
  # The outer side of a deep timber porch used to hang over the downhill
  # bank. Seat the whole entry, then ease into the yard beyond it. Never
@@ -207,7 +210,12 @@ def z(x,y,field=surface):
  return float(a+(field[j,i+1]-a)*s+(field[j+1,i]-a)*t+(field[j+1,i+1]+a-field[j+1,i]-field[j,i+1])*max(s+t-1,0))
 import fields
 water,water_level=fields.basin(files,water,bed,z,xx,yy,original)
-if region==6:
+parking=Polygon()
+if surveyed_parking:
+ import village_grade
+ parking=village_grade.setup(source,files,area.bounds,surface,bed,water,paves,plots)
+ z.wall_top=village_grade.topo.wall_top
+if region==6 and not raised_ferry:
  step=Frame(10092.41,8638.55,48.1,0,'Stone')
  rise=(z(10094.,8633.8)+.179-48.1)/16
  step.b(-.29,1.,-.262,1.95,2.03,.52,'b99e79',True)
@@ -277,7 +285,7 @@ occupied=sh.union_all([g for p,g in houses])
 sh.prepare(hard);sh.prepare(occupied)
 foot=polygons(['步道红砖']).difference(hard)
 railbed=rail.corridor(files)
-protected=sh.union_all([hard,occupied,foot,paths_union,railbed,water]+[g for p,g in plots if p['kind'] not in ('farm','wheat','park','green','lawn','turf')]+[g.buffer(.58) for p,g in objects if p['kind'] in ('bench','lamp','gdoor')])
+protected=sh.union_all([hard,occupied,foot,paths_union,railbed,water,parking]+[g for p,g in plots if p['kind'] not in ('farm','wheat','park','green','lawn','turf')]+[g.buffer(.58) for p,g in objects if p['kind'] in ('bench','lamp','gdoor')])
 crop=sh.union_all([g for p,g in plots if p['kind']=='wheat']).difference(protected.buffer(.49))
 for p,g in plots:
  if p['kind']=='wheat':fill(g.intersection(crop),R.choice(['d9ae59','dfb95d','e7c373','d5ac52','e2be67']))
@@ -285,7 +293,7 @@ for p,g in plots:
 for source_mask in [hard,foot]:
  sh.prepare(source_mask)
  bed[sh.contains_xy(source_mask,xx,yy)]-=.078
-no_grass=sh.union_all([hard,occupied,foot,paths_union,railbed,water,crop]+[g for p,g in plots if p['kind'] not in ('farm','wheat','park','green','garden','lawn','jgarden')]+[g.buffer(1.12) for p,g in objects if p['kind'] not in ('round','orange_t')])
+no_grass=sh.union_all([hard,occupied,foot,paths_union,railbed,water,crop,parking]+[g for p,g in plots if p['kind'] not in ('farm','wheat','park','green','garden','lawn','jgarden')]+[g.buffer(1.12) for p,g in objects if p['kind'] not in ('round','orange_t')])
 rng=np.random.default_rng(740)
 def seeds(mask,spacing):
  sh.prepare(mask)
@@ -301,7 +309,11 @@ print('fields',len(wheat),len(grass),meta['fields'],flush=True)
 drop=sh.union_all([g.buffer(1.96)for p,g in objects if p['kind'] in ('dropk','dropw','tactile','zeb5','zeb6','zeb7','zeb4','zeb8')])
 def curb(x,y):return .021+.093*min(1,drop.distance(Point(x,y))/.97)
 def layer(x,y):return .069+curb(x,y)
-def pave(key,g,tone,rise,solid):
+if surveyed_parking:
+ pavement=village_grade.levels(objects,road)
+ def layer(x,y):
+  return float(pavement.walk(np.array([x]),np.array([y]))[0])-z(x,y)
+def pave(key,g,tone,rise,solid,on_road=False):
  f=Frame(key=key)
  # Grid cut ensures the tessellation follows the local terrain at bends.
  for poly in sh.get_parts(g):
@@ -312,16 +324,21 @@ def pave(key,g,tone,rise,solid):
   sh.prepare(poly)
   bits=sh.intersection(poly,boxes[sh.intersects(poly,boxes)])
   tris=sh.get_parts(sh.constrained_delaunay_triangles(bits))
+  if surveyed_parking and (key=='Walk' and rise is layer or on_road):
+   v=sh.get_coordinates(tris).reshape(-1,4,2)[:,:3].reshape(-1,2)
+   heights=pavement.walk(*v.T) if key=='Walk' else pavement.road(*v.T)+(.008 if key=='Border' else 0.)
+   village_grade.streets._geometry(key,np.column_stack([v,heights]).reshape(-1,3,3),tone,solid)
+   continue
   for v in sh.get_coordinates(tris).reshape(-1,4,2):
    xyz=[(x,y,z(x,y)+rise(x,y)) for x,y in v[:3]]
    f.tri(*xyz,tone,solid)
 for material,name,tone in [('柏油','Highway','989992'),('石砖','Cobbles','ccb592'),('巷子','Cobbles','d4ba93'),('柏油（公路）','Highway','93948d'),('平石收边','Border','e7d4ac')]:
- pave(name,polygons([material]),tone,lambda x,y:.07 if name!='Border' else .078,True)
+ pave(name,polygons([material]),tone,lambda x,y:.07 if name!='Border' else .078,True,True)
 pave('Walk',walk,'e2cfac',layer,True)
 pave('Foot',polygons(['步道红砖']).difference(hard),'c48a6a',lambda x,y:.038,False)
 for p,g in plots:
  if p['kind'] in ('dvf','dvb','dvs'):
-  pave('Cobbles',g.difference(hard),dict(dvf='bfae92',dvb='bd825e',dvs='d5bf9e')[p['kind']],lambda x,y:.017,False)
+  pave('Cobbles',g.difference(hard).difference(parking),dict(dvf='bfae92',dvb='bd825e',dvs='d5bf9e')[p['kind']],lambda x,y:.017,False)
  if p['kind']=='turf':
   pitch=g.buffer(-.72)
   boxline=LineString(pitch.exterior.coords)
@@ -420,6 +437,9 @@ for p,axis in features('桥和隧道'):
     f.b(-axis.length/(2*n),0,-.476,axis.length/n+.02,.27,.94,'ad9b80',True)
    prev=h
 meta['road_bridges']=len(bridges)
+if surveyed_parking:
+ meta['parking_grade']=village_grade.build(source)
+ parked,meta['parking_grade']['adjustments']=village_grade.clear_entries(objects,houses,hard)
 meta['rail']=rail.build(files,z,houses,levels,objects)
 import buildings,shops,transport,gardens,fences,importlib
 fixture_z=z
@@ -433,6 +453,8 @@ if region in (5,6):
  meta['lights'].extend(meta['docks']['lights'])
  fixture_z=docks.fixture_z(files,z,plots,water_level)
 transport.ground=z
+if surveyed_parking:
+ transport.support=village_grade.tyres()
 buildings.garages=fences.garage_centres(objects,houses)
 # Replace the hedge along the narrow mill entry by a thin retaining wall.
 mill_access=LineString([(7397.86,8563.5),(7404.34,8572.8)]).buffer(.91)
@@ -456,6 +478,7 @@ for p,g in objects:
  t=p['kind'];x,y=g.coords[0];a=p.get('angle',0)
  s=p.get('scale',1.)
  h=base(x,y)
+ if surveyed_parking and transport.vehicle(t):h=transport.support(x,y)
  if t in ('lily','goose','duck','reed'):
   p=dict(p,afloat=water.covers(g))
   if p['afloat']:h=water_level(x,y)+.014
@@ -601,6 +624,7 @@ else:
 if source.is_dir() and region>1:
  buildings.design=region
  buildings.avoid=hard.union(occupied)
+ if surveyed_parking:buildings.avoid=buildings.avoid.union(parked)
 if source.is_dir() and 'aprons' in meta:
  from doorstep import stone_landing
  entrance_limits=hard.union(occupied)

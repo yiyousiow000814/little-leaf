@@ -4,6 +4,7 @@ from mesh import Frame, shade
 from carports import accessible, equipment
 
 ground = None  # bake supplies its triangulated, road-graded terrain sampler
+support = None
 region = 1
 IVORY, WOOD, IRON = 'fff1cd', '955732', '384440'
 BLUE, GOLD, RED = '457494', 'e9ab3f', 'bb4934'
@@ -15,6 +16,8 @@ def floor(f, x, y):
     if ground is None:
         return 0.
     u,v,h = f.at(x,y)
+    if support and isinstance(f,Chassis):
+        return support(u,v)-h
     return ground(u,v) - ground(f.x, f.y) - (h-f.h)
 
 
@@ -22,7 +25,7 @@ class Chassis(Frame):
     """Fit one plane through the four suspension mounts, retaining the plan footprint."""
     def __init__(self, f, a, w):
         super().__init__(f.x,f.y,f.h,f.a,f.key)
-        samples = [(x,y,floor(f,x,y)) for x in (-a,a) for y in (-w,w)]
+        samples = [(x,y,support(*f.at(x,y)[:2])-f.h if support else floor(f,x,y)) for x in (-a,a) for y in (-w,w)]
         self.lift = sum(h for x,y,h in samples)/4
         self.pitch = sum(x*h for x,y,h in samples)/(4*a*a)
         self.roll = sum(y*h for x,y,h in samples)/(4*w*w)
@@ -70,6 +73,10 @@ FLEET = {
 # Longitudinal and transverse wheel offsets for commercial vehicles.
 AXLES = {'lorry':(3.48,1.43), 'van':(2.31,1.28), 'forklift':(.82,.51),
          'plow':(2.07,1.19)}
+
+
+def vehicle(kind):
+    return kind in FLEET or kind in AXLES or kind=='gtruck'
 
 
 def grade(surface,xx,yy,objects,plots,hard,houses,levels):
