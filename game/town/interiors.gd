@@ -12,6 +12,7 @@ var offset: int
 var forms: Array
 var occupants: Dictionary = {}
 var hinges: Dictionary = {}
+var joinery
 var lights: Array = []
 var last := Vector3.INF
 var sample := Vector3.INF
@@ -272,6 +273,7 @@ func _bind(plan: Array, parent: Node3D):
 			_prepare_surfaces(rows, kind, district=="outland" or district=="cape")
 		if district=="outland" and kind==2 and TOWER_DEPTH.has(id):
 			_tower_plaster(rows,TOWER_DEPTH[id],atan2(house.global_basis.x.z,house.global_basis.x.x))
+		if district=="outland" and id in ["1933","1951"]:preload("res://terrain/outland/platform_well.gd").room(id,rows,kind)
 		if district=="outland" and id=="16633":preload("res://terrain/outland/station_jamb.gd").room(rows,kind)
 		geometry.buffer = rows
 		cursor += count*80
@@ -326,9 +328,13 @@ func _bind(plan: Array, parent: Node3D):
 		for y in [.085,h*.48,h-.072]:
 			_panel(leaf,Vector3(width*.5,y,0),Vector3(width-.202,.105,.055))
 		var grip := minf(1.,h*.52)
-		_panel(leaf,Vector3(width-.078,grip,0),Vector3(.045,.053,.142),brass)
-		for side in [-1.,1.]:
-			_panel(leaf,Vector3(width-.126,grip,side*.078),Vector3(.144,.039,.038),brass)
+		if district=="leaf" and id in preload("res://terrain/rooms/decor/station.gd").STREET:
+			if not joinery:joinery=preload("res://terrain/rooms/decor/joinery.gd").new()
+			joinery.fit(leaf,id,width,h,grip)
+		else:
+			_panel(leaf,Vector3(width-.078,grip,0),Vector3(.045,.053,.142),brass)
+			for side in [-1.,1.]:
+				_panel(leaf,Vector3(width-.126,grip,side*.078),Vector3(.144,.039,.038),brass)
 		for y in [.21,h-.24]:
 			var pin := MeshInstance3D.new()
 			pin.mesh = forms[1]

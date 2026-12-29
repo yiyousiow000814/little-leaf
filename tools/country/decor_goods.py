@@ -17,9 +17,9 @@ mapping={"bolts":["货桌_cloth",1152,[31]],"swatches":["柜台_cloth",216,[2235
          "table":["货桌_jars",1846,[31,2023,2024]],
          "jars":["货架_jars",2944,[31,2023,2024]],
          "pots":["柜台_jars",432,[5771,5772,2235,2023,2024]],
-         "flowers":["花桶台阶_C",24882,[805,2688,8011,8013,8015]],
-         "flowerTable":["货桌_flower",6216,[31,805,2880,3045,2774]],
-         "flowerDesk":["柜台_flower",1590,[805,2880,3045,2235,5771,5772]]}
+         "flowers":["花桶台阶_C",24882,[2688]],
+         "flowerTable":["货桌_flower",6216,[31]],
+         "flowerDesk":["柜台_flower",1590,[2235,5771,5772]]}
 
 def geos(k):
  a,n,*_=cat[k]
@@ -45,21 +45,13 @@ def components(k):
   for sel in by.values(): x=xyz[sel]; yield int(u[sel[0],0]),x
 
 
-def blossom(p,r,c,s):
-    for a in np.arange(5)*tau/5+s:
-        axis=np.array([cos(a),0,sin(a)])
-        side=np.cross(axis,up)
-        # Roll the lip away from the throat and incline heads independently.
-        slope=.65+.23*sin(s+a)
-        shell([[p+r*(t*axis+up*(slope*t*t-.22)+w*(cos(b)*side-sin(b)*up*.35))
-                for b in np.arange(5)*tau/5]
-               for t,w in [(-.04,.1),(.56,.48),(.87,.41),(1,.1)]],c)
-    pipe([p+r*up*t for t in [-.46,-.04,.10,.2]],r*np.array([.12,.39,.30,.09]),'f7bd53',GLAZE,7)
-
-
 def generate(name,key):
     _,n,keep=mapping[name]
     assert len(next(geos(key))[1])==n
+    if name.startswith('flower'):
+        from decor_flowers import arrangement
+        arrangement(name,components(key),palette)
+        return
     if name in ("bolts","swatches"):
         from decor_bolts import bolts
         bolts(name=="swatches")
@@ -79,9 +71,7 @@ def generate(name,key):
         def turn(profile,color=c,mode=GLAZE):
             shell([[(x+r*b*cos(a),y+h*t,z+r*b*sin(a)) for a in np.arange(24)*tau/24]
                    for t,b in profile],color,mode)
-        if name.startswith('flower'):
-            blossom(mid,r,c,x*48+y*35)
-        elif name=='copper':
+        if name=='copper':
             if len(p)!=162:continue
             turn([(0,.61),(.04,.69),(.15,.78),(.36,.97),(.5,1),(.67,.91),(.8,.68),(.83,.57)],c,METAL)
             turn([(.825,.58),(.86,.64),(.89,.61),(.95,.42),(.98,.15)],brass,METAL)

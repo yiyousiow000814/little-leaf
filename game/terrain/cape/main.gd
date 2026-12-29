@@ -22,22 +22,11 @@ func _ready():
 	plans = data.doors
 	rebates = JSON.parse_string(FileAccess.get_file_as_string(folder+"rebates.json"))
 	add_child(doors)
-	for kind in 4:
-		var mat := StandardMaterial3D.new()
-		mat.vertex_color_use_as_albedo = true
-		mat.vertex_color_is_srgb = true
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mat.albedo_color = Color(.565, .565, .575)
-		mat.roughness = .86
-		if kind in [1,2]:
-			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			mat.albedo_color = Color(.86, .96, 1., .32 if kind == 1 else .88)
-			mat.roughness = .25
-		if kind in [2,3]:
-			mat.emission_enabled = true
-			mat.emission = Color(.11,.15,.18) if kind == 2 else Color(1.,.69,.32)
-			mat.emission_energy_multiplier = .12 if kind == 2 else .45
-		materials.append(mat)
+	var paint = preload("res://town/shell_paint.gd")
+	materials.append(paint.make(Color(.565,.565,.575),.86))
+	materials.append(paint.make(Color(.86,.96,1.,.32),.25))
+	materials.append(paint.make(Color(.86,.96,1.,.88),.25,Color(.11,.15,.18),.12))
+	materials.append(paint.make(Color(.565,.565,.575),.86,Color(1.,.69,.32),.45))
 	if ResourceLoader.exists(PATH+"rooms.gd"):
 		rooms = load(PATH+"rooms.gd").new()
 		rooms.region = region

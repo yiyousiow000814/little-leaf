@@ -30,6 +30,7 @@ func _ready():
 		if meadow:meadow.reserve_store(Vector2(center.x,center.z),radius)
 
 func install(key, models):
+	if key in ["1933","1951"]:preload("res://terrain/outland/platform_well.gd").shell(key,models,anchors)
 	if key=="16633":preload("res://terrain/outland/station_jamb.gd").shell(models)
 	super(key,models)
 	if not stores.has(key):return

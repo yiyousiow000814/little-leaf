@@ -40,6 +40,22 @@ def apply(write=False, stations=STATIONS):
         zz = 3+768*j+table["f0"]//769
         u = (xx-x)*c+(zz-z)*s
         d = (xx-x)*s-(zz-z)*c
+        if station in (1932, 1950):
+            # On raised platforms the stairwell sits in a retaining wall.
+            # Do not grow a second grass bank up through the paving. Only
+            # adjust grade samples, never the track reservation or road.
+            mask = (d >= 8.1) & (d <= 17.3) & (abs(u) <= 37.5)
+            ix = np.flatnonzero(mask)
+            raw = map_coordinates(dem, ((zz[ix]-3)/6,(xx[ix]-3)/6),order=1)
+            old = raw + table["f1"][ix]
+            # Ease the cut into the verge. Keep the entire well clear
+            # through the support triangle beyond either edge.
+            t = np.minimum((d[ix]-8.1)/2, (37.5-abs(u[ix]))/1.9).clip(0.,1.)
+            t = t*t*(3.-2.*t)
+            ceiling = h - .16 + (1.-t)*3.2
+            lower = old > ceiling + .0001
+            table["f1"][ix[lower]] = ceiling[lower] - raw[lower]
+            print("retaining wall",station,lower.sum())
         near = (d>=8.) & (d<=12.75) & (abs(u)<=10.25)
         cells = np.flatnonzero(near)
         elevations = map_coordinates(dem, ((zz[cells]-3)/6,(xx[cells]-3)/6),order=1)

@@ -10,13 +10,9 @@ varying vec4 panel;
 varying vec3 local;
 varying vec3 source_normal;
 
+#include "res://town/relative.gdshaderinc"
+
 void vertex() {
-	// Wall hangings and narrow furniture legs become subpixel at the
-	// far side of a room. Subtract long world coordinates in metres
-	// before rotation. Ease into that frame away from contact details.
-	vec3 origin = MODEL_MATRIX[3].xyz - INV_VIEW_MATRIX[3].xyz;
-	float blend = smoothstep(16., 25., dot(origin, origin));
-	MODELVIEW_MATRIX[3].xyz = mix(MODELVIEW_MATRIX[3].xyz, mat3(VIEW_MATRIX)*origin, blend);
 	material_row = int(UV2.x + 0.5);
 	panel = CUSTOM0;
 	local = VERTEX;
@@ -24,6 +20,7 @@ void vertex() {
 	if (VERTEX.y > pipe_height - 0.001) {
 		VERTEX.y += pipe_extension;
 	}
+	POSITION = relative_clip(VERTEX, MODEL_MATRIX, INV_VIEW_MATRIX, VIEW_MATRIX, PROJECTION_MATRIX);
 }
 
 float grain(vec2 p) {

@@ -36,21 +36,12 @@ float inset(vec2 p, float w) {
     return joint(p,vec2(w),fwidth(p));
 }
 
+#include "res://town/relative.gdshaderinc"
+
 void vertex() {
     // The interior lining and the shell share a reveal at doors and windows.
     // Offset only the lining depth. Keep projection, collision and plan unchanged.
-    vec4 eye_vertex=MODELVIEW_MATRIX*vec4(VERTEX,1.);
-    // A non-orthogonal footprint denotes wedge infill in faceted walls.
-    // At tall jambs subtract camera origin before turning into view space.
-    // This preserves the reveal clearance when far from the map origin.
-    // Straight window reveals use a 234 mm lining inside the 250 mm shell.
-    float lining=min(length(MODEL_MATRIX[0].xz),length(MODEL_MATRIX[2].xz));
-    bool wedge=abs(MODEL_MATRIX[1].y)>1.45 && abs(dot(MODEL_MATRIX[0].xz,MODEL_MATRIX[2].xz))>.00005;
-    if (abs(lining-.234)<.0001 || wedge) {
-        vec3 base=MODEL_MATRIX[3].xyz-INV_VIEW_MATRIX[3].xyz;
-        eye_vertex.xyz=mat3(VIEW_MATRIX)*(base+mat3(MODEL_MATRIX)*VERTEX);
-    }
-    POSITION=PROJECTION_MATRIX*eye_vertex;
+    POSITION = relative_clip(VERTEX, MODEL_MATRIX, INV_VIEW_MATRIX, VIEW_MATRIX, PROJECTION_MATRIX);
     if (PROJECTION_MATRIX[3][3]==0.0 && POSITION.w>0.0) {
         float separation=min(.0035,.002*POSITION.w);
         POSITION.z += PROJECTION_MATRIX[3][2]*separation/(POSITION.w-separation);

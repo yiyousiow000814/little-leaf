@@ -445,6 +445,70 @@ def approach(site, info):
     site.stats["station_front_steps"] += n
 
 
+def high_platform(site, geometry, limit, a, b, v, rise):
+    """Retain the two elevated platforms on masonry rather than a dirt bank."""
+    f = site.f
+    # Clip the slab to the rail side of the well. The strip on the hall
+    # side was a 0.8 m ledge floating across the station windows.
+    left, right = -limit - a, limit + b
+    lip = v + 1.
+    deck = geometry.difference(sh.box(left, 0, right, lip))
+    paved(f, deck, rise - .009, depth=rise+3.6, spacing=1.46)
+
+    # Jointed coping, lower sill and narrow stone piers along the original
+    # track-facing edge. Recess the facing inside the surveyed railway limit.
+    edge = max(
+        itertools.pairwise(geometry.exterior.coords),
+        key=lambda segment: abs(segment[0][0]-segment[1][0]) + sum(p[1] for p in segment)
+    )
+    start, end = sorted(edge)
+    dx, dy = end[0]-start[0], end[1]-start[1]
+    length = math.hypot(dx,dy)
+    wall = f.sub(start[0],start[1],0,math.atan2(dy,dx))
+    bays = math.ceil(length / 3.5)
+    for i in range(bays):
+        step = length / bays
+        middle = (i+.5)*step
+        block(wall, middle, -.075, step-.014, .185, rise+.014, .16, "dfcfaf")
+        block(wall, middle, -.061, step-.012, .192, rise-.21, .095, "998672")
+        block(wall, i*step+.14, -.035, .23, .17, rise-.32, rise+3.5, "ab947e")
+
+    # Track-side benches on 1933 are double-sided. Carry both feet on
+    # the lip, keeping the 1.38 m sloping path and its inner rail clear.
+    shelf = site.id == 1932
+    lip_edge = lip-.293 if shelf else lip
+    if shelf:
+        block(f,right/2,(lip+lip_edge)/2,right,lip-lip_edge,
+              rise-.014,.146,"b9aa93")
+    # Fence the exposed drop along the back of the platform. The open
+    # ends are the top landings, so never run a rail across the flights.
+    runs = [(left, right, lip)] if not shelf else [(left, 0, lip), (0, right, lip_edge)]
+    for lo, hi, edge in runs:
+        y = edge+.049
+        for z, rad in ((.48,.021),(.72,.015),(1.03,.037)):
+            f.rod((lo,y,rise+z),(hi,y,rise+z),rad,HAND,n=8)
+            if shelf and hi==0:
+                f.rod((0,lip_edge+.049,rise+z),(0,y,rise+z),rad,HAND,n=8)
+        for x in np.linspace(lo+.046,hi-.046,math.ceil((hi-lo)/1.48)+1):
+            block(f, x, y, .09, .09, rise+.05, .073, "9b8264")
+            f.rod((x,y,rise),(x,y,rise+1.04),.031,HAND,n=7)
+
+    # Stone cheeks stop the side of the flight and ramp being open
+    # beneath the handrail when viewed from the concourse.
+    for sign, run, half, inset in ((-1,a,.99,.23),(1,b,.68,.117)):
+        x, end = sign*limit, sign*(limit+run)
+        for t in (-half, half):
+            j = v+t
+            f.q((x,j,-inset), (end,j,rise-inset), (end,j,-3.75),
+                (x,j,-3.75), "958470")
+    # Flush side returns at the ramp and a solid support at each end.
+    f.q((limit,v+.68,-.015),(right,v+.68,rise-.015),
+        (right,lip,rise-.015),(limit,lip,-.015), "ac9985")
+    for sign, run, half in ((-1,a,1.),(1,b,.69)):
+        block(f, sign*(run+limit-.046), v, .09, 2*half, rise-.22,
+              rise+3.5, "9c8c75")
+
+
 def station(site, info):
     f = site.f
     dh = info["差"]
@@ -488,7 +552,10 @@ def station(site, info):
         v = 11.98
         mask = sh.box(-a - limit, 11.54, b + limit, v + 0.68)
         deck = geometry.difference(mask)
-    paved(f, deck, dh - 0.009, depth=0.49, spacing=1.46)
+    if site.id in (1932, 1950):
+        high_platform(site, geometry, limit, a, b, v, dh)
+    else:
+        paved(f, deck, dh - 0.009, depth=0.49, spacing=1.46)
     pad_depth = v + (1.0 if site.id != 1940 else 0.66) - 11.52
     block(f, 0, 11.52 + 0.5 * pad_depth, limit * 2, pad_depth, -0.008, 0.43)
     flight(

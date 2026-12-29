@@ -21,6 +21,7 @@ class District extends "res://town/interiors.gd":
 		last = Vector3.INF
 
 	var decor
+	var exteriors
 
 	func _payload(plan: Array) -> PackedByteArray:
 		if district=="leaf":
@@ -32,6 +33,9 @@ class District extends "res://town/interiors.gd":
 	func _bind(plan: Array, parent: Node3D):
 		# Keep nearest-first order but avoid constructing four sets of
 		# furniture in the same frame. Re-evaluate after movement.
+		if exteriors and exteriors.waiting_at(Vector3(plan[1],plan[2],plan[3])):
+			pending = true
+			return
 		if allowance == 0:
 			pending = true
 			return
@@ -142,6 +146,7 @@ func _near(eye: Vector3):
 			site.name = "Rooms_"+key
 			add_child(site)
 			var rooms := District.new()
+			rooms.exteriors=get_node_or_null("../places")
 			rooms.setup(site,key)
 			rooms.warm_frame = Engine.get_process_frames()
 			for lamp in rooms.lights:

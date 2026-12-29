@@ -22,12 +22,44 @@ func kind(source: String, offset: int) -> String:
 	return index[source][str(offset)][0]
 
 
+# The timber deck of the adjacent shop meets the plinth in the same
+# vertical plane. Recess only its first 125 mm slab, before any vertex cuts.
+static func fit_deck(source: String, offset: int, geometry: Array):
+	if source != "town/leaf/houses01.bin" or offset != 2590975:return
+	var v: PackedVector3Array = geometry[0].to_vector3_array()
+	if v.size() != 398*3 or absf(v[6].y-v[0].y-.125)>.0001:return
+	var center := (v[0]+v[2])*.5
+	for i in 36:
+		var delta := center-v[i]
+		delta.y=0
+		v[i]+=delta.normalized()*.022
+	geometry[0]=v.to_byte_array()
+
+
+# The 400 mm deep front and rear plaster reveals share the top plane
+# of the stone base. Seat the finish just above it, below the room floor.
+static func _seat_thresholds(v: PackedVector3Array):
+	if v.is_empty():return
+	var level := v[0].y
+	for p in v:level=minf(level,p.y)
+	for k in range(0,v.size(),3):
+		if v[k].y!=level or v[k+1].y!=level or v[k+2].y!=level:continue
+		var a:=v[k].distance_to(v[k+1])
+		var b:=v[k+1].distance_to(v[k+2])
+		var c:=v[k+2].distance_to(v[k])
+		if absf(minf(a,minf(b,c))-.4)>.002:continue
+		var width:=a+b+c-minf(a,minf(b,c))-maxf(a,maxf(b,c))
+		if absf(width-.9)>.002 and absf(width-1.05)>.002:continue
+		for j in 3:v[k+j].y+=.0025
+
+
 # facades5.window put the 270 mm sill top on the plaster return, with
 # 150 mm of overlap behind the wall face. Match the top and its attached
 # 90 mm fascia as a pair. Seat the board just under the reveal, leaving
 # the fixed exterior moulding and the vertex order of the paint bank intact.
 static func _seat_sills(geometry: Array):
 	var v: PackedVector3Array = geometry[0].to_vector3_array()
+	_seat_thresholds(v)
 	for k in range(0,v.size()-11,3):
 		if v[k] != v[k+10] or v[k+2] != v[k+7]:continue
 		if v[k+1] != v[k+5] or v[k] != v[k+3] or v[k+2] != v[k+11]:continue

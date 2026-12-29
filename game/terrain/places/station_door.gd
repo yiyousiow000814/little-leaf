@@ -29,7 +29,29 @@ func pin(x,y,z,r,h,color,angle=0.):
 	part.height=h
 	shape(part,Vector3(x,y,z),color,Basis(Vector3.RIGHT,angle))
 
+const BANK := "res://terrain/places/door_joinery.bin"
+var parts: Array
+var shapes: Dictionary
+
 func build(p:Array,paint,glass):
+	var across=Vector3(p[4],0,p[5]).normalized()
+	axes=Basis(across,Vector3.UP,across.cross(Vector3.UP))
+	if shapes.is_empty():
+		var leaf=FileAccess.open_compressed(BANK,FileAccess.READ,FileAccess.COMPRESSION_DEFLATE)
+		if leaf:shapes=leaf.get_var()
+	if not shapes.is_empty():
+		var cached=shapes.get(str(p[0]))
+		if cached and cached[0]==p.slice(4,8):
+			var mesh=ArrayMesh.new()
+			for i in 2:
+				mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,cached[i+1])
+				mesh.surface_set_material(i,glass if i else paint)
+			return mesh
+	return carve(p,paint,glass)
+
+
+func carve(p:Array,paint,glass):
+	parts=[]
 	var across=Vector3(p[4],0,p[5]).normalized()
 	axes=Basis(across,Vector3.UP,across.cross(Vector3.UP))
 	var w=p[6]-.03
@@ -66,13 +88,15 @@ func build(p:Array,paint,glass):
 		for i in 5:
 			pin(0,y+(i-2)*.022,0,.012,.020,brass.darkened(.16 if i%2 else .28))
 		for s in [-1,1]:pin(0,y+s*.056,0,.0128,.004,brass.darkened(.12))
-	st.commit(mesh)
+	parts.append(st.commit_to_arrays())
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,parts.back())
 	mesh.surface_set_material(0,paint)
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	offset=.03
 	var pane=QuadMesh.new()
 	pane.size=Vector2(w-.22,h-1.022)
 	shape(pane,Vector3(w/2,(.892+h-.13)/2,0),Color.WHITE)
-	st.commit(mesh)
+	parts.append(st.commit_to_arrays())
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,parts.back())
 	mesh.surface_set_material(1,glass)
 	return mesh

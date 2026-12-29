@@ -10,6 +10,8 @@ varying vec3 edge;
 varying vec3 face;
 varying vec3 point;
 varying vec2 coords;
+#include "res://town/relative.gdshaderinc"
+
 void vertex() {
 	point=VERTEX;
 	face=NORMAL;
@@ -29,6 +31,7 @@ void vertex() {
 		edge=vec3(9.);
 		coords=vec2(dot(point,along),dot(point,cross(face,along)));
 	}
+	POSITION = relative_clip(VERTEX, MODEL_MATRIX, INV_VIEW_MATRIX, VIEW_MATRIX, PROJECTION_MATRIX);
 }
 void fragment() {
 	vec3 n=normalize(face);
@@ -40,11 +43,13 @@ void fragment() {
 	vec2 st=coords+(finish==2?fract(seed*vec2(37.1,91.7)):vec2(0.));
 	vec4 a=texture(maps,vec3(st/extent,float(finish>=5?finish-1:finish)));
 	vec4 wash=texture(maps,vec3(st.yx/extent/6.3+.31,0.));
-	float tint=finish==2?.23:(finish==0?.56:.89);
-	float relief=finish==2?.48:(finish==0?.59:.82);
+	float tint=finish==2?.41:(finish==0?.69:.89);
+	float relief=finish==2?.62:(finish==0?.67:.82);
 	float hollow=finish==2?.1:(finish==0?.04:.57);
 	float value=1.+((a.a-.5)*.62+(wash.a-.5)*.34)*tint+min(0.,a.b-.5)*hollow;
-	if(finish==2)value+=.065*(fract(seed*7.31)-.5);
+	// Keep the supplied paint dominant. Lift the raised grain and gently
+	// separate individual sawn boards in the shade below the fabric.
+	if(finish==2)value+=.084*(fract(seed*7.31)-.5)+.10*(a.b-.5);
 	float blend=1.;
 	if(finish>=5){
 		vec2 margin=abs(point.xz-vec2(8947.5,7102.5));
@@ -65,14 +70,20 @@ void fragment() {
 		vec3 g=(r1*dFdx(d)+r2*dFdy(d))*sign(det)/max(abs(det),1e-9);
 		float gl=length(g);
 		if(gl>.0001&&gl<4.)bent-=g/gl*k*.69;
-		value+=k*.08;
+		value+=k*(finish==2?.16:.08);
 	}
 	NORMAL=normalize(mat3(VIEW_MATRIX)*MODEL_NORMAL_MATRIX*bent);
 	vec3 pigment=pow(max(COLOR.rgb,vec3(0.)),vec3(2.2))*max(.15,value);
+	if(finish==2 && detail>0){
+		// Broad lacquer sheen across the turned bead. No subpixel glitter.
+		float glancing=1.-clamp(abs(dot(NORMAL,VIEW)),0.,1.);
+		pigment+=vec3(.047,.044,.038)*glancing*glancing*(.85+.3*a.a);
+	}
 	ALBEDO=pigment*vec3(.312,.307,.305);
 	EMISSION=pigment*vec3(1.0,.87,.69)*bounce*1.55;
 	if(finish>=5){
-		ALBEDO=pow(COLOR.rgb,vec3(2.2))*vec3(.28,.28,.29)*value;
+		// Narrow paving bevels can extrapolate outside the vertex colour range at MSAA edges.
+		ALBEDO=pow(clamp(COLOR.rgb,vec3(0.),vec3(1.)),vec3(2.2))*vec3(.28,.28,.29)*value;
 		EMISSION=vec3(0.);
 	}
 	ROUGHNESS=finish==2?.71:.91;

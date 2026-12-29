@@ -17,10 +17,13 @@ float noise2(vec2 p) {
     return mix(mix(pick(i),pick(i+vec2(1.,0.)),f.x),
                mix(pick(i+vec2(0.,1.)),pick(i+1.),f.x),f.y)-.5;
 }
+#include "res://town/relative.gdshaderinc"
+
 void vertex() {
     local=VERTEX-anchor;
     albedo=pow(COLOR.rgb,vec3(2.2));
     layer=int(round(COLOR.a*255.));
+    POSITION = relative_clip(VERTEX, MODEL_MATRIX, INV_VIEW_MATRIX, VIEW_MATRIX, PROJECTION_MATRIX);
 }
 void fragment() {
     vec2 ring=local.xz;

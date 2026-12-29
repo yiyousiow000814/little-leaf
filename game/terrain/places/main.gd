@@ -7,6 +7,7 @@ const TREES = preload("res://look/grove_town.gd")
 const CROPS = preload("res://wheat/crops.gd")
 const SHOP_DOOR = preload("res://terrain/places/station_door.gd")
 const FINISHES = {"Walls":0,"Stone":1,"Timber":2,"Roofs":3,"Pane5":4}
+var shop_joinery=SHOP_DOOR.new()
 var record_finish:Callable
 var finishes=preload("res://terrain/places/station_finish.gd").new()
 var shop_start := 0
@@ -91,18 +92,9 @@ func _ready():
 			var box = AABB(Vector3(row[0], row[1], row[2]), Vector3(row[3], row[4], row[5]))
 			cells.append([box, int(row[6]), int(row[7]), int(row[8]), int(row[9]), int(row[10])])
 		districts[name_key] = [region, start, cells.size()]
-	for glass in [false, true]:
-		var mat = StandardMaterial3D.new()
-		mat.vertex_color_use_as_albedo = true
-		mat.vertex_color_is_srgb = true
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		# The world sun is brighter than the local district environments.
-		mat.albedo_color = Color(.565, .565, .575)
-		mat.roughness = .24 if glass else .87
-		if glass:
-			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			mat.albedo_color = Color(.86, .96, 1., .39)
-		materials.append(mat)
+	var shell_paint = preload("res://town/shell_paint.gd")
+	materials.append(shell_paint.make(Color(.565,.565,.575),.87))
+	materials.append(shell_paint.make(Color(.86,.96,1.,.39),.24))
 	var skyline = ShaderMaterial.new()
 	skyline.shader = preload("res://terrain/places/distant.gdshader")
 	materials.append(skyline)
@@ -173,6 +165,15 @@ static func block(fp):
 
 # A far building cell is keyed by the negative complement of its near cell.
 # Keep the previous representation until its replacement is ready.
+# The interior stream is faster than the house worker on a cold entry.
+# Keep a short list of pending full shells, never count skyline proxies.
+var pending_shells := {}
+
+func waiting_at(point: Vector3) -> bool:
+	for box in pending_shells.values():
+		if box.has_point(point):return true
+	return false
+
 func _stream(eye: Vector3):
 	pier.focus(self,eye)
 	stoops.focus(self,districts,eye)
@@ -223,7 +224,10 @@ func _stream(eye: Vector3):
 			active[key].queue_free()
 			active.erase(key)
 	var todo := []
+	pending_shells.clear()
 	for key in targets:
+		if key>=0 and cells[key][1]==0 and not active.has(key):
+			pending_shells[key]=cells[key][0].grow(.15)
 		if not active.has(key):
 			todo.append(key)
 	todo.sort_custom(func(a,b): return targets[a] > targets[b])
@@ -406,6 +410,7 @@ func detailed(rows, files):
 				if not forest.has(water_slot):forest[water_slot]=[PackedByteArray(),PackedByteArray(),PackedByteArray()]
 				for channel in 3:forest[water_slot][channel].append_array(raw[channel])
 				continue
+			station_detail.fit_deck(source,rows[i+1],raw)
 			var parts = jambs.fit(source,rows[i+1],raw,edges)
 			preload("res://terrain/rooms/decor/linings.gd").fit(source,rows[i+1],parts,edges)
 			var finish: int = FINISHES.get(station_detail.kind(source,rows[i+1]),-1)
@@ -490,7 +495,7 @@ func detailed(rows, files):
 	for active_entry in moving.values():
 		var gate = active_entry[0]
 		if SHOP_DOOR.WOOD.has(str(gate[0])):
-			var door = SHOP_DOOR.new().build(gate,materials[shop_start+2],materials[shop_start+4])
+			var door = shop_joinery.build(gate,materials[shop_start+2],materials[shop_start+4])
 			meshes.append([gate,door,-1])
 			continue
 		var mesh = ArrayMesh.new()
@@ -652,6 +657,7 @@ func _process(_dt):
 		if active.has(~key):
 			active[~key].queue_free()
 			active.erase(~key)
+		pending_shells.erase(key)
 		active[key] = parent
 		add_child(parent)
 		uploading.clear()

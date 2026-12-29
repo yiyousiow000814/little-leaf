@@ -42,8 +42,21 @@ func run():
 			cam.look_at_from_position(eye,eye+view)
 			world.update_lod(true)
 			for j in (88 if side=="facade" else 44):await process_frame
+			var places=world.get_node("places")
+			var waited:=0
+			while places.waiting_at(base) and waited<600:
+				waited+=1
+				await process_frame
+			if places.waiting_at(base):
+				push_error("No facade for "+key+" "+side)
+				world.free()
+				quit(1)
+				return
+			if waited:
+				print(key," ",side," waited for shell ",waited)
+				for j in 44:await process_frame
 			for i in 6:
-				cam.global_position=eye+right*.00075*(i-3)
+				cam.global_position=eye if "--stationary" in args else eye+right*.00075*(i-3)
 				await process_frame
 				await RenderingServer.frame_post_draw
 				root.get_texture().get_image().save_png(output.path_join("%s-%s-%d.png"%[key,side,i]))

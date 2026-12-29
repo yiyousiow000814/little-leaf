@@ -23,9 +23,12 @@ vec3 linearize(vec3 c) {
 	return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));
 }
 
+#include "res://town/relative.gdshaderinc"
+
 void vertex() {
 	if(mode==4 && !sewn) UV.y=-VERTEX.y;
 	dye=UV.x<.5 ? COLOR.rgb : linearize((UV.x<1.5?c1:(UV.x<2.5?c2:c3))*UV.y);
+	POSITION = relative_clip(VERTEX, MODEL_MATRIX, INV_VIEW_MATRIX, VIEW_MATRIX, PROJECTION_MATRIX);
 }
 
 // Finish under the supplied artwork. World dimensions come from the

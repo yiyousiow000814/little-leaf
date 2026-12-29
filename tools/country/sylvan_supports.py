@@ -5,10 +5,10 @@ import csv
 import json
 import subprocess
 from pathlib import Path
-from math import sin, cos, radians
+from math import sin, cos, radians, hypot
 import numpy as np
 from shapely.geometry import Point, LineString, Polygon
-from shapely.ops import unary_union
+from shapely.ops import unary_union, nearest_points
 
 SOURCE = 'e3ac664ec3fbb3d96a22d63b2249e707f51d8e19'
 DEST = Path('game/terrain/places/arbor')
@@ -45,6 +45,34 @@ def section(row):
     q = np.array(row['点'])
     d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q[:, :3], axis=0), axis=1))]
     return np.column_stack([np.interp(np.arange(0, d[-1], .5), d, col) for col in q.T])
+
+
+def joist_audit(result, docs):
+    """Conservative lower bound. Rounded end caps overestimate actual contact."""
+    with (docs/'joists.csv').open('w', encoding='utf-8', newline='') as out:
+        w=csv.writer(out,lineterminator='\n')
+        w.writerow(['house','joist','nearest_beam','joist_x','joist_y','joist_m','beam_x','beam_y','beam_m',
+                    'minimum_clearance_m','confirmed_gap_over_25mm'])
+        sites=set()
+        flagged=[]
+        for uid,s in sorted(result.items()):
+            def xyz(point, z):
+                xy=np.array(s['basis']).T @ [point.x,point.y] + s['origin'][:2]
+                return [round(float(v),3) for v in (*xy,s['origin'][2]+z)]
+            for i,j in enumerate(s['joists'],1):
+                assert len(j)==2 and j[0][2]==j[1][2]
+                candidates=[]
+                for k,(a,b,radius) in enumerate(s['beams'],1):
+                    assert a[2]==b[2]
+                    u,v=nearest_points(LineString(j),LineString([a,b]))
+                    gap=hypot(u.distance(v),j[0][2]-a[2])-s['radius']-radius
+                    candidates.append((gap,k,xyz(u,j[0][2]),xyz(v,a[2])))
+                gap,k,u,v=min(candidates)
+                if gap>.025:
+                    flagged.append((gap,uid,i))
+                    sites.add(uid)
+                w.writerow([uid,i,k,*u,*v,round(max(0.,gap),4),int(gap>.025)])
+        print("Confirmed >25 mm gaps:",len(flagged),"in",len(sites),"sites. Largest (m, house, joist)",max(flagged,default=None))
 
 
 def export():
@@ -94,9 +122,10 @@ def export():
                 vines=[[v['上'],v['长'],v['粗'],v['叶']] for v in s['细藤']])
     assert len(result)==40
     DEST.mkdir(parents=True,exist_ok=True)
-    (DEST/'support.json').write_text(json.dumps(result,separators=(',',':'),sort_keys=True)+'\n')
+    (DEST/'support.json').write_text(json.dumps(result,separators=(',',':'),sort_keys=True)+'\n', encoding='utf-8', newline='\n')
     docs=Path("docs/design/godot3d/homes/arbor")
     docs.mkdir(exist_ok=True,parents=True)
+    joist_audit(result, docs)
     with (docs/'support.csv').open('w',encoding='utf-8',newline='') as out:
         w=csv.writer(out,lineterminator='\n')
         w.writerow(['house','site','branch','map_x','map_y','floor_m','roots','beams','paths','joists_not_over_beam_1_based','max_plan_gap_m'])

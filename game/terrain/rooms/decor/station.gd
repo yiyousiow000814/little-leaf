@@ -29,9 +29,9 @@ const KEEP = {"bolts":[31],"swatches":[2235,5771,5772],
 	"table":[31,2023,2024],
 	"jars":[31,2023,2024],
 	"pots":[5771,5772,2235,2023,2024],
-	"flowers":[805,2688,8011,8013,8015],
-	"flowerTable":[31,805,2880,3045,2774],
-	"flowerDesk":[805,2880,3045,2235,5771,5772]}
+	"flowers":[2688],
+	"flowerTable":[31],
+	"flowerDesk":[2235,5771,5772]}
 var retained = {}
 var additions = {}
 var materials = {}

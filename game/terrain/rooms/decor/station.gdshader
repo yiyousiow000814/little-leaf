@@ -8,6 +8,8 @@ varying vec3 local;
 varying flat int kind;
 varying vec3 pigment;
 
+#include "res://town/relative.gdshaderinc"
+
 void vertex() {
 	local=VERTEX;
 	kind=int(255.*COLOR.a+.5);
@@ -15,6 +17,7 @@ void vertex() {
 	if(COLOR.r>.999) pigment=dye0.rgb;
 	else if(COLOR.g>.999) pigment=dye1.rgb;
 	else if(COLOR.b>.999) pigment=dye2.rgb;
+	POSITION = relative_clip(VERTEX, MODEL_MATRIX, INV_VIEW_MATRIX, VIEW_MATRIX, PROJECTION_MATRIX);
 }
 
 void fragment() {

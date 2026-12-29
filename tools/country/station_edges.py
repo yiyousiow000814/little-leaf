@@ -8,6 +8,7 @@ import struct
 import numpy as np
 from places import OUT
 from street_reveals import streams
+from station_courts import court, PAVING, OFFSET
 
 # (left, right, station facade x,z, floor). Includes the stone sill returns.
 BAYS = [(8941.03, 8944.15, 8941.31, 7120.72, 59.8),
@@ -128,6 +129,8 @@ def build():
     bank = bytearray()
     for src, pos, key, v, c in blocks():
         patch = adjust(key, v, c)
+        if (src, pos) == (PAVING, OFFSET):
+            court(patch)
         if not patch:
             continue
         start = 0
@@ -145,6 +148,12 @@ def build():
         size = np.linalg.norm(normals, axis=1)
         good = size > 1e-6
         normals = normals[good] / size[good, None]
+        if (src, pos) == (PAVING, OFFSET):
+            # Thin blades take light from the sky on both faces. Keep the
+            # full face normal for masonry, metal, gravel and the stone lip.
+            leaves = (out[good, :, 4] > out[good, :, 3]).all(axis=1)
+            tips = normals[leaves] * .47 + [0., 1., 0.]
+            normals[leaves] = tips / np.linalg.norm(tips, axis=1)[:, None]
         index[src][pos] = [len(v), len(bank), len(normals), runs]
         print(src, pos, key, len(patch), '->', len(normals))
         for arr in (xyz[good], normals.repeat(3, axis=0), out[good, :, 3:]):

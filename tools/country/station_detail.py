@@ -192,6 +192,35 @@ def shutter(f,h,win,z,tone,hardware):
                 f.rod((edge+s*dx,-.129,z+up),(edge+s*dx,-.14,z+up),.009,shade(hardware,1.29),n=7)
 
 
+def bead(g,x,y,z,length,width,depth,c,vertical=False):
+    """Milled roundover with a short flat crown, closed end grain and a rebate."""
+    section=[(-.5,.14),(-.5,-.42),(-.38,-.78),(-.21,-.96),(.19,-1),
+             (.39,-.78),(.5,-.39),(.5,.14)]
+    def point(i,t):
+        a,d=section[i]
+        return (x+a*width,y+d*depth,z+t) if vertical else (x+t,y+d*depth,z+a*width)
+    l,r=-length/2,length/2
+    for i,k in enumerate((.83,.86,.95,1.04,1.095,1.08,1.02,.93)):
+        g.q(point(i-1,l),point(i,l),point(i,r),point(i-1,r),shade(c,k))
+        if i>1:
+            for end in (l,r):
+                g.tri(point(0,end),point(i-1,end),point(i,end),shade(c,.86))
+
+
+def timber_stop(g,x,y,z,wood):
+    """Rounded heel below the cornice, with grain continuing into the post."""
+    section=[(.006,.021),(-.138,.021),(-.138,-.026),(-.111,-.05),
+             (-.079,-.075),(-.058,-.104),(-.046,-.145),(-.041,-.22),(.006,-.22)]
+    def pt(side,i):
+        a,b=section[i]
+        return x+side*.058,y+a,z+b
+    for j in range(len(section)):
+        g.q(pt(-1,j-1),pt(-1,j),pt(1,j),pt(1,j-1),shade(wood,.93 if j<4 else .81))
+        if j>1:
+            for s in (-1,1):g.tri(pt(s,0),pt(s,j-1),pt(s,j),wood)
+    g.rod((x,y-.036,z-.167),(x,y-.053,z-.167),.012,shade(wood,1.28),n=9)
+
+
 def nosing(g,a,b,z,c):
     """Solid sill cap, gently pitched, with a rounded drip and end grain."""
     profile=[(.022,.008),(-.157,.002),(-.173,-.003),(-.18,-.015),
@@ -208,6 +237,8 @@ def window_moulding(g,a,b,z,ht,c):
     for x in (a-.055,b+.055):
         g.b(x,-.05,z+ht/2,.086,.055,ht,c)
         g.b(x,-.076,z+ht/2,.054,.028,ht-.007,shade(c,1.06))
+        bead(g,x,-.089,z+ht/2,ht-.016,.032,.017,shade(c,1.10),True)
+    bead(g,mid,-.084,z+ht+.061,b-a+.21,.041,.024,shade(c,1.06))
     g.b(mid,-.052,z+ht+.055,b-a+.212,.066,.087,c)
     g.b(mid,-.066,z+ht+.109,b-a+.243,.098,.028,shade(c,1.06))
     g.b(mid,-.091,z-.083,b-a+.221,.111,.071,shade(c,.9))
@@ -228,6 +259,14 @@ def storefront(g,h):
         g.b(x,-.054,door['高']/2,.105,.058,door['高'],shade(c,1.14))
         g.b(x,-.071,.22,.128,.094,.44,shade(c,.85))
         g.b(x,-.08,.447,.139,.108,.031,shade(c,1.04))
+        span=door['高']-.466
+        bead(g,x,-.083,.464+span*.5,span,.059,.024,shade(c,1.13),True)
+        bead(g,x,-.124,.391,.124,.028,.016,shade(c,1.07))
+        # A squared joint block and recessed wooden dowel at each shoulder.
+        g.b(x,-.102,door['高']+.055,.146,.079,.132,shade(c,1.05))
+        g.rod((x,-.139,door['高']+.055),(x,-.149,door['高']+.055),.020,shade(c,.8),n=12)
+        g.rod((x,-.145,door['高']+.055),(x,-.152,door['高']+.055),.013,shade(c,1.17),n=12)
+    bead(g,door['中'],-.107,door['高']+.061,b-a-.004,.065,.021,shade(c,1.15))
     g.b(door['中'],-.068,door['高']+.068,b-a+.264,.081,.11,c)
     g.b(door['中'],-.076,door['高']+.144,b-a+.31,.10,.045,shade(c,1.21))
     intervals=[(a-.13,b+.13,0,door['高']+.175)]
@@ -240,6 +279,10 @@ def storefront(g,h):
         for j in range(1,count):
             p=l+j*span/count
             g.b(p,.065,z+t/2,.052,.069,t+.008,shade(c,1.2))
+            # The thin glazing bead meets both shoulders of the transom.
+            for lo,hi in ((.042,.72*t-.032),(.72*t+.032,t-.042)):
+                bead(g,p,.031,z+(lo+hi)*.5,hi-lo,.032,.017,shade(c,1.28),True)
+        bead(g,x,.015,z+.72*t,span-.078,.039,.022,shade(c,1.2))
         g.b(x,.039,z+.72*t,span+.016,.049,.067,shade(c,1.1))
         for p in (l+.018,r-.018):
             g.b(p,.05,z+t/2,.055,.098,t+.014,shade(c,1.03))
@@ -273,6 +316,11 @@ def storefront(g,h):
         g.b(x,-.044,1.62,.135,.096,2.66,shade(c,.91))
         g.b(x,-.066,2.877,.171,.145,.107,c)
         g.b(x,-.071,2.943,.188,.151,.041,shade(c,1.15))
+        bead(g,x,-.091,1.56,2.43,.069,.027,shade(c,1.11),True)
+        timber_stop(g,x,-.09,2.795,c)
+        if s not in h.get('_joint',{}):
+            g.b(s*(half-.005),.086,1.617,.067,.177,2.643,shade(c,.91))
+            g.b(s*half,.074,2.947,.091,.214,.121,shade(c,1.02))
     g.b(0,-.054,3.028,2*half-.014,.114,.194,shade(c,.92))
     g.b(0,-.088,3.107,2*half-.006,.162,.053,shade(c,1.14))
     if profile=='round':
@@ -330,6 +378,9 @@ def upper(f,h):
             f.b(x,.053,z+height/2+s*(height/2-.014),w+.006,.073,.037,c)
         f.b(x,.054,z+height/2,.054,.056,height,c)
         f.b(x,.04,z+height*.72+.019,w,.057,.058,c)
+        bead(f,x,.012,z+height*.72+.019,w-.048,.031,.014,c)
+        for a,b in ((.027,height*.72-.009),(height*.72+.046,height-.026)):
+            bead(f,x,.027,z+.5*(a+b),b-a,.029,.015,c,True)
         if win.get('花箱'):flowers(f,x,z,w,SHOP[h['编号']][4])
     if '木架' in e:
         timber=e['木架']['颜色']
@@ -403,6 +454,12 @@ def eaves(f,h):
                 rake(i*pitch+.002,(i+1)*pitch-.002,[(.092,.015),(-.071,.015),
                      (-.081,.007),(-.076,-.029),(-.062,-.038),(.092,-.029)],
                      shade(tile,(.974,1.04,.988,1.008,1.)[(i+sign)%5]))
+            # Separate soffit ribs and fascia returns lock into the rake board.
+            bays=max(2,round((w+over)/.54))
+            for i in range(bays):
+                q=(i+.5)*(w+over)/bays
+                rake(q-.026,q+.026,[(.014,-.154),(.014,-.196),(.035,-.208),(-b+.012,-.208),(-b+.012,-.154)],shade(color,1.09))
+            timber_stop(f,sign*(w-.175),-.041,z-.209,color)
             if over>0:f.b(sign*(w-.08),-.064,z-.214,.124,.14,.261,color)
             else:f.b(sign*(w+over),-.083,z-.079,.087,.198,.229,color)
         f.b(0,-.056,z-.127,2*w-.033,.132,.161,color)
