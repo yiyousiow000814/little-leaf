@@ -56,7 +56,7 @@ func _nearby(node, keep, furniture=false):
 	if attached.has(key):
 		return
 	var shape = CollisionShape3D.new()
-	if furniture:
+	if furniture and not node.get_meta("use_geometry",false):
 		# A local oriented footprint also follows a moved piece of furniture.
 		var bounds: AABB = node.get_aabb()
 		if box.size.y < .08:

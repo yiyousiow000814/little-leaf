@@ -165,7 +165,14 @@ func install_world():
 	var sun=DirectionalLight3D.new()
 	sun.rotation_degrees=Vector3(-44,-63,0)
 	sun.light_color=Color("fff2db")
-	sun.light_energy=1.19
+	sun.light_energy=1.11
+	# Keep finer shadow coverage on the near doorsills without reducing
+	# the far terrain's shadow reach or adding another light.
+	sun.directional_shadow_split_1=.055
+	sun.directional_shadow_split_2=.167
+	sun.directional_shadow_split_3=.405
+	sun.shadow_normal_bias=.66
+	sun.shadow_blur=1.35
 	sun.shadow_enabled=true
 	sun.directional_shadow_max_distance=152
 	add_child(sun)
@@ -173,15 +180,25 @@ func install_world():
 # Sparse, metre-sampled grass corrections under verified ground-floor boards.
 var foundations := {}
 
+func load_foundations():
+	# Both layers store absolute offsets relative to the same 1 m tile.
+	# Apply thresholds last, exactly as in the collision walk.
+	foundations.clear()
+	for name in ["soil","thresholds"]:
+		var grades=FileAccess.open("res://terrain/rooms/"+name+".bin",FileAccess.READ)
+		while grades.get_position()<grades.get_length():
+			var page=grades.get_buffer(16).get_string_from_ascii()
+			if not foundations.has(page):
+				foundations[page]=PackedByteArray()
+			foundations[page].append_array(grades.get_buffer(grades.get_32()*8))
+
 func connect_places():
-	var grades=FileAccess.open("res://terrain/rooms/soil.bin",FileAccess.READ)
-	while grades.get_position()<grades.get_length():
-		var page=grades.get_buffer(16).get_string_from_ascii()
-		foundations[page]=grades.get_buffer(grades.get_32()*8)
+	load_foundations()
 	var env=cam.environment
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color=Color("d1e4ff")
-	env.ambient_light_energy=.67
+	env.ambient_light_color=Color("dbe7fb")
+	env.ambient_light_energy=.68
+	add_child(preload("res://town/grounding.gd").new())
 	env.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
 	for part in ["places","forest97","meadows","trainbridges","roadbridges","rails","crossings","paving","tunnels","cape","rooms","entries"]:
 		var file="res://terrain/"+part+"/main.gd"

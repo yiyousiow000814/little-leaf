@@ -1,0 +1,51 @@
+extends RefCounted
+## In world space, +Z of the local frame points out from the door.
+## Shared geometry for the playable stream and the headless traversal probe.
+var by_place := {}
+var active := {}
+var stone := StandardMaterial3D.new()
+
+func _init():
+	by_place = JSON.parse_string(FileAccess.get_file_as_string("res://terrain/places/stoops.json"))
+	stone.albedo_color = Color("afa193")
+	stone.roughness = .91
+
+func focus(parent: Node3D, districts: Dictionary, eye: Vector3):
+	for slug in by_place:
+		var region: Rect2 = districts[slug][0]
+		if region.grow(-1300.).has_point(Vector2(eye.x,eye.z)):
+			if not active.has(slug):
+				active[slug] = mount(parent,slug)
+		elif active.has(slug):
+			active[slug].queue_free()
+			active.erase(slug)
+
+func mount(parent: Node3D, slug: String):
+	var holder := Node3D.new()
+	parent.add_child(holder)
+	for row in by_place.get(slug,[]):
+		var rot := Basis(Vector3.UP,-float(row[3]))
+		var pivot := Vector3(row[1],row[7],row[2])
+		var run: float = row[10] if row.size()>10 else .364
+		var rise: float = (row[8]-row[7])/(row[9]+1)
+		for i in int(row[9]):
+			var height: float = rise*(row[9]-i)
+			var node := MeshInstance3D.new()
+			var mesh := BoxMesh.new()
+			mesh.size = Vector3(row[6],height+.089,run+.09 if i==0 else run)
+			node.mesh = mesh
+			node.material_override = stone
+			node.visibility_range_end = 104.
+			node.transform = Transform3D(rot,pivot + rot*Vector3(0,(height-.089)*.5,-row[4]-row[5]*((i+.5)*run-(.077 if i==0 else 0.))))
+			holder.add_child(node)
+			var body := StaticBody3D.new()
+			body.collision_layer = 8
+			body.collision_mask = 0
+			body.set_meta("source","stoop")
+			var shape := CollisionShape3D.new()
+			var solid := BoxShape3D.new()
+			solid.size = mesh.size
+			shape.shape = solid
+			body.add_child(shape)
+			node.add_child(body)
+	return holder

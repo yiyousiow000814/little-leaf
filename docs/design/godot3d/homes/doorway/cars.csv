@@ -1,0 +1,104 @@
+﻿area,house,door X,door Y,candidate,origin X,origin Y,target X,target Y,note,vertical shift (m)
+antler,340,26003.699,9291.3,station,,,,,verify station,
+breeze,9754,6725.004,15004.778,car_y,6724.18,15007.64,,,verify parking grade & bay,
+breeze,9886,7351.168,15286.488,car_r,7349.45,15289.42,,,verify parking grade & bay,
+canopy,8696,3166.17,7853.023,car_g,3169.0,7851.2,3169.58895,7850.82167,shift within bay,-0.013987
+cherry,5038,20949.74,12630.347,bs_sak,20949.1,12632.3,,,verify layout,
+cherry,2726,21169.949,13067.8,bs_sea,21168.4,13066.9,,,atlas junction - preserve original,
+cherry,2777,21153.75,13048.5,bs_sea,21155.3,13048.1,,,atlas junction - preserve original,
+cherry,2664,21387.75,12728.09,bs_sak,21386.3,12727.6,21386.26049,12725.70041,shelter shifted,0
+cherry,4888,21581.0,12700.006,bs_sak,21581.8,12698.9,,,verify layout,
+coast,8861,6071.124,11084.301,car_w,6072.67,11086.16,,,verify parking grade & bay,
+coast,5324,6221.944,11087.831,bs_sea,6219.49,11088.0,6218.81734,11087.56695,shelter shifted,0
+coast,5346,6627.636,11357.835,bs_sea,6626.43,11358.67,,,verify layout,
+coast,5275,6634.91,11378.795,bs_sea,6635.41,11377.63,6633.07961,11376.26644,shelter shifted,0
+coast,3048,6746.318,11334.879,bs_sea,6746.67,11333.31,6745.05764,11331.96453,shelter shifted,0
+coast,5302,6851.153,11590.945,bs_sea,6851.52,11589.46,6850.19914,11587.95822,shelter shifted,0
+coast,3170,6927.91,11339.111,bs_sea,6930.59,11339.56,,,verify layout,
+coast,3291,6217.441,10910.317,car_y,6220.32,10911.36,,,verify parking grade & bay,
+coast,5384,6148.774,11112.509,car_v,6151.61,11112.56,6152.30197,11112.45429,shift within bay,0.014016
+crane,217,25496.6,11611.5,traffic,,,,,verify traffic,
+crane,4425,25706.289,12057.049,traffic,,,,,verify traffic,
+crane,4426,25697.949,12055.399,traffic,,,,,verify traffic,
+crane,4427,25690.193,12055.729,traffic,,,,,verify traffic,
+crane,7777,25719.641,12289.851,bs_kyo,25718.8,12288.26,25717.2009,12288.31374,shelter shifted,0
+crane,4471,25911.121,12472.312,bs_kyo,25909.12,12471.44,25908.78157,12470.71511,shelter shifted,0
+crane,7654,26012.551,11807.69,bs_kyo,26013.75,11808.6,26013.75031,11810.1,shelter shifted,0
+crane,7683,25951.34,12274.491,bs_kyo,25951.12,12275.93,25949.02196,12276.02066,shelter shifted,0
+crane,16508,25504.857,11952.98,car_w,25506.7,11953.57,,,verify parking grade & bay,
+crane,16530,25492.195,12011.13,car2,25494.26,12010.79,,,verify parking grade & bay,
+crane,16533,25543.801,12012.59,car2,25545.81,12011.65,,,verify parking grade & bay,
+crane,16534,25522.4,12009.12,car,25520.29,12008.43,,,verify parking grade & bay,
+fogport,7451,23688.061,12859.798,bs_gas,23689.3,12858.2,,,verify layout,
+fogport,4317,23741.547,13182.015,bs_gas,23740.8,13183.9,23741.08891,13184.75237,shelter shifted,0
+fogport,4290,24060.189,13173.053,bs_gas,24059.7,13174.8,24058.376,13175.25498,shelter shifted,0
+lantern,12747,16065.509,12882.411,car_w,16063.64,12879.7,,,verify parking grade & bay,
+lantern,12748,16054.528,12891.531,car_g,16052.87,12888.9,,,verify parking grade & bay,
+leaf,13310,9365.0,7108.9,station,,,,,verify station,
+leaf,661,8468.304,6808.002,bs_town,8468.4,6806.2,8470.06595,6805.28644,shelter shifted,0
+leaf,691,8913.898,7422.006,bs_town,8914.1,7423.5,8916.04706,7424.28673,shelter shifted,0
+leaf,438,9019.169,7238.572,bs_town,9019.7,7236.1,9020.17417,7235.58506,shelter shifted,0
+leaf,1571,8114.066,7068.498,car_r,8116.13,7070.89,8116.14991,7071.2895,shift within bay - carport pillar remains,0.008025
+leaf,563,8365.683,6858.082,car_r,8368.28,6860.17,,,verify parking grade & bay,
+leaf,596,8496.011,7421.895,car_r,8497.09,7418.78,,,verify parking grade & bay,
+leaf,606,8744.6,7464.601,car_b,8744.76,7461.37,,,verify parking grade & bay,
+leaf,1399,8945.918,6502.74,car2,8948.0,6500.8,8948.07876,6500.00389,shift within bay,-0.016
+leaf,1427,9114.881,6564.883,car_r,9114.0,6562.6,,,verify parking grade & bay,
+leaf,1595,8159.032,7384.211,car_w,8162.05,7382.66,,,verify parking grade & bay,
+leaf,1159,8313.199,7197.737,car_g,8314.19,7194.71,,,verify parking grade & bay,
+leaf,1698,8694.076,6354.5,car_r,8697.38,6355.35,,,verify parking grade & bay,
+leaf,1082,8800.629,7390.09,car_b,8803.8,7390.55,,,verify parking grade & bay,
+leaf,1739,9256.26,6698.938,car_r,9258.65,6696.53,,,verify parking grade & bay,
+leaf,1630,8208.791,6555.684,car_r,8209.99,6558.89,,,verify parking grade & bay,
+maple,6011,24275.0,6182.45,bs_kyo,24275.7,6183.75,24277.4,6183.75,shelter shifted,0
+maple,3736,24305.699,6638.4,bs_kyo,24305.48,6636.97,24303.28001,6636.9647,shelter shifted,0
+maple,4022,24471.1,6742.0,bs_kyo,24472.55,6742.9,24472.55058,6744.4,shelter shifted,0
+maple,4067,24488.85,6728.1,bs_kyo,24487.52,6729.9,24487.51988,6730.5,shelter shifted,0
+maple,6383,24692.1,6917.5,bs_kyo,24692.6,6915.55,24694.5,6915.55077,shelter shifted,0
+nori,12367,20684.1,13467.1,car_b,20683.89,13463.77,,,verify parking grade & bay,
+oasis,3572,13708.755,7696.685,bs_des,13707.44,7698.63,,,other prop,
+oasis,3600,14029.753,7812.485,bs_des,14027.78,7812.53,,,other prop,
+oasis,5788,14290.175,7493.963,bs_des,14288.73,7495.55,14288.92646,7496.93615,shelter shifted,0
+oldcity,5513,9968.434,10287.382,bs_old,9970.3,10287.8,9970.88607,10288.61026,shelter shifted,0
+olive,12588,15034.033,9797.455,car_y,15032.39,9800.03,,,verify parking grade & bay,
+oyster,11842,16474.031,5363.672,car_g,16471.08,5363.1,,,verify parking grade & bay,
+oyster,11874,16413.5,5533.102,car_g,16412.75,5530.14,,,verify parking grade & bay,
+oyster,11866,16524.531,5444.698,car_b,16521.23,5444.04,,,verify parking grade & bay,
+persimmon,12840,25689.816,6692.917,car_g,25691.8,6695.39,,,verify parking grade & bay,
+plum,13018,24275.877,14248.794,car_y,24278.74,14249.75,,,verify parking grade & bay,
+sail,12786,21378.916,8038.836,car_r,21377.07,8036.0,,,verify parking grade & bay,
+sail,12791,21363.111,8013.321,car_r,21364.23,8016.43,,,verify parking grade & bay,
+sail,12817,21322.217,8137.792,car_g,21319.13,8138.32,,,verify parking grade & bay,
+sail,12818,21326.672,8155.498,car_g,21323.7,8156.44,,,verify parking grade & bay,
+sheaves,402,23077.6,14402.1,station,,,,,verify station,
+snow,4649,11530.368,2878.743,car_w,11529.1,2876.1,,,verify parking grade & bay,
+snow,4629,11523.504,2925.307,car_y,11521.5,2927.4,,,verify parking grade & bay,
+star,16696,24930.23,10441.812,traffic,,,,,verify traffic,
+star,4177,25007.949,9854.91,bs_neo,25006.45,9855.3,25006.44949,9857.8,shelter shifted,0
+star,4200,25007.9,10189.69,bs_neo,25006.5,10191.7,25006.49982,10192.6,shelter shifted,0
+star,7301,25344.561,10672.429,bs_neo,25344.9,10673.8,25347.4,10673.79954,shelter shifted,0
+tea,11660,11411.098,8428.305,car_g,11411.85,8425.29,,,verify parking grade & bay,
+viaduct,4586,21122.293,7632.848,bs_gas,21120.9,7634.5,,,atlas junction - preserve original,
+viaduct,4549,21134.4,7647.966,bs_gas,21134.7,7646.5,21136.69557,7646.36691,shelter shifted,0
+viaduct,4615,21531.301,7626.241,bs_gas,21533.1,7627.6,21533.79861,7627.55593,shelter shifted,0
+windgrass,12468,16905.602,8035.901,car_w,16905.0,8033.2,,,verify parking grade & bay,
+coast,3306,6245.323,10910.752,traffic,,,,,other entrance passed,
+coast,8850,6848.652,11527.042,traffic,,,,,other entrance passed,
+crane,222,26283.0,12030.002,station,,,,,other entrance passed,
+fogport,201,24463.0,13360.002,station,,,,,other entrance passed,
+fogport,195,23769.725,13057.771,traffic,,,,,other entrance passed,
+oldcity,3312,9912.104,10169.399,traffic,,,,,other entrance passed,
+oldcity,9040,10216.068,10004.372,traffic,,,,,other entrance passed,
+oldcity,5494,10215.222,10349.627,traffic,,,,,other entrance passed,
+oldcity,5553,10308.523,10187.912,traffic,,,,,other entrance passed,
+sheaves,401,23091.645,14396.287,station,,,,,other entrance passed,
+star,4095,25400.4,9818.7,traffic,,,,,other entrance passed,
+star,4140,25419.602,10505.14,traffic,,,,,other entrance passed,
+star,4243,24941.15,10340.152,traffic,,,,,other entrance passed,
+star,4127,25420.201,10056.9,traffic,,,,,other entrance passed,
+star,4135,25420.248,10380.66,traffic,,,,,other entrance passed,
+star,6950,25517.551,10650.95,traffic,,,,,other entrance passed,
+star,6921,25502.451,10632.74,traffic,,,,,other entrance passed,
+star,7296,25546.01,10672.45,traffic,,,,,other entrance passed,
+star,6851,25692.549,10524.5,traffic,,,,,other entrance passed,
+viaduct,410,21285.6,7592.5,traffic,,,,,other entrance passed,

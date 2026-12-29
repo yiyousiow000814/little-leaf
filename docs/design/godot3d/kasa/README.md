@@ -5,7 +5,7 @@
 [改动与地图核对表](changes.csv) · [相机坐标](views.csv) · [给地图的房屋周边地面高程](heights/README.md)
 
 ![田间山坡](Water.jpg)
-![田间人眼高度](Grass.jpg)
+![雪笠村田埂上的晒架](Field.jpg)
 
 ## 地面与设施
 

@@ -370,3 +370,57 @@ def build(row, topo):
         porch(f, pr, tile, wall, topo, occupied)
     entry(f, row, topo)
     props(f, x['门口的东西'], topo, landing)
+    verge(f, row, topo)
+
+
+def verge(f, row, topo):
+    """Sparse blades along surveyed garden boundaries near the front wall."""
+    import json
+    import numpy as np
+    import shapely as sh
+    from random import Random
+    from mesh import Frame
+    if not hasattr(topo, 'verges'):
+        data = json.loads((topo.D / '城外/格子/C6/地块.geojson').read_bytes())
+        def polygons(kind):
+            return [sh.geometry.shape(o['geometry']) for o in data['features']
+                    if o['properties']['kind'] in kind]
+        topo.verges = sh.STRtree(polygons(('garden',)))
+        topo.courts = sh.STRtree(polygons(('dvs','pkwalk','walk')))
+    terrain = topo.verges
+    front = sh.Point(f.x,f.y).buffer(6)
+    yards = terrain.geometries[terrain.query(front)]
+    if not len(yards):
+        return
+    lawn = min(yards, key=lambda p:p.distance(sh.Point(*f.at(0,-.46)[:2])))
+    if lawn.distance(sh.Point(f.x,f.y)) > .8:
+        return
+    hard = topo.courts.geometries[topo.courts.query(front)]
+    margin = sh.union_all([lawn.boundary]+[p.boundary for p in hard])
+    # Sample from the same one-metre triangles as the relief mesh.
+    rng = Random(row['编号'])
+    count = round(row['宽']*210)
+    u = np.array([rng.uniform(-row['宽']/2,row['宽']/2) for _ in range(count)])
+    v = np.array([rng.uniform(-3.7,-.14) for _ in range(count)])
+    x,y,_ = f.at(u,v,0)
+    test = sh.points(x,y)
+    dist = sh.distance(test,margin)
+    keep = (dist < .27) & sh.contains(lawn,test)
+    keep &= np.abs(u-row['外观']['门'][0]['中'])>.53
+    porch = row['外观'].get('玻璃门廊')
+    if porch:
+        a,b,c,d=porch['范围']
+        keep &= (v < b-.2) | (u<a-.15) | (u>c+.15)
+    if len(hard):
+        keep &= ~sh.contains(sh.union_all(hard),test)
+    z = topo.ground(x[keep],y[keep])
+    mesh = Frame(key='Garden')
+    for a,b,h,edge in zip(x[keep],y[keep],z,dist[keep]):
+        height = rng.uniform(.045,.12)*(1.-edge*1.55)
+        for i in range(3):
+            angle = rng.random()*pi*2.
+            dx,dy = .019*cos(angle),.019*sin(angle)
+            long = rng.uniform(1.2,3.1)
+            tip = (a+dy*long,b-dx*long,h+.032+height*rng.uniform(.65,1.12))
+            mesh.tri((a-dx,b-dy,h-.025),(a+dx,b+dy,h-.025),tip,
+                     rng.choice(('91b258','8ca546','a7be66','b5c564','738b44')))

@@ -36,13 +36,19 @@
 
 净空检查从实际压缩包读取三角面，按门心左右各 0.29 米、门槛以上 0.02 至 1.84 米验算。静态部分覆盖门外 0.20 米至门内 0.64 米，门廊侧门验至门内 0.46 米。全开门扇检查门前后各 1.5 米，203 处均无三角面侵入。Godot 测试按 1.5 米每秒从两侧分别进入，验证 213 个活动部件在过门时完全打开，离开后关闭且随房屋卸载。此项仅覆盖外立面门洞，不包含从公路经过院门、家具及其他物件的整段人物导航。
 
+### 窗帘和墙脚
+
+12177 号门边的橙红色条带来自其他墙面上被错误移到前墙的窗帘。窗洞坐标按横向、纵深、海拔排列。修正纵深取值后，逐行比较了南角全部 694 幅窗帘，共 71 栋的 335 幅调整了纵深，其余 359 幅未动。家具摆放、室内几何及碰撞档没有变化。复拍见上表，窗框内仍能看到室内窗帘。
+
+沿 C6 的花园边界和门前土院种了稀疏草簇，避开正门及门廊。草簇根部跟随实际三角网，未改动地形和道路。镜头前景靠路一侧仍能看见共享地块与底图的一段直边。
+
 ## 接入整图
 
 `tools/country/cape.py` 读取 `城外/格子/C6/房子高度.json`，另按 `南角/大房子/一楼_抬高.json` 把 2021 号鱼干架从 9.1 米抬到 9.5 米。住宅使用 `tools/town/nanjiao.py`，其余建筑使用 `tools/town/south_large.py`。核验各门面中心地板与地形三角网的高差为 0.110 至 1.202 米，包含入口台阶。地形页为 5_14 和 5_15，采样不含另铺的人行道。12187 号门外原地图院门与入户门距离很近，正面看有局部遮挡，见[实拍](12187.jpg)。未逐户测试人物碰撞与通行。
 
 `game/terrain/world.gd` 直接挂载 `cape/main.gd`，沿用整图相机和光照。相机距房屋包围盒不足 475 米时按距离读取模型，已经加载的房屋在 530 米外释放。后台线程读取和解压，主线程分帧上传。室内和庭院物件由 `cape/rooms.gd` 单独管理。
 
-Godot 4.6.3 无界面测试在加载途中远离后返回，确认 92 栋全部加载，再移到原点，外观全部卸载。共 651,940 个外观三角面。`game/terrain/cape/shells.bin` 的 SHA-256 为 `f98dbeea70409404b0236a72460500a3f695a695e6aef29b0205ff2d454b4070`。整图实拍采用 1152 × 648，共 18 个机位。图形模式退出时 Godot 提示 `scripts/rendering/` 下 5 个资源仍被引用，无界面独立加载测试未出现该提示。
+Godot 4.6.3 无界面测试在加载途中远离后返回，确认 92 栋全部加载，再移到原点，外观全部卸载。共 673,501 个外观三角面。`game/terrain/cape/shells.bin` 的 SHA-256 为 `685e11e4cb0d11e9b9dbc0bc686554c432168020aaeeec98e89b1a7d8f6b9423`。整图实拍采用 1152 × 648，共 18 个机位。早期图形模式退出时 Godot 提示 `scripts/rendering/` 下 5 个资源仍被引用，无界面独立加载测试和本次窗帘复拍未出现该提示。
 
 ## 重现
 
@@ -58,5 +64,5 @@ python tools/country/cape_clearance.py "docs/design/godot3d/homes/cape/doors.csv
 & $godot --headless --path game --script res://terrain/cape/door_check.gd
 $env:CAPE_OUT = (New-Item -ItemType Directory -Force "$env:TEMP/LeafCape").FullName
 & $godot --path game --resolution 1152x648 --script res://terrain/cape/check.gd -- --capture
-& $godot --path game --resolution 960x540 --script res://terrain/cape/door_check.gd -- --capture
+& $godot --path game --resolution 1152x720 --script res://terrain/cape/door_check.gd -- --capture
 ```

@@ -280,8 +280,8 @@ MATCH = [(s,k,t) for line in RULES.strip().splitlines()
          if line.strip() for s,k,*tokens in [line.split()] for t in tokens]
 
 
-@lru_cache(None)
-def table_mesh(model):
+@lru_cache(64)
+def table_triangles(model):
     # In the supplied furniture a nominal height may include clocks, dishes,
     # etc. Find an actual planar tabletop patch with no prop above it.
     pos,n,_size,*_ = catalog[model]
@@ -299,7 +299,12 @@ def table_mesh(model):
         indices=np.frombuffer(raw,dtype='<i4',count=size,offset=offset).reshape(-1,3)
         offset+=4*size
         groups.append(xyz[indices])
-    tri=np.concatenate(groups)
+    return np.concatenate(groups)
+
+
+@lru_cache(None)
+def table_mesh(model):
+    tri=table_triangles(model)
     face=tri[(np.ptp(tri[:,:,1],axis=1)<.0002)&(tri[:,0,1]>.28)&(tri[:,0,1]<1.2)]
     yy=Counter()
     for t in face:
@@ -638,6 +643,10 @@ def bake(root):
         print(slug,len(plans),sum(map(len,plans.values())),flush=True)
     index={}
     # Finish all models before replacing a working bank or any region's lookup.
+    # Validate every plan before replacing the bank. Third-party geometry
+    # helpers can return numpy scalars, including values from float32 meshes.
+    exports = {slug: json.dumps(plans, separators=(',',':'), allow_nan=False,
+                               default=lambda x: x.item()) for slug, plans in plans_by_slug.items()}
     pending=OUT/'marks.bin.new'
     with pending.open('wb') as bank:
         for key in sorted(counters):
@@ -656,9 +665,19 @@ def bake(root):
             packed=zlib.compress(data,7)
             index[key]=[bank.tell(),len(packed),len(data),int(ok.sum()*3)]
             bank.write(packed)
-    pending.replace(OUT/'marks.bin')
+    # A background Godot walk can keep this bank open on Windows.
+    # Wait for the reader before replacing the bank and writing offsets.
+    import time
+    for attempt in range(180):
+        try:
+            pending.replace(OUT/'marks.bin')
+            break
+        except PermissionError:
+            if attempt == 179:
+                raise
+            time.sleep(1)
     for slug,plans in plans_by_slug.items():
-        (OUT/(slug+'.json')).write_text(json.dumps(plans,separators=(',',':')),encoding='utf8')
+        (OUT/(slug+'.json')).write_text(exports[slug],encoding='utf8')
     (OUT/'marks.json').write_text(json.dumps(index,separators=(',',':')),encoding='utf8')
     if len(sys.argv)>2:
         with open(sys.argv[2],'w',newline='',encoding='utf-8-sig') as report:

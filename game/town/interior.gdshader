@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
 varying vec3 metre;
 varying vec3 face;
+varying vec3 extent;
+varying float upward;
 varying vec3 pigment;
 varying vec3 contrast;
 varying float motif;
@@ -26,7 +28,9 @@ float inset(vec2 p, float w) {
 }
 
 void vertex() {
-    metre=vec3(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[1].xyz),length(MODEL_MATRIX[2].xyz))*VERTEX;
+    extent=vec3(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[1].xyz),length(MODEL_MATRIX[2].xyz));
+    metre=extent*VERTEX;
+    upward=NORMAL.y;
     face=abs(NORMAL);
     motif=round(COLOR.a*255.);
     pigment=pow(COLOR.rgb,vec3(2.18));
@@ -90,6 +94,21 @@ void fragment() {
         ROUGHNESS=.39;
         METALLIC=.46;
     }
+    // Tint the soft bounce along the skirting and beneath timber beams.
+    // Use local dimensions so the transition follows each movable wall.
+    if (id!=8 && id!=6) {
+        float tall=smoothstep(1.75,2.28,extent.y);
+        float bottom=1.-smoothstep(.0,.42,metre.y+extent.y*.5);
+        float top=1.-smoothstep(.0,.29,extent.y*.5-metre.y);
+        float wall=tall*(1.-face.y);
+        float ceiling=smoothstep(.54,.91,-upward);
+        ink*=mix(vec3(1.),vec3(.74,.64,.61),bottom*wall);
+        ink*=1.-wall*.17*top;
+        ink*=mix(vec3(1.),vec3(.83,.80,.78),ceiling);
+        // Preserve coloured whitewash in bright pools under the lights.
+        float white=smoothstep(.31,.97,max(max(ink.r,ink.g),ink.b));
+        ink*=1.-white*(OUTPUT_IS_SRGB?.22:.12);
+        EMISSION=ink*vec3(.091,.081,.076);
+    }
     ALBEDO=ink*(.946+.076*smudge+.046*dust);
-    if (id!=8 && id!=6) EMISSION=ink*.078;
 }

@@ -15,13 +15,18 @@ const TINTS := {
 	"snowbirch": ["8794bd","adbfe0","d6e4f6","ffffff"],
 	"redmaple": ["93353a","c04a3a","e2703f","f7a158"],
 }
-static var leaf_mat: ShaderMaterial
-static var blossom_mat: ShaderMaterial
 var boughs: Array = []
 
+# Keep the material cache on a non-inherited class. Registering mutable
+# statics on a later-loaded CoastGrove subclass keeps the game's startup
+# autoload dependency tree alive at shutdown in Godot 4.6.
+class Materials:
+	static var leaf: ShaderMaterial
+	static var blossom: ShaderMaterial
+
 static func release() -> void:
-	leaf_mat = null
-	blossom_mat = null
+	Materials.leaf = null
+	Materials.blossom = null
 
 static func painted(file: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
@@ -33,14 +38,14 @@ static func painted(file: String) -> ShaderMaterial:
 	return m
 
 static func material() -> ShaderMaterial:
-	if not leaf_mat: leaf_mat = painted("res://look/leaf.png")
-	return leaf_mat
+	if not Materials.leaf: Materials.leaf = painted("res://look/leaf.png")
+	return Materials.leaf
 
 static func blossom() -> ShaderMaterial:
-	if not blossom_mat:
-		blossom_mat = painted("res://look/blossom.png")
-		blossom_mat.set_shader_parameter("lift",1.7)
-	return blossom_mat
+	if not Materials.blossom:
+		Materials.blossom = painted("res://look/blossom.png")
+		Materials.blossom.set_shader_parameter("lift",1.7)
+	return Materials.blossom
 
 func _crown(at: Vector3, size: float, depth: float, _a: float, seed_value: float, tier: float):
 	boughs.append([at,size,depth,seed_value,tier])

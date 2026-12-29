@@ -4,6 +4,7 @@ python tools/town/check_traces.py [--against git-revision]
 """
 from argparse import ArgumentParser
 import csv
+from collections import Counter
 from hashlib import sha256
 import json
 import math
@@ -17,7 +18,7 @@ ROOT=Path(__file__).resolve().parents[2]
 DIR=ROOT/'game/town/traces'
 
 
-def check(against=None):
+def check(against=None,report=None):
     def read(path):
         return json.loads(path.read_bytes())
 
@@ -45,6 +46,18 @@ def check(against=None):
     summary=ROOT/'docs/design/godot3d/homes/wheat/traces.csv'
     with summary.open(encoding='utf-8-sig') as file:
         rows=list(csv.reader(file))[1:]
+    if report:
+        with report.open(encoding='utf-8-sig') as notes:
+            tally=Counter((line['地区'],line['进度']) for line in csv.DictReader(notes))
+        assert {a for a,_ in tally} <= {row[0] for row in rows}
+        assert {s for _,s in tally} <= {'已放置局部细节','待定位','待处理'}
+        for row in rows:
+            area,district=row[:2]
+            counts=[tally[area,status] for status in ('已放置局部细节','待定位','待处理')]
+            n=sum(len(plan) for plan in read(DIR/(district+'.json')).values())
+            assert int(row[2])==sum(counts),area
+            assert counts[0]<=n,(area,n)
+            row[3:]=map(str,[*counts,n])
     for area,district,total,placed,missing,unknown,instances in rows:
         assert int(total)==int(placed)+int(missing)+int(unknown),area
         path=DIR/(district+'.json')
@@ -68,6 +81,12 @@ def check(against=None):
             if against:
                 added+=len(items)-len(existing)
                 new_homes+=items!=existing
+    if report:
+        with summary.open('w',encoding='utf-8-sig',newline='') as file:
+            out=csv.writer(file,lineterminator='\n')
+            out.writerow(['地区','地区代号','说明条数','已放置','待定位','待处理','实例数'])
+            out.writerows(rows)
+        print('Notes:',[sum(int(row[i]) for row in rows) for i in range(2,6)])
     print(len(index),'meshes',len(bank),'bytes',sha256(bank).hexdigest())
     print(active,'/',len(rows),'districts',homes,'homes',count,'instances, max',peak,'per home')
     if against:print(changed,'districts,',new_homes,'homes,',added,'added, all earlier meshes and transforms unchanged')
@@ -76,4 +95,6 @@ def check(against=None):
 if __name__=='__main__':
     parser=ArgumentParser()
     parser.add_argument('--against')
-    check(parser.parse_args().against)
+    parser.add_argument('--report',type=Path,help='Regenerate the district summary from the full bake CSV after checking the bank')
+    args=parser.parse_args()
+    check(args.against,args.report)

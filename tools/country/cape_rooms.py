@@ -400,7 +400,7 @@ def casings(home,boxes,curtains):
             if crowded:
                 # Where there is a stove, wardrobe or shelf, hang the cloth
                 # between the reveals so neither the fabric nor rail clips it.
-                row[0],_,depth=pt(x,-.157,0)
+                row[0],depth,_=pt(x,-.157,0)
                 row[2]=-depth
                 row[4]=round(w-.31,4)
                 row[1]=z+min(high-.064,row[1]-z)

@@ -73,6 +73,25 @@ func _wedge() -> ArrayMesh:
 	st.generate_normals()
 	return st.commit()
 
+var stair_bank: FileAccess
+var stair_index: Dictionary
+var stair_offset: int
+
+# Only corrected buildings need a second compressed payload. The original
+# plan remains the authoritative anchor and index for room streaming.
+func _payload(plan: Array) -> PackedByteArray:
+	if stair_bank == null:
+		stair_bank = FileAccess.open("res://town/stair_fixes.bin",FileAccess.READ)
+		if stair_bank:
+			stair_index = JSON.parse_string(stair_bank.get_buffer(stair_bank.get_32()).get_string_from_utf8())
+			stair_offset = stair_bank.get_position()
+	var patch = stair_index.get(district + "/" + str(plan[0]))
+	if patch != null and int(patch[3]) == int(plan[10]) and int(patch[4]) == int(plan[9]):
+		stair_bank.seek(stair_offset + int(patch[0]))
+		return stair_bank.get_buffer(int(patch[1])).decompress(int(patch[2]),FileAccess.COMPRESSION_DEFLATE)
+	bank.seek(offset+int(plan[8]))
+	return bank.get_buffer(int(plan[9])).decompress(int(plan[10]),FileAccess.COMPRESSION_DEFLATE)
+
 func _bind(plan: Array, parent: Node3D):
 	var id: String = plan[0]
 	var house := Node3D.new()
@@ -87,8 +106,7 @@ func _bind(plan: Array, parent: Node3D):
 	else:
 		house.global_transform = pose
 	occupants[id] = house
-	bank.seek(offset+int(plan[8]))
-	var data := bank.get_buffer(int(plan[9])).decompress(int(plan[10]),FileAccess.COMPRESSION_DEFLATE)
+	var data := _payload(plan)
 	var cursor := 4+data.decode_u32(0)
 	var config = JSON.parse_string(data.slice(4,cursor).get_string_from_utf8())
 	var batches = {}
@@ -173,6 +191,7 @@ func _bind(plan: Array, parent: Node3D):
 			leaf.add_child(pin)
 		leaf.set_meta("swing",0.)
 		hinges[id].append(leaf)
+	furniture.fit_hinges(hinges[id],district,id)
 	furniture.place(house,district,id)
 
 func _panel(parent: Node3D, p: Vector3, size: Vector3, finish: Material = null):

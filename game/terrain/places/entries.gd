@@ -7,6 +7,16 @@ var banks := {}
 var ignore := {}
 var leaves := {}
 
+func load_bank(filename: String):
+	var fp := FileAccess.open(filename, FileAccess.READ)
+	var meta = JSON.parse_string(fp.get_buffer(fp.get_32()).get_string_from_utf8())
+	for filename_key in meta[1]:
+		var lookup := {}
+		var table = meta[1][filename_key]
+		for i in range(0,table.size(),2):
+			lookup[int(table[i])] = int(table[i+1])
+		banks[filename_key] = [fp,fp.get_position(),meta[0],lookup]
+
 func patch(path: String, offset: int, raw: Array, moving: Dictionary, mat: int):
 	if ignore.has(path):
 		return raw
@@ -19,14 +29,7 @@ func patch(path: String, offset: int, raw: Array, moving: Dictionary, mat: int):
 		if not FileAccess.file_exists(filename):
 			ignore[path] = true
 			return raw
-		var fp := FileAccess.open(filename, FileAccess.READ)
-		var meta = JSON.parse_string(fp.get_buffer(fp.get_32()).get_string_from_utf8())
-		for filename_key in meta[1]:
-			var lookup := {}
-			var table = meta[1][filename_key]
-			for i in range(0,table.size(),2):
-				lookup[int(table[i])] = int(table[i+1])
-			banks[filename_key] = [fp,fp.get_position(),meta[0],lookup]
+		load_bank(filename)
 		if not banks.has(path):
 			ignore[path] = true
 			return raw
@@ -75,7 +78,7 @@ func mount(parent, item):
 	var p = item[0]
 	var origin = Vector3(p[1],p[2],p[3])
 	var across = Vector3(p[4],0,p[5]).normalized()
-	var hinge = origin-across*(p[6]*.5-.015)-across.cross(Vector3.UP)*.09
+	var hinge = origin-across*(p[6]*.5-.015)-across.cross(Vector3.UP)*(p[9] if p.size()>9 else .09)
 	var pivot = Node3D.new()
 	pivot.name = "Entry_"+str(p[0])
 	pivot.position = hinge
@@ -115,7 +118,10 @@ func tick(eye: Vector3, dt: float):
 		p[6] = move_toward(was,1. if opening else 0.,dt*(2.45 if opening else 1.72))
 		if p[6] == was:continue
 		var t = smoothstep(0.,1.,p[6])
-		if p[5]:
+		if p[5]==2:
+			pivot.scale.y = 1.-t*.968
+			pivot.position.y = p[2].y + p[4]*t*.968
+		elif p[5]:
 			pivot.position = p[2]+p[1]*t*(p[3]+.05)-p[1].cross(Vector3.UP)*.16*smoothstep(0.,.3,t)
 		else:
 			pivot.rotation.y = 1.567*t

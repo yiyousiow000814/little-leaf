@@ -8,6 +8,10 @@ const GRACE := 45.
 const TREES = preload("res://town/reg_grove.gd")
 const CROPS = preload("res://wheat/crops.gd")
 var entries = preload("res://terrain/places/entries.gd").new()
+var cars_fix = preload("res://terrain/places/cars_fix.gd").new()
+var street_fix = preload("res://terrain/places/street_fix.gd").new()
+var pier = preload("res://terrain/places/pier.gd").new()
+var stoops = preload("res://terrain/places/stoops.gd").new()
 var tree_models = TREES.new()
 var crops = CROPS.new()
 var paths: Array
@@ -26,6 +30,7 @@ var busy := -2147483648
 var finished := false
 
 func _ready():
+	entries.load_bank("res://terrain/places/yard_fix.bin")
 	var fp = FileAccess.open("res://terrain/places/index.bin", FileAccess.READ)
 	var index = JSON.parse_string(block(fp).get_string_from_utf8())
 	paths = index[0]
@@ -77,6 +82,8 @@ static func block(fp):
 # A far building cell is keyed by the negative complement of its near cell.
 # Keep the previous representation until its replacement is ready.
 func focus(eye: Vector3):
+	pier.focus(self,eye)
+	stoops.focus(self,districts,eye)
 	var targets := {}
 	var point = Vector2(eye.x, eye.z)
 	for region in districts.values():
@@ -188,6 +195,8 @@ func detailed(rows, files):
 			var fp = files[file_id]
 			fp.seek(rows[i+1])
 			var geometry = entries.patch(paths[file_id][0],rows[i+1],[block(fp),block(fp),block(fp)],moving,mat)
+			geometry = street_fix.patch(paths[file_id][0],rows[i+1],geometry)
+			geometry = cars_fix.patch(paths[file_id][0],rows[i+1],geometry)
 			v.append_array(geometry[0])
 			n.append_array(geometry[1])
 			c.append_array(geometry[2])

@@ -172,14 +172,55 @@ func _panel(parent: Node3D, row: Array):
 		cloth.position = Vector3((row[4]*.5+offset-width*.5)*side,0,rod.position.z)
 		joint.add_child(cloth)
 
+# Use the loaded survey key, never a world position. Keep layouts immutable;
+# every visit starts from the original model and applies each correction once.
+static var fit_data: Dictionary = {}
+static var fit_ready := false
+
+func _fit(district: String, id: String) -> Array:
+	if not fit_ready:
+		const PATH = "res://town/indoor_fit.json"
+		if FileAccess.file_exists(PATH):
+			fit_data = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+		fit_ready=true
+	return fit_data.get(district,{}).get(id,[])
+
+func fit_hinges(leaves: Array, district: String, id: String):
+	var fit = _fit(district,id)
+	if not fit:return
+	for change in fit[0]:
+		var number:=int(change[0])
+		if number>=leaves.size():continue
+		var leaf:Node3D=leaves[number]
+		var pivot:Node3D=leaf.get_parent()
+		var mode:=int(change[1])
+		var pose:=pivot.transform
+		if mode==1 or mode==2:
+			pose.origin+=pose.basis.x*leaf.get_child(0).scale.x
+			pose.basis.x=-pose.basis.x
+		if mode==1 or mode==3:
+			pose.basis.z=-pose.basis.z
+		pivot.transform=pose
+
 func place(parent: Node3D, district: String, id: String):
 	_load_plan(district)
 	if not homes.has(id):
 		return
 	var layout = JSON.parse_string(_read(plans,homes[id]).get_string_from_utf8())
+	var fit = _fit(district,id)
+	if fit:
+		for change in fit[1]:
+			var index:=int(change[0])
+			if index>=layout[0].size() or layout[0][index][0]!=change[3]:continue
+			layout[0][index][1]+=change[1]
+			layout[0][index][3]+=change[2]
+			if change.size()>4:
+				layout[0][index].append_array([1.,change[4],0.,0.])
 	for row in layout[0]:
 		var instance = MeshInstance3D.new()
 		instance.mesh = model(row[0])
+		if row[0].begins_with("听故事的圆毯"):
+			instance.set_meta("use_geometry",true)
 		instance.position = Vector3(row[1],row[2],row[3])
 		instance.rotation.y = row[4]
 		if row.size() > 5:

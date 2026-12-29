@@ -42,4 +42,4 @@ godot --headless --path game --script ../tools/country/walk.gd -- --audit
 godot --path game --resolution 1280x720 --disable-vsync --fixed-fps 30 --script ../tools/country/walk.gd -- --capture
 ```
 
-全图测试退出时仍报告五个旧渲染脚本占用，涉及 atlas_sprite、asset_frames、stove_part_reader、startup_image_job 和 startup_image_owner。室内与门的单项回收检查已通过。
+修正树木材质缓存的生命周期后，原先退出时占用的五个脚本不再报告残留。

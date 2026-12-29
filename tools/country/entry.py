@@ -283,7 +283,26 @@ def verify(dest):
     return dict(totals)
 
 
+def build(root,clip,probe,out):
+    import tempfile
+    import entry_finish
+    from entry_audit import region,report
+    reader=ctypes.CDLL(str(probe))
+    with tempfile.TemporaryDirectory(prefix='leaf-doors-') as temp:
+        cache=Path(temp)
+        raw=cache/'raw'
+        bake(root,clip,raw)
+        for folder,source in [(cache/'before',raw),(cache/'after',out)]:
+            folder.mkdir()
+            for slug,count,_,_ in json.loads((source/'ledger.json').read_bytes()):
+                rows=region(slug,reader,root,source)
+                assert len(rows)==count
+                (folder/(slug+'.json')).write_text(json.dumps(rows,ensure_ascii=False),encoding='utf8')
+            if source==raw:entry_finish.fix(raw,out,folder,ctypes.CDLL(str(clip)))
+        report(out,cache/'before',cache/'after',ROOT/'docs/design/godot3d/homes/entries')
+
+
 if __name__=='__main__':
     if sys.argv[1]!='--verify':
-        bake(Path(sys.argv[1]),sys.argv[2],out)
+        build(*map(Path,sys.argv[1:4]),out)
     print(verify(out))

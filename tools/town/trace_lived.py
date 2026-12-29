@@ -4,6 +4,7 @@ Sites are wall, ink on front jamb, ledge, glass, clear table, entry and floor.
 A match is a *visual detail*, not completion of a character action or story.
 """
 from functools import lru_cache
+import math
 from math import sin, cos, pi, tau
 from random import Random
 
@@ -259,7 +260,34 @@ RULES = [(token,site,key) for line in RULES.strip().splitlines()
          for site,key,*tokens in [line.split()] for token in tokens]
 
 
+def _shelf(key):
+    base=key[2:]
+    low,high=bounds(base)
+    dx=(low[0]+high[0])*.5
+    dy=low[1]-.045
+    width=high[0]-low[0]+.069
+    depth=high[1]-low[1]+.078
+    f=Frame(key=key)
+    f.b(0,depth/2,-.018,width,depth,.036,'ad784b')
+    for x in (-width*.33,width*.33):
+        f.b(x,.018,-.105,.032,.037,.188,'815636')
+        f.rod((x,.026,-.181),(x,depth*.84,-.032),.015,'936341')
+    draw(base)
+    for p,q,r,col in groups.pop(base):
+        groups[key].append((*[(x-dx,y-dy,z-low[2]) for x,y,z in (p,q,r)],col))
+
+
 def draw(key):
+    if key=='N/travelchess':
+        original('T/chess')
+        for a,b,c,col in groups.pop('T/chess'):
+            groups[key].append((*[tuple(n*.69 for n in p) for p in (a,b,c)],col))
+        return
+    if key.startswith('R/'):
+        return _shelf(key)
+    if key.startswith('M/'):
+        from trace_more import draw as draw_more
+        return draw_more(key)
     if not key.startswith('N/'):
         return original(key)
     f=Frame(key=key)
@@ -770,3 +798,407 @@ def supplement(h,used,rows,notes,counters,api):
         rows.append([key,round(u,5),round(z,5),round(-v,5),round(a,6)])
         counters[key]+=1
         line[3]='已放置局部细节'
+    retry(h,used,rows,notes,counters,api)
+    from trace_more import supplement as supplement_more
+    supplement_more(h,used,rows,notes,counters,api)
+
+
+def _row(key,x,y,z,a):
+    return [key,round(float(x),5),round(float(z),5),round(-float(y),5),round(float(a),6)]
+
+
+def _fit_frame(key,x,y,z,a,rows):
+    """Check the actual rotated local object against already occupied volumes."""
+    p,q=bounds(key)
+    for prev,px,pz,my,ang in rows:
+        left,right=bounds(prev)
+        if pz+right[2]<z+p[2]-.025 or pz+left[2]>z+q[2]+.025:continue
+        if abs(px-x)>3 or abs(-my-y)>3:continue
+        if _rect(x,y,a,p,q).distance(_rect(px,-my,ang,left,right))<.035:return False
+    return True
+
+
+def _rect(x,y,a,p,q):
+    c,s=cos(a),sin(a)
+    return sh.Polygon([(x+i*c-j*s,y+i*s+j*c) for i,j in ((p[0],p[1]),(q[0],p[1]),(q[0],q[1]),(p[0],q[1]))])
+
+
+def _base(h,room):
+    return h['里面'][0].get('底',0)+room.get('抬高',0)
+
+
+def _rooms(h):
+    return [r for r in h['里面'][0]['房间']
+            if r.get('类') not in ('bath','wc','laundry','stairs')
+            and not any(t in r.get('名','') for t in ('洗澡','厕所','浴室','楼梯','电梯','院子','露台'))]
+
+
+def _polygon(r):
+    return sh.Polygon(r['边']).buffer(0) if '边' in r else sh.box(*r['范围'])
+
+
+def _furniture(h,r):
+    return r.get('家具') or [f for f in h['里面'][0].get('家具',[]) if f.get('房间')==r['名']]
+
+
+def _item(f):
+    if '范围' in f:return sh.box(*f['范围'])
+    if '弧' in f:
+        arc=f['弧']
+        x,y=arc['心']
+        path=[arc['从']*pi/180+(arc['到']-arc['从'])*pi/180*i/16 for i in range(17)]
+        return sh.Polygon([(x+r*cos(a),y+r*sin(a)) for r,d in ((arc['内'],1),(arc['外'],-1)) for a in path[::d]]).buffer(0)
+    x,y=f.get('心') or f['中']
+    w,d=f.get('宽',.7)/2,f.get('深',.36)/2
+    return _rect(x,y,pi/2+f.get('朝',0)*pi/180,(-w,-d),(w,d))
+
+
+def _openings(h,windows=False):
+    """Opening position on the inner wall, tangent angle and original survey."""
+    floor=h['里面'][0]
+    kind='窗' if windows else '门'
+    ext=h.get('外观') or {}
+    data=floor.get(kind,ext.get(kind,[]))
+    if not isinstance(data,list):return
+    openings=list(data)
+    if not windows:openings+=floor.get('内门',[])
+    for d in openings:
+        if d.get('层',1)!=1:continue
+        if '中' not in d or '宽' not in d:continue
+        m=d['中']
+        if isinstance(m,list):
+            x,y=m
+            # The normal of cloud windows points out. Door normals point in.
+            a=d.get('朝',90)*pi/180+pi/2*(-1 if not windows else 1)
+        elif '面' in d:
+            c=h.get('宽',0)/2
+            l,b,r,t=-c,0,c,h.get('深',0)
+            if isinstance(d.get('块'),int) and 0<d['块']<=len(h.get('旁边的块',[])):
+                l,b,r,t=h['旁边的块'][d['块']-1]['范围']
+            delta=d.get('墙厚',h.get('外墙厚',.4))
+            side=d['面']
+            if side=='S':x,y,a=m,d.get('在',b)+delta,0
+            elif side=='N':x,y,a=m,d.get('在',t)-delta,pi
+            elif side=='E':x,y,a=d.get('在',r)-delta,m,pi/2
+            elif side=='W':x,y,a=d.get('在',l)+delta,m,-pi/2
+            else:continue
+        elif '在' in d:
+            x,y,a=(m,d['在'],0) if d.get('向')=='u' else (d['在'],m,pi/2)
+        else:continue
+        yield x,y,a,d
+
+
+def _walls(h,half):
+    """Room-side surface segments. Omit the open edge of covered porches."""
+    for r in _rooms(h):
+        polygon=_polygon(r)
+        for part in sh.get_parts(polygon):
+            if part.geom_type!='Polygon':continue
+            contour=list(part.exterior.coords)
+            if not part.exterior.is_ccw:contour.reverse()
+            # A hanging frame in a round house can span two wall panels.
+            # Trim the chord to the frame, with both ends on the wall.
+            if '边' in r:
+                for (x,y),(p,q),(u,v) in zip(contour,contour[1:],contour[2:]):
+                    l1,l2=math.hypot(p-x,q-y),math.hypot(u-p,v-q)
+                    if min(l1,l2)<half*1.01:continue
+                    turn=(p-x)*(v-q)-(q-y)*(u-p)
+                    if not 0<=turn<=.19*l1*l2 or (p-x)*(u-p)+(q-y)*(v-q)<=0:continue
+                    scale=half*1.01
+                    j,k=p+(x-p)*scale/l1,q+(y-q)*scale/l1
+                    dx,dy=p+(u-p)*scale/l2-j,q+(v-q)*scale/l2-k
+                    yield r,part,j,k,math.atan2(dy,dx),math.hypot(dx,dy)
+            for (x,y),(u,v) in zip(contour,contour[1:]):
+                length=math.hypot(u-x,v-y)
+                if length<.1:continue
+                yield r,part,x,y,math.atan2(v-y,u-x),length
+
+
+def _surface(h,key,rows,api):
+    # Include worktops, counters and low stands. Product displays occupy
+    # most of the market counter, so also try a rotated patch near its rim.
+    cand=[]
+    for room in _rooms(h):
+        for item in _furniture(h,room):
+            name=item.get('东西',item.get('型号',''))
+            if '型号' not in item or '放大' in item:continue
+            if '浴' in name or '洗手' in name:continue
+            if not any(c in name for c in ('桌','台','几','案','茶柜','矮柜','长木箱','边柜','床头凳','柜面')):continue
+            if key=='T/redspice' and not any(c in name for c in ('秤台','柜台')):continue
+            if key=='T/wrist' and not any(c in name for c in ('作台','桌','案')):continue
+            priority=0 if '桌' in name or '柜台' in name else 1
+            if key in ('T/chess','N/travelchess'):
+                priority=-2 if '饭桌' in name else -1 if '桌' in name else 2
+            if key=='A/cupstain' and '桶桌' in name:priority=-1
+            cand.append((priority,item,room))
+    for _,item,r in sorted(cand,key=lambda row:row[0]):
+        model,u,_,ny,angle,*_=api.placement(item,0,3)
+        for x,y,z,rot in _clear_areas(api,model,key):
+            a=angle+rot
+            cx=u+cos(angle)*x+sin(angle)*y
+            cy=-ny+sin(angle)*x-cos(angle)*y
+            cz=z+.001+_base(h,r)+item.get('离地',0)
+            if _fit_frame(key,cx,cy,cz,a,rows):
+                return _row(key,cx,cy,cz,a)
+
+
+def _clear_areas(api,model,key):
+    yield from _patches(api.table_mesh,model,key)
+    for i in range(len(_surfaces(api.table_triangles,model))):
+        yield from _patches(api.table_triangles,model,key,i)
+
+
+@lru_cache(384)
+def _surfaces(loader,model):
+    # Some market counters have an overhanging top or built-in merchandise.
+    # Look beyond the largest plane for usable horizontal work surfaces.
+    tri=loader(model)
+    face=tri[(np.ptp(tri[:,:,1],axis=1)<.0002)&(tri[:,0,1]>.27)&(tri[:,0,1]<1.21)]
+    planes=[]
+    for h in sorted(np.unique(np.round(face[:,0,1],4)),reverse=True):
+        flat=face[abs(face[:,0,1]-h)<.00015][:,:,[0,2]]
+        v=flat[:,1]-flat[:,0]
+        w=flat[:,2]-flat[:,0]
+        if abs(v[:,0]*w[:,1]-v[:,1]*w[:,0]).sum()<.03:continue
+        surface=sh.union_all(sh.polygons(flat)).buffer(.0001)
+        if surface.area<.015:continue
+        above=tri[tri[:,:,1].max(axis=1)>h+.001][:,:,[0,2]]
+        blocked=sh.union_all(sh.polygons(above)).buffer(.004) if len(above) else sh.Polygon()
+        area=surface.difference(blocked).area
+        if area>.009:planes.append((area,(float(h),surface,blocked)))
+    return [p for _,p in sorted(planes,key=lambda item:-item[0])]
+
+
+@lru_cache(4096)
+def _patches(table_mesh,model,key,level=-1):
+    """Surface/obstacle tests in GLB coordinates as in table_patch."""
+    mesh=table_mesh(model) if level==-1 else _surfaces(table_mesh,model)[level]
+    if mesh is None:return []
+    z,surface,blocked=mesh
+    if surface.is_empty:return []
+    low,high=bounds(key)
+    left,front,right,back=surface.bounds
+    if (right-left)*(back-front)>23:return []
+    u,v,w,d=low[0]-.002,-high[1]-.002,high[0]+.002,-low[1]+.002
+    sh.prepare(surface)
+    sh.prepare(blocked)
+    options=[]
+    for turn in (0,pi/2):
+        for px,py in ((.5,.5),(.17,.17),(.83,.83),(.83,.17),(.17,.83),(.17,.5),(.83,.5),(.5,.17),(.5,.83)):
+            x=left-u+(right-left-w+u)*px
+            y=front-v+(back-front-d+v)*py
+            box=sh.box(x+u,y+v,x+w,y+d)
+            if surface.contains(box) and not blocked.intersects(box):options.append((x,y,z,turn))
+        if not options:
+            x,y=np.meshgrid(np.arange(left-u+.001,right-w,.023),np.arange(front-v+.001,back-d,.023))
+            x,y=x.ravel(),y.ravel()
+            if x.size:
+                boxes=sh.box(x+u,y+v,x+w,y+d)
+                ok=sh.contains(surface,boxes)&~sh.intersects(blocked,boxes)
+                if ok.any():
+                    ids=np.flatnonzero(ok)
+                    for i in ids[::max(1,len(ids)//12)]:options.append((x[i],y[i],z,turn))
+        u,v,w,d=v,-w,d,-u
+    return options
+
+
+def _stairs(h,key):
+    st=h.get('楼梯') or {}
+    if st.get('种')!='螺旋':return []
+    l,f,r,b=st['范围']
+    steps=st['每层'][0]
+    count=steps['级数']
+    worn=key=='A/stair'
+    # Match Home.circular's 338° treads and outer handrail posts.
+    start,end=(2,5) if worn else (0,count)
+    result=[]
+    for i in range(start,end):
+        theta=math.radians(-90+338*(i+.5)/count)
+        distance=(r-l)/2-(.371 if worn else .195)
+        x=(l+r)/2+distance*cos(theta)
+        y=(f+b)/2+distance*sin(theta)
+        result.append(_row(key,x,y,(i+1)*steps['升']/count+.003,theta))
+    return result
+
+
+def _open_slot(h,site,key,rows):
+    glass=site in ('l','g')
+    low,high=bounds(key)
+    choices=list(_openings(h,glass))
+    if key=='A/mitts':
+        room=next((_polygon(r) for r in _rooms(h) if r['名']=='门房'),None)
+        if room is not None:choices.sort(key=lambda q:room.distance(sh.Point(*q[:2])))
+    for x,y,a,opening in choices:
+        width=opening.get('宽',.9)
+        if glass:
+            if opening.get('间') in ('厕所','洗澡间') or width<high[0]-low[0]+.075:continue
+            if high[2]-low[2]>opening.get('高',1.12)-.04:continue
+            z=opening.get('底',.9)+.003
+            thickness=opening.get('墙厚',h['里面'][0].get('墙厚',.3))
+            along=-(low[0]+high[0])/2
+            depth=-thickness*(.82 if site=='g' else .5)
+        else:
+            if not (opening.get('面') or opening.get('大门') or opening.get('种')=='大门'):continue
+            along=width/2+(.073 if site=='d' else -.002)
+            z=0 if site=='j' else min(1.82,opening.get('高',2.1)-.19)
+            depth=-.117 if site=='j' else .005
+        for side in (1,-1):
+            offset=along*side
+            cx=x+cos(a)*offset-sin(a)*depth
+            cy=y+sin(a)*offset+cos(a)*depth
+            turn=a+(side*pi/2 if site=='j' else 0)
+            if _fit_frame(key,cx,cy,z,turn,rows):return _row(key,cx,cy,z,turn)
+
+
+def _wall_site(h,site,key,rows):
+    low,high=bounds(key)
+    half=(high[0]-low[0])/2+.022
+    doors=list(_openings(h))
+    windows=list(_openings(h,True))
+    smoke=site=='b'
+    done={}
+    candidates=[]
+    for room,poly,x,y,a,length in _walls(h,half):
+        if length<2*half:continue
+        if id(room) not in done:
+            items=[(_item(q),q.get('高',2.),q.get('东西',q.get('型号',''))) for q in _furniture(h,room)]
+            items.extend((_item(w),2.7,'挂件') for w in room.get('墙上',[]) if '范围' in w or '中' in w)
+            stove=[p for p,_,name in items if '炉' in name or '灶' in name]
+            done[id(room)]=items,stove
+        items,stove=done[id(room)]
+        if smoke and not stove:continue
+        if room.get('类') in ('pass','过道') and smoke:continue
+        ux,uy=cos(a),sin(a)
+        limit=room.get('净高',h['里面'][0].get('净高',h['里面'][0].get('层高',2.48)-.19))
+        h0=min(limit-high[2]-.05,1.95 if smoke else 1.59)
+        if h0+low[2]<.61:continue
+        anchors=[(length-2*half)*q+half for q in (.5,.03,.97,.25,.75)]
+        if smoke:
+            for shape in stove:
+                pos=shape.centroid
+                anchors.insert(0,max(half,min(length-half,(pos.x-x)*ux+(pos.y-y)*uy)))
+        for along in anchors:
+            px=x+ux*along
+            py=y+uy*along
+            dist=min((shape.distance(sh.Point(px,py)) for shape in stove),default=0) if smoke else 0
+            if smoke and dist>1.35:continue
+            if any(math.hypot(px-tx,py-ty)<half+d['宽']/2+.08 for tx,ty,_,d in doors):continue
+            if any(math.hypot(px-tx,py-ty)<half+d['宽']/2+.04 and
+                   h0+high[2]>d.get('底',0) and h0+low[2]<d.get('底',0)+d.get('高',1.6)
+                   for tx,ty,_,d in windows):continue
+            # Support model may be asymmetric in local y, e.g. a small
+            # bracket shelf. Attach the rear face directly to the wall.
+            dx=-(low[0]+high[0])/2
+            dy=.003-low[1]
+            cx=px+ux*dx-uy*dy
+            cy=py+uy*dx+ux*dy
+            if not _fit_frame(key,cx,cy,h0,a,rows):continue
+            face=_rect(cx,cy,a,low,high)
+            if not poly.covers(face):continue
+            if any(height>h0+low[2]-.02 and p.distance(face)<.018 and not (smoke and ('炉' in name or '灶' in name))
+                   for p,height,name in items):continue
+            score=dist if smoke else min((math.hypot(px-i,py-j) for i,j,*_ in doors),default=1)
+            if '机器' in room.get('名',''):score-=4
+            if room.get('类') in ('pass','过道'):score+=2
+            candidates.append((score,_row(key,cx,cy,h0+_base(h,room),a)))
+            if not smoke:break
+    if candidates:return min(candidates,key=lambda q:q[0])[1]
+
+
+def _floor_site(h,site,key,rows):
+    low,high=bounds(key)
+    doors=list(_openings(h))
+    gates=[(x,y) for x,y,_,d in doors if d.get('面') or d.get('种')=='大门' or d.get('大门')]
+    options=[]
+    want={'F/bluepaint':('画','写字桌','工作台'),'F/spots':('工作台','铁砧'),'F/boots':('床','炉')}.get(key,())
+    stairs=(h.get('楼梯') or {}).get('范围')
+    margin=.024
+    for room in _rooms(h):
+        poly=_polygon(room)
+        if poly.is_empty:continue
+        obstacles=[(_item(q),q.get('东西',q.get('型号',''))) for q in _furniture(h,room)]
+        if stairs:obstacles.append((sh.box(*stairs),'楼梯'))
+        focus=[p for p,name in obstacles if any(t in name for t in want)]
+        if not focus and site=='e' and gates and min(poly.distance(sh.Point(*g)) for g in gates)>1.12:continue
+        blocked=[p.buffer(margin) for p,name in obstacles]
+        if high[2]>.035:
+            blocked.extend(sh.Point(tx,ty).buffer(d['宽']*.5+.32) for tx,ty,_,d in doors)
+        blocked.extend(_rect(tx,-ty,ta,*bounds(k)) for k,tx,tz,ty,ta in rows if tz<high[2]+.08)
+        if blocked:poly=poly.difference(sh.union_all(blocked))
+        if poly.is_empty:continue
+        sh.prepare(poly)
+        x0,y0,x1,y1=poly.bounds
+        for angle in (0,pi/2):
+            w,d=high[0]-low[0],high[1]-low[1]
+            if angle:w,d=d,w
+            if w>x1-x0 or d>y1-y0:continue
+            step=max(.111,(x1-x0)/90,(y1-y0)/90)
+            x,y=np.meshgrid(np.arange(x0+w*.5+.031,x1-w*.5,step),np.arange(y0+d*.5+.031,y1-d*.5,step))
+            x,y=x.ravel(),y.ravel()
+            if not x.size:continue
+            valid=sh.contains(poly,sh.box(x-w*.5,y-d*.5,x+w*.5,y+d*.5))
+            if not valid.any():continue
+            x,y=x[valid],y[valid]
+            score=np.minimum(x-x0,x1-x)
+            score=np.minimum(score,np.minimum(y-y0,y1-y))
+            if focus:score=.08*score+np.minimum.reduce([sh.distance(p,sh.points(x,y)) for p in focus])
+            elif gates and site=='e':score=.3*score+np.minimum.reduce([np.hypot(x-i,y-j) for i,j in gates])
+            if want and not focus:score+=6
+            i=score.argmin()
+            dx,dy=(low[:2]+high[:2])*.5
+            px=x[i]-cos(angle)*dx+sin(angle)*dy
+            py=y[i]-sin(angle)*dx-cos(angle)*dy
+            rug=room.get('地毯') or {}
+            lift=.019 if isinstance(rug,dict) and rug.get('范围') and sh.box(*rug['范围']).contains(sh.Point(px,py)) else .004
+            options.append((score[i],_row(key,px,py,_base(h,room)+lift-min(0,low[2]),angle)))
+    if options:return min(options,key=lambda q:q[0])[1]
+
+
+def recover(h,site,key,used,rows,api):
+    """Return append-only rows. Callers keep ownership of the note and counters."""
+    if site=='a':return _stairs(h,key)
+    if site=='t':
+        row=_surface(h,key,rows,api)
+        if not row and key=='T/chess':
+            # A 23cm travel board fits on a small dining table alongside
+            # the built-in place settings of the Maple district.
+            row=_surface(h,'N/travelchess',rows,api)
+        if not row:
+            # A shallow wall shelf is used only if no clear tabletop survives.
+            low,high=bounds(key)
+            if high[1]-low[1]>.36 or high[0]-low[0]>.56:return []
+            row=_wall_site(h,site,'R/'+key,rows)
+    elif site in ('w','b'):
+        row=_wall_site(h,site,key,rows)
+        if not row and site=='b':
+            # A ground-floor shop may have its stove in the flat above it.
+            z=0
+            for floor,flight in zip(h['里面'][1:],(h.get('楼梯') or {}).get('每层',[])):
+                z+=flight['升']
+                upper=dict(floor,底=floor.get('底',z))
+                for kind in ('门','窗'):
+                    openings=floor.get(kind,h.get('外观',{}).get(kind,[]))
+                    upper[kind]=[dict(d,层=1) for d in openings if d.get('层',1)==floor['层']]
+                row=_wall_site(dict(h,里面=[upper]),site,key,rows)
+                if row:break
+    elif site in ('j','d','g','l'):row=_open_slot(h,site,key,rows)
+    elif site in ('e','f'):row=_floor_site(h,site,key,rows)
+    else:return []
+    return [row] if row else []
+
+
+def retry(h,used,rows,notes,counters,api):
+    for line in notes:
+        if line[3]!='待定位':continue
+        rule=next(((s,k) for s,k,t in api.MATCH if t in line[2]),None)
+        if rule:
+            s,k=rule
+            family='A' if k in api.EXTRA else dict(l='L',g='L',j='W',d='W',w='W',t='T').get(s,'F')
+            key=family+'/'+k
+        else:
+            s,key=next((s,k) for token,s,k in RULES if token in line[2])
+        added=recover(h,s,key,used,rows,api)
+        if added:
+            rows.extend(added)
+            counters.update(row[0] for row in added)
+            line[3]='已放置局部细节'
