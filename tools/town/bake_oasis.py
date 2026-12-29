@@ -122,6 +122,7 @@ def bake(D,steps):
     rows=street_grade.fit(topo,D.name,adobe)
     __import__('cityqa_ground').fit(D,topo)
     __import__('facade_wells').sink(geo('房子'),topo,{k:v for k,*v in read('房子高度.json')['房子']})
+    __import__('parking_grade').fit(topo,D)
     if not steps or 'earth' in steps:
         jsonfile(out/'thresholds.json',rows)
     for step in steps or ['views','earth','streets','town_traffic','houses','fixtures','yards','leaves']:

@@ -242,6 +242,10 @@ def build(D,topo,areas,occupied,walk,counts):
         dirt = sh.union_all(tracks).difference(occupied)
         if D.name=='雪山村庄':
             dirt = dirt.difference(_snow_bridges(D,topo,axes,counts))
+            if hasattr(topo,'cliff'):
+                from shapely.ops import substring
+                axis=sh.LineString(_profiles(D)[43]['线形'])
+                dirt=dirt.difference(substring(axis,213.1,282.1).buffer(2.55,cap_style='flat'))
         col = {'雪山村庄':'dce2e6','茶坡':'bd8764'}.get(D.name,'ba9f7a')
         st._geometry('SandRoad',st._surfaced(dirt,1.35,topo.road,topo),col,True)
         counts['dirt_m2'] = round(dirt.area,2)
@@ -260,9 +264,16 @@ def build(D,topo,areas,occupied,walk,counts):
     def full(xy):
         return inside(xy)&~sh.contains_xy(occupied,*xy.T)
     def side(xy):
-        return inside(xy)&sh.contains_xy(walk_area,*xy.T)&~sh.contains_xy(cuts,*xy.T)
+        ok=inside(xy)&sh.contains_xy(walk_area,*xy.T)&~sh.contains_xy(cuts,*xy.T)
+        if D.name=='雪山村庄' and hasattr(topo,'sheepfold'):
+            f=topo.sheepfold
+            x,y=xy[:,0]-f.x,xy[:,1]-f.y
+            # Keep the swept door landing free of the old street-side steps.
+            ok &= (np.abs(x*f.c+y*f.s)>1.57)|(np.abs(y*f.c-x*f.s-4.78)>1.5)
+        return ok
     totals = {}
     for idx, p in enumerate(_profiles(D)):
+        if D.name=='雪山村庄' and idx in getattr(topo,'special_steps',{}):continue
         if D.name=='雾泉乡' and idx in (3,13):
             continue
         name = p['名字']
@@ -285,6 +296,9 @@ def build(D,topo,areas,occupied,walk,counts):
         else:
             n = 0
             for lo,hi in p['台阶']:
+                if D.name=='雪山村庄' and idx==43 and hasattr(topo,'cliff') and 210<=lo<=280:
+                    hi=min(hi,213.1)
+                    if lo>=hi:continue
                 if p['种类']=='lane' and p.get('人行道宽',0)>1:
                     for sign in (-1,1):
                         n += _stair(axis,lo,hi,topo,side,1.05,sign*(width/2+.68),'',counts,base=walk)

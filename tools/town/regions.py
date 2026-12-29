@@ -117,7 +117,7 @@ def homes():
             reg_homes.build(p,g,levels,topo.z)
             reg_trades.build(p,g,levels,topo.z)
             if slug=='snow' and k==8132:
-                __import__('reg_snow_8132').switchback(reg_homes.frontage(p,g,levels)['f'],topo)
+                __import__('cliff_steps').porch(reg_homes.frontage(p,g,levels)['f'],topo)
         assert any(mesh.groups.values()),k
         anchors[str(k)]=[g.centroid.x,levels[k][0],g.centroid.y,0,0,p['parts'][0]['angle'],p['kind'],p.get('door')]
         a.drain(k if k else -1)  # Stream zero is world geometry.
@@ -215,11 +215,12 @@ def bake(steps):
     if D.name in street_grade.SLOPES:
         import reg_homes
         street_grade.fit(topo,D.name,reg_homes,thresholds)
-        if slug=='snow':__import__('reg_snow_8132').adjust(topo,thresholds)
+        if slug=='snow':__import__('cliff_steps').adjust_house(topo,thresholds)
     if slug=='antler':__import__('antler_homes').fit(D,topo)
     if slug=='sheaves':__import__('_reg_sheaves').prepare(topo)
     if slug in ('oldcity','maple','cloud','viaduct','cherry'):__import__('cityqa_ground').fit(D,topo)
     if slug=='kasa':__import__('_reg_kasa').prepare(topo)
+    __import__('parking_grade').fit(topo,D)
     out.mkdir(exist_ok=True)
     if not steps or 'earth' in steps:
         jsonfile(out/'thresholds.json',thresholds)

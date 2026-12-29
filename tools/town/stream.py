@@ -61,6 +61,13 @@ class Archive:
                     ok=L>1e-6
                     if not ok.any():continue
                     n=np.repeat(normal[ok]/L[ok,None],3,axis=0)
+                    if key=='SnowDrift':
+                        # Share normals at the joins without rounding the masonry.
+                        _,ix=np.unique(pts[ok].reshape(-1,3),axis=0,return_inverse=True)
+                        smooth=np.zeros_like(n)
+                        np.add.at(smooth,ix,n)
+                        n=smooth[ix]
+                        n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1.e-7)
                     self.send(key,pts[ok],a[ok,3,:],n,owner=owner)
     def close(self,meta):
         if self.fp:self.fp.close()

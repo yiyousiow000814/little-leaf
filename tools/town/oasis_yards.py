@@ -213,6 +213,8 @@ def _fields(D,z,avoid,channels,rng):
 def build(D,topo):
     z = topo.z
     extent = sh.box(*topo.bounds)
+    from fence_grade import Batch
+    fences=Batch(D,topo)
     rng = Random(740392)
     avoid = sh.STRtree([sh.geometry.shape(r['geometry']) for layer in ('路面','房子')
                         for r in _rows(D,layer)])
@@ -230,9 +232,9 @@ def build(D,topo):
                      if g.geom_type=='LineString' and g.length>.009]
             clipped.append([k,coords[0],coords[-1],[(g.coords[0],g.coords[-1]) for g in spans]])
         for path in spans:
-            if k=='mudwall':
-                _adobe(list(path.coords),p,z,rng)
-            elif k in ('hedge','fence'):
+            if fences.add(path,p):
+                continue
+            elif k=='hedge':
                 _boundary(list(path.coords),p,z,rng)
             elif k in ('notch','canal','ditch'):
                 _waterway(path,k,z,avoid)
@@ -248,6 +250,7 @@ def build(D,topo):
             else:
                 _service(path,k,topo,avoid,set())
         lines[k] += 1
+    fences.build()
     for r in _rows(D,'小物件'):
         p = r['properties']
         k = p['kind']

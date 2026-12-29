@@ -451,6 +451,8 @@ def build(D,topo):
     stats = dict(lamps=lamps,lights=lamps,wear=[],station_parts=sorted(data),platforms=len(decks),
                  bridges=spans,profiles=len(ends))
     counts = Counter()
+    from vehicle_support import support
+    tyre = support(D,z)
     for p,g in features(D,'小物件'):
         k = p['kind']
         if k not in KINDS:
@@ -463,9 +465,9 @@ def build(D,topo):
         if k=='lamp':
             lantern(f,rng,stats)
         elif k in town.CARS:
-            town.car(f,k,s,z,rng)
+            town.car(f,k,s,tyre,rng)
         elif k in town.HEAVY:
-            town.heavy(f,k,z)
+            town.heavy(f,k,tyre)
         elif k=='forklift':
             town.machine(f,k)
         elif k=='bs_sea':

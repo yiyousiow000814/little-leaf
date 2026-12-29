@@ -563,6 +563,9 @@ def build(D,topo):
     rng = random.Random(109)
     spans = road_bridges(D,topo)
     profiles = tracks(D,topo,rng)
+    from vehicle_support import support, withheld
+    tyre = support(D,topo.z)
+    adjustments,holds = [],[]
     decks = platforms(D,topo,rng)
     buildings(D,topo,rng,decks)
     roads = [g for p,g in features(D,'道路') if p['kind'] not in ('path','trail','track')]
@@ -573,14 +576,24 @@ def build(D,topo):
         if k not in KINDS:
             continue
         x,y = g.coords[0]
+        hold=withheld(D.name,k,x,y,p.get('scale',1.))
+        if hold:
+            holds.append(hold)
+            rng.random()
+            continue
+        # In #740 bccee232 the rear tyre crosses a 40 cm terrace joint.
+        # Park half a metre farther inside the same marked bay.
+        if (k,x,y)==('car_r',14291.36,7877.56) and p.get('angle')==3.519:
+            adjustments.append(dict(kind=k,source=[x,y],target=[14291.55,7877.08]))
+            x,y=adjustments[-1]['target']
         h = deck_z(x) if any(d.covers(g) for d in decks) else topo.z(x,y)
         f = Frame(x,y,h,p.get('angle',0.),'traffic')
         s = p.get('scale',1.)
         counts[k] += 1
         if k in town.CARS:
-            town.car(f,k,s,topo.z,rng)
+            town.car(f,k,s,tyre,rng)
         elif k in town.HEAVY or k=='coach_g':
-            town.heavy(f,'bus' if k=='coach_g' else k,topo.z)
+            town.heavy(f,'bus' if k=='coach_g' else k,tyre)
         elif k=='lamp':
             lamps.append(lamp(f,rng,abs(x-14237)<.1 and abs(y-8194.4)<.1))
         elif k=='bs_des':
@@ -602,4 +615,5 @@ def build(D,topo):
         else:
             facilities(f,k,s)
     return dict(counts=dict(counts),lamps=lamps,station_parts=sorted(IDS),bridges=spans,
-                platforms=len(decks),profiles=sum(profiles.values()),rail_segments=profiles)
+                platforms=len(decks),profiles=sum(profiles.values()),rail_segments=profiles,
+                vehicle_adjustments=adjustments,withheld_vehicles=holds)

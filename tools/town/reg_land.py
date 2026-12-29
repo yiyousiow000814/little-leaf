@@ -301,6 +301,7 @@ def _hardscape(t, district):
             continue
         for idx in tree.query(g,predicate='intersects'):
             g=g.difference(surfaces[idx])
+        g=__import__('parking_grade').trim(t,g)
         try:
             v=streets._triangles(g,1.65)
         except sh.errors.GEOSException:
@@ -488,6 +489,8 @@ def terrain(D,topo,out):
         block(fp,topo._bed.astype('<f4'))
     if D.name!='精灵森林':_hardscape(topo,D.name)
     archive.drain()
+    pads=__import__('parking_grade').build(topo,D)
+    archive.drain()
     _horizon(D.name,topo,texture)
     archive.drain()
     _waters(topo,archive)
@@ -504,6 +507,7 @@ def terrain(D,topo,out):
               survey={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(m.iterdir())
                       if f.suffix in ('.geojson','.json','.png','.csv')})
     if D.name in ('雪笠村','雾泉乡','精灵森林'):meta['ground_only']=True
+    if pads:meta['parking']=pads
     if topo.floor_overrides:
         meta['floor_overrides']=topo.floor_overrides
     archive.close(meta)

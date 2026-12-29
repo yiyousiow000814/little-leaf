@@ -9,14 +9,14 @@ from random import Random
 import shapely as sh
 
 from coast_grove import pot
-from oasis_grove import _pot as desert_pot
+from oasis_grove import _pot as desert_pot, desert_acacia
 from mesh import Frame, shade
 
 
 KINDS = set("palm pine pottedtree bamboo_t orange_t round banana raintree redmaple olive acacia "
             "birch ginkgo sakura cloudtree jpine tree maple bamboo".split())
 WILD = {'椰子树':'palm', '阔叶树':'round', '橙黄秋叶树':'orange_t', '白桦':'birch',
-        '针叶树':'pine', '疏林的树（黄绿）':'lime', '精灵森林的大树':'ancient'}
+        '针叶树':'pine', '疏林的树（黄绿）':'lime', '精灵森林的大树':'ancient', '伞形树（绿）':'acacia'}
 WILD.update({'红枫树':'redmaple','橙红枫树':'orange_t','银杏（黄）':'ginkgo','樱花树':'sakura','竹丛':'bamboo_t'})
 STREET = {'樱花':('sakura','sakura'), '枫树，红、橙、黄都有，往水面歪一点':('redmaple','river_maple'), '面包树':('round','breadfruit'), '芒果树':('round','mango'), '椰子树':('palm','palm'),
           '阔叶树':('round','canopy'), '矮而平的树，叶子疏':('acacia','acacia')}
@@ -47,6 +47,9 @@ def _species(place,k,x,y,s,rng,wild=False):
         r=s
     else:
         h,r=s*h*rng.uniform(.92,1.09),s*r*rng.uniform(.93,1.08)
+    if k=='acacia' and place in ('盐湾','风沙驿'):
+        # Garden symbols give the crown scale, not a sapling's height.
+        h=desert_acacia(r,x,y)
     if place=='红岩村':
         if k=='palm':
             k='acacia'

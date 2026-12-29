@@ -391,6 +391,8 @@ def _service(path,k,topo,avoid,towers):
 
 def build(D, topo):
     z = topo.z
+    from fence_grade import Batch
+    fences=Batch(D,topo)
     rng = Random(74023)
     counts, lines, changes = Counter(), Counter(), []
     extent = sh.box(*getattr(topo,'bounds',(7692,6060,9822,8202)))
@@ -410,10 +412,12 @@ def build(D, topo):
                     clipped.append([p['kind'],coords,spans])
             for part in spans:
                 if p['kind'] in LINES:
-                    _boundary(part,p,z,rng)
+                    if not fences.add(sh.LineString(part),p):
+                        _boundary(part,p,z,rng)
                 else:
                     _service(sh.LineString(part),p['kind'],topo,avoid,towers)
             lines[p['kind']] += 1
+    fences.build()
     for r in _rows(D,'小物件'):
         p = r['properties']
         k = p['kind']

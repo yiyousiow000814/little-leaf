@@ -604,6 +604,9 @@ def build(D,topo):
     D = Path(D)
     rng = random.Random(740)
     objects = [(p,g) for p,g in features(D,'小物件') if p['kind'] in KINDS]
+    from vehicle_support import support
+    tyre = support(D,topo.z)
+    adjustments = []
     spans = bridges(D,topo)
     profiles = tracks(D,topo,rng)
     platforms = station(D,topo,objects)
@@ -619,6 +622,10 @@ def build(D,topo):
             continue
         x,y = g.coords[0]
         angle = p.get('angle',0.)
+        if (D.name,k,x,y,angle)==('小叶镇','car_y',8349.43,7126.81,3.186):
+            # 34 cm adjustment within the original bay, clear of the hedge.
+            adjustments.append(dict(kind=k,source=[x,y],target=[8349.76,7126.74]))
+            x,y=adjustments[-1]['target']
         scale = p.get('scale',1.)
         h = next((v for poly,v in platforms if poly.covers(g)),topo.z(x,y))
         if k.startswith('sp_') or k in ('signal','walksig'):
@@ -636,9 +643,9 @@ def build(D,topo):
                     angle += pi/2
         f = Frame(x,y,h,angle,'traffic')
         if k in CARS:
-            car(f,k,scale,topo.z,rng)
+            car(f,k,scale,tyre,rng)
         elif k in HEAVY:
-            heavy(f,k,topo.z)
+            heavy(f,k,tyre)
         elif k in ('digger','forklift'):
             machine(f,k)
         elif k=='lamp':
@@ -656,4 +663,4 @@ def build(D,topo):
         else:
             equipment(f,k,scale)
     return dict(counts=dict(counts),lamps=lamps,bridges=spans,profiles=profiles,
-                platforms=len(platforms),station_parts=sorted(HOUSES))
+                platforms=len(platforms),station_parts=sorted(HOUSES),vehicle_adjustments=adjustments)

@@ -23,6 +23,8 @@ def _lines(D,topo,avoid,rng):
     drive = sh.STRtree([sh.geometry.shape(r['geometry']) for r in _rows(D,'路面')
                         if r['properties']['material'].startswith(('柏油','巷子'))])
     reserved = __import__('entrance_steps').yard_clearance(D)
+    from fence_grade import Batch
+    fences=Batch(D,topo)
     wet_length = 0.
     for item in _rows(D,'线状物'):
         p = item['properties']
@@ -52,6 +54,8 @@ def _lines(D,topo,avoid,rng):
                 _service(seg,k,topo,avoid,towers)
             elif k=='stonewall':
                 _pond_wall(seg,topo)
+            elif fences.add(seg,p):
+                continue
             else:
                 # Subdivide over changes in grade, not just long spans.
                 pts = _path(list(seg.coords),2.94 if k=='fence' else 2.66)
@@ -76,13 +80,22 @@ def _lines(D,topo,avoid,rng):
                             p = dict(p,thick=width)
                 _boundary(path,p,topo.z,rng)
         counts[k] += 1
+    fences.build()
     return dict(lines=dict(counts),clipped=clipped,trimmed=trimmed,towers=len(towers),brook_water_m=round(wet_length,2))
 
 
 def _pond_wall(seg,topo):
     # Dark green waterline, wide masonry base, narrow sunlit top.
     f = Frame(key='Stone')
-    path = _path(list(seg.coords),1.39)
+    from fence_grade import profile
+    import numpy as np
+    def ground(x,y):
+        soil=topo.z(x,y)
+        return np.where(sh.intersects_xy(topo.wet,x,y),np.fmax(soil,topo.water(x,y)),soil)
+    fit=profile(seg,ground,getattr(topo,'wall_top',None))
+    if fit is None:
+        return
+    path,levels,gaps=fit
     previous = None
     for i,(x,y) in enumerate(path):
         a,b = path[max(i-1,0)]
@@ -90,10 +103,10 @@ def _pond_wall(seg,topo):
         angle = atan2(d-b,c-a)
         surface = topo.z(x,y)
         wet = sh.intersects_xy(topo.wet,x,y)
-        h = max(surface,topo.water(x,y)) if wet else surface
+        h = levels[i]
         def at(r,z):
             return x-r*sin(angle),y+r*cos(angle),z
-        base = surface-.52
+        base = min(surface,gaps[max(0,i-1)][0],gaps[min(i,len(gaps)-1)][0])-.52
         row = [at(-.36,base),at(-.304,h+.208),at(-.251,h+.81),at(-.207,h+.894),
                at(.207,h+.894),at(.251,h+.81),at(.304,h+.208),at(.36,base)]
         if previous:

@@ -60,6 +60,7 @@ def terrain(path,arid=False,coast=False):
                 surface=topo.paves[ix][1]
                 if not surface.is_valid:surface=surface.buffer(0)
                 if g.intersects(surface):g=g.difference(surface)
+            g=__import__('parking_grade').trim(topo,g)
             if g.is_empty:continue
             v=streets._triangles(g,1.6)
             if not len(v):continue
@@ -69,6 +70,8 @@ def terrain(path,arid=False,coast=False):
             pos[:,:,2]+=.024
             grp='Timber' if k in ('deck','pier') else 'Asphalt' if k in ('asphalt','parking','testtrack','track') else 'Paving'
             streets._geometry(grp,pos,cols.get(k,'c9b188'))
+    a.drain()
+    meta['parking']=__import__('parking_grade').build(topo,D)
     a.drain()
     with (path/'ground.bin').open('wb') as f:
         block(f,np.asarray(land.filter(ImageFilter.GaussianBlur(.95 if arid else .62))))
@@ -208,6 +211,7 @@ if __name__=='__main__':
     __import__('cityqa_ground').walkways(D,topo)
     rows=street_grade.fit(topo,D.name,architecture)
     __import__('cityqa_ground').fit(D,topo)
+    __import__('parking_grade').fit(topo,D)
     if not sys.argv[3:] or 'earth' in sys.argv[3:]:
         jsonfile(path/'thresholds.json',rows)
     for step in sys.argv[3:] or ('earth','streets','town_traffic','houses','yards','leaves','fixtures','views'):

@@ -57,21 +57,16 @@ def road_windows(D):
     return sh.union_all(rects)
 
 
+@lru_cache(maxsize=1)
+def _levels(D, topo):
+    _, road, _ = _areas(D, topo)
+    return st._Levels(topo, road, _objects(D))
+
+
 def walk_height(D, topo, x, y):
-    """Shared by canal capstones and kerbs so every driveway stays flush."""
-    ramps, tree = _ramps(D)
+    """Canal capstones follow the same shallow ramp as the adjoining walk."""
     x, y = np.broadcast_arrays(x, y)
-    pts = np.column_stack((x.ravel(), y.ravel()))
-    # Adjacent gates can share a single dropped edge. Use the lower ramp,
-    # including at the bisector of two differently oriented entrances.
-    ids = tree.query(pts, k=4, distance_upper_bound=4.1)[1]
-    row, col = np.nonzero(ids < len(ramps))
-    a, b, c, s, width = ramps[ids[row, col]].T
-    dx, dy = pts[row, 0] - a, pts[row, 1] - b
-    dist = np.maximum(abs(c*dx+s*dy)-width, abs(c*dy-s*dx)-1.81)
-    lift = np.full(len(pts), .12)
-    np.minimum.at(lift, row, .009 + .111*np.clip(dist/.68, 0, 1))
-    z = topo.road(*pts.T).reshape(x.shape) + lift.reshape(x.shape)
+    z = _levels(D, topo).walk(x.ravel(), y.ravel()).reshape(x.shape)
     return float(z) if not z.ndim else z
 
 
@@ -91,15 +86,6 @@ def _areas(D, topo):
         areas[material] = g
         used = used.union(g)
     return areas, road, canal
-
-
-class _Levels:
-    def __init__(self, D, topo, road):
-        self.D, self.topo = D, topo
-        self.edge = cKDTree(sh.get_coordinates(road.boundary.segmentize(.18)))
-
-    def walk(self, x, y):
-        return walk_height(self.D, self.topo, x, y)
 
 
 def _warning(tiles, x, y, a, scale):
@@ -213,7 +199,7 @@ def build(D, topo):
     objects = list(_objects(D))
     counts = Counter(k for k, *_ in objects)
     areas, road, canal = _areas(D, topo)
-    level = _Levels(D, topo, road)
+    level = _levels(D, topo)
     main = []
     for material, poly in areas.items():
         key, colour = PAVING[material]

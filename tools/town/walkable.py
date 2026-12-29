@@ -292,7 +292,8 @@ def risers(d,t,occupied,counts):
     sh.prepare(exclude)
     def inside(xy):
         return sh.contains_xy(bounds,*xy.T) & ~sh.contains_xy(exclude,*xy.T)
-    for p in profiles(d):
+    for j,p in enumerate(profiles(d)):
+        if d.name=='竹里村' and j in getattr(t,'special_steps',{}):continue
         if p['种类'] not in FOOT or len(p['线形'])<2:continue
         a,s=_axis(p)
         if len(s)<2:continue

@@ -72,7 +72,7 @@ def report(design,photos):
         w.writerows(rows)
     if (photos/'snow'/'Views'/'Sheepfold.jpg').exists():
         snow=read(town/'snow','houses')['anchors']['8132']
-        assert snow[1]==280.4
+        assert snow[1]==273
         for shot in ('Sheepfold','SheepfoldHill'):image('snow',shot,'')
     print(homes,changes)
     table_rows='\n'.join(summary)
@@ -94,7 +94,7 @@ Godot 实机截图取自各村场景的同名镜头。数字为独立外观锚�
 
 ## 同期高差复核
 
-雪山村庄羊栏路 8132 门口 (11478.20, 3372.30) 按地图恢复至 280.40 米。通往人行道的高差约 8.5 米，在门前院里增加 6 跑 52 级木梯与中间平台，利用现有围栏开口，不改门和道路位置。右侧车库落地时取入口平台标高。[正面](snow-Sheepfold.jpg) · [俯视](snow-SheepfoldHill.jpg)
+雪山村庄羊栏路 8132 门口 (11478.20, 3372.30) 按地图新标高 273 米。门前的直木梯为 11 级，平台 271.21 米。[正面](snow-Sheepfold.jpg) · [俯视](snow-SheepfoldHill.jpg)
 
 极光湾货车 (9957.60, 759.00)、雪口驿两车 (6775.93, 1316.96) 与 (6801.31, 1310.38) 以既有位置修正停车面。东望港 (16384, 5524) 的临崖处补栏杆。局部陡岸与车辆摆位仍有设计复核空间。
 

@@ -12,11 +12,24 @@ from mesh import Frame, shade
 
 
 KINDS = {'palm', 'olive', 'orange_t', 'round', 'birch', 'pottedtree'}
-WILD = {'阔叶树': 'round', '针叶树': 'pine', '橙黄秋叶树': 'orange_t'}
+WILD = {'阔叶树': 'round', '针叶树': 'pine', '橙黄秋叶树': 'orange_t', '伞形树（绿）': 'acacia'}
 DIMS = {'round': (6.9,2.74), 'orange_t': (6.8,2.77), 'olive': (5.4,2.39),
         'birch': (8.7,2.66), 'pine': (9.6,2.51), 'date': (10.6,3.29)}
 WELL_TREE = (14107.8,7684.)
 FIELD_ANGLE = -.718
+
+
+def desert_acacia(radius,x,y):
+    # Same survey produces identical trees in a full bake and a replant.
+    rng=Random(round(x*100)*1000003+round(y*100))
+    return round(min(7.,max(4.,3.72+.56*radius+rng.uniform(-.58,.58))),2)
+
+
+def wild_height(kind,r,x,y):
+    if kind=='acacia':
+        return desert_acacia(r,x,y)
+    h,r0=DIMS[kind]
+    return round(1.72+(h-1.72)*r/r0,2)
 
 
 def _read(D, name):
@@ -170,8 +183,7 @@ def build(D, topo):
         for row in csv.DictReader(src):
             x,y,r=map(float,(row['x'],row['y'],row['树冠半径']))
             kind=WILD[row['种类']]
-            h,r0=DIMS[kind]
-            trees.append([x,y,float(topo.z(x,y)),kind,round(1.72+(h-1.72)*r/r0,2),r])
+            trees.append([x,y,float(topo.z(x,y)),kind,wild_height(kind,r,x,y),r])
     return dict(trees=trees,planted=len(plants),wild=len(trees)-len(plants),surveyed=surveyed,
                 pots=pots,canal_trees=dict(street),well_tree=WELL_TREE,
                 orchard=dict(Counter(row[2] for row in grove)),tree_species=dict(Counter(row[3] for row in trees)))

@@ -44,7 +44,13 @@ def load(d):
             if k==410 and k in data:
                 data[k].setdefault('_also',[]).append(h)
             else:data[k]=h # 4596 has a more recent public interior and elevation.
-    assert len(data)==PLACES[d.name],(d.name,len(data))
+    # Four room records moved into multi-building designs after 913c9118.
+    # Do not generate their obsolete entrances on top of the main facilities.
+    retired = {'旧城区':{2338,2334},'海边小镇':{8758,62}}.get(d.name,set())
+    expected = PLACES[d.name]
+    if (folder/'大房子/大房子.json').exists():
+        expected -= len(retired-data.keys())
+    assert len(data)==expected,(d.name,len(data))
     for h in data.values():
         if h.get('跟左边打通'):
             ids=h['同一栋']

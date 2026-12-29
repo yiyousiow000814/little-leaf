@@ -410,6 +410,7 @@ def build(D,topo):
     if D.name=='雪山村庄':
         import reg_gallery
         reg_gallery.build(D,topo,road,counts)
+    if D.name in ('雪山村庄','竹里村'):__import__('cliff_steps').build(D,topo,counts)
     counts['surface_m2'] = {k:round(g.area,2)for k,g in areas.items()}
     counts['named_roads'] = sum('自己的铺地' in k for k in areas)
     return dict(counts)

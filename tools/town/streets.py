@@ -51,7 +51,7 @@ def _split(t,maxedge):
         p,q,r=t[again][np.arange(len(ix))[:,None],(ix[:,None]+np.arange(3))%3].transpose(1,0,2)
         mid=(p+q)*.5
         t=np.concatenate([np.stack([p,mid,r],1),np.stack([mid,q,r],1)])
-    return np.concatenate(done)
+    return np.concatenate(done) if done else t
 
 
 def _triangles(g,spacing):
@@ -71,7 +71,19 @@ def _triangles(g,spacing):
                     pieces.extend(sh.get_parts(cut if cut.is_valid else cut.buffer(0)))
     if not pieces:return np.empty((0,3,2))
     geoms=sh.segmentize(pieces,spacing)
-    xy=sh.get_coordinates(sh.constrained_delaunay_triangles(geoms))
+    try:
+        faces=sh.constrained_delaunay_triangles(geoms)
+    except sh.errors.GEOSException:
+        # At the cut between survey layers, duplicate sub-millimetre vertices
+        # can confuse the ear clipper. Triangulate clean rings before refining.
+        faces=[]
+        for part in pieces:
+            clean=sh.set_precision(sh.make_valid(part),.001)
+            for ring in sh.get_parts(sh.set_precision(clean,0)):
+                if ring.geom_type=='Polygon' and ring.area>=.0005:
+                    faces.append(sh.constrained_delaunay_triangles(ring.simplify(.001)))
+        if not faces:return np.empty((0,3,2))
+    xy=sh.get_coordinates(faces)
     t=xy.reshape(-1,4,2)[:,:3]
     # Keep upward winding in survey space.
     v=t[:,1]-t[:,0]
@@ -135,31 +147,46 @@ def _materials(paves):
 
 
 class _Levels:
+    """A continuous 12 cm footway with drops confined to the first metre."""
     def __init__(self,topo,road,objects):
         self.topo=topo
         self.road=topo.road
-        self.edge=cKDTree(sh.get_coordinates(road.boundary.segmentize(.22)))
+        self.edge=cKDTree(sh.get_coordinates(road.boundary.segmentize(.18)))
         ramps=[]
+        tactile=[]
         for k,x,y,a,s in objects:
             if k in ('dropk','dropw','tactile'):
-                # Drive symbols point into the site; warning strips run along the kerb.
+                # Drive arrows face into the site. Warning strips run along the kerb.
                 if k!='tactile':a+=pi/2
-                w={'dropk':1.89,'dropw':1.03,'tactile':1.89}[k]*s
+                w=(1.03 if k=='dropw' else 1.89)*s
                 ramps.append((x,y,cos(a),sin(a),w))
-        self.ramps=np.asarray(ramps or [(0,0,0,0,0)])
-        self.nearest=cKDTree(self.ramps[:,:2])
+                tactile.append(k=='tactile')
+        self.ramps=np.asarray(ramps,float).reshape(-1,5)
+        self.tree=cKDTree(self.ramps[:,:2])
+        # Return to full height ahead of the ribs, even on a shallow pavement.
+        self.depth=np.ones(len(ramps))
+        if tactile:
+            self.depth[tactile]=np.clip(self.edge.query(self.ramps[tactile,:2])[0]-.28,.5,1.)
 
     def walk(self,x,y):
-        near=self.nearest.query(np.stack([x,y],axis=1),distance_upper_bound=4.1)[1]
-        valid=near<len(self.ramps)
-        dz=np.full(len(x),.12)
-        u,v,c,s,w=self.ramps[near[valid]].T
-        dx,dy=x[valid]-u,y[valid]-v
-        lateral=np.abs(c*dx+s*dy)-w
-        along=np.abs(c*dy-s*dx)-1.81
-        ratio=np.clip(np.maximum(lateral,along)/.68,0,1)
-        dz[valid]=.009+.111*ratio
-        return self.topo.road(x,y)+dz
+        pts=np.column_stack((x,y))
+        ids=self.tree.query(pts,k=4,distance_upper_bound=5.)[1]
+        i,j=np.nonzero(ids<len(self.ramps))
+        lift=np.full(len(pts),.12)
+        if len(i):
+            u,v,c,s,w=self.ramps[ids[i,j]].T
+            dx,dy=x[i]-u,y[i]-v
+            side=(np.abs(c*dx+s*dy)-w)/.9
+            across=(np.abs(c*dy-s*dx)-1.81)/.68
+            # Overlapping gates share the lower edge but never lower a warning strip.
+            ramp=np.maximum(side,across)
+            depth=np.ones(len(pts))
+            close=ramp<1.
+            np.minimum.at(depth,i[close],self.depth[ids[i[close],j[close]]])
+            d=self.edge.query(pts,distance_upper_bound=1.)[0]
+            slope=((d-.10)/(depth-.10))[i]
+            np.minimum.at(lift,i,.012+.108*np.clip(np.maximum(slope,ramp),0.,1.))
+        return self.topo.road(x,y)+lift
 
 
 def _kerbs(g,level):
@@ -393,7 +420,8 @@ def _details(objects,marks,tiles,grates,lots,topo):
 def _surfaced(poly,spacing,fn,topo):
     def target(x,y):
         return np.maximum(fn(x,y),topo.ground(x,y)+.027)
-    tri=_fit_grade(_xyz(_triangles(poly,spacing),target),target,.037)
+    accuracy=.009 if getattr(fn,'__name__',None)=='walk' else .037
+    tri=_fit_grade(_xyz(_triangles(poly,spacing),target),target,accuracy)
     # A crest can also occur inside a face while all three edges are clear.
     centres=tri.mean(axis=1)
     z=topo.ground(*centres[:,:2].T)
@@ -425,7 +453,8 @@ def _trails(D,topo,occupied,counts):
     # The profile reports chainage, so keep the surveyed centreline bends
     # and cut a timber nosing across each tread, following the cross slope.
     profiles=json.loads((D/'地图'/'道路高度.json').read_bytes())['道路']
-    for p in profiles:
+    for i,p in enumerate(profiles):
+        if D.name=='小叶镇' and i in getattr(topo,'special_steps',{}):continue
         if not p['台阶']:continue
         axis=sh.LineString(p['线形'])
         for lo,hi in p['台阶']:
@@ -483,6 +512,7 @@ def build(D,topo):
             main.append(tri)
         _geometry(key,tri,c,True)
     _trails(D,topo,sh.union_all(list(areas.values())),counts)
+    if D.name=='小叶镇':__import__('cliff_steps').build(D,topo,counts)
     crown=_Surface(np.concatenate(main),topo.road)
     marks,tiles,grates,lots=(_Marks() for i in range(4))
     _details(objects,marks,tiles,grates,lots,topo)

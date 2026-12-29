@@ -352,6 +352,8 @@ def build(D,topo):
     if D.name=='长桥镇':broken[21185.,7536.8]={'样子和原因':'西站台接触不良'}
     from reg_port import surface
     z = surface(D,topo)
+    from vehicle_support import support, withheld
+    tyre = support(D,z)
     lamps = []
     stats = dict(lamps=lamps,lights=lamps,weak=[],wear=[],profiles=0,platforms=0,bridges=0,station_parts=[])
     counts = Counter()
@@ -399,6 +401,11 @@ def build(D,topo):
                 ledge.b(-.173,0,-.134,1.227,1.379,.263,'b6ab97',True)
         f = Frame(x,y,h,p.get('angle',0.),'traffic')
         s = p.get('scale',1.)
+        hold=withheld(D.name,k,x,y,s)
+        if hold:
+            stats.setdefault('withheld_vehicles',[]).append(hold)
+            rng.random()  # Preserve the colour draw for all following cars.
+            continue
         counts[k]+=1
         if k in ('lamp','gaslamp','glowlamp'):
             # The maintenance register keeps decimetres after the map moved to cm.
@@ -422,15 +429,12 @@ def build(D,topo):
             q = Frame(x,y,h,a+pi/2 if k=='signal' else a,'traffic')
             town.signal(q,k=='walksig',(abs(cos(a))>.707)==(k=='signal'))
         elif k in town.CARS:
-            # Two outer rows of parking share the raised freight apron.
-            apron=D.name=='灯河港' and ((24243<x<24270 and 12830<y<12844) or
-                                      (24307<x<24328 and 12813<y<12818))
-            town.car(f,k,s,(lambda a,b:7.75) if apron else z,rng,trim=D.name in ("千层湾","雾泉乡","极光湾","雪口驿","雪山村庄"))
+            town.car(f,k,s,tyre,rng,trim=D.name in ("千层湾","雾泉乡","极光湾","雪口驿","雪山村庄"))
         elif D.name in ('长桥镇','鹿鸣原','千层湾','雪笠村','雾泉乡','极光湾','雪口驿') and (k in town.HEAVY or k in ('coach_g','coach_b')):
             from reg_coach import vehicle
-            vehicle(f,k,z)
+            vehicle(f,k,tyre)
         elif k in town.HEAVY or k in ('coach_b','coach_g'):
-            town.heavy(f,k if k in town.HEAVY else 'bus',z)
+            town.heavy(f,k if k in town.HEAVY else 'bus',tyre)
         elif k in ('forklift','digger'):
             town.machine(f,k)
         elif k=='railcar':
@@ -448,7 +452,7 @@ def build(D,topo):
         elif k in ('tilecan','snowcan','woodcan'):
             canopies(f,k,z,rng)
         elif k=='groomer':
-            groomer(f,z,s)
+            groomer(f,tyre,s)
         elif k=='queue':
             queue(f)
         elif k in reg_alpine.KINDS:

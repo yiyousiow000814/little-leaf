@@ -99,8 +99,7 @@ def species(name,slug,x,y,k,r):
         h=(1.84+(h-1.84)*r/r0)*Random(round(x*100)+round(y*100)*103).uniform(.86,1.16)
     elif slug=='oasis':
         kind=oasis_grove.WILD[k]
-        h,r0=oasis_grove.DIMS[kind]
-        h=1.72+(h-1.72)*r/r0
+        h=oasis_grove.wild_height(kind,r,x,y)
     else:
         return reg_grove._species(name,reg_grove.WILD[k],x,y,r,reg_grove._seed(x,y),True)
     return kind,round(h,2),r

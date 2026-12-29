@@ -135,6 +135,7 @@ def bake(D,steps):
     __import__('cityqa_ground').walkways(D,topo)
     rows=street_grade.fit(topo,D.name,coast_homes)
     __import__('cityqa_ground').fit(D,topo)
+    __import__('parking_grade').fit(topo,D)
     if not steps or 'earth' in steps:
         jsonfile(out/'thresholds.json',rows)
     coast_homes.configure(list(geo("房子")),list(geo("小物件")))

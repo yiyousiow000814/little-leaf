@@ -118,6 +118,8 @@ def _slope(line,z,span):
 def _lines(D,topo,avoid,roads,lanes,stats):
     z = topo.z
     extent = sh.box(*topo.bounds)
+    from fence_grade import Batch
+    fences=Batch(D,topo,roads)
     towers = set()
     openings = []
     if D.name in ('旧城区','云端城市'):
@@ -130,6 +132,11 @@ def _lines(D,topo,avoid,roads,lanes,stats):
         for p,house in topo._rows('房子'):
             if p['kind']!='chalet' or not p.get('door'):continue
             pt=sh.Point(p['door'])
+            if p['id']==8132:
+                # Straight timber flight, 1.6 m stair plus clearances for posts and plinths.
+                stair=sh.LineString([p['door'],(pt.x-.4838*3.8,pt.y+.8752*3.8)])
+                openings.append(stair.buffer(1.07))
+                continue
             link=sh.shortest_line(pt,walks[tree.nearest(pt)])
             if link.length<5.:openings.append(link.buffer(.89))
     gaps=sh.STRtree(openings)
@@ -157,20 +164,18 @@ def _lines(D,topo,avoid,roads,lanes,stats):
             if D.name=='白鹤城' and p.get('name')=='护城河的拦水石':
                 import crane_moat
                 crane_moat.sill(g,p,topo)
-            elif D.name=='鹿鸣原' and k in ('fence','whitewall') and g.centroid.x<26900:
-                __import__('_reg_antler').woven(g,z)
-            elif k in ('hedge','fence','lowwall'):
-                points = _slope(g,z,3.54 if D.name in GARDEN_TOWNS else 2.93 if k=='fence' else 2.18)
+            elif fences.add(g,p):
+                continue
+            elif k=='hedge':
+                points = _slope(g,z,3.54 if D.name in GARDEN_TOWNS else 2.18)
                 if len(points)<2:
                     continue
-                if k=='hedge' and D.name in ('热带岛屿','椰影岛'):
+                if D.name in ('热带岛屿','椰影岛'):
                     flowering = bool(len(lanes.query(g,predicate='dwithin',distance=17)))
                     stats['flowering'] += int(flowering)
                     _island_hedge(g,z,avoid,flowering,rng)
                 else:
                     _boundary(points,p,z,rng)
-                    if k=='fence' and D.name=='雪山村庄':
-                        _snow_cap(points,z)
             elif k in ('ditch','notch','drain','canal'):
                 _waterway(g,'ditch' if k=='drain' else k,z,roads)
             elif k=='brook':
@@ -185,6 +190,7 @@ def _lines(D,topo,avoid,roads,lanes,stats):
                 from reg_yard_lines import special
                 special(D,g,p,topo,roads,rng)
         counts[k] += 1
+    fences.build()
     stats.update(lines=dict(counts),towers=len(towers))
 
 
@@ -254,22 +260,6 @@ def _low_bush(f,s,z,roads,rng,large,dry):
             f.tri((x,y,g-.219),ring[i],ring[i-1],shade(color,.791))
             f.q(ring[i-1],ring[i],crown[i],crown[i-1],shade(color,.965+.044*(i%2)))
             f.tri(crown[i-1],crown[i],(x,y,g+h),shade(color,1.108))
-
-
-def _snow_cap(coords,z):
-    snow = Frame(key='Stone')
-    prev = None
-    for i,(x,y) in enumerate(coords):
-        a,b = coords[max(i-1,0)]
-        u,v = coords[min(i+1,len(coords)-1)]
-        angle = atan2(v-b,u-a)
-        g = z(x,y)
-        row = [(x-.072*sin(angle),y+.072*cos(angle),g+.951),(x,y,g+1.029),
-               (x+.072*sin(angle),y-.072*cos(angle),g+.955)]
-        if prev:
-            snow.q(prev[0],row[0],row[1],prev[1],'c8d7e4')
-            snow.q(prev[1],row[1],row[2],prev[2],'f3f6fa')
-        prev = row
 
 
 def _objects(D,topo,avoid,stats,hard):

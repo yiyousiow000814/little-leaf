@@ -5,7 +5,6 @@ import json
 
 import numpy as np
 import shapely as sh
-from scipy.spatial import cKDTree
 
 from mesh import Frame, rgb
 import streets as st
@@ -115,29 +114,7 @@ def _crossings(D, walk):
     return objects, len(rows), added
 
 
-class _Levels:
-    def __init__(self, topo, road, objects):
-        self.topo = topo
-        self.edge = cKDTree(sh.get_coordinates(road.boundary.segmentize(.2)))
-        rows = []
-        for k,x,y,a,scale in objects:
-            if k not in ('tactile','dropk','dropw'):
-                continue
-            if k != 'tactile':
-                a += pi/2
-            rows.append((x,y,cos(a),sin(a),(1.03 if k == 'dropw' else 1.89)*scale))
-        self.ramps = np.array(rows)
-        self.tree = cKDTree(self.ramps[:,:2])
-
-    def walk(self, x, y):
-        ids = self.tree.query(np.column_stack([x,y]),k=4,distance_upper_bound=4.1)[1]
-        i, j = np.nonzero(ids<len(self.ramps))
-        a,b,c,s,w = self.ramps[ids[i,j]].T
-        dx,dy = x[i]-a,y[i]-b
-        dist = np.maximum(abs(dx*c+dy*s)-w, abs(dx*s-dy*c)-1.81)
-        lift = np.full(len(x), .12)
-        np.minimum.at(lift,i,.009+.111*np.clip(dist/.68,0,1))
-        return self.topo.road(x,y)+lift
+_Levels = st._Levels
 
 
 def _section(axis, s):

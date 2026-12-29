@@ -163,7 +163,7 @@ func spring_fog(plumes):
 
 func surface(key):
 	if mats.has(key):return mats[key]
-	var modes={"Asphalt":0,"Paving":1,"Herringbone":2,"Sidewalk":3,"Path":4,"ShellStone":5,"Pebble":6,"PebbleWide":7,"TideStone":8,"Shipboard":9,"SandRoad":10,"OldPavers":11}
+	var modes={"Asphalt":0,"Paving":1,"Herringbone":2,"Sidewalk":3,"Path":4,"ShellStone":5,"Pebble":6,"PebbleWide":7,"TideStone":8,"Shipboard":9,"SandRoad":10,"SnowDrift":10,"OldPavers":11}
 	if district=="sylvan" and key in ["ElderBark","ElderLeaves","ElderGlow","ElfTrail","ElfFern","ElfPool","ElfCascade","ElfGlimmer","ElfWeir"]:
 		var m=ShaderMaterial.new()
 		var water=["ElfPool","ElfCascade","ElfGlimmer","ElfWeir"]
@@ -411,6 +411,7 @@ func grove(trees):
 		if district=="sylvan":seaside=preload("res://town/elf_grove.gd").new()
 		seaside.month=month
 	var fruit=load("res://town/oasis_fruit.gd").new() if district=="oasis" else null
+	var desert=preload("res://town/reg_grove.gd").new() if district=="oasis" else null
 	var spring: ShaderMaterial
 	if flowering and month==4:
 		spring=ShaderMaterial.new()
@@ -427,7 +428,15 @@ func grove(trees):
 	for group in cells.values():
 		var k={"redmaple":"orange_t","fruit":"fr_apple","old":"round","young":"round","linden":"round"}.get(group[0],group[0])
 		for lod in 2:
-			var model=seaside.model(crops,group[0],group[1],lod==1) if seaside else fruit.model(crops,k,group[1],lod==1) if k in ["date","pomegranate"] else crops._tree_mesh(k,group[1],lod==1)
+			var model: ArrayMesh
+			if seaside:
+				model=seaside.model(crops,group[0],group[1],lod==1)
+			elif desert and k=="acacia":
+				model=desert.model(crops,k,group[1],lod==1)
+			elif fruit and k in ["date","pomegranate"]:
+				model=fruit.model(crops,k,group[1],lod==1)
+			else:
+				model=crops._tree_mesh(k,group[1],lod==1)
 			var batch=MultiMesh.new()
 			batch.transform_format=MultiMesh.TRANSFORM_3D
 			batch.mesh=model

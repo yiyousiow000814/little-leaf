@@ -7,7 +7,7 @@ const REGIONAL := {
 	"breadfruit":["245346","39764b","609c50","96c157","c2d761"],
 	"palm":["204c3e","356e45","5b9146","89b444","b4ca55"],
 	"banana":["2f673c","558838","80ad40","a2ca4c","d2db65"],
-	"acacia":["584c32","70673c","80804a","a1a052","bfb96d"],
+	"acacia":["485735","607944","7f9a55","93a862","afb977"],
 	"olive":["354937","4e6646","788b5f","9eae7d","c5d3a1"],
 	"pear":["2d4935","507238","73943c","a4b946","c7d764"],
 	"apple":["284736","466237","678435","9eb33c","b7cc5e"],
@@ -47,7 +47,8 @@ func model(crops, kind: String, variant: int, far: bool) -> ArrayMesh:
 			"palm": _coconut(variant)
 			"banana": _banana(variant)
 			"mango","breadfruit": _roadside(kind,variant)
-			"acacia","olive","apple","pear": _orchard_tree(kind,variant)
+			"acacia": _acacia(variant)
+			"olive","apple","pear": _orchard_tree(kind,variant)
 			"fir","snowfir","sapling": _conifer(kind,variant)
 			"windpine","cloudtree","windleaf": _wind_tree(kind,variant)
 			"snowbirch": _winter(variant)
@@ -190,39 +191,64 @@ func _roadside(kind: String, variant: int):
 	_crown(fork+UP*1.11,.432,.81,variant*TURN,variant*.71,1.)
 
 
+func _acacia(variant: int):
+	# The fork is about 27% of the total height. Keep the 5–7 limbs
+	# and the spaces between the fans in both detail levels.
+	var wood := Color("8a6f52")
+	var lean := _dir(TURN*variant)*.066
+	var fork := UP*.328+lean
+	var knee := UP*.146-lean*.25
+	var sides := 4 if _far else 7
+	_stem(-UP*.085,knee,.052,.037,wood,sides)
+	_stem(knee,fork,.039,.032,wood,sides)
+	var count := 5+variant%3
+	for i in count:
+		var phase := TURN*variant+TAU*i/count
+		var d := _dir(phase+.134*sin(i*7.7+variant))
+		var sway := sin(i*1.7+variant)
+		var middle := fork+d*(.255+.058*sway)+UP*(.367+.099*cos(phase))
+		var end := d*(.613+.083*sway)+UP*(1.06+.025*cos(phase*2.))
+		var arm := end.lerp(middle,.38)+UP*.065
+		var inner := end.lerp(UP*1.085,.62)+d.cross(UP)*.068
+		if _far:
+			_stem(fork,end,.024,.012,wood,3)
+		else:
+			_stem(fork,middle,.026,.019,wood,5)
+			_stem(middle,arm,.021,.012,wood,5)
+			_stem(arm,end,.014,.005,wood,4)
+			_stem(middle,inner,.012,.005,wood,4)
+			var twig := arm+d.cross(UP)*.159+UP*.101
+			_stem(arm,twig,.008,.003,wood,3)
+			for q in 4:
+				_brush(twig,d.rotated(UP,(q-1.5)*.84)+UP*.18,.088,.017,_palette[2],.037)
+		_crown(end,.268-.028*sway,.47 if _far else .348,phase,i+variant*.36,.48+.22*sway)
+		if i%2==0:
+			_crown(inner,.226,.47 if _far else .36,phase+.59,i+.48,.84)
+
+
 func _orchard_tree(kind: String, variant: int):
-	var acacia := kind=="acacia"
 	var olive := kind=="olive"
-	var wood := Color("84583b") if acacia else Color("776044")
+	var wood := Color("776044")
 	var bend := _dir(TURN*variant)*.089
-	var fork := UP*(.844 if acacia else .55)+bend
+	var fork := UP*.55+bend
 	var knee := UP*.29-bend*.28
 	var radius := .137 if olive or kind=="pear" else .072
 	_stem(-UP*.115,knee,radius,radius*.73,wood,6)
 	_stem(knee,fork,radius*.78,radius*.61,wood,6)
-	var count := 6 if acacia else 9
+	var count := 9
 	for i in count:
 		var a := TURN*i+variant*.46
 		var d := _dir(a)
 		var cool := cos(i*5.27+variant)
 		var middle := fork+d*.303+UP*(.15+.054*cool)
 		var end := middle+d*(.27+.09*cool)+UP*(.16+.112*cos(i*2.1))
-		if not acacia:
-			end += UP*(.28+.124*sin(i*1.6+variant))
+		end += UP*(.28+.124*sin(i*1.6+variant))
 		if _far:
 			_stem(fork,end,.035,.016,wood,3)
 		else:
 			_stem(fork,middle,.042,.029,wood,6)
 			_stem(middle,end,.03,.017,wood,5)
 		var r := .344+.079*sin(i*1.43+variant)
-		if acacia:
-			_crown(end,r,.427,a,i+variant*.38,.41+.21*cool)
-			if not _far and i%2==0:
-				var tip := middle+d.cross(UP)*.235+UP*.136
-				_stem(middle,tip,.018,.004,wood,4)
-				for q in 3:
-					_brush(tip,d.rotated(UP,q-1.)+UP*.36,.13,.043,_palette[2],.014)
-			continue
 		_crown(end,r,.87,a,i+.99*variant,.54+.36*cool)
 		if _far:
 			continue
@@ -240,7 +266,7 @@ func _orchard_tree(kind: String, variant: int):
 					_fruit(center,.028,1.26,Color("c8af39"))
 				else:
 					_fruit(center,.027,.94,Color("bd4628"))
-	_crown(fork+UP*(.542 if acacia else .923),.408,.43 if acacia else .9,variant,7.,1.)
+	_crown(fork+UP*.923,.408,.9,variant,7.,1.)
 
 
 func _deciduous(kind: String, variant: int):
