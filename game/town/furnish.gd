@@ -6,7 +6,7 @@ const PAINT = preload("res://town/furnish.gdshader")
 var models: Dictionary
 var homes: Dictionary
 var cache: Dictionary
-var bank: FileAccess
+var banks := {}
 var plans: FileAccess
 var region = ""
 var traces = preload("res://town/traces.gd").new()
@@ -60,9 +60,8 @@ func _palette():
 		paints.append(mat)
 
 func _load_plan(district: String):
-	if bank == null:
+	if models.is_empty():
 		models = JSON.parse_string(FileAccess.get_file_as_string(DIR+"catalog.json"))
-		bank = FileAccess.open(DIR+"meshes.bin", FileAccess.READ)
 	if region != district:
 		cache.clear()
 		paints.clear()
@@ -80,7 +79,12 @@ func model(key: String) -> ArrayMesh:
 		return cache[key]
 	if paints.is_empty():
 		_palette()
-	var data = _read(bank,models[key])
+	var entry: Array = models[key]
+	var part := int(entry[7]) if entry.size() > 7 else 0
+	if not banks.has(part):
+		var path := "meshes.bin" if part == 0 else "meshes%d.bin" % part
+		banks[part] = FileAccess.open(DIR+path, FileAccess.READ)
+	var data = _read(banks[part],entry)
 	var shape = ArrayMesh.new()
 	var cursor = 0
 	while cursor < data.size():

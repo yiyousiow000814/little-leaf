@@ -142,15 +142,29 @@ def interior(model,f,row,plan,place):
     if not plan:return 0
     # Remove horizontal caps from the original stacked solid wall boxes:
     # e.g. the four exterior indigo courses are not mezzanine floors.
+    roofs=row['外观']['屋顶']
+    caps=[q['截面'][0][1] for q in roofs if q.get('截面') and len(q['截面'])==2 and q['截面'][0][1]==q['截面'][1][1]]
+    domes=[q['从'] for q in roofs if q.get('形')=='圆顶']
     for mat,faces in model.items():
         if mat.startswith(('ro','rs','sof')):continue
         kept=[]
         for polygon in faces:
             x,y,z=zip(*polygon)
-            if min(z)>.008 and max(z)-min(z)<.001 and min(max(x)-min(x),max(y)-min(y))>1.20:
+            if domes and mat.startswith('wa') and max(z)<domes[0]-.02 and min(max(x)-min(x),max(y)-min(y))>.0001:
+                # The reference uses closed ellipsoids. Only their crowns
+                # belong above the roof. Remove the buried hemispheres.
                 continue
+            if min(z)>.008 and max(z)-min(z)<.001 and min(max(x)-min(x),max(y)-min(y))>1.20:
+                if not any(abs(z[0]-cap)<.005 for cap in caps+domes):
+                    continue
             kept.append(polygon)
         model[mat]=kept
+    for fitting in row['外观'].get('加的东西',[]):
+        if fitting.get('名')=='门里台阶':
+            q=row['外观']['门'][0]
+            x=q['中']
+            reach=.44+fitting['踏面']*fitting['级数']
+            subtract(model,x-q['宽']/2,-reach,q['底']-.04,x+q['宽']/2,-.02,.06)
     if place=='竹里村':
         # The bamboo frames project 45 cm over the storey. Its inner wall
         # must still meet the furniture line at 40 cm from the eaves.

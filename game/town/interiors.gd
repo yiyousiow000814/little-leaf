@@ -80,7 +80,7 @@ func _bind(plan: Array, parent: Node3D):
 	parent.add_child(house)
 	var axis := Vector3(plan[4],0,plan[5]).normalized()
 	var pose := Transform3D(Basis(axis,Vector3.UP,axis.cross(Vector3.UP)),Vector3(plan[1],plan[2],plan[3]))
-	var key := id.get_slice("_",0)
+	var key := _anchor(id)
 	if initial.has(key):
 		house.transform = initial[key] * pose
 	else:
@@ -101,12 +101,13 @@ func _bind(plan: Array, parent: Node3D):
 		geometry.use_custom_data = true
 		geometry.mesh = forms[kind]
 		geometry.instance_count = count
-		geometry.buffer = data.slice(cursor,cursor+count*80).to_float32_array()
+		var rows := data.slice(cursor,cursor+count*80).to_float32_array()
+		geometry.buffer = rows
 		cursor += count*80
 		var batch := MultiMeshInstance3D.new()
 		batch.multimesh = geometry
 		house.add_child(batch)
-		batches[kind] = geometry
+		batches[kind] = rows
 	assert(cursor==data.size())
 	var triangles = PackedVector3Array()
 	for pair in config[1]:
@@ -116,7 +117,12 @@ func _bind(plan: Array, parent: Node3D):
 			triangles.append_array(PackedVector3Array([a,b,a+Vector3.UP,b,b+Vector3.UP,a+Vector3.UP]))
 			continue
 		var kind := int(pair[0])
-		var m: Transform3D = batches[kind].get_instance_transform(int(pair[1]))
+		# Read the same row-major transform even with a headless rendering server.
+		var r: PackedFloat32Array = batches[kind]
+		var k := int(pair[1])*20
+		var m := Transform3D(Vector3(r[k],r[k+4],r[k+8]),
+			Vector3(r[k+1],r[k+5],r[k+9]),Vector3(r[k+2],r[k+6],r[k+10]),
+			Vector3(r[k+3],r[k+7],r[k+11]))
 		triangles.append_array(m * forms[kind].get_faces())
 	if not triangles.is_empty():
 		var shape := ConcavePolygonShape3D.new()
@@ -195,7 +201,7 @@ func focus(eye: Vector3):
 func _stream(eye:Vector3):
 	var nearby = []
 	for plan in index:
-		var key: String = plan[0].get_slice("_",0)
+		var key: String = _anchor(plan[0])
 		var probe := eye
 		if initial.has(key):
 			probe = (site.homes[key].global_transform * initial[key]).affine_inverse() * eye
@@ -220,7 +226,7 @@ func _stream(eye:Vector3):
 		var id: String = plan[0]
 		present[id] = true
 		if not occupants.has(id):
-			var parent = site.homes.get(id.get_slice("_",0),site) if "homes" in site else site
+			var parent = site.homes.get(_anchor(id),site) if "homes" in site else site
 			_bind(plan,parent)
 	for id in occupants.keys():
 		if not present.has(id):
@@ -228,3 +234,13 @@ func _stream(eye:Vector3):
 			occupants.erase(id)
 			hinges.erase(id)
 			layers.erase(id)
+
+func _anchor(id: String) -> String:
+	var key := id.get_slice("_",0)
+	if district=="kasa" and not initial.has(key) and key.ends_with("1") and key.length()==4:
+		return key.left(3)
+	if not initial.has(key) and key.is_valid_int() and (key.length() >= 6 or district=="canopy" and key in ["5401","5402","5403"]):
+		var main := str(int(int(key) / 100.0))
+		if initial.has(main):
+			return main
+	return key

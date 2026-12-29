@@ -118,6 +118,30 @@ def glb(file, textures, materials):
     return data, round(ymax, 4), hashlib.sha256(raw).hexdigest(), round(drop, 5), sorted(faces)
 
 
+def split_library(target, models):
+    # Split only between complete compressed models for direct random access.
+    path = target / 'meshes.bin'
+    bank = 0
+    start = 0
+    with path.open('r+b') as source:
+        for model in models.values():
+            offset, size = model[:2]
+            if offset + size - start > 80 * 1024**2:
+                bank += 1
+                start = offset
+                if bank == 1:
+                    first = start
+                (target / f'meshes{bank}.bin').write_bytes(b'')
+            if bank:
+                source.seek(offset)
+                with (target / f'meshes{bank}.bin').open('ab') as dest:
+                    dest.write(source.read(size))
+                model[0] -= start
+                model.append(bank)
+        if bank:
+            source.truncate(first)
+
+
 def build(root):
     TARGET.mkdir(exist_ok=True)
     textures, materials, models = {}, {}, {}
@@ -133,6 +157,7 @@ def build(root):
         for png in textures:
             out.write(struct.pack('<I', len(png)))
             out.write(png)
+    split_library(TARGET, models)
     save('catalog.json', models)
     print('models / materials / textures', len(models), len(materials), len(textures))
 

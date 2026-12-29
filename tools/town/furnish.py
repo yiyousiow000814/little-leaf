@@ -25,6 +25,10 @@ def placement(item, floor, height):
         a,b,c,d = item['范围']
         x,v = (a+c)/2, (b+d)/2
         angle = BACK[item.get('背靠') or '后']
+    elif '中' in item and '朝' in item:
+        x,v = item['中']
+        angle = pi/2 + radians(item['朝'])
+        floor += item.get('底',0)
     elif '弧' in item:
         arc = item['弧']
         a = radians((arc['从'] + arc['到']) / 2)
@@ -132,6 +136,7 @@ def items(h):
                     continue
                 lift = room.get('抬高',0)
                 ceiling = room.get('净高',height)
+                if isinstance(ceiling,str): ceiling=height
                 roof = h['外观'].get('屋顶',{})
                 if item['东西'] in PIPES and isinstance(roof,dict) and '高度表' in roof:
                     ceiling = roof_clearance(roof,item)

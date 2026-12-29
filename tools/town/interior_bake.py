@@ -19,7 +19,10 @@ PLACES = dict(zip('oldcity coast maple viaduct cloud'.split(),
 VILLAGES = dict(zip(
     'nori indigo cedar barley bamboo sail plum persimmon oyster aurora dairy fishnet snowgate resin'.split(),
     '潮见村 染井村 杉下村 麦笛村 竹里村 风渡村 东角村 枫脚村 东望港 极光湾 松林牧场 北角渔港 雪口驿 雾松哨'.split()))
-PLACES.update(VILLAGES,leaf='小叶镇',oasis='沙漠绿洲',cherry='樱花小镇',antler='鹿鸣原')
+PLACES.update(dict(zip('snow canopy kiln breeze crane fogport sheaves kasa onsen sylvan antler'.split(), '雪山村庄 森林小镇 红岩村 热带岛屿 白鹤城 灯河港 千层湾 雪笠村 雾泉乡 精灵森林 鹿鸣原'.split())))
+from villages21 import PLACES as SURVEY21
+VILLAGES.update({slug:k for k,slug in SURVEY21.items()})
+PLACES.update(VILLAGES,wheat='麦丘村',leaf='小叶镇',oasis='沙漠绿洲',cherry='樱花小镇',antler='鹿鸣原')
 OUT = Path(__file__).resolve().parents[2] / 'game/town/interior_data'
 # Shader motif IDs. Instance color = pigment and motif, custom = contrasting dye.
 WOOD, STONE, TILE, HEX, MAT, PLASTER, PAPER, RUG, GLOW, PICTURE, COPPER, DIRT, VERTICAL = range(13)
@@ -258,7 +261,7 @@ class Home:
                 self.box(m if along else at,at if along else m,bottom,2*w,.17,.06,OAK,ang=0 if along else pi/2)
                 for k in (-.5,0,.5):
                     self.box(m+k*w if along else at,at if along else m+k*w,bottom+.25,.034,.034,.5,OAK)
-            elif door.get('种') in ('门','矮门'):
+            elif door.get('种') in ('门','矮门','拱门，木门扇','编的推门'):
                 self.doors.append([m if along else at,self.z, -(at if along else m),0 if along else 1,2*w,door['高'],int(paper)])
         for l,z,r,t in cut((x,0,y,height),spans):
             x0,y0=(l+r)/2,at
@@ -362,6 +365,30 @@ class Home:
                 rows=(0,0,.119,at, t-s,h,0,centre, l-r,0,0,-k)
             self.add(0,rows,'fff3dc' if paper else color,PAPER if paper else PLASTER,None,False)
 
+    def entrance(self):
+        """Sunken front doors have a flight behind the jamb, not on the street."""
+        fittings=self.h['外观']
+        st=next((t for t in fittings.get('加的东西',[]) if t.get('名')=='门里台阶'),None)
+        if not st:
+            return []
+        q=fittings['门'][0]
+        n=int(st['级数'])
+        rise,run=st['每级高'],st['踏面']
+        assert q['面']=='S' and abs(q['底']+n*rise)<.001
+        x=q['中']
+        left,right=x-q['宽']/2,x+q['宽']/2
+        end=.44+run*n
+        base=q['底']-.14
+        self.board((left,0,right,.44),base,.14,'977053',solid=True)
+        for j in range(n):
+            y=.44+run*j
+            self.board((left,y,right,y+run),base,.14+(j+1)*rise,OAK,solid=True)
+            self.board((left,y-.012,right,y+.023),q['底']+(j+1)*rise-.033,.033,'c1956d')
+        for edge in (left-.025,right+.025):
+            self.box(edge,.5*end,base/2,.05,end,-base,BEAM)
+        self.totals['steps']+=n
+        return [(left,0,right,end)]
+
     def flat(self,r,f):
         h=self.h
         layer=h['外观']['层'][f]
@@ -392,6 +419,8 @@ class Home:
             # Retain the roof shell over open and sloping rooms. Round façades
             # have regularly sampled exclusion rectangles in the survey.
             ceil_holes += [room['范围'] for room in r['房间'] if '顶' in room]
+        if self.district in ('kiln','breeze'):
+            rects=layer['范围组']
         void=h.get('高间')
         if void:
             if f==0:
@@ -404,10 +433,25 @@ class Home:
         blocked=[cell for m in r['房间'] for cell in m.get('不能走',[])]
         if blocked:
             rects=[(-w+.34,.34,w-.34,h['深']-.34)]
+        entrance=self.entrance() if not f and self.district in VILLAGES else []
+        if self.district=='sheaves' and f==0 and h['外观'].get('水道'):
+            a,b,c,d=h['外观']['水道']['范围']
+            entrance=entrance+[(a,b,c,d+.14)]
+        round_room=self.district=='wheat' and '圆' in h
+        if round_room:
+            radius=h['圆']['内径'][f]+.065
+            circle=sh.Point(0,h['深']/2).buffer(radius,quad_segs=16)
         for rect in rects:
-            for part in cut(rect,(cutout if f else [])+blocked):
-                self.board(part,-.17,.17,*material(r['地面']),solid=True)
-            if self.district=='antler':
+            for part in cut(rect,(cutout if f else entrance)+blocked):
+                if round_room:
+                    self.slab(circle.intersection(sh.box(*part)),0,.17,*material(r['地面']))
+                else:
+                    self.board(part,-.17,.17,*material(r['地面']),solid=True)
+            if round_room:
+                for part in cut(rect,ceil_holes):
+                    self.slab(circle.intersection(sh.box(*part)),height+.053,.053,roof,solid=False)
+                continue
+            if self.district in ('antler','breeze'):
                 continue
             for part in cut(rect,ceil_holes+blocked):
                 self.board(part,height,.053,roof)
@@ -420,7 +464,18 @@ class Home:
                 for part in cut((a,y-wd,c,y+wd),ceil_holes+blocked):
                     self.board(part,height-depth,depth,beam)
                 y+=delta
-        if st:
+        if st and st['种']=='直楼梯':
+            if not f:
+                a,b,c,d=st['范围']
+                n=st['级数']
+                for j in range(n-1):
+                    y=b+(j+.5)*(d-b)/(n-1)
+                    if st['上去']=='往前':
+                        y=b+d-y
+                    height_step=(j+1)*st['升']/n
+                    self.box((a+c)/2,y,height_step/2,c-a,(d-b)/(n-1),height_step,'bc7456',TILE,solid=True)
+                self.totals['steps']+=n-1
+        elif st:
             self.stairs(st,f)
         if self.district=='oldcity' and f+1==len(h['里面']):
             a,b,c,d=st['范围'] if st else (0,1.7,0,1.7)
@@ -436,11 +491,15 @@ class Home:
             if curved:
                 self.ceiling(room,height,roof,beam)
             if '地' in room:
-                for rect in cut(room['范围'],blocked+(cutout if f else [])):
-                    self.board(rect,-.012,rise+.016,*material(room['地']),solid=rise>0)
+                for rect in cut(room['范围'],blocked+(cutout if f else entrance)):
+                    if round_room:
+                        self.slab(circle.intersection(sh.box(*rect)),rise+.004,rise+.016,*material(room['地']),solid=rise>0)
+                    else:
+                        self.board(rect,-.012,rise+.016,*material(room['地']),solid=rise>0)
             elif room['类'] in WET:
                 palette=h.get('湿地',('d8cfba','b9ad94'))
-                self.board(room['范围'],-.02,.025,palette[0],TILE,palette[1])
+                for rect in cut(room['范围'],entrance):
+                    self.board(rect,-.02,.025,palette[0],TILE,palette[1])
             if '矮顶' in room:
                 self.board(room['范围'],room['矮顶'],.13,roof)
             self.z+=rise
@@ -481,11 +540,11 @@ class Home:
                 self.box(q['u'],q['v'],q['中高'],q['宽'],.037,q['高'],'d3b584',PICTURE,CLOTH[q['图']%6],ang=pi/2)
             self.z-=rise
         for i,rect in enumerate(r['隔墙']):
-            paper='隔墙料' in r and r['隔墙料'][i]=='纸格'
+            paper=isinstance(r.get('隔墙料'),list) and r['隔墙料'][i]=='纸格'
             if self.district=='antler':
                 self.grass_partition(rect,doors,r['墙色'],paper)
             else:
-                self.wall(rect,doors,height,r['墙色'],paper,r.get('墙纸'))
+                self.wall(rect,doors,2.1 if self.district=='breeze' else height,r.get('隔墙料') if self.district=='breeze' else r['墙色'],paper,r.get('墙纸'))
 
     def recess(self,g,r):
         pts=g['线']
@@ -736,7 +795,13 @@ class Home:
         floors=self.h['里面']
         annexes=[p['里面'] for p in self.h.get('旁屋',[]) if isinstance(p.get('里面'),dict)]
         for i,floor in enumerate(floors):
-            if self.district=='oasis':
+            if self.h.get('_large_plan'):
+                from large_plan import emit
+                emit(self,floor,i)
+            elif self.district in ('snow','kasa','onsen','sylvan'):
+                from timber_rooms import furnish_floor
+                furnish_floor(self, floor, i)
+            elif self.district=='oasis':
                 self.desert(floor,i)
             elif self.district=='cloud':
                 self.cloud(floor,i,i==len(floors)-1)
@@ -768,24 +833,48 @@ def designs(base,slug):
             yield house
         return
     designs=place/'房子设计'
-    public=read(designs/'公共房子/公共房子.json') if slug=='viaduct' else []
+    public=read(designs/'公共房子/公共房子.json') if slug in ('viaduct','antler') else []
+    for extra in ('公共房子.json','大房子/大房子.json'):
+        if slug in ('sheaves','kasa','onsen','crane','fogport') and (designs/extra).exists():
+            rows=read(designs/extra)
+            if slug in ('crane','fogport'):
+                from large_plan import instances, normalize
+                rows=[normalize(v,slug) for h in rows for v in instances(h,slug)]
+            public.extend(rows)
     if (designs/'大房子.json').exists():
         public.extend(read(designs/'大房子.json'))
     seen=Counter()
     for house in public:
+        if slug=='antler':
+            from antler_plan import normalize
+            house=normalize(house,slug)
+        if not house['里面']:
+            continue
         key=str(house['编号'])
         if seen[key]:
             house['编号']=key+'_'+str(seen[key])
         seen[key]+=1
-        yield house
+        yield adapt(house,slug)
     for source in sorted((designs/'房子').glob('*.json')):
         for house in read(source):
             if not seen[str(house['编号'])]:
-                yield house
+                yield adapt(house,slug)
+
+
+def adapt(h,slug):
+    if slug in ('breeze','kiln'):
+        h.setdefault('旁边的块',[])
+        for layer,room in zip(h['外观']['层'],h['里面'],strict=True):
+            room.setdefault('净高',layer['高']-.14)
+    return h
 
 
 def build(base,slug):
     ground={}
+    anchors={}
+    built=OUT.parent/slug/'houses.json'
+    if PLACES[slug] in SURVEY21 and built.exists():
+        anchors=json.loads(built.read_bytes())['anchors']
     heights=Path(base)/PLACES[slug]/'地图/房子高度.json'
     if heights.exists():
         ground={r[0]:r[1] for r in json.loads(heights.read_text('utf8'))['房子']}
@@ -804,9 +893,13 @@ def build(base,slug):
         site=house['位置']
         x,y=site['门面正中']
         key=house['编号']
-        if slug=='leaf' and key not in ground:
+        if slug in ('leaf','canopy','wheat') and isinstance(key,int) and key not in ground and (key>=100000 or slug=='canopy' and key in (5401,5402,5403)):
             key=key//100
+        if slug=='kasa' and str(house.get('号','')).endswith('b'):
+            key=int(str(house['号'])[:-1])
         level=ground.get(key,site['一楼地板海拔'])
+        if PLACES[slug] in SURVEY21:
+            level=anchors.get(str(key),[None,site['一楼地板海拔']])[1]
         if slug=='leaf' and key==13308:
             # The surveyed footprint is at street level. The only designed
             # interior here is the overhead concourse adjoining the lift.
