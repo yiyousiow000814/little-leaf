@@ -92,6 +92,9 @@ def canal_lights():
 
 
 def homes():
+    import villages21
+    if D.name in villages21.PLACES:
+        return villages21.houses(sys.modules[__name__])
     import reg_homes,reg_trades
     houses=list(geo('房子'))
     objects=list(geo('小物件'))
@@ -99,25 +102,24 @@ def homes():
     for k,z in getattr(topo,'snow_floors',{}).items():levels[k][0]=z
     reg_homes.configure(D,topo,houses,objects)
     reg_trades.configure(D,topo,houses,objects)
-    facade={}
-    if D.name in ('旧城区','海边小镇','枫林城','长桥镇','云端城市','樱花小镇','沙漠绿洲','小叶镇'):
-        import facades5
-        facade=facades5.load(D)
+    import city_homes,facades5
+    designer=city_homes if D.name in city_homes.COUNTS else facades5
+    facade=designer.load(D)
     a=Archive(out,'houses')
     anchors={}
     for p,g in sorted(houses,key=lambda row:row[0]['id']):
         if p['kind']=='footbridge' or (slug=='canopy' and p['id']==44) or (slug=='viaduct' and p['id']==16627):continue
         k=p['id']
         if k in facade:
-            levels[k][0]=facades5.build(facade[k],topo.z)
+            levels[k][0]=designer.build(facade[k],topo.z)
         elif slug=='viaduct' and k==1993:
             from reg_transfer import inspection
             inspection(p,g,levels[k],objects)
         else:
             reg_homes.build(p,g,levels,topo.z)
             reg_trades.build(p,g,levels,topo.z)
-            if slug=='snow' and k==8132:
-                __import__('cliff_steps').porch(reg_homes.frontage(p,g,levels)['f'],topo)
+        if slug=='snow' and k==8132:
+            __import__('cliff_steps').porch(reg_homes.frontage(p,g,levels)['f'],topo)
         assert any(mesh.groups.values()),k
         anchors[str(k)]=[g.centroid.x,levels[k][0],g.centroid.y,0,0,p['parts'][0]['angle'],p['kind'],p.get('door')]
         a.drain(k if k else -1)  # Stream zero is world geometry.
@@ -125,7 +127,8 @@ def homes():
         if i not in facade and h is not None and str(i) in anchors:anchors[str(i)][1]=h
     market=reg_trades.street(D,topo)
     a.drain()
-    a.close(dict(anchors=anchors,tower_lights=getattr(__import__('_reg_antler'),'tower_lights',[]) if slug=='antler' else [],count=len(houses),shutters=getattr(reg_homes,'shutters',[]),
+    a.close(dict(anchors=anchors,**({'antler_lamps':__import__('_reg_antler').antler_lamps} if slug=='antler' else {}),
+                 tower_lights=getattr(__import__('_reg_antler'),'tower_lights',[]) if slug=='antler' else [],count=len(houses),shutters=getattr(reg_homes,'shutters',[]),
                  changes=getattr(reg_homes,'changes',[]),market=market,
                  ridges=__import__('_reg_maple').ridges if slug=='maple' else {},
                  clocks=__import__('_reg_docklands').clocks if slug in ('fogport','viaduct') else [],
@@ -227,13 +230,17 @@ def bake(steps):
         jsonfile(out/'bays.json',getattr(topo,'bay_changes',[]))
     if not steps or 'views' in steps:
         (out.parent/(slug+'.tscn')).write_bytes((out.parent/'coast.tscn').read_bytes().replace(b'Coast',slug.title().encode()).replace(b'"coast"',('"'+slug+'"').encode()))
+        if D.name in __import__('villages21').PLACES:
+            scene=out.parent/(slug+'.tscn')
+            scene.write_bytes(scene.read_bytes().replace(b'/district.gd',b'/villages14.gd'))
     for step in steps or ['earth','views','streets','leaves','houses','town_traffic','yards','fixtures']:
         print(step,flush=True)
         if step=='views':shots()
         elif step=='earth':reg_land.terrain(D,topo,out)
+        elif step=='houses' and slug in ('sheaves','kasa','onsen','sylvan'):
+            __import__('four_homes').bake(D,out)
         elif slug=='sylvan':__import__('sylvan').layer(step,out)
-        elif step=='houses':
-            if slug not in ('kasa','onsen'):homes()
+        elif step=='houses':homes()
         elif step=='fixtures':objects()
         else:
             a=Archive(out,step)

@@ -375,7 +375,10 @@ def build(D,topo):
     stats['aerial'] = reg_alpine.lines(D,topo,z)
     for p,g in features(D,'房子'):
         if p['kind']=='footbridge':
-            reg_track.walkway(p,topo,objects,D)
+            if D.name=='鹿鸣原' and p['id']==342 and (D/'房子设计/公共房子').is_dir():
+                __import__('antler_public').special(342,D)
+            else:
+                reg_track.walkway(p,topo,objects,D)
             stats['station_parts'].append(p['id'])
     platforms = reg_track.decks(D)
     if platforms:
@@ -386,7 +389,7 @@ def build(D,topo):
     if D.name=='灯河港':
         from _reg_bridge_spring import tram
         stats['tram_m']=tram(D,topo)
-    if D.name in ('枫林城','白鹤城','灯河港','樱花小镇','长桥镇','鹿鸣原','千层湾','雪笠村','雾泉乡'):
+    if D.name in ('星川','枫林城','白鹤城','灯河港','樱花小镇','长桥镇','鹿鸣原','千层湾','雪笠村','雾泉乡'):
         import _reg_bridge_cities as city
         signals = json.loads((D/'地图/停车和过马路.json').read_bytes())['红绿灯']
         if D.name=='枫林城':
@@ -423,6 +426,10 @@ def build(D,topo):
             if k in town.CARS:rng.random()  # Preserve the colour draw for all following cars.
             continue
         counts[k]+=1
+        # The survey depicts the same two lifts and stair runs as individual
+        # plan symbols and as parts of the new footbridge. Use its real risers.
+        if D.name=='鹿鸣原' and 342 in stats['station_parts'] and k in ('stairs','lift') and (D/'房子设计/公共房子').is_dir():
+            continue
         if k in ('lamp','gaslamp','glowlamp'):
             # The maintenance register keeps decimetres after the map moved to cm.
             defect=broken.get((x,y)) or broken.get((round(x,1),round(y,1)))

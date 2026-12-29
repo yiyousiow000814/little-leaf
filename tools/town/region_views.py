@@ -219,6 +219,22 @@ def extra(slug,shot,views,topo):
         views['WestNight']=views['WestDusk']
         shot('Aerial',21134,7840,21262,7648,120,3)
     if slug=='antler':
+        shot('RailFootbridge',26010,9368,26000,9347,9,5.1)
+        shot('HallGarden',26471,9092,26468,9075,2.62,4.34)
+        shot('Arcade',26546,9192,26523,9192,1.6,1.86)
+        shot('ArcadeNight',26545,9191,26520,9192,1.67,1.96)
+        shot('HallLanternsNight',26479,9091,26486,9074,2.55,3.1)
+        shot('SweptLeaf',26476,9091,26477.2,9090.8,1.84,.9)
+        shot('Lashings',26526,9197,26525,9194.7,1.55,1.56)
+        shot('Repair',26726.8,9029,26729.8,9027.4,1.55,1.51)
+        shot('Guardian',26469,9199,26466.45,9194.7,1.65,2.11)
+        shot('HallHearthNight',26486,9066,26488,9061,2.52,1.63)
+        shot('RailLift',25990,9359,25996,9349,2.84,3.18)
+        shot('BellTower',26418,9116,26404,9100,1.83,4.32)
+        shot('Cistern',26739,9034,26732.2,9025.9,1.6,2.46)
+        shot('Nursery',27011,9132,26997,9122,2.54,2.46)
+        shot('Platform',26006,9317,26006,9292,1.72,2.28)
+        shot('StationAxis',26024,9310,26007,9310,1.63,1.66)
         shot('Hall',26485,9145,26470,9074,1.67,12)
         views['HallNight']=views['Hall']
         shot('Tree',26476,9092,26470,9074,1.62,16)

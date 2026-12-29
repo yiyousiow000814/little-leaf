@@ -272,7 +272,10 @@ def build(D,topo,areas,occupied,walk,counts):
             ok &= (np.abs(x*f.c+y*f.s)>1.57)|(np.abs(y*f.c-x*f.s-4.78)>1.5)
         return ok
     totals = {}
+    from path_stairs import apply
+    revised=apply(D,topo,counts)
     for idx, p in enumerate(_profiles(D)):
+        if idx in revised:continue
         if D.name=='雪山村庄' and idx in getattr(topo,'special_steps',{}):continue
         if D.name=='雾泉乡' and idx in (3,13):
             continue

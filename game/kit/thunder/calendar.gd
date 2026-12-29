@@ -15,7 +15,7 @@ const CENTRES = {
 	"小叶镇":Vector2(8757,7131), "枫林城":Vector2(24960,6819),
 	"旧城区":Vector2(10353,10317), "千层湾":Vector2(23070,14616),
 	"长桥镇":Vector2(21225,7650), "麦丘村":Vector2(7386,8598),
-	"贝壳岛":Vector2(5825,16010),
+	"贝壳岛":Vector2(5825,16010), "星川":Vector2(25623,10425),
 }
 var forecast=Forecast.new()
 var region: String
@@ -28,6 +28,7 @@ var reduced := false
 var volume := 1.
 var storm
 var fired := false
+var controls
 
 
 static func season(month:int) -> String:
@@ -99,6 +100,10 @@ func due(hour:float, increment:float) -> bool:
 
 
 func advance(world,hour:float,increment:float):
+	if not is_instance_valid(controls):
+		controls=preload("res://kit/thunder/options.gd").new()
+		controls.setup(self)
+		world.sky.add_child(controls)
 	if not due(hour,increment):return
 	if not is_instance_valid(storm):
 		storm=Storm.new()

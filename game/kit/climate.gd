@@ -1,5 +1,6 @@
 extends Node3D
 ## A single rig per loaded world. Time is in game hours, independent of rendering fps.
+var legacy_sun := OS.get_cmdline_user_args().has("--legacy-look")
 var hour := 14.0
 var rate := 0.0
 var target_rain := 0.0
@@ -84,7 +85,7 @@ func advance(delta:float):
 	rain=move_toward(rain,target_rain,delta*.24)
 	var phase=(hour-6.)*PI/12.
 	# Keep azimuth continuous at noon, with a southerly arc.
-	var v=Vector3(-cos(phase)*.86,sin(phase)*.84,sin(phase)*.44+cos(phase)*.48).normalized()
+	var v=Vector3(cos(phase)*(-.86 if legacy_sun else .86),sin(phase)*.84,sin(phase)*.44+cos(phase)*(.48 if legacy_sun else .30)).normalized()
 	day=smoothstep(-.19,.18,v.y)
 	dusk=smoothstep(-.25,-.02,v.y)*(1.-smoothstep(.015,.39,v.y))
 	sun.look_at(sun.global_position-v,Vector3.UP)

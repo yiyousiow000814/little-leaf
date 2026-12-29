@@ -3,6 +3,7 @@ render_mode unshaded, cull_disabled;
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform sampler2D elevation : filter_linear, repeat_disable;
 uniform vec4 extent;
+#include "res://kit/thunder/water.gdshaderinc"
 uniform float daylight;
 uniform float dusk;
 uniform float rain;
@@ -71,6 +72,7 @@ void fragment(){
  sea+=vec3(1.,.83,.51)*glint*smoothstep(.47,.77,ridge)*daylight;
  sea=mix(sea,vec3(.86,.994,1.)*(.52+.55*daylight),clamp((1.-fresh)*foam+streak*(1.-smoothstep(60.,520.,ds)),0.,1.));
  sea=mix(sea,vec3(.21,.39,.50)*(.33+.67*daylight),rain*.49);
+ storm_water(sea,p,ds,t,horizon,ridge,lilt,rain,daylight);
  ALPHA=mix(.35,1.,smoothstep(.02,4.1,depth)+.0);
  ALPHA=mix(ALPHA,1.,clamp(horizon+foam+streak,0.,1.));
  ALBEDO=pow(max(sea,vec3(.003)),vec3(1.98))+reflected;

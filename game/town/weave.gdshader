@@ -4,12 +4,17 @@ uniform float opening;
 uniform float glow;
 varying float part;
 varying vec3 pigment;
+varying float surveyed;
 void vertex(){
  // Fold out from the lintel. The brace joins the stile and the jamb.
- float ang=opening*(.96+.27*COLOR.r);
+ surveyed=INSTANCE_CUSTOM.g;
+ float ang=opening*mix(.96+.27*COLOR.r,1.57079633*INSTANCE_CUSTOM.r,surveyed);
  part=COLOR.a;
  pigment=COLOR.rgb;
  vec3 v=VERTEX;
+ if(INSTANCE_CUSTOM.b>.5){
+   VERTEX.y*=1.-opening;
+ }else
  if(part>.75 || UV.y>.5){
    VERTEX.yz=mat2(vec2(cos(ang),-sin(ang)),vec2(sin(ang),cos(ang)))*v.yz;
    NORMAL.yz=mat2(vec2(cos(ang),-sin(ang)),vec2(sin(ang),cos(ang)))*NORMAL.yz;
@@ -17,6 +22,7 @@ void vertex(){
 }
 void fragment(){
  vec3 straw=mix(vec3(.60,.535,.41),vec3(.859,.697,.423),pigment.r);
+ straw=mix(straw,pigment,surveyed);
  if(part>.95){
   vec2 uv=UV*vec2(26.,42.);
   float parity=mod(floor(uv.x)+floor(uv.y),2.);

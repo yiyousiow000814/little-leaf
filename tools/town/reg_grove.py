@@ -331,6 +331,7 @@ def build(D,topo):
         markers[p]=(kind,species,t['大小'])
     street_sakura=[]
     river=[]
+    tips=[] if D.name=='枫林城' else None
     if D.name=='枫林城':
         shore=sh.STRtree([poly.boundary for poly in sh.get_parts(topo.wet) if poly.geom_type=='Polygon'])
     rows=[]
@@ -373,7 +374,7 @@ def build(D,topo):
         z=float(ground(x,y))
         if k=='river_maple':
             from _reg_garden_cities import river_maple
-            river.append(river_maple(x,y,z,s,shore,_seed(x,y)))
+            river.append(river_maple(x,y,z,s,shore,_seed(x,y),tips))
             landmarks.append([x,y,z,'redmaple'])
             continue
         if k=='raintree':
@@ -425,6 +426,7 @@ def build(D,topo):
     orchards=Counter()
     _orchards(folder,rows,topo,orchards)
     return dict(trees=rows,street_sakura=street_sakura,river_maples=river,lamps=lamps,landmarks=landmarks,planted=len(rows)-wild+len(landmarks),
+                **({'river_tips':tips} if tips else {}),
                 wild_markers=wild+len(overlap),merged_wild=overlap,
                 surveyed=surveyed,wild=wild,pots=pots,street_trees=dict(street_counts),
                 orchards=dict(orchards),outside_trees=outside,

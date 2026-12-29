@@ -246,6 +246,8 @@ def prepare(t):
         t._surface[j[keep],i[keep]]=h
     outside=(t._surface==source)&safe
     t._surface[outside]=t._bed[outside]
+    from path_stairs import kasa_landings
+    kasa_landings(t)
 
 
 def terrace(t):

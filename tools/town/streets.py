@@ -453,7 +453,10 @@ def _trails(D,topo,occupied,counts):
     # The profile reports chainage, so keep the surveyed centreline bends
     # and cut a timber nosing across each tread, following the cross slope.
     profiles=json.loads((D/'地图'/'道路高度.json').read_bytes())['道路']
+    from path_stairs import apply
+    revised=apply(D,topo,counts)
     for i,p in enumerate(profiles):
+        if i in revised:continue
         if D.name=='小叶镇' and i in getattr(topo,'special_steps',{}):continue
         if not p['台阶']:continue
         axis=sh.LineString(p['线形'])

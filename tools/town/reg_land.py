@@ -281,7 +281,7 @@ def _ground_image(name,t):
     return np.asarray(image.filter(ImageFilter.GaussianBlur(.65)))
 
 
-def _hardscape(t, district):
+def _hardscape(t, district, bed=None):
     import streets
     surfaces=[g for p,g in t.paves]
     tree=sh.STRtree(surfaces)
@@ -317,6 +317,12 @@ def _hardscape(t, district):
             # Refine the hill approaches, not flat parking aprons.
             if k!='parking':v=streets._split(v,.62)
         pos=streets._xyz(v,t.z)
+        if district=='雪山村庄' and k.startswith('dv') and bed is not None:
+            # The driveway mesh has already been clipped around the parking
+            # pads. Follow only the change under the new gallery floor.
+            xy=v.reshape(-1,2).T
+            cut=t._sample(bed,*xy)-t._sample(t._bed,*xy)
+            pos[:,:,2]+=cut.reshape(v.shape[:2])
         pos[:,:,2]+=.024
         key='Asphalt' if k in ('asphalt','parking','testtrack','track') else 'Paving'
         if district=='鹿鸣原' and k=='plaza':key='SandRoad'
@@ -489,8 +495,17 @@ def terrain(D,topo,out):
     texture=_ground_image(D.name,topo)
     with (out/'ground.bin').open('wb') as fp:
         block(fp,texture)
-        block(fp,topo._bed.astype('<f4'))
-    if D.name!='精灵森林':_hardscape(topo,D.name)
+        bed=topo._bed.astype('<f4')
+        if D.name=='雪山村庄' and (D/'房子设计/房子').is_dir():
+            # Cut only the exported substrate. Street and parking plane
+            # sampling, including wheel contact and approach grades, is frozen.
+            from city_alpine import clear_gallery
+            clear_gallery(D,topo,bed)
+        if D.name in ('雾泉乡','雪笠村') and (D/'房子设计/房子').is_dir():
+            from inside_grade import lower
+            lower(bed,(x,y),D)
+        block(fp,bed)
+    if D.name!='精灵森林':_hardscape(topo,D.name,bed)
     archive.drain()
     pads=__import__('parking_grade').build(topo,D)
     archive.drain()
@@ -509,7 +524,6 @@ def terrain(D,topo,out):
               plots=dict(Counter(p['kind'] for p,g in topo.plots)),
               survey={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(m.iterdir())
                       if f.suffix in ('.geojson','.json','.png','.csv')})
-    if D.name in ('雪笠村','雾泉乡','精灵森林'):meta['ground_only']=True
     if pads:meta['parking']=pads
     if topo.floor_overrides:
         meta['floor_overrides']=topo.floor_overrides

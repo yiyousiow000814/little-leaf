@@ -292,7 +292,10 @@ def risers(d,t,occupied,counts):
     sh.prepare(exclude)
     def inside(xy):
         return sh.contains_xy(bounds,*xy.T) & ~sh.contains_xy(exclude,*xy.T)
+    from path_stairs import apply
+    revised=apply(d,t,counts)
     for j,p in enumerate(profiles(d)):
+        if j in revised:continue
         if d.name=='竹里村' and j in getattr(t,'special_steps',{}):continue
         if p['种类'] not in FOOT or len(p['线形'])<2:continue
         a,s=_axis(p)
@@ -426,6 +429,9 @@ def _guard(t,street,raised,gates):
                 keep |= ((top-toe>1.)|(drop>1.4)&(dclip)) & (length>.03) & ~sh.contains_xy(board,*(mid+norm*.36).T)
                 grade = np.minimum(grade,toe)
                 drop = top-grade
+            if hasattr(t,'stair_rails'):
+                # These runs have continuous stair-mounted handrails.
+                keep[t.stair_rails.query(sh.points(mid),predicate='intersects')[0]]=False
             z=t.road(*curve.T)
             for i in np.flatnonzero(keep):
                 p,q=curve[i],curve[i+1]

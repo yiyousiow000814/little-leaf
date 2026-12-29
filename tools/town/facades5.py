@@ -245,7 +245,7 @@ def build(h,terrain):
                   or s['面']=='E' and abs(s['中']-20)<2.3)]
         for side,x,w in [('W',10.5,2.05),('W',28.7,2.05),('W',20.,2.74),('E',20.,2.74)]:
             e['门'].append(dict(面=side,中=x,宽=w,高=2.55,层=1,种='敞开'))
-    elif '外观' in h:
+    elif '外观' in h and not h.get('_custom_landing'):
         from entrance_steps import landing
         landing(h,f,terrain)
     if h['_place']=='云端城市':

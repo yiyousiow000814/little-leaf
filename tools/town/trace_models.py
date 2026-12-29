@@ -682,7 +682,106 @@ def floor(f,k,R):
 
 
 def extras(f,k,R):
-    if k in ('molds','pins','knots','linen','uniform','cloak','blocks','fork'):
+    if k=='wheel_wear':
+        for i in range(22):
+            a=i*tau/22
+            f.ball(.212*cos(a),.222*sin(a),.001,.042+R.uniform(-.015,.016),'998977',1.16,.035)
+    elif k in ('apples','pine'):
+        for i in range(4):
+            x=(i-1.5)*.115
+            if k=='apples':
+                r=.046-.005*i
+                f.ball(x,0,r,r,('b5482d','d85c34','ce712f','e59243')[i],.97,1.)
+                f.rod((x,0,r*1.81),(x+.01,0,r*2.31),.003,INK)
+                f.ball(x-.009,0,r*2.04,.016,'768544',.48,.31)
+            else:
+                for l in range(4):
+                    for j in range(5):
+                        a=(j+l*.5)*tau/5
+                        d=.018-l*.003
+                        f.ball(x+cos(a)*d,sin(a)*d,.014+l*.019,.014,shade('944e2f',.95+.118*l),1,1.18,n=4)
+    elif k=='flag':
+        f.rod((0,0,0),(0,0,.049),.059,'886044',.022)
+        f.rod((0,0,.03),(0,0,.38),.007,'af8544')
+        for i in range(9):
+            f.b(.01+i*.02,0,.29-.003*i+.012*sin(i*.73),.021,.007,.11,'dc7d45')
+    elif k=='egg':
+        vessel(f,0,0,'f2e4cc',.057)
+        for i in range(10):
+            p=(R.uniform(-.08,.08),R.uniform(-.045,.045),R.uniform(.138,.264))
+            f.rod((0,0,.045),p,.006,('7ab248','93c15a','628b53')[i%3],.002)
+    elif k in ('pens','screw'):
+        f.rod((0,0,0),(0,0,.023),.047,'bdd1ca',.072,n=16)
+        ring(f,0,0,.023,.072,'557689',wire=.004)
+        for i in range(5 if k=='pens' else 1):
+            x=(i-2)*.016 if k=='pens' else 0
+            f.rod((x,-.02,.028),(x+.012,.03,.028),.006,'917148' if k=='pens' else '65554f',.001)
+            if k=='screw':f.rod((0,-.022,.028),(0,-.014,.028),.013,'897252')
+    elif k in ('inkletter','tickets','oldmap'):
+        for i in range(9 if k=='tickets' else 1):
+            f.b(0,0,.002+.003*i,.094 if k=='tickets' else .196,.17,.003,'ecd8ad',rot=.027*i)
+        if k=='inkletter':
+            f.rod((.013,0,0),(.013,0,.046),.029,'3f555c')
+            ring(f,.013,0,.052,.027,'b5834d')
+        elif k=='oldmap':
+            for j in range(7):
+                f.rod((-.078+j*.021,.04*sin(j),.004),(-.057+j*.021,.04*sin(j+1),.004),.003,'62868a')
+    elif k=='cupstain':
+        for x,y,r in ((0,.031,.049),(-.024,0,.053),(.042,-.039,.043)):
+            ring(f,x,y,.002,r,'925731',wire=.002)
+    elif k=='wool':
+        for i in range(3):
+            x=.083*(i-1)
+            f.rod((x,0,0),(x,0,.14),.016,'b28549')
+            for z in (.009,.123):f.rod((x,0,z-.006),(x,0,z+.006),.041,'c2a16e')
+            for j in range(12):ring(f,x,0,.019+.008*j,.032,CLOTH[(i+2)%8],wire=.005)
+    elif k=='bucket':
+        f.rod((0,0,0),(0,0,.294),.119,'af7950',.149,n=14)
+        for z in (.049,.246):ring(f,0,0,z,.119+z*.11,'725b40',wire=.009)
+        f.rod((0,0,.293),(0,0,.297),.135,'678685',n=14)
+        for i in range(10):
+            a,b=i*pi/10,(i+1)*pi/10
+            f.rod((.15*cos(a),0,.26+.18*sin(a)),(.15*cos(b),0,.26+.18*sin(b)),.008,'ab884e')
+    elif k=='bookbin':
+        extras(f,'box',R)
+        for j in range(9):
+            f.b(.032*(j-4),0,.256,.029,.16,.076+R.uniform(0,.07),CLOTH[j%8])
+    elif k in ('oilmark','daubs','pressed'):
+        if k=='pressed':ring(f,0,0,0,.175,'b4835b',wire=.012)
+        else:
+            for i in range(7 if k=='oilmark' else 3):
+                f.ball(.11*sin(i*3.7),.063*cos(i)+(.048*i if k=='oilmark' else 0),.001,.051,'694731',1.6,.036)
+    elif k in ('route','wornboard'):
+        f.b(0,.015,0,.63,.026,.34 if k=='route' else .16,'d9bd83' if k=='route' else '9d6745')
+        for x in (-.28,.28):f.ball(x,.03,0,.014,'664524')
+        if k=='route':
+            for i in range(7):
+                f.rod((-.24+i*.071,.031,.081*sin(i)),(-.169+i*.071,.031,.081*sin(i+1)),.005,'668884')
+                f.ball(-.24+i*.071,.036,.081*sin(i),.011,'b1543f')
+            ring(f,.193,.031,-.048,.068,'805d37',True)
+    elif k in ('wheels','wheelsling'):
+        for i in range(3 if k=='wheels' else 1):
+            x=(i-1)*.24 if k=='wheels' else 0
+            r=.124-.024*i
+            ring(f,x,.028,0,r,'715336',True,.011)
+            for j in range(6):
+                f.rod((x,.028,0),(x+r*sin(j*pi/3),.028,r*cos(j*pi/3)),.007,'ac7c45')
+            f.rod((x,0,0),(x,.045,0),.026,'986442')
+        if k=='wheelsling':
+            for j in range(6):f.b(.024*(j-2.5),.048,-.242+.012*cos(j),.026,.012,.29,'759997')
+    elif k=='powder':
+        for i in range(5):
+            x,z=.128*(i-2),.073*sin(i*4)
+            r=.023+.0045*i
+            f.ball(x,.002,z,r,'e7dbc1',.09,1.13)
+            for j in range(-2,3):
+                f.ball(x+r*j*.475,.002,z+r*(1.6-j*j*.16),r*.205,'e8d8bc',.39,2.21)
+    elif k=='brasslamp':
+        f.rod((0,0,.12),(0,.11,.12),.015,INK)
+        f.rod((0,.11,-.093),(0,.11,.076),.065,'ffd180',.045)
+        for z in (-.121,.066):
+            f.rod((0,.11,z),(0,.11,z+.047),.083,GOLD,.049)
+    elif k in ('molds','pins','knots','linen','uniform','cloak','blocks','fork'):
         if k=='fork':
             for s in (-1,1):f.rod((s*.048,.01,.16),(s*.048,.01,-.08),.012,GOLD)
             f.rod((-.048,.01,-.08),(.048,.01,-.08),.012,GOLD)

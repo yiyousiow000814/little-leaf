@@ -44,6 +44,7 @@ func build(homes,rows,mat):
 		var batch=MultiMesh.new()
 		batch.transform_format=MultiMesh.TRANSFORM_3D
 		batch.use_colors=true
+		batch.use_custom_data=true
 		batch.mesh=unit
 		batch.instance_count=by_house[id].size()
 		for i in batch.instance_count:
@@ -52,7 +53,13 @@ func build(homes,rows,mat):
 			var m=Basis(Vector3.UP.cross(axis)*item[6],Vector3.UP*item[7],axis*item[7])
 			var hinge=Vector3(item[1],item[3],item[2])-home.position
 			batch.set_instance_transform(i,Transform3D(m,hinge))
-			batch.set_instance_color(i,Color(.36+.62*posmod(hash(id)+i*7,67)/66.,1.,1.,1.))
+			if item.size()>=10:
+				batch.set_instance_color(i,Color(item[9]))
+				var drop=1. if item[8]<0 else 0.
+				batch.set_instance_custom_data(i,Color(maxf(0.,float(item[8]))/90.,1.,drop,1.))
+			else:
+				batch.set_instance_color(i,Color(.36+.62*posmod(hash(id)+i*7,67)/66.,1.,1.,1.))
+				batch.set_instance_custom_data(i,Color(0.,0.,0.,0.))
 		var part=MultiMeshInstance3D.new()
 		part.multimesh=batch
 		part.extra_cull_margin=2.

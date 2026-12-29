@@ -1,4 +1,5 @@
 shader_type spatial;
+uniform bool graded=false;
 render_mode cull_disabled,diffuse_lambert_wrap;
 uniform sampler2D grain:repeat_enable,filter_linear_mipmap;
 #include "res://kit/thunder/wet.gdshaderinc"
@@ -75,9 +76,17 @@ void fragment(){
   float atten=1.-smoothstep(7.,44.,distance(CAMERA_POSITION_WORLD,p));
   float joint=smoothstep(-.032,-.002,j);
   float band=texture(grain,floor(t)*.067).r-.5;
-  color*=1.+.135*band-.247*joint*atten;
+  if(graded){
+   vec2 id=floor(t);float k=fract(sin(dot(mod(id,193.),vec2(12.98,78.23)))*4375.5);
+   color*=vec3(1.0,.955,.875);
+   color*=1.+(.17*(k-.5)+.13*band)*mix(.35,1.,atten)-.34*joint*atten;
+   color=mix(color,color*vec3(1.05,.93,.82),step(.80,k)*.6);
+   color=mix(color,color*vec3(.86,.92,1.02),step(k,.14)*.5);
+   color*=1.-.13*smoothstep(.52,.66,texture(grain,uv/61.).r);
+  }else color*=1.+.135*band-.247*joint*atten;
  }
  }
+ if(graded && mode==0)color*=vec3(.80,.79,.80);
  ALBEDO=pow(max(color,vec3(.001)),vec3(2.13));
  ROUGHNESS=.944;
  if(storm_amount>0. || storm_wet>0.)storm_finish(p,vec3(0.,1.,0.),normalize(CAMERA_POSITION_WORLD-p),

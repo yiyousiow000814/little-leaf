@@ -1,4 +1,6 @@
 shader_type spatial;
+uniform bool graded=false;
+#include "res://kit/thunder/wet.gdshaderinc"
 render_mode diffuse_lambert_wrap;
 uniform sampler2D dem : filter_nearest,repeat_disable;
 uniform sampler2D lots : filter_linear_mipmap,repeat_disable;
@@ -75,6 +77,10 @@ void fragment(){
    layers*=.955+.083*smoothstep(.16,.29,fract(y))-.094*lip+.096*(rock-.5);
    c=mix(c,layers,exposure);
  }
+ if(graded){
+    c=mix(c,c*vec3(1.0,1.02,.70),smoothstep(.0,.1,c.g-c.b));
+    c*=1.-.16*smoothstep(.45,.62,texture(grain,p/33.).r)*smoothstep(.0,.1,c.g-c.b);
+ }
  ALBEDO=pow(max(c,vec3(.001)),vec3(2.13));
  if(forest){
     float s=texture(grain,p/840.).r*.57+.31*texture(grain,p/133.).r+.12*texture(grain,p/22.).r;
@@ -82,4 +88,8 @@ void fragment(){
     EMISSION=ALBEDO*.045;
  }
  ROUGHNESS=.91;
+ if(storm_amount>0. || storm_wet>0.){
+    float rough=.91;
+    storm_finish(cliff,vec3(0.,1.,0.),normalize(CAMERA_POSITION_WORLD-cliff),true,0.,ALBEDO,rough);
+ }
 }

@@ -34,7 +34,7 @@ def _crown(f,r,color,rng):
             tip.tri((0,0,0),(l,.205*r*j,.081*r),(.222*r,.13*r*(j+1),.031*r),shade(hue,.934))
 
 
-def river_maple(x,y,g,s,water,rng):
+def river_maple(x,y,g,s,water,rng,boughs=None):
     point = sh.Point(x,y)
     # The nearest bank, rather than the centre of a long river or a concave pond.
     edge = water.geometries[water.nearest(point)]
@@ -64,7 +64,12 @@ def river_maple(x,y,g,s,water,rng):
             tint = '93bb52'
         elif j in (1,5) and rng.random()<.42:
             tint = 'f58340' if color!='f58340' else 'fbc648'
-        _crown(t.sub(*target,a,'Shrubs'),r*rng.uniform(.432,.628),tint,rng)
+        radius=r*rng.uniform(.432,.628)
+        if boughs is not None:
+            # Exact world-space join, including the surveyed lean toward the bank.
+            u,v,w=t.at(*target)
+            boughs.append([round(q,4) for q in (u,w,v,radius)]+[tint])
+        _crown(t.sub(*target,a,'RiverCrown' if boughs is not None else 'Shrubs'),radius,tint,rng)
     return [x,y,g,'redmaple',round(h,2),round(r,2),round(angle,4),color]
 
 

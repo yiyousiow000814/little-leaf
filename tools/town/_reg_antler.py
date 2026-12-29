@@ -311,6 +311,7 @@ def hall(f):
 
 
 tower_lights=[]
+antler_lamps=[]
 
 
 def tower(f):
@@ -359,6 +360,8 @@ def build(p,g,levels,z,info):
     base=levels[k][0]
     a=p['parts'][0]
     f=Frame(a['x'],a['y'],base,a['angle'],'Timber')
+    import bake_town,antler_public
+    if antler_public.build(k,base,bake_town.D,antler_lamps):return
     if k==13458:return lookout(f)
     if k==339:return station(f)
     if k==335:return hall(f)

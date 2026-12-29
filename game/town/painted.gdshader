@@ -1,9 +1,11 @@
 shader_type spatial;
+uniform bool graded=false;
 render_mode cull_disabled, specular_disabled;
 uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
 #include "res://kit/thunder/wet.gdshaderinc"
 uniform int finish;
 uniform float glow;
+uniform float bounce=0.;
 uniform bool street_detail=false;
 uniform bool rail_town=false;
 uniform bool quay=false;
@@ -166,6 +168,17 @@ void fragment(){
  c*=1.-.065*smoothstep(.77,.97,rim);
  ALBEDO=pow(max(c,vec3(.001)),vec3(2.08));
  ROUGHNESS=1.;
+ if(graded){
+  if(finish==0||finish==1||finish==8){
+   float up=smoothstep(0.,8.,height_above_sill);
+   ALBEDO*=mix(vec3(.90,.88,1.0),vec3(1.05,1.02,.95),up);
+   float blot=smoothstep(.44,.62,texture(grain,uv*vec2(1.,.55)/41.).r*.7+.3*texture(grain,uv/9.).r);
+   ALBEDO*=mix(vec3(.90,.89,.95),vec3(1.05,1.04,1.0),blot);
+   EMISSION+=ALBEDO*vec3(1.,.70,.42)*bounce*(1.-smoothstep(0.,5.5,height_above_sill));
+  }
+  if(finish==7)ALBEDO*=vec3(1.06,.96,.86);
+  if(finish==5||finish==6)EMISSION+=ALBEDO*.42*bounce/.16;
+ }
  if(storm_amount>0. || storm_wet>0.)storm_finish(pos,normalize(norm),normalize(CAMERA_POSITION_WORLD-pos),
     finish==13 || finish==14 || finish==16,texture(grain,pos.xz/54.).r,ALBEDO,ROUGHNESS);
 }

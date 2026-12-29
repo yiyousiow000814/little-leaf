@@ -1,6 +1,9 @@
 extends "res://wheat/village.gd"
 
+var daylight_style
 var elevation:ImageTexture
+var grove_script="res://town/coast_grove.gd"
+var town_grove=""
 var lamps=[]
 var pools=[]
 var meadow=preload("res://town/meadow.gd").new()
@@ -16,6 +19,8 @@ var loose_shade:MeshInstance3D
 var clock_time=0.
 var rotors=[]
 var semaphores=[]
+var bay_boats=[]
+var tide_seconds=0.
 var last_arm_hour=-1.
 var woven:ShaderMaterial
 var regional:bool
@@ -163,6 +168,9 @@ func spring_fog(plumes):
 
 func surface(key):
 	if mats.has(key):return mats[key]
+	if daylight_style and key in ["Glass","Pane5"]:
+		mats[key]=daylight_style.glass()
+		return mats[key]
 	var modes={"Asphalt":0,"Paving":1,"Herringbone":2,"Sidewalk":3,"Path":4,"ShellStone":5,"Pebble":6,"PebbleWide":7,"TideStone":8,"Shipboard":9,"SandRoad":10,"SnowDrift":10,"OldPavers":11}
 	if district=="sylvan" and key in ["ElderBark","ElderLeaves","ElderGlow","ElfTrail","ElfFern","ElfPool","ElfCascade","ElfGlimmer","ElfWeir"]:
 		var m=ShaderMaterial.new()
@@ -248,6 +256,9 @@ func surface(key):
 		var painted=ShaderMaterial.new()
 		painted.shader=preload("res://town/painted.gdshader")
 		painted.set_shader_parameter("grain",grain)
+		if daylight_style:
+			painted.set_shader_parameter("graded",true)
+			daylight_style.bounce_targets.append(painted)
 		var finish={"Thatch":17,"GrassSeed":16,"LivingRoof":13,"Sedge":14,"RicePaper":15,"StationPane":12,"Linen":11,"BeaconBrick":8,"BeaconGlass":9,"Copper":10,"RiverSilk":5,"RiverSilkDrop":6,"Stone":1,"Timber":2,"Windows":3,"signallight":3,"PorchLight":4,"lampglass":4,"LampWeakA":4,"LampWeakB":4}.get(key,0)
 		painted.set_shader_parameter("finish",finish)
 		if key=="Roofs" and district not in ["brine","cloud","kiln","sandpost","snow","breeze","heron","moss","windgrass","coconut","pans"]:painted.set_shader_parameter("finish",7)
@@ -280,6 +291,7 @@ func surface(key):
 		var mat=ShaderMaterial.new()
 		mat.shader=preload("res://town/road.gdshader")
 		mat.set_shader_parameter("mode",modes[key])
+		if daylight_style:mat.set_shader_parameter("graded",true)
 		if district=="onsen" and key=="TideStone":mat.set_shader_parameter("wet_stone",true)
 		mat.set_shader_parameter("grain",grain)
 		mats[key]=mat
@@ -287,6 +299,7 @@ func surface(key):
 	if key in ["Leaves","Vegetation","Shrubs"]:
 		var foliage=ShaderMaterial.new()
 		foliage.shader=preload("res://town/green.gdshader")
+		if daylight_style:foliage.set_shader_parameter("graded",true)
 		mats[key]=foliage
 		return foliage
 	return super.surface({"Kerb":"Stone","lampglass":"PorchLight","signallight":"Windows"}.get(key,key))
@@ -307,6 +320,7 @@ func land():
 	var mat=ShaderMaterial.new()
 	mat.shader=preload("res://town/ground.gdshader")
 	mat.set_shader_parameter("lots",terrain)
+	if daylight_style:mat.set_shader_parameter("graded",true)
 	mat.set_shader_parameter("sand",district=="oasis")
 	mat.set_shader_parameter("canyon",district=="kiln")
 	mat.set_shader_parameter("snow_country",district in ["snow","snowgate","kasa","resin"])
@@ -344,6 +358,9 @@ func unpack_stream(key,meta):
 			var n=block(fp).to_vector3_array()
 			var c=block(fp).to_color_array()
 			var idx=block(fp).to_int32_array()
+			if part=="RiverCrown":
+				if town_grove:continue
+				part="Shrubs"
 			var owner=self
 			if id:
 				owner=homes[str(0 if id==-1 else id)]
@@ -399,16 +416,23 @@ func unpack_stream(key,meta):
 				turf_meshes.append(o)
 			if district=="antler" and part=="PorchLight" and meta.get("turf",{}).has(str(id)):
 				sill_lamps.append(o)
+			if part=="BayBoat":bay_boats.append([o,id*.77])
 			if district=="sheaves" and (id or part=="Paint"):o.layers=1|16384
 			if part in ["ElfWeir","ElfTrail","ElfPool","ElfCascade","ElfGlimmer","ElderLeaves","ElderGlow","RiceMirror","ArcadeGlass","CloudBank","SaltMirror","Rink","SandRoad","OldPavers","Asphalt","Sidewalk","Path","Paving","Marking","Herringbone","Drain","Tide","ShellStone","Pebble","PebbleWide","TideStone","Shipboard"]:
 				o.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		assert(fp.get_position()==fp.get_length())
 
 func grove(trees):
-	var seaside=load("res://town/coast_grove.gd").new() if district=="coast" else null
+	var options=OS.get_cmdline_user_args()
+	if not options.has("--legacy-look") and not options.has("--legacy-leaves"):
+		if district=="coast":grove_script="res://look/grove.gd"
+		if district in ["cherry","snow","fogport","oldcity","maple"]:town_grove="res://look/grove_town.gd"
+	if daylight_style or town_grove or grove_script=="res://look/grove.gd":
+		tree_exiting.connect(preload("res://look/grove.gd").release, CONNECT_ONE_SHOT)
+	var seaside=load(grove_script).new() if district=="coast" else null
 	var flowering=district in ["maple","crane","cherry","fogport"]
 	if regional:
-		seaside=preload("res://town/spring_grove.gd").new() if flowering else load("res://town/reg_grove.gd").new()
+		seaside=load(town_grove).new() if town_grove else preload("res://town/spring_grove.gd").new() if flowering else load("res://town/reg_grove.gd").new()
 		if district=="sylvan":seaside=preload("res://town/elf_grove.gd").new()
 		seaside.month=month
 	var fruit=load("res://town/oasis_fruit.gd").new() if district=="oasis" else null
@@ -450,7 +474,7 @@ func grove(trees):
 				batch.set_instance_color(i,Color("dee8c8").lerp(Color.WHITE,posmod(hash(r[0]),97)/96.))
 			var patch=MultiMeshInstance3D.new()
 			patch.multimesh=batch
-			if spring and k=="sakura":patch.material_override=spring
+			if spring and k=="sakura" and not town_grove:patch.material_override=spring
 			patch.visibility_range_begin=164. if lod else 0.
 			patch.visibility_range_end=0. if lod else 164.
 			patch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
@@ -535,6 +559,9 @@ func _ready():
 	sky.env.ssao_intensity=2.64
 	sky.env.glow_enabled=false
 	sky.process_priority=-1
+	if district in ["coast","cherry","snow","fogport","oldcity","maple"] and not OS.get_cmdline_user_args().has("--legacy-look"):
+		daylight_style=preload("res://look/style.gd").new()
+		daylight_style.setup(sky,district)
 	add_child(crops)
 	land()
 	if district=="sylvan":forest_light()
@@ -562,6 +589,7 @@ func _ready():
 		if key=="houses":
 			info.anchors=metadata.anchors
 			if district=="antler":
+				load("res://town/antler_lamps.gd").install(self,metadata.get("antler_lamps",[]))
 				for p in metadata.get("tower_lights",[]):trail_points.append(Vector3(p[0],p[2],p[1]))
 			for light in metadata.get("canal_lights",[]):
 				var tint=Color(light[3])
@@ -594,6 +622,8 @@ func _ready():
 		if key=="leaves":
 			for item in metadata.get("lamps",[]):lamps.append(Vector3(item[0],item[2],item[1]))
 			grove(metadata.trees)
+			if town_grove and metadata.has("river_tips"):
+				preload("res://look/grove_town.gd").river(self,metadata.river_tips)
 			if district=="cherry":falling(metadata.street_sakura)
 			crops.weather(Vector2(.85,.53),0.)
 		if key=="town_traffic":
@@ -617,6 +647,8 @@ func _ready():
 		unpack_stream(key,metadata)
 		print(key," ",metadata.faces)
 	if district=="sheaves" and mats.has("Tide"):make_reflection()
+	if district=="coast" and daylight_style and not args.has("--plain-lane"):
+		preload("res://look/street.gd").new().build(self)
 	if not subset and FileAccess.file_exists("res://town/interior_data/"+district+".bin"):
 		rooms=load("res://town/interiors.gd").new()
 		rooms.setup(self,district)
@@ -686,6 +718,10 @@ func _process(dt):
 	super._process(dt)
 	if not turf_meshes.is_empty():activate_turf()
 	if reflected_eye:reflect_quay()
+	if not preview and not bay_boats.is_empty():
+		tide_seconds+=dt
+		for boat in bay_boats:
+			boat[0].position.y=.04*sin(tide_seconds*1.62+boat[1])
 	var altitude=clearance()
 	cam.near=lerpf(.14,2.,smoothstep(58.,176.,altitude))
 	if not semaphores.is_empty() and sky.hour!=last_arm_hour:
@@ -733,6 +769,7 @@ func _process(dt):
 				else:mats.ElfTrail.set_shader_parameter("visitor",Vector3(0.,-500.,0.))
 			sky.env.tonemap_exposure=lerpf(.98,.635,sky.day)
 			cam.far=8700.
+	if daylight_style:daylight_style.apply(sky,altitude)
 	for flap in tin_flaps:
 		var gust=.5+.32*sin(clock_time*1.61)+.18*cos(clock_time*2.49)
 		var lift=clampf(.034+.482*gust*gust+.042*sky.rain,0.,.56)

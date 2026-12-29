@@ -13,7 +13,8 @@ import zlib
 
 import numpy as np
 import shapely as sh
-from furnish import placement, households, PLACES, VILLAGES
+from furnish import placement
+from interior_bake import PLACES, designs
 from furnish_glb import TARGET
 from trace_models import draw
 import mesh
@@ -21,6 +22,29 @@ import mesh
 OUT = TARGET.parent/'traces'
 # Site, model, unique words from the design brief. Sites are semantic anchors.
 RULES = """
+f wheel_wear 转盘边上的地漆磨掉了一圈
+l apples 窗台上排着一个比一个小的苹果
+l egg 窗台上一只蛋壳，里面种着葱
+l pine 窗台上一排松果
+l flag 窗边放着一面小旗
+t pens 削坏的笔尖收在小碟里 装着掉下来的音针
+t screw 小碟子，装着多出来的一颗螺丝
+t inkletter 墨水瓶下面垫着一片旧信
+t tickets 一叠剪过角的旧车票
+t cupstain 桌上一圈一圈的杯印 桌上一直有一圈黏黏的印子
+t oldmap 桌上的地图
+f daubs 地上有三块擦不掉的油迹
+f pressed 地上有一圈被踩得发亮 地上一圈浅印子
+e wool 线轴放在门边
+e oilmark 地上有一道油印
+e bucket 门口的水桶边缘
+e bookbin 门口一箱随便拿的书
+w route 墙上一张跑熟了的路线图 墙上的镇子地图
+w wheels 墙上的轮子从大到小
+w wornboard 墙上挂着终点站的旧木牌
+w powder 灶边的墙上有五个不同大小的面粉手印
+w wheelsling 挂毛巾的，是一只小轮子
+w brasslamp 门口的油灯总有一盏 门口留着一盏灯 门口的灯比别人家
 w molds 木模子挂了一墙
 w pins 衣夹子串成一串
 w knots 墙上有一排打好的结
@@ -57,6 +81,16 @@ e packs 一只没有人领的小箱子
 e lanterns 门边一箱手电筒
 f talljar 花桶外面一圈白
 y herbs 梁上倒挂着草药 天花板的横梁钉了一排
+l shells 窗台上一排最大的蚝壳
+l mitts 窗台上排着没人来领的单只手套
+l bottles 一排吹歪的小瓶子 小瓶里排在窗台
+w knots 墙上有一排绳结
+w gloves 手套洗过 墙上挂着烤干的手套
+w swatch 墙上试刷了三种颜色
+w coats 门口挂着两件外套
+e shoes 鞋子鞋尖都朝外
+e rails 地板上一条细细的铁轨
+d bell 门边挂着一个修好了没人来拿的铃
 j growth 量身高的刻痕 量过全家 柱子上有三代人的身高
 w pin 钉了一颗钉子 墙上钉子钉歪了
 w swatch 试过三种颜色
@@ -240,7 +274,7 @@ e strawpair 门口的草鞋底缝了一层毛
 e darned 鞋底补了四次
 e clogs 八双木屐
 """
-EXTRA = {line.split()[1] for line in RULES.split('j growth')[0].strip().splitlines()}
+EXTRA = {line.split()[1] for line in RULES.split('l shells 窗台上一排最大的蚝壳')[0].strip().splitlines()}
 MATCH = [(s,k,t) for line in RULES.strip().splitlines()
          for s,k,*tokens in [line.split()] for t in tokens]
 
@@ -250,7 +284,8 @@ def table_mesh(model):
     # In the supplied furniture a nominal height may include clocks, dishes,
     # etc. Find an actual planar tabletop patch with no prop above it.
     pos,n,_size,*_ = catalog[model]
-    with (TARGET/'meshes.bin').open('rb') as bank:
+    part=catalog[model][7] if len(catalog[model])>7 else 0
+    with (TARGET/(f'meshes{part}.bin' if part else 'meshes.bin')).open('rb') as bank:
         bank.seek(pos)
         raw=zlib.decompress(bank.read(n))
     offset=0
@@ -386,8 +421,20 @@ def stair(h,k):
 def locate(h,s,k,used):
     floor=h['里面'][0]
     rooms=floor['房间']
-    e=h['外观']
+    e=h.get('外观',{})
     cloud='里面的边' in floor
+    if k=='wheel_wear':
+        for q in floor.get('家具',[]):
+            if '转车盘' not in q['型号']:continue
+            left,bottom,right,top=q['范围']
+            for room in rooms:
+                if room['名']!=q['房间']:continue
+                a,b,c,d=room['范围']
+                x=right+.43 if c-right>1.0 else left-.43
+                if a+.3<x<c-.3:return x,(bottom+top)/2,.004,0
+        return
+    if '外观' not in h and s!='t':return
+    if not cloud and not isinstance(e.get('门'),list) and s!='t':return
     # The 2.2 m wide grass house has no unobstructed corner. Use the
     # inner corner beside the short stove and the clear west wall behind it.
     if h.get('地方')=='鹿鸣原' and h['编号']==4501:
@@ -535,20 +582,30 @@ def locate(h,s,k,used):
             return u,v,high+room.get('抬高',0),0
 
 
+def plans_for(root,slug):
+    if slug!='star':
+        for h in designs(root,slug):
+            if slug=='oldcity' and h.get('名字'):continue
+            yield h
+        return
+    from star_homes import designs as towers
+    for h in towers(root):
+        if h.get('痕迹') and h.get('里面'):
+            for i,row in enumerate(h['里面']):
+                if '跟哪一层一样' in row:
+                    h['里面'][i]={**h['里面'][row['跟哪一层一样']-1],**row}
+            yield h
+
 def bake(root):
     OUT.mkdir(exist_ok=True)
     global catalog
     catalog=json.loads((TARGET/'catalog.json').read_bytes())
     counters=Counter()
     audit=[]
-    for area,slug in (PLACES|VILLAGES).items():
+    for slug,area in (PLACES|dict(star="星川")).items():
         plans={}
-        seen=set()
-        for h in households(root,area):
+        for h in plans_for(root,slug):
             hid=str(h['编号'])
-            if slug=='viaduct' and hid=='410' and hid in seen:
-                hid='410_2' if '410_1' in seen else '410_1'
-            seen.add(hid)
             if h.get('里面') and h.get('痕迹'):
                 rows=[]
                 used=set()

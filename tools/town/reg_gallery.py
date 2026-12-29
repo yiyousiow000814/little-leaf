@@ -181,6 +181,13 @@ def _banks(topo,frontages,blocked,counts):
 def build(D,topo,road,counts):
     floor = {k:z for k,z,*_ in json.loads((D/'地图'/'房子高度.json').read_bytes())['房子']}
     floor.update(topo.snow_floors)
+    # Chalet galleries were previously placed at a road-derived elevation.
+    # Keep the surveyed street strip and clearance cuts, but meet the new
+    # house floor and the actual door, which may be off the parcel centre.
+    from city_homes import load
+    homes = load(D) if (D/'房子设计/房子').is_dir() else {}
+    for k,h in homes.items():
+        floor[k]=h['位置']['一楼地板海拔']
     drives = [g for p,g in topo.plots if p['kind'].startswith('dv') or p['kind'] in ('sandp','parking')]
     obstacles = [road,*drives]
     for f in st._read(D,'小物件'):
@@ -202,6 +209,11 @@ def build(D,topo,road,counts):
         else:
             z0 = z1 = floor[p['id']]
             door = np.dot(np.array(p['door'])-a,v)/L if p.get('door') else -100.
+            home=homes.get(p['id'])
+            if home and isinstance(home['大门'],(int,float)):
+                pos=home['位置']
+                point=np.array(pos['门面正中'])+np.array(pos['往右'])*home['大门']
+                door=np.dot(point-a,v)/L
         root = Frame(*a,z0,atan2(v[1],v[0]),'Timber')
         spans = list(_spans(a,b,width+.13,blocked))
         for smaller in (1.72,1.47,1.21):
@@ -220,7 +232,7 @@ def build(D,topo,road,counts):
             n = _walk(p0,y-x,width,dz)
             if original is None:
                 counts['gallery_treads']+=n
-            elif y-x>=1.32 and x-.12<=door<=y+.12:
+            elif p['id'] not in homes and y-x>=1.32 and x-.12<=door<=y+.12:
                 center = np.clip(door-x,.66,y-x-.66)
                 counts['gallery_entries']+=int(_entry(p0,center,width,topo,blocked))
         if spans:

@@ -22,8 +22,13 @@ var _active_seed=-1
 var _clock:float=-1.
 var _old_rain:float
 var _frozen:Basis
+var rigging=preload("res://kit/thunder/rigging.gd").new()
+var _old_depth:float
+var _old_strength:float
+var _old_ground:float
 var _registered:Array=[]
 var _surfaces:Array=[]
+var _roads:Array=[]
 var _raining:=false
 var _windows:Array=[]
 var _origin:Vector2
@@ -40,6 +45,11 @@ func start(world,area:String,storm_seed:int,wind:=Vector2(.41,.91)) -> bool:
 	region=area
 	air=wind.normalized()
 	_old_rain=rig.target_rain
+	_old_depth=rig.env.fog_depth_begin
+	_old_strength=rig.rain
+	_old_ground=rig.drops.ground_y
+	_active_seed=-1
+	elapsed=0.
 	process_priority=7
 	if not _mask.is_inside_tree():
 		add_child(_mask)
@@ -57,6 +67,7 @@ func start(world,area:String,storm_seed:int,wind:=Vector2(.41,.91)) -> bool:
 	_terrain=rig.drops._terrain
 	_bounds=rig.drops._bounds
 	_install()
+	rigging.install(host)
 	forecast.plan(storm_seed)
 	_raining=true
 	start_ms=Time.get_ticks_msec()
@@ -73,18 +84,69 @@ func register_surface(mat:ShaderMaterial):
 	_surfaces.append(mat)
 
 
+func _opening_pair(child:MeshInstance3D,anchor:Array,id:int,shop:bool) -> bool:
+	# Pane5 is transparent joinery. Work in the movable owner's local space
+	# and prefer complete street-facing openings, excluding porch rails.
+	var arrays=child.mesh.surface_get_arrays(0)
+	var points:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+	if arrays[Mesh.ARRAY_INDEX]!=null or points.size()%6!=0:return false
+	var front=Vector2.ZERO
+	if anchor.size()>7 and anchor[7] is Array:
+		front=Vector2(anchor[7][0]-anchor[0],anchor[7][1]-anchor[2]).normalized()
+	var choices=[]
+	for i in range(0,points.size(),6):
+		if points[i]!=points[i+3] or (points[i+1]!=points[i+5] and points[i+2]!=points[i+4]):continue
+		var span=AABB(points[i],Vector3.ZERO)
+		for j in range(1,6):span=span.expand(points[i+j])
+		if span.size.y<.63 or span.size.y>2.4 or span.position.y<.28:continue
+		var centre=span.get_center()
+		var facing=front.dot(Vector2(centre.x,centre.z).normalized())
+		choices.append([i/6,facing+.11*sin(float(i)+id),centre])
+	if choices.is_empty():return false
+	choices.sort_custom(func(a,b):return a[1]>b[1])
+	var pane=ShaderMaterial.new()
+	pane.shader=preload("res://kit/thunder/glass.gdshader")
+	pane.set_shader_parameter("first_pane",choices[0][0])
+	if shop:
+		pane.set_shader_parameter("whole_shop",id%3==0)
+	else:
+		for choice in choices:
+			if choices[0][2].distance_to(choice[2])>1.4:
+				pane.set_shader_parameter("second_pane",choice[0])
+				break
+	_windows.append([child,child.material_override,pane,false])
+	child.material_override=pane
+	register_lamp(pane,1.,"shop" if shop else "home",id)
+	return true
+
+
 func _install():
 	# The existing legacy streams share district-wide materials. Only borrow
 	# eligible panes for the duration of this weather; restore them on stop.
 	for key in host.mats:
 		var mat=host.mats[key]
-		if mat is ShaderMaterial and mat.shader.resource_path.get_file() in ["road.gdshader","morning.gdshader","tide.gdshader","painted.gdshader"]:
+		if mat is ShaderMaterial and mat.shader.resource_path.get_file() in ["road.gdshader","morning.gdshader","tide.gdshader","lagoon.gdshader","painted.gdshader"]:
 			register_surface(mat)
+			if mat.shader.resource_path=="res://town/road.gdshader":_roads.append(mat)
 		if key in ["lampglass","PorchLight"]:register_lamp(mat,2.35,"street",0)
+	# The terrain grid shares one material, independent of the house registry.
+	for patch in host.get_children():
+		if patch is MeshInstance3D and patch.mesh is PlaneMesh:
+			var ground=patch.mesh.material
+			if ground is ShaderMaterial and ground.shader.resource_path=="res://town/ground.gdshader":
+				register_surface(ground)
+				break
 	for id in host.homes:
 		var row=host.info.anchors[id]
 		var shop=row.size()>6 and str(row[6]) in ["shop","market"]
 		if not shop and int(id)%6!=0:continue
+		var transparent=false
+		if host.mats.has("Pane5") and (shop or (row.size()>6 and str(row[6]) in ["house","stone","machiya","cabin","home"])):
+			for child in host.homes[id].get_children():
+				if child is MeshInstance3D and child.material_override==host.mats.Pane5:
+					transparent=_opening_pair(child,row,int(id),shop)
+					if transparent:break
+		if transparent:continue
 		for child in host.homes[id].get_children():
 			if not child is MeshInstance3D or child.material_override!=host.mats.get("Windows"):continue
 			var old=child.material_override
@@ -103,6 +165,7 @@ func _install():
 				pane.set_shader_parameter("storm_two",second)
 			_windows.append([child,old,pane,not shop or int(id)%3!=0])
 			child.material_override=pane
+			register_surface(pane)
 			register_lamp(pane,1.13,"shop" if shop else "home",int(id))
 			break
 	if host.get("height_samples")!=null and not host.height_samples.is_empty():
@@ -183,15 +246,27 @@ func _sound(time:float,values:Dictionary):
 
 
 func _lighting(t:float,state:Dictionary):
+	host.set_meta("dark_screens",t>=120. and t<450.)
+	host.set_meta("screen_storm_mix",state["灯"])
 	var normal=clampf(1.-rig.day+rig.dusk*.18,0.,1.)
+	var pools=PackedVector4Array()
 	for i in rig.lights.size():
 		var row=rig.lights[i]
 		if not is_instance_valid(row[0]):continue
 		var mix_t=smoothstep(120.+fposmod(13.12*i,55.),125.+fposmod(13.12*i,55.),t)*(1.-smoothstep(340.,450.,t))
 		row[0].light_energy=lerpf(row[0].light_energy,row[1]*.5,mix_t)
 		row[0].visible=row[0].light_energy>.01
+		if row[0].visible and row[0] is OmniLight3D and pools.size()<8 and state["湿"]>.001:
+			var light=row[0].global_position
+			if light.distance_squared_to(rig.camera.global_position)<2601. and rig.camera.is_position_in_frustum(light):
+				pools.append(Vector4(light.x,light.y,light.z,row[0].light_energy/maxf(row[1],.01)))
+	var count=pools.size()
+	pools.resize(8)
+	for road in _roads:
+		road.set_shader_parameter("wet_light_count",count)
+		road.set_shader_parameter("wet_lights",pools)
 	for row in _windows:
-		row[2].set_shader_parameter("pair_only",row[3] and t>=120. and t<450.)
+		if row[3]:row[2].set_shader_parameter("pair_only",t>=120. and t<450.)
 	if host.mats.has("Windows"):
 		var dark=host.mats.Windows
 		var was=dark.get_shader_parameter("glow")
@@ -200,7 +275,8 @@ func _lighting(t:float,state:Dictionary):
 		if not is_instance_valid(row[0]):continue
 		var begin=120.+fposmod(row[3]*13.71+row[4]*6.9,56.)
 		var amt=smoothstep(begin,begin+4.,t)*(1.-smoothstep(340.,450.,t))
-		var value=lerpf(normal,forecast.brightness(row[2],row[3],row[4]),amt)*row[1]
+		var baseline=0. if row[0] is ShaderMaterial and row[0].shader==preload("res://kit/thunder/glass.gdshader") else normal
+		var value=lerpf(baseline,forecast.brightness(row[2],row[3],row[4]),amt)*row[1]
 		if row[0] is Light3D:
 			row[0].light_energy=value
 			row[0].visible=value>.01
@@ -253,19 +329,25 @@ func seek(time:float):
 	rig.rain=state["雨"]
 	rig.drops.storm_drift=air*state["雨斜"] if t<540. else Vector2.ZERO
 	rig.drops.storm_drips=.21*smoothstep(340.,390.,t)*(1.-smoothstep(450.,540.,t))
+	# The GPU computes impact altitudes from the DEM. Cull the field around
+	# the visible valley as well, or high villages lose all rain streaks.
+	if host.has_method("clearance"):
+		rig.drops.ground_y=rig.camera.global_position.y-host.clearance()
+	for m in rig.receivers:m.set_shader_parameter("rain",rig.rain)
 	rig.drops.set_weather(rig.camera,rig.rain,rig.day,0.)
 	for m in rig.wind_materials:m.set_shader_parameter("wind",state["风"])
-	if host.get("crops")!=null:
+	if is_instance_valid(host.get("crops")):
 		host.crops.weather(air*state["风"],rig.rain)
 		for m in host.crops._materials:
 			m.set_shader_parameter("thunder_bend",smoothstep(60.,120.,t)*(1.-smoothstep(340.,450.,t)))
 	var furling=smoothstep(60.,120.,t)*(1.-smoothstep(390.,450.,t))
-	if host.get("rotor")!=null:
+	if is_instance_valid(host.get("rotor")):
 		host.rotor.material_override.set_shader_parameter("mill_axis",host.shaft)
 		host.rotor.material_override.set_shader_parameter("mill_roll",furling)
 		if t>=120. and t<390.:
 			if _clock<120. or _clock>=390.:_frozen=host.rotor.basis
 			host.rotor.basis=_frozen
+	rigging.furl(furling)
 	furl.emit(furling)
 	_flash(t)
 	_sound(t,state)
@@ -279,10 +361,18 @@ func stop():
 	_raining=false
 	set_process(false)
 	_light.visible=false
+	rigging.restore()
+	furl.emit(0.)
+	ambience.emit(-INF,-INF,indoors)
 	if not is_instance_valid(rig):return
 	rig.sky_mat.set_shader_parameter("front",0.)
 	rig.sky_mat.set_shader_parameter("discharge",null)
 	rig.target_rain=_old_rain
+	rig.rain=_old_strength
+	rig.drops.ground_y=_old_ground
+	rig.env.fog_depth_begin=_old_depth
+	if is_instance_valid(host.get("rotor")):host.rotor.material_override.set_shader_parameter("mill_roll",0.)
+	for key in ["bolt","flash"]:rig.sky_mat.set_shader_parameter(key,0.)
 	rig.drops.storm_drips=0.
 	rig.drops.set_terrain(_terrain,_bounds)
 	for saved in _roofs:
@@ -296,11 +386,15 @@ func stop():
 	for row in _windows:
 		if is_instance_valid(row[0]):row[0].material_override=row[1]
 	_windows.clear()
+	host.set_meta("dark_screens",false)
+	host.set_meta("screen_storm_mix",0.)
 	_registered.clear()
 	for mat in _surfaces:
 		for key in ["storm_amount","storm_wet","storm_pool","mill_roll"]:mat.set_shader_parameter(key,0.)
 	_surfaces.clear()
-	if host.get("crops")!=null:
+	for road in _roads:road.set_shader_parameter("wet_light_count",0)
+	_roads.clear()
+	if is_instance_valid(host.get("crops")):
 		for m in host.crops._materials:m.set_shader_parameter("thunder_bend",0.)
 	rig.advance(0.)
 

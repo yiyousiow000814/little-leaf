@@ -1,0 +1,37 @@
+shader_type spatial;
+render_mode cull_disabled,specular_disabled,ambient_light_disabled,skip_vertex_transform;
+uniform sampler2D leaf:filter_linear_mipmap;
+uniform vec3 amb:source_color=vec3(.4,.5,.8);
+uniform float amb_e=.6;
+uniform float lift=1.; // pale petals glow a little in the shade
+varying vec3 wn;varying vec4 tint;varying float ao;
+void vertex(){
+ // CUSTOM0.xy = card corner in metres of mesh space, w = spin
+ vec3 c=(MODELVIEW_MATRIX*vec4(VERTEX,1.)).xyz;
+ float s=length(MODEL_MATRIX[0].xyz);
+ vec3 wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+ float sw=sin(TIME*1.1+wp.x*.6+wp.z*.4)*.05+CUSTOM0.w;
+ vec2 k=mat2(vec2(cos(sw),sin(sw)),vec2(-sin(sw),cos(sw)))*CUSTOM0.xy;
+ c.xy+=k*s;
+ VERTEX=c;
+ wn=normalize(MODEL_NORMAL_MATRIX*NORMAL);
+ tint=vec4(pow(COLOR.rgb,vec3(2.2)),COLOR.a);ao=COLOR.a;
+ NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);
+}
+void fragment(){
+ vec4 t=texture(leaf,UV);
+ if(t.a<.42)discard;
+ NORMAL=normalize((VIEW_MATRIX*vec4(normalize(wn),0.)).xyz);
+ ALBEDO=tint.rgb*(.72+.36*t.r);
+ AO=1.;
+ float up=.5+.5*wn.y;
+ EMISSION=ALBEDO*amb*amb_e*lift*mix(.42,1.05,up)*mix(.45,1.,ao);
+ ROUGHNESS=1.;
+}
+void light(){
+ float n=dot(NORMAL,LIGHT);
+ float l=.55*smoothstep(-.25,.15,n)+.45*smoothstep(.25,.75,n);
+ float back=pow(max(0.,-dot(VIEW,LIGHT)),3.)*.55;
+ if(!LIGHT_IS_DIRECTIONAL){l*=.30;back*=.15;}
+ DIFFUSE_LIGHT+=(l+back*ALBEDO*vec3(1.2,1.,.5)*1.3)*mix(.30,1.,ATTENUATION)*mix(.5,1.,ao)*LIGHT_COLOR/PI;
+}
