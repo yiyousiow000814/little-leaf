@@ -54,6 +54,10 @@ func mount(r:Dictionary,lod:int,mirror:bool):
 	add_child(root)
 	afloat[r.id]={"root":root,"lod":lod,"mirror":mirror,"info":r,"mats":mats}
 	var slot:Dictionary=afloat[r.id]
+	slot.sails=[]
+	for part in root.find_children("*","MeshInstance3D",true,false):
+		if str(part.name).rstrip("23") in ["主帆","前帆","帆"]:
+			slot.sails.append(part)
 	swell(slot)
 	if r.model in [5,16,20] and lod==0:
 		slot.cabin=preload("res://terrain/boats/cabin.gd").new()
@@ -120,6 +124,11 @@ func _process(_delta:float):
 	var force:=Vector3(wind.x,0.,wind.y).limit_length(2.)*.085
 	var seen:={}
 	for slot in afloat.values():
+		var roll:float=world.get_meta("storm_furl",0.)
+		if slot.get("roll",-1.)!=roll:
+			slot.roll=roll
+			for sail in slot.sails:
+				sail.set_instance_shader_parameter("reef",roll)
 		for mat in slot.mats:
 			if not seen.has(mat):
 				mat.set_shader_parameter("wind",force)

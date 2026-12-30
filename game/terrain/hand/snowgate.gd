@@ -4,6 +4,7 @@ extends RefCounted
 const BASE="res://town/snowgate/houses"
 const MOVES={"12031":Vector3(2.01,0,-5.55),"12030":Vector3(2.19,0,-5.59),"12022":Vector3(1.68,0,2.54),"12020":Vector3(-1.54,0,4.23)}
 var owners={}
+var room_light={}
 var slots:={}
 var origin:={}
 
@@ -20,6 +21,8 @@ func reserve(materials:Array,maps:Texture2DArray,folder:String=BASE,selected:Dic
 		var name:String=row[0].get_slice("#",0)
 		var owner:String=row[0].get_slice("#",1) if village else str(int(row[1]))
 		owners[f.get_position()]=owner
+		if village and name=="Windows" and selected.has(owner) and int(owner)%6==0:
+			room_light[f.get_position()]=int(owner)
 		if (selected.has(owner) if village else owner!="2312") and (name.begins_with("Panel_") or name=="Timber"):
 			if not lookup.has(name):
 				var mat:=ShaderMaterial.new()

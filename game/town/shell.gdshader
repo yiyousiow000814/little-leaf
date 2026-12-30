@@ -7,6 +7,8 @@ render_mode cull_disabled, diffuse_burley, specular_disabled;
 #include "res://town/relative.gdshaderinc"
 #ifndef PANE
 #include "res://town/surface_life.gdshaderinc"
+#include "res://kit/thunder/wet.gdshaderinc"
+uniform bool storm_windows=false;
 varying vec3 place;
 varying vec3 facing;
 #endif
@@ -51,6 +53,14 @@ void fragment() {
     ROUGHNESS = surface_roughness;
     EMISSION = light_color * energy;
 #ifndef PANE
+    if (storm_wet > 0. || storm_amount > 0.) {
+        storm_finish(place, n, normalize(CAMERA_POSITION_WORLD - place), false, color.r, ALBEDO, ROUGHNESS);
+    }
+    if(storm_windows && storm_amount>0.){
+        float start=120.+paint.a*56.;
+        float lit=smoothstep(start,start+4.,storm_time)*(1.-smoothstep(340.,450.,storm_time));
+        EMISSION+=.9*lit*vec3(1.,.638,.289);
+    }
     // Walls see the bright street, roofs and roads see the sky.
     EMISSION += ALBEDO * mix(vec3(1., .88, .62) * 3.6, vec3(1., .80, .26) * 1.2, clamp(n.y, 0., 1.)) * bounce
         * mix(2.3, 1., smoothstep(.15, .62, dot(paint.rgb, vec3(.3, .59, .11))));

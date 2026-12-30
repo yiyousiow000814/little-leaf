@@ -55,6 +55,7 @@ var palette := Palette.new()
 var configured := false
 var world_lamps
 var last_eye := Vector3.INF
+var weather
 
 func install(world, places):
 	setup(world.cam)
@@ -107,12 +108,15 @@ func install(world, places):
 		if arg.begins_with("--rain="):
 			target_rain = clampf(arg.get_slice("=",1).to_float(),0.,1.)
 			rain = target_rain
+	var climate=preload("res://terrain/weather/calendar.gd").new()
+	if climate.install(places,OS.get_cmdline_user_args()):weather=climate
 	configured = true
 	advance(0.)
 
 func _process(delta):
+	if weather:weather.advance(get_parent(),hour,rate*delta)
 	tick_wind(delta)
-	if (camera.global_position != last_eye or hour != palette.last_hour or rate != 0.
+	if ((weather and is_instance_valid(weather.storm) and weather.storm._raining) or camera.global_position != last_eye or hour != palette.last_hour or rate != 0.
 			or rain > 0. or target_rain != rain or rain != palette.last_rain):
 		advance(delta)
 
@@ -133,6 +137,10 @@ func advance(delta: float):
 	# streets in their own air. Atlas views must still show the archipelago.
 	var survey := smoothstep(180.,1850.,altitude)
 	env.fog_density *= 1.-survey
+	repaint_ground()
+
+func repaint_ground():
+	var world=get_parent()
 	var direct := sun.light_color.srgb_to_linear()*sun.light_energy
 	var fill := env.ambient_light_color.srgb_to_linear()*env.ambient_light_energy
 	var night := moon.light_color.srgb_to_linear()*moon.light_energy

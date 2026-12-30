@@ -41,6 +41,9 @@ var snow_cladding=preload("res://terrain/hand/snowgate.gd").new()
 var craft=preload("res://terrain/hand/section.gd").new()
 var village_wear = preload("res://terrain/places/wear.gd").new()
 var jambs = preload("res://terrain/places/jambs.gd").new()
+var pane_slot:=-1
+var sail_slot:=-1
+var sail_phase:=0.
 var mill_detail = preload("res://terrain/places/mill_detail.gd").new()
 var sylvan = preload("res://terrain/places/sylvan.gd").new()
 var entries = preload("res://terrain/places/entries.gd").new()
@@ -223,6 +226,14 @@ func _ready():
 	craft.reserve(materials)
 	snow_cladding.reserve(materials,craft.maps)
 	villages.reserve(materials,craft.maps)
+	pane_slot=materials.size()
+	var windows=materials[0].duplicate()
+	windows.set_shader_parameter("storm_windows",true)
+	materials.append(windows)
+	sail_slot=materials.size()
+	var canvas=ShaderMaterial.new()
+	canvas.shader=preload("res://terrain/weather/mill_canvas.gdshader")
+	materials.append(canvas)
 	hand_lane.reserve(materials)
 	luoyu_lane.reserve(materials,materials[hand_lane.slot])
 	bridge_lane.bind_surface(materials,"lane21.bin",preload("res://terrain/hand/bridge_lane.gdshader"),{
@@ -749,8 +760,27 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source=="town/snowgate/houses00.bin" and villages.apply_windows(source,rows[i+1],geometry,edges):continue
 			if source=="town/snowgate/houses00.bin" and snow_cladding.take(rows[i+1],geometry,edges,forest):continue
 			if villages.take(source,rows[i+1],geometry,edges,forest):continue
+			if mat==0 and villages.shells.has(source):
+				var address=villages.shells[source].room_light.get(rows[i+1])
+				if address and geometry[0].size()>=72:
+					# Each rectangular opening is one pair of triangles. Keep
+					# the rest of the bank in the original unlit material.
+					var bytes=mini(144,geometry[0].size())
+					var paint=geometry[2].slice(0,bytes/3*4).to_color_array()
+					for j in paint.size():paint[j].a=fposmod(float(address)*13.71+floori(j/6)*6.9,56.)/56.
+					meshes.append(surface(geometry[0].slice(0,bytes),geometry[1].slice(0,bytes),paint.to_byte_array(),pane_slot))
+					geometry[0]=geometry[0].slice(bytes)
+					geometry[1]=geometry[1].slice(bytes)
+					geometry[2]=geometry[2].slice(bytes/3*4)
+					if geometry[0].is_empty() and edges.is_empty():continue
 			if craft.take(source,rows[i+1],geometry,edges,forest):continue
 			if source=="wheat/homes.bin":
+				if mill_detail.groups.get(rows[i+1])=="Rotor":
+					var rotor=surface(geometry[0],geometry[1],geometry[2],sail_slot)
+					var pivot=Vector3(7307.92472,76.57,8454.48816)
+					rotor[0][Mesh.ARRAY_VERTEX]=Transform3D(Basis.IDENTITY,-pivot)*rotor[0][Mesh.ARRAY_VERTEX]
+					meshes.append([rotor[0],sail_slot,null,pivot])
+					continue
 				if mat==0 and mill_detail.groups.get(rows[i+1]) in ["Walls","Stone","Timber","Roofs"]:
 					meshes.append(surface(geometry[0],geometry[1],geometry[2],3))
 					continue
@@ -972,6 +1002,11 @@ func update_star(eye: Vector3):
 func _process(_dt):
 	var camera = get_viewport().get_camera_3d()
 	if camera:
+		var rolled:float=get_parent().get_meta("storm_furl",0.)
+		sail_phase=fposmod(sail_phase+_dt*.24*(1.-rolled),TAU)
+		if sail_slot>=0:
+			materials[sail_slot].set_shader_parameter("roll",rolled)
+			materials[sail_slot].set_shader_parameter("spin",sail_phase)
 		entries.tick(camera.global_position,_dt)
 		update_star(camera.global_position)
 		homes.daylight(self,camera)
@@ -1021,6 +1056,7 @@ func _process(_dt):
 			if materials[item[1]] == null:
 				sylvan.prepare(self)
 			if item.size()==4:node.position=item[3]
+			if item[1]==sail_slot:node.custom_aabb=AABB(Vector3.ONE*-11.,Vector3.ONE*22.)
 			node.material_override = materials[item[1]]
 			# Loose leaves never stop anyone. The hedge behind them does.
 			if item[1]==homes.slot+2:node.add_to_group("loose_leaves")

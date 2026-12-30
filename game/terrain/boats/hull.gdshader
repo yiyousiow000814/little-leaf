@@ -13,9 +13,17 @@ float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),
   mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1)),f.x),f.y),f.z);}
 uniform vec3 wind = vec3(0.);          // metres of sway at the loosest point, from the shared wind of the scene
+instance uniform float reef = 0.;
 void vertex(){lp=VERTEX;ln=NORMAL;
+ // Each sail node pivots at the tack. Retain the spars, rigging, flags
+ // and hull silhouette, including on the reflected and distant instances.
+ if(reef>0.) {
+   float height=VERTEX.y;
+   VERTEX.y=mix(height,.032*height+.046*sin(height*8.),reef);
+   VERTEX.z=mix(VERTEX.z,VERTEX.z*.18+.07*sin(height*7.+VERTEX.x*.3),reef);
+ }
  float ph=TIME*1.7+dot((MODEL_MATRIX*vec4(VERTEX,1.)).xz,vec2(.9,.6));
- VERTEX+=(inverse(mat3(MODEL_MATRIX))*wind)*UV2.x*(.65+.35*sin(ph)+.12*sin(ph*2.7+1.3));
+ VERTEX+=(inverse(mat3(MODEL_MATRIX))*wind)*(1.-reef)*UV2.x*(.65+.35*sin(ph)+.12*sin(ph*2.7+1.3));
  POSITION=relative_clip(VERTEX,MODEL_MATRIX,INV_VIEW_MATRIX,VIEW_MATRIX,PROJECTION_MATRIX);
 }
 void fragment(){
