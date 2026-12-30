@@ -12,7 +12,7 @@ void fragment(){
  c=mix(c,vec3(.13,.085,.06),step(.75,t.b));
  c*=.62+.72*t.r;
  ALBEDO=c*.62;
- EMISSION=c*(shade_light(n)*mix(.42,1.15,ao)+vec3(.10,.13,.03)*ao);
+ EMISSION=c*(shade_light(n)*mix(.42,1.15,ao)+vec3(.10,.13,.03)*day_ground*ao);
  NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);ROUGHNESS=1.;
 }
 void light(){ // 向光的亮，背光的叶子透一点黄绿

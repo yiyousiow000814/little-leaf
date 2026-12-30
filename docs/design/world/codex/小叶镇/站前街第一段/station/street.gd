@@ -76,3 +76,28 @@ func solid(layer:=1)->void:
 		if doors.has(id):   # 门扇自己也挡人，跟着门转
 			var dr=doors[id][2];var db=StaticBody3D.new();db.collision_layer=layer;doors[id][0].add_child(db)
 			var c=CollisionShape3D.new();var s=BoxShape3D.new();s.size=Vector3(dr["宽"]-.06,dr["高"]-.05,.05);c.shape=s;c.position=Vector3(dr["推开往哪边转"]*dr["宽"]/2.,dr["高"]/2.,.02);db.add_child(c)
+# 天色：门面、人行道、街树的暗部亮度照场景自己的太阳、月亮和环境光走。数字没有变就不重算
+const NOON_AIR=Vector3(.188,.267,.657)     # 下午两点的环境光（线性颜色 × 强度）
+const NOON_SUN=2.55                        # 下午两点的太阳亮度
+var suns=[]
+var seen:=Vector3(-1,-1,-1)
+var seen_sun:=-1.
+static func bright(c:Color,e:float)->Vector3:
+	var l=c.srgb_to_linear();return Vector3(l.r,l.g,l.b)*e
+func _process(_d)->void:
+	var cam=get_viewport().get_camera_3d();if cam==null:return
+	var e:Environment=cam.environment if cam.environment else get_world_3d().environment
+	if e==null:return
+	if suns.is_empty() or not is_instance_valid(suns[0]):suns=get_tree().root.find_children("*","DirectionalLight3D",true,false)
+	var air=bright(e.ambient_light_color,e.ambient_light_energy);var s=Vector3.ZERO
+	for l in suns:
+		if is_instance_valid(l) and l.visible:s+=bright(l.light_color,l.light_energy)
+	var lum=s.dot(Vector3(.3,.6,.1))
+	if air.distance_to(seen)<.002 and absf(lum-seen_sun)<.004:return
+	seen=air;seen_sun=lum
+	var a=(air/NOON_AIR).clamp(Vector3.ZERO,Vector3.ONE*1.3);var k=clampf(lum/NOON_SUN,0.,1.)
+	var sky=a*.45+Vector3.ONE*.55*k
+	var warm=s/maxf(lum,.001);var ground=a*.35+warm.lerp(Vector3.ONE,.4)*.65*k
+	var ev=1.-smoothstep(.22,.62,sky.dot(Vector3(.3,.6,.1)))
+	for m in shared.values():
+		m.set_shader_parameter("day_sky",sky);m.set_shader_parameter("day_ground",ground);m.set_shader_parameter("evening",ev)
