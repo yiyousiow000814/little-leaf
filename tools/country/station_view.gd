@@ -127,8 +127,9 @@ func view(id:String,key:String):
 	if report.representative and tag not in LOW_REVIEW:return
 	var parts:=option("views").split(",",false)
 	if parts.size()>0 and not parts.has(key):return
-	var at:=shot(id,key)
-	world.sky.hour=18.22 if key=="evening" else 14.
+	var times:={"sunlit":14.0,"evening":18.22,"dusk":18.8,"night":22.0}
+	var at:=shot(id,("street" if id in ["17655","17452"] else "front") if key in ["sunlit","dusk","night"] else key)
+	world.sky.hour=times.get(key,14.0)
 	# Settle again for room, doorway and upper floor shots.
 	var ready:bool=await prepare(at)
 	for j in 18:
@@ -277,6 +278,8 @@ func run():
 	var selected:=option("only").split(",",false)
 	for id in ORDERS:
 		if selected.size()>0 and not selected.has(id):continue
+		if mode=="views" and option("views")!="":
+			for variant in ["sunlit","dusk","night"]:await view(id,variant)
 		if mode=="audit":
 			await view(id,"door")
 			if split_doors and id in ["17652","17656"]:await view(id,"west")

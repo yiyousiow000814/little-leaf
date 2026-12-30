@@ -25,5 +25,6 @@ void fragment(){ // 从窗外看进去的那间卧室：暗，靠窗亮一点
   }
  }
  c*=mix(vec3(.36,.28,.22),vec3(.105,.075,.075),smoothstep(0.,1.,deep))*(shop>.5?vec3(1.9,1.8,1.6):vec3(1.));
- ALBEDO=c;
+ float lit=step(.45,fract(sin(dot(floor(MODEL_MATRIX[3].xz*3.),vec2(12.98,78.2)))*437.5))*(1.-shop);   // 天黑以后一半多的房间亮着灯
+ ALBEDO=c*day_sky+c*vec3(6.2,3.6,1.7)*evening*lit;
 }

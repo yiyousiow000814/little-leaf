@@ -264,7 +264,7 @@ static func prepare_glass(world: Node3D) -> void:
 	var view:=SubViewport.new()
 	view.own_world_3d=true
 	view.size=Vector2i(16,16)
-	world.get_node("/root/Quality").match_preview_samples(view, world.get_viewport())
+	preload("res://quality/preview.gd").match_samples(view, world.get_viewport())
 	view.render_target_update_mode=SubViewport.UPDATE_ONCE
 	world.add_child(view)
 	view.add_child(Camera3D.new())

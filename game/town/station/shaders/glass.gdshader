@@ -17,7 +17,7 @@ void fragment(){
  float roof=.16+.10*vn(vec2(az*7.,2.))+.05*abs(fract(az*2.6)-.5);
  vec3 street=mix(vec3(.30,.25,.27),vec3(.46,.38,.35),vn(vec2(az*14.,el*9.)));
  vec3 c=mix(street,sky,smoothstep(roof-.03,roof+.03,el));
- ALBEDO=c;
+ ALBEDO=c*day_sky;
  vec2 e=min(UV,sz-UV);float rim=1.-smoothstep(.0,.03,min(e.x,e.y));
  ALPHA=clamp(mix(.10,.80,f)+.12*smoothstep(roof,roof+.4,el)-rim*.10,.0,1.);
  if(shop>.5)ALPHA=clamp(mix(.05,.75,f)+.05*smoothstep(roof,roof+.4,el),0.,1.);

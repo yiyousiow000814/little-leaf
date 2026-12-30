@@ -23,13 +23,13 @@ void fragment(){
  else{
  float out_=1.-smoothstep(-.10,.12,lp.y);
  float d=exp(-max(lp.y-.15,0.)/1.35)*mix(1.,.72,smoothstep(1.7,2.7,lp.z));
- vec3 day=mix(vec3(.96,.93,.88),vec3(.74,.70,.68),1.-d)*(.13+.80*d)*(.55+.45*max(0.,dot(n,normalize(vec3(0.,-.75,.65)))));
+ vec3 day=mix(vec3(.96,.93,.88),vec3(.74,.70,.68),1.-d)*(.13+.80*d)*(.55+.45*max(0.,dot(n,normalize(vec3(0.,-.75,.65)))))*day_sky;
  vec3 wm=vec3(0.),sp=vec3(0.);
  for(int i=0;i<nl;i++){vec3 v=lamps[i]-lp;float r=length(v);v/=r;float k=1./(1.+r*r*.85);wm+=vec3(1.,.70,.40)*k*(.30+.70*max(0.,dot(n,v)));sp+=vec3(1.,.8,.55)*k*pow(max(0.,dot(n,normalize(v+V))),60.);}
- vec3 ins=day+wm*1.15*(1.-.45*d);
+ vec3 ins=day+wm*mix(1.15,1.4,evening)*(1.-.45*d*(1.-evening))+vec3(.13,.08,.042)*evening*min(1.,float(nl));   // 天黑了，灯照满整间店
  vec3 li=mix(ins,shade_light(normalize(wn)),out_);float f=pow(1.-clamp(abs(dot(n,V)),0.,1.),4.);
  vec3 cc=c*mix(vec3(.55,.42,.40),vec3(1.),smoothstep(.1,.9,ao));
- EMISSION=cc*(li*mix(.42,1.05,ao)+through*.25*(d+out_)*ao)+UV.x*(sp*.8+(f*.45+.35*pow(max(0.,dot(n,normalize(vec3(-.35,-.70,.62)))),24.))*vec3(.85,.92,1.)*(.25+.75*d));
+ EMISSION=cc*(li*mix(.42,1.05,ao)+through*.25*(d+out_)*ao*day_sky)+UV.x*(sp*.8+(f*.45+.35*pow(max(0.,dot(n,normalize(vec3(-.35,-.70,.62)))),24.))*vec3(.85,.92,1.)*day_sky*(.25+.75*d));
  ALBEDO=cc*.42*max(out_,smoothstep(.55,.05,lp.y));}
  NORMAL=normalize((VIEW_MATRIX*vec4(normalize(wn),0.)).xyz);ROUGHNESS=1.;
 }

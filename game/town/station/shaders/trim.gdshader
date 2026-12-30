@@ -22,7 +22,7 @@ void fragment(){
  vec3 c=COLOR.rgb*COLOR.rgb*lum*(1.+bd*(bh-.5)*.09)*(1.-.62*gr)*mix(vec3(.46,.35,.31),vec3(1.),smoothstep(.05,.85,cr));
  vec3 wn=(INV_VIEW_MATRIX*vec4(n,0.)).xyz;
  ALBEDO=c*.36;float f=pow(1.-clamp(dot(n,VIEW),0.,1.),4.);
- EMISSION=c*shade_light(wn)*mix(.46,1.,ao)+sky_c*f*.05*ao;
+ EMISSION=c*shade_light(wn)*mix(.46,1.,ao)+sky_c*day_sky*f*.05*ao;
  NORMAL=n;ROUGHNESS=1.;
 }
 void light(){float n=dot(NORMAL,LIGHT);float l=smoothstep(-.05,.45,n);DIFFUSE_LIGHT+=l*ATTENUATION*LIGHT_COLOR/PI;}
