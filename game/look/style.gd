@@ -65,6 +65,18 @@ func at(hour: float) -> Array:
 			var v := h.get_luminance()
 			out[j] = h.lerp(Color(v*.97,v*1.04,v*1.07),f[15])
 		out[7] *= f[9]; out[9] *= f[10]; out[11] *= f[11]; out[12] *= f[12]
+	# Rebalance the same diffuse sky for all opaque materials. Ease back
+	# to the authored moonlight before the lamps come on.
+	var noon := smoothstep(6.1,8.,hour)*(1.-smoothstep(16.4,18.75,hour))
+	var sky: Color = out[8]
+	if not PLACES.has(place):
+		var grey := sky.get_luminance()*1.12
+		sky = sky.lerp(Color(grey,grey,grey),.45*noon)
+	var pearl := sky.get_luminance()
+	out[8] = sky.lerp(Color(pearl*1.04,pearl,pearl*1.07),.68*noon)
+	out[6].b *= lerpf(1.,.85,noon)
+	out[7] *= lerpf(1.,.34,noon)
+	out[9] *= lerpf(1.,2.29,noon)
 	return out
 
 var panes: Array[ShaderMaterial] = []

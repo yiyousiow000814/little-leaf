@@ -1,6 +1,7 @@
 // Terrain and creek use painted, partly emissive palettes. Apply the same
 // sun/moon balance and horizontal haze to them as to neighbouring buildings.
 uniform vec3 lightdir=vec3(-.806,.454,.405);
+uniform float sun_share=1.;
 uniform vec3 world_tint=vec3(1.);
 uniform vec3 world_mist : source_color=vec3(.589,.81,.896);
 uniform float world_density=-1.;

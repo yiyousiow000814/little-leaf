@@ -39,8 +39,8 @@ void vertex() {
 
 void fragment() {
 	vec3 c = world_air(leaf_color,depth_m);
-	EMISSION = c*.38;
-	ALBEDO = c*.62;
+	EMISSION = c*(1.-.62*sun_share);
+	ALBEDO = c*(.62*sun_share);
 }
 
 void light() {

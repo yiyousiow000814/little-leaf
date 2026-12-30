@@ -144,7 +144,10 @@ func repaint_ground():
 	var direct := sun.light_color.srgb_to_linear()*sun.light_energy
 	var fill := env.ambient_light_color.srgb_to_linear()*env.ambient_light_energy
 	var night := moon.light_color.srgb_to_linear()*moon.light_energy
-	var grade := fill*.52 + direct*.32 + night*.42
+	# Painted surfaces carry their own light. Do not lose diffuse sky
+	# when the thunder front turns off the sun.
+	var overcast := rain*day
+	var grade := fill.lerp(Color(fill.g,fill.g,fill.g),overcast*.62)*lerpf(.52,.635,overcast) + direct*.32 + night*.42
 	var direction := sun.global_basis.z
 	# Fade hill relief out at twilight before it switches to moonlight.
 	var over := absf(day*2.-1.)
@@ -156,6 +159,7 @@ func repaint_ground():
 
 func paint_ground(material, direction: Vector3, grade: Color):
 	material.set_shader_parameter("lightdir",direction)
+	material.set_shader_parameter("sun_share",1.-rain*day)
 	material.set_shader_parameter("world_tint",Vector3(grade.r,grade.g,grade.b))
 	material.set_shader_parameter("world_mist",env.fog_light_color)
 	material.set_shader_parameter("world_density",env.fog_density)

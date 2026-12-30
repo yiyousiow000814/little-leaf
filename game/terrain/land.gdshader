@@ -344,7 +344,7 @@ void fragment(){
  if(connected && layer==1 && dist<50. && all(lessThan(abs(st-vec2(21900.,6315.)),vec2(516.,495.)))){
   value=kasa_ice(value,st,dist,mid,small);
  }
- float direct=receive_canopy?.62*(1.-smoothstep(160.,250.,dist)):0.;
+ float direct=receive_canopy?sun_share*.62*(1.-smoothstep(160.,250.,dist)):0.;
  EMISSION=value*(1.-direct);
  ALBEDO=value*direct;
 }

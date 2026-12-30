@@ -134,6 +134,7 @@ void vertex() {
 		opacity = smoothstep(0., .17, fall);
 	}
 	bool storm = length(storm_drift) > 0.;
+	if (storm && !runoff) span *= 1. + .62 * strength;
 	float dist = length(tip - CAMERA_POSITION_WORLD);
 	float fade = (1. - smoothstep(16., 23., length(cam - target))) * smoothstep(.65, 2.45, dist);
 	vec3 pos = tip;
@@ -155,7 +156,7 @@ void vertex() {
 			if (thread) {
 				effect = -1.;
 			}
-			coverage *= pow(physical / width, .79);
+			coverage *= pow(physical / width, .79) * (storm && !runoff ? 1.45 : 1.);
 		}
 	} else if (impact < .36 && (!has_shore || target.y > shore_z + .24) && fade > 0.) {
 		age = clamp(impact / .36, 0., 1.);
