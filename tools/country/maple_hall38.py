@@ -61,24 +61,27 @@ def stair(st,bottom,top):
     s=-1 if a>0 else 1
     m=max(abs(a),abs(c))
     back=min(abs(a),abs(c))
-    n=st['级数']//2
-    rise=st['升高']/(2*n)
+    first=st['级数']//2
+    second=st['级数']-first
+    rise=st['升高']/st['级数']
     tread=st['每级深']
-    mid=m-n*tread
-    h=bottom+n*rise
+    mid=m-second*tread
+    h=bottom+first*rise
     box(s*back,s*mid,h-.22,h,z+.125,z+2.875,ash)
-    for j in range(2):
-        a,b=(m,mid) if not j else (mid,m)
+    if second!=first:
+        box(s*mid,s*(m-first*tread),h-.22,h,z+.125,z+1.375,ash)
+    for j,n in enumerate([first,second]):
+        a,b=(m,m-first*tread) if not j else (mid,m)
         z1=z+.125+1.5*j
         for i in range(n):
             x=s*(a+(b-a)*i/n)
             xx=s*(a+(b-a)*(i+1)/n)
-            y=bottom+(j*n+i+1)*rise
+            y=bottom+(j*first+i+1)*rise
             box(x,xx,y-.21,y,z1,z1+1.25,ash)
             box(x,x+(xx-x)*.13,y,y+.006,z1,z1+1.25,brass,False)
         for edge in [z1,z1+1.25]:
-            railing(s*a,edge,s*b,edge,bottom+j*n*rise+.08,bottom+(j+1)*n*rise)
-    for edge in [z+.125,z+2.875]:railing(s*back,edge,s*mid,edge,h,h)
+            railing(s*a,edge,s*b,edge,bottom+j*first*rise+.08,bottom+(j*first+n)*rise)
+    for edge,n in [(z+.125,first),(z+2.875,second)]:railing(s*back,edge,s*(m-n*tread),edge,h,h)
     railing(s*back,z+.125,s*back,z+2.875,h,h)
     for edge in [z,z+3]:railing(s*back,edge,s*m,edge,top,top)
     railing(s*back,z,s*back,z+3,top,top)
@@ -86,26 +89,26 @@ def stair(st,bottom,top):
 
 def hall():
     # Lower tracks pass right through the walls; no overhead wiring.
-    box(-60,60,10.54,10.76,5.8,42.2,'605550')
+    box(-60,60,10.34,10.56,5.8,42.2,'605550')
     for z,t in [(5.8,6.3),(41.75,42.2)]:
-        box(-60,60,10.76,17,z,t,ash)
+        box(-60,60,10.56,17,z,t,ash)
         box(-60,60,11.4,12.65,z-.04,t+.04,metal,False)
         box(-60,60,12.65,12.72,z-.05,t+.05,brass,False)
     for sign in [-1,1]:
         # Collar projects 16 cm into the old lining. The western lip
         # needs extra headroom because the track is still descending.
         for a,b in [(6.3,7.74),(12.26,20.07),(29.33,37.14),(41.66,41.75)]:
-            box(sign*59.65,sign*60.16,10.76,17,a,b,'847262')
+            box(sign*59.65,sign*60.16,10.56,17,a,b,'847262')
         for a,b in [(7.74,12.26),(20.07,29.33),(37.14,41.66)]:
             box(sign*59.65,sign*60.16,16.91 if sign<0 else 16.55,17,a,b,'847262')
-            box(sign*59.65,sign*60.16,10.53,11.68 if sign<0 else 11.10,a,b,'615950')
+            box(sign*59.65,sign*60.16,10.33,11.68 if sign<0 else 10.90,a,b,'615950')
     for z in [11.9,28.9]:
-        box(-41,55,10.76,12.39,z,z+8.6,'76685f')
-        box(-41,55,12.39,12.55,z,z+8.6,'e3d5bf')
+        box(-37,55,10.56,12.19,z,z+8.6,'76685f')
+        box(-37,55,12.19,12.35,z,z+8.6,'e3d5bf')
         for zz in [z+.6,z+7.65]:
-            box(-41,55,12.55,12.56,zz,zz+.35,'ddaa54',False)
-        for x in [-40.88,54.88]:railing(x,z+.13,x,z+8.47,12.55,12.55)
-    for i,(y,top) in enumerate([(12.55,16.4),(16.4,19.25)]):
+            box(-37,55,12.35,12.36,zz,zz+.35,'ddaa54',False)
+        for x in [-36.88,54.88]:railing(x,z+.13,x,z+8.47,12.35,12.35)
+    for i,(y,top) in enumerate([(12.35,16.4),(16.4,19.25)]):
         stairs=[st for st in floors[i]['楼梯'] if st['往上']]
         holes=[[-st['范围'][2],st['范围'][1],-st['范围'][0],st['范围'][3]] for st in stairs]
         if i==0:
@@ -152,11 +155,11 @@ def hall():
                 pole(x,z,h-.12,h+.09,r+.045,metal)
                 pole(x,z,h+.09,h+.125,r+.058,brass)
         for z in ([13.9,19.4,30.4,36.] if not i else [9.4,14.4,31.,37.5]):
-            for x in (range(-38,55,5) if not i else range(-37,38,5)):
+            for x in (range(-33,55,5) if not i else range(-37,38,5)):
                 t=(17 if not i and x>40 else top-.21)
                 box(x-.95,x+.95,t-.08,t,z-.17,z+.17,metal,False)
                 box(x-.88,x+.88,t-.12,t-.08,z-.12,z+.12,'ffe1a1',False,1)
-    for i,y in enumerate([12.55,16.4,19.25]):
+    for i,y in enumerate([12.35,16.4,19.25]):
         for p in floors[i]['家具']:
             a,f,b,k=p['范围']
             l,r=-b,-a
@@ -236,9 +239,51 @@ def remove(a,planes):
                 else:kept.append(r)
     return np.concatenate(kept)
 
+
+def apron():
+    # The low DEM under both bores was already cut in the atlas. The path
+    # and both railings must follow the surviving crown, not the missing soil.
+    def deck(z):
+        return np.interp(z,[7207.5,7211.,7215.,7220.,7228.,7235.,7241.],
+                           [18.77,18.62,18.72,18.87,18.79,18.90,18.99])
+    for filename,pos in [('fixtures',7287851),('fixtures',7881526),('streets',20873551)]:
+        with (town/(filename+'00.bin')).open('rb') as f:
+            f.seek(pos)
+            q=np.concatenate([np.frombuffer(packet(f),'<f').reshape(-1,3,i) for i in [3,3,4]],2)
+        a=q.reshape(-1,10)
+        active=(a[:,0]>24889)&(a[:,0]<24894)&(a[:,2]>7207.5)&(a[:,2]<7241.)
+        if filename=='streets':
+            a[active,1]=np.maximum(a[active,1],deck(a[active,2]))
+        else:
+            for east in [False,True]:
+                ix=np.flatnonzero(((a[:,0]>24892)==east)&active)
+                ix=ix[a[ix,2].argsort()]
+                if not len(ix):continue
+                for group in np.split(ix,np.flatnonzero(np.diff(a[ix,2])>.25)+1):
+                    x,h,z=a[group,:3].astype(float).mean(0)
+                    cap=deck(z)
+                    y=a[group,1]
+                    if pos==7287851:
+                        # Shorten the former buried skirt and land the masonry
+                        # edge on the roof of each tunnel, clear of all rails.
+                        top=y.max()
+                        a[group,1]=np.where(y>top-.01,max(top,cap+.1),np.maximum(y,cap-.57))
+                    else:
+                        a[group,1]+=max(0.,cap-.065-y.min())
+        p=q[:,:,:3]
+        norm=np.cross(p[:,2]-p[:,0],p[:,1]-p[:,0])
+        norm/=np.maximum(1.e-10,np.linalg.norm(norm,axis=1)[:,None])
+        norm*=np.sign((norm*q[:,0,3:6]).sum(1))[:,None]
+        changed=active.reshape(-1,3).any(1)&(np.linalg.norm(norm,axis=1)>.9)
+        q[changed,:,3:6]=norm[changed,None]
+        for z in [7218.4,7223.,7235.36]:
+            near=active.reshape(-1,3).any(1)&(p[:,:,2].min(1)<z+1.83)&(p[:,:,2].max(1)>z-1.83)
+            assert p[near,:,1].min()>17.9
+        yield 0,'East apron',pos,q
+
 def portal():
     with (out/'maple_front.bin').open('wb') as f:
-        for n,key,pos,a in shell():
+        for n,key,pos,a in [*shell(),*apron()]:
             if key in ('Iron','Roofs'):continue
             q=remove(a,[(2,7184.25,1),(2,7185.25,-1),(1,19.305,1),(1,22.1,-1),(0,24818.3,1),(0,24821.7,-1)])
             if key=='Stone':

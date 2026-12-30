@@ -1,8 +1,8 @@
 extends "res://terrain/cape/main.gd"
 ## Four workshops from the 3.6 m rail plan. No track transforms live here.
 const APRONS := {
-	"1966": Vector3(.54,0.,1.13),
-	"1972": Vector3(.17,0.,-.47),
+	"1966": Vector3(.54,.60,1.13),
+	"1972": Vector3(.17,-.50,-.47),
 	"1975": Vector3(.67,0.,-.34),
 }
 
@@ -11,6 +11,7 @@ func _init():
 	folder = "res://terrain/depots/"
 
 func install(key, models):
+	preload("res://terrain/depots/retaining.gd").join(key, models[0])
 	super(key, models)
 	for gate in doors.gates[key]:
 		var row: Array = gate[1]

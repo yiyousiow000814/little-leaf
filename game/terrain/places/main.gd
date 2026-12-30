@@ -507,6 +507,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				raw = tram_grade.base_patch(source,rows[i+1],raw)
 			if source=="town/leaf/town_traffic00.bin" and rows[i+1]==1098088:preload("res://terrain/places/rail_lifts.gd").align(raw)
 			if source=="town/cherry/town_traffic00.bin":preload("res://terrain/places/rail_fixtures.gd").cherry(rows[i+1],raw)
+			if source=="town/crane/town_traffic00.bin":preload("res://terrain/places/rail_fixtures.gd").crane(rows[i+1],raw)
 			if source=="town/maple/yards00.bin" and rows[i+1]==19576064:preload("res://terrain/places/rail_fixtures.gd").maple(raw)
 			if food_signs and source=="town/star/houses02.bin":
 				preload("res://terrain/night/star_trim.gd").cases(rows[i+1],raw)
@@ -519,7 +520,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				for channel in 3:forest[water_slot][channel].append_array(raw[channel])
 				continue
 			bores.filter(source,rows[i+1],raw)
-			if source=="town/maple/houses00.bin":preload("res://terrain/tunnels/maple.gd").open_hall(rows[i+1],raw)
+			if source in ["town/maple/houses00.bin","town/maple/fixtures00.bin","town/maple/streets00.bin"]:preload("res://terrain/tunnels/maple.gd").open_hall(rows[i+1],raw)
 			if raw[0].is_empty():continue
 			if source=="town/leaf/town_traffic00.bin" and rows[i+1]==1898860:preload("res://terrain/places/station_signals.gd").turn_heads(raw)
 			if source=="town/fogport/yards00.bin":preload("res://terrain/places/harbour_yards.gd").yard(rows[i+1],raw)
@@ -609,6 +610,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				preload("res://terrain/power/solar/main.gd").clear_breeze(rows[i+1],geometry)
 				if geometry[0].is_empty() and edges.is_empty():continue
 			solar_city.fix(source,rows[i+1],geometry)
+			preload("res://terrain/places/leafhall.gd").fit(source,rows[i+1],geometry,moving)
+			if not edges.is_empty():preload("res://terrain/places/leafhall.gd").fit(source,rows[i+1],edges,moving)
 			preload("res://terrain/places/rail_halls.gd").fit(source,rows[i+1],geometry)
 			if rail_platforms.banks.has(source) and rail_platforms.banks[source][3].has(rows[i+1]):
 				geometry = rail_platforms.patch(source,rows[i+1],geometry,moving,mat)

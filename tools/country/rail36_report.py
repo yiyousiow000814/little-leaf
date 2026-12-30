@@ -49,16 +49,18 @@ def summary(folder,dest):
     obj=read_meshes(folder)
     fittings(folder,dest)
     obj['unreadable']=json.loads((folder/'unsupported.json').read_bytes())
+    obj["depots"]=json.loads((folder/"depots.json").read_bytes())
     obj["width_m"]=3.6
-    obj["height_m"]=4.45
+    obj["height_m"]=4.60
     obj["length_m"]=19.6
-    obj["map"]="3a768287"
+    obj["map"]="c99e56ce"
     obj["length_scanned_m"]=round(sum(meta["lengths"].values()),3) if meta["area"]=="full" else None
     obj.update({k:meta[k] for k in ['step','area','poses']})
     obj['views']=len(meta['views'])
     q=np.fromfile(folder/'poses.bin','<f8').reshape(-1,15)
     assert len(q)==meta['poses']
     if meta['area']=='full':
+        assert sum(row['open'] for row in obj['depots'].values())==7
         assert obj['rail_pages']==len(json.loads((GAME/'rails/lines.json').read_bytes()))
 
     grouped=defaultdict(list)
@@ -89,11 +91,12 @@ def summary(folder,dest):
     short=Counter(r[2] for r in spans)
     obj['contact_spans']=short
     obj['spans_above_15cm']=Counter(r[2] for r in spans if r[-2])
+    obj['triangle_spans_over_445cm_only']=Counter(r[2] for r in spans if r[-2]==2)
     print(obj['area'],len(q),obj['rail_pages'],obj['triangles'],short)
     print('unsupported',len(obj['unreadable']))
     with (dest/'contacts.csv').open('w',encoding='utf-8-sig',newline='') as f:
         w=csv.writer(f,lineterminator='\n')
-        w.writerow(['轨道序号','线','分类','对象与表面','车中起米','车中止米','接触X','接触Z','海拔','见证点内深米','该处最高米','取样里程','内移米带方向','三角序号','实例序号','高于轨面15厘米','段内最高米'])
+        w.writerow(['轨道序号','线','分类','对象与表面','车中起米','车中止米','接触X','接触Z','海拔','见证点内深米','该处最高米','取样里程','内移米带方向','三角序号','实例序号','分带0底1原2新','段内最高米'])
         w.writerows(spans)
     with (dest/'routes.csv').open('w',encoding='utf-8-sig',newline='') as f:
         w=csv.writer(f,lineterminator='\n')
@@ -105,7 +108,7 @@ def summary(folder,dest):
             far=sum(a[2]=='远景替身' for a in hits)
             w.writerow([r,meta['names'][str(r)],round(meta['lengths'][str(r)],3),len(p),
                         round(abs(p[:,2]).max(),4),len(hits)-other-far, other,far])
-    (dest/'coverage.json').write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    (dest/'coverage.json').write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\n',encoding='utf-8',newline='\n')
 
 if __name__=='__main__':
     summary(Path(sys.argv[1]),Path(sys.argv[2]) if len(sys.argv)>2 else HOME/'rail36/envelope')

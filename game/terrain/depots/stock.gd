@@ -12,5 +12,8 @@ static func workshop_car(arrays: Array):
 			p.x += .380 if p.x > 0. else -.384
 		elif absf(x-.80) < .051 and p.y < 1.01:
 			p.x -= .08*signf(p.x)
+		# Lift only above the sill. Keep wheel radii and underframe intact.
+		if p.y > 1.12:
+			p.y = 1.12 + (p.y-1.12)*(4.2-1.12)/(3.64-1.12)
 		points[i] = p
 	arrays[Mesh.ARRAY_VERTEX] = points

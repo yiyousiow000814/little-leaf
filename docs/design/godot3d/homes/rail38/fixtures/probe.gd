@@ -100,10 +100,10 @@ func side_sites(world, places, walker) -> void:
 	var lights = preload("res://terrain/places/world_lamps.gd").new()
 	world.add_child(lights)
 	lights.install()
-	var depot := Vector3(8296.51,54.0025,8378.73)
+	var depot := Vector3(8296.51,54.5235,8378.73)
 	var cherry := Vector3(21489.,46.3,13109.6)
 	var maple := Vector3(25213.12,15.42,7187.73)
-	for pair in [[depot,Vector3(8296.05,54.0025,8377.77),3.4395],[cherry,Vector3(21489.,46.4,13108.6),3.4995]]:
+	for pair in [[depot,Vector3(8296.05,54.5235,8377.77),3.4395],[cherry,Vector3(21489.,46.4,13108.6),3.4995]]:
 		var p:Vector3 = pair[0]
 		var cell := Vector2i((Vector2(p.x,p.z)/96.).floor())
 		lights.geometry.create(cell)
@@ -137,7 +137,7 @@ func side_sites(world, places, walker) -> void:
 	var crossing = preload("res://terrain/crossings/main.gd").new()
 	world.add_child(crossing)
 	crossing.set_process(false)
-	for row in [["32_32","lamp",Vector3(8296.51,54.06,8378.73)],["19_30","bollard",Vector3(5026.73,103.8373,7786.09)]]:
+	for row in [["32_32","lamp",Vector3(8296.51,54.581,8378.73)],["19_30","bollard",Vector3(5026.73,103.2813,7786.09)]]:
 		var slice:Array = crossing.index.pages[row[0]]
 		crossing.pages.seek(int(slice[0]))
 		var data:Dictionary = JSON.parse_string(crossing.pages.get_buffer(int(slice[1])).get_string_from_utf8())
@@ -151,12 +151,12 @@ func side_sites(world, places, walker) -> void:
 	crossing.read_page("19_30",false)
 	await physics_frame
 	await physics_frame
-	var post := Vector3(5026.73,103.8373,7786.09)
+	var post := Vector3(5026.73,103.2813,7786.09)
 	var ray := PhysicsRayQueryParameters3D.create(post+Vector3.UP*1.2,post,8)
 	var hit:Dictionary = world.get_world_3d().direct_space_state.intersect_ray(ray)
 	print("bollard top ",hit.get("position"))
 	check(not hit.is_empty() and absf(hit.position.y-post.y-.893)<.003,"post height")
 	check(not walker.barrier(Vector3(5025.75,103.535,7785.74)),"old post collision")
-	for pair in [[depot,Vector3(8296.05,54.0025,8377.77)],[cherry,Vector3(21489.,46.4,13108.6)],[maple,Vector3(25201.50,15.,7191.45)]]:
+	for pair in [[depot,Vector3(8296.05,54.5235,8377.77)],[cherry,Vector3(21489.,46.4,13108.6)],[maple,Vector3(25201.50,15.,7191.45)]]:
 		check(walker.barrier(pair[0]),"collider missing at "+str(pair[0]))
 		check(not walker.barrier(pair[1]),"stale collision "+str(pair[1]))

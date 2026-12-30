@@ -2,7 +2,6 @@
 
 Run at the repository root. See rail38/depots for the matching #740 revision.
 """
-import copy
 import csv
 import json
 import struct
@@ -11,7 +10,6 @@ from math import atan2
 from pathlib import Path
 
 import numpy as np
-import shapely as sh
 import outland as shell
 import outland_marks
 import outland_rooms as rooms
@@ -23,13 +21,13 @@ HOUSES = ("城外/房子/散屋/大房子.json", "白鹤城/房子设计/大房�
 IDS = (1966, 1972, 1975, 1978)
 
 
-def read(path, rev="3a768287"):
+def read(path, rev="c99e56ce"):
     data = subprocess.check_output(
         ["git", "-c", "gc.auto=0", "show", f"{rev}:docs/design/world/codex/{path}"])
     return json.loads(data)
 
 
-def plans(rev="3a768287"):
+def plans(rev="c99e56ce"):
     return {r["编号"]: r for name in HOUSES for r in read(name, rev) if r["编号"] in IDS}
 
 
@@ -38,42 +36,6 @@ def output(name, headers, rows):
         writer = csv.writer(fp, lineterminator="\n")
         writer.writerow(headers.split())
         writer.writerows(rows)
-
-
-def fit_header(h):
-    # Keep every post and the service wing in plan. Lift the two Crane headers
-    # and the taller Leaf track's header to clear the surveyed rail elevations.
-    level = h["里面"][0]
-    for door in level["门"]:
-        if not door.get("大门") or door["宽"] < 4:
-            continue
-        if h["编号"] == 1978:
-            height = 5.55
-        elif h["编号"] == 1966 and door["中"] > 7:
-            height = 6.08
-        else:
-            continue
-        along = door["向"] == "u"
-        axis, mid, half = door["在"], door["中"], door["宽"] / 2
-        opening = (mid-half, axis-1, mid+half, axis+1)
-        if not along:
-            opening = tuple(opening[i] for i in (1, 0, 3, 2))
-        new = []
-        for band in level["墙"]:
-            if band["底"] < height < band["顶"]:
-                top = dict(band, 底=height)
-                band = copy.deepcopy(dict(band, 顶=height))
-                new.extend([band, top])
-            else:
-                new.append(band)
-            if band["底"] < door["高"] or band["顶"] > height:
-                continue
-            for piece in band["块"]:
-                area = rooms.large_plan.polygon(piece["形"]) - sh.box(*opening)
-                piece["形"] = [[list(p.exterior.coords)] + [list(r.coords) for r in p.interiors]
-                               for p in sh.get_parts(area) if p.area > 1.e-7]
-        level["墙"] = new
-        door["高"] = height
 
 
 def crane(h, topo):
@@ -205,7 +167,12 @@ def bake():
         for k in IDS:
             h = stock[k]
             key = str(k)
-            fit_header(h)
+            # Use the published 5/5.2 m cuts directly, both wall bands
+            # and doorway. The loose iron strips are set into the sill
+            # rather than sitting 80 mm above the new level railhead.
+            for strip in h["外面的东西"] + h["里面的东西"]:
+                if strip["东西"] == "方块" and strip["料"] in ("m:#6d6a66","m:#6a6e72"):
+                    strip["底"] = .009 - strip["高"]
             shell.mesh.groups.clear()
             shell.mesh.collision.clear()
             topo = shell.Topo.__new__(shell.Topo)

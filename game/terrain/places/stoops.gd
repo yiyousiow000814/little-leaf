@@ -43,6 +43,7 @@ func mount(parent: Node3D, slug: String):
 	if slug in ["cherry","onsen","oldcity"]:preload("res://terrain/places/portal20_rails.gd").new().mount(holder,slug,by_place.get(slug,[]))
 	if slug in ["cherry","maple"]:preload("res://terrain/places/spring22.gd").mount(holder,slug,stone)
 	for row in by_place.get(slug,[]):
+		if slug=="leaf" and str(row[0])=="13308":continue # Aligned to 1925, no threshold flight.
 		if slug=="star" and str(row[0])=="16695":continue # Side stairs in star_fronts.bin.
 		var rot := Basis(Vector3.UP,-float(row[3]))
 		var pivot := Vector3(row[1],row[7],row[2])

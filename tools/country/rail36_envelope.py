@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 GAME = ROOT / 'game/terrain'
 HOME = ROOT / 'docs/design/godot3d/homes'
 PILOTS = [(9323, 7125, 175), (25777, 10358, 251)]
+RECHECK = [(9338,7101,130),(24468,13470,120),(8312,8356,83),(4990,7776,87),
+           (13375,7430,89),(26185,11400,94)]
 
 
 def segments():
@@ -79,8 +81,8 @@ def poses(path, step):
 
 
 def main(folder, area, step=.5):
-    if area not in ("pilot", "full") or not (0 < step <= .5):
-        raise ValueError("Use pilot or full, step in (0, 0.5]")
+    if area not in ("pilot", "full", "recheck") or not (0 < step <= .5):
+        raise ValueError("Use pilot, full or recheck, step in (0, 0.5]")
     folder.mkdir(exist_ok=True, parents=True)
     groups, names = {}, {}
     for route, name, pairs in segments():
@@ -97,8 +99,9 @@ def main(folder, area, step=.5):
             path = np.vstack([run[:,0],run[-1,1]])
             array = poses(path,step)
             length = array[-1,0]
-            if area == 'pilot':
-                array = array[np.logical_or.reduce([np.hypot(array[:,2]-x, array[:,4]-z)<d for x,z,d in PILOTS])]
+            if area != 'full':
+                locations = PILOTS if area == 'pilot' else RECHECK
+                array = array[np.logical_or.reduce([np.hypot(array[:,2]-x, array[:,4]-z)<d for x,z,d in locations])]
             for sample in array[::max(1,int(65/step))]:
                 u = sample[2:5]
                 focus.setdefault(tuple(np.floor(u/85).astype(int)), u.round(4).tolist())

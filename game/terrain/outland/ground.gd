@@ -96,6 +96,8 @@ func load_site(key):
 	for surface in Cape.read_mesh(stream,row[1]):
 		if key=="13445" or Harbour.DECKS.has(key):Harbour.new().finish(key,surface[1])
 		if key=="13298":preload("res://terrain/outland/tower_stairs.gd").join_apron(surface[1])
+		if key in ["1966","1972"]:
+			preload("res://terrain/depots/apron.gd").fit(key,surface[1])
 		if key=="13591":preload("res://terrain/outland/landing_rail.gd").finish(surface[1])
 		# Keep neighbouring, nearly edge-on tread vertices in the same
 		# metre frame as the camera before multiplying by the view basis.

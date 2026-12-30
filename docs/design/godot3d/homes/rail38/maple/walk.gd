@@ -53,11 +53,25 @@ func go():
 					if not good:break
 				if not good:break
 				if not direction:boarding=w.foot.y
-			if good and absf(boarding-12.55)<.005 and absf(w.foot.y-19.25)<.005:
+			if good and absf(boarding-12.35)<.005 and absf(w.foot.y-19.25)<.005:
 				count+=1
 				print("MAPLE,",side,",",end,",",steps,",",snappedf(peak,.0001),",",snappedf(boarding,.001),",",snappedf(w.foot.y,.001))
 	print("Maple station ",count,"/8 round trips")
+	var deck_ok:=0
+	w.foot=Vector3(24891.48,18.51,7208.5)
+	w.refresh()
+	await physics_frame
+	w.foot.y=w.ground(w.foot)
+	for j in range(1,301):
+		if j%40==0:
+			w.refresh()
+			await physics_frame
+		if not w.advance(Vector3(.0012,0.,.1)):
+			print("deck failed ",j," ",w.foot)
+			break
+		deck_ok+=1
+	print("East gallery ",deck_ok,"/300 ",w.foot)
 	w.leave()
 	world.queue_free()
 	for j in 5:await process_frame
-	quit(0 if count==8 else 1)
+	quit(0 if count==8 and deck_ok==300 else 1)

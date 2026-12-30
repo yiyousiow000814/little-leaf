@@ -328,6 +328,8 @@ func load_page(coord:Vector2i,region:Array):
 		cursor+=n
 	assert(cursor==bytes.size())
 	preload("res://terrain/power/solar/main.gd").clear_old(data,coord)
+	if coord in [Vector2i(85,87),Vector2i(86,87),Vector2i(52,81)]:
+		preload("res://terrain/depots/feet.gd").fence(data)
 	var collector=get_parent().get_node_or_null("utilities/waste")
 	if collector:collector.site.clear_old(data,coord)
 	var patch=Node3D.new()

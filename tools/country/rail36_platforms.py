@@ -71,7 +71,7 @@ def check(src,exe):
     route=json.loads((src/'route.json').read_bytes())
     assert route['area']=='full' and report['poses']==route['poses']
     dest=HOME/'rail36/envelope/platforms.json'
-    dest.write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
+    dest.write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n',encoding='utf-8',newline='\n')
     print(records,len(report['contacts']))
 
 

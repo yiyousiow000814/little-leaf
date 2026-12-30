@@ -30,7 +30,7 @@ def fittings(folder, dest):
     rows = []
     with (folder/'contacts.tsv').open(encoding='utf8') as stream:
         for hit in csv.DictReader(stream, delimiter='\t'):
-            if hit['mesh'].startswith('rails/') and hit['band']=='1' and int(hit['instance'])>=0:
+            if hit['mesh'].startswith('rails/') and hit['band']!='0' and int(hit['instance'])>=0:
                 wanted[hit['mesh']].append(hit)
     # The scene only keeps instances close to the train. Match by transform,
     # not the index within that culled buffer.

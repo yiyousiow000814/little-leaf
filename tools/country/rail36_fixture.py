@@ -25,7 +25,8 @@ def check(exe):
         ("inside", [[1.799,0,0],[1.799,0,1],[1.799,1,0]]),
         ("side", [[1.801,0,0],[1.801,0,1],[1.801,1,0]]),
         ("floor", [[0,-.1,0],[0,-.1,1],[1,-.1,0]]),
-        ("above", [[0,4.451,0],[0,4.451,1],[1,4.451,0]]),
+        ("raised", [[0,4.599,0],[0,4.599,1],[1,4.599,0]]),
+        ("above", [[0,4.601,0],[0,4.601,1],[1,4.601,0]]),
         ("end", [[0,2,9.801],[1,2,9.801],[0,3,9.801]]),
         # A non-overlapping diagonal with an overlapping AABB.
         ("miss", [[1.,6.,9.79],[3.,4.,9.79],[3.,4.,11.79]])
@@ -38,7 +39,12 @@ def check(exe):
         subprocess.run([exe,folder],check=True)
         with (tmp/'contacts.tsv').open() as fp:
             rows=list(csv.DictReader(fp,delimiter='\t'))
-        assert [r['mesh'] for r in rows]==['span','inside']
+        assert [r['mesh'] for r in rows]==['span','inside','raised']
+        assert rows[-1]['band']=='2'
+        subprocess.run([exe,folder,"--overhead"],check=True)
+        with (tmp/'overhead.tsv').open() as fp:
+            rows=list(csv.DictReader(fp,delimiter='\t'))
+        assert {r['mesh'] for r in rows}=={'above','miss'}
 
 
 if __name__=='__main__':

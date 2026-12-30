@@ -88,12 +88,12 @@ def main():
                                     *[round(val,3) for val in runs[0]+runs[-1]]])
                     contact.append(room["名"])
             caption = ("图纸库门设在终点之外" if k in {1966,1972}
-                       else "库内地板高于门下轨顶" if k==1975
+                       else "门下轨高已平" if k==1975
                        else "穿过图上红色止挡")
             findings.append([k, round(x,3),round(z,3),w,height,
                              "/".join(str(i) for i in sorted(refs)),
                              *[round(float(m),3) for m in (tx,tz,alt,gap,side,alt-floor,
-                                                             floor+height-alt-4.45)],caption+'；轴线经过'+'、'.join(contact) if contact else caption])
+                                                             floor+height-alt-4.60)],caption+'；轴线经过'+'、'.join(contact) if contact else caption])
     output("crossings.csv","编号 门X 门Y 房间 起X 起Y 止X 止Y",clashes)
     assert len(findings)==7
     output("gates.csv","编号 门X 门Y 净宽 现场洞高 轨页从0起 轨X 轨Y 轨顶 轴向缺口 侧向差 轨顶减地板 门楣余高 需地图确认",findings)

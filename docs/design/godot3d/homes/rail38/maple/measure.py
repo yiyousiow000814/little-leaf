@@ -37,13 +37,13 @@ for line,z,edge in [(31,10.,11.9),(10,22.4,20.5),(11,27.,28.9),(12,39.4,37.5)]:
     cant=np.abs(p[span,1]-p[span,4]).max()
     gauge_err=np.abs(gauge-1.44).max()
     grade=np.abs(np.diff(y[span])/np.maximum(np.diff(x[span]),.0001)).max()*100
-    xs=np.linspace(-41,55,385)
+    xs=np.linspace(-37,55,369)
     heights=np.interp(24820+xs,x,y)
     centres=np.interp(24820+xs,x,v)-7196
     gap=np.abs(centres-edge)
     for tri in [q,collision]:
-        face=tri[(tri[:,:,1]==np.float32(12.55)).all(1)&((np.abs(tri[:,:,2]-edge)<.001).sum(1)>=2)]
-        assert face[:,:,0].max()>=55 and face[:,:,0].min()<=-41
+        face=tri[(tri[:,:,1]==np.float32(12.35)).all(1)&((np.abs(tri[:,:,2]-edge)<.001).sum(1)>=2)]
+        assert face[:,:,0].max()>=55 and face[:,:,0].min()<=-37
     lo=q.min(1)
     hi=q.max(1)
     ceiling=lo[(hi[:,2]>=z-1.801)&(lo[:,2]<=z+1.801)&(hi[:,1]>12.12)]
@@ -55,7 +55,7 @@ for line,z,edge in [(31,10.,11.9),(10,22.4,20.5),(11,27.,28.9),(12,39.4,37.5)]:
         x0,x1=max(-60,a[0])+24820,min(60,b[0])+24820
         height=np.interp([x0,x1,*x[(x>x0)&(x<x1)]],x,y).max()
         minimum=min(minimum,a[1]-height)
-    assert minimum>=4.5 and grade<=6.3 and wires==0
-    assert cant<.001 and gauge_err<.001 and abs(heights-11.5).max()<.003
+    assert minimum >=4.70 and grade<=6.3 and wires==0
+    assert cant<.001 and gauge_err<.001 and abs(heights-11.3).max()<.003
     assert abs(gap-1.9).max()<.001
     print(','.join(str(round(float(i),6)) for i in [line,z+7196,edge+7196,gap.min(),gap.min()-1.8,heights.min(),heights.max(),cant,grade,gauge_err,minimum,wires]))

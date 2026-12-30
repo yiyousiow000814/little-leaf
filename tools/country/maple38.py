@@ -8,7 +8,7 @@ import numpy as np
 TER=Path('game/terrain')
 def source(path):
     return json.loads(subprocess.check_output(['git','-c','gc.auto=0','show',
-                        '3a768287:docs/design/world/codex/'+path]))
+                        'c99e56ce3:docs/design/world/codex/'+path]))
 def data(file):return json.loads((TER/file).read_bytes())
 def save(file,p): (TER/file).write_bytes(json.dumps(p,separators=(',',':')).encode())
 
@@ -20,10 +20,10 @@ def curve(x,route,old):
     y=np.interp(x,xx,after)
     # The building fixes the exact ends of the flat; previous / next stations
     # of the existing loft bracket those ends by <=3m. No XY movement.
-    y=np.where((x>24777)&(x<24877),11.5,y)
+    y=np.where((x>=24780)&(x<24879),11.30,y)
     # 31 joins an existing 13.5649 m railhead 25 cm east of the first sample.
     if route==31:y=np.maximum(y,13.565-0.0628*(x-24735.25))
-    return np.where((x>24737)&(x<(24962 if route==31 else 24925)),y-old,0.)
+    return np.where((x>24737)&(x<(24964 if route==31 else 24935)),y-old,0.)
 
 def load(row):
     x,y,z,arc,off,sz,n=row
@@ -47,10 +47,17 @@ def heads(a,origin):
     right=.5*(two[:,[0,1]]+two[:,[3,2]])
     return sel,left,right
 
-def rails():
-    index=data('rails/lines.json')
-    if all(index[i][3]==2 for i in PAGES):return
-    assert not any(q[3]>=2 for q in index)
+def rails(index=None):
+    write=index is None
+    if write:index=data('rails/lines.json')
+    if all(index[i][3]==2 for i in PAGES):
+        # Rebuild from the original rods, rather than adding a delta to already
+        # pitched ties or previously cropped conductors.
+        base=json.loads(subprocess.check_output(['git','-c','gc.auto=0','show',
+                        '72004d762:game/terrain/rails/lines.json']))
+        for i in PAGES:index[i]=base[i]
+    if write:assert all(q[3]!=2 for q in index), "Use rail36_pack.py for the combined archive"
+    result={}
     out=bytearray()
     for i,line in PAGES.items():
         row=index[i]
@@ -87,9 +94,12 @@ def rails():
         wires[:,5]+=shift(x+wires[:,1]/2)-shift(x-wires[:,1]/2)
         a[5]=wires[keep]
         raw=struct.pack('<6I',*[v.nbytes for v in a])+b''.join(v.tobytes() for v in a)
+        result[i]=raw
+        if not write:continue
         packed=zlib.compress(raw,6)
         row[3:]=[2,len(out),len(packed),len(raw)]
         out.extend(packed)
+    if not write:return result
     (TER/'rails/line_02.bin').write_bytes(out)
     save('rails/lines.json',index)
 
@@ -102,7 +112,7 @@ def clip(tri,x,s):
 
 def tunnel():
     bores=data('tunnels/bore.json')
-    if abs(bores[0][len(bores[0])//2][2]-11.5)<.001:return
+    if abs(bores[0][len(bores[0])//2][2]-11.30)<.001:return
     curves={}
     for i,line in BORES.items():
         v=np.array(bores[i])
@@ -168,6 +178,7 @@ def atrium():
     path.write_bytes(base+struct.pack('<II',n,len(c))+c+src.read())
 
 if __name__=='__main__':
-    rails()
+    from rail36_pack import pack
+    pack()
     tunnel()
     atrium()

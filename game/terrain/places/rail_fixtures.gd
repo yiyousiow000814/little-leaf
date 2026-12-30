@@ -3,8 +3,9 @@ extends RefCounted
 ## the local deck, terrain or corresponding lamp-library socket.
 
 const CHERRY_DELTA := Vector3(0., -.10, 1.)
-const FOREST_POST := Vector3(5026.73, 103.8373, 7786.09)
-const DEPOT_LAMP := Vector3(8296.51, 54.06, 8378.73)
+const CRANE_DELTA := Vector3(0., .085, -1.8)
+const FOREST_POST := Vector3(5026.73, 103.2813, 7786.09)
+const DEPOT_LAMP := Vector3(8296.51, 54.581, 8378.73)
 
 
 static func align_lamps(rows: Dictionary) -> void:
@@ -12,6 +13,11 @@ static func align_lamps(rows: Dictionary) -> void:
 	# streamed separately. The depot post also has a WorldLamps collider.
 	for row in rows.old:
 		match int(row[10]):
+			12757:
+				# Clear the six new treads at the foot of station 222.
+				for j in [1, 8]:
+					row[j] += CRANE_DELTA.y
+					row[j+1] += CRANE_DELTA.z
 			12007:
 				row[1] = 46.30
 				row[2] = 13109.60
@@ -19,12 +25,17 @@ static func align_lamps(rows: Dictionary) -> void:
 				row[9] = 13109.60
 			13809:
 				row[0] = DEPOT_LAMP.x
+				row[1] = DEPOT_LAMP.y-.0575
 				row[2] = DEPOT_LAMP.z
 				row[7] = DEPOT_LAMP.x
+				row[8] = DEPOT_LAMP.y+3.382
 				row[9] = DEPOT_LAMP.z
 
 
 static func rural(page: String, data: Dictionary) -> void:
+	if page not in ["32_32","19_30"]:
+		return
+	preload("res://terrain/depots/feet.gd").equipment(data)
 	# Daylight-only previews use this lamp instead of WorldLamps.
 	var forest := page == "19_30"
 	var old := Vector2(5025.75, 7785.74) if forest else Vector2(8296.05, 8377.77)
@@ -49,6 +60,19 @@ static func post_contact(page: Node3D, frame: Transform3D, mesh: Mesh) -> void:
 	body.transform = frame
 	body.add_child(shape)
 	page.add_child(body)
+
+
+static func crane(offset: int, raw: Array) -> void:
+	var glass := offset == 5845
+	if not glass and offset != 2014867:
+		return
+	var vertices: PackedVector3Array = raw[0].to_vector3_array()
+	if vertices.size() != (144 if glass else 3550) * 3:
+		push_error("Recheck Crane platform lamp spans")
+		return
+	for i in range(24 * 3, 36 * 3) if glass else range(516 * 3, 774 * 3):
+		vertices[i] += CRANE_DELTA
+	raw[0] = vertices.to_byte_array()
 
 
 static func cherry(offset: int, raw: Array) -> void:

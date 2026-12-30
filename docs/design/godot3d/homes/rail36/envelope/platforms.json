@@ -2,8 +2,8 @@
   "poses": 231435,
   "archives": {
     "places/platforms.bin": {
-      "sha256": "b50a82d98e6d359727b672422839eac2b770b77fbba38fd5fa7ae8d83ce0d68d",
-      "triangles": 109471,
+      "sha256": "355665fd06e9c94af6aa1e8a43092a94b6825a60050da2c2de23f7b2b4f3c295",
+      "triangles": 114267,
       "items": 28
     },
     "places/platforms_out.bin": {
@@ -18,5 +18,5 @@
     }
   },
   "contacts": [],
-  "triangles": 157421
+  "triangles": 162217
 }

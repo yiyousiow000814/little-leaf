@@ -25,6 +25,8 @@ class District extends "res://town/interiors.gd":
 	var exteriors
 
 	func _payload(plan: Array) -> PackedByteArray:
+		if district=="leaf" and plan[0]=="13308":
+			return FileAccess.get_file_as_bytes("res://terrain/places/leafhall_room.bin")
 		if district=="oldcity" and plan[0]=="91":
 			return FileAccess.get_file_as_bytes("res://terrain/places/halls_91.bin")
 		if district=="star" and plan[0]=="17337":
@@ -177,6 +179,9 @@ func _near(eye: Vector3):
 			var rooms := District.new()
 			rooms.exteriors=get_node_or_null("../places")
 			rooms.setup(site,key)
+			if key=="leaf":
+				for plan in rooms.index:
+					if plan[0]=="13308":plan[2]=70.1
 			if key=="fogport":
 				for plan in rooms.index:
 					if plan[0]=="17336":

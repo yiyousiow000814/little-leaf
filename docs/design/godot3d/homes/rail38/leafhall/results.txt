@@ -1,0 +1,9 @@
+PASS through peak 0.18150329589844 count 639
+PASS through back peak 0.18150329589844 count 639
+PASS east/-0.5 peak 0.18150329589844 count 82
+PASS east/-0.5 back peak 0.18150329589844 count 82
+PASS east/0.275 peak 0.18150329589844 count 82
+PASS east/0.275 back peak 0.18150329589844 count 82
+PASS east/1.0 peak 0.18150329589844 count 82
+PASS east/1.0 back peak 0.18150329589844 count 82
+completed 8 failures 0

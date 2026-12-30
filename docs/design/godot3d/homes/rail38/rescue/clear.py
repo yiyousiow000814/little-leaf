@@ -23,7 +23,7 @@ def main():
                 "-c",
                 "gc.auto=0",
                 "show",
-                "3a768287:docs/design/world/codex/城外/全图/铁路高度.json",
+                "c99e56ce:docs/design/world/codex/城外/全图/铁路高度.json",
             ]
         )
     )["铁路分段"]
@@ -74,7 +74,7 @@ def main():
             body = np.array(
                 [
                     q + width * a[:, 5:8] + h * a[:, 8:11] + end * a[:, 11:14]
-                    for h in [0.0, 4.45]
+                    for h in [0.0, 4.60]
                     for end in [-9.8, 9.8]
                     for width in [-1.8, 1.8]
                 ]

@@ -7,7 +7,7 @@ static func packet(file:FileAccess) -> PackedByteArray:
 	return file.get_buffer(file.get_32()).decompress(size,FileAccess.COMPRESSION_DEFLATE)
 
 static func open_hall(offset:int,raw:Array) -> void:
-	if offset not in [29855678,29860251,29862408,29951013,29951372]:return
+	if offset not in [29855678,29860251,29862408,29951013,29951372,7287851,7881526,20873551]:return
 	var stream := FileAccess.open(BASE+"maple_front.bin",FileAccess.READ)
 	while stream.get_position()<stream.get_length():
 		var source := stream.get_32()

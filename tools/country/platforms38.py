@@ -456,6 +456,12 @@ def regional(slug,ids):
             if last_section and np.linalg.norm(np.subtract(p[0][:2],last_section[:2]))>.02:
                 wall(t,last_section,p[0])
             last_section=q[0]
+    if slug=='crane':
+        # The original bridge (first 1,388 faces) approached from the
+        # wrong end. Replace it with station 222 in the same streamed cell.
+        import crane222
+        crane222.build(parts_by_offset[849749],EDGES)
+        cuts=[cuts[0],(849749,0,3354)]
     for off,start,stop in cuts:
         parts_by_offset[off].submit(f'town/{slug}/town_traffic00.bin',off,[(start,stop)] if stop>start else [])
 

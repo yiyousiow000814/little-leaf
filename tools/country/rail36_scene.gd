@@ -10,6 +10,7 @@ var samples:=0
 var errors:=0
 var streams:={}
 var seen:={}
+var checked_doors:={}
 var unsupported:={}
 
 
@@ -141,6 +142,12 @@ func flush_pending():
 			if code!=null:
 				var kind:int=par.materials.find(node.material_override) if par.name=="places" else -1
 				label="%s/%s/%s/%s"%[par.name,str(code),kind,group.get_path_to(node) if node.get_parent()!=group else str(node.get_index())]
+		if par.name=="depots" and par.active.values().has(node):
+			var last_surface:int=mesh.get_surface_count()-1
+			var count:int=mesh.surface_get_array_len(last_surface)/3
+			label="depots/"+str(node.name)
+			var key:String=par.active.find_key(node)
+			if checked_doors.has(key):checked_doors[key]["retaining_triangles"]=count
 		if par.name=="trainbridges":
 			var key:int=par.active.find_key(node) if par.active.find_key(node)!=null else -1
 			if key>=0:label="trainbridges/"+str(par.pages[key/2][0])+"/"+str(key)
@@ -194,7 +201,18 @@ func run():
 			var depot=host.get_node("depots")
 			while not depot.pending.is_empty() or not depot.tasks.is_empty():
 				await process_frame
-			depot.doors.advance(eye,1.6)
+			# A worker can install the shed on this very frame, after its
+			# previous doors tick. Apply the active daytime schedule first.
+			depot.doors._process(1.6)
+			for key in depot.doors.gates:
+				if checked_doors.has(key):continue
+				var opened:=0
+				for gate in depot.doors.gates[key]:
+					if gate[4] and is_equal_approx(gate[2],1.):opened+=1
+				checked_doors[key]={"open":opened}
+				if opened!=(1 if key=="1975" else 2):
+					errors+=1
+					push_error("Depot door state "+str(key)+" "+str(opened))
 		# Signal approaching trains and wait through the warning phase and
 		# descent before reading back the road crossing arms.
 		var crossing=host.get_node("crossings")
@@ -206,5 +224,6 @@ func run():
 	out.close()
 	node_added.disconnect(consider)
 	FileAccess.open(folder+"/unsupported.json",FileAccess.WRITE).store_string(JSON.stringify(unsupported))
+	FileAccess.open(folder+"/depots.json",FileAccess.WRITE).store_string(JSON.stringify(checked_doors))
 	host.free()
 	quit(1 if errors or not unsupported.is_empty() else 0)
