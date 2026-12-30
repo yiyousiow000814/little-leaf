@@ -54,7 +54,8 @@ def homes(plans, j):
         if door and door[0]['面']=='S' and k in j['entries']:
             pt = o+np.array([door[0]['中'],door[0]['墙在']])@rot
             old = j['entries'][k][0]
-            assert np.linalg.norm(pt-np.array([old[0],old[2]]))<.035, (k,pt,old)
+            shift = [-.74,.11] if k=='11202' else [0.,0.]
+            assert np.linalg.norm(pt-np.array([old[0],old[2]])-shift)<.035, (k,pt,old)
         steps = [p for p in h['外观']['加的东西'] if p['名'] in ('门前台阶','门里台阶')]
         dz = max([p['级数']*p['每级高'] for p in steps]+[.17*q['门前台阶']])
         yield k, walls, y-dz, o, rot, steps
@@ -166,7 +167,9 @@ def vehicles(sm, j, V):
         x,z = adjusted.get((kind,x,z),(x,z))
         a = p['angle']
         groups.clear()
-        transport.car(Frame(x,z,0,a,'Props'),kind,p['scale'],random.Random(1))
+        legacy = j['place']=='渡口村' and (x,z)==(10083.75,8564.94)
+        source = (10083.90,8564.90,2.989,'car_r') if legacy else (x,z,a,kind)
+        transport.car(Frame(source[0],source[1],0,source[2],'Props'),source[3],p['scale'],random.Random(1))
         ref = np.array([r[:3] for r in groups['Props']])
         d,i = tree.query(ref[0,:,:2].mean(0))
         span = V[i:i+len(ref)]
@@ -247,7 +250,14 @@ def generate(s, slug):
     for key,off,v,colors in packets(folder,j,'village'):
         if key in ('Highway','Cobbles','Walk','Foot','Kerb','Border'):
             pavement(v,x,z,old,target,distance<10)
-        if key=='Fences' and slug in ('dongcha','huwei'):
+        if key=='Fences' and slug in ('dongcha','huwei','dukou'):
+            # The terrain pass has already retired fence runs behind terraces.
+            clip = unpack(ROOT/'terrain/terraces','fence.json').get(path,{}).get(str(off))
+            if clip:
+                assert len(v)==clip[0]
+                keep = np.concatenate([np.arange(l,r) for l,r in zip(clip[1][::2],clip[1][1::2])])
+                v = v[keep]
+                colors = np.frombuffer(colors,'<f4').reshape(-1,12)[keep].tobytes()
             # The reference shows open two-rail fencing. Keep both existing
             # rails, posts, plinths and gates. Only retire repeated infill sets
             # (box, peaked cap, nail) emitted by fences._pickets.
@@ -262,8 +272,8 @@ def generate(s, slug):
                 if spans and i==sum(spans[-1]):spans[-1][1]+=36
                 else:spans.append([int(i),36])
             info['rails'] = [off,len(v),spans]
-            if slug=='huwei':
-                info['finish'] = gate_finish(v,labels,sm,'9a9284')
+            if slug in ('huwei','dukou'):
+                info['finish'] = gate_finish(v,labels,sm,'9a9284' if slug=='huwei' else '7a5636')
         if key not in ('Props','PorchLight'):continue
         active = path
         # The rail crossing atlas owns the prop page here. Its 44 retired
@@ -308,6 +318,15 @@ def generate(s, slug):
                 alpha = ease((d-.2)/1.1)
                 target = old+(target-old)*alpha
             info['count'] -= sum(row[1] for row in spans+known)
+            if slug=='dukou':
+                # The prior road edit already deleted one van before the
+                # lamps were mounted. Mirror that cut for all following cars.
+                retired = next(c for c in info['cars'] if c[-2:]==[165258,1810])
+                assert abs(retired[1]-10153.21)<.01 and abs(retired[3]-8650.29)<.01
+                info['cars'].remove(retired)
+                for c in info['cars']:
+                    if c[-2]>retired[-2]:c[-2]-=retired[-1]
+                info['count']-=retired[-1]
             info['cars'].sort(key=lambda row:row[-2])
     # The coarsely triangulated apron can extend its one-metre support
     # across the wall line. Give the solid footprint back to the floor.

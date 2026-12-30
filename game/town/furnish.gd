@@ -256,6 +256,15 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 				prop[6]=change[4]
 				if change.size()>5:prop[5]=change[5]
 				if change.size()>6:prop.append(change[6])
+	if district=="dukou":
+		for prop in layout[0]:
+			if id=="11204" and prop[0].begins_with("摇椅_"):
+				prop[1]=-1.06
+				prop[3]=-1.6
+			if id=="11204" and prop[0].begins_with("矮桌和坐垫_"):prop[1]=-1.28
+			if id=="11213" and prop[0].begins_with("圆桌和矮凳_"):prop[1]=-1.44
+			if id=="11218" and absf(prop[1]-2.625)<.01 and absf(prop[3]+2.2)<.01:
+				prop[3]=-3.32
 	if district=="leaf":
 		preload("res://terrain/rooms/decor/station.gd").fit_lining(id,layout[0])
 	for row in layout[0]:

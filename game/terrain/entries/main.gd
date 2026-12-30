@@ -10,6 +10,7 @@ func _ready():
 	for slug in VILLAGES:
 		var folder = "res://wheat/" if slug == "wheat" else "res://wheat/"+slug+"/"
 		var info = JSON.parse_string(FileAccess.get_file_as_string(folder+"village.json"))
+		if slug=="dukou":preload("res://terrain/places/dukou_halls.gd").entries(info.entries)
 		var area := Rect2(info.origin[0],info.origin[1],info.size[0],info.size[1])
 		var low := INF
 		var high := -INF

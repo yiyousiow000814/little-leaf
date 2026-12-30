@@ -25,6 +25,9 @@ class District extends "res://town/interiors.gd":
 	var exteriors
 
 	func _payload(plan: Array) -> PackedByteArray:
+		if district=="dukou":
+			var halls = preload("res://terrain/places/dukou_halls.gd")
+			if halls.header.cases.has(plan[0]):return halls.blob(halls.header.cases[plan[0]][1])
 		if district=="leaf" and plan[0]=="13308":
 			return FileAccess.get_file_as_bytes("res://terrain/places/leafhall_room.bin")
 		if district=="oldcity" and plan[0]=="91":
@@ -194,6 +197,12 @@ func _near(eye: Vector3):
 			var rooms := District.new()
 			rooms.exteriors=get_node_or_null("../places")
 			rooms.setup(site,key)
+			if key=="dukou":
+				var shift = preload("res://terrain/places/dukou_halls.gd").SHIFT
+				for plan in rooms.index:
+					if plan[0]=="11202":
+						plan[1]+=shift.x
+						plan[3]+=shift.z
 			if key=="snowgate":
 				var moves=preload("res://terrain/hand/snowgate.gd").MOVES
 				for plan in rooms.index:

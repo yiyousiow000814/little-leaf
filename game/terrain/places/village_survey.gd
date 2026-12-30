@@ -1,6 +1,6 @@
 extends RefCounted
 ## One overlay per village. Use the same triangle IDs for display and collision.
-const NAMES=["dongcha","huwei"]
+const NAMES=["dongcha","huwei","dukou"]
 const DIR="res://terrain/places/"
 var shells={}
 var props={}
@@ -54,6 +54,7 @@ func focus(parent,eye:Vector3,fleet):
 			live[source]=node
 
 func take(source,key,geometry,edges,groups)->bool:
+	if source=="wheat/dukou/homes.bin":preload("res://terrain/places/dukou_halls.gd").shell(key,geometry,edges)
 	if shells.has(source):
 		return shells[source].take(key,geometry,edges,groups)
 	if redirects.has(source):source=redirects[source].get(key,source)
