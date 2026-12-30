@@ -38,16 +38,11 @@ void fragment(){
   float d=min(e.x,e.y),near=1.-smoothstep(.02,.09,px),j=1.-smoothstep(.004,.010+px*.7,d);float t=h(vec2(id,row));
   lum=1.+near*((t-.5)*.13-j*.42)+b.z*.16*near+(vn(UV*.45)-.5)*.09;c*=mix(vec3(1.),vec3(1.03,1.,.94),(h(vec2(row,id))-.3)*near);
   n2=near*(b.xy*.18+vec2((fract(x)<.5?-1.:1.)*(1.-smoothstep(.006,.022,e.x)),(fract(UV.y/cw)<.5?-1.:1.)*(1.-smoothstep(.006,.022,e.y)))*.22);
- }else if(kind==8){ // inside of a clipped hedge: small leaves over each other, the gaps dark
-  float best=9.,tone=0.;vec2 dir=vec2(0.);
-  for(int L=0;L<2;L++){vec2 p=UV*(L==0?21.:27.)+float(L)*7.3,g=floor(p);
-   for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){vec2 o=g+vec2(float(i),float(j)),q=o+vec2(h(o),h(o+17.))-p;float a=h(o+31.)*6.28;q=vec2(q.x*cos(a)+q.y*sin(a),(q.y*cos(a)-q.x*sin(a))*1.9);float d=length(q)+float(1-L)*.10;if(d<best){best=d;tone=h(o+5.);dir=q;}}}
-  float near=1.-smoothstep(.012,.05,px),in_=1.-smoothstep(.45,.80,best);float k=mix(.42,in_*(.35+.65*tone),near);
-  c=mix(vec3(.022,.058,.038),mix(vec3(.070,.155,.060),vec3(.155,.270,.085),tone*.7),k);n2=dir*.35*near*in_;ao=mix(ao*.6,ao,k);
+ }else if(kind==8){c=vec3(.030,.070,.040);ao=.6; // the inside of a hedge: plain and dark, the leaves stand in front of it
  }else if(kind==7){float x=UV.x/.95,e=min(fract(x),1.-fract(x))*.95,near=1.-smoothstep(.02,.09,px);lum=1.+near*((h(vec2(floor(x),2.))-.5)*.12-.40*(1.-smoothstep(.004,.010+px*.7,e)))+b.z*.18;n2=b.xy*.22*near;}
  else if(kind==5){vec3 a=texture(wood,UV*vec2(.5,2.)).rgb-.5;n2=a.xy*.5;lum=1.+a.z*.4;float s=.12,y=fract(UV.y/s)*s,e=min(y,s-y);float k=1.-smoothstep(.002,.006+px,e);k*=1.-smoothstep(.01,.03,px);lum*=1.-.55*k;lum*=1.+(h(vec2(floor(UV.y/s),1.))-.5)*.10;}
  vec3 n=normalize(NORMAL+T*n2.x+B*n2.y);vec3 wn=(INV_VIEW_MATRIX*vec4(n,0.)).xyz;
- c*=lum*(kind==0?.74:.84);ALBEDO=c*(kind==0?.295:.34);EMISSION=c*(kind==0?vec3(1.12,1.05,.96):vec3(1.))*mix(vec3(.80,.74,.74),vec3(1.),ao)*shade_light(wn)*mix(.42,1.,ao)*(kind==0?1.10:1.);
+ c*=lum*(kind==0?.74:.84);ALBEDO=c*(kind==0?.235:.28);EMISSION=c*(kind<=2?vec3(1.12,1.05,.94):vec3(1.))*mix(vec3(.80,.74,.74),vec3(1.),ao)*shade_light(wn)*mix(.42,1.,ao)*(kind==0?1.10:1.);
  NORMAL=n;ROUGHNESS=1.;
 }
 void light(){float n=dot(NORMAL,LIGHT);DIFFUSE_LIGHT+=smoothstep(.02,.45,n)*ATTENUATION*LIGHT_COLOR/PI;}

@@ -28,6 +28,7 @@ var slot := -1
 var kit := {}
 var paints := {}
 var leaf_arrays := {}
+var sprig: ArrayMesh
 
 func _init():
 	var table = JSON.parse_string(FileAccess.get_file_as_string(DIR+"leaf.json"))
@@ -42,6 +43,7 @@ func _init():
 		touch[source] = {}
 		for offset in table["touch"][source]:touch[source][int(offset)] = table["touch"][source][offset]
 	reach = table["reach"]
+	for id in homes:homes[id]["id"] = id
 	for id in homes:gates.append(Vector2(homes[id]["at"][0],homes[id]["at"][2]))
 
 func image(path: String) -> Texture2D:
@@ -64,6 +66,8 @@ func reserve(materials: Array):
 	materials.append(paint("leafy",DIR+"shaders/leafy.gdshader",{"tex":image("leaf_spray")}))
 	materials.append(paint("trim",shop+"trim.gdshader",grain))
 	materials.append(paint("glass",shop+"glass.gdshader"))
+	paint("hedge",DIR+"shaders/hedge.gdshader",{"tex":load(DIR+"hedge_leaf.png")})
+	sprig = _sprig_card()
 	paint("glow",DIR+"shaders/glow.gdshader")
 	paint("soft",shop+"soft.gdshader")
 	paint("thin",shop+"soft.gdshader",{"through":.5})
@@ -100,7 +104,9 @@ func dress(source: String, offset: int, raw: Array, meshes: Array):
 	var colours: PackedColorArray = raw[2].to_color_array()
 	var rest := [PackedVector3Array(),PackedVector3Array(),PackedColorArray()]
 	var body := Body.new()
-	var green := Body.new()
+	var leaves := Leaves.new()
+	var hedge := []
+	var crest := {}
 	var origin := Vector3.INF
 	var dice := RandomNumberGenerator.new()
 	dice.seed = offset
@@ -129,7 +135,10 @@ func dress(source: String, offset: int, raw: Array, meshes: Array):
 		if origin==Vector3.INF:origin = a.floor()
 		var n := normals[i]
 		if kind=="Shrubs":
-			_hedge([a-origin,b-origin,c-origin],n,area,body,green,dice)
+			var t := [a-origin,b-origin,c-origin]
+			hedge.append([t,n,area])
+			if absf(n.y)>.2:
+				for p in t:crest[Vector3i((p*50.).round())] = true
 			continue
 		var stone := kind=="Kerb"
 		for j in range(i,i+3):
@@ -139,41 +148,153 @@ func dress(source: String, offset: int, raw: Array, meshes: Array):
 			if absf(n.y)<.6:flat.y = p.y
 			body.corner(p-origin,normals[j],flat,KERB if stone else SLAB,ink("c3b8a4") if stone else ink("cfc3ad"),1.)
 	if origin==Vector3.INF:return
+	_ends(hedge,crest)
+	_outward(hedge)
+	# where the dark core stands: every corner drawn in from all the faces that meet there
+	var inner := {}
+	for h in hedge:
+		for p in h[0]:
+			var name_key := Vector3i((p*50.).round())
+			if not inner.has(name_key):inner[name_key] = []
+			var known := false
+			for n in inner[name_key]:
+				if n.dot(h[1])>.75:known = true
+			if not known:inner[name_key].append(h[1])
+	for name_key in inner:
+		var pull := Vector3.ZERO
+		for n in inner[name_key]:pull -= n*.13
+		inner[name_key] = pull.limit_length(.21)
+	for h in hedge:_hedge(h[0],h[1],h[2],crest,inner,body,leaves,dice)
 	raw[0] = rest[0].to_byte_array()
 	raw[1] = rest[1].to_byte_array()
 	raw[2] = rest[2].to_byte_array()
 	if not body.v.is_empty():meshes.append([body.arrays(),slot,null,origin])
-	if not green.v.is_empty():meshes.append([green.arrays(),slot+2,null,origin])
+	if not leaves.data.is_empty():meshes.append(["homes",Transform3D(Basis(),origin),leaves.data,"hedge",null])
 
-func _hedge(t: Array, n: Vector3, area: float, body: Body, green: Body, dice):
-	var low := minf(t[0].y,minf(t[1].y,t[2].y))
-	var tall := maxf(.3,maxf(t[0].y,maxf(t[1].y,t[2].y))-low)
-	for p in t:body.corner(p-n*.05,n,Vector2(p.x+p.z,p.y) if absf(n.y)<.6 else Vector2(p.x,p.z),LEAVES,Color.WHITE,lerpf(.35,.8,clampf((p.y-low)/tall,0.,1.)))
+## Some ends of the survey face into their own hedge. What touches a narrow face lies behind it.
+static func _outward(hedge: Array):
+	var owners := {}
+	for i in hedge.size():
+		for k in 3:
+			var a := Vector3i((hedge[i][0][k]*50.).round())
+			var b := Vector3i((hedge[i][0][(k+1)%3]*50.).round())
+			var name_key := [a,b] if a<b else [b,a]
+			if not owners.has(name_key):owners[name_key] = []
+			owners[name_key].append(i)
+	var centre := func(i):return (hedge[i][0][0]+hedge[i][0][1]+hedge[i][0][2])/3.
+	var behind := {}
+	for list in owners.values():
+		for i in list:
+			for j in list:
+				if i==j:continue
+				var n: Vector3 = hedge[i][1]
+				if absf(n.y)>.3:continue
+				if not behind.has(i):behind[i] = 0.
+				behind[i] += n.dot(centre.call(i)-centre.call(j))
+	for i in behind:
+		var t: Array = hedge[i][0]
+		var wide := 0.
+		for k in 3:wide = maxf(wide,Vector2(t[k].x-t[(k+1)%3].x,t[k].z-t[(k+1)%3].z).length())
+		if wide<1.05 and behind[i]<-.05:hedge[i][1] = -hedge[i][1]
+
+## The survey leaves the ends of a hedge open. Close every chain of loose edges that runs up one side, over the top and down.
+static func _ends(hedge: Array, crest: Dictionary):
+	var loose := {}
+	for h in hedge:
+		for k in 3:
+			var a: Vector3 = h[0][k]
+			var b: Vector3 = h[0][(k+1)%3]
+			var i := Vector3i((a*50.).round())
+			var j := Vector3i((b*50.).round())
+			var name_key := [i,j] if i<j else [j,i]
+			if loose.has(name_key):loose[name_key] = null
+			else:loose[name_key] = [a,b,(h[0][0]+h[0][1]+h[0][2])/3.]
+	var next := {}
+	for e in loose:
+		if loose[e]==null or not (crest.has(e[0]) or crest.has(e[1])):continue
+		for k in 2:
+			if not next.has(e[k]):next[e[k]] = []
+			next[e[k]].append([e[1-k],loose[e]])
+	var done := {}
+	for foot in next:
+		if crest.has(foot) or done.has(foot):continue
+		for way in next[foot]:
+			var path := [foot]
+			var inside := Vector3.ZERO
+			var at = way
+			while path.size()<10:
+				path.append(at[0])
+				inside += at[1][2]
+				if not crest.has(at[0]):break
+				var on = null
+				for w in next[at[0]]:
+					if not path.has(w[0]):on = w
+				if on==null:break
+				at = on
+			if path.size()<4 or path.size()>8 or crest.has(path.back()):continue
+			var points := path.map(func(q):return Vector3(q)/50.)
+			var across: Vector3 = points.back()-points[0]
+			if Vector2(across.x,across.z).length()>1.4:continue
+			var out := Vector3(-across.z,0.,across.x).normalized()
+			if out.dot((points[0]+points.back())*.5-inside/float(path.size()-1))<0.:out = -out
+			done[path.back()] = true
+			for k in range(1,points.size()-1):
+				var t := [points[0],points[k],points[k+1]]
+				hedge.append([t,out,(t[1]-t[0]).cross(t[2]-t[0]).length()*.5])
+			break
+
+## A clipped hedge: a plain dark core, and small clusters of leaves over each other that all grow up and out.
+## The survey gives its sides, the bevel along the top and the top itself. crest = corners that belong to the top.
+func _hedge(t: Array, n: Vector3, area: float, crest: Dictionary, inner: Dictionary, body: Body, leaves: Leaves, dice):
+	var up := []
+	for p in t:up.append(1. if absf(n.y)>.2 or crest.has(Vector3i((p*50.).round())) else 0.)
+	var tall := maxf(.3,maxf(t[0].y,maxf(t[1].y,t[2].y))-minf(t[0].y,minf(t[1].y,t[2].y)))
+	body.face(t.map(func(p):return p+inner[Vector3i((p*50.).round())]),n,[Vector2(),Vector2(),Vector2()],LEAVES,Color.WHITE,[.5,.5,.5])
 	if n.y<-.5:return
-	var count := area*46.
-	var whole := int(count)+(1 if dice.randf()<count-int(count) else 0)
-	for i in whole:
-		var u: float = sqrt(dice.randf())
-		var w: float = dice.randf()
-		var p: Vector3 = t[0]*(1.-u)+t[1]*u*(1.-w)+t[2]*u*w
-		var high := 1. if n.y>.6 else clampf((p.y-low)/tall,0.,1.)
-		spray(green,p-n*dice.randf_range(-.01,.045),n,dice.randf_range(.18,.27)*(1. if n.y<.6 else .72),lerpf(.28,.86,high)*dice.randf_range(.7,1.),dice,.30 if n.y<.6 else .12)
+	# deep, middle and outer clusters: [per square metre, how deep, size, light]
+	for layer in [[58.,.10,.31,.34],[56.,.055,.27,.62],[56.,.012,.235,1.]]:
+		var count: float = area*layer[0]
+		for i in int(count)+(1 if dice.randf()<count-int(count) else 0):
+			var u: float = sqrt(dice.randf())
+			var w: float = dice.randf()
+			var p: Vector3 = t[0]*(1.-u)+t[1]*u*(1.-w)+t[2]*u*w
+			var high: float = up[0]*(1.-u)+up[1]*u*(1.-w)+up[2]*u*w
+			var edge := smoothstep(.26,0.,(1.-high)*tall) if n.y<.2 else 1.
+			var out := (n+Vector3.UP*.75*edge).normalized() if n.y<.2 else n
+			var light: float = layer[3]*lerpf(.50,1.,smoothstep(0.,.9,high))
+			leaves.cluster(p-n*(layer[1]+dice.randf_range(-.018,.018)),out,layer[2]*dice.randf_range(.86,1.14),light,dice)
+	# hardly any shoot has outgrown the last cut
+	if n.y>.6 and dice.randf()<area*1.6:
+		var p: Vector3 = (t[0]+t[1]+t[2])/3.
+		leaves.cluster(p+Vector3.UP*.05,Vector3(dice.randf_range(-.4,.4),1.,dice.randf_range(-.4,.4)).normalized(),.20,1.,dice,.9)
 
-## One spray of leaves standing on a surface with the outward direction n.
-static func spray(green: Body, p: Vector3, n: Vector3, size: float, shade: float, dice, lean := .75):
-	var wild := Vector3(dice.randf_range(-1.,1.),dice.randf_range(-.5,1.) if n.y<.6 else dice.randf_range(-.4,.5),dice.randf_range(-1.,1.))
-	var up := (n*lean+wild*.8).normalized()
-	# mostly face on to whoever looks at the hedge, turned a little either way
-	var side_ := up.cross(n+wild*.45).normalized()*size*.27
-	var soft := (n*.75+Vector3.UP*.30+wild*.30).normalized()
-	var cell := Vector2(float(dice.randi()%4)*.25,float(dice.randi()%2)*.5)
-	var tone_: float = dice.randf()
-	var tint := Color(tone_*tone_*.75,dice.randf()*.6,0.)
-	var q := [p-side_,p+side_,p+side_+up*size,p-side_+up*size]
-	var at := [cell+Vector2(.005,.495),cell+Vector2(.245,.495),cell+Vector2(.245,.005),cell+Vector2(.005,.005)]
-	for k in [0,1,2,0,2,3]:
-		green.corner(q[k],soft,at[k],0.,tint,shade*(.75 if k<2 else 1.))
-		if k>=2:green.uv2[-1] = Vector2(1.,0.)
+## Clusters of leaves as one MultiMesh buffer: place, tint and cell, then the outward direction in the world and the light.
+class Leaves:
+	var data := PackedFloat32Array()
+	var turn := Basis()
+	func cluster(p: Vector3, out: Vector3, size: float, light: float, dice, rise := .62):
+		var any := Vector3(dice.randf_range(-1.,1.),dice.randf_range(-.35,.35),dice.randf_range(-1.,1.))
+		var flat := (any-out*any.dot(out))
+		var grow := (Vector3.UP*rise+out*.30+flat*lerpf(.42,.95,clampf(out.y,0.,1.))).normalized()
+		var lean := out+any*.22
+		var face := (lean-grow*lean.dot(grow)).normalized()
+		var side := grow.cross(face)*(1. if dice.randf()<.5 else -1.)
+		var base := p-grow*size*.42
+		var o := turn*out
+		data.append_array(PackedFloat32Array([side.x*size,grow.x*size,face.x*size,base.x,side.y*size,grow.y*size,face.y*size,base.y,side.z*size,grow.z*size,face.z*size,base.z,
+			dice.randf(),dice.randf(),float(dice.randi()%8)/8.,1.,o.x,o.y,o.z,light]))
+
+## One card, a unit wide and high, bowed outwards in the middle.
+static func _sprig_card() -> ArrayMesh:
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-.5,0,-.05),Vector3(.5,0,-.05),Vector3(-.5,.5,.05),Vector3(.5,.5,.05),Vector3(-.5,1,0),Vector3(.5,1,0)])
+	a[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK,Vector3.BACK,Vector3.BACK,Vector3.BACK,Vector3.BACK,Vector3.BACK])
+	a[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(0,1),Vector2(1,1),Vector2(0,.5),Vector2(1,.5),Vector2(0,0),Vector2(1,0)])
+	a[Mesh.ARRAY_INDEX] = PackedInt32Array([0,2,1,1,2,3,2,4,3,3,4,5])
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+	return m
 
 # ---------------------------------------------------------------- one house
 class Body:
@@ -275,13 +396,18 @@ func _house(id: String, meshes: Array):
 		var t := Transform3D(Basis(),p3(h["lamp"][0],h["lamp"][1],0.))
 		add(parts,"lamp",t)
 		add(parts,"lamp_glow",t)
-	var green := Body.new()
+	if h.has("sign") and h["sign"][0]!="":
+		var hang := Transform3D(Basis(),p3(h["sign"][1],h["sign"][2],-SKIN))
+		add(parts,"sign_frame",hang)
+		add(parts,"sign_"+h["sign"][0],hang)
+	var green := Leaves.new()
+	green.turn = at.basis
 	for spot in h["pots"]:
 		var stand := p3(spot[0],spot[1],-.30)
 		add(parts,"pot",Transform3D(Basis().scaled(Vector3.ONE*1.15),stand))
 		_ball(green,body,stand+Vector3.UP*.57,.25,dice)
 	if h.get("climber"):_climb(h,wall,green,body,dice)
-	if not green.v.is_empty():meshes.append([_turn(green,at.basis),slot+2,null,at.origin])
+	if not green.data.is_empty():meshes.append(["homes",at,green.data,id+"_green",null])
 	for c in h["chimneys"]:
 		body.box(p3(c[0]-.30,float(h["eave"])-.4,c[1]+.30),p3(c[0]+.30,c[2]-.15,c[1]-.30),BRICK,ink("b98a72"))
 		add(parts,"chimney",Transform3D(Basis(),p3(c[0],c[2],c[1])))
@@ -289,7 +415,7 @@ func _house(id: String, meshes: Array):
 		meshes.append([_turn(list[0],at.basis),list[1],null,at.origin])
 	meshes.append(["homes",at,parts,id,null])
 
-func _ball(green: Body, body: Body, at: Vector3, r: float, dice):
+func _ball(green: Leaves, body: Body, at: Vector3, r: float, dice):
 	for i in 6:
 		for j in 8:
 			var q := []
@@ -298,14 +424,15 @@ func _ball(green: Body, body: Body, at: Vector3, r: float, dice):
 				var b: float = TAU*k[1]/8.
 				q.append(at+Vector3(sin(a)*cos(b),cos(a),sin(a)*sin(b))*r*.72)
 			body.face(q,(q[0]+q[2]-at*2.).normalized(),[Vector2(0,0),Vector2(0,.15),Vector2(.15,.15),Vector2(.15,0)],LEAVES,Color.WHITE,[.5,.5,.5,.5])
-	for i in 190:
-		var y := 1.-2.*(i+.5)/190.
+	for i in 84:
+		var y := 1.-2.*(i+.5)/84.
 		var a := i*2.39996
 		var d := Vector3(cos(a)*sqrt(1.-y*y),y,sin(a)*sqrt(1.-y*y))
-		spray(green,at+d*r*dice.randf_range(.62,.86),d,dice.randf_range(.12,.18),clampf(.55+.45*y,.25,1.)*dice.randf_range(.8,1.),dice,1.1)
+		var far: float = dice.randf_range(.55,.92)
+		green.cluster(at+d*r*far,d,dice.randf_range(.13,.17),lerpf(.35,1.,(far-.55)/.37)*clampf(.72+.35*y,.4,1.),dice,.35)
 
 ## A climber on the front: one root, branches that keep off the windows and the door.
-func _climb(h: Dictionary, _paint: Color, green: Body, body: Body, dice):
+func _climb(h: Dictionary, _paint: Color, green: Leaves, body: Body, dice):
 	var hw: float = h["width"]*.5
 	var keep := []
 	for w in h["windows"]:
@@ -340,14 +467,14 @@ func _climb(h: Dictionary, _paint: Color, green: Body, body: Body, dice):
 			if t[2]<2 and i>2 and dice.randf()<(.42 if t[2]==0 else .26):
 				twigs.push_front([p,dir.rotated(dice.randf_range(.5,1.25)*(-signf(h["climber"]) if dice.randf()<.72 else signf(h["climber"]))*-1.),t[2]+1,wide*.6])
 			if t[2]==0 and i<7:continue
-			for k in 20:
+			for k in 9:
 				var q := p+Vector2(dice.randfn(0.,.15),dice.randfn(0.,.15))
 				var hit := false
 				for r in keep:
 					if r.grow(-.04).has_point(q):hit = true
 				if hit or absf(q.x)>hw or q.y>float(h["eave"])-.2:continue
 				var depth: float = dice.randf()
-				spray(green,p3(q.x,q.y,-.02-.10*depth),Vector3(0.,.10,1.),dice.randf_range(.15,.23),lerpf(.12,.66,depth*depth),dice,.25)
+				green.cluster(p3(q.x,q.y,-.03-.09*depth),Vector3(0.,.15,1.).normalized(),dice.randf_range(.17,.23),lerpf(.32,1.,depth),dice)
 
 static func door_form(id: String) -> int:
 	return (int(id)*31+int(id)/7)%3
@@ -398,6 +525,8 @@ func _walls(h: Dictionary, vol: Dictionary, number: int, low: float, paint_: Col
 		var middle := (from+to)*.5
 		var top: float = vol["ridge"] if gabled else vol["eave"]
 		var slope: float = (vol["ridge"]-vol["eave"])/((to-from)*.5)
+		var boarded := gabled and _look(int(h["id"]))<2
+		_dressing(h,vol,number,face,s,low,body)
 		var xs := [from-.0205,to+.0205,middle]
 		var ys := [low,-.02,.35,vol["eave"]-.55,vol["eave"],top]
 		for q in holes:
@@ -416,7 +545,8 @@ func _walls(h: Dictionary, vol: Dictionary, number: int, low: float, paint_: Col
 					if a>q[0]-.001 and b<q[1]+.001 and c>q[2]-.001 and d<q[3]+.001:open = true
 				if open:continue
 				var stone := d<=.351
-				var out_ := .035 if stone else 0.
+				var plank: bool = boarded and d>vol["eave"]+.001
+				var out_ := .035 if stone else (.03 if plank else 0.)
 				var outline := PackedVector2Array([Vector2(a,c),Vector2(b,c),Vector2(b,d),Vector2(a,d)])
 				if gabled and d>vol["eave"]+.001:
 					# keep what lies under the two slopes of the gable
@@ -431,10 +561,10 @@ func _walls(h: Dictionary, vol: Dictionary, number: int, low: float, paint_: Col
 					# the plinth stands out, so its ends reach further to close the corner
 					var x: float = q.x+(signf(q.x-middle)*out_ if q.x<from or q.x>to else 0.)
 					points.append(s[0]+s[1]*x*s[5]+Vector3.UP*q.y+s[2]*out_)
-					at.append(Vector2(q.x+box[0]*3.+float(number)*7.,q.y-.35))
+					at.append(Vector2(q.y,q.x+box[0]) if plank else Vector2(q.x+box[0]*3.+float(number)*7.,q.y-.35))
 					var under: float = vol["ridge"]-slope*absf(q.x-middle) if gabled else vol["eave"]
 					shades.append(lerpf(.50,1.,clampf((under-q.y)/.55,0.,1.))*lerpf(.72,1.,clampf((q.y-low-.35)/.45,0.,1.)))
-				body.face(points,s[2],at,RUBBLE if stone else PLASTER,ink("c6b797") if stone else paint_,shades)
+				body.face(points,s[2],at,RUBBLE if stone else (BOARD if plank else PLASTER),ink("c6b797") if stone else (ink(BOARDS[_look(int(h["id"]))]) if plank else paint_),shades)
 		# the plinth's weathered top edge, broken at the door
 		var gaps := []
 		for q in holes:
@@ -447,6 +577,100 @@ func _walls(h: Dictionary, vol: Dictionary, number: int, low: float, paint_: Col
 				body.face([p0,p1,p1+s[2]*.05-Vector3.UP*.025,p0+s[2]*.05-Vector3.UP*.025],(Vector3.UP+s[2]*.4).normalized(),[Vector2(run,0),Vector2(q[0],0),Vector2(q[0],.06),Vector2(run,.06)],DRESSED,ink("d6cab0"),[1.,1.,1.,1.])
 				body.face([p0+s[2]*.05-Vector3.UP*.025,p1+s[2]*.05-Vector3.UP*.025,p1+s[2]*.05-Vector3.UP*.075,p0+s[2]*.05-Vector3.UP*.075],s[2],[Vector2(run,.06),Vector2(q[0],.06),Vector2(q[0],.11),Vector2(run,.11)],DRESSED,ink("d6cab0"),[1.,1.,.8,.8])
 			run = q[1]
+
+const BOARDS := ["b08d66","94714f"]
+## Which way a home is finished: boarded gables, or corner stones; a hipped roof has no gable and gets a timber frame or a plain band.
+static func _look(id: int) -> int:
+	return id%3
+
+## A bar on a wall between two places along it and two heights, standing out by a little.
+static func bar(body: Body, s: Array, u0: float, u1: float, y0: float, y1: float, out_: float, kind: int, paint_: Color, shade := 1.):
+	var at := func(u,y,d):return s[0]+s[1]*u*s[5]+Vector3.UP*y+s[2]*d
+	var along: Vector3 = s[1]*s[5]
+	var stands := kind==BOARD and y1-y0>u1-u0
+	var flat := func(a,b):return Vector2(b,a) if stands else Vector2(a,b)
+	var full := [shade,shade,shade,shade]
+	body.face([at.call(u0,y0,out_),at.call(u1,y0,out_),at.call(u1,y1,out_),at.call(u0,y1,out_)],s[2],[flat.call(u0,y0),flat.call(u1,y0),flat.call(u1,y1),flat.call(u0,y1)],kind,paint_,full)
+	for e in [[y1,Vector3.UP],[y0,Vector3.DOWN]]:
+		body.face([at.call(u0,e[0],0.),at.call(u1,e[0],0.),at.call(u1,e[0],out_),at.call(u0,e[0],out_)],e[1],[Vector2(u0,0),Vector2(u1,0),Vector2(u1,out_),Vector2(u0,out_)],kind,paint_,full)
+	for e in [[u1,along],[u0,-along]]:
+		body.face([at.call(e[0],y0,0.),at.call(e[0],y1,0.),at.call(e[0],y1,out_),at.call(e[0],y0,out_)],e[1],[Vector2(y0,0),Vector2(y1,0),Vector2(y1,out_),Vector2(y0,out_)],kind,paint_,full)
+
+## What a mason or a carpenter leaves on a large wall: a band between the storeys, corner stones, a frame, the board under a boarded gable.
+func _dressing(h: Dictionary, vol: Dictionary, number: int, face: String, s: Array, low: float, body: Body):
+	var look := _look(int(h["id"]))
+	var from: float = s[3]-SKIN
+	var to: float = s[4]+SKIN
+	var eave: float = vol["eave"]
+	var gabled: bool = vol["hip"]==0. and (face in ["S","N"])!=bool(vol["across"])
+	var hipped: bool = float(h["hip"])>0.
+	var upper: float = h["floors"][1] if h["floors"].size()>1 else 99.
+	var stone := ink("ccb78f")
+	# what already hangs on this wall: windows with their shutters, doors
+	var full := []
+	for w in h["windows"]:
+		if w[0]==face and int(w[5])==number:full.append([w[1]-w[3]*.5-(.56 if w[6] else .16),w[1]+w[3]*.5+(.56 if w[6] else .16),w[2]-.2,w[2]+w[4]+.2])
+	if number==0:
+		for d in h["doors"]:
+			if d[0]==face:full.append([d[1]-d[2]*.5-.18,d[1]+d[2]*.5+.18,0.,d[3]+.2])
+	var free := func(a: float, b: float, y0: float, y1: float) -> bool:
+		for q in full:
+			if b>q[0] and a<q[1] and y1>q[2] and y0<q[3]:return false
+		return true
+	if gabled and look<2:bar(body,s,from-.03,to+.03,eave-.13,eave+.03,.062,BOARD,ink("6f5439"))
+	if eave>upper+1.:
+		if hipped and look==1:
+			var wood := ink("7a5c40")
+			for y in [[upper-.24,upper-.05],[eave-.62,eave-.46]]:bar(body,s,from-.02,to+.02,y[0],y[1],.028,BOARD,wood)
+			var posts := [from+.07,to-.07]
+			for q in full:
+				if q[2]>upper:posts.append_array([q[0]-.09,q[1]+.09])
+			posts.sort()
+			var kept := []
+			for u in posts:
+				if u<from+.06 or u>to-.06 or not free.call(u-.07,u+.07,upper,eave-.6):continue
+				if kept.is_empty() or u-kept.back()>.45:kept.append(u)
+			for k in kept.size():
+				bar(body,s,kept[k]-.075,kept[k]+.075,upper-.05,eave-.62,.026,BOARD,wood)
+				if k==0:continue
+				var a: float = kept[k-1]+.075
+				var b: float = kept[k]-.075
+				if b-a<.7 or not free.call(a,b,upper,eave-.6):continue
+				var parts_ := maxi(1,roundi((b-a)/1.7))
+				for m in parts_:
+					var u0 := lerpf(a,b,float(m)/parts_)
+					var u1 := lerpf(a,b,float(m+1)/parts_)
+					if m>0:bar(body,s,u0-.07,u0+.07,upper-.05,eave-.62,.026,BOARD,wood)
+					_brace(body,s,u0+(.07 if m>0 else 0.),u1-(.07 if m<parts_-1 else 0.),upper-.05,eave-.62,(m+k)%2==0,wood)
+		else:
+			bar(body,s,from-.03,to+.03,upper-.20,upper-.08,.03,DRESSED,stone)
+			bar(body,s,from-.045,to+.045,upper-.08,upper-.045,.046,DRESSED,stone)
+	if look==2 and number==0:
+		var y := .40
+		var k := 0
+		while y+.27<eave-.12:
+			var long := (k%2==0)==(face in ["S","N"])
+			var wide := .40 if long else .24
+			if y+.27<upper-.21 or y>upper-.05 or eave<upper+1.:
+				if free.call(from,from+wide,y,y+.27):bar(body,s,from-.024,from+wide,y+.006,y+.262,.024,DRESSED,stone)
+				if free.call(to-wide,to,y,y+.27):bar(body,s,to-wide,to+.024,y+.006,y+.262,.024,DRESSED,stone)
+			y += .27
+			k += 1
+
+## A slanting timber between two posts.
+static func _brace(body: Body, s: Array, u0: float, u1: float, y0: float, y1: float, rising: bool, paint_: Color):
+	var run := minf(u1-u0,(y1-y0)*.9)
+	var a := Vector2(u0,y0) if rising else Vector2(u1,y0)
+	var b := a+Vector2(run if rising else -run,y1-y0)
+	var d := (b-a).normalized()
+	var w := Vector2(-d.y,d.x)*.08
+	var points := []
+	var at := []
+	for q in [a-w,b-w,b+w,a+w]:
+		var c := Vector2(clampf(q.x,u0,u1),clampf(q.y,y0,y1))
+		points.append(s[0]+s[1]*c.x*s[5]+Vector3.UP*c.y+s[2]*.022)
+		at.append(Vector2((c-a).dot(d),(c-a).dot(w.normalized())+.06))
+	body.face(points,s[2],at,BOARD,paint_,[1.,1.,1.,1.])
 
 static func cuts(list: Array) -> Array:
 	list.sort()
@@ -659,6 +883,21 @@ func mount(parent: Node3D, item: Array, quality):
 	node.name = "Home_"+item[3]
 	node.transform = item[1]
 	parent.add_child(node)
+	if item[2] is PackedFloat32Array:
+		var many := MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.use_colors = true
+		many.use_custom_data = true
+		many.mesh = sprig
+		many.instance_count = item[2].size()/20
+		many.buffer = item[2]
+		var shown := MultiMeshInstance3D.new()
+		shown.multimesh = many
+		shown.material_override = paints["hedge"]
+		# the core throws the shadow, loose leaves would only make it noisy
+		shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_child(shown)
+		return
 	for key in item[2]:
 		if not kit.has(key):
 			push_error("homes kit has no "+key)

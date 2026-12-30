@@ -66,13 +66,15 @@ for i in ids:
     tile=roof['瓦'].split('#')[1][:6];grey=int(tile[4:],16)>int(tile[:2],16)
     base={l['层']:l['底'] for l in e['层']}
     homes[i]=dict(at=[p['门面正中'][0],p['一楼地板海拔'],p['门面正中'][1]],right=p['往右'],width=h['宽'],depth=h['深'],low=round(low[i],2),
-        wall=muted(e['墙颜色'],'ece0ca',.35),shutter=muted(e['窗板颜色'],'8a8064',.42),door=muted(e['门颜色'],'8a7558',.30),tile=muted(tile,'8b8f8e' if grey else 'ad8b74',.62),
+        wall=muted(e['墙颜色'],'ece0ca',.08),shutter=muted(e['窗板颜色'],'8a8064',.40),door=muted(e['门颜色'],'8a7558',.28),tile=muted(tile,'8b8f8e' if grey else 'ad8b74',.34),
         eave=roof['檐口'],ridge=roof['脊高'],hip=roof.get('屋脊两头缩进',0),along=roof['脊']=='跟街平行',
         blocks=[dict(box=b['范围'],eave=b['檐口'],rise=b['升高'],across=b['脊']=='u') for b in e['块屋顶']],
         windows=[[w['面'],w['中'],round(base[w['层']]+w['底'],3),w['宽'],w['高'],w.get('块',0),int(bool(w.get('窗板'))),int(bool(w.get('花箱')))] for w in e['窗']]+[['S',w['中'],w['底'],w['宽'],w['高'],0,0,0] for w in e['山墙窗']],
         doors=[[d['面'],d['中'],d['宽'],d['高']] for d in e['门']],
         chimneys=[[c['u'],c['v'],c['顶']] for c in e['烟囱']],canopy=e['门罩']['高'] if e.get('门罩') else 0,
         lamp=[e['门灯']['中'],e['门灯']['高']] if e.get('门灯') else [],pots=e.get('门边花盆',[]))
+    homes[i]['floors']=[l['底'] for l in e['层']]
+    if e.get('招牌'):homes[i]['sign']=[dict(灯笼='lantern',刨子='plane').get(e['招牌']['样子'],''),e['招牌']['中'],e['招牌']['铁杆高']]
     spots=[]
     for u in homes[i]['pots']:
         r=np.array(p['往右'],float);r/=np.hypot(*r);out_=np.array([-r[1],r[0]]);inward=np.array(p['往屋里'],float)
