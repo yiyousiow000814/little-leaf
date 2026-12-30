@@ -1,0 +1,4 @@
+area,id,storeys,reached,result,stage,reason,steps,metres,max_rise,start_x,start_z,end_x,end_z,end_h,elapsed_ms
+indigo,12420,1,1,pass,return,,411,21.478,0.1500,22266.943,12959.996,22266.943,12959.996,69.707,522
+oasis,3549,2,2,pass,return,,1428,76.190,0.1941,13675.143,7712.857,13675.143,7712.857,83.910,1222
+oasis,3550,2,2,pass,return,,1204,64.729,0.1941,13745.683,7696.335,13745.683,7696.335,84.076,843

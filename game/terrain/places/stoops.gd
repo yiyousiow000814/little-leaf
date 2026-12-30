@@ -7,7 +7,7 @@ var stone := StandardMaterial3D.new()
 
 func _init():
 	by_place = JSON.parse_string(FileAccess.get_file_as_string("res://terrain/places/stoops.json"))
-	for index in ["stoops2", "highland_stoops", "return_stoops", "onsen_stoops", "return19_stoops", "portal20_stoops"]:
+	for index in ["stoops2", "highland_stoops", "return_stoops", "onsen_stoops", "return19_stoops", "portal20_stoops", "street21_stoops"]:
 		var extra: String = "res://terrain/places/"+index+".json"
 		if not FileAccess.file_exists(extra):continue
 		var more: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(extra))
@@ -51,21 +51,24 @@ func mount(parent: Node3D, slug: String):
 		var heel: float = row[13] if row.size() > 13 else .408
 		# Bedding goes below the lowest sampled support. It cannot change
 		# tread heights, and is identical for mesh and collision.
+		var filled := len(row) > 15  # Solid landing, with optional extra width on the left.
 		var bed: float = row[14] if row.size() > 14 else .089
+		var overlap := .0 if filled else .09
 		for i in range(-1 if sill else 0, int(row[9])):
 			var height: float = rise*(row[9]-i)
 			var node := MeshInstance3D.new()
 			var mesh := BoxMesh.new()
-			mesh.size = Vector3(row[6],height+bed,run+.09 if i==0 else run)
+			mesh.size = Vector3(row[6],height+bed,run+overlap if i==0 else run)
 			if i == -1:
 				# A dressed stone across the recessed opening, resting on the plinth.
-				mesh.size = Vector3(row[6],rise+.075,heel-lip)
+				var extension: float = row[15] if filled else 0.
+				mesh.size = Vector3(row[6]+extension,height+bed if filled else rise+.075,heel-lip)
 			node.mesh = mesh
 			node.material_override = stone
 			parent.get_node("/root/Quality").distance(node,"scenery",0.,104.)
-			node.transform = Transform3D(rot,pivot + rot*Vector3(0,(height-bed)*.5,-row[4]-row[5]*((i+.5)*run-(.044 if i==0 else 0.))))
+			node.transform = Transform3D(rot,pivot + rot*Vector3(0,(height-bed)*.5,-row[4]-row[5]*((i+.5)*run-(.044 if i==0 and not filled else 0.))))
 			if i == -1:
-				node.transform = Transform3D(rot, pivot + rot*Vector3(0,row[8]-row[7]-(rise+.075)*.5,-(heel+lip)*.5))
+				node.transform = Transform3D(rot, pivot + rot*Vector3((row[6]-mesh.size.x)*.5,height-mesh.size.y*.5,-(heel+lip)*.5))
 			holder.add_child(node)
 			var body := StaticBody3D.new()
 			body.collision_layer = 8

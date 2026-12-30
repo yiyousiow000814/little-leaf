@@ -44,7 +44,8 @@ def reconcile():
     for path in ("../round19/grade/outland/followup/street-walk.csv", "../round19/leaf14/checks.csv",
                  "../round19/maple/checks.csv", "../round19/cranewalk/walk.csv", "../round19/inside/walk.csv",
                  "../round19/snow2218/checks.csv", "star20/walk.csv", "star20aisles/walk.csv",
-                 "Forest20/walk.csv", "Test20/walk.csv", "Alt20/walk.csv", "City20/walk.csv", "Ways21/walk.csv", "ped/shops/walk.csv"):
+                 "Forest20/walk.csv", "Test20/walk.csv", "Alt20/walk.csv", "City20/walk.csv", "Ways21/walk.csv", "ped/shops/walk.csv",
+                 "approach/walk.csv"):
         for r in read(path):
             if not verified(r):
                 continue
