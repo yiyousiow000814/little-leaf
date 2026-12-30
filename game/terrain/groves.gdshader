@@ -12,10 +12,8 @@ void vertex(){
  float radius=1.-smoothstep(canopy_fade.x,canopy_fade.y,range);
  float id=INSTANCE_CUSTOM.r;
  leaf=COLOR.r;
- vec3 hue=mix(vec3(.248,.456,.229),vec3(.625,.73,.297),INSTANCE_CUSTOM.g);
- if(id>.23)hue=mix(vec3(.131,.295,.225),vec3(.326,.525,.297),INSTANCE_CUSTOM.g);
- if(id>.56)hue=mix(vec3(.654,.191,.103),vec3(.956,.611,.192),INSTANCE_CUSTOM.g);
- if(id>.9)hue=mix(vec3(.871,.527,.578),vec3(1.,.863,.814),INSTANCE_CUSTOM.g);
+ // Legacy terrain has no planting survey. Random IDs must not pick seasons.
+ vec3 hue=mix(vec3(.29,.373,.227),vec3(.54,.61,.36),.25*id+.75*INSTANCE_CUSTOM.g);
  vec2 bend=breeze_plant(seed,MAIN_CAM_INV_VIEW_MATRIX[3].xyz,1.);
  VERTEX+=breeze_local(.2*bend*COLOR.g*COLOR.g, MODEL_MATRIX);
  VERTEX*=radius;

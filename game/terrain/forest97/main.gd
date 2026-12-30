@@ -28,6 +28,7 @@ var data: FileAccess
 var species: Array
 var pages := {}
 var canopy_edge := Rect2()
+var cherry := Rect2()
 var fringe_groups := {}
 var active := {}
 var models := {}
@@ -57,7 +58,9 @@ func _ready() -> void:
 	var index: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "index.json"))
 	species = index.species
 	var places=get_parent().get_node_or_null("places")
-	if places:canopy_edge=places.regions.get("canopy",Rect2())
+	if places:
+		canopy_edge=places.regions.get("canopy",Rect2())
+		cherry=places.regions.get("cherry",Rect2())
 	span = index.span
 	stride = index.stride
 	for page in index.pages:
@@ -101,7 +104,7 @@ func _near(kind: String, variant: int) -> ArrayMesh:
 
 func _ring_point(i: int, n: int, r: float, h: float, seed: float) -> Vector3:
 	var angle := i*TAU/n+seed
-	var size := r*(.938+.06*sin(angle*3.+seed))
+	var size := r*(.93+.089*sin(angle*3.+seed)+.046*cos(angle*5.-seed))
 	return Vector3(cos(angle)*size,h,sin(angle)*size)
 
 
@@ -133,9 +136,12 @@ func _spray(st: SurfaceTool, base: Vector3, wide: float, tall: float, tone: Colo
 			_put(st,v,tone.darkened(.26-.43*t),center,.05)
 
 
-func _distance_tree(kind: String, far: bool) -> ArrayMesh:
+func _distance_tree(kind: String, far: bool, variant: int) -> ArrayMesh:
 	var st := crops._start()
 	var tone := Color(Hues[kind])
+	if Grove.Cards.TINTS.has(kind):
+		var swatch: Array = Grove.Cards.TINTS[kind]
+		tone = Color(swatch[1]).lerp(Color(swatch[2]),.42)
 	var wood := Color("d1c4a9" if kind=="birch" else "836346")
 	var palm := kind=="palm"
 	var pine := kind=="pine"
@@ -166,21 +172,23 @@ func _distance_tree(kind: String, far: bool) -> ArrayMesh:
 			var d := _ring_point(j,4,.42,.02,.71)
 			_spray(st,d,.54,.9+.08*sin(j*7.),tone,j*2.,5,false)
 	else:
-		_spray(st,Vector3.UP*foot,.98 if far else .79,1.-foot,tone,1.31,7 if far else 9,false)
-		if not far:
-			for j in 6:
-				var t := j/6.
-				var start := _ring_point(j,6,.51-.16*t,foot+t*.36*(1.-foot),.38)
-				_spray(st,start,.475,.61*(1.-foot),tone.darkened(.08-.11*t),2.4*j,6,false)
+		# Keep the same branch tips as the mesh simplifies. Only reduce
+		# subdivisions and omit the smaller secondary lobes at the horizon.
+		var turn := variant*1.83
+		_spray(st,Vector3.UP*foot,.74,1.-foot,tone,1.31+turn,6 if far else 9,false)
+		for j in (4 if far else 7):
+			var t := .48+.41*sin(j*3.9+turn)
+			var start := _ring_point(j*3,7,.57-.10*t,foot+t*.38*(1.-foot),turn+.38)
+			_spray(st,start,.49-.06*t,(.54+.07*t)*(1.-foot),tone.darkened(.09-.14*t),2.4*j+turn,4 if far else 6,false)
 	return crops._finish(st,1)
 
 
 func _mesh(id: int, lod: int, variant: int) -> ArrayMesh:
 	if id>=100:return preload("res://terrain/places/kasa_boughs.gd").model(models,id-100,lod,variant)
-	var key := Vector3i(id,lod,variant if lod==0 else 0)
+	var key := Vector3i(id,lod,variant)
 	if not models.has(key):
 		var kind: String = species[id]
-		models[key] = _near(kind,variant) if lod==0 else _distance_tree(kind,lod==2)
+		models[key] = _near(kind,variant) if lod==0 else _distance_tree(kind,lod==2,variant)
 	return models[key]
 
 
@@ -190,7 +198,8 @@ func _mesh(id: int, lod: int, variant: int) -> ArrayMesh:
 func _fringe(key:int, groups:Array, floats:PackedFloat32Array) -> Array:
 	var base=Vector2(key%stride,key/stride)*span
 	if preload("res://terrain/places/kasa_boughs.gd").BOUNDS.grow(150.).intersects(Rect2(base,Vector2.ONE*span)):return preload("res://terrain/places/kasa_boughs.gd").fringe(self,key,groups,floats)
-	if not canopy_edge.has_area() or not canopy_edge.grow(525.).intersects(Rect2(base,Vector2.ONE*span)):
+	var evergreen := canopy_edge.has_area() and canopy_edge.grow(525.).intersects(Rect2(base,Vector2.ONE*span))
+	if not evergreen and not cherry.intersects(Rect2(base,Vector2.ONE*span)):
 		return [groups,floats]
 	var batches={}
 	var index=0
@@ -201,7 +210,9 @@ func _fringe(key:int, groups:Array, floats:PackedFloat32Array) -> Array:
 			var row=floats.slice(index,index+16)
 			index+=16
 			var output=kind
-			if species[kind] in ["lime","round","pine"]:
+			if Grove.spring_species(species[kind],Vector2(row[3],row[11]),cherry)!=species[kind]:
+				output=species.find("round")
+			if evergreen and species[kind] in ["lime","round","pine"]:
 				var at=Vector2(row[3],row[11])
 				var d=(at-canopy_edge.get_center()).abs()/(canopy_edge.size*.5)
 				var radius=pow(pow(d.x,4.)+pow(d.y,4.),.25)

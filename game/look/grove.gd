@@ -2,16 +2,16 @@ extends "res://town/coast_grove.gd"
 ## Same trunks, sizes and positions. The crown is a shell of small leaf cards
 ## that share the round normal of their bough, so light falls on the whole mass.
 const TINTS := {
-	"round": ["4f7d3a","7fa83f","b9cf4d","dbe06a"],
-	"pine": ["2f6050","477d51","76a254","a3bd62"],
-	"birch": ["6d8f3b","99b344","c8cf55","e4de77"],
+	"round": ["4a5f3a", "617746", "7b9254", "9fb06a"],
+	"pine": ["4a5f3a", "546e41", "678454", "879c60"],
+	"birch": ["51663d", "697f4e", "809757", "9eae69"],
 	"orange_t": ["a8552c","d07a2f","eba53e","f8cd62"],
-	"sakura": ["dd93b4","f3b0ca","ffcddc","ffe8ee"],
+	"sakura": ["c78081", "e29797", "f3ada9", "ffcac0"],
 	"ginkgo": ["a9792b","d6a32c","f2c63f","ffe27a"],
-	"lime": ["5f7f3c","8fab49","bfd05c","dfe37c"],
-	"apple": ["4d7038","76963f","a9bd4c","cfdb68"],
-	"olive": ["4c6350","728a62","9caf7d","c6d3a0"],
-	"windpine": ["2f5c55","467a57","72a064","a6c07a"],
+	"lime": ["506942", "657c43", "839955", "9faf69"],
+	"apple": ["4a5f3a", "637b4b", "798d50", "96a961"],
+	"olive": ["4d6345", "657956", "809565", "99a86a"],
+	"windpine": ["4a603e", "597349", "6b8655", "859c63"],
 	"snowbirch": ["8794bd","adbfe0","d6e4f6","ffffff"],
 	"redmaple": ["93353a","c04a3a","e2703f","f7a158"],
 }
@@ -44,7 +44,7 @@ static func material() -> ShaderMaterial:
 static func blossom() -> ShaderMaterial:
 	if not Materials.blossom:
 		Materials.blossom = painted("res://look/blossom.png")
-		Materials.blossom.set_shader_parameter("lift",1.7)
+		Materials.blossom.set_shader_parameter("lift",1.16)
 	return Materials.blossom
 
 func _crown(at: Vector3, size: float, depth: float, _a: float, seed_value: float, tier: float):

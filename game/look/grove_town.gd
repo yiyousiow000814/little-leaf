@@ -48,6 +48,12 @@ static func workshop(x: float,z: float,radius: float) -> int:
 			if apron.grow(.65 + radius*.32).has_point(local):return site[0]
 	return 0
 
+# Resolve the season once per stand, before selecting any detail level.
+static func spring_species(kind: String, position: Vector2, cherry: Rect2) -> String:
+	if kind in ["orange_t","redmaple","ginkgo"] and cherry.has_point(position):
+		return "round"
+	return kind
+
 func _cherry_cloud(at: Vector3, a: float, r: float, tier: float):
 	boughs.append([at,r*1.12,.86,a,tier])
 

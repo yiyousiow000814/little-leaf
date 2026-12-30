@@ -958,7 +958,9 @@ func grove(parent, groups, _distance, cell):
 			if not stands.has(loc):stands[loc]=[]
 			stands[loc].append(row)
 		for stand in stands.values():
-			add_stand(parent,species,kind,variant,stand)
+			var root_pos := Vector2(stand[0][0],stand[0][2])
+			var local_kind := TREES.spring_species(kind,root_pos,regions.get("cherry",Rect2()))
+			add_stand(parent,species,local_kind,variant,stand)
 	tree_detail(parent)
 
 func add_stand(parent,species,kind,variant,data):
