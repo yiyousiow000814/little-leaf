@@ -1,0 +1,40 @@
+--- town/tide.gdshader
++++ town/tide.gdshader
+@@ -12,6 +12,8 @@
+ uniform bool inland;
+ uniform bool canal = false;
+ uniform vec3 lamps[16];
++uniform sampler2D mirror : filter_linear, repeat_disable;   // boats, piers and houses seen from below the water
++uniform float mirror_on = 0.;
+ varying vec3 place;
+ void vertex(){
+  place=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+@@ -54,7 +56,16 @@
+     sea*=1.-.23*bank;
+     sea+=.051*(lilt-.45)+vec3(.164,.193,.171)*smoothstep(.56,.712,ridge);
+  }
+- sea=mix(sea,vec3(.51,.366,.511),dusk*.65);
++ if(mirror_on>0.){
++    // Two sizes of ripple bend the picture. Far away it is drawn out downwards, near the eye it breaks up.
++    float dm=distance(place,CAMERA_POSITION_WORLD);
++    float fine=1.-smoothstep(8.,60.,dm);
++    vec2 bend=vec2(.016*(lilt-.5)+.012*fine*(sparkle-.5),.075*(ridge-.5)+.03*fine*(sparkle-.5));
++    vec4 seen=texture(mirror,vec2(SCREEN_UV.x,1.-SCREEN_UV.y)+bend);
++    float strength=mirror_on*(.58+.36*horizon)*(1.-smoothstep(250.,520.,dm))*(1.-.7*rain)*smoothstep(.05,.8,depth);
++    sea=mix(sea,seen.rgb/max(seen.a,.01)*1.32,seen.a*strength);
++ }
++ sea=mix(sea,vec3(.51,.366,.511),dusk*.65*(1.-.6*mirror_on));
+  sea=mix(vec3(.085,.144,.178)+sea*vec3(.09,.113,.16)+vec3(.024,.054,.086)*(lilt-.4),sea,daylight);
+  float run=depth+.084*sin(t*1.37+p.x*.21+p.y*.47)+.11*(lilt-.5);
+  float foam=(1.-smoothstep(.04,.16,run))*.87+.54*(1.-smoothstep(.012,.054,abs(run-.28)))*smoothstep(.34,.68,lilt);
+--- town/painted.gdshader
++++ town/painted.gdshader
+@@ -41,6 +41,8 @@
+  }
+ }
+ void fragment(){
++ if(CAMERA_VISIBLE_LAYERS==16384u && (INV_VIEW_MATRIX*vec4(VERTEX,1.)).y<0.)discard;   // under water does not mirror
++
+  vec3 n=normalize(norm);
+  vec2 uv=pos.xz;
+  if(abs(n.y)<.97)uv=vec2(dot(normalize(vec2(n.z,-n.x)+.00001),pos.xz),pos.y+dot(n.xz,pos.xz)*.5);
