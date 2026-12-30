@@ -3,8 +3,10 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled;
 uniform float evening = -1080.0;
 uniform float horizon = 1450.0;
 varying float gain;
+varying vec3 tint;
 
 void vertex() {
+	tint = vec3(1., INSTANCE_CUSTOM.ba);
 	vec3 centre = MODELVIEW_MATRIX[3].xyz;
 	float d = length(centre);
 	float turn = evening - (INSTANCE_CUSTOM.r - .5) * 12.;
@@ -19,6 +21,6 @@ void vertex() {
 void fragment() {
 	vec2 offset = UV * 2. - 1.;
 	float r = dot(offset,offset);
-	ALBEDO = vec3(1.,.77,.46);
+	ALBEDO = tint;
 	ALPHA = gain * (.83 * exp(-r*8.) + .17 * exp(-r*3.));
 }

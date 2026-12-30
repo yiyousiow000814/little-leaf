@@ -4,6 +4,7 @@ extends RefCounted
 var index := {}
 
 func _init():
+	var active: Dictionary = preload("res://terrain/places/lamp_styles.gd").active_ids()
 	var rows: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://terrain/places/lamp_shifts.json"))
 	for path in rows:
 		var chunks := {}
@@ -11,9 +12,28 @@ func _init():
 			var batch: Array = rows[path][key]
 			for row in batch[1]:
 				var d: Array = row[3]
-				row[3] = null if d.is_empty() else Vector3(d[0], d[1], d[2])
+				row[3] = null if d.is_empty() or active.has(int(row[2])) else Vector3(d[0], d[1], d[2])
 			chunks[int(key)] = batch
 		index[path] = chunks
+
+	# Most of the replaced poles never moved. Add their cuts only to the
+	# selected streets. Preserve ascending order when a page also has moves.
+	if active.is_empty():
+		return
+	var extra: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://terrain/places/lamp_shifts_styles.json"))
+	for path in extra:
+		for key in extra[path]:
+			var cut: Array = extra[path][key]
+			var spans: Array = []
+			for row in cut[1]:
+				if active.has(int(row[2])):
+					spans.append([row[0], row[1], row[2], null])
+			if spans.is_empty():
+				continue
+			var chunks: Dictionary = index.get_or_add(path, {})
+			var batch: Array = chunks.get_or_add(int(key), [cut[0], []])
+			batch[1].append_array(spans)
+			batch[1].sort_custom(func(a, b): return a[0] < b[0])
 
 func apply(path: String, offset: int, geometry: Array) -> void:
 	if not index.has(path):

@@ -1,0 +1,60 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.329 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3090
+
+Archipelago 0f106335ae3e0f0a1d6ce018573d2dc2add4149c tiles 851 grid 4668.0x2934.0
+LIGHT_TEST true NVIDIA GeForce RTX 3090 (1920, 1080) 1.0 high
+leaf settled true fps 175.658665329426 max_ms 25.06 eye (8902.0, 61.40001, 7107.0)
+leaf 22.0 on 7 ground 65
+leaf 18.8 on 7 ground 65
+leaf 14.0 on 0 ground 0
+star settled true fps 243.961694977021 max_ms 30.055 eye (25024.0, 13.30389, 10580.0)
+star 22.0 on 11 ground 58
+star 18.8 on 11 ground 58
+star 14.0 on 0 ground 0
+FAILURES 0
+exit 0
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.323 - Forward+ - Using Device #1: Intel - Intel(R) UHD Graphics 770
+
+Archipelago 0f106335ae3e0f0a1d6ce018573d2dc2add4149c tiles 851 grid 4668.0x2934.0
+LIGHT_TEST true Intel(R) UHD Graphics 770 (1920, 1080) 0.69999998807907 low
+leaf settled true fps 20.7336975925682 max_ms 61.827 eye (8902.0, 61.40001, 7107.0)
+leaf 22.0 on 6 ground 65
+leaf 18.8 on 6 ground 65
+leaf 14.0 on 0 ground 0
+star settled true fps 40.5475569003361 max_ms 33.26 eye (25024.0, 13.30389, 10580.0)
+star 22.0 on 6 ground 60
+star 18.8 on 6 ground 60
+star 14.0 on 0 ground 0
+FAILURES 0
+exit 0
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.329 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3090
+
+Archipelago 0f106335ae3e0f0a1d6ce018573d2dc2add4149c tiles 851 grid 4668.0x2934.0
+LIGHT_TEST true NVIDIA GeForce RTX 3090 (1920, 1080) 1.0 high
+leaf settled true fps 190.762956841662 max_ms 11.217 eye (8902.0, 61.40001, 7107.0)
+leaf 22.0 on 7 ground 65
+leaf 18.8 on 7 ground 65
+leaf 14.0 on 0 ground 0
+star settled true fps 277.385486408687 max_ms 28.891 eye (25024.0, 13.30389, 10580.0)
+star 22.0 on 8 ground 53
+star 18.8 on 8 ground 53
+star 14.0 on 0 ground 0
+FAILURES 0
+exit 0
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.323 - Forward+ - Using Device #1: Intel - Intel(R) UHD Graphics 770
+
+Archipelago 0f106335ae3e0f0a1d6ce018573d2dc2add4149c tiles 851 grid 4668.0x2934.0
+LIGHT_TEST true Intel(R) UHD Graphics 770 (1920, 1080) 0.69999998807907 low
+leaf settled true fps 21.0452981267327 max_ms 59.761 eye (8902.0, 61.40001, 7107.0)
+leaf 22.0 on 6 ground 65
+leaf 18.8 on 6 ground 65
+leaf 14.0 on 0 ground 0
+star settled true fps 39.4557270724571 max_ms 38.698 eye (25024.0, 13.30389, 10580.0)
+star 22.0 on 6 ground 54
+star 18.8 on 6 ground 54
+star 14.0 on 0 ground 0
+FAILURES 0
+exit 0

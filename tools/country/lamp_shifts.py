@@ -156,6 +156,19 @@ def create(root):
         for i, r in rr.items()
         if r[3] != 1 and (game / "town" / r[6] / "town_traffic.json").exists()
     }
+    # Same switch as the new lamps. If a pole already has a migration interval,
+    # runtime can cut that interval instead of translating it. Locate the other
+    # original poles too, without adding anything to the normal migration set.
+    target = json.loads((pl / "world_lamps.json").read_bytes())
+    final = {r[-1]: r for r in target["old"]}
+    styles = json.loads((pl / "lamp_styles.json").read_bytes())
+    styled = {int(k) for k in styles if int(k) > 10000}
+    assert styled == set(range(10334, 10380)) | set(range(10449, 10453)) | set(
+        range(11280, 11290)
+    )
+    extra = styled - set(rr)
+    assert not styled.intersection(target["skip"] + target["missing"])
+    gr.update({i: final[i] for i in sorted(extra)})
     rows = []
     grouped = collect(gr)
     for i, r in gr.items():
@@ -167,11 +180,11 @@ def create(root):
             assert cuts["3342365"] == [282, []] and cuts["22534"] == [72, [[0, 48]]]
             continue
         spans = grouped[i]
-        if i in {10394, 10972, 11083, 13050, 11016, 11019, 11077, 10371}:
+        if i in {10394, 10972, 11083, 13050, 11016, 11019, 11077, 10371, 10362}:
             # Other roadside details are within 80 cm but outside this contiguous column.
             spans = spans[:2]
             assert spans[0][5] == "lampglass" and spans[1][4] == (
-                80 if i in {10394, 10371} else 258
+                80 if i in {10394, 10371, 10362} else 258
             )
         if i == 10534:
             # Station sign shares this material batch. Only the final 80
@@ -220,44 +233,53 @@ def create(root):
     ]
     assert cuts["22991354"] == [24, []] and cuts["23005314"] == [201, []]
     rows = [row for row in rows if row[-1] != 13357]
-    assert {x[-1] for x in rows} == set(rr) - {13258, 13357}
+    assert {x[-1] for x in rows} == (set(rr) | extra) - {13258, 13357}
     for path, at, total, start, n, i in json.loads(
         (root.parent / "lanterndup27.json").read_bytes()
     ):
         rows.append([path, at, total, start, n, -i])
-    target = json.loads((pl / "world_lamps.json").read_bytes())
-    final = {r[-1]: r for r in target["old"]}
     drop = {int(k) for k in target["wall"]} & set(rr)
     assert len(drop) == 8
     drop.update(json.loads((root / "removed.json").read_bytes()))
-    assert len(drop) == 14 and len(rr) == 1264
+    assert len(drop) == 14 and len(rr) == 1276
     assert set(target["missing"]) & set(rr) == {13258, 13357}
     # Remove any original assemblies held back for overhead or tactile clearance.
     held = (set(target["skip"]) & set(rr)) - {13258, 13357}
     assert 10016 in held and held.isdisjoint(drop)
     drop.update(held)
-    idx = {}
+    idx, optional, counts, ends = {}, {}, defaultdict(int), {}
     for path, at, total, start, count, i in sorted(rows):
-        record = idx.setdefault(path, {}).setdefault(at, [total, []])
+        # Check that style cuts and moves are disjoint even in shared batches.
+        last, expected_total = ends.get((path, at), (0, total))
+        assert start >= last and total == expected_total
+        ends[path, at] = start + count, total
+        counts[i] += count
+        table = optional if i in extra else idx
+        record = table.setdefault(path, {}).setdefault(at, [total, []])
         assert (
             start >= 0 and count > 0 and total == record[0] and start + count <= total
         )
         lst = record[1]
-        if lst:
-            assert lst[-1][0] + lst[-1][1] <= start
         delta = (
             []
-            if i < 0 or i in drop
+            if i < 0 or i in drop or i in extra
             else [round(a - b, 6) for a, b in zip(final[i][7:10], rr[i][7:10])]
         )
         lst.append([start, count, i, delta])
+    for i in styled:
+        assert counts[i] == (98 if final[i][6] == "leaf" else 282)
+    write("lamp_shifts_styles.json", optional)
+    write("lamp_shifts.json", idx)
+    print(len(rr), len(rows), len(idx), sorted(drop), "optional", len(extra))
+
+
+def write(name, idx):
     body = (json.dumps(idx, separators=(",", ":")) + "\n").encode()
-    path = pl / "lamp_shifts.json"
+    path = pl / name
     if not path.exists() or path.read_bytes() != body:
         tmp = path.with_suffix(".tmp")
         tmp.write_bytes(body)
         tmp.replace(path)
-    print(len(rr), len(rows), len(idx), sorted(drop))
 
 
 if __name__ == "__main__":

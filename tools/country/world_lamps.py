@@ -25,7 +25,8 @@ KINDS = [
     "st_lamp",
     "sr_lamp",
 ]
-REFERENCE = "6559126a0599d9fc85e97f62b271fc61aa8ff9ef"
+REFERENCE = "e5067615c85771316d36353a773ec859f4f383c1"
+PREVIOUS = "6559126a0599d9fc85e97f62b271fc61aa8ff9ef"
 BASE = "1f6235e8f45856dc75e44eb599753759a6199a7f"
 ROOT = "docs/design/world/codex/"
 
@@ -491,7 +492,17 @@ SPLIT = {
     13415,
     13133,
 }
-SURVEY = Path("docs/design/godot3d/homes/round27/grade")
+PREVIOUS_DATA = Path("docs/design/godot3d/homes/round27/grade")
+SURVEY = Path("docs/design/godot3d/homes/round28/grade")
+
+
+def heights_for(folder):
+    original = read_heights(PREVIOUS_DATA / "survey.csv")
+    if folder != PREVIOUS_DATA:
+        revised = read_heights(folder / "survey.csv")
+        assert len(revised) == 51
+        original.update(revised)
+    return original
 
 
 def spreadsheet(rev, title):
@@ -540,13 +551,13 @@ def archives(slugs, raw, changes):
     return contents, wear, missing
 
 
-def records():
+def records(revision=REFERENCE):
     old = survey(from_git(BASE), spreadsheet(BASE, "新加的路灯"))[1]
     archive = dict(enumerate(unique(old), 10001))
     keys = {tuple(r[2:4]): i for i, r in archive.items()}
-    shifts = spreadsheet(REFERENCE, "旧灯挪了哪些")
+    shifts = spreadsheet(revision, "旧灯挪了哪些")
     changes = {keys[float(r["旧 x"]), float(r["旧 y"])]: r for r in shifts}
-    assert len(changes) == len(shifts) == 1152
+    assert len(changes) == len(shifts) == (1152 if revision == PREVIOUS else 1163)
     # The tactile paving addendum omits place and type. Resolve those
     # only by exact original coordinate and verify the latest GeoJSON.
     for i, c in changes.items():
@@ -554,9 +565,9 @@ def records():
             c["地方"], c["灯"] = archive[i][:2]
     removed = [i for i, r in changes.items() if r["怎么改"] == "拿掉"]
     assert set(removed) == {10938, 12523, 12015, 10979, 12037, 10386}
-    added_rows = spreadsheet(REFERENCE, "新加的路灯")
+    added_rows = spreadsheet(revision, "新加的路灯")
     wall_points = set()
-    fresh, geo = survey(from_git(REFERENCE, wall_points), added_rows)
+    fresh, geo = survey(from_git(revision, wall_points), added_rows)
     assert len(fresh) == 2703
     positions = {(r[0], r[1], r[2], r[3]): r for r in geo}
     wall_ids = {i for i, r in enumerate(added_rows, 1) if r["挂墙"] == "是"}
@@ -582,7 +593,7 @@ def records():
     return old, fresh, changes, removed, wall_ids
 
 
-def points(folder, new, changes, records, removed, missing):
+def points(folder, new, changes, records, removed, missing, data=SURVEY):
     folder.mkdir(parents=True, exist_ok=True)
     emit(
         folder / "points.csv",
@@ -595,8 +606,8 @@ def points(folder, new, changes, records, removed, missing):
         [(i, r["新 x"], r["新 y"]) for i, r in changes.items() if i not in removed],
     )
     local = (
-        read_heights(SURVEY / "adjust.csv").keys()
-        | read_heights(SURVEY / "held.csv").keys()
+        read_heights(data / "adjust.csv").keys()
+        | read_heights(data / "held.csv").keys()
     )
     extra = sorted(local & (records.keys() - changes.keys() - set(missing)))
     (folder / "moved.json").write_text(
@@ -613,8 +624,8 @@ def position(r, h):
     return row(x, y, z, KINDS[r[3]], r[4], r[5], r[6], bulb, r[10])
 
 
-def assemble(new, changes, removed, wall_ids, existing, wear, missing):
-    heights = read_heights(SURVEY / "survey.csv")
+def assemble(new, changes, removed, wall_ids, existing, wear, missing, data=SURVEY):
+    heights = heights_for(data)
     fresh = added(new, heights, towns())
     entries = {r[10]: r for r in fresh}
     for i, c in changes.items():
@@ -633,12 +644,12 @@ def assemble(new, changes, removed, wall_ids, existing, wear, missing):
         r[7:10] = [round(r[j] + v, 4) for j, v in enumerate((dx, dy, dz))]
         missing.append(i)
     entries.update(existing)
-    for i, h in read_heights(SURVEY / "adjust.csv").items():
+    for i, h in read_heights(data / "adjust.csv").items():
         r = entries[i]
         assert i not in wall_ids
         assert math.hypot(float(h["x"]) - r[0], float(h["z"]) - r[2]) <= 2.0001
         entries[i] = position(r, h)
-    wall = load(SURVEY / "wall.json")
+    wall = load(PREVIOUS_DATA / "wall.json")
     assert set(map(int, wall)) == wall_ids
     for key, mount in wall.items():
         assert len(mount) in (4, 6)
@@ -652,7 +663,7 @@ def assemble(new, changes, removed, wall_ids, existing, wear, missing):
         ]
     # Only the older, unbuilt sites at tunnels, canopies and a snowy eave
     # persist. Reassess the new placements using their new survey IDs.
-    held = read_heights(SURVEY / "held.csv")
+    held = read_heights(data / "held.csv")
     for i, source in held.items():
         r = entries[i]
         assert all(float(source[c]) == r[j] for j, c in enumerate(("x", "y", "z")))
@@ -685,10 +696,70 @@ def assemble(new, changes, removed, wall_ids, existing, wear, missing):
     return out
 
 
+def relocation_report(indexed, archive):
+    # Retain historical adjustments in the before column. Eleven original
+    # posts moved for the first time, so their anchors come from the model.
+    previous = read_heights(PREVIOUS_DATA / "survey.csv")
+    previous.update(read_heights(PREVIOUS_DATA / "adjust.csv"))
+    sample = read_heights(SURVEY / "survey.csv")
+    original = heights_for(SURVEY)
+    for i in read_heights(SURVEY / "adjust.csv"):
+        if i not in sample:
+            if i in original:
+                point = original[i]
+            else:
+                point = dict(zip(("x", "y", "z"), archive[i][:3], strict=True))
+            sample[i] = point
+    rows = []
+    for i, point in sorted(sample.items()):
+        before = (
+            [round(float(previous[i][key]), 4) for key in ("x", "y", "z")]
+            if i in previous
+            else archive[i][:3]
+        )
+        planned = [float(point[key]) for key in ("x", "y", "z")]
+        after = indexed[i][:3]
+        if before == after:
+            continue
+        shift = math.dist(planned[::2], after[::2])
+        assert shift <= 2.0
+        rows.append(
+            [
+                i,
+                indexed[i][6],
+                "new" if i < 10000 else "old",
+                *before,
+                *planned,
+                *after,
+                round(shift, 5),
+            ]
+        )
+    emit(
+        SURVEY / "changes.csv",
+        [
+            "id",
+            "area",
+            "origin",
+            "before_x",
+            "before_y",
+            "before_z",
+            "plan_x",
+            "surface_y",
+            "plan_z",
+            "x",
+            "y",
+            "z",
+            "correction_m",
+        ],
+        rows,
+    )
+
+
 def reports(out, changes, archive):
     indexed = {r[10]: r for r in out["new"] + out["old"]}
+    relocation_report(indexed, archive)
     shifts = read_heights(SURVEY / "adjust.csv")
-    heights = read_heights(SURVEY / "survey.csv")
+    heights = heights_for(SURVEY)
     with_old = []
     for i, c in changes.items():
         r = indexed.get(i)
@@ -753,14 +824,22 @@ def main():
     cli.add_argument(
         "--apply", action="store_true", help="replace the runtime lamp records"
     )
+    cli.add_argument(
+        "--round27",
+        action="store_true",
+        help="survey the previous map without changing the current game",
+    )
     args = cli.parse_args()
-    old, new, changes, removed, walls = records()
+    if args.round27 and args.apply:
+        cli.error("the previous survey is read-only")
+    data = PREVIOUS_DATA if args.round27 else SURVEY
+    old, new, changes, removed, walls = records(PREVIOUS if args.round27 else REFERENCE)
     existing, wear, missing = archives(towns(), old, changes)
     if args.points:
-        points(args.points, new, changes, existing, removed, missing)
+        points(args.points, new, changes, existing, removed, missing, data)
         return
     archive = existing.copy()
-    out = assemble(new, changes, removed, walls, existing, wear, missing)
+    out = assemble(new, changes, removed, walls, existing, wear, missing, data)
     if args.candidate:
         args.candidate.write_text(
             json.dumps(out, separators=(",", ":")) + "\n", encoding="utf8", newline="\n"
@@ -768,7 +847,7 @@ def main():
     elif args.apply:
         reports(out, changes, archive)
         save(out)
-    else:
+    elif not args.round27:
         assert out == load(GAME / "terrain/places/world_lamps.json")
 
 

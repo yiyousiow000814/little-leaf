@@ -10,6 +10,14 @@ const CELL := 128.
 const WARM := Color("ffcf89")
 const POWER := 2.05
 var geometry
+var models
+var styles: Dictionary = {}
+# The first N emitter slots correspond one-to-one to the N fixtures.
+# A second source in a GLB consumes another slot in the same light budget,
+# but never produces a second distant sprite, post, or collision body.
+var emitters := PackedVector3Array()
+var owner_index := PackedInt32Array()
+var photometry := {}
 var _contacts := Vector3.INF
 var quality := preload("res://quality/access.gd").current()
 var lens_mat := ShaderMaterial.new()
@@ -19,6 +27,7 @@ var pool: Array[Light3D] = []
 var wall_axes := {}
 var wall_bases := {}
 var _round: Array[OmniLight3D] = []
+var _assigned := PackedInt32Array()
 var _wall: Array[SpotLight3D] = []
 const DROP := .19
 const TILT := 53.
@@ -39,11 +48,13 @@ var _dirty := true
 
 func install():
 	var rows: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DATA))
-	var active := setup(rows)
+	models=preload("res://terrain/petals/models.gd").new()
+	var active := setup(rows,preload("res://terrain/places/lamp_styles.gd").active_ids())
 	geometry = preload("res://terrain/places/lamp_meshes.gd").new()
 	geometry.build(self, active)
 
-func setup(rows: Dictionary) -> Dictionary:
+func setup(rows: Dictionary, styled: Dictionary = {}) -> Dictionary:
+	styles=styled
 	# Excluded positions remain in the survey for map reconciliation.
 	# Filter once so the bulb, the post and its collision share one index.
 	var skip: Array = rows.get("skip", [])
@@ -55,10 +66,10 @@ func setup(rows: Dictionary) -> Dictionary:
 	lens_mat.shader = preload("res://terrain/places/lamp_lens.gdshader")
 	var wear: Dictionary = rows.get("wear", {})
 	var wall: Dictionary = rows.get("wall", {})
+	var extra := []
 	for row in rows["new"] + rows["old"]:
 		var i := points.size()
 		var p := Vector3(row[7],row[8],row[9])
-		points.append(p)
 		feet.append(Vector3(row[0],row[1],row[2]))
 		var uid := str(int(row[10]))
 		if wall.has(uid):
@@ -66,10 +77,31 @@ func setup(rows: Dictionary) -> Dictionary:
 			var angle := float(mount[3])
 			wall_axes[i]=Vector3(cos(angle),0.,sin(angle))
 			wall_bases[i]=Vector3(mount[0],row[1],mount[2])
+		if styles.has(int(uid)) and not wall.has(uid):
+			var entry: Array=styles[int(uid)]
+			var frame: Transform3D=models.pose(feet[i],entry[1])
+			var nodes: Array=models.lights(entry[0])
+			for k in nodes.size():
+				var e: Dictionary=nodes[k]
+				var origin: Vector3=frame*Vector3(e.p[0],e.p[1],e.p[2])
+				var spec:=[Color(e.c),float(e.e),float(e.r)]
+				if k==0:
+					p=origin
+					photometry[i]=spec
+				else:
+					extra.append([i,origin,spec])
+		points.append(p)
+		owner_index.append(i)
 		var state: String = wear.get(uid,"")
 		strengths.append(0. if state=="out" else (.55 if state.begins_with("weak") else 1.))
-		if strengths[i]==0.:continue
-		var key := cell(p)
+	emitters=points.duplicate()
+	for entry in extra:
+		photometry[emitters.size()]=entry[2]
+		emitters.append(entry[1])
+		owner_index.append(entry[0])
+	for i in emitters.size():
+		if strengths[owner_index[i]]==0.:continue
+		var key := cell(emitters[i])
 		if not grid.has(key):grid[key]=[]
 		grid[key].append(i)
 	# Fixed buffers. Dot centres never move. For ground patches only the
@@ -78,7 +110,9 @@ func setup(rows: Dictionary) -> Dictionary:
 	dots.multimesh.instance_count = points.size()
 	for i in points.size():
 		dots.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,points[i]))
-		dots.multimesh.set_instance_custom_data(i,Color(delay(i),strengths[i],0.0))
+		var tint:=Color(1.,.77,.46)
+		if photometry.has(i):tint=photometry[i][0].srgb_to_linear()
+		dots.multimesh.set_instance_custom_data(i,Color(delay(i),strengths[i],tint.g,tint.b))
 	var box := BoxMesh.new()
 	box.size = Vector3(11.,4.,11.)
 	batch(footprints,box,preload("res://terrain/places/lamp_ground.gdshader"))
@@ -96,6 +130,7 @@ func setup(rows: Dictionary) -> Dictionary:
 		quality.lamp(lamp,false)
 		pool.append(lamp)
 		_round.append(lamp)
+		_assigned.append(-1)
 	quality.changed.connect(settings)
 	settings(["horizon","lamps"])
 	return rows
@@ -135,7 +170,7 @@ func gather(eye: Vector3):
 	for x in range(a.x,b.x+1):
 		for z in range(a.y,b.y+1):
 			for i in grid.get(Vector2i(x,z),[]):
-				if eye.distance_squared_to(points[i])<=(POOL_END+BLEND)*(POOL_END+BLEND):
+				if eye.distance_squared_to(emitters[i])<=(POOL_END+BLEND)*(POOL_END+BLEND):
 					candidates.append(i)
 	if candidates.size()>footprints.multimesh.instance_count:
 		footprints.multimesh.instance_count=candidates.size()+16
@@ -165,6 +200,7 @@ func update(eye: Vector3,hour: float):
 	if geometry and eye.distance_squared_to(_contacts)>=16.:
 		_contacts=eye
 		geometry.tick(eye)
+	if geometry and geometry.has_method("refine"):geometry.refine(eye)
 	follow(eye,clampf((absf(hour-12.)-6.)*3600.,-1080.,600.))
 
 func follow(eye: Vector3, evening: float):
@@ -174,6 +210,7 @@ func follow(eye: Vector3, evening: float):
 	if _evening!=evening:
 		_evening=evening
 		brightness=smoothstep(-1080.,600.,evening)
+		if models:models.set_evening(evening)
 		lens_mat.set_shader_parameter("evening",evening)
 		dots.material_override.set_shader_parameter("evening",evening)
 	dots.visible=brightness>0.
@@ -185,7 +222,7 @@ func follow(eye: Vector3, evening: float):
 		if _anchor.distance_squared_to(eye)>=BLEND*BLEND:gather(eye)
 		var close := []
 		for i in candidates:
-			var distance := points[i].distance_to(eye)
+			var distance := emitters[i].distance_to(eye)
 			if distance<REAL_END:close.append(Vector2(distance,i))
 		close.sort()
 		# When two lamps trade the last slot in a crowded street, give the
@@ -197,6 +234,7 @@ func follow(eye: Vector3, evening: float):
 			var real := smoothstep(0.,BLEND,cutoff-d)
 			nearby[id]=real
 			var lamp: Light3D = _round[j]
+			var power:=POWER
 			if wall_axes.has(id):
 				var out: Vector3 = wall_axes[id]
 				lamp=wall_source(walls_used)
@@ -204,21 +242,46 @@ func follow(eye: Vector3, evening: float):
 				lamp.position=points[id]-Vector3.UP*DROP
 				lamp.basis=Basis.looking_at(out*cos(deg_to_rad(TILT))+Vector3.DOWN*sin(deg_to_rad(TILT)))
 			else:
-				lamp.position=points[id]-Vector3.UP*.37
+				var omni:=_round[j]
+				# Restore all GLB-only settings when a pooled source is
+				# reassigned to a legacy street light.
+				var style: Array=photometry.get(id,[])
+				var authored:=not style.is_empty()
+				if _assigned[j]!=id:
+					_assigned[j]=id
+					omni.position=emitters[id] if authored else points[id]-Vector3.UP*.37
+					omni.light_color=style[0] if authored else WARM
+					omni.omni_range=style[2] if authored else 6.9
+					omni.omni_attenuation=1.15 if authored else 1.25
+					omni.light_specular=.3 if authored else .5
+					omni.light_size=0. if authored else .18
+				if authored:power=style[1]
 			if lamp!=pool[j] and pool[j] is OmniLight3D:
 				pool[j].visible=false
 				pool[j].light_energy=0.
 			pool[j]=lamp
-			lamp.light_energy=POWER*level(id)*real
+			lamp.light_energy=power*level(owner_index[id])*real
 			lamp.visible=lamp.light_energy>0.
 		for i in candidates:
-			var d := points[i].distance_to(eye)
+			var d := emitters[i].distance_to(eye)
 			if d>=POOL_END:continue
-			var weight: float=(1.-nearby.get(i,0.))*(1.-smoothstep(POOL_END-BLEND,POOL_END,d))*level(i)
+			var weight: float=(1.-nearby.get(i,0.))*(1.-smoothstep(POOL_END-BLEND,POOL_END,d))*level(owner_index[i])
 			if weight<=.0001:continue
-			var base := feet[i]
-			var custom:=Color(weight,0.,0.,0.)
-			if wall_axes.has(i):
+			var base := feet[owner_index[i]]
+			var basis := Basis.IDENTITY
+			var custom:=Color(weight,.65,.33,0.)
+			if photometry.has(i):
+				var style: Array=photometry[i]
+				var tint: Color=style[0].srgb_to_linear()
+				var source:=emitters[i]
+				base.x=source.x
+				base.z=source.z
+				# Project each lobe separately, using its authored range,
+				# colour and energy. The Y test still tracks the pavement.
+				var scale_xz:float=style[2]/6.9
+				basis=Basis.from_scale(Vector3(scale_xz,1.,scale_xz))
+				custom=Color(weight*style[1]/POWER,tint.g,tint.b,0.)
+			elif wall_axes.has(i):
 				var out: Vector3 = wall_axes[i]
 				# Project the beam axis onto the street. Extended brackets
 				# can stand over a metre off the wall.
@@ -227,7 +290,7 @@ func follow(eye: Vector3, evening: float):
 				var offset := bulb.dot(out)+(bulb.y-DROP)/tan(deg_to_rad(TILT))
 				base=mount+out*offset
 				custom=Color(weight,.5+.5*out.x,.5+.5*out.z,offset/6.)
-			footprints.multimesh.set_instance_transform(visible_ground,Transform3D(Basis.IDENTITY,base))
+			footprints.multimesh.set_instance_transform(visible_ground,Transform3D(basis,base))
 			footprints.multimesh.set_instance_custom_data(visible_ground,custom)
 			visible_ground+=1
 			ground_strength+=weight

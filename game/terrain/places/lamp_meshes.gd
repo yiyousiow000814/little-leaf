@@ -15,6 +15,10 @@ var host: Node3D
 var templates := {}
 var cells := {}
 var live := {}
+var street_models := {}
+# #740 street asset transition, independent of the light pool and collider.
+const CLOSE := 25.0
+const LEAVE := 27.0
 var paint: ShaderMaterial
 var glass: ShaderMaterial
 
@@ -76,6 +80,8 @@ func build(parent,rows: Dictionary):
 		var mount: Array=wall.get(str(id),[])
 		var full: bool = not mount.is_empty() or i<rows["new"].size() or missing.has(id)
 		var state: String = wear.get(str(id),"")
+		var style: Array=host.styles.get(id,[]) if host.get("styles")!=null else []
+		if not style.is_empty():full=true
 		# A broken, unlit legacy lantern keeps the original empty/dark glass.
 		if full or state!="out":
 			var cell:=Vector2i(floori(row[0]/CELL),floori(row[2]/CELL))
@@ -84,7 +90,7 @@ func build(parent,rows: Dictionary):
 			var model: String=variants.get(str(id),recipe(row))
 			if not mount.is_empty():model="wall:"+model
 			if mount.size()==6:model+=":"+str(id)
-			cells[cell].append([row,model,full,Color(float((i*31)%101)/100.,strength,0.),mount])
+			cells[cell].append([row,model,full,Color(float((i*31)%101)/100.,strength,0.),mount,style])
 		i+=1
 
 static func contact(body: StaticBody3D,key: String,frame: Transform3D,scale: float):
@@ -95,10 +101,22 @@ static func contact(body: StaticBody3D,key: String,frame: Transform3D,scale: flo
 	elif key=="dock":radial=.07
 	elif key=="bank":radial=.114
 	elif key=="leaf" or key=="oasis":radial=.14
+	if key=="petal":radial=.21
+	if key=="leaf_blade":
+		# The two leaves open along local Z. Bound the actual silhouette in
+		# three height bands so a pedestrian can pass beside the thin edge.
+		for band in [Vector4(.2,1.,.168,.336),Vector4(1.,1.8,.192,.518),Vector4(1.8,2.2,.208,.606)]:
+			var band_node:=CollisionShape3D.new()
+			var box:=BoxShape3D.new()
+			box.size=Vector3(band.z,band.y-band.x,band.w)
+			band_node.shape=box
+			band_node.transform=frame.translated_local(Vector3.UP*((band.x+band.y)*.5))
+			body.add_child(band_node)
+		radial=.17
 	pillar.radius=radial*scale
-	pillar.height=2.1*scale
+	pillar.height=.2 if key=="leaf_blade" else 2.1*scale
 	collision.shape=pillar
-	collision.position=frame*Vector3(-.317 if key=="pendant" else 0.,1.,0.)
+	collision.position=frame*Vector3(-.317 if key=="pendant" else 0.,.1 if key=="leaf_blade" else 1.,0.)
 	body.add_child(collision)
 
 func create(cell: Vector2i):
@@ -113,6 +131,22 @@ func create(cell: Vector2i):
 		# The old exporters ignored the map scale except for the lanterns.
 		var scale:=float(row[5]) if full or key in ["bank","pendant"] else 1.
 		var mount: Array = record[4]
+		var style: Array=record[5]
+		if not style.is_empty():
+			# The art is in metres. Do not inherit any old post scale, tilt,
+			# glass, or additional light position from the traffic packet.
+			var position:=Vector3(row[0],row[1],row[2])
+			var pose: Transform3D=host.models.pose(position-root.position,style[1])
+			var fixture: MultiMeshInstance3D=host.models.batch(root,style[0],[pose],[record[3]],true)
+			if not street_models.has(cell):street_models[cell]=[]
+			street_models[cell].append([position,fixture,style[0],false])
+			if not body:
+				body=StaticBody3D.new()
+				body.collision_layer=16
+				body.collision_mask=0
+				root.add_child(body)
+			contact(body,"petal" if style[0]=="小叶镇_大街" else "leaf_blade",pose,1.)
+			continue
 		var angle := float(row[4]) if mount.is_empty() else float(mount[3])
 		var axes:=Basis(Vector3.UP,-angle).scaled(Vector3.ONE*scale)
 		var foot:=Vector3(row[0],row[1],row[2])-root.position
@@ -179,9 +213,21 @@ func tick(eye: Vector3):
 		if p.distance_squared_to(p.clamp(low,low+Vector2.ONE*CELL))>pow(REACH+25.,2):
 			live[key].queue_free()
 			live.erase(key)
+			street_models.erase(key)
 	for x in range(here.x-2,here.x+3):
 		for y in range(here.y-2,here.y+3):
 			var cell:=Vector2i(x,y)
 			if not cells.has(cell) or live.has(cell):continue
 			var low:=Vector2(cell)*CELL
 			if p.distance_squared_to(p.clamp(low,low+Vector2.ONE*CELL))<=REACH*REACH:create(cell)
+
+
+# Keep the same instance, halo, and physics shape while crossing the seam.
+func refine(eye: Vector3):
+	for cell in street_models:
+		for entry in street_models[cell]:
+			var limit:float=LEAVE if entry[3] else CLOSE
+			var detailed:=eye.distance_squared_to(entry[0]) < limit*limit
+			if detailed==entry[3]:continue
+			entry[1].multimesh.mesh=host.models.mesh(entry[2],not detailed)
+			entry[3]=detailed

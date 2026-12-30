@@ -1,0 +1,29 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+res://terrain/places/world_lamps.json 1853786977b4fe7a0fbee9131945156fba004a66ffdc08bad353db4e34800918
+res://terrain/places/lamp_styles.json f04e2e049270edf281efd30522ce0e8aef57f82517d9849ea5ee0e7dfd94552d
+res://terrain/petals/models.bin 53ef668ef5faaf31ee990703aee3e3d432428762ee04af0096c306d1361653c0
+preview fixtures=80 sources=105 distant dots=6614 sampled peak=12
+小叶镇_大街 d=1.0 live=1 patches=0 ground_sum=0.0
+小叶镇_大街 d=37.0 live=1 patches=0 ground_sum=0.0
+小叶镇_大街 d=41.0 live=1 patches=1 ground_sum=0.5
+小叶镇_大街 d=45.0 live=0 patches=1 ground_sum=1.0
+小叶镇_大街 d=90.0 live=0 patches=1 ground_sum=1.0
+小叶镇_大街 d=142.0 live=0 patches=1 ground_sum=1.0
+小叶镇_大街 d=146.0 live=0 patches=1 ground_sum=0.5
+小叶镇_大街 d=150.0 live=0 patches=0 ground_sum=0.0
+小叶镇_大街 d=160.0 live=0 patches=0 ground_sum=0.0
+星川_步行街 d=1.0 live=2 patches=0 ground_sum=0.0
+星川_步行街 d=37.0 live=2 patches=1 ground_sum=0.0
+星川_步行街 d=41.0 live=2 patches=2 ground_sum=1.014
+星川_步行街 d=45.0 live=0 patches=2 ground_sum=2.0
+星川_步行街 d=90.0 live=0 patches=2 ground_sum=2.0
+星川_步行街 d=142.0 live=0 patches=2 ground_sum=2.0
+星川_步行街 d=146.0 live=0 patches=2 ground_sum=0.996
+星川_步行街 d=150.0 live=0 patches=0 ground_sum=0.0
+星川_步行街 d=160.0 live=0 patches=0 ground_sum=0.0
+high 420 mixed positions peak=12
+medium 420 mixed positions peak=9
+low 420 mixed positions peak=6
+best 420 mixed positions peak=12
+errors=0
