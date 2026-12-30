@@ -1,0 +1,44 @@
+extends RefCounted
+## Surveyed assemblies own whole, disjoint triangle spans after the original
+## wear and district patches. Footpath builds collision from this same mesh.
+var index := {}
+
+func _init():
+	var rows: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://terrain/places/lamp_shifts.json"))
+	for path in rows:
+		var chunks := {}
+		for key in rows[path]:
+			var batch: Array = rows[path][key]
+			for row in batch[1]:
+				var d: Array = row[3]
+				row[3] = null if d.is_empty() else Vector3(d[0], d[1], d[2])
+			chunks[int(key)] = batch
+		index[path] = chunks
+
+func apply(path: String, offset: int, geometry: Array) -> void:
+	if not index.has(path):
+		return
+	var batch = index[path].get(offset)
+	if batch == null:
+		return
+	if geometry[0].size() != int(batch[0])*36:
+		push_error("Rebuild lamp_shifts.py for %s / %s" % [path, offset])
+		return
+	# Cut from the tail so deletions never renumber pending spans.
+	var spans: Array = batch[1]
+	for j in range(spans.size()-1, -1, -1):
+		var row: Array = spans[j]
+		var start := int(row[0])
+		var end := start + int(row[1])
+		if row[3] == null:
+			for c in 3:
+				var stride := 48 if c == 2 else 36
+				var channel: PackedByteArray = geometry[c]
+				geometry[c] = channel.slice(0, start*stride) + channel.slice(end*stride)
+			continue
+		var shift: Vector3 = row[3]
+		var positions: PackedByteArray = geometry[0]
+		for pos in range(start*36, end*36, 12):
+			positions.encode_float(pos, positions.decode_float(pos)+shift.x)
+			positions.encode_float(pos+4, positions.decode_float(pos+4)+shift.y)
+			positions.encode_float(pos+8, positions.decode_float(pos+8)+shift.z)

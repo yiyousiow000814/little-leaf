@@ -3,10 +3,12 @@ render_mode unshaded, blend_add, depth_draw_never, depth_test_disabled, cull_fro
 uniform sampler2D scene_depth : hint_depth_texture, filter_nearest, repeat_disable;
 varying vec3 base;
 varying float weight;
+varying vec3 wall;
 
 void vertex() {
 	base = MODEL_MATRIX[3].xyz;
 	weight = INSTANCE_CUSTOM.r;
+	wall = vec3(INSTANCE_CUSTOM.gb * 2. - 1., INSTANCE_CUSTOM.a * 6.);
 }
 
 void fragment() {
@@ -23,6 +25,11 @@ void fragment() {
 	float height = 1. - smoothstep(.42,1.42,abs(p.y));
 	float r = dot(p.xz,p.xz) / 29.16;
 	float spot = max(0.,1. - r);
+	// The patch origin projects the beam toward the street. Never paint the
+	// opposite side of this facade, even across an open window or door.
+	if (wall.z > .5) {
+		spot *= smoothstep(.02, .84, dot(p.xz, wall.xy) + wall.z);
+	}
 	ALBEDO = vec3(1.,.65,.33);
 	ALPHA = .20 * weight * smoothstep(.54,.84,up) * height * spot * spot;
 }

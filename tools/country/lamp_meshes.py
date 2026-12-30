@@ -97,6 +97,81 @@ def recipe(name):
     return 0,stats['lamps'][0][2]
 
 
+def bent_arm(f, model, reach, level, dark, bronze):
+    # A hollow steel tube returns around the eave. Keep the low wall shoe
+    # inside its measured 18 cm pocket. No support below the pedestrian datum.
+    # The compact fixing plate fits inside a timber fascia only 12 cm deep.
+    f.b(-.018,0,level,.107,.156,.132,dark)
+    for side in [-1,1]:
+        for z in [-.043,.043]:
+            f.rod((.032,.052*side,level+z),(.052,.052*side,level+z),.012,bronze,n=10)
+    radius=.108
+    f.rod((.022,0,level),(.083,0,level),.067,dark,.052,n=12)
+    f.rod((.078,0,level),(.104,0,level),.056,bronze,.048,n=12)
+    top=-.331 if model=='bank' else -.293
+    rings=[(.091,level,0)]
+    for a in np.linspace(0,np.pi/2,9):
+        rings.append((reach-radius+radius*np.sin(a),level+radius*(1-np.cos(a)),a))
+    rings.append((reach,top,np.pi/2))
+    def point(k,t):
+        x,y,a=rings[k]
+        return (x-.041*np.sin(a)*np.sin(t),.041*np.cos(t),y+.041*np.cos(a)*np.sin(t))
+    for k in range(1,len(rings)):
+        for j in range(12):
+            t,u=np.pi*j/6,np.pi*(j+1)/6
+            f.q(point(k-1,t),point(k-1,u),point(k,u),point(k,t),dark)
+    f.rod((reach,0,top-.087),(reach,0,top-.039),.056,dark,.076,n=12)
+    f.rod((reach,0,top-.049),(reach,0,top),.079,bronze,.12,n=12)
+
+
+def wall_mount(model, center, arm=None):
+    """Keep the original lamp head. Its support is fastened into the wall.
+    Wall surface is x=0, with +x facing outside. The pane axis is x=0.5.
+    """
+    x, height = center
+    f = mesh.Frame()
+    reach=.5 if not arm else arm[0]
+    shell = mesh.groups[f.key]
+    if model == 'pendant':
+        # Remove wooden upright and beam. Keep the two iron rings.
+        head = shell[24:]
+    else:
+        # Retain only the hood, glazing bars, collars and tapered base.
+        head = [tri for tri in shell if min(v[2] for v in tri[:3]) >= height-.37]
+    shell.clear()
+    for a,b,c,shade in head:
+        def shift(v):
+            return v[0]-x+reach, v[1], v[2]-height
+        f.tri(shift(a),shift(b),shift(c),shade)
+    dark = '493937' if model in ('bank','pendant') else '3b4b4a'
+    bronze = 'aa8255'
+    if arm:
+        bent_arm(f,model,*arm,dark,bronze)
+        return
+    # Rounded wall shoe and two countersunk pins clear of the outer collar.
+    f.b(-.023,0,.016,.116,.153,.522,dark)
+    for side in (-1,1):
+        z = .016+.259*side
+        f.rod((-.075,0,z),(.034,0,z),.076,dark,n=14)
+        f.rod((.03,0,z),(.051,0,z),.026,bronze,.019,n=8)
+    if model == 'pendant':
+        # The cap hangs off a short hooked timber supported from below.
+        f.b(.04,0,.303,.078,.093,.357,dark)
+        f.b(.297,0,.442,.521,.084,.077,'614936')
+        f.rod((.042,0,.193),(.274,0,.434),.03,dark,n=8)
+        f.rod((.5,0,.327),(.5,0,.43),.029,dark,n=10)
+        f.rod((.5,0,.387),(.5,0,.414),.048,bronze,n=10)
+    else:
+        y = -.395 if model == 'bank' else -.356
+        f.rod((.031,0,-.128),(.132,0,y),.039,dark,n=10)
+        f.rod((.117,0,y),(.515,0,y),.039,dark,n=10)
+        f.rod((.036,0,.134),(.263,0,y+.004),.021,dark,n=8)
+        f.rod((.5,0,y-.024),(.5,0,y+.052),.058,dark,.082,n=10)
+        f.rod((.5,0,y+.039),(.5,0,y+.084),.091,bronze,.084,n=10)
+    assert min(v[2] for t in shell for v in t[:3]) >= -.44
+    assert max(v[0] for t in shell for v in t[:3]) < 1.
+
+
 def section(stream,faces,center):
     a=np.array(faces,dtype='<f4')
     xyz=a[:,:3,[0,2,1]]-center
@@ -112,12 +187,33 @@ def main():
     recipes=['workshop','village','island','eave','leaf','oasis','coast','bank','dock','pendant',
              'gaslamp/旧城区','gaslamp/雪山村庄','glowlamp/云端城市']
     recipes+=['lamp/'+r for r in '星川 热带岛屿 红岩村 雪山村庄 茶坡 南灯村 椰影岛 樱花小镇 枫林城 白鹤城 旧城区 森林小镇'.split()]
+    recipes+=['wall:'+r for r in ('coast','bank','pendant','lamp/星川','lamp/南灯村')]
+    # A lamp's row number changes when #740 removes a post earlier in the
+    # table. Take both the ID and the measured return from the same survey.
+    data=json.loads((ROOT/'game/terrain/places/world_lamps.json').read_bytes())
+    rows={str(r[10]):r for r in data['new']+data['old']}
+    elbows={('maple','lantern'):'bank',('lantern','lamp'):'lamp/南灯村'}
+    arms={}
+    for key,base in data['wall'].items():
+        if len(base)==4:
+            continue
+        assert len(base)==6
+        row=rows[key]
+        model=elbows[row[6],data['kinds'][row[3]]]
+        scale=row[5]
+        reach=base[5]/scale
+        level=round(base[4]-base[1],6)/scale
+        assert reach>.4 and level<-.45
+        arms[f'wall:{model}:{key}']=(reach,level)
+    recipes+=list(arms)
     output=io.BytesIO()
     meta={}
     for name in recipes:
         mesh.groups.clear()
         mesh.collision.clear()
-        x,y=recipe(name)
+        model=name.removeprefix('wall:').split(':')[0]
+        x,y=recipe(model)
+        if model!=name:wall_mount(model,(x,y),arms.get(name))
         frame=mesh.groups['extra']
         bulb=mesh.groups['lampglass']+mesh.groups['PorchLight']
         assert len(frame)+len(bulb)==sum(map(len,mesh.groups.values()))
@@ -127,7 +223,8 @@ def main():
         else:
             assert name=='workshop'
         section(output,bulb,[x,y,0])
-        meta[name]=[len(frame),len(bulb),x,round(y,5)]
+        anchor=(x,round(y,5)) if model==name else (arms.get(name,(.5,))[0],0)
+        meta[name]=[len(frame),len(bulb),*anchor]
     block=json.dumps(meta,ensure_ascii=False,separators=(',',':')).encode()
     blob=output.getvalue()
     path=ROOT/'game/terrain/places/lamp_meshes.bin'

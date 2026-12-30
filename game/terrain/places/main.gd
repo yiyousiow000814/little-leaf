@@ -22,6 +22,7 @@ var atlas_crowns := false
 var shop_skin=preload("res://terrain/places/station_skin.gd").new()
 var station_outside = preload("res://terrain/places/entries.gd").new()
 var station_detail = preload("res://terrain/places/station_detail.gd").new()
+var lamp_shifts = preload("res://terrain/places/lamp_shifts.gd").new()
 var village_wear = preload("res://terrain/places/wear.gd").new()
 var jambs = preload("res://terrain/places/jambs.gd").new()
 var mill_detail = preload("res://terrain/places/mill_detail.gd").new()
@@ -557,6 +558,9 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				westbay.shell(rows[i+1],geometry,edges)
 			if station_outside.banks.has(source) and station_outside.banks[source][3].has(rows[i+1]):
 				geometry = station_outside.patch(source,rows[i+1],geometry,moving,mat)
+			if lamp_shifts.index.has(source) and lamp_shifts.index[source].has(rows[i+1]):
+				lamp_shifts.apply(source,rows[i+1],geometry)
+				if geometry[0].is_empty() and edges.is_empty():continue
 			if finish>=0:
 				geometry=station_detail.patch(source,rows[i+1],geometry)
 				if finish<4:

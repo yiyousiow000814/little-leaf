@@ -68,18 +68,23 @@ func build(parent,rows: Dictionary):
 	var missing := {}
 	for id in rows.get("missing",[]):missing[int(id)]=true
 	var variants: Dictionary=rows.get("variants",{})
+	var wall: Dictionary=rows.get("wall",{})
 	var wear: Dictionary=rows.get("wear",{})
 	var i := 0
 	for row in rows["new"]+rows["old"]:
 		var id := int(row[10])
-		var full: bool = i<rows["new"].size() or missing.has(id)
+		var mount: Array=wall.get(str(id),[])
+		var full: bool = not mount.is_empty() or i<rows["new"].size() or missing.has(id)
 		var state: String = wear.get(str(id),"")
 		# A broken, unlit legacy lantern keeps the original empty/dark glass.
 		if full or state!="out":
 			var cell:=Vector2i(floori(row[0]/CELL),floori(row[2]/CELL))
 			if not cells.has(cell):cells[cell]=[]
 			var strength:=0. if state=="out" else (.55 if state.begins_with("weak") else 1.)
-			cells[cell].append([row,variants.get(str(id),recipe(row)),full,Color(float((i*31)%101)/100.,strength,0.)])
+			var model: String=variants.get(str(id),recipe(row))
+			if not mount.is_empty():model="wall:"+model
+			if mount.size()==6:model+=":"+str(id)
+			cells[cell].append([row,model,full,Color(float((i*31)%101)/100.,strength,0.),mount])
 		i+=1
 
 static func contact(body: StaticBody3D,key: String,frame: Transform3D,scale: float):
@@ -107,17 +112,23 @@ func create(cell: Vector2i):
 		var full: bool=record[2]
 		# The old exporters ignored the map scale except for the lanterns.
 		var scale:=float(row[5]) if full or key in ["bank","pendant"] else 1.
-		var axes:=Basis(Vector3.UP,-float(row[4])).scaled(Vector3.ONE*scale)
+		var mount: Array = record[4]
+		var angle := float(row[4]) if mount.is_empty() else float(mount[3])
+		var axes:=Basis(Vector3.UP,-angle).scaled(Vector3.ONE*scale)
 		var foot:=Vector3(row[0],row[1],row[2])-root.position
 		var center:=Vector3(row[7],row[8],row[9])-root.position
 		if full:
-			if not body:
-				body=StaticBody3D.new()
-				body.collision_layer=16
-				body.collision_mask=0
-				root.add_child(body)
 			var frame:=Transform3D(axes,foot)
-			contact(body,key,frame,scale)
+			if mount.is_empty():
+				if not body:
+					body=StaticBody3D.new()
+					body.collision_layer=16
+					body.collision_mask=0
+					root.add_child(body)
+				contact(body,key,frame,scale)
+			else:
+				# No post, invisible obstacle or duplicate old head at wall sites.
+				frame.origin=Vector3(mount[0],mount[1],mount[2])-root.position
 			var post: Mesh=templates[key][0]
 			if not batches.has(post):batches[post]=[]
 			batches[post].append([frame])

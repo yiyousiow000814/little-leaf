@@ -7,6 +7,10 @@ const TRAVEL := 3.1
 var index: Dictionary
 var library: FileAccess
 var pages: FileAccess
+# In the lit world all country lights (including held sites) are owned by
+# WorldLamps. Standalone crossings and daylight-only previews use this archive.
+var world_owns_lamps := false
+const STREET_LIGHTS := ["lamp","lantern","gaslamp"]
 var loaded := {}
 var catalogue := {}
 var material := StandardMaterial3D.new()
@@ -199,6 +203,7 @@ func read_page(name: String, far: bool) -> Node3D:
 				break
 	var ids:=[]
 	for k in data:
+		if world_owns_lamps and k in STREET_LIGHTS:continue
 		if index.landmarks.has(k)!=far:continue
 		var list: Array=data[k]
 		if k.get_slice("_",0) in SHRUBS and not entries.is_empty():

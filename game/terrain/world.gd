@@ -304,6 +304,7 @@ func connect_places():
 			continue
 		var stream=load(file).new()
 		stream.name=part
+		if part=="crossings":stream.world_owns_lamps=graded
 		add_child(stream)
 		streams.append(stream)
 

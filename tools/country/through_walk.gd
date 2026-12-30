@@ -430,6 +430,13 @@ func visit():
 			if not await go(origin*Vector3(wp.x,0.,-wp.y),.10):return false
 	for floor_index in range(visits.size(),int(subject.storeys)):
 		stage="floor"+str(floor_index+1)
+		# Follow the tested aisle between the two aquarium wings and the upper landing.
+		if subject.slug=="star" and subject.id=="183" and floor_index==1:
+			for q in [Vector3(-3.5,0.,-4.5),Vector3(-6.5,0.,-9.),Vector3(-8.8,0.,-21.),Vector3(.0,0.,-24.),Vector3(.0,0.,-26.2),Vector3(-6.,0.,-26.2)]:
+				if not await go(origin*q,.10):return false
+		if subject.slug=="star" and subject.id=="2412" and floor_index==2:
+			for q in [Vector3(-5.55,3.2,-9.20),Vector3(-5.55,3.2,-7.65),Vector3(-3.775,3.2,-7.65)]:
+				if not await go(origin*q,.10):return false
 		if subject.slug=="oldcity" and subject.id=="2400" and floor_index==2:
 			# The watchtower has its own ground-floor spiral. Backtrack the
 			# first flight, then approach the tower on the ground floor.
@@ -481,6 +488,8 @@ func visit():
 				if landing!=null and absf(landing.y-points[-1].y)<=.105:
 					exit=axis*1.61
 					break
+		if subject.slug=="star" and subject.id=="2412" and floor_index==1:
+			exit=origin.basis.x
 		if not await stride(points[-1]+exit*.46):return false
 		if absf(walker.foot.y-points[-1].y)>.105:return reject("landing",str(walker.foot))
 		visits.append(trace.size()-1)

@@ -25,7 +25,8 @@ KINDS = [
     "st_lamp",
     "sr_lamp",
 ]
-REFERENCE = "1f6235e8f45856dc75e44eb599753759a6199a7f"
+REFERENCE = "6559126a0599d9fc85e97f62b271fc61aa8ff9ef"
+BASE = "1f6235e8f45856dc75e44eb599753759a6199a7f"
 ROOT = "docs/design/world/codex/"
 
 
@@ -51,8 +52,7 @@ def towns():
     return slugs
 
 
-def from_git():
-    src = REFERENCE
+def from_git(src, wall_points=None):
     root = ROOT
     files = [
         k
@@ -77,6 +77,8 @@ def from_git():
             prop = r["properties"]
             k = prop["kind"]
             if "lamp" in k or "lantern" in k:
+                if prop.get("on_wall") and wall_points is not None:
+                    wall_points.add(tuple(r["geometry"]["coordinates"]))
                 rows.append(
                     [
                         slug,
@@ -342,7 +344,9 @@ def fix(rows, wear, missing, trace):
 def save(out):
     path = GAME / "terrain/places/world_lamps.json"
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(out, separators=(",", ":")) + "\n", encoding="utf8")
+    tmp.write_text(
+        json.dumps(out, separators=(",", ":")) + "\n", encoding="utf8", newline="\n"
+    )
     tmp.replace(path)
 
 
@@ -430,7 +434,6 @@ def bases(rows, trace):
 
 
 SKIP = [
-    2400,
     13273,
     13642,
     13669,
@@ -472,110 +475,299 @@ def emit(file, head, rows):
         w.writerows(rows)
 
 
+# Original slots are permanent. The former overlap filter collapsed six
+# sub-9 cm pairs on urban boundaries. Their new destinations are distinct.
+SPLIT = {
+    12429,
+    12107,
+    12430,
+    12108,
+    13411,
+    13120,
+    13412,
+    13121,
+    13413,
+    13127,
+    13415,
+    13133,
+}
+SURVEY = Path("docs/design/godot3d/homes/round27/grade")
+
+
+def spreadsheet(rev, title):
+    content = git("show", rev + ":" + ROOT + "共用/路灯/" + title + ".csv")
+    return list(csv.DictReader(io.StringIO(content.decode("utf-8-sig"))))
+
+
+def archives(slugs, raw, changes):
+    # Use the actual prior meshes, including the glass and leaning head
+    # repairs. Do not attach lights to an adjacent map marker by proximity.
+    old = unique(raw)
+    heights = read_heights(DIR / "survey.csv")
+    rows, wear, missing, trace = installed(old, heights, slugs)
+    unmatched = find_lanterns(rows, trace, wear)
+    assert {r[0] for r in unmatched} == {10085, 12044, 13272, 13273}
+    fix(rows, wear, missing, trace)
+    bases(rows, trace)
+    contents = {r[10]: r for r in rows}
+    lookup = {(r[0], r[2], r[3]): r for r in raw}
+    lights = []
+    for i in sorted(SPLIT):
+        change = changes[i]
+        place = change["地方"]
+        x, z = float(change["旧 x"]), float(change["旧 y"])
+        _, kind, x, z, angle, size = lookup[place, x, z]
+        slug = slugs[place]
+        if kind == "lamp":
+            xyz = load(TOWN / slug / "town_traffic.json")["lamps"]
+            bx, bz, by = next(r for r in xyz if r[:2] == [x, z])
+            trace[i] = "archive"
+        else:
+            assert kind == "lantern"
+            bx, by, bz = (
+                x + 0.177 * size * math.cos(angle),
+                0,
+                z + 0.177 * size * math.sin(angle),
+            )
+            trace[i] = "map-height"
+        contents[i] = row(
+            x, float(heights[i]["y"]), z, kind, angle, size, slug, (bx, by, bz), i
+        )
+        if kind == "lantern":
+            lights.append(contents[i])
+    unmatched = find_lanterns(lights, trace, wear)
+    assert not unmatched
+    return contents, wear, missing
+
+
+def records():
+    old = survey(from_git(BASE), spreadsheet(BASE, "新加的路灯"))[1]
+    archive = dict(enumerate(unique(old), 10001))
+    keys = {tuple(r[2:4]): i for i, r in archive.items()}
+    shifts = spreadsheet(REFERENCE, "旧灯挪了哪些")
+    changes = {keys[float(r["旧 x"]), float(r["旧 y"])]: r for r in shifts}
+    assert len(changes) == len(shifts) == 1152
+    # The tactile paving addendum omits place and type. Resolve those
+    # only by exact original coordinate and verify the latest GeoJSON.
+    for i, c in changes.items():
+        if not c["地方"] and not c["灯"]:
+            c["地方"], c["灯"] = archive[i][:2]
+    removed = [i for i, r in changes.items() if r["怎么改"] == "拿掉"]
+    assert set(removed) == {10938, 12523, 12015, 10979, 12037, 10386}
+    added_rows = spreadsheet(REFERENCE, "新加的路灯")
+    wall_points = set()
+    fresh, geo = survey(from_git(REFERENCE, wall_points), added_rows)
+    assert len(fresh) == 2703
+    positions = {(r[0], r[1], r[2], r[3]): r for r in geo}
+    wall_ids = {i for i, r in enumerate(added_rows, 1) if r["挂墙"] == "是"}
+    scheduled = {tuple(fresh[i - 1][2:4]) for i in wall_ids}
+    mapped = {(r[2], r[3]) for r in geo}
+    for i, c in changes.items():
+        assert (float(c["旧 x"]), float(c["旧 y"])) not in mapped
+        if i in removed:
+            continue
+        point = float(c["新 x"]), float(c["新 y"])
+        assert (c["地方"], c["灯"], *point) in positions, (i, c)
+        if c["挂墙"] == "是":
+            scheduled.add(point)
+            wall_ids.add(i)
+    assert scheduled == wall_points and len(wall_ids) == 27
+    # Retain every entry in the legacy map, except its two explicit deletions.
+    indices = {tuple(r[2:4]) for r in old if r[1] in KINDS[:4]}
+    for c in changes.values():
+        indices.remove((float(c["旧 x"]), float(c["旧 y"])))
+        if c["新 x"]:
+            indices.add((float(c["新 x"]), float(c["新 y"])))
+    assert indices == {tuple(r[2:4]) for r in geo if r[1] in KINDS[:4]}
+    return old, fresh, changes, removed, wall_ids
+
+
+def points(folder, new, changes, records, removed, missing):
+    folder.mkdir(parents=True, exist_ok=True)
+    emit(
+        folder / "points.csv",
+        ("id", "x", "z"),
+        [(i, r[2], r[3]) for i, r in enumerate(new, 1)],
+    )
+    emit(
+        folder / "points_old.csv",
+        ("id", "x", "z"),
+        [(i, r["新 x"], r["新 y"]) for i, r in changes.items() if i not in removed],
+    )
+    local = (
+        read_heights(SURVEY / "adjust.csv").keys()
+        | read_heights(SURVEY / "held.csv").keys()
+    )
+    extra = sorted(local & (records.keys() - changes.keys() - set(missing)))
+    (folder / "moved.json").write_text(
+        json.dumps({k: records[k] for k in [*changes, *extra]}), encoding="utf8"
+    )
+    (folder / "removed.json").write_text(json.dumps(removed), encoding="utf8")
+
+
+def position(r, h):
+    x, y, z = (float(h[col]) for col in ("x", "y", "z"))
+    # The source poles are translated, not regenerated. Their glass,
+    # support, wear and lean remain in the same local frame.
+    bulb = [r[7 + j] + value - r[j] for j, value in enumerate((x, y, z))]
+    return row(x, y, z, KINDS[r[3]], r[4], r[5], r[6], bulb, r[10])
+
+
+def assemble(new, changes, removed, wall_ids, existing, wear, missing):
+    heights = read_heights(SURVEY / "survey.csv")
+    fresh = added(new, heights, towns())
+    entries = {r[10]: r for r in fresh}
+    for i, c in changes.items():
+        if i in removed:
+            del existing[i]
+            continue
+        h = heights[i]
+        assert (float(h["x"]), float(h["z"])) == (float(c["新 x"]), float(c["新 y"]))
+        existing[i] = position(existing[i], h)
+    # The earlier tunnel pass removed both original poles. These fixtures
+    # can only be rebuilt where the current tunnel lining leaves room.
+    for i in (13258, 13357):
+        r = existing[i]
+        assert i not in missing and r[6] in ("snow", "onsen")
+        dx, dy, dz = offset(r[6], KINDS[r[3]], r[4], r[5])
+        r[7:10] = [round(r[j] + v, 4) for j, v in enumerate((dx, dy, dz))]
+        missing.append(i)
+    entries.update(existing)
+    for i, h in read_heights(SURVEY / "adjust.csv").items():
+        r = entries[i]
+        assert i not in wall_ids
+        assert math.hypot(float(h["x"]) - r[0], float(h["z"]) - r[2]) <= 2.0001
+        entries[i] = position(r, h)
+    wall = load(SURVEY / "wall.json")
+    assert set(map(int, wall)) == wall_ids
+    for key, mount in wall.items():
+        assert len(mount) in (4, 6)
+        x, y, z, angle = mount[:4]
+        r = entries[int(key)]
+        distance = mount[5] if len(mount) == 6 else 0.5 * r[5]
+        r[7:10] = [
+            round(x + math.cos(angle) * distance, 4),
+            round(y, 4),
+            round(z + math.sin(angle) * distance, 4),
+        ]
+    # Only the older, unbuilt sites at tunnels, canopies and a snowy eave
+    # persist. Reassess the new placements using their new survey IDs.
+    held = read_heights(SURVEY / "held.csv")
+    for i, source in held.items():
+        r = entries[i]
+        assert all(float(source[c]) == r[j] for j, c in enumerate(("x", "y", "z")))
+    skip = SKIP + list(held)
+    assert len(set(skip)) == len(skip) and set(skip) <= entries.keys()
+    assert set(missing) <= existing.keys()
+    # The unbuilt tunnel and canopy lights were never in the scenery.
+    # Other legacy holds must be explicit removals in the relocation pass.
+    retire = set(skip) & existing.keys() - set(missing)
+    assert retire <= held.keys() and 10016 in retire
+    assert not set(skip).intersection(wall_ids)
+    out = {
+        "kinds": KINDS,
+        "new": [entries[r[10]] for r in fresh],
+        "old": [entries[i] for i in existing],
+        "wear": wear,
+        "missing": sorted(missing),
+        "skip": skip,
+        "variants": {"13180": "workshop", "13274": "workshop"},
+        "wall": wall,
+    }
+    active = [r for i, r in entries.items() if i not in skip]
+    assert len(entries) == len(fresh) + len(existing) == 6668
+    assert not set(missing).intersection(wall_ids)
+    assert all(0.45 < r[8] - r[1] < 6 for r in active)
+    assert not cKDTree([r[0:3:2] for r in active]).query_pairs(0.09)
+    print(
+        len(active), "active locations,", len(wall), "wall brackets,", len(skip), "held"
+    )
+    return out
+
+
+def reports(out, changes, archive):
+    indexed = {r[10]: r for r in out["new"] + out["old"]}
+    shifts = read_heights(SURVEY / "adjust.csv")
+    heights = read_heights(SURVEY / "survey.csv")
+    with_old = []
+    for i, c in changes.items():
+        r = indexed.get(i)
+        old = archive[i]
+        anchor = out["wall"].get(str(i), r)[:3] if r else ["", "", ""]
+        with_old.append(
+            [i, c["地方"], c["怎么改"], *old[:3], c["新 x"], c["新 y"], *anchor]
+        )
+    emit(
+        SURVEY / "old.csv",
+        (
+            "id",
+            "map",
+            "action",
+            "old_x",
+            "old_y",
+            "old_z",
+            "plan_x",
+            "plan_z",
+            "x",
+            "y",
+            "z",
+        ),
+        with_old,
+    )
+    override = []
+    for i in sorted(set(shifts) | set(map(int, out["wall"]))):
+        h = heights.get(i)
+        if h is None:
+            h = {"x": archive[i][0], "z": archive[i][2]}
+        r = indexed[i]
+        wall = out["wall"].get(str(i))
+        point = wall[:3] if wall else r[:3]
+        planar = math.hypot(point[0] - float(h["x"]), point[2] - float(h["z"]))
+        assert planar <= 2.0
+        override.append(
+            [
+                i,
+                r[6],
+                h["x"],
+                h["z"],
+                *point,
+                round(planar, 4),
+                "wall" if wall else "pole",
+            ]
+        )
+    emit(
+        SURVEY / "local.csv",
+        ("id", "area", "map_x", "map_z", "x", "y", "z", "metres", "support"),
+        override,
+    )
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument(
-        "--points", type=Path, help="write the input for the terrain sampler"
+        "--points",
+        type=Path,
+        help="export two coordinate tables and the previous lamp records",
     )
+    cli.add_argument("--candidate", type=Path, help="write isolated QA output")
     cli.add_argument(
-        "--apply", action="store_true", help="replace the light bank and grade report"
+        "--apply", action="store_true", help="replace the runtime lamp records"
     )
     args = cli.parse_args()
-    additions = git("show", REFERENCE + ":" + ROOT + "共用/路灯/新加的路灯.csv").decode(
-        "utf-8-sig"
-    )
-    new, raw = survey(from_git(), list(csv.DictReader(io.StringIO(additions))))
-    old = unique(raw)
-    assert len(new) == 2710 and len(old) == 4082
+    old, new, changes, removed, walls = records()
+    existing, wear, missing = archives(towns(), old, changes)
     if args.points:
-        args.points.mkdir(parents=True, exist_ok=True)
-        for file, data, start in [
-            ("points.csv", new, 1),
-            ("points_old.csv", old, 10001),
-        ]:
-            emit(
-                args.points / file,
-                ("id", "x", "z"),
-                [(i, r[2], r[3]) for i, r in enumerate(data, start)],
-            )
+        points(args.points, new, changes, existing, removed, missing)
         return
-    slugs = towns()
-    heights = read_heights(DIR / "survey.csv")
-    moves = read_heights(DIR / "move.csv")
-    for i, r in moves.items():
-        shifted = [float(r["x"]), float(r["z"])]
-        assert 0 < math.dist(new[i - 1][2:4], shifted) <= 2.00001
-        new[i - 1][2:4] = shifted
-        heights[i] = r
-    fresh = added(new, heights, slugs)
-    existing, wear, missing, trace = installed(old, heights, slugs)
-    unmatched = find_lanterns(existing, trace, wear)
-    assert {r[0] for r in unmatched} == {10085, 12044, 13272, 13273}
-    fix(existing, wear, missing, trace)
-    bases_used = bases(existing, trace)
-    out = {
-        "kinds": KINDS,
-        "new": fresh,
-        "old": existing,
-        "wear": wear,
-        "missing": sorted(missing),
-        "skip": SKIP,
-        "variants": {"13180": "workshop", "13274": "workshop"},
-    }
-    active = [r for r in fresh + existing if r[-1] not in SKIP]
-    assert len({r[10] for r in active}) == len(active)
-    assert all(0.45 < r[8] - r[1] < 6.0 for r in active)
-    assert not cKDTree([(r[0], r[2]) for r in active]).query_pairs(0.09)
-    distances = cKDTree([(r[0], r[2]) for r in existing]).query(
-        [(r[0], r[2]) for r in fresh]
-    )[0]
-    assert min(distances) > 8
-    print(
-        len(fresh),
-        "new,",
-        len(existing),
-        "old,",
-        len(missing),
-        "restored before deferrals,",
-        len(active),
-        "active positions,",
-        len(bases_used),
-        "footing samples, minimum new to old spacing",
-        min(distances),
-    )
-    if args.apply:
-        save(out)
-        emit(
-            DIR / "anchors.csv",
-            (
-                "id",
-                "source",
-                "x",
-                "y",
-                "z",
-                "kind",
-                "area",
-                "bulb_x",
-                "bulb_y",
-                "bulb_z",
-                "state",
-                "footing",
-            ),
-            [
-                (
-                    r[10],
-                    trace.get(r[10], "new"),
-                    *r[:3],
-                    KINDS[r[3]],
-                    *r[6:10],
-                    "skip" if r[10] in SKIP else wear.get(str(r[10]), "ok"),
-                    "base"
-                    if r[10] in bases_used
-                    else heights.get(r[10], {}).get("source", "deck"),
-                )
-                for r in fresh + existing
-            ],
+    archive = existing.copy()
+    out = assemble(new, changes, removed, walls, existing, wear, missing)
+    if args.candidate:
+        args.candidate.write_text(
+            json.dumps(out, separators=(",", ":")) + "\n", encoding="utf8", newline="\n"
         )
+    elif args.apply:
+        reports(out, changes, archive)
+        save(out)
     else:
         assert out == load(GAME / "terrain/places/world_lamps.json")
 

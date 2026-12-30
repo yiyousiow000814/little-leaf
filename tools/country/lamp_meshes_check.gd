@@ -22,6 +22,13 @@ func test():
 	for k in ["new","old"]:data[k]=data[k].filter(func(r):return not skipped.has(int(r[10])))
 	var m := preload("res://terrain/places/lamp_meshes.gd").new()
 	m.build(road,data)
+	var wall: Dictionary = data.get("wall",{})
+	var mounted := 0
+	var expected := missing.duplicate()
+	var lowest := INF
+	for r in data["new"]:expected[int(r[10])]=true
+	for r in data["old"]:
+		if wall.has(str(int(r[10]))):expected[int(r[10])]=true
 	var legacy := 0
 	var poles := 0
 	var glass := 0
@@ -69,10 +76,23 @@ func test():
 			var lens: Mesh = m.templates[rec[1]][1]
 			var frame := mesh.get_aabb()
 			var pane := lens.get_aabb()
-			assert(frame.position.y<0 and frame.end.y>offset.y)
-			assert(frame.intersects(AABB(pane.position+offset,pane.size)))
 			var actual:=Vector3(r[7]-r[0],r[8]-r[1],r[9]-r[2])
-			var delta:=actual.distance_to(offset.rotated(Vector3.UP,-float(r[4]))*float(r[5]))
+			var angle:=float(r[4])
+			if wall.has(str(id)):
+				mounted+=1
+				var base: Array=wall[str(id)]
+				offset=Vector3(float(base[5])/float(r[5]) if base.size()==6 else .5,0.,0.)
+				actual=Vector3(r[7]-base[0],r[8]-base[1],r[9]-base[2])
+				angle=float(base[3])
+				var clearance:=float(base[1]-r[1])+minf(frame.position.y,pane.position.y)*float(r[5])
+				lowest=minf(clearance,lowest)
+				assert(clearance>=2.4, "Too low #%s" % id)
+				assert(frame.position.x<0 and frame.end.x>offset.x)
+				if base.size()==6:assert(absf(clearance-(base[4]-r[1]-.066*r[5]))<.002)
+			else:
+				assert(frame.position.y<0 and frame.end.y>offset.y)
+			assert(frame.intersects(AABB(pane.position+offset,pane.size)))
+			var delta:=actual.distance_to(offset.rotated(Vector3.UP,-angle)*float(r[5]))
 			error=maxf(error,delta)
 			if delta>.002:
 				push_error(str("Lamp anchor mismatch #",id," ",rec[1]," ",delta," ",r))
@@ -90,10 +110,10 @@ func test():
 			tris+=mm.mesh.surface_get_array_len(0)*mm.instance_count/3
 		c.free()
 	m.live.clear()
-	assert(poles==collision and poles==data["new"].size()+missing.size())
+	assert(poles==collision+mounted and poles==expected.size())
 	assert(glass==legacy+poles)
 	assert(station==10)
-	print("cells=",m.cells.size()," new=",data["new"].size()," missing=",missing.size()," oldGlass=",legacy," poles=",poles," lenses=",glass," collision=",collision," tris=",tris," max_error_m=",error," station=",station)
+	print("cells=",m.cells.size()," new=",data["new"].size()," missing=",missing.size()," oldGlass=",legacy," poles=",poles-mounted," mounted=",mounted," min_clearance=",lowest," lenses=",glass," collision=",collision," tris=",tris," max_error_m=",error," station=",station)
 	print(variants)
 	for pos in [Vector3(8865,60,7100),Vector3(24166.8,19.,7055.1),Vector3(25016.8,14.,10582.7),Vector3.ZERO]:
 		m.tick(pos)
