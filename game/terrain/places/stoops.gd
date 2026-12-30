@@ -7,7 +7,7 @@ var stone := StandardMaterial3D.new()
 
 func _init():
 	by_place = JSON.parse_string(FileAccess.get_file_as_string("res://terrain/places/stoops.json"))
-	for index in ["stoops2", "highland_stoops", "return_stoops", "onsen_stoops"]:
+	for index in ["stoops2", "highland_stoops", "return_stoops", "onsen_stoops", "return19_stoops", "portal20_stoops"]:
 		var extra: String = "res://terrain/places/"+index+".json"
 		if not FileAccess.file_exists(extra):continue
 		var more: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(extra))
@@ -38,6 +38,7 @@ func mount(parent: Node3D, slug: String):
 	if slug=="wheat":preload("res://terrain/places/wheat_sills.gd").new().mount(holder)
 	if slug=="onsen":preload("res://terrain/places/garden_gallery.gd").new().mount(holder)
 	if slug=="onsen":preload("res://terrain/places/hill_decks.gd").new().mount(holder)
+	if slug in ["cherry","onsen","oldcity"]:preload("res://terrain/places/portal20_rails.gd").new().mount(holder,slug,by_place.get(slug,[]))
 	for row in by_place.get(slug,[]):
 		var rot := Basis(Vector3.UP,-float(row[3]))
 		var pivot := Vector3(row[1],row[7],row[2])

@@ -7,7 +7,7 @@ import entry_finish
 import street_reveals as sr
 
 TARGET = es.TARGET.with_name('star_sills.bin')
-# The 37 raised pavement lips and one short landing found in doorway_walk.
+# The 40 raised pavement lips and one short landing found in doorway_walk.
 # House and gate ordinal in the design, never a fixed world coordinate.
 LIPS = [
     (6906, 0), (18307, 1), (6922, 0), (6922, 1), (6922, 2), (15178, 0),
@@ -16,6 +16,7 @@ LIPS = [
     (18287, 0), (18188, 0), (18189, 0), (18131, 0), (18083, 1), (18090, 0),
     (15286, 1), (10368, 0), (10369, 0), (18168, 0), (10374, 1), (7080, 0),
     (6838, 1), (10310, 0), (10217, 0), (10247, 0), (15163, 1), (15167, 1), (4130, 4),
+    (7016, 0), (18382, 0), (18385, 0),
 ]
 
 

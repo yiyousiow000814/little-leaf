@@ -1,7 +1,7 @@
 """Patch only surveyed nested public plans with an extant matching exterior.
 
 Run from repository root, using a fresh work directory and compiled entry_clip:
-python tools/country/public_routes19.py WORK CLIPLIB [--second|--school|--complex] [--apply]
+python tools/country/public_routes19.py WORK CLIPLIB [--second|--school|--complex|--levels [--quay-trial]] [--apply]
 """
 import csv
 import ctypes
@@ -36,8 +36,14 @@ if complex_only:
     assert not school_only and '--second' not in sys.argv
     import public_complex19 as multi
     rows=multi.targets(S.parents[2]/'round19',rows)
+levels='--levels' in sys.argv
+if levels:
+    if school_only or complex_only or '--second' in sys.argv or '--apply' in sys.argv:
+        raise ValueError('Use a separate work copy for the level survey')
+    import public_level19 as levelwork
+    rows=levelwork.targets(S.parents[2]/'round19',rows)
 slugs=sorted(set(r['地区'] for r in rows))
-w.REV='83ed17294ebd083b7db5b931461e1648e207b4a4'
+w.REV='7b3ac4cc' if levels else '83ed17294ebd083b7db5b931461e1648e207b4a4'
 s=w.Source()
 data={}
 try:
@@ -120,8 +126,8 @@ def inspect_site(row,anchors,meshes,existing,gates,nearby):
     if school_only:
         assert len(wings)==3 and all(h['地图编号']==[2232] for h in wings)
         return follow.school(wings)
-    if not second and abs(p['一楼地板海拔']-e[1])>.05:return '首层高程不符'
-    if not second and not complex_only and len(d['地图编号'])!=1:return '多编号组合体'
+    if not levels and not second and abs(p['一楼地板海拔']-e[1])>.05:return '首层高程不符'
+    if not levels and not second and not complex_only and len(d['地图编号'])!=1:return '多编号组合体'
     floors=d['里面']
     if not floors or abs(floors[0]['地板高'])>.05:return '无地面层'
     if not any(q.get('大门') for q in floors[0]['门']):return '门不在一层'
@@ -131,6 +137,9 @@ def inspect_site(row,anchors,meshes,existing,gates,nearby):
         dx=v[:,:,0].astype(float)-x
         dy=v[:,:,2].astype(float)-y
         return np.stack((dx*c+dy*s, dx*s-dy*c,v[:,:,1]-e[1]),axis=-1)
+    if levels:
+        conflict=levelwork.review(row,d,e,meshes[k],local,'--quay-trial' in sys.argv)
+        if conflict:return conflict
     if second:
         conflict=follow.reconcile(row,d,e,meshes[k],local)
         if conflict:return conflict
@@ -147,9 +156,9 @@ def inspect_site(row,anchors,meshes,existing,gates,nearby):
     base=sh.union_all([lp.footprint(vol) for vol in d['体量']])
     diff=np.max(np.abs(bounds-base.bounds))
     if complex_only:base=multi.bounds(d)
-    if not (second or complex_only) and diff>.22:return '外墙范围不符'
+    if not (second or complex_only or levels) and diff>.22:return '外墙范围不符'
     for mat,m in meshes[k].items():
-        if mat in ('Roofs','Roof') and local(m)[:,:,2].min()<floors[-1]['地板高']+2:
+        if not levels and mat in ('Roofs','Roof') and local(m)[:,:,2].min()<floors[-1]['地板高']+2:
             return '屋顶低于顶层净高'
     for i,f in enumerate(floors):
         if any(st['式'] not in (('回转','螺旋') if second else ('回转',)) for st in f.get('楼梯',[])):return '特殊楼梯另核'
@@ -185,7 +194,7 @@ def inspect_site(row,anchors,meshes,existing,gates,nearby):
     level=p['一楼地板海拔']
     rec=[k,x,level,y,c,s,h['深'],h['宽'],0,0,len(payload),*counts,*base.bounds]
     footprint=frame(rec)
-    if second or complex_only:
+    if second or complex_only or levels:
         from shapely.affinity import affine_transform
         footprint=affine_transform(base,[c,s,s,-c,x,y])
     if any(footprint.intersection(q).area>.01 for q in nearby):return '与别的已接入平面相交'
@@ -251,7 +260,7 @@ def district(slug):
         rec[8:10]=len(raw),len(payload)
         raw.extend(payload)
         old.append(rec)
-        if second:
+        if second or levels:
             from shapely.affinity import affine_transform
             x,_,z,c,s=rec[1:6]
             site=sh.union_all([lp.footprint(v) for v in data[slug][k]['体量']])
@@ -262,6 +271,9 @@ def district(slug):
         outputs.append((r,'已接入'))
     plans[slug]=start,old
     print(slug,Counter(b for r,b in outputs if r['地区']==slug),flush=True)
+    if levels and not doors:
+        plans.pop(slug)
+        return None
     patches[path]=pack(old,raw)
     if not doors:
         raise SystemExit(f'{slug}: no new addresses. Use the pre-round19 baseline to rebuild.')
@@ -297,7 +309,7 @@ def stream():
     patches[area]=pack([step,zones],body)
 
 work.mkdir(exist_ok=True,parents=True)
-deltas={slug:district(slug) for slug in slugs}
+deltas={slug:n for slug in slugs if (n:=district(slug)) is not None}
 stream()
 counts=json.loads(ledger.read_bytes())
 for item in counts:
@@ -332,6 +344,7 @@ with (evidence/'sites.csv').open('w',encoding='utf-8-sig',newline='') as f:
     cols=['地区','编号','名称','用途','门面东','门面南','设计楼层数']
     if second:cols+=['初判','图纸首层','实装首层','高差','图纸范围','结构材质','游戏范围']
     if complex_only:cols+=['建筑段','分段实装标高','设计标高']
+    if levels:cols+=levelwork.HEADERS
     writer.writerow(cols+['通行层'])
     for r,state in outputs:
         writer.writerow([r.get(k,'') for k in cols]+[state])

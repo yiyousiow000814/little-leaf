@@ -143,6 +143,9 @@ def main():
             assert len(span)>=1
             plans[slug+'/'+key] = span
     assert additions==[[row["area"],row["id"],*map(float,list(row.values())[2:])] for row in recorded]
+    # The second street candidate exposed a gap at the last arc.
+    # Measure it separately to preserve the original batch manifest.
+    plans['leaf/17579'] = measure('leaf','17579',additions)
     if '--write' in sys.argv:
         lines = ['  '+json.dumps(k)+': '+json.dumps(v,separators=(',',':')) for k,v in plans.items()]
         PLAN.write_bytes(('{\n'+',\n'.join(lines)+'\n}\n').encode())

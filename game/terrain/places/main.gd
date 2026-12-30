@@ -97,8 +97,12 @@ func _ready():
 	corridors.load_bank("res://terrain/places/oasis_mouths.bin")
 	star_open.load_bank("res://terrain/places/star_open.bin")
 	flight_clearance.load_bank("res://terrain/places/flight_clearance.bin")
+	flight_clearance.load_bank("res://terrain/places/clearance19.bin")
+	flight_clearance.load_bank("res://terrain/places/crane_flights.bin")
 	forest_wells.load_bank("res://terrain/places/sylvan_wells.bin")
 	forest_landings.load_bank("res://terrain/places/sylvan_landings.bin")
+	forest_landings.load_bank("res://terrain/places/maple_aisles.bin")
+	forest_wells.load_bank("res://terrain/places/maple_halls.bin")
 	var fp = FileAccess.open("res://terrain/places/index.bin", FileAccess.READ)
 	var index = JSON.parse_string(block(fp).get_string_from_utf8())
 	paths = index[0]

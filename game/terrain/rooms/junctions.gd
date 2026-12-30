@@ -76,6 +76,27 @@ static func _turn(rows: PackedFloat32Array, solids: Array, depth: float, axis: V
 		preload("res://terrain/rooms/spiral_landing.gd")._bridge(rows,solids,k,[
 			[a,d,c],[a,c,b],[left,right,d],[left,d,a]],atan2(axis.z,axis.x))
 
+
+# The observatory and the wall tower both have an east opening. Join
+# the end of each spiral to the square floor cut and the starting chord.
+static func _east_return(rows: PackedFloat32Array, solids: Array, pole: Vector2, axis: Vector3):
+	var landing:=preload("res://terrain/rooms/spiral_landing.gd")
+	# The two flights wind by 5.6 radians from .35 rad, in 17 or 18 treads.
+	# Match the two contact points against the actual tessellation.
+	var c:=pole+Vector2.RIGHT.rotated(-.35)*.12
+	var d:=pole+Vector2.RIGHT.rotated(-.35)
+	var a:=pole+Vector2.RIGHT.rotated(-5.95)
+	var b:=pole+Vector2.RIGHT.rotated(-5.95)*.12
+	var edge_a:=Vector2(pole.x+1.002,a.y)
+	var edge_d:=Vector2(pole.x+1.002,d.y)
+	for k in range(0,rows.size()-20,20):
+		if absf(rows[k+5]-.07)>.0001 or absf(rows[k+7]-rows[k+27])>.0001:continue
+		var end:=landing._corners(rows,k/20)
+		if end.size()!=4:continue
+		if not end.any(func(t):return t.distance_squared_to(a)<1.e-8):continue
+		if not end.any(func(t):return t.distance_squared_to(b)<1.e-8):continue
+		landing._bridge(rows,solids,k,[[a,d,c],[a,c,b],[edge_a,edge_d,d],[edge_a,d,a]],atan2(axis.z,axis.x))
+
 static func _fold(rows: PackedFloat32Array, star: bool):
 	for k in range(0,rows.size(),20):
 		if absf(rows[k+12]-.59608)>.001 or absf(rows[k+13]-.40392)>.001:continue
@@ -124,6 +145,9 @@ static func fit(area: String, id: String, kind: int, rows: PackedFloat32Array, s
 	elif kind==2 and area=="leaf" and id in ["13101","17847","17881"]:
 		var axis:=house.global_basis.x
 		preload("res://terrain/rooms/spiral_landing.gd")._return(rows,solids,[0,32,3.2,-4.9 if id=="13101" else -5.0],false,atan2(axis.z,axis.x))
+	elif kind==2 and area=="outland" and id in ["2515","13106"]:
+		var pole:=Vector2(-6.9,-9.) if id=="2515" else Vector2(-1.95,-4.)
+		_east_return(rows,solids,pole,house.global_basis.x)
 	elif kind==2 and area=="outland" and TOWERS.has(id):
 		_turn(rows,solids,TOWERS[id],house.global_basis.x)
 	return rows.size()/20

@@ -1,0 +1,3 @@
+area,id,storeys,reached,result,stage,reason,steps,metres,max_rise,start_x,start_z,end_x,end_z,end_h,elapsed_ms
+outland,13106,2,2,pass,return,,772,43.610,0.1778,15911.066,6002.292,15911.066,6002.292,46.135,413
+outland,2515,4,4,pass,return,,1286,76.518,0.1794,12446.854,2487.434,12446.854,2487.434,330.293,286

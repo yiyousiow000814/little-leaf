@@ -131,7 +131,7 @@ func segment(a:Vector3,b:Vector3):
 
 func plan(goal:Vector3,tolerance:float):
 	var start:Vector3=walker.foot
-	if stage=="street" and rural and horizontal(start-goal).length()>22.:
+	if stage=="street" and (rural or subject.get("detour",false)) and horizontal(start-goal).length()>22.:
 		var next=segment(start,start+horizontal(goal-start).normalized()*5.)
 		if next!=null:return [next]
 	var direct=segment(start,goal)
@@ -224,6 +224,10 @@ func go(goal:Vector3,tolerance:float):
 			detours+=1
 			if stage=="street":
 				options=grid_route(walker.foot,goal,tolerance,.55,2500)
+				if options.is_empty() and subject.get("detour",false):
+					# Narrow turn onto the stoop. Follow a denser lattice with the
+					# same swept path, floor tolerance and collision capsule.
+					options=grid_route(walker.foot,goal,tolerance,.155,6200)
 			else:
 				options=grid_route(walker.foot,goal,tolerance,.145,3800)
 		if not options:return reject("path",str(walker.foot," -> ",obstacle(goal)))
@@ -331,12 +335,21 @@ func visit():
 			var marker:Vector3=street+course.normalized()*30.*via
 			marker.y=game.height_at(marker.x,marker.z)
 			if not await go(marker,.32):return false
+	# Station platforms are only reachable through the ticket hall.
+	for pt in subject.get("waypoints",[]):
+		if not await go(Vector3(pt[0],pt[1],pt[2]),.12):return false
 	var apron:=.15 if subject.slug=="leaf" and subject.id=="17651" else .28
 	if subject.slug=="leaf" and subject.id in ["17655","17654"]:
 		# Stop on the public walk before approaching these two doorsteps.
 		if not await go(door-inward*.52,.53):return false
 	elif not await go(door-inward*apron,.32):
-		if not await approach_pavement(door,inward,door-inward*apron):return false
+		if not await approach_pavement(door,inward,door-inward*apron):
+			# An outside grid target may fall in the bevel or at the step
+			# below the lintel. Reach the surveyed threshold itself.
+			if failure!="path" or not subject.get("detour",false):return false
+			detail=""
+			failure=""
+			if not await go(door,.19):return false
 	if rural and not rural.active.has(subject.id):return reject("stream_wait",str(door))
 	stage="entry"
 	for i in 80:
@@ -363,8 +376,11 @@ func visit():
 		var usable:=false
 		# A stall counter can occupy the first straight line. Find real
 		# free aisle space on either side, at least 2.35 m into the shop.
+		var aisles:=[0.,.65,-.65,1.35,-1.35,1.95,-1.95]
+		# The side aisle runs behind the two dining tables.
+		if subject.slug=="fogport" and subject.id=="19470":aisles.append(-2.62)
 		for depth in [2.35,2.85,3.35]:
-			for side in [0.,.65,-.65,1.35,-1.35,1.95,-1.95]:
+			for side in aisles:
 				var target:Vector3=door+inward*depth+inward.cross(Vector3.UP)*side
 				target.y=floor_y
 				if walker.barrier(target) or plan(target,.125).is_empty():continue
@@ -377,6 +393,11 @@ func visit():
 			if usable:break
 		if not usable:return reject("inside_path",str(walker.foot))
 	visits.append(trace.size()-1)
+	# Follow the clear side of the cutting tables up to the stair.
+	if subject.slug=="star" and subject.id in ["19859","19988"]:
+		var approach=[Vector2(-1.10,1.21),Vector2(-1.10,2.76)] if subject.id=="19859" else [Vector2(-1.39,1.41)]
+		for wp in approach:
+			if not await go(origin*Vector3(wp.x,0.,-wp.y),.10):return false
 	for floor_index in range(1,int(subject.storeys)):
 		stage="floor"+str(floor_index+1)
 		var pick=[]
@@ -393,7 +414,13 @@ func visit():
 				winding=flight[0]=="arc"
 		if pick.is_empty():return reject("no_flight",str(walker.foot))
 		var points:=[]
-		for p in pick:points.append(origin*Vector3(p[0],p[1],p[2]))
+		for p in pick:
+			var tread:=Vector3(p[0],p[1],p[2])
+			# Walk the outer part of the customs tower's last helix.
+			if subject.slug=="fogport" and subject.id=="199" and floor_index==7 and winding:
+				var hub:=Vector3(3.15,p[1],-12.95)
+				tread=hub+(tread-hub)*(.72/.58)
+			points.append(origin*tread)
 		var exit:=horizontal(points[-1]-points[-2]).normalized()
 		if winding:
 			exit=origin.basis.z*1.61

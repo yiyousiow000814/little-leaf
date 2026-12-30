@@ -1,0 +1,18 @@
+--- through_walk.gd
++++ platform.gd
+@@ -289,0 +290,2 @@
++	game.cam.position=street+Vector3.UP*walker.EYE
++	game.update_lod(true)
+@@ -311,0 +314 @@
++	walker.foot=street
+@@ -314 +317,9 @@
+-	walker.settle_spawn(.05)
++	# Separate drill: crew already on their landing, not a street start.
++	var ray:=PhysicsRayQueryParameters3D.create(street+Vector3.UP*.22,street-Vector3.UP*.22,1|8)
++	ray.hit_back_faces=true
++	var hit:Dictionary=game.get_world_3d().direct_space_state.intersect_ray(ray)
++	if hit.is_empty() or hit.normal.y<.95:return reject("no_boarding_deck")
++	if not str(hit.collider.get_path()).contains("Apron_"+subject.id):return reject("wrong_deck")
++	print("Boarding ",hit.collider.get_path()," at ",hit.position)
++	walker.foot=hit.position
++	walker.spawn_retry=0.

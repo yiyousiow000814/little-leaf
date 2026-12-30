@@ -33,6 +33,7 @@ func setup(scene: Node3D, region: String):
 	index = JSON.parse_string(bank.get_buffer(bank.get_32()).get_string_from_utf8())
 	offset = bank.get_position()
 	preload("res://terrain/places/lookout.gd").cabin(region,index)
+	if region=="snow":preload("res://terrain/rooms/snow_school.gd").fit(index)
 	if region in ["crane","sheaves"]:
 		var levels:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://terrain/places/shelter_grade.json"))["levels"][region]
 		for plan in index:
@@ -371,6 +372,7 @@ func _bind(plan: Array, parent: Node3D):
 			geometry.instance_count=rows.size()/20
 		elif kind==2:
 			preload("res://terrain/rooms/spiral_landing.gd").fit(district+"/"+id,rows,config[1],house.global_basis.x)
+			if district=="crane":preload("res://terrain/rooms/crane_landings.gd").fit(id,rows,config[1],house.global_basis.x)
 			geometry.instance_count=rows.size()/20
 		if kind==0 or kind==2:geometry.instance_count=preload("res://terrain/rooms/junctions.gd").fit(district,id,kind,rows,config[1],house)
 		if district=="star" and id=="2350" and kind==2 and count==29908 and config[3].is_empty():
@@ -569,6 +571,7 @@ func _stream(eye:Vector3):
 		var dy := probe.y-float(plan[2])
 		var high := float(plan[19]) if district=="outland" else float(plan[11])*4.
 		if district=="star" and plan[0]=="176":high=STAR_TOWER_HEIGHT
+		if district=="crane":high=preload("res://terrain/rooms/crane_landings.gd").DECK.get(plan[0],high)
 		if dy < -3. or dy > 5.+high:
 			continue
 		var x := probe.x-float(plan[1])

@@ -150,6 +150,7 @@ func advance(step:Vector3) -> bool:
 # are higher than the underlying DEM. At spawn only, identify the deck by
 # door ID and verify an upward-facing physical surface at its surveyed height.
 const Quay = preload("res://terrain/places/old_quay.gd")
+const CRANE_WALKS := [Vector3(25688.4,19.8,12020.5), Vector3(25496.6,16.7,11611.5)]
 const RAISED_APPROACH := {
 	"cloud": ["16", 2.38, -.048],
 	"dongcha": ["11285", 2.60, .12],
@@ -158,6 +159,23 @@ const RAISED_APPROACH := {
 func raised_spawn() -> bool:
 	var places = world.get_node_or_null("places")
 	if not places:return false
+	if preload("res://terrain/places/leaf_threshold.gd").on_boardwalk(self,places):return true
+	# Both crane gatehouses are reached from the wall walk. A map spawn
+	# starts on terrain underneath. Use only an actual streamed deck inside
+	# the approach, never raise a walker beneath the arch during travel.
+	for deck in CRANE_WALKS:
+		var d:=Vector2(foot.x-deck.x,foot.z-deck.z)
+		if d.x< -4. or d.x> -.45 or absf(d.y)>.9:continue
+		if foot.y>=deck.y-.17 or foot.y<deck.y-4.:continue
+		cast.from=Vector3(foot.x,deck.y+.11,foot.z)
+		cast.to=cast.from-Vector3.UP*.22
+		var hit=world.get_world_3d().direct_space_state.intersect_ray(cast)
+		if hit.is_empty() or hit.normal.y<.94 or not places.is_ancestor_of(hit.collider):continue
+		if barrier(hit.position):continue
+		foot=hit.position
+		world.cam.position=foot+EYE*Vector3.UP
+		spawn_retry=0.
+		return true
 	# Port stonework is a separate walkable deck over the bathymetry.
 	# Recover only from below, at spawn, on the streamed upward face.
 	if Quay.contains(foot):

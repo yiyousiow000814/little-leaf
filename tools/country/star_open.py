@@ -61,7 +61,7 @@ def meshes():
                     addr = stream.relative_to(GAME).as_posix(), f.tell()
                     if bank == "ornaments00" and addr[1] in (2352978, 2428546):
                         owner = 176
-                    if owner not in KEYS:
+                    if owner not in KEYS and owner not in SLABS:
                         for _ in range(4):
                             f.seek(int.from_bytes(f.read(8)[4:], "little"), 1)
                         continue
@@ -257,17 +257,131 @@ def section(data, h, mat):
         return spans, [(-1, triangles)]
 
 
+# House / wall offset / first facade slab triangle / width / depth /
+# centre of pedestrian door in facade coordinates / stair width / levels / total rise.
+SLABS = {
+    7389: (5404478, 834, 11.0, 2.6, 0.0, 1.90, 7, 1.135),
+    17310: (5566474, 268, 10.0, 3.0, 2.75, 1.35, 4, 0.650),
+}
+
+
+def stepped_slab(slab, width, depth, door, clear, count, rise):
+    origin = slab[0, 2, :3].astype(float)
+    along = (slab[0, 1, :3] - origin) / width
+    out = (slab[0, 0, :3] - origin) / depth
+    up = np.array([0.0, 1.0, 0.0])
+    assert (
+        np.linalg.norm(slab[1, 1, :3] - (origin + width * along + depth * out)) < 0.004
+    )
+    assert abs(slab[2, 0, 1] - origin[1] - 0.045) < 0.001
+    assert (
+        abs(np.linalg.norm(along) - 1.0) < 0.002
+        and abs(np.linalg.norm(out) - 1.0) < 0.002
+    )
+    colour = slab[0, 0, 6:].astype(float)
+    left = (width - clear) / 2 + door
+    right = left + clear
+    top = 0.045
+    foundation = top - rise - 0.36
+    output = []
+
+    def face(coords, normal, shade=1.0):
+        v = np.ones((4, 10))
+        v[:, :3] = origin + np.asarray(coords) @ np.array([along, out, up])
+        v[:, 6:] = colour
+        v[:, 6:9] *= shade
+        n = np.cross(v[2, :3] - v[0, :3], v[1, :3] - v[0, :3])
+        n /= np.linalg.norm(n)
+        if n @ normal < 0:
+            v = v[::-1]
+            n = -n
+        assert n @ normal > 0.98
+        v[:, 3:6] = n
+        output.extend([v[[0, 1, 2]], v[[0, 2, 3]]])
+
+    def paving(a, b, start, end, y):
+        face([(a, start, y), (a, end, y), (b, end, y), (b, start, y)], up)
+
+    def wall(a, b, d, bottom, height, direction):
+        face(
+            [(a, d, bottom), (a, d, height), (b, d, height), (b, d, bottom)],
+            direction,
+            0.90,
+        )
+
+    def side(x, start, end, bottom, height, direction):
+        face(
+            [
+                (x, start, bottom),
+                (x, start, height),
+                (x, end, height),
+                (x, end, bottom),
+            ],
+            direction,
+            0.90,
+        )
+
+    for a, b in ((0.0, left), (right, width)):
+        paving(a, b, 0.0, depth, top)
+        wall(a, b, depth, foundation, top, out)
+    side(0.0, 0.0, depth, foundation, top, -along)
+    side(width, 0.0, depth, foundation, top, along)
+    wall(0.0, width, 0.0, foundation, top, -out)
+    face(
+        [
+            (0.0, 0.0, foundation),
+            (0.0, depth, foundation),
+            (width, depth, foundation),
+            (width, 0.0, foundation),
+        ],
+        -up,
+    )
+    for i in range(count):
+        start = 0.0 if i == 0 else depth - (count - i) * 0.30
+        end = depth - (count - i - 1) * 0.30
+        level = top - i * rise / count
+        paving(left, right, start, end, level)
+        wall(
+            left,
+            right,
+            end,
+            foundation if i == count - 1 else level - rise / count,
+            level,
+            out,
+        )
+        if i:
+            side(left, start, end, level, top, along)
+            side(right, start, end, level, top, -along)
+    return np.asarray(output, dtype="<f4")
+
+
 def build():
     houses = plans()
     records = {}
     keys = set()
     for owner, mat, addr, data in meshes():
+        if owner not in KEYS:
+            continue
         patch = section(data, houses[owner], mat)
         if patch:
             keys.add(owner)
             records[addr] = patch
     assert keys == KEYS, KEYS - keys
     assert len(records) == 15
+
+    # Insert the two stepped approaches alongside the old repairs.
+    # The door centres are local. Reuse both original facade material
+    # and slab edges, including the shop's fixed umbrella positions.
+    for owner, mat, addr, data in meshes():
+        if owner not in SLABS or mat != "Walls":
+            continue
+        offset, idx, *shape = SLABS[owner]
+        if addr != ("town/star/houses03.bin", offset):
+            continue
+        patch = stepped_slab(data[idx : idx + 12], *shape)
+        assert addr not in records
+        records[addr] = ([idx, idx + 12], [(-1, patch)])
+    assert len(records) == 15 + len(SLABS)
     return encode([], records)
 
 

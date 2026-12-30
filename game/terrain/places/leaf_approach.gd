@@ -10,6 +10,10 @@ func mount(holder:Node3D):
 		mat.albedo_color=Color(color)
 		mat.roughness=.89
 		materials[color]=mat
+	# Workshop 807: return the existing first stone step around the open
+	# side of the landing. Its exposed 33 cm lip caught the foot below it.
+	_frame(holder,"807",Vector3(8984.7027,86.3,6792.1069),Vector3(.725,0,-.6888))
+	_step(-.897,.602,.34,1.184,-.21,-.57)
 	_frame(holder,"17719",Vector3(9085.8804,71.8,7022.7134),Vector3(.5724,0,.82))
 	_lower_flight(.151)
 	_frame(holder,"1544",Vector3(9448.79,67.,7011.83),Vector3(-.0318,0,-.9995))

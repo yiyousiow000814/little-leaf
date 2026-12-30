@@ -82,6 +82,16 @@ def main():
     assert lo[0]<8904.29<hi[0] and lo[2]<10445.76<hi[2] and len(chunks)==7
     for path,addr in chunks:
         table.setdefault(path,{})[str(addr)]=13227
+    # #740 7b3ac4cc: map shell 415 is the old hospital wing. 41401
+    # encompasses it, ties into 414 and supplies the sole working entrance.
+    wing=scan("leaf",{415,41401})
+    entrances={str(g[0]) for g in decode(target/'entries/leaf.bin',True)[0]}
+    assert '415' not in entrances and {'41401','414'}<=entrances
+    lo,hi,chunks=wing[415]
+    near,far,_=wing[41401]
+    assert len(chunks)==8 and np.all(lo[[0,2]]>=near[[0,2]]-.08) and np.all(hi[[0,2]]<=far[[0,2]]+.08)
+    for path,addr in chunks:
+        table.setdefault(path,{})[str(addr)]=415
     assert sum(r[-1]=='skip-sealed' for r in samples)==184
     (target/'sealed.json').write_bytes((json.dumps(table,indent=1)+'\n').encode())
     docs=GAME.parent/'docs/design/godot3d/homes/round19/border'

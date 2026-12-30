@@ -1,0 +1,4 @@
+7069c5af78ad9d9c4a13e1c8d533f14a1f8a88fbdf30e90cbabccb1d4fb88490  game/town/interior_data/maple.bin
+b91ebefb5341199bd2923383d17ca8bd485d735e6b8c5bd16951f6e9b7f6b2d5  game/terrain/places/entries/maple.bin
+5cc47403188c395081ead1ae11aee19862d09035d54ccb16dcedd4ddb3aa861e  game/terrain/places/entries/ledger.json
+ea1c5824f2c6f5b357f1dcbb530b3701ac63934ae71a4753639d12dca5624a88  game/terrain/rooms/areas.bin

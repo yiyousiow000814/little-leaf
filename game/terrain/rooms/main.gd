@@ -126,6 +126,8 @@ func _read(key: String):
 			if Rect2(Vector2(cell*step),Vector2.ONE*step).grow(21.).has_point(Vector2(location.x,location.z)):
 				item[3]+=tower[1]
 		table[cell] = item
+	if key=="snow":preload("res://terrain/rooms/snow_school.gd").cover(table,step)
+	if key=="crane":preload("res://terrain/rooms/crane_landings.gd").cover(table)
 	cells[key] = table
 
 func _drop(key: String):
