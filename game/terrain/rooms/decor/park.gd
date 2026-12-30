@@ -74,20 +74,33 @@ func _material(part, colors, code):
 	for k in part[4].size():
 		ink.set_shader_parameter(["art","base","weights"][k],_image(part[4][k]))
 	if part[3]<1.:
-		# Only two glass surfaces need the blended pass.
-		if not models.has("glass"):
-			var glass=Shader.new()
-			glass.code=PAINT.code.replace("void fragment() {","uniform float opacity;\nvoid fragment() { ALPHA=opacity;")
-			models.glass=glass
-		ink.shader=models.glass
+		ink.shader=preload("res://terrain/rooms/decor/jar.gdshader")
 		ink.set_shader_parameter("opacity",part[3])
 	return ink
+
+func _near_item(key:String) -> bool:
+	return key.begins_with("台_") or key.begins_with("墙_") or key.begins_with("地_") or key.begins_with("椅_")
+
+# Decode one nearby group per frame before the threshold is reached.
+# Visibility and collision still change together at the original distance.
+func _prime(plan:Dictionary) -> bool:
+	for row in plan.items:
+		var key:String=row[0]
+		if not _near_item(key):continue
+		var code:String=row[5]
+		var prefix:=key+"/"+code+str(plan.colors)+"/"
+		if paints.has(prefix+"0") or manifest.models[key].is_empty():continue
+		var meshes=_shape(key)
+		for i in meshes.size():
+			paints[prefix+str(i)]=_material(manifest.models[key][i],plan.colors,code)
+		return true
+	return false
 
 func _items(group: Node3D, plan: Dictionary, close: bool):
 	var groups={}
 	for row in plan.items:
 		var key=row[0]
-		var detail=key.begins_with("台_") or key.begins_with("墙_") or key.begins_with("地_") or key.begins_with("椅_")
+		var detail=_near_item(key)
 		if detail!=close:continue
 		var pose=Transform3D(Basis(Vector3.UP,deg_to_rad(row[4])),Vector3(row[1],row[2],row[3]))
 		var tag=key+"/"+row[5]
@@ -209,6 +222,7 @@ func decorate(house, id, lights):
 	for p in plan.lights:lights.append(Vector3(p[0],p[1],p[2]))
 	house.set_meta("decor",plan.items.size())
 func refresh(occupants, lights, eye):
+	var prepared:=false
 	for id in occupants:
 		if not manifest.plans.has(id):continue
 		var house=occupants[id]
@@ -226,6 +240,9 @@ func refresh(occupants, lights, eye):
 			_rug(detail,plan)
 		elif not near and detail:
 			detail.free()
+		elif not near and not prepared and not group.has_meta("primed") and rect.grow(5.).has_point(Vector2(local.x,-local.z)):
+			prepared=_prime(plan)
+			if not prepared:group.set_meta("primed",true)
 	for bulb in lights:
 		if not bulb.visible:continue
 		var warm=false
