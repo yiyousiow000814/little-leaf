@@ -302,7 +302,7 @@ func connect_places():
 	station.name="station"
 	add_child(station)
 	streams.append(station)
-	for part in ["places","elder","forest97","meadows","trainbridges","roadbridges","rails","tram","boats","crossings","paving","tunnels","cape","cliffs","outland","depots","rooms","entries","terraces"]:
+	for part in ["places","elder","forest97","meadows","trainbridges","roadbridges","rails","tram","boats","crossings","paving","tunnels","cape","cliffs","outland","depots","trains","rooms","entries","terraces"]:
 		var file="res://terrain/"+part+"/main.gd"
 		if not ResourceLoader.exists(file):
 			push_warning("Missing world part: "+file)
