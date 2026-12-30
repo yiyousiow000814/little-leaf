@@ -80,8 +80,9 @@ func _read(file: FileAccess, span: Array) -> PackedByteArray:
 	file.seek(int(span[0]))
 	return file.get_buffer(int(span[1])).decompress(int(span[2]),FileAccess.COMPRESSION_DEFLATE)
 
-func model(key: String, cut_at:=0., extension:=0., station:=false) -> ArrayMesh:
+func model(key: String, cut_at:=0., extension:=0., station:=false, low:=false) -> ArrayMesh:
 	var variant:=key if extension==0. else "%s/%f/%f"%[key,cut_at,extension]
+	if low:variant+="/under_window"
 	if cache.has(variant):
 		return cache[variant]
 	if paints.is_empty():
@@ -115,6 +116,17 @@ func model(key: String, cut_at:=0., extension:=0., station:=false) -> ArrayMesh:
 			cursor += 8*vertices
 		arrays[Mesh.ARRAY_INDEX] = data.slice(cursor,cursor+4*indices).to_int32_array()
 		cursor += 4*indices
+		if low:
+			# In the three @眠 sets the tap ends at 1.162 m and the
+			# suspended utensils begin at 1.172. Layer 1 has a wall shadow.
+			var keep:=PackedInt32Array()
+			var ids:PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
+			var v:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+			for i in range(0,ids.size(),3):
+				if maxf(v[ids[i]].y,maxf(v[ids[i+1]].y,v[ids[i+2]].y))>(.99 if layer==1 else 1.167):continue
+				keep.append_array(ids.slice(i,i+3))
+			if keep.is_empty():continue
+			arrays[Mesh.ARRAY_INDEX]=keep
 		if extension!=0. and shape.get_surface_count()==0:
 			# Short pipe crossing the logical height of an upstairs doorway.
 			# Bake the normal shader adjustment into both render and physics.
@@ -263,6 +275,12 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 				prop[6]=change[4]
 				if change.size()>5:prop[5]=change[5]
 				if change.size()>6:prop.append(change[6])
+	if district=="huwei" and id=="11983":
+		for prop in layout[0]:
+			if prop[3]<-1.:continue
+			if prop[0]=="小铁炉_B@眠":prop[1]=-2.94
+			if prop[0]=="架子_B@眠":prop[1]=-2.03
+			if prop[0]=="箱凳_B@眠":prop[1]=-3.85
 	if district=="nanmai" and id=="11376":
 		# Low bench beside the bathroom opening. Keep the tall wardrobe
 		# on the blank stretch between the window and the washstand.
@@ -280,7 +298,9 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 				prop[3]=-3.32
 	if district=="leaf":
 		preload("res://terrain/rooms/decor/station.gd").fit_lining(id,layout[0])
-	for row in layout[0]:
+	for index in layout[0].size():
+		var row=layout[0][index]
+		var low:bool=by_window.has(id) and layout.size()>2 and layout[2].has(float(index))
 		if district=="outland" and id=="20058_yard" and row[0].begins_with("坡羊二号_"):continue
 		if district=="leaf" and id=="1929" and row[1]>-1.3 and row[1]<17.5:continue
 		if district=="leaf" and preload("res://town/station_rooms.gd").in_shop(id,row[2],row[3]):continue
@@ -289,7 +309,7 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 		var flue:bool=exact and row[9]=="flue"
 		if district=="leaf" and id in preload("res://terrain/rooms/decor/station.gd").STREET:
 			instance.set_meta("station_source",row[0])
-		instance.mesh = model(row[0],row[8],row[7]) if flue else model(row[0],0.,0.,instance.has_meta("station_source"))
+		instance.mesh = model(row[0],row[8],row[7]) if flue else model(row[0],0.,0.,instance.has_meta("station_source"),low)
 		if exact or row[0].begins_with("听故事的圆毯") or (district=="wheat" and id=="2244" and row[0].begins_with("圆书架")):
 			instance.set_meta("use_geometry",true)
 		instance.position = Vector3(row[1],row[2],row[3])

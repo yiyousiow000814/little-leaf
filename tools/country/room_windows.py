@@ -28,7 +28,7 @@ def plates(path,slug):
     for key,h,model,materials,room in exterior.models(path):
         frames = styles[:]
         styles.clear()
-        if not room or h['种类']!='house' or not frames:continue
+        if not room or h['种类'] not in ('house','cabin') or not frames:continue
         if h['用途']!='住家' and '人家' not in str(h['用途']):continue
         windows = h['外观']['窗']
         if model.get('gls0'):
@@ -39,6 +39,8 @@ def plates(path,slug):
             x,y,angle = exterior.liner.face(q)
             frame = gen.wk.Fr(x,y,angle)
             kind = {'方':'rect','圆':'round','拱':'arch'}[q['形']]
+            shade = q.get('窗板')
+            if shade and shade.startswith('#'):materials[shade]={'颜色':shade}
             original(frame,Z.FC('f',0,0),0,q['底'],q['宽'],q['高'],c,kind,fr,mul,sill,q.get('窗板'))
             if q.get('并')==2:
                 frame.box(fr,-.058,.085,q['底'],.058,.136,q['底']+q['高'])
@@ -93,6 +95,7 @@ def bake(path,slug):
     patches={}
     total=0
     houses=[]
+    faces = {r['编号']:r for r in unpack(path,'房子/'+path.name+'.json')}
     for key,count in plates(path,slug):
         total+=count
         houses.append(key)
@@ -108,11 +111,18 @@ def bake(path,slug):
             n = n[good]/l[good,None]
             rgba = np.column_stack([rows[good,3,:]/255.,np.ones(len(n))])
             arrays = (v[good],np.repeat(n,3,axis=0),np.repeat(rgba,3,axis=0))
-            patches[str(pages[key,mat])]=[write(r.astype('<f4').tobytes()) for r in arrays]
+            raw = [r.astype('<f4').tobytes() for r in arrays]
+            if slug=='dukou':
+                # Pivots in the new floor survey already include the move.
+                # Keep the lower sill cut when we re-emit the timber group.
+                from dukou_halls import FLIGHTS, replacement
+                if key in FLIGHTS:
+                    h = faces[int(key)]
+                    raw = replacement(v[good],raw[2],h['位置'],h['外观']['门'][0]['中'],FLIGHTS[key]*.17,mat) or raw
+            patches[str(pages[key,mat])]=[write(r) for r in raw]
     print(len(houses),'homes',total,'openings',len(patches),'panels',len(chunks))
     # Reposition hangings and their parent furniture together. Layouts
     # are immutable on disk and are copied only when an interior streams.
-    faces = {r['编号']:r for r in unpack(path,'房子/'+path.name+'.json')}
     catalog = unpack(ROOT/'town/furnish','catalog.json')
     layout = {}
     for room in unpack(path,'里面/'+path.name+'.json'):
@@ -120,7 +130,21 @@ def bake(path,slug):
         if str(k) not in houses:continue
         items = furnish.items({**faces[k],**room})
         assert all(t[0] in catalog for t in items[0])
-        layout[str(k)] = items
+        # Wall-mounted kitchen shelves are part of the original stove mesh.
+        # Only the stoves directly under a pane need the low variant.
+        low = []
+        for i,item in enumerate(items[0]):
+            name,x,y,z,angle = item[:5]
+            if not name.startswith('灶台和水槽_') or not name.endswith('@眠'):continue
+            for win in faces[k]['外观']['窗']:
+                X,Z,A = exterior.liner.face(win)
+                if not y+1.18<win['底']+win['高'] or win['底']>=y+1.74:continue
+                normal = -(x-X)*math.sin(A)+(z-Z)*math.cos(A)
+                across = (x-X)*math.cos(A)+(z-Z)*math.sin(A)
+                if -.91<normal<-.33 and abs(across)<.98+win['宽']/2 and math.cos(A-angle)<-.98:
+                    low.append(i)
+                    break
+        layout[str(k)] = items+[low]
     (P/(slug+'_drapes.json')).write_bytes((json.dumps(layout,ensure_ascii=False,separators=(',',':'))+'\n').encode())
     if slug=="nanmai":new_drive(path,src,patches,write)
     header = json.dumps(patches,separators=(',',':')).encode()

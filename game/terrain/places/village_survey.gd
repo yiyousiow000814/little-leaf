@@ -2,7 +2,7 @@ extends RefCounted
 ## One overlay per village. Use the same triangle IDs for display and collision.
 const NAMES=["dongcha","huwei","dukou","nanmai"]
 const DIR="res://terrain/places/"
-const WINDOWS = ["nanmai"]
+const WINDOWS = ["nanmai","dongcha","huwei","dukou"]
 var windows={}
 var shells={}
 var props={}
@@ -95,6 +95,7 @@ func driveway(key,geo):
 			geo[i].append_array(packet[1].slice(p,p+int(gate[i][1])).decompress(int(gate[i][2]),FileAccess.COMPRESSION_DEFLATE))
 
 func take(source,key,geometry,edges,groups)->bool:
+	if source=="wheat/dukou/homes.bin":preload("res://terrain/places/dukou_halls.gd").shell(key,geometry,edges)
 	if windows.has(source):
 		var packet=windows[source]
 		var changes=packet[0].get(str(int(key)))
@@ -104,7 +105,6 @@ func take(source,key,geometry,edges,groups)->bool:
 				var span=changes[i]
 				var p=int(span[0])
 				geometry[i]=packet[1].slice(p,p+int(span[1])).decompress(int(span[2]),FileAccess.COMPRESSION_DEFLATE)
-	if source=="wheat/dukou/homes.bin":preload("res://terrain/places/dukou_halls.gd").shell(key,geometry,edges)
 	if shells.has(source):
 		return shells[source].take(key,geometry,edges,groups)
 	if redirects.has(source):source=redirects[source].get(key,source)
