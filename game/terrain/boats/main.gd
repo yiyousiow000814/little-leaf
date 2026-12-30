@@ -27,6 +27,7 @@ func _ready():
 			"nearby":lerpf(25.,60.,t),"middle":lerpf(80.,200.,t),
 			"limit":lerpf(440.,920.,t)})
 	preload("res://terrain/boats/cape.gd").new().install(self)
+	preload("res://terrain/boats/quays.gd").new().install(self)
 
 func populate(parent:Node3D,id:int,lod:int,reflected:bool,cloth:Dictionary):
 	var file=load(DIR+"m%02d_%d.scn"%[id,lod])
@@ -54,9 +55,11 @@ func mount(r:Dictionary,lod:int,mirror:bool):
 	afloat[r.id]={"root":root,"lod":lod,"mirror":mirror,"info":r,"mats":mats}
 	var slot:Dictionary=afloat[r.id]
 	swell(slot)
-	if r.kind=="共用_小渡轮" and lod==0:
+	if r.model in [5,16,20] and lod==0:
 		slot.cabin=preload("res://terrain/boats/cabin.gd").new()
-		slot.cabin.fit(root,mats)
+		slot.cabin.fit(root,mats,r.model)
+	elif r.model==20:
+		preload("res://terrain/boats/cabin.gd").moor(root)
 
 func focus(eye:Vector3):
 	last=eye

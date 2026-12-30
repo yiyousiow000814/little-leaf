@@ -3,7 +3,7 @@ extends SceneTree
 ## scenes. Moving door panels are deliberately outside this shape.
 const DECKS := preload("res://terrain/boats/decks.gd")
 
-var body := Node3D.new()
+var body:Node3D
 var visual := TriangleMesh.new()
 var points := []
 var contacts := []
@@ -45,7 +45,7 @@ func prepare():
 	sample("aft_rail",-8.92,2.11,.20,Vector3.RIGHT)
 	sample("stair_rail",-8.868,2.28,.87,Vector3.LEFT)
 
-func compare(space:PhysicsDirectSpaceState3D,angle:float):
+func compare(space:PhysicsDirectSpaceState3D,angle:float,model:String):
 	var errors := {}
 	for row in points:
 		var pos:Vector3=row[1]
@@ -63,8 +63,8 @@ func compare(space:PhysicsDirectSpaceState3D,angle:float):
 			print("GAP ",row," visual ",point.position," physics ",contact," err ",gap)
 			failures+=1
 		errors[row[0]]=maxf(errors.get(row[0],0.),gap)
-		contacts.append("%s,%.3f,%.4f,%.4f,%.4f,%.6f"%[row[0],angle,pos.x,pos.y,pos.z,gap])
-	print("angles=",angle," points=",points.size()," sections=",errors.size()," gaps=",failures)
+		contacts.append(model+","+"%s,%.3f,%.4f,%.4f,%.4f,%.6f"%[row[0],angle,pos.x,pos.y,pos.z,gap])
+	print(model," angles=",angle," points=",points.size()," sections=",errors.size()," gaps=",failures)
 
 func aisle(space:PhysicsDirectSpaceState3D):
 	var q:=PhysicsShapeQueryParameters3D.new()
@@ -114,29 +114,74 @@ func apertures(space:PhysicsDirectSpaceState3D):
 			print("DOOR FRAME CONTACT ",opening[0])
 			failures+=1
 
+func coach():
+	for side in [-1.,1.]:
+		for z in [1.02,1.56]:sample("flip_up",-6.3,1.97,z*side)
+		sample("swivel",3.10,1.943,1.32*side)
+		sample("sill",-5.33,1.45,2.43*side)
+		for point in [[-3.00,.105],[-2.45,.161],[-1.89,.16],[-1.30,.12],[-.76,.04],
+				[-.21,-.065],[.36,-.13],[.90,-.16],[1.47,-.15],[2.,-.08]]:
+			sample("woven_bench",point[0],1.933,point[1]+side*.33)
+		for i in 12:sample("coach_floor",-5.4+.65*i,1.48,1.25*side)
+	sample("pilot",4.15,2.06,0.)
+	sample("back_deck",-7.8,1.45,-.42)
+
+func liner():
+	for i in 14:sample("companionway",-9.38+i*.232,2.829+i*.209,2.66)
+	for i in 19:sample("hold_floor",-12.8+i*.88,2.62,.78)
+	for i in 10:sample("lounge_beam",-9.30+15.1*i/9.,7.805,.59,Vector3.DOWN)
+	for x in [-4.75,-2.83,-1.55,.33]:
+		for z in [1.74,2.59]:sample("sofa",x,6.004,z)
+	for side in [-1.,1.]:
+		for x in [2.55,4.30]:
+			for z in [1.45,2.55]:
+				sample("armchair",x,6.006,side*(z if x<3. else z-.1))
+	for x in [-8.20,-7.30,-6.40]:sample("stool",x,6.296,-1.18)
+	sample("bar",-7.2,6.57,-1.66)
+	sample("platform",-3.15,5.885,-1.44)
+	sample("lounge_counter",6.17,6.085,.22)
+	sample("wheelhouse",3.,10.74,.18)
+	sample("lounge_sill",-9.65,5.50,-3.67)
+	sample("landing",-6.204,5.519,2.66)
+	sample("quarterdeck",-14.5,2.596,.21)
+
 func run():
-	var faces:=PackedVector3Array()
-	for path in ["m16_0","cabin"]:
-		var model=load("res://terrain/boats/"+path+".scn").instantiate()
-		var mesh:MeshInstance3D=model.get_node("船身")
-		faces.append_array(mesh.transform*mesh.mesh.get_faces())
-		model.free()
-	assert(visual.create_from_faces(faces))
-	prepare()
-	survey()
-	root.add_child(body)
-	DECKS.attach(body,"共用_小渡轮")
-	body.position=Vector3(24591,72.744,10710)
-	for angle in [0.,.053]:
-		body.rotation=Vector3(angle,1.42,-angle)
-		await physics_frame
-		await physics_frame
-		compare(root.world_3d.direct_space_state,angle)
-		aisle(root.world_3d.direct_space_state)
-		apertures(root.world_3d.direct_space_state)
+	for model in ["共用_小渡轮","星川_水上巴士","共用_渡轮"]:
+		var names:=["m16_0","cabin"]
+		match model:
+			"星川_水上巴士":names=["m05_0","m05_room"]
+			"共用_渡轮":names=["m20_0","m20_room"]
+		var faces:=PackedVector3Array()
+		for path in names:
+			var scene=load("res://terrain/boats/"+path+".scn").instantiate()
+			var mesh:MeshInstance3D=scene.get_node("船身")
+			faces.append_array(mesh.transform*mesh.mesh.get_faces())
+			scene.free()
+		visual=TriangleMesh.new()
+		assert(visual.create_from_faces(faces))
+		points.clear()
+		match model:
+			"共用_小渡轮":
+				prepare()
+				survey()
+			"星川_水上巴士":coach()
+			"共用_渡轮":liner()
+		body=Node3D.new()
+		root.add_child(body)
+		DECKS.attach(body,model)
+		body.position=Vector3(24591,72.744,10710)
+		for angle in [0.,.053]:
+			body.rotation=Vector3(angle,1.42,-angle)
+			await physics_frame
+			await physics_frame
+			compare(root.world_3d.direct_space_state,angle,model)
+			if model=="共用_小渡轮":
+				aisle(root.world_3d.direct_space_state)
+				apertures(root.world_3d.direct_space_state)
+		body.free()
 	if not OS.get_environment("DECK_REPORT").is_empty() and failures==0:
 		var f:=FileAccess.open(OS.get_environment("DECK_REPORT"),FileAccess.WRITE)
-		f.store_line("section,angle_rad,x,y,z,gap_m")
+		f.store_line("model,section,angle_rad,x,y,z,gap_m")
 		for line in contacts:f.store_line(line)
 		f.close()
 	print("contacts=",contacts.size()," aisle=724 apertures=8 failures=",failures)

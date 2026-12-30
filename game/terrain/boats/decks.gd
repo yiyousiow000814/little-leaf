@@ -198,10 +198,163 @@ class Sections:
 		slab(2.234,2.709,4.625,4.736,.249)
 		slab(2.165,2.295,4.747,5.255,.229)
 
+	# Round tables, stools and end seats. A box around their corners would
+	# narrow the measured passages at the forward seats.
+	func drum(x:float,z:float,lo:float,hi:float,r:float):
+		var a := Vector3(x,lo,z)
+		var b := Vector3(x,hi,z)
+		for i in 12:
+			var u := Vector3.RIGHT.rotated(Vector3.UP,TAU*i/12.)*r
+			var v := Vector3.RIGHT.rotated(Vector3.UP,TAU*(i+1)/12.)*r
+			quad(a+u,a+v,b+v,b+u)
+			faces.append_array(PackedVector3Array([b,b+u,b+v,a,a+v,a+u]))
+
+	func waterbus():
+		deck([-9.2,1.446,2.34,-8.9,1.45,2.495,-7.,1.45,2.60,
+			2.,1.45,2.62,5.,1.45,2.49,7.35,1.45,2.19,8.8,1.387,1.67,9.21,1.26,.85])
+		slab(-6.6,6.9,1.43,1.48,2.26)
+		slab(-8.96,-8.93,1.45,2.418,2.32)
+		slab(-6.68,-6.60,3.46,3.81,.63)
+		for s in [-1.,1.]:
+			slab(-8.94,-7.,1.45,2.42,.02,2.47*s)
+			slab(-6.68,-6.60,1.45,3.81,.81,1.44*s)
+			slab(-5.99,-4.68,3.46,3.81,.10,1.94*s)
+			for z in [1.02,1.56]:
+				slab(-6.53,-6.13,1.91,1.97,.23,z*s)
+				slab(-6.54,-6.46,1.97,2.32,.225,z*s)
+			drum(3.10,1.32*s,1.48,1.82,.208)
+			drum(3.10,1.32*s,1.82,1.943,.28)
+			slab(2.76,2.846,1.87,2.14,.27,1.32*s)
+		# Inclined side glass and the dropping roof ahead of the pilot.
+		# Each row is station, roof underside, half-beam of the window base.
+		var sections := [[-6.68,3.695,2.26],[-5.99,3.718,2.26],[-4.68,3.75,2.26],
+			[0.,3.79,2.26],[2.,3.709,2.26],[3.35,3.55,2.24],[3.8,3.49,2.18],
+			[4.65,3.14,2.09],[5.9,2.55,1.80],[6.9,2.04,1.48]]
+		for i in range(1,sections.size()):
+			var p:Array=sections[i-1]
+			var q:Array=sections[i]
+			for s in [-1.,1.]:
+				var a:=Vector3(p[0],p[1],0)
+				var b:=Vector3(q[0],q[1],0)
+				var c:=Vector3(q[0],q[1],(q[2]-.395)*s)
+				var d:=Vector3(p[0],p[1],(p[2]-.395)*s)
+				quad(a,b,c,d)
+				quad(a+Vector3.UP*.15,b+Vector3.UP*.15,c+Vector3.UP*.15,d+Vector3.UP*.15)
+				if i==2:continue # side doors
+				var u:=Vector3(p[0],1.78,p[2]*s)
+				var v:=Vector3(q[0],1.78,q[2]*s)
+				quad(d,c,v,u)
+				quad(u,v,v-Vector3.UP*.33,u-Vector3.UP*.33)
+		slab(6.85,6.90,1.45,2.04,1.48)
+		drum(4.15,0.,1.48,1.94,.22)
+		drum(4.15,0.,1.94,2.06,.245)
+		slab(4.72,5.56,1.48,2.20,1.27)
+		for end in [[-3.70,-.004],[2.75,.046]]:
+			drum(end[0],end[1],1.48,2.00,.36)
+		# Back-to-back curved cushions. Preserve the wider shoulder space.
+		var spine := [[-3.34,.062],[-3.,.105],[-2.,.166],[-1.,.067],
+			[0.,-.094],[1.,-.168],[2.,-.078],[2.40,-.012]]
+		for i in range(1,spine.size()):
+			var p:Array=spine[i-1]
+			var q:Array=spine[i]
+			for strip in [[1.48,1.72,.401],[1.72,1.933,.58],[1.933,2.39,.111]]:
+				var first:=faces.size()
+				slab(p[0],q[0],strip[0],strip[1],strip[2])
+				for j in range(first,faces.size()):
+					faces[j].z+=p[1] if faces[j].x<(p[0]+q[0])*.5 else q[1]
+
+	func car_ferry():
+		# Ramp hinge, aft vehicle deck, garage and curved bow. The moving
+		# ramp and turntable belong to cabin.gd, not these fixed sections.
+		slab(-16.74,-16.43,2.55,2.62,2.95)
+		slab(-16.43,-13.40,2.54,2.596,3.48)
+		slab(-13.4,8.05,2.46,2.62,3.8)
+		deck([8.05,2.62,3.8,11.,3.074,3.66,12.,3.46,3.48,14.,4.24,2.80,15.8,4.71,1.5,16.3,4.819,.64])
+		slab(8.05,8.24,2.62,5.35,3.8)
+		slab(-13.51,-13.4,4.94,5.35,3.8)
+		for s in [-1.,1.]:
+			slab(-16.69,-16.51,2.62,4.72,.09,2.95*s)
+			slab(-16.54,-13.40,2.60,3.55,.04,3.45*s)
+			slab(-13.5,-13.4,2.62,4.94,.425,3.375*s)
+			slab(-13.5,8.3,2.62,5.35,.075,3.875*s)
+			slab(-13.8,8.7,5.5,6.58,.024,4.12*s)
+		# Stair opening goes through the underside of the lounge as well
+		# as its finished flooring. Beam ends land at the stair stringer.
+		for i in 19:
+			var x := -12.6+i*1.1
+			var right := 2.08 if i>=3 and i<=5 else 3.8
+			slab(x-.03,x+.03,5.12,5.24,(right+3.8)*.5,(right-3.8)*.5)
+		for zone in [[-13.99,-9.56,-4.24,4.24],[-9.56,-6.19,-4.24,2.07],
+				[-9.56,-6.19,3.275,4.24],[-6.19,8.9,-4.24,4.24]]:
+			var x0:float=zone[0]
+			var x1:float=zone[1]
+			var z0:float=zone[2]
+			var z1:float=zone[3]
+			slab(x0,x1,5.35,5.50,(z1-z0)*.5,(z0+z1)*.5)
+			var lo:=maxf(z0,-3.8)
+			var hi:=minf(z1,3.8)
+			slab(maxf(x0,-13.4),minf(x1,8.05),5.24,5.35,(hi-lo)*.5,(hi+lo)*.5)
+			if z0>=3.25:continue
+			lo=maxf(z0,-3.25)
+			hi=minf(z1,3.25)
+			slab(maxf(x0,-10.1),minf(x1,6.32),5.5,5.55,(hi-lo)*.5,(hi+lo)*.5)
+		# The inner plywood landing projects 60 mm past the exterior
+		# cutout, underneath the last 36 mm of tread fourteen.
+		slab(-6.25,-6.19,5.47,5.519,.55,2.66)
+		for i in 14:
+			var x := -9.50+.232*i
+			var y := 2.829+.209*i
+			slab(x,x+.27,y-.035,y,.54,2.66)
+		for z in [2.09,3.23]:
+			quad(Vector3(-9.60,2.62,z),Vector3(-6.18,5.48,z),
+				Vector3(-6.18,6.50,z),Vector3(-9.60,3.64,z))
+		slab(-9.52,-6.38,5.55,6.52,.018,2.10)
+		slab(-9.52,-9.48,5.55,6.52,.55,2.65)
+		# Main lounge, exterior rail and closed bridge above.
+		slab(-13.82,-13.78,5.5,6.60,4.12)
+		slab(-10.90,7.2,8.,8.16,3.75)
+		slab(-10.25,6.54,7.88,8.,3.35)
+		slab(-10.25,-10.1,5.50,7.88,3.25)
+		slab(6.32,6.54,5.5,7.88,3.25)
+		for s in [-1.,1.]:
+			slab(-10.25,-10.02,5.50,7.88,.05,3.30*s)
+			slab(-9.24,6.54,5.50,7.88,.05,3.30*s)
+			slab(-10.02,-9.24,7.58,7.88,.05,3.30*s)
+		for i in 10:
+			var x := -9.3+15.1*i/9.
+			slab(x-.045,x+.045,7.805,7.88,3.25)
+		slab(1.60,5.47,8.16,10.60,2.35)
+		slab(1.107,5.993,10.60,10.74,2.743)
+		# Bar, raised carpet, sofas, paired armchairs and window counter.
+		slab(-8.75,-5.55,5.55,6.57,.825,-2.375)
+		for x in [-8.20,-7.30,-6.40]:
+			drum(x,-1.18,5.55,6.18,.067)
+			drum(x,-1.18,6.18,6.296,.175)
+		slab(-5.05,.55,5.55,5.885,1.09,-2.14)
+		slab(-5.05,-3.75,5.55,5.71,.20,-.83)
+		drum(-2.6,-2.1,5.885,6.22,.374)
+		for x in [-4.81,-2.79,-1.61,.41]:
+			slab(x-.41,x+.41,5.65,6.004,.875,2.18)
+			var back:float=x+(-.365 if x< -4. or (x> -2. and x<0) else .365)
+			slab(back-.055,back+.055,6.004,6.49,.875,2.18)
+		for x in [-3.8,-.60]:drum(x,2.25,5.55,6.132,.39)
+		slab(-2.45,-1.95,5.55,6.385,.965,2.265)
+		for s in [-1.,1.]:
+			for x in [2.55,4.30]:
+				for z in [1.45,2.55]:
+					var centre:float=s*(z if x<3 else z-.10)
+					drum(x,centre,5.55,6.006,.303)
+					var back:float=x-.30 if x<3 else x+.18
+					slab(back-.076,back+.076,5.80,6.39,.32,centre)
+		slab(5.9,6.32,5.55,6.085,3.25)
+		slab(6.27,6.32,6.085,6.12,3.25)
+
 	# Closed cabins have solid walls. Open cabins have separate side panels
 	# and roofs, to avoid blocking their interiors and companionways.
 	func build(model: String):
 		match model:
+			"共用_渡轮":car_ferry()
+			"星川_水上巴士":waterbus()
 			"北角渔港_拖网渔船":
 				deck([-5.92,.56,1.42,-4.5,.55,1.65,-1,.55,1.8,2.5,.55,1.38,3.5,.82,.98,4.5,1.24,.54,5.64,2.21,.16])
 				slab(.25,2.95,2.9,3.02,1.17)

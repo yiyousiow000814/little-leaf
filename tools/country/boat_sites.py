@@ -2,7 +2,7 @@ import subprocess,json,sys,math
 from pathlib import Path
 import numpy as np
 from collections import defaultdict,Counter
-rev='36d29ea68c82fddcda972e82e35378a354bfe5b5'
+rev='b64759358e76a448eb40542ea690805cde18fb3a'
 folder='docs/design/world/codex/'
 def asset(path):
  return subprocess.check_output(['git','-c','gc.auto=0','show',f'{rev}:{folder}'+path])
@@ -72,7 +72,6 @@ def build(data,sites,dem,water):
   skip='对照表保留或未指定' if not alias else ''
   if (x,z)==(20603.2,13484.8):skip='与潮见村重复，角度比例一致、相距0.05米'
   if t=='海边小镇' and k=='boat' and x in (6735.6,6245.63):skip='原翻船'
-  if k=="ferryboat" or (t=="星川" and k=="ferryboat_s"):skip="36d29ea6 暂停替换，保留原件"
   if i==323:skip="教学船保留原儿童梯、船舵、甲板和入口"
   if i in [261,262,263,301,306]:skip='docks.skiff 倒扣在岸上'
   if i in [396,407,441]:skip='保留不完美设计，分别为修理龙骨、岸桩系绳、鸟巢'
@@ -81,7 +80,8 @@ def build(data,sites,dem,water):
   land=float(grounds[i-1]);sea=max(0.,float(wet[i-1]))
   dry=k in ('hull','boat_rib') or land>=sea
   if t=='小叶镇' and k in ('rowboat','swanboat'):dry=False;sea=47.0888  # 云影湖 uses local water, missing from the world raster.
-  if i in (225,248):assert skip
+  if i==225:assert (x,z,k)==(11130.6,10331,'ferryboat') and not skip
+  if i==248:assert t=='星川' and k=='ferryboat_s' and not skip
   if i==210:land=1.55  # 船台
   if i==363:land=1.55;dry=True  # Timber surface in breeze/streets
   if i==390:land=1.9995
@@ -93,7 +93,7 @@ def build(data,sites,dem,water):
 def save(out):
  OUT.mkdir(parents=True,exist_ok=True)
  rows=[list(d.values())[:9] for d in out.values()if not d['skip']]
- (OUT/'moorings.json').write_text('[\n'+',\n'.join(json.dumps(r,ensure_ascii=False,separators=(',',':')) for r in rows)+'\n]\n', encoding='utf8')
+ (OUT/'moorings.json').write_text('[\n'+',\n'.join(json.dumps(r,ensure_ascii=False,separators=(',',':')) for r in rows)+'\n]\n', encoding='utf8',newline='\n')
  print('moorings',len(rows),'dry',sum(r[6] for r in rows))
 import mesh,reg_port,coast_port,things,docks,desert_props,villages14_props
 from random import Random
@@ -101,6 +101,7 @@ def templates(rows,dims):
  pieces=[]
  for r in rows:
   k,t,x,z,s,a=(r[q] for q in ('kind','town','x','z','scale','yaw'))
+  if r['id']==225:x,z=11134.,10300.  # First bake predated the vehicle berth
   f=mesh.Frame(x,z,0,-a,'Paint')
   mesh.groups.clear()
   if t=='贝壳岛':continue
@@ -195,6 +196,21 @@ def cutmap(out,dims):
     while b+1<n and inside[b+1]:b+=1
     hits=np.arange(a,b+1)
    add(adr,i,g,hits)
+ # The new car berth supersedes the two mooring lines on the old
+ # passenger pier. Keep both quay bollards, the pier and other boats.
+ p=GAME/'town/oldcity/earth.json'
+ for mat,adr,g in batches(p,places.read_json(p)):
+  if mat not in ('Iron','Timber'):continue
+  for x,x2 in [(11148.2,11149.9),(11119.8,11118.1)]:
+   lo,hi=sorted((x,x2))
+   if mat=='Iron':lo=hi=x
+   mask=np.all((g[:,:,0]>lo-.205)&(g[:,:,0]<hi+.205)&
+               (g[:,:,2]>=(10299.9 if mat=='Iron'else 10294.25))&(g[:,:,2]<10300.06),axis=1)
+   if not mask.any():continue
+   idx=np.flatnonzero(mask)
+   assert len(idx)==(24 if mat=='Iron' else 105)
+   add(adr,225,g,idx)
+ assert removed[225]==1671+258 and removed[248]==1371
  # The only island ferry uses an older single-mesh prefab. Its hull,
  # mast and railings form one uninterrupted block of 3050 triangles.
  r=out[398]
@@ -228,7 +244,7 @@ def cutmap(out,dims):
  for i,n in removed.items():
   if out[i]['kind']=='hull':print('hull',i,n)
  print('retire',len(removed),len(registry),sum(removed.values()))
- (OUT/'legacy.json').write_text(json.dumps([index,rural],separators=(',',':'))+'\n',encoding='utf8')
+ (OUT/'legacy.json').write_text(json.dumps([index,rural],separators=(',',':'))+'\n',encoding='utf8',newline='\n')
  return removed
 import struct
 def hull(name,fold):
@@ -311,13 +327,13 @@ def risks(out,dims):
 def report(out,removed,lines):
  REPORT.mkdir(parents=True,exist_ok=True)
  with (REPORT/'sites.csv').open('w',encoding='utf-8-sig',newline='')as fp:
-  writer=csv.writer(fp)
+  writer=csv.writer(fp,lineterminator='\n')
   writer.writerow(['编号','来源','索引从0起','地区','种类','X','Z','原方向弧度','原比例','模型','Y','yaw','上岸','原件撤除三角数或实例','说明'])
   for i,d in out.items():
    active=not d['skip']
    writer.writerow([i,d['source'],d['index'],d['town'],d['kind'],d['x'],d['z'],-d['yaw'],d['scale'],d['model'] if active else '',d['y'] if active else '',d['yaw'] if active else '',d['dry'] if active else '',removed.get(i,'实例' if active else ''),d['skip']])
  with (REPORT/'clearance.csv').open('w',encoding='utf-8-sig',newline='')as fp:
-  writer=csv.writer(fp)
+  writer=csv.writer(fp,lineterminator='\n')
   writer.writerow(['编号','地区','X','Z','种类','投影重叠类型','另一编号','重合平方米或桥轴长度','重合中心X','重合中心Z'])
   writer.writerows(lines)
  print('risks',Counter(row[5]for row in lines))

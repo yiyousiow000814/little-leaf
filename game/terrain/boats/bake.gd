@@ -28,19 +28,46 @@ func coat(old:BaseMaterial3D):
 	surfaces[old]=mat
 	return mat
 
-func bake(record:Dictionary,id:int)->bool:
+# b64759358 also has a fixed pane crossing the starboard saloon doorway.
+# Preserve the glass attached to the moving leaf and every adjacent window.
+func clear_opening(m:MeshInstance3D)->bool:
+	var result:=ArrayMesh.new()
+	var removed:=0
+	var pane:=AABB(Vector3(-9.891,6.449,3.305),Vector3(.522,.962,.010))
+	for i in m.mesh.get_surface_count():
+		var old=m.mesh.surface_get_material(i)
+		var data=m.mesh.surface_get_arrays(i)
+		if old.resource_name=="glass":
+			var idx:PackedInt32Array=data[Mesh.ARRAY_INDEX]
+			var xyz:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+			var keep:=PackedInt32Array()
+			for j in range(0,idx.size(),3):
+				if pane.has_point(xyz[idx[j]]) and pane.has_point(xyz[idx[j+1]]) and pane.has_point(xyz[idx[j+2]]):
+					removed+=1
+				else:
+					keep.append_array(idx.slice(j,j+3))
+			data[Mesh.ARRAY_INDEX]=keep
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+		result.surface_set_material(i,old)
+	if removed!=56:
+		push_error("Review ferry saloon pane: "+str(removed))
+		return false
+	m.mesh=result
+	return true
+
+func bake(record:Dictionary,id:int,cabin:=false)->bool:
 	var src=OS.get_environment("HULLS").path_join(record["船"]+".glb")
 	var doc:=GLTFDocument.new()
 	var state:=GLTFState.new()
 	if doc.append_from_file(src,state)!=OK:return false
 	var craft=doc.generate_scene(state)
-	var cabin:=id==-1
 	for tier in (1 if cabin else 3):
 		var frame=craft.find_child(["近","中","远"][tier],true,false)
 		if not frame:return false
 		var count:=0
 		for m in frame.find_children("*","MeshInstance3D",true,false):
 			m.owner=frame
+			if cabin and id==20 and m.name=="船身" and not clear_opening(m):return false
 			for i in m.mesh.get_surface_count():
 				var old=m.mesh.surface_get_material(i)
 				m.mesh.surface_set_material(i,coat(old))
@@ -49,7 +76,9 @@ func bake(record:Dictionary,id:int)->bool:
 			print("COUNT ",id," ",tier," ",count," vs ",record["近中远面数"][tier])
 		var packed:=PackedScene.new()
 		if packed.pack(frame)!=OK:return false
-		if ResourceSaver.save(packed,ROOT+("cabin.scn" if cabin else "m%02d_%d.scn"%[id,tier]),ResourceSaver.FLAG_COMPRESS)!=OK:return false
+		var file:="m%02d_%d.scn"%[id,tier]
+		if cabin:file="cabin.scn" if id==16 else "m%02d_room.scn"%id
+		if ResourceSaver.save(packed,ROOT+file,ResourceSaver.FLAG_COMPRESS)!=OK:return false
 	craft.free()
 	surfaces.clear()
 	images.clear()
@@ -57,14 +86,15 @@ func bake(record:Dictionary,id:int)->bool:
 
 func _initialize():
 	var records=JSON.parse_string(FileAccess.get_file_as_string(ROOT+"catalog.json"))
-	for i in records.size():
-		if records[i]==null:continue
+	for key in OS.get_environment("HULL_IDS").split(",",false):
+		var i:=int(key)
 		if not bake(records[i],i):
-			push_error("failed to bake "+str(i))
+			push_error("failed to bake "+key)
 			quit(1)
 			return
-	if not bake({"船":"共用_小渡轮_里面"},-1):
-		quit(1)
-		return
-	print("Baked ",records.size()-records.count(null)," boats and one cabin")
+		if i in [5,16,20] and not bake({"船":records[i]["船"]+"_里面"},i,true):
+			push_error("failed to bake cabin "+key)
+			quit(1)
+			return
+		print("Baked ",records[i]["船"])
 	quit()

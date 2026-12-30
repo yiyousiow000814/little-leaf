@@ -3,6 +3,8 @@ extends SceneTree
 ## one distinct board, seat or top above the main deck by casting downward.
 const DECKS := preload("res://terrain/boats/decks.gd")
 const SPOTS := {
+	"共用_渡轮":[-15.,0.,2.596,-11.,0.,5.50,0.,.2,8.16],
+	"星川_水上巴士":[-8.,0.,1.45,2.,0.,3.852],
 	"北角渔港_拖网渔船":[-2.5,0,.55, 1.5,0,3.02],
 	"千层湾_稻船":[-.2,0,.05, -.62,0,.46],
 	"小叶镇_划桨小船":[.4,0,0, -1.6,0,.35],
@@ -52,7 +54,7 @@ func run():
 	var manifest=JSON.parse_string(FileAccess.get_file_as_string("res://terrain/boats/catalog.json"))
 	var boats := []
 	var reference:={}
-	assert(SPOTS.size()==21)
+	assert(SPOTS.size()==23)
 	for j in manifest.size():
 		if manifest[j]==null:continue
 		var key:String=manifest[j]["船"]

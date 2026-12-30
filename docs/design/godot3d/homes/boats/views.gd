@@ -99,7 +99,31 @@ var eyes={"h37":[Vector3(5042.471,3.081,1284.727),Vector3(5029.5,1.391,1280.87),
 "star251":[Vector3(25254.664,13.874,10155.266),Vector3(25247.5,11.405,10160.6),57.],
 "star254":[Vector3(25263.964,13.874,10155.266),Vector3(25256.8,11.405,10160.6),57.],
 "star256":[Vector3(25220.884,13.874,10140.322),Vector3(25223.0,11.405,10149.0),57.],
-"star257":[Vector3(25207.932,13.874,10172.911),Vector3(25199.0,11.405,10173.0),57.]}
+"star257":[Vector3(25207.932,13.874,10172.911),Vector3(25199.0,11.405,10173.0),57.],
+"busSea":[Vector3(24801.5643,4.0000,10388.7486),Vector3(24816.0400,2.0000,10403.2900),56.],
+"busPort":[Vector3(24829.4518,6.0000,10415.8647),Vector3(24816.0400,2.0000,10403.2900),55.],
+"busRow":[Vector3(24815.9301,3.0200,10409.1966),Vector3(24815.9756,2.4500,10401.2910),79.],
+"busBow":[Vector3(24817.1425,2.9600,10399.0023),Vector3(24815.8168,2.4200,10406.2987),74.],
+"busScreen":[Vector3(24817.4524,2.8700,10406.4462),Vector3(24816.2267,2.4500,10409.0870),74.],
+"busGate":[Vector3(24816.8394,2.9700,10408.5370),Vector3(24818.4608,2.4500,10408.5548),73.],
+"busGateOpen":[Vector3(24816.8394,2.9700,10408.5370),Vector3(24818.4608,2.4500,10408.5548),73.],
+"busRear":[Vector3(24816.3027,2.9900,10411.4458),Vector3(24816.2557,2.3700,10409.9865),73.],
+"busRearOpen":[Vector3(24816.3027,2.9900,10411.4458),Vector3(24816.2557,2.3700,10409.9865),73.],
+"ferryApproach":[Vector3(11103.6000,4.4700,10331.6500),Vector3(11118.6000,3.3000,10331.0000),60.],
+"ferrySea":[Vector3(11159.6000,8.0000,10355.0000),Vector3(11130.6000,5.0000,10331.0000),56.],
+"ferryOver":[Vector3(11101.6000,20.0000,10350.0000),Vector3(11127.6000,3.0000,10331.0000),59.],
+"ferryDeck":[Vector3(11115.3600,4.1800,10329.7000),Vector3(11133.6000,3.3400,10331.4000),73.],
+"ferryTurn":[Vector3(11130.5500,4.2400,10329.5000),Vector3(11135.2800,2.7200,10331.0000),74.],
+"ferryStair":[Vector3(11119.8000,4.1700,10331.5400),Vector3(11119.4000,4.3800,10334.0000),76.],
+"ferrySofa":[Vector3(11121.2900,7.1400,10330.3700),Vector3(11133.9200,6.4100,10331.4700),72.],
+"ferryBar":[Vector3(11135.4500,7.1900,10330.5000),Vector3(11123.7700,6.6800,10332.1800),76.],
+"ferrySide":[Vector3(11120.9700,7.1300,10332.7500),Vector3(11120.9700,6.5500,10334.4000),74.],
+"ferrySideOpen":[Vector3(11120.9700,7.1300,10332.7500),Vector3(11120.9700,6.5500,10334.4000),74.],
+"busPier":[Vector3(24828.0338,16.0000,10402.9036),Vector3(24820.1345,0.0000,10406.1597),65.],
+"ferryPier":[Vector3(11104.6000,14.0000,10347.0000),Vector3(11114.6000,1.4000,10331.0000),66.],
+"ferryBoard":[Vector3(11118.6000,4.2300,10331.5800),Vector3(11112.6000,2.8500,10331.1500),65.],
+"ferrySteps":[Vector3(11121.2200,4.2400,10331.2200),Vector3(11123.3500,5.4400,10334.0800),76.],
+"ferryStairsTop":[Vector3(11126.1800,7.1000,10332.9900),Vector3(11123.4700,5.6600,10333.7100),68.]}
 func _initialize():run.call_deferred()
 func frame():
 	clock+=.016
@@ -125,9 +149,9 @@ func shot(id:String,measure:bool):
 		places.focus(cam.position)
 		if i>=29 and places.active.size()>=places.wanted.size() and world.cover.tufts.settled():break
 		if i==899:bad+=1
-	if id.trim_suffix("Open") in ["gate","board","aft","right"]:
-		var ferry=world.get_node("boats").afloat[82].cabin
-		var index={"gate":3,"aft":2,"board":0,"right":1}[id.trim_suffix("Open")]
+	if id.trim_suffix("Open") in ["gate","board","aft","right","busGate","busRear","ferrySide"]:
+		var ferry=world.get_node("boats").afloat[248 if id.begins_with("bus") else (225 if id.begins_with("ferry") else 82)].cabin
+		var index={"gate":3,"aft":2,"board":0,"right":1,"busGate":2,"busRear":4,"ferrySide":1}[id.trim_suffix("Open")]
 		var target=id.ends_with("Open")
 		if ferry.doors[index].open!=target:
 			if not ferry.toggle(cam.position,-cam.global_basis.z):bad+=1

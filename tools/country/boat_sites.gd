@@ -32,6 +32,23 @@ func run():
 			var wanted = int(t[0])
 			for i in range(0,t[1].size(),2):
 				wanted -= int(t[1][i+1]-t[1][i])
+			if k=="town/oldcity/fixtures00.bin" and key==1164868:
+				var vertices:PackedVector3Array=out[0][0][Mesh.ARRAY_VERTEX]
+				var old_flag:=0
+				var new_flag:=0
+				for v in vertices:
+					if v.y<3.:continue
+					if Vector2(v.x-11104.,v.z-10336.).length()<2.:old_flag+=1
+					if Vector2(v.x-11107.,v.z-10322.).length()<2.:new_flag+=1
+				print("Flag old tall vertices ",old_flag," new ",new_flag)
+				assert(old_flag==0 and new_flag>0)
+			for span in [["oldcity",18721033,2177,3848],["star",26474673,0,208],["star",26515053,0,1163]]:
+				if k=="town/%s/streets00.bin"%span[0] and key==span[1]:
+					var covered:=0
+					for i in range(0,t[1].size(),2):
+						covered+=maxi(0,mini(span[3],t[1][i+1])-maxi(span[2],t[1][i]))
+					assert(covered==span[3]-span[2])
+					print("Retired ",span[0]," offset ",key," faces ",covered)
 			if visible != wanted:push_error(str([k,key,visible,wanted]))
 			n += 1
 			for i in range(0,t[1].size(),2):
@@ -71,6 +88,8 @@ func run():
 	barge.free()
 	var cape = preload("res://terrain/boats/cape.gd").new()
 	cape.install(world)
+	var quay = preload("res://terrain/boats/quays.gd").new()
+	quay.install(world)
 	await physics_frame
 	await physics_frame
 	var pp = rural.index.pages["17_47"]
@@ -87,6 +106,20 @@ func run():
 			if hit.is_empty() or absf(v.y-hit.position.y)>.025:push_error(str(["Support",key,v,hit]))
 			checks+=1
 	print("Cape supports ",checks)
+	var count_apron:=0
+	var max_error:=0.
+	for j in 43:
+		for i in 45:
+			var pos:Vector3=quay.surface(.2-i*.3,14.95-j*.42)
+			if i==0 and j==36:pos=Vector3(.65,quay.BED,0.)
+			var v:Vector3=quay.ORIGIN+pos
+			var ray:=PhysicsRayQueryParameters3D.create(v+Vector3.UP,v-Vector3.UP,8)
+			var hit:=root.world_3d.direct_space_state.intersect_ray(ray)
+			if hit.is_empty():push_error(str(["Apron",v]))
+			else:max_error=maxf(max_error,absf(hit.position.y-v.y))
+			count_apron+=1
+	print("Quay ",count_apron," max error ",max_error)
+	assert(max_error<.01)
 	world.queue_free()
 	await process_frame
 	quit()
