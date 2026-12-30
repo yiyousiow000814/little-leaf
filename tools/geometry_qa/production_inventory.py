@@ -239,15 +239,15 @@ BOOT_SOURCE_TREE = "4f72075a9e414ca30fd7119ef632bff9992f3645"
 
 # #765 adds two settings autoloads. Archive the original optional loader
 # separately. The new owner and page expose options, not any cafe geometry.
-# The loader tree names fdea0b56. The preset below adds only levels.json
-# to the six include filters and is bound independently of that source tree.
-QUALITY_SOURCE_TREE = "a87f589a624b069bbbaa8382c54c73741da25435"
+# The loader tree names 2aa4a933. Since fdea0b56 the settings owner
+# and levels file configure 3D shadow splits. Verify the full set together.
+QUALITY_SOURCE_TREE = "8912bf396266c1a72b57f0fc597fc9afe788f220"
 QUALITY_INPUTS = {
     "game/project.godot": "3d99e8d26af5c08450b6d07a9d83dbb4c9b30dc2",
-    "game/quality/quality.gd": "6106a1ce93b62b6d121e1efe1d953b5a3dae7a1f",
+    "game/quality/quality.gd": "ee7693d28d6f0eaa878fdd85fc452f7415be0c76",
     "game/quality/menu.gd": "4c94c08ae9b958f395d9c5f031ecdda057f93c9a",
     "game/quality/page.gd": "879239ca91fece1cb1408744c6f3831750098c47",
-    "game/quality/levels.json": "2612e4b276f7892131244521d1c5c295450e9695",
+    "game/quality/levels.json": "da9bd38307fbcd229cc75fe7d6a954af7a91e0d4",
     "game/scripts/ui/cafe_settings.gd": "0a11f242fb9f37ba362c317f0918e621c5d64ad9",
     WATER_CABINET_PRESET: "8dffdd30279c91daa6c8056148e1c1c3e17e3aa2",
 }
