@@ -1,5 +1,5 @@
 extends RefCounted
-## Both street segments use the same lamp survey and climate/quality budget.
+## Shop glazing, porch lamps and the mid-block traffic signals.
 
 static func tag_windows(geometry:Array):
 	# Facade panes are paired triangles. Store local coordinates and a
@@ -32,52 +32,9 @@ static func part(parent,mesh:Mesh,pos:Vector3,mat:Material):
 	parent.get_node("/root/Quality").distance(instance,"scenery",0.,94.,5.)
 	return instance
 
-static func shade(parent,mat,y:float,bottom:float,top:float,height:float,sides:int):
-	var glass:=CylinderMesh.new()
-	glass.radial_segments=sides
-	glass.rings=1
-	glass.top_radius=top
-	glass.bottom_radius=bottom
-	glass.height=height
-	return part(parent,glass,Vector3.UP*y,mat)
-
-static func light(sky,base:Node3D):
-	var lamp:=OmniLight3D.new()
-	lamp.light_color=Color("ffcf89")
-	lamp.omni_range=6.9
-	lamp.omni_attenuation=1.25
-	lamp.light_size=.18
-	lamp.distance_fade_enabled=true
-	lamp.distance_fade_begin=42.
-	lamp.distance_fade_length=14.
-	lamp.position=Vector3.DOWN*.37
-	base.add_child(lamp)
-	sky.register_light(lamp,2.05)
-
 static func install(sky):
-	var glow:=StandardMaterial3D.new()
-	glow.albedo_color=Color("e5cea5")
-	glow.emission=Color("ffc773")
-	sky.register_glass(glow,1.24)
+	# The nine street lamps are part of the shared world pool.
 	preload("res://terrain/places/station_signals.gd").install(sky)
-	var plans=JSON.parse_string(FileAccess.get_file_as_string("res://town/station/street.json"))
-	var area:=Rect2()
-	var first:=true
-	for shop in plans["房子"]:
-		var xy:Array=shop["门面正中"]
-		var point:=Vector2(xy[0],xy[1])
-		area=Rect2(point,Vector2.ZERO) if first else area.expand(point)
-		first=false
-	var survey=JSON.parse_string(FileAccess.get_file_as_string("res://town/leaf/town_traffic.json"))
-	for p in survey.lamps:
-		if not area.grow(10.).has_point(Vector2(p[0],p[1])):continue
-		var base:=Node3D.new()
-		base.position=Vector3(p[0],p[2],p[1])
-		sky.add_child(base)
-		# Follow the taper between existing metal ribs and beneath the cap.
-		var pane=shade(base,glow,0.,.204,.294,.464,6)
-		pane.rotation.y=PI/6.
-		light(sky,base)
 
 # Match the six metal ribs in #740 facade.py. The canopy and bracket
 # already exist in the supplied mesh. One shared pane per sky survives

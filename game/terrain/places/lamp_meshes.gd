@@ -1,0 +1,176 @@
+extends RefCounted
+## Instances of the exact town generators. Only the glass gets a clock shader.
+## The old building and traffic packets continue to own their posts and caps.
+const LIBRARY := "res://terrain/places/lamp_meshes.bin"
+const CELL := 96.0
+const REACH := 181.0 # quality: ok light transition at 150m and unchanged contact across settings
+const VILLAGES := ["wheat","luoyu","qiaotou","dongcha","huwei","dukou","nanmai"]
+const REGION := {
+	"breeze":"热带岛屿","kiln":"红岩村","snow":"雪山村庄","tea":"茶坡","moss":"茶坡",
+	"lantern":"南灯村","coconut":"椰影岛","cherry":"樱花小镇","maple":"枫林城",
+	"crane":"白鹤城","oldcity":"旧城区","canopy":"森林小镇"
+}
+
+var host: Node3D
+var templates := {}
+var cells := {}
+var live := {}
+var paint: ShaderMaterial
+var glass: ShaderMaterial
+
+static func recipe(row: Array) -> String:
+	var slug: String = row[6]
+	if slug=="shell":return "eave" if float(row[8])-float(row[1])<2.3 else "island"
+	match int(row[3]):
+		1:
+			if slug in ["maple","crane","onsen"]:return "bank"
+			if slug in VILLAGES:return "dock"
+			return "pendant"
+		2:return "gaslamp/雪山村庄" if slug=="snow" else "gaslamp/旧城区"
+		3:return "glowlamp/云端城市"
+	if slug in VILLAGES or slug=="outland":return "village"
+	if slug in ["leaf","oasis","coast"]:return slug
+	return "lamp/"+REGION.get(slug,"星川")
+
+static func section(data: PackedByteArray,p: int,n: int) -> ArrayMesh:
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = data.slice(p,p+36*n).to_vector3_array()
+	a[Mesh.ARRAY_NORMAL] = data.slice(p+36*n,p+72*n).to_vector3_array()
+	a[Mesh.ARRAY_COLOR] = data.slice(p+72*n,p+120*n).to_color_array()
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+	return mesh
+
+func read_library():
+	var f := FileAccess.open(LIBRARY,FileAccess.READ)
+	var count := f.get_32()
+	var length := f.get_32()
+	var index: Dictionary = JSON.parse_string(f.get_buffer(count).get_string_from_utf8())
+	var data := f.get_buffer(f.get_length()-f.get_position()).decompress(length,FileAccess.COMPRESSION_DEFLATE)
+	f.close()
+	var pos := 0
+	for key in index:
+		var spec: Array = index[key]
+		var parts := []
+		for slot in 2:
+			var n := int(spec[slot])
+			parts.append(section(data,pos,n) if n else null)
+			pos+=n*120
+		templates[key] = parts
+	assert(pos==data.size())
+
+func build(parent,rows: Dictionary):
+	host=parent
+	glass=parent.lens_mat
+	paint=preload("res://town/shell_paint.gd").make(Color(.565,.565,.575),.87)
+	read_library()
+	var missing := {}
+	for id in rows.get("missing",[]):missing[int(id)]=true
+	var variants: Dictionary=rows.get("variants",{})
+	var wear: Dictionary=rows.get("wear",{})
+	var i := 0
+	for row in rows["new"]+rows["old"]:
+		var id := int(row[10])
+		var full: bool = i<rows["new"].size() or missing.has(id)
+		var state: String = wear.get(str(id),"")
+		# A broken, unlit legacy lantern keeps the original empty/dark glass.
+		if full or state!="out":
+			var cell:=Vector2i(floori(row[0]/CELL),floori(row[2]/CELL))
+			if not cells.has(cell):cells[cell]=[]
+			var strength:=0. if state=="out" else (.55 if state.begins_with("weak") else 1.)
+			cells[cell].append([row,variants.get(str(id),recipe(row)),full,Color(float((i*31)%101)/100.,strength,0.)])
+		i+=1
+
+static func contact(body: StaticBody3D,key: String,frame: Transform3D,scale: float):
+	var collision := CollisionShape3D.new()
+	var pillar := CylinderShape3D.new()
+	var radial:=.105
+	if key=="pendant":radial=.049
+	elif key=="dock":radial=.07
+	elif key=="bank":radial=.114
+	elif key=="leaf" or key=="oasis":radial=.14
+	pillar.radius=radial*scale
+	pillar.height=2.1*scale
+	collision.shape=pillar
+	collision.position=frame*Vector3(-.317 if key=="pendant" else 0.,1.,0.)
+	body.add_child(collision)
+
+func create(cell: Vector2i):
+	var root := Node3D.new()
+	root.position=Vector3(cell.x*CELL,0.,cell.y*CELL)
+	var batches := {}
+	var body: StaticBody3D
+	for record in cells[cell]:
+		var row: Array=record[0]
+		var key: String=record[1]
+		var full: bool=record[2]
+		# The old exporters ignored the map scale except for the lanterns.
+		var scale:=float(row[5]) if full or key in ["bank","pendant"] else 1.
+		var axes:=Basis(Vector3.UP,-float(row[4])).scaled(Vector3.ONE*scale)
+		var foot:=Vector3(row[0],row[1],row[2])-root.position
+		var center:=Vector3(row[7],row[8],row[9])-root.position
+		if full:
+			if not body:
+				body=StaticBody3D.new()
+				body.collision_layer=16
+				body.collision_mask=0
+				root.add_child(body)
+			var frame:=Transform3D(axes,foot)
+			contact(body,key,frame,scale)
+			var post: Mesh=templates[key][0]
+			if not batches.has(post):batches[post]=[]
+			batches[post].append([frame])
+		else:
+			# Adhere to the existing mesh, including maintenance crew adjustments.
+			# Stand the luminous side skin ~7 mm proud; tuck its top under the cap
+			# so that no triangle is coplanar with the opaque legacy pane.
+			var normal:=center-foot-Vector3.UP*.19
+			if key.begins_with("lamp/") or key=="coast" or key.begins_with("gaslamp/"):
+				# Round-off between the decimetre survey and the cm mesh can
+				# account for sqrt(2)*.05 m. Only tilt beyond that bound.
+				if normal.y>2. and Vector2(normal.x,normal.z).length()>.071:
+					# The tilted coastal lamp is built in the local
+					# bearing of the shore rather than the map symbol.
+					if key=="coast":axes=Basis(Vector3.UP,-atan2(normal.z,normal.x))
+					axes=Basis(Quaternion(Vector3.UP,normal.normalized()))*axes
+					if key=="coast":center-=axes.y*.007 # lean pivot is +.088 instead of +.081
+			var stretch:=Vector3(1.036,.973,1.036)
+			if key in ["pendant","workshop"] or key.begins_with("glowlamp/"):stretch.y=1.026
+			axes=axes*Basis.from_scale(stretch)
+		var lens: Mesh=templates[key][1]
+		if not batches.has(lens):batches[lens]=[]
+		batches[lens].append([Transform3D(axes,center),record[3]])
+	for mesh in batches:
+		var poses: Array=batches[mesh]
+		var lit: bool=poses[0].size()==2
+		var mm:=MultiMesh.new()
+		mm.transform_format=MultiMesh.TRANSFORM_3D
+		mm.use_custom_data=lit
+		mm.mesh=mesh
+		mm.instance_count=poses.size()
+		for i in poses.size():
+			mm.set_instance_transform(i,poses[i][0])
+			if lit:mm.set_instance_custom_data(i,poses[i][1])
+		var node:=MultiMeshInstance3D.new()
+		node.multimesh=mm
+		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.material_override=glass if lit else paint
+		root.add_child(node)
+	host.add_child(root)
+	live[cell]=root
+
+func tick(eye: Vector3):
+	var p:=Vector2(eye.x,eye.z)
+	var here:=Vector2i((p/CELL).floor())
+	for key in live.keys():
+		var low:=Vector2(key)*CELL
+		if p.distance_squared_to(p.clamp(low,low+Vector2.ONE*CELL))>pow(REACH+25.,2):
+			live[key].queue_free()
+			live.erase(key)
+	for x in range(here.x-2,here.x+3):
+		for y in range(here.y-2,here.y+3):
+			var cell:=Vector2i(x,y)
+			if not cells.has(cell) or live.has(cell):continue
+			var low:=Vector2(cell)*CELL
+			if p.distance_squared_to(p.clamp(low,low+Vector2.ONE*CELL))<=REACH*REACH:create(cell)

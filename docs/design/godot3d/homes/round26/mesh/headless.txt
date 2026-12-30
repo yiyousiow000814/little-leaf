@@ -1,0 +1,8 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+cells=1715 new=2709 missing=418 oldGlass=3509 poles=3127 lenses=6636 collision=3127 tris=724686 max_error_m=0.00007076457405 station=10
+{ "lamp/星川": 617, "leaf": 509, "coast": 147, "lamp/热带岛屿": 52, "lamp/雪山村庄": 22, "gaslamp/雪山村庄": 8, "bank": 716, "lamp/枫林城": 2, "oasis": 58, "pendant": 424, "gaslamp/旧城区": 31, "lamp/樱花小镇": 12, "glowlamp/云端城市": 109, "island": 8, "lamp/椰影岛": 2, "village": 393, "lamp/红岩村": 4, "lamp/南灯村": 5, "lamp/茶坡": 8 }
+stream (8865.0, 60.0, 7100.0) cells=18 batches=32 lenses=144 tris=6832
+stream (24166.8, 19.0, 7055.1) cells=11 batches=23 lenses=67 tris=9045
+stream (25016.8, 14.0, 10582.7) cells=15 batches=29 lenses=101 tris=19194
+stream (0.0, 0.0, 0.0) cells=0 batches=0 lenses=0 tris=0

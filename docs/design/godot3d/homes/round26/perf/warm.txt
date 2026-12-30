@@ -1,0 +1,30 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.329 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3090
+
+Archipelago 0f106335ae3e0f0a1d6ce018573d2dc2add4149c tiles 851 grid 4668.0x2934.0
+LIGHT_TEST true NVIDIA GeForce RTX 3090 (1920, 1080) 1.0 high
+maple settled true fps 268.017504545733 max_ms 106.173 eye (24319.0, 31.55667, 7051.0)
+maple 22.0 on 5 ground 48
+maple 18.8 on 5 ground 48
+maple 14.0 on 0 ground 0
+star settled true fps 266.858598161887 max_ms 32.044 eye (25024.0, 13.30389, 10580.0)
+star 22.0 on 8 ground 53
+star 18.8 on 8 ground 53
+star 14.0 on 0 ground 0
+FAILURES 0
+exit 0
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.323 - Forward+ - Using Device #1: Intel - Intel(R) UHD Graphics 770
+
+Archipelago 0f106335ae3e0f0a1d6ce018573d2dc2add4149c tiles 851 grid 4668.0x2934.0
+LIGHT_TEST true Intel(R) UHD Graphics 770 (1920, 1080) 0.69999998807907 low
+maple settled true fps 47.391314607537 max_ms 64.462 eye (24319.0, 31.55667, 7051.0)
+maple 22.0 on 5 ground 48
+maple 18.8 on 5 ground 48
+maple 14.0 on 0 ground 0
+star settled true fps 41.8945006079918 max_ms 31.651 eye (25024.0, 13.30389, 10580.0)
+star 22.0 on 6 ground 53
+star 18.8 on 6 ground 53
+star 14.0 on 0 ground 0
+FAILURES 0
+exit 0

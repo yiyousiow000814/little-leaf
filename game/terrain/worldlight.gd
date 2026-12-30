@@ -53,6 +53,7 @@ class Palette extends "res://look/style.gd":
 
 var palette := Palette.new()
 var configured := false
+var world_lamps
 var last_eye := Vector3.INF
 
 func install(world, places):
@@ -75,6 +76,9 @@ func install(world, places):
 	var shop_glass := palette.glass()
 	shop_glass.set_shader_parameter("shop_clarity",.46)
 	places.materials[places.shop_start+4] = shop_glass
+	world_lamps=preload("res://terrain/places/world_lamps.gd").new()
+	add_child(world_lamps)
+	world_lamps.install()
 	preload("res://terrain/places/station_lights.gd").install(self)
 	for slot in [0,1,2,3,7]:palette.bounce_targets.append(places.materials[places.shop_start+slot])
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
@@ -117,6 +121,7 @@ func advance(delta: float):
 	var floor_y: float = world.height_at(last_eye.x,last_eye.z,true)
 	drops.ground_y = floor_y
 	super.advance(delta)
+	world_lamps.update(last_eye,hour)
 	var altitude := maxf(0.,last_eye.y-floor_y)
 	palette.follow(last_eye,sky_mat)
 	palette.apply(self,altitude)

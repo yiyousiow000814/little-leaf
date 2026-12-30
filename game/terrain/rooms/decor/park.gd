@@ -289,4 +289,60 @@ static func prepare_glass(world: Node3D) -> void:
 	mat.set_shader_parameter("opacity",.4)
 	node.material_override=mat
 	view.add_child(node)
+	_prepare_room(view,arrays)
 	RenderingServer.frame_post_draw.connect(view.queue_free,CONNECT_ONE_SHOT)
+
+# Exercise the actual room and furniture shaders without opening a
+# district, decoding its props or touching any live world geometry.
+static func _prepare_room(view: SubViewport, arrays: Array) -> void:
+	var sun:=DirectionalLight3D.new()
+	sun.shadow_enabled=true
+	view.add_child(sun)
+	var door:=MeshInstance3D.new()
+	door.mesh=BoxMesh.new()
+	door.material_override=StandardMaterial3D.new()
+	door.position=Vector3(.5,0.,-4.)
+	view.add_child(door)
+	var curtain:=MeshInstance3D.new()
+	curtain.mesh=preload("res://town/furnish.gd").new()._cloth("ffffff")
+	curtain.position=Vector3(0.,.5,-3.)
+	view.add_child(curtain)
+	var room:=MultiMesh.new()
+	room.transform_format=MultiMesh.TRANSFORM_3D
+	room.use_colors=true
+	room.use_custom_data=true
+	room.mesh=BoxMesh.new()
+	room.instance_count=1
+	room.set_instance_transform(0,Transform3D(Basis.IDENTITY, Vector3(0,0,-3)))
+	var walls:=MultiMeshInstance3D.new()
+	walls.multimesh=room
+	var plaster:=ShaderMaterial.new()
+	plaster.shader=preload("res://town/interior.gdshader")
+	walls.material_override=plaster
+	view.add_child(walls)
+	var paints:=preload("res://town/furnish.gdshader")
+	var clear:=Shader.new()
+	clear.code="#define TRANSLUCENT\n"+paints.code
+	var tex:=Image.create(3,1,false,Image.FORMAT_RGBAF)
+	tex.fill(Color(1.,1.,1.,1.))
+	tex.set_pixel(1,0,Color(-1.,0.,0.,0.))
+	var table:=ImageTexture.create_from_image(tex)
+	var prints:=Texture2DArray.new()
+	prints.create_from_images([tex])
+	arrays[Mesh.ARRAY_COLOR]=null
+	arrays[Mesh.ARRAY_TEX_UV2]=PackedVector2Array([Vector2.ZERO,Vector2.ZERO,Vector2.ZERO])
+	var panel:=PackedFloat32Array()
+	panel.resize(12)
+	for shader in [paints,clear]:
+		var material:=ShaderMaterial.new()
+		material.shader=shader
+		material.set_shader_parameter("pbr",table)
+		material.set_shader_parameter("prints",prints)
+		for flags in [0, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT]:
+			var sample:=MeshInstance3D.new()
+			var triangle:=ArrayMesh.new()
+			arrays[Mesh.ARRAY_CUSTOM0]=panel if flags else null
+			triangle.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},flags)
+			sample.mesh=triangle
+			sample.material_override=material
+			view.add_child(sample)

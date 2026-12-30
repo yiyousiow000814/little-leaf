@@ -1,0 +1,18 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+range_m=0.0 beam=0.99999997673965 ground_count=0 ground_weight=0.0
+range_m=37.0 beam=0.99999997673965 ground_count=0 ground_weight=0.0
+range_m=41.0 beam=0.49999998836983 ground_count=1 ground_weight=0.5
+range_m=45.0 beam=0.0 ground_count=1 ground_weight=1.0
+range_m=141.0 beam=0.0 ground_count=1 ground_weight=1.0
+range_m=146.0 beam=0.0 ground_count=1 ground_weight=0.5
+range_m=150.0 beam=0.0 ground_count=0 ground_weight=0.0
+range_m=180.0 beam=0.0 ground_count=0 ground_weight=0.0
+low nearest=[1, 2, 3, 4, 5, 6] actual=6 ground_count=19
+medium nearest=[1, 2, 3, 4, 5, 6, 7, 8, 9] actual=9 ground_count=19
+high nearest=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] actual=12 ground_count=16
+best nearest=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] actual=12 ground_count=16
+18:00 neighbours=0.71253879185171,0.70947369977945
+new=2709/2710 old=3936/3965 deferred=[2400.0, 13273.0, 13642.0, 13669.0, 13840.0, 13856.0, 13880.0, 13950.0, 13953.0, 13954.0, 13955.0, 13971.0, 13658.0, 13659.0, 13660.0, 13661.0, 13662.0, 13663.0, 13843.0, 13844.0, 13854.0, 13922.0, 13923.0, 13924.0, 13925.0, 14056.0, 14057.0, 14058.0, 14059.0, 14060.0]
+installed=6645 working=6636 out=9 max_near=12
+Failures=0
