@@ -388,6 +388,11 @@ func visit():
 		if subject.slug=="fogport" and subject.id=="19470":aisles.append(-2.62)
 		if subject.slug=="oyster" and subject.id=="2143":aisles.push_front(2.60)
 		if subject.slug=="viaduct" and subject.id=="16628":aisles.push_front(-.50)
+		if subject.slug=="dongcha" and subject.id=="2484":
+			# A 2.4 m-deep packing shed connects to its rear room only
+			# through the surveyed internal door at u=-17.85, v=2.20.
+			for uv in [Vector2(-17.85,1.24),Vector2(-17.85,2.88)]:
+				if not await go(origin*Vector3(uv.x,0.,-uv.y),.10):return false
 		for depth in [2.35,2.85,3.35]:
 			for side in aisles:
 				var target:Vector3=door+inward*depth+inward.cross(Vector3.UP)*side

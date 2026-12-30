@@ -102,6 +102,7 @@ func _ready():
 	forest_wells.load_bank("res://terrain/places/sylvan_wells.bin")
 	forest_landings.load_bank("res://terrain/places/sylvan_landings.bin")
 	forest_landings.load_bank("res://terrain/places/maple_aisles.bin")
+	forest_landings.load_bank("res://terrain/places/village_caps.bin")
 	forest_wells.load_bank("res://terrain/places/maple_halls.bin")
 	var fp = FileAccess.open("res://terrain/places/index.bin", FileAccess.READ)
 	var index = JSON.parse_string(block(fp).get_string_from_utf8())

@@ -217,6 +217,12 @@ func scatter(node: MultiMeshInstance3D, kind := "plants") -> void:
 	_scatter(node)
 
 
+## A one-frame pipeline preview must match the active screen's sample count
+## without allocating a second lamp atlas or changing any engine settings.
+func match_preview_samples(preview: SubViewport, screen_view: Viewport) -> void:
+	preview.msaa_3d = screen_view.msaa_3d
+
+
 ## The game view. Small views (icons, reflections) are not handed over.
 func screen(view: Viewport) -> void:
 	_screens[view.get_instance_id()] = weakref(view)

@@ -45,7 +45,7 @@ def reconcile():
                  "../round19/maple/checks.csv", "../round19/cranewalk/walk.csv", "../round19/inside/walk.csv",
                  "../round19/snow2218/checks.csv", "star20/walk.csv", "star20aisles/walk.csv",
                  "Forest20/walk.csv", "Test20/walk.csv", "Alt20/walk.csv", "City20/walk.csv", "Ways21/walk.csv", "ped/shops/walk.csv",
-                 "approach/walk.csv"):
+                 "approach/walk.csv", "../round21/villages/walk.csv", "../round21/villages/extra/walk.csv"):
         for r in read(path):
             if not verified(r):
                 continue
@@ -82,7 +82,7 @@ def reconcile():
         r["新证据"] = ""
     for path in ("../round19/public3/walk.csv", "../round19/public4/walk.csv",
                  "../round19/maple_halls/checks.csv", "../round19/portal/current.csv",
-                 "../round19/grade/outland/open/walk.csv", "Match20/walk.csv"):
+                 "../round19/grade/outland/open/walk.csv", "Match20/walk.csv", "../round21/maple/walk.csv"):
         for update in read(path):
             if not verified(update):
                 continue

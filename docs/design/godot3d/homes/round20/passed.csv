@@ -1,5 +1,7 @@
 ﻿source_area,id,loaded_area,storeys,metres,steps,start_x,start_z,max_rise,proof
 antler,10970,antler,1,18.781,370,26231.094,9510.592,0.2359,Test20/walk.csv
+antler,16622,antler,1,26.556,526,26030.000,9310.000,0.1949,../round21/villages/walk.csv
+aurora,2125,aurora,1,25.198,506,10006.651,945.540,0.1215,../round21/villages/walk.csv
 bamboo,12958,bamboo,1,17.149,349,21857.949,14355.642,0.1700,Test20/walk.csv
 cloud,2221,cloud,1,52.363,963,14054.728,3345.405,0.2417,../round19/inside/walk.csv
 cloud,2222,cloud,1,44.659,854,14047.155,3338.271,0.1400,../round19/inside/walk.csv
@@ -17,6 +19,7 @@ crane,215,crane,2,43.865,763,25684.803,12020.884,0.1793,../round19/cranewalk/wal
 crane,216,crane,2,44.929,767,25778.490,11750.557,0.2768,../round19/cranewalk/walk.csv
 crane,217,crane,2,41.194,672,25494.016,11610.926,0.1793,../round19/cranewalk/walk.csv
 crane,2416,crane,4,88.998,1595,25764.000,12055.200,0.1778,../round19/cranewalk/walk.csv
+dongcha,2484,dongcha,1,129.262,2544,10609.550,6765.950,0.2593,../round21/villages/extra/walk.csv
 fogport,19470,fogport,1,28.586,566,23973.764,13211.203,0.1289,../round19/inside/walk.csv
 fogport,199,fogport,8,160.953,2382,23698.301,13280.291,0.1778,../round19/inside/walk.csv
 indigo,12420,indigo,1,21.478,411,22266.943,12959.996,0.1500,approach/walk.csv
@@ -27,6 +30,7 @@ leaf,220601,leaf,2,168.529,3296,8587.400,7029.000,0.2096,../round19/leaf14/check
 leaf,220602,leaf,1,220.319,4429,8601.430,7046.163,0.2096,../round19/leaf14/checks.csv
 leaf,41401,leaf,3,226.962,4408,9096.600,6706.100,0.1762,../round19/leaf14/checks.csv
 leaf,807,leaf,2,65.083,1204,8989.317,6797.119,0.2273,../round19/leaf14/checks.csv
+luoyu,2255,luoyu,1,86.226,1746,6359.223,6905.583,0.1382,../round21/villages/walk.csv
 maple,10100,maple,2,49.775,935,24908.121,6562.025,0.1900,../round19/maple/checks.csv
 maple,10210,maple,2,117.456,2340,24683.801,6705.600,0.1900,../round19/maple/checks.csv
 maple,10213,maple,2,59.299,1144,24684.826,6702.781,0.1900,../round19/maple/checks.csv
@@ -35,6 +39,8 @@ maple,4011,maple,2,57.712,1098,24480.000,6571.300,0.1900,../round19/maple/checks
 maple,5881,maple,2,50.223,983,24728.889,6505.663,0.1900,../round19/maple/checks.csv
 maple,6134,maple,2,54.513,1032,24523.500,6490.000,0.1900,../round19/maple/checks.csv
 maple,6269,maple,2,46.147,864,24609.600,6770.000,0.1900,../round19/maple/checks.csv
+nanmai,13631,nanmai,1,38.914,782,5632.151,9051.361,0.1361,../round21/villages/walk.csv
+nanmai,2476,nanmai,1,108.097,2176,5587.600,8877.600,0.1377,../round21/villages/walk.csv
 oasis,102,oasis,1,137.585,2656,14149.200,7635.400,0.1153,Test20/walk.csv
 oasis,19079,oasis,1,26.847,526,13808.724,7682.022,0.1777,Test20/walk.csv
 oasis,19115,oasis,2,50.303,930,13941.947,7658.602,0.2698,Test20/walk.csv
@@ -57,6 +63,10 @@ outland,2515,outland,4,76.518,1286,12446.854,2487.434,0.1794,../round19/grade/ou
 outland,5813,oasis,2,42.694,758,14126.589,7266.642,0.1950,../round19/grade/outland/followup/street-walk.csv
 oyster,2143,oyster,1,95.521,1925,16451.949,5385.530,0.2299,City20/walk.csv
 ridge,16588,ridge,1,122.334,2414,5049.100,7535.700,0.2305,Ways21/walk.csv
+sandpost,2102,sandpost,1,252.460,5002,12364.300,6892.300,0.1137,../round21/villages/walk.csv
+sheaves,16624,sheaves,1,60.193,1385,23111.330,14415.750,0.2281,../round21/villages/extra/walk.csv
+sheaves,401,sheaves,1,42.187,811,23112.004,14411.819,0.2000,../round21/villages/extra/walk.csv
+sheaves,8019,sheaves,1,34.456,686,23099.094,14773.666,0.1213,../round21/villages/extra/walk.csv
 snow,13544,snow,1,112.769,2254,11473.200,3765.100,0.1790,Ways21/walk.csv
 snow,2218,snow,3,110.310,2074,11488.988,3078.232,0.2929,../round19/snow2218/checks.csv
 snow,4644,snow,2,44.736,809,11531.439,2954.255,0.1800,Ways21/walk.csv
