@@ -117,9 +117,6 @@ func refresh():
 				continue
 			for m in places.active[k].get_children():
 				_nearby(m,keep)
-		# Heated crossings lie on the street: stand on the slab, not in it.
-		for slab in places.heated.active.values():
-			_nearby(slab.get_child(0),keep)
 	for district in ["cape", "outland", "outland_ground", "depots"]:
 		var stream = world.get_node_or_null(district)
 		if stream:

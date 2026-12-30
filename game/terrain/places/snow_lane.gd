@@ -7,7 +7,6 @@ const SURFACES = {
 }
 
 var first: int
-var heated
 var sections := {}
 var approach = preload("res://terrain/places/entries.gd").new()
 var driveway = preload("res://terrain/places/entries.gd").new()
@@ -58,9 +57,6 @@ func batch(source: String, offset: int, geometry: Array, batches: Dictionary) ->
 	var slot = sections[source].get(offset)
 	if slot == null:
 		return false
-	if heated:
-		if heated.record.is_valid():heated.record.call(source,offset,geometry)
-		heated.sink(source,offset,geometry)
 	if not batches.has(slot):
 		batches[slot] = [PackedByteArray(), PackedByteArray(), PackedByteArray()]
 	for channel in 3:
