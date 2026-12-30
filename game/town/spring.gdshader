@@ -5,12 +5,12 @@ varying vec3 base;
 varying vec3 rest;
 varying flat float sprig;
 
+#include "res://kit/breeze.gdshaderinc"
 void vertex(){
     rest=VERTEX;
     sprig=step(.1,dot(UV2,UV2));
-    float gust=sin(dot(rest.xz,vec2(.77,.42))-TIME*1.7);
-    float flutter=sin(dot(rest,vec3(.45,2.3,2.07))-TIME*2.3);
-    VERTEX+=vec3(.84,.18,.58)*UV.x*(.25+.65*gust+.18*flutter);
+    vec2 bend=breeze_plant(rest,MAIN_CAM_INV_VIEW_MATRIX[3].xyz,2.);
+    VERTEX.xz+=bend*UV.x;
     base=pow(COLOR.rgb,vec3(2.1));
 }
 void fragment(){

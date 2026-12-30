@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://kit/breeze.gdshaderinc"
 render_mode cull_disabled,specular_disabled,ambient_light_disabled,skip_vertex_transform;
 #include "res://terrain/snowline.gdshaderinc"
 uniform sampler2D leaf:filter_linear_mipmap;
@@ -12,7 +13,9 @@ void vertex(){
  vec3 c=(MODELVIEW_MATRIX*vec4(VERTEX,1.)).xyz;
  float s=length(MODEL_MATRIX[0].xyz);
  vec3 wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
- float sw=sin(TIME*1.1+wp.x*.6+wp.z*.4)*.05+CUSTOM0.w;
+ vec2 bend=breeze_plant(wp,MAIN_CAM_INV_VIEW_MATRIX[3].xyz,2.);
+ c+=mat3(VIEW_MATRIX)*vec3(bend.x,0.,bend.y)*.20;
+ float sw=CUSTOM0.w+.14*dot(bend,vec2(.75,.66));
  vec2 k=mat2(vec2(cos(sw),sin(sw)),vec2(-sin(sw),cos(sw)))*CUSTOM0.xy;
  c.xy+=k*s;
  VERTEX=c;

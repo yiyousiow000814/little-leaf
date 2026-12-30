@@ -108,6 +108,7 @@ func install(world, places):
 	advance(0.)
 
 func _process(delta):
+	tick_wind(delta)
 	if (camera.global_position != last_eye or hour != palette.last_hour or rate != 0.
 			or rain > 0. or target_rain != rain or rain != palette.last_rain):
 		advance(delta)

@@ -5,7 +5,27 @@ render_mode cull_disabled,ambient_light_disabled,specular_disabled;
 uniform sampler2D wood:filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D rock:filter_linear_mipmap_anisotropic,repeat_enable;
 varying vec3 lp;
-void vertex(){lp=VERTEX;POSITION=relative_clip(VERTEX,MODEL_MATRIX,INV_VIEW_MATRIX,VIEW_MATRIX,PROJECTION_MATRIX);}
+#include "res://kit/breeze.gdshaderinc"
+uniform ivec4 pendant=ivec4(0);
+uniform float hook_x=0.;
+void vertex(){
+	lp=VERTEX;
+	if((VERTEX_ID>=pendant.x && VERTEX_ID<pendant.y) ||
+			(VERTEX_ID>=pendant.z && VERTEX_ID<pendant.w)){
+		// One rigid rotation for both lower links, trim, board and reliefs.
+		// The hinge line goes through both iron loops along local Z.
+		vec3 pin=vec3(hook_x,3.60,.465);
+		vec3 anchor=(MODEL_MATRIX*vec4(pin,1.)).xyz;
+		vec2 wind=breeze_cloth(anchor,MAIN_CAM_INV_VIEW_MATRIX[3].xyz,.5);
+		float crosswind=breeze_local(wind,MODEL_MATRIX).x;
+		float tilt=radians(6.)*clamp(crosswind,-1.,1.);
+		float c=cos(tilt),s=sin(tilt);
+		mat2 turn=mat2(vec2(c,s),vec2(-s,c));
+		VERTEX.xy+=turn*(VERTEX.xy-pin.xy)-(VERTEX.xy-pin.xy);
+		NORMAL.xy=turn*NORMAL.xy;
+	}
+	POSITION=relative_clip(VERTEX,MODEL_MATRIX,INV_VIEW_MATRIX,VIEW_MATRIX,PROJECTION_MATRIX);
+}
 void fragment(){
  float kd=UV2.x,cr=UV2.y,ao=COLOR.a;
  float px=length(fwidth(VERTEX))*.7;cr=mix(cr,max(cr,.72),smoothstep(.0025,.010,px)); // 远了，细缝里的暗线收掉，不会断成一点一点

@@ -1,9 +1,14 @@
 shader_type spatial;
+#include "res://town/station/shaders/crown.gdshaderinc"
 render_mode cull_disabled,ambient_light_disabled,specular_disabled;
 #include "res://town/station/shaders/light.gdshaderinc"
 uniform sampler2D tex:filter_linear_mipmap_anisotropic;
 varying vec3 wn;
-void vertex(){wn=normalize(MODEL_NORMAL_MATRIX*NORMAL);POSITION=relative_clip(VERTEX,MODEL_MATRIX,INV_VIEW_MATRIX,VIEW_MATRIX,PROJECTION_MATRIX);}
+void vertex(){
+ wn=normalize(MODEL_NORMAL_MATRIX*NORMAL);
+ VERTEX=station_crown(VERTEX,MODEL_MATRIX,MAIN_CAM_INV_VIEW_MATRIX[3].xyz,true);
+ POSITION=relative_clip(VERTEX,MODEL_MATRIX,INV_VIEW_MATRIX,VIEW_MATRIX,PROJECTION_MATRIX);
+}
 void fragment(){
  vec4 t=texture(tex,UV);if(t.a<.5)discard;
  float ao=COLOR.a;vec3 n=normalize(wn);

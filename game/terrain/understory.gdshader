@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://kit/breeze.gdshaderinc"
 render_mode cull_disabled,unshaded;
 uniform sampler2D ground:filter_linear,repeat_disable;
 uniform sampler2D habitat:filter_linear,repeat_disable;
@@ -9,7 +10,6 @@ uniform sampler2D shape_map:filter_linear,repeat_disable;
 uniform sampler2D minerals:filter_linear_mipmap,repeat_enable;
 uniform sampler2D runoff:filter_linear,repeat_disable;
 uniform sampler2D grain:filter_nearest,repeat_enable;
-uniform float wind;
 uniform float spacing;
 uniform float radius;
 varying vec3 color;
@@ -41,9 +41,9 @@ void vertex(){
   float light=textureLod(coast,uv,0.).r;
   vec3 stem=VERTEX;
   stem.xz=mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)))*stem.xz;
-  float angle=at.x*.59+at.y*.19+wind*1.52;
-  stem.xz+=stem.y*stem.y*vec2(.281,.092)*(sin(angle)+.4*sin(2.17*angle));
   stem.xz*=spacing;
+  vec2 bend=breeze_plant(vec3(at.x,y,at.y),MAIN_CAM_INV_VIEW_MATRIX[3].xyz,2.);
+  stem.xz+=.10*bend*smoothstep(.0,.4,stem.y);
   stem.y*=.58+choice*.93+wet*.56;
   vec3 root=vec3(at.x,y,at.y);
   root.y=shoreline(vec3(at.x,inset_height(root,CAMERA_POSITION_WORLD),at.y))-.08;

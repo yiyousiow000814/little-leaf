@@ -1,9 +1,15 @@
 shader_type spatial;
+#include "res://town/station/shaders/crown.gdshaderinc"
 render_mode cull_disabled,ambient_light_disabled,specular_disabled;
 #include "res://town/station/shaders/light.gdshaderinc"
 vec3 hs(vec3 a){return vec3(a.x,-a.z,a.y);} // 房子坐标：x 往右，y 往屋里，z 往上
 varying vec3 wn;varying vec3 lp;
-void vertex(){lp=hs(VERTEX);wn=normalize(MODEL_NORMAL_MATRIX*NORMAL);POSITION=relative_clip(VERTEX,MODEL_MATRIX,INV_VIEW_MATRIX,VIEW_MATRIX,PROJECTION_MATRIX);}
+void vertex(){
+ lp=hs(VERTEX);
+ wn=normalize(MODEL_NORMAL_MATRIX*NORMAL);
+ VERTEX=station_crown(VERTEX,MODEL_MATRIX,MAIN_CAM_INV_VIEW_MATRIX[3].xyz,false);
+ POSITION=relative_clip(VERTEX,MODEL_MATRIX,INV_VIEW_MATRIX,VIEW_MATRIX,PROJECTION_MATRIX);
+}
 float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.2)))*4375.8);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float ridge(vec2 u){float w=vn(u*vec2(6.,2.2));float a=abs(fract(u.x*13.+w+vn(u*vec2(3.,1.2)))-.5)*2.;return smoothstep(.05,.75,a)*(.75+.25*vn(u*vec2(30.,9.)));}

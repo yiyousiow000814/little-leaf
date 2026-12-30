@@ -99,7 +99,6 @@ func _ready():
 	add_child(climate)
 	climate.setup(cam)
 	climate.drops.shore_z=-8.
-	climate.wind_materials.append(plants._material)
 	runoff.setup(Rect2(-9.6,2.35,19.2,6.4),Vector2i(120,40),bed)
 	climate.drops.set_terrain(runoff.texture,runoff.bounds)
 	grid(false)

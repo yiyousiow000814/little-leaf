@@ -10,6 +10,8 @@ var panels := []
 var doors := {}
 var meshes={}
 var shared={}
+var hanging=preload("res://town/station/hanging.gd").new()
+var curtains=preload("res://town/station/curtain.gd").new()
 func mesh(k:String)->Mesh:
 	if not meshes.has(k):meshes[k]=load(DIR+"meshes/"+k+".res") if ResourceLoader.exists(DIR+"meshes/"+k+".res") else null
 	return meshes[k]
@@ -33,12 +35,13 @@ static func frame(r:Array,i:Array)->Basis:
 	return Basis(Vector3(r[0],0,r[1]).normalized(),Vector3.UP,-Vector3(i[0],0,i[1]).normalized())
 func build(only:=[])->void:
 	var d=JSON.parse_string(FileAccess.get_file_as_string(DIR+"street.json"))
-	var trim=mat("trim","trim",{"wood":image("wood"),"rock":image("stone")});var soft=mat("soft","soft");var thin=mat("thin","soft",{"through":.5});var cloth=mat("cloth","soft",{"through":0.,"fill":.40})
+	var trim=mat("trim","trim",{"wood":image("wood"),"rock":image("stone")});var soft=mat("soft","soft");var thin=mat("thin","soft",{"through":.5});var cloth=mat("cloth","curtain",{"through":0.,"fill":.40,"gathered":1.,"vent":0.})
 	for h in d["房子"]:
 		var id=str(int(h["编号"]));var o=h["门面正中"]
 		if not only.is_empty() and not id in only:continue
 		var n=Node3D.new();n.name="shop_"+id;add_child(n);n.transform=Transform3D(frame(h["往右"],h["往屋里"]),Vector3(o[0],h["地板海拔"],o[1]))
-		put(n,id+"_front",trim);put(n,id+"_back",soft);put(n,id+"_awning",thin)
+		put(n,id+"_front",trim);put(n,id+"_back",soft)
+		hanging.hem(put(n,id+"_awning",mat("hem","soft",{"through":.5,"edging":true})))
 		var L=PackedVector3Array();var lm=h["吊灯"]
 		for q in 4:L.append(Vector3(lm[q][0],-lm[q][2],lm[q][1]) if q<lm.size() else Vector3.ZERO)   # 着色器里用 (右, 往里, 上)
 		put(n,id+"_goods",mat("in"+id,"inside",{"lamps":L,"nl":lm.size()}),FAR_GOODS);put(n,id+"_leaves",mat("leaf"+id,"inside",{"lamps":L,"nl":lm.size(),"through":.55}),FAR_GOODS)
@@ -52,7 +55,7 @@ func build(only:=[])->void:
 		doors[id]=leaf
 		panels.append(leaf)
 		var wall=n.get_node(id+"_front")
-		var face=wall.mesh.create_trimesh_shape()
+		var face=hanging.facade(wall,id,shared)
 		face.backface_collision=true
 		barrier(wall,face,0.)
 		# Carry the sill through the bevel to the threshold of the apron.
@@ -62,8 +65,11 @@ func build(only:=[])->void:
 		support.position=Vector3(panels.back().centre,0.,-.085)
 		var s=put(n,id+"_steam",mat("steam","steam"),40.)
 		if s:s.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var window_index:=0
 		for w in h["楼上的窗"]:
-			var at=Transform3D(Basis(),Vector3(w["x"],w["y"],0));put(n,"window_dark",mat("dark","dark"),0.,at);put(n,"window_curtain",cloth,0.,at)
+			var at=Transform3D(Basis(),Vector3(w["x"],w["y"],0));put(n,"window_dark",mat("dark","dark"),0.,at)
+			curtains.install(put(n,"window_curtain",cloth,0.,at),id+"/"+str(window_index),shared)
+			window_index+=1
 			if w["花箱"]:put(n,"window_leaves",soft,FAR_FLOWERS,at);put(n,"window_flowers",thin,FAR_FLOWERS,at)
 	for p in d["人行道"]:
 		var n=Node3D.new();n.name="paving_"+p["名"];add_child(n);n.transform=Transform3D(frame(p["往右"],p["往屋里"]),Vector3(p["原点"][0],p["原点"][1],p["原点"][2]))
@@ -156,3 +162,9 @@ func update_daylight()->void:
 	var ev=1.-smoothstep(.22,.62,sky.dot(Vector3(.3,.6,.1)))
 	for m in shared.values():
 		m.set_shader_parameter("day_sky",sky);m.set_shader_parameter("day_ground",ground);m.set_shader_parameter("evening",ev)
+
+func curtain(id:String, index:int, opened:bool)->bool:
+	return curtains.request(id+"/"+str(index),"gathered",1. if opened else 0.)
+
+func window_open(id:String, index:int, opened:bool)->bool:
+	return curtains.request(id+"/"+str(index),"vent",1. if opened else 0.)

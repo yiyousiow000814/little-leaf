@@ -1,7 +1,7 @@
 shader_type spatial;
+#include "res://kit/breeze.gdshaderinc"
 render_mode unshaded,cull_disabled;
 uniform sampler2D grain:filter_linear_mipmap,repeat_enable;
-uniform float wind;
 uniform vec2 canopy_fade;
 varying vec3 tint;
 varying vec3 point;
@@ -16,8 +16,8 @@ void vertex(){
  if(id>.23)hue=mix(vec3(.131,.295,.225),vec3(.326,.525,.297),INSTANCE_CUSTOM.g);
  if(id>.56)hue=mix(vec3(.654,.191,.103),vec3(.956,.611,.192),INSTANCE_CUSTOM.g);
  if(id>.9)hue=mix(vec3(.871,.527,.578),vec3(1.,.863,.814),INSTANCE_CUSTOM.g);
- float sway=sin(seed.x+seed.z+wind*1.51)+.38*sin(3.61*wind+VERTEX.z+seed.x);
- VERTEX.xz+=vec2(.085,.051)*sway*COLOR.g*COLOR.g;
+ vec2 bend=breeze_plant(seed,MAIN_CAM_INV_VIEW_MATRIX[3].xyz,1.);
+ VERTEX+=breeze_local(.2*bend*COLOR.g*COLOR.g, MODEL_MATRIX);
  VERTEX*=radius;
  point=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
  tint=mix(vec3(.351,.237,.164),hue*COLOR.r*(.85+COLOR.g*.44),step(.12,COLOR.r))*(1.-INSTANCE_CUSTOM.b*.41);

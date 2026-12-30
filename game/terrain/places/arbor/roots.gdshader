@@ -1,9 +1,11 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
 varying vec3 p;
+#include "res://kit/breeze.gdshaderinc"
 void vertex() {
     p=VERTEX;
-    VERTEX.xz+=COLOR.a*vec2(.126*sin(TIME*1.5+p.y*.58),.08*cos(TIME+p.z));
+    vec3 at=(MODEL_MATRIX*vec4(p,1.)).xyz;
+    VERTEX+=breeze_local(.10*COLOR.a*breeze_plant(at,MAIN_CAM_INV_VIEW_MATRIX[3].xyz,.0),MODEL_MATRIX);
 }
 float hash(vec2 st) {
     vec3 f=fract(vec3(st.xyx)*vec3(.087,.163,.113));

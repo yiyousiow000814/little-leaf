@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://kit/breeze.gdshaderinc"
 render_mode unshaded, cull_disabled, fog_disabled;
 uniform float clock_s;
 uniform float aerial;
@@ -15,10 +16,9 @@ void vertex(){
  if(INSTANCE_CUSTOM.w<0.){
   rounded=normalize(MODEL_NORMAL_MATRIX*(VERTEX*vec3(1.,2.9,1.72)));
  }else{
-  float t=clock_s*1.77+p.x*.426+p.z*.237+INSTANCE_CUSTOM.w;
-  vec2 wind=vec2(.048,.019)*COLOR.a*(sin(t)+.45*sin(t*1.74));
-  p.xz+=wind;
-  VERTEX=(inverse(MODEL_MATRIX)*vec4(p,1.)).xyz;
+  vec2 shift=.10*COLOR.a*breeze_plant(p,MAIN_CAM_INV_VIEW_MATRIX[3].xyz,1.);
+  p.xz+=shift;
+  VERTEX+=breeze_local(shift,MODEL_MATRIX);
  }
  COLOR.rgb*=INSTANCE_CUSTOM.rgb;
 }

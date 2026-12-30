@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://kit/breeze.gdshaderinc"
 render_mode cull_disabled, world_vertex_coords;
 
 uniform bool lines=false;
@@ -11,10 +12,10 @@ void vertex(){
     ink=COLOR.rgb;
     surface=lines ? round(COLOR.a*255.) : 0.;
     if(surface==1. || (crowns && COLOR.a>.1)){
-        float flutter=sin(TIME*1.35+w.x*.72+w.z*.25)+.5*sin(TIME*1.63+w.z*1.89);
-        VERTEX.xz+=vec2(.021,.013)*flutter;
+        vec2 flutter=breeze_plant(w,MAIN_CAM_INV_VIEW_MATRIX[3].xyz,2.);
+        VERTEX.xz+=.12*flutter;
         VERTEX.y+=.097*sin(w.x*4.21+w.z*2.135)*cos(w.y*2.981+w.z*4.66);
-        ink*=.99+.035*flutter;
+        ink*=.99+.035*length(flutter);
     }
     if(surface==1.) {
         VERTEX.y+=.08*sin(w.x*2.13+w.z*3.14)+.061*sin(w.x*4.1-w.z*5.83);

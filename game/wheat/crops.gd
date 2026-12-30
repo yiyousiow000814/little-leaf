@@ -32,9 +32,8 @@ func _refresh_ranges(_keys: Array):
 		_materials[i].set_shader_parameter("fade_scale",_scene_quality.reach("plants" if i==4 else "scenery",1.))
 
 
-func weather(wind: Vector2, rain: float) -> void:
+func weather(_wind: Vector2, rain: float) -> void:
 	for m in _materials:
-		m.set_shader_parameter("wind", wind)
 		m.set_shader_parameter("rain", clampf(rain, 0., 1.))
 
 

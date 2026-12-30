@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://kit/breeze.gdshaderinc"
 render_mode cull_disabled, fog_disabled, ambient_light_disabled, specular_disabled;
 #include "res://terrain/worldlight.gdshaderinc"
 #include "res://terrain/snowline.gdshaderinc"
@@ -24,10 +25,10 @@ void vertex() {
 	VERTEX.xz *= widen;
 	VERTEX *= keep;
 	// Gusts travel across adjacent plants. Leave stems fixed at the root.
-	float breeze = sin(TIME*1.7+root.x*.31+root.z*.23)+.5*sin(TIME*3.1+root.x*.9);
-	vec2 axis = MODEL_MATRIX[0].xz;
-	vec2 dir = axis * inversesqrt(max(dot(axis,axis),.00001));
-	VERTEX.xz += vec2(dir.x,-dir.y)*breeze*.055*UV.y*UV.y*VERTEX.y;
+	vec2 bend = breeze_plant(root,MAIN_CAM_INV_VIEW_MATRIX[3].xyz,2.);
+	// The blades next to thresholds have been cut lower by the soil mask.
+	float flex = min(.10, .39*length(MODEL_MATRIX[1].xyz));
+	VERTEX += breeze_local(flex*bend*UV.y*UV.y*keep, MODEL_MATRIX);
 	vec3 low = COLOR.rgb*vec3(.66,.78,.70);
 	vec3 high = min(COLOR.rgb*vec3(1.13,1.10,1.0),vec3(1.));
 	vec3 tint = UV.x>.5 ? INSTANCE_CUSTOM.rgb : mix(low,high,smoothstep(0.,1.,UV.y));

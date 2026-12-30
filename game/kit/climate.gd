@@ -13,7 +13,11 @@ var moon := DirectionalLight3D.new()
 var receivers := []
 var lights := []
 var panes := []
-var wind_materials := []
+# XZ heading times force. One unit is fine weather, two is gale force.
+var wind := Vector2(.85,.53)
+var wind_time := 0.
+var wind_manual := false
+var storm_wind := Vector2.ZERO
 var drops = preload("res://kit/rain.gd").new()
 var camera:Camera3D
 var day := 1.
@@ -92,7 +96,21 @@ func _connect_weather():
 	weather_calendar=calendar
 	weather_calendar.advance(world,hour,0.)
 
+# Keep the wind clock independent of the accelerated sun and the rain timeline.
+# Manual samples are absolute seconds so that a still camera can replay a gust.
+func advance_wind(seconds:float):
+	wind_time = seconds
+	var flow := wind * (1. + rain)
+	if not storm_wind.is_zero_approx():
+		flow = storm_wind
+	var detail := float(_climate_quality.level.weather > 0)
+	RenderingServer.global_shader_parameter_set("leaf_breeze",Vector4(flow.x,flow.y,seconds,detail))
+
+func tick_wind(delta:float):
+	if not wind_manual:advance_wind(wind_time + delta)
+
 func setup(view:Camera3D):
+	advance_wind(0.)
 	camera=view
 	env.background_mode=Environment.BG_SKY
 	env.sky=Sky.new()
@@ -134,6 +152,7 @@ func register_light(light:Light3D,power:float,offset:float=0.):
 	lights.append([light,power,offset])
 
 func _process(delta):
+	tick_wind(delta)
 	advance(delta)
 
 func advance(delta:float):
@@ -174,5 +193,4 @@ func advance(delta:float):
 		if not is_instance_valid(row[0]):continue
 		row[0].light_energy=row[1]*smoothstep(.12+row[2],.62+row[2],fade)
 		row[0].visible=row[0].light_energy>.01 and lamp_allowed(row[0])
-	for m in wind_materials:m.set_shader_parameter("wind",.81+rain*.92)
 	drops.set_weather(camera,rain,day,delta)

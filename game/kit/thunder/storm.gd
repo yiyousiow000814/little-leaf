@@ -335,7 +335,7 @@ func seek(time:float):
 		rig.drops.ground_y=rig.camera.global_position.y-host.clearance()
 	for m in rig.receivers:m.set_shader_parameter("rain",rig.rain)
 	rig.drops.set_weather(rig.camera,rig.rain,rig.day,0.)
-	for m in rig.wind_materials:m.set_shader_parameter("wind",state["风"])
+	rig.storm_wind=air*clampf(1.+(state["风"]-.81)/.92,0.,2.)
 	if is_instance_valid(host.get("crops")):
 		host.crops.weather(air*state["风"],rig.rain)
 		for m in host.crops._materials:
@@ -383,6 +383,7 @@ func stop():
 	_roofs.clear()
 	_roof_centre=Vector2.INF
 	rig.drops.storm_drift=Vector2.ZERO
+	rig.storm_wind=Vector2.ZERO
 	for row in _windows:
 		if is_instance_valid(row[0]):row[0].material_override=row[1]
 	_windows.clear()

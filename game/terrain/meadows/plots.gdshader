@@ -17,6 +17,7 @@ varying vec3 dye;
 varying vec3 profile;
 varying float blade;
 varying float shape;
+varying float ripple;
 varying vec2 axis;
 float hash(vec2 v){
     vec3 p3=fract(v.xyx*.1031);
@@ -34,12 +35,14 @@ vec4 swatch(vec2 id) {
 float terrain97(vec2 xz){
     return textureLod(terrain,xz/EXTENT,0.).r+textureLod(fine_lift,(xz-origin+.5)/97.,0.).r;
 }
+#include "res://kit/breeze.gdshaderinc"
 void vertex(){
     blade=0.;
     dye=vec3(0.);
     profile=vec3(0.,1.,0.);
     p=VERTEX;
     shape=0.;
+    ripple=0.;
     axis=vec2(1.,0.);
     if(blades){
         // One instance covers a clump two metres wide, with individual
@@ -64,8 +67,8 @@ void vertex(){
             float y=terrain97(ground);
             blade=VERTEX.y;
             if(textureLod(field,(ground-origin)/96.,0.).r!=attr.r)growth=0.;
-            float breeze=sin(TIME*1.5+dot(ground,vec2(.43,.23)))*.058+sin(TIME*.88+ground.x*.57)*.044;
-            VERTEX.xz=ground+offset-UV+along*(breeze+.082*(id-.5))*blade*blade;
+            vec2 breeze=breeze_plant(vec3(ground.x,y,ground.y),MAIN_CAM_INV_VIEW_MATRIX[3].xyz,2.);
+            VERTEX.xz=ground+offset-UV+(growth*.25*breeze+along*.082*(id-.5))*blade*blade;
             VERTEX.y=y-.058+growth*blade;
             dye=crop.rgb*mix(.82,1.12,blade)*(.89+.14*id);
             if(kind==5. && blade>.72)dye=mix(dye,id<.5?vec3(1.,.94,.75):vec3(1.,.74,.36),.78);
@@ -87,6 +90,7 @@ void vertex(){
             terrain97(vec2(VERTEX.x,minus.y))-terrain97(vec2(VERTEX.x,plus.y)))/(left+right);
         profile=normalize(vec3(slope.x,1.,slope.y));
         VERTEX.y=terrain97(VERTEX.xz)+.016;
+        ripple=length(breeze_plant(VERTEX,MAIN_CAM_INV_VIEW_MATRIX[3].xyz,2.));
         p=VERTEX;
     }
 }
@@ -166,7 +170,6 @@ void fragment(){
             float stride=dot(w,line)/pitch+(grain-.5)*.09;
             float seam=1.-smoothstep(.12,.46,abs(fract(stride+.5)-.5));
             paint*=.97+(.081*seam-.04)*(1.-smoothstep(.23,1.,fwidth(stride)));
-            float ripple=sin(dot(w,vec2(.41,.24))+TIME*1.42+clouds*2.);
             paint*=1.+.035*ripple;
         }
         if(kind==7.){

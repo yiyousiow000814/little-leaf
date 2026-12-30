@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://kit/breeze.gdshaderinc"
 render_mode cull_disabled, world_vertex_coords, diffuse_lambert, specular_disabled;
 
 uniform vec2 deflection[80];
@@ -12,13 +13,13 @@ void vertex(){
     int family=int(round(leaf ? INSTANCE_CUSTOM.x : UV.x));
     float weight=leaf ? INSTANCE_CUSTOM.y : UV.y;
     float phase=dot(VERTEX.xz,vec2(.59,.32));
-    float wind=.55*sin(TIME*1.25-phase)+.45*sin(TIME*1.86-phase*.83);
+    vec2 bend=breeze_plant(VERTEX,MAIN_CAM_INV_VIEW_MATRIX[3].xyz,1.);
     vec2 push=deflection[family]*weight;
     vec2 right=vec2(heading.y,-heading.x);
     vec3 offset=vec3(0.);
     offset.xz=right*push.x+heading*push.y;
     offset.y=-.1*abs(push.x);
-    offset.xz+=vec2(.026,.015)*wind*weight;
+    offset.xz+=.09*bend*weight;
     style=-1.;
     lamina=0.;
     if(leaf){
@@ -35,7 +36,7 @@ void vertex(){
         float curl=k==3.?1.:0.;
         float fold=radians(15.+20.*spread)+curl*1.04;
         float roll=.17*sin(u*3.14)-u*u*(.12+.18*spread);
-        float flick=sin(4.23*TIME+phase*2.31+spread*4.)*wind*.086;
+        float flick=.086*dot(bend,vec2(cos(phase+spread),sin(phase+spread)));
         vec3 local=vec3(u,roll+abs(side)*radius*sin(fold)+u*flick,side*radius*cos(fold)+.052*u*sin(phase));
         VERTEX=(MODEL_MATRIX*vec4(local,1.)).xyz;
         NORMAL=normalize(mat3(MODEL_MATRIX)*vec3(.41*u-.12,1.,-side*.54));

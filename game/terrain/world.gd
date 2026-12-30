@@ -588,10 +588,8 @@ func update_lod(force=false):
 
 func atmosphere(t):
 	if wilds:
-		wilds.material.set_shader_parameter("wind",t)
 		for layer in wilds.under:
 			layer.visible=cam.position.y<590.
-			layer.material_override.set_shader_parameter("wind",t)
 	var factor=smoothstep(1150.,7500.,cam.position.y)
 	for index in loaded:
 		tiles[index].material_override.set_shader_parameter("clock_s",t)

@@ -15,18 +15,19 @@ varying float height_above_sill;
 varying float room_seed;
 varying vec3 pos;
 varying vec3 norm;
+#include "res://kit/breeze.gdshaderinc"
 void vertex(){
  height_above_sill=VERTEX.y;
  room_seed=fract(dot(mod(MODEL_MATRIX[3].xz,vec2(47.)),vec2(.374,.629)));
  pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
  norm=MODEL_NORMAL_MATRIX*NORMAL;
  if(finish==16){
-    float gust=sin(dot(pos.xz,vec2(.5,.32))+TIME*1.65)+.3*sin(pos.z*2.01+TIME*3.1);
-    VERTEX.xz+=vec2(.11,.047)*gust*VERTEX.y;
+    vec2 bend=breeze_plant(pos,MAIN_CAM_INV_VIEW_MATRIX[3].xyz,2.);
+    VERTEX+=breeze_local(.10*bend*clamp(VERTEX.y,0.,1.),MODEL_MATRIX);
  }
  if(finish==14){
-    float breeze=sin(dot(pos.xz,vec2(.61,.33))+TIME*1.42);
-    VERTEX.xz+=vec2(.033,.021)*(breeze+.36*sin(pos.y*5.6+TIME*3.14));
+    vec2 bend=breeze_plant(pos,MAIN_CAM_INV_VIEW_MATRIX[3].xyz,1.);
+    VERTEX+=breeze_local(.10*bend,MODEL_MATRIX);
  }
  if(finish==11){
     float hem=1.-smoothstep(2.075,2.435,VERTEX.y);
