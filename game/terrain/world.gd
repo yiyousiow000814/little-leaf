@@ -187,13 +187,18 @@ func patch_page(index:int, detailed:bool):
 		# Each tier samples the same page including its terminal vertices.
 		# The metre-grid height query remains independent of render stride.
 		var tier=0 if distance<48.+104.*apron_scale else (1 if distance<48.+245.*apron_scale else 2)
+		if compact_terrain:
+			tier=0 if distance<56. else (1 if distance<100. else (2 if distance<234. else 3))
 		if piece.mesh!=patch_meshes[tier]:piece.mesh=patch_meshes[tier]
+
+var compact_terrain:=false
 
 func terrain_quality(keys:Array):
 	if not ("scenery" in keys or "horizon" in keys):return
 	var q=get_node("/root/Quality")
 	horizon_scale=q.reach("horizon",1.)
 	apron_scale=q.reach("scenery",1.)
+	compact_terrain=int(q.number("scenery","ground"))<2
 	last=Vector3.INF
 	if is_node_ready():update_lod(true)
 const PAGES="res://terrain/atlas/"
@@ -446,12 +451,12 @@ func _ready():
 	strata.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,buffers)
 	create_piece(Vector3.ZERO,strata,3,strata.get_aabb())
 	load_valley(wash,light)
-	for s in [1,2,4,8]:grids.append(grid(s))
+	for s in [1,2,4,8,16]:grids.append(grid(s))
 	close_grid=grid(1./3.)
 	var water_patch
 	if connected:
 		water_patch=grid(1.,32,false)
-		for stride in [1.,2.,4.]:patch_meshes.append(grid(stride/STEP,16))
+		for stride in [1.,2.,4.,8.]:patch_meshes.append(grid(stride/STEP,16))
 		terrain_quality(["scenery"])
 		get_node("/root/Quality").changed.connect(terrain_quality)
 	for b in meta.tiles:
@@ -536,6 +541,8 @@ func update_lod(force=false):
 		var idx=0 if d<1360. else (1 if d<3072. else (2 if d<6250. else 3))
 		if meta.tiles[i][4] and not connected:
 			idx=0 if d<4400. else mini(2,idx)
+		if connected and compact_terrain and aerial_height<180. and d>1600.:
+			idx+=1
 		var choice=grids[idx]
 		if idx==0 and not meta.tiles[i][5]:
 			var reach=(cam.position-bounds[i]).abs()-Vector3(384,(meta.tiles[i][3]-meta.tiles[i][2])*.5,384)

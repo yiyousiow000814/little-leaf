@@ -2,6 +2,10 @@ extends "res://terrain/stream_quality.gd"
 ## Static world exteriors. All coordinates are in the terrain's metre frame.
 ## Each stream belongs to its district. atlas.bin holds offsets and far LODs.
 const ATLAS := "res://terrain/places/atlas.bin"
+# Keep faces in input order. Smaller bounds let the frustum and individual
+# shadow cascades reject hidden portions of a street without rebuilding it.
+const FULL_BATCH := 36 * 52000 # three Vector3 positions per triangle
+var upload_limit := FULL_BATCH
 const CELL_METRES := [HOUSE_DETAIL, 425., 115., 365.]
 const TREES = preload("res://look/grove_town.gd")
 const CROPS = preload("res://wheat/crops.gd")
@@ -147,6 +151,11 @@ func _ready():
 	reader.start(_worker)
 
 func shop_quality(_keys=[]):
+	# Only change the packing of newly decoded data. Replacing resident
+	# surfaces would stall a live quality switch and reset the moving doors.
+	lock.lock()
+	upload_limit = 36 * 2048 if int(quality.number("scenery","ground")) < 2 else FULL_BATCH
+	lock.unlock()
 	for i in [0,1,2,3,5,6,7]:materials[shop_start+i].set_shader_parameter("detail",int(quality.number("scenery","ground")))
 
 func _exit_tree():
@@ -274,6 +283,7 @@ func _worker():
 			continue
 		var key = work.pop_back()
 		busy = key
+		var limit := upload_limit
 		lock.unlock()
 		var cell = cells[key if key >= 0 else ~key]
 		atlas.seek(cell[2])
@@ -285,7 +295,7 @@ func _worker():
 		else:
 			atlas.seek(cell[2] + cell[3])
 			var records = atlas.get_buffer(16 * cell[4]).to_int32_array()
-			batch = detailed(records, files)
+			batch = detailed(records, files, limit)
 		lock.lock()
 		results.append([key, batch])
 		busy = -2147483648
@@ -376,7 +386,7 @@ static func skip_channels(input: FileAccess, count: int):
 		var size=input.get_32()
 		input.seek(input.get_position()+size)
 
-func detailed(rows, files):
+func detailed(rows, files, limit:=FULL_BATCH):
 	var moving := {}
 	var meshes := []
 	var forest := {}
@@ -499,9 +509,9 @@ func detailed(rows, files):
 			v.append_array(geometry[0])
 			n.append_array(geometry[1])
 			c.append_array(geometry[2])
-			if v.size() >= 36 * 52000:
-				for start in range(0, v.size(), 36 * 52000):
-					var end = mini(v.size(), start + 36 * 52000)
+			if v.size() >= limit:
+				for start in range(0, v.size(), limit):
+					var end = mini(v.size(), start + limit)
 					meshes.append(surface(v.slice(start, end), n.slice(start, end),
 						c.slice(start / 3 * 4, end / 3 * 4), mat))
 				v.clear()

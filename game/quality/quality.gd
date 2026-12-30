@@ -193,6 +193,8 @@ func distance(node: GeometryInstance3D, kind: String, begin: float, end: float, 
 
 
 func sun(light: DirectionalLight3D, metres: float) -> void:
+	if not light.has_meta("sun_splits"):
+		light.set_meta("sun_splits", [light.directional_shadow_mode, light.directional_shadow_split_1])
 	light.set_meta("quality_sun", metres)
 	light.add_to_group("quality_sun")
 	_sun(light)
@@ -271,6 +273,11 @@ func _range(node: GeometryInstance3D) -> void:
 
 func _sun(light: DirectionalLight3D) -> void:
 	light.shadow_enabled = true
+	if light.has_meta("sun_splits"):
+		var initial = light.get_meta("sun_splits")
+		var compact := int(number("shadows","cascades")) == 2
+		light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if compact else initial[0]
+		light.directional_shadow_split_1 = .18 if compact else initial[1]
 	light.directional_shadow_max_distance = float(light.get_meta("quality_sun")) * float(number("shadows", "reach"))
 
 

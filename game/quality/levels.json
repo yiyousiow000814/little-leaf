@@ -14,7 +14,7 @@
   "smoothing": {"name": ["抗锯齿", "Anti-aliasing"], "options": [["关", "Off"], ["2 倍", "2x"], ["4 倍", "4x"]],
    "msaa": [0, 1, 2], "temporal": [false, true, true]},
   "shadows": {"name": ["阴影", "Shadows"], "options": [["低", "Low"], ["中", "Medium"], ["高", "High"], ["最高", "Best"]],
-   "reach": [0.45, 0.7, 1.0, 1.6], "atlas": [2048, 4096, 4096, 8192], "soft": [0, 1, 2, 4], "lamp_shadows": [0, 1, 2, 2], "lamp_atlas": [1024, 2048, 2048, 4096]},
+   "reach": [0.45, 0.7, 1.0, 1.6], "atlas": [2048, 4096, 4096, 8192], "cascades": [2, 4, 4, 4], "soft": [0, 1, 2, 4], "lamp_shadows": [0, 1, 2, 2], "lamp_atlas": [1024, 2048, 2048, 4096]},
   "scenery": {"name": ["场景细节", "Scenery detail"], "options": [["低", "Low"], ["中", "Medium"], ["高", "High"], ["最高", "Best"]],
    "reach": [0.6, 0.8, 1.0, 1.4], "mesh_error": [4.0, 2.0, 1.0, 0.5], "ground": [0, 1, 2, 2]},
   "horizon": {"name": ["远景距离", "View distance"], "options": [["近", "Near"], ["中", "Medium"], ["远", "Far"], ["最远", "Farthest"]],
