@@ -5,12 +5,15 @@ import mill
 from mesh import shade,groups
 
 
-def entry(f,n,side):
+def entry(f,n,side,flush=False):
     g=f.sub(0,0,key='Stone')
     g.b(0,.55,-.55,1.4,1.1,1.08,'bcb097',True)
     last=None
     for i in range(n+1):
         x,y=((.7+i*.29)*side,.55) if side else (0,1.1+.29*i)
+        if flush and i:
+            if side:x-=.145*side
+            else:y-=.145
         z=-.17*i
         if i:
             w,d=(.30,1.1) if side else (1.4,.3)
@@ -70,7 +73,7 @@ def round_house(h,f,meta):
         g.sub(0,0,key='Windows').rod((0,0,top-.075),(0,0,top),.49,'acc6cc',.45,32)
 
 
-def used(f,e):
+def used(f,e,drop=0):
     if '门灯' in e:
         b=e['门灯'];g=f.sub(b['中'],.16,b['高'])
         g.b(0,-.07,0,.095,.24,.08,'60442f')
@@ -86,6 +89,7 @@ def used(f,e):
             if prev:f.rod(prev,pt,.016,'706338')
             prev=pt
             f.ball(x,.117,y+.06*(-1)**i,.078,shade(vine['叶'],.86+.18*sin(i*2.3)),.5,1.32,n=4)
+    f=f.sub(0,0,-drop)
     obj=e.get('门边',{})
     g=f.sub(obj.get('中',0),.38,0,key='Timber')
     k=obj.get('东西','')
@@ -123,9 +127,13 @@ def build(h,f,terrain,meta):
         if e.get('店面',{}).get('高')==0:e.pop('店面')
         for door in e.get('门',[]):door.setdefault('种','大门')
         for window in e.get('窗',[]):window.setdefault('式','白框十字窗')
-        h['_custom_landing']=any(d.get('台阶',h['位置'].get('门前台阶',0)) for d in e['门'] if d['面']=='S' and d['层']==1)
+        h['_custom_landing']=h.get('_indoor_flight',False) or any(d.get('台阶',h['位置'].get('门前台阶',0)) for d in e['门'] if d['面']=='S' and d['层']==1)
         facades5.build(h,terrain)
-        used(f,e)
+        if h.get('_survey'):
+            # Doorstep props belong on the ground, not on the floor upstairs.
+            n = h['_survey'][0]
+            used(f,e,.17*n)
+        else:used(f,e)
         for src,dst in [('Pane5','Windows'),('Roofs','Panel_200_280_9_844b38')]:
             if src in groups:groups[dst].extend(groups.pop(src))
     for d in e['门']:
@@ -133,4 +141,4 @@ def build(h,f,terrain,meta):
         n=d.get('台阶',h['位置'].get('门前台阶',0))
         if n or d['层']==2:
             direction=h['位置'].get('台阶走向','')
-            entry(f.sub(d['中'],0,e['层'][d['层']-1]['底']),n,(-1 if '左' in direction else 1) if direction else 0)
+            entry(f.sub(d['中'],0,e['层'][d['层']-1]['底']),n,(-1 if '左' in direction else 1) if direction else 0,h.get('_survey',False))

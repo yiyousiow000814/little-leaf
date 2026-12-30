@@ -146,6 +146,7 @@ def finish(h,f,p):
                 f.q((x,y,z+.23),(x,0,z+.23),(u,0,z),(u,y,z),b['瓦'])
                 f.rod((u,0,z-.44),(u,y,z),.048,WOOD,n=4)
         for win in e.get('山墙窗',[]):
+            if h.get('_survey') and win.get('形')=='圆':continue
             f.sub(key='Windows').panel(win['中'],-.025,win['底'],win['宽'],win['高'],'9cb8bf')
     if h['_place']=='长桥镇' and h.get('_public'):
         for row in e.get('外楼梯',[]):

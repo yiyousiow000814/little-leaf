@@ -1,8 +1,10 @@
 extends RefCounted
 ## One overlay per village. Use the same triangle IDs for display and collision.
-const NAMES=["dongcha","huwei","dukou","nanmai"]
+const NAMES=["dongcha","huwei","dukou","nanmai","wheat"]
 const DIR="res://terrain/places/"
-const WINDOWS = ["nanmai","dongcha","huwei","dukou","snowgate"]
+const WINDOWS = ["wheat","nanmai","dongcha","huwei","dukou","snowgate"]
+const MAI_MOVES={"11042":Vector3(-2.38,0,-5.23),"11066":Vector3(1.79,0,-.59),"11082":Vector3(4.10,0,3.28)}
+const MAI_LANDINGS={"11059":1.36,"11063":.34}
 var windows={}
 var shells={}
 var props={}
@@ -17,7 +19,7 @@ static func styles(data:Dictionary):
 
 static func cuts(data:Dictionary):
 	for slug in NAMES:
-		var path="wheat/"+slug+"/village.bin"
+		var path="wheat/village.bin" if slug=="wheat" else "wheat/"+slug+"/village.bin"
 		var info=survey(slug)
 		var spans=info.spans
 		for offset in spans:
@@ -37,7 +39,7 @@ func reserve(materials,maps):
 		var owners={}
 		for id in info.ids:owners[id]=true
 		var shell=preload("res://terrain/hand/snowgate.gd").new()
-		var dir="wheat/"+slug+"/"
+		var dir="wheat/" if slug=="wheat" else "wheat/"+slug+"/"
 		shell.reserve(materials,maps,"res://"+dir+"homes",owners)
 		shells[dir+"homes.bin"]=shell
 		if slug in WINDOWS:load_windows(slug,dir+"homes.bin")
@@ -110,7 +112,42 @@ func apply_windows(source,key,geometry,edges)->bool:
 				geometry[i]=packet[1].slice(p,p+int(span[1])).decompress(int(span[2]),FileAccess.COMPRESSION_DEFLATE)
 	return false
 
+static func lift_at(p:Vector3,planes:Array)->float:
+	for r in planes:
+		var x:float=p.x-r[0]
+		var z:float=p.z-r[1]
+		if absf(x)>32. or absf(z)>32.:continue
+		var co:=cos(float(r[2]))
+		var si:=sin(float(r[2]))
+		var d:=maxf(absf(x*co+z*si)-r[3],absf(z*co-x*si)-r[4])
+		return -.53*(x*r[5]+z*r[6])*(1.-smoothstep(0.,6.,d))
+	return 0.
+
+func regrade(geo:Array):
+	if geo.is_empty():return
+	var xyz:PackedVector3Array=geo[0].to_vector3_array()
+	var planes:Array=props["wheat/village.bin"].parking
+	for i in xyz.size():
+		var p:=xyz[i]
+		# The terrace cap on the former 11066 boundary used to cross
+		# the gate. Meet the 71.04 m court inside the two stone piers.
+		if absf(p.x-7478.15)<.51 and absf(p.z-8525.10)<1.78 and p.y<71.28:
+			xyz[i].y=minf(p.y,71.025+.032*(p.x-7478.15))
+		# The old raised landing remains baked into the shared paving page.
+		if absf(p.x-7283.)<7. and absf(p.z-8525.)<7.:
+			var local:=Vector2(p.x-7287.26,p.z-8528.13)
+			var along:=local.dot(Vector2(-.6247,.7808))
+			var depth:=-local.dot(Vector2(.7808,.6247))
+			if absf(along)<4.55 and depth>5.18 and depth<5.86 and p.y>63.49 and p.y<64.10:
+				xyz[i].y=63.381+.106*(depth-5.26)
+		if (absf(p.x-7278.69)<32. and absf(p.z-8477.49)<32.) or (absf(p.x-7542.77)<24. and absf(p.z-8596.31)<24.):
+			xyz[i].y+=lift_at(p,planes)
+	geo[0]=xyz.to_byte_array()
+
 func take(source,key,geometry,edges,groups)->bool:
+	if (source=="wheat/village.bin" and key in [4161278,5577270,7228955,11943514,21237359,25043663]) or (source=="terrain/places/junctions.bin" and key==6514775):
+		regrade(geometry)
+		regrade(edges)
 	if source=="wheat/dukou/homes.bin":preload("res://terrain/places/dukou_halls.gd").shell(key,geometry,edges)
 	if apply_windows(source,key,geometry,edges):return true
 	if shells.has(source):

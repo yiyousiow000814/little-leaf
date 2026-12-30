@@ -83,10 +83,15 @@ func setup(rows: Dictionary, styled: Dictionary = {}) -> Dictionary:
 	var wear: Dictionary = rows.get("wear", {})
 	var wall: Dictionary = rows.get("wall", {})
 	var extra := []
+	var lots=preload("res://terrain/places/village_survey.gd").survey("wheat").parking
 	for row in rows["new"] + rows["old"]:
 		var i := points.size()
 		var p := Vector3(row[7],row[8],row[9])
 		feet.append(Vector3(row[0],row[1],row[2]))
+		if row[6]=="wheat":
+			var rise=preload("res://terrain/places/village_survey.gd").lift_at(feet[i],lots)
+			feet[i].y+=rise
+			p.y+=rise
 		var uid := str(int(row[10]))
 		if wall.has(uid):
 			var mount: Array = wall[uid]

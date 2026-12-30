@@ -95,8 +95,69 @@ def new_drive(path,src,patches,write):
                (v[good],np.repeat(n[good]/l[good,None],3,axis=0),np.repeat(rgba,3,axis=0))]
 
 
+def wheat_plates(path,faces):
+    for key,h in faces.items():
+        if 11091<=key<=11099:continue
+        groups.clear()
+        collision.clear()
+        q=h['位置']
+        level=q['一楼地板海拔']
+        bed=level-q['门前台阶']*.17
+        h['_survey']=(q['门前台阶'],)
+        if key in (11059,11063):
+            h['_indoor_flight']=True
+            q['门前台阶']=0
+            h['外观']['门'][0]['台阶']=0
+        exterior.house(path,(h,None),[level],{},lambda x,z:bed)
+        f=exterior.owner(h)
+        if key in (11042,11066,11082):
+            # Local field gates. The hinge and braces go on the yard side.
+            x,z,y,angle={11042:(7443.65,8555.46,70.55,2.706),
+                         11066:(7478.15,8525.10,71.10,-1.52),
+                         11082:(7278.43,8530.14,63.41,5.374)}[key]
+            for sign in (-1,1):
+                post=Frame(x,z,y,angle,'Stone').sub(1.925*sign,0)
+                post.b(0,0,.36,.35,.35,1.52,'bda981')
+                post.b(0,0,1.15,.39,.39,.08,'d2bd99')
+                wing=post.sub(-sign*.17,.15,0,key='Timber')
+                for i in range(5):
+                    wing.b(0,.88,.18+i*.195,.052,1.70,.113,'8a6a48')
+                for i in (.1,1.66):wing.b(.057*sign,i,.57,.058,.124,.95,'785736')
+                wing.rod((sign*.047,.11,.15),(sign*.047,1.64,.96),.054,'886345',n=4)
+                for i in (.2,.92):wing.rod((0,.022,i-.08),(0,.022,i+.08),.037,'393939',n=10)
+        if key in (11059,11063):
+            h['_jamb_start']=len(groups['Timber'])
+            # Trim travels with the shop shell even when the room unloads.
+            rise=level-bed
+            u=h['外观']['门'][0]['中']
+            paint=h['外观'].get('门颜色','#754c30')
+            g=f.sub(u,0,-rise,key='Timber')
+            for side in (-1,1):
+                g.b(.541*side,-.18,1.08,.082,.47,2.16,paint)
+            g.b(0,-.18,2.16,1.2,.48,.1,paint)
+            g.b(0,-.19,2.21+rise/2,1.15,.4,rise+.02,'ede2cf')
+        if key==11059:
+            g=f.sub(0,0,0,key='Timber')
+            g.rod((0,.012,4.915),(0,.092,4.915),.435,'497c67',n=40)
+            g.sub(0,0,key='Windows').rod((0,.093,4.915),(0,.102,4.915),.37,'94c7ce',n=40)
+            for i in range(23):
+                a=i*math.tau/23
+                dx,dz=math.cos(a),math.sin(a)
+                end=(-1.68+.34*dx,.30+.16*dz,3.72+.06*dz)
+                g.rod((-1.68+.07*dx,.2,4.78),end,.023,'eac473',.041,7)
+                g.ball(*end,.042,'d39534',1,2.6,8)
+            g.rod((-1.68,.22,4.43),(-1.68,.22,4.55),.205,'9b4931',.17,14)
+        elif key==11063:
+            g=f.sub(2.96,.08,1.15,key='Timber')
+            g.rod((0,0,0),(0,.065,0),.29,'383231',.31,32)
+            g.rod((0,.03,.23),(.14,.035,.82),.042,'4d3a34')
+            g.ball(-.56,.02,.04,.135,'bf8851',.45,1.6,14)
+            g.rod((-.56,.02,.18),(-.65,.02,.83),.037,'ac7147')
+        yield str(key),len(h['外观']['窗'])
+
+
 def bake(path,slug):
-    src = ROOT/'wheat'/slug
+    src = ROOT/'wheat' if slug=='wheat' else ROOT/'wheat'/slug
     pages = {}
     duplicates = {}
     if slug=='snowgate':
@@ -119,11 +180,24 @@ def bake(path,slug):
     patches={}
     total=0
     houses=[]
-    faces = {r['编号']:r for r in unpack(path,'房子/'+path.name+'.json')}
-    for key,count in plates(path,slug):
+    if slug=='wheat':
+        rooms = [h for f in ('麦丘','没有街名') for h in unpack(path,'房子设计/房子/'+f+'.json')]
+        faces = {h['编号']:h for h in rooms}
+        from dukou_halls import hall
+        for id,n in [(11059,8),(11063,2)]:
+            door = faces[id]['外观']['门'][0]
+            (P/('mai_'+str(id)+'.bin')).write_bytes(hall(str(id),door['中'],n,slug))
+        source = wheat_plates(path,faces)
+    else:
+        rooms = unpack(path,'里面/'+path.name+'.json')
+        faces = {r['编号']:r for r in unpack(path,'房子/'+path.name+'.json')}
+        source = plates(path,slug)
+    for key,count in source:
         total+=count
         houses.append(key)
-        for mat in ('Timber','Joinery','Windows'):
+        mats = {name for owner,name in pages if owner==key} if slug=='wheat' else ('Timber','Joinery','Windows')
+        if slug=='wheat':assert not [m for m in groups if groups[m] and m not in mats], (key,list(groups),mats)
+        for mat in sorted(mats):
             if not groups[mat]:
                 assert (key,mat) not in pages,(key,mat)
                 continue
@@ -136,6 +210,12 @@ def bake(path,slug):
             rgba = np.column_stack([rows[good,3,:]/255.,np.ones(len(n))])
             arrays = (v[good],np.repeat(n,3,axis=0),np.repeat(rgba,3,axis=0))
             raw = [r.astype('<f4').tobytes() for r in arrays]
+            if slug=='wheat' and key in ('11059','11063'):
+                from dukou_halls import replacement
+                h = faces[int(key)]
+                end = int(good[:h['_jamb_start']].sum()) if mat=='Timber' else len(n)
+                patch = replacement(v[good][:end],raw[2][:end*48],h['位置'],h['外观']['门'][0]['中'],1.36 if key=='11059' else .34,mat)
+                if patch:raw=[part+block[end*stride:] for part,block,stride in zip(patch,raw,[36,36,48])]
             if slug=='dukou':
                 # Pivots in the new floor survey already include the move.
                 # Keep the lower sill cut when we re-emit the timber group.
@@ -150,10 +230,15 @@ def bake(path,slug):
     # are immutable on disk and are copied only when an interior streams.
     catalog = unpack(ROOT/'town/furnish','catalog.json')
     layout = {}
-    for room in unpack(path,'里面/'+path.name+'.json'):
+    for room in rooms:
         k = room['编号']
         if str(k) not in houses:continue
         items = furnish.items({**faces[k],**room})
+        if k==11059:
+            # Keep the sales table and its basket outside the return flight.
+            for prop in items[0]:
+                if prop[0].startswith('货桌') and prop[1]>0:prop[1],prop[3]=2.48,-3.31
+                if prop[0].startswith('篮子') and prop[1]>0:prop[1],prop[3]=3.55,-3.31
         assert all(t[0] in catalog for t in items[0])
         # Wall-mounted kitchen shelves are part of the original stove mesh.
         # Only the stoves directly under a pane need the low variant.

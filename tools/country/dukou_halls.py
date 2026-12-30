@@ -14,13 +14,13 @@ def bank(path):
     return json.loads(data[4:n+4]),data[4+n:]
 
 
-def hall(k,u,steps):
-    plans,body = bank(ROOT/'town/interior_data/dukou.bin')
+def hall(k,u,steps,slug='dukou'):
+    plans,body = bank(ROOT/'town/interior_data'/(slug+'.bin'))
     r = next(r for r in plans if r[0]==k)
     c = zlib.decompress(body[r[8]:r[8]+r[9]])
     patches,patch = bank(ROOT/'town/stair_fixes.bin')
-    if 'dukou/'+k in patches:
-        p,n,*_ = patches['dukou/'+k]
+    if slug+'/'+k in patches:
+        p,n,*_ = patches[slug+'/'+k]
         c = zlib.decompress(patch[p:p+n])
     off = 4+struct.unpack_from('<I',c)[0]
     cfg = json.loads(c[4:off])
@@ -40,6 +40,11 @@ def hall(k,u,steps):
     lo,hi = u-radius,u+radius
     rise = steps*.17
     end = .9+steps*.28
+    if k=='11059':
+        # Four treads, a full-depth landing and four treads to the right.
+        end = 3.16
+        hi += 1.12
+    if k=='11063':end = .90
     for i,v in enumerate(box):
         # Split only ground-floor slabs and their finish. Keep all original
         # indices live, including the solids after a newly cut floor.
@@ -60,15 +65,32 @@ def hall(k,u,steps):
             else:
                 put((x1+x2)/2,y,(z1+z2)/2,x2-x1,h,z2-z1,None,solid,orig)
         assert not first
-    put(u,-rise-.087,-.377,1.14,.18,1.046,'967457')
-    for i in range(steps):
-        top = (i+1-steps)*.17
-        put(u,top-.091,-1.04-i*.28,1.14,.19,.28,'b28960')
+    if k=='11059':
+        put(u,-rise-.087,-.377,1.14,.18,1.046,'967457')
+        for i in range(4):
+            put(u,(i-7)*.17-.091,-1.04-i*.28,1.14,.19,.28,'b28960')
+            put(u+.71+i*.28,(i-3)*.17-.091,-2.59,.28,.19,1.14,'b28960')
+        put(u,-.771,-2.59,1.14,.19,1.14,'967457')
+        put(u+1.13,-.68,-1.20,1.12,1.36,1.64,'c4805a')
+        for side in [-1,1]:
+            stop=3.16 if side<0 else 2.02
+            put(u+side*.6,-.68,-(stop+.38)/2,.06,1.36,stop-.38,'a7835f')
+        put(u+.56,-.36,-3.185,2.26,.72,.05,'a7835f')
+    elif k=='11063':
+        put(u,-.43,-.096,1.14,.18,.712,'967457')
+        for i in range(2):
+            put(u,(i-1)*.17-.091,-.48-i*.28,1.14,.19,.28,'b28960')
+    else:
+        put(u,-rise-.087,-.377,1.14,.18,1.046,'967457')
+        for i in range(steps):
+            top = (i+1-steps)*.17
+            put(u,top-.091,-1.04-i*.28,1.14,.19,.28,'b28960')
     for side in [-1,1]:
-        put(u+side*.6,-rise/2,-(end+.37)/2,.06,rise,end-.37,'a7835f')
+        if slug=='dukou':put(u+side*.6,-rise/2,-(end+.37)/2,.06,rise,end-.37,'a7835f')
+        if slug=='wheat':continue
         put(u+side*.536,1.082-rise,-.183,.072,2.18,.482,'72472f',False)
-    put(u,2.182-rise,-.183,1.15,.172,.482,'72472f',False)
-    put(u,2.285-rise*.5,-.183,1.15,rise+.04,.397,'e4bf91',False)
+    if slug=='dukou':put(u,2.182-rise,-.183,1.15,.172,.482,'72472f',False)
+    if slug=='dukou':put(u,2.285-rise*.5,-.183,1.15,rise+.04,.397,'e4bf91',False)
     cfg[0][0]+=len(add)
     head = json.dumps(cfg,separators=(',',':')).encode()
     return struct.pack('<I',len(head))+head+box.tobytes()+np.array(add,dtype='<f4').tobytes()+tail
@@ -82,6 +104,12 @@ def replacement(v,raw,q,u,rise,name):
     transform = np.array([[rot[0,0],0,rot[0,1]],[0,1,0],[rot[1,0],0,rot[1,1]]])
     verts = (v-origin)@transform.T
     cut = (verts[:,:,1].max(1)>-rise-.11)&(verts[:,:,1].min(1)<2.27)&(verts[:,:,2].min(1)<.54)&(verts[:,:,2].max(1)>-.15)&(verts[:,:,0].min(1)<u+.57)&(verts[:,:,0].max(1)>u-.57)
+    # The deep masonry plinth under the wheat shops reaches the rear wall.
+    # Leave room for the entire return flight, not just the reveal.
+    grocery = rise==1.36 and name=='Stone'
+    cafe = rise==.34 and name=='Stone'
+    if grocery or cafe:
+        cut |= (verts[:,:,1].min(1)<0)&(verts[:,:,2].min(1)<3.16)&(verts[:,:,2].max(1)>0)
     # Entire authored outside flight, including its buried side faces.
     retired = (verts[:,:,2].min(1)<-.18)&(verts[:,:,1].max(1)<.03) if name=='Panel_600_300_30_948e81' else np.zeros(len(v),bool)
     if not np.any(retired|cut):return
@@ -91,6 +119,8 @@ def replacement(v,raw,q,u,rise,name):
     for i in np.flatnonzero(cut&~retired):
         t = {0:[verts[i]]}
         subtract(t,u-.57,-rise-.11,-.15,u+.57,2.27,.54)
+        if grocery or cafe:
+            subtract(t,u-.57,-rise-.12,.52,u+(.57 if cafe else 1.69),.04,.91 if cafe else 3.16)
         for poly in t[0]:
             points = np.asarray(poly)@transform+origin
             for j in range(1,len(points)-1):
