@@ -6,6 +6,7 @@ const FILE := "res://terrain/places/wear.bin"
 var changes := {}
 var bulbs := {}
 var border := {}
+var sealed:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://terrain/places/sealed.json"))
 var buffer := PackedByteArray()
 
 func _init():
@@ -26,6 +27,7 @@ func _init():
 # The combined world owns exactly one copy of each surveyed shed. Leave
 # all other material blocks (even in the same city tile) untouched.
 func city_copy(path: String, offset: int) -> bool:
+	if sealed.has(path) and sealed[path].has(str(offset)):return true
 	if not border.has(path):return false
 	var row = border[path].get(str(offset))
 	return row != null and row[1] == row[3]
