@@ -1,7 +1,7 @@
 extends RefCounted
 ## Surveyed kerb chains. U follows the stone face, V is signed across it.
 ## Keep the source triangles for collision and split the render batch only.
-const BEND = Rect2(8864.,7024.,47.,36.)
+const BEND = Rect2(8864.,7024.,47.,50.)
 const BANK = {
 	"town/leaf/streets00.bin":[
 		[1103852,1152330,3700549,3758046,6053842,6078418],
@@ -11,8 +11,8 @@ const BANK = {
 }
 const CURVES = [
 	[Vector2(8859,7035.33),Vector2(8895.44,7038.67),Vector2(8895.94,7038.60),Vector2(8896.38,7038.45),Vector2(8896.94,7038.14),Vector2(8897.62,7037.47),Vector2(8897.91,7036.97),Vector2(8898.22,7035.97),Vector2(8898.30,7020)],
-	[Vector2(8859,7040.96),Vector2(8895.65,7044.41),Vector2(8896.41,7044.68),Vector2(8897.02,7045.06),Vector2(8897.42,7045.45),Vector2(8897.68,7045.81),Vector2(8897.94,7046.36),Vector2(8898.06,7046.89),Vector2(8897.91,7062)],
-	[Vector2(8904.09,7020),Vector2(8903.76,7062)]
+	[Vector2(8859,7040.96),Vector2(8895.65,7044.41),Vector2(8896.41,7044.68),Vector2(8897.02,7045.06),Vector2(8897.42,7045.45),Vector2(8897.68,7045.81),Vector2(8897.94,7046.36),Vector2(8898.06,7046.89),Vector2(8897.79,7076)],
+	[Vector2(8904.09,7020),Vector2(8903.65,7076)]
 ]
 var slot: int
 var lines := []

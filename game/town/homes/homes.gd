@@ -42,6 +42,8 @@ func _init():
 	for source in table["touch"]:
 		touch[source] = {}
 		for offset in table["touch"][source]:touch[source][int(offset)] = table["touch"][source][offset]
+	if not touch.has("town/leaf/yards00.bin"):touch["town/leaf/yards00.bin"]={}
+	for segment in [2395454,2430914]:touch["town/leaf/yards00.bin"][segment]="Shrubs"
 	reach = table["reach"]
 	for id in homes:homes[id]["id"] = id
 	for id in homes:gates.append(Vector2(homes[id]["at"][0],homes[id]["at"][2]))
@@ -126,6 +128,7 @@ func dress(source: String, offset: int, raw: Array, meshes: Array):
 				if middle.distance_squared_to(g)<reach*reach:
 					mine = true
 					break
+		if kind=="Shrubs" and area>.04 and Rect2(8864.,7018.,68.,48.).has_point(middle):mine=true
 		if not mine:
 			for j in range(i,i+3):
 				rest[0].append(points[j])

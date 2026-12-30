@@ -66,6 +66,7 @@ var passages = preload("res://terrain/places/entries.gd").new()
 var cars_fix = preload("res://terrain/places/cars_fix.gd").new()
 var street_fix = preload("res://terrain/places/street_fix.gd").new()
 var tram_grade = preload("res://terrain/places/street_fix.gd").new(true, "tram_grade")
+var bend_shops = preload("res://terrain/places/bend_shop.gd").new()
 var stone_lane = preload("res://terrain/places/street_stone.gd").new()
 var station_lane = preload("res://terrain/places/street_fix.gd").new(false,"station_lane")
 var park48 = preload("res://terrain/places/park48.gd").new()
@@ -646,6 +647,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source=="town/oldcity/houses01.bin" and rows[i+1]==2485985:preload("res://terrain/rooms/oldcity_rebate.gd").fit(geometry)
 			if station_exteriors.has(source) and station_exteriors[source].has(rows[i+1]):
 				geometry=preload("res://terrain/places/star_lift.gd").patch(str(rows[i+1]),true)
+			if source.begins_with("town/leaf/"):bend_shops.apply(source,rows[i+1],geometry,homes,meshes)
 			geometry = street_fix.patch(paths[file_id][0],rows[i+1],geometry)
 			if station_lane.covers(source,rows[i+1]):
 				finish=5
@@ -854,6 +856,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			continue
 		for material_index in active_entry[1]:
 			var chunks = active_entry[1][material_index]
+			if uid.begins_with("leaf:") and material_index==0:bend_shops.finish_door(int(gate[0]),chunks)
 			var arr = surface(chunks[0],chunks[1],chunks[2],material_index)
 			# Store door vertices at their actual pivot instead of rotating
 			# the full island coordinates against a second large translation.

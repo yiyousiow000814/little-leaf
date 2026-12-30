@@ -88,5 +88,11 @@ void fragment(){
     EMISSION=mix(EMISSION,mix(day_view*.85,night_view,evening),veil);
     ALPHA=mix(ALPHA,1.,veil);
  }
+ // Real furnished displays need only the faint sky reflection.
+ if(abs(pane.a-.19)<.003 && pane.r<.05 && shop_clarity==0.){
+    ALPHA=.095+.045*band;
+    ALBEDO=vec3(.105,.135,.155);
+    EMISSION=vec3(.014,.009,.006)*evening;
+ }
  ROUGHNESS=.4;
 }

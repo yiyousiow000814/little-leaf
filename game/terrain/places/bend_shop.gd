@@ -1,0 +1,316 @@
+extends RefCounted
+## Shop-specific joinery. All dimensions below are in the building frame
+## (x along the shopfront, +z outwards). Keep entrance holes and operable doors.
+const Kit=preload("res://town/homes/homes.gd")
+const SHOPS={
+	864:["efe5d0","a08663","8a6f4d","8d8a6c","a5705a"],
+	852:["ece0c8","ad9270","94784f","8b8468","ad7259","efe6d2","cdb98f"],
+	17650:["e6d9bd","9d8262","85694a","857658","a06f5a"],
+	17649:["eee4cf","b0926c","98794f","8f8368","ab7a62","eee4cf","d8c8a4"],
+	17648:["e8dcc4","a48764","8b7050","8b7a5e","a5735c","eee4cf","c9b58f"],
+	426:["ece2cf","7f6a53"]
+}
+# Packet offsets of walls, roof, moving door and signs.
+const PACKETS={
+	"town/leaf/houses00.bin":{373738:426,11722307:852,11714708:852,11718052:852,12024625:864,12016147:864,12019589:864},
+	"town/leaf/houses01.bin":{4343266:17648,4336800:17648,4339075:17648,4355881:17649,4349331:17649,4351651:17649,4368804:17650,4362733:17650,4365048:17650}
+}
+const WALLS=[373738,11722307,12024625,4343266,4355881,4368804]
+const ROOF=[11714708,12016147,4336800,4349331,4362733]
+const FRONT={864:[-5.23,5.17,4.96,.035],852:[-6.34,1.26,5.23,-2.605],17650:[-3.17,3.23,4.45,-1.245],17649:[-2.96,2.94,4.52,-1.175],17648:[-3.25,3.15,4.48,-1.315]}
+const DISPLAY={864:[[-4.01,-1.61],[1.62,4.02]],852:[[-5.70,-3.68],[-1.54,.62]],17650:[[.01,2.41]],17649:[[-.11,2.29]],17648:[[-.07,2.33]]}
+const PANES={367806:426,11713519:852,12014934:864,4336023:17648,4349036:17649,4362349:17650}
+var frames:={}
+func _init():
+	var anchors=JSON.parse_string(FileAccess.get_file_as_string("res://town/leaf/houses.json")).anchors
+	for id in SHOPS:
+		var r=anchors[str(id)]
+		frames[id]=Transform3D(Basis(Vector3.UP,-r[5]+(PI if id>=17648 else 0.)),Vector3(r[0],r[1],r[2]))
+
+func apply(source:String,key:int,raw:Array,homes,meshes:Array):
+	if source in PACKETS and PANES.has(key):
+		windows(PANES[key],raw,homes,meshes)
+		return
+	var awning:=source=="town/leaf/fixtures00.bin" and key==10535530
+	if not awning and (not PACKETS.has(source) or not PACKETS[source].has(key)):return
+	var id:int=17650 if awning else PACKETS[source][key]
+	var at:Transform3D=frames[id]
+	var palette:Array=SHOPS[id]
+	var v=raw[0].to_vector3_array()
+	var n=raw[1].to_vector3_array()
+	var c=raw[2].to_color_array()
+	var local:PackedVector3Array=at.affine_inverse()*v
+	var keep:=0
+	for i in range(0,v.size(),3):
+		var p:Vector3=(local[i]+local[i+1]+local[i+2])/3.
+		var dye:String=c[i].to_html(false)
+		var col:Color=c[i]
+		if awning:
+			# Keep the three displays clear of the through walking line.
+			var centre=(v[i]+v[i+1]+v[i+2])/3.
+			if centre.x>8904.7 and centre.x<8906.54 and centre.z>7057.87 and centre.z<7071.65 and centre.y<64.1:
+				for j in range(i,i+3):v[j].x+=.29 if centre.z<7067. else .36
+			for shop in [17650,17649,17648]:
+				var q:Vector3=frames[shop].affine_inverse()*v[i]
+				if absf(q.x)>3.15 or q.z<4.25 or q.z>5.75 or q.y<1.95 or q.y>3.1:continue
+				if shop==17650:
+					col.a=0.
+				elif dye in ["fff7df","f6edd6","b78c3e","957233"]:
+					col=Color(SHOPS[shop][5])
+				elif dye in ["d09e47","c79844","af863c","9b7735"]:
+					col=Color(SHOPS[shop][6])
+				break
+			if col.a==0.:continue
+		elif key in WALLS:
+			if dye in ["f1e4c6","f4ead2","f5efe0","ecdcb8"]:
+				col=Color(palette[0])
+			elif dye in ["4a8069","7d6b90","bb604a","5d8ba3"]:
+				col=Color(palette[1] if p.z>FRONT[id][2]-.12 else palette[0])
+			elif dye in ["6b4636","55382b","4e3327","56382b"]:
+				col=Color(palette[1]).darkened(.16)
+			elif id!=426 and dye in ["5f8f78","6f8a55","77664a","a8583f","446656","4f633d","554935","783f2d"]:
+				col=Color(palette[3]).darkened(.15 if dye in ["446656","4f633d","554935","783f2d"] else 0.)
+			elif id==852 and dye in ["c8553d","fbf4e4"]:
+				col=Color(palette[5 if dye=="fbf4e4" else 6])
+		elif key in ROOF:
+			col=Color(palette[4]).darkened(.19 if n[i].y<.1 else 0.)
+		else:
+			if id==864 and dye in ["f4ead2","f5dda7"]:continue
+			if dye not in ["cda456","4d4a3b","f4ead2","f5dda7","6b4636","e4d6b4"]:
+				col=Color(palette[2])
+		for j in range(i,i+3):
+			v[keep]=v[j]
+			n[keep]=n[j]
+			c[keep]=col
+			keep+=1
+	v.resize(keep)
+	n.resize(keep)
+	c.resize(keep)
+	raw[0]=v.to_byte_array()
+	raw[1]=n.to_byte_array()
+	raw[2]=c.to_byte_array()
+	if key in ROOF:tiled_faces(raw,homes,meshes,at,palette)
+	if key in WALLS:
+		build(id,at,homes,meshes)
+
+func plank(b,x,y,z,w,h,d,colour,kind:=Kit.DRESSED):
+	var halfsize=Vector3(w,h,d)*.5
+	b.box(Vector3(x,y,z)-halfsize,Vector3(x,y,z)+halfsize,kind,colour)
+
+func build(id:int,at:Transform3D,homes,meshes:Array):
+	var b=Kit.Body.new()
+	var parts={}
+	var dice=RandomNumberGenerator.new()
+	dice.seed=id
+	var wood=Kit.ink(SHOPS[id][1])
+	if id==426:
+		apartment(b,wood,at,meshes,dice)
+	else:
+		var f=FRONT[id]
+		var z:float=f[2]
+		var door:float=f[3]
+		var width:float=f[1]-f[0]
+		for span in [[f[0],door-.59],[door+.59,f[1]]]:
+			var count=maxi(1,roundi((span[1]-span[0])/.71))
+			var step:float=(span[1]-span[0])/count
+			for j in count:
+				plank(b,span[0]+(j+.5)*step,.159,z+.027,step-.011,.37,.094,Kit.tone(Kit.ink("cdbba3"),dice,.04),Kit.DRESSED)
+		for y in [2.65,3.13]:
+			plank(b,f[0]+width*.5,y,z+.045,width,.088,.123,wood.darkened(.09))
+		for j in ceili(width/.78)+1:
+			plank(b,lerpf(f[0]+.05,f[1]-.05,j/ceilf(width/.78)),2.89,z+.028,.056,.393,.062,wood)
+		for x in [f[0]+.085,door-.634,door+.634,f[1]-.085]:
+			plank(b,x,1.474,z+.042,.115,2.57,.095,wood.darkened(.08))
+		for opening in DISPLAY[id]:
+			var w=opening[1]-opening[0]
+			var x=opening[0]+w*.5
+			plank(b,x,.48,z+.116,w+.23,.102,.29,Kit.ink("c9bba5"),Kit.DRESSED)
+			for side in [-1.,1.]:
+				plank(b,x+side*(w*.5+.034),1.53,z+.062,.076,2.05,.134,wood)
+			plank(b,x,2.05,z+.039,w,.054,.076,wood)
+			for k in [1,2]:plank(b,opening[0]+w*k/3.,2.28,z+.032,.044,.39,.07,wood)
+		for side in [-1.,1.]:
+			plank(b,door+side*.575,1.29,z+.073,.062,2.58,.072,wood.darkened(.22))
+		plank(b,door,2.566,z+.07,1.24,.085,.08,wood.darkened(.16))
+		if id==864:restaurant(b,wood)
+		eaves(id,homes,parts,dice)
+	meshes.append([Kit._turn(b,at.basis),homes.slot,null,at.origin])
+	if not parts.is_empty():meshes.append(["homes",at,parts,str(id)+"_joinery",null])
+
+func eaves(id,homes,parts,dice):
+	var tile=Kit.ink(SHOPS[id][4])
+	if id==864:
+		for side in [-1.,1.]:
+			var out=Vector3(0,0,side)
+			homes._eave(Vector3(-5.39,6.12,-.04+5.35*side),Vector3(5.33,6.12,-.04+5.35*side),out,(Vector3.UP+out*.71).normalized(),tile,parts,dice,{},0.)
+		return
+	var ends={852:[-6.69,1.61,5.83,-6.23,5.39],17648:[-3.6,3.51,5.8,-4.68,4.64],17649:[-3.32,3.30,5.84,-4.65,4.68],17650:[-3.52,3.58,5.78,-4.71,4.61]}
+	var edge=ends[id]
+	for i in 2:
+		var out=Vector3.RIGHT*(2*i-1)
+		homes._eave(Vector3(edge[i],edge[2],edge[3]),Vector3(edge[i],edge[2],edge[4]),out,(Vector3.UP+out).normalized(),tile,parts,dice,{},0.)
+
+func apartment(b,wood,at,meshes,dice):
+	for height in [.42,3.04,6.08,9.12,12.03]:
+		plank(b,.015,height,-12.485,28.78,.16,.14,wood)
+		plank(b,14.365,height,.06,.14,.16,25.25,wood)
+	for x in [-14.18,-11.3,-8.,-3.8,.2,3.52,6.53,9.95,14.23]:
+		plank(b,x,6.18,-12.474,.145,11.94,.103,wood)
+	for z in [-12.36,-7.4,-2.2,1.42,5.05,8.68,12.5]:
+		plank(b,14.357,6.18,z,.103,11.94,.145,wood)
+	var leaves=Kit.Leaves.new()
+	leaves.turn=at.basis
+	# Climb the blind pier between the west pair of bays. Runners fan
+	# out under the floor rails, keeping the panes clear.
+	for k in 4:
+		for j in (77-6*k):
+			var p=Vector3(14.47,.25+j*.148,8.57+.24*sin(j*.18+k)+.21*(k-1.5))
+			vine(leaves,p,dice,5)
+	for rail in [3.04,6.08,9.12]:
+		for sign_x in [-1.,1.]:
+			var reach=dice.randi_range(10,28) if sign_x<0. else dice.randi_range(7,19)
+			for j in reach:
+				var p=Vector3(14.46,rail-.14+.25*sin(j*.31+rail*sign_x)-.22*cos(j*.52-rail),8.57+j*.19*sign_x)
+				vine(leaves,p,dice,6 if j<reach-5 else 3)
+				if j in [2,14,23] or dice.randf()<.15:
+					for t in dice.randi_range(3,10):
+						vine(leaves,p-Vector3(0,t*.137,.10*sin(t*.61)),dice,4)
+	meshes.append(["homes",at,leaves.data,"426_vine",null])
+
+func vine(leaves,p,dice,count):
+	for i in count:
+		var tip=p+Vector3(dice.randf_range(.01,.15),dice.randfn(0.,.105),dice.randfn(0.,.136))
+		leaves.cluster(tip,Vector3.RIGHT,dice.randf_range(.14,.24),dice.randf_range(.53,.92),dice)
+
+# Cross section of the painted bowl on both sides of the projecting board.
+func emblem(b,x,sign_x):
+	var tint=Kit.ink("f5e1b2")
+	var outline=[]
+	for i in 19:
+		var a=i*PI/18.
+		outline.append(Vector3(x,2.91-.114*sin(a),5.56-.157*cos(a)))
+
+	for i in range(0,outline.size()-1):
+		b.face([Vector3(x,2.91,5.56),outline[i],outline[i+1]],Vector3.RIGHT*sign_x,[Vector2.ZERO,Vector2.RIGHT,Vector2.UP],Kit.DRESSED,tint,[1.,1.,1.])
+	plank(b,x,2.797,5.56,.013,.021,.106,tint)
+	plank(b,x,2.94,5.78,.014,.186,.016,tint)
+	for i in 12:
+		var a=i*TAU/12.
+		var q=(i+1)*TAU/12.
+		var centre=Vector3(x,2.83,5.78)
+		b.face([centre,centre+Vector3(0,.043*sin(a),.027*cos(a)),centre+Vector3(0,.043*sin(q),.027*cos(q))],Vector3.RIGHT*sign_x,[Vector2.ZERO,Vector2.UP,Vector2.RIGHT],Kit.DRESSED,tint,[1.,1.,1.])
+
+func restaurant(b,wood):
+	plank(b,-.912,2.89,5.55,.09,.456,.801,Kit.ink("86684a"))
+	for z in [5.28,5.81]:plank(b,-.912,3.16,z,.024,.145,.023,Kit.ink("514841"),Kit.IRON)
+	for side in [-1.,1.]:emblem(b,-.912+side*.053,side)
+	for x in [-2.81,2.82]:
+		# Real pleats stop below the transom and leave the pendant visible.
+		for j in 36:
+			var x0=x-1.18+j*.0655
+			var z0=4.736+.046*cos(j*PI*.5)
+			var z1=4.736+.046*cos((j+1)*PI*.5)
+			var h=.84+.017*sin(j*.47)
+			b.face([Vector3(x0,.56,z0),Vector3(x0+.0655,.56,z1),Vector3(x0+.0655,h,z1),Vector3(x0,h,z0)],Vector3.BACK,[Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.UP],Kit.PLASTER,Kit.ink("e9d8bf"),[.78,.78,1.,1.])
+		plank(b,x,2.355,3.9,.023,1.21,.023,wood)
+		plank(b,x,1.548,3.9,.053,.079,.053,Kit.ink("fff2b9"),Kit.PLASTER)
+		for i in 24:
+			var a=i*TAU/24.
+			var d=(i+1)*TAU/24.
+			var p=Vector3(cos(a),0,sin(a))
+			var q=Vector3(cos(d),0,sin(d))
+			var top=Vector3(x,1.78,3.9)
+			var low=top-Vector3.UP*.19
+			b.face([top+p*.061,top+q*.061,low+q*.247,low+p*.247],(p+q+Vector3.UP*1.8).normalized(),[Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.UP],Kit.PLASTER,Kit.ink("ffe1a4"),[1.,1.,.88,.88])
+		plank(b,x,.796,3.85,1.31,.064,.76,wood)
+		for end in [-1.,1.]:
+			var bx=x+end*.83
+			plank(b,bx,.444,3.85,.37,.074,.44,wood)
+			for leg in [-1.,1.]:
+				plank(b,bx+end*.154,.58,3.85+.185*leg,.046,1.16,.046,wood)
+				plank(b,bx-end*.154,.206,3.85+.185*leg,.046,.412,.046,wood)
+			for height in [.87,1.046]:
+				plank(b,bx+end*.151,height,3.85,.04,.12,.334,wood)
+		for u in [-.565,.565]:
+			for v in [-.30,.30]:plank(b,x+u,.38,3.85+v,.065,.76,.065,wood)
+	for j in 3:
+		var x=-3.55+j*.763
+		var y=-.036
+		for t in [-1.,1.]:
+			plank(b,x+t*.336,y+.17,5.205,.041,.337,.36,wood)
+			for k in 3:plank(b,x,y+.06+k*.113,5.205+t*.185,.72,.087,.028,wood.darkened(.06*k))
+		plank(b,x,y+.035,5.205,.645,.045,.342,wood)
+		for u in [-.30,.30]:
+			for v in [-.14,.14]:
+				plank(b,x+u,y+.165,5.205+v,.046,.334,.054,wood.darkened(.13))
+
+# Extract only the outward faces of the pitched roofs. Original soffits,
+# hips, ridges, side extensions and door cut-outs stay in their own batches.
+func tiled_faces(raw:Array,homes,meshes:Array,at:Transform3D,palette:Array):
+	var roof=Kit.Body.new()
+	var v:PackedVector3Array=raw[0].to_vector3_array()
+	var n:PackedVector3Array=raw[1].to_vector3_array()
+	var c:PackedColorArray=raw[2].to_color_array()
+	var local:PackedVector3Array=at.affine_inverse()*v
+	var write=0
+	for i in range(0,v.size(),3):
+		var normal=at.basis.inverse()*n[i]
+		if normal.y>.27 and normal.y<.98 and (v[i+2]-v[i]).cross(v[i+1]-v[i]).length()>2.:
+			var along=Vector3.UP.cross(normal).normalized()
+			var up=normal.cross(along)
+			for j in range(i,i+3):
+				var p=local[j]
+				roof.corner(p,normal,Vector2(p.dot(along),p.dot(up)),0.,Kit.ink(palette[4]),1.)
+		else:
+			for j in range(i,i+3):
+				v[write]=v[j]
+				n[write]=n[j]
+				c[write]=c[j]
+				write+=1
+	if roof.v.is_empty():return
+	v.resize(write)
+	n.resize(write)
+	c.resize(write)
+	raw[0]=v.to_byte_array()
+	raw[1]=n.to_byte_array()
+	raw[2]=c.to_byte_array()
+	meshes.append([Kit._turn(roof,at.basis),homes.slot+1,null,at.origin])
+
+func finish_door(id:int,chunks:Array):
+	if not FRONT.has(id):return
+	var paint=chunks[2].to_color_array()
+	for i in paint.size():
+		if paint[i].to_html(false)=="cda456":continue
+		paint[i]=Color(SHOPS[id][2]).darkened(.14 if paint[i].get_luminance()<.37 else 0.)
+	chunks[2]=paint.to_byte_array()
+
+func windows(id:int,raw:Array,homes,meshes:Array):
+	var at:Transform3D=frames[id]
+	var local:PackedVector3Array=at.affine_inverse()*raw[0].to_vector3_array()
+	var colour=raw[2].to_color_array()
+	var body=Kit.Body.new()
+	var parts={}
+	for i in range(0,local.size()-5,6):
+		var bounds=AABB(local[i],Vector3.ZERO)
+		for j in range(i+1,i+6):bounds=bounds.expand(local[j])
+		var w=maxf(bounds.size.x,bounds.size.z)
+		var h=bounds.size.y
+		var centre=bounds.get_center()
+		if w>1.8 and w<2.6 and h>1.8 and centre.z>4.:
+			for j in range(i,i+6):colour[j]=Color(.035,.027,.018,.19)
+			continue
+		if w>1.25 or h<.69 or bounds.position.y<2.7 and id!=426:continue
+		var outward=Vector3.BACK*signf(centre.z) if bounds.size.x>bounds.size.z else Vector3.RIGHT*signf(centre.x)
+		var u=Vector3.UP.cross(outward)
+		var sill=centre-Vector3.UP*h*.5+outward*.12
+		var room=Transform3D(Basis(u,Vector3.UP,outward),sill)
+		Kit.add(parts,"window_curtain",room.scaled_local(Vector3(w,h/1.45,1.)))
+		var trim=Kit.ink("927655")
+		for off in [-.48,0.,.48]:
+			var p=centre+outward*.145+u*off*w
+			plank(body,p.x,p.y,p.z,.039,h,.039,trim)
+		var p=centre+outward*.172+Vector3.UP*h*.15
+		plank(body,p.x,p.y,p.z,.048+absf(u.x)*w,.041,.048+absf(u.z)*w,trim)
+	raw[2]=colour.to_byte_array()
+	if not body.v.is_empty():meshes.append([Kit._turn(body,at.basis),homes.slot,null,at.origin])
+	if not parts.is_empty():meshes.append(["homes",at,parts,str(id)+"_curtains",null])
