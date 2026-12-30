@@ -3,6 +3,7 @@ extends RefCounted
 ## still load their own stands when neighbouring regions are not present.
 var excluded := {}
 var _station_stems := {}
+const CLOUD_SIGNAL_TREE := Vector2(14219.5,3308.8)
 
 func _init():
 	var station = JSON.parse_string(FileAccess.get_file_as_string("res://town/station/street.json"))
@@ -33,6 +34,20 @@ func prune(groups: Dictionary, districts: Dictionary, cell: int):
 					groups.erase(species)
 				else:
 					groups[species] = kept
+		# Keep the windward street tree in its grate. Preserve the stand's
+		# original variant for its neighbour when its first tree is split off.
+		if region=="cloud" and groups.has("windleaf"):
+			var stand: Array = groups["windleaf"]
+			for row in stand:
+				if Vector2(row[0],row[2]).distance_squared_to(CLOUD_SIGNAL_TREE)>.0001:continue
+				var remaining := stand.duplicate()
+				remaining.erase(row)
+				var tall: Array = row.duplicate()
+				tall[4] += 2.45
+				groups.erase("windleaf")
+				groups["windleaf_clear"] = [tall]
+				if not remaining.is_empty():groups["windleaf_adjacent"] = remaining
+				break
 		return
 
 # Filter after selecting the stand's variant. Three legacy stand leaders are

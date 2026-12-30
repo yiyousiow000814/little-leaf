@@ -52,6 +52,11 @@ func _cherry_cloud(at: Vector3, a: float, r: float, tier: float):
 	boughs.append([at,r*1.12,.86,a,tier])
 
 func model(crops, kind: String, variant: int, far: bool) -> ArrayMesh:
+	if kind=="windleaf_adjacent":
+		var original = preload("res://look/wild_stems.gd").CLOUD_SIGNAL_TREE
+		return model(crops,"windleaf",posmod(hash(original),4),far)
+	if kind=="windleaf_clear":
+		return lifted_crown(model(crops,"windleaf",variant,far))
 	kind = ALIASES.get(kind,kind)
 	if kind=="pomegranate":
 		return _orchard.model(crops,kind,variant,far)
@@ -73,6 +78,29 @@ func model(crops, kind: String, variant: int, far: bool) -> ArrayMesh:
 		var palette: Array = [] if Cards.TINTS.has(tint) else REGIONAL[tint].slice(1)
 		_cache[key] = Cards.dress(mesh,boughs,tint,variant,far,palette)
 	return _cache[key]
+
+# Above the fork the branch spread and leaf size are unchanged. Grow
+# only the stem beneath it, preserving the original bend and wind direction.
+static func lifted_crown(original: ArrayMesh) -> ArrayMesh:
+	var mesh:=ArrayMesh.new()
+	var top:=0.
+	for i in original.get_surface_count():
+		var a:=original.surface_get_arrays(i)
+		var pts:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+		var corners=a[Mesh.ARRAY_CUSTOM0]
+		for j in pts.size():
+			var pad:=0. if corners==null else Vector2(corners[j*4],corners[j*4+1]).length()
+			top=maxf(top,pts[j].y+pad)
+	for i in original.get_surface_count():
+		var a:=original.surface_get_arrays(i)
+		var pts:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+		for j in pts.size():
+			pts[j].y+=smoothstep(0.,.85,pts[j].y)*top*(2.45/3.68)
+		a[Mesh.ARRAY_VERTEX]=pts
+		var fmt:=Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT if a[Mesh.ARRAY_CUSTOM0]!=null else 0
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,[],{},fmt)
+		mesh.surface_set_material(i,original.surface_get_material(i))
+	return mesh
 
 # Convert both sides of a town boundary to the same survey units.
 static func fit(original: ArrayMesh, target_radius:=1., target_height:=1.) -> ArrayMesh:
