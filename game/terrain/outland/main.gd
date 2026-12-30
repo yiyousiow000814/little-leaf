@@ -32,6 +32,7 @@ func _ready():
 func install(key, models):
 	if key in ["1933","1951"]:preload("res://terrain/outland/platform_well.gd").shell(key,models,anchors)
 	if key=="16633":preload("res://terrain/outland/station_jamb.gd").shell(models)
+	if key=="13677":close_canopy(models)
 	if key=="20057":seat_tracks(models,anchors[key][5])
 	super(key,models)
 	if not stores.has(key):return
@@ -67,3 +68,29 @@ static func seat_tracks(models: Array, yaw: float):
 		var start:=vertices.size()-2520+rail*630
 		for j in range(start,start+630):vertices[j]+=shift
 	arrays[Mesh.ARRAY_VERTEX]=vertices
+
+# 13677. The porch canopy was two separate quadrilaterals. In a low
+# view the 50 mm space between them shows the support ends and sky.
+static func close_canopy(models: Array):
+	var data: Array = models[0][0][1]
+	var v: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+	if v.size()!=15282:return
+	var n: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
+	var c: PackedColorArray = data[Mesh.ARRAY_COLOR]
+	var upper := [1248,1250,1249,1252]
+	var lower := [1256,1254,1258,1255]
+	if absf(v[1248].distance_to(v[1250])-1.90)>.003:return
+	for i in 4:
+		if (v[upper[i]]-v[lower[i]]-Vector3.UP*.05).length()>.001:return
+	# Follow the pitch of the canopy, closing the three exposed edges
+	# in the same timber as the soffit. The rear is inside the wall.
+	for i in [0,1,3]:
+		var j: int = (i+1)%4
+		var normal := (v[upper[j]]-v[upper[i]]).cross(Vector3.UP).normalized()
+		for k in [lower[i],upper[i],upper[j],lower[i],upper[j],lower[j]]:
+			v.append(v[k])
+			n.append(normal)
+			c.append(c[1254])
+	data[Mesh.ARRAY_VERTEX]=v
+	data[Mesh.ARRAY_NORMAL]=n
+	data[Mesh.ARRAY_COLOR]=c

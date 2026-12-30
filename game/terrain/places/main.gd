@@ -437,6 +437,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				if not forest.has(water_slot):forest[water_slot]=[PackedByteArray(),PackedByteArray(),PackedByteArray()]
 				for channel in 3:forest[water_slot][channel].append_array(raw[channel])
 				continue
+			if (source=="town/snow/houses00.bin" and rows[i+1]==6447301) or (source=="town/snow/yards00.bin" and rows[i+1]==2096691):
+				preload("res://terrain/places/snow_joinery.gd").new().append(rows[i+1],raw,mat,meshes)
 			station_detail.fit_deck(source,rows[i+1],raw)
 			var parts = jambs.fit(source,rows[i+1],raw,edges)
 			preload("res://terrain/rooms/decor/linings.gd").fit(source,rows[i+1],parts,edges)
@@ -714,6 +716,7 @@ func _process(_dt):
 			node.mesh = mesh
 			if materials[item[1]] == null:
 				sylvan.prepare(self)
+			if item.size()==4:node.position=item[3]
 			node.material_override = materials[item[1]]
 			if item[1] in [4,5]:
 				quality.distance(node,"scenery",0.,87.,14.)

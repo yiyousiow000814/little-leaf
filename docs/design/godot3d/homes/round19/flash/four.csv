@@ -1,0 +1,13 @@
+case,before,after,before_repeated_pixels,after_repeated_pixels
+12961-facade,2,2,0,0
+12961-return,12,14,0,0
+12961-room,2,2,0,0
+20057-facade,1,1,0,0
+20057-return,1,4,0,1
+20057-room,0,0,0,0
+2511-facade,7,7,0,0
+2511-return,0,0,0,0
+2511-room,0,0,0,0
+8138-facade,16,6,7,2
+8138-return,107,106,1,0
+8138-room,1,1,0,0
