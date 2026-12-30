@@ -34,9 +34,10 @@ func clear(source: String, offset: int, geometry: Array):
 	for channel in 3:geometry[channel] = kept[channel]
 
 func _painted(xyz: PackedVector3Array, tone: PackedColorArray, k: int, hits: Array) -> bool:
-	# Road white, or the two ochres of the tactile strip. Not a yellow bay line.
+	# Road white, or the two ochres of the tactile strip. Not a yellow bay line
+	# (green .737), nor the guide band that runs on along the pavement (red .851).
 	var white := tone[k].b > .8
-	if not white and (tone[k].b > .45 or tone[k].r < .85 or absf(tone[k].g-.737) < .03):return false
+	if not white and (tone[k].b > .45 or tone[k].r < .87 or absf(tone[k].g-.737) < .03):return false
 	var p := (xyz[k]+xyz[k+1]+xyz[k+2])/3.
 	for index in hits:
 		var r = rows[int(index)]
