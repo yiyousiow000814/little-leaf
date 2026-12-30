@@ -5,7 +5,7 @@ class Places:
 	extends Node3D
 	const WATER:=[]
 	var first:=0
-	var materials:=[StandardMaterial3D.new(),StandardMaterial3D.new(),StandardMaterial3D.new()]
+	var materials:=[ShaderMaterial.new(),ShaderMaterial.new(),ShaderMaterial.new()]
 	var sylvan:
 		get:return self
 	func prepare(_places):pass

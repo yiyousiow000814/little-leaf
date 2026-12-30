@@ -1,0 +1,10 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Archipelago 0f106335ae3e0f0a1d6ce018573d2dc2add4149c tiles 851 grid 4668.0x2934.0
+VIEW (2724.0, 706.0, 4109.0) high hour=13.0 switch=(42.0, 170.0) frames=117 peak=2 pages=[14, 31, 186] static_triangles=3088842 leaf_instances=81380 daylight=1.0
+VIEW (2724.0, 706.0, 4109.0) low hour=18.0 switch=(25.2, 110.0) frames=7 peak=2 pages=[11, 24, 196] static_triangles=2526381 leaf_instances=73147 daylight=0.52026533472845
+VIEW (3421.0, 644.0, 3799.0) medium hour=21.0 switch=(33.6, 136.0) frames=42 peak=2 pages=[15, 34, 182] static_triangles=2981442 leaf_instances=79160 daylight=0.0
+VIEW (3421.0, 644.0, 3799.0) best hour=7.0 switch=(58.8, 238.0) frames=12 peak=2 pages=[25, 39, 167] static_triangles=3581331 leaf_instances=113910 daylight=1.0
+RELEASE pages=0 registered_materials=0
+VIEW (3421.0, 644.0, 3799.0) high hour=12.0 switch=(42.0, 170.0) frames=116 peak=2 pages=[19, 37, 175] static_triangles=3397236 leaf_instances=113910 daylight=1.0
+LOAD_OK

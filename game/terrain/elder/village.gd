@@ -9,6 +9,18 @@ var live := {}
 var ground := {}
 var finish := ShaderMaterial.new()
 var last := Vector3.INF
+const Cuts = preload("res://terrain/elder/bough_cut.gd")
+var replacements := {"paths": Cuts.new("paths"), "spans": Cuts.new("spans")}
+var paired := {}
+var detailed := false
+
+# Keep the walk shape alive when the rendered timber is exchanged. A page
+# can contain only a replaced bridge, or also a porch and lift to retain.
+func reveal_boughs(enabled:bool):
+	if enabled == detailed:return
+	detailed = enabled
+	for i in paired:
+		live[i].mesh = paired[i][int(detailed)]
 
 func _ready():
 	finish.shader=preload("res://terrain/elder/bough.gdshader")
@@ -47,6 +59,15 @@ func load_page(i:int):
 	var node:=MeshInstance3D.new()
 	node.name=row[0]+str(i)
 	node.mesh=skin
+	if replacements.has(row[0]) and replacements[row[0]].pages.has(row[7]):
+		var retained:PackedInt32Array = replacements[row[0]].clipped(row[7],arrays[Mesh.ARRAY_INDEX])
+		var replacement:ArrayMesh
+		if not retained.is_empty():
+			arrays[Mesh.ARRAY_INDEX] = retained
+			replacement = ArrayMesh.new()
+			replacement.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		paired[i] = [skin,replacement]
+		if detailed:node.mesh = replacement
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	node.material_override=finish
 	add_child(node)
@@ -69,6 +90,7 @@ func focus(eye:Vector3):
 			if not box.grow(reach+35.).has_point(eye):
 				live[i].queue_free()
 				live.erase(i)
+				paired.erase(i)
 				ground.erase(i)
 		elif box.grow(reach).has_point(eye):
 			load_page(i)
@@ -89,7 +111,8 @@ func walk(foot:Vector3):
 			continue
 		if not box.grow(5.).has_point(foot):continue
 		var shape:=ConcavePolygonShape3D.new()
-		var faces:PackedVector3Array=live[i].mesh.get_faces()
+		var original:ArrayMesh = paired[i][0] if paired.has(i) else live[i].mesh
+		var faces:PackedVector3Array=original.get_faces()
 		# Solid triangles precede purely visual leaves, ropes and ornaments.
 		shape.set_faces(faces.slice(0,row[3]))
 		shape.backface_collision=true

@@ -9,6 +9,7 @@ const ON := GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 var pages := []
 var stream:FileAccess
 var bark:FileAccess
+var bark_cut := preload("res://terrain/elder/bough_cut.gd").new("bark")
 var trunk_bounds:AABB
 var horizon_triangles:=0
 var tier := -1
@@ -16,6 +17,8 @@ var eye := Vector3.INF
 var pending := []
 var fallback := []
 var ready_count := 0
+var canopy_ready := true
+var foliage := preload("res://terrain/elder/crown_cards.gd").new()
 var roots := {}
 var visible_triangles := 0
 
@@ -31,6 +34,7 @@ class Page:
 
 func open(host:Node3D, models:Dictionary, materials:Array):
 	roots=models
+	foliage.open(host.boughs)
 	for i in KEYS.size():
 		var parent := Node3D.new()
 		parent.name=KEYS[i]
@@ -46,12 +50,15 @@ func open(host:Node3D, models:Dictionary, materials:Array):
 		var hi:=Vector3(stream.get_float(),stream.get_float(),stream.get_float())
 		page.bounds=AABB(lo,hi-lo)
 		for j in 3:
-			page.blocks.append(Vector4i(base+stream.get_32(),stream.get_32(),stream.get_32(),stream.get_32()))
+			var block:=Vector4i(base+stream.get_32(),stream.get_32(),stream.get_32(),stream.get_32())
+			if page.kind==1 and block.y>0:block.w=foliage.triangles(block)
+			if bark_cut.pages.has(block.x):block.w=int(bark_cut.pages[block.x].y/12)
+			page.blocks.append(block)
 		pages.append(page)
 	for page in pages.slice(-2):
 		var node:=MeshInstance3D.new()
 		node.cast_shadow=OFF
-		node.material_override=materials[page.kind]
+		if page.kind==0:node.material_override=materials[page.kind]
 		node.mesh=read(page.blocks[0])
 		roots[KEYS[page.kind]].add_child(node)
 		fallback.append(node)
@@ -72,9 +79,10 @@ func read(block:Vector4i) -> ArrayMesh:
 		var raw:=buf.slice(offset,offset+size)
 		match attr:
 			Mesh.ARRAY_COLOR: arrays[attr]=raw.to_color_array()
-			Mesh.ARRAY_INDEX: arrays[attr]=raw.to_int32_array()
+			Mesh.ARRAY_INDEX: arrays[attr]=bark_cut.clipped(block.x, raw.to_int32_array())
 			_: arrays[attr]=raw.to_vector3_array()
 		offset+=size
+	if foliage.blocks.has(block.x):return foliage.decorate(arrays,block.x)
 	var mesh:=ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	return mesh
@@ -149,7 +157,7 @@ func select_pages(point:Vector3,sections:Dictionary,scenery:float,horizon:float)
 	pending.sort_custom(func(a,b):return a.range_sq>b.range_sq)
 
 func pump():
-	if pending.is_empty():return
+	if pending.is_empty() and not (canopy_ready and ready_count==pages.size() and fallback[0].visible):return
 	var start:=Time.get_ticks_usec()
 	while not pending.is_empty():
 		var page:Page=pending.pop_back()
@@ -177,7 +185,7 @@ func pump():
 				page.far_mesh.cast_shadow=ON
 			page.active=page.target
 		if Time.get_ticks_usec()-start>=1600:break
-	if ready_count==pages.size() and fallback[0].visible:
+	if canopy_ready and ready_count==pages.size() and fallback[0].visible:
 		for page in pages:
 			page.far_mesh.visible=true
 			if page.detail:page.detail.visible=true

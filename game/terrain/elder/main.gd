@@ -7,6 +7,7 @@ var sections := {}
 var barriers := {}
 var spring: Node3D
 var lod
+var boughs
 var collision_active := false
 var village
 var gates
@@ -37,7 +38,19 @@ func _process(delta):
 		var cam=get_parent().get("cam")
 		if cam and lod.eye.distance_squared_to(cam.global_position)>64.:
 			lod.select_pages(cam.global_position,sections,scenery_scale,horizon_scale)
+		var eye:Vector3=cam.global_position if cam else lod.eye
+		# Start reading before the horizon mesh leaves the screen. The first
+		# local frame must contain the replacements for the removed old bark.
+		var box:AABB=lod.trunk_bounds
+		var reach:= (2050. if boughs.loaded else 1750.)*horizon_scale
+		if lod.tier<3 or eye.distance_squared_to(eye.clamp(box.position,box.end))<reach*reach:
+			boughs.choose(eye,scenery_scale)
+			boughs.pump()
+		else:
+			boughs.unload()
+		lod.canopy_ready=boughs.loaded and boughs.remaining==0
 		lod.pump()
+		_sync_boughs()
 
 	if village:
 		var world=get_parent()
@@ -77,6 +90,8 @@ func _stream(eye: Vector3):
 			clear_roots()
 			for item in models.values():
 				item.queue_free()
+			boughs.queue_free()
+			boughs=null
 			lod=null
 			models.clear()
 		return
@@ -85,10 +100,21 @@ func _stream(eye: Vector3):
 		var forest=places.sylvan
 		forest.prepare(places)
 		var start:int=forest.first+forest.WATER.size()
+		boughs=preload("res://terrain/elder/boughs.gd").new()
+		boughs.name="BranchDetail"
+		add_child(boughs)
+		boughs.attach(places.materials[start],get_parent().get("sky"),quality)
 		lod=preload("res://terrain/elder/lod.gd").new()
 		lod.open(self,models,places.materials.slice(start,start+2))
 		index_bark()
 	lod.select_pages(eye,sections,scenery_scale,horizon_scale)
+	_sync_boughs()
+
+# A manual focus or preset change can switch to the horizon outside
+# _process. Withdraw the detailed overlays on the very same frame.
+func _sync_boughs():
+	boughs.visible=not lod.fallback[0].visible
+	if village:village.reveal_boughs(boughs.visible)
 
 func clear_roots():
 	if village:village.clear_solids()
