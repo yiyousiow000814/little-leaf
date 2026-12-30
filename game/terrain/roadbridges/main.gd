@@ -3,16 +3,19 @@ extends "res://terrain/stream_quality.gd"
 const BASE := "res://terrain/roadbridges/"
 var chunks:Array=[]
 var loaded:Dictionary={}
+var west_stone=ShaderMaterial.new()
 var material=StandardMaterial3D.new()
 var cache:Dictionary={}
 var pattern=PackedInt32Array()
 
 func _ready():
+	west_stone.shader=preload("res://terrain/roadbridges/west22.gdshader")
 	material.vertex_color_use_as_albedo=true
 	material.vertex_color_is_srgb=true
 	material.cull_mode=BaseMaterial3D.CULL_DISABLED
 	material.roughness=.92
 	var index=JSON.parse_string(FileAccess.get_file_as_string(BASE+"index.json"))
+	index.append_array(JSON.parse_string(FileAccess.get_file_as_string(BASE+"west22.json")))
 	for row in index:
 		var low=Vector3(row[5],row[6],row[7])
 		var high=Vector3(row[8],row[9],row[10])
@@ -78,7 +81,7 @@ func decode(row):
 	var item=MeshInstance3D.new()
 	item.mesh=mesh
 	item.name=row[0]
-	item.material_override=material
+	item.material_override=west_stone if shard==822 else material
 	item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	if row[0]=="白帆大桥":
 		var marker=MeshInstance3D.new()

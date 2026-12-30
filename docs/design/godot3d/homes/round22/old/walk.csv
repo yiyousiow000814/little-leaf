@@ -1,0 +1,4 @@
+area,id,storeys,reached,result,stage,reason,steps,metres,max_rise,start_x,start_z,end_x,end_z,end_h,elapsed_ms
+oldcity,2257,4,4,pass,return,,2064,112.213,0.1785,9983.534,10301.916,9983.534,10301.916,78.848,1952
+oldcity,2315,3,3,pass,return,,849,54.651,0.1783,9707.296,10395.569,9707.296,10395.569,78.211,204
+oldcity,2400,3,3,pass,return,,3746,201.552,0.2918,10497.900,10186.200,10497.900,10186.200,76.231,1811

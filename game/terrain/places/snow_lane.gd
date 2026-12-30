@@ -8,8 +8,10 @@ const SURFACES = {
 
 var first: int
 var sections := {}
+var driveway = preload("res://terrain/places/entries.gd").new()
 
 func reserve(materials: Array):
+	driveway.load_bank("res://terrain/places/drive4626.bin")
 	first = materials.size()
 	var noise = FastNoiseLite.new()
 	noise.frequency = .21
@@ -27,6 +29,9 @@ func reserve(materials: Array):
 		materials.append(paint)
 
 func batch(source: String, offset: int, geometry: Array, batches: Dictionary) -> bool:
+	if driveway.banks.has(source) and driveway.banks[source][3].has(offset):
+		var patched = driveway.patch(source,offset,geometry,{},0)
+		for i in 3:geometry[i]=patched[i]
 	var file := source.get_file().get_basename()
 	var layer := file.left(-2)
 	if not SURFACES.has(layer):

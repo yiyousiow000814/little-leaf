@@ -79,7 +79,7 @@ func _nearby(node, keep, furniture=false):
 	var shape = CollisionShape3D.new()
 	if furniture and not node.get_meta("use_geometry",false):
 		# A local oriented footprint also follows a moved piece of furniture.
-		var bounds: AABB = node.get_aabb()
+		var bounds: AABB = node.mesh.get_meta("table_footprint",node.get_aabb())
 		if box.size.y < .08:
 			shape.free()
 			return

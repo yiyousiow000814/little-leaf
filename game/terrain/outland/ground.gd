@@ -1,6 +1,7 @@
 extends Node3D
 ## Local traffic-free approach geometry. Collision uses these very same meshes.
 const Cape = preload("res://terrain/cape/main.gd")
+const Harbour = preload("res://terrain/outland/harbour.gd")
 const BASE := "res://terrain/outland/"
 var active := {}
 var rows := {}
@@ -84,6 +85,7 @@ func load_site(key):
 		stone.set_shader_parameter("tint", mat.albedo_color)
 		finish = stone
 	for surface in Cape.read_mesh(bank,row[1]):
+		if key=="13445" or Harbour.DECKS.has(key):Harbour.new().finish(key,surface[1])
 		if key=="13591":preload("res://terrain/outland/landing_rail.gd").finish(surface[1])
 		# Keep neighbouring, nearly edge-on tread vertices in the same
 		# metre frame as the camera before multiplying by the view basis.

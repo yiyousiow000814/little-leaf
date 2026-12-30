@@ -118,3 +118,24 @@ func _residency(delta: int):
 	pool.visible = users > 0
 	if river:
 		river.set_shader_parameter("stepped_pool", basin if pool.visible else Vector4.ZERO)
+
+const TREE_HOME_DELTA := Vector3(2.89,0.,-5.26)
+const TREE_HOME_MESHES := [20684709,20691767,20715475,21893387]
+
+# #740 records the facade origin. The actual aperture is offset on its
+# curved wall, and must follow the same rigid move as the rooms and stairs.
+static func house(offset:int, geometry:Array):
+	if offset not in TREE_HOME_MESHES:return
+	var xyz:PackedVector3Array=geometry[0].to_vector3_array()
+	for i in xyz.size():xyz[i]+=TREE_HOME_DELTA
+	geometry[0]=xyz.to_byte_array()
+
+static func move_origin(row:Array):
+	row[1]+=TREE_HOME_DELTA.x
+	row[3]+=TREE_HOME_DELTA.z
+
+static func room(plans:Array):
+	for plan in plans:
+		if plan[0]=="137":
+			move_origin(plan)
+			return

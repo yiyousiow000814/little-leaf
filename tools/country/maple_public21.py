@@ -104,9 +104,9 @@ def inspect(h,facade):
     return rec,gate,zlib.compress(payload,4)
 
 
-def stream(blob,records,first):
+def stream(blob,records,first,region='maple'):
     (step,zones),data=read(blob)
-    index=zones['maple']
+    index=zones[region]
     off,n=index[6:8]
     assert index[9]==first
     cells={(r[0],r[1]):r for r in json.loads(zlib.decompress(data[off:off+n]))}
@@ -126,7 +126,7 @@ def stream(blob,records,first):
     index[7:10]=len(out),len(raw),len(records)
     updated=data[:off]+out+data[off+n:]
     for key,row in zones.items():
-        if key=='maple':continue
+        if key==region:continue
         start,size=row[6:8]
         assert start+size<=off or start>=off+n
         if start>=off+n:row[6]+=len(out)-n

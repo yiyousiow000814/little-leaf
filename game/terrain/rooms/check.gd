@@ -43,7 +43,7 @@ func run():
 		for i in district.plans.size():
 			var p = district.plans[i]
 			if float(i) in rooms.zones[key][10]:
-				assert(key=="crane" and p[0]=="13732")
+				assert(key=="cedar" and p[0]=="13732")
 				continue
 			for uv in [Vector2(p[15],p[16]), Vector2(p[15],p[18]), Vector2(p[17],p[16]), Vector2(p[17],p[18])]:
 				var x: float = p[1]+uv.x*p[4]+uv.y*p[5]
@@ -91,9 +91,9 @@ func run():
 	for i in 6:
 		await process_frame
 	assert(rooms.cells.has("cedar") and rooms.cells.has("crane"))
-	assert(rooms.active["cedar"].occupants.has("13732"))
-	assert(not rooms.active.has("crane") or not rooms.active["crane"].occupants.has("13732"))
-	previous = rooms.active["cedar"].occupants["13732"].get_instance_id()
+	assert(rooms.active["crane"].occupants.has("13732"))
+	assert(not rooms.active.has("cedar") or not rooms.active["cedar"].occupants.has("13732"))
+	previous = rooms.active["crane"].occupants["13732"].get_instance_id()
 	print("Verified ",inspected.size()," districts, ",total," footprints, unload and camera approach")
 	rooms.queue_free()
 	camera.queue_free()

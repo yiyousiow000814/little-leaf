@@ -1,15 +1,80 @@
 from pathlib import Path
 import csv
 import struct
+import json
+import subprocess
 from collections import Counter
 import numpy as np
 import shapely as sh
-from bough_mesh import Pages, source
+from bough_mesh import Pages
 
 BASE=Path(__file__).resolve().parents[2]
-REPORT=BASE/'docs/design/godot3d/homes/supports15'
+REPORT=BASE/'docs/design/godot3d/homes/round22/joists'
 UP=np.array([0.,0.,1.])
 TAU=np.pi*2
+
+
+REVISION='37e10e893787820e1b5db0454df545f44c68767a'
+
+def source(path):
+    name=REVISION+':docs/design/world/codex/精灵森林/古树/'+path
+    return json.loads(subprocess.check_output(['git','-c','gc.auto=0','show',name]))
+
+
+def bearings(uid,data,tr,audit):
+    """Survey all finite crossings. Evaluate the specified support planes,
+    not just the infinite extensions of the axes."""
+    mains=data.get('大梁',[])
+    spans=data.get('小梁',[])
+    sizes=data.get('小梁粗',[])
+    assert len(spans)==len(sizes)
+    cuts=[[] for _ in mains]
+    for j,((a,b),r) in enumerate(zip(spans,sizes),1):
+        p,q=tr(a),tr(b)
+        assert abs(a[2]+r+.14)<1.e-6 and abs(a[2]-b[2])<1.e-6
+        line=sh.LineString([a[:2],b[:2]])
+        margin=min(line.distance(sh.Point(t['下'][:2]))-t['粗']-r for t in data['气根'])
+        assert margin>=-.05,(uid,j,margin)
+        supports=[]
+        for i,beam in enumerate(mains):
+            chord=sh.LineString([beam['从'][:2],beam['到'][:2]])
+            if not line.crosses(chord):continue
+            depth=round(beam['从'][2]+beam['粗']-a[2]+r,4)
+            assert abs(depth-2*(r-.11))<1.e-6
+            center=tr([*line.intersection(chord).coords[0],a[2]-r])
+            supports.append(i+1)
+            cuts[i].append((center,p,q,r,depth))
+        assert len(supports)>=2,(uid,j,supports)
+        audit.append([uid,j,*np.round(p,4),*np.round(q,4),r,len(supports),' '.join(map(str,supports)),round(2*(r-.11),3),round(margin,4)])
+    return cuts
+
+
+def saddles(p,q,bearings):
+    # Add stations at the facets of the upper log, including the exact seat.
+    length=np.linalg.norm(q-p)
+    axis=(q-p)/length
+    samples=[0.,.025,length-.025,length]
+    cuts=[]
+    for contact,a,b,r,depth in bearings:
+        if not depth:continue
+        normal=unit(np.cross(b-a,UP))
+        width=r/abs(axis@normal)
+        middle=(contact-p)@axis
+        samples.extend(middle+width*np.sin(np.linspace(-np.pi/2,np.pi/2,9)))
+        cuts.append((a,normal,r))
+    return np.unique(np.clip(samples,0,length))/length,cuts
+
+
+def notch(points,colors,cuts):
+    # Piecewise-linear lower envelope of the 16-sided joist. The crown of
+    # the main beam is carved down to that envelope, leaving the underside.
+    angle=np.linspace(-np.pi/2,np.pi/2,9)
+    for axis,normal,r in cuts:
+        signed=(points-axis)@normal
+        lower=axis[2]-r*np.interp(signed/r,np.sin(angle),np.cos(angle))
+        take=points[:,2]>lower+1.e-7
+        points[take,2]=lower[take]
+        colors[take]*=[1.13,1.12,1.06]
 
 
 def unit(x):
@@ -64,11 +129,11 @@ class Carving:
         self.count[part]+=len(tri)
         self.pages.add(xyz,np.asarray(tri,dtype=np.int32),np.clip(color,0,255),solid=solid)
 
-    def cylinder(self,p,q,r,part,rng):
+    def cylinder(self,p,q,r,part,rng,seats=()):
         # A chamfered edge and alternating end grain, without stacked coplanar discs.
         main=part=='beam'
         leg=part=='leg'
-        n=14 if main else 9 if leg else 8
+        n=9 if leg else 16
         axis=unit(q-p)
         ex=unit(np.cross(axis,[1,0,0] if leg else UP))
         ey=np.cross(axis,ex)
@@ -76,12 +141,12 @@ class Carving:
         phase=rng.uniform(0,TAU)
         ring=np.cos(ang)[:,None]*ex+np.sin(ang)[:,None]*ey
         grain=1.+.025*np.sin(3*ang+phase)+.02*np.cos(5*ang)
-        shaft=ring*grain[:,None]*r
+        shaft=ring*grain[:,None]*r if leg else ring*r
         warm=np.array([135.,83.,51.])+rng.uniform(-11,12)
         stripe=(.93+.08*np.cos(ang*4+phase)+.07*np.sin(ang*2+phase))
         if main:
-            xs=[0,.014,.44,.985,1.]
-            widths=[.90,1.,1.,.98,.88]
+            xs,cuts=saddles(p,q,seats)
+            widths=[.90]+[1.]*(len(xs)-2)+[.90]
         elif leg:
             xs=[0,.28,.77,1.]
             widths=[.84,.91,1.,1.11]
@@ -92,6 +157,10 @@ class Carving:
         for i,(x,w) in enumerate(zip(xs,widths)):
             verts.extend(p+(q-p)*x+shaft*w)
             colors.extend(warm*stripe[:,None]*(.87 if i in (0,len(xs)-1) else 1.))
+        if main:
+            points=np.array(verts); tints=np.array(colors)
+            notch(points,tints,cuts)
+            verts=list(points); colors=list(tints)
         tris=ring_faces(n,len(xs)).tolist()
         for sign,center,idx in [(-1,p,0),(1,q,(len(xs)-1)*n)]:
             # Separate cut normals at the end cap and break the ring widths.
@@ -189,10 +258,11 @@ class Carving:
             self.send(v,tri,colors,'leaf',False)
 
 def build():
-    pages=Pages('supports')
+    pages=Pages('supports.next')
     carve=Carving(pages)
     mesh=Timber()
     samples=[]
+    audit=[]
     total=Counter()
     houses=Counter()
     survey={h['编号']:h['气根'] for h in source('屋子/气根.json')['屋']}
@@ -206,26 +276,16 @@ def build():
             tr=frame(home)
             data=home['外观']['托']
             beams={}
-            for b in data.get('大梁',[]):
+            seats=bearings(uid,data,tr,audit)
+            for b,contacts in zip(data.get('大梁',[]),seats):
                 left,right=tr(b['从']),tr(b['到'])
-                carve.cylinder(left,right,b['粗'],'beam',rng)
+                carve.cylinder(left,right,b['粗'],'beam',rng,contacts)
                 for i in b['挂在']:
                     beams[i]=(left,right,b['粗'])
                 total['beam']+=1
             for i,(a,b) in enumerate(data.get('小梁',[]),1):
                 left,right=tr(a),tr(b)
-                if uid==1152 and i==8:
-                    # Match the recessed stair pocket at the end of bridge 479.
-                    # Set the end joist under the header, across the final tread.
-                    bridge=source('位置.json')['走法'][478]
-                    q=np.array(bridge['中线'])
-                    axis=unit(q[-1,1:3]-q[-2,1:3])
-                    side=np.array([-axis[1],axis[0]])
-                    end=q[-1,1:3]-axis*(q[-1,0]-bridge['段'][-1][0]-.14)
-                    half=np.linalg.norm(left-right)*.5
-                    left[:2]=end+side*half
-                    right[:2]=end-side*half
-                carve.cylinder(left,right,data['小梁粗'],'joist',rng)
+                carve.cylinder(left,right,data['小梁粗'][i-1],'joist',rng)
                 total['joist']+=1
             for t in data.get('气根',[]):
                 bottom,planned=tr(t['下']),tr(t['上'])
@@ -288,7 +348,7 @@ def build():
                 samples.append([uid,'vine',i,*planned,*contact,*top])
                 total['vine']+=1
     assert houses=={'枝下面':40,'枝背上':21}
-    assert [total[k] for k in ('beam','root','joist','leg','vine')]==[108,216,351,147,91]
+    assert [total[k] for k in ('beam','root','joist','leg','vine')]==[108,216,485,147,91]
     print(houses,total,carve.count)
     print('triangles',sum(carve.count.values()))
     REPORT.mkdir(parents=True,exist_ok=True)
@@ -297,7 +357,12 @@ def build():
         writer.writerow(['home','kind','index','map_x','map_y','map_alt','skin_x','skin_y','skin_alt','end_x','end_y','end_alt'])
         for row in samples:
             writer.writerow([*row[:3],*[round(float(x),4) for x in row[3:]]])
-    pages.save()
+    with (REPORT/'joists.csv').open('w',encoding='utf-8-sig',newline='') as f:
+        writer=csv.writer(f,lineterminator='\n')
+        writer.writerow(['home','joist','x1','z1','alt1','x2','z2','alt2','radius','bearings','beams','seat_depth','root_margin'])
+        writer.writerows(audit)
+    temp=pages.save()
+    temp.replace(temp.with_name('supports.bin'))
 
 
 if __name__=='__main__':

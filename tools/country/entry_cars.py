@@ -104,6 +104,13 @@ def patch(path, offset, v):
     assert len(v) == record[0]
     tri = np.frombuffer(v, "<f4").reshape(-1, 3, 3).copy()
     for a, b, x, z, y in record[1]:
+        if len(record)>2:
+            u,h,w,rz,nx = record[2]
+            center = np.array([u,h,w],np.float32)
+            c,s = np.cos(rz),np.sin(rz)
+            f,g = np.cos(nx),np.sin(nx)
+            rotation = np.array([[c,-s*f,-s*g],[s,c*f,c*g],[0,-g,f]],np.float32)
+            tri[a:b] = center + (tri[a:b]-center) @ rotation.T
         tri[a:b] += np.array([x, y, z], np.float32)
     return tri.tobytes()
 

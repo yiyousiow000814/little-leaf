@@ -1,11 +1,11 @@
 extends RefCounted
 # Measured profiles for two raised streets. Interior floors stay fixed.
 const STREET := [
-	[Vector3(10177.7,87.8,10195.1),Vector3(10187.7,88.6,10192.9),Vector3(10197.6,89.56,10190.6),Vector3(10207.6,90.93,10188.4)],
-	[Vector3(10175.7,85.82,10212.9),Vector3(10185.2,86.6,10214.4),Vector3(10194.7,87.4,10215.9),Vector3(10204.2,87.92,10217.4)],
+	[Vector3(10177.7,87.8,10195.1),Vector3(10187.7,88.6,10192.9),Vector3(10197.6,89.56,10190.6),Vector3(10207.6,90.93,10188.4),Vector3(10209.23,91.25,10188.04),Vector3(10211.34,91.23,10187.58)],
+	[Vector3(10175.7,85.82,10212.9),Vector3(10185.2,86.6,10214.4),Vector3(10194.7,87.4,10215.9),Vector3(10204.2,87.92,10217.4),Vector3(10213.7,89.07,10218.9),Vector3(10215.31,89.01,10219.17)],
 ]
 static func profile(p: Vector3, spawn: bool, span:=2.65) -> float:
-	if p.x<10174. or p.x>10208. or p.z<10184. or p.z>10223.:return -1.
+	if p.x<10174. or p.x>10218. or p.z<10184. or p.z>10223.:return -1.
 	var north:=p.z<10203.
 	var axis:Array=STREET[0 if north else 1]
 	var start:Vector3=axis[0]
@@ -14,10 +14,10 @@ static func profile(p: Vector3, spawn: bool, span:=2.65) -> float:
 	dir=dir.normalized()
 	var along:=dir.dot(p-start)
 	var cross:=absf(dir.cross(Vector3.UP).dot(p-start))
-	var end:=29. if north else 23.
+	var end:=33.7 if north else 39.7
 	if along<-.4 or along>end+(.0 if span<=2.65 else 3.2) or cross>(span if spawn else 6.5):return -1.
 	var i:=0
-	while i<2 and p.x>axis[i+1].x:i+=1
+	while i<4 and p.x>axis[i+1].x:i+=1
 	var base:Vector3=axis[i]
 	var v:Vector3=axis[i+1]-base
 	var h:=v.y
@@ -25,11 +25,10 @@ static func profile(p: Vector3, spawn: bool, span:=2.65) -> float:
 	var datum:=base.y+h*(p-base).dot(v)/v.length_squared()
 	# Blend back into the existing upper street, keeping both edges level
 	# with the baked centreline at the uphill end of the cut.
-	if north:
-		datum+=.228*smoothstep(10.2,18.2,along)*(1.-smoothstep(20.,32.,along))
+	if north:datum+=.073*smoothstep(end-6.,end,along)
 	if spawn:return datum
-	var w:=(1.-smoothstep(end-4.,end,along))*(1.-smoothstep(5.,6.5,cross))
-	return maxf(p.y,lerpf(p.y,datum,w))
+	var w:=1.-smoothstep(3.,3.45,cross)
+	return lerpf(p.y,datum,w)
 
 # Fixed keys are offsets in houses00. IDs 3354, 5411, 3368 respectively.
 # Threshold, local right, distance to kerb, previous porch vertex count, risers.
@@ -101,7 +100,8 @@ static func _timber(v:PackedVector3Array,n:PackedVector3Array,c:PackedColorArray
 
 # Timber posts and rails follow the street station. Stop at each threshold.
 const GUARDS := [
-	[[1.31,-2.64],[7.59,-2.64],[7.69,-3.78,88.56]],
+	[[1.31,-2.64],[2.68,-2.64]],
+	[[4.04,-2.64],[7.59,-2.64],[7.69,-3.78,88.56]],
 	[[9.61,-3.78,88.56],[9.73,-2.64],[15.5,-2.69],[17.15,-2.72]],
 	[[.11,2.63],[10.2,2.63],[14.9,2.6],[17.5,2.6],[20.3,2.57],[22.74,2.57]],
 	[[.11,2.63],[.11,.94],[1.31,-2.64]],
@@ -114,7 +114,7 @@ const GUARDS := [
 static func _guards(v:PackedVector3Array,n:PackedVector3Array,c:PackedColorArray):
 	var posts:={}
 	for idx in GUARDS.size():
-		var axis:Array=STREET[0 if idx<4 else 1]
+		var axis:Array=STREET[0 if idx<5 else 1]
 		var dir:Vector3=axis[1]-axis[0]
 		dir.y=0.
 		dir=dir.normalized()
@@ -136,7 +136,80 @@ static func _guards(v:PackedVector3Array,n:PackedVector3Array,c:PackedColorArray
 						_timber(v,n,c,past+dy,here+dy,.054 if h<1 else .084,.06 if h<1 else .074,Color("805432") if h<1 else Color("94663c"))
 				past=here
 
+# The green door on 5411's west wall serves the upstairs dwelling.
+static func _side(v:PackedVector3Array,n:PackedVector3Array,c:PackedColorArray):
+	var home:=Vector3(10185.2984,88.6,10189.375)
+	var u:=Vector3(.9757,0.,-.2192).normalized()
+	var inward:=Vector3(u.z,0.,-u.x)
+	var begin:=home-u*5.28-inward*1.238
+	begin.y=profile(begin,true,3.6)
+	var landing:=home-u*5.28+inward*4.23
+	var end:=home-u*5.28+inward*5.55
+	for pair in [[begin,landing],[landing,end]]:
+		var a:Vector3=pair[0]
+		var b:Vector3=pair[1]
+		var bays:=ceili(a.distance_to(b)/.63)
+		var prev:=a
+		for j in range(1,bays+1):
+			var knot:=a.lerp(b,float(j)/bays)
+			var inset:=(knot-prev).normalized()*.002
+			var strip:=Vector3.DOWN*.071
+			_timber(v,n,c,prev+strip+inset,knot+strip-inset,1.2,.142,Color("c6b499"))
+			prev=knot
+		# The hewn slabs sit on a continuous stone bed, including at the joints.
+		var bed:=Vector3.DOWN*.054
+		_timber(v,n,c,a+bed,b+bed,1.193,.084,Color("948573"))
+		for side in [-1.,1.]:
+			var face:Vector3=u*.59*side
+			var top_a:Vector3=a+face+Vector3.DOWN*.09
+			var top_b:Vector3=b+face+Vector3.DOWN*.09
+			var low_a:=Vector3(top_a.x,82.,top_a.z)
+			var low_b:=Vector3(top_b.x,82.,top_b.z)
+			var verts:=[top_a,top_b,low_b,low_b,low_a,top_a]
+			if side<0.:verts.reverse()
+			for point in verts:
+				v.append(point)
+				n.append(u*side)
+				c.append(Color("a79278"))
+	_timber(v,n,c,end-u*.59-Vector3.UP*3.33,end+u*.59-Vector3.UP*3.33,.055,6.45,Color("a79278"))
+	for side in [-1.,1.]:
+		var prev:=Vector3.INF
+		var offset:Vector3=u*.55*side
+		for j in 6:
+			var here:Vector3=begin.lerp(landing,j/5.)+offset
+			_arm(v,n,c,prev,here)
+			prev=here
+		if side<0.:
+			_arm(v,n,c,prev,end+offset)
+			_arm(v,n,c,end+offset,end-offset)
+
+static func _arm(v:PackedVector3Array,n:PackedVector3Array,c:PackedColorArray,prev:Vector3,p:Vector3):
+	_timber(v,n,c,p-Vector3.UP*.08,p+Vector3.UP*1.105,.085,.085,Color("704937"))
+	if prev.is_finite():
+		for h in [.32,.68,1.068]:
+			var lift:Vector3=Vector3.UP*h
+			_timber(v,n,c,prev+lift,p+lift,.068,.064,Color("875736"))
+
+# Move each of the four bollards as one body. 1.5 m clear between caps.
+static func _posts(g:Array):
+	var v:PackedVector3Array=g[0].to_vector3_array()
+	var orig:=Vector3(10216.6,0.,10219.58)
+	# Heights on the four sidewalk triangles, post shoes sunk 6 cm.
+	var bearing:=[89.2534,89.1634,89.1264,89.0966]
+	var right:=Vector3(-.166,0.,.986).normalized()
+	var row:=[Vector3(10216.8,89.07038,10217.3),Vector3(10216.5,89.00922,10218.8),
+		Vector3(10216.4,88.97591,10220.4),Vector3(10216.9,88.96024,10221.9)]
+	for j in v.size():
+		if absf(v[j].x-orig.x)>1.:continue
+		for i in 4:
+			if v[j].distance_squared_to(row[i])<.57:
+				v[j]+=orig+Vector3.UP*(float(bearing[i])-.06)+right*(i-1.5)*1.966-row[i]
+				break
+	g[0]=v.to_byte_array()
+
 static func fit(source:String,offset:int,g:Array):
+	preload("res://terrain/places/dock_grades.gd").fit(source, offset, g)
+	if source=="town/oldcity/streets00.bin" and offset==19219791:_posts(g)
 	if source=="town/oldcity/houses00.bin" and STOOPS.has(offset):
 		_apron(g,STOOPS[offset])
 		return
@@ -164,7 +237,7 @@ static func fit(source:String,offset:int,g:Array):
 	if v.size()!=8823:return
 	var edges:={}
 	for f in range(0,v.size(),3):
-		if v[f].x<10172. or v[f].x>10210. or v[f].z<10182. or v[f].z>10226.:continue
+		if v[f].x<10172. or v[f].x>10220. or v[f].z<10182. or v[f].z>10226.:continue
 		var changed:=false
 		for j in range(f,f+3):
 			var h:=profile(v[j],false)
@@ -179,11 +252,12 @@ static func fit(source:String,offset:int,g:Array):
 			if edges.has(k):edges.erase(k)
 			else:edges[k]=[p,q]
 	if deck:
+		_side(v,n,color)
 		for edge in edges.values():
 			var a:Vector3=edge[0]
 			var b:Vector3=edge[1]
 			var mid:Vector3=(a+b)*.5
-			if profile(mid,false)<0.:continue
+			if profile(mid,false)<0. or mid.x>10206.:continue
 			var base_a:=Vector3(a.x,82.,a.z)
 			var base_b:=Vector3(b.x,82.,b.z)
 			var normal:=(b-a).cross(Vector3.DOWN).normalized()

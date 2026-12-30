@@ -414,10 +414,19 @@ func visit():
 			if not await go(origin*Vector3(wp.x,0.,-wp.y),.10):return false
 	for floor_index in range(1,int(subject.storeys)):
 		stage="floor"+str(floor_index+1)
+		if subject.slug=="oldcity" and subject.id=="2400" and floor_index==2:
+			# The watchtower has its own ground-floor spiral. Backtrack the
+			# first flight, then approach the tower on the ground floor.
+			var prev_index=trace.size()
+			for k in range(prev_index-2,threshold-1,-1):
+				var dest:=trace[k]
+				if not await stride(dest):return false
+				if absf(walker.foot.y-dest.y)>.095:return reject("tower_return")
 		var pick=[]
 		var winding:=false
 		var best:=INF
 		for flight in subject.flights:
+			if subject.slug=="oldcity" and subject.id=="2400" and (flight[0]=="arc")!=(floor_index==2):continue
 			var t=flight[1][0]
 			var first:Vector3=origin*Vector3(t[0],t[1],t[2])
 			if first.y-walker.foot.y<.025 or first.y-walker.foot.y>walker.STEP+.002:continue

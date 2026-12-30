@@ -1,0 +1,4 @@
+area,id,storeys,reached,result,stage,reason,steps,metres,max_rise,start_x,start_z,end_x,end_z,end_h,elapsed_ms
+leaf,417,1,1,pass,return,,534,26.898,0.0876,8297.000,6709.000,8297.000,6709.000,81.258,809
+leaf,1929,1,0,review,street,path,160,8.092,0.1237,9285.395,7135.012,9293.395,7135.234,69.328,18472
+leaf,1929,1,0,review,street,path,100,5.002,0.0140,9288.200,7094.100,9293.195,7094.313,70.638,9766

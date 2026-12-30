@@ -125,6 +125,8 @@ func model(key: String, cut_at:=0., extension:=0., station:=false) -> ArrayMesh:
 			Detail.bind_sheaves(arrays)
 		if key.begins_with("地毯桌椅_") or key.begins_with("小方桌和两张凳_"):
 			Detail.fit_chair_joints(arrays,key)
+		if region=="star" and shape.get_surface_count()==0 and key.ends_with("@城"):
+			preload("res://town/star_seating.gd").stow(arrays,key,shape)
 		var flags := Detail.prepare(arrays,key.begins_with("蔬果台"))
 		if station: originals.append(arrays)
 		shape.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},flags)
@@ -232,6 +234,10 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 		return
 	var layout = JSON.parse_string(_read(plans,homes[id]).get_string_from_utf8())
 	var fit = _fit(district,id)
+	var revised:=preload("res://terrain/rooms/answers22.gd").row(district,id)
+	if not revised.is_empty():
+		layout=revised[0].duplicate(true)
+		fit=[] # Old adjustments refer to a different furniture order.
 	if fit:
 		for change in fit[1]:
 			var index:=int(change[0])
@@ -247,6 +253,7 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 	if district=="leaf":
 		preload("res://terrain/rooms/decor/station.gd").fit_lining(id,layout[0])
 	for row in layout[0]:
+		if district=="leaf" and id=="1929" and row[1]>-1.3 and row[1]<17.5:continue
 		if district=="leaf" and preload("res://town/station_rooms.gd").in_shop(id,row[2],row[3]):continue
 		var instance = MeshInstance3D.new()
 		var exact:bool=row.size()>9 and row[9] in ["mesh","flue"]

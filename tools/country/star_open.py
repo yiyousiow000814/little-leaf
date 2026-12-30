@@ -8,8 +8,9 @@ import numpy as np
 import shapely as sh
 from entry_corridor import GAME, PLACES, corrected, decode, dw, encode
 
-BASE = "fcb84282189b6f5a164e5988619fcac5545e4450:docs/design/world/codex/星川/房子设计/"
+BASE = "4e1b9fef95e2ca9f7f1542a4d141418c73b3ad8d:docs/design/world/codex/星川/房子设计/"
 KEYS = {
+    183,
     13307,
     13333,
     13400,
@@ -42,7 +43,7 @@ def plans():
     }
 
 
-def meshes():
+def meshes(keys=KEYS,banks=("houses02", "houses03", "ornaments00")):
     folder = GAME / "town/star"
     prior = [
         decode(PLACES / (name + ".bin"), True)[1]
@@ -51,7 +52,7 @@ def meshes():
     with (PLACES / "star_lift.bin").open("rb") as lift:
         index = dw.header(lift)
         base = lift.tell()
-        for bank in ("houses02", "houses03", "ornaments00"):
+        for bank in banks:
             stream = folder / (bank + ".bin")
             rows = json.loads((folder / (bank[:-2] + ".json")).read_bytes())["streams"][
                 int(bank[-2:])
@@ -61,7 +62,7 @@ def meshes():
                     addr = stream.relative_to(GAME).as_posix(), f.tell()
                     if bank == "ornaments00" and addr[1] in (2352978, 2428546):
                         owner = 176
-                    if owner not in KEYS and owner not in SLABS:
+                    if owner not in keys and owner not in SLABS:
                         for _ in range(4):
                             f.seek(int.from_bytes(f.read(8)[4:], "little"), 1)
                         continue
@@ -201,6 +202,18 @@ def section(data, h, mat):
                     if poly.intersection(cut).area > 1e-7:
                         take[j] = True
                         cuts.setdefault(int(j), []).append(cut)
+        if owner == 183 and mat == "Walls":
+            # Aquarium cornice plates were baked across the entire footprint
+            # at +20 cm above both upper floors. Clip them back to the wall,
+            # keeping the exterior ledges and the surveyed stair volumes.
+            rim = np.asarray(h["体量"][0]["平面"][0]) @ basis + center
+            inside = sh.Polygon(rim).buffer(-0.16, join_style="mitre")
+            plate = flat & (np.isclose(rel[:,0],4.4) | np.isclose(rel[:,0],8.1))
+            for j in np.flatnonzero(plate):
+                poly = sh.Polygon(data[j][:,[0,2]])
+                if poly.intersection(inside).area > 1e-7:
+                    take[j] = True
+                    cuts.setdefault(int(j), []).append(inside)
         for j, regions in cuts.items():
             tri = data[j]
             poly = sh.Polygon(tri[:, [0, 2]])
@@ -367,7 +380,7 @@ def build():
             keys.add(owner)
             records[addr] = patch
     assert keys == KEYS, KEYS - keys
-    assert len(records) == 15
+    assert len(records) == 16
 
     # Insert the two stepped approaches alongside the old repairs.
     # The door centres are local. Reuse both original facade material
@@ -381,7 +394,7 @@ def build():
         patch = stepped_slab(data[idx : idx + 12], *shape)
         assert addr not in records
         records[addr] = ([idx, idx + 12], [(-1, patch)])
-    assert len(records) == 15 + len(SLABS)
+    assert len(records) == 16 + len(SLABS)
     return encode([], records)
 
 

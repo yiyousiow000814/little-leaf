@@ -33,6 +33,17 @@ func city_copy(path: String, offset: int) -> bool:
 	return row != null and row[1] == row[3]
 
 func patch(path: String, offset: int, raw: Array) -> Array:
+	# The filter yard path turns west here. Its last two guide rail
+	# sections crossed the landing inside the open gate (not the wall).
+	if path=="town/maple/fixtures00.bin" and offset==7316097:
+		var rail: PackedByteArray=raw[0]
+		if rail.size()!=4389*36 or rail.slice(1974*36,1974*36+12).to_vector3_array()[0].distance_to(Vector3(24311.662,40.234264,6119.434))>.005:
+			push_error("Recheck the filter yard landing rail")
+			return raw
+		for k in 3:
+			var stride:=48 if k==2 else 36
+			raw[k]=raw[k].slice(0,1974*stride)+raw[k].slice(2142*stride)
+		return raw
 	# The two shared bus shelters on the Nori / Cherry seam are baked
 	# twice, 4–5 cm apart. Keep Nori's cm survey and leave Cherry's
 	# standalone preview intact. Only the final two 546-face spans overlap.

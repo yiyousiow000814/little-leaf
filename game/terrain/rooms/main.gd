@@ -24,10 +24,13 @@ class District extends "res://town/interiors.gd":
 	var exteriors
 
 	func _payload(plan: Array) -> PackedByteArray:
+		if district=="leaf" and plan[0]=="1929":
+			return FileAccess.get_file_as_bytes("res://terrain/places/freight22.bin")
 		if district=="leaf":
 			if not decor:decor=preload("res://terrain/rooms/decor/park.gd").new()
 			var replacement: PackedByteArray=decor.payload(plan[0])
 			if not replacement.is_empty():return replacement
+		if district=="crane":return preload("res://terrain/rooms/crane_landings.gd").rail_payload(plan[0],super._payload(plan))
 		return super._payload(plan)
 
 	func _bind(plan: Array, parent: Node3D):
@@ -128,6 +131,7 @@ func _read(key: String):
 		table[cell] = item
 	if key=="snow":preload("res://terrain/rooms/snow_school.gd").cover(table,step)
 	if key=="crane":preload("res://terrain/rooms/crane_landings.gd").cover(table)
+	if key in ["crane","cedar"]:preload("res://terrain/rooms/crane_landings.gd").barn(key,table,row[10],step)
 	cells[key] = table
 
 func _drop(key: String):

@@ -92,7 +92,9 @@ bool inside_portal(vec3 mouth,vec2 out_dir){
  float forward=dot(rel,out_dir);
  return forward>-6. && forward<1.5 && abs(dot(rel,vec2(-out_dir.y,out_dir.x)))<13.25 && p.y<mouth.y+6.3 && p.y>mouth.y-.25;
 }
+#include "res://terrain/places/forecourts.gdshaderinc"
 void fragment(){
+ if(connected && layer==0 && leaf_stairs(p.xz))discard;
  if(connected && layer==0 && (inside_portal(vec3(8125.06,163.82,10347.837),vec2(.970896,-.239503))
         || inside_portal(vec3(26703.54,84.95,11272.17),vec2(.123404,-.992357))))discard;
  if(shell_island && layer==0 && all(lessThan(abs(p.xz-vec2(5826.,16017.)),vec2(369.,306.))))discard;

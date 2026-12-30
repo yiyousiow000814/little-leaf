@@ -35,6 +35,14 @@ func mount(holder:Node3D):
 	holder.add_child(landing)
 	part(landing,Vector3(0,-.601,1.172),Vector3(1.398,.858,.162),"918476")
 
+	# 1999. Bridge the 135 mm exposed joint between the upper mill stair
+	# and its gallery. The original four risers remain in place.
+	var mill:=Node3D.new()
+	x=Vector3(.818169,0,-.574978).normalized()
+	mill.transform=Transform3D(Basis(x,Vector3.UP,x.cross(Vector3.UP)),Vector3(7406.1364,71.,8570.8324))
+	holder.add_child(mill)
+	part(mill,Vector3(0,-.596,1.195),Vector3(1.39,.85,.17),"8e8174")
+
 func part(parent,p,size,color,solid:=true):
 	if color!="":
 		var node=MeshInstance3D.new()

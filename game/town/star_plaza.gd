@@ -78,7 +78,8 @@ func install_plaza():
 	var shape=CollisionShape3D.new()
 	shape.shape=CylinderShape3D.new()
 	shape.shape.height=data[0]["顶"]
-	shape.shape.radius=data[0]["直径"]*.5
+	var radius: float=data[0]["直径"]*.5
+	shape.shape.radius=radius
 	shape.position.y=shape.shape.height*.5
 	stand.add_child(shape)
 	platform.add_child(stand)
@@ -89,10 +90,10 @@ func install_plaza():
 	bulb.emission_enabled=true
 	bulb.emission=Color("ffdfb0")
 	bulb.emission_energy_multiplier=1.25
-	drum(platform,Vector3(0,.075,0),2.35,.33,walnut)
-	drum(platform,Vector3(0,.72,0),2.18,.96,walnut)
-	drum(platform,Vector3(0,1.216,0),2.24,.066,rim)
-	drum(platform,Vector3(0,.265,0),2.36,.05,rim)
+	drum(platform,Vector3(0,.075,0),radius,.33,walnut)
+	drum(platform,Vector3(0,.72,0),radius-.17,.96,walnut)
+	drum(platform,Vector3(0,1.216,0),radius-.11,.066,rim)
+	drum(platform,Vector3(0,.265,0),radius,.05,rim)
 	for i in 44:
 		var a=TAU*i/44.
 		var b=SphereMesh.new()
@@ -100,13 +101,13 @@ func install_plaza():
 		b.rings=5
 		b.radius=.045
 		b.height=.09
-		prop(platform,b,Vector3(sin(a)*2.184,1.07,cos(a)*2.184),bulb)
+		prop(platform,b,Vector3(sin(a)*(radius-.166),1.07,cos(a)*(radius-.166)),bulb)
 	for i in [-1.,1.]:
 		var box=BoxMesh.new()
 		box.size=Vector3(.46,1.05,.45)
-		prop(platform,box,Vector3(i*1.85,1.77,.15),charcoal)
+		prop(platform,box,Vector3(i*(radius-.50),1.77,.15),charcoal)
 		for j in 2:
-			drum(platform,Vector3(i*1.85,1.53+j*.46,.39),.146 if j else .192,.04,dye("495766")).rotation.x=PI/2.
+			drum(platform,Vector3(i*(radius-.50),1.53+j*.46,.39),.146 if j else .192,.04,dye("495766")).rotation.x=PI/2.
 		var fill=SpotLight3D.new()
 		platform.add_child(fill)
 		fill.position=Vector3(i*1.5,3.3,3.2)

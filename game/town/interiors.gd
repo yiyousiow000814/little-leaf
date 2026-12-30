@@ -33,6 +33,9 @@ func setup(scene: Node3D, region: String):
 	index = JSON.parse_string(bank.get_buffer(bank.get_32()).get_string_from_utf8())
 	offset = bank.get_position()
 	preload("res://terrain/places/lookout.gd").cabin(region,index)
+	preload("res://terrain/rooms/answers22.gd").levels(region,index)
+	if region=="star":preload("res://terrain/places/star_fronts.gd").fit(index)
+	if region=="sylvan":preload("res://terrain/places/sylvan.gd").room(index)
 	if region=="snow":preload("res://terrain/rooms/snow_school.gd").fit(index)
 	if region in ["crane","sheaves"]:
 		var levels:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://terrain/places/shelter_grade.json"))["levels"][region]
@@ -95,6 +98,8 @@ var entry_offset: int
 # Only corrected buildings need a second compressed payload. The original
 # plan remains the authoritative anchor and index for room streaming.
 func _payload(plan: Array) -> PackedByteArray:
+	var updated:=preload("res://terrain/rooms/answers22.gd").payload(district,plan[0])
+	if not updated.is_empty():return updated
 	if district=="star" and plan[0] in ["13307","1330702"]:
 		return preload("res://terrain/places/star_lift.gd").patch(plan[0])
 	if stair_bank == null:
@@ -358,6 +363,10 @@ func _bind(plan: Array, parent: Node3D):
 		var rows := data.slice(cursor,cursor+count*80).to_float32_array()
 		if kind == 0 and district in ["kasa","star"]:
 			preload("res://terrain/rooms/turn_joints.gd").fit(rows,district,id)
+		if district=="star" and id=="2412" and kind==0:
+			preload("res://terrain/rooms/star_landing.gd").sill(rows,config[1])
+		if district=="star" and id=="13343" and kind==2:
+			preload("res://terrain/rooms/star_landing.gd").fit(rows)
 		if kind == 0 or kind == 2:
 			_prepare_surfaces(rows, kind, district=="outland" or district=="cape")
 		if district=="star" and kind==0:
@@ -381,6 +390,13 @@ func _bind(plan: Array, parent: Node3D):
 			cursor+=count*80
 			continue
 		var visual := _seat_flights(rows) if kind==0 else rows
+		if district=="outland" and TOWER_DEPTH.has(id):
+			visual=preload("res://terrain/outland/beacon.gd").unhang(id,visual,kind,config[2])
+			if visual.is_empty():
+				batches[kind]=rows
+				cursor+=count*80
+				continue
+			geometry.instance_count=visual.size()/20
 		if district=="leaf" and kind==0:
 			visual=preload("res://terrain/places/station_detail.gd").wainscot(id,visual)
 			visual=preload("res://terrain/rooms/decor/prints.gd").mount(id,visual)

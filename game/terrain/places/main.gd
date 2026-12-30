@@ -31,7 +31,11 @@ var westbay = preload("res://terrain/places/westbay.gd").new()
 var terrace_fix = preload("res://terrain/terraces/grade.gd").new()
 var corridors = preload("res://terrain/places/entries.gd").new()
 var star_open = preload("res://terrain/places/entries.gd").new()
+var star_fronts = preload("res://terrain/places/entries.gd").new()
+var cloud_entries = preload("res://terrain/places/entries.gd").new()
+var crane_corners = preload("res://terrain/places/entries.gd").new()
 var flight_clearance = preload("res://terrain/places/entries.gd").new()
+var tree_rim = preload("res://terrain/places/entries.gd").new()
 var forest_wells = preload("res://terrain/places/entries.gd").new()
 var forest_landings = preload("res://terrain/places/entries.gd").new()
 var passages = preload("res://terrain/places/entries.gd").new()
@@ -40,6 +44,7 @@ var street_fix = preload("res://terrain/places/street_fix.gd").new()
 var station_lane = preload("res://terrain/places/street_fix.gd").new(false,"station_lane")
 var pier = preload("res://terrain/places/pier.gd").new()
 var stoops = preload("res://terrain/places/stoops.gd").new()
+var forecourts = preload("res://terrain/places/entries.gd").new()
 var tree_models = TREES.new()
 var tree_cache := {}
 # Worker-owned. Each river canopy belongs to its actual branch, even if
@@ -96,13 +101,18 @@ func _ready():
 	corridors.load_bank("res://terrain/places/harbour_shafts.bin")
 	corridors.load_bank("res://terrain/places/oasis_mouths.bin")
 	star_open.load_bank("res://terrain/places/star_open.bin")
+	star_fronts.load_bank("res://terrain/places/star_fronts.bin")
+	cloud_entries.load_bank("res://terrain/places/cloud_entries.bin")
 	flight_clearance.load_bank("res://terrain/places/flight_clearance.bin")
 	flight_clearance.load_bank("res://terrain/places/clearance19.bin")
 	flight_clearance.load_bank("res://terrain/places/crane_flights.bin")
+	crane_corners.load_bank("res://terrain/places/crane_corners.bin")
+	tree_rim.load_bank("res://terrain/places/sylvan_rim.bin")
 	forest_wells.load_bank("res://terrain/places/sylvan_wells.bin")
 	forest_landings.load_bank("res://terrain/places/sylvan_landings.bin")
 	forest_landings.load_bank("res://terrain/places/maple_aisles.bin")
 	forest_landings.load_bank("res://terrain/places/village_caps.bin")
+	forecourts.load_bank("res://terrain/places/forecourts.bin")
 	forest_wells.load_bank("res://terrain/places/maple_halls.bin")
 	var fp = FileAccess.open("res://terrain/places/index.bin", FileAccess.READ)
 	var index = JSON.parse_string(block(fp).get_string_from_utf8())
@@ -433,6 +443,12 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				continue
 			if source=="wheat/nanmai/homes.bin" and replaced_shed.has(int(rows[i+1])):
 				continue
+			if crane_corners.banks.has(source) and crane_corners.banks[source][3].has(rows[i+1]):
+				var shell=crane_corners.patch(source,rows[i+1],[PackedByteArray(),PackedByteArray(),PackedByteArray()],moving,mat)
+				v.append_array(shell[0])
+				n.append_array(shell[1])
+				c.append_array(shell[2])
+				continue
 			var timber := false
 			if source.begins_with("town/maple/leaves"):
 				if maple_layers.is_empty():
@@ -490,13 +506,22 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				geometry = corridors.patch(source,rows[i+1],geometry,moving,mat)
 			if star_open.banks.has(source) and star_open.banks[source][3].has(rows[i+1]):
 				geometry = star_open.patch(source,rows[i+1],geometry,moving,mat)
+			if star_fronts.banks.has(source) and star_fronts.banks[source][3].has(rows[i+1]):
+				geometry = star_fronts.patch(source,rows[i+1],geometry,moving,mat)
+			if cloud_entries.banks.has(source) and cloud_entries.banks[source][3].has(rows[i+1]):
+				geometry = cloud_entries.patch(source,rows[i+1],geometry,moving,mat)
 			if flight_clearance.banks.has(source) and flight_clearance.banks[source][3].has(rows[i+1]):
 				geometry = flight_clearance.patch(source,rows[i+1],geometry,moving,mat)
 			if forest_wells.banks.has(source) and forest_wells.banks[source][3].has(rows[i+1]):
 				geometry = forest_wells.patch(source,rows[i+1],geometry,moving,mat)
+			if source=="town/sylvan/houses00.bin":
+				if rows[i+1] in [4986091,20715475]:geometry=tree_rim.patch(source,rows[i+1],geometry,moving,mat)
+				preload("res://terrain/places/sylvan.gd").house(rows[i+1],geometry)
 			if forest_landings.banks.has(source) and forest_landings.banks[source][3].has(rows[i+1]):
 				geometry = forest_landings.patch(source,rows[i+1],geometry,moving,mat)
 			geometry = preload("res://terrain/places/lookout.gd").adjust(source,rows[i+1],geometry)
+			if forecourts.banks.has(source) and forecourts.banks[source][3].has(rows[i+1]):
+				geometry=forecourts.patch(source,rows[i+1],geometry,moving,mat)
 			geometry = terrace_fix.patch(paths[file_id][0],rows[i+1],geometry)
 			if source.begins_with("town/oldcity/"):preload("res://terrain/places/oldcity_ped.gd").fit(source,rows[i+1],geometry)
 			if source.begins_with("town/breeze/"):preload("res://terrain/places/breeze.gd").fit(source,rows[i+1],geometry)
@@ -570,6 +595,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 	for uid in moving:
 		var active_entry = moving[uid]
 		var gate = active_entry[0]
+		# The station replaces the middle 18.8 metres of the freight shed.
+		if uid.begins_with("leaf:") and str(gate[0])=="1929" and gate[3]>7099.5 and gate[3]<7118.3:continue
 		if shop_skin.front(gate):continue
 		# Queue only arrays and material slots. The headless renderer cannot
 		# allocate meshes here while the scene thread is freeing old cells.
@@ -587,7 +614,11 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			# the full island coordinates against a second large translation.
 			arr[0][Mesh.ARRAY_VERTEX] = arr[0][Mesh.ARRAY_VERTEX] * entries.hinge_frame(active_entry[0])
 			panels.append(arr)
+		if uid.begins_with("sylvan:") and gate[0]=="137":
+			gate=gate.duplicate()
+			preload("res://terrain/places/sylvan.gd").move_origin(gate)
 		if uid.begins_with("westbay:"):gate = westbay.door(gate)
+		if uid.begins_with("star:"):gate = preload("res://terrain/places/star_fronts.gd").door(gate)
 		meshes.append([gate,panels,-1])
 	return meshes
 

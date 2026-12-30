@@ -1,0 +1,2 @@
+area,id,storeys,reached,result,stage,reason,steps,metres,max_rise,start_x,start_z,end_x,end_z,end_h,elapsed_ms
+star,183,3,1,review,floor2,blocked,1394,72.483,0.2047,24941.000,10107.630,24960.445,10152.427,10.525,965

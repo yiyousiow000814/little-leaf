@@ -5,14 +5,19 @@ extends RefCounted
 var table: Dictionary
 var file: FileAccess
 var start: int
+var frontage: Dictionary
 
 func _init():
+	frontage = JSON.parse_string(FileAccess.get_file_as_string("res://terrain/places/west22.json"))
 	file = FileAccess.open("res://terrain/places/westbay.bin", FileAccess.READ)
 	table = JSON.parse_string(file.get_buffer(file.get_32()).get_string_from_utf8())
 	start = file.get_position()
 
 func props(source: String, offset: int, data: Array):
-	var parts: Dictionary = table.parts.get(source.get_file(), {})
+	var file_key := source.get_file()
+	if frontage.has(file_key):
+		data[0] = curb(file_key,offset,data[0])
+	var parts: Dictionary = table.parts.get(file_key, {})
 	var key := str(offset)
 	if not parts.has(key):return
 	file.seek(start+int(parts[key]))
@@ -40,9 +45,22 @@ func door(gate: Array) -> Array:
 	copy[2] += float(table.shifts.get(str(gate[0]),0.))
 	return copy
 
+# Applied before the per-home vertical lift to both versions of a roof.
+# Offsets point into West Bay only. Shared road and house origins stay put.
+func curb(group: String, at: int, data: PackedByteArray) -> PackedByteArray:
+	var edits: Array = frontage[group].get(str(at),[])
+	if edits.is_empty():return data
+	var result := data.duplicate()
+	for edit in edits:
+		var byte_offset := int(edit[0])*12
+		result.encode_float(byte_offset,edit[1])
+		result.encode_float(byte_offset+8,edit[2])
+	return result
+
 func distant(at: int, data: PackedByteArray) -> PackedByteArray:
 	var key := str(at)
 	if not table.far.has(key):return data
+	if frontage.has("far"):data = curb("far",at,data)
 	var points := data.to_vector3_array()
 	for row in table.far[key]:
 		for i in range(int(row[0]),int(row[1])):

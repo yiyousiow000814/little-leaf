@@ -2,7 +2,7 @@ extends "res://terrain/cape/main.gd"
 ## Same moving-door and room stream, separate surveyed locations and models.
 # These IDs already have an exterior, furniture and a live doorway in
 # the regional stream. Preserve the district version in the connected world.
-const REGIONAL := ["13612","13617","9865","5813"]
+const REGIONAL := ["13566","13567","13612","13617","9865","5813"]
 
 func use_regional_homes():
 	for key in REGIONAL:
@@ -47,12 +47,19 @@ func _ready():
 		if roads:roads.reserve_store(Vector2(row[0],row[2]),Vector2(center.x,center.z))
 		if meadow:meadow.reserve_store(Vector2(center.x,center.z),radius)
 
+const Beacon = preload("res://terrain/outland/beacon.gd")
+
 func install(key, models):
+	var globe:=Beacon.extract(key,models[0],anchors[key])
 	if key in ["1933","1951"]:preload("res://terrain/outland/platform_well.gd").shell(key,models,anchors)
 	preload("res://terrain/outland/station_jamb.gd").shell(key,models,anchors)
 	if key=="13677":close_canopy(models)
 	if key=="20057":seat_tracks(models,anchors[key][5])
 	super(key,models)
+	if not globe.is_empty():
+		var lamp:=Beacon.new()
+		lamp.setup(key,globe,materials[3],rooms)
+		active[key].add_child(lamp)
 	if not stores.has(key):return
 	for i in models[0].size():
 		if models[0][i][0] != 4:continue

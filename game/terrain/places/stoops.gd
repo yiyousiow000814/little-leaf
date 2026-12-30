@@ -34,12 +34,15 @@ func mount(parent: Node3D, slug: String):
 	parent.add_child(holder)
 	preload("res://terrain/places/lookout.gd").mount(holder,slug)
 	if slug=="leaf":preload("res://terrain/places/leaf_approach.gd").new().mount(holder)
+	if slug in ["leaf","canopy"]:preload("res://terrain/places/forecourts.gd").new().build(holder,slug)
 	if slug=="crane":preload("res://terrain/places/water_gate.gd").new().mount(holder)
 	if slug=="wheat":preload("res://terrain/places/wheat_sills.gd").new().mount(holder)
 	if slug=="onsen":preload("res://terrain/places/garden_gallery.gd").new().mount(holder)
 	if slug=="onsen":preload("res://terrain/places/hill_decks.gd").new().mount(holder)
 	if slug in ["cherry","onsen","oldcity"]:preload("res://terrain/places/portal20_rails.gd").new().mount(holder,slug,by_place.get(slug,[]))
+	if slug in ["cherry","maple"]:preload("res://terrain/places/spring22.gd").mount(holder,slug,stone)
 	for row in by_place.get(slug,[]):
+		if slug=="star" and str(row[0])=="16695":continue # Side stairs in star_fronts.bin.
 		var rot := Basis(Vector3.UP,-float(row[3]))
 		var pivot := Vector3(row[1],row[7],row[2])
 		var run: float = row[10] if row.size()>10 else .364
