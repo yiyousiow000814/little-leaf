@@ -1,11 +1,16 @@
 extends RefCounted
-## Adapted from #740 b081c648 signal.gd. One material set per style and road axis.
+## Adapted from #740 f8a58fa9 signal.gd. One material set per style and road axis.
 const STUFF := {
 	"绿铁":["2f6350","12322c",0,.52],"叶铁":["3f8063","1a4437",0,.50],"黄铜":["d9a95a","80562c",1,.68],"黑瓷":["1a2422","0c1312",5,.72],
 	"拉丝":["8f98a8","333b4c",2,.72],"木":["8a5a3a","42281c",3,.28],"铜皮":["b8764a","5f3626",1,.55],"旧铜":["6a8f84","34524b",1,.36],"暗钢":["3c424c","1a1d24",2,.6],"黑玻璃":["0b0e13","07090c",5,.85],"面具木":["9a6238","55301c",3,.30],"刻线":["5a3420","3a2014",3,.2],"红布":["a8322c","5c1616",4,.1],"米漆":["ead9b4","b09a74",5,.3],"夜蓝":["1b2740","0e1526",5,.35],"浅木":["c4a473","8a6a44",3,.25],"瓦":["4a4c55","22242c",4,.30],"旧木":["8d6a4a","4a3222",3,.3],"旧黄铜":["b0884e","5e401f",1,.42],"耳内":["6b2f22","3a1712",3,.2],"鼻":["2a1712","160b08",5,.6],"黑木":["3a2f2b","1a1412",3,.35],"陶":["c98d62","8d5638",4,.12],"黑铁":["2e3138","15171c",0,.42],"白瓷":["eae6dc","b7b2ac",6,.55],"漆":["241416","100a0c",5,.78],"石":["b3aca2","7d766f",4,.10],
 	"青铁":["1f5560","0c2a33",0,.55]}
 const HUE := {"红":["ff1a14","ff7a50"],"黄":["ffa800","fff0b0"],"绿":["00cf84","5ff0b8"]}
-const LAMP := {"星川":[[0,3.893,.2],[0,3.488,.2],[0,3.083,.2]],"云端城市":[[0,3.94,.3],[0,3.46,.3],[0,2.98,.3]],"白鹤城":[[0,3.87,.2],[0,3.41,.2],[0,2.95,.2]],"沙漠绿洲":[[0,3.92,0],[0,3.46,0],[0,3.,0]],"剧场街":[[0,3.89,.2],[0,3.405,.2],[0,2.92,.2]]}
+const LAMP := {
+	"小叶镇":[[.255,3.66,.22],[.255,3.24,.22],[.255,2.82,.22]],
+	"枫林城":[[.33,3.575,.16],[.33,3.24,.16],[.33,2.905,.16]],
+	"灯河港":[[0,3.625,.26],[0,3.285,.26],[0,2.945,.26]],
+	"星川":[[0,3.893,.2],[0,3.488,.2],[0,3.083,.2]],"云端城市":[[0,3.94,.3],[0,3.46,.3],[0,2.98,.3]],"白鹤城":[[0,3.87,.2],[0,3.41,.2],[0,2.95,.2]],"沙漠绿洲":[[0,3.92,0],[0,3.46,0],[0,3.,0]],"剧场街":[[0,3.89,.2],[0,3.405,.2],[0,2.92,.2]]}
+const PRISMS := {"小叶镇":0, "枫林城":2, "灯河港":3}
 const MODE := {"星":0,"块":1,"纸":2,"沙":3,"沙面":4,"眼":5,"睑":6,"睫":7,"耳":8}
 
 const ON := {
@@ -79,10 +84,12 @@ func surface(tag:String)->ShaderMaterial:
 		acts.append([m,part[0],part[1]])
 	elif tag.begins_with("灯_"):
 		m=shader("lens")
-		m.set_shader_parameter("pattern",1)
-		m.set_shader_parameter("man",true)
-		var face:=place if place in ["星川","白鹤城"] else "星川"
-		m.set_shader_parameter("figure",tex(face+("_站.png" if tag.ends_with("红") else "_走.png")))
+		var walker:=tag.begins_with("灯_人")
+		m.set_shader_parameter("pattern",1 if walker else PRISMS[place])
+		m.set_shader_parameter("man",walker)
+		if walker:
+			var face:=place if place in ["星川","白鹤城"] or PRISMS.has(place) else "星川"
+			m.set_shader_parameter("figure",tex(face+("_站.png" if tag.ends_with("红") else "_走.png")))
 		acts.append([m,"灯",part[1]])
 	elif tag=="清玻璃":
 		m=shader("clear")
@@ -157,6 +164,8 @@ func pose(state:String,before:String,x:float,t:float,left:float,day:float):
 			motion=1. if a[1] in ["星","纸"] else closing
 		if a[1]=="灯":
 			a[0].set_shader_parameter("lit",lit)
+			var warming:bool=a[2]==now[0] and old[0]!=now[0]
+			a[0].set_shader_parameter("grow",opening if warming else 1.)
 			continue
 		if a[1] in ["沙","沙面"]:
 			motion=left if a[2] in now else lerpf(.34,.24,x) if a[2] in old else .24

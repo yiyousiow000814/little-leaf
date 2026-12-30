@@ -3,6 +3,12 @@ extends RefCounted
 ## batch. The original lit faces were already excluded by the world atlas.
 var index := {}
 
+# [indexed length, alternate length, offset of the original signal triangles].
+# Lamp styles change a few packets before the signals are removed. In three
+# packets the omitted fixtures straddle the signals, so the shift is NOT
+# the difference in lengths. See signal8_moves.py for face-by-face checks.
+var offsets: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://terrain/places/signal_offsets.json"))
+
 func _init():
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://terrain/places/signal_moves.json"))
 	for path in data.cuts:
@@ -11,9 +17,22 @@ func _init():
 			page[int(key)] = data.cuts[path][key]
 		index[path] = page
 
-func apply(path: String, offset: int, geometry: Array) -> void:
+func resolve(path: String, offset: int, faces: int) -> Array:
 	var batch = index[path].get(offset)
 	if batch == null:
+		return []
+	if faces != int(batch[0]):
+		var delta: Array = offsets.get(path,{}).get(str(offset),[])
+		if not delta.is_empty() and int(batch[0]) == int(delta[0]) and faces == int(delta[1]):
+			batch = batch.duplicate(true)
+			batch[0] = faces
+			for span in batch[1]:
+				span[0] += int(delta[2])
+	return batch
+
+func apply(path: String, offset: int, geometry: Array) -> void:
+	var batch := resolve(path,offset,geometry[0].size()/36)
+	if batch.is_empty():
 		return
 	if geometry[0].size() != int(batch[0])*36:
 		push_error("Rebuild signal_moves.py for %s / %s" % [path,offset])

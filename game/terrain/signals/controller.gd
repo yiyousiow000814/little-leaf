@@ -1,12 +1,14 @@
 extends Node3D
-## #740 b081c648. The 70 replaced heads used one east/west green snapshot.
+## #740 f8a58fa9. Initial traffic directions differ by district.
 ## Keep that initial phase, including stand-alone pedestrian heads. All
 ## instances share the same elapsed time, even while a district is unloaded.
 const Faces=preload("res://terrain/signals/faces.gd")
 const DATA:="res://terrain/places/signal_moves.json"
 const CHANGE:=.6
 const HALF:=18.
+# A 40 m offset crossing the 8192 m grid boundary can round up by 0.49 mm.
 const NEAR:=40.
+const POSITION_EPS:=.0005
 var library:=preload("res://terrain/signals/library.gd").new()
 var textures:={}
 var sites:Array
@@ -33,9 +35,18 @@ const EMBED:=.05
 const FOOT:={
 	"星川":Vector3(.210,.032,.270), "白鹤城":Vector3(.290,.28,.290),
 	"剧场街":Vector3(.27375,.14,0.), "云端城市":Vector3(.34729,.142,0.),
-	"沙漠绿洲":Vector3(.37511,.145,0.)
+	"沙漠绿洲":Vector3(.37511,.145,0.),
+	"小叶镇":Vector3(.316,.13,0.), "枫林城":Vector3(.270,.18,.270),
+	"灯河港":Vector3(.42,.09,0.)
 }
-const SHAFT:={"星川":.049,"白鹤城":.045,"剧场街":.074,"云端城市":.068,"沙漠绿洲":.132}
+const SHAFT:={"星川":.049,"白鹤城":.045,"剧场街":.074,"云端城市":.068,"沙漠绿洲":.132,
+	"小叶镇":.065, "枫林城":.081, "灯河港":.074}
+
+const COLLARS:={
+	"小叶镇":[Vector2(.30,.098)],
+	"枫林城":[Vector2(.37,.102)],
+	"灯河港":[Vector2(.22,.172),Vector2(.5,.133),Vector2(.7,.101)]
+}
 
 func install_contact(site:Array,origin:Vector3):
 	var place:=str(site[4]).get_slice("_",0)
@@ -57,11 +68,25 @@ func install_contact(site:Array,origin:Vector3):
 		plate.size=size+Vector3.UP*EMBED
 		foot.shape=plate
 	body.add_child(foot)
+	# The tapered base above the plinth is substantially wider than the
+	# staff on the new designs. Follow its lower rings without inflating
+	# the walking collision all the way up to the pedestrian signal.
+	var low:=size.y
+	if COLLARS.has(place):
+		for band:Vector2 in COLLARS[place]:
+			var ring:=CollisionShape3D.new()
+			var hoop:=CylinderShape3D.new()
+			hoop.radius=band.y
+			hoop.height=band.x-low
+			ring.position.y=(band.x+low)*.5
+			ring.shape=hoop
+			body.add_child(ring)
+			low=band.x
 	var shaft:=CollisionShape3D.new()
 	var pillar:=CylinderShape3D.new()
 	pillar.radius=SHAFT[place]
-	pillar.height=2.-size.y
-	shaft.position=Vector3(0.,1.+size.y*.5,foot.position.z)
+	pillar.height=2.-low
+	shaft.position=Vector3(0.,1.+low*.5,foot.position.z)
 	shaft.shape=pillar
 	body.add_child(shaft)
 	add_child(body)
@@ -77,6 +102,11 @@ static func phase(t:float,east_west:bool)->Array:
 	if s<18.:return ["清场","车黄",minf(1.,(s-17.)/CHANGE),left]
 	if s<32.:return ["人行","清场",minf(1.,(s-18.)/CHANGE),left]
 	return ["清场","人行",minf(1.,(s-32.)/CHANGE),left]
+
+# Little Leaf's baked east/west traffic was initially red. Use the same
+# local clock for combined and stand-alone heads throughout that district.
+static func local_phase(t:float,bank:Faces)->Array:
+	return phase(t+HALF if bank.place=="小叶镇" else t,bank.east_west)
 
 func _process(delta:float):
 	elapsed+=delta
@@ -132,7 +162,7 @@ func update(eye:Vector3,day:float,t:float):
 	for i in positions.size():
 		var d2:=eye.distance_squared_to(positions[i])
 		if d2>reach*reach and not visible_posts.has(i):continue
-		var far:=d2>NEAR*NEAR
+		var far:=d2>(NEAR+POSITION_EPS)*(NEAR+POSITION_EPS)
 		var post:Dictionary=visible_posts.get(i,{})
 		if not post.is_empty() and (post.far!=far or d2>reach*reach):
 			post.node.free()
@@ -142,7 +172,7 @@ func update(eye:Vector3,day:float,t:float):
 		if post.is_empty():post=mount(i,far)
 		var bank:Faces=post.bank
 		if bank.seen!=frame or bank.daylight<0.:
-			var p:=phase(t,bank.east_west)
+			var p:=local_phase(t,bank)
 			bank.pose(p[0],p[1],p[2],t,p[3],day)
 			bank.seen=frame
 		for halo in post.halos:

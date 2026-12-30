@@ -1,5 +1,5 @@
 extends RefCounted
-## Shop glazing, porch lamps and the mid-block traffic signals.
+## Shop glazing and porch lamps. Crossing heads are installed by world signals.
 
 static func tag_windows(geometry:Array):
 	# Facade panes are paired triangles. Store local coordinates and a
@@ -32,9 +32,10 @@ static func part(parent,mesh:Mesh,pos:Vector3,mat:Material):
 	parent.get_node("/root/Quality").distance(instance,"scenery",0.,94.,5.)
 	return instance
 
-static func install(sky):
-	# The nine street lamps are part of the shared world pool.
-	preload("res://terrain/places/station_signals.gd").install(sky)
+static func install(_sky):
+	# #740 sites 88–89 own both car and walk faces on the shared street.
+	# Do not leave four free-standing light discs after removing the posts.
+	pass
 
 # Match the six metal ribs in #740 facade.py. The canopy and bracket
 # already exist in the supplied mesh. One shared pane per sky survives

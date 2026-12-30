@@ -1,0 +1,8 @@
+path,offset,canonical,default,default_shift,baseline,baseline_shift,matched_triangles
+town/fogport/town_traffic00.bin,1370958,5698,4666,-1032,5698,0,284
+town/leaf/town_traffic00.bin,1249856,902,902,0,1222,320,342
+town/leaf/town_traffic00.bin,1321243,1344,1344,0,1824,480,400
+town/leaf/town_traffic00.bin,1739608,2024,2024,0,2664,640,400
+town/leaf/town_traffic00.bin,1898860,1084,1084,0,1724,560,284
+town/leaf/town_traffic00.bin,1998697,734,734,0,1374,560,254
+town/leaf/town_traffic00.bin,2114347,844,844,0,1564,560,288

@@ -13,7 +13,7 @@ import fast_simplification
 import numpy as np
 from scipy.spatial import cKDTree
 
-BASE = "b081c648:docs/design/world/codex/共用/红绿灯"
+BASE = "f8a58fa9:docs/design/world/codex/共用/红绿灯"
 ASSETS = Path("game/terrain/signals")
 
 
@@ -56,6 +56,10 @@ def extract(raw):
 # and the silhouette of each support have separate budgets. In particular the
 # double head has two complete sets of stars and no shorter horizontal arm.
 BUDGETS = {
+    "小叶镇": [620, 201, 204, 82, 472, 82, 82, 60, 60, 24],
+    "小叶镇_行人": [820, 244, 142, 110, 425, 110, 34],
+    "枫林城": [96, 263, 476, 345, 98, 110, 82, 82, 82, 78, 78, 24],
+    "灯河港": [48, 667, 474, 68, 170, 170, 170, 60, 60, 24],
     "星川": [365, 490, 310, 155, 155, 155, 60, 60, 32],
     "星川_横臂": [580, 450, 275, 154, 154, 154, 42, 42, 24],
     "云端城市": [460, 115, 55, 180, 400, 120, 120, 120, 165, 50, 50, 24],
@@ -93,20 +97,35 @@ def thin(style, piece, count):
         return piece
     # Join the duplicated seams before simplification so the glass and the
     # bolt-on pieces don't open holes at smooth/hard normal boundaries.
-    points, remap = np.unique(v.round(6), axis=0, return_inverse=True)
+    maple_slats = style == "枫林城" and name == "木"
+    if maple_slats:
+        # Coalesce tiny roof joints and coincident inner faces in the distant
+        # cedar slats. Retain a source vertex for each cluster, not a grid point.
+        _, first, remap = np.unique(
+            (v / 0.02).round(), axis=0, return_index=True, return_inverse=True
+        )
+        points = v[first]
+    else:
+        points, remap = np.unique(v.round(6), axis=0, return_inverse=True)
     inds = remap.reshape(-1)[t]
+    if maple_slats:
+        inds = inds[np.unique(np.sort(inds, axis=1), return_index=True, axis=0)[1]]
     a, b, d = points[inds].transpose(1, 0, 2)
     inds = inds[np.linalg.norm(np.cross(b - a, d - a), axis=1) > 1e-12]
     # Long, narrow shaft sections have little projected area in the simplifier's
     # local metric. Keep their complete rings, even when very distant.
     mask = (
         np.ptp(points[inds, 1], axis=1) > 0.45
-        if name in ("白瓷", "旧黄铜", "面具木")
+        if name in ("白瓷", "旧黄铜", "面具木", "绿铁", "木", "青铁")
         else np.zeros(len(inds), bool)
     )
     # These rims connect adjacent pieces. Leaving them to the error metric
     # alone can detach the finial, or lose the thin star base plate.
     y = points[inds, 1]
+    if maple_slats:
+        mask |= y.max(1) > 3.96
+    if style == "枫林城" and name == "旧铜":
+        mask |= y.max(1) > 3.978
     if style == "星川_横臂" and name == "暗钢":
         mask |= (y.min(1) == 0.0) & (y.max(1) < 0.017)
     if style == "剧场街" and name == "面具木":
@@ -137,7 +156,7 @@ def thin(style, piece, count):
 
 
 def reduce_model(style, model):
-    if style.endswith("_行人"):
+    if style.endswith("_行人") and style not in BUDGETS:
         budgets = [max(32, int(len(t) * 0.28)) for _, _, _, _, t in model]
     else:
         budgets = BUDGETS[style]

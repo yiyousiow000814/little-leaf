@@ -55,9 +55,9 @@ def read(out):
 
 # Lit lenses were a separate, omitted material. Recover their source colors
 # for the animation handoff, and check that none made the world atlas.
-def phases(op, site, rows):
+def phases(op, site, rows, slugs=("star", "crane")):
     result = {}
-    for slug in ["star", "crane"]:
+    for slug in slugs:
         x = json.loads((game / "town" / slug / "town_traffic.json").read_bytes())
         p = game / "town" / slug / "town_traffic00.bin"
         with p.open("rb") as f:
@@ -102,10 +102,10 @@ def phases(op, site, rows):
 
 # Both original types use a six-sided iron post, with three triangles per
 # side. Check all first-edge radii in addition to the exact shaft height.
-def rods(rows, op, ph):
+def rods(rows, op, ph, slugs=("star", "crane")):
     found = defaultdict(list)
     for (slug, path, at, mat), v in rows.items():
-        if slug not in ("star", "crane") or "streets" in path:
+        if slug not in slugs or "streets" in path:
             continue
         lo = v.min((0, 1))
         hi = v.max((0, 1))
@@ -148,6 +148,11 @@ def cut_rows(op, ph, found, rows):
         batch = rows["star", path, at, 0]
         parts.append([path, at, len(batch), start, n, batch[start : start + n]])
     found[6, 0] = parts
+    return validate_cuts(op, ph, found, 4658)
+
+
+def validate_cuts(op, ph, found, expected):
+    assert set(found) == set(op)
     result = {}
     for k, v in sorted(found.items()):
         sig = ph[k][-1] == "signal"
@@ -175,7 +180,7 @@ def cut_rows(op, ph, found, rows):
                 assert b >= end and b + n <= num
                 end = b + n
                 count += n
-    assert count == 4658
+    assert count == expected
     return result
 
 
@@ -194,13 +199,13 @@ def materials():
     return result
 
 
-def heights(rows, targets):
-    mat = materials()
+def heights(rows, targets, layers=None):
+    mat = materials() if layers is None else layers
     land = defaultdict(list)
     for (slug, path, at, key), v in rows.items():
         if "traffic" in path:
             continue
-        layer = mat.get((slug, at), "junction")
+        layer = mat.get((slug, path, at), mat.get((slug, at), "junction"))
         if layer not in [
             "Sidewalk",
             "Paving",
