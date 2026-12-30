@@ -2,6 +2,7 @@
 // cover.png：R 种类，G 草高（厘米），B 踩出来的土，A 255-野花。每格 0.5 米。
 uniform bool cover_on=false;
 uniform bool cape_yards=false;
+uniform bool cover_snow=false;                             // 这一页有雪地
 uniform sampler2D cape_grass : filter_linear,repeat_disable,hint_default_black;
 uniform int cover_detail=2;                                // 画质 scenery/ground：0 大笔触和土，1 加近处的细草，2 加凹凸和石子
 uniform vec4 cover_rect;                                   // 起点 x z，宽 长（米）
@@ -20,11 +21,30 @@ vec2 verge_type(vec2 pos){
  float k=floor(texture(cover_kind,pos).r*255.+.5);
  return vec2(step(.5,k),float(k==6.));
 }
-vec3 ground_paint(vec3 base_in,vec2 st,float dist,float broad,float mid,float small){
+// 陡的地方从侧面贴笔触，不把一格拉长
+vec4 cv_brush(vec2 flat_uv,vec3 pos,vec3 side,float scale){
+ vec4 c=texture(paint_map,flat_uv);
+ if(side.x+side.z<.001)return c;
+ return c*side.y+texture(paint_map,pos.zy/scale+.21)*side.x+texture(paint_map,pos.xy/scale+.63)*side.z;
+}
+// 房边路边没有登记的窄条：雪地里跟着旁边的雪走
+float cv_reach_snow(vec2 at,float shift){
+ for(int ring=1;ring<4;ring++)for(int i=0;i<8;i++){
+  float turn=(float(i)+.5*float(ring))*.7854;
+  vec2 to=at+vec2(cos(turn),sin(turn))*float(ring)*(.8+.12*shift)/cover_rect.zw;
+  if(floor(texture(cover_kind,to).r*255.+.5)==8.)return 8.;
+ }
+ return 0.;
+}
+float cv_drift(vec2 st){return textureLod(paint_map,st/61.,3.5).r+.35*textureLod(paint_map,cv_turn(st,.7)/23.,3.).r;}
+vec3 ground_paint(vec3 base_in,vec3 pos,vec3 facing,float dist,float broad,float mid,float small){
+ vec2 st=pos.xz;
  vec3 base=base_in;
  vec2 at=(st-cover_rect.xy)/cover_rect.zw;
  if(any(lessThan(at,vec2(0.)))||any(greaterThan(at,vec2(1.))))return base;
  float kind=floor(texture(cover_kind,at).r*255.+.5);
+ if(kind<.5 && cover_snow && dist<170.)kind=cv_reach_snow(at,small-.5);
+ float tilt=length(facing.xz)/max(facing.y,.05);
  // Filter actual grass coverage on both sides of a yard boundary.
  float edge=1.;
  float yard=0.;
@@ -84,7 +104,12 @@ vec3 ground_paint(vec3 base_in,vec2 st,float dist,float broad,float mid,float sm
   if(edge<.001)return base;
  }else if(kind<.5)return base;
  vec4 s=texture(cover_soft,at);
- vec4 a=texture(paint_map,st/4.),b=texture(paint_map,cv_turn(st,.93)/9.7+.37);
+ vec3 side=vec3(0.,1.,0.);
+ if(tilt>.35 && dist<220.){
+  vec3 lean=abs(facing);lean*=lean;lean.xz*=smoothstep(.35,.8,tilt);
+  side=lean/(lean.x+lean.y+lean.z);
+ }
+ vec4 a=cv_brush(st/4.,pos,side,4.),b=cv_brush(cv_turn(st,.93)/9.7+.37,pos,side,9.7);
  float near=1.-smoothstep(22.,95.,dist);
  float fine=cover_detail>0?near:0.;
  float stroke=mix(mix(.43+.35*(small-.5),b.r,1.-smoothstep(60.,220.,dist)),mix(b.r,a.r,.62),fine);
@@ -104,7 +129,10 @@ vec3 ground_paint(vec3 base_in,vec2 st,float dist,float broad,float mid,float sm
  e=mix(e,cv_stone_c*mix(.72,1.08,a.a),smoothstep(.16,.3,a.a)*step(.52,b.b+.25*(mid-.5))*near);
  float bare=smoothstep(-.13,.13,s.b-.47+(stroke-.45)*-.75+.35*(small-.5));
  if(kind==4.)bare=max(bare,1.-smoothstep(.10,.32,s.g*255./30.+(stroke-.45)*.6));   // 田和工地
- if(kind==5.){e=mix(base*(.86+.26*b.b),cv_stone_c*mix(.74,1.06,a.a),smoothstep(.16,.3,a.a)*.75*near);bare=1.-smoothstep(.05,.13,s.g+(stroke-.5)*.10);}
+ if(kind==5.){e=mix(base*(.86+.26*b.b),cv_stone_c*mix(.74,1.06,a.a),smoothstep(.16,.3,a.a)*.75*near); bare=1.-smoothstep(.05,.13,s.g+(stroke-.5)*.10);
+  // 院子边上的坡不铺石子，长草
+  if(tone.r<tone.g+.04)bare*=1.-smoothstep(.24,.42,tilt+.22*(stroke-.5)+.10*(small-.5));
+ }
  if(kind==6.||local_sand>0.){
   vec3 grass_color=mix(g*.84,e,bare);                                              // 沙和干土：风吹出来的浅纹、几颗石子
   float ripple=(st.x*.83+st.y*.55)*7.5+9.*mid+4.*small+2.*b.b;
@@ -121,7 +149,17 @@ vec3 ground_paint(vec3 base_in,vec2 st,float dist,float broad,float mid,float sm
  }
  if(kind==8.){                                              // 雪：背风处发蓝，踩过的地方压实、露一点土
   float drift=smoothstep(.36,.64,mid+.4*(small-.5));
-  e=mix(vec3(.80,.87,.96),vec3(.975,.98,.99),drift*.75+.25*b.b);
+  e=mix(vec3(.85,.90,.965),vec3(.975,.98,.99),drift*.75+.25*b.b);
+  if(cover_detail>0 && dist<140.){                           // 风堆出来的起伏：朝太阳亮，背面发蓝
+   vec2 sunny=lightdir.xz/max(.001,length(lightdir.xz));
+   float rise=cv_drift(st)-cv_drift(st+sunny*1.1);
+   e*=mix(vec3(1.),rise>0.?vec3(1.02):vec3(.89,.935,.985),clamp(abs(rise)*5.,0.,.75)*(1.-smoothstep(70.,140.,dist)));
+   // 草根周围的雪化开一小圈，露出湿土和枯草
+   float thawed=smoothstep(.0,.10,s.g-.03+.10*(small-.5)+.16*(stroke-.55));
+   thawed*=smoothstep(.01,.05,s.g);
+   vec3 litter=mix(cv_earth_low*vec3(.86,.84,.84),cv_straw*.86,smoothstep(.38,.66,a.r));
+   e=mix(e,mix(vec3(.74,.80,.88),litter,smoothstep(.35,.75,thawed)),smoothstep(.10,.55,thawed)*.85*(1.-smoothstep(60.,140.,dist)));
+  }
   e=mix(e,mix(vec3(.80,.81,.84),cv_earth_top,.35+.3*a.b),smoothstep(.35,.75,s.b+.3*(b.b-.5)));bare=1.;
  }
  vec3 o=mix(g*.84,e,bare);

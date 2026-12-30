@@ -10,6 +10,10 @@ const SURFACES = {
 const FILM := "res://terrain/places/snow_film.bin"
 var film := {}
 var film_slot: int
+## Loose snow over the pavements of the other snowy places, from snow_rim.py.
+const RIM := "res://terrain/places/snow_rim.bin"
+var rims := {}
+var rim_start: int
 var film_start: int
 var first: int
 var sections := {}
@@ -42,6 +46,22 @@ func reserve(materials: Array):
 	var bank := FileAccess.open(FILM,FileAccess.READ)
 	film = JSON.parse_string(bank.get_buffer(bank.get_32()).get_string_from_utf8())
 	film_start = bank.get_position()
+	bank = FileAccess.open(RIM,FileAccess.READ)
+	rims = JSON.parse_string(bank.get_buffer(bank.get_32()).get_string_from_utf8())
+	rim_start = bank.get_position()
+
+func rim(source: String, offset: int, batches: Dictionary):
+	var row = rims[source].get(str(offset))
+	if row == null:return
+	var bank := FileAccess.open(RIM,FileAccess.READ)
+	bank.seek(rim_start+int(row[0]))
+	var points := int(row[2])
+	var raw := bank.get_buffer(int(row[1])).decompress(points*40,FileAccess.COMPRESSION_DEFLATE)
+	if not batches.has(film_slot):
+		batches[film_slot] = [PackedByteArray(),PackedByteArray(),PackedByteArray()]
+	batches[film_slot][0].append_array(raw.slice(0,points*12))
+	batches[film_slot][1].append_array(raw.slice(points*12,points*24))
+	batches[film_slot][2].append_array(raw.slice(points*24))
 
 func batch(source: String, offset: int, geometry: Array, batches: Dictionary) -> bool:
 	if driveway.banks.has(source) and driveway.banks[source][3].has(offset):

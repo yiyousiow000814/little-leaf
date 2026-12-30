@@ -219,7 +219,17 @@ void fragment(){
       }
       painted=mix(painted,town.rgb,coverage);
     }
-    if(cover_on)painted=ground_paint(painted,st,dist,broad,mid,small);
+    if(cover_on){
+      // A smooth lean from the metre grid, so that a bank does not show its triangles.
+      vec3 facing=geometric;
+      if(layer==0 && fine_page && dist<220.){
+        vec2 at=(st-corner+.5)/769.,e=vec2(1./769.,0.),g=vec2(1.,0.)/extent;
+        vec2 fall=vec2(textureLod(lift,at-e.xy,0.).r-textureLod(lift,at+e.xy,0.).r+bed(uv-g.xy)-bed(uv+g.xy),
+          textureLod(lift,at-e.yx,0.).r-textureLod(lift,at+e.yx,0.).r+bed(uv-vec2(0.,1./extent.y))-bed(uv+vec2(0.,1./extent.y)));
+        facing=normalize(vec3(fall.x,2.,fall.y));
+      }
+      painted=ground_paint(painted,p,facing,dist,broad,mid,small);
+    }
     float coastal=(1.-smoothstep(0.,3.,h))*(1.-texture(dryland,uv).r);
     float keep=max(thaw,max(max(coastal,beach),cliff));
     c=mix(painted*(.902+.125*mid+.071*small),c,.14+keep*.86);
