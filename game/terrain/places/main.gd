@@ -81,6 +81,7 @@ var active := {}
 var wanted := {}
 var materials := []
 var station_exteriors := {}
+var homes = preload("res://town/homes/homes.gd").new()
 var kasa_roads = preload("res://terrain/places/kasa_roads.gd").new()
 var snow_lane = preload("res://terrain/places/snow_lane.gd").new()
 var snow_paint = preload("res://terrain/places/snow_paint.gd").new()
@@ -219,6 +220,7 @@ func _ready():
 	bridge_lane.bind_surface(materials,"lane21.bin",preload("res://terrain/hand/bridge_lane.gdshader"),{
 		"aggregate":materials[hand_lane.slot].get_shader_parameter("aggregate"),
 		"chips":materials[luoyu_lane.slot].get_shader_parameter("chips")})
+	homes.reserve(materials)
 	shop_quality()
 	quality.changed.connect(shop_quality)
 	add_child(crops)
@@ -481,6 +483,7 @@ static func skip_channels(input: FileAccess, count: int):
 
 func detailed(rows, files, limit:=FULL_BATCH):
 	var moving := {}
+	var homes_built := {}
 	var meshes := []
 	var forest := {}
 	var batches = [0,1]
@@ -559,6 +562,14 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				if not forest.has(water_slot):forest[water_slot]=[PackedByteArray(),PackedByteArray(),PackedByteArray()]
 				for channel in 3:forest[water_slot][channel].append_array(raw[channel])
 				continue
+			if homes.covers(source,rows[i+1]):
+				homes.take(source,rows[i+1],raw,meshes,homes_built)
+				# Only the leaf and its trigger are wanted from the old door.
+				entries.patch(source,rows[i+1],raw,moving,mat)
+				continue
+			if homes.dresses(source,rows[i+1]):
+				homes.dress(source,rows[i+1],raw,meshes)
+				if raw[0].is_empty():continue
 			bores.filter(source,rows[i+1],raw)
 			if source in ["town/maple/houses00.bin","town/maple/fixtures00.bin","town/maple/streets00.bin"]:preload("res://terrain/tunnels/maple.gd").open_hall(rows[i+1],raw)
 			if raw[0].is_empty():continue
@@ -749,6 +760,9 @@ func detailed(rows, files, limit:=FULL_BATCH):
 		# The station replaces the middle 18.8 metres of the freight shed.
 		if uid.begins_with("leaf:") and str(gate[0])=="1929" and gate[3]>7099.5 and gate[3]<7118.3:continue
 		if shop_skin.front(gate):continue
+		if uid.begins_with("leaf:") and homes.homes.has(str(gate[0])):
+			meshes.append([gate,homes.leaf(gate),-1])
+			continue
 		# Queue only arrays and material slots. The headless renderer cannot
 		# allocate meshes here while the scene thread is freeing old cells.
 		var panels := []
@@ -905,6 +919,7 @@ func _process(_dt):
 	if camera:
 		entries.tick(camera.global_position,_dt)
 		update_star(camera.global_position)
+		homes.daylight(self,camera)
 	var start = Time.get_ticks_usec()
 	while Time.get_ticks_usec() - start < 1750:
 		if uploading.is_empty():
@@ -928,6 +943,9 @@ func _process(_dt):
 			grove(parent, uploading[1],wanted[key], key)
 		elif not uploading[1].is_empty():
 			var item = uploading[1].pop_back()
+			if item.size()==5:
+				homes.mount(parent,item,quality)
+				continue
 			if item.size()==1:
 				TREES.river(parent,item[0],true)
 				continue
@@ -949,6 +967,8 @@ func _process(_dt):
 				sylvan.prepare(self)
 			if item.size()==4:node.position=item[3]
 			node.material_override = materials[item[1]]
+			# Loose leaves never stop anyone. The hedge behind them does.
+			if item[1]==homes.slot+2:node.add_to_group("loose_leaves")
 			if item[1] in [4,5]:
 				quality.distance(node,"scenery",0.,87.,14.)
 				node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF

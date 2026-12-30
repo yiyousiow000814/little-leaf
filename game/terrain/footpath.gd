@@ -72,7 +72,7 @@ func leave():
 	attached.clear()
 
 func _nearby(node, keep, furniture=false):
-	if not node is MeshInstance3D or not node.mesh or node.is_in_group("world_entry_leaf"):
+	if not node is MeshInstance3D or not node.mesh or node.is_in_group("world_entry_leaf") or node.is_in_group("loose_leaves"):
 		return
 	var box: AABB = node.global_transform * node.get_aabb()
 	if not box.grow(6. if furniture else APPROACH).has_point(foot):
