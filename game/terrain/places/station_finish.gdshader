@@ -67,8 +67,22 @@ void fragment() {
 	if(finish>=5){
 		vec2 margin=abs(point.xz-vec2(8947.5,7102.5));
 		blend=(1.-smoothstep(36.,39.,margin.x))*(1.-smoothstep(13.,19.,margin.y));
-		value=mix(1.,value,blend*(finish==5?.92:.22));
-		relief=blend*(finish==5?.65:.22);
+		value=mix(1.,value,blend*.92);
+		relief=blend*.65;
+		if(finish==6){
+			// The carriageway, all the way down the street. Stones close by,
+			// slow drifts of tone further off so that no 3 m tile repeats.
+			vec2 turned=mat2(vec2(.838,.546),vec2(-.546,.838))*coords;
+			float far=length(VERTEX);
+			// The layer holds stones and clouds. Take its own blur away: stones only.
+			vec3 chip=vec3(turned/1.1,5.);
+			float stones=texture(maps,chip).b-texture(maps,chip,2.5).b;
+			float drift=texture(maps,vec3(turned/21.7,0.)).a-.5;
+			float along_road=texture(maps,vec3(coords*vec2(.021,.29),0.)).a-.5;
+			value=1.+stones*.75*(1.-smoothstep(5.,24.,far))+(a.a-.5)*.13+(drift*.30+along_road*.22)*(1.-smoothstep(70.,160.,far));
+			value*=.76;
+			relief=.18*(1.-smoothstep(6.,20.,far));
+		}
 	}
 	vec3 bent=n;
 	if(detail>0)bent-=((a.r-.5)*u+(a.g-.5)*v)*relief;
@@ -115,8 +129,10 @@ void fragment() {
 	}
 	if(finish>=5){
 		// Narrow paving bevels can extrapolate outside the vertex colour range at MSAA edges.
-		ALBEDO=pow(clamp(COLOR.rgb,vec3(0.),vec3(1.)),vec3(2.2))*vec3(.28,.28,.29)*value;
-		EMISSION=vec3(0.);
+		ALBEDO=pow(clamp(COLOR.rgb,vec3(0.),vec3(1.)),vec3(2.2))*(finish==6?vec3(.272,.28,.30):vec3(.28,.28,.29))*value;
+		// The blue of the open sky is all the ambient light there is. Sunlit
+		// walls and paving opposite send some warm light back into the shade.
+		EMISSION=ALBEDO*vec3(1.,.80,.26)*bounce*1.5;
 	}
 	ROUGHNESS=finish==2?.71:.91;
 	if(OUTPUT_IS_SRGB)ALBEDO=pow(ALBEDO,vec3(.4545));

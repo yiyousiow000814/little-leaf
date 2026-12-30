@@ -82,6 +82,7 @@ func build(only:=[])->void:
 			var quality=get_node("/root/Quality")
 			quality.distance(near,"scenery",0.,FAR_PAVING+1.)
 			quality.distance(put(n,"pavingfar_"+p["名"],stone),"scenery",FAR_PAVING,0.)
+	spill(d["房子"])
 # ground(x,z) 给出地面高；人行道上那几棵在 street.json 里已有 y
 func plant(ground:Callable)->void:
 	var d=JSON.parse_string(FileAccess.get_file_as_string(DIR+"street.json"));var bark=mat("bark","bark");var leaf=mat("leaf","leaf",{"tex":image("leaf_spray")});var pit=mat("pit","stone",{"wall_on":0.})
@@ -109,6 +110,33 @@ func solid(layer:=1)->void:
 			var c=CollisionShape3D.new();var s=BoxShape3D.new();s.size=Vector3(q[3],q[4],q[5]);c.shape=s;c.position=Vector3(q[0],q[1],q[2]);b.add_child(c)
 
 
+# 店里的光照到门前的石板上：开场算好一张从上往下看的小图，石板的着色器读一次，不另外点灯
+const SPILL_CELL=.25
+func spill(rows:Array)->void:
+	var area:=Rect2(rows[0]["门面正中"][0],rows[0]["门面正中"][1],0.,0.)
+	for h in rows:area=area.expand(Vector2(h["门面正中"][0],h["门面正中"][1]))
+	area=area.grow(9.)
+	var size:=Vector2i(area.size/SPILL_CELL)
+	var im:=Image.create_empty(size.x,size.y,false,Image.FORMAT_L8)
+	for h in rows:
+		var pane=mesh(str(int(h["编号"]))+"_glass")
+		var half:float=pane.get_aabb().size.x*.5 if pane else 2.2
+		var o:=Vector2(h["门面正中"][0],h["门面正中"][1])
+		var r:=Vector2(h["往右"][0],h["往右"][1]).normalized();var away:=-Vector2(h["往屋里"][0],h["往屋里"][1]).normalized()
+		var box:=Rect2(o,Vector2.ZERO).grow(8.)
+		for i in range(maxi(0,int((box.position.x-area.position.x)/SPILL_CELL)),mini(size.x,int((box.end.x-area.position.x)/SPILL_CELL))):
+			for j in range(maxi(0,int((box.position.y-area.position.y)/SPILL_CELL)),mini(size.y,int((box.end.y-area.position.y)/SPILL_CELL))):
+				var d:=area.position+(Vector2(i,j)+Vector2(.5,.5))*SPILL_CELL-o
+				var z:=d.dot(away)
+				if z<-.3 or z>4.6:continue
+				z=maxf(z,0.)
+				var k:=(1.-smoothstep(half*.6,half+.4+z*.4,absf(d.dot(r))))/(1.+z*z*.5)*(1.-smoothstep(2.6,4.6,z))
+				if k>0.:im.set_pixel(i,j,Color.from_hsv(0.,0.,minf(1.,im.get_pixel(i,j).r+k)))
+	var tex:=ImageTexture.create_from_image(im)
+	for key in ["stone","pit"]:
+		if shared.has(key):
+			shared[key].set_shader_parameter("spill",tex);shared[key].set_shader_parameter("spill_area",Vector4(area.position.x,area.position.y,area.size.x,area.size.y))
+
 func door(id:String, much:float) -> void:
 	if not doors.has(id):return
 	var leaf=doors[id]
@@ -117,6 +145,8 @@ func door(id:String, much:float) -> void:
 	leaf.set_open(leaf.resting)
 
 func set_trading(serving:bool, raining:=false) -> void:
+	for key in ["stone","pit"]:
+		if shared.has(key):shared[key].set_shader_parameter("serving",1. if serving else .7)
 	for leaf in panels:
 		var shop=leaf.get_parent()
 		var covered:bool=shop.has_node(str(shop.name).trim_prefix("shop_")+"_awning")

@@ -16,6 +16,7 @@ var legacy_boats = preload("res://terrain/boats/legacy.gd").new()
 var record_finish:Callable
 var finishes=preload("res://terrain/places/station_finish.gd").new()
 var shop_start := 0
+const SHELL_PAINT=preload("res://town/shell_paint.gd")
 var west_trim := -1
 var water_slot := -1
 var antler_slot := -1
@@ -234,6 +235,10 @@ func shop_quality(_keys=[]):
 	materials[luoyu_lane.slot].set_shader_parameter("detail",int(quality.number("scenery","ground")))
 	materials[bridge_lane.slot].set_shader_parameter("detail",int(quality.number("scenery","ground")))
 	for i in [0,1,2,3,5,6,7]:materials[shop_start+i].set_shader_parameter("detail",int(quality.number("scenery","ground")))
+	for coat in materials:
+		if coat is ShaderMaterial and coat.shader==SHELL_PAINT.SHELL:
+			coat.set_shader_parameter("life_maps",finishes.maps)
+			coat.set_shader_parameter("life",1 if quality.number("scenery","ground")>0 else -1)
 
 func _exit_tree():
 	if reader.is_started():

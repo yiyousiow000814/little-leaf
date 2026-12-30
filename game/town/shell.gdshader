@@ -1,11 +1,22 @@
 shader_type spatial;
+#ifdef PANE
 render_mode cull_disabled, diffuse_burley;
+#else
+render_mode cull_disabled, diffuse_burley, specular_disabled;
+#endif
 #include "res://town/relative.gdshaderinc"
+#ifndef PANE
+#include "res://town/surface_life.gdshaderinc"
+varying vec3 place;
+varying vec3 facing;
+#endif
 
 uniform vec4 tint : source_color;
 uniform float surface_roughness;
 uniform vec3 light_color : source_color = vec3(0.0);
 uniform float energy = 0.0;
+// Warm light sent back by sunlit ground, set with the sun. 0 at night.
+uniform float bounce = 0.0;
 varying vec4 paint;
 
 void vertex() {
@@ -14,12 +25,36 @@ void vertex() {
     if (!OUTPUT_IS_SRGB) {
         paint.rgb = mix(COLOR.rgb / 12.92, pow((COLOR.rgb + .055) / 1.055, vec3(2.4)), step(vec3(.04045), COLOR.rgb));
     }
+#ifndef PANE
+    place = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+    facing = mat3(MODEL_MATRIX) * NORMAL;
+#endif
     POSITION = relative_clip(VERTEX, MODEL_MATRIX, INV_VIEW_MATRIX, VIEW_MATRIX, PROJECTION_MATRIX);
 }
 void fragment() {
+#ifdef PANE
     ALBEDO = paint.rgb * tint.rgb;
+#else
+    vec3 color = paint.rgb;
+    // Some supplied walls are wound the other way round. The engine then
+    // turns a correct normal inward and the sunny side goes black. Light
+    // the side that is being looked at, whatever the winding says.
+    vec3 seen = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+    seen = mat3(INV_VIEW_MATRIX) * (dot(seen, VIEW) < 0. ? -seen : seen);
+    vec3 n = dot(facing, facing) < .01 ? seen : normalize(facing);
+    if (dot(n, seen) < 0.) n = -n;
+    vec3 bent = n;
+    surface_life(place, n, length(VERTEX), color, bent);
+    ALBEDO = max(color, vec3(0.)) * tint.rgb;
+    NORMAL = normalize(mat3(VIEW_MATRIX) * bent);
+#endif
     ROUGHNESS = surface_roughness;
     EMISSION = light_color * energy;
+#ifndef PANE
+    // Walls see the bright street, roofs and roads see the sky.
+    EMISSION += ALBEDO * mix(vec3(1., .88, .62) * 3.6, vec3(1., .80, .26) * 1.2, clamp(n.y, 0., 1.)) * bounce
+        * mix(2.3, 1., smoothstep(.15, .62, dot(paint.rgb, vec3(.3, .59, .11))));
+#endif
 #ifdef PANE
     ALPHA = paint.a * tint.a;
 #endif

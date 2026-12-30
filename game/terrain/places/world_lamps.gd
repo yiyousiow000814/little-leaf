@@ -9,6 +9,11 @@ const BLEND := 8.
 const CELL := 128.
 const WARM := Color("ffcf89")
 const POWER := 2.05
+# The raised posts stand 4.6 to 5.1 m over the road, the authored numbers
+# belong to the first, lower ones. Without this no pool reaches the paving.
+const RAISED_POWER := 2.6
+const RAISED_REACH := 1.2
+const LOW_POWER := 1.5
 var geometry
 var models
 var styles: Dictionary = {}
@@ -89,10 +94,11 @@ func setup(rows: Dictionary, styled: Dictionary = {}) -> Dictionary:
 			var entry: Array=styles[int(uid)]
 			var frame: Transform3D=models.pose(feet[i],entry[1])
 			var nodes: Array=models.lights(entry[0])
+			var raised:=str(entry[0]).ends_with("_高")
 			for k in nodes.size():
 				var e: Dictionary=nodes[k]
 				var origin: Vector3=frame*Vector3(e.p[0],e.p[1],e.p[2])
-				var spec:=[Color(e.c),float(e.e),float(e.r)]
+				var spec:=[Color(e.c),float(e.e)*(RAISED_POWER if raised else LOW_POWER),float(e.r)*(RAISED_REACH if raised else 1.)]
 				if k==0:
 					p=origin
 					photometry[i]=spec
@@ -273,7 +279,7 @@ func follow(eye: Vector3, evening: float):
 					omni.position=emitters[id] if authored else points[id]-Vector3.UP*.37
 					omni.light_color=style[0] if authored else WARM
 					omni.omni_range=style[2] if authored else 6.9
-					omni.omni_attenuation=1.15 if authored else 1.25
+					omni.omni_attenuation=1.5 if authored else 1.25
 					omni.light_specular=.3 if authored else .5
 					omni.light_size=0. if authored else .18
 				if authored:power=style[1]

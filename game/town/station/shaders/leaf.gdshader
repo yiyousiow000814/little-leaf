@@ -23,5 +23,6 @@ void fragment(){
 void light(){ // 向光的亮，背光的叶子透一点黄绿
  float n=dot(NORMAL,LIGHT);float l=.55*smoothstep(-.3,.2,n)+.45*smoothstep(.2,.8,n);
  float back=pow(max(0.,-dot(VIEW,LIGHT)),2.)*.7+.18*smoothstep(0.,.7,-n);
- DIFFUSE_LIGHT+=(l+back*vec3(1.3,1.15,.45))*mix(.10,1.,ATTENUATION)*LIGHT_COLOR/PI;
+ float lamp=LIGHT_IS_DIRECTIONAL?1.:.30; // 路灯离得近，叶子不能比灯还亮
+ DIFFUSE_LIGHT+=lamp*(l+back*vec3(1.3,1.15,.45))*mix(.10,1.,ATTENUATION)*LIGHT_COLOR/PI;
 }

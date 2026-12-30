@@ -80,7 +80,10 @@ func install(world, places):
 	add_child(world_lamps)
 	world_lamps.install()
 	preload("res://terrain/places/station_lights.gd").install(self)
-	for slot in [0,1,2,3,7]:palette.bounce_targets.append(places.materials[places.shop_start+slot])
+	for slot in [0,1,2,3,5,6,7]:palette.bounce_targets.append(places.materials[places.shop_start+slot])
+	for coat in places.materials:
+		if coat is ShaderMaterial and coat.shader==places.SHELL_PAINT.SHELL and not coat in palette.bounce_targets:
+			palette.bounce_targets.append(coat)
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	for source in [sun,moon]:
 		source.directional_shadow_split_1 = .055
