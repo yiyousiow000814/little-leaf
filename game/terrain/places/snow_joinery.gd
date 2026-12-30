@@ -92,3 +92,15 @@ func append(offset: int, raw: Array, mat: int, meshes: Array):
 	# The three-item queue format belongs to doors. A fourth field
 	# gives this fixed mesh its local anchor within the same streamed tile.
 	meshes.append([data,mat,null,origin])
+
+# 8138 Walls, porch bench. The two end supports originally reached
+# the upper face of the seat. Tenon them 12 mm into the 128 mm slab.
+static func bench(raw:Array):
+	var vertices:PackedVector3Array=raw[0].to_vector3_array()
+	if vertices.size()!=249*3:return
+	var seat=vertices[197*3].y
+	var bottom=vertices[195*3].y
+	if absf(seat-bottom-.128)>.001:return
+	for i in range(207*3,231*3):
+		if absf(vertices[i].y-seat)<.001:vertices[i].y=bottom+.012
+	raw[0]=vertices.to_byte_array()

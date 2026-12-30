@@ -575,6 +575,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				else:
 					for j in range(3722*3,3818*3):vertices[j]+=Vector3(1.85,-.14,.397)
 				packet[0]=vertices.to_byte_array()
+			if source=="wheat/qiaotou/homes.bin":preload("res://terrain/hand/bridge_sash.gd").open_frames(rows[i+1],packet)
 			var raw = village_wear.patch(source,rows[i+1],packet)
 			if source=="town/star/streets00.bin" or source=="town/fogport/streets00.bin":
 				raw = tram_grade.base_patch(source,rows[i+1],raw)
@@ -612,6 +613,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source=="town/fogport/town_traffic00.bin" and rows[i+1]==1483682:preload("res://terrain/places/harbour_yards.gd").stop(raw)
 			if source.begins_with("town/westbay/"):
 				westbay.props(source,rows[i+1],raw)
+			if source=="town/snow/houses00.bin" and rows[i+1]==6465242:preload("res://terrain/places/snow_joinery.gd").bench(raw)
 			if (source=="town/snow/houses00.bin" and rows[i+1]==6447301) or (source=="town/snow/yards00.bin" and rows[i+1]==2096691):
 				preload("res://terrain/places/snow_joinery.gd").new().append(rows[i+1],raw,mat,meshes)
 			station_detail.fit_deck(source,rows[i+1],raw)
@@ -681,6 +683,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				if shop_skin.shade(forest,west_trim,rows[i+1],geometry,mat):continue
 			if source=="town/kasa/houses00.bin" and rows[i+1] in [797901,799150]:preload("res://terrain/places/kasa_plates.gd").trim(geometry,rows[i+1])
 			if source=="town/kiln/houses00.bin" and rows[i+1]==1327713:preload("res://terrain/places/oasis_lip.gd").kiln(geometry)
+			if source=="town/oasis/yards00.bin" and rows[i+1]==3146921:preload("res://terrain/places/oasis_gate.gd").fold(raw)
 			if source=="town/oasis/earth00.bin" and rows[i+1]==319991:preload("res://terrain/places/oasis_lip.gd").fit(geometry)
 			if source.begins_with("town/oldcity/"):preload("res://terrain/places/oldcity_ped.gd").fit(source,rows[i+1],geometry)
 			if source.begins_with("town/breeze/"):preload("res://terrain/places/breeze.gd").fit(source,rows[i+1],geometry)

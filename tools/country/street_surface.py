@@ -110,7 +110,7 @@ def bake(name,folder,locations,fittings, courses=None):
         data=b""
         replacement=0
         if name=="qiaotou" and (kind=="Timber" or kind.endswith(('_9a8e6f','_aa9e81','_a29576'))):
-            window=lights(a,kind,floor,p,n,c)
+            window=lights(a,kind,p,n,c)
             if window:
                 p,n,c=window
                 replacement=len(p)
@@ -324,71 +324,81 @@ TOES={
 
 
 
-# The paired original panes are on the two sides of an uncut thick wall.
-# Limit cuts to the front lights measured against both glass records. The
-# approved joinery, pane sizes, collision and the other elevations stay put.
-LIGHTS={
-    11735:(-3.97,-1.32,1.32,3.98),
-    11736:(-4.88,-2.44,2.44,4.88),
-    11737:(-4.68,-2.34,2.34,4.68),
-    11738:(-5.08,-2.54,2.54,5.08),
-    11739:(-4.12,-1.38,1.38,4.12),
-    11740:(0.,2.53),
-    11741:(0.,2.4),
-    11742:(0.,2.70),
-    11743:(1.55,),
-    11744:(-4.64,-2.32,2.32,4.64),
-}
+# Paired panes are already in world space in the ten archived houses.
+# The last six vertices per opening are the outer lights. Their centres
+# also describe the side and upper windows omitted by the old front list.
+def bridge_panes(house):
+    book=json.loads((HERE/"streets.json").read_bytes())["qiaotou"]
+    owners=sorted({row[0] for row in book["rows"].values()})
+    with (Path("game")/book["file"]).open("rb") as fp:
+        fp.seek(book["glass"][owners.index(house)])
+        size,packed=struct.unpack("<II",fp.read(8))
+        raw=zlib.decompress(fp.read(packed))
+    assert len(raw)==size and size%(42*12)==0
+    panes=np.frombuffer(raw,"<f4").reshape(-1,3).astype(float)
+    return panes[len(panes)//7*6:].reshape(-1,6,3)
 
 
-def lights(a,kind,floor,p,n,c):
+def lights(a,kind,p,n,c):
     from shapely import Polygon,constrained_delaunay_triangles
-    b=a['位置']
-    origin=[*b['门面正中']]
-    axes=np.array([b['往右'],b['往屋里']])
-    axes/=np.linalg.norm(axes,axis=1)[:,None]
-    local=p.reshape(-1,3,3).astype(float)
-    local[:,:,[0,2]]=(local[:,:,[0,2]]-origin)@axes.T
-    local[:,:,1]-=floor
+    panes=bridge_panes(a["编号"])
     lining=kind=="Timber"
-    at=local[:,:,2].mean(1)
-    planes=np.where((np.ptp(local[:,:,2],axis=1)<.003)&
-                    ((abs(at-.394)<.016) if lining else (abs(at)<.003)))[0]
-    holes=[]
-    for w in a['外观']['窗']:
-        if w['面']!='S' or abs(w['墙在'])>.001 or w['宽']!=.85:continue
-        if w['中'] not in LIGHTS[a['编号']]:continue
-        r=w['宽']/2-.048
-        holes.append(box(w['中']-r,w['底']+.05,w['中']+r,w['底']+w['高']-.05))
-    cut=unary_union(holes)
-    omit=[]
+    source=p.astype(float).reshape(-1,3,3)
+    keep=np.ones(len(source),bool)
     pp=[];nn=[];cc=[]
-    for i in planes:
-        a0=local[i,:,:2]
-        f=Polygon(a0)
-        if f.area<.000001 or not cut.intersects(f):continue
-        omit.append(i)
-        for tri in constrained_delaunay_triangles(f.difference(cut)).geoms:
-            corners=np.array(tri.exterior.coords[:3])
-            if tri.exterior.is_ccw!=f.exterior.is_ccw:corners=corners[::-1]
-            w=np.linalg.solve(np.c_[a0,np.ones(3)].T,np.c_[corners,np.ones(3)].T).T
-            pp.extend(w@p[i*3:i*3+3]);nn.extend(w@n[i*3:i*3+3]);cc.extend(w@c[i*3:i*3+3])
-    if not omit:return None
-    if not lining:
-        for h in holes:
-            corners=list(h.exterior.coords)
-            for start,end in zip(corners,corners[1:]):
-                ring=np.array([(*start,-.004),(*end,-.004),(*end,.407),(*start,.407)])
-                ring[:,[0,2]]=ring[:,[0,2]]@axes+origin
-                ring[:,1]+=floor
+    # Cut each triangle in its original plane. The four elevations have
+    # different offsets, so use the pane normal, not the main doorway.
+    groups={}
+    for pane in panes:
+        across=pane[1]-pane[0]
+        width=np.linalg.norm(across)
+        across/=width
+        inward=np.cross([0,1,0],across)
+        center=pane.mean(0)
+        local=source-center
+        depth=local@inward
+        u=local@across
+        height=pane[2,1]-pane[0,1]
+        rx,ry=width/2-.048,height/2-.05
+        mask=(np.ptp(depth,axis=1)<.022)&(abs(depth.mean(1)-(.464 if lining else .07))<.014)
+        mask&=(u.min(1)<rx)&(u.max(1)>-rx)&(local[:,:,1].min(1)<ry)&(local[:,:,1].max(1)>-ry)
+        corners=np.array([center+across*x+[0,y,0] for x,y in
+                          [(-rx,-ry),(rx,-ry),(rx,ry),(-rx,ry)]])
+        exposed=False
+        for i in np.flatnonzero(mask):
+            if i not in groups:
+                edge=source[i,1]-source[i,0]
+                normal=np.cross(edge,source[i,2]-source[i,0])
+                if np.linalg.norm(normal)<1.e-7:continue
+                axis=np.cross([0,1,0],normal)
+                if np.linalg.norm(axis)<1.e-7:continue
+                axis/=np.linalg.norm(axis)
+                axes=np.column_stack([axis,[0.,1.,0.]])
+                points=(source[i]-source[i,0])@axes
+                groups[i]=(axes,points,Polygon(points),[])
+            axes,points,face,holes=groups[i]
+            opening=Polygon((corners-source[i,0])@axes)
+            if face.intersection(opening).area>1.e-8:
+                holes.append(opening)
+                exposed=True
+        if exposed and not lining:
+            for start,end in zip(corners,np.roll(corners,-1,axis=0)):
+                ring=np.array([start,end,end,start])+np.array([.066,.066,.477,.477])[:,None]*inward
                 pp.extend(ring[[0,1,2,2,3,0]])
                 normal=np.cross(ring[1]-ring[0],ring[2]-ring[0])
                 nn.extend([normal/np.linalg.norm(normal)]*6)
                 cc.extend([[.78,.73,.64,1.]]*6)
-    keep=np.ones(len(local),bool)
-    keep[omit]=False
-    keep=keep.repeat(3)
-    return tuple(np.vstack((o[keep],extra)) if extra else o[keep] for o,extra in zip((p,n,c),(pp,nn,cc)))
+    for i,(_,points,face,holes) in groups.items():
+        if not holes:continue
+        keep[i]=False
+        for tri in constrained_delaunay_triangles(face.difference(unary_union(holes))).geoms:
+            corners=np.array(tri.exterior.coords[:3])
+            if tri.exterior.is_ccw!=face.exterior.is_ccw:corners=corners[::-1]
+            w=np.linalg.solve(np.c_[points,np.ones(3)].T,np.c_[corners,np.ones(3)].T).T
+            pp.extend(w@p[i*3:i*3+3]);nn.extend(w@n[i*3:i*3+3]);cc.extend(w@c[i*3:i*3+3])
+    if keep.all():return None
+    return tuple(np.vstack((o[keep.repeat(3)],extra)) if extra else o[keep.repeat(3)]
+                 for o,extra in zip((p,n,c),(pp,nn,cc)))
 
 
 def bridge(q,a,kind,rel,n,color,bond):

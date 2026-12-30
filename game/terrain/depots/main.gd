@@ -10,7 +10,22 @@ func _init():
 	region = "depots"
 	folder = "res://terrain/depots/"
 
+# The two straight sill inserts diverged from the surveyed bend at the
+# Oasis door. Page 533 now carries both continuous railheads. The stone
+# sill also covers the doorway's flush construction cap.
+static func oasis_sill(data:Array):
+	if data[Mesh.ARRAY_VERTEX].size()!=4686*3:
+		push_error("Recheck 1975 shed threshold")
+		return
+	for channel in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_COLOR]:
+		var src=data[channel]
+		var dst=src.slice(0,380*3)
+		dst.append_array(src.slice(382*3,1216*3))
+		dst.append_array(src.slice(1240*3))
+		data[channel]=dst
+
 func install(key, models):
+	if key=="1975":oasis_sill(models[0][0][1])
 	preload("res://terrain/depots/retaining.gd").join(key, models[0])
 	super(key, models)
 	for gate in doors.gates[key]:

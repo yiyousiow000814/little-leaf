@@ -130,12 +130,39 @@ def shoulder(verts, origin, page):
             verts[band,:,i,:] += direction*(wanted-d)[:,None]
 
 
+def sill_1975(xy, goal, gate):
+    """Meet the Oasis shed's steel inserts, 9 mm above the 99.30 m slab."""
+    center = np.array([gate[0], gate[2]])
+    start = xy[:, 0]
+    span = xy[:, 1] - start
+    weight = ((center-start)*span).sum(1)/(span*span).sum(1)
+    gap = np.linalg.norm(center-start-span*np.clip(weight, 0, 1)[:, None], axis=1)
+    i = int(gap.argmin())
+    assert gap[i] < .03 and 2 <= i < len(start)-2
+    # A level chord over the sill. Blend into the surveyed approach
+    # without touching the turnout or the adjoining page.
+    y = goal.copy()
+    level = gate[1] + .009
+    y[i, :] = y[i-1, 1] = y[i+1, 0] = level
+    y[i-1, 0] = y[i-2, 1] = max(goal[i-1, 0], level - .045)
+    return y
+
+
 def edit(index, cached, page, target):
     row = index[page]
     origin, a = unpack(row)
     mid = heads(origin, a)
     xy = mid[:,:,[0,2]]
     goal = splice(index, cached, page, xy, target(xy))
+    return regrade(page, origin, a, goal)
+
+
+def regrade(page, origin, a, goal):
+    mid = heads(origin, a)
+    xy = mid[:,:,[0,2]]
+    if page == 533:
+        gate = json.loads((RAIL.parent/'depots/index.json').read_bytes())['doors']['1975'][0]
+        goal = sill_1975(xy, goal, gate)
     shift = goal - mid[:,:,1]
     assert abs(shift).max() < 3.5
     verts = a[0].reshape(24,-1,4,3)
