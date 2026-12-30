@@ -12,6 +12,23 @@ func use_regional_homes():
 
 var stores: Dictionary = {}
 
+const Cut = preload("res://terrain/outland/southcut.gd")
+var road_cut: Cut
+
+func _stream(eye: Vector3):
+	super(eye)
+	var distance:=eye.distance_to(Cut.SITE)
+	if not road_cut and distance<680.*horizon_scale:
+		road_cut=Cut.new()
+		add_child(road_cut)
+	if road_cut:
+		if distance>820.*horizon_scale:
+			road_cut.queue_free()
+			road_cut=null
+		else:
+			road_cut.focus(distance)
+
+
 func _ready():
 	super()
 	preload("res://terrain/outland/station_jamb.gd").pivots(plans)

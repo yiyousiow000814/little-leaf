@@ -24,6 +24,7 @@ var jambs = preload("res://terrain/places/jambs.gd").new()
 var mill_detail = preload("res://terrain/places/mill_detail.gd").new()
 var sylvan = preload("res://terrain/places/sylvan.gd").new()
 var entries = preload("res://terrain/places/entries.gd").new()
+var bores = preload("res://terrain/tunnels/district.gd").new()
 var westbay = preload("res://terrain/places/westbay.gd").new()
 var terrace_fix = preload("res://terrain/terraces/grade.gd").new()
 var corridors = preload("res://terrain/places/entries.gd").new()
@@ -449,6 +450,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				if not forest.has(water_slot):forest[water_slot]=[PackedByteArray(),PackedByteArray(),PackedByteArray()]
 				for channel in 3:forest[water_slot][channel].append_array(raw[channel])
 				continue
+			bores.filter(source,rows[i+1],raw)
+			if raw[0].is_empty():continue
 			if source.begins_with("town/westbay/"):
 				westbay.props(source,rows[i+1],raw)
 			if (source=="town/snow/houses00.bin" and rows[i+1]==6447301) or (source=="town/snow/yards00.bin" and rows[i+1]==2096691):

@@ -191,6 +191,12 @@ func read_page(name: String, far: bool) -> Node3D:
 	pages.seek(int(span[0]))
 	var data: Dictionary=JSON.parse_string(pages.get_buffer(int(span[1])).get_string_from_utf8())
 	if name=="21_33":seat_shed_equipment(data)
+	if name=="45_15" and data.has("cbay"):
+		# The old parking bay sits across the new 2505 tunnel mouth.
+		for bay in data.cbay:
+			if Vector2(bay[0],bay[2]).distance_to(Vector2(11585.57,4023.33))<.03:
+				data.cbay.erase(bay)
+				break
 	var ids:=[]
 	for k in data:
 		if index.landmarks.has(k)!=far:continue

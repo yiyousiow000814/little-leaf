@@ -7,6 +7,7 @@ var blocks: Array = []
 var active := {}
 var stone := ShaderMaterial.new()
 var source: FileAccess
+var walkways = preload("res://terrain/tunnels/walk.gd").new()
 
 
 func _ready() -> void:
@@ -19,6 +20,7 @@ func _ready() -> void:
 func _stream(eye: Vector3) -> void:
 	if source == null:
 		return
+	walkways.focus(self,eye)
 	var keep_sq := pow(KEEP * horizon_scale, 2)
 	var activate_sq := pow(ACTIVATE * horizon_scale, 2)
 	for i in blocks.size():
@@ -43,10 +45,44 @@ func _instance(b: Array) -> MeshInstance3D:
 	arrays[Mesh.ARRAY_VERTEX] = raw.slice(0, n * 12).to_vector3_array()
 	arrays[Mesh.ARRAY_NORMAL] = raw.slice(n * 12, n * 24).to_vector3_array()
 	arrays[Mesh.ARRAY_COLOR] = raw.slice(n * 24).to_color_array()
+	# The curved 1992 approach slopes away from the invert on its outside
+	# edge. Lower the full-span buried slab, keeping the walls unchanged.
+	if b[3]<23372. and b[6]>23372. and b[5]<6784. and b[8]>6784.:
+		var vertices: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+		for j in range(0,n,3):
+			var first=vertices[j]
+			if first.y<71.4 or first.y>72.6 or abs(first.z-6782.)>9.:continue
+			if maxf(abs(vertices[j+1].x-first.x),abs(vertices[j+2].x-first.x))<11.:continue
+			for k in range(j,j+3):
+				vertices[k].y-=.64*(1.-smoothstep(71.66,71.84,vertices[k].y))
+		arrays[Mesh.ARRAY_VERTEX]=vertices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var shell := MeshInstance3D.new()
 	shell.mesh = mesh
 	shell.material_override = stone
 	add_child(shell)
+	if b[3]<22002. and b[6]>22002. and b[5]<12312. and b[8]>12312.:
+		var info = JSON.parse_string(FileAccess.get_file_as_string(BASE+"apron.json"))
+		var extra := []
+		extra.resize(Mesh.ARRAY_MAX)
+		extra[Mesh.ARRAY_VERTEX]=PackedFloat32Array(info[0]).to_byte_array().to_vector3_array()
+		extra[Mesh.ARRAY_NORMAL]=PackedFloat32Array(info[1]).to_byte_array().to_vector3_array()
+		extra[Mesh.ARRAY_COLOR]=PackedFloat32Array(info[2]).to_byte_array().to_color_array()
+		var surface := MeshInstance3D.new()
+		surface.mesh=ArrayMesh.new()
+		surface.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,extra)
+		surface.material_override=stone
+		shell.add_child(surface)
+		var road := []
+		road.resize(Mesh.ARRAY_MAX)
+		road[Mesh.ARRAY_VERTEX]=PackedFloat32Array(info[3]).to_byte_array().to_vector3_array()
+		road[Mesh.ARRAY_TEX_UV]=PackedFloat32Array(info[4]).to_byte_array().to_vector2_array()
+		var asphalt := MeshInstance3D.new()
+		asphalt.mesh=ArrayMesh.new()
+		asphalt.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,road)
+		var paint := ShaderMaterial.new()
+		paint.shader=preload("res://terrain/paving/stone.gdshader")
+		asphalt.material_override=paint
+		shell.add_child(asphalt)
 	return shell

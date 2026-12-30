@@ -1,6 +1,6 @@
 """Bake the #740 outer tunnel shells; road decks and rails come from their own packs.
 
-Run python tools/country/tunnels.py <map-directory>.  Distances are horizontal
+Run python tools/country/tunnel19.py <城外/全图> to include atlas patches. Distances are horizontal
 arc lengths.  Openings are in map order x (east), y (south), z (altitude).
 """
 from pathlib import Path
@@ -71,6 +71,35 @@ class Run:
         return xyz, axis if i else -axis
 
 
+def apron(r, profile, segment, roads):
+    """Keep design stations as references; add short cut-and-cover approaches
+    on the same alignment where there is less than 7 m cover at the portal."""
+    for end, row in enumerate(list(r.register)):
+        if row['里面8米处山坡高'] - row['路面高'] >= 7:
+            continue
+        ext = min(6., max(2., 7.-row['里面8米处山坡高']+row['路面高']))
+        road = profile['线形']
+        distance = lengths(road)
+        station = segment['止'] if end else segment['起']
+        if end and station+ext > distance[-1]:
+            # The north end of 2543 continues along 1701, in reverse map order.
+            road = roads[1701]['线形'][::-1]
+            assert np.linalg.norm(np.array(road[0])[:2]-r.points[-1,:2]) < .05
+            distance = lengths(road)
+            station = 0.
+        p = sample(road, distance, station+ext*(1 if end else -1))
+        q = r.points[-1 if end else 0]
+        r.points = np.vstack([r.points,p]) if end else np.vstack([p,r.points])
+        heading = math.degrees(math.atan2(p[1]-q[1], p[0]-q[0]))
+        if r.key=='D19' and not end:
+            # The approach already turns directly outside this portal. Keep
+            # the registered arch normal while extending the road below it.
+            continue
+        r.register[end] = dict(row,朝外的方向=heading)
+    r.s = lengths(r.points)
+    r.length = r.s[-1]
+
+
 def read_runs(src):
     def read(file):
         return json.loads((src/file).read_bytes())
@@ -127,12 +156,12 @@ def read_runs(src):
         lateral = np.sum((p[start:j+1,:2]-point[:,:2])*tangent[:,::-1]*[-1,1],axis=1)
         order = np.argsort(ts)
         trunk.joins.append((ts[order],lateral[order]))
-    # 24 underground roads appear in the engineering profiles; only 17
-    # of those have a second copy in the portal register.
+    # Every road bore, including district interiors, has a registered portal pair.
     roads = guide['公路隧道']
     known = [endpoints(r,'路面高') for r in roads]
     seen = set()
-    for i,r in enumerate(read('道路高度.json')['道路']):
+    network = read('道路高度.json')['道路']
+    for i,r in enumerate(network):
         for sub in r['分段']:
             if sub['位置'] != '隧道里':
                 continue
@@ -147,7 +176,10 @@ def read_runs(src):
             key = f'P{i}-{sub["起"]}' if extra else f'D{idx+1:02}'
             half = r['宽']/2 + r['人行道宽'] + .6
             runs.append(Run(key,r['名字'] or '乡道',p,half,'road',extra))
-            if not extra:runs[-1].register=roads[idx]['洞口']
+            if not extra:
+                runs[-1].register=roads[idx]['洞口']
+                if i in (1987,1992,2505,2543):
+                    apron(runs[-1],r,sub,network)
     assert len(seen)==len(roads)
     h = read('高速.json')
     for i,row in enumerate(guide['高速隧道'],1):
@@ -290,7 +322,7 @@ def stonework(m, run, end, l,r, wing_left,wing_right, seed):
     for (x,z),(xx,zz) in zip(arch,arch[1:]):
         m.q(f(x,0,z),f(xx,0,zz),f(xx,0,top),f(x,0,top),base)
     # The invert keys into the track / roadway on both sides of the cut.
-    slab=-.66 if run.kind=='rail' else -.34
+    slab=-.66 if run.kind=='rail' else (-1.33 if run.key=='D19' and end==0 else -.34)
     reach=5.10
     inside,_=run.frame(4. if end==0 else run.length-4.)
     rise=np.clip((p[2]-inside[2])/4.,-.11,.11)
@@ -455,7 +487,7 @@ def build(m,r,terrain,seed):
     stages=np.array([-toe,-side_r,-r.half,-.70*r.half,0,.70*r.half,r.half,side_r,toe])
     bed=xyz[None,:,:2]+stages[:,None,None]*d[None,:,::-1]*[-1,1]
     heights=map_coordinates(terrain,[(bed[:,:,1]-3)/6,(bed[:,:,0]-3)/6],order=1,mode='nearest')
-    cover=np.maximum(h+.68,heights[4, :] - xyz[:,2]-.12)
+    cover=np.maximum(h+(1.04 if r.key in ('D18','D19','D20','D21') else .68),heights[4, :] - xyz[:,2]-.12)
     # Only build over shallow stretches, leaving the mountain itself intact.
     cover=np.minimum(h+1.08,cover)
     roof=[]
@@ -467,16 +499,6 @@ def build(m,r,terrain,seed):
             if k in (0,8):
                 levels[k]=min(ztop-.51,heights[k,j]-xyz[j,2]-.77)
             points.append(f(w+edge[j,int(k>4)],0,levels[k]))
-        # The west snow bank used to cut through workshop 20057. Turn
-        # the outer two strips into a retaining face alongside the building.
-        # The crown, lining and track/road centreline stay where they are.
-        if 11458 < xyz[j,0] < 11461 and 3659 < xyz[j,1] < 3688:
-            weight=min(1.,(xyz[j,1]-3659.)/6.,(3688.-xyz[j,1])/6.)
-            weight=weight**2*(3.-2.*weight)
-            for index,target in [(0,11451.95),(1,11452.12),(8,11451.95),(7,11452.12)]:
-                x,y,z=points[index]
-                if x<target:
-                    points[index]=(x+(target-x)*weight,y,z)
         roof.append(points)
     # Keep soil out of the adjacent bore at the twin junction. The shared
     # shoulder stays above both crowns until the two approaches separate.
@@ -492,6 +514,10 @@ def build(m,r,terrain,seed):
                 roof[j][7 if toe_id else 1]=frames[j](sign*(spread-.24),0,h+.58)
     for j in range(1,len(ss)):
         if min(abs(ss[j]-a),abs(b-ss[j]))>12 and np.min(heights[2:7,j-1:j+1]-xyz[None,j-1:j+1,2])>h+1.7:
+            continue
+        # The new district atlas now carries walkable soil across the
+        # full crown. Only the first four metres require a separate cap.
+        if r.key in ('D18','D19','D20','D21') and min(ss[j-1],b-ss[j])>4.1:
             continue
         for k in range(8):
             tone='77935a' if k in (1,6) else '99af6b' if k not in (0,7) else '84755a'
@@ -516,7 +542,17 @@ def build(m,r,terrain,seed):
             wall=color('7d776b',light)
             # Structural invert under the ballast / surfaced carriageway.
             # An access recess has its own bottom slab at walkway level.
-            under=-.69 if stairs else -.17
+            under=-.69 if stairs else (-.54 if r.key=='D21' else -.17)
+            if r.key=='D18':
+                # The 7.2 m lane has a continuous 3 m walk on each side.
+                for sign in (1.,-1.):
+                    x=3.52*sign
+                    y=r.half*sign
+                    m.q(first(x,0,.174),last(x,0,.174),last(y,0,.174),first(y,0,.174),color('b5b1a7',light))
+                    m.q(first(x,0,-.20),last(x,0,-.20),last(x,0,.174),first(x,0,.174),color('928d81',light))
+                    for station in (first,last):
+                        if station==frames[0] or station==frames[-1]:
+                            m.q(station(x,0,.174),station(y,0,.174),station(y,0,-.2),station(x,0,-.2),color('928d81',light))
             m.q(first(l+edge[j,0],0,under),first(u+edge[j,1],0,under),
                 last(u+edge[j+1,1],0,under),last(l+edge[j+1,0],0,under),color('584e41',light))
             for k in range(16):
@@ -546,8 +582,8 @@ def build(m,r,terrain,seed):
                 low=2.1 if niche else -1.5
                 m.q(first(v,0,low),last(w,0,low),last(w,0,spring),first(v,0,spring),wall)
                 # Low shoulder covers the cut between the road/ballast and wall.
-                inset=.68 if stairs else .64
-                z=-.45 if stairs else -.065
+                inset=.68 if stairs else (.98 if r.key=='D21' else .64)
+                z=-.45 if stairs else (-.28 if r.key=='D21' else -.065)
                 m.q(first(v,0,z),last(w,0,z),last(w-inset*sign,0,z),first(v-inset*sign,0,z),wall)
         for i,s in enumerate(lamps):
             j=np.argmin(abs(ss-s))
@@ -598,7 +634,7 @@ def clearance(runs):
 
 
 def main(src):
-    src=src/'城外/全图'
+    if not (src/'隧道.json').is_file():src=src/'城外/全图'
     OUT.mkdir(exist_ok=True,parents=True)
     DOC.mkdir(exist_ok=True,parents=True)
     runs=read_runs(src)

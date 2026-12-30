@@ -159,6 +159,8 @@ func river_meshes(b, pos, box, mesh):
 
 # Collision always uses the full metre grid. Keep its exact diagonal around
 # the player, but let the frustum cull the rest in independent 96 m pieces.
+var bore_seams = preload("res://terrain/tunnels/seams.gd").new()
+
 func patch_page(index:int, detailed:bool):
 	var tile=tiles[index]
 	if not detailed:
@@ -177,10 +179,15 @@ func patch_page(index:int, detailed:bool):
 			for x in 8:
 				var part=create_piece(tile.position+Vector3(x*96,0,z*96),patch_meshes[0],0,box)
 				part.material_override=tile.material_override
+				var bore = bore_seams.mesh(Vector2i(roundi(part.position.x),roundi(part.position.z)),patch_meshes[0])
+				if bore:
+					part.mesh=bore
+					part.set_meta("bore",true)
 				parts.append(part)
 		patches[index]=parts
 		tile.hide()
 	for piece in patches[index]:
+		if piece.has_meta("bore"):continue
 		var d=Vector2(piece.position.x+48.-cam.position.x,piece.position.z+48.-cam.position.z).abs()
 		var distance=(d-Vector2(48.,48.)).max(Vector2.ZERO).length()
 		# Keep a complete 48 m refresh margin outside the detailed apron.

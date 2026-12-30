@@ -45,7 +45,43 @@ func _test() -> void:
 	print("Portals ", cuts.size(), " shells ", routes.size(), " samples ", taps,
 			" loaded blocks ", seen.size(), "/", shell.blocks.size(),
 			" triangles ", vertices / 3, " left ", shell.get_child_count())
-	quit(0 if shell.get_child_count() == 0 and seen.size() == shell.blocks.size() else 1)
+	if shell.get_child_count() != 0 or seen.size() != shell.blocks.size():
+		quit(1)
+		return
+	var ok := await _check_floors(routes)
+	quit(0 if ok else 1)
+
+
+func _check_floors(routes: Array) -> bool:
+	# Isolate the tunnel floor from the overlying terrain and road meshes.
+	var shell := Node3D.new()
+	root.add_child(shell)
+	var walk=preload("res://terrain/tunnels/walk.gd").new()
+	var ray := PhysicsRayQueryParameters3D.new()
+	ray.collision_mask=8
+	ray.hit_back_faces=true
+	var mouths := [Vector2(22008,12289),Vector2(23372,6784),Vector2(11581,4023),Vector2(22521,7311)]
+	var count := 0
+	var worst := 0.
+	for points in routes:
+		var mouth := Vector2(roundf(points[0][0]),roundf(points[0][1]))
+		if mouth not in mouths:continue
+		mouths.erase(mouth)
+		for i in range(1,points.size()-1):
+			var p: Array=points[i]
+			var at := Vector3(p[0],p[2],p[1])
+			walk.focus(shell,at)
+			ray.from=at+Vector3.UP
+			ray.to=at-Vector3.UP
+			await physics_frame
+			var hit := shell.get_world_3d().direct_space_state.intersect_ray(ray)
+			if hit.is_empty():
+				push_error("Missing tunnel floor at %s" % at)
+				return false
+			worst=maxf(worst,absf(hit.position.y-at.y))
+			count+=1
+	print("Tunnel floor probes ",count," max vertical offset ",worst)
+	return mouths.is_empty() and worst<.05
 
 
 func _review() -> void:
@@ -55,7 +91,7 @@ func _review() -> void:
 	var cam: Camera3D = stage.cam
 	cam.near = 0.18
 	var cuts: Array = JSON.parse_string(FileAccess.get_file_as_string("res://terrain/tunnels/cuts.json"))
-	for index in [6, 16, 94, 100, 48, 54, 8, 15, 4, 9, 0, 32, 42, 45, 7, -6, -94]:
+	for index in [6, 16, 94, cuts.size()-1, 48, 54, 8, 15, 4, 9, 0, 32, 42, 45, 7, -6, -94]:
 		var s: Array = cuts[absi(index)]
 		var portal := Vector3(s[0], s[2], s[1])
 		var axis := Vector3(s[3], 0.0, s[4])
