@@ -6,6 +6,11 @@ const SURFACES = {
 	"earth": {"SnowDrift":3, "SandRoad":3},
 }
 
+## Snow along the kerbs, from tools/country/snow_film.py.
+const FILM := "res://terrain/places/snow_film.bin"
+var film := {}
+var film_slot: int
+var film_start: int
 var first: int
 var sections := {}
 var approach = preload("res://terrain/places/entries.gd").new()
@@ -29,6 +34,14 @@ func reserve(materials: Array):
 			paint.set_shader_parameter("mode", mode)
 		paint.set_shader_parameter("grain", grain)
 		materials.append(paint)
+	film_slot = materials.size()
+	var loose = ShaderMaterial.new()
+	loose.shader = preload("res://terrain/places/snow_film.gdshader")
+	loose.set_shader_parameter("grain",grain)
+	materials.append(loose)
+	var bank := FileAccess.open(FILM,FileAccess.READ)
+	film = JSON.parse_string(bank.get_buffer(bank.get_32()).get_string_from_utf8())
+	film_start = bank.get_position()
 
 func batch(source: String, offset: int, geometry: Array, batches: Dictionary) -> bool:
 	if driveway.banks.has(source) and driveway.banks[source][3].has(offset):
@@ -57,8 +70,46 @@ func batch(source: String, offset: int, geometry: Array, batches: Dictionary) ->
 	var slot = sections[source].get(offset)
 	if slot == null:
 		return false
+	var sheet = film.get(source,{}).get(str(offset))
+	if sheet != null:_relay(sheet,geometry,batches)
 	if not batches.has(slot):
 		batches[slot] = [PackedByteArray(), PackedByteArray(), PackedByteArray()]
 	for channel in 3:
 		batches[slot][channel].append_array(geometry[channel])
 	return true
+
+func _swept(c: Color) -> bool:
+	return (absf(c.r-.918) < .007 and absf(c.b-.98) < .007) or (absf(c.r-.741) < .007 and absf(c.b-.847) < .007)
+
+## Pave the flat white strips with the stone beside them and lay loose snow on top.
+func _relay(sheet: Array, geometry: Array, batches: Dictionary):
+	var tone: PackedColorArray = geometry[2].to_color_array()
+	var kept := [PackedByteArray(),PackedByteArray(),PackedByteArray()]
+	var start := 0
+	var count := tone.size()/3
+	for i in count+1:
+		if i < count and not _swept(tone[i*3]):continue
+		if i > start:
+			for channel in 3:
+				var width := 48 if channel == 2 else 36
+				kept[channel].append_array(geometry[channel].slice(start*width,i*width))
+		start = i+1
+	for channel in 3:geometry[channel] = kept[channel]
+	var total := 0
+	for run in sheet[2]:total += int(run)
+	var bank := FileAccess.open(FILM,FileAccess.READ)
+	bank.seek(film_start+int(sheet[0]))
+	var raw := bank.get_buffer(int(sheet[1])).decompress(total*40,FileAccess.COMPRESSION_DEFLATE)
+	# Setts, slabs, pavement, asphalt (the plain material), then the loose snow.
+	var slots := [first,first+1,first+2,0,film_slot]
+	var at := 0
+	for kind in 5:
+		var points := int(sheet[2][kind])
+		if points == 0:continue
+		if not batches.has(slots[kind]):
+			batches[slots[kind]] = [PackedByteArray(),PackedByteArray(),PackedByteArray()]
+		var into: Array = batches[slots[kind]]
+		into[0].append_array(raw.slice(at*12,(at+points)*12))
+		into[1].append_array(raw.slice((total+at)*12,(total+at+points)*12))
+		into[2].append_array(raw.slice(total*24+at*16,total*24+(at+points)*16))
+		at += points
