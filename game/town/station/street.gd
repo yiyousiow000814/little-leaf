@@ -10,6 +10,7 @@ var panels := []
 var doors := {}
 var meshes={}
 var shared={}
+var profiles=preload("res://town/station/profiles.gd").new()
 var hanging=preload("res://town/station/hanging.gd").new()
 var curtains=preload("res://town/station/curtain.gd").new()
 func mesh(k:String)->Mesh:
@@ -58,6 +59,7 @@ func build(only:=[])->void:
 		var face=hanging.facade(wall,id,shared)
 		face.backface_collision=true
 		barrier(wall,face,0.)
+		profiles.attach(wall,id,shared)
 		# Carry the sill through the bevel to the threshold of the apron.
 		var slab:=BoxShape3D.new()
 		slab.size=Vector3(1.17,.17,.47)
@@ -90,6 +92,7 @@ func plant(ground:Callable)->void:
 		var at=Transform3D(Basis(Vector3.UP,t["转"]).scaled(Vector3.ONE*float(t["大小"])),Vector3.ZERO)
 		for k in ["wood","leaf"]:
 			var q=put(n,"tree%d_%s"%[int(t["模型"]),k],bark if k=="wood" else leaf,0.,at);q.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+			preload("res://town/station/canopy.gd").install(self,q,"tree%d_%s"%[int(t["模型"]),k])
 		put(n,"tree_pit",pit)
 		var stem:=CylinderShape3D.new()
 		stem.radius=.15*float(t["大小"])
@@ -135,6 +138,7 @@ func _process(delta):
 	update_daylight()
 	var camera=get_viewport().get_camera_3d()
 	if camera:
+		profiles.tick(camera.global_position,get_node("/root/Quality"),delta)
 		for panel in panels:panel.approach(camera.global_position,delta)
 
 # 天色：门面、人行道、街树的暗部亮度照场景自己的太阳、月亮和环境光走。数字没有变就不重算

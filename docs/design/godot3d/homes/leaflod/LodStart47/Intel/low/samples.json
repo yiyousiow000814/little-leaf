@@ -1,0 +1,331 @@
+{
+  "cpu": "Intel(R) Core(TM) i7-14700K",
+  "driver": "vulkan",
+  "engine": "4.6.3-stable (official)",
+  "failures": 0,
+  "fov": 67.0,
+  "gpu": "Intel(R) UHD Graphics 770",
+  "hour": 14.0,
+  "mode": "frames",
+  "msaa": 0,
+  "preset": "low",
+  "renderer": "forward_plus",
+  "representative": false,
+  "scale": 0.699999988079071,
+  "scenes": {
+    "17370-entrance": {
+      "fps": 25.9098215414993,
+      "max_ms": 62.727,
+      "memory": 2127282752,
+      "n": 211,
+      "p95_ms": 49.974,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 156
+    },
+    "17371-entrance": {
+      "fps": 28.7853915365765,
+      "max_ms": 45.455,
+      "memory": 2141781120,
+      "n": 211,
+      "p95_ms": 41.77,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 203
+    },
+    "17372-entrance": {
+      "fps": 29.979941855963,
+      "max_ms": 43.157,
+      "memory": 2127088640,
+      "n": 211,
+      "p95_ms": 38.431,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 116
+    },
+    "17373-entrance": {
+      "fps": 31.8042953585022,
+      "max_ms": 38.663,
+      "memory": 2128583232,
+      "n": 211,
+      "p95_ms": 34.427,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 136
+    },
+    "17374-entrance": {
+      "fps": 30.7858773654059,
+      "max_ms": 38.46,
+      "memory": 2141360960,
+      "n": 211,
+      "p95_ms": 35.636,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 132
+    },
+    "17375-entrance": {
+      "fps": 28.5232576750544,
+      "max_ms": 58.912,
+      "memory": 2141321536,
+      "n": 211,
+      "p95_ms": 53.088,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 183
+    },
+    "17376-entrance": {
+      "fps": 34.1183132552719,
+      "max_ms": 36.537,
+      "memory": 2140714048,
+      "n": 211,
+      "p95_ms": 32.341,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 55
+    },
+    "17400-entrance": {
+      "fps": 32.8355658665111,
+      "max_ms": 44.798,
+      "memory": 2143088768,
+      "n": 211,
+      "p95_ms": 34.824,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 7
+    },
+    "17401-entrance": {
+      "fps": 34.8807895291507,
+      "max_ms": 40.434,
+      "memory": 2143077440,
+      "n": 211,
+      "p95_ms": 38.195,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 186
+    },
+    "17402-entrance": {
+      "fps": 31.0743049959235,
+      "max_ms": 41.846,
+      "memory": 2144435968,
+      "n": 211,
+      "p95_ms": 37.656,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 122
+    },
+    "17403-entrance": {
+      "fps": 26.7467090456229,
+      "max_ms": 58.622,
+      "memory": 2145153088,
+      "n": 211,
+      "p95_ms": 53.302,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 203
+    },
+    "17404-entrance": {
+      "fps": 31.7636997514453,
+      "max_ms": 44.113,
+      "memory": 2137273536,
+      "n": 211,
+      "p95_ms": 38.87,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 164
+    },
+    "17448-entrance": {
+      "fps": 29.2515377159068,
+      "max_ms": 46.652,
+      "memory": 2118707008,
+      "n": 211,
+      "p95_ms": 41.805,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 209
+    },
+    "17449-across": {
+      "fps": 29.5194237808478,
+      "max_ms": 43.727,
+      "memory": 2117023488,
+      "n": 121,
+      "p95_ms": 37.246,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 98
+    },
+    "17449-entrance": {
+      "fps": 29.7047209952405,
+      "max_ms": 42.431,
+      "memory": 2117282752,
+      "n": 211,
+      "p95_ms": 38.515,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 15
+    },
+    "17450-entrance": {
+      "fps": 29.3671041112554,
+      "max_ms": 41.121,
+      "memory": 2117099840,
+      "n": 211,
+      "p95_ms": 37.668,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 210
+    },
+    "17451-entrance": {
+      "fps": 31.1006734696073,
+      "max_ms": 44.223,
+      "memory": 2115010688,
+      "n": 211,
+      "p95_ms": 40.572,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 209
+    },
+    "17452-entrance": {
+      "fps": 32.4607643971567,
+      "max_ms": 43.447,
+      "memory": 2108248128,
+      "n": 211,
+      "p95_ms": 40.774,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 210
+    },
+    "17452-street": {
+      "fps": 17.0804476030599,
+      "max_ms": 83.652,
+      "memory": 2108197312,
+      "n": 301,
+      "p95_ms": 71.521,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 124
+    },
+    "17645-entrance": {
+      "fps": 32.7696436930239,
+      "max_ms": 41.222,
+      "memory": 2123100288,
+      "n": 211,
+      "p95_ms": 34.646,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 51
+    },
+    "17646-entrance": {
+      "fps": 34.5191563321875,
+      "max_ms": 43.681,
+      "memory": 2141026688,
+      "n": 211,
+      "p95_ms": 36.35,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 209
+    },
+    "17647-entrance": {
+      "fps": 34.6950339402936,
+      "max_ms": 47.418,
+      "memory": 2140567744,
+      "n": 211,
+      "p95_ms": 34.977,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 203
+    },
+    "17651-entrance": {
+      "fps": 24.2520679485475,
+      "max_ms": 61.63,
+      "memory": 2104391360,
+      "n": 211,
+      "p95_ms": 57.807,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 199
+    },
+    "17652-across": {
+      "fps": 26.3894423038463,
+      "max_ms": 44.859,
+      "memory": 2078673024,
+      "n": 121,
+      "p95_ms": 41.795,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 30
+    },
+    "17652-entrance": {
+      "fps": 25.1717434653379,
+      "max_ms": 68.172,
+      "memory": 2090285568,
+      "n": 211,
+      "p95_ms": 57.997,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 209
+    },
+    "17653-entrance": {
+      "fps": 30.8538488275464,
+      "max_ms": 40.729,
+      "memory": 2063021120,
+      "n": 211,
+      "p95_ms": 36.793,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 0
+    },
+    "17654-entrance": {
+      "fps": 28.7742078365123,
+      "max_ms": 44.948,
+      "memory": 2058807616,
+      "n": 211,
+      "p95_ms": 38.007,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 29
+    },
+    "17655-entrance": {
+      "fps": 29.2840968201634,
+      "max_ms": 43.152,
+      "memory": 2058620672,
+      "n": 211,
+      "p95_ms": 40.473,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 110
+    },
+    "17655-street": {
+      "fps": 20.3839855283184,
+      "max_ms": 63.065,
+      "memory": 2049009408,
+      "n": 301,
+      "p95_ms": 54.333,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 152
+    },
+    "17656-entrance": {
+      "fps": 32.5101686723078,
+      "max_ms": 40.136,
+      "memory": 2125365440,
+      "n": 211,
+      "p95_ms": 33.881,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 17
+    },
+    "17657-entrance": {
+      "fps": 31.2801265792572,
+      "max_ms": 53.552,
+      "memory": 2125919680,
+      "n": 211,
+      "p95_ms": 46.778,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 195
+    }
+  },
+  "source": "1414201bd93c54fba1688d357fea0c1e585218e2716b16a2ad52cf63ef505a18",
+  "split_doors": true,
+  "taa": false,
+  "viewport": "(1920, 1080)"
+}
