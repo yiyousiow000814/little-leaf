@@ -39,6 +39,7 @@ def packets(folder, j, layer):
 
 def homes(plans, j):
     for h in plans:
+        if '另外给' in h:continue
         k = str(h['编号'])
         q = h['位置']
         o = np.array(q['门面正中'])
@@ -88,7 +89,7 @@ def write_ground(slug, pages, dem, old, surface):
     (P/(slug+'_pads.bin')).write_bytes(data)
 
 
-def yards(houses, parcels, x, z, dem, old):
+def yards(houses, parcels, x, z, dem, old, steep=()):
     score = np.full(x.shape,1e5)
     level, distance, weight, sums = np.zeros_like(dem), score.copy(), np.zeros_like(dem), np.zeros_like(dem)
     plots = [shape(p['geometry']).buffer(0) for p in parcels
@@ -112,7 +113,13 @@ def yards(houses, parcels, x, z, dem, old):
             c = stair.get('中',0)
             r = stair['宽']*.5
             extensions.append(sh.Polygon(np.array([[c-r,0],[c+r,0],[c+r,-foot-.38],[c-r,-foot-.38]])@rot+o))
-        yard = sh.union_all([pad]+allocation.get(i,[])+extensions)
+        # On an elevated lakeside or riverbank lot do not extend the
+        # terrace past its bank into the wild hollow at the next property.
+        gardens = allocation.get(i,[])
+        if key in steep:
+            shoulder = house.buffer(2.2)
+            gardens = [p.intersection(shoulder) for p in gardens]
+        yard = sh.union_all([pad]+gardens+extensions)
         l,b,r,t = yard.bounds
         q = np.where((x>=l-10)&(x<=r+10)&(z>=b-10)&(z<=t+10))
         pts = sh.points(x[q],z[q])
@@ -187,6 +194,34 @@ def lighting(sm, j, slug, lamps, styles):
     return used
 
 
+def gate_finish(v, labels, sm, plank_hex):
+    # Select by an actual gate location AND the joined timber palette.
+    # Leave all iron, brass, crops and neighbouring plaster intact.
+    anchors = [rec['geometry']['coordinates'] for rec in sm
+               if rec['properties']['kind'].startswith(('cgate','bgate'))]
+    if not anchors:return []
+    t = cKDTree(anchors)
+    near = t.query(v[:,:,[0,2]].mean(1),distance_upper_bound=5.)[0]<5.
+    rgb = np.array(list(bytes.fromhex(plank_hex)))
+    covered = np.zeros(len(v),bool)
+    gain = np.zeros(len(v))
+    for hexcode,factor in [('875433',.81),('ad7948',1.),('4f8067',1.),('e9e8d8',1.)]:
+        ref = np.array(list(bytes.fromhex(hexcode)))
+        c = np.column_stack([labels//65536,labels//256%256,labels%256])
+        ratio = c/ref
+        win = near&(np.ptp(ratio,axis=1)<.022)&(abs(ratio.mean(1)-1.)<.14)
+        covered[win] = True
+        gain[win] = factor*ratio[win].mean(1)
+    value = np.rint(np.clip(gain*9,0,12)).astype(int)
+    bounds = np.flatnonzero(np.diff(np.r_[0,value,0]))
+    out = []
+    for lo,hi in zip(bounds,bounds[1:]):
+        if covered[lo]:
+            col = bytes(np.minimum(255,np.rint(rgb*value[lo]/9)).astype('u1')).hex()
+            out.append([int(lo),int(hi),col])
+    return out
+
+
 def generate(s, slug):
     folder = ROOT/'wheat'/slug
     j = unpack(folder,'village.json')
@@ -197,18 +232,22 @@ def generate(s, slug):
     ids = {row[0] for row in houses}
     assert ids<=set(j['anchors'])
     x,z,dem,old,pages = read_ground(sh.total_bounds([r[1] for r in houses]),slug)
-    target,distance,level,rank = yards(houses,plots,x,z,dem,old)
+    steep = set()
+    if slug!='dongcha':
+        for line in (s/'地图/房子周围的地.csv').read_text(encoding='utf-8-sig').splitlines()[1:]:
+            if '大高差' in line:steep.add(line.partition(',')[0])
+    target,distance,level,rank = yards(houses,plots,x,z,dem,old,steep)
     lamps = unpack(P,'world_lamps.json')
     styles = {}
     poles = lighting(sm,j,slug,lamps,styles)
     path = (folder/'village.bin').relative_to(ROOT).as_posix()
-    shifted = unpack(P,'lamp_shifts.json').get(path,{})
+    all_shifts = unpack(P,'lamp_shifts.json')
     info = dict(styles=styles,spans={},cars=[],ids=sorted(ids),bounds=sh.total_bounds([r[1] for r in houses]).tolist())
     # Keep bridges, road geometry and existing parking aprons at their survey heights.
     for key,off,v,colors in packets(folder,j,'village'):
         if key in ('Highway','Cobbles','Walk','Foot','Kerb','Border'):
             pavement(v,x,z,old,target,distance<10)
-        if key=='Fences' and slug=='dongcha':
+        if key=='Fences' and slug in ('dongcha','huwei'):
             # The reference shows open two-rail fencing. Keep both existing
             # rails, posts, plinths and gates. Only retire repeated infill sets
             # (box, peaked cap, nail) emitted by fences._pickets.
@@ -223,7 +262,20 @@ def generate(s, slug):
                 if spans and i==sum(spans[-1]):spans[-1][1]+=36
                 else:spans.append([int(i),36])
             info['rails'] = [off,len(v),spans]
+            if slug=='huwei':
+                info['finish'] = gate_finish(v,labels,sm,'9a9284')
         if key not in ('Props','PorchLight'):continue
+        active = path
+        # The rail crossing atlas owns the prop page here. Its 44 retired
+        # triangles change the offsets of all following lamps and vehicles.
+        if key=='Props' and slug=='huwei':
+            active = 'terrain/places/junctions.bin'
+            off = 2921245
+            with (ROOT/active).open('rb') as fp:
+                fp.seek(off)
+                v = np.frombuffer(chunk(fp),'<f4').reshape(-1,3,3)
+            info['overlay'] = active
+        shifted = all_shifts.get(active,{})
         spans = []
         known = shifted.get(str(off),[0,[]])[1]
         centres = v[:,:,[0,2]].mean(1)
@@ -237,7 +289,9 @@ def generate(s, slug):
             if any(a<=i<a+n for a,n,*_ in known for i in hit):continue
             if dist>.75 or uid not in poles or str(uid) not in styles:continue
             count = 150 if key=='Props' else 21
-            assert len(hit)==count and hit[-1]-hit[0]==count-1,(uid,key,len(hit))
+            runs = [r for r in np.split(hit,np.where(np.diff(hit)>1)[0]+1) if len(r)==count]
+            assert len(runs)==1,(uid,key,len(hit))
+            hit = runs[0]
             spans.append([int(hit[0]),count,uid,[]])
         if spans:info['spans'][str(off)]=[len(v),sorted(spans)]
         if key=='Props':
@@ -268,6 +322,11 @@ def generate(s, slug):
         active = (distance<10)&(core<.999)
         d = sh.distance(sh.points(x[active],z[active]),poly)
         target[active] += (old[active]-target[active])*(1-core[active])*(1-ease(d/3))
+    if slug=='huwei':
+        # Shared station buildings and forecourt keep their original survey.
+        station = next(h for h in plans if h['编号']==1952)
+        sx,sz = station['位置']['门面正中']
+        target += (old-target)*(1-ease((np.hypot(x-sx,z-sz)-32.)/6))
     print('shells',len(ids),'parked',len(info['cars']),'grade samples',np.sum(abs(target-old)>.00001))
     write_ground(slug,pages,dem,old,target)
     (P/(slug+'_survey.json')).write_text(json.dumps(info,ensure_ascii=False,separators=(',',':'))+'\n',newline='\n',encoding='utf-8')
