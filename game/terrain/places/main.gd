@@ -1,4 +1,5 @@
 extends "res://terrain/stream_quality.gd"
+const Sakura=preload("res://terrain/sakura_stop/replace.gd")
 ## Static world exteriors. All coordinates are in the terrain's metre frame.
 ## Each stream belongs to its district. atlas.bin holds offsets and far LODs.
 const ATLAS := "res://terrain/places/atlas.bin"
@@ -389,6 +390,10 @@ func _worker():
 		elif key < 0:
 			var hull = westbay.distant(cell[2],block(atlas))
 			hull = preload("res://terrain/places/station_levels.gd").distant(cell[2],hull,shop_skin.plans)
+			if Sakura.enabled() and cell[2] in [2581204,2696188]:
+				var shell=[hull]
+				Sakura.mask("atlas",cell[2],shell)
+				hull=shell[0]
 			if tramhalls.banks["tramhalls/atlas"][3].has(cell[2]):
 				var shape = tramhalls.patch("tramhalls/atlas",cell[2],[hull,block(atlas),block(atlas)],{},2)
 				batch = [surface(shape[0],shape[1],shape[2],2)]
@@ -688,6 +693,10 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if legacy_boats.batches.has(source):legacy_boats.retire(source,rows[i+1],geometry)
 			if source=="town/snowgate/houses00.bin" and snow_cladding.relocate(rows[i+1],geometry,edges):continue
 			if geometry[0].is_empty() and edges.is_empty():continue
+			if source.begins_with("town/cherry/") and Sakura.enabled():
+				Sakura.mask(source,rows[i+1],geometry)
+				if not edges.is_empty():Sakura.mask(source,rows[i+1],edges)
+				if geometry[0].is_empty() and edges.is_empty():continue
 			if finish>=0:
 				geometry=station_detail.patch(source,rows[i+1],geometry)
 				if finish<4:

@@ -1,4 +1,5 @@
 extends "res://terrain/stream_quality.gd"
+const Sakura=preload("res://terrain/sakura_stop/replace.gd")
 
 const DIR := "res://terrain/rails/"
 const TRACK := preload("res://terrain/rails/track.gdshader")
@@ -33,6 +34,7 @@ func read_page(i: int) -> Node3D:
 	var f: FileAccess = streams[archive]
 	f.seek(int(row[4]))
 	var raw := f.get_buffer(int(row[5])).decompress(int(row[6]),FileAccess.COMPRESSION_DEFLATE)
+	var replace=centers[i].x in [21372.,21588.] and absf(centers[i].z-13106.)<=1. and Sakura.enabled()
 	var pos := 24
 	var body := Node3D.new()
 	body.position = centers[i]
@@ -51,12 +53,17 @@ func read_page(i: int) -> Node3D:
 			2: arrays[Mesh.ARRAY_COLOR] = field.to_color_array()
 			3:
 				arrays[Mesh.ARRAY_INDEX] = field.to_int32_array()
+				if replace:Sakura.trim_track(arrays,centers[i])
 				var bed := MeshInstance3D.new()
 				bed.mesh = ArrayMesh.new()
 				bed.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 				bed.material_override = track
 				body.add_child(bed)
 			_:
+				if replace:
+					field=Sakura.trim_props(field,centers[i])
+					size=field.size()
+					if not size:continue
 				var detail := MultiMeshInstance3D.new()
 				var multi := MultiMesh.new()
 				multi.mesh = sleeper if k==4 else cable

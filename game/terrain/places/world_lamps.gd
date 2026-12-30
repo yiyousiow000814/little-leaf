@@ -60,6 +60,9 @@ func install():
 	preload("res://terrain/places/rail_halls.gd").align_lamps(rows)
 	preload("res://terrain/trainbridges/rescue.gd").align_lamps(rows)
 	preload("res://terrain/boats/cape.gd").lamps(rows)
+	if preload("res://terrain/sakura_stop/replace.gd").enabled():
+		for key in ["old","new"]:
+			rows[key]=rows[key].filter(func(r):return int(r[10]) not in range(11995,12009))
 	rows.skip.append_array([13796,13797,13798,13799,13800,13801])
 	models=preload("res://terrain/petals/models.gd").new()
 	var active := setup(rows,preload("res://terrain/places/lamp_styles.gd").active_ids())

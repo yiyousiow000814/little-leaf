@@ -302,6 +302,11 @@ func connect_places():
 	station.name="station"
 	add_child(station)
 	streams.append(station)
+	if preload("res://terrain/sakura_stop/replace.gd").enabled():
+		var cherry=preload("res://terrain/sakura_stop/main.gd").new()
+		cherry.name="SakuraStop"
+		add_child(cherry)
+		streams.append(cherry)
 	for part in ["places","elder","forest97","meadows","trainbridges","roadbridges","rails","tram","boats","crossings","paving","tunnels","cape","cliffs","outland","depots","rooms","entries","terraces"]:
 		var file="res://terrain/"+part+"/main.gd"
 		if not ResourceLoader.exists(file):
@@ -546,7 +551,14 @@ func _ready():
 	if args.has("--walk") and connected:
 		var point := Vector3(4270.3,9.38,11785.24)
 		cam.look_at_from_position(point,Vector3(4263.886,9.29,11784.418))
+		if has_node("SakuraStop"):
+			point=Vector3(21399.5,49.03,13110.6)
+			cam.look_at_from_position(point,Vector3(21446,47.6,13108.6))
 		walk.enter(point)
+		if has_node("SakuraStop"):
+			walk.foot=point-Vector3.UP*walk.EYE
+			walk.spawn_retry=0.
+			cam.position=point
 	elif args.has("--map"):
 		atlas.call_deferred()
 	elif args.has("--scout") or args.has("--film"):
