@@ -271,7 +271,7 @@ func load_foundations():
 	# Both layers store absolute offsets relative to the same 1 m tile.
 	# Apply thresholds last, exactly as in the collision walk.
 	foundations.clear()
-	for path in ["rooms/soil","rooms/thresholds","rooms/crossing56","outland/grade","terraces/soil","rooms/sill_grade","places/station_grade","elder/soil"]:
+	for path in ["rooms/soil","rooms/thresholds","rooms/crossing56","outland/grade","terraces/soil","rooms/sill_grade","places/station_grade","elder/soil","places/station_fill"]:
 		if not FileAccess.file_exists("res://terrain/"+path+".bin"):continue
 		var grades=FileAccess.open("res://terrain/"+path+".bin",FileAccess.READ)
 		while grades.get_position()<grades.get_length():
@@ -290,6 +290,10 @@ func connect_places():
 		env.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
 	add_child(preload("res://town/grounding.gd").new())
 	add_child(preload("res://terrain/places/sea_stop.gd").new())
+	var station=preload("res://town/station/stream.gd").new()
+	station.name="station"
+	add_child(station)
+	streams.append(station)
 	for part in ["places","elder","forest97","meadows","trainbridges","roadbridges","rails","crossings","paving","tunnels","cape","outland","rooms","entries","terraces"]:
 		var file="res://terrain/"+part+"/main.gd"
 		if not ResourceLoader.exists(file):

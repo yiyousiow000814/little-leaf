@@ -103,6 +103,7 @@ func place(parent: Node3D, district: String, id: String):
 	var shifts: Array = mounts.get(district,{}).get(id,[])
 	for i in items.size():
 		var row: Array = items[i]
+		if district=="leaf" and preload("res://town/station_rooms.gd").in_shop(id,row[2],row[3]):continue
 		# Keep the original index. Placement corrections refer to the raw rows.
 		if not USEFUL.has(row[0]):
 			continue

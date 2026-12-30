@@ -20,6 +20,8 @@ func _read(span: Array) -> PackedByteArray:
 	return bank.get_buffer(int(span[1])).decompress(int(span[2]),FileAccess.COMPRESSION_DEFLATE)
 
 func payload(id: String) -> PackedByteArray:
+	# These twelve plans are already cropped from this survey in leaf.bin.
+	if preload("res://town/station_rooms.gd").PORTALS.has(id):return PackedByteArray()
 	if manifest.plans.has(id):return _read(manifest.plans[id].payload)
 	return PackedByteArray()
 

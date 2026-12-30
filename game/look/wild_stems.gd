@@ -2,8 +2,12 @@ extends RefCounted
 ## A single owner for shared-world survey overlaps. Independent district scenes
 ## still load their own stands when neighbouring regions are not present.
 var excluded := {}
+var _station_stems := {}
 
 func _init():
+	var station = JSON.parse_string(FileAccess.get_file_as_string("res://town/station/street.json"))
+	for point in station["拿掉的旧树"]:
+		_station_stems[Vector2i(roundi(point[0]*10.),roundi(point[1]*10.))] = true
 	var rows = JSON.parse_string(FileAccess.get_file_as_string("res://look/wild_stems.json"))
 	for region in rows:
 		var keys := {}
@@ -30,3 +34,17 @@ func prune(groups: Dictionary, districts: Dictionary, cell: int):
 				else:
 					groups[species] = kept
 		return
+
+# Filter after selecting the stand's variant. Three legacy stand leaders are
+# among these trees; removing them earlier would change neighbouring crowns.
+func without_station_stems(rows: Array, districts: Dictionary, cell: int) -> Array:
+	var district = districts.get("leaf")
+	if district == null or cell < district[1] or cell >= district[2]:
+		return rows
+	var kept := []
+	for r in rows:
+		# street.json rounds to decimetres; two atlas centres differ by 1-2 cm.
+		var key := Vector2i(roundi(r[0]*10.),roundi(r[2]*10.))
+		if not _station_stems.has(key) or absf(r[0]-key.x*.1)>.021 or absf(r[2]-key.y*.1)>.021:
+			kept.append(r)
+	return kept

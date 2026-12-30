@@ -202,7 +202,10 @@ func stride(destination:Vector3):
 		peak=maxf(peak,absf(walker.foot.y-prev.y))
 		game.cam.position=walker.foot+Vector3.UP*walker.EYE
 		if rural:rural.doors.advance(game.cam.position,.025)
-		else:places.entries.tick(game.cam.position,.025)
+		else:
+			places.entries.tick(game.cam.position,.025)
+			var block=game.get_node_or_null("station/FirstBlock")
+			if block:block._process(.025)
 	return true
 
 func go(goal:Vector3,tolerance:float):
@@ -278,6 +281,9 @@ func visit():
 	var road=subject.gates[0][1][0]
 	var door:=Vector3(gate[0],gate[1],gate[2])
 	var inward:=Vector3(gate[4],0.,-gate[3]).normalized()
+	# Pass the floor basket on the bakery's right, still inside the clear opening.
+	if subject.slug=="leaf" and subject.id=="17654":
+		door+=Vector3(gate[3],0.,gate[4])*.15
 	var street:=Vector3(road[0],door.y,road[1])
 	game.cam.look_at_from_position(street+Vector3.UP*walker.EYE,door)
 	walker.enter(game.cam.position)

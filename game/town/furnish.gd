@@ -245,6 +245,7 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 	if district=="leaf":
 		preload("res://terrain/rooms/decor/station.gd").fit_lining(id,layout[0])
 	for row in layout[0]:
+		if district=="leaf" and preload("res://town/station_rooms.gd").in_shop(id,row[2],row[3]):continue
 		var instance = MeshInstance3D.new()
 		var exact:bool=row.size()>9 and row[9] in ["mesh","flue"]
 		var flue:bool=exact and row[9]=="flue"
@@ -272,6 +273,7 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 			preload("res://terrain/outland/lifeouter15.gd").install(parent,id,row[0],instance)
 			preload("res://terrain/outland/lifeouter16.gd").details(id,row[0],instance)
 	for row in layout[1]:
+		if district=="leaf" and preload("res://town/station_rooms.gd").in_shop(id,row[1],row[2]):continue
 		_panel(parent,row,tracks.gather(id,row) if tracks else 0)
 	if FileAccess.file_exists("res://town/traces/"+district+".json"):
 		traces.place(parent,district,id)

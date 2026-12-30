@@ -7,6 +7,8 @@ var _data: PackedByteArray
 
 var _landings := {}
 var _bank: PackedByteArray
+var _walks := {}
+var _stones: PackedByteArray
 
 func _init(tactile_only := false, grade_only := ""):
 	var cuts := "res://terrain/places/" + ("reveals" if grade_only.is_empty() else "station_edges") + ".bin"
@@ -14,6 +16,12 @@ func _init(tactile_only := false, grade_only := ""):
 		var fp := FileAccess.open(cuts, FileAccess.READ)
 		_landings = JSON.parse_string(fp.get_buffer(fp.get_32()).get_string_from_utf8())
 		_bank = fp.get_buffer(fp.get_length() - fp.get_position())
+
+	if grade_only == "station_lane":
+		# Final trim is authored against the already-corrected landing mesh.
+		var src := FileAccess.open("res://terrain/places/station_paving.bin", FileAccess.READ)
+		_walks = JSON.parse_string(src.get_buffer(src.get_32()).get_string_from_utf8())
+		_stones = src.get_buffer(src.get_length() - src.get_position())
 
 	var banks := ["tactile_fix", "crane_fix"] if tactile_only else ["street_fix", "tactile_fix", "crane_fix", "motorway_fit"]
 	for filename in ([grade_only] if not grade_only.is_empty() else banks):
@@ -41,11 +49,17 @@ func mark(path: String, offset: int, v: PackedVector3Array, n: PackedVector3Arra
 
 func patch(path: String, offset: int, geometry: Array) -> Array:
 	geometry = base_patch(path, offset, geometry)
-	var slot = _landings.get(path, {}).get(str(offset))
+	if _landings.has(path):
+		geometry = _trim(path, geometry, _landings[path].get(str(offset)), _bank)
+	if _walks.has(path):
+		geometry = _trim(path, geometry, _walks[path].get(str(offset)), _stones)
+	return geometry
+
+static func _trim(path:String, geometry:Array, slot, bank:PackedByteArray) -> Array:
 	if not slot:
 		return geometry
 	if int(slot[0]) * 36 != geometry[0].size():
-		push_error("Rebuild street_reveals.py for " + path)
+		push_error("Rebuild street overlays for " + path)
 		return geometry
 	var cursor := int(slot[1])
 	for channel in 3:
@@ -54,7 +68,7 @@ func patch(path: String, offset: int, geometry: Array) -> Array:
 		for run in slot[3]:
 			block.append_array(geometry[channel].slice(int(run[0])*width, int(run[1])*width))
 		var tail := cursor + int(slot[2]) * width
-		block.append_array(_bank.slice(cursor, tail))
+		block.append_array(bank.slice(cursor, tail))
 		cursor = tail
 		geometry[channel] = block
 	return geometry

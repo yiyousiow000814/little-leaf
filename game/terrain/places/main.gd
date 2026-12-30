@@ -18,6 +18,8 @@ var shop_start := 0
 var water_slot := -1
 var water_parts := {} # Worker only. Use the baked section, not the paint colour.
 var atlas_crowns := false
+var shop_skin=preload("res://terrain/places/station_skin.gd").new()
+var station_outside = preload("res://terrain/places/entries.gd").new()
 var station_detail = preload("res://terrain/places/station_detail.gd").new()
 var village_wear = preload("res://terrain/places/wear.gd").new()
 var jambs = preload("res://terrain/places/jambs.gd").new()
@@ -83,6 +85,7 @@ func locate_shed():
 		fp.seek(fp.get_position()+length)
 
 func _ready():
+	station_outside.load_bank("res://terrain/places/station_outside.bin")
 	locate_shed()
 	entries.load_bank("res://terrain/places/yard_fix.bin")
 	entries.load_bank("res://terrain/places/library.bin")
@@ -460,6 +463,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			var parts = jambs.fit(source,rows[i+1],raw,edges)
 			preload("res://terrain/rooms/decor/linings.gd").fit(source,rows[i+1],parts,edges)
 			var finish: int = FINISHES.get(station_detail.kind(source,rows[i+1]),-1)
+			if station_detail.kind(source,rows[i+1])=="PorchLight":continue
 			if finish>=0 and mat==1:finish=4
 			if finishes.streets.has(source):
 				var kind=finishes.streets[source].get(str(int(rows[i+1])))
@@ -491,9 +495,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source.begins_with("town/breeze/"):preload("res://terrain/places/breeze.gd").fit(source,rows[i+1],geometry)
 			if source.begins_with("town/westbay/houses"):
 				westbay.shell(rows[i+1],geometry,edges)
-			if source.begins_with("town/leaf/fixtures"):
-				geometry=station_detail.patch(source,rows[i+1],geometry)
-				station_detail.tent(source,rows[i+1],geometry,forest,shop_start+7)
+			if station_outside.banks.has(source) and station_outside.banks[source][3].has(rows[i+1]):
+				geometry = station_outside.patch(source,rows[i+1],geometry,moving,mat)
 			if finish>=0:
 				geometry=station_detail.patch(source,rows[i+1],geometry)
 				if finish<4:
@@ -508,6 +511,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 					forest[finish_slot]=[PackedByteArray(),PackedByteArray(),PackedByteArray()]
 					if finish<4:
 						for j in 4:forest[finish_slot].append(PackedByteArray())
+				if not record_finish.is_valid() and shop_skin.cut(forest[finish_slot],source,rows[i+1],geometry,edges,finish,finishes):continue
 				if finish<4 and not record_finish.is_valid():
 					finishes.append(forest[finish_slot],rows[i+1],geometry[0].size()/12)
 				for channel in 3:
@@ -552,12 +556,14 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			meshes.append(surface(v, n, c, mat))
 	for slot in forest:
 		var chunk = forest[slot]
+		if chunk[0].is_empty():continue
 		var output=surface(chunk[0],chunk[1],chunk[2],slot)
 		if chunk.size()==7:finishes.apply(output[0],chunk)
 		meshes.append(output)
 	for uid in moving:
 		var active_entry = moving[uid]
 		var gate = active_entry[0]
+		if shop_skin.front(gate):continue
 		# Queue only arrays and material slots. The headless renderer cannot
 		# allocate meshes here while the scene thread is freeing old cells.
 		var panels := []
@@ -652,6 +658,7 @@ func grove(parent, groups, _distance, cell):
 		if data.is_empty():continue
 		var kind = {"白桦":"birch", "橙黄秋叶树":"orange_t", "针叶树":"pine", "阔叶树":"round"}.get(species, species)
 		var variant := posmod(hash(Vector2(data[0][0],data[0][2])),4)
+		if species=="round":data=wild_stems.without_station_stems(data,districts,cell)
 		var stands:={}
 		for row in data:
 			var loc:=Vector2i(floori(row[0]/40.),floori(row[2]/40.))
