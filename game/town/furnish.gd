@@ -275,6 +275,9 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 				prop[6]=change[4]
 				if change.size()>5:prop[5]=change[5]
 				if change.size()>6:prop.append(change[6])
+	if district=="snowgate" and id=="12016":
+		for prop in layout[0]:
+			if prop[0]=="挂衣钩和鞋_B@晴" and prop[3]>-1.:prop[1]=.03
 	if district=="huwei" and id=="11983":
 		for prop in layout[0]:
 			if prop[3]<-1.:continue

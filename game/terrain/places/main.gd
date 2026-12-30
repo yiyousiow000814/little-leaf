@@ -746,6 +746,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source=="wheat/luoyu/village.bin" and rows[i+1]==10429184:preload("res://terrain/places/luoyu_hedge.gd").trim(geometry)
 			if source==snow_cars.MASK:snow_cars.trim(rows[i+1],geometry)
 			if source.begins_with("town/snowgate/"):preload("res://terrain/places/snow_court.gd").retire(source,rows[i+1],geometry)
+			if source=="town/snowgate/houses00.bin" and villages.apply_windows(source,rows[i+1],geometry,edges):continue
 			if source=="town/snowgate/houses00.bin" and snow_cladding.take(rows[i+1],geometry,edges,forest):continue
 			if villages.take(source,rows[i+1],geometry,edges,forest):continue
 			if craft.take(source,rows[i+1],geometry,edges,forest):continue

@@ -2,7 +2,7 @@ extends RefCounted
 ## One overlay per village. Use the same triangle IDs for display and collision.
 const NAMES=["dongcha","huwei","dukou","nanmai"]
 const DIR="res://terrain/places/"
-const WINDOWS = ["nanmai","dongcha","huwei","dukou"]
+const WINDOWS = ["nanmai","dongcha","huwei","dukou","snowgate"]
 var windows={}
 var shells={}
 var props={}
@@ -25,7 +25,13 @@ static func cuts(data:Dictionary):
 			var page=info.get("overlay",path) if int(offset)==int(info.key) else path
 			data.get_or_add(page,{}).get_or_add(offset,[rec[0],[]])[1].append_array(rec[1])
 
+func load_windows(slug,path):
+	var f:=FileAccess.open(DIR+slug+"_windows.bin",FileAccess.READ)
+	var panel:Dictionary=JSON.parse_string(f.get_buffer(f.get_32()).get_string_from_utf8())
+	windows[path]=[panel,f.get_buffer(f.get_length()-f.get_position())]
+
 func reserve(materials,maps):
+	load_windows("snowgate","town/snowgate/houses00.bin")
 	for slug in NAMES:
 		var info=survey(slug)
 		var owners={}
@@ -34,10 +40,7 @@ func reserve(materials,maps):
 		var dir="wheat/"+slug+"/"
 		shell.reserve(materials,maps,"res://"+dir+"homes",owners)
 		shells[dir+"homes.bin"]=shell
-		if slug in WINDOWS:
-			var f:=FileAccess.open(DIR+slug+"_windows.bin",FileAccess.READ)
-			var panel:Dictionary=JSON.parse_string(f.get_buffer(f.get_32()).get_string_from_utf8())
-			windows[dir+"homes.bin"]=[panel,f.get_buffer(f.get_length()-f.get_position())]
+		if slug in WINDOWS:load_windows(slug,dir+"homes.bin")
 		props[dir+"village.bin"]=info
 		if info.has("overlay"):redirects.get_or_add(info.overlay,{})[int(info.key)]=dir+"village.bin"
 
@@ -94,17 +97,22 @@ func driveway(key,geo):
 			var p=int(gate[i][0])
 			geo[i].append_array(packet[1].slice(p,p+int(gate[i][1])).decompress(int(gate[i][2]),FileAccess.COMPRESSION_DEFLATE))
 
-func take(source,key,geometry,edges,groups)->bool:
-	if source=="wheat/dukou/homes.bin":preload("res://terrain/places/dukou_halls.gd").shell(key,geometry,edges)
+func apply_windows(source,key,geometry,edges)->bool:
 	if windows.has(source):
 		var packet=windows[source]
 		var changes=packet[0].get(str(int(key)))
-		if changes:
+		if changes!=null:
+			if changes.is_empty():return true
 			edges.clear()
 			for i in 3:
 				var span=changes[i]
 				var p=int(span[0])
 				geometry[i]=packet[1].slice(p,p+int(span[1])).decompress(int(span[2]),FileAccess.COMPRESSION_DEFLATE)
+	return false
+
+func take(source,key,geometry,edges,groups)->bool:
+	if source=="wheat/dukou/homes.bin":preload("res://terrain/places/dukou_halls.gd").shell(key,geometry,edges)
+	if apply_windows(source,key,geometry,edges):return true
 	if shells.has(source):
 		return shells[source].take(key,geometry,edges,groups)
 	if redirects.has(source):source=redirects[source].get(key,source)

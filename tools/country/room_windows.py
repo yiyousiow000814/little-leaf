@@ -11,9 +11,9 @@ import furnish
 
 
 def plates(path,slug):
-    sys.path.insert(0,str(path.parent/'共用/二十一个村的房子/参考程序'))
+    ref = path.parent/'共用'/('十四个村的房子' if slug=='snowgate' else '二十一个村的房子')
+    sys.path.insert(0,str(ref/'参考程序'))
     import 造型 as gen
-    import lao
     Z = gen.Z
     original = Z.win
     styles = []
@@ -24,8 +24,18 @@ def plates(path,slug):
         c.lit(p)
         styles.append((fr,mul,sill,sh))
         return True
-    Z.win = lao.win = capture
-    for key,h,model,materials,room in exterior.models(path):
+    Z.win = capture
+    if slug=='snowgate':
+        specs = unpack(ref,'造型输入/雪口驿.json')
+        paint = unpack(ref,'材料.json')['雪口驿']
+        houses = {r['编号']:r for r in unpack(path,'房子/雪口驿.json')}
+        rooms = {r['编号']:r for r in unpack(path,'里面/雪口驿.json')}
+        stream = ((k,houses[k],gen.wk.M,paint,rooms.get(k)) for k in gen.build(specs))
+    else:
+        import lao
+        lao.win = capture
+        stream = exterior.models(path)
+    for key,h,model,materials,room in stream:
         frames = styles[:]
         styles.clear()
         if not room or h['种类'] not in ('house','cabin') or not frames:continue
@@ -46,6 +56,10 @@ def plates(path,slug):
                 frame.box(fr,-.058,.085,q['底'],.058,.136,q['底']+q['高'])
         groups.clear()
         collision.clear()
+        if slug=='snowgate':
+            # Only the ground door has a separate hinged leaf in the entries
+            # bank. Keep the original baked balcony doors in the shell.
+            h['外观']['门']=[q for q in h['外观']['门'] if q['底']<1.9]
         exterior.house(path,(h,model,materials,room),[h['位置']['一楼地板海拔']],{},None)
         yield str(key),len(windows)
 
@@ -84,9 +98,19 @@ def new_drive(path,src,patches,write):
 def bake(path,slug):
     src = ROOT/'wheat'/slug
     pages = {}
-    for name,off,v,cc in packets(src,unpack(src,'village.json'),'homes'):
-        mat,_,owner=name.partition('#')
-        pages[owner,mat]=off
+    duplicates = {}
+    if slug=='snowgate':
+        src = ROOT/'town/snowgate'
+        with (src/'houses00.bin').open('rb') as stream:
+            for mat,k in unpack(src,'houses.json')['streams'][0]:
+                slot = (str(k),mat)
+                if slot in pages:duplicates.setdefault(slot,[]).append(pages[slot])
+                pages[slot] = stream.tell()
+                for _ in range(4):chunk(stream)
+    else:
+        for name,off,v,cc in packets(src,unpack(src,'village.json'),'homes'):
+            mat,_,owner=name.partition('#')
+            pages[owner,mat]=off
     chunks = bytearray()
     def write(data):
         pos = len(chunks)
@@ -119,6 +143,7 @@ def bake(path,slug):
                 if key in FLIGHTS:
                     h = faces[int(key)]
                     raw = replacement(v[good],raw[2],h['位置'],h['外观']['门'][0]['中'],FLIGHTS[key]*.17,mat) or raw
+            for old in duplicates.get((key,mat),[]):patches[str(old)]=[]
             patches[str(pages[key,mat])]=[write(r) for r in raw]
     print(len(houses),'homes',total,'openings',len(patches),'panels',len(chunks))
     # Reposition hangings and their parent furniture together. Layouts
