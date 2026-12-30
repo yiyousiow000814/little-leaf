@@ -23,6 +23,8 @@ var shop_skin=preload("res://terrain/places/station_skin.gd").new()
 var station_outside = preload("res://terrain/places/entries.gd").new()
 var station_detail = preload("res://terrain/places/station_detail.gd").new()
 var lamp_shifts = preload("res://terrain/places/lamp_shifts.gd").new()
+var power_roofs := preload("res://terrain/power/roofs/cut.gd").new()
+var solar_city := preload("res://terrain/power/solar/city.gd").new()
 var signals := preload("res://terrain/signals/controller.gd").new()
 var signal_moves = preload("res://terrain/places/signal_moves.gd").new()
 var village_wear = preload("res://terrain/places/wear.gd").new()
@@ -575,6 +577,12 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if signal_moves.index.has(source):
 				signal_moves.apply(source,rows[i+1],geometry)
 				if geometry[0].is_empty() and edges.is_empty():continue
+			power_roofs.patch(source,rows[i+1],geometry)
+			if source=="town/breeze/fixtures00.bin":
+				preload("res://terrain/power/solar/main.gd").clear_breeze(rows[i+1],geometry)
+				if geometry[0].is_empty() and edges.is_empty():continue
+			solar_city.fix(source,rows[i+1],geometry)
+			if geometry[0].is_empty() and edges.is_empty():continue
 			if finish>=0:
 				geometry=station_detail.patch(source,rows[i+1],geometry)
 				if finish<4:

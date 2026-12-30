@@ -124,6 +124,7 @@ var relief97: ImageTexture
 var water97: ImageTexture
 var connected := false
 var sky
+var utilities
 var graded := false
 var streams := []
 var cover
@@ -224,6 +225,7 @@ func install_world():
 			["dryland",9336,5868,Image.FORMAT_R8],["earth_tint",4668,2934,Image.FORMAT_RGB8],
 			["ocean_tint",2334,1467,Image.FORMAT_RGB8]]:
 		var img=Image.create_from_data(item[1],item[2],false,item[3],chunk(source))
+		preload("res://terrain/power/dam/main.gd").water_grid(item[0],img)
 		match item[0]:
 			"land":
 				dem=img
@@ -515,6 +517,11 @@ func _ready():
 		add_child(night)
 		night.setup(self)
 		if has_node("outland"):get_node("outland").doors.schedule=sky
+	if connected:
+		utilities=preload("res://terrain/power/units.gd").new()
+		utilities.name="utilities"
+		add_child(utilities)
+		utilities.setup(self)
 	cam.far=64000.
 	cam.near=1.6
 	var viewport := get_viewport()
@@ -589,6 +596,7 @@ func update_lod(force=false):
 	for branch in streams:branch.focus(cam.global_position)
 	if cover:cover.follow(cam.global_position)
 	if sky:sky.advance(0.)
+	if force and utilities:utilities.follow()
 
 func atmosphere(t):
 	if wilds:

@@ -326,6 +326,9 @@ func load_page(coord:Vector2i,region:Array):
 		data.append(bytes.slice(cursor,cursor+n))
 		cursor+=n
 	assert(cursor==bytes.size())
+	preload("res://terrain/power/solar/main.gd").clear_old(data,coord)
+	var collector=get_parent().get_node_or_null("utilities/waste")
+	if collector:collector.site.clear_old(data,coord)
 	var patch=Node3D.new()
 	patch.name="Plot_%d_%d"%[coord.x,coord.y]
 	var pos=Vector2(coord*SIZE)
@@ -351,7 +354,7 @@ func load_page(coord:Vector2i,region:Array):
 			_crop_range(ears)
 			ears.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			patch.add_child(ears)
-	if not data[1].is_empty():
+	if not data[1].is_empty() and not preload("res://terrain/power/dam/main.gd").replaces(coord):
 		var arr=[]
 		arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX]=data[1].to_vector3_array()

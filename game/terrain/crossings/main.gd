@@ -10,6 +10,7 @@ var pages: FileAccess
 # In the lit world all country lights (including held sites) are owned by
 # WorldLamps. Standalone crossings and daylight-only previews use this archive.
 var world_owns_lamps := false
+var world_owns_grid := false
 const STREET_LIGHTS := ["lamp","lantern","gaslamp"]
 var loaded := {}
 var catalogue := {}
@@ -194,6 +195,9 @@ func read_page(name: String, far: bool) -> Node3D:
 	var span: Array=index.pages[name]
 	pages.seek(int(span[0]))
 	var data: Dictionary=JSON.parse_string(pages.get_buffer(int(span[1])).get_string_from_utf8())
+	if name=="35_17":preload("res://terrain/power/dam/main.gd").remove_legacy(data)
+	data.erase("solarrow")
+	preload("res://terrain/power/solar/parking.gd").level(name,data)
 	if name=="21_33":seat_shed_equipment(data)
 	if name=="45_15" and data.has("cbay"):
 		# The old parking bay sits across the new 2505 tunnel mouth.
@@ -204,8 +208,12 @@ func read_page(name: String, far: bool) -> Node3D:
 	var ids:=[]
 	for k in data:
 		if world_owns_lamps and k in STREET_LIGHTS:continue
+		if world_owns_grid and (k in ["mast","turbine","turbase"] or k.begins_with("footing_") or k.begins_with("wire_")):continue
 		if index.landmarks.has(k)!=far:continue
 		var list: Array=data[k]
+		if k=="solcan" and not list.is_empty():
+			preload("res://terrain/power/solar/parking.gd").place(page,model(k),list)
+			continue
 		if k.get_slice("_",0) in SHRUBS and not entries.is_empty():
 			list=list.filter(clear_entry)
 			if list.is_empty():continue

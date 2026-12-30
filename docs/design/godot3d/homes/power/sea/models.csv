@@ -1,0 +1,16 @@
+original,installed,sha256
+模型/电塔/band.res,models/mast/band.res,b19b1b1acdb68b7007a85b45b9321d9006c3677f3484ccd16750f269cb98d0b8
+模型/电塔/foot.res,models/mast/foot.res,1df6da8ab0befd191501792a599fe93248e13c834f5c8dff0581aa9ff6277331
+模型/电塔/galv.res,models/mast/galv.res,4faff9fd88d190bd47506cd4aae3c2111722418ca416c5fc45bd722336f8dde8
+模型/电塔/insul.res,models/mast/insul.res,1faaef8d551bc1e429297d3627d37ef103a9d21da7cfada008a84e07493045a9
+模型/电塔/steel.res,models/mast/steel.res,4979c151aaf6bf9893f88420415fc7cf29e7176f77a33f6247a9a5c68d74f474
+模型/转子/band.res,models/rotor/band.res,dae97ace60dd5d0bbb361b692803b859291e7e26120c09ab5cd4af14e38061be
+模型/转子/seam.res,models/rotor/seam.res,3dccbd0a2e5bc9efe82b034bffd6aa7951186d9f1c0029399a5dd9c5ee3d264c
+模型/转子/white.res,models/rotor/white.res,9e4df431077085a66a8476dd7d2f83345cbc6d2fb695fe1bcce5088f4f211feb
+模型/塔/band.res,models/tower/band.res,da15c47f870679ac888791207e0c8ab00fab156de00ab0aebef0405134746dc6
+模型/塔/foot.res,models/tower/foot.res,91e4a1ed88f6658fa65adeedf68f1dc38b2b22962ae92093be186b394620d388
+模型/塔/glow.res,models/tower/glow.res,7e527b25656e89b547f5996ba212c56a3b359b1a198c23abef47abe243013000
+模型/塔/seam.res,models/tower/seam.res,9224cc0ce71f3019d861aad594d88f15fde39b32056b386a70c0d2c1176a72cb
+模型/塔/steel.res,models/tower/steel.res,ec85e801d58eb8d8c77717889c31f7fdc86ab9a2dd5635361771bad1675b412e
+模型/塔/white.res,models/tower/white.res,76afc8d24cbb1fc0510a35e65e8cd77b995c2c7b010ac6f87c320dfccdd4c71a
+模型/塔/yellow.res,models/tower/yellow.res,b1fef451d5c83172b2b08998e214045c4b2bfd9dc0b3e4a8b9390f68578e2729
