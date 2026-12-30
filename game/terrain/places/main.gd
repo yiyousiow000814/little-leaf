@@ -36,6 +36,7 @@ var hand_lane=preload("res://terrain/hand/lane.gd").new()
 var luoyu_lane=preload("res://terrain/hand/lane.gd").new()
 var bridge_lane=preload("res://terrain/hand/lane.gd").new()
 var snow_cars=preload("res://terrain/places/snowgate_cars.gd").new()
+var villages=preload("res://terrain/places/village_survey.gd").new()
 var snow_cladding=preload("res://terrain/hand/snowgate.gd").new()
 var craft=preload("res://terrain/hand/section.gd").new()
 var village_wear = preload("res://terrain/places/wear.gd").new()
@@ -221,6 +222,7 @@ func _ready():
 	materials.append(shell_paint.make(Color(.565,.565,.575),.87,Color("ffc27a")))
 	craft.reserve(materials)
 	snow_cladding.reserve(materials,craft.maps)
+	villages.reserve(materials,craft.maps)
 	hand_lane.reserve(materials)
 	luoyu_lane.reserve(materials,materials[hand_lane.slot])
 	bridge_lane.bind_surface(materials,"lane21.bin",preload("res://terrain/hand/bridge_lane.gdshader"),{
@@ -285,6 +287,7 @@ func _stream(eye: Vector3):
 	pier.focus(self,eye)
 	park48.focus(self,eye)
 	snow_cars.focus(self,eye)
+	villages.focus(self,eye,snow_cars)
 	stoops.focus(self,districts,eye)
 	var targets := {}
 	var air=flight_radius()
@@ -315,7 +318,7 @@ func _stream(eye: Vector3):
 			if kind==0 and cell[3]:
 				# Full cells extend up to 64 m beyond the nearest facade.
 				# Leave small villages on the shared hinged-door radius.
-				if slug=="snowgate":range_end=maxf(range_end,360.)
+				if slug=="snowgate" or slug in villages.NAMES:range_end=maxf(range_end,360.)
 				elif city_block:range_end=90.*scenery_scale
 				elif not separate_doors:range_end=maxf(76.,104.*scenery_scale)
 			var score = distance - 68. if kind == 1 and distance < 68. else distance
@@ -744,6 +747,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source==snow_cars.MASK:snow_cars.trim(rows[i+1],geometry)
 			if source.begins_with("town/snowgate/"):preload("res://terrain/places/snow_court.gd").retire(source,rows[i+1],geometry)
 			if source=="town/snowgate/houses00.bin" and snow_cladding.take(rows[i+1],geometry,edges,forest):continue
+			if villages.take(source,rows[i+1],geometry,edges,forest):continue
 			if craft.take(source,rows[i+1],geometry,edges,forest):continue
 			if source=="wheat/homes.bin":
 				if mat==0 and mill_detail.groups.get(rows[i+1]) in ["Walls","Stone","Timber","Roofs"]:

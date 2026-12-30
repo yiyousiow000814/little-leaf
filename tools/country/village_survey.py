@@ -1,0 +1,277 @@
+"""Bake a single village from the matching #740 design, with no change to its neighbours.
+Run with PYTHONPATH=tools/town;tools/wheat;tools/country and arguments DESIGN_DIR SLUG.
+Existing open shells and terrain pages are keyed by owner and by asset offset respectively.
+"""
+import sys
+from pathlib import Path
+import json
+import math
+import struct
+import random
+
+import numpy as np
+import shapely as sh
+from shapely.geometry import shape
+from scipy.spatial import cKDTree
+from scipy.ndimage import map_coordinates
+from snow_streets import ROOT, chunk
+from bank_cover import base, foundations, lift
+from snowgate_grade import ease, unpack
+
+sys.path.insert(0, str(ROOT.parent / 'tools/shell'))
+import transport
+from mesh import groups, Frame
+
+P = ROOT / 'terrain/places'
+
+
+def packets(folder, j, layer):
+    with (folder / (layer+'.bin')).open('rb') as f:
+        for _ in range(5 if layer=='village' else 1):
+            chunk(f)
+        for key, count in j[layer]:
+            offset = f.tell()
+            pos = np.frombuffer(chunk(f), '<f4').reshape(-1,3,3)
+            chunk(f)
+            colors = chunk(f)
+            yield key, offset, pos, colors
+
+
+def homes(plans, j):
+    for h in plans:
+        k = str(h['编号'])
+        q = h['位置']
+        o = np.array(q['门面正中'])
+        rot = np.array([q['往右'],q['往屋里']])
+        rot /= np.linalg.norm(rot,axis=1)[:,None]
+        y = q['一楼地板海拔']
+        w = h['宽']/2
+        rects = [(-w,0,w,h['深'])]+[b['范围'] for b in h['旁边的块']]
+        walls = sh.union_all([sh.Polygon(np.array([[l,b],[r,b],[r,t],[l,t]])@rot+o)
+                              for l,b,r,t in rects])
+        door = h['外观']['门']
+        if door and door[0]['面']=='S' and k in j['entries']:
+            pt = o+np.array([door[0]['中'],door[0]['墙在']])@rot
+            old = j['entries'][k][0]
+            assert np.linalg.norm(pt-np.array([old[0],old[2]]))<.035, (k,pt,old)
+        steps = [p for p in h['外观']['加的东西'] if p['名'] in ('门前台阶','门里台阶')]
+        dz = max([p['级数']*p['每级高'] for p in steps]+[.17*q['门前台阶']])
+        yield k, walls, y-dz, o, rot, steps
+
+
+def read_ground(bounds, slug):
+    x0,z0,x1,z1 = np.r_[np.floor(bounds[:2])-14,np.ceil(bounds[2:])+15].astype(int)
+    z,x = np.mgrid[z0:z1,x0:x1]
+    dem, old = np.zeros_like(x,float), np.zeros_like(x,float)
+    before = foundations(skip=['places/'+slug+'_pads'])
+    pages = []
+    for i in range((x0-4)//768,(x1-3)//768+1):
+        for j in range((z0-4)//768,(z1-3)//768+1):
+            a,b = x-768*i-3,z-768*j-3
+            ix = np.where((a>=0)&(a<=768)&(b>=0)&(b<=768))
+            key = f'{i}_{j}.bin'
+            u = b[ix],a[ix]
+            dem[ix] = base(i,j)[u]
+            old[ix] = dem[ix]+lift(key,before)[u]
+            pages.append((key,ix,u[0]*769+u[1]))
+    return x,z,dem,old,pages
+
+
+def write_ground(slug, pages, dem, old, surface):
+    data = bytearray()
+    for key,q,idx in pages:
+        diff = np.abs(surface[q]-old[q])>.00001
+        rows = np.empty(diff.sum(),dtype='<u4,<f4')
+        rows['f0'] = idx[diff]
+        rows['f1'] = (surface[q]-dem[q])[diff]
+        data += struct.pack('<16sI',key.encode(),len(rows))+rows.tobytes()
+    (P/(slug+'_pads.bin')).write_bytes(data)
+
+
+def yards(houses, parcels, x, z, dem, old):
+    score = np.full(x.shape,1e5)
+    level, distance, weight, sums = np.zeros_like(dem), score.copy(), np.zeros_like(dem), np.zeros_like(dem)
+    plots = [shape(p['geometry']).buffer(0) for p in parcels
+             if p['properties']['kind'] in ('garden','yard','jgarden','court')]
+    tree = sh.STRtree([h[1] for h in houses])
+    allocation = {}
+    for p in plots:
+        # Gardens often have a hole at the house. Avoid assigning a large
+        # shared yard or a courtyard spanning several different elevations.
+        if p.area>1450:continue
+        hit = tree.query(p.buffer(.15),predicate='intersects')
+        if len(hit):
+            best = max(hit,key=lambda i:p.buffer(.25).intersection(houses[i][1]).area)
+            allocation.setdefault(best,[]).append(p)
+    for i,(key,house,y,o,rot,steps) in enumerate(houses):
+        pad = house.buffer(1.5,join_style='mitre')
+        extensions = []
+        for stair in steps:
+            if stair['名']!='门前台阶' or stair.get('往')!='街':continue
+            foot = stair.get('从离墙',0)+stair['级数']*stair['踏面']
+            c = stair.get('中',0)
+            r = stair['宽']*.5
+            extensions.append(sh.Polygon(np.array([[c-r,0],[c+r,0],[c+r,-foot-.38],[c-r,-foot-.38]])@rot+o))
+        yard = sh.union_all([pad]+allocation.get(i,[])+extensions)
+        l,b,r,t = yard.bounds
+        q = np.where((x>=l-10)&(x<=r+10)&(z>=b-10)&(z<=t+10))
+        pts = sh.points(x[q],z[q])
+        dh = sh.distance(pts,house)
+        d = sh.distance(pts,yard)
+        rank = np.where(dh<=1.5,dh-2,d+dh*.0001)
+        win = rank<score[q]
+        at = tuple(v[win] for v in q)
+        level[at] = y-.035
+        score[at] = rank[win]
+        distance[q] = np.minimum(distance[q],d)
+        w = ((1-ease(d/10))/(d+.02))**2
+        weight[q] += w
+        sums[q] += (y-.035)*w
+    outside = (distance>0)&(distance<10)
+    level[outside] = sums[outside]/weight[outside]
+    tie = dem+(old-dem)*ease((distance-6)/4)
+    return level+(tie-level)*ease((distance-1)/9), distance, level, score
+
+
+def sample(layer,x,z,px,pz):
+    return map_coordinates(layer,[pz-z[0,0],px-x[0,0]],order=1,mode='nearest')
+
+
+def pavement(geom, x, z, old, target, guard):
+    # Pin the existing road beds and hard surfaces, including interpolated
+    # vertices at the edge of their walkable triangles.
+    tri = geom[:,:,[0,2]]
+    q = np.where(guard)
+    tree = sh.STRtree(sh.polygons(tri))
+    i = np.unique(tree.query(sh.points(x[q],z[q]),predicate='dwithin',distance=1.05)[0])
+    at = tuple(v[i] for v in q)
+    target[at] = old[at]
+
+
+def vehicles(sm, j, V):
+    adjusted = {(k,x,z):(u,v) for k,x,z,u,v in j['parking_grade']['adjustments']}
+    tree = cKDTree(V[:,:,[0,2]].mean(1))
+    for rec in sm:
+        p = rec['properties']
+        kind = p['kind']
+        if kind not in transport.FLEET:continue
+        x,z = rec['geometry']['coordinates']
+        x,z = adjusted.get((kind,x,z),(x,z))
+        a = p['angle']
+        groups.clear()
+        transport.car(Frame(x,z,0,a,'Props'),kind,p['scale'],random.Random(1))
+        ref = np.array([r[:3] for r in groups['Props']])
+        d,i = tree.query(ref[0,:,:2].mean(0))
+        span = V[i:i+len(ref)]
+        assert len(span)==len(ref) and np.abs(span[:,:,[0,2]].mean(1)-ref[:,:,:2].mean(1)).max()<.013,(kind,x,z)
+        # The old chassis follows the surveyed bay. Fit its support plane,
+        # excluding any independently posed wheels and tyre squash.
+        u,v = span[:30,:,[0,2]].mean(1).T
+        h = span[:30,:,1].mean(1)-ref[:30,:,2].mean(1)
+        y,dx,dz = np.linalg.lstsq(np.c_[u*0+1,u-x,v-z],h,rcond=None)[0]
+        yield [kind,x,round(y,4),z,a,round(dx,5),round(dz,5)], [int(i),len(ref)]
+
+def lighting(sm, j, slug, lamps, styles):
+    points = [r for r in lamps['new']+lamps['old'] if r[6]==slug]
+    used = set()
+    for rec in sm:
+        p = rec['properties']
+        if p['kind']!='lamp' or not p.get('style'):continue
+        x,z = rec['geometry']['coordinates']
+        dist,row = min((math.hypot(x-r[0],z-r[2]),r) for r in points)
+        assert dist<2.5 and row[10] not in used, (x,z,dist)
+        used.add(row[10])
+        if row[10] not in lamps['skip']:
+            styles[str(row[10])] = [p['style'],p['face']]
+    print('lamps',len(used),'retired',used.intersection(lamps['skip']))
+    return used
+
+
+def generate(s, slug):
+    folder = ROOT/'wheat'/slug
+    j = unpack(folder,'village.json')
+    plans = unpack(s,'房子/'+s.name+'.json')
+    sm = unpack(s,'地图/小物件.geojson')['features']
+    plots = unpack(s,'地图/地块.geojson')['features']
+    houses = list(homes(plans,j))
+    ids = {row[0] for row in houses}
+    assert ids<=set(j['anchors'])
+    x,z,dem,old,pages = read_ground(sh.total_bounds([r[1] for r in houses]),slug)
+    target,distance,level,rank = yards(houses,plots,x,z,dem,old)
+    lamps = unpack(P,'world_lamps.json')
+    styles = {}
+    poles = lighting(sm,j,slug,lamps,styles)
+    path = (folder/'village.bin').relative_to(ROOT).as_posix()
+    shifted = unpack(P,'lamp_shifts.json').get(path,{})
+    info = dict(styles=styles,spans={},cars=[],ids=sorted(ids),bounds=sh.total_bounds([r[1] for r in houses]).tolist())
+    # Keep bridges, road geometry and existing parking aprons at their survey heights.
+    for key,off,v,colors in packets(folder,j,'village'):
+        if key in ('Highway','Cobbles','Walk','Foot','Kerb','Border'):
+            pavement(v,x,z,old,target,distance<10)
+        if key=='Fences' and slug=='dongcha':
+            # The reference shows open two-rail fencing. Keep both existing
+            # rails, posts, plinths and gates. Only retire repeated infill sets
+            # (box, peaked cap, nail) emitted by fences._pickets.
+            rgb = np.rint(np.frombuffer(colors,'<f4').reshape(-1,3,4)[:,0,:3]*255).astype(int)
+            labels = rgb@[65536,256,1]
+            oak = np.isin(labels,[0xa46e43,0xb37a49,0xbe8a57,0xbb8350])
+            starts = np.flatnonzero(oak & ~np.roll(oak,1))
+            starts = starts[starts+36<=len(v)]
+            spans = []
+            for i in starts:
+                if not oak[i:i+24].all() or not (labels[i+24:i+36]==0x3e4d4b).all():continue
+                if spans and i==sum(spans[-1]):spans[-1][1]+=36
+                else:spans.append([int(i),36])
+            info['rails'] = [off,len(v),spans]
+        if key not in ('Props','PorchLight'):continue
+        spans = []
+        known = shifted.get(str(off),[0,[]])[1]
+        centres = v[:,:,[0,2]].mean(1)
+        tree = cKDTree(centres)
+        for px,py,pz in j['lights']:
+            dist,uid = min((math.hypot(px-r[0],pz-r[2]),r[10]) for r in lamps['old'] if r[6]==slug)
+            if any(math.hypot(px-r[0],pz-r[2])<.03 for r in j['lights'] if r[0]!=px):
+                raise ValueError('overlapping posts')
+            hit = sorted(tree.query_ball_point([px,pz],.36))
+            hit = [i for i in hit if py-3.55<v[i,:,1].mean()<py+.61]
+            if any(a<=i<a+n for a,n,*_ in known for i in hit):continue
+            if dist>.75 or uid not in poles or str(uid) not in styles:continue
+            count = 150 if key=='Props' else 21
+            assert len(hit)==count and hit[-1]-hit[0]==count-1,(uid,key,len(hit))
+            spans.append([int(hit[0]),count,uid,[]])
+        if spans:info['spans'][str(off)]=[len(v),sorted(spans)]
+        if key=='Props':
+            info['key'] = off
+            info['count'] = len(v)
+            for car,(start,n) in vehicles(sm,j,v):
+                # Remove cars before drawing, but after the lamp pass.
+                delta = sum(w for b,w,*_ in spans+known if b<start)
+                info['cars'].append(car+[start-delta,n])
+                _,cx,h,cz,a,dx,dz = car
+                u = (x-cx)*math.cos(a)+(z-cz)*math.sin(a)
+                w = (z-cz)*math.cos(a)-(x-cx)*math.sin(a)
+                d = np.maximum(abs(u)-2.6,abs(w)-1.42)
+                alpha = ease((d-.2)/1.1)
+                target = old+(target-old)*alpha
+            info['count'] -= sum(row[1] for row in spans+known)
+            info['cars'].sort(key=lambda row:row[-2])
+    # The coarsely triangulated apron can extend its one-metre support
+    # across the wall line. Give the solid footprint back to the floor.
+    core = ease((-rank-.5)/1.4)
+    target += core*(level-target)
+    # Large shared compounds span more than one house. The level of the
+    # closest *house* does not necessarily belong to the court at the foot.
+    for rec in plots:
+        if rec['properties']['kind'] not in ('yard','park','plaza','water','schoolyard','parking','asphalt'):continue
+        poly = shape(rec['geometry']).buffer(0)
+        if rec['properties']['kind']=='yard' and poly.area<=1450:continue
+        active = (distance<10)&(core<.999)
+        d = sh.distance(sh.points(x[active],z[active]),poly)
+        target[active] += (old[active]-target[active])*(1-core[active])*(1-ease(d/3))
+    print('shells',len(ids),'parked',len(info['cars']),'grade samples',np.sum(abs(target-old)>.00001))
+    write_ground(slug,pages,dem,old,target)
+    (P/(slug+'_survey.json')).write_text(json.dumps(info,ensure_ascii=False,separators=(',',':'))+'\n',newline='\n',encoding='utf-8')
+
+
+if __name__=='__main__':
+    generate(Path(sys.argv[1]),sys.argv[2])

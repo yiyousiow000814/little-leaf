@@ -7,15 +7,20 @@ var owners={}
 var slots:={}
 var origin:={}
 
-func reserve(materials:Array,maps:Texture2DArray):
-	var info=JSON.parse_string(FileAccess.get_file_as_string(BASE+".json"))
-	var f=FileAccess.open(BASE+"00.bin",FileAccess.READ)
+func reserve(materials:Array,maps:Texture2DArray,folder:String=BASE,selected:Dictionary={}):
+	var info=JSON.parse_string(FileAccess.get_file_as_string(folder+".json" if folder==BASE else folder.get_base_dir()+"/village.json"))
+	var f=FileAccess.open(folder+("00.bin" if folder==BASE else ".bin"),FileAccess.READ)
 	var lookup={}
-	for row in info.streams[0]:
-		var name:String=row[0]
-		var owner:=str(int(row[1]))
+	var village=folder!=BASE
+	if village:
+		f.get_32()
+		var size=f.get_32()
+		f.seek(f.get_position()+size)
+	for row in (info.homes if village else info.streams[0]):
+		var name:String=row[0].get_slice("#",0)
+		var owner:String=row[0].get_slice("#",1) if village else str(int(row[1]))
 		owners[f.get_position()]=owner
-		if owner!="2312" and (name.begins_with("Panel_") or name=="Timber"):
+		if (selected.has(owner) if village else owner!="2312") and (name.begins_with("Panel_") or name=="Timber"):
 			if not lookup.has(name):
 				var mat:=ShaderMaterial.new()
 				mat.shader=preload("res://terrain/hand/snowgate.gdshader")
@@ -31,8 +36,8 @@ func reserve(materials:Array,maps:Texture2DArray):
 			var index:=f.get_position()
 			slots[index]=lookup[name]
 			var a=info.anchors[owner]
-			origin[index]=Vector3(a[0],a[1],a[2])+MOVES.get(owner,Vector3.ZERO)
-		for j in 4:
+			origin[index]=Vector3(a[0],a[1],a[2])+(Vector3.ZERO if village else MOVES.get(owner,Vector3.ZERO))
+		for j in (3 if village else 4):
 			f.get_32()
 			var length=f.get_32()
 			f.seek(f.get_position()+length)

@@ -1,0 +1,86 @@
+extends RefCounted
+## One overlay per village. Use the same triangle IDs for display and collision.
+const NAMES=["dongcha"]
+const DIR="res://terrain/places/"
+var shells={}
+var props={}
+var live={}
+
+static func survey(slug:String)->Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(DIR+slug+"_survey.json"))
+
+static func styles(data:Dictionary):
+	for slug in NAMES:data.merge(survey(slug).styles,true)
+
+static func cuts(data:Dictionary):
+	for slug in NAMES:
+		var path="wheat/"+slug+"/village.bin"
+		var spans=survey(slug).spans
+		for offset in spans:
+			var rec=spans[offset]
+			data.get_or_add(path,{}).get_or_add(offset,[rec[0],[]])[1].append_array(rec[1])
+
+func reserve(materials,maps):
+	for slug in NAMES:
+		var info=survey(slug)
+		var owners={}
+		for id in info.ids:owners[id]=true
+		var shell=preload("res://terrain/hand/snowgate.gd").new()
+		var dir="wheat/"+slug+"/"
+		shell.reserve(materials,maps,"res://"+dir+"homes",owners)
+		shells[dir+"homes.bin"]=shell
+		props[dir+"village.bin"]=info
+
+func focus(parent,eye:Vector3,fleet):
+	if "--lamp-baseline" in OS.get_cmdline_user_args():return
+	for source in props:
+		var info=props[source]
+		var b=info.bounds
+		var pt=Vector2(eye.x,eye.z)
+		var dist=pt.distance_to(pt.clamp(Vector2(b[0],b[1]),Vector2(b[2],b[3])))
+		if live.has(source):
+			if dist>420.:
+				live[source].queue_free()
+				live.erase(source)
+		elif dist<370.:
+			var node=Node3D.new()
+			node.name="Parking_"+source.get_base_dir().get_file()
+			parent.add_child(node)
+			fleet.add_cars(node,info.cars,true)
+			live[source]=node
+
+func take(source,key,geometry,edges,groups)->bool:
+	if shells.has(source):
+		return shells[source].take(key,geometry,edges,groups)
+	if not props.has(source):return false
+	var info=props[source]
+	if info.has("rails") and int(info.rails[0])==key:
+		if geometry[0].size()!=int(info.rails[1])*36:
+			push_error("Rebuild rail cuts for "+source)
+			return false
+		for j in 3:
+			var stride=48 if j==2 else 36
+			var kept=PackedByteArray()
+			var pos=0
+			for span in info.rails[2]:
+				kept.append_array(geometry[j].slice(pos,int(span[0])*stride))
+				pos=(int(span[0])+int(span[1]))*stride
+			kept.append_array(geometry[j].slice(pos))
+			geometry[j]=kept
+		return false
+	if int(info.key)!=key:return false
+	var count=int(info.count)
+	if "--lamp-baseline" in OS.get_cmdline_user_args():return false
+	if geometry[0].size()!=count*36:
+		push_error("Rebuild parking for "+source)
+		return false
+	for j in 3:
+		var stride=48 if j==2 else 36
+		var kept=PackedByteArray()
+		var pos=0
+		for row in info.cars:
+			kept.append_array(geometry[j].slice(pos,int(row[7])*stride))
+			pos=(int(row[7])+int(row[8]))*stride
+		kept.append_array(geometry[j].slice(pos))
+		geometry[j]=kept
+	return false

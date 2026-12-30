@@ -21,6 +21,7 @@ func _init():
 	if active.is_empty():
 		return
 	var extra: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://terrain/places/lamp_shifts_styles.json"))
+	preload("res://terrain/places/village_survey.gd").cuts(extra)
 	for path in extra:
 		for key in extra[path]:
 			var cut: Array = extra[path][key]

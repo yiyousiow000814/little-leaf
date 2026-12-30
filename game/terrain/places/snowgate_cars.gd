@@ -2,7 +2,7 @@ extends RefCounted
 ## New models share the car shader. Keep each old traffic page in place:
 ## masking just the recorded faces preserves bus shelters, lamps and ploughs.
 const MASK="town/snowgate/town_traffic00.bin"
-const COLOURS={"car_g":"527862","car_v":"9a6483","car_b":"486d94","car_w":"e7dfca","car_r":"bc493b"}
+const COLOURS={"car":"648fa7","car2":"c86943","car_y":"dba23e","car_g":"527862","car_v":"9a6483","car_b":"486d94","car_w":"e7dfca","car_r":"bc493b"}
 var rows=JSON.parse_string(FileAccess.get_file_as_string("res://terrain/places/snowgate_cars.json"))
 var ranges={}
 var cache={}
@@ -38,8 +38,9 @@ func trim(key:int,geo:Array):
 		b.append_array(a.slice(at))
 		geo[j]=b
 
-func model(kind:String)->ArrayMesh:
-	if cache.has(kind):return cache[kind]
+func model(kind:String,summer:=false)->ArrayMesh:
+	var key=kind+("_summer" if summer else "")
+	if cache.has(key):return cache[key]
 	var source="b_pass" if kind=="van" else ("g_dun" if kind=="car2" else "car_dun")
 	var f=FileAccess.open("res://terrain/leafcar/"+source+".bin",FileAccess.READ)
 	var length=f.get_32()
@@ -59,13 +60,24 @@ func model(kind:String)->ArrayMesh:
 	arr[Mesh.ARRAY_COLOR]=colors
 	arr[Mesh.ARRAY_TEX_UV]=uv
 	arr[Mesh.ARRAY_INDEX]=bytes.slice(8+count*48).to_int32_array()
+	# Silver winter chain is a separate authored component on car_dun.
+	if summer and source=="car_dun":
+		assert(count==23597)
+		var ids:PackedInt32Array=arr[Mesh.ARRAY_INDEX]
+		var dry:=PackedInt32Array()
+		for i in range(0,ids.size(),3):
+			if ids[i]>=14730 and ids[i]<17891:continue
+			dry.append(ids[i])
+			dry.append(ids[i+1])
+			dry.append(ids[i+2])
+		arr[Mesh.ARRAY_INDEX]=dry
 	var mesh=ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr)
 	var finish=ShaderMaterial.new()
 	finish.shader=preload("res://terrain/leafcar/finish.gdshader")
 	finish.set_shader_parameter("mud_a",0.)
 	mesh.surface_set_material(0,finish)
-	cache[kind]=mesh
+	cache[key]=mesh
 	return mesh
 
 func focus(parent:Node3D,eye:Vector3):
@@ -80,13 +92,16 @@ func focus(parent:Node3D,eye:Vector3):
 	node.name="SnowgateParking"
 	parent.add_child(node)
 	preload("res://terrain/places/snow_court.gd").mount(node)
-	for row in rows:
+	add_cars(node,rows)
+
+func add_cars(parent:Node3D,vehicles:Array,summer:=false):
+	for row in vehicles:
 		var car=MeshInstance3D.new()
-		car.mesh=model(row[0])
+		car.mesh=model(row[0],summer)
 		var up=Vector3(-row[5],1.,-row[6]).normalized()
 		var orient=Basis(Quaternion(Vector3.UP,up))*Basis(Vector3.UP,-PI*.5-row[4])
 		car.transform=Transform3D(orient,Vector3(row[1],row[2]-.003,row[3]))
-		node.add_child(car)
+		parent.add_child(car)
 		var body=StaticBody3D.new()
 		body.collision_layer=16
 		body.collision_mask=0
