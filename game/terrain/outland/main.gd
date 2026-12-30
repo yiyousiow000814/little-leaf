@@ -50,6 +50,7 @@ func _ready():
 const Beacon = preload("res://terrain/outland/beacon.gd")
 
 func install(key, models):
+	preload("res://terrain/outland/tower_stairs.gd").fit(key,models,anchors)
 	var globe:=Beacon.extract(key,models[0],anchors[key])
 	if key in ["1933","1951"]:preload("res://terrain/outland/platform_well.gd").shell(key,models,anchors)
 	preload("res://terrain/outland/station_jamb.gd").shell(key,models,anchors)

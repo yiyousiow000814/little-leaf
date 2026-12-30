@@ -1,0 +1,2 @@
+area,id,storeys,reached,result,stage,reason,steps,metres,max_rise,start_x,start_z,end_x,end_z,end_h,elapsed_ms
+cherry,37,1,1,pass,return,,4414,219.229,0.1550,21448.000,12359.000,21448.000,12359.000,58.680,1033

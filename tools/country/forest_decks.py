@@ -173,7 +173,11 @@ def bake():
         axes=np.array([place['往右'],place['往屋里']])
         shift=np.array([-.40,-.28] if key==121 else [-.6,-1.19])@axes
         if mat=='Timber':
-            if key!=132 or len(q)!=5460:continue
+            if key!=132 or addr[1]!=15464901:continue
+            # Match the lantern base in the same post-landing row as the renderer.
+            for stage in previous:
+                if addr in stage:q=corrected(q,stage[addr])
+            assert len(q)==5460
             ids=np.arange(4356,4440)
         elif key==121:
             ids=np.r_[np.arange(256,320),np.arange(1032,1080)]
@@ -189,7 +193,18 @@ def bake():
         mask=np.zeros(len(q),bool)
         mask[ids]=True
         patches[addr]=(np.flatnonzero(np.diff(np.r_[0,mask,0])).tolist(),[(-1,chunk)])
-    assert len(patches)>=16
+    # Tree root over the floor between the exchange stump and the trunk.
+    # The entrance cut left a clipped ring separate from the original root.
+    for key,mat,addr,q in meshes('sylvan',{131},{'Timber'}):
+        for stage in previous:
+            if addr in stage:q=corrected(q,stage[addr])
+        assert addr[1]==12780039 and len(q)==83365
+        root=q[81795:81817].copy()
+        assert np.all(np.rint(root[:,:,6:9]*255)==[154,132,100])
+        base=houses[131]['位置']['一楼地板海拔']-.17
+        root[:,:,1]=base+(root[:,:,1]-base)*.05
+        patches[addr]=([81795,81817],[(-1,root)])
+    assert len(patches)>=18
     (PLACES/'sylvan_decks.bin').write_bytes(encode(gates,patches))
 
 

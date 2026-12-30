@@ -250,8 +250,11 @@ def split_plinth(f,p,slots,h):
     l,b,r,t=(x,y,u,v) if horizontal else (y,x,v,u)
     span=[(l,r)]
     if t-b<.65:
+        # An open elevated deck is not a ground-floor plinth. The first
+        # stairs below it must retain their surveyed depth and width.
         if 0<=z and high<=.5:
             for tier in h['体量']:
+                if h['编号'] in (13292,13258,13237,13298,13459) and tier.get('四面敞开') and tier['底']>high:continue
                 a0,b1,a1,b2=tier['范围']
                 if not horizontal:a0,b1,a1,b2=b1,a0,b2,a1
                 if b1+.05<b and t<b2-.05:

@@ -587,6 +587,7 @@ func _stream(eye:Vector3):
 		var dy := probe.y-float(plan[2])
 		var high := float(plan[19]) if district=="outland" else float(plan[11])*4.
 		if district=="star" and plan[0]=="176":high=STAR_TOWER_HEIGHT
+		if district=="oldcity" and plan[0]=="82":high=33.2 # #740 fourth flight ends at 28.50 m
 		if district=="crane":high=preload("res://terrain/rooms/crane_landings.gd").DECK.get(plan[0],high)
 		if dy < -3. or dy > 5.+high:
 			continue

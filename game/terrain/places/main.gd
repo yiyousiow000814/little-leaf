@@ -94,6 +94,7 @@ func _ready():
 	station_outside.load_bank("res://terrain/places/station_outside.bin")
 	locate_shed()
 	entries.load_bank("res://terrain/places/yard_fix.bin")
+	entries.load_bank("res://terrain/places/beacon_grade.bin")
 	entries.load_bank("res://terrain/places/library.bin")
 	passages.load_bank("res://terrain/places/passage.bin")
 	corridors.load_bank("res://terrain/places/corridors.bin")
@@ -444,6 +445,9 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				if tree_slot in [0,1,2]:continue
 			if village_wear.city_copy(source,rows[i+1]):
 				continue
+			# #740 station 91 replaces the old terminal 90, including its closed south wall.
+			if source=="terrain/places/junctions.bin" and rows[i+1] in [1414155,1414352,1424293,1432201,1432590,1442872,1444218,1452320]:
+				continue
 			if source=="wheat/nanmai/homes.bin" and replaced_shed.has(int(rows[i+1])):
 				continue
 			if crane_corners.banks.has(source) and crane_corners.banks[source][3].has(rows[i+1]):
@@ -473,6 +477,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			fp.seek(rows[i+1])
 			var edges := []
 			var raw = village_wear.patch(source,rows[i+1],[block(fp),block(fp),block(fp)])
+			if source=="town/oldcity/town_traffic00.bin":preload("res://terrain/places/old_platform.gd").align(rows[i+1],raw)
 			if local_water(source,rows[i+1]):
 				if not forest.has(water_slot):forest[water_slot]=[PackedByteArray(),PackedByteArray(),PackedByteArray()]
 				for channel in 3:forest[water_slot][channel].append_array(raw[channel])
@@ -606,6 +611,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 		var output=surface(chunk[0],chunk[1],chunk[2],slot)
 		if chunk.size()==7:finishes.apply(output[0],chunk)
 		meshes.append(output)
+	if moving.has("fogport:556"):
+		preload("res://terrain/places/fog_tower.gd").new().door(moving)
 	for uid in moving:
 		var active_entry = moving[uid]
 		var gate = active_entry[0]

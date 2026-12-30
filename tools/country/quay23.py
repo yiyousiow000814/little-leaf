@@ -33,18 +33,21 @@ def pack(h,b):
     blob=json.dumps(h,separators=(',',':')).encode()
     return struct.pack('<I',len(blob))+blob+b
 
-def region(game,shard):
-    old,raw=read(game/LOC)
-    new,body=read(shard/LOC)
-    assert not ({r[0]for r in old}&set(KEYS))
+def region(game,shard,district='coast',keys=None):
+    keys=KEYS if keys is None else keys
+    rooms=LOC.with_name(district+'.bin')
+    doors=ENTRY.with_name(district+'.bin')
+    old,raw=read(game/rooms)
+    new,body=read(shard/rooms)
+    assert not ({r[0]for r in old}&set(keys))
     offset=len(old)
     for rec in new:
         rec[8]+=len(raw)
         old.append(rec)
-    patch={LOC:pack(old,raw+body)}
-    (catalog,spans),data=read(game/ENTRY)
-    (gates,updates),blob=read(shard/ENTRY)
-    assert not ({r[0]for r in catalog}&set(KEYS))
+    patch={rooms:pack(old,raw+body)}
+    (catalog,spans),data=read(game/doors)
+    (gates,updates),blob=read(shard/doors)
+    assert not ({r[0]for r in catalog}&set(keys))
     for name,blocks in updates.items():
         target=spans.setdefault(name,[])
         for key,pos in zip(blocks[::2],blocks[1::2]):
@@ -58,10 +61,10 @@ def region(game,shard):
             ids[ids>=0]+=len(catalog)
             body=zlib.compress(payload,4)
             data.extend(struct.pack('<II',size,len(body))+body)
-    patch[ENTRY]=pack([catalog+gates,spans],data)
+    patch[doors]=pack([catalog+gates,spans],data)
     ledger=json.loads((game/LEDGER).read_bytes())
-    item,=[r for r in ledger if r[0]=='coast']
-    item[1:]=[len(catalog)+len(gates),item[2]+1,len(patch[ENTRY])]
+    item,=[r for r in ledger if r[0]==district]
+    item[1:]=[len(catalog)+len(gates),item[2]+(1 if district=='coast' else len(gates)),len(patch[doors])]
     patch[LEDGER]=(json.dumps(ledger,indent=1)+'\n').encode()
     (step,zones),src=read(game/AREAS)
     body=bytearray()
@@ -69,7 +72,7 @@ def region(game,shard):
         off,n=index[6:8]
         data=src[off:off+n]
         index[6]=len(body)
-        if slug=='coast':
+        if slug==district:
             assert index[9]==offset,(index[9],offset)
             cells={(r[0],r[1]):r for r in json.loads(zlib.decompress(data))}
             for i,rec in enumerate(new,offset):

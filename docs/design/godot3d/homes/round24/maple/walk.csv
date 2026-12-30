@@ -1,0 +1,4 @@
+area,id,storeys,reached,result,stage,reason,steps,metres,max_rise,start_x,start_z,end_x,end_z,end_h,elapsed_ms
+maple,151,4,4,pass,return,,3466,188.665,0.1783,24506.000,6275.800,24506.000,6275.800,29.562,1600
+maple,157,9,9,pass,return,,4550,268.773,0.2270,24296.000,7050.000,24296.000,7050.000,30.360,1029
+maple,171,4,4,pass,return,,4870,252.574,0.2044,25634.600,6472.100,25634.600,6472.100,32.018,2409

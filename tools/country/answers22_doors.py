@@ -1,4 +1,5 @@
 """Rebuild the two affected #740 4e1b9fef exterior records."""
+import json
 import subprocess
 import tempfile
 from pathlib import Path
@@ -127,6 +128,8 @@ def bath(gates,ops):
 
 
 if __name__=='__main__':
+    ledger_path = PLACES/'entries'/'ledger.json'
+    ledger = json.loads(ledger_path.read_bytes())
     for key,correct in [('canopy',lookout),('onsen',bath)]:
         path=PLACES/'entries'/f'{key}.bin'
         base=subprocess.check_output(['git','show','c1997c8f4:'+path.relative_to(GAME.parent).as_posix()],cwd=GAME.parent)
@@ -136,4 +139,9 @@ if __name__=='__main__':
             gates,ops=decode(source,True)
         assert encode(gates,ops)==base
         correct(gates,ops)
-        path.write_bytes(encode(gates,ops))
+        data = encode(gates,ops)
+        row, = [r for r in ledger if r[0] == key]
+        assert len(gates) == row[1]
+        path.write_bytes(data)
+        row[3] = len(data)
+    ledger_path.write_bytes((json.dumps(ledger, indent=1)+'\n').encode())
