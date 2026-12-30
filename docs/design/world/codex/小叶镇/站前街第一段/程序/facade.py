@@ -11,10 +11,44 @@ S=[w for w in E_['窗'] if w['面']=='S'];SW=[w for w in S if w['层']==1];UW=[w
 base={l['层']:l['底'] for l in E_['层']}
 glass=[];dark=[]
 def hor(prof,x0,x1,col,kind=.8,va=.02):extr([(y,z) for y,z in prof],x0,x1,(0,0,0),col,kind,va=va)
+FACE=ST.get('面','木板');WS=ST.get('窗式','三扇')
+def sheet(x0,x1,z0,z1,y,col,kind,step=.13,uv=None,amp=0.):
+    """一整片，边上格子密一点，暗处才算得准"""
+    def ax(a,b):
+        n=max(1,round((b-a)/step));q=np.linspace(a,b,n+1).tolist();e=[a+.025,b-.025] if b-a>.09 else []
+        return sorted(set(round(v,4) for v in q+e))
+    X,Z=ax(x0,x1),ax(z0,z1);P=[(x,y+(amp and dis(x,z)),z) for x in X for z in Z];n=len(Z);F=[];U=[]
+    for i in range(len(X)-1):
+        for j in range(n-1):q=[i*n+j,(i+1)*n+j,(i+1)*n+j+1,i*n+j+1];F.append(q);U.append([(uv(P[k]) if uv else (P[k][0],P[k][2])) for k in q])
+    H.add(P,F,col,[(0,0,0)]*len(P),kind,U)
 def boards(x0,x1,z0,z1,y,col):
+    # 木板的缝画在着色器里：kind = 1.3 + 板宽，v 从第一块板的边量起
     if x1-x0<.03:return
-    n=max(1,round((x1-x0)/ST.get('板宽',.118)));w=(x1-x0)/n
-    for i in range(n):box((w-.0035,.022,z1-z0),(x0+w*(i+.5),y+.011+R.uniform(-.0008,.0008),(z0+z1)/2),axis=2,col=col,bev=.0045,va=.045)
+    n=max(1,round((x1-x0)/ST.get('板宽',.118)));w=(x1-x0)/n;o=R.uniform(0,30)
+    sheet(x0,x1,z0,z1,y,vary(col,.02),1.3+w,uv=lambda p:(p[2]+o,p[0]-x0))
+def panels(x0,x1,z0,z1,y,col):
+    # 嵌板：四边木框，中间一块退进去、四边削薄的板
+    if x1-x0<.03:return
+    w,h=x1-x0,z1-z0
+    if w<.24 or h<.24:box((w-.002,.03,h-.002),(x0+w/2,y+.012,z0+h/2),axis=0 if w>h else 2,col=col,bev=.004);return
+    n=max(1,round(w/.62));pw=w/n;cuts=[z0,z1] if h<1.2 else [z0,z0+(z1-z0)*.36,z1];s=.075
+    for i in range(n+1):
+        x=x0+pw*i;a,b=(max(x0,x-s/2) if 0<i<n else (x0 if i==0 else x1-s)),(min(x1,x+s/2) if 0<i<n else (x0+s if i==0 else x1));box((b-a,.034,h),((a+b)/2,y+.006,z0+h/2),axis=2,col=col,bev=.004)
+    for i in range(n):
+        a,b=x0+pw*i+(s if i==0 else s/2),x0+pw*(i+1)-(s if i==n-1 else s/2)
+        for k,z in enumerate(cuts):
+            c=z+s/2 if k==0 else z-s/2 if k==len(cuts)-1 else z;box((b-a,.032,s),((a+b)/2,y+.007,c),axis=0,col=col,bev=.004)
+        for k in range(len(cuts)-1):
+            c0=cuts[k]+(s if k==0 else s/2);c1=cuts[k+1]-(s if k==len(cuts)-2 else s/2)
+            sweep(b-a,c1-c0,[(0,y-.010),(.005,y-.013),(.012,y-.008),(.017,y+.004),(.020,y+.012),(.062,y+.002),(.066,y+.0)],((a+b)/2,0,c0),up(col,1.04),.8,va=.01)
+            sheet(a+.066,b-.066,c0+.066,c1-.066,y+.0,vary(col,.03),1.,uv=lambda p,o=R.uniform(0,30):(p[2]+o,p[0]))
+def fill(*a):
+    if FACE=='灰泥':sheet(a[0],a[1],a[2],a[3]+.16,0.,WALL,.40,amp=1)
+    elif FACE=='嵌板':panels(*a)
+    else:boards(*a)
+from mathutils import noise
+def dis(x,z):
+    q=V((x*.9+hid,3.1,z*1.1));return (noise.noise(q)*.6+noise.noise(q*2.7)*.3)*.004-.0035
 def pilaster(x,w,z0,z1):
     box((w,.05,z1-z0-.25),(x,-.018,(z0+z1)/2+.02),axis=2,col=PAINT,bev=.006,va=.02)
     sweep(w-.07,z1-z0-.36,[(0,-.0435),(.0,-.0475),(.006,-.049),(.012,-.0475),(.016,-.0435)],(x,0,z0+.23),PAINT2,.8,va=.02)
@@ -43,19 +77,36 @@ holes=[(d0+.005,d1-.005,-1,2.27)]+[(w['中']-w['宽']/2-.02,w['中']+w['宽']/2+
 xs=sorted([-HW+.05,HW-.05]+[x for h in holes for x in h[:2]])
 for a,b in zip(xs[:-1],xs[1:]):
     m=(a+b)/2;H0=[h for h in holes if h[0]<m<h[1]]
-    if not H0:boards(a,b,.375,zt,-.010,PAINT)
+    if not H0:fill(a,b,.375,zt,-.010,PAINT)
     else:
-        if H0[0][2]>0:boards(a,b,.375,H0[0][2],-.010,PAINT)
-        boards(a,b,H0[0][3],zt,-.010,PAINT)
+        if H0[0][2]>0:fill(a,b,.375,H0[0][2],-.010,PAINT)
+        fill(a,b,H0[0][3],zt,-.010,PAINT)
 cand=[(-HW+.105,.19),(HW-.185,.17),(d0-.075,.16),(d1+.075,.16)]
-for i,(x,w) in enumerate(cand):
+for i,(x,w) in enumerate(cand if FACE!='灰泥' else []):
     if any(h[0]-.07<x+w/2 and h[1]+.07>x-w/2 for h in holes[1:]) or (i>1 and min(abs(x-cand[0][0]),abs(x-cand[1][0]))<.22):continue
     pilaster(x,w,.375,zt)
 # 横楣
-hor([(.02,zt-.02),(-.045,zt-.02),(-.045,zt+.0),(-.034,zt+.006),(-.034,zt+.155),(.02,zt+.155)],-HW-.01,HW-.05,PAINT)
-q=[(.02,zt+.15),(-.036,zt+.15)]+[(-.036-.040*math.sin(t),zt+.15+.045*(1-math.cos(t))) for t in np.linspace(0,pi/2,6)][1:]+[(-.080,zt+.200)]+[(-.128,zt+.204)]+arc(-.128,zt+.216,.012,-pi/2,-pi,4)[1:]+[(-.140,zt+.252),(-.150,zt+.262),(-.150,zt+.274),(.02,zt+.312)]
-hor(q,-HW-.025,HW-.045,PAINT)
-hor([(.02,zt+.320),(-.156,zt+.280),(-.160,zt+.266),(-.155,zt+.266),(-.151,zt+.274),(.02,zt+.314)],-HW-.03,HW-.04,lin('8d9094'),.05)
+if FACE!='灰泥':
+    hor([(.02,zt-.02),(-.045,zt-.02),(-.045,zt+.0),(-.034,zt+.006),(-.034,zt+.155),(.02,zt+.155)],-HW-.01,HW-.05,PAINT)
+    q=[(.02,zt+.15),(-.036,zt+.15)]+[(-.036-.040*math.sin(t),zt+.15+.045*(1-math.cos(t))) for t in np.linspace(0,pi/2,6)][1:]+[(-.080,zt+.200)]+[(-.128,zt+.204)]+arc(-.128,zt+.216,.012,-pi/2,-pi,4)[1:]+[(-.140,zt+.252),(-.150,zt+.262),(-.150,zt+.274),(.02,zt+.312)]
+    hor(q,-HW-.025,HW-.045,PAINT)
+    hor([(.02,zt+.320),(-.156,zt+.280),(-.160,zt+.266),(-.155,zt+.266),(-.151,zt+.274),(.02,zt+.314)],-HW-.03,HW-.04,lin('8d9094'),.05)
+else:
+    LT=up(TIM,1.12);SS=lin('d8ccb4')
+    if ST.get('木架'): # 楼上的木架一直落到石脚
+        box((Wd-.04,.11,.19),(0,-.03,3.13),axis=0,col=LT,bev=.012,kind=1.1)
+        for p in(-HW+.09,HW-.09,(d0-.11 if d0>0 else d1+.11)):box((.16,.08,2.66),(p,-.02,1.705),axis=2,col=LT,bev=.010,kind=1.1)
+    else:hor([(.02,3.0),(-.030,3.0),(-.040,3.012),(-.040,3.055),(-.052,3.066),(-.052,3.10),(.02,3.13)],-HW-.01,HW-.05,SS,.3)
+    for (c,ww,zb_,zt_) in [(w['中'],w['宽']+.15,.545,2.59) for w in SW]+[(dx,dw+.16,.36,2.275)]:
+        if ST.get('框')=='石': # 石框：两边长短石，上面一块过梁
+            for e in(-1,1):
+                z=zb_;k=0
+                while z<zt_-.02:
+                    h=min(.33,zt_-z);h=zt_-z if zt_-z-h<.12 else h;l=(.20,.13)[k%2];box((l,.06,h-.005),(c+e*(ww/2+l/2+.002),-.012,z+h/2),axis=2,col=SS,bev=.008,kind=.2,va=.05);z+=h;k+=1
+            n=5 if ww>1.5 else 3;lw=(ww+.40)/n
+            for i in range(n):box((lw-.005,.066,.22),(c-ww/2-.20+lw*(i+.5),-.014,zt_+.115),axis=0,col=SS,bev=.008,kind=.2,va=.05)
+        else: # 一根木过梁
+            box((ww+.36,.10,.17),(c,-.022,zt_+.09),axis=0,col=LT,bev=.014,kind=1.15)
 # 橱窗
 zz=2.02
 def vbar(x,a,b,w=.05):
@@ -65,25 +116,53 @@ def vbar(x,a,b,w=.05):
 def sash(x,w,a,b,tf=None):
     sweep(w,b-a,[(-.002,.060),(-.002,.042),(.004,.040)]+arc(.014,.049,.009,-pi/2,0,3)+[(.024,.060)],(x,0,a),PAINT2,.8,va=.02,tf=tf)
     if tf is None:glass.append((x-w/2+.012,x+w/2-.012,a+.012,b-.012,.056,R.uniform(-.012,.012),R.uniform(-.009,.009),1))
-OP=ST.get('窗打开')
+OP=ST.get('窗打开');BAR=lin('5b5e60') if ST.get('细条')=='铁' else up(PAINT2,1.06)
 for sw in SW:
-    c,W1,H1=sw['中'],sw['宽'],sw['高'];n=3 if W1>=1.9 else 2;pw=W1/n
+    c,W1,H1=sw['中'],sw['宽'],sw['高'];n=3 if W1>=1.9 else 2;pw=W1/n;zz=2.02 if WS in('三扇',) else 9.
     sweep(W1+.15,H1+.085,[(-.004,.01),(-.004,-.040)]+arc(.010,-.040,.014,pi,1.5*pi,3)+[(.040,-.054)]+arc(.040,-.044,.010,-pi/2,0,3)+[(.052,-.036),(.066,-.030),(.072,-.022),(.075,.02),(.075,.38)],(c,0,.545),PAINT2,.8,sides=(1,2,3))
     s=[(.40,.560),(-.075,.545)]+arc(-.085,.532,.013,pi/2,pi,4)[1:]+arc(-.085,.520,.013,pi,1.5*pi,4)+[(-.060,.505),(-.050,.490),(-.038,.480),(.40,.480)]
     extr(s,c-W1/2-.10,c+W1/2+.10,(0,0,0),PAINT2,.8,va=.0)
-    for i in range(1,n):qq=vbar(c-W1/2+pw*i,zz if OP else .55,2.51)
-    extr([(p[1]-.002,p[0]) for p in qq],-W1/2,W1/2,(c,0,zz),PAINT2,.8,va=.02)
-    for i in range(n):
-        x=c-W1/2+pw*(i+.5);sash(x,pw-.05,zz+.025,2.50)
-        if not OP:sash(x,pw-.05,.555,zz-.025)
-    if OP: # 下半扇往里掀起来，用两条链子挂在天花
-        tf=M.Translation((0,.075,zz-.03))@M.Rotation(math.radians(80),4,'X')@M.Translation((0,0,-zz+.03))
-        for i in range(n):sash(c-W1/2+pw*(i+.5),pw-.03,.60,zz-.04,tf=tf)
+    if WS=='三扇':
+        for i in range(1,n):qq=vbar(c-W1/2+pw*i,zz if OP else .55,2.51)
+        extr([(p[1]-.002,p[0]) for p in qq],-W1/2,W1/2,(c,0,zz),PAINT2,.8,va=.02)
+        for i in range(n):
+            x=c-W1/2+pw*(i+.5);sash(x,pw-.05,zz+.025,2.50)
+            if not OP:sash(x,pw-.05,.555,zz-.025)
+        if OP: # 下半扇往里掀起来，用两条链子挂在天花
+            tf=M.Translation((0,.075,zz-.03))@M.Rotation(math.radians(80),4,'X')@M.Translation((0,0,-zz+.03))
+            for i in range(n):sash(c-W1/2+pw*(i+.5),pw-.03,.60,zz-.04,tf=tf)
+    elif WS=='整片': # 两大片玻璃，框很细，上面不分格
+        vbar(c,.55,2.51,.045)
+        for e in(-1,1):sash(c+e*W1/4,W1/2-.045,.555,2.50)
+    elif WS=='细格': # 一格一格的小玻璃，细条
+        nx,nz=ST.get('格',(6,5));tk=.011 if ST.get('细条')=='铁' else .015
+        sweep(W1,1.955,[(-.002,.075),(-.002,.040),(.004,.036),(.030,.036),(.036,.044),(.036,.075)],(c,0,.55),BAR,0. if ST.get('细条')=='铁' else .8,va=.0)
+        for i in range(1,nx):
+            x=c-W1/2+W1*i/nx;k=1.9 if ST.get('粗') and i%ST['粗']==0 else 1.;box((tk*2*k,.034,1.90),(x,.056,1.527),axis=2,col=BAR,bev=.004,kind=0. if ST.get('细条')=='铁' else .8,va=.0)
+        for j in range(1,nz):box((W1-.05,.030,tk*2),(c,.057,.55+1.955*j/nz),axis=0,col=BAR,bev=.004,kind=0. if ST.get('细条')=='铁' else .8,va=.0)
+        for i in range(nx):
+            for j in range(nz):glass.append((c-W1/2+W1*i/nx+.012,c-W1/2+W1*(i+1)/nx-.012,.55+1.955*j/nz+.012,.55+1.955*(j+1)/nz-.012,.062,R.uniform(-.012,.012),R.uniform(-.009,.009),1))
+    elif WS=='敞开': # 没有玻璃：四折的木门板收在两边
+        for e in(-1,1):
+            for k in range(3):
+                x=c+e*(W1/2-.022-.044*k);yy=-.13
+                for a_,b_ in((-.135,.05),(.135,.05)):box((.034,b_,1.93),(x,yy+a_,1.53),axis=2,col=DOOR,bev=.004)
+                for z in(.60,1.18,2.46):box((.034,.225,.075),(x,yy,z),axis=1,col=DOOR,bev=.004)
+                box((.016,.225,1.85),(x,yy,1.53),axis=2,col=up(DOOR,1.05),bev=.002)
+                for z in(.80,2.25):tube([(x+e*.022,yy+(.16 if k%2 else -.16),z-.045),(x+e*.022,yy+(.16 if k%2 else -.16),z+.045)],.008,IRON,0.,8)
+    elif WS=='翻板': # 整块木窗板往上翻，用两根铁撑撑住，当雨棚
+        hh=1.02;an=math.radians(ST.get('翻开',72));tf=M.Translation((c,-.060,2.535))@M.Rotation(-an,4,'X')
+        nb=round((W1+.10)/.17);bw=(W1+.10)/nb
+        for i in range(nb):box((bw-.003,.026,hh),(-(W1+.10)/2+bw*(i+.5),0,-hh/2),axis=2,col=SHUT,bev=.005,tf=tf,va=.05)
+        for z in(-.16,-hh+.16):box((W1-.02,.030,.10),(0,.027,z),axis=0,col=SHUT,bev=.006,tf=tf)
+        for e in(-1,1):
+            box((.045,.006,.42),(e*(W1/2-.16),-.016,-.21),col=IRON,bev=.002,kind=0.,tf=tf);q=tf@V((e*(W1/2-.06),.045,-hh+.18));tube([(c+e*(W1/2-.03),-.045,1.72),tuple(q)],.0085,IRON,0.,8);dome((c+e*(W1/2-.03),-.045,1.72),.018,(0,-1,0),IRON)
     dark.append((c-W1/2-.05,c+W1/2+.05,.45,2.6))
 # 门
 sweep(dw+.16,dh+.075,[(-.004,.01),(-.004,-.040)]+arc(.010,-.040,.014,pi,1.5*pi,3)+[(.045,-.054)]+arc(.045,-.044,.010,-pi/2,0,3)+[(.062,-.030),(.074,-.022),(.080,.0),(.080,.38)],(dx,0,.025),PAINT2,.8,sides=(1,2,3))
 yd=.085;zb=.04;xw=dw-.012;hs=-1 if (SW[0]['中']>dx) else 1;OA=ST.get('门开',0)
 TD=M.Translation((dx+hs*xw/2,yd+.02,0))@M.Rotation(math.radians(-hs*OA),4,'Z')@M.Translation((-dx-hs*xw/2,-yd-.02,0)) if OA else None
+N0=len(H.v)
 for e in(-1,1):box((.105,.045,dh-.05),(dx+e*(xw/2-.0525),yd,zb+(dh-.05)/2),axis=2,col=DOOR,bev=.005,tf=TD)
 for z,h in((zb+.10,.20),(zb+.90,.13),(dh-.07,.115)):box((xw-.208,.043,h),(dx,yd,z),axis=0,col=DOOR,bev=.004,tf=TD)
 box((.09,.042,.62),(dx,yd,zb+.52),axis=2,col=DOOR,bev=.004,tf=TD)
@@ -92,11 +171,12 @@ for e in(-1,1):
     sweep(w,.636,[(0,yd-.021),(.006,yd-.024),(.012,yd-.018),(.018,yd-.006)],(x,0,zb+.20),DOOR,.8,tf=TD)
 gw,gz0,gz1=xw-.21,zb+.965,dh-.127
 sweep(gw,gz1-gz0,[(0,yd-.021),(.006,yd-.026),(.014,yd-.020),(.022,yd-.004)],(dx,0,gz0),DOOR,.8,tf=TD)
-if not OA:glass.append((dx-gw/2+.012,dx+gw/2-.012,gz0+.012,gz1-.012,yd-.002,.006,.003,1))
+dg=(dx-gw/2+.012,dx+gw/2-.012,gz0+.012,gz1-.012,yd-.002,.006,.003,1)
 dark.append((d0,d1,0,2.25))
 x=dx-hs*(xw/2-.052);tube([(x,yd-.024,1.0),(x,yd-.060,1.02),(x,yd-.066,1.06),(x,yd-.066,1.20),(x,yd-.060,1.24),(x,yd-.024,1.26)],[.008,.009,.0105,.0105,.009,.008],BRASS,0.,12,tf=TD)
 for z in(1.0,1.26):dome((x,yd-.0225,z),.019,(0,-1,0),BRASS,h=.35,tf=TD)
 box((xw-.03,.003,.13),(dx,yd-.024,zb+.085),col=BRASS,bev=.001,kind=0.,tf=TD)
+N1=len(H.v)
 # 屋檐
 GAB=E_['屋顶']['脊']=='山墙朝街'
 if E_.get('木架'):
@@ -181,7 +261,7 @@ for e in(-1,1):
         H.loft([[tf@V((c0[0]+(q[0]-c0[0])*kk,-.0005-d,c0[1]+(q[1]-c0[1])*kk+.24)) for q in p] for kk,d in((1.,0),(.93,h*.55),(.80,h*.9),(.5,h),(.12,h*1.02))],[[(0,0,0)]*len(p)]*5,True,True,col,.1);STEP=o
     for l in line:tube([tf@V((a,-.010,b+.24)) for a,b in l],.0075,lin('5d3e29') if sg['样子']!='一枝花' else lin('6f8f45'),0.,8)
 # 布棚的铁件
-aw=E_.get('布棚')
+aw=E_.get('布棚') if not ST.get('没棚') else None
 if aw:
     xa,xb=aw['从'],aw['到'];out=ST.get('棚伸出',1.4);low=2.95-.52*out/1.4
     tube([(xa,-.10,2.965),(xb,-.10,2.965)],.040,lin('e9e0cd'),.1,16)
@@ -191,6 +271,20 @@ if aw:
         box((.05,.016,.14),(x,-.030,2.50),col=IRON,bev=.004,kind=0.)
         k=out/1.4;el_=(x+e*(.20+.35*(1-k)),-.74*k,2.50);tube([(x,-.04,2.50),el_],[.013,.011],IRON,0.,10);tube([el_,(x+e*.02,-out+.015,low+.015)],[.011,.010],IRON,0.,10)
         tube([(el_[0],el_[1],el_[2]-.022),(el_[0],el_[1],el_[2]+.022)],.019,IRON,0.,12);dome((el_[0],el_[1],el_[2]+.022),.019,(0,0,1),IRON,h=.4)
+if ST.get('雨披'): # 窗和门上面一条小瓦檐：两行瓦，四根木撑
+    xa_,xb_=-HW+.05,HW-.12;sl=math.radians(27);tf=M.Translation((0,-.02,2.985))@M.Rotation(sl,4,'X');Lh=.62
+    box((xb_-xa_,Lh,.024),((xa_+xb_)/2,-Lh/2,-.012),axis=0,col=TIM,bev=.004,tf=tf);box((xb_-xa_+.02,.03,.10),((xa_+xb_)/2,-Lh-.005,-.03),axis=0,col=TIM,bev=.006,tf=tf)
+    for k in range(5):
+        x=xa_+.10+(xb_-xa_-.20)*k/4;box((.065,Lh,.07),(x,-Lh/2,-.058),axis=1,col=TIM,bev=.008,tf=tf);tube([(x,-.03,2.44),(x,-.18,2.55),(x,-.42,2.72)],.022,TIM,1.,8)
+    nt=round((xb_-xa_)/.20);w_=(xb_-xa_)/nt
+    for r_ in range(3):
+        for i in range(nt+(r_%2)):
+            x=xa_+w_*(i+(0 if r_%2 else .5));hw_=w_*.49
+            if r_%2 and i in(0,nt):hw_*=.5;x+=hw_ if i==0 else -hw_
+            y0_=-.03-.205*r_;Rr=[]
+            for y,lift in((y0_-.255,.034),(y0_-.10,.024),(y0_,.012)):
+                p=[(x+hw_*t,y+(-.022*(1-t*t) if y<y0_-.2 else 0),lift+.007*(1-t*t)) for t in np.linspace(-1,1,5)];Rr.append([tf@V(q) for q in p+[(a_,b_,c_-.013) for a_,b_,c_ in p[::-1]]])
+            H.loft(Rr,[[(0,0,0)]*10]*3,True,True,vary(TILE,.10),.22)
 # 雨水管：右边接缝；最左一栋左边也有水槽
 px,py=HW+.025,-.105;hz=eave-6.19
 for (w0,w1,a,b) in((.30,.32,6.02,5.98),(.30,.27,5.98,5.90),(.27,.13,5.90,5.72),(.115,.105,5.72,5.60)):
@@ -215,11 +309,8 @@ for i,w in enumerate(UW):
     win.append(dict(中=w['中'],底=z,宽=w['宽'],花箱=bool(w.get('花箱'))))
 GT=(0,0,0)
 # 灰泥墙
-from mathutils import noise
 z0=3.0;gx=sorted(set(np.round(np.linspace(-HW+.001,HW-.001,round(Wd/.14)),4).tolist()+[round(w['中']+s*(w['宽']/2+.04),4) for w in UW for s in(-1,1)]))
 gz=sorted(set(np.round(np.linspace(z0,ridge if GAB else eave,round((ridge-z0)/.14)),4).tolist()+[round(base[w['层']]+w['底']+k,4) for w in UW for k in(-.04,1.49)]))
-def dis(x,z):
-    q=V((x*.9+hid,3.1,z*1.1));return (noise.noise(q)*.6+noise.noise(q*2.7)*.3)*.004-.0035
 I={};P=[];F=[];U=[]
 for i,x in enumerate(gx):
     for j,z in enumerate(gz):I[i,j]=len(P);P.append((x,dis(x,z),z))
@@ -250,7 +341,12 @@ me.calc_loop_triangles();n=len(me.loop_triangles)*3;li=np.empty(n,'i');me.loop_t
 def at(a,k,sz):q=np.empty(sz*k,'f');a.foreach_get(('vector' if k==3 else 'color') if k>1 else 'value',q);return q.reshape(-1,k)
 co=np.empty(len(me.vertices)*3,'f');me.vertices.foreach_get('co',co);co=co.reshape(-1,3);no=np.empty(len(me.loops)*3,'f');me.corner_normals.foreach_get('vector',no);no=no.reshape(-1,3)
 ao=at(me.color_attributes['ao'].data,4,len(me.loops));col=at(me.color_attributes['Col'].data,4,len(co));kd=at(me.attributes['kind'].data,1,len(co));uv=np.empty(len(me.loops)*2,'f');me.uv_layers[0].data.foreach_get('uv',uv);uv=uv.reshape(-1,2)
-isl=np.floor(uv[:,0]/50);uv=uv.copy();uv[:,0]=uv[:,0]-isl*50+isl*.377%2;uv[:,1]+=isl*.1618%.5
-np.savez(f'/tmp/k/out/f{hid}.npz',v=co[vi[li]],n=no[li],uv=uv[li],c=np.c_[col[vi[li]][:,:3],ao[li][:,1]],u2=np.c_[kd[vi[li]][:,0],ao[li][:,0]])
+isl=np.floor(uv[:,0]/50);uv=uv.copy();uv[:,0]=uv[:,0]-isl*50+isl*.377%2;lk=np.empty(len(me.polygons)*1,'i');kl=np.array([d.value for d in me.attributes['kind'].data]);uv[:,1]+=np.where(kl[vi]>1.28,0,isl*.1618%.5)
+Z=dict(v=co[vi[li]],n=no[li],uv=uv[li],c=np.c_[col[vi[li]][:,:3],ao[li][:,1]],u2=np.c_[kd[vi[li]][:,0],ao[li][:,0]])
+q=(vi[li]>=N0)&(vi[li]<N1);assert (q.reshape(-1,3).all(1)==q.reshape(-1,3).any(1)).all()
+hx,hy=dx+hs*xw/2,yd+.02;t_=math.radians(hs*OA);R_=np.array([[math.cos(t_),-math.sin(t_),0],[math.sin(t_),math.cos(t_),0],[0,0,1]])
+np.savez(f'/tmp/k/out/f{hid}.npz',**{k:a[~q] for k,a in Z.items()})
+D_={k:a[q] for k,a in Z.items()};D_['v']=(D_['v']-[hx,hy,0])@R_.T;D_['n']=D_['n']@R_.T;np.savez(f'/tmp/k/out/door{hid}.npz',**D_)
+json.dump(dict(x=round(hx,4),深=round(hy,4),宽=round(xw,4),高=round(dh,3),朝=-hs,开=OA,玻璃=[dg[0]-hx,dg[1]-hx,dg[2],dg[3],dg[4]-hy]),open(f'/tmp/k/out/door{hid}.json','w'),ensure_ascii=False)
 json.dump(dict(glass=glass,dark=dark,win=win,awn=[xa,xb,out,low] if aw else None),open(f'/tmp/k/out/f{hid}.json','w'),ensure_ascii=False)
 print(hid,'三角',n//3)

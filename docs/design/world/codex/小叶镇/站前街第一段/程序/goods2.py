@@ -110,7 +110,7 @@ def shop_bread():
         for j in range(2):
             if i%6!=5:croissant((-1.92+.15*i,.80+.13*j,1.155+.02*j),.92,R.uniform(-.4,.4))
     # 右边一只高藤篮，插满长棍
-    for x,y in((-.18,1.25),(.75,.62)):
+    for x,y in((-.18,1.25),(.27,.62)):
         basketg(np.array([x,y,.02]) if x>0 else np.array([x,y,.02]),.19,.44)
         for i in range(11):
             a=i*2.4;q=.12*np.sqrt(i/11);n=16;p0=np.array([x+np.cos(a)*q,y+np.sin(a)*q,.12]);d=unit(np.array([np.cos(a)*q*1.3,np.sin(a)*q*1.3,1]));t=np.linspace(0,1,n);c=CR_*R.uniform(.9,1.1)

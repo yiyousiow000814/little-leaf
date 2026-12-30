@@ -7,6 +7,7 @@ const FAR_GOODS=70.      # 店里和门口的货，多远以后不画
 const FAR_FLOWERS=90.
 var meshes={}
 var shared={}
+var doors={}
 func mesh(k:String)->Mesh:
 	if not meshes.has(k):meshes[k]=load(DIR+"meshes/"+k+".res") if ResourceLoader.exists(DIR+"meshes/"+k+".res") else null
 	return meshes[k]
@@ -40,6 +41,8 @@ func build(only:=[])->void:
 		for q in 4:L.append(Vector3(lm[q][0],-lm[q][2],lm[q][1]) if q<lm.size() else Vector3.ZERO)   # 着色器里用 (右, 往里, 上)
 		put(n,id+"_goods",mat("in"+id,"inside",{"lamps":L,"nl":lm.size()}),FAR_GOODS);put(n,id+"_leaves",mat("leaf"+id,"inside",{"lamps":L,"nl":lm.size(),"through":.55}),FAR_GOODS)
 		put(n,id+"_glass",mat("glass","glass"))
+		var dr=h["门"];var leaf=Node3D.new();leaf.name="door";n.add_child(leaf);leaf.position=Vector3(dr["门轴"][0],dr["门轴"][1],dr["门轴"][2])
+		put(leaf,id+"_door",trim);put(leaf,id+"_doorglass",mat("glass","glass"));doors[id]=[leaf,deg_to_rad(float(dr["推开往哪边转"])*78.),dr];door(id,dr["营业时开几度"]/78.)
 		var s=put(n,id+"_steam",mat("steam","steam"),40.)
 		if s:s.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for w in h["楼上的窗"]:
@@ -59,6 +62,9 @@ func plant(ground:Callable)->void:
 		for k in ["wood","leaf"]:
 			var q=put(n,"tree%d_%s"%[int(t["模型"]),k],bark if k=="wood" else leaf,0.,at);q.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 		put(n,"tree_pit",pit)
+# 门往店里推。much：0 关上，1 开到底。营业时开着的店 build() 已经打开，打烊全部 door(编号,0.)
+func door(id:String,much:float)->void:
+	if doors.has(id):doors[id][0].rotation.y=doors[id][1]*clampf(much,0.,1.)
 # 店里和门口挡人的东西：street.json 里量好的盒子 [中心 x, y, z, 宽, 高, 深]，在每间店自己的坐标里
 func solid(layer:=1)->void:
 	var d=JSON.parse_string(FileAccess.get_file_as_string(DIR+"street.json"))
@@ -67,3 +73,6 @@ func solid(layer:=1)->void:
 		b.transform=Transform3D(frame(h["往右"],h["往屋里"]),Vector3(o[0],h["地板海拔"],o[1]))
 		for q in h["挡人的盒子"]:
 			var c=CollisionShape3D.new();var s=BoxShape3D.new();s.size=Vector3(q[3],q[4],q[5]);c.shape=s;c.position=Vector3(q[0],q[1],q[2]);b.add_child(c)
+		if doors.has(id):   # 门扇自己也挡人，跟着门转
+			var dr=doors[id][2];var db=StaticBody3D.new();db.collision_layer=layer;doors[id][0].add_child(db)
+			var c=CollisionShape3D.new();var s=BoxShape3D.new();s.size=Vector3(dr["宽"]-.06,dr["高"]-.05,.05);c.shape=s;c.position=Vector3(dr["推开往哪边转"]*dr["宽"]/2.,dr["高"]/2.,.02);db.add_child(c)

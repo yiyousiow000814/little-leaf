@@ -3,7 +3,7 @@ import numpy as np,glob,sys,os
 ids=(17655,17654,17653,17652,17651,17657,17656,17448,17449,17450,17451,17452)
 L={}
 for i in ids:
-    for k,n in(('f','front'),('back','back'),('g','goods'),('l','leaves'),('awn','awning'),('glass','glass')):
+    for k,n in(('f','front'),('back','back'),('g','goods'),('l','leaves'),('awn','awning'),('glass','glass'),('door','door'),('doorglass','doorglass')):
         if os.path.exists(f'out/{k}{i}.npz'):L[f'{i}_{n}']=f'out/{k}{i}.npz'
 L['17448_steam']='out/steam17448.npz'
 for k in('S','N','S2','N2','N3'):L['paving_'+k]=f'out/paving{k}.npz';L['joint_'+k]=f'out/sand{k}.npz'
@@ -11,7 +11,7 @@ for k in('leaves','flowers','curtain','dark'):L['window_'+k]=f'out/{k}.npz'
 L['tree_pit']='out/pit.npz'
 for f in glob.glob('pack/*.raw'):os.remove(f)
 for n,f in L.items():
-    d=np.load(f);m=len(d['v']);fc=n.endswith('_front')
+    d=np.load(f);m=len(d['v']);fc=n.endswith('_front') or n.endswith('_door')
     sw=lambda a:(np.asarray(a,'f').reshape(m//3,3,-1)[:,[0,2,1]] if fc else np.asarray(a,'f').reshape(m//3,3,-1)).reshape(m,-1)
     v,no,uv,c=(sw(d[k]) for k in('v','n','uv','c'));u2=sw(d['u2']) if 'u2' in d else np.zeros((m,2),'f')
     ax=lambda a:np.c_[a[:,0],a[:,2],-a[:,1]]
