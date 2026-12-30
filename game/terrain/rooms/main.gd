@@ -199,7 +199,7 @@ func _near(eye: Vector3):
 			var rooms := District.new()
 			rooms.exteriors=get_node_or_null("../places")
 			rooms.setup(site,key)
-			if key in ["luoyu"]:
+			if key in ["luoyu","qiaotou"]:
 				var moves=preload("res://terrain/places/village_survey.gd").survey(key).get("moves",{})
 				for plan in rooms.index:
 					if moves.has(plan[0]):

@@ -330,7 +330,7 @@ func _stream(eye: Vector3):
 					score = 18. + distance * .024
 				elif not visible_from_air or kind not in [1,3]:
 					continue
-			elif kind == 0 and distance < 14.:
+			elif kind == 0 and (distance < 14. or (slug=="qiaotou" and distance<55.)):
 				# A sealed skyline proxy can fill the screen from inside a home.
 				# Stream the nearby open shell first on a cold district load.
 				score = distance - 86.

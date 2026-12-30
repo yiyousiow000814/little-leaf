@@ -49,7 +49,7 @@ func mount(parent: Node3D, slug: String):
 	if slug=="luoyu":preload("res://terrain/places/luoyu_verges.gd").new().mount(holder)
 	if slug=="qiaotou":preload("res://terrain/places/qiaotou_verges.gd").new().mount(holder)
 	var moves={}
-	if slug in ["luoyu"]:moves=preload("res://terrain/places/village_survey.gd").survey(slug).get("moves",{})
+	if slug in ["luoyu","qiaotou"]:moves=preload("res://terrain/places/village_survey.gd").survey(slug).get("moves",{})
 	for row in by_place.get(slug,[]):
 		if moves.has(str(row[0])):
 			row=row.duplicate()

@@ -189,6 +189,9 @@ def vehicles(sm, j, V):
                       (7281.2,8532.44):(7281.,8532.60,a,'car_r')}.get((x,z),source)
         if j['place']=='落羽村' and (x,z)==(6530.34,7042.):
             source=(6530.4,7041.8,-1.574,'car_v')
+        if j['place']=='桥头村':
+            source={(7823.1,5110.82):(7823.1,5110.8,-.611,'car_b'),
+                    (7680.46,4888.9):(7680.3,4888.8,2.551,'car_r')}.get((x,z),source)
         transport.car(Frame(source[0],source[1],0,source[2],'Props'),source[3],p['scale'],random.Random(1))
         ref = np.array([r[:3] for r in groups['Props']])
         d,i = tree.query(ref[0,:,:2].mean(0))
@@ -245,12 +248,12 @@ def gate_finish(v, labels, sm, plank_hex):
     return out
 
 
-def passage_rails(off,v,colors):
+def passage_rails(off,v,colors,archive="passage.bin",source="wheat/village.bin"):
     # Mirror the existing edited gate openings, including their end posts.
     import zlib
-    with (P/'passage.bin').open('rb') as fp:
+    with (P/archive).open('rb') as fp:
         meta=json.loads(fp.read(int.from_bytes(fp.read(4),'little')))
-        pages=meta[1]['wheat/village.bin']
+        pages=meta[1][source]
         fp.seek(pages[pages.index(off)+1],1)
         size,n=struct.unpack('<II',fp.read(8))
         data=zlib.decompress(fp.read(n))
@@ -281,6 +284,9 @@ def parking_grade(info,x,z,target,slug):
     if slug=='luoyu':
         planes=[[6213.8,7252.,.065,4.,2.05,-.03312,.00012],
                 [6486.25,7241.3,.159,6.,13.4,.041,.0206]]
+    if slug=='qiaotou':
+        planes=[[8001.2,4849.3,-.493,3.1,1.73,-.032,-.0227],
+                [7878.45,4908.2,.7704,5.4,3.85,.0218,.0335]]
     info['parking']=planes
     for cx,cz,angle,w,h,dx,dz in planes:
         co,si=math.cos(angle),math.sin(angle)
@@ -325,6 +331,8 @@ def generate(s, slug):
     if slug=='luoyu':
         # Both public lots are beyond the last inhabited frontage.
         bounds[0],bounds[3]=6209,7252
+    if slug=='qiaotou':
+        bounds[2]=8005
     x,z,dem,old,pages = read_ground(bounds,slug)
     steep = set()
     if slug!='dongcha':
@@ -343,10 +351,11 @@ def generate(s, slug):
                        for key,off,_,_ in packets(folder,j,'homes') if key.split('#')[-1] in moves}
     # Keep bridges, road geometry and existing parking aprons at their survey heights.
     for key,off,v,colors in packets(folder,j,'village'):
-        if key=='Shrubs' and moves:
+        if key=='Shrubs' and slug=='luoyu':
             # Suppress only leaves entering the newly occupied room volume.
             rooms = [wall.buffer(.06,join_style='mitre') for owner,wall,*_ in houses if owner in moves]
             info['room_clip']=[off,[[*wall.bounds,list(wall.exterior.coords)] for wall in rooms]]
+        if key=='Cobbles' and slug=='qiaotou':lot_surface=v
         if key in ('Highway','Cobbles','Walk','Foot','Kerb','Border'):
             pavement(v,x,z,old,target,distance<10)
         if key=='Fences' and slug in ('dongcha','huwei','dukou'):
@@ -376,6 +385,8 @@ def generate(s, slug):
         if key=='Fences' and slug=='wheat':
             v,colors=passage_rails(off,v,colors)
         if key=='Fences' and slug in ('nanmai','wheat','luoyu','qiaotou'):
+            if slug=='qiaotou':
+                v,colors=passage_rails(off,v,colors,'qiao_walls.bin',path)
             rgb = np.rint(np.frombuffer(colors,'<f4').reshape(-1,3,4)[:,0,:3]*255).astype(int)
             labels = rgb@[65536,256,1]
             info['rails'] = [off,len(v),[]]
@@ -387,7 +398,7 @@ def generate(s, slug):
                     clear |= (abs(uv[:,0])<(1.72 if k==11082 else 2.48))&(abs(uv[:,1])<.52)
                 for run in np.split(np.where(clear)[0],np.where(np.diff(np.where(clear)[0])>1)[0]+1):
                     if len(run):info['rails'][2].append([int(run[0]),len(run)])
-            info['finish'] = gate_finish(v,labels,sm,{'wheat':'8a6a48','luoyu':'8fa3ae'}.get(slug,'8f4a38'))
+            info['finish'] = gate_finish(v,labels,sm,{'wheat':'8a6a48','luoyu':'8fa3ae','qiaotou':'7b6248'}.get(slug,'8f4a38'))
         if key not in ('Props','PorchLight'):continue
         active = path
         # The rail crossing atlas owns the prop page here. Its 44 retired
@@ -473,7 +484,20 @@ def generate(s, slug):
         station = next(h for h in plans if h['编号']==1952)
         sx,sz = station['位置']['门面正中']
         target += (old-target)*(1-ease((np.hypot(x-sx,z-sz)-32.)/6))
-    if slug in ('wheat','luoyu'):parking_grade(info,x,z,target,slug)
+    if slug=='qiaotou':
+        # Cap the coarse DEM underneath the canopies. Exclude vertical
+        # kerbs, grassy islands, and the street outside the parking lot.
+        X,Y,Z=lot_surface.astype(float).transpose(2,0,1)
+        norm=np.cross(lot_surface[:,1]-lot_surface[:,0],lot_surface[:,2]-lot_surface[:,0])
+        cover=(abs(X.mean(1)-7878)<14)&(abs(Z.mean(1)-4908)<13)&(abs(norm[:,1])>.002)
+        roof=sh.STRtree(sh.polygons(np.stack([X[cover],Z[cover]],axis=2)))
+        q=np.where((abs(x-7878)<12)&(abs(z-4908)<12))
+        i,k=roof.query(sh.points(x[q],z[q]),predicate='dwithin',distance=.87)
+        idx=np.flatnonzero(cover)[k]
+        at=tuple(t[i] for t in q)
+        ground=Y[idx,0]-((x[at]-X[idx,0])*norm[idx,0]+(z[at]-Z[idx,0])*norm[idx,2])/norm[idx,1]
+        np.minimum.at(target,at,ground-.064)
+    if slug in ('wheat','luoyu','qiaotou'):parking_grade(info,x,z,target,slug)
     print('shells',len(ids),'parked',len(info['cars']),'grade samples',np.sum(abs(target-old)>.00001))
     write_ground(slug,pages,dem,old,target)
     (P/(slug+'_survey.json')).write_text(json.dumps(info,ensure_ascii=False,separators=(',',':'))+'\n',newline='\n',encoding='utf-8')

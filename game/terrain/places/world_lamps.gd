@@ -84,7 +84,7 @@ func setup(rows: Dictionary, styled: Dictionary = {}) -> Dictionary:
 	var wall: Dictionary = rows.get("wall", {})
 	var extra := []
 	var lots={}
-	for district in ["wheat","luoyu"]:lots[district]=preload("res://terrain/places/village_survey.gd").survey(district).parking
+	for district in ["wheat","luoyu","qiaotou"]:lots[district]=preload("res://terrain/places/village_survey.gd").survey(district).parking
 	for row in rows["new"] + rows["old"]:
 		var i := points.size()
 		var p := Vector3(row[7],row[8],row[9])

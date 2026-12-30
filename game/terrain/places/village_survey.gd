@@ -1,8 +1,8 @@
 extends RefCounted
 ## One overlay per village. Use the same triangle IDs for display and collision.
-const NAMES=["dongcha","huwei","dukou","nanmai","wheat","luoyu"]
+const NAMES=["dongcha","huwei","dukou","nanmai","wheat","luoyu","qiaotou"]
 const DIR="res://terrain/places/"
-const WINDOWS = ["luoyu","wheat","nanmai","dongcha","huwei","dukou","snowgate"]
+const WINDOWS = ["qiaotou","luoyu","wheat","nanmai","dongcha","huwei","dukou","snowgate"]
 const MAI_MOVES={"11042":Vector3(-2.38,0,-5.23),"11066":Vector3(1.79,0,-.59),"11082":Vector3(4.10,0,3.28)}
 const MAI_LANDINGS={"11059":1.36,"11063":.34}
 var shifts={}
@@ -135,6 +135,9 @@ func regrade(geo:Array,source:String):
 		# the gate. Meet the 71.04 m court inside the two stone piers.
 		if absf(p.x-7478.15)<.51 and absf(p.z-8525.10)<1.78 and p.y<71.28:
 			xyz[i].y=minf(p.y,71.025+.032*(p.x-7478.15))
+		if source=="wheat/qiaotou/village.bin":
+			if (absf(p.x-8001.)<11. and absf(p.z-4849.)<11.) or (absf(p.x-7878.)<14. and absf(p.z-4908.)<14.):xyz[i].y+=lift_at(p,planes)
+			continue
 		if source=="wheat/luoyu/village.bin":
 			if (absf(p.x-6214.)<13. and absf(p.z-7252.)<12.) or (absf(p.x-6486.)<20. and absf(p.z-7241.)<23.):xyz[i].y+=lift_at(p,planes)
 			continue
@@ -185,7 +188,7 @@ func clear_rooms(geo,clip):
 		geo[j]=out
 
 func take(source,key,geometry,edges,groups)->bool:
-	if (source=="wheat/luoyu/village.bin" and key in [3128365,3664013,4539853,5318935,5398855,10429184,24089332,29560273]) or (source=="wheat/village.bin" and key in [4161278,5577270,7228955,11943514,21237359,25043663]) or (source=="terrain/places/junctions.bin" and key==6514775):
+	if (source=="wheat/qiaotou/village.bin" and key in [2421085,2794660,2799965,3443219,3502217,3562761,3879743,7589193,38778243,41400869]) or (source=="wheat/luoyu/village.bin" and key in [3128365,3664013,4539853,5318935,5398855,10429184,24089332,29560273]) or (source=="wheat/village.bin" and key in [4161278,5577270,7228955,11943514,21237359,25043663]) or (source=="terrain/places/junctions.bin" and key==6514775):
 		regrade(geometry,source)
 		regrade(edges,source)
 	if source=="wheat/dukou/homes.bin":preload("res://terrain/places/dukou_halls.gd").shell(key,geometry,edges)
