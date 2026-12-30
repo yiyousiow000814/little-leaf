@@ -2,14 +2,14 @@ shader_type spatial;
 render_mode cull_disabled, unshaded, shadows_disabled;
 uniform sampler2D leaves : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D fibre : filter_linear_mipmap, repeat_enable;
-uniform float lit = 1.; uniform bool wall = false;
+uniform float lit = 1.; uniform bool wall = false; uniform float span = 2.40;
 varying vec3 o;
 void vertex(){ o = VERTEX; }
 void fragment(){
-	float a = atan(o.x,o.z)/TAU; float h = (o.y-.40)/2.40;
+	float a = atan(o.x,o.z)/TAU; float h = (o.y-.40)/span;
 	if(wall){ a = o.x*.62+.37+o.z*.5; h = (o.y+.46)/.92*.42+.10; }
 	float face = wall ? 0. : fract(a*6.)-.5; // the paper is brightest in the middle of each side
-	vec3 leaf = texture(leaves,vec2(a,1.-h)).rgb;
+	vec3 leaf = texture(leaves,vec2(a,wall?1.-h:1.-h*span/2.40)).rgb;
 	float glow = exp(-pow(((wall?(o.y+.46)/.92:h)-.50)/.52,2.))*(1.-.9*face*face);
 	vec3 c = mix(vec3(.78,.20,.05),vec3(1.,.56,.20),smoothstep(.25,.7,glow));
 	c = mix(c,vec3(1.,.82,.52)*1.04,smoothstep(.62,.98,glow));

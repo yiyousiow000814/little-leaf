@@ -34,9 +34,29 @@ void fragment(){
 		c = mix(top,low,smoothstep(.2,.8,under))*(.66+.58*m); c += vec3(1.,.80,.56)*smoothstep(.92,1.,v)*.22; c += vec3(.5,.6,.95)*pow(f,3.)*.25;
 	} else if(kind==7){ // embers in the split log
 		float n1 = texture(fibre,vec2(atan(o.x,o.z)*.6,o.y*2.6)).r; c = mix(vec3(1.35,.46,.10),vec3(1.7,1.25,.62),smoothstep(.35,.7,n1));
+	} else if(kind==8){ // woven leaf sail: strips over and under, bright where the lamp is near
+		vec2 w = vec2(COLOR.g*26.*(.12+.88*COLOR.b),COLOR.b*46.); float t = mod(floor(w.x)+floor(w.y),2.); vec2 q = abs(fract(w)-.5); float strip = t>.5?smoothstep(.5,.36,q.x):smoothstep(.5,.36,q.y); float n1 = texture(fibre,w*vec2(.03,.05)).r;
+		float g = exp(-pow(COLOR.b/.55,2.))*.95+.16; c = mix(vec3(.42,.15,.07),vec3(1.,.55,.20),smoothstep(.08,.55,g)); c = mix(c,vec3(1.18,.88,.46),smoothstep(.55,1.05,g));
+		c *= (.72+.30*strip+.08*t)*(.72+.55*n1); c = mix(c,vec3(.55,.20,.12),smoothstep(.955,.97,COLOR.b)*.7);
+	} else if(kind==9){ // mother of pearl with light behind: colours slide with the angle, deep seams between the whorls
+		float v = COLOR.r; float u = COLOR.g; float fl = texture(fibre,vec2(v*9.,u*.8)).r; float ph = f*1.15+v*1.6+fl*.55+.12*n.y;
+		vec3 iri = .5+.5*cos(TAU*(ph+vec3(.02,.36,.68))); c = mix(vec3(1.02,.80,.62),vec3(.60,.46,.52)+iri*.52,.46); float seam = smoothstep(.02,.22,min(abs(u-.25),abs(u-.75))); float rib = .93+.10*sin(v*430.+3.*fl);
+		c *= mix(.62,1.12,smoothstep(.1,.9,1.-f))*rib*(.82+.3*fl); c = mix(c*vec3(.62,.36,.40),c,seam); c += vec3(1.,.72,.46)*exp(-pow((v-.86)/.20,2.))*.28; 
+	} else if(kind==10){ // oiled paper between the ribs, a painted ring and a few petals
+		float v = COLOR.b; float a = COLOR.g; float n1 = texture(fibre,vec2(a*7.,v*2.)).r; float n2 = texture(fibre,vec2(a*2.3,v*.7)).r; float g = exp(-pow((v-.30)/.42,2.));
+		c = mix(vec3(.80,.30,.34),vec3(1.05,.70,.56),smoothstep(.05,.6,g)); c = mix(c,vec3(1.25,1.02,.78),smoothstep(.55,1.,g)); c *= .80+.30*n1;
+		float band = smoothstep(.70,.715,v)*smoothstep(.90,.885,v); c = mix(c,c*vec3(1.05,.52,.56),band*.55);
+		for(int i=0;i<9;i++){ float fi = float(i); vec2 pc = vec2(fract(fi*.618+.07),.42+.30*fract(fi*.381)); vec2 d = vec2((fract(a-pc.x+.5)-.5)*TAU*v,v-pc.y); float an = fi*2.1; d = mat2(vec2(cos(an),sin(an)),vec2(-sin(an),cos(an)))*d; d /= vec2(.030,.048); float pt = length(vec2(d.x*(1.+.45*d.y),d.y)); c = mix(c,vec3(1.1,.46,.52),smoothstep(1.,.85,pt)*.75); }
+		c *= FRONT_FACING ? .82 : 1.12;
+	} else if(kind==11){ // seed heads
+		float v = COLOR.r; float a = atan(o.x,o.z); float gr = texture(fibre,vec2(COLOR.g*3.,v*4.)).r; c = mix(vec3(1.42,1.0,.45),vec3(.95,.50,.16),smoothstep(.15,1.,v))*(.50+.90*gr);
+	} else if(kind==12){ // warm ribbed glass under the arch, brightest at the crown
+		float v = COLOR.r; float rb = .82+.24*abs(sin(v*95.)); c = mix(vec3(.95,.58,.26),vec3(1.5,1.22,.80),smoothstep(.0,.85,v))*rb;
 	} else {
 		vec2 p = COLOR.gb*2.-1.; float r = length(p); float m = texture(fibre,p*.22+.4).r*.65+texture(fibre,p*.6+.1).r*.35;
-		c = mix(vec3(1.0,.90,.70),vec3(.86,.68,.47),smoothstep(.45,1.,r)); float side = dot(p,normalize(vec2(.55,-.83))); c *= mix(.80,1.02,smoothstep(.3,.65,m)); c = mix(vec3(.50,.52,.80),c,smoothstep(-1.15,.15,side+.12*(m-.5))); c = mix(c,vec3(.62,.60,.82),smoothstep(.86,1.,r)*.25);
+float side = dot(p,normalize(vec2(.55,-.83))); // a moon a few days before full: soft shadow on its upper side, grey seas
+		c = mix(vec3(.98,.84,.60),vec3(.80,.60,.42),smoothstep(.40,1.,r)); c = mix(c*vec3(.60,.60,.72),c,smoothstep(.36,.56,m));
+		c = mix(vec3(.20,.22,.46),c,smoothstep(-.78,-.05,side+.10*(m-.5)-.30*(p.x*.83+p.y*.55)*(p.x*.83+p.y*.55)));
 	}
 	ALBEDO = mix(c*.35+vec3(.35),c*power,lit);
 }

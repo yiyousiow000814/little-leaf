@@ -75,6 +75,14 @@ void fragment(){
 		vec3 q = vec3(sheet.x*4.2+.5*n3(o*14.),o.y*2.4+.5*n3(o*11.),1.); float pl = n3(q*2.1); float cr = smoothstep(.0,.10,abs(pl-.5)); float fl = fb(o*vec3(38.,18.,38.));
 		h = (cr*.0035+fl*.0016)*near; c *= (.42+.58*cr)*(.72+.5*fl); c = mix(c,vec3(.62,.36,.22),smoothstep(.55,.75,fl)*.35*cr); rough = 1.; spec = 0.; rim = .05;
 	}
+	if(kind==10){ // bamboo: smooth rind, fine length lines, dusty nodes
+		float a = atan(o.x,o.z); float ln = n3(vec3(sin(a)*30.,o.y*2.,cos(a)*30.)); h = ln*.0003*near; c *= .80+.22*ln+.18*fb(o*vec3(6.,2.,6.)); c = mix(c,c*vec3(.70,.62,.50),smoothstep(.62,.78,fb(o*5.+3.))*.5); rough = .5; spec = .35; rim = .25;
+	} else if(kind==11){ // straw and rope: strands
+		vec2 st = sheet; if(sheet.x+sheet.y==0.) st = vec2(atan(o.x,o.z)*.5+o.y*9.,0.); // rope is laid round
+		float s1 = n3(vec3(st.x*130.*(sheet.x+sheet.y==0.?.12:1.),o.y*6.+st.x*9.,1.)); float s2 = n3(vec3(st.x*320.*(sheet.x+sheet.y==0.?.12:1.),o.y*14.,4.)); h = (s1*.0070+s2*.0030)*near; c *= .48+.62*s1+.28*s2; rough = 1.; spec = 0.; rim = .08; glowmap = .5+.7*s1;
+	} else if(kind==12){ // river stone: worn smooth, pale veins, darker and wet low down
+		float s = fb(o*9.); h = (s*.0020+n3(o*90.)*.0004)*near; c *= .74+.42*s+.10*(n3(o*120.)-.5); float ve = smoothstep(.035,.0,abs(fb(o*vec3(5.,8.,5.)+11.)-.5)); c = mix(c,c*1.5+.05,ve*.45); c = mix(c,c*vec3(.50,.60,.42),smoothstep(.50,.72,fb(o*7.+2.))*smoothstep(.55,.0,o.y)*.8); rough = .55; spec = .4; rim = .20;
+	}
 	if(kind==7){ // brushed paint on iron: almost smooth, a few chips low down
 		float p = n3(vec3(o.x*90.,o.y*7.,o.z*90.)); h = p*.00025*near; c = mix(dark,base,.5+.5*up)*(.94+.10*p); float chip = smoothstep(.77,.80,fb(o*21.))*(1.-smoothstep(.5,1.5,o.y)); c = mix(c,vec3(.16,.09,.06),chip*.8); rough = .55; spec = .4; rim = .25;
 	}
