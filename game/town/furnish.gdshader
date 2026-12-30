@@ -4,7 +4,7 @@ render_mode cull_disabled;
 uniform sampler2D pbr : filter_nearest, repeat_disable;
 uniform sampler2DArray prints : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float pipe_extension = 0.0;
-instance uniform bool station_boards = false;
+uniform bool station_boards = false;
 uniform float pipe_height = 2.6;
 varying flat int material_row;
 varying vec4 panel;

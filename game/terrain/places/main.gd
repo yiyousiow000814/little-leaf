@@ -483,6 +483,10 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			fp.seek(rows[i+1])
 			var edges := []
 			var raw = village_wear.patch(source,rows[i+1],[block(fp),block(fp),block(fp)])
+			if source=="town/star/yards00.bin" and rows[i+1]==6083447:
+				var sill=raw[0].to_vector3_array()
+				preload("res://town/star_plaza.gd").lower_sill(sill)
+				raw[0]=sill.to_byte_array()
 			if source=="town/oldcity/town_traffic00.bin":preload("res://terrain/places/old_platform.gd").align(rows[i+1],raw)
 			if local_water(source,rows[i+1]):
 				if not forest.has(water_slot):forest[water_slot]=[PackedByteArray(),PackedByteArray(),PackedByteArray()]

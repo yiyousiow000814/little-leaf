@@ -1,0 +1,52 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.329 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3090
+
+Sill 4109: 186 cap vertices, height 0.360 m at both ends
+Archipelago 0f106335ae3e0f0a1d6ce018573d2dc2add4149c tiles 851 grid 4668.0x2934.0
+Close panels 14 reliefs 4 spotlights 0
+Close 523/523 grade 13.798936159558
+Profile panels 14 reliefs 4 spotlights 0
+Profile 524/524 grade 13.798936159558
+Reverse panels 14 reliefs 4 spotlights 0
+Reverse 524/524 grade 13.798936159558
+Window panels 14 reliefs 4 spotlights 0
+Window 537/537 grade 13.798936159558
+Pennant panels 14 reliefs 4 spotlights 0
+Pennant 538/538 grade 13.798936159558
+Blueberry panels 14 reliefs 4 spotlights 0
+Blueberry 545/545 grade 13.798936159558
+Mint panels 14 reliefs 4 spotlights 0
+Mint 541/541 grade 13.798936159558
+Peach panels 14 reliefs 4 spotlights 0
+Peach 540/540 grade 13.798936159558
+MintFlag panels 14 reliefs 4 spotlights 0
+MintFlag 542/542 grade 13.798936159558
+BlueberryFlag panels 14 reliefs 4 spotlights 0
+BlueberryFlag 540/540 grade 13.798936159558
+EncoreFlag panels 14 reliefs 4 spotlights 0
+EncoreFlag 538/538 grade 13.798936159558
+FruitFlag panels 14 reliefs 4 spotlights 0
+FruitFlag 537/537 grade 13.798936159558
+StageDay panels 14 reliefs 4 spotlights 0
+StageDay 546/546 grade 13.798936159558
+StageNight panels 14 reliefs 4 spotlights 2
+StageNight 546/546 grade 13.798936159558
+Gate panels 14 reliefs 4 spotlights 0
+Gate 544/544 grade 13.798936159558
+Plan panels 14 reliefs 4 spotlights 0
+Plan 543/543 grade 13.798936159558
+Street panels 14 reliefs 4 spotlights 2
+Street 548/548 grade 13.798936159558
+Posters panels 14 reliefs 4 spotlights 0
+Posters 546/546 grade 13.798936159558
+PosterB panels 14 reliefs 4 spotlights 0
+PosterB 548/548 grade 13.798936159558
+Side panels 14 reliefs 4 spotlights 0
+Side 542/542 grade 13.798936159558
+Flags panels 14 reliefs 4 spotlights 0
+Flags 543/543 grade 13.798936159558
+Flag panels 14 reliefs 4 spotlights 0
+Flag 544/544 grade 13.798936159558
+Approach panels 14 reliefs 4 spotlights 2
+Approach 541/541 grade 13.798936159558
+Reload passed

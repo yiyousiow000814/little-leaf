@@ -29,10 +29,10 @@ func _process(_dt):
 	var night=1.-scene.sky.day
 	bulb.emission_energy_multiplier=.12+1.12*night
 	for light in lights:
-		light.light_energy=.42*night*(1.-smoothstep(44.,66.,distance))
+		light.light_energy=.27*night*(1.-smoothstep(44.,66.,distance))
 		light.visible=light.light_energy>.01 and _scene_quality.amount("lamps")>0.
 
-func prop(parent:Node3D, shape:PrimitiveMesh, at:Vector3, paint:StandardMaterial3D):
+func prop(parent:Node3D, shape:Mesh, at:Vector3, paint:StandardMaterial3D):
 	var node=MeshInstance3D.new()
 	node.mesh=shape
 	node.position=at
@@ -103,11 +103,17 @@ func install_plaza():
 		b.height=.09
 		prop(platform,b,Vector3(sin(a)*(radius-.166),1.07,cos(a)*(radius-.166)),bulb)
 	for i in [-1.,1.]:
-		var box=BoxMesh.new()
-		box.size=Vector3(.46,1.05,.45)
-		prop(platform,box,Vector3(i*(radius-.50),1.77,.15),charcoal)
+		# Compact rear fill cabinets, outside the brace footprint.
+		var speaker=block(platform,Vector3(.42,.67,.33),Vector3(i*1.10,1.584,-.754),charcoal)
+		speaker.rotation.y=i*.24
+		var bezel=dye("cb9d79")
+		var cone=dye("495766")
 		for j in 2:
-			drum(platform,Vector3(i*(radius-.50),1.53+j*.46,.39),.146 if j else .192,.04,dye("495766")).rotation.x=PI/2.
+			var y=.167 if j else -.117
+			var r=.104 if j else .163
+			drum(speaker,Vector3(0,y,.169),r,.014,bezel).rotation.x=PI/2.
+			drum(speaker,Vector3(0,y,.179),r-.013,.016,cone).rotation.x=PI/2.
+			drum(speaker,Vector3(0,y,.19),r*.41,.012,charcoal).rotation.x=PI/2.
 		var fill=SpotLight3D.new()
 		platform.add_child(fill)
 		fill.position=Vector3(i*1.5,3.3,3.2)
@@ -138,23 +144,26 @@ func install_plaza():
 				paint.emission_texture=paint.albedo_texture
 				paint.emission=Color("fff9ed")
 				paint.emission_energy_multiplier=.56
-			paint.cull_mode=BaseMaterial3D.CULL_DISABLED
-			paint.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-			paint.alpha_scissor_threshold=.42
+				paint.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			else:
+				if not row.has("灯杆"):paint.albedo_color=Color(.87,.87,.87)
+				paint.cull_mode=BaseMaterial3D.CULL_DISABLED
+				paint.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				paint.alpha_scissor_threshold=.42
 			cache[id]=paint
 			# Decode at most one new sheet per frame while approaching.
 			await get_tree().process_frame
-		var sheet=QuadMesh.new()
-		sheet.size=Vector2(row["宽"],row["顶"]-row["底"])
+		var size=Vector2(row["宽"],row["顶"]-row["底"])
 		var mid=(row["顶"]+row["底"])/2
 		if row.has("位置"):
 			var p=row["位置"]
-			var board=prop(self,sheet,Vector3(p[0],platform.position.y+mid,p[1]),cache[id])
-			board.rotation.y=PI/4.
-			var foot=BoxMesh.new()
-			foot.size=Vector3(.41,.03,.28)
-			prop(board,foot,Vector3.DOWN*sheet.size.y*.5,charcoal)
+			var at=Vector3(p[0],platform.position.y+mid,p[1])
+			fp.seek(int(row.backing[0]))
+			var relief=fp.get_buffer(int(row.backing[1])).to_vector3_array()
+			mount(at,size,relief,1.249-mid,charcoal,cache[id])
 		else:
+			var sheet=QuadMesh.new()
+			sheet.size=size
 			var a=row["两端"][0]
 			var b=row["两端"][1]
 			var p=Vector2((a[0]+b[0])*.5,(a[1]+b[1])*.5)
@@ -191,3 +200,69 @@ func install_plaza():
 					bracket.size=Vector3(.83,.04,.18)
 					prop(panel,bracket,Vector3(0,y,-.136*front),charcoal)
 	complete=true
+
+# Lower just the 4109 street-facing sill. Both collision and rendering use
+# the adjusted triangles. Keep its shaped cap and the sloping plinth intact.
+static func lower_sill(vertices:PackedVector3Array):
+	if vertices.size()!=2550:return
+	for i in range(754*3,832*3):
+		var v=vertices[i]
+		if v.y>14.5 and v.z>10340.34 and v.x>25376.7 and v.x<25393.1:
+			v.y-=.85
+			vertices[i]=v
+
+
+func block(parent,size:Vector3,at:Vector3,paint):
+	var box=BoxMesh.new()
+	box.size=size
+	return prop(parent,box,at,paint)
+
+
+func skin(vertices:PackedVector3Array,uv:PackedVector2Array):
+	var normals=PackedVector3Array()
+	for i in range(0,vertices.size(),3):
+		var n=(vertices[i+2]-vertices[i]).cross(vertices[i+1]-vertices[i]).normalized()
+		for j in 3:normals.append(n)
+	var arrays=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=vertices
+	arrays[Mesh.ARRAY_NORMAL]=normals
+	if not uv.is_empty():arrays[Mesh.ARRAY_TEX_UV]=uv
+	var mesh=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	return mesh
+
+
+func mount(at:Vector3,size:Vector2,vertices:PackedVector3Array,floor_y:float,paint,ink):
+	# The print IS the front of the solid. No transparent rectangle or
+	# duplicate face beneath it that could flicker against the artwork.
+	var printed=PackedVector3Array()
+	var rim=PackedVector3Array()
+	var uv=PackedVector2Array()
+	for i in range(0,vertices.size(),3):
+		if vertices[i].z==0. and vertices[i+1].z==0. and vertices[i+2].z==0.:
+			for j in 3:
+				var v=vertices[i+j]
+				printed.append(v)
+				uv.append(Vector2(.5+v.x/size.x,.5-v.y/size.y))
+		else:
+			for j in 3:rim.append(vertices[i+j])
+	var board=prop(self,skin(printed,uv),at,ink)
+	board.rotation.y=PI/4.
+	var white=dye("fffefa")
+	white.roughness=.86
+	prop(board,skin(rim,PackedVector2Array()),Vector3.ZERO,white).name="Backing"
+	# A steel shoe, two socket lips and a triangular rear kickstand.
+	block(board,Vector3(.42,.036,.40),Vector3(0,floor_y+.018,-.09),paint)
+	var trim=dye("ac8061")
+	for z in [.009,-.029]:
+		block(board,Vector3(.26,.082,.020),Vector3(0,floor_y+.077,z),trim)
+	var rise=.99
+	block(board,Vector3(.047,rise,.042),Vector3(0,floor_y+.036+rise*.5,-.063),paint)
+	block(board,Vector3(.14,.068,.025),Vector3(0,floor_y+.974,-.032),trim)
+	var start=Vector3(0,floor_y+.034,-.254)
+	var end=Vector3(0,floor_y+.78,-.081)
+	var brace=block(board,Vector3(.037,start.distance_to(end),.03),(start+end)*.5,paint)
+	brace.rotation.x=atan2(end.z-start.z,end.y-start.y)
+	for x in [-.09,.09]:
+		drum(board,Vector3(x,floor_y+.078,.023),.009,.009,paint).rotation.x=PI/2.

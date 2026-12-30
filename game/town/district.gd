@@ -376,6 +376,8 @@ func unpack_stream(key,meta):
 			var n=block(fp).to_vector3_array()
 			var c=block(fp).to_color_array()
 			var idx=block(fp).to_int32_array()
+			if district=="star" and key=="yards" and i==0 and stream_start==6083447:
+				preload("res://town/star_plaza.gd").lower_sill(v)
 			if key in ["houses","town_traffic"]:
 				var adjusted=village_wear.preview(folder+key+("%02d.bin"%i),stream_start,v,n,c)
 				if adjusted:

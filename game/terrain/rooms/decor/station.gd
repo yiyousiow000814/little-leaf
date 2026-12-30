@@ -42,6 +42,9 @@ const KEEP = {"loomShelf":[31],"loomTable":[31],
 	"flowers":[2688],
 	"flowerTable":[31],
 	"flowerDesk":[2235,5771,5772]}
+# Only the station palette needs this switch. A global instance uniform
+# reserved slots for every streamed chair, even on unrelated city blocks.
+var board_paints: Dictionary = {}
 var retained = {}
 var additions = {}
 var materials = {}
@@ -319,8 +322,6 @@ func polish(house: Node3D, id: String):
 	var seen_crate=false
 	var rack_index=0
 	for node in house.get_children():
-		if node is MeshInstance3D and node.has_meta("station_source"):
-			node.set_instance_shader_parameter("station_boards",true)
 		if node is Node3D and node.position.y>3. and node.get_child_count()>=2 and node.get_child(0) is MeshInstance3D and node.get_child(0).mesh is CylinderMesh:
 			for i in range(1,node.get_child_count()):
 				var cloth=node.get_child(i)
@@ -377,3 +378,31 @@ func polish(house: Node3D, id: String):
 		detail.mesh=_piece(kind)
 		detail.material_override=_finish(kind+key.get_slice("_",1).left(1))
 		node.add_child(detail)
+	# Apply after goods, the loom and the upper-storey furniture switch meshes.
+	for node in house.get_children():
+		if node is MeshInstance3D and node.has_meta("station_source"):
+			_board_finish(node)
+
+
+func _board_finish(node:MeshInstance3D):
+	if not node.mesh:return
+	for index in node.mesh.get_surface_count():
+		var base=node.get_active_material(index)
+		if not base is ShaderMaterial or not base.shader:continue
+		if not board_paints.has(base):
+			# Both the solid shader and its transparent variant have this flag.
+			# Skip the dedicated goods shader and other replacement surfaces.
+			var supported=false
+			for entry in base.shader.get_shader_uniform_list():
+				if entry.name=="station_boards":
+					supported=true
+					break
+			if not supported:continue
+			if base.get_shader_parameter("station_boards"):continue
+			var finish=base.duplicate(false)
+			finish.set_shader_parameter("station_boards",true)
+			board_paints[base]=finish
+		if node.material_override:
+			node.material_override=board_paints[base]
+			break
+		node.set_surface_override_material(index,board_paints[base])

@@ -11,21 +11,8 @@ import reg_track
 
 
 def stage(folder,out):
-    import struct
-    import json
-    d=folder/'四等星和屏幕'
-    props=json.loads((d/'四等星_位置.json').read_bytes())['东西']
-    sprites={}
-    with (out/'plaza.bin').open('wb') as buf:
-        for p in props:
-            if '图' not in p:continue
-            art=p['图']
-            if art not in sprites:
-                data=(d/'贴图'/art).read_bytes()
-                sprites[art]=[buf.tell(),len(data)]
-                buf.write(data)
-            p['image']=sprites[art]
-    (out/'plaza.json').write_text(json.dumps(props,ensure_ascii=False,separators=(',',':')),'utf8')
+    from plaza_art import pack
+    pack(lambda name:(folder/'四等星和屏幕'/name).read_bytes(),out)
 
 
 def shots():
