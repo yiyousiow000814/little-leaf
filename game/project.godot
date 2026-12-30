@@ -61,6 +61,15 @@ render/terrain_sha256="cbed70ad3325b20db265d694ea520c8f3054a1e4ab1ec06de97274ab7
 
 [shader_globals]
 
+train_lamp={
+"type": "float",
+"value": 0.25
+}
+train_wind={
+"type": "vec4",
+"value": Vector4(0.85, 0, 0.53, 0.02)
+}
+
 leaf_breeze={
 "type": "vec4",
 "value": Vector4(0.85, 0.53, -1, 1)
