@@ -23,6 +23,7 @@ class Region:
 	var ids:PackedInt32Array
 
 class Pair:
+	const POLICY = preload("res://quality/quality.gd")
 	# Slots run [medium -> | <- near]. Swap only with the boundary slot
 	# to move one leaf. No rebuilding, no invisible duplicate shadow cast.
 	var lookup:Region
@@ -45,7 +46,7 @@ class Pair:
 		model=full
 		medium=_batch(node,card,false)
 		medium.multimesh.buffer=data
-		medium.multimesh.visible_instance_count=size
+		POLICY.partition_lod(medium, null, size)
 		occupied.resize(lookup.lo.size())
 
 	func _batch(parent:Node3D, prototype:Mesh, near_leaf:bool)->MultiMeshInstance3D:
@@ -69,7 +70,7 @@ class Pair:
 	func _switch(id:int, near_leaf:bool):
 		if not close:
 			close=_batch(medium.get_parent(),model,true)
-			close.multimesh.visible_instance_count=0
+			POLICY.partition_lod(medium, close, size)
 			slot_to_id=PackedInt32Array(range(size))
 			id_to_slot=slot_to_id.duplicate()
 		var slot:=id_to_slot[id]
@@ -104,10 +105,7 @@ class Pair:
 				has_near=has_near or wanted
 			occupied[cell]=int(has_near)
 		if previous!=boundary:
-			medium.multimesh.visible_instance_count=boundary
-			medium.visible=boundary>0
-			close.multimesh.visible_instance_count=size-boundary
-			close.visible=boundary<size
+			POLICY.partition_lod(medium, close, boundary)
 
 func attach(piece:Dictionary,parent:Node3D,kit:Dictionary,folder:String):
 	if piece.has("batches"):

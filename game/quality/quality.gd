@@ -207,6 +207,20 @@ func lamp(light: Light3D, casts: bool, main := false) -> void:
 	_lamp(light)
 
 
+## Two distance levels partition the same ordered set of trees. No random
+## thinning here. The corresponding node owns the matrices in each prefix.
+static func partition_lod(middle: MultiMeshInstance3D, close: MultiMeshInstance3D, boundary: int) -> void:
+	var count := middle.multimesh.instance_count
+	assert(boundary >= 0 and boundary <= count)
+	assert(close != null or boundary == count)
+	middle.multimesh.visible_instance_count = boundary
+	middle.visible = boundary > 0
+	if close:
+		assert(close.multimesh.instance_count == count)
+		close.multimesh.visible_instance_count = count - boundary
+		close.visible = boundary < count
+
+
 ## Grass, flowers and rain only. Trees, crops in rows, fences and anything a
 ## player can touch stay complete. Do not use visible_instance_count yourself.
 func scatter(node: MultiMeshInstance3D, kind := "plants") -> void:
