@@ -239,13 +239,14 @@ BOOT_SOURCE_TREE = "4f72075a9e414ca30fd7119ef632bff9992f3645"
 
 # #765 adds two settings autoloads. Archive the original optional loader
 # separately. The new owner and page expose options, not any cafe geometry.
-# The loader tree names 43e1334e. It adds a wind vector and a static
-# foliage partition function. Neither touches cafe geometry. Camera globals
+# The loader tree names d5745c402. The new water-plane uniform clips
+# reflection copies in the outdoor shaders. Neither that parameter nor
+# the wind/foliage options affect cafe geometry. Camera globals
 # carry precision for the outdoor shader. The settings owner
 # and levels file configure 3D shadow splits. Verify the full set together.
-QUALITY_SOURCE_TREE = "1a1a201070e4fc838141dc0be1909dadc9e5c8fe"
+QUALITY_SOURCE_TREE = "6d34faf55f2834620928d60a02866c01859518e2"
 QUALITY_INPUTS = {
-    "game/project.godot": "eeb4f798f26b9257ac71540727e7a58f501f5a45",
+    "game/project.godot": "9c0433c2610c3ddf55927f18c60243796ef6a158",
     "game/quality/quality.gd": "f5b9f1ba1385afcce1316e4b0eaf7ed0a86403bb",
     "game/quality/menu.gd": "4c94c08ae9b958f395d9c5f031ecdda057f93c9a",
     "game/quality/page.gd": "879239ca91fece1cb1408744c6f3831750098c47",
