@@ -10,6 +10,7 @@ var pages: FileAccess
 # In the lit world all country lights (including held sites) are owned by
 # WorldLamps. Standalone crossings and daylight-only previews use this archive.
 var world_owns_lamps := false
+var legacy_boats = preload("res://terrain/boats/legacy.gd").new()
 var world_owns_grid := false
 const STREET_LIGHTS := ["lamp","lantern","gaslamp"]
 var loaded := {}
@@ -195,6 +196,8 @@ func read_page(name: String, far: bool) -> Node3D:
 	var span: Array=index.pages[name]
 	pages.seek(int(span[0]))
 	var data: Dictionary=JSON.parse_string(pages.get_buffer(int(span[1])).get_string_from_utf8())
+	if legacy_boats.rural.has(name):legacy_boats.retire_page(name,data)
+	if name=="17_47":preload("res://terrain/boats/cape.gd").equipment(data)
 	if name=="35_17":preload("res://terrain/power/dam/main.gd").remove_legacy(data)
 	data.erase("solarrow")
 	preload("res://terrain/trainbridges/rescue.gd").equipment(data)

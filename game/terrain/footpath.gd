@@ -47,6 +47,7 @@ func enter(where: Vector3):
 	var deck=null
 	if tree and tree.village:
 		deck=tree.village.floor_near(foot)
+	if deck==null and world.has_node("boats"):deck=world.get_node("boats").floor_near(foot)
 	if deck==null:deck=preload("res://terrain/power/dam/main.gd").floor_near(foot)
 	if deck==null and world.has_node("trainbridges"):deck=world.get_node("trainbridges").rescue.floor_near(foot)
 	if deck==null and world.has_node("utilities/waste"):

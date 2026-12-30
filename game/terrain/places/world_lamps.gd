@@ -54,6 +54,7 @@ func install():
 	preload("res://terrain/places/rail_fixtures.gd").align_lamps(rows)
 	preload("res://terrain/places/rail_halls.gd").align_lamps(rows)
 	preload("res://terrain/trainbridges/rescue.gd").align_lamps(rows)
+	preload("res://terrain/boats/cape.gd").lamps(rows)
 	rows.skip.append_array([13796,13797,13798,13799,13800,13801])
 	models=preload("res://terrain/petals/models.gd").new()
 	var active := setup(rows,preload("res://terrain/places/lamp_styles.gd").active_ids())

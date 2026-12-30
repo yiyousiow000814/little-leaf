@@ -299,7 +299,7 @@ func connect_places():
 	station.name="station"
 	add_child(station)
 	streams.append(station)
-	for part in ["places","elder","forest97","meadows","trainbridges","roadbridges","rails","tram","crossings","paving","tunnels","cape","outland","depots","rooms","entries","terraces"]:
+	for part in ["places","elder","forest97","meadows","trainbridges","roadbridges","rails","tram","boats","crossings","paving","tunnels","cape","outland","depots","rooms","entries","terraces"]:
 		var file="res://terrain/"+part+"/main.gd"
 		if not ResourceLoader.exists(file):
 			push_warning("Missing world part: "+file)
@@ -526,6 +526,10 @@ func _ready():
 		display.name="LeafCar"
 		add_child(display)
 		display.setup(self)
+		var mirror=preload("res://terrain/reflection/main.gd").new()
+		mirror.name="WaterReflection"
+		add_child(mirror)
+		mirror.setup(self)
 	cam.far=64000.
 	cam.near=1.6
 	var viewport := get_viewport()

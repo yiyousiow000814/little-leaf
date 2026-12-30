@@ -12,6 +12,7 @@ const CROPS = preload("res://wheat/crops.gd")
 const SHOP_DOOR = preload("res://terrain/places/station_door.gd")
 const FINISHES = {"Walls":0,"Stone":1,"Timber":2,"Roofs":3,"Pane5":4}
 var shop_joinery=SHOP_DOOR.new()
+var legacy_boats = preload("res://terrain/boats/legacy.gd").new()
 var record_finish:Callable
 var finishes=preload("res://terrain/places/station_finish.gd").new()
 var shop_start := 0
@@ -611,6 +612,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			preload("res://terrain/places/rail_halls.gd").fit(source,rows[i+1],geometry)
 			if rail_platforms.banks.has(source) and rail_platforms.banks[source][3].has(rows[i+1]):
 				geometry = rail_platforms.patch(source,rows[i+1],geometry,moving,mat)
+			if legacy_boats.batches.has(source):legacy_boats.retire(source,rows[i+1],geometry)
 			if geometry[0].is_empty() and edges.is_empty():continue
 			if finish>=0:
 				geometry=station_detail.patch(source,rows[i+1],geometry)

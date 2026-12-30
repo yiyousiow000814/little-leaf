@@ -35,6 +35,8 @@ varying vec2 uv;
 varying float water_margin;
 const vec2 extent = vec2(28008.,17604.);
 #include "res://terrain/worldlight.gdshaderinc"
+#include "res://terrain/reflection/clip.gdshaderinc"
+#include "res://terrain/reflection/waves.gdshaderinc"
 float n(vec2 st){return texture(pigment,st/512.).r;}
 float wash(vec2 st){return n(st)*.52+n(st*2.37)*.28+n(st*5.8)*.14+n(st*14.)*.06;}
 float bed(vec2 st){return textureLod(ground,st,0.).r;}
@@ -94,6 +96,7 @@ bool inside_portal(vec3 mouth,vec2 out_dir){
 }
 #include "res://terrain/places/forecourts.gdshaderinc"
 void fragment(){
+ if(water_cut(CAMERA_VISIBLE_LAYERS,p.y))discard;
  if(connected && layer==0 && leaf_stairs(p.xz))discard;
  if(connected && layer==0 && (inside_portal(vec3(8125.06,163.82,10347.837),vec2(.970896,-.239503))
         || inside_portal(vec3(26703.54,84.95,11272.17),vec2(.123404,-.992357))))discard;
@@ -117,6 +120,7 @@ void fragment(){
  float mid=wash(st*.026);
  float small=wash(st*.26);
  float clouds=smoothstep(.33,.81,wash(st*.00173+clock_s*.026));
+ vec2 ripple=vec2(.5);
  vec3 c=vec3(0.);
  vec4 gorge_map=textureLod(canyon_map,(st-vec2(13950.,6240.)+.5)/vec2(1572.,660.),0.);
  if(layer==3){
@@ -263,6 +267,7 @@ void fragment(){
   vec2 drift=vec2(.24,.067)*clock_s;
   float swells=wash(st*vec2(.042,.216)+drift);
   float waves=n(st*vec2(.2,1.14)-drift*1.87);
+  ripple=vec2(swells,waves);
   float foam=swells*.667+waves*.333;
   float shore_dist=shade.a*330.+(broad-.5)*10.;
   float margin=min(min(st.x,st.y),min(extent.x-st.x,extent.y-st.y));
@@ -318,6 +323,9 @@ void fragment(){
  if(world_density<0.)c=mix(c,mist,haze);
  vec3 value=OUTPUT_IS_SRGB?c:mix(c/12.92,pow((max(c,vec3(0.))+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));
  value=world_air(value,dist);
+ if((layer==1 || layer==2) && quay_weight>0. && dist<395.){
+   value=reflect_shore(value,SCREEN_UV,p.y,max(0.,p.y-h),dist,1.-clamp(-ray.y,0.,1.),ripple.x,ripple.y);
+ }
  float direct=receive_canopy?.62*(1.-smoothstep(160.,250.,dist)):0.;
  EMISSION=value*(1.-direct);
  ALBEDO=value*direct;
