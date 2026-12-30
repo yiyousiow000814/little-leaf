@@ -82,6 +82,7 @@ var materials := []
 var station_exteriors := {}
 var kasa_roads = preload("res://terrain/places/kasa_roads.gd").new()
 var snow_lane = preload("res://terrain/places/snow_lane.gd").new()
+var heated = preload("res://terrain/places/heated.gd").new()
 var city_marks: Node3D
 var food_signs:=false
 var reader := Thread.new()
@@ -200,6 +201,8 @@ func _ready():
 		paint.set_shader_parameter("finish",2 if i==7 else i)
 		paint.set_shader_parameter("maps",finishes.maps)
 		materials.append(paint)
+	kasa_roads.heated = heated
+	snow_lane.heated = heated
 	kasa_roads.reserve(materials,get_parent())
 	snow_lane.reserve(materials)
 	west_trim=materials.size()
@@ -269,6 +272,7 @@ func waiting_at(point: Vector3) -> bool:
 
 func _stream(eye: Vector3):
 	pier.focus(self,eye)
+	heated.focus(self,eye)
 	park48.focus(self,eye)
 	stoops.focus(self,districts,eye)
 	var targets := {}
@@ -678,6 +682,9 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source.begins_with("town/kasa/") and kasa_roads.take(source,rows[i+1],geometry,forest):continue
 			if source.begins_with("town/snow/") and snow_lane.batch(source,rows[i+1],geometry,forest):
 				continue
+			if heated.record.is_valid():heated.record.call(source,rows[i+1],geometry)
+			heated.sink(source,rows[i+1],geometry)
+			if heated.sources.has(source):heated.clear_paint(source,rows[i+1],geometry)
 			if source=="wheat/homes.bin":
 				geometry=mill_detail.patch(rows[i+1],geometry)
 				preload("res://terrain/hand/mai_goods.gd").fit(rows[i+1],geometry)

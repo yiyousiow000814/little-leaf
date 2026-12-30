@@ -5,6 +5,7 @@ var slot:int
 var index:Dictionary
 var paint:ShaderMaterial
 var base:int
+var heated
 func reserve(materials:Array,world):
 	slot=materials.size()
 	paint=ShaderMaterial.new()
@@ -35,6 +36,9 @@ func take(source:String, offset:int, g:Array, batches:Dictionary)->bool:
 	var raw=f.get_buffer(int(row[1])).decompress(int(row[2]),FileAccess.COMPRESSION_DEFLATE)
 	g[0]=raw.slice(0,count*12)
 	if row[4]:return false
+	if heated:
+		if heated.record.is_valid():heated.record.call(source,offset,g)
+		heated.sink(source,offset,g)
 	if not batches.has(slot):
 		batches[slot]=[PackedByteArray(),PackedByteArray(),PackedByteArray(),PackedByteArray(),PackedByteArray()]
 	var b=batches[slot]
