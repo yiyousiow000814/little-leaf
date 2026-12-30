@@ -1,0 +1,15 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+types 19 geometry_us 13006 packed_us 3056
+12309 items 49 lamps 5 solids 11 fabrics 10 portals 4
+12310 preserved 224 quill triangles 1020
+12310 items 61 lamps 5 solids 11 fabrics 11 portals 4
+12311 items 31 lamps 4 solids 8 fabrics 13 portals 4
+12312 items 28 lamps 4 solids 7 fabrics 8 portals 3
+12313 items 46 lamps 5 solids 8 fabrics 11 portals 4
+12314 preserved 224 quill triangles 1020
+12314 items 34 lamps 4 solids 6 fabrics 12 portals 4
+12315 preserved 84 quill triangles 16128
+12315 items 39 lamps 3 solids 7 fabrics 12 portals 3
+12316 items 36 lamps 4 solids 7 fabrics 9 portals 4
+items 324 cloth 86 solids 65 portals 30 blocked []

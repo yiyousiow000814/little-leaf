@@ -133,6 +133,9 @@ func mount(holder:Node3D):
 	b=o+.844*r+1.235*d-.019*Vector3.UP
 	flag(a,b,b+.33*d,a+.33*d,1)
 
+	finish(holder,"WheatEntryStones")
+
+func finish(holder:Node3D,label:String):
 	stone.generate_normals()
 	var mesh:=stone.commit()
 	var material:=StandardMaterial3D.new()
@@ -141,7 +144,7 @@ func mount(holder:Node3D):
 	material.roughness=.93
 	mesh.surface_set_material(0,material)
 	var node:=MeshInstance3D.new()
-	node.name="WheatEntryStones"
+	node.name=label
 	node.mesh=mesh
 	holder.add_child(node)
 	holder.get_node("/root/Quality").distance(node,"scenery",0.,104.)

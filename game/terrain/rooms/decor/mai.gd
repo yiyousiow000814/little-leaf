@@ -5,8 +5,10 @@ const LINEN=preload("res://terrain/rooms/decor/mai_cloth.gdshader")
 var shapes:Dictionary={}
 var entries
 
-func _init():
-	super("mai")
+var village:String
+func _init(region:String="wheat"):
+	village=region
+	super("mai" if region=="wheat" else region)
 
 func _near_plan(plan,at:Vector2,margin:float)->bool:
 	for r in plan.regions:
@@ -122,8 +124,8 @@ func air_window(house,index:int,opened:bool):
 
 func refresh(occupants,lights,eye):
 	super(occupants,lights,eye)
-	if not is_instance_valid(entries) or not entries.active.has("wheat"):return
-	var doors=entries.active.wheat[1]
+	if not is_instance_valid(entries) or not entries.active.has(village):return
+	var doors=entries.active[village][1]
 	for id in occupants:
 		if not manifest.plans.has(id):continue
 		var house:Node3D=occupants[id]
@@ -153,7 +155,7 @@ func _wall_tint(colors: Array,pattern:String):
 		"木板下墙":kind=2
 		"瓷砖腰线":kind=3
 		"露石":kind=4
-		"叶印","菱格","花印","宽竖条":kind=5
+		"叶印","菱格","花印","宽竖条","拼纸":kind=5
 	mat.set_shader_parameter("surface_type",kind)
 	for i in 4:
 		var c:=Color(colors[i])

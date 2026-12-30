@@ -403,7 +403,7 @@ func _bind(plan: Array, parent: Node3D):
 			visual=preload("res://terrain/places/station_detail.gd").wainscot(id,visual)
 			visual=preload("res://terrain/rooms/decor/prints.gd").mount(id,visual)
 			geometry.instance_count=visual.size()/20
-		if district=="wheat" and id in Crafted.INDOOR and kind==0:
+		if district in ["wheat","luoyu"] and id in Crafted.INDOOR and kind==0:
 			visual=Crafted.without_trim(visual,config[3])
 			geometry.instance_count=visual.size()/20
 		geometry.buffer = visual
@@ -444,7 +444,7 @@ func _bind(plan: Array, parent: Node3D):
 	if district=="resin" and id=="2121":
 		layers[id]=preload("res://terrain/places/lookout.gd").lamps(house)
 	hinges[id] = []
-	var crafted:bool=district=="wheat" and id in Crafted.INDOOR
+	var crafted:bool=district in ["wheat","luoyu"] and id in Crafted.INDOOR
 	for q in ([] if crafted else config[3]):
 		var pivot := Node3D.new()
 		pivot.position = Vector3(q[0],q[1],q[2])

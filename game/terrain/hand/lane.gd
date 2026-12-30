@@ -6,8 +6,25 @@ var slot: int
 var table := {}
 var pages := {}
 
-func reserve(materials: Array):
-	var f := FileAccess.open(ROOT+"lane26.bin", FileAccess.READ)
+func reserve(materials: Array, base: ShaderMaterial = null):
+	if base:
+		bind_surface(materials,"lane20.bin",preload("res://terrain/hand/luoyu.gdshader"),{
+			"aggregate":base.get_shader_parameter("aggregate"),
+			"chips":grain_map("lane_shingle.bin")
+		})
+	else:
+		bind_surface(materials,"lane26.bin",preload("res://terrain/hand/lane.gdshader"),{
+			"aggregate":grain_map("lane_grain.bin")
+		})
+
+func grain_map(file_name: String) -> ImageTexture:
+	var pixels := FileAccess.get_file_as_bytes(ROOT+file_name).decompress(512*512*4,FileAccess.COMPRESSION_DEFLATE)
+	var image := Image.create_from_data(512,512,false,Image.FORMAT_RGBA8,pixels)
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+func bind_surface(materials: Array, layout: String, coat: Shader, maps: Dictionary):
+	var f := FileAccess.open(ROOT+layout, FileAccess.READ)
 	table = JSON.parse_string(f.get_buffer(f.get_32()).get_string_from_utf8())
 	var start := f.get_position()
 	for source in table:
@@ -18,12 +35,9 @@ func reserve(materials: Array):
 			var n := int(row[1])
 			var bytes := f.get_buffer(int(row[3])).decompress(n*52,FileAccess.COMPRESSION_DEFLATE)
 			pages[source][int(key)] = [int(row[0]),bytes.slice(0,4*n).to_int32_array(),bytes.slice(4*n,28*n).to_vector2_array(),bytes.slice(28*n).to_vector2_array()]
-	var pixels := FileAccess.get_file_as_bytes(ROOT+"lane_grain.bin").decompress(512*512*4,FileAccess.COMPRESSION_DEFLATE)
-	var image := Image.create_from_data(512,512,false,Image.FORMAT_RGBA8,pixels)
-	image.generate_mipmaps()
 	var material := ShaderMaterial.new()
-	material.shader = preload("res://terrain/hand/lane.gdshader")
-	material.set_shader_parameter("aggregate",ImageTexture.create_from_image(image))
+	material.shader = coat
+	for key in maps:material.set_shader_parameter(key,maps[key])
 	slot = materials.size()
 	materials.append(material)
 

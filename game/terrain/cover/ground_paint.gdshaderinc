@@ -43,6 +43,13 @@ vec3 ground_paint(vec3 base_in,vec2 st,float dist,float broad,float mid,float sm
   front=min(front,length(st-vec2(7560.5,8435.9))); // 11095 right return under the side awning
   reach=min(reach,18.+4.*front);
  }
+ // Luoyu, the first eight doorways on road 20.
+ if(abs(st.x-6526.)<54. && abs(st.y-7097.)<37.){
+  float front=min(min(length(st-vec2(6480.89,7069.00)),length(st-vec2(6492.14,7094.17))),min(length(st-vec2(6520.60,7110.38)),length(st-vec2(6557.61,7125.78))));
+  front=min(front,min(length(st-vec2(6502.54,7072.28)),length(st-vec2(6516.02,7090.46))));
+  front=min(front,min(length(st-vec2(6540.90,7100.70)),length(st-vec2(6572.31,7108.97))));
+  reach=min(reach,18.+4.*front);
+ }
  if(reach<46. && (kind==0.||kind==1.||kind==7.||kind==6.)){
   vec2 sz=vec2(textureSize(cover_kind,0));
   vec2 q=at*sz-.5+vec2(broad-.5,small-.5)*.35;

@@ -31,6 +31,7 @@ var solar_city := preload("res://terrain/power/solar/city.gd").new()
 var signals := preload("res://terrain/signals/controller.gd").new()
 var signal_moves = preload("res://terrain/places/signal_moves.gd").new()
 var hand_lane=preload("res://terrain/hand/lane.gd").new()
+var luoyu_lane=preload("res://terrain/hand/lane.gd").new()
 var craft=preload("res://terrain/hand/section.gd").new()
 var village_wear = preload("res://terrain/places/wear.gd").new()
 var jambs = preload("res://terrain/places/jambs.gd").new()
@@ -210,6 +211,7 @@ func _ready():
 	materials.append(shell_paint.make(Color(.565,.565,.575),.87,Color("ffc27a")))
 	craft.reserve(materials)
 	hand_lane.reserve(materials)
+	luoyu_lane.reserve(materials,materials[hand_lane.slot])
 	shop_quality()
 	quality.changed.connect(shop_quality)
 	add_child(crops)
@@ -224,6 +226,7 @@ func shop_quality(_keys=[]):
 	lock.unlock()
 	craft.material.set_shader_parameter("detail",int(quality.number("scenery","ground")))
 	materials[hand_lane.slot].set_shader_parameter("detail",int(quality.number("scenery","ground")))
+	materials[luoyu_lane.slot].set_shader_parameter("detail",int(quality.number("scenery","ground")))
 	for i in [0,1,2,3,5,6,7]:materials[shop_start+i].set_shader_parameter("detail",int(quality.number("scenery","ground")))
 
 func _exit_tree():
@@ -673,7 +676,10 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				preload("res://terrain/hand/mai_goods.gd").fit(rows[i+1],geometry)
 				preload("res://terrain/places/mai_verges.gd").steps(rows[i+1],geometry)
 			if source=="terrain/places/junctions.bin" and rows[i+1]==6514775:preload("res://terrain/places/mai_verges.gd").aprons(geometry)
+			if source=="wheat/luoyu/village.bin" and rows[i+1]==3128365:preload("res://terrain/places/luoyu_verges.gd").passage(geometry)
 			hand_lane.take(source,rows[i+1],geometry,meshes)
+			luoyu_lane.take(source,rows[i+1],geometry,meshes)
+			if source=="wheat/luoyu/village.bin" and rows[i+1]==10429184:preload("res://terrain/places/luoyu_hedge.gd").trim(geometry)
 			if craft.take(source,rows[i+1],geometry,edges,forest):continue
 			if source=="wheat/homes.bin":
 				if mat==0 and mill_detail.groups.get(rows[i+1]) in ["Walls","Stone","Timber","Roofs"]:

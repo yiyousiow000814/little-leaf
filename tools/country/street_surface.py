@@ -94,7 +94,7 @@ def foundation(a, floor, fitting):
     return [data.reshape(-1,3),np.repeat(normal,3,axis=0),np.tile(dye,(len(faces),1))]
 
 
-def bake(name,folder,locations,fittings):
+def bake(name,folder,locations,fittings, courses=None):
     book=json.loads((HERE/"streets.json").read_bytes())[name]
     rows={a["编号"]:a for source in locations for a in design(source)}
     stream=bytearray()
@@ -108,17 +108,22 @@ def bake(name,folder,locations,fittings):
         p,n,c=p.reshape(-1,3),n.reshape(-1,3),c.reshape(-1,4)
         extra=0
         data=b""
-        if kind=="Stone" and fittings.get(house):
-            add=foundation(a,floor,fittings[house])
+        if (kind=="Stone" and fittings.get(house) and not courses) or (
+                name=="luoyu" and kind.endswith("_8b857b")):
+            if name=="luoyu":
+                add=plinth(a,floor,POCKETS[house])
+            else:
+                add=foundation(a,floor,fittings[house])
             extra=len(add[0])
             data=b"".join(t.astype("<f4").tobytes() for t in add)
             p,n,c=[np.vstack([t,o]) for t,o in zip([p,n,c],add)]
         x,z=a["位置"]["门面正中"]
         rel=p.astype(float)-[x,floor,z]
         local=rel.reshape(-1,3,3)
-        q=attrs(kind,local,n.astype(float).reshape(-1,3,3),c).reshape(-1,10)
-        k={"Walls":0,"Stone":2,"Timber":3}[kind]
-        if kind=="Walls" and "捡" in a["外观"]["层"][0]["料"]:k=1
+        face="Roofs" if kind.startswith("Panel_260") else "Stone" if kind.startswith("Panel_") else kind
+        q=attrs(face,local,n.astype(float).reshape(-1,3,3),c).reshape(-1,10)
+        k={"Walls":0,"Stone":2,"Timber":3,"Roofs":5}[face]
+        if kind=="Walls" and "捡" in a["外观"]["层"][0].get("料",""):k=1
         if k==3:
             q[:,:2]+=np.mod(q[:,2:3]*[31.2,42.6],1.)
         q[:,:2]/=[2.6,2.6,3.2,1.6,2.6,3.6][k]
@@ -138,13 +143,16 @@ def bake(name,folder,locations,fittings):
             trim=(np.max(dye,axis=1)<.81)|(dye[:,2]>.844)
             if k==1:trim=(np.max(dye,axis=1)<.66)|(dye[:,2]>.67)
             q[np.repeat(trim,3),2]=4
-        if extra:
+        if extra and name=="mai":
             q[count:,2]=1
             # Keep adjacent rocks on the same course at a corner.
             right=np.array(a["位置"]["往右"])
             inside=np.array(a["位置"]["往屋里"])
             q[count:,0]=rel[count:,[0,2]]@(right+inside)/2.6
             q[count:,1]=rel[count:,1]/2.6
+        if courses:
+            courses(q[:count],a,kind,rel[:count],n[:count],c[:count],fittings[house])
+            if extra:q[count:,2]=11
         assert np.isfinite(q).all()
         data+=b"".join(q[:,l:r].astype("<f4").tobytes() for l,r in ((0,2),(2,4),(4,7),(7,10)))
         enc=zlib.compress(data,8)
@@ -176,5 +184,107 @@ MAI={
  # 后厨伸出，保持正面长墙和后门转角同皮。
  11099:([.36,.34,.31,.38,.27,.33,.30],[.022,-.023,-.031,-.016,.002,.017,.008],-.195,.824),
 }
+
+# 20 号路。顺街排石起点与落灰面。横向原点落在洞口旁或第一道
+# 转角，不让伸进门洞的接缝把整块门槛割开。
+LUOYU={
+    # u of bonded joint, bed height, wall-facing return around the wing
+    12309:(-.837,.35,0.),    # recessed left door, low window on the right
+    12313:(1.756,.35,0.),    # start on the right reveal opposite the hedge
+    12310:(-2.19,.35,.67),   # outward stair and the return onto the side room
+    12314:(-.59,.35,0.),     # stop the upper block at the left edge of the landing
+    12311:(.55,.35,3.25),    # side entry, long corner facing the hedge
+    12315:(-2.54,.35,1.02),  # join at western wing, align with stool wall
+    12312:(-1.05,.35,0.),    # inside riser, keep the lower sill whole
+    12316:(-.49,.35,0.),     # narrow step below the orchard window
+}
+
+
+
+# Returns measured at the actual facing (wall has a 60 mm projecting foot).
+# Each tuple is a left stop, right stop, depth, base, and a local bond.
+POCKETS={
+ 12309:[(-6.11,-1.85,-.060,-.25,.57),(-.85,6.11,-.060,-.25,.61)],
+ 12310:[(-4.36,-2.18,-.060,-.55,.54),(-1.18,4.36,-.060,-.55,.61),
+        (-7.668,-4.365,.614,-.55,.62)],
+ 12311:[(-7.21,-.47,-.060,-.25,.61),(.53,7.21,-.060,-.25,.60)],
+ 12312:[(-5.61,-2.04,-.060,-.25,.59),(-1.04,5.61,-.060,-.25,.60)],
+ 12313:[(-5.96,.77,-.060,-.55,.61),(1.77,5.96,-.060,-.25,.60)],
+ 12314:[(-6.61,-.56,-.060,-.55,.60),(.44,6.61,-.060,-.55,.61)],
+ 12315:[(-5.16,-2.52,-.060,-.85,.66),(-1.52,5.16,-.060,-.85,.61),
+        (-9.21,-5.165,.956,-.55,.58)],
+ 12316:[(-5.11,-.47,-.060,-.55,.58),(.53,5.11,-.060,-.55,.57)],
+}
+
+
+def plinth(a,floor,runs):
+    # Back of every joint is original structural stone. No overlapping skins.
+    faces=[]
+    for left,right,depth,bottom,pitch in runs:
+        width=right-left
+        n=round(width/pitch)
+        for row in range(round((.35-bottom)/.3)):
+            top=.35-row*.30-.015
+            y=top-.27
+            cuts=np.linspace(left,right,n+1)
+            if row%2:cuts=np.r_[left,(cuts[:-1]+cuts[1:])*.5,right]
+            for x1,x2 in zip(cuts,cuts[1:]):
+                def ring(bevel,out):
+                    l=x1+.015+bevel
+                    r=x2-.015-bevel
+                    z=depth-out
+                    return ((l,y+bevel,z),(l,top-bevel,z),(r,top-bevel,z),(r,y+bevel,z))
+                back=ring(0.,-.003)
+                mid=ring(.006,.009)
+                edge=ring(.024,.013)
+                faces.extend([edge[j] for j in (0,1,2,2,3,0)])
+                for a0,b0 in [(back,mid),(mid,edge)]:
+                    for j in range(4):
+                        faces.extend([a0[j-1],a0[j],b0[j],b0[j],b0[j-1],a0[j-1]])
+    t=np.array(faces).reshape((-1,3,3))
+    pos=a['位置']
+    t[:,:,[0,2]]=t[:,:,[0,2]]@np.array([pos['往右'],pos['往屋里']])+pos['门面正中']
+    t[:,:,1]+=floor
+    normal=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0])
+    normal/=np.linalg.norm(normal,axis=1,keepdims=True)
+    return t.reshape(-1,3),normal.repeat(3,axis=0),np.tile([183/255,176/255,162/255,1.],(len(faces),1))
+
+
+def pond(q,a,kind,rel,n,color,bond):
+    pos=a['位置']
+    right=np.array(pos['往右'])
+    inside=np.array(pos['往屋里'])
+    u,v=rel[:,[0,2]]@right,rel[:,[0,2]]@inside
+    h=rel[:,1]
+    if kind=='Walls':
+        # Lime over stone. Continue at a return instead of resetting the UV.
+        q[:,0]=(u+v-bond[2])/2.6
+        q[:,1]=h/2.6
+        q[:,2]=7
+    if kind.startswith('Panel_600'):
+        step=kind.endswith('948e81')
+        # Use the physical bond pitch and joint colour in 材料.json.
+        q[:,0]=(u+v-bond[0]-bond[2])/.6
+        q[:,1]=(h-bond[1])/.3
+        top=np.abs(n[:,1])>.8
+        q[top,0]=(u[top]-a['外观']['门'][0]['中'])/.60+.5
+        q[top,1]=(v[top]+.015)/.30
+        q[:,2]=9 if step else 8
+    if kind.startswith('Panel_260'):
+        # Face tangent from attrs follows each clipped hip.
+        q[:,0]*=3.6/.26
+        q[:,1]*=3.6/.30
+        q[:,2]=10
+    if kind=='Timber':
+        q[:,2]=3
+
+
 if __name__=="__main__":
-    bake("mai",Path(sys.argv[1]),["麦丘村/房子设计/房子/麦丘.json"],MAI)
+    folder=Path(sys.argv[1])
+    name=folder.name.removeprefix("raw")
+    if name=="mai":
+        bake(name,folder,["麦丘村/房子设计/房子/麦丘.json"],MAI)
+    elif name=="luoyu":
+        bake(name,folder,["落羽村/房子/落羽村.json"],LUOYU,pond)
+    else:
+        raise ValueError(name)

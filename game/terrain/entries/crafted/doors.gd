@@ -7,9 +7,18 @@ const HAND = {
 	"11094":[-1,-1], "11095":[1,1], "11096":[-1,-1],
 	"11097":[1,-1], "11098":[-1,1], "11099":[1,-1]
 }
+# Only the first row of Luoyu homes, in street order. Values are hinge side,
+# opening face, finish variant. Reverse 12312 around the inner step.
+const LUOYU = {
+	"12309":[1,1,14], "12310":[-1,1,15], "12311":[1,1,16], "12312":[-1,-1,17],
+	"12313":[-1,1,15], "12314":[1,1,14], "12315":[1,1,14], "12316":[1,1,14]
+}
 # Indexed in the authored partition order, annex last. Bit 1 swaps the jamb,
 # bit 0 selects the other face of the wall (hinge and opening arc together).
 const INDOOR = {
+	"12309":[2,0,2,0], "12310":[3,3,1,3], "12311":[2,0,3,0],
+	"12312":[2,2,0], "12313":[0,2,2,2], "12314":[0,0,1,3],
+	"12315":[3,1,2], "12316":[0,0,0,0],
 	"11091":[0,0,2,0,0], "11092":[0,3,2,0], "11093":[0,2,0,0,0],
 	"11094":[0,2,0], "11095":[0,2,2], "11096":[0,2,0,0],
 	"11097":[0,0,2,0,0], "11098":[0,2,0], "11099":[3,0,3,0]
@@ -17,6 +26,8 @@ const INDOOR = {
 # The generator only supplied animated leaves for partitions. Eight additional
 # designed openings in full-width end walls connect annexes (not open arches).
 const ANNEX = {
+	"12310":[-4.1,0,-5.72,1,.95,2.15,0], "12311":[-2.16,0,-6.3,0,.95,2.15,0],
+	"12315":[-4.9,0,-4.97,1,.95,2.15,0],
 	"11091":[3.65,0,-4.61,1,.95,2.15,0], "11092":[-3.35,0,-6.30,0,.95,2.15,0],
 	"11093":[-4.90,0,-7.75,1,.95,2.15,0], "11094":[-2.55,0,-3.71,1,.95,2.15,0],
 	"11095":[-3.45,0,-6.17,1,.95,2.15,0], "11097":[4.85,0,-7.61,1,.95,2.15,0],
@@ -36,8 +47,11 @@ static func warm():
 		var im:=Image.load_from_file(WOOD)
 		im.generate_mipmaps()
 		mat.set_shader_parameter("wood",ImageTexture.create_from_image(im))
-	var file:=FileAccess.open("res://terrain/entries/crafted/parts.bin",FileAccess.READ)
-	for i in 13:
+	read_parts("res://terrain/entries/crafted/parts.bin",13,mat)
+
+static func read_parts(path:String,count:int,mat:Material):
+	var file:=FileAccess.open(path,FileAccess.READ)
+	for i in count:
 		var n:=file.get_32()
 		var indices:=file.get_32()
 		var a:=[]
@@ -58,6 +72,22 @@ static func put(parent:Node3D,index:int,at:Vector3)->MeshInstance3D:
 	n.position=at
 	parent.add_child(n)
 	return n
+
+static func luoyu_parts():
+	if parts.size()==13:
+		read_parts("res://terrain/entries/crafted/luoyu.bin",8,parts[0].surface_get_material(0))
+
+static func luoyu(pivot:Node3D,id:String)->MeshInstance3D:
+	warm()
+	luoyu_parts()
+	var profile:Array=LUOYU[id]
+	var carrier:=Node3D.new()
+	pivot.add_child(carrier)
+	carrier.scale=Vector3(profile[0],1,profile[1])
+	carrier.position=Vector3(0,-.013,.063 if profile[1]>0 else -.438)
+	var casing:=put(carrier,13,Vector3.ZERO)
+	pivot.get_node("/root/Quality").distance(casing,"scenery",0.,HOUSE_DETAIL)
+	return put(carrier,profile[2],Vector3(-.467,0,-.515))
 
 static func outside(pivot:Node3D,id:String,row:Array)->MeshInstance3D:
 	warm()
@@ -93,18 +123,26 @@ static func without_trim(rows:PackedFloat32Array,doors:Array)->PackedFloat32Arra
 
 static func inside(house:Node3D,id:String,hinges:Array,doors:Array):
 	warm()
+	var revised:bool=id in LUOYU
+	if revised:luoyu_parts()
 	for i in INDOOR[id].size():
 		var extra:bool=i>=doors.size()
 		var q:Array=ANNEX[id] if extra else doors[i]
 		var width:float=q[4]-.025
 		var deep:=.28 if extra else 0.
 		var variant:=8 if extra else (6 if width>1. else 4)
+		var blade:=variant+1
+		var pin:=Vector3(-width*.5,0,-.058-deep*.5)
+		if revised:
+			pin+=Vector3(-.006,0,-.004)
+			variant=20 if extra else 18
+			blade=19
 		var mode:int=INDOOR[id][i]
 		var basis:=Basis(Vector3.UP,q[3]*PI*.5).scaled_local(Vector3(-1 if mode&2 else 1,1,-1 if mode&1 else 1))
 		var pivot:=Node3D.new()
 		house.add_child(pivot)
-		pivot.transform=Transform3D(basis,Vector3(q[0],q[1],q[2])+basis*Vector3(-width*.5,0,-.058-deep*.5))
-		put(pivot,variant,Vector3(width*.5,0,.118+deep))
-		var leaf:=put(pivot,variant+1,Vector3.ZERO)
+		pivot.transform=Transform3D(basis,Vector3(q[0],q[1],q[2])+basis*pin)
+		put(pivot,variant,Vector3(0,0,.060+deep*.5)-pin)
+		var leaf:=put(pivot,blade,Vector3.ZERO)
 		leaf.set_meta("swing",0.)
 		hinges.append(leaf)

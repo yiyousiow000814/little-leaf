@@ -67,6 +67,10 @@ func setup(scene):
 			var pivot=Node3D.new()
 			house.add_child(pivot)
 			pivot.global_transform=Transform3D(Basis(Vector3.UP,-row[3]),Vector3(row[0],row[1],row[2]))
+			if key in Crafted.LUOYU:
+				var leaf=Crafted.luoyu(pivot,key)
+				rows.append([pivot,[leaf],row[4],row[5],0.])
+				continue
 			if key in Crafted.HAND:
 				var leaf=Crafted.outside(pivot,key,row)
 				rows.append([pivot,[leaf],row[4],row[5],0.,true])
