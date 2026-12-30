@@ -49,7 +49,11 @@ void fragment(){
 		for(int i=0;i<9;i++){ float fi = float(i); vec2 pc = vec2(fract(fi*.618+.07),.42+.30*fract(fi*.381)); vec2 d = vec2((fract(a-pc.x+.5)-.5)*TAU*v,v-pc.y); float an = fi*2.1; d = mat2(vec2(cos(an),sin(an)),vec2(-sin(an),cos(an)))*d; d /= vec2(.030,.048); float pt = length(vec2(d.x*(1.+.45*d.y),d.y)); c = mix(c,vec3(1.1,.46,.52),smoothstep(1.,.85,pt)*.75); }
 		c *= FRONT_FACING ? .82 : 1.12;
 	} else if(kind==11){ // seed heads
-		float v = COLOR.r; float a = atan(o.x,o.z); float gr = texture(fibre,vec2(COLOR.g*3.,v*4.)).r; c = mix(vec3(1.42,1.0,.45),vec3(.95,.50,.16),smoothstep(.15,1.,v))*(.50+.90*gr);
+		float v = COLOR.r; float rw = v*26./PI; float sd = step(0.,cos(2.*TAU*COLOR.g)); float q = fract(rw+.5*(1.-sd)); float gr = smoothstep(.0,.55,q)*smoothstep(1.,.75,q)*(1.-.75*pow(abs(cos(2.*TAU*COLOR.g))<.25?1.:0.,1.)); // two rows of husks, light between them
+		c = mix(vec3(.62,.25,.05),vec3(1.22,.78,.28),gr)*mix(1.10,.72,smoothstep(.35,1.,v)); c = mix(c,vec3(.60,.26,.08),pow(f,2.5)*.6);
+	} else if(kind==13){ // oiled paper drum on hoops
+		float v = COLOR.r; float a = atan(o.x,o.z); float n1 = texture(fibre,vec2(a*.6,v*1.2)).r; float g = exp(-pow((v-.42)/.42,2.))*(1.-.45*f*f);
+		c = mix(vec3(.85,.36,.10),vec3(1.08,.72,.32),smoothstep(.15,.6,g)); c = mix(c,vec3(1.10,.82,.42),smoothstep(.55,.98,g)); c *= .80+.28*n1; c *= 1.-.30*smoothstep(.40,.48,abs(fract(v*6.)-.5));
 	} else if(kind==12){ // warm ribbed glass under the arch, brightest at the crown
 		float v = COLOR.r; float rb = .82+.24*abs(sin(v*95.)); c = mix(vec3(.95,.58,.26),vec3(1.5,1.22,.80),smoothstep(.0,.85,v))*rb;
 	} else {
