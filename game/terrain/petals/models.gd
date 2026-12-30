@@ -21,7 +21,11 @@ var _lifts := {}
 var _centres := {}
 
 func _init():
-	var file := FileAccess.open(DATA,FileAccess.READ)
+	_load_bank(DATA)
+	_load_bank("res://terrain/petals/village.bin")
+
+func _load_bank(path:String):
+	var file := FileAccess.open(path,FileAccess.READ)
 	var n := file.get_32()
 	var size := file.get_32()
 	var manifest: Dictionary = JSON.parse_string(file.get_buffer(n).get_string_from_utf8())
@@ -59,6 +63,13 @@ func _init():
 				target.surface_set_material(index,_material(key))
 			_fixtures[style].append(target)
 	assert(p==size)
+	if path!=DATA:
+		for style in manifest:
+			var halo:=QuadMesh.new()
+			halo.material=_material("halo:village")
+			_centres[style]=_crown(style,Vector3(0.,2.4,0.))
+			_quads[style]=halo
+		return
 	for style in [LEAF_HIGH,LEAF_LOW,PORT_HIGH,PORT_LOW]:
 		# Only the halo changes size here. Body and emitter positions in the
 		# raised GLBs are already final, including the dimensions of the base.
@@ -85,9 +96,11 @@ func _material(key:String) -> ShaderMaterial:
 	mat.resource_name=key
 	var params := {}
 	match key:
-		"铁","石","金属","铸铁","铜":
+		"铁","石","金属","铸铁","铜","木","铁钉":
 			mat.shader=SURFACE
 			match key:
+				"木":params={kind=3,base=Color("a07a58"),dark=Color("5e4436"),wash=Color("ffa858"),sky=Color("7f8ad8")}
+				"铁钉":params={kind=1,base=Color("3a383c"),dark=Color("1b1a20"),wash=Color("ffbe70"),sky=Color("8f98d8")}
 				"铸铁":params={kind=1,base=Color("2f5a5c"),dark=Color("163238"),wash=Color("ffc27a"),sky=Color("7f9ce0")}
 				"铜":params={kind=2,base=Color("c79a55"),dark=Color("7a5430"),wash=Color("ffc27a"),sky=Color("b7b0dc")}
 				"铁":params={kind=1,base=Color("2c5a40"),dark=Color("142c24"),wash=Color("ffe08c"),sky=Color("8fa8e8")}
@@ -112,6 +125,9 @@ func _material(key:String) -> ShaderMaterial:
 				var pos:=_crown(key,v)
 				buds.append(Vector4(pos.x,pos.y,pos.z,(1.12 if i==0 else .86)*float(_lifts[key][3])))
 			params={buds=buds,fibre=_material("光_叶").get_shader_parameter("fibre")}
+		"halo:village":
+			mat.shader=HALO
+			params={hue=Color("ffb868"),power=.24,size=Vector2(1.9,1.9)}
 		"halo:"+PORT_HIGH,"halo:"+PORT_LOW:
 			mat.shader=HALO
 			params={hue=Color("ffb868"),power=.34,size=Vector2.ONE}

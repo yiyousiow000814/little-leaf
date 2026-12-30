@@ -194,6 +194,12 @@ func _near(eye: Vector3):
 			var rooms := District.new()
 			rooms.exteriors=get_node_or_null("../places")
 			rooms.setup(site,key)
+			if key=="snowgate":
+				var moves=preload("res://terrain/hand/snowgate.gd").MOVES
+				for plan in rooms.index:
+					if moves.has(plan[0]):
+						plan[1]+=moves[plan[0]].x
+						plan[3]+=moves[plan[0]].z
 			if key=="leaf":
 				for plan in rooms.index:
 					if plan[0]=="13308":plan[2]=70.1

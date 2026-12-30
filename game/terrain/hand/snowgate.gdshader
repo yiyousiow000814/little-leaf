@@ -1,0 +1,53 @@
+shader_type spatial;
+render_mode cull_disabled,diffuse_burley,specular_disabled;
+#include "res://town/relative.gdshaderinc"
+uniform sampler2DArray maps : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec2 pitch=vec2(1.);
+uniform float joint=0.;
+uniform vec4 grout : source_color;
+uniform int course=0;
+varying vec3 p;
+varying vec3 face;
+void vertex(){
+	p=vec3(UV.x,UV2.x,UV.y);
+	face=NORMAL;
+	POSITION=relative_clip(VERTEX,MODEL_MATRIX,INV_VIEW_MATRIX,VIEW_MATRIX,PROJECTION_MATRIX);
+}
+void fragment(){
+	vec3 n=normalize(face);
+	vec3 u=abs(n.y)>.998 ? vec3(1.,0.,0.) : normalize(cross(vec3(0.,1.,0.),n));
+	vec3 v=cross(n,u);
+	vec2 st=vec2(dot(p,u),dot(p,v));
+	vec2 q=st/pitch;
+	vec2 aa=max(vec2(.0004),fwidth(st)*.56);
+	if(course==1)q.x+=.5*mod(floor(q.y),2.);
+	vec2 tile=floor(q);
+	vec2 t=fract(q);
+	vec2 d=(.5-abs(t-.5))*pitch;
+	if(course==3)d.y=12.;
+	float seed=fract(dot(tile,vec2(.75488,.56984)));
+	float wood=(course==2||course==0)?1.:0.;
+	float rock=course==1?1.:0.;
+	vec2 xy=st+wood*vec2(seed*37.1,seed*91.7);
+	vec4 a=texture(maps,vec3(xy/3.,rock));
+	vec4 far_tone=texture(maps,vec3(st.yx/18.9+.31,1.));
+	float fade=1.-smoothstep(.045,.18,max(aa.x,aa.y));
+	float piece=course==0?0.:.07;
+	float lum=1.+((a.a-.5)*.62+(far_tone.a-.5)*.34)*(course==3?.14:.53);
+	lum*=1.+min(a.b-.5,0.)*.32;
+	lum*=1.+piece*(fract(seed*7.31)-.5)*fade;
+	vec3 col=pow(COLOR.rgb,vec3(2.2))*lum;
+	vec3 bent=n-((a.r-.5)*u+(a.g-.5)*v)*(.08+.19*rock);
+	if(course!=0){
+		vec2 slab=smoothstep(.5*joint-aa,.5*joint+aa,d);
+		float mask=(1.-slab.x*slab.y)*fade;
+		col=mix(col,grout.rgb,mask*.91);
+		vec2 bevel=sign(t-.5)*(1.-smoothstep(vec2(.0),vec2(joint*.7)+aa,d))*fade;
+		bent+=(u*bevel.x+v*bevel.y)*(course==3?-.36:.31);
+	}
+	NORMAL=normalize(mat3(VIEW_MATRIX)*bent);
+	if(dot(NORMAL,VIEW)<0.)NORMAL=-NORMAL;
+	ALBEDO=col*vec3(.34,.335,.33);
+	ROUGHNESS=course==3?.67:.87;
+	if(OUTPUT_IS_SRGB)ALBEDO=pow(ALBEDO,vec3(.4545));
+}

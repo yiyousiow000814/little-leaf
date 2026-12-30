@@ -26,7 +26,7 @@ static func retire(data:Dictionary):
 
 static func patch(source:String,offset:int,geometry:Array):
 	if source=="town/snowgate/fixtures00.bin" and offset==234630:
-		# Only the three spans in the driveway and their two shared posts.
+		# Driveway and the two approach openings at 12026 and 12027.
 		# Retain the posts either side, and the entire retaining wall.
 		if geometry[0].size()!=2184*36:
 			push_error("Check snowgate driveway rail packet")
@@ -34,7 +34,7 @@ static func patch(source:String,offset:int,geometry:Array):
 		for c in 3:
 			var stride:=48 if c==2 else 36
 			var raw:PackedByteArray=geometry[c]
-			geometry[c]=raw.slice(0,525*stride)+raw.slice(756*stride)
+			geometry[c]=raw.slice(84*stride,525*stride)+raw.slice(756*stride,1386*stride)+raw.slice(1554*stride)
 	elif source=="town/oasis/earth00.bin" and offset==564237:
 		# Bed the steep old fragment beneath the new court. Keep the street
 		# tie-in and every adjoining pavement vertex outside the apron.
@@ -67,6 +67,9 @@ func focus(places:Node3D,eye:Vector3):
 		places.add_child(holder)
 		live[i]=holder
 		holder.transform=center
+		if i==3:
+			mount(holder,places.materials[0],i)
+			continue
 		var car:=MeshInstance3D.new()
 		car.name="Parked"
 		car.mesh=stream.model(r[4])
@@ -84,7 +87,7 @@ func focus(places:Node3D,eye:Vector3):
 		body.transform=car.transform.orthonormalized().translated_local(Vector3.UP*(solid.size.y*.50+.018))
 		holder.add_child(body)
 		body.add_child(shape)
-		if i in [3,4,5]:mount(holder,places.materials[0],i)
+		if i in [4,5]:mount(holder,places.materials[0],i)
 
 func mount(parent:Node3D,material:Material,id:int):
 	var tool:=SurfaceTool.new()

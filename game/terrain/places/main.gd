@@ -34,6 +34,8 @@ var signal_moves = preload("res://terrain/places/signal_moves.gd").new()
 var hand_lane=preload("res://terrain/hand/lane.gd").new()
 var luoyu_lane=preload("res://terrain/hand/lane.gd").new()
 var bridge_lane=preload("res://terrain/hand/lane.gd").new()
+var snow_cars=preload("res://terrain/places/snowgate_cars.gd").new()
+var snow_cladding=preload("res://terrain/hand/snowgate.gd").new()
 var craft=preload("res://terrain/hand/section.gd").new()
 var village_wear = preload("res://terrain/places/wear.gd").new()
 var jambs = preload("res://terrain/places/jambs.gd").new()
@@ -217,6 +219,7 @@ func _ready():
 	antler_slot=materials.size()
 	materials.append(shell_paint.make(Color(.565,.565,.575),.87,Color("ffc27a")))
 	craft.reserve(materials)
+	snow_cladding.reserve(materials,craft.maps)
 	hand_lane.reserve(materials)
 	luoyu_lane.reserve(materials,materials[hand_lane.slot])
 	bridge_lane.bind_surface(materials,"lane21.bin",preload("res://terrain/hand/bridge_lane.gdshader"),{
@@ -280,6 +283,7 @@ func waiting_at(point: Vector3) -> bool:
 func _stream(eye: Vector3):
 	pier.focus(self,eye)
 	park48.focus(self,eye)
+	snow_cars.focus(self,eye)
 	stoops.focus(self,districts,eye)
 	var targets := {}
 	var air=flight_radius()
@@ -310,7 +314,8 @@ func _stream(eye: Vector3):
 			if kind==0 and cell[3]:
 				# Full cells extend up to 64 m beyond the nearest facade.
 				# Leave small villages on the shared hinged-door radius.
-				if city_block:range_end=90.*scenery_scale
+				if slug=="snowgate":range_end=maxf(range_end,360.)
+				elif city_block:range_end=90.*scenery_scale
 				elif not separate_doors:range_end=maxf(76.,104.*scenery_scale)
 			var score = distance - 68. if kind == 1 and distance < 68. else distance
 			if distance > range_end + (grace if active.has(i) else 0.):
@@ -543,7 +548,15 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			var fp = files[file_id]
 			fp.seek(rows[i+1])
 			var edges := []
-			var raw = village_wear.patch(source,rows[i+1],[block(fp),block(fp),block(fp)])
+			var packet=[block(fp),block(fp),block(fp)]
+			if source=="town/snowgate/fixtures00.bin" and rows[i+1] in [0,133248]:
+				var vertices=packet[0].to_vector3_array()
+				if rows[i+1]==0:
+					for j in range(7494*3,7629*3):vertices[j]+=Vector3(1.85,1.23,.74)
+				else:
+					for j in range(3722*3,3818*3):vertices[j]+=Vector3(1.85,-.14,.397)
+				packet[0]=vertices.to_byte_array()
+			var raw = village_wear.patch(source,rows[i+1],packet)
 			if source=="town/star/streets00.bin" or source=="town/fogport/streets00.bin":
 				raw = tram_grade.base_patch(source,rows[i+1],raw)
 			if source=="town/leaf/town_traffic00.bin" and rows[i+1]==1098088:preload("res://terrain/places/rail_lifts.gd").align(raw)
@@ -588,6 +601,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			var finish: int = FINISHES.get(station_detail.kind(source,rows[i+1]),-1)
 			if station_detail.kind(source,rows[i+1])=="PorchLight":continue
 			if finish>=0 and mat==1:finish=4
+			if source=="town/snowgate/streets00.bin" and rows[i+1]==199812:finish=6
 			if finishes.streets.has(source):
 				var kind=finishes.streets[source].get(str(int(rows[i+1])))
 				if kind!=null:finish=5 if kind=="Sidewalk" else 6
@@ -672,6 +686,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if rail_platforms.banks.has(source) and rail_platforms.banks[source][3].has(rows[i+1]):
 				geometry = rail_platforms.patch(source,rows[i+1],geometry,moving,mat)
 			if legacy_boats.batches.has(source):legacy_boats.retire(source,rows[i+1],geometry)
+			if source=="town/snowgate/houses00.bin" and snow_cladding.relocate(rows[i+1],geometry,edges):continue
 			if geometry[0].is_empty() and edges.is_empty():continue
 			if finish>=0:
 				geometry=station_detail.patch(source,rows[i+1],geometry)
@@ -699,6 +714,10 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				continue
 			if snow_lane.rims.has(source):snow_lane.rim(source,rows[i+1],forest)
 			snow_paint.clear(source,rows[i+1],geometry)
+			if source=="town/snowgate/yards00.bin":
+				preload("res://terrain/places/snowgate_walls.gd").fit(rows[i+1],geometry,true)
+			if source=="town/snowgate/earth00.bin":
+				preload("res://terrain/places/snowgate_walls.gd").fit(rows[i+1],geometry)
 			if verges.banks.has(source):verges.take(source,rows[i+1],geometry,forest)
 			if source=="wheat/homes.bin":
 				geometry=mill_detail.patch(rows[i+1],geometry)
@@ -713,6 +732,9 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			bridge_lane.take(source,rows[i+1],geometry,meshes)
 			if source=="wheat/qiaotou/village.bin" and rows[i+1]==2421085:preload("res://terrain/places/qiaotou_bays.gd").bank(geometry)
 			if source=="wheat/luoyu/village.bin" and rows[i+1]==10429184:preload("res://terrain/places/luoyu_hedge.gd").trim(geometry)
+			if source==snow_cars.MASK:snow_cars.trim(rows[i+1],geometry)
+			if source.begins_with("town/snowgate/"):preload("res://terrain/places/snow_court.gd").retire(source,rows[i+1],geometry)
+			if source=="town/snowgate/houses00.bin" and snow_cladding.take(rows[i+1],geometry,edges,forest):continue
 			if craft.take(source,rows[i+1],geometry,edges,forest):continue
 			if source=="wheat/homes.bin":
 				if mat==0 and mill_detail.groups.get(rows[i+1]) in ["Walls","Stone","Timber","Roofs"]:
@@ -751,6 +773,9 @@ func detailed(rows, files, limit:=FULL_BATCH):
 		var chunk = forest[slot]
 		if chunk[0].is_empty():continue
 		var output=surface(chunk[0],chunk[1],chunk[2],slot)
+		if chunk.size()==5:
+			output[0][Mesh.ARRAY_TEX_UV]=chunk[3]
+			output[0][Mesh.ARRAY_TEX_UV2]=chunk[4]
 		if chunk.size()==7:finishes.apply(output[0],chunk)
 		if slot==west_trim or slot==kasa_roads.slot:
 			output[0][Mesh.ARRAY_TEX_UV]=chunk[3].to_vector2_array()
@@ -786,6 +811,13 @@ func detailed(rows, files, limit:=FULL_BATCH):
 		if uid.begins_with("sylvan:") and gate[0]=="137":
 			gate=gate.duplicate()
 			preload("res://terrain/places/sylvan.gd").move_origin(gate)
+		if uid.begins_with("snowgate:"):
+			if gate[0]=="2312":continue
+			if snow_cladding.MOVES.has(gate[0]):
+				var shift=snow_cladding.MOVES[gate[0]]
+				gate=gate.duplicate()
+				gate[1]+=shift.x
+				gate[3]+=shift.z
 		if uid.begins_with("westbay:"):gate = westbay.door(gate)
 		if uid.begins_with("star:"):gate = preload("res://terrain/places/star_fronts.gd").door(gate)
 		meshes.append([gate,panels,-1])

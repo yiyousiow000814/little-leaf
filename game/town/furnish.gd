@@ -259,6 +259,7 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 	if district=="leaf":
 		preload("res://terrain/rooms/decor/station.gd").fit_lining(id,layout[0])
 	for row in layout[0]:
+		if district=="outland" and id=="20058_yard" and row[0].begins_with("坡羊二号_"):continue
 		if district=="leaf" and id=="1929" and row[1]>-1.3 and row[1]<17.5:continue
 		if district=="leaf" and preload("res://town/station_rooms.gd").in_shop(id,row[2],row[3]):continue
 		var instance = MeshInstance3D.new()

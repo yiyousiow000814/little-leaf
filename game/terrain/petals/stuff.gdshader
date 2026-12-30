@@ -38,6 +38,11 @@ void fragment(){
 	} else if(kind==2){
 		float p = smoothstep(.48,.70,fb(o*vec3(16.,11.,16.))); h = (fb(o*90.)*.0008+p*.0006)*near;
 		c = mix(c*(.85+.3*fb(o*28.)),vec3(.10,.30,.26),p*.50*(1.-.5*COLOR.r)); rough = mix(.36,.8,p); spec = .55; rim = .25;
+	} else if(kind==3){
+		float fibre=fb(o*vec3(86.,3.,86.));
+		h=fibre*.0013*near;
+		c*=.82+.32*fibre;
+		rough=.81;
 	} else if(kind==5){
 		float s = fb(o*22.); h = (s*.0045+n3(o*170.)*.0012)*near; c *= .72+.42*fb(o*6.)+.22*(n3(o*140.)-.5);
 		c = mix(c,c*vec3(.62,.66,.52),(1.-smoothstep(.02,.20,o.y+.1*s))*.7); rough = 1.; spec = 0.; rim = .06;
