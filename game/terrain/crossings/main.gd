@@ -197,7 +197,7 @@ func read_page(name: String, far: bool) -> Node3D:
 	var data: Dictionary=JSON.parse_string(pages.get_buffer(int(span[1])).get_string_from_utf8())
 	if name=="35_17":preload("res://terrain/power/dam/main.gd").remove_legacy(data)
 	data.erase("solarrow")
-	preload("res://terrain/power/solar/parking.gd").level(name,data)
+	preload("res://terrain/power/solar/parking.gd").level(name,data,page if not far else null)
 	if name=="21_33":seat_shed_equipment(data)
 	if name=="45_15" and data.has("cbay"):
 		# The old parking bay sits across the new 2505 tunnel mouth.

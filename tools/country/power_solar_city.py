@@ -386,6 +386,12 @@ def export_cities():
 
 export_cities()
 
-with Path('game/terrain/power/solar/city.json').open('w', encoding='utf8', newline='\n') as f:
-    json.dump([[*np.round(row[:4],7),p] for i,slug,row,p,m in plans],f,separators=(',',':'))
-    f.write('\n')
+with Path("game/terrain/power/solar/city.json").open(
+    "w", encoding="utf8", newline="\n"
+) as f:
+    json.dump(
+        [[*np.round(row[:4], 7), p] for i, slug, row, p, m in plans],
+        f,
+        separators=(",", ":"),
+    )
+    f.write("\n")

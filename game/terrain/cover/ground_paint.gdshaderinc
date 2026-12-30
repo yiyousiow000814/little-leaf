@@ -15,6 +15,11 @@ uniform vec3 cv_earth_top=vec3(.68,.56,.42);
 uniform vec3 cv_earth_low=vec3(.53,.43,.33);
 uniform vec3 cv_stone_c=vec3(.80,.77,.70);
 vec2 cv_turn(vec2 q,float a){return vec2(q.x*cos(a)-q.y*sin(a),q.x*sin(a)+q.y*cos(a));}
+// Filter coverage rather than interpolating labels (7 is meadow, 6 is sand).
+vec2 verge_type(vec2 pos){
+ float k=floor(texture(cover_kind,pos).r*255.+.5);
+ return vec2(step(.5,k),float(k==6.));
+}
 vec3 ground_paint(vec3 base_in,vec2 st,float dist,float broad,float mid,float small){
  vec3 base=base_in;
  vec2 at=(st-cover_rect.xy)/cover_rect.zw;
@@ -23,7 +28,30 @@ vec3 ground_paint(vec3 base_in,vec2 st,float dist,float broad,float mid,float sm
  // Filter actual grass coverage on both sides of a yard boundary.
  float edge=1.;
  float yard=0.;
- if(cape_yards && (kind==0.||kind==1.||kind==2.||kind==7.)){
+ float local_sand=-1.;
+ // The two cut-and-fill parking aprons use metre cells. Continue the grass
+ // or sand up to the paving with a filtered edge on both sides of a cut.
+ vec2 verge=abs(st-vec2(3462.,11031.));
+ vec2 verge_b=abs(st-vec2(14224.,5518.));
+ float reach=min(max(verge.x,verge.y),max(verge_b.x,verge_b.y));
+ if(reach<46. && (kind==0.||kind==1.||kind==7.||kind==6.)){
+  vec2 sz=vec2(textureSize(cover_kind,0));
+  vec2 q=at*sz-.5+vec2(broad-.5,small-.5)*.35;
+  vec2 cell=(floor(q)+.5)/sz;
+  vec2 d=1./sz;
+  vec2 sub=fract(q);
+  vec2 w=mix(mix(verge_type(cell),verge_type(cell+vec2(d.x,0.)),sub.x),
+             mix(verge_type(cell+vec2(0.,d.y)),verge_type(cell+d),sub.x),sub.y);
+  // Widen the single-texel antialiasing kernel at oblique banks.
+  vec2 axial=verge_type(at+vec2(d.x,0.))+verge_type(at-vec2(d.x,0.))
+            +verge_type(at+vec2(0.,d.y))+verge_type(at-vec2(0.,d.y));
+  w=mix(w,axial*.25,.22);
+  yard=1.-smoothstep(34.,46.,reach);
+  local_sand=mix(float(kind==6.),w.y/max(.001,w.x),yard);
+  edge=mix(step(.5,kind),w.x,yard);
+  if(edge<.001)return base;
+  if(kind==0.)kind=1.;
+ }else if(cape_yards && (kind==0.||kind==1.||kind==2.||kind==7.)){
   vec2 margin=vec2(192.)-abs(st-vec2(4240.,11664.));
   float zone=smoothstep(0.,20.,min(margin.x,margin.y));
   float mask=texture(cape_grass,at).r;
@@ -53,14 +81,20 @@ vec3 ground_paint(vec3 base_in,vec2 st,float dist,float broad,float mid,float sm
  float bare=smoothstep(-.13,.13,s.b-.47+(stroke-.45)*-.75+.35*(small-.5));
  if(kind==4.)bare=max(bare,1.-smoothstep(.10,.32,s.g*255./30.+(stroke-.45)*.6));   // 田和工地
  if(kind==5.){e=mix(base*(.86+.26*b.b),cv_stone_c*mix(.74,1.06,a.a),smoothstep(.16,.3,a.a)*.75*near);bare=1.-smoothstep(.05,.13,s.g+(stroke-.5)*.10);}
- if(kind==6.){                                              // 沙和干土：风吹出来的浅纹、几颗石子
+ if(kind==6.||local_sand>0.){
+  vec3 grass_color=mix(g*.84,e,bare);                                              // 沙和干土：风吹出来的浅纹、几颗石子
   float ripple=(st.x*.83+st.y*.55)*7.5+9.*mid+4.*small+2.*b.b;
   float rip=sin(ripple)*.5+.5;
   rip*=smoothstep(.50,.66,.52*broad+.31*small+.17*b.r)*(1.-smoothstep(.7,2.5,fwidth(ripple)));
   base=mix(base,tone,.75);
   e=base*(.84+.26*b.b+.075*rip*near*smoothstep(.40,.60,broad+.3*(mid-.5)));
   e=mix(e,cv_stone_c*mix(.72,1.02,a.a),smoothstep(.16,.3,a.a)*step(.50,b.b)*.7*near);
-  e=mix(e,cv_earth_low*.4+base*.6,s.b*.35);bare=1.-smoothstep(.05,.13,s.g+(stroke-.5)*.10);}
+  e=mix(e,cv_earth_low*.4+base*.6,s.b*.35);bare=1.-smoothstep(.05,.13,s.g+(stroke-.5)*.10);
+  if(local_sand>=0.){
+   e=mix(grass_color,mix(g*.84,e,bare),smoothstep(.02,.98,local_sand));
+   bare=1.;
+  }
+ }
  if(kind==8.){                                              // 雪：背风处发蓝，踩过的地方压实、露一点土
   float drift=smoothstep(.36,.64,mid+.4*(small-.5));
   e=mix(vec3(.80,.87,.96),vec3(.975,.98,.99),drift*.75+.25*b.b);

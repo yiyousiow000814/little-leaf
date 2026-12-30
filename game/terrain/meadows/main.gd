@@ -237,6 +237,7 @@ func fields(tex:ImageTexture,origin:Vector2,tufts:bool,fine:Array):
 	if not tufts and get_parent().cover:
 		var paint=get_parent().cover.plot(Vector2i(origin))
 		if paint:mat.set_shader_parameter("painted",paint)
+		preload("res://terrain/power/solar/apron.gd").road_mask(mat,Vector2i(origin))
 	mat.set_shader_parameter("blades",tufts)
 	return mat
 

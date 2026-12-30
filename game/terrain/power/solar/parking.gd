@@ -106,10 +106,11 @@ static func _bay(out:SurfaceTool,body:StaticBody3D,pose:Transform3D,r:Array,v:Pa
 		_solid(body,pose,center,bounds)
 
 static var terraces:Dictionary={}
-static func level(key:String,data:Dictionary):
+static func level(key:String,data:Dictionary,page:Node3D=null):
 	if terraces.is_empty():
 		terraces=JSON.parse_string(FileAccess.get_file_as_string("res://terrain/power/solar/parking_rows.json"))
 	if not terraces.has(key):return
+	var selected:=[]
 	for row in terraces[key]:
 		for point in data.get(row[0],[]):
 			if absf(point[0]-row[1])>.002 or absf(point[2]-row[2])>.002:continue
@@ -117,7 +118,12 @@ static func level(key:String,data:Dictionary):
 			if point.size()>6:
 				point[5]=row[4]
 				point[6]=row[5]
+			if page and row[0]=="bayg":selected.append(point)
 			break
+	if not selected.is_empty():
+		preload("res://terrain/power/solar/apron.gd").new().build(page,selected)
+		for place in selected:data.bayg.erase(place)
+		if data.bayg.is_empty():data.erase("bayg")
 
 static func solid_town(group:StaticBody3D,pose:Transform3D,r:Array):
 	var split:=int(r[0])
@@ -136,3 +142,14 @@ static func solid_town(group:StaticBody3D,pose:Transform3D,r:Array):
 			bounds[dim]=radius-.15
 			center[dim]=(1. if j else -1.)*(radius+.15)*.5
 		_solid(group,pose,center,bounds)
+
+static func align_lamps(rows:Dictionary):
+	if terraces.is_empty():
+		terraces=JSON.parse_string(FileAccess.get_file_as_string("res://terrain/power/solar/parking_rows.json"))
+	for lamp in rows.old:
+		if int(lamp[10]) not in [13647,13648,13915]:continue
+		for row in terraces["13_43" if int(lamp[10])!=13915 else "55_21"]:
+			if row[0]!="lamp" or absf(row[1]-lamp[0])>.002 or absf(row[2]-lamp[2])>.002:continue
+			lamp[8]+=row[3]-lamp[1]
+			lamp[1]=row[3]
+			break

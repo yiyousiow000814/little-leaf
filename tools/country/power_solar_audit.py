@@ -10,10 +10,10 @@ from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
+from power_solar_pads import align
 from scipy.ndimage import map_coordinates
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
-from power_solar_pads import align
 
 home = Path("docs/design/godot3d/homes/power/solar")
 
@@ -209,18 +209,20 @@ def height(x, z):
 
 
 home = Path("docs/design/godot3d/homes/power/solar")
-terraces=align(height,dem)
-with (atlas.parent/'power/solar/pads.bin').open("rb") as pad_file:
+terraces = align(height, dem)
+with (atlas.parent / "power/solar/pads.bin").open("rb") as pad_file:
     while page := pad_file.read(16):
-        count=struct.unpack('<I',pad_file.read(4))[0]
-        additional[page.split(b'\0')[0].decode("ascii")].append(np.frombuffer(pad_file.read(count*8),[("idx","<u4"),("h","<f4")]))
+        count = struct.unpack("<I", pad_file.read(4))[0]
+        additional[page.split(b"\0")[0].decode("ascii")].append(
+            np.frombuffer(pad_file.read(count * 8), [("idx", "<u4"), ("h", "<f4")])
+        )
 read.cache_clear()
 tab = []
 for k, x, y, z, a, s, op in list(csv.reader((home / "crossings.csv").open()))[1:]:
     if k != "solcan":
         continue
     x, y, z, a, s = map(float, [x, y, z, a, s])
-    y=terraces.get((x,z),y)
+    y = terraces.get((x, z), y)
     c = np.cos(a)
     sn = np.sin(a)
     h = np.array(

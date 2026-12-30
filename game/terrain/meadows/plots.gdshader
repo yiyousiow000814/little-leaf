@@ -7,6 +7,8 @@ uniform sampler2D palette : filter_nearest,repeat_disable;
 uniform sampler2D terrain : filter_linear,repeat_disable;
 uniform sampler2D water_map : filter_linear,repeat_disable;
 uniform vec2 origin;
+uniform vec2 apron_center=vec2(0.);
+uniform sampler2D apron_edge : filter_linear,repeat_disable,hint_default_white;
 uniform sampler2D fine_lift : filter_linear,repeat_disable;
 uniform sampler2D bore : filter_linear,repeat_disable;
 uniform bool blades=false;
@@ -117,12 +119,28 @@ void fragment(){
         // Don't put an opaque patch of flat colour back over painted soil.
         // The old 25 cm parcel edge and the 50/100 cm paint grid can leave
         // tiny dark triangles between them. Close just this edge by a metre.
+        float shoulder=0.;
         if (kind==0. && range<300.) {
             float overlap=texture(painted,st).r;
             vec2 d=vec2(.75/96.,0.);
             overlap+=texture(painted,st+d.xy).r+texture(painted,st-d.xy).r;
             overlap+=texture(painted,st+d.yx).r+texture(painted,st-d.yx).r;
-            if(overlap>.001)discard;
+            if(apron_center.x>0. && round(cell.r*255.)==11.){
+                // Signed distance to the grass margin, continuous across scene pages.
+                // Inside the entrances the quarter-metre plot decides the road shape.
+                vec2 local=w-apron_center;
+                float hi=max(abs(local.x),abs(local.y));
+                if(hi<43.){
+                    vec2 uv_edge=(local+48.)/vec2(96.,192.);
+                    if(apron_center.x>10000.)uv_edge.y+=.5;
+                    float edge=(texture(apron_edge,uv_edge).r-.5)*5.;
+                    float old_side=overlap>.001?-.45:.45;
+                    float limit=mix(edge,old_side,smoothstep(35.,43.,hi));
+                    float jitter=(fleck(w*3.7)-.5)*.048;
+                    if(limit+jitter<0.)discard;
+                    shoulder=1.-smoothstep(.02,.40,limit);
+                }else if(overlap>.001)discard;
+            }else if(overlap>.001)discard;
         }
         vec3 normal=dot(surface,surface)>1.e-20?normalize(surface):vec3(0.,1.,0.);
         if(normal.y<0.)normal=-normal;
@@ -158,6 +176,7 @@ void fragment(){
             paint*=.645+.107*(path-.5)+.064*fine+.057*(clouds-.5);
             paint*=mix(vec3(1.),vec3(.84,.79,.74),soft);
             paint+=vec3(.035,.026,.02)*smoothstep(.73,.93,chips)*grit;
+            paint+=vec3(.091,.082,.049)*shoulder*(.55+.6*grain);
         }
         if(kind==0. && crop.g>crop.r){
             float tufts=fleck(w*vec2(11.3,15.7));
