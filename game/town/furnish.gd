@@ -9,6 +9,7 @@ var homes: Dictionary
 var cache: Dictionary
 var banks := {}
 var plans: FileAccess
+var by_window := {}
 var region = ""
 var traces = preload("res://town/traces.gd").new()
 var paints: Array[ShaderMaterial] = []
@@ -69,6 +70,9 @@ func _load_plan(district: String):
 		paints.clear()
 		pipes.clear()
 		region = district
+		by_window = {}
+		if district in preload("res://terrain/places/village_survey.gd").WINDOWS:
+			by_window = JSON.parse_string(FileAccess.get_file_as_string("res://terrain/places/"+district+"_drapes.json"))
 		homes = JSON.parse_string(FileAccess.get_file_as_string(DIR+region+".json"))
 		plans = FileAccess.open(DIR+region+".bin", FileAccess.READ)
 
@@ -244,6 +248,9 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 	if not revised.is_empty():
 		layout=revised[0].duplicate(true)
 		fit=[] # Old adjustments refer to a different furniture order.
+	if by_window.has(id):
+		layout=by_window[id].duplicate(true)
+		fit=[]
 	if fit:
 		for change in fit[1]:
 			var index:=int(change[0])
@@ -256,6 +263,12 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 				prop[6]=change[4]
 				if change.size()>5:prop[5]=change[5]
 				if change.size()>6:prop.append(change[6])
+	if district=="nanmai" and id=="11376":
+		# Low bench beside the bathroom opening. Keep the tall wardrobe
+		# on the blank stretch between the window and the washstand.
+		for prop in layout[0]:
+			if prop[0].begins_with("小衣柜_") and absf(prop[1]+3.65)<.01:prop[1]=-2.65
+			if prop[0].begins_with("箱凳_") and absf(prop[1]+2.65)<.01:prop[1]=-3.65
 	if district=="dukou":
 		for prop in layout[0]:
 			if id=="11204" and prop[0].begins_with("摇椅_"):

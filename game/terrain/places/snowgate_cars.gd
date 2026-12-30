@@ -61,12 +61,13 @@ func model(kind:String,summer:=false)->ArrayMesh:
 	arr[Mesh.ARRAY_TEX_UV]=uv
 	arr[Mesh.ARRAY_INDEX]=bytes.slice(8+count*48).to_int32_array()
 	# Silver winter chain is a separate authored component on car_dun.
-	if summer and source=="car_dun":
-		assert(count==23597)
+	if summer and source in ["car_dun","g_dun"]:
+		var chain = [23597,14730,17891] if source=="car_dun" else [17395,12852,14829]
+		assert(count==chain[0])
 		var ids:PackedInt32Array=arr[Mesh.ARRAY_INDEX]
 		var dry:=PackedInt32Array()
 		for i in range(0,ids.size(),3):
-			if ids[i]>=14730 and ids[i]<17891:continue
+			if ids[i]>=chain[1] and ids[i]<chain[2]:continue
 			dry.append(ids[i])
 			dry.append(ids[i+1])
 			dry.append(ids[i+2])

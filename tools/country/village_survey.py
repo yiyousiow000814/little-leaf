@@ -166,6 +166,10 @@ def vehicles(sm, j, V):
         x,z = rec['geometry']['coordinates']
         x,z = adjusted.get((kind,x,z),(x,z))
         a = p['angle']
+        if j['place']=='南麦村' and (x,z)==(5794.65,8856.98):
+            # The red car is new. There is no old mesh span to remove.
+            yield [kind,x,91.785,z,a,0.,.016], [len(V),0]
+            continue
         groups.clear()
         legacy = j['place']=='渡口村' and (x,z)==(10083.75,8564.94)
         source = (10083.90,8564.90,2.989,'car_r') if legacy else (x,z,a,kind)
@@ -274,6 +278,11 @@ def generate(s, slug):
             info['rails'] = [off,len(v),spans]
             if slug in ('huwei','dukou'):
                 info['finish'] = gate_finish(v,labels,sm,'9a9284' if slug=='huwei' else '7a5636')
+        if key=='Fences' and slug=='nanmai':
+            rgb = np.rint(np.frombuffer(colors,'<f4').reshape(-1,3,4)[:,0,:3]*255).astype(int)
+            labels = rgb@[65536,256,1]
+            info['rails'] = [off,len(v),[]]
+            info['finish'] = gate_finish(v,labels,sm,'8f4a38')
         if key not in ('Props','PorchLight'):continue
         active = path
         # The rail crossing atlas owns the prop page here. Its 44 retired
@@ -341,6 +350,9 @@ def generate(s, slug):
         active = (distance<10)&(core<.999)
         d = sh.distance(sh.points(x[active],z[active]),poly)
         target[active] += (old[active]-target[active])*(1-core[active])*(1-ease(d/3))
+    if slug=='nanmai':
+        d = np.maximum(abs(x-5794.65)-1.58,abs(z-8856.98)-3.1)
+        target += (91.785+.016*(z-8856.98)-target)*(1-ease(d/.88))
     if slug=='huwei':
         # Shared station buildings and forecourt keep their original survey.
         station = next(h for h in plans if h['编号']==1952)

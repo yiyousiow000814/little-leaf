@@ -1,0 +1,131 @@
+"""Rebuild the #740 house plates from room-facing openings, leaving the
+archive's atlas slots, exterior door pivots and public buildings intact.
+Run once per village in a new Python process, like villages21.models().
+"""
+import zlib
+from types import SimpleNamespace
+from village_survey import *
+import home_exteriors as exterior
+from mesh import collision
+import furnish
+
+
+def plates(path,slug):
+    sys.path.insert(0,str(path.parent/'共用/二十一个村的房子/参考程序'))
+    import 造型 as gen
+    import lao
+    Z = gen.Z
+    original = Z.win
+    styles = []
+    def capture(f,P,t,z,w,h,c,k='rect',fr='wh',mul=True,sill=None,sh=None,p=.7):
+        # Use up the very same design choices, even where an opening has
+        # gone. This keeps dormers, doors and extensions deterministic.
+        if not Z.note(f,P,t,z,w,h,c,k,'窗',sh):return False
+        c.lit(p)
+        styles.append((fr,mul,sill,sh))
+        return True
+    Z.win = lao.win = capture
+    for key,h,model,materials,room in exterior.models(path):
+        frames = styles[:]
+        styles.clear()
+        if not room or h['种类']!='house' or not frames:continue
+        if h['用途']!='住家' and '人家' not in str(h['用途']):continue
+        windows = h['外观']['窗']
+        if model.get('gls0'):
+            raise ValueError(('special frame',key,len(model['gls0'])))
+        c = SimpleNamespace(ask=lambda *a:True,put=lambda *a:None,lit=lambda *a:False,NI=False,near=True,mid=True,ruin=False)
+        fr,mul,sill,_ = max(frames,key=frames.count)
+        for q in windows:
+            x,y,angle = exterior.liner.face(q)
+            frame = gen.wk.Fr(x,y,angle)
+            kind = {'方':'rect','圆':'round','拱':'arch'}[q['形']]
+            original(frame,Z.FC('f',0,0),0,q['底'],q['宽'],q['高'],c,kind,fr,mul,sill,q.get('窗板'))
+            if q.get('并')==2:
+                frame.box(fr,-.058,.085,q['底'],.058,.136,q['底']+q['高'])
+        groups.clear()
+        collision.clear()
+        exterior.house(path,(h,model,materials,room),[h['位置']['一楼地板海拔']],{},None)
+        yield str(key),len(windows)
+
+
+def new_drive(path,src,patches,write):
+    import fences
+    gate = next(r for r in unpack(path,'地图/小物件.geojson')['features']
+                if r['properties']['kind']=='cgate_g2' and r['geometry']['coordinates']==[5794.65,8854.03])
+    x,z = gate['geometry']['coordinates']
+    def bed(a,b):return 91.74+.084*(b-z)
+    groups.clear()
+    f = Frame(x,z,bed(x,z),gate['properties']['angle'],'Fences')
+    fences._gate(f,bed,1.75,'cgate_g2',sh.box(x+2,z-2,x+6,z+2))
+    for k,off,v,c in packets(src,unpack(src,'village.json'),'village'):
+        if k not in ('Shrubs','Kerb','Fences'):continue
+        if k=='Shrubs':
+            # Clip only the blocked opening, preserving the garden returns.
+            patches['cut'+str(off)]=[x,z]
+        elif k=='Kerb':
+            points = v.copy()
+            a = np.clip((2.24-abs(v[:,:,0]-x))/.7,0,1)*(abs(v[:,:,2]-z)<.66)
+            points[:,:,1] += a*(np.minimum(v[:,:,1],91.602)-v[:,:,1])
+            idx = np.flatnonzero(a.ravel()>0)
+            patches['lower'+str(off)]=[len(v),idx.tolist(),points[:,:,1].ravel()[idx].tolist()]
+        else:
+            rows = np.array(groups['Fences'],'<f4')
+            v = rows[:,:3,[0,2,1]]
+            n = np.cross(v[:,2]-v[:,0],v[:,1]-v[:,0])
+            l = np.linalg.norm(n,axis=1)
+            good = l>1e-6
+            rgba = np.column_stack([rows[good,3,:]/255.,np.ones(sum(good))])
+            patches['gate'+str(off)] = [write(r.astype('<f4').tobytes()) for r in
+               (v[good],np.repeat(n[good]/l[good,None],3,axis=0),np.repeat(rgba,3,axis=0))]
+
+
+def bake(path,slug):
+    src = ROOT/'wheat'/slug
+    pages = {}
+    for name,off,v,cc in packets(src,unpack(src,'village.json'),'homes'):
+        mat,_,owner=name.partition('#')
+        pages[owner,mat]=off
+    chunks = bytearray()
+    def write(data):
+        pos = len(chunks)
+        chunks.extend(zlib.compress(data,7))
+        return [pos,len(chunks)-pos,len(data)]
+    patches={}
+    total=0
+    houses=[]
+    for key,count in plates(path,slug):
+        total+=count
+        houses.append(key)
+        for mat in ('Timber','Joinery','Windows'):
+            if not groups[mat]:
+                assert (key,mat) not in pages,(key,mat)
+                continue
+            rows = np.array(groups[mat],'<f4')
+            v = rows[:,:3,[0,2,1]]
+            n = np.cross(v[:,2]-v[:,0],v[:,1]-v[:,0])
+            l = np.linalg.norm(n,axis=1)
+            good = l>1e-6
+            n = n[good]/l[good,None]
+            rgba = np.column_stack([rows[good,3,:]/255.,np.ones(len(n))])
+            arrays = (v[good],np.repeat(n,3,axis=0),np.repeat(rgba,3,axis=0))
+            patches[str(pages[key,mat])]=[write(r.astype('<f4').tobytes()) for r in arrays]
+    print(len(houses),'homes',total,'openings',len(patches),'panels',len(chunks))
+    # Reposition hangings and their parent furniture together. Layouts
+    # are immutable on disk and are copied only when an interior streams.
+    faces = {r['编号']:r for r in unpack(path,'房子/'+path.name+'.json')}
+    catalog = unpack(ROOT/'town/furnish','catalog.json')
+    layout = {}
+    for room in unpack(path,'里面/'+path.name+'.json'):
+        k = room['编号']
+        if str(k) not in houses:continue
+        items = furnish.items({**faces[k],**room})
+        assert all(t[0] in catalog for t in items[0])
+        layout[str(k)] = items
+    (P/(slug+'_drapes.json')).write_bytes((json.dumps(layout,ensure_ascii=False,separators=(',',':'))+'\n').encode())
+    if slug=="nanmai":new_drive(path,src,patches,write)
+    header = json.dumps(patches,separators=(',',':')).encode()
+    (P/(slug+'_windows.bin')).write_bytes(struct.pack('<I',len(header))+header+chunks)
+
+
+if __name__=='__main__':
+    bake(Path(sys.argv[1]),sys.argv[2])
