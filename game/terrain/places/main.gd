@@ -497,6 +497,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				geometry = forest_landings.patch(source,rows[i+1],geometry,moving,mat)
 			geometry = preload("res://terrain/places/lookout.gd").adjust(source,rows[i+1],geometry)
 			geometry = terrace_fix.patch(paths[file_id][0],rows[i+1],geometry)
+			if source.begins_with("town/oldcity/"):preload("res://terrain/places/oldcity_ped.gd").fit(source,rows[i+1],geometry)
 			if source.begins_with("town/breeze/"):preload("res://terrain/places/breeze.gd").fit(source,rows[i+1],geometry)
 			if source.begins_with("town/westbay/houses"):
 				westbay.shell(rows[i+1],geometry,edges)

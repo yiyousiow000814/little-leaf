@@ -30,6 +30,7 @@ func setup(world, region:Image, nature:Image):
 	if world.has_node("elder"):
 		var plots=JSON.parse_string(FileAccess.get_file_as_string("res://terrain/elder/plots.json"))
 		plots.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://terrain/tunnels/pavements.json")))
+		plots.append_array(preload("res://terrain/places/oldcity_ped.gd").masks())
 		for plot in plots:
 			var polygon:=PackedVector2Array()
 			for point in plot[2]:polygon.append(Vector2(point[0],point[1]))

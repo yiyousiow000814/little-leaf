@@ -164,6 +164,7 @@ const RAISED_APPROACH := {
 func raised_spawn() -> bool:
 	var places = world.get_node_or_null("places")
 	if not places:return false
+	if preload("res://terrain/places/oldcity_ped.gd").raised(self,places):return true
 	if preload("res://terrain/places/leaf_threshold.gd").on_boardwalk(self,places):return true
 	# Both crane gatehouses are reached from the wall walk. A map spawn
 	# starts on terrain underneath. Use only an actual streamed deck inside
