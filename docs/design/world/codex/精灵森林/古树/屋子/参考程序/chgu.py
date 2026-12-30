@@ -1,6 +1,6 @@
 # 古树上的家和店：每一个尺寸都从 spec.json 来，只有这一段树皮是为了画图摆的
 import os,json,sys
-_v=next((a for a in sys.argv if a[0] in'古吊枝冠闭桥'),'古远');_n={'古':'a','冠':'c','闭':'d','桥':'e'}.get(_v[0],'b')
+_v=next((a for a in sys.argv if a[0] in'古吊枝冠闭桥群'),'古远');_n={'古':'a','冠':'c','闭':'d','桥':'e','群':'f'}.get(_v[0],'b')
 os.environ['CAMS']='/tmp/t/cams_gu.json'
 exec(open('/tmp/t/chao.py').read().replace('/tmp/t/ao.json','/tmp/t/gu_%s.json'%_n).replace("setdefault('CAMS','/tmp/t/cams_ao.json')","setdefault('CAMS','/tmp/t/cams_gu.json')").replace("\nprep()\n","\nprep() if HO['屋'] else 0\n"))
 from shapely.ops import unary_union
@@ -118,9 +118,34 @@ def aroot(E,A,B,r1,r0,ns,pit,k,face,surf=None):      # 活的粗气根：几股�
         f=f'/tmp/t/_ar{k}_{j}.png';Image.fromarray(np.clip(C,0,255).astype('uint8')[::-1]).save(f,compress_level=1);mt=f'ar{k}_{j}';E['mat'](mt,'#8a7454','img',c2=f,rough=.9);V=lambda s_:float(np.clip((s_-s1)/(L-s1),.004,.996))
         for i in range(m-1):
             for e in range(n):l=(e+1)%n;E['face'](mt,[RG[i][e],RG[i][l],RG[i+1][l],RG[i+1][e]],[(e/n,V(S_[i])),((e+1)/n,V(S_[i])),((e+1)/n,V(S_[i+1])),(e/n,V(S_[i+1]))],True)
+import inspect as _in
+_bridge0=bridge;_bs=open('/tmp/t/chao.py').read();_bs=_bs[_bs.index('def bridge('):];_bs=_bs[:_bs.index('\ndef ',5)] if '\ndef ' in _bs[5:] else _bs
+_i=_bs.index('S=lambda t');_j=_bs.index(';m=int(L/.3)',_i)
+_bs=_bs[:_i]+"S=PS(PL,sg)"+_bs[_j:]
+_bs=_bs.replace('def bridge(E,a,b,k)','def bridgeP(E,PL,k)').replace("R=random.Random(k);","R=random.Random(k);a,b=PL[0],PL[-1];",1)
+def PS(PL,sg):          # 真的木桥是慢慢弯的，照它的中线走
+    P=np.array(PL,float);u=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P[:,:2],axis=0),axis=1))];u/=u[-1]
+    def S(t,o=0,h=0):
+        q=[np.interp(t,u,P[:,i]) for i in range(3)];d=np.array([np.interp(min(t+.01,1),u,P[:,i])-np.interp(max(t-.01,0),u,P[:,i]) for i in(0,1)]);d/=np.linalg.norm(d);return (q[0]-d[1]*o,q[1]+d[0]*o,Z0+q[2]-sg*4*t*(1-t)+h)
+    return S
+exec(_bs)
+def canopy(E,B,cam):          # 底下和远处的树冠：一簇一簇长圆形的叶子，近小远大
+    import bpy,tk;R=np.random.default_rng(3);VV=[];CC=[];NN=[];FF=[];o=0
+    W_=np.array([0,.7,1.,.86,.45,0]);T_=np.array([0,.2,.45,.7,.9,1.]);pal=np.array([[int(h[i:i+2],16)/255 for i in(1,3,5)] for h in('#86bd62','#97c96c','#74ae5a','#a8d273','#69a155')])**2.2
+    for x,y,z,r in B:
+        d=math.dist((x,y,z),cam);l=float(np.clip(d*.0135,.42,2.6));N=int(min(9000,4.2*r*r/(l*l*.45)*1.15));u=R.uniform(-.15,1,N);a=R.uniform(0,math.tau,N);k=np.sqrt(np.maximum(1-u*u,0));n=np.stack([k*np.cos(a),k*np.sin(a),u],-1);lump=1+.13*np.sin(n[:,0]*6+x)*np.sin(n[:,1]*6+y)+.07*np.sin(n[:,0]*13+y)*np.sin(n[:,1]*11);p=np.array([x,y,z+Z0])+n*np.array([1,1,.62])*r*(lump*R.uniform(.95,1.03,N))[:,None]
+        t=np.cross(n,R.normal(size=(N,3)));t[:,2]-=.5;t/=np.linalg.norm(t,axis=1)[:,None];f=n+R.normal(0,.28,(N,3));f/=np.linalg.norm(f,axis=1)[:,None];s=np.cross(t,f);s/=np.linalg.norm(s,axis=1)[:,None]+1e-9;ln=(l*R.uniform(.75,1.2,N))[:,None]
+        P=[];
+        for e in(-1,0,1):
+            for w,q in zip(W_,T_):P.append(p+t*ln*(q-.5)+s*ln*w*.24*e+f*ln*(-.10*w*abs(e)+.10*math.sin(q*3.14)))
+        P=np.stack(P,1);VV.append(P.reshape(-1,3));nn=n+f*.25;nn/=np.linalg.norm(nn,axis=1)[:,None];NN.append(np.repeat(nn,18,0));c_=pal[R.integers(0,5,N)]*(R.uniform(.9,1.1,N)*(.72+.33*np.clip((lump-.85)/.3,0,1)))[:,None];cc=np.repeat(c_,18,0).reshape(N,18,3);cc[:,6:12]*=1.12;CC.append(cc.reshape(-1,3))
+        q=np.array([[6*g+i,6*g+i+1,6*(g+1)+i+1,6*(g+1)+i] for g in(0,1) for i in range(5)]);FF.append((q[None]+np.arange(N)[:,None,None]*18).reshape(-1,4)+o);o+=N*18
+        E['ball']('lvdk',(x,y,z+Z0-.02*r),r*.87,.62,14)
+    V=np.concatenate(VV)*[1,-1,1];N_=np.concatenate(NN)*[1,-1,1];C=np.concatenate(CC);F=np.concatenate(FF)[:,::-1];m=tk.mkmat(E['mat']('lvcn','#6fa552',var=0));N=m.node_tree.nodes;L=m.node_tree.links;a=N.new('ShaderNodeVertexColor');a.layer_name='Col';b=N['Principled BSDF'];[L.remove(k) for k in list(b.inputs['Base Color'].links)];L.new(a.outputs[0],b.inputs['Base Color'])
+    me=bpy.data.meshes.new('cn');me.vertices.add(len(V));me.vertices.foreach_set('co',V.astype('f').ravel());me.loops.add(F.size);me.loops.foreach_set('vertex_index',F.astype('i').ravel());me.polygons.add(len(F));me.polygons.foreach_set('loop_start',np.arange(0,F.size,4));me.polygons.foreach_set('use_smooth',np.ones(len(F),bool));me.update();me.color_attributes.new('Col','FLOAT_COLOR','POINT').data.foreach_set('color',np.column_stack([C,np.ones(len(C))]).astype('f').ravel());me.normals_split_custom_set_from_vertices(N_.tolist());me.materials.append(m);ob=bpy.data.objects.new('cn',me);bpy.context.scene.collection.objects.link(ob);print('树冠叶',len(V)//18)
 def realwood(E):          # 古树的对话做的真正位置的大枝、小枝、叶子
     import bpy,glbr,tk;from scipy.spatial import cKDTree
-    for nm,mt in(('大枝','bkgl'),('小枝','bkgt'),('叶子','lvgl')):
+    for nm,mt in(('大枝','bkgl'),('小枝','bkgt'),('叶子','lvgl'),('藤','lvgv')):
         v,n,cc,f=glbr.load('/mnt/project-files/story/精灵古树_树形/大枝近看/%s.glb'%nm);v=v.astype(float)
         if nm=='大枝':HO['_v']=v;HO['_t']=cKDTree(v[:,:2])
         E['mat'](mt,'#8a7454',var=0,rough=.95);m=tk.mkmat(mt);N=m.node_tree.nodes;L=m.node_tree.links;b=N['Principled BSDF'];[L.remove(k) for k in list(b.inputs['Base Color'].links)];a=N.new('ShaderNodeVertexColor');a.layer_name='Col';L.new(a.outputs[0],b.inputs['Base Color'])
@@ -144,7 +169,7 @@ def hang(E,T,w2,z,q,W):
         e=np.array([b_[0]-a_[0],b_[1]-a_[1]]);e/=np.linalg.norm(e)
         for p,s_ in((a_,-1),(b_,1)):
             for r_,mt,o in((b['粗']*1.0,'wv0',.012),(b['粗']*.62,'wv1',.02),(b['粗']*.25,'wv0',.028)):two(E,mt,[(p[0]+e[0]*s_*o-e[1]*r_*math.cos(v),p[1]+e[1]*s_*o+e[0]*r_*math.cos(v),zz+r_*math.sin(v)) for v in np.arange(12)*math.tau/12])
-    for a_,b_ in T['小梁']:tube(E,'bk0',[(*w2(*a_[:2]),z+a_[2]),(*w2(*b_[:2]),z+b_[2])],T['小梁粗'],8)
+    for (a_,b_),r_ in zip(T['小梁'],T['小梁粗']):tube(E,'bk0',[(*w2(*a_[:2]),z+a_[2]),(*w2(*b_[:2]),z+b_[2])],r_,8)
     for i,l in enumerate(T['细藤']):
         x,y=w2(*l['上'][:2]);X,Y,h=up(x,y);n=max(4,int(l['长']/1.1));a=R.uniform(0,6);P=[];sw=[R.uniform(-.16,.16) for _ in range(2*n+2)]
         for k in range(n+1):P.append((X+sw[2*k]*min(1,k/2),Y+sw[2*k+1]*min(1,k/2),h+.4-(l['长']+.4)*k/n))
@@ -182,9 +207,10 @@ def things(E):
             if q[1] is None:L_=HO['根路'][2]['线'];q[1]=float(np.interp(q[0],[a[0] for a in L_],[a[1] for a in L_]))
     for h in HO['屋']:front(E,h)
     realwood(E) if HO.get('真枝') else [btube(E,w,i) for i,w in enumerate(POS['绕着的木头'])];[freeh(E,q) for q in HO['自由']]
-    [rootpath(E,p['线'],k,p.get('半宽',.75),p.get('rail',1)) for k,p in enumerate(HO['根路'])];[bridge(E,a,b,k) for k,(a,b) in enumerate(HO['木桥'])]
+    [rootpath(E,p['线'],k,p.get('半宽',.75),p.get('rail',1)) for k,p in enumerate(HO['根路'])];[bridge(E,*b,k) if len(b)==2 else bridgeP(E,b,k) for k,b in enumerate(HO['木桥'])]
     for i,b in enumerate(HO['叶丛']):bush(E,*b,i,.9)
-    for i,b in enumerate(HO.get('林',[])):bush(E,*b,i,HO.get('叶大',2.6))
+    if HO.get('林'):E['mat']('lvdk','#3f6b40',var=0);v_=json.load(open('/tmp/t/cams_gu.json'))[_v]['v'][0];canopy(E,HO['林'],(v_[0],v_[1],v_[2]-Z0))
+    for i,b in enumerate([]):bush(E,*b,i,HO.get('叶大',2.6))
     for i,(x,z,s_) in enumerate(HO['蕨']):jing.fern(E,x,E['Y'](x,z)-.05,Z0+z,s_,i,True)
     for x,y,z,f,c in HO['人']:E['person'](x,y,Z0+z,f,c,ear=1,skin='sk1')
 

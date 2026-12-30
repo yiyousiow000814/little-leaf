@@ -38,10 +38,18 @@ cam(C,'吊远','b',(12,-37,15.5),(17.5,-2,19.8),23);cam(C,'吊梁','b',(-7.5,-7.
 # e：真的位置，101 号和通到它的木桥
 J_=json.load(open('/tmp/r/gu/位置.json'));import numpy as np;O_=np.array([2604.8,4259.81,717.26]);BR=[(np.array(b)[:,:3]-O_) for b in J_['木桥'] if min(np.linalg.norm(np.array(e[:3])-O_) for e in(b[0],b[-1]))<14]
 P_=SP_[101]['位置'];g_=[P_['门面正中'][k]-O_[k] for k in(0,1)];S.clear();st([(0,0,40),(0,30,40)],[5,5])
-F_=dict(E_,自由=[dict(号=101,x=g_[0],y=g_[1],z=0.,转=math.degrees(math.atan2(P_['往右'][1],P_['往右'][0])))],真枝=1,叶丛=[],木桥=[[b[0].tolist(),b[-1].tolist()] for b in BR])
+F_=dict(E_,自由=[dict(号=101,x=g_[0],y=g_[1],z=0.,转=math.degrees(math.atan2(P_['往右'][1],P_['往右'][0])))],真枝=1,叶丛=[],木桥=[b.tolist() for b in BR])
 def on(b,s,h=0):
-    u=np.r_[0,np.cumsum(np.linalg.norm(np.diff(b[:,:2],axis=0),axis=1))];L=u[-1];t=s/L;q=b[0]+(b[-1]-b[0])*t;return [q[0],q[1],q[2]-min(L*.05,1.2)*4*t*(1-t)+h]
-F_['林']=[[a*13-90+(b%2)*6,b*13-90,-24-((a*7+b*5)%5)*1.6,9+(a*3+b)%4] for a in range(15) for b in range(15)]+[[(110+k%3*34)*math.cos(k*.21),(110+k%3*34)*math.sin(k*.21),-27+(k*5%7)*1.3,17+k%5] for k in range(90)];F_['叶大']=3.2
-F_['人']=[[*on(BR[0],21.),2.4,'th3']];json.dump(F_,open('gu_e.json','w'),ensure_ascii=False);pos('e',[*S])
-cam(C,'桥脸','e',on(BR[0],8,1.6),on(BR[0],34,5),35);cam(C,'桥根','e',on(BR[0],16,1.6),on(BR[0],40,8),35)
+    u=np.r_[0,np.cumsum(np.linalg.norm(np.diff(b[:,:2],axis=0),axis=1))];L=u[-1];t=s/L;q=[float(np.interp(s,u,b[:,i])) for i in range(3)];return [q[0],q[1],q[2]-min(L*.05,1.2)*4*t*(1-t)+h]
+F_['林']=[[a*14-98+(b%2)*7,b*14-98,-25-((a*7+b*5)%5)*1.7,10+(a*3+b)%4] for a in range(15) for b in range(15)]+[[(125+k%4*42)*math.cos(k*.19),(125+k%4*42)*math.sin(k*.19),-29+(k*5%7)*1.6,24+k%6] for k in range(134)]
+F_['人']=[[*on(BR[1],16.2),math.atan2(-1,0),'th3']];json.dump(F_,open('gu_e.json','w'),ensure_ascii=False);pos('e',[*S])
+p_=on(BR[1],20.2,1.7);d_=(BR[1][-1]-BR[1][0])[:2];d_=d_/np.linalg.norm(d_);p_[0]+=d_[1]*.3;p_[1]-=d_[0]*.3
+cam(C,'桥脸','e',p_,(1.5,1.,4.2),28);C['桥脸']['sun']=[8,22];cam(C,'桥根','e',on(BR[0],16,1.6),on(BR[0],40,8),35)
+# f：同一段真的大枝，附近六间吊着的屋子和真的木桥
+H6=[]
+for i_ in(101,153,140,142,157,138):
+    P_=SP_[i_]['位置'];H6.append(dict(号=i_,x=P_['门面正中'][0]-O_[0],y=P_['门面正中'][1]-O_[1],z=P_['一楼地板海拔']-O_[2],转=math.degrees(math.atan2(P_['往右'][1],P_['往右'][0]))))
+B6=[(np.array(b)[:,:3]-O_) for b in J_['木桥'] if min(np.linalg.norm(np.array(e[:3])-O_) for e in(b[0],b[-1]))<70]
+F6=dict(F_,自由=H6,木桥=[b.tolist() for b in B6 if len(b)>2],人=[[*on(BR[1],16.2),math.atan2(-1,0),'th3'],[*on(BR[0],30.),2.4,'nor3']]);json.dump(F6,open('gu_f.json','w'),ensure_ascii=False);pos('f',[*S])
+cam(C,'群一','f',(42,-2,7),(4,-3,8),24);C['群一']['sun']=[8,30];cam(C,'群二','f',(30,-52,4),(8,2,9),26);C['群二']['sun']=[8,30];cam(C,'群三','f',(-34,-20,3),(8,-3,9),26);C['群三']['sun']=[340,30]
 json.dump(C,open('cams_gu.json','w'),ensure_ascii=False)
