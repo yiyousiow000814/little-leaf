@@ -239,11 +239,12 @@ BOOT_SOURCE_TREE = "4f72075a9e414ca30fd7119ef632bff9992f3645"
 
 # #765 adds two settings autoloads. Archive the original optional loader
 # separately. The new owner and page expose options, not any cafe geometry.
-# The loader tree names 2aa4a933. Since fdea0b56 the settings owner
+# The loader tree names cb8d70d5. Camera globals in project.godot
+# carry precision for the outdoor shader. The settings owner
 # and levels file configure 3D shadow splits. Verify the full set together.
-QUALITY_SOURCE_TREE = "8912bf396266c1a72b57f0fc597fc9afe788f220"
+QUALITY_SOURCE_TREE = "49eb98f980dd7682fa943c73a2f8f8d573417a5d"
 QUALITY_INPUTS = {
-    "game/project.godot": "3d99e8d26af5c08450b6d07a9d83dbb4c9b30dc2",
+    "game/project.godot": "35303ba0c30363ce1583605f118ba71dbdf666b4",
     "game/quality/quality.gd": "ee7693d28d6f0eaa878fdd85fc452f7415be0c76",
     "game/quality/menu.gd": "4c94c08ae9b958f395d9c5f031ecdda057f93c9a",
     "game/quality/page.gd": "879239ca91fece1cb1408744c6f3831750098c47",

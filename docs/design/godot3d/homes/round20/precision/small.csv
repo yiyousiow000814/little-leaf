@@ -1,0 +1,16 @@
+case,previous,current,previous_repeated,current_repeated
+12961-facade,2,3,0,0
+12961-return,14,8,0,0
+12961-room,2,2,0,0
+13677-facade,1,2,0,0
+13677-return,18,7,3,0
+13677-room,10,4,0,1
+20057-facade,3,3,0,0
+20057-return,4,1,0,0
+20057-room,0,0,0,0
+2511-facade,8,8,2,2
+2511-return,2,1,0,0
+2511-room,0,0,0,0
+8138-facade,6,22,2,0
+8138-return,106,2,0,0
+8138-room,1,0,0,0
