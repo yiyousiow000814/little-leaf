@@ -1,0 +1,65 @@
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley, specular_disabled;
+#include "res://town/relative.gdshaderinc"
+#include "res://kit/thunder/wet.gdshaderinc"
+uniform sampler2DArray maps : filter_linear_mipmap_anisotropic, repeat_enable;
+varying vec3 point;
+varying vec3 face;
+void vertex(){
+ point=VERTEX;
+ face=NORMAL;
+ POSITION=relative_clip(VERTEX, MODEL_MATRIX, INV_VIEW_MATRIX, VIEW_MATRIX, PROJECTION_MATRIX);
+}
+float pick(vec2 p){
+ vec3 v=fract(p.xyx*vec3(.1031,.11369,.13787));
+ v+=dot(v,v.yzx+19.19);
+ return fract((v.x+v.y)*v.z);
+}
+void fragment(){
+ vec2 st=UV;
+ float width=max(.0001,max(fwidth(st.x),fwidth(st.y)));
+ float type=round(COLOR.r*2.);
+ float road=1.-step(.5,type);
+ float curb=1.-abs(type-1.);
+ float pavement=step(1.5,type);
+ float channel=road*(1.-smoothstep(.34-width*.5,.34+width*.5,st.y));
+ float row=floor(max(0.,st.y-.17)/.57);
+ // Lay alternate courses in a running bond. All measurements are metres.
+ float pitch=.65+.39*pick(vec2(row,3.7));
+ vec2 size=mix(vec2(.17),vec2(.945,4.),curb);
+ size=mix(size,vec2(pitch,.57),pavement);
+ vec2 pos=st;
+ pos.x+=pavement*mod(row,2.)*.45;
+ pos.y=mix(pos.y,point.y+1.,curb);
+ pos.y-=pavement*.17;
+ vec2 cell=floor(pos/size);
+ vec2 gap=abs(fract(pos/size+.5)-.5)*size;
+ float seam=min(gap.x,mix(gap.y,2.,curb));
+ float aa=clamp(width*.44,.0008,.06);
+ float close=1.-smoothstep(.025,.10,width);
+ float joint=1.-smoothstep(.002-aa,.006+aa,seam);
+ float bevel=1.-smoothstep(.004-aa,.015+aa,seam);
+ float stone=curb+pavement+channel;
+ vec2 world=point.xz-vec2(8880.,7040.);
+ float grain=texture(maps,vec3(world/1.17,5.)).b-.5;
+ float cloud=texture(maps,vec3(world/3.6,4.)).a-.5;
+ vec3 paving=mix(vec3(.82,.77,.69),vec3(.7,.64,.55),curb);
+ paving=mix(paving,vec3(.565,.527,.487),channel);
+ paving*=1.+.081*(pick(cell)-.5)+grain*.055+cloud*.034;
+ paving*=1.-(.37*joint+.11*bevel)*close;
+ float edge=1.-smoothstep(.0,.25,st.y);
+ vec3 rgb=mix(vec3(.608,.612,.639)*(1.+.031*grain+.012*cloud),paving,stone);
+ rgb*=1.-.13*edge*(1.-curb);
+ vec3 n=normalize(face);
+ float h=-stone*close*(bevel*.0028+joint*.0015)-channel*.006;
+ vec3 dx=dFdx(VERTEX),dy=dFdy(VERTEX);
+ vec3 vn=normalize(mat3(VIEW_MATRIX)*n);
+ vec3 u=cross(dy,vn),v=cross(vn,dx);
+ float det=dot(dx,u);
+ vec3 gradient=(u*dFdx(h)+v*dFdy(h))*sign(det)/max(abs(det),1e-7);
+ NORMAL=normalize(vn-clamp(gradient,vec3(-.42),vec3(.42)));
+ ALBEDO=pow(rgb,vec3(2.2))*vec3(.364,.411,.438);
+ ROUGHNESS=.87;
+ if(storm_wet>0. || storm_amount>0.)storm_finish(point,n,normalize(CAMERA_POSITION_WORLD-point),false,rgb.r,ALBEDO,ROUGHNESS);
+ if(OUTPUT_IS_SRGB)ALBEDO=pow(ALBEDO,vec3(.4545));
+}

@@ -66,6 +66,7 @@ var passages = preload("res://terrain/places/entries.gd").new()
 var cars_fix = preload("res://terrain/places/cars_fix.gd").new()
 var street_fix = preload("res://terrain/places/street_fix.gd").new()
 var tram_grade = preload("res://terrain/places/street_fix.gd").new(true, "tram_grade")
+var stone_lane = preload("res://terrain/places/street_stone.gd").new()
 var station_lane = preload("res://terrain/places/street_fix.gd").new(false,"station_lane")
 var park48 = preload("res://terrain/places/park48.gd").new()
 var pier = preload("res://terrain/places/pier.gd").new()
@@ -240,6 +241,7 @@ func _ready():
 		"aggregate":materials[hand_lane.slot].get_shader_parameter("aggregate"),
 		"chips":materials[luoyu_lane.slot].get_shader_parameter("chips")})
 	homes.reserve(materials)
+	stone_lane.reserve(materials,finishes.maps)
 	shop_quality()
 	quality.changed.connect(shop_quality)
 	add_child(crops)
@@ -649,6 +651,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				finish=5
 			if source.begins_with("town/leaf/"):
 				geometry = station_lane.patch(source,rows[i+1],geometry)
+				stone_lane.take(source,rows[i+1],geometry,forest)
 			geometry = cars_fix.patch(paths[file_id][0],rows[i+1],geometry)
 			if source=="town/snowgate/fixtures00.bin" or source=="town/oasis/earth00.bin":park48.patch(source,rows[i+1],geometry)
 			if passages.banks.has(source):
@@ -820,6 +823,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 		var chunk = forest[slot]
 		if chunk[0].is_empty():continue
 		var output=surface(chunk[0],chunk[1],chunk[2],slot)
+		if slot==stone_lane.slot:output[0][Mesh.ARRAY_TEX_UV]=chunk[3]
 		if chunk.size()==5:
 			output[0][Mesh.ARRAY_TEX_UV]=chunk[3]
 			output[0][Mesh.ARRAY_TEX_UV2]=chunk[4]

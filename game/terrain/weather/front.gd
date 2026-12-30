@@ -8,7 +8,7 @@ func _install():
 	if not furl.is_connected(set_canvas):furl.connect(set_canvas)
 	var places=host.get_node("places")
 	for mat in places.materials:
-		if mat is ShaderMaterial and mat.shader==preload("res://town/shell.gdshader"):
+		if mat is ShaderMaterial and mat.shader in [preload("res://town/shell.gdshader"),preload("res://terrain/places/street_stone.gdshader")]:
 			register_surface(mat)
 			_roads.append(mat)
 	sampled=Vector2.INF
