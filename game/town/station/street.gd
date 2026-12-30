@@ -6,6 +6,7 @@ const DIR="res://town/station/"
 const FAR_GOODS=70.      # 店里和门口的货，多远以后不画
 const FAR_FLOWERS=90.
 var panels := []
+var doors := {}
 var meshes={}
 var shared={}
 func mesh(k:String)->Mesh:
@@ -42,9 +43,13 @@ func build(only:=[])->void:
 		put(n,id+"_goods",mat("in"+id,"inside",{"lamps":L,"nl":lm.size()}),FAR_GOODS);put(n,id+"_leaves",mat("leaf"+id,"inside",{"lamps":L,"nl":lm.size(),"through":.55}),FAR_GOODS)
 		preload("res://town/station_rooms.gd").fit(n,id)
 		put(n,id+"_glass",mat("glass","glass"))
-		panels.append(preload("res://town/station/panel.gd").attach(n,id))
-		meshes.erase(id+"_front")
-		meshes.erase(id+"_glass")
+		var leaf=preload("res://town/station/panel.gd").new()
+		leaf.setup(h["门"])
+		n.add_child(leaf)
+		put(leaf,id+"_door",trim)
+		put(leaf,id+"_doorglass",mat("glass","glass"))
+		doors[id]=leaf
+		panels.append(leaf)
 		var wall=n.get_node(id+"_front")
 		var face=wall.mesh.create_trimesh_shape()
 		face.backface_collision=true
@@ -83,9 +88,24 @@ func solid(layer:=1)->void:
 	for h in d["房子"]:
 		var id=str(int(h["编号"]));var o=h["门面正中"];var b=StaticBody3D.new();b.name="solid_"+id;b.collision_layer=layer;add_child(b)
 		b.transform=Transform3D(frame(h["往右"],h["往屋里"]),Vector3(o[0],h["地板海拔"],o[1]))
+		if doors.has(id):doors[id].install_shape(h["门"])
 		for q in preload("res://town/station_rooms.gd").boxes(h):
 			var c=CollisionShape3D.new();var s=BoxShape3D.new();s.size=Vector3(q[3],q[4],q[5]);c.shape=s;c.position=Vector3(q[0],q[1],q[2]);b.add_child(c)
 
+
+func door(id:String, much:float) -> void:
+	if not doors.has(id):return
+	var leaf=doors[id]
+	leaf.hold=0.
+	leaf.resting=clampf(much,0.,1.)
+	leaf.set_open(leaf.resting)
+
+func set_trading(serving:bool, raining:=false) -> void:
+	for leaf in panels:
+		var shop=leaf.get_parent()
+		var covered:bool=shop.has_node(str(shop.name).trim_prefix("shop_")+"_awning")
+		leaf.trading=serving
+		leaf.resting=leaf.business_angle if serving and (not raining or covered) else 0.
 
 func barrier(parent:Node3D,volume:Shape3D,y:float):
 	var wall:=StaticBody3D.new()

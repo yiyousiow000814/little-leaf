@@ -23,33 +23,18 @@ func _mount(h: Dictionary) -> void:
 	var r: Array = h["往右"]
 	var i: Array = h["往屋里"]
 	shop.transform = Transform3D(Basis(Vector3(r[0],0,r[1]).normalized(), Vector3.UP, -Vector3(i[0],0,i[1]).normalized()), Vector3(origin[0],h["地板海拔"],origin[1]))
-	var original := {}
-	for part in [id + "_front", id + "_glass"]:
-		var node := MeshInstance3D.new()
-		node.name = part
-		node.mesh = load("res://town/station/meshes/" + part + ".res")
-		original[part] = node.mesh
-		shop.add_child(node)
-	var panel := PanelScript.attach(shop, id)
-	for part in original:
-		var moving := panel.get_node_or_null(part + "_swing") as MeshInstance3D
-		var row: Array = PanelScript.DATA[id]
-		if not moving:
-			_check(row[2] == 78 and part.ends_with("_glass"), part + " missing")
-			continue
-		var data: Array = row[4 if part.ends_with("_glass") else 3]
-		var leaf := moving.mesh.surface_get_arrays(0)
-		var authored: Array = original[part].surface_get_arrays(0)
-		var frame: Array = shop.get_node(part).mesh.surface_get_arrays(0)
-		for attr in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
-			var off: int = data[2] * (4 if attr == Mesh.ARRAY_TANGENT else 1)
-			_check(leaf[attr] == authored[attr].slice(off, off + leaf[attr].size()), part + " vertex attribute " + str(attr))
-		var restored: PackedInt32Array = leaf[Mesh.ARRAY_INDEX]
-		for k in restored.size():
-			restored[k] += int(data[2])
-		var fixed: PackedInt32Array = frame[Mesh.ARRAY_INDEX]
-		var start: int = data[4][0]
-		_check(fixed.slice(0, start) + restored + fixed.slice(start) == authored[Mesh.ARRAY_INDEX], part + " triangle order")
+	var panel=PanelScript.new()
+	panel.setup(h["门"])
+	shop.add_child(panel)
+	panel.install_shape(h["门"])
+	for part in ["_door","_doorglass","_front"]:
+		var node:=MeshInstance3D.new()
+		node.name=id+part
+		node.mesh=load("res://town/station/meshes/"+id+part+".res")
+		_check(node.mesh!=null,id+part+" missing")
+		if part=="_front":shop.add_child(node)
+		else:panel.add_child(node)
+	_check(is_equal_approx(rad_to_deg(absf(panel.rotation.y)),float(h["门"]["营业时开几度"])),id+" rest angle")
 	var frame_body := StaticBody3D.new()
 	var frame_shape := CollisionShape3D.new()
 	var shape: ConcavePolygonShape3D = shop.get_node(id + "_front").mesh.create_trimesh_shape()
@@ -70,9 +55,9 @@ func _run() -> void:
 	for side in [1., -1.]:
 		for row in doors:
 			var pivot = row[2]
-			var shut: bool = PanelScript.DATA[row[0]][2] == 0
+			var shut: bool = pivot.business_angle == 0
 			var blocked: bool = walk.barrier(row[1].to_global(Vector3(pivot.centre, 0, -.085)))
-			_check(blocked == shut and pivot.fraction == 0., row[0] + " rest collision")
+			_check(blocked == shut and pivot.fraction == pivot.business_angle, row[0] + " rest collision")
 		for step in 109:
 			for row in doors:
 				var pivot = row[2]
@@ -87,6 +72,28 @@ func _run() -> void:
 				row[2].approach(Vector3.ZERO, 1. / 60.)
 			await physics_frame
 	for row in doors:
-		_check(row[2].fraction == 0., row[0] + " did not settle")
+		_check(row[2].fraction == row[2].business_angle, row[0] + " did not settle")
+	# Exercise production policy for dry, wet and closed hours, including
+	# passenger clearance before a leaf is allowed to shut.
+	var shops = preload("res://town/station/street.gd").new()
+	root.add_child(shops)
+	shops.build()
+	shops.solid()
+	_check(shops.panels.size()==12, "twelve separate doors")
+	for mode in [0,1,2,3]:
+		shops.set_trading(mode!=2, mode==1)
+		var count:=0
+		for id in shops.doors:
+			var leaf=shops.doors[id]
+			for i in 90:leaf.approach(Vector3.ZERO,1./60.)
+			if leaf.fraction>0.:count+=1
+			if mode==2:
+				var outer=leaf.get_parent().to_global(Vector3(leaf.centre,1.5,1.))
+				for i in 60:leaf.approach(outer,1./60.)
+				_check(leaf.fraction==0., id+" opened from outside after closing")
+				var inner=leaf.get_parent().to_global(Vector3(leaf.centre,1.5,-1.))
+				for i in 60:leaf.approach(inner,1./60.)
+				_check(leaf.fraction==1.,id+" locked inside")
+		_check(count==[9,3,0,9][mode],"mode "+str(mode)+" open "+str(count))
 	print("S1 PANELS ", doors.size(), " shops, ", 218 * doors.size(), " capsule probes, ", failures, " failures")
 	quit(1 if failures else 0)

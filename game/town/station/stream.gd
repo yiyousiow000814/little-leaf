@@ -5,6 +5,7 @@ const CENTRE := Vector3(8945.,61.,7105.)
 var street
 var cells := {}
 var places
+var hours_state := -1
 
 func _ready():
 	set_process(false)
@@ -25,6 +26,15 @@ func _find_shells():
 			cells[key][id]=street.get_node("shop_"+id)
 
 func _process(_delta):
+	var sky=get_parent().sky
+	if sky:
+		# Same service hours as the other shops in this world.
+		var serving:bool=sky.hour>=7. and sky.hour<18.5
+		var wet:bool=sky.rain>.05
+		var state:=int(serving)+2*int(wet)
+		if state!=hours_state:
+			street.set_trading(serving,wet)
+			hours_state=state
 	for key in cells:
 		var active:bool=places.active.has(key)
 		for shop in cells[key].values():
@@ -48,6 +58,7 @@ func _stream(eye: Vector3):
 	street.name = "FirstBlock"
 	add_child(street)
 	street.build()
+	hours_state=-1
 	preload("res://town/station/pavement.gd").solid(street)
 	street.plant(get_parent().height_at)
 	street.solid()

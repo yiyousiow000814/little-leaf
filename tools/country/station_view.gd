@@ -10,11 +10,14 @@ const DOOR := {
 }
 const ORDERS := ["17655","17654","17653","17652","17651","17452","17451","17450","17449","17448","17656","17657"]
 const FPS := 60.
+const LOW_REVIEW := ["17655-street","17452-street","17652-across","17449-across",
+	"17652-front","17450-goods","17449-counter","17451-up"]
 var world
 var folder := OS.get_environment("CAFE_OUT")
 var shops := {}
 var report := {}
 var failures := 0
+var split_doors := false
 var args := OS.get_cmdline_user_args()
 
 func _initialize():
@@ -35,6 +38,13 @@ func shot(id:String,key:String,t:=0.)->Transform3D:
 	var below:float=shops[id].drop
 	var y:=1.61-below
 	match key:
+		"west":
+			if id=="17652":
+				return pose(id,Vector3(-5.35,y,2.26),Vector3(-3.62,2.36,-1.27))
+			# 17657 abuts 17656 on the west. Show the joint from the street.
+			return pose(id,Vector3(3.06,y,1.18),Vector3(3.25,1.88,0.))
+		"east":
+			return pose(id,Vector3(-3.95,y,2.34),Vector3(-3.20,1.94,-.82))
 		"door":
 			return pose(id,Vector3(x,1.70-below,2.88),Vector3(x*.44,1.49,0.))
 		"plaster":
@@ -114,6 +124,7 @@ func prepare(at:Transform3D):
 
 func view(id:String,key:String):
 	var tag:=id+"-"+key
+	if report.representative and tag not in LOW_REVIEW:return
 	var parts:=option("views").split(",",false)
 	if parts.size()>0 and not parts.has(key):return
 	var at:=shot(id,key)
@@ -204,6 +215,14 @@ func inventory():
 				failures+=1
 				push_error("Missing "+id+key)
 
+		if split_doors:
+			var shop=street.get_node("shop_"+id)
+			var awning:bool=id in ["17448","17452","17653","17654"]
+			if (not shop.has_node("door/"+id+"_door") or not shop.has_node("door/"+id+"_doorglass")
+					or shop.has_node(id+"_awning")!=awning):
+				failures+=1
+				push_error("Check detached door and awning on "+id)
+
 func run():
 	var quality=root.get_node("Quality")
 	var mode:=option("mode","views")
@@ -221,6 +240,7 @@ func run():
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	seed(765)
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(STREET))
+	split_doors=data["房子"][0].has("门")
 	for item in data["房子"]:
 		var id:=str(int(item["编号"]))
 		var r=item["往右"]
@@ -228,6 +248,13 @@ func run():
 		var origin=item["门面正中"]
 		var axis:=Basis(Vector3(r[0],0.,r[1]).normalized(),Vector3.UP,-Vector3(inside[0],0.,inside[1]).normalized())
 		shops[id]={"basis":Transform3D(axis,Vector3(origin[0],item["地板海拔"],origin[1])),"drop":item["门前人行道比地板低"]}
+		if split_doors:
+			var door:Dictionary=item["门"]
+			var centre:float=door["门轴"][0]+door["推开往哪边转"]*door["宽"]*.5
+			if absf(centre-DOOR[id])>.001:
+				push_error("Entry camera no longer aligned at "+id)
+				quit(4)
+				return
 	if shops.size()!=12 or not shops.has_all(ORDERS):
 		push_error("Unexpected station shop list")
 		quit(4)
@@ -244,13 +271,16 @@ func run():
 	report={"gpu":gpu,"cpu":OS.get_processor_name(),"engine":Engine.get_version_info().string,
 		"driver":RenderingServer.get_current_rendering_driver_name(),"renderer":RenderingServer.get_current_rendering_method(),"preset":quality.preset(),
 		"viewport":str(root.size),"scale":root.scaling_3d_scale,"msaa":root.msaa_3d,"taa":root.use_taa,
-		"source":FileAccess.get_sha256(STREET),"hour":14.,"fov":world.cam.fov,"mode":mode,"scenes":{}}
+		"representative":mode=="views" and quality.preset()=="low" and option("representative")=="yes",
+		"split_doors":split_doors,"source":FileAccess.get_sha256(STREET),"hour":14.,"fov":world.cam.fov,"mode":mode,"scenes":{}}
 	print("Station ",report)
 	var selected:=option("only").split(",",false)
 	for id in ORDERS:
 		if selected.size()>0 and not selected.has(id):continue
 		if mode=="audit":
 			await view(id,"door")
+			if split_doors and id in ["17652","17656"]:await view(id,"west")
+			if split_doors and id=="17656":await view(id,"east")
 			if id=="17655":
 				for key in ["plaster","timber","corner","foot","kerb","evening"]:await view(id,key)
 			if id=="17654":await view(id,"glazing")
@@ -271,7 +301,7 @@ func run():
 		DirAccess.make_dir_recursive_absolute(folder)
 		report["mode"]="warm"
 		report["scenes"]={}
-		report["warm_after"]="all 58 stationary views"
+		report["warm_after"]="8 representative views" if report.representative else "all 58 stationary views"
 		RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(),true)
 		await measure("17652","entrance",211)
 		save_pass("warm")

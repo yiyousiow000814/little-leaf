@@ -6,7 +6,8 @@ param(
     [ValidateSet("Both","Nvidia","Intel")][string]$Gpu="Both",
     [ValidateSet("Both","views","frames","audit")][string]$Mode="Both",
     [string]$Views="",
-    [string]$Only=""
+    [string]$Only="",
+    [switch]$Representative
 )
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path "$PSScriptRoot/../..").Path
@@ -33,6 +34,7 @@ try {
                 "--rendering-method","forward_plus","--disable-vsync","--script","$PSScriptRoot/station_view.gd",
                 "--","--quality=$quality","--mode=$phase","--adapter=$model")
             if ($phase -eq "views" -and $card -eq "Intel" -and !$Only -and !$Views) { $arguments += "--warm=17652" }
+            if ($Representative -and $phase -eq "views" -and $card -eq "Intel") { $arguments += "--representative=yes" }
             if ($Only) { $arguments += "--only=$Only" }
             if ($Views) { $arguments += "--views=$Views" }
             & $engine @arguments *> $log

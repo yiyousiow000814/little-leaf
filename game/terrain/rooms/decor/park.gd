@@ -255,3 +255,38 @@ func refresh(occupants, lights, eye):
 					break
 			if warm:break
 		bulb.light_color=Color("ffdfae" if warm else "ffe2b4")
+
+# A first use of the tinted glass multimesh can block Vulkan pipeline
+# compilation on the first visible frame. Render that pass once while the
+# connected world starts, using a small private viewport with matching MSAA.
+static func prepare_glass(world: Node3D) -> void:
+	if DisplayServer.get_name()=="headless":return
+	var view:=SubViewport.new()
+	view.own_world_3d=true
+	view.size=Vector2i(16,16)
+	view.msaa_3d=world.get_viewport().msaa_3d
+	view.render_target_update_mode=SubViewport.UPDATE_ONCE
+	world.add_child(view)
+	view.add_child(Camera3D.new())
+	var part:=ArrayMesh.new()
+	var arrays:=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=PackedVector3Array([Vector3(-1,-1,-2),Vector3(0,1,-2),Vector3(1,-1,-2)])
+	arrays[Mesh.ARRAY_NORMAL]=PackedVector3Array([Vector3.BACK,Vector3.BACK,Vector3.BACK])
+	arrays[Mesh.ARRAY_TEX_UV]=PackedVector2Array([Vector2.ZERO,Vector2.UP,Vector2.RIGHT])
+	arrays[Mesh.ARRAY_COLOR]=PackedColorArray([Color.WHITE,Color.WHITE,Color.WHITE])
+	arrays[Mesh.ARRAY_INDEX]=PackedInt32Array([0,1,2])
+	part.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	var batch:=MultiMesh.new()
+	batch.transform_format=MultiMesh.TRANSFORM_3D
+	batch.mesh=part
+	batch.instance_count=1
+	batch.set_instance_transform(0,Transform3D.IDENTITY)
+	var node:=MultiMeshInstance3D.new()
+	node.multimesh=batch
+	var mat:=ShaderMaterial.new()
+	mat.shader=preload("res://terrain/rooms/decor/jar.gdshader")
+	mat.set_shader_parameter("opacity",.4)
+	node.material_override=mat
+	view.add_child(node)
+	RenderingServer.frame_post_draw.connect(view.queue_free,CONNECT_ONE_SHOT)

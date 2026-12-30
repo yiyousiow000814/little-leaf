@@ -516,6 +516,7 @@ func _ready():
 	for key in ["use_taa","msaa_3d","scaling_3d_scale","scaling_3d_mode","anisotropic_filtering_level","mesh_lod_threshold","positional_shadow_atlas_size"]:
 		previous_view[key]=viewport.get(key)
 	get_node("/root/Quality").screen(viewport)
+	if connected:preload("res://terrain/rooms/decor/park.gd").prepare_glass(self)
 	print("Archipelago ", meta.blob," tiles ",tiles.size()," grid ",meta.width,"x",meta.rows)
 	show_view(0.,true)
 	var args=OS.get_cmdline_user_args()

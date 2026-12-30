@@ -3,6 +3,15 @@ extends RefCounted
 ## Cut by owner and local depth, never by camera or a world-space rectangle.
 const FOUNDATION := Color("b3a994")
 const SOURCE := "town/leaf/houses01.bin"
+# Source wall pigments from the twelve existing shells. On the ground
+# floor station_detail tags former shop paint at .28, and interior linings
+# at .12. Above the shop, only exterior plaster has these source colours.
+const OLD_PLASTER := {
+	"17655":0xf5efe0ff, "17654":0xe6c9a4ff, "17653":0xefdfbdff,
+	"17652":0xf1e4c6ff, "17651":0xf1e4c6ff, "17657":0xf1e4c6ff,
+	"17656":0xecdcb8ff, "17448":0xf1e4c6ff, "17449":0xefdfbdff,
+	"17450":0xf4ead2ff, "17451":0xc98b74ff, "17452":0xecdcb8ff,
+}
 var plans := {}
 var owners := {}
 
@@ -49,6 +58,16 @@ static func _roof(id:String,plan:Array,points:PackedVector3Array,ink:PackedColor
 		else:
 			ink[i]=trim
 
+static func _plaster(ink:Color,old:int,points:PackedVector3Array,i:int)->bool:
+	if ink.to_rgba32()==old or is_equal_approx(ink.a,.28):return true
+	if not is_equal_approx(ink.a,.12):return false
+	# The only exposed parts of the ground lining are 400 mm deep
+	# returns at openings. Do not change the room-facing planes.
+	for j in 3:
+		var edge:=points[i+j]-points[i+(j+1)%3]
+		if absf(edge.y)<.001 and absf(edge.length()-.4)<.002:return true
+	return false
+
 func cut(batch:Array,source:String,offset:int,geometry:Array,edges:Array,finish:int,finishes)->bool:
 	if source!=SOURCE or not owners.has(offset) or finish>4:return false
 	var id:String=owners[offset]
@@ -88,6 +107,7 @@ func cut(batch:Array,source:String,offset:int,geometry:Array,edges:Array,finish:
 				start=-1
 			continue
 		if start<0:start=i
+		var coat:=finish==0 and _plaster(c[i],OLD_PLASTER[id],points,i)
 		for j in range(i,i+3):
 			if plinth:
 				# Leave the foundation foot embedded even under a raised shop.
@@ -98,9 +118,7 @@ func cut(batch:Array,source:String,offset:int,geometry:Array,edges:Array,finish:
 					points[j].y=origin.y+lift.y-.02
 				continue
 			points[j]+=lift
-			if finish==0 and c[j].a<.2:
-				c[j]=plan[5]
-				c[j].a=.12
+			if coat:c[j]=plan[5]
 	if start>=0:
 		runs.append(start)
 		runs.append(points.size())

@@ -1,0 +1,180 @@
+{
+  "cpu": "Intel(R) Core(TM) i7-14700K",
+  "driver": "vulkan",
+  "engine": "4.6.3-stable (official)",
+  "failures": 0,
+  "fov": 67.0,
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "hour": 14.0,
+  "mode": "frames",
+  "msaa": 1,
+  "preset": "medium",
+  "renderer": "forward_plus",
+  "scale": 0.899999976158142,
+  "scenes": {
+    "17448-entrance": {
+      "fps": 245.972061770463,
+      "max_ms": 15.352,
+      "memory": 1505400432,
+      "n": 211,
+      "p95_ms": 7.046,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 22
+    },
+    "17449-across": {
+      "fps": 232.479946202988,
+      "max_ms": 9.887,
+      "memory": 1504017776,
+      "n": 121,
+      "p95_ms": 6.839,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 49
+    },
+    "17449-entrance": {
+      "fps": 263.386855373154,
+      "max_ms": 8.999,
+      "memory": 1504164208,
+      "n": 211,
+      "p95_ms": 6.384,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 35
+    },
+    "17450-entrance": {
+      "fps": 259.180326862014,
+      "max_ms": 11.782,
+      "memory": 1504002112,
+      "n": 211,
+      "p95_ms": 8.71,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 199
+    },
+    "17451-entrance": {
+      "fps": 225.0817921631,
+      "max_ms": 21.735,
+      "memory": 1501950848,
+      "n": 211,
+      "p95_ms": 8.476,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 22
+    },
+    "17452-entrance": {
+      "fps": 350.016920249225,
+      "max_ms": 5.118,
+      "memory": 1495834608,
+      "n": 211,
+      "p95_ms": 3.673,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 144
+    },
+    "17452-street": {
+      "fps": 268.735603449815,
+      "max_ms": 13.219,
+      "memory": 1495805984,
+      "n": 301,
+      "p95_ms": 4.279,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 44
+    },
+    "17651-entrance": {
+      "fps": 322.722246269193,
+      "max_ms": 9.307,
+      "memory": 1491117760,
+      "n": 211,
+      "p95_ms": 4.811,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 124
+    },
+    "17652-across": {
+      "fps": 347.111658074936,
+      "max_ms": 3.676,
+      "memory": 1465388720,
+      "n": 121,
+      "p95_ms": 3.148,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 12
+    },
+    "17652-entrance": {
+      "fps": 180.184488421225,
+      "max_ms": 534.824,
+      "memory": 1478242064,
+      "n": 211,
+      "p95_ms": 4.71,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 123
+    },
+    "17653-entrance": {
+      "fps": 311.119040632737,
+      "max_ms": 7.058,
+      "memory": 1447229440,
+      "n": 211,
+      "p95_ms": 4.661,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 199
+    },
+    "17654-entrance": {
+      "fps": 328.112559713376,
+      "max_ms": 5.29,
+      "memory": 1442573168,
+      "n": 211,
+      "p95_ms": 4.074,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 196
+    },
+    "17655-entrance": {
+      "fps": 175.950193586907,
+      "max_ms": 16.841,
+      "memory": 1442338192,
+      "n": 211,
+      "p95_ms": 12.671,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 142
+    },
+    "17655-street": {
+      "fps": 222.488650122184,
+      "max_ms": 34.388,
+      "memory": 1430880704,
+      "n": 301,
+      "p95_ms": 7.212,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 242
+    },
+    "17656-entrance": {
+      "fps": 299.913579404608,
+      "max_ms": 7.496,
+      "memory": 1512164128,
+      "n": 211,
+      "p95_ms": 4.979,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 123
+    },
+    "17657-entrance": {
+      "fps": 202.262657712151,
+      "max_ms": 18.604,
+      "memory": 1513343568,
+      "n": 211,
+      "p95_ms": 10.999,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 205
+    }
+  },
+  "source": "40ea30bc0d73504f9fe16746999395e81351bbb86f59aaaac9bae437533f0096",
+  "split_doors": true,
+  "taa": false,
+  "viewport": "(1920, 1080)"
+}

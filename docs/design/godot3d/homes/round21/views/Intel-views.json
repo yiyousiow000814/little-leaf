@@ -1,0 +1,85 @@
+{
+  "cpu": "Intel(R) Core(TM) i7-14700K",
+  "driver": "vulkan",
+  "engine": "4.6.3-stable (official)",
+  "failures": 0,
+  "fov": 67.0,
+  "gpu": "Intel(R) UHD Graphics 770",
+  "hour": 14.0,
+  "mode": "views",
+  "msaa": 0,
+  "preset": "low",
+  "renderer": "forward_plus",
+  "representative": true,
+  "scale": 0.699999988079071,
+  "scenes": {
+    "17449-across": {
+      "eye": "(8962.603, 63.026, 7097.122)",
+      "hour": 14.0,
+      "look": "(-0.113686, 0.11127, 0.987266)",
+      "saved": true,
+      "settled": true,
+      "size": "(1920, 1080)"
+    },
+    "17449-counter": {
+      "eye": "(8962.2, 63.087, 7118.981)",
+      "hour": 14.0,
+      "look": "(-0.918833, -0.16151, -0.360083)",
+      "saved": true,
+      "settled": true,
+      "size": "(1920, 1080)"
+    },
+    "17450-goods": {
+      "eye": "(8965.477, 63.234, 7117.43)",
+      "hour": 14.0,
+      "look": "(0.80777, -0.113406, 0.578487)",
+      "saved": true,
+      "settled": true,
+      "size": "(1920, 1080)"
+    },
+    "17451-up": {
+      "eye": "(8973.581, 66.945, 7119.589)",
+      "hour": 14.0,
+      "look": "(0.158049, -0.10302, -0.982043)",
+      "saved": true,
+      "settled": true,
+      "size": "(1920, 1080)"
+    },
+    "17452-street": {
+      "eye": "(8983.74, 63.934, 7111.063)",
+      "hour": 14.0,
+      "look": "(-0.889806, 0.077952, 0.449632)",
+      "saved": true,
+      "settled": true,
+      "size": "(1920, 1080)"
+    },
+    "17652-across": {
+      "eye": "(8938.229, 62.463, 7109.359)",
+      "hour": 14.0,
+      "look": "(0.102117, 0.126039, -0.986755)",
+      "saved": true,
+      "settled": true,
+      "size": "(1920, 1080)"
+    },
+    "17652-front": {
+      "eye": "(8940.858, 62.463, 7095.061)",
+      "hour": 14.0,
+      "look": "(-0.155848, 0.195458, -0.96825)",
+      "saved": true,
+      "settled": true,
+      "size": "(1920, 1080)"
+    },
+    "17655-street": {
+      "eye": "(8912.351, 61.974, 7096.464)",
+      "hour": 14.0,
+      "look": "(0.877532, 0.077111, -0.473277)",
+      "saved": true,
+      "settled": true,
+      "size": "(1920, 1080)"
+    }
+  },
+  "source": "40ea30bc0d73504f9fe16746999395e81351bbb86f59aaaac9bae437533f0096",
+  "split_doors": true,
+  "taa": false,
+  "viewport": "(1920, 1080)"
+}
