@@ -3,7 +3,7 @@ shader_type spatial;
 render_mode cull_back;
 uniform vec3 hue : source_color = vec3(1.,.1,.1);
 uniform vec3 hot : source_color = vec3(1.,.6,.5);
-uniform float lit = 0.;
+uniform float lit = 0.; uniform float grow = 1.; // a lamp warming up: from the middle, in the harbour barrels from the bottom
 uniform float day = 1.;
 uniform int pattern = 0;
 uniform bool man = false;
@@ -25,8 +25,9 @@ void fragment(){
 	vec3 hd = hue.r>.5 && hue.g>.2 ? vec3(.80,.56,.03) : hue; // dark amber must look yellow, not red
 	vec3 off = pattern==1 ? mix(vec3(.012,.016,.022),hd*.10,pp*.55) : hd*(.10+.13*pp)+vec3(.012);
 	if(man){ off = mix(vec3(.018,.020,.026),hue*.10,m); on = mix(vec3(.020,.022,.028)+hue*.035,mix(hue,hot,.30*core)*(.95+.28*pp),m); }
+	float gk = pattern==3 ? k.b : r; float L = lit*(1.-smoothstep(grow*1.4-.38,grow*1.4,gk));
 	ALBEDO = vec3(0.); ROUGHNESS = .3; SPECULAR = 0.; // other lights must not recolour a dark lens
 	vec3 rf = reflect(-VIEW,normalize(NORMAL)); float ry = (INV_VIEW_MATRIX*vec4(rf,0.)).y;
-	vec3 sheen = vec3(.62,.74,.92)*(fr*.45+smoothstep(.10,.50,ry)*.055)*mix(.15,1.,day)*(1.-lit*.75);
-	EMISSION = on*lit*mix(.92,1.12,day)+off*mix(.16,.62,day)*(1.-lit)+sheen;
+	vec3 sheen = vec3(.62,.74,.92)*(fr*.45+smoothstep(.10,.50,ry)*.055)*mix(.15,1.,day)*(1.-L*.75);
+	EMISSION = on*L*mix(.92,1.12,day)+off*mix(.16,.62,day)*(1.-L)+sheen;
 }
