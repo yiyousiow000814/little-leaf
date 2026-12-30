@@ -1,6 +1,8 @@
 extends RefCounted
 
 # Decode only nearby plans. All meshes, collisions and props share the facade anchor.
+# #740 Star tower 176 has four levels at 0, 42, 45.4 and 60 metres.
+const STAR_TOWER_HEIGHT := 63.4
 const PAINT = preload("res://town/interior.gdshader")
 const Furnishing = preload("res://town/furnish.gd")
 var furniture = Furnishing.new()
@@ -353,6 +355,8 @@ func _bind(plan: Array, parent: Node3D):
 		geometry.mesh = forms[kind]
 		geometry.instance_count = count
 		var rows := data.slice(cursor,cursor+count*80).to_float32_array()
+		if kind == 0 and district in ["kasa","star"]:
+			preload("res://terrain/rooms/turn_joints.gd").fit(rows,district,id)
 		if kind == 0 or kind == 2:
 			_prepare_surfaces(rows, kind, district=="outland" or district=="cape")
 		if district=="star" and kind==0:
@@ -361,13 +365,19 @@ func _bind(plan: Array, parent: Node3D):
 			if id=="2511": _inset_tower_lining(rows)
 			_tower_plaster(rows,TOWER_DEPTH[id],atan2(house.global_basis.x.z,house.global_basis.x.x))
 		if district=="outland" and id in ["1933","1951"]:preload("res://terrain/outland/platform_well.gd").room(id,rows,kind)
-		if district=="outland" and id=="16633":preload("res://terrain/outland/station_jamb.gd").room(rows,kind)
+		if district=="outland" and kind==1:preload("res://terrain/outland/station_jamb.gd").room(id,rows)
 		if district=="leaf" and id=="17652" and kind==2:
 			_spiral_return(rows,config[1])
 			geometry.instance_count=rows.size()/20
 		elif kind==2:
 			preload("res://terrain/rooms/spiral_landing.gd").fit(district+"/"+id,rows,config[1],house.global_basis.x)
 			geometry.instance_count=rows.size()/20
+		if kind==0 or kind==2:geometry.instance_count=preload("res://terrain/rooms/junctions.gd").fit(district,id,kind,rows,config[1],house)
+		if district=="star" and id=="2350" and kind==2 and count==29908 and config[3].is_empty():
+			preload("res://terrain/rooms/hospital.gd").new().mount(house,forms[kind].surface_get_material(0),brass)
+			batches[kind]=rows
+			cursor+=count*80
+			continue
 		var visual := _seat_flights(rows) if kind==0 else rows
 		if district=="leaf" and kind==0:
 			visual=preload("res://terrain/places/station_detail.gd").wainscot(id,visual)
@@ -447,6 +457,15 @@ func _bind(plan: Array, parent: Node3D):
 		hinges[id].append(leaf)
 	furniture.fit_hinges(hinges[id],district,id)
 	furniture.place(house,district,id,tracks)
+	# Stalls, chair groups and dividers with navigable gaps. The broad
+	# furniture box would close the passage across the entire grouping.
+	const EXACT_AISLES := {
+		"antler":["16623"], "cloud":["14","17453","8188"],
+		"oasis":["9457"], "sheaves":["7986"], "snowgate":["2312"], "star":["20022"],
+	}
+	if EXACT_AISLES.has(district) and id in EXACT_AISLES[district]:
+		for piece in house.get_children():
+			if piece is MeshInstance3D:piece.set_meta("use_geometry",true)
 	if tracks:tracks.mount(id,house)
 	if district=="star" and id=="1330702":
 		preload("res://terrain/places/star_lift.gd").stations(house)
@@ -549,6 +568,7 @@ func _stream(eye:Vector3):
 			probe = (site.homes[key].global_transform * initial[key]).affine_inverse() * eye
 		var dy := probe.y-float(plan[2])
 		var high := float(plan[19]) if district=="outland" else float(plan[11])*4.
+		if district=="star" and plan[0]=="176":high=STAR_TOWER_HEIGHT
 		if dy < -3. or dy > 5.+high:
 			continue
 		var x := probe.x-float(plan[1])

@@ -4,6 +4,9 @@ extends RefCounted
 const EYE := 1.51
 const STEP := .295
 const WALLS := 1 | 8 | 16
+# A low-detail upload can split the far end of an approach stair into its
+# own mesh. Keep the same lookahead for scenery cells and their meshes.
+const APPROACH := 7.
 var world
 var foot := Vector3.ZERO
 var motion := Vector3.ZERO
@@ -62,7 +65,7 @@ func _nearby(node, keep, furniture=false):
 	if not node is MeshInstance3D or not node.mesh or node.is_in_group("world_entry_leaf"):
 		return
 	var box: AABB = node.global_transform * node.get_aabb()
-	if not box.grow(6.).has_point(foot):
+	if not box.grow(6. if furniture else APPROACH).has_point(foot):
 		return
 	var key = node.get_instance_id()
 	keep[key] = true
@@ -98,7 +101,7 @@ func refresh():
 	var places = world.get_node_or_null("places")
 	if places:
 		for k in places.active:
-			if k<0 or not places.cells[k][0].grow(7.).has_point(foot):
+			if k<0 or not places.cells[k][0].grow(APPROACH).has_point(foot):
 				continue
 			if places.cells[k][1] == 3:
 				continue
@@ -146,6 +149,7 @@ func advance(step:Vector3) -> bool:
 # The public landing at the cloud stair and the sloping village pavement
 # are higher than the underlying DEM. At spawn only, identify the deck by
 # door ID and verify an upward-facing physical surface at its surveyed height.
+const Quay = preload("res://terrain/places/old_quay.gd")
 const RAISED_APPROACH := {
 	"cloud": ["16", 2.38, -.048],
 	"dongcha": ["11285", 2.60, .12],
@@ -154,6 +158,17 @@ const RAISED_APPROACH := {
 func raised_spawn() -> bool:
 	var places = world.get_node_or_null("places")
 	if not places:return false
+	# Port stonework is a separate walkable deck over the bathymetry.
+	# Recover only from below, at spawn, on the streamed upward face.
+	if Quay.contains(foot):
+		cast.from=Vector3(foot.x,Quay.DECK+.045,foot.z)
+		cast.to=cast.from-Vector3.UP*.09
+		var top:=world.get_world_3d().direct_space_state.intersect_ray(cast) as Dictionary
+		if not top.is_empty() and top.normal.y>.94 and places.is_ancestor_of(top.collider) and not barrier(top.position):
+			foot=top.position
+			world.cam.position=foot+EYE*Vector3.UP
+			spawn_retry=0.
+			return true
 	for slug in RAISED_APPROACH:
 		if not places.stoops.active.has(slug):continue
 		var spec = RAISED_APPROACH[slug]

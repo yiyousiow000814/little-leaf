@@ -93,7 +93,11 @@ def measure(slug, key, audit):
         assert abs(inner[0]-x)<.0001
         assert left[0]<right[0]<tip[0]<x and right[1]>left[1]>tip[1]
         top = floors[:,7]+floors[:,5]*.5
-        at_lip = abs(floors[:,11]-floors[:,10]*.5-z-.012)<.0001
+        # The narrow Star shops use a 14 mm reveal instead of 12 mm.
+        reveal = floors[:,11]-floors[:,10]*.5-z
+        at_lip = abs(reveal-.012)<.0001
+        if slug=='star':
+            at_lip |= abs(reveal-.014)<.0001
         rim, = floors[(abs(top-head)<.0001) & at_lip &
                       (floors[:,3]-floors[:,0]*.5<left[0]) & (floors[:,3]+floors[:,0]*.5>x-.001)]
         edge = round(float(rim[11]-rim[10]*.5),4)
@@ -126,6 +130,19 @@ def main():
             assert len(span)==int(row['landings'])
             plans[slug+'/'+key] = span
     assert (len(plans),len(audit))==(276,495)
+    # Later yard-gate access exposed additional examples of the same model.
+    additions = []
+    path = DOC.parents[1]/'round19/stairs/star_geometry.csv'
+    with path.open(encoding='utf8') as stream:
+        recorded = list(csv.DictReader(stream))
+        for row in recorded:
+            slug,key = row['area'],row['id']
+            assert slug=='star'
+            if slug+'/'+key in plans:continue
+            span = measure(slug,key,additions)
+            assert len(span)>=1
+            plans[slug+'/'+key] = span
+    assert additions==[[row["area"],row["id"],*map(float,list(row.values())[2:])] for row in recorded]
     if '--write' in sys.argv:
         lines = ['  '+json.dumps(k)+': '+json.dumps(v,separators=(',',':')) for k,v in plans.items()]
         PLAN.write_bytes(('{\n'+',\n'.join(lines)+'\n}\n').encode())
@@ -134,6 +151,7 @@ def main():
         writer = csv.writer(f,lineterminator='\n')
         writer.writerow(['area', 'id', 'floor', 'local_y_m', 'min_gap_m', 'max_gap_m', 'deck_contact_m', 'area_m2', 'top_overlap_m2', 'toe_closed'])
         writer.writerows(audit)
+    audit.extend(additions)
     print('Verified',len(plans),'buildings,',len(audit),'landings,',sum(r[-1] for r in audit),'toes')
 
 

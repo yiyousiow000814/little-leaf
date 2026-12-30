@@ -22,17 +22,23 @@ def main():
     ap.add_argument("folder", type=Path)
     ap.add_argument("--godot")
     ap.add_argument("--workers", type=int, choices=range(1, 5), default=1)
+    ap.add_argument("--pending", action="store_true",
+                    help="Only retest cases not yet passed in round 18.")
     args = ap.parse_args()
     target = args.folder.resolve()
     target.mkdir(parents=True, exist_ok=True)
     with (REPORT / "walk.csv").open(encoding="utf-8-sig") as f:
         rows = list(csv.DictReader(f))
+    if args.pending:
+        rows = [r for r in rows if r["result"] != "pass"]
     routes = {}
     for area in ["", "oasis", "fogport"]:
         bank = target / (area or "default")
         extra = []
         if area:
             keys = [r["id"] for r in rows if r["category"] == "additional" and r["area"] == area]
+            if not keys:
+                continue
             extra = [area, "--only", *keys]
         if not (bank / "routes.json").exists():
             subprocess.run(

@@ -14,7 +14,7 @@ import zlib
 import numpy as np
 import shapely as sh
 from doorway_walk import header, entrances, GAME, packet
-from indoor_stairs import decode, points, slices
+from indoor_stairs import decode, points, slices, stamp
 
 REV = '0f106335ae3e0f0a1d6ce018573d2dc2add4149c'
 SPEC = 'docs/design/world/codex/'
@@ -95,6 +95,34 @@ class Pack:
         return raw
 
 
+def cape_return(q, keys):
+    """South Cape's two surveyed doglegs. The stringers alternate with risers
+    in the collision stream. The last rise is the second floor itself."""
+    _, _, color = stamp(q, keys)
+    box = keys[:, 0] == 0
+    treads = np.flatnonzero(box & (color == 0xa8774c))
+    turn = np.flatnonzero(box & (color == 0xad7951))
+    assert len(treads) == 16 and len(turn) == 1
+    tops = q[:, 7] + .5*q[:, 5]
+    order = np.r_[treads, turn]
+    order = order[np.argsort(tops[order])]
+    assert order[8] == turn[0] and np.allclose(tops[order], np.arange(1,18)*3.2/18, atol=.001)
+    path = np.column_stack((q[order, 3], tops[order], q[order, 11])).astype(float)
+    # Cross the middle of the return board before turning back. A diagonal
+    # shortcut between the two runs clips the stair divider.
+    a, b = path[7], path[9]
+    assert max(abs(a[0]-path[8,0]), abs(b[0]-path[8,0])) < .5*q[turn[0],0]
+    crossing = [[a[0], path[8,1], path[8,2]], [b[0], path[8,1], path[8,2]]]
+    exit_x, _, exit_z = path[-1]
+    exit_z += q[order[-1],10]
+    floor = np.flatnonzero(box & (color == 0xb58d5e) & (np.abs(tops-3.2)<.001)
+                           & (np.abs(q[:,3]-exit_x)<.5*q[:,0])
+                           & (np.abs(q[:,11]-exit_z)<.5*q[:,10]))
+    assert len(floor) == 1
+    return [['fold', np.vstack((path[:8], crossing, path[9:],
+                                [exit_x,tops[floor[0]],exit_z])).round(4).tolist()]]
+
+
 def stairs(slug, plan, local, banks):
     key = plan[0]
     data = None
@@ -109,6 +137,8 @@ def stairs(slug, plan, local, banks):
         if data is None and row and row[3:5] == [plan[10], plan[9]]:
             data = banks[label].payload(row)
     q, keys, *_ = decode(data if data else local.payload(plan[8:11]))
+    if slug == 'cape' and key in ('2021', '2308'):
+        return cape_return(q, keys)
     groups = []
     for mode, ids in slices(q, keys):
         treads = points(q, ids)

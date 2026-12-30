@@ -131,18 +131,23 @@ func segment(a:Vector3,b:Vector3):
 
 func plan(goal:Vector3,tolerance:float):
 	var start:Vector3=walker.foot
+	if stage=="street" and rural and horizontal(start-goal).length()>22.:
+		var next=segment(start,start+horizontal(goal-start).normalized()*5.)
+		if next!=null:return [next]
 	var direct=segment(start,goal)
 	if direct!=null and absf(direct.y-goal.y)<=tolerance:return [goal]
+	return grid_route(start,goal,tolerance,.24,900)
+
+func grid_route(start:Vector3,goal:Vector3,tolerance:float,step:float,budget:int):
 	# A small local grid is sufficient for doors and landings. Permit
 	# separate states above and below the same point on a staircase.
-	var step:=.24
 	var open:=[Vector3i.ZERO]
 	var cost:={Vector3i.ZERO:0.}
 	var pos:={Vector3i.ZERO:start}
 	var via:={}
 	var done:={}
 	var score:={Vector3i.ZERO:0.}
-	for i in 900:
+	for i in budget:
 		if open.is_empty():break
 		var best:=0
 		for j in range(1,open.size()):
@@ -164,6 +169,9 @@ func plan(goal:Vector3,tolerance:float):
 				var to:=at+Vector3i(dx,0,dz)
 				if done.has(to) and absf(pos[to].y-here.y)<.05:continue
 				var dst:=start+Vector3(to.x*step,0.,to.z*step)
+				if step!=.24:
+					to.y=at.y
+					if pos.has(to) and absf(pos[to].y-here.y)<.04 and cost[to]<=cost[at]+horizontal(dst-here).length():continue
 				var reached=segment(here,dst)
 				if reached==null:continue
 				to.y=roundi((reached.y-start.y)/.25)
@@ -200,13 +208,32 @@ func stride(destination:Vector3):
 func go(goal:Vector3,tolerance:float):
 	# Replan after each load so furniture streamed in near the door is real.
 	var blocked_at:=Vector3.INF
-	for n in 120:
+	var detours:=0
+	var hops:=120
+	if stage=="street":hops+=ceili(horizontal(goal-walker.foot).length())
+	for n in hops:
 		var options=plan(goal,tolerance)
+		# A long fence may require walking *away* from the entrance first.
+		# In a room, a clear aisle can instead fall between two grid lines.
+		# Keep the original street, gate, first tread and landing height.
+		var extended:bool=options.is_empty()
+		if extended and detours<4:
+			detours+=1
+			if stage=="street":
+				options=grid_route(walker.foot,goal,tolerance,.55,2500)
+			else:
+				options=grid_route(walker.foot,goal,tolerance,.145,3800)
 		if not options:return reject("path",str(walker.foot," -> ",obstacle(goal)))
 		var marker:=reloaded
 		for point in options:
 			var d:=horizontal(point-walker.foot)
-			if d.length()>1.:
+			if extended:
+				# Recheck every edge against the live streamed collision.
+				# A street detour must not reset to the direct line on reload.
+				if focus_at.distance_to(walker.foot)>1.12:
+					if not await load_near():return false
+				if segment(walker.foot,point)==null:break
+			elif d.length()>1.:
 				point=walker.foot+d.normalized()
 			if not await stride(point):
 				# A furnishing can enter the near collision set during the
@@ -219,8 +246,30 @@ func go(goal:Vector3,tolerance:float):
 			if horizontal(walker.foot-goal).length()<.008:
 				if absf(walker.foot.y-goal.y)>tolerance:return reject("level",str(walker.foot," -> ",goal))
 				return true
-			if d.length()>1. or marker!=reloaded:break
+			if not extended and (d.length()>1. or marker!=reloaded):break
 	return reject("budget",str(goal))
+
+# Some streets are wider than the collision stream near radius.
+# If the doorway has no path from here, first walk onto the public
+# pavement and let the actual steps load. Keep the original start, goal,
+# height checks, and every successful step for the reverse journey.
+func approach_pavement(door:Vector3,inward:Vector3,goal:Vector3):
+	if failure!="path" or horizontal(door-walker.foot).length()<=5.:
+		return false
+	var along:=inward.cross(Vector3.UP)
+	for offset in [0.,-1.2,1.2]:
+		var near:Vector3=door-inward*4.6+along*offset
+		near.y=walker.foot.y
+		near.y=walker.ground(near)
+		if walker.barrier(near):continue
+		failure=""
+		detail=""
+		if not await go(near,.32):
+			if failure!="path":return false
+			continue
+		if not await load_near():return false
+		return await go(goal,.32)
+	return false
 
 func visit():
 	stage="street"
@@ -239,6 +288,14 @@ func visit():
 		# A far silhouette can be deliberately superseded by the opening
 		# facade. Wait for all collision-bearing pages in the walk area.
 		var ready:bool=not rural or rural.active.has(subject.id)
+		if rural and rural.streams.has(subject.id) and not rural.wanted.has(subject.id) and horizontal(street-door).length()>48.:
+			# The destination is not streamed yet. Insist on the local
+			# collision pages instead. The door must load before entry.
+			ready=true
+			for key in rural.wanted:
+				if rural.wanted[key]<48. and not rural.active.has(key):
+					ready=false
+					break
 		for key in places.wanted:
 			if key>=0 and places.cells[key][1]!=3 and not places.active.has(key):
 				if places.cells[key][0].grow(street.distance_to(door)+20.).has_point(street):
@@ -254,11 +311,27 @@ func visit():
 	trace.append(walker.foot)
 	# Feet are still outdoors here. Follow the actual rise of the apron;
 	# the interior floor elevation is checked separately after crossing.
+	# Station 1936 is entered via ticket gate 16639, then its glass door.
+	if subject.id=="1936" and subject.slug=="outland":
+		var pivot:=Vector3(11747.772554923255,94.4,6597.666932769249)
+		var pivot_right:=Vector3(-.9141329230900983,0.,-.4054146012698018)
+		var assembly:=pivot+pivot_right*.78
+		var face:=Vector3(pivot_right.z,0.,-pivot_right.x)
+		if not await go(assembly-face*.28,.32):
+			if not await approach_pavement(assembly,face,assembly-face*.28):return false
+	if subject.id=="13290" and rural:
+		var course:=horizontal(door-street)
+		for via in range(1,1+floori((course.length()-10.)/30.)):
+			var marker:Vector3=street+course.normalized()*30.*via
+			marker.y=game.height_at(marker.x,marker.z)
+			if not await go(marker,.32):return false
 	var apron:=.15 if subject.slug=="leaf" and subject.id=="17651" else .28
 	if subject.slug=="leaf" and subject.id in ["17655","17654"]:
 		# Stop on the public walk before approaching these two doorsteps.
 		if not await go(door-inward*.52,.53):return false
-	elif not await go(door-inward*apron,.32):return false
+	elif not await go(door-inward*apron,.32):
+		if not await approach_pavement(door,inward,door-inward*apron):return false
+	if rural and not rural.active.has(subject.id):return reject("stream_wait",str(door))
 	stage="entry"
 	for i in 80:
 		await process_frame
@@ -323,6 +396,16 @@ func visit():
 		for k in points.size():
 			if not await stride(points[k]):return false
 			if absf(walker.foot.y-points[k].y)>.07:return reject("tread",str(walker.foot," -> ",points[k]))
+		# Some wells discharge on the opposite side of the house. If the
+		# usual return is another tread down, keep going along the helix.
+		# Test the same run-out distance and never jump to the next deck.
+		if winding:
+			var ahead:=horizontal(points[-1]-points[-2]).normalized()
+			for axis in [exit.normalized(),ahead,ahead.rotated(Vector3.UP,.52),ahead.rotated(Vector3.UP,-.52)]:
+				var landing=segment(walker.foot,points[-1]+axis*(1.61*.46))
+				if landing!=null and absf(landing.y-points[-1].y)<=.105:
+					exit=axis*1.61
+					break
 		if not await stride(points[-1]+exit*.46):return false
 		if absf(walker.foot.y-points[-1].y)>.105:return reject("landing",str(walker.foot))
 		visits.append(trace.size()-1)

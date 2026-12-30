@@ -24,8 +24,13 @@ var jambs = preload("res://terrain/places/jambs.gd").new()
 var mill_detail = preload("res://terrain/places/mill_detail.gd").new()
 var sylvan = preload("res://terrain/places/sylvan.gd").new()
 var entries = preload("res://terrain/places/entries.gd").new()
+var westbay = preload("res://terrain/places/westbay.gd").new()
 var terrace_fix = preload("res://terrain/terraces/grade.gd").new()
 var corridors = preload("res://terrain/places/entries.gd").new()
+var star_open = preload("res://terrain/places/entries.gd").new()
+var flight_clearance = preload("res://terrain/places/entries.gd").new()
+var forest_wells = preload("res://terrain/places/entries.gd").new()
+var forest_landings = preload("res://terrain/places/entries.gd").new()
 var passages = preload("res://terrain/places/entries.gd").new()
 var cars_fix = preload("res://terrain/places/cars_fix.gd").new()
 var street_fix = preload("res://terrain/places/street_fix.gd").new()
@@ -83,8 +88,13 @@ func _ready():
 	passages.load_bank("res://terrain/places/passage.bin")
 	corridors.load_bank("res://terrain/places/corridors.bin")
 	corridors.load_bank("res://terrain/places/star_sills.bin")
+	corridors.load_bank("res://terrain/places/star_roof_tanks.bin")
 	corridors.load_bank("res://terrain/places/harbour_shafts.bin")
 	corridors.load_bank("res://terrain/places/oasis_mouths.bin")
+	star_open.load_bank("res://terrain/places/star_open.bin")
+	flight_clearance.load_bank("res://terrain/places/flight_clearance.bin")
+	forest_wells.load_bank("res://terrain/places/sylvan_wells.bin")
+	forest_landings.load_bank("res://terrain/places/sylvan_landings.bin")
 	var fp = FileAccess.open("res://terrain/places/index.bin", FileAccess.READ)
 	var index = JSON.parse_string(block(fp).get_string_from_utf8())
 	paths = index[0]
@@ -97,6 +107,7 @@ func _ready():
 		var start = cells.size()
 		for row in district[4]:
 			var box = AABB(Vector3(row[0], row[1], row[2]), Vector3(row[3], row[4], row[5]))
+			if name_key=="westbay":box = box.grow(10.)
 			cells.append([box, int(row[6]), int(row[7]), int(row[8]), int(row[9]), int(row[10])])
 		districts[name_key] = [region, start, cells.size()]
 	var shell_paint = preload("res://town/shell_paint.gd")
@@ -290,8 +301,9 @@ func _worker():
 		var batch
 		if cell[1] == 3:
 			batch = JSON.parse_string(block(atlas).get_string_from_utf8())
+			westbay.grove(cell[2],batch)
 		elif key < 0:
-			batch = [surface(block(atlas), block(atlas), block(atlas), 2)]
+			batch = [surface(westbay.distant(cell[2],block(atlas)), block(atlas), block(atlas), 2)]
 		else:
 			atlas.seek(cell[2] + cell[3])
 			var records = atlas.get_buffer(16 * cell[4]).to_int32_array()
@@ -437,6 +449,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				if not forest.has(water_slot):forest[water_slot]=[PackedByteArray(),PackedByteArray(),PackedByteArray()]
 				for channel in 3:forest[water_slot][channel].append_array(raw[channel])
 				continue
+			if source.begins_with("town/westbay/"):
+				westbay.props(source,rows[i+1],raw)
 			if (source=="town/snow/houses00.bin" and rows[i+1]==6447301) or (source=="town/snow/yards00.bin" and rows[i+1]==2096691):
 				preload("res://terrain/places/snow_joinery.gd").new().append(rows[i+1],raw,mat,meshes)
 			station_detail.fit_deck(source,rows[i+1],raw)
@@ -448,6 +462,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				var kind=finishes.streets[source].get(str(int(rows[i+1])))
 				if kind!=null:finish=5 if kind=="Sidewalk" else 6
 			var geometry = entries.patch(source,rows[i+1],parts,moving,shop_start+finish if finish>=0 else mat)
+			if source=="town/oldcity/houses00.bin" and rows[i+1]==9433996:preload("res://terrain/rooms/junctions.gd").sill_5454(geometry)
 			if station_exteriors.has(source) and station_exteriors[source].has(rows[i+1]):
 				geometry=preload("res://terrain/places/star_lift.gd").patch(str(rows[i+1]),true)
 			geometry = street_fix.patch(paths[file_id][0],rows[i+1],geometry)
@@ -460,8 +475,19 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				geometry = passages.patch(source,rows[i+1],geometry,moving,mat)
 			if corridors.banks.has(source) and corridors.banks[source][3].has(rows[i+1]):
 				geometry = corridors.patch(source,rows[i+1],geometry,moving,mat)
+			if star_open.banks.has(source) and star_open.banks[source][3].has(rows[i+1]):
+				geometry = star_open.patch(source,rows[i+1],geometry,moving,mat)
+			if flight_clearance.banks.has(source) and flight_clearance.banks[source][3].has(rows[i+1]):
+				geometry = flight_clearance.patch(source,rows[i+1],geometry,moving,mat)
+			if forest_wells.banks.has(source) and forest_wells.banks[source][3].has(rows[i+1]):
+				geometry = forest_wells.patch(source,rows[i+1],geometry,moving,mat)
+			if forest_landings.banks.has(source) and forest_landings.banks[source][3].has(rows[i+1]):
+				geometry = forest_landings.patch(source,rows[i+1],geometry,moving,mat)
 			geometry = preload("res://terrain/places/lookout.gd").adjust(source,rows[i+1],geometry)
 			geometry = terrace_fix.patch(paths[file_id][0],rows[i+1],geometry)
+			if source.begins_with("town/breeze/"):preload("res://terrain/places/breeze.gd").fit(source,rows[i+1],geometry)
+			if source.begins_with("town/westbay/houses"):
+				westbay.shell(rows[i+1],geometry,edges)
 			if source.begins_with("town/leaf/fixtures"):
 				geometry=station_detail.patch(source,rows[i+1],geometry)
 				station_detail.tent(source,rows[i+1],geometry,forest,shop_start+7)
@@ -526,7 +552,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 		var output=surface(chunk[0],chunk[1],chunk[2],slot)
 		if chunk.size()==7:finishes.apply(output[0],chunk)
 		meshes.append(output)
-	for active_entry in moving.values():
+	for uid in moving:
+		var active_entry = moving[uid]
 		var gate = active_entry[0]
 		# Queue only arrays and material slots. The headless renderer cannot
 		# allocate meshes here while the scene thread is freeing old cells.
@@ -544,6 +571,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			# the full island coordinates against a second large translation.
 			arr[0][Mesh.ARRAY_VERTEX] = arr[0][Mesh.ARRAY_VERTEX] * entries.hinge_frame(active_entry[0])
 			panels.append(arr)
+		if uid.begins_with("westbay:"):gate = westbay.door(gate)
 		meshes.append([gate,panels,-1])
 	return meshes
 

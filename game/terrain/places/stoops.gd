@@ -7,8 +7,9 @@ var stone := StandardMaterial3D.new()
 
 func _init():
 	by_place = JSON.parse_string(FileAccess.get_file_as_string("res://terrain/places/stoops.json"))
-	var extra := "res://terrain/places/stoops2.json"
-	if FileAccess.file_exists(extra):
+	for index in ["stoops2", "highland_stoops", "return_stoops", "onsen_stoops"]:
+		var extra: String = "res://terrain/places/"+index+".json"
+		if not FileAccess.file_exists(extra):continue
 		var more: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(extra))
 		for district in more:
 			if not by_place.has(district):by_place[district]=[]
@@ -32,6 +33,7 @@ func mount(parent: Node3D, slug: String):
 	var holder := Node3D.new()
 	parent.add_child(holder)
 	preload("res://terrain/places/lookout.gd").mount(holder,slug)
+	if slug=="leaf":preload("res://terrain/places/leaf_approach.gd").new().mount(holder)
 	if slug=="crane":preload("res://terrain/places/water_gate.gd").new().mount(holder)
 	if slug=="wheat":preload("res://terrain/places/wheat_sills.gd").new().mount(holder)
 	if slug=="onsen":preload("res://terrain/places/garden_gallery.gd").new().mount(holder)

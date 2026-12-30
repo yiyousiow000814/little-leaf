@@ -103,7 +103,20 @@ func _read(key: String):
 	file.seek(origin+int(row[6]))
 	var raw := file.get_buffer(int(row[7])).decompress(int(row[8]),FileAccess.COMPRESSION_DEFLATE)
 	var table := {}
+	# The static area builder assumed four ordinary floors for Star tower.
+	# Resolve the actual id once per district load, including high-altitude starts.
+	var tower_id := -1
+	var top := 0.
+	if key=="star":
+		var source := FileAccess.open("res://town/interior_data/star.bin",FileAccess.READ)
+		var plans: Array = JSON.parse_string(source.get_buffer(source.get_32()).get_string_from_utf8())
+		for i in plans.size():
+			if plans[i][0]=="176":
+				tower_id=i
+				top=float(plans[i][2])+District.STAR_TOWER_HEIGHT+5.
+				break
 	for item in JSON.parse_string(raw.get_string_from_utf8()):
+		if tower_id>=0 and item[4].has(float(tower_id)):item[3]=maxf(item[3],top)
 		var cell := Vector2i(item[0],item[1])
 		# The cell index used unraised ground floors for two timber lookouts.
 		var towers: Dictionary = preload("res://terrain/places/lookout.gd").TOWERS

@@ -49,21 +49,58 @@ def temples():
                 # The legacy temple stood on a 57 cm plinth above the
                 # surveyed floor. Move the full pavilion, not its doorway alone.
                 batch[:,:,1]-=.57
+                original=len(batch)
+                idx=lookup[ref]
+                _,x,y,z,c,s,w,h,_=gates[idx][:9]
+                origin=np.array([x,y,z])
+                basis=np.array([[c,0,s],[0,1,0],[s,0,-c]])
+                # 218's sill crosses the opening. Translate the whole window
+                # including its glazing and muntins without changing its size.
+                if ref=='218' and label in ('Walls','Windows'):
+                    win=batch[1896:1944] if label=='Walls' else batch[30:32]
+                    u=(win[:,:,:3]-origin)@basis[0]
+                    assert .59<u.min()<.8 and 2.7<u.max()<2.92
+                    win[:,:,:3]+=.81*basis[0]
+                if label=='Timber':
+                    # Legacy fixed door, panels and pulls. Keep the lintel
+                    # centered on the mapped door and keep the stone steps.
+                    assert np.array_equal(np.rint(batch[[0,12,36],0,6:9]*255),
+                                          [[48,51,71],[57,64,90],[57,64,90]])
+                    batch=batch[60:]
+                    if ref=='218':
+                        batch[:12,:,:3]+=1.11*basis[0]
                 extra=[(-1,batch)]
                 if label=='Walls':
-                    idx=lookup[ref]
-                    _,x,y,z,c,s,w,h,_=gates[idx][:9]
-                    origin=np.array([x,y,z])
-                    basis=np.array([[c,0,s],[0,1,0],[s,0,-c]])
+                    # A solid plaster facade still sealed the opening 80 cm
+                    # beyond the moving door. Split only its front two faces.
+                    face=batch[22:24]
+                    old=face[:,:,:3].astype(float)
+                    u=(old-origin)@basis[0]
+                    assert np.allclose((old-origin)@basis[2],-.8,atol=.004)
+                    assert u.min()<-4 and u.max()>4 and abs(old[:,:,1].min()-y)<.005
+                    half=w/2+.045
+                    parts=[]
+                    for left,right in [(None,-half),(half,None),(-half,half)]:
+                        piece=face.copy()
+                        edge=np.where(u>0,right if right is not None else u,
+                                      left if left is not None else u)
+                        piece[:,:,:3]=old+(edge-u)[:,:,None]*basis[0]
+                        if left is not None and right is not None:
+                            piece[:,:,1]=np.maximum(piece[:,:,1],y+h+.045)
+                        parts.append(piece)
                     def panel(u,a,v,b,d,e,color):
                         return timber(origin,basis,(u,a,v),(b,d,e),color)
+                    for sign in (-1,1):
+                        parts.append(panel(sign*half,h/2,-.49,.105,h,.81,'39405a'))
+                    parts.append(panel(0,h+.066,-.49,w+.19,.15,.81,'39405a'))
+                    extra=[(-1,np.concatenate([batch[:22],*parts,batch[24:]]))]
                     leaf=[panel(0,h/2,0,w-.058,h-.036,.067,'bc4435')]
                     for u in [-.44,-.22,0,.22,.44]:
                         leaf.append(panel(w*u,h/2,-.039,.048,h-.044,.035,'70392b'))
                     for a in [.08,.82,h-.08]:
                         leaf.append(panel(0,a,-.04,w-.048,.088,.045,'70392b'))
                     extra.append((idx,np.concatenate(leaf)))
-                patches[token]=([0,len(batch)],extra)
+                patches[token]=([0,original],extra)
     blob=encode(gates,patches)
     replace(src,blob)
     ledger=src.with_name('ledger.json')

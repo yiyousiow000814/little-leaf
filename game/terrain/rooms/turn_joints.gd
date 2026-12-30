@@ -1,0 +1,40 @@
+extends RefCounted
+
+# Fit to the surveyed joints before the shared MultiMesh + collider pass.
+# Dimensions are local metres. The archived parts are guarded by both their
+# material dimensions and centres, so a replaced flight cannot shift a wall.
+static func fit(rows: PackedFloat32Array, district: String, id: String):
+	if district == "kasa" and id in ["289", "312"]:
+		# A 1.05 m square platform leaves 5 mm open because these stairs
+		# were rounded to centimetres. Extend only the edge abutting a run.
+		var index := 644 if id == "289" else 642
+		var k := 20 * index
+		if rows.size() < k + 20 or absf(rows[k+7] - 4.7821) > .0002:
+			return
+		if not is_equal_approx(rows[k+8],1.05) or not is_equal_approx(rows[k+2],-1.05):
+			return
+		if id == "289":
+			rows[k+8] += .005
+			rows[k+11] -= .0025
+		else:
+			rows[k+2] -= .005
+			rows[k+3] += .0025
+	elif district == "star" and id == "10572":
+		# A 0.08 m wide slot between the two flights opened directly
+		# below the bottom riser. Carry the lobby floor under its toe.
+		const SILL := 31 * 20
+		if rows.size() < SILL + 20 or not is_equal_approx(rows[SILL+10],1.2):
+			return
+		if is_equal_approx(rows[SILL+11],-4.83) and is_equal_approx(rows[SILL],2.2):
+			rows[SILL+10] += .11
+			rows[SILL+11] -= .055
+
+	elif district == "star" and id == "7092":
+		# The LDK lining crosses the left jamb on this slightly angled
+		# frontage. Return it to the 1 m opening centred on x = +.04.
+		const LINING := 45 * 20
+		if rows.size() < LINING + 20 or not is_equal_approx(rows[LINING],4.5):
+			return
+		if is_equal_approx(rows[LINING+3],-2.3) and is_equal_approx(rows[LINING+11],-.225):
+			rows[LINING] -= .41
+			rows[LINING+3] -= .205

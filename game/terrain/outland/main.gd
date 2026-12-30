@@ -14,6 +14,7 @@ var stores: Dictionary = {}
 
 func _ready():
 	super()
+	preload("res://terrain/outland/station_jamb.gd").pivots(plans)
 	var store := ShaderMaterial.new()
 	store.shader = preload("res://terrain/outland/store.gdshader")
 	materials.append(store)
@@ -31,7 +32,7 @@ func _ready():
 
 func install(key, models):
 	if key in ["1933","1951"]:preload("res://terrain/outland/platform_well.gd").shell(key,models,anchors)
-	if key=="16633":preload("res://terrain/outland/station_jamb.gd").shell(models)
+	preload("res://terrain/outland/station_jamb.gd").shell(key,models,anchors)
 	if key=="13677":close_canopy(models)
 	if key=="20057":seat_tracks(models,anchors[key][5])
 	super(key,models)

@@ -1,0 +1,5 @@
+﻿area,id,storeys,reached,result,stage,reason,steps,metres,max_rise,start_x,start_z,end_x,end_z,end_h,elapsed_ms,verified,gate,street,max_horizontal,max_vertical,return_gap,detail,batch
+oldcity,2339,1,1,pass,return,,498,24.845,0.0500,11107.996,10517.559,11107.996,10517.559,1.550,567,1,0,0,0.050781,0.05,0.0,,replay/000
+oldcity,2340,2,2,pass,return,,1410,73.653,0.1778,11109.500,10564.000,11109.500,10564.000,1.550,636,1,0,0,0.050781,0.177778,0.0,,replay/000
+oldcity,2335,2,2,pass,return,,1584,82.231,0.1778,11109.500,10292.000,11109.500,10292.000,1.550,1046,1,0,0,0.050781,0.177778,0.0,,replay/000
+oldcity,2342,1,1,pass,return,,554,27.655,0.0420,11109.500,10590.000,11109.500,10590.000,1.550,228,1,0,0,0.050781,0.042,0.0,,replay/000

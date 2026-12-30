@@ -145,6 +145,9 @@ def sources(slug,paths,atlas,regions,patches):
                     v=entry_cars.patch(file,pos,v)
                 if kind==2 and entry_passage:
                     v=entry_passage.patch(file,pos,v)
+                if kind==2 and file=='town/star/fixtures00.bin':
+                    import star_roof_tanks
+                    v=star_roof_tanks.patch(file,pos,v)
                 if kind in (0,2) and slug in ('crane','canopy','kasa','leaf','wheat'):
                     import entry_corridor
                     v=entry_corridor.patch(file,pos,v)
