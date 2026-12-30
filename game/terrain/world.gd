@@ -522,6 +522,10 @@ func _ready():
 		utilities.name="utilities"
 		add_child(utilities)
 		utilities.setup(self)
+		var display=preload("res://terrain/leafcar/street.gd").new()
+		display.name="LeafCar"
+		add_child(display)
+		display.setup(self)
 	cam.far=64000.
 	cam.near=1.6
 	var viewport := get_viewport()
