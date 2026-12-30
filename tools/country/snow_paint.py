@@ -1,5 +1,8 @@
 """List the zebra crossings that snow_paint.gd leaves out in the snow villages.
 
+A crossing goes only where snow covers the road; on cleared streets it stays,
+in 雪山村庄 in a cooler white because the cream one turns yellow beside snow.
+
 python tools/country/snow_paint.py
 Run again after changing the streets of one of PLACES. Needs numpy, scipy, shapely.
 """
@@ -10,7 +13,8 @@ import shapely as sh
 from scipy.spatial import cKDTree
 
 ROOT = Path(__file__).resolve().parents[2] / 'game'
-PLACES = ['kasa', 'snow']  # the other cold villages keep their roads clear
+PLACES = {'kasa': None, 'snow': 'SandRoad'}  # surface that lies under snow, None: every road
+COOL = ['snow']
 WHITE = np.array([241, 237, 219]); OCHRE = [(229, 173, 73), (244, 203, 103)]
 
 
@@ -84,11 +88,22 @@ def find(slug):
     return sorted(found, key=lambda f: (f['x'], f['z']))
 
 
+def covered(slug, found, surface):
+    """The crossings whose middle lies on the snowed surface."""
+    road = [np.frombuffer(raw[0], '<f4').reshape(-1, 3, 3)[:, :, [0, 2]] for kind, _, _, raw in batches(slug) if kind == surface]
+    tree = sh.STRtree(sh.polygons(np.concatenate(road)))
+    return [f for f in found if len(tree.query(sh.Point(f['x'], f['z']), predicate='intersects'))]
+
+
 rows, paint = [], {}
-for slug in PLACES:
+for slug, surface in PLACES.items():
     found = find(slug)
+    if surface: found = covered(slug, found, surface)
     for f in found:
         for path, at in f['paint']: paint.setdefault(path, {}).setdefault(str(at), []).append(len(rows))
         rows.append([round(v, 4) for v in (f['x'], f['z'], *f['u'], f['half'], f['long'])])
     print(slug, len(found), 'crossings')
-(ROOT / 'terrain/places/snow_paint.json').write_text(json.dumps(dict(crossings=rows, paint=paint), separators=(',', ':')) + '\n')
+cool = {}
+for slug in COOL:
+    for path, at, _, _ in marking(slug): cool.setdefault(path, []).append(at)
+(ROOT / 'terrain/places/snow_paint.json').write_text(json.dumps(dict(crossings=rows, paint=paint, cool=cool), separators=(',', ':')) + '\n')

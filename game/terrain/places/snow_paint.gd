@@ -1,13 +1,18 @@
 extends RefCounted
-## Roads in the snow villages carry no zebra crossings: the snow covers them.
+## Roads under snow carry no zebra crossings. Cleared streets keep them.
 ## tools/country/snow_paint.py lists the street batches and the crossings.
 const DATA := "res://terrain/places/snow_paint.json"
 var rows := []
+const COOL := Color(.97,.985,1.)
 var sources := {}
+var cool := {}
 
 func _init():
 	var info = JSON.parse_string(FileAccess.get_file_as_string(DATA))
 	rows = info.crossings
+	for path in info.cool:
+		cool[path] = {}
+		for offset in info.cool[path]:cool[path][int(offset)] = true
 	for path in info.paint:
 		sources[path] = {}
 		for offset in info.paint[path]:
@@ -16,6 +21,7 @@ func _init():
 ## Runs on the street worker. Drops the white bars and the tactile strips at
 ## their ends from a finished batch. The road beneath is a closed mesh.
 func clear(source: String, offset: int, geometry: Array):
+	if cool.has(source) and cool[source].has(offset):_whiten(geometry)
 	if not sources.has(source):return
 	var hits = sources[source].get(offset)
 	if hits == null:return
@@ -32,6 +38,12 @@ func clear(source: String, offset: int, geometry: Array):
 				kept[channel].append_array(geometry[channel].slice(start*width,i*width))
 		start = i+1
 	for channel in 3:geometry[channel] = kept[channel]
+
+func _whiten(geometry: Array):
+	var tone: PackedColorArray = geometry[2].to_color_array()
+	for i in tone.size():
+		if tone[i].b > .8:tone[i] = Color(COOL,tone[i].a)
+	geometry[2] = tone.to_byte_array()
 
 func _painted(xyz: PackedVector3Array, tone: PackedColorArray, k: int, hits: Array) -> bool:
 	# Road white, or the two ochres of the tactile strip. Not a yellow bay line
