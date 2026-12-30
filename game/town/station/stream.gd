@@ -58,6 +58,8 @@ func _stream(eye: Vector3):
 	street.name = "FirstBlock"
 	add_child(street)
 	street.build()
+	preload("res://terrain/places/station_lights.gd").porches(street,get_parent().sky)
+	places.materials[places.west_trim]=street.shared["trim"]
 	hours_state=-1
 	preload("res://town/station/pavement.gd").solid(street)
 	street.plant(get_parent().height_at)

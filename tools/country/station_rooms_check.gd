@@ -1,10 +1,11 @@
 extends SceneTree
 # Load actual interior collision rows + supplied fixture grid. Sweep a 50 cm
 # diameter capsule from inside the entry to the first doorway and landing.
-# --front also installs the 12 animated frontages and uses footpath.gd's
+# --front also installs the 27 animated frontages and uses footpath.gd's
 # real 37 cm controller. It tests the open door, not the opening animation.
 const S=preload("res://town/station_rooms.gd")
-const FRONT={"17655":1.26,"17654":1.09,"17653":-1.02,"17652":1.50,"17651":1.50,"17657":1.42,"17656":-.04,"17448":1.24,"17449":-1.33,"17450":1.38,"17451":-1.54,"17452":-1.48}
+const FRONT={"17655":1.26,"17654":1.09,"17653":-1.02,"17652":1.50,"17651":1.50,"17657":1.42,"17656":-.04,"17448":1.24,"17449":-1.33,"17450":1.38,"17451":-1.54,"17452":-1.48,
+	"17376":2.3,"17374":-0.03,"17375":-2.29,"17373":1.21,"17372":1.22,"17370":0.04,"17371":2.42,"17646":-1.17,"17645":0.04,"17647":-2.18,"17400":-0.03,"17401":-2.27,"17404":-2.34,"17402":0.0,"17403":2.2}
 func _initialize():
 	call_deferred("check")
 
@@ -87,4 +88,4 @@ func check():
 		if endpoints:passed+=1
 		print("STATION_ROOM ",id," ",house.global_position.y," ",far*.05," / ",p.x," ",endpoints)
 	print("PASSED ",passed)
-	quit(0 if passed==12 else 1)
+	quit(0 if passed==27 else 1)

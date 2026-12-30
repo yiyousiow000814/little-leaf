@@ -15,6 +15,7 @@ var shop_joinery=SHOP_DOOR.new()
 var record_finish:Callable
 var finishes=preload("res://terrain/places/station_finish.gd").new()
 var shop_start := 0
+var west_trim := -1
 var water_slot := -1
 var water_parts := {} # Worker only. Use the baked section, not the paint colour.
 var atlas_crowns := false
@@ -175,6 +176,8 @@ func _ready():
 		paint.set_shader_parameter("maps",finishes.maps)
 		materials.append(paint)
 	snow_lane.reserve(materials)
+	west_trim=materials.size()
+	materials.append(materials[0])
 	var world=get_parent()
 	if world.get("connected") and world.get("mats"):
 		water_slot=materials.size()
@@ -326,7 +329,9 @@ func _worker():
 			batch = JSON.parse_string(block(atlas).get_string_from_utf8())
 			westbay.grove(cell[2],batch)
 		elif key < 0:
-			batch = [surface(westbay.distant(cell[2],block(atlas)), block(atlas), block(atlas), 2)]
+			var hull = westbay.distant(cell[2],block(atlas))
+			hull = preload("res://terrain/places/station_levels.gd").distant(cell[2],hull,shop_skin.plans)
+			batch = [surface(hull, block(atlas), block(atlas), 2)]
 		else:
 			atlas.seek(cell[2] + cell[3])
 			var records = atlas.get_buffer(16 * cell[4]).to_int32_array()
@@ -484,6 +489,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				continue
 			bores.filter(source,rows[i+1],raw)
 			if raw[0].is_empty():continue
+			if source=="town/leaf/town_traffic00.bin" and rows[i+1]==1898860:preload("res://terrain/places/station_signals.gd").turn_heads(raw)
 			if source=="town/fogport/yards00.bin":preload("res://terrain/places/harbour_yards.gd").yard(rows[i+1],raw)
 			if source=="town/fogport/town_traffic00.bin" and rows[i+1]==1483682:preload("res://terrain/places/harbour_yards.gd").stop(raw)
 			if source.begins_with("town/westbay/"):
@@ -539,6 +545,9 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if forecourts.banks.has(source) and forecourts.banks[source][3].has(rows[i+1]):
 				geometry=forecourts.patch(source,rows[i+1],geometry,moving,mat)
 			geometry = terrace_fix.patch(paths[file_id][0],rows[i+1],geometry)
+			if source=="town/leaf/houses01.bin":
+				shop_skin.west(source,rows[i+1],geometry,edges)
+				if shop_skin.shade(forest,west_trim,rows[i+1],geometry,mat):continue
 			if source=="town/kasa/houses00.bin" and rows[i+1] in [797901,799150]:preload("res://terrain/places/kasa_plates.gd").trim(geometry,rows[i+1])
 			if source=="town/kiln/houses00.bin" and rows[i+1]==1327713:preload("res://terrain/places/oasis_lip.gd").kiln(geometry)
 			if source=="town/oasis/earth00.bin" and rows[i+1]==319991:preload("res://terrain/places/oasis_lip.gd").fit(geometry)
@@ -610,6 +619,9 @@ func detailed(rows, files, limit:=FULL_BATCH):
 		if chunk[0].is_empty():continue
 		var output=surface(chunk[0],chunk[1],chunk[2],slot)
 		if chunk.size()==7:finishes.apply(output[0],chunk)
+		if slot==west_trim:
+			output[0][Mesh.ARRAY_TEX_UV]=chunk[3].to_vector2_array()
+			output[0][Mesh.ARRAY_TEX_UV2]=chunk[4].to_vector2_array()
 		meshes.append(output)
 	if moving.has("fogport:556"):
 		preload("res://terrain/places/fog_tower.gd").new().door(moving)

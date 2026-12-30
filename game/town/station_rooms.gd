@@ -6,7 +6,15 @@ const PORTALS = {
 	"17651":Vector3(4.08,1.16,3.30), "17657":Vector3(3.08,1.16,3.10),
 	"17656":Vector3(4.08,1.16,2.85), "17448":Vector3(4.28,1.16,2.40),
 	"17449":Vector3(4.85,-1.16,2.60), "17450":Vector3(5.28,1.16,2.75),
-	"17451":Vector3(4.85,-1.16,3.20), "17452":Vector3(4.78,-1.16,3.05)
+	"17451":Vector3(4.85,-1.16,3.20), "17452":Vector3(4.78,-1.16,3.05),
+	"17376":Vector3(3.85,1.16,4.75), "17374":Vector3(3.85,-1.16,2.85),
+	"17375":Vector3(5.28,-1.16,4.75), "17373":Vector3(3.78,1.16,2.35),
+	"17372":Vector3(4.40,1.16,2.45), "17370":Vector3(4.28,1.16,2.60),
+	"17371":Vector3(3.78,1.16,5.15), "17646":Vector3(4.28,-1.16,2.40),
+	"17645":Vector3(3.74,0.00,2.10), "17647":Vector3(4.28,-1.16,4.90),
+	"17400":Vector3(5.28,1.16,2.60), "17401":Vector3(5.28,-1.16,4.65),
+	"17404":Vector3(4.80,-1.16,4.70), "17402":Vector3(3.35,-1.16,2.85),
+	"17403":Vector3(3.25,1.16,4.70)
 }
 
 static func in_shop(id: String, height: float, z: float) -> bool:
@@ -38,6 +46,20 @@ static func boxes(h: Dictionary) -> Array:
 		var x1: float=q[0]+q[3]*.5
 		var back: float=-q[2]+q[5]*.5
 		var front: float=-q[2]-q[5]*.5
+		# s17374. The raster merges a low waiting bench with a picture
+		# and the partition, protruding into the door at shoulder height.
+		# Preserve the seat and wall independently at their surveyed size.
+		if id=="17374" and absf(x0+2.70)<.001 and absf(front-3.30)<.001 and absf(x1+1.35)<.001:
+			result.append([-2.,.24,-3.55,1.30,.48,.42])
+			result.append([-2.,1.55,-3.73,.70,.50,.08])
+			result.append([(x0+left)*.5,q[1],-wall,left-x0,q[4],.1])
+			continue
+		# goods3.py s17403. The counter starts at 1.15 m and the top
+		# projects 25 mm on each side. Its 15 cm grid proxy steals 125 mm
+		# from the left aisle. The stack of books and lamp sit within it.
+		if id=="17403" and absf(x0-1.)<.001 and absf(front-2.25)<.001 and absf(x1-2.05)<.001:
+			result.append([1.575,q[1],-2.55,.90,q[4],.51])
+			continue
 		# Replace just the two exaggerated raster edges with measured bounds.
 		# This tree pot is at (1.90, 3.20), radius .20. Keep .12 for foliage.
 		if id=="17651" and absf(x0-1.5)<.001 and absf(front-2.85)<.001:

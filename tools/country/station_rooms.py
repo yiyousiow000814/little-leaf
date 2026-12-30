@@ -1,7 +1,9 @@
-"""Trim only #740's twelve station showrooms from Leaf's active room stream.
+"""Trim only #740's station showrooms from Leaf's active room stream.
 
-Run at the repository root. The source is the installed Park payload, which
-already includes the landing corrections, plus #740's supplied twelve.json.
+Run at the repository root. Supply #740's twelve.json as the first argument.
+The first twelve shops come from Park (including landing corrections). The
+western extension is supplied directly by Leaf. Its trimmed floor retains
+the survey edge, so subsequent runs leave the already cropped rooms intact.
 """
 import json
 from pathlib import Path
@@ -15,7 +17,7 @@ path=town/'interior_data/leaf.bin'
 street=json.loads((town/'station/street.json').read_bytes())
 heights={str(h['编号']):h['地板海拔']for h in street['房子']}
 designs={str(h['编号']):h for h in json.loads(Path(sys.argv[1]).read_bytes())}
-assert len(heights)==12 and heights.keys()==designs.keys()
+assert len(heights) in (12,27) and heights.keys()==designs.keys()
 
 def bank(p):
     with p.open('rb') as f:
@@ -47,7 +49,7 @@ def crop(payload,h):
         keep=[]
         for j,r in enumerate(batch):
             dist=-r[11]
-            if kind==0 and j<5:
+            if kind==0 and j<(2 if h['层数']==1 else 5):
                 assert r[10]>0 and (j==0 or abs(r[7]-3.0065)<.001)
                 end=dist+r[10]*.5
                 if end<=cut:continue
@@ -83,10 +85,20 @@ for rec in index:
         h=designs[k]
         assert rec[11]==h['层数']
         assert rec[1:4:2]==h['位置']['门面正中']
-        i,size,length=survey['plans'][k]['payload']
-        source=zlib.decompress(park[i:i+size])
-        assert len(source)==length
-        payload=crop(source,h)
+        if k in survey['plans']:
+            i,size,length=survey['plans'][k]['payload']
+            source=zlib.decompress(park[i:i+size])
+            assert len(source)==length
+            payload=crop(source,h)
+        else:
+            source=zlib.decompress(block)
+            assert len(source)==rec[10]
+            _,rows=read_survey(source)
+            slab=rows[0][0]
+            start=-slab[11]-slab[10]*.5
+            edge=h['里面'][0]['房间'][0]['范围'][3]-.1
+            assert start<.1 or abs(start-edge)<.0001,(k,start,edge)
+            payload=crop(source,h) if start<.1 else source
         block=zlib.compress(payload,4)
         rec[2]=heights[k]
         rec[9:11]=len(block),len(payload)

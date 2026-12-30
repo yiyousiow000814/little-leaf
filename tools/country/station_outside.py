@@ -1,6 +1,6 @@
-"""Remove obsolete props for #740's completed twelve Station Street shopfronts.
+"""Remove obsolete props for #740's completed two sections of Station Street shopfronts.
 
-Run from the repository root. Only the four original Props batches change.
+Run from the repository root. The west section also retires a timber guard.
 The frozen model has its own outdoor goods; never crop the replacement meshes.
 """
 
@@ -8,6 +8,7 @@ import hashlib
 import json
 
 import numpy as np
+from station_front25 import IDS, WEST, RAIL, extend
 from entry_corridor import GAME, PLACES, decode, dw, encode
 
 SOURCE = "town/leaf/fixtures00.bin"
@@ -36,6 +37,9 @@ PANELS = {
 
 def build():
     plans = json.loads((GAME / "town/station/street.json").read_bytes())["房子"]
+    west = {row['编号'] for row in plans} & IDS
+    assert west == IDS or not west
+    plans = [row for row in plans if row['编号'] not in IDS]
     anchors = np.asarray([row["门面正中"] for row in plans])
     assert len(plans) == 12
     # street_fix may alter heights but must not have spliced these batches.
@@ -66,9 +70,21 @@ def build():
                 out = local @ -np.asarray(h["往屋里"])
                 assert out.min() > -0.04 and out.max() < 3.26
                 assert np.max(abs(local @ h["往右"])) < 3.18
+            if west:
+                ranges = extend(offset, v, removed)
             total += int(removed.sum())
             patches[SOURCE, offset] = (ranges, [])
-    assert total == 5033
+    if west:
+        # The old drop between the candy shop and the lane has been filled.
+        # Remove the two rail panels, preserving the adjacent retaining stone.
+        offset, digest, count = RAIL
+        with (GAME / SOURCE).open("rb") as f:
+            f.seek(offset)
+            raw = dw.packet(f)
+            assert hashlib.sha256(raw).hexdigest() == digest
+            assert len(raw) == count * 36
+        patches[SOURCE, offset] = ([0, count], [])
+    assert total == 5033 + (6040 if west else 0)
     return encode([], patches)
 
 
@@ -78,5 +94,18 @@ if __name__ == "__main__":
     temp = target.with_suffix(".bin.tmp")
     temp.write_bytes(packed)
     rows = decode(temp, True)[1]
-    assert all(rows[SOURCE, k] == (v, []) for k, (_, v) in PANELS.items())
+    ids = set(PANELS)
+    if (SOURCE, RAIL[0]) in rows:
+        ids.add(RAIL[0])
+        assert rows[SOURCE, RAIL[0]] == ([0, RAIL[2]], [])
+    assert set(rows) == {(SOURCE, k) for k in ids}
+    for k, (_, old) in PANELS.items():
+        spans, appended = rows[SOURCE, k]
+        assert not appended and (np.diff(spans)>0).all()
+        expected = list(zip(old[::2],old[1::2]))
+        if RAIL[0] in ids:
+            expected.extend(item[:2] for item in WEST.get(k, ()))
+        actual = zip(spans[::2],spans[1::2])
+        assert {n for a,b in expected for n in range(a,b)} == {
+            n for a,b in actual for n in range(a,b)}
     temp.replace(target)

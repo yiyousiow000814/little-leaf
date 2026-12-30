@@ -1,10 +1,11 @@
 class_name StationStreet
 extends Node3D
-# 小叶镇 站前街第一段：照 street.json 把十二间店的门面、货、人行道、街树摆出来。
+# 小叶镇 站前街两段：照 street.json 把二十七间店的门面、货、人行道、街树摆出来。
 # 房子坐标：x 往右（站在街上看），y 往上，z 朝街；原点是门面正中、一楼地板。
 const DIR="res://town/station/"
 const FAR_GOODS=70.      # 店里和门口的货，多远以后不画
 const FAR_FLOWERS=90.
+const FAR_PAVING=36.
 var panels := []
 var doors := {}
 var meshes={}
@@ -66,7 +67,13 @@ func build(only:=[])->void:
 			if w["花箱"]:put(n,"window_leaves",soft,FAR_FLOWERS,at);put(n,"window_flowers",thin,FAR_FLOWERS,at)
 	for p in d["人行道"]:
 		var n=Node3D.new();n.name="paving_"+p["名"];add_child(n);n.transform=Transform3D(frame(p["往右"],p["往屋里"]),Vector3(p["原点"][0],p["原点"][1],p["原点"][2]))
-		put(n,"paving_"+p["名"],mat("stone","stone"));put(n,"joint_"+p["名"],mat("stone","stone"))
+		var bent=mesh("pavingfar_"+p["名"])!=null   # 第二段沿着弯的路边石，墙脚的暗已经在顶点上
+		var stone=mat("pit","stone",{"wall_on":0.}) if bent else mat("stone","stone")
+		var near=put(n,"paving_"+p["名"],stone);put(n,"joint_"+p["名"],stone)
+		if bent:   # 远处换成平的石板，三角只有五十分之一。两边多叠一米，不留空
+			var quality=get_node("/root/Quality")
+			quality.distance(near,"scenery",0.,FAR_PAVING+1.)
+			quality.distance(put(n,"pavingfar_"+p["名"],stone),"scenery",FAR_PAVING,0.)
 # ground(x,z) 给出地面高；人行道上那几棵在 street.json 里已有 y
 func plant(ground:Callable)->void:
 	var d=JSON.parse_string(FileAccess.get_file_as_string(DIR+"street.json"));var bark=mat("bark","bark");var leaf=mat("leaf","leaf",{"tex":image("leaf_spray")});var pit=mat("pit","stone",{"wall_on":0.})

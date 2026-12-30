@@ -2,13 +2,15 @@ extends SceneTree
 ## Original connected-world camera. No replacement scene, mesh or lighting.
 ## See station_view.ps1. Screenshots and frame timing run in separate passes.
 const STREET := "res://town/station/street.json"
-# Door centre x in the supplied twelve.json's local shop axes.
+# Door centre x in the combined street.json's local shop axes.
 const DOOR := {
 	"17655":1.26,"17654":1.09,"17653":-1.02,"17652":1.50,"17651":1.50,
 	"17657":1.42,"17656":-.04,"17448":1.24,"17449":-1.33,"17450":1.38,
-	"17451":-1.54,"17452":-1.48
+	"17451":-1.54,"17452":-1.48,
+	"17376":2.3,"17374":-0.03,"17375":-2.29,"17373":1.21,"17372":1.22,"17370":0.04,"17371":2.42,"17646":-1.17,"17645":0.04,"17647":-2.18,"17400":-0.03,"17401":-2.27,"17404":-2.34,"17402":0.0,"17403":2.2
 }
-const ORDERS := ["17655","17654","17653","17652","17651","17452","17451","17450","17449","17448","17656","17657"]
+const ORDERS := ["17655","17654","17653","17652","17651","17452","17451","17450","17449","17448","17656","17657",
+	"17376", "17374", "17375", "17373", "17372", "17370", "17371", "17646", "17645", "17647", "17400", "17401", "17404", "17402", "17403"]
 const FPS := 60.
 const LOW_REVIEW := ["17655-street","17452-street","17652-across","17449-across",
 	"17652-front","17450-goods","17449-counter","17451-up"]
@@ -218,7 +220,7 @@ func inventory():
 
 		if split_doors:
 			var shop=street.get_node("shop_"+id)
-			var awning:bool=id in ["17448","17452","17653","17654"]
+			var awning:bool=id in ["17448","17452","17653","17654","17375","17370","17371","17646","17403"]
 			if (not shop.has_node("door/"+id+"_door") or not shop.has_node("door/"+id+"_doorglass")
 					or shop.has_node(id+"_awning")!=awning):
 				failures+=1
@@ -256,7 +258,7 @@ func run():
 				push_error("Entry camera no longer aligned at "+id)
 				quit(4)
 				return
-	if shops.size()!=12 or not shops.has_all(ORDERS):
+	if shops.size()!=27 or not shops.has_all(ORDERS):
 		push_error("Unexpected station shop list")
 		quit(4)
 		return
@@ -304,7 +306,7 @@ func run():
 		DirAccess.make_dir_recursive_absolute(folder)
 		report["mode"]="warm"
 		report["scenes"]={}
-		report["warm_after"]="8 representative views" if report.representative else "all 58 stationary views"
+		report["warm_after"]="8 representative views" if report.representative else "all stationary views"
 		RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(),true)
 		await measure("17652","entrance",211)
 		save_pass("warm")

@@ -79,7 +79,7 @@ func _run() -> void:
 	root.add_child(shops)
 	shops.build()
 	shops.solid()
-	_check(shops.panels.size()==12, "twelve separate doors")
+	_check(shops.panels.size()==27, "27 separate doors")
 	for mode in [0,1,2,3]:
 		shops.set_trading(mode!=2, mode==1)
 		var count:=0
@@ -94,6 +94,6 @@ func _run() -> void:
 				var inner=leaf.get_parent().to_global(Vector3(leaf.centre,1.5,-1.))
 				for i in 60:leaf.approach(inner,1./60.)
 				_check(leaf.fraction==1.,id+" locked inside")
-		_check(count==[9,3,0,9][mode],"mode "+str(mode)+" open "+str(count))
+		_check(count==[21,6,0,21][mode],"mode "+str(mode)+" open "+str(count))
 	print("S1 PANELS ", doors.size(), " shops, ", 218 * doors.size(), " capsule probes, ", failures, " failures")
 	quit(1 if failures else 0)

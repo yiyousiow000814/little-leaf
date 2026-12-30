@@ -1,4 +1,4 @@
-"""Cut the older visual/collision paving at the five #740 authored joint beds.
+"""Cut the older visual/collision paving at both sections of #740 authored joint beds.
 
 Extract the joint faces first with station_paving.gd in Godot headless.
 Read-only source tiles. Rebuild after station_grade.py and station_edges.py.
@@ -12,6 +12,7 @@ import struct
 import numpy as np
 from scipy.ndimage import map_coordinates
 
+import station_west as west
 import station_edges as st
 import street_reveals as sr
 from places import OUT, ROOT, read
@@ -53,12 +54,13 @@ def blocks():
                 tail=np.frombuffer(bank,'<f4',size*3*k,at).reshape(-1,3,k)
                 return np.concatenate([a[i:j] for i,j in runs]+[tail])
             v=join(v,3,start); c=join(c,4,start+72*size)
-        close=(v[:,:,0].min(1)<8986)&(v[:,:,0].max(1)>8911)&(v[:,:,2].min(1)<7124)&(v[:,:,2].max(1)>7084)
+        close=(v[:,:,0].min(1)<8986)&(v[:,:,0].max(1)>8825)&(v[:,:,2].min(1)<7139)&(v[:,:,2].max(1)>7084)
         if close.any():yield src,pos,key,v,c,np.flatnonzero(close)
 
 def masks(folder):
     result=[]
     for p in STREET['人行道']:
+        if p['从'] is None:continue
         grid=np.fromfile(folder/('joint_'+p['名']+'.dat'),'<f4').reshape(-1,3)
         start,end=grid[:,0].min(),grid[:,0].max()
         assert abs(start-p['从'])<.001 and abs(end-p['到'])<.001
@@ -135,6 +137,7 @@ def build(mask):
     bank=bytearray()
     index=defaultdict(dict)
     counts=Counter()
+    second=west.West(STREET)
     for src,pos,key,v,c,near in blocks():
         # Keep the zebra and tactile warning field outside the tea shop.
         # Directional bars have their own two Marking batches.
@@ -156,6 +159,7 @@ def build(mask):
             patch=replace(mask,key,v,c,near)
         if key in ('Paving','Sidewalk','Kerb'):
             approach(next(p for p,_,_ in mask if p['名']=='S2'),v,c,near,patch)
+        second.replace(key,pos,v,c,near,patch)
         if not patch:
             continue
         runs=[]
@@ -177,6 +181,7 @@ def build(mask):
         for a in (xyz[ok],n.repeat(3,axis=0),parts[ok,:,3:]):
             bank.extend(a.tobytes())
         counts[key]+=len(patch)
+    print('West',second.counts)
     head=json.dumps(index,separators=(',',':')).encode()
     (OUT/'station_paving.bin').write_bytes(struct.pack('<I',len(head))+head+bank)
     print('Patches',sum(len(x) for x in index.values()),'bytes',len(bank),dict(counts))
@@ -220,7 +225,7 @@ def edge_check(mask):
     assert valid.any(axis=0).all() and error<.012
 
 
-def soil(mask):
+def soil(mask,folder):
     atlas=ROOT/'terrain/atlas'
     page='11_9.bin'
     with (atlas/'full.bin').open('rb') as f:
@@ -238,7 +243,8 @@ def soil(mask):
                     continue
                 block=np.frombuffer(f.read(count*8),'<u4,<f4')
                 lift[block['f0']]=block['f1']
-    x,z=np.mgrid[8907:8989,7080:7126].reshape(2,-1)
+    grid=np.mgrid[8823:8989,7080:7140]
+    x,z=grid.reshape(2,-1)
     ids=(z-3-9*768)*769+x-3-11*768
     base=map_coordinates(dem,((z-3)/6,(x-3)/6),order=1)
     before=base+lift[ids]
@@ -257,6 +263,7 @@ def soil(mask):
             level[hit]=np.minimum(level[hit],desired[hit])
             if p['名'] in ('S','S2'):
                 fill|=hit&(a>8.3)&(a<23.15)&(b<4.38)
+    west.soil(STREET,folder,x,z,before,level,grid.shape[1:])
     after=np.minimum(level,before)
     after[fill]=level[fill]
     # Check all five continuous joint beds at 100 mm or finer, including
@@ -271,7 +278,7 @@ def soil(mask):
             top=o[1]+np.interp(u,axis[:,0],axis[:,1])
             if p['名'] in ('S','N') and front>-.3:
                 top[d>end-.3]-=.132
-            earth=map_coordinates(after.reshape((82,46)),[xx-8907,zz-7080],order=1)
+            earth=map_coordinates(after.reshape(grid.shape[1:]),[xx-x.min(),zz-z.min()],order=1)
             gap=top-earth
             margin=min(margin,gap.min())
         assert margin>.04,(p['名'],margin)
@@ -286,7 +293,8 @@ def soil(mask):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory',type=Path)
-    mask=masks(parser.parse_args().directory)
+    folder=parser.parse_args().directory
+    mask=masks(folder)
     build(mask)
     edge_check(mask)
-    soil(mask)
+    soil(mask,folder)

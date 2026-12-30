@@ -1,7 +1,5 @@
 extends RefCounted
-## Use the actual jamb frames and lamp survey. The twelve shop IDs are
-## shared with the hinge geometry. Lights reuse the climate/quality budget.
-const Doors=preload("res://terrain/places/station_door.gd")
+## Both street segments use the same lamp survey and climate/quality budget.
 
 static func tag_windows(geometry:Array):
 	# Facade panes are paired triangles. Store local coordinates and a
@@ -61,14 +59,13 @@ static func install(sky):
 	glow.albedo_color=Color("e5cea5")
 	glow.emission=Color("ffc773")
 	sky.register_glass(glow,1.24)
-	var fp:=FileAccess.open("res://terrain/places/entries/leaf.bin",FileAccess.READ)
-	var doors=JSON.parse_string(fp.get_buffer(fp.get_32()).get_string_from_utf8())[0]
+	preload("res://terrain/places/station_signals.gd").install(sky)
+	var plans=JSON.parse_string(FileAccess.get_file_as_string("res://town/station/street.json"))
 	var area:=Rect2()
 	var first:=true
-	for d in doors:
-		if not Doors.WOOD.has(d[0]):continue
-		var foot:=Vector3(d[1],d[2],d[3])
-		var point:=Vector2(foot.x,foot.z)
+	for shop in plans["房子"]:
+		var xy:Array=shop["门面正中"]
+		var point:=Vector2(xy[0],xy[1])
 		area=Rect2(point,Vector2.ZERO) if first else area.expand(point)
 		first=false
 	var survey=JSON.parse_string(FileAccess.get_file_as_string("res://town/leaf/town_traffic.json"))
@@ -81,3 +78,33 @@ static func install(sky):
 		var pane=shade(base,glow,0.,.204,.294,.464,6)
 		pane.rotation.y=PI/6.
 		light(sky,base)
+
+# Match the six metal ribs in #740 facade.py. The canopy and bracket
+# already exist in the supplied mesh. One shared pane per sky survives
+# unloading the street, without registering the lights again on each visit.
+const PORCH := {
+	"17652":2.45, "17651":2.45, "17656":.74, "17448":2.19, "17449":-.21,
+	"17451":-.42, "17452":-.36, "17376":3.25, "17374":.75, "17375":-1.51,
+	"17373":2.16, "17372":2.17, "17370":.99, "17645":.99, "17647":-1.4,
+	"17401":-1.49, "17403":3.15,
+}
+
+static func porches(street,sky):
+	if not sky:return
+	if not sky.has_meta("station_panes"):
+		var pane:=StandardMaterial3D.new()
+		pane.albedo_color=Color("dac6a3")
+		pane.emission=Color("ffc778")
+		pane.emission_energy_multiplier=0.
+		sky.register_glass(pane,1.16)
+		sky.set_meta("station_panes",pane)
+	var glass:=CylinderMesh.new()
+	glass.radial_segments=6
+	glass.rings=1
+	glass.top_radius=.084
+	glass.bottom_radius=.054
+	glass.height=.229
+	for id in PORCH:
+		var shop=street.get_node("shop_"+id)
+		var lens=part(shop,glass,Vector3(PORCH[id],2.244,.20),sky.get_meta("station_panes"))
+		lens.name="PorchGlass"

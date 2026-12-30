@@ -11,7 +11,10 @@ void fragment(){
  // Only the rear wall and the baked, closed panel. Keep the swung door
  // and jamb in the interior stream, without rebuilding the product mesh.
  float recess=portal.x-lp.y;
- if(portal.x>0. && recess>=-.008 && recess<.070 && lp.z>=-.002){
+ // Cut the last 30 cm tile row at the retained room slab. Keep the
+ // walking surface intact on this side, even inside the doorway.
+ if(portal.x>0. && recess<0. && abs(lp.z)<.001 && ln.z>.99)discard;
+ if(portal.x>0. && recess>=-.008 && recess<.070 && lp.z>.0001){
    if(abs(lp.x-portal.y)<.475 && lp.z<2.15)discard;
    // 17450 has its mock door on the opposite side. Its oak back
    // is exactly coplanar with the plaster. Exclude the oak on both

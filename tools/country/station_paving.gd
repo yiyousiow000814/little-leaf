@@ -1,5 +1,5 @@
 extends SceneTree
-## Extract only the grout profiles of the five original #740 street resources.
+## Extract only the grout profiles of both sections of the #740 street resources.
 func _initialize():
 	var folder := OS.get_cmdline_user_args()[0]
 	DirAccess.make_dir_recursive_absolute(folder)

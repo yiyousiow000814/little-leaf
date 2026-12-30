@@ -32,8 +32,12 @@ func section(c:Vector3,normal:Vector3,a:float,b:float,metal:Color,prev:Array):
 	return ring
 
 func knob(key:String):
+	# The second block has its own exterior doors. Reuse one matching
+	# brushed brass lever for the retained interior doors only.
+	const HARDWARE=preload("res://terrain/places/station_hardware.gd").HANDLES
+	if not HARDWARE.has(key):key="17655"
 	if handles.has(key):return handles[key]
-	var profile=preload("res://terrain/places/station_hardware.gd").HANDLES[key]
+	var profile=HARDWARE[key]
 	var alloy=Color("d9a055").lerp(Color(profile[0]),.32).srgb_to_linear()
 	var recess=alloy*.47
 	var edge=alloy*1.13

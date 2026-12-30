@@ -2,7 +2,9 @@ extends RefCounted
 ## Only the reviewed Station Street rooms. All positions below are in
 ## the original piece's local axes. No world coordinates, no layout changes.
 const STREET = ["17655","17654","17653","17652","17651","17657",
-	"17656","17448","17449","17450","17451","17452"]
+	"17656","17448","17449","17450","17451","17452",
+	"17376","17374","17375","17373","17372","17370","17371","17646","17645",
+	"17647","17400","17401","17404","17402","17403"]
 const SHADER = preload("res://terrain/rooms/decor/station.gdshader")
 const DYES = {
 	"shelfA":["8ea2a7","c8895a","af683e"],"shelfB":["c8895a","af683e","8ea2a7"],
