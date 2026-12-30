@@ -17,7 +17,8 @@ func index():
 	for i in 1+3*village.homes.size():
 		if i%3==1:
 			var name = village.homes[(i-1)/3][0]
-			if name.ends_with("#2076"):
+			if name=="Walls#2244":groups[fp.get_position()]="Library"
+			elif name.ends_with("#2076"):
 				groups[fp.get_position()] = name.get_slice("#",0)
 		fp.get_32()
 		var size = fp.get_32()
@@ -26,6 +27,7 @@ func index():
 func patch(offset: int, geometry: Array):
 	if groups.is_empty():index()
 	var part = groups.get(offset)
+	if part=="Library":return _library(geometry)
 	if part not in ["Walls","Stone","Roofs"]:return geometry
 	v = geometry[0].to_vector3_array()
 	n = geometry[1].to_vector3_array()
@@ -57,6 +59,26 @@ func patch(offset: int, geometry: Array):
 # The three round shell courses (inner plaster, exterior and drip mould)
 # each had a solid fan at the landing. Keep one annular cap, clear of the
 # stair opening. The streamed floor already covers the interior.
+func _library(geometry:Array):
+	var pos=geometry[0].to_vector3_array()
+	var normals=geometry[1].to_vector3_array()
+	var paint=geometry[2].to_color_array()
+	# Wall courses in the school library have solid fan caps which
+	# cross the spiral stair. Keep the rim and leave the roof intact.
+	for i in range(0,pos.size(),3):
+		var a:Vector3=pos[i]
+		var b:Vector3=pos[i+1]
+		var o:Vector3=pos[i+2]
+		if o.y<69. or o.y>78. or absf(o.y-a.y)+absf(o.y-b.y)>.001:continue
+		if absf(o.x-7354.9)+absf(o.z-8503.)>.01:continue
+		if minf(a.distance_to(o),b.distance_to(o))<2.95:continue
+		pos[i+2]=o+o.direction_to(b)*2.99
+		for p in [a,pos[i+2],o+o.direction_to(a)*2.99]:
+			pos.append(p)
+			normals.append(normals[i])
+			paint.append(paint[i])
+	return [pos.to_byte_array(),normals.to_byte_array(),paint.to_byte_array()]
+
 func _open_landings():
 	var points := v
 	var axes := n

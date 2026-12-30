@@ -36,6 +36,7 @@ var cloud_entries = preload("res://terrain/places/entries.gd").new()
 var crane_corners = preload("res://terrain/places/entries.gd").new()
 var flight_clearance = preload("res://terrain/places/entries.gd").new()
 var tree_rim = preload("res://terrain/places/entries.gd").new()
+var forest_decks = preload("res://terrain/places/entries.gd").new()
 var forest_wells = preload("res://terrain/places/entries.gd").new()
 var forest_landings = preload("res://terrain/places/entries.gd").new()
 var passages = preload("res://terrain/places/entries.gd").new()
@@ -108,10 +109,12 @@ func _ready():
 	flight_clearance.load_bank("res://terrain/places/crane_flights.bin")
 	crane_corners.load_bank("res://terrain/places/crane_corners.bin")
 	tree_rim.load_bank("res://terrain/places/sylvan_rim.bin")
+	forest_decks.load_bank("res://terrain/places/sylvan_decks.bin")
 	forest_wells.load_bank("res://terrain/places/sylvan_wells.bin")
 	forest_landings.load_bank("res://terrain/places/sylvan_landings.bin")
 	forest_landings.load_bank("res://terrain/places/maple_aisles.bin")
 	forest_landings.load_bank("res://terrain/places/village_caps.bin")
+	forecourts.load_bank("res://terrain/places/village_sills.bin")
 	forecourts.load_bank("res://terrain/places/forecourts.bin")
 	forest_wells.load_bank("res://terrain/places/maple_halls.bin")
 	var fp = FileAccess.open("res://terrain/places/index.bin", FileAccess.READ)
@@ -476,6 +479,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				continue
 			bores.filter(source,rows[i+1],raw)
 			if raw[0].is_empty():continue
+			if source=="town/fogport/yards00.bin":preload("res://terrain/places/harbour_yards.gd").yard(rows[i+1],raw)
+			if source=="town/fogport/town_traffic00.bin" and rows[i+1]==1483682:preload("res://terrain/places/harbour_yards.gd").stop(raw)
 			if source.begins_with("town/westbay/"):
 				westbay.props(source,rows[i+1],raw)
 			if (source=="town/snow/houses00.bin" and rows[i+1]==6447301) or (source=="town/snow/yards00.bin" and rows[i+1]==2096691):
@@ -490,6 +495,10 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				var kind=finishes.streets[source].get(str(int(rows[i+1])))
 				if kind!=null:finish=5 if kind=="Sidewalk" else 6
 			var geometry = entries.patch(source,rows[i+1],parts,moving,shop_start+finish if finish>=0 else mat)
+			if source=="town/fogport/houses00.bin" and rows[i+1] in [10760145,10761635,10763666,10789883]:
+				if rows[i+1]!=10763666:continue
+				geometry=preload("res://terrain/places/fog_tower.gd").new().shell()
+				edges=[]
 			if source=="town/oldcity/houses00.bin" and rows[i+1]==9433996:preload("res://terrain/rooms/junctions.gd").sill_5454(geometry)
 			if source=="town/oldcity/houses01.bin" and rows[i+1]==2485985:preload("res://terrain/rooms/oldcity_rebate.gd").fit(geometry)
 			if station_exteriors.has(source) and station_exteriors[source].has(rows[i+1]):
@@ -519,10 +528,15 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				preload("res://terrain/places/sylvan.gd").house(rows[i+1],geometry)
 			if forest_landings.banks.has(source) and forest_landings.banks[source][3].has(rows[i+1]):
 				geometry = forest_landings.patch(source,rows[i+1],geometry,moving,mat)
+			if forest_decks.banks.has(source) and forest_decks.banks[source][3].has(rows[i+1]):
+				geometry=forest_decks.patch(source,rows[i+1],geometry,moving,mat)
 			geometry = preload("res://terrain/places/lookout.gd").adjust(source,rows[i+1],geometry)
 			if forecourts.banks.has(source) and forecourts.banks[source][3].has(rows[i+1]):
 				geometry=forecourts.patch(source,rows[i+1],geometry,moving,mat)
 			geometry = terrace_fix.patch(paths[file_id][0],rows[i+1],geometry)
+			if source=="town/kasa/houses00.bin" and rows[i+1] in [797901,799150]:preload("res://terrain/places/kasa_plates.gd").trim(geometry,rows[i+1])
+			if source=="town/kiln/houses00.bin" and rows[i+1]==1327713:preload("res://terrain/places/oasis_lip.gd").kiln(geometry)
+			if source=="town/oasis/earth00.bin" and rows[i+1]==319991:preload("res://terrain/places/oasis_lip.gd").fit(geometry)
 			if source.begins_with("town/oldcity/"):preload("res://terrain/places/oldcity_ped.gd").fit(source,rows[i+1],geometry)
 			if source.begins_with("town/breeze/"):preload("res://terrain/places/breeze.gd").fit(source,rows[i+1],geometry)
 			if source.begins_with("town/westbay/houses"):

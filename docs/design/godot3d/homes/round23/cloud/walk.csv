@@ -1,0 +1,4 @@
+area,id,storeys,reached,result,stage,reason,steps,metres,max_rise,start_x,start_z,end_x,end_z,end_h,elapsed_ms
+cloud,8398,2,2,pass,return,,588,36.011,0.2231,14176.722,3177.893,14176.722,3177.893,498.653,659
+cloud,2279,1,1,pass,return,,422,21.586,0.1451,14019.800,3026.962,14019.800,3026.962,512.750,355
+cloud,8321,1,1,pass,return,,284,14.293,0.1232,14160.360,3079.378,14160.360,3079.378,514.472,233

@@ -373,7 +373,23 @@ func visit():
 	# Door sills in the island villages are sometimes three steps below
 	# the room. Count a floor only once its actual finished level is reached.
 	var floor_y:=origin.origin.y
-	if absf(door.y-floor_y)>.08:
+	var mill_upper:bool=subject.slug=="wheat" and subject.id=="1999" and absf(door.y-floor_y-3.2)<.01
+	if mill_upper:
+		if absf(walker.foot.y-door.y)>.08:return reject("upper_entry")
+		visits.append(trace.size()-1)
+		var run=subject.flights[0][1]
+		var t=run[-1]
+		var top:Vector3=origin*Vector3(t[0],t[1],t[2]+.42)
+		if not await go(top,.09):return false
+		for i in range(run.size()-1,-1,-1):
+			var p=run[i]
+			var target:Vector3=origin*Vector3(p[0],p[1],p[2])
+			if not await stride(target):return false
+			if absf(walker.foot.y-target.y)>.07:return reject("descending",str(walker.foot," -> ",target))
+		t=run[0]
+		if not await stride(origin*Vector3(t[0],0.,t[2]+.46)):return false
+		if absf(walker.foot.y-floor_y)>.075:return reject("ground_floor",str(walker.foot))
+	elif absf(door.y-floor_y)>.08:
 		var raised:=door+inward*maxf(.93,.36+ceilf(absf(floor_y-door.y)/.17)*.33)
 		raised.y=floor_y
 		if not await go(raised,.07):return false
@@ -412,7 +428,7 @@ func visit():
 		var approach=[Vector2(-1.10,1.21),Vector2(-1.10,2.76)] if subject.id=="19859" else [Vector2(-1.39,1.41)]
 		for wp in approach:
 			if not await go(origin*Vector3(wp.x,0.,-wp.y),.10):return false
-	for floor_index in range(1,int(subject.storeys)):
+	for floor_index in range(visits.size(),int(subject.storeys)):
 		stage="floor"+str(floor_index+1)
 		if subject.slug=="oldcity" and subject.id=="2400" and floor_index==2:
 			# The watchtower has its own ground-floor spiral. Backtrack the

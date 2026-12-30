@@ -261,7 +261,7 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 		if district=="leaf" and id in preload("res://terrain/rooms/decor/station.gd").STREET:
 			instance.set_meta("station_source",row[0])
 		instance.mesh = model(row[0],row[8],row[7]) if flue else model(row[0],0.,0.,instance.has_meta("station_source"))
-		if exact or row[0].begins_with("听故事的圆毯"):
+		if exact or row[0].begins_with("听故事的圆毯") or (district=="wheat" and id=="2244" and row[0].begins_with("圆书架")):
 			instance.set_meta("use_geometry",true)
 		instance.position = Vector3(row[1],row[2],row[3])
 		instance.rotation.y = row[4]

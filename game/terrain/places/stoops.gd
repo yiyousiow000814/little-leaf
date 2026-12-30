@@ -39,6 +39,7 @@ func mount(parent: Node3D, slug: String):
 	if slug=="wheat":preload("res://terrain/places/wheat_sills.gd").new().mount(holder)
 	if slug=="onsen":preload("res://terrain/places/garden_gallery.gd").new().mount(holder)
 	if slug=="onsen":preload("res://terrain/places/hill_decks.gd").new().mount(holder)
+	if slug in ["onsen","kasa"]:preload("res://terrain/places/snow_sills.gd").mount(holder,slug,stone)
 	if slug in ["cherry","onsen","oldcity"]:preload("res://terrain/places/portal20_rails.gd").new().mount(holder,slug,by_place.get(slug,[]))
 	if slug in ["cherry","maple"]:preload("res://terrain/places/spring22.gd").mount(holder,slug,stone)
 	for row in by_place.get(slug,[]):

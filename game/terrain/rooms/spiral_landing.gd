@@ -114,6 +114,11 @@ static func fit(address: String, rows: PackedFloat32Array, solids: Array, axis: 
 		return
 	if slots.is_empty():
 		slots=JSON.parse_string(FileAccess.get_file_as_string("res://terrain/rooms/spiral_landing.json"))
+	# The wheat library also has a square well, edged by a triangulated round floor.
+	if address=="wheat/2244":
+		for spec in [[130,162,3.05,-2.65],[300,332,6.1,-2.65]]:
+			if not _return(rows,solids,spec,false,atan2(axis.z,axis.x)):push_warning("Recheck library stair")
+		return
 	if not slots.has(address):return
 	var heading:=atan2(axis.z,axis.x)
 	for spec in slots[address]:

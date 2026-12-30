@@ -4,6 +4,38 @@ extends RefCounted
 # Dimensions are local metres. The archived parts are guarded by both their
 # material dimensions and centres, so a replaced flight cannot shift a wall.
 static func fit(rows: PackedFloat32Array, district: String, id: String):
+	if district=="kasa" and id=="269":
+		const LOFT := 184*20
+		if rows.size()>=LOFT+20 and is_equal_approx(rows[LOFT+3],-5.73) and is_equal_approx(rows[LOFT+11],-8.95) and is_equal_approx(rows[LOFT+8],-1.05):
+			# Match the ends of the two flights at v=8.420 and u=-5.200.
+			rows[LOFT+2]+=.005
+			rows[LOFT+3]+=.0025
+			rows[LOFT+8]-=.005
+			rows[LOFT+11]+=.0025
+		return
+	if district=="kasa" and id=="286":
+		const TURN := 28*20
+		if rows.size()>=TURN+20 and is_equal_approx(rows[TURN+3],.06) and is_equal_approx(rows[TURN+11],-7.50) and is_equal_approx(rows[TURN],1.05):
+			# The last straight tread ends at -.470, the next starts
+			# at -6.970. Both joins were 5 mm short on this platform.
+			rows[TURN]+=.005
+			rows[TURN+3]-=.0025
+			rows[TURN+10]+=.005
+			rows[TURN+11]+=.0025
+		return
+	if district == "kasa" and id in ["263", "265"]:
+		# Round-trip traces hit a 5 mm seam where these turns meet the
+		# last riser. Extend only the open end of the actual landing.
+		var k := 28*20
+		if rows.size()<k+20 or not is_equal_approx(absf(rows[k+8]),1.05):
+			return
+		if id=="263" and is_equal_approx(rows[k+3],4.56) and is_equal_approx(rows[k+2],-1.05):
+			rows[k+2]-=.005
+			rows[k+3]-=.0025
+		elif id=="265" and is_equal_approx(rows[k+11],-6.91) and is_equal_approx(rows[k+8],-1.05):
+			rows[k+8]-=.005
+			rows[k+11]+=.0025
+		return
 	if district == "kasa" and id in ["289", "312"]:
 		# A 1.05 m square platform leaves 5 mm open because these stairs
 		# were rounded to centimetres. Extend only the edge abutting a run.
