@@ -85,6 +85,7 @@ var homes = preload("res://town/homes/homes.gd").new()
 var kasa_roads = preload("res://terrain/places/kasa_roads.gd").new()
 var snow_lane = preload("res://terrain/places/snow_lane.gd").new()
 var snow_paint = preload("res://terrain/places/snow_paint.gd").new()
+var verges = preload("res://terrain/places/verge_paint.gd").new()
 var city_marks: Node3D
 var food_signs:=false
 var reader := Thread.new()
@@ -212,6 +213,7 @@ func _ready():
 	if world.get("connected") and world.get("mats"):
 		water_slot=materials.size()
 		materials.append(world.mats[1])
+	verges.reserve(materials,world)
 	antler_slot=materials.size()
 	materials.append(shell_paint.make(Color(.565,.565,.575),.87,Color("ffc27a")))
 	craft.reserve(materials)
@@ -695,7 +697,9 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source.begins_with("town/kasa/") and kasa_roads.take(source,rows[i+1],geometry,forest):continue
 			if source.begins_with("town/snow/") and snow_lane.batch(source,rows[i+1],geometry,forest):
 				continue
+			if snow_lane.rims.has(source):snow_lane.rim(source,rows[i+1],forest)
 			snow_paint.clear(source,rows[i+1],geometry)
+			if verges.banks.has(source):verges.take(source,rows[i+1],geometry,forest)
 			if source=="wheat/homes.bin":
 				geometry=mill_detail.patch(rows[i+1],geometry)
 				preload("res://terrain/hand/mai_goods.gd").fit(rows[i+1],geometry)

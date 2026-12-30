@@ -31,6 +31,21 @@ func setup(world):
 	tufts=load(DIR+"tufts.gd").new()
 	add_child(tufts)
 	tufts.setup(world,region,nature)
+	_verges(world.get_node_or_null("places"))
+
+## Level shoulders of parking places (places/verge_paint.gd) use the same paint.
+## One coarse map of kinds and one of colours cover the whole world.
+func _verges(places):
+	if places==null or places.verges.paint==null:return
+	var kinds:=ImageTexture.create_from_image(_image("verge"))
+	var paint:ShaderMaterial=places.verges.paint
+	for key in shared:paint.set_shader_parameter(key,shared[key])
+	paint.set_shader_parameter("cover_on",true)
+	paint.set_shader_parameter("cover_rect",Vector4(0,0,28032,17616))
+	paint.set_shader_parameter("cover_kind",kinds)
+	paint.set_shader_parameter("cover_soft",kinds)
+	paint.set_shader_parameter("earth_tint",ImageTexture.create_from_image(_image("verge_tint")))
+	materials["verges"]=paint
 
 func _quality_changed(keys:Array):
 	if not "scenery" in keys:return
@@ -59,6 +74,10 @@ func bind(id:String,origin:Vector2i,material:ShaderMaterial,lift:Image,tint:Imag
 	var texture=ImageTexture.create_from_image(data)
 	for key in shared:material.set_shader_parameter(key,shared[key])
 	material.set_shader_parameter("cover_on",true)
+	for i in range(0,raw.size(),388):
+		if raw[i]==8:
+			material.set_shader_parameter("cover_snow",true)
+			break
 	material.set_shader_parameter("cover_rect",Vector4(origin.x,origin.y,768.,768.))
 	material.set_shader_parameter("cover_kind",texture)
 	material.set_shader_parameter("cover_soft",texture)
