@@ -125,6 +125,9 @@ func segment(a:Vector3,b:Vector3):
 		var p:=a+delta*(float(j)/n)
 		p.y=from.y
 		p.y=walker.ground(p)
+		# Some downhill shortcuts cannot be retraced from the lower side.
+		# For two-way approaches, prefer a lower step in planning only.
+		if stage=="street" and subject.get("shallow",false) and absf(p.y-from.y)>.236:return null
 		if absf(p.y-from.y)>walker.STEP+.002 or walker.barrier(p):return null
 		from=p
 	return from
@@ -288,6 +291,10 @@ func visit():
 	# Pass the floor basket on the bakery's right, still inside the clear opening.
 	if subject.slug=="leaf" and subject.id=="17654":
 		door+=Vector3(gate[3],0.,gate[4])*.15
+	# Snow Lane 27: the washroom partition meets the doorway at +.10 m.
+	# Follow the centre of the remaining .62 m on the shop side.
+	if subject.slug=="snow" and subject.id=="4644":
+		door-=Vector3(gate[3],0.,gate[4])*.21
 	var street:=Vector3(road[0],door.y,road[1])
 	game.cam.look_at_from_position(street+Vector3.UP*walker.EYE,door)
 	walker.enter(game.cam.position)

@@ -20,6 +20,7 @@ crane,2416,crane,4,88.998,1595,25764.000,12055.200,0.1778,../round19/cranewalk/w
 fogport,19470,fogport,1,28.586,566,23973.764,13211.203,0.1289,../round19/inside/walk.csv
 fogport,199,fogport,8,160.953,2382,23698.301,13280.291,0.1778,../round19/inside/walk.csv
 leaf,13211,leaf,1,12.314,250,7997.100,7803.874,0.0500,../round19/leaf14/checks.csv
+leaf,1556,leaf,1,102.577,2066,9475.200,7320.000,0.1279,Ways21/walk.csv
 leaf,17579,leaf,2,60.907,1160,8594.072,7114.185,0.1882,../round19/leaf14/checks.csv
 leaf,220601,leaf,2,168.529,3296,8587.400,7029.000,0.2096,../round19/leaf14/checks.csv
 leaf,220602,leaf,1,220.319,4429,8601.430,7046.163,0.2096,../round19/leaf14/checks.csv
@@ -50,7 +51,10 @@ outland,13617,wheat,1,33.825,676,7061.140,8503.780,0.0225,../round19/grade/outla
 outland,2515,outland,4,76.518,1286,12446.854,2487.434,0.1794,../round19/grade/outland/followup/street-walk.csv
 outland,5813,oasis,2,42.694,758,14126.589,7266.642,0.1950,../round19/grade/outland/followup/street-walk.csv
 oyster,2143,oyster,1,95.521,1925,16451.949,5385.530,0.2299,City20/walk.csv
+ridge,16588,ridge,1,122.334,2414,5049.100,7535.700,0.2305,Ways21/walk.csv
+snow,13544,snow,1,112.769,2254,11473.200,3765.100,0.1790,Ways21/walk.csv
 snow,2218,snow,3,110.310,2074,11488.988,3078.232,0.2929,../round19/snow2218/checks.csv
+snow,4644,snow,2,44.736,809,11531.439,2954.255,0.1800,Ways21/walk.csv
 snow,8127,snow,2,36.485,672,11371.322,2946.449,0.2794,../round19/snow2218/checks.csv
 star,17310,star,1,42.943,855,24921.324,10562.031,0.2328,star20/walk.csv
 star,18382,star,2,45.501,822,25600.000,10429.250,0.2000,star20/walk.csv
