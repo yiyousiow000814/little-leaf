@@ -1,34 +1,19 @@
 """List the zebra crossings that snow_paint.gd leaves out in the snow villages.
 
+Snow keeps falling there, so no zebra shows. Other places keep theirs.
+
 python tools/country/snow_paint.py
 Run again after changing the streets of one of PLACES. Needs numpy, scipy, shapely.
 """
-from pathlib import Path
-import json, struct, zlib
+import json
 import numpy as np
 import shapely as sh
 from scipy.spatial import cKDTree
+from snow_streets import ROOT, batches
 
-ROOT = Path(__file__).resolve().parents[2] / 'game'
 PLACES = ['kasa', 'snow']  # the other cold villages keep their roads clear
+BAND = {'snow': (217, 167, 76)}  # guide band along the pavements, under snow too
 WHITE = np.array([241, 237, 219]); OCHRE = [(229, 173, 73), (244, 203, 103)]
-
-
-def chunk(f):
-    size, packed = struct.unpack('<II', f.read(8))
-    return zlib.decompress(f.read(packed)) if packed else b''
-
-
-def batches(slug):
-    for layer in ('streets', 'earth'):
-        info = json.loads((ROOT / f'town/{slug}/{layer}.json').read_text())
-        for j, stream in enumerate(info['streams']):
-            path = f'town/{slug}/{layer}{j:02d}.bin'
-            with open(ROOT / path, 'rb') as f:
-                for row in stream:
-                    at = f.tell()
-                    raw = [chunk(f) for _ in range(4)]
-                    yield row[0], path, at, raw
 
 
 def marking(slug):
@@ -91,4 +76,8 @@ for slug in PLACES:
         for path, at in f['paint']: paint.setdefault(path, {}).setdefault(str(at), []).append(len(rows))
         rows.append([round(v, 4) for v in (f['x'], f['z'], *f['u'], f['half'], f['long'])])
     print(slug, len(found), 'crossings')
-(ROOT / 'terrain/places/snow_paint.json').write_text(json.dumps(dict(crossings=rows, paint=paint), separators=(',', ':')) + '\n')
+band = {}
+for slug, tone in BAND.items():
+    for path, at, _, c in marking(slug):
+        if (abs(c - tone) < 2).all(1).any(): band.setdefault(path, []).append(at)
+(ROOT / 'terrain/places/snow_paint.json').write_text(json.dumps(dict(crossings=rows, paint=paint, band=band), separators=(',', ':')) + '\n')
