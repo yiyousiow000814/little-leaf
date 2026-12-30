@@ -1,0 +1,49 @@
+shader_type spatial;
+render_mode ambient_light_disabled,specular_disabled,cull_back;
+#include "res://town/station/shaders/light.gdshaderinc"
+// 一辆车一种材料：COLOR.rgb 颜色，COLOR.a 角落的暗，UV.x 材料(0漆 1塑料 2布皮木 3橡胶 4金属 5灯)，UV.y 哪一组灯
+uniform vec4 lamps=vec4(0.);          // 前灯 尾灯 转向灯 车里灯
+uniform vec3 mud:source_color=vec3(.64,.59,.51);
+uniform float mud_h=.30;uniform float mud_a=.55;
+uniform vec3 wheels=vec3(1.08,-1.05,.285);
+uniform vec3 part_at=vec3(0.);         // 这一件的轴心在车里的位置（车头 -Z）
+uniform float is_wheel=0.;
+varying vec3 wn;varying vec3 cp;varying vec3 vd;varying flat vec2 id;varying float gl;varying flat float inside;
+float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+vec3 sat(vec3 c,float k){float l=dot(c,vec3(.3,.59,.11));return max(vec3(0.),l+(c-l)*k);}
+void vertex(){
+ wn=normalize(MODEL_NORMAL_MATRIX*NORMAL);cp=VERTEX+part_at;id=vec2(UV.x,mod(UV.y,10.));inside=step(9.5,UV.y);
+ vd=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz-CAMERA_POSITION_WORLD;
+ POSITION=relative_clip(VERTEX,MODEL_MATRIX,INV_VIEW_MATRIX,VIEW_MATRIX,PROJECTION_MATRIX);}
+void fragment(){
+ vec3 n=normalize(wn);vec3 V=normalize(vd);vec3 a=COLOR.rgb;float ao=COLOR.a;int k=int(id.x+.5);
+ float outside=smoothstep(.30,.55,ao)*(1.-inside);
+ // 泥和灰：离地越近越多，轮子后面甩得高，边是一块一块的
+ float nn=n3(cp*vec3(9.,10.,7.))*.6+n3(cp*27.)*.4;float x=-cp.z;float top=mud_h+(nn-.5)*.30;
+ for(int i=0;i<2;i++){float u=(i==0?wheels.x:wheels.y)-x;top+=.24*exp(-pow((u-.30)/.26,2.))*step(-.1,u);}
+ float dm=smoothstep(0.,.02,top-cp.y)*mud_a*(1.-smoothstep(.7,.8,n.y))*outside;
+ float sp=smoothstep(.70,.74,n3(cp*52.)+clamp(top+.02-cp.y,-.6,0.)*.55);dm=max(dm,sp*.45*step(cp.y,top+.36)*outside*(1.-smoothstep(.7,.8,n.y)));
+ if(is_wheel>.5)dm=mud_a*.75*smoothstep(.46,.52,nn);
+ if(k==5)dm*=.2;
+ a=mix(a,mud*(.86+.22*step(.52,nn)),dm);
+ float ndv=clamp(-dot(n,V),0.,1.);
+ vec3 warmsh=vec3(.60,.555,.84);           // 暗面偏紫，颜色更浓
+ vec3 sh=sat(a,1.04)*warmsh*1.42;vec3 lt=sat(a,1.02);
+ if(k==2){sh=sat(a,.90)*vec3(.80,.75,.86)*1.12;lt=sat(a,.94);}
+ if(k==3){sh=a*vec3(.85,.85,1.10)+vec3(.012,.012,.02);lt=a*1.25+vec3(.02);}
+ float corner=mix(.34,1.,smoothstep(.12,.72,ao));vec3 cc=mix(vec3(.50,.42,.62),vec3(1.),corner);
+ vec3 em=sh*cc*shade_light(n);
+ vec3 al=lt*mix(.75,1.,corner);
+ if(k==4){vec3 r=reflect(V,n);float z=r.y;vec3 m=mix(vec3(.20,.20,.28),vec3(.50,.48,.52),smoothstep(-.9,-.3,z));m=mix(m,vec3(.95,.93,.90),smoothstep(-.02,.05,z));m=mix(m,vec3(.50,.64,.84),smoothstep(.15,.6,z));em=(a*.40+a*m*.75)*mix(.45,1.,ao)*day_sky;al=a*.35;}
+ if(k<=1)em+=smoothstep(.76,.86,1.-ndv)*smoothstep(-.1,.3,n.y)*vec3(.055,.065,.085)*day_sky*(1.-dm)*outside;
+ if(k==5){float on=0.;int g=int(id.y+.5);if(g>0)on=lamps[g-1];em=a*mix(.62,1.,step(.5,a.g))*day_sky.r*.80+a*on*2.4+pow(1.-ndv,2.)*a*.25;al=a*.6;}
+ ALBEDO=al*.54;EMISSION=em;
+ NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);
+ ROUGHNESS=k==0?.3:1.;gl=(1.-dm)*outside;}
+void light(){
+ float l=dot(NORMAL,LIGHT);float at=smoothstep(.12,.88,ATTENUATION);float t=smoothstep(.17,.205,l);
+ if(ROUGHNESS>.9)t=mix(t,smoothstep(0.,.6,l),.6);
+ DIFFUSE_LIGHT+=t*(.90+.10*smoothstep(.60,.64,l))*at*LIGHT_COLOR/PI;
+ if(ROUGHNESS<.9){float h=dot(NORMAL,normalize(LIGHT+VIEW));DIFFUSE_LIGHT+=(smoothstep(.9935,.9950,h)*.55+smoothstep(.974,.977,h)*.16)*t*at*LIGHT_COLOR/PI*gl;}
+}

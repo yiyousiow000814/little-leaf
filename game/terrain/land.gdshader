@@ -24,6 +24,7 @@ uniform vec2 corner;
 uniform vec4 survey_bounds[8];
 uniform int survey_count=0;
 uniform bool shell_island = false;
+uniform bool wheat_village = false;
 uniform int layer = 0; // bed, inland water, sea
 uniform float clock_s = 0.0;
 uniform float aerial = 0.0;
@@ -104,6 +105,7 @@ void fragment(){
  if(connected && layer==0 && leaf_stairs(p.xz))discard;
  if(connected && layer==0 && (inside_portal(vec3(8125.06,163.82,10347.837),vec2(.970896,-.239503))
         || inside_portal(vec3(26703.54,84.95,11272.17),vec2(.123404,-.992357))))discard;
+ if(wheat_village && layer==0 && all(lessThan(abs(p.xz-vec2(7395.,8583.)),vec2(300.))))discard;
  if(shell_island && layer==0 && all(lessThan(abs(p.xz-vec2(5826.,16017.)),vec2(369.,306.))))discard;
  // Differentiate the small view-space offsets first. Subtracting two
  // interpolated atlas positions loses millimetres near the east coast.
