@@ -1,0 +1,18 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+CELL bridge5 (25.2, 110.0) old=29844 near=227 hi=0 lo=227 card=124880 bush=22273 total=147380 batches=134
+CELL bridge5end (25.2, 110.0) old=29844 near=269 hi=3 lo=266 card=124838 bush=22273 total=147380 batches=137
+CELL bridge5high (42.0, 170.0) old=30831 near=2169 hi=251 lo=1918 card=122938 bush=22273 total=147380 batches=143
+CELL bridge25 (25.2, 110.0) old=29040 near=1889 hi=1142 lo=747 card=83169 bush=28852 total=113910 batches=135
+CELL bridge5return (25.2, 110.0) old=29844 near=227 hi=0 lo=227 card=124880 bush=22273 total=147380 batches=134
+CELL_OK
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Archipelago 0f106335ae3e0f0a1d6ce018573d2dc2add4149c tiles 851 grid 4668.0x2934.0
+VIEW (2724.0, 706.0, 4109.0) high hour=13.0 switch=(42.0, 170.0) frames=117 peak=2 pages=[11, 34, 186] static_triangles=2207282 leaf_instances=81380 daylight=1.0
+VIEW (2724.0, 706.0, 4109.0) low hour=18.0 switch=(25.2, 110.0) frames=7 peak=2 pages=[8, 27, 196] static_triangles=1890389 leaf_instances=73147 daylight=0.52026533472845
+VIEW (3421.0, 644.0, 3799.0) medium hour=21.0 switch=(33.6, 136.0) frames=42 peak=2 pages=[14, 35, 182] static_triangles=2833768 leaf_instances=79160 daylight=0.0
+VIEW (3421.0, 644.0, 3799.0) best hour=7.0 switch=(58.8, 238.0) frames=13 peak=2 pages=[25, 39, 167] static_triangles=3581331 leaf_instances=113910 daylight=1.0
+RELEASE pages=0 registered_materials=0
+VIEW (3421.0, 644.0, 3799.0) high hour=12.0 switch=(42.0, 170.0) frames=116 peak=2 pages=[17, 39, 175] static_triangles=3221146 leaf_instances=113910 daylight=1.0
+LOAD_OK

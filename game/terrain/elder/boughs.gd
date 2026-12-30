@@ -76,6 +76,11 @@ func choose(eye:Vector3,scale:float):
 	if not loaded:
 		if cells.entries.is_empty():cells.open()
 		build()
+		var stream:=FileAccess.open("res://terrain/elder/bough_bounds.bin",FileAccess.READ)
+		for p in pieces:
+			p.extent=preload("res://terrain/elder/bough_bounds.gd").new()
+			p.extent.read(stream,p,cells)
+		assert(stream.get_position()==stream.get_length())
 		loaded=true
 	if scale==last_scale and last_eye.distance_squared_to(eye)<.25:return
 	last_eye=eye
@@ -87,13 +92,16 @@ func choose(eye:Vector3,scale:float):
 		var level:=0 if d<thresholds.x else (1 if d<thresholds.y else 2)
 		if p.now>=0 and level<p.now and d>thresholds[level]-HOLD:
 			level=p.now
+		if level==0:
+			var keep:float=thresholds.x+1.5+(HOLD if p.now==0 else 0.)
+			if not p.extent.near(eye-p.node.position,keep):level=1
 		if p.has("batches") and p.now==0 and level==0:cells.update(p,eye,thresholds.x)
 		if p.now==level:continue
 		targets.append([d,p,level,p.b["网格"][level]])
 	targets.sort_custom(func(a,b):return a[0]>b[0])
 	remaining=targets.size()
 
-# Branches retain their original AABB thresholds and hysteresis. An
+# Preserve the original far switch and near hysteresis. An
 # active close branch can have clusters hundreds of metres from the eye.
 # Transition those individually to the supplied four-face medium cards.
 func make(p,l):
