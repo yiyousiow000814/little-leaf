@@ -38,6 +38,7 @@ def plates(path,slug):
     for key,h,model,materials,room in stream:
         frames = styles[:]
         styles.clear()
+        if retained(slug,int(key)):continue
         if not room or h['种类'] not in ('house','cabin') or not frames:continue
         if h['用途']!='住家' and '人家' not in str(h['用途']):continue
         windows = h['外观']['窗']
@@ -234,6 +235,10 @@ def bake(path,slug):
         k = room['编号']
         if str(k) not in houses:continue
         items = furnish.items({**faces[k],**room})
+        if k in (12239,12287):
+            for prop in items[0]:
+                if k==12239 and prop[0].startswith('摇椅'):prop[1]=-3.34
+                if k==12287 and prop[0].startswith('矮桌和坐垫'):prop[1]=1.57
         if k==11059:
             # Keep the sales table and its basket outside the return flight.
             for prop in items[0]:

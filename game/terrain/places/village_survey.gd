@@ -1,10 +1,11 @@
 extends RefCounted
 ## One overlay per village. Use the same triangle IDs for display and collision.
-const NAMES=["dongcha","huwei","dukou","nanmai","wheat"]
+const NAMES=["dongcha","huwei","dukou","nanmai","wheat","luoyu"]
 const DIR="res://terrain/places/"
-const WINDOWS = ["wheat","nanmai","dongcha","huwei","dukou","snowgate"]
+const WINDOWS = ["luoyu","wheat","nanmai","dongcha","huwei","dukou","snowgate"]
 const MAI_MOVES={"11042":Vector3(-2.38,0,-5.23),"11066":Vector3(1.79,0,-.59),"11082":Vector3(4.10,0,3.28)}
 const MAI_LANDINGS={"11059":1.36,"11063":.34}
+var shifts={}
 var windows={}
 var shells={}
 var props={}
@@ -43,6 +44,7 @@ func reserve(materials,maps):
 		shell.reserve(materials,maps,"res://"+dir+"homes",owners)
 		shells[dir+"homes.bin"]=shell
 		if slug in WINDOWS:load_windows(slug,dir+"homes.bin")
+		if info.has("shift"):shifts[dir+"homes.bin"]=info.shift
 		props[dir+"village.bin"]=info
 		if info.has("overlay"):redirects.get_or_add(info.overlay,{})[int(info.key)]=dir+"village.bin"
 
@@ -123,16 +125,19 @@ static func lift_at(p:Vector3,planes:Array)->float:
 		return -.53*(x*r[5]+z*r[6])*(1.-smoothstep(0.,6.,d))
 	return 0.
 
-func regrade(geo:Array):
+func regrade(geo:Array,source:String):
 	if geo.is_empty():return
 	var xyz:PackedVector3Array=geo[0].to_vector3_array()
-	var planes:Array=props["wheat/village.bin"].parking
+	var planes:Array=props["wheat/village.bin" if source=="terrain/places/junctions.bin" else source].parking
 	for i in xyz.size():
 		var p:=xyz[i]
 		# The terrace cap on the former 11066 boundary used to cross
 		# the gate. Meet the 71.04 m court inside the two stone piers.
 		if absf(p.x-7478.15)<.51 and absf(p.z-8525.10)<1.78 and p.y<71.28:
 			xyz[i].y=minf(p.y,71.025+.032*(p.x-7478.15))
+		if source=="wheat/luoyu/village.bin":
+			if (absf(p.x-6214.)<13. and absf(p.z-7252.)<12.) or (absf(p.x-6486.)<20. and absf(p.z-7241.)<23.):xyz[i].y+=lift_at(p,planes)
+			continue
 		# The old raised landing remains baked into the shared paving page.
 		if absf(p.x-7283.)<7. and absf(p.z-8525.)<7.:
 			var local:=Vector2(p.x-7287.26,p.z-8528.13)
@@ -144,17 +149,73 @@ func regrade(geo:Array):
 			xyz[i].y+=lift_at(p,planes)
 	geo[0]=xyz.to_byte_array()
 
+func clear_rooms(geo,clip):
+	if geo.is_empty():return
+	var verts=geo[0].to_vector3_array()
+	var spans=[]
+	var rooms=clip[1].duplicate(true)
+	for room in rooms:
+		var poly=PackedVector2Array()
+		for xy in room[4]:poly.append(Vector2(xy[0],xy[1]))
+		room[4]=poly
+	var inside=false
+	for i in range(0,verts.size(),3):
+		var pt:Vector3=verts[i]
+		var hit=false
+		for room in rooms:
+			if pt.x<room[0]-2 or pt.z<room[1]-2 or pt.x>room[2]+2 or pt.z>room[3]+2:continue
+			for j in 3:
+				var p:Vector3=verts[i+j]
+				if Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),room[4]):
+					hit=true
+					break
+			if hit:break
+		if hit!=inside:
+			spans.append(i/3)
+			inside=hit
+	if inside:spans.append(verts.size()/3)
+	for j in 3:
+		var stride=48 if j==2 else 36
+		var out=PackedByteArray()
+		var cursor=0
+		for i in range(0,spans.size(),2):
+			out.append_array(geo[j].slice(cursor,int(spans[i])*stride))
+			cursor=int(spans[i+1])*stride
+		out.append_array(geo[j].slice(cursor))
+		geo[j]=out
+
 func take(source,key,geometry,edges,groups)->bool:
-	if (source=="wheat/village.bin" and key in [4161278,5577270,7228955,11943514,21237359,25043663]) or (source=="terrain/places/junctions.bin" and key==6514775):
-		regrade(geometry)
-		regrade(edges)
+	if (source=="wheat/luoyu/village.bin" and key in [3128365,3664013,4539853,5318935,5398855,10429184,24089332,29560273]) or (source=="wheat/village.bin" and key in [4161278,5577270,7228955,11943514,21237359,25043663]) or (source=="terrain/places/junctions.bin" and key==6514775):
+		regrade(geometry,source)
+		regrade(edges,source)
 	if source=="wheat/dukou/homes.bin":preload("res://terrain/places/dukou_halls.gd").shell(key,geometry,edges)
+	# Rebuilt window panels already use the new origin. Shift only
+	# the unchanged material batches from the source archive.
+	if shifts.has(source) and not windows[source][0].has(str(key)):
+		var offset=shifts[source].get(str(key))
+		if offset:
+			var shift:=Vector3(offset[0],0,offset[1])
+			for part in [geometry,edges]:
+				if part.is_empty():continue
+				var xyz=part[0].to_vector3_array()
+				for i in xyz.size():xyz[i]+=shift
+				part[0]=xyz.to_byte_array()
 	if apply_windows(source,key,geometry,edges):return true
 	if shells.has(source):
 		return shells[source].take(key,geometry,edges,groups)
 	if redirects.has(source):source=redirects[source].get(key,source)
 	if not props.has(source):return false
 	var info=props[source]
+	if info.has("room_clip") and key==int(info.room_clip[0]):
+		clear_rooms(geometry,info.room_clip)
+	if source=="wheat/luoyu/village.bin" and key==int(info.key):
+		# Follow the barrel in the revised yard plan for 12247.
+		var vertices=geometry[0].to_vector3_array()
+		for i in vertices.size():
+			var p:Vector3=vertices[i]
+			if absf(p.x-6318.5)<.34 and absf(p.z-7067.2)<.34:
+				vertices[i]+=Vector3(-1.8,0,-.52)
+		geometry[0]=vertices.to_byte_array()
 	if source=="wheat/nanmai/village.bin" and key!=int(info.rails[0]):driveway(key,geometry)
 	if info.has("rails") and int(info.rails[0])==key:
 		if geometry[0].size()!=int(info.rails[1])*36:

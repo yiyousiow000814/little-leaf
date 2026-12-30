@@ -48,7 +48,13 @@ func mount(parent: Node3D, slug: String):
 	if slug in ["cherry","maple"]:preload("res://terrain/places/spring22.gd").mount(holder,slug,stone)
 	if slug=="luoyu":preload("res://terrain/places/luoyu_verges.gd").new().mount(holder)
 	if slug=="qiaotou":preload("res://terrain/places/qiaotou_verges.gd").new().mount(holder)
+	var moves={}
+	if slug in ["luoyu"]:moves=preload("res://terrain/places/village_survey.gd").survey(slug).get("moves",{})
 	for row in by_place.get(slug,[]):
+		if moves.has(str(row[0])):
+			row=row.duplicate()
+			row[1]+=moves[str(row[0])][0]
+			row[2]+=moves[str(row[0])][1]
 		if slug=="wheat":
 			var survey=preload("res://terrain/places/village_survey.gd")
 			if survey.MAI_LANDINGS.has(str(row[0])):continue

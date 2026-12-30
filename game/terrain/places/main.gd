@@ -879,6 +879,11 @@ var wild_stems = preload("res://look/wild_stems.gd").new()
 
 func grove(parent, groups, _distance, cell):
 	wild_stems.prune(groups, districts, cell)
+	# Keep the transplanted courtyard tree clear of 12239's new kitchen.
+	for row in groups.get("round",[]):
+		if absf(row[0]-6570.2)<.02 and absf(row[2]-7006.7)<.02:
+			row[2]=7002.8
+			row[1]=79.22
 	preload("res://terrain/places/kasa_boughs.gd").grove(groups)
 	# Thaw the southern edge of the snow belt without drawing a line
 	# through a stand. Keep the full shape and the surveyed trunk position.

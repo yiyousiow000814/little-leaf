@@ -10,6 +10,12 @@ func _ready():
 	for slug in VILLAGES:
 		var folder = "res://wheat/" if slug == "wheat" else "res://wheat/"+slug+"/"
 		var info = JSON.parse_string(FileAccess.get_file_as_string(folder+"village.json"))
+		if slug in ["luoyu"]:
+			var moves=preload("res://terrain/places/village_survey.gd").survey(slug).get("moves",{})
+			for id in moves:
+				for door in info.entries[id]:
+					door[0]+=moves[id][0]
+					door[2]+=moves[id][1]
 		if slug=="wheat":
 			var survey=preload("res://terrain/places/village_survey.gd")
 			for id in survey.MAI_MOVES:

@@ -37,7 +37,11 @@ def packets(folder, j, layer):
             yield key, offset, pos, colors
 
 
-def homes(plans, j):
+def retained(slug,k):
+    return (slug=='luoyu' and 12309<=k<=12316) or (slug=='qiaotou' and 11735<=k<=11744)
+
+
+def homes(plans, j, moves=None):
     for h in plans:
         if '另外给' in h:continue
         k = str(h['编号'])
@@ -55,7 +59,11 @@ def homes(plans, j):
             pt = o+np.array([door[0]['中'],door[0].get('墙在',0)])@rot
             old = j['entries'][k][0]
             shift = [-.74,.11] if k=='11202' else {'11042':[-2.38,-5.23],'11066':[1.79,-.59],'11082':[4.1,3.28]}.get(k,[0.,0.])
-            assert np.linalg.norm(pt-np.array([old[0],old[2]])-shift)<.035, (k,pt,old)
+            offset=pt-np.array([old[0],old[2]])
+            if moves is not None and np.linalg.norm(offset)>.035:
+                moves[k]=np.round(offset,3).tolist()
+            else:
+                assert np.linalg.norm(offset-shift)<.035,(k,pt,old)
         steps = [p for p in h['外观'].get('加的东西',[]) if p['名'] in ('门前台阶','门里台阶')]
         dz = max([p['级数']*p['每级高'] for p in steps]+[.17*q['门前台阶']])
         yield k, walls, y-dz, o, rot, steps
@@ -179,6 +187,8 @@ def vehicles(sm, j, V):
         if j['place']=='麦丘':
             source = {(7442.36,8552.61):(7442.40,8552.60,a,'car_b'),
                       (7281.2,8532.44):(7281.,8532.60,a,'car_r')}.get((x,z),source)
+        if j['place']=='落羽村' and (x,z)==(6530.34,7042.):
+            source=(6530.4,7041.8,-1.574,'car_v')
         transport.car(Frame(source[0],source[1],0,source[2],'Props'),source[3],p['scale'],random.Random(1))
         ref = np.array([r[:3] for r in groups['Props']])
         d,i = tree.query(ref[0,:,:2].mean(0))
@@ -263,11 +273,14 @@ def passage_rails(off,v,colors):
     return np.concatenate(vertices),np.concatenate(paint).tobytes()
 
 
-def parking_grade(info,x,z,target):
+def parking_grade(info,x,z,target,slug):
     # Ease the 4% plane of the school and east lots back into their original
     # approaches. Keep every tyre on the same plane as the underlying pavers.
     planes = [[7278.69,8477.49,.709,19.4,9.6,.0362,.0169],
               [7542.77,8596.31,.857,8.5,6.6,.0224,-.0332]]
+    if slug=='luoyu':
+        planes=[[6213.8,7252.,.065,4.,2.05,-.03312,.00012],
+                [6486.25,7241.3,.159,6.,13.4,.041,.0206]]
     info['parking']=planes
     for cx,cz,angle,w,h,dx,dz in planes:
         co,si=math.cos(angle),math.sin(angle)
@@ -285,6 +298,7 @@ def parking_grade(info,x,z,target):
         assert grade<.0201
         if grade>.02:
             row[5:7]=[k*.01999/grade for k in row[5:7]]
+    if slug!='wheat':return
     # The old doorstep at 11082 should not leave a sharp ridge in the yard.
     u=-(x-7287.26)*.6247+(z-8528.13)*.7808
     v=-(x-7287.26)*.7808-(z-8528.13)*.6247
@@ -302,10 +316,16 @@ def generate(s, slug):
         plans = unpack(s,'房子/'+s.name+'.json')
     sm = unpack(s,'地图/小物件.geojson')['features']
     plots = unpack(s,'地图/地块.geojson')['features']
-    houses = list(homes(plans,j))
+    moves={}
+    plans=[h for h in plans if not retained(slug,h['编号'])]
+    houses=list(homes(plans,j,moves if slug in ('luoyu','qiaotou') else None))
     ids = {row[0] for row in houses}
     assert ids<=set(j['anchors'])
-    x,z,dem,old,pages = read_ground(sh.total_bounds([r[1] for r in houses]),slug)
+    bounds = sh.total_bounds([r[1] for r in houses])
+    if slug=='luoyu':
+        # Both public lots are beyond the last inhabited frontage.
+        bounds[0],bounds[3]=6209,7252
+    x,z,dem,old,pages = read_ground(bounds,slug)
     steep = set()
     if slug!='dongcha':
         for line in (s/'地图/房子周围的地.csv').read_text(encoding='utf-8-sig').splitlines()[1:]:
@@ -317,8 +337,16 @@ def generate(s, slug):
     path = (folder/'village.bin').relative_to(ROOT).as_posix()
     all_shifts = unpack(P,'lamp_shifts.json')
     info = dict(styles=styles,spans={},cars=[],ids=sorted(ids),bounds=sh.total_bounds([r[1] for r in houses]).tolist())
+    if moves:
+        info["moves"]=moves
+        info["shift"]={str(off):moves[key.split('#')[1]]
+                       for key,off,_,_ in packets(folder,j,'homes') if key.split('#')[-1] in moves}
     # Keep bridges, road geometry and existing parking aprons at their survey heights.
     for key,off,v,colors in packets(folder,j,'village'):
+        if key=='Shrubs' and moves:
+            # Suppress only leaves entering the newly occupied room volume.
+            rooms = [wall.buffer(.06,join_style='mitre') for owner,wall,*_ in houses if owner in moves]
+            info['room_clip']=[off,[[*wall.bounds,list(wall.exterior.coords)] for wall in rooms]]
         if key in ('Highway','Cobbles','Walk','Foot','Kerb','Border'):
             pavement(v,x,z,old,target,distance<10)
         if key=='Fences' and slug in ('dongcha','huwei','dukou'):
@@ -347,7 +375,7 @@ def generate(s, slug):
                 info['finish'] = gate_finish(v,labels,sm,'9a9284' if slug=='huwei' else '7a5636')
         if key=='Fences' and slug=='wheat':
             v,colors=passage_rails(off,v,colors)
-        if key=='Fences' and slug in ('nanmai','wheat'):
+        if key=='Fences' and slug in ('nanmai','wheat','luoyu','qiaotou'):
             rgb = np.rint(np.frombuffer(colors,'<f4').reshape(-1,3,4)[:,0,:3]*255).astype(int)
             labels = rgb@[65536,256,1]
             info['rails'] = [off,len(v),[]]
@@ -359,7 +387,7 @@ def generate(s, slug):
                     clear |= (abs(uv[:,0])<(1.72 if k==11082 else 2.48))&(abs(uv[:,1])<.52)
                 for run in np.split(np.where(clear)[0],np.where(np.diff(np.where(clear)[0])>1)[0]+1):
                     if len(run):info['rails'][2].append([int(run[0]),len(run)])
-            info['finish'] = gate_finish(v,labels,sm,'8a6a48' if slug=='wheat' else '8f4a38')
+            info['finish'] = gate_finish(v,labels,sm,{'wheat':'8a6a48','luoyu':'8fa3ae'}.get(slug,'8f4a38'))
         if key not in ('Props','PorchLight'):continue
         active = path
         # The rail crossing atlas owns the prop page here. Its 44 retired
@@ -445,7 +473,7 @@ def generate(s, slug):
         station = next(h for h in plans if h['编号']==1952)
         sx,sz = station['位置']['门面正中']
         target += (old-target)*(1-ease((np.hypot(x-sx,z-sz)-32.)/6))
-    if slug=='wheat':parking_grade(info,x,z,target)
+    if slug in ('wheat','luoyu'):parking_grade(info,x,z,target,slug)
     print('shells',len(ids),'parked',len(info['cars']),'grade samples',np.sum(abs(target-old)>.00001))
     write_ground(slug,pages,dem,old,target)
     (P/(slug+'_survey.json')).write_text(json.dumps(info,ensure_ascii=False,separators=(',',':'))+'\n',newline='\n',encoding='utf-8')
