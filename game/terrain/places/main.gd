@@ -82,6 +82,7 @@ var materials := []
 var station_exteriors := {}
 var kasa_roads = preload("res://terrain/places/kasa_roads.gd").new()
 var snow_lane = preload("res://terrain/places/snow_lane.gd").new()
+var snow_paint = preload("res://terrain/places/snow_paint.gd").new()
 var city_marks: Node3D
 var food_signs:=false
 var reader := Thread.new()
@@ -678,6 +679,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source.begins_with("town/kasa/") and kasa_roads.take(source,rows[i+1],geometry,forest):continue
 			if source.begins_with("town/snow/") and snow_lane.batch(source,rows[i+1],geometry,forest):
 				continue
+			snow_paint.clear(source,rows[i+1],geometry)
 			if source=="wheat/homes.bin":
 				geometry=mill_detail.patch(rows[i+1],geometry)
 				preload("res://terrain/hand/mai_goods.gd").fit(rows[i+1],geometry)
