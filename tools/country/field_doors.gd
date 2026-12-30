@@ -8,10 +8,11 @@ func audit():
 	root.add_child(house)
 	var entry=preload("res://wheat/entry_leaves.gd").new()
 	var rooms=preload("res://town/interiors.gd").new()
+	var qiaotou:bool="qiaotou" in OS.get_cmdline_user_args()
 	var luoyu:bool="luoyu" in OS.get_cmdline_user_args()
-	var homes_on_street=Kit.LUOYU if luoyu else Kit.HAND
-	var folder:="res://wheat/luoyu/" if luoyu else "res://wheat/"
-	rooms.setup(house,"luoyu" if luoyu else "wheat")
+	var homes_on_street=Kit.QIAOTOU if qiaotou else Kit.LUOYU if luoyu else Kit.HAND
+	var folder:="res://wheat/qiaotou/" if qiaotou else "res://wheat/luoyu/" if luoyu else "res://wheat/"
+	rooms.setup(house,"qiaotou" if qiaotou else "luoyu" if luoyu else "wheat")
 	var village=JSON.parse_string(FileAccess.get_file_as_string(folder+"village.json"))
 	var entries:={}
 	var homes:={}
@@ -38,14 +39,14 @@ func audit():
 			leaf.rotation.y=0.
 			count+=1
 	entry.setup({"info":{"entries":entries},"homes":homes})
-	assert(entry.rows.size()==(8 if luoyu else 18))
-	assert(count==(30 if luoyu else 36))
+	assert(entry.rows.size()==(10 if qiaotou else 8 if luoyu else 18))
+	assert(count==(46 if qiaotou else 30 if luoyu else 36))
 	for row in entry.rows:
 		var leaf=row[1][0]
 		var pivot=leaf.global_position
 		var original=leaf.global_transform
 		entry.focus(row[0].global_position+Vector3.UP,.5)
-		assert(absf(leaf.rotation.y-(1 if luoyu else -1)*PI*.5)<.001)
+		assert(absf(leaf.rotation.y-(1 if luoyu or qiaotou else -1)*PI*.5)<.001)
 		assert(leaf.global_position.distance_to(pivot)<.0001)
 		assert(absf(leaf.global_basis.x.dot(original.basis.x))<.001)
 		entry.focus(Vector3.ZERO,.5)

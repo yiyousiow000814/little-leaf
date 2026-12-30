@@ -13,9 +13,21 @@ const LUOYU = {
 	"12309":[1,1,14], "12310":[-1,1,15], "12311":[1,1,16], "12312":[-1,-1,17],
 	"12313":[-1,1,15], "12314":[1,1,14], "12315":[1,1,14], "12316":[1,1,14]
 }
+# Bridge village, road 21. Paint is specified per house in the map.
+const QIAOTOU = {
+	"11735":[1,1,"8a9c6c"], "11736":[1,1,"8a9c6c"],
+	"11737":[1,1,"8a9c6c"], "11738":[1,1,"8a9c6c"],
+	"11739":[1,1,"8a9c6c"], "11740":[-1,1,"7a5340"],
+	"11741":[1,1,"3f6b58"], "11742":[-1,1,"8a9c6c"],
+	"11743":[-1,1,"8a9c6c"], "11744":[-1,1,"8a9c6c"]
+}
 # Indexed in the authored partition order, annex last. Bit 1 swaps the jamb,
 # bit 0 selects the other face of the wall (hinge and opening arc together).
 const INDOOR = {
+	"11735":[2,0,3,0,0,3], "11736":[2,1,3,3],
+	"11737":[0,0,3,1,2,3,2,0,1,2], "11738":[3,3,1],
+	"11739":[2,2,3,3], "11740":[0,2,0], "11741":[0,2,0],
+	"11742":[0,3,1,3,0,1,2], "11743":[0,0,0], "11744":[3,3,3],
 	"12309":[2,0,2,0], "12310":[3,3,1,3], "12311":[2,0,3,0],
 	"12312":[2,2,0], "12313":[0,2,2,2], "12314":[0,0,1,3],
 	"12315":[3,1,2], "12316":[0,0,0,0],
@@ -23,18 +35,23 @@ const INDOOR = {
 	"11094":[0,2,0], "11095":[0,2,2], "11096":[0,2,0,0],
 	"11097":[0,0,2,0,0], "11098":[0,2,0], "11099":[3,0,3,0]
 }
-# The generator only supplied animated leaves for partitions. Eight additional
+# The generator only supplied animated leaves for partitions. Additional
 # designed openings in full-width end walls connect annexes (not open arches).
 const ANNEX = {
-	"12310":[-4.1,0,-5.72,1,.95,2.15,0], "12311":[-2.16,0,-6.3,0,.95,2.15,0],
-	"12315":[-4.9,0,-4.97,1,.95,2.15,0],
-	"11091":[3.65,0,-4.61,1,.95,2.15,0], "11092":[-3.35,0,-6.30,0,.95,2.15,0],
-	"11093":[-4.90,0,-7.75,1,.95,2.15,0], "11094":[-2.55,0,-3.71,1,.95,2.15,0],
-	"11095":[-3.45,0,-6.17,1,.95,2.15,0], "11097":[4.85,0,-7.61,1,.95,2.15,0],
-	"11098":[-3.10,0,-2.81,1,.95,2.15,0], "11099":[2.25,0,-5.30,0,.95,2.15,0]
+	"11738":[0.07,0,-6.7,0,0.95,2.15,0], "11740":[-3.6,0,-1.61,1,0.95,2.15,0],
+	"11741":[-3.4,0,-7.12,1,0.95,2.15,0], "11742":[-3.85,0,-8.80,1,0.95,2.15,0],
+	"11743":[-2.9,0,-3.56,1,0.95,2.15,0],
+	"12310":[-4.1,0,-5.72,1,0.95,2.15,0], "12311":[-2.16,0,-6.3,0,0.95,2.15,0],
+	"12315":[-4.9,0,-4.97,1,0.95,2.15,0],
+	"11091":[3.65,0,-4.61,1,0.95,2.15,0], "11092":[-3.35,0,-6.30,0,0.95,2.15,0],
+	"11093":[-4.90,0,-7.75,1,0.95,2.15,0], "11094":[-2.55,0,-3.71,1,0.95,2.15,0],
+	"11095":[-3.45,0,-6.17,1,0.95,2.15,0], "11097":[4.85,0,-7.61,1,0.95,2.15,0],
+	"11098":[-3.10,0,-2.81,1,0.95,2.15,0], "11099":[2.25,0,-5.30,0,0.95,2.15,0]
 }
 const HOUSE_DETAIL=preload("res://terrain/stream_quality.gd").HOUSE_DETAIL
 const WOOD="res://town/station/textures/wood.png"
+static var bridge_casing:ArrayMesh
+static var finishes:={}
 static var parts:Array[Mesh]=[]
 
 static func warm():
@@ -77,17 +94,46 @@ static func luoyu_parts():
 	if parts.size()==13:
 		read_parts("res://terrain/entries/crafted/luoyu.bin",8,parts[0].surface_get_material(0))
 
-static func luoyu(pivot:Node3D,id:String)->MeshInstance3D:
+# Only the narrow bridge-village stone reveals. The decorative moulding
+# begins at 519 mm. Carry the hidden edges of the liners 7 mm under it.
+static func stone_reveal()->ArrayMesh:
+	if bridge_casing:return bridge_casing
+	var a:=parts[13].surface_get_arrays(0)
+	var vertices:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+	for i in vertices.size():
+		var p:=vertices[i]
+		var x:=absf(p.x)
+		if absf(x-.5045)<.00001 or (absf(x-.475)<.00001 and p.y>2.10):
+			p.x=signf(p.x)*.526
+			vertices[i]=p
+	a[Mesh.ARRAY_VERTEX]=vertices
+	bridge_casing=ArrayMesh.new()
+	bridge_casing.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+	bridge_casing.surface_set_material(0,parts[13].surface_get_material(0))
+	return bridge_casing
+
+static func house_panel(pivot:Node3D,id:String)->MeshInstance3D:
 	warm()
 	luoyu_parts()
-	var profile:Array=LUOYU[id]
+	var profile:Array=QIAOTOU[id] if id in QIAOTOU else LUOYU[id]
 	var carrier:=Node3D.new()
 	pivot.add_child(carrier)
 	carrier.scale=Vector3(profile[0],1,profile[1])
 	carrier.position=Vector3(0,-.013,.063 if profile[1]>0 else -.438)
 	var casing:=put(carrier,13,Vector3.ZERO)
+	if id in QIAOTOU:casing.mesh=stone_reveal()
 	pivot.get_node("/root/Quality").distance(casing,"scenery",0.,HOUSE_DETAIL)
-	return put(carrier,profile[2],Vector3(-.467,0,-.515))
+	if id in LUOYU:return put(carrier,profile[2],Vector3(-.467,0,-.515))
+	var panel:=put(carrier,16,Vector3(-.467,0,-.515))
+	var code:String=profile[2]
+	if not finishes.has(code):
+		# Match the paint to the authored board grain, keeping the hardware intact.
+		var shade:=Color(code).srgb_to_linear()/Color("8fa67c").srgb_to_linear()
+		var material:=parts[16].surface_get_material(0).duplicate() as ShaderMaterial
+		material.set_shader_parameter("wood_tint",Vector3(shade.r,shade.g,shade.b))
+		finishes[code]=material
+	panel.material_override=finishes[code]
+	return panel
 
 static func outside(pivot:Node3D,id:String,row:Array)->MeshInstance3D:
 	warm()
@@ -123,7 +169,7 @@ static func without_trim(rows:PackedFloat32Array,doors:Array)->PackedFloat32Arra
 
 static func inside(house:Node3D,id:String,hinges:Array,doors:Array):
 	warm()
-	var revised:bool=id in LUOYU
+	var revised:bool=id in LUOYU or id in QIAOTOU
 	if revised:luoyu_parts()
 	for i in INDOOR[id].size():
 		var extra:bool=i>=doors.size()

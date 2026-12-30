@@ -108,10 +108,20 @@ def bake(name,folder,locations,fittings, courses=None):
         p,n,c=p.reshape(-1,3),n.reshape(-1,3),c.reshape(-1,4)
         extra=0
         data=b""
+        replacement=0
+        if name=="qiaotou" and (kind=="Timber" or kind.endswith(('_9a8e6f','_aa9e81','_a29576'))):
+            window=lights(a,kind,floor,p,n,c)
+            if window:
+                p,n,c=window
+                replacement=len(p)
+                data=b"".join(t.astype("<f4").tobytes() for t in window)
         if (kind=="Stone" and fittings.get(house) and not courses) or (
-                name=="luoyu" and kind.endswith("_8b857b")):
+                name=="luoyu" and kind.endswith("_8b857b")) or (
+                name=="qiaotou" and kind.endswith("_8c816a")):
             if name=="luoyu":
                 add=plinth(a,floor,POCKETS[house])
+            elif name=="qiaotou":
+                add=plinth(a,floor,TOES[house],(185,171,140))
             else:
                 add=foundation(a,floor,fittings[house])
             extra=len(add[0])
@@ -151,15 +161,19 @@ def bake(name,folder,locations,fittings, courses=None):
             q[count:,0]=rel[count:,[0,2]]@(right+inside)/2.6
             q[count:,1]=rel[count:,1]/2.6
         if courses:
-            courses(q[:count],a,kind,rel[:count],n[:count],c[:count],fittings[house])
+            stop=replacement or count
+            courses(q[:stop],a,kind,rel[:stop],n[:stop],c[:stop],fittings[house])
             if extra:q[count:,2]=11
         assert np.isfinite(q).all()
         data+=b"".join(q[:,l:r].astype("<f4").tobytes() for l,r in ((0,2),(2,4),(4,7),(7,10)))
         enc=zlib.compress(data,8)
         index[key]=[len(stream),len(enc),count,len(data),extra]
+        if replacement:index[key].append(replacement)
         stream.extend(enc)
     header=json.dumps(index,separators=(",",":")).encode()
-    (HERE/(name+".bin")).write_bytes(struct.pack("<I",len(header))+header+stream)
+    tmp=HERE/(name+".tmp")
+    tmp.write_bytes(struct.pack("<I",len(header))+header+stream)
+    tmp.replace(HERE/(name+".bin"))
     print(name,len(index),len(stream))
 
 
@@ -217,17 +231,17 @@ POCKETS={
 }
 
 
-def plinth(a,floor,runs):
+def plinth(a,floor,runs,dye=(183,176,162)):
     # Back of every joint is original structural stone. No overlapping skins.
     faces=[]
     for left,right,depth,bottom,pitch in runs:
         width=right-left
-        n=round(width/pitch)
+        n=max(1,round(width/pitch))
         for row in range(round((.35-bottom)/.3)):
             top=.35-row*.30-.015
             y=top-.27
             cuts=np.linspace(left,right,n+1)
-            if row%2:cuts=np.r_[left,(cuts[:-1]+cuts[1:])*.5,right]
+            if row%2 and n>1:cuts=np.r_[left,(cuts[:-1]+cuts[1:])*.5,right]
             for x1,x2 in zip(cuts,cuts[1:]):
                 def ring(bevel,out):
                     l=x1+.015+bevel
@@ -247,7 +261,7 @@ def plinth(a,floor,runs):
     t[:,:,1]+=floor
     normal=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0])
     normal/=np.linalg.norm(normal,axis=1,keepdims=True)
-    return t.reshape(-1,3),normal.repeat(3,axis=0),np.tile([183/255,176/255,162/255,1.],(len(faces),1))
+    return t.reshape(-1,3),normal.repeat(3,axis=0),np.tile([*(np.array(dye)/255.),1.],(len(faces),1))
 
 
 def pond(q,a,kind,rel,n,color,bond):
@@ -279,6 +293,119 @@ def pond(q,a,kind,rel,n,color,bond):
         q[:,2]=3
 
 
+
+# First bend above the school. Values are local metres. A joint set-out
+# starts at a door reveal or a window centre and runs onto its return.
+# The two different toe pitches leave full quoins on the uphill side.
+BRIDGE={
+    11735:(-.49,.35,0.),   # centre pair of windows over one continuous sill line
+    11740:(-2.06,.35,.46), # keep west extension and five risers separate
+    11736:(-2.44,.35,0.),  # broad bay with side store
+    11741:(-3.02,.35,3.37),# very short left pier takes one complete stone
+    11742:(-1.05,.35,3.65),# two floors, stagger first lift to right of door
+    11737:(.40,.35,0.),    # tall house behind garden wall
+    11743:(-2.52,.35,.13), # shallow step onto set-back extension
+    11738:(2.54,.35,0.),   # between right windows, return is behind the house
+    11744:(-2.32,.35,0.),  # upper bend by dropped kerb
+    11739:(-1.38,.35,0.),  # start beneath left light, leave wider stones at corner
+}
+TOES={
+ 11735:[(-5.36,-.49,-.06,-.25,.61),(.51,5.36,-.06,-.25,.59)],
+ 11740:[(-3.86,-2.06,-.06,-.85,.6),(-1.06,3.86,-.06,-.85,.62),(-6.85,-3.87,.40,-.55,.58)],
+ 11736:[(-6.16,-.52,-.06,-.55,.63),(.48,6.16,-.06,-.55,.61)],
+ 11741:[(-3.66,-3.02,-.06,-.25,.64),(-2.02,3.66,-.06,-.25,.57),(-9.94,-3.67,3.31,-.25,.62)],
+ 11742:[(-4.11,-2.05,-.06,-.25,.55),(-1.05,4.11,-.06,-.25,.58),(-7.22,-4.12,3.59,-.55,.62)],
+ 11737:[(-5.91,-.60,-.06,-.25,.59),(.40,5.91,-.06,-.25,.61)],
+ 11743:[(-3.16,-2.52,-.06,-.55,.64),(-1.52,3.16,-.06,-.55,.59),(-8.01,-3.17,.07,-.55,.61)],
+ 11738:[(-6.41,-.50,-.06,-.25,.6),(.50,6.41,-.06,-.25,.61)],
+ 11744:[(-5.86,-.55,-.06,-.55,.58),(.45,5.86,-.06,-.55,.61)],
+ 11739:[(-5.56,-.60,-.06,-.25,.62),(.40,5.56,-.06,-.25,.57)]
+}
+
+
+
+# The paired original panes are on the two sides of an uncut thick wall.
+# Limit cuts to the front lights measured against both glass records. The
+# approved joinery, pane sizes, collision and the other elevations stay put.
+LIGHTS={
+    11735:(-3.97,-1.32,1.32,3.98),
+    11736:(-4.88,-2.44,2.44,4.88),
+    11737:(-4.68,-2.34,2.34,4.68),
+    11738:(-5.08,-2.54,2.54,5.08),
+    11739:(-4.12,-1.38,1.38,4.12),
+    11740:(0.,2.53),
+    11741:(0.,2.4),
+    11742:(0.,2.70),
+    11743:(1.55,),
+    11744:(-4.64,-2.32,2.32,4.64),
+}
+
+
+def lights(a,kind,floor,p,n,c):
+    from shapely import Polygon,constrained_delaunay_triangles
+    b=a['位置']
+    origin=[*b['门面正中']]
+    axes=np.array([b['往右'],b['往屋里']])
+    axes/=np.linalg.norm(axes,axis=1)[:,None]
+    local=p.reshape(-1,3,3).astype(float)
+    local[:,:,[0,2]]=(local[:,:,[0,2]]-origin)@axes.T
+    local[:,:,1]-=floor
+    lining=kind=="Timber"
+    at=local[:,:,2].mean(1)
+    planes=np.where((np.ptp(local[:,:,2],axis=1)<.003)&
+                    ((abs(at-.394)<.016) if lining else (abs(at)<.003)))[0]
+    holes=[]
+    for w in a['外观']['窗']:
+        if w['面']!='S' or abs(w['墙在'])>.001 or w['宽']!=.85:continue
+        if w['中'] not in LIGHTS[a['编号']]:continue
+        r=w['宽']/2-.048
+        holes.append(box(w['中']-r,w['底']+.05,w['中']+r,w['底']+w['高']-.05))
+    cut=unary_union(holes)
+    omit=[]
+    pp=[];nn=[];cc=[]
+    for i in planes:
+        a0=local[i,:,:2]
+        f=Polygon(a0)
+        if f.area<.000001 or not cut.intersects(f):continue
+        omit.append(i)
+        for tri in constrained_delaunay_triangles(f.difference(cut)).geoms:
+            corners=np.array(tri.exterior.coords[:3])
+            if tri.exterior.is_ccw!=f.exterior.is_ccw:corners=corners[::-1]
+            w=np.linalg.solve(np.c_[a0,np.ones(3)].T,np.c_[corners,np.ones(3)].T).T
+            pp.extend(w@p[i*3:i*3+3]);nn.extend(w@n[i*3:i*3+3]);cc.extend(w@c[i*3:i*3+3])
+    if not omit:return None
+    if not lining:
+        for h in holes:
+            corners=list(h.exterior.coords)
+            for start,end in zip(corners,corners[1:]):
+                ring=np.array([(*start,-.004),(*end,-.004),(*end,.407),(*start,.407)])
+                ring[:,[0,2]]=ring[:,[0,2]]@axes+origin
+                ring[:,1]+=floor
+                pp.extend(ring[[0,1,2,2,3,0]])
+                normal=np.cross(ring[1]-ring[0],ring[2]-ring[0])
+                nn.extend([normal/np.linalg.norm(normal)]*6)
+                cc.extend([[.78,.73,.64,1.]]*6)
+    keep=np.ones(len(local),bool)
+    keep[omit]=False
+    keep=keep.repeat(3)
+    return tuple(np.vstack((o[keep],extra)) if extra else o[keep] for o,extra in zip((p,n,c),(pp,nn,cc)))
+
+
+def bridge(q,a,kind,rel,n,color,bond):
+    pond(q,a,kind,rel,n,color,bond)
+    if not kind.startswith("Panel_600"):return
+    if kind.endswith('948e81'):return
+    p=a["位置"]
+    u,v=rel[:,[0,2]]@p['往右'],rel[:,[0,2]]@p['往屋里']
+    high=np.abs(n[:,1])>.8
+    q[:,0]=(u+v-bond[0])/.6
+    q[high,1]=v[high]/.30
+    q[:,2]=12
+    if kind.endswith('8c816a'):
+        # On the physically coursed face only the mortar bed shows.
+        q[np.abs(n[:,[0,2]]@p['往屋里'])>.99,2]=13
+
+
 if __name__=="__main__":
     folder=Path(sys.argv[1])
     name=folder.name.removeprefix("raw")
@@ -286,5 +413,7 @@ if __name__=="__main__":
         bake(name,folder,["麦丘村/房子设计/房子/麦丘.json"],MAI)
     elif name=="luoyu":
         bake(name,folder,["落羽村/房子/落羽村.json"],LUOYU,pond)
+    elif name=="qiaotou":
+        bake(name,folder,["桥头村/房子/桥头村.json"],BRIDGE,bridge)
     else:
         raise ValueError(name)

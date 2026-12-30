@@ -3,6 +3,7 @@ extends RefCounted
 ## are authored after cutting open the doors. No coordinate-based selection.
 const DIR="res://terrain/hand/"
 var lo:int
+var clear_slot:int
 var index:Dictionary
 var maps:=Texture2DArray.new()
 var spans:={}
@@ -24,6 +25,10 @@ func reserve(materials):
 	material.set_shader_parameter("courses",maps)
 	lo=materials.size()
 	materials.append(material)
+	# Small village openings have a pane on both faces of the reveal.
+	# Use a single softer tint for these panes in full sun.
+	clear_slot=materials.size()
+	materials.append(preload("res://town/shell_paint.gd").make(Color(.65,.74,.80,.214),.48))
 	index=JSON.parse_string(FileAccess.get_file_as_string(DIR+"streets.json"))
 	for street in index:
 		var path=DIR+street+".bin"
@@ -58,9 +63,13 @@ func take(source,offset,geometry,edges,batches)->bool:
 		if not batches.has(lo):batches[lo]=[PackedByteArray(),PackedByteArray(),PackedByteArray(),PackedByteArray(),PackedByteArray(),PackedByteArray(),PackedByteArray()]
 		var batch=batches[lo]
 		var extra:int=int(piece[4])
+		var replace_faces:bool=piece.size()>5
+		if replace_faces:
+			count=0
+			extra=int(piece[5])
 		var cursor:=0
 		for i in 3:
-			batch[i].append_array(geometry[i])
+			if not replace_faces:batch[i].append_array(geometry[i])
 			var length:int=extra*(16 if i==2 else 12)
 			batch[i].append_array(data.slice(cursor,cursor+length))
 			cursor+=length
@@ -73,8 +82,10 @@ func take(source,offset,geometry,edges,batches)->bool:
 	return false
 
 # Old village glass was archived as Windows, not as WindowGlass.
-func glazing(source:String,key:int)->bool:
+func glazing(source:String,key:int)->int:
 	if source.begins_with("wheat/"):
-		for spec in index.values():
-			if spec.file==source and float(key) in spec.glass:return true
-	return false
+		for street in index:
+			var spec=index[street]
+			if spec.file==source and float(key) in spec.glass:
+				return 1 if street in ["mai","luoyu"] else clear_slot
+	return -1

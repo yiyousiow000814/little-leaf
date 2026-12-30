@@ -54,6 +54,32 @@ void fragment(){
 			b+=(u*facet.x+v*facet.y)*.18*near_weight;
 		}
 	}
+	if(k==12){
+		// Dressed sandstone. Vary pitch either side of the nominal 60 cm,
+		// keeping each shared mortar line in the same place on both blocks.
+		vec2 footprint=fwidth(UV);
+		float weight=1.-smoothstep(.15,.63,max(footprint.x,footprint.y));
+		float course=floor(UV.y);
+		float x=UV.x+.5*mod(course,2.);
+		float t=floor(x+.5);
+		float dx=x-t-.113*sin(2.41*t+course*1.53);
+		float id=t+step(0.,dx);
+		float rock=sin(3.91*id+course*2.37);
+		float fy=fract(UV.y)-.5;
+		vec2 dist=vec2(abs(dx)*.60,(.5-abs(fy))*.30);
+		float chip=.0017*sin(UV.y*29.+UV.x*9.)+.0011*sin(UV.x*27.+UV.y*8.);
+		dist+=vec2(chip,-chip);
+		vec2 aa=max(vec2(.0009),footprint*vec2(.3,.15));
+		vec2 top=smoothstep(vec2(.014)-aa,vec2(.014)+aa,dist);
+		float grain_w=texture(courses,vec3(UV*vec2(.23,.115),0.)).a-.5;
+		l=mix(.948,mix(.55,1.+.045*rock+.22*grain_w,top.x*top.y),weight);
+		if(detail>0){
+			vec2 slope=1.-smoothstep(vec2(.009),vec2(.039),dist);
+			b+=weight*(u*sign(dx)*slope.x-v*sign(fy)*slope.y)*.23;
+		}
+		w=.03;
+	}
+	if(k==13)l=.65;
 	float k0=(1.-smoothstep(0.,w,d))*(1.-smoothstep(.005,.027,max(length(dFdx(point)),length(dFdy(point)))));
 	if(detail>1) {
 		vec3 r=cross(dFdy(point),n),s=cross(n,dFdx(point));
@@ -61,7 +87,7 @@ void fragment(){
 		if(length(g)>.000000001)b-=normalize(g)*k0*.83;
 	}
 	vec3 dye=pow(clamp(COLOR.rgb,vec3(.002),vec3(1.)),vec3(2.2))*l;
-	if(k!=9)dye*=mix(vec3(.71,.73,.81),vec3(1.),smoothstep(.0,.22,UV2.y));
+	if(k!=9 && k!=12)dye*=mix(vec3(.71,.73,.81),vec3(1.),smoothstep(.0,.22,UV2.y));
 	NORMAL=normalize(mat3(VIEW_MATRIX)*b);
 	if(dot(NORMAL,VIEW)<0.)NORMAL=-NORMAL;
 	ALBEDO=dye*vec3(.336,.335,.327);

@@ -1,0 +1,14 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+types 42 geometry_us 31938 packed_us 7605
+11735 items 48 lamps 4 solids 10 fabrics 18 extra 9 openings 6
+11736 items 50 lamps 4 solids 7 fabrics 13 extra 0 openings 5
+11737 items 92 lamps 9 solids 18 fabrics 23 extra 12 openings 11
+11738 items 27 lamps 3 solids 8 fabrics 10 extra 0 openings 3
+11739 items 28 lamps 4 solids 6 fabrics 10 extra 0 openings 5
+11740 items 43 lamps 4 solids 7 fabrics 10 extra 0 openings 4
+11741 items 26 lamps 2 solids 4 fabrics 7 extra 0 openings 3
+11742 items 73 lamps 4 solids 9 fabrics 13 extra 8 openings 7
+11743 items 40 lamps 3 solids 8 fabrics 9 extra 0 openings 4
+11744 items 47 lamps 3 solids 8 fabrics 11 extra 0 openings 3
+items 474 cloth 124 solids 85 portals 51 blocked []

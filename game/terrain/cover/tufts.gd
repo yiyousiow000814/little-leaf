@@ -35,6 +35,7 @@ func setup(world, region:Image, nature:Image):
 		plots.append_array(preload("res://terrain/power/solar/apron.gd").masks())
 		plots.append_array(preload("res://terrain/places/mai_verges.gd").masks())
 		plots.append_array(preload("res://terrain/places/luoyu_verges.gd").entries())
+		plots.append_array(preload("res://terrain/places/qiaotou_verges.gd").masks21())
 		for plot in plots:
 			var polygon:=PackedVector2Array()
 			for point in plot[2]:polygon.append(Vector2(point[0],point[1]))

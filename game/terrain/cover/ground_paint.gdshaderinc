@@ -50,6 +50,14 @@ vec3 ground_paint(vec3 base_in,vec2 st,float dist,float broad,float mid,float sm
   front=min(front,min(length(st-vec2(6540.90,7100.70)),length(st-vec2(6572.31,7108.97))));
   reach=min(reach,18.+4.*front);
  }
+ // Bridgehead, road 21. Ease the mask only at these ten doorways.
+ if(abs(st.x-7668.)<38. && abs(st.y-4903.)<55.){
+  float front=min(min(length(st-vec2(7695.47,4949.20)),length(st-vec2(7697.53,4923.11))),min(length(st-vec2(7682.30,4896.60)),length(st-vec2(7667.41,4872.09))));
+  front=min(front,min(length(st-vec2(7649.69,4855.81)),length(st-vec2(7679.53,4947.69))));
+  front=min(front,min(length(st-vec2(7677.81,4925.42)),length(st-vec2(7671.29,4907.01))));
+  front=min(front,min(length(st-vec2(7655.79,4888.34)),length(st-vec2(7639.79,4873.62))));
+  reach=min(reach,18.+4.*front);
+ }
  if(reach<46. && (kind==0.||kind==1.||kind==7.||kind==6.)){
   vec2 sz=vec2(textureSize(cover_kind,0));
   vec2 q=at*sz-.5+vec2(broad-.5,small-.5)*.35;

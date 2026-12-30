@@ -190,7 +190,7 @@ func _wall(group:Node3D,plan:Dictionary,id:String):
 				var pos:=Vector3(u,pt.y,-p[2]) if along else Vector3(p[2],pt.y,-u)
 				st.set_normal(normal)
 				st.set_color(Color(plan.colors[3 if wood else 1]))
-				st.add_vertex(pos+inward*pt.x)
+				st.add_vertex(pos+inward*pt.x+Vector3.UP*p[3])
 				count+=1
 	if count>0:
 		var rail:=MeshInstance3D.new()
@@ -227,7 +227,7 @@ func _rug(group,plan):
 				var uv:Vector2=v+half
 				st.set_normal(Vector3.UP)
 				st.set_uv(uv)
-				st.add_vertex(Vector3(r[0]+uv.x,.0055 if v==a or v==b else .014,-r[1]-uv.y))
+				st.add_vertex(Vector3(r[0]+uv.x,r[4]+(.0055 if v==a or v==b else .014),-r[1]-uv.y))
 		var item:=MeshInstance3D.new()
 		item.mesh=st.commit()
 		item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

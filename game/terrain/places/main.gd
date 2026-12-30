@@ -32,6 +32,7 @@ var signals := preload("res://terrain/signals/controller.gd").new()
 var signal_moves = preload("res://terrain/places/signal_moves.gd").new()
 var hand_lane=preload("res://terrain/hand/lane.gd").new()
 var luoyu_lane=preload("res://terrain/hand/lane.gd").new()
+var bridge_lane=preload("res://terrain/hand/lane.gd").new()
 var craft=preload("res://terrain/hand/section.gd").new()
 var village_wear = preload("res://terrain/places/wear.gd").new()
 var jambs = preload("res://terrain/places/jambs.gd").new()
@@ -128,6 +129,7 @@ func _ready():
 	cloud_entries.load_bank("res://terrain/places/cloud_entries.bin")
 	flight_clearance.load_bank("res://terrain/places/flight_clearance.bin")
 	answered_steps.load_bank("res://terrain/places/answered_steps.bin")
+	answered_steps.load_bank("res://terrain/places/qiao_walls.bin")
 	flight_clearance.load_bank("res://terrain/places/clearance19.bin")
 	flight_clearance.load_bank("res://terrain/places/crane_flights.bin")
 	crane_corners.load_bank("res://terrain/places/crane_corners.bin")
@@ -212,6 +214,9 @@ func _ready():
 	craft.reserve(materials)
 	hand_lane.reserve(materials)
 	luoyu_lane.reserve(materials,materials[hand_lane.slot])
+	bridge_lane.bind_surface(materials,"lane21.bin",preload("res://terrain/hand/bridge_lane.gdshader"),{
+		"aggregate":materials[hand_lane.slot].get_shader_parameter("aggregate"),
+		"chips":materials[luoyu_lane.slot].get_shader_parameter("chips")})
 	shop_quality()
 	quality.changed.connect(shop_quality)
 	add_child(crops)
@@ -227,6 +232,7 @@ func shop_quality(_keys=[]):
 	craft.material.set_shader_parameter("detail",int(quality.number("scenery","ground")))
 	materials[hand_lane.slot].set_shader_parameter("detail",int(quality.number("scenery","ground")))
 	materials[luoyu_lane.slot].set_shader_parameter("detail",int(quality.number("scenery","ground")))
+	materials[bridge_lane.slot].set_shader_parameter("detail",int(quality.number("scenery","ground")))
 	for i in [0,1,2,3,5,6,7]:materials[shop_start+i].set_shader_parameter("detail",int(quality.number("scenery","ground")))
 
 func _exit_tree():
@@ -473,7 +479,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 	var forest := {}
 	var batches = [0,1]
 	for k in range(0,rows.size(),4):
-		if craft.glazing(paths[rows[k]][0],rows[k+1]):rows[k+2]=1
+		var glazing=craft.glazing(paths[rows[k]][0],rows[k+1])
+		if glazing>=0:rows[k+2]=glazing
 		elif rows[k+2]==1 and paths[rows[k]][0].begins_with("town/star/houses"):
 			rows[k+2]=7
 		elif preload("res://terrain/places/antler_walk.gd").paper(paths[rows[k]][0],rows[k+1]):
@@ -677,8 +684,12 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				preload("res://terrain/places/mai_verges.gd").steps(rows[i+1],geometry)
 			if source=="terrain/places/junctions.bin" and rows[i+1]==6514775:preload("res://terrain/places/mai_verges.gd").aprons(geometry)
 			if source=="wheat/luoyu/village.bin" and rows[i+1]==3128365:preload("res://terrain/places/luoyu_verges.gd").passage(geometry)
+			if source=="wheat/qiaotou/homes.bin" and rows[i+1]==1507620:preload("res://terrain/places/qiaotou_verges.gd").return_cap(geometry)
+			if source=="wheat/qiaotou/homes.bin" and rows[i+1]==1518501:preload("res://terrain/places/qiaotou_verges.gd").flight(geometry)
 			hand_lane.take(source,rows[i+1],geometry,meshes)
 			luoyu_lane.take(source,rows[i+1],geometry,meshes)
+			bridge_lane.take(source,rows[i+1],geometry,meshes)
+			if source=="wheat/qiaotou/village.bin" and rows[i+1]==2421085:preload("res://terrain/places/qiaotou_bays.gd").bank(geometry)
 			if source=="wheat/luoyu/village.bin" and rows[i+1]==10429184:preload("res://terrain/places/luoyu_hedge.gd").trim(geometry)
 			if craft.take(source,rows[i+1],geometry,edges,forest):continue
 			if source=="wheat/homes.bin":

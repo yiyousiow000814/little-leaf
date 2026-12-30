@@ -47,7 +47,9 @@ func mount(parent: Node3D, slug: String):
 	if slug in ["cherry","onsen","oldcity"]:preload("res://terrain/places/portal20_rails.gd").new().mount(holder,slug,by_place.get(slug,[]))
 	if slug in ["cherry","maple"]:preload("res://terrain/places/spring22.gd").mount(holder,slug,stone)
 	if slug=="luoyu":preload("res://terrain/places/luoyu_verges.gd").new().mount(holder)
+	if slug=="qiaotou":preload("res://terrain/places/qiaotou_verges.gd").new().mount(holder)
 	for row in by_place.get(slug,[]):
+		if slug=="qiaotou" and str(row[0])=="11740":continue # Use the five original dressed treads.
 		if slug=="luoyu" and str(row[0])=="12314":row=preload("res://terrain/places/luoyu_verges.gd").flight(row)
 		if slug=="leaf" and str(row[0])=="13308":continue # Aligned to 1925, no threshold flight.
 		if slug=="star" and str(row[0])=="16695":continue # Side stairs in star_fronts.bin.
