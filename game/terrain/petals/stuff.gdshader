@@ -1,5 +1,5 @@
 shader_type spatial;
-// #740 b081c648 / stuff for the two high/low street styles.
+// #740 b081c648 / stuff with #740 f8a58fa9 quay brass.
 // One shader, one surface per material: 0 clay, 1 cast iron, 2 brass, 3 wood, 4 roof tile, 5 stone, 6 brushed metal.
 // COLOR.r = how strongly the lamp's own light washes that point.
 render_mode cull_disabled;
@@ -35,6 +35,9 @@ void fragment(){
 	if(kind==1){
 		float grain = fb(o*130.); h = grain*.0011*near; float wear = smoothstep(.60,.76,fb(o*vec3(9.,5.,9.)));
 		c *= .82+.36*fb(o*7.); c = mix(c,c*.55+vec3(.055,.030,.018),wear*.45); c *= .9+.2*grain; rough = .62; spec = .45; rim = .34;
+	} else if(kind==2){
+		float p = smoothstep(.48,.70,fb(o*vec3(16.,11.,16.))); h = (fb(o*90.)*.0008+p*.0006)*near;
+		c = mix(c*(.85+.3*fb(o*28.)),vec3(.10,.30,.26),p*.50*(1.-.5*COLOR.r)); rough = mix(.36,.8,p); spec = .55; rim = .25;
 	} else if(kind==5){
 		float s = fb(o*22.); h = (s*.0045+n3(o*170.)*.0012)*near; c *= .72+.42*fb(o*6.)+.22*(n3(o*140.)-.5);
 		c = mix(c,c*vec3(.62,.66,.52),(1.-smoothstep(.02,.20,o.y+.1*s))*.7); rough = 1.; spec = 0.; rim = .06;

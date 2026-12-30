@@ -6,6 +6,9 @@ const LEAF_HIGH := "小叶镇_大街_高"
 const LEAF_LOW := "小叶镇_大街_低"
 const STAR_HIGH := "星川_步行街_高"
 const STAR_LOW := "星川_步行街_低"
+const PORT_HIGH := "灯河港_街上_高"
+const PORT_LOW := "灯河港_街上_低"
+const BUD := preload("res://terrain/petals/glass.gdshader")
 const SURFACE := preload("res://terrain/petals/stuff.gdshader")
 const EMITTER := preload("res://terrain/petals/light.gdshader")
 const GLASS := preload("res://terrain/petals/glow2.gdshader")
@@ -14,6 +17,8 @@ var _fixtures := {}
 var _materials := {}
 var _sources := {}
 var _quads := {}
+var _lifts := {}
+var _centres := {}
 
 func _init():
 	var file := FileAccess.open(DATA,FileAccess.READ)
@@ -25,6 +30,7 @@ func _init():
 	var p := 0
 	for style in manifest:
 		_sources[style]=manifest[style].lights
+		_lifts[style]=manifest[style].lift
 		_fixtures[style]=[]
 		for lod in ["near","far"]:
 			var target := ArrayMesh.new()
@@ -46,17 +52,32 @@ func _init():
 				var index := target.get_surface_count()
 				target.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
 				target.surface_set_name(index,part[0])
-				target.surface_set_material(index,_material(part[0]))
+				var key:String=part[0]
+				if style in [PORT_HIGH,PORT_LOW]:
+					if key=="铁":key="铸铁"
+					if key=="光_玻璃":key=style
+				target.surface_set_material(index,_material(key))
 			_fixtures[style].append(target)
 	assert(p==size)
-	for style in [LEAF_HIGH,LEAF_LOW]:
+	for style in [LEAF_HIGH,LEAF_LOW,PORT_HIGH,PORT_LOW]:
 		# Only the halo changes size here. Body and emitter positions in the
 		# raised GLBs are already final, including the dimensions of the base.
 		var quad := QuadMesh.new()
 		var material := _material("halo:"+style)
-		material.set_shader_parameter("size",Vector2.ONE*2.2*float(manifest[style].lift[3]))
+		var quay:bool=style in [PORT_HIGH,PORT_LOW]
+		var width:=2.6 if quay else 2.2
+		material.set_shader_parameter("size",Vector2.ONE*width*float(manifest[style].lift[3]))
+		_centres[style]=_crown(style,Vector3.UP*3.72) if quay else Vector3.UP*float(_sources[style][0].p[1])
 		quad.material=material
 		_quads[style]=quad
+
+# Top-only mapping from the lamp4 generator. Both the foot points of
+# the four glass buds and the halo are above the stretched pole segment.
+func _crown(style:String, v:Vector3) -> Vector3:
+	var lift:Array=_lifts[style]
+	assert(v.y>lift[1])
+	var pivot:=Vector3.UP*float(lift[1])
+	return pivot+Vector3.UP*float(lift[2])+(v-pivot)*float(lift[3])
 
 func _material(key:String) -> ShaderMaterial:
 	if _materials.has(key):return _materials[key]
@@ -64,9 +85,11 @@ func _material(key:String) -> ShaderMaterial:
 	mat.resource_name=key
 	var params := {}
 	match key:
-		"铁","石","金属":
+		"铁","石","金属","铸铁","铜":
 			mat.shader=SURFACE
 			match key:
+				"铸铁":params={kind=1,base=Color("2f5a5c"),dark=Color("163238"),wash=Color("ffc27a"),sky=Color("7f9ce0")}
+				"铜":params={kind=2,base=Color("c79a55"),dark=Color("7a5430"),wash=Color("ffc27a"),sky=Color("b7b0dc")}
 				"铁":params={kind=1,base=Color("2c5a40"),dark=Color("142c24"),wash=Color("ffe08c"),sky=Color("8fa8e8")}
 				"石":params={kind=5,base=Color("a39f9c"),dark=Color("6d6a72"),wash=Color("ffb870"),sky=Color("8f98d8")}
 				"金属":params={kind=6,base=Color("b9b2a8"),dark=Color("6c6c78"),wash=Color("ffe6c4"),sky=Color("8fa8e8")}
@@ -80,6 +103,18 @@ func _material(key:String) -> ShaderMaterial:
 			var image := noise.get_seamless_image(128,128)
 			image.generate_mipmaps()
 			params={fibre=ImageTexture.create_from_image(image),power=1.}
+		PORT_HIGH,PORT_LOW:
+			mat.shader=BUD
+			var buds:Array[Vector4]=[]
+			for i in 4:
+				var t:=TAU*(i-1)/3.+PI/6.
+				var v:=Vector3(0.,3.46,0.) if i==0 else Vector3(.43*sin(t),3.20,.43*cos(t))
+				var pos:=_crown(key,v)
+				buds.append(Vector4(pos.x,pos.y,pos.z,(1.12 if i==0 else .86)*float(_lifts[key][3])))
+			params={buds=buds,fibre=_material("光_叶").get_shader_parameter("fibre")}
+		"halo:"+PORT_HIGH,"halo:"+PORT_LOW:
+			mat.shader=HALO
+			params={hue=Color("ffb868"),power=.34,size=Vector2.ONE}
 		"halo:"+LEAF_HIGH,"halo:"+LEAF_LOW:
 			mat.shader=HALO
 			params={hue=Color("ffd890"),power=.22,size=Vector2.ONE}
@@ -126,7 +161,7 @@ func batch(parent:Node3D,style:String,transforms:Array,custom:Array=[],far_lod:b
 	group.layers=2
 	if _quads.has(style):
 		var centers := []
-		for t in transforms:centers.append(t.translated_local(Vector3(0.,_sources[style][0].p[1],0.)))
+		for t in transforms:centers.append(t.translated_local(_centres[style]))
 		var glow := _instances(group,_quads[style],centers,custom)
 		glow.extra_cull_margin=1.5
 	return group

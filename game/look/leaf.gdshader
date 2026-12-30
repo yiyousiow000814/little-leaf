@@ -5,6 +5,7 @@ render_mode cull_disabled,specular_disabled,ambient_light_disabled,skip_vertex_t
 uniform sampler2D leaf:filter_linear_mipmap;
 uniform vec3 amb:source_color=vec3(.4,.5,.8);
 uniform float amb_e=.6;
+uniform float evening=0.; // after dark leaves lose colour and sink into the blue
 uniform float directional_gain=1.;
 uniform float lift=1.; // pale petals glow a little in the shade
 varying vec3 wn;varying vec4 tint;varying float ao;
@@ -29,6 +30,7 @@ void fragment(){
  if(t.a<.42)discard;
  NORMAL=normalize((VIEW_MATRIX*vec4(normalize(wn),0.)).xyz);
  ALBEDO=tint.rgb*(.72+.36*t.r);
+ ALBEDO=mix(ALBEDO,dot(ALBEDO,vec3(.25,.6,.15))*vec3(.50,.66,.80),.50*evening)*(1.-.42*evening);
  AO=1.;
  float up=.5+.5*wn.y;
  EMISSION=ALBEDO*amb*amb_e*lift*mix(.42,1.05,up)*mix(.45,1.,ao);

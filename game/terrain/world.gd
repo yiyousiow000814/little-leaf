@@ -510,6 +510,10 @@ func _ready():
 		sky=preload("res://terrain/worldlight.gd").new()
 		add_child(sky)
 		sky.install(self,get_node("places"))
+		var night=preload("res://terrain/night/main.gd").new()
+		night.name="night"
+		add_child(night)
+		night.setup(self)
 		if has_node("outland"):get_node("outland").doors.schedule=sky
 	cam.far=64000.
 	cam.near=1.6

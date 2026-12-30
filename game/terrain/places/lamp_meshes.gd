@@ -102,6 +102,16 @@ static func contact(body: StaticBody3D,key: String,frame: Transform3D,scale: flo
 	elif key=="bank":radial=.114
 	elif key=="leaf" or key=="oasis":radial=.14
 	if key=="petal":radial=.21
+	if key=="bud":
+		# Hexagonal base of radius .245, narrow stem above the first 40 cm.
+		var base:=CollisionShape3D.new()
+		var foot:=CylinderShape3D.new()
+		foot.radius=.245
+		foot.height=.40
+		base.shape=foot
+		base.position=frame*Vector3.UP*.20
+		body.add_child(base)
+		radial=.177
 	if key=="leaf_blade":
 		# The two leaves open along local Z. Bound the actual silhouette in
 		# three height bands so a pedestrian can pass beside the thin edge.
@@ -145,7 +155,9 @@ func create(cell: Vector2i):
 				body.collision_layer=16
 				body.collision_mask=0
 				root.add_child(body)
-			contact(body,"petal" if style[0].begins_with("小叶镇_大街_") else "leaf_blade",pose,1.)
+			var shape:="petal" if style[0].begins_with("小叶镇_大街_") else "leaf_blade"
+			if style[0].begins_with("灯河港_街上_"):shape="bud"
+			contact(body,shape,pose,1.)
 			continue
 		var angle := float(row[4]) if mount.is_empty() else float(mount[3])
 		var axes:=Basis(Vector3.UP,-angle).scaled(Vector3.ONE*scale)

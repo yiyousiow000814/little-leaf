@@ -1,0 +1,22 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Trimmed sign triangles 176
+Archipelago 0f106335ae3e0f0a1d6ce018573d2dc2add4149c tiles 851 grid 4668.0x2934.0
+Star tiles [11110, 11121, 11122] lamps 60 mirrors 38 signs 12 3
+Tile 11110 materials [0]
+Tile 11121 materials [0]
+Tile 11122 materials [0]
+Bowl sign 25085.28 10573.9 clearance 3.44080943167213
+Bowl sign 25085.28 10574.45 clearance 3.44324548549785
+Bowl sign 25085.28 10575.0 clearance 3.44240234105588
+Bowl sign 25085.4 10573.9 clearance 3.44153594839578
+Bowl sign 25085.4 10574.45 clearance 3.44346868375615
+Bowl sign 25085.4 10575.0 clearance 3.44200225496298
+Bowl sign 25085.52 10573.9 clearance 3.44226246511939
+Bowl sign 25085.52 10574.45 clearance 3.44369188201442
+Bowl sign 25085.52 10575.0 clearance 3.44160216887003
+Tier 0 active 15 shadows 0 rain sources 8 overlays 3
+Tier 1 active 30 shadows 0 rain sources 20 overlays 3
+Tier 2 active 60 shadows 0 rain sources 38 overlays 3
+Tier 3 active 60 shadows 4 rain sources 38 overlays 3
+Star verification PASS

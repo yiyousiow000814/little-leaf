@@ -1,0 +1,27 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Archipelago 0f106335ae3e0f0a1d6ce018573d2dc2add4149c tiles 851 grid 4668.0x2934.0
+STAIR 0.0 from (23437.43, 7.440823, 13184.28) overlays 95
+guard true
+water (23455.73, -0.3368, 13181.46)
+return (23437.43, 7.440823, 13184.28)
+STAIR 1.0 from (23581.32, 6.560519, 13161.31) overlays 135
+guard true
+water (23596.7, -0.3444, 13153.88)
+return (23581.32, 6.560519, 13161.31)
+STAIR 2.0 from (23738.79, 6.215872, 13096.07) overlays 138
+guard true
+water (23755.35, -0.3397, 13093.26)
+return (23738.79, 6.215872, 13096.07)
+STAIR 3.0 from (23888.08, 6.827443, 13066.67) overlays 136
+guard true
+water (23903.43, -0.3551, 13058.53)
+return (23888.08, 6.827443, 13066.67)
+rail_collision_checks open=65 protected=26
+low lights=16 reflections=8
+medium lights=31 reflections=20
+high lights=61 reflections=36
+best lights=61 reflections=36
+dry after rainfall, reflective overlay=0.0
+day lights=0 overlays=0
+round_trips=4 moves=2406 failures=0

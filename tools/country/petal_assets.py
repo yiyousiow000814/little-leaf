@@ -1,5 +1,4 @@
-"""Bake the two street fixtures from the approved #740 files. No shape processing."""
-from pathlib import Path
+"""Bake the three street fixtures from the approved #740 files. No shape processing."""
 import hashlib
 import io
 import json
@@ -7,14 +6,15 @@ import struct
 import subprocess
 import sys
 import zlib
+from pathlib import Path
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT/'game/terrain/petals'
-QA = ROOT/'docs/design/godot3d/homes/round29/assets'
-SOURCE = 'b081c648:docs/design/world/codex/共用/路灯/款式/'
-STYLES = ['小叶镇_大街_高', '小叶镇_大街_低', '星川_步行街_高', '星川_步行街_低']
+QA = ROOT/'docs/design/godot3d/homes/night/lamps'
+SOURCE = 'f8a58fa9:docs/design/world/codex/共用/路灯/款式/'
+STYLES = ['小叶镇_大街_高', '小叶镇_大街_低', '星川_步行街_高', '星川_步行街_低', '灯河港_街上_高', '灯河港_街上_低']
 
 
 def original(path):
@@ -83,8 +83,8 @@ def main():
                 d[lod].append([mat,len(coords[0]),len(faces)])
                 for a in coords+[faces]:
                     stream.write(a.tobytes())
-            table.append(dict(path=path,sha256=hashlib.sha256(raw).hexdigest(),lights=lights,lift=d["lift"],
-                              triangles=sum(r[2] for r in d[lod]),primitives=d[lod]))
+            table.append({'path': path,'sha256': hashlib.sha256(raw).hexdigest(),'lights': lights,'lift': d["lift"],
+                              'triangles': sum(r[2] for r in d[lod]),'primitives': d[lod]})
         assert [m[0] for m in d['near']]==[m[0] for m in d['far']]
     meta=json.dumps(manifest,separators=(',',':'),ensure_ascii=False).encode()
     body=stream.getvalue()

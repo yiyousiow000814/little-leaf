@@ -114,6 +114,7 @@ func apply(sky, altitude: float):
 		for m in foliage:
 			m.set_shader_parameter("amb",row[8])
 			m.set_shader_parameter("amb_e",row[9])
+			m.set_shader_parameter("evening",smoothstep(.45,1.,evening))
 	var daylight := smoothstep(.2,.8,sky.day)
 	sky.sun.light_color = row[6]
 	sky.sun.light_energy = row[7]*daylight*(1.-rain*.94)

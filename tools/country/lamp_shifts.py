@@ -165,7 +165,7 @@ def create(root):
     styled = {int(k) for k in styles if int(k) > 10000}
     assert styled == set(range(10334, 10380)) | set(range(10449, 10453)) | set(
         range(11280, 11290)
-    )
+    ) | set(range(12446, 12464))
     extra = styled - set(rr)
     assert not styled.intersection(target["skip"] + target["missing"])
     gr.update({i: final[i] for i in sorted(extra)})
@@ -186,6 +186,14 @@ def create(root):
             assert spans[0][5] == "lampglass" and spans[1][4] == (
                 80 if i in {10394, 10371, 10362} else 258
             )
+        if i == 12446:
+            # The nearby traffic prop in 510..599 is separate from the
+            # complete quay pole (4956..5213) and its own twelve glass faces.
+            spans = [spans[0], spans[-1]]
+            assert [(s[1], s[3], s[4]) for s in spans] == [
+                (1830, 72, 12),
+                (939809, 4956, 258),
+            ]
         if i == 10534:
             # Station sign shares this material batch. Only the final 80
             # triangles belong to this leaf pole, not the 27 sign faces.
@@ -199,7 +207,10 @@ def create(root):
         opaque = sum(m[4] for m in spans if m[5] == "traffic")
         lens = sum(m[4] for m in spans if m[5] != "traffic")
         expected = {12906: 474, 12699: 1278, 13400: 266, 12971: 303, 12875: 394}
-        if i in expected:
+        if i == 12460:
+            # Broken bulb and its old support. Still dark after replacement.
+            assert (opaque, lens) == (279, 18)
+        elif i in expected:
             assert (opaque, lens) == (expected[i], 24)
         else:
             assert (opaque, lens) in {
@@ -267,7 +278,8 @@ def create(root):
         )
         lst.append([start, count, i, delta])
     for i in styled:
-        assert counts[i] == (98 if final[i][6] == "leaf" else 282)
+        expected_count = {"leaf": 98, "star": 282, "fogport": 270}
+        assert counts[i] == (297 if i == 12460 else expected_count[final[i][6]])
     write("lamp_shifts_styles.json", optional)
     write("lamp_shifts.json", idx)
     print(len(rr), len(rows), len(idx), sorted(drop), "optional", len(extra))

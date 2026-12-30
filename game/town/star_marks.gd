@@ -111,8 +111,10 @@ func _ready():
 		atlas.blit_rect(img,Rect2i(0,0,256,256),Vector2i(i%8,i>>3)*256)
 	atlas.fill_rect(Rect2i(1792,1792,256,256),Color.WHITE)
 	atlas.generate_mipmaps()
+	var food_street=town.name=="places" and scene.get_node_or_null("night")!=null
 	for row in manifest.lights:
 		var point=Vector3(row[0],row[1],row[2])
+		if food_street and preload("res://terrain/night/star_trim.gd").former_light(point):continue
 		if not row[5]:
 			var cell=tile(point)
 			if not strips.has(cell):strips[cell]=[]
@@ -137,6 +139,7 @@ func _ready():
 		a[Mesh.ARRAY_TEX_UV]=town.block(fp).to_vector2_array()
 		a[Mesh.ARRAY_COLOR]=town.block(fp).to_color_array()
 		a[Mesh.ARRAY_TEX_UV2]=town.block(fp).to_vector2_array()
+		if food_street:preload("res://terrain/night/star_trim.gd").prints(i,a)
 		var mesh=ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
 		var panel=MeshInstance3D.new()

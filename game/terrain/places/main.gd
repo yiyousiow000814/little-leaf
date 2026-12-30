@@ -69,6 +69,7 @@ var materials := []
 var station_exteriors := {}
 var snow_lane = preload("res://terrain/places/snow_lane.gd").new()
 var city_marks: Node3D
+var food_signs:=false
 var reader := Thread.new()
 var lock := Mutex.new()
 var wake := Semaphore.new()
@@ -182,6 +183,7 @@ func _ready():
 	west_trim=materials.size()
 	materials.append(materials[0])
 	var world=get_parent()
+	food_signs=bool(world.get("graded"))
 	if world.get("connected") and world.get("mats"):
 		water_slot=materials.size()
 		materials.append(world.mats[1])
@@ -486,6 +488,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			fp.seek(rows[i+1])
 			var edges := []
 			var raw = village_wear.patch(source,rows[i+1],[block(fp),block(fp),block(fp)])
+			if food_signs and source=="town/star/houses02.bin":
+				preload("res://terrain/night/star_trim.gd").cases(rows[i+1],raw)
 			if source=="town/star/yards00.bin" and rows[i+1]==6083447:
 				var sill=raw[0].to_vector3_array()
 				preload("res://town/star_plaza.gd").lower_sill(sill)
