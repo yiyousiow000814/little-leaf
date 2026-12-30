@@ -29,14 +29,15 @@ void vertex(){
 // Only the internal gangways, in this standalone training scene.
 uniform int car = 0;
 void fragment(){
-    float x = wp.x - 19.6 * float(car >= 6 ? car - 6 : car);
+    float x = op.x;
     float a = abs(x);
     bool end = x < 0.0 ? (car != 0 && car != 6) : (car != 5 && car != 9);
-    if (end && wp.y > 0.003 && wp.y < 2.10) {
-        if (a > (car < 6 || car == 7 ? 9.39 : 8.23) && abs(wp.z) < 0.50) discard;
-        if ((car == 3 || car == 4) && a > 7.92 && a < 8.47 && abs(wp.z-1.03)<0.49) discard;
-        if (car == 7 && a > 8.21 && a < 8.91 && abs(wp.z+1.06)<0.40) discard;
+    if (end && op.y > 0.003 && op.y < 2.10) {
+        if (a > (car < 6 || car == 7 ? 9.39 : 8.23) && abs(op.z) < 0.50) discard;
+        if ((car == 3 || car == 4) && a > 7.92 && a < 8.47 && abs(op.z-1.03)<0.49) discard;
+        if (car == 7 && a > 8.21 && a < 8.91 && abs(op.z+1.06)<0.40) discard;
     }
+    if (car>=6 && end && a>8.44 && a<8.69 && op.z>0.48 && op.z<1.60 && op.y>.55 && op.y<2.2) discard;
 	vec3 c=base.rgb; if(has_tex) c=texture(tex,UV).rgb*base.rgb;
 	vec3 n=normalize(NORMAL); float up=(INV_VIEW_MATRIX*vec4(n,0.0)).y*0.5+0.5; float ao=COLOR.g; float f=1.0-clamp(dot(n,VIEW),0.0,1.0);
 	c*=mix(0.93,1.07,COLOR.b);

@@ -1,19 +1,23 @@
 extends Node3D
-## Independent walk-through. 1/2 board at a vestibule, mouse to look,
-## WASD walk, E sit/stand, F open window, T change daylight. No cab controls.
+## Independent walk-through. 1/2 select a service at the station, mouse to look,
+## WASD walk, E sit/stand, F vary wind, T change daylight. No cab controls.
 const DIR="res://terrain/sleeper/"
-const Finish=preload("res://terrain/sleeper/finish.gd")
-const LENGTH=19.6
+var spacing=22.
+var rig
+var station
+var world
+var datum=Vector3.ZERO
+var sky
+var aerial_reach=0.
 const GRID=.04
 const FIRST=6
-var climate=preload("res://kit/climate.gd").new()
+var climate
+var effects=preload("res://terrain/sleeper/sounds.gd").new()
 var eye=Camera3D.new()
 var cars:=[]
 var seats:=[]
 var floors:=[]
-var levels:={}
 var train=0
-var last_car=-1
 var foot=Vector3.ZERO
 var yaw=0.
 var pitch=0.
@@ -23,27 +27,37 @@ var target=Vector3.ZERO
 var seat_yaw=0.
 var breeze=.02
 var capturing=false
-var doors=[]
-var cache={}
 var aisles=JSON.parse_string(FileAccess.get_file_as_string(DIR+"aisles.json"))
 
 func _ready():
-	add_child(eye)
-	eye.current=true
+	if "--sakura-stop" in OS.get_cmdline_user_args():
+		# Same survey and world stream as the walking preview.
+		world=load("res://terrain/world.tscn").instantiate()
+		world.manual=true
+		add_child(world)
+		world.set_process(false)
+		world.set_process_unhandled_input(false)
+		station=world.get_node("SakuraStop")
+		datum=station.ORIGIN
+		eye.free()
+		eye=world.cam
+		climate=world.sky
+		climate.rate=0.
+	else:
+		add_child(eye)
+		eye.current=true
+		eye.far=2400.
+		climate=preload("res://kit/climate.gd").new()
+		add_child(climate)
+		climate.hour=17.75
+		climate.setup(eye)
+		sky=climate
+		station=preload("res://terrain/sakura_stop/main.gd").new()
+		add_child(station)
+		station.position=-station.ORIGIN
+		station.focus(station.ORIGIN)
 	eye.near=.038
 	eye.fov=71.
-	eye.far=2400.
-	add_child(climate)
-	climate.hour=17.75
-	climate.setup(eye)
-	var water=MeshInstance3D.new()
-	water.mesh=PlaneMesh.new()
-	water.mesh.size=Vector2(3600,3600)
-	water.position.y=-5.
-	var mat=ShaderMaterial.new()
-	mat.shader=preload("res://terrain/sleeper/sound.gdshader")
-	water.material_override=mat
-	add_child(water)
 	for i in 10:
 		var code=("1_"+str(i+1)) if i<FIRST else "2_"+str(i-FIRST+1)
 		cars.append(code)
@@ -61,6 +75,7 @@ func _ready():
 			if gaps[k>>3] & (1<<(k%8)):heights[k]=0.
 		floors.append(heights)
 		seats.append(layout(i,data["座位"]))
+	add_child(effects)
 	capturing=OS.get_environment("CABIN_QA")!=""
 	board(0)
 	if capturing:inspect()
@@ -92,67 +107,66 @@ func layout(i,source):
 		if free:result.append([p,angle])
 	return result
 
+
 func board(line):
+	if rig:
+		rig.free()
 	train=line
+	rig=preload("res://terrain/sleeper/rig.gd").new()
+	add_child(rig)
+	rig.position=datum
+	rig.prepare(line)
+	if not capturing:
+		rig.cycle.cue.connect(effects.play)
+		effects.play("brake")
+	spacing=rig.spacing
+	rig.refresh(0)
+	rig.sync()
 	seated=false
-	foot=Vector3(8.91,0.,0.)
-	yaw=PI*.5
-	pitch=-.05
-	last_car=-1
-	stream()
-	eye.position=foot+Vector3.UP*1.70
+	foot=Vector3(rig.door_x,0.,-4.42)
+	foot.y=floor_at(foot)
+	yaw=PI
+	pitch=-.04
+	eye.position=viewpoint()
 	eye.rotation=Vector3(pitch,yaw,0)
-	climate.hour=17.75 if train==0 else 10.
+	climate.hour=17.55 if train==0 else 10.
 	climate.advance(0.)
+	if world:world.update_lod(true)
 
 func current():
-	return floori(foot.x/LENGTH+.5)
-func stream():
-	var where=current()
-	if last_car==where:return
-	last_car=where
-	var new_levels={}
-	for j in (6 if train==0 else 4):
-		var i=j+FIRST*train
-		var lod=["near","mid","far"][mini(2,absi(j-where))]
-		var key=cars[i]+"_"+lod
-		if levels.has(key):
-			new_levels[key]=levels[key]
-			continue
-		if cache.has(key):
-			new_levels[key]=cache[key]
-			cache[key].show()
-			continue
-		var doc=GLTFDocument.new()
-		var state=GLTFState.new()
-		var error=doc.append_from_buffer(FileAccess.get_file_as_bytes(DIR+key+".bin"),DIR,state)
-		if error!=OK:
-			push_error(key+" "+error_string(error))
-			continue
-		var model=doc.generate_scene(state)
-		Finish.装(model,train==1,Color(.80,.86,.95),Color(.55,.50,.48),i)
-		passages(model,i)
-		add_child(model)
-		model.position=Vector3(j*LENGTH,0,0)
-		new_levels[key]=model
-		cache[key]=model
-	for key in levels:
-		if not new_levels.has(key):
-			levels[key].hide()
+	return rig.closest(foot.x)
 
-	levels=new_levels
-	doors.clear()
-	for group in levels.values():
-		doors.append_array(group.find_children("动_房门*","Node3D",true,false))
+func riding():
+	return foot.z> -1.81
 
-func floor_at(p:Vector3)->float:
-	var j=floori(p.x/LENGTH+.5)
-	var count=6 if train==0 else 4
-	if j<0 or j>=count or absf(p.z)>1.50:return INF
-	var x=p.x-j*LENGTH
-	if (j==0 and x< -9.13) or (j==count-1 and x>9.16):return INF
-	var vestibule=9.40 if j+FIRST*train in [3,4,7] else (8.22 if train==0 else 8.60)
-	if ((j!=0 and x< -vestibule) or (j!=count-1 and x>vestibule)) and absf(p.z)>.35:return INF
+func local_pos(p):
+	var i=rig.closest(p.x)
+	return rig.get_child(i).transform*Vector3(p.x-i*spacing,p.y,p.z)
+
+func viewpoint():
+	if not riding():
+		var x=rig.anchor+foot.x-rig.cycle.distance
+		return datum+Vector3(x,station.elevation(x,foot.z)+1.7,foot.z)
+	return datum+local_pos(target if seated else foot+Vector3.UP*1.70)
+
+func floor_at(p):
+	var j=rig.closest(p.x)
+	var x=p.x-j*spacing
+	if p.z< -1.92:
+		var at=local_pos(Vector3(p.x,0,p.z))
+		if at.x< -64.4 or at.x>64.6 or p.z< -7.25:return INF
+		return station.elevation(rig.anchor+p.x-rig.cycle.distance,p.z)-at.y
+	if p.z< -1.48:
+		if not rig.gate_at(p) or not rig.cycle.can_cross():return INF
+		return 0.
+	if p.z>1.49:return INF
+	var end=(j==0 and x<0.) or (j==rig.count-1 and x>0.)
+	if end and absf(x)>9.13:return INF
+	if not end:
+		if absf(x)>spacing*.5-.47:
+			return 0. if absf(p.z)<.34 else INF
+		if absf(x)>(8.48 if train==0 else 8.76):
+			return INF if train==1 and p.z>.91 else 0.
 	var cx=floori((x+9.8)/GRID)
 	var cz=floori((p.z+1.71)/GRID)
 	var cells=floors[j+FIRST*train]
@@ -164,22 +178,37 @@ func floor_at(p:Vector3)->float:
 
 func advance(v):
 	var next=foot+v
-	for door in doors:
-		var p=next-door.global_position
+	for door in rig.handles:
+		var p=datum+local_pos(next)-door.global_position
 		if absf(p.z)<.145 and p.x>-.1 and p.x<.92 and door.rotation.y<1.33:return false
 	next.y=floor_at(next)
 	if absf(next.y-foot.y)>.205:return false
 	foot=next
 	return true
 
+func tick_train(dt):
+	var waiting=not riding()
+	var distance=rig.cycle.distance
+	var occupied=rig.gate_at(foot) and absf(foot.z+1.82)<.36
+	rig.cycle.advance(dt,occupied)
+	if waiting:foot.x+=rig.cycle.distance-distance
+	if not capturing:effects.mix_to(riding(),rig.cycle.slide,dt)
+	rig.refresh(current())
+	rig.sync()
+	for door in rig.handles:
+		var p=datum+local_pos(foot)-door.global_position
+		var active=absf(p.x-.42)<.96 and p.z<.88 and p.z> -1.46
+		door.rotation.y=move_toward(door.rotation.y,PI*.5 if active else 0.,dt*3.65)
+
 func sit():
+	if not riding() or foot.z< -1.1:return
 	if seated:
 		seated=false
 		return
 	var idx=current()
 	var best=1.45
 	for slot in seats[idx+FIRST*train]:
-		var p=slot[0]+Vector3.RIGHT*(LENGTH*idx)
+		var p=slot[0]+Vector3.RIGHT*(spacing*idx)
 		var v=(p-foot)*Vector3(1,0,1)
 		var cost=v.length()-.3*v.normalized().dot(-eye.basis.z)
 		if cost>=best:continue
@@ -220,8 +249,9 @@ func _process(dt):
 	RenderingServer.global_shader_parameter_set("train_wind",Vector4(flow.x,0,flow.y,breeze))
 	var sun=sin((climate.hour-6.)*PI/12.)
 	RenderingServer.global_shader_parameter_set("train_lamp",1.-.75*smoothstep(-.16,.3,sun))
-	animate_doors(dt)
 	if capturing:return
+	tick_train(dt)
+	if world:world.update_lod()
 	if not seated:
 		var dir=Vector3(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),0,float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
 		var v=dir.normalized().rotated(Vector3.UP,yaw)*1.68*minf(dt,.09)
@@ -229,127 +259,156 @@ func _process(dt):
 		for j in steps:
 			advance(Vector3.RIGHT*v.x/steps)
 			advance(Vector3.BACK*v.z/steps)
-		stream()
-	var to=target if seated else foot+Vector3.UP*1.70
+		rig.refresh(current())
+	var to=viewpoint()
 	eye.position=eye.position.lerp(to,1.-exp(-dt*12.))
 	eye.rotation=Vector3(pitch,lerp_angle(eye.rotation.y,yaw,1.-exp(-dt*17.)),0.)
 
 
-func liner(parent, pos, size, tint):
-	var mesh=BoxMesh.new()
-	mesh.size=size
-	var m=MeshInstance3D.new()
-	m.mesh=mesh
-	var mat=StandardMaterial3D.new()
-	mat.albedo_color=tint
-	mat.emission_enabled=true
-	mat.emission=tint*.34
-	m.material_override=mat
-	parent.add_child(m)
-	m.position=pos
-
-func passages(parent,i):
-	var suite=i==3 or i==4
-	var pale=i>=6
-	var oak=Color("bd9973") if pale else Color("512931")
-	var rim=Color("f7e4c6") if pale else Color("b98d59")
-	for side in [-1.,1.]:
-		if (side<0 and i in [0,6]) or (side>0 and i in [5,9]):continue
-		var centre=1.03 if suite else (-1.06 if i==7 else 0.)
-		var x=side*(8.52 if pale else (8.21 if suite else 9.56))
-		var half=.40 if i==7 else .49
-		for sign_z in [-1.,1.]:
-			liner(parent,Vector3(x,1.06,centre+sign_z*half),Vector3(.28,2.12,.057),oak)
-			liner(parent,Vector3(x,1.06,centre+sign_z*(half-.03)),Vector3(.29,2.12,.012),rim)
-		liner(parent,Vector3(x,2.116,centre),Vector3(.28,.085,half*2.+.06),oak)
-		if suite:
-			liner(parent,Vector3(x,1.05,0.),Vector3(.13,2.1,1.035),oak)
-		if pale:
-			for sign_z in [-1.,1.]:
-				liner(parent,Vector3(side*9.215,1.18,sign_z*1.615),Vector3(1.17,2.36,.065),rim)
-			liner(parent,Vector3(side*9.215,2.37,0.),Vector3(1.17,.07,3.25),oak)
-		var depth=1.17 if pale else .21
-		liner(parent,Vector3(side*(9.8-depth*.5),-.027,0.),Vector3(depth,.05,3.21 if pale else 1.04),oak)
-		for sign_z in [-1.,1.]:
-			liner(parent,Vector3(side*9.72,1.07,sign_z*.505),Vector3(.16,2.14,.046),oak)
-		liner(parent,Vector3(side*9.72,2.14,0.),Vector3(.16,.06,1.06),rim)
-
-func animate_doors(dt):
-	for door in doors:
-		var p=foot-door.global_position
-		var active=absf(p.x-.42)<.96 and p.z<.88 and p.z> -1.46
-		door.rotation.y=move_toward(door.rotation.y,PI*.5 if active else 0.,dt*3.65)
-
 func inspect():
 	var out=OS.get_environment("CABIN_QA")
-	var ok=true
-	for i in 10:
-		if i==6:board(1)
-		var poses=[[-3.,1.5,0.,-9.,1.32,0.],[-7.,1.5,0.,-.8,1.1,-.52],[-2.7,1.49,.28,4.,1.27,-.04],[1.67,1.52,-.01,.16,.96,-.94],[-3.68,1.5,-.02,-5.36,1.00,-.98],[2.47,1.65,1.04,7.,1.05,-.5],[-5.08,2.08,.0,-9.,1.13,0.],[-7.85,1.61,.11,-5.5,.8,1.04],[-7.6,1.54,-.24,2.,1.15,.92],[-5.42,1.54,-.01,7.,1.15,1.]]
-		var pose=poses[i]
-		var offset=Vector3.RIGHT*LENGTH*(i-FIRST*train)
-		var prior=foot
-		foot=offset+Vector3(pose[0],0.,pose[2])
-		stream()
-		eye.look_at_from_position(foot+Vector3.UP*pose[1],offset+Vector3(pose[3],pose[4],pose[5]))
-		opened=true
-		for j in 14:await get_tree().process_frame
-		var begin=Time.get_ticks_usec()
-		for j in 12:await get_tree().process_frame
-		print("WARM ",cars[i]," wall ms/frame ",(Time.get_ticks_usec()-begin)/12000.)
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_jpg(out.path_join(cars[i]+".jpg"),.95)
-		if i==0:
-			for j in 45:await get_tree().process_frame
+	var ok=cycle_check()
+	print("CYCLE ",ok)
+	for line in 2:
+		if line:board(1)
+		var n=str(line+1)
+		var target_x=rig.anchor+rig.spacing*(2 if line==0 else 0)+(-rig.door_x if line==0 else rig.door_x)
+		foot.x=target_x-rig.anchor
+		rig.refresh(current())
+		rig.sync()
+		var y=rig.height(target_x)+1.12
+		eye.fov=51.
+		for state in ["closed","open","inside"]:
+			if state=="open":tick_train(3.5)
+			var p=Vector3(target_x+(-.39 if line==0 else .83),y+1.54,-5.42 if line==0 else -4.91)
+			var focus=Vector3(target_x+(.46 if line==0 else -.45),y+1.03,-1.8)
+			if state=="inside":
+				p=Vector3(target_x,y+1.52,-.03)
+				focus=Vector3(target_x+(4. if line==0 else -4.),y+1.25,0)
+			eye.look_at_from_position(datum+p,datum+focus)
+			if world:world.update_lod(true)
+			for step in (165 if world and state=="closed" else 18):await get_tree().process_frame
 			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_jpg(out.path_join("gust.jpg"),.95)
-		if i in [3,7,8]:
-			var z=[1.03,-1.06,0.][[3,7,8].find(i)]
-			foot=offset+Vector3(-9.03,0.,z)
-			eye.look_at_from_position(foot+Vector3.UP*1.62,offset+Vector3(-7.14,1.22,[1.2,-1.22,0.][[3,7,8].find(i)]))
-			for j in 6:await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_jpg(out.path_join(cars[i]+"_link.jpg"),.94)
-		foot=prior
-		ok=verify_walk(i,offset) and ok
-		print("CABIN ",cars[i]," seats ",seats[i].size()," groups ",levels.size())
-	print("RESULT ",ok)
+			get_viewport().get_texture().get_image().save_jpg(out.path_join(n+state+".jpg"),.96)
+			print(n,state,rig.portals.size()," ",rig.panels.size())
+			if state=="open":
+				var start=Time.get_ticks_usec()
+				for frame in 120:
+					tick_train(.016)
+					if world:world.update_lod()
+					await RenderingServer.frame_post_draw
+				print("120 render FPS ",120000000./(Time.get_ticks_usec()-start))
+		var walked=trial()
+		print("ROUTE ",walked)
+		ok=ok and walked
+		var platform=foot
+		var crossings=0
+		for j in rig.count:
+			for end in [-1.,1.]:
+				if (j==0 and end<0) or (j==rig.count-1 and end>0):continue
+				foot=Vector3(j*spacing+end*rig.door_x,0,-3.)
+				foot.y=floor_at(foot)
+				if move_to(foot.x,-.44) and move_to(foot.x,-3.):crossings+=1
+		print("crossings ",crossings)
+		ok=ok and crossings==2*(rig.count-1)
+		foot=platform
+		var original=viewpoint()
+		tick_train(189.)
+		var drift=viewpoint().distance_to(original)
+		print("missed train drift ",drift," train moved ",rig.cycle.distance)
+		ok=ok and drift<.002 and rig.cycle.distance>1. and not rig.cycle.can_cross()
+		# Re-enter a reachable aisle, take a seat and test riding through departure.
+		foot=Vector3(-4.34 if line==0 else -5.18,0.,.02)
+		foot.y=floor_at(foot)
+		rig.refresh(current())
+		rig.sync()
+		sit()
+		var before=viewpoint()
+		for j in 90:tick_train(1./60.)
+		var progress=before.x-viewpoint().x
+		print("riding ",seated," displacement ",progress)
+		ok=ok and seated and progress>.5
+	print("PASS ",ok)
+	if world:
+		world.queue_free()
+		set_process(false)
+		for i in 5:await get_tree().process_frame
 	get_tree().quit(0 if ok else 1)
 
-func verify_walk(i,offset):
-	var walked=0
-	var sat=false
-	for marker in aisles.walk[cars[i]]:
-		var p=offset+Vector3(marker[0]*GRID-9.78,0.,marker[1]*GRID-1.69)
-		if i==0 or i==6:
-			if walked==0:
-				foot=p
-				foot.y=floor_at(foot)
-				walked=1
-		var delta=(p-foot)*Vector3(1,0,1)
-		var steps=roundi(delta.length()/GRID)
-		for j in steps:
-			if not advance(delta/steps):
-				push_error("blocked "+cars[i]+str(foot-offset)+" to "+str(p-offset))
-				return false
-			walked+=1
-			if i in [3,4] and absf(foot.x-offset.x+.30)<.018:
-				var back=foot
-				animate_doors(.6)
-				for dz in 18:
-					if not advance(Vector3.FORWARD*.04):
-						push_error("Suite entry "+str(foot-offset))
-						return false
-				sit()
-				sat=seated
-				if seated:sit()
-				for dz in 18:
-					if not advance(Vector3.BACK*.04):return false
-				if foot.distance_to(back)>.01:return false
-			if not sat and absf(foot.x-offset.x)<5.:
-				sit()
-				if seated:
-					sat=true
-					sit()
-	print("WALK ",cars[i]," steps=",walked," sit/stand=",sat," curtains=",levels[cars[i]+"_near"].find_children("动_窗帘*","MeshInstance3D",true,false).size())
-	return sat
+func move_to(x,z):
+	var start=foot
+	var delta=Vector3(x-foot.x,0,z-foot.z)
+	var steps=ceili(delta.length()/.021)
+	for i in steps:
+		var v=(start+delta*((i+1.)/steps)-foot)*Vector3(1.,0.,1.)
+		if not advance(v):
+			print("BLOCKED ",foot," to ",x," ",z," height ",floor_at(foot+v))
+			return false
+	return true
+
+func trial():
+	foot=Vector3(rig.door_x,0.,-4.42)
+	foot.y=floor_at(foot)
+	if not move_to(foot.x,0.):return false
+
+	for j in rig.count:
+		rig.refresh(j)
+		rig.sync()
+		var code=cars[j+train*FIRST]
+		var seat_ok=false
+		if j==0:
+			var reverse=aisles.walk[code].duplicate()
+			reverse.reverse()
+			if not move_to(9.78,-.01):return false
+			for pair in reverse:
+				if not move_to(pair[0]*GRID-9.78,pair[1]*GRID-1.69):return false
+		for pair in aisles.walk[code]:
+			var x=pair[0]*GRID-9.78+j*spacing
+			var z=pair[1]*GRID-1.69
+			if not move_to(x,z):return false
+		var at=foot
+		if j+train*FIRST in [3,4]:
+			if not move_to(j*spacing+8.93,.92):return false
+			if not move_to(j*spacing-.3,.92):return false
+			tick_train(.5)
+			if not move_to(foot.x,.05):return false
+			sit()
+			seat_ok=seated
+			seated=false
+			if not seat_ok:return false
+			if not move_to(foot.x,.92):return false
+			if not move_to(j*spacing+8.93,.92):return false
+			if not move_to(j*spacing+8.93,at.z):return false
+			if not move_to(at.x,at.z):return false
+		print("through ",code)
+		if j+1<rig.count:
+			if not move_to((j+1)*spacing-9.78,-.01):return false
+	var exit_x=(rig.count-1)*spacing-rig.door_x
+	var path=aisles.walk[cars[train*FIRST+rig.count-1]].duplicate()
+	path.reverse()
+	for pair in path:
+		if not move_to(pair[0]*GRID-9.78+(rig.count-1)*spacing,pair[1]*GRID-1.69):return false
+	return move_to(exit_x,0.) and move_to(exit_x,-3.8)
+
+func cycle_check():
+	var cycle=preload("res://terrain/sleeper/cycle.gd").new()
+	cycle.advance(.38+.3+.58,false)
+	if cycle.slide!=0. or cycle.can_cross():return false
+	cycle.advance(1.3,false)
+	if cycle.step!=0. or cycle.can_cross():return false
+	cycle.advance(.72,false)
+	if not cycle.can_cross():return false
+	cycle.advance(179.99,false)
+	if cycle.phase!=cycle.WAIT:return false
+	cycle.advance(.02,false)
+	if not cycle.warning():return false
+	cycle.advance(2.99,true)
+	if cycle.phase!=cycle.RING or not cycle.can_cross():return false
+	cycle.advance(4.2,false)
+	if cycle.slide>=1. or cycle.step!=0.:return false
+	cycle.advance(1.5,true)
+	if not cycle.can_cross():return false
+	cycle.advance(7.8,false)
+	if cycle.phase!=cycle.RUN or cycle.slide!=0. or cycle.step!=0.:return false
+	cycle.advance(4.,true)
+	return cycle.distance>1. and cycle.outward==0. and not cycle.can_cross()
