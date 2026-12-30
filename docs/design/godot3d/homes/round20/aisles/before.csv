@@ -1,0 +1,4 @@
+area,id,storeys,reached,result,stage,reason,steps,metres,max_rise,start_x,start_z,end_x,end_z,end_h,elapsed_ms
+canopy,2314,1,0,review,inside,inside_path,412,20.505,0.2454,3289.753,7655.217,3273.041,7648.697,91.102,4790
+oyster,2143,1,0,review,inside,inside_path,847,43.630,0.2301,16451.949,5385.530,16422.641,5356.205,36.002,750
+viaduct,16628,1,0,review,inside,inside_path,873,44.094,0.2308,21351.430,7638.268,21353.301,7594.670,15.202,670

@@ -1,6 +1,7 @@
 """Combine disjoint route ledgers. A pass is by complete real walk, not a collision-free marker."""
 from pathlib import Path
 from collections import Counter
+import json
 import math
 import csv
 
@@ -43,7 +44,7 @@ def reconcile():
     for path in ("../round19/grade/outland/followup/street-walk.csv", "../round19/leaf14/checks.csv",
                  "../round19/maple/checks.csv", "../round19/cranewalk/walk.csv", "../round19/inside/walk.csv",
                  "../round19/snow2218/checks.csv", "star20/walk.csv", "star20aisles/walk.csv",
-                 "Forest20/walk.csv", "Test20/walk.csv", "Alt20/walk.csv"):
+                 "Forest20/walk.csv", "Test20/walk.csv", "Alt20/walk.csv", "City20/walk.csv"):
         for r in read(path):
             if not verified(r):
                 continue
@@ -59,6 +60,16 @@ def reconcile():
     write("passed.csv", sorted(passed.values(), key=lambda x:(x["source_area"],x["id"])))
     rest = [v for v in original if key(v) not in passed]
     write("pending.csv", rest)
+    cases = json.loads((root/"../round19/confirm/routes.json").read_bytes())
+    sites = {(c["slug"], c["id"]):c for c in cases}
+    locations = []
+    for item in rest:
+        door, starts = sites[key(item)]["gates"][0][:2]
+        locations.append(dict(area=item["area"], id=item["id"], use=item["use"],
+                              door_x=door[0], door_z=door[2], door_y=door[1],
+                              street_x=starts[0][0], street_z=starts[0][1],
+                              previous_stage=item["stage"], previous_reason=item["reason"]))
+    write("locations.csv", locations)
     print("198:",len(passed), len(rest), Counter(v["source_area"] for v in passed.values()))
     print("unresolved:",Counter(v["reason"] for v in rest))
 

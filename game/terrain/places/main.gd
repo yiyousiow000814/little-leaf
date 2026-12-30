@@ -474,6 +474,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				if kind!=null:finish=5 if kind=="Sidewalk" else 6
 			var geometry = entries.patch(source,rows[i+1],parts,moving,shop_start+finish if finish>=0 else mat)
 			if source=="town/oldcity/houses00.bin" and rows[i+1]==9433996:preload("res://terrain/rooms/junctions.gd").sill_5454(geometry)
+			if source=="town/oldcity/houses01.bin" and rows[i+1]==2485985:preload("res://terrain/rooms/oldcity_rebate.gd").fit(geometry)
 			if station_exteriors.has(source) and station_exteriors[source].has(rows[i+1]):
 				geometry=preload("res://terrain/places/star_lift.gd").patch(str(rows[i+1]),true)
 			geometry = street_fix.patch(paths[file_id][0],rows[i+1],geometry)

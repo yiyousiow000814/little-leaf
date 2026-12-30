@@ -379,6 +379,8 @@ func visit():
 		var aisles:=[0.,.65,-.65,1.35,-1.35,1.95,-1.95]
 		# The side aisle runs behind the two dining tables.
 		if subject.slug=="fogport" and subject.id=="19470":aisles.append(-2.62)
+		if subject.slug=="oyster" and subject.id=="2143":aisles.push_front(2.60)
+		if subject.slug=="viaduct" and subject.id=="16628":aisles.push_front(-.50)
 		for depth in [2.35,2.85,3.35]:
 			for side in aisles:
 				var target:Vector3=door+inward*depth+inward.cross(Vector3.UP)*side
@@ -420,6 +422,9 @@ func visit():
 			if subject.slug=="fogport" and subject.id=="199" and floor_index==7 and winding:
 				var hub:=Vector3(3.15,p[1],-12.95)
 				tread=hub+(tread-hub)*(.72/.58)
+			if winding and subject.slug=="oldcity" and subject.id in ["3343","5502"]:
+				var turn:=Vector3(.46,p[1],-7.86 if subject.id=="5502" else -8.16)
+				tread=turn+(tread-turn).normalized()*.545
 			points.append(origin*tread)
 		var exit:=horizontal(points[-1]-points[-2]).normalized()
 		if winding:

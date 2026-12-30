@@ -38,12 +38,18 @@ oasis,19079,oasis,1,26.847,526,13808.724,7682.022,0.1777,Test20/walk.csv
 oasis,19115,oasis,2,50.303,930,13941.947,7658.602,0.2698,Test20/walk.csv
 oasis,19157,oasis,1,31.248,629,14049.222,7743.501,0.2635,Test20/walk.csv
 oasis,3572,oasis,2,63.126,1196,13710.639,7704.637,0.2547,Test20/walk.csv
+oldcity,17989,oldcity,4,83.372,1430,10116.677,10346.078,0.1941,City20/walk.csv
+oldcity,2341,oldcity,2,62.535,1204,11073.729,10506.853,0.1941,City20/walk.csv
+oldcity,3343,oldcity,2,39.816,712,10105.862,10153.896,0.1941,City20/walk.csv
+oldcity,5424,oldcity,3,78.433,1415,10124.509,10259.229,0.2343,City20/walk.csv
+oldcity,5502,oldcity,3,58.258,1001,10096.313,10373.463,0.1941,City20/walk.csv
 onsen,17361,onsen,3,78.112,1384,22938.451,6944.885,0.1971,../round19/inside/walk.csv
 onsen,242,onsen,4,147.769,2750,23311.947,6897.939,0.1971,../round19/inside/walk.csv
 onsen,245,onsen,3,98.140,1815,23175.188,6910.129,0.1971,Test20/walk.csv
 outland,13617,wheat,1,33.825,676,7061.140,8503.780,0.0225,../round19/grade/outland/followup/street-walk.csv
 outland,2515,outland,4,76.518,1286,12446.854,2487.434,0.1794,../round19/grade/outland/followup/street-walk.csv
 outland,5813,oasis,2,42.694,758,14126.589,7266.642,0.1950,../round19/grade/outland/followup/street-walk.csv
+oyster,2143,oyster,1,95.521,1925,16451.949,5385.530,0.2299,City20/walk.csv
 snow,2218,snow,3,110.310,2074,11488.988,3078.232,0.2929,../round19/snow2218/checks.csv
 snow,8127,snow,2,36.485,672,11371.322,2946.449,0.2794,../round19/snow2218/checks.csv
 star,17310,star,1,42.943,855,24921.324,10562.031,0.2328,star20/walk.csv
@@ -60,3 +66,4 @@ star,7051,star,7,165.678,2901,25208.000,10511.600,0.2000,star20/walk.csv
 star,7389,star,2,45.424,790,24909.234,10426.871,0.1808,star20/walk.csv
 sylvan,124,sylvan,2,99.556,1965,3058.757,3675.113,0.1778,Forest20/walk.csv
 sylvan,147,sylvan,4,119.389,2195,2784.400,3895.400,0.1778,Forest20/walk.csv
+viaduct,16628,viaduct,1,91.827,1820,21351.430,7638.268,0.2308,City20/walk.csv
