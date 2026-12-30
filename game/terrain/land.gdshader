@@ -60,6 +60,8 @@ vec3 meadow(float h){
 #include "res://terrain/canyon.gdshaderinc"
 #include "res://terrain/littoral.gdshaderinc"
 #include "res://terrain/snowline.gdshaderinc"
+#include "res://terrain/places/kasa_snow.gdshaderinc"
+#include "res://terrain/places/kasa_ice.gdshaderinc"
 void vertex(){
  rock_normal=NORMAL;
  wall_mix=VERTEX_ID<wall_count?.61:.39;
@@ -70,9 +72,11 @@ void vertex(){
   if(!(connected && layer==1 && UV.y>1.5))
    v.y= (layer==0 ? textureLod(ground,v.xz/extent,0.).r : textureLod(runoff,v.xz/extent,0.).r)+VERTEX.y;
   if(layer==0 && connected && fine_page) {
+    // Surveyed terrain offsets precede the seasonal layer.
     vec2 local_uv=(v.xz-corner+.5)/769.;
     v.y+=textureLod(lift,local_uv,0.).r;
   }
+  if(layer==0 && connected)v.y+=kasa_sample(v.xz).r*1.275;
   if(layer==0 && !connected && VERTEX.y==0.){
     v.y=inset_height(v,CAMERA_POSITION_WORLD);
     v.y=shoreline(v);
@@ -249,6 +253,7 @@ void fragment(){
   }
   if(beach>0.)c=tide_ground(p,c,lit,norm,biome.b,beach,dist);
   if(gorge_map.r>0.)c=gorge(p,norm,c,gorge_map,dist,false);
+  if(layer==0 && connected)c=kasa_finish(c,st,lit,norm,mid,small,broken+.5);
  }else{
   if(layer==1){
    // The border of the height interpolation apron is dry, even on bends.
@@ -325,6 +330,9 @@ void fragment(){
  value=world_air(value,dist);
  if((layer==1 || layer==2) && quay_weight>0. && dist<395.){
    value=reflect_shore(value,SCREEN_UV,p.y,max(0.,p.y-h),dist,1.-clamp(-ray.y,0.,1.),ripple.x,ripple.y);
+ }
+ if(connected && layer==1 && dist<50. && all(lessThan(abs(st-vec2(21900.,6315.)),vec2(516.,495.)))){
+  value=kasa_ice(value,st,dist,mid,small);
  }
  float direct=receive_canopy?.62*(1.-smoothstep(160.,250.,dist)):0.;
  EMISSION=value*(1.-direct);

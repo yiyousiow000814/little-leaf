@@ -1,0 +1,15 @@
+area,id,use,door_x,door_z,door_y,street_x,street_z,previous_stage,previous_reason,latest,result,stage,steps,metres,max_rise,start_x,start_z
+cloud,16,学院,14482.08,3068.84,574.29,14478.6615,3069.7235,street,path,pathA/README.md,pass,return,1889,125.171,0.1750,14449.400,3072.700
+cloud,2220,教室,14079.1733,3326.7502,463.0,14060.5542,3350.8926,street,path,pathA/README.md,pass,return,1719,89.664,0.2023,14087.100,3298.200
+cloud,2285,量气压的圆屋,14471.1894,3184.9697,547.5,14469.0835,3182.8766,street,path,pathA/README.md,pass,return,459,26.335,0.1765,14470.400,3184.800
+nori,2488,裁成方片，一片一片铺开,20609.87,13370.6,13.0,20618.0069,13367.0828,street,path,pathA/README.md,pass,return,2001,101.122,0.2272,20583.859,13376.850
+oasis,3592,住家,13979.9983,8049.9972,99.14,13993.5522,8051.6569,street,path,pathA/README.md,pass,return,1097,60.146,0.2435,13993.550,8051.660
+plum,2037,晒场,24361.6033,14188.7002,17.2,24344.0146,14183.7348,street,path,pathA/README.md,pass,return,518,23.184,0.1202,24355.359,14188.000
+seagate,2489,炉子对着海，风帮忙吹火,18574.63,7287.25,17.5,18580.2369,7304.6768,street,path,pathB/README.md,pass,return,1536,76.404,0.1417,18590.900,7268.700
+snow,2523,买票，也出租滑雪板和雪鞋,11065.9858,2927.0306,235.6,11061.049,2933.4977,street,path,pathB/README.md,pass,return,2706,155.693,0.2669,11074.000,2962.000
+snow,2524,中间有一个大火炉，湿手套可以挂在上面烤,11071.1867,2955.0842,221.83,11075.7722,2954.9288,street,overlap,pathB/README.md,pass,return,1282,74.996,0.1800,11074.000,2962.000
+snow,2527,缆车的滑雪坡站,11112.4803,2919.2154,217.2,11113.5562,2922.3654,street,overlap,pathB/README.md,pass,return,2285,132.180,0.2709,11117.600,2948.500
+snow,7,缆车站,11595.9124,2813.331,384.8,11580.0,2825.0,street,path,pathB/README.md,pass,return,1502,101.453,0.2210,11580.000,2825.000
+snowgate,16589,付钱、买热饮、借厕所,6917.0328,1282.5999,32.2,6904.62,1262.09,street,path,pathB/README.md,pass,return,2264,114.274,0.2506,6935.550,1259.940
+star,13342,工地,25831.0,10711.0,14.6,25831.0,10680.0,street,path,pathB/README.md,pass,return,2495,130.467,0.2281,25823.801,10680.000
+star,13377,滤水厂,25931.0056,10260.0,15.1,25961.9702,10230.2973,street,path,pathB/README.md,pass,return,4970,249.376,0.1814,25977.801,10302.800

@@ -22,6 +22,7 @@ var soil := Soil.new()
 func setup(world, region:Image, nature:Image):
 	land=world.mats[0]
 	soil.dem=world.dem
+	soil.kasa_snow=world.kasa_snow
 	soil.water=world.rivers
 	soil.region=region
 	soil.nature=nature
@@ -199,6 +200,7 @@ func _install(pos:Vector2i,tier:int,buffers:Array):
 	cells[pos]=[tier,group]
 
 class Soil:
+	var kasa_snow
 	var region:Image
 	var nature:Image
 	var dem:Image
@@ -363,6 +365,9 @@ class Patch:
 			var h:=c.g8*.01
 			var x:=pos.x+dx
 			var z:=pos.y+dz
+			if x>21384. and x<22416. and z>5820. and z<6810.:
+				var edge:=Vector2(maxf(0.,absf(x-21900.)-366.),maxf(0.,absf(z-6315.)-345.)).length()
+				if v>=smoothstep(52.,150.,edge) or s.kasa_snow.depth(x,z)>h:continue
 			var lump:=clampf(1.+s.clump.get_noise_2d(x,z)*3.2,.08,1.5)
 			if u>minf((.42+h*2.2)*lump,1.)*(1.-smoothstep(.25,.7,c.b)):continue
 			var blocked:=false

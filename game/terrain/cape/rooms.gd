@@ -53,6 +53,7 @@ func focus(view:Vector3):
 			add_child(yard)
 			yard.global_transform=yards[key]
 			rooms.furniture.place(yard,region,key)
+			if region=="cape":preload("res://terrain/cape/forecourt.gd").fit(yard,key,get_parent().get_parent())
 			visible_yards[key]=yard
 		elif distance>162.*scale_factor and visible_yards.has(key):
 			visible_yards[key].queue_free()

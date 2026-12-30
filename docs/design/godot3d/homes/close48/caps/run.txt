@@ -1,0 +1,21 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Replaced old rectangular snow triangles 3696 / 3696
+Unit envelopes, crown load and stem variants 48 / 48
+Kasa selected 2064 / 2064
+Outside transforms unchanged 7185. Of 4528 inside fringe, winter 2356, thaw 2172
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.329 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3090
+
+Archipelago 0f106335ae3e0f0a1d6ce018573d2dc2add4149c tiles 851 grid 4668.0x2934.0
+NVIDIA GeForce RTX 3090 (1600, 900) 1.0
+Shot winter 176 / 176
+Shot seat 174 / 174
+Shot wood 203 / 203
+Shot fence 161 / 161
+Shot lamp 171 / 171
+Shot lantern 161 / 161
+Shot pine 162 / 162
+Shot limbs 167 / 167
+Shot walk 201 / 201
+Shot fade 106 / 106

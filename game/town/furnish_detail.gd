@@ -131,6 +131,70 @@ static func bind_sheaves(arrays: Array) -> void:
 	arrays[Mesh.ARRAY_VERTEX] = points
 	arrays[Mesh.ARRAY_NORMAL] = normals
 
+# The B iron stove in the bamboo district has a single luminous box
+# for its window. Its four front corners run down then across, unlike
+# the panel layout expected by hearth(). Keep the frame in cast iron.
+static func fit_firebox(arrays: Array) -> void:
+	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var paint: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var panel: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM0]
+	if v.size()!=810 or panel.size()!=4*v.size() or paint.size()!=v.size():
+		return
+	if paint[0].x!=3967.:
+		return
+	for i in range(170,194):
+		var p:=v[i]
+		if paint[i].x!=615. or absf(absf(p.x)-.155)>.0001 or absf(absf(p.y-.36)-.11)>.0001:
+			return
+		if absf(absf(p.z-.23)-.01)>.0001:
+			return
+		if i>=186 and i<190:
+			if p.z<.2399 or absf(panel[4*i+2]-.22)>.0001 or absf(panel[4*i+3]-.31)>.0001:
+				return
+	for i in range(170,194):
+		if i<186 or i>=190:
+			paint[i]=paint[0]
+			continue
+		panel[4*i]=v[i].x+.155
+		panel[4*i+1]=.47-v[i].y
+		panel[4*i+2]=.31
+		panel[4*i+3]=.22
+	arrays[Mesh.ARRAY_CUSTOM0]=panel
+	arrays[Mesh.ARRAY_TEX_UV2]=paint
+
+# The snow hutches have three shelves and a back panel spanning the
+# entire case, sharing faces with both stiles. Check the four isolated
+# source boxes before fitting the boards into the 40 mm sides.
+static func fit_hutch(arrays: Array) -> void:
+	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	if v.size() != 6802:
+		return
+	const SHELVES := 3892
+	const BACK := SHELVES + 3 * 24
+	const END := BACK + 24
+	for i in range(SHELVES, END):
+		var p := v[i]
+		var y := 1.12 + .3 * floorf(float(i-SHELVES)/24.) if i < BACK else .85
+		var top := y + .03 if i < BACK else 1.9
+		var front := .07 if i < BACK else -.17
+		if not is_equal_approx(absf(p.x), .5):
+			return
+		if not is_equal_approx(p.y, y) and not is_equal_approx(p.y, top):
+			return
+		if not is_equal_approx(p.z, -.19) and not is_equal_approx(p.z, front):
+			return
+	for i in range(SHELVES, END):
+		var p := v[i]
+		if i < BACK:
+			p.x = signf(p.x) * .464
+			p.z = clampf(p.z, -.174, .066) # 4 mm into the back, clear of its outer face.
+		else:
+			p.x = signf(p.x) * .468
+			p.z = maxf(p.z, -.186)
+			p.y = minf(p.y, 1.896)
+		v[i] = p
+	arrays[Mesh.ARRAY_VERTEX] = v
+
 # These two chair kits have fabric and wood faces exactly on top of one
 # another. Keep the post positions. Seat pads overhang by 3 mm, and the
 # upholstered back fits into the 40 mm uprights instead of covering them.

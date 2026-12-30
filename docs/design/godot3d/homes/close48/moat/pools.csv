@@ -1,0 +1,14 @@
+pool,ring,map_m,samples
+1,outer,13.9,216
+2,outer,10.4,34
+3,outer,6.6,62
+4,outer,3.0,211
+5,outer,6.2,34
+6,outer,10.2,26
+7,outer,13.3,24
+8,outer,17.1,765
+9,inner,15.9,65
+10,inner,17.1,216
+11,inner,18.8,162
+12,inner,20.8,39
+13,inner,19.2,84

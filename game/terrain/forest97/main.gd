@@ -176,6 +176,7 @@ func _distance_tree(kind: String, far: bool) -> ArrayMesh:
 
 
 func _mesh(id: int, lod: int, variant: int) -> ArrayMesh:
+	if id>=100:return preload("res://terrain/places/kasa_boughs.gd").model(models,id-100,lod,variant)
 	var key := Vector3i(id,lod,variant if lod==0 else 0)
 	if not models.has(key):
 		var kind: String = species[id]
@@ -188,6 +189,7 @@ func _mesh(id: int, lod: int, variant: int) -> ArrayMesh:
 # stems, clearance radius and understorey flags. Never touch planted rows.
 func _fringe(key:int, groups:Array, floats:PackedFloat32Array) -> Array:
 	var base=Vector2(key%stride,key/stride)*span
+	if preload("res://terrain/places/kasa_boughs.gd").BOUNDS.grow(150.).intersects(Rect2(base,Vector2.ONE*span)):return preload("res://terrain/places/kasa_boughs.gd").fringe(self,key,groups,floats)
 	if not canopy_edge.has_area() or not canopy_edge.grow(525.).intersects(Rect2(base,Vector2.ONE*span)):
 		return [groups,floats]
 	var batches={}

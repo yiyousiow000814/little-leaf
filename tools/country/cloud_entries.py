@@ -12,7 +12,7 @@ PLOTS = {
 anchors = {
     int(row[0]): row[1:6]
     for row in decode(PLACES / "entries/cloud.bin")[0]
-    if row[0].isdigit() and int(row[0]) in PLOTS
+    if row[0].isdigit() and (int(row[0]) in PLOTS or row[0] == "16")
 }
 
 
@@ -91,6 +91,60 @@ def steps(k, patches):
     patches[addr] = [0, len(d)], [(-1, posed(k, parts))]
 
 
+
+def academy(patches):
+    # #740, 星象学院 16. The original straight flight runs out over the
+    # descending public stair. Turn the ten treads along the facade and
+    # meet the upper landing of the north approach at (14480.70, 3070.65).
+    addr, d = packet("houses", 143425)
+    origin, basis = frame(16)
+    old = (d[:, :, :3] - origin) @ basis.T
+    assert len(old) == 250 and old[:186, :, 2].min() > 1.07
+    assert np.isclose(old[186:, :, 1].min(), -3.45, atol=0.001)
+    parts = []
+    s = (167, 163, 155)
+    rise, tread = .163, .30
+    base = -rise * 10
+    # Leave the recess and sill intact. Bring the dressed plinth down to
+    # the ground on both sides, with the toe set into the existing slope.
+    box(parts, -.62, .60, -3.45, -.017, 1.12, 1.38, s)
+    box(parts, -.62, .60, -3.45, -.022, .18, 1.12, s)
+    for step in range(10):
+        u = .60 + tread * step
+        tint = ((182, 176, 165), (178, 174, 163), (181, 178, 170))[step % 3]
+        box(parts, u, u + tread, -3.45, -(step + 1) * rise, .18, 1.38, tint)
+    box(parts, 3.60, 4.76, -3.45, base, .18, 1.38, s)
+    box(parts, 1.81, 4.76, -3.45, base, 1.38, 2.54, s)
+
+    posts = set()
+
+    def rope(points):
+        for x, z, y in points:
+            if (x, z) in posts:
+                continue
+            posts.add((x, z))
+            box(parts, x-.034, x+.034, y-.18, y+.97, z-.034, z+.034, (117,80,57))
+            box(parts, x-.036, x+.036, y+.80, y+.91, z-.036, z+.036, (145,103,66))
+        for (x, z, y), (x1, z1, y1) in zip(points, points[1:]):
+            # A slight catenary between stanchions, matching the outer rope.
+            def knot(t):
+                return x+(x1-x)*t, z+(z1-z)*t, y+(y1-y)*t+.86-.16*t*(1-t)
+            for j in range(4):
+                a, b, h = knot(j/4)
+                c, e, k = knot((j+1)/4)
+                if a == c:
+                    box(parts, a-.018, a+.018, h-.018, h+.018, b, e, (185,146,93), slope=(k-h)/(e-b))
+                else:
+                    box(parts, a, c, h-.018, h+.018, b-.018, b+.018, (185,146,93), rise=(k-h)/(c-a))
+
+    rope([(-.57, .29, 0.), (-.57, 1.332, 0.), (.58, 1.332, 0.)] +
+         [(.58+tread*j, 1.332, -rise*j) for j in (3, 6, 9)])
+    rope([(1.861, 2.49, base), (3.29, 2.49, base), (4.71, 2.49, base)])
+    rope([(4.71, .23, base), (4.71, 1.36, base), (4.71, 2.49, base)])
+    # Only the separate stoop and rail. The final 64 faces are the tower.
+    patches[addr] = [0, 186], [(-1, posed(16, parts))]
+
+
 def open_rail(patches):
     # The public sidewalk and shop sill differ by six centimetres. Preserve both
     # adjacent runs of guardrail and trim strictly within the level landing.
@@ -162,4 +216,5 @@ if __name__ == "__main__":
     for k in PLOTS:
         steps(k, patches)
     open_rail(patches)
+    academy(patches)
     (PLACES / "cloud_entries.bin").write_bytes(encode([], patches))

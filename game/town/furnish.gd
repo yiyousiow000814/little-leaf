@@ -125,11 +125,15 @@ func model(key: String, cut_at:=0., extension:=0., station:=false) -> ArrayMesh:
 			preload("res://town/upholstery.gd").new().tailor(arrays,shape,key)
 		if key.begins_with("墙·挂着的干草束_") and key.ends_with("@雪"):
 			Detail.bind_sheaves(arrays)
+		if key in ["碗盘架_A@雪", "碗盘架_B@雪"]:
+			Detail.fit_hutch(arrays)
 		if key.begins_with("地毯桌椅_") or key.begins_with("小方桌和两张凳_"):
 			Detail.fit_chair_joints(arrays,key)
 		if region=="star" and shape.get_surface_count()==0 and key.ends_with("@城"):
 			preload("res://town/star_seating.gd").stow(arrays,key,shape)
 		var flags := Detail.prepare(arrays,key.begins_with("蔬果台"))
+		if key == "小铁炉_B@眠" and flags:
+			Detail.fit_firebox(arrays)
 		if station: originals.append(arrays)
 		shape.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},flags)
 		shape.surface_set_material(shape.get_surface_count()-1,paints[layer])

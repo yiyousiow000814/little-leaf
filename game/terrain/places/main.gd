@@ -18,6 +18,7 @@ var finishes=preload("res://terrain/places/station_finish.gd").new()
 var shop_start := 0
 var west_trim := -1
 var water_slot := -1
+var antler_slot := -1
 var water_parts := {} # Worker only. Use the baked section, not the paint colour.
 var atlas_crowns := false
 var shop_skin=preload("res://terrain/places/station_skin.gd").new()
@@ -44,6 +45,7 @@ var cloud_entries = preload("res://terrain/places/entries.gd").new()
 var crane_corners = preload("res://terrain/places/entries.gd").new()
 var tramhalls = preload("res://terrain/places/entries.gd").new()
 var flight_clearance = preload("res://terrain/places/entries.gd").new()
+var answered_steps = preload("res://terrain/places/entries.gd").new()
 var tree_rim = preload("res://terrain/places/entries.gd").new()
 var forest_decks = preload("res://terrain/places/entries.gd").new()
 var forest_wells = preload("res://terrain/places/entries.gd").new()
@@ -53,6 +55,7 @@ var cars_fix = preload("res://terrain/places/cars_fix.gd").new()
 var street_fix = preload("res://terrain/places/street_fix.gd").new()
 var tram_grade = preload("res://terrain/places/street_fix.gd").new(true, "tram_grade")
 var station_lane = preload("res://terrain/places/street_fix.gd").new(false,"station_lane")
+var park48 = preload("res://terrain/places/park48.gd").new()
 var pier = preload("res://terrain/places/pier.gd").new()
 var stoops = preload("res://terrain/places/stoops.gd").new()
 var forecourts = preload("res://terrain/places/entries.gd").new()
@@ -73,6 +76,7 @@ var active := {}
 var wanted := {}
 var materials := []
 var station_exteriors := {}
+var kasa_roads = preload("res://terrain/places/kasa_roads.gd").new()
 var snow_lane = preload("res://terrain/places/snow_lane.gd").new()
 var city_marks: Node3D
 var food_signs:=false
@@ -104,6 +108,7 @@ func locate_shed():
 func _ready():
 	rail_platforms.load_bank("res://terrain/places/platforms.bin")
 	rail_platforms.load_bank("res://terrain/places/platforms_out.bin")
+	rail_platforms.load_bank("res://terrain/places/ground48.bin")
 	station_outside.load_bank("res://terrain/places/station_outside.bin")
 	locate_shed()
 	entries.load_bank("res://terrain/places/yard_fix.bin")
@@ -119,6 +124,7 @@ func _ready():
 	star_fronts.load_bank("res://terrain/places/star_fronts.bin")
 	cloud_entries.load_bank("res://terrain/places/cloud_entries.bin")
 	flight_clearance.load_bank("res://terrain/places/flight_clearance.bin")
+	answered_steps.load_bank("res://terrain/places/answered_steps.bin")
 	flight_clearance.load_bank("res://terrain/places/clearance19.bin")
 	flight_clearance.load_bank("res://terrain/places/crane_flights.bin")
 	crane_corners.load_bank("res://terrain/places/crane_corners.bin")
@@ -131,6 +137,7 @@ func _ready():
 	forest_landings.load_bank("res://terrain/places/village_caps.bin")
 	forecourts.load_bank("res://terrain/places/village_sills.bin")
 	forecourts.load_bank("res://terrain/places/forecourts.bin")
+	forecourts.load_bank("res://terrain/places/winter_links.bin")
 	forest_wells.load_bank("res://terrain/places/maple_halls.bin")
 	var fp = FileAccess.open("res://terrain/places/index.bin", FileAccess.READ)
 	var index = JSON.parse_string(block(fp).get_string_from_utf8())
@@ -188,6 +195,7 @@ func _ready():
 		paint.set_shader_parameter("finish",2 if i==7 else i)
 		paint.set_shader_parameter("maps",finishes.maps)
 		materials.append(paint)
+	kasa_roads.reserve(materials,get_parent())
 	snow_lane.reserve(materials)
 	west_trim=materials.size()
 	materials.append(materials[0])
@@ -196,6 +204,8 @@ func _ready():
 	if world.get("connected") and world.get("mats"):
 		water_slot=materials.size()
 		materials.append(world.mats[1])
+	antler_slot=materials.size()
+	materials.append(shell_paint.make(Color(.565,.565,.575),.87,Color("ffc27a")))
 	shop_quality()
 	quality.changed.connect(shop_quality)
 	add_child(crops)
@@ -244,6 +254,7 @@ func waiting_at(point: Vector3) -> bool:
 
 func _stream(eye: Vector3):
 	pier.focus(self,eye)
+	park48.focus(self,eye)
 	stoops.focus(self,districts,eye)
 	var targets := {}
 	var air=flight_radius()
@@ -455,6 +466,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 	for k in range(0,rows.size(),4):
 		if rows[k+2]==1 and paths[rows[k]][0].begins_with("town/star/houses"):
 			rows[k+2]=7
+		elif preload("res://terrain/places/antler_walk.gd").paper(paths[rows[k]][0],rows[k+1]):
+			rows[k+2]=antler_slot
 	for k in range(2,rows.size(),4):
 		if rows[k] >= 4 and not rows[k] in batches:batches.append(rows[k])
 	for mat in batches:
@@ -508,6 +521,9 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source=="town/leaf/town_traffic00.bin" and rows[i+1]==1098088:preload("res://terrain/places/rail_lifts.gd").align(raw)
 			if source=="town/cherry/town_traffic00.bin":preload("res://terrain/places/rail_fixtures.gd").cherry(rows[i+1],raw)
 			if source=="town/crane/town_traffic00.bin":preload("res://terrain/places/rail_fixtures.gd").crane(rows[i+1],raw)
+			if source=="town/crane/yards00.bin":preload("res://terrain/places/moat48.gd").notch(rows[i+1],raw)
+			if source=="town/kasa/yards00.bin":preload("res://terrain/places/kasa_caps.gd").trim(rows[i+1],raw)
+			if source=="town/crane/town_traffic00.bin" and rows[i+1]==1260135:preload("res://terrain/places/moat48.gd").deck(raw)
 			if source=="town/maple/yards00.bin" and rows[i+1]==19576064:preload("res://terrain/places/rail_fixtures.gd").maple(raw)
 			if food_signs and source=="town/star/houses02.bin":
 				preload("res://terrain/night/star_trim.gd").cases(rows[i+1],raw)
@@ -515,6 +531,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				var sill=raw[0].to_vector3_array()
 				preload("res://town/star_plaza.gd").lower_sill(sill)
 				raw[0]=sill.to_byte_array()
+			if source=="town/oyster/earth00.bin" and rows[i+1]==799406:preload("res://terrain/cliffs/river.gd").inlet(raw)
 			if local_water(source,rows[i+1]):
 				if not forest.has(water_slot):forest[water_slot]=[PackedByteArray(),PackedByteArray(),PackedByteArray()]
 				for channel in 3:forest[water_slot][channel].append_array(raw[channel])
@@ -562,6 +579,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source.begins_with("town/leaf/"):
 				geometry = station_lane.patch(source,rows[i+1],geometry)
 			geometry = cars_fix.patch(paths[file_id][0],rows[i+1],geometry)
+			if source=="town/snowgate/fixtures00.bin" or source=="town/oasis/earth00.bin":park48.patch(source,rows[i+1],geometry)
 			if passages.banks.has(source):
 				geometry = passages.patch(source,rows[i+1],geometry,moving,mat)
 			if corridors.banks.has(source) and corridors.banks[source][3].has(rows[i+1]):
@@ -587,6 +605,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if forecourts.banks.has(source) and forecourts.banks[source][3].has(rows[i+1]):
 				geometry=forecourts.patch(source,rows[i+1],geometry,moving,mat)
 			geometry = terrace_fix.patch(paths[file_id][0],rows[i+1],geometry)
+			if answered_steps.banks.has(source) and answered_steps.banks[source][3].has(rows[i+1]):
+				geometry = answered_steps.patch(source,rows[i+1],geometry,moving,mat)
 			if source=="town/leaf/houses01.bin":
 				shop_skin.west(source,rows[i+1],geometry,edges)
 				if shop_skin.shade(forest,west_trim,rows[i+1],geometry,mat):continue
@@ -638,6 +658,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 					forest[finish_slot][channel].append_array(geometry[channel])
 					if not edges.is_empty():forest[finish_slot][channel].append_array(edges[channel])
 				continue
+			if source.begins_with("town/kasa/") and kasa_roads.take(source,rows[i+1],geometry,forest):continue
 			if source.begins_with("town/snow/") and snow_lane.batch(source,rows[i+1],geometry,forest):
 				continue
 			if source=="wheat/homes.bin":
@@ -679,7 +700,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 		if chunk[0].is_empty():continue
 		var output=surface(chunk[0],chunk[1],chunk[2],slot)
 		if chunk.size()==7:finishes.apply(output[0],chunk)
-		if slot==west_trim:
+		if slot==west_trim or slot==kasa_roads.slot:
 			output[0][Mesh.ARRAY_TEX_UV]=chunk[3].to_vector2_array()
 			output[0][Mesh.ARRAY_TEX_UV2]=chunk[4].to_vector2_array()
 		meshes.append(output)
@@ -727,6 +748,7 @@ func door_mesh(gate, panels: Array) -> ArrayMesh:
 	return mesh
 
 func tree_model(kind: String, variant: int, far: bool, skyline: bool=false):
+	if kind.begins_with("kasa_"):return preload("res://terrain/places/kasa_boughs.gd").model(tree_cache,int(kind.right(1)),2 if skyline else int(far),variant)
 	if far and (skyline or atlas_crowns or flight_radius()>0.):
 		var outside=get_parent().get_node_or_null("forest97")
 		var alias={"fir":"pine","canopy":"round"}.get(kind,kind)
@@ -756,6 +778,7 @@ var wild_stems = preload("res://look/wild_stems.gd").new()
 
 func grove(parent, groups, _distance, cell):
 	wild_stems.prune(groups, districts, cell)
+	preload("res://terrain/places/kasa_boughs.gd").grove(groups)
 	# Thaw the southern edge of the snow belt without drawing a line
 	# through a stand. Keep the full shape and the surveyed trunk position.
 	for winter in ["snowfir", "snowbirch"]:

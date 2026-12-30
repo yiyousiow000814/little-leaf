@@ -1,0 +1,21 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.329 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3090
+
+Archipelago 0f106335ae3e0f0a1d6ce018573d2dc2add4149c tiles 851 grid 4668.0x2934.0
+NVIDIA GeForce RTX 3090 (1600, 900) 1.0
+Shot downstream 452 / 452
+Shot upstream 451 / 451
+Shot spill 452 / 452
+Shot gate 465 / 465
+Shot walk 473 / 473
+Shot tower 364 / 364
+Shot ramp 364 / 364
+Shot deck 364 / 364
+Shot lamps 377 / 377
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.329 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3090
+
+Archipelago 0f106335ae3e0f0a1d6ce018573d2dc2add4149c tiles 851 grid 4668.0x2934.0
+NVIDIA GeForce RTX 3090 (1600, 900) 1.0
+Shot gate 453 / 453
+Shot walk 465 / 465

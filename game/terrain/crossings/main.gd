@@ -202,7 +202,9 @@ func read_page(name: String, far: bool) -> Node3D:
 	data.erase("solarrow")
 	preload("res://terrain/trainbridges/rescue.gd").equipment(data)
 	preload("res://terrain/power/solar/parking.gd").level(name,data,page if not far else null)
+	if name=="25_56":preload("res://terrain/places/park48.gd").retire(data)
 	if name=="21_33":seat_shed_equipment(data)
+	if name=="16_45" and not far:preload("res://terrain/cape/yard_gate.gd").mount(page,data,model("bgate"))
 	if name in ["19_30","32_32"]:preload("res://terrain/places/rail_fixtures.gd").rural(name,data)
 	if name=="45_15" and data.has("cbay"):
 		# The old parking bay sits across the new 2505 tunnel mouth.

@@ -2,6 +2,7 @@ extends "res://terrain/stream_quality.gd"
 ## Absolute x/z coordinates, streamed independently from the camera and district nodes.
 const BASE := "res://terrain/paving/"
 const SURFACE := preload("res://terrain/paving/stone.gdshader")
+var peak
 var chunks := []
 var loaded := {}
 var material := ShaderMaterial.new()
@@ -19,6 +20,15 @@ func _ready() -> void:
 
 func _stream(eye: Vector3) -> void:
 	var point := Vector2(eye.x, eye.z)
+	var gap_peak:=point.distance_to(Vector2(14620.,2339.))
+	if not peak and gap_peak < 110.+scenery_scale*360.:
+		peak=preload("res://terrain/paving/white_peak.gd").new()
+		peak.name="SummitChain"
+		add_child(peak)
+		peak.build(material)
+	elif peak and gap_peak>170.+scenery_scale*360.:
+		peak.queue_free()
+		peak=null
 	var radius := horizon_scale * minf(3150., 1400. + maxf(0.,eye.y - 450.) * .8)
 	for i in chunks.size():
 		var row = chunks[i]

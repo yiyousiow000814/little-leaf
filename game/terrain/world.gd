@@ -25,6 +25,7 @@ var last := Vector3.INF
 var dem: Image
 var rivers: Image
 var rock_top: Image
+var kasa_snow=preload("res://terrain/places/kasa_snow.gd").new()
 var which := 0
 
 func chunk(f):
@@ -215,6 +216,8 @@ func terrain_quality(keys:Array):
 const PAGES="res://terrain/atlas/"
 
 func install_world():
+	kasa_snow.install(mats[0])
+	mats[1].set_shader_parameter("kasa_snow",mats[0].get_shader_parameter("kasa_snow"))
 	var spec=JSON.parse_string(FileAccess.get_file_as_string(PAGES+"manifest.json"))
 	meta.blob=spec.version
 	for file in spec.pages:pages[file]=true
@@ -276,7 +279,7 @@ func load_foundations():
 	# Both layers store absolute offsets relative to the same 1 m tile.
 	# Apply thresholds last, exactly as in the collision walk.
 	foundations.clear()
-	for path in ["rooms/soil","rooms/thresholds","rooms/crossing56","outland/grade","terraces/soil","rooms/sill_grade","places/station_grade","elder/soil","places/station_fill","places/oldcity_grade","places/star_ground","places/snow4626","places/platform_grade","places/platform_out_grade","places/halls_grade","tram/sills","depots/grade"]:
+	for path in ["rooms/soil","rooms/thresholds","rooms/crossing56","outland/grade","terraces/soil","rooms/sill_grade","places/station_grade","elder/soil","places/station_fill","places/oldcity_grade","places/star_ground","places/snow4626","places/platform_grade","places/platform_out_grade","places/halls_grade","tram/sills","depots/grade","places/steps_grade","places/park48_grade","places/yard48","places/kasa298_grade"]:
 		if not FileAccess.file_exists("res://terrain/"+path+".bin"):continue
 		var grades=FileAccess.open("res://terrain/"+path+".bin",FileAccess.READ)
 		while grades.get_position()<grades.get_length():
@@ -299,7 +302,7 @@ func connect_places():
 	station.name="station"
 	add_child(station)
 	streams.append(station)
-	for part in ["places","elder","forest97","meadows","trainbridges","roadbridges","rails","tram","boats","crossings","paving","tunnels","cape","outland","depots","rooms","entries","terraces"]:
+	for part in ["places","elder","forest97","meadows","trainbridges","roadbridges","rails","tram","boats","crossings","paving","tunnels","cape","cliffs","outland","depots","rooms","entries","terraces"]:
 		var file="res://terrain/"+part+"/main.gd"
 		if not ResourceLoader.exists(file):
 			push_warning("Missing world part: "+file)
@@ -798,6 +801,7 @@ func height_at(x:float,z:float,include_surface=false):
 						ht+=lerpf(lerpf(lift.get_pixel(u0,v0).r,lift.get_pixel(u0+1,v0).r,offset.x-u0),
 							lerpf(lift.get_pixel(u0,v0+1).r,lift.get_pixel(u0+1,v0+1).r,offset.x-u0),offset.y-v0)
 						break
+				if x>21384. and x<22416. and z>5820. and z<6810.:ht+=kasa_snow.depth(x,z)
 		y=maxf(y,ht)
 	if include_surface and x>=13950 and x<15522 and z>=6240 and z<6900:
 		y=maxf(y,rock_top.get_pixel(floori(x-13950),floori(z-6240)).r)
