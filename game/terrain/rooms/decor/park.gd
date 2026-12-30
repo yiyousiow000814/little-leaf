@@ -10,8 +10,8 @@ var models: Dictionary
 var textures: Dictionary
 var paints: Dictionary
 
-func _init():
-	bank=FileAccess.open("res://terrain/rooms/decor/park.bin",FileAccess.READ)
+func _init(file_name:String="park"):
+	bank=FileAccess.open("res://terrain/rooms/decor/"+file_name+".bin",FileAccess.READ)
 	manifest=JSON.parse_string(bank.get_buffer(bank.get_32()).get_string_from_utf8())
 	start=bank.get_position()
 
@@ -137,6 +137,9 @@ func _items(group: Node3D, plan: Dictionary, close: bool):
 			if key.begins_with("台_") or key.begins_with("墙_"):group.get_node("/root/Quality").distance(node,"scenery",0.,12.)
 			group.add_child(node)
 
+func _wall_tint(colors: Array,_pattern:String):
+	return _tint(3,colors,"123")
+
 func _wall(group: Node3D, plan: Dictionary, id: String):
 	var batches={}
 	for p in plan.panels:
@@ -159,7 +162,7 @@ func _wall(group: Node3D, plan: Dictionary, id: String):
 		var surface=MeshInstance3D.new()
 		surface.mesh=st.commit()
 		surface.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var mat=_tint(3,plan.colors,"123")
+		var mat=_wall_tint(plan.colors,pattern)
 		var c=Color(plan.colors[0])
 		mat.set_shader_parameter("c0",Vector3(c.r,c.g,c.b))
 		mat.set_shader_parameter("art",_image(manifest.walls[pattern]))
@@ -221,6 +224,9 @@ func decorate(house, id, lights):
 	_items(group,plan,false)
 	for p in plan.lights:lights.append(Vector3(p[0],p[1],p[2]))
 	house.set_meta("decor",plan.items.size())
+func _near_plan(plan,at: Vector2,margin: float)->bool:
+	return Rect2(plan.bounds[0],0,plan.bounds[1],plan.bounds[2]).grow(margin).has_point(at)
+
 func refresh(occupants, lights, eye):
 	var prepared:=false
 	for id in occupants:
@@ -228,10 +234,10 @@ func refresh(occupants, lights, eye):
 		var house=occupants[id]
 		var plan=manifest.plans[id]
 		var local=house.to_local(eye)
-		var rect=Rect2(plan.bounds[0],0,plan.bounds[1],plan.bounds[2])
+		var at_local=Vector2(local.x,-local.z)
 		var group=house.get_node("ParkRoad")
 		var detail=group.get_node_or_null("Near")
-		var near=rect.grow(2.35 if detail else 1.8).has_point(Vector2(local.x,-local.z))
+		var near=_near_plan(plan,at_local,2.35 if detail else 1.8)
 		if near and not detail:
 			detail=Node3D.new()
 			detail.name="Near"
@@ -240,7 +246,7 @@ func refresh(occupants, lights, eye):
 			_rug(detail,plan)
 		elif not near and detail:
 			detail.free()
-		elif not near and not prepared and not group.has_meta("primed") and rect.grow(5.).has_point(Vector2(local.x,-local.z)):
+		elif not near and not prepared and not group.has_meta("primed") and _near_plan(plan,at_local,5.):
 			prepared=_prime(plan)
 			if not prepared:group.set_meta("primed",true)
 	for bulb in lights:

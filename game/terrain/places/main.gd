@@ -30,6 +30,8 @@ var power_roofs := preload("res://terrain/power/roofs/cut.gd").new()
 var solar_city := preload("res://terrain/power/solar/city.gd").new()
 var signals := preload("res://terrain/signals/controller.gd").new()
 var signal_moves = preload("res://terrain/places/signal_moves.gd").new()
+var hand_lane=preload("res://terrain/hand/lane.gd").new()
+var craft=preload("res://terrain/hand/section.gd").new()
 var village_wear = preload("res://terrain/places/wear.gd").new()
 var jambs = preload("res://terrain/places/jambs.gd").new()
 var mill_detail = preload("res://terrain/places/mill_detail.gd").new()
@@ -206,6 +208,8 @@ func _ready():
 		materials.append(world.mats[1])
 	antler_slot=materials.size()
 	materials.append(shell_paint.make(Color(.565,.565,.575),.87,Color("ffc27a")))
+	craft.reserve(materials)
+	hand_lane.reserve(materials)
 	shop_quality()
 	quality.changed.connect(shop_quality)
 	add_child(crops)
@@ -218,6 +222,8 @@ func shop_quality(_keys=[]):
 	lock.lock()
 	upload_limit = 36 * 2048 if int(quality.number("scenery","ground")) < 2 else FULL_BATCH
 	lock.unlock()
+	craft.material.set_shader_parameter("detail",int(quality.number("scenery","ground")))
+	materials[hand_lane.slot].set_shader_parameter("detail",int(quality.number("scenery","ground")))
 	for i in [0,1,2,3,5,6,7]:materials[shop_start+i].set_shader_parameter("detail",int(quality.number("scenery","ground")))
 
 func _exit_tree():
@@ -464,7 +470,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 	var forest := {}
 	var batches = [0,1]
 	for k in range(0,rows.size(),4):
-		if rows[k+2]==1 and paths[rows[k]][0].begins_with("town/star/houses"):
+		if craft.glazing(paths[rows[k]][0],rows[k+1]):rows[k+2]=1
+		elif rows[k+2]==1 and paths[rows[k]][0].begins_with("town/star/houses"):
 			rows[k+2]=7
 		elif preload("res://terrain/places/antler_walk.gd").paper(paths[rows[k]][0],rows[k+1]):
 			rows[k+2]=antler_slot
@@ -663,6 +670,12 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				continue
 			if source=="wheat/homes.bin":
 				geometry=mill_detail.patch(rows[i+1],geometry)
+				preload("res://terrain/hand/mai_goods.gd").fit(rows[i+1],geometry)
+				preload("res://terrain/places/mai_verges.gd").steps(rows[i+1],geometry)
+			if source=="terrain/places/junctions.bin" and rows[i+1]==6514775:preload("res://terrain/places/mai_verges.gd").aprons(geometry)
+			hand_lane.take(source,rows[i+1],geometry,meshes)
+			if craft.take(source,rows[i+1],geometry,edges,forest):continue
+			if source=="wheat/homes.bin":
 				if mat==0 and mill_detail.groups.get(rows[i+1]) in ["Walls","Stone","Timber","Roofs"]:
 					meshes.append(surface(geometry[0],geometry[1],geometry[2],3))
 					continue

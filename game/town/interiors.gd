@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Crafted=preload("res://terrain/entries/crafted/doors.gd")
+
 # Decode only nearby plans. All meshes, collisions and props share the facade anchor.
 # #740 Star tower 176 has four levels at 0, 42, 45.4 and 60 metres.
 const STAR_TOWER_HEIGHT := 63.4
@@ -401,6 +403,9 @@ func _bind(plan: Array, parent: Node3D):
 			visual=preload("res://terrain/places/station_detail.gd").wainscot(id,visual)
 			visual=preload("res://terrain/rooms/decor/prints.gd").mount(id,visual)
 			geometry.instance_count=visual.size()/20
+		if district=="wheat" and id in Crafted.INDOOR and kind==0:
+			visual=Crafted.without_trim(visual,config[3])
+			geometry.instance_count=visual.size()/20
 		geometry.buffer = visual
 		cursor += count*80
 		var batch := MultiMeshInstance3D.new()
@@ -439,7 +444,8 @@ func _bind(plan: Array, parent: Node3D):
 	if district=="resin" and id=="2121":
 		layers[id]=preload("res://terrain/places/lookout.gd").lamps(house)
 	hinges[id] = []
-	for q in config[3]:
+	var crafted:bool=district=="wheat" and id in Crafted.INDOOR
+	for q in ([] if crafted else config[3]):
 		var pivot := Node3D.new()
 		pivot.position = Vector3(q[0],q[1],q[2])
 		pivot.rotation.y = q[3]*PI*.5
@@ -473,7 +479,8 @@ func _bind(plan: Array, parent: Node3D):
 		if district in ["outland","depots"] and q[6]==1:
 			leaf.set_meta("reverse",true)
 		hinges[id].append(leaf)
-	furniture.fit_hinges(hinges[id],district,id)
+	if crafted:Crafted.inside(house,id,hinges[id],config[3])
+	else:furniture.fit_hinges(hinges[id],district,id)
 	furniture.place(house,district,id,tracks)
 	# Stalls, chair groups and dividers with navigable gaps. The broad
 	# furniture box would close the passage across the entire grouping.

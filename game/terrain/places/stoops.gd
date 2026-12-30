@@ -40,6 +40,7 @@ func mount(parent: Node3D, slug: String):
 	if slug=="antler":holder.add_child(preload("res://terrain/places/antler_walk.gd").new())
 	if slug=="kasa":preload("res://terrain/places/kasa_caps.gd").mount(holder)
 	if slug=="wheat":preload("res://terrain/places/wheat_sills.gd").new().mount(holder)
+	if slug=="wheat":preload("res://terrain/places/mai_verges.gd").new().mount(holder)
 	if slug=="onsen":preload("res://terrain/places/garden_gallery.gd").new().mount(holder)
 	if slug=="onsen":preload("res://terrain/places/hill_decks.gd").new().mount(holder)
 	if slug in ["onsen","kasa"]:preload("res://terrain/places/snow_sills.gd").mount(holder,slug,stone)

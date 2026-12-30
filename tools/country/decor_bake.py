@@ -129,11 +129,11 @@ def panels(home, r, floor, z):
                 yield [key,side,pos+.004*sign,z,left,bottom,right,top]
 
 
-def make(lib, h, row, source):
+def make(lib, h, row, source, *, district="leaf", finish_type=Finish, panel_fn=panels):
     rooms = row['房间']
-    expect = ib.Home(deepcopy(h),'leaf').export()[0]
+    expect = ib.Home(deepcopy(h),district).export()[0]
     assert expect==source
-    finish = Finish(h,rooms)
+    finish = finish_type(h,rooms)
     payload = finish.export()[0]
     assert finish.doors==ib_doors(source)
     plan = dict(bounds=[-h['宽']/2,h['宽'],h['深']],colors=row['色'],payload=lib.store(payload),panels=[],items=[],curtains=[],rugs=[],replace=[],lights=[])
@@ -141,7 +141,7 @@ def make(lib, h, row, source):
         i = r['层']-1
         z = h['外观']['层'][i]['底']
         assert r['墙']['只画'] in ('四面','前','后','左','右')
-        for panel in panels(h,r,h['里面'][i],z):
+        for panel in panel_fn(h,r,h['里面'][i],z):
             key=panel[0]
             if key not in lib.index['walls']:
                 lib.index['walls'][key] = lib.store((lib.root/'墙面'/(key+'.png')).read_bytes())

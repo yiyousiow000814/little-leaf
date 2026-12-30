@@ -1,0 +1,182 @@
+extends RefCounted
+## Wheat Hill, first nine houses. Keys are the original Stone packet offsets.
+## Door centre and local outward unit vector, then the surveyed tread drops.
+const PORCHES := {
+	949354: [Vector3(7489.34244,70.40,8466.17257), Vector2(-.716691,-.697391), [.082]], # 11091
+	1179599: [Vector3(7503.15489,69.60,8452.75310), Vector2(-.654908,-.755709), [.077]], # 11092
+	1440339: [Vector3(7519.89438,67.60,8437.99081), Vector2(-.374595,-.927188), [.155]], # 11093
+	1638502: [Vector3(7543.00062,67.10,8435.19029), Vector2(-.148404,-.988927), [.079]], # 11094
+	1801167: [Vector3(7564.90144,67.40,8432.13277), Vector2(-.162307,-.986740), [.079]], # 11095
+	788846: [Vector3(7474.27697,70.80,8453.27283), Vector2(.716691,.697391), [.078]], # 11096
+	1101165: [Vector3(7496.08743,68.70,8432.98022), Vector2(.610730,.791839), [.078]], # 11097
+	1334636: [Vector3(7515.43315,67.50,8421.73525), Vector2(.358805,.933413), [.058,.107]], # 11098
+	1543087: [Vector3(7541.31,66.90,8415.32), Vector2(.147494,.989063), [.077]], # 11099
+}
+
+static func steps(offset:int, geometry:Array):
+	if not PORCHES.has(offset):return
+	var spec:Array=PORCHES[offset]
+	var origin:Vector3=spec[0]
+	var outward:=Vector3(spec[1].x,0.,spec[1].y)
+	var vertices:PackedVector3Array=geometry[0].to_vector3_array()
+	for i in vertices.size():
+		var p:=vertices[i]-origin
+		# Both right corners stand on the low side of the yard. Continue
+		# their original plinths into the bank; the floor line stays put.
+		if (offset==1801167 and absf(p.y+.30509)<.0005) or (offset==788846 and absf(p.y+.42434)<.0005):
+			vertices[i].y=origin.y-(.636 if offset==1801167 else .632)
+			continue
+		var across:=absf(p.x*outward.z-p.z*outward.x)
+		if absf(across-.70)>.006:continue
+		var d:=p.dot(outward)
+		if d<1.095 or d>1.84 or p.y>0.:continue
+		# The existing landing ended 135 mm before the cap. Continue its
+		# own top and side faces to the cap's back edge, with no overlay.
+		if absf(d-1.10)<.002:
+			vertices[i]+=outward*(1.235-d)
+			continue
+		var n:=1 if p.y<-.30 and p.y>-.45 else 0
+		if p.y < -1.:n=1 if p.y < -1.59 else 0
+		if n>=spec[2].size():continue
+		var drop:float=spec[2][n]
+		# Dressed top, then bedding. Keep the cap and plinth faces distinct.
+		var cap:=across>.7025
+		if p.y > -.55:
+			var delta:=p.y+.17*(n+1)
+			vertices[i].y=origin.y-drop-(.05 if cap and delta<-.03 else (.05 if not cap else 0.))
+		if spec[2].size()>1 and d>1.51 and d<1.56:
+			var end:=1.53+(.001 if n==1 else -.001)*(1. if cap else 5.)
+			vertices[i]+=outward*(end-d)
+	geometry[0]=vertices.to_byte_array()
+
+
+# Original clay yard edges stopped 9–14 cm short of the walls.
+# Fit just those ends of the existing triangles. Keep the same vertex
+# count, contacts under the doorstep furnishings and shared positions.
+static func aprons(geometry:Array):
+	var vertices:PackedVector3Array=geometry[0].to_vector3_array()
+	var colors:PackedColorArray=geometry[2].to_color_array()
+	if vertices.size()!=24361*3:return
+	for run in [[949354,11800,11852],[1638502,11870,11916]]:
+		var spec:Array=PORCHES[run[0]]
+		var origin:Vector3=spec[0]
+		var d:=Vector3(spec[1].x,0.,spec[1].y)
+		var across:=Vector3(d.z,0.,-d.x)
+		for i in range(3*run[1],3*run[2]):
+			var local:=vertices[i]-origin
+			var u:=local.dot(across)
+			var v:=local.dot(d)
+			if u< -5.55 or u>.80 or v<-.024 or v>1.5:continue
+			if v>.025 and v<.15:
+				vertices[i]+=d*(.06*v-.010-v)
+			var amount:float=smoothstep(-5.55,-4.3,u)*(1.-smoothstep(.9,1.5,v))
+			var tint:=Color("a9825f").darkened(.18*(1.-smoothstep(.10,.57,v)))
+			colors[i]=colors[i].lerp(tint,amount)
+	geometry[0]=vertices.to_byte_array()
+	geometry[2]=colors.to_byte_array()
+
+static func masks()->Array:
+	# Door-local outlines plus blade spread, indexed by the existing
+	# 8 m grass cells. Follow the angled front edge of the 11093 bay.
+	var runs:=[
+		[949354,[[-5.36,-.38],[.94,-.38],[.94,1.61],[-5.36,1.61]]],
+		[1440339,[[.43,-.38],[6.95,-.38],[6.95,2.63],[3.42,3.03],[.43,3.06]]],
+		[1638502,[[-5.55,-.38],[.94,-.38],[.94,1.61],[-5.55,1.67]]],
+	]
+	for offset in PORCHES:
+		var end:=2.04 if offset==1334636 else 1.76
+		runs.append([offset,[[-.92,-.04],[.92,-.04],[.92,end],[-.92,end]]])
+	var plots:=[]
+	for run in runs:
+		var spec:Array=PORCHES[run[0]]
+		var anchor:Vector3=spec[0]
+		var d:Vector2=spec[1]
+		var xy:=[]
+		for point in run[1]:
+			var pos:Vector2=Vector2(anchor.x,anchor.z)+Vector2(d.y,-d.x)*point[0]+d*point[1]
+			xy.append([pos.x,pos.y])
+		plots.append(["wheat",run[0],xy])
+	return plots
+
+var stone:=SurfaceTool.new()
+
+func mount(holder:Node3D):
+	stone.begin(Mesh.PRIMITIVE_TRIANGLES)
+	stone.set_smooth_group(-1)
+	# Lower side of the existing walk. The kerbs stand 29–39 cm over
+	# these yard mouths. The outer stones end at paving or firm ground.
+	var a:=Vector3(7504.302,68.628,8444.186)
+	var b:=Vector3(7505.540,68.536,8443.206)
+	var shift:=Vector3(.217,-.033,.278)
+	flag(a,b,b+shift,a+shift,3)
+	flag(a+shift,a.lerp(b,.435)+shift,Vector3(7505.180,68.524,8444.22),Vector3(7504.861,68.472,8444.831),2)
+
+	a=Vector3(7536.547,66.747,8430.325)
+	b=Vector3(7537.327,66.739,8430.191)
+	shift=Vector3(.063,-.012,.361)
+	flag(a,b,b+shift,a+shift,2)
+
+	a=Vector3(7558.451,66.811,8427.127)
+	b=Vector3(7558.965,66.820,8427.049)
+	shift=Vector3(.069,-.025,.425)
+	flag(a,b,b+shift,a+shift,1)
+
+	# 11093: the cobbled bay sits above the stoop. A thin open channel
+	# used to drop walkers through to the lower lawn between the two.
+	var o:Vector3=PORCHES[1440339][0]
+	var d:=Vector3(-.374595,0.,-.927188)
+	var r:=Vector3(d.z,0.,-d.x)
+	a=o+.70*r-.005*d-.014*Vector3.UP
+	b=o+.844*r-.005*d-.014*Vector3.UP
+	flag(a,b,b+1.24*d,a+1.24*d,2)
+	a=o+.703*r+1.235*d-.019*Vector3.UP
+	b=o+.844*r+1.235*d-.019*Vector3.UP
+	flag(a,b,b+.33*d,a+.33*d,1)
+
+	stone.generate_normals()
+	var mesh:=stone.commit()
+	var material:=StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo=true
+	material.vertex_color_is_srgb=true
+	material.roughness=.93
+	mesh.surface_set_material(0,material)
+	var node:=MeshInstance3D.new()
+	node.name="WheatEntryStones"
+	node.mesh=mesh
+	holder.add_child(node)
+	holder.get_node("/root/Quality").distance(node,"scenery",0.,104.)
+	var body:=StaticBody3D.new()
+	body.collision_layer=8
+	body.collision_mask=0
+	var hit:=CollisionShape3D.new()
+	var physical:=mesh.create_trimesh_shape()
+	physical.backface_collision=true
+	hit.shape=physical
+	body.add_child(hit)
+	node.add_child(body)
+
+func flag(a:Vector3,b:Vector3,c:Vector3,d:Vector3,count:int):
+	var shades:=[Color("847561"),Color("8b7e6b"),Color("897862")]
+	for k in count:
+		var x:=float(k)/count
+		var y:=float(k+1)/count
+		var q:=[a.lerp(b,x),a.lerp(b,y),d.lerp(c,y),d.lerp(c,x)]
+		var mid:Vector3=(q[0]+q[1]+q[2]+q[3])*.25
+		var bevel:=[]
+		for p:Vector3 in q:bevel.append(p.move_toward(mid,.011))
+		var color:Color=shades[k%3]
+		face(bevel[0],bevel[1],bevel[2],bevel[3],color,Vector3.UP)
+		for j in 4:
+			var i:=(j+1)%4
+			var u:Vector3=q[j]-Vector3.UP*.006
+			var v:Vector3=q[i]-Vector3.UP*.006
+			var normal:=((u+v)*.5-mid).normalized()
+			face(bevel[j],bevel[i],v,u,color.darkened(.06),normal+Vector3.UP)
+			if (j==1 and k<count-1) or (j==3 and k>0):continue
+			face(u,v,v-Vector3.UP*.29,u-Vector3.UP*.29,color.darkened(.17),normal)
+
+func face(a:Vector3,b:Vector3,c:Vector3,d:Vector3,color:Color,outside:Vector3):
+	var order:=[a,b,c,a,c,d] if (c-a).cross(b-a).dot(outside)>0. else [a,c,b,a,d,c]
+	for p in order:
+		stone.set_color(color)
+		stone.add_vertex(p)

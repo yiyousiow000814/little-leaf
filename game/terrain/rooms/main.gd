@@ -33,6 +33,11 @@ class District extends "res://town/interiors.gd":
 			return FileAccess.get_file_as_bytes("res://terrain/places/tramhalls/star.bin")
 		if district=="leaf" and plan[0]=="1929":
 			return FileAccess.get_file_as_bytes("res://terrain/places/freight22.bin")
+		if district=="wheat" and plan[0] in preload("res://terrain/rooms/decor/mai.gd").HOMES:
+			if not decor:
+				decor=preload("res://terrain/rooms/decor/mai.gd").new()
+				decor.entries=site.get_node_or_null("../../entries")
+			return decor.payload(plan[0])
 		if district=="leaf":
 			if not decor:decor=preload("res://terrain/rooms/decor/park.gd").new()
 			var replacement: PackedByteArray=decor.payload(plan[0])
@@ -72,7 +77,7 @@ class District extends "res://town/interiors.gd":
 		focus(eye)
 		if decor:
 			decor.refresh(occupants, lights, eye)
-			decor.station.warm(plans,eye)
+			if district=="leaf":decor.station.warm(plans,eye)
 		if pending:
 			last = Vector3.INF
 			sample = Vector3.INF

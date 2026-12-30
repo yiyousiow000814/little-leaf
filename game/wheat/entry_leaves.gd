@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Crafted=preload("res://terrain/entries/crafted/doors.gd")
+
 # One cached draw per leaf. The hinge pins, door and latch move together.
 var rows := []
 var cache := {}
@@ -65,6 +67,10 @@ func setup(scene):
 			var pivot=Node3D.new()
 			house.add_child(pivot)
 			pivot.global_transform=Transform3D(Basis(Vector3.UP,-row[3]),Vector3(row[0],row[1],row[2]))
+			if key in Crafted.HAND:
+				var leaf=Crafted.outside(pivot,key,row)
+				rows.append([pivot,[leaf],row[4],row[5],0.,true])
+				continue
 			var blades=[]
 			var pair=row[4]>1.53
 			for i in (2 if pair else 1):
@@ -87,5 +93,5 @@ func focus(eye:Vector3,dt:float):
 		var entering=abs(pos.z+.19)<2.47 and abs(pos.x)<row[2]*.5+.41 and pos.y>-.17 and pos.y<row[3]+.1
 		row[4]=move_toward(row[4],1. if entering else 0.,dt*2.72)
 		var angle=smoothstep(0.,1.,row[4])*PI*.5
-		row[1][0].rotation.y=angle
+		row[1][0].rotation.y=-angle if row.size()>5 else angle
 		if row[1].size()==2:row[1][1].rotation.y=PI-angle

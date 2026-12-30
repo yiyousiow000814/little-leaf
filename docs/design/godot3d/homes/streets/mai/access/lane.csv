@@ -1,0 +1,2 @@
+area,id,storeys,reached,result,stage,reason,steps,metres,max_rise,start_x,start_z,end_x,end_z,end_h,elapsed_ms
+wheat,lane26,0,0,pass,return,,4420,186.898,0.0042,7481.285,8460.087,7481.285,8460.087,70.490,2442

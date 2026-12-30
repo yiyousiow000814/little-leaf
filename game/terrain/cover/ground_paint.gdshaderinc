@@ -34,6 +34,15 @@ vec3 ground_paint(vec3 base_in,vec2 st,float dist,float broad,float mid,float sm
  vec2 verge=abs(st-vec2(3462.,11031.));
  vec2 verge_b=abs(st-vec2(14224.,5518.));
  float reach=min(max(verge.x,verge.y),max(verge_b.x,verge_b.y));
+ // First Wheat Hill block only. Ease the half-metre mask at the nine
+ // doorsteps. Reuse the same antialiasing kernel as the parking aprons.
+ if(abs(st.x-7520.)<53. && abs(st.y-8441.)<33.){
+  float front=min(min(length(st-vec2(7489.34,8466.17)),length(st-vec2(7503.15,8452.75))),min(length(st-vec2(7519.89,8437.99)),length(st-vec2(7543.,8435.19))));
+  front=min(front,min(length(st-vec2(7564.9,8432.13)),length(st-vec2(7474.28,8453.27))));
+  front=min(front,min(length(st-vec2(7496.09,8432.98)),min(length(st-vec2(7515.43,8421.74)),length(st-vec2(7541.31,8415.32)))));
+  front=min(front,length(st-vec2(7560.5,8435.9))); // 11095 right return under the side awning
+  reach=min(reach,18.+4.*front);
+ }
  if(reach<46. && (kind==0.||kind==1.||kind==7.||kind==6.)){
   vec2 sz=vec2(textureSize(cover_kind,0));
   vec2 q=at*sz-.5+vec2(broad-.5,small-.5)*.35;
