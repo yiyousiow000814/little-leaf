@@ -123,6 +123,8 @@ func model(key: String, cut_at:=0., extension:=0., station:=false) -> ArrayMesh:
 			preload("res://town/upholstery.gd").new().tailor(arrays,shape,key)
 		if key.begins_with("墙·挂着的干草束_") and key.ends_with("@雪"):
 			Detail.bind_sheaves(arrays)
+		if key.begins_with("地毯桌椅_") or key.begins_with("小方桌和两张凳_"):
+			Detail.fit_chair_joints(arrays,key)
 		var flags := Detail.prepare(arrays,key.begins_with("蔬果台"))
 		if station: originals.append(arrays)
 		shape.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},flags)

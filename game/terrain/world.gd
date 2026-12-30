@@ -130,6 +130,9 @@ var cover
 var previous_view := {}
 
 func _exit_tree():
+	if DisplayServer.get_name()!="headless":
+		RenderingServer.global_shader_parameter_set("leaf_eye_base",Vector3.ZERO)
+		RenderingServer.global_shader_parameter_set("leaf_eye_residual",Vector3.ZERO)
 	if not previous_view.is_empty():
 		get_node("/root/Quality").release(get_viewport())
 		for key in previous_view:get_viewport().set(key,previous_view[key])
@@ -526,7 +529,15 @@ func _ready():
 		set_process(false)
 		capture.call_deferred(args.has("--scout"))
 
+# Supply the original camera translation. Recovering it by inverting
+# the view transform loses precision very far from the map origin.
+func render_eye(remainder:=Vector3.ZERO):
+	if not cam.is_inside_tree() or DisplayServer.get_name()=="headless":return
+	RenderingServer.global_shader_parameter_set("leaf_eye_base",cam.global_position)
+	RenderingServer.global_shader_parameter_set("leaf_eye_residual",remainder)
+
 func update_lod(force=false):
+	render_eye(walk.remainder if walk.enabled else Vector3.ZERO)
 	if wilds:wilds.follow(cam.position)
 	if not force and cam.position.distance_to(last)<48.:
 		if cover:cover.follow(cam.global_position)

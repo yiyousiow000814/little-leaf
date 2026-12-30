@@ -58,3 +58,15 @@ navigation/precomputed=true
 
 render/traffic_sha256="0bb975c1015bc8aad4cff24d8f2a3fb0b0bc59a8073bc3a327fab25c7f124a95"
 render/terrain_sha256="cbed70ad3325b20db265d694ea520c8f3054a1e4ab1ec06de97274ab7cbd4949"
+
+[shader_globals]
+
+leaf_eye_residual={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+
+leaf_eye_base={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}

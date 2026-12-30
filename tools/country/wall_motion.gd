@@ -56,7 +56,9 @@ func run():
 				print(key," ",side," waited for shell ",waited)
 				for j in 44:await process_frame
 			for i in 6:
-				cam.global_position=eye if "--stationary" in args else eye+right*.00075*(i-3)
+				var shift:Vector3=Vector3.ZERO if "--stationary" in args else right*.00075*(i-3)
+				cam.global_position=eye+shift
+				world.render_eye(shift-(cam.global_position-eye))
 				await process_frame
 				await RenderingServer.frame_post_draw
 				root.get_texture().get_image().save_png(output.path_join("%s-%s-%d.png"%[key,side,i]))

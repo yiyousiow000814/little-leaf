@@ -8,6 +8,9 @@ const WALLS := 1 | 8 | 16
 # own mesh. Keep the same lookahead for scenery cells and their meshes.
 const APPROACH := 7.
 var world
+# Carry horizontal rounding error separately. Near the eastern towns one
+# float step is almost 2 mm. A slow diagonal pan used to jump back and forth.
+var remainder := Vector3.ZERO
 var foot := Vector3.ZERO
 var motion := Vector3.ZERO
 var attached := {}
@@ -30,6 +33,7 @@ func _init(scene):
 
 func enter(where: Vector3):
 	enabled = true
+	remainder=Vector3.ZERO
 	foot = where - EYE * Vector3.UP
 	motion = Vector3.ZERO
 	world.manual = true
@@ -56,6 +60,7 @@ func enter(where: Vector3):
 func leave():
 	if world.has_node("elder"):world.get_node("elder").clear_roots()
 	enabled = false
+	remainder=Vector3.ZERO
 	for body in attached.values():
 		if is_instance_valid(body):
 			body.queue_free()
@@ -231,6 +236,23 @@ func settle_spawn(dt: float):
 		spawn_retry = 0.
 		return
 
+func move_step(stride:Vector3):
+	var sum_step:=stride+remainder
+	var from:=foot
+	if advance(sum_step):
+		remainder=sum_step-horizontal_change(from)
+		return
+	# Each axis still needs to pass the original collision test. Do not
+	# accumulate unconsumed travel against a railing or a closed door.
+	remainder=Vector3.ZERO
+	if advance(Vector3(sum_step.x,0.,0.)):
+		remainder.x=sum_step.x-(foot.x-from.x)
+	if advance(Vector3(0.,0.,sum_step.z)):
+		remainder.z=sum_step.z-(foot.z-from.z)
+
+func horizontal_change(from:Vector3)->Vector3:
+	return Vector3(foot.x-from.x,0.,foot.z-from.z)
+
 func move(delta:float, input:Vector3):
 	check_time -= delta
 	if check_time<=0.:
@@ -241,6 +263,7 @@ func move(delta:float, input:Vector3):
 	motion = motion.move_toward(input,dt*6.3)
 	for cab in world.get_tree().get_nodes_in_group("station_cars"):
 		if cab.ride(self,dt):
+			remainder=Vector3.ZERO
 			motion=Vector3.ZERO
 			world.cam.position=foot+Vector3.UP*EYE
 			world.update_lod()
@@ -252,9 +275,7 @@ func move(delta:float, input:Vector3):
 	stride /= float(parts)
 	if motion.length_squared()>.000001:
 		for j in parts:
-			if not advance(stride):
-				advance(Vector3(stride.x,0,0))
-				advance(Vector3(0,0,stride.z))
+			move_step(stride)
 	else:
 		var floor_y := ground(foot)
 		if absf(floor_y-foot.y)<STEP:foot.y=floor_y

@@ -130,3 +130,32 @@ static func bind_sheaves(arrays: Array) -> void:
 				normals[j] = rotate*normals[j]
 	arrays[Mesh.ARRAY_VERTEX] = points
 	arrays[Mesh.ARRAY_NORMAL] = normals
+
+# These two chair kits have fabric and wood faces exactly on top of one
+# another. Keep the post positions. Seat pads overhang by 3 mm, and the
+# upholstered back fits into the 40 mm uprights instead of covering them.
+static func fit_chair_joints(arrays:Array,key:String):
+	var points:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+	var paint:PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV2]
+	if key.begins_with("小方桌和两张凳_"):
+		for i in points.size():
+			var v:=points[i]
+			if int(paint[i].x+.5) not in [88,92,853]:continue
+			if absf(absf(v.z)-.2)<.0001 and v.y>=.549:
+				v.z=signf(v.z)*.17
+				points[i]=v
+	else:
+		# Two square 400 mm pads, rotated independently. Work around
+		# their authored centres, never around the table origin.
+		for side in [-1.,1.]:
+			var centre:=Vector3.ZERO
+			var ids:=PackedInt32Array()
+			for i in points.size():
+				if int(paint[i].x+.5)==225 and points[i].x*side>0.:
+					centre+=points[i]
+					ids.append(i)
+			if ids.size()!=24:continue
+			centre/=float(ids.size())
+			for i in ids:
+				points[i]+=(points[i]-centre)*Vector3(.015,0.,.015)
+	arrays[Mesh.ARRAY_VERTEX]=points
