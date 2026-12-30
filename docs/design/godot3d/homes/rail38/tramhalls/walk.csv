@@ -1,0 +1,3 @@
+area,id,storeys,reached,result,stage,reason,steps,metres,max_rise,start_x,start_z,end_x,end_z,end_h,elapsed_ms
+fogport,17336,1,1,pass,return,,624,31.117,0.0222,24417.000,13409.700,24417.000,13409.700,13.010,1436
+star,17337,1,1,pass,return,,416,20.699,0.0030,25372.000,9719.600,25372.000,9719.600,11.497,1108

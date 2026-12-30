@@ -40,6 +40,7 @@ var star_open = preload("res://terrain/places/entries.gd").new()
 var star_fronts = preload("res://terrain/places/entries.gd").new()
 var cloud_entries = preload("res://terrain/places/entries.gd").new()
 var crane_corners = preload("res://terrain/places/entries.gd").new()
+var tramhalls = preload("res://terrain/places/entries.gd").new()
 var flight_clearance = preload("res://terrain/places/entries.gd").new()
 var tree_rim = preload("res://terrain/places/entries.gd").new()
 var forest_decks = preload("res://terrain/places/entries.gd").new()
@@ -48,6 +49,7 @@ var forest_landings = preload("res://terrain/places/entries.gd").new()
 var passages = preload("res://terrain/places/entries.gd").new()
 var cars_fix = preload("res://terrain/places/cars_fix.gd").new()
 var street_fix = preload("res://terrain/places/street_fix.gd").new()
+var tram_grade = preload("res://terrain/places/street_fix.gd").new(true, "tram_grade")
 var station_lane = preload("res://terrain/places/street_fix.gd").new(false,"station_lane")
 var pier = preload("res://terrain/places/pier.gd").new()
 var stoops = preload("res://terrain/places/stoops.gd").new()
@@ -116,6 +118,7 @@ func _ready():
 	flight_clearance.load_bank("res://terrain/places/clearance19.bin")
 	flight_clearance.load_bank("res://terrain/places/crane_flights.bin")
 	crane_corners.load_bank("res://terrain/places/crane_corners.bin")
+	tramhalls.load_bank("res://terrain/places/tramhalls/shell.bin")
 	tree_rim.load_bank("res://terrain/places/sylvan_rim.bin")
 	forest_decks.load_bank("res://terrain/places/sylvan_decks.bin")
 	forest_wells.load_bank("res://terrain/places/sylvan_wells.bin")
@@ -339,7 +342,11 @@ func _worker():
 		elif key < 0:
 			var hull = westbay.distant(cell[2],block(atlas))
 			hull = preload("res://terrain/places/station_levels.gd").distant(cell[2],hull,shop_skin.plans)
-			batch = [surface(hull, block(atlas), block(atlas), 2)]
+			if tramhalls.banks["tramhalls/atlas"][3].has(cell[2]):
+				var shape = tramhalls.patch("tramhalls/atlas",cell[2],[hull,block(atlas),block(atlas)],{},2)
+				batch = [surface(shape[0],shape[1],shape[2],2)]
+			else:
+				batch = [surface(hull, block(atlas), block(atlas), 2)]
 		else:
 			atlas.seek(cell[2] + cell[3])
 			var records = atlas.get_buffer(16 * cell[4]).to_int32_array()
@@ -490,6 +497,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			fp.seek(rows[i+1])
 			var edges := []
 			var raw = village_wear.patch(source,rows[i+1],[block(fp),block(fp),block(fp)])
+			if source=="town/star/streets00.bin" or source=="town/fogport/streets00.bin":
+				raw = tram_grade.base_patch(source,rows[i+1],raw)
 			if food_signs and source=="town/star/houses02.bin":
 				preload("res://terrain/night/star_trim.gd").cases(rows[i+1],raw)
 			if source=="town/star/yards00.bin" and rows[i+1]==6083447:
@@ -519,7 +528,16 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if finishes.streets.has(source):
 				var kind=finishes.streets[source].get(str(int(rows[i+1])))
 				if kind!=null:finish=5 if kind=="Sidewalk" else 6
-			var geometry = entries.patch(source,rows[i+1],parts,moving,shop_start+finish if finish>=0 else mat)
+			var geometry:Array
+			if tramhalls.banks.has(source) and tramhalls.banks[source][3].has(rows[i+1]):
+				# Replace the old portal cut before it can spawn a second door.
+				var rolling := {}
+				geometry = tramhalls.patch(source,rows[i+1],raw,rolling,mat)
+				for uid in rolling:moving["depot:"+uid]=rolling[uid]
+				edges.clear()
+				if geometry[0].is_empty():continue
+			else:
+				geometry = entries.patch(source,rows[i+1],parts,moving,shop_start+finish if finish>=0 else mat)
 			if source=="town/fogport/houses00.bin" and rows[i+1] in [10760145,10761635,10763666,10789883]:
 				if rows[i+1]!=10763666:continue
 				geometry=preload("res://terrain/places/fog_tower.gd").new().shell()
@@ -840,6 +858,8 @@ func _process(_dt):
 			if item.size()==3:
 				item[1] = door_mesh(item[0],item[1])
 				entries.mount(parent,item)
+				if item[0][0] in ["17336","17337"] and item[0][8]==2:
+					preload("res://terrain/places/tramhalls/shutter.gd").new().attach(parent,item[0])
 				continue
 			if item[1] == sylvan.first:
 				sylvan.attach_pool(self, parent)

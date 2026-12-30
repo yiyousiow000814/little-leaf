@@ -24,6 +24,8 @@ class District extends "res://town/interiors.gd":
 	var exteriors
 
 	func _payload(plan: Array) -> PackedByteArray:
+		if district=="star" and plan[0]=="17337":
+			return FileAccess.get_file_as_bytes("res://terrain/places/tramhalls/star.bin")
 		if district=="leaf" and plan[0]=="1929":
 			return FileAccess.get_file_as_bytes("res://terrain/places/freight22.bin")
 		if district=="leaf":
@@ -172,6 +174,14 @@ func _near(eye: Vector3):
 			var rooms := District.new()
 			rooms.exteriors=get_node_or_null("../places")
 			rooms.setup(site,key)
+			if key=="fogport":
+				for plan in rooms.index:
+					if plan[0]=="17336":
+						# Map-local walls, fixtures and collision rotate as a single unit.
+						plan[1]=24436.9
+						plan[3]=13412.
+						plan[4]=-1.
+						plan[5]=0.
 			rooms.warm_frame = Engine.get_process_frames()
 			for lamp in rooms.lights:
 				lamp.light_energy = .94
