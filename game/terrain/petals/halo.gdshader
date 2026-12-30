@@ -1,5 +1,5 @@
 shader_type spatial;
-// #740 e5067615 / halo for the first two street lamps.
+// #740 b081c648 / halo for the two high/low street styles.
 render_mode blend_add, unshaded, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 #include "dusk.gdshaderinc"
 uniform vec3 hue : source_color = vec3(1.,.7,.4); uniform float power = .3;

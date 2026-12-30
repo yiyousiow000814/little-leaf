@@ -1,0 +1,14 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+
+DisplayServer=Windows custom data readback=true
+小叶镇_大街_高 far=false triangles=5512 layers=2 lights=[{ "p": [0.0, 5.1, 0.125], "c": "ffdca0", "e": 4.46, "r": 15.3 }]
+小叶镇_大街_高 far=true triangles=978 layers=2 lights=[{ "p": [0.0, 5.1, 0.125], "c": "ffdca0", "e": 4.46, "r": 15.3 }]
+小叶镇_大街_低 far=false triangles=5512 layers=2 lights=[{ "p": [0.0, 3.75, 0.1], "c": "ffdca0", "e": 2.77, "r": 11.8 }]
+小叶镇_大街_低 far=true triangles=978 layers=2 lights=[{ "p": [0.0, 3.75, 0.1], "c": "ffdca0", "e": 2.77, "r": 11.8 }]
+星川_步行街_高 far=false triangles=3568 layers=2 lights=[{ "p": [0.0, 6.86294759825328, 1.33927283554011], "c": "ffeacb", "e": 6.27, "r": 13.4 }, { "p": [0.0, 3.12519650655022, 0.11196890928953], "c": "ffeacb", "e": 2.09, "r": 7.4 }]
+星川_步行街_高 far=true triangles=784 layers=2 lights=[{ "p": [0.0, 6.86294759825328, 1.33927283554011], "c": "ffeacb", "e": 6.27, "r": 13.4 }, { "p": [0.0, 3.12519650655022, 0.11196890928953], "c": "ffeacb", "e": 2.09, "r": 7.4 }]
+星川_步行街_低 far=false triangles=3568 layers=2 lights=[{ "p": [0.0, 4.3, 1.0], "c": "ffeacb", "e": 3.0, "r": 9.0 }, { "p": [0.0, 2.0, 0.1], "c": "ffeacb", "e": 1.0, "r": 5.0 }]
+星川_步行街_低 far=true triangles=784 layers=2 lights=[{ "p": [0.0, 4.3, 1.0], "c": "ffeacb", "e": 3.0, "r": 9.0 }, { "p": [0.0, 2.0, 0.1], "c": "ffeacb", "e": 1.0, "r": 5.0 }]
+max_normal_error=0.00012095084094
+passed

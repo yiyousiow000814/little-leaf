@@ -1,5 +1,5 @@
 shader_type spatial;
-// #740 e5067615 / stuff for the first two street lamps.
+// #740 b081c648 / stuff for the two high/low street styles.
 // One shader, one surface per material: 0 clay, 1 cast iron, 2 brass, 3 wood, 4 roof tile, 5 stone, 6 brushed metal.
 // COLOR.r = how strongly the lamp's own light washes that point.
 render_mode cull_disabled;

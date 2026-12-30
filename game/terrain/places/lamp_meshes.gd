@@ -145,7 +145,7 @@ func create(cell: Vector2i):
 				body.collision_layer=16
 				body.collision_mask=0
 				root.add_child(body)
-			contact(body,"petal" if style[0]=="小叶镇_大街" else "leaf_blade",pose,1.)
+			contact(body,"petal" if style[0].begins_with("小叶镇_大街_") else "leaf_blade",pose,1.)
 			continue
 		var angle := float(row[4]) if mount.is_empty() else float(mount[3])
 		var axes:=Basis(Vector3.UP,-angle).scaled(Vector3.ONE*scale)

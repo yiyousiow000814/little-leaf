@@ -5,14 +5,16 @@ varying vec3 base;
 varying float weight;
 varying vec3 patch_color;
 varying float radius_sq;
+varying float lamp_height;
 varying vec3 wall;
 
 void vertex() {
 	base = MODEL_MATRIX[3].xyz;
 	weight = INSTANCE_CUSTOM.r;
 	radius_sq = 29.16 * dot(MODEL_MATRIX[0].xyz,MODEL_MATRIX[0].xyz);
-	patch_color = INSTANCE_CUSTOM.a > .08 ? vec3(1.,.65,.33) : vec3(1.,INSTANCE_CUSTOM.gb);
-	wall = vec3(INSTANCE_CUSTOM.gb * 2. - 1., INSTANCE_CUSTOM.a * 6.);
+	lamp_height = INSTANCE_CUSTOM.a < .5 ? INSTANCE_CUSTOM.a * 20. : 0.;
+	patch_color = INSTANCE_CUSTOM.a >= .5 ? vec3(1.,.65,.33) : vec3(1.,INSTANCE_CUSTOM.gb);
+	wall = vec3(INSTANCE_CUSTOM.gb * 2. - 1., (INSTANCE_CUSTOM.a - .5) * 12.);
 }
 
 void fragment() {
@@ -27,13 +29,24 @@ void fragment() {
 	vec3 n = cross(dFdx(p),dFdy(p));
 	float up = abs(n.y) * inversesqrt(max(dot(n,n),1.e-12));
 	float height = 1. - smoothstep(.42,1.42,abs(p.y));
-	float r = dot(p.xz,p.xz) / radius_sq;
-	float spot = max(0.,1. - r);
+	float radial_sq = dot(p.xz,p.xz);
+	float spot = max(0.,1. - radial_sq / radius_sq);
+	float fade = spot * spot;
+	if (lamp_height > 0.) {
+		// Mirror the smooth range cutoff and approximate incidence times
+		// inverse-distance falloff. The centre has already been attenuated.
+		float h2 = lamp_height * lamp_height;
+		float distance_sq = radial_sq + h2;
+		float ratio = distance_sq / (radius_sq + h2);
+		float edge = max(0.,1. - ratio * ratio);
+		fade = edge * edge * h2 / distance_sq;
+	}
 	// The patch origin projects the beam toward the street. Never paint the
 	// opposite side of this facade, even across an open window or door.
 	if (wall.z > .5) {
-		spot *= smoothstep(.02, .84, dot(p.xz, wall.xy) + wall.z);
+		float side = smoothstep(.02, .84, dot(p.xz, wall.xy) + wall.z);
+		fade *= side * side;
 	}
 	ALBEDO = patch_color;
-	ALPHA = .20 * weight * smoothstep(.54,.84,up) * height * spot * spot;
+	ALPHA = .20 * weight * smoothstep(.54,.84,up) * height * fade;
 }

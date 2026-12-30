@@ -18,6 +18,8 @@ var styles: Dictionary = {}
 var emitters := PackedVector3Array()
 var owner_index := PackedInt32Array()
 var photometry := {}
+# Per-emitter projection from the GLB, cached once when the bank is read.
+var ground_patches := {}
 var _contacts := Vector3.INF
 var quality := preload("res://quality/access.gd").current()
 var lens_mat := ShaderMaterial.new()
@@ -99,6 +101,19 @@ func setup(rows: Dictionary, styled: Dictionary = {}) -> Dictionary:
 		photometry[emitters.size()]=entry[2]
 		emitters.append(entry[1])
 		owner_index.append(entry[0])
+	for i in photometry:
+		var spec: Array=photometry[i]
+		var foot:=feet[owner_index[i]]
+		var source:=emitters[i]
+		var height:=maxf(.1,source.y-foot.y)
+		var radius:=sqrt(maxf(.01,spec[2]*spec[2]-height*height))
+		var scale_xz:=radius/5.4
+		var frame:=Transform3D(Basis.from_scale(Vector3(scale_xz,1.,scale_xz)),Vector3(source.x,foot.y,source.z))
+		var tint: Color=spec[0].srgb_to_linear()
+		# Preserve 3m reference exposure. Higher, more powerful sources
+		# spread over more ground instead of adding their raw wattage.
+		var strength:float=spec[1]/POWER*pow(3./height,1.15)
+		ground_patches[i]=[frame,Color(strength,tint.g,tint.b,height/20.)]
 	for i in emitters.size():
 		if strengths[owner_index[i]]==0.:continue
 		var key := cell(emitters[i])
@@ -267,30 +282,23 @@ func follow(eye: Vector3, evening: float):
 			if d>=POOL_END:continue
 			var weight: float=(1.-nearby.get(i,0.))*(1.-smoothstep(POOL_END-BLEND,POOL_END,d))*level(owner_index[i])
 			if weight<=.0001:continue
-			var base := feet[owner_index[i]]
-			var basis := Basis.IDENTITY
+			var frame:=Transform3D(Basis.IDENTITY,feet[owner_index[i]])
 			var custom:=Color(weight,.65,.33,0.)
-			if photometry.has(i):
-				var style: Array=photometry[i]
-				var tint: Color=style[0].srgb_to_linear()
-				var source:=emitters[i]
-				base.x=source.x
-				base.z=source.z
-				# Project each lobe separately, using its authored range,
-				# colour and energy. The Y test still tracks the pavement.
-				var scale_xz:float=style[2]/6.9
-				basis=Basis.from_scale(Vector3(scale_xz,1.,scale_xz))
-				custom=Color(weight*style[1]/POWER,tint.g,tint.b,0.)
+			if ground_patches.has(i):
+				var patch: Array=ground_patches[i]
+				frame=patch[0]
+				custom=patch[1]
+				custom.r*=weight
 			elif wall_axes.has(i):
 				var out: Vector3 = wall_axes[i]
-				# Project the beam axis onto the street. Extended brackets
-				# can stand over a metre off the wall.
+				# The upper half of the alpha channel encodes a wall
+				# bracket. The lower half is reserved for 0..10m posts.
 				var mount: Vector3 = wall_bases[i]
 				var bulb := points[i]-mount
 				var offset := bulb.dot(out)+(bulb.y-DROP)/tan(deg_to_rad(TILT))
-				base=mount+out*offset
-				custom=Color(weight,.5+.5*out.x,.5+.5*out.z,offset/6.)
-			footprints.multimesh.set_instance_transform(visible_ground,Transform3D(basis,base))
+				frame.origin=mount+out*offset
+				custom=Color(weight,.5+.5*out.x,.5+.5*out.z,.5+offset/12.)
+			footprints.multimesh.set_instance_transform(visible_ground,frame)
 			footprints.multimesh.set_instance_custom_data(visible_ground,custom)
 			visible_ground+=1
 			ground_strength+=weight

@@ -1,8 +1,8 @@
 shader_type spatial;
-// #740 e5067615 / glow2 for the first two street lamps.
+// #740 b081c648 / glow2 for the two high/low street styles.
 // Lit glass of the second group: 0 leaf, 1 lighthouse lens, 2 honeycomb, 3 milk-glass moon.
 render_mode cull_disabled, unshaded, shadows_disabled;
-  #include "dusk.gdshaderinc"
+#include "dusk.gdshaderinc"
 uniform float power = 1.;
 uniform sampler2D fibre : filter_linear_mipmap, repeat_enable;
 void vertex(){

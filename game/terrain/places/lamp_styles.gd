@@ -7,6 +7,6 @@ static func active_ids() -> Dictionary:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://terrain/places/lamp_styles.json"))
 	var selected := {}
 	for id in data:
-		if include_star or data[id][0]=="小叶镇_大街":
+		if include_star or data[id][0].begins_with("小叶镇_大街_"):
 			selected[int(id)]=data[id]
 	return selected

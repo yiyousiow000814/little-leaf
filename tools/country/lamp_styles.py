@@ -1,11 +1,11 @@
 import csv,json,subprocess as sp
 from pathlib import Path
 def git(*args,input=None):return sp.check_output(['git','-c','gc.auto=0',*args],input=input)
-def base28(p,rev='e5067615'):return git('show',rev+':docs/design/world/codex/'+p)
+def base28(p,rev='b081c648'):return git('show',rev+':docs/design/world/codex/'+p)
 def geo28(place):return json.loads(base28(place+'/地图/小物件.geojson'))['features']
-def csv28(p,rev='e5067615'):return list(csv.DictReader(base28('共用/路灯/'+p+'.csv',rev).decode('utf-8-sig').splitlines()))
+def csv28(p,rev='b081c648'):return list(csv.DictReader(base28('共用/路灯/'+p+'.csv',rev).decode('utf-8-sig').splitlines()))
 h=Path("docs/design/godot3d/homes")
-d=h/"round28"
+d=h/"round29"
 d.mkdir(exist_ok=True)
 out=Path("game/terrain/places")
 old=csv28('旧灯挪了哪些')
@@ -19,12 +19,12 @@ with (d/'styles.csv').open('w',encoding='utf-8',newline='') as f:
  writer.writerow(['id','street','map_x','map_z','style','face','preview_only'])
  data={}
  for city,street,legacy in [('小叶镇','站前街',list(range(10334,10380))+list(range(10449,10453))),('星川','深夜食堂街',list(range(11280,11290)))]:
-  src={tuple(t['geometry']['coordinates']):t['properties'] for t in geo28(city) if t['properties'].get('style')}
+  src={tuple(t['geometry']['coordinates']):t['properties'] for t in geo28(city) if t['properties'].get('face') is not None and t['properties'].get('style')}
   selected={i:(float(r['x']),float(r['y'])) for i,r in enumerate(new,1) if r['地方']==city and r['街']==street}
   for i in legacy:selected[i]=delta.get(pole[i],pole[i])
   for i,pt in selected.items():
    a=src[pt]
-   assert not a.get("on_wall") and a["style"] in ["小叶镇_大街","星川_步行街"]
+   assert not a.get("on_wall") and a["style"] in {"小叶镇_大街_高","小叶镇_大街_低","星川_步行街_高","星川_步行街_低"}
    data[str(i)]=[a["style"],a["face"]]
    writer.writerow([i,street,*pt,*data[str(i)],int(city=='星川')])
   print(city,len(selected))

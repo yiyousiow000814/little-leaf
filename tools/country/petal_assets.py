@@ -12,9 +12,9 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT/'game/terrain/petals'
-QA = ROOT/'docs/design/godot3d/homes/round28/assets'
-SOURCE = 'e5067615:docs/design/world/codex/共用/路灯/款式/'
-STYLES = ['小叶镇_大街', '星川_步行街']
+QA = ROOT/'docs/design/godot3d/homes/round29/assets'
+SOURCE = 'b081c648:docs/design/world/codex/共用/路灯/款式/'
+STYLES = ['小叶镇_大街_高', '小叶镇_大街_低', '星川_步行街_高', '星川_步行街_低']
 
 
 def original(path):
@@ -23,7 +23,7 @@ def original(path):
     return subprocess.check_output(['git','-c','gc.auto=0','show',SOURCE+path],cwd=ROOT)
 
 
-def load(b):
+def load(b,metadata=None):
     assert struct.unpack_from('<4sII',b)==(b'glTF',2,len(b))
     n,t=struct.unpack_from('<I4s',b,12)
     assert t==b'JSON'
@@ -32,7 +32,11 @@ def load(b):
     assert t==b'BIN\0' and m+28+n==len(b)
     buf=b[28+n:]
     assert len(src['meshes'])==1
-    assert [r for r in src['nodes'] if 'mesh' in r]==[{'name':'lamp','mesh':0}]
+    [node]=[r for r in src['nodes'] if 'mesh' in r]
+    lift=node['extras']['lift']
+    assert node=={'name':'lamp','mesh':0,'extras':{'lift':lift}} and len(lift)==4
+    if metadata is not None:
+        assert metadata.setdefault('lift',lift)==lift
     lights=[r['extras'] for r in src['nodes'] if r['name'].startswith('light_')]
     assert all(set(light)=={'p','c','e','r'} for light in lights)
 
@@ -72,14 +76,14 @@ def main():
         for lod,sub in [('near','模型/'),('far','模型/远/')]:
             path=sub+name+'.glb'
             raw=original(path)
-            lights,parts=load(raw)
+            lights,parts=load(raw,d)
             assert d.setdefault('lights',lights)==lights
             d[lod]=[]
             for mat,coords,faces in parts:
                 d[lod].append([mat,len(coords[0]),len(faces)])
                 for a in coords+[faces]:
                     stream.write(a.tobytes())
-            table.append(dict(path=path,sha256=hashlib.sha256(raw).hexdigest(),lights=lights,
+            table.append(dict(path=path,sha256=hashlib.sha256(raw).hexdigest(),lights=lights,lift=d["lift"],
                               triangles=sum(r[2] for r in d[lod]),primitives=d[lod]))
         assert [m[0] for m in d['near']]==[m[0] for m in d['far']]
     meta=json.dumps(manifest,separators=(',',':'),ensure_ascii=False).encode()

@@ -2,8 +2,10 @@ extends RefCounted
 ## Shared, unscaled street lights from #740, content indexed by style and detail.
 ## Controls only the fixtures and halo. The world owns the nearest real lights.
 const DATA := "res://terrain/petals/models.bin"
-const LEAF := "小叶镇_大街"
-const STAR := "星川_步行街"
+const LEAF_HIGH := "小叶镇_大街_高"
+const LEAF_LOW := "小叶镇_大街_低"
+const STAR_HIGH := "星川_步行街_高"
+const STAR_LOW := "星川_步行街_低"
 const SURFACE := preload("res://terrain/petals/stuff.gdshader")
 const EMITTER := preload("res://terrain/petals/light.gdshader")
 const GLASS := preload("res://terrain/petals/glow2.gdshader")
@@ -11,7 +13,7 @@ const HALO := preload("res://terrain/petals/halo.gdshader")
 var _fixtures := {}
 var _materials := {}
 var _sources := {}
-var _quad := QuadMesh.new()
+var _quads := {}
 
 func _init():
 	var file := FileAccess.open(DATA,FileAccess.READ)
@@ -47,7 +49,14 @@ func _init():
 				target.surface_set_material(index,_material(part[0]))
 			_fixtures[style].append(target)
 	assert(p==size)
-	_quad.material=_material("halo")
+	for style in [LEAF_HIGH,LEAF_LOW]:
+		# Only the halo changes size here. Body and emitter positions in the
+		# raised GLBs are already final, including the dimensions of the base.
+		var quad := QuadMesh.new()
+		var material := _material("halo:"+style)
+		material.set_shader_parameter("size",Vector2.ONE*2.2*float(manifest[style].lift[3]))
+		quad.material=material
+		_quads[style]=quad
 
 func _material(key:String) -> ShaderMaterial:
 	if _materials.has(key):return _materials[key]
@@ -71,9 +80,9 @@ func _material(key:String) -> ShaderMaterial:
 			var image := noise.get_seamless_image(128,128)
 			image.generate_mipmaps()
 			params={fibre=ImageTexture.create_from_image(image),power=1.}
-		"halo":
+		"halo:"+LEAF_HIGH,"halo:"+LEAF_LOW:
 			mat.shader=HALO
-			params={hue=Color("ffd890"),power=.22,size=Vector2(2.2,2.2)}
+			params={hue=Color("ffd890"),power=.22,size=Vector2.ONE}
 		_:assert(false,"Missing material "+key)
 	for k in params:mat.set_shader_parameter(k,params[k])
 	_materials[key]=mat
@@ -115,9 +124,9 @@ func batch(parent:Node3D,style:String,transforms:Array,custom:Array=[],far_lod:b
 	assert(custom.is_empty() or custom.size()==transforms.size())
 	var group := _instances(parent,mesh(style,far_lod),transforms,custom)
 	group.layers=2
-	if style==LEAF:
+	if _quads.has(style):
 		var centers := []
-		for t in transforms:centers.append(t.translated_local(Vector3(0.,3.42,0.)))
-		var glow := _instances(group,_quad,centers,custom)
-		glow.extra_cull_margin=1.2
+		for t in transforms:centers.append(t.translated_local(Vector3(0.,_sources[style][0].p[1],0.)))
+		var glow := _instances(group,_quads[style],centers,custom)
+		glow.extra_cull_margin=1.5
 	return group
