@@ -17,6 +17,7 @@ class District extends "res://town/interiors.gd":
 		cell = which
 		index = []
 		for id in ids:
+			if district=="crane" and plans[int(id)][0]=="1978":continue
 			index.append(plans[int(id)])
 		last = Vector3.INF
 
@@ -24,6 +25,8 @@ class District extends "res://town/interiors.gd":
 	var exteriors
 
 	func _payload(plan: Array) -> PackedByteArray:
+		if district=="oldcity" and plan[0]=="91":
+			return FileAccess.get_file_as_bytes("res://terrain/places/halls_91.bin")
 		if district=="star" and plan[0]=="17337":
 			return FileAccess.get_file_as_bytes("res://terrain/places/tramhalls/star.bin")
 		if district=="leaf" and plan[0]=="1929":

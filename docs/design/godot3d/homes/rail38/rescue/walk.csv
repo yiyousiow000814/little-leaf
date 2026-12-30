@@ -1,0 +1,6 @@
+id,length_m,step_count,deck_pass,stairs_up,stairs_down,shelters,frame_lanes,doors,deck_error_m,ground_intrusion_m
+52,114.242,11,true,true,true,3,3,5,0.000126,-1.1866
+53,100.037,8,true,true,true,3,3,5,0.000075,-0.3396
+54,106.109,6,true,true,true,3,3,5,0.000100,-1.0079
+55,119.947,7,true,true,true,4,2,5,0.000042,-1.0614
+56,106.134,16,true,true,true,3,3,5,0.000126,-0.9788

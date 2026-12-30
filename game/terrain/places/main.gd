@@ -20,6 +20,7 @@ var water_slot := -1
 var water_parts := {} # Worker only. Use the baked section, not the paint colour.
 var atlas_crowns := false
 var shop_skin=preload("res://terrain/places/station_skin.gd").new()
+var rail_platforms = preload("res://terrain/places/entries.gd").new()
 var station_outside = preload("res://terrain/places/entries.gd").new()
 var station_detail = preload("res://terrain/places/station_detail.gd").new()
 var lamp_shifts = preload("res://terrain/places/lamp_shifts.gd").new()
@@ -100,6 +101,8 @@ func locate_shed():
 		fp.seek(fp.get_position()+length)
 
 func _ready():
+	rail_platforms.load_bank("res://terrain/places/platforms.bin")
+	rail_platforms.load_bank("res://terrain/places/platforms_out.bin")
 	station_outside.load_bank("res://terrain/places/station_outside.bin")
 	locate_shed()
 	entries.load_bank("res://terrain/places/yard_fix.bin")
@@ -257,6 +260,8 @@ func _stream(eye: Vector3):
 		var star_region:bool = slug=="star"
 		for i in range(region[1], region[2]):
 			var cell = cells[i]
+			# The former 1978 cell contains only that workshop (8 submeshes).
+			if slug=="crane" and cell[2]==5500425 and cell[5]==4396:continue
 			var box: AABB = cell[0]
 			var kind = cell[1]
 			var distance = eye.distance_to(eye.clamp(box.position, box.end))
@@ -499,18 +504,21 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			var raw = village_wear.patch(source,rows[i+1],[block(fp),block(fp),block(fp)])
 			if source=="town/star/streets00.bin" or source=="town/fogport/streets00.bin":
 				raw = tram_grade.base_patch(source,rows[i+1],raw)
+			if source=="town/leaf/town_traffic00.bin" and rows[i+1]==1098088:preload("res://terrain/places/rail_lifts.gd").align(raw)
+			if source=="town/cherry/town_traffic00.bin":preload("res://terrain/places/rail_fixtures.gd").cherry(rows[i+1],raw)
+			if source=="town/maple/yards00.bin" and rows[i+1]==19576064:preload("res://terrain/places/rail_fixtures.gd").maple(raw)
 			if food_signs and source=="town/star/houses02.bin":
 				preload("res://terrain/night/star_trim.gd").cases(rows[i+1],raw)
 			if source=="town/star/yards00.bin" and rows[i+1]==6083447:
 				var sill=raw[0].to_vector3_array()
 				preload("res://town/star_plaza.gd").lower_sill(sill)
 				raw[0]=sill.to_byte_array()
-			if source=="town/oldcity/town_traffic00.bin":preload("res://terrain/places/old_platform.gd").align(rows[i+1],raw)
 			if local_water(source,rows[i+1]):
 				if not forest.has(water_slot):forest[water_slot]=[PackedByteArray(),PackedByteArray(),PackedByteArray()]
 				for channel in 3:forest[water_slot][channel].append_array(raw[channel])
 				continue
 			bores.filter(source,rows[i+1],raw)
+			if source=="town/maple/houses00.bin":preload("res://terrain/tunnels/maple.gd").open_hall(rows[i+1],raw)
 			if raw[0].is_empty():continue
 			if source=="town/leaf/town_traffic00.bin" and rows[i+1]==1898860:preload("res://terrain/places/station_signals.gd").turn_heads(raw)
 			if source=="town/fogport/yards00.bin":preload("res://terrain/places/harbour_yards.gd").yard(rows[i+1],raw)
@@ -600,6 +608,9 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				preload("res://terrain/power/solar/main.gd").clear_breeze(rows[i+1],geometry)
 				if geometry[0].is_empty() and edges.is_empty():continue
 			solar_city.fix(source,rows[i+1],geometry)
+			preload("res://terrain/places/rail_halls.gd").fit(source,rows[i+1],geometry)
+			if rail_platforms.banks.has(source) and rail_platforms.banks[source][3].has(rows[i+1]):
+				geometry = rail_platforms.patch(source,rows[i+1],geometry,moving,mat)
 			if geometry[0].is_empty() and edges.is_empty():continue
 			if finish>=0:
 				geometry=station_detail.patch(source,rows[i+1],geometry)

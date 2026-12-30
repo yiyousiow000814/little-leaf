@@ -149,6 +149,7 @@ class Axis:
         s=sh.line_locate_point(route.line,points)
         assert np.all(np.diff(s)>5),self.key
         self.route=route
+        self.routes=routes
         self.s=s.tolist()
         self.extent=(s[0],s[-1])
         error=route.sample(s)-target
@@ -208,6 +209,10 @@ class Axis:
                 a[2]+(b[2]-a[2])*t+h)
 
 
+# The pre-widening width is retained for exact comparison against a previous bake.
+PLATE_CLEAR = 5.2
+
+
 class Span:
     def __init__(self,axis,i,main,detail):
         self.A,self.i,self.m,self.d=axis,i,main,detail
@@ -218,7 +223,9 @@ class Span:
         self.shape=spec['样子']
         self.H=spec['轨面到底面']
         self.st,self.cap,self.fe=axis.stone,axis.rim,axis.iron
-        self.width=3.36 if self.shape==PLATE else 2.95
+        self.shift=(PLATE_CLEAR-4.4)/2 if self.shape==PLATE else 0.
+        self.width=3.36+self.shift if self.shape==PLATE else 2.95
+        self.lowered={}
         self.spine=ticks(self.a,self.b,ceil(self.L/1.5))
         # An at-grade crossing can sit inside a mapped bridge span. Keep the
         # support underneath, but leave the actual road and its shoulders open.
@@ -312,7 +319,32 @@ class Span:
         for a,b in ((self.a,self.a+1),(self.b-1,self.b)):
             self.strip(a,b,-2.5,2.5,h,-1.46,stone(self.st))
 
+    def parallel(self):
+        # Compare like elevations only. A track below a bridge is not an
+        # adjacent running line. Interpolate between samples on both lines.
+        u=np.array(ticks(self.a,self.b,ceil(self.L/.20)))
+        centre=np.array([self.p(t) for t in u])
+        across=np.array([self.p(t,1) for t in u])-centre
+        result={s:float('inf') for s in SIDES}
+        for r in self.A.routes:
+            if r is self.A.route:continue
+            if r.line.distance(sh.LineString(centre[:,:2]))>8:continue
+            along=sh.line_locate_point(r.line,sh.points(centre[:,:2]))
+            # Find the foot on the same interpolated curve as the rails.
+            for _ in range(3):
+                d=r.sample(along+.1)-r.sample(along-.1)
+                along=np.clip(along+.2*((centre-r.sample(along))[:,:2]*d[:,:2]).sum(1)
+                              /np.maximum((d[:,:2]**2).sum(1),1e-6),0.,r.length)
+            delta=r.sample(along)-centre
+            offset=(delta*across).sum(1)
+            for s in SIDES:
+                near=(s*offset>1e-5)&(abs(delta[:,2])<5.)
+                if near.any():
+                    result[s]=min(result[s],np.linalg.norm(delta[near,:2],axis=1).min())
+        return result
+
     def plates(self):
+        self.gaps=self.parallel() if self.shift else {}
         for s in SIDES:
             # A raised inside web across a turnout would obstruct the branch.
             points=[self.p(t,2.29*s) for t in ticks(self.a,self.b,ceil(self.L/.33))]
@@ -321,16 +353,18 @@ class Span:
                 x,y,_=points[gap.argmin()]
                 self.A.audit.setdefault('junctions',[]).append(
                     [self.i+1,s,round(x,2),round(y,2),round(float(gap.min()),2)])
-            if gap.min()<2 or np.any(self.boarding[s]) or self.crossing.any():
+            old=gap.min()<2 or np.any(self.boarding[s]) or self.crossing.any()
+            self.lowered[s]='kept' if old else 'adjacent' if self.gaps.get(s,99.)<5.5-1.e-6 else ''
+            if self.lowered[s]:
                 for a,b in pairs(self.spine):
-                    self.strip(a,b,2.2*s,2.5*s,-.89,-.71,self.fe)
+                    self.strip(a,b,(2.2+self.shift)*s,(2.5+self.shift)*s,-.89,-.71,self.fe)
                 continue
             for a,b in pairs(self.spine):
-                self.strip(a,b,2.29*s,2.41*s,-.81,1.07,self.fe)
+                self.strip(a,b,(2.29+self.shift)*s,(2.41+self.shift)*s,-.81,1.07,self.fe)
                 for t in (-.6,1.05):
-                    self.strip(a,b,2.2*s,2.50*s,t-.042,t+.05,tint(self.fe,.81))
+                    self.strip(a,b,(2.2+self.shift)*s,(2.50+self.shift)*s,t-.042,t+.05,tint(self.fe,.81))
             for t in self.spine:
-                self.strip(t-.045,t+.045,2.245*s,2.48*s,-.57,1.03,tint(self.fe,1.13),self.d)
+                self.strip(t-.045,t+.045,(2.245+self.shift)*s,(2.48+self.shift)*s,-.57,1.03,tint(self.fe,1.13),self.d)
 
     def truss(self):
         # Station spans carry their beams within the deck envelope. No upright
@@ -364,16 +398,31 @@ class Span:
             t=(self.a+self.b)/2
             self.strip(t-.49,t+.49,y+s*.11,y+s*.23,-1.47,-.49,'efba41')
 
+    # At two diverging turnouts the widened last posts enter a neighbour's
+    # swept envelope. On 58 it is the car end on its own return curve.
+    END_INSETS={('铁49',1,2):(0.,.48),('铁50',20,10):(.44,0.),('铁58',1,16):(0.,.62)}
+    # Only the splayed, earth-retaining side at these shared throats runs
+    # under another track. Keep a full-height return on the free side.
+    LOW_WINGS={('铁46',-1):(-1,),('铁73',-1):(-1,),('铁74',-1):SIDES,
+               ('铁75',-1):(-1,),('铁106',1):(1,),('铁107',1):(-1,)}
+
     def rails(self):
         for side in SIDES:
             # Hold back the inner parapet at points and parallel passing loops.
-            y=side*(3.295 if self.shape==PLATE else 2.60)
+            y=side*(3.295+self.shift if self.shape==PLATE else 2.60)
             run=[self.p((a+b)*.5,y) for a,b in pairs(self.spine)]
             open_side=(network.query(run)[0]>2.16)&~self.boarding[side]&~self.crossing
             parapet=self.shape==STONE
             rail='5c6a62' if self.shape==BEAM else self.fe
-            for ok,(a,b) in zip(open_side,pairs(self.spine)):
+            for part,(ok,(a,b)) in enumerate(zip(open_side,pairs(self.spine))):
                 if not ok:continue
+                inset=None
+                if side==1 and self.shift:
+                    inset=self.END_INSETS.get((self.A.key,self.i+1,part))
+                    if inset:
+                        a+=inset[0]
+                        b-=inset[1]
+                        assert b-a>.5
                 if parapet:
                     self.strip(a,b,y-.138,y+.138,BED,BED+.55,stone(self.st))
                     self.strip(a,b,y-.17,y+.17,BED+.5,BED+.55,self.cap,self.d)
@@ -384,6 +433,7 @@ class Span:
                     self.strip(a,b,y-.019,y+.019,BED+.55,BED+.59,rail,self.d)
                 self.strip(a,b,y-.035,y+.035,BED+1.045,BED+1.10,rail,self.d)
                 self.strip(a-.036,a+.036,y-.032,y+.032,BED+(.55 if parapet else 0),BED+1.08,rail,self.d)
+                if inset:self.strip(b-.036,b+.036,y-.032,y+.032,BED,BED+1.08,rail,self.d)
 
     def pier(self):
         if self.i==0:return
@@ -404,6 +454,7 @@ class Span:
         for i,kind in enumerate(types):
             if kind==STONE:
                 depths[i]-=abs(A.s[self.i+(1 if i==0 else -1)]-self.a)*.5-1
+        widen=PLATE in types and PLATE_CLEAR>4.4
         foot=min(earth,min(ground(*p[:2]) for p in rim(1.6,2.85,0)))-.64
         height=track-foot
         if STONE in types:
@@ -425,6 +476,9 @@ class Span:
             block(2+spread,5+spread,base,spring+.11,stone(self.st),2,5)
             if abs(depths[0]-depths[1])>.05:
                 block(2,5,spring-.08,track+max(depths)+.053,stone(self.st))
+            if widen:
+                top=track+max(depths)
+                block(2.04,6.02,top-.23,top+.016,self.cap)
             for i in range(1+int(spring-base>25)*floor(max(0,spring-base-.7)/15)):
                 z=spring-15*i
                 w=2.39+(spring-z)/40
@@ -467,12 +521,13 @@ class Span:
                 self.m.block(shelf(1.33,underside-.23),shelf(1.33,underside+.016),self.cap)
             else:
                 block(2*r,2*r,bottom,underside+.015,self.st,2.6,4.8)
-                block(2.66,4.87,underside-.23,underside+.016,self.cap)
+                block(2.66,6.02 if widen else 4.87,underside-.23,underside+.016,self.cap)
             if top-underside>.04:
                 half=.6 if depths[0]>depths[1] else -.6
                 lo,hi=half-.58,half+.58
-                near=-1.36 if highway else -2.37
-                def toe(z):return [pt(lo,near,z),pt(hi,near,z),pt(hi,2.37,z),pt(lo,2.37,z)]
+                far=3. if widen else 2.37
+                near=-1.36 if highway else -far
+                def toe(z):return [pt(lo,near,z),pt(hi,near,z),pt(hi,far,z),pt(lo,far,z)]
                 self.m.block(toe(underside),toe(top+.04),self.st)
             if water and A.rescue:
                 self.m.tube(px,py,foot,3.1,water[0]+1.5,self.cap,n=28)
@@ -516,6 +571,8 @@ class Span:
                     u,v,z=self.p(k,t)
                     land=ground(u,v)
                     top=(z+BED+.09)*(1-d/5)+(land+.016)*(d/5)
+                    if self.shift and side in self.LOW_WINGS.get((self.A.key,sign),()):
+                        top=min(top,z+BED-.025)
                     return (u,v,min(z-2.5,land-.23)),(u,v,top)
                 a,b=pair(w-.17)
                 c,d1=pair(w+.17)

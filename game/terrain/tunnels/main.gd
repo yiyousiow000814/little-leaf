@@ -7,6 +7,7 @@ var blocks: Array = []
 var active := {}
 var stone := ShaderMaterial.new()
 var source: FileAccess
+var maple:Node3D
 var walkways = preload("res://terrain/tunnels/walk.gd").new()
 
 
@@ -21,6 +22,13 @@ func _stream(eye: Vector3) -> void:
 	if source == null:
 		return
 	walkways.focus(self,eye)
+	var hall_range:=eye.distance_to(Vector3(24820,17,7219))
+	if hall_range<365. and not maple:
+		maple=preload("res://terrain/tunnels/maple.gd").new()
+		add_child(maple)
+	elif hall_range>450. and maple:
+		maple.queue_free()
+		maple=null
 	var keep_sq := pow(KEEP * horizon_scale, 2)
 	var activate_sq := pow(ACTIVATE * horizon_scale, 2)
 	for i in blocks.size():

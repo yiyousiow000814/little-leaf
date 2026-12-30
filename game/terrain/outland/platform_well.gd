@@ -2,7 +2,7 @@ extends RefCounted
 ## Raised island platforms have a stair and ramp well between the station
 ## and the canopy. Its generic solid foundation originally bridged the well.
 ## Keep the canopy fixed, seat posts on the platform, clear the 13.69 m lip.
-const STATIONS = {"1933":"1932", "1951":"1950"}
+const STATIONS = {"1933":"1932", "1943":"1942", "1951":"1950"}
 const LIP := 13.72
 
 static func shell(key: String, models: Array, anchors: Dictionary):
@@ -14,6 +14,17 @@ static func shell(key: String, models: Array, anchors: Dictionary):
 	var surface: float = anchors[key][1]
 	var delta := 1.545 if key=="1933" else 1.39
 	if verts.size()!=1140*3:return
+	if key=="1943":
+		# Ferry hall is 2.50 m ABOVE its platform. The sheltered exit had
+		# only 51 cm of headroom. Extend the columns, raising the eaves
+		# and all knee braces together. Keep the seven post bases fixed.
+		for j in verts.size():
+			if verts[j].y < surface+2.30:continue
+			verts[j].y+=1.74
+			var depth:=rear.dot(verts[j]-origin)
+			if depth<12.55:verts[j]+=rear*(12.55-depth)*.31
+		arrays[Mesh.ARRAY_VERTEX]=verts
+		return
 	# Roof and ridge stay fixed. Pull only the inboard face of the
 	# 28.2 m plinth back to the lip. Keep each knee tied into the rafters.
 	for j in range(48*3,60*3):

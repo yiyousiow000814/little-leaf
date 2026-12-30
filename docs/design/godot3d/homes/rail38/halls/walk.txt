@@ -1,0 +1,37 @@
+PASS oldcity/front peak 0.16000366210938 count 139
+PASS oldcity/front back peak 0.16000366210938 count 139
+PASS oldcity/stairs peak 0.15650177001953 count 134
+PASS oldcity/stairs back peak 0.15650177001953 count 134
+PASS oldcity/ramp peak 0.03505706787109 count 347
+PASS oldcity/ramp back peak 0.03505706787109 count 347
+PASS oldcity/transfer peak 0.00102996826172 count 429
+PASS oldcity/transfer back peak 0.00313568115234 count 429
+PASS oldcity/bridge/26.7 peak 0.18650054931641 count 416
+PASS oldcity/bridge/26.7 back peak 0.18650054931641 count 416
+PASS oldcity/bridge/43.5 peak 0.18650054931641 count 613
+PASS oldcity/bridge/43.5 back peak 0.18650054931641 count 613
+PASS coast/entrance/-4.2 peak 0.00000095367432 count 85
+PASS coast/entrance/-4.2 back peak 0.00000095367432 count 85
+PASS coast/entrance/4.2 peak 0.00000095367432 count 85
+PASS coast/entrance/4.2 back peak 0.00000095367432 count 85
+PASS coast/exit/-9 peak 0.06235885620117 count 113
+PASS coast/exit/-9 back peak 0.0623607635498 count 113
+PASS coast/exit/-3 peak 0.03239631652832 count 113
+PASS coast/exit/-3 back peak 0.03239631652832 count 113
+PASS coast/hall peak 0.18570041656494 count 719
+PASS coast/hall back peak 0.18570041656494 count 719
+PASS coast/transfer peak 0.00107383728027 count 332
+PASS coast/transfer back peak 0.00181007385254 count 332
+PASS coast/bridge peak 0.18510055541992 count 420
+PASS coast/bridge back peak 0.18510055541992 count 420
+PASS fogport/front peak 0.18389987945557 count 142
+PASS fogport/front back peak 0.18389987945557 count 142
+PASS fogport/stairs/-1 peak 0.15200042724609 count 171
+PASS fogport/stairs/-1 back peak 0.15200042724609 count 171
+PASS fogport/stairs/1 peak 0.1584997177124 count 171
+PASS fogport/stairs/1 back peak 0.1584997177124 count 171
+PASS fogport/transfer peak 0.00099086761475 count 312
+PASS fogport/transfer back peak 0.00347423553467 count 312
+PASS fogport/bridge peak 0.18620109558105 count 387
+PASS fogport/bridge back peak 0.18620109558105 count 387
+completed 36 failures 0

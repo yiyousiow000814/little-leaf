@@ -119,6 +119,8 @@ func model(key: String, cut_at:=0., extension:=0., station:=false) -> ArrayMesh:
 				if points[j].y>cut_at-.001:
 					points[j].y+=extension
 			arrays[Mesh.ARRAY_VERTEX]=points
+		if region=="depots" and key.begins_with("修着的火车_"):
+			preload("res://terrain/depots/stock.gd").workshop_car(arrays)
 		if key.begins_with("扶手椅_") or key.begins_with("长椅_") or (key.contains("沙发") and key.ends_with("@城")):
 			preload("res://town/upholstery.gd").new().tailor(arrays,shape,key)
 		if key.begins_with("墙·挂着的干草束_") and key.ends_with("@雪"):
@@ -279,6 +281,10 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 				instance.extra_cull_margin = absf(row[7])
 		parent.add_child(instance)
 		if district=="outland":
+			# Ferry platform. Keep the wooden seat in the same row, clear of
+			# the descending stair and the landing at its last riser.
+			if id=="1943" and row[0]=="候车长椅_C@叶" and absf(instance.position.x+6.38)<.01:
+				instance.position.x=-4.48
 			preload("res://terrain/outland/lifeouter15.gd").install(parent,id,row[0],instance)
 			preload("res://terrain/outland/lifeouter16.gd").details(id,row[0],instance)
 	for row in layout[1]:

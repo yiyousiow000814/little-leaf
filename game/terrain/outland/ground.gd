@@ -10,6 +10,9 @@ var flights := {}
 var todo := []
 var mat := StandardMaterial3D.new()
 var bank: FileAccess
+var platforms: FileAccess
+var platform_rows: Dictionary
+var platform_origin: int
 
 func _ready():
 	var data = JSON.parse_string(FileAccess.get_file_as_string(BASE+"ground.json"))
@@ -18,6 +21,10 @@ func _ready():
 	for entry in data.lifts:
 		lifts[str(int(entry[0]))] = entry
 	bank = FileAccess.open(BASE+"ground.bin",FileAccess.READ)
+	platforms = FileAccess.open(BASE+"platforms.bin",FileAccess.READ)
+	platform_rows = JSON.parse_string(platforms.get_buffer(platforms.get_32()).get_string_from_utf8())
+	platform_origin = platforms.get_position()
+	rows.merge(platform_rows,true)
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
 	mat.albedo_color = Color(.565,.565,.575)
@@ -72,7 +79,9 @@ func _process(_delta):
 
 func load_site(key):
 	var row = rows[key]
-	bank.seek(int(row[0]))
+	var station := platform_rows.has(key)
+	var stream := platforms if station else bank
+	stream.seek(int(row[0]) + (platform_origin if station else 0))
 	var mesh := ArrayMesh.new()
 	var finish: Material = mat
 	var anchor := Vector3.ZERO
@@ -84,7 +93,7 @@ func load_site(key):
 		stone.set_shader_parameter("encoded", true)
 		stone.set_shader_parameter("tint", mat.albedo_color)
 		finish = stone
-	for surface in Cape.read_mesh(bank,row[1]):
+	for surface in Cape.read_mesh(stream,row[1]):
 		if key=="13445" or Harbour.DECKS.has(key):Harbour.new().finish(key,surface[1])
 		if key=="13298":preload("res://terrain/outland/tower_stairs.gd").join_apron(surface[1])
 		if key=="13591":preload("res://terrain/outland/landing_rail.gd").finish(surface[1])
@@ -98,7 +107,7 @@ func load_site(key):
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,surface[1])
 		mesh.surface_set_material(mesh.get_surface_count()-1,finish)
 	var node := MeshInstance3D.new()
-	node.position = anchor
+	node.position = anchor + preload("res://terrain/depots/main.gd").APRONS.get(key,Vector3.ZERO)
 	node.mesh = mesh
 	node.name = "Apron_"+key
 	add_child(node)

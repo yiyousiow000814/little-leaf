@@ -117,11 +117,12 @@ def crossing_bridge(folder):
     return row
 
 
-def finish_rails(road):
+def finish_rails(road, folder=None):
     """Close the two long gaps and withdraw two rails entering the lane.
     Store just the four rail runs with a guard against stale page layouts.
     """
-    folder = ROOT / "terrain/trainbridges"
+    if folder is None:
+        folder = ROOT / "terrain/trainbridges"
     row = crossing_bridge(folder)
     file, offset, size, packed, faces = row[4]
     with (folder/f"train{file}.bin").open("rb") as fp:
@@ -134,8 +135,8 @@ def finish_rails(road):
     parts, paint = [], []
     # Each run uses the original two box rails and their post. The west
     # end has its post nearest the road, the east end nearest the abutment.
-    for start, east, length in [(48,True,5.40), (84,False,.51),
-                                (120,True,.40), (156,False,5.43)]:
+    for start, east, length in [(48,True,5.40), (84,False,.40),
+                                (120,True,.30), (156,False,5.43)]:
         source = verts[start:start+36]
         arm = source[:24]
         post = source[24:]

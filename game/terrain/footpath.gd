@@ -48,6 +48,7 @@ func enter(where: Vector3):
 	if tree and tree.village:
 		deck=tree.village.floor_near(foot)
 	if deck==null:deck=preload("res://terrain/power/dam/main.gd").floor_near(foot)
+	if deck==null and world.has_node("trainbridges"):deck=world.get_node("trainbridges").rescue.floor_near(foot)
 	if deck==null and world.has_node("utilities/waste"):
 		deck=world.get_node("utilities/waste").floor_near(foot)
 	if deck!=null:
@@ -115,7 +116,7 @@ func refresh():
 				continue
 			for m in places.active[k].get_children():
 				_nearby(m,keep)
-	for district in ["cape", "outland", "outland_ground"]:
+	for district in ["cape", "outland", "outland_ground", "depots"]:
 		var stream = world.get_node_or_null(district)
 		if stream:
 			for m in stream.active.values():

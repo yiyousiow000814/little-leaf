@@ -5,10 +5,11 @@ extends "res://terrain/cape/main.gd"
 const REGIONAL := ["13566","13567","13612","13617","9865","5813"]
 
 func use_regional_homes():
-	for key in REGIONAL:
+	var replaced := REGIONAL + ["1966", "1972", "1975"]
+	for key in replaced:
 		streams.erase(key)
 		rooms.yards.erase(key+"_yard")
-	rooms.rooms.index = rooms.rooms.index.filter(func(row):return not row[0] in REGIONAL)
+	rooms.rooms.index = rooms.rooms.index.filter(func(row):return not row[0] in replaced)
 
 var stores: Dictionary = {}
 
@@ -50,9 +51,10 @@ func _ready():
 const Beacon = preload("res://terrain/outland/beacon.gd")
 
 func install(key, models):
+	preload("res://terrain/trainbridges/rescue.gd").canopy(key,models)
 	preload("res://terrain/outland/tower_stairs.gd").fit(key,models,anchors)
 	var globe:=Beacon.extract(key,models[0],anchors[key])
-	if key in ["1933","1951"]:preload("res://terrain/outland/platform_well.gd").shell(key,models,anchors)
+	if key in ["1933","1943","1951"]:preload("res://terrain/outland/platform_well.gd").shell(key,models,anchors)
 	preload("res://terrain/outland/station_jamb.gd").shell(key,models,anchors)
 	if key=="13677":close_canopy(models)
 	if key=="20057":seat_tracks(models,anchors[key][5])

@@ -9,7 +9,10 @@ var centers := PackedVector3Array()
 var streams := {}
 var active := {}
 
+var rescue=preload("res://terrain/trainbridges/rescue.gd").new()
+
 func _ready():
+	rescue.prepare(get_parent())
 	material.shader = FINISH
 	var info = JSON.parse_string(FileAccess.get_file_as_string(DIR + "index.json"))
 	pages = info.pages
@@ -58,6 +61,7 @@ func read_page(entry, crossing_detail:=false):
 
 func _stream(eye:Vector3):
 	var air=flight_radius()
+	rescue.stream(self,eye,1550.*horizon_scale)
 	var reach := [1550. * horizon_scale, 325. * scenery_scale]
 	var keep := [1605. * horizon_scale, 380. * scenery_scale]
 	for j in pages.size():

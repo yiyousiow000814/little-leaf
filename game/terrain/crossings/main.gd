@@ -197,8 +197,10 @@ func read_page(name: String, far: bool) -> Node3D:
 	var data: Dictionary=JSON.parse_string(pages.get_buffer(int(span[1])).get_string_from_utf8())
 	if name=="35_17":preload("res://terrain/power/dam/main.gd").remove_legacy(data)
 	data.erase("solarrow")
+	preload("res://terrain/trainbridges/rescue.gd").equipment(data)
 	preload("res://terrain/power/solar/parking.gd").level(name,data,page if not far else null)
 	if name=="21_33":seat_shed_equipment(data)
+	if name in ["19_30","32_32"]:preload("res://terrain/places/rail_fixtures.gd").rural(name,data)
 	if name=="45_15" and data.has("cbay"):
 		# The old parking bay sits across the new 2505 tunnel mouth.
 		for bay in data.cbay:
@@ -227,6 +229,8 @@ func read_page(name: String, far: bool) -> Node3D:
 			if p.size()>5:basis=Basis(Quaternion(Vector3.UP,Vector3(-p[5],1.,-p[6]).normalized()))*basis
 			var transform3:=Transform3D(basis.scaled(Vector3.ONE*p[4]),Vector3(p[0],p[1],p[2]))
 			multi.set_instance_transform(i,transform3)
+			if k=="bollard" and name=="19_30":
+				preload("res://terrain/places/rail_fixtures.gd").post_contact(page,transform3,multi.mesh)
 			if k=="turbine":
 				var wheel:=MeshInstance3D.new()
 				page.add_child(wheel)

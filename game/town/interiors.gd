@@ -368,7 +368,7 @@ func _bind(plan: Array, parent: Node3D):
 		if district=="star" and id=="13343" and kind==2:
 			preload("res://terrain/rooms/star_landing.gd").fit(rows)
 		if kind == 0 or kind == 2:
-			_prepare_surfaces(rows, kind, district=="outland" or district=="cape")
+			_prepare_surfaces(rows, kind, district in ["outland","cape","depots"])
 		if district=="star" and kind==0:
 			preload("res://terrain/rooms/spiral_landing.gd").ground(rows,id)
 		if district=="outland" and kind==2 and TOWER_DEPTH.has(id):
@@ -470,7 +470,7 @@ func _bind(plan: Array, parent: Node3D):
 			pin.position = Vector3(-.002,y,.023)
 			leaf.add_child(pin)
 		leaf.set_meta("swing",0.)
-		if district=="outland" and q[6]==1:
+		if district in ["outland","depots"] and q[6]==1:
 			leaf.set_meta("reverse",true)
 		hinges[id].append(leaf)
 	furniture.fit_hinges(hinges[id],district,id)
@@ -585,7 +585,7 @@ func _stream(eye:Vector3):
 		if initial.has(key):
 			probe = (site.homes[key].global_transform * initial[key]).affine_inverse() * eye
 		var dy := probe.y-float(plan[2])
-		var high := float(plan[19]) if district=="outland" else float(plan[11])*4.
+		var high := float(plan[19]) if district in ["outland","depots"] else float(plan[11])*4.
 		if district=="star" and plan[0]=="176":high=STAR_TOWER_HEIGHT
 		if district=="oldcity" and plan[0]=="82":high=33.2 # #740 fourth flight ends at 28.50 m
 		if district=="crane":high=preload("res://terrain/rooms/crane_landings.gd").DECK.get(plan[0],high)

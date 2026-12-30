@@ -1,0 +1,31 @@
+{
+  "meshes": {
+    "trainbridges": 34,
+    "rails": 47,
+    "cover_props": 50,
+    "utilities": 7,
+    "lamps": 14,
+    "places": 324
+  },
+  "triangles": 628067,
+  "rail_pages": 19,
+  "unreadable": {},
+  "width_m": 3.6,
+  "height_m": 4.45,
+  "length_m": 19.6,
+  "map": "3a768287",
+  "length_scanned_m": null,
+  "step": 0.5,
+  "area": "pilot",
+  "poses": 5577,
+  "views": 21,
+  "contact_spans": {
+    "轨道与附属": 12,
+    "远景替身": 7,
+    "钢轨底缘": 48
+  },
+  "spans_above_15cm": {
+    "轨道与附属": 12,
+    "远景替身": 7
+  }
+}

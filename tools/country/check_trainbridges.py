@@ -40,7 +40,7 @@ def check_decks(axis, mesh):
     # checks the boundary between separate compressed pages on long bridges.
     ends = []
     for a,b,spec in zip(axis.s,axis.s[1:],axis.b["跨"]):
-        width = 3.36 if spec["样子"] == PLATE else 2.95
+        width = 3.76 if spec["样子"] == PLATE else 2.95
         for station in np.linspace(a,b,int(np.ceil((b-a)/1.5))+1):
             for side in (-width,width):
                 x,z,y = axis.point(station,side,BED)

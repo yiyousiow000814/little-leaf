@@ -51,6 +51,9 @@ var _dirty := true
 func install():
 	var rows: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DATA))
 	preload("res://terrain/power/solar/parking.gd").align_lamps(rows)
+	preload("res://terrain/places/rail_fixtures.gd").align_lamps(rows)
+	preload("res://terrain/places/rail_halls.gd").align_lamps(rows)
+	preload("res://terrain/trainbridges/rescue.gd").align_lamps(rows)
 	rows.skip.append_array([13796,13797,13798,13799,13800,13801])
 	models=preload("res://terrain/petals/models.gd").new()
 	var active := setup(rows,preload("res://terrain/places/lamp_styles.gd").active_ids())
