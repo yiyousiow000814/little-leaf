@@ -300,13 +300,38 @@ static func onion_gate(key:int,geometry:Array):
 	var right:=Vector3(-.90320778,0,-.42920357)
 	var start:=Vector3(7302.87,64.57,8640.87)
 	var first:=112540 if wall else 4772
-	var mid:=112660 if wall else 4782
-	var end:=112780 if wall else mid
+	const CUTS:=[112308,112428,112540,112660,112780,112900,113020]
+	var end:int=CUTS[-1] if wall else 4782
 	if vertices.size()<end*3 or vertices[first*3].distance_to(start)>4.:
 		push_error("Check the wheat gate at 11084")
 		return
-	for i in range(first*3,end*3):
-		var u:=right.dot(vertices[i]-start)
-		var d:=remap(u,-2.728,-.471,-2.728,-.928) if i<mid*3 else remap(u,-.471,1.785,.848,1.785)
-		vertices[i]+=right*(d-u)
+	if wall:
+		# Six bays of the street boundary. Use a level bed joint within each
+		# bay, stepping down between bays. Leave the buried toe in the slope.
+		var normals:PackedVector3Array=geometry[1].to_vector3_array()
+		const TOP:=[.475,.263,.094,-.172,-.281,-.281]
+		for j in TOP.size():
+			var begin:int=CUTS[j]*3
+			var stop:int=CUTS[j+1]*3
+			var a:=vertices[begin]
+			var b:=vertices[begin+1]
+			var length:=right.dot(b-a)
+			if length<2.1 or length>2.3 or absf(right.dot(a-start))>7.3:
+				push_error("Check wheat street wall at 11084")
+				return
+			for i in range(begin,stop):
+				var u:=right.dot(vertices[i]-a)/length
+				var bed:=lerpf(a.y,b.y,u)
+				if vertices[i].y>bed-1.04:vertices[i].y+=start.y+TOP[j]-bed
+				if j==2:vertices[i]+=right*(-.457*u)
+				if j==3:vertices[i]+=right*(1.319*(1.-u))
+			for i in range(begin,stop,3):
+				var n:=(vertices[i+1]-vertices[i]).cross(vertices[i+2]-vertices[i]).normalized()
+				if n.dot(normals[i])<0.:n=-n
+				for t in 3:normals[i+t]=n
+		geometry[1]=normals.to_byte_array()
+	else:
+		for i in range(first*3,end*3):
+			var u:=right.dot(vertices[i]-start)
+			vertices[i]+=right*(remap(u,-2.728,-.471,-2.728,-.928)-u)
 	geometry[0]=vertices.to_byte_array()

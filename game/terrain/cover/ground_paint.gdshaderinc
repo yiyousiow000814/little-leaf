@@ -82,6 +82,14 @@ vec3 ground_paint(vec3 base_in,vec3 pos,vec3 facing,float dist,float broad,float
  // East Slope, plot 10761. The mask cuts the lawn into metre steps
  // beside the foundation. Continue low grass through unpaved gaps only.
  float port_lawn=1.-smoothstep(5.,10.,length(st-vec2(24090.,13211.)));
+ // 11084, grass inside the two street walls. Do not extend beyond
+ // the masonry into the footway or the paved turn to the side yard.
+ vec2 plot=st-vec2(7302.87,8640.87);
+ if(max(abs(plot.x),abs(plot.y))<8.){
+  vec2 local=vec2(dot(plot,vec2(-.903208,-.429204)),dot(plot,vec2(.429204,-.903208)));
+  float margin=min(6.21-abs(local.x),min(local.y+.18,2.28-local.y));
+  port_lawn=max(port_lawn,smoothstep(-.15,.15,margin));
+ }
  reach=min(reach,mix(47.,24.,port_lawn));
  if(reach<46. && (kind==0.||kind==1.||kind==7.||kind==6.)){
   vec2 sz=vec2(textureSize(cover_kind,0));

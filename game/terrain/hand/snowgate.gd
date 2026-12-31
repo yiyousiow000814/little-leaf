@@ -9,6 +9,18 @@ var slots:={}
 var origin:={}
 var bearings:={}
 var curved:={}
+var clay:={}
+
+# #740 b88a68fa, 麦丘村/房子设计/房子 (麦丘 and 没有街名), 补过的瓦.
+# Remaining surveyed roofs have only the original clay mix. Exclude handmade homes.
+const REPAIRS := {
+	"11040": 3, "11042": 8, "11047": 5, "11049": 5, "11050": 9, "11052": 5,
+	"11055": 7, "11057": 5, "11058": 7, "11060": 3, "11061": 8, "11062": 6,
+	"11066": 7, "11067": 6, "11068": 9, "11071": 3, "11074": 5, "11075": 7,
+	"11076": 8, "11077": 5, "11080": 8, "11083": 4, "11084": 8, "11085": 5,
+	"11087": 6, "11089": 4, "11090": 3, "11101": 5, "11103": 4, "11105": 7,
+	"11108": 8, "11109": 6, "13602": 8, "13607": 6,
+}
 
 static func panel_course(width:int,height:int)->int:
 	# 1 = masonry, 2 = lap siding, 3 = standing seam, 4 = staggered
@@ -78,10 +90,16 @@ func reserve(materials:Array,maps:Texture2DArray,folder:String=BASE,selected:Dic
 		if village and name=="Windows" and selected.has(owner) and int(owner)%6==0:
 			room_light[f.get_position()]=int(owner)
 		if (selected.has(owner) if village else owner!="2312") and (name.begins_with("Panel_") or name=="Timber"):
+			var wheat_clay:=folder=="res://wheat/homes" and name=="Panel_200_280_9_844b38"
 			if not lookup.has(name):
 				lookup[name]=materials.size()
-				materials.append(panel_material(name,maps,restore_courses))
+				var mat:=panel_material(name,maps,restore_courses)
+				if wheat_clay:
+					mat.set_shader_parameter("wheat_clay",true)
+				materials.append(mat)
 			var index:=f.get_position()
+			if wheat_clay:
+				clay[index]=REPAIRS.get(owner,0)
 			slots[index]=lookup[name]
 			var a=info.anchors[owner]
 			origin[index]=Vector3(a[0],a[1],a[2])+(Vector3.ZERO if village else MOVES.get(owner,Vector3.ZERO))
@@ -89,6 +107,31 @@ func reserve(materials:Array,maps:Texture2DArray,folder:String=BASE,selected:Dic
 			f.get_32()
 			var length=f.get_32()
 			f.seek(f.get_position()+length)
+
+# Anchor a small patch to the inside of one large upward-facing triangle.
+# Only the chosen plane uses UV2.y for the count. Its projected axes come
+# from the normal, so this component is otherwise unused on sloping panels.
+static func clay_patch(pos:PackedVector3Array,normals:PackedVector3Array,plan:PackedVector2Array,height:PackedVector2Array,count:int,owner:int):
+	var best:=-1
+	var area:=0.
+	for i in range(0,pos.size(),3):
+		if normals[i].y<.5 or normals[i].y>.99:continue
+		var size:=(pos[i+1]-pos[i]).cross(pos[i+2]-pos[i]).length()
+		if size>area*1.01:
+			best=i
+			area=size
+	if best<0:return
+	# Vary the location per property without drifting on reload or extending
+	# to the edges of the triangle. Counts come from the housing schedule.
+	var u:=.23+.018*((owner*7)%13)
+	var v:=.23+.017*((owner*5)%11)
+	var center:=pos[best]+(pos[best+1]-pos[best])*u+(pos[best+2]-pos[best])*v
+	var n:=normals[best]
+	for i in pos.size():
+		var d:=pos[i]-center
+		if n.dot(normals[i])>.9999 and absf(n.dot(d))<.005:
+			plan[i]=Vector2(d.x,d.z)
+			height[i]=Vector2(d.y,count)
 
 func take(key:int,geo:Array,edges:Array,groups:Dictionary)->bool:
 	if not slots.has(key):return false
@@ -113,6 +156,8 @@ func take(key:int,geo:Array,edges:Array,groups:Dictionary)->bool:
 				var p:=pos[i]-base
 				plan[i]=Vector2(p.x,p.z)
 				height[i]=Vector2(p.y,bearing)
+		if clay.get(key,0)>0:
+			clay_patch(pos,data[1].to_vector3_array(),plan,height,clay[key],int(owners[key]))
 		group[3].append_array(plan)
 		group[4].append_array(height)
 	return true

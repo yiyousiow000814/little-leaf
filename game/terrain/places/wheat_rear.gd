@@ -71,8 +71,39 @@ func mount(holder: Node3D):
 		stone.clear()
 		if id=="11084":bank_return(holder)
 
-# The upper garden rises four metres in one metre of run beside the landing.
-# Retain its edge on the old survey line. Keep the slope underneath the coping.
+# 11084. The upper garden is 4.1 m above the rear door path. Each metre of
+# the return ends on a terrain sample. Cut the shared terrain/collision grid
+# below the lower of the two neighbouring caps at each step.
+const HEIGHTS := [1.21, 2.16, 3.11, 4.27]
+static func grade(world,origin:Vector2i,im:Image):
+	var area:=Rect2i(origin,im.get_size())
+	if not area.grow(10).has_point(Vector2i(7308,8649)):return
+	for i in 5:
+		var cap:float=63.43+HEIGHTS[maxi(i-1,0)]-.15
+		cut(world,origin,im,7301+i,8653,cap)
+	# The adjoining plot (11051) is level at 67.62. Keep the lower cells
+	# behind the diagonal face as well, so neither triangle can cross it.
+	for x in range(7306,7314):
+		for sum_xz in [15956,15957,15958]:
+			var z:int=sum_xz-x
+			if z>=8645:cut(world,origin,im,x,z,63.52+.10*maxi(x-7310,0))
+	for x in range(7312,7318):
+		var grade_y:=64.24+.16*(x-7312)
+		cut(world,origin,im,x,8644,grade_y)
+		cut(world,origin,im,x,8645,grade_y)
+
+static func cut(world,origin:Vector2i,im:Image,x:int,z:int,cap:float):
+	var at:=Vector2i(x,z)-origin
+	if not Rect2i(Vector2i.ZERO,im.get_size()).has_point(at):return
+	var u:=(x-3.)/6.
+	var v:=(z-3.)/6.
+	var a:=floori(u)
+	var b:=floori(v)
+	var dem:Image=world.dem
+	var base:=lerpf(lerpf(dem.get_pixel(a,b).r,dem.get_pixel(a+1,b).r,u-a),
+		lerpf(dem.get_pixel(a,b+1).r,dem.get_pixel(a+1,b+1).r,u-a),v-b)
+	if base+im.get_pixelv(at).r>cap:im.set_pixelv(at,Color(cap-base,0.,0.))
+
 func bank_return(holder:Node3D):
 	var frame:=Node3D.new()
 	frame.position=Vector3(7301.00,63.43,8652.1)
@@ -84,31 +115,39 @@ func bank_return(holder:Node3D):
 	frame.add_child(body)
 	stone.begin(Mesh.PRIMITIVE_TRIANGLES)
 	stone.set_smooth_group(-1)
-	# Continuous sloping coping. Stagger the joints on the exposed face.
-	const SPAN:=.423
-	for i in 10:
-		var l:=i*SPAN
-		var r:=l+SPAN
-		var h:=bank_height(l)
-		var k:=bank_height(r)
-		var core:=bank_block(l,r,.026,.97,0.,h,k,Color("8b7e64"))
+	for i in HEIGHTS.size():
+		var l:=float(i)
+		var r:=l+(1.23 if i==3 else 1.)
+		var h:float=HEIGHTS[i]
+		var core:=bank_block(l,r,.026,.97,0.,h,h,Color("8b7e64"))
 		var hit:=CollisionShape3D.new()
 		var shape:=ConvexPolygonShape3D.new()
 		shape.points=core
 		hit.shape=shape
 		body.add_child(hit)
-		bank_block(l+.002,r-.002,-.061,1.02,0.,h+.096,k+.096,Color("c4b392"),.12)
-	for row in 18:
-		var y:=row*.237
-		var left:=0.
-		while left<10.*SPAN-.001:
-			var right:=minf(10.*SPAN,left+(SPAN*.5 if left==0. and row%2 else SPAN))
-			var x0:=maxf(left+.003,(y-.39)/1.14)
-			var x1:=right-.003
-			if x0<x1-.005:
-				var tone:=Color("ae9d81").lightened(.027*((int(left/SPAN)*5+row*7)%4))
-				bank_block(x0,x1,-.016,.049,y,minf(y+.229,bank_height(x0)),minf(y+.229,bank_height(x1)),tone)
-			left=right
+		for j in 2:
+			var a:=lerpf(l,r,j*.5)
+			var b:=lerpf(l,r,(j+1)*.5)
+			bank_block(a+.002,b-.002,-.061,1.02,0.,h+.096,h+.096,Color("bdab8d") if (i+j)%2 else Color("b5a687"),.12)
+		for row in ceili(h/.237):
+			var y:=row*.237
+			var left:=l
+			while left<r-.001:
+				var right:=minf(r,left+(.25 if left==l and row%2 else .50))
+				var tone:=Color("ae9d81").lightened(.027*((int(left*2)*5+row*7)%4))
+				var top:=minf(y+.229,h)
+				bank_block(left+.003,right-.003,-.016,.049,y,top,top,tone)
+				left=right
+			# Return the masonry around the exposed riser, towards the upper yard.
+			var sill:float=HEIGHTS[i-1]+.096 if i else 0.
+			if y+.229>sill:
+				var z:=.049
+				while z<.965:
+					var next:=minf(.97,z+(.31 if row%2 and z==.049 else .46))
+					var top:=minf(y+.229,h)
+					if top>maxf(y,sill):
+						bank_block(l-.022,l+.005,z+.003,next-.003,maxf(y,sill),top,top,Color("b4a387").lightened(.02*(row%3)))
+					z=next
 	stone.generate_normals()
 	var wall:=MeshInstance3D.new()
 	wall.mesh=stone.commit()
@@ -116,9 +155,46 @@ func bank_return(holder:Node3D):
 	holder.get_node("/root/Quality").distance(wall,"scenery",0.,104.)
 	frame.add_child(wall)
 	stone.clear()
+	terrace(holder,Vector3(7305.09,63.43,8652.08),PI/4,10.36,1.38)
+	terrace(holder,Vector3(7312.36,63.43,8644.79),0.,2.79,1.26)
+	# Continue beneath the pre-existing boundary stone and end at its post.
+	terrace(holder,Vector3(7315.13,63.43,8644.74),-.26,1.94,1.30,3.18)
 
-func bank_height(x:float)->float:
-	return minf(4.27,.4+1.14*x)
+# Return the wall along the high garden instead of stretching lawn over a
+# near vertical cut. Use the same level courses as the rear stair.
+func terrace(holder:Node3D,start:Vector3,angle:float,span:float,depth:float,h:=4.27):
+	var frame:=Node3D.new()
+	frame.position=start
+	frame.rotation.y=angle
+	holder.add_child(frame)
+	var body:=StaticBody3D.new()
+	body.collision_layer=8
+	body.collision_mask=0
+	body.set_meta("source","stoop")
+	frame.add_child(body)
+	solid(body,Vector3(span*.5,h*.5,depth*.5),Vector3(span,h,depth))
+	stone.begin(Mesh.PRIMITIVE_TRIANGLES)
+	stone.set_smooth_group(-1)
+	box(Vector3(span*.5,h*.5,depth*.5),Vector3(span,h,depth),Color("8b7e64"))
+	var count:=roundi(span/.62)
+	var unit:=span/count
+	for j in count:
+		var x:float=unit*(j+.5)
+		box(Vector3(x,h+.03,depth*.5),Vector3(unit-.005,.11,depth+.09),Color("baaa91") if j%3 else Color("b5a687"))
+	for row in floori(h/.237):
+		var l:=0.
+		while l<span-.005:
+			var r:=minf(span,l+(unit*.5 if row%2 and l==0. else unit))
+			var tone:=Color("a99c84").lightened(.023*((roundi(l/unit)*7+row*3)%5))
+			box(Vector3((l+r)*.5,row*.237+.115,0.),Vector3(r-l-.008,.229,.052),tone)
+			l=r
+	stone.generate_normals()
+	var wall:=MeshInstance3D.new()
+	wall.mesh=stone.commit()
+	wall.material_override=mat
+	holder.get_node("/root/Quality").distance(wall,"scenery",0.,104.)
+	frame.add_child(wall)
+	stone.clear()
 
 func bank_block(l:float,r:float,z:float,back:float,y:float,h:float,k:float,shade:Color,thickness:=0.)->PackedVector3Array:
 	var a:=Vector3(l,h,z)

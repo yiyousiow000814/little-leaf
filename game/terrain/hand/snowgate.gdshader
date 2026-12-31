@@ -8,6 +8,13 @@ uniform vec4 grout : source_color;
 uniform int course=0;
 uniform bool eaves=false;
 uniform bool tread=false;
+uniform bool wheat_clay=false;
+// Stable per-tile variation, independent of world position or camera motion.
+float clay_seed(vec2 cell){
+	vec3 h=fract(cell.xyx*vec3(.1031,.1030,.0973));
+	h+=dot(h,h.yzx+33.33);
+	return fract((h.x+h.y)*h.z);
+}
 uniform bool round_lip=false;
 uniform bool painted=false;
 uniform bool full_board=false;
@@ -40,6 +47,13 @@ void fragment(){
 	vec2 tile=floor(q);
 	vec2 t=fract(q);
 	vec2 d=(.5-abs(t-.5))*pitch;
+	bool clay=wheat_clay && n.y>.5 && n.y<.99;
+	float kiln=0.;
+	if(clay){
+		kiln=clay_seed(tile+vec2(37.,83.))-.5;
+		// A subtly uneven lower edge on the 200 x 280 mm staggered tiles.
+		d.y-=.008*kiln*(1.-t.y);
+	}
 	if(round_lip && t.y<.5){
 		// Lower rounded corners on the original flat clay tiles only.
 		float radius=.048;
@@ -68,13 +82,27 @@ void fragment(){
 		float grain=sin(st.y*269.+seed*18.+sin(st.x*3.3+st.y*7.8)*1.83);
 		lum=1.+.059*(seed-.5)*fade+.032*grain*exp(-aa.y*180.)+.086*(a.a-.5);
 	}
-	vec3 col=pow(COLOR.rgb,vec3(2.2))*lum;
+	// Lift the deep reds of Wheat Hill's glazed clay in daylight, including
+	// the matching ridge and fascia. Keep the owner's exported base colour.
+	vec3 col=pow(COLOR.rgb,vec3(wheat_clay?1.56:2.2))*lum;
+	if(clay){
+		// Index the nearest nine tiles in an irregular cluster. The export
+		// specifies counts, but does not locate individual replacements.
+		float fresh=0.;
+		if(bearing>.5 && max(abs(tile.x),abs(tile.y))<=1.){
+			const int order[9]=int[9](8,2,5,4,1,7,9,3,6);
+			fresh=step(float(order[int(tile.x)+1+3*(int(tile.y)+1)]),bearing);
+		}
+		float lap=1.-smoothstep(.0,.095,t.y);
+		col*=1.+fade*(kiln*vec3(.20,.25,.28)+fresh*vec3(.26,.34,.37)-.14*lap);
+	}
 	vec3 bent=n-((a.r-.5)*u+(a.g-.5)*v)*(.08+.19*rock);
 	if(course==5 || painted)bent=mix(n,bent,.25);
 	if(course!=0){
 		vec2 slab=smoothstep(.5*joint-aa,.5*joint+aa,d);
 		float mask=(1.-slab.x*slab.y)*fade;
 		vec3 mortar=round_lip ? pow(COLOR.rgb*.7,vec3(2.2)) : grout.rgb;
+		if(clay)mortar=mix(mortar,col*.56,.68);
 		col=mix(col,mortar,mask*.91);
 		vec2 bevel=sign(t-.5)*(1.-smoothstep(vec2(.0),vec2(joint*.7)+aa,d))*fade;
 		bent+=(u*bevel.x+v*bevel.y)*(course==3?-.36:.31);
