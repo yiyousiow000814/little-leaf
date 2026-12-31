@@ -132,9 +132,13 @@ void fragment(){
     EMISSION*=tie;
  }
  if(point.x<6000.){
-    vec2 margin=min(point.xz-vec2(5870.,5828.),vec2(5912.,5906.)-point.xz);
-    float tie=smoothstep(0.,13.,min(margin.x,margin.y));
-    ALBEDO=mix(mix(vec3(.101,.091,.072),vec3(.031,.031,.029),road),ALBEDO*vec3(1.13,1.074,.98),tie);
+    // Follow the through road past the side street. A rectangular fade
+    // across the bend darkened one pavement and the white crossing marks.
+    float tie=smoothstep(1.,26.,min(point.z-5784.,5928.-point.z));
+    float marking=step(.8,COLOR.g);
+    vec3 outside=mix(vec3(.31,.195,.096),vec3(.133,.131,.116),road);
+    outside=mix(outside,vec3(.54,.49,.38),marking);
+    ALBEDO=mix(outside,ALBEDO*vec3(1.13,1.074,.98),tie);
     EMISSION=(EMISSION+vec3(.121,.093,.044)*afternoon)*tie;
  }
  if(point.x>10078. && point.x<10124. && COLOR.g<.8){
