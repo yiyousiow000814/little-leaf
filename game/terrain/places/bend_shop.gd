@@ -169,6 +169,31 @@ func build(id:int,at:Transform3D,homes,meshes:Array):
 		for side in [-1.,1.]:
 			plank(b,door+side*.575,1.29,z+.073,.062,2.58,.072,wood.darkened(.22))
 		plank(b,door,2.566,z+.07,1.24,.085,.08,wood.darkened(.16))
+		if id in [864,17650]:
+			# The opening is 2.2 m tall. The trim rises to 2.566 m.
+			# Close the gap with a recessed lintel, leaving swing clearance.
+			plank(b,door,2.361,z-.014,1.105,.315,.194,wood)
+			for side in [-1.,1.]:
+				plank(b,door+.534*side,1.103,z-.012,.016,2.197,.16,wood.darkened(.13))
+				# Outside stop overlaps the edge of the inward-opening leaf.
+				plank(b,door+.529*side,1.103,z+.08,.043,2.197,.027,wood.darkened(.26))
+			plank(b,door,2.193,z+.081,1.015,.05,.026,wood.darkened(.26))
+			for y in [2.23,2.485]:
+				plank(b,door,y,z+.098,1.075,.035,.035,wood.darkened(.19))
+			var edges=[f[0]+.16,door-.666,door+.666,f[1]-.16]
+			for opening in DISPLAY[id]:edges.append_array([opening[0]-.096,opening[1]+.096])
+			edges.sort()
+			for i in range(0,edges.size(),2):
+				var span=edges[i+1]-edges[i]
+				if span<.19:continue
+				var bays=maxi(1,roundi(span/.52))
+				for k in bays:
+					var w=span/bays
+					var x=edges[i]+(k+.5)*w
+					plank(b,x,1.48,z+.066,w-.012,2.21,.039,wood.lightened(.088))
+					for side in [-1.,1.]:
+						plank(b,x+side*(w*.5-.023),1.48,z+.098,.031,2.2,.031,wood.darkened(.14))
+						plank(b,x,1.48+1.08*side,z+.098,w-.073,.04,.031,wood.darkened(.14))
 		if id==864:restaurant(b,wood)
 		eaves(id,homes,parts,dice)
 	meshes.append([Kit._turn(b,at.basis),homes.slot,null,at.origin])
@@ -188,20 +213,29 @@ func eaves(id,homes,parts,dice):
 		homes._eave(Vector3(edge[i],edge[2],edge[3]),Vector3(edge[i],edge[2],edge[4]),out,(Vector3.UP+out).normalized(),tile,parts,dice,{},0.)
 
 func apartment(b,wood,at,meshes,dice):
-	for height in [.42,3.04,6.08,9.12,12.03]:
+	for height in [3.04,6.08,9.12,12.03]:
 		plank(b,.015,height,-12.485,28.78,.16,.14,wood)
 		plank(b,14.365,height,.06,.14,.16,25.25,wood)
 	for x in [-14.18,-11.3,-8.,-3.8,.2,3.52,6.53,9.95,14.23]:
-		plank(b,x,6.18,-12.474,.145,11.94,.103,wood)
-	for z in [-12.36,-7.4,-2.2,1.42,5.05,8.68,12.5]:
-		plank(b,14.357,6.18,z,.103,11.94,.145,wood)
+		plank(b,x,7.55,-12.514,.223,9.08,.14,wood)
+	for z in [-12.36,-10.86,-7.4,-5.36,-2.2,1.72,5.32,7.93,11.08,12.5]:
+		plank(b,14.401,7.55,z,.14,9.08,.223,wood)
+	for y in [3.16,6.2,9.24]:
+		for z in [-12.36,12.5]:
+			for sign_y in [-1.,1.]:
+				var p=Vector3(14.45,y+1.36+1.31*sign_y,z-signf(z)*.94)
+				beam(b,p,Vector3(14.45,y+1.36,z),wood,Vector3.RIGHT)
+		beam(b,Vector3(14.21,y,-12.57),Vector3(13.03,y+1.49,-12.57),wood)
+		beam(b,Vector3(14.21,y+2.69,-12.57),Vector3(13.03,y+1.49,-12.57),wood)
 	var leaves=Kit.Leaves.new()
 	leaves.turn=at.basis
 	# Climb the blind pier between the west pair of bays. Runners fan
 	# out under the floor rails, keeping the panes clear.
-	for k in 4:
-		for j in (77-6*k):
-			var p=Vector3(14.47,.25+j*.148,8.57+.24*sin(j*.18+k)+.21*(k-1.5))
+	for k in 18:
+		for j in (76-abs(k-8)*2):
+			var p=Vector3(14.47,.25+j*.148,7.55+.34*sin(j*.18+k)+(.27+.218*smoothstep(8.,28.,j))*(k-8.5))
+			if absf(p.z-(6.71 if p.y<3. else 3.99))<.79 or absf(p.z-(10.34 if p.y<3. else 9.5))<.79:
+				if absf(fposmod(p.y-.23,3.08)-1.5)<.91:continue
 			vine(leaves,p,dice,5)
 	for rail in [3.04,6.08,9.12]:
 		for sign_x in [-1.,1.]:
@@ -326,6 +360,43 @@ func tiled_faces(raw:Array,homes,meshes:Array,at:Transform3D,palette:Array,slate
 func finish_door(id:int,chunks:Array):
 	if not FRONT.has(id):return
 	var paint=chunks[2].to_color_array()
+	if id in [864,17650]:
+		var at:Transform3D=frames[id]
+		var local:PackedVector3Array=at.affine_inverse()*chunks[0].to_vector3_array()
+		var normals=chunks[1].to_vector3_array()
+		var door:float=FRONT[id][3]
+		var face:float=FRONT[id][2]-.11
+		var keep=0
+		var fitted=false
+		for i in range(0,local.size(),3):
+			var p:Vector3=(local[i]+local[i+1]+local[i+2])/3.
+			if absf(p.z-face)<.05 and absf(p.x-door)<.46 and p.y<2.22 and paint[i].to_html(false)!="cda456":
+				if absf(local[i].y-local[i+1].y)>1.9 or absf(local[i].y-local[i+2].y)>1.9:
+					fitted=true
+					continue
+			for j in range(i,i+3):
+				local[keep]=local[j]
+				normals[keep]=normals[j]
+				paint[keep]=paint[j]
+				keep+=1
+		if fitted:
+			local.resize(keep)
+			normals.resize(keep)
+			paint.resize(keep)
+			var b=Kit.Body.new()
+			var wood=Color(SHOPS[id][2])
+			for side in [-1.,1.]:
+				plank(b,door+.48*side,1.515,face,.083,1.331,.056,wood)
+				plank(b,door+.241*side,.423,face+.041,.407,.706,.016,wood.darkened(.22))
+				for edge in [-1.,1.]:
+					plank(b,door+.241*side+.188*edge,.423,face+.056,.031,.707,.013,wood)
+					plank(b,door+.241*side,.423+.338*edge,face+.056,.343,.031,.013,wood)
+			for y in [.891,2.139]:plank(b,door,y,face,.875,.08,.056,wood)
+			local.append_array(b.v)
+			normals.append_array(Transform3D(at.basis,Vector3.ZERO)*b.n)
+			paint.append_array(b.c)
+			chunks[0]=(at*local).to_byte_array()
+			chunks[1]=normals.to_byte_array()
 	for i in paint.size():
 		if paint[i].to_html(false)=="cda456":continue
 		paint[i]=Color(SHOPS[id][2]).darkened(.14 if paint[i].get_luminance()<.37 else 0.)
@@ -343,7 +414,7 @@ func windows(id:int,raw:Array,homes,meshes:Array):
 		var w=maxf(bounds.size.x,bounds.size.z)
 		var h=bounds.size.y
 		var centre=bounds.get_center()
-		if w>1.8 and w<2.6 and h>1.8 and centre.z>4.:
+		if w>.98 and w<2.6 and h>1.30 and centre.y<2. and centre.z>4. and id in FRONT:
 			for j in range(i,i+6):colour[j]=Color(.035,.027,.018,.19)
 			continue
 		if w>1.25 or h<.69 or bounds.position.y<2.7 and id not in [426,17756]:continue
@@ -410,9 +481,9 @@ func crossing(id:int,raw:Array,homes,meshes:Array):
 		meshes.append(["homes",at,parts,"17756_eaves",null])
 	if not b.v.is_empty():meshes.append([Kit._turn(b,at.basis),homes.slot,null,at.origin])
 
-func beam(b,p:Vector3,q:Vector3,wood:Color):
+func beam(b,p:Vector3,q:Vector3,wood:Color,face:=Vector3.BACK):
 	var u=(q-p).normalized()
-	var basis=Basis(u,Vector3.BACK.cross(u),Vector3.BACK)
+	var basis=Basis(u,face.cross(u),face)
 	var start=b.v.size()
 	b.box(Vector3(0,-.052,-.047),Vector3(p.distance_to(q),.052,.047),Kit.DRESSED,wood)
 	for j in range(start,b.v.size()):

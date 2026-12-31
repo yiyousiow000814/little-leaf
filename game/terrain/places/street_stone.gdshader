@@ -60,7 +60,7 @@ void fragment(){
     float k=pick(cell);
     paving=(k<.25?vec3(190.,185.,177.):k<.5?vec3(176.,171.,163.):k<.75?vec3(204.,199.,192.):vec3(185.,180.,170.))/255.;
  }
- paving*=1.+.081*(pick(cell)-.5)+grain*.055+cloud*.034;
+ paving*=1.+.10*(pick(cell)-.5)+grain*.055+cloud*.034;
  paving*=1.-(.37*joint+.11*bevel)*close;
  float edge=1.-smoothstep(.0,.25,st.y);
  vec3 rgb=mix(vec3(.608,.612,.639)*(1.+.031*grain+.012*cloud),paving,stone);

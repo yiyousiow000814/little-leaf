@@ -129,7 +129,7 @@ func apply(sky, altitude: float):
 			m.set_shader_parameter("evening",smoothstep(.45,1.,evening))
 	var daylight := smoothstep(.2,.8,sky.day)
 	sky.sun.light_color = row[6]
-	sky.sun.light_energy = row[7]*daylight*(1.-rain*.94)
+	sky.sun.light_energy = row[7]*daylight*(1.-rain*.94)*(1.+.85*smoothstep(7.,10.,sky.hour)*(1.-smoothstep(15.,18.,sky.hour))*(1.-smoothstep(.0,.5,rain)))
 	sky.sun.visible = sky.sun.light_energy>.002
 	sky.moon.light_color = Color("9dbbff")
 	sky.moon.light_energy = minf(row[7],.5)*(1.-daylight)*(1.-rain*.72)
