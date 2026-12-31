@@ -19,6 +19,7 @@ from maiqiu_field import LAND, block, grades, interpolate
 
 OUTPUT = "rooms/room_pads"
 CHECKED = {
+    "moss": {12332, 12334},
     "sandpost": {11344, 11356},
 }
 HALO = 1.5
@@ -91,6 +92,10 @@ def survey(audit):
             # combine adjoining slabs by minimum height, never by adding cuts.
             t = ((distance[mask]-HALO)/BLEND).clip(0, 1)
             cut = (ground-y+CLEARANCE) * (1-t*t*(3-2*t))
+            # The raised entrance path is east of the kitchen in 12334.
+            # Blend the cut into the rear bank, leaving its abutment intact.
+            if area == "moss" and key == "12334":
+                cut *= ((2110-x)/3).clip(0, 1)
             for p, delta in zip(pos[cut > .0001], cut[cut > .0001]):
                 amended[p] = max(amended.get(p, 0.), delta)
         if amended:
