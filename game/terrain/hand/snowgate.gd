@@ -8,6 +8,7 @@ var room_light={}
 var slots:={}
 var origin:={}
 var bearings:={}
+var curved:={}
 
 static func panel_course(width:int,height:int)->int:
 	# 1 = masonry, 2 = lap siding, 3 = standing seam, 4 = staggered
@@ -27,9 +28,12 @@ func reserve_panels(materials:Array,maps:Texture2DArray,rows:Array,path:String,a
 	for row in rows:
 		var name:String=row[0]
 		if name.begins_with("Panel_"):
+			var eaves=path.begins_with("res://town/cedar/") and name.begins_with("Panel_200_500_")
+			if eaves:curved[f.get_position()]=true
 			if not lookup.has(name):
 				lookup[name]=materials.size()
 				var panel=panel_material(name,maps,true)
+				panel.set_shader_parameter("eaves",eaves)
 				panel.set_shader_parameter("full_board",name.begins_with("Panel_7000_"))
 				panel.set_shader_parameter("tread",name=="Panel_600_300_30_948e81")
 				materials.append(panel)
@@ -100,10 +104,14 @@ func take(key:int,geo:Array,edges:Array,groups:Dictionary)->bool:
 		var height:=PackedVector2Array()
 		plan.resize(pos.size())
 		height.resize(pos.size())
-		for i in pos.size():
-			var p:=pos[i]-base
-			plan[i]=Vector2(p.x,p.z)
-			height[i]=Vector2(p.y,bearing)
+		if curved.has(key):
+			if not preload("res://terrain/hand/cedar_courses.gd").unwrap(pos,plan,height):
+				push_error("Incomplete roof rings for "+str(key))
+		else:
+			for i in pos.size():
+				var p:=pos[i]-base
+				plan[i]=Vector2(p.x,p.z)
+				height[i]=Vector2(p.y,bearing)
 		group[3].append_array(plan)
 		group[4].append_array(height)
 	return true

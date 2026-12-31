@@ -6,6 +6,7 @@ uniform vec2 pitch=vec2(1.);
 uniform float joint=0.;
 uniform vec4 grout : source_color;
 uniform int course=0;
+uniform bool eaves=false;
 uniform bool tread=false;
 uniform bool full_board=false;
 varying vec3 p;
@@ -22,10 +23,16 @@ void fragment(){
 	vec3 u=abs(n.y)>.998 ? vec3(cos(bearing),0.,sin(bearing)) : normalize(cross(vec3(0.,1.,0.),n));
 	vec3 v=cross(n,u);
 	vec2 st=vec2(dot(p,u),dot(p,v));
+	if(eaves){
+		// Choose a whole number of tiles at each course midpoint.
+		float perimeter=p.z+bearing*(.5-fract(p.y/pitch.y))*pitch.y;
+		st=vec2(p.x*max(1.,round(perimeter/pitch.x))*pitch.x,p.y);
+	}
 	vec2 q=st/pitch;
 	// Count the outside course back from the sill so the leading joint wraps the riser.
 	if(tread && abs(n.y)>.998)q.y=abs(q.y);
 	vec2 aa=max(vec2(.0004),fwidth(st)*.56);
+	if(eaves)aa.x=max(.0004,fwidth(p.x)*p.z*.56);
 	if(course==1 || course==4)q.x+=.5*mod(floor(q.y),2.);
 	if(full_board)q.x=.5;
 	vec2 tile=floor(q);
