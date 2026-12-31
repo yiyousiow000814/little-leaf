@@ -40,6 +40,13 @@ func free_volume(at:Vector3, size:Vector3):
 func sit_clear(seat):
 	var hip=Vector3(seat[0],seat[1],seat[2])
 	var ahead=Vector3(seat[4] if seat.size()>4 else 0.,0.,seat[3])
+	# Measure the cushion itself. A matching list of sit points alone can
+	# hide raised seats or wheel covers poking through the upholstery.
+	for depth in [.035,.12]:
+		var at=hip+ahead*depth
+		var ray=PhysicsRayQueryParameters3D.create(at+Vector3.UP*.09,at-Vector3.UP*.1,8)
+		var hit=world.get_world_3d().direct_space_state.intersect_ray(ray)
+		if hit.is_empty() or absf(hit.position.y-hip.y)>.003:return false
 	var side=absf(ahead.x)>.5
 	var head=Vector3(.22,.43,.28) if side else Vector3(.28,.43,.22)
 	var legs=Vector3(.61,.221,.36) if side else Vector3(.36,.221,.61)
@@ -113,7 +120,7 @@ func run():
 					print(key," wrong seat ",seat)
 					ok=false
 				if pair==data.gates[0]:
-					if not sit_clear(seat):
+					if absf(seat[1]-data.seats[0][1])>.001 or not sit_clear(seat):
 						print("FIT ",key," ",seat)
 						ok=false
 					seats+=1

@@ -12,23 +12,26 @@ def swatch(hexcode, material=0, bank=0):
     return (np.array(list(bytes.fromhex(hexcode)))/255.)**2.2, material, bank
 
 
-RED = swatch("b44832")
+RED = swatch("b95d47")
 SHADE = swatch("833630")
 CREAM = swatch("ffe9c0")
 IVORY = swatch("fff3d7", 1)
-DARK = swatch("19343c", 1)
-TEAL = swatch("21575a", 1)
-GASKET = swatch("14222c", 3)
-BRONZE = swatch("cf944f", 4)
-BRASS = swatch("edbc74", 4)
+DARK = swatch("374746", 1)
+TEAL = swatch("3d605f", 1)
+GASKET = swatch("363d41", 3)
+BRONZE = swatch("b89160", 4)
+BRASS = swatch("dab480", 4)
 STEEL = swatch("a6b5b1", 4)
 TIRE = swatch("32333a", 3)
 RIM = swatch("eedbbb", 1)
 MIRROR = swatch("829ca5", 4)
-FABRIC = swatch("347779", 7)
-PIPING = swatch("96bbb0", 7)
-WOOD = swatch("ad6841", 6)
-DECK = swatch("4d5557", 3)
+FABRIC = swatch("577b76", 7)
+PIPING = swatch("adb296", 7)
+WOOD = swatch("a87853", 6)
+DECK = swatch("74726b", 3)
+RUNNER = swatch("798781", 7)
+EDGING = swatch("b7ab8f", 7)
+LINING = swatch("d8c9a9", 1)
 LIGHT = swatch("fff3cf", 5, 1)
 TAIL = swatch("f83523", 5, 2)
 TURN = swatch("ffac38", 5, 3)
@@ -113,12 +116,20 @@ class Coach:
         self.add(around(center,pts,abs(axis)-1),np.arange(len(pts)).reshape(-1,3),
                  normal,paint,reverse)
 
-    def panel(self,axis,at,w,h,r,depth,paint,n=3,bevel=.004):
+    def panel(self,axis,at,w,h,r,depth,paint,n=3,bevel=.004,arched=False):
         # The given location is the centre of the part, not its outer face.
         normal=np.eye(3)[axis]
         bevel=min(bevel,depth*.33,r*.6)
         path=rectangle(w,h,r,n)
         face=rectangle(w-2*bevel,h-2*bevel,r-bevel,n)
+        if arched:
+            # Keep the front and rear faces on the same bend as the piping.
+            # A triangle fan would span the centre with a flat chord.
+            def rows(points):
+                pieces=np.split(points,4)
+                return np.vstack([part for j,arc in enumerate(pieces) for part in
+                                  (arc,np.linspace(arc[-1],pieces[(j+1)%4][0],9)[1:-1] if j%2==0 else np.empty((0,2)))])
+            path,face=rows(path),rows(face)
         mid=around(at,path,axis)
         edge=around(at,face,axis)
         normals=axis_vec(np.cross(np.roll(mid,-1,axis=0)-mid,normal))
@@ -136,7 +147,11 @@ class Coach:
             if bevel:
                 self.add(np.concatenate((mid+step*side,top)),indices,
                          np.vstack((normals,axis_vec(normals*.32+s))),paint)
-            self.add(np.vstack((top,at+s*depth/2)),fan,s,paint,not depth)
+            if arched:
+                half=len(top)//2
+                self.add(np.vstack((top[:half],top[half:][::-1])),join(half,False),s,paint)
+            else:
+                self.add(np.vstack((top,at+s*depth/2)),fan,s,paint,not depth)
 
     def tube(self,a,b,r,paint,n=8,caps=True):
         a,b=np.array(a),np.array(b)
@@ -176,14 +191,14 @@ class Coach:
                 hub=np.array([side*x,r,z])
                 self.profile(hub,0,[(-.14,0),(-.14,.389),(-.124,.44),(-.098,r),(.098,r),
                              (.125,.446),(.144,.415),(.149,.354),(.144,.296),(.106,.29)],TIRE,48)
-                self.profile(hub,0,[(.144,.407),(.15,.396),(.15,.373),(.144,.37)],RIM,48)
+                self.profile(hub,0,[(.145,.397),(.151,.393),(.151,.383),(.145,.379)],RIM,48)
                 self.profile(hub,0,[(.105,.302),(.153,.312),(.158,.282),(.121,.245),(.121,0)],STEEL)
-                self.profile(hub,0,[(.121,.238),(.138,.223),(.138,.15)],SHADE)
-                self.profile(hub,0,[(.126,.163),(.154,.153),(.166,.11),(.17,0)],BRASS)
+                self.profile(hub,0,[(.121,.246),(.146,.223),(.146,.15)],RIM)
+                self.profile(hub,0,[(.143,.153),(.154,.145),(.166,.11),(.17,0)],RED)
                 self.profile(hub,0,[(.168,.082),(.176,.074),(.179,0)],TEAL,20)
                 for t in np.arange(8)*tau/8:
                     bolt=hub+[0,.192*cos(t),.192*sin(t)]
-                    self.tube(bolt+X*side*.138,bolt+X*side*.154,.019,STEEL,6)
+                    self.tube(bolt+X*side*.144,bolt+X*side*.155,.013,BRONZE,6)
         self.joint=(0,0)
 
     def grab_loop(self,x,y,z,drop):
@@ -258,7 +273,7 @@ class Coach:
                 for j in range(gaps):
                     zz=lo+(j+.5)*spacing
                     radius={"ying":.309,"dou":.265,"he":.224,"wu":.281,"jiu":.084,
-                            "xing":.195,"ye":.081,"pass":.076,"yan":.062}.get(self.region,.14)
+                            "xing":.195,"ye":.081,"pass":.076,"yan":.062}.get(self.region,.18)
                     breezy=self.region in ("ye","hai") and zz> -self.end+.998
                     if breezy:
                         for y in ((1.34,1.564) if self.region=="ye" else (1.38,)):
@@ -268,7 +283,7 @@ class Coach:
                             self.panel(0,[side*1.132,1.883,zz],spacing-.068,.037,.013,.056,TEAL)
                     else:
                         self.panel(0,[side*1.132,1.847,zz],spacing-.082,1.353,radius-.036,0,GLASS,5)
-                    self.trim(0,[side*1.148,1.853,zz],spacing-.054,1.385,radius-.013,.045,GASKET)
+                    self.trim(0,[side*1.148,1.853,zz],spacing-.054,1.385,radius-.013,.032,GASKET)
                     self.trim(0,[side*1.155,1.853,zz],spacing-.024,1.427,radius,.028,CREAM)
                     # Opaque corners outside the rounded rubber channel.
                     for e in [-1,1]:
@@ -277,7 +292,7 @@ class Coach:
                                           for t in np.linspace(0,pi/2,5)])
                             corner=np.vstack(([e*spacing*.5,k*(.7135-radius)],arc,[e*(spacing*.5-.012-radius),k*.731],[e*spacing*.5,k*.731]))
                             self.disc([side*1.15,1.853,zz],side,corner,CREAM,True)
-                    if breezy or self.region in ("he","ying","wu"):continue
+                    if breezy or self.region in ("he","ying","wu","feng","xing","dou"):continue
                     self.panel(0,[side*1.12,2.242,zz],spacing-.127,.025,0,.044,DARK)
                     self.panel(0,[side*1.15,2.254,zz],spacing-.115,.008,0,.013,BRONZE)
                 for j in range(gaps+1):
@@ -338,6 +353,11 @@ class Coach:
                 (2.674,-.02,TEAL),(2.898,.007,CREAM),(2.929,-.018,CREAM),
                 (2.95,-.022,BRASS),(2.973,-.008,SHADE),(3.036,.014,RED),
                 (3.097,.069,RED),(3.14,.162,RED),(3.157,.313,RED)]
+        if self.region in ('feng','ying','dou','wu','he','hai','ye'):
+            # A rolled cap with a longer, gentler shoulder on town routes.
+            levels=levels[:5]+[(2.92,.002,BRASS),(2.965,.008,RED),
+                (3.025,.033,RED),(3.083,.089,RED),(3.126,.184,RED),
+                (3.149,.283,RED),(3.157,.377,RED)]
         last=None
         for y,shrink,paint in levels:
             shape=rectangle(2.32-shrink*2,8.29-shrink*2,.275-.54*shrink,8)
@@ -399,20 +419,29 @@ class Coach:
             self.skin(base,base+Y*.045+Z*s*.006,GASKET,True)
             self.skin(upper,upper-Y*.049+Z*s*.006,GASKET,True)
 
-        # Inset front lamp pods. Copper rings and a pale driving halo surround
-        # dark glass reflectors. The amber indicators have their own circuit.
-        self.panel(2,[0,.816,-4.15],1.864,.386,.172,.086,SHADE,7,.014)
-        self.panel(2,[0,.816,-4.192],1.809,.338,.158,.033,BRONZE,7,.009)
-        self.panel(2,[0,.816,-4.214],1.763,.297,.138,.022,DARK,7)
-        for j in range(4):
-            self.panel(2,[0,.745+j*.044,-4.228],.86,.013,0,.014,TEAL)
+        # A swept enamel waist runs behind the lights. Keep a flat nose
+        # and one family of silhouettes, with separate lens tooling by route.
+        heritage=self.region in ('feng','jiu','sen','cen','dou','ying')
+        mountain=self.region in ('dun','pass','yan','sha','lu')
+        u=np.linspace(-.712,.712,33)
+        waist=np.stack((u,.822+.042*(u/.712)**2,np.full_like(u,-4.16)),1)
+        self.skin(waist-.041*Y,waist+.041*Y,CREAM,True)
+        self.skin(waist-.051*Y,waist-.041*Y,BRONZE,True)
+        self.panel(2,[0,.822,-4.185],.255,.255,.127,.098,RED,8,.015)
         for dx in (-1,1):
-            pos=np.array([.635*dx,.816,-4.222])
-            self.profile(pos,2,[(0,.146),(.027,.135),(.03,.119)],BRASS)
-            self.profile(pos,2,[(.03,.119),(.034,.114),(.033,.093)],LIGHT)
-            self.profile(pos,2,[(.033,.093),(.014,.078),(.01,0)],MIRROR)
-            self.profile(pos,2,[(.012,.067),(.033,.049),(.041,0)],LIGHT)
-            self.panel(2,[.823*dx,.819,-4.231],.056,.107,.026,.02,TURN)
+            x=.685*dx
+            if heritage:
+                pos=np.array([x,.824,-4.158])
+                self.profile(pos,2,[(0,.182),(.047,.174),(.061,.142)],CREAM)
+                self.profile(pos,2,[(.061,.142),(.07,.133),(.07,.117)],BRONZE)
+                self.profile(pos,2,[(.07,.117),(.083,.086),(.09,0)],LIGHT)
+                self.panel(2,[x,.603,-4.163],.159,.046,.023,.046,TURN)
+            else:
+                w,h,r=(.365,.247,.064) if mountain else (.463,.176,.088)
+                self.panel(2,[x,.868,-4.18],w,h,r,.079,CREAM,6,.019)
+                self.panel(2,[x,.868,-4.222],w-.036,h-.035,r-.017,.03,TEAL,6,.008)
+                self.panel(2,[x-.027*dx,.868,-4.239],w-.14,h-.076,r-.036,.023,LIGHT,6,.006)
+                self.panel(2,[x+(w*.5-.066)*dx,.868,-4.239],.041,h-.092,.02,.022,TURN)
             self.panel(2,[.774*dx,.838,4.147],.245,.427,.10,.059,SHADE)
             for h,col in [(.918,TAIL),(.747,TURN)]:
                 lamp=[.774*dx,h,4.175]
@@ -442,36 +471,54 @@ class Coach:
                       for r in [1 if cos(t*petals)>0 else .58]]
             self.disc(at+Z*side*.03,side*3,np.array(leaf)*.086,BRASS)
 
-    def seat(self,x,z,y):
-        self.tube([x,.505,z],[x,y-.065,z],.049,DARK)
-        self.panel(1,[x,y,z],.539,.459,.072,.118,FABRIC,3,.025)
-        self.panel(2,[x,y+.258,z+.187],.547,.616,.082,.10,WOOD,3,.021)
-        self.panel(2,[x,y+.27,z+.135],.516,.548,.073,.069,FABRIC,3,.021)
-        self.panel(2,[x,y+.458,z+.102],.451,.157,.054,.043,PIPING,3,.015)
-        # Upholstered pad and a narrow welt, with a centre pleat and two
-        # small fasteners on the wooden headrest surround.
-        self.panel(1,[x,y+.063,z-.051],.491,.331,.064,.024,FABRIC,4,.009)
-        self.panel(2,[x,y+.26,z+.091],.395,.248,.061,.036,FABRIC,4,.012)
-        for side in (-1,1):
-            self.panel(2,[x+side*.178,y+.266,z+.069],.012,.18,.005,.012,PIPING,2)
-            self.tube([x+side*.175,y+.455,z+.082],[x+side*.175,y+.455,z+.067],.013,BRASS,8)
-        self.panel(2,[x,y+.015,z-.23],.406,.015,.006,.009,PIPING,3)
-        self.panel(1,[x,.532,z],.257,.287,.045,.052,TEAL)
-        self.tube([x,y-.091,z],[x,y-.047,z],.093,BRONZE,14)
-        self.panel(2,[x,y+.274,z+.239],.427,.348,.064,.022,TEAL,4)
-        self.panel(2,[x,y+.228,z+.254],.358,.137,.04,.018,FABRIC,4)
-        self.panel(2,[x,y+.293,z+.264],.348,.018,.009,.012,PIPING)
+    # All dimensions are from the same floor datum, even across the axles.
+    # The 63 mm cushion clears the sealed wheel liners (top .957 m).
+    SEAT_TOP=1.046
+
+    def seat(self,x,z):
+        y=self.SEAT_TOP
+        self.tube([x,.505,z],[x,y-.064,z],.043,DARK,12)
+        self.panel(1,[x,.532,z],.236,.264,.04,.052,DARK)
+        self.tube([x,y-.085,z],[x,y-.055,z],.087,BRONZE,16)
+        self.panel(1,[x,y-.066,z],.525,.444,.081,.024,WOOD,5,.007)
+        self.panel(1,[x,y-.0315,z],.533,.458,.086,.063,FABRIC,6,.02)
+        self.panel(2,[x,y-.033,z-.229],.363,.005,.002,.005,PIPING,2)
+        # Bent plywood shell, padded shoulders and narrow stitched channels.
+        # Bow the layers together so the welt follows the upholstery.
+        parts=self.groups[0]
+        first=len(parts)
+        self.panel(2,[x,y+.216,z+.189],.53,.564,.119,.061,WOOD,6,.017,arched=True)
+        self.panel(2,[x,y+.219,z+.153],.511,.535,.112,.033,PIPING,6,.01,arched=True)
+        self.panel(2,[x,y+.219,z+.128],.502,.525,.108,.066,FABRIC,6,.021,arched=True)
         for j in (-1,1):
-            self.tube([x+j*.225,y+.077,z+.231],[x+j*.225,y+.077,z+.246],.013,BRASS,8)
-            self.tube([x+j*.225,y+.466,z+.231],[x+j*.225,y+.466,z+.246],.013,BRASS,8)
-            self.tube([x+j*.25,y-.046,z+.14],[x+j*.25,y+.19,z+.14],.014,BRONZE)
-            self.tube([x+j*.25,y+.19,z+.14],[x+j*.25,y+.19,z-.157],.017,BRONZE)
-            self.panel(1,[x+j*.25,y+.212,z-.017],.067,.313,.032,.041,WOOD,4,.012)
-        self.tube([x-.138,y+.59,z+.195],[x+.138,y+.59,z+.195],.023,BRASS,6)
+            self.panel(2,[x+j*.149,y+.235,z+.094],.005,.357,.002,.008,PIPING,2)
+            self.tube([x+j*.166,y+.424,z+.216],[x+j*.166,y+.424,z+.227],.009,BRONZE,10)
+        # Shallow fabric literature sleeve on the back, with a folded lip.
+        self.panel(2,[x,y+.158,z+.224],.363,.183,.035,.021,FABRIC,4,.007,arched=True)
+        self.panel(2,[x,y+.24,z+.237],.354,.016,.008,.01,PIPING,3,arched=True)
+        for i in range(first,len(parts)):
+            p,n,*tail=parts[i]
+            dx=p[:,0]-x
+            p[:,2]+=.065*(p[:,1]-y-.25)-.33*dx**2
+            parts[i]=(p,axis_vec(n+n[:,2:3]*(.66*dx[:,None]*X-.065*Y)),*tail)
+        for j in (-1,1):
+            self.tube([x+j*.246,y-.043,z+.126],[x+j*.246,y+.13,z+.126],.012,BRONZE)
+            self.tube([x+j*.246,y+.113,z+.126],[x+j*.246,y+.113,z-.126],.012,BRONZE)
+            self.panel(1,[x+j*.246,y+.135,z-.009],.056,.306,.027,.033,WOOD,5,.01)
+            self.tube([x+j*.119,y+.523,z+.195],[x+j*.119,y+.471,z+.195],.014,BRONZE,10)
+        self.panel(1,[x,y+.524,z+.195],.285,.048,.023,.037,WOOD,5,.011)
+
+    def aisle(self,centre,length):
+        self.panel(1,[0,.514,centre],.78,length,.045,.006,RUNNER)
         for s in (-1,1):
-            self.tube([x+s*.123,y+.59,z+.195],[x+s*.123,y+.54,z+.195],.012,DARK,6,False)
+            if self.region in ("dun","pass","yan","lu"):
+                for x in (.24,.285,.33):
+                    self.panel(1,[s*x,.518,centre],.014,length-.13,.006,.006,DECK)
+            self.panel(1,[s*.361,.517,centre],.009,length-.12,.004,.003,EDGING)
 
     def cockpit(self):
+        self.panel(2,[0,.838,-4.084],1.88,.65,.048,.036,LINING)
+        self.panel(2,[0,1.158,-4.081],1.901,.042,.019,.063,WOOD)
         if self.automatic:
             # Emergency intercom and a lockable service panel in place of
             # a wheel. Keep the forward view clear for passengers.
@@ -490,12 +537,11 @@ class Coach:
             self.panel(2,[.773,.749,-3.727],.087,.178,.025,.034,BRONZE)
             self.tube([.777,.752,-3.714],[.777,.752,-3.698],.023,DARK,12)
             for j in (-1,1):
-                self.panel(2,[j*.694,1.093,-4.156],.27,.122,.057,.038,DARK)
+                self.panel(2,[j*.66,1.169,-4.156],.216,.064,.03,.038,DARK)
                 for i in (-1,1):
-                    self.tube([j*.694+i*.048,1.093,-4.17],[j*.694+i*.048,1.093,-4.187],.035,MIRROR,16)
-                self.panel(2,[j*.684,1.168,-4.157],.219,.016,.007,.014,CABIN)
+                    self.tube([j*.66+i*.044,1.169,-4.17],[j*.66+i*.044,1.169,-4.187],.02,MIRROR,16)
             return
-        self.seat(.711,-3.018,1.117)
+        self.seat(.711,-3.018)
         self.panel(1,[.589,1.101,-3.806],.941,.552,.093,.226,TEAL,4,.046)
         self.panel(1,[.61,1.224,-3.807],.965,.527,.092,.057,WOOD)
         self.panel(2,[.706,1.318,-3.677],.403,.187,.054,.20,DARK)
@@ -530,14 +576,18 @@ class Coach:
         for a,b in [(-self.end,GATES[0][0]),(GATES[0][1],GATES[1][0]),(GATES[1][1],self.end)]:
             self.panel(1,[-.907,.446,(a+b)/2],.442,b-a,0,.121,DECK)
         self.panel(1,[1.066,.445,0],.154,7.77+2*extension,0,.125,DECK)
-        self.panel(1,[0,.514,.07],.784,7.373+2*extension,.048,.006,TEAL)
+        self.aisle(.07,7.373+2*extension)
         for dx in (-1,1):
             for _,_,z in AXLES:
-                self.panel(0,[dx*.942,.823,z],1.126,.406,.147,.383,DARK,5,.027)
+                self.panel(0,[dx*.942,.76,z],1.126,.406,.147,.383,DARK,5,.027)
             for z in (-2.13,.0,2.13):
                 self.panel(1,[dx*.677,2.542,z],.116,1.946,.049,.063,WOOD)
                 self.panel(1,[dx*.677,2.507,z],.072,1.82,.033,.018,CABIN)
             runs=[(-2.6-extension,-.64),(.96,3.69+extension)] if dx<0 else [(-2.6-extension,3.69+extension)]
+            walls=[(GATES[0][1],GATES[1][0]),(GATES[1][1],self.end)] if dx<0 else [(-self.end,self.end)]
+            for a,b in walls:
+                self.panel(0,[dx*1.123,.842,(a+b)*.5],b-a,.626,.026,.027,LINING)
+                self.panel(0,[dx*1.106,1.125,(a+b)*.5],b-a,.051,.017,.059,WOOD)
             for a,b in runs:
                 self.tube([dx*.421,2.323,a],[dx*.421,2.323,b],.019,BRASS)
             for z in [-2.54,-.689,1.,2.26,3.59]:
@@ -552,11 +602,10 @@ class Coach:
             row=[-1.405-extension,1.77,2.99,3.826+extension]
             if dx>0:row.insert(1,.413)
             for z in row:
-                y=1.111 if any(abs(axle[2]-z)<.855 for axle in self.axles) else .927
                 front=1 if z<0 else -1
-                self.seats.append([x,y+.075,z,front])
+                self.seats.append([x,self.SEAT_TOP,z,front])
                 start=len(self.groups[0])
-                self.seat(x,z,y)
+                self.seat(x,z)
                 if front>0:
                     for p,n,q,*_ in self.groups[0][start:]:
                         p[:,2]=2*z-p[:,2]
@@ -565,7 +614,7 @@ class Coach:
                     for i in range(start,len(self.groups[0])):
                         p,n,*tail=self.groups[0][i]
                         self.groups[0][i]=(p,n*[1,1,-1],*tail)
-        # Right-hand drive, separate instrument hood and a passenger fare reader.
+        # Front console and fare reader.
         self.since(self.cockpit,offset=-extension)
         self.tube([-.423,.508,-3.68-extension],[-.423,1.251,-3.68-extension],.025,BRONZE)
         self.panel(0,[-.423,1.303,-3.68-extension],.203,.241,.041,.114,TEAL)
@@ -597,18 +646,6 @@ class Coach:
         coast=h in ("hai","ye","sha")
         winter=h in ("dun","pass","yan","lu")
 
-        # Rounded perimeter trim and contrasting tread inlays frame the
-        # gangway. Loading areas get rubber ribs instead of parquet.
-        for s in (-1,1):
-            self.panel(1,[s*.381,.518,0],.016,2*e-.55,.007,.006,BRASS)
-            if winter:
-                for x in (.082,.14,.198,.256,.314):
-                    self.panel(1,[x*s,.518,0],.022,2*e-.74,.007,.006,DECK)
-            elif classic:
-                for x in (.116,.278):
-                    self.panel(1,[x*s,.518,0],.153,2*e-.77,.014,.006,WOOD)
-            else:
-                self.panel(1,[s*.323,.518,0],.022,2*e-.77,.008,.006,PIPING)
         # Shallow light coves and transverse ceiling joints. The centre
         # stays above a standing adult throughout the vehicle.
         for s in (-1,1):

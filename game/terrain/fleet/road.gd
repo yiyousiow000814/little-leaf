@@ -222,6 +222,7 @@ func mesh_for(code:String)->ArrayMesh:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,[],lods)
 		var finish=ShaderMaterial.new()
 		finish.shader=PANE if slot else COAT
+		finish.set_shader_parameter("shuttle",records[code].has("steering"))
 		if not slot:
 			var district=records[code].region
 			var rough=district in ["dun","sha","cen","yan","sen","lu","pass"]
@@ -232,7 +233,14 @@ func mesh_for(code:String)->ArrayMesh:
 			for j in ax.size():hubs[j]=Vector3(ax[j][0],ax[j][1],ax[j][2])
 			finish.set_shader_parameter("road_model",true)
 			if records[code].has("steering"):
-				finish.set_shader_parameter("shuttle",true)
+				var feet=PackedVector2Array()
+				for seat in records[code].seats:feet.append(Vector2(seat[0],seat[2]))
+				if not records[code].automatic:
+					feet.append(Vector2(records[code].steering[0],records[code].steering[2]+.427))
+				assert(feet.size()<=20)
+				finish.set_shader_parameter("seat_count",feet.size())
+				feet.resize(20)
+				finish.set_shader_parameter("seat_feet",feet)
 				var gates=records[code].gates
 				var centres=Vector2((gates[0][0]+gates[0][1])*.5,(gates[-1][0]+gates[-1][1])*.5)
 				finish.set_shader_parameter("gate_centres",centres)

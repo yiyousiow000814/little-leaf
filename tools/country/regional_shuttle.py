@@ -3,7 +3,7 @@ import numpy as np
 import terrain_tyres
 from maple_shuttle import (Coach, swatch, END, RED, SHADE, IVORY, DARK, TEAL,
     CREAM, STEEL, BRASS, BRONZE, LIGHT, FABRIC, WOOD, PIPING, DECK, TURN, CABIN, GLASS,
-    GASKET, MIRROR, X,Y,Z, rectangle, axis_vec)
+    LINING, GASKET, MIRROR, X,Y,Z, rectangle, axis_vec)
 
 # Exterior enamel, waist, upholstery, roof, interior trim
 COLOURS={
@@ -52,16 +52,16 @@ class District(Coach):
         for a,b in zip(stops[::2],stops[1::2]):
             self.panel(1,[-.907,.446,(a+b)/2],.442,b-a,0,.121,DECK)
         self.panel(1,[1.065,.445,0],.154,2*e,0,.125,DECK)
-        self.panel(1,[0,.514,0],.779,2*e+.21,.045,.006,TEAL)
+        self.aisle(0,2*e+.21)
         for side in (-1,1):
             for _,_,z in self.axles:
-                self.panel(0,[side*.942,.823,z],1.126,.406,.147,.383,DARK,4,.027)
+                self.panel(0,[side*.942,.76,z],1.126,.406,.147,.383,DARK,4,.027)
             self.panel(1,[side*.711,2.543,0],.133,2*e,.063,.052,WOOD)
             for z in np.linspace(-e+.63,e-.63,5):
                 self.panel(1,[side*.711,2.507,z],.075,(2*e-.77)/5,.035,.016,CABIN)
             for a,b in (zip(stops[::2],stops[1::2]) if side<0 else [(-e,e)]):
                 if b-a<.43:continue
-                self.panel(0,[side*1.131,.863,.5*(a+b)],b-a-.03,.565,.026,.033,TEAL)
+                self.panel(0,[side*1.131,.863,.5*(a+b)],b-a-.03,.565,.026,.033,LINING)
                 self.panel(0,[side*1.108,1.127,.5*(a+b)],b-a-.02,.06,.018,.074,WOOD)
                 if self.region=='lu':continue
                 # Keep overhead hardware out of the step landing on narrow bodies.
@@ -86,17 +86,15 @@ class District(Coach):
                 count=int((b-a)/max(.683,.6/self.sx))
                 if count<=0:continue
                 for z in np.linspace(a,b,count,endpoint=False)+(b-a)/(2*count):
-                    high=any(abs(z-h[2])<.846 for h in self.axles)
-                    seat_y=1.116 if high else .927
-                    self.side_seat(x,z,seat_y,side)
-                    self.seats.append([x*self.sx,seat_y+.075,z,0,-side])
+                    self.side_seat(x,z,side)
+                    self.seats.append([x*self.sx,self.SEAT_TOP,z,0,-side])
 
 
-    def side_seat(self,x,z,y,side):
+    def side_seat(self,x,z,side):
         # Rotate the complete upholstered seat, including its feet, bolsters
         # and pull handle. Keep its width along the vehicle, even on minis.
         n=len(self.groups[0])
-        self.seat(0,0,y)
+        self.seat(0,0)
         matrix=np.array([[0,0,side],[0,1,0],[-side,0,0]])
         for i in range(n,len(self.groups[0])):
             p,norm,*tail=self.groups[0][i]
@@ -279,6 +277,9 @@ class District(Coach):
         self.local_service()
         terrain_tyres.clear_wells(self)
         paint,shade,cloth,roof,grain=self.paints
+        # Linen and steamed wood carry a softer version of the district enamel.
+        cloth=(.68*cloth[0]+.22*paint[0]+.10*LINING[0],7,0)
+        grain=(.45*grain[0]+.55*WOOD[0],6,0)
         for bank in self.groups:
             for i,(p,n,q,rgb,k,b,joint) in enumerate(bank):
                 for source,target in [(RED,roof if p[:,1].mean()>2.78 else paint),(SHADE,shade),

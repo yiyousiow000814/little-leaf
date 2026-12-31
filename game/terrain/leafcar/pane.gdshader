@@ -6,6 +6,7 @@ varying flat float inside;
 varying vec3 cp;
 uniform vec3 part_at;
 
+uniform bool shuttle=false;
 uniform float solid=0.;
 void vertex(){
 	inside=UV.x;
@@ -32,5 +33,11 @@ void fragment(){
 	METALLIC=.76;
 	ROUGHNESS=.17;
 	ALPHA=solid>.5?1.:(inside>.5?.036+.05*edge:.38+.36*edge+glint+edge_band);
+	if(shuttle && inside<.5 && solid<.5) {
+		// Broad painted sky wash with a single soft diagonal reflection.
+		float streak=smoothstep(1.05,1.28,h)*(1.-smoothstep(1.31,1.56,h));
+		EMISSION=(mix(vec3(.083,.133,.144),vec3(.22,.365,.412),sky)+.075*streak)*day_sky;
+		ALPHA=.30+.22*edge+.055*streak;
+	}
 }
 void light(){}

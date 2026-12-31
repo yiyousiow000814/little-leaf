@@ -24,6 +24,8 @@ uniform int axle_count = 0;
 uniform vec3 steering_at;
 uniform bool shuttle=false;
 uniform vec2 gate_centres;
+uniform int seat_count=0;
+uniform vec2 seat_feet[20];
 uniform float cabin_half_width;
 uniform float cabin_half_length;
 uniform vec2 wheel_pose = vec2(0.);
@@ -282,6 +284,7 @@ void fragment() {
 		if(timber) {
 			float line=uv.y*382.+sin(21.*uv.x+7.*uv.y)*1.08+2.2*sin(uv.x*6.);
 			float grain=.084*threads(line,382.*pixel)+.041*threads(2.3*line,880.*pixel);
+			if(shuttle)grain*=.34;
 			base*=1.+grain;
 			bounce=reflected*(.012+.022*rim*rim)*corner;
 			finish=.68;
@@ -298,6 +301,42 @@ void fragment() {
 		}
 		direct=.435;
 		fill_light*=vec3(1.07,1.,.92);
+	}
+	if(shuttle) {
+		// Share the same diffuse half-tones across the aisle and the body.
+		// Keep instrument lights, indicator colours and the brake circuit intact.
+		if(kind!=5) {
+			base=mix(base,vec3(lightness),.10);
+			fill_light+=sky*.042+earth*.038;
+			shine*=.48;
+			if(kind==4)bounce*=.64;
+		}
+		// Ground each seat without projecting a blob onto the step or the
+		// street. The floor contact follows the measured pedestal positions.
+		if(cp.y>.50 && cp.y<.529 && local_n.y>.8 && abs(cp.x)>.19 && abs(cp.x)<cabin_half_width) {
+			float nearest=1.;
+			for(int i=0;i<seat_count;i++) {
+				vec2 d=cp.xz-seat_feet[i];
+				nearest=min(nearest,dot(d,d));
+			}
+			float foot=1.-smoothstep(.012,.066,nearest);
+			float shade=1.-smoothstep(.02,.32,nearest);
+			base*=1.-.26*foot-.28*shade;
+			bounce*=1.-.46*shade;
+		}
+		if(kind==7 || kind==6) {
+			// Broad mottling remains legible beyond the fine grain of the
+			// fabric. Anchor it to the coach so it stays still when moving.
+			vec2 grain_uv=vec2(cp.x+.81*cp.z,cp.y+.41*cp.z);
+			float nap=tooth(grain_uv*vec2(23.,30.))-.5;
+			base*=1.+.066*nap*(1.-smoothstep(.009,.032,pixel));
+			float fold=smoothstep(.96,1.18,cp.y)*(1.-smoothstep(1.38,1.61,cp.y));
+			float seam=1.-smoothstep(.012,.085,abs(cp.y-1.046));
+			if(kind==7) {
+				base*=1.-.13*fold-.09*seam*(1.-abs(local_n.y));
+				bounce+=.095*base*rim*sky;
+			}
+		}
 	}
 	if(shuttle && (evening>.001 || lamps.w>.001)) {
 		// Keep the light pool inside the shell. The entry follows the

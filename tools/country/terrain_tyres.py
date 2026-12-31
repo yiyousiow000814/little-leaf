@@ -3,7 +3,7 @@ from math import cos, sin, tau
 
 import numpy as np
 
-from maple_shuttle import X, Y, Z, STEEL, BRONZE, SHADE, axis_vec, join, swatch
+from maple_shuttle import X, Y, Z, STEEL, BRONZE, SHADE, WOOD, LINING, axis_vec, join, swatch
 
 CASING = swatch("242730", 3)
 SAND = swatch("524940", 3)
@@ -159,6 +159,12 @@ def clear_wells(bus):
         for a in (-1,1):
             bus.panel(2,[s*.935,.632,z+a*.498],.43,.652,.009,.012,LINER)
         bus.panel(1,[s*.935,.952,z],.43,1.002,.009,.01,LINER)
+        # A kick panel faces the cabin only. Keep the black inner shell on
+        # the tyre side and stop the trim below the seat pan.
+        bus.panel(0,[s*.708,.739,z],1.023,.41,.057,.022,LINING,5,.007)
+        bus.panel(0,[s*.696,.903,z],.973,.043,.019,.012,WOOD)
+        for y in (.597,.631,.665):
+            bus.panel(0,[s*.695,y,z],.754,.012,.006,.008,BRONZE,2)
 
 
 def outside(p,n,q,s,z):
