@@ -279,7 +279,7 @@ func load_foundations():
 	# Both layers store absolute offsets relative to the same 1 m tile.
 	# Apply thresholds last, exactly as in the collision walk.
 	foundations.clear()
-	for path in ["rooms/soil","rooms/thresholds","rooms/crossing56","outland/grade","terraces/soil","rooms/sill_grade","places/station_grade","elder/soil","places/station_fill","places/oldcity_grade","places/star_ground","places/snow4626","places/platform_grade","places/platform_out_grade","places/halls_grade","tram/sills","depots/grade","places/steps_grade","places/park48_grade","places/yard48","places/kasa298_grade","places/luoyu_grade","places/qiaotou_grade","places/snowgate_grade","places/qiaotou_pads","places/luoyu_pads","places/wheat_pads","places/nanmai_pads","places/dukou_pads","places/huwei_pads","places/dongcha_pads"]:
+	for path in ["rooms/soil","rooms/thresholds","rooms/crossing56","outland/grade","terraces/soil","rooms/sill_grade","places/station_grade","elder/soil","places/station_fill","places/oldcity_grade","places/star_ground","places/snow4626","places/platform_grade","places/platform_out_grade","places/halls_grade","tram/sills","depots/grade","places/steps_grade","places/park48_grade","places/yard48","places/kasa298_grade","places/luoyu_grade","places/qiaotou_grade","places/snowgate_grade","places/qiaotou_pads","places/luoyu_pads","places/wheat_pads","places/nanmai_pads","places/dukou_pads","places/huwei_pads","places/dongcha_pads","rooms/room_pads"]:
 		if not FileAccess.file_exists("res://terrain/"+path+".bin"):continue
 		var grades=FileAccess.open("res://terrain/"+path+".bin",FileAccess.READ)
 		while grades.get_position()<grades.get_length():

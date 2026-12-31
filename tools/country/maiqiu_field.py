@@ -33,11 +33,13 @@ def interpolate(image, xz):
             + b*((1-a)*image[y+1,x]+a*image[y+1,x+1]))
 
 
-def grades():
+def grades(skip=()):
     # The load order in world.gd determines which pad wins.
     source = (LAND / "world.gd").read_text(encoding="utf8").split("func load_foundations():")[1]
     order = json.loads(re.search(r"for path in (\[.*?\]):", source).group(1))
     for name in order:
+        if name in skip:
+            continue
         path = LAND / (name + ".bin")
         if not path.exists():
             continue
