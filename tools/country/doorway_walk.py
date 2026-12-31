@@ -93,7 +93,7 @@ def entrances(slug):
             for x,y,z,a,w,h,*rest in ds],patches
 
 
-def sources(slug,paths,atlas,regions,patches):
+def sources(slug,paths,atlas,regions,patches,*,exclude_traffic=False):
     if slug=='cape':
         streams=json.loads((CAPE/'index.json').read_bytes())['streams']
         with (CAPE/'shells.bin').open('rb') as f:
@@ -117,6 +117,8 @@ def sources(slug,paths,atlas,regions,patches):
             records[k].append((pos,count,row[6]))
     for k in records:
         file,size=paths[k]
+        if exclude_traffic and 'town_traffic' in file:
+            continue  # The top of a parked vehicle is not a walking surface.
         assert (GAME/file).stat().st_size==size,file
         with (GAME/file).open('rb') as f:
             for pos,n,kind in sorted(records[k]):

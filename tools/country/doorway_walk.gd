@@ -89,7 +89,13 @@ func region(slug):
 	var info=JSON.parse_string(fp.get_buffer(fp.get_32()).get_string_from_utf8())
 	scene.select_pages(info[0])
 	if FileAccess.file_exists("res://terrain/places/stoops.json"):
-		load("res://terrain/places/stoops.gd").new().mount(world,slug)
+		# The test world has no streamed lighting materials. Separate the
+		# Antler lamp controller from the camera while retaining its steps.
+		var parent=world
+		if slug=="antler":
+			parent=Node3D.new()
+			world.add_child(parent)
+		load("res://terrain/places/stoops.gd").new().mount(parent,slug)
 	if slug=="breeze" and ResourceLoader.exists("res://terrain/places/pier.gd"):
 		load("res://terrain/places/pier.gd").new().mount(world,slug)
 	var homes={}
