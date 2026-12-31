@@ -93,16 +93,22 @@ func focus(parent:Node3D,eye:Vector3):
 	node.name="SnowgateParking"
 	parent.add_child(node)
 	preload("res://terrain/places/snow_court.gd").mount(node)
-	add_cars(node,rows)
+	add_cars(node,rows,false,parent.fleet)
 
-func add_cars(parent:Node3D,vehicles:Array,summer:=false):
+func add_cars(parent:Node3D,vehicles:Array,summer:=false,fleet=null):
 	for row in vehicles:
-		var car=MeshInstance3D.new()
-		car.mesh=model(row[0],summer)
+		var car:MeshInstance3D
 		var up=Vector3(-row[5],1.,-row[6]).normalized()
 		var orient=Basis(Quaternion(Vector3.UP,up))*Basis(Vector3.UP,-PI*.5-row[4])
-		car.transform=Transform3D(orient,Vector3(row[1],row[2]-.003,row[3]))
-		parent.add_child(car)
+		var pose=Transform3D(orient,Vector3(row[1],row[2]-.003,row[3]))
+		if fleet and not summer and row[0] in ["car2","van"]:
+			var code="g_dun" if row[0]=="car2" else "b_pass"
+			car=fleet.mount(parent,code,pose,absi(hash(pose.origin))%10000)
+		else:
+			car=MeshInstance3D.new()
+			car.mesh=model(row[0],summer)
+			car.transform=pose
+			parent.add_child(car)
 		var body=StaticBody3D.new()
 		body.collision_layer=16
 		body.collision_mask=0

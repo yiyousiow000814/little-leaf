@@ -15,6 +15,20 @@ uniform float mud_a = .55;
 uniform vec3 wheels = vec3(1.08,-1.05,.285);
 uniform vec3 part_at = vec3(0.0);
 uniform float is_wheel = 0.0;
+// The fleet uses UV2 for rigid components, preserving one opaque draw per car.
+// Leaf's articulated sample still uses separate child nodes.
+uniform bool road_model = false;
+uniform vec3 axles[3];
+uniform int axle_count = 0;
+uniform vec2 wheel_pose = vec2(0.);
+varying vec3 tyre_local;
+
+vec3 roll_wheel(vec3 v, float spin, float steer) {
+	float c=cos(spin), s=sin(spin);
+	vec3 a=vec3(v.x, c*v.y-s*v.z, s*v.y+c*v.z);
+	c=cos(steer); s=sin(steer);
+	return vec3(c*a.x+s*a.z,a.y,-s*a.x+c*a.z);
+}
 
 varying vec3 cp;
 varying vec3 local_n;
@@ -51,7 +65,18 @@ void vertex() {
 	inside=step(9.5,UV.y);
 	side=0.;
 	vec3 n=NORMAL;
-	if(UV.x<.5 && inside<.5 && is_wheel<.5) {
+	tyre_local=vec3(0.);
+	if(road_model && UV2.x>.5) {
+		int joint=clamp(int(UV2.x+.5),1,3);
+		vec3 hub=axles[joint-1];
+		hub.x*=UV2.y;
+		vec3 d=VERTEX-hub;
+		tyre_local=d/max(.05,hub.y);
+		float steer=joint==axle_count ? wheel_pose.y : 0.;
+		VERTEX=hub+roll_wheel(d,wheel_pose.x,steer);
+		n=roll_wheel(n,wheel_pose.x,steer);
+	}
+	if(!road_model && UV.x<.5 && inside<.5 && is_wheel<.5) {
 		// A shallow, continuous rolled return. Preserve arches, window
 		// recesses, bonnet and the stronger normals on the actual end caps.
 		side=smoothstep(.60,.745,abs(cp.x))*smoothstep(.51,.92,n.x*sign(cp.x));
@@ -177,6 +202,14 @@ void fragment() {
 		shine=.025;
 	} else if(kind==3) {
 		// Rubber keeps a cool half-tone in the shade even below the arch.
+		if(road_model && dot(tyre_local,tyre_local)>.001) {
+			// Concentric sidewall bead and chevrons on the contact band.
+			float radius=length(tyre_local.yz);
+			float phase=atan(tyre_local.y,tyre_local.z)*48.+abs(tyre_local.x)*11.;
+			float groove=smoothstep(.51,.8,cos(phase))*smoothstep(.90,.99,radius);
+			float bevel=smoothstep(.002,.011,abs(radius-.79));
+			base*=1.-(.26*groove+.18*(1.-bevel))*(1.-smoothstep(.003,.013,pixel));
+		}
 		base*=vec3(.88,.93,.99)*(1.+.22*is_wheel);
 		bounce=(.006+.012*is_wheel+.014*rim*rim)*sky*corner;
 		if(is_wheel>.5) {
@@ -202,6 +235,13 @@ void fragment() {
 	} else if(kind==5) {
 		int bank=int(id.y+.5);
 		float on=clamp(switched(bank,cp.x),0.,1.);
+		if(road_model && (bank==1 || bank==2)) {
+			float signal=switched(3,cp.x);
+			if(signal>0. && abs(cp.x)>.29) {
+				base=mix(base,vec3(1.,.34,.025),signal);
+				on=max(on,signal);
+			}
+		}
 		float cut=smoothstep(-.24,.03,up)*(1.-smoothstep(.035,.29,up));
 		float lens=bank==0?.48:.27;
 		fill_light*=lens;

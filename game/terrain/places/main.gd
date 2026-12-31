@@ -36,6 +36,7 @@ var signal_moves = preload("res://terrain/places/signal_moves.gd").new()
 var hand_lane=preload("res://terrain/hand/lane.gd").new()
 var luoyu_lane=preload("res://terrain/hand/lane.gd").new()
 var bridge_lane=preload("res://terrain/hand/lane.gd").new()
+var fleet=preload("res://terrain/fleet/road.gd").new()
 var snow_cars=preload("res://terrain/places/snowgate_cars.gd").new()
 const GRANARY=preload("res://terrain/places/nanmai_shop.gd")
 const FERRY_SHOP=preload("res://terrain/places/ferry_shop.gd")
@@ -979,8 +980,11 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if lamp_shifts.district_cuts.has(source):
 				lamp_shifts.apply_page(lamp_shifts.district_cuts,source,rows[i+1],geometry)
 				if geometry[0].is_empty() and edges.is_empty():continue
-			if source=="town/oldcity/town_traffic00.bin" and rows[i+1]==1474923:
-				Terminal.replace_wheels(geometry)
+			if "/town_traffic" in source:
+				var replaced=fleet.extract(source,rows[i+1],geometry,meshes)
+				if source=="town/oldcity/town_traffic00.bin" and rows[i+1]==1474923 and replaced==0:
+					Terminal.replace_wheels(geometry)
+				if geometry[0].is_empty() and edges.is_empty():continue
 			if craft.take(source,rows[i+1],geometry,edges,forest):continue
 			if mat==0 and city_courses.books.has(source):
 				if city_courses.plaster.has(source) and city_courses.plaster[source].has(rows[i+1]):
@@ -1306,6 +1310,7 @@ func _process(_dt):
 		entries.tick(camera.global_position,_dt)
 		update_star(camera.global_position)
 		homes.daylight(self,camera)
+		if get_parent().get("sky")!=null:fleet.daylight(get_parent().sky.day)
 	var start = Time.get_ticks_usec()
 	while Time.get_ticks_usec() - start < 1750:
 		if uploading.is_empty():
@@ -1329,6 +1334,9 @@ func _process(_dt):
 			grove(parent, uploading[1],wanted[key], key)
 		elif not uploading[1].is_empty():
 			var item = uploading[1].pop_back()
+			if item.size()==6:
+				fleet.park(parent,item,get_parent().get("sky"))
+				continue
 			if item.size()==5:
 				homes.mount(parent,item,quality)
 				continue
