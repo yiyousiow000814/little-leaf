@@ -258,7 +258,7 @@ func take(source,key,geometry,edges,groups)->bool:
 					var stride:=48 if channel==2 else 36
 					geometry[channel]=geometry[channel].slice(0,span[0]*stride)+geometry[channel].slice(span[1]*stride)
 	# The window archive also replaces the entire Stone packet, including flues.
-	if source=="wheat/homes.bin" and key in [1948896,2210316,1404481,618129]:
+	if source=="wheat/homes.bin" and key in [1948896,2210316,1404481,618129,750086]:
 		preload("res://terrain/places/mai_verges.gd").kitchen_stack(key,geometry)
 	# The potting shed has no separate interior or pivot. Its five surfaces
 	# share a 70.90 m sill. Seat it at 67.19 m on the new 67.11 m garden.
@@ -282,6 +282,8 @@ func take(source,key,geometry,edges,groups)->bool:
 			var tone=(colours[i].to_rgba32()>>8)&0xffffff
 			if paints.has(tone):colours[i]=Color(paints[tone])
 		geometry[2]=colours.to_byte_array()
+	if source=="wheat/village.bin" and key in [7228955,5577270]:
+		preload("res://terrain/places/mai_verges.gd").onion_gate(key,geometry)
 	if shells.has(source):
 		return shells[source].take(key,geometry,edges,groups)
 	if redirects.has(source):source=redirects[source].get(key,source)

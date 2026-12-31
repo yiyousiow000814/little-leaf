@@ -11,6 +11,7 @@ const FLIGHTS = {
 	"11067": [.53, .0, 1, .04, .66],
 	"11066": [.68, .29, 2, .38, .52],
 	"11082": [.73, .28, 5, .88, 1.02],
+	"11084": [1.13, .275, 6, 1.055, 1.23],
 }
 const HALF := .70
 var stone := SurfaceTool.new()
@@ -32,7 +33,12 @@ static func masks()->Array:
 		var end:float = spec[0]+(spec[2]-1)*spec[1]+.19
 		var corners := []
 		var right := 1.82 if id=="11067" else .89
-		for v in [Vector3(-.89,0,-.1),Vector3(right,0,-.1),Vector3(right,0,end),Vector3(-.89,0,end)]:
+		var left := -.89
+		if id=="11084":
+			end=1.18
+			right=.62
+			left=-2.17
+		for v in [Vector3(left,0,-.1),Vector3(right,0,-.1),Vector3(right,0,end),Vector3(left,0,end)]:
 			var p:Vector3 = frames[id]*v
 			corners.append([p.x,p.z])
 		plots.append(["wheat",id,corners])
@@ -52,6 +58,9 @@ func mount(holder: Node3D):
 		stone.begin(Mesh.PRIMITIVE_TRIANGLES)
 		stone.set_smooth_group(-1)
 		if id=="11067":return_walk(frame)
+		elif id=="11084":
+			frame.transform=frame.transform*Transform3D(Basis(Vector3.UP,-PI/2),Vector3(.55,0,.54))
+			flight(frame,spec[0],spec[1],spec[2],spec[3],spec[4],.522,true)
 		else:flight(frame,spec[0],spec[1],spec[2],spec[3],spec[4])
 		stone.generate_normals()
 		var detail := MeshInstance3D.new()
@@ -60,6 +69,73 @@ func mount(holder: Node3D):
 		holder.get_node("/root/Quality").distance(detail,"scenery",0.,104.)
 		frame.add_child(detail)
 		stone.clear()
+		if id=="11084":bank_return(holder)
+
+# The upper garden rises four metres in one metre of run beside the landing.
+# Retain its edge on the old survey line. Keep the slope underneath the coping.
+func bank_return(holder:Node3D):
+	var frame:=Node3D.new()
+	frame.position=Vector3(7301.00,63.43,8652.1)
+	holder.add_child(frame)
+	var body:=StaticBody3D.new()
+	body.collision_layer=8
+	body.collision_mask=0
+	body.set_meta("source","stoop")
+	frame.add_child(body)
+	stone.begin(Mesh.PRIMITIVE_TRIANGLES)
+	stone.set_smooth_group(-1)
+	# Continuous sloping coping. Stagger the joints on the exposed face.
+	const SPAN:=.423
+	for i in 10:
+		var l:=i*SPAN
+		var r:=l+SPAN
+		var h:=bank_height(l)
+		var k:=bank_height(r)
+		var core:=bank_block(l,r,.026,.97,0.,h,k,Color("8b7e64"))
+		var hit:=CollisionShape3D.new()
+		var shape:=ConvexPolygonShape3D.new()
+		shape.points=core
+		hit.shape=shape
+		body.add_child(hit)
+		bank_block(l+.002,r-.002,-.061,1.02,0.,h+.096,k+.096,Color("c4b392"),.12)
+	for row in 18:
+		var y:=row*.237
+		var left:=0.
+		while left<10.*SPAN-.001:
+			var right:=minf(10.*SPAN,left+(SPAN*.5 if left==0. and row%2 else SPAN))
+			var x0:=maxf(left+.003,(y-.39)/1.14)
+			var x1:=right-.003
+			if x0<x1-.005:
+				var tone:=Color("ae9d81").lightened(.027*((int(left/SPAN)*5+row*7)%4))
+				bank_block(x0,x1,-.016,.049,y,minf(y+.229,bank_height(x0)),minf(y+.229,bank_height(x1)),tone)
+			left=right
+	stone.generate_normals()
+	var wall:=MeshInstance3D.new()
+	wall.mesh=stone.commit()
+	wall.material_override=mat
+	holder.get_node("/root/Quality").distance(wall,"scenery",0.,104.)
+	frame.add_child(wall)
+	stone.clear()
+
+func bank_height(x:float)->float:
+	return minf(4.27,.4+1.14*x)
+
+func bank_block(l:float,r:float,z:float,back:float,y:float,h:float,k:float,shade:Color,thickness:=0.)->PackedVector3Array:
+	var a:=Vector3(l,h,z)
+	var b:=Vector3(r,k,z)
+	var c:=Vector3(r,k,back)
+	var d:=Vector3(l,h,back)
+	var e:=Vector3(l,h-thickness if thickness else y,z)
+	var g:=Vector3(r,k-thickness if thickness else y,z)
+	var m:=Vector3(r,g.y,back)
+	var n:=Vector3(l,e.y,back)
+	face(a,b,c,d,shade)
+	face(e,n,m,g,shade)
+	face(e,g,b,a,shade)
+	face(n,d,c,m,shade)
+	face(e,a,d,n,shade)
+	face(g,m,c,b,shade)
+	return PackedVector3Array([a,b,c,d,e,g,m,n])
 
 # The shared boundary is 68 cm from this door. Turn toward the bicycle
 # along the wall, keeping the walk on the high side of the adjoining yard.
@@ -75,10 +151,10 @@ func return_walk(frame):
 		var x:float=-.57+i*.535
 		slab(x+.002,x+.533,.003,.527,-.022,Color("bfae92") if i%2 else Color("c2b294"))
 
-func flight(frame,landing:float,run:float,count:int,drop:float,bed:float):
+func flight(frame,landing:float,run:float,count:int,drop:float,bed:float,half_width:=HALF,side_entry:=false):
 	# A stop on the outside of the inward swinging leaf blocks the
 	# sightline through the 71 mm clearance at the top of the opening.
-	box(Vector3(0.,2.047,-.341),Vector3(.894,.093,.047),Color("543924"))
+	if not side_entry:box(Vector3(0.,2.047,-.341),Vector3(.894,.093,.047),Color("543924"))
 	var rise := drop/count
 	var body := StaticBody3D.new()
 	body.collision_layer = 8
@@ -90,22 +166,23 @@ func flight(frame,landing:float,run:float,count:int,drop:float,bed:float):
 		var b := landing+i*run
 		var top := -.012-i*rise
 		# A continuous walking surface independent of the bevelled stone joints.
-		solid(body,Vector3(0.,(top-bed)*.5,(a+b)*.5),Vector3(HALF*2,bed+top,b-a))
-		box(Vector3(0.,(top-.073-bed)*.5,(a+b)*.5),Vector3(1.31,bed+top-.073,b-a-.001),Color("897963"))
+		solid(body,Vector3(0.,(top-bed)*.5,(a+b)*.5),Vector3(half_width*2,bed+top,b-a))
+		box(Vector3(0.,(top-.073-bed)*.5,(a+b)*.5),Vector3(half_width*2-.09,bed+top-.073,b-a-.001),Color("897963"))
 		var rows := 2 if i==0 else 1
 		for j in rows:
 			var length := (b-a)/rows
 			var split := .12 if (i+j)%2==0 else -.13
 			for side in [-1,1]:
-				var left := -HALF if side<0 else split
-				var right := split if side<0 else HALF
+				var left := -half_width if side<0 else split
+				var right := split if side<0 else half_width
 				var shade := Color("baa98d") if (i+j+side+1)%3==0 else Color("b6a589")
 				slab(left+.002,right-.002,a+j*length+.002,a+(j+1)*length-.002,top,shade)
 	if count<4:return
 	# Handrails finish above the last tread, leaving the turn into the yard open.
 	var end := landing+(count-1)*run-.075
 	for sign_x in [-1.,1.]:
-		var x:float = sign_x*.626
+		if side_entry and sign_x<0.:continue
+		var x:float = sign_x*(half_width-.074)
 		var head := Vector3(x,.88,landing-.14)
 		var tail := Vector3(x,.88-(count-1)*rise,end)
 		for p in [Vector3(x,.88,.13),head,tail]:
@@ -116,6 +193,13 @@ func flight(frame,landing:float,run:float,count:int,drop:float,bed:float):
 			var beam := Vector3(.085,.068,.0) if h==0 else Vector3(.04,.042,.0)
 			rail(body,Vector3(x,.88-h,.07),head-Vector3.UP*h,beam)
 			rail(body,head-Vector3.UP*h,tail-Vector3.UP*h,beam)
+
+	if side_entry:
+		var x:=half_width-.074
+		for h in [.44,.88]:
+			rail(body,Vector3(-x,h,.075),Vector3(x,h,.075),Vector3(.066,.063,0))
+		box(Vector3(-x,.44,.075),Vector3(.068,.91,.068),Color("805337"))
+		solid(body,Vector3(-x,.44,.075),Vector3(.068,.91,.068))
 
 func rail(body,a:Vector3,b:Vector3,size:Vector3):
 	size.z = a.distance_to(b)

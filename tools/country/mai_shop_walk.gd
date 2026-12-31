@@ -1,7 +1,7 @@
 extends SceneTree
 ## godot --headless --path game --script ../tools/country/mai_shop_walk.gd
 ## Walk both ways on the streamed geometry. Finish beyond the last tread.
-const REAR = {"11059":3.15,"11063":1.65,"11064":2.15,"11067":.29,"11066":1.62,"11082":2.26,"13607":1.18}
+const REAR = {"11059":3.15,"11063":1.65,"11064":2.15,"11067":.29,"11066":1.62,"11082":2.26,"13607":1.18,"11084":2.42}
 var world
 var peak := 0.
 
@@ -54,6 +54,11 @@ func run():
 			var inside := o-outwards*(1.65 if id=="11063" and side==0 else .95)
 			if id=="11063" and side==0:inside.y+=.34
 			var path := [inside,o+outwards*(REAR[id] if side else .95),inside]
+			if id=="11084":
+				if side==1:
+					var turn:=o+outwards*.54
+					path=[inside,turn,turn-axis*2.45,turn,inside]
+				else:path=[inside,o+outwards*3.14,inside]
 			if id=="11067" and side==1:
 				var turn:=o+outwards*.29
 				path=[inside,turn,turn+axis*1.86,turn+axis*1.86-outwards*1.7,turn+axis*1.86,turn,inside]

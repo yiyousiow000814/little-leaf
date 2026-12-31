@@ -10,6 +10,7 @@ class PantryLamp extends "res://terrain/places/antler_walk.gd":
 		# 11067, below the existing lantern at u=.91 on the south wall.
 		points.append(Vector3(7459.15,73.22,8464.12))
 		points.append(Vector3(7643.486,71.30,8331.005))
+		points.append(Vector3(7302.151,66.49,8640.263))
 
 # The rear of 11051 drops to the road. Its terrace joins the garden on the
 # uphill side. Local +z is out from the door and +x runs uphill here.

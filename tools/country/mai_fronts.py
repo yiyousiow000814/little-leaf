@@ -1,4 +1,4 @@
-"""Street details for #740 麦丘村 11059, 11063, 11067 and 13607. Run from the repository root.
+"""Street details for #740 麦丘村 11059, 11063, 11067, 11084 and 13607. Run from the repository root.
 The local origin is the facade centre at the surveyed first floor, +y outwards.
 """
 from math import cos, sin, pi
@@ -72,7 +72,7 @@ def returns(f, cafe):
     courses(f.sub(7.7,-8.16,0,pi),0,3.4,base,crown,49)
 
 
-def kitchen_stack(frame, top, pitch, roof=3.515):
+def kitchen_stack(frame, top, pitch, roof=3.515, cross_pitch=0):
     """Local square-cut fieldstone chimney with a single hollow clay pot."""
     # Recessed mortar, overhanging cap and alternating corner bonds.
     bottom, end = 3.15, top-.11
@@ -90,8 +90,9 @@ def kitchen_stack(frame, top, pitch, roof=3.515):
                     face.b((left+right)/2,0,height,right-left-.01,.06,dy-.01,
                            mesh.shade('c4b591',rng.uniform(.94,1.06)))
     # Fold the flashing to the 7:10 pitch, including the uphill side.
-    def rectangle(x,y,z,slope=0):
-        return [(u,v,z+u*slope) for u,v in ((-x,-y),(x,-y),(x,y),(-x,y))]
+    def rectangle(x,y,z,slope=None):
+        du,dv = (0,0) if slope is None else (slope,cross_pitch)
+        return [(u,v,z+u*du+v*dv) for u,v in ((-x,-y),(x,-y),(x,y),(-x,y))]
     def join(a,b,colour):
         for i in range(4):
             frame.q(a[i-1],a[i],b[i],b[i-1],colour)
@@ -299,7 +300,36 @@ def swallow_home():
     write('swallow13607')
 
 
+def onion_home():
+    """11084 has its own parallel ridge and a raised front landing."""
+    home=mesh.Frame(7302.87,8640.87,64.57,-2.697981725826767)
+    back=home.sub(0,-8.7,0,pi)
+    for side,mid,width,seed in [(home,-.04,.745,81),(back,5.1,.54,83)]:
+        courses(side,-6.2,mid-width,-1.18,.70,seed)
+        courses(side,mid+width,6.2,-1.18,.70,seed+1)
+    for side,seed in [(home.sub(-6.2,-8.7,0,pi/2),85),(home.sub(6.2,0,0,-pi/2),86)]:
+        courses(side,-.03,8.73,-1.18,.70,seed)
+    home.b(-.04,-.34,2.08,1.073,.047,.115,'694833',solid=True)
+    back.b(5.1,-.341,2.043,.894,.047,.112,'694833')
+    kitchen_stack(home.sub(-4.35,-8.25),6.59,0,6.24-3.9*.7,.7)
+    # The family dries braided onions on the old rail beneath the eave.
+    drying=home.sub(-2.,.14,2.34)
+    drying.b(0,0,0,1.35,.065,.074,'895735')
+    for i in range(7):
+        x=i*.2-.6
+        drying.rod((x,-.15,.0),(x,.09,.0),.012,'595453' if i<6 else 'aca490')
+        if i in (1,4,6):continue
+        drying.rod((x,.07,.018),(x,.07,-.62),.012,'ab8c4c')
+        for j in range(7):
+            side=1 if j%2 else -1
+            h=-.12-.082*j
+            drying.rod((x,.07,h+.079),(x+.03*side,.112,h),.009,'cfb573')
+            drying.ball(x+.03*side,.112,h,.05,('dba95b','b36843','ead2a2','bd8566')[i%4],rz=1.1,n=8)
+    write('onion11084')
+
+
 if __name__=='__main__':
+    onion_home()
     swallow_home()
     garlic_home()
     grocery=mesh.Frame(7405.74,8596.4,71.7,2.57306108)

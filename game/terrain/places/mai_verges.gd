@@ -262,7 +262,8 @@ static func kitchen_stack(key:int, geometry:Array):
 		1948896: [4,120,Vector3(7405.083,79.17,8604.937)],
 		2210316: [12,140,Vector3(7366.37,74.16,8640.70)],
 		1404481: [28,112,Vector3(7455.5395,78.66,8459.211)],
-		618129: [56,128,Vector3(7639.759,74.63,8319.313)]
+		618129: [56,128,Vector3(7639.759,74.63,8319.313)],
+		750086: [20,248,Vector3(7303.258,71.16,8650.188)]
 	}
 	var spec:Array=STACKS[key]
 	var first:int=3*spec[0]
@@ -277,6 +278,35 @@ static func kitchen_stack(key:int, geometry:Array):
 		if p.x*p.x+p.z*p.z>.35 or p.y>.41 or p.y< -4.33:
 			push_error("Recheck shop chimney before trimming")
 			return
+	if key==750086:
+		# Six nosings and their landing finish inside the surveyed pavement.
+		var out:=Vector3(.42920357,0,-.90320778)
+		var centre84:=Vector3(7302.87,64.57,8640.87)
+		for i in range(80*3,236*3):
+			var d:=out.dot(points[i]-centre84)
+			points[i]+=out*((d*.707 if d<1.09 else .775+(d-1.1)*.940)-d)
+			if i>=92*3:
+				points[i].y+=.014*(1+int((i-92*3)/72))
+		geometry[0]=points.to_byte_array()
 	for channel in 3:
 		var stride:=16 if channel==2 else 12
 		geometry[channel]=geometry[channel].slice(0,first*stride)+geometry[channel].slice(last*stride)
+
+# Two wall sections and the stone toe crossed 11084's stairs. Retain their
+# outer ends and draw the inner ends back to the two gateposts.
+static func onion_gate(key:int,geometry:Array):
+	var wall:=key==7228955
+	var vertices:PackedVector3Array=geometry[0].to_vector3_array()
+	var right:=Vector3(-.90320778,0,-.42920357)
+	var start:=Vector3(7302.87,64.57,8640.87)
+	var first:=112540 if wall else 4772
+	var mid:=112660 if wall else 4782
+	var end:=112780 if wall else mid
+	if vertices.size()<end*3 or vertices[first*3].distance_to(start)>4.:
+		push_error("Check the wheat gate at 11084")
+		return
+	for i in range(first*3,end*3):
+		var u:=right.dot(vertices[i]-start)
+		var d:=remap(u,-2.728,-.471,-2.728,-.928) if i<mid*3 else remap(u,-.471,1.785,.848,1.785)
+		vertices[i]+=right*(d-u)
+	geometry[0]=vertices.to_byte_array()
