@@ -61,6 +61,7 @@ var leaf_region:=Rect2()
 var lane_paint:ShaderMaterial
 var configured := false
 var world_lamps
+var station_survey=preload("res://terrain/stations/trim.gd").enabled()
 var last_eye := Vector3.INF
 var weather
 
@@ -195,6 +196,7 @@ func advance(delta: float):
 	var clear_day=smoothstep(6.8,9.,hour)*(1.-smoothstep(15.8,18.,hour))*(1.-smoothstep(0.,.35,rain))
 	env.fog_light_color=env.fog_light_color.lerp(Color("aec1de"),.85*clear_day)
 	env.fog_density *= (1.-survey)*lerpf(1.,.52,clear_day)
+	if station_survey:preload("res://terrain/stations/daylight.gd").apply(self,last_eye,altitude,clear_day)
 	repaint_ground()
 
 func repaint_ground():

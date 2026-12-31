@@ -6,6 +6,7 @@ var site:Node3D
 var current=-1
 var papers=[]
 var timber=[]
+var glazing:ShaderMaterial
 var lighting=preload("res://terrain/stations/lighting.gd").new()
 var masonry={}
 var hands=[]
@@ -21,6 +22,7 @@ func _stream(eye):
 		site=null
 		papers.clear()
 		timber.clear()
+		glazing=null
 		lighting.pools.clear()
 		hands.clear()
 		tie_mesh=null
@@ -84,6 +86,11 @@ func finish(mat):
 		wood.set_shader_parameter("surface_roughness",FINISH[kind])
 		timber.append(wood)
 		return wood
+	if kind=="glass":
+		if not glazing:
+			glazing=ShaderMaterial.new()
+			glazing.shader=preload("res://terrain/stations/window.gdshader")
+		return glazing
 	if kind=="leaf":
 		var leaf=ShaderMaterial.new()
 		leaf.shader=preload("res://terrain/stations/leaf.gdshader")
@@ -102,9 +109,9 @@ func finish(mat):
 	mat.albedo_color=Color(.75,.73,.72)
 	mat.roughness=FINISH.get(kind,.8)
 
-	if kind in ["glass","glass_clear"]:
+	if kind=="glass_clear":
 		mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.albedo_color=Color(1,1,1,.16 if kind=="glass_clear" else .64)
+		mat.albedo_color=Color(1,1,1,.16)
 		mat.metallic_specular=.7
 	if kind=="lamp_paper":
 		mat.emission_enabled=true
@@ -154,6 +161,11 @@ func _process(_dt):
 	var night=1.-smoothstep(-.09,.17,sin((hour-6.)*PI/12.))
 	for wall in masonry.values():wall.set_shader_parameter("daylight",1.-night)
 	for wood in timber:wood.set_shader_parameter("daylight",1.-night)
+	if glazing:
+		var sky=get_parent().sky.sky_mat
+		glazing.set_shader_parameter("daylight",1.-night)
+		glazing.set_shader_parameter("horizon",sky.get_shader_parameter("rim_col"))
+		glazing.set_shader_parameter("zenith",sky.get_shader_parameter("mid_col"))
 	lighting.update(get_parent().cam.global_position,night)
 	for p in papers:p.emission_energy_multiplier=night*1.35
 	for h in hands:h[0].rotation.z=-hour*TAU/h[1]
@@ -237,14 +249,10 @@ func details():
 		clock(Vector3(6140.2,22.75,10882.3),tilt,.98,.064)
 		clock(Vector3(6143.05,22.75,10878.6),tilt+PI*.5,.98,.064)
 		clock(Vector3(6139.4,22.75,10875.7),tilt+PI,.98,.064)
-	var trees=[
-		[[9369.3,70.7,7097.4],[9371.4,70.3,7123.2]],
-		[],
-		[[6120.73,12.61,10832.89],[6121.53,12.61,10839.44],[6114.18,12.25,10833.69],[6114.98,12.25,10840.24],[6121.06,12.41,10865.49],[6121.86,12.41,10872.04],[6123.45,12.46,10878.5],[6108.38,12.,10882.14]]]
 	var places=get_parent().get_node("places")
-	for row in trees[current]:
+	for row in preload("res://terrain/stations/trees.gd").ROWS[current]:
 		var tree=MeshInstance3D.new()
-		tree.mesh=preload("res://terrain/stations/trees.gd").plaza(places.tree_model("round",posmod(int(row[0]*10),4),false))
+		tree.mesh=places.tree_model("station_round",posmod(int(row[0]*10),4),false)
 		var size=tree.mesh.get_aabb().size
 		var width=4.6 if current==0 else 7.
 		var scale_x=width/maxf(size.x,size.z)

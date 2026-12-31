@@ -44,5 +44,5 @@ void fragment() {
 	ALBEDO=tint;
 	ROUGHNESS=surface_roughness;
 	// Cool skylight in the open arches, fading to zero after dusk.
-	EMISSION=daylight*tint*vec3(.204,.205,.255);
+	EMISSION=daylight*tint*vec3(.196,.201,.235);
 }

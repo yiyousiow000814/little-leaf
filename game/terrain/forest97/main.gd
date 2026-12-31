@@ -45,6 +45,8 @@ var horizon: float
 var grass_start: float
 var grass_keep: float
 var grove := Grove.new()
+const STATION_FIR = -1
+var station_grove = preload("res://terrain/stations/spruce.gd").new()
 var crops := Crops.new()
 
 
@@ -187,6 +189,9 @@ func _mesh(id: int, lod: int, variant: int) -> ArrayMesh:
 	if id>=100:return preload("res://terrain/places/kasa_boughs.gd").model(models,id-100,lod,variant)
 	var key := Vector3i(id,lod,variant)
 	if not models.has(key):
+		if id==STATION_FIR:
+			models[key]=Grove.fit(station_grove.model(crops,"fir",variant,lod>0))
+			return models[key]
 		var kind: String = species[id]
 		models[key] = _near(kind,variant) if lod==0 else _distance_tree(kind,lod==2,variant)
 	return models[key]
@@ -220,11 +225,12 @@ func _fringe(key:int, groups:Array, floats:PackedFloat32Array) -> Array:
 				var ripple=.12*sin(at.x*.017+at.y*.009)+.085*sin(at.y*.027-at.x*.011)+.035*cos(at.x*.061)
 				var strength=1.-smoothstep(1.08,1.61,radius+ripple)
 				var pick=posmod(hash(at),10000)*.0001
-				if station and Rect2(3890,7720,210,250).has_point(at) and at.distance_to(Vector2(3986.,7842.))<108.:
+				var near_station=station and at.distance_to(Vector2(3986.,7842.))<172.+posmod(hash(at),37)
+				if near_station:
 					strength=1.
 					pick*=.72
 				if pick<strength*.78:
-					output=pine
+					output=STATION_FIR if near_station else pine
 					row[5]=lerpf(row[5],15.+5.*(posmod(hash(Vector2(at.y,at.x)),1000)*.001),strength)
 			if not batches.has(output):batches[output]=[PackedFloat32Array(),PackedFloat32Array()]
 			batches[output][0 if group.size()>2 and j<int(group[2]) else 1].append_array(row)

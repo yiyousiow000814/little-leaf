@@ -1068,12 +1068,17 @@ func door_mesh(gate, panels: Array) -> ArrayMesh:
 		mesh.surface_set_material(mesh.get_surface_count()-1,materials[panel[1]])
 	return mesh
 
+var station_grove=preload("res://terrain/stations/spruce.gd").new()
 func tree_model(kind: String, variant: int, far: bool, skyline: bool=false):
+	if kind=="station_round":
+		var plaza_id="station_round.%s.%s"%[variant,far]
+		if not tree_cache.has(plaza_id):
+			tree_cache[plaza_id]=preload("res://terrain/stations/trees.gd").plaza(tree_model("round",variant,far))
+		return tree_cache[plaza_id]
 	if kind=="station_fir":
 		var tree_id="station_fir.%s.%s"%[variant,far]
 		if not tree_cache.has(tree_id):
-			var fir=tree_model("fir",variant,far)
-			tree_cache[tree_id]=preload("res://terrain/stations/trees.gd").forest_edge(fir)
+			tree_cache[tree_id]=TREES.fit(station_grove.model(crops,"fir",variant,far))
 		return tree_cache[tree_id]
 	if kind.begins_with("kasa_"):return preload("res://terrain/places/kasa_boughs.gd").model(tree_cache,int(kind.right(1)),2 if skyline else int(far),variant)
 	if far and (skyline or atlas_crowns or flight_radius()>0.):
@@ -1145,7 +1150,7 @@ func grove(parent, groups, _distance, cell):
 			for tree in groups[name]:
 				var pos=Vector2(tree[0],tree[2])
 				var distance=pos.distance_to(Vector2(3987.,7840.))
-				if distance>105.+posmod(hash(pos),30) or tree[3]<1.5:
+				if distance>138.+posmod(hash(pos),25) or tree[3]<1.5:
 					remaining.append(tree)
 					continue
 				if Rect2(3956.,7794.,58.,100.).has_point(pos) or Rect2(3982.,7775.,29.,163.).has_point(pos):continue
@@ -1158,8 +1163,30 @@ func grove(parent, groups, _distance, cell):
 		if not conifers.is_empty():
 			if not groups.has("fir"):groups["fir"]=[]
 			groups["fir"].append_array(conifers)
+	# The original town packet also places a trunk under the plaza tree at
+	# (6108.38,10882.14). Match roots horizontally as paving changed grade.
+	if survey and groups.has("round"):
+		for k in [0,2]:
+			if not cells[cell][0].grow(120.).has_point(StationSurvey.ORIGINS[k]):continue
+			var plaza=[]
+			var keep=[]
+			for row in groups.round:
+				var point=Vector2(row[0],row[2])
+				var duplicate=false
+				for root in preload("res://terrain/stations/trees.gd").ROWS[k]:
+					if point.distance_squared_to(Vector2(root[0],root[2]))<.16:
+						duplicate=true
+						break
+				if duplicate:continue
+				if k==2 and point.distance_to(Vector2(6100.11,10864.06))<.4:
+					plaza.append(row)
+				else:keep.append(row)
+			groups.round=keep
+			if not plaza.is_empty():groups["station_round"]=plaza
+			break
 	for species in groups:
 		var data: Array = groups[species]
+		if data.is_empty():continue
 		if survey and StationSurvey.area(cells[cell][0])>=0:
 			var k=StationSurvey.area(cells[cell][0])
 			data=data.filter(func(r):return not StationSurvey.retired(Vector3(r[0],r[1],r[2]),k,false))
@@ -1178,7 +1205,7 @@ func grove(parent, groups, _distance, cell):
 		for stand in stands.values():
 			var root_pos := Vector2(stand[0][0],stand[0][2])
 			var local_kind := TREES.spring_species(kind,root_pos,regions.get("cherry",Rect2()))
-			if survey and local_kind=="fir" and root_pos.distance_to(Vector2(3987.,7840.))<135.:
+			if survey and local_kind=="fir" and root_pos.distance_to(Vector2(3987.,7840.))<178.:
 				local_kind="station_fir"
 			add_stand(parent,species,local_kind,variant,stand)
 	tree_detail(parent)
