@@ -363,6 +363,14 @@ func _bind(plan: Array, parent: Node3D):
 		geometry.mesh = forms[kind]
 		geometry.instance_count = count
 		var rows := data.slice(cursor,cursor+count*80).to_float32_array()
+		if kind==0 and district=="canopy" and preload("res://terrain/hand/canopy_linings.gd").WALLS.has(plan[0]):
+			# Carry the inside log courses through door and window cuts.
+			for i in range(0,rows.size(),20):
+				if roundi(rows[i+15]*255.)!=5:continue
+				var color=Color(rows[i+12],rows[i+13],rows[i+14]).to_rgba32() >> 8
+				if not color in preload("res://terrain/hand/canopy_linings.gd").WALLS[plan[0]]:continue
+				rows[i+15]=16./255.
+				rows[i+19]=rows[i+7]-(2.95 if rows[i+7]>2.95 else 0.)
 		if kind==0 and district=="huwei" and id=="11979":
 			rows[24*20+5]=.676
 			rows[24*20+7]=.338

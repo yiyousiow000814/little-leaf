@@ -71,6 +71,8 @@ class District extends "res://town/interiors.gd":
 			return
 		allowance -= 1
 		super._bind(plan,parent)
+		if district=="canopy" and plan[0]=="8630":
+			preload("res://terrain/rooms/decor/fiddle.gd").mount(occupants[plan[0]])
 		if district=="coast":preload("res://terrain/rooms/decor/market.gd").mount(occupants[plan[0]],plan[0])
 		if decor:
 			decor.decorate(occupants[plan[0]],plan[0],layers[plan[0]])

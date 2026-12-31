@@ -12,6 +12,7 @@ varying float upward;
 varying vec3 pigment;
 varying vec3 contrast;
 varying float motif;
+varying float log_level;
 varying vec2 decal;
 
 float noise_at(vec2 p) {
@@ -56,6 +57,7 @@ void vertex() {
     upward=NORMAL.y;
     face=abs(NORMAL);
     motif=round(COLOR.a*255.);
+    log_level=INSTANCE_CUSTOM.a;
     pigment=pow(COLOR.rgb,vec3(2.18));
     contrast=pow(max(INSTANCE_CUSTOM.rgb,vec3(0.)),vec3(2.18));
     if (INSTANCE_CUSTOM.a<.5 && face.y>.99) metre.xz+=INSTANCE_CUSTOM.rg;
@@ -96,7 +98,15 @@ void fragment() {
     vec3 ink=pigment;
     int id=int(motif+.1);
     ROUGHNESS=.86;
-    if (id==14 || id==15) {
+    if (id==16) {
+        float height=p.y+log_level;
+        float f=fract(height/.25);
+        float wear=fleck(vec2(p.x*1.7,height*48.+smudge*.63));
+        float seam=joint(vec2(.5,height/.25),vec2(0.,.042),vec2(0.,px.y/.25));
+        float roll=abs(2.*f-1.);
+        ink*=(1.+.135*(wear-.5))*(1.-.12*roll*roll)*mix(.63,1.,seam);
+        ROUGHNESS=.84;
+    } else if (id==14 || id==15) {
         // The station dado uses continuous staves and unbroken chair rails.
         vec2 plank=id==15?p.yx:p;
         float fibre=fleck(vec2(plank.x*2.7,plank.y*38.+smudge*.31));
