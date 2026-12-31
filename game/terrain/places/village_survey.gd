@@ -245,6 +245,14 @@ func take(source,key,geometry,edges,groups)->bool:
 				for i in xyz.size():xyz[i]+=shift
 				part[0]=xyz.to_byte_array()
 	if apply_windows(source,key,geometry,edges):return true
+	# The potting shed has no separate interior or pivot. Its five surfaces
+	# share a 70.90 m sill. Seat it at 67.19 m on the new 67.11 m garden.
+	if source=="wheat/homes.bin" and shells[source].owners.get(key)=="17193":
+		for part in [geometry,edges]:
+			if part.is_empty():continue
+			var xyz=part[0].to_vector3_array()
+			for i in xyz.size():xyz[i].y-=3.71
+			part[0]=xyz.to_byte_array()
 	if source=="wheat/dukou/homes.bin" and key in [391562,410581,414951]:
 		# Window replacement packets already include the earlier move.
 		var points=geometry[0].to_vector3_array()

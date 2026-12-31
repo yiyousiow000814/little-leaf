@@ -89,6 +89,18 @@ def write(name):
 if __name__=='__main__':
     grocery=mesh.Frame(7405.74,8596.4,71.7,2.57306108)
     frontage(grocery,5.6,1.36,1.06,.7,False)
+    # Preserve the recessed sash and divide its two lights into four.
+    for u in (-3.325,-1.875):
+        grocery.b(u,-.094,1.575,.052,.034,1.25,'f8f2e4')
+    # The upper half of the grocery door is parked against the blank
+    # right-hand wall, clear of the opening and the moving lower leaf.
+    for i in range(6):
+        grocery.b(1.67+(i+.5)*.168,.132,.258,.165,.052,.924,
+                  mesh.shade('5f8f78',1-.018*(i%3)))
+    for h in (-.086,.602):
+        grocery.b(2.174,.166,h,1.008,.035,.091,'557e69')
+        grocery.rod((1.636,.143,h-.074),(1.636,.143,h+.074),.023,'70533a',n=12)
+        grocery.b(1.753,.188,h,.232,.018,.037,'70533a')
     # Original wheels extend .095 m below the axle frame, laid to 2% crossfall.
     wagon=grocery.sub(-3.96,1.22,-1.36+.153+.095)
     start=len(mesh.groups[wagon.key])

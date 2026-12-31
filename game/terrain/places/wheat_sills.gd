@@ -3,6 +3,7 @@ extends RefCounted
 # The rear of 11051 drops to the road. Its terrace joins the garden on the
 # uphill side. Local +z is out from the door and +x runs uphill here.
 func mount(holder:Node3D):
+	preload("res://terrain/places/wheat_rear.gd").new().mount(holder)
 	var deck=Node3D.new()
 	var x=Vector3(-.767023,0,.641619).normalized()
 	deck.transform=Transform3D(Basis(x,Vector3.UP,x.cross(Vector3.UP)),Vector3(7314.012,68.,8645.541))

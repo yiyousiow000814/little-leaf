@@ -55,6 +55,7 @@ const Terminal=preload("res://terrain/places/terminal91.gd")
 var terminal_slot:=-1
 var vault_slot:=-1
 var pane_slot:=-1
+var shop_panes:=-1
 var sail_slot:=-1
 var sail_phase:=0.
 var island=preload("res://shell/connected.gd").new()
@@ -237,6 +238,7 @@ func _ready():
 	clear.cull_mode = BaseMaterial3D.CULL_DISABLED
 	clear.albedo_color = Color(.68,.854,.952,.31)
 	clear.roughness = .26
+	shop_panes=materials.size()
 	materials.append(clear)
 	sylvan.reserve(materials)
 	shop_start = materials.size()
@@ -670,6 +672,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				var cart=FileAccess.open("res://terrain/places/"+pack+".bin",FileAccess.READ)
 				block(cart)
 				meshes.append(surface(block(cart),block(cart),block(cart),0))
+			if source=="wheat/village.bin" and rows[i+1] in [11943514,21237359]:
+				preload("res://terrain/places/mai_verges.gd").beds(rows[i+1],packet)
 			var raw = village_wear.patch(source,rows[i+1],packet)
 			if source=="town/star/streets00.bin" or source=="town/fogport/streets00.bin":
 				raw = tram_grade.base_patch(source,rows[i+1],raw)
@@ -959,6 +963,14 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				preload("res://terrain/places/bridge_tea.gd").utility(geometry)
 			if record_entries.is_valid():record_entries.call(source,rows[i+1],geometry,edges)
 			else:porch.patch(source,rows[i+1],geometry,edges)
+			# Two furnished shops. Keep the separate round attic pane in its original finish.
+			if source=="wheat/homes.bin" and rows[i+1] in [1968581,2226072]:
+				if villages.apply_windows(source,rows[i+1],geometry,edges):continue
+				var count:=48 if rows[i+1]==1968581 else 54
+				meshes.append(surface(geometry[0].slice(0,count*12),geometry[1].slice(0,count*12),geometry[2].slice(0,count*16),shop_panes))
+				if geometry[0].size()>count*12:
+					meshes.append(surface(geometry[0].slice(count*12),geometry[1].slice(count*12),geometry[2].slice(count*16),mat))
+				continue
 			if villages.take(source,rows[i+1],geometry,edges,forest):continue
 			if source=="wheat/village.bin" and rows[i+1]==21237359:
 				preload("res://terrain/places/mai_verges.gd").retire_awning(geometry)
@@ -1170,6 +1182,15 @@ var wild_stems = preload("res://look/wild_stems.gd").new()
 
 func grove(parent, groups, _distance, cell):
 	wild_stems.prune(groups, districts, cell)
+	# #740 moved 11082 into this old tree site. Only the southern
+	# tree at (7292.9, 8539.4) remains in the new courtyard plan.
+	if cells[cell][2]==17526756 and groups.has("round"):
+		var trees:Array=groups["round"]
+		for j in range(trees.size()-1,-1,-1):
+			if absf(trees[j][0]-7295.)<.01 and absf(trees[j][2]-8532.8)<.01:
+				trees.remove_at(j)
+	for tree in groups.get("birch",[]):
+		if absf(tree[0]-7358.8)<.01 and absf(tree[2]-8663.6)<.01:tree[1]=67.077
 	# Keep the transplanted courtyard tree clear of 12239's new kitchen.
 	for row in groups.get("round",[]):
 		if absf(row[0]-6570.2)<.02 and absf(row[2]-7006.7)<.02:

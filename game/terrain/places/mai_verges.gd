@@ -75,6 +75,20 @@ static func aprons(geometry:Array):
 	geometry[0]=vertices.to_byte_array()
 	geometry[2]=colors.to_byte_array()
 
+# Source vertex indices, before the other cut lists run. The walking
+# controller builds collision from this same streamed geometry.
+static func beds(offset:int,packet:Array):
+	var file:=FileAccess.open("res://terrain/places/mai_beds_%d.bin"%offset,FileAccess.READ)
+	if file.get_32()*12!=packet[0].size():
+		push_error("Rebuild the Maiqiu beds for %d"%offset)
+		return
+	var vertices:PackedVector3Array=packet[0].to_vector3_array()
+	while file.get_position()<file.get_length():
+		var start:=file.get_32()
+		var span:=file.get_32()
+		for i in range(start,start+span):vertices[i].y=file.get_float()
+	packet[0]=vertices.to_byte_array()
+
 static func masks()->Array:
 	# Door-local outlines plus blade spread, indexed by the existing
 	# 8 m grass cells. Follow the angled front edge of the 11093 bay.
@@ -86,7 +100,7 @@ static func masks()->Array:
 	for offset in PORCHES:
 		var end:=2.04 if offset==1334636 else 1.76
 		runs.append([offset,[[-.92,-.04],[.92,-.04],[.92,end],[-.92,end]]])
-	var plots:=[]
+	var plots:=preload("res://terrain/places/wheat_rear.gd").masks()
 	for run in runs:
 		var spec:Array=PORCHES[run[0]]
 		var anchor:Vector3=spec[0]

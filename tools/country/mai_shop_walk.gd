@@ -1,0 +1,65 @@
+extends SceneTree
+## godot --headless --path game --script ../tools/country/mai_shop_walk.gd
+## Walk both ways on the streamed geometry. Finish beyond the last tread.
+const REAR = {"11059":3.15,"11063":1.65,"11064":2.15,"11066":1.62,"11082":2.26}
+var world
+var peak := 0.
+
+func _initialize():
+	run.call_deferred()
+
+func walk(waypoints:Array)->bool:
+	var start:Vector3 = waypoints[0]
+	start.y = world.walk.ground(start)
+	world.walk.foot = start
+	if world.walk.barrier(start):return false
+	peak = 0.
+	for end in waypoints.slice(1):
+		var origin:Vector3 = world.walk.foot
+		var chord:Vector3 = end-origin
+		chord.y = 0.
+		var steps := ceili(chord.length()/.05)
+		for tick in range(1,steps+1):
+			var move:Vector3 = origin+chord*tick/steps-world.walk.foot
+			move.y = 0.
+			var last_y:float = world.walk.foot.y
+			if not world.walk.advance(move):return false
+			peak = maxf(peak,absf(world.walk.foot.y-last_y))
+	return peak<.205 and start.distance_to(world.walk.foot)<.015
+
+func run():
+	world = preload("res://terrain/world.tscn").instantiate()
+	world.manual = true
+	root.add_child(world)
+	world.set_process(false)
+	var places = world.get_node("places")
+	var entries = world.get_node("entries").regions.wheat[1]
+	var failures := 0
+	for id in REAR:
+		for side in 2:
+			var door = entries[id][side]
+			var o := Vector3(door[0],door[1],door[2])
+			var axis := Vector3(cos(door[3]),0,sin(door[3]))
+			var outwards := axis.cross(Vector3.UP)
+			world.cam.position = o+Vector3.UP*1.51
+			world.walk.foot = o
+			world.update_lod(true)
+			for j in 1200:
+				for tick in 3:places._process(0.)
+				if j>=55 and places.active.size()>=places.wanted.size():break
+				await process_frame
+			world.walk.refresh()
+			for j in 3:await physics_frame
+			var inside := o-outwards*(1.65 if id=="11063" and side==0 else .95)
+			if id=="11063" and side==0:inside.y+=.34
+			var path := [inside,o+outwards*(REAR[id] if side else .95),inside]
+			if id=="11059" and side==0:
+				var at := o+outwards*.9
+				var turn := o-outwards*2.59
+				path = [at,turn,turn+axis*2.02,turn,at]
+			var ok:bool = places.active.size()>=places.wanted.size() and not world.walk.attached.is_empty() and walk(path)
+			if not ok:failures+=1
+			print(id," rear " if side else " front ",ok," max rise ",snappedf(peak,.001))
+	world.queue_free()
+	await process_frame
+	quit(1 if failures else 0)

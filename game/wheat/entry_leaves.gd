@@ -87,6 +87,10 @@ func setup(scene):
 				# These two half doors hang on the street jamb, ahead of the
 				# indoor stairs. Clear the higher edge of the sloped paving.
 				if row[7] and key in ["11059","11063"]:
+					# The shop paint is specified directly, without the village wood stain.
+					var paint = wood.duplicate()
+					paint.albedo_color = Color.WHITE
+					blade.material_override = paint
 					blade.position.z=-.045
 					blade.position.y=.09 if key=="11059" else .186
 				if i==1:blade.rotation.y=PI

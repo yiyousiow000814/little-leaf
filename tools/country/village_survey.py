@@ -499,7 +499,11 @@ def generate(s, slug):
         np.minimum.at(target,at,ground-.064)
     if slug in ('wheat','luoyu','qiaotou'):parking_grade(info,x,z,target,slug)
     print('shells',len(ids),'parked',len(info['cars']),'grade samples',np.sum(abs(target-old)>.00001))
+    if slug=='wheat':
+        import mai_beds
+        mai_beds.pad(x,z,target)
     write_ground(slug,pages,dem,old,target)
+    if slug=='wheat':mai_beds.replant()
     (P/(slug+'_survey.json')).write_text(json.dumps(info,ensure_ascii=False,separators=(',',':'))+'\n',newline='\n',encoding='utf-8')
 
 
