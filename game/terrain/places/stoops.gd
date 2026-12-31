@@ -67,6 +67,14 @@ func mount(parent: Node3D, slug: String):
 		if slug=="luoyu" and str(row[0])=="12314":row=preload("res://terrain/places/luoyu_verges.gd").flight(row)
 		if slug=="leaf" and str(row[0])=="13308":continue # Aligned to 1925, no threshold flight.
 		if slug=="star" and str(row[0])=="16695":continue # Side stairs in star_fronts.bin.
+		if slug=="fogport" and str(row[0])=="10761":
+			# Match the 9.62 m paved approach, not the earth 23 cm below.
+			# One intermediate step at 9.66 m, from jamb to paving edge.
+			row=row.duplicate()
+			row[7]=9.62
+			row[4]=-.19
+			row[6]=1.26
+			row.append_array([.51,false,-.088,.408,.27])
 		var rot := Basis(Vector3.UP,-float(row[3]))
 		var pivot := Vector3(row[1],row[7],row[2])
 		var run: float = row[10] if row.size()>10 else .364

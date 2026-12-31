@@ -85,21 +85,32 @@ func take(source:String,offset:int,geo:Array,forest:Dictionary):
 				cs[write]=cs[j]
 				write+=1
 			continue
+		# The two straight port kerbs finish inside the pavement. Clamping
+		# UVs to a curve endpoint collapsed entire triangles onto grout.
+		var port:=EAST.has_point(p) and kind!=0
 		var line:Curve2D=lines[0]
-		var best:=INF
-		for candidate in lines:
-			var d:=p.distance_squared_to(candidate.get_closest_point(p))
-			if d<best:
-				best=d
-				line=candidate
+		if not port:
+			var best:=INF
+			for candidate in lines:
+				var d:=p.distance_squared_to(candidate.get_closest_point(p))
+				if d<best:
+					best=d
+					line=candidate
 		for j in range(i,i+3):
 			var pt:=vs[j]
-			var st:=project(Vector2(pt.x,pt.z),line)
+			var st:Vector2
+			if port:
+				var tangent:=Vector2(8.39,27.32).normalized()
+				var local:=Vector2(pt.x-24091.56,pt.z-13205.88)
+				st=Vector2(local.dot(tangent),local.dot(Vector2(tangent.y,-tangent.x)))
+			else:
+				st=project(Vector2(pt.x,pt.z),line)
 			v.append(pt)
 			var up:=ns[j]
 			if kind==0:up=Vector3.UP
 			# The exported walking surface can face down. Keep its slope
 			# and the vertical kerb normals when lighting the paving.
+			elif port and up.y<-.7:up=-up
 			elif source in ["wheat/huwei/village.bin","wheat/qiaotou/village.bin","wheat/dukou/village.bin","wheat/dongcha/village.bin"] and up.y<-.7:up=-up
 			n.append(up)
 			# This export also carries the cream centre paint in Kerb.
