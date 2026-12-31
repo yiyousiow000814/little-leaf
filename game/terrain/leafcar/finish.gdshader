@@ -22,6 +22,10 @@ uniform bool road_model = false;
 uniform vec3 axles[3];
 uniform int axle_count = 0;
 uniform vec3 steering_at;
+uniform bool shuttle=false;
+uniform vec2 gate_centres;
+uniform float cabin_half_width;
+uniform float cabin_half_length;
 uniform vec2 wheel_pose = vec2(0.);
 varying vec3 tyre_local;
 
@@ -253,6 +257,14 @@ void fragment() {
 				on=max(on,signal);
 			}
 		}
+		if(shuttle && bank==4) {
+			on=max(on,evening*.69);
+			if(cp.y<.5) {
+				// Amber while moving, mint only once the opening is walkable.
+				base=mix(vec3(1.,.38,.065),vec3(.25,1.,.74),step(.9999,gate_open));
+				on=max(on,smoothstep(.01,.18,gate_open));
+			}
+		}
 		float cut=smoothstep(-.24,.03,up)*(1.-smoothstep(.035,.29,up));
 		float lens=bank==0?.48:.27;
 		fill_light*=lens;
@@ -286,6 +298,21 @@ void fragment() {
 		}
 		direct=.435;
 		fill_light*=vec3(1.07,1.,.92);
+	}
+	if(shuttle && (evening>.001 || lamps.w>.001)) {
+		// Keep the light pool inside the shell. The entry follows the
+		// measured doorway on each model rather than an exterior point light.
+		float aisle=1.-smoothstep(cabin_half_width-.125,cabin_half_width,abs(cp.x));
+		float end=1.-smoothstep(cabin_half_length-.33,cabin_half_length-.118,abs(cp.z));
+		float inward=smoothstep(.38,.65,cp.y)*(1.-smoothstep(2.53,2.6,cp.y));
+		float wash=(.34+.49*max(local_n.y,0.))*max(evening,lamps.w);
+		float pulse=.85+.15*cos(4.2*cp.z);
+		bounce+=base*vec3(1.,.79,.52)*aisle*end*inward*wash*pulse;
+		vec2 dz=abs(gate_centres-cp.z);
+		float entry=(1.-smoothstep(.28,.88,min(dz.x,dz.y)))*smoothstep(.02,.88,gate_open);
+		float tread=step(.15,cp.y)*(1.-smoothstep(.42,.65,cp.y))*max(local_n.y,0.);
+		tread*=smoothstep(.12,.75,-cp.x/cabin_half_width);
+		bounce+=(base+.055)*vec3(.99,.78,.48)*entry*tread*evening*1.37;
 	}
 	vec3 occluded=mix(vec3(.26,.245,.32),vec3(1.),corner);
 	ALBEDO=base*direct*(.69+.31*corner);

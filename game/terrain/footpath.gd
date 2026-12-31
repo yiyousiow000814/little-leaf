@@ -63,13 +63,102 @@ func enter(where: Vector3):
 	check_time = 0.
 
 var sitting=null
+var seat_motion:=1.
+var seat_start:=Transform3D.IDENTITY
+var seat_goal:=Transform3D.IDENTITY
+
+var seat_hint:Label
+
+var passenger_height:=EYE/.93
+var holding:WeakRef
+var grip_local:=Vector3.ZERO
+var stance_local:=Vector3.ZERO
+
+func release_grip():
+	holding=null
+	grip_local=Vector3.ZERO
+	stance_local=Vector3.ZERO
+
+func toggle_grip():
+	if holding:
+		release_grip()
+		return
+	if sitting or seat_motion<1.:return
+	for bus in world.get_tree().get_nodes_in_group("walkable_shuttles"):
+		if not world.is_ancestor_of(bus) or bus.is_queued_for_deletion():continue
+		var point=bus.grip_at(foot,passenger_height)
+		if point==null:continue
+		holding=weakref(bus)
+		grip_local=point
+		stance_local=bus.to_local(foot)
+		motion=Vector3.ZERO
+		remainder=Vector3.ZERO
+		return
+
+func update_seat_hint(available:bool,can_grip:=false):
+	if (not available and not can_grip) or seat_motion<1.:
+		if is_instance_valid(seat_hint):seat_hint.hide()
+		return
+	if not is_instance_valid(seat_hint):
+		var layer=CanvasLayer.new()
+		layer.name="PassengerPrompt"
+		world.add_child(layer)
+		seat_hint=Label.new()
+		seat_hint.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		seat_hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		seat_hint.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+		seat_hint.add_theme_font_size_override("font_size",17)
+		seat_hint.add_theme_color_override("font_color",Color("fff5d9"))
+		var box=StyleBoxFlat.new()
+		box.bg_color=Color("142f38e8")
+		box.set_corner_radius_all(19)
+		box.set_border_width_all(1)
+		box.border_color=Color("cdb78cbd")
+		seat_hint.add_theme_stylebox_override("normal",box)
+		layer.add_child(seat_hint)
+		seat_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+		seat_hint.offset_left=-152.
+		seat_hint.offset_right=152.
+		seat_hint.offset_top=-82.
+		seat_hint.offset_bottom=-44.
+	var zh=TranslationServer.get_locale().begins_with("zh")
+	var action=("起身" if zh else "Stand up") if sitting else ("坐下" if zh else "Sit down")
+	var hints=PackedStringArray()
+	if available:hints.append("F  ·  "+action)
+	if can_grip:
+		var grip_action="扶稳" if zh else "Hold on"
+		if holding:
+			var loop=grip_local.y>1.9
+			if zh:grip_action="松开拉环" if loop else "松开扶杆"
+			else:grip_action="Release strap" if loop else "Release pole"
+		hints.append("H  ·  "+grip_action)
+	seat_hint.text="      ".join(hints)
+	seat_hint.show()
+
+func seat_transition(goal:Transform3D):
+	update_seat_hint(false)
+	seat_start=world.cam.global_transform
+	seat_goal=goal
+	seat_motion=0.
+
+func move_view(dt:float):
+	if seat_motion>=1.:return false
+	seat_motion=minf(1.,seat_motion+dt/.46)
+	var t=smoothstep(0.,1.,seat_motion)
+	var pose=seat_start.interpolate_with(seat_goal,t)
+	# Keep the eye above the armrest until the passenger is over the cushion.
+	pose.origin.y=lerpf(seat_start.origin.y,seat_goal.origin.y,
+		smoothstep(.29,1.,seat_motion) if sitting else smoothstep(0.,.71,seat_motion))
+	world.cam.global_transform=pose
+	return true
 
 # Keep the last safe point in the aisle for standing up. The seated camera
 # never becomes a spawn point or a target for ground snapping.
 func toggle_seat():
+	if seat_motion<1.:return
 	if sitting!=null:
 		sitting=null
-		world.cam.position=foot+Vector3.UP*EYE
+		seat_transition(Transform3D(world.cam.global_basis,foot+Vector3.UP*EYE))
 		return
 	for bus in world.get_tree().get_nodes_in_group("walkable_shuttles"):
 		if not world.is_ancestor_of(bus) or bus.is_queued_for_deletion():continue
@@ -78,14 +167,18 @@ func toggle_seat():
 		var eye=Vector3(seat[0],seat[1]+.774,seat[2]+.08*seat[3])
 		var direction=Vector3(seat[4] if seat.size()>4 else 0.,-.1,seat[3])
 		eye.x+=direction.x*.08
+		release_grip()
 		sitting=weakref(bus)
 		motion=Vector3.ZERO
 		remainder=Vector3.ZERO
-		world.cam.look_at_from_position(bus.to_global(eye),bus.to_global(eye+direction))
+		seat_transition(Transform3D(Basis.IDENTITY,bus.to_global(eye)).looking_at(bus.to_global(eye+direction)))
 		return
 
 func leave():
+	release_grip()
+	update_seat_hint(false)
 	sitting=null
+	seat_motion=1.
 	if world.has_node("elder"):world.get_node("elder").clear_roots()
 	enabled = false
 	remainder=Vector3.ZERO
@@ -115,7 +208,7 @@ func _nearby(node, keep, furniture=false):
 		volume.size = bounds.size.max(Vector3.ONE*.012)
 		shape.shape = volume
 		shape.position = bounds.get_center()
-	else:
+	elif not node.has_meta("passenger_seats"):
 		shape.shape = node.mesh.create_trimesh_shape()
 		if not shape.shape:
 			shape.free()
@@ -298,8 +391,28 @@ func move(delta:float, input:Vector3):
 		check_time = .3
 		refresh()
 	var dt := minf(delta,.08)
+	var available=false
+	var can_grip=false
+	if holding:
+		var bus=holding.get_ref()
+		if not bus or bus.is_queued_for_deletion() or not input.is_zero_approx():
+			release_grip()
+		else:
+			foot=bus.to_global(stance_local)
+			world.cam.position=foot+Vector3.UP*EYE
 	for bus in world.get_tree().get_nodes_in_group("walkable_shuttles"):
-		if world.is_ancestor_of(bus) and not bus.is_queued_for_deletion():bus.approach(foot,dt)
+		if world.is_ancestor_of(bus) and not bus.is_queued_for_deletion():
+			bus.approach(world.cam.global_position if sitting!=null else foot,dt)
+			if sitting==null:
+				if bus.closest(foot)!=null:available=true
+				if holding or bus.grip_at(foot,passenger_height)!=null:can_grip=true
+	update_seat_hint(available or (sitting!=null and sitting.get_ref()!=null),can_grip)
+	if holding:
+		world.update_lod()
+		return
+	if move_view(dt):
+		world.update_lod()
+		return
 	if sitting!=null:
 		if sitting.get_ref():
 			world.update_lod()

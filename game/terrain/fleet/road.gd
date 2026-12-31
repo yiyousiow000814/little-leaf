@@ -223,6 +223,12 @@ func mesh_for(code:String)->ArrayMesh:
 			for j in ax.size():hubs[j]=Vector3(ax[j][0],ax[j][1],ax[j][2])
 			finish.set_shader_parameter("road_model",true)
 			if records[code].has("steering"):
+				finish.set_shader_parameter("shuttle",true)
+				var gates=records[code].gates
+				var centres=Vector2((gates[0][0]+gates[0][1])*.5,(gates[-1][0]+gates[-1][1])*.5)
+				finish.set_shader_parameter("gate_centres",centres)
+				finish.set_shader_parameter("cabin_half_width",records[code].dimensions[0]*.439)
+				finish.set_shader_parameter("cabin_half_length",records[code].dimensions[2]*.5)
 				var pivot=records[code].steering
 				finish.set_shader_parameter("steering_at",Vector3(pivot[0],pivot[1],pivot[2]))
 			finish.set_shader_parameter("axles",hubs)
@@ -291,6 +297,8 @@ func mount(parent:Node3D,code:String,pose:Transform3D,number:int):
 	if data.has("seats"):
 		node.set_meta("passenger_seats",data.seats)
 		node.set_meta("shuttle_gates",data.gates)
+		node.set_meta("shuttle_grips",data.grips)
+		node.set_meta("pole_x",data.pole_x)
 		node.set_meta("automatic",data.automatic)
 		for marker in data.signs:
 			var blind=Plate.new()

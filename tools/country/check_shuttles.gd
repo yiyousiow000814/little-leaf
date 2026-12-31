@@ -80,6 +80,15 @@ func run():
 		await physics_frame
 		await physics_frame
 		var ok=true
+		for h in [1.45,1.96]:
+			if bus.grip_at(Vector3(-.29,.517,data.gates[-1][0]),h)==null or bus.grip_at(Vector3(-1.9,0.,0.),h)!=null:
+				print(key," invalid pole reach ",h)
+				ok=false
+			for loop in data.grips:
+				var p=Vector3(.14*signf(loop[0]),.517,loop[2])
+				if bus.grip_at(p,h)==null:
+					print(key," unreachable grip ",loop,h)
+					ok=false
 		for pair in data.gates:
 			var z=(pair[0]+pair[1])*.5
 			if pair[0]<-1.:z+=.093
@@ -112,7 +121,7 @@ func run():
 			if not traverse(0.,z) or not traverse(-1.87,z):
 				print(key," exit ",z)
 				ok=false
-			for i in 12:bus.approach(Vector3(-5.,0.,z),.08)
+			for i in 30:bus.approach(Vector3(-5.,0.,z),.08)
 			await physics_frame
 		if not ok:failed.append(key)
 		walk.attached.clear()

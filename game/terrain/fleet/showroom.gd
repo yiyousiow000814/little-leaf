@@ -72,6 +72,9 @@ func _ready():
 	for family in ["car","b","g","a","f","p"]:
 		for code in fleet.records:
 			if code.begins_with(family+"_"):codes.append(code)
+	if "--buses" in OS.get_cmdline_user_args():
+		codes=codes.filter(func(k):return k.begins_with("b_"))
+	night="--night" in OS.get_cmdline_user_args()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--fleet-out="):output=arg.trim_prefix("--fleet-out=")
 		if arg.begins_with("--model="):
@@ -87,8 +90,6 @@ func _ready():
 	get_viewport().size_changed.connect(orbit)
 	if not output.is_empty():
 		DirAccess.make_dir_recursive_absolute(output)
-		if "--buses" in OS.get_cmdline_user_args():
-			codes=codes.filter(func(k):return k.begins_with("b_"))
 		var test_motion="--motion" in OS.get_cmdline_user_args()
 		if test_motion:
 			steer=.18

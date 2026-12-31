@@ -210,6 +210,22 @@ def wheel_map(v, faces, ax):
     return joints
 
 
+def ring_lod(v,faces,rate,error):
+    # Never prune a whole grip or leave an open edge at a distance switch.
+    flat=faces.ravel()
+    dst=np.empty_like(flat)
+    n=opt.simplify(dst,flat,np.ascontiguousarray(v[:,:3]),
+                   target_index_count=int(len(flat)*rate),target_error=error)
+    result=dst[:n].reshape(-1,3)
+    if not n:return faces
+    edges=np.stack((result,np.roll(result,1,axis=1)),axis=2).reshape(-1,2)
+    _,counts=np.unique(np.sort(edges,axis=1),axis=0,return_counts=True)
+    if np.any(counts!=2):return faces
+    # Each connected handle has genus one and hence F = 2V.
+    if len(result)!=2*len(np.unique(result)):return faces
+    return result
+
+
 def simplify(v,idx,rate,error):
     # Preserve paint boundaries: vertices of different material must
     # never collapse into one another, even at the furthest range.
@@ -265,8 +281,12 @@ def bake(name,raw):
                     moving.append(int(wheel[q[:,0]].sum()))
         if name.startswith("b_"):
             def reduce_parts(faces,ratio,error):
-                keys=np.unique(joints[faces[:,0]],axis=0,return_inverse=True)[1].ravel()
-                return np.vstack([simplify(v,faces[keys==k],ratio,error) for k in np.unique(keys)])
+                ids,keys=np.unique(joints[faces[:,0]],axis=0,return_inverse=True)
+                reduced=[]
+                for k,rig in enumerate(ids):
+                    fn=ring_lod if rig[1]==8 and rig[0]==0 else simplify
+                    reduced.append(fn(v,faces[keys.ravel()==k],ratio,error))
+                return np.vstack(reduced)
             mid=reduce_parts(q,.39,.005)
             far=reduce_parts(mid,.20,.022)
         else:
@@ -293,7 +313,8 @@ def bake(name,raw):
                      [-1.204*coach.sx,2.78,-3.12*e/3.87,-90],[1.204*coach.sx,2.78,-3.12*e/3.87,90]]
             for at in markers:
                 at[1]=2.546+(at[1]-2.546)*coach.deck/.67026049
-        extra=dict(seats=coach.seats,gates=coach.gates,automatic=coach.automatic,
+        extra=dict(seats=coach.seats,gates=coach.gates,grips=np.round(coach.grips,4).tolist(),
+                   pole_x=round(-.801*getattr(coach,'sx',1.),5),automatic=coach.automatic,
                    signs=np.round(markers,5).tolist(),steering=[.711*getattr(coach,"sx",1.),1.484,-3.445+getattr(coach,"cab_shift",0.)],
                    dimensions=np.ptp(points,axis=0).round(6).tolist())
     return struct.pack("<I",len(data))+zlib.compress(data,6),dict(

@@ -75,6 +75,7 @@ class Coach:
     region='feng'
     def __init__(self):
         self.seats = []
+        self.grips = []
         self.automatic=True
         self.groups = [[],[]]
         self.joint = (0,0)
@@ -183,6 +184,39 @@ class Coach:
                     bolt=hub+[0,.192*cos(t),.192*sin(t)]
                     self.tube(bolt+X*side*.138,bolt+X*side*.154,.019,STEEL,6)
         self.joint=(0,0)
+
+    def grab_loop(self,x,y,z,drop):
+        # Rounded triangle swept with one shared section at each tangent.
+        # The last span connects to the first; there are no exposed pipe ends.
+        width=.056
+        r=.023
+        rise=.088
+        top=y-drop
+        self.grips.append([x*getattr(self,'sx',1.),top-2*r-rise,z])
+        a=np.arctan2(width,rise)
+        arcs=[(0.,top-r,a,pi-a),(-width,top-r-rise,pi-a,1.5*pi),
+              (width,top-r-rise,1.5*pi,2*pi+a)]
+        path=[]
+        for u,v,start,end in arcs:
+            for t in np.linspace(start,end,6):
+                outward=cos(t)*Z+sin(t)*Y
+                path.append(([x,v,z+u]+r*outward,outward))
+        steps=10
+        angle=np.arange(steps)[:,None]*tau/steps
+        normals=np.array([np.cos(angle)*outward+np.sin(angle)*X for _,outward in path])
+        p=np.array([point for point,_ in path])[:,None,:]+normals*.0125
+        i=np.arange(len(path)*steps)
+        j=(i//steps)*steps+(i+1)%steps
+        k=(i+steps)%len(i)
+        l=(j+steps)%len(i)
+        faces=np.vstack((np.stack((i,j,k),1),np.stack((j,l,k),1)))
+        self.joint=(0,8)  # closed loop; preserve topology in lower LODs
+        self.add(p.reshape(-1,3),faces,normals.reshape(-1,3),IVORY)
+        self.joint=(0,0)
+        self.panel(0,[x,y-drop*.5,z],.033,drop+.012,.012,.019,WOOD,3)
+        self.tube([x,y,z-.027],[x,y,z+.027],.025,BRONZE,12)
+        self.panel(0,[x,top+.001,z],.052,.042,.012,.036,TEAL,3)
+        self.tube([x-.021,top+.003,z],[x+.021,top+.003,z],.008,BRASS,10)
 
     def flanks(self):
         for side in (-1,1):
@@ -499,9 +533,7 @@ class Coach:
                 self.tube([dx*.421,2.323,z],[dx*.421,2.564,z],.018,BRONZE)
             for z in (-2.04,-1.47,-.973,.048,.672,1.32,2.61,3.21):
                 if dx<0 and -.8<z<1.:continue
-                self.tube([dx*.421,2.323,z],[dx*.421,2.117,z],.014,WOOD,6)
-                for a,b in [((0,0),(-.079,-.103)),((-.079,-.103),(.079,-.103)),((.079,-.103),(0,0))]:
-                    self.tube([dx*.421,2.117+a[1],z+a[0]],[dx*.421,2.117+b[1],z+b[0]],.013,IVORY,6,False)
+                self.grab_loop(dx*.421,2.323,z,.172)
         # A low aisle runs between single seats. First pair faces the rear
         # so their feet clear the front tyres. Keep the centre exit clear.
         for dx in (-1,1):

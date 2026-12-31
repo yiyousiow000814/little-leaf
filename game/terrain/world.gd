@@ -572,8 +572,11 @@ func _ready():
 				point=Vector3(6142.6,20.404+walk.EYE,10817.2)
 				target=Vector3(6144.2,22.35,10842.1)
 			cam.look_at_from_position(point,target)
+		if args.has("--maple-bus"):
+			point=Vector3(24800.87,24.806,7159.25)
+			cam.look_at_from_position(point,Vector3(24798.32,24.52,7159.23))
 		walk.enter(point)
-		if has_node("SakuraStop") or has_node("StationSurvey"):
+		if has_node("SakuraStop") or has_node("StationSurvey") or args.has("--maple-bus"):
 			walk.foot=point-Vector3.UP*walk.EYE
 			walk.spawn_retry=0.
 			cam.position=point
@@ -840,6 +843,7 @@ func height_at(x:float,z:float,include_surface=false):
 func _unhandled_input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode==KEY_F and walk.enabled:walk.toggle_seat()
+		if event.keycode==KEY_H and walk.enabled:walk.toggle_grip()
 		if event.keycode==KEY_G and connected:
 			if walk.enabled:
 				walk.leave()

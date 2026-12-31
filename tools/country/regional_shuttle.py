@@ -77,9 +77,7 @@ class District(Coach):
                 for z in np.linspace(a+.117,b-.117,2+int((b-a)/2.3)):
                     self.tube([side*.55,2.362,z],[side*.55,2.57,z],.018,BRONZE)
                 for z in np.arange(a+.39,b-.19,.706):
-                    self.tube([side*.55,2.362,z],[side*.55,2.249,z],.016,WOOD)
-                    for u,v in [((0,0),(-.086,-.132)),((-.086,-.132),(.086,-.132)),((.086,-.132),(0,0))]:
-                        self.tube([side*.55,2.249+u[1],z+u[0]],[side*.55,2.249+v[1],z+v[0]],.014,IVORY,6,False)
+                    self.grab_loop(side*.55,2.362,z,.113)
         self.panel(2,[0,.945,e+.21],1.85,.886,.04,.045,WOOD)
         self.since(self.cockpit,offset=self.cab_shift)
         for a,b in self.gates:
