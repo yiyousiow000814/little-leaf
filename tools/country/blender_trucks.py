@@ -138,9 +138,6 @@ def cockpit(style):
                 panel("Rocker",(s*(.012+.023*i),-.082,-.084),(.017,.026,.013),ink,1,.002)
                 panel("Witness",(s*(.012+.023*i),-.076,-.076),(.009,.003,.002),amber,5)
 
-
-
-
 def lean(o,angle):
     o.matrix_world=o.matrix_world@Matrix.Rotation(angle,4,'X')
     return o
@@ -282,7 +279,7 @@ def cabin(code,info,w,roof,paint,trim):
             row=[]
             for u in np.linspace(.58,2.04,16):
                 xx,_,zz=corner((floor-.037,w-.038,z0+.052,0),u,s)
-                row.append((xx*.998,h,zz+.006))
+                row.append((xx*.998,h,min(zz+.006,ax-r-.067)))
             skirt.append(row)
         skin("Apron",skirt,paint,0,s<0)
     band("Rubbing strip",[(belt-.119,w+.009,z0+.026,0),(belt-.084,w+.008,z0+.028,0)],milk if rescue or soft else trim,1)
@@ -361,7 +358,7 @@ def cabin(code,info,w,roof,paint,trim):
     for s in [-1,1]:
         # Rolled lower corner, behind the headlight pod.
         panel("Fender cheek",(s*(w-.176),floor-.098,z0+.272),(.284,.204,.291),paint,0,.082)
-        arch("Enamel arch",s*(w-.014),r,ax,r+.085,r+.119,.045,paint,0,pi,44,0)
+        arch("Enamel arch",s*(w-.008),r,ax,r+.085,r+.119,.045,paint,0,pi,44,0)
     panel("Lower cowl",(0,(low+floor)/2,z0+.2),(w*2-.049,floor-low+.08,.298),paint,0,.111)
     panel("Bumper",(0,plate,z0+.141),(2*w+.024,.239,.249),trim,0,.09)
     panel("Rubber lip",(0,low,z0+.168),(w*1.93,.067,.243),dark,3,.03)
@@ -394,7 +391,6 @@ def cabin(code,info,w,roof,paint,trim):
             disc("Lens ring",(u,grille,z0+.001),.085,.004,"bacac6",4)
         panel("Signal",(u,plate,z0+.025),(.15,.057,.028),"ed9336",5,.012)["lamp"]=3
     return end,belt,floor
-
 
 def interior(code,info,w,belt,floor,end,trim):
     z0=info['plates'][0][2]
@@ -570,6 +566,82 @@ def rear_body(code,info,w,end,roof,paint,trim):
         for i in range(7):
             arch("Hose",(i-3)*.073,bed+.806,z,.106,.201,.068,"d4a555",0,pi*2,24,3)
 
+def hardware(code,info,w,roof,belt,end,paint,trim):
+    (_,plate,nose),(_,_,rear)=info["plates"]
+    _,r,_=info["axles"][0]
+    bed=2*r+.167
+    start=end+.073
+    span=rear-.041-start
+    z=start+span*.5
+    for s in (-1,1):
+        # A return at the leading edge of the door continues into its sill.
+        x=s*(w+.013)
+        za,zb=nose+.457,end-.293
+        y=2*info["axles"][-1][1]+.207
+        pipe("Door swage",(x,y,za),(x,y,zb),.007,paint,0,8)
+        panel("Door finger recess",(s*(w+.008),belt-.215,zb-.041),(.035,.064,.173),dark,1,.017)
+        pipe("Lock barrel",(x,belt-.214,zb+.084),(x+.009*s,belt-.214,zb+.084),.017,satin,4)
+        for k in range(4):
+            pipe("Step groove",(s*(w+.001),plate-.035,end-.29+k*.054),
+                  (s*(w+.056),plate-.035,end-.29+k*.054),.005,ink,3,8)
+        # Wheels are below the deck. Guard rails and a dark chassis close the
+        # gap between the insulated body and the upper edge of the rear tyre.
+        panel("Deck underside",(s*w*.539,bed-.141,z),(.145,.106,span-.102),"4c4d53",4,.019)
+        panel("Rear apron",(s*(w-.104),plate-.016,rear-.288),(.156,.153,.384),trim,0,.039)
+        for k in range(3):
+            panel("Side grille",(s*(w*.916+.079),bed-.308-k*.046,start+.244),(.018,.024,.183),dark,3,.008)
+        if code=="g_xing":
+            for j in range(3):
+                dz=start+.52+j*.45
+                panel("Lower rail latch",(s*w*.992,bed-.362,dz),(.044,.081,.135),satin,4,.016)
+                panel("Lock recess",(s*(w*.992+.021),bed-.365,dz),(.016,.033,.081),dark,3,.007)
+            for t in [.0,.045]:
+                panel("Hatch shoulder",(s*.452,belt-.242-t,nose+.056),(.314,.021,.045),trim,1,.009)
+            for k in range(5):
+                panel("Air inlet",(s*.208,belt-.342-.028*k,nose+.034),(.346,.017,.026),"3f5165",3,.008)
+            panel("Drip moulding",(s*(w-.085),roof-.056,end-.694),(.051,.037,1.037),trim,1,.018)
+        if code=="g_qiao":
+            # Stabiliser legs in their stowed position, shoes above the ground.
+            dz=start+.182
+            pipe("Jack body",(s*(w+.034),bed-.071,dz),(s*(w+.034),bed-.479,dz),.078,trim,0)
+            pipe("Piston",(s*(w+.034),bed-.479,dz),(s*(w+.034),bed-.61,dz),.052,satin,4)
+            pipe("Jack foot",(s*(w+.034),bed-.591,dz),(s*(w+.034),bed-.65,dz),.124,dark,4)
+            for j in range(2):
+                pipe("Safety band",(s*(w+.034),bed-.199-j*.102,dz),(s*(w+.034),bed-.255-j*.102,dz),.081,ink)
+            for j in range(5):
+                k=start+.383+j*(span-.162)*.2
+                panel("Gate hinge",(s*(w+.027),bed+.062,k),(.067,.088,.127),trim,4,.012)
+                pipe("Hinge pin",(s*(w+.057),bed+.047,k-.079),(s*(w+.057),bed+.047,k+.079),.018,dark)
+            for i in range(4):
+                panel("Service fin",(s*.218,belt-.326-i*.041,nose+.049),(.375,.023,.043),dark,3,.01)
+        if code=="g_ying":
+            for k in [-1,1]:
+                dz=z+k*span*.275
+                pipe("Serving brace",(s*(w+.012),bed+.221,dz),(s*(w+.154),bed+.39,dz),.018,trim,4)
+            for j in range(3):
+                panel("Tail stripe",(s*(w-.013),bed+.566+j*.07,z-span*.403),(.028,.023,.117),trim,0,.009)
+            for j in range(5):
+                t=j*2*pi/5
+                pipe("Flower petal",(s*w,belt-.354+.062*sin(t),nose+1.078+.062*cos(t)),
+                     (s*(w+.02),belt-.354+.062*sin(t),nose+1.078+.062*cos(t)),.042,milk,0,14)
+            pipe("Flower centre",(s*w,belt-.354,nose+1.078),(s*(w+.026),belt-.354,nose+1.078),.033,amber,0)
+        if code=="f_cen":
+            for k in [start+.127,rear-.168]:
+                pipe("Ladder stay",(s*.274,bed+.665,k),(s*.274,roof+.169,k+(.304 if k<z else -.304)),.021,satin,4)
+                pipe("Ladder clamp",(s*.325,roof+.181,k),(s*.226,roof+.181,k),.049,dark)
+            pipe("Hose guide",(s*.372,bed+.8,z),(s*.372,bed+.591,z+.28),.034,satin,4)
+            pipe("Hose guide",(s*.372,bed+.8,z),(s*.372,bed+.591,z-.28),.034,satin,4)
+            for j in range(2):
+                y=bed+.683+j*.117
+                pipe("Nozzle",(s*.586,y,z-.697),(s*.586,y,z-.123),.042,"bcc1bf",4)
+                pipe("Coupling",(s*.586,y,z-.691),(s*.586,y,z-.609),.059,"ab6732",4)
+                for dz in [-.526,-.201]:
+                    pipe("Nozzle clamp",(s*.586,y,z+dz),(s*.586,y,z+dz+.046),.055,dark)
+                    pipe("Rest",(s*.586,bed+.52,z+dz),(s*.586,y,z+dz),.019,dark)
+            # Fire service door medallion
+            for size,col,depth in [(.128,milk,.019),(.108,paint,.026),(.083,amber,.033)]:
+                pipe("Rescue badge",(s*w,belt-.335,nose+1.028),
+                     (s*(w+depth),belt-.335,nose+1.028),size,col,0,24)
 
 def fittings(code,info,w,roof,belt,end,paint,trim):
     (_,plate,nose),(_,_,rear)=info["plates"]
@@ -597,16 +669,6 @@ def fittings(code,info,w,roof,belt,end,paint,trim):
         panel("Pedestrian reflector",(s*(w-.073),plate+.036,nose+.081),(.062,.088,.041),amber,5,.011)["lamp"]=3
         pipe("Door edging",(s*(w-.003),belt-.157,nose+.373),(s*(w-.003),2*r+.12,nose+.384),.006,ink,3)
     if code=="g_xing":
-        for s in [-1,1]:
-            # Paired indigo sweeps turn under the windscreen into the door.
-            for k in range(2):
-                rows=[]
-                for y in [0,.034 if k else .084]:
-                    row=[]
-                    for u in np.linspace(0.,1.,18):
-                        row.append((s*u*.84,belt-.398+.193*u*u+y-.067*k,nose+.027+.059*u*u))
-                    rows.append(row)
-                skin("Wing stripe",rows,trim if not k else "b89e63",0,s<0)
         panel("Nose badge",(0,belt-.346,nose+.025),(.13,.089,.023),satin,4,.01)
         for k in range(3):
             panel("Visor light",((k-1)*.428,roof+.045,nose+.292),(.131,.041,.059),"ffc56c",5,.018)
@@ -766,6 +828,7 @@ for model,(width,height,body,accent) in specs.items():
     pivots[model]=wheel
     rear_body(model,info,width,end,height,body,accent)
     fittings(model,info,width,height,belt,end,body,accent)
+    hardware(model,info,width,height,belt,end,body,accent)
     bpy.context.scene["model"]=model
     bpy.context.scene["wheel"]=wheel
     bpy.ops.wm.save_as_mainfile(filepath=str(folder/(model+".blend")),compress=True)
