@@ -41,6 +41,14 @@ void fragment() {
 	tint+=vec3(.014,.014,.016)*paint;
 	// The thinnest mortar reveals should read as grout, not deep black slots.
 	tint+=vec3(.019,.020,.023)*(1.-smoothstep(.0,.13,luma))*(1.-paint);
+	if(UV2.y>.99 && surface_roughness>.91 && surface_roughness<.93){
+		vec3 edges=vec3(UV,UV2.x);
+		vec3 fw=max(fwidth(edges)*.58,vec3(.0005));
+		vec3 atten=min(vec3(1.),.019/fw);
+		vec3 groove=(1.-smoothstep(.008-fw,.008+fw,edges))*atten;
+		vec3 lip=(1.-smoothstep(.009-fw,.009+fw,abs(edges-.021)))*atten;
+		tint*=1.-.54*max(groove.x,max(groove.y,groove.z))+.12*max(lip.x,max(lip.y,lip.z));
+	}
 	ALBEDO=tint;
 	ROUGHNESS=surface_roughness;
 	// Cool skylight in the open arches, fading to zero after dusk.

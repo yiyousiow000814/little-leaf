@@ -19,14 +19,14 @@ static func plaza(original:ArrayMesh):
 			for j in pts.size():
 				var c=colors[j]
 				var light=1.-smoothstep(.35,1.,pts[j].y)
-				colors[j]=Color(c.r*.73+.199,c.g*.75+.221,c.b*.73+.168,lerpf(c.a,1.,.78*light))
-				corners[j*4]*=.74
+				colors[j]=Color(c.r*.82+.178,c.g*.82+.174,c.b*.78+.139,lerpf(c.a,1.,.78*light))
+				corners[j*4]*=.70
 				corners[j*4+1]*=.75
 			a[Mesh.ARRAY_CUSTOM0]=corners
 			a[Mesh.ARRAY_COLOR]=colors
 		else:
 			for j in pts.size():
-				var taper=lerpf(.68,1.,smoothstep(.16,.54,pts[j].y))
+				var taper=lerpf(.5,.89,smoothstep(.04,.4,pts[j].y))
 				pts[j].x*=taper
 				pts[j].z*=taper
 			a[Mesh.ARRAY_VERTEX]=pts

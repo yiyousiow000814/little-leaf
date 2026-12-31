@@ -56,3 +56,57 @@ static func build(parent,kind,material):
 	node.mesh=mesh.commit()
 	parent.add_child(group)
 	group.add_child(node)
+
+# Preserve the survey's cut stones, curves and gaps. Supply the fragment shader
+# with three distances in metres, ignoring the triangulation inside each tile.
+static func dress(node:MeshInstance3D):
+	var src=node.mesh
+	var dst=ArrayMesh.new()
+	for s in src.get_surface_count():
+		var a=src.surface_get_arrays(s)
+		var finish=src.surface_get_material(s)
+		if finish.resource_name=="stone":
+			var count={}
+			var ids=a[Mesh.ARRAY_INDEX]
+			for i in range(0,ids.size(),3):
+				for j in 3:
+					var b=ids[i+(j+1)%3]
+					var c=ids[i+(j+2)%3]
+					var edge=Vector2i(mini(b,c),maxi(b,c))
+					count[edge]=count.get(edge,0)+1
+			var pts=PackedVector3Array()
+			var normals=PackedVector3Array()
+			var colors=PackedColorArray()
+			var u=PackedVector2Array()
+			var v=PackedVector2Array()
+			var points=a[Mesh.ARRAY_VERTEX]
+			for i in range(0,ids.size(),3):
+				var inactive=Vector3.ZERO
+				var heights=Vector3.ZERO
+				for j in 3:
+					var b=ids[i+(j+1)%3]
+					var c=ids[i+(j+2)%3]
+					var axis=points[c]-points[b]
+					if count[Vector2i(mini(b,c),maxi(b,c))]>1:
+						inactive[j]=1.
+					else:
+						heights[j]=axis.normalized().cross(points[ids[i+j]]-points[b]).length()
+				for j in 3:
+					var k=ids[i+j]
+					pts.append(points[k])
+					normals.append(a[Mesh.ARRAY_NORMAL][k])
+					colors.append(a[Mesh.ARRAY_COLOR][k])
+					var distance=inactive
+					distance[j]+=heights[j]
+					u.append(Vector2(distance.x,distance.y))
+					v.append(Vector2(distance.z,1.))
+			a=[]
+			a.resize(Mesh.ARRAY_MAX)
+			a[Mesh.ARRAY_VERTEX]=pts
+			a[Mesh.ARRAY_NORMAL]=normals
+			a[Mesh.ARRAY_COLOR]=colors
+			a[Mesh.ARRAY_TEX_UV]=u
+			a[Mesh.ARRAY_TEX_UV2]=v
+		dst.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+		dst.surface_set_material(s,finish)
+	node.mesh=dst

@@ -45,6 +45,13 @@ func _stream(eye):
 		part.name=key
 		site.add_child(part)
 		for m in part.find_children("*","MeshInstance3D",true,false):
+			if current==2 and key=="站前广场的地面":
+				preload("res://terrain/stations/paving.gd").dress(m)
+			for index in m.mesh.get_surface_count():
+				var coat=m.mesh.surface_get_material(index)
+				if coat and coat.resource_name=="glass":
+					preload("res://terrain/stations/panes.gd").bind(m)
+					break
 			for s in m.mesh.get_surface_count():
 				var mat=m.mesh.surface_get_material(s)
 				if mat:
@@ -200,7 +207,7 @@ func fixtures():
 		sign_at("森林车站",Vector3(3964.05,76.7,7828),-near,.60)
 		sign_at("出口",Vector3(3979.72,79.3,7811.8),near,.27)
 	if current==2:
-		sign_at("海边车站",Vector3(6127.7,17.38,10852.2),-near+deg_to_rad(6.92),.62)
+		sign_at("海 边 车 站",Vector3(6127.7,17.37,10852.2),-near+deg_to_rad(6.92),.59,Color("315763"))
 		sign_at("Seaside Station",Vector3(6127.7,16.98,10852.2),-near+deg_to_rad(6.92),.17)
 		sign_at("明信片和旧书",Vector3(6131.1,17.32,10870.9),-near+deg_to_rad(6.92),.27)
 		sign_at("租单车和太阳伞",Vector3(6121.,15.25,10824.3),0.,.19)

@@ -35,6 +35,9 @@ static func retired(p:Vector3,k:int,building:bool):
 			var a=Vector2(p.x-6142.09,p.z-10788.1).rotated(deg_to_rad(6.92))
 			if a.y < -3. or a.y>127. or a.x>22.:return false
 			if a.x> -11.:return true
+			# The previous footpath rose through the paving in front of the
+			# benches. The new western edge is at x=-37.7 m or farther here.
+			if not building and a.x> -37.55 and a.y>47. and a.y<88.:return true
 			return (a.x> -31. and a.y>25. and a.y<112.) or (p.x>6115. and p.x<6124. and p.z>10817. and p.z<10826.)
 
 static func clear_old(batch:Array,k:int,kind:int):
