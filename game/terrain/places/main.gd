@@ -672,6 +672,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				var cart=FileAccess.open("res://terrain/places/"+pack+".bin",FileAccess.READ)
 				block(cart)
 				meshes.append(surface(block(cart),block(cart),block(cart),0))
+			if source=="wheat/village.bin" and rows[i+1]==5714268:
+				preload("res://terrain/places/mai_verges.gd").shop_crossing(packet)
 			if source=="wheat/village.bin" and rows[i+1] in [11943514,21237359]:
 				preload("res://terrain/places/mai_verges.gd").beds(rows[i+1],packet)
 			var raw = village_wear.patch(source,rows[i+1],packet)

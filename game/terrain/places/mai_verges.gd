@@ -210,3 +210,38 @@ static func retire_awning(geometry:Array):
 			geometry[channel]=geometry[channel].slice(0,i*stride)+geometry[channel].slice((i+666)*stride)
 		return
 	push_error("Recheck the cafe awning in Wheat Hill")
+
+# South highway, 麦丘村/地图/停车和过马路.json. The paint was laid
+# curb-to-island in long strips. Lay short bars across the walking path,
+# using the surveyed road plane and the existing 15 mm paint clearance.
+static func shop_crossing(geometry:Array):
+	const START := 542*3
+	const END := 765*3
+	var old:PackedVector3Array=geometry[0].to_vector3_array()
+	if old.size()!=978*3 or not old[START].is_equal_approx(Vector3(7395.4194,70.27071,8583.455)) or not old[END-1].is_equal_approx(Vector3(7403.791,70.32272,8592.22)):
+		push_error("Recheck the South highway paint packet")
+		return
+	var origin:=Vector3(7399.5,70.29391,8587.9)
+	var along:=Vector3(.857493,.020209,-.514496)
+	var across:=Vector3(.514496,-.000145,.857493)
+	var paint:=PackedVector3Array()
+	var normals:=PackedVector3Array()
+	var colors:=PackedColorArray()
+	var shade:Color=geometry[2].to_color_array()[START]
+	var normal:=along.cross(across).normalized()
+	# Preserve the unpainted refuge, 3.16 m crossing width and clear both curved kerbs.
+	for side in [-1,1]:
+		for j in 6:
+			var mid:=origin+across*(float(side)*(1.35+j*.82))
+			var a:=mid-along*1.58-across*.25
+			var b:=mid-along*1.58+across*.25
+			var c:=mid+along*1.58+across*.25
+			var d:=mid+along*1.58-across*.25
+			for p in [a,b,c,a,c,d]:
+				paint.append(p)
+				normals.append(normal)
+				colors.append(shade)
+	var replacement:=[paint.to_byte_array(),normals.to_byte_array(),colors.to_byte_array()]
+	for channel in 3:
+		var stride:=16 if channel==2 else 12
+		geometry[channel]=geometry[channel].slice(0,START*stride)+replacement[channel]+geometry[channel].slice(END*stride)

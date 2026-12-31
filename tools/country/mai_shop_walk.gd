@@ -25,6 +25,7 @@ func walk(waypoints:Array)->bool:
 			var last_y:float = world.walk.foot.y
 			if not world.walk.advance(move):return false
 			peak = maxf(peak,absf(world.walk.foot.y-last_y))
+		if Vector2(world.walk.foot.x-end.x,world.walk.foot.z-end.z).length()>.015:return false
 	return peak<.205 and start.distance_to(world.walk.foot)<.015
 
 func run():
@@ -60,6 +61,15 @@ func run():
 			var ok:bool = places.active.size()>=places.wanted.size() and not world.walk.attached.is_empty() and walk(path)
 			if not ok:failures+=1
 			print(id," rear " if side else " front ",ok," max rise ",snappedf(peak,.001))
+			if id=="11059" and side==0:
+				var centre:=Vector3(7399.5,70.28,8587.9)
+				var across:=Vector3(.514496,0,.857493)*7.1
+				var along:=Vector3(.857493,0,-.514496)
+				for lane in [-1.,0.,1.]:
+					var mid:=centre+along*float(lane)
+					var crossed:=walk([mid+across,mid-across,mid+across])
+					if not crossed:failures+=1
+					print("11059 crossing ",lane," ",crossed," max rise ",snappedf(peak,.001))
 	world.queue_free()
 	await process_frame
 	quit(1 if failures else 0)
