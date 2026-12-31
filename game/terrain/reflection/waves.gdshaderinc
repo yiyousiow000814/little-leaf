@@ -18,11 +18,14 @@ vec3 reflect_shore(vec3 sea, vec2 screen, float height, float depth,
     float crosswind = texture(pigment,(small.yx*vec2(1.65,1.86)-vec2(1.92,.24)*clock_s)/512.).r-.5;
     float broken = crest*.76 + crosswind*.42;
     ripples += close * vec2(.010*broken, .021*broken);
+    // Calm sea-level moorings. Keep the broken river reflection upstream.
+    float sea_level=1.-smoothstep(.03,.30,abs(height));
+    ripples*=mix(1.,.68,sea_level);
     vec2 uv_picture = vec2(screen.x, 1.-screen.y) + ripples;
     vec4 picture = texture(quay_picture, uv_picture);
     vec2 edge = min(uv_picture, 1.-uv_picture);
     float alpha = amount * smoothstep(.0,.018,min(edge.x,edge.y)) * picture.a
-        * (.49+.29*horizon) * (1.-.7*quay_rain) * smoothstep(.025,.76,depth);
+        * (.49+.29*horizon+.091*sea_level) * (1.-.7*quay_rain) * smoothstep(.025,.76,depth);
     alpha *= 1. - .24*close*smoothstep(.12,.34,broken);
     // The transparent viewport stores premultiplied colour. Its lighting
     // is linear-tonemapped once, independent of the main camera's grade.
