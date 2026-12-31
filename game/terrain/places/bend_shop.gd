@@ -111,6 +111,12 @@ func apply(source:String,key:int,raw:Array,homes,meshes:Array):
 			col=Color(palette[4]).darkened(.19 if n[i].y<.1 else 0.)
 		else:
 			if id==864 and dye in ["f4ead2","f5dda7"]:continue
+			if id==852 and dye in ["4d4a3b","f4ead2","f5dda7"]:
+				# Set the roundel above the fabric, not through the pitch.
+				for j in range(i,i+3):v[j].y+=.32
+			if id==852 and dye=="6b4636" and p.z>5.61 and p.y>2.:
+				for j in range(i,i+3):
+					v[j].y-=.073*clampf((local[j].z-5.23)/1.4,0.,1.)
 			if dye not in ["cda456","4d4a3b","f4ead2","f5dda7","6b4636","e4d6b4"]:
 				col=Color(palette[2])
 		for j in range(i,i+3):
@@ -163,6 +169,10 @@ func build(id:int,at:Transform3D,homes,meshes:Array):
 			for side in [-1.,1.]:
 				plank(b,x+side*(w*.5+.034),1.53,z+.062,.076,2.05,.134,wood)
 			plank(b,x,2.05,z+.039,w,.054,.076,wood)
+			if id==864:
+				for border in [-1.,1.]:
+					plank(b,x+border*(w*.5+.067),1.523,z+.151,.026,2.011,.046,wood.darkened(.16))
+				plank(b,x,2.54,z+.122,w+.12,.045,.046,wood.darkened(.16))
 			for k in [1,2]:plank(b,opening[0]+w*k/3.,2.28,z+.032,.044,.39,.07,wood)
 		for side in [-1.,1.]:
 			plank(b,door+side*.575,1.29,z+.073,.062,2.58,.072,wood.darkened(.22))
@@ -176,6 +186,11 @@ func build(id:int,at:Transform3D,homes,meshes:Array):
 				plank(b,side+signf(ridge.x-side)*.057,(3.17+eave_y)*.5,z+.065,.112,eave_y-3.17,.112,fascia)
 			plank(b,ridge.x,eave_y-.046,z+.086,width,.161,.126,fascia)
 			if id==852:
+				plank(b,-1.657,3.659,5.275,.047,.098,.157,Kit.ink("4d4a3b"))
+				# Recessed returns on either side of the barber entrance.
+				for side in [-1.,1.]:
+					plank(b,door+side*.545,1.11,z+.026,.043,2.22,.168,fascia)
+				plank(b,door,2.365,z-.011,1.065,.308,.166,wood)
 				# The windows are narrower than the backing slats. Keep
 				# the rails on the shutters, never across the glass.
 				for x in [-4.725,-2.535,-.345]:
@@ -253,10 +268,12 @@ func apartment(b,wood,at,meshes,dice):
 	# out under the floor rails, keeping the panes clear.
 	for k in 18:
 		for j in (76-abs(k-8)*2):
-			var p=Vector3(14.47,.25+j*.148,7.55+.34*sin(j*.18+k)+(.27+.218*smoothstep(8.,28.,j))*(k-8.5))
+			var h=.25+j*.148
+			var spread=.21+.135*smoothstep(.5,3.6,h)-.12*smoothstep(7.4,11.,h)
+			var p=Vector3(14.47,h,7.55+.28*sin(j*.18+k)+spread*(k-8.5))
 			if absf(p.z-(6.71 if p.y<3. else 3.99))<.79 or absf(p.z-(10.34 if p.y<3. else 9.5))<.79:
 				if absf(fposmod(p.y-.23,3.08)-1.5)<.91:continue
-			vine(leaves,p,dice,5)
+			if dice.randf()<.86:vine(leaves,p,dice,6)
 	for rail in [3.04,6.08,9.12]:
 		for sign_x in [-1.,1.]:
 			var reach=dice.randi_range(10,28) if sign_x<0. else dice.randi_range(7,19)
@@ -275,7 +292,7 @@ func vine(leaves,p,dice,count):
 
 # Cross section of the painted bowl on both sides of the projecting board.
 func emblem(b,x,sign_x):
-	var tint=Kit.ink("f5e1b2")
+	var tint=Kit.ink("ede1cb")
 	var outline=[]
 	for i in 19:
 		var a=i*PI/18.
@@ -293,7 +310,11 @@ func emblem(b,x,sign_x):
 
 func restaurant(b,wood):
 	plank(b,-.912,2.89,5.55,.09,.456,.801,Kit.ink("86684a"))
-	for z in [5.28,5.81]:plank(b,-.912,3.16,z,.024,.145,.023,Kit.ink("514841"),Kit.IRON)
+	var iron=Kit.ink("514841")
+	for z in [5.28,5.81]:plank(b,-.912,3.19,z,.022,.181,.022,iron,Kit.IRON)
+	plank(b,-.912,3.31,5.47,.033,.034,1.073,iron,Kit.IRON)
+	plank(b,-.912,3.42,4.997,.084,.397,.062,iron,Kit.IRON)
+	beam(b,Vector3(-.912,3.529,5.013),Vector3(-.912,3.322,5.411),iron,Vector3.RIGHT,.024,.025)
 	for side in [-1.,1.]:emblem(b,-.912+side*.053,side)
 	for x in [-2.81,2.82]:
 		# Real pleats stop below the transom and leave the pendant visible.
@@ -301,10 +322,10 @@ func restaurant(b,wood):
 			var x0=x-1.18+j*.0655
 			var z0=4.736+.046*cos(j*PI*.5)
 			var z1=4.736+.046*cos((j+1)*PI*.5)
-			var h=.84+.017*sin(j*.47)
+			var h=.938+.023*sin(j*.47)
 			b.face([Vector3(x0,.56,z0),Vector3(x0+.0655,.56,z1),Vector3(x0+.0655,h,z1),Vector3(x0,h,z0)],Vector3.BACK,[Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.UP],Kit.PLASTER,Kit.ink("e9d8bf"),[.78,.78,1.,1.])
 		plank(b,x,2.355,3.9,.023,1.21,.023,wood)
-		plank(b,x,1.548,3.9,.053,.079,.053,Kit.ink("fff2b9"),Kit.PLASTER)
+		plank(b,x,1.548,3.9,.078,.102,.078,Kit.ink("fff2b9"),Kit.PLASTER)
 		for i in 24:
 			var a=i*TAU/24.
 			var d=(i+1)*TAU/24.
@@ -324,16 +345,48 @@ func restaurant(b,wood):
 				plank(b,bx+end*.151,height,3.85,.04,.12,.334,wood)
 		for u in [-.565,.565]:
 			for v in [-.30,.30]:plank(b,x+u,.38,3.85+v,.065,.76,.065,wood)
+	var dice=RandomNumberGenerator.new()
+	dice.seed=864
 	for j in 3:
 		var x=-3.55+j*.763
-		var y=-.036
+		var y=-.023
 		for t in [-1.,1.]:
 			plank(b,x+t*.336,y+.17,5.205,.041,.337,.36,wood)
 			for k in 3:plank(b,x,y+.06+k*.113,5.205+t*.185,.72,.087,.028,wood.darkened(.06*k))
 		plank(b,x,y+.035,5.205,.645,.045,.342,wood)
+		# One slatted bottom just below the fill, not a solid block of colour.
+		plank(b,x,y+.244,5.205,.63,.035,.328,wood.darkened(.41))
+		for k in 15:
+			var p=Vector3(x+(k%5-2)*.119+dice.randf_range(-.008,.008),y+.303+dice.randf_range(-.013,.013),5.205+(floori(k/5.)-1)*.104)
+			produce(b,p,j,dice)
 		for u in [-.30,.30]:
 			for v in [-.14,.14]:
 				plank(b,x+u,y+.165,5.205+v,.046,.334,.054,wood.darkened(.13))
+
+func produce(b,p,bin_id,dice):
+	var radius=dice.randf_range(.046,.058)
+	var tint=Kit.tone(Kit.ink(["ab5340","839249","ce914a"][bin_id]),dice,.105)
+	var height=radius*[.95,1.21,.92][bin_id]
+	for j in 10:
+		var a=TAU*j/10.
+		var q=TAU*(j+1)/10.
+		var u=Vector3(cos(a),0.,sin(a))
+		var w=Vector3(cos(q),0.,sin(q))
+		for k in 4:
+			var lat=-1.41+k*.707
+			var low=lat+.707
+			var normal=((u+w)*.5*cos(lat+.354)+Vector3.UP*sin(lat+.354)).normalized()
+			var o=p+Vector3.UP*height*sin(lat)
+			var t=p+Vector3.UP*height*sin(low)
+			var lo=radius*cos(lat)
+			var hi=radius*cos(low)
+			b.face([o+u*lo,o+w*lo,t+w*hi,t+u*hi],normal,[Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.UP],Kit.PLASTER,tint,[.8,.8,.99,.99])
+	var tip=p+Vector3.UP*height
+	plank(b,tip.x,tip.y,tip.z,.007,.029,.007,Kit.ink("594333"))
+	var angle=dice.randf()*TAU
+	var blade=Vector3(cos(angle),.37,sin(angle))*.041
+	var half=blade.cross(Vector3.UP)*.31
+	b.face([tip,tip+blade*.48-half,tip+blade,tip+blade*.48+half],Vector3.UP,[Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.UP],Kit.PLASTER,Kit.ink("60783f"),[.65,.82,1.,.89])
 
 # Extract only the outward faces of the pitched roofs. Original soffits,
 # hips, ridges, side extensions and door cut-outs stay in their own batches.
@@ -443,10 +496,17 @@ func tiled_faces(raw:Array,homes,meshes:Array,at:Transform3D,palette:Array,slate
 	raw[2]=c.to_byte_array()
 	meshes.append([Kit._turn(roof,at.basis),homes.slot+1,null,at.origin])
 
+func door_glass(id:int,chunks:Array):
+	if id not in [864,852,17650]:return
+	var glass=chunks[2].to_color_array()
+	for j in glass.size():
+		glass[j]=Color(.18,.107,.064,.32)
+	chunks[2]=glass.to_byte_array()
+
 func finish_door(id:int,chunks:Array):
 	if not FRONT.has(id):return
 	var paint=chunks[2].to_color_array()
-	if id in [864,17650]:
+	if id in [864,852,17650]:
 		var at:Transform3D=frames[id]
 		var local:PackedVector3Array=at.affine_inverse()*chunks[0].to_vector3_array()
 		var normals=chunks[1].to_vector3_array()
@@ -515,7 +575,13 @@ func windows(id:int,raw:Array,homes,meshes:Array):
 		var sill=centre-Vector3.UP*h*.5+outward*.12
 		var room=Transform3D(Basis(u,Vector3.UP,outward),sill)
 		Kit.add(parts,"window_curtain",room.scaled_local(Vector3(w,h/1.45,1.)))
-		var trim=Kit.ink("927655")
+		var trim=Kit.ink("795e45")
+		# Return the lining down the recess and finish the outside sill.
+		for dy in [-1.,1.]:
+			var edge=centre+outward*.13+Vector3.UP*dy*(h*.5+.035)
+			var depth=.21 if dy<0. else .117
+			var dims=u.abs()*(w+.18)+outward.abs()*depth
+			plank(body,edge.x,edge.y,edge.z,dims.x,.075,dims.z,Kit.ink("cdb997") if dy<0. else trim)
 		for off in [-.48,0.,.48]:
 			var p=centre+outward*.145+u*off*w
 			plank(body,p.x,p.y,p.z,.039,h,.039,trim)
@@ -573,11 +639,11 @@ func crossing(id:int,raw:Array,homes,meshes:Array):
 		meshes.append(["homes",at,parts,"17756_eaves",null])
 	if not b.v.is_empty():meshes.append([Kit._turn(b,at.basis),homes.slot,null,at.origin])
 
-func beam(b,p:Vector3,q:Vector3,wood:Color,face:=Vector3.BACK):
+func beam(b,p:Vector3,q:Vector3,wood:Color,face:=Vector3.BACK,web:=.104,depth:=.094):
 	var u=(q-p).normalized()
 	var basis=Basis(u,face.cross(u),face)
 	var start=b.v.size()
-	b.box(Vector3(0,-.052,-.047),Vector3(p.distance_to(q),.052,.047),Kit.DRESSED,wood)
+	b.box(Vector3(0,-.5*web,-.5*depth),Vector3(p.distance_to(q),.5*web,.5*depth),Kit.DRESSED,wood)
 	for j in range(start,b.v.size()):
 		b.v[j]=p+basis*b.v[j]
 		b.n[j]=basis*b.n[j]

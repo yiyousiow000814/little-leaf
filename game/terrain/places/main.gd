@@ -875,7 +875,9 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			continue
 		for material_index in active_entry[1]:
 			var chunks = active_entry[1][material_index]
-			if uid.begins_with("leaf:") and material_index==0:bend_shops.finish_door(int(gate[0]),chunks)
+			if uid.begins_with("leaf:"):
+				if material_index==0:bend_shops.finish_door(int(gate[0]),chunks)
+				elif material_index==1:bend_shops.door_glass(int(gate[0]),chunks)
 			var arr = surface(chunks[0],chunks[1],chunks[2],material_index)
 			# Store door vertices at their actual pivot instead of rotating
 			# the full island coordinates against a second large translation.

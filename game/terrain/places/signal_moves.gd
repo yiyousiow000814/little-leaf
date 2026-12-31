@@ -17,12 +17,19 @@ func _init():
 			page[int(key)] = data.cuts[path][key]
 		index[path] = page
 
+# Fully styled Leaf lamps remove more triangles than the original survey.
+# Partial and unstyled variants still use the original table. Only two
+# extra 80-face posts precede the first signal in packet 1739608.
+const LEAF_STYLED={1739608:[2024,1544,-160],1898860:[1084,284,0],1998697:[734,254,0]}
+
 func resolve(path: String, offset: int, faces: int) -> Array:
 	var batch = index[path].get(offset)
 	if batch == null:
 		return []
 	if faces != int(batch[0]):
 		var delta: Array = offsets.get(path,{}).get(str(offset),[])
+		if path=="town/leaf/town_traffic00.bin" and LEAF_STYLED.has(offset) and faces==LEAF_STYLED[offset][1]:
+			delta=LEAF_STYLED[offset]
 		if not delta.is_empty() and int(batch[0]) == int(delta[0]) and faces == int(delta[1]):
 			batch = batch.duplicate(true)
 			batch[0] = faces

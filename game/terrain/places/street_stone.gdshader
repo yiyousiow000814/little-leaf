@@ -81,8 +81,12 @@ void fragment(){
  // A horizontal street catches more sky and less direct sun than
  // the west-facing plaster. Fade the colour split with the weather.
  if(!harbour){
-    vec3 fill=ALBEDO*vec3(.255,.258,.348);
-    ALBEDO*=mix(vec3(1.),vec3(.61,.64,.76),afternoon);
+    float blend=1.-smoothstep(38.,57.,length(point.xz-vec2(8886.,7043.)));
+    vec3 fill=ALBEDO*mix(vec3(.255,.258,.348),vec3(.286,.262,.295),blend);
+    float sand=pick(floor(world*73.))-.5;
+    float weave=(1.-smoothstep(.017,.052,width))*sand+.5*grain;
+    ALBEDO*=1.+blend*afternoon*road*(1.-channel)*(.14*weave+.037*cloud);
+    ALBEDO*=mix(vec3(1.),mix(vec3(.61,.64,.76),vec3(.66,.645,.69),blend),afternoon);
     EMISSION+=fill*afternoon;
  }
  ROUGHNESS=.87;
