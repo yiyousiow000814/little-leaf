@@ -376,7 +376,7 @@ func _tree_mesh(kind: String, variant: int, far: bool) -> ArrayMesh:
 
 
 func _batches(label: String, points: PackedVector3Array, models: Array,
-		limits: Array, angles := PackedFloat32Array(), radii := PackedFloat32Array()):
+		limits: Array, angles := PackedFloat32Array(), radii := PackedFloat32Array(), parent:Node3D=self):
 	if points.is_empty():
 		return
 	var tree := not radii.is_empty()
@@ -456,7 +456,7 @@ func _batches(label: String, points: PackedVector3Array, models: Array,
 		if decorative:
 			_scene_quality.scatter(patch)
 		patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if tree else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(patch)
+		parent.add_child(patch)
 
 
 # Reuse the fruiting twigs and fruit colours specific to each orchard while
@@ -538,6 +538,21 @@ func _edge(p: Vector3, covered: Dictionary) -> bool:
 		if not covered.has(key+d):
 			return true
 	return false
+
+
+# World parcels share the same stalks and climate materials across loads.
+var field_models := []
+
+func world_patch(points:PackedVector3Array) -> Node3D:
+	if field_models.is_empty():
+		_materials[2].set_shader_parameter("world_field",true)
+		field_models = [_sheaves(false),_sheaves(true),_field_cards()]
+	var patch := Node3D.new()
+	add_child(patch)
+	_rng.seed = 350719
+	for cell in _tiles(points,TILE).values():
+		_batches("Wheat",cell,field_models,[23.,32.,160.],PackedFloat32Array(),PackedFloat32Array(),patch)
+	return patch
 
 
 func plant(wheat: PackedVector3Array, grass: PackedVector3Array, trees: Array) -> void:

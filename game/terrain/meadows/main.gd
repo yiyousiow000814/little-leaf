@@ -384,7 +384,43 @@ func load_page(coord:Vector2i,region:Array):
 	add_child(patch)
 	active[coord]=patch
 
+# Stream the original Maiqiu ears where the world atlas leaves the
+# hand-built village blank. Each parcel owns just its wheat, never its trees.
+var village_fields := {}
+var field_file: FileAccess
+var wheat
+var growing := {}
+const CROPS = preload("res://wheat/crops.gd")
+
+func focus_wheat(eye:Vector3):
+	var here := Vector2(eye.x,eye.z)
+	var limit:float = quality.reach("scenery",160.) + 88.
+	if not Rect2(7000,8200,800,800).grow(limit+40.).has_point(here) and growing.is_empty():
+		return
+	if field_file == null:
+		wheat = CROPS.new()
+		add_child(wheat)
+		field_file = FileAccess.open(DIR+"maiqiu.bin",FileAccess.READ)
+		while field_file.get_position()<field_file.get_length():
+			var cell := Vector2i(field_file.get_16(),field_file.get_16())
+			village_fields[cell] = field_file.get_position()
+			field_file.get_32()
+			var packed := field_file.get_32()
+			field_file.seek(field_file.get_position()+packed)
+	for cell in village_fields:
+		var d := (Vector2(cell)*100.+Vector2(50,50)).distance_to(here)
+		if growing.has(cell):
+			if d > limit+32.:
+				growing[cell].queue_free()
+				growing.erase(cell)
+			continue
+		if d > limit:continue
+		field_file.seek(village_fields[cell])
+		var roots:PackedVector3Array = get_parent().chunk(field_file).to_vector3_array()
+		growing[cell] = wheat.world_patch(roots)
+
 func focus(eye:Vector3):
+	focus_wheat(eye)
 	if not sheds_indexed:index_sheds()
 	last_eye=eye
 	var here=Vector2(eye.x,eye.z)
