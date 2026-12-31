@@ -6,19 +6,24 @@ uniform vec2 pitch=vec2(1.);
 uniform float joint=0.;
 uniform vec4 grout : source_color;
 uniform int course=0;
+uniform bool tread=false;
 varying vec3 p;
 varying vec3 face;
+varying flat float bearing;
 void vertex(){
 	p=vec3(UV.x,UV2.x,UV.y);
 	face=NORMAL;
+	bearing=UV2.y;
 	POSITION=relative_clip(VERTEX,MODEL_MATRIX,INV_VIEW_MATRIX,VIEW_MATRIX,PROJECTION_MATRIX);
 }
 void fragment(){
 	vec3 n=normalize(face);
-	vec3 u=abs(n.y)>.998 ? vec3(1.,0.,0.) : normalize(cross(vec3(0.,1.,0.),n));
+	vec3 u=abs(n.y)>.998 ? vec3(cos(bearing),0.,sin(bearing)) : normalize(cross(vec3(0.,1.,0.),n));
 	vec3 v=cross(n,u);
 	vec2 st=vec2(dot(p,u),dot(p,v));
 	vec2 q=st/pitch;
+	// Count the outside course back from the sill so the leading joint wraps the riser.
+	if(tread && abs(n.y)>.998)q.y=abs(q.y);
 	vec2 aa=max(vec2(.0004),fwidth(st)*.56);
 	if(course==1 || course==4)q.x+=.5*mod(floor(q.y),2.);
 	vec2 tile=floor(q);

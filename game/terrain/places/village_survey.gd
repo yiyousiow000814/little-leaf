@@ -1,5 +1,6 @@
 extends RefCounted
 ## One overlay per village. Use the same triangle IDs for display and collision.
+const TOWN_COURSES=["brine"]
 const PANEL_COURSES=["dongcha","huwei","dukou","nanmai","wheat","luoyu","qiaotou"]
 const NAMES=["dongcha","huwei","dukou","nanmai","wheat","luoyu","qiaotou"]
 const DIR="res://terrain/places/"
@@ -35,6 +36,14 @@ func load_windows(slug,path):
 	windows[path]=[panel,f.get_buffer(f.get_length()-f.get_position())]
 
 func reserve(materials,maps):
+	for district in TOWN_COURSES:
+		var path="town/"+district+"/houses"
+		var table=JSON.parse_string(FileAccess.get_file_as_string("res://"+path+".json"))
+		for i in table.streams.size():
+			var source=path+("%02d.bin"%i)
+			var cladding=preload("res://terrain/hand/snowgate.gd").new()
+			cladding.reserve_panels(materials,maps,table.streams[i],"res://"+source,table.anchors)
+			shells[source]=cladding
 	load_windows("snowgate","town/snowgate/houses00.bin")
 	for slug in NAMES:
 		var info=survey(slug)
