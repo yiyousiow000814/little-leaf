@@ -729,6 +729,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				if rows[i+1]!=10763666:continue
 				geometry=preload("res://terrain/places/fog_tower.gd").new().shell()
 				edges=[]
+			if source=="town/sheaves/houses00.bin":preload("res://terrain/places/boat_workshop.gd").finish(rows[i+1],geometry)
 			if source=="town/oldcity/houses00.bin" and rows[i+1]==9433996:preload("res://terrain/rooms/junctions.gd").sill_5454(geometry)
 			if source=="town/oldcity/houses01.bin" and rows[i+1]==2485985:preload("res://terrain/rooms/oldcity_rebate.gd").fit(geometry)
 			if station_exteriors.has(source) and station_exteriors[source].has(rows[i+1]):
