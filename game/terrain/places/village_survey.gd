@@ -1,6 +1,6 @@
 extends RefCounted
 ## One overlay per village. Use the same triangle IDs for display and collision.
-const TOWN_COURSES=["brine","shingle","tea","olive","seagate","westbay","strand","pans","heron","ridge","nori","indigo","cedar","barley","bamboo","sail","plum","persimmon","oyster","aurora","dairy"]
+const TOWN_COURSES=["brine","shingle","tea","olive","seagate","westbay","strand","pans","heron","ridge","nori","indigo","cedar","barley","bamboo","sail","plum","persimmon","oyster","aurora","dairy","fishnet"]
 const PANEL_COURSES=["dongcha","huwei","dukou","nanmai","wheat","luoyu","qiaotou"]
 const NAMES=["dongcha","huwei","dukou","nanmai","wheat","luoyu","qiaotou"]
 const DIR="res://terrain/places/"
