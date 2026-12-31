@@ -368,6 +368,9 @@ class Patch:
 			var h:=c.g8*.01
 			var x:=pos.x+dx
 			var z:=pos.y+dz
+			if x>5712. and x<5733. and z>8850. and z<8876.:
+				var yard=Vector2(x-5713.3,z-8866.7).rotated(.43256)
+				if yard.x>3.6 and yard.y> -7. and yard.y<8.76+.64*sin(yard.x*2.) and yard.x+.431*yard.y<15.7:continue
 			if x>21384. and x<22416. and z>5820. and z<6810.:
 				var edge:=Vector2(maxf(0.,absf(x-21900.)-366.),maxf(0.,absf(z-6315.)-345.)).length()
 				if v>=smoothstep(52.,150.,edge) or s.kasa_snow.depth(x,z)>h:continue

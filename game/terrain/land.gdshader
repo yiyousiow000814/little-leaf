@@ -263,6 +263,31 @@ void fragment(){
   }
   if(beach>0.)c=tide_ground(p,c,lit,norm,biome.b,beach,dist);
   if(gorge_map.r>0.)c=gorge(p,norm,c,gorge_map,dist,false);
+  // Nanmai: surveyed 14 x 8 m wheat plot across the fields from 11367.
+  if(layer==0 && connected && all(lessThan(abs(st-vec2(5592.815,8893.22)),vec2(9.)))){
+    vec2 delta=st-vec2(5592.815,8893.22);
+    vec2 row=vec2(dot(delta,vec2(.8279,.5614)),dot(delta,vec2(-.5614,.8279)));
+    float edge=min(7.-abs(row.x),4.-abs(row.y));
+    vec3 corn=vec3(220.,187.,104.)/255.;
+    c=mix(c,corn*(.93+.14*mid),smoothstep(.0,.47,edge));
+  }
+  if(layer==0 && connected && all(lessThan(abs(st-vec2(5722.,8863.)),vec2(14.,15.)))){
+    vec2 delta=st-vec2(5713.3,8866.7);
+    vec2 yard=vec2(dot(delta,vec2(.9079,-.4192)),dot(delta,vec2(.4192,.9079)));
+    float x=yard.x,z=yard.y;
+    float reach=smoothstep(2.6,4.5,x)*smoothstep(-9.,-5.5,z)*(1.-smoothstep(8.1,10.3,z))*(1.-smoothstep(15.12,15.82,x+.431*z));
+    float trail=abs(x-4.78-.073*z)-.815+.106*sin(z*2.4);
+    float track=smoothstep(4.2,4.85,z)*(1.-smoothstep(-.11,.23,trail+.11*(small-.5)));
+    float patch=.51+.23*sin(1.4*x-.67*z)+.16*cos(3.*z+.7*x)+.1*sin(4.*x+z);
+    vec3 meadow=mix(vec3(.509,.6,.345),vec3(.668,.766,.438),patch)*(.93+.13*small);
+    float tread=1.-smoothstep(.96,1.15,abs(z-.4)+.083*(small-.5));
+    vec3 path_color=vec3(.839,.72,.531)*(.903+.079*mid+.135*small);
+    float base_dist=min(length(vec2(x-3.55,min(0.,z-4.63))),
+                        length(vec2(x-5.9,max(0.,z-4.44)+max(0.,2.5-abs(z)))));
+    float contact=.24*(1.-smoothstep(.1,.47,base_dist));
+    contact=max(contact,.38*(1.-smoothstep(.68,1.19,length((yard-vec2(6.82,5.91))*vec2(1.24,.91)))));
+    c=mix(c,mix(meadow,path_color,max(track,tread))*(1.-contact),reach);
+  }
   if(layer==0 && connected)c=kasa_finish(c,st,lit,norm,mid,small,broken+.5);
  }else{
   if(layer==1){

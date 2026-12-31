@@ -36,6 +36,8 @@ var hand_lane=preload("res://terrain/hand/lane.gd").new()
 var luoyu_lane=preload("res://terrain/hand/lane.gd").new()
 var bridge_lane=preload("res://terrain/hand/lane.gd").new()
 var snow_cars=preload("res://terrain/places/snowgate_cars.gd").new()
+const GRANARY=preload("res://terrain/places/nanmai_shop.gd")
+var granary_slot:int
 var villages=preload("res://terrain/places/village_survey.gd").new()
 var snow_cladding=preload("res://terrain/hand/snowgate.gd").new()
 var craft=preload("res://terrain/hand/section.gd").new()
@@ -229,6 +231,13 @@ func _ready():
 	craft.reserve(materials)
 	snow_cladding.reserve(materials,craft.maps)
 	villages.reserve(materials,craft.maps)
+	granary_slot=materials.size()
+	var grain=ShaderMaterial.new()
+	grain.shader=preload("res://terrain/places/nanmai_shop.gdshader")
+	materials.append(grain)
+	var meadow=ShaderMaterial.new()
+	meadow.shader=preload("res://terrain/places/nanmai_meadow.gdshader")
+	materials.append(meadow)
 	pane_slot=materials.size()
 	var windows=materials[0].duplicate()
 	windows.set_shader_parameter("storm_windows",true)
@@ -771,7 +780,13 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source.begins_with("town/snowgate/"):preload("res://terrain/places/snow_court.gd").retire(source,rows[i+1],geometry)
 			if source=="town/snowgate/houses00.bin" and villages.apply_windows(source,rows[i+1],geometry,edges):continue
 			if source=="town/snowgate/houses00.bin" and snow_cladding.take(rows[i+1],geometry,edges,forest):continue
+			if source==GRANARY.HOME and villages.shells[source].owners.get(rows[i+1])=="11367" and rows[i+1]!=489779:
+				if rows[i+1]==469099:GRANARY.new().build(meshes,granary_slot)
+				continue
 			if villages.take(source,rows[i+1],geometry,edges,forest):continue
+			if source==GRANARY.YARD:
+				if rows[i+1]==4217826:GRANARY.new().sidewalk(geometry,meshes,granary_slot)
+				else:GRANARY.cut(rows[i+1],geometry)
 			if mat==0 and villages.shells.has(source):
 				var address=villages.shells[source].room_light.get(rows[i+1])
 				if address and geometry[0].size()>=72:
@@ -1075,6 +1090,9 @@ func _process(_dt):
 			if item[1]==sail_slot:node.custom_aabb=AABB(Vector3.ONE*-11.,Vector3.ONE*22.)
 			node.material_override = materials[item[1]]
 			# Loose leaves never stop anyone. The hedge behind them does.
+			if item[1]==granary_slot+1:
+				node.add_to_group("loose_leaves")
+				node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if item[1]==homes.slot+2:node.add_to_group("loose_leaves")
 			if item[1] in [4,5]:
 				quality.distance(node,"scenery",0.,87.,14.)

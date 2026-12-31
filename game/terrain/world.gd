@@ -384,6 +384,7 @@ func refresh_page(i,nearby,relief_only=false):
 					for k in range(0,values.size(),8):
 						var index=values.decode_u32(k)
 						im.set_pixel(index%769,floori(index/769.),Color(values.decode_float(k+4),0,0))
+				if id=="7_11.bin":preload("res://terrain/places/nanmai_shop.gd").grade(self,origin,im)
 				loaded[i]=im
 			if item[0]=="local_tint":
 				# Shell stores paving indices in the RGB slots. Keep the biome
