@@ -37,8 +37,9 @@ GLASS = swatch("ffffff")
 X, Y, Z = np.eye(3)
 SIDE = 1.16
 END = 3.87
-AXLES = [[1.014, .458, 2.345], [1.014, .458, -2.22]]
-GATES = [(-3.826, -2.815), (-.46, .79)]
+HALF_BAY = .60  # add one 1.2 m passenger bay, anchored on the centre door
+AXLES = [[1.014, .458, 2.345+HALF_BAY], [1.014, .458, -2.22-HALF_BAY]]
+GATES = [(-3.826-HALF_BAY, -2.815-HALF_BAY), (-.46, .79)]
 
 
 def rectangle(w, h, r, n=4):
@@ -71,7 +72,7 @@ def join(count, closed=True):
 class Coach:
     axles=AXLES
     gates=GATES
-    end=END
+    end=END+HALF_BAY
     region='feng'
     def __init__(self):
         self.seats = []
@@ -289,13 +290,13 @@ class Coach:
                 for z in (-self.end+.114,self.end-.135):
                     self.panel(0,[side*1.17,.611,z],.121,.049,.019,.021,TURN)
                 continue
-            for z in (-1.596,1.74,3.64):
+            for z in (-1.596-HALF_BAY,1.74+HALF_BAY,3.64+HALF_BAY):
                 self.panel(0,[side*1.17,.61,z],.151,.061,.026,.022,DARK)
                 self.panel(0,[side*1.187,.61,z],.127,.034,.016,.016,TURN)
             # Access panels and radiator slots at the tail.
-            self.trim(0,[side*1.164,.747,3.419],.694,.54,.036,.008,SHADE)
+            self.trim(0,[side*1.164,.747,3.419+HALF_BAY],.694,.54,.036,.008,SHADE)
             for j in range(7):
-                self.panel(0,[side*1.172,.596+.049*j,3.42],.54,.024,.01,.015,DARK,2)
+                self.panel(0,[side*1.172,.596+.049*j,3.42+HALF_BAY],.54,.024,.01,.015,DARK,2)
             if side>0:
                 for z in (-.94,.29):
                     self.trim(0,[1.162,.743,z],1.187,.53,.05,.009,SHADE)
@@ -513,33 +514,45 @@ class Coach:
         self.tube(c-[0,.02,.013],c+[0,.02,.013],.041,DARK,14)
         self.joint=(0,0)
 
+    def since(self,fn,scale=1.,offset=0.,caps=False):
+        # Move rigid end modules as units. Only the roof spans change length.
+        start=[len(bank) for bank in self.groups]
+        fn()
+        for bank,n in zip(self.groups,start):
+            for p in {id(r[0]):r[0] for r in bank[n:]}.values():
+                if caps:p[:,2]+=np.sign(p[:,2])*(self.end-END)
+                else:p[:,2]=p[:,2]*scale+offset
+
     def inside(self):
+        extension=self.end-END
         # Step wells, nonslip floor, gangway and a continuous wheel housing.
-        self.panel(1,[.153,.447,.0],1.677,8.129,.079,.128,DECK)
-        for a,b in [(-END,GATES[0][0]),(GATES[0][1],GATES[1][0]),(GATES[1][1],END)]:
+        self.panel(1,[.153,.447,.0],1.677,8.129+2*extension,.079,.128,DECK)
+        for a,b in [(-self.end,GATES[0][0]),(GATES[0][1],GATES[1][0]),(GATES[1][1],self.end)]:
             self.panel(1,[-.907,.446,(a+b)/2],.442,b-a,0,.121,DECK)
-        self.panel(1,[1.066,.445,0],.154,7.77,0,.125,DECK)
-        self.panel(1,[0,.514,.07],.784,7.373,.048,.006,TEAL)
+        self.panel(1,[1.066,.445,0],.154,7.77+2*extension,0,.125,DECK)
+        self.panel(1,[0,.514,.07],.784,7.373+2*extension,.048,.006,TEAL)
         for dx in (-1,1):
             for _,_,z in AXLES:
                 self.panel(0,[dx*.942,.823,z],1.126,.406,.147,.383,DARK,5,.027)
             for z in (-2.13,.0,2.13):
                 self.panel(1,[dx*.677,2.542,z],.116,1.946,.049,.063,WOOD)
                 self.panel(1,[dx*.677,2.507,z],.072,1.82,.033,.018,CABIN)
-            runs=[(-2.6,-.64),(.96,3.69)] if dx<0 else [(-2.6,3.69)]
+            runs=[(-2.6-extension,-.64),(.96,3.69+extension)] if dx<0 else [(-2.6-extension,3.69+extension)]
             for a,b in runs:
                 self.tube([dx*.421,2.323,a],[dx*.421,2.323,b],.019,BRASS)
             for z in [-2.54,-.689,1.,2.26,3.59]:
                 self.tube([dx*.421,2.323,z],[dx*.421,2.564,z],.018,BRONZE)
-            for z in (-2.04,-1.47,-.973,.048,.672,1.32,2.61,3.21):
+            for z in (-2.71,-2.04,-1.47,-.973,.048,.672,1.32,2.05,2.72,3.38,4.03):
                 if dx<0 and -.8<z<1.:continue
                 self.grab_loop(dx*.421,2.323,z,.172)
         # A low aisle runs between single seats. First pair faces the rear
         # so their feet clear the front tyres. Keep the centre exit clear.
         for dx in (-1,1):
             x=dx*.775
-            for z in ([-1.405,1.849,3.826] if dx<0 else [-1.405,.757,1.954,3.826]):
-                y=1.111 if 1.8<z<2 else .927
+            row=[-1.405-extension,1.77,2.99,3.826+extension]
+            if dx>0:row.insert(1,.413)
+            for z in row:
+                y=1.111 if any(abs(axle[2]-z)<.855 for axle in self.axles) else .927
                 front=1 if z<0 else -1
                 self.seats.append([x,y+.075,z,front])
                 start=len(self.groups[0])
@@ -553,24 +566,24 @@ class Coach:
                         p,n,*tail=self.groups[0][i]
                         self.groups[0][i]=(p,n*[1,1,-1],*tail)
         # Right-hand drive, separate instrument hood and a passenger fare reader.
-        self.cockpit()
-        self.tube([-.423,.508,-3.68],[-.423,1.251,-3.68],.025,BRONZE)
-        self.panel(0,[-.423,1.303,-3.68],.203,.241,.041,.114,TEAL)
-        self.panel(0,[-.485,1.331,-3.68],.155,.089,.013,.022,MIRROR)
-        self.panel(0,[-.485,1.251,-3.68],.077,.019,.009,.02,CABIN)
-        self.panel(2,[0,.942,4.094],1.911,.883,.032,.016,TEAL)
-        self.panel(1,[0,1.372,4.105],1.853,.063,.025,.035,WOOD)
+        self.since(self.cockpit,offset=-extension)
+        self.tube([-.423,.508,-3.68-extension],[-.423,1.251,-3.68-extension],.025,BRONZE)
+        self.panel(0,[-.423,1.303,-3.68-extension],.203,.241,.041,.114,TEAL)
+        self.panel(0,[-.485,1.331,-3.68-extension],.155,.089,.013,.022,MIRROR)
+        self.panel(0,[-.485,1.251,-3.68-extension],.077,.019,.009,.02,CABIN)
+        self.panel(2,[0,.942,4.094+extension],1.911,.883,.032,.016,TEAL)
+        self.panel(1,[0,1.372,4.105+extension],1.853,.063,.025,.035,WOOD)
         for j in range(5):
-            self.panel(2,[0,.937+j*.062,4.081],.78,.027,.012,.017,DARK)
+            self.panel(2,[0,.937+j*.062,4.081+extension],.78,.027,.012,.017,DARK)
         # A recessed bell push on the boarding rail, on the cabin side.
         for z in [GATES[0][1],GATES[1][0]]:
             self.panel(0,[-.786,1.488,z],.094,.158,.035,.069,TEAL)
             self.tube([-.75,1.496,z],[-.736,1.496,z],.034,BRASS,16)
             self.tube([-.736,1.496,z],[-.725,1.496,z],.026,RED,16)
         for s in (-1,1):
-            self.panel(1,[s*.918,2.553,0],.097,7.801,.037,.048,TEAL)
-            for k in range(5):
-                self.panel(1,[s*.918,2.524,-3.1+k*1.55],.065,1.485,.03,.014,IVORY)
+            self.panel(1,[s*.918,2.553,0],.097,7.801+2*extension,.037,.048,TEAL)
+            for k in range(6):
+                self.panel(1,[s*.918,2.524,-3.725+k*1.49],.065,1.425,.03,.014,IVORY)
         for z in [-2.885,-1.13,1.505,2.922]:
             self.panel(1,[0,2.562,z],.75,.235,.078,.033,CREAM)
             for j in range(4):
@@ -606,7 +619,7 @@ class Coach:
         for s in (-1,1):
             # One service panel above each windscreen. No invented stop IDs.
             if h=='feng' and s>0:continue
-            z=s*(e+.041)
+            z=s*(e+(.119 if s>0 else .041))
             for u in (-.574,.574):
                 self.tube([u,2.468,z],[u,2.602,z],.025,BRONZE)
             self.panel(2,[0,2.38,z],1.587,.299,.076,.104,WOOD if classic else TEAL)
@@ -654,13 +667,16 @@ class Coach:
     def build(self):
         self.wheels()
         self.flanks()
-        self.roof()
-        self.ends()
+        self.since(self.roof,scale=self.end/END)
+        self.since(self.ends,caps=True)
         self.inside()
         self.lounge()
+        import terrain_tyres
+        terrain_tyres.clear_wells(self)
         # Leave the running gear, door travel and seating pitch in metres.
         # Match only the bumper overhangs to the measured design envelope.
         for bank in self.groups:
             for p in {id(e[0]):e[0] for e in bank}.values():
-                p[:,2]=np.interp(p[:,2],[-4.265,-3.89,3.89,4.2615],[-4.20633459,-3.89,3.89,4.27753019])
-        return self.groups, [[0,.505,-4.204],[0,.505,4.277]]
+                offset=np.sign(p[:,2])*HALF_BAY
+                p[:,2]=offset+np.interp(p[:,2]-offset,[-4.265,-3.89,3.89,4.2615],[-4.20633459,-3.89,3.89,4.27753019])
+        return self.groups, [[0,.505,-4.204-HALF_BAY],[0,.505,4.277+HALF_BAY]]

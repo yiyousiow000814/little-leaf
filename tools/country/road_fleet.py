@@ -249,10 +249,11 @@ def bake(name,raw):
         plate,ink="ffffff","b63a30"
     parts=list(primitives(raw))
     if name.startswith("b_"):
-        from maple_shuttle import Coach
+        from maple_shuttle import Coach, HALF_BAY
         from regional_shuttle import District
         source=np.concatenate([local(piece[0]) for piece in parts])
-        coach=Coach() if name=="b_feng" else District(region,np.ptp(source,axis=0))
+        size=np.ptp(source,axis=0)+[0,0,2*HALF_BAY]
+        coach=Coach() if name=="b_feng" else District(region,size)
         ax=coach.axles
         groups,plates=coach.build()
         # Match the scaled body so steering pivots coincide with the hub centres.
@@ -306,16 +307,18 @@ def bake(name,raw):
     if name.startswith("b_"):
         points=np.concatenate([e[0] for e in groups[0]])
         length=np.ptp(points[:,2])
-        assert np.allclose(np.ptp(points,axis=0),np.ptp(source,axis=0),atol=.0001),(name,np.ptp(points,axis=0),np.ptp(source,axis=0))
+        assert np.allclose(np.ptp(points,axis=0),size,atol=.0001),(name,np.ptp(points,axis=0),size)
         assert abs(points[:,1].min())<.001
         markers=[[0.,2.795,-4.17,180],[0.,2.795,4.236,0],[-1.204,2.78,-3.12,-90],[1.204,2.78,-3.12,90]]
-        if name!="b_feng":
+        if name=="b_feng":
+            for at in markers:at[2]+=np.sign(at[2])*HALF_BAY
+        else:
             e=coach.end
             markers=[[0.,2.795,-e-.35,180],[0.,2.795,e+.353,0],
                      [-1.204*coach.sx,2.78,-3.12*e/3.87,-90],[1.204*coach.sx,2.78,-3.12*e/3.87,90]]
             for at in markers:
                 at[1]=2.546+(at[1]-2.546)*coach.deck/.67026049
-        extra=dict(seats=coach.seats,gates=coach.gates,grips=np.round(coach.grips,4).tolist(),
+        extra=dict(survey_length=round(float(np.ptp(source[:,2])),3),seats=coach.seats,gates=coach.gates,grips=np.round(coach.grips,4).tolist(),
                    pole_x=round(-.801*getattr(coach,'sx',1.),5),automatic=coach.automatic,
                    signs=np.round(markers,5).tolist(),steering=[.711*getattr(coach,"sx",1.),1.484,-3.445+getattr(coach,"cab_shift",0.)],
                    dimensions=np.ptp(points,axis=0).round(6).tolist())

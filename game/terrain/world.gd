@@ -573,8 +573,8 @@ func _ready():
 				target=Vector3(6144.2,22.35,10842.1)
 			cam.look_at_from_position(point,target)
 		if args.has("--maple-bus"):
-			point=Vector3(24800.87,24.806,7159.25)
-			cam.look_at_from_position(point,Vector3(24798.32,24.52,7159.23))
+			point=Vector3(24800.87,24.806,7159.85)
+			cam.look_at_from_position(point,Vector3(24798.32,24.52,7159.83))
 		walk.enter(point)
 		if has_node("SakuraStop") or has_node("StationSurvey") or args.has("--maple-bus"):
 			walk.foot=point-Vector3.UP*walk.EYE

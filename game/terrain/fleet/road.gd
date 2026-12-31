@@ -141,11 +141,20 @@ func extract(source:String,offset:int,geo:Array,items:Array)->int:
 		var end=start+size
 		var serial=absi(hash(Vector2i(roundi(center.x*10),roundi(center.z*10))))%10000
 		if code=="car_xing" and (serial%17!=0 or forward.length()<2.9):code="car_xc"
-		# Do not force a long vehicle into a smaller footprint or bridge
-		# a split page. Preserve the old mesh where the survey needs work.
-		if up.y<.98 or forward.length()<1.1 or across.length()<.65 or records[code].length>forward.length()/.64+.45:
+		# Identify the source chassis from its original wheelbase. The new
+		# passenger bay extends beyond the survey by 60 cm at each end.
+		var survey_length=records[code].get("survey_length",records[code].length)
+		if up.y<.98 or forward.length()<1.1 or across.length()<.65 or survey_length>forward.length()/.64+.45:
 			i+=4*stride
 			continue
+		# Keep the longer rear corners off the two wash canopies. Move
+		# parallel to the surveyed ground so tyres stay on the same plane.
+		var shift=Vector3.ZERO
+		if code=="b_xing" and offset==2075935 and center.distance_to(Vector3(26027.53,23.71,10542.73))<.1:
+			shift=Vector3(.284,0.,.282)
+		elif code=="b_sen" and offset==1706796 and center.distance_to(Vector3(3950.30,77.33,7499.40))<.1:
+			shift=Vector3(-.60,0.,-.022)
+		center+=shift.slide(up)
 		var right=forward.cross(up).normalized()
 		var pose=Transform3D(Basis(right,up,-forward.normalized()),center-up*.003)
 		# The town sample supports its original family's paint variants.
@@ -319,7 +328,7 @@ func mount(parent:Node3D,code:String,pose:Transform3D,number:int):
 		for side in [-1,1]:
 			if code=="b_feng" and side>0:continue
 			var signboard=Plate.new()
-			signboard.position=Vector3(0.,2.38,(front+.083 if side<0 else rear-.105))
+			signboard.position=Vector3(0.,2.38,(front+.083 if side<0 else rear-.027))
 			signboard.rotation.y=PI if side>0 else 0.
 			signboard.layers=2
 			signboard.font_size=72

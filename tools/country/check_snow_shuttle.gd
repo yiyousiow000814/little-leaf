@@ -53,7 +53,7 @@ func run():
 		assert(traverse(0.,seat[2],false))
 	assert(traverse(0.,0.))
 	assert(traverse(-1.89,0.))
-	assert(bus.seats.size()==8)
+	assert(bus.seats.size()==12)
 	print("SNOW PASS ",bus.seats.size())
 	walk.leave()
 	world.queue_free()

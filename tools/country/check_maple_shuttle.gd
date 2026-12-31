@@ -38,7 +38,7 @@ func run():
 	root.add_child(world)
 	world.set_process(false)
 	walk=world.walk
-	var eye=Vector3(24800.,24.9,7159.33)
+	var eye=Vector3(24800.,24.9,7159.93)
 	world.cam.position=eye
 	world.update_lod(true)
 	for i in 300:
@@ -58,15 +58,15 @@ func run():
 	await physics_frame
 	await physics_frame
 	print("LOADED ",pose)
-	walk.foot=pose*Vector3(-1.89,0.,-3.233)
+	walk.foot=pose*Vector3(-1.89,0.,-3.833)
 	walk.foot.y=walk.ground(walk.foot)
 	print("START ",pose.affine_inverse()*walk.foot)
-	assert(walk.barrier(pose*Vector3(-1.15,.28,-3.233)))
+	assert(walk.barrier(pose*Vector3(-1.15,.28,-3.833)))
 	for i in 12:bus.approach(walk.foot,.08)
 	await physics_frame
 	await physics_frame
 	assert(bus.amount==1. and bus.shell.shape==bus.opened)
-	assert(traverse(-.1,-3.233))
+	assert(traverse(-.1,-3.833))
 	print("FRONT ",pose.affine_inverse()*walk.foot)
 	assert(traverse(0.,-1.405))
 	walk.check_time=10.
@@ -88,11 +88,11 @@ func run():
 		var side=signf(seat[0])
 		assert(traverse(0.,seat[2]))
 		assert(traverse(side*.118,seat[2],false))
-		var return_to=walk.foot
 		world.cam.position=walk.foot+Vector3.UP*walk.EYE
 		walk.check_time=10.
 		walk.move(1./60.,Vector3.ZERO)
 		assert(walk.seat_hint.visible)
+		var return_to=walk.foot
 		walk.toggle_grip()
 		walk.toggle_seat()
 		walk.toggle_grip()

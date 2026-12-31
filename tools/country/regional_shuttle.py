@@ -1,6 +1,7 @@
 """Low floor bodies on the individual #740 bus footprints. All dimensions in metres."""
 import numpy as np
-from maple_shuttle import (Coach, swatch, AXLES, END, RED, SHADE, IVORY, DARK, TEAL,
+import terrain_tyres
+from maple_shuttle import (Coach, swatch, END, RED, SHADE, IVORY, DARK, TEAL,
     CREAM, STEEL, BRASS, BRONZE, LIGHT, FABRIC, WOOD, PIPING, DECK, TURN, CABIN, GLASS,
     GASKET, MIRROR, X,Y,Z, rectangle, axis_vec)
 
@@ -43,16 +44,6 @@ class District(Coach):
         self.deck=self.crown-2.546
         self.cab_shift=END-e
         self.paints=[swatch(h) for h in COLOURS[region].split()]
-
-    def since(self,fn,scale=1.,offset=0.,caps=False):
-        # Only stretch the long unbroken roof and rails. Seat height, doors,
-        # tread rise, tyres and glass radii are independent of overall length.
-        start=[len(bank) for bank in self.groups]
-        fn()
-        for bank,n in zip(self.groups,start):
-            for p in {id(r[0]):r[0] for r in bank[n:]}.values():
-                if caps:p[:,2]+=np.sign(p[:,2])*(self.end-END)
-                else:p[:,2]=p[:,2]*scale+offset
 
     def cabin(self):
         e=self.end
@@ -263,6 +254,7 @@ class District(Coach):
                     self.panel(0,[side*1.184,.736,j*.608],.045,.495,.011,.018,BRASS)
             if h in ('he','dou','ying','xing'):
                 for z in [-e+.28,e-.29]:
+                    if side<0 and z<0 and len(self.gates)>1:continue
                     for i in range(3):
                         self.panel(0,[side*1.174,.901+i*.055,z],.341-i*.056,.029,.011,.017,IVORY)
             if h in ('dun','pass','yan'):
@@ -272,7 +264,6 @@ class District(Coach):
     def build(self):
         terrain=self.region in ('sha','dun','pass','yan')
         if terrain:
-            import terrain_tyres
             terrain_tyres.wheels(self)
         else:self.wheels()
         self.flanks()
@@ -286,7 +277,7 @@ class District(Coach):
                 p[up,1]=2.546+(p[up,1]-2.546)*self.deck/(3.21626049-2.546)
         self.equipment()
         self.local_service()
-        if terrain:terrain_tyres.clear_wells(self)
+        terrain_tyres.clear_wells(self)
         paint,shade,cloth,roof,grain=self.paints
         for bank in self.groups:
             for i,(p,n,q,rgb,k,b,joint) in enumerate(bank):

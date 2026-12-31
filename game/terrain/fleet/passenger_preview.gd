@@ -29,6 +29,6 @@ func _ready():
 	part.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 
 func place(bus):
-	var seat=bus.get_meta("passenger_seats")[4]
+	var seat=bus.get_meta("passenger_seats")[5]
 	position=Vector3(seat[0]-.34,seat[1]-.515,seat[2]-.108)
 	bus.add_child(self)
