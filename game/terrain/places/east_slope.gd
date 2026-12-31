@@ -13,6 +13,15 @@ func _init():
 		frames[id]=Transform3D(Basis(Vector3.UP,-r[5]),Vector3(r[0],r[1],r[2]))
 
 func apply(source,key,geo,homes,meshes,shops):
+	if source=="town/fogport/streets00.bin" and key in [13844619,13874228,14011802,14012644]:
+		# The port's deck boards share a stream with darker submerged piles.
+		var c=geo[2].to_color_array()
+		for i in range(c.size()):
+			var t:Color=c[i]
+			if t.r<.40 or t.r>.50 or absf(t.g-.755*t.r)>.009 or absf(t.b-.598*t.r)>.009:continue
+			c[i]=Color("d7c19d").darkened((.49-t.r)*1.48)
+		geo[2]=c.to_byte_array()
+		return
 	if source=="town/fogport/yards00.bin" and key==3768520:
 		garden(geo,homes,meshes)
 		return

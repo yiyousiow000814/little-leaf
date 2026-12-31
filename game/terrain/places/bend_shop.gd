@@ -30,7 +30,31 @@ func _init():
 		var r=anchors[str(id)]
 		frames[id]=Transform3D(Basis(Vector3.UP,-r[5]+(PI if id>=17648 else 0.)),Vector3(r[0],r[1],r[2]))
 
+# Preserve the baked face shading, but take the red stain out of the timber.
+static func sunwood(raw:Array, bounds:Rect2, shelter:=false):
+	var v=raw[0].to_vector3_array()
+	var c=raw[2].to_color_array()
+	var n=raw[1].to_vector3_array()
+	for i in range(0,v.size(),3):
+		var p:Vector3=(v[i]+v[i+1]+v[i+2])/3.
+		if not bounds.has_point(Vector2(p.x,p.z)):continue
+		var t:Color=c[i]
+		if t.r<t.g*1.14 or t.g<t.b*1.12 or t.r<.34 or t.r>.76:continue
+		var shade=clampf(.55+t.r*.76,.84,1.11)
+		var timber=Color("d5bf94")*Color(shade,shade,shade,1.)
+		if shelter and (absf(n[i].y)>.8 and absf(n[i].y)<.98 or p.y>68.1):
+			timber=Color("bc825f")
+		for j in range(i,i+3):c[j]=timber
+	raw[2]=c.to_byte_array()
+
 func apply(source:String,key:int,raw:Array,homes,meshes:Array):
+	if source=="town/leaf/yards00.bin" and key in [19619674,20398707,25747674]:
+		sunwood(raw,Rect2(8863,7025,38,32))
+		return
+	if source=="town/leaf/town_traffic00.bin" and key==4863294:
+		sunwood(raw,Rect2(8884,7028,5,7),true)
+		tiled_faces(raw,homes,meshes,Transform3D(Basis(Vector3.UP,-.094),Vector3(8886.9,68.11,7031.7)),[null,null,null,null,"bd8366"],false,true)
+		return
 	if source=="town/leaf/houses01.bin" and key==6146907:
 		tiled_faces(raw,homes,meshes,frames[17756],[null,null,null,null,"aa785e"])
 		return
@@ -258,7 +282,7 @@ func restaurant(b,wood):
 
 # Extract only the outward faces of the pitched roofs. Original soffits,
 # hips, ridges, side extensions and door cut-outs stay in their own batches.
-func tiled_faces(raw:Array,homes,meshes:Array,at:Transform3D,palette:Array,slate:=false):
+func tiled_faces(raw:Array,homes,meshes:Array,at:Transform3D,palette:Array,slate:=false,shelter:=false):
 	var roof=Kit.Body.new()
 	var v:PackedVector3Array=raw[0].to_vector3_array()
 	var n:PackedVector3Array=raw[1].to_vector3_array()
@@ -267,12 +291,13 @@ func tiled_faces(raw:Array,homes,meshes:Array,at:Transform3D,palette:Array,slate
 	var write=0
 	for i in range(0,v.size(),3):
 		var normal=at.basis.inverse()*n[i]
-		if normal.y>.27 and normal.y<.98 and (v[i+2]-v[i]).cross(v[i+1]-v[i]).length()>2.:
+		if normal.y>.27 and normal.y<.98 and (v[i+2]-v[i]).cross(v[i+1]-v[i]).length()>(.2 if shelter else 2.) and (not shelter or local[i].length()<4.):
 			var along=Vector3.UP.cross(normal).normalized()
 			var up=normal.cross(along)
 			for j in range(i,i+3):
 				var p=local[j]
 				var st=Vector2(p.dot(along),p.dot(up))
+				if shelter:st*=Vector2(.82,.83)
 				if slate:st*=Vector2(.18/.27,.205/.24)
 				roof.corner(p,normal,st,1. if slate else 0.,Kit.ink(palette[4]),1.)
 		else:
