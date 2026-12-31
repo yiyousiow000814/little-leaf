@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode blend_mix,cull_back,depth_draw_never;
 #include "res://town/station/shaders/light.gdshaderinc"
+#include "res://terrain/leafcar/shuttle.gdshaderinc"
 varying flat float inside;
 varying vec3 cp;
 uniform vec3 part_at;
@@ -9,6 +10,7 @@ uniform float solid=0.;
 void vertex(){
 	inside=UV.x;
 	cp=VERTEX+part_at;
+	VERTEX+=shuttle_slide(UV2);
 	POSITION=relative_clip(VERTEX,MODEL_MATRIX,INV_VIEW_MATRIX,VIEW_MATRIX,PROJECTION_MATRIX);
 }
 uniform vec2 fade_pair=vec2(1.,0.);

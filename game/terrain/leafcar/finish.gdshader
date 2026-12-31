@@ -17,9 +17,11 @@ uniform vec3 part_at = vec3(0.0);
 uniform float is_wheel = 0.0;
 // The fleet uses UV2 for rigid components, preserving one opaque draw per car.
 // Leaf's articulated sample still uses separate child nodes.
+#include "res://terrain/leafcar/shuttle.gdshaderinc"
 uniform bool road_model = false;
 uniform vec3 axles[3];
 uniform int axle_count = 0;
+uniform vec3 steering_at;
 uniform vec2 wheel_pose = vec2(0.);
 varying vec3 tyre_local;
 
@@ -66,7 +68,16 @@ void vertex() {
 	side=0.;
 	vec3 n=NORMAL;
 	tyre_local=vec3(0.);
-	if(road_model && UV2.x>.5) {
+	if(road_model && UV2.x>3.5) {
+		vec3 axis=normalize(vec3(0.,.15,.103));
+		vec3 pivot=steering_at;
+		vec3 d=VERTEX-pivot;
+		float c=cos(wheel_pose.y*4.), s=sin(wheel_pose.y*4.);
+		VERTEX=pivot+d*c+cross(axis,d)*s+axis*dot(axis,d)*(1.-c);
+		n=n*c+cross(axis,n)*s+axis*dot(axis,n)*(1.-c);
+	} else if(road_model && UV2.x<-.5) {
+		VERTEX+=shuttle_slide(UV2);
+	} else if(road_model && UV2.x>.5) {
 		int joint=clamp(int(UV2.x+.5),1,3);
 		vec3 hub=axles[joint-1];
 		hub.x*=UV2.y;

@@ -155,8 +155,6 @@ def assemble(parts,name,plate,axle):
         groups[0].append((positions,normal,faces,rgb,kind,bank))
     for q in axle:
         q[1]-=float(floor)
-    if name=="b_feng":
-        maple_bus(groups[0],axle,plates)
     return groups,plates
 
 
@@ -164,9 +162,11 @@ def surface(entries):
     vertices=[]
     triangles=[]
     base=0
-    for p,n,faces,rgb,kind,bank in entries:
+    for p,n,faces,rgb,kind,bank,*rig in entries:
         ao=.71+.29*np.clip(p[:,1]*1.5,0,1)
         v=np.column_stack([p,n,np.tile(rgb,(len(p),1)),ao,np.tile([kind,bank],(len(p),1))])
+        if rig:
+            v=np.column_stack([v,np.tile(rig[0],(len(p),1))])
         vertices.append(v)
         triangles.append(faces+base)
         base+=len(p)
@@ -177,117 +177,6 @@ def surface(entries):
     idx=inverse.ravel()[idx].astype("<u4")
     assert np.isfinite(data).all() and idx.max()<len(data)
     return data,idx
-
-
-def maple_bus(entries, axles, plates):
-    """Restore the small parts lost in the reduced Maple bus shell."""
-    # Local -Z is the nose. The two original rims contain only a few
-    # triangles and their fitted centres differ from the contact points.
-    returns = []
-    for i, (p, n, q, rgb, kind, bank) in enumerate(entries):
-        center = p[q].mean(axis=1)
-        x, y, z = center.T
-        old = np.zeros(len(q), dtype=bool)
-        for axle in (2.44, -2.22):
-            old |= (np.abs(x)>.85) & (np.hypot(y-.462, z-axle)<.455) & (kind in (3,4))
-        if np.allclose(rgb, (.034,.033,.044), atol=.002):
-            old[:] = True
-        if bank==1 or (bank==4 and abs(x).max()>1.):
-            old[:] = True
-        if rgb.max()<.06:
-            # Inner cap triangles poke through the heavily reduced shell.
-            # Retain them as returns in the adjacent panel's paint.
-            nose = (z < -2.77) & (y<.94)
-            crown = y>2.732
-            for mask,paint in [(nose & (y<.69),(.37,.07,.04)),
-                               (crown | (nose & (y>=.69)),(.94,.84,.67))]:
-                mask &= ~old
-                if mask.any():
-                    returns.append((p,n,q[mask],np.array(paint),0,0))
-                    old |= mask
-        entries[i] = (p,n,q[~old],rgb,kind,bank)
-    entries[:] = [a for a in entries if len(a[2])] + returns
-
-    def ring(center, profile, color, kind=4, bank=0, sign=1, count=36):
-        # Revolved section in the wheel's local YZ plane with an outward lip.
-        points, normals, faces = [], [], []
-        angles=np.arange(count)*np.pi*2/count
-        for (u,r),(v,s) in zip(profile,profile[1:]):
-            start=len(points)
-            for t in angles:
-                co,si=np.cos(t),np.sin(t)
-                for a,b in ((u,r),(v,s)):
-                    points.append([a*sign,co*b,si*b])
-                    normals.append([(r-s)*sign,co*(v-u),si*(v-u)])
-            for j in range(count):
-                a=start+2*j
-                b=start+2*((j+1)%count)
-                if r:faces.append((a,a+1,b))
-                if s:faces.append((a+1,b+1,b))
-        add(np.array(points)+center,normals,faces,color,kind,bank)
-
-    def add(points, normals, faces, color, kind, bank):
-        normals=np.array(normals,dtype=float)
-        normals/=np.linalg.norm(normals,axis=1)[:,None]
-        q=np.array(faces)
-        a,b,c=points[q].transpose(1,0,2)
-        flip=(np.cross(b-a,c-a)*normals[q].mean(1)).sum(1)>0
-        q[flip]=q[flip,::-1]
-        entries.append((points,normals,q,np.array(color),kind,bank))
-
-    def panel(x,y,z,w,h,r,d,color,kind=1,bank=0):
-        # Extruded rounded bezel, including a 3mm rolled face.
-        side=np.sign(z)
-        pts=[]
-        for sx,sy in [(1,1),(-1,1),(-1,-1),(1,-1)]:
-            start=len(pts)//5*np.pi*.5
-            for t in np.linspace(start,start+np.pi/2,5):
-                pts.append([(w*.5-r)*sx+r*np.cos(t),(h*.5-r)*sy+r*np.sin(t)])
-        xy=np.array(pts)
-        outer=xy.copy()
-        outer*=1.-.006/np.array([w,h])
-        q=[];verts=[];ns=[]
-        for a in range(20):
-            b=(a+1)%20
-            dx,dy=xy[b]-xy[a]
-            t=len(verts)
-            for pt,depth in [(xy[a],-d),(xy[b],-d),(outer[b],0),(outer[a],0)]:
-                verts.append([pt[0]+x,pt[1]+y,z+side*depth])
-                ns.append([dy,-dx,.002*side])
-            q.extend([(t,t+1,t+2),(t,t+2,t+3)])
-            for pt in [outer[a],outer[b],[0,0]]:
-                verts.append([pt[0]+x,pt[1]+y,z])
-                ns.append([0,0,side])
-            q.append((t+4,t+5,t+6))
-        add(np.array(verts),ns,q,color,kind,bank)
-
-    rubber=(.032,.033,.041)
-    brass=(.64,.42,.19)
-    steel=(.50,.53,.51)
-    for i,z in enumerate((2.44,-2.22)):
-        axles[i]=[1.035,.458,z]
-        for side in (-1,1):
-            hub=np.array([1.035*side,.458,z])
-            ring(hub,[(-.154,.31),(-.15,.42),(-.11,.458),(.107,.458),(.149,.421),
-                      (.159,.361),(.151,.304),(.108,.284)],rubber,3,sign=side)
-            ring(hub,[(.110,.311),(.155,.316),(.164,.29),(.129,.26),(.129,0)],steel,sign=side)
-            ring(hub,[(.129,.187),(.155,.184),(.171,.144),(.175,0)],brass,sign=side)
-            for t in np.arange(8)*np.pi/4:
-                bolt=hub+[0,.223*np.cos(t),.223*np.sin(t)]
-                ring(bolt,[(.129,.021),(.154,.018),(.154,0)],rubber,1,sign=side,count=8)
-    for z in [-4.232,4.264]:
-        panel(0,.50,z,.49,.18,.028,.093,steel,4)
-        panel(0,.50,z+np.sign(z)*.006,.45,.15,.016,.007,(.47,.043,.029))
-        plates.append([0,.50,round(z+np.sign(z)*.006,4)])
-    for side in [-1,1]:
-        panel(.825*side,.721,-4.225,.452,.172,.075,.25,(.43,.103,.052),0)
-        panel(.825*side,.721,-4.235,.403,.126,.058,.014,rubber)
-        panel(.785*side,.721,-4.242,.266,.085,.042,.009,(1.,.905,.73),5,1)
-        panel(.97*side,.721,-4.242,.065,.085,.031,.009,(1.,.38,.046),5,3)
-    panel(0,2.875,-2.838,.946,.286,.091,.314,(.94,.84,.67),0)
-    panel(0,2.875,-2.85,.899,.24,.074,.017,(.016,.029,.035))
-    # A destination blind with the local name. No invented route number.
-    return entries
 
 
 def wheel_map(v, faces, ax):
@@ -343,8 +232,17 @@ def bake(name,raw):
     if name.startswith("a_"):
         plate,ink="ffffff","b63a30"
     parts=list(primitives(raw))
-    ax=axles(parts,name)
-    groups,plates=assemble(parts,name,plate,ax)
+    if name.startswith("b_"):
+        from maple_shuttle import Coach
+        from regional_shuttle import District
+        source=np.concatenate([local(piece[0]) for piece in parts])
+        coach=Coach() if name=="b_feng" else District(region,np.ptp(source,axis=0))
+        ax=coach.axles
+        groups,plates=coach.build()
+    else:
+        ax=axles(parts,name)
+        groups,plates=assemble(parts,name,plate,ax)
+    extra={}
     stream=[]
     banks=set()
     moving=[]
@@ -353,15 +251,27 @@ def bake(name,raw):
         if not group:
             continue
         v,q=surface(group)
-        joints = wheel_map(v, q, ax) if not stream else np.zeros((len(v),2),dtype="<f4")
+        if v.shape[1]==14:
+            joints=v[:,12:]
+            v=v[:,:12]
+            assert (np.ptp(joints[q],axis=1)==0).all()
+        else:
+            joints = wheel_map(v, q, ax) if not stream else np.zeros((len(v),2),dtype="<f4")
         if not stream:
             banks.update(v[v[:,10]==5,11].astype(int).tolist())
             for i in range(len(ax)):
                 for sign in [-1,1]:
                     wheel = (joints[:,0]==i+1) & (joints[:,1]==sign)
                     moving.append(int(wheel[q[:,0]].sum()))
-        mid=simplify(v,q,.39,.005)
-        far=simplify(v,mid,.20,.022)
+        if name.startswith("b_"):
+            def reduce_parts(faces,ratio,error):
+                keys=np.unique(joints[faces[:,0]],axis=0,return_inverse=True)[1].ravel()
+                return np.vstack([simplify(v,faces[keys==k],ratio,error) for k in np.unique(keys)])
+            mid=reduce_parts(q,.39,.005)
+            far=reduce_parts(mid,.20,.022)
+        else:
+            mid=simplify(v,q,.39,.005)
+            far=simplify(v,mid,.20,.022)
         # Shared vertices, one index buffer per distance.
         indices=[]
         for level,faces in enumerate((q,mid,far)):
@@ -370,9 +280,25 @@ def bake(name,raw):
         stream.extend([v[:,:3].tobytes(),v[:,3:6].tobytes(),v[:,6:10].tobytes(),
                        v[:,10:].tobytes(),joints.tobytes(),*indices])
     data=b"".join(struct.pack("<I",len(buf))+buf for buf in stream)
+    length=max(p[:,0].max() for p,*_ in parts)-min(p[:,0].min() for p,*_ in parts)
+    if name.startswith("b_"):
+        points=np.concatenate([e[0] for e in groups[0]])
+        length=np.ptp(points[:,2])
+        assert np.allclose(np.ptp(points,axis=0),np.ptp(source,axis=0),atol=.0001),(name,np.ptp(points,axis=0),np.ptp(source,axis=0))
+        assert abs(points[:,1].min())<.001
+        markers=[[0.,2.795,-4.17,180],[0.,2.795,4.236,0],[-1.204,2.78,-3.12,-90],[1.204,2.78,-3.12,90]]
+        if name!="b_feng":
+            e=coach.end
+            markers=[[0.,2.795,-e-.35,180],[0.,2.795,e+.353,0],
+                     [-1.204*coach.sx,2.78,-3.12*e/3.87,-90],[1.204*coach.sx,2.78,-3.12*e/3.87,90]]
+            for at in markers:
+                at[1]=2.546+(at[1]-2.546)*coach.deck/.67026049
+        extra=dict(seats=coach.seats,gates=coach.gates,automatic=coach.automatic,
+                   signs=np.round(markers,5).tolist(),steering=[.711*getattr(coach,"sx",1.),1.484,-3.445+getattr(coach,"cab_shift",0.)],
+                   dimensions=np.ptp(points,axis=0).round(6).tolist())
     return struct.pack("<I",len(data))+zlib.compress(data,6),dict(
         wheel_faces=moving,lights=sorted(banks),axles=np.round(ax,5).tolist(),plates=plates,ink=ink,region=region,faces=counts,
-        length=round(float(max(p[:,0].max() for p,*_ in parts)-min(p[:,0].min() for p,*_ in parts)),3))
+        length=round(float(length),3),**extra)
 
 
 if __name__=="__main__":

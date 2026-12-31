@@ -62,7 +62,30 @@ func enter(where: Vector3):
 	world.cam.position.y = foot.y+EYE
 	check_time = 0.
 
+var sitting=null
+
+# Keep the last safe point in the aisle for standing up. The seated camera
+# never becomes a spawn point or a target for ground snapping.
+func toggle_seat():
+	if sitting!=null:
+		sitting=null
+		world.cam.position=foot+Vector3.UP*EYE
+		return
+	for bus in world.get_tree().get_nodes_in_group("walkable_shuttles"):
+		if not world.is_ancestor_of(bus) or bus.is_queued_for_deletion():continue
+		var seat=bus.closest(foot)
+		if seat==null:continue
+		var eye=Vector3(seat[0],seat[1]+.774,seat[2]+.08*seat[3])
+		var direction=Vector3(seat[4] if seat.size()>4 else 0.,-.1,seat[3])
+		eye.x+=direction.x*.08
+		sitting=weakref(bus)
+		motion=Vector3.ZERO
+		remainder=Vector3.ZERO
+		world.cam.look_at_from_position(bus.to_global(eye),bus.to_global(eye+direction))
+		return
+
 func leave():
+	sitting=null
 	if world.has_node("elder"):world.get_node("elder").clear_roots()
 	enabled = false
 	remainder=Vector3.ZERO
@@ -98,7 +121,11 @@ func _nearby(node, keep, furniture=false):
 			shape.free()
 			return
 		shape.shape.backface_collision = true
-	var body := StaticBody3D.new()
+	var body:StaticBody3D
+	if node.has_meta("passenger_seats"):
+		body=preload("res://terrain/fleet/shuttle.gd").new()
+	else:
+		body=StaticBody3D.new()
 	body.collision_layer = 16 if furniture else 8
 	body.collision_mask = 0
 	body.add_child(shape)
@@ -271,6 +298,14 @@ func move(delta:float, input:Vector3):
 		check_time = .3
 		refresh()
 	var dt := minf(delta,.08)
+	for bus in world.get_tree().get_nodes_in_group("walkable_shuttles"):
+		if world.is_ancestor_of(bus) and not bus.is_queued_for_deletion():bus.approach(foot,dt)
+	if sitting!=null:
+		if sitting.get_ref():
+			world.update_lod()
+			return
+		sitting=null
+		world.cam.position=foot+Vector3.UP*EYE
 	settle_spawn(dt)
 	motion = motion.move_toward(input,dt*6.3)
 	for cab in world.get_tree().get_nodes_in_group("station_cars"):

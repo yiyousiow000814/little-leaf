@@ -839,6 +839,7 @@ func height_at(x:float,z:float,include_surface=false):
 
 func _unhandled_input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode==KEY_F and walk.enabled:walk.toggle_seat()
 		if event.keycode==KEY_G and connected:
 			if walk.enabled:
 				walk.leave()

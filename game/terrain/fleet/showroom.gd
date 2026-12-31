@@ -7,6 +7,7 @@ var camera=Camera3D.new()
 var title=Label.new()
 var sun=DirectionalLight3D.new()
 var car:MeshInstance3D
+var onboard=0
 var yaw=.92
 var pitch=.26
 var zoom=1.
@@ -17,13 +18,17 @@ var spin=0.
 var rolling=false
 var steer=0.
 var phase=0.
+var gate=0.
+var open=false
 
 func _process(delta):
 	if not car or not output.is_empty():return
 	var input=Input.get_axis("ui_up","ui_down")
 	var old=steer
 	steer=move_toward(steer,.19*input,delta*.8)
-	if not rolling and old==steer and lamps.z==0.:return
+	var before=gate
+	gate=move_toward(gate,1. if open else 0.,delta*1.1)
+	if not rolling and old==steer and lamps.z==0. and before==gate:return
 	if rolling:spin=fmod(spin-delta*2.9,TAU)
 	phase=fmod(phase+delta,1.)
 	drive()
@@ -31,7 +36,7 @@ func _process(delta):
 func drive():
 	var switches=lamps
 	if phase>.5:switches.z=0.
-	fleet.controls(car,spin,steer,switches)
+	fleet.controls(car,spin,steer,switches,Vector2.ZERO,gate)
 
 
 func _ready():
@@ -82,6 +87,8 @@ func _ready():
 	get_viewport().size_changed.connect(orbit)
 	if not output.is_empty():
 		DirAccess.make_dir_recursive_absolute(output)
+		if "--buses" in OS.get_cmdline_user_args():
+			codes=codes.filter(func(k):return k.begins_with("b_"))
 		var test_motion="--motion" in OS.get_cmdline_user_args()
 		if test_motion:
 			steer=.18
@@ -91,6 +98,10 @@ func _ready():
 			yaw=-.78
 		for i in codes.size():
 			select(i)
+			if car.has_meta("passenger_seats"):
+				if "--aisle" in OS.get_cmdline_user_args():onboard=1
+				if "--detail" in OS.get_cmdline_user_args():onboard=2
+				orbit()
 			for frame in 4:await RenderingServer.frame_post_draw
 			var image=get_viewport().get_texture().get_image()
 			var error=image.save_jpg(output.path_join(codes[i]+".jpg"),.96)
@@ -101,17 +112,30 @@ func _ready():
 		get_tree().quit()
 
 func select(next:int):
+	onboard=0
 	if car:
 		remove_child(car)
 		car.queue_free()
 	index=posmod(next,codes.size())
 	var code=codes[index]
+	open=code.begins_with("b_") and "--open" in OS.get_cmdline_user_args()
+	gate=1. if open else 0.
 	car=fleet.mount(self,code,Transform3D.IDENTITY,index+1)
 	update_lights()
 	orbit()
 
 func orbit():
 	var bounds=car.get_aabb()
+	if onboard>0:
+		camera.fov=73.
+		if onboard==1:
+			camera.look_at_from_position(Vector3(0.,1.75,bounds.end.z-.607),Vector3(0.,1.59,-2.56))
+		elif onboard==2:
+			camera.look_at_from_position(Vector3(-.48,1.655,-.258),Vector3(.719,1.415,1.252))
+		else:
+			camera.look_at_from_position(Vector3(.15,1.72,0.),Vector3(0.,1.24,bounds.position.z))
+		return
+	camera.fov=34.
 	var point=bounds.get_center()
 	var view=Vector3(sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch))
 	var distance=0.
@@ -134,6 +158,10 @@ func update_lights():
 	drive()
 	title.text="%03d / %d   %s    ← →   |   1–4 lights   N night   W spin   ↑ ↓ steer   R reset"%[index+1,codes.size(),codes[index]]
 
+	if codes[index].begins_with("b_"):
+		title.text+="   D doors   V inside   "+("AUTO" if car.get_meta("automatic") else "DRIVER")
+		if codes[index]=="b_feng":title.text+="   B passenger"
+
 func _unhandled_input(event):
 	if not output.is_empty():return
 	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
@@ -146,10 +174,26 @@ func _unhandled_input(event):
 		orbit()
 	if event is InputEventKey and event.pressed:
 		match event.keycode:
-			KEY_W:rolling=not rolling
+			KEY_V:
+				if car.has_meta("passenger_seats"):
+					onboard=(onboard+1)%4
+					orbit()
+			KEY_B:
+				if codes[index]=="b_feng":
+					var rider=car.get_node_or_null("Passenger")
+					if rider:rider.queue_free()
+					else:
+						rider=preload("res://terrain/fleet/passenger_preview.gd").new()
+						rider.name="Passenger"
+						rider.place(car)
+			KEY_D:
+				if codes[index].begins_with("b_") and not rolling:open=not open
+			KEY_W:
+				if not open and gate==0.:rolling=not rolling
 			KEY_RIGHT:select(index+1)
 			KEY_LEFT:select(index-1)
 			KEY_R:
+				onboard=0
 				zoom=1.
 				spin=0.
 				rolling=false

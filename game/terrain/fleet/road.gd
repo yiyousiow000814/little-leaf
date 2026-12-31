@@ -9,6 +9,14 @@ const REGIONS={
 	"antler":"lu","sheaves":"cen","viaduct":"qiao","kiln":"yan","oasis":"sha",
 	"onsen":"wu","snow":"dun","leaf":"dou"
 }
+const BLINDS={
+	"feng":["枫林城","MAPLE"],"xing":["星川","STAR"],"dou":["小叶镇","LEAF"],
+	"jiu":["旧城","OLD TOWN"],"he":["白鹤城","CRANE"],"wu":["雾泉乡","MIST"],
+	"sen":["森林","FOREST"],"hai":["海边","COAST"],"lu":["鹿鸣原","ANTLER"],
+	"sha":["绿洲","OASIS"],"cen":["千层湾","BAY"],"ying":["樱花","CHERRY"],
+	"pass":["雪口驿","PASS"],"dun":["雪山","SNOW"],"ye":["热带岛","ISLAND"],
+	"yan":["红岩","CANYON"]
+}
 const PLATES={
 	"dou":["叶","LF"],"hai":["海","SE"],"sen":["林","FO"],"xing":["星","ST"],
 	"feng":["枫","MA"],"he":["鹤","CR"],"ying":["樱","SK"],"ye":["椰","PA"],
@@ -214,6 +222,9 @@ func mesh_for(code:String)->ArrayMesh:
 			var hubs=PackedVector3Array([Vector3.ZERO,Vector3.ZERO,Vector3.ZERO])
 			for j in ax.size():hubs[j]=Vector3(ax[j][0],ax[j][1],ax[j][2])
 			finish.set_shader_parameter("road_model",true)
+			if records[code].has("steering"):
+				var pivot=records[code].steering
+				finish.set_shader_parameter("steering_at",Vector3(pivot[0],pivot[1],pivot[2]))
 			finish.set_shader_parameter("axles",hubs)
 			finish.set_shader_parameter("axle_count",ax.size())
 			if ax.size()>=2:finish.set_shader_parameter("wheels",Vector3(-ax[-1][2],-ax[0][2],ax[0][1]))
@@ -242,7 +253,7 @@ class Plate extends Label3D:
 		if code.begins_with("b_"):prefix+="客" if zh else "B"
 		if code.begins_with("g_"):prefix+="货" if zh else "G"
 		text=prefix+" %04d"%number
-		if code=="maple_blind":text="枫林城" if zh else "MAPLE"
+		if code=="destination":text=initials[0 if zh else 1]
 
 # Keep the hand-built, articulated town model in the street. The closed
 # version is available separately in the showroom to compare the two.
@@ -277,19 +288,40 @@ func mount(parent:Node3D,code:String,pose:Transform3D,number:int):
 	node.set_meta("fleet_model",code)
 	parent.add_child(node)
 	var data=records[code]
-	if code=="b_feng":
-		var blind=Plate.new()
-		blind.position=Vector3(0.,2.875,-2.855)
-		blind.rotation.y=PI
-		blind.layers=2
-		blind.font_size=68
-		blind.pixel_size=.0022
-		blind.outline_size=0
-		blind.modulate=Color("ffcb71")
-		blind.double_sided=false
-		preload("res://quality/access.gd").current().distance(blind,"scenery",0.,32.)
-		node.add_child(blind)
-		blind.setup(PLATES[data.region],"maple_blind",0)
+	if data.has("seats"):
+		node.set_meta("passenger_seats",data.seats)
+		node.set_meta("shuttle_gates",data.gates)
+		node.set_meta("automatic",data.automatic)
+		for marker in data.signs:
+			var blind=Plate.new()
+			blind.position=Vector3(marker[0],marker[1],marker[2])
+			blind.rotation.y=deg_to_rad(marker[3])
+			blind.layers=2
+			blind.font_size=68
+			blind.pixel_size=.00188*minf(1.,(minf(3.18,data.dimensions[1])-2.546)/.65)
+			blind.outline_size=0
+			blind.modulate=Color("ffcb71")
+			blind.double_sided=false
+			preload("res://quality/access.gd").current().distance(blind,"scenery",0.,32.)
+			node.add_child(blind)
+			blind.setup(BLINDS[code.trim_prefix("b_")],"destination",0)
+		var extents=node.mesh.get_aabb()
+		var rear=extents.end.z-.353
+		var front=extents.position.z+.354
+		for side in [-1,1]:
+			if code=="b_feng" and side>0:continue
+			var signboard=Plate.new()
+			signboard.position=Vector3(0.,2.38,(front+.083 if side<0 else rear-.105))
+			signboard.rotation.y=PI if side>0 else 0.
+			signboard.layers=2
+			signboard.font_size=72
+			signboard.pixel_size=.00169
+			signboard.outline_size=0
+			signboard.modulate=Color("ffe2a0")
+			signboard.double_sided=false
+			preload("res://quality/access.gd").current().distance(signboard,"scenery",0.,11.)
+			node.add_child(signboard)
+			signboard.setup(BLINDS[code.trim_prefix("b_")],"destination",0)
 	for at in data.plates:
 		var plate=Plate.new()
 		plate.position=Vector3(at[0],at[1],at[2]+.004*signf(at[2]))
@@ -308,7 +340,7 @@ func mount(parent:Node3D,code:String,pose:Transform3D,number:int):
 
 # Only a car in operation needs a unique finish. The world keeps parked cars
 # on shared surfaces. Animating a single vehicle must not alter its neighbours.
-func controls(car:MeshInstance3D,spin:float,steer:float,lamps:Vector4,blink:=Vector2.ZERO):
+func controls(car:MeshInstance3D,spin:float,steer:float,lamps:Vector4,blink:=Vector2.ZERO,gate:=0.):
 	var paintwork=car.get_surface_override_material(0)
 	if not paintwork:
 		paintwork=car.mesh.surface_get_material(0).duplicate()
@@ -317,6 +349,13 @@ func controls(car:MeshInstance3D,spin:float,steer:float,lamps:Vector4,blink:=Vec
 	paintwork.set_shader_parameter("wheel_pose",Vector2(spin,clampf(steer,-.19,.19)))
 	paintwork.set_shader_parameter("lamps",lamps)
 	paintwork.set_shader_parameter("blink",blink)
+	if car.has_meta("passenger_seats"):
+		var glass=car.get_surface_override_material(1)
+		if not glass:
+			glass=car.mesh.surface_get_material(1).duplicate()
+			car.set_surface_override_material(1,glass)
+		illuminate(glass)
+		for finish in [glass,paintwork]:finish.set_shader_parameter("gate_open",clampf(gate,0.,1.))
 	var light=car.get_node_or_null("Cabin")
 	if lamps.w>0. and not light:
 		light=OmniLight3D.new()
