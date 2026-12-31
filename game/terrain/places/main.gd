@@ -37,6 +37,7 @@ var luoyu_lane=preload("res://terrain/hand/lane.gd").new()
 var bridge_lane=preload("res://terrain/hand/lane.gd").new()
 var snow_cars=preload("res://terrain/places/snowgate_cars.gd").new()
 const GRANARY=preload("res://terrain/places/nanmai_shop.gd")
+var tea_slot:int
 var textile_slot:int
 var granary_slot:int
 var villages=preload("res://terrain/places/village_survey.gd").new()
@@ -232,6 +233,11 @@ func _ready():
 	craft.reserve(materials)
 	snow_cladding.reserve(materials,craft.maps)
 	villages.reserve(materials,craft.maps)
+	tea_slot=materials.size()
+	var limestone=ShaderMaterial.new()
+	limestone.shader=preload("res://terrain/places/bridge_tea.gdshader")
+	materials.append(limestone)
+	materials.append(shell_paint.make(Color.WHITE,.8,Color("ffbc65")))
 	textile_slot=materials.size()
 	materials.append(shell_paint.make(Color(.96,.95,.94),.89))
 	granary_slot=materials.size()
@@ -804,6 +810,25 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				if edges.is_empty():continue
 				geometry=edges
 				edges=[]
+			if source=="wheat/qiaotou/homes.bin":
+				preload("res://terrain/places/bridge_tea.gd").open(rows[i+1],geometry)
+				if rows[i+1]==105461:
+					var tea=FileAccess.open("res://terrain/places/qiaotou_tea.bin",FileAccess.READ)
+					block(tea)
+					for slot in [textile_slot,tea_slot+1,tea_slot]:
+						meshes.append(surface(block(tea),block(tea),block(tea),slot))
+				if rows[i+1] in [105461,105883]:
+					meshes.append(surface(geometry[0],geometry[1],geometry[2],tea_slot))
+					if edges.is_empty():continue
+					geometry=edges
+					edges=[]
+				if rows[i+1]==121081:
+					bend_shops.tiled_faces(geometry,homes,meshes,Transform3D(Basis.IDENTITY,Vector3(7762.,78.72,5035.30)),[null,null,null,null,"a4634c"])
+					if geometry[0].is_empty() and edges.is_empty():continue
+			if source=="wheat/qiaotou/village.bin":
+				stone_lane.take(source,rows[i+1],geometry,forest)
+			if source=="wheat/qiaotou/village.bin" and rows[i+1]==3879743:
+				preload("res://terrain/places/bridge_tea.gd").utility(geometry)
 			if villages.take(source,rows[i+1],geometry,edges,forest):continue
 			if source=="wheat/dongcha/village.bin" and rows[i+1] in [24343910,29927616]:
 				if preload("res://terrain/places/dongcha_loom.gd").retire(rows[i+1],geometry):

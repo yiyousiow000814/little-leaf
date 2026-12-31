@@ -363,6 +363,11 @@ func _bind(plan: Array, parent: Node3D):
 		geometry.mesh = forms[kind]
 		geometry.instance_count = count
 		var rows := data.slice(cursor,cursor+count*80).to_float32_array()
+		if kind==0 and district=="qiaotou" and id=="2012":
+			# Match the inner wainscot to the new counter reveal.
+			rows[65*20+5]=.30
+			rows[65*20+7]=.155
+			rows[66*20+7]=.313
 		if kind == 0 and district in ["kasa","star"]:
 			preload("res://terrain/rooms/turn_joints.gd").fit(rows,district,id)
 		if district=="star" and id=="2412" and kind==0:

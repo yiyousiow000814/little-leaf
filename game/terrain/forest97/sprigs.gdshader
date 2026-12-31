@@ -20,6 +20,10 @@ void vertex() {
 	float clump = fract(sin(dot(foot.xz,vec2(.311,.721))+UV.y*13.)*1703.);
 	float frost=thaw_influence(foot.xz)*thaw_cover(vec3(foot.x,grade,foot.z));
 	detail *= smoothstep(.22,.49,clump)*(1.-smoothstep(.24,.90,frost));
+	vec2 bay=foot.xz-vec2(7762.,5035.3);
+	vec2 tea=vec2(dot(bay,vec2(-.813,-.5823)),dot(bay,vec2(.5823,-.813)));
+	if((abs(tea.x)<5.58 && tea.y>-.1 && tea.y<2.28+.147*tea.x) ||
+		all(lessThan(abs(bay+vec2(8.45,3.62)),vec2(2.33,3.28))))detail=0.;
 	if(all(lessThan(abs(foot.xz-vec2(10701.87,6877.8)),vec2(3.63,2.12))))detail=0.;
 	VERTEX.y = grade + scale*local_height*detail - .09*(1.-detail);
 	VERTEX.xz += .10*UV.x*detail*wave;

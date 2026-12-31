@@ -77,6 +77,8 @@ void fragment(){
     float slots=(1.-smoothstep(.016-aa,.016+aa,abs(fract(drain/.067)-.5)*.067))*(1.-smoothstep(.079,.093,abs(st.y-.171)));
     rgb=mix(rgb,vec3(.36,.35,.34)*(1.-.73*slots),metal);
  }
+ if(point.x>7744. && point.x<7804. && road>.5)
+    rgb=mix(vec3(.687,.681,.643)*(1.+.055*grain+.045*cloud),paving,channel);
  if(COLOR.g>.8)rgb=vec3(1.14,1.11,1.058);
  if(COLOR.b>.2){
     vec2 local=point.xz-vec2(10708.,6873.);
@@ -111,9 +113,17 @@ void fragment(){
     ALBEDO*=mix(vec3(1.),mix(vec3(.61,.64,.76),vec3(.66,.645,.69),blend),afternoon);
     EMISSION+=fill*afternoon;
  }
- if(point.x>10642. && point.x<10753.){
+ if((point.x>10642. && point.x<10753.) || (point.x>7744. && point.x<7804.)){
     ALBEDO*=vec3(1.255,1.17,.873);
     EMISSION+=rgb*afternoon*vec3(.133,.10,.052);
+ }
+ if(point.x>7744. && point.x<7804. && COLOR.g<.8){
+    // Return to the village paving over the final two bays.
+    vec2 margin=min(point.xz-vec2(7745.,4996.),vec2(7803.,5074.)-point.xz);
+    float tie=smoothstep(0.,16.,min(margin.x,margin.y));
+    vec3 outside=mix(vec3(.101,.091,.072),vec3(.031,.031,.029),road);
+    ALBEDO=mix(outside,ALBEDO,tie);
+    EMISSION*=tie;
  }
  ROUGHNESS=.87;
  if(storm_wet>0. || storm_amount>0.)storm_finish(point,n,normalize(CAMERA_POSITION_WORLD-point),false,rgb.r,ALBEDO,ROUGHNESS);
