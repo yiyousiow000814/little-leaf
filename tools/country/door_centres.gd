@@ -37,6 +37,7 @@ func run():
 			var shift: Vector3 = Snow.MOVES.get(id, Vector3.ZERO) if slug=="snowgate" else Vector3.ZERO
 			if slug=="westbay":row=west.door(row)
 			if slug=="star":row=preload("res://terrain/places/star_fronts.gd").door(row)
+			row=preload("res://terrain/places/porch.gd").door(slug,row)
 			record(id, slug, row[1]+shift.x, row[3]+shift.z, row[2])
 	var out := FileAccess.open(args[0], FileAccess.WRITE)
 	if out == null:

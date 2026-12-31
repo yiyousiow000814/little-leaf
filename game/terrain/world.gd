@@ -392,6 +392,7 @@ func refresh_page(i,nearby,relief_only=false):
 				if id=="12_12.bin":preload("res://terrain/places/terminal91.gd").grade(self,origin,im)
 				if id=="7_11.bin":preload("res://terrain/places/nanmai_shop.gd").grade(self,origin,im)
 				if has_node("StationSurvey"):preload("res://terrain/stations/trim.gd").grade(self,origin,im)
+				preload("res://terrain/places/porch.gd").grade(self,origin,im)
 				loaded[i]=im
 			if item[0]=="local_tint":
 				# Shell stores paving indices in the RGB slots. Keep the biome

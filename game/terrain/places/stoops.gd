@@ -51,6 +51,7 @@ func mount(parent: Node3D, slug: String):
 	var moves={}
 	if slug in ["luoyu","qiaotou"]:moves=preload("res://terrain/places/village_survey.gd").survey(slug).get("moves",{})
 	for row in by_place.get(slug,[]):
+		if preload("res://terrain/places/porch.gd").plan.get(slug,{}).has(str(row[0])):continue
 		if moves.has(str(row[0])):
 			row=row.duplicate()
 			row[1]+=moves[str(row[0])][0]

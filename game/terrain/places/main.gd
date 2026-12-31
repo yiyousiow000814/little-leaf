@@ -126,6 +126,8 @@ var replaced_shed := {}
 # Keep the far key so shadow and collision policy still follows the active distance.
 var facades := {}
 var record_lamps: Callable
+var record_entries: Callable
+var porch=preload("res://terrain/places/porch.gd").new()
 var survey=StationSurvey.enabled()
 
 # The village still uses its old sealed shed in standalone previews. Only
@@ -953,6 +955,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				stone_lane.take(source,rows[i+1],geometry,forest)
 			if source=="wheat/qiaotou/village.bin" and rows[i+1]==3879743:
 				preload("res://terrain/places/bridge_tea.gd").utility(geometry)
+			if record_entries.is_valid():record_entries.call(source,rows[i+1],geometry,edges)
+			else:porch.patch(source,rows[i+1],geometry,edges)
 			if villages.take(source,rows[i+1],geometry,edges,forest):continue
 			if source=="wheat/village.bin" and rows[i+1]==21237359:
 				preload("res://terrain/places/mai_verges.gd").retire_awning(geometry)
@@ -1107,6 +1111,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				gate[3]+=shift.z
 		if uid.begins_with("westbay:"):gate = westbay.door(gate)
 		if uid.begins_with("star:"):gate = preload("res://terrain/places/star_fronts.gd").door(gate)
+		gate=porch.door(uid.get_slice(":",0),gate)
 		meshes.append([gate,panels,-1])
 	return meshes
 

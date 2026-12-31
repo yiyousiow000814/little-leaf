@@ -308,6 +308,21 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 		for prop in layout[0]:
 			if prop[0].begins_with("小衣柜_") and absf(prop[1]+3.65)<.01:prop[1]=-2.65
 			if prop[0].begins_with("箱凳_") and absf(prop[1]+2.65)<.01:prop[1]=-3.65
+	# Keep full furniture groups on the upper floor, clear of the stairwell.
+	if district=="indigo" and id=="12420":
+		for prop in layout[0]:
+			if prop[0]=="货桌_cloth@眠" and prop[1]<1.:prop[1]-=.86
+	if district=="plum" and id=="13035":
+		for prop in layout[0]:
+			if prop[0]=="备菜台_A@眠":prop[1]=-1.32
+	if district=="plum" and id=="13032":
+		var seating={"扶手椅_A@眠":[-3.65,-3.32],"扶手椅_B@眠":[.48,-1.45],"圆几_A@眠":[-.42,-1.40]}
+		for prop in layout[0]:
+			if prop[0]=="圆几_A@眠" and prop[1]<-3.:continue
+			if seating.has(prop[0]):
+				var target=seating[prop[0]]
+				prop[1]=target[0]
+				prop[3]=target[1]
 	if district=="dukou":
 		for prop in layout[0]:
 			if id=="11204" and prop[0].begins_with("摇椅_"):

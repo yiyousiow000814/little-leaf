@@ -21,6 +21,7 @@ class District extends "res://town/interiors.gd":
 			index.append(plans[int(id)])
 		last = Vector3.INF
 
+	var capture_source := false
 	var decor
 	var exteriors
 
@@ -58,6 +59,8 @@ class District extends "res://town/interiors.gd":
 			var replacement: PackedByteArray=decor.payload(plan[0])
 			if not replacement.is_empty():return replacement
 		if district=="crane":return preload("res://terrain/rooms/crane_landings.gd").rail_payload(plan[0],super._payload(plan))
+		if not capture_source and preload("res://terrain/places/porch.gd").plan.get(district,{}).has(plan[0]):
+			return preload("res://terrain/places/porch.gd").room(district,plan[0])
 		return super._payload(plan)
 
 	func _bind(plan: Array, parent: Node3D):
