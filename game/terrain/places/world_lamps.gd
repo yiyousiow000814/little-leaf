@@ -234,7 +234,7 @@ func wall_source(slot: int, shade:=false) -> SpotLight3D:
 		quality.lamp(spot,false)
 		_wall.append(spot)
 	var spot_slot:=_wall[slot]
-	if spot_slot.shadow_enabled!=shade:spot_slot.shadow_enabled=shade
+	if spot_slot.get_meta("quality_lamp")[0]!=shade:quality.lamp(spot_slot,shade)
 	spot_slot.light_color=WARM
 	spot_slot.spot_range=6.9
 	spot_slot.spot_attenuation=1.25

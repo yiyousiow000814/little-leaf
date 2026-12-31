@@ -131,7 +131,7 @@ func tactile():
 				dots.set_instance_transform(i,Transform3D(basis,Vector3(x+(.30 if side<0 else 0.),y+.005+(.30*tan(slope) if side<0 else 0.),0)))
 			var m=MultiMeshInstance3D.new()
 			m.multimesh=dots
-			m.visibility_range_end=25.
+			quality.distance(m,"scenery",0.,25.)
 			group.add_child(m)
 
 func faces():
@@ -223,7 +223,7 @@ func scatter():
 				multi.set_instance_transform(j,Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(.8,1.3)),p))
 			var petals=MultiMeshInstance3D.new()
 			petals.multimesh=multi
-			petals.visibility_range_end=20.
+			quality.distance(petals,"plants",0.,20.)
 			petals.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			group.add_child(petals)
 

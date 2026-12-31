@@ -27,7 +27,7 @@ func mount(parent: Node3D, at: Vector3) -> MultiMeshInstance3D:
 	smoke.multimesh = cloud
 	smoke.position = at
 	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	smoke.visibility_range_end = 116.
+	preload("res://quality/access.gd").current().distance(smoke,"scenery",0.,116.)
 	parent.add_child(smoke)
 	return smoke
 
