@@ -95,6 +95,25 @@ func interior(key,i):
 			arrays[Mesh.ARRAY_INDEX]=keep
 			var surface=old.surface_get_material(s)
 			var mat=node.get_surface_override_material(s)
+			# Separate the curved safety panels from the tableware on the same GLB surface.
+			if i==0 and surface and surface.resource_name.trim_prefix("p_").get_slice(".",0)=="gls":
+				var pane=PackedInt32Array()
+				var cups=PackedInt32Array()
+				for k in range(0,keep.size(),3):
+					var target=pane if vertices[keep[k]].x < -8. else cups
+					target.append_array(keep.slice(k,k+3))
+				if not pane.is_empty():
+					arrays[Mesh.ARRAY_INDEX]=pane
+					mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+					var clear=mat.duplicate()
+					clear.albedo_color=Color(.84,.96,.98,.055)
+					clear.metallic_specular=.17
+					clear.roughness=.16
+					materials.append(clear)
+					if cups.is_empty():continue
+					arrays[Mesh.ARRAY_INDEX]=cups
+			if line==1 and key.ends_with("_near") and surface and surface.resource_name.trim_prefix("p_").get_slice(".",0)=="leaf":
+				arrays=preload("res://terrain/sleeper/alcove_plant.gd").refine(arrays,node.position,node.name.begins_with("动_叶子"),i==7)
 			if line==1 and key.ends_with("_near") and surface and surface.resource_name.get_slice(".",0) in ["p_ashy","ashy"]:
 				var ribs=preload("res://terrain/sleeper/ash_ribs.gd").refine(arrays)
 				if ribs:

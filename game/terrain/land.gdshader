@@ -357,14 +357,33 @@ void fragment(){
     line=0.;
     c=mix(c,shelf(c,st,depth,biome.b,dist,ray.y,foam,shade.r),shore*(1.-aerial)*(1.-smoothstep(1800.,6500.,dist)));
   }
+  // In clear daylight the open sea holds a blue body below the reflected sky.
+  // Keep surf, shallow reefs and harbour reflections in their own pigments.
+  float offshore=0.;
+  if(layer==2 && connected){
+    offshore=smoothstep(1.7,6.3,depth)*smoothstep(.15,.48,lightdir.y)
+        *sun_share*(1.-aerial)*smoothstep(.12,.38,world_tint.g);
+    float reach=smoothstep(.04,.65,-ray.y);
+    // Reefs and port shallows keep a turquoise bottom even at noon.
+    offshore*=1.-.60*reach*(1.-smoothstep(5.,16.,depth));
+    vec3 transmitted=mix(vec3(.199,.697,.867),vec3(.135,.533,.757),reach);
+    transmitted+=vec3(.055,.084,.047)*(broad-.5)+.034*(mid-.5);
+    c=mix(c,transmitted,.86*offshore);
+  }
   float glint=smoothstep(.727,.925,foam);
   float path=pow(max(0.,dot(normalize(ray.xz+vec2(.0001)),normalize(lightdir.xz))),8.);
   vec3 still=c;
   c*=.933+.096*broad+.059*mid+.092*(swells-.5)-.116*clouds;
   c+=vec3(.133,.104,.045)*path*(.17+swells);
   if(layer==1)c*=mix(vec3(1.),vec3(.55,.745,.88),shade.r);
-  c+=glint*(.11+.59*path);
+  c+=glint*(.11+.59*path)*(1.-.73*offshore);
   c=mix(c,still,.24+.74*aerial);
+  if(layer==2 && connected){
+    vec2 capillary=st*vec2(.65,3.47)+drift;
+    float fine=n(capillary)*.36+n(capillary*1.93-drift*1.81)*.21+.43*swells;
+    float fleck=smoothstep(.67,.86,fine)*(1.-smoothstep(.35,1.68,length(fwidth(capillary))));
+    c+=vec3(.44,.42,.36)*fleck*offshore*(1.-smoothstep(160.,510.,dist));
+  }
   c=mix(c,vec3(.873,.994,.977),clamp(edge*.93+line,0.,1.));
  }
  float low=1.-smoothstep(140.,930.,p.y);
@@ -380,6 +399,9 @@ void fragment(){
   value=kasa_ice(value,st,dist,mid,small);
  }
  float direct=receive_canopy?sun_share*.62*(1.-smoothstep(160.,250.,dist)):0.;
+ // At grazing sun angles, open water still reflects skylight in the
+ // shadow of a bridge or a train. Keep the cast shadow, soften its contrast.
+ if(layer==1 || layer==2)direct*=mix(.33,1.,smoothstep(.08,.48,lightdir.y));
  EMISSION=value*(1.-direct);
  ALBEDO=value*direct;
 }

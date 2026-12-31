@@ -57,6 +57,12 @@ func _ready():
 		add_child(station)
 		station.position=-station.ORIGIN
 		station.focus(station.ORIGIN)
+	# Resolve contact from tabletop props and the thin window dividers.
+	# Keep the world shadow distance and lower quality presets intact.
+	if climate.sun.directional_shadow_mode==DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS:
+		climate.sun.directional_shadow_split_1=.024
+		climate.sun.directional_shadow_split_2=.082
+		climate.sun.shadow_blur=.82
 	eye.near=.038
 	eye.fov=71.
 	for i in 10:

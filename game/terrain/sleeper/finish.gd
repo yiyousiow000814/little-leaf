@@ -53,29 +53,31 @@ static func 装(根:Node, 浅:=false, 天:=Color(.80,.86,.95), 地:=Color(.55,.5
 							else:s.set_shader_parameter("base",Color(.661,.765,.605))
 						elif car==7 and n=="paper":
 							s.set_shader_parameter("base",Color(1.,.68,.28))
-						elif car==7 and n=="leaf":s.set_shader_parameter("base",Color(.27,.425,.145))
+						elif car==7 and n=="leaf":s.set_shader_parameter("base",Color(.341,.55,.232))
 						elif car==7 and n=="rug":s.set_shader_parameter("base",Color(1.,.99,.76))
-						elif n=="tat":s.set_shader_parameter("base",Color(.59,.60,.345))
+						elif n=="tat":s.set_shader_parameter("base",Color(.625,.648,.48))
 						elif n in ["ash","ashy","ashz"]:s.set_shader_parameter("base",Color(.802,.717,.49))
-						elif car==9 and n=="nkA":s.set_shader_parameter("base",Color(.462,.719,.625))
+						elif car==9 and n=="nkA":s.set_shader_parameter("base",Color(.542,.711,.632))
 						elif car==9 and n=="nkB":s.set_shader_parameter("base",Color(.92,.65,.48))
-						elif n=="floor":s.set_shader_parameter("base",Color(.726,.556,.347))
+						elif n=="floor":s.set_shader_parameter("base",Color(.738,.593,.425))
 						elif n=="sea":s.set_shader_parameter("base",Color(.34,.655,.565))
-						elif n=="coral":s.set_shader_parameter("base",Color(.935,.577,.43))
+						elif n=="coral":s.set_shader_parameter("base",Color(.84,.50,.379))
 					else:
 						if n=="carpet":
 							s.set_shader_parameter("base",Color(1.,.87,.73))
 							s.set_shader_parameter("bounce",Vector3(.73,.48,.41))
 							s.set_shader_parameter("pile",.32)
 						elif n=="velT":
-							s.set_shader_parameter("base",Color(.225,.366,.353))
+							s.set_shader_parameter("base",Color(.157,.31,.30))
 							s.set_shader_parameter("bounce",Vector3(.31,.39,.34))
 						elif n in ["curt","velP"]:
-							s.set_shader_parameter("base",Color(.454,.246,.296))
+							s.set_shader_parameter("base",Color(.415,.198,.251))
 							s.set_shader_parameter("bounce",Vector3(.28,.205,.18))
 						elif n=="teal":
 							s.set_shader_parameter("base",Color(.23,.385,.355))
 							s.set_shader_parameter("bounce",Vector3(.84,.74,.69))
+						elif n=="sheet" and car in [3,4,5]:
+							s.set_shader_parameter("base",Color(.99,.81,.659))
 						elif n=="linA":
 							s.set_shader_parameter("bounce",Vector3(.56,.31,.135))
 						elif n in 木 or n in 绒:

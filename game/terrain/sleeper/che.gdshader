@@ -74,6 +74,21 @@ void fragment(){
 		soffit=1.-.22*smoothstep(1.79,2.66,op.y);
 	} float f=1.0-clamp(dot(n,VIEW),0.0,1.0);
 	c*=mix(1.,mix(.93,1.07,COLOR.b),kind==4?.31:1.);
+	// Soft contact under the actual alcove pots and tea service.
+	if(car==7 && kind==4){
+		vec2 q=op.xz;
+		q.x-=4.29*round((q.x+.22)/4.29);
+		if(abs(op.y-.46)<.003){
+			c*=mix(.50,1.,smoothstep(.039,.105,distance(q,vec2(-.22,.13))));
+		}
+		if(abs(op.y-.695)<.003){
+			q.x=op.x-4.29*round((op.x+1.945)/4.29);
+			float kettle=smoothstep(.05,.132,distance(q,vec2(-1.945,.605)));
+			float cup=smoothstep(.018,.061,min(distance(q,vec2(-1.685,.805)),distance(q,vec2(-2.305,.785))));
+			float dish=smoothstep(.04,.104,distance(q,vec2(-2.04,.89)));
+			c*=.56+.44*min(kettle,min(cup,dish));
+		}
+	}
 	if(kind==4 && !rib){
 		// Fine, low-contrast fibres, filtered before they become subpixel.
 		vec3 q=axis==0 ? op.xyz : (axis==1 ? op.yxz : op.zxy);
@@ -118,23 +133,45 @@ void fragment(){
 			*mix(.66,1.18,smoothstep(0.,1.,COLOR.r)*train_lamp+.3*ao);
 		ALBEDO=c*.28;
 	}
-	if(car==5) e*=1.19;
+	if(car==5){
+		e*=1.19;
+		// Low, diffuse pile on the observation suite rug, below the ottomans.
+		if(kind==3 && op.y<.024 && op.x>4.9 && op.x<7. && abs(op.z-.2)<1.){
+			e+=vec3(.048,.075,.053)*(.57+.43*train_lamp)*smoothstep(.005,.019,op.y);
+		}
+	}
+	if(car<=1 && kind!=7) e*=1.13;
+	if(car>=3 && car<=5 && kind==3){
+		// Velvet nap under a low reading lamp. Keep the original suite colourways.
+		e+=c*vec3(.34,.17,.105)*train_lamp*pow(max(.0,up),2.);
+	}
+	if(car<6 && kind==3){
+		// Velvet darkens gently down the folds, away from the reading lights.
+		e*=mix(.69,.89,smoothstep(.05,.77,COLOR.r));
+	}
 	if(kind==1){ vec3 r=reflect(-VIEW,n); float a=r.y*0.5+0.5; // 金属：画出来的反光，不靠环境
 		float b=smoothstep(0.42,0.50,a)*(1.0-smoothstep(0.62,0.72,a)); vec3 mm=c*(0.30+0.55*smoothstep(0.15,0.95,a))+mix(c,vec3(1.0,0.95,0.85),0.6)*b*0.55; ALBEDO=c*0.4; e=mm*(amb*0.75+l*1.1+0.05);}
 	if(kind==3) e+=c*pow(f,2.5)*1.12*(amb*0.5+l);
 	if(kind==5) e+=(amb*0.16+l*0.18)*pow(f,3.0);
 	if(kind==6||kind==8) e+=c*0.18*sky;
+	if(kind==6 && car>=6 && sway>0.) e*=mix(vec3(.69,.79,.59),vec3(1.32,1.11,.89),ao);
 	if(kind==7) e=mix(c*0.55*amb,mix(c,vec3(1.0,0.93,0.78),0.35)*1.15,train_lamp);
 	if(car==6) {
 		float value=max(e.r,max(e.g,e.b));
 		e=max(vec3(0.),mix(vec3(value),e,1.15));
+	}
+	if(kind==7 && car<6){
+		e*=vec3(1.,.834,.64);
 	}
 	if(lantern){
 		e=vec3(1.,.54,.18)*(.79+.42*train_lamp)*(1.-.18*f);
 		ALBEDO=c*.12;
 	}
 	if(car>=6){
-		if(kind==4) e*=vec3(.942,.946,.917);
+		// Leave headroom for the actual moving sun between the mullions.
+		float afternoon=1.-smoothstep(.26,.79,train_lamp);
+		if(kind!=7 && kind!=1) e*=mix(1.,.76,afternoon);
+		if(kind==4) e*=vec3(.944,.955,.969);
 		float ceiling=smoothstep(2.28,2.65,op.y);
 		if(lining){
 			// Warm reflected light in the recess behind the ash ribs.
@@ -152,9 +189,14 @@ void fragment(){
 		}
 	}
 	// Ceiling bounce follows dusk, while actual bulbs and paper lamps stay lit.
+	if(car>=7 && !rib && kind!=7 && kind!=1){
+		// Pale sky return on linen, tatami and unfinished ash.
+		float bounce_sky=dot(e,vec3(.2126,.7152,.0722));
+		e=mix(e,vec3(bounce_sky)*vec3(.94,.991,1.06),kind==4?.136:.092);
+	}
 	if(kind!=7 && !lantern){
 		if(car>=6) e*=mix(vec3(1.),vec3(.55,.47,.43),smoothstep(.30,.98,train_lamp));
-		else e+=c*vec3(.13,.154,.18)*(1.-smoothstep(.25,.64,train_lamp));
+		else e+=c*vec3(.14,.16,.18)*(1.-smoothstep(.25,.64,train_lamp));
 	}
 	EMISSION=e; ROUGHNESS=1.0;
 }
@@ -170,8 +212,9 @@ void light(){
 	if(car<6) key*=vec3(.72,.81,.94);
 	float strength=.24;
 	if(car>=6 && LIGHT_IS_DIRECTIONAL) {
-		strength=mix(.24,.54,smoothstep(.01,.6,max(LIGHT_COLOR.r,LIGHT_COLOR.g)));
-		if(kind==7 || rib)strength*=.25;
+		strength=mix(.24,.83,smoothstep(.01,.6,max(LIGHT_COLOR.r,LIGHT_COLOR.g)));
+		if(kind==7 || rib)strength*=.17;
+		else if(kind==2 || kind==3 || kind==5)strength*=.84;
 	}
 	DIFFUSE_LIGHT+=d*ATTENUATION*key*strength;
 }
