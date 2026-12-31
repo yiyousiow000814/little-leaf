@@ -3,7 +3,7 @@ extends RefCounted
 ## The tiny kettle handle is a separate closed shell. Weld the split
 ## normal seams before subdivision to avoid hairline cracks at the joins.
 
-static func refine(src):
+static func refine(src, chair=false):
 	var verts=PackedVector3Array()
 	var colors=PackedColorArray()
 	var ids={}
@@ -15,7 +15,7 @@ static func refine(src):
 			verts.append(v)
 			colors.append(src[Mesh.ARRAY_COLOR][src_id])
 		triangles.append(ids[v])
-	for level in 2:
+	for level in (1 if chair else 2):
 		var edges={}
 		var neighbors=[]
 		var bounds=[]
@@ -64,14 +64,14 @@ static func refine(src):
 	var after={}
 	for i in verts.size():
 		var v=verts[i]
-		var tag=Vector2i(floori(v.x/4.29) if v.y>.5 and v.y<1. else 0,int(v.y>1.))
+		var tag=Vector2i.ZERO if chair else Vector2i(floori(v.x/4.29) if v.y>.5 and v.y<1. else 0,int(v.y>1.))
 		after[tag]=after.get(tag,AABB(v,Vector3.ZERO)).expand(v)
 	for v in ids:
-		var tag=Vector2i(floori(v.x/4.29) if v.y>.5 and v.y<1. else 0,int(v.y>1.))
+		var tag=Vector2i.ZERO if chair else Vector2i(floori(v.x/4.29) if v.y>.5 and v.y<1. else 0,int(v.y>1.))
 		before[tag]=before.get(tag,AABB(v,Vector3.ZERO)).expand(v)
 	for i in verts.size():
 		var v=verts[i]
-		var tag=Vector2i(floori(v.x/4.29) if v.y>.5 and v.y<1. else 0,int(v.y>1.))
+		var tag=Vector2i.ZERO if chair else Vector2i(floori(v.x/4.29) if v.y>.5 and v.y<1. else 0,int(v.y>1.))
 		var box=after[tag]
 		verts[i]=before[tag].position+(v-box.position)*before[tag].size/box.size.max(Vector3.ONE*.000001)
 	var normals=PackedVector3Array()

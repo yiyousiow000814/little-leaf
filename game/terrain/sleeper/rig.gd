@@ -1,5 +1,6 @@
 extends Node3D
 const DIR="res://terrain/sleeper/"
+const Lounge=preload("res://terrain/sleeper/lounge.gd")
 const Cycle=preload("res://terrain/sleeper/cycle.gd")
 const Finish=preload("res://terrain/sleeper/finish.gd")
 var cycle=Cycle.new()
@@ -65,6 +66,8 @@ func load_piece(key):
 
 func interior(key,i):
 	var cabin=load_piece(key)
+	var seats=Lounge.CHAIRS.get(key.left(3),[])
+	var finishes={}
 	var sky=Color(.86,.91,.97) if line==1 else Color(.66,.56,.76)
 	var ground=Color(.86,.79,.70) if line==1 else Color(.42,.28,.38)
 	Finish.装(cabin,line==1,sky,ground,i)
@@ -95,6 +98,19 @@ func interior(key,i):
 			arrays[Mesh.ARRAY_INDEX]=keep
 			var surface=old.surface_get_material(s)
 			var mat=node.get_surface_override_material(s)
+			if not seats.is_empty() and surface and node.name=="固定":
+				var fabric=surface.resource_name.trim_prefix("p_").get_slice(".",0)
+				if fabric in ["brass","velP","velT","walz"]:finishes[fabric]=mat
+				if key.ends_with("_near") and fabric in ["velP","velT"]:
+					if Lounge.soften(arrays,seats,fabric,mesh,materials,mat):continue
+			# Settle only the undersides of the twelve floor cushions onto
+			# the .36 m tatami. Preserve seat height, piping and pillows.
+			if i==7 and surface and node.name=="固定" and surface.resource_name.trim_prefix("p_").get_slice(".",0) in ["sea","sun","coral","linen"]:
+				for j in vertices.size():
+					var p=vertices[j]
+					if p.y>.36 and p.y<.411 and fposmod(p.x+7.65,4.29)<3.4:
+						vertices[j].y-=minf(p.y-.358,.009)*smoothstep(.0,.031,.411-p.y)
+				arrays[Mesh.ARRAY_VERTEX]=vertices
 			# Separate the curved safety panels from the tableware on the same GLB surface.
 			if i==0 and surface and surface.resource_name.trim_prefix("p_").get_slice(".",0)=="gls":
 				var pane=PackedInt32Array()
@@ -143,6 +159,8 @@ func interior(key,i):
 			continue
 		node.mesh=mesh
 		for k in materials.size():node.set_surface_override_material(k,materials[k])
+	if not seats.is_empty():Lounge.support(cabin,seats,finishes,key.ends_with("_near"))
+	if i==0:Lounge.console(cabin,finishes["walz"])
 	return cabin
 
 func refresh(where):
@@ -160,6 +178,7 @@ func refresh(where):
 		var cabin=code+"_"+["near","mid","far"][mini(diff,2)]
 		if not parts.has(body):
 			parts[body]=load_piece(body)
+			if line==0 and j in [0,5]:Lounge.open_end(parts[body],-1. if j==0 else 1.)
 			get_child(j).add_child(parts[body])
 		if not parts.has(cabin):
 			parts[cabin]=interior(cabin,j+line*6)
