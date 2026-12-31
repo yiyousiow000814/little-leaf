@@ -8,17 +8,16 @@ raised walkway must be checked in the streamed world before changing the land.
 """
 import argparse
 from collections import defaultdict
+from functools import lru_cache
 import csv
 import struct
 import sys
 
 import numpy as np
+import shapely as sh
 
 from floor_grade import foundations
 from maiqiu_field import LAND, block, grades, interpolate
-
-from functools import lru_cache
-import shapely as sh
 from snow_streets import batches, ROOT
 
 
@@ -53,6 +52,7 @@ def protect_streets(area, x, z, distance, cut):
 
 OUTPUT = "rooms/room_pads"
 CHECKED = {
+    "canopy": {2837, 2839, 18884, 5223, 5226, 5227, 15513, 8663, 45, 18820, 18827, 18885, 18906, 18915, 2956, 15553, 18856, 5134, 15611, 15612, 15613, 8640, 2899, 2858, 8639, 15428, 18886, 18863, 8682, 8684, 8692, 5148, 2840},
     "bamboo": {12958, 12977, 12987, 12988, 12998, 13766},
     "aurora": {2010, 11619, 11621, 11624, 11628, 11637, 11648, 11655},
     "moss": {12332, 12334},
@@ -86,6 +86,7 @@ def survey(audit):
     for name, raw in grades(skip=() if audit else (OUTPUT,)):
         layers[name].append(np.frombuffer(raw, [("pos", "<u4"), ("h", "<f4")]))
     peaks, edits, found = {}, bytearray(), set()
+    surroundings = {} if audit else tiles(True)
     for (i, j), rows in sorted(tiles(audit).items()):
         name = f"{i}_{j}.bin"
         page = LAND / "atlas" / name
@@ -128,8 +129,21 @@ def survey(audit):
             # combine adjoining slabs by minimum height, never by adding cuts.
             t = ((distance[mask]-HALO)/BLEND).clip(0, 1)
             cut = (ground-y+CLEARANCE) * (1-t*t*(3-2*t))
-            if area not in {"moss", "sandpost"}:
-                protect_streets(area, x, z, distance[mask], cut)
+            protect_streets(area, x, z, distance[mask], cut)
+            # The apron must end before the next building. Use both oriented
+            # footprints even when the two floors lie on the same tile.
+            for other, (num, ox, oz, _, c, s, ow, oh) in surroundings[i, j]:
+                if (other, num) == (area, key):
+                    continue
+                if max(abs(ox-cx)-u, abs(oz-cz)-v) > ow+oh+4:
+                    continue
+                dx, dz = x-ox, z-oz
+                gap = np.maximum(abs(c*dx+s*dz)-ow, abs(c*dz-s*dx)-oh)
+                t = ((gap-1.42)/2.).clip(0, 1)
+                # Never leave a high vertex inside this room for the sake
+                # of a neighbouring terrace. Resolve close corners locally.
+                weight = np.where(distance[mask] <= 1.42, 1., t*t*(3-2*t))
+                cut *= np.where(gap <= 0., 0., weight)
             # The raised entrance path is east of the kitchen in 12334.
             # Blend the cut into the rear bank, leaving its abutment intact.
             if area == "moss" and key == "12334":
