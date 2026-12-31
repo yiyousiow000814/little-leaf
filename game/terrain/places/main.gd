@@ -121,6 +121,7 @@ var replaced_shed := {}
 # Use the actual village shells, including replacement windows and shifted doorways.
 # Keep the far key so shadow and collision policy still follows the active distance.
 var facades := {}
+var record_lamps: Callable
 
 # The village still uses its old sealed shed in standalone previews. Only
 # the full world has the replacement with a working door and an interior.
@@ -940,6 +941,10 @@ func detailed(rows, files, limit:=FULL_BATCH):
 					geometry[1]=geometry[1].slice(bytes)
 					geometry[2]=geometry[2].slice(bytes/3*4)
 					if geometry[0].is_empty() and edges.is_empty():continue
+			if record_lamps.is_valid():record_lamps.call(source,rows[i+1],geometry)
+			if lamp_shifts.district_cuts.has(source):
+				lamp_shifts.apply_page(lamp_shifts.district_cuts,source,rows[i+1],geometry)
+				if geometry[0].is_empty() and edges.is_empty():continue
 			if craft.take(source,rows[i+1],geometry,edges,forest):continue
 			if mat==0 and city_courses.books.has(source):
 				if city_courses.plaster.has(source) and city_courses.plaster[source].has(rows[i+1]):
@@ -1263,6 +1268,10 @@ func _process(_dt):
 		if active.has(~key):
 			active[~key].queue_free()
 			active.erase(~key)
+		if key >= 0:
+			# A cold load can request both ranges. Once the street mesh
+			# arrives the temporary facade is no longer pending.
+			wanted.erase(~key)
 		pending_shells.erase(key)
 		active[key] = parent
 		add_child(parent)

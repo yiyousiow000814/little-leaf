@@ -13,6 +13,7 @@ const SURFACE := preload("res://terrain/petals/stuff.gdshader")
 const EMITTER := preload("res://terrain/petals/light.gdshader")
 const GLASS := preload("res://terrain/petals/glow2.gdshader")
 const HALO := preload("res://terrain/petals/halo.gdshader")
+var palette = preload("res://terrain/petals/district/palette.gd").new()
 var _fixtures := {}
 var _materials := {}
 var _sources := {}
@@ -23,6 +24,7 @@ var _centres := {}
 func _init():
 	_load_bank(DATA)
 	_load_bank("res://terrain/petals/village.bin")
+	_load_bank("res://terrain/petals/districts.bin")
 
 func _load_bank(path:String):
 	var file := FileAccess.open(path,FileAccess.READ)
@@ -60,9 +62,26 @@ func _load_bank(path:String):
 				if style in [PORT_HIGH,PORT_LOW]:
 					if key=="铁":key="铸铁"
 					if key=="光_玻璃":key=style
-				target.surface_set_material(index,_material(key))
+				if path.ends_with("/districts.bin"):
+					var token = style + ":" + key
+					if not _materials.has(token):
+						palette.LIFT = _lifts[style]
+						var place = style.trim_suffix("_高").trim_suffix("_低")
+						_materials[token] = palette.stuff(place,key)
+					target.surface_set_material(index,_materials[token])
+				else:
+					target.surface_set_material(index,_material(key))
 			_fixtures[style].append(target)
 	assert(p==size)
+	if path.ends_with("/districts.bin"):
+		for style in manifest:
+			var halo := QuadMesh.new()
+			var bracket = not style.ends_with("_高") and not style.ends_with("_低")
+			halo.material = _material("halo:bracket" if bracket else "halo:village")
+			var pos = _sources[style][0].p
+			_centres[style] = Vector3(pos[0],pos[1],pos[2])
+			_quads[style] = halo
+		return
 	if path!=DATA:
 		for style in manifest:
 			var halo:=QuadMesh.new()
@@ -125,6 +144,9 @@ func _material(key:String) -> ShaderMaterial:
 				var pos:=_crown(key,v)
 				buds.append(Vector4(pos.x,pos.y,pos.z,(1.12 if i==0 else .86)*float(_lifts[key][3])))
 			params={buds=buds,fibre=_material("光_叶").get_shader_parameter("fibre")}
+		"halo:bracket":
+			mat.shader=HALO
+			params={hue=Color("ffbd79"),power=.15,size=Vector2(.76,.76)}
 		"halo:village":
 			mat.shader=HALO
 			params={hue=Color("ffb868"),power=.24,size=Vector2(1.9,1.9)}

@@ -91,7 +91,7 @@ func build(parent,rows: Dictionary):
 			var model: String=variants.get(str(id),recipe(row))
 			if not mount.is_empty():model="wall:"+model
 			if mount.size()==6:model+=":"+str(id)
-			cells[cell].append([row,model,full,Color(float((i*31)%101)/100.,strength,0.),mount,style])
+			cells[cell].append([row,model,full,Color(float((i*31)%101)/100.,strength,0.),mount,style,i])
 		i+=1
 
 static func contact(body: StaticBody3D,key: String,frame: Transform3D,scale: float):
@@ -146,17 +146,19 @@ func create(cell: Vector2i):
 		if not style.is_empty():
 			# The art is in metres. Do not inherit any old post scale, tilt,
 			# glass, or additional light position from the traffic packet.
-			var position:=Vector3(row[0],row[1],row[2])
+			var position:Vector3 = host.feet[int(record[6])]
+			if not mount.is_empty():position=Vector3(mount[0],mount[1],mount[2])
 			var pose: Transform3D=host.models.pose(position-root.position,style[1])
 			var fixture: MultiMeshInstance3D=host.models.batch(root,style[0],[pose],[record[3]],true)
 			if not street_models.has(cell):street_models[cell]=[]
 			street_models[cell].append([position,fixture,style[0],false])
+			if not mount.is_empty():continue
 			if not body:
 				body=StaticBody3D.new()
 				body.collision_layer=16
 				body.collision_mask=0
 				root.add_child(body)
-			var shape:="petal" if style[0].begins_with("小叶镇_大街_") else "leaf_blade"
+			var shape:="petal" if style[0].begins_with("小叶镇_大街_") else ("leaf_blade" if style[0].begins_with("星川_步行街_") else "post")
 			if style[0].begins_with("灯河港_街上_"):shape="bud"
 			contact(body,shape,pose,1.)
 			continue

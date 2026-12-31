@@ -33,8 +33,8 @@ def load(b,metadata=None):
     buf=b[28+n:]
     assert len(src['meshes'])==1
     [node]=[r for r in src['nodes'] if 'mesh' in r]
-    lift=node['extras']['lift']
-    assert node=={'name':'lamp','mesh':0,'extras':{'lift':lift}} and len(lift)==4
+    lift=node.get('extras',{}).get('lift',[])
+    assert node['mesh']==0 and not (node.keys()-{'name','mesh','extras'}) and len(lift) in (0,4)
     if metadata is not None:
         assert metadata.setdefault('lift',lift)==lift
     lights=[r['extras'] for r in src['nodes'] if r['name'].startswith('light_')]

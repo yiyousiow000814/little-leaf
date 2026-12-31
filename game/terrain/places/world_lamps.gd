@@ -23,6 +23,17 @@ var styles: Dictionary = {}
 var emitters := PackedVector3Array()
 var owner_index := PackedInt32Array()
 var photometry := {}
+var patterned := {}
+var projectors := {}
+
+func projection(tag: String) -> Texture2D:
+	if not projectors.has(tag):
+		var image = Image.new()
+		image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://terrain/petals/district/"+tag+".bin"))
+		image.generate_mipmaps()
+		projectors[tag] = ImageTexture.create_from_image(image)
+	return projectors[tag]
+
 # Per-emitter projection from the GLB, cached once when the bank is read.
 var ground_patches := {}
 var _contacts := Vector3.INF
@@ -98,11 +109,14 @@ func setup(rows: Dictionary, styled: Dictionary = {}) -> Dictionary:
 		if wall.has(uid):
 			var mount: Array = wall[uid]
 			var angle := float(mount[3])
+			if styles.has(int(uid)):angle=styles[int(uid)][1]
 			wall_axes[i]=Vector3(cos(angle),0.,sin(angle))
 			wall_bases[i]=Vector3(mount[0],row[1],mount[2])
-		if styles.has(int(uid)) and not wall.has(uid):
+		if styles.has(int(uid)):
 			var entry: Array=styles[int(uid)]
-			var frame: Transform3D=models.pose(feet[i],entry[1])
+			var pivot:Vector3=feet[i]
+			if wall.has(uid):pivot=Vector3(wall[uid][0],wall[uid][1],wall[uid][2])
+			var frame: Transform3D=models.pose(pivot,entry[1])
 			var nodes: Array=models.lights(entry[0])
 			var raised:=str(entry[0]).ends_with("_高")
 			for k in nodes.size():
@@ -113,6 +127,9 @@ func setup(rows: Dictionary, styled: Dictionary = {}) -> Dictionary:
 					spec[0]=Color("ffcf98")
 					spec[1]*=.32 if k==0 else .82
 					spec.append(true)
+				var slot = i if k==0 else rows["new"].size()+rows["old"].size()+extra.size()
+				if entry[0].begins_with("枫林城_"):patterned[slot]="cast"
+				if entry[0].begins_with("沙漠绿洲_") and not is_equal_approx(e.e,.4):patterned[slot]="lace"
 				if k==0:
 					p=origin
 					photometry[i]=spec
@@ -304,7 +321,11 @@ func follow(eye: Vector3, evening: float):
 				var out: Vector3 = wall_axes[id]
 				lamp=wall_source(walls_used)
 				walls_used+=1
-				lamp.position=points[id]-Vector3.UP*DROP
+				lamp.position=points[id] if photometry.has(id) else points[id]-Vector3.UP*DROP
+				if photometry.has(id):
+					lamp.light_color=photometry[id][0]
+					lamp.spot_range=photometry[id][2]
+					power=photometry[id][1]
 				lamp.basis=Basis.looking_at(out*cos(deg_to_rad(TILT))+Vector3.DOWN*sin(deg_to_rad(TILT)))
 			else:
 				var omni:=_round[j]
@@ -322,8 +343,16 @@ func follow(eye: Vector3, evening: float):
 					omni.light_size=0. if authored else .18
 					# The strip already lights the brushed metal. Keep the
 					# real source on the pavement and walls clear of its pole.
-					omni.light_cull_mask=0xffffd if style.size()==4 else 0xfffff
+					omni.light_cull_mask=0xffffd if authored else 0xfffff
 				if authored:power=style[1]
+				# Only the closest two light slots may use shadow projectors.
+				var cast = j<2 and patterned.has(id)
+				if omni.get_meta("quality_lamp")[0]!=cast:quality.lamp(omni,cast)
+				if cast and omni.shadow_enabled:
+					omni.light_projector=projection(patterned[id])
+					power*=1.25 if patterned[id]=="cast" else 1.35
+				else:
+					omni.light_projector=null
 			if lamp!=pool[j] and pool[j] is OmniLight3D:
 				pool[j].visible=false
 				pool[j].light_energy=0.
