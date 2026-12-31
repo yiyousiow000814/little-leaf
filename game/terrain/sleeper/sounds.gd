@@ -13,7 +13,7 @@ func _ready():
 	music.volume_db=-80.
 	add_child(music)
 	var loop=AudioStreamOggVorbis.load_from_file("res://fallback/native-audio/Petal_R3_NativeLoop.ogg")
-	if loop:
+	if loop and DisplayServer.get_name()!="headless":
 		loop.loop=true
 		music.stream=loop
 		music.play()

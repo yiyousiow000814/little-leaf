@@ -27,6 +27,7 @@ void fragment(){
  if(k==0)e+=smoothstep(.70,.84,1.-ndv)*smoothstep(-.2,.4,n.y)*sky*.07;
  vec3 r=reflect(V,n);
  if(k==4){vec3 m=mix(vec3(.24,.22,.28),vec3(.62,.58,.58),smoothstep(-.8,-.1,r.y));m=mix(m,vec3(1.05,1.,.94),smoothstep(-.02,.06,r.y));m=mix(m,vec3(.55,.68,.86),smoothstep(.2,.65,r.y));e=a*m*sky*mix(.5,1.,ao);al=a*.3;}
+ if(k==6 && !FRONT_FACING) e+=train_lamp*vec3(.066,.086,.078);
  if(k==6){float f=pow(1.-ndv,3.);e+=sky*(.05+.35*f)*smoothstep(-.05,.15,r.y);}
  if(k==7){e=a*shade_tint*(sky*.40*mix(.6,1.,ao)+vec3(1.,.82,.60)*train_lamp*1.05*mix(.55,1.,ao)*(.72+.28*smoothstep(-.2,2.4,cp.y)));al=a*.5;}
  if(k==5){int g=int(id.y+.5);float on=g>0?lamps[g-1]:0.;e=a*(.55*sky+on*2.6);al=a*.4;}

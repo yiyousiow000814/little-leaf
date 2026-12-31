@@ -15,8 +15,16 @@ static func 类(n:String)->int:
 	if n=="sheer":return 8
 	return 0
 # 浅：第二列（浅木）用 true
+# Low lamps in #740's interior models, in carriage-local metres.
+static var reading=JSON.parse_string(FileAccess.get_file_as_string("res://terrain/sleeper/reading_lights.json"))
+
 static func 装(根:Node, 浅:=false, 天:=Color(.80,.86,.95), 地:=Color(.55,.50,.48), car:=0)->void:
 	var sh:Shader=load("res://terrain/sleeper/che.gdshader"); var 纱:Shader=load("res://terrain/sleeper/sha.gdshader"); var 有:={}
+	var pool:=PackedVector4Array()
+	if not 浅 and car>=0 and car<reading.size():
+		for light in reading[car]:pool.append(Vector4(light[0],light[1],light[2],light[3]))
+	var count=pool.size()
+	pool.resize(12)
 	for m in 根.find_children("*","MeshInstance3D",true,false):
 		var 软:float=1.0 if m.name.begins_with("动_窗帘") or m.name.begins_with("动_叶子") or m.name.begins_with("动_束带") else 0.0
 		for i in m.mesh.get_surface_count():
@@ -29,27 +37,46 @@ static func 装(根:Node, 浅:=false, 天:=Color(.80,.86,.95), 地:=Color(.55,.5
 				else:
 					var s:=ShaderMaterial.new(); s.shader=纱 if 类(n)==8 else sh; s.set_shader_parameter("car",car); s.set_shader_parameter("base",o.albedo_color); s.set_shader_parameter("kind",1 if o.metallic>.5 else 类(n)); s.set_shader_parameter("sway",软); s.set_shader_parameter("axis",1 if n in ["walz","ashz"] else (2 if n in ["waly","ashy"] else 0)); s.set_shader_parameter("grain",.07 if 浅 else .2); s.set_shader_parameter("fill",.80); s.set_shader_parameter("shade",Color(.80,.72,.70) if 浅 else Color(.67,.58,.68)); s.set_shader_parameter("sky",天); s.set_shader_parameter("ground",地)
 					# Balance the evening bounce by fabric. Keep the imported weave and AO.
+					if 类(n)!=8:
+						if count>0:
+							s.set_shader_parameter("read_count",count)
+							s.set_shader_parameter("read_lights",pool)
+						s.set_shader_parameter("oak_door",n in ["walz","lac","teal"])
 					if 浅:
-						if n=="tat":s.set_shader_parameter("base",Color(.58,.595,.365))
+						if car==7 and n in ["壁","壁2"]:
+							s.set_shader_parameter("partition",true)
+							if n=="壁":s.set_shader_parameter("base",Color(.857,.751,.548))
+							else:s.set_shader_parameter("base",Color(.661,.765,.605))
+						elif car==7 and n=="paper":
+							s.set_shader_parameter("base",Color(1.,.68,.28))
+							s.set_shader_parameter("lantern",true)
+						elif car==7 and n=="leaf":s.set_shader_parameter("base",Color(.27,.425,.145))
+						elif car==7 and n=="rug":s.set_shader_parameter("base",Color(1.,.99,.76))
+						elif n=="tat":s.set_shader_parameter("base",Color(.59,.60,.345))
 						elif n in ["ash","ashy","ashz"]:s.set_shader_parameter("base",Color(.78,.684,.477))
-						elif n=="壁2":s.set_shader_parameter("base",Color(.625,.775,.67))
+						elif car==9 and n=="nkA":s.set_shader_parameter("base",Color(.462,.719,.625))
+						elif car==9 and n=="nkB":s.set_shader_parameter("base",Color(.92,.65,.48))
+						elif n=="floor":s.set_shader_parameter("base",Color(.61,.48,.32))
 						elif n=="sea":s.set_shader_parameter("base",Color(.34,.655,.565))
 						elif n=="coral":s.set_shader_parameter("base",Color(.935,.577,.43))
 					else:
 						if n=="carpet":
 							s.set_shader_parameter("base",Color(1.,.87,.73))
-							s.set_shader_parameter("bounce",Vector3(.92,.54,.36))
+							s.set_shader_parameter("bounce",Vector3(.73,.48,.41))
 							s.set_shader_parameter("pile",.32)
 						elif n=="velT":
 							s.set_shader_parameter("base",Color(.315,.386,.36))
 							s.set_shader_parameter("bounce",Vector3(.42,.48,.39))
 						elif n in ["curt","velP"]:
 							s.set_shader_parameter("base",Color(.47,.28,.31))
-							s.set_shader_parameter("bounce",Vector3(.28,.16,.11))
+							s.set_shader_parameter("bounce",Vector3(.28,.205,.18))
+						elif n=="teal":
+							s.set_shader_parameter("base",Color(.23,.385,.355))
+							s.set_shader_parameter("bounce",Vector3(.84,.74,.69))
 						elif n=="linA":
-							s.set_shader_parameter("bounce",Vector3(.42,.36,.19))
+							s.set_shader_parameter("bounce",Vector3(.56,.31,.135))
 						elif n in 木 or n in 绒:
-							s.set_shader_parameter("bounce",Vector3(.22,.12,.085))
+							s.set_shader_parameter("bounce",Vector3(.29,.235,.21))
 					if o.albedo_texture:s.set_shader_parameter("tex",o.albedo_texture); s.set_shader_parameter("has_tex",true)
 					有[k]=s
 			m.set_surface_override_material(i,有[k])

@@ -105,6 +105,9 @@ func interior(key,i):
 				vertices[j].y=minf(vertices[j].y,limit-node.position.y)
 			arrays[Mesh.ARRAY_VERTEX]=vertices
 			arrays[Mesh.ARRAY_INDEX]=keep
+			var surface=old.surface_get_material(s)
+			if key=="2_2_near" and surface and surface.resource_name.get_slice(".",0) in ["p_paper","p_cop","paper","cop"]:
+				arrays=preload("res://terrain/sleeper/rounded.gd").refine(arrays)
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 			materials.append(node.get_surface_override_material(s))
 		if materials.is_empty():
@@ -145,14 +148,32 @@ func refresh(where):
 				portals.append([node,1. if code_end.ends_with("B") else -1.,-1. if code_end[1]=="1" else 1.])
 			if id.begins_with("动_踏板_"):panels.append([node,-1. if id.ends_with("1") else 1.])
 
+# Scenic boarding uses the existing rail tops at 3 m intervals. Distances
+# cover the full consist and the same 74 m braking envelope as the station.
+var shore:=PackedVector3Array()
+
+func along(x:float)->Vector3:
+	var u=x/3.+48.
+	var k=floori(u)
+	assert(k>=0 and k+1<shore.size())
+	return shore[k].lerp(shore[k+1],u-k)
+
+func on_board(x:float)->Transform3D:
+	if shore.is_empty():
+		var a=height(x-7.6)
+		var b=height(x+7.6)
+		return Transform3D(Basis(Vector3.BACK,atan((b-a)/15.2)),Vector3(x,(a+b)*.5+1.12,0.))
+	var first=along(x-7.6)
+	var last_axle=along(x+7.6)
+	var forward=(last_axle-first).normalized()
+	var lateral=forward.cross(Vector3.UP).normalized()
+	return Transform3D(Basis(forward,lateral.cross(forward),lateral),(first+last_axle)*.5+Vector3.UP*1.12)
+
 func sync():
 	for j in count:
 		var carriage=get_child(j)
 		var x=anchor+j*spacing-cycle.distance
-		var a=height(x-7.6)
-		var b=height(x+7.6)
-		carriage.position=Vector3(x,(a+b)*.5+1.12,0.)
-		carriage.rotation.z=atan((b-a)/15.2)
+		carriage.transform=on_board(x)
 	for light in entries:light.light_energy=.62+cycle.slide*1.22
 	for wheel in wheels:wheel.rotation.z=cycle.distance/.43
 	for leaf in portals:

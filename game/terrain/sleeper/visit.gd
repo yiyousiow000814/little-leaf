@@ -1,5 +1,6 @@
 extends Node3D
 ## Independent walk-through. 1/2 select a service at the station, mouse to look,
+## In the connected world (--sakura-stop), 3/4 join a lakeside/coastal ride.
 ## WASD walk, E sit/stand, F vary wind, T change daylight. No cab controls.
 const DIR="res://terrain/sleeper/"
 var spacing=22.
@@ -108,7 +109,8 @@ func layout(i,source):
 	return result
 
 
-func board(line):
+func board(line,scenic:=false):
+	datum=station.ORIGIN if world and not scenic else Vector3.ZERO
 	if rig:
 		rig.free()
 	train=line
@@ -116,7 +118,11 @@ func board(line):
 	add_child(rig)
 	rig.position=datum
 	rig.prepare(line)
-	if not capturing:
+	if scenic:
+		for sample in JSON.parse_string(FileAccess.get_file_as_string(DIR+"shore.json"))[line]:
+			rig.shore.append(Vector3(sample[0],sample[1],sample[2]))
+		rig.cycle.phase=rig.cycle.RUN
+	elif not capturing:
 		rig.cycle.cue.connect(effects.play)
 		effects.play("brake")
 	spacing=rig.spacing
@@ -124,12 +130,13 @@ func board(line):
 	rig.sync()
 	seated=false
 	foot=Vector3(rig.door_x,0.,-4.42)
+	if scenic:foot=Vector3(0.,0.,.35 if line==0 else -.03)
 	foot.y=floor_at(foot)
-	yaw=PI
+	yaw=-PI*.5 if scenic else PI
 	pitch=-.04
 	eye.position=viewpoint()
-	eye.rotation=Vector3(pitch,yaw,0)
-	climate.hour=17.55 if train==0 else 10.
+	eye.rotation=Vector3(pitch,yaw+heading(),0)
+	climate.hour=17.55 if train==0 else (15.98 if scenic else 10.)
 	climate.advance(0.)
 	if world:world.update_lod(true)
 
@@ -141,7 +148,24 @@ func riding():
 
 func local_pos(p):
 	var i=rig.closest(p.x)
-	return rig.get_child(i).transform*Vector3(p.x-i*spacing,p.y,p.z)
+	var point=rig.get_child(i).transform*Vector3(p.x-i*spacing,p.y,p.z)
+	if rig.shore.is_empty():return point
+	# Blend both rigid transforms only on the flexible vestibule.
+	var j=floori(p.x/spacing)
+	if j<0 or j+1>=rig.count:return point
+	var delta=p.x-(j+.5)*spacing
+	if absf(delta)>=.85:return point
+	var left=rig.get_child(j).transform*Vector3(p.x-j*spacing,p.y,p.z)
+	var right=rig.get_child(j+1).transform*Vector3(p.x-(j+1)*spacing,p.y,p.z)
+	return left.lerp(right,smoothstep(-.85,.85,delta))
+
+func heading()->float:
+	return rig.get_child(current()).rotation.y if not rig.shore.is_empty() else 0.
+
+func door_space(door,where):
+	var p=datum+local_pos(where)-door.global_position
+	if rig.shore.is_empty():return p
+	return rig.get_child(rig.closest(where.x)).global_basis.inverse()*p
 
 func viewpoint():
 	if not riding():
@@ -152,6 +176,7 @@ func viewpoint():
 func floor_at(p):
 	var j=rig.closest(p.x)
 	var x=p.x-j*spacing
+	if not rig.shore.is_empty() and p.z< -1.48:return INF
 	if p.z< -1.92:
 		var at=local_pos(Vector3(p.x,0,p.z))
 		if at.x< -64.4 or at.x>64.6 or p.z< -7.25:return INF
@@ -179,7 +204,7 @@ func floor_at(p):
 func advance(v):
 	var next=foot+v
 	for door in rig.handles:
-		var p=datum+local_pos(next)-door.global_position
+		var p=door_space(door,next)
 		if absf(p.z)<.145 and p.x>-.1 and p.x<.92 and door.rotation.y<1.33:return false
 	next.y=floor_at(next)
 	if absf(next.y-foot.y)>.205:return false
@@ -196,7 +221,7 @@ func tick_train(dt):
 	rig.refresh(current())
 	rig.sync()
 	for door in rig.handles:
-		var p=datum+local_pos(foot)-door.global_position
+		var p=door_space(door,foot)
 		var active=absf(p.x-.42)<.96 and p.z<.88 and p.z> -1.46
 		door.rotation.y=move_toward(door.rotation.y,PI*.5 if active else 0.,dt*3.65)
 
@@ -210,7 +235,7 @@ func sit():
 	for slot in seats[idx+FIRST*train]:
 		var p=slot[0]+Vector3.RIGHT*(spacing*idx)
 		var v=(p-foot)*Vector3(1,0,1)
-		var cost=v.length()-.3*v.normalized().dot(-eye.basis.z)
+		var cost=v.length()-.3*v.normalized().dot((-eye.basis.z).rotated(Vector3.UP,-heading()))
 		if cost>=best:continue
 		if idx+FIRST*train in [3,4] and foot.z>.29:continue
 		var visible=true
@@ -238,6 +263,8 @@ func _unhandled_input(event):
 		match event.keycode:
 			KEY_1:board(0)
 			KEY_2:board(1)
+			KEY_3,KEY_4:
+				if world:board(0 if event.keycode==KEY_3 else 1,true)
 			KEY_E:sit()
 			KEY_F:opened=not opened
 			KEY_T:climate.hour=20. if climate.hour<19. else 10.
@@ -250,7 +277,10 @@ func _process(dt):
 	var sun=sin((climate.hour-6.)*PI/12.)
 	RenderingServer.global_shader_parameter_set("train_lamp",1.-.75*smoothstep(.12,.50,sun))
 	if capturing:return
+	# Carry the camera with the car before smoothing passenger movement.
+	var previous=viewpoint()
 	tick_train(dt)
+	if riding():eye.position+=viewpoint()-previous
 	if world:world.update_lod()
 	if not seated:
 		var dir=Vector3(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),0,float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
@@ -262,7 +292,7 @@ func _process(dt):
 		rig.refresh(current())
 	var to=viewpoint()
 	eye.position=eye.position.lerp(to,1.-exp(-dt*12.))
-	eye.rotation=Vector3(pitch,lerp_angle(eye.rotation.y,yaw,1.-exp(-dt*17.)),0.)
+	eye.rotation=Vector3(pitch,lerp_angle(eye.rotation.y,yaw+heading(),1.-exp(-dt*17.)),0.)
 
 
 func inspect():

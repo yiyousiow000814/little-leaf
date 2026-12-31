@@ -13,6 +13,11 @@ uniform vec3 lamp : source_color = vec3(1.0, 0.72, 0.42);
 uniform int axis = 0;              // 木纹的方向：0 沿 x，1 沿 y（高），2 沿 z
 uniform float grain = 0.2;
 uniform vec3 shade : source_color = vec3(0.67, 0.58, 0.68); // 角落的颜色，浅木车厢用亮一点的
+uniform bool partition = false;
+uniform vec4 read_lights[12];
+uniform int read_count = 0;
+uniform bool oak_door = false;
+uniform bool lantern = false;
 uniform float pile = 0.0;
 uniform vec3 bounce = vec3(0.0);
 uniform float fill = 0.62;         // 窗外天光有多亮
@@ -43,7 +48,16 @@ void fragment(){
 	vec3 c=base.rgb; if(has_tex) c=texture(tex,UV).rgb*base.rgb;
 	// Light scattered back from the warm weave, proportional to its pattern.
 	c+=pile*c.r*vec3(.26,.68,.58);
-	vec3 n=normalize(NORMAL); float up=(INV_VIEW_MATRIX*vec4(n,0.0)).y*0.5+0.5; float ao=COLOR.g; float f=1.0-clamp(dot(n,VIEW),0.0,1.0);
+	vec3 n=normalize(NORMAL); float up=(INV_VIEW_MATRIX*vec4(n,0.0)).y*0.5+0.5; float ao=COLOR.g;
+	// Irregular vertex spacing on the alcove creates narrow interpolated
+	// spikes. Keep the bake at joins, roll it off across the flat panel.
+	float soffit=1.0;
+	if(partition){
+		float edge=min(op.z+.39,1.65-op.z);
+		float field=smoothstep(.03,.31,edge)*smoothstep(.37,.59,op.y);
+		ao=mix(ao,max(ao,.87),field);
+		soffit=1.-.22*smoothstep(1.79,2.66,op.y);
+	} float f=1.0-clamp(dot(n,VIEW),0.0,1.0);
 	c*=mix(0.93,1.07,COLOR.b);
 	if(kind==4){ // 木：顺着长的那一边的纹
 		vec3 q=op*22.0; if(axis==0) q.x=op.x*1.5; else if(axis==1) q.y=op.y*1.5; else q.z=op.z*1.5; float g=n3(q);
@@ -55,13 +69,42 @@ void fragment(){
 	vec3 amb=mix(ground,sky,up); amb*=mix(shade,vec3(1.0),smoothstep(0.0,0.8,ao));
 	vec3 l=lamp*train_lamp*(COLOR.r*1.05);
 	l+=bounce*train_lamp*mix(.54,1.,smoothstep(.0,.82,ao));
-	vec3 e=c*(amb*fill+l);
+	vec3 e=c*(amb*fill+l)*soffit;
+	if(car<6){
+		// Diffuse return from the warm upper lights into the dark walnut.
+		float incident=pow(clamp(COLOR.r,0.,1.),.6);
+		vec3 return_light=(car==3 || car==4) ? vec3(.144,.086,.049) : vec3(.095,.058,.038);
+		if(oak_door){
+			// The flat timber has very sparse triangles in the light bake.
+			// Retain creases and illuminate the door independently of their diagonal.
+			incident=.36;
+			ao=mix(.82,ao,.3);
+			e=c*(amb*fill+bounce*train_lamp+lamp*train_lamp*.25);
+		}
+		float pool_light=0.;
+		for(int i=0;i<read_count;i++){
+			vec3 delta=op-read_lights[i].xyz;
+			pool_light+=read_lights[i].w/(.11+dot(delta,delta))*max(0.,1.-dot(delta,delta));
+		}
+		e+=pool_light*train_lamp*(c+.06)*vec3(.65,.315,.11);
+		e+=return_light*train_lamp*mix(.4,1.,ao)*(.42+incident);
+		if(car==1 || car==2) e+=c*train_lamp*vec3(.24,.12,.065);
+	}
+	if(car==5) e*=1.19;
 	if(kind==1){ vec3 r=reflect(-VIEW,n); float a=r.y*0.5+0.5; // 金属：画出来的反光，不靠环境
 		float b=smoothstep(0.42,0.50,a)*(1.0-smoothstep(0.62,0.72,a)); vec3 mm=c*(0.30+0.55*smoothstep(0.15,0.95,a))+mix(c,vec3(1.0,0.95,0.85),0.6)*b*0.55; ALBEDO=c*0.4; e=mm*(amb*0.75+l*1.1+0.05);}
 	if(kind==3) e+=c*pow(f,2.5)*1.6*(amb*0.5+l);
 	if(kind==5) e+=(amb*0.16+l*0.18)*pow(f,3.0);
 	if(kind==6||kind==8) e+=c*0.18*sky;
 	if(kind==7) e=mix(c*0.55*amb,mix(c,vec3(1.0,0.93,0.78),0.35)*1.15,train_lamp);
+	if(car==6) {
+		float value=max(e.r,max(e.g,e.b));
+		e=max(vec3(0.),mix(vec3(value),e,1.15));
+	}
+	if(lantern){
+		e=vec3(1.,.54,.18)*(.79+.42*train_lamp)*(1.-.18*f);
+		ALBEDO=c*.12;
+	}
 	EMISSION=e; ROUGHNESS=1.0;
 }
 void light(){
@@ -73,5 +116,6 @@ void light(){
 		float daylight=min(.9,max(key.r,max(key.g,key.b)));
 		key=daylight*(car>=6 ? vec3(1.,.871,.687) : vec3(1.,.434,.216));
 	}
+	if(car<6) key*=vec3(.72,.81,.94);
 	DIFFUSE_LIGHT+=d*ATTENUATION*key*.24;
 }
