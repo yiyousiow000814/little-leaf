@@ -2,6 +2,7 @@
 // cover.png：R 种类，G 草高（厘米），B 踩出来的土，A 255-野花。每格 0.5 米。
 uniform bool cover_on=false;
 uniform bool cape_yards=false;
+uniform bool seaside_green=false;
 uniform bool cover_snow=false;                             // 这一页有雪地
 uniform sampler2D cape_grass : filter_linear,repeat_disable,hint_default_black;
 uniform int cover_detail=2;                                // 画质 scenery/ground：0 大笔触和土，1 加近处的细草，2 加凹凸和石子
@@ -178,6 +179,13 @@ vec3 ground_paint(vec3 base_in,vec3 pos,vec3 facing,float dist,float broad,float
   // Preserve both endpoints and avoid a second line at the edge of the filter.
   edge=smoothstep(.0,1.,edge+edge*(1.-edge)*(1.9*(stroke-.5)+.74*(small-.5)));
   o=mix(o,o*vec3(.94,.932,.96),yard*(1.-bare));
+ }
+ if(seaside_green && (kind==1.||kind==7.)){
+  // Short turf follows the two sides of the arrival court. Keep paths and tree pits.
+  vec2 q=st-vec2(6098.,10854.);
+  float lawn=(1.-smoothstep(12.,24.,abs(q.x-.12*q.y)))*(1.-smoothstep(32.,52.,abs(q.y)));
+  vec3 cut=mix(vec3(.545,.659,.29),vec3(.66,.755,.362),clamp(.64*broad+.36*small,0.,1.));
+  o=mix(o,cut*(.93+.14*stroke),lawn*.83);
  }
  return mix(base_in,o,edge*(1.-smoothstep(185.,300.,dist)));
 }

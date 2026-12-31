@@ -47,6 +47,11 @@ static func clear_old(batch:Array,k:int,kind:int):
 		var keep=PackedInt32Array()
 		for i in range(0,v.size()-2,3):
 			var p=(v[i]+v[i+1]+v[i+2])/3.
+			# Post 12316 was baked into two packets (456 body faces, 24 lens faces).
+			if k==2 and absf(p.x-6115.44)<.36 and absf(p.z-10866.82)<.36 and p.y>12.34 and p.y<16.70:
+				if kind==1:
+					for j in range(i,i+3):v[j].y=11.8
+				continue
 			if not retired(p,k,kind==0):
 				if kind!=1 or k==1:
 					keep.append(i)

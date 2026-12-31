@@ -73,6 +73,8 @@ func bind(id:String,origin:Vector2i,material:ShaderMaterial,lift:Image,tint:Imag
 	materials[origin]=material
 	var texture=ImageTexture.create_from_image(data)
 	for key in shared:material.set_shader_parameter(key,shared[key])
+	if get_parent().has_node("StationSurvey") and Rect2i(origin,Vector2i(769,769)).intersects(Rect2i(6070,10808,85,115)):
+		material.set_shader_parameter("seaside_green",true)
 	material.set_shader_parameter("cover_on",true)
 	for i in range(0,raw.size(),388):
 		if raw[i]==8:

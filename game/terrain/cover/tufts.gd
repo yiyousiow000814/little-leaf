@@ -412,6 +412,9 @@ class Patch:
 				var ix=(floori(oz)*75+floori(ox))*2
 				var edge=lerpf(lerpf(s.lawn[ix],s.lawn[ix+2],fmod(ox,1.)),lerpf(s.lawn[ix+150],s.lawn[ix+152],fmod(ox,1.)),fmod(oz,1.))
 				var mow=smoothstep(.24,3.8,edge+.17*lump)
+				var court=absf(x-6098.-.12*(z-10854.))
+				var grass=(1.-smoothstep(12.,24.,court))*(1.-smoothstep(32.,52.,absf(z-10854.)))
+				mow*=1.-.91*grass
 				tall=minf(tall,lerpf(.025,.124,mow)*lerpf(.76,1.18,v))*smoothstep(0.,.58,edge)
 				if tall<.015:continue
 			for door in doors:

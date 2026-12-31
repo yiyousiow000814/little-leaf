@@ -76,11 +76,13 @@ func install():
 		for key in ["old","new"]:
 			rows[key]=rows[key].filter(func(r):return int(r[10]) not in range(11995,12009))
 	if preload("res://terrain/stations/trim.gd").enabled():
-		for data in rows.old+rows.new:
-			var point=Vector3(data[0],data[1],data[2])
-			var trim=preload("res://terrain/stations/trim.gd")
-			for k in 3:
-				if trim.retired(point,k,false):rows.skip.append(data[10])
+		# Only superseded records, including three old posts beyond the building footprints.
+		# Their replacements come from the stations' surveyed fixture coordinates.
+		var replaced=[]
+		for bounds in [[10316,10333],[11864,11872],[12191,12198],[12315,12316],[11932,11932]]:
+			replaced.append_array(range(bounds[0],bounds[1]+1))
+		for key in ["old","new"]:
+			rows[key]=rows[key].filter(func(r):return not int(r[10]) in replaced)
 	rows.skip.append_array([13796,13797,13798,13799,13800,13801])
 	models=preload("res://terrain/petals/models.gd").new()
 	var active := setup(rows,preload("res://terrain/places/lamp_styles.gd").active_ids())
