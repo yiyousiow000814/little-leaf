@@ -240,46 +240,73 @@ def planters(hall):
                      (10,-19.21,28.),(10,-4.90,25.4),(10,-4.90,28.),
                      (10,12.30,25.4),(10,12.30,28.),(11,-29.73,43.1),(11,5.63,43.1)]:
         z=hall.floor(line,x,y)
-        for i in range(18):
-            a=i*pi/9
-            b=(i+1)*pi/9
+        for i in range(32):
+            a=i*pi/16
+            b=(i+1)*pi/16
             def edge(t,r,h):return x+cos(t)*r,y+sin(t)*r,z+h
             quad(edge(a,.266,-.009),edge(b,.266,-.009),edge(b,.355,.573),edge(a,.355,.573),
                  rng.choice(['976044','a67051','aa7450','936345']),8)
             quad(edge(a,.355,.573),edge(b,.355,.573),edge(b,.311,.573),edge(a,.311,.573),'c49162')
             tri(edge(a,.317,.562),edge(b,.317,.562),(x,y,z+.562),'533729')
         for r,h in [(.282,.072),(.342,.45),(.357,.536)]:
-            spindle(x,y,[(r+.005,z+h),(r+.011,z+h+.032),(r-.003,z+h+.036)],'49605a',18)
-        for i in range(64):
-            t=i*2.4
-            r=rng.uniform(.14,.465)
-            h=rng.uniform(.19,.30)+.55-r*.39
-            a=edge(t,.08,.557)
-            b=edge(t+.045,r*.72,h+.105)
-            tip=edge(t,r,h)
-            for sign in (-1,1):
-                col=rng.choice(['518148','7da057','65925f','98b95b'])
-                side=edge(t+sign*.22,r*.65,h+.068)
-                outer=edge(t+sign*.112,r*.90,h+.046)
-                tri(a,side,b,col)
-                tri(b,side,outer,col)
-                tri(b,outer,tip,col)
-        for i in range(16):
-            t=i*2.4
-            r=rng.uniform(.05,.315)
-            h=.985-r*.57+rng.uniform(-.085,.06)
-            u,v,w=edge(t,r,h)
-            beam(edge(t,r*.6,.556),(u,v,w),.008,'6a8c46',4)
-            c=rng.choice(['fcdda7','fff2db','fa9b91','f6bcb7']) if x<0 else rng.choice(['efe5ff','c3a0db','fff0ba'])
-            radius=rng.uniform(.041,.064)
-            for j in range(5):
-                a=j*2*pi/5+t
-                def petal(b,r):
-                    return u+r*cos(b),v+r*sin(b),w+r*(.42+.49*cos(b-t))
-                mid=petal(a,radius)
-                for sign in [-1,1]:
-                    tri((u,v,w),petal(a+.55*sign,radius*.78),mid,c,13)
-            spindle(u,v,[(.022,w+.006),(0,w+.039)],'f3b348',5)
+            spindle(x,y,[(r+.005,z+h),(r+.011,z+h+.032),(r-.003,z+h+.036)],'49605a',32)
+        flowers(x,y,z,rng)
+
+
+def flowers(x,y,z,rng,border=False):
+    def edge(t,r,h):
+        return x+cos(t)*r,y+sin(t)*r,z+h
+    outer=9 if border else 24
+    # Arch the leaves over the rim, with a shallow fold following
+    # the midrib. Stagger the outer trailing leaves and upright shoots.
+    for i in range(16 if border else 52):
+        t=i*2.4+rng.uniform(-.12,.12)
+        r=rng.uniform(.33,.455) if i<outer else rng.uniform(.15,.34)
+        lift=rng.uniform(.18,.26)
+        drop=r*.85+rng.uniform(-.045,.02)
+        bend=rng.uniform(-.14,.14)
+        width=rng.uniform(.044,.069)
+        color=rng.choice(['49754a','5f8c4e','729952','789653'] if i<outer
+                         else ['8aa757','95aa5c','749947','70954f'])
+        def blade(s,side):
+            a=t+bend*s
+            d=.07+(r-.07)*s
+            k=width*side*sin(pi*s)**.64
+            h=.557+lift*(2*s-s*s)+.108*s-drop*s**3-.34*abs(k)
+            return x+d*cos(a)-k*sin(a),y+d*sin(a)+k*cos(a),z+h
+        for j in range(5):
+            a,b=j*.2,(j+1)*.2
+            for side in [-1,1]:
+                quad(blade(a,0),blade(a,side),blade(b,side),blade(b,0),color)
+    # Outward-facing blooms stand above the foliage. Use a local
+    # petal plane so the flower centres stay visible from a bench.
+    for i in range(4 if border else 20):
+        t=i*2.4+rng.uniform(-.27,.27)
+        r=rng.uniform(.17,.32) if i<(2 if border else 13) else rng.uniform(.045,.18)
+        h=1.052-r*.35+rng.uniform(-.036,.038)
+        centre=np.array(edge(t,r,h))
+        beam(edge(t,r*.6,.556),centre,.0055,'658147',4)
+        c=rng.choice(['ffcea1','fff5dc','ed8777','f3ad98'] if x<0
+                     else ['efe3ff','caa6e4','fff0ba'])
+        radius=rng.uniform(.043,.065)
+        tilt=.33+r*2.4
+        n=np.array([cos(t)*sin(tilt),sin(t)*sin(tilt),cos(tilt)])
+        u=np.array([-sin(t),cos(t),0.])
+        v=np.cross(n,u)
+        for j in range(5):
+            a=j*2*pi/5+t
+            def petal(angle,length):
+                return centre+radius*((u*cos(angle)+v*sin(angle))*length+n*length**2*.32)
+            ring=[petal(a+offset,length) for offset,length in
+                  [(-.6,.61),(-.31,.94),(0.,1.),(.31,.94),(.6,.61)]]
+            for l,k in zip(ring,ring[1:]):
+                tri(centre,l,k,c,13)
+        beam(centre-.002*n,centre+.014*n,.015,'edaa3c',7)
+        for j in range(7):
+            a=j*2*pi/7
+            b=(j+1)*2*pi/7
+            tri(centre+n*.019,centre+.014*n+.015*(u*cos(a)+v*sin(a)),
+                centre+.014*n+.015*(u*cos(b)+v*sin(b)),'ffcc58')
 
 
 def seating(hall):
@@ -384,10 +411,20 @@ def sash():
                         box(t,v-.316,h,.07,.058,.064,"ff9b93" if k%2 else "fff8c6")
 
 
+BAY_EAST = -9.94
+BAY_Z = 2.31
+BAY_GRADE = .0198
+RUNOUT = -15.63
+
+
+def bay_level(x):
+    return BAY_Z-BAY_GRADE*(x-BAY_EAST)
+
+
 def parking():
     """Six bays on a common plane, with one shared runout to the pavement."""
-    west,east=-38.,-9.94
-    def h(x):return 1.67-.035*(x-east)
+    west,east=-38.,BAY_EAST
+    h=bay_level
     # Use the actual top edge of the footpath. The kerb mesh also has
     # vertices 32 cm below it, which must not become ramp destinations.
     with Path('game/town/oldcity/streets00.bin').open('rb') as file:
@@ -403,7 +440,7 @@ def parking():
     def pt(x,t):
         y,z=[np.interp(x,edge[:,0],edge[:,i]) for i in (1,2)]
         # Ease the grade change at each driveway lip.
-        return x,-16.5+(y+16.5)*t,h(x)+(z-h(x))*t*(.76+.72*t-.48*t*t)
+        return x,RUNOUT+(y-RUNOUT)*t,h(x)+(z-h(x))*t*(.94+.18*t-.12*t*t)
     for l,r in zip(xs,xs[1:]):
         quad(pt(l,0),pt(r,0),(r,-8.78,h(r)),(l,-8.78,h(l)),'b7ab96',14)
         for i in range(10):
@@ -419,7 +456,18 @@ def parking():
         quad((*i[:2],-.48),(*j[:2],-.48),j,i,'d1c1a6',1)
     rail(a,b)
     rail(b,c,skip_start=True)
-    rail(c,(-3.1,-12.55,1.44),skip_start=True)
+    # Return to the lower landing with a cheek wall. Continue the
+    # retaining face to where the two surfaces meet the same sidewalk.
+    low=(east,-12.55,1.67)
+    rail(low,(-3.1,-12.55,1.44),skip_start=True)
+    rail(c,pt(east,0),skip_start=True)
+    quad(low,(east,RUNOUT,1.67),pt(east,0),c,'c4b496',1)
+    _,ey,ez=pt(east,1)
+    def verge(y):
+        return east,y,1.67+(ez-1.67)*max(0.,(y+16.5)/(ey+16.5))
+    for k in range(10):
+        start,end=pt(east,k*.1),pt(east,(k+1)*.1)
+        quad(verge(start[1]),verge(end[1]),end,start,'c4b496',1)
     # Short, chamfered wheel stops inside the bays, clear of parked tyres.
     for i in range(6):
         x=-35.02+i*4.5
@@ -511,7 +559,7 @@ def concourse():
     rail((8.,-16.39,1.44),(28.,-16.39,0.))
     # The west return used to climb 2.65 m in 2.36 m horizontally.
     # Turn the flight along the wall. Leave flat landings at each end.
-    high=2.6521
+    high=bay_level(-38.)
     left=-40.36
     slab(left,-38.,-3.94,-2.5)
     slab(-38.,-36.45,-3.49,-2.5)
@@ -546,18 +594,19 @@ def concourse():
             box(x,(a+b)*.5,z+.54,.21,a-b,.091,LIP)
         box(bed,(a+b)*.5,z+.40,2.31,a-b,.08,'65513a')
         rng=np.random.default_rng(913+int(-a))
-        for i in range(55):
-            x=rng.uniform(left+.27,-38.20)
-            y=rng.uniform(b+.15,a-.15)
-            w=rng.uniform(.15,.34)
-            spindle(x,y,[(w*.74,z+.47),(w,z+.61),(w*.60,z+.792),(0.,z+.851)],
-                    rng.choice(['718949','91ac54','739244','7d9f59']),7)
-            if i%3==0:
-                for k in range(5):
-                    spindle(x+w*.55*cos(1.257*k),y+w*.55*sin(1.257*k),
-                            [(.046,z+.80),(.052,z+.852),(0.,z+.89)],'ffdbb8' if i%2 else 'f39c82',5)
-    box(-39.18,-21.9,-.35,2.50,.19,3.678,'c1ae91',1)
-    box(-39.18,-21.9,3.328,2.50,.22,.082,LIP)
+        # Stagger mixed perennials clear of both stone copings.
+        for row in range(9):
+            for column in range(3):
+                x=bed+(column-1)*.62+rng.uniform(-.065,.065)
+                y=b+(row+.5)*(a-b)/9+rng.uniform(-.08,.08)
+                flowers(x,y,z-.087,rng,True)
+    # House 16609 sits above a cut in the station verge. Follow its
+    # actual angled sill and turn the plinth under both end walls.
+    sill=[(-54.682,-11.681),(-43.717,-9.956),(-41.977,-21.020),(-52.942,-22.745)]
+    for a,b in zip(sill,sill[1:]+sill[:1]):
+        quad((*a,-.42),(*b,-.42),(*b,3.071),(*a,3.071),'bfae99',1)
+    box(-39.18,-21.9,-.35,2.50,.19,high+.96,'c1ae91',1)
+    box(-39.18,-21.9,high+.61,2.50,.22,.082,LIP)
     # Regrade the east junction once. The apron and the outgoing path
     # previously occupied the same strip, with a 58 cm difference in height.
     # Rows run from the plaza to the actual outer verge of the old footpath.
@@ -745,6 +794,13 @@ def subgrade():
             for j in (-1,0,1):
                 at=x+i,z+j
                 caps[at]=min(caps.get(at,999.),y-.14)
+    # Fill the trench left between the cut for the stairs and the west
+    # neighbour. Blend the last few metres up to the street-side hedge.
+    for x in range(9841,9854):
+        for z in range(9878,9897):
+            u,v,_=(np.array([x,88.3,z])-[9881.99,88.3,9859.27])@basis.T
+            if -45.<u< -40.22 and -21.62<v< -9.48:
+                caps[x,z]=88.30+3.024+.082*max(0.,-v-16.)
     with Path('game/terrain/places/terminal91_ground.bin').open('wb') as file:
         for (x,z),y in sorted(caps.items()):
             file.write(struct.pack('<HHf',x,z,y))
@@ -1121,6 +1177,30 @@ def write(suffix=''):
     print(len(v),'triangles')
 
 
+def verify_bays():
+    # Measure the steepest direction on the actual float32 triangles.
+    # A longitudinal-only measurement misses crossfall on the runout.
+    with Path('game/terrain/places/terminal91.bin').open('rb') as file:
+        def block():
+            count,length=struct.unpack('<II',file.read(8))
+            raw=zlib.decompress(file.read(length))
+            assert len(raw)==count
+            return np.frombuffer(raw,'<f4')
+        points=block().reshape(-1,3,3)
+        block()  # normals
+        paint=block().reshape(-1,3,4)
+    surface=points[np.rint(paint[:,0,3]*255)==14]
+    distance=(surface-[9881.99,88.3,9859.27])@np.array([-.3429,0.,-.9394])
+    stalls=distance.min(axis=1)>RUNOUT-.005
+    edges=surface[:,1:]-surface[:,:1]
+    normal=np.cross(edges[:,0],edges[:,1])
+    grade=np.linalg.norm(normal[:,[0,2]],axis=1)/np.abs(normal[:,1])
+    assert np.isfinite(grade).all()
+    assert grade[stalls].max()<=.02 and grade[~stalls].max()<=.10
+    print("Parking: %d faces, bays %.4f%%, runout %.4f%%" %
+          (len(grade),100*grade[stalls].max(),100*grade[~stalls].max()))
+
+
 if __name__=='__main__':
     porch()
     entrance()
@@ -1138,6 +1218,7 @@ if __name__=='__main__':
     interchange(hall)
     planters(hall)
     write()
+    verify_bays()
     from rail_halls import restore_room
     Path('game/terrain/places/halls_91.bin').write_bytes(restore_room())
     for sign,label in [(-1,'_left'),(1,'_right')]:

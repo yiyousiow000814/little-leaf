@@ -34,7 +34,7 @@ func walk(label,route):
 				var start=minf(p.z,q.z)
 				s.z=lerpf(start,5.264832,ceilf((s.x-35.95)/.384)/25.)
 			if label.begins_with("west_stair") and s.y< -3.941 and s.y> -8.74:
-				s.z=2.6521*ceilf((-3.94-s.y)/.30)/16.
+				s.z=2.865588*ceilf((-3.94-s.y)/.30)/16.
 			var target=at(s.x,s.y,s.z)
 			var stride=target-player.foot
 			stride.y=0.
@@ -98,7 +98,7 @@ func check_parking():
 			var gap=INF
 			for i in size:
 				var p=pts[start+384+wheel*size+i]-Station.ORIGIN
-				gap=minf(gap,p.y-1.67+.035*(p.dot(Station.RIGHT)+9.94))
+				gap=minf(gap,p.y-2.31+.0198*(p.dot(Station.RIGHT)+9.94))
 			worst=maxf(worst,absf(gap))
 	print("12 tyre contacts, max gap ",worst)
 	if worst>.004:failures+=1
@@ -162,16 +162,16 @@ func run():
 		[-19.72,-21.007,2.4991],[-17.02,-20.7788,2.3379],[-12.52,-20.4237,2.0733]]
 	for bay in bays:
 		var x=bay[0]
-		var level=1.67-.035*(x+9.94)
+		var level=2.31-.0198*(x+9.94)
 		var path=[Vector3(x,bay[1]-.35,bay[2])]
 		for k in range(10,-1,-1):
 			var t=k*.1
-			path.append(Vector3(x,lerpf(-16.5,bay[1],t),lerpf(level,bay[2],t*(.76+.72*t-.48*t*t))))
+			path.append(Vector3(x,lerpf(-15.63,bay[1],t),lerpf(level,bay[2],t*(.94+.18*t-.12*t*t))))
 		path.append(Vector3(x,-10.,level))
 		paths["bay_%s"%x]=path
 	paths["lower_walk"]=[Vector3(-35.,-5.,0),Vector3(-7.,-5.,0)]
 	paths["west_stair"]=[Vector3(-37.35,-3.32,0),Vector3(-39.18,-3.32,0),Vector3(-39.18,-3.94,0),
-		Vector3(-39.18,-8.74,2.6521),Vector3(-39.18,-9.59,2.6521),Vector3(-37.48,-9.59,2.634)]
+		Vector3(-39.18,-8.74,2.865588),Vector3(-39.18,-9.59,2.865588),Vector3(-37.48,-9.59,2.855292)]
 	paths["east_turn"]=[Vector3(36.,-8.,0),Vector3(40.84,-8.,-.02),Vector3(40.84,-10.34,.042),Vector3(41.4,-13.55,.12),Vector3(41.4,-14.45,.206),Vector3(41.4,-14.95,.28)]
 	paths["east_path"]=[Vector3(41.4,-13.55,.12),Vector3(41.48,-12.34,.068),Vector3(41.52,-10.34,.042),Vector3(42.,-8.13,-.022),Vector3(42.45,-5.128,-.35),Vector3(42.45,-3.75,-.51),Vector3(42.45,-2.88,-.67)]
 	# Walk the boarding strips on either side of the platform furniture.
