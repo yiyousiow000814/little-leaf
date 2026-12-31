@@ -64,4 +64,14 @@ void fragment(){
 	if(kind==7) e=mix(c*0.55*amb,mix(c,vec3(1.0,0.93,0.78),0.35)*1.15,train_lamp);
 	EMISSION=e; ROUGHNESS=1.0;
 }
-void light(){ float d=clamp(dot(NORMAL,LIGHT),0.0,1.0); d=smoothstep(0.06,0.22,d); DIFFUSE_LIGHT+=d*ATTENUATION*LIGHT_COLOR*0.24; }
+void light(){
+	float d=smoothstep(0.06,0.22,clamp(dot(NORMAL,LIGHT),0.0,1.0));
+	// The climate rig also illuminates the terrain. Limit its contribution
+	// inside to the reference sun, preserving shadow and day/night variation.
+	vec3 key=LIGHT_COLOR;
+	if(LIGHT_IS_DIRECTIONAL){
+		float daylight=min(.9,max(key.r,max(key.g,key.b)));
+		key=daylight*(car>=6 ? vec3(1.,.871,.687) : vec3(1.,.434,.216));
+	}
+	DIFFUSE_LIGHT+=d*ATTENUATION*key*.24;
+}

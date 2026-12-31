@@ -29,18 +29,25 @@ static func 装(根:Node, 浅:=false, 天:=Color(.80,.86,.95), 地:=Color(.55,.5
 				else:
 					var s:=ShaderMaterial.new(); s.shader=纱 if 类(n)==8 else sh; s.set_shader_parameter("car",car); s.set_shader_parameter("base",o.albedo_color); s.set_shader_parameter("kind",1 if o.metallic>.5 else 类(n)); s.set_shader_parameter("sway",软); s.set_shader_parameter("axis",1 if n in ["walz","ashz"] else (2 if n in ["waly","ashy"] else 0)); s.set_shader_parameter("grain",.07 if 浅 else .2); s.set_shader_parameter("fill",.80); s.set_shader_parameter("shade",Color(.80,.72,.70) if 浅 else Color(.67,.58,.68)); s.set_shader_parameter("sky",天); s.set_shader_parameter("ground",地)
 					# Balance the evening bounce by fabric. Keep the imported weave and AO.
-					if 浅 and n=="tat":
-						s.set_shader_parameter("base",Color(.61,.63,.39))
-					elif not 浅:
+					if 浅:
+						if n=="tat":s.set_shader_parameter("base",Color(.58,.595,.365))
+						elif n in ["ash","ashy","ashz"]:s.set_shader_parameter("base",Color(.78,.684,.477))
+						elif n=="壁2":s.set_shader_parameter("base",Color(.625,.775,.67))
+						elif n=="sea":s.set_shader_parameter("base",Color(.34,.655,.565))
+						elif n=="coral":s.set_shader_parameter("base",Color(.935,.577,.43))
+					else:
 						if n=="carpet":
 							s.set_shader_parameter("base",Color(1.,.87,.73))
 							s.set_shader_parameter("bounce",Vector3(.92,.54,.36))
-							s.set_shader_parameter("pile",.24)
+							s.set_shader_parameter("pile",.32)
 						elif n=="velT":
-							s.set_shader_parameter("base",Color(.315,.43,.39))
+							s.set_shader_parameter("base",Color(.315,.386,.36))
 							s.set_shader_parameter("bounce",Vector3(.42,.48,.39))
+						elif n in ["curt","velP"]:
+							s.set_shader_parameter("base",Color(.47,.28,.31))
+							s.set_shader_parameter("bounce",Vector3(.28,.16,.11))
 						elif n=="linA":
-							s.set_shader_parameter("bounce",Vector3(.46,.22,.08))
+							s.set_shader_parameter("bounce",Vector3(.42,.36,.19))
 						elif n in 木 or n in 绒:
 							s.set_shader_parameter("bounce",Vector3(.22,.12,.085))
 					if o.albedo_texture:s.set_shader_parameter("tex",o.albedo_texture); s.set_shader_parameter("has_tex",true)
