@@ -25,6 +25,9 @@ void vertex() {
 	if((abs(tea.x)<5.58 && tea.y>-.1 && tea.y<2.28+.147*tea.x) ||
 		all(lessThan(abs(bay+vec2(8.45,3.62)),vec2(2.33,3.28))))detail=0.;
 	if(all(lessThan(abs(foot.xz-vec2(10701.87,6877.8)),vec2(3.63,2.12))))detail=0.;
+	vec2 dock=foot.xz-vec2(10090.54,8643.53);
+	vec2 pier=vec2(dot(dock,vec2(.1615,-.9869)),dot(dock,vec2(.9869,.1615)));
+	if(pier.x> -5.34 && pier.x<5.45 && pier.y>-.02 && pier.y<2.4)detail*=smoothstep(.87,2.4,pier.y);
 	vec2 lake=foot.xz-vec2(5898.,5868.);
 	float shore=1.-smoothstep(24.,49.,length(lake));
 	if(shore>0.){

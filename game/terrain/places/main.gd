@@ -37,6 +37,8 @@ var luoyu_lane=preload("res://terrain/hand/lane.gd").new()
 var bridge_lane=preload("res://terrain/hand/lane.gd").new()
 var snow_cars=preload("res://terrain/places/snowgate_cars.gd").new()
 const GRANARY=preload("res://terrain/places/nanmai_shop.gd")
+const FERRY_SHOP=preload("res://terrain/places/ferry_shop.gd")
+var ferry_slot:int
 var lake_slot:int
 var tea_slot:int
 var textile_slot:int
@@ -234,6 +236,12 @@ func _ready():
 	craft.reserve(materials)
 	snow_cladding.reserve(materials,craft.maps)
 	villages.reserve(materials,craft.maps)
+	ferry_slot=materials.size()
+	for kind in 3:
+		var ferry_finish=ShaderMaterial.new()
+		ferry_finish.shader=preload("res://terrain/places/ferry_finish.gdshader")
+		ferry_finish.set_shader_parameter("kind",kind)
+		materials.append(ferry_finish)
 	lake_slot=materials.size()
 	var siding=ShaderMaterial.new()
 	siding.shader=preload("res://terrain/places/lake_board.gdshader")
@@ -815,6 +823,21 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				if edges.is_empty():continue
 				geometry=edges
 				edges=[]
+			if source=="wheat/dukou/homes.bin":
+				var id=rows[i+1]
+				FERRY_SHOP.open(id,geometry)
+				if id==563179:
+					var booth=FileAccess.open("res://terrain/places/ferry_store.bin",FileAccess.READ)
+					block(booth)
+					for slot in [ferry_slot,textile_slot,tea_slot+1,ferry_slot+1]:
+						meshes.append(surface(block(booth),block(booth),block(booth),slot))
+				if id in FERRY_SHOP.SURFACES:
+					meshes.append(surface(geometry[0],geometry[1],geometry[2],ferry_slot+FERRY_SHOP.SURFACES[id]))
+					if edges.is_empty():continue
+					geometry=edges
+					edges=[]
+			if source=="wheat/dukou/village.bin":
+				stone_lane.take(source,rows[i+1],geometry,forest)
 			if source=="wheat/huwei/homes.bin":
 				preload("res://terrain/places/lake_shop.gd").open(rows[i+1],geometry)
 				if rows[i+1]==317205:
@@ -849,6 +872,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source=="wheat/qiaotou/village.bin" and rows[i+1]==3879743:
 				preload("res://terrain/places/bridge_tea.gd").utility(geometry)
 			if villages.take(source,rows[i+1],geometry,edges,forest):continue
+			if source=="wheat/dukou/village.bin" and rows[i+1]==13110765:
+				FERRY_SHOP.clear_pavement(geometry)
 			if source=="terrain/places/junctions.bin" and rows[i+1]==2921245:
 				preload("res://terrain/places/lake_shop.gd").retire_canopy(geometry)
 			if source=="wheat/dongcha/village.bin" and rows[i+1] in [24343910,29927616]:

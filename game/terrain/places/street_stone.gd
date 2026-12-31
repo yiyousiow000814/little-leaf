@@ -7,7 +7,9 @@ const EAST=Rect2(24083.,13193.,33.,40.)
 const EAST_MARKET=Rect2(10643.,6859.,109.,30.)
 const TEA_STREET=Rect2(7745.,4996.,58.,78.)
 const LAKE=Rect2(5870.,5828.,42.,78.)
+const LANDING=Rect2(10080.,8586.,40.,125.)
 const BANK = {
+	"wheat/dukou/village.bin":[[2463484],[4369314],[3353914]],
 	"terrain/places/junctions.bin":[[2613153],[],[]],
 	"wheat/huwei/village.bin":[[],[3755095],[3044097]],
 	"wheat/qiaotou/village.bin":[[2089094],[3562761],[2799965]],
@@ -20,6 +22,8 @@ const BANK = {
 	"town/leaf/streets01.bin":[[],[],[1592039,1639248,4208732,5615911,1962318,2422482,4503075,4928482,5673148,5758903]]
 }
 const CURVES = [
+	[Vector2(10095.26,8600),Vector2(10095.97,8606),Vector2(10096.56,8612),Vector2(10096.97,8618),Vector2(10097.22,8624),Vector2(10097.30,8630),Vector2(10097.14,8636),Vector2(10096.74,8642),Vector2(10096.15,8648),Vector2(10095.41,8654),Vector2(10094.44,8660),Vector2(10093.20,8663),Vector2(10082.09,8665),Vector2(10082.14,8671),Vector2(10089.,8677),Vector2(10090.27,8680),Vector2(10089.42,8686),Vector2(10088.6,8689),Vector2(10081.,8711)],
+	[Vector2(10107.26,8600),Vector2(10107.97,8606),Vector2(10108.56,8612),Vector2(10108.97,8618),Vector2(10109.22,8624),Vector2(10109.30,8630),Vector2(10109.14,8636),Vector2(10108.74,8642),Vector2(10108.15,8648),Vector2(10107.41,8654),Vector2(10106.44,8660),Vector2(10105.42,8668),Vector2(10105.31,8671),Vector2(10106.9,8677),Vector2(10106.5,8680),Vector2(10102.11,8686),Vector2(10101.04,8689),Vector2(10094.,8711)],
 	[Vector2(5896.46,5840),Vector2(5893.57,5848),Vector2(5891.24,5856),Vector2(5889.09,5864),Vector2(5887.05,5872),Vector2(5883.53,5880),Vector2(5879.13,5888),Vector2(5875.,5896)],
 	[Vector2(5904.27,5840),Vector2(5901.17,5848),Vector2(5898.71,5856),Vector2(5896.54,5864),Vector2(5894.48,5872),Vector2(5891.17,5880),Vector2(5886.45,5888),Vector2(5882.,5896),Vector2(5877.64,5904)],
 	[Vector2(7744,5012.4),Vector2(7750,5017.28),Vector2(7754,5020.63),Vector2(7758,5024.18),Vector2(7762,5027.91),Vector2(7766,5031.76),Vector2(7770,5035.69),Vector2(7774,5039.75),Vector2(7778,5044.),Vector2(7782,5048.25),Vector2(7786,5052.74),Vector2(7790,5057.44),Vector2(7794,5062.14),Vector2(7798,5066.74),Vector2(7804,5074.)],
@@ -74,7 +78,7 @@ func take(source:String,offset:int,geo:Array,forest:Dictionary):
 		var mid:Vector3=(vs[i]+vs[i+1]+vs[i+2])/3.
 		var p:=Vector2(mid.x,mid.z)
 		var alley=offset==3679528 or offset==4656956
-		if (alley and (p.x<10707. or p.x>10724. or p.y<6872.)) or not BEND.has_point(p) and not CROSSING.has_point(p) and not EAST.has_point(p) and not EAST_MARKET.has_point(p) and not TEA_STREET.has_point(p) and not LAKE.has_point(p):
+		if (alley and (p.x<10707. or p.x>10724. or p.y<6872.)) or not BEND.has_point(p) and not CROSSING.has_point(p) and not EAST.has_point(p) and not EAST_MARKET.has_point(p) and not TEA_STREET.has_point(p) and not LAKE.has_point(p) and not LANDING.has_point(p):
 			for j in range(i,i+3):
 				vs[write]=vs[j]
 				ns[write]=ns[j]
@@ -96,7 +100,7 @@ func take(source:String,offset:int,geo:Array,forest:Dictionary):
 			if kind==0:up=Vector3.UP
 			n.append(up)
 			# This export also carries the cream centre paint in Kerb.
-			var stripe=offset in [5777829,3562761,3755095] and cs[i].r>.93 and cs[i].g>.86 and st.y>3.
+			var stripe=offset in [5777829,3562761,3755095,4369314] and cs[i].r>.93 and cs[i].g>.86 and st.y>3.
 			c.append(Color(float(kind)*.5,1. if stripe else 0.,(1. if offset==4656956 else .5) if alley else 0.,1.))
 			uv.append(st)
 	if v.is_empty():return

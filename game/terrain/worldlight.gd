@@ -180,6 +180,13 @@ func advance(delta: float):
 		sun.look_at(sun.global_position-beam,Vector3.UP)
 		for receiver in receivers:receiver.set_shader_parameter("sun_dir",beam)
 		env.ambient_light_color=env.ambient_light_color.lerp(Color("dfd9e8"),lake*.73)
+	var landing=(1.-smoothstep(50.,106.,Vector2(last_eye.x-10096.,last_eye.z-8630.).length()))*smoothstep(7.,9.8,hour)*(1.-smoothstep(11.,14.,hour))*(1.-smoothstep(.0,.5,rain))
+	if landing>0.:
+		lane_paint.set_shader_parameter("afternoon",landing)
+		var beam=sun.global_basis.z.lerp(Vector3(.482,.672,.562),landing).normalized()
+		sun.look_at(sun.global_position-beam,Vector3.UP)
+		for receiver in receivers:receiver.set_shader_parameter("sun_dir",beam)
+		env.ambient_light_color=env.ambient_light_color.lerp(Color("ddd4e9"),landing*.71)
 	# Fog fades at camera height above *local* terrain, keeping the mountain
 	# streets in their own air. Atlas views must still show the archipelago.
 	var survey := smoothstep(180.,1850.,altitude)
