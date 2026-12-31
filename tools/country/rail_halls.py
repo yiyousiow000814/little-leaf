@@ -314,6 +314,7 @@ def terminal(h):
     a=math.asin(19/rad)
     profile=[(29.05+rad*math.sin(t),18.2+rad*(math.cos(t)-1)) for t in np.linspace(-a,a,33)]
     vault(profile,-48.35,24.45,24)
+    profile_ends=profile
     for v in (10.05,48.05):
         h.beam((-48.35,v,9.15),(24.45,v,9.15),.21,.25,LEAF)
     for u in (-48.35,24.45):
@@ -336,6 +337,12 @@ def terminal(h):
     for x,r,v in [(-36.45,-23.45,-3.5),(-23.45,-6.4,0),(6.6,23.6,0),(23.6,36.6,-3.5)]:
         for z in (3.14,6.07,9.12):
             h.slab(x,v-.19,r,v+.015,z-.064,z+.064,"ead5b3")
+    # Fill both fanlights between the existing radial end posts. Open
+    # air remains below the 9.2 m spring line, clear of all train paths.
+    for x in (-48.35,24.45):
+        for (a,z),(b,w) in zip(profile_ends,profile_ends[1:]):
+            if z>9.201:glass.tri((x,a,9.2),(x,a,z),(x,b,9.2),"c8f2f1")
+            if w>9.201:glass.tri((x,b,9.2),(x,a,z),(x,b,w),"c8f2f1")
     h.glazing=glass.bake()
     start=len(h.faces)
     h.seating(h.scheme["里面"][-1]["家具"], {9:16,10:26.7,11:43.7})

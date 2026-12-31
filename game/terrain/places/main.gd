@@ -287,11 +287,8 @@ func _ready():
 	meadow.shader=preload("res://terrain/places/nanmai_meadow.gdshader")
 	materials.append(meadow)
 	vault_slot=materials.size()
-	var vault=StandardMaterial3D.new()
-	vault.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-	vault.cull_mode=BaseMaterial3D.CULL_DISABLED
-	vault.albedo_color=Color(.60,.86,.91,.19)
-	vault.roughness=.34
+	var vault=ShaderMaterial.new()
+	vault.shader=preload("res://terrain/places/terminal91_glass.gdshader")
 	materials.append(vault)
 	pane_slot=materials.size()
 	var windows=materials[0].duplicate()

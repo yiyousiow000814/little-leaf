@@ -44,14 +44,20 @@ void fragment(){
 	if(finish==7)gain=.76;
 	vec2 uv=abs(dot(n.xz,vec2(.9394,-.3429)))>.68?p.yz:p.xz;
 	if(finish==3){
-		float angle=dot(eye.xz,vec2(.9394,-.3429));
-		float a=fract((uv.x*.76+uv.y+angle*1.35)*.47);
-		float band=smoothstep(.24,.27,a)*(1.-smoothstep(.36,.39,a));
-		float sky=smoothstep(-.12,.45,-eye.y);
-		float reflected=1.-smoothstep(.04,.22,abs(p.z-6.78+.36*angle));
-		c=mix(vec3(.18,.28,.31),vec3(.52,.72,.82),sky);
-		c+=.25*band+.46*reflected;
-		EMISSION=c*vec3(.19,.21,.25);
+		// Sky and glazing bar reflections run across the entire fanlight,
+		// including its curved head. Fade narrow highlights with distance.
+		vec3 ray=reflect(-eye,n);
+		float angle=dot(ray.xz,vec2(.9394,-.3429));
+		float u=uv.y+uv.x*.68+angle*1.8;
+		float aa=max(.008,fwidth(u)*.6);
+		float s=fract(u*.415);
+		float band=smoothstep(.225-aa,.225+aa,s)*(1.-smoothstep(.325-aa,.325+aa,s));
+		float thin=smoothstep(.34-aa,.34+aa,s)*(1.-smoothstep(.363-aa,.363+aa,s));
+		float sky=smoothstep(-.2,.51,ray.y);
+		float glint=1.-smoothstep(.02,.68,abs(p.z-6.73+.52*angle));
+		c=mix(vec3(.132,.21,.26),vec3(.495,.68,.805),sky);
+		c+=vec3(.31,.32,.32)*(band+.45*thin)*(1.-smoothstep(.06,.46,aa))+.23*glint;
+		EMISSION=c*vec3(.18,.21,.24);
 	} else if(finish==11){
 		EMISSION=vec3(1.,.76,.41)*1.24;
 	} else if(finish==13){
@@ -104,7 +110,20 @@ void fragment(){
 		c=mix(vec3(.134,.207,.044),vec3(.279,.363,.107),.5+.28*m+.4*(t-.5));
 		if(width<.12)c=vec3(.43,.388,.30)*(.9+.10*step(.017,fract(p.x)));
 	} else if(finish==6){
-		c*=.93+.10*sin(p.z*.92);
+		vec2 d=(p.xy-vec2(.1,4.))/vec2(6.5,7.5);
+		float t=atan(d.y,d.x);
+		float lane=t*2.546479;
+		float rise=asin(clamp((p.z-12.66)*.2,0.,.99999))*5.;
+		float joint=abs(fract(rise/.72+.5*mod(floor(lane),2.))-.5);
+		float px=clamp(fwidth(rise)*.65,.004,.2);
+		float lines=(1.-smoothstep(.006,.018+px,joint))*(1.-smoothstep(.03,.14,px));
+		float wash=sin(t*21.+p.z*1.48)*.4+cos(t*38.-rise)*.32+sin(t*3.+p.z*2.4)*.28;
+		c=mix(vec3(.148,.245,.221),vec3(.28,.432,.358),.46+.28*wash+.2*n.y);
+		c*=1.-lines*.16;
+	} else if(finish==15){
+		float profile=abs(fract(p.y/.268)-.5);
+		float width=clamp(fwidth(p.y)*2.,.003,.25);
+		c*=1.-.24*(1.-smoothstep(.015,.039+width,profile))*(1.-smoothstep(.09,.25,width));
 	} else if(finish>0){
 		vec2 pitch=vec2(.78,.37);
 		float seam=.013;
@@ -112,8 +131,8 @@ void fragment(){
 		if(finish==5){pitch=vec2(.87,.53);uv=p.xy;seam=.014;gain=.588;}
 		if(finish==4){gain=.648;pitch=vec2(.264,.092);seam=.008;}
 		if(finish==2){
-			pitch=vec2(.245,.157);
-			uv=vec2(uv.x,p.z*1.8);
+			pitch=vec2(.295,.208);
+			uv=abs(dot(n.xz,vec2(.9394,-.3429)))>.38?p.yx:p.xy;
 			seam=.009;
 			gain=.98;
 		}
@@ -123,7 +142,9 @@ void fragment(){
 		vec2 f=fract(q);
 		vec2 fade=1.-smoothstep(vec2(.18),vec2(.62),px);
 		vec2 line=(1.-smoothstep(seam/pitch-px,seam/pitch+px,min(f,1.-f)))*fade;
-		c*=1.+(seed(floor(q))-.5)*(finish==2?.34:.115)*fade.y;
+		c*=1.+(seed(floor(q))-.5)*(finish==2?.31:.115)*min(fade.x,fade.y);
+		if(finish==2)c*=vec3(1.08,1.10,1.09)*(1.-.145*f.y*fade.y);
+		if(finish==4)c*=vec3(.95,1.05,1.06);
 		float joint=max(line.x,line.y);
 		c=mix(c,finish==4?vec3(.64,.495,.36):c*.52,joint*(finish==4?.36:.82));
 	}

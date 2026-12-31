@@ -109,6 +109,20 @@ func check_parking():
 			failures+=1
 			break
 
+func check_track_detail():
+	var rails=world.get_node("rails")
+	var groups=rails.oldtown
+	var ties=0
+	var gravel=0
+	for page in rails.active.values():
+		for part in page.get_children():
+			if not part is MultiMeshInstance3D:continue
+			var multi=part.multimesh
+			if multi.mesh==groups.clips:ties+=multi.instance_count
+			if multi.mesh==groups.gravel:gravel+=multi.instance_count
+	print("Old Town rail seats ",ties," gravel runs ",gravel)
+	if ties!=752 or gravel!=96:failures+=1
+
 func run():
 	check_parking()
 	world=preload("res://terrain/world.tscn").instantiate()
@@ -120,6 +134,7 @@ func run():
 	for i in range(180):
 		if i%6==0:world.update_lod()
 		await process_frame
+	check_track_detail()
 	var paths={
 		"entry":[Vector3(.1,-11,0),Vector3(.1,11.25,0)],
 		"side":[Vector3(25.1,-8.4,0),Vector3(25.1,11.9,0)],
@@ -159,6 +174,9 @@ func run():
 		Vector3(-39.18,-8.74,2.6521),Vector3(-39.18,-9.59,2.6521),Vector3(-37.48,-9.59,2.634)]
 	paths["east_turn"]=[Vector3(36.,-8.,0),Vector3(40.84,-8.,-.02),Vector3(40.84,-10.34,.042),Vector3(41.4,-13.55,.12),Vector3(41.4,-14.45,.206),Vector3(41.4,-14.95,.28)]
 	paths["east_path"]=[Vector3(41.4,-13.55,.12),Vector3(41.48,-12.34,.068),Vector3(41.52,-10.34,.042),Vector3(42.,-8.13,-.022),Vector3(42.45,-5.128,-.35),Vector3(42.45,-3.75,-.51),Vector3(42.45,-2.88,-.67)]
+	# Walk the boarding strips on either side of the platform furniture.
+	for v in [16.97,23.64,29.73,41.01,46.65]:
+		paths["boarding_%s"%v]=[Vector3(-40.,v,1.083),Vector3(20.,v,.818)]
 	for k in paths:
 		await walk(k,paths[k])
 		paths[k].reverse()

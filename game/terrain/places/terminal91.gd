@@ -18,7 +18,7 @@ static func partition(data):
 		var mid=(pts[i]+pts[i+1]+pts[i+2])/3.-ORIGIN
 		var u=RIGHT.dot(mid)
 		var depth=INWARD.dot(mid)
-		var clock=col in CLOCK and depth< -3.5
+		if col in CLOCK and depth< -3.5:continue
 		var kind=0
 		if col in [0x6f8a86,0x617975,0x7c948a] and mid.y>11.26:continue
 		if col==0x5f7a72 and depth< -1.3 and absf(u)<2.81:continue
@@ -33,9 +33,9 @@ static func partition(data):
 				n.append(nor[j])
 				c.append(paint)
 			else:
-				pts[keep]=pts[j]+(INWARD*(-.32)+Vector3.UP*2.23 if clock else Vector3.ZERO)
+				pts[keep]=pts[j]
 				nor[keep]=nor[j]
-				tint[keep]=Color('fff6d8') if clock and col==0xf5e2ac else tint[j]
+				tint[keep]=tint[j]
 				keep+=1
 	pts.resize(keep)
 	nor.resize(keep)

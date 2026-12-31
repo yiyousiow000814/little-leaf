@@ -38,7 +38,7 @@ def box(x,y,z,w,d,h,col,kind=0):
     quad(*[(*p,z) for p in reversed(corners)],col,kind)
 
 
-def arch(x,y,z,r,t,col,full=False,depth=.09,blocks=0):
+def arch(x,y,z,r,t,col,full=False,depth=.09,blocks=0,kind=0):
     count=blocks or (52 if full else 32)
     for i in range(count):
         gap=.009 if blocks else 0.
@@ -46,7 +46,7 @@ def arch(x,y,z,r,t,col,full=False,depth=.09,blocks=0):
         b=(pi*2 if full else pi)*(i+1)/count-gap
         def pt(angle,radius,back=0.):
             return x+cos(angle)*radius,y+back,z+sin(angle)*radius
-        quad(pt(a,r),pt(a,r+t),pt(b,r+t),pt(b,r),col)
+        quad(pt(a,r),pt(a,r+t),pt(b,r+t),pt(b,r),col,kind)
         for radius in (r,r+t):
             if radius:
                 quad(pt(a,radius),pt(b,radius),pt(b,radius,depth),pt(a,radius,depth),col)
@@ -63,7 +63,7 @@ def spindle(x,y,profile,col,steps=30,kind=0):
 def opening(x,z,r,height):
     spring=z+height
     panel(x,-3.759,z,2*r,height,GLASS,3)
-    arch(x,-3.759,spring,0,r,GLASS,depth=.006)
+    arch(x,-3.759,spring,0,r,GLASS,depth=.006,kind=3)
     arch(x,-3.82,spring,r-.067,.074,IRON)
     arch(x,-3.825,spring,r+.008,.169,STONE,blocks=13)
     for sign in (-1,1):
@@ -99,10 +99,22 @@ def porch():
             for sign in [-1,1]:box(.1+sign*3.93,-3.74,z,5.28,d,h,c)
         else:box(.1,-3.74,z,13.32,d,h,c)
     box(.1,-3.75,10.23,12.28,.14,1.13,STONE,1)
-    # Existing clock and hands move together in terminal91.gd.
-    arch(.1,-3.961,11.23,1.045,.077,IRON,True,.22)
+    # Projecting clock case. Match both platform faces at 10:10.
+    arch(.1,-3.937,11.23,0,1.041,"fff7dd",True,.215,kind=12)
+    arch(.1,-3.977,11.23,1.039,.083,"365950",True,.244)
     arch(.1,-3.943,11.23,1.122,.21,STONE,True,.21)
     arch(.1,-3.972,11.23,1.326,.054,LIP,True,.24)
+    arch(.1,-3.967,11.23,1.015,.025,BRASS,True,.04)
+    for i in range(60):
+        a=i*pi/30
+        def mark(r,w,y):
+            return .1+r*cos(a)-w*sin(a),y,11.23+r*sin(a)+w*cos(a)
+        r,w=(.772,.041) if i%5==0 else (.918,.009)
+        quad(mark(r,-w,-3.946),mark(.961,-w,-3.946),mark(.961,w,-3.946),
+             mark(r,w,-3.946),"344d45" if i%5==0 else "a89c79")
+    for a,r,y in [(5*pi/6,.607,-3.967),(pi/6,.846,-3.997)]:
+        quad(mark(-.103,-.038,y),mark(r,-.019,y),mark(r,.019,y),mark(-.103,.038,y),"253f39")
+    arch(.1,-4.019,11.23,0,.068,BRASS,True,.09)
     for x in (-4.61,4.81):
         spindle(x,-5.95,[(.178,0),(.178,.24),(.126,.36),(.082,.45),(.072,3.25),(.16,3.49)],IRON,16)
         for sign in (-1,1):
@@ -150,9 +162,9 @@ def roof():
             quad(ring(a-r,h,l),ring(a+r,h,l),ring(a+r,t,l),ring(a-r,t,l),c,k)
     start=len(FACES)
     # Replace the faceted copper cap with a raised rib at each sheet joint.
-    for j in range(18):
+    for j in range(24):
         def point(i,angle,extra=0):
-            t=pi*i/36
+            t=pi*i/48
             return (.1+(6.5+extra)*cos(angle)*cos(t),4+(7.5+extra)*sin(angle)*cos(t),11.4+(5+extra)*sin(t))
         for i in range(128):
             a=i*pi/64
@@ -163,7 +175,7 @@ def roof():
             for side in (-1,1):
                 quad(point(j,a+side*.009),point(j,a,.064),point(j+1,a,.064),point(j+1,a+side*.009),"507a6d")
     spindle(.1,4.,[(1.,16.3),(1.04,16.48),(.77,16.57),(.77,17.52),(.99,17.54),(.94,17.72),(.5,18.16),(.12,18.48),(0,18.58)],COPPER)
-    spindle(.1,4.,[(.78,16.57),(.78,17.52)],"344c55",28)
+    spindle(.1,4.,[(.81,16.57),(.81,17.52)],"344c55",30)
     for i in range(10):
         t=pi*i/5
         box(.1+.79*cos(t),4.+.79*sin(t),16.51,.115,.115,1.04,FRAME)
@@ -177,22 +189,33 @@ def roof():
             box(x-width*.5+.43+i*.69,front-.124,8.82,.11,.26,.166,STONE)
     for x in [-20.5,-15.15,-9.78,9.83,15.22,20.62]:
         box(x,1.74,9.34,1.69,2.68,.96,STONE)
-        for i in range(14):
+        for i in range(32):
             def pt(j,y):
-                t=j*pi/14
+                t=j*pi/32
                 return x+.97*cos(t),y,10.27+.93*sin(t)
-            quad(pt(i,.31),pt(i+1,.31),pt(i+1,3.04),pt(i,3.04),"57636a")
+            quad(pt(i,.31),pt(i+1,.31),pt(i+1,3.04),pt(i,3.04),"657782",15)
             tri(pt(i,.31),pt(i+1,.31),(x,.31,10.27),STONE)
         arch(x,.23,10.27,.845,.142,LIP,depth=.19)
-        arch(x,.21,10.13,0,.55,GLASS,True)
+        # Cover the joints under the round windows with lead flashing.
+        box(x,.514,9.431,1.73,.76,.102,'65727b')
+        box(x,.388,9.514,1.66,.592,.057,LIP)
+        arch(x,.234,10.13,.639,.055,"bca789",True)
+        arch(x,.21,10.13,0,.55,GLASS,True,kind=3)
+        arch(x,.144,10.13,.512,.04,"767b75",True)
+        for sign in (-1,1):
+            box(x+sign*.837,.441,9.528,.089,.223,.746,STONE)
         arch(x,.15,10.13,.55,.083,FRAME,True)
         box(x,.18,9.56,.05,.089,1.14,FRAME)
         box(x,.18,10.11,1.14,.08,.05,FRAME)
     for x in [-30,-18,-12,12,18,30]:
         box(x,4.8,11.8,.94,.76,2.05,"b9694f",4)
+        box(x,4.8,13.69,1.037,.875,.088,"a95b45")
         box(x,4.8,13.84,1.11,.94,.144,STONE)
+        for y in [4.367,5.233]:
+            box(x,y,12.413,1.10,.067,.18,"596367")
         for u in [-.233,.233]:
-            spindle(x+u,4.8,[(.145,13.96),(.136,14.37),(.175,14.39),(.175,14.48),(0,14.48)],"a95b45",12)
+            spindle(x+u,4.8,[(.145,13.96),(.136,14.37),(.175,14.39),(.175,14.48),(.112,14.48),(.112,14.406)],"a95b45",24)
+            spindle(x+u,4.8,[(.112,14.406),(0.,14.406)],"583a32",24)
 
 
 
@@ -209,7 +232,57 @@ def beam(a,b,r,col,sides=7):
         quad(a+x,a+y,b+y,b+x,col)
 
 
-def seating():
+def planters(hall):
+    # Face pairs of benches towards the trains. Leave the central aisle
+    # and platform edge routes clear. Match the actual crossfall per base.
+    rng=np.random.default_rng(916)
+    for line,x,y in [(9,-29.75,14.75),(9,18.65,15.52),(10,-19.21,25.4),
+                     (10,-19.21,28.),(10,-4.90,25.4),(10,-4.90,28.),
+                     (10,12.30,25.4),(10,12.30,28.),(11,-29.73,43.1),(11,5.63,43.1)]:
+        z=hall.floor(line,x,y)
+        for i in range(18):
+            a=i*pi/9
+            b=(i+1)*pi/9
+            def edge(t,r,h):return x+cos(t)*r,y+sin(t)*r,z+h
+            quad(edge(a,.266,-.009),edge(b,.266,-.009),edge(b,.355,.573),edge(a,.355,.573),
+                 rng.choice(['976044','a67051','aa7450','936345']),8)
+            quad(edge(a,.355,.573),edge(b,.355,.573),edge(b,.311,.573),edge(a,.311,.573),'c49162')
+            tri(edge(a,.317,.562),edge(b,.317,.562),(x,y,z+.562),'533729')
+        for r,h in [(.282,.072),(.342,.45),(.357,.536)]:
+            spindle(x,y,[(r+.005,z+h),(r+.011,z+h+.032),(r-.003,z+h+.036)],'49605a',18)
+        for i in range(64):
+            t=i*2.4
+            r=rng.uniform(.14,.465)
+            h=rng.uniform(.19,.30)+.55-r*.39
+            a=edge(t,.08,.557)
+            b=edge(t+.045,r*.72,h+.105)
+            tip=edge(t,r,h)
+            for sign in (-1,1):
+                col=rng.choice(['518148','7da057','65925f','98b95b'])
+                side=edge(t+sign*.22,r*.65,h+.068)
+                outer=edge(t+sign*.112,r*.90,h+.046)
+                tri(a,side,b,col)
+                tri(b,side,outer,col)
+                tri(b,outer,tip,col)
+        for i in range(16):
+            t=i*2.4
+            r=rng.uniform(.05,.315)
+            h=.985-r*.57+rng.uniform(-.085,.06)
+            u,v,w=edge(t,r,h)
+            beam(edge(t,r*.6,.556),(u,v,w),.008,'6a8c46',4)
+            c=rng.choice(['fcdda7','fff2db','fa9b91','f6bcb7']) if x<0 else rng.choice(['efe5ff','c3a0db','fff0ba'])
+            radius=rng.uniform(.041,.064)
+            for j in range(5):
+                a=j*2*pi/5+t
+                def petal(b,r):
+                    return u+r*cos(b),v+r*sin(b),w+r*(.42+.49*cos(b-t))
+                mid=petal(a,radius)
+                for sign in [-1,1]:
+                    tri((u,v,w),petal(a+.55*sign,radius*.78),mid,c,13)
+            spindle(u,v,[(.022,w+.006),(0,w+.039)],'f3b348',5)
+
+
+def seating(hall):
     # Match every bench in the graded hall, including the platform slope.
     with Path('game/terrain/places/halls_oldcity.bin').open('rb') as file:
         def block():
@@ -234,6 +307,11 @@ def seating():
         rows.append((x,y,base,side))
     # Move 40 cm away from the west aisle for continuous walking clearance.
     rows.extend([(x,-6.4,0.,1.) for x in (-12.,12.)])
+    # A two-sided waiting seat between the last canopy bay and the bridge.
+    # Keep its feet and both backs out of the island's 26.7 m walking line.
+    for side in (-1,1):
+        y=28.25-.377*side
+        rows.append((27.20,y,hall.floor(10,27.20,y),side))
     for x,y,base,side in rows:
         for i in range(4):
             box(x,y+side*(.13*i-.199),base+.41,2.4,.116,.054,["cc945f","b57f54","d39b66","c48c56"][i],8)
@@ -242,20 +320,36 @@ def seating():
         for xx in (x-.975,x+.975):
             def p(d,h):return xx,y+side*d,base+h
             for sign in (-1,1):
-                box(xx,y+side*sign*.235,base-.022,.131,.11,.048,IRON)
-                beam(p(sign*.23,.009),p(sign*.15,.401),.033,IRON)
-            beam(p(-.269,.398),p(.259,.398),.041,IRON)
-            beam(p(.204,.406),p(.292,.903),.026,IRON)
+                box(xx,y+side*sign*.249,base-.026,.143,.192,.052,IRON)
+                beam(p(sign*.23,.009),p(sign*.15,.394),.033,IRON)
+                for k in range(5):
+                    def web(i):
+                        a=i*pi/10
+                        return p(sign*(.022+.15*cos(a)),.22+.163*sin(a))
+                    beam(web(k),web(k+1),.022,IRON)
+            beam(p(-.245,.39),p(.271,.39),.033,IRON)
+            beam(p(.265,.39),p(.334,.866),.026,IRON)
+            # Cast feet splay out to the base plates. The ironwork sits
+            # behind the back slats, with only the bolt heads showing.
+            for sign in [-1,1]:
+                for j in range(6):
+                    def bracket(i):
+                        t=i*pi/12
+                        return p(sign*(.281-.085*cos(t)),.101-.097*sin(t))
+                    beam(bracket(j),bracket(j+1),.019,IRON)
+            for h,d in [(.625,.202),(.804,.253)]:
+                beam(p(d-.053,h),p(.307 if h<.7 else .326,h),.016,BRASS)
+                beam(p(d-.058,h),p(d-.049,h),.024,'735538')
+            for i in range(4):
+                spindle(xx,y+side*(.13*i-.199),[(.016,base+.462),(.012,base+.47),(0.,base+.471)],'886345',8)
             beam(p(-.212,.452),p(-.212,.597),.023,IRON)
             for j in range(5):
                 def curve(i):
                     a=pi*i/10
                     return p(-.112-.10*cos(a),.597+.10*sin(a))
                 beam(curve(j),curve(j+1),.022,IRON)
-            beam(p(-.112,.697),p(.207,.697),.022,IRON)
-            for i in range(2):
-                h=.629+.179*i
-                beam(p(.166+i*.051,h),p(.151+i*.051,h),.016,BRASS)
+            beam(p(-.112,.697),p(.314,.697),.022,IRON)
+
     # Small three-light standards occupy unused bays between the benches.
     for x,y in [(-9.,-7.),(9.,-7.),(-32.8,25.45),(-11.45,28.1),(8.7,25.45),(-21.9,43.12),(9.1,43.12)]:
         z=0. if y<0. else .901-.004*x
@@ -942,15 +1036,33 @@ def interchange(hall):
                 def edge(k):
                     return x,y+.09*cos(k*pi/6),8.803-.094*sin(k*pi/6)
                 tri((x,y,8.803),edge(j),edge(j+1),LIP)
+    # Transoms at the ends stop exactly at the arc, with a raised,
+    # ventilated ridge over the centre. No change to the train clearance.
+    for x in (-48.35,24.45):
+        for z in (11.42,13.72,15.96):
+            radius_y=(radius**2-(z-18.2+radius)**2)**.5
+            box(x,29.05,z,.078,2*radius_y,.063,"749183")
+    for y in (28.38,29.72):
+        box(-11.95,y,18.199,72.8,.07,.061,IRON)
+        box(-11.95,y,18.537,72.8,.094,.055,"8aa194")
+    for j,x in enumerate(np.linspace(-48.35,24.45,49)):
+        for y in (28.38,29.72):
+            box(x,y,18.205,.049,.052,.34,IRON)
+            x2=x+72.8/48.
+            if j%2==0:
+                if j<48:beam((x,y,18.24),(x2,y,18.547),.018,IRON,5)
+                if j:beam((x,y,18.24),(x-72.8/48.,y,18.547),.018,IRON,5)
+    for y in (28.21,29.89):
+        quad((-48.35,y,18.514),(24.45,y,18.514),(24.45,29.05,18.749),(-48.35,29.05,18.749),"89a89a")
     # Double-faced platform clock, 10:10 like the facade.
     x,y=-8.96,25.38
-    z=hall.floor(10,x,y)
-    spindle(x,y,[(.21,z-.02),(.21,z+.14),(.159,z+.22),(.11,z+.43),(.064,z+.52),
+    z=hall.floor(10,x,y)+.83
+    spindle(x,y,[(.21,z-.85),(.21,z-.69),(.159,z-.61),(.11,z-.40),(.064,z-.31),
                  (.064,z+3.91),(.139,z+4.02),(.032,z+4.22),(0,z+4.23)],IRON,16)
-    beam((x,y,z+3.88),(x,y+1.45,z+3.88),.055,IRON)
+    beam((x,y,z+3.88),(x,y+1.96,z+3.88),.055,IRON)
     beam((x,y,z+3.21),(x,y+.76,z+3.88),.042,IRON)
-    beam((x,y+1.12,z+3.88),(x,y+1.12,z+3.56),.055,BRASS)
-    y+=1.12
+    beam((x,y+1.63,z+3.88),(x,y+1.63,z+3.56),.055,BRASS)
+    y+=1.63
     z+=3.06
     def dial(angle,r,offset):
         return (x+offset,y+r*cos(angle),z+r*sin(angle))
@@ -964,6 +1076,11 @@ def interchange(hall):
     for s in (-1,1):
         for a,r in [(5*pi/6,.267),(pi/6,.387)]:
             beam((x+s*.119,y,z),dial(a if s>0 else pi-a,r,s*.119),.021,'304139')
+    for i in range(9):
+        def loop(j):
+            a=j*pi/18
+            return (x,25.38+.91-.91*cos(a),z+2.94+.91*sin(a))
+        beam(loop(i),loop(i+1),.026,IRON)
     for x in (-15.4,-12.2):
         floor=hall.floor(10,x,25.29)
         spindle(x,25.29,[(.128,floor-.01),(.128,floor+.177),(.057,floor+.23),(.045,4.21)],IRON,12)
@@ -991,8 +1108,13 @@ def write(suffix=''):
     v,c,n=v[keep],c[keep],n[keep]
     n/=np.linalg.norm(n,axis=1)[:,None]
     basis=np.array([[.9394,0,-.3429],[-.3429,0,-.9394],[0,1,0]])
+    normals=np.repeat(n[:,None,:],3,axis=1)
+    dome=c[:,3]==6
+    if dome.any():
+        gradient=(v[dome]-[.1,4.,12.66])/np.square([6.5,7.5,5.])
+        normals[dome]=gradient/np.linalg.norm(gradient,axis=2,keepdims=True)
     with Path('game/terrain/places/terminal91'+suffix+'.bin').open('wb') as f:
-        for block in (v@basis+[9881.99,88.3,9859.27],(n@basis).repeat(3,axis=0),c.repeat(3,axis=0)/255):
+        for block in (v@basis+[9881.99,88.3,9859.27],normals@basis,c.repeat(3,axis=0)/255):
             raw=block.astype('<f4').tobytes()
             blob=zlib.compress(raw,9)
             f.write(struct.pack('<II',len(raw),len(blob))+blob)
@@ -1004,7 +1126,6 @@ if __name__=='__main__':
     entrance()
     roof()
     subgrade()
-    seating()
     sash()
     returns()
     vaulted_hall()
@@ -1012,7 +1133,10 @@ if __name__=='__main__':
     scheme = next(h for h in read('旧城区/房子设计/大房子/大房子.json') if h['编号']==91)
     station_walls(scheme)
     from rail_halls import Hall
-    interchange(Hall(0,read('共用/火车加宽/月台边.json')['月台边']))
+    hall=Hall(0,read('共用/火车加宽/月台边.json')['月台边'])
+    seating(hall)
+    interchange(hall)
+    planters(hall)
     write()
     from rail_halls import restore_room
     Path('game/terrain/places/halls_91.bin').write_bytes(restore_room())

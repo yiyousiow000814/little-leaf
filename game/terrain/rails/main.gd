@@ -12,6 +12,7 @@ var streams := {}
 var active := {}
 var track := ShaderMaterial.new()
 var fittings := StandardMaterial3D.new()
+var oldtown=preload("res://terrain/rails/oldtown.gd").new()
 var sleeper := BoxMesh.new()
 var cable := CylinderMesh.new()
 
@@ -60,6 +61,7 @@ func read_page(i: int) -> Node3D:
 				if survey>=0:
 					StationSurvey.rails(arrays,centers[i],survey)
 					if arrays[Mesh.ARRAY_INDEX].is_empty():continue
+				oldtown.shade_bed(centers[i],arrays)
 				var bed := MeshInstance3D.new()
 				bed.mesh = ArrayMesh.new()
 				bed.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
@@ -79,6 +81,7 @@ func read_page(i: int) -> Node3D:
 						preload("res://terrain/stations/tie.gd").batch(body,stops.tie_mesh,frames)
 					size=field.size()
 					if not size:continue
+				if k==4:oldtown.fit(body,centers[i],field)
 				var detail := MultiMeshInstance3D.new()
 				var multi := MultiMesh.new()
 				multi.mesh = sleeper if k==4 else cable
