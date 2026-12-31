@@ -9,12 +9,14 @@ var points := {}
 func _initialize():
 	call_deferred("run")
 
-func record(id: String, area: String, x: float, z: float, y: float):
-	points.get_or_add(id, []).append([area, x, z, y])
+func record(id: String, area: String, x: float, z: float, y: float, axis: Vector2, width: float):
+	var row=[area, x, z, y]
+	if OS.get_cmdline_user_args().size()==2:row.append_array([axis.x,axis.y,width])
+	points.get_or_add(id, []).append(row)
 
 func run():
 	var args := OS.get_cmdline_user_args()
-	if args.size() != 1:
+	if args.size()!=1 and not (args.size()==2 and args[1]=="--axes"):
 		push_error("Supply an output JSON path")
 		quit(1)
 		return
@@ -24,7 +26,7 @@ func run():
 		var entries: Dictionary = villages.regions[slug][1]
 		for id in entries:
 			for door in entries[id]:
-				record(str(id), slug, door[0], door[2], door[1])
+				record(str(id), slug, door[0], door[2], door[1], Vector2.from_angle(door[3]), door[4])
 	villages.queue_free()
 	var west = preload("res://terrain/places/westbay.gd").new()
 	for filename in DirAccess.get_files_at(Banks.DIR):
@@ -38,7 +40,7 @@ func run():
 			if slug=="westbay":row=west.door(row)
 			if slug=="star":row=preload("res://terrain/places/star_fronts.gd").door(row)
 			row=preload("res://terrain/places/porch.gd").door(slug,row)
-			record(id, slug, row[1]+shift.x, row[3]+shift.z, row[2])
+			record(id, slug, row[1]+shift.x, row[3]+shift.z, row[2], Vector2(row[4], row[5]), row[6])
 	var out := FileAccess.open(args[0], FileAccess.WRITE)
 	if out == null:
 		push_error("Cannot open output")
