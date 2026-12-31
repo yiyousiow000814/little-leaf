@@ -11,8 +11,13 @@ const PALETTES = {
 		[["Stone","Walls"], [0xa8694f], "240_80_14_c4ac90"],
 		[["Roofs"], [0x8a5f4c,0x7a6354,0x96705a,0x6f675c], "170_200_12_4f4238"],
 	],
+	"coast": [
+		[["Roofs"], [0xb5714a,0xa96a4a,0xc08560], "240_340_30_7d472c"],
+		[["Stone"], [0xb3a994], "600_300_30_857c6a"],
+	],
 }
 var books:Dictionary = {}
+var plaster:Dictionary = {}
 
 func reserve(materials:Array, maps:Texture2DArray) -> void:
 	for district in PALETTES:
@@ -33,6 +38,8 @@ func reserve(materials:Array, maps:Texture2DArray) -> void:
 			var records = {}
 			for row in info.streams[part]:
 				var name = row[0]
+				if district=="coast" and name=="Walls":
+					plaster.get_or_add(source,{})[file.get_position()]=true
 				if lookup.has(name):
 					var a = info.anchors[str(int(row[1]))]
 					records[file.get_position()] = [lookup[name], Vector3(a[0],a[1],a[2]), a[5], name=="Roofs"]
