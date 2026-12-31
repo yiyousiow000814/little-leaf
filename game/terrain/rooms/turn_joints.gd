@@ -4,6 +4,25 @@ extends RefCounted
 # Dimensions are local metres. The archived parts are guarded by both their
 # material dimensions and centres, so a replaced flight cannot shift a wall.
 static func fit(rows: PackedFloat32Array, district: String, id: String):
+	if district=="wheat" and id in ["11063","11064"]:
+		# The annex floor, ceiling and joist ends were flush with the
+		# outside plaster. Keep the connection to the main room intact.
+		var side := id=="11063"
+		var width := 3.4 if side else 4.3
+		var depth := 5.5 if side else 3.28
+		var x := 6.0 if side else 1.09
+		var z := -5.41 if side else -8.74
+		for i in range(0, rows.size(), 20):
+			if not is_equal_approx(rows[i],width) or not is_equal_approx(rows[i+3],x):
+				continue
+			if is_equal_approx(rows[i+10],depth) and is_equal_approx(rows[i+11],z):
+				rows[i+10] -= .16 if side else .08
+				if not side:rows[i+11] += .04
+			elif not (is_equal_approx(rows[i+10],.14) and is_equal_approx(rows[i+7],2.92) and absf(rows[i+11]-z)<depth*.5):
+				continue
+			rows[i] -= .08 if side else .16
+			if side:rows[i+3] -= .04
+		return
 	if district=="kasa" and id=="269":
 		const LOFT := 184*20
 		if rows.size()>=LOFT+20 and is_equal_approx(rows[LOFT+3],-5.73) and is_equal_approx(rows[LOFT+11],-8.95) and is_equal_approx(rows[LOFT+8],-1.05):

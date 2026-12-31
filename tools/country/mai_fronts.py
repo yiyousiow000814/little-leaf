@@ -49,6 +49,29 @@ def frontage(f, width, lift, door, top, cafe):
         f.b(door+side*.566,.076,1.064-lift,.083,.073,2.14,paint)
 
 
+def returns(f, cafe):
+    """Return the shop masonry around the original side walls and the rear
+    opening. Keep the cafe's projecting wing instead of crossing its room."""
+    half, depth, rear, lift, crown = ((4.3,9.1,-1.35,.34,.8) if cafe
+                                     else (5.6,9.5,4.5,1.36,.7))
+    base = -lift-.16
+    left = f.sub(-half,-depth,0,pi/2)
+    right = f.sub(half,0,0,-pi/2)
+    back = f.sub(0,-depth,0,pi)
+    courses(left,-.033,depth+.033,base,crown,41)
+    courses(back,-half,-rear-.506,base,crown,42)
+    courses(back,-rear+.506,half,base,crown,43)
+    if not cafe:
+        courses(right,-.033,depth+.033,base,crown,44)
+        return
+    # Returns of the bedroom annex. Keep the short back corner visible.
+    courses(right,-.033,2.66,base,crown,45)
+    courses(right,8.16,depth+.033,base,crown,46)
+    courses(f.sub(4.3,-2.66),0,3.4,base,crown,47)
+    courses(f.sub(7.7,-2.66,0,-pi/2),-.034,5.534,base,crown,48)
+    courses(f.sub(7.7,-8.16,0,pi),0,3.4,base,crown,49)
+
+
 def service(f, round_top):
     if round_top:
         disk(f,0,0,.687,.416,.07,OAK,40)
@@ -89,6 +112,7 @@ def write(name):
 if __name__=='__main__':
     grocery=mesh.Frame(7405.74,8596.4,71.7,2.57306108)
     frontage(grocery,5.6,1.36,1.06,.7,False)
+    returns(grocery,False)
     # Preserve the recessed sash and divide its two lights into four.
     for u in (-3.325,-1.875):
         grocery.b(u,-.094,1.575,.052,.034,1.25,'f8f2e4')
@@ -112,6 +136,7 @@ if __name__=='__main__':
     write('produce11059')
     cafe=mesh.Frame(7359.19,8639.49,67.6,2.29498871)
     frontage(cafe,4.3,.34,1.71,.8,True)
+    returns(cafe,True)
     service(cafe.sub(-2.96,.88,-.037),False)
     service(cafe.sub(-.64,.89,-.117),True)
     write('tables11063')

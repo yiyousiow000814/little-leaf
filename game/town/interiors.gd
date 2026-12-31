@@ -388,7 +388,7 @@ func _bind(plan: Array, parent: Node3D):
 			rows[65*20+5]=.30
 			rows[65*20+7]=.155
 			rows[66*20+7]=.313
-		if kind == 0 and district in ["kasa","star"]:
+		if kind == 0 and district in ["kasa","star","wheat"]:
 			preload("res://terrain/rooms/turn_joints.gd").fit(rows,district,id)
 		if district=="star" and id=="2412" and kind==0:
 			preload("res://terrain/rooms/star_landing.gd").sill(rows,config[1])
