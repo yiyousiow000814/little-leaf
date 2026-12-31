@@ -52,6 +52,7 @@ def protect_streets(area, x, z, distance, cut):
 
 OUTPUT = "rooms/room_pads"
 CHECKED = {
+    "oyster": {11838, 11864, 11889, 11891},
     "wheat": {2243, 2307, 2435, 13603, 13604, 11096},
     "sheaves": {402, 13388, 8024, 8025, 8008, 7981, 8019},
     "fishnet": {2296, 11520, 11527, 11528, 11536},
