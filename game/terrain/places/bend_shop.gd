@@ -23,11 +23,23 @@ const PANES={367806:426,11713519:852,12014934:864,4336023:17648,4349036:17649,43
 var frames:={}
 func _init():
 	var anchors=JSON.parse_string(FileAccess.get_file_as_string("res://town/leaf/houses.json")).anchors
+	for id in [737,17753,17756,17757,17758,17761,17762]:
+		var r=anchors[str(id)]
+		frames[id]=Transform3D(Basis(Vector3.UP,-r[5]),Vector3(r[0],r[1],r[2]))
 	for id in SHOPS:
 		var r=anchors[str(id)]
 		frames[id]=Transform3D(Basis(Vector3.UP,-r[5]+(PI if id>=17648 else 0.)),Vector3(r[0],r[1],r[2]))
 
 func apply(source:String,key:int,raw:Array,homes,meshes:Array):
+	if source=="town/leaf/houses01.bin" and key==6146907:
+		tiled_faces(raw,homes,meshes,frames[17756],[null,null,null,null,"aa785e"])
+		return
+	if source=="town/leaf/houses01.bin" and key==6146172:
+		windows(17756,raw,homes,meshes)
+		return
+	if source in CROSS and CROSS[source].has(key):
+		crossing(CROSS[source][key],raw,homes,meshes)
+		return
 	if source in PACKETS and PANES.has(key):
 		windows(PANES[key],raw,homes,meshes)
 		return
@@ -299,7 +311,7 @@ func windows(id:int,raw:Array,homes,meshes:Array):
 		if w>1.8 and w<2.6 and h>1.8 and centre.z>4.:
 			for j in range(i,i+6):colour[j]=Color(.035,.027,.018,.19)
 			continue
-		if w>1.25 or h<.69 or bounds.position.y<2.7 and id!=426:continue
+		if w>1.25 or h<.69 or bounds.position.y<2.7 and id not in [426,17756]:continue
 		var outward=Vector3.BACK*signf(centre.z) if bounds.size.x>bounds.size.z else Vector3.RIGHT*signf(centre.x)
 		var u=Vector3.UP.cross(outward)
 		var sill=centre-Vector3.UP*h*.5+outward*.12
@@ -314,3 +326,85 @@ func windows(id:int,raw:Array,homes,meshes:Array):
 	raw[2]=colour.to_byte_array()
 	if not body.v.is_empty():meshes.append([Kit._turn(body,at.basis),homes.slot,null,at.origin])
 	if not parts.is_empty():meshes.append(["homes",at,parts,str(id)+"_curtains",null])
+
+# The corner faces the other way from the retail frontage. Survey in
+# building space, so a moved house keeps its gable, panes and bed.
+const CROSS={
+	"town/leaf/houses00.bin":{8684682:737},
+	"town/leaf/houses01.bin":{6102537:17753,6154113:17756,6166154:17757,6179581:17758,6221460:17761,6249956:17762}}
+# Shop-front paint is confined to the facade. The side and rear walls
+# take the plaster specified for that shop's upper storey.
+const COATS={17753:["5d8ba3","f1e4c6",-4.60],17756:["7d6b90","f4ead2",-4.54],
+	17757:["94674c","f5efe0",-4.48],17758:["6b9672","ecdcb8",-4.48],
+	17761:["5d8ba3","efdfbd",-4.53],17762:["bb604a","f4ead2",-4.53]}
+func crossing(id:int,raw:Array,homes,meshes:Array):
+	var at:Transform3D=frames[id]
+	var local:PackedVector3Array=at.affine_inverse()*raw[0].to_vector3_array()
+	var ink=raw[2].to_color_array()
+	var b=Kit.Body.new()
+	var timber=Kit.ink("72543c")
+	for i in range(0,local.size(),3):
+		var tri=[local[i],local[i+1],local[i+2]]
+		var p:Vector3=(tri[0]+tri[1]+tri[2])/3.
+		if COATS.has(id) and p.z>COATS[id][2]+.02 and ink[i].to_html(false)==COATS[id][0]:
+			for j in range(i,i+3):ink[j]=Color(COATS[id][1])
+		if id not in [737,17761,17762] or p.z> -4. or p.y<6.:continue
+		if absf(tri[0].z-tri[1].z)>.01 or absf(tri[0].z-tri[2].z)>.01:continue
+		tri.sort_custom(func(u,v):return u.x<v.x)
+		var half:float=(tri[2].x-tri[0].x)*.5
+		var rise:float=tri[1].y-tri[0].y
+		if half<2. or rise<1.5:continue
+		var left=tri[0]+Vector3.FORWARD*.046
+		var right=tri[2]+Vector3.FORWARD*.046
+		var tip=tri[1]+Vector3.FORWARD*.046
+		var foot=(left+right)*.5
+		beam(b,left,right,timber)
+		beam(b,foot,tip,timber)
+		beam(b,left.lerp(tip,.43),right.lerp(tip,.43),timber)
+		for end in [left,right]:
+			beam(b,end,tip,timber)
+			beam(b,foot.lerp(end,.47),end.lerp(tip,.53),timber)
+			beam(b,foot.lerp(end,.47),foot.lerp(tip,.43),timber)
+	raw[2]=ink.to_byte_array()
+	if id==17756:
+		herbs(b,at,meshes)
+		var parts={}
+		var dice=RandomNumberGenerator.new()
+		dice.seed=id
+		homes._eave(Vector3(-3.07,2.85,-4.70),Vector3(-3.07,2.85,4.62),Vector3.LEFT,Vector3(-1,1,0).normalized(),Kit.ink("aa785e"),parts,dice,{},0.)
+		meshes.append(["homes",at,parts,"17756_eaves",null])
+	if not b.v.is_empty():meshes.append([Kit._turn(b,at.basis),homes.slot,null,at.origin])
+
+func beam(b,p:Vector3,q:Vector3,wood:Color):
+	var u=(q-p).normalized()
+	var basis=Basis(u,Vector3.BACK.cross(u),Vector3.BACK)
+	var start=b.v.size()
+	b.box(Vector3(0,-.052,-.047),Vector3(p.distance_to(q),.052,.047),Kit.DRESSED,wood)
+	for j in range(start,b.v.size()):
+		b.v[j]=p+basis*b.v[j]
+		b.n[j]=basis*b.n[j]
+
+func herbs(b,at,meshes):
+	# Existing walk ends within 2 cm of half the wall. Keep the stone
+	# edging on the remaining land, from local z 1.08 to 4.42.
+	var parts={}
+	var dice=RandomNumberGenerator.new()
+	dice.seed=17756
+	var leaves=Kit.Leaves.new()
+	leaves.turn=at.basis
+	for j in 6:
+		var z=1.08+(j+.5)*.556
+		var top=.57+.064*z
+		var stone=Kit.tone(Kit.ink("cfbca2"),dice,.035)
+		plank(b,-3.334,top-.214,z,.092,.428,.548,stone)
+		plank(b,-3.005,top-.126,z,.568,.192,.556,Kit.ink("624834"))
+		if j==0 or j==5:
+			plank(b,-3.005,top-.214,z+(.228 if j else -.228),.557,.428,.09,stone)
+		for k in 26:
+			var p=Vector3(-3.02+dice.randf_range(-.18,.18),top+.04,z+dice.randf_range(-.21,.21))
+			leaves.cluster(p,Vector3.UP,dice.randf_range(.19,.34),dice.randf_range(.5,.94),dice)
+		var root=Vector3(-2.86,top+dice.randf_range(.055,.144),z)
+		var pose=Transform3D(Basis(Vector3.UP,-PI*.5).scaled_local(Vector3(dice.randf_range(.36,.56),.86,.86)),root)
+		Kit.add(parts,"window_flowers",pose)
+	meshes.append(["homes",at,leaves.data,"17756_leaf",null])
+	meshes.append(["homes",at,parts,"17756_blossom",null])

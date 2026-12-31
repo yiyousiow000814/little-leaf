@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_disabled;
 #include "res://town/relative.gdshaderinc"
 #include "res://kit/thunder/wet.gdshaderinc"
+uniform float evening=0.;
 uniform sampler2DArray maps : filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 point;
 varying vec3 face;
@@ -59,6 +60,9 @@ void fragment(){
  vec3 gradient=(u*dFdx(h)+v*dFdy(h))*sign(det)/max(abs(det),1e-7);
  NORMAL=normalize(vn-clamp(gradient,vec3(-.42),vec3(.42)));
  ALBEDO=pow(rgb,vec3(2.2))*vec3(.364,.411,.438);
+ // Keep the stone midtones legible under the cobalt sky.
+ ALBEDO*=mix(vec3(1.),vec3(1.,.87,.54),evening);
+ EMISSION=vec3(.019,.014,.012)*evening*rgb;
  ROUGHNESS=.87;
  if(storm_wet>0. || storm_amount>0.)storm_finish(point,n,normalize(CAMERA_POSITION_WORLD-point),false,rgb.r,ALBEDO,ROUGHNESS);
  if(OUTPUT_IS_SRGB)ALBEDO=pow(ALBEDO,vec3(.4545));

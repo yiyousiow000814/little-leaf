@@ -74,6 +74,7 @@ func install(world, places):
 	# The atlas reserves batch 1 for glazing only. Share one evening uniform
 	# across all subsequent page loads instead of retaining individual houses.
 	places.materials[1] = palette.glass()
+	palette.panes.append(places.materials[places.stone_lane.slot])
 	var shop_glass := palette.glass()
 	shop_glass.set_shader_parameter("shop_clarity",.46)
 	places.materials[places.shop_start+4] = shop_glass

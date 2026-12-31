@@ -113,6 +113,9 @@ func setup(rows: Dictionary, styled: Dictionary = {}) -> Dictionary:
 					photometry[i]=spec
 				else:
 					extra.append([i,origin,spec])
+		# The high petal on the barber corner also lights the side elevation.
+		if uid=="10560":
+			photometry[i]=[Color("ffa850"),19.,6.45]
 		points.append(p)
 		owner_index.append(i)
 		var state: String = wear.get(uid,"")
