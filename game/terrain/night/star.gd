@@ -44,6 +44,7 @@ const SHOPS = [
 	[18170,"ffc588",2.5,[[25064.37,5.22,.55],[25069.48,1.52,.55]]],
 	[10373,"ffe0c8",1.4,[[25074.16,4.41,.55],[25080.28,4.33,.55]]],
 	[18167,"ffd9a6",2.3,[[25091.88,3.91,.55]]]]
+var district_rect:=STRETCH
 var world
 var quality
 var places
@@ -70,12 +71,15 @@ func setup(scene):
 	metal.albedo_color=Color("302932")
 	metal.roughness=.73
 
+func surface_wet(dt:float)->float:
+	return maxf(world.sky.rain,move_toward(wet,0.,dt/45.))
+
 func tick(eye:Vector3,t:float):
 	var dt:=0. if last<0. else clampf(t-last,0.,3.)
 	last=t
-	wet=maxf(world.sky.rain,move_toward(wet,0.,dt/45.))
+	wet=surface_wet(dt)
 	var p=Vector2(eye.x,eye.z)
-	if p.distance_to(p.clamp(STRETCH.position,STRETCH.end))>(208. if root else 172.) or absf(eye.y-12.)>160.:
+	if p.distance_to(p.clamp(district_rect.position,district_rect.end))>(208. if root else 172.) or absf(eye.y-12.)>160.:
 		if root:_drop()
 		return
 	if not places.city_marks:return

@@ -1,5 +1,9 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
+// Only the shopfront rooms on the Star arcade receive this warm bounce.
+// xyz is the front door centre at floor level. w fades with the local clock.
+instance uniform vec4 arcade_spill = vec4(0.);
+varying vec3 from_door;
 varying vec3 metre;
 varying vec4 curved_normal;
 varying vec3 face;
@@ -48,6 +52,7 @@ void vertex() {
     }
     extent=vec3(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[1].xyz),length(MODEL_MATRIX[2].xyz));
     metre=extent*VERTEX;
+    from_door=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz-arcade_spill.xyz;
     upward=NORMAL.y;
     face=abs(NORMAL);
     motif=round(COLOR.a*255.);
@@ -178,6 +183,13 @@ void fragment() {
         float white=smoothstep(.31,.97,max(max(ink.r,ink.g),ink.b));
         ink*=1.-white*(OUTPUT_IS_SRGB?.22:.12);
         EMISSION=ink*vec3(.091,.081,.076);
+    }
+    if (arcade_spill.w>0. && id!=8) {
+        float shop=arcade_spill.w*(1.-smoothstep(2.91,3.17,from_door.y));
+        float edge=smoothstep(1.7,6.5,length(from_door.xz));
+        vec3 reflected=mix(vec3(.74,.39,.17),vec3(.32,.16,.083),edge);
+        ink*=mix(vec3(1.),reflected,shop);
+        EMISSION*=mix(vec3(1.),reflected,shop);
     }
     ALBEDO=ink*(.946+.076*smudge+.046*dust);
 }

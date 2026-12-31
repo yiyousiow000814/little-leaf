@@ -7,6 +7,7 @@ uniform int count;
 uniform float wet;
 uniform float evening;
 uniform bool diffuse;
+uniform vec4 area=vec4(25054.,10580.,44.,6.6);
 uniform sampler2D wash : repeat_disable, filter_linear;
 varying vec3 world;
 #include "res://town/relative.gdshaderinc"
@@ -15,8 +16,8 @@ void vertex() {
 	world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
 void fragment() {
-	vec2 extent=abs(world.xz-vec2(25054.,10580.));
-	if(extent.x>44. || extent.y>6.6)discard;
+	vec2 extent=abs(world.xz-area.xy);
+	if(extent.x>area.z || extent.y>area.w)discard;
 	vec3 face=cross(dFdx(world),dFdy(world));
 	if(abs(face.y)<.70*length(face))discard;
 	float a=texture(grain,world.xz/4.7).r-.5;
@@ -38,7 +39,7 @@ void fragment() {
 		light+=tints[i].rgb*tints[i].a*exp(-blur);
 	}
 	float fresnel=.42+.4*pow(max(0.,1.-abs(v.y)),3.);
-	float edge=(1.-smoothstep(39.,44.,extent.x))*(1.-smoothstep(4.5,6.6,extent.y));
+	float edge=(1.-smoothstep(area.z-5.,area.z,extent.x))*(1.-smoothstep(area.w-2.1,area.w,extent.y));
 	vec3 bounce=diffuse?texture(wash,(world.xz-vec2(25010.,10573.25))/vec2(88.,13.5)).rgb*0.047:vec3(0.);
 	ALBEDO=bounce*evening*edge+light/(1.+.55*max(max(light.r,light.g),light.b))*fresnel*mix(.55,1.,pool)*1.25*wet*evening*edge;
 }

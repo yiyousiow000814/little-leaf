@@ -599,6 +599,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source=="town/kasa/yards00.bin":preload("res://terrain/places/kasa_caps.gd").trim(rows[i+1],raw)
 			if source=="town/crane/town_traffic00.bin" and rows[i+1]==1260135:preload("res://terrain/places/moat48.gd").deck(raw)
 			if source=="town/maple/yards00.bin" and rows[i+1]==19576064:preload("res://terrain/places/rail_fixtures.gd").maple(raw)
+			if food_signs and source.begins_with("town/star/houses"):
+				preload("res://terrain/night/star_arcade.gd").recesses(rows[i+1],raw)
 			if food_signs and source=="town/star/houses02.bin":
 				preload("res://terrain/night/star_trim.gd").cases(rows[i+1],raw)
 			if source=="town/star/yards00.bin" and rows[i+1]==6083447:

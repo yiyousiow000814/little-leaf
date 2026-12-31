@@ -18,6 +18,7 @@ static func cases(offset:int,raw:Array):
 
 # Companion art in marks.bin, six vertices per quad.
 const PRINTS={
+	34:[[46,48]], # the small case replaced on 7275
 	22:[[430,432],[433,437],[467,474]],
 	47:[[298,302],[313,320],[321,325],[326,328],[340,347]]
 }

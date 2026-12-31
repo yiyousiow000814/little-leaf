@@ -6,7 +6,7 @@ var elapsed := 0.
 
 func setup(host:Node3D):
 	world=host
-	for install in [preload("res://terrain/night/quay.gd"),preload("res://terrain/night/star.gd")]:
+	for install in [preload("res://terrain/night/quay.gd"),preload("res://terrain/night/star.gd"),preload("res://terrain/night/star_arcade.gd")]:
 		var area=install.new()
 		area.name=install.resource_path.get_file().get_basename()
 		add_child(area)

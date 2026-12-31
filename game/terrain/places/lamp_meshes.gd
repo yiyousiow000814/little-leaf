@@ -87,6 +87,7 @@ func build(parent,rows: Dictionary):
 			var cell:=Vector2i(floori(row[0]/CELL),floori(row[2]/CELL))
 			if not cells.has(cell):cells[cell]=[]
 			var strength:=0. if state=="out" else (.55 if state.begins_with("weak") else 1.)
+			if id in [156,157,158,159,233]:strength*=.36
 			var model: String=variants.get(str(id),recipe(row))
 			if not mount.is_empty():model="wall:"+model
 			if mount.size()==6:model+=":"+str(id)

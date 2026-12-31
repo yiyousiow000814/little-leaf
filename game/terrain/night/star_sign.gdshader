@@ -3,6 +3,8 @@ render_mode unshaded, shadows_disabled;
 uniform sampler2D masks : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 stock : source_color;
 uniform float strength;
+uniform vec3 ink : source_color;
+uniform bool printed=false;
 uniform float evening;
 uniform vec2 cells;
 uniform int first;
@@ -23,5 +25,5 @@ void fragment() {
 	vec2 edge=min(UV,1.-UV);
 	float rolloff=.76+.33*smoothstep(.0,.17,min(edge.x,edge.y));
 	vec3 lamp=stock*rolloff*mix(.52,strength,evening);
-	ALBEDO=mix(lamp,stock*vec3(.024,.012,.01),coverage);
+	ALBEDO=mix(lamp,printed ? ink*rolloff*mix(.52,strength,evening) : stock*vec3(.024,.012,.01),coverage);
 }

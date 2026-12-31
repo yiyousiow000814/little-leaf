@@ -24,6 +24,10 @@ const LEAF_STYLED={
 	1739608:[2024,1544,-160],1898860:[1084,284,0],1998697:[734,254,0],
 	1971975:[1280,480,0],2114347:[844,368,-160]}
 
+# These two Star batches start with exactly 400 signal faces. Styled
+# lamp cuts (5 and 3 complete posts respectively) all follow them.
+const STAR_STYLED={2687776:[2368,1078,0],2715457:[1620,846,0]}
+
 func resolve(path: String, offset: int, faces: int) -> Array:
 	var batch = index[path].get(offset)
 	if batch == null:
@@ -32,6 +36,8 @@ func resolve(path: String, offset: int, faces: int) -> Array:
 		var delta: Array = offsets.get(path,{}).get(str(offset),[])
 		if path=="town/leaf/town_traffic00.bin" and LEAF_STYLED.has(offset) and faces==LEAF_STYLED[offset][1]:
 			delta=LEAF_STYLED[offset]
+		if path=="town/star/town_traffic00.bin" and STAR_STYLED.has(offset) and faces==STAR_STYLED[offset][1]:
+			delta=STAR_STYLED[offset]
 		if not delta.is_empty() and int(batch[0]) == int(delta[0]) and faces == int(delta[1]):
 			batch = batch.duplicate(true)
 			batch[0] = faces

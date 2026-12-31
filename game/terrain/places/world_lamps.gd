@@ -109,6 +109,10 @@ func setup(rows: Dictionary, styled: Dictionary = {}) -> Dictionary:
 				var e: Dictionary=nodes[k]
 				var origin: Vector3=frame*Vector3(e.p[0],e.p[1],e.p[2])
 				var spec:=[Color(e.c),float(e.e)*(RAISED_POWER if raised else LOW_POWER),float(e.r)*(RAISED_REACH if raised else 1.)]
+				if int(uid) in [156,157,158,159,233]:
+					spec[0]=Color("ffcf98")
+					spec[1]*=.32 if k==0 else .82
+					spec.append(true)
 				if k==0:
 					p=origin
 					photometry[i]=spec
@@ -314,8 +318,11 @@ func follow(eye: Vector3, evening: float):
 					omni.light_color=style[0] if authored else WARM
 					omni.omni_range=style[2] if authored else 6.9
 					omni.omni_attenuation=1.5 if authored else 1.25
-					omni.light_specular=.3 if authored else .5
+					omni.light_specular=.018 if style.size()==4 else (.3 if authored else .5)
 					omni.light_size=0. if authored else .18
+					# The strip already lights the brushed metal. Keep the
+					# real source on the pavement and walls clear of its pole.
+					omni.light_cull_mask=0xffffd if style.size()==4 else 0xfffff
 				if authored:power=style[1]
 			if lamp!=pool[j] and pool[j] is OmniLight3D:
 				pool[j].visible=false
