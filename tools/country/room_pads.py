@@ -53,6 +53,7 @@ def protect_streets(area, x, z, distance, cut):
 
 OUTPUT = "rooms/room_pads"
 CHECKED = {
+    "bamboo": {12958, 12977, 12987, 12988, 12998, 13766},
     "aurora": {2010, 11619, 11621, 11624, 11628, 11637, 11648, 11655},
     "moss": {12332, 12334},
     "sandpost": {11344, 11356},
