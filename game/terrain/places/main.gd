@@ -37,6 +37,7 @@ var luoyu_lane=preload("res://terrain/hand/lane.gd").new()
 var bridge_lane=preload("res://terrain/hand/lane.gd").new()
 var snow_cars=preload("res://terrain/places/snowgate_cars.gd").new()
 const GRANARY=preload("res://terrain/places/nanmai_shop.gd")
+var lake_slot:int
 var tea_slot:int
 var textile_slot:int
 var granary_slot:int
@@ -233,6 +234,10 @@ func _ready():
 	craft.reserve(materials)
 	snow_cladding.reserve(materials,craft.maps)
 	villages.reserve(materials,craft.maps)
+	lake_slot=materials.size()
+	var siding=ShaderMaterial.new()
+	siding.shader=preload("res://terrain/places/lake_board.gdshader")
+	materials.append(siding)
 	tea_slot=materials.size()
 	var limestone=ShaderMaterial.new()
 	limestone.shader=preload("res://terrain/places/bridge_tea.gdshader")
@@ -810,6 +815,20 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				if edges.is_empty():continue
 				geometry=edges
 				edges=[]
+			if source=="wheat/huwei/homes.bin":
+				preload("res://terrain/places/lake_shop.gd").open(rows[i+1],geometry)
+				if rows[i+1]==317205:
+					var lake=FileAccess.open("res://terrain/places/lake_store.bin",FileAccess.READ)
+					block(lake)
+					for slot in [lake_slot,textile_slot,tea_slot+1]:
+						meshes.append(surface(block(lake),block(lake),block(lake),slot))
+				if rows[i+1] in [317205,224686,318142,225581]:
+					meshes.append(surface(geometry[0],geometry[1],geometry[2],lake_slot))
+					if edges.is_empty():continue
+					geometry=edges
+					edges=[]
+			if source=="wheat/huwei/village.bin" or source=="terrain/places/junctions.bin" and rows[i+1]==2613153:
+				stone_lane.take(source,rows[i+1],geometry,forest)
 			if source=="wheat/qiaotou/homes.bin":
 				preload("res://terrain/places/bridge_tea.gd").open(rows[i+1],geometry)
 				if rows[i+1]==105461:
@@ -830,6 +849,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source=="wheat/qiaotou/village.bin" and rows[i+1]==3879743:
 				preload("res://terrain/places/bridge_tea.gd").utility(geometry)
 			if villages.take(source,rows[i+1],geometry,edges,forest):continue
+			if source=="terrain/places/junctions.bin" and rows[i+1]==2921245:
+				preload("res://terrain/places/lake_shop.gd").retire_canopy(geometry)
 			if source=="wheat/dongcha/village.bin" and rows[i+1] in [24343910,29927616]:
 				if preload("res://terrain/places/dongcha_loom.gd").retire(rows[i+1],geometry):
 					var weave=FileAccess.open("res://terrain/places/dongcha_cloth.bin",FileAccess.READ)
@@ -1143,6 +1164,11 @@ func _process(_dt):
 			if item.size()==4:node.position=item[3]
 			if item[1]==sail_slot:node.custom_aabb=AABB(Vector3.ONE*-11.,Vector3.ONE*22.)
 			node.material_override = materials[item[1]]
+			if item[1]==lake_slot and node.get_aabb().position.x>5890. and node.get_aabb().position.y>99.:
+				var tender=preload("res://terrain/boats/m10_0.scn").instantiate()
+				parent.add_child(tender)
+				tender.rotation.y=.683
+				tender.position=Vector3(5900.7,95.061,5871.5)
 			# Loose leaves never stop anyone. The hedge behind them does.
 			if item[1]==granary_slot+1:
 				node.add_to_group("loose_leaves")

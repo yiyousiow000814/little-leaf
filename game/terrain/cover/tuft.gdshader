@@ -28,6 +28,14 @@ void vertex() {
 	if((abs(tea.x)<5.58 && tea.y>-.1 && tea.y<2.28+.147*tea.x) ||
 		all(lessThan(abs(bay+vec2(8.45,3.62)),vec2(2.33,3.28))))keep=0.;
 	if(all(lessThan(abs(root.xz-vec2(10701.87,6877.8)),vec2(3.63,2.12))))keep=0.;
+	vec2 lake=root.xz-vec2(5898.,5868.);
+	float shore=1.-smoothstep(24.,49.,length(lake));
+	if(shore>0.){
+		float row=length(lake-vec2(2.7,3.5));
+		float yard=min(row,length(lake-vec2(3.,28.)));
+		float cut=.29+.36*smoothstep(1.8,6.,yard)+.11*sin(lake.x*1.22+lake.y*.73);
+		keep *= mix(1.,cut,shore);
+	}
 	VERTEX *= keep;
 	// Gusts travel across adjacent plants. Leave stems fixed at the root.
 	vec2 bend = breeze_plant(root,MAIN_CAM_INV_VIEW_MATRIX[3].xyz,2.);
@@ -40,6 +48,7 @@ void vertex() {
 	if (UV.x>1.5) tint=vec3(.99,.72,.22);
 	tint = mix(tint,vec3(.76,.84,.79),frost*(.41+.43*UV.y));
 	leaf_color = OUTPUT_IS_SRGB ? tint : mix(tint/12.92,pow((tint+.055)/1.055,vec3(2.4)),step(vec3(.04045),tint));
+	leaf_color=mix(leaf_color,leaf_color*vec3(.73,.71,.84)+vec3(.036,.029,.058),shore);
 }
 
 void fragment() {

@@ -79,6 +79,11 @@ void fragment(){
  }
  if(point.x>7744. && point.x<7804. && road>.5)
     rgb=mix(vec3(.687,.681,.643)*(1.+.055*grain+.045*cloud),paving,channel);
+ if(point.x<6000.){
+    float sand=1.+.066*grain+.044*cloud;
+    vec3 kind=mix(vec3(.667,.637,.571)*sand,paving,channel);
+    rgb=mix(kind,paving*(1.+.155*(pick(cell+3.2)-.5)),max(curb,pavement));
+ }
  if(COLOR.g>.8)rgb=vec3(1.14,1.11,1.058);
  if(COLOR.b>.2){
     vec2 local=point.xz-vec2(10708.,6873.);
@@ -124,6 +129,12 @@ void fragment(){
     vec3 outside=mix(vec3(.101,.091,.072),vec3(.031,.031,.029),road);
     ALBEDO=mix(outside,ALBEDO,tie);
     EMISSION*=tie;
+ }
+ if(point.x<6000.){
+    vec2 margin=min(point.xz-vec2(5870.,5828.),vec2(5912.,5906.)-point.xz);
+    float tie=smoothstep(0.,13.,min(margin.x,margin.y));
+    ALBEDO=mix(mix(vec3(.101,.091,.072),vec3(.031,.031,.029),road),ALBEDO*vec3(1.13,1.074,.98),tie);
+    EMISSION=(EMISSION+vec3(.121,.093,.044)*afternoon)*tie;
  }
  ROUGHNESS=.87;
  if(storm_wet>0. || storm_amount>0.)storm_finish(point,n,normalize(CAMERA_POSITION_WORLD-point),false,rgb.r,ALBEDO,ROUGHNESS);

@@ -25,9 +25,18 @@ void vertex() {
 	if((abs(tea.x)<5.58 && tea.y>-.1 && tea.y<2.28+.147*tea.x) ||
 		all(lessThan(abs(bay+vec2(8.45,3.62)),vec2(2.33,3.28))))detail=0.;
 	if(all(lessThan(abs(foot.xz-vec2(10701.87,6877.8)),vec2(3.63,2.12))))detail=0.;
+	vec2 lake=foot.xz-vec2(5898.,5868.);
+	float shore=1.-smoothstep(24.,49.,length(lake));
+	if(shore>0.){
+		float row=length(lake-vec2(2.7,3.5));
+		float yard=min(row,length(lake-vec2(3.,28.)));
+		float cut=.29+.36*smoothstep(1.8,6.,yard)+.11*sin(lake.x*1.22+lake.y*.73);
+		detail *= mix(1.,cut,shore);
+	}
 	VERTEX.y = grade + scale*local_height*detail - .09*(1.-detail);
 	VERTEX.xz += .10*UV.x*detail*wave;
 	pigment = pow(max(mix(COLOR.rgb,vec3(.77,.84,.8),frost*.78),vec3(.001)),vec3(2.2))*(1.+.08*length(wave)*UV.x);
+	pigment=mix(pigment,pigment*vec3(.73,.71,.84)+vec3(.036,.029,.058),shore);
 }
 void fragment(){
 	NORMAL = normalize((VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz);

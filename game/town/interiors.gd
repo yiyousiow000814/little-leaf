@@ -363,6 +363,10 @@ func _bind(plan: Array, parent: Node3D):
 		geometry.mesh = forms[kind]
 		geometry.instance_count = count
 		var rows := data.slice(cursor,cursor+count*80).to_float32_array()
+		if kind==0 and district=="huwei" and id=="11979":
+			rows[24*20+5]=.676
+			rows[24*20+7]=.338
+			rows[25*20+7]=.681
 		if kind==0 and district=="qiaotou" and id=="2012":
 			# Match the inner wainscot to the new counter reveal.
 			rows[65*20+5]=.30
