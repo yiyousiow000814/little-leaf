@@ -7,7 +7,15 @@ func probe():
 	var args=OS.get_cmdline_user_args()
 	var folder=args[0]
 	var tasks=JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("queue.json")))
-	var dest=FileAccess.open(folder.path_join("crossing.csv"),FileAccess.WRITE)
+	var retry=args.has("--retry")
+	if retry:
+		var prior=FileAccess.open(folder.path_join("crossing.csv"),FileAccess.READ)
+		var pending={}
+		while not prior.eof_reached():
+			var row=prior.get_csv_line()
+			if row.size()==18 and row[-1] in ["查阻挡或转弯","载入待核"]:pending[row[1]]=true
+		tasks=tasks.filter(func(t):return pending.has(t[1]))
+	var dest=FileAccess.open(folder.path_join("retry.csv" if retry else "crossing.csv"),FileAccess.WRITE)
 	dest.store_csv_line(["地区","编号","退距","台阶","用途","离图门位米","目标门槛米","当前门底米","区域","中心X","中心Z","宽度","周边载入","正向直穿","逆向直穿","最大单步米","碰撞物","结果"])
 	var world=preload("res://terrain/world.tscn").instantiate()
 	world.manual=true
@@ -18,7 +26,7 @@ func probe():
 	var last=""
 	var begin=Time.get_ticks_msec()
 	for task in tasks:
-		if args.size()>1 and count>=int(args[1]):break
+		if not retry and args.size()>1 and count>=int(args[1]):break
 		var out=PackedStringArray()
 		for j in 7:out.append("" if task[j]==null else str(int(task[j])) if j in [2,3] else str(task[j]))
 		var a=task[7]
@@ -37,12 +45,15 @@ func probe():
 		var into=axis.cross(Vector3.UP)
 		world.cam.position=o+Vector3.UP*1.51
 		world.walk.foot=o
-		world.update_lod()
-		for j in 120:
+		world.update_lod(retry)
+		var budget=1200 if retry else 120
+		for j in budget:
 			for tick in 3:places._process(0.)
-			if places.active.size()>=places.wanted.size():break
+			if (not retry or j>=55) and places.active.size()>=places.wanted.size():break
 			await process_frame
 		world.walk.refresh()
+		if retry:
+			for j in 5:await physics_frame
 		await physics_frame
 		await physics_frame
 		var ready=places.active.size()>=places.wanted.size()
