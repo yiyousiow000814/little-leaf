@@ -50,6 +50,8 @@ var city_courses=preload("res://terrain/hand/city_courses.gd").new()
 var craft=preload("res://terrain/hand/section.gd").new()
 var village_wear = preload("res://terrain/places/wear.gd").new()
 var jambs = preload("res://terrain/places/jambs.gd").new()
+const Terminal=preload("res://terrain/places/terminal91.gd")
+var terminal_slot:=-1
 var vault_slot:=-1
 var pane_slot:=-1
 var sail_slot:=-1
@@ -302,6 +304,11 @@ func _ready():
 		"chips":materials[luoyu_lane.slot].get_shader_parameter("chips")})
 	homes.reserve(materials)
 	stone_lane.reserve(materials,finishes.maps)
+	terminal_slot=materials.size()
+	var terminal=ShaderMaterial.new()
+	terminal.shader=preload("res://terrain/places/terminal91.gdshader")
+	materials.append(terminal)
+	Terminal.signboard(self)
 	shop_quality()
 	quality.changed.connect(shop_quality)
 	add_child(crops)
@@ -796,11 +803,31 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			preload("res://terrain/places/leafhall.gd").fit(source,rows[i+1],geometry,moving)
 			if not edges.is_empty():preload("res://terrain/places/leafhall.gd").fit(source,rows[i+1],edges,moving)
 			preload("res://terrain/places/rail_halls.gd").fit(source,rows[i+1],geometry)
+			if source=="town/oldcity/town_traffic00.bin" and rows[i+1]==1474923:
+				Terminal.kiosks(geometry)
+			if source=="town/oldcity/fixtures00.bin" and rows[i+1]==186167:
+				Terminal.entrance(geometry)
+			if source=="town/oldcity/earth00.bin" and rows[i+1] in [550088,922874]:
+				var apron=Terminal.square(geometry)
+				if not apron[0].is_empty():meshes.append(surface(apron[0],apron[1],apron[2],terminal_slot))
+			if source=="town/oldcity/houses00.bin" and rows[i+1]==518056:
+				var facing=Terminal.partition(geometry)
+				var dress=FileAccess.open("res://terrain/places/terminal91.bin",FileAccess.READ)
+				for channel in 3:facing[channel].append_array(block(dress))
+				meshes.append(surface(facing[0],facing[1],facing[2],terminal_slot))
 			if source=="town/oldcity/town_traffic00.bin" and rows[i+1]==1223748:
+				# Replace only the 24 original bench runs baked by rail_halls.py.
+				if geometry[0].size()==106776*12:
+					for channel in 3:geometry[channel].resize(94680*(16 if channel==2 else 12))
 				var glass=FileAccess.open("res://terrain/places/halls_glass.bin",FileAccess.READ)
 				meshes.append(surface(block(glass),block(glass),block(glass),vault_slot))
 			if rail_platforms.banks.has(source) and rail_platforms.banks[source][3].has(rows[i+1]):
-				geometry = rail_platforms.patch(source,rows[i+1],geometry,moving,mat)
+				if source=="town/oldcity/town_traffic00.bin" and rows[i+1]==1223748:
+					var deck=rail_platforms.patch(source,rows[i+1],[PackedByteArray(),PackedByteArray(),PackedByteArray()],moving,mat)
+					Terminal.deck(deck)
+					meshes.append(surface(deck[0],deck[1],deck[2],terminal_slot))
+				else:
+					geometry = rail_platforms.patch(source,rows[i+1],geometry,moving,mat)
 			if legacy_boats.batches.has(source):legacy_boats.retire(source,rows[i+1],geometry)
 			if source=="town/snowgate/houses00.bin" and snow_cladding.relocate(rows[i+1],geometry,edges):continue
 			if geometry[0].is_empty() and edges.is_empty():continue

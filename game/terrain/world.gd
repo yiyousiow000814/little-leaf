@@ -389,6 +389,7 @@ func refresh_page(i,nearby,relief_only=false):
 					for k in range(0,values.size(),8):
 						var index=values.decode_u32(k)
 						im.set_pixel(index%769,floori(index/769.),Color(values.decode_float(k+4),0,0))
+				if id=="12_12.bin":preload("res://terrain/places/terminal91.gd").grade(self,origin,im)
 				if id=="7_11.bin":preload("res://terrain/places/nanmai_shop.gd").grade(self,origin,im)
 				if has_node("StationSurvey"):preload("res://terrain/stations/trim.gd").grade(self,origin,im)
 				loaded[i]=im

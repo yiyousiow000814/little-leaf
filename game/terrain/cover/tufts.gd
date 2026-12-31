@@ -32,6 +32,7 @@ func setup(world, region:Image, nature:Image):
 		var plots=JSON.parse_string(FileAccess.get_file_as_string("res://terrain/elder/plots.json"))
 		plots.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://terrain/tunnels/pavements.json")))
 		plots.append_array(preload("res://terrain/places/oldcity_ped.gd").masks())
+		plots.append(preload("res://terrain/places/terminal91.gd").paving_mask())
 		plots.append_array(preload("res://terrain/power/solar/apron.gd").masks())
 		plots.append_array(preload("res://terrain/places/mai_verges.gd").masks())
 		plots.append_array(preload("res://terrain/places/luoyu_verges.gd").entries())

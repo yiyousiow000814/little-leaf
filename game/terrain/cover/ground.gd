@@ -69,6 +69,7 @@ func bind(id:String,origin:Vector2i,material:ShaderMaterial,lift:Image,tint:Imag
 	var raw=file.get_buffer(file.get_length()-4).decompress(width*width*4,FileAccess.COMPRESSION_DEFLATE)
 	assert(raw.size()==width*width*4)
 	var data=Image.create_from_data(width,width,false,Image.FORMAT_RGBA8,raw)
+	if id=="12_12.bin":preload("res://terrain/places/terminal91.gd").east_lawn(origin,data)
 	images[origin]=data
 	materials[origin]=material
 	var texture=ImageTexture.create_from_image(data)
