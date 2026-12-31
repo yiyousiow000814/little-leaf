@@ -72,7 +72,7 @@ def returns(f, cafe):
     courses(f.sub(7.7,-8.16,0,pi),0,3.4,base,crown,49)
 
 
-def kitchen_stack(frame, top, pitch):
+def kitchen_stack(frame, top, pitch, roof=3.515):
     """Local square-cut fieldstone chimney with a single hollow clay pot."""
     # Recessed mortar, overhanging cap and alternating corner bonds.
     bottom, end = 3.15, top-.11
@@ -95,12 +95,12 @@ def kitchen_stack(frame, top, pitch):
     def join(a,b,colour):
         for i in range(4):
             frame.q(a[i-1],a[i],b[i],b[i-1],colour)
-    outer = rectangle(.509,.415,3.527,pitch)
-    heel = rectangle(.421,.329,3.54,pitch)
-    join(rectangle(.509,.415,3.50,pitch),outer,'655649')
+    outer = rectangle(.509,.415,roof+.012,pitch)
+    heel = rectangle(.421,.329,roof+.025,pitch)
+    join(rectangle(.509,.415,roof-.015,pitch),outer,'655649')
     join(outer,heel,'887364')
-    join(heel,rectangle(.415,.325,3.671,pitch),'756555')
-    join(rectangle(.415,.325,3.671,pitch),rectangle(.38,.29,3.681,pitch),'907e70')
+    join(heel,rectangle(.415,.325,roof+.156,pitch),'756555')
+    join(rectangle(.415,.325,roof+.156,pitch),rectangle(.38,.29,roof+.166,pitch),'907e70')
     # Chamfered drip edge and a sloping stone coping running down from
     # the pot. Leave the bore open through the centre of the top face.
     rim = rectangle(.449,.359,top-.044)
@@ -159,7 +159,25 @@ def write(name):
     mesh.collision.clear()
 
 
+def garlic_home():
+    """11067. The hip over the kitchen slopes along +u, unlike shop roofs."""
+    home = mesh.Frame(7458.61,8463.35,71.30,.6875939858831012)
+    back = home.sub(0,-11,0,pi)
+    for facade,centre,half,seed in [(home,-.04,.64,70),(back,4.35,.54,72)]:
+        courses(facade,-5.45,centre-half,-.28,.95,seed)
+        courses(facade,centre+half,5.45,-.28,.95,seed+1)
+    for wall,seed in [(home.sub(-5.45,-11,0,pi/2),74),(home.sub(5.45,0,0,-pi/2),75)]:
+        courses(wall,-.035,11.035,-.28,.95,seed)
+    # Close the light slot above the moving leaves on the exterior rebate.
+    home.b(-.04,-.340,2.080,1.073,.047,.115,'6a4a37',solid=True)
+    back.b(4.35,-.341,2.035,.894,.047,.115,'6a4a37')
+    slope = 3.81/5.87
+    kitchen_stack(home.sub(-5.,-1.25),7.36,slope,3.2+.87*slope)
+    write('allium11067')
+
+
 if __name__=='__main__':
+    garlic_home()
     grocery=mesh.Frame(7405.74,8596.4,71.7,2.57306108)
     frontage(grocery,5.6,1.36,1.06,.7,False)
     returns(grocery,False)

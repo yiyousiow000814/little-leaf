@@ -1,8 +1,19 @@
 extends RefCounted
 
+class PantryLamp extends "res://terrain/places/antler_walk.gd":
+	func _ready():
+		var places=get_parent().get_parent()
+		world=places.get_parent()
+		if not world.get("cam"):return
+		quality=get_node("/root/Quality")
+		paper_material=places.materials[places.wheat_porch]
+		# 11067, below the existing lantern at u=.91 on the south wall.
+		points.append(Vector3(7459.15,73.22,8464.12))
+
 # The rear of 11051 drops to the road. Its terrace joins the garden on the
 # uphill side. Local +z is out from the door and +x runs uphill here.
 func mount(holder:Node3D):
+	holder.add_child(PantryLamp.new())
 	preload("res://terrain/places/wheat_rear.gd").new().mount(holder)
 	var deck=Node3D.new()
 	var x=Vector3(-.767023,0,.641619).normalized()

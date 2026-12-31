@@ -8,6 +8,7 @@ const FLIGHTS = {
 	"11059": [.78, .28, 7, 1.28, 1.54],
 	"11063": [.85, .30, 2, .38, .55],
 	"11064": [.72, .29, 3, .54, .72],
+	"11067": [.53, .0, 1, .04, .66],
 	"11066": [.68, .29, 2, .38, .52],
 	"11082": [.73, .28, 5, .88, 1.02],
 }
@@ -30,7 +31,8 @@ static func masks()->Array:
 		var spec = FLIGHTS[id]
 		var end:float = spec[0]+(spec[2]-1)*spec[1]+.19
 		var corners := []
-		for v in [Vector3(-.89,0,-.1),Vector3(.89,0,-.1),Vector3(.89,0,end),Vector3(-.89,0,end)]:
+		var right := 1.82 if id=="11067" else .89
+		for v in [Vector3(-.89,0,-.1),Vector3(right,0,-.1),Vector3(right,0,end),Vector3(-.89,0,end)]:
 			var p:Vector3 = frames[id]*v
 			corners.append([p.x,p.z])
 		plots.append(["wheat",id,corners])
@@ -49,7 +51,8 @@ func mount(holder: Node3D):
 		var spec = FLIGHTS[id]
 		stone.begin(Mesh.PRIMITIVE_TRIANGLES)
 		stone.set_smooth_group(-1)
-		flight(frame,spec[0],spec[1],spec[2],spec[3],spec[4])
+		if id=="11067":return_walk(frame)
+		else:flight(frame,spec[0],spec[1],spec[2],spec[3],spec[4])
 		stone.generate_normals()
 		var detail := MeshInstance3D.new()
 		detail.mesh = stone.commit()
@@ -57,6 +60,20 @@ func mount(holder: Node3D):
 		holder.get_node("/root/Quality").distance(detail,"scenery",0.,104.)
 		frame.add_child(detail)
 		stone.clear()
+
+# The shared boundary is 68 cm from this door. Turn toward the bicycle
+# along the wall, keeping the walk on the high side of the adjoining yard.
+func return_walk(frame):
+	var body:=StaticBody3D.new()
+	body.collision_layer=8
+	body.collision_mask=0
+	body.set_meta("source","stoop")
+	frame.add_child(body)
+	solid(body,Vector3(.5,-.327,.265),Vector3(2.14,.61,.526))
+	box(Vector3(.5,-.358,.264),Vector3(2.13,.556,.51),Color("9b896e"))
+	for i in 4:
+		var x:float=-.57+i*.535
+		slab(x+.002,x+.533,.003,.527,-.022,Color("bfae92") if i%2 else Color("c2b294"))
 
 func flight(frame,landing:float,run:float,count:int,drop:float,bed:float):
 	# A stop on the outside of the inward swinging leaf blocks the

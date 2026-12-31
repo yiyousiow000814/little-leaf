@@ -55,6 +55,7 @@ const Terminal=preload("res://terrain/places/terminal91.gd")
 var terminal_slot:=-1
 var vault_slot:=-1
 var pane_slot:=-1
+var wheat_porch:=-1
 var shop_panes:=-1
 var sail_slot:=-1
 var sail_phase:=0.
@@ -261,6 +262,8 @@ func _ready():
 		water_slot=materials.size()
 		materials.append(world.mats[1])
 	verges.reserve(materials,world)
+	wheat_porch=materials.size()
+	materials.append(shell_paint.make(Color(.85,.85,.85),.87,Color("ffca83")))
 	antler_slot=materials.size()
 	materials.append(shell_paint.make(Color(.565,.565,.575),.87,Color("ffc27a")))
 	craft.reserve(materials)
@@ -667,8 +670,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			# The old garage occupied both kitchen windows of 11063.
 			if source=="wheat/village.bin" and rows[i+1]==11881318:continue
 			if source=="wheat/qiaotou/homes.bin":preload("res://terrain/hand/bridge_sash.gd").open_frames(rows[i+1],packet)
-			if source=="wheat/homes.bin" and rows[i+1] in [1964185,2222128]:
-				var pack:="produce11059" if rows[i+1]==1964185 else "tables11063"
+			if source=="wheat/homes.bin" and rows[i+1] in [1964185,2222128,1413796]:
+				var pack:String={1964185:"produce11059",2222128:"tables11063",1413796:"allium11067"}[rows[i+1]]
 				var cart=FileAccess.open("res://terrain/places/"+pack+".bin",FileAccess.READ)
 				block(cart)
 				meshes.append(surface(block(cart),block(cart),block(cart),0))
@@ -965,6 +968,10 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				preload("res://terrain/places/bridge_tea.gd").utility(geometry)
 			if record_entries.is_valid():record_entries.call(source,rows[i+1],geometry,edges)
 			else:porch.patch(source,rows[i+1],geometry,edges)
+			if source=="wheat/homes.bin" and rows[i+1] in [1419060,1417889]:
+				if villages.apply_windows(source,rows[i+1],geometry,edges):continue
+				meshes.append(surface(geometry[0],geometry[1],geometry[2],shop_panes if rows[i+1]==1419060 else wheat_porch))
+				continue
 			# Two furnished shops. Keep the separate round attic pane in its original finish.
 			if source=="wheat/homes.bin" and rows[i+1] in [1968581,2226072]:
 				if villages.apply_windows(source,rows[i+1],geometry,edges):continue
