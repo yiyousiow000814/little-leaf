@@ -1,5 +1,6 @@
 extends "res://wheat/village.gd"
 
+var plumes = preload("res://town/plume.gd").new()
 var daylight_style
 var elevation:ImageTexture
 var bay_crossing
@@ -673,7 +674,11 @@ func _ready():
 				add_child(home)
 			if district=="antler" and homes.has("336"):
 				preload("res://town/deer_step.gd").install(homes["336"])
-			if metadata.get("chimneys",[]).size():
+			if district in ["snow","kasa"]:
+				for row in metadata.get("chimneys",[]):
+					var home=homes[str(int(row[0]))]
+					plumes.mount(home,plumes.outlet(district,row)-home.position)
+			elif metadata.get("chimneys",[]).size():
 				var sheet=QuadMesh.new()
 				sheet.size=Vector2(2.2,3.8)
 				sheet.material=surface("ChimneyMist")

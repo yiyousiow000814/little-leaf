@@ -881,6 +881,8 @@ func leaf(gate: Array) -> Array:
 # ---------------------------------------------------------------- main thread
 const NEAR := {"fbox":70.,"window_leaves":70.,"window_flowers":70.,"rafter":60.,"pipe_clip":45.,"window_curtain":80.,"lamp":90.}
 const FINISH := {"window_dark":"dark","window_curtain":"cloth","window_leaves":"soft","window_flowers":"thin","lamp_glow":"glow"}
+var plumes = preload("res://town/plume.gd").new()
+
 func mount(parent: Node3D, item: Array, quality):
 	var node := Node3D.new()
 	node.name = "Home_"+item[3]
@@ -912,6 +914,8 @@ func mount(parent: Node3D, item: Array, quality):
 		many.mesh = kit[key]
 		many.instance_count = list.size()
 		for i in list.size():
+			if key == "chimney":
+				plumes.mount(node,list[i][0].origin + Vector3.UP*kit[key].get_aabb().end.y)
 			many.set_instance_transform(i,list[i][0])
 			many.set_instance_color(i,list[i][1])
 		var shown := MultiMeshInstance3D.new()

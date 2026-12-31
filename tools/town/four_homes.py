@@ -348,6 +348,14 @@ def hearth(f,X):
         f.cyl('gloH' if j%3 else 'gloP',(.72*x,.72*y,1.15),(.18*x,.18*y,2.2+.6*math.sin(a)),.19,7,.01)
 
 
+def hat_vent(vertices,x,y,z):
+    """Anchor to the rim of the skewed roof, not the nominal hat centre."""
+    rim=[(u,v) for u,v,h in vertices if abs(z-h)<.015 and abs(u-x)<1.2 and abs(v-y)<1.2]
+    if not rim:
+        raise ValueError(f"No smoke outlet near {x}, {y}, {z}")
+    return [*(round((min(axis)+max(axis))/2,3) for axis in zip(*rim)),round(z,3)]
+
+
 def snow(E,ref,s,mist):
     k=s['编号']
     f=datum(s)
@@ -374,7 +382,8 @@ def snow(E,ref,s,mist):
                       1.35 if store else .9 if k==2409 else 1.,not store)
             if not store:
                 x1,y1,z=P(0,1)
-                mist.append([k,*g(x1*.2,y1*.2,z+.4)])
+                rim=(p for face in mesh.groups["Thatch"] for p in face[:3])
+                mist.append([k,*hat_vent(rim,*g(x1*.2,y1*.2,z))])
             if k==2409:hearth(g,X)
             for j,q in enumerate(r.get('掀窗',[])):
                 t=math.radians(q['角'])

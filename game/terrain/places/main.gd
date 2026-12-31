@@ -92,6 +92,7 @@ var maple_matches := {}
 
 var crops = CROPS.new()
 var paths: Array
+var chimneys = preload("res://town/plume.gd").new()
 var districts := {}
 var regions := {}
 var cells := []
@@ -332,6 +333,7 @@ func waiting_at(point: Vector3) -> bool:
 	return false
 
 func _stream(eye: Vector3):
+	chimneys.focus(self,regions,eye)
 	pier.focus(self,eye)
 	park48.focus(self,eye)
 	snow_cars.focus(self,eye)
