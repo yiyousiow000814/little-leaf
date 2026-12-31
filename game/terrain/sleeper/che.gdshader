@@ -13,6 +13,11 @@ uniform vec3 lamp : source_color = vec3(1.0, 0.72, 0.42);
 uniform int axis = 0;              // 木纹的方向：0 沿 x，1 沿 y（高），2 沿 z
 uniform float grain = 0.2;
 uniform vec3 shade : source_color = vec3(0.67, 0.58, 0.68); // 角落的颜色，浅木车厢用亮一点的
+uniform int car = 0;
+uniform bool lacquer = false;
+uniform bool nook = false;
+uniform bool rib = false;
+uniform bool lining = false;
 uniform bool partition = false;
 uniform vec4 read_lights[12];
 uniform int read_count = 0;
@@ -31,10 +36,16 @@ void vertex(){
 		vec3 o=MODEL_MATRIX[3].xyz; float w=UV2.x*UV2.x*train_wind.w*sway;
 		VERTEX+=(train_wind.xyz*(0.6+0.4*sin(TIME*1.3+o.x*2.1+UV2.x*2.0))+vec3(0.18*sin(TIME*1.9+o.x+VERTEX.x*3.0),0.0,0.0))*w;
 	}
-	op=VERTEX; wn=normalize(MODEL_NORMAL_MATRIX*NORMAL); wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
+	op=VERTEX;
+	// Fit the *whole* ceiling under the shell with a continuous falloff.
+	// A hard height cap used to merge the lining and both faces of the ribs.
+	if(car>=6){
+		float side=smoothstep(1.02,1.79,abs(op.z));
+		VERTEX.y-=(.055+.33*side)*smoothstep(2.21,3.12,op.y);
+	}
+	wn=normalize(MODEL_NORMAL_MATRIX*NORMAL); wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
 }
 // Only the internal gangways, in this standalone training scene.
-uniform int car = 0;
 void fragment(){
     float x = op.x;
     float a = abs(x);
@@ -49,6 +60,10 @@ void fragment(){
 	// Light scattered back from the warm weave, proportional to its pattern.
 	c+=pile*c.r*vec3(.26,.68,.58);
 	vec3 n=normalize(NORMAL); float up=(INV_VIEW_MATRIX*vec4(n,0.0)).y*0.5+0.5; float ao=COLOR.g;
+	if(nook){
+		// Avoid long, shelf-shaped AO smears across the reading nook.
+		ao=mix(ao,.62,.88*smoothstep(.25,.8,op.y));
+	}
 	// Irregular vertex spacing on the alcove creates narrow interpolated
 	// spikes. Keep the bake at joins, roll it off across the flat panel.
 	float soffit=1.0;
@@ -58,10 +73,14 @@ void fragment(){
 		ao=mix(ao,max(ao,.87),field);
 		soffit=1.-.22*smoothstep(1.79,2.66,op.y);
 	} float f=1.0-clamp(dot(n,VIEW),0.0,1.0);
-	c*=mix(0.93,1.07,COLOR.b);
-	if(kind==4){ // 木：顺着长的那一边的纹
-		vec3 q=op*22.0; if(axis==0) q.x=op.x*1.5; else if(axis==1) q.y=op.y*1.5; else q.z=op.z*1.5; float g=n3(q);
-		c*=mix(1.0-grain,1.0+grain,smoothstep(0.25,0.75,g));}
+	c*=mix(1.,mix(.93,1.07,COLOR.b),kind==4?.31:1.);
+	if(kind==4 && !rib){
+		// Fine, low-contrast fibres, filtered before they become subpixel.
+		vec3 q=axis==0 ? op.xyz : (axis==1 ? op.yxz : op.zxy);
+		q*=vec3(.93,58.,58.);
+		float fade=1.-smoothstep(.35,1.45,length(fwidth(q)));
+		c*=1.+grain*fade*(2.*n3(q)-1.);
+	}
 	if(kind==2||kind==3) c*=0.96+0.08*n3(op*90.0);
 	if(kind==5) c*=0.90+0.20*n3(op*7.0);
 	ALBEDO=c;
@@ -90,10 +109,19 @@ void fragment(){
 		e+=return_light*train_lamp*mix(.4,1.,ao)*(.42+incident);
 		if(car==1 || car==2) e+=c*train_lamp*vec3(.24,.12,.065);
 	}
+	if(lacquer){
+		// Keep the green lacquer and its inlaid brass pattern separate
+		// from the warm, unpainted walnut door.
+		float inlay=smoothstep(.05,.29,c.r);
+		vec3 sheen=vec3(.020,.022,.016)+vec3(.078,.053,.021)*pow(COLOR.r,2.)*train_lamp;
+		e=mix(c*vec3(.62,.87,.77)+sheen,c*vec3(1.12,.855,.56),inlay)
+			*mix(.66,1.18,smoothstep(0.,1.,COLOR.r)*train_lamp+.3*ao);
+		ALBEDO=c*.28;
+	}
 	if(car==5) e*=1.19;
 	if(kind==1){ vec3 r=reflect(-VIEW,n); float a=r.y*0.5+0.5; // 金属：画出来的反光，不靠环境
 		float b=smoothstep(0.42,0.50,a)*(1.0-smoothstep(0.62,0.72,a)); vec3 mm=c*(0.30+0.55*smoothstep(0.15,0.95,a))+mix(c,vec3(1.0,0.95,0.85),0.6)*b*0.55; ALBEDO=c*0.4; e=mm*(amb*0.75+l*1.1+0.05);}
-	if(kind==3) e+=c*pow(f,2.5)*1.6*(amb*0.5+l);
+	if(kind==3) e+=c*pow(f,2.5)*1.12*(amb*0.5+l);
 	if(kind==5) e+=(amb*0.16+l*0.18)*pow(f,3.0);
 	if(kind==6||kind==8) e+=c*0.18*sky;
 	if(kind==7) e=mix(c*0.55*amb,mix(c,vec3(1.0,0.93,0.78),0.35)*1.15,train_lamp);
@@ -105,6 +133,29 @@ void fragment(){
 		e=vec3(1.,.54,.18)*(.79+.42*train_lamp)*(1.-.18*f);
 		ALBEDO=c*.12;
 	}
+	if(car>=6){
+		if(kind==4) e*=vec3(.942,.946,.917);
+		float ceiling=smoothstep(2.28,2.65,op.y);
+		if(lining){
+			// Warm reflected light in the recess behind the ash ribs.
+			e=mix(e,vec3(.324,.246,.123)*(.65+.26*train_lamp),ceiling);
+			ALBEDO*=1.-ceiling*.92;
+		}
+		if(rib){
+			vec3 normal=normalize(cross(dFdx(op),dFdy(op)));
+			float face=smoothstep(.1,.94,abs(normal.x));
+			float edge=smoothstep(.04,.89,COLOR.a);
+			float level=mix(.99,.37+.33*edge,face)*mix(.81,1.08,smoothstep(-1.6,1.6,op.z));
+			level*=.86+.14*smoothstep(.0,.43,1.69-abs(op.z));
+			e=c*level*vec3(.94,.916,.825)*(.88+.26*train_lamp);
+			ALBEDO=c*.10;
+		}
+	}
+	// Ceiling bounce follows dusk, while actual bulbs and paper lamps stay lit.
+	if(kind!=7 && !lantern){
+		if(car>=6) e*=mix(vec3(1.),vec3(.55,.47,.43),smoothstep(.30,.98,train_lamp));
+		else e+=c*vec3(.13,.154,.18)*(1.-smoothstep(.25,.64,train_lamp));
+	}
 	EMISSION=e; ROUGHNESS=1.0;
 }
 void light(){
@@ -114,8 +165,13 @@ void light(){
 	vec3 key=LIGHT_COLOR;
 	if(LIGHT_IS_DIRECTIONAL){
 		float daylight=min(.9,max(key.r,max(key.g,key.b)));
-		key=daylight*(car>=6 ? vec3(1.,.871,.687) : vec3(1.,.434,.216));
+		key=daylight*(car>=6 ? vec3(1.,.807,.535) : vec3(1.,.434,.216));
 	}
 	if(car<6) key*=vec3(.72,.81,.94);
-	DIFFUSE_LIGHT+=d*ATTENUATION*key*.24;
+	float strength=.24;
+	if(car>=6 && LIGHT_IS_DIRECTIONAL) {
+		strength=mix(.24,.54,smoothstep(.01,.6,max(LIGHT_COLOR.r,LIGHT_COLOR.g)));
+		if(kind==7 || rib)strength*=.25;
+	}
+	DIFFUSE_LIGHT+=d*ATTENUATION*key*strength;
 }

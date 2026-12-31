@@ -92,21 +92,30 @@ func interior(key,i):
 				keep.append(indices[k+1])
 				keep.append(indices[k+2])
 			if keep.is_empty():continue
-			for j in vertices.size():
-				var z=vertices[j].z+node.position.z
-				var limit=3.065
-				if line==0:
-					var u=maxf(0.,absf(z)-.43)/1.28
-					limit=1.99+1.068*sqrt(maxf(0.,1.-u*u))
-				elif z<-.40:
-					limit=2.29+.702*sqrt(maxf(0.,1.-pow((z+.40)/1.31,2.)))
-				else:
-					limit=2.69+.30*sqrt(maxf(0.,1.-pow((z+.40)/2.11,2.)))
-				vertices[j].y=minf(vertices[j].y,limit-node.position.y)
-			arrays[Mesh.ARRAY_VERTEX]=vertices
 			arrays[Mesh.ARRAY_INDEX]=keep
 			var surface=old.surface_get_material(s)
-			if key=="2_2_near" and surface and surface.resource_name.get_slice(".",0) in ["p_paper","p_cop","paper","cop"]:
+			var mat=node.get_surface_override_material(s)
+			if line==1 and key.ends_with("_near") and surface and surface.resource_name.get_slice(".",0) in ["p_ashy","ashy"]:
+				var ribs=preload("res://terrain/sleeper/ash_ribs.gd").refine(arrays)
+				if ribs:
+					mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ribs)
+					var wood=mat.duplicate()
+					wood.set_shader_parameter("rib",true)
+					materials.append(wood)
+					if arrays[Mesh.ARRAY_INDEX].is_empty():continue
+			if line==0:
+				for j in vertices.size():
+					var z=vertices[j].z+node.position.z
+					var u=maxf(0.,absf(z)-.43)/1.28
+					var limit=1.99+1.068*sqrt(maxf(0.,1.-u*u))
+					# Compress the upper lining progressively; never flatten
+					# successive layers into coincident triangles.
+					var knee=limit-.145
+					var rise=vertices[j].y+node.position.y-knee
+					if rise>0.:
+						vertices[j].y=knee+.145*rise/(rise+.145)-node.position.y
+				arrays[Mesh.ARRAY_VERTEX]=vertices
+			if line==1 and key.ends_with("_near") and surface and surface.resource_name.get_slice(".",0) in (["p_paper","p_cop","paper","cop"] if i==7 else ["p_paper","paper"]):
 				arrays=preload("res://terrain/sleeper/rounded.gd").refine(arrays)
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 			materials.append(node.get_surface_override_material(s))

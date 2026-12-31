@@ -54,7 +54,10 @@ def update(p, m, bridge):
         shift[use] = change[use]
         nearest = np.minimum(nearest, np.where(active, across, np.inf))
     base = np.flatnonzero(m==3)
-    other = np.flatnonzero((nearest<8.6) & (m!=3))
+    active=nearest<8.6
+    if name=='路130':
+        active |= (m==16)&(np.linalg.norm(p[:,:2]-a[:2],axis=1)<7.)
+    other = np.flatnonzero(active & (m!=3))
     # The skirt's lower edge stays below the original terrain; the raised
     # shoulder has a retaining face, not a second road under the new one.
     for kind in np.unique(m[other]):
@@ -63,7 +66,22 @@ def update(p, m, bridge):
         weights = 1./np.maximum(.001, distance)**2
         delta = np.average(shift[base[ix]],axis=1,weights=weights)
         if kind==9:
-            delta[p[ids,2]-p[base[ix[:,0]],2]<-.17] = 0.
+            # Lift the complete lip over the track. Leaving its bottom
+            # embedded here stretched it through the moving carriage.
+            bottom=p[ids,2]-p[base[ix[:,0]],2]<-.17
+            if name=='路130':
+                across=np.abs((p[ids,:2]-[12847.303,8684.392])@[.435,.900])
+                bottom &= across>4.8
+            delta[bottom] = 0.
+        if kind==16 and name=='路130':
+            # The curved end includes shoulder vertices beyond the straight
+            # approach mask. Follow the deck edge instead of the old bank.
+            near=np.linalg.norm(p[ids,:2]-a[:2],axis=1)<7.
+            raised=base[(shift[base]>0.) & (p[base,2]+shift[base]>a[2]-1.)]
+            if len(raised) and near.any():
+                _,edge=cKDTree(p[raised,:2]).query(p[ids[near],:2])
+                h=p[raised[edge],2]+shift[raised[edge]]
+                delta[near]=np.maximum(delta[near],h-.145-p[ids[near],2])
         shift[ids] = delta
     p[:,2] += shift
     return shift!=0.
@@ -103,12 +121,27 @@ def wire_grade(p,m,bridge):
     return move
 
 
+def level_crossing(p, mat):
+    # L8. Keep the crossing clear of the carriage sill. Follow both the
+    # slope and the position of the rail, blending out on the two banks.
+    local=p[:,:2]-[23456.8,14232.9]
+    along=local@[-.961,.277]
+    lateral=local@[.277,.961]
+    weight=smooth((6.-np.abs(lateral))/3.)*smooth((14.-np.abs(along))/5.)
+    top=40.077-.054*along
+    height=top-np.where(mat==16,.15,0.)
+    delta=(height-p[:,2])*weight*(mat!=9)
+    delta[mat==9]=np.minimum(0.,height[mat==9]-p[mat==9,2])*weight[mat==9]
+    p[:,2]+=delta
+    return delta!=0.
+
+
 def bake():
     records = json.loads(subprocess.check_output([
         'git','show', f'{SURVEY}:docs/design/world/codex/城外/全图/城外公路桥.json']))['桥']
     index = list(ROW.iter_unpack((ROOT/'index.bin').read_bytes()))
     orig = list(ROW.iter_unpack(source('index.bin')))
-    for name, code in [('G5',130),('E3',137),('D4',177),('I4',145),('C6',101),('I7',126),('M7',70)]:
+    for name, code in [('L8',0),('G5',130),('E3',137),('D4',177),('I4',145),('C6',101),('I7',126),('M7',70)]:
         target = name+'.bin'
         raw = source(target)
         out = bytearray()
@@ -117,13 +150,20 @@ def bake():
             if key.rstrip(b'\0').decode()!=name:
                 continue
             data = raw[offset:offset+size]
-            bridge = records[code-1]
-            if any(x<=u<=X and z<=v<=Z for u,v,h in bridge['两头']):
+            bridge = records[code-1] if code else None
+            anchors = bridge['两头'] if bridge else [(23456.8,14232.9,40.112)]
+            if any(x<=u<=X and z<=v<=Z for u,v,h in anchors):
                 buf = bytearray(zlib.decompress(data))
                 xyz = np.frombuffer(buf,'<f4',n*3).reshape(-1,3)
                 p = xyz[:,[0,2,1]].astype(float)
                 mat = np.frombuffer(buf,'<f4',n*2,n*12).reshape(-1,2)[:,0]
-                changed = np.zeros(len(p),dtype=bool) if code==70 else (wire_grade if code in (145,101,126) else update)(p,mat,bridge)
+                if not code:
+                    changed = level_crossing(p,mat)
+                elif code==70:
+                    changed = np.zeros(len(p),dtype=bool)
+                else:
+                    method = wire_grade if code in (145,101,126) else update
+                    changed = method(p,mat,bridge)
                 print(code,name,changed.sum(), np.unique(mat[changed]))
                 assert np.isfinite(p).all()
                 xyz[:,1] = p[:,2]

@@ -4,6 +4,21 @@ extends SceneTree
 func _initialize():
 	run.call_deferred()
 
+# Inspect the runtime mesh rather than the unmodified GLB. Every section
+# must retain four edges with height, rather than a zero-thickness cap.
+static func roof_sections(room):
+	var count=0
+	for node in room.find_children("*","MeshInstance3D",true,false):
+		for i in node.mesh.get_surface_count():
+			var mat=node.get_surface_override_material(i)
+			if not mat is ShaderMaterial or mat.get_shader_parameter("rib")!=true:continue
+			var v=node.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+			if v.size()%4!=0:return -1
+			for j in range(0,v.size(),4):
+				if v[j].distance_to(v[j+3])<.04 or v[j].distance_to(v[j+1])<.04:return -1
+			count+=v.size()/4
+	return count
+
 func run():
 	var visit=load("res://terrain/sleeper/visit.tscn").instantiate()
 	root.add_child(visit)
@@ -31,6 +46,10 @@ func run():
 		for car in visit.rig.count:
 			visit.rig.refresh(car)
 			visit.rig.sync()
+			if line==1:
+				var sections=roof_sections(visit.rig.parts["2_"+str(car+1)+"_near"])
+				print("Car ",car+1," rib sections ",sections)
+				ok=sections==[143,138,88,126][car]*51 and ok
 			for panel in visit.rig.portals:ok=ok and panel[0].position.is_zero_approx()
 			for node in visit.rig.get_child(car).find_children("*","MeshInstance3D",true,false):
 				if node.is_visible_in_tree():ok=ok and node.get_aabb().is_finite()

@@ -368,7 +368,70 @@ def clear_span(m,b,detail):
         m.quad(lo[:-1][use],lo[1:][use],hi[1:][use],hi[:-1][use],line)
 
 
+def rescue_walk(m,b):
+    """The rescue line branches under the first half of the footbridge."""
+    start,end=np.array(b['两头'])
+    tangent=unit((end-start)*[1.,1.,0.])
+    normal=np.cross(UP,tangent)
+    span=np.linalg.norm((end-start)[:2])
+    # Level over both tracks, then two flights with a timber landing.
+    step=(start[2]-end[2])/34
+    tread=(span-7.8-1.15)/34.
+    ranges=[(0.,7.8,0)]
+    for i in range(34):
+        a=7.8+i*tread+(1.15 if i>=17 else 0.)
+        if i==17:ranges.append((a-1.15,a,17))
+        ranges.append((a,a+tread,i+1))
+    def at(x,i):
+        return start+tangent*x-UP*(step*i)
+    for left,right,i in ranges:
+        n=max(1,int(np.ceil((right-left)/.36)))
+        xs=np.linspace(left,right,n+1)
+        bar(m,np.array([at(x,i) for x in xs]),normal,0.,0.,1.99,.19,deck)
+        for x in xs[1:-1]:
+            m.beam(at(x,i)-normal*.995,at(x,i)+normal*.995,.009,.005,log)
+    controls=[(0,0),(7.8,0),(7.8+17*tread,17),(span-17*tread,17),(span,34)]
+    for sign in [-1,1]:
+        side=sign*normal*.914
+        line=np.array([at(x,i)+side for x,i in controls])
+        for a,z in zip(line,line[1:]):
+            m.beam(a-UP*.235,z-UP*.235,.15,.265,log)
+            for h in [.49,1.12]:
+                m.beam(a+UP*h,z+UP*h,.104,.092,log)
+            for loc in np.linspace(a,z,max(2,int(np.ceil(np.linalg.norm(z-a)/1.34))+1))[:-1]:
+                m.beam(loc-UP*.26,loc+UP*1.16,.094,.094,log)
+        m.beam(line[-1]-UP*.26,line[-1]+UP*1.16,.094,.094,log)
+        for pos in [line[1],(line[2]+line[3])*.5]:
+            column(m,pos,tangent,12.55-pos[2],-.19,.34,log)
+
+
+def snow_span(m,b):
+    """A shallow through span keeps the diagonal mountain track clear."""
+    a,z=np.array(b['两头'])
+    x,y,_,h,_=b['墩'][0]
+    path=np.array([a,[x,y,h],z])
+    s=station(path)
+    knots=np.unique(np.r_[grid(0.,s[-1],1.),s])
+    p=CubicHermiteSpline(s,path,np.gradient(path,s,axis=0))(knots)
+    p[:,2]+=.29*np.sin(np.pi*knots/s[-1])
+    side=unit(np.cross(UP,np.gradient(p,axis=0)))
+    bar(m,p,side,0.,-.025,12.,.212,stone)
+    bar(m,p,side,0.,0.,12.,.025,road)
+    for sign in [-1.,1.]:
+        edge=sign*5.79
+        bar(m,p,side,edge,.78,.33,.79,steel)
+        bar(m,p,side,edge,.82,.39,.07,trim)
+        bar(m,p,side,edge,1.14,.10,.105,steel)
+        q=shift(p,side,edge,.8)
+        m.beam(q,q+UP*.32,.10,.10,steel,caps=False)
+    for x in np.arange(0.,s[-1],6.):
+        use=(knots>=x)&(knots<=x+3.3)
+        if np.sum(use)>1:paint(m,p[use],side[use],0.)
+
+
 def local(m,b,detail):
+    if b['编号']=='路14':return rescue_walk(m,b)
+    if b['编号']=='路138':return snow_span(m,b)
     if b['编号'] in ('路145','路126','路70'):
         return clear_span(m,b,detail)
     if b['编号'] in ('路130','路137'):
@@ -573,7 +636,7 @@ def main(root):
         bake.add('S'+str(int(l)),mesh)
     bake.flush()
     (OUT/'index.json').write_text(json.dumps(bake.index,ensure_ascii=False,separators=(',',':')),encoding='utf8')
-    report={'base':'e3ac664e','highway_m':round(float(mg.distance[-1]),3),'structures':len(ordinary),'viaducts':len(bridges['高架']),'ordinary_supports':sum(len(q['墩']) for q in ordinary if q['编号']!='路70'),'major_supports':sum(len(q['塔或墩']) for q in special),'highway_supports':sum(len(q['墩']) for q in bridges['高架']),'triangles':bake.triangles,'shards':bake.shard,'files':len(bake.index),'major':special,'local_deck_below_ground_x_y_m':warnings,'low_clearance':[q for q in read('桥下太矮_等地图改')['处'] if q['桥'].startswith(('高','路'))]}
+    report={'base':'e3ac664e','highway_m':round(float(mg.distance[-1]),3),'structures':len(ordinary),'viaducts':len(bridges['高架']),'ordinary_supports':2+sum(len(q['墩']) for q in ordinary if q['编号'] not in ('路70','路14','路138')),'major_supports':sum(len(q['塔或墩']) for q in special),'highway_supports':sum(len(q['墩']) for q in bridges['高架']),'triangles':bake.triangles,'shards':bake.shard,'files':len(bake.index),'major':special,'local_deck_below_ground_x_y_m':warnings,'low_clearance':[q for q in read('桥下太矮_等地图改')['处'] if q['桥'].startswith(('高','路'))]}
     (DOC/'audit.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf8',newline='\n')
     print(json.dumps({k:v for k,v in report.items() if isinstance(v,(int,float))}))
 
