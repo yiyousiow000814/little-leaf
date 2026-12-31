@@ -30,12 +30,13 @@ void fragment(){
 	if(finish==4)c=mix(c,vec3(.425,.21,.137),.84);
 	if(finish==8)c=mix(c,vec3(.395,.225,.125),.49)*vec3(.92,1.,.96);
 	if(finish==5)c*=vec3(.895,.94,.86);
-	if(finish==9){
+	bool forecourt=finish==9;
+	if(forecourt){
 		c=vec3(.555,.515,.436);
 		// Keep the tactile route on the paving itself, even on triangles
 		// whose crossfall differs from the old guidance mesh.
 		bool guide=(abs(p.y+8.)<.28 && p.x>-.24 && p.x<41.12)
-			|| (abs(p.x-40.84)<.28 && p.y>=-10.34 && p.y< -8.)
+			|| (abs(p.x-40.84)<.28 && p.y>=-14.89 && p.y< -8.)
 			|| (abs(p.x-.04)<.28 && p.y>=-8. && p.y< -4.22)
 			|| (abs(p.x-2.05)<.28 && p.y<=-8. && (p.y> -12.39 || p.y< -15.42));
 		if(guide){finish=7;c=vec3(.64,.378,.098);}
@@ -64,9 +65,36 @@ void fragment(){
 		float growth=sin(board*174.+sin(p.x*3.2)*1.8+cos(board*74.+p.x));
 		c*=1.+.108*growth*(1.-smoothstep(.003,.023,fwidth(board)));
 	} else if(finish==7){
+		// Long ribs follow the route. Dot fields mark turns, steps and exits.
+		bool turn=abs(p.y+8.)<.28 && (p.x<.32 || abs(p.x-2.05)<.28 || p.x>40.56);
+		bool warning=turn || (p.x>40.56 && p.y< -14.33)
+			|| (p.y> -4.78 && p.x<.32)
+			|| (abs(p.x-2.05)<.28 && ((p.y< -11.83 && p.y> -15.98) || p.y< -19.3));
 		vec2 q=fract(p.xy/.066)-.5;
-		float stud=1.-smoothstep(.17,.25,length(q));
-		c*=1.+.25*stud*(1.-smoothstep(.008,.045,length(fwidth(p.xy))));
+		float relief=1.-smoothstep(.17,.25,length(q));
+		if(forecourt && !warning){
+			float across=abs(p.y+8.)<.28?p.y+8.:p.x-(p.x>40.56?40.84:p.x<.32?.04:2.05);
+			float u=abs(fract(across/.09333)-.5);
+			relief=1.-smoothstep(.13,.24,u);
+		}
+		c*=1.+.25*relief*(1.-smoothstep(.008,.045,length(fwidth(p.xy))));
+		gain=.73;
+	} else if(finish==14){
+		// One line per shared boundary, on the very same stone surface.
+		vec2 pitch=vec2(.39,.215);
+		vec2 q=p.xy/pitch;
+		vec2 px=max(fwidth(q)*.5,vec2(.001));
+		q.x+=.5*mod(floor(q.y),2.);
+		vec2 joint=min(fract(q),1.-fract(q));
+		vec2 seams=(1.-smoothstep(.006/pitch-px,.006/pitch+px,joint))*(1.-smoothstep(.24,.63,px));
+		c=mix(vec3(.37,.326,.269),vec3(.47,.427,.359),seed(floor(q)));
+		c*=1.-.30*max(seams.x,seams.y);
+		float dx=abs(mod(p.x+37.27+2.25,4.5)-2.25);
+		float edge=max(abs(p.x+23.77)-13.51,abs(p.y+12.48)-3.13);
+		float stripe=min(dx,abs(p.y+9.4));
+		float aa=max(.002,max(fwidth(p.x),fwidth(p.y))*.57);
+		float paint=1.-smoothstep(.043-aa,.043+aa,stripe);
+		c=mix(c,vec3(.91,.87,.75),paint*(1.-smoothstep(-aa,aa,edge))*.93);
 		gain=.73;
 	} else if(finish==10){
 		float t=seed(floor(p.xy*27.));

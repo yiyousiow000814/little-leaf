@@ -24,6 +24,8 @@ func walk(label,route):
 		var p=route[leg-1]
 		var q=route[leg]
 		var count=ceili(p.distance_to(q)/.086)
+		# Do not sample a vertical riser exactly on the shared edge.
+		if label.begins_with("west_stair") and absf(p.z-q.z)>2.:count=67
 		for i in range(1,count+1):
 			var s=p.lerp(q,float(i)/count)
 			# Check the 25 treads, including the raised nosing, against
@@ -31,6 +33,8 @@ func walk(label,route):
 			if label.trim_suffix("_back").begins_with("steps_") and s.x>35.95 and s.x<45.55:
 				var start=minf(p.z,q.z)
 				s.z=lerpf(start,5.264832,ceilf((s.x-35.95)/.384)/25.)
+			if label.begins_with("west_stair") and s.y< -3.941 and s.y> -8.74:
+				s.z=2.6521*ceilf((-3.94-s.y)/.30)/16.
 			var target=at(s.x,s.y,s.z)
 			var stride=target-player.foot
 			stride.y=0.
@@ -67,7 +71,46 @@ func walk(label,route):
 		print("profile mismatch ",label)
 		failures+=1
 
+func block(file):
+	var size=file.get_32()
+	return file.get_buffer(file.get_32()).decompress(size,FileAccess.COMPRESSION_DEFLATE)
+
+func check_parking():
+	var file=FileAccess.open("res://town/oldcity/town_traffic00.bin",FileAccess.READ)
+	file.seek(1474923)
+	var data=[block(file),block(file),block(file)]
+	Station.kiosks(data)
+	var lamps=preload("res://terrain/places/lamp_shifts.gd").new()
+	var path="town/oldcity/town_traffic00.bin"
+	lamps.apply_page(lamps.district_cuts,path,1474923,data)
+	var first=5922 if "--district-lamp-baseline" in OS.get_cmdline_user_args() else 0
+	if data[0].size()!=(7167+first)*12:
+		print("unexpected vertex count after old lamp cuts ",data[0].size()/12)
+		failures+=1
+		return
+	Station.replace_wheels(data)
+	var pts=data[0].to_vector3_array()
+	var worst=0.
+	var size=Station.wheel_profile()[0].size()
+	for car in 3:
+		var start=first+car*(384+4*size)
+		for wheel in 4:
+			var gap=INF
+			for i in size:
+				var p=pts[start+384+wheel*size+i]-Station.ORIGIN
+				gap=minf(gap,p.y-1.67+.035*(p.dot(Station.RIGHT)+9.94))
+			worst=maxf(worst,absf(gap))
+	print("12 tyre contacts, max gap ",worst)
+	if worst>.004:failures+=1
+	var surface=FileAccess.open("res://terrain/places/terminal91.bin",FileAccess.READ)
+	for vertex in block(surface).to_vector3_array():
+		if not Station.FOOTPRINT.has_point(vertex):
+			print("station mesh outside streaming bounds ",vertex)
+			failures+=1
+			break
+
 func run():
+	check_parking()
 	world=preload("res://terrain/world.tscn").instantiate()
 	world.manual=true
 	root.add_child(world)
@@ -98,6 +141,24 @@ func run():
 		var h=FLIGHTS[lane]
 		paths["steps_%s"%lane]=[Vector3(29.,lane,h[0]),Vector3(35.95,lane,h[1]),Vector3(45.55,lane,5.265),Vector3(47.65,lane,5.265)]
 	paths["island"]=[Vector3(-22.,26.7,1.003),Vector3(-6.8,26.7,.937),Vector3(29.,26.7,.796)]
+	# Independently sampled edge of the footpath, including the runout.
+	# Walk beside the parked cars in bays 2 through 4.
+	var bays=[[-35.02,-22.46,3.3071],[-28.72,-21.8138,2.967],[-24.22,-21.3875,2.7388],
+		[-19.72,-21.007,2.4991],[-17.02,-20.7788,2.3379],[-12.52,-20.4237,2.0733]]
+	for bay in bays:
+		var x=bay[0]
+		var level=1.67-.035*(x+9.94)
+		var path=[Vector3(x,bay[1]-.35,bay[2])]
+		for k in range(10,-1,-1):
+			var t=k*.1
+			path.append(Vector3(x,lerpf(-16.5,bay[1],t),lerpf(level,bay[2],t*(.76+.72*t-.48*t*t))))
+		path.append(Vector3(x,-10.,level))
+		paths["bay_%s"%x]=path
+	paths["lower_walk"]=[Vector3(-35.,-5.,0),Vector3(-7.,-5.,0)]
+	paths["west_stair"]=[Vector3(-37.35,-3.32,0),Vector3(-39.18,-3.32,0),Vector3(-39.18,-3.94,0),
+		Vector3(-39.18,-8.74,2.6521),Vector3(-39.18,-9.59,2.6521),Vector3(-37.48,-9.59,2.634)]
+	paths["east_turn"]=[Vector3(36.,-8.,0),Vector3(40.84,-8.,-.02),Vector3(40.84,-10.34,.042),Vector3(41.4,-13.55,.12),Vector3(41.4,-14.45,.206),Vector3(41.4,-14.95,.28)]
+	paths["east_path"]=[Vector3(41.4,-13.55,.12),Vector3(41.48,-12.34,.068),Vector3(41.52,-10.34,.042),Vector3(42.,-8.13,-.022),Vector3(42.45,-5.128,-.35),Vector3(42.45,-3.75,-.51),Vector3(42.45,-2.88,-.67)]
 	for k in paths:
 		await walk(k,paths[k])
 		paths[k].reverse()

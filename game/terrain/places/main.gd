@@ -198,6 +198,10 @@ func _ready():
 		var start = cells.size()
 		for row in district[4]:
 			var box = AABB(Vector3(row[0], row[1], row[2]), Vector3(row[3], row[4], row[5]))
+			# The station mesh also carries the apron, platform and footbridge.
+			# Include these in the streaming and walker broad phase.
+			if name_key=="oldcity" and int(row[6])==0 and box.has_point(Terminal.ORIGIN+Vector3.UP*11.):
+				box=box.merge(Terminal.FOOTPRINT)
 			if name_key=="westbay":box = box.grow(10.)
 			cells.append([box, int(row[6]), int(row[7]), int(row[8]), int(row[9]), int(row[10])])
 		districts[name_key] = [region, start, cells.size()]
@@ -803,6 +807,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			preload("res://terrain/places/leafhall.gd").fit(source,rows[i+1],geometry,moving)
 			if not edges.is_empty():preload("res://terrain/places/leafhall.gd").fit(source,rows[i+1],edges,moving)
 			preload("res://terrain/places/rail_halls.gd").fit(source,rows[i+1],geometry)
+			if source.begins_with("town/oldcity/"):Terminal.retire_bays(source,rows[i+1],geometry)
 			if source=="town/oldcity/town_traffic00.bin" and rows[i+1]==1474923:
 				Terminal.kiosks(geometry)
 			if source=="town/oldcity/fixtures00.bin" and rows[i+1]==186167:
@@ -810,8 +815,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source=="town/oldcity/fixtures00.bin" and rows[i+1]==1366755:
 				Terminal.seating(geometry)
 			if source=="town/oldcity/earth00.bin" and rows[i+1] in [550088,922874]:
-				var apron=Terminal.square(geometry)
-				if not apron[0].is_empty():meshes.append(surface(apron[0],apron[1],apron[2],terminal_slot))
+				Terminal.square(geometry)
 			if source=="town/oldcity/houses00.bin" and rows[i+1]==518056:
 				var facing=Terminal.partition(geometry)
 				var dress=FileAccess.open("res://terrain/places/terminal91.bin",FileAccess.READ)
@@ -978,6 +982,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if lamp_shifts.district_cuts.has(source):
 				lamp_shifts.apply_page(lamp_shifts.district_cuts,source,rows[i+1],geometry)
 				if geometry[0].is_empty() and edges.is_empty():continue
+			if source=="town/oldcity/town_traffic00.bin" and rows[i+1]==1474923:
+				Terminal.replace_wheels(geometry)
 			if craft.take(source,rows[i+1],geometry,edges,forest):continue
 			if mat==0 and city_courses.books.has(source):
 				if city_courses.plaster.has(source) and city_courses.plaster[source].has(rows[i+1]):

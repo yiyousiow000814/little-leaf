@@ -290,41 +290,58 @@ def sash():
                         box(t,v-.316,h,.07,.058,.064,"ff9b93" if k%2 else "fff8c6")
 
 
-def joints(tris):
-    """Close the daylight between independent driveway aprons.
-    The height of a parked wheel and the ramp lip stay as surveyed.
-    """
-    from collections import Counter
-    edges=Counter(tuple(sorted((tuple(a),tuple(b)))) for face in tris
-                  for a,b in zip(face,np.roll(face,1,axis=0)))
-    rim=np.array([pair for pair,n in edges.items() if n==1])
-    for u,v,slope in [(-32.9,-21.99,.115),(-27.32,-21.56,.101),
-                      (-22.86,-21.15,.101),(-18.39,-20.83,.074),
-                      (-14.45,-20.53,.074)]:
-        # The last pair frames a wider inset between driveways.
-        wide=u>-15
-        def span(y):
-            crossing=rim[(rim[:,:,1].max(1)>=y)&(rim[:,:,1].min(1)<y)]
-            l,r=crossing[:,0],crossing[:,1]
-            p=l+(r-l)*((y-l[:,1])/(r[:,1]-l[:,1]))[:,None]
-            cut=u-(y+17)*slope
-            pair=p[abs(p[:,0]-cut)<(.94 if wide else .34)]
-            if len(pair)!=2:return None
-            pair=pair[pair[:,0].argsort()]
-            pair[:,0]+=[-.009,.009]
-            pair[:,2]-=.008
-            return pair
-        last=None
-        for y in np.linspace(v,-16.515,56):
-            current=span(y)
-            if current is not None and last is not None:
-                a,b=last
-                c,d=current
-                quad(a,b,d,c,"adbd68" if wide else "b6a994",10 if wide else 0)
-            last=current
+def parking():
+    """Six bays on a common plane, with one shared runout to the pavement."""
+    west,east=-38.,-9.94
+    def h(x):return 1.67-.035*(x-east)
+    # Use the actual top edge of the footpath. The kerb mesh also has
+    # vertices 32 cm below it, which must not become ramp destinations.
+    with Path('game/town/oldcity/streets00.bin').open('rb') as file:
+        file.seek(11504344)
+        size,length=struct.unpack('<II',file.read(8))
+        raw=zlib.decompress(file.read(length))
+        assert len(raw)==size
+    basis=np.array([[.9394,0,-.3429],[-.3429,0,-.9394],[0,1,0]])
+    p=(np.frombuffer(raw,'<f4').reshape(-1,3)-[9881.99,88.3,9859.27])@np.linalg.inv(basis)
+    edge=np.unique(p[(p[:,0]>-40)&(p[:,0]<-8)&(p[:,1]>-20.5+.077*p[:,0])&(p[:,1]<-16.5)],axis=0)
+    assert len(edge)>24 and np.all(np.diff(edge[:,1])>0)
+    xs=[west,*edge[(edge[:,0]>west)&(edge[:,0]<east),0],east]
+    def pt(x,t):
+        y,z=[np.interp(x,edge[:,0],edge[:,i]) for i in (1,2)]
+        # Ease the grade change at each driveway lip.
+        return x,-16.5+(y+16.5)*t,h(x)+(z-h(x))*t*(.76+.72*t-.48*t*t)
+    for l,r in zip(xs,xs[1:]):
+        quad(pt(l,0),pt(r,0),(r,-8.78,h(r)),(l,-8.78,h(l)),'b7ab96',14)
+        for i in range(10):
+            a,b=i*.1,(i+1)*.1
+            quad(pt(l,b),pt(r,b),pt(r,a),pt(l,a),'b7ab96',14)
+    # Return the western edge into the rising verge.
+    for i in range(10):
+        a,b=pt(west,i*.1),pt(west,(i+1)*.1)
+        quad(a,b,(*b[:2],-.4),(*a[:2],-.4),'baa987',1)
+    # Connect the masonry and iron continuously round both right angles.
+    a,b,c=(west,-8.78,h(west)),(east,-8.78,h(east)),(east,-12.55,h(east))
+    for i,j in [(a,b),(b,c)]:
+        quad((*i[:2],-.48),(*j[:2],-.48),j,i,'d1c1a6',1)
+    rail(a,b)
+    rail(b,c,skip_start=True)
+    rail(c,(-3.1,-12.55,1.44),skip_start=True)
+    # Short, chamfered wheel stops inside the bays, clear of parked tyres.
+    for i in range(6):
+        x=-35.02+i*4.5
+        for u in (x-1.06,x+1.06):
+            profile=[(-.11,-.012),(-.11,.042),(-.052,.112),(.052,.112),(.11,.042),(.11,-.012)]
+            for dx in (-.343,.343):
+                pts=[(u+dx,-9.76+y,h(u+dx)+z) for y,z in profile]
+                for j in range(1,5):tri(pts[0],pts[j],pts[j+1],'afa494')
+            for j in range(5):
+                y,z=profile[j]
+                v,w=profile[j+1]
+                quad((u-.343,-9.76+y,h(u-.343)+z),(u+.343,-9.76+y,h(u+.343)+z),
+                     (u+.343,-9.76+v,h(u+.343)+w),(u-.343,-9.76+v,h(u-.343)+w),'d7cbb4')
 
 
-def rail(a,b,height=.95):
+def rail(a,b,height=.95,skip_start=False):
     a,b=np.array(a),np.array(b)
     d=b-a
     length=np.linalg.norm(d[:2])
@@ -352,7 +369,7 @@ def rail(a,b,height=.95):
     bar(a+up*(height-.04),b+up*(height-.04),.062,.046,IRON)
     bar(a+up*.12,b+up*.12,.039,.035,IRON)
     bays=int(length/1.75)+1
-    for j in range(8*bays+1):
+    for j in range(int(skip_start),8*bays+1):
         x,y,z=a+d*j/(8*bays)
         if j%8:
             box(x,y,z+.135,.023,.023,height-.15,IRON)
@@ -374,21 +391,11 @@ def concourse():
                      (6.6,23.6,.01),(23.6,36.6,-3.49),(36.6,38.,-.01)]:
         slab(l,r,-8.78,back)
     slab(-9.94,38.,-12.55,-8.78)
-    # The uphill car park remains at its own level. Close the cut at
-    # both ends and put the guardrail on its stone coping.
-    for l,r,h in [(-38.,-33.14,2.58),(-33.14,-27.92,2.42),(-27.92,-24.19,2.29),
-                  (-24.19,-18.97,2.53),(-18.97,-14.42,2.32),(-14.42,-9.94,1.74)]:
-        box((l+r)/2,-8.78,-.34,r-l,.26,h+.34,"d1c1a6",1)
-        box((l+r)/2,-8.78,h,r-l,.31,.10,STONE)
-        rail((l+.05,-8.78,h+.1),(r-.05,-8.78,h+.1))
-    box(-9.92,-10.68,-.38,.26,3.78,2.12,"d1c1a6",1)
-    box(-9.92,-10.68,1.74,.31,3.78,.1,STONE)
-    rail((-9.92,-8.97,1.84),(-9.92,-12.42,1.84))
+    parking()
     # Street approach is 1.44 m above the station, outside the level
     # apron. Nine risers and a separate 20 m continuous rolling route.
     slab(-9.94,-3.,-16.50,-12.55,1.67,1.44)
     wall((-9.94,-12.55),(-3.,-12.55),1.67,1.44)
-    rail((-9.86,-12.66,1.67),(-3.1,-12.66,1.44))
     slab(-3.,6.,-16.50,-15.27,1.44)
     for i in range(9):
         v=-12.55-i*.34
@@ -408,14 +415,102 @@ def concourse():
         wall((a,-12.55),(b,-12.55),h,k)
         rail((a,-12.63,h),(b,-12.63,k))
     rail((8.,-16.39,1.44),(28.,-16.39,0.))
-    # End returns meet the surrounding streets outside the station.
-    for x,h,t in [(-38.,2.58,-40.36),(38.,.25,40.45)]:
-        a=-8.78 if x<0 else -16.5
-        slab(x,t,a,-2.5,0,h)
-        wall((x,-2.5),(t,-2.5),0,h)
-        wall((t,a),(t,-2.5),h,h)
-    wall((-38.,-16.5),(-38.,-8.78),2.65,2.58)
-    wall((28.,-16.5),(40.45,-16.5),0,.25)
+    # The west return used to climb 2.65 m in 2.36 m horizontally.
+    # Turn the flight along the wall. Leave flat landings at each end.
+    high=2.6521
+    left=-40.36
+    slab(left,-38.,-3.94,-2.5)
+    slab(-38.,-36.45,-3.49,-2.5)
+    wall((-38.,-2.5),(-36.45,-2.5),high,high)
+    box(-37.22,-2.50,high,1.56,.24,.102,STONE)
+    slab(left,-38.,-10.48,-8.74,high)
+    for i in range(16):
+        y=-3.94-.30*i
+        level=high*(i+1)/16
+        slab(left,-38.,y-.30,y,level)
+        wall((-38.,y),(-38.,y-.30),level,level)
+        panel(-39.18,y,level-high/16,2.36,high/16,'baa991',1)
+        box(-39.18,y-.021,level-.04,2.351,.038,.034,LIP)
+    wall((-38.,-8.74),(-38.,-8.78),high,high)
+    for x in (-40.274,-38.094):
+        rail((x,-3.96,.074),(x,-8.74,high))
+    rail((-40.274,-8.74,high),(-40.274,-10.39,high),skip_start=True)
+    rail((-40.274,-10.39,high),(-38.08,-10.39,high),skip_start=True)
+    wall((left,-10.48),(-38.,-10.48),high,high)
+    # Wing wall along the adjacent yard.
+    wall((left,-10.48),(left,-2.50),high,high)
+    box(left,-6.49,high,.24,8.11,.102,STONE)
+    wall((left,-2.50),(-38.,-2.50),high,high)
+    box(-39.18,-2.50,high,2.36,.24,.102,STONE)
+    # West boundary. Close the exposed soil strip with a raised planter
+    # on the parking side, clear of the approach to the first bay.
+    bed=-39.05
+    for a,b in [(-10.48,-16.5),(-16.5,-21.9)]:
+        z=high if a>-16 else high+.07
+        for x in (left,-38.02):
+            box(x,(a+b)*.5,-.35,.17,a-b,z+.89,'c1ae91',1)
+            box(x,(a+b)*.5,z+.54,.21,a-b,.091,LIP)
+        box(bed,(a+b)*.5,z+.40,2.31,a-b,.08,'65513a')
+        rng=np.random.default_rng(913+int(-a))
+        for i in range(55):
+            x=rng.uniform(left+.27,-38.20)
+            y=rng.uniform(b+.15,a-.15)
+            w=rng.uniform(.15,.34)
+            spindle(x,y,[(w*.74,z+.47),(w,z+.61),(w*.60,z+.792),(0.,z+.851)],
+                    rng.choice(['718949','91ac54','739244','7d9f59']),7)
+            if i%3==0:
+                for k in range(5):
+                    spindle(x+w*.55*cos(1.257*k),y+w*.55*sin(1.257*k),
+                            [(.046,z+.80),(.052,z+.852),(0.,z+.89)],'ffdbb8' if i%2 else 'f39c82',5)
+    box(-39.18,-21.9,-.35,2.50,.19,3.678,'c1ae91',1)
+    box(-39.18,-21.9,3.328,2.50,.22,.082,LIP)
+    # Regrade the east junction once. The apron and the outgoing path
+    # previously occupied the same strip, with a 58 cm difference in height.
+    # Rows run from the plaza to the actual outer verge of the old footpath.
+    rows=[
+        (-14.891,.210,42.964,-15.034,.276),
+        (-14.45,.200,43.166,-14.671,.208),
+        (-14.04,.186,43.094,-14.165,.157),
+        (-13.58,.142,42.699,-13.584,.109),
+        (-13.05,.112,42.490,-13.050,.090),
+        (-12.34,.085,42.410,-12.340,.050),
+        (-11.8,.067,42.490,-11.8,.050),
+        (-10.57,.047,42.790,-10.57,.050),
+        (-9.35,.024,43.100,-9.35,.010),
+        (-8.13,0,43.400,-8.13,-.043),
+        (-6.63,-.149,43.60,-6.63,-.194),
+        (-5.128,-.328,43.795,-5.128,-.375),
+        (-3.75,-.497,44.043,-3.75,-.527),
+        (-3.035,-.583,44.273,-2.843,-.577)]
+    def section(i):
+        y,h,x,v,z=rows[i]
+        a=(38.,y,0)
+        b=(40.642 if i==len(rows)-1 else 40.445 if i==0 else 40.45,y,h)
+        c=(42.454,-2.871,-.671) if i==len(rows)-1 else ((40.45+x)*.5,(y+v)*.5,(h+z)*.5)
+        return a,b,c,(x,v,z)
+    for i in range(1,len(rows)):
+        a,b,c,d=section(i-1)
+        e,f,g,h=section(i)
+        # Conform to the actual surveyed stones at the road edge. The
+        # border bends in plan and elevation, so a single quad leaves gaps.
+        if i==1:
+            seam=[b,(40.884,-14.913,.249),(41.101,-14.929,.268),(41.999,-14.980,.319),
+                  (42.896,-15.030,.279),d]
+            for l,r in zip(seam,seam[1:]):tri(l,r,g,'ded2b9',9)
+            tri(b,g,f,'ded2b9',9)
+            tri(d,h,g,'ded2b9',9)
+        for v,w,x,y in ([(a,b,f,e)] if i==1 else [(a,b,f,e),(b,c,g,f),(c,d,h,g)]):
+            quad(v,w,x,y,'ded2b9',9)
+        quad(d,h,(*h[:2],-1.4),(*d[:2],-1.4),'c4b496',1)
+    # Preserve the two original street interfaces, including their bends.
+    a,b,c,d=section(0)
+    quad((38.,-16.5,0.),(40.445,-16.50,.22),b,a,'ded2b9',9)
+    a,b,c,d=section(len(rows)-1)
+    # Short taper from the ramp into the unsplit path beyond the station.
+    tri(a,b,(38.,-2.5,0.),'ded2b9',9)
+    wall((38.,-2.5),(40.642,-3.035),0.,-.583)
+    wall((28.,-16.5),(38.,-16.5),0,0)
+    wall((38.,-16.5),(40.445,-16.5),0,.22)
 
 
 def entrance():
@@ -522,28 +617,11 @@ def subgrade():
                     h=rng.uniform(.056,.154)
                     tri((x+.022*u,y+.022*v,z-.017),(x-.022*u,y-.022*v,z-.017),
                         (x+.47*h*v,y-.47*h*u,z+h),rng.choice(["9cb359","b5bf65","95b35c","b0c979"]))
-    top=[face for face,col in zip(FACES[start:],COLORS[start:]) if col[-1] in (9,10)]
+    top=[face for face,col in zip(FACES[start:],COLORS[start:]) if col[-1] in (9,10,14)]
     pts=np.array(top)@basis+[9881.99,88.3,9859.27]
     # Two level heel plates and one level threshold.
     for x in (8.18,9.856):
         box(x,-3.08,0,1.23,.912,.06,"dfcfb3")
-    # One plaza crosses two stream boundaries. Include the western
-    # parking apron but leave the adjacent planting beds unchanged.
-    with Path('game/town/oldcity/earth00.bin').open('rb') as file:
-        for offset,tone in [(922874,[213,191,159]),(2533313,[200,179,147])]:
-            file.seek(offset)
-            more=block().reshape(-1,3,3).astype(float)
-            block()
-            tint=block().reshape(-1,3,4)
-            center=(more.mean(1)-[9881.99,88.3,9859.27])@basis.T
-            keep=np.all(np.rint(tint[:,0,:3]*255)==tone,axis=1)
-            keep &= (center[:,1]>-23)&(center[:,0]>-39)&(center[:,0]<41)
-            if offset==2533313:
-                joints((more[keep]-[9881.99,88.3,9859.27])@basis.T)
-            else:
-                path=np.all(np.rint(tint[:,0,:3]*255)==[225,198,156],axis=1)
-                keep = path & (center[:,1]>-15.1)&(center[:,1]<-3)&(center[:,0]>39)&(center[:,0]<44)
-            pts=np.concatenate([pts,more[keep]])
     samples={}
     for tri0 in pts:
         a,b,c=tri0[:,[0,2]]
