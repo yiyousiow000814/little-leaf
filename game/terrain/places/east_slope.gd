@@ -2,6 +2,7 @@ extends RefCounted
 ## East slope. Work in metres in each house's own frame. Clip clapboards
 ## to the surveyed wall triangles so the reveals and all exits stay open.
 const Kit=preload("res://town/homes/homes.gd")
+const BASES={10387108:10761,10399219:10762,10595045:10774}
 const SIDES={10388674:10761,10397403:10761,10400394:10762,10409362:10762,10596322:10774,10605590:10774,1706572:4270,1728509:4270}
 const ROOFS={10386028:10761,10398660:10762,10592596:10774,1711567:4270}
 const PAINT={10761:"a9c0c4",10762:"c4cdb4",10774:"e9e0d0",4270:"d08a74"}
@@ -30,14 +31,15 @@ func apply(source,key,geo,homes,meshes,shops):
 		eaves(ROOFS[key],homes,meshes)
 		shops.tiled_faces(geo,homes,meshes,frames[ROOFS[key]],[null,null,null,null,"577283"],true)
 		return
-	if not SIDES.has(key):return
-	var id:int=SIDES[key]
+	var below=BASES.has(key)
+	if not below and not SIDES.has(key):return
+	var id:int=BASES[key] if below else SIDES[key]
 	var at:Transform3D=frames[id]
 	var loc:PackedVector3Array=at.affine_inverse()*geo[0].to_vector3_array()
 	var col:PackedColorArray=geo[2].to_color_array()
 	var b=Kit.Body.new()
 	for i in range(0,loc.size(),3):
-		if col[i].to_html(false)!=PAINT[id]:continue
+		if col[i].to_html(false)!=("bcb7b2" if below else PAINT[id]):continue
 		var tri=[loc[i],loc[i+1],loc[i+2]]
 		var n:Vector3=(tri[1]-tri[0]).cross(tri[2]-tri[0]).normalized()
 		if absf(n.y)>.02:continue
@@ -46,10 +48,15 @@ func apply(source,key,geo,homes,meshes,shops):
 		var plane=n.dot(tri[0])
 		var points=[]
 		for p in tri:points.append(Vector2(v.dot(p),p.y))
-		if id==4270:
+		if below:
+			# Only the foundation skirt extends this far below the sill.
+			# The step riser and the stone face above grade must stay clear.
+			if minf(tri[0].y,minf(tri[1].y,tri[2].y))<-.25:
+				courses(b,points,v,n,plane-.06,-.45,0.,.225,.656,"cbbd9c",false,true)
+		elif id==4270:
 			courses(b,points,v,n,plane,0.,13.4,.113,.325,"d08a74",false)
 		else:
-			courses(b,points,v,n,plane+.052,-.215,.86,.215,.61,"bfb29e",false)
+			courses(b,points,v,n,plane,-.45,.90,.225,.656,"cbbd9c",false,true)
 			courses(b,points,v,n,plane,.897,11.,.17,3.23,PAINT[id],true)
 	if key==1706572:
 		for x in [-5.24,5.26]:
@@ -93,30 +100,49 @@ func cut(points:Array, axis:int, edge:float, over:bool):
 	return ret
 
 # Offset from the core and return under each board to cast a narrow shadow.
-func courses(b,points,u:Vector3,n:Vector3,d:float,start,stop,h,w,colour,board):
+func courses(b,points,u:Vector3,n:Vector3,d:float,start,stop,h,w,colour,board,stone:=false):
 	var bounds=Rect2(points[0],Vector2.ZERO)
 	for p in points:bounds=bounds.expand(p)
 	var tint=Kit.ink(colour)
-	var gap=.001 if board else .004
+	var gap=.001 if board else (.006 if stone else .004)
 	for i in range(maxi(0,floori((bounds.position.y-start)/h)),ceili((minf(bounds.end.y,stop)-start)/h)):
 		var y=start+i*h
-		var row=cut(cut(points,1,y+gap,true),1,y+h-gap,false)
+		var row=cut(cut(points,1,y+gap,true),1,y+h-gap+(.037 if stone else 0.),false)
 		if row.size()<3:continue
 		var off=(i%2)*.5*w
-		for j in range(floori((bounds.position.x-off)/w),ceili((bounds.end.x-off)/w)):
+		for j in range(floori((bounds.position.x-off)/w)-1,ceili((bounds.end.x-off)/w)+1):
 			var x=off+w*j
-			var poly=cut(cut(row,0,x+.004,true),0,x+w-.004,false)
+			# Each neighbour uses the same joint position, even across source triangles.
+			var left=x+(.006 if stone else .004)+(.094*sin(13.*i+25.6*j) if stone else 0.)
+			var right=x+w-(.006 if stone else .004)+(.094*sin(13.*i+25.6*(j+1)) if stone else 0.)
+			var cap=y+h-gap
+			var relief=.046
+			if stone:
+				relief=.098+.008*sin(23.*j+13.*i)
+				if stop>0. and y+h>stop-.001:cap+=.036*sin(j*11.+2.)
+			var poly=cut(cut(row,0,left,true),0,right,false)
+			if stone:poly=cut(poly,1,cap,false)
 			if poly.size()<3:continue
 			var v=[]
 			var shade=[]
 			for p in poly:
 				var a=(p.y-y)/h
-				var depth=lerpf(.038,.014,a) if board else .046
+				var depth=lerpf(.038,.014,a) if board else relief
 				v.append(n*(d+depth)+p.x*u+Vector3.UP*p.y)
-				shade.append(1.-.14*a if board else .98)
-			var paint=tint.darkened(.022*(1.+sin(18.*i+31.*j)))
+				shade.append(1.-.14*a if board else (.72+.28*smoothstep(-.17,.19,p.y) if stone else .98))
+			var paint=tint.darkened((.058 if stone else .022)*(1.+sin(18.*i+31.*j)))
 			b.face(v,n,poly,Kit.DRESSED,paint,shade)
 			for k in v.size():
+				if stone:
+					var axis=Vector3.ZERO
+					for edge in [[0,left,-u],[0,right,u],[1,cap,Vector3.UP],[1,y+gap,Vector3.DOWN]]:
+						if absf(poly[k][edge[0]]-edge[1])<.0001 and absf(poly[k-1][edge[0]]-edge[1])<.0001:
+							axis=edge[2]
+							break
+					if not axis.is_zero_approx():
+						var inset=n*relief
+						b.face([v[k],v[k-1],v[k-1]-inset,v[k]-inset],axis,[Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.UP],Kit.DRESSED,paint,[.92,.92,.59,.59])
+					continue
 				if absf(poly[k].y-y-gap)>.0001 or absf(poly[k-1].y-y-gap)>.0001:continue
 				var back=n*(.034 if board else .043)
 				b.face([v[k],v[k-1],v[k-1]-back,v[k]-back],Vector3.DOWN,[Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.UP],Kit.DRESSED,paint,[.67,.67,.55,.55])

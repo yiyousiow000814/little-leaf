@@ -150,7 +150,8 @@ func build(id:int,at:Transform3D,homes,meshes:Array):
 			var count=maxi(1,roundi((span[1]-span[0])/.71))
 			var step:float=(span[1]-span[0])/count
 			for j in count:
-				plank(b,span[0]+(j+.5)*step,.159,z+.027,step-.011,.37,.094,Kit.tone(Kit.ink("cdbba3"),dice,.04),Kit.DRESSED)
+				var height=dice.randf_range(.35,.398)
+				plank(b,span[0]+(j+.5)*step,.5*height-.026,z+.021,step-.011,height,.079,Kit.tone(Kit.ink("cdbba3"),dice,.04),Kit.DRESSED)
 		for y in [2.65,3.13]:
 			plank(b,f[0]+width*.5,y,z+.045,width,.088,.123,wood.darkened(.09))
 		for j in ceili(width/.78)+1:
