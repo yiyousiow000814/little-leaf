@@ -1,5 +1,8 @@
 extends RefCounted
 # 把一节车厢的 glb 装好材质：装车厢.装(节点)。灯 0 到 1 用 RenderingServer.global_shader_parameter_set("train_lamp", x)
+# Only the actual interior metals share the satin shader. The mirror
+# also has metallic=1 in the GLB but must keep its own finish.
+const ALLOYS={"brass":1,"brassd":2,"cu":3,"cop":3,"steel":4,"stl":4}
 const 灯=["glow","glows","lamp","paper"]
 const 布=["cream","linA","sheet","sea","linen","plas","nkA","nkB","sun","coral","rope","边","carpet","rug","tat","壁","壁2","纸"]
 const 绒=["velT","velP","velG","curt","teal"]
@@ -36,6 +39,7 @@ static func 装(根:Node, 浅:=false, 天:=Color(.80,.86,.95), 地:=Color(.55,.5
 					var g:=StandardMaterial3D.new(); g.albedo_color=Color(.92,.97,.98,.07 if n=="glass" else .26); g.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA; g.roughness=.05; g.metallic_specular=.35; g.cull_mode=BaseMaterial3D.CULL_DISABLED; 有[k]=g
 				else:
 					var s:=ShaderMaterial.new(); s.shader=纱 if 类(n)==8 else sh; s.set_shader_parameter("car",car); s.set_shader_parameter("base",o.albedo_color); s.set_shader_parameter("kind",1 if o.metallic>.5 else 类(n)); s.set_shader_parameter("sway",软); s.set_shader_parameter("axis",1 if n in ["walz","ashz"] else (2 if n in ["waly","ashy"] else 0)); s.set_shader_parameter("grain",.025 if 浅 else .076); s.set_shader_parameter("fill",.80); s.set_shader_parameter("shade",Color(.80,.72,.70) if 浅 else Color(.67,.58,.68)); s.set_shader_parameter("sky",天); s.set_shader_parameter("ground",地)
+					if o.metallic>.5:s.set_shader_parameter("alloy",ALLOYS.get(n,0))
 					# Balance the evening bounce by fabric. Keep the imported weave and AO.
 					if 类(n)!=8:
 						if count>0:

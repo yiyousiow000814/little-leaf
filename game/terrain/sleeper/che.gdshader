@@ -1,6 +1,6 @@
 shader_type spatial;
 // 车厢里面。COLOR.r 灯照到多少，COLOR.g 角落的明暗，COLOR.b 每一件自己的深浅；UV2.x 离挂的地方多远
-render_mode ambient_light_disabled, cull_disabled, specular_disabled;
+render_mode ambient_light_disabled, cull_disabled;
 global uniform float train_lamp;   // 0 关灯，1 全开
 global uniform vec4 train_wind;    // xyz 风从哪边来，w 多大（米）
 uniform vec4 base : source_color = vec4(1.0);
@@ -27,10 +27,61 @@ uniform float pile = 0.0;
 uniform vec3 bounce = vec3(0.0);
 uniform float fill = 0.62;         // 窗外天光有多亮
 uniform float sway = 0.0;          // 这一件会不会动
-varying vec3 op; varying vec3 wn; varying vec3 wp;
+varying vec3 op;
 float h(vec3 p){p=fract(p*0.3183+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n3(vec3 x){vec3 i=floor(x);vec3 f=fract(x);f=f*f*(3.0-2.0*f);
 	return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+// The old reflection depended only on screen Y, leaving vertical
+// cylinders almost unlit. Work in local metres so the grain follows
+// the fittings and the soft window reflections follow the carriage.
+uniform int alloy = 0; // 1 satin brass, 2 antique brass, 3 copper, 4 steel
+varying vec3 local_eye;
+varying vec3 local_normal;
+
+float brush_lines(float x) {
+	float i=floor(x);
+	float u=smoothstep(0.,1.,fract(x));
+	return mix(h(vec3(i,7.,13.)),h(vec3(i+1.,7.,13.)),u)-.5;
+}
+
+vec3 satin(vec3 source, float occlusion, float lamp_weight, float lamps) {
+	vec3 v=normalize(local_eye);
+	vec3 n=normalize(local_normal);
+	vec3 r=reflect(-v,n);
+	float rim=pow(1.-min(1.,abs(dot(n,v))),3.);
+	// Circumferential turning on shafts, lengthwise brushing on flat tops.
+	// Filter both scales out before the strokes become subpixel.
+	float top=smoothstep(.64,.96,abs(n.y));
+	vec2 xy=vec2(op.y,op.z)*620.;
+	vec2 footprint=fwidth(xy);
+	vec2 gain=1.-smoothstep(vec2(.38),vec2(1.45),footprint);
+	// Break up continuous lathe rings, without time-varying noise.
+	float drift=dot(op.xz,vec2(7.5,11.2));
+	float brush=mix(brush_lines(xy.x+drift)*gain.x,brush_lines(xy.y+op.x*8.)*gain.y,top);
+	vec3 tint=source;
+	if(alloy==1)tint=mix(source,vec3(.48,.337,.19),.82);
+	if(alloy==2)tint=mix(source,vec3(.26,.16,.082),.79);
+	if(alloy==3)tint=mix(source,vec3(.54,.25,.157),.73);
+	if(alloy==4)tint=mix(source,vec3(.45,.48,.51),.79);
+	float patina=alloy==2?.65:1.;
+	float light_level=1.-smoothstep(.30,1.,lamps);
+	float exposure=mix(.73,1.,light_level)*mix(.72,1.,occlusion);
+	// Broad daylight through the sides, softer return from the ceiling
+	// and the lamp row. Avoid hard reflected stripes on small hardware.
+	float pane=pow(abs(r.z),6.)*(1.-smoothstep(.36,.98,abs(r.y-.18)));
+	float overhead=smoothstep(-.1,.86,r.y);
+	float softbox=pow(max(0.,dot(r,normalize(vec3(-.34,.72,.61)))),12.);
+	float sconce=pow(max(0.,dot(r,normalize(vec3(.82,.44,-.37)))),9.);
+	float window=mix(.24,.51,light_level)*pane;
+	vec3 body=tint*(.18+.22*overhead+.14*lamp_weight*lamps);
+	vec3 sheen=mix(tint,vec3(.90,.83,.73),.29);
+	vec3 lit=body+patina*sheen*(window*vec3(.91,.97,1.07)+.19*rim);
+	lit+=patina*mix(tint,vec3(.93,.73,.47),.42)*sconce*(.12+.25*lamps);
+	lit+=patina*sheen*softbox*(alloy==4?.45:.19);
+	if(alloy==4)lit*=vec3(.92,.97,1.03);
+	return lit*exposure*(1.+.075*brush);
+}
+
 void vertex(){
 	if(sway>0.0){
 		vec3 o=MODEL_MATRIX[3].xyz; float w=UV2.x*UV2.x*train_wind.w*sway;
@@ -43,7 +94,8 @@ void vertex(){
 		float side=smoothstep(1.02,1.79,abs(op.z));
 		VERTEX.y-=(.055+.33*side)*smoothstep(2.21,3.12,op.y);
 	}
-	wn=normalize(MODEL_NORMAL_MATRIX*NORMAL); wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
+	local_normal=NORMAL;
+	local_eye=transpose(mat3(MODELVIEW_MATRIX))*(-(MODELVIEW_MATRIX*vec4(VERTEX,1.)).xyz);
 }
 // Only the internal gangways, in this standalone training scene.
 void fragment(){
@@ -149,7 +201,7 @@ void fragment(){
 		// Velvet darkens gently down the folds, away from the reading lights.
 		e*=mix(.69,.89,smoothstep(.05,.77,COLOR.r));
 	}
-	if(kind==1){ vec3 r=reflect(-VIEW,n); float a=r.y*0.5+0.5; // 金属：画出来的反光，不靠环境
+	if(kind==1 && alloy==0){ vec3 r=reflect(-VIEW,n); float a=r.y*0.5+0.5; // 金属：画出来的反光，不靠环境
 		float b=smoothstep(0.42,0.50,a)*(1.0-smoothstep(0.62,0.72,a)); vec3 mm=c*(0.30+0.55*smoothstep(0.15,0.95,a))+mix(c,vec3(1.0,0.95,0.85),0.6)*b*0.55; ALBEDO=c*0.4; e=mm*(amb*0.75+l*1.1+0.05);}
 	if(kind==3) e+=c*pow(f,2.5)*1.12*(amb*0.5+l);
 	if(kind==5) e+=(amb*0.16+l*0.18)*pow(f,3.0);
@@ -198,7 +250,14 @@ void fragment(){
 		if(car>=6) e*=mix(vec3(1.),vec3(.55,.47,.43),smoothstep(.30,.98,train_lamp));
 		else e+=c*vec3(.14,.16,.18)*(1.-smoothstep(.25,.64,train_lamp));
 	}
-	EMISSION=e; ROUGHNESS=1.0;
+	if(alloy!=0){
+		e=satin(c,ao,COLOR.r,train_lamp);
+		ALBEDO=c*.11;
+		ROUGHNESS=alloy==2?.56:.42;
+	}else{
+		ROUGHNESS=1.;
+	}
+	EMISSION=e;
 }
 void light(){
 	float d=smoothstep(0.06,0.22,clamp(dot(NORMAL,LIGHT),0.0,1.0));
@@ -215,6 +274,12 @@ void light(){
 		strength=mix(.24,.83,smoothstep(.01,.6,max(LIGHT_COLOR.r,LIGHT_COLOR.g)));
 		if(kind==7 || rib)strength*=.17;
 		else if(kind==2 || kind==3 || kind==5)strength*=.84;
+	}
+	if(alloy!=0){
+		// A broad, shadowed glint from the actual sun and carriage lights.
+		vec3 half_dir=normalize(LIGHT+VIEW);
+		float glint=pow(max(dot(NORMAL,half_dir),0.),alloy==2?15.:24.);
+		SPECULAR_LIGHT+=glint*d*ATTENUATION*mix(key,vec3(dot(key,vec3(.21,.72,.07))),.40)*.19;
 	}
 	DIFFUSE_LIGHT+=d*ATTENUATION*key*strength;
 }

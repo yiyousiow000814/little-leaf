@@ -122,6 +122,31 @@ static func cushion_contact(room):
 	print("Tatami contacts ",touched.size())
 	return touched.size()==12
 
+# The mirror has metallic=1 in the GLB too. Exclude it from the
+# satin finish and inspect actual surface overrides after the splits.
+static func metal_check(room, code):
+	var grades={}
+	var bases=false
+	var mirror=false
+	var cookware={}
+	for node in room.find_children("*","MeshInstance3D",true,false):
+		for s in node.mesh.get_surface_count():
+			var m=node.get_active_material(s)
+			if not m is ShaderMaterial or m.get_shader_parameter("kind")!=1:continue
+			var alloy=m.get_shader_parameter("alloy")
+			if alloy==null:return false
+			if alloy==0:
+				mirror=true
+				continue
+			grades[alloy]=true
+			if node.name=="ChairBases" and alloy==1:bases=true
+			if code=="1_3" and node.mesh.surface_get_name(s).begins_with("Cookware_"):
+				if node.mesh.surface_get_array_index_len(s)<3000:return false
+				cookware[alloy]=true
+	var expected={"1_2":[1,2,4],"1_3":[1,2,3,4],"2_4":[3,4]}.get(code,[1,2] if code.left(1)=="1" else [3])
+	print(code," metal grades ",grades.keys()," bases ",bases," mirror ",mirror," cookware ",cookware)
+	return grades.size()==expected.size() and grades.has_all(expected) and bases==(code in ["1_1","1_2","1_3","1_6"]) and mirror==(code in ["1_4","1_5"]) and (code!="1_3" or cookware.has_all([3,4]))
+
 func run():
 	var visit=load("res://terrain/sleeper/visit.tscn").instantiate()
 	root.add_child(visit)
@@ -152,6 +177,7 @@ func run():
 			var code=str(line+1)+"_"+str(car+1)
 			var room=visit.rig.parts[code+"_near"]
 			ok=seat_check(room,code) and ok
+			ok=metal_check(room,code) and ok
 			if code=="2_2":ok=cushion_contact(room) and ok
 			if line==0 and car in [0,1,2,5]:
 				var bases=room.find_child("ChairBases",true,false)

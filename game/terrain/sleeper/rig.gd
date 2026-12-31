@@ -111,6 +111,17 @@ func interior(key,i):
 					if p.y>.36 and p.y<.411 and fposmod(p.x+7.65,4.29)<3.4:
 						vertices[j].y-=minf(p.y-.358,.009)*smoothstep(.0,.031,.411-p.y)
 				arrays[Mesh.ARRAY_VERTEX]=vertices
+			if key.ends_with("_near") and node.name=="固定" and surface:
+				var metal=surface.resource_name.trim_prefix("p_").get_slice(".",0)
+				if i==2 and metal in ["cu","steel"]:
+					var cookware=Lounge.cookware(arrays,metal=="cu")
+					if cookware:
+						mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,cookware)
+						mesh.surface_set_name(mesh.get_surface_count()-1,"Cookware_"+metal)
+						materials.append(mat)
+				elif (i==9 and metal=="stl") or (i==1 and metal=="steel"):
+					arrays=preload("res://terrain/sleeper/rounded.gd").refine(arrays,true)
+					vertices=arrays[Mesh.ARRAY_VERTEX]
 			# Separate the curved safety panels from the tableware on the same GLB surface.
 			if i==0 and surface and surface.resource_name.trim_prefix("p_").get_slice(".",0)=="gls":
 				var pane=PackedInt32Array()

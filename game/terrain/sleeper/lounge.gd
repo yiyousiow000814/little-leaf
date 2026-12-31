@@ -116,7 +116,7 @@ static func soften(data, seats, fabric, mesh, materials, mat):
 			for h in 3:dst.append(indices[k+h])
 		if selected.size()!=660*3:continue
 		data[Mesh.ARRAY_INDEX]=selected
-		var refined=preload("res://terrain/sleeper/rounded.gd").refine(data,true)
+		var refined=preload("res://terrain/sleeper/rounded.gd").refine(data,true,1)
 		if combined.is_empty():
 			combined=refined
 		else:
@@ -142,12 +142,24 @@ static func turn(st, center:Vector2, profile, sides:int, velvet=false):
 			var a=profile[j-1]
 			var b=profile[j]
 			var n=Vector2(b.y-a.y,a.x-b.x).normalized()
+			var next=n
+			var prev=n
+			if not velvet:
+				if j>1:
+					var delta=a-profile[j-2]
+					var incoming=Vector2(delta.y,-delta.x).normalized()
+					if n.dot(incoming)>.58:prev=(n+incoming).normalized()
+				if j+1<profile.size():
+					var delta=profile[j+1]-b
+					var outgoing=Vector2(delta.y,-delta.x).normalized()
+					if n.dot(outgoing)>.58:next=(n+outgoing).normalized()
 			var order=[2,3,1] if a.x==0. else ([0,2,1] if b.x==0. else [0,2,1,2,3,1])
 			for h in order:
 				var radial=v if h<2 else w
 				var p=a if h%2==0 else b
 				var xz=center+radial*p.x
-				st.set_normal(Vector3(n.x*radial.x,n.y,n.x*radial.y))
+				var normal=prev if h%2==0 else next
+				st.set_normal(Vector3(normal.x*radial.x,normal.y,normal.x*radial.y))
 				st.set_color(Color(.04,.37,.45) if velvet else Color(.16,.69,.49))
 				st.add_vertex(Vector3(xz.x,p.y,xz.y))
 
@@ -165,8 +177,11 @@ static func support(cabin, seats, finishes, near_view):
 				for x in [-.21,.23]:
 					for z in [-.20,.20]:
 						var foot=ring+x*front+z*front.orthogonal()
-						turn(st,foot,[Vector2(0,.009),Vector2(.021,.009),Vector2(.019,.023),
-							Vector2(.022,.142),Vector2(.027,.155),Vector2(.027,.184),Vector2(0,.184)],12 if near_view else 8)
+						turn(st,foot,[Vector2(0,.009),Vector2(.019,.009),Vector2(.021,.014),
+							Vector2(.021,.019),Vector2(.018,.022),Vector2(.021,.141),
+							Vector2(.023,.146),Vector2(.025,.15),Vector2(.025,.155),
+							Vector2(.023,.158),Vector2(.023,.179),Vector2(.021,.184),
+							Vector2(.016,.187),Vector2(0,.187)],24 if near_view else 10)
 			elif key==seat[4]:
 				turn(st,ring+front*.009,[Vector2(0,.186),Vector2(.291,.186),Vector2(.302,.213),
 					Vector2(.302,.248),Vector2(.295,.277),Vector2(.292,.296),Vector2(.286,.32),Vector2(.24,.339),Vector2(0,.339)],48 if near_view else 24,true)
@@ -177,6 +192,42 @@ static func support(cabin, seats, finishes, near_view):
 	node.name="ChairBases"
 	node.mesh=mesh
 	cabin.add_child(node)
+
+# The decimated cookware has irregular normals at the lip. Restore
+# surfaces of revolution within the measured bounds, keeping the actual
+# handles, stove rings, knobs, cutlery and extractor from the model.
+static func cookware(data, copper:bool):
+	var indices=data[Mesh.ARRAY_INDEX]
+	var points=data[Mesh.ARRAY_VERTEX]
+	var keep=PackedInt32Array()
+	for k in range(0,indices.size(),3):
+		var v=points[indices[k]]
+		var vessel=(v.y<1.13 and v.y>.95 and v.z<-1.2 and v.x>3.39 and v.x<4.51) if copper else (v.y>.94 and v.z<-.044 and v.z>-.36 and v.x>4.34 and v.x<6.02)
+		if not vessel:
+			for h in 3:keep.append(indices[k+h])
+	if indices.size()-keep.size()!=(316 if copper else 236)*3:return null
+	data[Mesh.ARRAY_INDEX]=keep
+	var st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if copper:
+		for pot in [Vector3(3.545,.131,1.088),Vector3(3.945,.113,1.038),Vector3(4.345,.141,1.118)]:
+			var r=pot.y
+			var lip=pot.z
+			turn(st,Vector2(pot.x,-1.36),[Vector2(0,.957),Vector2(r-.016,.957),
+				Vector2(r-.006,.961),Vector2(r-.001,.969),Vector2(r,.979),
+				Vector2(r,lip-.009),Vector2(r+.002,lip-.006),Vector2(r+.002,lip-.003),
+				Vector2(r,lip),Vector2(r-.003,lip),Vector2(r-.005,lip-.003),
+				Vector2(r-.005,.98),Vector2(r-.01,.97),Vector2(r-.022,.967),Vector2(0,.967)],48)
+	else:
+		for x in [4.505,5.855]:
+			var profile=[Vector2(0,.948),Vector2(.147,.948),Vector2(.15,.951),Vector2(.15,.955)]
+			for j in 17:
+				var theta=j*PI/32.
+				profile.append(Vector2(.147*cos(theta),.957+.119*sin(theta)))
+			profile[-1].x=0.
+			turn(st,Vector2(x,-.2),profile,48)
+	st.index()
+	return st.commit_to_arrays()
 
 # Four floating instrument bezels originally sat forward of the sloping
 # console. Span the gap with a radiused walnut ledge seated into the shell.
