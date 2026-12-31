@@ -903,7 +903,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if craft.take(source,rows[i+1],geometry,edges,forest):continue
 			if mat==0 and city_courses.books.has(source):
 				if city_courses.plaster.has(source) and city_courses.plaster[source].has(rows[i+1]):
-					preload("res://terrain/hand/coast_plaster.gd").fit(geometry)
+					preload("res://terrain/hand/coast_plaster.gd").remove_chips(geometry)
+					preload("res://terrain/hand/coast_plaster.gd").remove_chips(edges)
 				city_courses.split(source,rows[i+1],geometry,forest)
 				city_courses.split(source,rows[i+1],edges,forest)
 				if geometry[0].is_empty() and (edges.is_empty() or edges[0].is_empty()):continue
@@ -965,7 +966,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 		var active_entry = moving[uid]
 		# Older door cuts captured the overlapping plaster on the leaf.
 		if uid.begins_with("coast:") and active_entry[1].has(0):
-			preload("res://terrain/hand/coast_plaster.gd").fit(active_entry[1][0],true)
+			preload("res://terrain/hand/coast_plaster.gd").remove_chips(active_entry[1][0])
 		var gate = active_entry[0]
 		# The station replaces the middle 18.8 metres of the freight shed.
 		if uid.begins_with("leaf:") and str(gate[0])=="1929" and gate[3]>7099.5 and gate[3]<7118.3:continue

@@ -181,7 +181,8 @@ def details(f,h,p):
             f.rod((x,-.13,z),(u,-.13,v),.029,'4e673b',n=3)
             f.panel(u,-.16,v,.16,.15,'c2527a' if sea and j%3==0 else '6c964b')
             x,z=u,v
-    for s in e.get('咬掉的灰泥',[]):
+    # Coastal plaster uses the wall finish. Detached wedges can get cut into door leaves.
+    for s in ([] if sea else e.get('咬掉的灰泥',[])):
         x=s['从']
         f.tri((x,-.026,.3),(x+s['宽'],-.026,.3),(x+.32*s['宽'],-.026,s['高']),'c4ae88')
     for s in e.get('晾衣绳',[]):
