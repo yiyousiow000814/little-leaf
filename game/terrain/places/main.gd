@@ -670,11 +670,13 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			# The old garage occupied both kitchen windows of 11063.
 			if source=="wheat/village.bin" and rows[i+1]==11881318:continue
 			if source=="wheat/qiaotou/homes.bin":preload("res://terrain/hand/bridge_sash.gd").open_frames(rows[i+1],packet)
-			if source=="wheat/homes.bin" and rows[i+1] in [1964185,2222128,1413796]:
-				var pack:String={1964185:"produce11059",2222128:"tables11063",1413796:"allium11067"}[rows[i+1]]
+			if source=="wheat/homes.bin" and rows[i+1] in [1964185,2222128,1413796,632878]:
+				var pack:String={1964185:"produce11059",2222128:"tables11063",1413796:"allium11067",632878:"swallow13607"}[rows[i+1]]
 				var cart=FileAccess.open("res://terrain/places/"+pack+".bin",FileAccess.READ)
 				block(cart)
 				meshes.append(surface(block(cart),block(cart),block(cart),0))
+				if pack=="swallow13607":
+					meshes.append(surface(block(cart),block(cart),block(cart),shop_panes))
 			if source=="wheat/village.bin" and rows[i+1]==5714268:
 				preload("res://terrain/places/mai_verges.gd").shop_crossing(packet)
 			if source=="wheat/village.bin" and rows[i+1] in [11943514,21237359]:
@@ -968,9 +970,16 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				preload("res://terrain/places/bridge_tea.gd").utility(geometry)
 			if record_entries.is_valid():record_entries.call(source,rows[i+1],geometry,edges)
 			else:porch.patch(source,rows[i+1],geometry,edges)
-			if source=="wheat/homes.bin" and rows[i+1] in [1419060,1417889]:
+			if source=="wheat/homes.bin" and rows[i+1] in [1419060,1417889,651559,650242]:
 				if villages.apply_windows(source,rows[i+1],geometry,edges):continue
-				meshes.append(surface(geometry[0],geometry[1],geometry[2],shop_panes if rows[i+1]==1419060 else wheat_porch))
+				if rows[i+1]==651559:
+					# The propped front sash is in swallow13607. Keep the other four panes.
+					if geometry[0].size()==10*36:
+						for channel in 3:
+							geometry[channel]=geometry[channel].slice(96 if channel==2 else 72)
+					else:push_error("Check 13607 glazing archive")
+				var front_material:=shop_panes if rows[i+1] in [1419060,651559] else wheat_porch
+				meshes.append(surface(geometry[0],geometry[1],geometry[2],front_material))
 				continue
 			# Two furnished shops. Keep the separate round attic pane in its original finish.
 			if source=="wheat/homes.bin" and rows[i+1] in [1968581,2226072]:

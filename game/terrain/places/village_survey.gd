@@ -245,8 +245,20 @@ func take(source,key,geometry,edges,groups)->bool:
 				for i in xyz.size():xyz[i]+=shift
 				part[0]=xyz.to_byte_array()
 	if apply_windows(source,key,geometry,edges):return true
+	if source=="wheat/homes.bin" and key in [620159,632878]:
+		# 13607 only. Post-window packet indices in descending order.
+		# Two wall skins, fixed sash and old vine. Preserve bench and door frame.
+		var walls:=int(key)==620159
+		if geometry[0].size()!=(668 if walls else 1190)*36:
+			push_error("Check 13607 wall and vine archive")
+		else:
+			var spans: Array=[[463,557],[429,433],[189,193]] if walls else [[858,1002],[79,774]]
+			for span in spans:
+				for channel in 3:
+					var stride:=48 if channel==2 else 36
+					geometry[channel]=geometry[channel].slice(0,span[0]*stride)+geometry[channel].slice(span[1]*stride)
 	# The window archive also replaces the entire Stone packet, including flues.
-	if source=="wheat/homes.bin" and key in [1948896,2210316,1404481]:
+	if source=="wheat/homes.bin" and key in [1948896,2210316,1404481,618129]:
 		preload("res://terrain/places/mai_verges.gd").kitchen_stack(key,geometry)
 	# The potting shed has no separate interior or pivot. Its five surfaces
 	# share a 70.90 m sill. Seat it at 67.19 m on the new 67.11 m garden.

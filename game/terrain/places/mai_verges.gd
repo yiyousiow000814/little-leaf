@@ -87,6 +87,15 @@ static func beds(offset:int,packet:Array):
 		var start:=file.get_32()
 		var span:=file.get_32()
 		for i in range(start,start+span):vertices[i].y=file.get_float()
+	if offset==21237359:
+		# 13607. The bale's bindings ended at 69.383 m above a 69.365 m yard.
+		# Seat the straw cylinder too, without translating the other farm props.
+		const START := 44262*3
+		const END := 44702*3
+		if vertices.size()<END or vertices[START].distance_to(Vector3(7642.2686,70.18691,8315.1875))>.01 or vertices[END-1].distance_to(Vector3(7640.937,70.18691,8315.987))>.01:
+			push_error("Check the 13607 bale in the village prop archive")
+		else:
+			for i in range(START,END):vertices[i].y-=.046
 	packet[0]=vertices.to_byte_array()
 
 static func masks()->Array:
@@ -252,7 +261,8 @@ static func kitchen_stack(key:int, geometry:Array):
 	const STACKS := {
 		1948896: [4,120,Vector3(7405.083,79.17,8604.937)],
 		2210316: [12,140,Vector3(7366.37,74.16,8640.70)],
-		1404481: [28,112,Vector3(7455.5395,78.66,8459.211)]
+		1404481: [28,112,Vector3(7455.5395,78.66,8459.211)],
+		618129: [56,128,Vector3(7639.759,74.63,8319.313)]
 	}
 	var spec:Array=STACKS[key]
 	var first:int=3*spec[0]

@@ -1,4 +1,4 @@
-"""Street details for #740 麦丘村 11059 and 11063. Run from the repository root.
+"""Street details for #740 麦丘村 11059, 11063, 11067 and 13607. Run from the repository root.
 The local origin is the facade centre at the surveyed first floor, +y outwards.
 """
 from math import cos, sin, pi
@@ -176,7 +176,131 @@ def garlic_home():
     write('allium11067')
 
 
+
+def swallow_windows(home):
+    """The wash trough looks out into the yard. A worn stay props the front fanlight."""
+    wing = home.sub(-3.55,.02)
+    # Two skins of the original 40 cm thick wall meet the four reveals.
+    for u,w,z,h in [(-.79,.72,1.6,3.2),(.79,.72,1.6,3.2),(0,.86,.5,1.),(0,.86,2.66,1.08)]:
+        wing.b(u,-.2,z,w,.4,h,'f1e6cc')
+    for side in [-1,1]:
+        wing.b(.447*side,-.059,1.56,.078,.222,1.21,'f8f2e4')
+        wing.b(.435*side,-.38,1.56,.06,.082,1.21,'f8f2e4')
+    for y in [-.37,.0]:
+        wing.b(0,y,2.14,1.,.105,.084,'f8f2e4')
+    wing.b(0,-.146,.985,1.052,.562,.088,'f8f2e4')
+    wing.b(0,-.07,1.57,.049,.056,1.1,'f8f2e4')
+    wing.b(0,-.074,1.81,.85,.063,.045,'f8f2e4')
+    win = home.sub(1.2,0)
+    win.b(0,-.08,1.34,.044,.06,.78,'f8f2e4')
+    win.b(0,-.074,1.705,.912,.086,.054,'f8f2e4')
+    for side in [-1,1]:
+        sash=win.sub(side*.707,.043)
+        for x in [-.17,.17]:
+            sash.b(x,0,1.52,.047,.051,1.15,'608770')
+        for z in [.984,1.53,2.06]:
+            sash.b(0,0,z,.3,.052,.066,'668e76')
+        for j in range(12):
+            sash.b(0,-.008,1.036+j*.086,.30,.037,.074,mesh.shade('6b9680',1-.038*(j%2)))
+        for z in [1.12,1.92]:
+            sash.b(-side*.233,.025,z,.104,.021,.028,'635447')
+    # Upper sash swings out. Wooden rails and the tilted glass share the hinge line.
+    for x in [-.427,0.,.427]:
+        win.rod((x,-.067,2.08),(x,.197,1.843),.026,'efe9d9',n=8)
+    for y,z in [(-.067,2.08),(.197,1.843)]:
+        win.b(0,y,z,.887,.043,.044,'f8f2e4')
+    win.rod((-.32,-.13,1.721),(-.32,.205,1.826),.021,'99613c',.015,6)
+    win.b(-.32,.18,1.818,.053,.059,.029,'c69867')
+    win.b(-.32,-.11,1.728,.065,.081,.025,'aa8151')
+    for x,y,z,w,h,dy in [(-3.55,-.09,1.02,.85,1.1,0),(1.2,-.105,.95,.9,.76,0),
+                          (1.2,.197,1.843,.864,.237,-.264)]:
+        home.sub(0,0,key='glass').q((x-w/2,y,z),(x+w/2,y,z),(x+w/2,y+dy,z+h),(x-w/2,y+dy,z+h),'adc7ce')
+
+
+def nest(f):
+    # Mud half cup bonded to the gable. Irregular rolled lip, dark hollow and straw.
+    rng=Random(13607)
+    def curve(i,r,z):
+        t=i*pi/14
+        return (r*cos(t),.85*r*sin(t)-.007,z)
+    for i in range(14):
+        for r,z,R,Z,paint in [(.046,-.16,.152,-.096,'805539'),(.152,-.096,.181,0,'976941'),
+                               (.181,0,.147,.008,'ad835b'),(.147,.008,.128,-.056,'583922'),
+                               (.128,-.056,.001,-.078,'39251b')]:
+            f.q(curve(i,r,z),curve(i+1,r,z),curve(i+1,R,Z),curve(i,R,Z),paint)
+        for j in range(3):
+            x,y,z=curve(i,.177-j*.013,rng.uniform(-.012,.01)-j*.043)
+            f.ball(x,y,z,.026,mesh.shade('97714e',rng.uniform(.8,1.15)),rz=.65,n=5)
+        if i%2:
+            f.rod(curve(i,.156,.007),curve(i+.93,.21,rng.uniform(-.05,.018)),.004,'d0ad6d',.002)
+    f.ball(0,.012,-.113,.089,'805539',ry=.53,rz=.73,n=12)
+
+
+
+def climber(f):
+    """Two old stems, tied to the return instead of growing through the doorway."""
+    rng = Random(735)
+    for h in [.36,1.16,1.98]:
+        f.rod((-2.12,-.016,h),(-2.12,.117,h),.012,'735d46')
+    def shoot(path):
+        for (ax,az),(bx,bz) in zip(path,path[1:]):
+            f.rod((ax,.112,az),(bx,.112,bz),.014,'736141',.011)
+            for side in [-1,1]:
+                t=rng.uniform(.18,.88)
+                x=ax+t*(bx-ax)
+                z=az+t*(bz-az)
+                u=x+side*(bz-az)*.47
+                h=z-side*(bx-ax)*.39
+                depth=rng.uniform(.14,.245)
+                f.rod((x,.11,z),(u,depth,h),.006,'67763e',.004,5)
+                # Rounded shoulders taper to a bent tip, with a raised midrib.
+                leaf=f.sub(u,depth,h,rng.uniform(-.7,.7))
+                span=rng.uniform(.059,.101)
+                end=rng.uniform(-.14,-.07)
+                tip=(side*.037,.071,end)
+                centre=(0,.048,-.036)
+                points=[(0,0,0),(-span*.7,.002,.021),(-span,.015,-.018),
+                        (-span*.76,.028,-.058),tip,(span*.71,.031,-.057),
+                        (span,.016,-.018),(span*.63,.005,.022)]
+                tone=mesh.shade('71984b',rng.uniform(.76,1.18))
+                for j in range(8):
+                    leaf.tri(centre,points[j],points[j-1],mesh.shade(tone,.91 if j<4 else 1))
+    shoot([(-2.13,-.046),(-2.09,.22),(-2.15,.41),(-2.09,.62),(-2.13,.87),
+           (-2.08,1.05),(-2.12,1.26),(-2.06,1.51),(-2.11,1.72),(-2.08,1.88),
+           (-2.12,2.02),(-2.03,2.19),(-1.86,2.29),(-1.66,2.31),(-1.48,2.29),
+           (-1.29,2.36),(-1.13,2.32)])
+    shoot([(-2.13,.87),(-1.99,.98),(-1.93,1.13),(-1.94,1.29),(-1.88,1.37)])
+    shoot([(-2.12,2.02),(-2.22,2.15),(-2.24,2.32)])
+    shoot([(-2.06,1.51),(-2.24,1.57),(-2.29,1.73)])
+
+
+def swallow_home():
+    home=mesh.Frame(7643.64,8330.76,69.4,-.24822847585604638)
+    back=home.sub(0,-12.5,0,pi)
+    walls=[(home,-2.4,-1.795),(home,-.525,2.4),(back,-2.4,-1.83),(back,-.77,2.4),
+           (home.sub(2.4,0,0,-pi/2),-.029,12.536),(home.sub(-2.4,-12.5,0,pi/2),-.03,6.62),
+           (home.sub(-4.7,-5.88,0,pi/2),-.03,5.94),(home.sub(-4.7,.02),0,2.3),
+           (home.sub(-2.4,-5.88,0,pi),0,2.3)]
+    for i,(face,l,r) in enumerate(walls):
+        courses(face,l,r,-.2,.7,13607+i)
+    back.b(-1.30,-.341,2.043,.894,.047,.112,'694833',solid=True)
+    kitchen_stack(home.sub(-.95,-12.05),5.23,.7,4.88-.95*.7)
+    swallow_windows(home)
+    nest(home.sub(1.2,.0,3.737))
+    climber(home)
+    # Folded newsprint below the beam, between the sink and the bench.
+    page=home.sub(1.13,-1.75,.016,-.08)
+    page.b(0,0,0,.47,.331,.005,'dbceaf')
+    page.b(0,.12,.005,.42,.036,.002,'816b51')
+    page.b(-.145,.043,.005,.104,.087,.002,'998863')
+    for i in range(3):
+        for j in range(7 if i else 4):
+            page.b(-.14+.14*i,-.13+.032*j,.005,.112,.01,.002,'a2947b')
+    write('swallow13607')
+
+
 if __name__=='__main__':
+    swallow_home()
     garlic_home()
     grocery=mesh.Frame(7405.74,8596.4,71.7,2.57306108)
     frontage(grocery,5.6,1.36,1.06,.7,False)

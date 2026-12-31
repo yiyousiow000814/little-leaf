@@ -17,6 +17,8 @@ func _ready():
 					door[0]+=moves[id][0]
 					door[2]+=moves[id][1]
 		if slug=="wheat":
+			# The swallows come and go above the latched lower leaf.
+			info.entries["13607"][0][7]=true
 			var survey=preload("res://terrain/places/village_survey.gd")
 			for id in survey.MAI_MOVES:
 				for door in info.entries[id]:
