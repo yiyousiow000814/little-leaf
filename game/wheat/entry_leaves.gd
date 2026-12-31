@@ -84,6 +84,11 @@ func setup(scene):
 				var sign_x=1. if i==0 else -1.
 				blade.mesh=panel(width,height,row[6],row[8])
 				blade.position=Vector3(-sign_x*(row[4]/2.-.041),.019,-.411)
+				# These two half doors hang on the street jamb, ahead of the
+				# indoor stairs. Clear the higher edge of the sloped paving.
+				if row[7] and key in ["11059","11063"]:
+					blade.position.z=-.045
+					blade.position.y=.09 if key=="11059" else .186
 				if i==1:blade.rotation.y=PI
 				pivot.add_child(blade)
 				blades.append(blade)

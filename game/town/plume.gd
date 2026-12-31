@@ -40,7 +40,10 @@ static func outlet(region: String, row: Array) -> Vector3:
 
 func focus(host: Node3D, regions: Dictionary, eye: Vector3):
 	var point := Vector2(eye.x,eye.z)
-	for region in ["snow","kasa"]:
+	# 11063 kitchen chimney, measured at the lip of the fired-clay pot.
+	if not outlets.has("wheat"):
+		outlets["wheat"] = PackedVector3Array([Vector3(7366.37,74.56,8640.70)])
+	for region in ["snow","kasa","wheat"]:
 		if not regions.has(region) or not regions[region].grow(150.).has_point(point):
 			if not active.has(region):continue
 			for node in active[region].values():node.queue_free()

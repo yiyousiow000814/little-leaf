@@ -183,3 +183,16 @@ func face(a:Vector3,b:Vector3,c:Vector3,d:Vector3,color:Color,outside:Vector3):
 	for p in order:
 		stone.set_color(color)
 		stone.add_vertex(p)
+
+# The street packet also carries lamp and parking spans. Only remove the
+# awning after those have consumed their original indices.
+static func retire_awning(geometry:Array):
+	var points=geometry[0].to_vector3_array()
+	for i in range(0,points.size()-665,3):
+		if points[i].distance_squared_to(Vector3(7355.6465,70.47598,8643.613))>.00001:continue
+		if points[i+665].distance_squared_to(Vector3(7358.8125,70.03298,8636.733))>.00001:continue
+		for channel in 3:
+			var stride:=16 if channel==2 else 12
+			geometry[channel]=geometry[channel].slice(0,i*stride)+geometry[channel].slice((i+666)*stride)
+		return
+	push_error("Recheck the cafe awning in Wheat Hill")

@@ -658,9 +658,12 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				else:
 					for j in range(3722*3,3818*3):vertices[j]+=Vector3(1.85,-.14,.397)
 				packet[0]=vertices.to_byte_array()
+			# The old garage occupied both kitchen windows of 11063.
+			if source=="wheat/village.bin" and rows[i+1]==11881318:continue
 			if source=="wheat/qiaotou/homes.bin":preload("res://terrain/hand/bridge_sash.gd").open_frames(rows[i+1],packet)
-			if source=="wheat/homes.bin" and rows[i+1]==1964185:
-				var cart=FileAccess.open("res://terrain/places/produce11059.bin",FileAccess.READ)
+			if source=="wheat/homes.bin" and rows[i+1] in [1964185,2222128]:
+				var pack:="produce11059" if rows[i+1]==1964185 else "tables11063"
+				var cart=FileAccess.open("res://terrain/places/"+pack+".bin",FileAccess.READ)
 				block(cart)
 				meshes.append(surface(block(cart),block(cart),block(cart),0))
 			var raw = village_wear.patch(source,rows[i+1],packet)
@@ -951,6 +954,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source=="wheat/qiaotou/village.bin" and rows[i+1]==3879743:
 				preload("res://terrain/places/bridge_tea.gd").utility(geometry)
 			if villages.take(source,rows[i+1],geometry,edges,forest):continue
+			if source=="wheat/village.bin" and rows[i+1]==21237359:
+				preload("res://terrain/places/mai_verges.gd").retire_awning(geometry)
 			if source=="wheat/dukou/village.bin" and rows[i+1]==13110765:
 				FERRY_SHOP.clear_pavement(geometry)
 			if source=="terrain/places/junctions.bin" and rows[i+1]==2921245:

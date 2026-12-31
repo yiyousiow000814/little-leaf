@@ -238,6 +238,14 @@ func take(source,key,geometry,edges,groups)->bool:
 				for i in xyz.size():xyz[i]+=shift
 				part[0]=xyz.to_byte_array()
 	if apply_windows(source,key,geometry,edges):return true
+	if source=="wheat/homes.bin" and key==2212808:
+		# The two street windows of 11063 keep their bevels and original shading.
+		var colours=geometry[2].to_color_array()
+		var paints={0x4e3327:"b0a78f",0x55382b:"bfb79e",0x56382b:"cbc1a9",0x6b4636:"ece4d2"}
+		for i in colours.size():
+			var tone=(colours[i].to_rgba32()>>8)&0xffffff
+			if paints.has(tone):colours[i]=Color(paints[tone])
+		geometry[2]=colours.to_byte_array()
 	if shells.has(source):
 		return shells[source].take(key,geometry,edges,groups)
 	if redirects.has(source):source=redirects[source].get(key,source)

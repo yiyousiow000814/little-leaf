@@ -7,7 +7,7 @@ import sys
 
 sys.path[:0] = ['tools/wheat', 'tools/shell']
 import mesh
-from shops import produce_cart, OAK, WOOD, BRASS, IRON, LINEN
+from shops import OAK, WOOD, BRASS, IRON, LINEN
 
 
 def tackle(f):
@@ -54,7 +54,6 @@ def save(name):
 
 
 if __name__=='__main__':
-    produce_cart(mesh.Frame(7404.84675,8596.97070,70.34,2.57306108).sub(2.46,1.21,.103,-.045))
-    save('produce11059')
+    # The grocery cart and its grade are now baked by mai_fronts.py.
     tackle(mesh.Frame(-.37,-1.83))
     save('tackle5252')
