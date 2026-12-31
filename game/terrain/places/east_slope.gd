@@ -62,6 +62,18 @@ func apply(source,key,geo,homes,meshes,shops):
 		if id==4270:
 			courses(b,points,v,n,plane,0.,13.4,.113,.325,"d08a74",false)
 		else:
+			if id==10761:
+				# The timber stops at floor level, while the exposed plinth
+				# continues down to the sloping lawn. Follow each bottom edge
+				# once so the door and the recessed wing stay open.
+				var foot=[]
+				for p in points:
+					if absf(p.y)<.001:foot.append(p.x)
+				if foot.size()==2 and absf(foot[0]-foot[1])>.01:
+					var left:float=minf(foot[0],foot[1])
+					var right:float=maxf(foot[0],foot[1])
+					var skirt=[Vector2(left,-.43),Vector2(right,-.43),Vector2(right,0.),Vector2(left,0.)]
+					courses(b,skirt,v,n,plane+.052,-.645,0.,.215,.61,"bfb29e",false)
 			courses(b,points,v,n,plane+.052,-.215,.86,.215,.61,"bfb29e",false)
 			courses(b,points,v,n,plane,.897,11.,.17,3.23,PAINT[id],true)
 	if key==10596322:
