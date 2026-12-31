@@ -109,6 +109,10 @@ func add_cars(parent:Node3D,vehicles:Array,summer:=false,fleet=null):
 			car.mesh=model(row[0],summer)
 			car.transform=pose
 			parent.add_child(car)
+		# Parked buses need the same walkable aisle and sliding doors as street buses.
+		if car.has_meta("passenger_seats"):
+			car.add_to_group("snowgate_shuttles")
+			continue
 		var body=StaticBody3D.new()
 		body.collision_layer=16
 		body.collision_mask=0

@@ -237,6 +237,8 @@ func refresh():
 				continue
 			for m in places.active[k].get_children():
 				_nearby(m,keep)
+	for shuttle in world.get_tree().get_nodes_in_group("snowgate_shuttles"):
+		if world.is_ancestor_of(shuttle):_nearby(shuttle,keep)
 	var survey=world.get_node_or_null("StationSurvey")
 	if survey and survey.site:
 		for part in survey.site.get_children():

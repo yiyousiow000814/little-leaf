@@ -72,6 +72,8 @@ func _ready():
 	for family in ["car","b","g","a","f","p"]:
 		for code in fleet.records:
 			if code.begins_with(family+"_"):codes.append(code)
+	if "--terrain-tyres" in OS.get_cmdline_user_args():
+		codes=["b_sha","b_dun","b_pass","b_yan"]
 	if "--buses" in OS.get_cmdline_user_args():
 		codes=codes.filter(func(k):return k.begins_with("b_"))
 	night="--night" in OS.get_cmdline_user_args()
@@ -102,6 +104,8 @@ func _ready():
 			if car.has_meta("passenger_seats"):
 				if "--aisle" in OS.get_cmdline_user_args():onboard=1
 				if "--detail" in OS.get_cmdline_user_args():onboard=2
+				if "--front-tyres" in OS.get_cmdline_user_args():onboard=4
+				if "--rear-tyres" in OS.get_cmdline_user_args():onboard=5
 				orbit()
 			for frame in 4:await RenderingServer.frame_post_draw
 			var image=get_viewport().get_texture().get_image()
@@ -127,6 +131,14 @@ func select(next:int):
 
 func orbit():
 	var bounds=car.get_aabb()
+	if onboard>=4:
+		var data=fleet.records[codes[index]]
+		var axle=data.axles[-1 if onboard==4 else 0]
+		var at=Vector3(data.dimensions[0]*.422,axle[1]+.078,axle[2])
+		camera.fov=36.
+		var offset=Vector3(1.14,.022,1.46) if onboard==4 else Vector3(1.52,.034,-1.09)
+		camera.look_at_from_position(at+offset,at)
+		return
 	if onboard>0:
 		camera.fov=73.
 		if onboard==1:
@@ -160,7 +172,7 @@ func update_lights():
 	title.text="%03d / %d   %s    ← →   |   1–4 lights   N night   W spin   ↑ ↓ steer   R reset"%[index+1,codes.size(),codes[index]]
 
 	if codes[index].begins_with("b_"):
-		title.text+="   D doors   V inside   "+("AUTO" if car.get_meta("automatic") else "DRIVER")
+		title.text+="   D doors   V inside   T tyres   "+("AUTO" if car.get_meta("automatic") else "DRIVER")
 		if codes[index]=="b_feng":title.text+="   B passenger"
 
 func _unhandled_input(event):
@@ -175,6 +187,10 @@ func _unhandled_input(event):
 		orbit()
 	if event is InputEventKey and event.pressed:
 		match event.keycode:
+			KEY_T:
+				if car.has_meta("passenger_seats"):
+					onboard=5 if onboard==4 else (0 if onboard==5 else 4)
+					orbit()
 			KEY_V:
 				if car.has_meta("passenger_seats"):
 					onboard=(onboard+1)%4

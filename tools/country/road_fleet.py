@@ -255,6 +255,8 @@ def bake(name,raw):
         coach=Coach() if name=="b_feng" else District(region,np.ptp(source,axis=0))
         ax=coach.axles
         groups,plates=coach.build()
+        # Match the scaled body so steering pivots coincide with the hub centres.
+        ax=[[x*getattr(coach,"sx",1.),y,z] for x,y,z in ax]
     else:
         ax=axles(parts,name)
         groups,plates=assemble(parts,name,plate,ax)

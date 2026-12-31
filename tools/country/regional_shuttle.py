@@ -73,11 +73,13 @@ class District(Coach):
                 self.panel(0,[side*1.131,.863,.5*(a+b)],b-a-.03,.565,.026,.033,TEAL)
                 self.panel(0,[side*1.108,1.127,.5*(a+b)],b-a-.02,.06,.018,.074,WOOD)
                 if self.region=='lu':continue
-                self.tube([side*.55,2.362,a+.084],[side*.55,2.362,b-.084],.019,BRASS)
+                # Keep overhead hardware out of the step landing on narrow bodies.
+                rail=side*(.57/self.sx if self.region in ("dun","pass","sha","yan") else .55)
+                self.tube([rail,2.362,a+.084],[rail,2.362,b-.084],.019,BRASS)
                 for z in np.linspace(a+.117,b-.117,2+int((b-a)/2.3)):
-                    self.tube([side*.55,2.362,z],[side*.55,2.57,z],.018,BRONZE)
+                    self.tube([rail,2.362,z],[rail,2.57,z],.018,BRONZE)
                 for z in np.arange(a+.39,b-.19,.706):
-                    self.grab_loop(side*.55,2.362,z,.113)
+                    self.grab_loop(rail,2.362,z,.113)
         self.panel(2,[0,.945,e+.21],1.85,.886,.04,.045,WOOD)
         self.since(self.cockpit,offset=self.cab_shift)
         for a,b in self.gates:
@@ -240,18 +242,11 @@ class District(Coach):
                 for s in (-1,1):
                     self.panel(1,[s*.438,self.height-.01,z],.044,.627,.019,.02,BRONZE)
                     self.panel(0,[s*.663,3.20+y*.5,z],.205,min(.046,y*.4),.013,.026,BRASS)
-        if h in ('pass','dun','yan'):
-            for _,r,z in self.axles:
-                for side in [-1,1]:
-                    for t in np.arange(20)*np.pi/10:
-                        self.tube([side*1.144,r+.442*np.cos(t),z+.442*np.sin(t)],
-                                  [side*1.178,r+.346*np.cos(t+.11),z+.346*np.sin(t+.11)],
-                                  .014,STEEL if h!='yan' else DARK,5,False)
-            if h=='pass':
-                # Stowed between the bumper horns, within the surveyed length.
-                self.panel(2,[0,.358,-e-.31],2.05,.193,.049,.077,TURN)
-                for j in range(-4,5):
-                    self.panel(2,[.207*j,.357,-e-.361],.093,.126,.023,.023,DARK)
+        if h=='pass':
+            # Stowed between the bumper horns, within the surveyed length.
+            self.panel(2,[0,.358,-e-.31],2.05,.193,.049,.077,TURN)
+            for j in range(-4,5):
+                self.panel(2,[.207*j,.357,-e-.361],.093,.126,.023,.023,DARK)
         for side in (-1,1):
             if h in ('ye','hai','sha'):
                 start=-e+1.18 if len(self.gates)>1 else -e
@@ -275,7 +270,11 @@ class District(Coach):
                     self.panel(0,[side*1.173,.627+.065*j,e-.186],.29,.039,.014,.02,DARK)
 
     def build(self):
-        self.wheels()
+        terrain=self.region in ('sha','dun','pass','yan')
+        if terrain:
+            import terrain_tyres
+            terrain_tyres.wheels(self)
+        else:self.wheels()
         self.flanks()
         self.since(self.roof,scale=self.end/END)
         self.since(self.ends,caps=True)
@@ -287,6 +286,7 @@ class District(Coach):
                 p[up,1]=2.546+(p[up,1]-2.546)*self.deck/(3.21626049-2.546)
         self.equipment()
         self.local_service()
+        if terrain:terrain_tyres.clear_wells(self)
         paint,shade,cloth,roof,grain=self.paints
         for bank in self.groups:
             for i,(p,n,q,rgb,k,b,joint) in enumerate(bank):
