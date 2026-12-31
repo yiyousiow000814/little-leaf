@@ -121,6 +121,12 @@ def roof_clearance(roof, item):
 
 
 def items(h):
+    # Public station layouts use floor-level coordinates. The elevated
+    # platforms already own their furniture in rail_halls.py.
+    if str(h['编号']) == '91' and '外观' not in h and h.get('名字') == '旧城车站':
+        return [[placement({**prop, '东西': ''}, floor['地板高'], floor['层高'])
+                 for floor in h['里面'] if floor['名'] != '站台'
+                 for prop in floor['家具']], []]
     bottoms = {s.get('层',i):s['底'] for i,s in enumerate(h['外观'].get('层', []),1)}
     if '层' in h:
         bottoms = {s['层']:s['地板高'] for s in h['层']}
@@ -159,6 +165,9 @@ def households(root,area):
             if area=='长桥镇' and str(h['编号'])=='4596':
                 continue
             yield h
+    if area == '旧城区':
+        public = json.loads((d/'房子设计/大房子/大房子.json').read_bytes())
+        yield next(h for h in public if str(h['编号']) == '91')
     if area=='长桥镇':
         yield from json.loads((d/'房子设计/公共房子/公共房子.json').read_bytes())
     if area in ('小叶镇','沙漠绿洲'):

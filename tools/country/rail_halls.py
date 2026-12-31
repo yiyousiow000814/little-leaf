@@ -49,7 +49,8 @@ def restore_room():
     cfg[0][2] -= 6
     cfg[1] = [x for x in cfg[1] if not (len(x) == 2 and x[0] == 2 and x[1] >= 6294)]
     head = json.dumps(cfg, separators=(",", ":")).encode()
-    return struct.pack("<I", len(head)) + head + buf[n + 4:-480]
+    from old_terminal import open_vault
+    return open_vault(struct.pack("<I", len(head)) + head + buf[n + 4:-480])
 
 
 class Hall:

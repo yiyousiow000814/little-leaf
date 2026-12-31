@@ -37,7 +37,7 @@ void fragment(){
 		bool guide=(abs(p.y+8.)<.28 && p.x>-.24 && p.x<41.12)
 			|| (abs(p.x-40.84)<.28 && p.y>=-10.34 && p.y< -8.)
 			|| (abs(p.x-.04)<.28 && p.y>=-8. && p.y< -4.22)
-			|| (abs(p.x-2.05)<.28 && p.y<=-8.);
+			|| (abs(p.x-2.05)<.28 && p.y<=-8. && (p.y> -12.39 || p.y< -15.42));
 		if(guide){finish=7;c=vec3(.64,.378,.098);}
 	}
 	if(finish==7)gain=.76;
@@ -46,8 +46,19 @@ void fragment(){
 		float angle=dot(eye.xz,vec2(.9394,-.3429));
 		float a=fract((uv.x*.76+uv.y+angle*1.35)*.47);
 		float band=smoothstep(.24,.27,a)*(1.-smoothstep(.36,.39,a));
-		c=mix(vec3(.121,.168,.21),vec3(.46,.62,.71),smoothstep(0.,.66,-eye.y));
-		c+=.095*band;
+		float sky=smoothstep(-.12,.45,-eye.y);
+		float reflected=1.-smoothstep(.04,.22,abs(p.z-6.78+.36*angle));
+		c=mix(vec3(.18,.28,.31),vec3(.52,.72,.82),sky);
+		c+=.25*band+.46*reflected;
+		EMISSION=c*vec3(.19,.21,.25);
+	} else if(finish==11){
+		EMISSION=vec3(1.,.76,.41)*1.24;
+	} else if(finish==13){
+		gain=.697;
+		EMISSION=c*.035;
+	} else if(finish==12){
+		EMISSION=c*vec3(.22,.20,.15);
+		gain=.84;
 	} else if(finish==8){
 		float board=abs(n.y)>.5?p.y:p.z;
 		float growth=sin(board*174.+sin(p.x*3.2)*1.8+cos(board*74.+p.x));

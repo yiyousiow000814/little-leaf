@@ -807,6 +807,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				Terminal.kiosks(geometry)
 			if source=="town/oldcity/fixtures00.bin" and rows[i+1]==186167:
 				Terminal.entrance(geometry)
+			if source=="town/oldcity/fixtures00.bin" and rows[i+1]==1366755:
+				Terminal.seating(geometry)
 			if source=="town/oldcity/earth00.bin" and rows[i+1] in [550088,922874]:
 				var apron=Terminal.square(geometry)
 				if not apron[0].is_empty():meshes.append(surface(apron[0],apron[1],apron[2],terminal_slot))
@@ -1053,6 +1055,14 @@ func detailed(rows, files, limit:=FULL_BATCH):
 		# Queue only arrays and material slots. The headless renderer cannot
 		# allocate meshes here while the scene thread is freeing old cells.
 		var panels := []
+		# Of the six sliding pairs on 91, only the main entrance is 3 m wide.
+		if uid.begins_with("oldcity:") and str(gate[0])=="91" and gate[6]==3. and int(gate[8]) in [3,4]:
+			var side="left" if gate[8]==3 else "right"
+			var door_file=FileAccess.open("res://terrain/places/terminal91_"+side+".bin",FileAccess.READ)
+			var door=surface(block(door_file),block(door_file),block(door_file),terminal_slot)
+			door[0][Mesh.ARRAY_VERTEX]=door[0][Mesh.ARRAY_VERTEX]*entries.hinge_frame(gate)
+			meshes.append([gate,[door],terminal_slot])
+			continue
 		if SHOP_DOOR.WOOD.has(str(gate[0])):
 			var baked = shop_joinery.cached_surfaces(gate)
 			if baked:
@@ -1061,6 +1071,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			continue
 		for material_index in active_entry[1]:
 			var chunks = active_entry[1][material_index]
+			if uid.begins_with("oldcity:") and str(gate[0])=="91" and int(gate[8]) in [3,4]:
+				Terminal.close_seams(gate,chunks)
 			if uid.begins_with("leaf:"):
 				if material_index==0:bend_shops.finish_door(int(gate[0]),chunks)
 				elif material_index==1:bend_shops.door_glass(int(gate[0]),chunks)
@@ -1322,6 +1334,9 @@ func _process(_dt):
 			if item.size()==3:
 				item[1] = door_mesh(item[0],item[1])
 				entries.mount(parent,item)
+				if item[2]==terminal_slot and int(item[0][8])==3:
+					Terminal.hall_floor(parent)
+					Terminal.avenue(parent,self)
 				if item[0][0] in ["17336","17337"] and item[0][8]==2:
 					preload("res://terrain/places/tramhalls/shutter.gd").new().attach(parent,item[0])
 				continue
