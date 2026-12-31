@@ -6,7 +6,8 @@ static func active_ids() -> Dictionary:
 	preload("res://terrain/places/village_survey.gd").styles(data)
 	# The bend has the two-leaf arterial head. Use its surveyed emitter
 	# as well as the taller casting so the halo stays on the glass.
-	if data.has("834"):data["834"][0]="小叶镇_大街_高"
+	for uid in ["834","10560"]:
+		if data.has(uid):data[uid][0]="小叶镇_大街_高"
 	var selected := {}
 	for id in data:
 		selected[int(id)]=data[id]

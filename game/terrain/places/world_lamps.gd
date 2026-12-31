@@ -33,6 +33,7 @@ var footprints := MultiMeshInstance3D.new()
 var pool: Array[Light3D] = []
 var wall_axes := {}
 var wall_bases := {}
+var barber_corner:=-1
 var _round: Array[OmniLight3D] = []
 var _assigned := PackedInt32Array()
 var _wall: Array[SpotLight3D] = []
@@ -114,8 +115,11 @@ func setup(rows: Dictionary, styled: Dictionary = {}) -> Dictionary:
 				else:
 					extra.append([i,origin,spec])
 		# The high petal on the barber corner also lights the side elevation.
-		if uid=="10560":
-			photometry[i]=[Color("ffa850"),19.,6.45]
+		if uid=="10560" and styles.has(10560):
+			barber_corner=i
+			photometry[i]=[Color("ffb76c"),45.,8.]
+		elif uid=="963" and styles.has(963):
+			photometry[i]=[Color("ffd18b"),12.,7.3]
 		points.append(p)
 		owner_index.append(i)
 		var state: String = wear.get(uid,"")
@@ -221,17 +225,17 @@ func wall_source(slot: int) -> SpotLight3D:
 		var spot := SpotLight3D.new()
 		spot.visible=false
 		spot.light_energy=0.
-		spot.light_color=WARM
-		spot.spot_range=6.9
-		spot.spot_attenuation=1.25
-		# A 53-degree depression plus 36 degrees leaves the rear ray
-		# one degree clear of the facade, without a shadow map.
-		spot.spot_angle=36.
 		spot.light_size=.18
 		add_child(spot)
 		quality.lamp(spot,false)
 		_wall.append(spot)
-	return _wall[slot]
+	var spot_slot:=_wall[slot]
+	spot_slot.light_color=WARM
+	spot_slot.spot_range=6.9
+	spot_slot.spot_attenuation=1.25
+	spot_slot.spot_angle=36.
+	spot_slot.spot_angle_attenuation=1.
+	return spot_slot
 
 # Clock in game seconds from the closer dawn/dusk. Matching shader delays
 # spread ignition over 12 seconds. Daytime rain never lights the whole city.
@@ -274,7 +278,21 @@ func follow(eye: Vector3, evening: float):
 			nearby[id]=real
 			var lamp: Light3D = _round[j]
 			var power:=POWER
-			if wall_axes.has(id):
+			if id==barber_corner:
+				# The leaf hood throws light down the wall, clear of the
+				# roof. Reuse the same light budget as a wall fixture.
+				var spot:=wall_source(walls_used)
+				walls_used+=1
+				lamp=spot
+				spot.position=emitters[id]
+				spot.basis=Basis.looking_at(Vector3(-.098,-1.,.067))
+				spot.spot_angle=45.
+				spot.spot_attenuation=1.45
+				spot.spot_angle_attenuation=.42
+				spot.light_color=photometry[id][0]
+				spot.spot_range=photometry[id][2]
+				power=photometry[id][1]
+			elif wall_axes.has(id):
 				var out: Vector3 = wall_axes[id]
 				lamp=wall_source(walls_used)
 				walls_used+=1
