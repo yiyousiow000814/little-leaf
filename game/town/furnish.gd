@@ -280,6 +280,19 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 				prop[6]=change[4]
 				if change.size()>5:prop[5]=change[5]
 				if change.size()>6:prop.append(change[6])
+	if district=="breeze" and id=="16693":
+		# Clear the new north stair and keep the two bamboo seats usable.
+		for prop in layout[0]:
+			if prop[0]=="长桌和长凳_B@岛" and prop[1]>0.:prop[1]=2.19
+			if prop[1]<4.:continue
+			if prop[0]=="长竹凳_B@岛":
+				prop[1]=5.76
+				prop[3]=-1.14
+			if prop[0]=="长竹凳_A@岛":
+				prop[1]=3.62
+				prop[3]=-6.04
+				prop[4]=0.
+			if prop[0]=="椰子堆_A@岛":prop[1]=5.84
 	if district=="snowgate" and id=="12016":
 		for prop in layout[0]:
 			if prop[0]=="挂衣钩和鞋_B@晴" and prop[3]>-1.:prop[1]=.03

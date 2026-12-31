@@ -371,6 +371,14 @@ func _bind(plan: Array, parent: Node3D):
 				if not color in preload("res://terrain/hand/canopy_linings.gd").WALLS[plan[0]]:continue
 				rows[i+15]=16./255.
 				rows[i+19]=rows[i+7]-(2.95 if rows[i+7]>2.95 else 0.)
+		if district=="breeze" and id=="16693" and config[0]==[1.,3.,0.,1.,1.]:
+			# Raise the pendant and its light together above the walking line.
+			if kind==0:config[2][0][1]+=.98
+			if kind in [1,3,4]:
+				for i in range(7,rows.size(),20):rows[i]+=.98
+				if kind==1:
+					rows[5]+=.36
+					rows[7]+=.18
 		if kind==0 and district=="huwei" and id=="11979":
 			rows[24*20+5]=.676
 			rows[24*20+7]=.338
