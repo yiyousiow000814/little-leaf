@@ -45,6 +45,7 @@ var textile_slot:int
 var granary_slot:int
 var villages=preload("res://terrain/places/village_survey.gd").new()
 var snow_cladding=preload("res://terrain/hand/snowgate.gd").new()
+var city_courses=preload("res://terrain/hand/city_courses.gd").new()
 var craft=preload("res://terrain/hand/section.gd").new()
 var village_wear = preload("res://terrain/places/wear.gd").new()
 var jambs = preload("res://terrain/places/jambs.gd").new()
@@ -236,6 +237,7 @@ func _ready():
 	craft.reserve(materials)
 	snow_cladding.reserve(materials,craft.maps)
 	villages.reserve(materials,craft.maps)
+	city_courses.reserve(materials,craft.maps)
 	ferry_slot=materials.size()
 	for kind in 3:
 		var ferry_finish=ShaderMaterial.new()
@@ -899,6 +901,10 @@ func detailed(rows, files, limit:=FULL_BATCH):
 					geometry[2]=geometry[2].slice(bytes/3*4)
 					if geometry[0].is_empty() and edges.is_empty():continue
 			if craft.take(source,rows[i+1],geometry,edges,forest):continue
+			if mat==0 and city_courses.books.has(source):
+				city_courses.split(source,rows[i+1],geometry,forest)
+				city_courses.split(source,rows[i+1],edges,forest)
+				if geometry[0].is_empty() and (edges.is_empty() or edges[0].is_empty()):continue
 			if source=="wheat/homes.bin":
 				if mill_detail.groups.get(rows[i+1])=="Rotor":
 					var rotor=surface(geometry[0],geometry[1],geometry[2],sail_slot)

@@ -1,0 +1,93 @@
+extends RefCounted
+## Match the exact material keys baked by tools/town/facades5.py. Each
+## original triangle goes to one draw pass. Keep its position, winding and
+## normals, even after the door and window cutters have changed the indices.
+const PANELS = preload("res://terrain/hand/snowgate.gd")
+const PALETTES = {
+	"oldcity": [
+		# g0..2, h0..2, br0 and ro..3. Dimensions in millimetres.
+		[["Stone","Walls"], [0xb3a78f,0xa89d88,0xbcae92], "750_360_25_7d725f"],
+		[["Stone","Walls"], [0xd3bf98,0xc8b48f,0xdccaa6], "420_200_18_a08e6e"],
+		[["Stone","Walls"], [0xa8694f], "240_80_14_c4ac90"],
+		[["Roofs"], [0x8a5f4c,0x7a6354,0x96705a,0x6f675c], "170_200_12_4f4238"],
+	],
+}
+var books:Dictionary = {}
+
+func reserve(materials:Array, maps:Texture2DArray) -> void:
+	for district in PALETTES:
+		var lookup = {}
+		for entry in PALETTES[district]:
+			var slot = materials.size()
+			var panel = PANELS.panel_material("Panel_"+entry[2], maps, true)
+			materials.append(panel)
+			for name in entry[0]:
+				var shades = lookup.get_or_add(name, {})
+				for code in entry[1]:
+					shades[code] = slot
+		var path = "town/"+district+"/houses"
+		var info = JSON.parse_string(FileAccess.get_file_as_string("res://"+path+".json"))
+		for part in info.streams.size():
+			var source = path+("%02d.bin"%part)
+			var file = FileAccess.open("res://"+source, FileAccess.READ)
+			var records = {}
+			for row in info.streams[part]:
+				var name = row[0]
+				if lookup.has(name):
+					var a = info.anchors[str(int(row[1]))]
+					records[file.get_position()] = [lookup[name], Vector3(a[0],a[1],a[2]), a[5], name=="Roofs"]
+				for channel in 4:
+					file.get_32()
+					var length = file.get_32()
+					file.seek(file.get_position()+length)
+			books[source] = records
+
+static func emit_run(data:Array, points:PackedVector3Array, first:int, end:int, batch:Array, rec:Array):
+	for channel in 3:
+		var stride = 16 if channel==2 else 12
+		batch[channel].append_array(data[channel].slice(first*stride, end*stride))
+	if batch.size()==3:
+		return
+	var plan:PackedVector2Array = batch[3]
+	var elevation:PackedVector2Array = batch[4]
+	for i in range(first,end):
+		var p:Vector3 = points[i]-rec[1]
+		plan.append(Vector2(p.x,p.z))
+		elevation.append(Vector2(p.y,rec[2]))
+
+func split(source:String, offset:int, data:Array, batches:Dictionary):
+	if data.is_empty() or not books.has(source):
+		return
+	var rec = books[source].get(offset)
+	if rec == null:
+		return
+	var faces:Dictionary = rec[0]
+	var colors:PackedColorArray = data[2].to_color_array()
+	var points:PackedVector3Array = data[0].to_vector3_array()
+	var normals:PackedVector3Array = data[1].to_vector3_array()
+	var keep = [PackedByteArray(),PackedByteArray(),PackedByteArray()]
+	var first = 0
+	var last = -1
+	var batch = keep
+	for i in range(0,points.size(),3):
+		var slot:int = faces.get(colors[i].to_rgba32() >> 8,-1)
+		if slot>=0:
+			# No seams on the underside, cap or horizontal reveal.
+			if (normals[i].y < .05 if rec[3] else absf(normals[i].y) > .01):
+				slot = -1
+		if slot == last:
+			continue
+		if i>first:
+			emit_run(data,points,first,i,batch,rec)
+		first = i
+		last = slot
+		batch = keep
+		if slot>=0:
+			if not batches.has(slot):
+				batches[slot] = [PackedByteArray(),PackedByteArray(),PackedByteArray(),PackedVector2Array(),PackedVector2Array()]
+			batch = batches[slot]
+	if first==0 and last<0:
+		return
+	emit_run(data,points,first,points.size(),batch,rec)
+	for channel in 3:
+		data[channel] = keep[channel]
