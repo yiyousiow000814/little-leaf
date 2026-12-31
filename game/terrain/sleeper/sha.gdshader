@@ -1,6 +1,6 @@
 shader_type spatial;
 // 车厢里面。COLOR.r 灯照到多少，COLOR.g 角落的明暗，COLOR.b 每一件自己的深浅；UV2.x 离挂的地方多远
-render_mode cull_disabled, specular_disabled, depth_draw_always;
+render_mode ambient_light_disabled, cull_disabled, specular_disabled, depth_draw_always;
 global uniform float train_lamp;   // 0 关灯，1 全开
 global uniform vec4 train_wind;    // xyz 风从哪边来，w 多大（米）
 uniform vec4 base : source_color = vec4(1.0);
@@ -59,4 +59,4 @@ void fragment(){
 	if(kind==7) e=mix(c*0.55*amb,mix(c,vec3(1.0,0.93,0.78),0.35)*1.15,train_lamp);
 	EMISSION=e; ALPHA=0.80; ROUGHNESS=1.0;
 }
-void light(){ float d=clamp(dot(NORMAL,LIGHT),0.0,1.0); d=smoothstep(0.06,0.22,d); DIFFUSE_LIGHT+=d*ATTENUATION*LIGHT_COLOR*0.15; }
+void light(){ float d=clamp(dot(NORMAL,LIGHT),0.0,1.0); d=smoothstep(0.06,0.22,d); DIFFUSE_LIGHT+=d*ATTENUATION*LIGHT_COLOR*0.24; }

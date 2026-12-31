@@ -1,6 +1,6 @@
 shader_type spatial;
 // 车厢里面。COLOR.r 灯照到多少，COLOR.g 角落的明暗，COLOR.b 每一件自己的深浅；UV2.x 离挂的地方多远
-render_mode cull_disabled, specular_disabled;
+render_mode ambient_light_disabled, cull_disabled, specular_disabled;
 global uniform float train_lamp;   // 0 关灯，1 全开
 global uniform vec4 train_wind;    // xyz 风从哪边来，w 多大（米）
 uniform vec4 base : source_color = vec4(1.0);
@@ -13,6 +13,8 @@ uniform vec3 lamp : source_color = vec3(1.0, 0.72, 0.42);
 uniform int axis = 0;              // 木纹的方向：0 沿 x，1 沿 y（高），2 沿 z
 uniform float grain = 0.2;
 uniform vec3 shade : source_color = vec3(0.67, 0.58, 0.68); // 角落的颜色，浅木车厢用亮一点的
+uniform float pile = 0.0;
+uniform vec3 bounce = vec3(0.0);
 uniform float fill = 0.62;         // 窗外天光有多亮
 uniform float sway = 0.0;          // 这一件会不会动
 varying vec3 op; varying vec3 wn; varying vec3 wp;
@@ -39,6 +41,8 @@ void fragment(){
     }
     if (car>=6 && end && a>8.44 && a<8.69 && op.z>0.48 && op.z<1.60 && op.y>.55 && op.y<2.2) discard;
 	vec3 c=base.rgb; if(has_tex) c=texture(tex,UV).rgb*base.rgb;
+	// Light scattered back from the warm weave, proportional to its pattern.
+	c+=pile*c.r*vec3(.26,.68,.58);
 	vec3 n=normalize(NORMAL); float up=(INV_VIEW_MATRIX*vec4(n,0.0)).y*0.5+0.5; float ao=COLOR.g; float f=1.0-clamp(dot(n,VIEW),0.0,1.0);
 	c*=mix(0.93,1.07,COLOR.b);
 	if(kind==4){ // 木：顺着长的那一边的纹
@@ -50,6 +54,7 @@ void fragment(){
 	// 暗的地方偏紫，不只是变黑
 	vec3 amb=mix(ground,sky,up); amb*=mix(shade,vec3(1.0),smoothstep(0.0,0.8,ao));
 	vec3 l=lamp*train_lamp*(COLOR.r*1.05);
+	l+=bounce*train_lamp*mix(.54,1.,smoothstep(.0,.82,ao));
 	vec3 e=c*(amb*fill+l);
 	if(kind==1){ vec3 r=reflect(-VIEW,n); float a=r.y*0.5+0.5; // 金属：画出来的反光，不靠环境
 		float b=smoothstep(0.42,0.50,a)*(1.0-smoothstep(0.62,0.72,a)); vec3 mm=c*(0.30+0.55*smoothstep(0.15,0.95,a))+mix(c,vec3(1.0,0.95,0.85),0.6)*b*0.55; ALBEDO=c*0.4; e=mm*(amb*0.75+l*1.1+0.05);}
@@ -59,4 +64,4 @@ void fragment(){
 	if(kind==7) e=mix(c*0.55*amb,mix(c,vec3(1.0,0.93,0.78),0.35)*1.15,train_lamp);
 	EMISSION=e; ROUGHNESS=1.0;
 }
-void light(){ float d=clamp(dot(NORMAL,LIGHT),0.0,1.0); d=smoothstep(0.06,0.22,d); DIFFUSE_LIGHT+=d*ATTENUATION*LIGHT_COLOR*0.15; }
+void light(){ float d=clamp(dot(NORMAL,LIGHT),0.0,1.0); d=smoothstep(0.06,0.22,d); DIFFUSE_LIGHT+=d*ATTENUATION*LIGHT_COLOR*0.24; }

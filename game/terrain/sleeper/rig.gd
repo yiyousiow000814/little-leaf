@@ -65,7 +65,9 @@ func load_piece(key):
 
 func interior(key,i):
 	var cabin=load_piece(key)
-	Finish.装(cabin,line==1,Color(.8,.86,.95),Color(.55,.5,.48),i)
+	var sky=Color(.86,.91,.97) if line==1 else Color(.66,.56,.76)
+	var ground=Color(.86,.79,.70) if line==1 else Color(.42,.28,.38)
+	Finish.装(cabin,line==1,sky,ground,i)
 	var edge=8.45 if line==0 else 8.70
 	for node in cabin.find_children("*","MeshInstance3D",true,false):
 		# Remove the previous vestibule triangles, including their depth and shadows.

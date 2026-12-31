@@ -248,7 +248,7 @@ func _process(dt):
 	breeze=move_toward(breeze,.08 if opened else .02,dt*.12)
 	RenderingServer.global_shader_parameter_set("train_wind",Vector4(flow.x,0,flow.y,breeze))
 	var sun=sin((climate.hour-6.)*PI/12.)
-	RenderingServer.global_shader_parameter_set("train_lamp",1.-.75*smoothstep(-.16,.3,sun))
+	RenderingServer.global_shader_parameter_set("train_lamp",1.-.75*smoothstep(.12,.50,sun))
 	if capturing:return
 	tick_train(dt)
 	if world:world.update_lod()
