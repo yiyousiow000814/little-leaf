@@ -3,7 +3,9 @@ extends RefCounted
 ## Keep the source triangles for collision and split the render batch only.
 const BEND = Rect2(8864.,7024.,47.,50.)
 const CROSSING=Rect2(9120.,6906.,40.,38.)
+const EAST=Rect2(24083.,13193.,33.,40.)
 const BANK = {
+	"town/fogport/streets00.bin":[[624169,6934199],[3317010,3835042],[9144219,11272626]],
 	"town/leaf/streets00.bin":[
 		[1103852,1152330,3700549,3758046,6053842,6078418,1462602,4380087,6527840],
 		[8912920,8974397,10818557,10870952,12910904,12988575,16499430,16567159,9268860,9536052,11232652,13354429,13948313,16904750,17278585],
@@ -16,7 +18,9 @@ const CURVES = [
 	[Vector2(8904.09,7020),Vector2(8903.65,7076)],
 	[Vector2(9128.9,6906),Vector2(9142.10,6928.1),Vector2(9142.36,6928.9),Vector2(9142.39,6929.52),Vector2(9142.2,6930.7),Vector2(9141.9,6931.2),Vector2(9141.5,6931.6),Vector2(9120,6946.4)],
 	[Vector2(9135.4,6906),Vector2(9146.8,6924.9),Vector2(9147.4,6925.4),Vector2(9148.3,6925.8),Vector2(9149.7,6925.8),Vector2(9151.6,6924.8),Vector2(9165.,6915.7)],
-	[Vector2(9129,6947.1),Vector2(9151.07,6932.),Vector2(9165,6922.6)]
+	[Vector2(9129,6947.1),Vector2(9151.07,6932.),Vector2(9165,6922.6)],
+	[Vector2(24098.65,13195.9),Vector2(24109.44,13233.2)],
+	[Vector2(24091.56,13205.88),Vector2(24099.95,13233.2)]
 ]
 var slot: int
 var lines := []
@@ -56,7 +60,7 @@ func take(source:String,offset:int,geo:Array,forest:Dictionary):
 	for i in range(0,vs.size(),3):
 		var mid:Vector3=(vs[i]+vs[i+1]+vs[i+2])/3.
 		var p:=Vector2(mid.x,mid.z)
-		if not BEND.has_point(p) and not CROSSING.has_point(p):
+		if not BEND.has_point(p) and not CROSSING.has_point(p) and not EAST.has_point(p):
 			for j in range(i,i+3):
 				vs[write]=vs[j]
 				ns[write]=ns[j]

@@ -46,6 +46,11 @@ class Palette extends "res://look/style.gd":
 			return baseline
 		place = local
 		var regional := super.at(time)
+		# Only fog and rain use the full green-grey harbour grade.
+		if local=="fogport":
+			var clear_day=smoothstep(6.,9.,time)*(1.-smoothstep(16.,19.,time))*(1.-smoothstep(.0,.35,maxf(last_rain,0.)))
+			for j in [0,1,2,3,4,6,7,8,9,10,11]:
+				regional[j]=lerp(regional[j],baseline[j],clear_day)
 		for i in baseline.size():
 			baseline[i] = lerp(baseline[i],regional[i],strength)
 		return baseline

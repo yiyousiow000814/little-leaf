@@ -258,7 +258,7 @@ func restaurant(b,wood):
 
 # Extract only the outward faces of the pitched roofs. Original soffits,
 # hips, ridges, side extensions and door cut-outs stay in their own batches.
-func tiled_faces(raw:Array,homes,meshes:Array,at:Transform3D,palette:Array):
+func tiled_faces(raw:Array,homes,meshes:Array,at:Transform3D,palette:Array,slate:=false):
 	var roof=Kit.Body.new()
 	var v:PackedVector3Array=raw[0].to_vector3_array()
 	var n:PackedVector3Array=raw[1].to_vector3_array()
@@ -272,7 +272,9 @@ func tiled_faces(raw:Array,homes,meshes:Array,at:Transform3D,palette:Array):
 			var up=normal.cross(along)
 			for j in range(i,i+3):
 				var p=local[j]
-				roof.corner(p,normal,Vector2(p.dot(along),p.dot(up)),0.,Kit.ink(palette[4]),1.)
+				var st=Vector2(p.dot(along),p.dot(up))
+				if slate:st*=Vector2(.18/.27,.205/.24)
+				roof.corner(p,normal,st,1. if slate else 0.,Kit.ink(palette[4]),1.)
 		else:
 			for j in range(i,i+3):
 				v[write]=v[j]

@@ -24,6 +24,7 @@ void fragment(){
  float curb=1.-abs(type-1.);
  float pavement=step(1.5,type);
  float channel=road*(1.-smoothstep(.34-width*.5,.34+width*.5,st.y));
+ bool harbour=point.x>24000.;
  float row=floor(max(0.,st.y-.17)/.57);
  // Lay alternate courses in a running bond. All measurements are metres.
  float pitch=.65+.39*pick(vec2(row,3.7));
@@ -34,18 +35,31 @@ void fragment(){
  pos.y=mix(pos.y,point.y+1.,curb);
  pos.y-=pavement*.17;
  vec2 cell=floor(pos/size);
+ if(harbour && road>.5 && channel<.5){
+    vec2 q=point.xz-vec2(24103.58,13212.95);
+    pos=vec2(dot(q,vec2(.96,-.28)),dot(q,vec2(.28,.96)));
+    size=vec2(.70,.35);
+    pos.x+=.35*mod(floor(pos.y/.35),2.);
+    cell=floor(pos/size);
+ }
  vec2 gap=abs(fract(pos/size+.5)-.5)*size;
  float seam=min(gap.x,mix(gap.y,2.,curb));
+ if(harbour && road>.5)width=max(.0001,max(fwidth(point.x),fwidth(point.z)));
  float aa=clamp(width*.44,.0008,.06);
  float close=1.-smoothstep(.025,.10,width);
  float joint=1.-smoothstep(.002-aa,.006+aa,seam);
  float bevel=1.-smoothstep(.004-aa,.015+aa,seam);
  float stone=curb+pavement+channel;
+ if(harbour)stone=1.;
  vec2 world=point.xz-vec2(8880.,7040.);
  float grain=texture(maps,vec3(world/1.17,5.)).b-.5;
  float cloud=texture(maps,vec3(world/3.6,4.)).a-.5;
  vec3 paving=mix(vec3(.82,.77,.69),vec3(.7,.64,.55),curb);
  paving=mix(paving,vec3(.565,.527,.487),channel);
+ if(harbour && road>.5 && channel<.5){
+    float k=pick(cell);
+    paving=(k<.25?vec3(190.,185.,177.):k<.5?vec3(176.,171.,163.):k<.75?vec3(204.,199.,192.):vec3(185.,180.,170.))/255.;
+ }
  paving*=1.+.081*(pick(cell)-.5)+grain*.055+cloud*.034;
  paving*=1.-(.37*joint+.11*bevel)*close;
  float edge=1.-smoothstep(.0,.25,st.y);

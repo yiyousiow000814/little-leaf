@@ -66,6 +66,7 @@ var passages = preload("res://terrain/places/entries.gd").new()
 var cars_fix = preload("res://terrain/places/cars_fix.gd").new()
 var street_fix = preload("res://terrain/places/street_fix.gd").new()
 var tram_grade = preload("res://terrain/places/street_fix.gd").new(true, "tram_grade")
+var east_slope = preload("res://terrain/places/east_slope.gd").new()
 var bend_shops = preload("res://terrain/places/bend_shop.gd").new()
 var stone_lane = preload("res://terrain/places/street_stone.gd").new()
 var station_lane = preload("res://terrain/places/street_fix.gd").new(false,"station_lane")
@@ -648,6 +649,9 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if station_exteriors.has(source) and station_exteriors[source].has(rows[i+1]):
 				geometry=preload("res://terrain/places/star_lift.gd").patch(str(rows[i+1]),true)
 			if source.begins_with("town/leaf/"):bend_shops.apply(source,rows[i+1],geometry,homes,meshes)
+			if source.begins_with("town/fogport/"):
+				east_slope.apply(source,rows[i+1],geometry,homes,meshes,bend_shops)
+				stone_lane.take(source,rows[i+1],geometry,forest)
 			geometry = street_fix.patch(paths[file_id][0],rows[i+1],geometry)
 			if station_lane.covers(source,rows[i+1]):
 				finish=5

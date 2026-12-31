@@ -14,6 +14,8 @@ void fragment(){
  float py=length(vec2(ux.y,uy.y)),pw=length(vec2(ux.x,uy.x));
  // the course seen here: its rounded end hangs over the one below
  float r=floor(UV.y/C),x=UV.x/W+mod(r,2.)*.5,t=(fract(x)-.5)*2.,y=fract(UV.y/C)*C,lip=.052*t*t*t*t+.020*t*t;
+ // The port uses straight slate, with a slight chamfer at the corners.
+ if(UV2.x>.5)lip=.004+.006*t*t*t*t;
  float over=step(y,lip);float row=r-over;            // below the lip the course underneath shows
  float x2=UV.x/W+mod(row,2.)*.5,id=floor(x2),t2=(fract(x2)-.5)*2.;float yy=over>.5?y+C:y-lip;
  float near=1.-smoothstep(.035,.15,py),nearx=1.-smoothstep(.03,.11,pw);
@@ -25,6 +27,10 @@ void fragment(){
  float line=mix(.90,shade*(1.+edge*.30),near)*mix(1.,mix(1.,.62,joint),near*nearx);
  // far off the courses stay as faint bands before they average out
  vec3 c=COLOR.rgb*COLOR.rgb*lum*line*mix(vec3(1.),vec3(1.06,1.,.90),(h(vec2(row,id))-.4)*near*nearx);
+ if(UV2.x>.5){
+    float layer=mix(.5,step(.5,tone),near*nearx);
+    c=mix(vec3(.09531,.16827,.22697),vec3(.07619,.13843,.18782),layer)*line*(1.+b.z*.15*near);
+ }
  vec2 n2=b.xy*.35*near+vec2(t2*.10*nearx,-.03+edge*-.35)*near;
  vec3 n=normalize(NORMAL+T*n2.x+B*n2.y);vec3 wn=(INV_VIEW_MATRIX*vec4(n,0.)).xyz;
  ALBEDO=c*.26;EMISSION=c*shade_light(wn)*mix(.42,1.,COLOR.a);NORMAL=n;ROUGHNESS=1.;
