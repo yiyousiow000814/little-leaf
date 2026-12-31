@@ -20,7 +20,7 @@ void fragment(){
 	vec2 st=vec2(dot(p,u),dot(p,v));
 	vec2 q=st/pitch;
 	vec2 aa=max(vec2(.0004),fwidth(st)*.56);
-	if(course==1)q.x+=.5*mod(floor(q.y),2.);
+	if(course==1 || course==4)q.x+=.5*mod(floor(q.y),2.);
 	vec2 tile=floor(q);
 	vec2 t=fract(q);
 	vec2 d=(.5-abs(t-.5))*pitch;
@@ -32,8 +32,13 @@ void fragment(){
 	vec4 a=texture(maps,vec3(xy/3.,rock));
 	vec4 far_tone=texture(maps,vec3(st.yx/18.9+.31,1.));
 	float fade=1.-smoothstep(.045,.18,max(aa.x,aa.y));
+	if(course>=4){
+		// Suppress repeating edges before they become smaller than one pixel.
+		vec2 fraction=aa/pitch;
+		fade*=1.-smoothstep(.075,.39,max(fraction.x,fraction.y));
+	}
 	float piece=course==0?0.:.07;
-	float lum=1.+((a.a-.5)*.62+(far_tone.a-.5)*.34)*(course==3?.14:.53);
+	float lum=1.+((a.a-.5)*.62+(far_tone.a-.5)*.34)*(course==3||course==4?.14:.53);
 	lum*=1.+min(a.b-.5,0.)*.32;
 	lum*=1.+piece*(fract(seed*7.31)-.5)*fade;
 	vec3 col=pow(COLOR.rgb,vec3(2.2))*lum;

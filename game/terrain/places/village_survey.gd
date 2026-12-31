@@ -1,5 +1,6 @@
 extends RefCounted
 ## One overlay per village. Use the same triangle IDs for display and collision.
+const PANEL_COURSES=["dongcha"]
 const NAMES=["dongcha","huwei","dukou","nanmai","wheat","luoyu","qiaotou"]
 const DIR="res://terrain/places/"
 const WINDOWS = ["qiaotou","luoyu","wheat","nanmai","dongcha","huwei","dukou","snowgate"]
@@ -41,7 +42,7 @@ func reserve(materials,maps):
 		for id in info.ids:owners[id]=true
 		var shell=preload("res://terrain/hand/snowgate.gd").new()
 		var dir="wheat/" if slug=="wheat" else "wheat/"+slug+"/"
-		shell.reserve(materials,maps,"res://"+dir+"homes",owners)
+		shell.reserve(materials,maps,"res://"+dir+"homes",owners,slug in PANEL_COURSES)
 		shells[dir+"homes.bin"]=shell
 		if slug in WINDOWS:load_windows(slug,dir+"homes.bin")
 		if info.has("shift"):shifts[dir+"homes.bin"]=info.shift

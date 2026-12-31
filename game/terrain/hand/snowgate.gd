@@ -8,7 +8,16 @@ var room_light={}
 var slots:={}
 var origin:={}
 
-func reserve(materials:Array,maps:Texture2DArray,folder:String=BASE,selected:Dictionary={}):
+static func panel_course(width:int,height:int)->int:
+	# 1 = masonry, 2 = lap siding, 3 = standing seam, 4 = staggered
+	# tiles/brick, 5 = woven grid. Dimensions are exported in mm.
+	if height>=3000:return 3
+	if width==7000:return 2
+	if width==600 and height==300:return 1
+	if height==500 and width in [50,120]:return 5
+	return 4
+
+func reserve(materials:Array,maps:Texture2DArray,folder:String=BASE,selected:Dictionary={},restore_courses:=false):
 	var info=JSON.parse_string(FileAccess.get_file_as_string(folder+".json" if folder==BASE else folder.get_base_dir()+"/village.json"))
 	var f=FileAccess.open(folder+("00.bin" if folder==BASE else ".bin"),FileAccess.READ)
 	var lookup={}
@@ -33,7 +42,9 @@ func reserve(materials:Array,maps:Texture2DArray,folder:String=BASE,selected:Dic
 					mat.set_shader_parameter("pitch",Vector2(float(t[1]),float(t[2]))*.001)
 					mat.set_shader_parameter("joint",float(t[3])*.001)
 					mat.set_shader_parameter("grout",Color.from_string("#"+t[4],Color.WHITE))
-					mat.set_shader_parameter("course",1 if t[1]=="600" else (2 if t[1]=="7000" else 3))
+					var layout=1 if t[1]=="600" else (2 if t[1]=="7000" else 3)
+					if restore_courses:layout=panel_course(int(t[1]),int(t[2]))
+					mat.set_shader_parameter("course",layout)
 				lookup[name]=materials.size()
 				materials.append(mat)
 			var index:=f.get_position()
