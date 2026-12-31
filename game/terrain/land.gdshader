@@ -330,17 +330,6 @@ void fragment(){
   if(layer==1)c*=mix(vec3(1.),vec3(.55,.745,.88),shade.r);
   c+=glint*(.11+.59*path);
   c=mix(c,still,.24+.74*aerial);
-  if(layer==2 && connected){
-    // Keep sand and reef colour in the first shallows. In deeper water
-    // borrow more of the cool sky, without a solid cyan band at the quay.
-    float local_sea=(1.-smoothstep(75.,240.,shore_dist))*smoothstep(.04,1.7,depth)*(1.-aerial);
-    float far_blue=smoothstep(1.,11.,depth);
-    vec3 bay=mix(vec3(.626,.769,.795),vec3(.586,.696,.797),far_blue);
-    bay+=vec3(.071,.077,.081)*pow(1.-clamp(-ray.y,0.,1.),3.);
-    bay+=vec3(.079,.081,.078)*(swells-.5)+.07*(mid-.5);
-    bay+=.079*smoothstep(.65,.83,foam);
-    c=mix(c,bay,.74*local_sea);
-  }
   c=mix(c,vec3(.873,.994,.977),clamp(edge*.93+line,0.,1.));
  }
  float low=1.-smoothstep(140.,930.,p.y);

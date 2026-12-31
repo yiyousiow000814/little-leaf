@@ -151,7 +151,9 @@ func advance(delta: float):
 
 func repaint_ground():
 	var world=get_parent()
-	var direct := sun.light_color.srgb_to_linear()*sun.light_energy
+	# Painted terrain and water already have sun baked into their pigment.
+	# Keep the extra noon exposure of sun-facing facades off this pass.
+	var direct := sun.light_color.srgb_to_linear()*palette.painted_sun_energy
 	var fill := env.ambient_light_color.srgb_to_linear()*env.ambient_light_energy
 	var night := moon.light_color.srgb_to_linear()*moon.light_energy
 	# Painted surfaces carry their own light. Do not lose diffuse sky
