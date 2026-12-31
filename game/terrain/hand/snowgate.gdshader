@@ -7,6 +7,7 @@ uniform float joint=0.;
 uniform vec4 grout : source_color;
 uniform int course=0;
 uniform bool tread=false;
+uniform bool full_board=false;
 varying vec3 p;
 varying vec3 face;
 varying flat float bearing;
@@ -26,6 +27,7 @@ void fragment(){
 	if(tread && abs(n.y)>.998)q.y=abs(q.y);
 	vec2 aa=max(vec2(.0004),fwidth(st)*.56);
 	if(course==1 || course==4)q.x+=.5*mod(floor(q.y),2.);
+	if(full_board)q.x=.5;
 	vec2 tile=floor(q);
 	vec2 t=fract(q);
 	vec2 d=(.5-abs(t-.5))*pitch;

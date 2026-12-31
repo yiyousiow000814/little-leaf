@@ -30,6 +30,7 @@ func reserve_panels(materials:Array,maps:Texture2DArray,rows:Array,path:String,a
 			if not lookup.has(name):
 				lookup[name]=materials.size()
 				var panel=panel_material(name,maps,true)
+				panel.set_shader_parameter("full_board",name.begins_with("Panel_7000_"))
 				panel.set_shader_parameter("tread",name=="Panel_600_300_30_948e81")
 				materials.append(panel)
 			var index=f.get_position()
