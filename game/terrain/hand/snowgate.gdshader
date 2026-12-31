@@ -8,6 +8,7 @@ uniform vec4 grout : source_color;
 uniform int course=0;
 uniform bool eaves=false;
 uniform bool tread=false;
+uniform bool round_lip=false;
 uniform bool painted=false;
 uniform bool full_board=false;
 varying vec3 p;
@@ -39,6 +40,12 @@ void fragment(){
 	vec2 tile=floor(q);
 	vec2 t=fract(q);
 	vec2 d=(.5-abs(t-.5))*pitch;
+	if(round_lip && t.y<.5){
+		// Lower rounded corners on the original flat clay tiles only.
+		float radius=.048;
+		vec2 corner=max(vec2(radius)-d,vec2(0.));
+		d.y=min(d.y,radius-length(corner));
+	}
 	if(course==3)d.y=12.;
 	float seed=fract(dot(tile,vec2(.75488,.56984)));
 	float wood=(course==2||course==0)?1.:0.;
@@ -67,7 +74,8 @@ void fragment(){
 	if(course!=0){
 		vec2 slab=smoothstep(.5*joint-aa,.5*joint+aa,d);
 		float mask=(1.-slab.x*slab.y)*fade;
-		col=mix(col,grout.rgb,mask*.91);
+		vec3 mortar=round_lip ? pow(COLOR.rgb*.7,vec3(2.2)) : grout.rgb;
+		col=mix(col,mortar,mask*.91);
 		vec2 bevel=sign(t-.5)*(1.-smoothstep(vec2(.0),vec2(joint*.7)+aa,d))*fade;
 		bent+=(u*bevel.x+v*bevel.y)*(course==3?-.36:.31);
 	}

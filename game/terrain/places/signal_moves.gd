@@ -20,7 +20,10 @@ func _init():
 # Fully styled Leaf lamps remove more triangles than the original survey.
 # Partial and unstyled variants still use the original table. Only two
 # extra 80-face posts precede the first signal in packet 1739608.
+# Three additional styled packets consist entirely of the original signal
+# spans after lamp removal. Byte-matched to raw triangle starts 320, 0, 480.
 const LEAF_STYLED={
+	1249856:[902,342,0],1266440:[604,284,0],1321243:[1344,400,0],
 	1739608:[2024,1544,-160],1898860:[1084,284,0],1998697:[734,254,0],
 	1971975:[1280,480,0],2114347:[844,368,-160]}
 

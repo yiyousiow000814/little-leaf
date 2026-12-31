@@ -3,7 +3,14 @@ extends RefCounted
 ## original triangle goes to one draw pass. Keep its position, winding and
 ## normals, even after the door and window cutters have changed the indices.
 const PANELS = preload("res://terrain/hand/snowgate.gd")
+# Station Street (pending design) and the hand-built bend shops.
+const KEEP_LEAF = [17885, 17879, 17852, 17846, 17399, 17778, 17785, 17730, 17727, 17655, 17400, 17370, 17402, 17374, 17405, 17377, 17408, 17380, 17642, 17385, 17411, 17388, 17391, 17396, 864, 852, 17650, 17649, 17648, 426]
 const PALETTES = {
+	"leaf": [
+		[["Roofs"], [0xc47a5a,0xb95f45,0xc98f62,0x8f9aa0,0xc96f4f,0xb0705a,
+			0x7f8d98,0xa9553f,0xa86a55,0xc0704f,0xd98a5f], "200_280_12_000000"],
+		[["Stone"], [0xb3a994], "600_300_30_8f8776"],
+	],
 	"oldcity": [
 		# g0..2, h0..2, br0 and ro..3. Dimensions in millimetres.
 		[["Stone","Walls"], [0xb3a78f,0xa89d88,0xbcae92], "750_360_25_7d725f"],
@@ -25,6 +32,8 @@ func reserve(materials:Array, maps:Texture2DArray) -> void:
 		for entry in PALETTES[district]:
 			var slot = materials.size()
 			var panel = PANELS.panel_material("Panel_"+entry[2], maps, true)
+			if district=="leaf" and entry[0].has("Roofs"):
+				panel.set_shader_parameter("round_lip",true)
 			materials.append(panel)
 			for name in entry[0]:
 				var shades = lookup.get_or_add(name, {})
@@ -40,7 +49,10 @@ func reserve(materials:Array, maps:Texture2DArray) -> void:
 				var name = row[0]
 				if district=="coast" and name=="Walls":
 					plaster.get_or_add(source,{})[file.get_position()]=true
-				if lookup.has(name):
+				var owner = int(row[1])
+				var surveyed = info.anchors.has(str(owner))
+				if district=="leaf" and owner in KEEP_LEAF:surveyed = false
+				if surveyed and lookup.has(name):
 					var a = info.anchors[str(int(row[1]))]
 					records[file.get_position()] = [lookup[name], Vector3(a[0],a[1],a[2]), a[5], name=="Roofs"]
 				for channel in 4:
