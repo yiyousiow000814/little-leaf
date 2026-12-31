@@ -1,7 +1,7 @@
 extends RefCounted
 ## Cut only in the survey build. The legacy navigation is still tied to the old decks.
 const ORIGINS=[Vector3(9333,65.1,7115),Vector3(3988,76.8,7840),Vector3(6149.55,20.4,10849.54)]
-const BOUNDS=[Rect2(9297,7054,77,151),Rect2(3934,7778,84,156),Rect2(6083,10781,101,136)]
+const BOUNDS=[Rect2(9297,7054,89,158),Rect2(3934,7778,84,156),Rect2(6083,10781,101,136)]
 static func enabled():
 	return "--station-survey" in OS.get_cmdline_user_args()
 
@@ -13,11 +13,11 @@ static func area(box:AABB):
 
 static func line(p:Vector3,k:int):
 	match k:
-		0:return p.x>9320. and p.x<9356. and p.z>=7054.69 and p.z<=7211.
-		1:return p.x>3984. and p.x<4009. and p.z>=7778.31 and p.z<=7934.
+		0:return p.x>9320. and p.x<9356. and p.z>=7055. and p.z<=(7183. if p.x>9347. else 7211.)
+		1:return p.x>3984. and p.x<4009. and p.z>=7778. and p.z<=7934.
 		_:
 			var a=Vector2(p.x-6142.09,p.z-10788.1).rotated(deg_to_rad(6.92))
-			return a.x>=-3. and a.x<=21. and a.y>=-58. and a.y<122.
+			return a.x>=-3. and a.x<=21. and a.y>=0. and a.y<129.
 
 static func retired(p:Vector3,k:int,building:bool):
 	match k:
@@ -63,16 +63,88 @@ static func clear_old(batch:Array,k:int,kind:int):
 		elif keep.is_empty():batch.remove_at(ix)
 		elif keep.size()<v.size():item[0][Mesh.ARRAY_INDEX]=keep
 
-static func rails(a,origin,k):
+# Keep the outside network and the authored station on opposite sides of one plane.
+static func along(p:Vector3,k:int):
+	if k!=2:return p.z
+	return (p.x-6142.09)*sin(deg_to_rad(6.92))+(p.z-10788.1)*cos(deg_to_rad(6.92))
+
+static func rails(a,origin,k,inside=false):
 	var v=a[Mesh.ARRAY_VERTEX]
+	var n=a[Mesh.ARRAY_NORMAL]
+	var c=a[Mesh.ARRAY_COLOR]
+	var uv=a[Mesh.ARRAY_TEX_UV]
 	var keep=PackedInt32Array()
 	var ids=a[Mesh.ARRAY_INDEX]
+	var cuts=PackedFloat32Array()
+	for i in v.size():
+		var p=origin+v[i]
+		var t=along(p,k)
+		cuts.append(t)
+		if inside:continue
+		var offset=absf(t)
+		if k==0:offset=minf(absf(t-7055.),absf(t-(7183. if p.x>9347. else 7211.)))
+		if k==1:offset=minf(absf(t-7778.),absf(t-7934.))
+		# The older track ballast is much lighter. Crossfade the stone
+		# reflectance on the approach without changing any steel or alignment.
+		if offset<65. and c[i].r>1.17*c[i].b:
+			var tint=c[i]
+			c[i]=tint.lerp(Color(.135,.096,.075),.84*(1.-smoothstep(8.,65.,offset)))
 	for i in range(0,ids.size(),3):
-		if not line(origin+(v[ids[i]]+v[ids[i+1]]+v[ids[i+2]])/3.,k):
+		var center=origin+(v[ids[i]]+v[ids[i+1]]+v[ids[i+2]])/3.
+		if not inside and k!=2 and not line(Vector3(center.x,center.y,7115. if k==0 else 7840.),k):
+			keep.append_array(ids.slice(i,i+3))
+			continue
+		if k==2 and not inside:
+			var across=Vector2(center.x-6142.09,center.z-10788.1).rotated(deg_to_rad(6.92)).x
+			if across < -3. or across>21.:
+				keep.append_array(ids.slice(i,i+3))
+				continue
+		var mid=along(center,k)
+		var start=7055. if k==0 else (7778. if k==1 else 0.)
+		var end=(7183. if center.x>9347. else 7211.) if k==0 else (7934. if k==1 else 129.)
+		var top=mid>(start+end)*.5
+		var bound=end if top else start
+		var direction=1. if top!=inside else -1.
+		var count=0
+		for j in 3:
+			if (cuts[ids[i+j]]-bound)*direction>=0.:count+=1
+		if count==3:
 			keep.append(ids[i])
 			keep.append(ids[i+1])
 			keep.append(ids[i+2])
+		elif count:
+			var polygon=[]
+			for j in 3:
+				var p=ids[i+(j+2)%3]
+				var q=ids[i+j]
+				var x=(cuts[p]-bound)*direction
+				var y=(cuts[q]-bound)*direction
+				if x*y<0.:
+					var t=x/(x-y)
+					polygon.append(v.size())
+					v.append(v[p].lerp(v[q],t))
+					n.append(n[p].lerp(n[q],t).normalized())
+					c.append(c[p].lerp(c[q],t))
+					if uv!=null:uv.append(uv[p].lerp(uv[q],t))
+				if y>=0.:polygon.append(q)
+			for j in range(2,polygon.size()):
+				keep.append_array(PackedInt32Array([polygon[0],polygon[j-1],polygon[j]]))
+	a[Mesh.ARRAY_VERTEX]=v
+	a[Mesh.ARRAY_NORMAL]=n
+	a[Mesh.ARRAY_COLOR]=c
+	a[Mesh.ARRAY_TEX_UV]=uv
 	a[Mesh.ARRAY_INDEX]=keep
+
+static func approach(m,origin):
+	var mesh=ArrayMesh.new()
+	for i in m.mesh.get_surface_count():
+		var a=m.mesh.surface_get_arrays(i)
+		# No station shader uses tangent space. Clipping adds vertices.
+		a[Mesh.ARRAY_TANGENT]=null
+		rails(a,origin,2,true)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+		mesh.surface_set_material(i,m.mesh.surface_get_material(i))
+	m.mesh=mesh
 
 static func sleepers(field,origin,k):
 	var data=field.to_float32_array()
@@ -101,6 +173,7 @@ static func grade(world,origin:Vector2i,im:Image):
 					target=lerpf(target,east,smoothstep(9365.,9367.,x))
 					target=lerpf(target,y,smoothstep(9367.,9374.,x))
 					target=lerpf(y,target,run*smoothstep(9297.,9309.,x))
+					target=preload("res://terrain/stations/freight.gd").ground(x,z,target)
 				if k==1:
 					var run=smoothstep(7778.,7785.,z)*(1.-smoothstep(7906.,7934.,z))
 					target=lerpf(69.26,72.63,smoothstep(3959.,3967.,x))

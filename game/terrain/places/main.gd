@@ -1131,6 +1131,26 @@ func grove(parent, groups, _distance, cell):
 			groups.erase(winter)
 		else:
 			groups[winter] = keep
+	if survey and cells[cell][0].grow(170.).has_point(StationSurvey.ORIGINS[1]):
+		var conifers=[]
+		for name in ["round","orange_t","birch","lime","canopy","阔叶树","橙黄秋叶树"]:
+			if not groups.has(name):continue
+			var remaining=[]
+			for tree in groups[name]:
+				var pos=Vector2(tree[0],tree[2])
+				var distance=pos.distance_to(Vector2(3987.,7840.))
+				if distance>105.+posmod(hash(pos),30) or tree[3]<1.5:
+					remaining.append(tree)
+					continue
+				if Rect2(3956.,7794.,58.,100.).has_point(pos) or Rect2(3982.,7775.,29.,163.).has_point(pos):continue
+				var stem=tree.duplicate()
+				stem[4]=maxf(stem[4],clampf(stem[3]*4.2,11.,20.))
+				conifers.append(stem)
+			if remaining.is_empty():groups.erase(name)
+			else:groups[name]=remaining
+		if not conifers.is_empty():
+			if not groups.has("fir"):groups["fir"]=[]
+			groups["fir"].append_array(conifers)
 	for species in groups:
 		var data: Array = groups[species]
 		if survey and StationSurvey.area(cells[cell][0])>=0:

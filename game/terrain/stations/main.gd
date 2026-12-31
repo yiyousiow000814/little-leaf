@@ -25,6 +25,7 @@ func _stream(eye):
 	site.position=Trim.ORIGINS[next]
 	var folder="res://terrain/stations/"+NAMES[next]+"/"
 	var parts=JSON.parse_string(FileAccess.get_file_as_string(folder+"parts.json"))
+	var kit=[]
 	for key in parts:
 		var doc=GLTFDocument.new()
 		var state=GLTFState.new()
@@ -41,6 +42,8 @@ func _stream(eye):
 				if mat:
 					var style=finish(mat)
 					if style:m.mesh.surface_set_material(s,style)
+			if key=="铁轨" and current==2:
+				Trim.approach(m,site.position)
 			if key.begins_with("碎石"):
 				ballast(m)
 				m.visible=false
@@ -50,6 +53,13 @@ func _stream(eye):
 				m.visibility_range_end=120. # quality: ok authored paired roof transition
 			elif key.begins_with("花"):
 				m.visibility_range_end=50. # quality: ok design close foliage
+		if key in ["矮石墙","铁护栏"]:
+			site.remove_child(part)
+			kit.append(part)
+	if current==0:
+		preload("res://terrain/stations/freight.gd").build(site,masonry.stone,kit)
+		for part in kit:part.free()
+	preload("res://terrain/stations/tactile.gd").build(site,folder,masonry.stone,deg_to_rad(6.92) if current==2 else 0.)
 	fixtures()
 	details()
 	underlay()
@@ -97,7 +107,7 @@ func ballast(m):
 		var multi=MultiMesh.new()
 		multi.transform_format=MultiMesh.TRANSFORM_3D
 		multi.mesh=m.mesh
-		multi.instance_count=19 if current==2 else 25
+		multi.instance_count=19 if current==2 else (21 if current==0 and line==2 else 25)
 		for i in multi.instance_count:
 			var point=Vector3(start[0],start[1],start[2])+step*i
 			if current==0:
@@ -201,6 +211,10 @@ func details():
 		var width=4.6 if current==0 else 7.
 		var scale_x=width/maxf(size.x,size.z)
 		tree.scale=Vector3(scale_x,(width+1.8)/size.y,scale_x)
+		if current==2:
+			# grove_town.fit already accounts for leaf-card extents (radius 1).
+			tree.scale=Vector3(3.5,6.75,3.5)
+			tree.rotation.y=fposmod(row[0]*1.42,TAU)
 		tree.position=Vector3(row[0],row[1],row[2])-site.position
 		site.add_child(tree)
 
