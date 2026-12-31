@@ -90,9 +90,15 @@ void fragment(){
  }
  // Real furnished displays need only the faint sky reflection.
  if(abs(pane.a-.19)<.003 && pane.r<.05 && shop_clarity==0.){
-    ALPHA=.19+.06*band;
-    ALBEDO=vec3(.31,.185,.092);
-    EMISSION=mix(vec3(.83,.44,.174),vec3(.18,.092,.037),evening);
+    // Two pale highlights swept across the street-facing pane.
+    float span=fract((along.x-.58*along.y)*.353+.14);
+    float aa=min(.04,fwidth((along.x-.58*along.y)*.353));
+    float stripe=1.-smoothstep(.028,.041+aa,abs(span-.51));
+    stripe+=.55*(1.-smoothstep(.004,.012+aa,abs(span-.565)));
+    float sunlit=(1.-evening)*smoothstep(.65,2.35,distance(p.xz,CAMERA_POSITION_WORLD.xz));
+    ALPHA=.22+.065*band+.125*stripe*sunlit;
+    ALBEDO=vec3(.29,.168,.09);
+    EMISSION=mix(vec3(.74,.37,.143),vec3(.18,.092,.037),evening)+vec3(.31,.27,.23)*stripe*sunlit;
  }
  ROUGHNESS=.4;
 }

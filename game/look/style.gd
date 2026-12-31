@@ -131,8 +131,7 @@ func apply(sky, altitude: float):
 	var daylight := smoothstep(.2,.8,sky.day)
 	sky.sun.light_color = row[6]
 	painted_sun_energy = row[7]*daylight*(1.-rain*.94)
-	var clear_noon:=smoothstep(7.,10.,float(sky.hour))*(1.-smoothstep(15.,18.,float(sky.hour)))*(1.-smoothstep(.0,.5,rain))
-	sky.sun.light_energy = painted_sun_energy*(1.+.85*clear_noon)
+	sky.sun.light_energy = painted_sun_energy
 	sky.sun.visible = sky.sun.light_energy>.002
 	sky.moon.light_color = Color("9dbbff")
 	sky.moon.light_energy = minf(row[7],.5)*(1.-daylight)*(1.-rain*.72)

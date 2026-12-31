@@ -3,6 +3,7 @@ render_mode cull_disabled, diffuse_burley, specular_disabled;
 #include "res://town/relative.gdshaderinc"
 #include "res://kit/thunder/wet.gdshaderinc"
 uniform float evening=0.;
+uniform float afternoon=0.;
 uniform sampler2DArray maps : filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 point;
 varying vec3 face;
@@ -77,6 +78,13 @@ void fragment(){
  // Keep the stone midtones legible under the cobalt sky.
  ALBEDO*=mix(vec3(1.),vec3(1.,.87,.54),evening);
  EMISSION=vec3(.019,.014,.012)*evening*rgb;
+ // A horizontal street catches more sky and less direct sun than
+ // the west-facing plaster. Fade the colour split with the weather.
+ if(!harbour){
+    vec3 fill=ALBEDO*vec3(.255,.258,.348);
+    ALBEDO*=mix(vec3(1.),vec3(.61,.64,.76),afternoon);
+    EMISSION+=fill*afternoon;
+ }
  ROUGHNESS=.87;
  if(storm_wet>0. || storm_amount>0.)storm_finish(point,n,normalize(CAMERA_POSITION_WORLD-point),false,rgb.r,ALBEDO,ROUGHNESS);
  if(OUTPUT_IS_SRGB)ALBEDO=pow(ALBEDO,vec3(.4545));

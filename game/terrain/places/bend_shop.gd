@@ -40,7 +40,7 @@ static func sunwood(raw:Array, bounds:Rect2, shelter:=false):
 		var t:Color=c[i]
 		if t.r<t.g*1.14 or t.g<t.b*1.12 or t.r<.34 or t.r>.76:continue
 		var shade=clampf(.55+t.r*.76,.84,1.11)
-		var timber=Color("d5bf94")*Color(shade,shade,shade,1.)
+		var timber=Color("c9b490")*Color(shade,shade,shade,1.)
 		if shelter and p.y>68.1:
 			timber=Color("bc825f")
 		for j in range(i,i+3):c[j]=timber
@@ -167,6 +167,23 @@ func build(id:int,at:Transform3D,homes,meshes:Array):
 		for side in [-1.,1.]:
 			plank(b,door+side*.575,1.29,z+.073,.062,2.58,.072,wood.darkened(.22))
 		plank(b,door,2.566,z+.07,1.24,.085,.08,wood.darkened(.16))
+		if id!=864:
+			var eave_y={852:6.18,17648:6.15,17649:6.19,17650:6.13}[id]
+			var fascia=wood.darkened(.33)
+			var ridge=Vector3(f[0]+width*.5,eave_y+width*.5,z+.114)
+			for side in [f[0],f[1]]:
+				beam(b,Vector3(side,eave_y,z+.114),ridge,fascia)
+				plank(b,side+signf(ridge.x-side)*.057,(3.17+eave_y)*.5,z+.065,.112,eave_y-3.17,.112,fascia)
+			plank(b,ridge.x,eave_y-.046,z+.086,width,.161,.126,fascia)
+			if id==852:
+				# The windows are narrower than the backing slats. Keep
+				# the rails on the shutters, never across the glass.
+				for x in [-4.725,-2.535,-.345]:
+					plank(b,x,3.982,z+.105,1.27,.092,.21,Kit.ink("c7b698"))
+					for side in [-1.,1.]:
+						for h in [4.116,5.441]:
+							plank(b,x+side*.82,h,z+.147,.354,.049,.042,fascia)
+						plank(b,x+side*.57,4.775,z+.097,.058,1.53,.084,fascia)
 		if id in [864,17650]:
 			# The opening is 2.2 m tall. The trim rises to 2.566 m.
 			# Close the gap with a recessed lintel, leaving swing clearance.
@@ -211,12 +228,17 @@ func eaves(id,homes,parts,dice):
 		homes._eave(Vector3(edge[i],edge[2],edge[3]),Vector3(edge[i],edge[2],edge[4]),out,(Vector3.UP+out).normalized(),tile,parts,dice,{},0.)
 
 func apartment(b,wood,at,meshes,dice):
+	# Narrow sills and lintels follow the floor courses on both elevations.
+	for y in [3.04,6.08,9.12]:
+		for h in [y+.205,y+.672]:
+			plank(b,.015,h,-12.514,28.78,.058,.095,wood)
+			plank(b,14.402,h,.06,.095,.058,25.25,wood)
 	for height in [3.04,6.08,9.12,12.03]:
 		plank(b,.015,height,-12.485,28.78,.16,.14,wood)
 		plank(b,14.365,height,.06,.14,.16,25.25,wood)
 	for x in [-14.18,-11.3,-8.,-3.8,.2,3.52,6.53,9.95,14.23]:
 		plank(b,x,7.55,-12.514,.223,9.08,.14,wood)
-	for z in [-12.36,-10.86,-7.4,-5.36,-2.2,1.72,5.32,7.93,11.08,12.5]:
+	for z in [-12.36,-11.39,-8.17,-5.16,-1.65,1.72,5.32,7.93,11.08,12.5]:
 		plank(b,14.401,7.55,z,.14,9.08,.223,wood)
 	for y in [3.16,6.2,9.24]:
 		for z in [-12.36,12.5]:
@@ -434,6 +456,7 @@ func finish_door(id:int,chunks:Array):
 		var fitted=false
 		for i in range(0,local.size(),3):
 			var p:Vector3=(local[i]+local[i+1]+local[i+2])/3.
+			if paint[i].to_html(false)=="cda456" and absf(p.z-face)<.145 and absf(p.x-door)<.52:continue
 			if absf(p.z-face)<.05 and absf(p.x-door)<.46 and p.y<2.22 and paint[i].to_html(false)!="cda456":
 				if absf(local[i].y-local[i+1].y)>1.9 or absf(local[i].y-local[i+2].y)>1.9:
 					fitted=true
@@ -456,6 +479,11 @@ func finish_door(id:int,chunks:Array):
 					plank(b,door+.241*side+.188*edge,.423,face+.056,.031,.707,.013,wood)
 					plank(b,door+.241*side,.423+.338*edge,face+.056,.343,.031,.013,wood)
 			for y in [.891,2.139]:plank(b,door,y,face,.875,.08,.056,wood)
+			# Replace the flat horizontal latch with a vertical brass pull.
+			var brass=Color("cda456")
+			plank(b,door+.475,1.10,face+.12,.029,.285,.033,brass)
+			for height in [.983,1.217]:
+				plank(b,door+.475,height,face+.069,.038,.039,.093,brass)
 			local.append_array(b.v)
 			normals.append_array(Transform3D(at.basis,Vector3.ZERO)*b.n)
 			paint.append_array(b.c)

@@ -57,6 +57,8 @@ class Palette extends "res://look/style.gd":
 
 
 var palette := Palette.new()
+var leaf_region:=Rect2()
+var lane_paint:ShaderMaterial
 var configured := false
 var world_lamps
 var last_eye := Vector3.INF
@@ -65,6 +67,7 @@ var weather
 func install(world, places):
 	setup(world.cam)
 	palette.setup(self,"")
+	leaf_region=places.regions.get("leaf",Rect2())
 	for foliage in palette.foliage:
 		foliage.set_shader_parameter("directional_gain",.47)
 	for key in palette.PLACES:
@@ -79,7 +82,8 @@ func install(world, places):
 	# The atlas reserves batch 1 for glazing only. Share one evening uniform
 	# across all subsequent page loads instead of retaining individual houses.
 	places.materials[1] = palette.glass()
-	palette.panes.append(places.materials[places.stone_lane.slot])
+	lane_paint=places.materials[places.stone_lane.slot]
+	palette.panes.append(lane_paint)
 	var shop_glass := palette.glass()
 	shop_glass.set_shader_parameter("shop_clarity",.46)
 	places.materials[places.shop_start+4] = shop_glass
@@ -139,6 +143,20 @@ func advance(delta: float):
 	var altitude := maxf(0.,last_eye.y-floor_y)
 	palette.follow(last_eye,sky_mat)
 	palette.apply(self,altitude)
+	if leaf_region.has_area():
+		# Use the same solar direction on geometry, ground, clouds and water.
+		# Ease into the southern arc over the town's survey margin.
+		var gap=palette.signed_gap(Vector2(last_eye.x,last_eye.z),leaf_region)
+		var clear=(1.-smoothstep(-120.,160.,gap))*smoothstep(7.,10.,hour)*(1.-smoothstep(15.,18.,hour))*(1.-smoothstep(.0,.5,rain))
+		lane_paint.set_shader_parameter("afternoon",clear)
+		if clear>0.:
+			var ray=sun.global_basis.z
+			ray=(ray+Vector3(ray.x*.78,0.,.16)*clear).normalized()
+			sun.look_at(sun.global_position-ray,Vector3.UP)
+			for receiver in receivers:receiver.set_shader_parameter("sun_dir",ray)
+			sun.light_energy*=1.+1.33*clear
+			env.ambient_light_color=env.ambient_light_color.lerp(Color("bba6c3"),.54*clear)
+			env.tonemap_exposure*=1.+.053*clear
 	# Fog fades at camera height above *local* terrain, keeping the mountain
 	# streets in their own air. Atlas views must still show the archipelago.
 	var survey := smoothstep(180.,1850.,altitude)
