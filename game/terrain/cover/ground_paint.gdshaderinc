@@ -78,6 +78,10 @@ vec3 ground_paint(vec3 base_in,vec3 pos,vec3 facing,float dist,float broad,float
   front=min(front,min(length(st-vec2(7655.79,4888.34)),length(st-vec2(7639.79,4873.62))));
   reach=min(reach,18.+4.*front);
  }
+ // East Slope, plot 10761. The mask cuts the lawn into metre steps
+ // beside the foundation. Continue low grass through unpaved gaps only.
+ float port_lawn=1.-smoothstep(5.,10.,length(st-vec2(24090.,13211.)));
+ reach=min(reach,mix(47.,24.,port_lawn));
  if(reach<46. && (kind==0.||kind==1.||kind==7.||kind==6.)){
   vec2 sz=vec2(textureSize(cover_kind,0));
   vec2 q=at*sz-.5+vec2(broad-.5,small-.5)*.35;
@@ -93,6 +97,9 @@ vec3 ground_paint(vec3 base_in,vec3 pos,vec3 facing,float dist,float broad,float
   yard=1.-smoothstep(34.,46.,reach);
   local_sand=mix(float(kind==6.),w.y/max(.001,w.x),yard);
   edge=mix(step(.5,kind),w.x,yard);
+  if(port_lawn>0. && (kind==0.||kind==1.||kind==7.)){
+   edge=mix(edge,1.,port_lawn);
+  }
   if(edge<.001)return base;
   if(kind==0.)kind=1.;
  }else if(cape_yards && (kind==0.||kind==1.||kind==2.||kind==7.)){
