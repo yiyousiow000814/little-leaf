@@ -57,6 +57,9 @@ func apply(source:String,key:int,raw:Array,homes,meshes:Array):
 	if source=="town/leaf/houses01.bin" and key==6146907:
 		tiled_faces(raw,homes,meshes,frames[17756],[null,null,null,null,"aa785e"])
 		return
+	if source=="town/leaf/houses00.bin" and key==8679557:
+		windows(737,raw,homes,meshes)
+		return
 	if source=="town/leaf/houses01.bin" and key==6146172:
 		windows(17756,raw,homes,meshes)
 		return
@@ -569,7 +572,7 @@ func windows(id:int,raw:Array,homes,meshes:Array):
 		if w>.98 and w<2.6 and h>1.30 and centre.y<2. and centre.z>4. and id in FRONT:
 			for j in range(i,i+6):colour[j]=Color(.035,.027,.018,.19)
 			continue
-		if w>1.25 or h<.69 or bounds.position.y<2.7 and id not in [426,17756]:continue
+		if w>1.25 or h<.69 or bounds.position.y<2.7 and id not in [426,17756,737]:continue
 		var outward=Vector3.BACK*signf(centre.z) if bounds.size.x>bounds.size.z else Vector3.RIGHT*signf(centre.x)
 		var u=Vector3.UP.cross(outward)
 		var sill=centre-Vector3.UP*h*.5+outward*.12
@@ -631,6 +634,19 @@ func crossing(id:int,raw:Array,homes,meshes:Array):
 			beam(b,foot.lerp(end,.47),foot.lerp(tip,.43),timber)
 	raw[2]=ink.to_byte_array()
 	if id==17756:
+		# Preserve the authored hood, pots and the roof flashing. Run
+		# half-lapped brickwork up the exposed part of the flue only.
+		for row in 26:
+			var y=3.185+row*.093
+			var half=.304
+			var seam=.091 if row%2 else -.091
+			for side in [-1.,1.]:
+				var span=half+side*seam
+				var tone=Kit.ink("bf896a").darkened(.015*((row+int(side)+2)%4))
+				plank(b,-2.17+side*(half-span*.5),y,.627-half,span-.006,.086,.012,tone)
+				plank(b,-2.17+side*(half-span*.5),y,.627+half,span-.006,.086,.012,tone)
+				plank(b,-2.17-half,y,.627+side*(half-span*.5),.012,.086,span-.01,tone)
+				plank(b,-2.17+half,y,.627+side*(half-span*.5),.012,.086,span-.01,tone)
 		herbs(b,at,meshes)
 		var parts={}
 		var dice=RandomNumberGenerator.new()
@@ -664,11 +680,11 @@ func herbs(b,at,meshes):
 		plank(b,-3.005,top-.126,z,.568,.192,.556,Kit.ink("624834"))
 		if j==0 or j==5:
 			plank(b,-3.005,top-.214,z+(.228 if j else -.228),.557,.428,.09,stone)
-		for k in 26:
-			var p=Vector3(-3.02+dice.randf_range(-.18,.18),top+.04,z+dice.randf_range(-.21,.21))
+		for k in 32:
+			var p=Vector3(-3.02+dice.randf_range(-.18,.18),top+.055+.082*sin(j*2.55),z+dice.randf_range(-.21,.21))
 			leaves.cluster(p,Vector3.UP,dice.randf_range(.19,.34),dice.randf_range(.5,.94),dice)
 		var root=Vector3(-2.86,top+dice.randf_range(.055,.144),z)
-		var pose=Transform3D(Basis(Vector3.UP,-PI*.5).scaled_local(Vector3(dice.randf_range(.36,.56),.86,.86)),root)
+		var pose=Transform3D(Basis(Vector3.UP,-PI*.5).scaled_local(Vector3(dice.randf_range(.41,.59),dice.randf_range(.7,1.),.86)),root)
 		Kit.add(parts,"window_flowers",pose)
 	meshes.append(["homes",at,leaves.data,"17756_leaf",null])
 	meshes.append(["homes",at,parts,"17756_blossom",null])

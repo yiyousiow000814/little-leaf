@@ -20,7 +20,9 @@ func _init():
 # Fully styled Leaf lamps remove more triangles than the original survey.
 # Partial and unstyled variants still use the original table. Only two
 # extra 80-face posts precede the first signal in packet 1739608.
-const LEAF_STYLED={1739608:[2024,1544,-160],1898860:[1084,284,0],1998697:[734,254,0]}
+const LEAF_STYLED={
+	1739608:[2024,1544,-160],1898860:[1084,284,0],1998697:[734,254,0],
+	1971975:[1280,480,0],2114347:[844,368,-160]}
 
 func resolve(path: String, offset: int, faces: int) -> Array:
 	var batch = index[path].get(offset)

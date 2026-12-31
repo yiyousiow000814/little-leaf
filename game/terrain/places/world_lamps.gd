@@ -117,7 +117,7 @@ func setup(rows: Dictionary, styled: Dictionary = {}) -> Dictionary:
 		# The high petal on the barber corner also lights the side elevation.
 		if uid=="10560" and styles.has(10560):
 			barber_corner=i
-			photometry[i]=[Color("ffb76c"),45.,8.]
+			photometry[i]=[Color("ffa850"),34.,8.35]
 		elif uid=="963" and styles.has(963):
 			photometry[i]=[Color("ffd18b"),12.,7.3]
 		points.append(p)
@@ -220,7 +220,7 @@ func gather(eye: Vector3):
 
 # A wall fixture gets an outward cone in place of one omnidirectional
 # source. Pool entries refer to the live lights. The unused bulbs stay off.
-func wall_source(slot: int) -> SpotLight3D:
+func wall_source(slot: int, shade:=false) -> SpotLight3D:
 	if slot==_wall.size():
 		var spot := SpotLight3D.new()
 		spot.visible=false
@@ -230,6 +230,7 @@ func wall_source(slot: int) -> SpotLight3D:
 		quality.lamp(spot,false)
 		_wall.append(spot)
 	var spot_slot:=_wall[slot]
+	if spot_slot.shadow_enabled!=shade:spot_slot.shadow_enabled=shade
 	spot_slot.light_color=WARM
 	spot_slot.spot_range=6.9
 	spot_slot.spot_attenuation=1.25
@@ -281,14 +282,17 @@ func follow(eye: Vector3, evening: float):
 			if id==barber_corner:
 				# The leaf hood throws light down the wall, clear of the
 				# roof. Reuse the same light budget as a wall fixture.
-				var spot:=wall_source(walls_used)
+				var spot:=wall_source(walls_used,true)
 				walls_used+=1
 				lamp=spot
 				spot.position=emitters[id]
-				spot.basis=Basis.looking_at(Vector3(-.098,-1.,.067))
-				spot.spot_angle=45.
-				spot.spot_attenuation=1.45
-				spot.spot_angle_attenuation=.42
+				spot.basis=Basis.looking_at(Vector3(-.323,-1.,.184))
+				spot.shadow_bias=.029
+				spot.shadow_normal_bias=.73
+				spot.shadow_opacity=.58
+				spot.spot_angle=64.
+				spot.spot_attenuation=1.36
+				spot.spot_angle_attenuation=.85
 				spot.light_color=photometry[id][0]
 				spot.spot_range=photometry[id][2]
 				power=photometry[id][1]
