@@ -120,7 +120,7 @@ var finished := false
 var replaced_shed := {}
 # Use the actual village shells, including replacement windows and shifted doorways.
 # Keep the far key so shadow and collision policy still follows the active distance.
-var village_exteriors := {}
+var facades := {}
 
 # The village still uses its old sealed shed in standalone previews. Only
 # the full world has the replacement with a working door and an interior.
@@ -181,12 +181,19 @@ func _ready():
 		var size = district[1]
 		var region = Rect2(origin[0], origin[1], size[0], size[1])
 		regions[name_key] = region
+		var path = "res://terrain/places/skyline/%s.bin" % name_key
+		if FileAccess.file_exists(path):
+			var source = FileAccess.open(path, FileAccess.READ)
+			var offsets = JSON.parse_string(block(source).get_string_from_utf8())
+			var base = source.get_position()
+			for key in offsets:
+				# Negative entries contain individual hand-built scenes, kept live.
+				if int(offsets[key]) >= 0:
+					facades[int(key)] = [path, base + int(offsets[key])]
 		var start = cells.size()
 		for row in district[4]:
 			var box = AABB(Vector3(row[0], row[1], row[2]), Vector3(row[3], row[4], row[5]))
 			if name_key=="westbay":box = box.grow(10.)
-			if name_key in villages.NAMES and int(row[6])==0:
-				village_exteriors[int(row[7])]=true
 			cells.append([box, int(row[6]), int(row[7]), int(row[8]), int(row[9]), int(row[10])])
 		districts[name_key] = [region, start, cells.size()]
 	var shell_paint = preload("res://town/shell_paint.gd")
@@ -405,7 +412,7 @@ func _stream(eye: Vector3):
 				# A sealed skyline proxy can fill the screen from inside a home.
 				# Stream the nearby open shell first on a cold district load.
 				score = distance - 86.
-			elif kind == 0 and cell[3] and not village_exteriors.has(cell[2]) and distance>100. and not active.has(i) and not active.has(~i):
+			elif kind == 0 and cell[3] and facades.has(cell[2]) and distance>100. and not active.has(i) and not active.has(~i):
 				# Put the silhouette on screen while the full geometry streams in.
 				targets[~i] = -1. + distance * .005
 			targets[key] = -90. if landmark else score
@@ -461,18 +468,17 @@ func _worker():
 		if cell[1] == 3:
 			batch = JSON.parse_string(block(atlas).get_string_from_utf8())
 			westbay.grove(cell[2],batch)
-		elif key < 0 and not village_exteriors.has(cell[2]):
-			var hull = westbay.distant(cell[2],block(atlas))
-			hull = preload("res://terrain/places/station_levels.gd").distant(cell[2],hull,shop_skin.plans)
-			if Sakura.enabled() and cell[2] in [2581204,2696188]:
-				var shell=[hull]
-				Sakura.mask("atlas",cell[2],shell)
-				hull=shell[0]
-			if tramhalls.banks["tramhalls/atlas"][3].has(cell[2]):
-				var shape = tramhalls.patch("tramhalls/atlas",cell[2],[hull,block(atlas),block(atlas)],{},2)
-				batch = [surface(shape[0],shape[1],shape[2],2)]
-			else:
-				batch = [surface(hull, block(atlas), block(atlas), 2)]
+		elif key < 0 and facades.has(cell[2]):
+			var facade = facades[cell[2]]
+			if not files.has(facade[0]):
+				files[facade[0]] = FileAccess.open(facade[0], FileAccess.READ)
+			var source = files[facade[0]]
+			source.seek(facade[1])
+			var data = []
+			data.resize(Mesh.ARRAY_MAX)
+			data[Mesh.ARRAY_VERTEX] = block(source).to_vector3_array()
+			data[Mesh.ARRAY_CUSTOM0] = block(source)
+			batch = [[data, 2]]
 		else:
 			atlas.seek(cell[2] + cell[3])
 			var records = atlas.get_buffer(16 * cell[4]).to_int32_array()
@@ -1228,7 +1234,7 @@ func _process(_dt):
 				continue
 			var node = MeshInstance3D.new()
 			var mesh = ArrayMesh.new()
-			var flags=finishes.FLAGS if item[0][Mesh.ARRAY_CUSTOM0]!=null else 0
+			var flags=finishes.FLAGS if item[1]!=2 and item[0][Mesh.ARRAY_CUSTOM0]!=null else 0
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,item[0],[],{},flags)
 			node.mesh = mesh
 			if materials[item[1]] == null:
