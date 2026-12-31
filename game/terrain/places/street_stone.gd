@@ -100,7 +100,7 @@ func take(source:String,offset:int,geo:Array,forest:Dictionary):
 			if kind==0:up=Vector3.UP
 			# The exported walking surface can face down. Keep its slope
 			# and the vertical kerb normals when lighting the paving.
-			elif source in ["wheat/huwei/village.bin","wheat/qiaotou/village.bin"] and up.y<-.7:up=-up
+			elif source in ["wheat/huwei/village.bin","wheat/qiaotou/village.bin","wheat/dukou/village.bin"] and up.y<-.7:up=-up
 			n.append(up)
 			# This export also carries the cream centre paint in Kerb.
 			var stripe=offset in [5777829,3562761,3755095,4369314] and cs[i].r>.93 and cs[i].g>.86 and st.y>3.
