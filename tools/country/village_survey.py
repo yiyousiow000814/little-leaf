@@ -58,7 +58,7 @@ def homes(plans, j, moves=None):
         if door and door[0]['面']=='S' and k in j['entries']:
             pt = o+np.array([door[0]['中'],door[0].get('墙在',0)])@rot
             old = j['entries'][k][0]
-            shift = [-.74,.11] if k=='11202' else {'11042':[-2.38,-5.23],'11066':[1.79,-.59],'11082':[4.1,3.28]}.get(k,[0.,0.])
+            shift = [-3.31,.50] if k=='11202' else {'11042':[-2.38,-5.23],'11066':[1.79,-.59],'11082':[4.1,3.28]}.get(k,[0.,0.])
             offset=pt-np.array([old[0],old[2]])
             if moves is not None and np.linalg.norm(offset)>.035:
                 moves[k]=np.round(offset,3).tolist()

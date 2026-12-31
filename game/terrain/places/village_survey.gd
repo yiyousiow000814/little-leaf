@@ -7,6 +7,7 @@ const DIR="res://terrain/places/"
 const WINDOWS = ["qiaotou","luoyu","wheat","nanmai","dongcha","huwei","dukou","snowgate"]
 const MAI_MOVES={"11042":Vector3(-2.38,0,-5.23),"11066":Vector3(1.79,0,-.59),"11082":Vector3(4.10,0,3.28)}
 const MAI_LANDINGS={"11059":1.36,"11063":.34}
+const FerryYard=preload("res://terrain/places/ferry_yard.gd")
 var shifts={}
 var windows={}
 var shells={}
@@ -62,6 +63,11 @@ func park(node,info,sky,registration:int):
 	const Car=preload("res://terrain/leafcar/vehicle.gd")
 	const Paint=preload("res://terrain/places/snowgate_cars.gd").COLOURS
 	for row in info.cars:
+		if row[7]==152642 and absf(row[1]-10083.75)<.01:
+			var pose=Transform3D(Basis(Vector3.UP,-PI*.5+.153),FerryYard.SPACE)
+			FerryYard.park(node,pose,registration)
+			registration+=1
+			continue
 		var car=Car.new()
 		car.sky=sky
 		car.lamps_auto=false
@@ -98,6 +104,7 @@ func focus(parent,eye:Vector3):
 			node.name="Parking_"+source.get_base_dir().get_file()
 			parent.add_child(node)
 			park(node,info,parent.get_parent().sky,4100+100*props.keys().find(source))
+			if source=="wheat/dukou/village.bin":FerryYard.new().mount(node)
 			live[source]=node
 
 func driveway(key,geo):
@@ -238,6 +245,12 @@ func take(source,key,geometry,edges,groups)->bool:
 				for i in xyz.size():xyz[i]+=shift
 				part[0]=xyz.to_byte_array()
 	if apply_windows(source,key,geometry,edges):return true
+	if source=="wheat/dukou/homes.bin" and key in [391562,410581,414951]:
+		# Window replacement packets already include the earlier move.
+		var points=geometry[0].to_vector3_array()
+		for i in points.size():points[i]+=FerryYard.SHIFT-FerryYard.ORIGINAL
+		geometry[0]=points.to_byte_array()
+	if source=="wheat/dukou/village.bin" and key==2897319:FerryYard.trim(key,geometry)
 	if source=="wheat/homes.bin" and key==2212808:
 		# The two street windows of 11063 keep their bevels and original shading.
 		var colours=geometry[2].to_color_array()
@@ -275,11 +288,15 @@ func take(source,key,geometry,edges,groups)->bool:
 		if source=="wheat/nanmai/village.bin":
 			driveway(key,geometry)
 			return false
+		var cuts=info.rails[2]
+		if source=="wheat/dukou/village.bin":
+			# Retire old gate posts and stop blocks before the later rail cuts.
+			cuts=[[5335,296]]+cuts
 		for j in 3:
 			var stride=48 if j==2 else 36
 			var kept=PackedByteArray()
 			var pos=0
-			for span in info.rails[2]:
+			for span in cuts:
 				# Open the three front bays of the tea garden. Retain the two returns.
 				if source=="wheat/dongcha/village.bin" and int(span[0]) in [517752,518328,518904]:
 					kept.append_array(geometry[j].slice(pos,(int(span[0])-72)*stride))

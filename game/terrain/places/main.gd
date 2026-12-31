@@ -418,7 +418,9 @@ func _stream(eye: Vector3):
 				var delta=eye-eye.clamp(box.position,box.end)
 				var visible_from_air=air>0. and Vector2(delta.x,delta.z).length()<air
 				if kind==0 and cell[3] and (distance<=skyline or visible_from_air):
-					key = ~i
+					# 11202 moved off its old footprint. Its legacy silhouette
+					# is baked into a shared packet, keep the corrected cell.
+					key = i if cell[2]==16745466 else ~i
 					score = 18. + distance * .024
 				elif not visible_from_air or kind not in [1,3]:
 					continue

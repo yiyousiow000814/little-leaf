@@ -1,7 +1,7 @@
 extends RefCounted
 ## Local stair cuts and the house move use the same offsets for streamed
 ## shells, hinges and interiors. The source archive is shared with village QA.
-const SHIFT = Vector3(-.74,0,.11)
+const SHIFT = preload("res://terrain/places/ferry_yard.gd").SHIFT
 static var file := FileAccess.get_file_as_bytes("res://terrain/places/dukou_halls.bin")
 static var begin := 4 + file.decode_u32(0)
 static var header: Dictionary = JSON.parse_string(file.slice(4,begin).get_string_from_utf8())
