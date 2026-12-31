@@ -302,6 +302,11 @@ func connect_places():
 	station.name="station"
 	add_child(station)
 	streams.append(station)
+	if preload("res://terrain/stations/trim.gd").enabled():
+		var terminals=preload("res://terrain/stations/main.gd").new()
+		terminals.name="StationSurvey"
+		add_child(terminals)
+		streams.append(terminals)
 	if preload("res://terrain/sakura_stop/replace.gd").enabled():
 		var cherry=preload("res://terrain/sakura_stop/main.gd").new()
 		cherry.name="SakuraStop"
@@ -385,6 +390,7 @@ func refresh_page(i,nearby,relief_only=false):
 						var index=values.decode_u32(k)
 						im.set_pixel(index%769,floori(index/769.),Color(values.decode_float(k+4),0,0))
 				if id=="7_11.bin":preload("res://terrain/places/nanmai_shop.gd").grade(self,origin,im)
+				if has_node("StationSurvey"):preload("res://terrain/stations/trim.gd").grade(self,origin,im)
 				loaded[i]=im
 			if item[0]=="local_tint":
 				# Shell stores paving indices in the RGB slots. Keep the biome
@@ -555,8 +561,18 @@ func _ready():
 		if has_node("SakuraStop"):
 			point=Vector3(21399.5,49.03,13110.6)
 			cam.look_at_from_position(point,Vector3(21446,47.6,13108.6))
+		if has_node("StationSurvey"):
+			var target=Vector3(9319.4,66.85,7115.)
+			point=Vector3(9319.4,65.104+walk.EYE,7145.2)
+			if args.has("--forest-platform"):
+				point=Vector3(3966.,72.91+walk.EYE,7810.76)
+				target=Vector3(3976.,75.7,7812.3)
+			elif args.has("--coast-platform"):
+				point=Vector3(6142.6,20.404+walk.EYE,10817.2)
+				target=Vector3(6144.2,22.35,10842.1)
+			cam.look_at_from_position(point,target)
 		walk.enter(point)
-		if has_node("SakuraStop"):
+		if has_node("SakuraStop") or has_node("StationSurvey"):
 			walk.foot=point-Vector3.UP*walk.EYE
 			walk.spawn_retry=0.
 			cam.position=point

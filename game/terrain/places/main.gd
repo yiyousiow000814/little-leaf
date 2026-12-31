@@ -1,4 +1,5 @@
 extends "res://terrain/stream_quality.gd"
+const StationSurvey=preload("res://terrain/stations/trim.gd")
 const Sakura=preload("res://terrain/sakura_stop/replace.gd")
 ## Static world exteriors. All coordinates are in the terrain's metre frame.
 ## Each stream belongs to its district. atlas.bin holds offsets and far LODs.
@@ -122,6 +123,7 @@ var replaced_shed := {}
 # Keep the far key so shadow and collision policy still follows the active distance.
 var facades := {}
 var record_lamps: Callable
+var survey=StationSurvey.enabled()
 
 # The village still uses its old sealed shed in standalone previews. Only
 # the full world has the replacement with a working door and an interior.
@@ -484,6 +486,7 @@ func _worker():
 			atlas.seek(cell[2] + cell[3])
 			var records = atlas.get_buffer(16 * cell[4]).to_int32_array()
 			batch = detailed(records, files, limit)
+		if survey and cell[1]!=3:StationSurvey.clear_old(batch,StationSurvey.area(cell[0]),cell[1])
 		lock.lock()
 		results.append([key, batch])
 		busy = -2147483648
@@ -1013,6 +1016,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 		if uid.begins_with("coast:") and active_entry[1].has(0):
 			preload("res://terrain/hand/coast_plaster.gd").remove_chips(active_entry[1][0])
 		var gate = active_entry[0]
+		if survey and str(gate[0]) in StationSurvey.CLOSED.get(uid.get_slice(":",0),[]):continue
 		# The station replaces the middle 18.8 metres of the freight shed.
 		if uid.begins_with("leaf:") and str(gate[0])=="1929" and gate[3]>7099.5 and gate[3]<7118.3:continue
 		if shop_skin.front(gate):continue
@@ -1129,6 +1133,10 @@ func grove(parent, groups, _distance, cell):
 			groups[winter] = keep
 	for species in groups:
 		var data: Array = groups[species]
+		if survey and StationSurvey.area(cells[cell][0])>=0:
+			var k=StationSurvey.area(cells[cell][0])
+			data=data.filter(func(r):return not StationSurvey.retired(Vector3(r[0],r[1],r[2]),k,false))
+			if data.is_empty():continue
 		if TREES.near_workshop(data[0][0],data[0][2]):
 			data = data.filter(func(r):return not TREES.workshop(r[0],r[2],r[3]))
 		if data.is_empty():continue

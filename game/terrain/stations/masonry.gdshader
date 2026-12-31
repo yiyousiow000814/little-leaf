@@ -1,0 +1,39 @@
+shader_type spatial;
+render_mode cull_disabled, specular_disabled;
+#include "res://town/relative.gdshaderinc"
+
+uniform float grain = 0.05;
+uniform float surface_roughness = 0.92;
+uniform float daylight = 1.0;
+varying vec3 local;
+varying vec3 normal_local;
+
+float hash_plane(vec2 p) {
+	vec3 q=fract(p.xyx*vec3(.1031,.11369,.13787));
+	q+=dot(q,q.yzx+19.19);
+	return fract((q.x+q.y)*q.z);
+}
+float fleck(vec2 p) {
+	vec2 a=floor(p);
+	vec2 b=fract(p);
+	b=b*b*(3.-2.*b);
+	return mix(mix(hash_plane(a),hash_plane(a+vec2(1,0)),b.x),
+		mix(hash_plane(a+vec2(0,1)),hash_plane(a+vec2(1)),b.x),b.y)-.5;
+}
+void vertex() {
+	local=VERTEX;
+	normal_local=NORMAL;
+	POSITION=relative_clip(VERTEX,MODEL_MATRIX,INV_VIEW_MATRIX,VIEW_MATRIX,PROJECTION_MATRIX);
+}
+void fragment() {
+	vec3 f=abs(normal_local);
+	vec2 p=f.y>max(f.x,f.z)?local.xz:(f.x>f.z?local.zy:local.xy);
+	float width=max(length(dFdx(p)),length(dFdy(p)));
+	float dust=fleck(p*.68)+.68*fleck(p*3.1)*(1.-smoothstep(.08,.24,width));
+	float grain_detail=fleck(p*43.)*(1.-smoothstep(.006,.026,width));
+	vec3 tint=COLOR.rgb*vec3(.382,.405,.388)*(1.+grain*(dust+.82*grain_detail));
+	ALBEDO=tint;
+	ROUGHNESS=surface_roughness;
+	// Cool skylight in the open arches, fading to zero after dusk.
+	EMISSION=daylight*tint*vec3(.155,.17,.205);
+}

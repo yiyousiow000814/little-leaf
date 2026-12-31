@@ -36,6 +36,9 @@ func setup(world, region:Image, nature:Image):
 		plots.append_array(preload("res://terrain/places/mai_verges.gd").masks())
 		plots.append_array(preload("res://terrain/places/luoyu_verges.gd").entries())
 		plots.append_array(preload("res://terrain/places/qiaotou_verges.gd").masks21())
+		if world.has_node("StationSurvey"):
+			soil.lawn=FileAccess.get_file_as_bytes("res://terrain/stations/coast/rim.bin").to_float32_array()
+			plots.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://terrain/stations/paving.json")))
 		for plot in plots:
 			var polygon:=PackedVector2Array()
 			for point in plot[2]:polygon.append(Vector2(point[0],point[1]))
@@ -210,6 +213,7 @@ class Soil:
 	var water:Image
 	var reserved:=PackedVector3Array()
 	var approaches:Dictionary
+	var lawn:=PackedFloat32Array()
 	var tree_floors:Dictionary
 	var broad:=FastNoiseLite.new()
 	var clump:=FastNoiseLite.new()
@@ -402,6 +406,14 @@ class Patch:
 			elif h>.24 and pick>.93:kind=3
 			var tall:=h*lerpf(.62,1.35,v)*lerpf(.75,1.12,lump/1.5)*(1.25 if kind==3 else 1.)
 			if kind==2:tall=maxf(.13,h*1.05)
+			if not s.lawn.is_empty() and x>=6080. and x<6154. and z>=10810. and z<10924.:
+				var ox=x-6080.
+				var oz=z-10810.
+				var ix=(floori(oz)*75+floori(ox))*2
+				var edge=lerpf(lerpf(s.lawn[ix],s.lawn[ix+2],fmod(ox,1.)),lerpf(s.lawn[ix+150],s.lawn[ix+152],fmod(ox,1.)),fmod(oz,1.))
+				var mow=smoothstep(.24,3.8,edge+.17*lump)
+				tall=minf(tall,lerpf(.025,.124,mow)*lerpf(.76,1.18,v))*smoothstep(0.,.58,edge)
+				if tall<.015:continue
 			for door in doors:
 				if absf(y-door[3])>1.25:continue
 				var delta:=Vector2(x,z)-Vector2(door[0])

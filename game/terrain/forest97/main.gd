@@ -201,6 +201,7 @@ func _fringe(key:int, groups:Array, floats:PackedFloat32Array) -> Array:
 	var evergreen := canopy_edge.has_area() and canopy_edge.grow(525.).intersects(Rect2(base,Vector2.ONE*span))
 	if not evergreen and not cherry.intersects(Rect2(base,Vector2.ONE*span)):
 		return [groups,floats]
+	var station=evergreen and preload("res://terrain/stations/trim.gd").enabled()
 	var batches={}
 	var index=0
 	var pine=species.find("pine")
@@ -219,6 +220,9 @@ func _fringe(key:int, groups:Array, floats:PackedFloat32Array) -> Array:
 				var ripple=.12*sin(at.x*.017+at.y*.009)+.085*sin(at.y*.027-at.x*.011)+.035*cos(at.x*.061)
 				var strength=1.-smoothstep(1.08,1.61,radius+ripple)
 				var pick=posmod(hash(at),10000)*.0001
+				if station and Rect2(3890,7720,210,250).has_point(at) and at.distance_to(Vector2(3986.,7842.))<108.:
+					strength=1.
+					pick*=.72
 				if pick<strength*.78:
 					output=pine
 					row[5]=lerpf(row[5],15.+5.*(posmod(hash(Vector2(at.y,at.x)),1000)*.001),strength)

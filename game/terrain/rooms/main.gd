@@ -255,7 +255,11 @@ func _near(eye: Vector3):
 			local.select(Vector2i(-2,-2),[])
 		else:
 			local.last_area = eye
-			local.select(here,info[4])
+			var targets=info[4]
+			var trim=preload("res://terrain/stations/trim.gd")
+			if trim.enabled() and trim.CLOSED.has(key):
+				targets=targets.filter(func(i):return str(local.plans[int(i)][0]) not in trim.CLOSED[key])
+			local.select(here,targets)
 		local.refresh(eye)
 		var sky = get_parent().get("sky")
 		if sky and sky.rain > 0.:

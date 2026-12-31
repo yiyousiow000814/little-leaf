@@ -1,4 +1,5 @@
 extends "res://terrain/stream_quality.gd"
+const StationSurvey=preload("res://terrain/stations/trim.gd")
 const Sakura=preload("res://terrain/sakura_stop/replace.gd")
 
 const DIR := "res://terrain/rails/"
@@ -35,6 +36,7 @@ func read_page(i: int) -> Node3D:
 	f.seek(int(row[4]))
 	var raw := f.get_buffer(int(row[5])).decompress(int(row[6]),FileAccess.COMPRESSION_DEFLATE)
 	var replace=centers[i].x in [21372.,21588.] and absf(centers[i].z-13106.)<=1. and Sakura.enabled()
+	var survey=StationSurvey.area(AABB(centers[i]-Vector3.ONE*115.,Vector3.ONE*230.)) if StationSurvey.enabled() else -1
 	var pos := 24
 	var body := Node3D.new()
 	body.position = centers[i]
@@ -54,6 +56,9 @@ func read_page(i: int) -> Node3D:
 			3:
 				arrays[Mesh.ARRAY_INDEX] = field.to_int32_array()
 				if replace:Sakura.trim_track(arrays,centers[i])
+				if survey>=0:
+					StationSurvey.rails(arrays,centers[i],survey)
+					if arrays[Mesh.ARRAY_INDEX].is_empty():continue
 				var bed := MeshInstance3D.new()
 				bed.mesh = ArrayMesh.new()
 				bed.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
@@ -62,6 +67,10 @@ func read_page(i: int) -> Node3D:
 			_:
 				if replace:
 					field=Sakura.trim_props(field,centers[i])
+					size=field.size()
+					if not size:continue
+				if survey>=0:
+					field=StationSurvey.sleepers(field,centers[i],survey)
 					size=field.size()
 					if not size:continue
 				var detail := MultiMeshInstance3D.new()

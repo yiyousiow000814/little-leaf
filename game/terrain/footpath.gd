@@ -117,6 +117,12 @@ func refresh():
 				continue
 			for m in places.active[k].get_children():
 				_nearby(m,keep)
+	var survey=world.get_node_or_null("StationSurvey")
+	if survey and survey.site:
+		for part in survey.site.get_children():
+			if part.name.begins_with("远看") or part.name.begins_with("碎石") or part.name.ends_with("瓦") or part.name.begins_with("花"):continue
+			for m in part.find_children("*","MeshInstance3D",true,false):
+				_nearby(m,keep)
 	for district in ["cape", "outland", "outland_ground", "depots"]:
 		var stream = world.get_node_or_null(district)
 		if stream:
