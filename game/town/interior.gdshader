@@ -131,19 +131,40 @@ void fragment() {
         vec2 s=p/(id==1?vec2(.69,.42):vec2(.256));
         vec2 footprint=fwidth(s);
         if(id==1) s.x+=mod(floor(s.y),2.)*.5;
+        float detail=1.-smoothstep(.2,.7,max(footprint.x,footprint.y));
+        vec2 cell=floor(s);
         if(id==3){
-            vec2 a=vec2(1.,1.73205);
-            vec2 f=mod(s,a)-a*.5;
-            vec2 g=mod(s+a*.5,a)-a*.5;
-            vec2 t=abs(dot(f,f)<dot(g,g)?f:g);
-            float radius=max(t.x,dot(t,vec2(.5,.866)));
-            float aa=max(.012,span*2.);
-            ink*=1.-.31*min(1.,.021/aa)*smoothstep(.483-aa,.483+aa,radius);
+            // Use the centre of the winning lattice for *both* the joint and
+            // the firing tint. A square UV cell splits a single terracotta tile.
+            vec2 pitch=vec2(1.,1.73205081);
+            vec2 f=mod(s,pitch)-pitch*.5;
+            vec2 g=mod(s+pitch*.5,pitch)-pitch*.5;
+            vec2 local=dot(f,f)<dot(g,g)?f:g;
+            cell=round((s-local)*2./pitch);
+            vec2 t=abs(local);
+            vec2 edge=dot(t,vec2(.5,.8660254))>t.x?vec2(.5,.8660254):vec2(1.,0.);
+            float dist=.5-dot(t,edge);
+            float half_px=max(.0005,.5*dot(footprint,edge));
+            // Average the thin mortar line over the pixel, including across
+            // the cell boundary. Keep a narrow fired lip beside the grout.
+            float grout=clamp((.011+half_px-dist)/(2.*half_px),0.,min(1.,.011/half_px));
+            float lip=1.-smoothstep(.012-half_px,.029+half_px,dist);
+            ink*=1.+.064*lip*detail;
+            ink=mix(ink,ink*vec3(.55,.66,.77),grout);
+            ROUGHNESS=.79+.09*grout;
         } else {
-            if(id==2) ink=mix(ink,contrast,mod(floor(s.x)+floor(s.y),2.));
+            if(id==2) {
+                // Integrate alternating colours at grazing angles instead of
+                // picking one full tile colour per pixel.
+                vec2 half_px=max(vec2(.0001),.5*footprint);
+                vec2 hi=1.-abs(mod(s+half_px,2.)-1.);
+                vec2 lo=1.-abs(mod(s-half_px,2.)-1.);
+                vec2 stripe=clamp((hi-lo)/(2.*half_px),vec2(-1.),vec2(1.));
+                ink=mix(ink,contrast,.5-.5*stripe.x*stripe.y);
+            }
             ink*=mix(.67,1.,joint(s,id==1?vec2(.003,.005):vec2(.009),footprint));
         }
-        ink*=.985+.126*(noise_at(floor(s))-.5)*(1.-smoothstep(.2,.7,max(footprint.x,footprint.y)));
+        ink*=.985+.126*(noise_at(cell)-.5)*detail;
     } else if (id==4) {
         vec2 s=p/vec2(.9,1.8);
         ink=mix(contrast,ink,joint(vec2(s.x,.5),vec2(.019),fwidth(s)));
