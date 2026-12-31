@@ -72,6 +72,56 @@ def returns(f, cafe):
     courses(f.sub(7.7,-8.16,0,pi),0,3.4,base,crown,49)
 
 
+def kitchen_stack(frame, top, pitch):
+    """Local square-cut fieldstone chimney with a single hollow clay pot."""
+    # Recessed mortar, overhanging cap and alternating corner bonds.
+    bottom, end = 3.15, top-.11
+    frame.b(0,0,(bottom+end)/2,.772,.592,end-bottom,'aa9d83')
+    n = round((end-bottom)/.225)
+    dy = (end-bottom)/n
+    rng = Random(11063)
+    for j in range(n):
+        height = bottom+(j+.5)*dy
+        for side in (-1,1):
+            shift = side*(.071 if j%2 else -.071)
+            for face, span in [(frame.sub(0,side*(.28 if j%2 else .274)),.8 if j%2 else .674),
+                               (frame.sub(side*(.364 if j%2 else .37),0,0,pi/2),.494 if j%2 else .62)]:
+                for left,right in [(-span/2,shift),(shift,span/2)]:
+                    face.b((left+right)/2,0,height,right-left-.01,.06,dy-.01,
+                           mesh.shade('c4b591',rng.uniform(.94,1.06)))
+    # Fold the flashing to the 7:10 pitch, including the uphill side.
+    def rectangle(x,y,z,slope=0):
+        return [(u,v,z+u*slope) for u,v in ((-x,-y),(x,-y),(x,y),(-x,y))]
+    def join(a,b,colour):
+        for i in range(4):
+            frame.q(a[i-1],a[i],b[i],b[i-1],colour)
+    outer = rectangle(.509,.415,3.527,pitch)
+    heel = rectangle(.421,.329,3.54,pitch)
+    join(rectangle(.509,.415,3.50,pitch),outer,'655649')
+    join(outer,heel,'887364')
+    join(heel,rectangle(.415,.325,3.671,pitch),'756555')
+    join(rectangle(.415,.325,3.671,pitch),rectangle(.38,.29,3.681,pitch),'907e70')
+    # Chamfered drip edge and a sloping stone coping running down from
+    # the pot. Leave the bore open through the centre of the top face.
+    rim = rectangle(.449,.359,top-.044)
+    frame.b(0,0,top-.091,.898,.718,.094,'b3a484')
+    join(rim,rectangle(.43,.34,top-.026),'d2c196')
+    join(rectangle(.43,.34,top-.026),rectangle(.166,.166,top),'c3b18c')
+    join(rectangle(.166,.166,top),rectangle(.098,.098,top),'c3b18c')
+    # Turn the rim into the flue instead of capping it with a red polygon.
+    profile = [(.154,0),(.154,.043),(.136,.058),(.119,.34),
+               (.133,.355),(.133,.388),(.121,.4),(.09,.4),(.085,.382),(.091,.012)]
+    for i in range(20):
+        def point(section, step):
+            r,z = section
+            a = 2*pi*step/20
+            return r*cos(a), r*sin(a), top+z
+        for j,(lo,hi) in enumerate(zip(profile,profile[1:])):
+            tone = '623c31' if j>=7 else ('bc7753' if j>=4 else 'a15a3e')
+            frame.q(point(lo,i),point(lo,i+1),point(hi,i+1),point(hi,i),tone)
+    disk(frame,0,0,top+.005,.095,.012,'402e28',20)
+
+
 def service(f, round_top):
     if round_top:
         disk(f,0,0,.687,.416,.07,OAK,40)
@@ -113,6 +163,7 @@ if __name__=='__main__':
     grocery=mesh.Frame(7405.74,8596.4,71.7,2.57306108)
     frontage(grocery,5.6,1.36,1.06,.7,False)
     returns(grocery,False)
+    kitchen_stack(grocery.sub(5.15,-6.84),7.47,-.7)
     # Preserve the recessed sash and divide its two lights into four.
     for u in (-3.325,-1.875):
         grocery.b(u,-.094,1.575,.052,.034,1.25,'f8f2e4')
@@ -137,6 +188,7 @@ if __name__=='__main__':
     cafe=mesh.Frame(7359.19,8639.49,67.6,2.29498871)
     frontage(cafe,4.3,.34,1.71,.8,True)
     returns(cafe,True)
+    kitchen_stack(cafe.sub(-3.85,-6.18),6.56,.7)
     service(cafe.sub(-2.96,.88,-.037),False)
     service(cafe.sub(-.64,.89,-.117),True)
     write('tables11063')

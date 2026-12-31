@@ -245,6 +245,9 @@ func take(source,key,geometry,edges,groups)->bool:
 				for i in xyz.size():xyz[i]+=shift
 				part[0]=xyz.to_byte_array()
 	if apply_windows(source,key,geometry,edges):return true
+	# The window archive also replaces the entire Stone packet, including flues.
+	if source=="wheat/homes.bin" and key in [1948896,2210316]:
+		preload("res://terrain/places/mai_verges.gd").kitchen_stack(key,geometry)
 	# The potting shed has no separate interior or pivot. Its five surfaces
 	# share a 70.90 m sill. Seat it at 67.19 m on the new 67.11 m garden.
 	if source=="wheat/homes.bin" and shells[source].owners.get(key)=="17193":
