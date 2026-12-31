@@ -1,5 +1,5 @@
 extends Node3D
-## One Station Street demonstrator. Per-instance controls, shared baked meshes.
+## Station Street car and its parked village variants. Per-instance controls, shared baked meshes.
 const DIR:="res://terrain/leafcar/"
 const COAT=preload("res://terrain/leafcar/finish.gdshader")
 const WINDOW=preload("res://terrain/leafcar/pane.gdshader")
@@ -26,6 +26,8 @@ var beams:=[]
 var daylight:=-1.
 var override_tier:=-1
 var fixed:=false
+var fleet_paint:=Color.TRANSPARENT
+var registration:=3427
 
 static func mesh_set(level:int)->Dictionary:
 	if catalogue.has(level):return catalogue[level]
@@ -39,12 +41,18 @@ static func mesh_set(level:int)->Dictionary:
 	return bank
 
 func _ready():
-	set_lod(override_tier if override_tier>=0 else 0)
+	var initial:=override_tier
+	if initial<0:
+		var cam=get_viewport().get_camera_3d()
+		var d=global_position.distance_to(cam.global_position) if cam else 0.
+		initial=2 if d>44. else (1 if d>16. else 0)
+	set_lod(initial)
 	for end in [1.,-1.]:
 		var plate:=Label3D.new()
 		plate.layers=2
 		plate.position=Vector3(0,.40,1.653 if end>0 else -1.665)
 		plate.rotation.y=0 if end>0 else PI
+		preload("res://quality/access.gd").current().distance(plate,"scenery",0.,20.)
 		plate.font_size=64
 		plate.pixel_size=.00160
 		plate.outline_size=0
@@ -71,7 +79,7 @@ func _notification(what):
 
 func locale():
 	for plaque in plaques:
-		plaque.text=("叶" if TranslationServer.get_locale().begins_with("zh") else "LF")+" 3427"
+		plaque.text=("叶" if TranslationServer.get_locale().begins_with("zh") else "LF")+" %04d"%registration
 
 func fade(t:float):
 	transition=t
@@ -174,6 +182,7 @@ func update_lights():
 		m.set_shader_parameter("day_ground",Vector3(.105,.085,.15).lerp(Vector3.ONE,sun))
 		m.set_shader_parameter("evening",1.-sun)
 		if m.shader==COAT:
+			if fleet_paint.a>0.:m.set_shader_parameter("fleet_paint",fleet_paint)
 			m.set_shader_parameter("lamps",lamps)
 			m.set_shader_parameter("blink",blink)
 	for l in beams:l.visible=lamps.x>.5 and tier==0

@@ -6,6 +6,7 @@ render_mode ambient_light_disabled, specular_disabled, cull_back;
 // car's frame. Attached pieces retain their finish when hinged or spun.
 // UV.x: enamel, moulded parts, upholstery, rubber, metal, lamp, wood,
 // cloth, leather. UV.y: lamp group + 10 for cabin-facing surfaces.
+uniform vec4 fleet_paint : source_color = vec4(0.0);
 uniform vec4 lamps = vec4(0.0);
 uniform vec2 blink = vec2(0.0);
 uniform vec3 mud : source_color = vec3(.64,.59,.51);
@@ -115,6 +116,11 @@ void fragment() {
 	vec3 eye=normalize(to_eye);
 	vec3 base=COLOR.rgb;
 	int kind=int(id.x+.5);
+	// Match only the original sage enamel and its shaded returns.
+	// White trim, lamps, glazing, wheel metal and upholstery stay untouched.
+	if(kind==0 && fleet_paint.a>.5 && base.g>base.r*1.24 && base.g>base.b*1.08) {
+		base=fleet_paint.rgb*clamp(base.g/.386,.28,1.45);
+	}
 	float ao=clamp(COLOR.a,0.,1.);
 	float pixel=max(length(dFdx(cp)),length(dFdy(cp)));
 	float rim=1.-clamp(dot(eye,n),0.,1.);

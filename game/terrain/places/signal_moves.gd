@@ -23,6 +23,9 @@ func _init():
 # Three additional styled packets consist entirely of the original signal
 # spans after lamp removal. Byte-matched to raw triangle starts 320, 0, 480.
 const LEAF_STYLED={
+	# Matched every surviving signal span against the original vertex bytes.
+	1414505:[2160,1760,0],1684320:[1360,560,0],2135867:[702,142,-240],
+	2173081:[4182,2418,-1440],2230284:[464,384,0],
 	1249856:[902,342,0],1266440:[604,284,0],1321243:[1344,400,0],
 	1739608:[2024,1544,-160],1898860:[1084,284,0],1998697:[734,254,0],
 	1971975:[1280,480,0],2114347:[844,368,-160]}

@@ -264,29 +264,67 @@ def terminal(h):
     h.rail((-48.05,13,h.floor(9,-48.05,13)),(-6,13,h.floor(9,-6,13)))
     h.rail((17.3,13,.9),(27,13,h.floor(9,27,13)))
     assert plan["坡道"]["范围"]==[6.5,13.,17.3,14.6]
-    # High iron canopy. No old closed north/south station walls.
-    for i in range(13):
-        u = -48.05+6.016*i
-        for v in (11.75,47.75):
+    # Arched train shed on the original footprint. The spring line and
+    # crown stay at the design heights. Glazing never enters collision.
+    import copy
+    glass = copy.copy(h)
+    glass.faces, glass.paint = [], []
+    def vault(profile, start, end, count, along=False, grade=0.):
+        def point(u, y, z):
+            return (y,u,z) if along else (u,y,z+grade*(u-start))
+        grid = np.linspace(start, end, count+1)
+        for k, ((y,z), (v,w)) in enumerate(zip(profile,profile[1:])):
+            for i,u in enumerate(grid):
+                h.beam(point(u,y,z), point(u,v,w), .135 if not along else .08,
+                       .19 if not along else .08, LEAF)
+                if i:
+                    x = grid[i-1]
+                    glass.quad(point(x,y,z),point(x,v,w),point(u,v,w),point(u,y,z),"c8f2f1")
+            if k:
+                h.beam(point(start,y,z),point(end,y,z),.06,.068,LEAF)
+            if not along and len(profile)>16:
+                for u in grid[::2]:
+                    h.beam((u,y,z-.62),(u,v,w-.62),.09,.113,INK)
+                    h.beam((u,y,z-.59),(u,v,w),.046,.06,LEAF)
+    for v in (11.75,47.75):
+        for u in np.linspace(-48.05,24.15,13):
             if v<12 and -36.45<u<36.6:
                 continue
             z = h.floor(11,u,47.75) if v>12 else 0
             h.slab(u-.133,v-.133,u+.133,v+.133,z-.08,9.2,LEAF)
             h.slab(u-.206,v-.206,u+.206,v+.206,z-.08,z+.62,INK)
-        h.beam((u,10.45,9.24),(u,48.04,9.24),.163,.25,LEAF)
-        for v in (10.05,48.05):
-            h.beam((u,v,9.2),(u,29.05,18.2),.195,.3,INK)
-            for t in np.arange(.2,1,.2):
-                y = v+t*(29.05-v)
-                h.slab(u-.05,y-.041,u+.05,y+.041,9.24,9.2+t*9,LEAF)
+            for sign in (-1,1):
+                if -48.1<=u+sign*1.95<=24.2:
+                    h.beam((u,v,7.42),(u+sign*1.95,v,9.1),.12,.17,LEAF)
+        h.beam((-48.35,v,9.15),(24.45,v,9.15),.25,.32,INK)
+    # Circular arc with 38 m span and 9 m rise.
+    rad=(19**2+9**2)/18
+    a=math.asin(19/rad)
+    profile=[(29.05+rad*math.sin(t),18.2+rad*(math.cos(t)-1)) for t in np.linspace(-a,a,33)]
+    vault(profile,-48.35,24.45,24)
     for v in (10.05,48.05):
-        for k in range(8):
-            a,b = (v+(k+j)/8*(29.05-v) for j in (0,1))
-            y,z = sorted((a,b))
-            top = np.array([(x,t,18.2-abs(t-29.05)*9/19) for x,t in
-                            [(-48.35,y),(24.45,y),(24.45,z),(-48.35,z)]])
-            h.solid(top-[0,0,.071],top,"acc5c2" if k%3 else "93b0b1")
-            h.beam((-48.35,a,9.2+k*9/8),(24.45,a,9.2+k*9/8),.142,.172,INK)
+        h.beam((-48.35,v,9.15),(24.45,v,9.15),.21,.25,LEAF)
+    for u in (-48.35,24.45):
+        h.beam((u,10.05,9.16),(u,48.05,9.16),.18,.19,LEAF)
+        for v,z in profile[2:-1:2]:
+            h.slab(u-.043,v-.043,u+.043,v+.043,9.2,z-.11,LEAF)
+    flights=[o["范围"] for o in h.scheme["外面的东西"] if o["东西"]=="露天直跑楼梯"]
+    level=h.floor(9,flights[0][0],sum(flights[0][1::2])/2)+4.5
+    for number,(x,y,r,s) in zip([9,10,11],flights,strict=True):
+        base=h.floor(number,x,(y+s)/2)
+        slope=(level-base)/(r-x)
+        profile=[((y+s)/2-1.04*math.cos(t),base+2.26+.48*math.sin(t)) for t in np.linspace(0,math.pi,11)]
+        vault(profile,x,r,6,grade=slope)
+        for v in (y,s):
+            for u in np.linspace(x,r,4):
+                z=base+(u-x)*slope
+                h.slab(u-.041,v-.041,u+.041,v+.041,z-.05,z+2.3,LEAF)
+            h.beam((x,v,base+2.29),(r,v,level+2.29),.1,.1,LEAF)
+    # Thin limestone courses at the upper floor and cornice of each wing.
+    for x,r,v in [(-36.45,-23.45,-3.5),(-23.45,-6.4,0),(6.6,23.6,0),(23.6,36.6,-3.5)]:
+        for z in (3.14,6.07,9.12):
+            h.slab(x,v-.19,r,v+.015,z-.064,z+.064,"ead5b3")
+    h.glazing=glass.bake()
     h.seating(h.scheme["里面"][-1]["家具"], {9:16,10:26.7,11:43.7})
 
 
@@ -415,6 +453,8 @@ def main():
     for i, design in enumerate((terminal, coast, harbour)):
         h = Hall(i, edges)
         design(h)
+        if i == 0:
+            (TARGET/"halls_glass.bin").write_bytes(h.glazing)
         payload = h.bake()
         (TARGET/("halls_"+h.slug+".bin")).write_bytes(payload)
         print(h.slug,len(h.faces),"triangles plus existing attachments",len(payload),"bytes")

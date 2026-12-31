@@ -67,6 +67,17 @@ static func fit(source:String,offset:int,geometry:Array):
 	# dressed portal, cupola, wings and moving leaves of the original hall.
 	if source=="town/oldcity/houses00.bin" and offset==518056:
 		assert(geometry[0].size()==20064*36)
+		# Retain the clock pavilion and the ground-floor stone. Only the
+		# upper wings were painted with the stone colour instead of brick.
+		var xyz=geometry[0].to_vector3_array()
+		var colors=geometry[2].to_color_array()
+		for j in range(0,14102*3,3):
+			if not colors[j].is_equal_approx(Color("b3a78f")):continue
+			var p=(xyz[j]+xyz[j+1]+xyz[j+2])/3.-Vector3(9881.99,88.3,9859.27)
+			var u=p.x*.9394-p.z*.3429
+			if p.y<=3.16 or (u>=-6.41 and u<=6.61):continue
+			for k in 3:colors[j+k]=Color("b9674d")
+		geometry[2]=colors.to_byte_array()
 		for i in 3:
 			var stride:=48 if i==2 else 36
 			var row:PackedByteArray=geometry[i]

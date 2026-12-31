@@ -58,7 +58,31 @@ func reserve(materials,maps):
 		props[dir+"village.bin"]=info
 		if info.has("overlay"):redirects.get_or_add(info.overlay,{})[int(info.key)]=dir+"village.bin"
 
-func focus(parent,eye:Vector3,fleet):
+func park(node,info,sky,registration:int):
+	const Car=preload("res://terrain/leafcar/vehicle.gd")
+	const Paint=preload("res://terrain/places/snowgate_cars.gd").COLOURS
+	for row in info.cars:
+		var car=Car.new()
+		car.sky=sky
+		car.lamps_auto=false
+		car.registration=registration
+		registration+=1
+		car.fleet_paint=Color(Paint[row[0]])
+		var up=Vector3(-row[5],1.,-row[6]).normalized()
+		var orient=Basis(Quaternion(Vector3.UP,up))*Basis(Vector3.UP,-PI*.5-row[4])
+		car.transform=Transform3D(orient,Vector3(row[1],row[2]-.003,row[3]))
+		node.add_child(car)
+		var body=StaticBody3D.new()
+		body.collision_layer=16
+		body.collision_mask=0
+		var hull=CollisionShape3D.new()
+		hull.shape=BoxShape3D.new()
+		hull.shape.size=Vector3(1.54,1.4,3.29)
+		hull.position.y=.81
+		body.add_child(hull)
+		car.add_child(body)
+
+func focus(parent,eye:Vector3):
 	if "--lamp-baseline" in OS.get_cmdline_user_args():return
 	for source in props:
 		var info=props[source]
@@ -73,7 +97,7 @@ func focus(parent,eye:Vector3,fleet):
 			var node=Node3D.new()
 			node.name="Parking_"+source.get_base_dir().get_file()
 			parent.add_child(node)
-			fleet.add_cars(node,info.cars,true)
+			park(node,info,parent.get_parent().sky,4100+100*props.keys().find(source))
 			live[source]=node
 
 func driveway(key,geo):

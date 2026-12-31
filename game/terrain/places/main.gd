@@ -49,9 +49,11 @@ var city_courses=preload("res://terrain/hand/city_courses.gd").new()
 var craft=preload("res://terrain/hand/section.gd").new()
 var village_wear = preload("res://terrain/places/wear.gd").new()
 var jambs = preload("res://terrain/places/jambs.gd").new()
+var vault_slot:=-1
 var pane_slot:=-1
 var sail_slot:=-1
 var sail_phase:=0.
+var island=preload("res://shell/connected.gd").new()
 var mill_detail = preload("res://terrain/places/mill_detail.gd").new()
 var sylvan = preload("res://terrain/places/sylvan.gd").new()
 var entries = preload("res://terrain/places/entries.gd").new()
@@ -116,6 +118,9 @@ var uploading := []
 var busy := -2147483648
 var finished := false
 var replaced_shed := {}
+# Use the actual village shells, including replacement windows and shifted doorways.
+# Keep the far key so shadow and collision policy still follows the active distance.
+var village_exteriors := {}
 
 # The village still uses its old sealed shed in standalone previews. Only
 # the full world has the replacement with a working door and an interior.
@@ -180,6 +185,8 @@ func _ready():
 		for row in district[4]:
 			var box = AABB(Vector3(row[0], row[1], row[2]), Vector3(row[3], row[4], row[5]))
 			if name_key=="westbay":box = box.grow(10.)
+			if name_key in villages.NAMES and int(row[6])==0:
+				village_exteriors[int(row[7])]=true
 			cells.append([box, int(row[6]), int(row[7]), int(row[8]), int(row[9]), int(row[10])])
 		districts[name_key] = [region, start, cells.size()]
 	var shell_paint = preload("res://town/shell_paint.gd")
@@ -263,6 +270,13 @@ func _ready():
 	var meadow=ShaderMaterial.new()
 	meadow.shader=preload("res://terrain/places/nanmai_meadow.gdshader")
 	materials.append(meadow)
+	vault_slot=materials.size()
+	var vault=StandardMaterial3D.new()
+	vault.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	vault.cull_mode=BaseMaterial3D.CULL_DISABLED
+	vault.albedo_color=Color(.60,.86,.91,.19)
+	vault.roughness=.34
+	materials.append(vault)
 	pane_slot=materials.size()
 	var windows=materials[0].duplicate()
 	windows.set_shader_parameter("storm_windows",true)
@@ -282,6 +296,8 @@ func _ready():
 	quality.changed.connect(shop_quality)
 	add_child(crops)
 	add_child(signals)
+	island.prepare()
+	add_child(island)
 	reader.start(_worker)
 
 func shop_quality(_keys=[]):
@@ -337,7 +353,7 @@ func _stream(eye: Vector3):
 	pier.focus(self,eye)
 	park48.focus(self,eye)
 	snow_cars.focus(self,eye)
-	villages.focus(self,eye,snow_cars)
+	villages.focus(self,eye)
 	stoops.focus(self,districts,eye)
 	var targets := {}
 	var air=flight_radius()
@@ -359,18 +375,23 @@ func _stream(eye: Vector3):
 			if slug=="crane" and cell[2]==5500425 and cell[5]==4396:continue
 			var box: AABB = cell[0]
 			var kind = cell[1]
+			if slug=="shell" and kind==0:continue
 			var distance = eye.distance_to(eye.clamp(box.position, box.end))
 			var key = i
 			# Dense high-rises dominate shadow passes. Reserve their fine
 			# geometry for the street and its immediate neighbours.
 			var city_block = kind == 0 and star_region
 			var range_end:float = reach[kind]
+			if kind==1 and slug in villages.NAMES:range_end=maxf(range_end,790.)
 			if kind==0 and cell[3]:
 				# Full cells extend up to 64 m beyond the nearest facade.
 				# Leave small villages on the shared hinged-door radius.
 				if slug=="snowgate" or slug in villages.NAMES:range_end=maxf(range_end,360.)
 				elif city_block:range_end=90.*scenery_scale
 				elif not separate_doors:range_end=maxf(76.,104.*scenery_scale)
+			# This cell contains the moving mill. Its default skyline mesh is a block of flats.
+			var landmark=slug=="wheat" and cell[2]==17445738
+			if landmark:range_end=maxf(skyline,air+120.)
 			var score = distance - 68. if kind == 1 and distance < 68. else distance
 			if distance > range_end + (grace if active.has(i) else 0.):
 				var delta=eye-eye.clamp(box.position,box.end)
@@ -384,10 +405,10 @@ func _stream(eye: Vector3):
 				# A sealed skyline proxy can fill the screen from inside a home.
 				# Stream the nearby open shell first on a cold district load.
 				score = distance - 86.
-			elif kind == 0 and cell[3] and not active.has(i) and not active.has(~i):
+			elif kind == 0 and cell[3] and not village_exteriors.has(cell[2]) and distance>100. and not active.has(i) and not active.has(~i):
 				# Put the silhouette on screen while the full geometry streams in.
 				targets[~i] = -1. + distance * .005
-			targets[key] = score
+			targets[key] = -90. if landmark else score
 			if kind == 3 and active.has(key):
 				tree_detail(active[key])
 	wanted = targets
@@ -440,7 +461,7 @@ func _worker():
 		if cell[1] == 3:
 			batch = JSON.parse_string(block(atlas).get_string_from_utf8())
 			westbay.grove(cell[2],batch)
-		elif key < 0:
+		elif key < 0 and not village_exteriors.has(cell[2]):
 			var hull = westbay.distant(cell[2],block(atlas))
 			hull = preload("res://terrain/places/station_levels.gd").distant(cell[2],hull,shop_skin.plans)
 			if Sakura.enabled() and cell[2] in [2581204,2696188]:
@@ -570,6 +591,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				continue
 			var file_id = rows[i]
 			var source: String = paths[file_id][0]
+			if source=="shell/island.bin" and island.old_slots.has(rows[i+1]):continue
 			if source.begins_with("town/sylvan/fixtures"):
 				var tree_slot: int = int(sylvan.index_for(source,rows[i+1])) - sylvan.first - sylvan.WATER.size()
 				if tree_slot in [0,1,2]:continue
@@ -607,6 +629,9 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			fp.seek(rows[i+1])
 			var edges := []
 			var packet=[block(fp),block(fp),block(fp)]
+			if source=="shell/island.bin" and island.island_keys.has(rows[i+1]):
+				for slot in 3:
+					packet[slot]=preload("res://shell/pearl.gd").adjust(island.island_keys[rows[i+1]],packet[slot].to_color_array() if slot==2 else packet[slot].to_vector3_array(),slot==0).to_byte_array()
 			if source=="town/snowgate/fixtures00.bin" and rows[i+1] in [0,133248]:
 				var vertices=packet[0].to_vector3_array()
 				if rows[i+1]==0:
@@ -615,6 +640,10 @@ func detailed(rows, files, limit:=FULL_BATCH):
 					for j in range(3722*3,3818*3):vertices[j]+=Vector3(1.85,-.14,.397)
 				packet[0]=vertices.to_byte_array()
 			if source=="wheat/qiaotou/homes.bin":preload("res://terrain/hand/bridge_sash.gd").open_frames(rows[i+1],packet)
+			if source=="wheat/homes.bin" and rows[i+1]==1964185:
+				var cart=FileAccess.open("res://terrain/places/produce11059.bin",FileAccess.READ)
+				block(cart)
+				meshes.append(surface(block(cart),block(cart),block(cart),0))
 			var raw = village_wear.patch(source,rows[i+1],packet)
 			if source=="town/star/streets00.bin" or source=="town/fogport/streets00.bin":
 				raw = tram_grade.base_patch(source,rows[i+1],raw)
@@ -757,6 +786,9 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			preload("res://terrain/places/leafhall.gd").fit(source,rows[i+1],geometry,moving)
 			if not edges.is_empty():preload("res://terrain/places/leafhall.gd").fit(source,rows[i+1],edges,moving)
 			preload("res://terrain/places/rail_halls.gd").fit(source,rows[i+1],geometry)
+			if source=="town/oldcity/town_traffic00.bin" and rows[i+1]==1223748:
+				var glass=FileAccess.open("res://terrain/places/halls_glass.bin",FileAccess.READ)
+				meshes.append(surface(block(glass),block(glass),block(glass),vault_slot))
 			if rail_platforms.banks.has(source) and rail_platforms.banks[source][3].has(rows[i+1]):
 				geometry = rail_platforms.patch(source,rows[i+1],geometry,moving,mat)
 			if legacy_boats.batches.has(source):legacy_boats.retire(source,rows[i+1],geometry)
@@ -1152,6 +1184,7 @@ func _process(_dt):
 		if sail_slot>=0:
 			materials[sail_slot].set_shader_parameter("roll",rolled)
 			materials[sail_slot].set_shader_parameter("spin",sail_phase)
+		island.follow(camera,_dt)
 		entries.tick(camera.global_position,_dt)
 		update_star(camera.global_position)
 		homes.daylight(self,camera)

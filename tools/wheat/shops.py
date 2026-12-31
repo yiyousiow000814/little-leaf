@@ -168,6 +168,35 @@ def wheat_bundle(f):
     for z in (-.078,.071):ring(f,0,.21,z,.16,.009,'db6544',16,False)
 
 
+def produce_cart(cart):
+    # One axle at each end. Both wheels of each axle seat on the grade.
+    for x in (-.813,.813):
+        axle=[]
+        for s in (-1,1):
+            y=s*.488
+            hub=.344
+            wheel(cart,x,y,hub,.439)
+            axle.append((x,y,hub))
+        tube(cart,*axle,.045,IRON)
+    for i in range(7):
+        cart.b(0,(i-3)*.121,.493,2.63,.116,.071,shade(OAK,.89+.055*(i%4)),True)
+    for s in (-1,1):
+        cart.b(0,s*.406,.612,2.61,.051,.209,GREEN)
+        cart.b(1.296*s,0,.612,.055,.843,.209,GREEN)
+        tube(cart,(1.072,.303*s,.441),(1.879,.27*s,.648),.033,WOOD)
+    # A shallow egg tray rests between the shafts.
+    cart.b(.736,0,.553,.826,.666,.051,LINEN)
+    for i in range(6):
+        for j in range(4):
+            if (i,j) in ((0,2),(2,3),(4,1)):continue
+            cart.ball(.391+.135*i,(j-1.5)*.143,.668,.061,CREAM if (i+j)%3 else 'efc59a',1.,1.371,8)
+    for n,(x,y,r,c) in enumerate([(-.969,.009,.298,'d67827'),(-.398,.123,.261,'e9a432'),(-.065,-.174,.188,'789142'),(-.531,-.229,.145,'e7b844')]):
+        for i in range(9):
+            a=tau*i/9
+            cart.ball(x+.51*r*cos(a),y+.51*r*sin(a),.526+.73*r,r*.48,shade(c,1+.061*sin(i*2+n)),1,1.59,8)
+        tube(cart,(x,y,.53+1.21*r),(x+.043,y-.03,.53+1.71*r),.028,'626337')
+
+
 def grocery(f,center,h,total,height):
     # The circular attic vent and the upside-down sheaf share the front gable.
     z=h+(total-h)*.342
@@ -196,33 +225,7 @@ def grocery(f,center,h,total,height):
     for side in [-1,1]:
         for j in [0,5]:f.b(side*1.276,.655+j*.273,.344-.184*j,.089,.094,.94,GREEN)
         tube(f,(side*1.276,.56,.84),(side*1.276,2.12,-.202),.058,WOOD)
-    cart=f.sub(-3.249,1.174,0,-.04)
-    # One axle at each end. Both wheels of each axle seat on the grade.
-    for x in (-.813,.813):
-        axle=[]
-        for s in (-1,1):
-            y=s*.488
-            hub=.344
-            wheel(cart,x,y,hub,.439)
-            axle.append((x,y,hub))
-        tube(cart,*axle,.045,IRON)
-    for i in range(7):
-        cart.b(0,(i-3)*.121,.493,2.63,.116,.071,shade(OAK,.89+.055*(i%4)),True)
-    for s in (-1,1):
-        cart.b(0,s*.406,.612,2.61,.051,.209,GREEN)
-        cart.b(1.296*s,0,.612,.055,.843,.209,GREEN)
-        tube(cart,(1.072,.303*s,.441),(1.879,.27*s,.648),.033,WOOD)
-    # A shallow egg tray rests between the shafts.
-    cart.b(.736,0,.553,.826,.666,.051,LINEN)
-    for i in range(6):
-        for j in range(4):
-            if (i,j) in ((0,2),(2,3),(4,1)):continue
-            cart.ball(.391+.135*i,(j-1.5)*.143,.668,.061,CREAM if (i+j)%3 else 'efc59a',1.,1.371,8)
-    for n,(x,y,r,c) in enumerate([(-.969,.009,.298,'d67827'),(-.398,.123,.261,'e9a432'),(-.065,-.174,.188,'789142'),(-.531,-.229,.145,'e7b844')]):
-        for i in range(9):
-            a=tau*i/9
-            cart.ball(x+.51*r*cos(a),y+.51*r*sin(a),.526+.73*r,r*.48,shade(c,1+.061*sin(i*2+n)),1,1.59,8)
-        tube(cart,(x,y,.53+1.21*r),(x+.043,y-.03,.53+1.71*r),.028,'626337')
+    produce_cart(f.sub(-3.249,1.174,0,-.04))
     for i in range(3):f.b(2.574,.376+.152*i,.339,2.487,.145,.073,OAK,i==1)
     for x in (1.531,3.619):
         for y in (.392,.642):f.b(x,y,.056,.087,.089,.569,WOOD)
