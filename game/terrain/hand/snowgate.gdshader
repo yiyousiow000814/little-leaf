@@ -45,11 +45,13 @@ void fragment(){
 		fade*=1.-smoothstep(.075,.39,max(fraction.x,fraction.y));
 	}
 	float piece=course==0?0.:.07;
-	float lum=1.+((a.a-.5)*.62+(far_tone.a-.5)*.34)*(course==3||course==4?.14:.53);
+	float lum=1.+((a.a-.5)*.62+(far_tone.a-.5)*.34)*(course>=3?.14:.53);
 	lum*=1.+min(a.b-.5,0.)*.32;
 	lum*=1.+piece*(fract(seed*7.31)-.5)*fade;
+	if(course==5)lum=mix(1.,lum,.55);
 	vec3 col=pow(COLOR.rgb,vec3(2.2))*lum;
 	vec3 bent=n-((a.r-.5)*u+(a.g-.5)*v)*(.08+.19*rock);
+	if(course==5)bent=mix(n,bent,.25);
 	if(course!=0){
 		vec2 slab=smoothstep(.5*joint-aa,.5*joint+aa,d);
 		float mask=(1.-slab.x*slab.y)*fade;
