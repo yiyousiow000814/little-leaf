@@ -52,6 +52,7 @@ def protect_streets(area, x, z, distance, cut):
 
 OUTPUT = "rooms/room_pads"
 CHECKED = {
+    "crane": {4367},
     "barley": {2195},
     "shingle": {11513},
     "pans": {11411},
