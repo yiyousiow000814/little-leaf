@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+uniform bool station_survey = false;
 varying vec3 world_pos;
 
 void vertex() {
@@ -24,6 +25,12 @@ void fragment() {
     } else {
         ROUGHNESS = .41;
         METALLIC = .28;
+        if (station_survey) {
+            float join = 1. - COLOR.a;
+            METALLIC *= 1. - join;
+            ROUGHNESS = mix(.41, .62, join);
+            EMISSION = tint * vec3(.19,.19,.21) * join;
+        }
     }
     ALBEDO = tint;
     if (!FRONT_FACING) { NORMAL = -NORMAL; }

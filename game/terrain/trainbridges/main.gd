@@ -19,7 +19,7 @@ func _ready():
 	for row in pages:
 		centers.append(Vector3(row[1][0], row[1][1], row[1][2]))
 
-func read_page(entry, crossing_detail:=false):
+func read_page(entry, crossing_detail:=false, seaside:=false):
 	var index := int(entry[0])
 	if not streams.has(index):
 		streams[index] = FileAccess.open(DIR + "train%d.bin" % index, FileAccess.READ)
@@ -51,6 +51,7 @@ func read_page(entry, crossing_detail:=false):
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = raw.slice(0,count*12).to_vector3_array()
 	arrays[Mesh.ARRAY_COLOR] = raw.slice(count*12).to_color_array()
+	if seaside:preload("res://terrain/stations/joint.gd").seat_bridge(arrays[Mesh.ARRAY_VERTEX],arrays[Mesh.ARRAY_COLOR])
 	var geometry := ArrayMesh.new()
 	geometry.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var body := MeshInstance3D.new()
@@ -78,4 +79,5 @@ func _stream(eye:Vector3):
 					active.erase(id)
 			elif visible or gap < reach[layer]:
 				var crossing_detail := layer==1 and Vector2(centers[j].x,centers[j].z).distance_to(Vector2(23269.3,14297.3))<10.
-				active[id] = read_page(row[3 + layer], crossing_detail)
+				var seaside := Vector2(centers[j].x,centers[j].z).distance_to(Vector2(6150.,10770.))<20. and "--station-survey" in OS.get_cmdline_user_args()
+				active[id] = read_page(row[3 + layer], crossing_detail, seaside)

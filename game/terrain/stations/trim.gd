@@ -1,7 +1,7 @@
 extends RefCounted
 ## Cut only in the survey build. The legacy navigation is still tied to the old decks.
 const ORIGINS=[Vector3(9333,65.1,7115),Vector3(3988,76.8,7840),Vector3(6149.55,20.4,10849.54)]
-const BOUNDS=[Rect2(9297,7054,89,158),Rect2(3934,7778,84,156),Rect2(6083,10781,101,136)]
+const BOUNDS=[Rect2(9297,7054,89,158),Rect2(3934,7778,84,156),Rect2(6083,10757,101,160)]
 static func enabled():
 	return "--station-survey" in OS.get_cmdline_user_args()
 
@@ -62,7 +62,11 @@ static func clear_old(batch:Array,k:int,kind:int):
 				for j in range(i,i+3):
 					var pt=v[j]
 					if k==0 and pt.x<9366. and pt.x>=9311.:pt.y=minf(63.,pt.y)
-					if k==2:pt.y=minf(pt.y,18.38 if pt.x>6140.+(pt.z-10850.)*.121 else 11.85)
+					if k==2:
+						# Keep the old terrace below the plaza until past the
+						# inner face of the arched wall (local x = -8.88).
+						var cross=Joint.local(pt,2).x
+						pt.y=minf(pt.y,18.38 if cross> -6.7 else 11.85)
 					v[j]=pt
 		if kind==1 and k!=1:item[0][Mesh.ARRAY_VERTEX]=v
 		elif keep.is_empty():batch.remove_at(ix)
@@ -72,6 +76,8 @@ static func clear_old(batch:Array,k:int,kind:int):
 static func along(p:Vector3,k:int):
 	if k!=2:return p.z
 	return (p.x-6142.09)*sin(deg_to_rad(6.92))+(p.z-10788.1)*cos(deg_to_rad(6.92))
+
+const Joint=preload("res://terrain/stations/joint.gd")
 
 static func rails(a,origin,k,inside=false):
 	var v=a[Mesh.ARRAY_VERTEX]
@@ -85,15 +91,6 @@ static func rails(a,origin,k,inside=false):
 		var p=origin+v[i]
 		var t=along(p,k)
 		cuts.append(t)
-		if inside:continue
-		var offset=absf(t)
-		if k==0:offset=minf(absf(t-7055.),absf(t-(7183. if p.x>9347. else 7211.)))
-		if k==1:offset=minf(absf(t-7778.),absf(t-7934.))
-		# The older track ballast is much lighter. Crossfade the stone
-		# reflectance on the approach without changing any steel or alignment.
-		if offset<65. and c[i].r>1.17*c[i].b:
-			var tint=c[i]
-			c[i]=tint.lerp(Color(.135,.096,.075),.84*(1.-smoothstep(8.,65.,offset)))
 	for i in range(0,ids.size(),3):
 		var center=origin+(v[ids[i]]+v[ids[i+1]]+v[ids[i+2]])/3.
 		if not inside and k!=2 and not line(Vector3(center.x,center.y,7115. if k==0 else 7840.),k):
@@ -134,6 +131,20 @@ static func rails(a,origin,k,inside=false):
 				if y>=0.:polygon.append(q)
 			for j in range(2,polygon.size()):
 				keep.append_array(PackedInt32Array([polygon[0],polygon[j-1],polygon[j]]))
+	if not inside:
+		# Clip first so both rails meet their measured end at the exact cut plane.
+		for i in v.size():
+			var p=origin+v[i]
+			var bed=c[i].r>1.17*c[i].b
+			v[i]+=Joint.adjust(p,k,not bed)
+			var weight=Joint.blend(k,p)
+			if bed:c[i]=c[i].lerp(Color(.159,.126,.096),.96*weight)
+			else:
+				var head=smoothstep(.45,.9,n[i].y)
+				var metal=Color(.162,.117,.11).lerp(Color(.32,.295,.275),head)
+				c[i]=c[i].lerp(metal,weight)
+				# Alpha carries the approach blend. The shader stays opaque.
+				c[i].a=1.-weight
 	a[Mesh.ARRAY_VERTEX]=v
 	a[Mesh.ARRAY_NORMAL]=n
 	a[Mesh.ARRAY_COLOR]=c
@@ -151,11 +162,30 @@ static func approach(m,origin):
 		mesh.surface_set_material(i,m.mesh.surface_get_material(i))
 	m.mesh=mesh
 
-static func sleepers(field,origin,k):
+static func sleepers(field,origin,k,frames=null):
 	var data=field.to_float32_array()
 	var keep=PackedFloat32Array()
 	for i in range(0,data.size(),16):
-		if not line(origin+Vector3(data[i+3],data[i+7],data[i+11]),k):
+		var p=origin+Vector3(data[i+3],data[i+7],data[i+11])
+		var tie=absf(data[i+2])+absf(data[i+10])>2.
+		var pos=Joint.seat_tie(p,k) if tie else p
+		if pos==null:continue
+		var short_gap=k==0 and absf(p.z-7211.)<.36 and absf(p.x-9334.)<9.
+		if not line(p,k) or short_gap:
+			if tie:
+				var delta=Joint.adjust(pos,k,false)+pos-p
+				data[i+3]+=delta.x
+				data[i+7]+=delta.y
+				data[i+11]+=delta.z
+				var w=Joint.blend(k,p)
+				if frames!=null and w>.35:
+					var across=Vector3(data[i+2],0,data[i+10]).normalized()
+					var at=Vector3(data[i+3],data[i+7]+.25,data[i+11])
+					frames.append(Transform3D(Basis(across,Vector3.UP,across.cross(Vector3.UP)),at))
+					continue
+				data[i+12]=lerpf(data[i+12],.231,w)
+				data[i+13]=lerpf(data[i+13],.141,w)
+				data[i+14]=lerpf(data[i+14],.086,w)
 			keep.append_array(data.slice(i,i+16))
 	return keep.to_byte_array()
 
@@ -191,6 +221,10 @@ static func grade(world,origin:Vector2i,im:Image):
 					target=lerpf(target,18.38,smoothstep(-8.,-6.,a.x))
 					var run=smoothstep(-2.,8.,a.y)*(1.-smoothstep(121.,126.,a.y))
 					target=lerpf(y,target,run*smoothstep(-53.,-42.,a.x)*(1.-smoothstep(21.,26.,a.x)))
+					if a.y<10. and a.y> -27.:
+						var weight=smoothstep(-27.,-11.,a.y)*(1.-smoothstep(5.,10.,a.y))
+						weight*=smoothstep(-5.,-2.,a.x)*(1.-smoothstep(19.5,23.,a.x))
+						target=lerpf(target,minf(target,18.48+.041*maxf(0.,-a.y-4.)),weight)
 				if k==2 and x>=6080 and x<6155 and z>=10810 and z<10925:
 					var offset=((z-10810)*75+x-6080)*2
 					target=lerpf(rim[offset+1]-.10,target,smoothstep(1.2,5.,rim[offset]))

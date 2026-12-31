@@ -1069,6 +1069,12 @@ func door_mesh(gate, panels: Array) -> ArrayMesh:
 	return mesh
 
 func tree_model(kind: String, variant: int, far: bool, skyline: bool=false):
+	if kind=="station_fir":
+		var tree_id="station_fir.%s.%s"%[variant,far]
+		if not tree_cache.has(tree_id):
+			var fir=tree_model("fir",variant,far)
+			tree_cache[tree_id]=preload("res://terrain/stations/trees.gd").forest_edge(fir)
+		return tree_cache[tree_id]
 	if kind.begins_with("kasa_"):return preload("res://terrain/places/kasa_boughs.gd").model(tree_cache,int(kind.right(1)),2 if skyline else int(far),variant)
 	if far and (skyline or atlas_crowns or flight_radius()>0.):
 		var outside=get_parent().get_node_or_null("forest97")
@@ -1133,7 +1139,7 @@ func grove(parent, groups, _distance, cell):
 			groups[winter] = keep
 	if survey and cells[cell][0].grow(170.).has_point(StationSurvey.ORIGINS[1]):
 		var conifers=[]
-		for name in ["round","orange_t","birch","lime","canopy","阔叶树","橙黄秋叶树"]:
+		for name in ["fir","round","orange_t","birch","lime","canopy","阔叶树","橙黄秋叶树"]:
 			if not groups.has(name):continue
 			var remaining=[]
 			for tree in groups[name]:
@@ -1144,7 +1150,8 @@ func grove(parent, groups, _distance, cell):
 					continue
 				if Rect2(3956.,7794.,58.,100.).has_point(pos) or Rect2(3982.,7775.,29.,163.).has_point(pos):continue
 				var stem=tree.duplicate()
-				stem[4]=maxf(stem[4],clampf(stem[3]*4.2,11.,20.))
+				stem[4]=maxf(stem[4],clampf(stem[3]*4.75,12.,22.))
+				if distance>42.:stem[3]*=1.+.14*smoothstep(42.,70.,distance)
 				conifers.append(stem)
 			if remaining.is_empty():groups.erase(name)
 			else:groups[name]=remaining
@@ -1171,6 +1178,8 @@ func grove(parent, groups, _distance, cell):
 		for stand in stands.values():
 			var root_pos := Vector2(stand[0][0],stand[0][2])
 			var local_kind := TREES.spring_species(kind,root_pos,regions.get("cherry",Rect2()))
+			if survey and local_kind=="fir" and root_pos.distance_to(Vector2(3987.,7840.))<135.:
+				local_kind="station_fir"
 			add_stand(parent,species,local_kind,variant,stand)
 	tree_detail(parent)
 

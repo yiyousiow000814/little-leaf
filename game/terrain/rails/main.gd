@@ -20,6 +20,7 @@ func _ready():
 	for row in pages:
 		centers.append(Vector3(row[0],row[1],row[2]))
 	track.shader = TRACK
+	track.set_shader_parameter("station_survey",StationSurvey.enabled())
 	sleeper.size = Vector3.ONE
 	cable.height = 1.0
 	cable.radial_segments = 7
@@ -70,7 +71,12 @@ func read_page(i: int) -> Node3D:
 					size=field.size()
 					if not size:continue
 				if survey>=0:
-					field=StationSurvey.sleepers(field,centers[i],survey)
+					var stops=get_node_or_null("../StationSurvey")
+					var frames=[]
+					var dressed=stops and stops.current==survey and stops.tie_mesh!=null and k==4
+					field=StationSurvey.sleepers(field,centers[i],survey,frames if dressed else null)
+					if not frames.is_empty():
+						preload("res://terrain/stations/tie.gd").batch(body,stops.tie_mesh,frames)
 					size=field.size()
 					if not size:continue
 				var detail := MultiMeshInstance3D.new()

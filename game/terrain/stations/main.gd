@@ -5,8 +5,11 @@ const FINISH={"wood":.80,"board":.82,"stone":.92,"rough":.95,"paint":.62,"glass"
 var site:Node3D
 var current=-1
 var papers=[]
+var timber=[]
+var lighting=preload("res://terrain/stations/lighting.gd").new()
 var masonry={}
 var hands=[]
+var tie_mesh:ArrayMesh
 
 func _stream(eye):
 	var next=-1
@@ -17,7 +20,10 @@ func _stream(eye):
 		site.queue_free()
 		site=null
 		papers.clear()
+		timber.clear()
+		lighting.pools.clear()
 		hands.clear()
+		tie_mesh=null
 	current=next
 	if next<0:return
 	site=Node3D.new()
@@ -40,10 +46,12 @@ func _stream(eye):
 			for s in m.mesh.get_surface_count():
 				var mat=m.mesh.surface_get_material(s)
 				if mat:
+					if mat.resource_name=="lamp_paper":lighting.shades(site,m,s)
 					var style=finish(mat)
 					if style:m.mesh.surface_set_material(s,style)
-			if key=="铁轨" and current==2:
-				Trim.approach(m,site.position)
+			if key=="铁轨":
+				tie_mesh=preload("res://terrain/stations/tie.gd").sample(m.mesh,current,site.position)
+				if current==2:Trim.approach(m,site.position)
 			if key.begins_with("碎石"):
 				ballast(m)
 				m.visible=false
@@ -62,12 +70,20 @@ func _stream(eye):
 	preload("res://terrain/stations/tactile.gd").build(site,folder,masonry.stone,deg_to_rad(6.92) if current==2 else 0.)
 	fixtures()
 	details()
+	Trim.Joint.shoulders(site,current,masonry.rough)
 	underlay()
 	preload("res://terrain/stations/paving.gd").build(site,current,masonry.stone)
 	_process(0.)
 
 func finish(mat):
 	var kind=mat.resource_name
+	if kind in ["wood","board"] and mat.albedo_texture:
+		var wood=ShaderMaterial.new()
+		wood.shader=preload("res://terrain/stations/timber.gdshader")
+		wood.set_shader_parameter("timber",mat.albedo_texture)
+		wood.set_shader_parameter("surface_roughness",FINISH[kind])
+		timber.append(wood)
+		return wood
 	if kind=="leaf":
 		var leaf=ShaderMaterial.new()
 		leaf.shader=preload("res://terrain/stations/leaf.gdshader")
@@ -85,7 +101,7 @@ func finish(mat):
 	mat.metallic=0.
 	mat.albedo_color=Color(.75,.73,.72)
 	mat.roughness=FINISH.get(kind,.8)
-	if kind=="leaf":mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+
 	if kind in ["glass","glass_clear"]:
 		mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.albedo_color=Color(1,1,1,.16 if kind=="glass_clear" else .64)
@@ -104,26 +120,41 @@ func ballast(m):
 	var axes=JSON.parse_string(FileAccess.get_file_as_string("res://terrain/stations/leaf/axes.json")) if current==0 else []
 	for line in rows.size():
 		var start=rows[line]
-		var multi=MultiMesh.new()
-		multi.transform_format=MultiMesh.TRANSFORM_3D
-		multi.mesh=m.mesh
-		multi.instance_count=19 if current==2 else (21 if current==0 and line==2 else 25)
-		for i in multi.instance_count:
+		var count=19 if current==2 else (21 if current==0 and line==2 else 25)
+		var spans=[]
+		for i in count:
 			var point=Vector3(start[0],start[1],start[2])+step*i
 			if current==0:
 				point.x=site.position.x+axes[line][i]
 				rot=Basis(Vector3.UP,-PI*.5+atan2(axes[line][i+1]-axes[line][i],6.2))
-			multi.set_instance_transform(i,Transform3D(rot,point-site.position))
-		var part=MultiMeshInstance3D.new()
-		part.multimesh=multi
-		site.add_child(part)
-		part.visibility_range_end=40. # quality: ok design near ballast
+			spans.append(Transform3D(rot,point-site.position))
+		# Range checks are per MultiMesh centre. One long batch used to
+		# vanish under the camera at both ends of a 155 m platform.
+		for i in range(0,count,3):gravel(m.mesh,spans.slice(i,i+3))
+	for j in Trim.Joint.JOINTS[current]:
+		var position=Vector3(j[4],j[5]-.025,j[0])
+		if current==2:position=Vector3(6142.09,0.,10788.1)+position.rotated(Vector3.UP,Trim.Joint.ANGLE)
+		var frame=Basis(Vector3.UP,-j[1]*PI*.5+(Trim.Joint.ANGLE if current==2 else 0.))
+		gravel(m.mesh,[Transform3D(frame.scaled_local(Vector3(1.,1.,.87)),position-site.position)])
+
+func gravel(mesh,spans):
+	var multi=MultiMesh.new()
+	multi.transform_format=MultiMesh.TRANSFORM_3D
+	multi.mesh=mesh
+	multi.instance_count=spans.size()
+	for i in spans.size():multi.set_instance_transform(i,spans[i])
+	var part=MultiMeshInstance3D.new()
+	part.multimesh=multi
+	site.add_child(part)
+	part.visibility_range_end=40. # quality: ok design near ballast
 
 func _process(_dt):
 	if not site:return
 	var hour=get_parent().sky.hour
 	var night=1.-smoothstep(-.09,.17,sin((hour-6.)*PI/12.))
 	for wall in masonry.values():wall.set_shader_parameter("daylight",1.-night)
+	for wood in timber:wood.set_shader_parameter("daylight",1.-night)
+	lighting.update(get_parent().cam.global_position,night)
 	for p in papers:p.emission_energy_multiplier=night*1.35
 	for h in hands:h[0].rotation.z=-hour*TAU/h[1]
 
@@ -139,6 +170,13 @@ func fixtures():
 		for j in range(2,row.size()):
 			posts.append(models.pose(Vector3(row[0],row[1],row[j])-site.position,0.))
 	models.batch(site,styles[current],posts)
+	lighting.posts(site,posts,models.lights(styles[current]))
+	# Indirect warm light under the otherwise unlit platform canopies.
+	if current==0:
+		for x in [9318.3,9333.3]:
+			for z in [7074.,7084.,7094.,7122.,7132.,7142.]:
+				if x>9320. and z<7128. and z>7100.:continue
+				lighting.add(site,Vector3(x,68.35,z)-site.position,Color("ffdfb3"),3.65,8.5)
 	var near=PI/2.
 	if current==0:
 		sign_at("小叶车站 东口",Vector3(9369.4,74.28,7109),near,.62)
@@ -206,14 +244,14 @@ func details():
 	var places=get_parent().get_node("places")
 	for row in trees[current]:
 		var tree=MeshInstance3D.new()
-		tree.mesh=places.tree_model("round",posmod(int(row[0]),4),false)
+		tree.mesh=preload("res://terrain/stations/trees.gd").plaza(places.tree_model("round",posmod(int(row[0]*10),4),false))
 		var size=tree.mesh.get_aabb().size
 		var width=4.6 if current==0 else 7.
 		var scale_x=width/maxf(size.x,size.z)
 		tree.scale=Vector3(scale_x,(width+1.8)/size.y,scale_x)
 		if current==2:
 			# grove_town.fit already accounts for leaf-card extents (radius 1).
-			tree.scale=Vector3(3.5,6.75,3.5)
+			tree.scale=Vector3(3.5,6.75+.28*sin(row[0]*3.),3.5)
 			tree.rotation.y=fposmod(row[0]*1.42,TAU)
 		tree.position=Vector3(row[0],row[1],row[2])-site.position
 		site.add_child(tree)

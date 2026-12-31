@@ -31,9 +31,18 @@ void fragment() {
 	float width=max(length(dFdx(p)),length(dFdy(p)));
 	float dust=fleck(p*.68)+.68*fleck(p*3.1)*(1.-smoothstep(.08,.24,width));
 	float grain_detail=fleck(p*43.)*(1.-smoothstep(.006,.026,width));
-	vec3 tint=COLOR.rgb*vec3(.382,.405,.388)*(1.+grain*(dust+.82*grain_detail));
+	float aggregate=fleck(p*10.5)*(1.-smoothstep(.025,.085,width));
+	vec3 base=COLOR.rgb;
+	float luma=dot(base,vec3(.26,.61,.13));
+	// Diffuse overcast fill on painted iron and pale limestone reveals.
+	float paint=1.-step(.75,surface_roughness);
+	base=mix(base,vec3(luma),.09+.20*paint);
+	vec3 tint=base*vec3(.397,.407,.409)*(1.+grain*(dust+.63*aggregate+.76*grain_detail));
+	tint+=vec3(.014,.014,.016)*paint;
+	// The thinnest mortar reveals should read as grout, not deep black slots.
+	tint+=vec3(.019,.020,.023)*(1.-smoothstep(.0,.13,luma))*(1.-paint);
 	ALBEDO=tint;
 	ROUGHNESS=surface_roughness;
 	// Cool skylight in the open arches, fading to zero after dusk.
-	EMISSION=daylight*tint*vec3(.155,.17,.205);
+	EMISSION=daylight*tint*vec3(.204,.205,.255);
 }

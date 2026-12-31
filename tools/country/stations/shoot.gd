@@ -14,7 +14,7 @@ func run():
 	cam.near=.041
 	var first=true
 	for key in views:
-		world.sky.hour = 14.2
+		world.sky.hour = 20.5 if key.begins_with("night") else 14.2
 		var row=views[key]
 		var eye=Vector3(row[0],row[1],row[2])
 		var target=Vector3(row[3],row[4],row[5])
@@ -46,7 +46,7 @@ func run():
 			await physics_frame
 			var floor_y=world.walk.ground(world.walk.foot)
 			if abs(floor_y-eye.y)<5.:cam.position.y=floor_y+1.7
-		for j in 7:await process_frame
+		for j in 12:await process_frame
 		await RenderingServer.frame_post_draw
 		print(key," ",cam.position," to ",target," distance ",cam.position.distance_to(target))
 		root.get_texture().get_image().save_jpg(dir.path_join(key+".jpg"),.97)
