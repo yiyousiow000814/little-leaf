@@ -220,11 +220,12 @@ def seating():
         world=block().reshape(-1,3)
         block()
         colors=block().reshape(-1,4)
-    assert len(world)==106776
+    first_bench=len(world)-24*504
+    assert first_bench>0
     axes=np.array([[.9394,0,-.3429],[-.3429,0,-.9394],[0,1,0]])
     pos=(world-[9881.99,88.3,9859.27])@np.linalg.inv(axes)
     rows=[]
-    for start in range(94680,len(world),504):
+    for start in range(first_bench,len(world),504):
         row=pos[start:start+504]
         assert np.allclose(colors[start+324,:3],np.array([173,110,70])/255)
         x,y,z=(row.min(0)+row.max(0))*.5
@@ -707,6 +708,203 @@ def vaulted_hall():
         box(x,5.5,9.13,17.12,10.16,.064,'efdfbd',12)
 
 
+def station_walls(scheme):
+    # Use the same openings as the room and door banks. The train shed
+    # originally suppressed most of the rear shell, exposing interior paint.
+    windows = [(w['在'], w['中'], w['底'] + floor['地板高'], w['宽'], w['高'])
+               for floor in scheme['里面'][:3] for w in floor['窗']
+               if w['面'] == 'N' or (w['面'] == 'S' and floor['地板高']==0 and abs(w['中'])>6.6)]
+    doors = [w for w in scheme['里面'][0]['门'] if w.get('大门')]
+    assert len(windows)==70
+    for side in (1,-1):
+        for left,right,front,back in [(-36.45,-23.45,-3.5,12.5),(-23.45,-6.4,0,11),
+                                      (6.6,23.6,0,11),(23.6,36.6,-3.5,12.5)]:
+            depth = back if side==1 else front
+            wall = depth+side*.041
+            height = 9.18 if side==1 else 3.11
+            holes = []
+            for at,x,z,w,h in windows:
+                if not left<x<right or abs(depth-at)>.06:continue
+                holes.append((x-w/2,z,x+w/2,z+h))
+                # The frames are proud of the old reveals. Return the sill
+                # under the glass and keep the walking slot clear below 90 cm.
+                for sign in (-1,1):
+                    box(x+sign*(w/2+.044),wall+side*.047,z-.02,.086,.103,h+.06,FRAME)
+                box(x,wall+side*.061,z+h+.034,w+.228,.134,.10,LIP)
+                box(x,wall+side*.076,z-.089,w+.278,.205,.091,LIP)
+                box(x,wall+side*.054,z-.135,w+.14,.109,.042,"b49f84")
+            for door in doors:
+                x,w,h=door['中'],door['宽'],door['高']
+                if not left<x<right or abs(door['在']-depth)>.01:continue
+                holes.append((x-w/2,0,x+w/2,h))
+                if side<0:continue
+                for s in (-1,1):
+                    box(x+s*(w/2+.077),wall-.014,0,.146,.044,h,"ead7b5")
+                box(x,wall+.077,h+.056,w+.45,.181,.107,LIP)
+                box(x,wall+.053,h+.169,w+.27,.12,.11,STONE)
+            # Horizontal courses terminate at the jambs, including the
+            # four doors along the narrow platform-side passage.
+            edges=sorted({0.,3.12 if side>0 else 3.11,height}|{z for a,b,c,d in holes for z in (b,d)})
+            for lo,hi in zip(edges,edges[1:]):
+                spans=sorted((a,c) for a,b,c,d in holes if b<hi and d>lo)
+                cursor=left
+                for a,c in spans+[(right,right)]:
+                    assert cursor<=a
+                    if a>cursor:
+                        stone=lo<3.12
+                        panel((a+cursor)/2,wall,lo,a-cursor,hi-lo,"eddfbf" if stone else "b9674d",1 if stone else 4)
+                    cursor=c
+            if side>0:
+                for z in (3.1,6.12,9.02):
+                    box((left+right)/2,wall+.068,z,right-left,.175,.113,LIP)
+                for u in (left,right):
+                    for k in range(7,20):
+                        w=.36+.15*(k%2)
+                        box(u+(w/2 if u==left else -w/2),wall+.031,.45*k,w,.073,.435,'efdfc1',13)
+    # The short returns facing the recessed rear passage have no windows.
+    for x,s in [(-23.45,1),(23.6,-1)]:
+        for z,h,col,kind in [(0,3.12,'eddfbf',1),(3.12,6.06,'b9674d',4)]:
+            box(x+s*.064,11.78,z,.068,1.53,h,col,kind)
+        for z in (3.1,6.12,9.02):
+            box(x+s*.1,11.82,z,.158,1.57,.113,LIP)
+        for j in range(7,20):
+            width=.36+.15*(j%2)
+            box(x+s*.113,12.55-width/2,.45*j,.069,width,.435,'efdfc1',13)
+    # The refreshment room has two separate surveyed openings. Give the
+    # pair one shop surround without cutting through the intervening pier.
+    for x in (15.78,18.73):
+        for s in (-1,1):
+            box(x+s*.59,-.169,.81,.074,.086,1.87,IRON)
+        box(x,-.172,2.61,1.25,.081,.112,IRON)
+        box(x,-.171,2.25,1.17,.068,.056,IRON)
+        box(x,-.18,.585,1.24,.14,.237,IRON)
+        for dx in (-.31,.31):box(x+dx,-.26,.63,.522,.025,.139,'53766d')
+    for x in (14.93,19.58):
+        box(x,-.12,.02,.15,.23,2.8,IRON)
+        beam((x,-.24,2.43),(x,-.86,2.74),.032,IRON)
+    box(17.255,-.52,2.78,5.01,.937,.081,'70948a')
+    for j in range(26):
+        box(14.855+j*.192,-.99,2.697,.188,.045,.12,FRAME if j%2 else IRON)
+    # Platform arch. Close the two triangular remnants at the crown
+    # with the surveyed 2 m radius, not a square surround.
+    for x in (-4.15,4.35):
+        panel(x,11.58,0,4.5,9.04,'eddfbf',1)
+    panel(.1,11.58,3.48,4.,5.56,'eddfbf',1)
+    for j in range(48):
+        def pt(i):return .1+2*cos(i*pi/48),11.58,1.4+2*sin(i*pi/48)
+        p,q=pt(j),pt(j+1)
+        quad(p,q,(q[0],11.58,3.48),(p[0],11.58,3.48),'eddfbf',1)
+    arch(.1,11.706,1.4,2,.242,LIP,depth=-.17,blocks=23)
+    for x in (-2.018,2.218):
+        box(x,11.618,0,.235,.165,1.4,LIP)
+        box(x,11.635,1.32,.341,.201,.14,STONE)
+    for x in (-4.19,.1,4.39):
+        z=4.79
+        panel(x,11.6,z,2.06,2.26,GLASS,3)
+        for j in range(32):
+            def rim(i):return x+1.03*cos(i*pi/32),11.6,7.05+1.03*sin(i*pi/32)
+            tri((x,11.6,7.05),rim(j),rim(j+1),GLASS,3)
+        arch(x,11.76,7.05,1.03,.17,LIP,depth=-.17,blocks=15)
+        for dx in (-1.07,1.07):box(x+dx,11.68,z,.128,.155,2.26,LIP)
+        box(x,11.639,z,.057,.059,3.29,IRON)
+        for h in (5.78,7.05):box(x,11.633,h,2.065,.048,.068,IRON)
+        box(x,11.69,z-.14,2.57,.25,.139,LIP)
+    box(.1,11.695,8.8,13.,.28,.174,STONE)
+    box(.1,11.74,3.69,4.91,.146,.847,IRON)
+    box(.1,11.824,3.743,4.76,.029,.731,'ffedca')
+    for x in (-5.99,6.19):
+        for k in range(20):box(x,11.62,.45*k,.53+.156*(k%2),.127,.433,'efe2ce',13)
+
+
+def interchange(hall):
+    # Pairs of crossed iron flats follow the existing baluster spacing.
+    # Leave each flight and its top landing open on the west side.
+    h = hall.floor(9,35.95,16.4)+4.5
+    for u,spans in [(45.55,[(13.5,15.5),(17.3,25.8),(27.6,42.6),(44.4,48.7)]),
+                    (49.75,[(13.5,48.7)])]:
+        for start,end in spans:
+            edges=np.linspace(start+.02,end-.02,int(np.ceil((end-start)/1.85))+1)
+            for a,b in zip(edges,edges[1:]):
+                for i,j in ((a,b),(b,a)):
+                    beam((u-.055,i,h+.115),(u-.055,j,h+1.045),.032,IRON,6)
+                for t in (.25,.5,.75):
+                    box(u,(b-a)*t+a,h+.027,.029,.031,.659,IRON)
+        for v in (16.4,26.7,43.5):
+            for s in (-1,1):
+                x=u+.2 if u<47 else u-.2
+                for j in range(9):
+                    def p(k):
+                        t=k*pi/18
+                        return (x,v+s*(1.29-1.29*cos(t)),h-1.68+1.29*sin(t))
+                    beam(p(j),p(j+1),.038,IRON)
+    # Light fascia and scallops along the bridge roof, clear of stair covers.
+    for i in range(198):
+        v=13.29+i*.18
+        if any(abs(v-c)<1.14 for c in (16.4,26.7,43.5)):continue
+        box(45.12,v,7.31,.095,.169,.21,'efdfbe')
+        tri((45.07,v-.084,7.32),(45.07,v+.084,7.32),(45.07,v,7.231),LIP)
+    for x in (45.11,50.18):
+        box(x,31.10,7.51,.133,35.82,.096,'829f88')
+    # Tie the lower chords to the ribs of the 38 m glass vault.
+    # Shared radius, bay divisions and 620 mm chord depth from rail_halls.
+    radius=(19**2+9**2)/18
+    half=np.arcsin(19/radius)
+    for x in np.linspace(-48.35,24.45,13):
+        for a in np.linspace(-half,half,33)[1:-1]:
+            y=29.05+radius*sin(a)
+            top=18.2+radius*(cos(a)-1)
+            beam((x,y,top-.62),(x,y,top),.029,IRON,5)
+    # A continuous pale valance on the two open ends of the train shed.
+    for x in (-48.35,24.45):
+        box(x,29.05,8.981,.149,38.,.103,'789a89')
+        for i in range(200):
+            y=10.145+i*.19
+            box(x,y,8.803,.047,.181,.184,LIP)
+            for j in range(6):
+                def edge(k):
+                    return x,y+.09*cos(k*pi/6),8.803-.094*sin(k*pi/6)
+                tri((x,y,8.803),edge(j),edge(j+1),LIP)
+    # Double-faced platform clock, 10:10 like the facade.
+    x,y=-8.96,25.38
+    z=hall.floor(10,x,y)
+    spindle(x,y,[(.21,z-.02),(.21,z+.14),(.159,z+.22),(.11,z+.43),(.064,z+.52),
+                 (.064,z+3.91),(.139,z+4.02),(.032,z+4.22),(0,z+4.23)],IRON,16)
+    beam((x,y,z+3.88),(x,y+1.45,z+3.88),.055,IRON)
+    beam((x,y,z+3.21),(x,y+.76,z+3.88),.042,IRON)
+    beam((x,y+1.12,z+3.88),(x,y+1.12,z+3.56),.055,BRASS)
+    y+=1.12
+    z+=3.06
+    def dial(angle,r,offset):
+        return (x+offset,y+r*cos(angle),z+r*sin(angle))
+    for j in range(48):
+        a,b=j*pi/24,(j+1)*pi/24
+        quad(dial(a,.54,-.111),dial(b,.54,-.111),dial(b,.54,.111),dial(a,.54,.111),IRON)
+        for s in (-1,1):
+            tri((x+s*.097,y,z),dial(a,.49,s*.097),dial(b,.49,s*.097),'fff0c9',13)
+            quad(dial(a,.486,s*.097),dial(b,.486,s*.097),dial(b,.54,s*.111),dial(a,.54,s*.111),IRON)
+            if j%4==0:beam(dial(a,.394,s*.102),dial(a,.464,s*.102),.015,'354d44')
+    for s in (-1,1):
+        for a,r in [(5*pi/6,.267),(pi/6,.387)]:
+            beam((x+s*.119,y,z),dial(a if s>0 else pi-a,r,s*.119),.021,'304139')
+    for x in (-15.4,-12.2):
+        floor=hall.floor(10,x,25.29)
+        spindle(x,25.29,[(.128,floor-.01),(.128,floor+.177),(.057,floor+.23),(.045,4.21)],IRON,12)
+    box(-13.8,25.29,3.034,3.32,.118,1.068,IRON)
+    for side in (-1,1):box(-13.8,25.29+side*.062,3.106,3.17,.026,.928,'fff3da',13)
+    # Header, rails and glazed returns on the plain service enclosure.
+    for s in (-1,1):
+        u=-8.92+s*1.16
+        box(u,13.452,.71,.048,2.36,3.176,IRON)
+        for dv in (-.833,.833):box(u+s*.044,13.45+dv,1.28,.072,.079,2.23,FRAME)
+        for level in (1.218,2.988,3.49):box(u+s*.042,13.45,level,.077,1.74,.069,FRAME)
+        quad((u+s*.033,12.62,1.255),(u+s*.033,14.28,1.255),
+             (u+s*.033,14.28,3.52),(u+s*.033,12.62,3.52),GLASS,3)
+        box(u-s*.123,14.604,.837,.273,.095,2.939,IRON)
+    box(-8.92,13.45,3.793,2.508,2.51,.087,IRON)
+    box(-8.92,14.637,3.214,1.915,.105,.49,IRON)
+    box(-8.92,14.702,3.272,1.79,.052,.362,'f6e6ca')
+
+
 def write(suffix=''):
     v=np.array(FACES)
     c=np.array(COLORS)
@@ -732,6 +930,11 @@ if __name__=='__main__':
     sash()
     returns()
     vaulted_hall()
+    from rail_halls import read
+    scheme = next(h for h in read('旧城区/房子设计/大房子/大房子.json') if h['编号']==91)
+    station_walls(scheme)
+    from rail_halls import Hall
+    interchange(Hall(0,read('共用/火车加宽/月台边.json')['月台边']))
     write()
     from rail_halls import restore_room
     Path('game/terrain/places/halls_91.bin').write_bytes(restore_room())

@@ -819,8 +819,9 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				meshes.append(surface(facing[0],facing[1],facing[2],terminal_slot))
 			if source=="town/oldcity/town_traffic00.bin" and rows[i+1]==1223748:
 				# Replace only the 24 original bench runs baked by rail_halls.py.
-				if geometry[0].size()==106776*12:
-					for channel in 3:geometry[channel].resize(94680*(16 if channel==2 else 12))
+				var first_bench:=int(geometry[0].size()/12)-24*504
+				assert(first_bench>0)
+				for channel in 3:geometry[channel].resize(first_bench*(16 if channel==2 else 12))
 				var glass=FileAccess.open("res://terrain/places/halls_glass.bin",FileAccess.READ)
 				meshes.append(surface(block(glass),block(glass),block(glass),vault_slot))
 			if rail_platforms.banks.has(source) and rail_platforms.banks[source][3].has(rows[i+1]):

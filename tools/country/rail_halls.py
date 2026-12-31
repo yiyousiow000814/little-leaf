@@ -134,7 +134,7 @@ class Hall:
                 self.rail(a+lateral,b+lateral)
                 self.beam(a+lateral-[0,0,.095],b+lateral-[0,0,.095],.126,.26,INK)
 
-    def bridge(self, numbers, level):
+    def bridge(self, numbers, level, glass=None):
         flights = [o["范围"] for o in self.scheme["外面的东西"] if o["东西"] == "露天直跑楼梯"]
         first, last = flights[0], flights[-1]
         x, y, r, s = next(o["范围"] for o in self.scheme["外面的东西"] if o["东西"]=="方块"
@@ -155,7 +155,18 @@ class Hall:
             top = np.array(plane["点"])
             if np.cross(top[1]-top[0], top[2]-top[0])[2]<0:
                 top = top[::-1]
-            self.solid(top-[0,0,.112],top,plane["料"][-6:])
+            if glass is None:
+                self.solid(top-[0,0,.112],top,plane["料"][-6:])
+            else:
+                # Old Town visual reference. Retain both surveyed slopes,
+                # admit light between glazing bars like the stair canopies.
+                glass.quad(*top,"c8f2f1")
+                for start,end in ((0,3),(1,2)):
+                    self.beam(top[start],top[end],.108,.123,LEAF)
+                for t in (.33,.67):
+                    self.beam(top[0]*(1-t)+top[3]*t,top[1]*(1-t)+top[2]*t,.046,.067,LEAF)
+                if top[0,0]<top[3,0]:
+                    self.beam(top[3],top[2],.13,.14,LEAF)
             self.beam(top[0],top[1],.102,.115,INK)
             for v in np.arange(y+.35,s-.05,2.15):
                 xx = top[0,0] if top[0,2]<top[2,2] else top[2,0]
@@ -246,7 +257,10 @@ class Hall:
 
 
 def terminal(h):
-    h.bridge([9,10,11], None)
+    import copy
+    glass = copy.copy(h)
+    glass.faces, glass.paint = [], []
+    h.bridge([9,10,11], None, glass)
     plan = h.scheme["里面"][-1]["站台抬高"]
     # The old hall wings overlap the 1.7 m passage at both ends. Close
     # their door reveals without covering any indoor flooring.
@@ -267,9 +281,6 @@ def terminal(h):
     assert plan["坡道"]["范围"]==[6.5,13.,17.3,14.6]
     # Arched train shed on the original footprint. The spring line and
     # crown stay at the design heights. Glazing never enters collision.
-    import copy
-    glass = copy.copy(h)
-    glass.faces, glass.paint = [], []
     def vault(profile, start, end, count, along=False, grade=0.):
         def point(u, y, z):
             return (y,u,z) if along else (u,y,z+grade*(u-start))
@@ -326,7 +337,9 @@ def terminal(h):
         for z in (3.14,6.07,9.12):
             h.slab(x,v-.19,r,v+.015,z-.064,z+.064,"ead5b3")
     h.glazing=glass.bake()
+    start=len(h.faces)
     h.seating(h.scheme["里面"][-1]["家具"], {9:16,10:26.7,11:43.7})
+    assert (len(h.faces)-start)*3 == 24*504
 
 
 def harbour(h):

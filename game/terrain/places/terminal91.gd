@@ -97,10 +97,13 @@ static func entrance(data):
 
 static func paving_mask():
 	# The narrow bed has its own clipped tufts. Exclude the old metre
-	# grid scatter from here and from the adjoining parking apron.
+	# grid scatter from the forecourt and the three platforms including
+	# the intervening track beds. Outer edges use the surveyed platform ends.
 	var outline=[]
 	for uv in [Vector2(-36.3,-22.8),Vector2(-10.,-20.6),Vector2(14.,-18.8),
-			Vector2(30.,-16.9),Vector2(40.6,-16.9),Vector2(40.6,1.),Vector2(-38.,1.)]:
+			Vector2(30.,-16.9),Vector2(40.6,-16.9),Vector2(40.6,12.9),
+			Vector2(71.,12.9),Vector2(71.,48.46),Vector2(-70.9,48.46),
+			Vector2(-70.9,12.9),Vector2(-38.,12.9)]:
 		var p=ORIGIN+uv.x*RIGHT+uv.y*INWARD
 		outline.append([p.x,p.z])
 	return [0,0,outline]
@@ -182,7 +185,36 @@ static func avenue(parent,places):
 		tree.add_to_group("loose_leaves")
 		parent.add_child(tree)
 
+static func rear_sign(parent):
+	var label=Label3D.new()
+	var font=SystemFont.new()
+	font.font_names=PackedStringArray(["Microsoft YaHei","Noto Sans CJK SC","PingFang SC"])
+	label.font=font
+	label.text="旧 城 车 站"
+	label.font_size=96
+	label.outline_size=0
+	label.pixel_size=.475/96.
+	label.modulate=Color("395851")
+	label.position=ORIGIN+RIGHT*.1+INWARD*11.864+Vector3.UP*4.107
+	label.rotation.y=.35+PI
+	label.double_sided=false
+	parent.add_child(label)
+
+	for side in [-1,1]:
+		var board=Label3D.new()
+		board.font=font
+		board.text="旧 城 车 站"
+		board.font_size=96
+		board.outline_size=0
+		board.pixel_size=.438/96.
+		board.modulate=Color("38594e")
+		board.position=ORIGIN-RIGHT*13.8+INWARD*(25.29+side*.095)+Vector3.UP*3.57
+		board.rotation.y=.35+(PI if side>0 else 0.)
+		board.double_sided=false
+		parent.add_child(board)
+
 static func signboard(parent):
+	rear_sign(parent)
 	var font=SystemFont.new()
 	font.font_names=PackedStringArray(["Microsoft YaHei","Noto Sans CJK SC","PingFang SC"])
 	for k in 2:

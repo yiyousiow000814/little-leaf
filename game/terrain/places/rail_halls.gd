@@ -7,7 +7,9 @@ const FILES := {
 	"town/fogport/town_traffic00.bin": {892463:"fogport"},
 }
 
-const LAMP_MOVE:=Vector3(-.9394*2.7,.012,.3429*2.7)
+# Move the complete assembly out of the centre of the approach, in the
+# station frame. The glass and night emitter use the same translation.
+const LAMP_MOVE:=Vector3(-.9394*2.7-.3429*1.55,.012,.3429*2.7-.9394*1.55)
 
 static func align_lamps(rows:Dictionary):
 	for row in rows["old"]:
