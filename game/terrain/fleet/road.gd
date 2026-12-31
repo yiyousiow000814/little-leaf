@@ -191,11 +191,14 @@ func illuminate(finish):
 	finish.set_shader_parameter("day_ground",Vector3(.105,.085,.15).lerp(Vector3.ONE,day))
 	finish.set_shader_parameter("evening",1.-day)
 
+var cab_pivots:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(DIR+"coachbuilt/pivots.json"))
+
 func mesh_for(code:String)->ArrayMesh:
 	if cache.has(code):
 		var cached=cache[code].get_ref()
 		if cached:return cached
-	var file=FileAccess.open(DIR+code+".bin",FileAccess.READ)
+	var path=DIR+("coachbuilt/" if cab_pivots.has(code) else "")+code+".bin"
+	var file=FileAccess.open(path,FileAccess.READ)
 	var size=file.get_32()
 	var data=file.get_buffer(file.get_length()-4).decompress(size,FileAccess.COMPRESSION_DEFLATE)
 	var mesh=ArrayMesh.new()
@@ -216,8 +219,8 @@ func mesh_for(code:String)->ArrayMesh:
 		a[Mesh.ARRAY_TEX_UV2]=blocks[4].to_vector2_array()
 		a[Mesh.ARRAY_INDEX]=blocks[5].to_int32_array()
 		var lods={}
-		if blocks[6].size()<blocks[5].size():lods[.013]=blocks[6].to_int32_array()
-		if blocks[7].size()<blocks[6].size():lods[.065]=blocks[7].to_int32_array()
+		if blocks[6].size()<blocks[5].size():lods[.038 if cab_pivots.has(code) else .013]=blocks[6].to_int32_array()
+		if blocks[7].size()<blocks[6].size():lods[.145 if cab_pivots.has(code) else .065]=blocks[7].to_int32_array()
 		var slot=mesh.get_surface_count()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,[],lods)
 		var finish=ShaderMaterial.new()
@@ -232,6 +235,10 @@ func mesh_for(code:String)->ArrayMesh:
 			var hubs=PackedVector3Array([Vector3.ZERO,Vector3.ZERO,Vector3.ZERO])
 			for j in ax.size():hubs[j]=Vector3(ax[j][0],ax[j][1],ax[j][2])
 			finish.set_shader_parameter("road_model",true)
+			if cab_pivots.has(code):
+				finish.set_shader_parameter("coachbuilt",true)
+				var pivot=cab_pivots[code]
+				finish.set_shader_parameter("steering_at",Vector3(pivot[0],pivot[1],pivot[2]))
 			if records[code].has("steering"):
 				var feet=PackedVector2Array()
 				for seat in records[code].seats:feet.append(Vector2(seat[0],seat[2]))

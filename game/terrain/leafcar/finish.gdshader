@@ -19,6 +19,7 @@ uniform float is_wheel = 0.0;
 // Leaf's articulated sample still uses separate child nodes.
 #include "res://terrain/leafcar/shuttle.gdshaderinc"
 uniform bool road_model = false;
+uniform bool coachbuilt = false;
 uniform vec3 axles[3];
 uniform int axle_count = 0;
 uniform vec3 steering_at;
@@ -75,7 +76,7 @@ void vertex() {
 	vec3 n=NORMAL;
 	tyre_local=vec3(0.);
 	if(road_model && UV2.x>3.5) {
-		vec3 axis=normalize(vec3(0.,.15,.103));
+		vec3 axis=coachbuilt?vec3(0.,.49688,.86782):normalize(vec3(0.,.15,.103));
 		vec3 pivot=steering_at;
 		vec3 d=VERTEX-pivot;
 		float c=cos(wheel_pose.y*4.), s=sin(wheel_pose.y*4.);
@@ -352,6 +353,19 @@ void fragment() {
 		float tread=step(.15,cp.y)*(1.-smoothstep(.42,.65,cp.y))*max(local_n.y,0.);
 		tread*=smoothstep(.12,.75,-cp.x/cabin_half_width);
 		bounce+=(base+.055)*vec3(.99,.78,.48)*entry*tread*evening*1.37;
+	}
+	if(coachbuilt) {
+		// Static contact shading from the Blender cab. Leave moving parts clear.
+		corner=mix(.42,1.,smoothstep(.23,.96,ao));
+		if(kind==0) {
+			float shoulder_gloss=exp(-16.*abs(up-.18));
+			bounce+=sky*(.018*shoulder_gloss+.035*rim*rim)*corner;
+			finish=.39;
+			shine=.14;
+		} else if(kind==5 && id.y==1.) {
+			// The lens reflects daylight even with the headlights off.
+			bounce+=sky*(.13+.11*rim)*base;
+		}
 	}
 	vec3 occluded=mix(vec3(.26,.245,.32),vec3(1.),corner);
 	ALBEDO=base*direct*(.69+.31*corner);
