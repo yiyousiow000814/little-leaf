@@ -37,6 +37,7 @@ var luoyu_lane=preload("res://terrain/hand/lane.gd").new()
 var bridge_lane=preload("res://terrain/hand/lane.gd").new()
 var snow_cars=preload("res://terrain/places/snowgate_cars.gd").new()
 const GRANARY=preload("res://terrain/places/nanmai_shop.gd")
+var textile_slot:int
 var granary_slot:int
 var villages=preload("res://terrain/places/village_survey.gd").new()
 var snow_cladding=preload("res://terrain/hand/snowgate.gd").new()
@@ -231,6 +232,8 @@ func _ready():
 	craft.reserve(materials)
 	snow_cladding.reserve(materials,craft.maps)
 	villages.reserve(materials,craft.maps)
+	textile_slot=materials.size()
+	materials.append(shell_paint.make(Color(.96,.95,.94),.89))
 	granary_slot=materials.size()
 	var grain=ShaderMaterial.new()
 	grain.shader=preload("res://terrain/places/nanmai_shop.gdshader")
@@ -785,7 +788,22 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source==GRANARY.HOME and villages.shells[source].owners.get(rows[i+1])=="11367" and rows[i+1]!=489779:
 				if rows[i+1]==469099:GRANARY.new().build(meshes,granary_slot)
 				continue
+			if source=="wheat/dongcha/homes.bin" and rows[i+1] in [1999426,2023388]:
+				bend_shops.tiled_faces(geometry,homes,meshes,Transform3D(Basis.IDENTITY,Vector3(10704.,68.,6800.)),[null,null,null,null,"bb6c53"])
+			if source=="wheat/dongcha/homes.bin" and rows[i+1] in [1997844,2021895]:
+				var ochre=geometry[2].to_color_array()
+				for j in ochre.size():ochre[j]=Color("e9cd9f") if ochre[j].g>.77 else Color("e2b271")
+				geometry[2]=ochre.to_byte_array()
+				meshes.append(surface(geometry[0],geometry[1],geometry[2],textile_slot))
+				if edges.is_empty():continue
+				geometry=edges
+				edges=[]
 			if villages.take(source,rows[i+1],geometry,edges,forest):continue
+			if source=="wheat/dongcha/village.bin" and rows[i+1] in [24343910,29927616]:
+				if preload("res://terrain/places/dongcha_loom.gd").retire(rows[i+1],geometry):
+					var weave=FileAccess.open("res://terrain/places/dongcha_cloth.bin",FileAccess.READ)
+					block(weave)
+					meshes.append(surface(block(weave),block(weave),block(weave),textile_slot))
 			if source==GRANARY.YARD:
 				if rows[i+1]==4217826:GRANARY.new().sidewalk(geometry,meshes,granary_slot)
 				else:GRANARY.cut(rows[i+1],geometry)

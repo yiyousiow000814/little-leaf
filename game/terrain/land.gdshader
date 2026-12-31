@@ -263,6 +263,14 @@ void fragment(){
   }
   if(beach>0.)c=tide_ground(p,c,lit,norm,biome.b,beach,dist);
   if(gorge_map.r>0.)c=gorge(p,norm,c,gorge_map,dist,false);
+  if(layer==0 && connected && all(lessThan(abs(st-vec2(10698.,6817.)),vec2(22.,13.)))){
+    vec2 q=st-vec2(10698.,6817.);
+    float market=1.-smoothstep(.68,1.,length(vec2(q.x/22.,(q.y-q.x*.13)/11.))+.095*(mid-.5));
+    float texture_sand=.98+.13*(small-.5)+.14*(wash(q*1.86)-.5)+.066*(wash(q*8.)-.5);
+    float verge=1.-smoothstep(.2,1.4,abs(q.y+8.95-q.x*.138)+.36*(small-.5));
+    vec3 dust=mix(vec3(.967,.901,.796),vec3(.697,.774,.459),verge)*texture_sand;
+    c=mix(c,dust,market);
+  }
   // Nanmai: surveyed 14 x 8 m wheat plot across the fields from 11367.
   if(layer==0 && connected && all(lessThan(abs(st-vec2(5592.815,8893.22)),vec2(9.)))){
     vec2 delta=st-vec2(5592.815,8893.22);
