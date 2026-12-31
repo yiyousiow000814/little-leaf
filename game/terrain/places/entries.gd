@@ -101,6 +101,9 @@ func patch(path: String, offset: int, raw: Array, moving: Dictionary, mat: int):
 				other[j].append_array(packet.slice(middle,cursor+n))
 			cursor += n
 	assert(cursor == packet.size())
+	if path.begins_with("town/coast/houses"):
+		for i in range(0,start-1,2):
+			if items[i]>=0:preload("res://terrain/hand/coast_plaster.gd").threshold(wall,bank[2][items[i]])
 	return wall
 
 static func hinge_frame(p: Array) -> Transform3D:

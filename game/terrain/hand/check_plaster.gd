@@ -41,21 +41,30 @@ func _initialize():
 	var attached=0
 	var removed=0
 	var walls=0
+	var sills:=0
 	for source in obj.plaster:
 		var f=FileAccess.open("res://"+source,FileAccess.READ)
 		doors.patch(source,-1,[],moving,0)
 		var records = obj.plaster[source].duplicate()
 		records.merge(doors.banks[source][3])
 		for key in records:
-			if not obj.plaster[source].has(key):
-				doors.patch(source,key,[PackedByteArray(),PackedByteArray(),PackedByteArray()],moving,0)
-				continue
 			f.seek(key)
 			var d=[]
 			for i in 3:
 				var n=f.get_32()
 				d.append(f.get_buffer(f.get_32()).decompress(n,FileAccess.COMPRESSION_DEFLATE))
 			d=doors.patch(source,key,d,moving,0)
+			var tail=d[0].size()/12
+			while tail>=30 and d[2].slice((tail-1)*16,tail*16).to_color_array()[0].to_html(false)=="ae9272":
+				var last=d[0].slice((tail-30)*12,tail*12).to_vector3_array()
+				var end=d[1].slice((tail-30)*12,tail*12).to_vector3_array()
+				tail-=30
+				assert(last.size()==30 and end.size()==30)
+				for j in range(0,30,3):
+					var face=(last[j+1]-last[j]).cross(last[j+2]-last[j]).normalized()
+					assert(face.dot(end[j])<-.98)
+				assert(absf(last[7].y-last[0].y-.053)<.0002)
+				sills+=1
 			var hits=check(d)
 			if hits==0:continue
 			assert(d[0].size()==d[1].size() and d[0].size()*4==d[2].size()*3)
@@ -67,5 +76,7 @@ func _initialize():
 		if stripped:
 			attached+=1
 			removed+=stripped
+	print("fixed thresholds ",sills)
+	assert(sills>0)
 	print("walls ",walls," chips ",counts," doors ",moving.size()," affected ",attached," fragments ",removed)
 	quit(0 if moving.size()>0 and not obj.plaster.is_empty() else 1)
