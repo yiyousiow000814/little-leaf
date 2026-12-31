@@ -23,6 +23,7 @@ void vertex() {
 	keep *= 1.-smoothstep(.19+.17*phase,.72+.22*phase,frost);
 	float widen = 1. + .45*smoothstep(10.,16.,depth_m/scale) + .75*smoothstep(26.,36.,depth_m/scale);
 	VERTEX.xz *= widen;
+	if(all(lessThan(abs(root.xz-vec2(10701.87,6877.8)),vec2(3.63,2.12))))keep=0.;
 	VERTEX *= keep;
 	// Gusts travel across adjacent plants. Leave stems fixed at the root.
 	vec2 bend = breeze_plant(root,MAIN_CAM_INV_VIEW_MATRIX[3].xyz,2.);

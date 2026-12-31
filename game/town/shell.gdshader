@@ -48,6 +48,12 @@ void fragment() {
     vec3 bent = n;
     surface_life(place, n, length(VERTEX), color, bent);
     ALBEDO = max(color, vec3(0.)) * tint.rgb;
+    if(abs(place.x-10700.)<51. && abs(place.z-6867.)<12. && abs(n.y)>.96 && place.y<70.3 && paint.r>.73 && paint.g>.36){
+        vec2 q=place.xz-vec2(10705.,6867.);
+        float centre=q.y-.005*q.x*q.x;
+        if(abs(centre)<6.2 && abs(centre)>3.2 && paint.b<.122)
+            ALBEDO=paint.rgb*1.43;
+    }
     NORMAL = normalize(mat3(VIEW_MATRIX) * bent);
 #endif
     ROUGHNESS = surface_roughness;

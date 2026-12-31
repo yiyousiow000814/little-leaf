@@ -672,6 +672,12 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source.begins_with("town/leaf/"):
 				geometry = station_lane.patch(source,rows[i+1],geometry)
 				stone_lane.take(source,rows[i+1],geometry,forest)
+			if source=="wheat/dongcha/village.bin":
+				stone_lane.take(source,rows[i+1],geometry,forest)
+				if rows[i+1]==3319747:
+					var fair=FileAccess.open("res://terrain/places/dongcha_fair.bin",FileAccess.READ)
+					block(fair)
+					meshes.append(surface(block(fair),block(fair),block(fair),textile_slot))
 			geometry = cars_fix.patch(paths[file_id][0],rows[i+1],geometry)
 			if source=="town/snowgate/fixtures00.bin" or source=="town/oasis/earth00.bin":park48.patch(source,rows[i+1],geometry)
 			if passages.banks.has(source):
@@ -788,9 +794,9 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source==GRANARY.HOME and villages.shells[source].owners.get(rows[i+1])=="11367" and rows[i+1]!=489779:
 				if rows[i+1]==469099:GRANARY.new().build(meshes,granary_slot)
 				continue
-			if source=="wheat/dongcha/homes.bin" and rows[i+1] in [1999426,2023388]:
+			if source=="wheat/dongcha/homes.bin" and rows[i+1] in [1999426,2023388,722684]:
 				bend_shops.tiled_faces(geometry,homes,meshes,Transform3D(Basis.IDENTITY,Vector3(10704.,68.,6800.)),[null,null,null,null,"bb6c53"])
-			if source=="wheat/dongcha/homes.bin" and rows[i+1] in [1997844,2021895]:
+			if source=="wheat/dongcha/homes.bin" and rows[i+1] in [1997844,2021895,721142]:
 				var ochre=geometry[2].to_color_array()
 				for j in ochre.size():ochre[j]=Color("e9cd9f") if ochre[j].g>.77 else Color("e2b271")
 				geometry[2]=ochre.to_byte_array()
@@ -804,6 +810,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 					var weave=FileAccess.open("res://terrain/places/dongcha_cloth.bin",FileAccess.READ)
 					block(weave)
 					meshes.append(surface(block(weave),block(weave),block(weave),textile_slot))
+
 			if source==GRANARY.YARD:
 				if rows[i+1]==4217826:GRANARY.new().sidewalk(geometry,meshes,granary_slot)
 				else:GRANARY.cut(rows[i+1],geometry)

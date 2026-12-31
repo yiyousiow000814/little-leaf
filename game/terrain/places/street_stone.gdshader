@@ -65,6 +65,28 @@ void fragment(){
  paving*=1.-(.37*joint+.11*bevel)*close;
  float edge=1.-smoothstep(.0,.25,st.y);
  vec3 rgb=mix(vec3(.608,.612,.639)*(1.+.031*grain+.012*cloud),paving,stone);
+ if(point.x>10642. && point.x<10753. && road>.5){
+    float worn=1.-smoothstep(.20,.58,abs(abs(st.y-3.)-.81));
+    vec2 patch1=abs(point.xz-vec2(10710.9,6864.))-vec2(2.,.8);
+    vec2 patch2=abs(point.xz-vec2(10702.3,6869.7))-vec2(2.,.8);
+    float patch=1.-smoothstep(-aa,aa,min(max(patch1.x,patch1.y),max(patch2.x,patch2.y)));
+    float tone=(1.-.07*worn)*(1.-.18*patch)*(1.+.061*grain+.037*cloud);
+    rgb=mix(vec3(182.,181.,176.)*tone/255.,paving,channel);
+    float drain=abs(mod(st.x+3.8,18.)-9.);
+    float metal=(1.-smoothstep(.323-aa,.323+aa,drain))*(1.-smoothstep(.121-aa,.121+aa,abs(st.y-.171)));
+    float slots=(1.-smoothstep(.016-aa,.016+aa,abs(fract(drain/.067)-.5)*.067))*(1.-smoothstep(.079,.093,abs(st.y-.171)));
+    rgb=mix(rgb,vec3(.36,.35,.34)*(1.-.73*slots),metal);
+ }
+ if(COLOR.g>.8)rgb=vec3(1.14,1.11,1.058);
+ if(COLOR.b>.2){
+    vec2 local=point.xz-vec2(10708.,6873.);
+    vec2 tile=vec2(dot(local,vec2(.987,.16)),dot(local,vec2(-.16,.987)));
+    tile.x+=.39*mod(floor(tile.y/.4),2.);
+    vec2 d=abs(fract(tile/vec2(.78,.4)+.5)-.5)*vec2(.78,.4);
+    float line=min(d.x,d.y);
+    rgb=mix(vec3(.84,.744,.602),vec3(.92,.853,.739),step(.75,COLOR.b));
+    rgb*=1.-.34*(1.-smoothstep(.004-aa,.008+aa,line))*close;
+ }
  rgb*=1.-.13*edge*(1.-curb);
  vec3 n=normalize(face);
  float h=-stone*close*(bevel*.0028+joint*.0015)-channel*.006;
@@ -88,6 +110,10 @@ void fragment(){
     ALBEDO*=1.+blend*afternoon*road*(1.-channel)*(.14*weave+.037*cloud);
     ALBEDO*=mix(vec3(1.),mix(vec3(.61,.64,.76),vec3(.66,.645,.69),blend),afternoon);
     EMISSION+=fill*afternoon;
+ }
+ if(point.x>10642. && point.x<10753.){
+    ALBEDO*=vec3(1.255,1.17,.873);
+    EMISSION+=rgb*afternoon*vec3(.133,.10,.052);
  }
  ROUGHNESS=.87;
  if(storm_wet>0. || storm_amount>0.)storm_finish(point,n,normalize(CAMERA_POSITION_WORLD-point),false,rgb.r,ALBEDO,ROUGHNESS);

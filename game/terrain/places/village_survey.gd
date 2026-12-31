@@ -238,6 +238,11 @@ func take(source,key,geometry,edges,groups)->bool:
 			var kept=PackedByteArray()
 			var pos=0
 			for span in info.rails[2]:
+				# Open the three front bays of the tea garden. Retain the two returns.
+				if source=="wheat/dongcha/village.bin" and int(span[0]) in [517752,518328,518904]:
+					kept.append_array(geometry[j].slice(pos,(int(span[0])-72)*stride))
+					pos=(int(span[0])+int(span[1]))*stride
+					continue
 				if source=="wheat/dongcha/village.bin" and (int(span[0]) in [460512,461052] or (span[0]>=510804 and span[0]<=515232)):continue
 				kept.append_array(geometry[j].slice(pos,int(span[0])*stride))
 				pos=(int(span[0])+int(span[1]))*stride

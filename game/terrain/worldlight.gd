@@ -157,6 +157,15 @@ func advance(delta: float):
 			sun.light_energy*=1.+1.33*clear
 			env.ambient_light_color=env.ambient_light_color.lerp(Color("bba6c3"),.54*clear)
 			env.tonemap_exposure*=1.+.053*clear
+	# Dongcha afternoon. Match the southwest sun on the stalls, street and sky.
+	var bazaar=(1.-smoothstep(32.,54.,Vector2(last_eye.x-10699.,last_eye.z-6871.).length()))*smoothstep(12.,15.4,hour)*(1.-smoothstep(15.8,18.,hour))*(1.-smoothstep(.0,.5,rain))
+	if bazaar>0.:
+		var west=sun.global_basis.z.lerp(Vector3(-.324,.515,.794),bazaar).normalized()
+		sun.look_at(sun.global_position-west,Vector3.UP)
+		for receiver in receivers:receiver.set_shader_parameter("sun_dir",west)
+		lane_paint.set_shader_parameter("afternoon",bazaar)
+		env.ambient_light_color=env.ambient_light_color.lerp(Color("b7b5e2"),.64*bazaar)
+		env.tonemap_exposure*=1.+.096*bazaar
 	# Fog fades at camera height above *local* terrain, keeping the mountain
 	# streets in their own air. Atlas views must still show the archipelago.
 	var survey := smoothstep(180.,1850.,altitude)
