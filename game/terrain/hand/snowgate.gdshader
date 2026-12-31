@@ -8,6 +8,7 @@ uniform vec4 grout : source_color;
 uniform int course=0;
 uniform bool eaves=false;
 uniform bool tread=false;
+uniform bool painted=false;
 uniform bool full_board=false;
 varying vec3 p;
 varying vec3 face;
@@ -56,9 +57,13 @@ void fragment(){
 	lum*=1.+min(a.b-.5,0.)*.32;
 	lum*=1.+piece*(fract(seed*7.31)-.5)*fade;
 	if(course==5)lum=mix(1.,lum,.55);
+	if(painted){
+		float grain=sin(st.y*269.+seed*18.+sin(st.x*3.3+st.y*7.8)*1.83);
+		lum=1.+.059*(seed-.5)*fade+.032*grain*exp(-aa.y*180.)+.086*(a.a-.5);
+	}
 	vec3 col=pow(COLOR.rgb,vec3(2.2))*lum;
 	vec3 bent=n-((a.r-.5)*u+(a.g-.5)*v)*(.08+.19*rock);
-	if(course==5)bent=mix(n,bent,.25);
+	if(course==5 || painted)bent=mix(n,bent,.25);
 	if(course!=0){
 		vec2 slab=smoothstep(.5*joint-aa,.5*joint+aa,d);
 		float mask=(1.-slab.x*slab.y)*fade;
