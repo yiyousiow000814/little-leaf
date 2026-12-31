@@ -8,7 +8,7 @@ const ORIGIN=Vector3(5713.3,93.5,8866.7)
 const X=Vector3.RIGHT
 const Y=Vector3.UP
 const Z=Vector3.BACK
-const STONE="c3b59c"
+const STONE="cebe9e"
 const TRIM="e6dcc6"
 const PITCH=[Vector2(-4.8,2.62),Vector2(-2.82,5.82),Vector2(0,7.01),Vector2(2.82,5.82),Vector2(4.8,2.62)]
 var v:=PackedVector3Array()
@@ -100,6 +100,23 @@ func pigment(hex:String,kind=0,variation=.0):
 func piece(x,y,z,w,h,d,col):
 	box(Vector3(x,y,z),Vector3(w,h,d),col)
 
+# Cut stone arrises catch light without painted bright lines.
+func ashlar(o,size,cl,d):
+	var r=size*.5
+	var rim=[Vector3(-r.x,0,-r.z+d),Vector3(-r.x,0,r.z-d),Vector3(-r.x+d,0,r.z),Vector3(r.x-d,0,r.z),
+		Vector3(r.x,0,r.z-d),Vector3(r.x,0,-r.z+d),Vector3(r.x-d,0,-r.z),Vector3(-r.x+d,0,-r.z)]
+	var high=o+Y*r.y
+	for k in 8:
+		var p=rim[k]
+		var q=rim[(k+1)%8]
+		var a=high+p-Y*d
+		var b=high+q-Y*d
+		var u=high+p-p.normalized()*d
+		var w=high+q-q.normalized()*d
+		face(u,a,b,w,cl)
+		face(a,a-Y*(size.y-d),b-Y*(size.y-d),b,cl)
+		for point in [high,w,u]:vertex(point,Y,cl)
+
 func window(x,y,w,h):
 	var trim=pigment(TRIM)
 	var shadow=pigment("857765")
@@ -108,7 +125,12 @@ func window(x,y,w,h):
 		piece(x,y+s*(h*.5+.045),0,w,.09,.14,trim)
 		piece(x+s*(w*.5-.019),y,-.088,.038,h,.136,shadow)
 		piece(x,y+s*(h*.5-.02),-.088,w-.08,.04,.132,shadow)
-	piece(x,y-h*.5-.08,.049,w+.24,.09,.274,pigment("c6bba2"))
+	ashlar(Vector3(x,y-h*.5-.081,.061),Vector3(w+.24,.096,.303),pigment("c6bba2"),.012)
+	piece(x,y-h*.5-.147,.013,w+.141,.042,.157,pigment("938470"))
+	for s in [-1.,1.]:
+		piece(x+s*(w*.5+.076),y,.082,.021,h+.166,.02,pigment("d7cbb2"))
+		piece(x+s*(w*.5-.054),y,-.046,.033,h-.08,.047,trim)
+		piece(x,y+s*(h*.5-.055),-.046,w-.14,.034,.046,trim)
 	piece(x,y,-.05,.039,h,.049,trim)
 	piece(x,y+.132,-.05,w,.04,.05,trim)
 	plane(Vector3(x,y,-.107),X*w,Y*h,pigment("797791",3))
@@ -126,21 +148,31 @@ func elevation(half,gable,holes):
 			wall(lo,hi,hole[2]+hole[3],2.62)
 			if hole[1]<1.:window(x,hole[2]+hole[3]*.5,hole[1],hole[3])
 			elif hole[1]==1.:
-				for s in [-1.,1.]:piece(x+s*.54,1.075,-.034,.08,2.15,.24,pigment("90795d"))
-				piece(x,2.21,-.034,1.16,.12,.24,pigment("90795d"))
+				# Match the inward-swinging 918 x 2060 leaf, recessed 411 mm.
+				# The stop overlaps its edges but ends clear of the top rail.
+				var timber=pigment("90795d")
+				var stop=pigment("755c43")
+				for s in [-1.,1.]:
+					piece(x+s*.54,1.075,-.034,.08,2.15,.24,timber)
+					piece(x+s*.519,1.075,-.26,.058,2.15,.212,timber)
+					piece(x+s*.462,1.066,-.337,.063,2.132,.057,stop)
+				piece(x,2.21,-.034,1.16,.12,.24,timber)
+				piece(x,2.141,-.26,.98,.102,.212,timber)
+				piece(x,2.069,-.337,.86,.045,.057,stop)
+				piece(x,.005,-.173,.972,.018,.384,timber)
 		start=hi
 	if not gable:return
 	piece(0,2.631,.024,9.15,.124,.132,pigment("917752"))
 	for i in range(-23,23):
 		var l=maxf(-4.55,i*.2)
 		var r=minf(4.55,i*.2+.2)
-		var cl=pigment("b5a488",1,.039)
+		var cl=pigment("b5a488",1,.065)
 		var a=top(l)
 		var b=top(r)
 		var sill=4.35 if l>=-.4 and r<=.4 else 2.686
 		face(Vector3(l,sill,0),Vector3(r,sill,0),Vector3(r,b,0),Vector3(l,a,0),cl)
 		if sill>3.:piece((l+r)*.5,3.018,-.04,r-l,.664,.08,cl)
-		if l!=-.4:piece(l,(sill+a)*.5,.013,.023,a-sill,.034,pigment("c1ac8a"))
+		if l!=-.4:piece(l,(sill+a)*.5,.003,.015,a-sill,.011,pigment("a49270",1))
 	window(0,3.85,.75,1.)
 
 func wall(lo,hi,bottom,ceiling):
@@ -167,7 +199,7 @@ func barn():
 				var w=.54 if i%2==0 else .31
 				var block=pigment("d5bd91",0,.068)
 				var y=.34+(i+.5)*.255
-				piece(sx*(5.158-w*.5),y,sz*(4.607-(.84-w)*.5),w,.247,.84-w,block)
+				ashlar(Vector3(sx*(5.158-w*.5),y,sz*(4.607-(.84-w)*.5)),Vector3(w,.247,.84-w),block,.012)
 				piece(sx*(5.152-w*.5),y+.126,sz*(4.601-(.84-w)*.5),w-.02,.007,.82-w,pigment("a49074"))
 	for side in [-1.,1.]:piece(0,2.814,4.47*side,10.2,.388,.16,pigment("a68e71"))
 	for i in 4:
@@ -175,16 +207,22 @@ func barn():
 		var b=Vector3(0,PITCH[i+1].y,PITCH[i+1].x)
 		var normal=(b-a).cross(X).normalized()
 		var rot=Basis(X,normal,(b-a).normalized())
-		box((a+b)*.5+Y*.07,Vector3(10.9,.14*normal.y,a.distance_to(b)),pigment("9aa1a0",1),rot)
+		box((a+b)*.5+Y*.07,Vector3(10.9,.14*normal.y,a.distance_to(b)),pigment("9aa1a0",8),rot)
 		for side in [-1.,1.]:
 			box((a+b)*.5+X*5.46*side+Y*.053,Vector3(.12,.216,a.distance_to(b)+.06),pigment("c6b394"),rot)
 		for j in range(-12,13):
 			var p=X*(j*.42)+Y*.14
-			box((a+b)*.5+p+normal*.026,Vector3(.036,.055,a.distance_to(b)+.052),pigment("889294",0,.042),rot)
+			box((a+b)*.5+p+normal*.015,Vector3(.022,.032,a.distance_to(b)+.032),pigment("707d82",0,.042),rot)
 			if j in [-8,2,11]:
-				box((a+b)*.5+p+normal*.056,Vector3(.029,.008,.12+.16*absf(sin(5*j+2*i))),pigment("ab8667"),rot)
+				box((a+b)*.5+p+normal*.033,Vector3(.029,.008,.12+.16*absf(sin(5*j+2*i))),pigment("a37958"),rot)
 	for s in [-1.,1.]:
-		piece(0,2.65,s*4.81,11.,.119,.143,pigment("8d8b7c"))
+		var ledge=Vector3(0,2.66,s*4.83)
+		for i in 12:
+			var a=Vector3(0,-sin(PI*i/12.),cos(PI*i/12.))*.087
+			var b=Vector3(0,-sin(PI*(i+1)/12.),cos(PI*(i+1)/12.))*.087
+			plane(ledge+.5*(a+b),X*11.,b-a,pigment("8d8b7c"))
+			for side in [-1.,1.]:
+				for p in [Vector3.ZERO,a,b]:vertex(ledge+X*side*5.5+p,X*side,pigment("c3b495"))
 	piece(0,7.155,0,10.95,.072,.185,pigment("9c9c93"))
 
 func turn(o,profile,cl,steps=14):
@@ -209,17 +247,23 @@ func stall():
 	for i in 4:
 		var y=.9+.305*i
 		piece(4.752,y,.4,.659,.048,2.58,pigment("ce995a"))
-		for j in 11:
-			var o=Vector3(4.942+.013*sin(i*4.1+j*3.5),y+.024,.4+(j-5)*.226+.009*sin(i+4*j))
-			var glass=pigment(["785033","88553c","795433","59413a","705041"][(j*3+i*4)%5],0,.08)
-			var neck=dice.randf_range(.117,.159)
-			turn(o,[[.07,0],[.092,.038],[.084,neck],[.057,neck+.033],[.057,neck+.052]],glass)
-			turn(o+Y*(neck+.051),[[.061,0],[.062,.018],[0,.02]],pigment("caa069"))
+		piece(5.083,y-.017,.4,.026,.04,2.575,pigment("976c49"))
+		var count=[9,10,11,10][i]
+		var spacing=2.48/count
+		for j in count:
+			var o=Vector3(4.936+dice.randf_range(-.021,.038),y+.024,.4+(j-(count-1)*.5)*spacing+dice.randf_range(-.008,.008))
+			var glass=pigment(["775135","796044","7b4c2d","4d4c49","544337"][dice.randi_range(0,4)],7,.093)
+			var neck=dice.randf_range(.126,.171)+(.014 if i==0 else .0)
+			var radius=spacing*dice.randf_range(.369,.428)
+			turn(o,[[radius*.84,0],[radius,.016],[radius,neck-.028],[radius*.95,neck],[.052,neck+.026],[.052,neck+.046]],glass,20)
+			turn(o+Y*(neck+.042),[[.052,0],[.061,.004],[.06,.016],[.05,.02],[0,.02]],pigment("af8757"),18)
+			if j%3!=1:
+				turn(o,[[radius*1.011,neck*.29],[radius*1.011,neck*.61]],pigment("b29668",0,.13),20)
 	for z in [-.31,1.11]:
 		piece(5.027,2.175,z,.012,.211,.012,dark)
 		turn(Vector3(5.027,2.061,z),[[.13,0],[.128,.021],[.04,.105],[.016,.105]],pigment("bd8d53"))
 		turn(Vector3(5.027,2.061,z),[[0,-.078],[.049,-.054],[.064,.01],[0,.011]],pigment("ffd388",5))
-		if z<0.:piece(4.806,1.565,.4,.012,1.373,2.56,pigment("b89553",5))
+		if z<0.:piece(4.699,1.565,.4,.012,1.373,2.56,pigment("af8e57",5))
 	for i in 11:
 		var z=-1.35+(i+.5)*3.5/11.
 		var cl=pigment("eee4cf" if i%2==0 else "c99a5a")
@@ -246,14 +290,18 @@ func stall():
 		for s in [-1.,1.]:
 			piece(.4*s,.073,z,.031,.117,.635,pigment("be935d"))
 			piece(0,.073,z+.304*s,.79,.118,.025,pigment("b7824c"))
-		for j in 30:
-			var o=Vector3((j%6-2.5)*.12,.05,(floori(j/6.)-2.)*.106+z)+Vector3(dice.randf_range(-.012,.012),dice.randf_range(-.014,.016),dice.randf_range(-.009,.009))
-			var col=pigment(["c64b28","ec8732","ceb16c"][i],0,.145)
-			var tip=.095+.011*cos(j*3.3)
+		for j in 50:
+			var upper=j>=30
+			var row=floori((j-30)/5.) if upper else floori(j/6.)
+			var col_id=(j-30)%5 if upper else j%6
+			if upper and dice.randf()<.325:continue
+			var o=Vector3((col_id-(2. if upper else 2.5))*.12,.119 if upper else .052,(row-(1.5 if upper else 2.))*.106+z)+Vector3(dice.randf_range(-.012,.012),dice.randf_range(-.014,.016),dice.randf_range(-.009,.009))
+			var col=pigment(["b84930","db833b","caae72"][i],0,.145)
+			var tip=.094+dice.randf_range(-.013,.016)
 			if i==1:
-				turn(o,[[.023,0],[.051,.062],[.043,tip],[0,tip+.008]],col,11)
+				turn(o,[[.025,0],[.043,.029],[.05,.062],[.043,tip-.01],[.025,tip],[0,tip+.005]],col,11)
 			else:
-				turn(o,[[.027,0],[.062,.039],[.055,tip*.81],[.029,tip],[0,tip-.009]],col,12)
+				turn(o,[[.024,0],[.046,.011],[.057,.039],[.056,tip*.7],[.045,tip*.91],[.026,tip],[0,tip-.009]],col,12)
 			if i==0 or (i==1 and j%4==0):
 				var leaf=Vector3(.019*cos(j),.008,.021*sin(j))
 				plane(o+Y*tip+leaf*.45,leaf*1.8,leaf.cross(Y)*.6,pigment("718345"))
@@ -279,24 +327,29 @@ func boundary(x,start,end,width):
 		var pitch=(end-start)/sections
 		while z<end-.001:
 			var stop=minf(end,z+(.5*pitch if z==start and i==1 else pitch))
-			var drop=0. if x>4. else (.13 if z>=7.04 else 0.)
+			var drop=.13 if x<4. and z>=7.04 else 0.
+			if x<4. and z<7.04:stop=minf(stop,7.045)
 			var h=.268 if i!=3 else .092
 			var w=width if i!=3 else width+.094
 			var y=(.083+.282*i if i!=3 else .852)-drop
 			var dist=stop-z
 			if i==0:
-				piece(x,.242-drop,(z+stop)*.5,width-.046,1.11,dist,pigment("827769"))
-			var tile=pigment("d8c6a0" if i==3 else STONE,9,.069)
-			piece(x,y,(z+stop)*.5,w,h,dist-.012,tile)
-			# Fine lit arris below the cap.
-			for s in [-1.,1.]:
-				piece(x+s*w*.5,y+h*.5-.011,(z+stop)*.5,.009,.015,dist-.019,pigment("ddd0b3",9))
+				piece(x,.242-drop,(z+stop)*.5,width-.046,1.11,dist,pigment("71675a"))
+			var tile=pigment("d8c7a8" if i==3 else STONE,9,.069)
+			ashlar(Vector3(x,y,(z+stop)*.5),Vector3(w,h,dist-.013),tile,.016)
 			z=stop
 
 func garden():
 	boundary(3.55,4.63,9.46,.35)
 	boundary(5.903,-12.88,-2.50,.39)
 	boundary(5.903,2.52,4.44,.39)
+	# Bed the joints just below the cut edges so a foot ray never drops
+	# through to the sloping soil when it crosses between stones.
+	var bed=[]
+	for edge in [-.592,1.392]:
+		for x in [5.12,15.13-.43*edge]:
+			bed.append(Vector3(x,-.0085-.008*(x-5.)-.011*edge,edge))
+	face(bed[0],bed[2],bed[3],bed[1],pigment("8e7961"))
 	# Each runner ends at the actual oblique edge of the sidewalk.
 	for lane in 5:
 		var z=-.6+.4*lane
@@ -313,36 +366,63 @@ func garden():
 				px+=.0065 if pair[0]==x else -.0065
 				var pz=pair[1]+(.006 if pair[1]==z else -.006)
 				corners.append(Vector3(px,-.005-.008*(px-5.)-.011*pz,pz))
-			face(corners[0],corners[1],corners[2],corners[3],cl)
+			var mid=(corners[0]+corners[1]+corners[2]+corners[3])*.25
 			for k in 4:
 				var a=corners[k]
 				var b=corners[(k+1)%4]
-				face(a,a-Y*.129,b-Y*.129,b,pigment("aa9272"))
+				var u=a.lerp(mid,.042)
+				var w=b.lerp(mid,.042)
+				for pt in [mid,w,u]:vertex(pt,Y,cl)
+				face(u,a-Y*.003,b-Y*.003,w,cl)
+				face(a-Y*.003,a-Y*.129,b-Y*.129,b-Y*.012,pigment("917b61"))
 			x=end
+	# Bundles follow the bank. Twine compresses the stalks at each tie.
+	dice.seed=113674
 	for i in 3:
-		batch=Transform3D(Basis(Y,.08*i),Vector3(6.49+.655*(i%2)+.292*(i/2),.132+.498*(i/2),6.152-.534*(i%2)-.23*(i/2)))
-		var straw=pigment("b99553",6)
-		for j in 24:
-			var ends=[]
-			for a in [TAU*j/24.,TAU*(j+1)/24.]:
-				ends.append(Vector3(.288*signf(cos(a))*pow(absf(cos(a)),.56),.245*signf(sin(a))*pow(absf(sin(a)),.56),0))
-			var along=Z*.616
-			face(ends[0]-along,ends[1]-along,ends[1]+along,ends[0]+along,straw)
-			for side in [-1.,1.]:
-				for point in [Vector3.ZERO,ends[0],ends[1]]:vertex(along*side+point,Z*side,straw)
-
-		for z in [-.355,.355]:
-			for x in [-.312,.312]:piece(x,0,z,.018,.503,.035,pigment("81633e"))
-			piece(0,.254,z,.629,.019,.031,pigment("916d43"))
-		for k in 508:
-			var a=Vector3(dice.randf_range(-.308,.308),dice.randf_range(-.213,.212),dice.randf_range(-.65,.65))
-			match k%4:
-				0:a.y=.227+dice.randf()*.025
-				1:a.x=.294+dice.randf()*.02
-				2:a.z=.616+dice.randf()*.029
-				3:a.x=-.299
-			var axis=Vector3(dice.randf_range(-.051,.051),dice.randf_range(-.043,.043),.133)
-			plane(a,axis,(X+Y)*.012,pigment("d6b572",0,.164))
+		var o=[Vector3(6.65,.009,6.19),Vector3(7.26,.01,5.73),Vector3(6.98,.401,5.97)][i]
+		batch=Transform3D(Basis(X,.102)*Basis(Y,[.07,.13,.09][i]),o)
+		var rings=[]
+		var straw=pigment("b79558",6)
+		for z in [-.61,-.48,-.342,0.,.342,.48,.61]:
+			var ring=[]
+			for j in 32:
+				var a=j*TAU/32.
+				var p=Vector3(.298*signf(cos(a))*pow(absf(cos(a)),.25),.202*signf(sin(a))*pow(absf(sin(a)),.294),0)
+				var scale=.96 if absf(z)==.342 else dice.randf_range(.99,1.055)
+				ring.append(p*scale+Z*z)
+			if not rings.is_empty():
+				var prev=rings.back()
+				for j in 32:
+					var k=(j+1)%32
+					face(prev[j],prev[k],ring[k],ring[j],straw)
+			if absf(z)==.342:
+				for j in 32:
+					var u=ring[j]
+					var w=ring[(j+1)%32]
+					beam(u+.005*(u-Z*z).normalized(),w+.005*(w-Z*z).normalized(),.014,.014,pigment("ad905e"))
+			if absf(z)==.61:
+				for j in 32:
+					var p=ring[j]
+					var q=ring[(j+1)%32]
+					for pt in [Z*z,p,q]:vertex(pt,Z*signf(z),straw)
+					for k in 18:
+						var start=p.lerp(q,dice.randf())-Z*signf(z)*.044
+						var tip=start+Vector3(dice.randf_range(-.091,.091),dice.randf_range(-.086,.073),signf(z)*dice.randf_range(.067,.186))
+						var width=(q-p).normalized()*.006
+						for pt in [start-width,tip,start+width]:vertex(pt,Z*signf(z),pigment("c8ae76",0,.21))
+			rings.append(ring)
+		for k in 660:
+			var j=dice.randi_range(0,31)
+			var t=dice.randf()
+			var cl=pigment("c0a369",0,.232)
+			for idx in range(1,rings.size()):
+				var p=rings[idx-1][j].lerp(rings[idx-1][(j+1)%32],t)
+				var q=rings[idx][j].lerp(rings[idx][(j+1)%32],t)
+				var normal=Vector3(p.x,p.y,0).normalized()
+				var w=normal.cross(Z)*.007
+				var belly=p.lerp(q,dice.randf_range(.13,.87))+normal*dice.randf_range(.003,.044)+w*dice.randf_range(-3.3,3.3)
+				plane((p+belly)*.5,belly-p,w,cl)
+				plane((q+belly)*.5,q-belly,w,cl)
 	batch=Transform3D.IDENTITY
 
 func emit(meshes,slot):
@@ -360,45 +440,66 @@ func emit(meshes,slot):
 
 func meadow():
 	# A continuous, fine understorey merging into the village tufts.
-	for i in 35700:
+	dice.seed=1136701
+	for i in 43100:
 		var x=dice.randf_range(3.7,16.4)
 		var z=dice.randf_range(-8.,9.4)
 		var edge=15.08-x-.431*z
 		if edge<0. or (x<5.16 and z<4.59):continue
 		var trail=absf(z-.4)-1.
-		var track=absf(x-4.78-.073*z)-.815+.106*sin(z*2.4)
+		var track=absf(x-4.78-.073*z)-.815+.106*sin(z*2.4)+.038*cos(5.1*z)
 		if trail<.0 or z>4.5 and track<-.1:continue
 		if x<6.12 and x>5.685 and absf(z)>2.48:continue
-		if x<6.36 and absf(z-.4)<2.06:continue
+		if x<6.06 and absf(z-.4)<1.9:continue
 		var weight=smoothstep(-8.,-5.,z)*(1.-smoothstep(8.05,9.4,z))
-		if z>4.57:weight*=smoothstep(-.13,.42,track)
+		if z>4.57:weight*=smoothstep(-.15,.23,track)
 		if dice.randf()>weight:continue
 		var patch=.51+.23*sin(1.4*x-.67*z)+.16*cos(3.*z+.7*x)+.1*sin(4.*x+z)
-		var h=(.058+.115*patch)*dice.randf_range(.59,1.11)*(.64+.36*smoothstep(0.,.29,trail))
-		if dice.randf()<.094:h*=1.98
+		var h=(.071+.098*patch)*dice.randf_range(.59,1.11)*(.64+.36*smoothstep(0.,.29,trail))
+		if dice.randf()<.071:h*=1.83
+		var tuft=sin(3.5*x+z)*cos(4.1*z-x)+.46*sin(5.1*x+1.6*z)
+		h+=.39*smoothstep(.87,1.28,tuft)*dice.randf()
 		var o=Vector3(x,height(x,z)-.044-.035*smoothstep(13.,15.,x+.44*z),z)
 		var angle=dice.randf()*TAU
-		var cl=Color("8d9f58").lerp(Color("bdcc80"),patch)*dice.randf_range(.88,1.11)
+		var cl=Color("606e48").lerp(Color("849a59"),patch)*dice.randf_range(.88,1.11)
 		for j in 3:
 			var turn_angle=angle+2.094*j
 			var dir=Vector3(cos(turn_angle),0,sin(turn_angle))
-			var w=dir.cross(Y)*dice.randf_range(.006,.013)
+			var w=dir.cross(Y)*dice.randf_range(.004,.0095)
 			var a=o+dir*.025
 			var tip=a+Y*(.034+h*dice.randf_range(.72,1.2))+dir*h*.33+X*.021
 			var normal=(Y+dir*.26).normalized()
-			var root=cl*.54
+			var root=cl
 			root.a=.7
 			cl.a=.8
 			vertex(a-w,normal,root)
 			vertex(tip,normal,cl)
 			vertex(a+w,normal,root)
-		if patch>.58 and dice.randf()<.038:
+		if tuft>.26 and dice.randf()<.036:
 			var bloom=o+Y*(h+.103)+X*.036
 			beam(o,bloom,.004,.004,pigment("8d9b54"))
 			for j in 5:
 				var dir=Vector3(cos(j*TAU/5.),.275,sin(j*TAU/5.))
 				plane(bloom+.014*dir,dir*.027,dir.cross(Y)*.016,pigment("fff7e9",8))
 			plane(bloom+Y*.004,X*.014,Z*.014,pigment("e4b451",8))
+
+	# Taller tussocks break the even sward where the trail is not walked.
+	for patch in [Vector3(10.63,.52,4.68),Vector3(9.47,.32,6.52),Vector3(8.34,.29,3.58),Vector3(12.49,.41,2.68),Vector3(8.17,.32,-4.78),Vector3(7.44,.36,-3.6)]:
+		for i in 144:
+			var theta=dice.randf()*TAU
+			var radius=sqrt(dice.randf())
+			var spread=Vector3(cos(theta),0,sin(theta))*radius
+			var x=patch.x+.38*spread.x
+			var z=patch.z+.29*spread.z
+			var a=Vector3(x,height(x,z)-.034,z)
+			var h=patch.y*(1.-.64*radius*radius)*dice.randf_range(.65,1.12)
+			var bend=spread*.112+X*.036
+			var axis=Vector3(-sin(theta),0,cos(theta))*.008
+			var mid=a+Y*(.64*h)+bend*.26
+			var tip=a+Y*h+bend
+			var cl=pigment("737e4d",0,.21)
+			face(a-axis,a+axis,mid+axis,mid-axis,cl,Y)
+			for pt in [mid-axis,tip,mid+axis]:vertex(pt,Y,cl)
 
 func build(meshes,slot):
 	dice.seed=11367

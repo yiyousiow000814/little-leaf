@@ -276,17 +276,19 @@ void fragment(){
     vec2 yard=vec2(dot(delta,vec2(.9079,-.4192)),dot(delta,vec2(.4192,.9079)));
     float x=yard.x,z=yard.y;
     float reach=smoothstep(2.6,4.5,x)*smoothstep(-9.,-5.5,z)*(1.-smoothstep(8.1,10.3,z))*(1.-smoothstep(15.12,15.82,x+.431*z));
-    float trail=abs(x-4.78-.073*z)-.815+.106*sin(z*2.4);
+    float trail=abs(x-4.78-.073*z)-.815+.106*sin(z*2.4)+.038*cos(5.1*z);
     float track=smoothstep(4.2,4.85,z)*(1.-smoothstep(-.11,.23,trail+.11*(small-.5)));
     float patch=.51+.23*sin(1.4*x-.67*z)+.16*cos(3.*z+.7*x)+.1*sin(4.*x+z);
-    vec3 meadow=mix(vec3(.509,.6,.345),vec3(.668,.766,.438),patch)*(.93+.13*small);
+    vec3 meadow=mix(vec3(.565,.674,.427),vec3(.702,.82,.485),patch)*(.93+.13*small);
     float tread=1.-smoothstep(.96,1.15,abs(z-.4)+.083*(small-.5));
     vec3 path_color=vec3(.839,.72,.531)*(.903+.079*mid+.135*small);
     float base_dist=min(length(vec2(x-3.55,min(0.,z-4.63))),
                         length(vec2(x-5.9,max(0.,z-4.44)+max(0.,2.5-abs(z)))));
     float contact=.24*(1.-smoothstep(.1,.47,base_dist));
-    contact=max(contact,.38*(1.-smoothstep(.68,1.19,length((yard-vec2(6.82,5.91))*vec2(1.24,.91)))));
-    c=mix(c,mix(meadow,path_color,max(track,tread))*(1.-contact),reach);
+    contact=max(contact,.38*(1.-smoothstep(.68,1.19,length((yard-vec2(6.95,5.97))*vec2(1.24,.91)))));
+    float wear=smoothstep(5.09,5.26,x)*(1.-smoothstep(5.9,6.41,x))*(1.-smoothstep(1.76,2.58,abs(z-.18)+.26*(small-.5)));
+    float traffic=max(max(track,tread),wear*.87);
+    c=mix(c,mix(meadow,path_color,traffic)*(1.-contact),reach);
   }
   if(layer==0 && connected)c=kasa_finish(c,st,lit,norm,mid,small,broken+.5);
  }else{
