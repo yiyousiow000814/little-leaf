@@ -3,6 +3,7 @@ extends RefCounted
 # Instantiate once per district. Keep the original GLB colors and dimensions.
 const DIR = "res://town/furnish/"
 const PAINT = preload("res://town/furnish.gdshader")
+const Workshop = preload("res://town/workshop.gd")
 const Detail = preload("res://town/furnish_detail.gd")
 var models: Dictionary
 var homes: Dictionary
@@ -80,9 +81,10 @@ func _read(file: FileAccess, span: Array) -> PackedByteArray:
 	file.seek(int(span[0]))
 	return file.get_buffer(int(span[1])).decompress(int(span[2]),FileAccess.COMPRESSION_DEFLATE)
 
-func model(key: String, cut_at:=0., extension:=0., station:=false, low:=false) -> ArrayMesh:
+func model(key: String, cut_at:=0., extension:=0., station:=false, low:=false, workshop:=false) -> ArrayMesh:
 	var variant:=key if extension==0. else "%s/%f/%f"%[key,cut_at,extension]
 	if low:variant+="/under_window"
+	if workshop:variant+="/open"
 	if cache.has(variant):
 		return cache[variant]
 	if paints.is_empty():
@@ -99,6 +101,7 @@ func model(key: String, cut_at:=0., extension:=0., station:=false, low:=false) -
 		banks[part] = FileAccess.open(DIR+path, FileAccess.READ)
 	var data = _read(banks[part],entry)
 	var shape = ArrayMesh.new()
+	var insert=Workshop.new() if workshop else null
 	var cursor = 0
 	var originals := []
 	while cursor < data.size():
@@ -150,10 +153,12 @@ func model(key: String, cut_at:=0., extension:=0., station:=false, low:=false) -
 		var flags := Detail.prepare(arrays,key.begins_with("蔬果台"))
 		if key == "小铁炉_B@眠" and flags:
 			Detail.fit_firebox(arrays)
+		if insert:insert.open_mouth(arrays,key)
 		if station: originals.append(arrays)
 		shape.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},flags)
 		shape.surface_set_material(shape.get_surface_count()-1,paints[layer])
 	assert(cursor == data.size())
+	if insert:insert.finish(shape,key)
 	if station: shape.set_meta("station_arrays", originals)
 	if key.begins_with("架着修的小船_"):
 		Detail.stem(shape,paints[0])
@@ -312,7 +317,17 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 		var flue:bool=exact and row[9]=="flue"
 		if district=="leaf" and id in preload("res://terrain/rooms/decor/station.gd").STREET:
 			instance.set_meta("station_source",row[0])
-		instance.mesh = model(row[0],row[8],row[7]) if flue else model(row[0],0.,0.,instance.has_meta("station_source"),low)
+		var shop_detail=Workshop.applies(district,id,row[0])
+		instance.mesh = model(row[0],row[8],row[7]) if flue else model(row[0],0.,0.,instance.has_meta("station_source"),low,shop_detail)
+		if shop_detail and row[0]==Workshop.OVEN:
+			var glow=OmniLight3D.new()
+			glow.position=Vector3(0,1.13,.44)
+			glow.light_color=Color("ff9442")
+			glow.light_energy=.54
+			glow.omni_range=.7
+			glow.omni_attenuation=1.12
+			glow.light_specular=.08
+			instance.add_child(glow)
 		if exact or row[0].begins_with("听故事的圆毯") or (district=="wheat" and id=="2244" and row[0].begins_with("圆书架")):
 			instance.set_meta("use_geometry",true)
 		instance.position = Vector3(row[1],row[2],row[3])
