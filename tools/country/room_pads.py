@@ -17,8 +17,43 @@ import numpy as np
 from floor_grade import foundations
 from maiqiu_field import LAND, block, grades, interpolate
 
+from functools import lru_cache
+import shapely as sh
+from snow_streets import batches, ROOT
+
+
+@lru_cache(maxsize=2)
+def street_edges(area):
+    # Existing road elevations and retaining edges take precedence outside
+    # a floor. Distance is measured against triangles, not street centrelines.
+    faces = []
+    if (ROOT / "town" / area / "streets.json").exists():
+        for kind, _, _, raw in batches(area):
+            if not raw[0] or kind not in {"Asphalt", "Sidewalk", "SandRoad", "Kerb",
+                                         "Paving", "Path", "Drain", "Stone"}:
+                continue
+            points = np.frombuffer(raw[0], "<f4").reshape(-1, 3, 3)
+            triangles = sh.polygons(points[:, :, [0, 2]])
+            faces.extend(triangles[sh.area(triangles) > 1e-6])
+    return sh.STRtree(faces)
+
+
+def protect_streets(area, x, z, distance, cut):
+    outside = (cut > .0001) & (distance > 1.42)
+    if not outside.any():
+        return
+    samples = sh.points(x[outside], z[outside])
+    pairs, gap = street_edges(area).query_nearest(samples, max_distance=3.,
+                                                  return_distance=True, all_matches=False)
+    weights = np.ones(len(samples))
+    t = ((gap-.8)/2.2).clip(0, 1)
+    weights[pairs[0]] = t*t*(3-2*t)
+    cut[outside] *= weights
+
+
 OUTPUT = "rooms/room_pads"
 CHECKED = {
+    "aurora": {2010, 11619, 11621, 11624, 11628, 11637, 11648, 11655},
     "moss": {12332, 12334},
     "sandpost": {11344, 11356},
 }
@@ -92,6 +127,8 @@ def survey(audit):
             # combine adjoining slabs by minimum height, never by adding cuts.
             t = ((distance[mask]-HALO)/BLEND).clip(0, 1)
             cut = (ground-y+CLEARANCE) * (1-t*t*(3-2*t))
+            if area not in {"moss", "sandpost"}:
+                protect_streets(area, x, z, distance[mask], cut)
             # The raised entrance path is east of the kitchen in 12334.
             # Blend the cut into the rear bank, leaving its abutment intact.
             if area == "moss" and key == "12334":
