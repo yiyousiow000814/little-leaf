@@ -142,7 +142,11 @@ func advance(delta: float):
 	# Fog fades at camera height above *local* terrain, keeping the mountain
 	# streets in their own air. Atlas views must still show the archipelago.
 	var survey := smoothstep(180.,1850.,altitude)
-	env.fog_density *= 1.-survey
+	# Use the same cooler air column for relief and architecture. Preserve
+	# the regional fog in weather, at dusk and at night.
+	var clear_day=smoothstep(6.8,9.,hour)*(1.-smoothstep(15.8,18.,hour))*(1.-smoothstep(0.,.35,rain))
+	env.fog_light_color=env.fog_light_color.lerp(Color("aec1de"),.85*clear_day)
+	env.fog_density *= (1.-survey)*lerpf(1.,.52,clear_day)
 	repaint_ground()
 
 func repaint_ground():

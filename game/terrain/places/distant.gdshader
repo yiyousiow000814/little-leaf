@@ -12,7 +12,11 @@ void vertex() {
 }
 
 void fragment() {
+	// The atlas stores the same sRGB paint as the near shell.
 	vec3 paint = COLOR.rgb;
+	if (!OUTPUT_IS_SRGB) {
+		paint = mix(paint / 12.92, pow((paint + .055) / 1.055, vec3(2.4)), step(vec3(.04045), paint));
+	}
 	float depth = distance(position, CAMERA_POSITION_WORLD);
 	float side = 1.0 - smoothstep(.14, .47, abs(facing.y));
 	vec2 along = normalize(vec2(facing.z, -facing.x) + vec2(.00001));
@@ -22,7 +26,7 @@ void fragment() {
 		vec2(.185,.216) + edge, abs(fract(uv) - .5));
 	float windows = side * pane.x * pane.y * (1.0 - smoothstep(410., 810., depth));
 	paint = mix(paint, paint * vec3(.31, .37, .47), windows);
-	float haze = smoothstep(370., 1800., depth);
-	ALBEDO = mix(paint * vec3(.565, .565, .575), vec3(.39,.46,.52), haze * .51);
+	// The environment already supplies the atmospheric scattering.
+	ALBEDO = paint * vec3(.565, .565, .575);
 	ROUGHNESS = .92;
 }
