@@ -291,7 +291,14 @@ func tiled_faces(raw:Array,homes,meshes:Array,at:Transform3D,palette:Array,slate
 	var write=0
 	for i in range(0,v.size(),3):
 		var normal=at.basis.inverse()*n[i]
-		if normal.y>.27 and normal.y<.98 and (v[i+2]-v[i]).cross(v[i+1]-v[i]).length()>(.2 if shelter else 2.) and (not shelter or local[i].length()<4.):
+		# A second slope in these exports is the soffit. It is wound like
+		# the outer slope, so using its normal alone also tiled the underside.
+		var soffit=slate and c[i].to_html(false) in ["3a4c57","485a61","3f555d"]
+		if slate and (soffit or c[i].to_html(false) in ["425663","48606a","52666e"]):
+			for j in range(i,i+3):
+				if soffit:n[j]=-n[j]
+				c[j]=Color("c6b89f") if soffit else Color("97aab2")
+		if not soffit and normal.y>.27 and normal.y<.98 and (v[i+2]-v[i]).cross(v[i+1]-v[i]).length()>(.2 if shelter else 2.) and (not shelter or local[i].length()<4.):
 			var along=Vector3.UP.cross(normal).normalized()
 			var up=normal.cross(along)
 			for j in range(i,i+3):

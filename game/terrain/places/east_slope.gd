@@ -27,6 +27,7 @@ func apply(source,key,geo,homes,meshes,shops):
 		return
 	if source!="town/fogport/houses00.bin":return
 	if ROOFS.has(key):
+		eaves(ROOFS[key],homes,meshes)
 		shops.tiled_faces(geo,homes,meshes,frames[ROOFS[key]],[null,null,null,null,"577283"],true)
 		return
 	if not SIDES.has(key):return
@@ -59,6 +60,25 @@ func apply(source,key,geo,homes,meshes,shops):
 					var p=Vector3(x-signf(x)*(half.x-.053),3.2+j*.3,z-signf(z)*(half.z-.053))
 					b.box(p-half,p+half,Kit.DRESSED,Kit.ink("dcc7a7"))
 	if not b.v.is_empty():meshes.append([Kit._turn(b,at.basis),homes.slot,null,at.origin])
+
+# Local eave ends of the outer slopes only. Inner valleys, including
+# the recessed dormer of 10774, are not free edges.
+const EDGES={
+	10761:[[-5.069,2.95,-3.02,4.381,-1.,.72],[3.18,3.45,-6.19,3.51,1.,.99]],
+	10762:[[-6.521,3.45,-5.754,5.746,-1.,1.],[6.479,3.45,-5.754,5.746,1.,1.]],
+	10774:[[-6.05,4.15,-5.35,5.35,-1.,1.06],[6.05,4.15,-5.35,5.35,1.,1.06]],
+	4270:[[-5.4,7.65,-5.88,5.8,-1.,1.03],[5.42,7.65,-5.88,5.8,1.,1.03]]
+}
+func eaves(id,homes,meshes):
+	var parts={}
+	var dice=RandomNumberGenerator.new()
+	dice.seed=id
+	for edge in EDGES[id]:
+		var a=Vector3(edge[0],edge[1],edge[2])
+		var b=Vector3(edge[0],edge[1],edge[3])
+		var side=Vector3.RIGHT*edge[4]
+		homes._eave(a,b,side,(Vector3.UP+side*edge[5]).normalized(),Kit.ink("748e99"),parts,dice,{},0.)
+	meshes.append(["homes",frames[id],parts,str(id)+"_east_eaves",null])
 
 func cut(points:Array, axis:int, edge:float, over:bool):
 	var ret=[]
