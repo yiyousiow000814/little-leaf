@@ -887,8 +887,6 @@ def build(base,slug):
     entries=[]
     raw=bytearray()
     for house in designs(base,slug):
-        if slug=='oldcity' and house.get('名字'):
-            continue
         home=Home(house,slug)
         try:
             payload,counts=home.export()

@@ -156,8 +156,6 @@ def households(root,area):
     for path in sorted((d/'房子设计'/'房子').glob('*.json')):
         group = json.loads(path.read_bytes())
         for h in group.values() if isinstance(group,dict) else group:
-            if area=='旧城区' and h['名字']:
-                continue
             if area=='长桥镇' and str(h['编号'])=='4596':
                 continue
             yield h

@@ -591,7 +591,6 @@ def locate(h,s,k,used):
 def plans_for(root,slug):
     if slug!='star':
         for h in designs(root,slug):
-            if slug=='oldcity' and h.get('名字'):continue
             yield h
         return
     from star_homes import designs as towers

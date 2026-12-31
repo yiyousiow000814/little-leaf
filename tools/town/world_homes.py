@@ -10,9 +10,6 @@ def bake(base,slug):
     index={}
     raw=bytearray()
     for h in houses:
-        # Match the deferred named premises omitted from the interior stream.
-        if slug=='oldcity' and h.get('名字'):
-            continue
         key=str(h['编号'])
         assert key not in index,key
         data=fu.items(h)

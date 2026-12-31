@@ -81,7 +81,6 @@ def scan(slug):
         k = {'410中':'410','410左':'410_1','410右':'410_2'}.get(key,key)
         public_id = str(b['编号'])
         issue = []
-        hold = slug=='oldcity' and b.get('名字')
         loc = b['位置']
         x,y = loc['门面正中']
         floor = loc['一楼地板海拔']
@@ -98,35 +97,32 @@ def scan(slug):
             issue.append('主楼地表超过室内标高5厘米')
         furniture = 0
         room_count = 0
-        if hold:
-            assert k not in packed and k not in objects
+        if k not in packed:
+            issue.append('室内索引缺项')
         else:
-            if k not in packed:
-                issue.append('室内索引缺项')
-            else:
-                positions.add(k)
-                rooms = packed[k]
-                room_count = rooms[12]
-                levels_in = b['里面']+[a['里面'] for a in b.get('旁屋',[]) if isinstance(a.get('里面'),dict)]
-                if (rooms[11] != b['层数'] or rooms[12]!=sum(len(s['房间']) for s in levels_in)
-                    or not np.allclose(rooms[1:8],[x,inside,y,*loc['往右'],b['深'],b['宽']],atol=.001,rtol=0)):
-                    issue.append('室内平面与设计有差异')
-            if k in objects:
-                start,n,size = objects[k][:3]
-                data = zlib.decompress(raw[start:start+n])
-                assert len(data)==size
-                items = json.loads(data)[0]
-                furniture = len(items)
-                assert all(item[0] in known for item in items)
-            elif any(r['家具'] for level in b['里面'] for r in level['房间']):
-                issue.append('家具索引缺项')
+            positions.add(k)
+            rooms = packed[k]
+            room_count = rooms[12]
+            levels_in = b['里面']+[a['里面'] for a in b.get('旁屋',[]) if isinstance(a.get('里面'),dict)]
+            if (rooms[11] != b['层数'] or rooms[12]!=sum(len(s['房间']) for s in levels_in)
+                or not np.allclose(rooms[1:8],[x,inside,y,*loc['往右'],b['深'],b['宽']],atol=.001,rtol=0)):
+                issue.append('室内平面与设计有差异')
+        if k in objects:
+            start,n,size = objects[k][:3]
+            data = zlib.decompress(raw[start:start+n])
+            assert len(data)==size
+            items = json.loads(data)[0]
+            furniture = len(items)
+            assert all(item[0] in known for item in items)
+        elif any(r['家具'] for level in b['里面'] for r in level['房间']):
+            issue.append('家具索引缺项')
         heightmap = levels.get(b['编号'])
         if heightmap and heightmap[1]!=b['层数']:
             issue.append('层数表更新待同步')
         prior = thresholds.get(public_id, {})
         if prior.get('surface') in ('人行道石板','浅色柏油','柏油','石板') and abs(prior.get('corrected',floor)-floor)>1:
             issue.append('旧入口拟合与新地板高差超过1米')
-        row = [region, key, x,y,floor,inside,b['层数'], '按说明暂缓' if hold else room_count, furniture,peak,
+        row = [region, key, x,y,floor,inside,b['层数'], room_count, furniture,peak,
                prior.get('corrected',''), '、'.join(issue)]
         rows.append(row)
         if issue:changes.append(row)

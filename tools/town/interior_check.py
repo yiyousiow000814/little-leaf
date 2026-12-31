@@ -24,9 +24,7 @@ def records(base,slug):
                     h['里面'][i]={**h['里面'][level['跟哪一层一样']-1],**level}
             yield h
     else:
-        for h in designs(base,slug):
-            if slug!='oldcity' or not h.get('名字'):
-                yield h
+        yield from designs(base,slug)
 
 
 def verify(base,slug):
