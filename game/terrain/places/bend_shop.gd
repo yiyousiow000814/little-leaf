@@ -34,7 +34,6 @@ func _init():
 static func sunwood(raw:Array, bounds:Rect2, shelter:=false):
 	var v=raw[0].to_vector3_array()
 	var c=raw[2].to_color_array()
-	var n=raw[1].to_vector3_array()
 	for i in range(0,v.size(),3):
 		var p:Vector3=(v[i]+v[i+1]+v[i+2])/3.
 		if not bounds.has_point(Vector2(p.x,p.z)):continue
@@ -42,7 +41,7 @@ static func sunwood(raw:Array, bounds:Rect2, shelter:=false):
 		if t.r<t.g*1.14 or t.g<t.b*1.12 or t.r<.34 or t.r>.76:continue
 		var shade=clampf(.55+t.r*.76,.84,1.11)
 		var timber=Color("d5bf94")*Color(shade,shade,shade,1.)
-		if shelter and (absf(n[i].y)>.8 and absf(n[i].y)<.98 or p.y>68.1):
+		if shelter and p.y>68.1:
 			timber=Color("bc825f")
 		for j in range(i,i+3):c[j]=timber
 	raw[2]=c.to_byte_array()
@@ -53,7 +52,7 @@ func apply(source:String,key:int,raw:Array,homes,meshes:Array):
 		return
 	if source=="town/leaf/town_traffic00.bin" and key==4863294:
 		sunwood(raw,Rect2(8884,7028,5,7),true)
-		tiled_faces(raw,homes,meshes,Transform3D(Basis(Vector3.UP,-.094),Vector3(8886.9,68.11,7031.7)),[null,null,null,null,"bd8366"],false,true)
+		carport(raw,homes,meshes)
 		return
 	if source=="town/leaf/houses01.bin" and key==6146907:
 		tiled_faces(raw,homes,meshes,frames[17756],[null,null,null,null,"aa785e"])
@@ -316,7 +315,74 @@ func restaurant(b,wood):
 
 # Extract only the outward faces of the pitched roofs. Original soffits,
 # hips, ridges, side extensions and door cut-outs stay in their own batches.
-func tiled_faces(raw:Array,homes,meshes:Array,at:Transform3D,palette:Array,slate:=false,shelter:=false):
+# The original pairs of triangles are a single sheet per pitch. Reuse
+# their ridge, run and board spacing on both sides, regardless of winding.
+func carport(raw:Array,homes,meshes:Array):
+	var frame=Transform3D(Basis(Vector3.UP,-.09395),Vector3(8886.9,68.11,7031.7))
+	var v=raw[0].to_vector3_array()
+	var n=raw[1].to_vector3_array()
+	var c=raw[2].to_color_array()
+	var keep=0
+	var tiles=Kit.Body.new()
+	var lining=Kit.Body.new()
+	var local:PackedVector3Array=frame.affine_inverse()*v
+	for i in range(0,v.size(),3):
+		if absf(n[i].y)>.91 and absf(n[i].y)<.94 and local[i].length()<4.:
+			var a:Vector3=local[i]
+			var b:Vector3=local[i+1]
+			var d:Vector3=local[i+2]
+			var side=signf(a.x+b.x+d.x)
+			var normal=Vector3(side*.42,1.,0.).normalized()
+			var along=Vector3.BACK
+			var up=normal.cross(along)*side
+			var uv=[]
+			for p in [a,b,d]:uv.append(Vector2(p.z,-p.dot(up)))
+			tiles.face([a,b,d],normal,uv,0.,Kit.ink("bd8366"),[1.,1.,1.])
+			# One sloping board for each strip. Only the triangle with two
+			# eave corners creates the lining and its exposed cut ends.
+			var apron=[]
+			for p in [a,b,d]:
+				if p.y<-.5:apron.append(p)
+			if apron.size()==2:
+				var z0=minf(apron[0].z,apron[1].z)
+				var z1=maxf(apron[0].z,apron[1].z)
+				var foot=Vector3((apron[0].x+apron[1].x)*.5,-.708,0.)
+				var rise=-foot.normalized()
+				var start=lining.v.size()
+				var tone=.073*(1.+sin(8.9*z0+2.7*side))
+				var run=foot.length()
+				# Recessed tongue in each joint prevents seeing the lit tile
+				# through the gap. End boards close the two gables.
+				lining.box(Vector3(.0,-.044,z0),Vector3(run,-.002,z1),Kit.DRESSED,Kit.ink("846c50"),.68)
+				lining.box(Vector3(.0,-.068,z0+.004),Vector3(run,-.044,z1-.004),Kit.DRESSED,Kit.ink("c6ac86").darkened(tone),.78)
+				if absf((z0+z1)*.5)>2.48:
+					var edge=z1 if z1>0. else z0-.051
+					# Positive pitch reverses the board's longitudinal axis.
+					# Mirror its gable trim too, or it lands one course in.
+					if side>0.:edge=z0+z1-edge-.051
+					lining.box(Vector3(-.016,-.119,edge),Vector3(run+.013,.005,edge+.051),Kit.DRESSED,Kit.ink("ae936b"),.91)
+				var basis=Basis(rise,normal,along*side*-1.)
+				for j in range(start,lining.v.size()):
+					var p=lining.v[j]
+					if side>0.:p.z=z0+z1-p.z
+					lining.v[j]=foot+basis*p
+					lining.n[j]=basis*lining.n[j]
+			continue
+		for j in range(i,i+3):
+			v[keep]=v[j]
+			n[keep]=n[j]
+			c[keep]=c[j]
+			keep+=1
+	v.resize(keep)
+	n.resize(keep)
+	c.resize(keep)
+	raw[0]=v.to_byte_array()
+	raw[1]=n.to_byte_array()
+	raw[2]=c.to_byte_array()
+	for pair in [[tiles,1],[lining,0]]:
+		if not pair[0].v.is_empty():meshes.append([Kit._turn(pair[0],frame.basis),homes.slot+pair[1],null,frame.origin])
+
+func tiled_faces(raw:Array,homes,meshes:Array,at:Transform3D,palette:Array,slate:=false):
 	var roof=Kit.Body.new()
 	var v:PackedVector3Array=raw[0].to_vector3_array()
 	var n:PackedVector3Array=raw[1].to_vector3_array()
@@ -332,13 +398,12 @@ func tiled_faces(raw:Array,homes,meshes:Array,at:Transform3D,palette:Array,slate
 			for j in range(i,i+3):
 				if soffit:n[j]=-n[j]
 				c[j]=Color("c6b89f") if soffit else Color("97aab2")
-		if not soffit and normal.y>.27 and normal.y<.98 and (v[i+2]-v[i]).cross(v[i+1]-v[i]).length()>(.2 if shelter else 2.) and (not shelter or local[i].length()<4.):
+		if not soffit and normal.y>.27 and normal.y<.98 and (v[i+2]-v[i]).cross(v[i+1]-v[i]).length()>2.:
 			var along=Vector3.UP.cross(normal).normalized()
 			var up=normal.cross(along)
 			for j in range(i,i+3):
 				var p=local[j]
 				var st=Vector2(p.dot(along),p.dot(up))
-				if shelter:st*=Vector2(.82,.83)
 				if slate:st*=Vector2(.18/.27,.205/.24)
 				roof.corner(p,normal,st,1. if slate else 0.,Kit.ink(palette[4]),1.)
 		else:
