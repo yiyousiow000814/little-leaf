@@ -83,8 +83,8 @@ func _read(file: FileAccess, span: Array) -> PackedByteArray:
 
 # B34. The shelf, utensils and flue are baked into the stove. Use the low
 # version only where a window crosses that particular part of the mesh.
-const CLEAR_SHELF = ["11100","11073","11041","11105","11054","11074","11042","11080","11068","13605"]
-const CLEAR_FLUE = ["11044","11045","11071","11049","11050"]
+const CLEAR_SHELF = ["11057","11058","11081","11093","11100","11073","11041","11105","11054","11074","11042","11080","11068","13605"]
+const CLEAR_FLUE = ["11065","11044","11045","11071","11049","11050"]
 
 func model(key: String, cut_at:=0., extension:=0., station:=false, low:=false, workshop:=false, clear_part:=0) -> ArrayMesh:
 	var variant:=key if extension==0. else "%s/%f/%f"%[key,cut_at,extension]
@@ -125,7 +125,14 @@ func model(key: String, cut_at:=0., extension:=0., station:=false, low:=false, w
 			cursor += 8*vertices
 		arrays[Mesh.ARRAY_INDEX] = data.slice(cursor,cursor+4*indices).to_int32_array()
 		cursor += 4*indices
-		if low or clear_part:
+		if clear_part in [3,4]:
+			# The washstand mirror starts at 1.31 m. Slide its whole frame
+			# onto the solid wall next to the curtain. Do not move the basin.
+			var points:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+			for j in points.size():
+				if points[j].y>1.20:points[j].x+=.51 if clear_part==3 else -.51
+			arrays[Mesh.ARRAY_VERTEX]=points
+		elif low or clear_part:
 			# In the three @眠 sets the tap ends at 1.162 m and the
 			# suspended utensils begin at 1.172. Layer 1 has a wall shadow.
 			var keep:=PackedInt32Array()
@@ -367,6 +374,9 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 		if district=="wheat" and row[0].begins_with("灶台和水槽_") and row[0].ends_with("@麦"):
 			if id in CLEAR_SHELF:clear_part=1
 			if id in CLEAR_FLUE:clear_part=2
+		if district=="wheat" and row[0].begins_with("洗手台_") and row[0].ends_with("@麦"):
+			if id=="11104":clear_part=4
+			if id in ["11061","11064"]:clear_part=3
 		instance.mesh = model(row[0],row[8],row[7]) if flue else model(row[0],0.,0.,instance.has_meta("station_source"),low,shop_detail,clear_part)
 		if shop_detail and row[0]==Workshop.OVEN:
 			var glow=OmniLight3D.new()

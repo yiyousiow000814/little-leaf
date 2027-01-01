@@ -690,6 +690,9 @@ func detailed(rows, files, limit:=FULL_BATCH):
 					return []
 				files[file_id] = stream
 			if source=="wheat/homes.bin" and villages.shells[source].owners.get(rows[i+1]) in ["11082","11084","11051","11090"]:continue
+			# B34: the old 11063 garage plus the 17 withdrawn facade pages.
+			# Skip before reading their geometry or collecting collision.
+			if source=="wheat/village.bin" and rows[i+1] in [11831628,11837919,11844136,11850313,11856628,11862904,11868968,11875121,11881318,11887556,11893444,11899735,11905962,11912142,11918578,11924712,11930890,11937191]:continue
 			var fp = files[file_id]
 			fp.seek(rows[i+1])
 			var edges := []
@@ -704,8 +707,6 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				else:
 					for j in range(3722*3,3818*3):vertices[j]+=Vector3(1.85,-.14,.397)
 				packet[0]=vertices.to_byte_array()
-			# The old garage occupied both kitchen windows of 11063.
-			if source=="wheat/village.bin" and rows[i+1]==11881318:continue
 			if source=="wheat/qiaotou/homes.bin":preload("res://terrain/hand/bridge_sash.gd").open_frames(rows[i+1],packet)
 			if source=="wheat/homes.bin" and rows[i+1] in [1964185,2222128,1413796,632878]:
 				var pack:String={1964185:"produce11059",2222128:"tables11063",1413796:"allium11067",632878:"swallow13607"}[rows[i+1]]

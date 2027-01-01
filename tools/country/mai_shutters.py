@@ -26,6 +26,15 @@ def find(g,s,base):
  v=rows[:,:3,[0,2,1]].tobytes()
  return v
 
+# The later map answer supersedes the 1.05 m sill still in the JSON.
+# Apply it both when locating the hinges and when baking the cut wall.
+plates=r.wheat_plates
+def measured(path,faces):
+ front,=[s for s in faces[11058]['外观']['窗'] if s['面']=='S' and s['中']==.71]
+ assert front['宽']==.9 and front['底'] in (.95,1.05)
+ front['底']=.95
+ yield from plates(path,faces)
+r.wheat_plates=measured
 seen=[]
 original=fac.window
 def record(f,s,p,base):
@@ -34,14 +43,9 @@ def record(f,s,p,base):
   seen.append((f,s,base))
 fac.window=record
 data={}
-restore={'11089'}
-# Garage skins share a facade with windows in these drawings. Hold
-# conflicting leaves until the supplier resolves the two sources.
-garages={name.split('#')[1]:tri.reshape(-1,3)
-         for name,off,tri,_ in r.packets(w,r.unpack(w,'village.json'),'village')
-         if name.startswith('Fences#') and len(tri)==642}
-assert len(garages)==18
-blocked=[]
+restore={'11089','11058'}
+# B34: the 17 garages on the old street map were false fronts. No
+# garage veto here. Restore the 11058 opening from the measured plates.
 
 for key,count in r.wheat_plates(path,{h['编号']:h for h in houses}):
  for g,s,base in seen:
@@ -49,13 +53,6 @@ for key,count in r.wheat_plates(path,{h['编号']:h for h in houses}):
   a,b,c=g.at(x,0,y)
   # Finished scenes and A08 are deliberately excluded.
   if key in ("11051","11082","11084","11090","11059","11063","11067","13607"):continue
-  if key in garages:
-   local=garages[key]-[a,c,b]
-   u=local[:,0]*g.c+local[:,2]*g.s
-   z=-local[:,0]*g.s+local[:,2]*g.c
-   if z.min()<.3 and z.max()>-.3 and u.min()<w and u.max()>-w:
-    blocked.append(key)
-    continue
   buf=find(g,s,base)
   page=next(i for i in A if pages[i]==g.key+'#'+key)
   index=A[page][0].find(buf)
@@ -75,7 +72,7 @@ for key,count in r.wheat_plates(path,{h['编号']:h for h in houses}):
 def bare(f,s,p,base):
  original(f,{k:v for k,v in s.items() if k!='窗板'},p,base)
 fac.window=bare
-print('Held for garage:',blocked)
+
 target=r.P
 with tempfile.TemporaryDirectory() as tmp:
  r.P=Path(tmp)
@@ -85,7 +82,7 @@ fac.window=original
 output={}
 for i in A:
  mat,owner=pages[i].split('#',1)
- if owner in restore and mat in ('Walls','Windows'):
+ if owner in restore and (mat in ('Walls','Windows') or (owner=='11058' and mat=='Timber')):
   output[i]=B[i]
  elif i in data:
   raw=A[i].copy()

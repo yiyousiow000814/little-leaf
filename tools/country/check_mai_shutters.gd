@@ -30,6 +30,8 @@ func run():
 	root.add_child(samples)
 	for page in pages.values():
 		for row in page[1]:
+			if row[0]=="11058":
+				assert(absf(row[3]-73.05)<.002 and absf(row[6]-.45)<.001)
 			var unit=Shutters.new()
 			unit.mount(samples,row,null)
 			var closed=row[6]*row[9]
@@ -46,6 +48,6 @@ func run():
 			if unit.folded:folds+=1
 			homes[row[0]]=true
 			unit.free()
-	assert(folds==1 and count==67 and homes.size()==34)
+	assert(folds==1 and count==82 and homes.size()==40)
 	print("B34 PASS ",count," windows in ",homes.size()," houses including ",folds," folding. Open, shut, reopen (2 mm tolerance).")
 	quit()
