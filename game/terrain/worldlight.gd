@@ -221,7 +221,7 @@ func wheat_light():
 		wheat_shadow=fine
 		RenderingServer.directional_soft_shadow_filter_set_quality(4 if fine else int(quality.number("shadows","soft")))
 	env.tonemap_mode=Environment.TONE_MAPPER_LINEAR if chart_active else Environment.TONE_MAPPER_ACES
-	env.adjustment_enabled=weight<1.
+	env.adjustment_enabled=true
 	env.adjustment_saturation=lerpf(1.10,1.,weight)
 	env.adjustment_contrast=lerpf(1.03,1.,weight)
 	env.glow_hdr_threshold=lerpf(.95,.93,weight)
@@ -235,6 +235,10 @@ func wheat_light():
 			source.directional_shadow_split_1=lerpf(.055,.047,weight)
 			source.directional_shadow_split_2=lerpf(.167,.100,weight)
 			source.directional_shadow_split_3=lerpf(.405,.26,weight)
+		if source==sun:
+			# The connected world overrides kit/climate for distant terrain.
+			var base_bias:=2. if RenderingServer.get_current_rendering_method()=="gl_compatibility" else 1.15
+			source.shadow_normal_bias=lerpf(base_bias,1.6,weight)
 		source.shadow_blur=lerpf(1.35,1.85,weight)
 	if not chart_active:return
 	env.tonemap_exposure*=lerpf(1.,1./wheat_base[12],weight)
