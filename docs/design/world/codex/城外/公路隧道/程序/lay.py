@@ -9,15 +9,18 @@ os.chdir('/home/user/m')
 from prof import hh as hm,R as ROADS
 ROAD,SA,SB=cfg.Q['road'],cfg.Q['a'],cfg.Q['b']          # 道路高度.json 的第几条、从第几米到第几米，在 cfg.py
 # ---- 断面（离中线多远、离路面多高）
-RH=6.0      # 路面一半宽
-KB=6.18     # 路缘石外边
-W=7.5       # 净宽一半：15.0
+RH=ROADS[ROAD]['宽']/2      # 路面一半宽：大路 6.0，乡道 3.6 或 3.2
+NAR=RH<5     # 窄的乡道
+KB=RH+.18     # 路缘石外边
+W=RH+(1.2 if NAR else 1.5)       # 净宽一半：大路 7.5
+KM_=KB+(W-KB)/2 if NAR else 6.84     # 走道两排石板的缝
+RL_=RH+.32     # 栏杆
 HK=.14      # 走道比路中间高
 HD=2.85     # 墙板顶
 SPR=3.30    # 起拱
-RISE=3.50   # 拱高，洞顶 6.80
+RISE=2.60 if NAR else 3.50   # 拱高，洞顶大路 6.80、乡道 5.90
 CR=SPR+RISE
-LANE=3.60   # 边线
+LANE=RH-.45 if NAR else 3.60   # 边线
 LAMP=10.;RIB=10.
 P_=np.array(ROADS[ROAD]['线形'],float);d_=np.r_[0,np.cumsum(np.hypot(*np.diff(P_[:,:2],axis=0).T))]
 cs=CubicSpline(d_,P_[:,:2]);cz=PchipInterpolator(d_,P_[:,2])
@@ -47,7 +50,7 @@ PO=[Por(0.,1,''),Por(LEN,-1,'')]
 for p,n in zip(PO,cfg.Q.get('口') or [_side(p.o) for p in PO]):p.nm=n
 if PO[0].nm==PO[1].nm:PO[0].nm+='甲';PO[1].nm+='乙'
 LONG=2 if LEN>300 else 1 if LEN>150 else 0          # 0 短、1 中、2 长：里面的设备按这个加
-TH=.9;PW=10.3;COP=8.35;WL=9.5;WA=.62      # 墙厚、墙一半宽、压顶底、翼墙长、翼墙往外张开的斜度(横/纵)
+TH=.9;PW=W+2.8;COP=CR+1.55;WL=7.5 if NAR else 9.5;WA=.62      # 墙厚、墙一半宽、压顶底、翼墙长、翼墙往外张开的斜度(横/纵)
 if __name__=='__main__':
     print('离原线最多',DEV,'长',LEN,'最小半径',1/np.abs(CURV[(S_>0)&(S_<LEN)]).max(),'坡',np.abs(np.gradient(ZZ,.25)[(S_>0)&(S_<LEN)]).max())
     for p in PO:print(p.nm,p.c,p.z,p.o)
