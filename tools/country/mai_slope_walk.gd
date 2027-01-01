@@ -18,6 +18,12 @@ func run():
 	var t=holder.global_transform
 	var house=holder.houses
 	var failures=0
+	# Missing GLB textures can leave an empty node even with valid collisions.
+	for part in ["house_51_store_post","house_51_store_a","house_51_store_b","house_51_door_S","house_51_door_W","house_84_door_S","house_84_door_N"]:
+		var node=house.get_node_or_null("Near/"+part)
+		if not node or (not node is MeshInstance3D and node.find_children("*","MeshInstance3D",true,false).is_empty()):
+			push_error("Empty door assembly "+part)
+			failures+=1
 	var shapes=house.find_children("*","CollisionShape3D",true,false).size()
 	print("shapes ",shapes," lamps ",house._spill.size()," fish ",house._fish.size())
 	if shapes!=174 or house._spill.size()!=6 or house._fish.size()!=3:failures+=1

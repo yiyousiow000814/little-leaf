@@ -13,7 +13,7 @@ const LEAVES := {
 }
 const PLANTS := ["flowers", "lavender", "vegetable_bed", "shrub_A", "shrub_B", "shrub_C", "shrub_D", "shrub_E"]
 ## 窗里的光落到窗外的地上和墙上
-const SPILL := [Vector3(-3.55, 2.5, .75), Vector3(3.65, 2.5, .75), Vector3(-6.05, 2.5, -2.18), Vector3(-2.77, 2.5, -9.5)]
+const SPILL := [Vector3(-3.55, 1.6, 1.35), Vector3(3.65, 1.6, 1.35), Vector3(-6.65, 1.6, -2.18), Vector3(-2.77, 1.6, -10.1)]
 const SPILL_POWER := 0.4
 const NEAR_END := 90.0
 const PLANT_END := 70.0
