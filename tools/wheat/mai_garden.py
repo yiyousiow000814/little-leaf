@@ -13,7 +13,7 @@ def build():
     # untouched western bay and stop at the retained upper garden.
     line=[(7291.42,8537.77,64.05),(7299.73,8538.06,64.05),
           (7303.80,8532.96,65.78),(7302.79,8530.54,65.78)]
-    stone_run(line,[63.31,63.31,64.05],1.,.135,Random(11082))
+    stone_run(line,[63.31,63.31,64.05],1.,.135,Random(11082),dressed=True)
     with Path('game/terrain/places/mai_garden.bin').open('wb') as fp:
         write_geometry(fp,{})
 

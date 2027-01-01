@@ -46,11 +46,17 @@ func run():
 			eye.y=h+row[1]
 			cam.look_at_from_position(eye,target)
 			world.atmosphere(1.)
+		var chart
+		if row.size()>9 and row[8]=="chart":
+			chart=preload("house_chart.gd").install(world,row[9])
 		prev=eye
 		root.size=Vector2i(1200,675) if row.size()>7 else Vector2i(800,500)
 		for j in 6:await process_frame
 		await RenderingServer.frame_post_draw
 		print(key," ",cam.position," to ",target)
+		if chart:
+			root.get_texture().get_image().save_png(dir.path_join(key+".png"))
+			chart.queue_free()
 		if root.get_texture().get_image().save_jpg(dir.path_join(key+".jpg"),.96)!=OK:
 			quit(1)
 			return

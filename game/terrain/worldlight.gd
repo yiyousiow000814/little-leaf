@@ -60,6 +60,8 @@ var palette := Palette.new()
 var leaf_region:=Rect2()
 var lane_paint:ShaderMaterial
 var configured := false
+var chart_active:=false
+var chart_light:=OS.get_cmdline_user_args().has("--mai-light")
 var world_lamps
 var station_survey=preload("res://terrain/stations/trim.gd").enabled()
 var last_eye := Vector3.INF
@@ -197,6 +199,22 @@ func advance(delta: float):
 	env.fog_light_color=env.fog_light_color.lerp(Color("aec1de"),.85*clear_day)
 	env.fog_density *= (1.-survey)*lerpf(1.,.52,clear_day)
 	if station_survey:preload("res://terrain/stations/daylight.gd").apply(self,last_eye,altitude,clear_day)
+	if chart_light:
+		# #740 A11. Validation launch only, never change normal daylight.
+		chart_active=Vector2(last_eye.x,last_eye.z).distance_to(Vector2(7290.,8531.))<28. and absf(hour-14.)<.01 and rain==0.
+		var pilot:=chart_active
+		env.tonemap_mode=Environment.TONE_MAPPER_LINEAR if pilot else Environment.TONE_MAPPER_ACES
+		env.adjustment_enabled=not pilot
+		env.glow_hdr_threshold=.93 if pilot else .95
+		if pilot:
+			env.tonemap_exposure=1.
+			env.ambient_light_color=Color("a69fb1")
+			env.ambient_light_energy=1.
+			sun.light_color=Color("fffeb2")
+			sun.light_energy=.15
+			env.fog_light_color=Color("dfe9f5")
+			env.fog_density=1./620.
+			env.glow_intensity=.45
 	repaint_ground()
 
 func repaint_ground():
@@ -220,6 +238,7 @@ func repaint_ground():
 		paint_ground(world.tiles[i].material_override,direction,grade)
 
 func paint_ground(material, direction: Vector3, grade: Color):
+	if chart_light:material.set_shader_parameter("chart_active",chart_active)
 	material.set_shader_parameter("lightdir",direction)
 	material.set_shader_parameter("sun_share",1.-rain*day)
 	material.set_shader_parameter("world_tint",Vector3(grade.r,grade.g,grade.b))

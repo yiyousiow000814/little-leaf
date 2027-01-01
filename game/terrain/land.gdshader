@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, fog_disabled,ambient_light_disabled,specular_disabled;
 uniform bool receive_canopy=false;
+uniform bool chart_active=false;
 uniform sampler2D habitat : filter_linear_mipmap,repeat_disable,hint_default_black;
 uniform sampler2D coast : filter_linear, repeat_disable;
 uniform sampler2D ground : filter_linear, repeat_disable;
@@ -391,7 +392,11 @@ void fragment(){
  vec3 mist=mix(vec3(.589,.81,.896),vec3(.916,.922,.834),pow(max(0.,dot(ray,lightdir)),3.));
  if(world_density<0.)c=mix(c,mist,haze);
  vec3 value=OUTPUT_IS_SRGB?c:mix(c/12.92,pow((max(c,vec3(0.))+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));
- value=world_air(value,dist);
+ // A11 uses a two-tone sun. This ground already has daylight baked
+ // into its colour. Only shadow visibility should dim it near 11082.
+ if(chart_active && layer==0){
+  value=mix(world_mist,value,exp(-world_density*dist));
+ }else value=world_air(value,dist);
  if((layer==1 || layer==2) && quay_weight>0. && dist<395.){
    value=reflect_shore(value,SCREEN_UV,p.y,max(0.,p.y-h),dist,1.-clamp(-ray.y,0.,1.),ripple.x,ripple.y);
  }
@@ -406,5 +411,5 @@ void fragment(){
  ALBEDO=value*direct;
 }
 void light(){
- if(LIGHT_IS_DIRECTIONAL)DIFFUSE_LIGHT+=vec3(ATTENUATION)*(world_density<0.?1.:min(1.,dot(LIGHT_COLOR,vec3(.42))));
+ if(LIGHT_IS_DIRECTIONAL)DIFFUSE_LIGHT+=vec3(ATTENUATION)*(world_density<0. || (chart_active && layer==0)?1.:min(1.,dot(LIGHT_COLOR,vec3(.42))));
 }

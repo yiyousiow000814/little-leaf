@@ -152,7 +152,7 @@ def _gate(f,z,half,kind,forbidden):
             q.rod((0,0,base-f.h+.142),(0,0,base-f.h+.99),.034,IRON)
 
 
-def _wall(f,length,h,r,rng,foot,left=0.,right=0.):
+def _wall(f,length,h,r,rng,foot,left=0.,right=0.,dressed=False):
     """A level cap and full courses to below the low side of the ground.
     left/right are mitre offsets per metre across the wall at a turn.
     """
@@ -168,7 +168,7 @@ def _wall(f,length,h,r,rng,foot,left=0.,right=0.):
             f.q(point(*corners[j-1],lo),point(x,y,lo),top[j],top[j-1],c,solid)
 
     bed=foot-f.h
-    band(0,length,bed,h-.04,r-.016,'928267',True)
+    band(0,length,bed,h-.04,r-.016,'b5aa92' if dressed else '928267',True)
     pitch=(h-.09)/3
     for row in range(ceil((h-.09-bed)/pitch)):
         n=max(1,round(length/.67))
@@ -181,8 +181,8 @@ def _wall(f,length,h,r,rng,foot,left=0.,right=0.):
         for k,(a,b) in enumerate(zip(cuts,cuts[1:])):
             if k:a+=.006
             if k<len(cuts)-2:b-=.006
-            tone=rng.choice(STONE)
-            bevel=min(.024,(hi-lo)*.25)
+            tone=rng.choice(['d2c6a8','c4b591','c4b591','b9ab8a'] if dressed else STONE)
+            bevel=min(.014 if dressed else .024,(hi-lo)*.25)
             for sign in [-1,1]:
                 v=sign*r
                 mid=hi-bevel
@@ -190,17 +190,36 @@ def _wall(f,length,h,r,rng,foot,left=0.,right=0.):
                 if sign>0:face.reverse()
                 f.q(*face,tone)
                 f.q(point(a,v,mid),point(b,v,mid),point(b,sign*(r-.016),hi),
-                    point(a,sign*(r-.016),hi),shade(tone,1.09))
+                    point(a,sign*(r-.016),hi),tone if dressed else shade(tone,1.09))
                 for x in (a,b):
                     f.q(point(x,v,lo),point(x,v,mid),point(x,sign*(r-.016),hi),
                         point(x,sign*(r-.016),lo),tone)
+    if dressed:
+        # Independent cut coping, 42 mm projection and 12 mm weathered
+        # arris. Match the turn on both edges, including the underside.
+        n=max(1,round(length/.78))
+        for j in range(n):
+            a=length*j/n+(.005 if j else 0)
+            b=length*(j+1)/n-(.005 if j<n-1 else 0)
+            col=rng.choice(['d8ccb0','d8ccb0','d5c9ad','daceb2'])
+            def ring(width,z):
+                return [point(x,y,z) for x,y in [(a,-width),(b,-width),(b,width),(a,width)]]
+            low=ring(r+.042,h-.09)
+            lip=ring(r+.042,h+.018)
+            top=ring(r+.03,h+.03)
+            f.q(*reversed(low),col)
+            f.q(*top,col)
+            for k in range(4):
+                f.q(low[k-1],low[k],lip[k],lip[k-1],col)
+                f.q(lip[k-1],lip[k],top[k],top[k-1],col)
+        return
     n=max(1,round(length/.73))
     for j in range(n):
         band(length*j/n+(.004 if j else 0),length*(j+1)/n-(.004 if j<n-1 else 0),
              h-.09,h,r+.016,rng.choice(['d6c5a5','dacaac','cebb96']))
 
 
-def stone_run(xyz,lows,h,r,rng):
+def stone_run(xyz,lows,h,r,rng,dressed=False):
     from fence_grade import courses
     panels=list(courses(xyz,lows))
     ring=xyz[0][:2]==xyz[-1][:2]
@@ -211,7 +230,7 @@ def stone_run(xyz,lows,h,r,rng):
             den=1+dx*u+dy*v
             return (dy*u-dx*v)/den if den>.34 else 0.
         frame=Frame(x,y,base,atan2(dy,dx),'Fences')
-        _wall(frame,length,h,r,rng,foot,mitre(i-1),mitre(i+1))
+        _wall(frame,length,h,r,rng,foot,mitre(i-1),mitre(i+1),dressed)
 
 
 def _pickets(f,length,slope,h,r,rng):

@@ -57,6 +57,7 @@ var vault_slot:=-1
 var pane_slot:=-1
 var wheat_porch:=-1
 var shop_panes:=-1
+var chart_slot:=-1
 var sail_slot:=-1
 var sail_phase:=0.
 var island=preload("res://shell/connected.gd").new()
@@ -318,6 +319,16 @@ func _ready():
 	terminal.shader=preload("res://terrain/places/terminal91.gdshader")
 	materials.append(terminal)
 	Terminal.signboard(self)
+	# A11 is an opt-in single-address field test. Leave other material
+	# indices and the normal lighting path unchanged until measured.
+	if OS.get_cmdline_user_args().has("--mai-colour") or OS.get_cmdline_user_args().has("--mai-light"):
+		chart_slot=materials.size()
+		var chart:=ShaderMaterial.new()
+		chart.shader=preload("res://terrain/places/mai_colour.gdshader")
+		chart.set_shader_parameter("calibrated",OS.get_cmdline_user_args().has("--mai-light"))
+		chart.set_shader_parameter("life_maps",finishes.maps)
+		chart.set_shader_parameter("life",1 if quality.number("scenery","ground")>0 else -1)
+		materials.append(chart)
 	shop_quality()
 	quality.changed.connect(shop_quality)
 	add_child(crops)
@@ -990,6 +1001,11 @@ func detailed(rows, files, limit:=FULL_BATCH):
 					meshes.append(surface(geometry[0].slice(count*12),geometry[1].slice(count*12),geometry[2].slice(count*16),mat))
 				continue
 			if villages.take(source,rows[i+1],geometry,edges,forest):continue
+			if chart_slot>=0 and source=="wheat/homes.bin" and rows[i+1] in [1775094,1780286]:
+				for part in [geometry,edges]:
+					if not part.is_empty() and not part[0].is_empty():
+						meshes.append(surface(part[0],part[1],part[2],chart_slot))
+				continue
 			if source=="wheat/village.bin" and rows[i+1]==5577270:
 				# The old two short bends had separate sloping stone plinths.
 				var plinths:PackedVector3Array=geometry[0].to_vector3_array()
@@ -1011,10 +1027,12 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				else:
 					var garden:=FileAccess.open("res://terrain/places/mai_garden.bin",FileAccess.READ)
 					block(garden)
+					var patch:=[block(garden),block(garden),block(garden)]
+					if chart_slot>=0:meshes.append(surface(patch[0],patch[1],patch[2],chart_slot))
 					for channel in 3:
 						var stride:=16 if channel==2 else 12
-						var patch:PackedByteArray=block(garden)
-						geometry[channel]=geometry[channel].slice(0,start*stride)+patch+geometry[channel].slice(end*stride)
+						var insert:PackedByteArray=patch[channel] if chart_slot<0 else PackedByteArray()
+						geometry[channel]=geometry[channel].slice(0,start*stride)+insert+geometry[channel].slice(end*stride)
 			if source=="wheat/village.bin" and rows[i+1]==21237359:
 				preload("res://terrain/places/mai_verges.gd").retire_awning(geometry)
 				preload("res://terrain/places/mai_verges.gd").replace_bale(geometry)

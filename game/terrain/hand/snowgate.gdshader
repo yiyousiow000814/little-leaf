@@ -1,6 +1,9 @@
 shader_type spatial;
 render_mode cull_disabled,diffuse_burley,specular_disabled;
 #include "res://town/relative.gdshaderinc"
+#ifdef MAI_COLOUR
+#include "res://look/palette.gdshaderinc"
+#endif
 uniform sampler2DArray maps : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec2 pitch=vec2(1.);
 uniform float joint=0.;
@@ -84,7 +87,11 @@ void fragment(){
 	}
 	// Lift the deep reds of Wheat Hill's glazed clay in daylight, including
 	// the matching ridge and fascia. Keep the owner's exported base colour.
+#ifdef MAI_COLOUR
+	vec3 col=hex_lin(COLOR.rgb)*lum;
+#else
 	vec3 col=pow(COLOR.rgb,vec3(wheat_clay?1.56:2.2))*lum;
+#endif
 	if(clay){
 		// Index the nearest nine tiles in an irregular cluster. The export
 		// specifies counts, but does not locate individual replacements.
@@ -101,7 +108,11 @@ void fragment(){
 	if(course!=0){
 		vec2 slab=smoothstep(.5*joint-aa,.5*joint+aa,d);
 		float mask=(1.-slab.x*slab.y)*fade;
+#ifdef MAI_COLOUR
+		vec3 mortar=round_lip ? hex_lin(COLOR.rgb*.7) : (OUTPUT_IS_SRGB ? hex_lin(grout.rgb) : grout.rgb);
+#else
 		vec3 mortar=round_lip ? pow(COLOR.rgb*.7,vec3(2.2)) : grout.rgb;
+#endif
 		if(clay)mortar=mix(mortar,col*.56,.68);
 		col=mix(col,mortar,mask*.91);
 		vec2 bevel=sign(t-.5)*(1.-smoothstep(vec2(.0),vec2(joint*.7)+aa,d))*fade;
@@ -109,7 +120,17 @@ void fragment(){
 	}
 	NORMAL=normalize(mat3(VIEW_MATRIX)*bent);
 	if(dot(NORMAL,VIEW)<0.)NORMAL=-NORMAL;
-	ALBEDO=col*vec3(.34,.335,.33);
 	ROUGHNESS=course==3?.67:.87;
+#ifdef MAI_COLOUR
+	ALBEDO=out_lin(col);
+#else
+	ALBEDO=col*vec3(.34,.335,.33);
 	if(OUTPUT_IS_SRGB)ALBEDO=pow(ALBEDO,vec3(.4545));
+#endif
 }
+#ifdef MAI_LIGHT
+void light(){
+	float gain=LIGHT_IS_DIRECTIONAL ? two_tone(NORMAL,LIGHT) : max(0.,dot(NORMAL,LIGHT));
+	DIFFUSE_LIGHT+=gain*ATTENUATION*LIGHT_COLOR/PI;
+}
+#endif

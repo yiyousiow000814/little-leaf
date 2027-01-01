@@ -91,16 +91,23 @@ func reserve(materials:Array,maps:Texture2DArray,folder:String=BASE,selected:Dic
 			room_light[f.get_position()]=int(owner)
 		if (selected.has(owner) if village else owner!="2312") and (name.begins_with("Panel_") or name=="Timber"):
 			var wheat_clay:=folder=="res://wheat/homes" and name=="Panel_200_280_9_844b38"
-			if not lookup.has(name):
-				lookup[name]=materials.size()
+			var test:=wheat_clay and owner=="11082" and (OS.get_cmdline_user_args().has("--mai-light") or OS.get_cmdline_user_args().has("--mai-colour"))
+			var label:String=name+"#11082" if test else name
+			if not lookup.has(label):
+				lookup[label]=materials.size()
 				var mat:=panel_material(name,maps,restore_courses)
+				if test:
+					var variant:=Shader.new()
+					var light:="#define MAI_LIGHT\n" if OS.get_cmdline_user_args().has("--mai-light") else ""
+					variant.code="#define MAI_COLOUR\n"+light+mat.shader.code
+					mat.shader=variant
 				if wheat_clay:
 					mat.set_shader_parameter("wheat_clay",true)
 				materials.append(mat)
 			var index:=f.get_position()
 			if wheat_clay:
 				clay[index]=REPAIRS.get(owner,0)
-			slots[index]=lookup[name]
+			slots[index]=lookup[label]
 			var a=info.anchors[owner]
 			origin[index]=Vector3(a[0],a[1],a[2])+(Vector3.ZERO if village else MOVES.get(owner,Vector3.ZERO))
 		for j in (3 if village else 4):
