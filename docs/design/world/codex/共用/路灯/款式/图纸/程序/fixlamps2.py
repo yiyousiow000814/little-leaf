@@ -26,14 +26,14 @@ OPS={
 '海边小镇_巷子墙上':[D('灯顶底','漆蓝',0,.185,.147,.2695,.2755)],
 '雾泉乡_坡上':[('cap',)],'雾泉乡_墙上':[('cap',)],
 '雪山村庄_大街':[D('托盘底','旧铁',0,0,.0899,2.902,2.910)],
-'枫林城_大街':[('down',)]}
+'枫林城_大街':[('down',)],'枫林城_巷子檐下':[('eave',)]}
 def near2(a,b,S):
   d,k=cKDTree(S(b)).query(S(a));o=np.argsort(d)[:6];r=min(zip(pt(S(a)[o],b.pr['P'][b.I]),S(a)[o]),key=lambda z:z[0][0]);return r[0][0],r[0][1]-r[1]
 if __name__=='__main__':
   A=sys.argv[1:3];_s=sys.argv;sys.argv=['x',A[0]];exec(open('gaps.py').read().split("def one(f)")[0].replace("A=sys.argv[1:];sys.argv=['x',A[0]];",''));S=lambda p:p.__dict__.setdefault('smp',smp(p))
   SRC,OUT=A[0]+'/模型',A[1]+'/模型';R={}
   for key,ops in OPS.items():
-    st=[key] if '墙' in key else [key+'_低',key+'_高'];ps,AL,_,g0=lamps.load(f'{SRC}/{st[0]}.glb');of=lambda n:[p for p in ps if p.name==n or p.name.rstrip('0123456789甲乙')==n];mv=[];ad=[]
+    st=[key] if '墙' in key or '檐' in key else [key+'_低',key+'_高'];ps,AL,_,g0=lamps.load(f'{SRC}/{st[0]}.glb');of=lambda n:[p for p in ps if p.name==n or p.name.rstrip('0123456789甲乙')==n];mv=[];ad=[]
     for o in ops:
       if o[0]=='add':ad.append(o[1:])
       elif o[0]=='to':
@@ -47,6 +47,11 @@ if __name__=='__main__':
         print(key,o[1],len(mv))
       elif o[0]=='ext':ad.append(o)
       elif o[0]=='down':a=[p for p in ps if p.name=='六角板' and p.c[1]<3.45];assert len(a)==1;mv.append((a,np.array([0,-.0032,0])))
+      elif o[0]=='eave':   # 灯箱顶板和瓦顶中间两块小木托
+        T=of('檐底')[0];T=T.pr['P'][T.I]
+        for x in(-.100,.100):
+          y=min(hit(T,np.array([x+a+1e-4,.465,z+1e-4]),np.array([0,1.,0]))[0] for a in(-.014,.014) for z in(.06,.095,.13))+.465;ad.append(('檐托','木',box((x-.014,.470,.060),(x+.014,y+.004,.130)),.35))
+        print(key,'檐托高',round((y-.473)*1000,1))
       elif o[0]=='cap':
         t=of('顶木')[0];hx=t.size[0]/2;c=t.c;ad.append(('顶木底','木',box((c[0]-hx*.985,t.lo[1]+.0005,c[2]-hx*.985),(c[0]+hx*.985,t.lo[1]+.006,c[2]+hx*.985)),.32))
       elif o[0]=='spoke':   # 灯筒上面的木箍伸四根小木条，顶住两层蓑衣
