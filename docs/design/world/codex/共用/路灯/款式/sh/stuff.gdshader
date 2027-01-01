@@ -83,6 +83,12 @@ void fragment(){
 	} else if(kind==12){ // river stone: worn smooth, pale veins, darker and wet low down
 		float s = fb(o*9.); h = (s*.0020+n3(o*90.)*.0004)*near; c *= .74+.42*s+.10*(n3(o*120.)-.5); float ve = smoothstep(.035,.0,abs(fb(o*vec3(5.,8.,5.)+11.)-.5)); c = mix(c,c*1.5+.05,ve*.45); c = mix(c,c*vec3(.50,.60,.42),smoothstep(.50,.72,fb(o*7.+2.))*smoothstep(.55,.0,o.y)*.8); rough = .55; spec = .4; rim = .20;
 	}
+	if(kind==13){ // rammed earth: pale and dry, layers hardly seen, the sweep of a hand, chopped straw, grit
+		float sw = fb(o*vec3(13.,7.,13.)+2.*fb(o*3.)); float gr2 = n3(o*330.); float cr = fb(o*55.); vec3 q = o*vec3(95.,26.,95.); q.xz += .7*o.yy*40.; float st = smoothstep(.80,.88,n3(q))*smoothstep(.45,.6,n3(o*31.)); float ck = smoothstep(.022,.0,abs(fb(o*vec3(9.,7.,9.)+5.)-.5))*smoothstep(.55,.7,n3(o*6.+2.));
+		h = (sw*.0042+cr*.0016+gr2*.0005+st*.0011-ck*.0003)*near; c *= .70+.34*sw+.20*cr+.14*(gr2-.5); c = mix(c,c*vec3(1.30,1.20,.92)+.02,st*.55); c *= 1.-.10*ck; rough = 1.; spec = 0.; rim = .03; glowmap = .75+.5*cr;
+	} else if(kind==14){ // glazed tile: pools of glaze, one a little darker than the next
+		float p = fb(o*40.); h = n3(o*30.)*.0006*near; c *= .78+.40*p; rough = .22; spec = .6; rim = .30;
+	}
 	if(kind==7){ // brushed paint on iron: almost smooth, a few chips low down
 		float p = n3(vec3(o.x*90.,o.y*7.,o.z*90.)); h = p*.00025*near; c = mix(dark,base,.5+.5*up)*(.94+.10*p); float chip = smoothstep(.77,.80,fb(o*21.))*(1.-smoothstep(.5,1.5,o.y)); c = mix(c,vec3(.16,.09,.06),chip*.8); rough = .55; spec = .4; rim = .25;
 	}

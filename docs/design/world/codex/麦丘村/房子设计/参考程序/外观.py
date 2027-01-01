@@ -30,7 +30,7 @@ def ext(o,h,hs,z,wins,outd,sc,pz,knee=0):
     if i==11059:u,vc=W/2-.45,Dp*.72
     rh=(1-abs(u)/(W/2)) if front else (1-abs(vc-Dp/2)/(Dp/2));E['烟囱']=[dict(u=r2(u),v=r2(vc),宽=.8,深=.62,顶=r2(max(top+rise*max(rh,0)+.9,top+rise+.35)),料='田里捡的石头 #c4b591',陶管=1,说明='石头壁炉和厨房的灶接这里')]
     pc=SHUT[(i*7)%9];E['窗板颜色']=pc;E['门颜色']=pc if r1.random()<.6 else '#8a6a48';E['墙颜色']=wall
-    E['石脚']=dict(高=r2(r1.choice([.7,.8,.8,.95])),料='田里捡的石头 '+FIELD,说明='上缘高低不齐，差 0.1 左右，每块 0.2 到 0.4')
+    E['石脚']=dict(高=r2(r1.choice([.7,.8,.8,.95])),料='田里捡的石头 '+FIELD,说明='最上一层水平，一条直线，凸出墙面 2 到 3 厘米，每块长 0.2 到 0.4，同一层一样高')
     fw=[w for w in wins if w['面']=='S' and not w.get('块') and w['宽']>.8 and w['式']=='白框十字窗'];gap=min([abs(a['中']-b['中']) for a in fw for b in fw if a is not b] or [9])
     for w in fw:
         if w['宽']+.98<gap and abs(w['中'])+w['宽']/2+.5<W/2 and not any(d['面']=='S' and abs(d['中']-w['中'])<w['宽']/2+.5+d['宽']/2 for d in outd):w['窗板']=pc
