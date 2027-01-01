@@ -117,7 +117,7 @@ void fragment(){
     vec3 tint=mix(vec3(.20,.134,.088),vec3(.082,.053,.034),evening);
     ALBEDO=tint;
     EMISSION=vec3(.18,.104,.053)*(1.-evening)+vec3(.44,.32,.24)*glare;
-    EMISSION+=vec3(1.,.638,.216)*evening*light*(.45+.56*smoothstep(.15,.78,height));
+    EMISSION+=out_lin(hex_lin(vec3(1.,209./255.,128./255.)))*evening*light*(.45+.56*smoothstep(.15,.78,height));
     ALPHA=mix(.08,.30+.18*glare-.10*evening,outside);
  }
  // Surveyed clear sash. Keep the view into real rooms open.

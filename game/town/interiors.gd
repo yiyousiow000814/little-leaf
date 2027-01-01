@@ -611,6 +611,14 @@ func _lighting(eye: Vector3, dt: float):
 		var lamp = lights[i]
 		if not lamp.visible:
 			lamp.global_position = missing.pop_front()
+			if district=="leaf":
+				var dining:=false
+				if occupants.has("864"):
+					for p in layers["864"]:
+						if occupants["864"].to_global(p)==lamp.global_position:
+							dining=true
+							break
+				lamp.light_color=Color("ffd180") if dining else Color("ffe2b4")
 			lamp.light_energy = 0.
 			lamp.visible = true
 

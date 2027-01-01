@@ -45,6 +45,7 @@ var pool: Array[Light3D] = []
 var wall_axes := {}
 var wall_bases := {}
 var barber_corner:=-1
+var restaurant_corner:=-1
 var _round: Array[OmniLight3D] = []
 var _assigned := PackedInt32Array()
 var _wall: Array[SpotLight3D] = []
@@ -162,6 +163,10 @@ func setup(rows: Dictionary, styled: Dictionary = {}) -> Dictionary:
 		var spec: Array=photometry[i]
 		var foot:=feet[owner_index[i]]
 		var source:=emitters[i]
+		# The street luminaire beside 864 shines directly into the
+		# upstairs corner pane. Keep its pavement pool but aim it down.
+		if source.distance_squared_to(Vector3(8883.342,69.4375,7043.485))<.01:
+			restaurant_corner=i
 		var height:=maxf(.1,source.y-foot.y)
 		var radius:=sqrt(maxf(.01,spec[2]*spec[2]-height*height))
 		var scale_xz:=radius/5.4
@@ -308,7 +313,18 @@ func follow(eye: Vector3, evening: float):
 			nearby[id]=real
 			var lamp: Light3D = _round[j]
 			var power:=POWER
-			if id==barber_corner:
+			if id==restaurant_corner:
+				var spot:=wall_source(walls_used,true)
+				walls_used+=1
+				lamp=spot
+				spot.position=emitters[id]
+				spot.basis=Basis.looking_at(Vector3(.02,-1.,-.12))
+				spot.spot_angle=64.
+				spot.spot_angle_attenuation=1.0
+				spot.light_color=photometry[id][0]
+				spot.spot_range=photometry[id][2]
+				power=photometry[id][1]
+			elif id==barber_corner:
 				# The leaf hood throws light down the wall, clear of the
 				# roof. Reuse the same light budget as a wall fixture.
 				var spot:=wall_source(walls_used,true)

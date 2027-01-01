@@ -320,13 +320,15 @@ func restaurant(b,wood):
 	beam(b,Vector3(-.912,3.529,5.013),Vector3(-.912,3.322,5.411),iron,Vector3.RIGHT,.024,.025)
 	for side in [-1.,1.]:emblem(b,-.912+side*.053,side)
 	for x in [-2.81,2.82]:
-		# Real pleats stop below the transom and leave the pendant visible.
+		# B01. The lower sash spans .56 to 2.05. One continuous
+		# hem at 40% height, carried by the rail inside the recess.
+		var h:=lerpf(.56,2.05,.40)
+		plank(b,x,h,4.736,2.417,.032,.111,wood.darkened(.16))
 		for j in 36:
 			var x0=x-1.18+j*.0655
 			var z0=4.736+.046*cos(j*PI*.5)
 			var z1=4.736+.046*cos((j+1)*PI*.5)
-			var h=1.176+.016*sin(j*.47)
-			b.face([Vector3(x0,.56,z0),Vector3(x0+.0655,.56,z1),Vector3(x0+.0655,h,z1),Vector3(x0,h,z0)],Vector3.BACK,[Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.UP],Kit.PLASTER,Kit.ink("e9d8bf"),[.78,.78,1.,1.])
+			b.face([Vector3(x0,.56,z0),Vector3(x0+.0655,.56,z1),Vector3(x0+.0655,h-.009,z1),Vector3(x0,h-.009,z0)],Vector3.BACK,[Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.UP],Kit.PLASTER,Kit.ink("e9d8bf"),[.78,.78,1.,1.])
 		plank(b,x,2.493,3.9,.019,.934,.019,wood)
 		plank(b,x,1.866,3.9,.072,.087,.072,Kit.ink("fff2b9"),Kit.PLASTER)
 		for i in 24:
@@ -581,7 +583,7 @@ func windows(id:int,raw:Array,homes,meshes:Array):
 			# Upper panes get one occupancy value each, stable at any camera angle.
 			for j in range(i,i+6):
 				var uv=(local[j].y-bounds.position.y)/h
-				colour[j]=Color(0.,uv,fposmod(float(i/6)*.618+.19,1.),.27)
+				colour[j]=Color(0.,uv,(.68 if centre.z>4. else fposmod(float(i/6)*.618+.19,1.)),.27)
 		var outward=Vector3.BACK*signf(centre.z) if bounds.size.x>bounds.size.z else Vector3.RIGHT*signf(centre.x)
 		var u=Vector3.UP.cross(outward)
 		var sill=centre-Vector3.UP*h*.5+outward*.12
