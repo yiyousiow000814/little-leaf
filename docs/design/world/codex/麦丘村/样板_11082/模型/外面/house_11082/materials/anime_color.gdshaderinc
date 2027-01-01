@@ -21,6 +21,8 @@ vec3 before_tonemap(vec3 y){ // y：想在屏幕上看到的颜色（线性）
 // 晒到太阳的地方会偏深偏红；单独的测试场景也要开，不要为了没开的场景改这里。
 // a 是材质颜色（线性）。emission：暗面。albedo：晒到太阳多出来的那一份，只给太阳和月亮用
 void anime(vec3 a,vec3 shade,out vec3 emission,out vec3 albedo){
+	// Forward+ 开 MSAA 时，细三角形边上的顶点颜色会算出负数，pow 以后变成白点，先限住
+	a=clamp(a,vec3(0.),vec3(1.5));
 	vec3 d=pow(a,vec3(1.15))*shade*day_sky;
 	vec3 s=before_tonemap(d),l=before_tonemap(max(a*lit_k*sun_k,d));
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
