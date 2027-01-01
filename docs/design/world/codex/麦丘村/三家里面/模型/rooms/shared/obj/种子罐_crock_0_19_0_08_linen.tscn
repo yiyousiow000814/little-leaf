@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/种子罐_crock_0_19_0_08_linen.res" id="1_f1h0s"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8o6o3"]
+size = Vector3(0.16669245, 0.19644444, 0.17610553)
+
+[node name="种子罐_crock_0_19_0_08_linen" type="Node3D" unique_id=1526988469]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=2120271507]
+cast_shadow = 0
+visibility_range_end = 14.0
+visibility_range_end_margin = 1.0
+mesh = ExtResource("1_f1h0s")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=92561718]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=2094470873]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.00053641945, 0.09777778, -0.000552766)
+shape = SubResource("BoxShape3D_8o6o3")

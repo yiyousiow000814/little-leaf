@@ -1,0 +1,26 @@
+﻿物品,模型文件,材料（部位）,最浅,主要,最深,粗糙,其他,宽mm,深mm,高mm,几件,编号
+走道毯_3.0_2,模型/走道毯_3.0_2.gltf,米白麻布,#ceb88b,#cab386,#bda575,0.95,,3101,680,9,1,S3-028
+编盘_0.2_5,模型/编盘_0.2_5.gltf,稻草、藤,#b89552,#ae8845,#9e7738,0.8,,393,43,393,1,S3-041
+窄凳_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/窄凳_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,橡木,#8a6445,#835c3e,#785236,0.55,,800,250,430,1,S3-044
+窄凳_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/窄凳_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,浅橡木,#997350,#936b49,#8a6240,0.42,,800,250,430,1,S3-044
+雨靴,模型/雨靴.gltf,奶白搪瓷,#6b7f58,#6a7d56,#697c54,0.22,,248,302,296,1,S3-036
+雨靴,模型/雨靴.gltf,铸铁,#1d1a16,#1b1814,#191613,0.55,,248,302,296,1,S3-036
+雨靴_#c9785a,模型/雨靴_#c9785a.gltf,奶白搪瓷,#c68058,#c47f57,#c27d54,0.22,,248,302,296,1,S3-037
+雨靴_#c9785a,模型/雨靴_#c9785a.gltf,铸铁,#1e1b17,#1d1915,#1b1714,0.55,,248,302,296,1,S3-037
+画框_叶子画_0.28_0.37_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888,模型/画框_叶子画_0.28_0.37_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888.gltf,橡木,#936b49,#8b6241,#7f5739,0.55,,280,22,370,2,S3-038 S3-047
+画框_叶子画_0.28_0.37_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888,模型/画框_叶子画_0.28_0.37_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888.gltf,画：叶子画,#f4ead0,#ebe3c7,#92a365,0.9,,280,22,370,2,S3-038 S3-047
+画框_叶子画_0.28_0.37_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888,模型/画框_叶子画_0.28_0.37_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888.gltf,浅橡木,#98724f,#926a48,#88613f,0.42,,280,22,370,2,S3-038 S3-047
+画框_麦丘画_0.4_0.3_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888,模型/画框_麦丘画_0.4_0.3_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888.gltf,橡木,#916948,#896041,#7d5638,0.55,,400,22,300,1,S3-039
+画框_麦丘画_0.4_0.3_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888,模型/画框_麦丘画_0.4_0.3_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888.gltf,画：麦丘画,#bad9e9,#c1cabc,#9eb97f,0.9,,400,22,300,1,S3-039
+画框_麦丘画_0.4_0.3_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888,模型/画框_麦丘画_0.4_0.3_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888.gltf,浅橡木,#97714f,#916a47,#88603f,0.42,,400,22,300,1,S3-039
+画框_狗_0.28_0.35_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888,模型/画框_狗_0.28_0.35_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888.gltf,橡木,#946b4a,#8c6342,#80583a,0.55,,280,22,350,1,S3-040
+画框_狗_0.28_0.35_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888,模型/画框_狗_0.28_0.35_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888.gltf,画：狗,#f8ecd5,#e8d3ae,#b68358,0.9,,280,22,350,1,S3-040
+画框_狗_0.28_0.35_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888,模型/画框_狗_0.28_0.35_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888.gltf,浅橡木,#98724f,#926a48,#88603f,0.42,,280,22,350,1,S3-040
+编盘_0.15_6,模型/编盘_0.15_6.gltf,稻草、藤,#c38f4d,#b88140,#a77134,0.8,,302,43,301,1,S3-042
+编盘_0.13_4,模型/编盘_0.13_4.gltf,稻草、藤,#b28f5b,#a8824c,#98713e,0.8,,253,43,253,1,S3-043
+画框_麦丘画_0.5_0.38_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888,模型/画框_麦丘画_0.5_0.38_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888.gltf,画：麦丘画,#bad9e9,#c1cabc,#9eb97f,0.9,,500,22,380,1,S3-046
+画框_麦丘画_0.5_0.38_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888,模型/画框_麦丘画_0.5_0.38_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888.gltf,橡木,#8a6445,#835c3e,#775236,0.55,,500,22,380,1,S3-046
+画框_麦丘画_0.5_0.38_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888,模型/画框_麦丘画_0.5_0.38_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888.gltf,浅橡木,#997350,#936b48,#896140,0.42,,500,22,380,1,S3-046
+画框_脚印画_0.24_0.24_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888,模型/画框_脚印画_0.24_0.24_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888.gltf,橡木,#956c4b,#8d6343,#81583a,0.55,,240,22,240,1,S3-048
+画框_脚印画_0.24_0.24_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888,模型/画框_脚印画_0.24_0.24_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888.gltf,画：脚印画,#f8f0dc,#eae5d5,#5f86a0,0.9,,240,22,240,1,S3-048
+画框_脚印画_0.24_0.24_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888,模型/画框_脚印画_0.24_0.24_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888.gltf,浅橡木,#936e4d,#8d6745,#845e3d,0.42,,240,22,240,1,S3-048

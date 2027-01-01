@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/狗窝.res" id="1_u01j7"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2tri4"]
+size = Vector3(0.93841076, 0.24749525, 0.71661925)
+
+[node name="狗窝" type="Node3D" unique_id=1643461761]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=2047697437]
+mesh = ExtResource("1_u01j7")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=1302524180]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=2034281052]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.4703484e-06, 0.12224887, -0.005794257)
+shape = SubResource("BoxShape3D_2tri4")

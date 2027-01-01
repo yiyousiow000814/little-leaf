@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/雪铲.res" id="1_kvcji"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_517br"]
+size = Vector3(0.42301154, 1.324, 0.053999998)
+
+[node name="雪铲" type="Node3D" unique_id=145028200]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1598420554]
+mesh = ExtResource("1_kvcji")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=1359072711]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=334537434]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.662, 0.009)
+shape = SubResource("BoxShape3D_517br")

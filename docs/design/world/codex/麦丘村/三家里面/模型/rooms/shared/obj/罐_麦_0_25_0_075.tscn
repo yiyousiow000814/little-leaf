@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/罐_麦_0_25_0_075.res" id="1_gomko"]
+
+[node name="罐_麦_0_25_0_075" type="Node3D" unique_id=745230376]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=411650995]
+cast_shadow = 0
+visibility_range_end = 14.0
+visibility_range_end_margin = 1.0
+mesh = ExtResource("1_gomko")
