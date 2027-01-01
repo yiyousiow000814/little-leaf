@@ -10,7 +10,7 @@ const FLIGHTS = {
 	"11064": [.72, .29, 3, .54, .72],
 	"11067": [.53, .0, 1, .04, .66],
 	"11066": [.68, .29, 2, .38, .52],
-	"11082": [.73, .28, 5, .88, 1.02],
+	"11082": [.73, .0, 1, .15, .34],
 	"11084": [1.13, .275, 6, 1.055, 1.23],
 }
 const HALF := .70
@@ -62,6 +62,7 @@ func mount(holder: Node3D):
 			frame.transform=frame.transform*Transform3D(Basis(Vector3.UP,-PI/2),Vector3(.55,0,.54))
 			flight(frame,spec[0],spec[1],spec[2],spec[3],spec[4],.522,true)
 		else:flight(frame,spec[0],spec[1],spec[2],spec[3],spec[4])
+		if id=="11082":garden_foundation(frame.transform.affine_inverse())
 		stone.generate_normals()
 		var detail := MeshInstance3D.new()
 		detail.mesh = stone.commit()
@@ -77,6 +78,17 @@ func mount(holder: Node3D):
 const HEIGHTS := [1.21, 2.16, 3.11, 4.27]
 static func grade(world,origin:Vector2i,im:Image):
 	var area:=Rect2i(origin,im.get_size())
+	# The dog house has moved relative to the baked height field. Flatten
+	# the back garden to one riser below the floor. Blend inside the
+	# foundation and stop before the rail embankment to the south.
+	if area.grow(10).has_point(Vector2i(7295,8532)):
+		for x in range(7287,7305):
+			for z in range(8525,8538):
+				var delta:=Vector2(x-7287.26,z-8528.13)
+				var lateral:=delta.dot(Vector2(-.624732,.78084))
+				var depth:=delta.dot(Vector2(.78084,.624732))
+				var edge:=minf(minf(lateral+9.35,6.9-lateral),minf(depth-5.85,17.05-depth))
+				if edge>0.:cut(world,origin,im,x,z,64.05,smoothstep(0.,1.25,edge))
 	if not area.grow(10).has_point(Vector2i(7308,8649)):return
 	for i in 5:
 		var cap:float=63.43+HEIGHTS[maxi(i-1,0)]-.15
@@ -92,7 +104,7 @@ static func grade(world,origin:Vector2i,im:Image):
 		cut(world,origin,im,x,8644,grade_y)
 		cut(world,origin,im,x,8645,grade_y)
 
-static func cut(world,origin:Vector2i,im:Image,x:int,z:int,cap:float):
+static func cut(world,origin:Vector2i,im:Image,x:int,z:int,cap:float,blend:float=0.):
 	var at:=Vector2i(x,z)-origin
 	if not Rect2i(Vector2i.ZERO,im.get_size()).has_point(at):return
 	var u:=(x-3.)/6.
@@ -102,7 +114,37 @@ static func cut(world,origin:Vector2i,im:Image,x:int,z:int,cap:float):
 	var dem:Image=world.dem
 	var base:=lerpf(lerpf(dem.get_pixel(a,b).r,dem.get_pixel(a+1,b).r,u-a),
 		lerpf(dem.get_pixel(a,b+1).r,dem.get_pixel(a+1,b+1).r,u-a),v-b)
-	if base+im.get_pixelv(at).r>cap:im.set_pixelv(at,Color(cap-base,0.,0.))
+	var current:=im.get_pixelv(at).r
+	if blend>0.:im.set_pixelv(at,Color(lerpf(current,cap-base,blend),0.,0.))
+	elif base+current>cap:im.set_pixelv(at,Color(cap-base,0.,0.))
+
+# Surveyed centres of the existing wall at the bottom of its lowest course.
+# The upper neighbour sits almost two metres above the level yard. Continue
+# the wall downwards, preserving the slope of each of its original sections.
+func garden_foundation(to_local:Transform3D):
+	var line:=PackedVector3Array([
+		Vector3(7291.42,63.70,8537.77),Vector3(7293.67,63.76,8537.78),
+		Vector3(7296.59,63.84,8537.69),Vector3(7299.51,63.93,8537.60),
+		Vector3(7303.53,66.03,8532.58),Vector3(7303.03,65.51,8531.53),
+		Vector3(7302.81,65.68,8530.48),Vector3(7296.93,64.77,8525.94)])
+	for i in line.size()-1:
+		var a:=line[i]
+		var b:=line[i+1]
+		var axis:=(b-a)*Vector3(1,0,1)
+		var length:=axis.length()
+		var dir:=axis/length
+		var axes:=to_local.basis*Basis((b-a)/length,Vector3.UP,dir.cross(Vector3.UP))
+		var rows:=ceili((maxf(a.y,b.y)-63.26)/.31)
+		var mid:=(a+b)*.5+Vector3.UP*(.05-rows*.155)
+		box(to_local*mid,Vector3(length+.10,rows*.31,.233),Color("796b59"),axes)
+		for j in rows:
+			var start:=0.
+			while start<length:
+				var end:=minf(length,start+(.36 if start==0. and j%2 else .72))
+				var centre:=a.lerp(b,(start+end)*.5/length)-Vector3.UP*(.155+j*.31)
+				var tint:=Color("a5957b") if (j+roundi(start*1.4))%3 else Color("a19177")
+				box(to_local*centre,Vector3(end-start-.009,.302,.26),tint,axes)
+				start=end
 
 func bank_return(holder:Node3D):
 	var frame:=Node3D.new()

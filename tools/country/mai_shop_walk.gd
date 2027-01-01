@@ -54,6 +54,12 @@ func run():
 			var inside := o-outwards*(1.65 if id=="11063" and side==0 else .95)
 			if id=="11063" and side==0:inside.y+=.34
 			var path := [inside,o+outwards*(REAR[id] if side else .95),inside]
+			if id=="11082" and side==1:
+				# Face the relocated shrub, then pass on the open garden side.
+				var bend:=o+outwards*1.45
+				var clear:=bend+axis*1.1
+				var lawn:Vector3=o+outwards*REAR[id]+axis*1.1
+				path=[inside,bend,clear,lawn,clear,bend,inside]
 			if id=="11051" and side==0:path=[inside,o+outwards*2.18,inside]
 			if id=="11084":
 				if side==1:
@@ -68,6 +74,14 @@ func run():
 				var turn := o-outwards*2.59
 				path = [at,turn,turn+axis*2.02,turn,at]
 			var ok:bool = places.active.size()>=places.wanted.size() and not world.walk.attached.is_empty() and walk(path)
+			if id=="11082" and side==1:
+				for reach in [1.1,1.5,2.1]:
+					for offset in [-.5,0.,.5]:
+						var sample:Vector3=o+outwards*reach+axis*offset
+						var height:float=world.height_at(sample.x,sample.z)
+						if absf(height-(o.y-.15))>.02:
+							printerr("11082 yard ",sample," height ",height)
+							ok=false
 			if not ok:failures+=1
 			print(id," rear " if side else " front ",ok," max rise ",snappedf(peak,.001))
 			if id=="11059" and side==0:

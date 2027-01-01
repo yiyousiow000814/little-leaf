@@ -166,9 +166,10 @@ static func lift_at(p:Vector3,planes:Array)->float:
 		return -.53*(x*r[5]+z*r[6])*(1.-smoothstep(0.,6.,d))
 	return 0.
 
-func regrade(geo:Array,source:String):
+func regrade(geo:Array,source:String,shrubs:=false):
 	if geo.is_empty():return
 	var xyz:PackedVector3Array=geo[0].to_vector3_array()
+	var normals:PackedVector3Array=geo[1].to_vector3_array() if shrubs else PackedVector3Array()
 	var planes:Array=props["wheat/village.bin" if source=="terrain/places/junctions.bin" else source].parking
 	for i in xyz.size():
 		var p:=xyz[i]
@@ -182,6 +183,15 @@ func regrade(geo:Array,source:String):
 		if source=="wheat/luoyu/village.bin":
 			if (absf(p.x-6214.)<13. and absf(p.z-7252.)<12.) or (absf(p.x-6486.)<20. and absf(p.z-7241.)<23.):xyz[i].y+=lift_at(p,planes)
 			continue
+		# 11082 moved after the village shrubs were baked. The loader
+		# trims the packet, so locate the two crowns by their old bounds.
+		if shrubs:
+			if absf(p.x-7290.50)<.96 and absf(p.z-8533.70)<.97:
+				# Fit inside the garden wall at 8537.61 and root in the bank.
+				xyz[i]=Vector3(p.x+4.15,p.y-.33,8537.10+(p.z-8533.70)*.50)
+				normals[i]=(normals[i]*Vector3(1.,1.,2.)).normalized()
+			elif absf(p.x-7299.10)<.96 and absf(p.z-8529.80)<.97:
+				xyz[i].y-=1.25
 		# The old raised landing remains baked into the shared paving page.
 		if absf(p.x-7283.)<7. and absf(p.z-8525.)<7.:
 			var local:=Vector2(p.x-7287.26,p.z-8528.13)
@@ -192,6 +202,7 @@ func regrade(geo:Array,source:String):
 		if (absf(p.x-7278.69)<32. and absf(p.z-8477.49)<32.) or (absf(p.x-7542.77)<24. and absf(p.z-8596.31)<24.):
 			xyz[i].y+=lift_at(p,planes)
 	geo[0]=xyz.to_byte_array()
+	if shrubs:geo[1]=normals.to_byte_array()
 
 func clear_rooms(geo,clip):
 	if geo.is_empty():return
@@ -230,7 +241,7 @@ func clear_rooms(geo,clip):
 
 func take(source,key,geometry,edges,groups)->bool:
 	if (source=="wheat/qiaotou/village.bin" and key in [2421085,2794660,2799965,3443219,3502217,3562761,3879743,7589193,38778243,41400869]) or (source=="wheat/luoyu/village.bin" and key in [3128365,3664013,4539853,5318935,5398855,10429184,24089332,29560273]) or (source=="wheat/village.bin" and key in [4161278,5577270,7228955,11943514,21237359,25043663]) or (source=="terrain/places/junctions.bin" and key==6514775):
-		regrade(geometry,source)
+		regrade(geometry,source,source=="wheat/village.bin" and key==11943514)
 		regrade(edges,source)
 	if source=="wheat/dukou/homes.bin":preload("res://terrain/places/dukou_halls.gd").shell(key,geometry,edges)
 	# Rebuilt window panels already use the new origin. Shift only

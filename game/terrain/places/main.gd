@@ -1207,6 +1207,9 @@ func grove(parent, groups, _distance, cell):
 		for j in range(trees.size()-1,-1,-1):
 			if absf(trees[j][0]-7295.)<.01 and absf(trees[j][2]-8532.8)<.01:
 				trees.remove_at(j)
+			elif absf(trees[j][0]-7292.9)<.01 and absf(trees[j][2]-8539.4)<.01:
+				# The survey still has the old, higher bank under this trunk.
+				trees[j][1]=get_parent().height_at(trees[j][0],trees[j][2])
 	for tree in groups.get("birch",[]):
 		if absf(tree[0]-7358.8)<.01 and absf(tree[2]-8663.6)<.01:tree[1]=67.077
 	# Keep the transplanted courtyard tree clear of 12239's new kitchen.

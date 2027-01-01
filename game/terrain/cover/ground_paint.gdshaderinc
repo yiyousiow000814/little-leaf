@@ -90,6 +90,14 @@ vec3 ground_paint(vec3 base_in,vec3 pos,vec3 facing,float dist,float broad,float
   float margin=min(6.21-abs(local.x),min(local.y+.18,2.28-local.y));
   port_lawn=max(port_lawn,smoothstep(-.15,.15,margin));
  }
+ // 11082. Keep lawn coverage within the rear stone enclosure.
+ vec2 garden=st-vec2(7287.26,8528.13);
+ if(abs(garden.x-8.)<10. && abs(garden.y-5.)<9.){
+  float u=dot(garden,vec2(-.624732,.78084));
+  float depth=dot(garden,vec2(.78084,.624732));
+  float margin=min(min(7.8+u,6.1-u),min(depth-7.8,min(15.4-depth,8537.66-st.y)));
+  port_lawn=max(port_lawn,smoothstep(-.22,.22,margin));
+ }
  reach=min(reach,mix(47.,24.,port_lawn));
  if(reach<46. && (kind==0.||kind==1.||kind==7.||kind==6.)){
   vec2 sz=vec2(textureSize(cover_kind,0));
