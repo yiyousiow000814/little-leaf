@@ -1,0 +1,161 @@
+﻿物品,模型文件,材料（部位）,最浅,主要,最深,粗糙,其他,宽mm,深mm,高mm,几件,编号
+窗_厨房,模型/窗_厨房.gltf,白漆,#f9f2df,#f8f1de,#f4eedb,0.5,,1000,112,1150,1,R2-009
+窗_厨房,模型/窗_厨房.gltf,黄铜,#d2ac60,#c29a4e,#ab843c,0.3,金属,1000,112,1150,1,R2-009
+动_门_厨房_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/动_门_厨房_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#79634e,#725b46,#68513d,0.55,,913,105,2158,1,R2-019
+动_门_厨房_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/动_门_厨房_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,铸铁,#464a4e,#43474b,#3f4347,0.55,,913,105,2158,1,R2-019
+动_门_厨房_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/动_门_厨房_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,深橡木,#7a553b,#704d35,#62422e,0.7,,913,105,2158,1,R2-019
+水槽柜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/水槽柜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,灰蓝漆木,#859fa6,#7d98a0,#76919b,0.55,,2351,606,945,1,R2-020
+水槽柜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/水槽柜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,浅橡木,#806a52,#7b634a,#735a41,0.42,,2351,606,945,1,R2-020
+水槽柜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/水槽柜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,深橡木,#7a553b,#704d35,#62422e,0.7,,2351,606,945,1,R2-020
+水槽柜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/水槽柜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,白釉,#ebe5d7,#e8e2d3,#e5dfcf,0.2,,2351,606,945,1,R2-020
+水槽柜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/水槽柜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,奶白搪瓷,#f1ead6,#f0e8d2,#ede5cd,0.22,,2351,606,945,1,R2-020
+水槽柜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/水槽柜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#725e49,#6b5641,#624c39,0.55,,2351,606,945,1,R2-020
+水槽柜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/水槽柜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,黄铜,#d3ad61,#c39b4e,#ad853c,0.3,金属,2351,606,945,1,R2-020
+窗帘杆,模型/窗帘杆.gltf,黄铜,#d0aa5f,#c0984d,#a9833b,0.3,金属,1362,73,34,1,R2-032
+动_窗帘半扇,模型/动_窗帘半扇.gltf,米白麻布（透光）,#e8ddc1,#e3d8ba,#d5c6a4,0.95,,520,44,608,2,R2-033 R2-034
+动_窗帘半扇,模型/动_窗帘半扇.gltf,米白麻布,#efe5c8,#ebdfc1,#dccdaa,0.95,,520,44,608,2,R2-033 R2-034
+动_窗帘半扇,模型/动_窗帘半扇.gltf,蓝条布（透光）,#7c9391,#687f84,#38586d,0.95,,520,44,608,2,R2-033 R2-034
+灶台,模型/灶台.gltf,奶白搪瓷,#efe8d4,#eee6d0,#ebe3cc,0.22,,808,659,930,1,R2-035
+灶台,模型/灶台.gltf,铸铁,#464a4e,#43474b,#3f4347,0.55,,808,659,930,1,R2-035
+灶台,模型/灶台.gltf,黄铜,#d4ad61,#c49b4e,#ad853c,0.3,金属,808,659,930,1,R2-035
+灶台,模型/灶台.gltf,炉火,#ff9a3c,#ff9a3c,#ff9a3c,0.5,会发光,808,659,930,1,R2-035
+灶台,模型/灶台.gltf,白漆,#fcfcfc,#fbfbfb,#f7f7f7,0.5,,808,659,930,1,R2-035
+灶台,模型/灶台.gltf,深橡木,#79543b,#6f4c35,#62422e,0.7,,808,659,930,1,R2-035
+小地毯_1_#9fb0b8,模型/小地毯_1_#9fb0b8.gltf,米白麻布,#d4c194,#d0bc8f,#c3ad7d,0.95,,951,551,30,1,R2-042
+挂杆,模型/挂杆.gltf,黄铜,#d3ad60,#c39b4e,#ac853c,0.3,金属,594,56,35,1,R2-046
+柴篮,模型/柴篮.gltf,稻草、藤,#b78442,#ad7737,#9d682c,0.8,,478,417,257,1,R2-053
+碗柜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/碗柜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,灰绿漆木,#a7b497,#a1ae91,#99a88a,0.55,,1306,479,2045,1,R2-055
+碗柜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/碗柜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,浅橡木,#836c53,#7d654b,#755b43,0.42,,1306,479,2045,1,R2-055
+碗柜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/碗柜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#74604b,#6e5843,#644e3a,0.55,,1306,479,2045,1,R2-055
+碗柜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/碗柜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,黄铜,#d2ac60,#c29a4e,#ac843c,0.3,金属,1306,479,2045,1,R2-055
+饭桌_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/饭桌_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,浅橡木,#826b53,#7c644b,#745b42,0.42,,779,1406,751,1,R2-079
+饭桌_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/饭桌_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#77614c,#705944,#664f3c,0.55,,779,1406,751,1,R2-079
+椅子_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/椅子_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#76614c,#6f5944,#664f3b,0.55,,418,490,955,1,R2-090
+椅子_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/椅子_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,稻草、藤,#d7bf91,#cbae7b,#b89866,0.8,,418,490,955,1,R2-090
+长凳_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/长凳_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#78634d,#715a45,#67503c,0.55,,1475,372,448,1,R2-091
+长凳_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/长凳_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,浅橡木,#7d674f,#786048,#70573f,0.42,,1475,372,448,1,R2-091
+坐垫_mustard换linencfc0a0,模型/坐垫_mustard换linencfc0a0.gltf,米白麻布,#bca678,#b8a274,#ac9465,0.95,,428,348,65,2,R2-092 R2-093
+坐垫_mustard换linencfc0a0,模型/坐垫_mustard换linencfc0a0.gltf,橡木,#c2986d,#b88c62,#a97d56,0.55,,428,348,65,2,R2-092 R2-093
+爪印盘垫,模型/爪印盘垫.gltf,稻草、藤,#d8c092,#ccaf7c,#ba9967,0.8,,588,285,15,1,R2-095
+奶桶,模型/奶桶.gltf,镀锌铁,#a4b2b3,#9aa9ab,#909fa1,0.25,金属,285,236,1025,1,R2-098
+奶桶,模型/奶桶.gltf,蓝釉,#284d6d,#254869,#224565,0.2,,285,236,1025,1,R2-098
+奶桶,模型/奶桶.gltf,深橡木,#78533a,#6e4b35,#61412d,0.7,,285,236,1025,1,R2-098
+奶桶,模型/奶桶.gltf,橡木,#c4996d,#b98d62,#aa7e57,0.55,,285,236,1025,1,R2-098
+挂钩板_4_0.86_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/挂钩板_4_0.86_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#78634d,#725b45,#68513d,0.55,,860,81,85,1,R2-101
+挂钩板_5_1.1_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/挂钩板_5_1.1_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#745f4b,#6e5843,#644e3a,0.55,,1100,81,85,1,R2-104
+扫帚,模型/扫帚.gltf,稻草、藤,#d3bc8f,#c7aa79,#b59564,0.8,,254,82,1362,1,R2-106
+扫帚,模型/扫帚.gltf,松木,#e6c791,#e0bc84,#d7b179,0.65,,254,82,1362,1,R2-106
+扫帚,模型/扫帚.gltf,红格布,#c9764d,#b25735,#973118,0.95,,254,82,1362,1,R2-106
+动_搪瓷灯_glazegreen换glazegreen,模型/动_搪瓷灯_glazegreen换glazegreen.gltf,绿釉,#7f9b77,#789470,#718d6a,0.25,,361,361,921,1,R2-120
+动_搪瓷灯_glazegreen换glazegreen,模型/动_搪瓷灯_glazegreen换glazegreen.gltf,灯泡,#ffe0a8,#ffe0a8,#ffe0a8,0.5,会发光,361,361,921,1,R2-120
+动_搪瓷灯_glazegreen换glazegreen,模型/动_搪瓷灯_glazegreen换glazegreen.gltf,黄铜,#d3ad61,#c39b4e,#ac853c,0.3,金属,361,361,921,1,R2-120
+动_搪瓷灯_glazegreen换glazegreen,模型/动_搪瓷灯_glazegreen换glazegreen.gltf,白釉,#eee8da,#ebe5d6,#e8e2d1,0.2,,361,361,921,1,R2-120
+动_搪瓷灯_glazegreen换glazegreen,模型/动_搪瓷灯_glazegreen换glazegreen.gltf,深橡木,#755138,#6b4933,#5e3f2c,0.7,,361,361,921,1,R2-120
+动_搪瓷灯_glazegreen换glazegreen,模型/动_搪瓷灯_glazegreen换glazegreen.gltf,铸铁,#45494d,#414549,#3e4245,0.55,,361,361,921,1,R2-120
+动_蒜辫,模型/动_蒜辫.gltf,果皮、蛋、花、纸,#f1e4d7,#e4d7ca,#cec3b7,0.5,,102,93,642,1,R2-121
+动_蒜辫,模型/动_蒜辫.gltf,稻草、藤,#d2b274,#c6a262,#b48e51,0.8,,102,93,642,1,R2-121
+动_水槽布帘,模型/动_水槽布帘.gltf,蓝条布,#f0e6cc,#cbc9ba,#738d9b,0.95,,820,42,509,1,R2-021
+动_水槽布帘,模型/动_水槽布帘.gltf,黄铜,#cca75d,#bc954b,#a6803a,0.3,金属,820,42,509,1,R2-021
+水龙头,模型/水龙头.gltf,黄铜,#d3ad61,#c39b4e,#ac853c,0.3,金属,258,221,311,1,R2-022
+水龙头,模型/水龙头.gltf,白釉,#f3eddf,#f0eadb,#ede7d6,0.2,,258,221,311,1,R2-022
+沥碗架_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/沥碗架_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#78634d,#725b45,#68513d,0.55,,400,240,130,1,R2-023
+盘,模型/盘.gltf,白釉,#f5f0e1,#f3eddd,#efe9d8,0.2,,230,230,21,3,R2-024 R2-025 R2-026
+盘,模型/盘.gltf,蓝釉,#6286a3,#5a7f9d,#547997,0.2,,230,230,21,3,R2-024 R2-025 R2-026
+碗,模型/碗.gltf,白釉,#f5f0e1,#f3eddd,#efe9d8,0.2,,151,151,60,3,R2-027 R2-064 R2-065
+碗,模型/碗.gltf,蓝釉,#6389a6,#5c81a0,#567b9a,0.2,,151,151,60,3,R2-027 R2-064 R2-065
+肥皂,模型/肥皂.gltf,绿釉,#7f9b77,#789470,#718d6a,0.25,,110,70,34,1,R2-028
+肥皂,模型/肥皂.gltf,果皮、蛋、花、纸,#eee5bc,#e1d9b1,#ccc4a0,0.5,,110,70,34,1,R2-028
+勺子筒_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/勺子筒_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,褐釉陶,#b78e61,#ae8559,#a27b51,0.3,,164,164,351,1,R2-029
+勺子筒_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/勺子筒_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#78634e,#725b46,#68513d,0.55,,164,164,351,1,R2-029
+勺子筒_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/勺子筒_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,蓝釉,#6389a6,#5c81a0,#567b9a,0.2,,164,164,351,1,R2-029
+罗勒,模型/罗勒.gltf,绿叶,#7daa4f,#60903d,#487832,0.6,,163,149,217,2,R2-030 R2-031
+罗勒,模型/罗勒.gltf,红陶,#ca7e57,#c67a52,#c0734d,0.85,,163,149,217,2,R2-030 R2-031
+罗勒,模型/罗勒.gltf,灰缝、泥土,#4f3823,#4d3621,#4a341f,0.95,,163,149,217,2,R2-030 R2-031
+烟管,模型/烟管.gltf,铸铁,#44484c,#404448,#3d4144,0.55,,197,170,1250,1,R2-036
+烟管,模型/烟管.gltf,黄铜,#d5ae61,#c59c4f,#ae863d,0.3,金属,197,170,1250,1,R2-036
+锅,模型/锅.gltf,奶白搪瓷,#f3ecd7,#f1e9d3,#eee6ce,0.22,,307,252,129,1,R2-037
+锅,模型/锅.gltf,蓝釉,#6186a3,#5a7f9d,#547997,0.2,,307,252,129,1,R2-037
+锅里的汤,模型/锅里的汤.gltf,面包皮、汤,#db9542,#c77b2f,#ac5e1c,0.8,,226,226,19,1,R2-038
+锅里的汤,模型/锅里的汤.gltf,果皮、蛋、花、纸,#eca75f,#df9e59,#c98e50,0.5,,226,226,19,1,R2-038
+锅盖,模型/锅盖.gltf,奶白搪瓷,#eae3d0,#e8e1cc,#e6ddc7,0.22,,250,250,57,1,R2-039
+锅盖,模型/锅盖.gltf,蓝釉,#6389a6,#5c81a0,#567b9a,0.2,,250,250,57,1,R2-039
+铜水壶,模型/铜水壶.gltf,铜,#e19c68,#c5784a,#9e542f,0.28,金属,281,212,246,1,R2-040
+铜水壶,模型/铜水壶.gltf,黄铜,#d5ae61,#c59c4f,#ae863d,0.3,金属,281,212,246,1,R2-040
+铜水壶,模型/铜水壶.gltf,深橡木,#7a553b,#704d35,#62422e,0.7,,281,212,246,1,R2-040
+动_毛巾_linen,模型/动_毛巾_linen.gltf,米白麻布,#f2e7ca,#ede1c3,#decfac,0.95,,340,49,433,1,R2-041
+罐_麦_0.17_0.05,模型/罐_麦_0.17_0.05.gltf,玻璃,#f7fcfa,#f7fcfa,#f7fcfa,0.05,透明 0.16,100,100,205,1,R2-043
+罐_麦_0.17_0.05,模型/罐_麦_0.17_0.05.gltf,豆子,#dfb16d,#b88f57,#583e24,0.5,,100,100,205,1,R2-043
+罐_麦_0.17_0.05,模型/罐_麦_0.17_0.05.gltf,橡木,#c4996d,#b98d62,#aa7e57,0.55,,100,100,205,1,R2-043
+罐_豆_0.17_0.05,模型/罐_豆_0.17_0.05.gltf,玻璃,#f7fcfa,#f7fcfa,#f7fcfa,0.05,透明 0.16,100,100,205,1,R2-044
+罐_豆_0.17_0.05,模型/罐_豆_0.17_0.05.gltf,豆子,#bc5c43,#9b4934,#491c13,0.5,,100,100,205,1,R2-044
+罐_豆_0.17_0.05,模型/罐_豆_0.17_0.05.gltf,橡木,#c4996d,#b98d62,#aa7e57,0.55,,100,100,205,1,R2-044
+盐罐,模型/盐罐.gltf,白釉,#ede7d9,#eae4d5,#e7e1d0,0.2,,128,102,104,1,R2-045
+盐罐,模型/盐罐.gltf,果皮、蛋、花、纸,#f9f9f9,#ebebeb,#d4d4d4,0.5,,128,102,104,1,R2-045
+盐罐,模型/盐罐.gltf,蓝釉,#6389a6,#5c81a0,#567b9a,0.2,,128,102,104,1,R2-045
+盐罐,模型/盐罐.gltf,橡木,#bb9268,#b1875e,#a27852,0.55,,128,102,104,1,R2-045
+钩,模型/钩.gltf,铸铁,#474b4f,#43474b,#3f4347,0.55,,4,22,64,3,R2-047 R2-049 R2-051
+长柄勺,模型/长柄勺.gltf,铜,#e09b68,#c37749,#9d532e,0.28,金属,80,80,287,1,R2-048
+长柄勺,模型/长柄勺.gltf,铸铁,#474b4f,#43474b,#3f4347,0.55,,80,80,287,1,R2-048
+长柄勺_漏,模型/长柄勺_漏.gltf,铜,#d89664,#bd7346,#98502d,0.28,金属,104,20,364,1,R2-050
+长柄勺_漏,模型/长柄勺_漏.gltf,铸铁,#43474b,#404347,#3c4044,0.55,,104,20,364,1,R2-050
+平底锅,模型/平底锅.gltf,铸铁,#474b4f,#43474b,#3f4347,0.55,,230,51,461,1,R2-052
+木桶柴,模型/木桶柴.gltf,深橡木,#795034,#6f492f,#613f28,0.7,,338,311,229,1,R2-054
+木桶柴,模型/木桶柴.gltf,松木,#e5c690,#debb84,#d6b079,0.65,,338,311,229,1,R2-054
+盘_白,模型/盘_白.gltf,白釉,#f5f0e1,#f3eddd,#efe9d8,0.2,,230,230,21,8,R2-056 R2-057 R2-058 R2-059 R2-060 R2-061 R2-062 R2-063
+盘_白,模型/盘_白.gltf,蓝釉,#6389a6,#5c81a0,#567b9a,0.2,,230,230,21,8,R2-056 R2-057 R2-058 R2-059 R2-060 R2-061 R2-062 R2-063
+茶壶,模型/茶壶.gltf,绿釉,#7f9a76,#789470,#718d6a,0.25,,286,177,158,1,R2-066
+罐_面_0.19_0.058,模型/罐_面_0.19_0.058.gltf,玻璃,#f7fcfa,#f7fcfa,#f7fcfa,0.05,透明 0.16,116,116,225,2,R2-067 R2-068
+罐_面_0.19_0.058,模型/罐_面_0.19_0.058.gltf,果皮、蛋、花、纸,#edd9a1,#dfcd98,#cab989,0.5,,116,116,225,2,R2-067 R2-068
+罐_面_0.19_0.058,模型/罐_面_0.19_0.058.gltf,橡木,#bc9369,#b2885e,#a37953,0.55,,116,116,225,2,R2-067 R2-068
+杯,模型/杯.gltf,白釉,#f5efe0,#f2ecdc,#efe8d7,0.2,,120,78,77,5,R2-069 R2-070 R2-071 R2-072 R2-085
+杯,模型/杯.gltf,蓝釉,#6389a6,#5c81a0,#567b9a,0.2,,120,78,77,5,R2-069 R2-070 R2-071 R2-072 R2-085
+藤篮_0_0.28_0.2_0.085_straw换strawdcc8a4,模型/藤篮_0_0.28_0.2_0.085_straw换strawdcc8a4.gltf,稻草、藤,#b8945b,#ae874d,#9e763f,0.8,,296,214,102,1,R2-073
+蛋_0,模型/蛋_0.gltf,果皮、蛋、花、纸,#efcea3,#e1c39a,#ccb08b,0.5,,43,43,58,2,R2-074 R2-077
+蛋_1,模型/蛋_1.gltf,果皮、蛋、花、纸,#e9d9bf,#dccdb5,#c7b9a3,0.5,,43,43,58,2,R2-075 R2-078
+蛋_2,模型/蛋_2.gltf,果皮、蛋、花、纸,#d8aa80,#cca078,#b8916c,0.5,,43,43,58,1,R2-076
+桌巾,模型/桌巾.gltf,米白麻布,#eae0c4,#e6dabd,#d7c9a6,0.95,,829,360,181,1,R2-080
+桌巾,模型/桌巾.gltf,蓝条布,#87a09d,#718b8f,#3e6077,0.95,,829,360,181,1,R2-080
+盘_0.125,模型/盘_0.125.gltf,白釉,#f4efe0,#f2ecdc,#eee8d7,0.2,,250,250,21,1,R2-081
+盘_0.125,模型/盘_0.125.gltf,蓝釉,#6388a5,#5b809f,#557a99,0.2,,250,250,21,1,R2-081
+碗_0.085,模型/碗_0.085.gltf,白釉,#f0eadb,#ede7d7,#eae3d3,0.2,,170,172,68,1,R2-082
+碗_0.085,模型/碗_0.085.gltf,蓝釉,#5e829e,#577b98,#517592,0.2,,170,172,68,1,R2-082
+锅里的汤_0,模型/锅里的汤_0.gltf,面包皮、汤,#e4ad5e,#cf8f43,#b26e2b,0.8,,154,154,18,1,R2-083
+锅里的汤_0,模型/锅里的汤_0.gltf,果皮、蛋、花、纸,#ebc278,#ddb771,#c8a566,0.5,,154,154,18,1,R2-083
+木勺,模型/木勺.gltf,橡木,#c3996d,#b98d62,#a97e56,0.55,,296,58,17,1,R2-084
+切菜板,模型/切菜板.gltf,浅橡木,#caa578,#c29a6d,#b58d61,0.42,,460,220,20,1,R2-086
+切菜板,模型/切菜板.gltf,深橡木,#775239,#6d4b34,#60412d,0.7,,460,220,20,1,R2-086
+面包,模型/面包.gltf,面包皮、汤,#e4b372,#cf9452,#b27236,0.8,,273,155,118,1,R2-087
+面包,模型/面包.gltf,面包心,#f3ce85,#eec77c,#e5bb6f,0.95,,273,155,118,1,R2-087
+面包刀,模型/面包刀.gltf,镀锌铁,#c2c9c9,#b7bebf,#abb3b5,0.25,金属,322,26,18,1,R2-088
+面包刀,模型/面包刀.gltf,深橡木,#765239,#6c4a33,#5f402c,0.7,,322,26,18,1,R2-088
+面包刀,模型/面包刀.gltf,黄铜,#d2ac60,#c29a4e,#ac843c,0.3,金属,322,26,18,1,R2-088
+狗碗_粮,模型/狗碗_粮.gltf,蓝釉,#6084a0,#587d9a,#527794,0.2,,255,257,68,1,R2-096
+狗碗_粮,模型/狗碗_粮.gltf,果皮、蛋、花、纸,#b37e4a,#a97746,#986b3e,0.5,,255,257,68,1,R2-096
+狗碗_粮,模型/狗碗_粮.gltf,白釉,#f5f0e1,#f3eddd,#efe9d8,0.2,,255,257,68,1,R2-096
+狗碗_粮,模型/狗碗_粮.gltf,面包皮、汤,#904f1d,#824013,#703009,0.8,,255,257,68,1,R2-096
+狗碗_水,模型/狗碗_水.gltf,蓝釉,#6185a2,#597e9c,#547896,0.2,,256,256,68,1,R2-097
+狗碗_水,模型/狗碗_水.gltf,白釉,#dbe1d9,#d8ded5,#d5dbd1,0.2,,256,256,68,1,R2-097
+狗碗_水,模型/狗碗_水.gltf,白漆,#edf8fc,#ecf7fb,#e8f3f7,0.5,,256,256,68,1,R2-097
+陶缸_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/陶缸_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,褐釉陶,#b78e61,#ae8559,#a27b51,0.3,,280,282,355,1,R2-099
+陶缸_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/陶缸_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#76614c,#6f5944,#654f3b,0.55,,280,282,355,1,R2-099
+陶缸_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/陶缸_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,蓝釉,#6389a6,#5c81a0,#567b9a,0.2,,280,282,355,1,R2-099
+陶缸_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/陶缸_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,黄铜,#d4ad61,#c49b4e,#ad853c,0.3,金属,280,282,355,1,R2-099
+画框_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/画框_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#7e6751,#775f49,#6d543f,0.55,,260,22,320,1,R2-100
+画框_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/画框_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,画：狗,#f8ecd5,#e8d3ae,#b68358,0.9,,260,22,320,1,R2-100
+画框_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/画框_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,浅橡木,#806a51,#7b6249,#725941,0.42,,260,22,320,1,R2-100
+动_围裙_ticking换linenb9c4c8,模型/动_围裙_ticking换linenb9c4c8.gltf,米白麻布,#b6b7a3,#b2b39d,#a6a48a,0.95,,370,56,784,1,R2-105
+搁板_0.8_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/搁板_0.8_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,浅橡木,#846d55,#7f664d,#775d44,0.42,,800,160,170,1,R2-107
+搁板_0.8_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/搁板_0.8_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#77624d,#715a45,#67503c,0.55,,800,160,170,1,R2-107
+罐_麦_0.19_0.055,模型/罐_麦_0.19_0.055.gltf,玻璃,#f7fcfa,#f7fcfa,#f7fcfa,0.05,透明 0.16,110,110,225,2,R2-108 R2-110
+罐_麦_0.19_0.055,模型/罐_麦_0.19_0.055.gltf,豆子,#dfb16d,#b88f57,#583e24,0.5,,110,110,225,2,R2-108 R2-110
+罐_麦_0.19_0.055,模型/罐_麦_0.19_0.055.gltf,橡木,#c3996d,#b98d62,#a97e56,0.55,,110,110,225,2,R2-108 R2-110
+罐_豆_0.19_0.055,模型/罐_豆_0.19_0.055.gltf,玻璃,#f7fcfa,#f7fcfa,#f7fcfa,0.05,透明 0.16,110,110,225,1,R2-109
+罐_豆_0.19_0.055,模型/罐_豆_0.19_0.055.gltf,豆子,#bc5c43,#9b4934,#491c13,0.5,,110,110,225,1,R2-109
+罐_豆_0.19_0.055,模型/罐_豆_0.19_0.055.gltf,橡木,#c3996d,#b98d62,#a97e56,0.55,,110,110,225,1,R2-109
+布袋,模型/布袋.gltf,麻袋布,#c8ac79,#c0a472,#a68858,0.95,,290,259,451,1,R2-111
+布袋,模型/布袋.gltf,稻草、藤,#d9c193,#cdaf7d,#ba9a67,0.8,,290,259,451,1,R2-111
+藤篮_0.36_0.28_0.16_0_straw换strawdcc8a4,模型/藤篮_0.36_0.28_0.16_0_straw换strawdcc8a4.gltf,稻草、藤,#bc975d,#b1894e,#a17840,0.8,,377,295,177,1,R2-112
+洋葱_0,模型/洋葱_0.gltf,稻草、藤,#c27431,#b76928,#a75b20,0.8,,72,73,90,3,R2-113 R2-115 R2-117
+洋葱_1,模型/洋葱_1.gltf,稻草、藤,#b26b34,#a8612b,#985422,0.8,,73,71,90,2,R2-114 R2-118
+洋葱_2,模型/洋葱_2.gltf,稻草、藤,#9b4d46,#92453b,#853c30,0.8,,72,72,90,1,R2-116
+动_洋葱串,模型/动_洋葱串.gltf,稻草、藤,#c6834c,#bb773f,#aa6833,0.8,,147,143,509,1,R2-122

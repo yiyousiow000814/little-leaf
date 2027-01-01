@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/maiqiu_11082/shell/护墙板_厨房_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.res" id="1_u5xrx"]
+
+[node name="护墙板_厨房_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5" type="Node3D" unique_id=1293788836]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1193110410]
+mesh = ExtResource("1_u5xrx")

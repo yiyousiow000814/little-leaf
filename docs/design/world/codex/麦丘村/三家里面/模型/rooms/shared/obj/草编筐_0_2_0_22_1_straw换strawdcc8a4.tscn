@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/草编筐_0_2_0_22_1_straw换strawdcc8a4.res" id="1_7f5lb"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_0om6a"]
+size = Vector3(0.5113469, 0.32965082, 0.43695816)
+
+[node name="草编筐_0_2_0_22_1_straw换strawdcc8a4" type="Node3D" unique_id=1758616114]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1875719739]
+mesh = ExtResource("1_7f5lb")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=1330357221]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=2026644272]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.16334793, 0)
+shape = SubResource("BoxShape3D_0om6a")

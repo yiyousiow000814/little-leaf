@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/矮柜_blue换sage和oaktop换oaktopbcaeaa.res" id="1_oikm8"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_68x7b"]
+size = Vector3(1.1289184, 0.76058805, 0.43335068)
+
+[node name="矮柜_blue换sage和oaktop换oaktopbcaeaa" type="Node3D" unique_id=281646749]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1145255309]
+mesh = ExtResource("1_oikm8")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=1706795206]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=1890751229]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.567074e-05, 0.3802739, 0.21632466)
+shape = SubResource("BoxShape3D_68x7b")

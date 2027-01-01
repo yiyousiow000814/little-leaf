@@ -52,7 +52,9 @@ for e in(-1,1):
         strip(nm,mat,[(e*W,h) for h in H],s,col,(-e,0),hole=inN,uvx='h',smooth=True)
         if mat=='墙板':
             o=.035;strip(nm,'石',[(e*(W-o),HK-.3),(e*(W-o),HK+.325),(e*(W-o+.015),HK+.35),(e*W,HK+.35)],s,C['墙脚'],[(-e,0),(-e,.5),(0,1)],hole=inN,uvx='h')
+            mk.TAG[0]='绿横条'
             o=.045;strip(nm,'漆',[(e*W,2.70),(e*(W-o+.012),2.70),(e*(W-o),2.712),(e*(W-o),HD-.012),(e*(W-o+.012),HD),(e*W,HD)],s,C['腰线'],[(0,-1),(-e,-.5),(-e,0),(-e,.5),(0,1)])
+    mk.TAG[0]=''
     t=np.linspace(0,np.pi/2,15);th=W*np.cos(t),SPR+RISE*np.sin(t)
     strip(nm,'拱顶',np.r_[[(e*W,HD),(e*W,3.08)],np.c_[e*th[0],th[1]]],np.unique(np.r_[TH-.03,ss[(ss>TH)&(ss<LEN-TH)],LEN-TH+.03]),C['拱顶'],np.r_[[(-e,0),(-e,0)],np.c_[-e*np.cos((t[1:]+t[:-1])/2)/W,-np.sin((t[1:]+t[:-1])/2)/RISE]],smooth=True,uv0=HD)
 # ---- 石圈：每 10 米一道，墙板和石头交界也有
@@ -64,57 +66,64 @@ def ring(s,w=.50,o=.07,z0=HD,ob=nm):
             a=k*m+i;F+=[(a,a+m+1,a+1),(a,a+m,a+m+1)];g=ct-V[a];g/=np.linalg.norm(g);D+=[g+T_*[-3,-1,0,1,3][k]]*2
     U=np.array([(a,b_) for a,_ in q for b_ in np.linspace(0,21,m)]);put(f'{ob}_{CH(s)+1}','石',V,F,U,tone(C['石圈'],.015,jr),D)
 RS=[TH+.1,LEN-TH-.1,TILE0]+[float(x) for x in np.arange(15,LEN-12,RIB)]+[LEN-TILE0]
+mk.TAG[0]='石圈'
 for s in RS:
     big=s in(TILE0,LEN-TILE0,TH+.1,LEN-TH-.1);ring(s,.62 if big else .46,.10 if big else .07,HK if big else HD)
+mk.TAG[0]=''
 # ================= 地面
-xr=np.r_[-5.70,-4.8,-LANE,-2.4,-1.2,0,1.2,2.4,LANE,4.8,5.70]
+xr=np.r_[-5.70,-4.8,-LANE,-2.4,-1.2,0,1.2,2.4,LANE,4.8,5.70] if not NAR else np.linspace(-(RH-.30),RH-.30,9)
 se=np.r_[-TH-.02,ss,LEN+TH+.02]
-strip(nm,'柏油',[(x,0) for x in xr],se,C['柏油'],(0,1),uvx=True,coll=True,smooth=True)
+if not NAR:_h=[.35,.62,.95,1.28,1.8,2.32,2.65,2.98,3.3,LANE,4.6,RH-.30];TRK=(.95,2.65)
+else:_h=[.3,.6,.9,1.2,1.65,2.1,2.4,2.7,RH-.30] if RH>3.4 else [.3,.5,.8,1.1,1.5,1.9,2.2,2.5,RH-.30];TRK=(_h[2],_h[6])
+xr=np.r_[-np.array(_h[::-1]),0,_h];_c=np.array([1-.05*sum(math.exp(-((abs(x)-t)/.27)**2) for t in TRK) for x in xr])
+strip(nm,'柏油',[(x,0) for x in xr],se,hexs(C['柏油'])*np.tile(_c,len(se))[:,None],(0,1),uvx=True,coll=True,smooth=True)
 for e in(-1,1):
-    strip(nm,'水沟',[(e*5.70,0),(e*5.72,-.012),(e*5.98,-.018),(e*RH,-.012)],se,C['水沟'],(0,1),uvx=True)
-    strip('碰撞','x',[(e*5.7,0),(e*RH,0),(e*RH,HK),(e*(W+.0),HK),(e*W,4.)],se,'#ffffff',(0,1),coll=True)
+    strip(nm,'水沟',[(e*(RH-.30),0),(e*(RH-.28),-.012),(e*(RH-.02),-.018),(e*RH,-.012)],se,C['水沟'],(0,1),uvx=True)
+    strip('碰撞','x',[(e*(RH-.3),0),(e*RH,0),(e*RH,HK),(e*(W+.0),HK),(e*W,4.)],se,'#ffffff',(0,1),coll=True)
 OB={k:v for k,v in mk.OB.items() if not k[0].startswith('碰撞')};mk.OB.clear();mk.OB.update(OB)
 def run(a,b,l):n=max(1,int(round((b-a)/l)));g=np.linspace(a,b,n+1);return zip(g[:-1],g[1:])
 G=.004
 for e in(-1,1):
     for a,b in run(-TH,LEN+TH,1.):
         x0,x1=sorted((e*(RH-.0),e*(KB-G)));slab(nm,'石',a+G,b-G,x0,x1,-.25,HK,tone(C['路缘'],.03,jr),.022)
-        x0,x1=sorted((e*KB,e*(6.84-G)));slab(nm,'铺石',a+G,b-G,x0,x1,-.2,HK,tone(C['走道'],.025,jr),.008)
-        x0,x1=sorted((e*6.84,e*(W-.03)));slab(nm,'铺石',a+G,b-G,x0,x1,-.2,HK,tone(C['走道'],.025,jr),.008)
+        x0,x1=sorted((e*KB,e*(KM_-G)));slab(nm,'铺石',a+G,b-G,x0,x1,-.2,HK,tone(C['走道'],.025,jr),.008)
+        x0,x1=sorted((e*KM_,e*(W-.03)));slab(nm,'铺石',a+G,b-G,x0,x1,-.2,HK,tone(C['走道'],.025,jr),.008)
         m=(a+b)/2;T_,N_=frame(m)
-        for q in(-.3,.3):bx(f'{nm}_{CH(m)+1}','铁',X3(np.array([m+q]),np.array([e*7.17]),np.array([HK+.0005]))[0],T_,up,(.055,.0015,.013),hexs(C['箅子']),0)       # 盖板的提手孔
+        for q in(-.3,.3):bx(f'{nm}_{CH(m)+1}','铁',X3(np.array([m+q]),np.array([e*(KM_+W)/2]),np.array([HK+.0005]))[0],T_,up,(.055,.0015,.013),hexs(C['箅子']),0)       # 盖板的提手孔
     strip(nm,'铺石',[(e*KB,HK-.03),(e*W,HK-.03)],se,C['灰缝'],(0,1))
     for s in np.arange(5,LEN-2,10):        # 排水箅子
-        T_,N_=frame(s);c=X3(np.array([s]),np.array([e*5.85]),np.array([-.012]))[0];ob=f'{nm}_{CH(s)+1}'
+        T_,N_=frame(s);c=X3(np.array([s]),np.array([e*(RH-.15)]),np.array([-.012]))[0];ob=f'{nm}_{CH(s)+1}'
         bx(ob,'铁',c-up*.006,T_,up,(.26,.008,.125),hexs('#45423e'),.002)
         for q in np.linspace(-.22,.22,9):bx(ob,'铁',c+T_*q+up*.004,T_,up,(.014,.008,.118),hexs(C['箅子']),.003)
         for q in(-.118,.118):bx(ob,'铁',c+N_*q+up*.004,T_,up,(.26,.008,.010),hexs(C['箅子']),.003)
 # ---- 标线：中间实线，两边边线。比路面高 4 毫米
-for x,w in((0,.15),(-LANE,.15),(LANE,.15)):strip(nm,'标线',[(x-w/2,.004),(x+w/2,.004)],ss,C['标线'],(0,1),uvx=True)
+for x,w in(((0,.15),) if not NAR else ())+((-LANE,.15 if not NAR else .12),(LANE,.15 if not NAR else .12)):strip(nm,'标线',[(x-w/2,.004),(x+w/2,.004)],ss,C['标线'],(0,1),uvx=True)
 for s in range(3,int(LEN),10):             # 反光小灯：路缘石顶上，顺着弯
     for e in(-1,1):
-        T_,N_=frame(s);c=X3(np.array([float(s)]),np.array([e*6.09]),np.array([HK]))[0];ob=f'{nm}_{CH(s)+1}';bx(ob,'铁',c+up*.014,T_,up,(.055,.016,.045),hexs(C['铁']),.008)
+        T_,N_=frame(s);c=X3(np.array([float(s)]),np.array([e*(RH+.09)]),np.array([HK]))[0];ob=f'{nm}_{CH(s)+1}';bx(ob,'铁',c+up*.014,T_,up,(.055,.016,.045),hexs(C['铁']),.008)
         for q in(-1,1):bx(ob,'反光',c+up*.016+T_*q*.054,T_,up,(.004,.010,.034),hexs(C['反光']),.002)
-# ---- 栏杆：走道靠路的一边。凹洞前面留口
-for e in(-1,1):
+mk.TAG[0]='栏杆'
+# ---- 栏杆：走道靠路的一边。凹洞前面留口。乡道的走道窄，不装
+for e in(-1,1) if not NAR else ():
     cut=[(c-1.3,c+1.3) for c,k in NS if k==e];seg=[];a=1.2
     for p,q in cut+[(LEN-1.2,None)]:seg.append((a,p));a=q
     for a,b in seg:
         n=max(1,int(round((b-a)/2.5)));g=np.linspace(a,b,n+1);ob=lambda s:f'栏杆_{CH(s)+1}'
         for s in g:
-            T_,N_=frame(s);c=X3(np.array([s]),np.array([e*6.32]),np.array([HK]))[0]
+            T_,N_=frame(s);c=X3(np.array([s]),np.array([e*RL_]),np.array([HK]))[0]
             bx(ob(s),'漆',c+up*.008,T_,up,(.07,.008,.07),hexs(C['栏杆'])*.93,.004);bx(ob(s),'漆',c+up*.50,T_,up,(.022,.49,.030),hexs(C['栏杆']),.006)
         for h,r in((1.0,.032),(.66,.018),(.34,.018)):
             for k in range(NC):
                 t=np.unique(np.r_[a,np.arange(np.ceil(a/1.25)*1.25,b,1.25),b]);z=[v for v in t if CH(v)==k]
                 if not z:continue
                 hi=[v for v in t if v>z[-1]][:1];z=np.array(z+hi)
-                if len(z)>1:P=X3(z,np.full(len(z),e*6.32),np.full(len(z),HK+h));tube(f'栏杆_{k+1}','漆',P,r,hexs(C['栏杆']),10 if h>.9 else 8)
+                if len(z)>1:P=X3(z,np.full(len(z),e*RL_),np.full(len(z),HK+h));tube(f'栏杆_{k+1}','漆',P,r,hexs(C['栏杆']),10 if h>.9 else 8)
             
         for s in(a,b):pass
+mk.TAG[0]='灯'
 # ================= 灯：两边对着，每 10 米一对；洞口头 30 米加密到 5 米
-LX,LH=6.62,0;LH=SPR+RISE*math.sqrt(1-(LX/W)**2)-.17
-LS_=sorted(set([float(x) for x in np.arange(10,LEN-8,LAMP)]+[x for x in(5.,LEN-5.)]))
+LX,LH=W-.88,0;LH=SPR+RISE*math.sqrt(1-(LX/W)**2)-.17
+LS_=sorted(set([float(x) for x in np.arange(10,LEN-8,LAMP)]+[x for x in(3.4,LEN-3.4)]))
 def lamp(s,e,ob):
     T_,N_=frame(s);c=X3(np.array([s]),np.array([e*LX]),np.array([LH]))[0];o=-N_*e;ax=(o*.50-up*.866);ax/=np.linalg.norm(ax);sd=np.cross(T_,ax)          # ax：灯朝哪里
     hc=hexs(C['铁']);bx(ob,'漆',c-ax*.045,T_,ax,(.64,.055,.15),hc,.022);bx(ob,'漆',c-ax*.105,T_,ax,(.52,.02,.10),hc*.9,.01)
@@ -126,11 +135,13 @@ for s in LS_:
     for e in(-1,1):lamp(s,e,f'灯_{CH(s)+1}')
 # 线槽：灯的电从这里来，两边各一条
 for e in(-1,1):
-    x,h=e*(W-.07),3.16
+    x,h=e*(W-.07),3.16;mk.TAG[0]='长杆'
     strip('灯','漆',[(e*W,h-.045),(e*(W-.13),h-.045),(e*(W-.14),h-.035),(e*(W-.14),h+.035),(e*(W-.13),h+.045),(e*W,h+.045)],ss[(ss>=TILE0-.01)&(ss<=LEN-TILE0+.01)],C['铁'],[(0,-1),(-e,-1),(-e,0),(-e,1),(0,1)])
+    mk.TAG[0]='灯线'
     for s in LS_:
         if TILE0+1<s<LEN-TILE0-1:
             a=np.linspace(math.acos((W-.02)/W),math.acos((LX+.16)/W),9);P=X3(np.full(9,s),e*(W*np.cos(a)-.02),SPR+RISE*np.sin(a)-.02);tube(f'灯_{CH(s)+1}','漆',np.r_[X3(np.array([s]),np.array([e*(W-.03)]),np.array([h+.03])),P],.014,hexs(C['铁']),6)
+mk.TAG[0]='凹洞'
 # ================= 凹洞：消防箱 + 电话
 EXS=cfg.Q.get('EX') or [round(float(c)) for c in np.linspace(25,LEN-25,int(round((LEN-50)/50))+1)];NR=4+len(EXS)+(len(EXS)+3)//4
 def sgn(ob,c,u,v,w,h,cell):          # 牌子的面：cell=(列,行,宽几格,高几格)，贴图 8×8 格
@@ -148,7 +159,7 @@ for c,e in NS:
     # 石框
     fc=hexs(C['石圈'])
     for q in(-1,1):bx(ob,'石',P(q*(nh+.02),NH/2-.03,.005),u,up,(.13,NH/2+.11,.075),tone(fc,.01,jr),.016)
-    _z=(at(c+.5)[0][2]-at(c-.5)[0][2])*(1 if u@T_>0 else -1);bx(ob,'石',P(0,NH+.10,.010),u+up*_z,up,(nh+.19,.11,.085),tone(fc,.01,jr),.018)
+    _z=(at(c+.5)[0][2]-at(c-.5)[0][2])*(1 if u@T_>0 else -1);_q=.11 if abs(_z)<.11 else .075;bx(ob,'石',P(0,NH+_q-.01,.010),u+up*_z,up,(nh+.19,_q,.085),tone(fc,.01,jr),.018)
     # 消防箱（左）：红铁箱，玻璃门，里面两个灭火器
     R=hexs(C['消防']);x=-.46;bx(ob,'漆',P(x,.10,-ND+.19),u,up,(.43,.05,.16),hexs(C['箅子']),.01)
     bx(ob,'漆',P(x,.83,-ND+.03),u,up,(.45,.68,.03),R*.8,.008)
@@ -169,9 +180,13 @@ for c,e in NS:
     tube(ob,'漆',[P(x-.09,1.14,-ND+.262),P(x-.08,1.02,-ND+.27),P(x-.02,.98,-ND+.26),P(x+.03,1.05,-ND+.235)],.008,hexs('#2f3433'),6)
     # 凹洞里的小灯
     bx(ob,'漆',P(0,NH-.03,-.45),u,up,(.42,.03,.06),hexs(C['铁']),.01);bx(ob,'灯罩',P(0,NH-.07,-.45),u,up,(.39,.014,.042),hexs('#ffe9c4'),.01);NICHE.append((c,e,P(0,NH-.09,-.45)))
-    # 伸出来的牌：两面都看得到
-    k=P(0,NH+.62,.0);bx(ob,'漆',P(0,NH+.62,.42),u,up,(.035,.24,.42),hexs(C['铁']),.012);bx(ob,'漆',P(0,NH+.62,.02),u,up,(.09,.28,.02),hexs(C['铁']),.006)
-    for q in(-1,1):sgn(ob,P(q*.0365,NH+.62,.44),-o*q if 0 else np.cross(up,u*q),up,.76,.42,(0,2,2,1.1))
+    # 伸出来的牌：两面都看得到。在长杆上面，往旁边让开灯线
+    mk.TAG[0]='电话牌'
+    k=next((v for v in(.62,-.62,.85,-.85,1.05,-1.05,.4,-.4) if all(abs(c+v*(1 if u@T_>0 else -1)-r)>(.48 if r in(TILE0,LEN-TILE0,TH+.1,LEN-TH-.1) else .36) for r in RS) and all(abs(c+v*(1 if u@T_>0 else -1)-l)>.16 for l in LS_)),.62);hz=3.53-HK+float(X3(np.array([c+k*(1 if u@T_>0 else -1)]),np.array([e*W]),np.array([0.]))[0][1]-X3(np.array([c]),np.array([e*W]),np.array([0.]))[0][1])+.02
+    bx(ob,'漆',P(k,hz,.45),u,up,(.035,.24,.37),hexs(C['铁']),.012);bx(ob,'漆',P(k,hz,.06),u,up,(.07,.20,.045),hexs(C['铁']),.006)
+    for q in(-1,1):sgn(ob,P(k+q*.0365,hz,.46),np.cross(up,u*q),up,.68,.42,(0,2,2,1.1))
+    mk.TAG[0]='凹洞'
+mk.TAG[0]='逃生牌'
 # ================= 逃生方向牌：每 50 米，凹洞的中间
 SG=[]
 from PIL import Image,ImageDraw,ImageFont
@@ -202,7 +217,7 @@ cx=K+K//2;dr.rounded_rectangle((cx-34,cy-34,cx+34,cy+84),14,fill=wh);dr.rectangl
 for i,f in((0,1),(1,-1)):
     x0=(4+2*i)*K;dr.rectangle((x0,2*K,x0+2*K-1,4*K-1),fill=wh);dr.rectangle((x0+20,2*K+20,x0+2*K-21,4*K-21),fill='#4f8a68');c0=x0+K
     for q in(-1,1):c=c0+f*q*92;dr.polygon([(c-f*78,2*K+96),(c-f*6,2*K+96),(c+f*78,3*K),(c-f*6,4*K-96),(c-f*78,4*K-96),(c+f*6,3*K)],fill=wh)
-BEND=[]
+BEND=[];mk.TAG[0]='导向牌'
 for s in np.arange(13,LEN-10,5.):
     k=float(np.interp(s,S_,CURV))
     if abs(k)<1/85 or any(abs(s-c)<1.9 for c,_ in NS) or any(abs(s-a)<1.3 for a,_,_ in cells):continue
@@ -211,5 +226,8 @@ for s in np.arange(13,LEN-10,5.):
     # 靠左走：外墙在左边的时候，开车的人顺着 s 正方向看到它；外墙在右边，是反方向来的车
     go=T_ if e<0 else -T_;sgn(ob,O+o*.0335,u,up,.63,.63,(4,2,2,2) if u@go>0 else (6,2,2,2));BEND.append(round(float(s),1))
 exec(open('/home/user/tn/mk/equip.py').read())
+mk.TAG[0]=''
+exec(open('/home/user/tn/mk/road.py').read())
+exec(open('/home/user/tn/mk/hit.py').read())
 im.save(OUT+'牌子.png')
 exec(open('/home/user/tn/mk/mod2.py').read())

@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/编到一半的蒜辫.res" id="1_gb01i"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s5btb"]
+size = Vector3(0.56843495, 0.09344707, 0.57946247)
+
+[node name="编到一半的蒜辫" type="Node3D" unique_id=1876669957]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1648854181]
+mesh = ExtResource("1_gb01i")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=1562754374]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=128416899]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.019983292, 0.039177645, -0.03270015)
+shape = SubResource("BoxShape3D_s5btb")

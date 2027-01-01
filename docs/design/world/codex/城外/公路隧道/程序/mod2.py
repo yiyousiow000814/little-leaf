@@ -5,7 +5,7 @@ ell=lambda t,o=0.:np.c_[(W)*np.cos(t)+o*np.cos(t)/W/np.hypot(np.cos(t)/W,np.sin(
 tt=np.linspace(0,np.pi,2001);al=np.r_[0,np.cumsum(np.hypot(*np.diff(ell(tt),axis=0).T))];tof=lambda a:np.interp(a,al,tt)
 WG=[]
 for p in PO:
-    ob='洞口_'+p.nm;n3=D3(p.o);u3=np.cross(up,n3);fr=Fr(W3(p.c,p.z),u3);rg=np.random.default_rng(5);cut=[];n=25;a=al[-1]/n
+    ob='洞口_'+p.nm;n3=D3(p.o);u3=np.cross(up,n3);fr=Fr(W3(p.c,p.z),u3);rg=np.random.default_rng(5);cut=[];n=25 if not NAR else 17;a=al[-1]/n
     for i in range(n):
         key=i==n//2;o=.86 if key else .66;T=tof(np.linspace(i*a+.006,(i+1)*a-.006,5));q=np.r_[ell(T),ell(T[::-1],o)];block(ob,'石',q,fr,.13 if key else .07+rg.uniform(-.004,.004),TH,.018,tone(CP,.03,rg),back=True);T=tof(np.linspace(i*a,(i+1)*a,6));cut.append(Polygon(np.r_[ell(T,-.3),ell(T[::-1],o+.009)]))
     z0=-.45;m=8;h=(SPR-z0)/m
@@ -28,7 +28,7 @@ for p in PO:
             z+=h;k+=1
         bx(ob,'石',fr.p([(e*PW,H_+.07)],-.30)[0],u3,up,(.55,.07,.59),tone(CP,.02,rg),.025);bx(ob,'石',fr.p([(e*PW,H_+.19)],-.30)[0],u3,up,(.41,.05,.45),tone(CP,.02,rg),.03)
         # 灯笼：跟隧28 里面同一种
-        c=fr.p([(e*9.12,3.35)],.0)[0];dk=hexs('#4a4744');bx(ob,'漆',c+n3*.02,u3,up,(.10,.20,.03),dk,.008);bar(ob,'漆',c+up*.13,c+n3*.34+up*.13,.04,.04,dk,.006);g=c+n3*.34-up*.05
+        c=fr.p([(e*(W+1.62),3.35)],.0)[0];dk=hexs('#4a4744');bx(ob,'漆',c+n3*.02,u3,up,(.10,.20,.03),dk,.008);bar(ob,'漆',c+up*.13,c+n3*.34+up*.13,.04,.04,dk,.006);g=c+n3*.34-up*.05
         tube(ob,'漆',[g+up*.15,g+up*.19,g+up*.23,g+up*.26],[.14,.14,.08,.03],dk,12);tube(ob,'灯罩',[g-up*.20,g-up*.18,g+up*.13,g+up*.15],[.075,.10,.10,.09],hexs('#ffe0ac'),12);tube(ob,'漆',[g-up*.23,g-up*.20],[.08,.115],dk,12)
         for a_ in np.linspace(0,2*np.pi,6,endpoint=False):r_=(u3*np.cos(a_)+n3*np.sin(a_))*.113;tube(ob,'漆',[g+r_+up*.16,g+r_-up*.21],.009,dk,5)
         LAMPS.append(dict(洞口=p.nm,位置=[round(float(v),3) for v in g+np.array([OX,0,OZ])]));GLOW.append(g)
@@ -52,17 +52,17 @@ ssx=np.arange(-20,LEN+20.1,1.);cl=at(ssx)[0][:,:2];PATCH=LS(cl).buffer(34,cap_st
 if PATCH.geom_type!='Polygon':PATCH=max(PATCH.geoms,key=lambda g:g.area)
 slit=[]
 for p in PO:slit.append(LS([p.xy(-PW-.1,-.45),p.xy(PW+.1,-.45)]).buffer(.30,cap_style=2))
-for p,e,a,b,n2 in WG:slit.append(LS([p.xy(e*PW,-.45),a-n2*.27,b-n2*.27]).buffer(.16,cap_style=2))
+for p,e,a,b,n2 in WG:slit.append(LS([p.xy(e*PW,-.45),a-n2*.21,b-n2*.21]).buffer(.10,cap_style=2))
 SLIT=sh.union_all(slit)
 def ground(x,y,side=None):
     x,y=np.ravel(x).astype(float),np.ravel(y).astype(float);nat=hm(x,y);s,d,rz=sx(x,y);ad=np.abs(d);g=nat.copy()
     k=(s>0)&(s<LEN);de=np.minimum(s,LEN-s);top=CR+.65+(COP-.35-CR-.65)*np.clip(1-de/7,0,1);F=rz+top-.62*np.maximum(ad-W-1.2,0);g=np.where(k,np.maximum(nat,F),g)
     for p in PO:
-        u,t=p.loc(x,y);near=(t>-.45)&(t<26)&(np.abs(u)<45);au=np.abs(u);xw=PW+.1+WA*(t+.1);ver=rz-.10-.03*np.maximum(ad-RH,0);emb=ver-np.maximum(ad-9,0)/1.6;tp=p.z+(COP-.42)+(1.05-COP)*np.maximum(t,0)/WL
+        u,t=p.loc(x,y);near=(t>-.45)&(t<26)&(np.abs(u)<45);au=np.abs(u);xw=PW+.1+WA*(t+.1);ver=rz-.10-.03*np.maximum(ad-RH,0);emb=ver-np.maximum(ad-RH-3,0)/1.6;tp=p.z+(COP-.42)+(1.05-COP)*np.maximum(t,0)/WL
         xs_=xw+.32;out=(t<WL+.2)&(au>xs_);inn=(t<WL+.2)&(au<=xs_)
-        cut=np.where(out,tp+(au-xw)*.75,ver+np.maximum(ad-13.5,0)*.75+.4*np.clip((ad-9)/4,0,1));M=np.where(out,tp-.60*np.maximum(au-xw-1.,0),-99.);M=np.where(t>=WL,p.z+.63-.45*(t-WL)-.6*np.abs(au-xw),M)
+        cut=np.where(out,tp+np.maximum(au-xw-.75,0)*.75,ver+np.maximum(ad-RH-7.5,0)*.75+.4*np.clip((ad-RH-3)/4,0,1));M=np.where(out,tp-.60*np.maximum(au-xw-1.,0),-99.);M=np.where(t>=WL,p.z+.63-.45*(t-WL)-.6*np.abs(au-xw),M)
         v=np.maximum(np.minimum(np.maximum(nat,emb),cut),M);v=np.where(inn,ver,v);v=np.where(ad<RH+1.6,np.minimum(v,ver),v);g=np.where(near,v,g)
-    w=np.clip(sh.distance(PATCH.exterior,sh.points(x,y))/5,0,1);w=w*w*(3-2*w);rd=np.clip((ad-7)/3,0,1)*1.;q=(s<=0)|(s>=LEN);w=np.where(q,np.maximum(w,1-np.clip((ad-9)/5,0,1)),w);return nat*(1-w)+g*w
+    w=np.clip(sh.distance(PATCH.exterior,sh.points(x,y))/5,0,1);w=w*w*(3-2*w);rd=np.clip((ad-RH-1)/3,0,1)*1.;q=(s<=0)|(s>=LEN);w=np.where(q,np.maximum(w,1-np.clip((ad-RH-3)/5,0,1)),w);return nat*(1-w)+g*w
 reg=PATCH.difference(SLIT)
 sg=[];PV=[];idx={}
 def vid(q):
@@ -71,7 +71,7 @@ def vid(q):
     return idx[k]
 lines=[sh.segmentize(PATCH.exterior,1.5),*[sh.segmentize(g.boundary,.5) for g in sh.get_parts(SLIT)]]
 for s0_ in(-1,1):
-    for r0 in(6.,7.6,9.,13.5):
+    for r0 in(RH,RH+1.6,RH+3,RH+7.5):
         for a,b in((-20,-TH-.2),(LEN+TH+.2,LEN+20)):
             z=np.arange(a,b,1.);c,n_,_=at(z);lines.append(LS(c[:,:2]+n_*s0_*r0))
 ln=sh.union_all([g.intersection(PATCH) for g in lines],grid_size=.004)
@@ -91,6 +91,12 @@ for (i,j),n_ in _e.items():
         t_=V2[j]-V2[i];o_=np.array([t_[1],-t_[0]])/max(np.linalg.norm(t_),1e-6)
         if PATCH.contains(sh.Point(*((V2[i]+V2[j])/2+o_*.2))):o_=-o_
         q_=[VG[i],VG[j],VG[j]+[o_[0]*.3,-.9,o_[1]*.3],VG[i]+[o_[0]*.3,-.9,o_[1]*.3]];put('盖土','草地',np.array(q_),[(0,1,2),(0,2,3)],np.array([(p[0],p[2]) for p in q_])/2.4,hexs(C['草']),up)
+_sl=sh.distance(SLIT.boundary,sh.points(V2[:,0],V2[:,1]))<.02;_sb=[]
+for (i,j),n_ in _e.items():          # 翼墙和洞口石墙背后也一样：草的边往下 0.9，往墙里 10 厘米，从高处看不到缝
+    if n_==1 and _sl[i] and _sl[j]:
+        t_=V2[j]-V2[i];o_=np.array([t_[1],-t_[0]])/max(np.linalg.norm(t_),1e-6)
+        if not SLIT.contains(sh.Point(*((V2[i]+V2[j])/2+o_*.04))):o_=-o_
+        q_=[VG[i],VG[j],VG[j]+[o_[0]*.1,-.9,o_[1]*.1],VG[i]+[o_[0]*.1,-.9,o_[1]*.1]];put('盖土','草地',np.array(q_),[(0,1,2),(0,2,3)],np.array([(p[0],p[2]) for p in q_])/2.4,hexs(C['草']),D3(o_));COL.append(np.array(q_)[[0,1,2,0,2,3]])
 # ---- 藤：压顶上垂下来两片
 def leafs(ob,P,N,r,cols,rg):
     V=[];Fq=[];cc=[];NN=[]
@@ -98,13 +104,13 @@ def leafs(ob,P,N,r,cols,rg):
         j=n+rg.normal(0,.35,3);j/=np.linalg.norm(j);a=np.cross(j,up+rg.normal(0,.3,3));a/=np.linalg.norm(a);b=np.cross(j,a);b=b if b[1]<0 else -b;s=r*rg.uniform(.75,1.25);o=len(V);V+=[q+(a*x+b*y)*s+j*z for x,y,z in((0,-.45,0),(.5,-.15,-.01),(.28,.35,0),(0,.75,-.015),(-.28,.35,0),(-.5,-.15,-.01))];Fq+=[(o,o+i,o+i+1) for i in range(1,5)];cc+=[tone(cols[int(rg.integers(len(cols)))],.05,rg)]*6;NN+=[n]*6
     add(ob,'叶',V,Fq,None,np.array(cc),N=np.array(NN))
 for p,e in((PO[0],-1),(PO[0],1),(PO[1],1)):
-    n3=D3(p.o);u3=np.cross(up,n3);fr=Fr(W3(p.c,p.z),u3);rg=np.random.default_rng(int(20+e+p.sg*3));P=[];c0=e*8.6
+    n3=D3(p.o);u3=np.cross(up,n3);fr=Fr(W3(p.c,p.z),u3);rg=np.random.default_rng(int(20+e+p.sg*3));P=[];c0=e*(W+1.1)
     for _ in range(26 if e<0 else 17):
         x=c0+rg.normal(0,1.0);l=rg.uniform(.5,2.9)*math.exp(-((x-c0)/1.9)**2);m=int(l/.055)+4
         for i in range(m):x+=rg.normal(0,.03);h=COP+.28-l*i/m;P.append(fr.p([(x+rg.normal(0,.05),h)],.17 if h>COP-.03 else .09+rg.uniform(0,.05))[0])
         for i in range(9):P.append(fr.p([(x+rg.normal(0,.2),COP+.27+rg.uniform(0,.05))],rg.uniform(-.8,.1))[0])
     leafs('藤_'+p.nm,np.array(P),np.tile(n3*.8+up*.5,(len(P),1)),.105,['#6f9a4a','#83ab58','#5d8742','#8fb562'],rg)
-INST=[];rg=np.random.default_rng(4);A_=np.linalg.norm(np.cross(VG[F[:,1]]-VG[F[:,0]],VG[F[:,2]]-VG[F[:,0]]),axis=1)/2;ct=V2[F].mean(1);s_,d_2,_=sx(ct[:,0],ct[:,1]);dm=np.minimum.reduce([np.hypot(*(ct-p.c).T) for p in PO]);dens=np.where(np.abs(d_2)<7.9,np.where((s_>0)&(s_<LEN),1,0.),1)*np.where(dm<16,13,np.where(dm<30,6,1.2))
+INST=[];rg=np.random.default_rng(4);A_=np.linalg.norm(np.cross(VG[F[:,1]]-VG[F[:,0]],VG[F[:,2]]-VG[F[:,0]]),axis=1)/2;ct=V2[F].mean(1);s_,d_2,_=sx(ct[:,0],ct[:,1]);dm=np.minimum.reduce([np.hypot(*(ct-p.c).T) for p in PO]);dens=np.where(np.abs(d_2)<RH+1.9,np.where((s_>0)&(s_<LEN),1,0.),1)*np.where(dm<16,13,np.where(dm<30,6,1.2))
 for i in np.repeat(np.arange(len(F)),rg.poisson(A_*dens)):
     a,b=rg.uniform(size=2);a,b=(1-a,1-b) if a+b>1 else (a,b);q=VG[F[i,0]]*(1-a-b)+VG[F[i,1]]*a+VG[F[i,2]]*b;INST.append((q[0],q[1]-.01,q[2],rg.uniform(0,6.28),rg.uniform(.9,1.7),*np.clip(hexs(C['草'])*rg.uniform(.97,1.06),0,1)))
 # ---- 挡光壳

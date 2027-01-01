@@ -35,5 +35,6 @@ f.text(.48,.108,'''多长加什么（我们定的）
 · 150 米以内：检修门、反光片、检查井、洞口名牌　　　· 150 到 300 米：再加喇叭、摄像头、距离牌
 · 300 米以上：再加风机、顶上电缆架、车道灯　　　　　· 1000 米以上：再加通风井，山坡上有出风口
 风机离洞口和彼此都超过 60 米，叶子每秒转 .45 圈，只在 70 米内画。车道灯对着自己这边的车亮绿箭头，背面不亮。
+路面：路钉直路 18 米、弯道 9 米；箭头长 5.4；弯道前 30 米减速斜块，宽 .10 到 .30；接缝 5 米
 颜色：风机、喇叭 #a3aaa0　电缆架 #a9afa5　电缆 #4a524f #7a6858　铁件 #4b5a55\n　　　检修门 #7f8f83　绿箭头 #6fe0a0　反光片 #f4efdc''',va='top',fontsize=9.5,linespacing=1.4)
 os.makedirs('/home/user/tn/图纸',exist_ok=True);f.savefig('/home/user/tn/图纸/G-07_洞里的设备.png',dpi=130,facecolor=f.get_facecolor());f.savefig('/home/user/tn/图纸/G-07.pdf',facecolor=f.get_facecolor())

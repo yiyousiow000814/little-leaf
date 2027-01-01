@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/衣柜_sage换cream和oak换pinef0e6e0和oaktop换pinef2e9e2和pine换pinef0e6e0.res" id="1_fiiu4"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xgmwa"]
+size = Vector3(1.17, 2.0006828, 0.5991496)
+
+[node name="衣柜_sage换cream和oak换pinef0e6e0和oaktop换pinef2e9e2和pine换pinef0e6e0" type="Node3D" unique_id=1748730232]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1824555608]
+mesh = ExtResource("1_fiiu4")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=1547846817]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=766787275]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9996587, 0.29931712)
+shape = SubResource("BoxShape3D_xgmwa")

@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/灶台_enamel换glazegreen.res" id="1_gaesa"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sv0is"]
+size = Vector3(0.808, 0.93, 0.6587873)
+
+[node name="灶台_enamel换glazegreen" type="Node3D" unique_id=652684958]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1776710943]
+mesh = ExtResource("1_gaesa")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=650284068]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=1128583755]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.465, 0.32939366)
+shape = SubResource("BoxShape3D_sv0is")

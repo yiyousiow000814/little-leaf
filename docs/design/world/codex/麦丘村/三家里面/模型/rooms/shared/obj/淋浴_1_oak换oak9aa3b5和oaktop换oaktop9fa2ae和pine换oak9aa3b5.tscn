@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/淋浴_1_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.res" id="1_1jevn"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_brqew"]
+size = Vector3(0.85, 2.1389997, 0.85)
+
+[node name="淋浴_1_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5" type="Node3D" unique_id=1400020028]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1693715035]
+mesh = ExtResource("1_1jevn")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=1374056260]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=381483559]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0694999, 0.425)
+shape = SubResource("BoxShape3D_brqew")

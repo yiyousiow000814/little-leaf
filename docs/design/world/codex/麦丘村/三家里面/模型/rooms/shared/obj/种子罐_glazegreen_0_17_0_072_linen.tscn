@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/种子罐_glazegreen_0_17_0_072_linen.res" id="1_te1hc"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_pqxxd"]
+size = Vector3(0.14577827, 0.17644444, 0.16164732)
+
+[node name="种子罐_glazegreen_0_17_0_072_linen" type="Node3D" unique_id=408319392]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=994194690]
+cast_shadow = 0
+visibility_range_end = 14.0
+visibility_range_end_margin = 1.0
+mesh = ExtResource("1_te1hc")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=1883465885]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=2095358609]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.00024914742, 0.08777778, -0.0015636608)
+shape = SubResource("BoxShape3D_pqxxd")

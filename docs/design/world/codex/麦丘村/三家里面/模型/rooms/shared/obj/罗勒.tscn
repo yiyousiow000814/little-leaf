@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/罗勒.res" id="1_188q1"]
+
+[node name="罗勒" type="Node3D" unique_id=1587807868]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=701634197]
+cast_shadow = 0
+visibility_range_end = 14.0
+visibility_range_end_margin = 1.0
+mesh = ExtResource("1_188q1")

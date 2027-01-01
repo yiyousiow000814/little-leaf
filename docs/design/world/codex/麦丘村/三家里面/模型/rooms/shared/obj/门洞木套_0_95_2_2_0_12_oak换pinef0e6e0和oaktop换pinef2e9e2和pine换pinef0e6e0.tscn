@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/门洞木套_0_95_2_2_0_12_oak换pinef0e6e0和oaktop换pinef2e9e2和pine换pinef0e6e0.res" id="1_y6k2g"]
+
+[node name="门洞木套_0_95_2_2_0_12_oak换pinef0e6e0和oaktop换pinef2e9e2和pine换pinef0e6e0" type="Node3D" unique_id=668652275]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=870026187]
+mesh = ExtResource("1_y6k2g")

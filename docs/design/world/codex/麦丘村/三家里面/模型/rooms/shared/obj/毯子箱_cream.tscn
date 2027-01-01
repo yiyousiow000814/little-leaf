@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/毯子箱_cream.res" id="1_r7tdu"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8ncp0"]
+size = Vector3(1.0505676, 0.46105048, 0.4489294)
+
+[node name="毯子箱_cream" type="Node3D" unique_id=1688049419]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=35051857]
+mesh = ExtResource("1_r7tdu")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=856446809]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=888944200]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.136034e-05, 0.22987363, 0.22387171)
+shape = SubResource("BoxShape3D_8ncp0")

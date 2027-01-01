@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/maiqiu_11084/shell/墙_小过道右.res" id="1_tggsd"]
+
+[node name="墙_小过道右" type="Node3D" unique_id=2044485209]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=896904642]
+cast_shadow = 2
+mesh = ExtResource("1_tggsd")

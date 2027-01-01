@@ -7,7 +7,11 @@ def hexs(h):h=h.lstrip('#');return np.array([int(h[i:i+2],16)/255 for i in(0,2,4
 def tone(h,k=.04,r=None):r=r or RG;c=hexs(h) if isinstance(h,str) else np.array(h);return np.clip(c*(1+r.normal(0,k))+r.normal(0,k*.10,3),0,1)
 def W3(xy,z):xy=np.asarray(xy,float);return np.array([xy[0]-OX,z,xy[1]-OZ])
 def D3(d,z=0.):return np.array([d[0],z,d[1]])
+TAG=[''];PARTS={}
 def add(ob,mat,V,F,uv=None,col=(1,1,1),smooth=False,N=None):
+    if TAG[0] and mat not in('玻璃',):PARTS.setdefault(TAG[0],[]).append(np.asarray(V,float)[np.asarray(F,int)])
+    _add(ob,mat,V,F,uv,col,smooth,N)
+def _add(ob,mat,V,F,uv=None,col=(1,1,1),smooth=False,N=None):
     V=np.asarray(V,float);F=np.asarray(F,int)
     if not len(F):return
     n=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);l=np.linalg.norm(n,axis=1);k=l>1e-9;F,n,l=F[k],n[k],l[k];col=np.asarray(col,float)
@@ -113,7 +117,7 @@ def sweep(ob,mat,L,prof,col,uv=(1,1),close=False,flip=False,smooth=False,uo=(0,0
     for i in range(len(L)-1):
         for j in range(m-1):a=i*m+j;F+=[(a,a+1,a+m+1),(a,a+m+1,a+m)]
     F=np.array(F);F=F[:,::-1] if flip else F;add(ob,mat,V,F,U,col,smooth=smooth);return np.array(V).reshape(len(L),m,3)
-def save(path,objs,mats,extra=None):
+def save(path,objs,mats,org={}):
     """写 glb。objs: {物件:{材质:(P,N,U,U2,C)}}；mats: {名字:颜色}"""
     J=dict(asset=dict(version='2.0',generator='公路隧道 mod.py'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],accessors=[],bufferViews=[],buffers=[],materials=[]);bf=bytearray();mi={}
     def acc(a,t,tg,mm=False,ct=5126):
@@ -124,10 +128,10 @@ def save(path,objs,mats,extra=None):
         if ct==5123 and t!='SCALAR':d['normalized']=True
         J['accessors'].append(d);return len(J['accessors'])-1
     for o,ms in objs.items():
-        pr=[]
+        pr=[];o0=np.array(org.get(o,(0,0,0)),float)
         for m,(P,N,U,U2,C) in ms.items():
             if m not in mi:mi[m]=len(mi);J['materials'].append(dict(name=m,pbrMetallicRoughness=dict(metallicFactor=0.,roughnessFactor=1.)))
-            A=np.c_[P,N,U,U2,C];q=np.round(A,4);_,ix,inv=np.unique(q,axis=0,return_index=True,return_inverse=True);inv=inv.ravel();A=A[ix].astype(np.float32);at=dict(POSITION=acc(A[:,:3],'VEC3',34962,True),NORMAL=acc(A[:,3:6],'VEC3',34962),TEXCOORD_0=acc(A[:,6:8],'VEC2',34962),TEXCOORD_1=acc(A[:,8:10],'VEC2',34962),COLOR_0=acc((np.clip(A[:,10:14],0,1)*65535).astype(np.uint16),'VEC4',34962,ct=5123));pr.append(dict(attributes=at,indices=acc(inv.astype(np.uint32),'SCALAR',34963,ct=5125),material=mi[m]))
-        J['meshes'].append(dict(name=o,primitives=pr));J['nodes'].append(dict(name=o,mesh=len(J['meshes'])-1));J['scenes'][0]['nodes'].append(len(J['nodes'])-1)
+            A=np.c_[P-o0,N,U,U2,C];q=np.round(A,4);_,ix,inv=np.unique(q,axis=0,return_index=True,return_inverse=True);inv=inv.ravel();A=A[ix].astype(np.float32);at=dict(POSITION=acc(A[:,:3],'VEC3',34962,True),NORMAL=acc(A[:,3:6],'VEC3',34962),TEXCOORD_0=acc(A[:,6:8],'VEC2',34962),TEXCOORD_1=acc(A[:,8:10],'VEC2',34962),COLOR_0=acc((np.clip(A[:,10:14],0,1)*65535).astype(np.uint16),'VEC4',34962,ct=5123));pr.append(dict(attributes=at,indices=acc(inv.astype(np.uint32),'SCALAR',34963,ct=5125),material=mi[m]))
+        J['meshes'].append(dict(name=o,primitives=pr));J['nodes'].append(dict(name=o,mesh=len(J['meshes'])-1,**(dict(translation=o0.tolist()) if o in org else {})));J['scenes'][0]['nodes'].append(len(J['nodes'])-1)
     while len(bf)%4:bf.append(0)
     J['buffers']=[dict(byteLength=len(bf))];j=json.dumps(J,ensure_ascii=False).encode();j+=b' '*(-len(j)%4);open(path,'wb').write(struct.pack('<III',0x46546C67,2,28+len(j)+len(bf))+struct.pack('<II',len(j),0x4E4F534A)+j+struct.pack('<II',len(bf),0x004E4942)+bytes(bf))

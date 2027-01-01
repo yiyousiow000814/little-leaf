@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/maiqiu_11051/shell/墙_楼梯井_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.res" id="1_sw5co"]
+
+[node name="墙_楼梯井_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8" type="Node3D" unique_id=589401607]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=845203423]
+cast_shadow = 2
+mesh = ExtResource("1_sw5co")

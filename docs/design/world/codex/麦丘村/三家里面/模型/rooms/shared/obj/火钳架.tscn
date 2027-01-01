@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/火钳架.res" id="1_jhakk"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_uau66"]
+size = Vector3(0.1862753, 0.72099996, 0.176)
+
+[node name="火钳架" type="Node3D" unique_id=1261069319]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1191637327]
+mesh = ExtResource("1_jhakk")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=1669718641]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=1200059056]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.005137652, 0.36049998, 0)
+shape = SubResource("BoxShape3D_uau66")

@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/浴缸.res" id="1_hdrdr"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_5smoi"]
+size = Vector3(1.5953, 0.8626539, 0.7353)
+
+[node name="浴缸" type="Node3D" unique_id=459246353]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=72467165]
+mesh = ExtResource("1_hdrdr")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=2115819182]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=1770743538]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42066222, 0.37)
+shape = SubResource("BoxShape3D_5smoi")
