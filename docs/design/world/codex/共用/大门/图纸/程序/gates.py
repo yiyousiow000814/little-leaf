@@ -21,8 +21,8 @@ def naming(ps):
         elif x>.2 and y<.04 and p.c[2]<p.zc:p.name='门闩'
         elif abs(x-y)<.004 and abs(x-.09)<.01:p.name='轮子'
         elif y>.2 and x<.04:p.name='落地插销'
-        elif x<.05 and .07<y<.13 and abs(x-z)<.012:p.name='铰链轴'
-        elif x<.05 and y<.07 and z<.025 and y>x+.003 and x>.033:p.name='门环座'
+        elif x<.05 and .07<y<.13 and abs(x-z)<.02:p.name='铰链轴'
+        elif x<.05 and y<.07 and z<.045 and y>x+.003 and x>.033:p.name='门环座'
         elif .08<x<.12 and y>.09:p.name='门环'
         elif x<.05 and y<.05:p.name='铁钉'
         elif y<.06 and x<.12:p.name='把手' if z>.03 else '把手底片'
@@ -66,6 +66,8 @@ def load(f):
   for p in ps:
     if p.rgb.sum()>2.1 or p.name!='小木件' or '竹里村' in f:p.name=fx.get(p.name,p.name)
     if p.name=='柱帽' and p.k=='plaster' and p.size[1]<.045 and p.size[2]<.11:p.name='屋脊灰泥条'
+    if os.path.basename(f)[:-4] in('东岔口','枫林城','白鹤城','茶坡') and p.part=='post' and p.k in('wood','plaster') and .15<p.size[1]<.3 and p.size[0]<.31:p.name='瓦顶托'
+    if p.part=='slide' and p.k=='iron' and p.hi[1]<.38 and p.size[0]<.06 and p.name!='轮子' and os.path.basename(f)[:-4] in('长滩村','雪口驿'):p.name='轮架'
     if p.name=='帆布':p.label='布'
     if p.name=='绳圈':p.label='绳'
     if p.name in('绳圈','竹片','瓦片','小木件','木头横码'):p.how=dict(绳圈='绳子一圈一圈绕，一圈一件',竹片='一片一片斜着交叉编',瓦片='一片压一片').get(p.name,'照中心一件一件放')

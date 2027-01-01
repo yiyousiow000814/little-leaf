@@ -18,12 +18,12 @@ def one(f):
           else:d=g if d<g+.004 else d
         b=min(b,d)
     return b*1000
-  iron=[p for p in L if p.k=='iron'];wood=[p for p in L if p.k!='iron'];other=[p for p in iron if p.name in('竖铁框','直铁条','横铁条','铁件','铁管边框')]
+  iron=[p for p in L if p.k=='iron'];wood=[p for p in L if p.k!='iron'];other=[p for p in iron if p.name in('竖铁框','直铁条','横铁条','铁件','铁管边框','轮架')]
   for n in('铰链铁带','铰链轴','门环座','门环','把手底片','把手','门闩','落地插销','轮子'):
     g=[p for p in iron if p.name==n]
     if g:
-      a=[gap(p,(wood+other)) for p in g];o[n]=(len(g),float(round(min(a),1)),float(round(max(a),1)))
-      if n=='铰链轴':a=[gap(p,P) for p in g];o['轴到柱']=(float(round(min(a),1)),float(round(max(a),1)))
+      a=[0 if n=='铰链轴' and any(x.name=='铰链铁带' for x in iron) else gap(p,(wood+other)) for p in g];o[n]=(len(g),float(round(min(a),1)),float(round(max(a),1)))
+      if n=='铰链轴':S2=[q for q in iron if q.name=='铰链铁带'];t=[gap(p,S2) for p in g] if S2 else [0];o['轴到铁带']=(float(round(min(t),1)),float(round(max(t),1)));a=[gap(p,P) for p in g];o['轴到柱']=(float(round(min(a),1)),float(round(max(a),1)))
   return os.path.basename(f)[:-4],o
 if __name__=='__main__':
   from multiprocessing import Pool
