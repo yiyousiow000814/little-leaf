@@ -1,5 +1,17 @@
 extends RefCounted
 ## Only the archived sections replaced by the four registered tunnels.
+var street:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://terrain/tunnels/road.json"))[1]
+var street_slot:int
+var asphalt:=ShaderMaterial.new()
+
+func reserve(materials:Array):
+	street_slot=materials.size()
+	asphalt.shader=Shader.new()
+	asphalt.shader.code="#define TUNNEL_ROAD\n"+preload("res://town/shell.gdshader").code
+	asphalt.set_shader_parameter("tint",Color(.565,.565,.575))
+	asphalt.set_shader_parameter("surface_roughness",.87)
+	materials.append(asphalt)
+
 var keep: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://terrain/tunnels/district.json"))
 
 func filter(path: String, offset: int, raw: Array):

@@ -1,31 +1,21 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 varying vec2 yard;
+varying vec3 site;
 #include "res://town/relative.gdshaderinc"
 
-float speck(vec2 p) {
-	vec3 a = fract(p.xyx * vec3(.1031,.11369,.13787));
-	a += dot(a,a.yzx + 43.14);
-	return fract((a.x+a.y)*a.z);
-}
-
-float wash(vec2 xy) {
-	vec2 p=floor(xy);
-	vec2 t=smoothstep(vec2(0.),vec2(1.),fract(xy));
-	return mix(mix(speck(p),speck(p+vec2(1.,0.)),t.x),
-		mix(speck(p+vec2(0.,1.)),speck(p+vec2(1.)),t.x),t.y);
-}
-
+#include "res://terrain/paving/grain.gdshaderinc"
+#include "res://terrain/tunnels/light.gdshaderinc"
 void vertex() {
 	POSITION=relative_clip(VERTEX,MODEL_MATRIX,INV_VIEW_MATRIX,VIEW_MATRIX,PROJECTION_MATRIX);
 	yard=VERTEX.xz;
+	site=VERTEX;
 	NORMAL=vec3(0.,1.,0.);
 }
 
 void fragment() {
 	int kind=int(round(UV.x));
 	vec3 base=vec3(.755,.755,.716);
-	float wear=wash(yard*.163)-.5;
 	float grit=speck(floor(yard*17.))-.5;
 	float near=1.-smoothstep(12.,68.,length(VERTEX));
 	if (kind==0) base=vec3(.81,.77,.695);
@@ -55,10 +45,12 @@ void fragment() {
 		vec2 joint=1.-smoothstep(vec2(.006)-blur,vec2(.006)+blur,gap);
 		base*=1.+near*(.072*(speck(floor(grid))-.5)-.18*max(joint.x,joint.y));
 	}
-	float grain=1.-smoothstep(.014,.052,max(fwidth(yard.x),fwidth(yard.y)));
-	base+=.061*wear+.062*grit*near*grain;
+	base+=pavement_noise(yard,near);
 	vec3 n=normalize(cross(dFdy(VERTEX),dFdx(VERTEX)));
 	NORMAL=n.y==0.?NORMAL:faceforward(n,-VIEW,n);
-	ALBEDO=pow(max(base,vec3(.005)),vec3(2.12));
+	vec3 diffuse=pow(max(base,vec3(.005)),vec3(2.12));
+	ALBEDO=diffuse;
 	ROUGHNESS=.93;
+	EMISSION=vec3(0.);
+	illuminate(CAMERA_POSITION_WORLD,site,diffuse,ALBEDO,EMISSION);
 }

@@ -16,11 +16,31 @@ func _ready() -> void:
 	source = FileAccess.open(BASE + "stone.bin", FileAccess.READ)
 	assert(source != null)
 	stone.shader = preload("res://terrain/tunnels/lining.gdshader")
+	lighting.load_map(self)
+	lighting.bind(stone)
+	var rail=get_node_or_null("../rails")
+	if rail:
+		lighting.bind(rail.track)
+		lighting.bind(rail.enclosed)
+	var places=get_node_or_null("../places")
+	if places:lighting.bind(places.bores.asphalt)
+	var road=get_node_or_null("../paving")
+	if road:lighting.bind(road.material)
+	var bridges=get_node_or_null("../roadbridges")
+	if bridges:lighting.bind(bridges.highway)
+
+var lighting=preload("res://terrain/tunnels/lamps.gd").new()
+
+func _process(_dt:float):
+	var sky=get_parent().get("sky")
+	if sky and sky.has_method("wheat_night"):lighting.exposure(sky.wheat_night())
 
 
 func _stream(eye: Vector3) -> void:
 	if source == null:
 		return
+	lighting.focus(eye)
+	lighting.shields(self,eye)
 	walkways.focus(self,eye)
 	var hall_range:=eye.distance_to(Vector3(24820,17,7219))
 	if hall_range<365. and not maple:
@@ -91,6 +111,8 @@ func _instance(b: Array) -> MeshInstance3D:
 		asphalt.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,road)
 		var paint := ShaderMaterial.new()
 		paint.shader=preload("res://terrain/paving/stone.gdshader")
+		lighting.bind(paint)
+		shell.tree_exiting.connect(func():lighting.surfaces.erase(paint))
 		asphalt.material_override=paint
 		shell.add_child(asphalt)
 	return shell

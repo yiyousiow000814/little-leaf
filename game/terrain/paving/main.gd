@@ -50,8 +50,27 @@ func _load_section(id: int, row: Array) -> void:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = raw.slice(0, count * 12).to_vector3_array()
+	var repairs:Array=[]
+	# A trail crossing 10-16 metres above the road used to pull both
+	# pavements up through the arch. Use the lower survey for this page.
+	if row[0]=="C2" and row[3]==16037 and count==25940:
+		repairs=JSON.parse_string(FileAccess.get_file_as_string("res://terrain/tunnels/road.json"))
+		var verts:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+		for fix in repairs[0]:verts[int(fix[0])].y=fix[1]
+		arrays[Mesh.ARRAY_VERTEX]=verts
 	arrays[Mesh.ARRAY_TEX_UV] = raw.slice(count * 12, count * 20).to_vector2_array()
 	arrays[Mesh.ARRAY_INDEX] = raw.slice(count * 20).to_int32_array()
+	if not repairs.is_empty():
+		var verts:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+		var uv:PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV]
+		var indices:PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
+		for point in repairs[2]:
+			indices.append(verts.size())
+			verts.append(Vector3(point[0],point[1],point[2]))
+			uv.append(Vector2(point[3],0.))
+		arrays[Mesh.ARRAY_VERTEX]=verts
+		arrays[Mesh.ARRAY_TEX_UV]=uv
+		arrays[Mesh.ARRAY_INDEX]=indices
 	var resource := ArrayMesh.new()
 	resource.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var page := MeshInstance3D.new()

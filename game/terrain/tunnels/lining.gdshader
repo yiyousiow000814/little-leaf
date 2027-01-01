@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
 varying vec3 site;
 
+#include "res://terrain/tunnels/light.gdshaderinc"
 void vertex() {
 	site = VERTEX;
 }
@@ -19,4 +20,6 @@ void fragment() {
 	ALBEDO = tint * (1.0 + mineral - 0.15 * seam * visible * face);
 	ROUGHNESS = 0.91;
 	EMISSION = tint * (COLOR.a * 2.1 + 0.09);
+	illuminate(CAMERA_POSITION_WORLD,site,vec3(.20,.182,.147)*(1.+mineral-.28*seam*visible*face),ALBEDO,EMISSION);
+	if(COLOR.a>.9) EMISSION=lamp_color*2.1;
 }

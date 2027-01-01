@@ -10,6 +10,7 @@ var pages: Array
 var centers := PackedVector3Array()
 var streams := {}
 var active := {}
+var enclosed:=ShaderMaterial.new()
 var track := ShaderMaterial.new()
 var fittings := StandardMaterial3D.new()
 var oldtown=preload("res://terrain/rails/oldtown.gd").new()
@@ -29,6 +30,7 @@ func _ready():
 	for row in pages:
 		centers.append(Vector3(row[0],row[1],row[2]))
 	track.shader = TRACK
+	enclosed.shader=preload("res://terrain/tunnels/sleeper.gdshader")
 	track.set_shader_parameter("station_survey",StationSurvey.enabled())
 	mai_track.shader=preload("res://terrain/places/mai_surface.gdshader")
 	mai_ties.shader=mai_track.shader
@@ -40,6 +42,13 @@ func _ready():
 	cable.rings = 0
 	fittings.vertex_color_use_as_albedo = true
 	fittings.roughness = 0.84
+
+func near_tunnel(at:Vector3)->bool:
+	var bores=get_node_or_null("../tunnels")
+	if bores:
+		for b in bores.blocks:
+			if absf(at.x-clampf(at.x,b[3],b[6]))<=120. and absf(at.z-clampf(at.z,b[5],b[8]))<=120.:return true
+	return false
 
 func read_page(i: int) -> Node3D:
 	var row: Array = pages[i]
@@ -108,7 +117,7 @@ func read_page(i: int) -> Node3D:
 				multi.instance_count = size >> 6
 				multi.buffer = field.to_float32_array()
 				detail.multimesh = multi
-				detail.material_override = mai_ties if wheat and k==4 else fittings
+				detail.material_override = mai_ties if wheat and k==4 else (enclosed if k==4 and near_tunnel(centers[i]) else fittings)
 				body.add_child(detail)
 	assert(pos == raw.size())
 	return body

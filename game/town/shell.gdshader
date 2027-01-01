@@ -14,6 +14,10 @@ varying vec3 place;
 varying vec3 facing;
 #endif
 
+#ifdef TUNNEL_ROAD
+#include "res://terrain/paving/grain.gdshaderinc"
+#include "res://terrain/tunnels/light.gdshaderinc"
+#endif
 uniform vec4 tint : source_color;
 uniform float surface_roughness;
 uniform vec3 light_color : source_color = vec3(0.0);
@@ -78,6 +82,17 @@ void fragment() {
     // Walls see the bright street, roofs and roads see the sky.
     EMISSION += (1.-leaf_town)*ALBEDO * mix(vec3(1., .88, .62) * 3.6, vec3(1., .80, .26) * 1.2, clamp(n.y, 0., 1.)) * bounce
         * mix(2.3, 1., smoothstep(.15, .62, dot(paint.rgb, vec3(.3, .59, .11))));
+#ifdef TUNNEL_ROAD
+    // The city and rural packs meet inside four bores. Use one road
+    // material where they meet, but keep the authored street outside.
+    int layer=int(round(UV.x));
+    vec3 surface=ALBEDO;
+    float noise_amount=pavement_noise(place.xz,1.-smoothstep(12.,68.,length(VERTEX)));
+    if(layer==3) surface=pow(vec3(.473,.494,.508)+noise_amount,vec3(2.12));
+    if(layer==6) surface=pow(vec3(.863,.818,.721),vec3(2.12));
+    if(layer==10) surface=pow(vec3(.972,.961,.874),vec3(2.12));
+    illuminate(CAMERA_POSITION_WORLD,place,surface,ALBEDO,EMISSION);
+#endif
 #endif
 #ifdef PANE
     ALPHA = paint.a * tint.a;

@@ -5,11 +5,13 @@ var chunks:Array=[]
 var loaded:Dictionary={}
 var west_stone=ShaderMaterial.new()
 var material=StandardMaterial3D.new()
+var highway:=ShaderMaterial.new()
 var cache:Dictionary={}
 var pattern=PackedInt32Array()
 
 func _ready():
 	west_stone.shader=preload("res://terrain/roadbridges/west22.gdshader")
+	highway.shader=preload("res://terrain/tunnels/highway.gdshader")
 	material.vertex_color_use_as_albedo=true
 	material.vertex_color_is_srgb=true
 	material.cull_mode=BaseMaterial3D.CULL_DISABLED
@@ -81,7 +83,7 @@ func decode(row):
 	var item=MeshInstance3D.new()
 	item.mesh=mesh
 	item.name=row[0]
-	item.material_override=west_stone if shard==822 else material
+	item.material_override=west_stone if shard==822 else (highway if row[0].begins_with("S") else material)
 	item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	if row[0]=="白帆大桥":
 		var marker=MeshInstance3D.new()

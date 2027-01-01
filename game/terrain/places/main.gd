@@ -335,6 +335,7 @@ func _ready():
 	var paving:=ShaderMaterial.new()
 	paving.shader=preload("res://terrain/places/mai_surface.gdshader")
 	materials.append(paving)
+	bores.reserve(materials)
 	shop_quality()
 	quality.changed.connect(shop_quality)
 	add_child(crops)
@@ -924,7 +925,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 					if not edges.is_empty():forest[finish_slot][channel].append_array(edges[channel])
 				continue
 			if source.begins_with("town/kasa/") and kasa_roads.take(source,rows[i+1],geometry,forest):continue
-			if source.begins_with("town/snow/") and snow_lane.batch(source,rows[i+1],geometry,forest):
+			if source.begins_with("town/snow/") and not bores.street.get(source,{}).has(str(rows[i+1])) and snow_lane.batch(source,rows[i+1],geometry,forest):
 				continue
 			if snow_lane.rims.has(source):snow_lane.rim(source,rows[i+1],forest)
 			snow_paint.clear(source,rows[i+1],geometry)
@@ -1116,6 +1117,16 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if (source=="wheat/village.bin" and rows[i+1] in [4657422,5008170,5714268,5735881]) or (source=="terrain/places/junctions.bin" and rows[i+1] in [6514775,7010570]):
 				meshes.append(surface(geometry[0],geometry[1],geometry[2],mai_paving))
 				continue
+			if mat==0 and bores.street.has(source) and bores.street[source].has(str(rows[i+1])) and not geometry[0].is_empty():
+				var street_piece=surface(geometry[0],geometry[1],geometry[2],bores.street_slot)
+				var uv=PackedVector2Array()
+				uv.resize(geometry[0].size()/12)
+				uv.fill(Vector2(bores.street[source][str(rows[i+1])],0.))
+				street_piece[0][Mesh.ARRAY_TEX_UV]=uv
+				meshes.append(street_piece)
+				if edges.is_empty():continue
+				geometry=edges
+				edges=[]
 			if mat==0 and source in ["wheat/homes.bin","wheat/village.bin"]:
 				if not forest.has(chart_slot):
 					forest[chart_slot]=[PackedByteArray(),PackedByteArray(),PackedByteArray()]

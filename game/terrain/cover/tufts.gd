@@ -79,12 +79,43 @@ func setup(world, region:Image, nature:Image):
 					for j in range(lo.y,hi.y+1):
 						var cell:=Vector2i(i,j)*EDGE+OFFSET
 						if not soil.approaches.has(cell):soil.approaches[cell]=[]
-						soil.approaches[cell].append([center,across,half,door[1]])
+						soil.approaches[cell].append([center,across,half,door[1],1.25])
+	# Keep the grass back from paved tunnel mouths, including the
+	# approaches outside the actual vault. No clearing above the roof.
+	for entry in JSON.parse_string(FileAccess.get_file_as_string("res://terrain/tunnels/cuts.json")):
+		var axis=Vector2(entry[3],entry[4])
+		var center=Vector2(entry[0],entry[1])+axis*6.
+		var half=Vector2(12.,float(entry[5])-.18)
+		reserve(center,axis,half,entry[2],1.25)
+	# Grass can be rooted in a slope above the pavement and protrude
+	# through the arch. Exclude only the volume between invert and crown.
+	var routes:Array=JSON.parse_string(FileAccess.get_file_as_string("res://terrain/tunnels/bore.json"))
+	for i in routes.size():
+		var route=routes[i]
+		for j in range(1,route.size()):
+			var a=route[j-1]
+			var b=route[j]
+			var start:=Vector2(a[0],a[1])
+			var delta:=Vector2(b[0],b[1])-start
+			var rise:=6.6 if i<24 or i==49 else 5.7
+			var center:=start+delta*.5
+			var half:=Vector2(delta.length()*.5+.32,maxf(a[3],b[3])+.7)
+			reserve(center,delta.normalized(),half,(a[2]+b[2]+rise-1.)*.5,(rise+1.5)*.5)
 	mat.shader=MASK_SHADER
 	quality.changed.connect(_quality_changed)
 	_quality_changed(["plants"])
 	for shape in [[9,.16,0],[5,.22,0],[4,.10,1],[3,.12,2]]:
 		meshes.append(tuft(shape[0],shape[1],shape[2]))
+
+func reserve(center:Vector2,axis:Vector2,half:Vector2,height:float,tolerance:float):
+	var span=axis.abs()*half.x+Vector2(-axis.y,axis.x).abs()*half.y+Vector2.ONE*.56
+	var lo=Vector2i(((center-span-Vector2(OFFSET))/EDGE).floor())
+	var hi=Vector2i(((center+span-Vector2(OFFSET))/EDGE).floor())
+	for i in range(lo.x,hi.x+1):
+		for j in range(lo.y,hi.y+1):
+			var cell=Vector2i(i,j)*EDGE+OFFSET
+			if not soil.approaches.has(cell):soil.approaches[cell]=[]
+			soil.approaches[cell].append([center,axis,half,height,tolerance])
 
 func _quality_changed(keys:Array):
 	if not "plants" in keys:return
@@ -422,7 +453,7 @@ class Patch:
 				tall=minf(tall,lerpf(.025,.124,mow)*lerpf(.76,1.18,v))*smoothstep(0.,.58,edge)
 				if tall<.015:continue
 			for door in doors:
-				if absf(y-door[3])>1.25:continue
+				if absf(y-door[3])>door[4]:continue
 				var delta:=Vector2(x,z)-Vector2(door[0])
 				var axis:Vector2=door[1]
 				var edge:=Vector2(absf(delta.dot(axis)),absf(delta.cross(axis)))-Vector2(door[2])
