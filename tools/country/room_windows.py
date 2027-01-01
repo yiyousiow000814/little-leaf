@@ -97,6 +97,7 @@ def new_drive(path,src,patches,write):
 
 
 def wheat_plates(path,faces):
+    from wheat_attics import HOMES, attic
     for key,h in faces.items():
         if 11091<=key<=11099:continue
         groups.clear()
@@ -110,6 +111,7 @@ def wheat_plates(path,faces):
             q['门前台阶']=0
             h['外观']['门'][0]['台阶']=0
         exterior.house(path,(h,None),[level],{},lambda x,z:bed)
+        if key in HOMES:attic(h)
         f=exterior.owner(h)
         if key in (11042,11066,11082):
             # Local field gates. The hinge and braces go on the yard side.

@@ -97,6 +97,32 @@ static func beds(offset:int,packet:Array):
 			var stride:=48 if channel==2 else 36
 			packet[channel]=packet[channel].slice(0,235283*stride)+packet[channel].slice(235835*stride)
 
+# The hedge behind the stop ran across the front tread at 11049.
+# Remove three complete, capped shrub sections, leaving space to turn
+# right around the shelter. Do this after all indexed cuts on this bank.
+static func pumpkin_path(packet:Array):
+	var vertices:PackedVector3Array=packet[0].to_vector3_array()
+	const COUNT:=3*113*3
+	for i in range(0,vertices.size()-COUNT,3):
+		if absf(vertices[i].x-7359.192)>.002 or absf(vertices[i].z-8612.133)>.002:continue
+		var end:=vertices[i+COUNT]
+		if absf(end.x-7362.417)>.002 or absf(end.z-8608.633)>.002:continue
+		for channel in 3:
+			var stride:=16 if channel==2 else 12
+			packet[channel]=packet[channel].slice(0,i*stride)+packet[channel].slice((i+COUNT)*stride)
+		return
+	push_error("Check the three hedge bays at 11049")
+
+# A level turning strip between the landing and the sloped pavement.
+# End inside the kerb (the bus post starts on its far side).
+static func pumpkin_turn()->Array:
+	var centre:=Vector3(7360.09325,68.4,8609.89502)
+	var right:=Vector3(.6625,0,-.749).normalized()
+	var out:=right.cross(Vector3.UP)
+	var low:=centre+right*.697-Vector3.UP*.119
+	var high:=centre+right*2.36-Vector3.UP*.082
+	return [low+out*.705,high+out*.705,high+out*1.59,low+out*1.59]
+
 static func masks()->Array:
 	# Door-local outlines plus blade spread, indexed by the existing
 	# 8 m grass cells. Follow the angled front edge of the 11093 bay.
@@ -109,6 +135,9 @@ static func masks()->Array:
 		var end:=2.04 if offset==1334636 else 1.76
 		runs.append([offset,[[-.92,-.04],[.92,-.04],[.92,end],[-.92,end]]])
 	var plots:=preload("res://terrain/places/wheat_rear.gd").masks()
+	var turn:=[]
+	for corner in pumpkin_turn():turn.append([corner.x,corner.z])
+	plots.append(["wheat","11049",turn])
 	for run in runs:
 		var spec:Array=PORCHES[run[0]]
 		var anchor:Vector3=spec[0]
@@ -156,6 +185,14 @@ func mount(holder:Node3D):
 	flag(a,b,b+.33*d,a+.33*d,1)
 
 	finish(holder,"WheatEntryStones")
+	# The other entries are beyond the visibility range from this stop.
+	# Give this turn its own bounds so the visible stones stay with the hit.
+	stone.clear()
+	stone.begin(Mesh.PRIMITIVE_TRIANGLES)
+	stone.set_smooth_group(-1)
+	var turn:=pumpkin_turn()
+	flag(turn[0],turn[1],turn[2],turn[3],3)
+	finish(holder,"PumpkinEntryStones")
 
 func finish(holder:Node3D,label:String):
 	stone.generate_normals()

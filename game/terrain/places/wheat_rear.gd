@@ -5,6 +5,9 @@ const Survey = preload("res://terrain/places/village_survey.gd")
 # Landing depth, tread run, riser count to grade, level change, masonry depth.
 # The last rise is from the yard itself. Keep a clear turn inside the boundary wall.
 const FLIGHTS = {
+	"11040": [.65, .29, 2, .37, .49],
+	"11043": [.65, .29, 2, .37, .49],
+	"11047": [.65, .29, 3, .55, .67],
 	"11059": [.78, .28, 7, 1.28, 1.54],
 	"11063": [.85, .30, 2, .38, .55],
 	"11064": [.72, .29, 3, .54, .72],
@@ -307,7 +310,7 @@ func flight(frame,landing:float,run:float,count:int,drop:float,bed:float,half_wi
 	body.collision_mask = 0
 	body.set_meta("source","stoop")
 	frame.add_child(body)
-	var dressed:bool=frame.name in [&"Rear11064",&"Rear11066"]
+	var dressed:bool=frame.name in [&"Rear11040",&"Rear11043",&"Rear11047",&"Rear11064",&"Rear11066"]
 	if dressed:bed=drop+.12
 	for i in count:
 		var a := .006 if i==0 else landing+(i-1)*run

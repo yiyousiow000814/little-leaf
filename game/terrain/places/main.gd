@@ -1006,6 +1006,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 					if not part.is_empty() and not part[0].is_empty():
 						meshes.append(surface(part[0],part[1],part[2],chart_slot))
 				continue
+			if source=="wheat/village.bin" and rows[i+1]==11943514:
+				preload("res://terrain/places/mai_verges.gd").pumpkin_path(geometry)
 			if source=="wheat/village.bin" and rows[i+1]==5577270:
 				# The old two short bends had separate sloping stone plinths.
 				var plinths:PackedVector3Array=geometry[0].to_vector3_array()
