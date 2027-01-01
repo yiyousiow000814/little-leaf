@@ -514,6 +514,10 @@ func _worker():
 			var data = []
 			data.resize(Mesh.ARRAY_MAX)
 			data[Mesh.ARRAY_VERTEX] = block(source).to_vector3_array()
+			if facade[0].ends_with("/cherry.bin"):
+				var far_raw=[data[Mesh.ARRAY_VERTEX].to_byte_array()]
+				Sakura.mask("atlas",cell[2],far_raw)
+				data[Mesh.ARRAY_VERTEX]=far_raw[0].to_vector3_array()
 			var onsen:bool=facade[0].ends_with("/onsen.bin")
 			if onsen and cell[2]==13492655:
 				# This far cell contains only the inn and its attached wing.
@@ -904,7 +908,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if legacy_boats.batches.has(source):legacy_boats.retire(source,rows[i+1],geometry)
 			if source=="town/snowgate/houses00.bin" and snow_cladding.relocate(rows[i+1],geometry,edges):continue
 			if geometry[0].is_empty() and edges.is_empty():continue
-			if source.begins_with("town/cherry/") and Sakura.enabled():
+			if source=="town/cherry/houses00.bin":
 				Sakura.mask(source,rows[i+1],geometry)
 				if not edges.is_empty():Sakura.mask(source,rows[i+1],edges)
 				if geometry[0].is_empty() and edges.is_empty():continue
@@ -1082,6 +1086,11 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				if source=="town/oldcity/town_traffic00.bin" and rows[i+1]==1474923 and replaced==0:
 					Terminal.replace_wheels(geometry)
 				if geometry[0].is_empty() and edges.is_empty():continue
+			# Keep the original offsets intact until lamp and car spans have been read.
+			if source in ["town/cherry/town_traffic00.bin","town/cherry/fixtures00.bin"]:
+				Sakura.mask(source,rows[i+1],geometry)
+				if not edges.is_empty():Sakura.mask(source,rows[i+1],edges)
+				if geometry[0].is_empty() and (edges.is_empty() or edges[0].is_empty()):continue
 			if craft.take(source,rows[i+1],geometry,edges,forest):continue
 			if mat==0 and city_courses.books.has(source):
 				if city_courses.plaster.has(source) and city_courses.plaster[source].has(rows[i+1]):

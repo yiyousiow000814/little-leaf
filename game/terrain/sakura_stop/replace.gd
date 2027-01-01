@@ -1,7 +1,17 @@
 extends RefCounted
-## Preview until the route ends on #740 agree with the continuous world.
-static func enabled():
-	return "--sakura-stop" in OS.get_cmdline_user_args()
+## The original station is removed only in the B12 footprint.
+static func grade(world,origin:Vector2i,im:Image):
+	var clip=Rect2i(21197,13096,495,53).intersection(Rect2i(origin,Vector2i(769,769)))
+	if not clip.has_area():return
+	var lut=FileAccess.get_file_as_bytes("res://terrain/sakura_stop/formation.bin").to_float32_array()
+	for x in range(clip.position.x,clip.end.x):
+		for z in range(clip.position.y,clip.end.y):
+			var at=Vector2i(x,z)-origin
+			var pos=((x-21197)*53+z-13096)*2
+			var weight=lut[pos+1]
+			if weight<=0.:continue
+			var base=world.height_at(x,z)
+			im.set_pixelv(at,Color(lerpf(im.get_pixelv(at).r,lut[pos]-base,weight),0,0))
 
 static func mask(source:String,offset:int,raw:Array):
 	var hall=source.ends_with("/houses00.bin")
@@ -43,42 +53,3 @@ static func copy_faces(raw,result,start,end):
 	for k in 3:
 		var stride=16 if k==2 else 12
 		result[k].append_array(raw[k].slice(start*stride,end*stride))
-
-static func between(x):
-	return x>=21298. and x<=21638.
-
-static func trim_track(a,origin):
-	var v=a[Mesh.ARRAY_VERTEX]
-	var n=a[Mesh.ARRAY_NORMAL]
-	var c=a[Mesh.ARRAY_COLOR]
-	var ids=a[Mesh.ARRAY_INDEX]
-	var keep=PackedInt32Array()
-	for i in range(0,ids.size(),3):
-		var face=[ids[i],ids[i+1],ids[i+2]]
-		var remain=[]
-		for j in 3:
-			var p=face[j-1]
-			var q=face[j]
-			var x=origin.x+v[p].x
-			var y=origin.x+v[q].x
-			if between(x)!=between(y):
-				var t=inverse_lerp(x,y,21298. if minf(x,y)<21298. else 21638.)
-				remain.append(v.size())
-				v.append(v[p].lerp(v[q],t))
-				c.append(c[p].lerp(c[q],t))
-				n.append(n[p].lerp(n[q],t).normalized())
-			if not between(y):remain.append(q)
-		for k in range(2,remain.size()):
-			keep.append_array(PackedInt32Array([remain[0],remain[k-1],remain[k]]))
-	a[Mesh.ARRAY_VERTEX]=v
-	a[Mesh.ARRAY_NORMAL]=n
-	a[Mesh.ARRAY_COLOR]=c
-	a[Mesh.ARRAY_INDEX]=keep
-
-static func trim_props(field,origin):
-	var data=field.to_float32_array()
-	var keep=PackedFloat32Array()
-	for i in range(0,data.size(),16):
-		if not between(origin.x+data[i+3]):
-			keep.append_array(data.slice(i,i+16))
-	return keep.to_byte_array()

@@ -1,10 +1,9 @@
 extends "res://terrain/stream_quality.gd"
-## #740 3fd0a503. Keep station coordinates local to the rail datum.
+## #740 B12, flat platforms. Keep station coordinates local to the rail datum.
 const DIR="res://terrain/sakura_stop/"
 const ORIGIN=Vector3(21448,45.70,13106)
-const LAMPS=[[-59.5,1.814,-7.05],[15.4,.778,-7.05],[30.,.735,-7.05],[55.,.419,-7.05],
-	[-59.5,1.814,7.05],[6.5,1.013,7.05],[25.,.793,7.05],[55.,.419,7.05]]
-var deck=JSON.parse_string(FileAccess.get_file_as_string(DIR+"profile.json"))
+const LAMPS=[[-59.5,.8,-7.05],[15.4,.8,-7.05],[30.,.8,-7.05],[55.,.8,-7.05],
+	[-59.5,.8,7.05],[6.5,.8,7.05],[25.,.8,7.05],[55.,.8,7.05]]
 var group:Node3D
 var body:StaticBody3D
 var hands=[]
@@ -30,6 +29,12 @@ func _stream(eye):
 	group.position=ORIGIN
 	for name_part in ["track","hall","deck_n","deck_s","fence_n","fence_s","canopy_n","canopy_s","bridge","steps_n","steps_s","props_n","props_s"]:
 		group.add_child(model(name_part))
+	for i in range(1,9):
+		var stones=model("gravel"+str(i))
+		for piece in stones.find_children("*","MeshInstance3D",true,false):
+			piece.visibility_range_end=40.
+			piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		group.add_child(stones)
 	var lamp=model("lamp")
 	for j in LAMPS.size():
 		var at=Vector3(LAMPS[j][0],LAMPS[j][1],LAMPS[j][2])
@@ -104,13 +109,8 @@ func _process(_dt):
 		l[0].light_energy=night*l[1]
 	for h in hands:h[0].rotation.x=-h[2]*hour*TAU/h[1]
 
-func sample(row,x):
-	var t=clampf((x+64.78)*130./129.76,0.,129.999)
-	return lerpf(row[int(t)],row[int(t)+1],t-int(t))
-
-func elevation(x,z):
-	var cross=clampf((absf(z)-2.8)/4.2,0.,1.)
-	return lerpf(sample(deck.edge,x),sample(deck.north if z<0 else deck.south,x),cross)
+func elevation(_x,_z):
+	return .8
 
 func tactile():
 	var tile=model("tactile")
@@ -124,11 +124,8 @@ func tactile():
 			dots.instance_count=mini(40,432-batch*40)
 			for i in dots.instance_count:
 				var x=-64.69+(batch*40+i)*.30
-				var y=sample(deck.edge,x)
-				var slope=atan((sample(deck.edge,x+.30)-y)/.30)
-				var basis=Basis(Vector3.BACK,slope)
-				if side<0:basis=basis*Basis(Vector3.UP,PI)
-				dots.set_instance_transform(i,Transform3D(basis,Vector3(x+(.30 if side<0 else 0.),y+.005+(.30*tan(slope) if side<0 else 0.),0)))
+				var basis=Basis.IDENTITY if side>0 else Basis(Vector3.UP,PI)
+				dots.set_instance_transform(i,Transform3D(basis,Vector3(x+(.30 if side<0 else 0.),.811,0)))
 			var m=MultiMeshInstance3D.new()
 			m.multimesh=dots
 			quality.distance(m,"scenery",0.,25.)
@@ -139,7 +136,7 @@ func faces():
 	cn.font_names=PackedStringArray(["Microsoft YaHei","Noto Sans CJK SC","PingFang SC"])
 	var en=FontFile.new()
 	en.load_dynamic_font("res://assets/fonts/Nunito-ExtraBold.ttf")
-	for info in [[-56.5,3.393,-7.15],[19.,2.429,-7.15],[-56.5,3.393,7.15],[12.,2.568,7.15],[34.,2.309,7.15]]:
+	for info in [[-56.5,2.42,-7.15],[19.,2.42,-7.15],[-56.5,2.42,7.15],[12.,2.42,7.15],[34.,2.42,7.15]]:
 		for side in [-1,1]:
 			for english in [true,false]:
 				var title=Label3D.new()
@@ -153,7 +150,7 @@ func faces():
 				title.position=Vector3(info[0],info[1]+(-.191 if english else .092),info[2]+.035*side)
 				title.rotation.y=0. if side>0 else PI
 				group.add_child(title)
-	for centre in [Vector3(-.54,3.581,-5.25),Vector3(-15.78,3.762,5.6)]:
+	for centre in [Vector3(-.54,3.28,-5.25),Vector3(-15.78,3.28,5.6)]:
 		for side in [-1,1]:
 			for period in [12,1]:
 				var pivot=Node3D.new()
@@ -219,7 +216,7 @@ func scatter():
 			for j in 248:
 				var x=-64.+25.6*bin_id+rng.randf_range(.1,25.5)
 				var z=side*(7.33-3.98*pow(rng.randf(),6.))
-				var p=Vector3(x,elevation(x,z)+.008,z)
+				var p=Vector3(x,elevation(x,z)+.013,z)
 				multi.set_instance_transform(j,Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(.8,1.3)),p))
 			var petals=MultiMeshInstance3D.new()
 			petals.multimesh=multi
@@ -238,40 +235,24 @@ func solids():
 	body=StaticBody3D.new()
 	body.collision_layer=1
 	group.add_child(body)
-	var triangles=PackedVector3Array()
 	for side in [-1.,1.]:
-		for i in 130:
-			var x=-64.8+129.8*i/130.
-			var next=-64.8+129.8*(i+1)/130.
-			for band in [[1.90,2.80],[2.8,7.0],[7.,7.7]]:
-				var a=side*band[0]
-				var b=side*band[1]
-				var p=Vector3(x,elevation(x,a),a)
-				var r=Vector3(next,elevation(next,a),a)
-				var s=Vector3(next,elevation(next,b),b)
-				var t=Vector3(x,elevation(x,b),b)
-				triangles.append_array(PackedVector3Array([p,t,r,t,s,r] if side>0 else [p,r,t,t,r,s]))
+		box(Vector3(.1,.68,side*4.8),Vector3(129.8,.24,5.8))
 		for x in [-64.62,64.82]:
 			box(Vector3(x,elevation(x,4.)+.54,side*5.),Vector3(.12,1.1,5.38))
 		for span in ([[-64.6,-13.25],[13.25,64.78]] if side<0 else [[-64.6,64.78]]):
 			var length=span[1]-span[0]
 			box(Vector3(span[0]+length*.5,1.5,7.54*side),Vector3(length,3.,.12))
 		for i in 32:
-			var x=34.99+i*.29+(.99 if i>=16 else 0.)
-			var top=.849+i*.1723
-			box(Vector3(x+.145,top-.065,side*6.2),Vector3(.29,.13,1.96))
-		box(Vector3(40.125,3.368,side*6.2),Vector3(1.,.13,1.96))
+			var x=34.99+i*.283+(1. if i>=16 else 0.)
+			var top=.8+(i+1)*5.39/32.
+			box(Vector3(x+.1415,top-.065,side*6.2),Vector3(.283,.13,1.96))
+		box(Vector3(40.,3.43,side*6.2),Vector3(1.,.13,1.96))
 		for z in [5.23,7.17]:
 			box(Vector3(40.,3.6,z*side),Vector3(10.,7.2,.088))
 		for x in ([-46.26,-31.02,-25.94,-10.70,24.50] if side<0 else [-41.18,-25.94,-20.86,-5.62,22.5]):
 			var z=-5.25 if side<0 else 5.60
 			box(Vector3(x,elevation(x,z)+.39,z),Vector3(2.4,.78,.68))
 		box(Vector3(46.8,6.72,side*7.20),Vector3(3.72,1.09,.10))
-	var surface=CollisionShape3D.new()
-	surface.shape=ConcavePolygonShape3D.new()
-	surface.shape.backface_collision=true
-	surface.shape.set_faces(triangles)
-	body.add_child(surface)
 	box(Vector3(46.8,6.086,0.),Vector3(3.64,.208,14.48))
 	box(Vector3(48.55,6.72,0.),Vector3(.11,1.1,14.4))
 	box(Vector3(45.04,6.72,0.),Vector3(.1,1.1,10.4))

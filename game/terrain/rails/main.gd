@@ -1,6 +1,5 @@
 extends "res://terrain/stream_quality.gd"
 const StationSurvey=preload("res://terrain/stations/trim.gd")
-const Sakura=preload("res://terrain/sakura_stop/replace.gd")
 
 const DIR := "res://terrain/rails/"
 const TRACK := preload("res://terrain/rails/track.gdshader")
@@ -32,6 +31,11 @@ func _ready():
 		var key=river.get_32()
 		var size=river.get_32()
 		oasis_pages[key]=[size,river.get_buffer(river.get_32())]
+	var sakura=FileAccess.open("res://terrain/sakura_stop/approaches.bin",FileAccess.READ)
+	while sakura.get_position()<sakura.get_length():
+		var key=sakura.get_32()
+		var size=sakura.get_32()
+		oasis_pages[key]=[size,sakura.get_buffer(sakura.get_32())]
 	pages = JSON.parse_string(FileAccess.get_file_as_string(DIR + "lines.json"))
 	for row in pages:
 		centers.append(Vector3(row[0],row[1],row[2]))
@@ -73,7 +77,6 @@ func read_page(i: int) -> Node3D:
 		raw=section[1].decompress(section[0],FileAccess.COMPRESSION_DEFLATE)
 	else:
 		raw=f.get_buffer(int(row[5])).decompress(int(row[6]),FileAccess.COMPRESSION_DEFLATE)
-	var replace=centers[i].x in [21372.,21588.] and absf(centers[i].z-13106.)<=1. and Sakura.enabled()
 	var survey=StationSurvey.area(AABB(centers[i]-Vector3.ONE*115.,Vector3.ONE*230.))
 	var pos := 24
 	var body := Node3D.new()
@@ -94,7 +97,6 @@ func read_page(i: int) -> Node3D:
 			2: arrays[Mesh.ARRAY_COLOR] = field.to_color_array()
 			3:
 				arrays[Mesh.ARRAY_INDEX] = field.to_int32_array()
-				if replace:Sakura.trim_track(arrays,centers[i])
 				if survey>=0:
 					StationSurvey.rails(arrays,centers[i],survey)
 					if arrays[Mesh.ARRAY_INDEX].is_empty():continue
@@ -105,10 +107,6 @@ func read_page(i: int) -> Node3D:
 				bed.material_override = mai_track if wheat else track
 				body.add_child(bed)
 			_:
-				if replace:
-					field=Sakura.trim_props(field,centers[i])
-					size=field.size()
-					if not size:continue
 				if survey>=0:
 					var stops=get_node_or_null("../StationSurvey")
 					var frames=[]

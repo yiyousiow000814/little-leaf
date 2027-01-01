@@ -9,7 +9,7 @@ func run():
 		quit(2)
 		return
 	DirAccess.make_dir_recursive_absolute(out)
-	var views={"sign":[21463.,48.25,13109.,21460.,48.3,13113.1,48,13.,205,36],"lamp":[21467.,48.44,13109.,21476.,48.,13113.,57,21.,0,0],"stair":[21480.,48.,13099.9,21489.,50.,13099.9,55,13.,205,36],"hall":[21448.,48.4,13103.,21448.,48.,13096.,56,14.,205,36],"whole":[21501,56.83,13140,21462,43.5,13100,53.7,14.6,215,42],"close":[21399.5,49.03,13110.6,21446,47.6,13108.6,49.4,15.,205,36],"night":[21418,48.8,13112.,21452.,46.,13108.,58.,21.,0,0]}
+	var views={"sign":[21463.,48.25,13109.,21460.,48.3,13113.1,48,13.,205,36],"lamp":[21467.,48.44,13109.,21476.,48.,13113.,57,21.,0,0],"stair":[21480.,48.,13099.9,21489.,50.,13099.9,55,13.,205,36],"hall":[21448.,48.4,13103.,21448.,48.,13096.,56,14.,205,36],"whole":[21501,56.83,13140,21462,43.5,13100,53.7,14.6,215,42],"close":[21399.5,48.13,13110.6,21446,47.3,13108.6,49.4,15.,205,36],"night":[21418,48.8,13112.,21452.,46.,13108.,58.,21.,0,0]}
 	var world=preload("res://terrain/world.tscn").instantiate()
 	world.manual=true
 	root.add_child(world)
@@ -33,6 +33,7 @@ func run():
 				world.sky.sun.look_at(world.sky.sun.global_position-ray,Vector3.UP)
 
 		first=false
+		if DisplayServer.get_name()=="headless":continue
 		await RenderingServer.frame_post_draw
 		var subject=root.find_child("Interior_"+key.get_slice("-",0),true,false)
 		print(key," ",cam.position," ",subject.get_meta("decor","base") if subject else "street")

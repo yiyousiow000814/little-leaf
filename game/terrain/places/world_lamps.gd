@@ -73,9 +73,8 @@ func install():
 	preload("res://terrain/places/rail_halls.gd").align_lamps(rows)
 	preload("res://terrain/trainbridges/rescue.gd").align_lamps(rows)
 	preload("res://terrain/boats/cape.gd").lamps(rows)
-	if preload("res://terrain/sakura_stop/replace.gd").enabled():
-		for key in ["old","new"]:
-			rows[key]=rows[key].filter(func(r):return int(r[10]) not in range(11995,12009))
+	for key in ["old","new"]:
+		rows[key]=rows[key].filter(func(r):return int(r[10]) not in range(11995,12009))
 	# The finished Leaf station owns the platform lights and their collisions.
 	for key in ["old","new"]:
 		rows[key]=rows[key].filter(func(r):return int(r[10]) not in range(10316,10334))
