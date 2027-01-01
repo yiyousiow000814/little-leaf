@@ -61,6 +61,11 @@ render/terrain_sha256="cbed70ad3325b20db265d694ea520c8f3054a1e4ab1ec06de97274ab7
 
 [shader_globals]
 
+mai_cycle={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+
 train_lamp={
 "type": "float",
 "value": 0.25

@@ -215,6 +215,7 @@ func wheat_light():
 	var weight:=1.-smoothstep(0.,100.,gap)
 	if weight==0. and not chart_active:return
 	chart_active=weight>0.
+	RenderingServer.global_shader_parameter_set("mai_cycle",Vector4(weight,wheat_night(),dusk,rain))
 	var quality=get_node("/root/Quality")
 	var fine:bool=chart_active and int(quality.number("shadows","atlas"))>=4096
 	if fine!=wheat_shadow:
@@ -279,6 +280,7 @@ func wheat_quality(_keys=[]):
 	if chart_active:advance(0.)
 
 func _exit_tree():
+	if chart_active:RenderingServer.global_shader_parameter_set("mai_cycle",Vector4.ZERO)
 	if wheat_shadow:
 		var quality=get_node_or_null("/root/Quality")
 		if quality:RenderingServer.directional_soft_shadow_filter_set_quality(int(quality.number("shadows","soft")))

@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, fog_disabled,ambient_light_disabled,specular_disabled;
 uniform bool receive_canopy=false;
 uniform bool chart_active=false;
+global uniform vec4 mai_cycle;
 uniform sampler2D habitat : filter_linear_mipmap,repeat_disable,hint_default_black;
 uniform sampler2D coast : filter_linear, repeat_disable;
 uniform sampler2D ground : filter_linear, repeat_disable;
@@ -395,7 +396,7 @@ void fragment(){
  // A11 uses a two-tone sun. This ground already has daylight baked
  // into its colour. Only shadow visibility should dim it across Wheat Hill.
  if(chart_active && layer==0){
-  value=mix(world_air(value,dist),mix(world_mist,value,exp(-world_density*dist)),smoothstep(.22,.55,lightdir.y)*sun_share);
+  value=mix(world_air(value,dist),mix(world_mist,value,exp(-world_density*dist)),smoothstep(.22,.55,lightdir.y)*sun_share*(1.-mai_cycle.y));
  }else value=world_air(value,dist);
  if((layer==1 || layer==2) && quay_weight>0. && dist<395.){
    value=reflect_shore(value,SCREEN_UV,p.y,max(0.,p.y-h),dist,1.-clamp(-ray.y,0.,1.),ripple.x,ripple.y);

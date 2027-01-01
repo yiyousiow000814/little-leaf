@@ -545,6 +545,10 @@ var field_models := []
 
 func world_patch(points:PackedVector3Array) -> Node3D:
 	if field_models.is_empty():
+		# Only world_patch consumes the surveyed Maiqiu fields.
+		for i in [0,2,3]:
+			_materials[i].shader=preload("res://wheat/mai_field.gdshader")
+			_materials[i].set_shader_parameter("section",i)
 		_materials[2].set_shader_parameter("world_field",true)
 		field_models = [_sheaves(false),_sheaves(true),_field_cards()]
 	var patch := Node3D.new()

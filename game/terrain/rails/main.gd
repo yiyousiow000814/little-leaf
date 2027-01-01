@@ -13,6 +13,8 @@ var active := {}
 var track := ShaderMaterial.new()
 var fittings := StandardMaterial3D.new()
 var oldtown=preload("res://terrain/rails/oldtown.gd").new()
+var mai_track:=ShaderMaterial.new()
+var mai_ties:=ShaderMaterial.new()
 var sleeper := BoxMesh.new()
 var cable := CylinderMesh.new()
 
@@ -28,6 +30,10 @@ func _ready():
 		centers.append(Vector3(row[0],row[1],row[2]))
 	track.shader = TRACK
 	track.set_shader_parameter("station_survey",StationSurvey.enabled())
+	mai_track.shader=preload("res://terrain/places/mai_surface.gdshader")
+	mai_ties.shader=mai_track.shader
+	mai_track.set_shader_parameter("kind",1)
+	mai_ties.set_shader_parameter("kind",2)
 	sleeper.size = Vector3.ONE
 	cable.height = 1.0
 	cable.radial_segments = 7
@@ -53,6 +59,7 @@ func read_page(i: int) -> Node3D:
 	var pos := 24
 	var body := Node3D.new()
 	body.position = centers[i]
+	var wheat:=Rect2(7050.,8286.,672.,624.).has_point(Vector2(centers[i].x,centers[i].z))
 	add_child(body)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -76,7 +83,7 @@ func read_page(i: int) -> Node3D:
 				var bed := MeshInstance3D.new()
 				bed.mesh = ArrayMesh.new()
 				bed.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
-				bed.material_override = track
+				bed.material_override = mai_track if wheat else track
 				body.add_child(bed)
 			_:
 				if replace:
@@ -101,7 +108,7 @@ func read_page(i: int) -> Node3D:
 				multi.instance_count = size >> 6
 				multi.buffer = field.to_float32_array()
 				detail.multimesh = multi
-				detail.material_override = fittings
+				detail.material_override = mai_ties if wheat and k==4 else fittings
 				body.add_child(detail)
 	assert(pos == raw.size())
 	return body

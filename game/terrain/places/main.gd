@@ -58,6 +58,7 @@ var pane_slot:=-1
 var wheat_porch:=-1
 var shop_panes:=-1
 var chart_slot:=-1
+var mai_paving:=-1
 var sail_slot:=-1
 var sail_phase:=0.
 var island=preload("res://shell/connected.gd").new()
@@ -326,6 +327,10 @@ func _ready():
 	chart.set_shader_parameter("life_maps",finishes.maps)
 	chart.set_shader_parameter("life",1 if quality.number("scenery","ground")>0 else -1)
 	materials.append(chart)
+	mai_paving=materials.size()
+	var paving:=ShaderMaterial.new()
+	paving.shader=preload("res://terrain/places/mai_surface.gdshader")
+	materials.append(paving)
 	shop_quality()
 	quality.changed.connect(shop_quality)
 	add_child(crops)
@@ -1077,6 +1082,9 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				preload("res://terrain/places/mai_slope.gd").remove_old(rows[i+1],geometry)
 			if source=="wheat/homes.bin" and rows[i+1]==1994643:
 				preload("res://terrain/places/mai_verges.gd").attic(geometry)
+			if (source=="wheat/village.bin" and rows[i+1] in [4657422,5008170,5714268,5735881]) or (source=="terrain/places/junctions.bin" and rows[i+1] in [6514775,7010570]):
+				meshes.append(surface(geometry[0],geometry[1],geometry[2],mai_paving))
+				continue
 			if mat==0 and source in ["wheat/homes.bin","wheat/village.bin"]:
 				if not forest.has(chart_slot):
 					forest[chart_slot]=[PackedByteArray(),PackedByteArray(),PackedByteArray()]

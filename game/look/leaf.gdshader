@@ -2,6 +2,8 @@ shader_type spatial;
 #include "res://kit/breeze.gdshaderinc"
 render_mode cull_disabled,specular_disabled,ambient_light_disabled,skip_vertex_transform;
 #include "res://terrain/snowline.gdshaderinc"
+#include "res://terrain/places/mai_sun.gdshaderinc"
+varying float tree_zone;
 uniform sampler2D leaf:filter_linear_mipmap;
 uniform vec3 amb:source_color=vec3(.4,.5,.8);
 uniform float amb_e=.6;
@@ -15,6 +17,7 @@ void vertex(){
  float s=length(MODEL_MATRIX[0].xyz);
  vec3 wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
  vec2 stem=MODEL_MATRIX[3].xz;
+ tree_zone=mai_zone(wp.xz)*step(COLOR.r,COLOR.g);
  rear_fill=1.-smoothstep(.1,.3,min(distance(stem,vec2(7490.2,8516.)),distance(stem,vec2(7428.4,8545.))));
  vec2 bend=breeze_plant(wp,MAIN_CAM_INV_VIEW_MATRIX[3].xyz,2.);
  c+=mat3(VIEW_MATRIX)*vec3(bend.x,0.,bend.y)*.20;
@@ -40,6 +43,12 @@ void fragment(){
     if(OUTPUT_IS_SRGB)ALBEDO=pow(ALBEDO,vec3(1./2.2));
     EMISSION+=max(ALBEDO,vec3(.19,.28,.085))*(1.-evening)*mix(.49,.72,up);
  }
+ if(tree_zone>0.){
+    vec3 a,b;
+    mai_pair(vec3(119.,154.,75.),vec3(74.,94.,55.),vec3(43.,76.,45.),(.84+.32*t.r)*mix(.88,1.04,up),a,b);
+    ALBEDO=mix(ALBEDO,a,tree_zone);
+    EMISSION=mix(EMISSION,b,tree_zone);
+ }
  ROUGHNESS=1.;
 }
 void light(){
@@ -51,5 +60,6 @@ void light(){
  float back=pow(max(0.,-dot(VIEW,LIGHT)),3.)*.55;
  if(!LIGHT_IS_DIRECTIONAL){l*=.30;back*=.15;}
  else{l*=directional_gain;back*=directional_gain;}
- DIFFUSE_LIGHT+=(l+back*ALBEDO*vec3(1.2,1.,.5)*1.3)*mix(.30,1.,ATTENUATION)*mix(.5,1.,ao)*LIGHT_COLOR/PI;
+ if(tree_zone>.5 && LIGHT_IS_DIRECTIONAL)DIFFUSE_LIGHT+=vec3(two_tone(NORMAL,LIGHT)*ATTENUATION);
+ else DIFFUSE_LIGHT+=(l+back*ALBEDO*vec3(1.2,1.,.5)*1.3)*mix(.30,1.,ATTENUATION)*mix(.5,1.,ao)*LIGHT_COLOR/PI;
 }

@@ -3,6 +3,8 @@ shader_type spatial;
 render_mode cull_disabled, fog_disabled, ambient_light_disabled, specular_disabled;
 #include "res://terrain/worldlight.gdshaderinc"
 #include "res://terrain/snowline.gdshaderinc"
+#include "res://terrain/places/mai_sun.gdshaderinc"
+varying float grass_zone;
 uniform float reach = 60.;
 varying vec3 leaf_color;
 varying float depth_m;
@@ -10,6 +12,7 @@ varying float depth_m;
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
 	depth_m = distance(root,CAMERA_POSITION_WORLD);
+	grass_zone=UV.x<.5?mai_zone(root.xz):0.;
 	// Successive seed prefixes (32, 12, 4.6 per m²). Thin the surplus
 	// blades before the CPU changes cells, without an alpha/dither pass.
 	float rank = INSTANCE_CUSTOM.a;
@@ -59,10 +62,16 @@ void fragment() {
 	vec3 c = world_air(leaf_color,depth_m);
 	EMISSION = c*(1.-.62*sun_share);
 	ALBEDO = c*(.62*sun_share);
+	if(grass_zone>0.){
+		vec3 a,b;
+		mai_pair(vec3(139.,173.,85.),vec3(87.,106.,61.),vec3(43.,84.,42.),mix(.82,1.085,UV.y),a,b);
+		EMISSION=mix(EMISSION,b,grass_zone);
+		ALBEDO=mix(ALBEDO,a,grass_zone);
+	}
 }
 
 void light() {
 	if (LIGHT_IS_DIRECTIONAL) {
-		DIFFUSE_LIGHT += vec3(ATTENUATION)*(world_density<0.?1.:min(1.,dot(LIGHT_COLOR,vec3(.42))));
+		DIFFUSE_LIGHT += vec3(ATTENUATION)*(world_density<0. || grass_zone>.5?1.:min(1.,dot(LIGHT_COLOR,vec3(.42))));
 	}
 }
