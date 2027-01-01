@@ -27,7 +27,7 @@ N={'云端城市':['顶上铜杆','白石柱']+sq('云片',1,4)+['柱身铜箍']
 '热带岛屿':['帆','后帆竿','前帆竿','横竿','火光','绳结','竹竿','竹节圈1','竹节圈2','竹节圈3','黑石脚'],'热带岛屿w':['帆','左帆竿','右帆竿','横竿','墙片','火光','弯托'],
 '白鹤城':['圆圈','月亮','圈托','铁柱','柱脚套','石脚'],'白鹤城w':['圆圈','短钉','月亮'],'红岩村':['陶卷','光槽','石脚'],'红岩村w':['陶卷','光槽','石托'],
 '贝壳岛':['尖螺']+sq('铜爪',1,3)+['白石柱'],'贝壳岛w':['尖螺','墙片','弯托'],'长桥镇':['顶帽','横梁','中柱块','桥拱','铆钉','拱里玻璃','柱顶板','波形铁条','四角铁','柱脚套','石脚'],'长桥镇w':['顶板','墙片','桥拱','铆钉','拱里玻璃'],
-'雪山村庄':['顶尖','尖铜帽','帽撑1','帽撑2']+sq('树皮片',1,5)+sq('劈木片',1,7)+['炭光']+sq('劈木片',8,10)+['铁托盘','木柱','石脚'],'雪山村庄w':['顶尖','尖铜帽','墙板','帽撑']+sq('树皮片',1,5)+sq('劈木片',1,4)+['炭光']+sq('劈木片',5,10)+['托木','斜撑'],
+'雪山村庄':['顶尖','尖铜帽']+sq('树皮片',1,5)+sq('劈木片',1,7)+['炭光']+sq('劈木片',8,10)+['铁托盘','木柱','石脚'],'雪山村庄w':['顶尖','尖铜帽','墙板','帽撑']+sq('树皮片',1,5)+sq('劈木片',1,4)+['炭光']+sq('劈木片',5,10)+['托木','斜撑'],
 '雪笠村':['蓑衣外层','草绳','蓑衣里层','灯芯','灯筒木箍','油纸灯筒','木柱','石脚'],'雪笠村w':['蓑衣','草绳','灯芯','墙板','灯筒木箍','油纸灯筒','托木'],
 '雾泉乡':['顶木','百叶1','光筒']+sq('百叶',2,7)+['木柱','百叶8','托木','石脚'],'雾泉乡w':['墙板','顶木','百叶1','光筒','横木']+sq('百叶',2,6),
 '鹿鸣原':['麦秆1','麦穗1','麦秆2','麦芒1甲','麦秆3','麦芒1乙','麦穗2','麦穗3','麦芒2甲','麦芒3甲','麦芒2乙','麦芒3乙']+sq('柱脚麦叶',1,7)+['石脚'],'鹿鸣原w':['麦秆1','麦穗1','麦秆2','麦芒1','麦穗2','麦芒2甲','麦秆3','麦芒2乙','麦穗3','麦芒3甲','麦芒3乙','铜扣']}
@@ -47,6 +47,14 @@ def paint(p,pl):
 def load(f):
   n=os.path.basename(f)[:-4];pl=n.split('_')[0];g=eng.Glb(f);ps=eng.parts(g.prims());E=[q['extras'] for q in g.j['nodes'] if q.get('extras')];A=next((e['lift'] for e in E if 'lift' in e),None);li=[e for e in E if 'p' in e]
   for p in ps:p.name='';paint(p,pl)
+  for p in ps:   # 2027 年 1 月 1 日接灯头时加的
+    x,y,z=p.size
+    if pl=='雾泉乡' and p.mat=='木' and max(x,z)<.2 and min(x,z)<.027:
+      if max(x,z)<.027 and y<.11 and y>.03:p.name='小柱'
+      elif y<.027:p.name='小横木'
+    if pl=='枫林城' and p.mat=='木' and y<.038 and .19<min(x,z)<.28 and '檐' not in n:p.name='六角板'
+    if pl=='雪山村庄' and '墙' not in n and p.mat=='旧铁' and max(x,z)<.2:p.name='帽撑'
+    if pl=='海边小镇' and p.mat=='铜' and y<.014 and x>.2:p.name='圆底板'
   w=n.split('_')[-1] not in('高','低');key=pl+('w' if w else '')
   if n.endswith('_低'):   # 照抬高的算法换到高的那款，位置对上就用它的名字
     H=load(f.replace('_低.glb','_高.glb'))
@@ -57,9 +65,9 @@ def load(f):
       g.er=er
     else:
       for m in {p.mat for p in ps}:
-        for a,b in zip(sorted([p for p in ps if p.mat==m],key=lambda p:(-round(p.c[1],2),-p.size.prod())),sorted([p for p in H[0] if p.mat==m],key=lambda p:(-round(p.c[1],2),-p.size.prod()))):a.name=b.name
+        for a,b in zip(sorted([p for p in ps if p.mat==m and not p.name],key=lambda p:(-round(p.c[1],2),-p.size.prod())),sorted([p for p in H[0] if p.mat==m and p.name not in('小横木','小柱')],key=lambda p:(-round(p.c[1],2),-p.size.prod()))):a.name=b.name
   else:
-    G=eng.group(ps,tol=.0025);G.sort(key=lambda g:(-round(max(p.hi[1] for p in g),2),-g[0].size.prod()));assert len(G)==len(N[key]),(n,len(G),len(N[key]))
+    G=eng.group([p for p in ps if not p.name],tol=.0025);G.sort(key=lambda g:(-round(max(p.hi[1] for p in g),2),-g[0].size.prod()));assert len(G)==len(N[key]),(n,len(G),len(N[key]))
     for q,a in zip(G,N[key]):
       for p in q:p.name=a
   return ps,A,li,g
