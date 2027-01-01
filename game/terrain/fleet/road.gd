@@ -285,28 +285,17 @@ class Plate extends Label3D:
 		text=prefix+" %04d"%number
 		if code=="destination":text=initials[0 if zh else 1]
 
-# Keep the hand-built, articulated town model in the street. The closed
-# version is available separately in the showroom to compare the two.
+# B35 only replaces the Little Leaf car.
 func park(parent:Node3D,item:Array,sky):
 	if item[0]!="car_dou":return mount(parent,item[0],item[1],item[2])
-	var car=preload("res://terrain/leafcar/vehicle.gd").new()
+	var car=preload("res://terrain/leafcar/leaf_six.gd").new()
 	car.set_meta("fleet_model",item[0])
 	car.registration=item[2]
-	car.fleet_paint=item[3]
+	car.choose_palette(item[3])
 	car.sky=sky
 	car.lamps_auto=false
 	car.transform=item[1]
 	parent.add_child(car)
-	# A multi-part vehicle has no single mesh for footpath._nearby.
-	var body=StaticBody3D.new()
-	body.collision_layer=16
-	body.collision_mask=0
-	var hull=CollisionShape3D.new()
-	hull.shape=BoxShape3D.new()
-	hull.shape.size=Vector3(1.54,1.4,3.29)
-	hull.position.y=.81
-	body.add_child(hull)
-	car.add_child(body)
 	return car
 
 func mount(parent:Node3D,code:String,pose:Transform3D,number:int):

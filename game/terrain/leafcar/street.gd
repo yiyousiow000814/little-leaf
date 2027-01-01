@@ -1,5 +1,5 @@
 extends Node3D
-const Car=preload("res://terrain/leafcar/vehicle.gd")
+const Car=preload("res://terrain/leafcar/leaf_six.gd")
 const TILE:=Vector3(8954.,61.03635,7096.60)
 var host
 var car
@@ -16,17 +16,8 @@ func add_car(at:Vector3):
 	var c=Car.new()
 	c.position=at
 	c.sky=host.sky
+	c.collision_layer=8
 	add_child(c)
-	var body:=StaticBody3D.new()
-	body.collision_layer=8
-	body.collision_mask=0
-	var hull:=CollisionShape3D.new()
-	var box:=BoxShape3D.new()
-	box.size=Vector3(1.43,1.13,3.2)
-	hull.shape=box
-	hull.position.y=.78
-	body.add_child(hull)
-	c.add_child(body)
 	return c
 
 func load_car():

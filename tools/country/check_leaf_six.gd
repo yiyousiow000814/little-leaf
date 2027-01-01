@@ -1,0 +1,38 @@
+extends SceneTree
+## Exercise the production B35 street adapter without loading a district.
+func _initialize():
+	call_deferred("check")
+
+func check():
+	var cam := Camera3D.new()
+	root.add_child(cam)
+	cam.make_current()
+	var car = preload("res://terrain/leafcar/leaf_six.gd").new()
+	root.add_child(car)
+	for distance in [1, 8, 40, 16, 5]:
+		cam.position.z = distance
+		car._process(.01)
+		assert(car.tier == (0 if distance < 8 else (1 if distance < 40 else 2)))
+		assert(car.parts.size() == (10 if distance >= 40 else 13))
+		assert(car.find_children("*","AnimatableBody3D",true,false).size() == 4)
+		for color in car.kit["数"]["颜色"]:
+			car.KIT.换颜色(car.kit, color)
+		for angle in [-32, 32]:
+			car.drive(.2, deg_to_rad(angle))
+			assert(is_equal_approx(car.parts["轮_前右"].rotation_degrees.y, float(angle)))
+	for side in 2:
+		var suffix = ["左", "右"][side]
+		var door = car.parts["门_" + suffix]
+		var glass = car.parts["玻璃_门_" + suffix]
+		var body = door.find_children("*", "AnimatableBody3D", true, false)[0]
+		var start = body.global_transform
+		car.goal[side] = 1.0
+		car.goal[side+2] = 1.0
+		car._process(1.0)
+		assert(is_equal_approx(absf(door.rotation_degrees.y),60.0))
+		assert(glass.position.y < -.1 and not body.global_transform.is_equal_approx(start))
+		car.goal = Vector4.ZERO
+		car._process(1.0)
+		assert(body.global_transform.is_equal_approx(start) and glass.position.is_zero_approx())
+	print("B35 PASS 3 levels 6 palettes 2 hinges + windows and +/-32 degrees")
+	quit()

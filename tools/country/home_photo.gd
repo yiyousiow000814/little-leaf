@@ -46,6 +46,16 @@ func run():
 			eye.y=h+row[1]
 			cam.look_at_from_position(eye,target)
 			world.atmosphere(1.)
+		if row.size() > 9 and row[8] == "B35":
+			var car = world.get_node("LeafCar").car
+			car.goal = Vector4(0,1,0,1)
+			car.drive(0, deg_to_rad(row[9]))
+			for tick in 180:
+				if car.openings == car.goal: break
+				await process_frame
+			if car.openings != car.goal:
+				quit(1)
+				return
 		var chart
 		if row.size()>9 and row[8]=="chart":
 			chart=preload("house_chart.gd").install(world,row[9])
