@@ -4,6 +4,7 @@ render_mode cull_disabled,specular_disabled;
 uniform float evening=0.;
 uniform float shop_clarity=0.;
 #include "res://town/relative.gdshaderinc"
+#include "res://look/palette.gdshaderinc"
 varying vec4 pane;
 varying vec3 p;varying vec3 wn;
 void vertex(){
@@ -127,6 +128,15 @@ void fragment(){
     ALBEDO=mix(vec3(.19,.28,.34),vec3(.24,.115,.04),warm);
     EMISSION=vec3(1.,.638,.216)*warm*(.18+.59*pool);
     ALPHA=FRONT_FACING ? mix(.21+.12*band,.46,warm) : .09;
+ }
+ // Wheat Hill. Keep the transmitted room visible below a sky reflection.
+ if(all(lessThan(abs(p.xz-vec2(7386.,8598.)),vec2(336.,312.)))){
+    float fresco=pow(1.-clamp(abs(dot(normalize(NORMAL),VIEW)),0.,1.),3.);
+    vec3 reflected=mix(vec3(.83,.92,.97),vec3(.53,.72,.90),smoothstep(.0,.6,r.y));
+    reflected=out_hex(reflected);
+    ALBEDO*=evening;
+    EMISSION+=reflected*(1.-evening);
+    ALPHA=mix(.235+.095*band+.28*fresco,ALPHA,evening);
  }
  ROUGHNESS=.4;
 }

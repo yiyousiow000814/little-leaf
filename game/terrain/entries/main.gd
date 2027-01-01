@@ -54,7 +54,7 @@ func _stream(world_eye: Vector3):
 		root.name = slug
 		add_child(root)
 		var leaves = Leaves.new()
-		leaves.wood.albedo_color = Color(.565,.565,.575)
+		leaves.wood.albedo_color = Color.WHITE if slug=="wheat" else Color(.565,.565,.575)
 		# The world shell bank binds by district, not by individual home.
 		# All hinges are absolute, including 230701 in the 2307 building.
 		var homes := {}

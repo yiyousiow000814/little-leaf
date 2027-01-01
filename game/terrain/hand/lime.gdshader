@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 #include "res://town/relative.gdshaderinc"
+#include "res://look/palette.gdshaderinc"
 uniform sampler2DArray courses : filter_linear_mipmap_anisotropic,repeat_enable;
 uniform int detail;
 varying vec3 grain;
@@ -93,4 +94,5 @@ void fragment(){
 	ALBEDO=dye*vec3(.336,.335,.327);
 	ROUGHNESS=.92;
 	if(OUTPUT_IS_SRGB)ALBEDO=pow(ALBEDO,vec3(.4545));
+	if(all(lessThan(abs(point.xz-vec2(7386.,8598.)),vec2(336.,312.))))ALBEDO=out_lin(hex_lin(COLOR.rgb)*l*(k==9 || k==12 ? vec3(1.) : mix(vec3(.71,.73,.81),vec3(1.),smoothstep(.0,.22,UV2.y))));
 }

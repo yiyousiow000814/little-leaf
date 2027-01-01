@@ -61,7 +61,9 @@ var leaf_region:=Rect2()
 var lane_paint:ShaderMaterial
 var configured := false
 var chart_active:=false
-var chart_light:=OS.get_cmdline_user_args().has("--mai-light")
+var wheat_region:=Rect2()
+var wheat_base:Array
+var wheat_shadow:=false
 var world_lamps
 var station_survey=preload("res://terrain/stations/trim.gd").enabled()
 var last_eye := Vector3.INF
@@ -70,6 +72,9 @@ var weather
 func install(world, places):
 	setup(world.cam)
 	palette.setup(self,"")
+	wheat_region=places.regions.get("wheat",Rect2())
+	wheat_base=palette.at(14.)
+	get_node("/root/Quality").changed.connect(wheat_quality)
 	leaf_region=places.regions.get("leaf",Rect2())
 	for foliage in palette.foliage:
 		foliage.set_shader_parameter("directional_gain",.47)
@@ -199,23 +204,57 @@ func advance(delta: float):
 	env.fog_light_color=env.fog_light_color.lerp(Color("aec1de"),.85*clear_day)
 	env.fog_density *= (1.-survey)*lerpf(1.,.52,clear_day)
 	if station_survey:preload("res://terrain/stations/daylight.gd").apply(self,last_eye,altitude,clear_day)
-	if chart_light:
-		# #740 A11. Validation launch only, never change normal daylight.
-		chart_active=Vector2(last_eye.x,last_eye.z).distance_to(Vector2(7290.,8531.))<28. and absf(hour-14.)<.01 and rain==0.
-		var pilot:=chart_active
-		env.tonemap_mode=Environment.TONE_MAPPER_LINEAR if pilot else Environment.TONE_MAPPER_ACES
-		env.adjustment_enabled=not pilot
-		env.glow_hdr_threshold=.93 if pilot else .95
-		if pilot:
-			env.tonemap_exposure=1.
-			env.ambient_light_color=Color("a69fb1")
-			env.ambient_light_energy=1.
-			sun.light_color=Color("fffeb2")
-			sun.light_energy=.15
-			env.fog_light_color=Color("dfe9f5")
-			env.fog_density=1./620.
-			env.glow_intensity=.45
+	if wheat_region.has_area():
+		wheat_light()
 	repaint_ground()
+
+# Scale the original time/weather curves by their clear 14:00 values.
+# Re-evaluate after the palette resets the environment, even on region exit.
+func wheat_light():
+	var gap:=palette.signed_gap(Vector2(last_eye.x,last_eye.z),wheat_region)
+	var weight:=1.-smoothstep(0.,100.,gap)
+	if weight==0. and not chart_active:return
+	chart_active=weight>0.
+	var quality=get_node("/root/Quality")
+	var fine:bool=chart_active and int(quality.number("shadows","atlas"))>=4096
+	if fine!=wheat_shadow:
+		wheat_shadow=fine
+		RenderingServer.directional_soft_shadow_filter_set_quality(4 if fine else int(quality.number("shadows","soft")))
+	env.tonemap_mode=Environment.TONE_MAPPER_LINEAR if chart_active else Environment.TONE_MAPPER_ACES
+	env.adjustment_enabled=weight<1.
+	env.adjustment_saturation=lerpf(1.10,1.,weight)
+	env.adjustment_contrast=lerpf(1.03,1.,weight)
+	env.glow_hdr_threshold=lerpf(.95,.93,weight)
+	for source in [sun,moon]:
+		var compact:=int(quality.number("shadows","cascades"))==2
+		if compact:
+			var detail:bool=fine and source==sun
+			source.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if detail else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+			if not detail:source.directional_shadow_split_1=lerpf(.18,.075,weight)
+		if source.directional_shadow_mode==DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS:
+			source.directional_shadow_split_1=lerpf(.055,.047,weight)
+			source.directional_shadow_split_2=lerpf(.167,.100,weight)
+			source.directional_shadow_split_3=lerpf(.405,.26,weight)
+		source.shadow_blur=lerpf(1.35,1.85,weight)
+	if not chart_active:return
+	env.tonemap_exposure*=lerpf(1.,1./wheat_base[12],weight)
+	env.ambient_light_color*=Color.WHITE.lerp(Color("a69fb1")/wheat_base[8],weight)
+	env.ambient_light_energy*=lerpf(1.,1./wheat_base[9],weight)
+	sun.light_color*=Color.WHITE.lerp(Color("fffeb2")/wheat_base[6],weight)
+	sun.light_energy*=lerpf(1.,.15/wheat_base[7],weight)
+	env.fog_light_color=env.fog_light_color.lerp(Color("dfe9f5"),weight*day*(1.-rain))
+	env.fog_density=lerpf(env.fog_density,1./620.,weight*day*(1.-rain))
+	env.glow_intensity*=lerpf(1.,.45/wheat_base[14],weight)
+
+func wheat_quality(_keys=[]):
+	# The quality menu restores its filter before signalling a change.
+	wheat_shadow=false
+	if chart_active:advance(0.)
+
+func _exit_tree():
+	if wheat_shadow:
+		var quality=get_node_or_null("/root/Quality")
+		if quality:RenderingServer.directional_soft_shadow_filter_set_quality(int(quality.number("shadows","soft")))
 
 func repaint_ground():
 	var world=get_parent()
@@ -238,7 +277,7 @@ func repaint_ground():
 		paint_ground(world.tiles[i].material_override,direction,grade)
 
 func paint_ground(material, direction: Vector3, grade: Color):
-	if chart_light:material.set_shader_parameter("chart_active",chart_active)
+	material.set_shader_parameter("chart_active",chart_active)
 	material.set_shader_parameter("lightdir",direction)
 	material.set_shader_parameter("sun_share",1.-rain*day)
 	material.set_shader_parameter("world_tint",Vector3(grade.r,grade.g,grade.b))

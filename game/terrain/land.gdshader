@@ -393,9 +393,9 @@ void fragment(){
  if(world_density<0.)c=mix(c,mist,haze);
  vec3 value=OUTPUT_IS_SRGB?c:mix(c/12.92,pow((max(c,vec3(0.))+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));
  // A11 uses a two-tone sun. This ground already has daylight baked
- // into its colour. Only shadow visibility should dim it near 11082.
+ // into its colour. Only shadow visibility should dim it across Wheat Hill.
  if(chart_active && layer==0){
-  value=mix(world_mist,value,exp(-world_density*dist));
+  value=mix(world_air(value,dist),mix(world_mist,value,exp(-world_density*dist)),smoothstep(.22,.55,lightdir.y)*sun_share);
  }else value=world_air(value,dist);
  if((layer==1 || layer==2) && quay_weight>0. && dist<395.){
    value=reflect_shore(value,SCREEN_UV,p.y,max(0.,p.y-h),dist,1.-clamp(-ray.y,0.,1.),ripple.x,ripple.y);

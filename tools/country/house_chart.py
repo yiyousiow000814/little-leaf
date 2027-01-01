@@ -5,6 +5,8 @@ godot --path game --rendering-method gl_compatibility --script ../tools/country/
 Repeat with 'material --mai-colour' and 'light --mai-light' as user args.
 Use d8c9ad6bf game assets and these capture tools for historical base.
 Pass the name of a completed capture to measure its 20x20 patches.
+For the delivered A07 scene, run with --village, capture "village" without
+a lighting override, then run this script with the argument "village".
 """
 import json
 import os
@@ -49,16 +51,28 @@ def measure(folder):
     print("chart mean / max",errors.mean(),errors.max())
     for row,col in np.argwhere(errors>5):
         print("check",row,HEX[col],errors[row,col])
-    entry=np.array(Image.open(folder/"entry.jpg").convert("RGB"))/255.
-    patches=[sample(entry,435,95,"ede0c4",sun),sample(entry,435,177,"ede0c4",shade),
-             sample(entry,682,414,"d8ccb0",sun)]
+    if (folder/"gate.jpg").exists():
+        # A07 C-01. New gate view exposes both wall faces above the limestone
+        # and an unobstructed slab on the path between the two metal leaves.
+        gate=np.array(Image.open(folder/"gate.jpg").convert("RGB"))/255.
+        patches=[sample(gate,984,337,"ede0c4",sun),sample(gate,476,274,"ede0c4",shade),
+                 sample(gate,584,460,"c4b591",sun)]
+    else:
+        entry=np.array(Image.open(folder/"entry.jpg").convert("RGB"))/255.
+        patches=[sample(entry,435,95,"ede0c4",sun),sample(entry,435,177,"ede0c4",shade),
+                 sample(entry,682,414,"d8ccb0",sun)]
     print("sun wall / shaded wall / landing",np.round(patches,2))
     if max(patches)>10 or errors.max()>10:
         raise SystemExit(1)
 
 
 if __name__=="__main__":
-    if len(sys.argv)>1:
+    if sys.argv[1:]==["--village"]:
+        ROOT.mkdir(parents=True,exist_ok=True)
+        views={"front":VIEWS["front"]+["chart","light"],
+               "gate":[7281.0136,65.05,8523.1324,7287.26,65.35,8528.13,58,14]}
+        (ROOT/"village.views").write_text(json.dumps(views),encoding="utf8")
+    elif len(sys.argv)>1:
         measure(ROOT/sys.argv[1])
     else:
         ROOT.mkdir(parents=True,exist_ok=True)

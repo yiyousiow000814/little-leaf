@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_disabled;
 
+#include "res://look/palette.gdshaderinc"
 // Baked vertices are in the survey frame. Use a continuous 3D plaster wash
 // to avoid a seam at the back of the curved wall and stretching at the eaves.
 varying vec3 surface;
@@ -29,12 +30,14 @@ void fragment() {
 	float wash=daub(p*grain);
 	float pigment=daub(p*grain*3.93)*(1.-smoothstep(.02,.105,footprint));
 	float fleck=daub(p*24.)*(1.-smoothstep(.008,.033,footprint));
-	vec3 paint=pow(c,vec3(2.2))*vec3(.29,.285,.285);
+	vec3 paint=hex_lin(c);
 	paint*=1.+.155*wash+.139*pigment+.09*fleck;
 	paint*=mix(vec3(1.),vec3(1.02,.995,.948),plaster);
-	if (OUTPUT_IS_SRGB) paint=pow(max(paint,vec3(0.)),vec3(1./2.2));
+	paint=out_lin(paint);
 	ALBEDO=paint;
-	// Warm indirect light keeps walnut and honey stone readable in the shade.
-	EMISSION=paint*mix(.28,.038,plaster);
 	ROUGHNESS=.88;
+}
+void light(){
+	float gain=LIGHT_IS_DIRECTIONAL ? two_tone(NORMAL,LIGHT) : max(0.,dot(NORMAL,LIGHT));
+	DIFFUSE_LIGHT+=gain*ATTENUATION*LIGHT_COLOR/PI;
 }

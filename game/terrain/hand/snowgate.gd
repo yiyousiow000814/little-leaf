@@ -4,6 +4,7 @@ extends RefCounted
 const BASE="res://town/snowgate/houses"
 const MOVES={"12031":Vector3(2.01,0,-5.55),"12030":Vector3(2.19,0,-5.59),"12022":Vector3(1.68,0,2.54),"12020":Vector3(-1.54,0,4.23)}
 var owners={}
+var wheat_glass:={}
 var room_light={}
 var slots:={}
 var origin:={}
@@ -87,19 +88,20 @@ func reserve(materials:Array,maps:Texture2DArray,folder:String=BASE,selected:Dic
 		var name:String=row[0].get_slice("#",0)
 		var owner:String=row[0].get_slice("#",1) if village else str(int(row[1]))
 		owners[f.get_position()]=owner
+		if folder=="res://wheat/homes" and name=="Windows":
+			wheat_glass[f.get_position()]=true
 		if village and name=="Windows" and selected.has(owner) and int(owner)%6==0:
 			room_light[f.get_position()]=int(owner)
 		if (selected.has(owner) if village else owner!="2312") and (name.begins_with("Panel_") or name=="Timber"):
 			var wheat_clay:=folder=="res://wheat/homes" and name=="Panel_200_280_9_844b38"
-			var test:=wheat_clay and owner=="11082" and (OS.get_cmdline_user_args().has("--mai-light") or OS.get_cmdline_user_args().has("--mai-colour"))
-			var label:String=name+"#11082" if test else name
+			var wheat:=folder=="res://wheat/homes"
+			var label:String=name
 			if not lookup.has(label):
 				lookup[label]=materials.size()
 				var mat:=panel_material(name,maps,restore_courses)
-				if test:
+				if wheat:
 					var variant:=Shader.new()
-					var light:="#define MAI_LIGHT\n" if OS.get_cmdline_user_args().has("--mai-light") else ""
-					variant.code="#define MAI_COLOUR\n"+light+mat.shader.code
+					variant.code="#define MAI_COLOUR\n#define MAI_LIGHT\n"+mat.shader.code
 					mat.shader=variant
 				if wheat_clay:
 					mat.set_shader_parameter("wheat_clay",true)

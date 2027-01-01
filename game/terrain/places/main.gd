@@ -319,16 +319,13 @@ func _ready():
 	terminal.shader=preload("res://terrain/places/terminal91.gdshader")
 	materials.append(terminal)
 	Terminal.signboard(self)
-	# A11 is an opt-in single-address field test. Leave other material
-	# indices and the normal lighting path unchanged until measured.
-	if OS.get_cmdline_user_args().has("--mai-colour") or OS.get_cmdline_user_args().has("--mai-light"):
-		chart_slot=materials.size()
-		var chart:=ShaderMaterial.new()
-		chart.shader=preload("res://terrain/places/mai_colour.gdshader")
-		chart.set_shader_parameter("calibrated",OS.get_cmdline_user_args().has("--mai-light"))
-		chart.set_shader_parameter("life_maps",finishes.maps)
-		chart.set_shader_parameter("life",1 if quality.number("scenery","ground")>0 else -1)
-		materials.append(chart)
+	# A11. Batch the village stone, painted walls and joinery together.
+	chart_slot=materials.size()
+	var chart:=ShaderMaterial.new()
+	chart.shader=preload("res://terrain/places/mai_colour.gdshader")
+	chart.set_shader_parameter("life_maps",finishes.maps)
+	chart.set_shader_parameter("life",1 if quality.number("scenery","ground")>0 else -1)
+	materials.append(chart)
 	shop_quality()
 	quality.changed.connect(shop_quality)
 	add_child(crops)
@@ -614,7 +611,9 @@ func detailed(rows, files, limit:=FULL_BATCH):
 	var batches = [0,1]
 	for k in range(0,rows.size(),4):
 		var glazing=craft.glazing(paths[rows[k]][0],rows[k+1])
-		if glazing>=0:rows[k+2]=glazing
+		if paths[rows[k]][0]=="wheat/homes.bin" and villages.shells["wheat/homes.bin"].wheat_glass.has(rows[k+1]):
+			rows[k+2]=1
+		elif glazing>=0:rows[k+2]=glazing
 		elif rows[k+2]==1 and paths[rows[k]][0].begins_with("town/star/houses"):
 			rows[k+2]=7
 		elif preload("res://terrain/places/antler_walk.gd").paper(paths[rows[k]][0],rows[k+1]):
@@ -1070,6 +1069,13 @@ func detailed(rows, files, limit:=FULL_BATCH):
 					continue
 			if source=="wheat/village.bin" or source=="terrain/places/junctions.bin":
 				preload("res://terrain/places/mai_sample.gd").remove_old(rows[i+1],geometry)
+			if mat==0 and source in ["wheat/homes.bin","wheat/village.bin"]:
+				if not forest.has(chart_slot):
+					forest[chart_slot]=[PackedByteArray(),PackedByteArray(),PackedByteArray()]
+				for batch in [geometry,edges]:
+					if batch.is_empty():continue
+					for ch in 3:forest[chart_slot][ch].append_array(batch[ch])
+				continue
 			if timber:
 				var tips = on_branches(source,rows[i+1],geometry[0])
 				if not tips.is_empty():
