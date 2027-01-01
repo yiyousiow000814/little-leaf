@@ -1471,7 +1471,10 @@ func _process(_dt):
 			node.mesh = mesh
 			if materials[item[1]] == null:
 				sylvan.prepare(self)
-			if item.size()==4:node.position=item[3]
+			if item.size()==4:
+				node.position=item[3]
+				if item[1]==homes.slot and item[2] is String and item[2]=="pendants":
+					node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if item[1]==sail_slot:node.custom_aabb=AABB(Vector3.ONE*-11.,Vector3.ONE*22.)
 			node.material_override = materials[item[1]]
 			if item[1]==lake_slot and node.get_aabb().position.x>5890. and node.get_aabb().position.y>99.:

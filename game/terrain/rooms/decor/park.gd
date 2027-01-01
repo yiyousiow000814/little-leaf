@@ -251,6 +251,7 @@ func refresh(occupants, lights, eye):
 			if not prepared:group.set_meta("primed",true)
 	for bulb in lights:
 		if not bulb.visible:continue
+		if bulb.get_meta("dining",false):continue
 		var warm=false
 		for id in occupants:
 			if not manifest.plans.has(id):continue

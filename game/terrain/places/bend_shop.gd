@@ -227,7 +227,10 @@ func build(id:int,at:Transform3D,homes,meshes:Array):
 					for side in [-1.,1.]:
 						plank(b,x+side*(w*.5-.023),1.48,z+.098,.031,2.2,.031,wood.darkened(.14))
 						plank(b,x,1.48+1.08*side,z+.098,w-.073,.04,.031,wood.darkened(.14))
-		if id==864:restaurant(b,wood)
+		if id==864:
+			var fixtures=Kit.Body.new()
+			restaurant(b,wood,fixtures)
+			meshes.append([Kit._turn(fixtures,at.basis),homes.slot,"pendants",at.origin])
 		eaves(id,homes,parts,dice)
 	meshes.append([Kit._turn(b,at.basis),homes.slot,null,at.origin])
 	if not parts.is_empty():meshes.append(["homes",at,parts,str(id)+"_joinery",null])
@@ -311,7 +314,7 @@ func emblem(b,x,sign_x):
 		var centre=Vector3(x,2.83,5.78)
 		b.face([centre,centre+Vector3(0,.043*sin(a),.027*cos(a)),centre+Vector3(0,.043*sin(q),.027*cos(q))],Vector3.RIGHT*sign_x,[Vector2.ZERO,Vector2.UP,Vector2.RIGHT],Kit.DRESSED,tint,[1.,1.,1.])
 
-func restaurant(b,wood):
+func restaurant(b,wood,fixtures):
 	plank(b,-.912,2.89,5.55,.09,.456,.801,Kit.ink("86684a"))
 	var iron=Kit.ink("514841")
 	for z in [5.28,5.81]:plank(b,-.912,3.19,z,.022,.181,.022,iron,Kit.IRON)
@@ -320,6 +323,7 @@ func restaurant(b,wood):
 	beam(b,Vector3(-.912,3.529,5.013),Vector3(-.912,3.322,5.411),iron,Vector3.RIGHT,.024,.025)
 	for side in [-1.,1.]:emblem(b,-.912+side*.053,side)
 	for x in [-2.81,2.82]:
+		var cloth_start=b.v.size()
 		# B01. The lower sash spans .56 to 2.05. One continuous
 		# hem at 40% height, carried by the rail inside the recess.
 		var h:=lerpf(.56,2.05,.40)
@@ -328,9 +332,11 @@ func restaurant(b,wood):
 			var x0=x-1.18+j*.0655
 			var z0=4.736+.046*cos(j*PI*.5)
 			var z1=4.736+.046*cos((j+1)*PI*.5)
-			b.face([Vector3(x0,.56,z0),Vector3(x0+.0655,.56,z1),Vector3(x0+.0655,h-.009,z1),Vector3(x0,h-.009,z0)],Vector3.BACK,[Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.UP],Kit.PLASTER,Kit.ink("e9d8bf"),[.78,.78,1.,1.])
-		plank(b,x,2.493,3.9,.019,.934,.019,wood)
-		plank(b,x,1.866,3.9,.072,.087,.072,Kit.ink("fff2b9"),Kit.PLASTER)
+			b.face([Vector3(x0,.56,4.736),Vector3(x0+.0655,.56,4.736),Vector3(x0+.0655,h-.009,z1),Vector3(x0,h-.009,z0)],Vector3.BACK,[Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.UP],Kit.PLASTER,Kit.ink("e9d8bf"),[.78,.78,1.,1.])
+		plank(b,x,.57,4.736,2.358,.032,.018,Kit.ink("dac4a8"),Kit.PLASTER)
+		var cord=fixtures.v.size()
+		plank(fixtures,x,2.493,3.9,.019,.934,.019,wood)
+		plank(fixtures,x,1.866,3.9,.072,.087,.072,Kit.ink("fff2b9"),Kit.PLASTER)
 		for i in 24:
 			var a=i*TAU/24.
 			var d=(i+1)*TAU/24.
@@ -338,7 +344,11 @@ func restaurant(b,wood):
 			var q=Vector3(cos(d),0,sin(d))
 			var top=Vector3(x,2.08,3.9)
 			var low=top-Vector3.UP*.19
-			b.face([top+p*.061,top+q*.061,low+q*.247,low+p*.247],(p+q+Vector3.UP*1.8).normalized(),[Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.UP],Kit.PLASTER,Kit.ink("ffe1a4"),[1.,1.,.88,.88])
+			fixtures.face([top+p*.061,top+q*.061,low+q*.247,low+p*.247],(p+q+Vector3.UP*1.8).normalized(),[Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.UP],Kit.PLASTER,Kit.ink("ffe1a4"),[1.,1.,.88,.88])
+		for i in range(cord,fixtures.v.size()):
+			var local:Vector3=fixtures.v[i]-Vector3(x,1.78,3.90)
+			fixtures.uv2[i].y=.16 if i<cord+36 else (-2. if local.y<.14 and absf(local.x)<.05 and absf(local.z)<.05 else -.6)
+		var table_start=b.v.size()
 		plank(b,x,.796,3.85,1.31,.064,.76,wood)
 		for end in [-1.,1.]:
 			var bx=x+end*.83
@@ -350,6 +360,16 @@ func restaurant(b,wood):
 				plank(b,bx+end*.151,height,3.85,.04,.12,.334,wood)
 		for u in [-.565,.565]:
 			for v in [-.30,.30]:plank(b,x+u,.38,3.85+v,.065,.76,.065,wood)
+		# Encode distance to the pendant for the indirect warm bounce.
+		# Negative values are reserved for the bulb and its linen shade.
+		for i in range(cloth_start,b.v.size()):
+			var local:Vector3=b.v[i]-Vector3(x,1.78,3.90)
+			var strength=clampf(1.18-.43*local.length(),.18,.96)
+			if i<table_start:
+				strength*=.76+clampf(local.z-.836,-.046,.046)*3.
+			else:
+				b.uv2[i].x=Kit.BOARD
+			b.uv2[i].y=strength
 	var dice=RandomNumberGenerator.new()
 	dice.seed=864
 	for j in 3:
@@ -577,6 +597,11 @@ func windows(id:int,raw:Array,homes,meshes:Array):
 					colour[j]=Color(0.,(local[j].y-bounds.position.y)/h,1.,.23)
 					local[j].z=FRONT[id][2]-.11
 				else:colour[j]=Color(.035,.027,.018,.19)
+			continue
+		if id==864 and centre.y<2. and h>.69:
+			# Side panes also look into the occupied dining room.
+			for j in range(i,i+6):
+				colour[j]=Color(0.,(local[j].y-bounds.position.y)/h,1.,.23)
 			continue
 		if w>1.25 or h<.69 or bounds.position.y<2.7 and id not in [426,17756,737]:continue
 		if id==864:

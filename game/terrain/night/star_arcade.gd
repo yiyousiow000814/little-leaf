@@ -8,7 +8,7 @@ const CASES=[
 const LIGHTS=[
 	[6973,-3.8,2.14,2.72],[6973,.86,2.32,2.72],[6973,-1.96,.73,6.18],
 	[7015,1.52,.84,6.18],[7015,-1.9,2.14,2.72],[6974,3.7,1.9,2.72]]
-const AMBER=Color("ffc987")
+const AMBER=Color("ffd180")
 
 static func recesses(offset:int,raw:Array):
 	if offset==27197588 and raw[0].size()==6623*36:

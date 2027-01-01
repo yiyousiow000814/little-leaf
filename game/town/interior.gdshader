@@ -221,6 +221,7 @@ void fragment() {
         vec3 reflected=mix(vec3(.74,.39,.17),vec3(.32,.16,.083),edge);
         ink*=mix(vec3(1.),reflected,shop);
         EMISSION*=mix(vec3(1.),reflected,shop);
+        EMISSION+=ink*vec3(1.,.638,.216)*shop*mix(.38,.12,edge);
     }
     ALBEDO=ink*(.946+.076*smudge+.046*dust);
 }

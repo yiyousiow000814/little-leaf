@@ -490,6 +490,23 @@ func _bind(plan: Array, parent: Node3D):
 	layers[id] = []
 	for p in config[2]:
 		layers[id].append(Vector3(p[0],p[1],p[2]))
+	if district=="leaf" and id=="864":
+		# The interior origin is at the door, 4.96 m ahead of the
+		# joinery origin. Match the two actual shades, facing down.
+		for x in [-2.81,2.82]:
+			var table_light:=SpotLight3D.new()
+			table_light.name="DiningPendant"
+			table_light.position=Vector3(x,1.78,-1.06)
+			table_light.rotation.x=-PI*.5
+			table_light.light_color=Color("ffd180")
+			table_light.spot_angle=65.
+			table_light.spot_angle_attenuation=.47
+			table_light.spot_range=2.55
+			table_light.light_energy=.84
+			table_light.distance_fade_enabled=true
+			table_light.distance_fade_begin=10.
+			table_light.distance_fade_length=4.
+			house.add_child(table_light,true)
 	if district=="resin" and id=="2121":
 		layers[id]=preload("res://terrain/places/lookout.gd").lamps(house)
 	hinges[id] = []
@@ -611,6 +628,14 @@ func _lighting(eye: Vector3, dt: float):
 		var lamp = lights[i]
 		if not lamp.visible:
 			lamp.global_position = missing.pop_front()
+			if district=="star":
+				lamp.light_color=Color("ffe2b4")
+				for id in preload("res://terrain/night/star_arcade.gd").FRONTS:
+					if occupants.has(id) and occupants[id].to_local(lamp.global_position).y<3.2:
+						for p in layers[id]:
+							if occupants[id].to_global(p)==lamp.global_position:
+								lamp.light_color=Color("ffd180")
+								break
 			if district=="leaf":
 				var dining:=false
 				if occupants.has("864"):
@@ -618,6 +643,7 @@ func _lighting(eye: Vector3, dt: float):
 						if occupants["864"].to_global(p)==lamp.global_position:
 							dining=true
 							break
+				lamp.set_meta("dining",dining)
 				lamp.light_color=Color("ffd180") if dining else Color("ffe2b4")
 			lamp.light_energy = 0.
 			lamp.visible = true

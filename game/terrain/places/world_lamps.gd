@@ -322,8 +322,8 @@ func follow(eye: Vector3, evening: float):
 				lamp=spot
 				spot.position=emitters[id]
 				spot.basis=Basis.looking_at(Vector3(.02,-1.,-.12))
-				spot.spot_angle=64.
-				spot.spot_angle_attenuation=1.0
+				spot.spot_angle=68.
+				spot.spot_angle_attenuation=.48
 				spot.light_color=photometry[id][0]
 				spot.spot_range=photometry[id][2]
 				power=photometry[id][1]
