@@ -97,7 +97,9 @@ if os.environ.get('CUT')=='1':      # 只重画「从正中间剖开」那一格
         if len(sys.argv)>2 and str(i+1) not in sys.argv[2:]:continue
         o=bpy.data.objects.new('看',IT[k]);COL.objects.link(o);a,b=ext(k);s=b-a;f_=f'{OUT}/细部_{i+1:02d}.png';im=Image.open(f_).convert('RGB');d=ImageDraw.Draw(im);fy=max(s[1],s[2]);im.paste(view(o,(-1,0,0),(0,0,1),fy*1.25,(a+b)/2,cut=True,px=780),(68,1010));d.text((838,1018),'从正中间剖开，往左看',font=F(28),fill='#8a84a0',anchor='ra');dims(d,68,1010,780,s[1],s[2],fy,'深','高');bpy.data.objects.remove(o);im.save(f_)
     print('好');raise SystemExit
+ONLY=os.environ.get('ONLY','').split(',') if 'ONLY' in os.environ else None      # 只重画这几件在的那页，表全部重写
 for k in BIG:
+    if ONLY is not None and not any(k.startswith(q) for q in ONLY if q):pg+=1;keep(k);continue
     im,d=page('家具一件一页');o=bpy.data.objects.new('看',IT[k]);COL.objects.link(o);a,b=ext(k);s=b-a;cen=(a+b)/2;big=float(np.linalg.norm(s));head(d,k,80,140);X=780;y1=200;G=groups(k)
     fx,fy,fz=max(s[0],s[2]),max(s[1],s[2]),max(s[0],s[1])
     V=[(view(o,(-.62,.80,-.42),(0,0,1),big*1.02,cen,True,px=X),'样子'),(view(o,(0,1,0),(0,0,1),fx*1.25,cen,px=X),'正面'),(view(o,(-1,0,0),(0,0,1),fy*1.25,cen,px=X),'右侧'),(view(o,(0,0,-1),(0,1,0),fz*1.25,cen,px=X),'上面（下边是正面）')]
@@ -118,6 +120,10 @@ for k in BIG:
     else:d.text((tx,y2+86+len(SH)*rh),f'每一个零件的位置在 {RN}_零件表.csv 里。',font=F(23),fill=GR)
     keep(k);bpy.data.objects.remove(o);im.save(f'{OUT}/细部_{pg:02d}.png');print(pg,k,flush=True)
 for g in range(0,len(SM),PP):
+    if ONLY is not None and not any(k.startswith(q) for k in SM[g:g+PP] for q in ONLY if q):
+        pg+=1
+        for k in SM[g:g+PP]:keep(k)
+        continue
     im,d=page('小件')
     for j,k in enumerate(SM[g:g+PP]):
         o=bpy.data.objects.new('看',IT[k]);COL.objects.link(o);a,b=ext(k);s=b-a;cen=(a+b)/2;y0=140+j*535;big=float(np.linalg.norm(s));d.line([(60,y0),(3247,y0)],fill='#c9c3d6',width=2);F_=(0,max(s[0],s[2]),max(s[1],s[2]),max(s[0],s[1]))
@@ -130,6 +136,12 @@ for k in IT:      # 门窗、门套、窗台、梁这些不另画一页，零件
     if k in cnt and k.startswith(SK) and DK.get(k,RN)==RN:keep(k) if k in EX or not EX.update({k:ext(k)}) else 0
 def wr(f,h,R):
     with open(f,'w',newline='',encoding='utf-8-sig') as f:w=csv.writer(f);w.writerow(h);w.writerows(R)
+if ONLY is not None:      # 没有重画的那些，照旧表
+    old=list(csv.reader(open(f'/室内/k/give/图纸/{RN}_{RZ}_每件物品的色号.csv',encoding='utf-8-sig')))[1:];new={};[new.setdefault(q[0],[]).append(q) for q in rows];seen=set();R_=[]
+    for q in old:
+        if q[0] not in new:R_.append(q)
+        elif q[0] not in seen:seen.add(q[0]);R_+=new[q[0]]
+    rows=R_
 wr(f'/室内/k/give/图纸/{RN}_{RZ}_每件物品的色号.csv',['物品','模型文件','材料（部位）','最浅','主要','最深','粗糙','其他','宽mm','深mm','高mm','几件','编号'],rows)
 wr(f'/室内/k/give/图纸/{RN}_零件表.csv',['物品','零件号','材料','主要颜色 sRGB','大小1','大小2','大小3','大小的意思','中心离左右正中mm（右正左负）','中心离背面mm','中心离底mm','斜放时长边的方向','圆角mm'],prow)
 print('好')

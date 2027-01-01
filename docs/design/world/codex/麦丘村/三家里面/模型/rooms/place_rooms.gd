@@ -37,7 +37,11 @@ func _add(parent: Node3D, h: String) -> void:
 ## 大门、后门、库房门。名字在 OUTER；院子里的门照旧叫外面那套的 set_open
 func set_open(id: String, on: bool, seconds := 0.7) -> void:
 	var o: Array = OUTER[id]; var out := _house if o[0] == "11082" else _slope
-	out.set_open(o[1] if o[0] == "11082" else id, on, seconds)
+	var key: String = o[1] if o[0] == "11082" else id
+	if o[1] == "M3": out.set_open(id, on, seconds)
+	elif out._open[key] != on:      # 大门、后门只开到 82 度：再开，门扇会切进木门套和墙
+		out._open[key] = on
+		out.create_tween().set_trans(Tween.TRANS_SINE).tween_property(out._leaf[key], "rotation:y", out._base[key] + (deg_to_rad(82.0) if on else 0.0), seconds)
 	var any := on
 	if o[1] == "M3": any = out.is_open("11051_库房_左") or out.is_open("11051_库房_右")
 	if any: inside[o[0]].set_outer(o[1], true)

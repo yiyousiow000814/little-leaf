@@ -257,11 +257,11 @@ def 编织大地毯(素=0):   # 椭圆碎布编毯 2.10 x 1.40
         for h in range(3):tube([(x+.0105*cos(j*.62+h*2.09)*(-0),y,z) for j,(x,y,z) in enumerate(L)] if 0 else [(x*(1+(.0125*(h-1))/(abs(x)+r)),y*(1+(.0125*(h-1))/(r)),z+.0025*sin(j*.9+h*2.1)) for j,(x,y,z) in enumerate(L)],.0092,'linen',cyc=True,seg=6,flatk=.75,tint=C_[i%len(C_)],var=.03 if 素 else .08)
 @item
 def 门垫():
-    prism(rr(-.36,-.44,.36,0,.03),'z',0,.012,'straw',.004,tint='#b98d54')
+    prism(rr(-.36,-.44,.36,0,.03),'z',0,.0045,'straw',.0015,tint='#b98d54')      # 总高 8 毫米，门开过去碰不到
     L=[];g=random.Random(2)          # 一簇一簇的短毛，排得密；四边一圈蓝灰
     for i in range(64):
         for j in range(40):
-            x=-.350+(i+.5)*.700/64+g.uniform(-.002,.002);y=-.432+(j+.5)*.424/40+g.uniform(-.002,.002);e=.030<min(.36-abs(x),.22-abs(y+.22))<.055;c='#8fa9b4' if e else g.choice(['#f4d8a4','#e6c68e','#fff0c4']);a=g.uniform(0,7);L.append(((x,y,.011),(cos(a)*.35,sin(a)*.35,1),.015,.009,.05,c))
+            x=-.350+(i+.5)*.700/64+g.uniform(-.002,.002);y=-.432+(j+.5)*.424/40+g.uniform(-.002,.002);e=.030<min(.36-abs(x),.22-abs(y+.22))<.055;c='#8fa9b4' if e else g.choice(['#f4d8a4','#e6c68e','#fff0c4']);a=g.uniform(0,7);L.append(((x,y,.004),(cos(a)*3.6,sin(a)*3.6,1),.013,.009,.05,c))
     leafs(L,'dry',1)
 @item
 def 动_外套():     # 挂在木钉上的厚外套：挂点 z=0 在后领
