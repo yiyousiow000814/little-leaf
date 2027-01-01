@@ -1,0 +1,22 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://terrain/stations/coat.gdshader" id="1_n4ci3"]
+
+[resource]
+resource_name = "lamp石"
+render_priority = 0
+shader = ExtResource("1_n4ci3")
+shader_parameter/exposure = null
+shader_parameter/aces = null
+shader_parameter/day_sky = null
+shader_parameter/lit_k = null
+shader_parameter/shade_sky = null
+shader_parameter/shade_low = null
+shader_parameter/sun_k = null
+shader_parameter/grained = null
+shader_parameter/mottle = 0.03
+shader_parameter/tint = Vector3(0.6392157, 0.62352943, 0.6117647)
+shader_parameter/painted = 0.0
+shader_parameter/glow = null
+shader_parameter/daylight = null
+shader_parameter/indoor = null
