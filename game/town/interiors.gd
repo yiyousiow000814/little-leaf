@@ -434,6 +434,30 @@ func _bind(plan: Array, parent: Node3D):
 		geometry.buffer = visual
 		cursor += count*80
 		var batch := MultiMeshInstance3D.new()
+		# The emitter is inside a globe, shade and two circular caps.
+		# Keep shadows on unrelated objects that share a primitive.
+		if kind in [1,3,4] and district=="wheat" and id in ["11042","11045","11047","11050","11052"]:
+			var fittings:=PackedFloat32Array()
+			var other:=PackedFloat32Array()
+			for offset in range(0,visual.size(),20):
+				var t=Vector3(visual[offset+3],visual[offset+7],visual[offset+11])
+				var hanging=false
+				for point in config[2]:
+					if Vector2(t.x-point[0],t.z-point[2]).length()<.012 and absf(t.y-point[1])<.65:
+						hanging=true
+						break
+				if hanging:fittings.append_array(visual.slice(offset,offset+20))
+				else:other.append_array(visual.slice(offset,offset+20))
+			if not fittings.is_empty():
+				batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				if not other.is_empty():
+					var rest=MultiMeshInstance3D.new()
+					rest.multimesh=geometry.duplicate()
+					rest.multimesh.instance_count=other.size()/20
+					rest.multimesh.buffer=other
+					house.add_child(rest)
+					geometry.instance_count=fittings.size()/20
+					geometry.buffer=fittings
 		batch.multimesh = geometry
 		house.add_child(batch)
 		batches[kind] = rows

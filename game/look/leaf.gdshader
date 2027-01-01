@@ -8,12 +8,13 @@ uniform float amb_e=.6;
 uniform float evening=0.; // after dark leaves lose colour and sink into the blue
 uniform float directional_gain=1.;
 uniform float lift=1.; // pale petals glow a little in the shade
-varying vec3 wn;varying vec4 tint;varying float ao;
+varying vec3 wn;varying vec4 tint;varying float ao;varying float rear_fill;
 void vertex(){
  // CUSTOM0.xy = card corner in metres of mesh space, w = spin
  vec3 c=(MODELVIEW_MATRIX*vec4(VERTEX,1.)).xyz;
  float s=length(MODEL_MATRIX[0].xyz);
  vec3 wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+ rear_fill=1.-smoothstep(.1,.3,distance(wp.xz-(mat3(MODEL_MATRIX)*VERTEX).xz,vec2(7490.2,8516.)));
  vec2 bend=breeze_plant(wp,MAIN_CAM_INV_VIEW_MATRIX[3].xyz,2.);
  c+=mat3(VIEW_MATRIX)*vec3(bend.x,0.,bend.y)*.20;
  float sw=CUSTOM0.w+.14*dot(bend,vec2(.75,.66));
@@ -34,11 +35,18 @@ void fragment(){
  AO=1.;
  float up=.5+.5*wn.y;
  EMISSION=ALBEDO*amb*amb_e*lift*mix(.42,1.05,up)*mix(.45,1.,ao);
+ if(rear_fill>.5){
+    if(OUTPUT_IS_SRGB)ALBEDO=pow(ALBEDO,vec3(1./2.2));
+    EMISSION+=max(ALBEDO,vec3(.19,.28,.085))*(1.-evening)*mix(.49,.72,up);
+ }
  ROUGHNESS=1.;
 }
 void light(){
  float n=dot(NORMAL,LIGHT);
  float l=.55*smoothstep(-.25,.15,n)+.45*smoothstep(.25,.75,n);
+ // The rear garden at 11040 is backlit. Keep transmitted skylight
+ // on the underside of the crown, using the same day/night light as its tips.
+ if(LIGHT_IS_DIRECTIONAL && rear_fill>.5)l=max(l,.35*max(-n,.32));
  float back=pow(max(0.,-dot(VIEW,LIGHT)),3.)*.55;
  if(!LIGHT_IS_DIRECTIONAL){l*=.30;back*=.15;}
  else{l*=directional_gain;back*=directional_gain;}

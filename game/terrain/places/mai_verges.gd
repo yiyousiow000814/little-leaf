@@ -1,7 +1,10 @@
 extends RefCounted
 ## Wheat Hill, first nine houses. Keys are the original Stone packet offsets.
 ## Door centre and local outward unit vector, then the surveyed tread drops.
+const B07=preload("res://terrain/places/wheat_rear.gd").FRONT
 const PORCHES := {
+	1143295:B07[0],
+	1716051:B07[1],
 	949354: [Vector3(7489.34244,70.40,8466.17257), Vector2(-.716691,-.697391), [.082]], # 11091
 	1179599: [Vector3(7503.15489,69.60,8452.75310), Vector2(-.654908,-.755709), [.077]], # 11092
 	1440339: [Vector3(7519.89438,67.60,8437.99081), Vector2(-.374595,-.927188), [.155]], # 11093
@@ -386,3 +389,73 @@ static func onion_gate(key:int,geometry:Array):
 			var u:=right.dot(vertices[i]-start)
 			vertices[i]+=right*(remap(u,-2.728,-.471,-2.728,-.928)-u)
 	geometry[0]=vertices.to_byte_array()
+
+# B07. Use the same painted leaf clusters as the neighbouring orchard.
+# Sample the clipped hedge surface, never the old sections in the bus path.
+const Grove=preload("res://look/grove.gd")
+const PLOTS=[Vector2(7493.6,8522.),Vector2(7457.8,8536.8),Vector2(7447.8,8544.1),
+	Vector2(7429.8,8551.9),Vector2(7391.7,8569.9),Vector2(7379.,8578.1),
+	Vector2(7366.,8589.4),Vector2(7354.4,8608.1),Vector2(7345.8,8615.2),Vector2(7511.3,8556.2)]
+
+static func hedge(geometry:Array,meshes:Array):
+	var v=geometry[0].to_vector3_array()
+	var colors=geometry[2].to_color_array()
+	var clusters:={}
+	var rng=RandomNumberGenerator.new()
+	rng.seed=11040
+	for i in range(0,v.size(),3):
+		var a:Vector3=v[i]
+		if a.x<7331. or a.x>7526. or a.z<8508. or a.z>8630.:continue
+		var color:Color=colors[i]
+		if color.g<color.r*1.09 or color.b>color.g*.52:continue
+		var pos:=Vector2(a.x,a.z)
+		var group:=-1
+		for center:Vector2 in PLOTS:
+			if pos.distance_squared_to(center)<196.:
+				group=PLOTS.find(center)
+				break
+		if group<0:continue
+		var b:Vector3=v[i+1]-a
+		var c:Vector3=v[i+2]-a
+		var n:=c.cross(b)
+		var count:=floori(n.length()*11.+rng.randf())
+		if count==0:continue
+		n=n.normalized()
+		if n.y<-.25:continue
+		if not clusters.has(group):clusters[group]=Grove.begin()
+		var st=clusters[group]
+		for j in count:
+			var u:=sqrt(rng.randf())
+			var p:=a+b.lerp(c,rng.randf())*u+n*.045
+			var tint:=color.lerp(Color("9fba5f"),rng.randf_range(.06,.37))
+			Grove.card(st,p,(n+Vector3.UP*.72).normalized(),rng.randf_range(.13,.22),rng.randf()*TAU,tint)
+	for st in clusters.values():meshes.append([st.commit_to_arrays(),-11040])
+
+static func leaves(parent,arrays,quality):
+	var mesh:=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	var node:=MeshInstance3D.new()
+	node.mesh=mesh
+	node.material_override=Grove.material()
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.add_to_group("loose_leaves")
+	parent.add_child(node)
+	quality.distance(node,"scenery",0.,52.)
+
+static func attic(geometry:Array):
+	# Coplanar triangles at the round reveal share one normal. At world
+	# coordinates a millimetre of rounding across a thin fan is visible.
+	var v=geometry[0].to_vector3_array()
+	var n=geometry[1].to_vector3_array()
+	var axis:=Vector3(.715,0.,.6991).normalized()
+	var anchor:=Vector3(7369.97,69.30,8593.28)
+	var shared:={}
+	for i in range(0,v.size(),3):
+		if v[i].y<72.42 or v[i+1].y<72.42 or v[i+2].y<72.42:continue
+		if absf((v[i]-anchor).dot(axis))>.005 or absf((v[i+1]-anchor).dot(axis))>.005 or absf((v[i+2]-anchor).dot(axis))>.005:continue
+		for j in range(i,i+3):
+			var k=Vector3i(((v[j]-anchor)*500.).round())
+			v[j]=shared.get_or_add(k,v[j])
+			n[j]=axis if n[j].dot(axis)>0. else -axis
+	geometry[0]=v.to_byte_array()
+	geometry[1]=n.to_byte_array()

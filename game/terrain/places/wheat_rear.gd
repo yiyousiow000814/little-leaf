@@ -15,6 +15,11 @@ const FLIGHTS = {
 	"11066": [.61, .29, 2, .38, .52],
 	"11084": [1.13, .275, 6, 1.055, 1.23],
 }
+const FRONT=[
+	[Vector3(7461.10538,71.90,8541.51483),Vector2(.413799,.910368),[.17]], # 11041
+	[Vector3(7395.02283,70.50,8573.93026),Vector2(.512921,.858435),[.17]], # 11044
+]
+const STOPS=["11041","11042","11044","11045","11049","11050","11052"]
 const HALF := .70
 var stone := SurfaceTool.new()
 var mat := StandardMaterial3D.new()
@@ -22,7 +27,7 @@ var mat := StandardMaterial3D.new()
 static func anchors()->Dictionary:
 	var bank = JSON.parse_string(FileAccess.get_file_as_string("res://wheat/village.json"))
 	var result := {}
-	for id in FLIGHTS:
+	for id in FLIGHTS.keys()+STOPS:
 		var d = bank.entries[id][1]
 		result[id] = Transform3D(Basis(Vector3.UP,-d[3]),Vector3(d[0],d[1],d[2])+Survey.MAI_MOVES.get(id,Vector3.ZERO))
 	return result
@@ -52,15 +57,18 @@ func mount(holder: Node3D):
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
 	mat.roughness = .89
-	for id in FLIGHTS:
+	for id in FLIGHTS.keys()+STOPS:
 		var frame := Node3D.new()
 		frame.name = "Rear"+id
 		frame.transform = frames[id]
 		holder.add_child(frame)
-		var spec = FLIGHTS[id]
+		var spec = FLIGHTS.get(id)
 		stone.begin(Mesh.PRIMITIVE_TRIANGLES)
 		stone.set_smooth_group(-1)
-		if id=="11067":return_walk(frame)
+		if id in STOPS:
+			# Same header rebate as 11040, without adding a stair.
+			box(Vector3(0.,2.047,-.341),Vector3(.894,.093,.047),Color("543924"))
+		elif id=="11067":return_walk(frame)
 		elif id=="11084":
 			frame.transform=frame.transform*Transform3D(Basis(Vector3.UP,-PI/2),Vector3(.55,0,.54))
 			flight(frame,spec[0],spec[1],spec[2],spec[3],spec[4],.522,true)
@@ -69,6 +77,10 @@ func mount(holder: Node3D):
 		var detail := MeshInstance3D.new()
 		detail.mesh = stone.commit()
 		detail.material_override = mat
+		if id in ["11040","11043","11047"]:
+			var quarry:=ShaderMaterial.new()
+			quarry.shader=preload("res://terrain/places/mai_colour.gdshader")
+			detail.material_override=quarry
 		holder.get_node("/root/Quality").distance(detail,"scenery",0.,104.)
 		frame.add_child(detail)
 		stone.clear()
@@ -98,6 +110,18 @@ static func grade(world,origin:Vector2i,im:Image):
 					var margin:=maxf(absf(q.x)-.7,maxf(-q.z,q.z-reach))
 					var weight:=1.-smoothstep(1.31,2.15,margin)
 					if weight>0.:cut(world,origin,im,x,z,foot.y-spec[3],weight)
+	# The two approach strips only. Keep the lower tread 16 cm above grade.
+	for porch in FRONT:
+		var entry:Vector3=porch[0]
+		if not area.grow(4).has_point(Vector2i(entry.x,entry.z)):continue
+		var dir:Vector2=porch[1]
+		var center:=Vector2(entry.x,entry.z)+dir*1.64
+		for x in range(floori(center.x)-2,floori(center.x)+4):
+			for z in range(floori(center.y)-2,floori(center.y)+4):
+				var d:=Vector2(x,z)-center
+				var t:=maxf(absf(dir.dot(d)),absf(dir.cross(d)))
+				var w:=1.-smoothstep(1.16,1.91,t)
+				if w>0.:cut(world,origin,im,x,z,entry.y-.33,w)
 	# A07 owns the ground and collision inside this polygon.
 	if area.grow(16).has_point(Vector2i(7290,8530)):
 		for x in range(7275,7307):
@@ -289,6 +313,8 @@ func flight(frame,landing:float,run:float,count:int,drop:float,bed:float,half_wi
 			# Carry the footing's stone palette through the riser and the
 			# 7 cm nosing. Stagger the two joints on the landing.
 			var shade:=Color("b3a994") if i%2==0 else Color("b5a792")
+			if frame.name in [&"Rear11040",&"Rear11043",&"Rear11047"]:
+				shade=Color("cbbd9c") if i%2==0 else Color("c6b898")
 			var height:=bed+top-.072
 			var core:=Vector3(0,top-.072-height*.5,(a+b)*.5)
 			box(core,Vector3(half_width*2-.055,height,b-a-.009),Color("514531"))

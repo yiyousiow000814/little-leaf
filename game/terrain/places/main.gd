@@ -1069,6 +1069,10 @@ func detailed(rows, files, limit:=FULL_BATCH):
 					continue
 			if source=="wheat/village.bin" or source=="terrain/places/junctions.bin":
 				preload("res://terrain/places/mai_sample.gd").remove_old(rows[i+1],geometry)
+			if source=="wheat/village.bin" and rows[i+1]==11943514:
+				preload("res://terrain/places/mai_verges.gd").hedge(geometry,meshes)
+			if source=="wheat/homes.bin" and rows[i+1]==1994643:
+				preload("res://terrain/places/mai_verges.gd").attic(geometry)
 			if mat==0 and source in ["wheat/homes.bin","wheat/village.bin"]:
 				if not forest.has(chart_slot):
 					forest[chart_slot]=[PackedByteArray(),PackedByteArray(),PackedByteArray()]
@@ -1412,6 +1416,9 @@ func _process(_dt):
 			grove(parent, uploading[1],wanted[key], key)
 		elif not uploading[1].is_empty():
 			var item = uploading[1].pop_back()
+			if item.size()==2 and item[1]==-11040:
+				preload("res://terrain/places/mai_verges.gd").leaves(parent,item[0],quality)
+				continue
 			if item.size()==6:
 				fleet.park(parent,item,get_parent().get("sky"))
 				continue
