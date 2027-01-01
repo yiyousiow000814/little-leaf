@@ -87,7 +87,9 @@ class G:
   def tidy(s):   # 丢掉没用到的点
     for M in s.M:
       for q in M:
-        t=s.T(q);u,v=np.unique(t,return_inverse=True);s.setT(q,v.reshape(-1,3))
+        t=s.T(q)
+        if not len(t):continue
+        u,v=np.unique(t,return_inverse=True);s.setT(q,v.reshape(-1,3))
         for a in list(q):
           if a!='I':q[a]=(q[a][0][u],q[a][1])
         K=np.concatenate([q[a][0].reshape(len(u),-1).copy(order='C').view('u1').reshape(len(u),-1) for a in q if a!='I'],1);_,f,v=np.unique(K,axis=0,return_index=True,return_inverse=True);o=np.argsort(f);r=np.empty_like(o);r[o]=np.arange(len(o))   # 一模一样的点合成一个
