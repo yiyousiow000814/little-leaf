@@ -48,7 +48,9 @@ static func grade(world, origin:Vector2i, im:Image):
 					if not area.has_point(Vector2i(x,z)):continue
 					var diff=Vector2(x,z)-center
 					var depth=diff.dot(into)
-					if absf(diff.dot(axis))>1.56 or depth< -1.1 or depth>row[5]+1.:continue
+					# Cover the complete interpolation cell at the new hedge returns.
+					var limit=2.37 if slug=="plum" and depth<=.55 else 1.56
+					if absf(diff.dot(axis))>limit or depth< -1.1 or depth>row[5]+1.:continue
 					var u=(x-3.)/6.
 					var v=(z-3.)/6.
 					var i=floori(u)

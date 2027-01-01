@@ -107,7 +107,68 @@ def triangles(data):
     return np.concatenate([np.frombuffer(part,'<f4').reshape(-1,3,d)
                            for part,d in zip(data,(3,3,4))],axis=2)
 
-def patch_shell(data, gate, drop):
+def reveal(tri, v, label, gate, drop):
+    # The outer arch is a separate trim face. The inner lining is in
+    # Timber and the moving leaf is moved by porch.door() in the game.
+    lo, hi = v.min(1), v.max(1)
+    close = (lo[:,0]>-.65)&(hi[:,0]<.65)&(lo[:,1]>-.14)&(hi[:,1]<2.29)
+    if label=="Joinery":
+        return close & (lo[:,2]>-.095)&(hi[:,2]<-.025)
+    if label=="Timber":
+        return close & (lo[:,2]>.36)&(hi[:,2]<.50)
+    return np.zeros(len(tri),bool)
+
+
+def old_landing(v, label, key):
+    # The porch slabs and the lateral flight are distinct solids, sometimes
+    # sharing a material with the facade. Retain the main foundation.
+    mask=np.zeros(len(v),bool)
+    if not label.startswith('Panel_600'):return mask
+    bounds={
+        ('12420',134):[(7,17),(69,129)],
+        ('12865',238):[(11,21),(81,131)],
+        ('13032',100):[(0,100)],
+        ('13035',90):[(0,90)]}
+    for start,end in bounds.get((key,len(v)),[]):
+        slab=v[start:end]
+        if slab[:,:,1].max()>.01 or slab[:,:,2].min()<-1.11 or slab[:,:,2].max()>.11:
+            raise ValueError('landing span changed: '+key)
+        mask[start:end]=True
+    return mask
+
+
+def infill(v,tri,label,origin,rotation,drop,key):
+    # Continue the facade bands across the old opening, using the actual
+    # wall sample at each elevation. Leave the clear width under the arch.
+    outside = label==('Joinery' if key=='12420' else 'Walls')
+    inside = label=='Timber'
+    if not (outside or inside):return []
+    depth = .394 if inside else 0.
+    plane=(np.abs(v[:,:,2]-depth).max(1)<.004)
+    across=(v[:,:,0].min(1)<.15)&(v[:,:,0].max(1)>-.15)&(v[:,:,1].max(1)>2.3)
+    top=plane & across & (v[:,:,1].min(1)>2.) & (v[:,:,1].min(1)<2.22)
+    if not top.any():return []
+    ceiling=v[top,:,1].min()
+    wall=plane & (np.abs(v[:,:,0]).min(1)<.6)
+    cuts=[ceiling-drop,ceiling]
+    if outside and key=='12420':
+        cuts+= [a for a in [.95,1.70] if cuts[0]<a<ceiling]
+    result=[]
+    for a,b in zip(sorted(cuts),sorted(cuts)[1:]):
+        mid=(a+b)/2
+        hit=wall & (v[:,:,1].min(1)<=mid)&(v[:,:,1].max(1)>=mid)
+        material=tri[top if inside or not hit.any() else hit][0,0,3:]
+        half=.486 if inside else .482
+        vertices=np.array([[-half,a,depth],[half,a,depth],[half,b,depth],[-half,b,depth]])
+        face=np.c_[vertices@rotation.T+origin,np.tile(material,(4,1))]
+        for piece in (face[[0,1,2]],face[[0,2,3]]):
+            if np.cross(piece[2,:3]-piece[0,:3],piece[1,:3]-piece[0,:3])@material[:3]<0:
+                piece=piece[::-1]
+            result.append(piece)
+    return result
+
+
+def patch_shell(data, gate, drop, label):
     # Keep the arch, mouldings and authored paint. Remove only the old
     # outside landing and cut through the plinth below the door leaf.
     tri = triangles(data)
@@ -120,12 +181,25 @@ def patch_shell(data, gate, drop):
     # Suppress only the facade's own rectangular protrusion, not the wall.
     cut = ((lo[:,0] < w+.012) & (hi[:,0] > -w-.012) & (lo[:,1] < .035)
            & (hi[:,1] > -drop-.1) & (lo[:,2] < .54) & (hi[:,2] > -.18))
-    if not (porch | cut).any():
+    porch |= old_landing(v,label,gate[0])
+    move = reveal(tri,v,label,gate,drop)
+    output = infill(v,tri,label,origin,rotation,drop,gate[0])
+    # The rain tank by the downpipe used to stand on the removed landing.
+    # Lower only its bottom ring, keeping its rim under the spout.
+    if gate[0]=='12420' and len(v)==134 and label.startswith('Panel_600'):
+        tank=slice(17,69)
+        grounded=tri[tank].copy()
+        grounded[:,:,1][v[tank,:,1]<-.29]=origin[1]-drop-.17
+        output.extend(grounded)
+        porch[tank]=True
+    if not (porch | cut | move).any() and not output:
         return None
-    remove = porch | cut
+    remove = porch | cut | move
     spans = np.flatnonzero(np.diff(np.r_[False,remove,False])).tolist()
-    output = []
-    for i in np.flatnonzero(cut & ~porch):
+    shifted=tri[move].copy()
+    shifted[:,:,1]-=drop
+    output.extend(shifted)
+    for i in np.flatnonzero(cut & ~porch & ~move):
         parts={0:[np.c_[v[i],tri[i,:,3:]]]}
         subtract(parts,-w-.012,-drop-.12,-.18,w+.012,.035,.54)
         for face in parts[0]:
@@ -217,7 +291,6 @@ def vestibule(plan, payload, gate, drop, steps):
     for sign in [-1,1]:
         edge = end-2*radius if turn and side==sign else end
         add(u+sign*(radius+.025),-drop*.5,-(edge+.37)*.5,.05,drop,edge-.37,'ab8868')
-        add(u+sign*(w+.034),-drop*.5,-.151,.068,drop+.01,.506,'734730',False)
         if steps>=4 and edge>1.4:
             # Interior guard rails. Leave the turn and upper exit unobstructed.
             span=edge-.65
@@ -241,15 +314,39 @@ def vestibule(plan, payload, gate, drop, steps):
         add(u+side*(radius+.025),.407,-end-.026,.058,.814,.058,'875935')
         for j in range(-2,3):
             add(u+j*.19,.39,-end-.026,.023,.78,.023,'98633f',False)
-    # A recessed transom closes the old high opening, without z-fighting the original frame.
-    height = gate[7]-drop
-    add(u,height+drop*.5,-.164,2*w+.04,drop+.084,.062,'485d5d',False)
-    add(u,height+.032,-.096,2*w+.05,.085,.116,'754936',False)
-    for x in [-.42,.42]:
-        add(u+w*x,height+drop*.5,-.116,.032,drop,.041,'80563c',False)
     cfg[0][0]+=len(additions)
     header=json.dumps(cfg,separators=(',',':')).encode()
     return struct.pack('<I',len(header))+header+boxes.tobytes()+np.array(additions,dtype='<f4').tobytes()+tail, end
+
+def hedge_ends(faces,origin,rotation):
+    from scipy.spatial import ConvexHull
+    # The source hedges are open extrusions. Recover the actual end
+    # outlines from the clipped triangles, including the rounded shoulders.
+    raw=np.array(faces).reshape(-1,10)
+    xyz=(raw[:,:3]-origin)@rotation
+    for side in [-1,1]:
+        cut=np.abs(xyz[:,0]-.89*side)<.003
+        if cut.sum()<3:continue
+        yz=xyz[cut,1:]
+        ring=yz[ConvexHull(yz).vertices]
+        tone=raw[cut,6:].mean(0)
+        normal=-side*rotation[:,0]
+        def polygon(points,shade,offset=0.):
+            vv=np.c_[np.full(len(points),side*(.89-offset)),points]@rotation.T+origin
+            for i in range(1,len(points)-1):
+                tri=vv[[0,i,i+1]]
+                if np.cross(tri[2]-tri[0],tri[1]-tri[0])@normal<0:tri=tri[::-1]
+                faces.append(np.c_[tri,np.tile(np.r_[normal,tone[:3]*shade,1.],(3,1))])
+        polygon(ring,1.)
+        rng=np.random.default_rng(42)
+        # Small paired leaves inside the clipped outline, clear of the walk.
+        lower,upper=ring.min(0),ring.max(0)
+        for i in range(46):
+            y,z=rng.uniform(lower+.09,upper-.09)
+            s=rng.choice([-1.,1.])*.04
+            polygon([(y,z),(y+.055,z-.027+s*.5),(y+.102,z+s),
+                     (y+.047,z+.027+s*.5)],rng.uniform(.83,1.28),.004+i*.00025)
+
 
 def approach(data, gate, drop, shrub, profile):
     tri = triangles(data)
@@ -270,6 +367,7 @@ def approach(data, gate, drop, shrub, profile):
                 face[:,:3]=face[:,:3]@rotation.T+origin
                 for j in range(1,len(face)-1):
                     out.append(face[[0,j,j+1]])
+        if out and gate[0] in ('13032','13035'):hedge_ends(out,origin,rotation)
         fresh=np.array(out,dtype='<f4').reshape(-1,3,10)
     else:
         # Retain the street edge, grade the whole approach into the lowered sill.
@@ -285,6 +383,10 @@ def approach(data, gate, drop, shrub, profile):
         # the shrubs. Extend the outer edge to the inner face of the kerb.
         if gate[0] in ('13032','13035'):
             projected = v[nearby]
+            # Finish under the clipped hedge face (0.89 m), not at the
+            # narrower edge of the former landing. Keep the curb height.
+            side=(projected[:,:,0]>.60)&(projected[:,:,0]<.73)
+            fresh[:,:,:3][side]+=(.97-projected[:,:,0][side,None])*rotation[:,0]
             edge = mask[nearby] & (projected[:,:,2]<-1.30)
             extension = np.maximum(0.,projected[:,:,2]+depth)
             fresh[:,:,0][edge]-=extension[edge]*rotation[0,2]
@@ -333,7 +435,7 @@ def build(slug):
         gate,row=work['ids'][k]
         for dest,data in zip(cuts,batches):
             if data and data[0]:
-                patch=patch_shell(data,gate,float(row[7]))
+                patch=patch_shell(data,gate,float(row[7]),label)
                 if patch:
                     dest[source,int(offset)]=patch
     print(slug,len(records),'rooms',len(cuts[0]),'wall records')
