@@ -990,6 +990,31 @@ func detailed(rows, files, limit:=FULL_BATCH):
 					meshes.append(surface(geometry[0].slice(count*12),geometry[1].slice(count*12),geometry[2].slice(count*16),mat))
 				continue
 			if villages.take(source,rows[i+1],geometry,edges,forest):continue
+			if source=="wheat/village.bin" and rows[i+1]==5577270:
+				# The old two short bends had separate sloping stone plinths.
+				var plinths:PackedVector3Array=geometry[0].to_vector3_array()
+				var at:=plinths.find(Vector3(7302.084473,65.524330,8534.168945))
+				if at<0 or at%3 or plinths[at+30].distance_to(Vector3(7303.4082,66.2273,8532.6377))>.01:
+					push_error("Check garden plinths at 11082")
+				else:
+					for channel in 3:
+						var stride:=16 if channel==2 else 12
+						geometry[channel]=geometry[channel].slice(0,at*stride)+geometry[channel].slice((at+60)*stride)
+			if source=="wheat/village.bin" and rows[i+1]==7228955:
+				var walls:PackedVector3Array=geometry[0].to_vector3_array()
+				# Other village patches trim spans before this garden. Match
+				# the two course starts in the surviving mesh, not raw offsets.
+				var start:=walls.find(Vector3(7293.670410,64.836464,8537.662109))-1
+				var end:=walls.find(Vector3(7302.737793,66.764297,8530.568359))
+				if start<0 or end-start!=934*3 or start%3:
+					push_error("Check the 11082 garden wall spans %d %d"%[start,end])
+				else:
+					var garden:=FileAccess.open("res://terrain/places/mai_garden.bin",FileAccess.READ)
+					block(garden)
+					for channel in 3:
+						var stride:=16 if channel==2 else 12
+						var patch:PackedByteArray=block(garden)
+						geometry[channel]=geometry[channel].slice(0,start*stride)+patch+geometry[channel].slice(end*stride)
 			if source=="wheat/village.bin" and rows[i+1]==21237359:
 				preload("res://terrain/places/mai_verges.gd").retire_awning(geometry)
 			if source=="wheat/dukou/village.bin" and rows[i+1]==13110765:

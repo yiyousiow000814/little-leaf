@@ -97,6 +97,14 @@ static func beds(offset:int,packet:Array):
 		else:
 			for i in range(START,END):vertices[i].y-=.046
 	packet[0]=vertices.to_byte_array()
+	if offset==11943514:
+		# Replace the two old crowns before any packet clipping.
+		if vertices[235283*3].distance_to(Vector3(7290.50,64.29,8533.79))>.08:
+			push_error("Check shrub packet at 11082")
+			return
+		for channel in 3:
+			var stride:=48 if channel==2 else 36
+			packet[channel]=packet[channel].slice(0,235283*stride)+packet[channel].slice(235835*stride)
 
 static func masks()->Array:
 	# Door-local outlines plus blade spread, indexed by the existing

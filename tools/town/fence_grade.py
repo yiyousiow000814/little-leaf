@@ -168,7 +168,23 @@ def _timber(xyz,h,tone,snow,woven):
         collision.extend((((x,y,z-.2),(u,v,h2-.2),(u,v,h2+h)),((x,y,z-.2),(u,v,h2+h),(x,y,z+h))))
 
 
-def _masonry(xyz,kind,h,r,tone):
+def courses(xyz, lows=None):
+    """Level panels on the survey polyline. The foot is independent of the cap."""
+    for i, (a,b) in enumerate(zip(xyz,xyz[1:])):
+        dx,dy,dz=np.subtract(b,a)
+        length=hypot(dx,dy)
+        if length<.001:
+            continue
+        count=1
+        if abs(dz)>=.03*length:
+            count=max(round(length/(1.2 if abs(dz)>.15*length else 2.3)),ceil(abs(dz)/.35))
+        bottom=min(a[2],b[2],lows[i] if lows is not None else a[2])-.32
+        for j in range(count):
+            start=j/count
+            yield (a[0]+dx*start,a[1]+dy*start,a[2]+dz*(j+.5)/count), length/count, bottom, (dx/length,dy/length)
+
+
+def _masonry(xyz,kind,h,r,tone,lows=None):
     f=Frame(key='Stone')
     if kind=='whitewall':
         section=[(-.2,-.26),(-.2,.22),(-.2,h-.15),(-.328,h-.16),(-.328,h-.088),
@@ -180,26 +196,33 @@ def _masonry(xyz,kind,h,r,tone):
     else:
         section=[(-r,-.21),(-r,h-.077),(-.85*r,h),(.85*r,h),(r,h-.077),(r,-.21)]
         colors=[shade(tone,t) for t in (.86,1.01,1.09,.98,.89)]
-    norm=np.diff(np.asarray(xyz)[:,:2],axis=0)
-    norm=norm[:,::-1]*[-1,1]/np.linalg.norm(norm,axis=1)[:,None]
-    ring=xyz[0]==xyz[-1]
-    for i,(x,y,g) in enumerate(xyz):
-        a=norm[i-1 if i or ring else 0]
-        b=norm[i%len(norm) if ring else min(i,len(norm)-1)]
-        den=1+a@b
-        dx,dy=(a+b)/den if den>.34 else a
-        row=[(x+dx*w,y+dy*w,g+e) for w,e in section]
-        if i:
-            for j,col in enumerate(colors):
-                f.q(prev[j],row[j],row[j+1],prev[j+1],col)
-            collision.extend(((lo,(x,y,g-.2),(x,y,g+h)),(lo,(x,y,g+h),hi)))
-        if not ring and i in (0,len(xyz)-1):
+    panels=list(courses(xyz,lows))
+    ring=xyz[0][:2]==xyz[-1][:2]
+    for i,((x,y,g),length,foot,(dx,dy)) in enumerate(panels):
+        def end(distance,neighbor):
+            nx,ny=-dy,dx
+            if ring or 0<=neighbor<len(panels):
+                u,v=panels[neighbor%len(panels)][3]
+                den=1+dx*u+dy*v
+                if den>.34:
+                    nx,ny=(nx-v)/den,(ny+u)/den
+            return [(x+dx*distance+nx*w,y+dy*distance+ny*w,
+                     foot if j in (0,len(section)-1) else g+e)
+                    for j,(w,e) in enumerate(section)]
+        left,right=end(0,i-1),end(length,i+1)
+        for j,col in enumerate(colors):
+            f.q(left[j],right[j],right[j+1],left[j+1],col)
+        # Exposed jambs and the higher end at a change of level.
+        for row,neighbor in [(left,i-1),(right,i+1)]:
+            if (ring or 0<=neighbor<len(panels)) and panels[neighbor%len(panels)][0][2]>=g-1e-6:
+                continue
             for j in range(len(row)//2-1):
                 f.q(row[j],row[j+1],row[-2-j],row[-1-j],colors[j])
             if len(row)%2:
                 j=len(row)//2
                 f.tri(row[j-1],row[j],row[j+1],colors[j])
-        prev,lo,hi=row,(x,y,g-.2),(x,y,g+h)
+        p,q=(x,y),(x+length*dx,y+length*dy)
+        collision.extend((((*p,foot),(*q,foot),(*q,g+h)),((*p,foot),(*q,g+h),(*p,g+h))))
 
 
 def joined(lines):
@@ -240,7 +263,7 @@ class Batch:
                 xyz=[(float(x),float(y),float(z)) for (x,y),z in zip(xy,floor)]
                 key=int(sum(map(abs,xy[0])))
                 for a,b,(low,gap) in zip(xyz,xyz[1:],gaps):
-                    if gap>.2:
+                    if gap>.2 and kind in ('fence','woven','saggars'):
                         plinth(a,b,low-.20,.111 if woven else max(.111,w*.52),snow)
                 if kind in ('fence','woven'):
                     _timber(xyz,.444 if woven else h,'775034' if woven else OAK[key%len(OAK)],snow,woven)
@@ -254,4 +277,4 @@ class Batch:
                         _saggars(segment,dict(height=h,thick=w),z,self.trees,Random(key))
                 else:
                     colors=('c79c6a','caa171','c59665','be9365','cfaa7a','cda172') if kind=='mudwall' else ('c2b39b','b08872','bcb39d')
-                    _masonry(xyz,kind,h,w*.5,colors[key%len(colors)])
+                    _masonry(xyz,kind,h,w*.5,colors[key%len(colors)],[lo for lo,_ in gaps])

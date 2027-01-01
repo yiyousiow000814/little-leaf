@@ -152,34 +152,66 @@ def _gate(f,z,half,kind,forbidden):
             q.rod((0,0,base-f.h+.142),(0,0,base-f.h+.99),.034,IRON)
 
 
-def _wall(f,length,slope,h,r,rng):
-    # The load-bearing core follows the grade. Both faces carry staggered
-    # fieldstones with cut corners and a brighter upper bevel.
+def _wall(f,length,h,r,rng,foot,left=0.,right=0.):
+    """A level cap and full courses to below the low side of the ground.
+    left/right are mitre offsets per metre across the wall at a turn.
+    """
+    def point(x,y,z):
+        cut=left if x<.001 else right if x>length-.001 else 0.
+        return (x+y*cut,y,z)
+
     def band(a,b,lo,hi,t,c,solid=False):
-        ends=[(x,y,slope*x)for x,y in [(a,-t),(b,-t),(b,t),(a,t)]]
-        top=[(x,y,z+hi)for x,y,z in ends]
+        corners=[(a,-t),(b,-t),(b,t),(a,t)]
+        top=[point(x,y,hi) for x,y in corners]
         f.q(*top,c,solid)
-        for j in range(4):
-            x,y,z=ends[j-1];u,v,w=ends[j]
-            f.q((x,y,z+lo),(u,v,w+lo),top[j],top[j-1],c,solid)
-    band(0,length,-.168,h-.091,r-.017,'928267',True)
-    for row in range(3):
-        n=max(1,round(length/rng.uniform(.51,.76)))
-        cuts=[0]+[length*(i+rng.uniform(-.26,.26))/n for i in range(1,n)]+[length]
-        for left,right in zip(cuts,cuts[1:]):
-            a=left+.009;b=right-.009
-            lo=row*(h-.09)/3+.009 if row else -.103
-            hi=(row+1)*(h-.09)/3-.008
-            bevel=min(.043,(b-a)*.21)
+        for j,(x,y) in enumerate(corners):
+            f.q(point(*corners[j-1],lo),point(x,y,lo),top[j],top[j-1],c,solid)
+
+    bed=foot-f.h
+    band(0,length,bed,h-.04,r-.016,'928267',True)
+    pitch=(h-.09)/3
+    for row in range(ceil((h-.09-bed)/pitch)):
+        n=max(1,round(length/.67))
+        cuts=[0]+[length*i/n for i in range(1,n)]+[length]
+        if row%2 and length>.56:
+            cuts=[0]+[length*(i+.5)/n for i in range(n)]+[length]
+        hi=h-.098-row*pitch
+        lo=max(bed,hi-pitch+.014)
+        if hi-lo<.015:continue
+        for k,(a,b) in enumerate(zip(cuts,cuts[1:])):
+            if k:a+=.006
+            if k<len(cuts)-2:b-=.006
             tone=rng.choice(STONE)
+            bevel=min(.024,(hi-lo)*.25)
             for sign in [-1,1]:
-                v=sign*(r+rng.uniform(-.005,.005))
-                def p(x,y,z):return (x,y,z+slope*x)
-                f.q(p(a,v,lo),p(b,v,lo),p(b,v,hi-bevel),p(a,v,hi-bevel),tone)
-                f.q(p(a,v,hi-bevel),p(b,v,hi-bevel),p(b-bevel,sign*(r-.018),hi),p(a+bevel,sign*(r-.018),hi),shade(tone,1.09))
+                v=sign*r
+                mid=hi-bevel
+                face=[point(a,v,lo),point(b,v,lo),point(b,v,mid),point(a,v,mid)]
+                if sign>0:face.reverse()
+                f.q(*face,tone)
+                f.q(point(a,v,mid),point(b,v,mid),point(b,sign*(r-.016),hi),
+                    point(a,sign*(r-.016),hi),shade(tone,1.09))
+                for x in (a,b):
+                    f.q(point(x,v,lo),point(x,v,mid),point(x,sign*(r-.016),hi),
+                        point(x,sign*(r-.016),lo),tone)
     n=max(1,round(length/.73))
     for j in range(n):
-        band(length*j/n+.005,length*(j+1)/n-.005,h-.097,h,r+.016,rng.choice(['d6c5a5','dacaac','cebb96']))
+        band(length*j/n+(.004 if j else 0),length*(j+1)/n-(.004 if j<n-1 else 0),
+             h-.09,h,r+.016,rng.choice(['d6c5a5','dacaac','cebb96']))
+
+
+def stone_run(xyz,lows,h,r,rng):
+    from fence_grade import courses
+    panels=list(courses(xyz,lows))
+    ring=xyz[0][:2]==xyz[-1][:2]
+    for i,((x,y,base),length,foot,(dx,dy)) in enumerate(panels):
+        def mitre(j):
+            if not ring and not 0<=j<len(panels):return 0.
+            u,v=panels[j%len(panels)][3]
+            den=1+dx*u+dy*v
+            return (dy*u-dx*v)/den if den>.34 else 0.
+        frame=Frame(x,y,base,atan2(dy,dx),'Fences')
+        _wall(frame,length,h,r,rng,foot,mitre(i-1),mitre(i+1))
 
 
 def _pickets(f,length,slope,h,r,rng):
@@ -480,6 +512,10 @@ def build(lines,objects,z,hard,houses,levels):
                 if fit is None:
                     continue
                 xy,grade,panels=fit
+                if kind=='lowwall':
+                    stone_run([(x,y,a) for (x,y),a in zip(xy,grade)],
+                              [low for low,_ in panels],h,r,rng)
+                    continue
                 for i,(low,clear) in enumerate(panels):
                     x,y=xy[i]
                     u,v=xy[i+1]

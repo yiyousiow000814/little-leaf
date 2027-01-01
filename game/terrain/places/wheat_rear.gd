@@ -62,7 +62,9 @@ func mount(holder: Node3D):
 			frame.transform=frame.transform*Transform3D(Basis(Vector3.UP,-PI/2),Vector3(.55,0,.54))
 			flight(frame,spec[0],spec[1],spec[2],spec[3],spec[4],.522,true)
 		else:flight(frame,spec[0],spec[1],spec[2],spec[3],spec[4])
-		if id=="11082":garden_foundation(frame.transform.affine_inverse())
+		if id=="11082":
+			upper_boundary(frame.transform.affine_inverse())
+			garden_shrubs(holder)
 		stone.generate_normals()
 		var detail := MeshInstance3D.new()
 		detail.mesh = stone.commit()
@@ -118,14 +120,21 @@ static func cut(world,origin:Vector2i,im:Image,x:int,z:int,cap:float,blend:float
 	if blend>0.:im.set_pixelv(at,Color(lerpf(current,cap-base,blend),0.,0.))
 	elif base+current>cap:im.set_pixelv(at,Color(cap-base,0.,0.))
 
-# Surveyed centres of the existing wall at the bottom of its lowest course.
-# The upper neighbour sits almost two metres above the level yard. Continue
-# the wall downwards, preserving the slope of each of its original sections.
-func garden_foundation(to_local:Transform3D):
+func garden_shrubs(holder:Node3D):
+	for plant in [[Vector3(7294.65,63.93,8537.1),Vector3(.52,.52,.41),"bush"],
+			[Vector3(7299.1,64.04,8529.8),Vector3(.55,.58,.54),"bush_1"]]:
+		var crown:=MeshInstance3D.new()
+		var leaf:=mat.duplicate() as StandardMaterial3D
+		leaf.albedo_color=Color("a8bc91")
+		crown.mesh=preload("res://terrain/cover/shrub.gd").new().build(plant[2],leaf)
+		crown.position=plant[0]
+		crown.scale=plant[1]
+		holder.get_node("/root/Quality").distance(crown,"scenery",0.,104.)
+		holder.add_child(crown)
+
+# Preserve only the unreleased fourth side until the neighbour section arrives.
+func upper_boundary(to_local:Transform3D):
 	var line:=PackedVector3Array([
-		Vector3(7291.42,63.70,8537.77),Vector3(7293.67,63.76,8537.78),
-		Vector3(7296.59,63.84,8537.69),Vector3(7299.51,63.93,8537.60),
-		Vector3(7303.53,66.03,8532.58),Vector3(7303.03,65.51,8531.53),
 		Vector3(7302.81,65.68,8530.48),Vector3(7296.93,64.77,8525.94)])
 	for i in line.size()-1:
 		var a:=line[i]
