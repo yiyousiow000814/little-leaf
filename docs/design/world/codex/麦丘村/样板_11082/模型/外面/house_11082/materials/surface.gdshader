@@ -1,0 +1,20 @@
+shader_type spatial;
+render_mode ambient_light_disabled,specular_disabled;
+#include "res://house_11082/materials/anime_color.gdshaderinc"
+// 顶点颜色 = 材质本身的颜色（线性，色号表里的 #RRGGBB）；detail 只有很轻的深浅，平均值是 1
+uniform sampler2D detail:filter_linear_mipmap_anisotropic,repeat_enable,hint_default_white;
+uniform float detail_on=1.;
+varying vec3 wn;varying float wy;
+uniform float ground=0.;  // 院子地面的世界高度，脚本填
+void vertex(){wn=(MODEL_MATRIX*vec4(NORMAL,0.)).xyz;wy=(MODEL_MATRIX*vec4(VERTEX,1.)).y;}
+void fragment(){
+	vec3 d=hex_lin(texture(detail,UV).rgb);
+	vec3 a=COLOR.rgb*mix(vec3(1.),d,detail_on);
+	vec3 n=normalize(wn);vec3 e,al;
+	// 手绘的渐变：墙脚暖，往上慢慢变成天光的颜色；朝上的面最亮，朝下的面压暗
+	vec3 sh=mix(shade_low,shade_sky,smoothstep(.0,3.2,wy-ground)*(1.-max(-n.y,0.))*.85+.15);
+	sh*=1.+.12*max(n.y,0.)-.22*max(-n.y,0.);
+	anime(a,sh,e,al);
+	EMISSION=e;ALBEDO=al;ROUGHNESS=1.;
+}
+void light(){DIFFUSE_LIGHT+=sun_part(NORMAL,LIGHT,ATTENUATION,LIGHT_COLOR,LIGHT_IS_DIRECTIONAL,0.);}
