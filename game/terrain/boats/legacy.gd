@@ -13,6 +13,13 @@ func _init():
 	# Transfer the existing flag, including cloth and finial, to the
 	# updated ferry approach. The two sites share the stone quay datum.
 	batches.get_or_add("town/oldcity/fixtures00.bin",{})[1164868] = [2717, []]
+	# The first 24 iron and 105 timber faces in each berth batch
+	# were the old hull anchors and static ropes. The berth hardware remains at the pier.
+	var star:Dictionary=batches["town/star/streets00.bin"]
+	star[26472865]=[120,[0,24]]
+	star[26474248]=[24,[0,24]]
+	star[27407203]=[525,[0,105]]
+	star[27417901]=[105,[0,105]]
 	rural = data[1]
 
 func retire_page(page: String, groups: Dictionary):

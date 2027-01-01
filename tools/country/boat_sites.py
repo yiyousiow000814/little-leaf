@@ -92,6 +92,8 @@ def build(data,sites,dem,water):
  return out
 def save(out):
  OUT.mkdir(parents=True,exist_ok=True)
+ # Preserve the source position during the old mesh lookup.
+ out={**out,248:dict(out[248],x=24819.9,z=10408.9)}
  rows=[list(d.values())[:9] for d in out.values()if not d['skip']]
  (OUT/'moorings.json').write_text('[\n'+',\n'.join(json.dumps(r,ensure_ascii=False,separators=(',',':')) for r in rows)+'\n]\n', encoding='utf8',newline='\n')
  print('moorings',len(rows),'dry',sum(r[6] for r in rows))

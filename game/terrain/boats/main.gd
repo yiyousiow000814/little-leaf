@@ -58,6 +58,9 @@ func mount(r:Dictionary,lod:int,mirror:bool):
 	for part in root.find_children("*","MeshInstance3D",true,false):
 		if str(part.name).rstrip("23") in ["主帆","前帆","帆"]:
 			slot.sails.append(part)
+	if r.id==248 and lod<2:
+		slot.landing=preload("res://terrain/boats/landing.gd").new()
+		slot.landing.attach(root,r.point,r.yaw)
 	swell(slot)
 	if r.model in [5,16,20] and lod==0:
 		slot.cabin=preload("res://terrain/boats/cabin.gd").new()
@@ -96,6 +99,7 @@ func swell(slot:Dictionary):
 	var lift:float=(.009+.031*small)*minf(r.length*.2,1.)
 	root.position.y=r.point.y+lift*(.76*sin(a)+.24*sin(b))
 	root.rotation=Vector3((.004+.022*small)*sin(b+.42),r.yaw,(.001+.009*small)*sin(a-.77))
+	if slot.has("landing"):slot.landing.follow(root)
 
 func _physics_process(dt:float):
 	elapsed+=dt

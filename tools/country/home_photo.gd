@@ -61,6 +61,11 @@ func run():
 				if s.owner_id==row[9]:
 					s.fraction=0. if row[8]=="shut" else (.5 if row[8]=="half" else 1.)
 					s.pose()
+		if row.size()>9 and row[8]=="star_board":
+			var bus=world.get_node("boats").afloat[248].cabin
+			bus._set_group("右",true)
+			for j in 65:await physics_frame
+			assert(bus.doors[2].phase==1.)
 		var chart
 		if row.size()>9 and row[8]=="chart":
 			chart=preload("house_chart.gd").install(world,row[9])
