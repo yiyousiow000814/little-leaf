@@ -59,6 +59,13 @@ def rails(curves):
         assert not len(a[5])
         ties=a[4]
         x=ties[:,3]+row[0]
+        if i==27:
+            # The removed bridge used concrete sleepers. Sample the adjacent
+            # timber ties instead, keeping their original per-tie variation.
+            sleeper=(np.abs(ties[:,0])>.22)&(np.abs(ties[:,0])<.26)
+            timber=ties[sleeper&(ties[:,12]<.27),12:]
+            concrete=sleeper&(ties[:,12]>.36)
+            ties[concrete,12:]=timber[np.arange(concrete.sum())%len(timber)]
         ties[:,7]+=shift(x)
         slope=(shift(x+.25)-shift(x-.25))/.5
         ties[:,4]+=ties[:,0]*slope
@@ -130,6 +137,14 @@ def land(curves):
         weight=ease((along+1.)/.9)*ease((8.-along)/4)*ease((10.-extent)/4)
         if sign>0:weight*=ease((across+3.5)/1.5)
         top-=weight*np.maximum(0.,top-9.73)
+    # Cover the former artificial shoulder with the actual walkable hill.
+    height=np.interp(x,[24904,24925,24956,24985,24996],[19.6,19.,18.94,18.35,17.6])
+    fill=height-.23*np.maximum(0,z-7209)-.14*np.maximum(0,z-7211)**2
+    top+=ease((x-24904)/6)*ease((24999-x)/7)*ease((z-7206)/3)*ease((7217-z)/3)*np.maximum(0,fill-top)
+    # Keep soil outside the lamps on the short west return.
+    side=z-7220.27+.166*(x-24990)
+    clear=ease((24991.65-x)/.9)*ease((x-24984)/3)*ease((6.-abs(side))/1.8)
+    top-=clear*np.maximum(0.,top-9.66)
     tile[top!=ground+tile]=(top-ground)[top!=ground+tile]
     (m.TER/path).write_bytes(pack(delta.tobytes())+pack(tint)+pack(cut.tobytes())+tail)
     return dem
@@ -147,6 +162,34 @@ def shell(curves,dem):
         if mesh.colors[i][0] in range(126,138) and max(p[2] for p in face)>16.5 and any(
                 abs(p[1]-np.interp(p[0],r.points[:,0],r.points[:,1]))>6.7 for p in face):
             mesh.faces[i]=[(x,z,min(y,12.) if abs(z-np.interp(x,r.points[:,0],r.points[:,1]))>6.7 else y) for x,z,y in face]
+    # Lay actual staggered stone courses against the three exposed
+    # splays. Clip each course under the coping in local (run, rise).
+    for end in (0,1):
+        frame=t.local(*r.mouth(end))
+        for sign in ([-1,1] if not end else [1]):
+            for j in range(18):
+                lo=-.60+.47*j
+                hi=lo+.453
+                foot=4.59
+                def stop(h):
+                    return min(4.15,(7.42-h)*4.15/6.47)
+                def pos(s,h,d):
+                    return frame(sign*(foot+s-d),s+d,h)
+                for k in range(-1,8):
+                    l=max(0.,(k+.5*(j%2))*.717)
+                    u=min((k+1+.5*(j%2))*.717-.016,stop(lo))
+                    if u<=l+.01:continue
+                    h1=min(hi,7.42-l*6.47/4.15)
+                    h2=min(hi,7.42-u*6.47/4.15)
+                    corners=[(l,lo),(u,lo),(u,h2)]
+                    if l<stop(hi)<u:corners.append((stop(hi),hi))
+                    corners.append((l,h1))
+                    front=[pos(s,h,.014) for s,h in corners]
+                    tone=t.color('cfc8ba',.96+.014*((k+j*3)%5))
+                    for i in range(2,len(front)):
+                        mesh.q(front[0],front[i-1],front[i],front[0],tone)
+                    for i,(s,h) in enumerate(corners):
+                        mesh.q(front[i-1],front[i],pos(s,h,-.01),pos(*corners[i-1],-.01),t.color('cfc8ba',.84))
     # The main line's old south splay used to enter the new arch.
     # Tie both arches to a common stepped abutment, clear of the wire.
     wall=t.local((25041.4,7206.,10.29),np.array([1.,0.]))
@@ -184,6 +227,15 @@ def shell(curves,dem):
     assert wing[1548:1618].all()
     keep=np.ones(len(v),bool)
     keep[1548:1618]=False
+    # The old brow projected down through the new vault. Only the
+    # south soil skirt above the two bores is redundant, never the lining.
+    skirt=(v[:,:,2].max(1)>7213.4)&(v[:,:,2].min(1)>7210.65)&(v[:,:,0].max(1)>25010.)
+    assert np.all(v[skirt,:,1]>14.)
+    # Bury the last exposed corners of both soil aprons where they meet
+    # the sloping DEM. The north wing wall and the vault remain intact.
+    skirt|=((v[:,:,2].min(1)<7198.6)&(v[:,:,0].max(1)>25029))
+    skirt|=((v[:,:,2].max(1)>7213.4)&(v[:,:,2].min(1)>7210.65))
+    keep[skirt]=False
     dst=zlib.compress(b''.join(a[keep].tobytes() for a in [v,old[3*count:6*count].reshape(-1,3,3),
                          old[6*count:].reshape(-1,3,4)]),6)
     stone=stone[:offset]+dst+stone[offset+size:]
