@@ -1,4 +1,4 @@
-[gd_scene load_steps=36 format=3]
+[gd_scene load_steps=37 format=3]
 
 [ext_resource type="MultiMesh" path="res://house_11082/grass.res" id="grass"]
 [ext_resource type="Script" path="res://house_11082/house_11082.gd" id="s"]
@@ -35,6 +35,7 @@
 [ext_resource type="PackedScene" path="res://house_11082/collision.glb" id="collision"]
 [ext_resource type="PackedScene" path="res://house_11082/far.glb" id="far"]
 [ext_resource type="PackedScene" path="res://house_11082/roof_shadow.glb" id="roof_shadow"]
+[ext_resource type="PackedScene" path="res://house_11082/wall_shadow.glb" id="wall_shadow"]
 
 [node name="House11082" type="Node3D"]
 script = ExtResource("s")
@@ -135,6 +136,8 @@ transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 
 [node name="far" parent="." instance=ExtResource("far")]
 
 [node name="roof_shadow" parent="." instance=ExtResource("roof_shadow")]
+
+[node name="wall_shadow" parent="." instance=ExtResource("wall_shadow")]
 
 [node name="grass" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 45.0

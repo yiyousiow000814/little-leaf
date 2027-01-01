@@ -4,6 +4,7 @@ render_mode ambient_light_disabled,specular_disabled;
 // 顶点颜色 = 材质本身的颜色（线性，色号表里的 #RRGGBB）；detail 只有很轻的深浅，平均值是 1
 uniform sampler2D detail:filter_linear_mipmap_anisotropic,repeat_enable,hint_default_white;
 uniform float detail_on=1.;
+uniform float sun_on=1.;  // 0：窗后面的房间，不吃太阳
 varying vec3 wn;varying float wy;
 uniform float ground=0.;  // 院子地面的世界高度，脚本填
 void vertex(){wn=(MODEL_MATRIX*vec4(NORMAL,0.)).xyz;wy=(MODEL_MATRIX*vec4(VERTEX,1.)).y;}
@@ -17,4 +18,4 @@ void fragment(){
 	anime(a,sh,e,al);
 	EMISSION=e;ALBEDO=al;ROUGHNESS=1.;
 }
-void light(){DIFFUSE_LIGHT+=sun_part(NORMAL,LIGHT,ATTENUATION,LIGHT_COLOR,LIGHT_IS_DIRECTIONAL,0.);}
+void light(){DIFFUSE_LIGHT+=sun_on*sun_part(NORMAL,LIGHT,ATTENUATION,LIGHT_COLOR,LIGHT_IS_DIRECTIONAL,0.);}
