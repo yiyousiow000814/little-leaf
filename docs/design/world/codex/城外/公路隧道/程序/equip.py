@@ -49,7 +49,7 @@ if LONG>=1:
     mk.TAG[0]='摄像头'
     # ---- 摄像头：约 100 米一个
     for i,s in enumerate(np.linspace(32.5,LEN-32.5,max(2,int(round(LEN/105))))):
-        e=-1 if i%2==0 else 1;s=round(s/10)*10+3.5;T_,N_=frame(s);o=-N_*e;ob=f'设备_{CH(s)+1}';B=at_(s,e*(W-.10),3.66);w=T_*(1 if s<LEN/2 else -1);a=B+o*.34+up*.02;d=w*.93+o*.18-up*.22;d/=np.linalg.norm(d);sd=np.cross(d,up);sd/=np.linalg.norm(sd);v=np.cross(sd,d)
+        e=-1 if i%2==0 else 1;s=round(s/10)*10+3.5;s+=3. if any(abs(s-c)<1.6 and k==e for c,k in NS) else 0;T_,N_=frame(s);o=-N_*e;ob=f'设备_{CH(s)+1}';B=at_(s,e*(W-.10),3.66);w=T_*(1 if s<LEN/2 else -1);a=B+o*.34+up*.02;d=w*.93+o*.18-up*.22;d/=np.linalg.norm(d);sd=np.cross(d,up);sd/=np.linalg.norm(sd);v=np.cross(sd,d)
         bx(ob,'漆',B+o*.02,T_,up,(.06,.08,.05),IR,.008);bar(ob,'漆',B+o*.04,a-v*.07,.035,.035,IR,.006);bx(ob,'漆',a,d,v,(.17,.055,.06),hexs(C['白'])*.95,.018);bx(ob,'漆',a+v*.062+d*.03,d,v,(.20,.006,.072),hexs(C['白'])*.9,.004);tube(ob,'漆',[a+d*.165,a+d*.185],[.042,.040],hexs('#23282a'),14);DV['摄像头'].append(dict(离东口=round(float(s),1),哪边='右' if e>0 else '左'))
     mk.TAG[0]='距离牌'
     # ---- 距离牌：离东口 50、100、150……，只写数字

@@ -40,6 +40,9 @@ def slab(ob,mat,a,b,x0,x1,h0,h1,col,bev=.012):          # 顺着弯的一块板�
 nm='洞身';ss=np.linspace(0,LEN,int(round(LEN/.5))+1);ds=ss[1]
 NS=cfg.Q.get('NS') or [(float(c),1 if i%2==0 else -1) for i,c in enumerate(np.linspace(50,LEN-50,max(1,int(round((LEN-100)/50))+1)) if LEN>110 else [LEN/2])]                       # 凹洞：离东口多远、哪一边
 NW,NH,ND=2.0,2.30,.80
+# 凹洞挪到两盏灯中间偏一点：靠近这边墙的车开过来，牌子后面 6 米才有下一根灯线，看过去不叠在一起
+NS=[(min(max(10*round((c-(4 if e<0 else 6))/10)+(4 if e<0 else 6),14. if e<0 else 16.),LEN-12),e) for c,e in NS]
+NS=[(min((c+v for v in(0,10,-10,20,-20) if 13<c+v<LEN-11.9),key=lambda q:max(abs(float(np.interp(q,S_,CURV))),1/38)*100+abs(q-c)*.001),e) for c,e in NS]          # 弯得太急的地方不开凹洞，往旁边挪
 NS=[(float(round(s/ds)*ds),e) for s,e in NS];nh=NW/2
 ss=np.sort(np.r_[[s for s in ss if all(abs(abs(s-c)-nh)>.1 for c,_ in NS)],[c+e*nh for c,_ in NS for e in(-1,1)]])
 inN=lambda s,x,h:np.any([(np.abs(s-c)<nh)&(x*e>0)&(h>HK-.01)&(h<HK+NH) for c,e in NS],0)
@@ -143,7 +146,7 @@ for e in(-1,1):
             a=np.linspace(math.acos((W-.02)/W),math.acos((LX+.16)/W),9);P=X3(np.full(9,s),e*(W*np.cos(a)-.02),SPR+RISE*np.sin(a)-.02);tube(f'灯_{CH(s)+1}','漆',np.r_[X3(np.array([s]),np.array([e*(W-.03)]),np.array([h+.03])),P],.014,hexs(C['铁']),6)
 mk.TAG[0]='凹洞'
 # ================= 凹洞：消防箱 + 电话
-EXS=cfg.Q.get('EX') or [round(float(c)) for c in np.linspace(25,LEN-25,int(round((LEN-50)/50))+1)];NR=4+len(EXS)+(len(EXS)+3)//4
+EXS=cfg.Q.get('EX') or [round(float(c)) for c in np.linspace(25,LEN-25,int(round((LEN-50)/50))+1)];EXS=[next((s+v for v in(0,2,-2,3,-3,4,-4) if all(abs(s+v-c)>2.05 for c,_ in NS)),s) for s in EXS];NR=4+len(EXS)+(len(EXS)+3)//4
 def sgn(ob,c,u,v,w,h,cell):          # 牌子的面：cell=(列,行,宽几格,高几格)，贴图 8×8 格
     n=np.cross(u,v);V=[c-u*w/2-v*h/2,c+u*w/2-v*h/2,c+u*w/2+v*h/2,c-u*w/2+v*h/2];x,y,a,b=cell;U=np.array([(x,y+b),(x+a,y+b),(x+a,y),(x,y)])/[8.,NR];put(ob,'牌',V,[(0,1,2),(0,2,3)],U,(1,1,1),n)
 for c,e in NS:
@@ -158,8 +161,9 @@ for c,e in NS:
         for h0,h1 in((0,.6),(.6,1.2),(1.2,1.8),(1.8,NH)):Q=[V(s_,-.03,h0),V(s_,ND,h0),V(s_,ND,h1),V(s_,-.03,h1)];put(ob,'墙板',Q,[(0,1,2),(0,2,3)],np.array([(0,h0),(ND,h0),(ND,h1),(0,h1)]),hexs(C['墙板']),T_*g)
     # 石框
     fc=hexs(C['石圈'])
-    for q in(-1,1):bx(ob,'石',P(q*(nh+.02),NH/2-.03,.005),u,up,(.13,NH/2+.11,.075),tone(fc,.01,jr),.016)
-    _z=(at(c+.5)[0][2]-at(c-.5)[0][2])*(1 if u@T_>0 else -1);_q=.11 if abs(_z)<.11 else .075;bx(ob,'石',P(0,NH+_q-.01,.010),u+up*_z,up,(nh+.19,_q,.085),tone(fc,.01,jr),.018)
+    _z=(at(c+.5)[0][2]-at(c-.5)[0][2])*(1 if u@T_>0 else -1)
+    for q in(-1,1):bx(ob,'石',P(q*(nh+.02),NH/2-.03+_z*q*nh,.005),u,up,(.13,NH/2+.11,.075),tone(fc,.01,jr),.016)
+    _q=.11 if abs(_z)<.11 else .06;bx(ob,'石',P(0,NH+_q-.01,.010),u+up*_z,up,(nh+.19,_q,.085),tone(fc,.01,jr),.018)
     # 消防箱（左）：红铁箱，玻璃门，里面两个灭火器
     R=hexs(C['消防']);x=-.46;bx(ob,'漆',P(x,.10,-ND+.19),u,up,(.43,.05,.16),hexs(C['箅子']),.01)
     bx(ob,'漆',P(x,.83,-ND+.03),u,up,(.45,.68,.03),R*.8,.008)
@@ -180,11 +184,13 @@ for c,e in NS:
     tube(ob,'漆',[P(x-.09,1.14,-ND+.262),P(x-.08,1.02,-ND+.27),P(x-.02,.98,-ND+.26),P(x+.03,1.05,-ND+.235)],.008,hexs('#2f3433'),6)
     # 凹洞里的小灯
     bx(ob,'漆',P(0,NH-.03,-.45),u,up,(.42,.03,.06),hexs(C['铁']),.01);bx(ob,'灯罩',P(0,NH-.07,-.45),u,up,(.39,.014,.042),hexs('#ffe9c4'),.01);NICHE.append((c,e,P(0,NH-.09,-.45)))
-    # 伸出来的牌：两面都看得到。在长杆上面，往旁边让开灯线
+    # 电话和灭火器的牌
     mk.TAG[0]='电话牌'
-    k=next((v for v in(.62,-.62,.85,-.85,1.05,-1.05,.4,-.4) if all(abs(c+v*(1 if u@T_>0 else -1)-r)>(.48 if r in(TILE0,LEN-TILE0,TH+.1,LEN-TH-.1) else .36) for r in RS) and all(abs(c+v*(1 if u@T_>0 else -1)-l)>.16 for l in LS_)),.62);hz=3.53-HK+float(X3(np.array([c+k*(1 if u@T_>0 else -1)]),np.array([e*W]),np.array([0.]))[0][1]-X3(np.array([c]),np.array([e*W]),np.array([0.]))[0][1])+.02
-    bx(ob,'漆',P(k,hz,.45),u,up,(.035,.24,.37),hexs(C['铁']),.012);bx(ob,'漆',P(k,hz,.06),u,up,(.07,.20,.045),hexs(C['铁']),.006)
-    for q in(-1,1):sgn(ob,P(k+q*.0365,hz,.46),np.cross(up,u*q),up,.68,.42,(0,2,2,1.1))
+    hz=3.52-HK+abs(_z)*.6;_d=1 if u@T_>0 else -1;k0=max((0.,.3,-.3),key=lambda v:min(1.,min(abs(c+v*_d-r) for r in RS))-abs(v)*.01);pw,ph,pt=.70,.385,.22;hs=math.sqrt(pw*pw-pt*pt);dk=hexs(C['铁'])          # 贴着墙的两面牌，中间鼓出来 .22：两边来的人都看得到，不挡后面的灯线
+    A0,A1,AM=P(k0-hs,0,.085),P(k0+hs,0,.085),P(k0,0,.085+pt);bx(ob,'漆',P(k0,hz,.035),u,up,(hs+.012,ph/2+.012,.045),dk,.004)
+    for q,a_,b_ in((-1,A0,AM),(1,AM,A1)):
+        v_=(b_-a_)/np.linalg.norm(b_-a_);n_2=np.cross(v_,up);n_2*=np.sign(n_2@o);m_2=(a_+b_)/2+up*hz;bx(ob,'漆',m_2-n_2*.016,v_,up,(pw/2+.018,ph/2+.022,.016),dk,.004);sgn(ob,m_2+n_2*.002,v_,up,pw-.02,ph,(0,2,2,1.1))
+    for h in(-ph/2-.006,ph/2+.006):put(ob,'漆',[q+up*(hz+h) for q in(A0,AM,A1)],[(0,1,2)],None,dk,up*np.sign(h))
     mk.TAG[0]='凹洞'
 mk.TAG[0]='逃生牌'
 # ================= 逃生方向牌：每 50 米，凹洞的中间
