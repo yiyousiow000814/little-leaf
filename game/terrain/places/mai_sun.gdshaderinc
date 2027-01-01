@@ -1,6 +1,8 @@
 // A11. The two columns in the survey are display sRGB, not linear
 // albedo. Make the shadow pass add only the difference between them.
+#ifndef MAI_PALETTE_DEFINED
 #include "res://look/palette.gdshaderinc"
+#endif
 global uniform vec4 mai_cycle;
 global uniform float leaf_town;
 float mai_zone(vec2 p) {

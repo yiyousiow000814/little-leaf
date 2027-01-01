@@ -50,13 +50,13 @@ static func blossom() -> ShaderMaterial:
 func _crown(at: Vector3, size: float, depth: float, _a: float, seed_value: float, tier: float):
 	boughs.append([at,size,depth,seed_value,tier])
 
-static func card(st: SurfaceTool, at: Vector3, n: Vector3, half: float, spin: float, c: Color):
+static func card(st: SurfaceTool, at: Vector3, n: Vector3, half: float, spin: float, c: Color, palette_step := 0.):
 	for k in [0,1,2,0,2,3]:
 		var u := Vector2([0,1,1,0][k],[0,0,1,1][k])
 		st.set_normal(n)
 		st.set_color(c)
 		st.set_uv(u)
-		st.set_custom(0,Color((u.x*2.-1.)*half,(1.-u.y*2.)*half,0.,spin))
+		st.set_custom(0,Color((u.x*2.-1.)*half,(1.-u.y*2.)*half,palette_step,spin))
 		st.add_vertex(at)
 
 static func begin() -> SurfaceTool:
@@ -106,7 +106,10 @@ static func dress(mesh: ArrayMesh, boughs: Array, kind: String, variant: int, fa
 			var f := clampf(t*1.7+d.y*.55+rng.randf_range(-.25,.25),0.,2.99)
 			var c: Color = tones[int(f)].lerp(tones[mini(3,int(f)+1)],f-int(f))
 			c.a = clampf(.42+.38*t+.28*d.y,.15,1.)
-			card(st,p,n,b[1]*rng.randf_range(.40,.56)*(1.5 if far else 1.)*(.72 if kind=="sakura" else 1.),rng.randf()*TAU,c)
+			# Keep legacy pigment on other maps. CUSTOM0.z carries the original
+			# four-colour blend before any river tint or vertex quantisation.
+			var blend := f+1. if kind=="redmaple" else (f+5. if kind in ["orange_t","ginkgo"] else f+9.)
+			card(st,p,n,b[1]*rng.randf_range(.40,.56)*(1.5 if far else 1.)*(.72 if kind=="sakura" else 1.),rng.randf()*TAU,c,blend)
 	st.set_material(blossom() if kind=="sakura" else material())
 	st.commit(mesh)
 	return mesh
