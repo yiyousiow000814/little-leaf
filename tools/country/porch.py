@@ -179,7 +179,12 @@ def patch_shell(data, gate, drop, label):
     porch = ((lo[:,0] > -w-.42) & (hi[:,0] < w+.42) & (hi[:,1] < .035)
              & (lo[:,2] > -1.65) & (hi[:,2] < .13) & ((lo[:,1] < -.02) | (lo[:,2] < -.13)))
     # Suppress only the facade's own rectangular protrusion, not the wall.
-    cut = ((lo[:,0] < w+.012) & (hi[:,0] > -w-.012) & (lo[:,1] < .035)
+    # B16. The stone veneer projects 60 mm. The outer white lining
+    # reaches x=±.617, not the ±.50 clear opening of the moving leaf.
+    veneer = gate[0] in ('12865','13032') and label.startswith('Panel_600')
+    reveal_edge = .616 if veneer else w+.012
+    top = .405 if veneer else .035
+    cut = ((lo[:,0] < reveal_edge) & (hi[:,0] > -reveal_edge) & (lo[:,1] < top)
            & (hi[:,1] > -drop-.1) & (lo[:,2] < .54) & (hi[:,2] > -.18))
     porch |= old_landing(v,label,gate[0])
     move = reveal(tri,v,label,gate,drop)
@@ -201,7 +206,7 @@ def patch_shell(data, gate, drop, label):
     output.extend(shifted)
     for i in np.flatnonzero(cut & ~porch & ~move):
         parts={0:[np.c_[v[i],tri[i,:,3:]]]}
-        subtract(parts,-w-.012,-drop-.12,-.18,w+.012,.035,.54)
+        subtract(parts,-reveal_edge,-drop-.12,-.18,reveal_edge,top,.54)
         for face in parts[0]:
             face = np.array(face)
             face[:,:3] = face[:,:3] @ rotation.T + origin
