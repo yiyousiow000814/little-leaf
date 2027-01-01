@@ -7,6 +7,8 @@ const Survey = preload("res://terrain/places/village_survey.gd")
 const FLIGHTS = {
 	"11040": [.65, .29, 2, .37, .49],
 	"11043": [.65, .29, 2, .37, .49],
+	"11049": [.55, .29, 2, .205, .305],
+	"11050": [.55, .29, 2, .205, .305],
 	"11047": [.65, .29, 3, .55, .67],
 	"11059": [.78, .28, 7, 1.28, 1.54],
 	"11063": [.85, .30, 2, .38, .55],
@@ -19,7 +21,7 @@ const FRONT=[
 	[Vector3(7461.10538,71.90,8541.51483),Vector2(.413799,.910368),[.17]], # 11041
 	[Vector3(7395.02283,70.50,8573.93026),Vector2(.512921,.858435),[.17]], # 11044
 ]
-const STOPS=["11041","11042","11044","11045","11049","11050","11052"]
+const STOPS=["11041","11042","11044","11045","11052"]
 const HALF := .70
 var stone := SurfaceTool.new()
 var mat := StandardMaterial3D.new()
@@ -77,7 +79,7 @@ func mount(holder: Node3D):
 		var detail := MeshInstance3D.new()
 		detail.mesh = stone.commit()
 		detail.material_override = mat
-		if id in ["11040","11043","11047"]:
+		if id in ["11040","11043","11047","11049","11050"]:
 			var quarry:=ShaderMaterial.new()
 			quarry.shader=preload("res://terrain/places/mai_colour.gdshader")
 			detail.material_override=quarry
@@ -301,8 +303,8 @@ func flight(frame,landing:float,run:float,count:int,drop:float,bed:float,half_wi
 	body.collision_mask = 0
 	body.set_meta("source","stoop")
 	frame.add_child(body)
-	var dressed:bool=frame.name in [&"Rear11040",&"Rear11043",&"Rear11047",&"Rear11064",&"Rear11066"]
-	if dressed:bed=drop+.12
+	var dressed:bool=frame.name in [&"Rear11040",&"Rear11043",&"Rear11047",&"Rear11064",&"Rear11066",&"Rear11049",&"Rear11050"]
+	if dressed:bed=drop+(.10 if frame.name in [&"Rear11049",&"Rear11050"] else .12)
 	for i in count:
 		var a := .006 if i==0 else landing+(i-1)*run
 		var b := landing+i*run
@@ -313,8 +315,9 @@ func flight(frame,landing:float,run:float,count:int,drop:float,bed:float,half_wi
 			# Carry the footing's stone palette through the riser and the
 			# 7 cm nosing. Stagger the two joints on the landing.
 			var shade:=Color("b3a994") if i%2==0 else Color("b5a792")
-			if frame.name in [&"Rear11040",&"Rear11043",&"Rear11047"]:
+			if frame.name in [&"Rear11040",&"Rear11043"]:
 				shade=Color("cbbd9c") if i%2==0 else Color("c6b898")
+			var match_wall:bool=frame.name in [&"Rear11047",&"Rear11049",&"Rear11050"]
 			var height:=bed+top-.072
 			var core:=Vector3(0,top-.072-height*.5,(a+b)*.5)
 			box(core,Vector3(half_width*2-.055,height,b-a-.009),Color("514531"))
@@ -324,14 +327,14 @@ func flight(frame,landing:float,run:float,count:int,drop:float,bed:float,half_wi
 				for j in 2:
 					var width:float=half_width+(.12 if (i+row+j)%2 else -.12)
 					var x:float=(half_width-width*.5)*(-1 if j==0 else 1)
-					var tint:=shade.darkened(.36 if (i+row+j)%3==0 else .32)
+					var tint:=Color("b3a994") if match_wall else shade.darkened(.36 if (i+row+j)%3==0 else .32)
 					box(Vector3(x,y,(a+b)*.5),Vector3(width-.018,course-.006,b-a-.003),tint)
 			for j in (2 if i==0 else 1):
 				var length:float=(b-a)/(2 if i==0 else 1)
 				var split:float=.14 if (i+j)%2 else -.14
 				var start:float=a+length*j
-				slab(-half_width,split-.005,start,start+length-.003,top,shade.darkened(.26))
-				slab(split+.005,half_width,start,start+length-.003,top,shade.darkened(.29))
+				slab(-half_width,split-.005,start,start+length-.003,top,Color("b3a994") if match_wall else shade.darkened(.26))
+				slab(split+.005,half_width,start,start+length-.003,top,Color("b3a994") if match_wall else shade.darkened(.29))
 			continue
 		box(Vector3(0.,(top-.073-bed)*.5,(a+b)*.5),Vector3(half_width*2-.09,bed+top-.073,b-a-.001),Color("897963"))
 		var rows := 2 if i==0 else 1

@@ -403,6 +403,7 @@ static func hedge(geometry:Array,meshes:Array):
 	var clusters:={}
 	var rng=RandomNumberGenerator.new()
 	rng.seed=11040
+	var cut:=PackedInt32Array()
 	for i in range(0,v.size(),3):
 		var a:Vector3=v[i]
 		if a.x<7331. or a.x>7526. or a.z<8508. or a.z>8630.:continue
@@ -415,10 +416,11 @@ static func hedge(geometry:Array,meshes:Array):
 				group=PLOTS.find(center)
 				break
 		if group<0:continue
+		cut.append(i)
 		var b:Vector3=v[i+1]-a
 		var c:Vector3=v[i+2]-a
 		var n:=c.cross(b)
-		var count:=floori(n.length()*11.+rng.randf())
+		var count:=floori(n.length()*16.+rng.randf())
 		if count==0:continue
 		n=n.normalized()
 		if n.y<-.25:continue
@@ -429,6 +431,18 @@ static func hedge(geometry:Array,meshes:Array):
 			var p:=a+b.lerp(c,rng.randf())*u+n*.045
 			var tint:=color.lerp(Color("9fba5f"),rng.randf_range(.06,.37))
 			Grove.card(st,p,(n+Vector3.UP*.72).normalized(),rng.randf_range(.13,.22),rng.randf()*TAU,tint)
+	# Retire the sampled faces, including their bottom caps. Other
+	# plots share this packet, so preserve unselected spans byte for byte.
+	for channel in 3:
+		var width:=16 if channel==2 else 12
+		var source:PackedByteArray=geometry[channel]
+		var keep:=PackedByteArray()
+		var start:=0
+		for i in cut:
+			if start<i:keep.append_array(source.slice(start*width,i*width))
+			start=i+3
+		keep.append_array(source.slice(start*width))
+		geometry[channel]=keep
 	for st in clusters.values():meshes.append([st.commit_to_arrays(),-11040])
 
 static func leaves(parent,arrays,quality):
@@ -440,7 +454,7 @@ static func leaves(parent,arrays,quality):
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.add_to_group("loose_leaves")
 	parent.add_child(node)
-	quality.distance(node,"scenery",0.,52.)
+	quality.distance(node,"scenery",0.,145.,8.)
 
 static func attic(geometry:Array):
 	# Coplanar triangles at the round reveal share one normal. At world
