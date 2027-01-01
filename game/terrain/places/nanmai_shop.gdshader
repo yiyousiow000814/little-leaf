@@ -30,11 +30,6 @@ void fragment(){
  if(kind==1){
     base*=.926+.135*rand_cell(floor(UV*vec2(123.,.53)));
  }
- if(kind==3){
-    float r=dot(NORMAL,VIEW);
-    base=mix(vec3(.34,.32,.446),vec3(.091,.086,.141),r);
-    base+=.087*smoothstep(.4,.49,fract(.71*UV.x-.344*UV.y));
- }
  if(kind==6)base*=.65+.6*rand_cell(floor(UV*vec2(127.,181.)));
  if(kind==7){
     float rim=pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),3.);

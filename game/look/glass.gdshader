@@ -119,5 +119,14 @@ void fragment(){
     EMISSION+=vec3(1.,.638,.216)*evening*light*(.45+.56*smoothstep(.15,.78,height));
     ALPHA=mix(.08,.30+.18*glare-.10*evening,outside);
  }
+ // Surveyed clear sash. Keep the view into real rooms open.
+ if(shop_clarity==0. && UV.x< -1.99 && UV.y< -1.99){
+    float room=pane.b;
+    float warm=step(.56,room)*evening;
+    float pool=1.-smoothstep(.06,.75,length(pane.rg-vec2(.32+.32*room,.73)));
+    ALBEDO=mix(vec3(.19,.28,.34),vec3(.24,.115,.04),warm);
+    EMISSION=vec3(1.,.638,.216)*warm*(.18+.59*pool);
+    ALPHA=FRONT_FACING ? mix(.21+.12*band,.46,warm) : .09;
+ }
  ROUGHNESS=.4;
 }

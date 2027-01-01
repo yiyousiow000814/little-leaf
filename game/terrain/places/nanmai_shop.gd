@@ -117,6 +117,10 @@ func ashlar(o,size,cl,d):
 		face(a,a-Y*(size.y-d),b-Y*(size.y-d),b,cl)
 		for point in [high,w,u]:vertex(point,Y,cl)
 
+var glazing:=PackedVector3Array()
+var outward:=PackedVector3Array()
+var glazing_color:=PackedColorArray()
+
 func window(x,y,w,h):
 	var trim=pigment(TRIM)
 	var shadow=pigment("857765")
@@ -133,7 +137,15 @@ func window(x,y,w,h):
 		piece(x,y+s*(h*.5-.055),-.046,w-.14,.034,.046,trim)
 	piece(x,y,-.05,.039,h,.049,trim)
 	piece(x,y+.132,-.05,w,.04,.05,trim)
-	plane(Vector3(x,y,-.107),X*w,Y*h,pigment("797791",3))
+	# Preserve the fixed sequence for the adjacent timber and produce.
+	dice.randf()
+	var centre=Vector3(x,y,-.11)
+	var index=glazing.size()/6
+	for corner in [Vector2.ZERO,Vector2.ONE,Vector2.RIGHT,Vector2.ZERO,Vector2(0,1),Vector2.ONE]:
+		var point=centre+Vector3((corner.x-.5)*w,(corner.y-.5)*h,0.)
+		glazing.append(FRAME*(batch*point))
+		outward.append(FRAME*(batch.basis*Z))
+		glazing_color.append(Color(corner.x,corner.y,fposmod(.27+index*.618034,1.),1.))
 
 func elevation(half,gable,holes):
 	# Reveal depth and brick bond are continuous around all cut-outs.
@@ -191,7 +203,7 @@ func barn():
 		batch=Transform3D(Basis(Y,s*PI*.5),X*5.1*s)
 		elevation(4.55,true,[[-.4,2.6,.86,1.42],[3.03,.95,.95,1.15]] if s>0 else [[-3.03,.95,.95,1.15],[3.03,.95,.95,1.15]])
 		batch=Transform3D(Basis(Y,0. if s>0 else PI),Z*4.55*s)
-		elevation(5.1,false,[[-3.4,.95,.95,1.15],[0.,.6,1.35,.75],[3.4,.95,.95,1.15]] if s>0 else [[-3.15,.95,.95,1.15],[0.,.95,.95,1.15],[3.09,1.,0.,2.15]])
+		elevation(5.1,false,[[-3.4,.95,.95,1.15],[0.,.95,.95,1.15],[3.4,.6,1.35,.75]] if s>0 else [[-3.15,.95,.95,1.15],[0.,.95,.95,1.15],[3.09,1.,0.,2.15]])
 	batch=Transform3D.IDENTITY
 	for sx in [-1.,1.]:
 		for sz in [-1.,1.]:
@@ -507,6 +519,12 @@ func build(meshes,slot):
 	stall()
 	garden()
 	emit(meshes,slot)
+	v=glazing
+	n=outward
+	c=glazing_color
+	uv.resize(v.size())
+	uv.fill(Vector2(-2.,-2.))
+	emit(meshes,1)
 	meadow()
 	emit(meshes,slot+1)
 
