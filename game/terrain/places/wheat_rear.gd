@@ -9,7 +9,7 @@ const FLIGHTS = {
 	"11063": [.85, .30, 2, .38, .55],
 	"11064": [.72, .29, 3, .54, .72],
 	"11067": [.53, .0, 1, .04, .66],
-	"11066": [.68, .29, 2, .38, .52],
+	"11066": [.61, .29, 2, .38, .52],
 	"11082": [.73, .0, 1, .15, .34],
 	"11084": [1.13, .275, 6, 1.055, 1.23],
 }
@@ -31,6 +31,7 @@ static func masks()->Array:
 	for id in FLIGHTS:
 		var spec = FLIGHTS[id]
 		var end:float = spec[0]+(spec[2]-1)*spec[1]+.19
+		if id in ["11064","11066"]:end+=1.01
 		var corners := []
 		var right := 1.82 if id=="11067" else .89
 		var left := -.89
@@ -80,6 +81,24 @@ func mount(holder: Node3D):
 const HEIGHTS := [1.21, 2.16, 3.11, 4.27]
 static func grade(world,origin:Vector2i,im:Image):
 	var area:=Rect2i(origin,im.get_size())
+	# Two released B16 flights. The extra metre covers the four terrain
+	# samples interpolated at the boundary of each 1.2 m level run-out.
+	if area.grow(8).intersects(Rect2i(7358,8535,129,119)):
+		var doors:=anchors()
+		for id in ["11064","11066"]:
+			var door:Transform3D=doors[id]
+			var foot:=door.origin
+			var spec=FLIGHTS[id]
+			var reach:float=spec[0]+(spec[2]-1)*spec[1]+1.2
+			for x in range(floori(foot.x)-6,floori(foot.x)+7):
+				for z in range(floori(foot.z)-6,floori(foot.z)+7):
+					# Keep the steep street bank under the two neighbouring
+					# walls. The last level sample is inside the yard.
+					if id=="11066" and (z>8536 or x>7488):continue
+					var q:=door.affine_inverse()*Vector3(x,foot.y,z)
+					var margin:=maxf(absf(q.x)-.7,maxf(-q.z,q.z-reach))
+					var weight:=1.-smoothstep(1.31,2.15,margin)
+					if weight>0.:cut(world,origin,im,x,z,foot.y-spec[3],weight)
 	# The dog house has moved relative to the baked height field. Flatten
 	# the back garden to one riser below the floor. Blend inside the
 	# foundation and stop before the rail embankment to the south.
@@ -288,12 +307,36 @@ func flight(frame,landing:float,run:float,count:int,drop:float,bed:float,half_wi
 	body.collision_mask = 0
 	body.set_meta("source","stoop")
 	frame.add_child(body)
+	var dressed:bool=frame.name in [&"Rear11064",&"Rear11066"]
+	if dressed:bed=drop+.12
 	for i in count:
 		var a := .006 if i==0 else landing+(i-1)*run
 		var b := landing+i*run
 		var top := -.012-i*rise
 		# A continuous walking surface independent of the bevelled stone joints.
 		solid(body,Vector3(0.,(top-bed)*.5,(a+b)*.5),Vector3(half_width*2,bed+top,b-a))
+		if dressed:
+			# Carry the footing's stone palette through the riser and the
+			# 7 cm nosing. Stagger the two joints on the landing.
+			var shade:=Color("b3a994") if i%2==0 else Color("b5a792")
+			var height:=bed+top-.072
+			var core:=Vector3(0,top-.072-height*.5,(a+b)*.5)
+			box(core,Vector3(half_width*2-.055,height,b-a-.009),Color("514531"))
+			var course:=height/(count-i)
+			for row in range(count-i):
+				var y:=top-.072-(row+.5)*course
+				for j in 2:
+					var width:float=half_width+(.12 if (i+row+j)%2 else -.12)
+					var x:float=(half_width-width*.5)*(-1 if j==0 else 1)
+					var tint:=shade.darkened(.36 if (i+row+j)%3==0 else .32)
+					box(Vector3(x,y,(a+b)*.5),Vector3(width-.018,course-.006,b-a-.003),tint)
+			for j in (2 if i==0 else 1):
+				var length:float=(b-a)/(2 if i==0 else 1)
+				var split:float=.14 if (i+j)%2 else -.14
+				var start:float=a+length*j
+				slab(-half_width,split-.005,start,start+length-.003,top,shade.darkened(.26))
+				slab(split+.005,half_width,start,start+length-.003,top,shade.darkened(.29))
+			continue
 		box(Vector3(0.,(top-.073-bed)*.5,(a+b)*.5),Vector3(half_width*2-.09,bed+top-.073,b-a-.001),Color("897963"))
 		var rows := 2 if i==0 else 1
 		for j in rows:

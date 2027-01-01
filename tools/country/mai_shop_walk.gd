@@ -82,6 +82,23 @@ func run():
 						if absf(height-(o.y-.15))>.02:
 							printerr("11082 yard ",sample," height ",height)
 							ok=false
+			if side==1 and id in ["11064","11066"]:
+				var flight=preload("res://terrain/places/wheat_rear.gd").FLIGHTS[id]
+				var toe:float=flight[0]+(flight[2]-1)*flight[1]
+				# Check the walking line and both shoulders. The two existing
+				# retaining walls at 11066 still need their new platform heights.
+				var offsets=[-.64,0.,.64]
+				if id=="11066":offsets=[-.29,0.,.61] # 90 cm clear, beside the left bank.
+				for reach in [.05,.60,1.2]:
+					for dx in offsets:
+						var p:Vector3=o+outwards*(toe+reach)+axis*dx
+						var height:float=world.height_at(p.x,p.z)
+						if absf(height-(o.y-flight[3]))>.012:
+							printerr(id," yard ",p," height ",height)
+							ok=false
+					if id=="11066":
+						var bank:Vector3=o+outwards*(toe+reach)-axis*.64
+						print(id," yard bank rise ",world.height_at(bank.x,bank.z)-o.y+flight[3])
 			if not ok:failures+=1
 			print(id," rear " if side else " front ",ok," max rise ",snappedf(peak,.001))
 			if id=="11059" and side==0:
