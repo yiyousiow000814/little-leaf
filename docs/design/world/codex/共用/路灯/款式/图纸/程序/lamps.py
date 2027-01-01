@@ -31,6 +31,7 @@ N={'云端城市':['顶上铜杆','白石柱']+sq('云片',1,4)+['柱身铜箍']
 '雪笠村':['蓑衣外层','草绳','蓑衣里层','灯芯','灯筒木箍','油纸灯筒','木柱','石脚'],'雪笠村w':['蓑衣','草绳','灯芯','墙板','灯筒木箍','油纸灯筒','托木'],
 '雾泉乡':['顶木','百叶1','光筒']+sq('百叶',2,7)+['木柱','百叶8','托木','石脚'],'雾泉乡w':['墙板','顶木','百叶1','光筒','横木']+sq('百叶',2,6),
 '鹿鸣原':['麦秆1','麦穗1','麦秆2','麦芒1甲','麦秆3','麦芒1乙','麦穗2','麦穗3','麦芒2甲','麦芒3甲','麦芒2乙','麦芒3乙']+sq('柱脚麦叶',1,7)+['石脚'],'鹿鸣原w':['麦秆1','麦穗1','麦秆2','麦芒1','麦穗2','麦芒2甲','麦秆3','麦芒2乙','麦穗3','麦芒3甲','麦芒3乙','铜扣']}
+ADD=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/lampadds.json')) if os.path.exists(os.path.dirname(os.path.abspath(__file__))+'/lampadds.json') else {};NEW={'小横木','小柱'}|{a[0] for v in ADD.values() for a in v}
 def lift(v,A):
   a,b,d,s=A;y=v[:,1];t=np.clip((y-a)/(b-a),0,1);k=1+(s-1)*t*t*(3-2*t)
   return np.c_[v[:,0]*k,np.where(y<a,y,np.where(y<b,a+(y-a)*(1+d/(b-a)),b+d+(y-b)*s)),v[:,2]*k]
@@ -55,6 +56,9 @@ def load(f):
     if pl=='枫林城' and p.mat=='木' and y<.038 and .19<min(x,z)<.28 and '檐' not in n:p.name='六角板'
     if pl=='雪山村庄' and '墙' not in n and p.mat=='旧铁' and max(x,z)<.2:p.name='帽撑'
     if pl=='海边小镇' and p.mat=='铜' and y<.014 and x>.2:p.name='圆底板'
+  for m,mt,lo,hi in ADD.get(n,[]):   # 第二轮加的，照 lampadds.json 起名
+    for p in ps:
+      if p.mat==mt and max(np.abs(p.lo-lo).max(),np.abs(p.hi-hi).max())<.001:p.name=m
   w=n.split('_')[-1] not in('高','低');key=pl+('w' if w else '')
   if n.endswith('_低'):   # 照抬高的算法换到高的那款，位置对上就用它的名字
     H=load(f.replace('_低.glb','_高.glb'))
@@ -65,7 +69,7 @@ def load(f):
       g.er=er
     else:
       for m in {p.mat for p in ps}:
-        for a,b in zip(sorted([p for p in ps if p.mat==m and not p.name],key=lambda p:(-round(p.c[1],2),-p.size.prod())),sorted([p for p in H[0] if p.mat==m and p.name not in('小横木','小柱')],key=lambda p:(-round(p.c[1],2),-p.size.prod()))):a.name=b.name
+        for a,b in zip(sorted([p for p in ps if p.mat==m and not p.name],key=lambda p:(-round(p.c[1],2),-p.size.prod())),sorted([p for p in H[0] if p.mat==m and p.name not in NEW],key=lambda p:(-round(p.c[1],2),-p.size.prod()))):a.name=b.name
   else:
     G=eng.group([p for p in ps if not p.name],tol=.0025);G.sort(key=lambda g:(-round(max(p.hi[1] for p in g),2),-g[0].size.prod()));assert len(G)==len(N[key]),(n,len(G),len(N[key]))
     for q,a in zip(G,N[key]):
@@ -97,11 +101,11 @@ def one(pl):
     return f
   for k,ps in(('高',h),('低',l)):
     b0,b1=B[k];H=b1[1];lk=B[k];pad=max(.02,(lt[k][0]['p'][2] if 1 else 0))
-    F.append(Fig(f'{k}的，前面（从马路看）',ps,'前',S,left=[[(0,yl[k],'灯光 ')],[(0,H,'高 ')]],bottom=[[(f0[0],f1[0],'脚 ')],[(b0[0],b1[0],'全宽 ')]],unit='m',fs=28,calls='all' if k=='高' else None,extra=dot(k,'前')))
+    F.append(Fig(f'{k}的，前面（从马路看）',ps,'前',S,left=[[(0,yl[k],'真灯平均 ')],[(0,H,'高 ')]],bottom=[[(f0[0],f1[0],'脚 ')],[(b0[0],b1[0],'全宽 ')]],unit='m',fs=28,calls='all' if k=='高' else None,extra=dot(k,'前')))
     F.append(Fig(f'{k}的，右面（左边是马路）',ps,'右',S,box=(min(-b1[2],-lt[k][0]['p'][2]-.06),max(-b0[2],-lt[k][0]['p'][2]+.06),0 if b0[1]>-.01 else b0[1],H),bottom=[[(-f1[2],-f0[2],'脚 ')],[(-b1[2],-b0[2],'前后 ')]],unit='m',fs=28,extra=dot(k,'右')))
     if k=='高':F.append(Fig('高的，后面',ps,'后',S*.62,bottom=[[(-b1[0],-b0[0],'')]],unit='m',fs=28))
   bw=max(B['高'][1][0]-B['高'][0][0],B['高'][1][2]-B['高'][0][2]);F.append(Fig('高的，上面（下边是马路）',h,'上',min(620/bw,900),left=[[(-B['高'][1][2],-B['高'][0][2],'')]],bottom=[[(B['高'][0][0],B['高'][1][0],'')]],unit='m',fs=28))
-  rows=[['总高',f'高 {Hh:.3f}，低 {Hl:.3f} 米'],['灯光离地',f'高 {yl["高"]:.3f}，低 {yl["低"]:.3f} 米'],['石脚（宽 × 前后）',f'{f1[0]-f0[0]:.3f} × {f1[2]-f0[2]:.3f} 米'],['全宽 × 前后',f'高 {B["高"][1][0]-B["高"][0][0]:.3f} × {B["高"][1][2]-B["高"][0][2]:.3f}'],['',f'低 {B["低"][1][0]-B["低"][0][0]:.3f} × {B["低"][1][2]-B["低"][0][2]:.3f}'],['挂墙的',f'{B["墙上"][1][0]-B["墙上"][0][0]:.3f} 宽 × {B["墙上"][1][1]-B["墙上"][0][1]:.3f} 高'],['',f'离墙最多 {B["墙上"][1][2]:.3f} 米'],['零件',f'高 {len(h)} 件 {len(GS["高"])} 种，挂墙 {len(w)} 件 {len(GS["墙上"])} 种'],['三角形',f'高 {sum(len(p.I) for p in h):,}，低 {sum(len(p.I) for p in l):,}，挂墙 {sum(len(p.I) for p in w):,}'],['真的灯（红圈）','位置、颜色、强弱、多远在零件表最后']]
+  rows=[['总高',f'高 {Hh:.3f}，低 {Hl:.3f} 米'],['真的灯平均离地',f'高 {yl["高"]:.3f}，低 {yl["低"]:.3f} 米'],['石脚（宽 × 前后）',f'{f1[0]-f0[0]:.3f} × {f1[2]-f0[2]:.3f} 米'],['全宽 × 前后',f'高 {B["高"][1][0]-B["高"][0][0]:.3f} × {B["高"][1][2]-B["高"][0][2]:.3f}'],['',f'低 {B["低"][1][0]-B["低"][0][0]:.3f} × {B["低"][1][2]-B["低"][0][2]:.3f}'],['挂墙的',f'{B["墙上"][1][0]-B["墙上"][0][0]:.3f} 宽 × {B["墙上"][1][1]-B["墙上"][0][1]:.3f} 高'],['',f'离墙最多 {B["墙上"][1][2]:.3f} 米'],['零件',f'高 {len(h)} 件 {len(GS["高"])} 种，挂墙 {len(w)} 件 {len(GS["墙上"])} 种'],['三角形',f'高 {sum(len(p.I) for p in h):,}，低 {sum(len(p.I) for p in l):,}，挂墙 {sum(len(p.I) for p in w):,}'],['真的灯（红圈）','位置、颜色、强弱、多远在零件表最后']]
   F.append(Text('主要的数',rows,fs=28));page(f'{D}/1_外形.jpg',T+'　外形（单位：米）',F,R_)
   # 2 灯头和剖面
   F=[];y0=(A[1]+A[2]) if A else 3.25;y0=dict(枫林城=Hh-1.35,红岩村=Hh-1.6,星川=Hh-2.4,小村子=4.05,灯河港=4.0).get(pl,y0);cand=[p.lo[1] for p in h if p.hi[1]>y0+.02 and p.size[1]<1.5];y0=max(y0-.05,min(cand)-.12) if cand and pl not in('枫林城','红岩村','星川') else y0
@@ -140,7 +144,7 @@ def one(pl):
     head=f'从 `模型/{n}.glb` 直接量。{"原点是钉墙的点，墙面在 Z = 0。" if k=="墙上" else "脚在原点，地面 Y = 0。"}'+('图上的号就是这里的号。' if k!='低' else '图上的号是高的那款的，这里的号只给这张表用，零件名字一样。')+f'零件 {len(M[k][0])} 件，三角形 {tr:,}。'
     js=table(n,GS[k],M[k][4],(),head,tmp);t=open(tmp).read().split('\n');t[0]='## '+('挂墙的' if k=='墙上' else k+'的')+f'：{n}';txt+=t;os.remove(tmp)
     txt+=['真的灯（`light_` 节点）：','','| 位置 | 颜色 | 强弱 | 照多远（米） |','|---|---|---|---|']+[f'| ({", ".join(f"{x:.3f}" for x in e["p"])}) | `#{e["c"]}` | {e["e"]:g} | {e["r"]:g} |' for e in lt[k]]+['']
-    a,b=B[k];d=dict(总高=v4(b[1]-a[1]) if k=='墙上' else v4(b[1]),全宽=v4(b[0]-a[0]),前后=v4(b[2]-a[2]),最低=v4(a[1]),最高=v4(b[1]),最前=v4(b[2]),最后=v4(a[2]),灯光离地=v4(yl[k]))
+    a,b=B[k];d=dict(总高=v4(b[1]-a[1]) if k=='墙上' else v4(b[1]),全宽=v4(b[0]-a[0]),前后=v4(b[2]-a[2]),最低=v4(a[1]),最高=v4(b[1]),最前=v4(b[2]),最后=v4(a[2]),真的灯平均离地=v4(yl[k]))
     if M[k][1]:d['抬高']=[v4(x) for x in M[k][1]]
     json.dump(dict(名字=n,单位='零件大小和剖线是毫米，中心和主要的数是米',坐标='上 +Y，马路 +Z，'+('原点是钉墙的点' if k=='墙上' else '脚在原点'),数=d,灯=lt[k],三角形=tr,零件=js),open(f'{D}/数_{k}.json','w'),ensure_ascii=False,separators=(',',':'))
   open(f'{D}/6_零件表.md','w').write('\n'.join([f'# {pl}：路灯零件表','','大小是宽（X）× 高（Y）× 前后（Z），单位毫米。中心是米：上 +Y，马路 +Z。会亮的材质没有固定的颜色，写的是中间的颜色，看 [色号](../色号.md)。','']+txt).replace('（全部在 数.json）','（全部在 数_*.json）').replace('在 数.json','在 数_*.json').rstrip('\n')+'\n')
