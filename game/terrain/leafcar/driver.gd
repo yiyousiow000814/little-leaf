@@ -14,6 +14,11 @@ var probe := PhysicsShapeQueryParameters3D.new()
 var ray := PhysicsRayQueryParameters3D.new()
 var denied := 0.
 var ignored: Array[RID] = []
+# Body width, ground-to-roof height, length, swing clearance (metres).
+const SIZES = {
+	"v2": Vector4(1.62,1.605,3.51,.91),
+	"dun": Vector4(1.86,1.91,3.70,1.04),
+}
 
 func _init(world):
 	host = world
@@ -27,7 +32,7 @@ func active() -> bool:
 	return phase != FOOT
 
 func stand(node) -> Vector3:
-	return node.to_global(node.KIT.v3(node.kit["数"]["点"]["上车站_右"]))
+	return node.to_global(node.assembler.v3(node.kit["数"]["点"]["上车站_右"]))
 
 func nearby():
 	var walk = host.walk
@@ -45,8 +50,10 @@ func clear_door(node) -> bool:
 	# Clear the entire volume outside the sill swept by the 60 degree door.
 	var space = host.get_world_3d().direct_space_state
 	var size: Vector3 = probe.shape.size
-	probe.shape.size = Vector3(.91,1.28,1.12)
-	probe.transform = node.global_transform.translated_local(Vector3(1.25,.88,-.08))
+	var dims: Vector4 = SIZES[node.origin_kit]
+	var hinge: Vector3 = node.assembler.v3(node.kit["数"]["件"]["门_右"]["轴心"])
+	probe.shape.size = Vector3(dims.w,dims.y-.28,1.24)
+	probe.transform = node.global_transform.translated_local(Vector3((dims.x+dims.w)*.5,.14+dims.y*.5,hinge.z+.55))
 	var free = space.intersect_shape(probe,1).is_empty()
 	probe.shape.size = size
 	exit_at = at
@@ -61,16 +68,22 @@ func action():
 	if phase == FOOT:
 		var node = nearby()
 		if not node: return
+		# Pick up the new collision bodies after swapping out the parked mesh.
+		node.occupied = true
+		node.set_lod(0)
 		ignored.clear()
 		for b in node.find_children("*","AnimatableBody3D",true,false):
 			ignored.append(b.get_rid())
 		update_exclusions()
 		if not clear_door(node):
+			node.occupied = false
 			denied = 1.5
 			return
 		if node.has_meta("fleet_model") and node.get_parent()!=host:
 			host.get_node("places").fleet.claimed[node.position] = true
 			node.reparent(host)
+		var dims: Vector4 = SIZES[node.origin_kit]
+		probe.shape.size = Vector3(dims.x,dims.y-.215,dims.z)
 		car = node
 		car.lamps_auto = true
 		host.walk.remainder = Vector3.ZERO
@@ -138,6 +151,7 @@ func tick(delta: float, input: Vector3, brake: bool):
 			if car.openings.y<=0.: phase = ROAD
 		CLOSE:
 			if car.openings.y<=0.:
+				car.occupied = false
 				car = null
 				phase = FOOT
 		ROAD:
@@ -178,7 +192,9 @@ func roll(ds: float) -> bool:
 	var space = host.get_world_3d().direct_space_state
 	var points: Array[Vector3] = []
 	for z in [front,rear]:
-		for x in [-.65,.65]:
+		var axle_name := "轮_前右" if z==front else "轮_后右"
+		var half_track: float = .65 if car.origin_kit=="v2" else car.kit["数"]["件"][axle_name]["轴心"][0]
+		for x in [-half_track,half_track]:
 			var point := axle+back*(float(z)-rear)+right*float(x)
 			point.y = (old*Vector3(x,0.,z)).y
 			ray.from = point+Vector3.UP*.22
@@ -199,7 +215,7 @@ func roll(ds: float) -> bool:
 	back = (b-a).normalized()
 	center.y = lerpf(a.y,b.y,-front/span)
 	var pose := Transform3D(Basis(up.cross(back),up,back),center)
-	probe.transform = pose.translated_local(Vector3.UP*.91)
+	probe.transform = pose.translated_local(Vector3.UP*(.215+probe.shape.size.y*.5))
 	if not space.intersect_shape(probe,1).is_empty():
 		return false
 	car.global_transform = pose

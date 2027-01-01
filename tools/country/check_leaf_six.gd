@@ -7,22 +7,31 @@ func check():
 	var cam := Camera3D.new()
 	root.add_child(cam)
 	cam.make_current()
+	for region in preload("res://terrain/leafcar/leaf_six.gd").KITS:
+		check_region(cam,region)
+	quit()
+
+func check_region(cam,region):
 	var car = preload("res://terrain/leafcar/leaf_six.gd").new()
+	car.configure(region,Color.TRANSPARENT)
 	root.add_child(car)
 	for distance in [1, 8, 40, 16, 5]:
 		cam.position.z = distance
 		car._process(.01)
-		assert(car.tier == (0 if distance < 8 else (1 if distance < 40 else 2)))
-		assert(car.parts.size() == (10 if distance >= 40 else 13))
+		assert(car.tier == (0 if distance < 8 and region=="v2" else (1 if distance < 40 else 2)))
+		assert(car.parts.size() == ((10 if region=="v2" else 12) if distance >= 40 else 13))
 		assert(car.find_children("*","AnimatableBody3D",true,false).size() == 4)
 		for color in car.kit["数"]["颜色"]:
-			car.KIT.换颜色(car.kit, color)
+			car.assembler.换颜色(car.kit, color)
 		for angle in [-32, 32]:
 			car.drive(.2, deg_to_rad(angle))
 			var axle = Basis(Vector3.UP,deg_to_rad(angle)).x
 			for name in ["轮_前右","轮_前左","轮_后右","轮_后左"]:
 				var expected = axle if name.begins_with("轮_前") else Vector3.RIGHT
 				assert(car.parts[name].basis.x.is_equal_approx(expected))
+	car.occupied=true
+	car._process(.01)
+	assert(car.tier==0)
 	for side in 2:
 		var suffix = ["左", "右"][side]
 		var door = car.parts["门_" + suffix]
@@ -37,5 +46,5 @@ func check():
 		car.goal = Vector4.ZERO
 		car._process(1.0)
 		assert(body.global_transform.is_equal_approx(start) and glass.position.is_zero_approx())
-	print("B35 PASS 3 levels 6 palettes 2 hinges + windows and +/-32 degrees")
-	quit()
+	print(region," PASS 3 levels 6 palettes 2 hinges + windows and +/-32 degrees")
+	car.free()
