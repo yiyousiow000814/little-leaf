@@ -6,7 +6,7 @@ extends Node3D
 @export var ground := 62.53  ## 院子的海拔，墙脚的暖色从这里算起
 const NEAR := 90.0           ## 比这个近才画一块一块的竖石，远一点用一整条
 const GRASS_END := 45.0
-const FLOOR := ["院子_草", "车位_石板", "小路_石板", "门口_石板", "台阶_石", "人行道补边"]  ## 走得上去的地
+const FLOOR := ["外面_草", "院子_草", "车位_石板", "小路_石板", "门口_石板", "台阶_石", "人行道补边"]  ## 走得上去的地
 const HOUSE := preload("res://maiqiu_houses/house.gd")
 const YARD := preload("res://maiqiu_houses/materials/yard.gdshader")
 const SWAY := preload("res://maiqiu_houses/materials/sway.gdshader")
