@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://terrain/stations/clear.gdshader" id="1_m0ldt"]
+
+[resource]
+resource_name = "ho_glass_clear"
+render_priority = 0
+shader = ExtResource("1_m0ldt")
+shader_parameter/sky_low = Vector3(0.8, 0.89, 0.93)
+shader_parameter/sky_high = Vector3(0.42, 0.68, 0.88)
+shader_parameter/trees = Vector3(0.4, 0.57, 0.63)
+shader_parameter/body = Vector3(0.86, 0.95, 1)
+shader_parameter/warm = Color(1, 0.8, 0.52, 1)
+shader_parameter/daylight = 1.0
+shader_parameter/inner = 0.0
+shader_parameter/room = 1.0

@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://terrain/stations/pane.gdshader" id="1_b08x5"]
+
+[resource]
+resource_name = "glass"
+render_priority = 0
+shader = ExtResource("1_b08x5")
+shader_parameter/top = Color(0.6, 0.7, 0.73, 1)
+shader_parameter/low = Color(0.37, 0.43, 0.51, 1)
+shader_parameter/gleam = Color(0.7, 0.79, 0.82, 1)
+shader_parameter/warm = Color(1, 0.8, 0.52, 1)
+shader_parameter/daylight = 1.0
