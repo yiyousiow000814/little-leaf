@@ -80,8 +80,11 @@ const CUTS := {
 static func remove_old(key:int,geo:Array):
 	if not CUTS.has(key):return
 	var spans:Array=CUTS[key]
+	remove_spans(key,geo,spans)
+
+static func remove_spans(key:int,geo:Array,spans:Array):
 	if geo[0].size()!=spans[0]*36:
-		push_error("Recheck A01 yard page %d"%key)
+		push_error("Recheck Wheat Hill yard page %d"%key)
 		return
 	for ch in 3:
 		var stride:=48 if ch==2 else 36

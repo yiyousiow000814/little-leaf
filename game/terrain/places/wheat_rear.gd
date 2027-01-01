@@ -130,6 +130,7 @@ static func grade(world,origin:Vector2i,im:Image):
 				if v< -5.85:continue
 				cut(world,origin,im,x,z,cap,1.-smoothstep(.12,1.51,edge))
 	preload("res://terrain/places/mai_slope.gd").grade(world,origin,im)
+	preload("res://terrain/places/mai_stone.gd").grade(world,origin,im)
 
 static func cut(world,origin:Vector2i,im:Image,x:int,z:int,cap:float,blend:float=0.):
 	var at:=Vector2i(x,z)-origin

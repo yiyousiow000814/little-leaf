@@ -669,7 +669,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 					push_error("Rebuild tools/country/places.py after changing " + path[0])
 					return []
 				files[file_id] = stream
-			if source=="wheat/homes.bin" and villages.shells[source].owners.get(rows[i+1]) in ["11082","11084","11051"]:continue
+			if source=="wheat/homes.bin" and villages.shells[source].owners.get(rows[i+1]) in ["11082","11084","11051","11090"]:continue
 			var fp = files[file_id]
 			fp.seek(rows[i+1])
 			var edges := []
@@ -1080,6 +1080,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				preload("res://terrain/places/mai_verges.gd").hedge(geometry,meshes)
 			if source=="wheat/village.bin" or source=="terrain/places/junctions.bin":
 				preload("res://terrain/places/mai_slope.gd").remove_old(rows[i+1],geometry)
+				preload("res://terrain/places/mai_stone.gd").remove_old(rows[i+1],geometry)
 			if source=="wheat/homes.bin" and rows[i+1]==1994643:
 				preload("res://terrain/places/mai_verges.gd").attic(geometry)
 			if (source=="wheat/village.bin" and rows[i+1] in [4657422,5008170,5714268,5735881]) or (source=="terrain/places/junctions.bin" and rows[i+1] in [6514775,7010570]):

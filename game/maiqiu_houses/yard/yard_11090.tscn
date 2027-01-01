@@ -1,0 +1,39 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://maiqiu_houses/yard/yard.gd" id="s"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/yard/yard_11090.glb" id="pieces"]
+[ext_resource type="MultiMesh" path="res://maiqiu_houses/yard/cap_0_11090.res" id="cap_0"]
+[ext_resource type="MultiMesh" path="res://maiqiu_houses/yard/cap_1_11090.res" id="cap_1"]
+[ext_resource type="MultiMesh" path="res://maiqiu_houses/yard/cap_2_11090.res" id="cap_2"]
+[ext_resource type="MultiMesh" path="res://maiqiu_houses/yard/post_11090.res" id="post"]
+[ext_resource type="MultiMesh" path="res://maiqiu_houses/yard/grass_11090.res" id="grass"]
+
+[node name="Yard11090" type="Node3D"]
+script = ExtResource("s")
+gates = {"车门_左": ["大门27_左", -95.0, 1.64], "车门_右": ["大门27_右", 95.0, 1.64], "旁边车位_左": ["大门26_左", -95.0, 1.5], "旁边车位_右": ["大门26_右", 95.0, 1.5]}
+ground = 62.53
+
+[node name="pieces" parent="." instance=ExtResource("pieces")]
+
+[node name="repeat" type="Node3D" parent="."]
+
+[node name="cap_0" type="MultiMeshInstance3D" parent="repeat"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7264, 0, 8512)
+multimesh = ExtResource("cap_0")
+
+[node name="cap_1" type="MultiMeshInstance3D" parent="repeat"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7264, 0, 8512)
+multimesh = ExtResource("cap_1")
+
+[node name="cap_2" type="MultiMeshInstance3D" parent="repeat"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7264, 0, 8512)
+multimesh = ExtResource("cap_2")
+
+[node name="post" type="MultiMeshInstance3D" parent="repeat"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7264, 0, 8512)
+multimesh = ExtResource("post")
+
+[node name="grass" type="MultiMeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7264, 0, 8512)
+cast_shadow = 0
+multimesh = ExtResource("grass")
