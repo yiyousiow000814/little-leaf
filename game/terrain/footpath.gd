@@ -96,7 +96,8 @@ func toggle_grip():
 		return
 
 func update_seat_hint(available:bool,can_grip:=false):
-	if (not available and not can_grip) or seat_motion<1.:
+	var drive_hint: String = world.driver.prompt() if enabled and world.get("driver") else ""
+	if (not available and not can_grip and drive_hint.is_empty()) or seat_motion<1.:
 		if is_instance_valid(seat_hint):seat_hint.hide()
 		return
 	if not is_instance_valid(seat_hint):
@@ -132,7 +133,11 @@ func update_seat_hint(available:bool,can_grip:=false):
 			if zh:grip_action="松开拉环" if loop else "松开扶杆"
 			else:grip_action="Release strap" if loop else "Release pole"
 		hints.append("H  ·  "+grip_action)
+	if not drive_hint.is_empty(): hints.append(drive_hint)
 	seat_hint.text="      ".join(hints)
+	var width := maxf(152.,seat_hint.get_minimum_size().x*.5+16.)
+	seat_hint.offset_left=-width
+	seat_hint.offset_right=width
 	seat_hint.show()
 
 func seat_transition(goal:Transform3D):

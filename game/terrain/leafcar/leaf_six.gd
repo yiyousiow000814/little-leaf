@@ -31,7 +31,10 @@ func choose_palette(paint: Color):
 			best = distance
 			palette = key
 
+var braking := false
+
 func _ready():
+	add_to_group("leaf_drivable")
 	set_lod(target_level())
 
 func target_level() -> int:
@@ -63,7 +66,11 @@ func drive(metres: float, angle: float):
 	steer = clampf(angle, -deg_to_rad(32), deg_to_rad(32))
 	travelled = fposmod(travelled + metres, TAU * kit["数"]["轮"]["半径"])
 	KIT.转向(kit, rad_to_deg(steer))
-	KIT.滚(kit, travelled)
+	# Euler pitch folds back after a quarter revolution and flips the yaw.
+	var spin := Basis(Vector3.RIGHT,-travelled/kit["数"]["轮"]["半径"])
+	for key in parts:
+		if key.begins_with("轮"):
+			parts[key].basis = Basis(Vector3.UP,steer if key.begins_with("轮_前") else 0.)*spin
 
 func pose():
 	for i in 2:
@@ -84,7 +91,7 @@ func _process(dt):
 			mat.set_shader_parameter("evening", 1.0 - last_day)
 	if lamps_auto and sky:
 		var power := 1.0-smoothstep(.11, .39, sky.day)
-		var next := Vector4(power, power*.68, 0.0, maxf(openings.x, openings.y))
+		var next := Vector4(power, 1. if braking else power*.68, 0.0, maxf(openings.x, openings.y))
 		if next != lamps:
 			lamps = next
 			KIT.灯(kit, lamps.x, lamps.y, lamps.z, lamps.w)

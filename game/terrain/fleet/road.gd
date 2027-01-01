@@ -286,8 +286,10 @@ class Plate extends Label3D:
 		if code=="destination":text=initials[0 if zh else 1]
 
 # B35 only replaces the Little Leaf car.
+var claimed := {}
 func park(parent:Node3D,item:Array,sky):
 	if item[0]!="car_dou":return mount(parent,item[0],item[1],item[2])
+	if claimed.has(item[1].origin): return null
 	var car=preload("res://terrain/leafcar/leaf_six.gd").new()
 	car.set_meta("fleet_model",item[0])
 	car.registration=item[2]

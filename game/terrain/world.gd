@@ -20,6 +20,7 @@ var bounds = []
 var meta
 var seconds := 0.
 var manual := false
+var driver
 var walk = preload("res://terrain/footpath.gd").new(self)
 var last := Vector3.INF
 var dem: Image
@@ -556,6 +557,7 @@ func _ready():
 		display.name="LeafCar"
 		add_child(display)
 		display.setup(self)
+		driver=display.driver
 		var mirror=preload("res://terrain/reflection/main.gd").new()
 		mirror.name="WaterReflection"
 		add_child(mirror)
@@ -589,6 +591,9 @@ func _ready():
 		if args.has("--maple-bus"):
 			point=Vector3(24800.87,24.806,7159.85)
 			cam.look_at_from_position(point,Vector3(24798.32,24.52,7159.83))
+		if args.has("--leaf-car"):
+			point=Vector3(8953.54,62.54,7098.08)
+			cam.look_at_from_position(point,Vector3(8954.,62.08,7096.6))
 		walk.enter(point)
 		if has_node("SakuraStop") or has_node("StationSurvey") or args.has("--maple-bus"):
 			walk.foot=point-Vector3.UP*walk.EYE
@@ -855,6 +860,11 @@ func height_at(x:float,z:float,include_surface=false):
 	return y
 
 func _unhandled_input(event):
+	if driver and walk.enabled:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_E:
+			driver.action()
+			return
+		if driver.active() and not event.is_action_pressed("ui_cancel"):return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode==KEY_F and walk.enabled:walk.toggle_seat()
 		if event.keycode==KEY_H and walk.enabled:walk.toggle_grip()
@@ -890,7 +900,13 @@ func _process(delta):
 		show_view(seconds)
 		return
 	var input=Vector3(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),0,int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
+	if walk.enabled and driver and driver.active():
+		driver.tick(delta,input,Input.is_key_pressed(KEY_SPACE))
+		ambient_seconds+=delta
+		atmosphere(ambient_seconds)
+		return
 	if walk.enabled:
+		if driver:driver.denied=maxf(0.,driver.denied-delta)
 		var speed_m := 2.5 if Input.is_key_pressed(KEY_SHIFT) else 1.48
 		walk.move(delta,Basis(Vector3.UP,cam.rotation.y)*input.limit_length()*speed_m)
 		ambient_seconds+=delta

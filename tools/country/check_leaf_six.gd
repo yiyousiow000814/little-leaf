@@ -19,7 +19,10 @@ func check():
 			car.KIT.换颜色(car.kit, color)
 		for angle in [-32, 32]:
 			car.drive(.2, deg_to_rad(angle))
-			assert(is_equal_approx(car.parts["轮_前右"].rotation_degrees.y, float(angle)))
+			var axle = Basis(Vector3.UP,deg_to_rad(angle)).x
+			for name in ["轮_前右","轮_前左","轮_后右","轮_后左"]:
+				var expected = axle if name.begins_with("轮_前") else Vector3.RIGHT
+				assert(car.parts[name].basis.x.is_equal_approx(expected))
 	for side in 2:
 		var suffix = ["左", "右"][side]
 		var door = car.parts["门_" + suffix]
