@@ -426,6 +426,8 @@ func _bind(plan: Array, parent: Node3D):
 				continue
 			geometry.instance_count=visual.size()/20
 		if district=="leaf" and kind==0:
+			if id=="864":
+				visual=preload("res://terrain/places/restaurant864.gd").oak_step(house,visual,forms[0].surface_get_material(0))
 			visual=preload("res://terrain/places/station_detail.gd").wainscot(id,visual)
 			visual=preload("res://terrain/rooms/decor/prints.gd").mount(id,visual)
 			geometry.instance_count=visual.size()/20

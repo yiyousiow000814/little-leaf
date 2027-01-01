@@ -103,3 +103,41 @@ static func grade(world,origin:Vector2i,im:Image):
 			var dem=world.dem
 			var base=lerpf(lerpf(dem.get_pixel(i,j).r,dem.get_pixel(i+1,j).r,u-i),lerpf(dem.get_pixel(i,j+1).r,dem.get_pixel(i+1,j+1).r,u-i),v-j)
 			im.set_pixelv(at,Color(minf(im.get_pixelv(at).r,64.21-base),0,0))
+
+# One 170 mm step inside the leaf diner. Keep the baked collision solids,
+# replace the interpenetrating strip and box with one continuous oak edge.
+static func oak_step(house:Node3D, rows:PackedFloat32Array, wood:Material) -> PackedFloat32Array:
+	assert(is_equal_approx(rows[0],1.05) and is_equal_approx(rows[31],-.58))
+	var builder:=SurfaceTool.new()
+	builder.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var left:=rows[3]-rows[0]*.5
+	var right:=left+rows[0]
+	var rise:=-(rows[7]+rows[5]*.5)
+	var lip:=rows[51]+rows[50]*.5
+	var back:=rows[31]-rows[30]*.5
+	var radius:=.014
+	var outline:=[Vector2(0,-rise),Vector2(-.44,-rise),Vector2(-.44,-.033),Vector2(lip-radius,-.033)]
+	for j in 9:
+		var a:=PI*(float(j)/8.-.5)
+		outline.append(Vector2(lip-radius+radius*cos(a),-.033+radius+radius*sin(a)+.005*float(j)/8.))
+	outline.append(Vector2(back,0.))
+	for j in range(1,outline.size()):
+		var a:Vector2=outline[j-1]
+		var b:Vector2=outline[j]
+		var offset:=0 if j==1 else (20 if j==2 else 40)
+		var oak:=Color(rows[offset+12],rows[offset+13],rows[offset+14],0.)
+		# This room shader raises pigment to 2.18 even in a gamma framebuffer.
+		if RenderingServer.get_current_rendering_method()=="gl_compatibility":
+			oak=oak.linear_to_srgb()
+		builder.set_color(oak)
+		var normal:=Vector3(0,a.x-b.x,b.y-a.y).normalized()
+		for k in [0,2,1,0,3,2]:
+			var p:=a if k<2 else b
+			builder.set_normal(normal)
+			builder.add_vertex(Vector3(left if k in [0,3] else right,p.y,p.x))
+	var tread:=MeshInstance3D.new()
+	tread.name="OakThreshold"
+	tread.mesh=builder.commit()
+	tread.material_override=wood
+	house.add_child(tread)
+	return rows.slice(60)
