@@ -69,6 +69,10 @@ static func trim(key:int,geo:Array):
 			var d=p[j]-O
 			var x=d.dot(OUT)
 			var z=d.dot(SIDE)
+			var local=p[j]-GATE
+			if absf(local.dot(SIDE)-2.75)<1.14 and absf(local.dot(OUT)-.24)<.35:
+				p[j].y=GATE.y-.04
+				continue
 			if x< -3.4 or x>3.22 or z<5.65 or z>11.2:continue
 			p[j].y=lerpf(O.y-.072,p[j].y,smoothstep(9.44,11.15,z))
 		geo[0]=p.to_byte_array()
@@ -100,13 +104,56 @@ func collision(holder,p,size):
 	body.add_child(shape)
 	holder.add_child(body)
 
+# Before the gate cut, the short iron return has three stepped bottoms
+# following the old bank. Seat them under one continuous threshold.
+static func level_skirt(geo:Array):
+	var start=6284*36
+	var verts=geo[0].slice(start,6320*36).to_vector3_array()
+	for i in verts.size():
+		var d=verts[i]-GATE
+		if absf(d.dot(OUT)+.086)>.05 or absf(d.dot(SIDE)-2.37)>.54:
+			push_error("Check 11202 iron return against the fence survey")
+			return
+		if d.y<.45:verts[i].y=GATE.y-.10
+	geo[0]=geo[0].slice(0,start)+verts.to_byte_array()+geo[0].slice(6320*36)
+
 const PAVER="83765b"
+var stone:ShaderMaterial
+
+func paving_material():
+	if stone:return stone
+	stone=ShaderMaterial.new()
+	stone.shader=Shader.new()
+	stone.shader.code="""
+shader_type spatial;
+uniform vec3 paving : source_color;
+uniform mat4 gate;
+varying vec2 slab;
+void vertex(){
+	vec3 p=(gate*MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
+	slab=(p.xz+vec2(1.72,1.20))/vec2(.602,.455);
+}
+void fragment(){
+	vec2 cell=floor(slab);
+	float tone=fract(sin(dot(cell,vec2(42.13,17.65)))*127.62);
+	vec2 dist=(.5-abs(fract(slab)-.5))*vec2(.602,.455);
+	float edge=min(dist.x,dist.y);
+	float aa=clamp(fwidth(edge)*.5,.001,.03);
+	float seam=1.-smoothstep(.008-aa,.008+aa,edge);
+	float lip=1.-smoothstep(.007,.016+aa,edge);
+	ALBEDO=paving*(.987+tone*.026+.066*lip-.34*seam);
+	ROUGHNESS=.94;
+}
+"""
+	stone.set_shader_parameter("paving",Color(PAVER))
+	stone.set_shader_parameter("gate",transform.affine_inverse())
+	return stone
 
 func approach(edge:float,width:float,y:float):
 	# A straight joint clear of the uneven sidewalk boundary. The rise
 	# across the drive stops before the gate track and the parked tyres.
 	var start=-.48
-	var end=.62
+	var end=.17 if edge>1.8 else .62
 	var high=.126
 	var span=end-start
 	# The pavement falls 49 mm along the frontage. Match its surveyed
@@ -131,9 +178,7 @@ func approach(edge:float,width:float,y:float):
 	var slope=Basis(Vector3.RIGHT,Vector3.UP,Vector3(0,(y-high)/span,1))
 	var slab=BoxMesh.new()
 	slab.size=Vector3(width,.15,span)
-	var mat=StandardMaterial3D.new()
-	mat.albedo_color=Color(PAVER)
-	mat.roughness=.94
+	var mat=paving_material()
 	slab.material=mat
 	joint.material_override=mat
 	var ramp=MeshInstance3D.new()
@@ -157,6 +202,8 @@ func paving():
 	holder.collision_layer=8
 	holder.collision_mask=0
 	add_child(holder)
+	# Continue the pavement across the old embankment to the fence return.
+	approach(1.89,1.81,.113)
 	for leg in 2:
 		var edge=-1.72 if leg else -13.2
 		var width=3.61 if leg else 11.48
@@ -168,30 +215,13 @@ func paving():
 		shape.shape.size=Vector3(width,.13,length)
 		shape.position=Vector3(edge+width*.5,y-.065,length*.5+.62)
 		holder.add_child(shape)
-		var cols=6 if leg else 18
-		var rows=8 if leg else 4
-		var stones=MultiMesh.new()
-		stones.transform_format=MultiMesh.TRANSFORM_3D
-		stones.use_colors=true
-		var slab=BoxMesh.new()
-		slab.size=Vector3(width/cols-.004,.135,length/rows-.004)
-		var material=StandardMaterial3D.new()
-		material.vertex_color_use_as_albedo=true
-		material.albedo_color=Color(PAVER)
-		material.roughness=.94
-		slab.material=material
-		stones.mesh=slab
-		stones.instance_count=cols*rows
-		var tones=[.98,.965,1.,.995,.975]
-		for i in rows:
-			for j in cols:
-				var p=Vector3(edge+(j+.5)*width/cols,y-.0675,(i+.5)*length/rows+.62)
-				stones.set_instance_transform(i*cols+j,Transform3D(Basis.IDENTITY,p))
-				stones.set_instance_color(i*cols+j,Color.WHITE.darkened(1.-tones[(i*11+j*19+i*j)%5]))
-		var tiles=MultiMeshInstance3D.new()
-		tiles.multimesh=stones
-		add_child(tiles)
-		box(Vector3(edge+width*.5,y-.085,length*.5+.62),Vector3(width,.14,length),"847968")
+		var floor_mesh=BoxMesh.new()
+		floor_mesh.size=shape.shape.size
+		floor_mesh.material=paving_material()
+		var surface=MeshInstance3D.new()
+		surface.mesh=floor_mesh
+		surface.position=shape.position
+		add_child(surface)
 
 func mount(parent):
 	world=parent.get_parent().get_parent()

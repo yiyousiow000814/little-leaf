@@ -320,6 +320,7 @@ func take(source,key,geometry,edges,groups)->bool:
 		var cuts=info.rails[2]
 		if source=="wheat/dukou/village.bin":
 			# Retire old gate posts and stop blocks before the later rail cuts.
+			FerryYard.level_skirt(geometry)
 			cuts=[[5335,296]]+cuts
 		for j in 3:
 			var stride=48 if j==2 else 36
