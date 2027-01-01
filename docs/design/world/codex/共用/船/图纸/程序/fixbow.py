@@ -60,8 +60,8 @@ def loft(R,cap=True):   # 一圈一圈的点连成皮；R[k] 每圈点数一样
   return V,F if vol>0 else F[:,::-1]
 def rbox(c,sz,ax=np.eye(3),b=.006):   # 倒角的木条：沿 ax[0] 长
   c=np.array(c,float);l,h,w=np.array(sz,float)/2;R=[]
-  for x,k in((-l,1),(-l+b,0),(l-b,0),(l,1)):
-    a,d=h-b*k,w-b*k;R.append([c+ax[0]*x+ax[1]*y+ax[2]*z for y,z in((-a+b,-d),(a-b,-d),(a,-d+b),(a,d-b),(a-b,d),(-a+b,d),(-a,d-b),(-a,-d+b))])
+  for x in(-l,l):
+    a,d=h,w;R.append([c+ax[0]*x+ax[1]*y+ax[2]*z for y,z in((-a+b,-d),(a-b,-d),(a,-d+b),(a,d-b),(a-b,d),(-a+b,d),(-a,d-b),(-a,-d+b))])
   return loft(R)
 def wood(ax,sc=.417,v0=0.):   # 木纹顺着 ax 走
   ax=unit(ax)
@@ -91,7 +91,7 @@ def hana(g,lod):
   dark=M[tx(4)]
   plain=M[0]
   # 船头柱：前缘这条线，侧面看是一条慢慢立起来的弯
-  n=22 if lod=='近' else 9 if lod=='中' else 6
+  n=13 if lod=='近' else 8 if lod=='中' else 4
   C=spl([(5.225,.055),(5.34,.095),(5.48,.205),(5.67,.465),(5.845,.775),(5.962,1.09),(6.022,1.30),(6.046,1.47)],n);tg=np.gradient(C,axis=0);tg/=np.linalg.norm(tg,axis=1)[:,None];nm=np.c_[tg[:,1],-tg[:,0]]   # 朝前
   s=np.linspace(0,1,n);dep=np.interp(s,[0,.10,.5,.8,1],[.03,.13,.17,.16,.12]);hw=np.interp(s,[0,.15,.6,.85,1],[.045,.062,.066,.066,.054]);R=[]
   for c,f,d,w in zip(C,nm,dep,hw):
@@ -159,7 +159,7 @@ def lake(g,lod):
   if lod!='近':return
   iron=lin('#3f4347')
   def disc(y,z,r=.0085,h=.004):
-    o=B(y,z,.031);f=unit([1,-.33,0]);u=unit([.33,1,0]);a=np.arange(7)*2*np.pi/7;R=[[o+f*h1+(u*np.cos(q)+np.array([0,0,1])*np.sin(q))*r1 for q in a] for h1,r1 in((-.004,r),(h*.6,r),(h,r*.55))];return loft(R)
+    o=B(y,z,.031);f=unit([1,-.33,0]);u=unit([.33,1,0]);a=np.arange(6)*np.pi/3;R=[[o+f*h1+(u*np.cos(q)+np.array([0,0,1])*np.sin(q))*r1 for q in a] for h1,r1 in((-.004,r),(h,r*.7))];return loft(R)
   for k in range(3):
     for s in(1,-1):
       for dy in(.28,.72):
@@ -168,8 +168,8 @@ def lake(g,lod):
   # 系绳的铁环
   o=B(.505,0,.034);f=unit([1,-.33,0]);V,F=rbox(o+f*.006,(.05,.012,.03),np.array([[0,1,0],f,[0,0,1]]),.003);addm(g,plain,V,F,None,iron);N('环座',V)
   c=o+f*.022-np.array([0,.034,0]);R=[]
-  for a in np.arange(14)*2*np.pi/14:
-    d=np.array([0,np.cos(a),np.sin(a)]);d=np.array([d[1]*.10,d[1],d[2]]);R.append([c+d*(.036+.0055*np.cos(b))+f*.0055*np.sin(b) for b in np.arange(6)*np.pi/3])
+  for a in np.arange(10)*np.pi/5:
+    d=np.array([0,np.cos(a),np.sin(a)]);d=np.array([d[1]*.10,d[1],d[2]]);R.append([c+d*(.036+.0055*np.cos(b))+f*.0055*np.sin(b) for b in np.arange(5)*2*np.pi/5])
   R.append(R[0]);V,F=loft(R,False);addm(g,plain,V,F,None,iron,smooth=.3);N('系绳铁环',V)
 def prims(g,lod):   # 节点名 → (节点号, 网格号, 材质贴图号 → 第几块)
   o={}
@@ -181,10 +181,10 @@ def lay(q,T0,a0,b0,a1,b1,t1,keep=True):   # 一根杆从 a0-b0 搬到 a1-b1：�
   a0,b0,a1,b1=[np.array(x,float) for x in(a0,b0,a1,b1)];u0=unit(b0-a0);u1=unit(b1-a1);v=np.cross(u0,u1);c=u0@u1;K=np.array([[0,-v[2],v[1]],[v[2],0,-v[0]],[-v[1],v[0],0]]);R=np.eye(3)+K+K@K/(1+c);P=q['POSITION'][0].astype(float)+T0-a0;s=P@u0;r=P-np.outer(s,u0);q['POSITION']=((a1+np.outer(s/np.linalg.norm(b0-a0)*np.linalg.norm(b1-a1),u1)+r@R.T-t1).astype('<f4'),q['POSITION'][1]);q['NORMAL']=((q['NORMAL'][0]@R.T).astype('<f4'),q['NORMAL'][1])
 def ends(P):
   V=np.unique(P.round(4),axis=0);c=V.mean(0);u=np.linalg.svd(V-c)[2][0];s=(V-c)@u;u,s=(u,s) if u[0]>0 else (-u,-s);return c+u*s.min(),c+u*s.max()
-def coil(c,u,r,n,rr=.005,k=10):   # 绳子绕几圈
+def coil(c,u,r,n,rr=.005,k=8):   # 绳子绕几圈
   c,u=np.array(c,float),unit(u);e=unit(np.cross(u,[0,1,0] if abs(u[1])<.9 else [1,0,0]));f=np.cross(u,e);R=[]
   for a in np.linspace(0,2*np.pi*n,k*n+1):
-    d=e*np.cos(a)+f*np.sin(a);o=c+d*r+u*(a/(2*np.pi)-n/2)*rr*2;R.append([o+d*rr*np.cos(b)+u*rr*np.sin(b) for b in np.arange(5)*2*np.pi/5])
+    d=e*np.cos(a)+f*np.sin(a);o=c+d*r+u*(a/(2*np.pi)-n/2)*rr*2;R.append([o+d*rr*np.cos(b)+u*rr*np.sin(b) for b in np.arange(4)*np.pi/2+.785])
   return loft(R)
 def hanapole(g,lod):   # 竹篙：平放在右边舱柱外面的三个木托上；橹：下头接一片桨叶，伸进水里
   o=prims(g,lod);N=lambda a,V:note('樱花小镇_赏花船',a,(V.min(0)+V.max(0))/2,np.ptp(V,0)) if lod=='近' else None
@@ -195,10 +195,10 @@ def hanapole(g,lod):   # 竹篙：平放在右边舱柱外面的三个木托上�
       for c,sz,ax in(([x,.731,1.395],(.10,.034,.04),np.array([[0,0,1],[0,1,0],[1,0,0]])),([x,.752,1.443],(.075,.022,.04),np.array([[0,1,0],[0,0,1],[1,0,0]]))):V,F=rbox(c,sz,ax,.004);addm(g,dark,V,F,wood(ax[0]));N('竹篙木托',V)
   if lod=='近':
     for s in np.linspace(-.44,.44,8):   # 竹节
-      V,F=coil([.10+s*L,y,z],[1,0,0],.0205,1,.0035);addm(g,q,V-t1,F,None if 'TEXCOORD_0' not in q else wood([1,0,0]));N('竹节',V)
+      c=np.array([.10+s*L,y,z]);a=np.arange(8)*np.pi/4+.39;V,F=loft([[c+[dx,r*np.cos(q_),r*np.sin(q_)] for q_ in a] for dx,r in((-.008,.0195),(0,.0245),(.008,.0195))],False);addm(g,q,V-t1,F,None if 'TEXCOORD_0' not in q else wood([1,0,0]));N('竹节',V)
   i,m,tx,t=o['橹'];q=g.M[m][0];P=q['POSITION'][0].astype(float)+t;k=P[:,1]<P[:,1].min()+.06;c=P[k].mean(0);d=unit([.10,-1,0]);w=np.array([1.,.10,0]);w=unit(w-d*(w@d));R=[]
   for s,hw,th in((-.10,.030,.030),(.0,.034,.028),(.07,.062,.018),(.20,.078,.013),(.42,.082,.010),(.47,.070,.007)):e=c+d*s;R.append([e+w*x*hw+np.array([0,0,1.])*zz*th for x,zz in((-1,0),(-.6,-1),(.6,-1),(1,0),(.6,1),(-.6,1))])
-  V,F=loft(R);addm(g,q,V-t,F,wood(d),smooth=.6);N('橹叶',V)
+  R=R if lod!='远' else [R[0],R[3],R[-1]];V,F=loft(R);addm(g,q,V-t,F,wood(d),smooth=.6);N('橹叶',V)
   # 橹后面那根销子原来是白的，改成铁
   for hq in H:
     p=hq['POSITION'][0];k=(p[:,0]<-5.68)&(p[:,1]>.79)&(p[:,1]<.835)&(abs(p[:,2])<.06)
@@ -250,7 +250,7 @@ def lakepole(g,lod):   # 抄网：杆子一直下来，脚顶在船板上；前�
   i,pm,ptx,pt=o['桨'];q=g.M[pm][0];a,b=ends(q['POSITION'][0].astype(float)+pt);tip=np.array([-2.20,.541,-.470]);fr=np.array([1.006,.4775,-.673]);d=unit(fr-tip);j=tip+d*.44
   lay(q,pt,a,b,j,fr,pt);w=unit(np.cross(d,[0,1,0]));n=np.cross(w,d);R=[]
   for x,hw,th in((0,.050,.005),(.03,.064,.007),(.25,.060,.009),(.38,.030,.014),(.46,.019,.019),(.52,.017,.017)):c=tip+d*x;R.append([c+w*u*hw+n*v*th for u,v in((-1,0),(-.6,-1),(.6,-1),(1,0),(.6,1),(-.6,1))])
-  V,F=loft(R);addm(g,q,V-pt,F,wood(d),smooth=.6);N('桨叶',V)
+  R=R if lod!='远' else [R[0],R[2],R[-1]];V,F=loft(R);addm(g,q,V-pt,F,wood(d),smooth=.6);N('桨叶',V)
   rail=H[ht.index(0)];plain=H[0]
   if lod=='远':return
   for s in(1,-1):
@@ -258,8 +258,8 @@ def lakepole(g,lod):   # 抄网：杆子一直下来，脚顶在船板上；前�
     up=np.array([0,1.,0]);ax=np.array([up,sd,h]);y1=c[1]-.0215
     for cc,sz,nm in((np.array([c[0],(top-.02+y1)/2,c[2]]),(y1-.005-top+.02,.034,.034),'网叉柱'),(np.array([c[0],y1-.011,c[2]]),(.022,.092,.036),'网叉托'),(c+sd*.037+up*.006,(.062,.018,.034),'网叉耳'),(c-sd*.037+up*.006,(.062,.018,.034),'网叉耳')):V,F=rbox(cc,sz,ax,.004);addm(g,rail,V,F,wood(up));N(nm,V)
     V,F=rbox([c[0],top+.008,c[2]],(.10,.022,.06),np.array([h,up,sd]),.004);addm(g,rail,V,F,wood(h));N('网叉座',V)
-    if lod=='近':V,F=coil(c+d*.035,d,.023,4,.004);addm(g,plain,V,F,None,lin('#cdb384'));N('扎绳',V)
-  if lod=='近':V,F=coil(A+u*.0,u,.032,5,.005);addm(g,plain,V,F,None,lin('#cdb384'));N('扎绳',V)
+    if lod=='近':V,F=coil(c+d*.035,d,.0225,3,.0045,7);addm(g,plain,V,F,None,lin('#cdb384'));N('扎绳',V)
+  if lod=='近':V,F=coil(A+u*.0,u,.031,3,.006,7);addm(g,plain,V,F,None,lin('#cdb384'));N('扎绳',V)
 if __name__=='__main__':
   O=sys.argv[2]   # python3 fixbow.py 原来的模型夹 出来的夹；原来的是提交 7b2af32 里这两个 glb
   for n,h in(('樱花小镇_赏花船',hana),('湖尾村_小渔船',lake)):

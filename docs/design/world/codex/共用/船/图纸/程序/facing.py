@@ -18,7 +18,7 @@ def both(f,out):   # 薄薄一片、两面都看得到的：背面再补一层
   for lod in('近','中','远'):
     L=[(i,t,q) for l,i,nm,t in g.nodes() if l==lod for q in g.M[g.j['nodes'][i]['mesh']]];Ps=[q['POSITION'][0][g.T(q)].astype(float)+t for i,t,q in L];F,B=tally(np.concatenate(Ps));o=0;c=0
     for (i,t,q),p in zip(L,Ps):
-      n=len(p);m=B[o:o+n]>40;o+=n
+      n=len(p);m=(B[o:o+n]>40)&(B[o:o+n]>.25*F[o:o+n]);o+=n
       if not m.any():continue
       T=g.T(q);ix=T[m][:,::-1].ravel();n0=len(q['POSITION'][0]);c+=m.sum()
       for a,(r,inf) in list(q.items()):
@@ -52,4 +52,6 @@ def run(f,out=None):
   if out:g.tidy();g.save(out)
 if __name__=='__main__':
   run(*sys.argv[1:])
-  if len(sys.argv)>2:both(sys.argv[2],sys.argv[2]);run(sys.argv[2])
+  if len(sys.argv)>2:
+    import slim;slim.run(sys.argv[2],sys.argv[2])   # 先减面，再补背面
+    both(sys.argv[2],sys.argv[2]);run(sys.argv[2])
