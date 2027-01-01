@@ -84,6 +84,12 @@ func decode(row):
 	item.mesh=mesh
 	item.name=row[0]
 	item.material_override=west_stone if shard==822 else (highway if row[0].begins_with("S") else material)
+	# B41 access spans. Use the adjoining road surface for the deck,
+	# preserving both the original concrete and the handrails.
+	if row[0] in ["路29","路30"]:
+		var joined:=ShaderMaterial.new()
+		joined.shader=preload("res://terrain/roadbridges/ring.gdshader")
+		item.material_override=joined
 	item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	if row[0]=="白帆大桥":
 		var marker=MeshInstance3D.new()

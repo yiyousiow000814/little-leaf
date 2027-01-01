@@ -200,11 +200,14 @@ func _mesh(id: int, lod: int, variant: int) -> ArrayMesh:
 # Continue the evergreen belt into the surrounding wild survey. The town
 # already uses tall firs on three in four wild sites. Keep the original
 # stems, clearance radius and understorey flags. Never touch planted rows.
+var ring_roots:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://terrain/tunnels/ring_roots.json"))
+
 func _fringe(key:int, groups:Array, floats:PackedFloat32Array) -> Array:
 	var base=Vector2(key%stride,key/stride)*span
 	if preload("res://terrain/places/kasa_boughs.gd").BOUNDS.grow(150.).intersects(Rect2(base,Vector2.ONE*span)):return preload("res://terrain/places/kasa_boughs.gd").fringe(self,key,groups,floats)
 	var evergreen := canopy_edge.has_area() and canopy_edge.grow(525.).intersects(Rect2(base,Vector2.ONE*span))
-	var mouth:=key in [4892,14872]
+	var bank:Array=ring_roots.get(str(key),[])
+	var mouth:=key==14872 or not bank.is_empty()
 	var removed:=0
 	if not mouth and not evergreen and not cherry.intersects(Rect2(base,Vector2.ONE*span)):
 		return [groups,floats]
@@ -218,7 +221,16 @@ func _fringe(key:int, groups:Array, floats:PackedFloat32Array) -> Array:
 			var row=floats.slice(index,index+16)
 			index+=16
 			# Roots in the two walls above the lower carriageways.
-			if mouth and (Vector2(row[3],row[11]).distance_to(Vector2(4074.125,2795.261))<.02 or Vector2(row[3],row[11]).distance_to(Vector2(4075.2,2800.))<.02 or Vector2(row[3],row[11]).distance_to(Vector2(3508.5,8462.))<.02 or Vector2(row[3],row[11]).distance_to(Vector2(3508.4,8457.6))<.02):
+			if key==14872 and (Vector2(row[3],row[11]).distance_to(Vector2(3508.5,8462.))<.02 or Vector2(row[3],row[11]).distance_to(Vector2(3508.4,8457.6))<.02):
+				removed+=16
+				continue
+			var removed_root:=false
+			for entry in bank:
+				if absf(row[3]-entry[0])<.01 and absf(row[11]-entry[2])<.01:
+					if entry[1]<0.:removed_root=true
+					else:row[7]=entry[1]
+					break
+			if removed_root:
 				removed+=16
 				continue
 			var output=kind
@@ -330,12 +342,16 @@ func _sprout(key: int,nodes: Array) -> void:
 		roots.append_array(nodes[i].multimesh.buffer.slice(0,16*int(group[2])))
 	# A clump can be several metres from its tree. The understorey
 	# samples the coarse DEM instead of the local tunnel cut.
-	if key in [4635,4636,4891,4892,14872]:
+	if key in [4635,4636,4891,4892,14872] or ring_roots.has(str(key)):
 		var clean:=PackedFloat32Array()
 		var routes=JSON.parse_string(FileAccess.get_file_as_string("res://terrain/tunnels/bore.json"))
 		for j in range(0,roots.size(),16):
 			var inside=false
 			var pt=Vector2(roots[j+3],roots[j+11])
+			for root in ring_roots.get(str(key),[]):
+				if pt.distance_squared_to(Vector2(root[0],root[2]))<.01:
+					inside=true
+					break
 			for sample in routes[24 if key==14872 else 27]:
 				if pt.distance_squared_to(Vector2(sample[0],sample[1]))<225. and absf(roots[j+7]-sample[2])<9.:
 					inside=true

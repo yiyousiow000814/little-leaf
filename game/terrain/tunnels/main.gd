@@ -30,6 +30,45 @@ func river(eye:Vector3):
 	for i in world.loaded:
 		world.tiles[i].material_override.set_shader_parameter("maple_river",crossing!=null)
 
+const LOOP := Vector3(4140.,0.,2860.)
+var ring: Node3D
+var ring_light := Vector4.INF
+
+func ring_road(eye: Vector3):
+	var gap := Vector2(eye.x-LOOP.x,eye.z-LOOP.z).length()
+	var reach := maxf(1580.,flight_radius()+210.)
+	if gap<reach and not ring:
+		ring=load("res://公路隧道/环林公路_2739/隧道.tscn").instantiate()
+		var cn:=SystemFont.new()
+		cn.font_names=PackedStringArray(["Microsoft YaHei","Noto Sans CJK SC","PingFang SC"])
+		ring.set("名牌的字体",cn)
+		# The kit aims its nameplates in global space during _ready.
+		# Place the assembled scene only after those transforms are set.
+		ring.position=Vector3.ZERO
+		add_child(ring)
+		ring.position=LOOP
+		ring.get_node("碰撞").collision_layer=8
+		ring.get_node("碰撞").collision_mask=0
+		# Road spans own their own collision. Join the gaps from the
+		# spans to the supplied portal floor with the trimmed road faces.
+		var deck:=ConcavePolygonShape3D.new()
+		deck.backface_collision=true
+		deck.set_faces(FileAccess.get_file_as_bytes(BASE+"ring_walk.bin").to_vector3_array())
+		var shape:=CollisionShape3D.new()
+		shape.shape=deck
+		shape.position=-LOOP
+		ring.get_node("碰撞").add_child(shape)
+		ring_light=Vector4.INF
+	elif gap>reach+155. and ring:
+		ring.queue_free()
+		ring=null
+	else:return
+	var world=get_parent()
+	if world.get("mats")==null:return
+	world.mats[0].set_shader_parameter("ring_road",ring!=null)
+	for i in world.loaded:
+		world.tiles[i].material_override.set_shader_parameter("ring_road",ring!=null)
+
 var walkways = preload("res://terrain/tunnels/walk.gd").new()
 
 
@@ -47,6 +86,12 @@ func _ready() -> void:
 		blocks[page][2]=size/40
 		approaches[blocks[page][0]]=river_pages.get_buffer(river_pages.get_32()).decompress(size,FileAccess.COMPRESSION_DEFLATE)
 	blocks[29][6]=24986.
+	var loop_pages=FileAccess.open(BASE+"ring_shell.bin",FileAccess.READ)
+	while loop_pages.get_position()<loop_pages.get_length():
+		var page=loop_pages.get_32()
+		var size=loop_pages.get_32()
+		blocks[page][2]=size/40
+		approaches[blocks[page][0]]=loop_pages.get_buffer(loop_pages.get_32()).decompress(size,FileAccess.COMPRESSION_DEFLATE)
 	source = FileAccess.open(BASE + "stone.bin", FileAccess.READ)
 	assert(source != null)
 	stone.shader = preload("res://terrain/tunnels/lining.gdshader")
@@ -68,12 +113,21 @@ var lighting=preload("res://terrain/tunnels/lamps.gd").new()
 func _process(_dt:float):
 	var sky=get_parent().get("sky")
 	if sky and sky.has_method("wheat_night"):lighting.exposure(sky.wheat_night())
+	if ring and sky and sky.has_method("wheat_sun"):
+		var sun:Vector3=sky.wheat_sun()*(1.-sky.wheat_night())
+		var state:=Vector4(sky.hour,sky.rain,sky.dusk,sky.env.tonemap_exposure)
+		if state!=ring_light:
+			ring_light=state
+			ring.set("天光",Vector3.ONE.lerp(Vector3(.15,.22,.43),sky.wheat_night()))
+			ring.set("太阳",sun)
+			ring.set("曝光",state.w)
 
 
 func _stream(eye: Vector3) -> void:
 	if source == null:
 		return
 	river(eye)
+	ring_road(eye)
 	lighting.focus(eye)
 	lighting.shields(self,eye)
 	walkways.focus(self,eye)

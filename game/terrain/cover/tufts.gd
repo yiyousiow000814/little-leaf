@@ -34,6 +34,8 @@ func setup(world, region:Image, nature:Image):
 		# B40 ships its own vegetation at the new cutting height.
 		var bank=JSON.parse_string(FileAccess.get_file_as_string("res://枫林隧道28/挖掉老地面的范围.json"))
 		plots.append([0,0,bank["范围"]])
+		var road=JSON.parse_string(FileAccess.get_file_as_string("res://公路隧道/环林公路_2739/接边.json"))
+		plots.append([0,0,road["老地面让开"]])
 		# Keep the approach verges out of the two ballast joins.
 		plots.append([0,0,[[24940,7220],[24949,7220],[24949,7231],[24940,7233]]])
 		plots.append([0,0,[[25106,7203],[25120,7203],[25120,7208],[25106,7208]]])

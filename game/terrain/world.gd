@@ -280,7 +280,7 @@ func load_foundations():
 	# Both layers store absolute offsets relative to the same 1 m tile.
 	# Apply thresholds last, exactly as in the collision walk.
 	foundations.clear()
-	for path in ["rooms/soil","rooms/thresholds","rooms/crossing56","outland/grade","terraces/soil","rooms/sill_grade","places/station_grade","elder/soil","places/station_fill","places/oldcity_grade","places/star_ground","places/snow4626","places/platform_grade","places/platform_out_grade","places/halls_grade","tram/sills","depots/grade","places/steps_grade","places/park48_grade","places/yard48","places/kasa298_grade","places/luoyu_grade","places/qiaotou_grade","places/snowgate_grade","places/qiaotou_pads","places/luoyu_pads","places/wheat_pads","places/nanmai_pads","places/dukou_pads","places/huwei_pads","places/dongcha_pads","rooms/room_pads","tunnels/maple_grade"]:
+	for path in ["rooms/soil","rooms/thresholds","rooms/crossing56","outland/grade","terraces/soil","rooms/sill_grade","places/station_grade","elder/soil","places/station_fill","places/oldcity_grade","places/star_ground","places/snow4626","places/platform_grade","places/platform_out_grade","places/halls_grade","tram/sills","depots/grade","places/steps_grade","places/park48_grade","places/yard48","places/kasa298_grade","places/luoyu_grade","places/qiaotou_grade","places/snowgate_grade","places/qiaotou_pads","places/luoyu_pads","places/wheat_pads","places/nanmai_pads","places/dukou_pads","places/huwei_pads","places/dongcha_pads","rooms/room_pads","tunnels/maple_grade","tunnels/ring_grade"]:
 		if not FileAccess.file_exists("res://terrain/"+path+".bin"):continue
 		var grades=FileAccess.open("res://terrain/"+path+".bin",FileAccess.READ)
 		while grades.get_position()<grades.get_length():
@@ -410,6 +410,10 @@ func refresh_page(i,nearby,relief_only=false):
 				preload("res://terrain/places/ferry_yard.gd").grade(self,origin,im)
 				preload("res://terrain/stations/oasis_world.gd").grade(self,origin,im)
 				loaded[i]=im
+			if item[0]=="tunnel_cut" and id=="5_3.bin":
+				var mask=FileAccess.get_file_as_bytes("res://terrain/tunnels/ring_cut.bin")
+				var clip=ImageTexture.create_from_image(Image.create_from_data(480,360,false,Image.FORMAT_R8,mask))
+				mat.set_shader_parameter("ring_mask",clip)
 			if item[0]=="local_tint":
 				# Shell stores paving indices in the RGB slots. Keep the biome
 				# underneath its streets and the full authored elevation grid.

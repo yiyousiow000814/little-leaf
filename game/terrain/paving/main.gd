@@ -64,10 +64,19 @@ func _load_section(id: int, row: Array) -> void:
 		var verts:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
 		var uv:PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV]
 		var indices:PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
-		for point in repairs[2]:
-			indices.append(verts.size())
-			verts.append(Vector3(point[0],point[1],point[2]))
-			uv.append(Vector2(point[3],0.))
+		# The new shell contains the whole road, including the formerly
+		# patched piece under the trail. Keep the actual trail above it.
+		var clip=FileAccess.open("res://terrain/tunnels/ring_road.bin",FileAccess.READ)
+		var n=clip.get_32()
+		var border=clip.get_32()
+		var kept=clip.get_buffer(4*n).to_int32_array()
+		var keep:=PackedInt32Array()
+		for face in kept:
+			for i in 3:keep.append(indices[face*3+i])
+		for i in border:keep.append(verts.size()+i)
+		indices=keep
+		verts.append_array(clip.get_buffer(12*border).to_vector3_array())
+		uv.append_array(clip.get_buffer(8*border).to_vector2_array())
 		arrays[Mesh.ARRAY_VERTEX]=verts
 		arrays[Mesh.ARRAY_TEX_UV]=uv
 		arrays[Mesh.ARRAY_INDEX]=indices

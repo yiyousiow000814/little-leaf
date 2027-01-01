@@ -217,6 +217,15 @@ func local_map(base:Vector2i):
 			var packed=file.get_32()
 			file.seek(file.get_position()+packed)
 			var cut=Image.create_from_data(769,769,false,Image.FORMAT_R8,world.chunk(file))
+			# B41 supplies its own hillside. Retire old field and stream
+			# paint where the new west wing walls meet the bank.
+			if id=="5_3.bin":
+				var mask=Image.create_from_data(480,360,false,Image.FORMAT_R8,FileAccess.get_file_as_bytes("res://terrain/tunnels/ring_cut.bin"))
+				mask.resize(240,180,Image.INTERPOLATE_BILINEAR)
+				var at=Vector2i(4020,2750)-corner
+				for y in 180:
+					for x in 240:
+						if mask.get_pixel(x,y).r>.25:cut.set_pixel(at.x+x,at.y+y,Color.WHITE)
 			if fine_cache.size()>=6:fine_cache.erase(fine_cache.keys()[0])
 			fine_cache[id]=[lift,cut]
 		var src=Rect2i(common.position-corner,common.size)

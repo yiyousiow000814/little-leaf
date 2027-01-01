@@ -22,7 +22,15 @@ func load_map(parent:Node3D):
 	page=ImageTexture.create_from_image(Image.create_from_data(1024,512,false,Image.FORMAT_RF,raw.slice(0,first)))
 	cells=ImageTexture.create_from_image(Image.create_from_data(WIDTH,h,false,Image.FORMAT_RGBAH,raw.slice(first)))
 	lights=ImageTexture.create_from_image(Image.create_from_data(n,1,false,Image.FORMAT_RGBF,fixtures.to_byte_array()))
+	var road=JSON.parse_string(FileAccess.get_file_as_string("res://terrain/tunnels/bore.json"))[26]
 	for at in fixtures:
+		if at.y>180. and at.x>4040. and at.x<4240. and at.z>2770. and at.z<2920.:
+			var retired:=false
+			for p in road:
+				if Vector2(at.x,at.z).distance_to(Vector2(p[0],p[1]))<11.:
+					retired=true
+					break
+			if retired:continue
 		if at.x>24986. and at.x<25048. and at.z>7202. and at.z<7225.:continue
 		var key=Vector2i(floori(at.x/40.),floori(at.z/40.))
 		if not sectors.has(key):sectors[key]=[]
@@ -81,7 +89,7 @@ func shields(parent:Node3D,eye:Vector3):
 	if bores.is_empty():
 		var lines=JSON.parse_string(FileAccess.get_file_as_string("res://terrain/tunnels/bore.json"))
 		for i in lines.size():
-			if i==49:continue # Supplied shell owns this entire siding.
+			if i in [26,49]:continue # Supplied shell owns this entire siding.
 			var ridge=PackedVector3Array()
 			var bounds:AABB
 			for row in lines[i]:

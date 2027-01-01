@@ -103,6 +103,8 @@ bool inside_portal(vec3 mouth,vec2 out_dir){
 #include "res://terrain/places/forecourts.gdshaderinc"
 // B40. Use the authored boundary, including the narrow west throat.
 // Leave the water pass and the distant relief untouched.
+uniform bool ring_road=false;
+uniform sampler2D ring_mask:filter_linear,repeat_disable;
 uniform bool maple_river=false;
 const vec2 river_bank[15] = vec2[15](
  vec2(-72.0,-8.4),
@@ -135,6 +137,8 @@ bool river_site(vec2 pos){
  return inside;
 }
 void fragment(){
+ if(ring_road && layer==0 && fine_page && all(lessThan(abs(p.xz-vec2(4140.,2840.)),vec2(120.,90.)))
+    && texture(ring_mask,(p.xz-vec2(4020.,2750.))/vec2(240.,180.)).r>.5)discard;
  if(maple_river && layer==0 && river_site(p.xz))discard;
  if(water_cut(CAMERA_VISIBLE_LAYERS,p.y))discard;
  if(connected && layer==0 && leaf_stairs(p.xz))discard;
