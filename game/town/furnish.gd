@@ -304,6 +304,12 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 				prop[6]=change[4]
 				if change.size()>5:prop[5]=change[5]
 				if change.size()>6:prop.append(change[6])
+	if district=="cloud" and id=="2286":
+		for prop in layout[0]:
+			if prop[0]=="灰泥长凳_B@云":
+				prop[1]=.83
+				prop[3]= -.63
+				prop[4]=PI
 	if district=="breeze" and id=="16693":
 		# Clear the new north stair and keep the two bamboo seats usable.
 		for prop in layout[0]:

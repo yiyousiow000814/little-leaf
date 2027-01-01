@@ -402,6 +402,23 @@ func _bind(plan: Array, parent: Node3D):
 		if district=="outland" and kind==2 and TOWER_DEPTH.has(id):
 			if id=="2511": _inset_tower_lining(rows)
 			_tower_plaster(rows,TOWER_DEPTH[id],atan2(house.global_basis.x.z,house.global_basis.x.x))
+		if district=="cloud" and id=="2286" and kind==0:
+			# Move the dado and skirting from the former west window
+			# to the new south window. Keep the opening clear to 2.35 m.
+			for j in [0,1]:
+				var k=(90+j)*20
+				rows[k+8]= -1.36
+				rows[k+11]= -2.18
+				k+=40
+				rows[k+8]= -4.927
+				rows[k+11]= -6.5035
+				k+=40
+				rows[k]= -1.17
+				rows[k+3]=1.22
+				rows[k+8]=0.
+				rows[k+10]= -rows[k+2]
+				rows[k+2]=0.
+				rows[k+11]= -.4
 		if district=="outland" and id in ["1933","1951"]:preload("res://terrain/outland/platform_well.gd").room(id,rows,kind)
 		if district=="outland" and kind==1:preload("res://terrain/outland/station_jamb.gd").room(id,rows)
 		if district=="leaf" and id=="17652" and kind==2:
