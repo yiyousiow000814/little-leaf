@@ -87,7 +87,8 @@ func 材质(n: String) -> Material:
 func _ready() -> void:
 	D = scene_file_path.get_base_dir() + "/"
 	J = JSON.parse_string(FileAccess.get_file_as_string(D + "灯.json"))
-	for f in ["洞身", "灯和牌子", "栏杆", "洞口和翼墙", "盖土", "挡光壳"]:
+	for f in ["洞身", "灯和牌子", "栏杆", "洞口和翼墙", "盖土", "挡光壳", "远处"]:
+		if f == "远处" and not ResourceLoader.exists(D + "模型/远处.glb"): continue
 		var g: Node3D = load(D + "模型/" + f + ".glb").instantiate()
 		g.name = f
 		add_child(g)
@@ -100,10 +101,29 @@ func _ready() -> void:
 			if f == "灯和牌子": n.visibility_range_end = 160.
 			for i in n.mesh.get_surface_count():
 				n.set_surface_override_material(i, 材质(n.mesh.surface_get_material(i).resource_name))
+	_far()
 	_grass()
 	_lamps()
 	_collide()
 	_gear()
+
+# 远近两套：离模型最外边 150 米以外换成简单的。细的先多留 3 米，不会两个都没有
+func _far() -> void:
+	if not has_node("远处"): return
+	var far := {}
+	for n: MeshInstance3D in get_node("远处").find_children("*", "MeshInstance3D", true, false): far[String(n.name)] = n
+	for f in ["洞身", "洞口和翼墙", "盖土"]:
+		for n: MeshInstance3D in get_node(f).find_children("*", "MeshInstance3D", true, false):
+			var k := String(n.name)
+			if k.begins_with("翼墙_"): k = "洞口_" + k.split("_")[1]
+			if k.begins_with("藤"): n.visibility_range_end = 150.; continue
+			var p: MeshInstance3D = far.get("远" + k)
+			if p == null: continue
+			var c := p.get_aabb()
+			var r := 150. + c.size.length() * .5 + (c.get_center() - n.get_aabb().get_center()).length()
+			n.visibility_range_end = r + 3.
+			p.visibility_range_begin = 150. + c.size.length() * .5
+			p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if k.begins_with("洞身") else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 func _lamps() -> void:
 	for q in J["灯"]:

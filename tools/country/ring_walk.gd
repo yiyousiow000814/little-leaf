@@ -44,7 +44,9 @@ func run():
 	world.manual=true
 	root.add_child(world)
 	world.set_process(false)
-	world.cam.look_at_from_position(Vector3(4140.,200.,2860.),Vector3(4140.,198.,2870.))
+	var east:bool="--dong" in OS.get_cmdline_user_args()
+	var site:=Vector3(14750.,0.,6870.) if east else Vector3(4140.,0.,2860.)
+	world.cam.look_at_from_position(site+Vector3.UP*190.,site+Vector3.BACK)
 	world.update_lod(true)
 	for j in 65:
 		if j%5==0:world.update_lod()
@@ -52,12 +54,23 @@ func run():
 	await physics_frame
 	space=world.get_world_3d().direct_space_state
 
-	var tunnel=world.get_node("tunnels").ring
-	if not tunnel or tunnel.global_position!=Vector3(4140.,0.,2860.):
+	var tunnel=world.get_node("tunnels").get("dong" if east else "ring")
+	if not tunnel or tunnel.global_position!=site:
 		print("FAIL kit")
 		quit(1)
 		return
-	var spec=JSON.parse_string(FileAccess.get_file_as_string("res://公路隧道/环林公路_2739/尺寸和位置.json"))
+	var spec=JSON.parse_string(FileAccess.get_file_as_string(tunnel.scene_file_path.get_base_dir()+"/尺寸和位置.json"))
+	for l in tunnel.find_children("*","Label3D",true,false):
+		assert(l.global_position.distance_to(site)<320.)
+	if east:
+		assert(tunnel._fans.size()>0)
+		var prev=tunnel._fans[0].basis
+		for i in 6:await process_frame
+		if tunnel._fans[0].basis==prev:
+			print('FAIL rotation ',tunnel.is_processing(),tunnel.can_process())
+			quit(1)
+			return
+		print('PASS rotation ',tunnel._fans.size())
 	var points=spec["中线"]
 	for offset in [0.,6.86,-6.86]:
 		var line=[]
@@ -77,7 +90,7 @@ func run():
 		var axis=Vector3(port["朝外"][0],0.,port["朝外"][1])
 		for u in [-3.,0.,3.]:
 			var line=[]
-			for j in range(-2,16):
+			for j in range(-2,12 if east else 16):
 				var pt=start+axis*j+Vector3(axis.z,0.,-axis.x)*u
 				# Follow the measured camber of each approach.
 				var floor_point=floor_at(pt+Vector3.UP*2.)

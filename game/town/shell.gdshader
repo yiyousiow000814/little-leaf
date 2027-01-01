@@ -91,6 +91,15 @@ void fragment() {
     if(layer==3) surface=pow(vec3(.473,.494,.508)+noise_amount,vec3(2.12));
     if(layer==6) surface=pow(vec3(.863,.818,.721),vec3(2.12));
     if(layer==10) surface=pow(vec3(.972,.961,.874),vec3(2.12));
+    // The east approach to Dongwang changes road banks on a ragged
+    // triangle edge. Continue the rural asphalt across that edge before
+    // blending back to the town's lighter paving.
+    if (layer==3 || layer==10) {
+        float join=1.-smoothstep(18.,64.,distance(place.xz,vec2(14958.72,6841.77)));
+        ALBEDO=mix(ALBEDO,surface,join);
+        EMISSION*=1.-join;
+        ROUGHNESS=mix(ROUGHNESS,.93,join);
+    }
     illuminate(CAMERA_POSITION_WORLD,place,surface,ALBEDO,EMISSION);
 #endif
 #endif

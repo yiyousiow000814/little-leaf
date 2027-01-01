@@ -1,12 +1,14 @@
-"""Join #740 B41 to the atlas, old road and forest. Run at repo root."""
-import json, struct, zlib
+"""Join #740 B41 to the atlas, old road and forest. Run at repo root, again with --dong for B43."""
+import json, struct, zlib, sys
 from pathlib import Path
 from scipy.ndimage import map_coordinates
 from scipy.spatial import cKDTree
 def read(path):
     return json.loads(path.read_bytes())
 f=Path('game/terrain/places')
-KIT=Path('game/公路隧道/环林公路_2739')
+east='--dong' in sys.argv
+prefix='dong' if east else 'ring'
+KIT=Path('game/公路隧道')/('东望公路_140' if east else '环林公路_2739')
 q=read(KIT/'接边.json')
 import numpy as np,shapely
 T=f.parent/'tunnels'
@@ -20,7 +22,7 @@ def stone(i):
 def roadChunks():
  raw=(T.parent/'paving/index.bin').read_bytes()
  for j,(k,x,z,r,t,off,m,n,cnt) in enumerate(struct.iter_unpack('<4s4f4I',raw)):
-  if x>4260 or z>2950 or r<4010 or t<2740:continue
+  if x>reg.bounds[2] or z>reg.bounds[3] or r<reg.bounds[0] or t<reg.bounds[1]:continue
   name=k.strip(b'\x00').decode()
   with (T.parent/'paving'/(name+'.bin')).open('rb') as g:g.seek(off);buf=zlib.decompress(g.read(m))
   v=np.frombuffer(buf,'f',cnt*3,0).reshape(-1,3)
@@ -49,15 +51,15 @@ def shell():
             out.write(struct.pack('<III',i,len(data),len(zipdata))+zipdata)
 
 def grade():
-    z,x=np.mgrid[2750:2930:.5,4020:4260:.5]
+    x0,z0,x1,z1=(14510,6750,14990,6910) if east else (4020,2750,4260,2930)
+    z,x=np.mgrid[z0:z1:.5,x0:x1:.5]
     mask=shapely.contains_xy(reg.buffer(-.06),x+.25,z+.25)
-    (T/'ring_cut.bin').write_bytes((mask.astype('u1')*255).tobytes())
+    (T/(prefix+'_cut.bin')).write_bytes((mask.astype('u1')*255).tobytes())
     def unpack(name):
         a=(T.parent/'atlas'/name).read_bytes()
         return np.frombuffer(zlib.decompress(a[8:]),'<f4')
     dem=unpack('full.bin').reshape(2934,4668)
-    delta=unpack('5_3.bin').reshape(769,769)
-    z,x=np.mgrid[2740:2940,4011:4270]
+    z,x=np.mgrid[z0-12:z1+12,x0-12:x1+12]
     points=shapely.points(x,z)
     ds=shapely.distance(reg.exterior,points)
     near=(ds<10)&(~shapely.contains_xy(reg,x,z)|(ds<1.5))
@@ -65,18 +67,49 @@ def grade():
     along=shapely.line_locate_point(reg.exterior,shapely.points(q['老地面让开']))
     target=np.interp(u,along,q['接边的高度'],period=reg.length)
     base=map_coordinates(dem,[(z[near]-3)/6,(x[near]-3)/6],order=1)
-    a,b=x[near]-3843,z[near]-2307
     w=np.clip((10-ds[near])/9.,0,1)
-    level=delta[b,a]
-    revised=level+(target-base-level)*w*w*(3.-2.*w)
-    with (T/'ring_grade.bin').open('wb') as out:
-        out.write(struct.pack('<16sI',b'5_3.bin',len(level)))
-        for i,y in zip(a+b*769,revised):out.write(struct.pack('<If',i,y))
+    with (T/(prefix+'_grade.bin')).open('wb') as out:
+        for page in (['18_8.bin','19_8.bin','18_9.bin','19_9.bin'] if east else ['5_3.bin']):
+            tx,tz=map(int,page[:-4].split('_'))
+            a,b=x[near]-768*tx-3,z[near]-768*tz-3
+            inside=(a>=0)&(b>=0)&(a<=768)&(b<=768)
+            if not inside.any():continue
+            delta=unpack(page).reshape(769,769)
+            level=delta[b[inside],a[inside]]
+            weight=w[inside]
+            revised=level+(target[inside]-base[inside]-level)*weight**2*(3.-2.*weight)
+            out.write(struct.pack('<16sI',page.encode(),len(level)))
+            for i,y in zip((a+b*769)[inside],revised):out.write(struct.pack('<If',i,y))
+
+
+def kiln():
+    # Dongwang's east approach is in the town bank. Move just the
+    # crossing triangles into the rural page so they share the same trim.
+    p,d,h=ports[1]
+    parts=[]
+    with (T/'dong_kiln.bin').open('wb') as out, Path('game/town/kiln/streets00.bin').open('rb') as file:
+        for off,kind in [(0,3),(66762,3),(1073088,10),(1076260,10)]:
+            file.seek(off)
+            n,m=struct.unpack('<II',file.read(8))
+            v=np.frombuffer(zlib.decompress(file.read(m)),'f').reshape(-1,3,3)
+            mid=v.mean(1)
+            gap,ix=tree.query(mid[:,[0,2]])
+            take=(gap<14.)&(abs(mid[:,1]-spine[ix,2])<3.)
+            ranges=np.flatnonzero(np.diff(np.r_[False,~take,False].astype(int))).astype('<u4')
+            out.write(struct.pack('<III',off,len(v),len(ranges))+ranges.tobytes())
+            tri=np.zeros((take.sum(),3,5),'f')
+            tri[:,:,:3]=v[take]
+            tri[:,:,3]=kind
+            parts.append(tri)
+    return np.concatenate(parts)
+
 
 def road():
     # Keep the crossing trail above the roof. Crop carriageway triangles
     # on the two tangent planes, including kerbs and stripes.
-    _,_,_,tri=next(r for r in roadChunks() if r[1:3]==('C2',16037))
+    key=('H4',1342478) if east else ('C2',16037)
+    _,_,_,tri=next(r for r in roadChunks() if r[1:3]==key)
+    if east:tri=np.concatenate((tri,kiln()))
     mid=tri.mean(1)
     dist,idx=tree.query(mid[:,[0,2]])
     use=(dist<15.) & (abs(mid[:,1]-spine[idx,2])<5.)
@@ -120,8 +153,8 @@ def road():
     edge=np.array(border,dtype='<f4')
     deck=edge.reshape(-1,3,5)
     deck=deck[np.isin(deck[:,0,3],[3,6]),:,:3]
-    (T/'ring_walk.bin').write_bytes(deck.tobytes())
-    with (T/'ring_road.bin').open('wb') as out:
+    (T/(prefix+'_walk.bin')).write_bytes(deck.tobytes())
+    with (T/(prefix+'_road.bin')).open('wb') as out:
         out.write(struct.pack('<II',len(keep),len(edge)))
         out.write(keep.astype('<i4').tobytes()+edge[:,:3].tobytes()+edge[:,3:].tobytes())
 
@@ -160,7 +193,8 @@ def roots():
     (T/'ring_roots.json').write_bytes((json.dumps(data,indent=1)+'\n').encode())
 
 if __name__=='__main__':
-    shell()
     grade()
     road()
-    roots()
+    if not east:
+        shell()
+        roots()

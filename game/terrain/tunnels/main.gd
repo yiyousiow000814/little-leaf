@@ -34,40 +34,53 @@ const LOOP := Vector3(4140.,0.,2860.)
 var ring: Node3D
 var ring_light := Vector4.INF
 
-func ring_road(eye: Vector3):
-	var gap := Vector2(eye.x-LOOP.x,eye.z-LOOP.z).length()
+const EAST := Vector3(14750.,0.,6870.)
+var dong: Node3D
+
+func road_kit(eye: Vector3,scene:Node3D,site:Vector3,kit:String,prefix:String)->Node3D:
+	var gap := Vector2(eye.x-site.x,eye.z-site.z).length()
 	var reach := maxf(1580.,flight_radius()+210.)
-	if gap<reach and not ring:
-		ring=load("res://公路隧道/环林公路_2739/隧道.tscn").instantiate()
+	if gap<reach and not scene:
+		scene=load("res://公路隧道/"+kit+"/隧道.tscn").instantiate()
 		var cn:=SystemFont.new()
 		cn.font_names=PackedStringArray(["Microsoft YaHei","Noto Sans CJK SC","PingFang SC"])
-		ring.set("名牌的字体",cn)
+		scene.set("名牌的字体",cn)
 		# The kit aims its nameplates in global space during _ready.
 		# Place the assembled scene only after those transforms are set.
-		ring.position=Vector3.ZERO
-		add_child(ring)
-		ring.position=LOOP
-		ring.get_node("碰撞").collision_layer=8
-		ring.get_node("碰撞").collision_mask=0
+		scene.position=Vector3.ZERO
+		add_child(scene)
+		scene.position=site
+		scene.get_node("碰撞").collision_layer=8
+		scene.get_node("碰撞").collision_mask=0
 		# Road spans own their own collision. Join the gaps from the
 		# spans to the supplied portal floor with the trimmed road faces.
 		var deck:=ConcavePolygonShape3D.new()
 		deck.backface_collision=true
-		deck.set_faces(FileAccess.get_file_as_bytes(BASE+"ring_walk.bin").to_vector3_array())
+		deck.set_faces(FileAccess.get_file_as_bytes(BASE+prefix+"_walk.bin").to_vector3_array())
 		var shape:=CollisionShape3D.new()
 		shape.shape=deck
-		shape.position=-LOOP
-		ring.get_node("碰撞").add_child(shape)
+		shape.position=-site
+		scene.get_node("碰撞").add_child(shape)
 		ring_light=Vector4.INF
-	elif gap>reach+155. and ring:
-		ring.queue_free()
-		ring=null
-	else:return
+	elif gap>reach+155. and scene:
+		scene.queue_free()
+		scene=null
+	return scene
+
+func road_tunnels(eye:Vector3):
+	var old_ring:=ring
+	var old_dong:=dong
+	ring=road_kit(eye,ring,LOOP,"环林公路_2739","ring")
+	dong=road_kit(eye,dong,EAST,"东望公路_140","dong")
+	if ring==old_ring and dong==old_dong:return
 	var world=get_parent()
 	if world.get("mats")==null:return
-	world.mats[0].set_shader_parameter("ring_road",ring!=null)
 	for i in world.loaded:
-		world.tiles[i].material_override.set_shader_parameter("ring_road",ring!=null)
+		var mat=world.tiles[i].material_override
+		mat.set_shader_parameter("ring_road",ring!=null)
+		mat.set_shader_parameter("dong_road",dong!=null)
+	world.mats[0].set_shader_parameter("ring_road",ring!=null)
+	world.mats[3].set_shader_parameter("dong_road",dong!=null)
 
 var walkways = preload("res://terrain/tunnels/walk.gd").new()
 
@@ -92,6 +105,10 @@ func _ready() -> void:
 		var size=loop_pages.get_32()
 		blocks[page][2]=size/40
 		approaches[blocks[page][0]]=loop_pages.get_buffer(loop_pages.get_32()).decompress(size,FileAccess.COMPRESSION_DEFLATE)
+	# B43 owns the entirety of both old tunnel pages, no other bore.
+	assert(blocks[17][0]==1236840 and blocks[18][0]==1267534)
+	blocks.remove_at(18)
+	blocks.remove_at(17)
 	source = FileAccess.open(BASE + "stone.bin", FileAccess.READ)
 	assert(source != null)
 	stone.shader = preload("res://terrain/tunnels/lining.gdshader")
@@ -113,21 +130,23 @@ var lighting=preload("res://terrain/tunnels/lamps.gd").new()
 func _process(_dt:float):
 	var sky=get_parent().get("sky")
 	if sky and sky.has_method("wheat_night"):lighting.exposure(sky.wheat_night())
-	if ring and sky and sky.has_method("wheat_sun"):
+	if (ring or dong) and sky and sky.has_method("wheat_sun"):
 		var sun:Vector3=sky.wheat_sun()*(1.-sky.wheat_night())
 		var state:=Vector4(sky.hour,sky.rain,sky.dusk,sky.env.tonemap_exposure)
 		if state!=ring_light:
 			ring_light=state
-			ring.set("天光",Vector3.ONE.lerp(Vector3(.15,.22,.43),sky.wheat_night()))
-			ring.set("太阳",sun)
-			ring.set("曝光",state.w)
+			for kit in [ring,dong]:
+				if not kit:continue
+				kit.set("天光",Vector3.ONE.lerp(Vector3(.15,.22,.43),sky.wheat_night()))
+				kit.set("太阳",sun)
+				kit.set("曝光",state.w)
 
 
 func _stream(eye: Vector3) -> void:
 	if source == null:
 		return
 	river(eye)
-	ring_road(eye)
+	road_tunnels(eye)
 	lighting.focus(eye)
 	lighting.shields(self,eye)
 	walkways.focus(self,eye)

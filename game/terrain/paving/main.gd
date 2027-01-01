@@ -60,13 +60,14 @@ func _load_section(id: int, row: Array) -> void:
 		arrays[Mesh.ARRAY_VERTEX]=verts
 	arrays[Mesh.ARRAY_TEX_UV] = raw.slice(count * 12, count * 20).to_vector2_array()
 	arrays[Mesh.ARRAY_INDEX] = raw.slice(count * 20).to_int32_array()
-	if not repairs.is_empty():
+	var dong:bool=row[0]=="H4" and row[3]==1342478
+	if dong or not repairs.is_empty():
 		var verts:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
 		var uv:PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV]
 		var indices:PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
 		# The new shell contains the whole road, including the formerly
 		# patched piece under the trail. Keep the actual trail above it.
-		var clip=FileAccess.open("res://terrain/tunnels/ring_road.bin",FileAccess.READ)
+		var clip=FileAccess.open("res://terrain/tunnels/%s_road.bin"%("dong" if dong else "ring"),FileAccess.READ)
 		var n=clip.get_32()
 		var border=clip.get_32()
 		var kept=clip.get_buffer(4*n).to_int32_array()

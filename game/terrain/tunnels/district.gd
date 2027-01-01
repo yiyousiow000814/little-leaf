@@ -4,6 +4,17 @@ var street:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://ter
 var street_slot:int
 var asphalt:=ShaderMaterial.new()
 
+func _init():
+	var path="town/kiln/streets00.bin"
+	var clip=FileAccess.open("res://terrain/tunnels/dong_kiln.bin",FileAccess.READ)
+	if not keep.has(path):keep[path]={}
+	while clip.get_position()<clip.get_length():
+		var key=str(clip.get_32())
+		var count=clip.get_32()
+		var ranges=[]
+		for i in range(0,clip.get_32(),2):ranges.append([clip.get_32(),clip.get_32()])
+		keep[path][key]=[count,ranges]
+
 func reserve(materials:Array):
 	street_slot=materials.size()
 	asphalt.shader=Shader.new()
