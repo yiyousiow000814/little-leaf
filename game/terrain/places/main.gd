@@ -705,6 +705,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			fp.seek(rows[i+1])
 			var edges := []
 			var packet=[block(fp),block(fp),block(fp)]
+			preload("res://terrain/places/coach_markings.gd").align_paint(source,rows[i+1],packet)
 			if source=="shell/island.bin" and island.island_keys.has(rows[i+1]):
 				for slot in 3:
 					packet[slot]=preload("res://shell/pearl.gd").adjust(island.island_keys[rows[i+1]],packet[slot].to_color_array() if slot==2 else packet[slot].to_vector3_array(),slot==0).to_byte_array()
