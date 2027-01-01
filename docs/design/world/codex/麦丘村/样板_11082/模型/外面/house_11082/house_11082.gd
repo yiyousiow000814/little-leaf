@@ -48,15 +48,19 @@ func _ready() -> void:
 	for piece in $Outside.get_children():
 		for m in piece.find_children("*", "MeshInstance3D", true, false):
 			_dress(m)
-			# 瓦是一片一片的，直接投影会漏光；影子由 roof_shadow 来投
-			if piece.name == "house_roof":
+			# 瓦和石头是一块一块的，自己投影会漏光、会在自己身上出条纹；
+			# 影子由 roof_shadow（屋顶）和 wall_shadow（往里缩 6 厘米的实心墙）来投
+			if piece.name in ["house_roof", "house_body", "yard_wall"]:
 				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			m.visibility_range_end = PLANT_END if piece.name in PLANTS else NEAR_END
 			m.visibility_range_end_margin = 6.0
-	for m in $window_rooms.find_children("*", "MeshInstance3D", true, false) + $ground.find_children("*", "MeshInstance3D", true, false):
+	for m in $window_rooms.find_children("*", "MeshInstance3D", true, false):
+		_dress(m, true)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for m in $ground.find_children("*", "MeshInstance3D", true, false):
 		_dress(m)
 	$grass.material_override = _leaf_material()
-	for m in $roof_shadow.find_children("*", "MeshInstance3D", true, false):
+	for m in $roof_shadow.find_children("*", "MeshInstance3D", true, false) + $wall_shadow.find_children("*", "MeshInstance3D", true, false):
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		m.visibility_range_end = NEAR_END
 	for m in $far.find_children("*", "MeshInstance3D", true, false):
@@ -83,12 +87,13 @@ func toggle(id: String) -> void:
 	set_open(id, not is_open(id))
 
 ## 材质：模型里的 mq_ 材质换成动画风的。颜色来自模型的顶点颜色，贴图只有很轻的深浅。
-func _dress(m: MeshInstance3D) -> void:
+## room：窗后面的房间，太阳照不进去。
+func _dress(m: MeshInstance3D, room := false) -> void:
 	for i in m.mesh.get_surface_count():
 		var old := m.mesh.surface_get_material(i)
 		if old == null:
 			continue
-		var id := old.resource_name
+		var id := old.resource_name + ("_room" if room else "")
 		if not _made.has(id):
 			var mat := ShaderMaterial.new()
 			mat.resource_name = id
@@ -101,6 +106,8 @@ func _dress(m: MeshInstance3D) -> void:
 					mat.shader = SURFACE
 			if old is BaseMaterial3D and old.albedo_texture:
 				mat.set_shader_parameter("detail", old.albedo_texture)
+			if room:
+				mat.set_shader_parameter("sun_on", 0.0)
 			mat.set_shader_parameter("ground", global_position.y - 0.15)
 			_made[id] = mat
 		m.set_surface_override_material(i, _made[id])
