@@ -4,6 +4,7 @@ render_mode cull_disabled, diffuse_burley;
 #else
 render_mode cull_disabled, diffuse_burley, specular_disabled;
 #endif
+#include "res://terrain/places/mai_sun.gdshaderinc"
 #include "res://town/relative.gdshaderinc"
 #ifndef PANE
 #include "res://town/surface_life.gdshaderinc"
@@ -59,6 +60,13 @@ void fragment() {
     ROUGHNESS = surface_roughness;
     EMISSION = light_color * energy;
 #ifndef PANE
+    if(leaf_town>0.){
+        vec3 a,b;
+        vec3 rgb=OUTPUT_IS_SRGB?color:lin_hex(color);
+        mai_pair(rgb*255.,rgb*vec3(176.,181.,211.),rgb*vec3(81.,99.,148.),1.,a,b);
+        ALBEDO=mix(ALBEDO,a,leaf_town*(1.-mai_cycle.y));
+        EMISSION=mix(EMISSION,b+light_color*energy,leaf_town);
+    }
     if (storm_wet > 0. || storm_amount > 0.) {
         storm_finish(place, n, normalize(CAMERA_POSITION_WORLD - place), false, color.r, ALBEDO, ROUGHNESS);
     }
@@ -68,7 +76,7 @@ void fragment() {
         EMISSION+=.9*lit*vec3(1.,.638,.289);
     }
     // Walls see the bright street, roofs and roads see the sky.
-    EMISSION += ALBEDO * mix(vec3(1., .88, .62) * 3.6, vec3(1., .80, .26) * 1.2, clamp(n.y, 0., 1.)) * bounce
+    EMISSION += (1.-leaf_town)*ALBEDO * mix(vec3(1., .88, .62) * 3.6, vec3(1., .80, .26) * 1.2, clamp(n.y, 0., 1.)) * bounce
         * mix(2.3, 1., smoothstep(.15, .62, dot(paint.rgb, vec3(.3, .59, .11))));
 #endif
 #ifdef PANE

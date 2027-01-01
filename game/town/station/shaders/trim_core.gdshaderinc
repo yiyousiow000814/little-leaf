@@ -52,5 +52,6 @@ void fragment(){
  ALBEDO=c*.36;float f=pow(1.-clamp(dot(n,VIEW),0.,1.),4.);
  EMISSION=c*shade_light(wn)*mix(.46,1.,ao)+sky_c*day_sky*f*.05*ao;
  NORMAL=n;ROUGHNESS=1.;
+ town_finish(c,ao,ALBEDO,EMISSION);
 }
 void light(){float n=dot(NORMAL,LIGHT);float l=smoothstep(-.05,.45,n);DIFFUSE_LIGHT+=l*ATTENUATION*LIGHT_COLOR/PI;}

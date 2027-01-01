@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_disabled;
+#include "res://terrain/places/mai_sun.gdshaderinc"
 #include "res://town/relative.gdshaderinc"
 #include "res://kit/thunder/wet.gdshaderinc"
 uniform float evening=0.;
@@ -148,6 +149,12 @@ void fragment(){
     EMISSION=(EMISSION+vec3(.089,.066,.037)*afternoon)*tie;
  }
  ROUGHNESS=.87;
- if(storm_wet>0. || storm_amount>0.)storm_finish(point,n,normalize(CAMERA_POSITION_WORLD-point),false,rgb.r,ALBEDO,ROUGHNESS);
  if(OUTPUT_IS_SRGB)ALBEDO=pow(ALBEDO,vec3(.4545));
+ if(leaf_town>0.){
+    vec3 a,b;
+    mai_pair(rgb*255.,rgb*vec3(170.,177.,207.),rgb*vec3(76.,96.,139.),1.,a,b);
+    ALBEDO=mix(ALBEDO,a,leaf_town*(1.-mai_cycle.y));
+    EMISSION=mix(EMISSION,b,leaf_town);
+ }
+ if(storm_wet>0. || storm_amount>0.)storm_finish(point,n,normalize(CAMERA_POSITION_WORLD-point),false,rgb.r,ALBEDO,ROUGHNESS);
 }

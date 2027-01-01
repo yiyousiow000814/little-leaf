@@ -79,8 +79,8 @@ func _process(dt):
 	if sky and absf(last_day - sky.day) > .001:
 		last_day = sky.day
 		for mat in kit["材质"]:
-			mat.set_shader_parameter("day_sky", Vector3(.055, .082, .18).lerp(Vector3.ONE * .78, last_day))
-			mat.set_shader_parameter("day_ground", Vector3(.07, .055, .1).lerp(Vector3.ONE * .78, last_day))
+			mat.set_shader_parameter("day_sky", Vector3(.102, .14, .265).lerp(Vector3.ONE * .78, last_day))
+			mat.set_shader_parameter("day_ground", Vector3(.108, .097, .155).lerp(Vector3.ONE * .78, last_day))
 			mat.set_shader_parameter("evening", 1.0 - last_day)
 	if lamps_auto and sky:
 		var power := 1.0-smoothstep(.11, .39, sky.day)

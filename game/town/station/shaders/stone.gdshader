@@ -28,6 +28,7 @@ void fragment(){
  ALBEDO=c*dk*.235;
  float f=pow(1.-clamp(dot(normalize(wn),normalize(CAMERA_POSITION_WORLD-(MODEL_MATRIX*vec4(lp.x,lp.z,-lp.y,1.)).xyz)),0.,1.),4.);
  EMISSION=c*dk*shade_light(n)*mix(.55,1.,ao)*.86+sky_c*day_sky*f*(.05+.09*walk)*ao;
+ town_finish(c*dk,ao,ALBEDO,EMISSION);
  EMISSION+=c*dk*vec3(1.,.60,.27)*texture(spill,spot).r*evening*serving*(.8+.5*n.y)*.62;
  NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);ROUGHNESS=1.;
 }

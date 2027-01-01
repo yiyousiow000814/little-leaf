@@ -11,6 +11,7 @@ varying vec3 face;
 varying vec3 point;
 varying vec2 coords;
 #include "res://town/relative.gdshaderinc"
+#include "res://terrain/places/mai_sun.gdshaderinc"
 
 void vertex() {
 	point=VERTEX;
@@ -136,4 +137,11 @@ void fragment() {
 	}
 	ROUGHNESS=finish==2?.71:.91;
 	if(OUTPUT_IS_SRGB)ALBEDO=pow(ALBEDO,vec3(.4545));
+	if(leaf_town>0.){
+		vec3 a1,b1;
+		vec3 original=finish>=5?COLOR.rgb*sqrt(max(value,0.)):lin_hex(pigment);
+		mai_pair(original*255.,original*vec3(166.,171.,201.),original*vec3(74.,92.,135.),1.,a1,b1);
+		ALBEDO=mix(ALBEDO,a1,leaf_town*(1.-mai_cycle.y));
+		EMISSION=mix(EMISSION,b1,leaf_town);
+	}
 }

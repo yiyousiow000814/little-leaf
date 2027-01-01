@@ -25,6 +25,7 @@ void fragment(){
  vec3 c=mix(vec3(.016,.050,.034),vec3(.058,.145,.044),smoothstep(0.,.50,k));c=mix(c,vec3(.150,.285,.060),smoothstep(.50,.95,k));
  c*=mix(vec3(.96,1.,1.05),vec3(1.09,1.,.88),mark.g);
  ALBEDO=c*.56;EMISSION=c*shade_light(n)*mix(.34,1.08,deep*mix(.55,1.,t.b));
+ town_finish(c,deep,ALBEDO,EMISSION);
  NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);ROUGHNESS=1.;AO=1.;
 }
 void light(){

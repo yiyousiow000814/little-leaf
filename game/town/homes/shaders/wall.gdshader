@@ -43,6 +43,8 @@ void fragment(){
  else if(kind==5){vec3 a=texture(wood,UV*vec2(.5,2.)).rgb-.5;n2=a.xy*.5;lum=1.+a.z*.4;float s=.12,y=fract(UV.y/s)*s,e=min(y,s-y);float k=1.-smoothstep(.002,.006+px,e);k*=1.-smoothstep(.01,.03,px);lum*=1.-.55*k;lum*=1.+(h(vec2(floor(UV.y/s),1.))-.5)*.10;}
  vec3 n=normalize(NORMAL+T*n2.x+B*n2.y);vec3 wn=(INV_VIEW_MATRIX*vec4(n,0.)).xyz;
  c*=lum*(kind==0?.74:.84);ALBEDO=c*(kind==0?.235:.28);EMISSION=c*(kind<=2?vec3(1.12,1.05,.94):vec3(1.))*mix(vec3(.80,.74,.74),vec3(1.),ao)*shade_light(wn)*mix(.42,1.,ao)*(kind==0?1.10:1.);
+ town_finish(c,ao,ALBEDO,EMISSION);
+
  // B01. The restaurant uses this channel for light reflected by the
  // fixed table and shade. Other walls have no local bounce term.
  if(UV2.y!=0.){

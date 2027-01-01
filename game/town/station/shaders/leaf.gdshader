@@ -19,6 +19,7 @@ void fragment(){
  ALBEDO=c*.62;
  EMISSION=c*(shade_light(n)*mix(.42,1.15,ao)+vec3(.10,.13,.03)*day_ground*ao);
  NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);ROUGHNESS=1.;
+ town_finish(c,ao,ALBEDO,EMISSION);
 }
 void light(){ // 向光的亮，背光的叶子透一点黄绿
  float n=dot(NORMAL,LIGHT);float l=.55*smoothstep(-.3,.2,n)+.45*smoothstep(.2,.8,n);

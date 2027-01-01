@@ -33,6 +33,8 @@ void fragment(){
  }
  vec2 n2=b.xy*.35*near+vec2(t2*.10*nearx,-.03+edge*-.35)*near;
  vec3 n=normalize(NORMAL+T*n2.x+B*n2.y);vec3 wn=(INV_VIEW_MATRIX*vec4(n,0.)).xyz;
- ALBEDO=c*.26;EMISSION=c*shade_light(wn)*mix(.42,1.,COLOR.a);NORMAL=n;ROUGHNESS=1.;
+ ALBEDO=c*.26;EMISSION=c*shade_light(wn)*mix(.42,1.,COLOR.a);
+ town_finish(c,COLOR.a,ALBEDO,EMISSION);
+ NORMAL=n;ROUGHNESS=1.;
 }
 void light(){float n=dot(NORMAL,LIGHT);DIFFUSE_LIGHT+=smoothstep(.02,.45,n)*ATTENUATION*LIGHT_COLOR/PI;}

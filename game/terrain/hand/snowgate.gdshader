@@ -3,6 +3,8 @@ render_mode cull_disabled,diffuse_burley,specular_disabled;
 #include "res://town/relative.gdshaderinc"
 #ifdef MAI_COLOUR
 #include "res://look/palette.gdshaderinc"
+#else
+#include "res://terrain/places/mai_sun.gdshaderinc"
 #endif
 uniform sampler2DArray maps : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec2 pitch=vec2(1.);
@@ -90,7 +92,7 @@ void fragment(){
 #ifdef MAI_COLOUR
 	vec3 col=hex_lin(COLOR.rgb)*lum;
 #else
-	vec3 col=pow(COLOR.rgb,vec3(wheat_clay?1.56:2.2))*lum;
+	vec3 col=pow(clamp(COLOR.rgb,vec3(0.),vec3(1.)),vec3(wheat_clay?1.56:2.2))*lum;
 #endif
 	if(clay){
 		// Index the nearest nine tiles in an irregular cluster. The export
@@ -111,7 +113,7 @@ void fragment(){
 #ifdef MAI_COLOUR
 		vec3 mortar=round_lip ? hex_lin(COLOR.rgb*.7) : (OUTPUT_IS_SRGB ? hex_lin(grout.rgb) : grout.rgb);
 #else
-		vec3 mortar=round_lip ? pow(COLOR.rgb*.7,vec3(2.2)) : grout.rgb;
+		vec3 mortar=round_lip ? pow(max(COLOR.rgb,vec3(0.))*.7,vec3(2.2)) : grout.rgb;
 #endif
 		if(clay)mortar=mix(mortar,col*.56,.68);
 		col=mix(col,mortar,mask*.91);
@@ -126,6 +128,13 @@ void fragment(){
 #else
 	ALBEDO=col*vec3(.34,.335,.33);
 	if(OUTPUT_IS_SRGB)ALBEDO=pow(ALBEDO,vec3(.4545));
+	if(leaf_town>0.){
+		vec3 sun,shade;
+		vec3 rgb=lin_hex(col);
+		mai_pair(rgb*255.,rgb*vec3(167.,172.,201.),rgb*vec3(78.,95.,136.),1.,sun,shade);
+		ALBEDO=mix(ALBEDO,sun,leaf_town*(1.-mai_cycle.y));
+		EMISSION=shade*leaf_town;
+	}
 #endif
 }
 #ifdef MAI_LIGHT

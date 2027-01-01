@@ -1,4 +1,26 @@
 #include "res://town/relative.gdshaderinc"
+global uniform float leaf_town;
+global uniform vec4 mai_cycle;
+// Station Street paint is linear. Scale the indirect and sun components
+// separately so the new low-energy sun doesn't turn the street into dusk.
+void town_finish(vec3 dye, float ao, inout vec3 base, inout vec3 glow){
+ if(leaf_town>0.){
+    vec3 rgb=1.055*pow(max(dye,vec3(0.)),vec3(1./2.4))-.055;
+    vec3 day=clamp(rgb,vec3(0.),vec3(1.))*mix(.82,1.,clamp(ao,0.,1.));
+    vec3 shade=day*vec3(.76,.78,.86);
+    vec3 ambient=mix(shade,day*vec3(.34,.42,.59),mai_cycle.y);
+    ambient=mix(ambient,max(ambient,clamp(glow,vec3(0.),vec3(1.))),mai_cycle.y);
+    ambient*=mix(vec3(1.),vec3(1.,.88,.78),mai_cycle.z);
+    vec3 sun=day*(1.-mai_cycle.y)*(1.-.78*mai_cycle.w);
+    if(!OUTPUT_IS_SRGB){
+        ambient=pow((ambient+.055)/1.055,vec3(2.4));
+        sun=pow((sun+.055)/1.055,vec3(2.4));
+    }
+    // Keep the material's original local-light response at night.
+    base=mix(base,sun*1.65,leaf_town*(1.-mai_cycle.y));
+    glow=mix(glow,ambient,leaf_town);
+ }
+}
 // 阴影里的光：天从上面照下来偏蓝，晒着太阳的路面从下面反上来偏暖
 uniform vec3 sky_c=vec3(.60,.66,.86);
 uniform vec3 ground_c=vec3(.72,.64,.59);

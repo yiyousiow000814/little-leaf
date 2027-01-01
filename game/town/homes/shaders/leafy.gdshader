@@ -18,6 +18,7 @@ void fragment(){
  vec3 c=mix(mix(vec3(.034,.088,.055),vec3(.115,.230,.075),smoothstep(0.,.42,k)),mix(vec3(.115,.230,.075),vec3(.34,.46,.16),smoothstep(.42,1.,k)),step(.42,k));
  c=mix(c,c*vec3(1.22,1.02,.80),COLOR.g);c=mix(c,vec3(.13,.085,.06),step(.75,t.b));c*=.66+.64*t.r;
  ALBEDO=c*.62;EMISSION=c*(shade_light(n)*mix(.40,1.12,ao)+vec3(.09,.12,.03)*day_ground*ao);
+ town_finish(c,ao,ALBEDO,EMISSION);
  NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);ROUGHNESS=1.;
 }
 void light(){
