@@ -11,6 +11,10 @@ func _initialize() -> void:
 func _test() -> void:
 	var shell := preload("res://terrain/tunnels/main.gd").new()
 	root.add_child(shell)
+	var persistent=shell.lighting.pool
+	if shell.get_child_count()!=persistent.size():
+		quit(1)
+		return
 	var seen := {}
 	var cuts: Array = JSON.parse_string(FileAccess.get_file_as_string(shell.BASE + "cuts.json"))
 	var routes: Array = JSON.parse_string(FileAccess.get_file_as_string(shell.BASE + "bore.json"))
@@ -44,8 +48,12 @@ func _test() -> void:
 	await process_frame
 	print("Portals ", cuts.size(), " shells ", routes.size(), " samples ", taps,
 			" loaded blocks ", seen.size(), "/", shell.blocks.size(),
-			" triangles ", vertices / 3, " left ", shell.get_child_count())
-	if shell.get_child_count() != 0 or seen.size() != shell.blocks.size():
+			" triangles ", vertices / 3, " left (excluding pooled lights) ",shell.get_child_count()-persistent.size())
+	for lamp in persistent:
+		if not is_instance_valid(lamp) or lamp.get_parent()!=shell or lamp.visible:
+			quit(1)
+			return
+	if shell.get_child_count() != persistent.size() or seen.size() != shell.blocks.size() or shell.crossing!=null:
 		quit(1)
 		return
 	var ok := await _check_floors(routes)

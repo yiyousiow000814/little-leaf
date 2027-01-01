@@ -26,6 +26,12 @@ func _ready():
 		var key=pack.get_32()
 		var size=pack.get_32()
 		oasis_pages[key]=[size,pack.get_buffer(pack.get_32())]
+	# B40: two west approach tracks and the loop on both sides.
+	var river=FileAccess.open("res://terrain/tunnels/maple_tracks.bin",FileAccess.READ)
+	while river.get_position()<river.get_length():
+		var key=river.get_32()
+		var size=river.get_32()
+		oasis_pages[key]=[size,river.get_buffer(river.get_32())]
 	pages = JSON.parse_string(FileAccess.get_file_as_string(DIR + "lines.json"))
 	for row in pages:
 		centers.append(Vector3(row[0],row[1],row[2]))
@@ -51,6 +57,10 @@ func near_tunnel(at:Vector3)->bool:
 	return false
 
 func read_page(i: int) -> Node3D:
+	if i==27: # Entire siding delivered by the river scene.
+		var page=Node3D.new()
+		add_child(page)
+		return page
 	var row: Array = pages[i]
 	var archive := int(row[3])
 	if not streams.has(archive):

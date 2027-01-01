@@ -8,11 +8,45 @@ var active := {}
 var stone := ShaderMaterial.new()
 var source: FileAccess
 var maple:Node3D
+var crossing:Node3D
+var approaches:Dictionary
+const RIVER:=Vector3(25020.,0.,7210.)
+
+func river(eye:Vector3):
+	var gap:=eye.distance_to(RIVER)
+	var world=get_parent()
+	var air:=flight_radius()
+	if air>0. and Vector2(eye.x-RIVER.x,eye.z-RIVER.z).length()<air+125.:gap=0.
+	if gap<maxf(1250.,1100.*horizon_scale) and not crossing:
+		crossing=load("res://枫林隧道28/枫林隧道28.tscn").instantiate()
+		crossing.position=RIVER
+		add_child(crossing)
+	elif gap>maxf(1410.,1260.*horizon_scale) and crossing:
+		crossing.queue_free()
+		crossing=null
+	else:return
+	if world.get("mats")==null:return
+	world.mats[0].set_shader_parameter("maple_river",crossing!=null)
+	for i in world.loaded:
+		world.tiles[i].material_override.set_shader_parameter("maple_river",crossing!=null)
+
 var walkways = preload("res://terrain/tunnels/walk.gd").new()
 
 
 func _ready() -> void:
 	blocks = JSON.parse_string(FileAccess.get_file_as_string(BASE + "blocks.json"))
+	# Last block is the former siding bore. Keep the upstream part
+	# of the loop bore up to the supplied west section at x=24986.
+	assert(blocks.size()==82 and blocks[81][3]>24984.)
+	blocks.pop_back()
+	var river_pages=FileAccess.open(BASE+"maple_bore.bin",FileAccess.READ)
+	while river_pages.get_position()<river_pages.get_length():
+		var page=river_pages.get_32()
+		var size=river_pages.get_32()
+		assert(size>0 and size%120==0)
+		blocks[page][2]=size/40
+		approaches[blocks[page][0]]=river_pages.get_buffer(river_pages.get_32()).decompress(size,FileAccess.COMPRESSION_DEFLATE)
+	blocks[29][6]=24986.
 	source = FileAccess.open(BASE + "stone.bin", FileAccess.READ)
 	assert(source != null)
 	stone.shader = preload("res://terrain/tunnels/lining.gdshader")
@@ -39,6 +73,7 @@ func _process(_dt:float):
 func _stream(eye: Vector3) -> void:
 	if source == null:
 		return
+	river(eye)
 	lighting.focus(eye)
 	lighting.shields(self,eye)
 	walkways.focus(self,eye)
@@ -66,7 +101,7 @@ func _stream(eye: Vector3) -> void:
 func _instance(b: Array) -> MeshInstance3D:
 	source.seek(int(b[0]))
 	var n := int(b[2])
-	var raw := source.get_buffer(int(b[1])).decompress(n * 40, FileAccess.COMPRESSION_DEFLATE)
+	var raw:PackedByteArray = approaches[b[0]] if approaches.has(b[0]) else source.get_buffer(int(b[1])).decompress(n * 40, FileAccess.COMPRESSION_DEFLATE)
 	assert(raw.size() == n * 40)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)

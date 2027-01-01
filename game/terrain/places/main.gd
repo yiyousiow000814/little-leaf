@@ -1306,6 +1306,16 @@ var wild_stems = preload("res://look/wild_stems.gd").new()
 
 func grove(parent, groups, _distance, cell):
 	wild_stems.prune(groups, districts, cell)
+	if cells[cell][2] in [11316854,11398145]:
+		# These four trunks stood in the new cut or in the river path.
+		# Keep the remaining mature trees on the uncut upper bank.
+		for kind in groups:
+			for j in range(groups[kind].size()-1,-1,-1):
+				var tree=groups[kind][j]
+				var p=Vector2(tree[0],tree[2])
+				if p in [Vector2(25051.,7226.7),Vector2(25052.3,7232.),Vector2(25035.5,7191.),Vector2(25039.1,7192.4)]:
+					groups[kind].remove_at(j)
+				elif p==Vector2(25034.,7184.):tree[1]=19.96
 	# #740 moved 11082 into this old tree site. Only the southern
 	# tree at (7292.9, 8539.4) remains in the new courtyard plan.
 	if cells[cell][2]==17526756 and groups.has("round"):

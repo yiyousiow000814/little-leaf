@@ -101,7 +101,41 @@ bool inside_portal(vec3 mouth,vec2 out_dir){
  return forward>-6. && forward<1.5 && abs(dot(rel,vec2(-out_dir.y,out_dir.x)))<13.25 && p.y<mouth.y+6.3 && p.y>mouth.y-.25;
 }
 #include "res://terrain/places/forecourts.gdshaderinc"
+// B40. Use the authored boundary, including the narrow west throat.
+// Leave the water pass and the distant relief untouched.
+uniform bool maple_river=false;
+const vec2 river_bank[15] = vec2[15](
+ vec2(-72.0,-8.4),
+ vec2(-54.0,-10.4),
+ vec2(-49.5,-11.1),
+ vec2(-37.0,-11.6),
+ vec2(-35.5,-22.0),
+ vec2(-14.0,-26.5),
+ vec2(7.0,-29.0),
+ vec2(17.0,-30.0),
+ vec2(30.0,-34.5),
+ vec2(88.0,-34.5),
+ vec2(88.0,31.0),
+ vec2(52.0,33.0),
+ vec2(40.0,40.0),
+ vec2(-20.0,46.0),
+ vec2(-72.0,46.0));
+bool river_site(vec2 pos){
+ vec2 q=pos-vec2(25020.,7210.);
+ if(q.x< -72. || q.x>88. || q.y< -34.5 || q.y>46.)return false;
+ bool inside=false;
+ vec2 a=river_bank[14];
+ for(int i=0;i<15;i++){
+  vec2 b=river_bank[i];
+  if((a.y>q.y)!=(b.y>q.y)){
+   if(q.x<(b.x-a.x)*(q.y-a.y)/(b.y-a.y)+a.x)inside=!inside;
+  }
+  a=b;
+ }
+ return inside;
+}
 void fragment(){
+ if(maple_river && layer==0 && river_site(p.xz))discard;
  if(water_cut(CAMERA_VISIBLE_LAYERS,p.y))discard;
  if(connected && layer==0 && leaf_stairs(p.xz))discard;
  if(connected && layer==0 && (inside_portal(vec3(8125.06,163.82,10347.837),vec2(.970896,-.239503))
