@@ -135,6 +135,7 @@ static func masks()->Array:
 		var end:=2.04 if offset==1334636 else 1.76
 		runs.append([offset,[[-.92,-.04],[.92,-.04],[.92,end],[-.92,end]]])
 	var plots:=preload("res://terrain/places/wheat_rear.gd").masks()
+	plots.append(["wheat","11082",[[7287.18,8517.84],[7275.13,8532.94],[7282.25,8538.2],[7299.72,8538.07],[7304.57,8531.99]]])
 	var turn:=[]
 	for corner in pumpkin_turn():turn.append([corner.x,corner.z])
 	plots.append(["wheat","11049",turn])

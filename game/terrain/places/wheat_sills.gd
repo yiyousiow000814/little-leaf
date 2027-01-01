@@ -35,13 +35,6 @@ func mount(holder:Node3D):
 		part(deck,Vector3(-.61,y,.566),Vector3(.073,.068,.946),"a7774e")
 	part(deck,Vector3(.382,-.071,.556),Vector3(2.1,.081,1.105),"",true)
 	part(deck,Vector3(1.59,-.44,.505),Vector3(.35,.553,.997),"726759")
-	# 11082 has an existing side flight with a gap before the landing.
-	var stair=Node3D.new()
-	x=Vector3(-.624732,0,.78084).normalized()
-	stair.transform=Transform3D(Basis(x,Vector3.UP,x.cross(Vector3.UP)),Vector3(7283.11,64.20,8524.912))
-	holder.add_child(stair)
-	part(stair,Vector3(-.806,-.582,.55),Vector3(.216,.834,1.065),"8a8074")
-
 	# A 135 mm recess separated the stair nosing from the back edge.
 	var landing=Node3D.new()
 	x=Vector3(-.770878,0,.636982).normalized()

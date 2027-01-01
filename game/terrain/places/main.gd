@@ -664,6 +664,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 					push_error("Rebuild tools/country/places.py after changing " + path[0])
 					return []
 				files[file_id] = stream
+			if source=="wheat/homes.bin" and villages.shells[source].owners.get(rows[i+1])=="11082":continue
 			var fp = files[file_id]
 			fp.seek(rows[i+1])
 			var edges := []
@@ -1001,40 +1002,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 					meshes.append(surface(geometry[0].slice(count*12),geometry[1].slice(count*12),geometry[2].slice(count*16),mat))
 				continue
 			if villages.take(source,rows[i+1],geometry,edges,forest):continue
-			if chart_slot>=0 and source=="wheat/homes.bin" and rows[i+1] in [1775094,1780286]:
-				for part in [geometry,edges]:
-					if not part.is_empty() and not part[0].is_empty():
-						meshes.append(surface(part[0],part[1],part[2],chart_slot))
-				continue
 			if source=="wheat/village.bin" and rows[i+1]==11943514:
 				preload("res://terrain/places/mai_verges.gd").pumpkin_path(geometry)
-			if source=="wheat/village.bin" and rows[i+1]==5577270:
-				# The old two short bends had separate sloping stone plinths.
-				var plinths:PackedVector3Array=geometry[0].to_vector3_array()
-				var at:=plinths.find(Vector3(7302.084473,65.524330,8534.168945))
-				if at<0 or at%3 or plinths[at+30].distance_to(Vector3(7303.4082,66.2273,8532.6377))>.01:
-					push_error("Check garden plinths at 11082")
-				else:
-					for channel in 3:
-						var stride:=16 if channel==2 else 12
-						geometry[channel]=geometry[channel].slice(0,at*stride)+geometry[channel].slice((at+60)*stride)
-			if source=="wheat/village.bin" and rows[i+1]==7228955:
-				var walls:PackedVector3Array=geometry[0].to_vector3_array()
-				# Other village patches trim spans before this garden. Match
-				# the two course starts in the surviving mesh, not raw offsets.
-				var start:=walls.find(Vector3(7293.670410,64.836464,8537.662109))-1
-				var end:=walls.find(Vector3(7302.737793,66.764297,8530.568359))
-				if start<0 or end-start!=934*3 or start%3:
-					push_error("Check the 11082 garden wall spans %d %d"%[start,end])
-				else:
-					var garden:=FileAccess.open("res://terrain/places/mai_garden.bin",FileAccess.READ)
-					block(garden)
-					var patch:=[block(garden),block(garden),block(garden)]
-					if chart_slot>=0:meshes.append(surface(patch[0],patch[1],patch[2],chart_slot))
-					for channel in 3:
-						var stride:=16 if channel==2 else 12
-						var insert:PackedByteArray=patch[channel] if chart_slot<0 else PackedByteArray()
-						geometry[channel]=geometry[channel].slice(0,start*stride)+insert+geometry[channel].slice(end*stride)
 			if source=="wheat/village.bin" and rows[i+1]==21237359:
 				preload("res://terrain/places/mai_verges.gd").retire_awning(geometry)
 				preload("res://terrain/places/mai_verges.gd").replace_bale(geometry)
@@ -1099,6 +1068,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 					for channel in 3:
 						forest[slot][channel].append_array(geometry[channel])
 					continue
+			if source=="wheat/village.bin" or source=="terrain/places/junctions.bin":
+				preload("res://terrain/places/mai_sample.gd").remove_old(rows[i+1],geometry)
 			if timber:
 				var tips = on_branches(source,rows[i+1],geometry[0])
 				if not tips.is_empty():

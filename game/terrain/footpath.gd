@@ -267,6 +267,18 @@ func ground(at: Vector3) -> float:
 	var result = world.get_world_3d().direct_space_state.intersect_ray(cast)
 	if not result.is_empty() and abs(result.normal.y)>.48:
 		return result.position.y
+	# A07's ramp stops 23 cm before the rear landing. At its seam a centre
+	# ray can hit the steep soil skirt. Check both sides of the capsule
+	# footprint against the supplied walkable surfaces before using the DEM.
+	if not result.is_empty() and result.collider.has_meta("mai_step_axis"):
+		var dir:Vector3=result.collider.get_meta("mai_step_axis")
+		var best:=-INF
+		for offset in [-.155,.155]:
+			cast.from=at+dir*offset+Vector3.UP*STEP
+			cast.to=at+dir*offset-Vector3.UP*.62
+			var support=world.get_world_3d().direct_space_state.intersect_ray(cast)
+			if not support.is_empty() and support.normal.y>.48:best=maxf(best,support.position.y)
+		if best> -INF:return best
 	return world.height_at(at.x,at.z)
 
 func barrier(at: Vector3) -> bool:

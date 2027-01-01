@@ -68,6 +68,10 @@ func park(node,info,sky,registration:int):
 			FerryYard.park(node,pose,registration)
 			registration+=1
 			continue
+		# A07 replaces the complete parking bay, including its old display car.
+		if row[7]==210932 and absf(row[1]-7281.2)<.01:
+			registration+=1
+			continue
 		var car=Car.new()
 		car.sky=sky
 		car.lamps_auto=false
