@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://terrain/stations/coat.gdshader" id="1_nf5b5"]
+[ext_resource type="Texture2D" path="res://terrain/stations/oasis/mesh/wood_grain.res" id="2_3oglt"]
+
+[resource]
+resource_name = "wood"
+render_priority = 0
+shader = ExtResource("1_nf5b5")
+shader_parameter/grain_tex = ExtResource("2_3oglt")
+shader_parameter/grained = 1.0
+shader_parameter/mottle = 0.0
+shader_parameter/tint = null
+shader_parameter/painted = null
+shader_parameter/glow = null
+shader_parameter/daylight = null

@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://terrain/stations/coat.gdshader" id="1_mdci6"]
+
+[resource]
+resource_name = "lamp瓷砖甲"
+render_priority = 0
+shader = ExtResource("1_mdci6")
+shader_parameter/grained = null
+shader_parameter/mottle = 0.03
+shader_parameter/tint = Vector3(0.18431373, 0.56078434, 0.5411765)
+shader_parameter/painted = 0.0
+shader_parameter/glow = null
+shader_parameter/daylight = null

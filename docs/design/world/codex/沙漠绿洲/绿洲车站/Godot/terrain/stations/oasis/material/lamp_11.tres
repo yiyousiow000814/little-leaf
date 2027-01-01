@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://terrain/stations/coat.gdshader" id="1_11t5y"]
+
+[resource]
+resource_name = "lamp土"
+render_priority = 0
+shader = ExtResource("1_11t5y")
+shader_parameter/grained = null
+shader_parameter/mottle = 0.03
+shader_parameter/tint = Vector3(0.8666667, 0.64705884, 0.4)
+shader_parameter/painted = 0.0
+shader_parameter/glow = null
+shader_parameter/daylight = null
