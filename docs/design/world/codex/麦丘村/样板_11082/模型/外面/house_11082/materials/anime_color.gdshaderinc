@@ -17,7 +17,9 @@ vec3 before_tonemap(vec3 y){ // y：想在屏幕上看到的颜色（线性）
 	t=mat3(vec3(1.764741,-0.147028,-0.036337),vec3(-0.675778,1.160252,-0.162436),vec3(-0.088963,-0.013224,1.198773))*t;
 	return max(t,vec3(0.))/(1.8*exposure);
 }
-// a 是材质颜色（线性）。暗面写进 EMISSION，晒到太阳多出来的写进 ALBEDO，再由 sun_part() 打开
+// 一定要开着 env.adjustment_enabled（765 现在是开的）。关着的话，Compatibility 改成先调色再加太阳，这里的算法就不对，
+// 晒到太阳的地方会偏深偏红；单独的测试场景也要开，不要为了没开的场景改这里。
+// a 是材质颜色（线性）。emission：暗面。albedo：晒到太阳多出来的那一份，只给太阳和月亮用
 void anime(vec3 a,vec3 shade,out vec3 emission,out vec3 albedo){
 	vec3 d=pow(a,vec3(1.15))*shade*day_sky;
 	vec3 s=before_tonemap(d),l=before_tonemap(max(a*lit_k*sun_k,d));
@@ -25,6 +27,24 @@ void anime(vec3 a,vec3 shade,out vec3 emission,out vec3 albedo){
 	s=lin_hex(s);l=lin_hex(l);
 #endif
 	albedo=max(l-s,vec3(0.));emission=s;
+}
+// 别的灯（路灯、窗里漏出来的灯）要照在材质自己的颜色上，夜里才照得亮。fragment() 里这样写两行：
+//   ALBEDO=lamp_albedo(a);sun_over=over(al,a);
+// light() 里太阳那一支乘回 sun_over：DIFFUSE_LIGHT+=(LIGHT_IS_DIRECTIONAL?sun_over:vec3(1.))*sun_part(...);
+varying vec3 sun_over;
+vec3 lamp_albedo(vec3 a){
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return lin_hex(max(a,vec3(.002)));
+#else
+	return max(a,vec3(.002));
+#endif
+}
+vec3 over(vec3 al,vec3 a){
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return hex_lin(al)/max(a,vec3(.002));
+#else
+	return al/max(a,vec3(.002));
+#endif
 }
 // 不看太阳灯的强度，只看有没有照到，所以换灯光设置颜色也不变。别的灯照常加。
 vec3 sun_part(vec3 n,vec3 l,float att,vec3 c,bool is_sun,float back){

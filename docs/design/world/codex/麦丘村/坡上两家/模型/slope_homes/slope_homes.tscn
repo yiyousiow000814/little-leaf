@@ -31,6 +31,10 @@
 [ext_resource type="PackedScene" path="res://slope_homes/ground.glb" id="ground"]
 [ext_resource type="PackedScene" path="res://slope_homes/pond_water.glb" id="pond_water"]
 [ext_resource type="PackedScene" path="res://slope_homes/far.glb" id="far"]
+[ext_resource type="PackedScene" path="res://slope_homes/pond_lily.glb" id="pond_lily"]
+[ext_resource type="PackedScene" path="res://slope_homes/fish_1.glb" id="fish_1"]
+[ext_resource type="PackedScene" path="res://slope_homes/fish_2.glb" id="fish_2"]
+[ext_resource type="PackedScene" path="res://slope_homes/fish_3.glb" id="fish_3"]
 
 [sub_resource type="BoxShape3D" id="b0"]
 size = Vector3(5.6100, 3.2000, 0.3800)
@@ -599,6 +603,8 @@ multimesh = ExtResource("grass")
 
 [node name="pond_reed" parent="Near" instance=ExtResource("pond_reed")]
 
+[node name="pond_lily" parent="Near" instance=ExtResource("pond_lily")]
+
 [node name="inside_51" parent="Near" instance=ExtResource("inside_51")]
 
 [node name="fences" parent="Near" instance=ExtResource("fences")]
@@ -641,6 +647,14 @@ transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 
 [node name="ground" parent="." instance=ExtResource("ground")]
 
 [node name="pond_water" parent="." instance=ExtResource("pond_water")]
+
+[node name="Pond" type="Node3D" parent="."]
+
+[node name="fish_1" parent="Pond" instance=ExtResource("fish_1")]
+
+[node name="fish_2" parent="Pond" instance=ExtResource("fish_2")]
+
+[node name="fish_3" parent="Pond" instance=ExtResource("fish_3")]
 
 [node name="far" parent="." instance=ExtResource("far")]
 

@@ -12,6 +12,9 @@ const LEAVES := {
 	"G2_右": ["gate_G2_right", -80.0, false, 1.685, 0.98, -1],
 }
 const PLANTS := ["flowers", "lavender", "vegetable_bed", "shrub_A", "shrub_B", "shrub_C", "shrub_D", "shrub_E"]
+## 窗里的光落到窗外的地上和墙上
+const SPILL := [Vector3(-3.55, 2.5, .75), Vector3(3.65, 2.5, .75), Vector3(-6.05, 2.5, -2.18), Vector3(-2.77, 2.5, -9.5)]
+const SPILL_POWER := 0.4
 const NEAR_END := 90.0
 const PLANT_END := 70.0
 
@@ -21,6 +24,7 @@ const GLASS := preload("res://house_11082/materials/glass.gdshader")
 
 static var _made := {}  # 材质名 → 材质，整套共用一份
 
+var _spill: Array[OmniLight3D] = []
 var _leaf := {}
 var _base := {}
 var _open := {}
@@ -69,6 +73,30 @@ func _ready() -> void:
 	for m in $far.find_children("*", "MeshInstance3D", true, false):
 		m.visibility_range_begin = NEAR_END
 		m.visibility_range_begin_margin = 6.0
+
+	for at in SPILL:
+		var l := OmniLight3D.new()
+		l.light_color = Color("#ffc888")
+		l.light_energy = 0.0
+		l.omni_range = 5.0
+		l.omni_attenuation = 1.3
+		l.shadow_enabled = false  # 不要开影子，gl_compatibility 里会直接加上去变白
+		l.distance_fade_enabled = true
+		l.distance_fade_begin = 30.0
+		l.distance_fade_length = 10.0
+		l.visible = false
+		l.position = at
+		add_child(l)
+		_spill.append(l)
+
+## 晚上开灯 set_lamps(1.0)，睡了 set_lamps(0.0)。窗后面的房间变暖黄，窗外落一点光。
+func set_lamps(on: float) -> void:
+	for l in _spill:
+		l.light_energy = SPILL_POWER * on
+		l.visible = on > 0.01
+	for id in _made:
+		if id.ends_with("_room"):
+			_made[id].set_shader_parameter("lamp", on)
 
 ## 室内模型加载好以后叫一次 set_interior(true)，窗后面的假房间就收起来。
 func set_interior(loaded: bool) -> void:
@@ -120,7 +148,8 @@ func _leaf_material() -> ShaderMaterial:
 		_made["mq_leaf"] = mat
 	return _made["mq_leaf"]
 
-## 天色变的时候叫一次。exposure、aces：环境现在的 tonemap；day_sky：天光是中午的几倍（夜里约 .09,.14,.32）；sun：太阳（中午 1,1,1，黄昏 1,.72,.45，夜里 0）
+## 天色变的时候叫一次。exposure、aces：环境现在的 tonemap；day_sky：天光是中午的几倍；sun：太阳（中午 1,1,1，黄昏 1,.72,.45）。
+## 晚上八点到早上五点（月光）：set_light(1.0, false, Vector3(.115,.19,.40), Vector3(.15,.22,.43))，再叫 set_lamps(1.0)。
 static func set_light(exposure: float, aces := true, day_sky := Vector3.ONE, sun := Vector3.ONE) -> void:
 	for mat in _made.values():
 		mat.set_shader_parameter("exposure", exposure)
