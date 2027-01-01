@@ -2,6 +2,7 @@ extends Node3D
 ## The kit and its paint stay with a vehicle even when it leaves town.
 const ROOT = "res://terrain/leafcar/"
 const KITS = {
+	"yuan": preload("res://terrain/leafcar/yuan/装车.gd"),
 	"xing": preload("res://terrain/leafcar/xing/装车.gd"),
 	"v2": preload("res://terrain/leafcar/v2/装车.gd"),
 	"dun": preload("res://terrain/leafcar/dun/装车.gd"),

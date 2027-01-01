@@ -33,7 +33,7 @@ func run():
 		await process_frame
 	walk.refresh()
 	for j in 5:await physics_frame
-	var choices=get_nodes_in_group("leaf_drivable").filter(func(c):return c.origin_kit==code and c.global_position.distance_to(at)<.15)
+	var choices=get_nodes_in_group("leaf_drivable").filter(func(c):return c.origin_kit==code and c.global_position.distance_to(at)<.48)
 	if choices.size()!=1:
 		print("missing ",code," ",at," ",choices.size())
 		quit(1)
@@ -46,6 +46,15 @@ func run():
 	driver.action()
 	print(code," ",at," foot ",walk.foot," phase ",driver.phase," denied ",driver.denied)
 	if driver.phase!=driver.BOARD:
+		var space=world.get_world_3d().direct_space_state
+		var dims=driver.SIZES[code]
+		driver.probe.shape.size=Vector3(dims.w,dims.y-.28,1.24)
+		for hit in space.intersect_shape(driver.probe,4):
+			print("sweep ",hit.collider.get_path())
+		if walk.barrier(walk.foot):
+			for hit in space.intersect_shape(walk.probe,4):print("foot ",hit.collider.get_path())
+		cam.look_at_from_position(car.to_global(Vector3(.1,6.,.2)),car.global_position)
+		await snap(code+"blocked"+str(roundi(at.x)))
 		quit(2)
 		return
 	car.set_process(false)

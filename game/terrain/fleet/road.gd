@@ -157,6 +157,7 @@ func extract(source:String,offset:int,geo:Array,items:Array)->int:
 		center+=shift.slide(up)
 		var right=forward.cross(up).normalized()
 		var pose=Transform3D(Basis(right,up,-forward.normalized()),center-up*.003)
+		if code=="car_yuan":pose=harbour_pose(pose)
 		# The town sample supports its original family's paint variants.
 		var tint=Color.TRANSPARENT
 		if code=="car_dou":
@@ -285,7 +286,45 @@ class Plate extends Label3D:
 		text=prefix+" %04d"%number
 		if code=="destination":text=initials[0 if zh else 1]
 
-const FINISHED = {"car_xing":"xing","car_dou":"v2","car_dun":"dun"}
+const FINISHED = {"car_yuan":"yuan","car_xing":"xing","car_dou":"v2","car_dun":"dun"}
+# B39. Lateral clearance at the gate, in metres towards the passenger
+# side. In three single-width drives, reverse into the space instead.
+const HARBOUR_BAYS = {
+	Vector2i(234104,132523): 0.30,
+	Vector2i(234314,132615): 0.35,
+	Vector2i(234610,134086): 0.25,
+	Vector2i(234930,135136): -1.,
+	Vector2i(236452,134062): 0.25,
+	Vector2i(236024,135683): 0.05,
+	Vector2i(236222,135429): -1.,
+	Vector2i(235793,135965): 0.20,
+	Vector2i(235961,135908): 0.25,
+	Vector2i(236823,129130): 0.10,
+	Vector2i(238124,135222): 0.05,
+	Vector2i(239290,134882): 0.10,
+	Vector2i(239521,130851): 0.10,
+	Vector2i(239590,131049): 0.05,
+	Vector2i(240313,130976): 0.05,
+	Vector2i(240439,130693): 0.05,
+	Vector2i(240775,131107): 0.10,
+	Vector2i(241310,132868): -1.,
+	Vector2i(240945,134330): 0.15,
+	Vector2i(241322,132922): 0.15,
+	Vector2i(240694,133892): 0.05,
+}
+static func harbour_pose(pose: Transform3D) -> Transform3D:
+	var address := Vector2i(roundi(pose.origin.x*10),roundi(pose.origin.z*10))
+	var room: float = HARBOUR_BAYS.get(address,0.)
+	if room < 0.:return pose.rotated_local(Vector3.UP,PI)
+	if room > 0.:return pose.translated_local(Vector3.LEFT*room)
+	# At the cranes the district survey sampled ground below the quay.
+	# The front tyres of the eastern pair sit on the 18.5 mm dock lip.
+	if address in [Vector2i(243094,128175),Vector2i(243146,128163),Vector2i(242672,128360)]:
+		var quay := address.x!=242672
+		pose.basis=Basis(Vector3.UP,atan2(pose.basis.z.x,pose.basis.z.z))*Basis(Vector3.RIGHT,atan(.0185/2.485) if quay else 0.)
+		pose.origin.y=7.742+(.0093 if quay else 0.)
+	return pose
+
 var claimed := {}
 func park(parent:Node3D,item:Array,sky):
 	if not FINISHED.has(item[0]):return mount(parent,item[0],item[1],item[2])

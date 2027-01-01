@@ -16,6 +16,7 @@ var denied := 0.
 var ignored: Array[RID] = []
 # Body width, ground-to-roof height, length, swing clearance (metres).
 const SIZES = {
+	"yuan": Vector4(1.51,1.69,3.86,1.05),
 	"xing": Vector4(2.03,1.36,4.37,1.10),
 	"v2": Vector4(1.62,1.605,3.51,.91),
 	"dun": Vector4(1.86,1.91,3.70,1.04),
