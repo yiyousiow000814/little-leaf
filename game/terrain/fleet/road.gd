@@ -285,7 +285,7 @@ class Plate extends Label3D:
 		text=prefix+" %04d"%number
 		if code=="destination":text=initials[0 if zh else 1]
 
-const FINISHED = {"car_dou":"v2","car_dun":"dun"}
+const FINISHED = {"car_xing":"xing","car_dou":"v2","car_dun":"dun"}
 var claimed := {}
 func park(parent:Node3D,item:Array,sky):
 	if not FINISHED.has(item[0]):return mount(parent,item[0],item[1],item[2])
