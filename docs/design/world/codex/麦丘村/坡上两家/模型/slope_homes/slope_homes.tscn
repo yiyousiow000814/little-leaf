@@ -23,6 +23,7 @@
 [ext_resource type="PackedScene" path="res://slope_homes/house_51_door_W.glb" id="house_51_door_W"]
 [ext_resource type="PackedScene" path="res://slope_homes/house_51_store_a.glb" id="house_51_store_a"]
 [ext_resource type="PackedScene" path="res://slope_homes/house_51_store_b.glb" id="house_51_store_b"]
+[ext_resource type="PackedScene" path="res://slope_homes/house_51_store_post.glb" id="house_51_store_post"]
 [ext_resource type="PackedScene" path="res://slope_homes/gate_1.glb" id="gate_1"]
 [ext_resource type="PackedScene" path="res://slope_homes/gate_2.glb" id="gate_2"]
 [ext_resource type="PackedScene" path="res://slope_homes/gate_car.glb" id="gate_car"]
@@ -626,6 +627,9 @@ transform = Transform3D(-0.417409, 0, -0.908719, 0, 1, 0, 0.908719, 0, -0.417409
 transform = Transform3D(-0.908719, 0, 0.417409, 0, 1, 0, -0.417409, 0, -0.908719, -10.6682, 4.5000, -12.0220)
 
 [node name="house_51_store_a" parent="Near" instance=ExtResource("house_51_store_a")]
+transform = Transform3D(0.908719, 0, -0.417409, 0, 1, 0, 0.417409, 0, 0.908719, -15.0722, 1.7450, 0.3927)
+
+[node name="house_51_store_post" parent="Near" instance=ExtResource("house_51_store_post")]
 transform = Transform3D(0.908719, 0, -0.417409, 0, 1, 0, 0.417409, 0, 0.908719, -15.0722, 1.7450, 0.3927)
 
 [node name="house_51_store_b" parent="Near" instance=ExtResource("house_51_store_b")]
