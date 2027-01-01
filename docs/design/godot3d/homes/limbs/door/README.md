@@ -1,3 +1,25 @@
+# B27 古树近景通行复查
+
+## 当前实机
+
+按 #740 地图回答，保留 4 户房屋、门轴、栈道和碰撞，只离线调整近景 ElderBough。以 25c463a0c 的网格重新量，左右各 0.75 m、高 0.15–2.15 m 的范围内有 38 条路线与树皮相交，另查四段门前接驳、门板前后各 1 m 和左右各多 0.20 m。修后从 Godot 重新读回 75 个近景表面，494 条路线、4 段接驳和 4 处门区的截面相交均为 0，139 关门面的 5 处相交消失。此项不覆盖中远景或逐条步行。
+
+[设计与两次游戏取景](../../../maiqiu/B27Crown.jpg) · [门前](../../../maiqiu/B27Doors.jpg) · [屋内](../../../maiqiu/B27Room.jpg) · [栈道一](../../../maiqiu/B27Limb1.jpg) · [栈道二](../../../maiqiu/B27Limb2.jpg)
+
+160 的平台宽度、栏杆与参考图不同，门内侧可见尖形黑缝，照要求未改房子及道路。颜色和明暗等统一方案。设计参考不作同机位。
+
+在仓库根目录运行下列 PowerShell 命令。$god 指向 Godot 4.6.3，$out 为已建立的空目录。Python 需 NumPy、SciPy。保留设计提交 6914b995 的位置数据与旧报告同源。
+
+```powershell
+$p="$PWD/docs/design/godot3d/homes/limbs/door"
+& $god --headless --path game --script "$p/sample.gd" -- "$out"
+python "$p/proof.py" "$out" --clearance
+```
+
+重做网格需从原网格重新导出 source.csv 和 source.bin 到空目录，运行 `python tools/country/elder_clearance.py "$out"`（另需 Shapely 2），再用 `& $god --headless --path game --script "$PWD/tools/country/elder_recess.gd" -- "$out"`。将输出的 .res 放回 game/town/elder_near/meshes 并重新取样。切分边时插值原 UV 和顶点色，圆弧向两边让出空间，去掉贯穿通道的连接面和退到四户内墙里的面。下面的旧数据和不带 --clearance 的检查保留给原始版。
+
+---
+
 # 古树近景通行与四扇门
 
 ## 需要地图作者复核

@@ -19,7 +19,9 @@ from scipy.spatial import cKDTree
 
 game = Path("game")
 out = Path(sys.argv[1])
-dest = Path(__file__).parent
+strict = "--clearance" in sys.argv
+dest = out if strict else Path(__file__).parent
+headroom = 2.15 if strict else 2.0
 ne = game / "town/elder_near"
 ed = game / "terrain/elder"
 N = json.loads((ne / "near.json").read_bytes())
@@ -122,6 +124,12 @@ def segments():
         r = np.array(h["门前的点"])
         a = np.r_[0.0, r]
         b = np.r_[np.linalg.norm(r - c), c]
+        if strict:
+            # Include the entire board and 20 cm to either side. Sweep
+            # one metre each way from its face, in four half-metre spans.
+            for j in range(-2, 2):
+                line = c + M[:, 1] * (-.106 + j * .5)
+                yield -1000-h["编号"], np.r_[0, line], np.r_[.5, line + M[:, 1] * .5]
         for j in range(8):
             yield -h["编号"], a + (b - a) * j / 8, a + (b - a) * (j + 1) / 8
 
@@ -131,11 +139,13 @@ rid = np.array([r for r, a, b in sgs])
 A = np.vstack([a for r, a, b in sgs])
 B = np.vstack([b for r, a, b in sgs])
 half = np.array([min(0.75, WALK[r]["宽"] * 0.375) if r >= 0 else 0.6 for r in rid])
+if strict:
+    half = np.where(rid < -1000, .796, .75)
 vector = B[:, 1:] - A[:, 1:]
 length = np.linalg.norm(vector[:, :2], axis=1)
 along = vector[:, :2] / length[:, None]
 lateral = np.stack([-along[:, 1], along[:, 0]], 1)
-mid = (A[:, 1:] + B[:, 1:]) * 0.5 + [0, 0, 1.075]
+mid = (A[:, 1:] + B[:, 1:]) * 0.5 + [0, 0, (headroom + .15) * .5]
 
 
 def parts():
@@ -148,10 +158,9 @@ def parts():
             tt = tri[start : start + 100000]
             lo = np.minimum(np.minimum(v[tt[:, 0]], v[tt[:, 1]]), v[tt[:, 2]])
             hi = np.maximum(np.maximum(v[tt[:, 0]], v[tt[:, 1]]), v[tt[:, 2]])
-            # A point on the segment is at most .5m from mid, plus .925m vertically
-            # and at most .75m sideways; 1.7m exceeds their Euclidean upper bound.
+            # Segment centre to endpoint <= .5 m, half height <= 1 m, lateral <= .796 m.
             centre = (lo + hi) * 0.5
-            radius = np.linalg.norm(hi - lo, axis=1) * 0.5 + 1.7
+            radius = np.linalg.norm(hi - lo, axis=1) * 0.5 + (1.85 if strict else 1.7)
             ds, _ = tree.query(centre, distance_upper_bound=max(radius))
             ix = np.flatnonzero(ds <= radius)
             if not len(ix):
@@ -170,7 +179,7 @@ def parts():
                 & (x.max(1) >= -half[slot])
                 & (x.min(1) <= half[slot])
                 & (h.max(1) >= 0.15)
-                & (h.min(1) <= 2.0)
+                & (h.min(1) <= headroom)
             )
             if keep.any():
                 yield (
@@ -215,16 +224,16 @@ def survey():
     table = []
     for key, idx, slots, tris in parts():
         for face, s, tri in zip(idx, slots, tris):
-            arr = box(tri, [(0, 0, length[s]), (1, -half[s], half[s]), (2, 0.15, 2.0)])
+            arr = box(tri, [(0, 0, length[s]), (1, -half[s], half[s]), (2, 0.15, headroom)])
             if len(arr) == 0:
                 continue
             for mode, radius, low, high in [
-                ("field", half[s], 0.15, 2),
+                ("field", half[s], 0.15, headroom),
                 ("body", 0.185, 0.331, 1.601),
                 ("head", 0.185, 1.51, 1.8),
                 ("view", 0.000001, 1.509999, 1.510001),
                 ("eye", 0.000001, 1.699999, 1.700001),
-                ("axis", 0.000001, 0.15, 2),
+                ("axis", 0.000001, 0.15, headroom),
             ]:
                 hit = box(arr, [(1, -radius, radius), (2, low, high)])
                 if not len(hit):
@@ -364,6 +373,19 @@ def export(file, header, rows):
             )
 
 
+def verify_clearance():
+    # Re-read the shipped Godot arrays after baking, not the Python candidate.
+    pieces = [key for key, _, _ in batches()]
+    assert len(set(pieces)) == len(pieces) == 75
+    contacts = survey()
+    boards = doors()
+    print("75 close bough surfaces,", len(WALK), "paths,", len(H), "entrances")
+    print("Clipped triangles", len(contacts), "board intersections", len(boards))
+    if contacts or boards:
+        print(contacts[:3], boards[:3])
+        raise SystemExit(1)
+
+
 def main():
     # The .res files must be byte-identical to the supplied near model.
     ref = sp.check_output(
@@ -466,4 +488,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    verify_clearance() if strict else main()
