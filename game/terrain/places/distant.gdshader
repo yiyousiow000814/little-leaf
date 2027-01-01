@@ -4,11 +4,10 @@ render_mode cull_disabled, specular_disabled;
 #include "res://town/relative.gdshaderinc"
 
 // Source paint, including the actual openings. No procedural facade grid.
-uniform bool native_color=false;
 varying vec3 paint;
 
 void vertex() {
-	paint = native_color ? COLOR.rgb : CUSTOM0.rgb;
+	paint = COLOR.rgb;
 	if (!OUTPUT_IS_SRGB) {
 		paint = mix(paint / 12.92, pow((paint + .055) / 1.055, vec3(2.4)), step(vec3(.04045), paint));
 	}

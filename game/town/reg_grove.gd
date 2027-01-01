@@ -5,13 +5,13 @@ extends "res://town/coast_grove.gd"
 const REGIONAL := {
 	"mango":["23483a","346242","528444","81ae49","acd053"],
 	"breadfruit":["245346","39764b","609c50","96c157","c2d761"],
-	"palm":["204c3e","356e45","5b9146","89b444","b4ca55"],
-	"banana":["2f673c","558838","80ad40","a2ca4c","d2db65"],
+	"palm": ["5c8f66", "72a46c", "8bb977", "a7cb88", "c3da9f"],
+	"banana": ["70a067", "87b370", "9fc57d", "b8d48f", "cfe0a5"],
 	"acacia":["485735","607944","7f9a55","93a862","afb977"],
 	"olive":["354937","4e6646","788b5f","9eae7d","c5d3a1"],
 	"pear":["2d4935","507238","73943c","a4b946","c7d764"],
 	"apple":["284736","466237","678435","9eb33c","b7cc5e"],
-	"fir":["193b37","20503b","386b43","598b53","89ac6a"],
+	"fir": ["557a62", "638769", "749774", "8aa983", "a5bd98"],
 	"canopy":["21463d","345d38","58843f","80a94b","afc958"],
 	"ancient":["1c4039","2a5941","45794e","709851","a9c66f"],
 	"lime":["364f38","516f38","819b4d","a5bc55","c5d66d"],
@@ -22,7 +22,7 @@ const REGIONAL := {
 	"windleaf":["384e3f","576a3e","74874a","99a757","bdca72"],
 	"snowfir":["22364a","32515c","4b6e72","95b4d0","eaf5fa"],
 	"snowbirch":["4a5464","626f81","8fa4bc","aac5d7","e8f4f8"],
-	"sapling":["25554a","346843","548e4e","88b459","a8cf75"],
+	"sapling": ["66936a", "78a570", "8fb87c", "a8ca8d", "c0d9a2"],
 }
 var month := 4
 var _orchard := preload("res://town/oasis_fruit.gd").new()
@@ -43,6 +43,7 @@ func model(crops, kind: String, variant: int, far: bool) -> ArrayMesh:
 			_palette.append(Color(tint).darkened(.032*variant))
 		_far = far
 		_out = crops._start()
+		if kind in ["palm","banana","bamboo_t","fir","sapling"]:_fronds=crops._start()
 		match kind:
 			"palm": _coconut(variant)
 			"banana": _banana(variant)
@@ -55,6 +56,9 @@ func model(crops, kind: String, variant: int, far: bool) -> ArrayMesh:
 			"sakura": _sakura(variant)
 			"canopy","ancient","lime","ginkgo": _deciduous(kind,variant)
 		_cache[key] = crops._finish(_out,1)
+		if _fronds:
+			finish_fronds(_fronds,_cache[key])
+			_fronds=null
 		_out = null
 	return _cache[key]
 
@@ -94,7 +98,7 @@ func _coconut(variant: int):
 		var reach := .84+.092*cos(i*2.73+variant)-.34*t*t
 		var hue := _palette[1+mini(2,int(3.*t))]
 		if i<2:
-			hue=Color("8e7a3e")
+			hue=_palette[0]
 		var count := 3 if _far else 10
 		var last := crown
 		var last_width := .016

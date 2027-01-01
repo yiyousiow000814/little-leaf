@@ -21,6 +21,7 @@ func river(eye:Vector3):
 		crossing=load("res://枫林隧道28/枫林隧道28.tscn").instantiate()
 		crossing.position=RIVER
 		add_child(crossing)
+		preload("res://look/grove.gd").fallen_maples(crossing)
 	elif gap>maxf(1410.,1260.*horizon_scale) and crossing:
 		crossing.queue_free()
 		crossing=null

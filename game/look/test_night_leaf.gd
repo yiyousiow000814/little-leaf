@@ -45,7 +45,7 @@ func _run():
 			if not palette.PLACES.has(other) and regions[key].grow(WorldLight.Palette.OUTER+85.).intersects(regions[other]):
 				palette.neighbours[key].append(regions[other])
 	_check(palette.foliage == [Grove.material(), Grove.blossom()],"both common tree materials registered")
-	_check(Grove.blossom().get_shader_parameter("lift")==1.7,"petal lift retained")
+	_check(Grove.blossom().get_shader_parameter("lift")==1.16,"petal lift retained")
 	for mat in palette.foliage:
 		_check(mat.shader.resource_path=="res://look/leaf.gdshader","leaf material path")
 		_check(mat.shader.code.contains("ALBEDO=mix(ALBEDO,dot(ALBEDO,vec3(.25,.6,.15))*vec3(.50,.66,.80),.50*evening)*(1.-.42*evening);"),"night patch expression")

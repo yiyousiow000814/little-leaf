@@ -11,11 +11,28 @@ const TONES := {
 	"birch": ["375844","567c42","86a63e","adca56","d6dc77"],
 	"orange_t": ["844034","ab582d","d77a30","eda743","f6cb61"],
 	"redmaple": ["672c37","92343b","bc4c39","dc6747","f89758"],
-	"bamboo_t": ["355541","507746","81a553","a9c75b","cadd79"],
-	"palm": ["24463b","3b7045","689649","93b352","b4cc66"],
+	"bamboo_t": ["6f9a66", "84ac6e", "9abd7b", "b1cd8d", "c8dba3"],
+	"palm": ["5c8f66", "72a46c", "8bb977", "a7cb88", "c3da9f"],
 }
 var _cache := {}
 var _out: SurfaceTool
+var _fronds: SurfaceTool
+
+# Keep bark and static geometry on the original crop material.
+class LeafSurface:
+	static var material:ShaderMaterial
+
+static func fronds()->ShaderMaterial:
+	if not LeafSurface.material:
+		LeafSurface.material=ShaderMaterial.new()
+		LeafSurface.material.shader=preload("res://look/fronds.gdshader")
+	return LeafSurface.material
+
+static func finish_fronds(st:SurfaceTool,tree:ArrayMesh):
+	st.set_material(fronds())
+	st.index()
+	st.commit(tree)
+
 var _palette: Array[Color] = []
 var _far: bool
 
@@ -28,6 +45,7 @@ func model(crops, kind: String, variant: int, far: bool) -> ArrayMesh:
 			_palette.append(Color(tint).darkened(variant*.024))
 		_far = far
 		_out = crops._start()
+		if kind in ["palm","banana","bamboo_t","fir","sapling"]:_fronds=crops._start()
 		if kind=="bamboo_t":
 			_bamboo(variant)
 		elif kind=="palm":
@@ -35,6 +53,9 @@ func model(crops, kind: String, variant: int, far: bool) -> ArrayMesh:
 		else:
 			_tree(kind,variant)
 		_cache[key] = crops._finish(_out,1)
+		if _fronds:
+			finish_fronds(_fronds,_cache[key])
+			_fronds=null
 		_out = null
 	return _cache[key]
 
@@ -44,16 +65,17 @@ func _dir(a: float) -> Vector3:
 
 
 func _tri(a: Vector3,b: Vector3,c: Vector3,color: Color,normal: Vector3,flex:=0.):
-	_out.set_normal(normal)
-	_out.set_color(color)
-	_out.set_uv(Vector2(flex,1. if flex>0. else 0.))
-	_out.add_vertex(a)
+	var dest := _fronds if _fronds and flex>0. else _out
+	dest.set_normal(normal)
+	dest.set_color(color)
+	dest.set_uv(Vector2(flex,1. if flex>0. else 0.))
+	dest.add_vertex(a)
 	if (c-a).cross(b-a).dot(normal)>0.:
-		_out.add_vertex(b)
-		_out.add_vertex(c)
+		dest.add_vertex(b)
+		dest.add_vertex(c)
 	else:
-		_out.add_vertex(c)
-		_out.add_vertex(b)
+		dest.add_vertex(c)
+		dest.add_vertex(b)
 
 
 func _stem(a: Vector3,b: Vector3,r0: float,r1: float,c: Color,sides: int):

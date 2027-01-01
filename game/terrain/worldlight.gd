@@ -219,11 +219,15 @@ func advance(delta: float):
 		var ray=sun.global_basis.z.lerp(Vector3(-.48,.695,-.535),high).normalized()
 		sun.look_at(sun.global_position-ray,Vector3.UP)
 		for receiver in receivers:receiver.set_shader_parameter("sun_dir",ray)
-	var leaves := preload("res://look/grove.gd").material()
-	leaves.set_shader_parameter("day_sky",wheat_fill())
-	leaves.set_shader_parameter("sun_k",wheat_sun())
-	leaves.set_shader_parameter("aces",env.tonemap_mode==Environment.TONE_MAPPER_ACES)
-	leaves.set_shader_parameter("exposure",env.tonemap_exposure)
+	var grove=preload("res://look/grove.gd")
+	var fronds=grove.fronds()
+	fronds.set_shader_parameter("rain",rain)
+	for leaves in [grove.material(),fronds,world.wilds.material if world.get("wilds") else null]:
+		if leaves==null:continue
+		leaves.set_shader_parameter("day_sky",wheat_fill())
+		leaves.set_shader_parameter("sun_k",wheat_sun())
+		leaves.set_shader_parameter("aces",env.tonemap_mode==Environment.TONE_MAPPER_ACES)
+		leaves.set_shader_parameter("exposure",env.tonemap_exposure)
 	repaint_ground()
 
 # Scale the original time/weather curves by their clear 14:00 values.

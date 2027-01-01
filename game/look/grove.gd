@@ -2,18 +2,24 @@ extends "res://town/coast_grove.gd"
 ## Same trunks, sizes and positions. The crown is a shell of small leaf cards
 ## that share the round normal of their bough, so light falls on the whole mass.
 const TINTS := {
-	"round": ["4a5f3a", "617746", "7b9254", "9fb06a"],
-	"pine": ["4a5f3a", "546e41", "678454", "879c60"],
-	"birch": ["51663d", "697f4e", "809757", "9eae69"],
-	"orange_t": ["a8552c","d07a2f","eba53e","f8cd62"],
+	"windleaf": ["82996a", "97ad78", "adc08a", "c5d2a1"],
+	"canopy": ["6f9c63", "87b06e", "9fc27f", "b9d394"],
+	"breadfruit": ["69966a", "80ac76", "9bbf86", "b6d097"],
+	"mango": ["6f9a62", "86af73", "a1c383", "bcd595"],
+	"acacia": ["8c9f6a", "a2b279", "b7c48b", "cdd5a2"],
+	"pear": ["7ea05f", "97b46a", "b0c77c", "c9d995"],
+	"round": ["779f66", "8fb370", "a6c482", "bfd597"],
+	"pine": ["688b61", "78986b", "8fac7c", "a7be8f"],
+	"birch": ["86a465", "9db871", "b4c983", "cbda9b"],
+	"orange_t": ["bd7440", "d3904d", "e7ae62", "f2ca80"],
 	"sakura": ["c78081", "e29797", "f3ada9", "ffcac0"],
-	"ginkgo": ["a9792b","d6a32c","f2c63f","ffe27a"],
-	"lime": ["506942", "657c43", "839955", "9faf69"],
-	"apple": ["4a5f3a", "637b4b", "798d50", "96a961"],
-	"olive": ["4d6345", "657956", "809565", "99a86a"],
-	"windpine": ["4a603e", "597349", "6b8655", "859c63"],
+	"ginkgo": ["c09a46", "dab553", "ebca69", "f5dd8c"],
+	"lime": ["85a964", "9cbb6f", "b2cb82", "c9dc99"],
+	"apple": ["71985f", "88ac6b", "9fbd7b", "b8cf92"],
+	"olive": ["7f9673", "94aa83", "abbd97", "c4d1b0"],
+	"windpine": ["638566", "72946f", "86a67d", "9db78e"],
 	"snowbirch": ["8794bd","adbfe0","d6e4f6","ffffff"],
-	"redmaple": ["93353a","c04a3a","e2703f","f7a158"],
+	"redmaple": ["b0553f", "c56848", "d67f52", "e59a64"],
 }
 var boughs: Array = []
 
@@ -27,6 +33,7 @@ class Materials:
 static func release() -> void:
 	Materials.leaf = null
 	Materials.blossom = null
+	LeafSurface.material = null
 
 static func painted(file: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
@@ -66,7 +73,7 @@ static func begin() -> SurfaceTool:
 	return st
 
 func model(crops, kind: String, variant: int, far: bool) -> ArrayMesh:
-	if not TINTS.has(kind): return super.model(crops,kind,variant,far)
+	if not TINTS.has(kind) or not TONES.has(kind): return super.model(crops,kind,variant,far)
 	var key := "%s.%s.%s"%[kind,variant,far]
 	if _cache.has(key): return _cache[key]
 	boughs = []
@@ -87,12 +94,23 @@ static func dress(mesh: ArrayMesh, boughs: Array, kind: String, variant: int, fa
 		low = minf(low,b[0].y-b[1]*b[2]); high = maxf(high,b[0].y+b[1]*b[2])
 	var st := begin()
 	var palette: Array = local_tones if not local_tones.is_empty() else TINTS[kind]
-	var tones: Array = palette.map(func(t): return Color(t))
+	# Keep each regional tree's small variant shift. The river batches
+	# use a hash of a grid cell in place of a variant index.
+	var special := kind in ["sakura","snowbirch","ancient","cloudtree","snowfir"]
+	var shade := 0.
+	if not special and boughs[0].size()<=5:
+		# Bound the shift over all four variants. Multiplying the
+		# full shift by the index over-darkens the last crown.
+		shade=lerpf(.02,.04,clampi(variant,0,3)/3.)
+	var tones: Array = palette.map(func(t): return Color(t).darkened(shade))
 	for b in boughs:
-		if b.size()>5:
-			# Each surveyed river branch retains its own autumn pigment.
-			var hue := Color(b[5])
-			tones = [hue.darkened(.46),hue.darkened(.24),hue,hue.lightened(.23)]
+		if b.size()>5 and kind=="ancient":
+			var hue:=Color(b[5])
+			tones=[hue.darkened(.46),hue.darkened(.24),hue,hue.lightened(.23)]
+		elif b.size()>5:
+			# Preserve all four survey groups within a single riverside batch.
+			var band:String={"e8473a":"redmaple","f58340":"orange_t","fbc648":"ginkgo","93bb52":"round"}.get(b[5],kind)
+			tones=TINTS[band].map(func(t):return Color(t))
 		var share := pow(b[1]/widest,1.6) if kind=="sakura" else 1.
 		var count := maxi(3 if far else 7,int((9 if far else 34)*share*(1.7 if kind=="sakura" else 1.)))
 		for i in count:
@@ -106,10 +124,26 @@ static func dress(mesh: ArrayMesh, boughs: Array, kind: String, variant: int, fa
 			var f := clampf(t*1.7+d.y*.55+rng.randf_range(-.25,.25),0.,2.99)
 			var c: Color = tones[int(f)].lerp(tones[mini(3,int(f)+1)],f-int(f))
 			c.a = clampf(.42+.38*t+.28*d.y,.15,1.)
-			# Keep legacy pigment on other maps. CUSTOM0.z carries the original
-			# four-colour blend before any river tint or vertex quantisation.
-			var blend := f+1. if kind=="redmaple" else (f+5. if kind in ["orange_t","ginkgo"] else f+9.)
-			card(st,p,n,b[1]*rng.randf_range(.40,.56)*(1.5 if far else 1.)*(.72 if kind=="sakura" else 1.),rng.randf()*TAU,c,blend)
+			card(st,p,n,b[1]*rng.randf_range(.40,.56)*(1.5 if far else 1.)*(.72 if kind=="sakura" else 1.),rng.randf()*TAU,c,-1. if special else 1.)
 	st.set_material(blossom() if kind=="sakura" else material())
 	st.commit(mesh)
 	return mesh
+
+# The 28 kit stores the old reds and oranges in individual instance
+# colours. Keep its exact scatter, sizes and normals, including dead leaves.
+static func fallen_maples(kit:Node3D):
+	var original:Material=kit.call("材质","叶")
+	var red=TINTS.redmaple.map(func(t):return Color(t))
+	var orange=TINTS.orange_t.map(func(t):return Color(t))
+	for child in kit.get_children():
+		if not child is MultiMeshInstance3D or child.material_override!=original:continue
+		var batch:MultiMesh=child.multimesh
+		for i in batch.instance_count:
+			var c:=batch.get_instance_color(i)
+			var hue:=c.g/maxf(c.r,.01)
+			var warm:=hue>.56
+			var swatches:Array=orange if warm else red
+			var t:=clampf(inverse_lerp(.60,.635,hue) if warm else inverse_lerp(.29,.53,hue),0.,1.)*3.
+			var low:=mini(2,int(t))
+			batch.set_instance_color(i,swatches[low].lerp(swatches[low+1],t-low))
+		child.material_override=fronds()

@@ -21,7 +21,7 @@ class Ancient extends "res://town/elf_grove.gd":
 	func forest_tree(crop, variant: int) -> ArrayMesh:
 		tips = []
 		var wood := model(crop,"ancient",variant,false)
-		return Grove.Cards.dress(wood,tips,"round",variant,false)
+		return Grove.Cards.dress(wood,tips,"ancient",variant,false,["589047"])
 
 
 var data: FileAccess
@@ -144,6 +144,8 @@ func _distance_tree(kind: String, far: bool, variant: int) -> ArrayMesh:
 	if Grove.Cards.TINTS.has(kind):
 		var swatch: Array = Grove.Cards.TINTS[kind]
 		tone = Color(swatch[1]).lerp(Color(swatch[2]),.42)
+	elif Grove.TONES.has(kind):
+		tone=Color(Grove.TONES[kind][2])
 	var wood := Color("d1c4a9" if kind=="birch" else "836346")
 	var palm := kind=="palm"
 	var pine := kind=="pine"
@@ -157,6 +159,10 @@ func _distance_tree(kind: String, far: bool, variant: int) -> ArrayMesh:
 		var b := _ring_point(i+1,4,.093,-.12,0.)
 		for p in [a,top,b]:
 			_put(st,p,wood,center,0.)
+	var trunk:ArrayMesh
+	if kind not in ["sakura","ancient"]:
+		trunk=crops._finish(st,1)
+		st=crops._start()
 	if palm:
 		for i in (6 if far else 13):
 			var d := _ring_point(i,6 if far else 13,.96,.02+.096*cos(i*2.),.37)
@@ -182,6 +188,9 @@ func _distance_tree(kind: String, far: bool, variant: int) -> ArrayMesh:
 			var t := .48+.41*sin(j*3.9+turn)
 			var start := _ring_point(j*3,7,.57-.10*t,foot+t*.38*(1.-foot),turn+.38)
 			_spray(st,start,.49-.06*t,(.54+.07*t)*(1.-foot),tone.darkened(.09-.14*t),2.4*j+turn,4 if far else 6,false)
+	if trunk:
+		Grove.finish_fronds(st,trunk)
+		return trunk
 	return crops._finish(st,1)
 
 

@@ -110,7 +110,6 @@ var regions := {}
 var cells := []
 var active := {}
 var wanted := {}
-var leaf_skyline:ShaderMaterial
 var materials := []
 var station_exteriors := {}
 var homes = preload("res://town/homes/homes.gd").new()
@@ -221,8 +220,6 @@ func _ready():
 	var skyline = ShaderMaterial.new()
 	skyline.shader = preload("res://terrain/places/distant.gdshader")
 	materials.append(skyline)
-	leaf_skyline=skyline.duplicate()
-	leaf_skyline.set_shader_parameter("native_color",true)
 	var plaster = ShaderMaterial.new()
 	plaster.shader = preload("res://terrain/places/mill.gdshader")
 	materials.append(plaster)
@@ -523,18 +520,17 @@ func _worker():
 				var vertices:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
 				for j in vertices.size():vertices[j]+=Inn.SHIFT
 				data[Mesh.ARRAY_VERTEX]=vertices
-			if onsen or facade[0].ends_with("/leaf.bin"):
-				# Compatibility can read packed CUSTOM0 as a single red
-				# channel. Use the native normalized vertex colour stream.
-				var rgba:PackedByteArray = block(source)
-				var colors:=PackedColorArray()
-				colors.resize(rgba.size()>>2)
-				for j in colors.size():
-					var start:=j<<2
-					colors[j]=Color8(rgba[start],rgba[start+1],rgba[start+2])
-				data[Mesh.ARRAY_COLOR] = colors
-			else:
-				data[Mesh.ARRAY_CUSTOM0] = block(source)
+			# The archive contains four packed bytes per vertex. The GL
+			# backend can expose CUSTOM0 as red only. Use native colours
+			# on every skyline, as on the near model. Decode in the worker.
+			var rgba:PackedByteArray = block(source)
+			var colors:=PackedColorArray()
+			colors.resize(rgba.size()>>2)
+			assert(colors.size()==data[Mesh.ARRAY_VERTEX].size())
+			for j in colors.size():
+				var start:=j<<2
+				colors[j]=Color8(rgba[start],rgba[start+1],rgba[start+2])
+			data[Mesh.ARRAY_COLOR] = colors
 			batch = [[data, 2]]
 		else:
 			atlas.seek(cell[2] + cell[3])
@@ -1551,7 +1547,7 @@ func _process(_dt):
 				if item[1]==homes.slot and item[2] is String and item[2]=="pendants":
 					node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if item[1]==sail_slot:node.custom_aabb=AABB(Vector3.ONE*-11.,Vector3.ONE*22.)
-			node.material_override = leaf_skyline if item[1]==2 and item[0][Mesh.ARRAY_COLOR]!=null else materials[item[1]]
+			node.material_override = materials[item[1]]
 			if item[1]==lake_slot and node.get_aabb().position.x>5890. and node.get_aabb().position.y>99.:
 				var tender=preload("res://terrain/boats/m10_0.scn").instantiate()
 				parent.add_child(tender)

@@ -66,7 +66,7 @@ func model(crops, kind: String, variant: int, far: bool) -> ArrayMesh:
 	kind = ALIASES.get(kind,kind)
 	if kind=="pomegranate":
 		return _orchard.model(crops,kind,variant,far)
-	var tint := "round" if kind=="sakura" and month!=4 else kind
+	var tint := "canopy" if kind=="sakura" and month!=4 else kind
 	if kind in ["date","palm","banana","fir","snowfir","sapling","bamboo_t"]:
 		return super.model(crops,kind,variant,far)
 	var key := "cards.%s.%s.%s.%s"%[kind,tint,variant,far]
