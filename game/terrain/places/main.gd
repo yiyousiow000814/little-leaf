@@ -111,6 +111,7 @@ var cells := []
 var active := {}
 var wanted := {}
 var materials := []
+var b20_shell: ShaderMaterial
 var station_exteriors := {}
 var homes = preload("res://town/homes/homes.gd").new()
 var kasa_roads = preload("res://terrain/places/kasa_roads.gd").new()
@@ -357,6 +358,9 @@ func shop_quality(_keys=[]):
 		if coat is ShaderMaterial and coat.shader==SHELL_PAINT.SHELL:
 			coat.set_shader_parameter("life_maps",finishes.maps)
 			coat.set_shader_parameter("life",1 if quality.number("scenery","ground")>0 else -1)
+	if b20_shell:
+		b20_shell.set_shader_parameter("life_maps",finishes.maps)
+		b20_shell.set_shader_parameter("life",materials[0].get_shader_parameter("life"))
 
 func _exit_tree():
 	if reader.is_started():
@@ -1557,6 +1561,9 @@ func _process(_dt):
 					node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if item[1]==sail_slot:node.custom_aabb=AABB(Vector3.ONE*-11.,Vector3.ONE*22.)
 			node.material_override = materials[item[1]]
+			# Compatibility receiver only on the ordinary Oasis opaque shell.
+			if b20_shell and key>=0 and item[1]==0 and districts.has("oasis") and key>=districts["oasis"][1] and key<districts["oasis"][2]:
+				node.material_override=b20_shell
 			if item[1]==lake_slot and node.get_aabb().position.x>5890. and node.get_aabb().position.y>99.:
 				var tender=preload("res://terrain/boats/m10_0.scn").instantiate()
 				parent.add_child(tender)

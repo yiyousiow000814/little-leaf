@@ -103,6 +103,17 @@ static func contact(body: StaticBody3D,key: String,frame: Transform3D,scale: flo
 	elif key=="bank":radial=.114
 	elif key=="leaf" or key=="oasis":radial=.14
 	if key=="petal":radial=.21
+	if key=="oasis_wind":
+		# B20 sandstone base measures 0.46 m wide and 0.50 m high.
+		for band in [Vector3(0.,.20,.23),Vector3(.20,.50,.185)]:
+			var lower:=CollisionShape3D.new()
+			var foot:=CylinderShape3D.new()
+			foot.radius=band.z
+			foot.height=band.y-band.x
+			lower.shape=foot
+			lower.transform=frame.translated_local(Vector3.UP*((band.x+band.y)*.5))
+			body.add_child(lower)
+		radial=.072
 	if key=="bud":
 		# Hexagonal base of radius .245, narrow stem above the first 40 cm.
 		var base:=CollisionShape3D.new()
@@ -125,9 +136,9 @@ static func contact(body: StaticBody3D,key: String,frame: Transform3D,scale: flo
 			body.add_child(band_node)
 		radial=.17
 	pillar.radius=radial*scale
-	pillar.height=.2 if key=="leaf_blade" else 2.1*scale
+	pillar.height=1.70 if key=="oasis_wind" else (.2 if key=="leaf_blade" else 2.1*scale)
 	collision.shape=pillar
-	collision.position=frame*Vector3(-.317 if key=="pendant" else 0.,.1 if key=="leaf_blade" else 1.,0.)
+	collision.position=frame*Vector3(-.317 if key=="pendant" else 0.,1.35 if key=="oasis_wind" else (.1 if key=="leaf_blade" else 1.),0.)
 	body.add_child(collision)
 
 func create(cell: Vector2i):
@@ -160,6 +171,7 @@ func create(cell: Vector2i):
 				root.add_child(body)
 			var shape:="petal" if style[0].begins_with("小叶镇_大街_") else ("leaf_blade" if style[0].begins_with("星川_步行街_") else "post")
 			if style[0].begins_with("灯河港_街上_"):shape="bud"
+			if preload("res://terrain/places/b20_selection.gd").is_v3(style[0]):shape="oasis_wind"
 			contact(body,shape,pose,1.)
 			continue
 		var angle := float(row[4]) if mount.is_empty() else float(mount[3])

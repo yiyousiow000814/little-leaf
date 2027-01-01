@@ -25,6 +25,108 @@ var owner_index := PackedInt32Array()
 var photometry := {}
 var patterned := {}
 var projectors := {}
+var slit_frames := {}
+var compat_slits := RenderingServer.get_current_rendering_method()=="gl_compatibility"
+
+var b20_paint: ShaderMaterial
+const B20_VARIANTS=preload("res://terrain/places/b20_variants.gd")
+const B20_SELECTION=preload("res://terrain/places/b20_selection.gd")
+var b20_receivers: Dictionary={}
+var b20_station_shader:Shader
+var b20_land_shader:Shader
+var b20_land_checked:=false
+var b20_land_valid:=false
+var b20_station_instance:WeakRef
+var b20_land_area:=Rect2()
+var b20_land_extents:Array[Rect2]=[]
+var b20_station_needed:=false
+var b20_slot_state:Array=[[],[]]
+
+func register_b20_receiver(mat:ShaderMaterial):
+	b20_receivers[mat.get_instance_id()]=weakref(mat)
+	if compat_slits:mat.set_shader_parameter("b20_mask",projection("slit"))
+	for slot in 2:
+		write_b20_slot(mat,slot,b20_slot_state[slot])
+	_dirty=true
+
+func write_b20_slot(mat:ShaderMaterial,slot:int,entry:Array):
+	mat.set_shader_parameter("b20_origin"+str(slot),entry[0] if not entry.is_empty() else Vector4.ZERO)
+	if not entry.is_empty():
+		mat.set_shader_parameter("b20_axis"+str(slot),entry[1])
+		mat.set_shader_parameter("b20_chroma"+str(slot),entry[2])
+
+func update_b20_slot(slot:int,entry:Array):
+	if entry==b20_slot_state[slot]:return
+	b20_slot_state[slot]=entry
+	for key in b20_receivers.keys():
+		var mat=b20_receivers[key].get_ref()
+		if mat:write_b20_slot(mat,slot,entry)
+		else:b20_receivers.erase(key)
+
+func bind_b20_station(station):
+	if not compat_slits or not b20_station_needed or not is_instance_valid(station):return
+	if b20_station_instance and b20_station_instance.get_ref()==station:return
+	b20_station_instance=weakref(station)
+	for mat in station.coats:
+		if not mat.resource_path.begins_with("res://terrain/stations/oasis/material/"):continue
+		if mat.shader==b20_station_shader and b20_station_shader:
+			register_b20_receiver(mat)
+			continue
+		if mat.shader.resource_path!=B20_VARIANTS.STATION:continue
+		if not b20_station_shader:b20_station_shader=B20_VARIANTS.station(mat.shader,false)
+		if not b20_station_shader:
+			push_warning("B20: Oasis station coat changed; original material retained")
+			return
+		B20_VARIANTS.retaining_material(mat,b20_station_shader)
+		register_b20_receiver(mat)
+
+func preflight_b20_ground(canyon_edge_clear:bool):
+	if not compat_slits:return
+	b20_land_checked=true
+	b20_land_valid=canyon_edge_clear and B20_VARIANTS.oasis_specialization_source_matches(load(B20_VARIANTS.LAND))
+
+func bind_b20_land(mat:ShaderMaterial,area:Rect2):
+	if not b20_land_area.has_area() or not b20_land_area.intersects(area):return
+	var near:=false
+	for extent in b20_land_extents:
+		if extent.intersects(area):near=true;break
+	if not near:return
+	if not B20_VARIANTS.oasis_land_scope(area,mat):
+		push_warning("B20: terrain page outside verified Oasis scope; original material retained")
+		return
+	if not b20_land_checked:
+		b20_land_checked=true
+		b20_land_valid=true
+		if compat_slits:b20_land_valid=B20_VARIANTS.oasis_specialization_source_matches(mat.shader) and B20_VARIANTS.oasis_canyon_edge_clear(mat)
+		if not b20_land_valid:push_warning("B20: terrain source/edge changed; original material retained")
+	if not b20_land_valid:return
+	if not b20_land_shader:
+		b20_land_shader=B20_VARIANTS.land(mat.shader,not compat_slits)
+	if not b20_land_shader:
+		push_warning("B20: ground shader changed; original material retained")
+		return
+	B20_VARIANTS.retaining_material(mat,b20_land_shader)
+	register_b20_receiver(mat)
+# Only the resident Oasis default opaque exterior material receives the new pass.
+# Clear when day/aging/deactivation removes a source. Leave glass/other finishes
+# on real, gray-base illumination rather than projecting unoccluded screen color.
+const B20_GRAY := .184475 # sRGB 119 -> linear from the original PNG
+# Solid-angle-weighted mean of the authored panorama, not an extra gain.
+# Approximate the mask's average energy where a real shadow projector is
+# unavailable; prevents a lamp becoming brighter when a projection slot is lost.
+const B20_MEAN := .3139442
+func bind_b20_receiver(base: ShaderMaterial) -> ShaderMaterial:
+	if not compat_slits:return base
+	if not b20_paint:
+		var sh:=Shader.new()
+		sh.code="#define B20_RECEIVER\n"+base.shader.code
+		b20_paint=ShaderMaterial.new()
+		b20_paint.shader=sh
+		for prop in base.shader.get_shader_uniform_list():
+			var value=base.get_shader_parameter(prop.name)
+			if value!=null:b20_paint.set_shader_parameter(prop.name,value)
+		register_b20_receiver(b20_paint)
+	return b20_paint
 
 func projection(tag: String) -> Texture2D:
 	if not projectors.has(tag):
@@ -93,7 +195,20 @@ func install():
 	geometry.build(self, active)
 
 func setup(rows: Dictionary, styled: Dictionary = {}) -> Dictionary:
-	styles=styled
+	styles=styled.duplicate(true)
+	# The map remains the source of positions and orientation. The explicit
+	# accepted IDs change only style lookup; a held row keeps the old bank.
+	var has_b20:=false
+	var usable_b20:=not compat_slits or (b20_land_valid if b20_land_checked else B20_VARIANTS.oasis_specialization_source_matches(load(B20_VARIANTS.LAND)))
+	if not usable_b20:push_warning("B20: land source changed; retain original light styles pending review")
+	for row in rows["new"]+rows["old"]:
+		var uid:=int(row[10])
+		if not usable_b20 or row[6]!="oasis" or not B20_SELECTION.eligible(uid) or not styles.has(uid):continue
+		var original:String=styles[uid][0]
+		if original not in ["沙漠绿洲_大街_高","沙漠绿洲_大街_低"]:continue
+		styles[uid][0]=B20_SELECTION.PREFIX+original
+		has_b20=true
+	if has_b20:models.ensure_b20()
 	# Excluded positions remain in the survey for map reconciliation.
 	# Filter once so the bulb, the post and its collision share one index.
 	var skip: Array = rows.get("skip", [])
@@ -134,13 +249,20 @@ func setup(rows: Dictionary, styled: Dictionary = {}) -> Dictionary:
 				var e: Dictionary=nodes[k]
 				var origin: Vector3=frame*Vector3(e.p[0],e.p[1],e.p[2])
 				var spec:=[Color(e.c),float(e.e)*(RAISED_POWER if raised else LOW_POWER),float(e.r)*(RAISED_REACH if raised else 1.)]
+				# B20 v3 high / low already author final per-fixture energy and range.
+				# Use the values from lamp4.gd, not the older post scaling.
+				if B20_SELECTION.is_v3(entry[0]):spec=[Color(e.c),float(e.e),float(e.r)]
 				if int(uid) in [156,157,158,159,233]:
 					spec[0]=Color("ffcf98")
 					spec[1]*=.32 if k==0 else .82
 					spec.append(true)
 				var slot = i if k==0 else rows["new"].size()+rows["old"].size()+extra.size()
 				if entry[0].begins_with("枫林城_"):patterned[slot]="cast"
-				if entry[0].begins_with("沙漠绿洲_") and not is_equal_approx(e.e,.4):patterned[slot]="lace"
+				if B20_SELECTION.is_v3(entry[0]) and not is_equal_approx(e.e,.4):
+					patterned[slot]="slit"
+					slit_frames[slot]=frame.basis
+				elif entry[0].begins_with("沙漠绿洲_") and not is_equal_approx(e.e,.4):
+					patterned[slot]="lace"
 				if k==0:
 					p=origin
 					photometry[i]=spec
@@ -161,6 +283,15 @@ func setup(rows: Dictionary, styled: Dictionary = {}) -> Dictionary:
 		photometry[emitters.size()]=entry[2]
 		emitters.append(entry[1])
 		owner_index.append(entry[0])
+	for id in slit_frames:
+		var src:=emitters[id]
+		var reach:float=photometry[id][2]
+		var extent:=Rect2(Vector2(src.x-reach,src.z-reach),Vector2(2.*reach,2.*reach))
+		b20_land_area=extent if not b20_land_area.has_area() else b20_land_area.merge(extent)
+		b20_land_extents.append(extent)
+		# The finished B32 station's authored ZONE. Only bind its unique
+		# materials if an accepted lamp actually reaches the station.
+		if extent.intersects(Rect2(14130.,8148.,192.,98.)):b20_station_needed=true
 	for i in photometry:
 		var spec: Array=photometry[i]
 		var foot:=feet[owner_index[i]]
@@ -177,6 +308,7 @@ func setup(rows: Dictionary, styled: Dictionary = {}) -> Dictionary:
 		# Preserve 3m reference exposure. Higher, more powerful sources
 		# spread over more ground instead of adding their raw wattage.
 		var strength:float=spec[1]/POWER*pow(3./height,1.15)
+		if slit_frames.has(i):strength*=1.35*B20_MEAN
 		ground_patches[i]=[frame,Color(strength,tint.g,tint.b,height/20.)]
 	for i in emitters.size():
 		if strengths[owner_index[i]]==0.:continue
@@ -298,6 +430,7 @@ func follow(eye: Vector3, evening: float):
 	visible_ground=0
 	ground_strength=0.
 	var walls_used := 0
+	var slit_count := 0
 	if brightness>0.:
 		if _anchor.distance_squared_to(eye)>=BLEND*BLEND:gather(eye)
 		var close := []
@@ -362,19 +495,22 @@ func follow(eye: Vector3, evening: float):
 				if _assigned[j]!=id:
 					_assigned[j]=id
 					omni.position=emitters[id] if authored else points[id]-Vector3.UP*.37
+					omni.basis=slit_frames.get(id,Basis.IDENTITY)
 					omni.light_color=style[0] if authored else WARM
 					omni.omni_range=style[2] if authored else 6.9
-					omni.omni_attenuation=1.5 if authored else 1.25
-					omni.light_specular=.018 if style.size()==4 else (.3 if authored else .5)
+					omni.omni_attenuation=1.15 if slit_frames.has(id) else (1.5 if authored else 1.25)
+					omni.light_specular=.3 if slit_frames.has(id) else (.018 if style.size()==4 else (.3 if authored else .5))
 					omni.light_size=0. if authored else .18
 					# The strip already lights the brushed metal. Keep the
 					# real source on the pavement and walls clear of its pole.
-					omni.light_cull_mask=0xffffd if authored else 0xfffff
+					# The wind tower uses the original material wash plus light on
+					# layer 2 (its frame). Other shipped fixtures keep their previous mask.
+					omni.light_cull_mask=0xfffff if slit_frames.has(id) or not authored else 0xffffd
 				if authored:power=style[1]
 				# Only the closest two light slots may use shadow projectors.
 				var cast = j<2 and patterned.has(id)
 				if omni.get_meta("quality_lamp")[0]!=cast:quality.lamp(omni,cast)
-				if cast and omni.shadow_enabled:
+				if cast and omni.shadow_enabled and not (compat_slits and slit_frames.has(id)):
 					omni.light_projector=projection(patterned[id])
 					power*=1.25 if patterned[id]=="cast" else 1.35
 				else:
@@ -384,6 +520,20 @@ func follow(eye: Vector3, evening: float):
 				pool[j].light_energy=0.
 			pool[j]=lamp
 			lamp.light_energy=power*level(owner_index[id])*real
+			if slit_frames.has(id):
+				if j<2 and lamp.shadow_enabled:
+					if compat_slits:lamp.light_energy*=1.35*B20_GRAY
+					var src:=emitters[id]
+					var x:Vector3=slit_frames[id].x
+					var r:float=photometry[id][2]
+					var color:Color=lamp.light_color.srgb_to_linear()
+					update_b20_slot(slit_count,[Vector4(src.x,src.y,src.z,r),Vector2(x.x,x.z),Vector2(color.g,color.b)/color.r])
+					slit_count+=1
+				elif lamp.light_projector==null:
+					# Distant real or lowest-quality light keeps the original
+					# pattern's mean radiant energy; the usual pavement proxy
+					# takes over under the existing manager's blend.
+					lamp.light_energy*=1.35*B20_MEAN
 			lamp.visible=lamp.light_energy>0.
 		for i in candidates:
 			var d := emitters[i].distance_to(eye)
@@ -419,6 +569,7 @@ func follow(eye: Vector3, evening: float):
 		pool[j].light_energy=0.
 	footprints.multimesh.visible_instance_count=visible_ground # quality: ok packed ground projections for the current camera, not foliage
 	footprints.visible=visible_ground>0
+	for j in range(slit_count,2):update_b20_slot(j,[])
 
 func level(i: int) -> float:
 	return strengths[i]*smoothstep(-1074.,594.,_evening-(delay(i)-.5)*12.)

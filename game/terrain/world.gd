@@ -26,6 +26,7 @@ var last := Vector3.INF
 var dem: Image
 var rivers: Image
 var rock_top: Image
+var oasis_b20_canyon_edge_clear:=false
 var kasa_snow=preload("res://terrain/places/kasa_snow.gd").new()
 var which := 0
 
@@ -434,7 +435,11 @@ func refresh_page(i,nearby,relief_only=false):
 				tint=im
 			mat.set_shader_parameter(item[0],ImageTexture.create_from_image(im))
 		if relief_only:aerial_pages[i]=true
-		else:cover.bind(id,origin,mat,loaded[i],tint)
+		else:
+			cover.bind(id,origin,mat,loaded[i],tint)
+			# Fine surveyed bed only, after its source height, color and
+			# cover have been bound. Distant/other terrain is unaffected.
+			if connected and sky and sky.world_lamps:sky.world_lamps.bind_b20_land(mat,Rect2(Vector2(origin),Vector2(768,768)))
 		tile.material_override=mat
 	return pages.has(id)
 
@@ -473,7 +478,15 @@ func _ready():
 	var bank_map=ImageTexture.create_from_image(Image.create_from_data(
 		dem.get_width(),dem.get_height(),false,Image.FORMAT_RG8,bank_bytes))
 	var gorge=FileAccess.open("res://terrain/canyon.bin",FileAccess.READ)
-	var beds=ImageTexture.create_from_image(Image.create_from_data(1572,660,false,Image.FORMAT_RGBA8,chunk(gorge)))
+	var beds_raw:PackedByteArray=chunk(gorge)
+	# Verify the two southern edge rows of the actual source atlas once,
+	# while the CPU bytes are already in hand; no later GPU readback.
+	oasis_b20_canyon_edge_clear=beds_raw.size()==1572*660*4
+	if oasis_b20_canyon_edge_clear:
+		for k in range(1572*658*4,1572*660*4,4):
+			if beds_raw[k]!=0:oasis_b20_canyon_edge_clear=false;break
+	var beds=ImageTexture.create_from_image(Image.create_from_data(1572,660,false,Image.FORMAT_RGBA8,beds_raw))
+	beds_raw=PackedByteArray()
 	var light=ImageTexture.create_from_image(Image.create_from_data(3584,1824,false,Image.FORMAT_RH,chunk(gorge)))
 	var contact=ImageTexture.create_from_image(Image.create_from_data(1572,660,false,Image.FORMAT_R8,chunk(gorge)))
 	rock_top=Image.create_from_data(1572,660,false,Image.FORMAT_RH,chunk(gorge))

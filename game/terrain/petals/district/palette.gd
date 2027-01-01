@@ -10,6 +10,8 @@ const SHADERS = {
 	"light": preload("res://terrain/petals/district/light.gdshader"),
 	"paper": preload("res://terrain/petals/district/paper.gdshader"),
 	"pierced": preload("res://terrain/petals/district/pierced.gdshader"),
+	"shaft": preload("res://terrain/petals/district/shaft.gdshader"),
+	"b20_stuff": preload("res://terrain/petals/district/b20_stuff.gdshader"),
 	"stuff": preload("res://terrain/petals/district/stuff.gdshader"),
 }
 
@@ -67,6 +69,12 @@ func stuff(place: String, n: String) -> Material:
 		"树皮": return sh("stuff",{kind=9,base=col("7a4c38"),dark=col("3f2a2a"),wash=col("ff9d50"),sky=col("8f9ae0")})
 		"白石": return sh("stuff",{kind=5,base=col("e4e2e6"),dark=col("9a9cb8"),wash=col("ffe6c4"),sky=col("9fb2ea")})
 		"砂岩": return sh("stuff",{kind=5,base=col("d8a878"),dark=col("94684e"),wash=col("ffb870"),sky=col("8f98d8")})
+		"土": return sh("b20_stuff",{kind=13,base=col("dda566"),dark=col("93633c"),wash=col("ffbe72"),sky=col("8f98d8")})
+		"旧木": return sh("stuff",{kind=3,base=col("8a6546"),dark=col("4a3426"),wash=col("ffb060"),sky=col("7f8ad8")})
+		"瓷砖甲": return sh("b20_stuff",{kind=14,base=col("2f8f8a"),dark=col("175058"),wash=col("ffd9a0"),sky=col("9fc8f0")})
+		"瓷砖乙": return sh("b20_stuff",{kind=14,base=col("3aa59a"),dark=col("1c6064"),wash=col("ffd9a0"),sky=col("9fc8f0")})
+		"瓷砖丙": return sh("b20_stuff",{kind=14,base=col("287f88"),dark=col("144656"),wash=col("ffd9a0"),sky=col("9fc8f0")})
+		"光_井": return sh("shaft",{fibre=grain()})
 		"镂铜": return sh("pierced",{fibre=grain(),n=9. if place.ends_with("墙上") else 11.})
 		"光_灯罩": return sh("glow3",{kind=4,fibre=grain()})
 		"光_焰": return sh("glow2",{kind=5,fibre=grain()})

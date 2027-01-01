@@ -2,6 +2,9 @@ extends RefCounted
 ## Shared, unscaled street lights from #740, content indexed by style and detail.
 ## Controls only the fixtures and halo. The world owns the nearest real lights.
 const DATA := "res://terrain/petals/models.bin"
+const B20_BANK := "res://terrain/petals/b20.bin"
+const B20_SELECTION=preload("res://terrain/places/b20_selection.gd")
+var _b20_loaded:=false
 const LEAF_HIGH := "小叶镇_大街_高"
 const LEAF_LOW := "小叶镇_大街_低"
 const STAR_HIGH := "星川_步行街_高"
@@ -26,7 +29,13 @@ func _init():
 	_load_bank("res://terrain/petals/village.bin")
 	_load_bank("res://terrain/petals/districts.bin")
 
+func ensure_b20():
+	if _b20_loaded:return
+	_load_bank(B20_BANK)
+	_b20_loaded=true
+
 func _load_bank(path:String):
+	var district_bank:=path.ends_with("/districts.bin") or path==B20_BANK
 	var file := FileAccess.open(path,FileAccess.READ)
 	var n := file.get_32()
 	var size := file.get_32()
@@ -62,18 +71,18 @@ func _load_bank(path:String):
 				if style in [PORT_HIGH,PORT_LOW]:
 					if key=="铁":key="铸铁"
 					if key=="光_玻璃":key=style
-				if path.ends_with("/districts.bin"):
+				if district_bank:
 					var token = style + ":" + key
 					if not _materials.has(token):
 						palette.LIFT = _lifts[style]
-						var place = style.trim_suffix("_高").trim_suffix("_低")
+						var place = style.trim_prefix(B20_SELECTION.PREFIX).trim_suffix("_高").trim_suffix("_低")
 						_materials[token] = palette.stuff(place,key)
 					target.surface_set_material(index,_materials[token])
 				else:
 					target.surface_set_material(index,_material(key))
 			_fixtures[style].append(target)
 	assert(p==size)
-	if path.ends_with("/districts.bin"):
+	if district_bank:
 		for style in manifest:
 			var halo := QuadMesh.new()
 			var bracket = not style.ends_with("_高") and not style.ends_with("_低")
@@ -178,15 +187,19 @@ func mesh(style:String,far_lod:bool=false) -> ArrayMesh:
 static func pose(origin:Vector3,face:float) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP,atan2(cos(face),sin(face))),origin)
 
-func _instances(parent:Node3D,model:Mesh,transforms:Array,custom:Array) -> MultiMeshInstance3D:
+func _instances(parent:Node3D,model:Mesh,transforms:Array,custom:Array,keep_vertex_color:bool=false) -> MultiMeshInstance3D:
 	var node := MultiMeshInstance3D.new()
 	var mm := MultiMesh.new()
 	mm.transform_format=MultiMesh.TRANSFORM_3D
 	mm.use_custom_data=true
+	# Compatibility needs an explicit white instance color to preserve
+	# the B20 mesh COLOR.r light-wash and shaft-gradient channels.
+	mm.use_colors=keep_vertex_color
 	mm.mesh=model
 	mm.instance_count=transforms.size()
 	for i in transforms.size():
 		mm.set_instance_transform(i,transforms[i])
+		if keep_vertex_color:mm.set_instance_color(i,Color.WHITE)
 		mm.set_instance_custom_data(i,custom[i] if not custom.is_empty() else Color(.5,1.,0.))
 	node.multimesh=mm
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -195,7 +208,7 @@ func _instances(parent:Node3D,model:Mesh,transforms:Array,custom:Array) -> Multi
 
 func batch(parent:Node3D,style:String,transforms:Array,custom:Array=[],far_lod:bool=false) -> MultiMeshInstance3D:
 	assert(custom.is_empty() or custom.size()==transforms.size())
-	var group := _instances(parent,mesh(style,far_lod),transforms,custom)
+	var group := _instances(parent,mesh(style,far_lod),transforms,custom,B20_SELECTION.is_v3(style))
 	group.layers=2
 	if _quads.has(style):
 		var centers := []

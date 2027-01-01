@@ -99,7 +99,11 @@ func install(world, places):
 	places.materials[places.shop_start+4] = shop_glass
 	world_lamps=preload("res://terrain/places/world_lamps.gd").new()
 	add_child(world_lamps)
+	world_lamps.preflight_b20_ground(world.get("oasis_b20_canyon_edge_clear")==true)
 	world_lamps.install()
+	if world_lamps.compat_slits:
+		places.b20_shell=world_lamps.bind_b20_receiver(places.materials[0])
+		palette.bounce_targets.append(places.b20_shell)
 	preload("res://terrain/places/station_lights.gd").install(self)
 	for slot in [0,1,2,3,5,6,7]:palette.bounce_targets.append(places.materials[places.shop_start+slot])
 	for coat in places.materials:
@@ -149,6 +153,8 @@ func advance(delta: float):
 	var floor_y: float = world.height_at(last_eye.x,last_eye.z,true)
 	drops.ground_y = floor_y
 	super.advance(delta)
+	var oasis_station=world.get_node_or_null("OasisStation")
+	if oasis_station and oasis_station.station:world_lamps.bind_b20_station(oasis_station.station)
 	world_lamps.update(last_eye,hour)
 	var altitude := maxf(0.,last_eye.y-floor_y)
 	palette.follow(last_eye,sky_mat)

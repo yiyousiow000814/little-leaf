@@ -38,7 +38,14 @@ void vertex() {
 #endif
     POSITION = relative_clip(VERTEX, MODEL_MATRIX, INV_VIEW_MATRIX, VIEW_MATRIX, PROJECTION_MATRIX);
 }
+#ifdef B20_RECEIVER
+#include "res://terrain/places/b20_receiver.gdshaderinc"
+#endif
 void fragment() {
+#ifdef B20_RECEIVER
+    b20_view0=b20_sample(place,b20_origin0,b20_axis0,mat3(VIEW_MATRIX));
+    b20_view1=b20_sample(place,b20_origin1,b20_axis1,mat3(VIEW_MATRIX));
+#endif
 #ifdef PANE
     ALBEDO = paint.rgb * tint.rgb;
 #else
