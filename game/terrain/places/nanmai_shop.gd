@@ -338,15 +338,21 @@ func boundary(x,start,end,width):
 		var z=start
 		var pitch=(end-start)/sections
 		while z<end-.001:
-			var stop=minf(end,z+(.5*pitch if z==start and i==1 else pitch))
+			# Stagger the three courses without disturbing the cap or grade break.
+			var span=pitch
+			if i!=3:
+				span*=.88+.19*sin(17.*z+2.2*i)
+				if z==start and i==1:span*=.54
+			var stop=minf(end,z+span)
+			if end-stop<.29:stop=end
 			var drop=.13 if x<4. and z>=7.04 else 0.
-			if x<4. and z<7.04:stop=minf(stop,7.045)
+			if x<4. and z<7.04 and stop>6.78:stop=7.045
 			var h=.268 if i!=3 else .092
 			var w=width if i!=3 else width+.094
 			var y=(.083+.282*i if i!=3 else .852)-drop
 			var dist=stop-z
 			if i==0:
-				piece(x,.242-drop,(z+stop)*.5,width-.046,1.11,dist,pigment("71675a"))
+				piece(x,.242-drop,(z+stop)*.5,width-.046,1.11,dist-.047,pigment("918572"))
 			var tile=pigment("d8c7a8" if i==3 else STONE,9,.069)
 			ashlar(Vector3(x,y,(z+stop)*.5),Vector3(w,h,dist-.013),tile,.016)
 			z=stop
@@ -391,8 +397,8 @@ func garden():
 	# Bundles follow the bank. Twine compresses the stalks at each tie.
 	dice.seed=113674
 	for i in 3:
-		var o=[Vector3(6.65,.009,6.19),Vector3(7.26,.01,5.73),Vector3(6.98,.401,5.97)][i]
-		batch=Transform3D(Basis(X,.102)*Basis(Y,[.07,.13,.09][i]),o)
+		var o=[Vector3(6.64,.009,6.24),Vector3(7.31,.022,5.68),Vector3(6.92,.408,6.04)][i]
+		batch=Transform3D(Basis(X,.102)*Basis(Y,[.11,.24,-.055][i]),o)
 		var rings=[]
 		var straw=pigment("b79558",6)
 		for z in [-.61,-.48,-.342,0.,.342,.48,.61]:
@@ -460,20 +466,22 @@ func meadow():
 		if edge<0. or (x<5.16 and z<4.59):continue
 		var trail=absf(z-.4)-1.
 		var track=absf(x-4.78-.073*z)-.815+.106*sin(z*2.4)+.038*cos(5.1*z)
-		if trail<.0 or z>4.5 and track<-.1:continue
+		if trail<.038 or edge<.04 or z>4.5 and track<-.1:continue
 		if x<6.12 and x>5.685 and absf(z)>2.48:continue
 		if x<6.06 and absf(z-.4)<1.9:continue
 		var weight=smoothstep(-8.,-5.,z)*(1.-smoothstep(8.05,9.4,z))
 		if z>4.57:weight*=smoothstep(-.15,.23,track)
 		if dice.randf()>weight:continue
 		var patch=.51+.23*sin(1.4*x-.67*z)+.16*cos(3.*z+.7*x)+.1*sin(4.*x+z)
-		var h=(.071+.098*patch)*dice.randf_range(.59,1.11)*(.64+.36*smoothstep(0.,.29,trail))
+		var fringe=1.-smoothstep(.19,.49,absf(x-5.90)) if absf(z)>2.48 else 0.
+		var h=(.058+.065*patch+.068*fringe)*dice.randf_range(.78,1.06)*(.64+.36*smoothstep(0.,.29,trail))
 		if dice.randf()<.071:h*=1.83
 		var tuft=sin(3.5*x+z)*cos(4.1*z-x)+.46*sin(5.1*x+1.6*z)
-		h+=.39*smoothstep(.87,1.28,tuft)*dice.randf()
+		h+=.23*smoothstep(.87,1.28,tuft)*dice.randf()
+		h=minf(h,1.9*minf(edge,trail)-.05)
 		var o=Vector3(x,height(x,z)-.044-.035*smoothstep(13.,15.,x+.44*z),z)
 		var angle=dice.randf()*TAU
-		var cl=Color("606e48").lerp(Color("849a59"),patch)*dice.randf_range(.88,1.11)
+		var cl=Color("889f56").lerp(Color("adc369"),patch)*dice.randf_range(.88,1.11)
 		for j in 3:
 			var turn_angle=angle+2.094*j
 			var dir=Vector3(cos(turn_angle),0,sin(turn_angle))
@@ -509,7 +517,7 @@ func meadow():
 			var axis=Vector3(-sin(theta),0,cos(theta))*.008
 			var mid=a+Y*(.64*h)+bend*.26
 			var tip=a+Y*h+bend
-			var cl=pigment("737e4d",0,.21)
+			var cl=pigment("90a855",0,.105)
 			face(a-axis,a+axis,mid+axis,mid-axis,cl,Y)
 			for pt in [mid-axis,tip,mid+axis]:vertex(pt,Y,cl)
 

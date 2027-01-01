@@ -287,11 +287,15 @@ void fragment(){
     float x=yard.x,z=yard.y;
     float reach=smoothstep(2.6,4.5,x)*smoothstep(-9.,-5.5,z)*(1.-smoothstep(8.1,10.3,z))*(1.-smoothstep(15.12,15.82,x+.431*z));
     float trail=abs(x-4.78-.073*z)-.815+.106*sin(z*2.4)+.038*cos(5.1*z);
-    float track=smoothstep(4.2,4.85,z)*(1.-smoothstep(-.11,.23,trail+.11*(small-.5)));
+    // The local survey overrides the terrain colour here. Carry the
+    // B02 four-metre paint strokes across its meadow and trail as well.
+    vec4 paint=cover_on?texture(paint_map,st*.25):vec4(.5,.5,.5,0.);
+    vec2 brush=mix(field(yard*vec2(.39,.15)).rg,paint.rb,.62)-.5;
+    float track=smoothstep(4.2,4.85,z)*(1.-smoothstep(-.19,.26,trail+.19*brush.x+.09*(small-.5)));
     float patch=.51+.23*sin(1.4*x-.67*z)+.16*cos(3.*z+.7*x)+.1*sin(4.*x+z);
-    vec3 meadow=mix(vec3(.565,.674,.427),vec3(.702,.82,.485),patch)*(.93+.13*small);
+    vec3 meadow=mix(vec3(.565,.674,.427),vec3(.702,.82,.485),patch)*(.93+.13*small+.19*brush.x+.08*(paint.g-.5));
     float tread=1.-smoothstep(.96,1.15,abs(z-.4)+.083*(small-.5));
-    vec3 path_color=vec3(.839,.72,.531)*(.903+.079*mid+.135*small);
+    vec3 path_color=vec3(.839,.72,.531)*(.903+.079*mid+.135*small+.25*brush.y+.08*brush.x+.105*paint.a);
     float base_dist=min(length(vec2(x-3.55,min(0.,z-4.63))),
                         length(vec2(x-5.9,max(0.,z-4.44)+max(0.,2.5-abs(z)))));
     float contact=.24*(1.-smoothstep(.1,.47,base_dist));

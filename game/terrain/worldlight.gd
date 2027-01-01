@@ -92,6 +92,8 @@ func install(world, places):
 	places.materials[1] = palette.glass()
 	lane_paint=places.materials[places.stone_lane.slot]
 	palette.panes.append(lane_paint)
+	palette.panes.append(places.materials[places.granary_slot])
+	palette.panes.append(places.materials[places.granary_slot+1])
 	var shop_glass := palette.glass()
 	shop_glass.set_shader_parameter("shop_clarity",.46)
 	places.materials[places.shop_start+4] = shop_glass
