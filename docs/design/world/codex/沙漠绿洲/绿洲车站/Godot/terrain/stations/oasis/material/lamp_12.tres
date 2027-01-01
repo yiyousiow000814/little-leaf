@@ -6,7 +6,7 @@
 resource_name = "lamp光_井"
 render_priority = 0
 shader = ExtResource("1_43baq")
-shader_parameter/grained = null
+shader_parameter/grained = 0.0
 shader_parameter/mottle = 0.03
 shader_parameter/tint = Vector3(1, 0.8862745, 0.68235296)
 shader_parameter/painted = 0.0
