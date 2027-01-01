@@ -1017,6 +1017,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 						geometry[channel]=geometry[channel].slice(0,start*stride)+patch+geometry[channel].slice(end*stride)
 			if source=="wheat/village.bin" and rows[i+1]==21237359:
 				preload("res://terrain/places/mai_verges.gd").retire_awning(geometry)
+				preload("res://terrain/places/mai_verges.gd").replace_bale(geometry)
 			if source=="wheat/dukou/village.bin" and rows[i+1]==13110765:
 				FERRY_SHOP.clear_pavement(geometry)
 			if source=="terrain/places/junctions.bin" and rows[i+1]==2921245:

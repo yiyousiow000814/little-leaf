@@ -87,15 +87,6 @@ static func beds(offset:int,packet:Array):
 		var start:=file.get_32()
 		var span:=file.get_32()
 		for i in range(start,start+span):vertices[i].y=file.get_float()
-	if offset==21237359:
-		# 13607. The bale's bindings ended at 69.383 m above a 69.365 m yard.
-		# Seat the straw cylinder too, without translating the other farm props.
-		const START := 44262*3
-		const END := 44702*3
-		if vertices.size()<END or vertices[START].distance_to(Vector3(7642.2686,70.18691,8315.1875))>.01 or vertices[END-1].distance_to(Vector3(7640.937,70.18691,8315.987))>.01:
-			push_error("Check the 13607 bale in the village prop archive")
-		else:
-			for i in range(START,END):vertices[i].y-=.046
 	packet[0]=vertices.to_byte_array()
 	if offset==11943514:
 		# Replace the two old crowns before any packet clipping.
@@ -215,8 +206,22 @@ func face(a:Vector3,b:Vector3,c:Vector3,d:Vector3,color:Color,outside:Vector3):
 		stone.set_color(color)
 		stone.add_vertex(p)
 
-# The street packet also carries lamp and parking spans. Only remove the
-# awning after those have consumed their original indices.
+# Only after the indexed survey cuts. Inserting vertices earlier would
+# change the addresses of unrelated plots in this same prop archive.
+static func replace_bale(geometry:Array):
+	var points:PackedVector3Array=geometry[0].to_vector3_array()
+	var first:=points.find(Vector3(7642.2686,70.18691,8315.1875))
+	const COUNT:=440*3
+	if first<0 or first%3 or first+COUNT>points.size() or points[first+COUNT-1].distance_to(Vector3(7640.937,70.18691,8315.987))>.01:
+		push_error("Check the 13607 bale in the village prop archive")
+		return
+	var file:=FileAccess.open("res://terrain/places/mai_bale.bin",FileAccess.READ)
+	var size:=file.get_32()
+	for channel in 3:
+		var stride:=16 if channel==2 else 12
+		geometry[channel]=geometry[channel].slice(0,first*stride)+file.get_buffer(size*stride)+geometry[channel].slice((first+COUNT)*stride)
+
+# Remove the awning only after the lamp and parking cuts.
 static func retire_awning(geometry:Array):
 	var points=geometry[0].to_vector3_array()
 	for i in range(0,points.size()-665,3):
