@@ -81,9 +81,15 @@ func _read(file: FileAccess, span: Array) -> PackedByteArray:
 	file.seek(int(span[0]))
 	return file.get_buffer(int(span[1])).decompress(int(span[2]),FileAccess.COMPRESSION_DEFLATE)
 
-func model(key: String, cut_at:=0., extension:=0., station:=false, low:=false, workshop:=false) -> ArrayMesh:
+# B34. The shelf, utensils and flue are baked into the stove. Use the low
+# version only where a window crosses that particular part of the mesh.
+const CLEAR_SHELF = ["11100","11073","11041","11105","11054","11074","11042","11080","11068","13605"]
+const CLEAR_FLUE = ["11044","11045","11071","11049","11050"]
+
+func model(key: String, cut_at:=0., extension:=0., station:=false, low:=false, workshop:=false, clear_part:=0) -> ArrayMesh:
 	var variant:=key if extension==0. else "%s/%f/%f"%[key,cut_at,extension]
 	if low:variant+="/under_window"
+	if clear_part:variant+="/clear"+str(clear_part)
 	if workshop:variant+="/open"
 	if cache.has(variant):
 		return cache[variant]
@@ -119,14 +125,22 @@ func model(key: String, cut_at:=0., extension:=0., station:=false, low:=false, w
 			cursor += 8*vertices
 		arrays[Mesh.ARRAY_INDEX] = data.slice(cursor,cursor+4*indices).to_int32_array()
 		cursor += 4*indices
-		if low:
+		if low or clear_part:
 			# In the three @眠 sets the tap ends at 1.162 m and the
 			# suspended utensils begin at 1.172. Layer 1 has a wall shadow.
 			var keep:=PackedInt32Array()
 			var ids:PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
 			var v:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
 			for i in range(0,ids.size(),3):
-				if maxf(v[ids[i]].y,maxf(v[ids[i+1]].y,v[ids[i+2]].y))>(.99 if layer==1 else 1.167):continue
+				var a=v[ids[i]]
+				var b=v[ids[i+1]]
+				var c=v[ids[i+2]]
+				var high=maxf(a.y,maxf(b.y,c.y))
+				if low and high>(.99 if layer==1 else 1.167):continue
+				# @麦 tap ends at 1.133 m, suspended pieces start at 1.160 m.
+				# The vertical flue is above the rear burner at (.86,-.20).
+				if clear_part and high>1.145:
+					if (high>2.5)==(clear_part==2):continue
 				keep.append_array(ids.slice(i,i+3))
 			if keep.is_empty():continue
 			arrays[Mesh.ARRAY_INDEX]=keep
@@ -346,7 +360,11 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 		if district=="leaf" and id in preload("res://terrain/rooms/decor/station.gd").STREET:
 			instance.set_meta("station_source",row[0])
 		var shop_detail=Workshop.applies(district,id,row[0])
-		instance.mesh = model(row[0],row[8],row[7]) if flue else model(row[0],0.,0.,instance.has_meta("station_source"),low,shop_detail)
+		var clear_part:=0
+		if district=="wheat" and row[0].begins_with("灶台和水槽_") and row[0].ends_with("@麦"):
+			if id in CLEAR_SHELF:clear_part=1
+			if id in CLEAR_FLUE:clear_part=2
+		instance.mesh = model(row[0],row[8],row[7]) if flue else model(row[0],0.,0.,instance.has_meta("station_source"),low,shop_detail,clear_part)
 		if shop_detail and row[0]==Workshop.OVEN:
 			var glow=OmniLight3D.new()
 			glow.position=Vector3(0,1.13,.44)

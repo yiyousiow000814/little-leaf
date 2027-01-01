@@ -1026,6 +1026,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				if geometry[0].size()>count*12:
 					meshes.append(surface(geometry[0].slice(count*12),geometry[1].slice(count*12),geometry[2].slice(count*16),mat))
 				continue
+			if source=="wheat/homes.bin" and villages.shutters.has(rows[i+1]):
+				meshes.append([villages.shutters[rows[i+1]],-11089])
 			if villages.take(source,rows[i+1],geometry,edges,forest):continue
 			if source=="wheat/village.bin" and rows[i+1]==11943514:
 				preload("res://terrain/places/mai_verges.gd").pumpkin_path(geometry)
@@ -1456,6 +1458,10 @@ func _process(_dt):
 			grove(parent, uploading[1],wanted[key], key)
 		elif not uploading[1].is_empty():
 			var item = uploading[1].pop_back()
+			if item.size()==2 and item[1]==-11089:
+				for row in item[0]:
+					preload("res://terrain/places/mai_shutters.gd").new().mount(parent,row,materials[chart_slot])
+				continue
 			if item.size()==2 and item[1]==-11040:
 				preload("res://terrain/places/mai_verges.gd").leaves(parent,item[0],quality)
 				continue

@@ -31,10 +31,21 @@ static func cuts(data:Dictionary):
 			var page=info.get("overlay",path) if int(offset)==int(info.key) else path
 			data.get_or_add(page,{}).get_or_add(offset,[rec[0],[]])[1].append_array(rec[1])
 
+var shutters := {}
 func load_windows(slug,path):
 	var f:=FileAccess.open(DIR+slug+"_windows.bin",FileAccess.READ)
 	var panel:Dictionary=JSON.parse_string(f.get_buffer(f.get_32()).get_string_from_utf8())
-	windows[path]=[panel,f.get_buffer(f.get_length()-f.get_position())]
+	var strips=f.get_buffer(f.get_length()-f.get_position())
+	if slug=="wheat":
+		var detail=FileAccess.open(DIR+"mai_shutters.bin",FileAccess.READ)
+		var pages=JSON.parse_string(detail.get_buffer(detail.get_32()).get_string_from_utf8())
+		for key in pages:
+			var block=pages[key][0]
+			for part in block:part[0]+=strips.size()
+			panel[key]=block
+			if not pages[key][1].is_empty():shutters[int(key)]=pages[key][1]
+		strips.append_array(detail.get_buffer(detail.get_length()-detail.get_position()))
+	windows[path]=[panel,strips]
 
 func reserve(materials,maps):
 	for district in TOWN_COURSES:

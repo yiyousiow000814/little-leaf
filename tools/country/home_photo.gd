@@ -56,6 +56,11 @@ func run():
 			if car.openings != car.goal:
 				quit(1)
 				return
+		if row.size()>9 and row[8] in ["shut","half","open"]:
+			for s in get_nodes_in_group("mai_shutters"):
+				if s.owner_id==row[9]:
+					s.fraction=0. if row[8]=="shut" else (.5 if row[8]=="half" else 1.)
+					s.pose()
 		var chart
 		if row.size()>9 and row[8]=="chart":
 			chart=preload("house_chart.gd").install(world,row[9])

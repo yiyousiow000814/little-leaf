@@ -866,6 +866,9 @@ func _unhandled_input(event):
 			return
 		if driver.active() and not event.is_action_pressed("ui_cancel"):return
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode==KEY_J and walk.enabled:
+			var panels=preload("res://terrain/places/mai_shutters.gd").aimed(self)
+			if panels:panels.toggle()
 		if event.keycode==KEY_F and walk.enabled:walk.toggle_seat()
 		if event.keycode==KEY_H and walk.enabled:walk.toggle_grip()
 		if event.keycode==KEY_G and connected:
