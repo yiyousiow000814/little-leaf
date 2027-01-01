@@ -11,10 +11,10 @@ def fm(v):return f'{v:.3f}'.rstrip('0').rstrip('.') if abs(v)<9.9995 else f'{v:.
 def fmm(v):return f'{v*1000:.1f}'.rstrip('0').rstrip('.')
 class Fig:
   # left/right/bottom/top：几排尺寸，每排 [(从,到,前面的字)]，米，在画面坐标里
-  def __init__(s,title,ps,view,S,box=None,cut=None,left=(),right=(),bottom=(),top=(),calls=None,unit='mm',fs=28,frame=False,bar=None,note=None,names=None,line=True,flat=False):
+  def __init__(s,title,ps,view,S,box=None,cut=None,left=(),right=(),bottom=(),top=(),calls=None,unit='mm',fs=28,frame=False,bar=None,note=None,names=None,line=True,flat=False,extra=None):
     lo,hi=extent(ps,view,cut);b=box or (lo[0],hi[0],lo[1],hi[1]);s.b=b;s.S=S;s.fs=fs;s.u=fm if unit=='m' else fmm
     s.im,s.id=eng.render(ps,view,S,(b[0]-4/S,b[1]+4/S,b[2]-4/S,b[3]+4/S),cut,line=line,flat=flat);s.w,s.h=s.im.size;s.title=title;s.d=dict(left=left,right=right,bottom=bottom,top=top);s.frame=frame;s.note=note
-    s.ps=ps;s.calls=calls;s.st=fs*2.1;s.bar=bar
+    s.ps=ps;s.calls=calls;s.extra=extra;s.st=fs*2.1;s.bar=bar
     m=dict(left=0,right=0,bottom=0,top=0)
     for k,L in s.d.items():
       if k in('left','right'):m[k]=sum(max(tw(t[2]+s.u(abs(t[1]-t[0])),fs) for t in row)*.5+fs*1.1+max(tw(t[2]+s.u(abs(t[1]-t[0])),fs) for t in row)*.5 for row in L if row)
@@ -72,6 +72,7 @@ class Fig:
       t=((b[0]-a[0])/L,(b[1]-a[1])/L);k=min(12,L*.4)
       for p,q in((a,1),(b,-1)):
         for z in(-1,1):d.line([p,(p[0]+q*t[0]*k-z*t[1]*k*.45,p[1]+q*t[1]*k+z*t[0]*k*.45)],fill=RED,width=3)
+    if s.extra:s.extra(d,px,py)
     for side,sg in(('left',-1),('right',1)):
       off=fs*.4
       for n_,row in enumerate(s.d[side]):

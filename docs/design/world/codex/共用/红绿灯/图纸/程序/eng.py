@@ -19,6 +19,13 @@ class Glb:
     else:r=np.ndarray((a['count'],c),dt,s.b,o,(st,dt.itemsize)).copy()
     if a.get('normalized'):r=r/np.iinfo(dt).max
     return r
+  def color(s,A):   # 颜色在哪一套顶点色里：第一套全白就看第二套
+    c=None
+    for k in('COLOR_0','COLOR_1'):
+      if k in A:
+        c=s.acc(A[k]).astype(float)
+        if c[:,:3].min()<.995:return c
+    return c
   def prims(s,root=None):
     # 每个网格：节点名、材质名、点、法线、顶点色、三角
     J=s.j;out=[]
@@ -34,7 +41,7 @@ class Glb:
           N=s.acc(A['NORMAL']).astype(float)@np.linalg.inv(T[:3,:3]) if 'NORMAL' in A else None
           I=s.acc(p['indices']).reshape(-1,3).astype(int) if 'indices' in p else np.arange(len(P)).reshape(-1,3)
           m=J['materials'][p['material']] if 'material' in p else {}
-          out.append(dict(node=n.get('name',''),mi=p.get('material'),mat=m.get('name',''),mj=m,P=P,N=N,I=I,C=s.acc(A['COLOR_0']).astype(float) if 'COLOR_0' in A else None,UV=s.acc(A['TEXCOORD_0']).astype(float) if 'TEXCOORD_0' in A else None,UV2=s.acc(A['TEXCOORD_1']).astype(float) if 'TEXCOORD_1' in A else None))
+          out.append(dict(node=n.get('name',''),mi=p.get('material'),mat=m.get('name',''),mj=m,P=P,N=N,I=I,C=s.color(A),UV=s.acc(A['TEXCOORD_0']).astype(float) if 'TEXCOORD_0' in A else None,UV2=s.acc(A['TEXCOORD_1']).astype(float) if 'TEXCOORD_1' in A else None))
       for c in n.get('children',[]):go(c,T)
     ch={c for n in J['nodes'] for c in n.get('children',[])}
     for i,n in enumerate(J['nodes']):
@@ -199,3 +206,16 @@ def group(ps,key=None,tol=.0015):
       if g[0].mat==p.mat and g[0].name==p.name and np.abs(np.sort(g[0].size)-np.sort(p.size)).max()<tol and abs(len(g[0].I)-len(p.I))<=max(2,.1*len(p.I)):g.append(p);break
     else:G.append([p])
   return G
+def merge(prims,key):   # 同一组的网格接在一起再分件（平滑面和平面在文件里是分开存的）
+  G={}
+  for p in prims:G.setdefault(key(p),[]).append(p)
+  out=[]
+  for k,g in G.items():
+    q=dict(g[0]);n=0;I=[]
+    for p in g:I.append(p['I']+n);n+=len(p['P'])
+    q['I']=np.concatenate(I)
+    for f in('P','N','C','UV','UV2'):q[f]=np.concatenate([p[f] for p in g]) if all(p[f] is not None for p in g) else None
+    out.append(q)
+  return out
+def srgb(c):c=np.clip(np.asarray(c,float),0,1);return np.where(c<=.0031308,c*12.92,1.055*c**(1/2.4)-.055)
+def hexc(c):return '#%02x%02x%02x'%tuple(int(round(x*255)) for x in c)
