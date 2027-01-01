@@ -100,6 +100,57 @@ func collision(holder,p,size):
 	body.add_child(shape)
 	holder.add_child(body)
 
+const PAVER="83765b"
+
+func approach(edge:float,width:float,y:float):
+	# A straight joint clear of the uneven sidewalk boundary. The rise
+	# across the drive stops before the gate track and the parked tyres.
+	var start=-.48
+	var end=.62
+	var high=.126
+	var span=end-start
+	# The pavement falls 49 mm along the frontage. Match its surveyed
+	# elevation at the joint rather than leaving a step at the downhill end.
+	var lip=SurfaceTool.new()
+	lip.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var corners=PackedVector3Array()
+	for x in [edge,edge+width]:
+		var h=high+minf(0.,x+2.5)*.00435
+		corners.append(Vector3(x,h,-1.20))
+		corners.append(Vector3(x,high,start))
+	for i in [0,2,1,1,2,3]:
+		lip.add_vertex(corners[i])
+	lip.generate_normals()
+	var joint=MeshInstance3D.new()
+	joint.mesh=lip.commit()
+	add_child(joint)
+	joint.create_trimesh_collision()
+	joint.get_child(0).collision_layer=8
+	joint.get_child(0).collision_mask=0
+	var mid=Vector3(edge+width*.5,(high+y)*.5-.076,(start+end)*.5)
+	var slope=Basis(Vector3.RIGHT,Vector3.UP,Vector3(0,(y-high)/span,1))
+	var slab=BoxMesh.new()
+	slab.size=Vector3(width,.15,span)
+	var mat=StandardMaterial3D.new()
+	mat.albedo_color=Color(PAVER)
+	mat.roughness=.94
+	slab.material=mat
+	joint.material_override=mat
+	var ramp=MeshInstance3D.new()
+	ramp.mesh=slab
+	ramp.transform=Transform3D(slope,mid)
+	add_child(ramp)
+	var body=StaticBody3D.new()
+	body.collision_layer=8
+	body.collision_mask=0
+	var face=CollisionShape3D.new()
+	var hull=ConvexPolygonShape3D.new()
+	hull.points=Transform3D(slope,Vector3.ZERO)*slab.get_faces()
+	face.shape=hull
+	face.position=mid
+	body.add_child(face)
+	add_child(body)
+
 func paving():
 	# Two axes in gate space. The slab carries collision across tile joints.
 	var holder=StaticBody3D.new()
@@ -109,15 +160,16 @@ func paving():
 	for leg in 2:
 		var edge=-1.72 if leg else -13.2
 		var width=3.61 if leg else 11.48
-		var length=6.90 if leg else 3.62
+		var length=5.24 if leg else 1.96
 		var y=.03 if leg else .019
+		approach(edge,width,y)
 		var shape=CollisionShape3D.new()
 		shape.shape=BoxShape3D.new()
 		shape.shape.size=Vector3(width,.13,length)
-		shape.position=Vector3(edge+width*.5,y-.065,length*.5-1.04)
+		shape.position=Vector3(edge+width*.5,y-.065,length*.5+.62)
 		holder.add_child(shape)
 		var cols=6 if leg else 18
-		var rows=10 if leg else 5
+		var rows=8 if leg else 4
 		var stones=MultiMesh.new()
 		stones.transform_format=MultiMesh.TRANSFORM_3D
 		stones.use_colors=true
@@ -125,21 +177,21 @@ func paving():
 		slab.size=Vector3(width/cols-.004,.135,length/rows-.004)
 		var material=StandardMaterial3D.new()
 		material.vertex_color_use_as_albedo=true
-		material.vertex_color_is_srgb=true
+		material.albedo_color=Color(PAVER)
 		material.roughness=.94
 		slab.material=material
 		stones.mesh=slab
 		stones.instance_count=cols*rows
-		var tones=["bfae98","b9a890","bdab96","c1b19c","baa994"]
+		var tones=[.98,.965,1.,.995,.975]
 		for i in rows:
 			for j in cols:
-				var p=Vector3(edge+(j+.5)*width/cols,y-.0675,(i+.5)*length/rows-1.04)
+				var p=Vector3(edge+(j+.5)*width/cols,y-.0675,(i+.5)*length/rows+.62)
 				stones.set_instance_transform(i*cols+j,Transform3D(Basis.IDENTITY,p))
-				stones.set_instance_color(i*cols+j,Color(tones[(i*11+j*19+i*j)%5]))
+				stones.set_instance_color(i*cols+j,Color.WHITE.darkened(1.-tones[(i*11+j*19+i*j)%5]))
 		var tiles=MultiMeshInstance3D.new()
 		tiles.multimesh=stones
 		add_child(tiles)
-		box(Vector3(edge+width*.5,y-.085,length*.5-1.04),Vector3(width,.14,length),"847968")
+		box(Vector3(edge+width*.5,y-.085,length*.5+.62),Vector3(width,.14,length),"847968")
 
 func mount(parent):
 	world=parent.get_parent().get_parent()
@@ -161,25 +213,43 @@ func mount(parent):
 	# carriage and retain the two stone piers at the surveyed opening.
 	for part in model.get_children():
 		if not part is MeshInstance3D:continue
-		var post=part.name.begins_with("post")
+		if part.name.begins_with("post"):
+			# Keep the supplied GLB core and all its dressed stones. Compress
+			# only the random relief beyond the 145 mm face of each post.
+			var shell=ArrayMesh.new()
+			var arrays=part.mesh.surface_get_arrays(0)
+			var pts:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+			for i in pts.size():
+				var center=signf(pts[i].x)*1.75
+				var dx=pts[i].x-center
+				pts[i].x=center+signf(dx)*minf(absf(dx),.161)
+				pts[i].z=clampf(pts[i].z,-.161,.161)
+			arrays[Mesh.ARRAY_VERTEX]=pts
+			shell.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+			part.mesh=shell
+			var face=StandardMaterial3D.new()
+			face.albedo_color=Color("8d7d62")
+			face.roughness=.95
+			part.material_override=face
+			part.owner=null
+			part.reparent(self,false)
+			part.position.y-=.11
+			continue
 		part.owner=null
-		part.reparent(self if post else panel,false)
+		part.reparent(panel,false)
 		var finish=StandardMaterial3D.new()
-		finish.albedo_color=Color("aa9a7f" if post else ("7a5636" if "wood" in part.name else "4c4a46"))
+		finish.albedo_color=Color("7a5636" if "wood" in part.name else "4c4a46")
 		finish.roughness=.82
 		part.material_override=finish
-		if post:
-			part.position.y-=.11
-			part.scale.x=1.011
-		else:
-			part.position.y-=.12
-			part.scale.x=1.01
+		part.position.y-=.12
+		part.scale.x=1.01
 	model.free()
 	for sign_x in [-1.,1.]:
-		collision(self,Vector3(sign_x*1.76,.72,0),Vector3(.37,1.44,.38))
+		collision(self,Vector3(sign_x*1.75,.72,0),Vector3(.333,1.44,.333))
+		box(Vector3(sign_x*1.75,1.512,0),Vector3(.37,.089,.37),"968467")
 	box(Vector3(0,.126,0),Vector3(3.26,.087,.08),"48433b",false,panel)
 	collision(panel,Vector3(0,.63,0),Vector3(3.17,1.18,.098))
-	box(Vector3(1.58,.057,.28),Vector3(6.5,.026,.09),"635a49")
+	box(Vector3(1.58,.076,.28),Vector3(6.5,.04,.09),"635a49")
 	# Seal the joint between the lowered door leaf and the old header.
 	box(Vector3(-7.55,2.185,2.49),Vector3(1.08,.088,.24),"513829")
 	set_process(true)
