@@ -107,7 +107,7 @@ a=f.add_axes([.73,.08,.25,.84]);a.axis('off');a.text(0,1,'''样子的想法
 · 逃生方向牌：25、75、128、182 米，两边都有。
 · 弯道箭头：只在弯的外边。''',va='top',fontsize=10.5,linespacing=1.55);save(f,'G-02_洞身断面')
 # 3 墙展开
-f=sheet('G-03 右边墙展开（离东口 145 到 165 米，按平路画）');a=f.add_axes([.04,.40,.93,.52]);s0_,s1_=145,165;k=155.14
+f=sheet('G-03 右边墙展开（离东口 145 到 165 米，按平路画）');a=f.add_axes([.04,.40,.93,.52]);s0_,s1_=145,165;k=156.
 a.add_patch(RC((s0_,-.25),20,.25+HK,fc=C['路缘'],ec='#555'));a.add_patch(RC((s0_,HK),20,.35,fc=C['墙脚'],ec='none'));a.add_patch(RC((s0_,.49),20,2.21,fc=C['墙板'],ec='none'));a.add_patch(RC((s0_,2.70),20,.15,fc=C['腰线'],ec='none'));a.add_patch(RC((s0_,HD),20,2.6,fc=C['拱顶'],ec='none'));a.add_patch(RC((s0_,3.115),20,.09,fc=C['铁'],ec='none'))
 for h in(.49+.7367,.49+1.4733):a.plot([s0_,s1_],[h,h],color='#a89f8b',lw=.8,zorder=1)
 for x in np.arange(math.ceil(s0_/1.2)*1.2,s1_,1.2):a.plot([x,x],[.49,2.70],color='#a89f8b',lw=.8,zorder=1)
@@ -123,12 +123,12 @@ dim(a,(150,5.1),(160,5.1),'灯 10.0');dim(a,(k-1,-.7),(k+1,-.7),'凹洞 2.00');d
 a.set_xlim(144.6,165.4);a.set_ylim(-1.7,5.6);a.set_aspect('equal');a.set_xlabel('离东口多少米')
 b_=f.add_axes([.05,.05,.40,.30]);im=plt.imread('/home/user/tn/t/环林公路_2739/gd/图_正_凹洞.png');b_.imshow(im);b_.axis('off');b_.set_title('凹洞正面（模型正投影，洞里的路是斜的）',fontsize=11)
 b_=f.add_axes([.50,.05,.20,.30]);b_.imshow(plt.imread('/home/user/tn/t/环林公路_2739/out/牌子.png')[520:]);b_.axis('off');b_.set_title('牌子贴图 牌子.png',fontsize=11)
-f.text(.73,.335,'''凹洞（50、100、155 米，右、左、右）
+f.text(.73,.335,'''凹洞（46、104、156 米，右、左、右）
 · 宽 2.00，高 2.30，深 .80，石框宽 .26、凸 .08
 · 左边消防箱 .90 × 1.46，深 .37：
   玻璃门两扇，里面灭火器两个、水带一卷
 · 右边电话箱 .52 × .76，话筒离地约 1.3
-· 顶上一盏小灯；上面 3.5 米高伸出一块牌子，在长杆上面，
+· 顶上一盏小灯；长杆上面贴墙一块两面牌，中间鼓出 .22，
   远远就看得到
 牌子
 · 逃生方向牌：往左往右各写离洞口几米，
