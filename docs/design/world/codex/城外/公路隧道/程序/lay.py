@@ -1,0 +1,56 @@
+"""公路隧道：中线、断面、洞口的位置。全部尺寸在这里。坐标：地图 x、地图 y、海拔"""
+import sys,json,math,numpy as np
+sys.path[:0]=['/home/user/m','/home/user/tn/mk']
+import cfg;from cfg import OUT,ROOT,KEY
+from scipy.interpolate import CubicSpline,PchipInterpolator
+from scipy.spatial import cKDTree
+import os
+os.chdir('/home/user/m')
+from prof import hh as hm,R as ROADS
+ROAD,SA,SB=cfg.Q['road'],cfg.Q['a'],cfg.Q['b']          # 道路高度.json 的第几条、从第几米到第几米，在 cfg.py
+# ---- 断面（离中线多远、离路面多高）
+RH=6.0      # 路面一半宽
+KB=6.18     # 路缘石外边
+W=7.5       # 净宽一半：15.0
+HK=.14      # 走道比路中间高
+HD=2.85     # 墙板顶
+SPR=3.30    # 起拱
+RISE=3.50   # 拱高，洞顶 6.80
+CR=SPR+RISE
+LANE=3.60   # 边线
+LAMP=10.;RIB=10.
+P_=np.array(ROADS[ROAD]['线形'],float);d_=np.r_[0,np.cumsum(np.hypot(*np.diff(P_[:,:2],axis=0).T))]
+cs=CubicSpline(d_,P_[:,:2]);cz=PchipInterpolator(d_,P_[:,2])
+s0=np.arange(SA-80,min(SB+60,d_[-1]-1),.1);q=cs(s0);L0=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))]
+if 'org' in cfg.Q:OX,OZ=cfg.Q['org']
+else:OX,OZ=(float(round(v/10)*10) for v in cs((SA+SB)/2))
+kA,kB=np.interp([SA,SB],s0,L0);S_=np.arange(-kA,L0[-1]-kA,.25);f=np.interp(S_+kA,L0,s0)          # S：从东口的墙面量起
+from scipy.ndimage import gaussian_filter1d
+XY=cs(f);_g=gaussian_filter1d(XY,24,axis=0,mode='nearest');_w=np.clip(np.minimum(S_-3,(kB-kA)-3-S_)/12,0,1)[:,None];_w=_w*_w*(3-2*_w);XY=XY*(1-_w)+_g*_w          # 洞里把线形顺一顺，离原来的线最多几十厘米；洞口两头不动
+ZZ=gaussian_filter1d(cz(f),16,mode='nearest');LEN=kB-kA;DEV=float(np.hypot(*(XY-cs(f)).T).max())
+TT=np.gradient(XY,axis=0);TT/=np.hypot(*TT.T)[:,None];NN=np.c_[-TT[:,1],TT[:,0]]
+CURV=np.gradient(np.unwrap(np.arctan2(TT[:,1],TT[:,0])),.25);CURV=gaussian_filter1d(CURV,12)
+def at(s):
+    s=np.asarray(s,float);i=lambda a:np.interp(s,S_,a);return np.stack([i(XY[:,0]),i(XY[:,1]),i(ZZ)],-1),np.stack([i(NN[:,0]),i(NN[:,1])],-1),np.stack([i(TT[:,0]),i(TT[:,1])],-1)
+KT=cKDTree(XY)
+def sx(x,y):          # 地图点 -> 沿线第几米、右边多远、那里的路面高
+    p=np.c_[np.ravel(x),np.ravel(y)];_,i=KT.query(p);v=p-XY[i];return S_[i]+(v*TT[i]).sum(1),(v*NN[i]).sum(1),ZZ[i]
+def crossfall(s,x):  # 路面往两边低百分之一，洞口 6 米里慢慢变平，接外面的路
+    k=np.clip(np.minimum(s,LEN-s)/6,0,1);return -.01*np.abs(x)*k
+class Por:
+    def __init__(p,s,sg,nm):
+        c,n,t=at(s);p.s=s;p.c=c[:2];p.z=float(c[2]);p.o=-t*sg;p.o/=np.hypot(*p.o);p.r=np.array([-p.o[1],p.o[0]]);p.nm=nm;p.sg=sg
+    def xy(p,x,t=0.):return p.c+p.r*x+p.o*t
+    def loc(p,x,y):v=np.c_[np.ravel(x),np.ravel(y)]-p.c;return v@p.r,v@p.o
+def _side(p):a=math.degrees(math.atan2(p[0],-p[1]))%360;return '北东南西'[int((a+45)//90)%4]+'口'
+PO=[Por(0.,1,''),Por(LEN,-1,'')]
+for p,n in zip(PO,cfg.Q.get('口') or [_side(p.o) for p in PO]):p.nm=n
+if PO[0].nm==PO[1].nm:PO[0].nm+='甲';PO[1].nm+='乙'
+LONG=2 if LEN>300 else 1 if LEN>150 else 0          # 0 短、1 中、2 长：里面的设备按这个加
+TH=.9;PW=10.3;COP=8.35;WL=9.5;WA=.62      # 墙厚、墙一半宽、压顶底、翼墙长、翼墙往外张开的斜度(横/纵)
+if __name__=='__main__':
+    print('离原线最多',DEV,'长',LEN,'最小半径',1/np.abs(CURV[(S_>0)&(S_<LEN)]).max(),'坡',np.abs(np.gradient(ZZ,.25)[(S_>0)&(S_<LEN)]).max())
+    for p in PO:print(p.nm,p.c,p.z,p.o)
+    s=np.arange(-40,LEN+41,10);c,n,t=at(s);print('覆土',np.round(hm(c[:,0],c[:,1])-c[:,2],1).tolist())
+    for x in(-14,-9,9,14):print(x,np.round(hm(c[:,0]+n[:,0]*x,c[:,1]+n[:,1]*x)-c[:,2],1).tolist())
+    print('曲率半径',[int(1/max(abs(v),1e-3)) for v in np.interp(s,S_,CURV)])
