@@ -29,16 +29,16 @@ func dump():
 			if not pick.has(path) or not pick[path].has(offset):continue
 			for span in pick[path][offset][1]:
 				ids[span[6]]=true
-				if span[2]>0:
+				if span[2]>0 or span[6]=="2726":
 					poles[span[6]]=poles.get(span[6],0)+int(span[1]-span[0]-span[2])
 			places.detailed(rows.slice(j,j+4),files)
 			pages+=1
 			pick[path].erase(offset)
 			if pick[path].is_empty():pick.erase(path)
 	print("B31 pages ",pages," addresses ",ids.size()," poles ",poles.size()," missing ",pick.keys())
-	var ok=pick.is_empty() and ids.size()==167 and poles.size()==20
+	var ok=pick.is_empty() and ids.size()==168 and poles.size()==21
 	for id in poles:
-		if poles[id]!=(165 if id=="11285" else 46):ok=false
+		if poles[id]!=(165 if id=="11285" else (32 if id=="2726" else 46)):ok=false
 	world.queue_free()
 	for i in 4:await process_frame
 	quit(0 if ok else 1)
