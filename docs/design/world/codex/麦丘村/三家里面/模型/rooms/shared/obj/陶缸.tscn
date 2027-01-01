@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/陶缸.res" id="1_dm4yu"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1nayv"]
+size = Vector3(0.2804, 0.3548889, 0.2816245)
+
+[node name="陶缸" type="Node3D" unique_id=378615777]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=173578346]
+mesh = ExtResource("1_dm4yu")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=96964887]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=1214800210]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17655556, 0.000612244)
+shape = SubResource("BoxShape3D_1nayv")

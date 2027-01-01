@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/种子罐_0_16_0_058_crock.res" id="1_5fw4o"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ncuyw"]
+size = Vector3(0.119742274, 0.16644444, 0.12987518)
+
+[node name="种子罐_0_16_0_058_crock" type="Node3D" unique_id=1546243383]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1419913217]
+cast_shadow = 0
+visibility_range_end = 14.0
+visibility_range_end_margin = 1.0
+mesh = ExtResource("1_5fw4o")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=1459796142]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=2121462582]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0013555847, 0.082777776, -9.7580254e-05)
+shape = SubResource("BoxShape3D_ncuyw")

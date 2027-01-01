@@ -1,0 +1,23 @@
+﻿物品,模型文件,材料（部位）,最浅,主要,最深,粗糙,其他,宽mm,深mm,高mm,几件,编号
+走道毯_3.2_1_#9fb0b8,模型/走道毯_3.2_1_#9fb0b8.gltf,米白麻布,#cebb8c,#cab687,#bda877,0.95,,3301,680,10,1,R3-024
+窄凳_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/窄凳_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#75604b,#6e5843,#644e3a,0.55,,801,250,430,1,R3-037
+窄凳_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/窄凳_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,浅橡木,#7c664f,#775f47,#6f563f,0.42,,801,250,430,1,R3-037
+壁灯,模型/壁灯.gltf,米白麻布（透光）,#e7d4a9,#e2cfa3,#d4be8f,0.95,,156,183,213,2,R3-025 R3-026
+壁灯,模型/壁灯.gltf,黄铜,#d1ab5f,#c1994d,#aa833b,0.3,金属,156,183,213,2,R3-025 R3-026
+壁灯,模型/壁灯.gltf,灯泡,#ffe0a8,#ffe0a8,#ffe0a8,0.5,会发光,156,183,213,2,R3-025 R3-026
+画框_麦丘画_0.5_0.38_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/画框_麦丘画_0.5_0.38_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,画：麦丘画,#bad9e9,#c1cabc,#9eb97f,0.9,,500,22,380,1,R3-027
+画框_麦丘画_0.5_0.38_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/画框_麦丘画_0.5_0.38_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#78624d,#715a45,#67503c,0.55,,500,22,380,1,R3-027
+画框_麦丘画_0.5_0.38_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/画框_麦丘画_0.5_0.38_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,浅橡木,#7e6850,#796148,#71583f,0.42,,500,22,380,1,R3-027
+画框_叶子画_0.28_0.38_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/画框_叶子画_0.28_0.38_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#7e6852,#776049,#6d5540,0.55,,280,22,380,1,R3-028
+画框_叶子画_0.28_0.38_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/画框_叶子画_0.28_0.38_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,画：叶子画,#f4ead0,#ebe3c7,#92a365,0.9,,280,22,380,1,R3-028
+画框_叶子画_0.28_0.38_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/画框_叶子画_0.28_0.38_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,浅橡木,#7e684f,#786148,#70583f,0.42,,280,22,380,1,R3-028
+圆镜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/圆镜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,镜子（画出来的光）,#daecf4,#c1dce9,#a9ccdf,0.25,,428,24,428,1,R3-032
+圆镜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/圆镜_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#725d49,#6b5541,#624c39,0.55,,428,24,428,1,R3-032
+搁板_0.62_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/搁板_0.62_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,浅橡木,#806951,#7a6249,#725941,0.42,,621,160,170,1,R3-033
+搁板_0.62_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/搁板_0.62_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#7b654f,#755d47,#6a533e,0.55,,621,160,170,1,R3-033
+马灯,模型/马灯.gltf,绿釉,#7e9975,#77936f,#708c69,0.25,,161,132,318,1,R3-034
+马灯,模型/马灯.gltf,玻璃,#f7fcfa,#f7fcfa,#f7fcfa,0.05,透明 0.16,161,132,318,1,R3-034
+马灯,模型/马灯.gltf,铸铁,#474b4f,#43474b,#3f4347,0.55,,161,132,318,1,R3-034
+马灯,模型/马灯.gltf,黄铜,#d5ae61,#c59c4f,#ae863d,0.3,金属,161,132,318,1,R3-034
+马灯,模型/马灯.gltf,灯泡,#ffe0a8,#ffe0a8,#ffe0a8,0.5,会发光,161,132,318,1,R3-034
+藤篮_0_0.34_0.24_0.12_straw换strawdcc8a4,模型/藤篮_0_0.34_0.24_0.12_straw换strawdcc8a4.gltf,稻草、藤,#c19c60,#b68e51,#a67c42,0.8,,356,255,137,1,R3-038

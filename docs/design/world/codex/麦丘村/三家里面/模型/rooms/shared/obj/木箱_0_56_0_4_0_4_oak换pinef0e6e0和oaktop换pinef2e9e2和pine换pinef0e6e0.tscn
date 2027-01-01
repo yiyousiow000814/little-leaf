@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/木箱_0_56_0_4_0_4_oak换pinef0e6e0和oaktop换pinef2e9e2和pine换pinef0e6e0.res" id="1_yj5kn"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_5cp8l"]
+size = Vector3(0.65104026, 0.45440552, 0.44648993)
+
+[node name="木箱_0_56_0_4_0_4_oak换pinef0e6e0和oaktop换pinef2e9e2和pine换pinef0e6e0" type="Node3D" unique_id=1317979560]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1230222734]
+mesh = ExtResource("1_yj5kn")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=1082027463]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=1863631737]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2270044, 0.2000342)
+shape = SubResource("BoxShape3D_5cp8l")

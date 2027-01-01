@@ -1,0 +1,63 @@
+[gd_resource type="ShaderMaterial" format=4]
+
+[ext_resource type="Shader" path="res://rooms/shared/room.gdshader" id="1_v3c3b"]
+[ext_resource type="Texture2D" path="res://rooms/shared/tex/white.png" id="2_a5fug"]
+
+[resource]
+resource_name = "white"
+render_priority = 0
+shader = ExtResource("1_v3c3b")
+shader_parameter/exposure = 0.725
+shader_parameter/aces = true
+shader_parameter/day_sky = Vector3(1, 1, 1)
+shader_parameter/lit_k = Vector3(1.06, 1.025, 0.97)
+shader_parameter/shade_sky = Vector3(0.45, 0.42, 0.56)
+shader_parameter/shade_low = Vector3(0.55, 0.475, 0.46)
+shader_parameter/q_air = 0.0
+shader_parameter/q_gold = 0.0
+shader_parameter/q_side = 0.0
+shader_parameter/shade_side = Vector3(0.74, 0.68, 0.62)
+shader_parameter/q_edge = Vector2(0.38, 0.62)
+shader_parameter/sun_k = Vector3(1, 1, 1)
+shader_parameter/q_cloud = 0.0
+shader_parameter/q_cov = 0.5
+shader_parameter/q_off = Vector2(0, 0)
+shader_parameter/q_haze = 0.0
+shader_parameter/q_hz = Vector2(18, 110)
+shader_parameter/q_hazec = Vector3(0.56, 0.69, 0.76)
+shader_parameter/q_sun = 1.0
+shader_parameter/q_up = 1.0
+shader_parameter/q_detail = 1.0
+shader_parameter/q_fade = 0.0
+shader_parameter/q_leaf = 1.0
+shader_parameter/q_sat = 1.0
+shader_parameter/q_pool = 0.0
+shader_parameter/q_foot = 1.0
+shader_parameter/q_line = 1.0
+shader_parameter/q_joint = 0.0
+shader_parameter/q_jfade = Vector2(9, 26)
+shader_parameter/q_rim = 0.0
+shader_parameter/q_eave = 0.0
+shader_parameter/q_ao = 1.0
+shader_parameter/q_rect = Vector4(0, 0, 1, 1)
+shader_parameter/q_wind = 1.2
+shader_parameter/albedo_tex = ExtResource("2_a5fug")
+shader_parameter/normal_depth = 0.0
+shader_parameter/metal = 0.0
+shader_parameter/gloss = 0.0
+shader_parameter/thin = 0.0
+shader_parameter/glow = Color(0, 0, 0, 1)
+shader_parameter/glow_power = 0.0
+shader_parameter/shade = 0.0
+shader_parameter/q_glow = 1.0
+shader_parameter/q_win = 1.0
+shader_parameter/gain = 0.88
+shader_parameter/window_pos = Vector3(3.65, 1.55, 0.25)
+shader_parameter/box_min = Vector3(1.55, 0, 0.4)
+shader_parameter/box_size = Vector3(3.4, 2.98, 3.56)
+shader_parameter/to_room = Projection(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
+shader_parameter/ref_light = 0.058
+shader_parameter/day = 1.0
+shader_parameter/lamps = PackedVector4Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/lamp_n = 0
+shader_parameter/floor_rect = Vector4(0, 0, 0, 0)

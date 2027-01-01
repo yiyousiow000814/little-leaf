@@ -1,0 +1,48 @@
+﻿物品,模型文件,材料（部位）,最浅,主要,最深,粗糙,其他,宽mm,深mm,高mm,几件,编号
+木窗帘杆_1.45_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/木窗帘杆_1.45_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#745f4b,#6d5743,#644d3a,0.55,,1566,101,85,1,R4-014
+动_长窗帘_1.4_0.3_linen换linenb4c2c6,模型/动_长窗帘_1.4_0.3_linen换linenb4c2c6.gltf,米白麻布（透光）,#abb09c,#a7ab97,#9d9d85,0.95,,300,89,1466,2,R4-015 R4-016
+动_长窗帘_1.4_0.3_linen换linenb4c2c6,模型/动_长窗帘_1.4_0.3_linen换linenb4c2c6.gltf,橡木,#c2986d,#b88c62,#a97d56,0.55,,300,89,1466,2,R4-015 R4-016
+动_长窗帘_1.4_0.3_linen换linenb4c2c6,模型/动_长窗帘_1.4_0.3_linen换linenb4c2c6.gltf,米白麻布,#acb19d,#a8ac98,#9d9e85,0.95,,300,89,1466,2,R4-015 R4-016
+动_室内门_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/动_室内门_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#76614c,#705944,#664f3b,0.55,,914,156,2158,1,R4-018
+动_室内门_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/动_室内门_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,铸铁,#464a4e,#43464a,#3f4347,0.55,,914,156,2158,1,R4-018
+双人床架_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/双人床架_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#77624d,#705a45,#67503c,0.55,,1518,2008,956,1,R4-022
+动_拼布被,模型/动_拼布被.gltf,米白麻布,#c9b891,#c5b48c,#b8a57b,0.95,,1622,1441,380,1,R4-026
+狗毯_plaid换linena9b6bd,模型/狗毯_plaid换linena9b6bd.gltf,米白麻布,#a8ac9b,#a5a895,#9a9a83,0.95,,761,587,43,1,R4-028
+床头桌_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/床头桌_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#79634e,#725b45,#68513d,0.55,,448,389,550,1,R4-029
+床头桌_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/床头桌_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,浅橡木,#7d6750,#786048,#705740,0.42,,448,389,550,1,R4-029
+床头桌_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/床头桌_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,黄铜,#d5ae61,#c59c4f,#ae863d,0.3,金属,448,389,550,1,R4-029
+衣柜,模型/衣柜.gltf,灰绿漆木,#a8b598,#a2b092,#9aa98b,0.55,,1170,599,2001,1,R4-033
+衣柜,模型/衣柜.gltf,深橡木,#533522,#4b2f1f,#42281a,0.7,,1170,599,2001,1,R4-033
+衣柜,模型/衣柜.gltf,黄铜,#d3ac60,#c39a4e,#ac843c,0.3,金属,1170,599,2001,1,R4-033
+草编筐_0.2_0.22_1_straw换strawdcc8a4,模型/草编筐_0.2_0.22_1_straw换strawdcc8a4.gltf,稻草、藤,#ba965c,#b0884e,#a07740,0.8,,511,437,330,1,R4-034
+五斗柜,模型/五斗柜.gltf,奶油漆木,#efe4c8,#ede1c3,#eadebf,0.55,,1012,502,1041,1,R4-035
+五斗柜,模型/五斗柜.gltf,深橡木,#775239,#6d4b34,#60412d,0.7,,1012,502,1041,1,R4-035
+五斗柜,模型/五斗柜.gltf,浅橡木,#caa578,#c29a6d,#b68d61,0.42,,1012,502,1041,1,R4-035
+五斗柜,模型/五斗柜.gltf,松木,#e6c791,#e0bc84,#d7b179,0.65,,1012,502,1041,1,R4-035
+五斗柜,模型/五斗柜.gltf,橡木,#c1976c,#b78c61,#a87d55,0.55,,1012,502,1041,1,R4-035
+五斗柜,模型/五斗柜.gltf,红格布,#ede3ca,#d3ab91,#b3654b,0.95,,1012,502,1041,1,R4-035
+五斗柜,模型/五斗柜.gltf,黄铜,#d1ab5f,#c1994d,#aa833b,0.3,金属,1012,502,1041,1,R4-035
+挂钩板_4_0.7_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/挂钩板_4_0.7_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#79634e,#725b46,#68513d,0.55,,700,81,85,1,R4-040
+床垫,模型/床垫.gltf,蓝条布,#f0e6cc,#cbc9ba,#738d9b,0.95,,1400,1900,240,1,R4-023
+床垫,模型/床垫.gltf,燕麦色麻布,#d9bf92,#d2b88b,#bda174,0.95,,1400,1900,240,1,R4-023
+枕头,模型/枕头.gltf,米白麻布,#f1e6c9,#ece0c2,#ddceab,0.95,,619,406,161,2,R4-024 R4-025
+动_床单翻折,模型/动_床单翻折.gltf,米白麻布,#f2e7c6,#ede1bf,#decfa8,0.95,,1629,221,285,1,R4-027
+动_床单翻折,模型/动_床单翻折.gltf,灰蓝漆木,#849ea5,#7c979f,#76909a,0.55,,1629,221,285,1,R4-027
+床头灯,模型/床头灯.gltf,米白麻布（透光）,#eed8a3,#e9d29e,#dbc18b,0.95,,244,244,346,1,R4-030
+床头灯,模型/床头灯.gltf,蓝釉,#6389a6,#5c81a0,#567b9a,0.2,,244,244,346,1,R4-030
+床头灯,模型/床头灯.gltf,芥末黄布,#d4a146,#cd9a41,#b88431,0.95,,244,244,346,1,R4-030
+床头灯,模型/床头灯.gltf,灯泡,#ffe0a8,#ffe0a8,#ffe0a8,0.5,会发光,244,244,346,1,R4-030
+床头灯,模型/床头灯.gltf,黄铜,#d5ae61,#c59c4f,#ae863d,0.3,金属,244,244,346,1,R4-030
+闹钟,模型/闹钟.gltf,绿釉,#799371,#728d6b,#6c8664,0.25,,100,47,144,1,R4-031
+闹钟,模型/闹钟.gltf,黄铜,#d3ad61,#c39b4e,#ad853c,0.3,金属,100,47,144,1,R4-031
+闹钟,模型/闹钟.gltf,奶白搪瓷,#f6eeda,#f4ecd6,#f1e8d1,0.22,,100,47,144,1,R4-031
+闹钟,模型/闹钟.gltf,铸铁,#464a4e,#43474a,#3f4347,0.55,,100,47,144,1,R4-031
+书叠_2_12,模型/书叠_2_12.gltf,米白麻布,#9d7544,#997242,#8f6839,0.95,,224,174,54,1,R4-032
+书叠_2_12,模型/书叠_2_12.gltf,果皮、蛋、花、纸,#eee3c9,#e1d7bd,#cbc2ab,0.5,,224,174,54,1,R4-032
+书叠_2_12,模型/书叠_2_12.gltf,黄铜,#c69843,#b78835,#a27428,0.3,金属,224,174,54,1,R4-032
+木盒_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/木盒_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#78624d,#715a45,#67503c,0.55,,208,140,92,1,R4-037
+木盒_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/木盒_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,果皮、蛋、花、纸,#8693ae,#7e8ba4,#727d94,0.5,,208,140,92,1,R4-037
+木盒_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/木盒_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,黄铜,#d5ae61,#c59c4f,#ae863d,0.3,金属,208,140,92,1,R4-037
+圆镜_0.25_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/圆镜_0.25_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,镜子（画出来的光）,#daecf4,#c1dce9,#a9ccdf,0.25,,508,24,508,1,R4-038
+圆镜_0.25_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5,模型/圆镜_0.25_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.gltf,橡木,#7a644f,#735c46,#69513d,0.55,,508,24,508,1,R4-038
+床边毯,模型/床边毯.gltf,米白麻布,#ead5a7,#e6d0a1,#d7bf8d,0.95,,636,1042,26,1,R4-039

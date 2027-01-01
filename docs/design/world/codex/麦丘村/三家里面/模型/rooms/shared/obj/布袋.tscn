@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/布袋.res" id="1_41p6u"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_io6hj"]
+size = Vector3(0.29029837, 0.45148146, 0.258695)
+
+[node name="布袋" type="Node3D" unique_id=1020561336]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1835965438]
+mesh = ExtResource("1_41p6u")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=348295134]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=2091947405]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0020189881, 0.22425924, -0.0023876578)
+shape = SubResource("BoxShape3D_io6hj")

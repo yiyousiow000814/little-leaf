@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/种子罐_terra_0_17_0_074_linen.res" id="1_l6jjr"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s32kv"]
+size = Vector3(0.16007861, 0.17644444, 0.1605336)
+
+[node name="种子罐_terra_0_17_0_074_linen" type="Node3D" unique_id=2064975610]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=579898820]
+cast_shadow = 0
+visibility_range_end = 14.0
+visibility_range_end_margin = 1.0
+mesh = ExtResource("1_l6jjr")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=642363000]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=1264451940]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0018509701, 0.08777778, 0.0010531917)
+shape = SubResource("BoxShape3D_s32kv")

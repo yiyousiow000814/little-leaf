@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/椭圆地毯_2_0_1_25_#e6d9bc.res" id="1_hfpbo"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_u28ug"]
+size = Vector3(1.9710593, 0.022147683, 1.2218251)
+
+[node name="椭圆地毯_2_0_1_25_#e6d9bc" type="Node3D" unique_id=390003660]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=477077452]
+mesh = ExtResource("1_hfpbo")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=2117338508]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=817167465]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7881393e-07, 0.010396154, -4.7683716e-07)
+shape = SubResource("BoxShape3D_u28ug")
