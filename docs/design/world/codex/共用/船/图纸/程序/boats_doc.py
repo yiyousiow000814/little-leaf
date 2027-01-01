@@ -20,5 +20,5 @@ for n in I:j=J[n];m.append(f"| [{nm(n)}]({n}/1_外形.jpg) | {pc(j)} | {j['三�
 m+=['','## 会动的','','轴写的是：前后 X，高 Y，左右 Z（米），就是节点的原点。「不碰」是把零件转或滑一遍，看有没有插进别的零件。','','| 船 | 节点 | 轴 | 怎么动 |','|---|---|---|---|']
 for n,j in J.items():
   for i,(k,v) in enumerate(j['会动的'].items()):m.append(f"| {nm(n) if i==0 else ''} | `{k}` | {v['轴'][0]:.3f}，{v['轴'][1]:.3f}，{v['轴'][2]:.3f} | {v['怎么动']} |")
-m+=['',open(os.path.dirname(os.path.abspath(__file__))+'/boats_notes.md').read().strip()]
+m+=['',open(os.path.dirname(os.path.abspath(__file__))+'/boats_notes.txt').read().strip()]
 open(A[1]+'/怎样重新做出来.md','w').write('\n'.join(m)+'\n')
