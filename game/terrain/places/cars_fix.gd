@@ -34,3 +34,39 @@ func patch(path: String, offset: int, geometry: Array) -> Array:
 		geometry[1] = normals.to_byte_array()
 	geometry[0] = xyz.to_byte_array()
 	return geometry
+
+# B31. These spans are in the live mesh after station, signal and lamp edits.
+# Each row records the face interval, roof/bench prefix to remove for pole-only
+# stops, translation from the current position, door ID and first survey point.
+var clearances:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://terrain/places/door_clearance.json"))
+
+func free_entrance(path:String, offset:int, geometry:Array):
+	if not clearances.has(path):return
+	var page=clearances[path].get(str(offset))
+	if page==null:return
+	var points:PackedByteArray=geometry[0]
+	if points.size()!=36*int(page[0]):
+		push_error("B31 recheck %s / %d"%[path,offset])
+		return
+	for span in page[1]:
+		var at:=36*int(span[0])
+		var start:=Vector3(points.decode_float(at),points.decode_float(at+4),points.decode_float(at+8))
+		if start.distance_squared_to(Vector3(span[7],span[8],span[9]))>.000025:
+			push_error("B31 changed stream at door "+span[6])
+			return
+	# Descending ranges keep earlier addresses stable. Preserve the original
+	# post, enamel plate and markings together on narrow pavements.
+	for span in page[1]:
+		var first:=int(span[0])
+		var drop:=int(span[2])
+		for i in range((first+drop)*36,int(span[1])*36,12):
+			points.encode_float(i,points.decode_float(i)+span[3])
+			points.encode_float(i+4,points.decode_float(i+4)+span[4])
+			points.encode_float(i+8,points.decode_float(i+8)+span[5])
+		if drop>0:
+			points=points.slice(0,first*36)+points.slice((first+drop)*36)
+			for channel in [1,2]:
+				var stride:=36 if channel==1 else 48
+				var data:PackedByteArray=geometry[channel]
+				geometry[channel]=data.slice(0,first*stride)+data.slice((first+drop)*stride)
+	geometry[0]=points

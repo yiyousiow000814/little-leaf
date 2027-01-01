@@ -1043,6 +1043,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if lamp_shifts.district_cuts.has(source):
 				lamp_shifts.apply_page(lamp_shifts.district_cuts,source,rows[i+1],geometry)
 				if geometry[0].is_empty() and edges.is_empty():continue
+			cars_fix.free_entrance(source,rows[i+1],geometry)
 			if "/town_traffic" in source:
 				var replaced=fleet.extract(source,rows[i+1],geometry,meshes)
 				if source=="town/oldcity/town_traffic00.bin" and rows[i+1]==1474923 and replaced==0:
