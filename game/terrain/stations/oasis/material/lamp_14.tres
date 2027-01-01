@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://terrain/stations/coat.gdshader" id="1_bt1ww"]
+
+[resource]
+resource_name = "lamp瓷砖丙"
+render_priority = 0
+shader = ExtResource("1_bt1ww")
+shader_parameter/grained = 0.0
+shader_parameter/mottle = 0.03
+shader_parameter/tint = Vector3(0.15686275, 0.49803922, 0.53333336)
+shader_parameter/painted = 0.0
+shader_parameter/glow = 0.0
+shader_parameter/daylight = 1.0

@@ -298,6 +298,10 @@ func connect_places():
 		env.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
 	add_child(preload("res://town/grounding.gd").new())
 	add_child(preload("res://terrain/places/sea_stop.gd").new())
+	var oasis=preload("res://terrain/stations/oasis_world.gd").new()
+	oasis.name="OasisStation"
+	add_child(oasis)
+	streams.append(oasis)
 	var station=preload("res://town/station/stream.gd").new()
 	station.name="station"
 	add_child(station)
@@ -395,6 +399,7 @@ func refresh_page(i,nearby,relief_only=false):
 				preload("res://terrain/places/porch.gd").grade(self,origin,im)
 				preload("res://terrain/places/wheat_rear.gd").grade(self,origin,im)
 				preload("res://terrain/places/ferry_yard.gd").grade(self,origin,im)
+				preload("res://terrain/stations/oasis_world.gd").grade(self,origin,im)
 				loaded[i]=im
 			if item[0]=="local_tint":
 				# Shell stores paving indices in the RGB slots. Keep the biome

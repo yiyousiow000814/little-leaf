@@ -16,7 +16,13 @@ var oldtown=preload("res://terrain/rails/oldtown.gd").new()
 var sleeper := BoxMesh.new()
 var cable := CylinderMesh.new()
 
+var oasis_pages={}
 func _ready():
+	var pack=FileAccess.open("res://terrain/stations/oasis_pages.bin",FileAccess.READ)
+	while pack.get_position()<pack.get_length():
+		var key=pack.get_32()
+		var size=pack.get_32()
+		oasis_pages[key]=[size,pack.get_buffer(pack.get_32())]
 	pages = JSON.parse_string(FileAccess.get_file_as_string(DIR + "lines.json"))
 	for row in pages:
 		centers.append(Vector3(row[0],row[1],row[2]))
@@ -36,7 +42,12 @@ func read_page(i: int) -> Node3D:
 		streams[archive] = FileAccess.open(DIR+"line_%02d.bin" % archive, FileAccess.READ)
 	var f: FileAccess = streams[archive]
 	f.seek(int(row[4]))
-	var raw := f.get_buffer(int(row[5])).decompress(int(row[6]),FileAccess.COMPRESSION_DEFLATE)
+	var raw:PackedByteArray
+	if oasis_pages.has(i):
+		var section=oasis_pages[i]
+		raw=section[1].decompress(section[0],FileAccess.COMPRESSION_DEFLATE)
+	else:
+		raw=f.get_buffer(int(row[5])).decompress(int(row[6]),FileAccess.COMPRESSION_DEFLATE)
 	var replace=centers[i].x in [21372.,21588.] and absf(centers[i].z-13106.)<=1. and Sakura.enabled()
 	var survey=StationSurvey.area(AABB(centers[i]-Vector3.ONE*115.,Vector3.ONE*230.)) if StationSurvey.enabled() else -1
 	var pos := 24

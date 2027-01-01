@@ -51,6 +51,12 @@ func read_page(entry, crossing_detail:=false, seaside:=false):
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = raw.slice(0,count*12).to_vector3_array()
 	arrays[Mesh.ARRAY_COLOR] = raw.slice(count*12).to_color_array()
+	if entry[1] in [6953963,6956526] and index==0:
+		var pts=arrays[Mesh.ARRAY_VERTEX]
+		for j in pts.size():
+			var x=pts[j].x
+			pts[j].y+=lerpf(.474,.427,clampf((x-14340.)/17.,0.,1.))
+		arrays[Mesh.ARRAY_VERTEX]=pts
 	if seaside:preload("res://terrain/stations/joint.gd").seat_bridge(arrays[Mesh.ARRAY_VERTEX],arrays[Mesh.ARRAY_COLOR])
 	var geometry := ArrayMesh.new()
 	geometry.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

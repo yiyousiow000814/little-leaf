@@ -18,6 +18,7 @@ class District extends "res://town/interiors.gd":
 		index = []
 		for id in ids:
 			if district=="crane" and plans[int(id)][0]=="1978":continue
+			if district=="oasis" and plans[int(id)][0] in ["116","16611"]:continue
 			index.append(plans[int(id)])
 		last = Vector3.INF
 

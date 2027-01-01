@@ -340,6 +340,10 @@ func load_page(coord:Vector2i,region:Array):
 		var image=Image.create_from_data(384,384,false,Image.FORMAT_RG8,data[0])
 		clear_stores(coord,image)
 		clear_sheds(coord,image)
+		# The old yard also has a separate quarter-metre field mask.
+		var apron=Rect2i(14187,8163,86,30).intersection(Rect2i(coord*SIZE,Vector2i(SIZE,SIZE)))
+		if apron.has_area():
+			image.fill_rect(Rect2i((apron.position-coord*SIZE)*4,apron.size*4),Color.BLACK)
 		var tex=ImageTexture.create_from_image(image)
 		var soil=MeshInstance3D.new()
 		soil.mesh=plate

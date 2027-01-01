@@ -512,6 +512,7 @@ func _worker():
 			atlas.seek(cell[2] + cell[3])
 			var records = atlas.get_buffer(16 * cell[4]).to_int32_array()
 			batch = detailed(records, files, limit)
+		preload("res://terrain/stations/oasis_world.gd").clear_old(batch,cell[0],cell[1])
 		if survey and cell[1]!=3:StationSurvey.clear_old(batch,StationSurvey.area(cell[0]),cell[1])
 		lock.lock()
 		results.append([key, batch])
@@ -1122,6 +1123,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 		if uid.begins_with("coast:") and active_entry[1].has(0):
 			preload("res://terrain/hand/coast_plaster.gd").remove_chips(active_entry[1][0])
 		var gate = active_entry[0]
+		if uid.begins_with("oasis:") and str(gate[0]) in ["116","16611"]:continue
 		if survey and str(gate[0]) in StationSurvey.CLOSED.get(uid.get_slice(":",0),[]):continue
 		# The station replaces the middle 18.8 metres of the freight shed.
 		if uid.begins_with("leaf:") and str(gate[0])=="1929" and gate[3]>7099.5 and gate[3]<7118.3:continue
