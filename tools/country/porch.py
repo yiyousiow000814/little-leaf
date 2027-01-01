@@ -154,6 +154,23 @@ def infill(v,tri,label,origin,rotation,drop,key):
     if outside and key=='12420':
         cuts+= [a for a in [.95,1.70] if cuts[0]<a<ceiling]
     result=[]
+    if inside and key in ('12865','13035','12420'):
+        # The inner lining and outer arch are 44 cm apart. Close the
+        # exposed cheeks below the former floor with the sampled wall paint.
+        # The reveal returns under the trim, outside the moving leaf.
+        for side in (-1, 1):
+            x = side * .507
+            y = -drop-.035
+            for quad, normal in [
+                ([[x,y,-.049],[x,y,.398],[x,.028,.398],[x,.028,-.049]], -side*rotation[:,0]),
+                ([[x,y,.393],[side*.63,y,.393],[side*.63,.004,.393],[x,.004,.393]], rotation[:,2])
+            ]:
+                paint=tri[top][0,0,3:].copy()
+                paint[:3]=normal
+                face=np.c_[np.array(quad)@rotation.T+origin,np.tile(paint,(4,1))]
+                if np.cross(face[2,:3]-face[0,:3],face[1,:3]-face[0,:3])@normal<0:
+                    face=face[::-1]
+                result.extend([face[[0,1,2]],face[[0,2,3]]])
     for a,b in zip(sorted(cuts),sorted(cuts)[1:]):
         mid=(a+b)/2
         hit=wall & (v[:,:,1].min(1)<=mid)&(v[:,:,1].max(1)>=mid)
@@ -181,7 +198,7 @@ def patch_shell(data, gate, drop, label):
     # Suppress only the facade's own rectangular protrusion, not the wall.
     # B16. The stone veneer projects 60 mm. The outer white lining
     # reaches x=±.617, not the ±.50 clear opening of the moving leaf.
-    veneer = gate[0] in ('12865','13032') and label.startswith('Panel_600')
+    veneer = gate[0] in ('12420','12865','13032','13035') and label.startswith('Panel_600')
     reveal_edge = .616 if veneer else w+.012
     top = .405 if veneer else .035
     cut = ((lo[:,0] < reveal_edge) & (hi[:,0] > -reveal_edge) & (lo[:,1] < top)
