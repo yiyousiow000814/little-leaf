@@ -7,6 +7,9 @@ varying vec3 pigment;
 varying float ripple;
 
 void vertex() {
+#ifdef MAI_STALKS
+	patch_tone=sin(VERTEX.x*.46+VERTEX.z*.29)*cos(VERTEX.z*.38-VERTEX.x*.12);
+#endif
 	vec3 eye = MAIN_CAM_INV_VIEW_MATRIX[3].xyz;
 	float dist = length(CAMERA_POSITION_WORLD - VERTEX) / fade_scale;
 	float flex = UV.x;

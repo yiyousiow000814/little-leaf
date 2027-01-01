@@ -9,6 +9,39 @@ float grit(vec2 p){
     q+=dot(q,q.yzx+33.33);
     return fract((q.x+q.y)*q.z);
 }
+// Jittered stones, 3–8 cm apart. Retain their average colour when the
+// screen footprint gets too large to resolve a single chip.
+float ballast(vec2 p){
+    vec2 q=mat2(vec2(.83,.56),vec2(-.56,.83))*p*18.;
+    float footprint=length(fwidth(q));
+    float visibility=1.-smoothstep(.24,1.12,footprint);
+    if(visibility<=0.)return 1.;
+    vec2 id=floor(q);
+    vec2 f=fract(q);
+    float nearest=8.,second=8.,tone=.5;
+    vec2 slope=vec2(0.);
+    for(int j=-1;j<=1;j++){
+        for(int i=-1;i<=1;i++){
+            vec2 delta=vec2(float(i),float(j));
+            vec2 seed=id+delta;
+            vec2 centre=.09+.82*vec2(grit(seed),grit(seed+vec2(4.3,9.2)));
+            vec2 d=f-delta-centre;
+            float r=dot(d,d);
+            if(r<nearest){
+                second=nearest;
+                nearest=r;
+                slope=d;
+                tone=grit(seed+vec2(1.3,7.2));
+            }else second=min(second,r);
+        }
+    }
+    // Round off the widest cells. A few narrow chips sit in the gaps.
+    float edge=min(sqrt(second)-sqrt(nearest),.88+.23*(tone-.5)-sqrt(nearest)*1.35);
+    float chips=grit(floor(p*53.+slope));
+    float seam=1.-smoothstep(.005,.085+footprint*.28,edge);
+    float facet=.085*clamp(dot(slope,vec2(-1.3,1.6)),-1.,1.);
+    return mix(1.,1.043+.245*(tone-.5)+facet-(.15+.14*chips)*seam,visibility);
+}
 void fragment(){
     if(!FRONT_FACING) NORMAL=-NORMAL;
     vec3 n=mat3(INV_VIEW_MATRIX)*NORMAL;
@@ -23,7 +56,7 @@ void fragment(){
     }else if(kind==1){
         if(COLOR.r>COLOR.b*1.17){
             lit=vec3(187.,174.,153.); shade=vec3(117.,107.,110.); moon=vec3(65.,71.,88.);
-            detail*=.96+.12*COLOR.r+(grit(floor(cellPos*15.))-.5)*.18*(1.-smoothstep(.04,.23,length(fwidth(cellPos))));
+            detail=ballast(cellPos);
         }else if(n.y>.85 && COLOR.r>.35){
             lit=vec3(232.,230.,223.); shade=vec3(145.,141.,161.); moon=vec3(117.,130.,153.);
         }else{

@@ -1101,6 +1101,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source=="wheat/village.bin" or source=="terrain/places/junctions.bin":
 				preload("res://terrain/places/mai_slope.gd").remove_old(rows[i+1],geometry)
 				preload("res://terrain/places/mai_stone.gd").remove_old(rows[i+1],geometry)
+			if source=="wheat/village.bin" and rows[i+1]==11943514:
+				preload("res://terrain/places/mai_verges.gd").hedge(geometry,meshes,true)
 			if source=="wheat/homes.bin" and rows[i+1]==1994643:
 				preload("res://terrain/places/mai_verges.gd").attic(geometry)
 			if (source=="wheat/village.bin" and rows[i+1] in [4657422,5008170,5714268,5735881]) or (source=="terrain/places/junctions.bin" and rows[i+1] in [6514775,7010570]):

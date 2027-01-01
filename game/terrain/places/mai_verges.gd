@@ -356,7 +356,9 @@ const PLOTS=[Vector2(7493.6,8522.),Vector2(7457.8,8536.8),Vector2(7447.8,8544.1)
 	Vector2(7429.8,8551.9),Vector2(7391.7,8569.9),Vector2(7379.,8578.1),
 	Vector2(7366.,8589.4),Vector2(7354.4,8608.1),Vector2(7345.8,8615.2),Vector2(7511.3,8556.2)]
 
-static func hedge(geometry:Array,meshes:Array):
+# The rear return at 11043 lies outside the original sample radius.
+# Its triangles must stay indexed until the A01 span cuts have run.
+static func hedge(geometry:Array,meshes:Array,back_corner:=false):
 	var v=geometry[0].to_vector3_array()
 	var colors=geometry[2].to_color_array()
 	var clusters:={}
@@ -365,11 +367,13 @@ static func hedge(geometry:Array,meshes:Array):
 	var cut:=PackedInt32Array()
 	for i in range(0,v.size(),3):
 		var a:Vector3=v[i]
+		if back_corner and (a.x<7428. or a.x>7441. or a.z<8531. or a.z>8541.):continue
 		if a.x<7331. or a.x>7526. or a.z<8508. or a.z>8630.:continue
 		var color:Color=colors[i]
 		if color.g<color.r*1.09 or color.b>color.g*.52:continue
 		var pos:=Vector2(a.x,a.z)
 		var group:=-1
+		if back_corner:group=3
 		for center:Vector2 in PLOTS:
 			if pos.distance_squared_to(center)<196.:
 				group=PLOTS.find(center)
