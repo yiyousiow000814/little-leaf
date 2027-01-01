@@ -51,7 +51,9 @@ void fragment(){
  // 这种画面设置把太阳光加在 sRGB 上，会太亮：先算出想要的亮面，再倒推要加多少
  {vec3 S=vec3(2.5,1.9,1.6);vec3 x=lin_hex(em+al*.54*S)-lin_hex(em);ALBEDO=lin_hex(hex_lin(x)/S);}
 #endif
-EMISSION=OL(em);
+ // Match the town's replacement daylight without changing the six palettes.
+ if(k!=5)em*=mix(vec3(1.),mix(vec3(1.21,1.19,.87),vec3(1.08,.98,.78),smoothstep(.43,.86,n.y)),leaf_town*(1.-evening));
+ EMISSION=OL(em);
  NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);
  ROUGHNESS=k==0?.3:1.;gl=(1.-dm)*outside;}
 void light(){
@@ -62,10 +64,12 @@ void light(){
 #else
  if(LIGHT_IS_DIRECTIONAL)at=smoothstep(.12,.88,at);
 #endif
- // The connected town boosts the sun, unlike the station reference.
+ // The same paint is used on roads outside the town with the original sun.
+ vec3 sun_gain=vec3(1.);
+ if(LIGHT_IS_DIRECTIONAL)sun_gain=mix(vec3(1.),vec3(12.4,12.25,19.8)/max(1.,dot(LIGHT_COLOR/PI,vec3(.3,.6,.1))/.15),leaf_town*(1.-evening)*(1.-mai_cycle.w*.78));
  if(LIGHT_IS_DIRECTIONAL)at*=min(1.,2.55/max(dot(LIGHT_COLOR/PI,vec3(.3,.6,.1)),.001));
  float t=smoothstep(.33,.38,l);
  if(ROUGHNESS>.9)t=mix(t,smoothstep(0.,.6,l),.6);
- DIFFUSE_LIGHT+=t*(.90+.10*smoothstep(.60,.64,l))*at*LIGHT_COLOR/PI;
+ DIFFUSE_LIGHT+=t*(.90+.10*smoothstep(.60,.64,l))*at*LIGHT_COLOR/PI*sun_gain;
  if(ROUGHNESS<.9){float h=dot(NORMAL,normalize(LIGHT+VIEW));DIFFUSE_LIGHT+=(smoothstep(.9935,.9950,h)*.55+smoothstep(.974,.977,h)*.16)*t*at*LIGHT_COLOR/PI*gl;}
 }
