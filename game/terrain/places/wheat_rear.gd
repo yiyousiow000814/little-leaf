@@ -15,7 +15,7 @@ const FLIGHTS = {
 	"11064": [.72, .29, 3, .54, .72],
 	"11067": [.53, .0, 1, .04, .66],
 	"11066": [.61, .29, 2, .38, .52],
-	"11084": [1.13, .275, 6, 1.055, 1.23],
+
 }
 const FRONT=[
 	[Vector3(7461.10538,71.90,8541.51483),Vector2(.413799,.910368),[.17]], # 11041
@@ -44,10 +44,6 @@ static func masks()->Array:
 		var corners := []
 		var right := 1.82 if id=="11067" else .89
 		var left := -.89
-		if id=="11084":
-			end=1.18
-			right=.62
-			left=-2.17
 		for v in [Vector3(left,0,-.1),Vector3(right,0,-.1),Vector3(right,0,end),Vector3(left,0,end)]:
 			var p:Vector3 = frames[id]*v
 			corners.append([p.x,p.z])
@@ -71,9 +67,6 @@ func mount(holder: Node3D):
 			# Same header rebate as 11040, without adding a stair.
 			box(Vector3(0.,2.047,-.341),Vector3(.894,.093,.047),Color("543924"))
 		elif id=="11067":return_walk(frame)
-		elif id=="11084":
-			frame.transform=frame.transform*Transform3D(Basis(Vector3.UP,-PI/2),Vector3(.55,0,.54))
-			flight(frame,spec[0],spec[1],spec[2],spec[3],spec[4],.522,true)
 		else:flight(frame,spec[0],spec[1],spec[2],spec[3],spec[4])
 		stone.generate_normals()
 		var detail := MeshInstance3D.new()
@@ -86,12 +79,7 @@ func mount(holder: Node3D):
 		holder.get_node("/root/Quality").distance(detail,"scenery",0.,104.)
 		frame.add_child(detail)
 		stone.clear()
-		if id=="11084":bank_return(holder)
 
-# 11084. The upper garden is 4.1 m above the rear door path. Each metre of
-# the return ends on a terrain sample. Cut the shared terrain/collision grid
-# below the lower of the two neighbouring caps at each step.
-const HEIGHTS := [1.21, 2.16, 3.11, 4.27]
 static func grade(world,origin:Vector2i,im:Image):
 	var area:=Rect2i(origin,im.get_size())
 	# Two released B16 flights. The extra metre covers the four terrain
@@ -141,20 +129,7 @@ static func grade(world,origin:Vector2i,im:Image):
 					cap=clampf(63.5+.115*(v+5.),63.32,64.70)
 				if v< -5.85:continue
 				cut(world,origin,im,x,z,cap,1.-smoothstep(.12,1.51,edge))
-	if not area.grow(10).has_point(Vector2i(7308,8649)):return
-	for i in 5:
-		var cap:float=63.43+HEIGHTS[maxi(i-1,0)]-.15
-		cut(world,origin,im,7301+i,8653,cap)
-	# The adjoining plot (11051) is level at 67.62. Keep the lower cells
-	# behind the diagonal face as well, so neither triangle can cross it.
-	for x in range(7306,7314):
-		for sum_xz in [15956,15957,15958]:
-			var z:int=sum_xz-x
-			if z>=8645:cut(world,origin,im,x,z,63.52+.10*maxi(x-7310,0))
-	for x in range(7312,7318):
-		var grade_y:=64.24+.16*(x-7312)
-		cut(world,origin,im,x,8644,grade_y)
-		cut(world,origin,im,x,8645,grade_y)
+	preload("res://terrain/places/mai_slope.gd").grade(world,origin,im)
 
 static func cut(world,origin:Vector2i,im:Image,x:int,z:int,cap:float,blend:float=0.):
 	var at:=Vector2i(x,z)-origin
@@ -170,117 +145,6 @@ static func cut(world,origin:Vector2i,im:Image,x:int,z:int,cap:float,blend:float
 	if blend>0.:im.set_pixelv(at,Color(lerpf(current,cap-base,blend),0.,0.))
 	elif base+current>cap:im.set_pixelv(at,Color(cap-base,0.,0.))
 
-func bank_return(holder:Node3D):
-	var frame:=Node3D.new()
-	frame.position=Vector3(7301.00,63.43,8652.1)
-	holder.add_child(frame)
-	var body:=StaticBody3D.new()
-	body.collision_layer=8
-	body.collision_mask=0
-	body.set_meta("source","stoop")
-	frame.add_child(body)
-	stone.begin(Mesh.PRIMITIVE_TRIANGLES)
-	stone.set_smooth_group(-1)
-	for i in HEIGHTS.size():
-		var l:=float(i)
-		var r:=l+(1.23 if i==3 else 1.)
-		var h:float=HEIGHTS[i]
-		var core:=bank_block(l,r,.026,.97,0.,h,h,Color("8b7e64"))
-		var hit:=CollisionShape3D.new()
-		var shape:=ConvexPolygonShape3D.new()
-		shape.points=core
-		hit.shape=shape
-		body.add_child(hit)
-		for j in 2:
-			var a:=lerpf(l,r,j*.5)
-			var b:=lerpf(l,r,(j+1)*.5)
-			bank_block(a+.002,b-.002,-.061,1.02,0.,h+.096,h+.096,Color("bdab8d") if (i+j)%2 else Color("b5a687"),.12)
-		for row in ceili(h/.237):
-			var y:=row*.237
-			var left:=l
-			while left<r-.001:
-				var right:=minf(r,left+(.25 if left==l and row%2 else .50))
-				var tone:=Color("ae9d81").lightened(.027*((int(left*2)*5+row*7)%4))
-				var top:=minf(y+.229,h)
-				bank_block(left+.003,right-.003,-.016,.049,y,top,top,tone)
-				left=right
-			# Return the masonry around the exposed riser, towards the upper yard.
-			var sill:float=HEIGHTS[i-1]+.096 if i else 0.
-			if y+.229>sill:
-				var z:=.049
-				while z<.965:
-					var next:=minf(.97,z+(.31 if row%2 and z==.049 else .46))
-					var top:=minf(y+.229,h)
-					if top>maxf(y,sill):
-						bank_block(l-.022,l+.005,z+.003,next-.003,maxf(y,sill),top,top,Color("b4a387").lightened(.02*(row%3)))
-					z=next
-	stone.generate_normals()
-	var wall:=MeshInstance3D.new()
-	wall.mesh=stone.commit()
-	wall.material_override=mat
-	holder.get_node("/root/Quality").distance(wall,"scenery",0.,104.)
-	frame.add_child(wall)
-	stone.clear()
-	terrace(holder,Vector3(7305.09,63.43,8652.08),PI/4,10.36,1.38)
-	terrace(holder,Vector3(7312.36,63.43,8644.79),0.,2.79,1.26)
-	# Continue beneath the pre-existing boundary stone and end at its post.
-	terrace(holder,Vector3(7315.13,63.43,8644.74),-.26,1.94,1.30,3.18)
-
-# Return the wall along the high garden instead of stretching lawn over a
-# near vertical cut. Use the same level courses as the rear stair.
-func terrace(holder:Node3D,start:Vector3,angle:float,span:float,depth:float,h:=4.27):
-	var frame:=Node3D.new()
-	frame.position=start
-	frame.rotation.y=angle
-	holder.add_child(frame)
-	var body:=StaticBody3D.new()
-	body.collision_layer=8
-	body.collision_mask=0
-	body.set_meta("source","stoop")
-	frame.add_child(body)
-	solid(body,Vector3(span*.5,h*.5,depth*.5),Vector3(span,h,depth))
-	stone.begin(Mesh.PRIMITIVE_TRIANGLES)
-	stone.set_smooth_group(-1)
-	box(Vector3(span*.5,h*.5,depth*.5),Vector3(span,h,depth),Color("8b7e64"))
-	var count:=roundi(span/.62)
-	var unit:=span/count
-	for j in count:
-		var x:float=unit*(j+.5)
-		box(Vector3(x,h+.03,depth*.5),Vector3(unit-.005,.11,depth+.09),Color("baaa91") if j%3 else Color("b5a687"))
-	for row in floori(h/.237):
-		var l:=0.
-		while l<span-.005:
-			var r:=minf(span,l+(unit*.5 if row%2 and l==0. else unit))
-			var tone:=Color("a99c84").lightened(.023*((roundi(l/unit)*7+row*3)%5))
-			box(Vector3((l+r)*.5,row*.237+.115,0.),Vector3(r-l-.008,.229,.052),tone)
-			l=r
-	stone.generate_normals()
-	var wall:=MeshInstance3D.new()
-	wall.mesh=stone.commit()
-	wall.material_override=mat
-	holder.get_node("/root/Quality").distance(wall,"scenery",0.,104.)
-	frame.add_child(wall)
-	stone.clear()
-
-func bank_block(l:float,r:float,z:float,back:float,y:float,h:float,k:float,shade:Color,thickness:=0.)->PackedVector3Array:
-	var a:=Vector3(l,h,z)
-	var b:=Vector3(r,k,z)
-	var c:=Vector3(r,k,back)
-	var d:=Vector3(l,h,back)
-	var e:=Vector3(l,h-thickness if thickness else y,z)
-	var g:=Vector3(r,k-thickness if thickness else y,z)
-	var m:=Vector3(r,g.y,back)
-	var n:=Vector3(l,e.y,back)
-	face(a,b,c,d,shade)
-	face(e,n,m,g,shade)
-	face(e,g,b,a,shade)
-	face(n,d,c,m,shade)
-	face(e,a,d,n,shade)
-	face(g,m,c,b,shade)
-	return PackedVector3Array([a,b,c,d,e,g,m,n])
-
-# The shared boundary is 68 cm from this door. Turn toward the bicycle
-# along the wall, keeping the walk on the high side of the adjoining yard.
 func return_walk(frame):
 	var body:=StaticBody3D.new()
 	body.collision_layer=8

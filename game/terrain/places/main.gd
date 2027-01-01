@@ -664,7 +664,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 					push_error("Rebuild tools/country/places.py after changing " + path[0])
 					return []
 				files[file_id] = stream
-			if source=="wheat/homes.bin" and villages.shells[source].owners.get(rows[i+1])=="11082":continue
+			if source=="wheat/homes.bin" and villages.shells[source].owners.get(rows[i+1]) in ["11082","11084","11051"]:continue
 			var fp = files[file_id]
 			fp.seek(rows[i+1])
 			var edges := []
@@ -682,8 +682,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			# The old garage occupied both kitchen windows of 11063.
 			if source=="wheat/village.bin" and rows[i+1]==11881318:continue
 			if source=="wheat/qiaotou/homes.bin":preload("res://terrain/hand/bridge_sash.gd").open_frames(rows[i+1],packet)
-			if source=="wheat/homes.bin" and rows[i+1] in [1964185,2222128,1413796,632878,769750]:
-				var pack:String={1964185:"produce11059",2222128:"tables11063",1413796:"allium11067",632878:"swallow13607",769750:"onion11084"}[rows[i+1]]
+			if source=="wheat/homes.bin" and rows[i+1] in [1964185,2222128,1413796,632878]:
+				var pack:String={1964185:"produce11059",2222128:"tables11063",1413796:"allium11067",632878:"swallow13607"}[rows[i+1]]
 				var cart=FileAccess.open("res://terrain/places/"+pack+".bin",FileAccess.READ)
 				block(cart)
 				meshes.append(surface(block(cart),block(cart),block(cart),0))
@@ -713,6 +713,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				raw[0]=sill.to_byte_array()
 			if source=="town/oyster/earth00.bin" and rows[i+1]==799406:preload("res://terrain/cliffs/river.gd").inlet(raw)
 			if local_water(source,rows[i+1]):
+				if source=="wheat/village.bin":preload("res://terrain/places/mai_slope.gd").remove_old(rows[i+1],raw)
 				if not forest.has(water_slot):forest[water_slot]=[PackedByteArray(),PackedByteArray(),PackedByteArray()]
 				for channel in 3:forest[water_slot][channel].append_array(raw[channel])
 				continue
@@ -1072,6 +1073,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				preload("res://terrain/places/mai_sample.gd").remove_old(rows[i+1],geometry)
 			if source=="wheat/village.bin" and rows[i+1]==11943514:
 				preload("res://terrain/places/mai_verges.gd").hedge(geometry,meshes)
+			if source=="wheat/village.bin" or source=="terrain/places/junctions.bin":
+				preload("res://terrain/places/mai_slope.gd").remove_old(rows[i+1],geometry)
 			if source=="wheat/homes.bin" and rows[i+1]==1994643:
 				preload("res://terrain/places/mai_verges.gd").attic(geometry)
 			if mat==0 and source in ["wheat/homes.bin","wheat/village.bin"]:

@@ -240,15 +240,38 @@ func wheat_light():
 			var base_bias:=2. if RenderingServer.get_current_rendering_method()=="gl_compatibility" else 1.15
 			source.shadow_normal_bias=lerpf(base_bias,1.6,weight)
 		source.shadow_blur=lerpf(1.35,1.85,weight)
+	# The sky palette caches by time. Restore the original sky at the
+	# regional edge even when the clock is paused.
+	var night:=weight*wheat_night()*(1.-rain)
+	sky_mat.set_shader_parameter("top_col",palette.row[0].lerp(Color("0e1f55"),night))
+	sky_mat.set_shader_parameter("rim_col",palette.row[2].lerp(Color("46629f"),night))
 	if not chart_active:return
 	env.tonemap_exposure*=lerpf(1.,1./wheat_base[12],weight)
 	env.ambient_light_color*=Color.WHITE.lerp(Color("a69fb1")/wheat_base[8],weight)
 	env.ambient_light_energy*=lerpf(1.,1./wheat_base[9],weight)
 	sun.light_color*=Color.WHITE.lerp(Color("fffeb2")/wheat_base[6],weight)
 	sun.light_energy*=lerpf(1.,.15/wheat_base[7],weight)
-	env.fog_light_color=env.fog_light_color.lerp(Color("dfe9f5"),weight*day*(1.-rain))
-	env.fog_density=lerpf(env.fog_density,1./620.,weight*day*(1.-rain))
+	env.fog_light_color=env.fog_light_color.lerp(Color("c9dcf0"),weight*day*(1.-rain))
+	env.fog_density=lerpf(env.fog_density,.00038,weight*day*(1.-rain))
 	env.glow_intensity*=lerpf(1.,.45/wheat_base[14],weight)
+	env.tonemap_exposure=lerpf(env.tonemap_exposure,1.,night)
+	env.ambient_light_color=env.ambient_light_color.lerp(Color("454f78"),night)
+	env.ambient_light_energy=lerpf(env.ambient_light_energy,1.,night)
+	moon.light_color=moon.light_color.lerp(Color("cfe0ff"),night)
+	moon.light_energy=lerpf(moon.light_energy,.03,night)
+	env.glow_intensity=lerpf(env.glow_intensity,.45,night)
+
+func wheat_night()->float:
+	return 1.-smoothstep(5.,7.,hour)+smoothstep(17.,20.,hour)
+
+func wheat_lamps()->float:
+	return wheat_night()*smoothstep(4.5,5.,hour)*(1.-smoothstep(22.75,23.25,hour))
+
+func wheat_fill()->Vector3:
+	return Vector3(.115,.19,.40).lerp(Vector3.ONE,1.-wheat_night())
+
+func wheat_sun()->Vector3:
+	return Vector3.ONE.lerp(Vector3(1.,.72,.45),dusk).lerp(Vector3(.15,.22,.43),wheat_night())*(1.-rain)
 
 func wheat_quality(_keys=[]):
 	# The quality menu restores its filter before signalling a change.

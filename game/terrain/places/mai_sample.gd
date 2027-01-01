@@ -26,6 +26,7 @@ static func remove_old(key:int,geo:Array):
 var house
 var inside:=false
 var last_light:=Vector4.INF
+var last_lamps:=-1.
 
 func _init():
 	name="Sample11082"
@@ -53,7 +54,10 @@ func follow(eye:Vector3,world):
 		house.set_interior(inside)
 	var sky=world.sky
 	if sky:
-		var light:=Vector4(sky.env.tonemap_exposure,sky.day,sky.dusk,sky.rain)
+		var light:=Vector4(sky.env.tonemap_exposure,sky.wheat_night(),sky.dusk,sky.rain)
+		if last_lamps!=sky.wheat_lamps():
+			last_lamps=sky.wheat_lamps()
+			house.set_lamps(last_lamps)
 		if light!=last_light:
 			last_light=light
 			apply_sky(sky)
@@ -68,6 +72,6 @@ func follow(eye:Vector3,world):
 	house.set_open("G2_右",vehicle)
 
 func apply_sky(sky):
-	var fill:=Vector3(.09,.14,.32).lerp(Vector3.ONE,sky.day)
-	var direct:Vector3=Vector3.ONE.lerp(Vector3(1.,.72,.45),sky.dusk)*sky.day*(1.-sky.rain)
+	var fill:Vector3=sky.wheat_fill()
+	var direct:Vector3=sky.wheat_sun()
 	house.set_light(sky.env.tonemap_exposure,sky.env.tonemap_mode==Environment.TONE_MAPPER_ACES,fill,direct)

@@ -286,8 +286,6 @@ func take(source,key,geometry,edges,groups)->bool:
 			var tone=(colours[i].to_rgba32()>>8)&0xffffff
 			if paints.has(tone):colours[i]=Color(paints[tone])
 		geometry[2]=colours.to_byte_array()
-	if source=="wheat/village.bin" and key in [7228955,5577270]:
-		preload("res://terrain/places/mai_verges.gd").onion_gate(key,geometry)
 	if shells.has(source):
 		return shells[source].take(key,geometry,edges,groups)
 	if redirects.has(source):source=redirects[source].get(key,source)

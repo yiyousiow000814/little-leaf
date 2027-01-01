@@ -24,7 +24,7 @@ func _ready():
 				for door in info.entries[id]:
 					door[0]+=survey.MAI_MOVES[id].x
 					door[2]+=survey.MAI_MOVES[id].z
-			info.entries.erase("11082")
+			for id in ["11082","11084","11051"]:info.entries.erase(id)
 			for id in survey.MAI_LANDINGS:info.entries[id][0][1]-=survey.MAI_LANDINGS[id]
 		if slug=="dukou":preload("res://terrain/places/dukou_halls.gd").entries(info.entries)
 		var area := Rect2(info.origin[0],info.origin[1],info.size[0],info.size[1])
@@ -67,6 +67,7 @@ func _stream(world_eye: Vector3):
 				quality.distance(blade,"scenery",0.,HOUSE_DETAIL)
 		if slug=="wheat":
 			root.add_child(preload("res://terrain/places/mai_sample.gd").new())
+			root.add_child(preload("res://terrain/places/mai_slope.gd").new())
 		if slug == "qiaotou":
 			_tea_sill(root,region[1]["2012"][0])
 		active[slug] = [root,leaves]
@@ -80,6 +81,7 @@ func _process(delta):
 		eye = camera.global_position
 	if active.has("wheat"):
 		active.wheat[0].get_node("Sample11082").follow(eye,get_parent())
+		active.wheat[0].get_node("SlopeHomes").follow(eye,get_parent())
 	for row in active.values():
 		row[1].focus(eye,delta)
 

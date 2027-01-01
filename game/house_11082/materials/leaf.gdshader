@@ -14,6 +14,6 @@ void fragment(){
 	float u=smoothstep(-.7,.9,n.y);
 	a*=mix(vec3(.66,.80,.90),vec3(1.16,1.10,.92),u);
 	anime(a,shade_sky*mix(.80,1.12,u),e,al);
-	EMISSION=e;ALBEDO=al;ROUGHNESS=1.;
+	EMISSION=e;ALBEDO=lamp_albedo(a);sun_over=over(al,a);ROUGHNESS=1.;
 }
-void light(){DIFFUSE_LIGHT+=sun_part(NORMAL,LIGHT,ATTENUATION,LIGHT_COLOR,LIGHT_IS_DIRECTIONAL,1.);}
+void light(){DIFFUSE_LIGHT+=(LIGHT_IS_DIRECTIONAL?sun_over:vec3(1.))*sun_part(NORMAL,LIGHT,ATTENUATION,LIGHT_COLOR,LIGHT_IS_DIRECTIONAL,1.);}

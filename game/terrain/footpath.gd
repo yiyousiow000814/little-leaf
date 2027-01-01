@@ -279,6 +279,11 @@ func ground(at: Vector3) -> float:
 			var support=world.get_world_3d().direct_space_state.intersect_ray(cast)
 			if not support.is_empty() and support.normal.y>.48:best=maxf(best,support.position.y)
 		if best> -INF:return best
+	if at.x>7315. and at.x<7319. and at.z>8643. and at.z<8659.:
+		var hill=world.get_node_or_null("entries/wheat/SlopeHomes")
+		if hill:
+			var sill:float=hill.sill_height(at)
+			if absf(at.y-sill)<=STEP:return sill
 	return world.height_at(at.x,at.z)
 
 func barrier(at: Vector3) -> bool:

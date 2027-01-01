@@ -10,34 +10,13 @@ class PantryLamp extends "res://terrain/places/antler_walk.gd":
 		# 11067, below the existing lantern at u=.91 on the south wall.
 		points.append(Vector3(7459.15,73.22,8464.12))
 		points.append(Vector3(7643.486,71.30,8331.005))
-		points.append(Vector3(7302.151,66.49,8640.263))
 
-# The rear of 11051 drops to the road. Its terrace joins the garden on the
-# uphill side. Local +z is out from the door and +x runs uphill here.
 func mount(holder:Node3D):
 	holder.add_child(PantryLamp.new())
 	preload("res://terrain/places/wheat_rear.gd").new().mount(holder)
-	var deck=Node3D.new()
-	var x=Vector3(-.767023,0,.641619).normalized()
-	deck.transform=Transform3D(Basis(x,Vector3.UP,x.cross(Vector3.UP)),Vector3(7314.012,68.,8645.541))
-	holder.add_child(deck)
-	for i in 15:
-		part(deck,Vector3(-.598+i*.14,-.07,.556),Vector3(.1395,.081,1.105),"896047" if i%3==0 else "986f50",false)
-	for side in [.15,.982]:
-		part(deck,Vector3(.383,-.178,side),Vector3(2.12,.16,.146),"543b31")
-	for u in [-.607,.026,.659,1.293]:
-		var height=4.72 if u<.3 else 3.86
-		part(deck,Vector3(u,.98-height*.5,1.032),Vector3(.108,height,.108),"593d2c")
-		part(deck,Vector3(u,1.,1.032),Vector3(.136,.048,.136),"bc9262")
-	part(deck,Vector3(-.61,.98-2.32,.09),Vector3(.11,4.64,.11),"593d2c")
-	for y in [.41,.93]:
-		part(deck,Vector3(.345,y,1.032),Vector3(1.995,.068,.076),"a7774e")
-		part(deck,Vector3(-.61,y,.566),Vector3(.073,.068,.946),"a7774e")
-	part(deck,Vector3(.382,-.071,.556),Vector3(2.1,.081,1.105),"",true)
-	part(deck,Vector3(1.59,-.44,.505),Vector3(.35,.553,.997),"726759")
 	# A 135 mm recess separated the stair nosing from the back edge.
 	var landing=Node3D.new()
-	x=Vector3(-.770878,0,.636982).normalized()
+	var x=Vector3(-.770878,0,.636982).normalized()
 	landing.transform=Transform3D(Basis(x,Vector3.UP,x.cross(Vector3.UP)),Vector3(7317.638,68.90,8681.344))
 	holder.add_child(landing)
 	part(landing,Vector3(0,-.601,1.172),Vector3(1.398,.858,.162),"918476")
