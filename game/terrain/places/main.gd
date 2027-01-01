@@ -50,6 +50,7 @@ var snow_cladding=preload("res://terrain/hand/snowgate.gd").new()
 var city_courses=preload("res://terrain/hand/city_courses.gd").new()
 var craft=preload("res://terrain/hand/section.gd").new()
 var village_wear = preload("res://terrain/places/wear.gd").new()
+var diner = preload("res://terrain/places/restaurant864.gd").new()
 var jambs = preload("res://terrain/places/jambs.gd").new()
 const Terminal=preload("res://terrain/places/terminal91.gd")
 var terminal_slot:=-1
@@ -789,6 +790,10 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source=="town/oldcity/houses01.bin" and rows[i+1]==2485985:preload("res://terrain/rooms/oldcity_rebate.gd").fit(geometry)
 			if station_exteriors.has(source) and station_exteriors[source].has(rows[i+1]):
 				geometry=preload("res://terrain/places/star_lift.gd").patch(str(rows[i+1]),true)
+			if source=="town/leaf/houses00.bin" and rows[i+1] in [12014934,12024625,12019589,12018088]:
+				diner.fit(rows[i+1],geometry,edges,meshes,moving,bend_shops.frames[864],raw)
+			if (source=="town/leaf/streets00.bin" and rows[i+1] in [8974397,10870952,24212635,26514355]) or (source=="town/leaf/earth00.bin" and rows[i+1]==5401242):
+				diner.approach(geometry)
 			if source.begins_with("town/leaf/"):bend_shops.apply(source,rows[i+1],geometry,homes,meshes)
 			if source.begins_with("town/fogport/"):
 				east_slope.apply(source,rows[i+1],geometry,homes,meshes,bend_shops)
@@ -1191,6 +1196,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if uid.begins_with("leaf:"):
 				if material_index==0:bend_shops.finish_door(int(gate[0]),chunks)
 				elif material_index==1:bend_shops.door_glass(int(gate[0]),chunks)
+				if str(gate[0])=="864":diner.front(gate,chunks)
 			var arr = surface(chunks[0],chunks[1],chunks[2],material_index)
 			# Store door vertices at their actual pivot instead of rotating
 			# the full island coordinates against a second large translation.

@@ -113,12 +113,15 @@ void fragment(){
     float sheen=1.-smoothstep(.035,.035+edge,d);
     sheen+=.57*(1.-smoothstep(.008,.008+edge,abs(d-.067)));
     float glare=(1.-evening)*sheen;
-    float outside=FRONT_FACING ? 1. : 0.;
+    float outside=step(0.,dot(wn,CAMERA_POSITION_WORLD-p));
     vec3 tint=mix(vec3(.20,.134,.088),vec3(.082,.053,.034),evening);
     ALBEDO=tint;
     EMISSION=vec3(.18,.104,.053)*(1.-evening)+vec3(.44,.32,.24)*glare;
     EMISSION+=out_lin(hex_lin(vec3(1.,209./255.,128./255.)))*evening*light*(.45+.56*smoothstep(.15,.78,height));
-    ALPHA=mix(.08,.30+.18*glare-.10*evening,outside);
+    // The two occupied rooms should still read as warm from across
+    // the bend. Leave the unlit rooms and the interior view clear.
+    float interior_glow=upper ? evening*smoothstep(.40,.52,light) : 0.;
+    ALPHA=mix(.08,.30+.18*glare-.10*evening+.32*interior_glow,outside);
  }
  // Surveyed clear sash. Keep the view into real rooms open.
  if(shop_clarity==0. && UV.x< -1.99 && UV.y< -1.99){

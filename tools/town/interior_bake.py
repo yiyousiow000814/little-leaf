@@ -439,7 +439,7 @@ class Home:
         blocked=[cell for m in r['房间'] for cell in m.get('不能走',[])]
         if blocked:
             rects=[(-w+.34,.34,w-.34,h['深']-.34)]
-        entrance=self.entrance() if not f and self.district in VILLAGES else []
+        entrance=self.entrance() if not f and (self.district in VILLAGES or (self.district=='leaf' and h['编号']==864)) else []
         if self.district=='sheaves' and f==0 and h['外观'].get('水道'):
             a,b,c,d=h['外观']['水道']['范围']
             entrance=entrance+[(a,b,c,d+.14)]

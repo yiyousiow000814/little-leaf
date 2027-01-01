@@ -279,6 +279,9 @@ func place(parent: Node3D, district: String, id: String, tracks = null):
 	if not revised.is_empty():
 		layout=revised[0].duplicate(true)
 		fit=[] # Old adjustments refer to a different furniture order.
+	if district=="leaf" and id=="864":
+		layout=preload("res://terrain/places/restaurant864.gd").new().contents
+		fit=[]
 	if by_window.has(id):
 		layout=by_window[id].duplicate(true)
 		fit=[]

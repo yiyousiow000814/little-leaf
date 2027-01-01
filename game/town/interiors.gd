@@ -100,6 +100,7 @@ var entry_offset: int
 # Only corrected buildings need a second compressed payload. The original
 # plan remains the authoritative anchor and index for room streaming.
 func _payload(plan: Array) -> PackedByteArray:
+	if district=="leaf" and plan[0]=="864":return preload("res://terrain/places/restaurant864.gd").new().floor_data
 	var updated:=preload("res://terrain/rooms/answers22.gd").payload(district,plan[0])
 	if not updated.is_empty():return updated
 	if district=="star" and plan[0] in ["13307","1330702"]:

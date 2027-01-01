@@ -404,6 +404,7 @@ func refresh_page(i,nearby,relief_only=false):
 				if id=="7_11.bin":preload("res://terrain/places/nanmai_shop.gd").grade(self,origin,im)
 				preload("res://terrain/stations/trim.gd").grade(self,origin,im)
 				preload("res://terrain/places/porch.gd").grade(self,origin,im)
+				preload("res://terrain/places/restaurant864.gd").grade(self,origin,im)
 				preload("res://terrain/places/wheat_rear.gd").grade(self,origin,im)
 				preload("res://terrain/places/ferry_yard.gd").grade(self,origin,im)
 				preload("res://terrain/stations/oasis_world.gd").grade(self,origin,im)

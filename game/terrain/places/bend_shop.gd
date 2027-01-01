@@ -205,12 +205,13 @@ func build(id:int,at:Transform3D,homes,meshes:Array):
 		if id in [864,17650]:
 			# The opening is 2.2 m tall. The trim rises to 2.566 m.
 			# Close the gap with a recessed lintel, leaving swing clearance.
-			plank(b,door,2.361,z-.014,1.105,.315,.194,wood)
+			var drop:=.17 if id==864 else 0.
+			plank(b,door,2.361-drop*.5,z-.014,1.105,.315+drop,.194,wood)
 			for side in [-1.,1.]:
-				plank(b,door+.534*side,1.103,z-.012,.016,2.197,.16,wood.darkened(.13))
+				plank(b,door+.534*side,1.103-drop,z-.012,.016,2.197,.16,wood.darkened(.13))
 				# Outside stop overlaps the edge of the inward-opening leaf.
-				plank(b,door+.529*side,1.103,z+.08,.043,2.197,.027,wood.darkened(.26))
-			plank(b,door,2.193,z+.081,1.015,.05,.026,wood.darkened(.26))
+				plank(b,door+.529*side,1.103-drop,z+(-.189 if id==864 else .08),.043,2.197,.027,wood.darkened(.26))
+			plank(b,door,2.193-drop,z+(-.189 if id==864 else .081),1.015,.05,.026,wood.darkened(.26))
 			for y in [2.23,2.485]:
 				plank(b,door,y,z+.098,1.075,.035,.035,wood.darkened(.19))
 			var edges=[f[0]+.16,door-.666,door+.666,f[1]-.16]
@@ -228,6 +229,11 @@ func build(id:int,at:Transform3D,homes,meshes:Array):
 						plank(b,x+side*(w*.5-.023),1.48,z+.098,.031,2.2,.031,wood.darkened(.14))
 						plank(b,x,1.48+1.08*side,z+.098,w-.073,.04,.031,wood.darkened(.14))
 		if id==864:
+			# Close the 3 cm joint between the surveyed street and the sill.
+			plank(b,door,-.18,z+.014,1.056,.022,.071,Kit.ink("977053"))
+			# Return the back door reveal down to the footing. The indoor
+			# tile slab should never be exposed in the outside recess.
+			plank(b,1.85,-.194,-5.025,.914,.386,.069,Kit.ink("cdbba3"),Kit.DRESSED)
 			var fixtures=Kit.Body.new()
 			restaurant(b,wood,fixtures)
 			meshes.append([Kit._turn(fixtures,at.basis),homes.slot,"pendants",at.origin])
@@ -608,12 +614,13 @@ func windows(id:int,raw:Array,homes,meshes:Array):
 			# Upper panes get one occupancy value each, stable at any camera angle.
 			for j in range(i,i+6):
 				var uv=(local[j].y-bounds.position.y)/h
-				colour[j]=Color(0.,uv,(.68 if centre.z>4. else fposmod(float(i/6)*.618+.19,1.)),.27)
+				colour[j]=Color(0.,uv,(.68 if centre.z>4. else fposmod(float(i/6)*.618+.19,1.)),69./255.)
 		var outward=Vector3.BACK*signf(centre.z) if bounds.size.x>bounds.size.z else Vector3.RIGHT*signf(centre.x)
 		var u=Vector3.UP.cross(outward)
 		var sill=centre-Vector3.UP*h*.5+outward*.12
 		var room=Transform3D(Basis(u,Vector3.UP,outward),sill)
 		Kit.add(parts,"window_curtain",room.scaled_local(Vector3(w,h/1.45,1.)))
+		if id==864:continue # B17 already includes the white cross and sill.
 		var trim=Kit.ink("795e45")
 		# Return the lining down the recess and finish the outside sill.
 		for dy in [-1.,1.]:

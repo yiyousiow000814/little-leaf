@@ -20,6 +20,7 @@ func load_bank(filename: String):
 
 # One surveyed aperture, one trigger, two opposing leaves. Each material
 # contains the complete left half followed by the matching right half.
+const SWING_OUT := -1
 const SLIDE_LEFT := 3
 const SLIDE_RIGHT := 4
 
@@ -160,6 +161,8 @@ func tick(eye: Vector3, dt: float):
 		elif p[5]==SLIDE_LEFT or p[5]==SLIDE_RIGHT:
 			var travel: float = p[3]*.5*(-1. if p[5]==SLIDE_LEFT else 1.)
 			pivot.position = p[2]+p[1]*travel*t
+		elif p[5]==SWING_OUT:
+			pivot.rotation.y = -1.567*t
 		elif p[5]:
 			pivot.position = p[2]+p[1]*t*(p[3]+.05)-p[1].cross(Vector3.UP)*.16*smoothstep(0.,.3,t)
 		else:
