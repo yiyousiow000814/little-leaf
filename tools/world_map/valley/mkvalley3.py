@@ -39,7 +39,7 @@ i=s.index("    { n: '镜天湖'");j=s.index("\n",i);s=s[:i]+s[j+1:]
 r("{ n: '万名碑', x: -19, y: -104, w: 38, h: 62, who: []","{ n: '万名碑', x: -12, y: -106, w: 56, h: 44, pic: 1, who: []")
 r("上面密密麻麻的字没有人看得懂","从正上方只看得见窄窄的碑顶，字是凿穿的，太阳照过来，名字全部写在影子里。上面密密麻麻的字没有人看得懂")
 r("外面看不清方向，就是这座阵在慢慢转。","小的字刻在石板上，大的字是种出来的：一圈花，一圈矮树篱。从谷底走只觉得是花园，从天上看才知道是字。外面看不清方向，就是这座阵在慢慢转。")
-s=s.replace("谷里三十一间屋子都是磐叫石头","谷里四十间屋子都是磐叫石头")
+s=s.replace("谷里三十一间屋子都是磐叫石头","谷里四十五间屋子都是磐叫石头")
 front=re.search(r"    万名碑\(\) \{\n(.*?)\n    大阵\(\)",s,re.S)[1]; front=front[:front.rstrip().rindex("},")]
 s=re.sub(r"    万名碑\(\) \{\n.*?\n    大阵\(\)","    大阵()",s,count=1,flags=re.S)
 i=s.index("  for (const v of VEIN) for (const e of [v.length - 1, 1])")
@@ -75,6 +75,10 @@ r("i % 2 ? 'rgba(180,226,255,.95)' : 'rgba(255,220,140,.95)'","i % 2 ? '#8f8570'
 i=s.index("    if (see(-104, 60, 30)) for");j=s.index("\n",i)
 s=s[:i]+"    if (see(-104, 68, 12)) for (let i = 0; i < 46; i++) { const t = (s * (.2 + .1 * H(i, 1, 93)) + H(i, 2, 93)) % 1, a = H(i, 3, 93) * T, r = 4.4 * Math.sqrt(H(i, 4, 93)) * (1 + t * .3), u = -104 + Math.cos(a) * r, v = 68 + Math.sin(a) * r; g.globalAlpha = f * (1 - t) * .9; circ(u + t * 1.4, v + t * 1.9, .1 + .5 * t, 'rgba(38,40,58,.16)'); circ(u, v, .08 + .5 * t, 'rgba(236,250,252,.9)'); }"+s[j:]
 r("k > 3 ? 14 : 12.5, { c: p.o ? '#4a4f63' : '#33306a', w: 600, hw: 4 })","k > 3 ? 14 : 12.5, { c: p.o ? '#4a4f63' : p.home ? '#6a4a34' : '#3c4a2c', w: 600, hw: 4 })")
+# names: the longest ones shortened, and five that stand beside their place
+r("text(p.n === '柄屋' ? '发光的老树桩' : p.n, x, y + ((p.h * Math.abs(Math.cos(p.a || 0)) + p.w * Math.abs(Math.sin(p.a || 0))) / 2 + 4) * k + 8, k > 3 ? 14 : 12.5, {","{ const n = p.n === '柄屋' ? '发光的老树桩' : SHORT[p.n] || p.n, z = k > 3 ? 14 : 12.5, s = SIDE[n], c = Math.abs(Math.cos(p.a || 0)), q = Math.abs(Math.sin(p.a || 0)); text(n, s ? x + s[0] * (((p.w * c + p.h * q) / 2 + 1) * k + n.length * z / 2 + 4) : x, s ? y + s[1] * k : y + ((p.h * c + p.w * q) / 2 + 4) * k + 8, z, {")
+r("c: p.o ? '#4a4f63' : p.home ? '#6a4a34' : '#3c4a2c', w: 600, hw: 4 }); } }","c: p.o ? '#4a4f63' : p.home ? '#6a4a34' : '#3c4a2c', w: 600, hw: 4 }); } } }")
+r('  function labels(text, sx, sy, k, vw, vh) {',"  // the longest names keep their last words on the map; the whole name stands on the card\n  const SHORT = { 只让晨风穿过的晾网阁: '晾网阁', 屋顶压在一粒沙上的石渠小屋: '石渠小屋', 每层地板都留着旧脚印的藏物间楼上: '藏物间楼上', 窗上星星一起眨眼的夜灶阁: '夜灶阁', 水下也能呼吸的芦苇池小屋: '芦苇池小屋' };\n  // names that would lie on a neighbour stand beside their place instead of under it: side (1 right, -1 left) and metres down\n  const SIDE = { 少了一角的家: [1, 4], 百工坊: [-1, 0], 夜灶阁: [1, 0], 芦苇池小屋: [-1, 2], 接住第一缕晨光的家: [-1, 0] };\n  function labels(text, sx, sy, k, vw, vh) {")
 r("b[1].who.join('、') : ''] };","b[1].who.join('、') : ''], pic: b[1].pic ? stele : null };")
 r("if (k < 1.7 && Math.max(p.w, p.h) < 11 && p.w > 0) continue;","if (p.home ? k < 2.6 : k < 1.7 && Math.max(p.w, p.h) < 11 && p.w > 0) continue;")
 i=s.index("    open = open || trees");j=s.index("\n",i)+1;t=s[i:j];s=s[:i]+s[j:]
