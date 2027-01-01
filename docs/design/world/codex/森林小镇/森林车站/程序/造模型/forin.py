@@ -232,6 +232,7 @@ planks(hm,hc-7.14,hc+ex0-.12,HZ0+.1,HZ1+.02,YF);planks(hm,hc+ex1+.12,hc+9.04,HZ0
 rounds(hm,hc+ex0,hc+ex1,HZ1-ev1,HZ1+.05,YF)
 for a,b in(((ex0-.06,0),(ex0-.06,ev1+.12)),((ex1+.06,0),(ex1+.06,ev1+.12)),((ex0,ev1+.06),(ex1,ev1+.06))):hm.beam((hc+a[0],YF-.02,HZ1-a[1]),(hc+b[0],YF-.02,HZ1-b[1]),.12,.05,DKW*1.1,1.,.006)
 planks(hm,hc-11.95,hc-7.14,HZ1-4.86,HZ1+.02,YF);planks(hm,hc-11.95,hc-7.14,HZ1-6.14,HZ1-4.86,YF);planks(hm,hc+9.04,hc+11.95,HZ0+.1,HZ1+.02,YF)
+hm.quad([(hc-11.95,YF-.012,HZ0+.1),(hc-7.14,YF-.012,HZ0+.1),(hc-7.14,YF-.012,HZ1-6.14),(hc-11.95,YF-.012,HZ1-6.14)],col('#8c9588'),.3,UP)          # 砖缝下面垫一层
 for i in range(16):          # 洗手间：青石板
     for j in range(12):
         x0=hc-11.95+.3*i;z0=HZ0+.1+.32*j;x1,z1=min(x0+.3,hc-7.14),min(z0+.32,HZ1-6.14)
@@ -464,7 +465,7 @@ trough(T(6.55,3.2,0,-90),1.3,tp,4) if 0 else trough(T(6.6,.75,0,0),.9,tp,3)
 f=T(5.6,TV1-.04);counter(f.sub(0,0,.32),2.2,.6,.90);f.bx(-.5,.0,.905,.93,.12,.5,IRN,0.,.01);f.lt([(0,0),(.12,0),(.13,.12),(.125,.14),(0,.13)],-.25,.93,.3,RUST,0.,18);f.lt([(0,.0),(.15,.0),(.19,.01),(.17,.012),(0,.006)],.5,.905,.32,CRM,0.,18);shelf(f.sub(0,1.45,0),2.,.62,.28,(.04,.34),top=False);[jar(f,-.85+.24*i,1.49,.14,.06,.18,[CRM,MOS,RUST][i%3]) for i in range(8)];[cup(f,-.85+.2*i,1.79,.14,[CRM,MOS2,RUST][i%3]) for i in range(9)]
 for x in(-1.,0,1.):pass
 for u,v in((-4.3,2.9),(4.4,2.9),(0.1,6.5),(-4.1,6.9),(5.9,6.6),(.1,9.9),(-.5,11.45),(5.4,11.4)):hang('tin',0,u,v,tc,tz,2.25 if v!=6.6 else 2.42,2.95,1.25 if v!=6.6 else .9)
-for u,k in((2.6,0),):pict(T(u,TV1-.03,1.7,0),.9,1.1,2)
+pict(Loc((tc+3.38-.055,YF+1.7,10.1),-90,tf),.9,1.1,2)          # 挂在柜台旁边那面白墙上，不挡窗
 pict(Loc((tc+5.3,YF+1.7,tz-9.55),0,tf),1.5,1.0,0)
 # ================= 行李房 =================
 lm_=mesh('lin_');lf=mesh('lugf');lc,lz=25.15,18.5;K=lambda u,v,h=0.,a=0.,m=lf:Loc((lc+u,YF+h,lz-v),a,m);LU,LV0,LV1=8.25-IN,IN,9-IN
@@ -475,11 +476,11 @@ skirt_(lm_,lc,lz,[((-LU,LV0),(-1.25,LV0),(0,1)),((1.25,LV0),(LU,LV0),(0,1)),((-L
 parti(lm_,lc,lz,2.0,LV0,2.12,4.32,(),T_PA);parti(lm_,lc,lz,2.12,4.2,LU,4.32,[(.55,1.5,0.,2.13)],T_PA);idoor2(lm_,(lc+2.67,YF,lz-4.26),0,.95)
 cpost(lm_,lc,lz,2.06,4.26)
 def rack(f,w=1.8,seed=0):
-    R=np.random.RandomState(seed);shelf(f,w,2.0,.66,(.14,.74,1.34),back=False,top=False)
-    for y in(.14,.74,1.34):
+    R=np.random.RandomState(seed);YS=(.14,.74,1.34) if seed!=1 else (.14,.56,.98);shelf(f,w,2.0 if seed!=1 else 1.27,.66,YS,back=False,top=False)          # 靠窗那一架矮一点，不挡窗
+    for y in YS:
         x=-w/2+.06
         while x<w/2-.3:
-            cw=R.uniform(.36,.62);cw=min(cw,w/2-.05-x);ch=R.uniform(.28,.44);case(f,x+cw/2,y,.34,cw-.03,ch,R.uniform(.20,.30),vary(CASEC[R.randint(6)],.04),R.uniform(-5,5));x+=cw
+            cw=R.uniform(.36,.62);cw=min(cw,w/2-.05-x);ch=R.uniform(.28,.44);ch=ch if seed!=1 else min(ch,.34);case(f,x+cw/2,y,.34,cw-.03,ch,R.uniform(.20,.30),vary(CASEC[R.randint(6)],.04),R.uniform(-5,5));x+=cw
             if cw<.3:break
 for i,u in enumerate((-7.1,-5.15,-3.2)):rack(K(u,LV1-.03),1.8,i+1)
 f=K(-3.2,4.5+.9);f=K(-3.1,5.0);counter(f,3.2,.62,1.02);case(f,-.9,1.02,0,.55,.36,.22,CASEC[0],8);f.lt([(0,0),(.045,.0),(.05,.012),(.035,.035),(.012,.05),(0,.055)],.3,1.02,.15,BRS,0.,14);books(f,.6,.9,1.02,.05,4,.2);lanternx(f,1.3,1.02,0,1.2);f.bx(-.1,.18,1.02,1.032,-.12,.10,CRM,0.,.002)

@@ -111,6 +111,29 @@ func _go():
 		gm.material_override.set_shader_parameter("painted", 1.)
 		gm.position = s.position
 		get_root().add_child(gm)
+	if C.has("叶树"):          # 拍照用的阔叶树，照设计图的长法，不在成品里
+		var by := {}
+		for t in JSON.parse_string(FileAccess.get_file_as_string("res://photo/%s.json" % C["叶树"])):
+			if not by.has(t[0]):by[t[0]] = []
+			by[t[0]].append(t)
+		var tm := ShaderMaterial.new()
+		tm.shader = load("res://terrain/stations/foliage.gdshader")
+		tm.set_shader_parameter("tall", 1.)
+		for k in by:
+			for part in ["se_lf_", "se_tk_"]:
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				mm.mesh = raw.call(part + k)
+				mm.instance_count = by[k].size()
+				for i in by[k].size():
+					var t = by[k][i]
+					mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, t[4]).scaled(Vector3.ONE * t[5]), Vector3(t[1], t[2], t[3])))
+				var mi := MultiMeshInstance3D.new()
+				mi.multimesh = mm
+				mi.material_override = tm if part == "se_lf_" else plain("ffffff", .04)
+				if part == "se_tk_":mi.material_override.set_shader_parameter("painted", 1.)
+				mi.position = s.position
+				get_root().add_child(mi)
 	if C.has("林"):          # 拍照用的山坡和松树，不在成品里
 		for gn in ["ground", "square"]:
 			var gm := MeshInstance3D.new()
