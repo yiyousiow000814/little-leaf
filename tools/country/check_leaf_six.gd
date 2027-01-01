@@ -1,5 +1,14 @@
 extends SceneTree
 ## Exercise the production B35 street adapter without loading a district.
+# The supplied medium and far wheels already have their final silhouettes.
+# Check what the imported scene actually contains, including the glass.
+const KIT_V3 = {
+	"v2": [40947,13658],
+	"dun": [65404,20117],
+	"xing": [53073,17376],
+	"yuan": [73910,18431],
+}
+
 func _initialize():
 	call_deferred("check")
 
@@ -21,6 +30,13 @@ func check_region(cam,region):
 		assert(car.tier == (0 if distance < 8 and region=="v2" else (1 if distance < 40 else 2)))
 		assert(car.parts.size() == ((10 if region=="v2" else 12) if distance >= 40 else 13))
 		assert(car.find_children("*","AnimatableBody3D",true,false).size() == 4)
+		if car.tier > 0:
+			var triangles := 0
+			for part in car.parts.values():
+				var mesh: ArrayMesh = part.mesh
+				for surface in mesh.get_surface_count():
+					triangles += mesh.surface_get_array_index_len(surface) / 3
+			assert(triangles == KIT_V3[region][car.tier-1], "%s tier %d has %d triangles" % [region,car.tier,triangles])
 		for color in car.kit["数"]["颜色"]:
 			car.assembler.换颜色(car.kit, color)
 		for angle in [-32, 32]:
