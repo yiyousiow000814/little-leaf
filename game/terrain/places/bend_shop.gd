@@ -325,16 +325,16 @@ func restaurant(b,wood):
 			var x0=x-1.18+j*.0655
 			var z0=4.736+.046*cos(j*PI*.5)
 			var z1=4.736+.046*cos((j+1)*PI*.5)
-			var h=.938+.023*sin(j*.47)
+			var h=1.176+.016*sin(j*.47)
 			b.face([Vector3(x0,.56,z0),Vector3(x0+.0655,.56,z1),Vector3(x0+.0655,h,z1),Vector3(x0,h,z0)],Vector3.BACK,[Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.UP],Kit.PLASTER,Kit.ink("e9d8bf"),[.78,.78,1.,1.])
-		plank(b,x,2.355,3.9,.023,1.21,.023,wood)
-		plank(b,x,1.548,3.9,.078,.102,.078,Kit.ink("fff2b9"),Kit.PLASTER)
+		plank(b,x,2.493,3.9,.019,.934,.019,wood)
+		plank(b,x,1.866,3.9,.072,.087,.072,Kit.ink("fff2b9"),Kit.PLASTER)
 		for i in 24:
 			var a=i*TAU/24.
 			var d=(i+1)*TAU/24.
 			var p=Vector3(cos(a),0,sin(a))
 			var q=Vector3(cos(d),0,sin(d))
-			var top=Vector3(x,1.78,3.9)
+			var top=Vector3(x,2.08,3.9)
 			var low=top-Vector3.UP*.19
 			b.face([top+p*.061,top+q*.061,low+q*.247,low+p*.247],(p+q+Vector3.UP*1.8).normalized(),[Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.UP],Kit.PLASTER,Kit.ink("ffe1a4"),[1.,1.,.88,.88])
 		plank(b,x,.796,3.85,1.31,.064,.76,wood)
@@ -503,7 +503,7 @@ func door_glass(id:int,chunks:Array):
 	if id not in [864,852,17650]:return
 	var glass=chunks[2].to_color_array()
 	for j in glass.size():
-		glass[j]=Color(.18,.107,.064,.32)
+		glass[j]=Color(.0,.5,1.,.23) if id==864 else Color(.18,.107,.064,.32)
 	chunks[2]=glass.to_byte_array()
 
 func finish_door(id:int,chunks:Array):
@@ -570,9 +570,18 @@ func windows(id:int,raw:Array,homes,meshes:Array):
 		var h=bounds.size.y
 		var centre=bounds.get_center()
 		if w>.98 and w<2.6 and h>1.30 and centre.y<2. and centre.z>4. and id in FRONT:
-			for j in range(i,i+6):colour[j]=Color(.035,.027,.018,.19)
+			for j in range(i,i+6):
+				if id==864:
+					colour[j]=Color(0.,(local[j].y-bounds.position.y)/h,1.,.23)
+					local[j].z=FRONT[id][2]-.11
+				else:colour[j]=Color(.035,.027,.018,.19)
 			continue
 		if w>1.25 or h<.69 or bounds.position.y<2.7 and id not in [426,17756,737]:continue
+		if id==864:
+			# Upper panes get one occupancy value each, stable at any camera angle.
+			for j in range(i,i+6):
+				var uv=(local[j].y-bounds.position.y)/h
+				colour[j]=Color(0.,uv,fposmod(float(i/6)*.618+.19,1.),.27)
 		var outward=Vector3.BACK*signf(centre.z) if bounds.size.x>bounds.size.z else Vector3.RIGHT*signf(centre.x)
 		var u=Vector3.UP.cross(outward)
 		var sill=centre-Vector3.UP*h*.5+outward*.12
@@ -590,6 +599,7 @@ func windows(id:int,raw:Array,homes,meshes:Array):
 			plank(body,p.x,p.y,p.z,.039,h,.039,trim)
 		var p=centre+outward*.172+Vector3.UP*h*.15
 		plank(body,p.x,p.y,p.z,.048+absf(u.x)*w,.041,.048+absf(u.z)*w,trim)
+	if id==864:raw[0]=(at*local).to_byte_array()
 	raw[2]=colour.to_byte_array()
 	if not body.v.is_empty():meshes.append([Kit._turn(body,at.basis),homes.slot,null,at.origin])
 	if not parts.is_empty():meshes.append(["homes",at,parts,str(id)+"_curtains",null])

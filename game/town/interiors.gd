@@ -634,7 +634,12 @@ func _stream(eye:Vector3):
 		var low_v = 12.7 if district=="star" and plan[0]=="1330702" else plan[16]
 		v -= clampf(v,low_v,plan[18])
 		var distance := u*u+v*v
-		if distance < (81. if occupants.has(plan[0]) else 49.):
+		# At the Leaf bend the opposite pavement is ~10 m from the
+		# display. Keep the actual furnished shop within the four-room cap.
+		var display:=district=="leaf" and str(plan[0])=="864"
+		var reach:=14. if display else 7.
+		if occupants.has(plan[0]):reach+=2.
+		if distance < reach*reach:
 			nearby.append([distance,plan])
 	nearby.sort_custom(func(a,b):return a[0]<b[0])
 	var present = {}

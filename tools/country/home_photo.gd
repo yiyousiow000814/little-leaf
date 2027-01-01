@@ -25,6 +25,12 @@ func run():
 		root.size=Vector2i(320,200)
 		cam.fov=row[6]
 		world.sky.hour=row[7] if row.size()>7 else 12.6
+		var street=row.size()>9 and row[8]=="street"
+		if street:
+			var h=world.height_at(eye.x,eye.z)
+			eye.y+=h
+			target.y+=h
+			world.sky.rain=row[9]
 		cam.look_at_from_position(eye,target)
 		world.walk.foot=eye-Vector3.UP*1.7
 		world.atmosphere(1.)
@@ -32,6 +38,14 @@ func run():
 		for j in (85 if prev.distance_to(eye)>100 else 20):
 			if j%5==0:world.update_lod()
 			await process_frame
+		if street:
+			world.walk.refresh()
+			for j in 4:await physics_frame
+			var h=world.walk.ground(eye-Vector3.UP*row[1])
+			target.y+=h+row[1]-eye.y
+			eye.y=h+row[1]
+			cam.look_at_from_position(eye,target)
+			world.atmosphere(1.)
 		prev=eye
 		root.size=Vector2i(1200,675) if row.size()>7 else Vector2i(800,500)
 		for j in 6:await process_frame

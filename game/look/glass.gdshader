@@ -100,5 +100,24 @@ void fragment(){
     ALBEDO=vec3(.29,.168,.09);
     EMISSION=mix(vec3(.74,.37,.143),vec3(.18,.092,.037),evening)+vec3(.31,.27,.23)*stripe*sunlit;
  }
+ // Leaf 864. Real rooms and half-height curtains behind recessed panes.
+ // A daylight reflection belongs to the outside face only.
+ if(shop_clarity==0. && pane.r==0. && (abs(pane.a-.23)<.003 || abs(pane.a-.27)<.003)){
+    bool upper=abs(pane.a-.27)<.003;
+    float height=pane.g;
+    float light=upper ? step(.57,pane.b)*(.37+.22*pane.b) : .40;
+    float ramp=along.x-.73*along.y;
+    float d=abs(fract(ramp*.38)-.5);
+    float edge=clamp(fwidth(ramp)*.38,.001,.08);
+    float sheen=1.-smoothstep(.035,.035+edge,d);
+    sheen+=.57*(1.-smoothstep(.008,.008+edge,abs(d-.067)));
+    float glare=(1.-evening)*sheen;
+    float outside=FRONT_FACING ? 1. : 0.;
+    vec3 tint=mix(vec3(.20,.134,.088),vec3(.082,.053,.034),evening);
+    ALBEDO=tint;
+    EMISSION=vec3(.18,.104,.053)*(1.-evening)+vec3(.44,.32,.24)*glare;
+    EMISSION+=vec3(1.,.638,.216)*evening*light*(.45+.56*smoothstep(.15,.78,height));
+    ALPHA=mix(.08,.30+.18*glare-.10*evening,outside);
+ }
  ROUGHNESS=.4;
 }
