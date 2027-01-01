@@ -26,7 +26,7 @@
       if (k > 1.4) for (let r = 2; r < 10; r += 2) for (const i of [1, 5]) { const u = P2(RO[r], (i - 3) / 3 * A * .93 + .02); for (let j = 0; j < 3; j++) box(u[0] - .5 + j * .5, u[1], .42, 1.5, j % 2 ? '#c9c4b2' : '#b3ae9d', .1); }
       if (on) for (let i = 0; i < 11; i++) { const u = P2(105.6, -A * .96 + i * A * .192); lamp(u[0], u[1], .62); }
       g.save(); g.translate(-60, 9); hill(blob(9, 7, 4, .06), 181, { ribs: 3, door: [3.8, 0, 1.57] }); for (let i = 0; i < 3; i++) circ(5.8 + i * 1.1, 2.6 + (i % 2) * .8, .55, '#d98a5a'); g.restore(); } },
-    { n: '芦苇池', x: 172, y: 70, w: 34, h: 24, a: .2, who: [], r: '五片水一片接一片，像五瓣叠着的花。用过的水从最浊的一瓣进来，芦苇洗一次就清一点，到最后一瓣清得看得见底下的星光，再从东边的石缝回到地底。', f() {
+    { n: '芦苇池', x: 172, y: 70, w: 34, h: 24, a: .2, who: ['冰绡'], r: '五片水一片接一片，像五瓣叠着的花。用过的水从最浊的一瓣进来，芦苇洗一次就清一点，到最后一瓣清得看得见底下的星光，再从东边的石缝回到地底。', f() {
       const on = stage > 1, B = [[-10.5, -5.2, 13, 10, .5], [-7, 5, 12.5, 9.6, -.5], [2.4, -6.4, 13, 9.8, -.35], [3.6, 5.6, 13, 9.8, .45], [12.6, -.2, 11.5, 11.5, 0]], C = [['#5d7a68', '#7a9478'], ['#4f8078', '#7aa796'], ['#46868a', '#86bfb4'], ['#3f86a0', '#93cfd2'], ['#3b6fa6', '#b4e6ec']], pt = i => { const p = Array.from({ length: 44 }, (_, j) => { const a = j / 44 * T, q = 1 + .035 * Math.sin(3 * a + i * 2) + .02 * Math.sin(5 * a + i); return [Math.cos(a) * B[i][2] / 2 * q, Math.sin(a) * B[i][3] / 2 * q]; }), c = Math.cos(B[i][4]), s = Math.sin(B[i][4]); return p.map(q => [B[i][0] + q[0] * c - q[1] * s, B[i][1] + q[0] * s + q[1] * c]); }, W = B.map((_, i) => pt(i));
       for (const p of W) { poly(p.map(q => [q[0] * 1.09 + .8, q[1] * 1.11 + 1.1])); g.fillStyle = 'rgba(8,20,24,.3)'; g.fill(); }
       for (const p of W) { poly(p.map(q => [q[0] * 1.08, q[1] * 1.1])); g.fillStyle = tw('#56745c'); g.fill(); }
