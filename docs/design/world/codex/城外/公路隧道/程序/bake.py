@@ -3,7 +3,7 @@ import time,embreex.rtcore_scene as rts
 from embreex.mesh_construction import TriangleMesh
 t0=time.time();OB=mk.OB
 def scene(f):
-    t=np.concatenate([np.concatenate([a[0] for a in v]).reshape(-1,3,3) for k,v in OB.items() if f(*k)]).astype(np.float32);s=rts.EmbreeScene();TriangleMesh(s,t);return s
+    t=np.concatenate([np.concatenate([a[0] for a in v]).reshape(-1,3,3) for k,v in OB.items() if f(*k) and not k[0].startswith('远')]).astype(np.float32);s=rts.EmbreeScene();TriangleMesh(s,t);return s
 SC=scene(lambda o,m:o!='挡光壳' and m not in('灯罩','玻璃','叶','反光') and not o.startswith('灯'));SL=scene(lambda o,m:o.startswith(('洞身','凹洞','盖土','洞口')) and m in('墙板','石砌','拱顶','柏油','草地','石') )       # 挡灯光的：不算栏杆、灯和牌子自己
 LP=[l for l in LAMPS if '沿线' in l];LP_P=np.array([np.array(l['位置'])-[OX,0,OZ]+np.array(l['沿线'])*q for l in LP for q in(-.4,0,.4)]);LP_D=np.repeat([l['朝'] for l in LP],3,0)
 def occ(s,o,d,far):return s.run(o.astype(np.float32),d.astype(np.float32),(far).astype(np.float32),query='OCCLUDED')
@@ -66,7 +66,7 @@ def bake(P,N,ob,mat=''):
         for q in GLOW:v=q-p;r=np.linalg.norm(v,axis=1);lam=lam+np.where(ins,0,np.clip((v*nn).sum(1)/np.maximum(r,.05)*.8+.2,0,1)/(r*r+.5)*np.clip(1-(r/9)**2,0,1)*1.3)
     return ao[inv],day[inv],lam[inv]
 exec(open('/home/user/tn/mk/rotor.py').read())
-FILES=dict(洞身=('洞身',),灯和牌子=('灯_','牌子','凹洞','设备','检修门','门扇'),栏杆=('栏杆',),洞口和翼墙=('洞口','翼墙'),盖土=('盖土','藤'),挡光壳=('挡光壳',));tot={};ALL={}
+FILES=dict(洞身=('洞身',),灯和牌子=('灯_','牌子','凹洞','设备','检修门','门扇'),栏杆=('栏杆',),洞口和翼墙=('洞口','翼墙'),盖土=('盖土','藤'),挡光壳=('挡光壳',),远处=('远',));tot={};ALL={}
 for fn,pre in FILES.items():
     o={}
     for (ob,mat),v in OB.items():
@@ -74,7 +74,7 @@ for fn,pre in FILES.items():
         P,N,U,Cc=[np.concatenate([a[i] for a in v]) for i in range(4)]
         if mat=='影':ao,day,lam=np.ones(len(P)),np.ones(len(P)),np.zeros(len(P))
         elif mat=='叶':ao,day,lam=np.ones(len(P)),np.ones(len(P)),np.zeros(len(P))
-        else:ao,day,lam=bake(P,N,ob,mat)
+        else:ao,day,lam=bake(P,N,ob.lstrip('远'),mat);ao=np.ones(len(P)) if ob=='远盖土' else ao
         o.setdefault(ob,{})[mat]=(P,N,U,np.c_[lam,day],np.c_[Cc,ao]);tot[mat]=tot.get(mat,0)+len(P)//3;ALL.setdefault(mat,[]).append(np.c_[P,lam,day,ao])
     save(OUT+fn+'.glb',o,None,ORG);print(fn,os.path.getsize(OUT+fn+'.glb')//1024,'KB',sum(len(a[0])//3 for m_ in o.values() for a in m_.values()),'面 %.0f 秒'%(time.time()-t0),flush=True)
 np.concatenate(COL).astype(np.float32).tofile(OUT+'碰撞.bin');np.array(INST,np.float32).tofile(OUT+'草.bin')
@@ -85,8 +85,8 @@ for m_ in('柏油','墙板','拱顶','铺石'):q=np.concatenate(ALL[m_]);print(m
 # ---- 查：车和人过得去吗
 bad={}
 for (ob,mat),v in OB.items():
-    if ob.startswith(('盖土','挡光','翼墙','藤')):continue
-    P=np.concatenate([a[0] for a in v]);s,x,rz=sx(P[:,0]+OX,P[:,2]+OZ);h=P[:,1]-rz;i=(s>-.9)&(s<LEN+.9);m1=i&(np.abs(x)<RH-.4)&(h>.06)&(h<4.7);m2=i&(np.abs(x)>(KB+.05 if NAR else 6.40))&(np.abs(x)<W-.13)&(h>HK+.05)&(h<2.2+HK)
+    if ob.startswith(('盖土','挡光','翼墙','藤','远')):continue
+    P=np.concatenate([a[0] for a in v]);s,x,rz=sx(P[:,0]+OX,P[:,2]+OZ);h=P[:,1]-rz;i=(s>-.9)&(s<LEN+.9);m1=i&(np.abs(x)<RH-.4)&(h>.06)&(h<4.7);m2=i&(np.abs(x)>(KB+.05 if NAR else 6.40))&(np.abs(x)<W-.13)&(h>HK+.05)&(h<2.1+HK-.06)
     if m1.any():bad[(ob,mat,'车')]=(int(m1.sum()),np.round([s[m1][0],x[m1][0],h[m1][0]],2).tolist())
     if m2.any():bad[(ob,mat,'人')]=(int(m2.sum()),np.round([s[m2][0],x[m2][0],h[m2][0]],2).tolist())
 print('挡路的东西',bad)

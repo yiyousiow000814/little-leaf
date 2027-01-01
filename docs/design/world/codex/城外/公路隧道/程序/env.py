@@ -4,7 +4,7 @@ from mk import *
 import mk,triangle as TR,pickle,shapely as sh
 from shapely.geometry import LineString as LS,Point
 up=np.array([0,1.,0]);rg=np.random.default_rng(8)
-ssx=np.arange(-20,LEN+20.1,1.);PATCH=LS(at(ssx)[0][:,:2]).buffer(34,cap_style=2).buffer(0);_b=PATCH.bounds;BX=B2(_b[0]-95,_b[1]-95,_b[2]+95,_b[3]+95)
+_b=PATCH.bounds;BX=B2(_b[0]-95,_b[1]-95,_b[2]+95,_b[3]+95)
 a=np.arange(0,d_[-1],3.);RP=np.c_[cs(a),cz(a)];k=(RP[:,0]>_b[0]-130)&(RP[:,0]<_b[2]+130)&(RP[:,1]>_b[1]-130)&(RP[:,1]<_b[3]+130);RP=RP[k]
 sg=[];PV=[];idx={}
 def vid(q):
@@ -20,7 +20,7 @@ for g in sh.get_parts(ln):
         if i!=j:sg.append((i,j))
 T_=TR.triangulate(dict(vertices=np.array(PV)-[OX,OZ],segments=np.array(sg)),'pq20a16');V=T_['vertices']+[OX,OZ];F=T_['triangles'];c=V[F].mean(1);F=F[sh.contains_xy(BX.difference(PATCH),c[:,0],c[:,1])]
 from scipy.spatial import cKDTree
-kt=cKDTree(RP[:,:2]);dd,i=kt.query(V);z=hm(V[:,0],V[:,1]);s_,_,z_=sx(V[:,0],V[:,1]);rz=np.where((s_>-78)&(s_<S_[-1]-1),z_,RP[i,2])-.14;z=np.where(dd<RH+3.6,rz,np.clip(z,rz-np.maximum(dd-RH-3.5,0)/1.4,rz+np.maximum(dd-RH-3.5,0)*.9) if 1 else z);onp=(sh.distance(PATCH.exterior,sh.points(V))<.05)&(dd>RH+7.9);z[onp]=hm(V[onp,0],V[onp,1])
+kt=cKDTree(RP[:,:2]);dd,i=kt.query(V);z=hm(V[:,0],V[:,1]);s_,_,z_=sx(V[:,0],V[:,1]);rz=np.where((s_>-78)&(s_<S_[-1]-1),z_,RP[i,2])-.14;z=np.where(dd<RH+3.6,rz,np.clip(z,rz-np.maximum(dd-RH-3.5,0)/1.4,rz+np.maximum(dd-RH-3.5,0)*.9) if 1 else z);_dp=((s_<0)&PO[0].deep)|((s_>LEN)&PO[1].deep);z=np.where(_dp,hm(V[:,0],V[:,1]),z);onp=(sh.distance(PATCH.exterior,sh.points(V))<.05)&(dd>RH+7.9);z[onp]=hm(V[onp,0],V[onp,1])
 def up_f(V,F):n=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);F=F.copy();f=n[:,1]<0;F[f]=F[f][:,::-1];return F
 _v=np.fromfile(OUT+'盖土点.bin',np.float32).reshape(-1,3);_d,_j=cKDTree(_v[:,[0,2]]).query(V-[OX,OZ]);_on=sh.distance(PATCH.exterior,sh.points(V[:,0],V[:,1]))<.02;z=np.where(_on&(_d<.01),_v[_j,1],z)
 VV=np.c_[V[:,0]-OX,z,V[:,1]-OZ];add('老地面','草地',VV,up_f(VV,F),V/2.4,hexs('#83aa58'),smooth=True)

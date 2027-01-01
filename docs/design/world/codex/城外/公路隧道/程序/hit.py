@@ -12,6 +12,18 @@ for a,t in _T.items():
         if h.any():
             p=o[h];s_h,x_h,rz_h=sx(p[:,0]+OX,p[:,2]+OZ);z_=p[:,1]-rz_h
             for c_ in sorted({(round(float(v)),x>0) for v,x in zip(s_h,x_h)})[:6]:HIT.append((a,b,c_[0],'右' if c_[1] else '左'))
+# 陷进墙和拱顶：牌面、灯罩、反光片一点都不能碰到墙；别的零件只有安装脚可以进墙
+SINK=[];FOOT=dict(灯=.14,风机=.10,电缆架=.06,车道灯=.06,长杆=.02,灯线=.03,石圈=.04,绿横条=.01)
+for k_,v_ in mk.PARTS.items():
+    if k_ in('','凹洞','栏杆','检修门'):continue
+    for t_,m_ in zip(v_,mk.PMAT[k_]):
+        p=t_.reshape(-1,3);s_h,x_h,rz_h=sx(p[:,0]+OX,p[:,2]+OZ);h_=p[:,1]-rz_h;ax_=np.abs(x_h)
+        if s_h.min()<TH or s_h.max()>LEN-TH:continue
+        dp_=np.where(h_<SPR,ax_-W,(np.hypot(ax_/W,np.maximum(h_-SPR,0)/RISE)-1)*RISE);i_=int(dp_.argmax());lim=-.002 if m_ in('牌','灯罩','反光') else FOOT.get(k_,.03)
+        if dp_[i_]>lim:SINK.append((k_,m_,round(float(s_h[i_]),1),'右' if x_h[i_]>0 else '左',round(float(h_[i_]),2),round(float(dp_[i_]),3)))
+_n={}
+for q in SINK:_n.setdefault(q[:2],[]).append(q[2:])
+print('陷进墙',len(SINK),{k:(len(v),max(v,key=lambda a:a[3])) for k,v in _n.items()})
 # 看过去叠不叠：开车（两边车道，5 到 25 米外）和走路（同一边和对面走道，3 到 8 米外）看电话牌，后面有没有灯线
 OVL=[]
 if '电话牌' in _T:
@@ -22,7 +34,7 @@ if '电话牌' in _T:
                 for q in(-1,1):
                     s0_=c+q*d_
                     if not 0<s0_<LEN:continue
-                    E_=at_(s0_,xe,he);v=w_-E_;L=np.linalg.norm(v,axis=1);g=L<d_+14;h=_S['电话牌'].run(np.tile(E_,(g.sum(),1)).astype(np.float32),(v[g]/L[g][:,None]).astype(np.float32),L[g].astype(np.float32),query='OCCLUDED')>=0
+                    E_=at_(s0_,xe,he);v=w_-E_;L=np.linalg.norm(v,axis=1);g=L<d_+3.5;h=_S['电话牌'].run(np.tile(E_,(g.sum(),1)).astype(np.float32),(v[g]/L[g][:,None]).astype(np.float32),L[g].astype(np.float32),query='OCCLUDED')>=0
                     if h.any():OVL.append((round(c),who,q*d_))
 print('灯线叠在电话牌后面',len(OVL),OVL[:12])
 print('互相穿过',len(HIT),HIT[:30])

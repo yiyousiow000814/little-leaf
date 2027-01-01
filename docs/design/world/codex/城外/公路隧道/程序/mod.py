@@ -143,7 +143,7 @@ for e in(-1,1):
     mk.TAG[0]='灯线'
     for s in LS_:
         if TILE0+1<s<LEN-TILE0-1:
-            a=np.linspace(math.acos((W-.02)/W),math.acos((LX+.16)/W),9);P=X3(np.full(9,s),e*(W*np.cos(a)-.02),SPR+RISE*np.sin(a)-.02);tube(f'灯_{CH(s)+1}','漆',np.r_[X3(np.array([s]),np.array([e*(W-.03)]),np.array([h+.03])),P],.014,hexs(C['铁']),6)
+            a=np.linspace(math.acos((W-.02)/W),math.acos((LX+.16)/W),9);P=X3(np.full(9,s),e*(W*np.cos(a)-.02),SPR+RISE*np.sin(a)-.02);tube(f'灯_{CH(s)+1}','漆',np.r_[X3(np.array([s]),np.array([e*(W-.03)]),np.array([h+.03])),P],.014,hexs('#bdb5a6'),6)          # 灯线漆成跟洞顶差不多的颜色，不抢眼
 mk.TAG[0]='凹洞'
 # ================= 凹洞：消防箱 + 电话
 EXS=cfg.Q.get('EX') or [round(float(c)) for c in np.linspace(25,LEN-25,int(round((LEN-50)/50))+1)];EXS=[next((s+v for v in(0,2,-2,3,-3,4,-4) if all(abs(s+v-c)>2.05 for c,_ in NS)),s) for s in EXS];NR=4+len(EXS)+(len(EXS)+3)//4
@@ -184,13 +184,12 @@ for c,e in NS:
     tube(ob,'漆',[P(x-.09,1.14,-ND+.262),P(x-.08,1.02,-ND+.27),P(x-.02,.98,-ND+.26),P(x+.03,1.05,-ND+.235)],.008,hexs('#2f3433'),6)
     # 凹洞里的小灯
     bx(ob,'漆',P(0,NH-.03,-.45),u,up,(.42,.03,.06),hexs(C['铁']),.01);bx(ob,'灯罩',P(0,NH-.07,-.45),u,up,(.39,.014,.042),hexs('#ffe9c4'),.01);NICHE.append((c,e,P(0,NH-.09,-.45)))
-    # 电话和灭火器的牌
-    mk.TAG[0]='电话牌'
-    hz=3.52-HK+abs(_z)*.6;_d=1 if u@T_>0 else -1;k0=max((0.,.3,-.3),key=lambda v:min(1.,min(abs(c+v*_d-r) for r in RS))-abs(v)*.01);pw,ph,pt=.70,.385,.22;hs=math.sqrt(pw*pw-pt*pt);dk=hexs(C['铁'])          # 贴着墙的两面牌，中间鼓出来 .22：两边来的人都看得到，不挡后面的灯线
-    A0,A1,AM=P(k0-hs,0,.085),P(k0+hs,0,.085),P(k0,0,.085+pt);bx(ob,'漆',P(k0,hz,.035),u,up,(hs+.012,ph/2+.012,.045),dk,.004)
-    for q,a_,b_ in((-1,A0,AM),(1,AM,A1)):
-        v_=(b_-a_)/np.linalg.norm(b_-a_);n_2=np.cross(v_,up);n_2*=np.sign(n_2@o);m_2=(a_+b_)/2+up*hz;bx(ob,'漆',m_2-n_2*.016,v_,up,(pw/2+.018,ph/2+.022,.016),dk,.004);sgn(ob,m_2+n_2*.002,v_,up,pw-.02,ph,(0,2,2,1.1))
-    for h in(-ph/2-.006,ph/2+.006):put(ob,'漆',[q+up*(hz+h) for q in(A0,AM,A1)],[(0,1,2)],None,dk,up*np.sign(h))
+    # 电话和灭火器的牌：凹洞旁边，绿横条下面那段直墙上，短支架伸出来，两面都看得到。牌是正的：竖直，上下边水平
+    mk.TAG[0]='电话牌';_d=1 if u@T_>0 else -1;k=max((1.55,-1.55),key=lambda v:min(abs(c+v*_d-l) for l in LS_)*.1+min(1.,min(abs(c+v*_d-r) for r in RS)));sk=c+k*_d/max(.6,float(np.linalg.norm(X3(np.array([c+.5]),np.array([e*W]),np.array([0.]))-X3(np.array([c-.5]),np.array([e*W]),np.array([0.])))));_,N2=frame(sk);o2=-N2*e;B_=X3(np.array([sk]),np.array([e*W]),np.array([2.46]))[0];t2=np.cross(up,o2);dk=hexs(C['铁'])
+    bx(ob,'漆',B_+o2*.008,t2,up,(.05,.15,.012),dk,.004)
+    for q in(-.10,.10):bar(ob,'漆',B_+o2*.01+up*q,B_+o2*.12+up*q,.022,.022,dk,.003)
+    bx(ob,'漆',B_+o2*.425,o2,up,(.315,.180,.016),dk,.005)
+    for q in(-1,1):sgn(ob,B_+o2*.425+t2*q*.0175,np.cross(up,t2*q),up,.60,.33,(0,2,2,1.1))
     mk.TAG[0]='凹洞'
 mk.TAG[0]='逃生牌'
 # ================= 逃生方向牌：每 50 米，凹洞的中间

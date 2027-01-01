@@ -58,7 +58,7 @@ if LONG>=1:
         x0=(i%4)*2*K;y0=(R0+i//4)*K;dr.rectangle((x0,y0,x0+2*K-1,y0+K-1),fill=wh);dr.rectangle((x0+12,y0+12,x0+2*K-13,y0+K-13),fill='#4b5a55');dr.text((x0+K,y0+K/2),str(v),font=ft2,fill=wh,anchor='mm')
         for e in(-1,1):
             s=v
-            if any(abs(s-c)<2.2 for c,k in NS if k==e):s=v+2.6
+            if any(abs(s-c)<8 for c,k in NS if k==e):continue          # 离凹洞近的那边不放，免得被电话牌挡住；对面墙上还有一块
             s=spot(s,e,.3) if s==v else s;T_,N_=frame(s);o=-N_*e;u=np.cross(up,o);O=at_(s,e*W,2.32);ob=f'牌子_{CH(s)+1}';bx(ob,'漆',O+o*.014,u,up,(.27,.14,.014),hexs(C['白']),.006);sgn(ob,O+o*.030,u,up,.50,.25,((i%4)*2,R0+i//4,2,1))
         DV['距离牌'].append(v)
 if LONG>=2:

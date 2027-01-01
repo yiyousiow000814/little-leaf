@@ -7,9 +7,9 @@ def hexs(h):h=h.lstrip('#');return np.array([int(h[i:i+2],16)/255 for i in(0,2,4
 def tone(h,k=.04,r=None):r=r or RG;c=hexs(h) if isinstance(h,str) else np.array(h);return np.clip(c*(1+r.normal(0,k))+r.normal(0,k*.10,3),0,1)
 def W3(xy,z):xy=np.asarray(xy,float);return np.array([xy[0]-OX,z,xy[1]-OZ])
 def D3(d,z=0.):return np.array([d[0],z,d[1]])
-TAG=[''];PARTS={}
+TAG=[''];PARTS={};PMAT={}
 def add(ob,mat,V,F,uv=None,col=(1,1,1),smooth=False,N=None):
-    if TAG[0] and mat not in('玻璃',):PARTS.setdefault(TAG[0],[]).append(np.asarray(V,float)[np.asarray(F,int)])
+    if TAG[0] and mat not in('玻璃',):PARTS.setdefault(TAG[0],[]).append(np.asarray(V,float)[np.asarray(F,int)]);PMAT.setdefault(TAG[0],[]).append(mat)
     _add(ob,mat,V,F,uv,col,smooth,N)
 def _add(ob,mat,V,F,uv=None,col=(1,1,1),smooth=False,N=None):
     V=np.asarray(V,float);F=np.asarray(F,int)
