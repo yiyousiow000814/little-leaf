@@ -728,6 +728,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				preload("res://terrain/places/mai_verges.gd").shop_crossing(packet)
 			if source=="wheat/village.bin" and rows[i+1] in [11943514,21237359]:
 				preload("res://terrain/places/mai_verges.gd").beds(rows[i+1],packet)
+				if rows[i+1]==21237359:preload("res://terrain/places/mai_verges.gd").crossing_piece(packet,true)
 			var raw = village_wear.patch(source,rows[i+1],packet)
 			if source=="town/star/streets00.bin" or source=="town/fogport/streets00.bin":
 				raw = tram_grade.base_patch(source,rows[i+1],raw)
