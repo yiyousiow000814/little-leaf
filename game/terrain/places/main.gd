@@ -66,6 +66,7 @@ var island=preload("res://shell/connected.gd").new()
 var mill_detail = preload("res://terrain/places/mill_detail.gd").new()
 var sylvan = preload("res://terrain/places/sylvan.gd").new()
 var entries = preload("res://terrain/places/entries.gd").new()
+const Inn=preload("res://terrain/places/onsen_inn.gd")
 var bores = preload("res://terrain/tunnels/district.gd").new()
 var westbay = preload("res://terrain/places/westbay.gd").new()
 var terrace_fix = preload("res://terrain/terraces/grade.gd").new()
@@ -516,7 +517,13 @@ func _worker():
 			var data = []
 			data.resize(Mesh.ARRAY_MAX)
 			data[Mesh.ARRAY_VERTEX] = block(source).to_vector3_array()
-			if facade[0].ends_with("/leaf.bin"):
+			var onsen:bool=facade[0].ends_with("/onsen.bin")
+			if onsen and cell[2]==13492655:
+				# This far cell contains only the inn and its attached wing.
+				var vertices:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+				for j in vertices.size():vertices[j]+=Inn.SHIFT
+				data[Mesh.ARRAY_VERTEX]=vertices
+			if onsen or facade[0].ends_with("/leaf.bin"):
 				# Compatibility can read packed CUSTOM0 as a single red
 				# channel. Use the native normalized vertex colour stream.
 				var rgba:PackedByteArray = block(source)
@@ -1103,6 +1110,16 @@ func detailed(rows, files, limit:=FULL_BATCH):
 					for channel in 3:
 						forest[slot][channel].append_array(geometry[channel])
 					continue
+			if source=="town/onsen/houses00.bin":
+				Inn.move_house(rows[i+1],geometry)
+				Inn.move_house(rows[i+1],edges)
+				if rows[i+1]==6041:
+					var porch_inn=Inn.new()
+					meshes.append(porch_inn.shrubs())
+					var terrace=porch_inn.terrace()
+					meshes.append(surface(terrace[0],terrace[1],terrace[2],0))
+			if source=="town/onsen/streets00.bin" and rows[i+1] in [2206395,3289757]:
+				Inn.trim(geometry,false)
 			if source=="wheat/village.bin" or source=="terrain/places/junctions.bin":
 				preload("res://terrain/places/mai_sample.gd").remove_old(rows[i+1],geometry)
 			if source=="wheat/village.bin" and rows[i+1]==11943514:
@@ -1170,6 +1187,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 		meshes.append(output)
 	if moving.has("fogport:556"):
 		preload("res://terrain/places/fog_tower.gd").new().door(moving)
+	Inn.split(moving)
 	for uid in moving:
 		var active_entry = moving[uid]
 		# Older door cuts captured the overlapping plaster on the leaf.
@@ -1224,6 +1242,11 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				gate=gate.duplicate()
 				gate[1]+=shift.x
 				gate[3]+=shift.z
+		if uid.begins_with("onsen:") and gate[0]=="226":
+			gate=gate.duplicate()
+			gate[1]+=Inn.SHIFT.x
+			gate[2]+=Inn.SHIFT.y
+			gate[3]+=Inn.SHIFT.z
 		if uid.begins_with("westbay:"):gate = westbay.door(gate)
 		if uid.begins_with("star:"):gate = preload("res://terrain/places/star_fronts.gd").door(gate)
 		gate=porch.door(uid.get_slice(":",0),gate)

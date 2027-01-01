@@ -219,6 +219,13 @@ func _near(eye: Vector3):
 					if moves.has(plan[0]):
 						plan[1]+=moves[plan[0]].x
 						plan[3]+=moves[plan[0]].z
+			if key=="onsen":
+				var inn=preload("res://terrain/places/onsen_inn.gd")
+				for plan in rooms.index:
+					if plan[0]=="226":
+						plan[1]=inn.FRONT.x
+						plan[2]=inn.FRONT.y
+						plan[3]=inn.FRONT.z
 			if key=="dukou":
 				var shift = preload("res://terrain/places/dukou_halls.gd").SHIFT
 				for plan in rooms.index:
