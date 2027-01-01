@@ -696,7 +696,9 @@ func _stream(eye:Vector3):
 		# At the Leaf bend the opposite pavement is ~10 m from the
 		# display. Keep the actual furnished shop within the four-room cap.
 		var display:=district=="leaf" and str(plan[0])=="864"
-		var reach:=14. if display else 7.
+		# Keep the opposite shop furnished from a 1.7 m street view.
+		var arcade:=district=="star" and str(plan[0]) in preload("res://terrain/night/star_arcade.gd").FRONTS
+		var reach:=14. if display or arcade else 7.
 		if occupants.has(plan[0]):reach+=2.
 		if distance < reach*reach:
 			nearby.append([distance,plan])

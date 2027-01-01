@@ -217,11 +217,14 @@ void fragment() {
     }
     if (arcade_spill.w>0. && id!=8) {
         float shop=arcade_spill.w*(1.-smoothstep(2.91,3.17,from_door.y));
-        float edge=smoothstep(1.7,6.5,length(from_door.xz));
-        vec3 reflected=mix(vec3(.74,.39,.17),vec3(.32,.16,.083),edge);
+        float edge=smoothstep(2.7,7.0,abs(from_door.x));
+        vec3 base_ink=ink;
+        vec3 reflected=mix(vec3(.74,.55,.38),vec3(.43,.32,.24),edge);
+        vec3 lamp=OUTPUT_IS_SRGB ? vec3(1.,.788,.529) : vec3(1.,.584,.242);
         ink*=mix(vec3(1.),reflected,shop);
         EMISSION*=mix(vec3(1.),reflected,shop);
-        EMISSION+=ink*vec3(1.,.638,.216)*shop*mix(.38,.12,edge);
+        float pool=.43+.57*smoothstep(.06,2.15,from_door.y);
+        EMISSION+=base_ink*lamp*shop*pool*mix(.48,.19,edge)*(OUTPUT_IS_SRGB?1.:.52);
     }
     ALBEDO=ink*(.946+.076*smudge+.046*dust);
 }

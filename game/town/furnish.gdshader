@@ -3,6 +3,7 @@ render_mode cull_disabled;
 
 uniform sampler2D pbr : filter_nearest, repeat_disable;
 uniform sampler2DArray prints : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 shop_light=vec4(0.);
 uniform float pipe_extension = 0.0;
 uniform bool station_boards = false;
 uniform float pipe_height = 2.6;
@@ -133,6 +134,19 @@ void fragment() {
 	ROUGHNESS = clamp(kind.z+wear-.07*rim,.08,1.);
 	METALLIC = kind.y;
 	EMISSION = glow.rgb*glow.a+(OUTPUT_IS_SRGB ? pow(reflection,vec3(1./2.2)) : reflection);
+	// Warm indirect light falls away from the street and display lamps.
+	// Use world position to keep the light still as the camera moves.
+	if(shop_light.w>0.) {
+		vec3 room=(INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz-shop_light.xyz;
+		float depth=abs(room.x);
+		float fade=(1.-smoothstep(4.7,7.,depth))*shop_light.w;
+		float bounce=(.34+.66*smoothstep(.04,1.8,room.y))*(1.-.55*smoothstep(2.3,5.5,depth));
+		vec3 dye=ALBEDO;
+		vec3 reflected=OUTPUT_IS_SRGB ? vec3(.77,.636,.48) : vec3(.78,.52,.32);
+		vec3 lamp=OUTPUT_IS_SRGB ? vec3(1.,.788,.529) : vec3(1.,.584,.242);
+		ALBEDO*=mix(vec3(1.),reflected,fade);
+		EMISSION+=fade*dye*lamp*bounce*(OUTPUT_IS_SRGB?.43:.30);
+	}
 #ifdef TRANSLUCENT
 	// Integrate the tiny highlight of curved glass over the pixel footprint.
 	// Flat panes keep the original finish. Only broaden the reflection on

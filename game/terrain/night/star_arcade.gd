@@ -43,11 +43,28 @@ func tick(eye:Vector3,t:float):
 		var p=house.global_position
 		if old==dark and seen_rooms.get(id)==house.get_instance_id():continue
 		seen_rooms[id]=house.get_instance_id()
+		var spill=Vector4(p.x,p.y,p.z,dark)
+		# One material per source paint in the shop. Per-instance uniforms
+		# would reserve GPU slots for every piece of furniture in the world.
+		var stock:Dictionary=house.get_meta("arcade_stock",{})
+		var first=stock.is_empty()
+		for mat in stock.values():mat.set_shader_parameter("shop_light",spill)
 		for batch in house.get_children():
+			# Ground floor merchandise uses separate meshes from the room.
+			# Keep this local to the nine surveyed fronts and their displays.
+			if first and batch is MeshInstance3D and batch.position.y<2.94 and batch.position.z> -7.0 and batch.mesh and batch.mesh.get_surface_count()>0:
+				var paint=batch.get_active_material(0)
+				if paint is ShaderMaterial and paint.shader==preload("res://town/furnish.gdshader"):
+					if not stock.has(paint):
+						stock[paint]=paint.duplicate(false)
+						stock[paint].set_shader_parameter("shop_light",spill)
+					batch.set_surface_override_material(0,stock[paint])
+				continue
 			if batch is MultiMeshInstance3D and batch.multimesh.mesh.surface_get_material(0) is ShaderMaterial:
 				var mat=batch.multimesh.mesh.surface_get_material(0)
 				if mat.shader==preload("res://town/interior.gdshader"):
-					batch.set_instance_shader_parameter("arcade_spill",Vector4(p.x,p.y,p.z,dark))
+					batch.set_instance_shader_parameter("arcade_spill",spill)
+		if first:house.set_meta("arcade_stock",stock)
 
 func surface_wet(dt:float)->float:
 	# The rain stops before the paving dries. Read the same weather
@@ -88,6 +105,11 @@ func _build():
 		var a=anchors[str(spec[0])]
 		var p=Vector3(a[0],a[1],a[2])+Basis(Vector3.UP,-a[5])*Vector3(spec[1],spec[3],-spec[2])
 		_pendant(p,spec[3]>4.)
+	# First bay across the road has a pendant in the furnished plan.
+	# Match its position even when outside the interior lamp pool's 7 m.
+	var corner=anchors["7014"]
+	var socket=Vector3(corner[0],corner[1],corner[2])+Basis(Vector3.UP,-corner[5])*Vector3(4.54,2.16,-3.93)
+	_light(socket-Vector3.UP*.15,AMBER,1.15,4.15)
 	# Use the actual upper emitters, including any future turn of a post.
 	for emitter in world.sky.world_lamps.emitters:
 		if district_rect.has_point(Vector2(emitter.x,emitter.z)) and emitter.y>18.:
