@@ -14,7 +14,7 @@ var tie_mesh:ArrayMesh
 
 func _stream(eye):
 	var next=-1
-	for k in 3:
+	for k in [1,2]:
 		if eye.distance_to(Trim.ORIGINS[k])<1100.:next=k
 	if next==current:return
 	if site:

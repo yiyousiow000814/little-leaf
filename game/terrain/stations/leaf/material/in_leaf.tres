@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://terrain/stations/foliage.gdshader" id="1_djq8k"]
+
+[resource]
+resource_name = "in_leaf"
+render_priority = 0
+shader = ExtResource("1_djq8k")
+shader_parameter/exposure = 0.725
+shader_parameter/aces = true
+shader_parameter/day_sky = Vector3(1, 1, 1)
+shader_parameter/lit_k = Vector3(1.06, 1.025, 0.97)
+shader_parameter/shade_sky = Vector3(0.45, 0.42, 0.56)
+shader_parameter/shade_low = Vector3(0.55, 0.475, 0.46)
+shader_parameter/sun_k = Vector3(1, 1, 1)
+shader_parameter/indoor = 1.0

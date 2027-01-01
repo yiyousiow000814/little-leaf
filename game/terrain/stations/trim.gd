@@ -1,19 +1,19 @@
 extends RefCounted
-## Cut only in the survey build. The legacy navigation is still tied to the old decks.
+## Leaf is live. Coast and canopy still use their survey versions only on request.
 const ORIGINS=[Vector3(9333,65.1,7115),Vector3(3988,76.8,7840),Vector3(6149.55,20.4,10849.54)]
-const BOUNDS=[Rect2(9297,7054,89,158),Rect2(3934,7778,84,156),Rect2(6083,10757,101,160)]
+const BOUNDS=[Rect2(9292,7044,94,175),Rect2(3934,7778,84,156),Rect2(6083,10757,101,160)]
 static func enabled():
 	return "--station-survey" in OS.get_cmdline_user_args()
 
 static func area(box:AABB):
 	var rect=Rect2(box.position.x,box.position.z,box.size.x,box.size.z)
 	for i in BOUNDS.size():
-		if rect.intersects(BOUNDS[i]):return i
+		if rect.intersects(BOUNDS[i]) and (i==0 or enabled()):return i
 	return -1
 
 static func line(p:Vector3,k:int):
 	match k:
-		0:return p.x>9320. and p.x<9356. and p.z>=7055. and p.z<=(7183. if p.x>9347. else 7211.)
+		0:return p.x>9320. and p.x<9356. and p.z>=7057. and p.z<=(7169. if p.x>9347. else 7205.)
 		1:return p.x>3984. and p.x<4009. and p.z>=7778. and p.z<=7934.
 		_:
 			var a=Vector2(p.x-6142.09,p.z-10788.1).rotated(deg_to_rad(6.92))
@@ -46,6 +46,9 @@ static func clear_old(batch:Array,k:int,kind:int):
 		var item=batch[ix]
 		if item.size()!=2 or not item[0] is Array or item[0].size()!=Mesh.ARRAY_MAX:continue
 		var v:PackedVector3Array=item[0][Mesh.ARRAY_VERTEX]
+		if k==0 and kind==1:
+			preload("res://terrain/stations/leaf_walk.gd").lower_old(v)
+			item[0][Mesh.ARRAY_VERTEX]=v
 		if item[0][Mesh.ARRAY_INDEX]!=null:continue
 		var keep=PackedInt32Array()
 		for i in range(0,v.size()-2,3):
@@ -64,7 +67,7 @@ static func clear_old(batch:Array,k:int,kind:int):
 			if kind==1 and k!=1:
 				for j in range(i,i+3):
 					var pt=v[j]
-					if k==0 and pt.x<9366. and pt.x>=9311.:pt.y=minf(63.,pt.y)
+					if k==0 and pt.x<9366. and pt.x>=9311.:pt.y=minf(62.84,pt.y)
 					if k==2:
 						# Keep the old terrace below the plaza until past the
 						# inner face of the arched wall (local x = -8.88).
@@ -105,8 +108,8 @@ static func rails(a,origin,k,inside=false):
 				keep.append_array(ids.slice(i,i+3))
 				continue
 		var mid=along(center,k)
-		var start=7055. if k==0 else (7778. if k==1 else 0.)
-		var end=(7183. if center.x>9347. else 7211.) if k==0 else (7934. if k==1 else 129.)
+		var start=7057. if k==0 else (7778. if k==1 else 0.)
+		var end=(7169. if center.x>9347. else 7205.) if k==0 else (7934. if k==1 else 129.)
 		var top=mid>(start+end)*.5
 		var bound=end if top else start
 		var direction=1. if top!=inside else -1.
@@ -173,8 +176,7 @@ static func sleepers(field,origin,k,frames=null):
 		var tie=absf(data[i+2])+absf(data[i+10])>2.
 		var pos=Joint.seat_tie(p,k) if tie else p
 		if pos==null:continue
-		var short_gap=k==0 and absf(p.z-7211.)<.36 and absf(p.x-9334.)<9.
-		if not line(p,k) or short_gap:
+		if not line(p,k):
 			if tie:
 				var delta=Joint.adjust(pos,k,false)+pos-p
 				data[i+3]+=delta.x
@@ -195,6 +197,7 @@ static func sleepers(field,origin,k,frames=null):
 static func grade(world,origin:Vector2i,im:Image):
 	var tile=Rect2i(origin,Vector2i(769,769))
 	for k in 3:
+		if k!=0 and not enabled():continue
 		var patch=Rect2i(BOUNDS[k]).intersection(tile)
 		if not patch.has_area():continue
 		var rim=FileAccess.get_file_as_bytes("res://terrain/stations/coast/rim.bin").to_float32_array() if k==2 else PackedFloat32Array()
@@ -205,12 +208,21 @@ static func grade(world,origin:Vector2i,im:Image):
 				var y=im.get_pixelv(at).r+base
 				var target=y
 				if k==0:
-					var run=smoothstep(7054.,7069.,z)*(1.-smoothstep(7180.,7205.,z))
-					var east=70.1-.024*maxf(z-7117.,0.)
-					target=lerpf(70.04,63.,smoothstep(9310.,9311.,x))
-					target=lerpf(target,east,smoothstep(9365.,9367.,x))
-					target=lerpf(target,y,smoothstep(9367.,9374.,x))
+					var run=smoothstep(7044.,7056.,z)*(1.-smoothstep(7205.,7219.,z))
+					# The small plaza fans up from the doors to the street.
+					# A constant street height across its width pierces the centre door.
+					var road=70.9-.024*maxf(z-7095.,0.)-.01*maxf(z-7115.,0.)
+					var lip=9371.1+.20*clampf(z-7095.,0.,30.)
+					var east=lerpf(70.1,road,clampf((x-9366.)/(lip-9366.),0.,1.))-.18
+					var west=lerpf(y,70.04,smoothstep(7050.,7056.,z)*(1.-smoothstep(7179.,7192.,z)))
+					target=lerpf(west,62.84,smoothstep(9310.,9311.,x))
+					var plaza=smoothstep(7083.,7095.,z)*(1.-smoothstep(7125.,7134.,z))
+					target=lerpf(target,lerpf(y,east,plaza),smoothstep(9356.+9.*plaza,9367.,x))
+					target=lerpf(target,y,smoothstep(lerpf(9367.,lip,plaza),lerpf(9374.,lip+1.6,plaza),x))
 					target=lerpf(y,target,run*smoothstep(9297.,9309.,x))
+					if x<=9310:
+						var weight=smoothstep(9293.,9295.,x)*smoothstep(7075.,7078.,z)*(1.-smoothstep(7152.,7156.,z))
+						target=lerpf(target,69.97,weight)
 					target=preload("res://terrain/stations/freight.gd").ground(x,z,target)
 				if k==1:
 					var run=smoothstep(7778.,7785.,z)*(1.-smoothstep(7906.,7934.,z))
@@ -233,4 +245,4 @@ static func grade(world,origin:Vector2i,im:Image):
 					target=lerpf(rim[offset+1]-.10,target,smoothstep(1.2,5.,rim[offset]))
 				im.set_pixelv(at,Color(target-base,0,0))
 
-const CLOSED={"leaf":["13308","13310","1929"],"canopy":["54","5401","5402","5403","16604","16602","16603"],"coast":["55","56","57","16607","16605","16606"]}
+const CLOSED={"leaf":["13308","13310","1929","1925"],"canopy":["54","5401","5402","5403","16604","16602","16603"],"coast":["55","56","57","16607","16605","16606"]}

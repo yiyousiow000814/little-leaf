@@ -38,6 +38,8 @@ func setup(world, region:Image, nature:Image):
 		plots.append_array(preload("res://terrain/places/mai_verges.gd").masks())
 		plots.append_array(preload("res://terrain/places/luoyu_verges.gd").entries())
 		plots.append_array(preload("res://terrain/places/qiaotou_verges.gd").masks21())
+		plots.append([0,0,[[9292,7077],[9311,7077],[9311,7153],[9292,7153]]])
+		plots.append([0,0,[[9365,7094],[9373,7094],[9379,7126],[9365,7126]]])
 		if world.has_node("StationSurvey"):
 			soil.lawn=FileAccess.get_file_as_bytes("res://terrain/stations/coast/rim.bin").to_float32_array()
 			plots.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://terrain/stations/paving.json")))

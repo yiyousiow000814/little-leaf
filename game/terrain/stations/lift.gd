@@ -21,7 +21,7 @@ var leaves := [[], []]          # [楼层] -> [节点, 关着的位置, 滑开�
 var eye: Camera3D
 var view: SubViewport
 @onready var car: AnimatableBody3D = $轿厢
-@onready var glass: MeshInstance3D = $轿厢/镜子
+@onready var glass: MeshInstance3D = get_node_or_null("轿厢/镜子")
 
 func _ready():
 	for n in find_children("*", "AnimatableBody3D", true, false):
@@ -91,7 +91,7 @@ func _physics_process(dt):
 			clock += dt
 			var t := clampf(clock / travel_time, 0., 1.)
 			car.position.y = lerpf(start, rise * target, t * t * t * (t * (6. * t - 15.) + 10.))
-			$缆绳.scale.y = maxf(.01, (rope_top - 2.35 - car.position.y) / (rope_top - 2.35))
+			if has_node("缆绳"):$缆绳.scale.y = maxf(.01, (rope_top - 2.35 - car.position.y) / (rope_top - 2.35))
 			if t >= 1.:
 				level = target
 				state = OPENING
@@ -109,6 +109,7 @@ func _doors():
 
 # 镜子：人走近到 4 米以内、又在镜子前面，才开一个小画面真的照；别的时候用一张存好的图
 func _process(_dt):
+	if not glass:return          # 两边都有门的轿厢没有镜子
 	var cam := get_viewport().get_camera_3d()
 	if not cam:return
 	var c := glass.global_position

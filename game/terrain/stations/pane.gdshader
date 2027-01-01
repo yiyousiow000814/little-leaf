@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 #include "res://town/relative.gdshaderinc"
-#include "res://look/palette.gdshaderinc"
+#include "res://house_11082/materials/anime_color.gdshaderinc"
 // 窗玻璃：灰蓝，上浅下深，一宽一窄两道斜的反光；晚上透出暖光
 uniform vec3 top : source_color = vec3(.60, .70, .73);
 uniform vec3 low : source_color = vec3(.37, .43, .51);
@@ -23,5 +23,6 @@ void fragment() {
 	band += .7 * smoothstep(.33 - w, .33 + w, k) * (1. - smoothstep(.375 - w, .375 + w, k));
 	vec3 c = mix(low, top, clamp(UV.y, 0., 1.));
 	c = mix(c, gleam, band * .55);
-	ALBEDO = mix(warm * .92, c, daylight);
+	vec3 x = before_tonemap(mix(warm * .92, c, daylight));
+	ALBEDO = OUTPUT_IS_SRGB ? lin_hex(x) : x;
 }

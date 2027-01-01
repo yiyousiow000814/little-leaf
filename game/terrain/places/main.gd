@@ -518,7 +518,12 @@ func _worker():
 			var records = atlas.get_buffer(16 * cell[4]).to_int32_array()
 			batch = detailed(records, files, limit)
 		preload("res://terrain/stations/oasis_world.gd").clear_old(batch,cell[0],cell[1])
-		if survey and cell[1]!=3:StationSurvey.clear_old(batch,StationSurvey.area(cell[0]),cell[1])
+		# B36 includes the complete old main hall and freight packets, including
+		# the roof overhang west of x=9297 and their indexed distance meshes.
+		if cell[1]==0 and (cell[0].position.distance_to(Vector3(9293.5,62.96,7077.45))<.05 or cell[0].position.distance_to(Vector3(9354.58,63.8,7085.45))<.05):
+			batch.clear()
+		elif cell[1]!=3:
+			StationSurvey.clear_old(batch,StationSurvey.area(cell[0]),cell[1])
 		lock.lock()
 		results.append([key, batch])
 		busy = -2147483648
@@ -1137,7 +1142,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			preload("res://terrain/hand/coast_plaster.gd").remove_chips(active_entry[1][0])
 		var gate = active_entry[0]
 		if uid.begins_with("oasis:") and str(gate[0]) in ["116","16611"]:continue
-		if survey and str(gate[0]) in StationSurvey.CLOSED.get(uid.get_slice(":",0),[]):continue
+		if (survey or uid.begins_with("leaf:")) and str(gate[0]) in StationSurvey.CLOSED.get(uid.get_slice(":",0),[]):continue
 		# The station replaces the middle 18.8 metres of the freight shed.
 		if uid.begins_with("leaf:") and str(gate[0])=="1929" and gate[3]>7099.5 and gate[3]<7118.3:continue
 		if shop_skin.front(gate):continue
@@ -1309,8 +1314,9 @@ func grove(parent, groups, _distance, cell):
 			groups["fir"].append_array(conifers)
 	# The original town packet also places a trunk under the plaza tree at
 	# (6108.38,10882.14). Match roots horizontally as paving changed grade.
-	if survey and groups.has("round"):
+	if groups.has("round"):
 		for k in [0,2]:
+			if k!=0 and not survey:continue
 			if not cells[cell][0].grow(120.).has_point(StationSurvey.ORIGINS[k]):continue
 			var plaza=[]
 			var keep=[]
@@ -1331,9 +1337,12 @@ func grove(parent, groups, _distance, cell):
 	for species in groups:
 		var data: Array = groups[species]
 		if data.is_empty():continue
-		if survey and StationSurvey.area(cells[cell][0])>=0:
+		if StationSurvey.area(cells[cell][0])>=0:
 			var k=StationSurvey.area(cells[cell][0])
-			data=data.filter(func(r):return not StationSurvey.retired(Vector3(r[0],r[1],r[2]),k,false))
+			if k==0:
+				data=data.filter(func(r):return not Rect2(9294,7077,72,76).has_point(Vector2(r[0],r[2])))
+			else:
+				data=data.filter(func(r):return not StationSurvey.retired(Vector3(r[0],r[1],r[2]),k,false))
 			if data.is_empty():continue
 		if TREES.near_workshop(data[0][0],data[0][2]):
 			data = data.filter(func(r):return not TREES.workshop(r[0],r[2],r[3]))

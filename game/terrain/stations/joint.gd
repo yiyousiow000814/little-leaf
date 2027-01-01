@@ -3,12 +3,12 @@ extends RefCounted
 # chainage, outward sign, legacy centre/railhead, platform centre/railhead,
 # extra half rail spacing, lateral and vertical derivatives heading out.
 const JOINTS=[
-	[[7055.,-1.,9324.9016,64.0358,9324.91,64.,.0325,-.0018,.0072],
-	[7055.,-1.,9341.6191,64.32,9341.6534,64.3,.0377,-.0225,0.],
-	[7055.,-1.,9352.0478,64.3275,9352.1767,64.3,.0377,-.022,.0006],
-	[7183.,1.,9352.12,64.2835,9352.0247,64.3,.0267,0.,-.0048],
-	[7211.,1.,9326.1039,63.702,9325.93,64.,.0959,.0016,-.0097],
-	[7211.,1.,9341.481,64.1352,9341.5514,64.3,.0331,-.0221,-.0129]],
+	[[7057.,-1.,9324.9064,64.0329,9324.91,64.,.0325,-.002,.0044],
+	[7057.,-1.,9341.6406,64.32,9341.6534,64.3,.0377,-.0151,0.],
+	[7057.,-1.,9352.079,64.3265,9352.1767,64.3,.0377,-.0197,.0006],
+	[7169.,1.,9352.0819,64.3193,9352.0205,64.3,.0267,.0041,-.0002],
+	[7205.,1.,9326.0693,63.7603,9325.93,64.,.0959,.0063,-.0097],
+	[7205.,1.,9341.5718,64.2123,9341.5514,64.3,.0331,-.0136,-.0128]],
 	[[7778.,-1.,3988.,75.8996,3988.,75.7,.0325,0.,.004],
 	[7778.,-1.,4000.4,75.9089,4000.4,75.7,.0325,0.,.0059],
 	[7778.,-1.,4005.,75.9283,4005.,75.7,.0325,0.,.0044],
@@ -54,7 +54,7 @@ static func adjust(p:Vector3,k:int,steel:bool):
 static func blend(k:int,pos:Vector3):
 	var p=local(pos,k)
 	var offset=absf(p.y)
-	if k==0:offset=minf(absf(p.y-7055.),absf(p.y-(7183. if p.x>9347. else 7211.)))
+	if k==0:offset=minf(absf(p.y-7057.),absf(p.y-(7169. if p.x>9347. else 7205.)))
 	if k==1:offset=minf(absf(p.y-7778.),absf(p.y-7934.))
 	return 1.-smoothstep(3.,32.,offset)
 
@@ -73,7 +73,7 @@ static func shoulders(site,k,material):
 			var rise=j[5]+j[8]*d*blend
 			var axis=lerpf(j[4],j[2]+j[7]*d,blend)
 			# The south embankment at Leaf fans out with the curve.
-			var flared=j[0]==7211. and j[4]<9330.
+			var flared=j[0]==7205. and j[4]<9330.
 			var width=lerpf(1.91 if flared else 1.76,1.47,smoothstep(5.6,7.,d))
 			var top=rise-lerpf(.234,.326,smoothstep(5.6,7.,d))
 			var side=lerpf(3.16 if flared else 2.91,2.15,blend)
@@ -131,9 +131,7 @@ static func seat_tie(p:Vector3,k:int):
 		var d=(uv.y-j[0])*j[1]
 		if d< -1. or d>5. or absf(uv.x-j[2])>1.:continue
 		var last=0.
-		if j[0]==7211.:last=-1.
-		elif j[0]==7183.:last=.96
-		elif j[0]==7934.:last=.86
+		if j[0]==7934.:last=.86
 		elif k==2:last=-.31
 		if d-last<.36:return null
 		var n=floorf((d-last-.36)/.75)

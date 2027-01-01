@@ -151,11 +151,14 @@ func advance(delta: float):
 	var altitude := maxf(0.,last_eye.y-floor_y)
 	palette.follow(last_eye,sky_mat)
 	palette.apply(self,altitude)
+	var station_gap:=palette.signed_gap(Vector2(last_eye.x,last_eye.z),Rect2(9279,7055,112,151))
+	var station_weight:=1.-smoothstep(0.,85.,station_gap)
 	if leaf_region.has_area():
 		# Use the same solar direction on geometry, ground, clouds and water.
 		# Ease into the southern arc over the town's survey margin.
 		var gap=palette.signed_gap(Vector2(last_eye.x,last_eye.z),leaf_region)
 		var clear=(1.-smoothstep(-120.,160.,gap))*smoothstep(7.,10.,hour)*(1.-smoothstep(15.,18.,hour))*(1.-smoothstep(.0,.5,rain))
+		clear*=1.-station_weight
 		lane_paint.set_shader_parameter("afternoon",clear)
 		if clear>0.:
 			var ray=sun.global_basis.z
@@ -205,23 +208,33 @@ func advance(delta: float):
 	env.fog_density *= (1.-survey)*lerpf(1.,.52,clear_day)
 	if station_survey:preload("res://terrain/stations/daylight.gd").apply(self,last_eye,altitude,clear_day)
 	if wheat_region.has_area():
-		wheat_light()
+		wheat_light(station_weight)
+	if station_weight>0.:
+		# B36 north-west sun at 14:00, preserving dawn, dusk and weather.
+		var high=station_weight*smoothstep(8.,14.,hour)*(1.-smoothstep(14.,17.,hour))
+		var ray=sun.global_basis.z.lerp(Vector3(-.48,.695,-.535),high).normalized()
+		sun.look_at(sun.global_position-ray,Vector3.UP)
+		for receiver in receivers:receiver.set_shader_parameter("sun_dir",ray)
 	repaint_ground()
 
 # Scale the original time/weather curves by their clear 14:00 values.
 # Re-evaluate after the palette resets the environment, even on region exit.
-func wheat_light():
+func wheat_light(station_weight:float):
 	var gap:=palette.signed_gap(Vector2(last_eye.x,last_eye.z),wheat_region)
-	var weight:=1.-smoothstep(0.,100.,gap)
+	var village:=1.-smoothstep(0.,100.,gap)
+	# B36 shares the A11 daylight specification. Keep the village material
+	# switches confined to wheat, and ease back to the town at the edge.
+	var weight:=maxf(village,station_weight)
 	if weight==0. and not chart_active:return
 	chart_active=weight>0.
-	RenderingServer.global_shader_parameter_set("mai_cycle",Vector4(weight,wheat_night(),dusk,rain))
+	RenderingServer.global_shader_parameter_set("mai_cycle",Vector4(village,wheat_night(),dusk,rain))
 	var quality=get_node("/root/Quality")
+	env.ssao_enabled=station_weight<.99 and bool(quality.number("corners","on")) and quality.supported("corners")
 	var fine:bool=chart_active and int(quality.number("shadows","atlas"))>=4096
 	if fine!=wheat_shadow:
 		wheat_shadow=fine
 		RenderingServer.directional_soft_shadow_filter_set_quality(4 if fine else int(quality.number("shadows","soft")))
-	env.tonemap_mode=Environment.TONE_MAPPER_LINEAR if chart_active else Environment.TONE_MAPPER_ACES
+	env.tonemap_mode=Environment.TONE_MAPPER_LINEAR if village>0. else Environment.TONE_MAPPER_ACES
 	env.adjustment_enabled=true
 	env.adjustment_saturation=lerpf(1.10,1.,weight)
 	env.adjustment_contrast=lerpf(1.03,1.,weight)
@@ -261,6 +274,9 @@ func wheat_light():
 	moon.light_color=moon.light_color.lerp(Color("cfe0ff"),night)
 	moon.light_energy=lerpf(moon.light_energy,.03,night)
 	env.glow_intensity=lerpf(env.glow_intensity,.45,night)
+	# The B36 materials and shot.gd both use ACES with 0.725 exposure.
+	# Unlike A11, they undo that curve in before_tonemap().
+	env.tonemap_exposure=lerpf(env.tonemap_exposure,.725,station_weight)
 
 func wheat_night()->float:
 	return 1.-smoothstep(5.,7.,hour)+smoothstep(17.,20.,hour)
@@ -306,7 +322,7 @@ func repaint_ground():
 		paint_ground(world.tiles[i].material_override,direction,grade)
 
 func paint_ground(material, direction: Vector3, grade: Color):
-	material.set_shader_parameter("chart_active",chart_active)
+	material.set_shader_parameter("chart_active",env.tonemap_mode==Environment.TONE_MAPPER_LINEAR)
 	material.set_shader_parameter("lightdir",direction)
 	material.set_shader_parameter("sun_share",1.-rain*day)
 	material.set_shader_parameter("world_tint",Vector3(grade.r,grade.g,grade.b))

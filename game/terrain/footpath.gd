@@ -273,6 +273,10 @@ func ground(at: Vector3) -> float:
 	var dir:=Vector3.ZERO
 	if not result.is_empty() and result.collider.has_meta("mai_step_axis"):
 		dir=result.collider.get_meta("mai_step_axis")
+	elif result.is_empty() and absf(at.z-7101.86)<.15 and absf(at.y-70.1)<.07 and (absf(at.x-9313.5)<.55 or absf(at.x-9333.319)<.55):
+		# B36 through lifts have a gap between the upper sill and the car.
+		# Check under the capsule on either side, never override the doors.
+		dir=Vector3.BACK
 	elif result.is_empty() and absf(at.x-7278.59)<.55 and absf(at.z-8509.62)<.55:
 		# A15: a narrow open seam separates the last tread and parking slab.
 		var lot=world.get_node_or_null("entries/wheat/Stone11090")

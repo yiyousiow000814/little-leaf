@@ -76,11 +76,14 @@ func install():
 	if preload("res://terrain/sakura_stop/replace.gd").enabled():
 		for key in ["old","new"]:
 			rows[key]=rows[key].filter(func(r):return int(r[10]) not in range(11995,12009))
+	# The finished Leaf station owns the platform lights and their collisions.
+	for key in ["old","new"]:
+		rows[key]=rows[key].filter(func(r):return int(r[10]) not in range(10316,10334))
 	if preload("res://terrain/stations/trim.gd").enabled():
 		# Only superseded records, including three old posts beyond the building footprints.
 		# Their replacements come from the stations' surveyed fixture coordinates.
 		var replaced=[]
-		for bounds in [[10316,10333],[11864,11872],[12191,12198],[12315,12316],[11932,11932]]:
+		for bounds in [[11864,11872],[12191,12198],[12315,12316],[11932,11932]]:
 			replaced.append_array(range(bounds[0],bounds[1]+1))
 		for key in ["old","new"]:
 			rows[key]=rows[key].filter(func(r):return not int(r[10]) in replaced)

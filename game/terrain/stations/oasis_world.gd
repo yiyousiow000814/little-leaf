@@ -1,62 +1,10 @@
-extends "res://terrain/stream_quality.gd"
-## The station package owns all its meshes and lifts. The world owns the terrain,
-## station approaches, through tracks and the inspection walker's presence.
+extends "res://terrain/stations/finished.gd"
 const HERE=Vector3(14228,85.95,8192)
 const ZONE=Rect2(14130,8148,192,98)
-var station
-var sensor:CharacterBody3D
-var minute=-1
 
-func _ready():
-	set_process(false)
-	set_physics_process(false)
-
-func _stream(eye:Vector3):
-	var distance=eye.distance_to(HERE)
-	if station:
-		if distance>1900.*horizon_scale+300.:
-			set_process(false)
-			set_physics_process(false)
-			get_parent().walk.cast.exclude=[]
-			get_parent().walk.probe.exclude=[]
-			station.queue_free()
-			station=null
-		return
-	if distance>1900.*horizon_scale+180.:return
-	station=load("res://terrain/stations/oasis/station.tscn").instantiate()
-	station.position=HERE
-	add_child(station)
-	sensor=CharacterBody3D.new()
-	sensor.collision_mask=0
-	var shape=CollisionShape3D.new()
-	shape.shape=CapsuleShape3D.new()
-	shape.shape.radius=.24
-	shape.shape.height=1.8
-	sensor.add_child(shape)
-	station.add_child(sensor)
-	sensor.global_position=HERE-Vector3.UP*40.
-	minute=-1
-	set_process(true)
-	set_physics_process(true)
-	_process(0.)
-
-func _physics_process(_dt):
-	# Footpath is a ray and shape query walker. Its sensor only overlaps
-	# the lift's Areas. Exclude it from all walker support and wall probes.
-	var walker=get_parent().walk
-	if not walker.enabled:
-		sensor.global_position=HERE-Vector3.UP*40.
-		return
-	var excluded:Array[RID]=[sensor.get_rid()]
-	walker.cast.exclude=excluded
-	walker.probe.exclude=excluded
-	sensor.global_position=walker.foot+Vector3.UP*.9
-
-func _process(_dt):
-	var sky=get_parent().sky
-	if sky and minute!=floori(sky.hour*60.):
-		minute=floori(sky.hour*60.)
-		station.set_hour(sky.hour)
+func _init():
+	here=HERE
+	file="res://terrain/stations/oasis/station.tscn"
 
 static func road(x:float):
 	if x<14177.:return lerpf(89.50,88.50,clampf((x-14149.)/28.,0.,1.))

@@ -302,6 +302,12 @@ func connect_places():
 	oasis.name="OasisStation"
 	add_child(oasis)
 	streams.append(oasis)
+	var leaf_stop=preload("res://terrain/stations/finished.gd").new()
+	leaf_stop.name="LeafStation"
+	leaf_stop.here=Vector3(9333,65.1,7115)
+	leaf_stop.file="res://terrain/stations/leaf/station.tscn"
+	add_child(leaf_stop)
+	streams.append(leaf_stop)
 	var station=preload("res://town/station/stream.gd").new()
 	station.name="station"
 	add_child(station)
@@ -395,7 +401,7 @@ func refresh_page(i,nearby,relief_only=false):
 						im.set_pixel(index%769,floori(index/769.),Color(values.decode_float(k+4),0,0))
 				if id=="12_12.bin":preload("res://terrain/places/terminal91.gd").grade(self,origin,im)
 				if id=="7_11.bin":preload("res://terrain/places/nanmai_shop.gd").grade(self,origin,im)
-				if has_node("StationSurvey"):preload("res://terrain/stations/trim.gd").grade(self,origin,im)
+				preload("res://terrain/stations/trim.gd").grade(self,origin,im)
 				preload("res://terrain/places/porch.gd").grade(self,origin,im)
 				preload("res://terrain/places/wheat_rear.gd").grade(self,origin,im)
 				preload("res://terrain/places/ferry_yard.gd").grade(self,origin,im)

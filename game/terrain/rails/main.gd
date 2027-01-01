@@ -55,7 +55,7 @@ func read_page(i: int) -> Node3D:
 	else:
 		raw=f.get_buffer(int(row[5])).decompress(int(row[6]),FileAccess.COMPRESSION_DEFLATE)
 	var replace=centers[i].x in [21372.,21588.] and absf(centers[i].z-13106.)<=1. and Sakura.enabled()
-	var survey=StationSurvey.area(AABB(centers[i]-Vector3.ONE*115.,Vector3.ONE*230.)) if StationSurvey.enabled() else -1
+	var survey=StationSurvey.area(AABB(centers[i]-Vector3.ONE*115.,Vector3.ONE*230.))
 	var pos := 24
 	var body := Node3D.new()
 	body.position = centers[i]
