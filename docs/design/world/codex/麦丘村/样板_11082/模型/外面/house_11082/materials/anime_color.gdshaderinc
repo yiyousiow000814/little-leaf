@@ -3,7 +3,7 @@
 uniform float exposure=.725;      // 跟 env.tonemap_exposure 一样
 uniform bool aces=true;           // env.tonemap_mode 是不是 ACES
 uniform vec3 day_sky=vec3(1.);    // 这个时刻的天光是中午的几倍
-uniform vec3 lit_k=vec3(1.08,1.01,.88);   // 晒到太阳：材质颜色乘这个
+uniform vec3 lit_k=vec3(1.06,1.025,.97);   // 晒到太阳：材质颜色乘这个
 uniform vec3 shade_sky=vec3(.45,.42,.56);  // 暗面朝上、靠屋檐：天光，偏紫
 uniform vec3 shade_low=vec3(.55,.475,.46);  // 暗面靠地：地面反上来的暖光
 #include "res://house_11082/materials/颜色.gdshaderinc" // 跟 PR 740 共用/颜色和光线 里的是同一份；游戏里放好以后改成那个路径

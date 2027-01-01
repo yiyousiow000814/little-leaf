@@ -50,7 +50,7 @@ func _ready() -> void:
 			_dress(m)
 			# 瓦和石头是一块一块的，自己投影会漏光、会在自己身上出条纹；
 			# 影子由 roof_shadow（屋顶）和 wall_shadow（往里缩 6 厘米的实心墙）来投
-			if piece.name in ["house_roof", "house_body", "yard_wall"]:
+			if piece.name in ["house_roof", "house_body", "yard_wall", "paving_steps", "vegetable_bed"]:
 				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			m.visibility_range_end = PLANT_END if piece.name in PLANTS else NEAR_END
 			m.visibility_range_end_margin = 6.0
@@ -59,6 +59,7 @@ func _ready() -> void:
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for m in $ground.find_children("*", "MeshInstance3D", true, false):
 		_dress(m)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # 地面自己投影会出横纹
 	$grass.material_override = _leaf_material()
 	for m in $roof_shadow.find_children("*", "MeshInstance3D", true, false) + $wall_shadow.find_children("*", "MeshInstance3D", true, false):
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
