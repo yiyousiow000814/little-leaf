@@ -17,6 +17,8 @@ func run():
 	var walk=w.walk
 	var tr=Transform3D(Basis(Vector3.UP,-.05),AT)
 	walk.enter(tr*Vector3(0,1.7,-9.))
+	walk.refresh()
+	await physics_frame
 	for j in 95:await process_frame
 	for i in 3:
 		w.sky.hour=14. if i==0 else 20.5
@@ -37,6 +39,8 @@ func run():
 			path.append_array([Vector3(-2.62,h,2.23),Vector3(-3.74,h,2.23),Vector3(-3.74,top,-2.28),Vector3(-2.62,top,-2.28)])
 		for reverse in [false,true]:
 			walk.enter(tr*path.front()+Vector3.UP*walk.EYE)
+			walk.refresh()
+			await physics_frame
 			walk.foot=tr*path.front()
 			walk.foot.y=walk.ground(walk.foot)
 			var passed=true

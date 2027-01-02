@@ -17,6 +17,8 @@ func run():
 	var walk=w.walk
 	var tr=Transform3D(Basis(Vector3.UP,-.05),AT)
 	walk.enter(tr*Vector3(0,1.7,-9.))
+	walk.refresh()
+	await physics_frame
 	for j in 95:await process_frame
 	var views=[Vector3(3,2,-24),Vector3(-22,11,-14),Vector3(0,2,-9),Vector3(0,1.6,-1.2),Vector3(0,14,-19),Vector3(19,14,0),Vector3(0,14,19),Vector3(-19,14,0),Vector3(3,2,-24),Vector3(0,30,-210)]
 	for i in views.size():
@@ -44,6 +46,8 @@ func run():
 			for s in [1,-1]:
 				var start=Vector3(offset,.012,-5.06-1.77*s)
 				walk.enter(tr*start+Vector3.UP*walk.EYE)
+				walk.refresh()
+				await physics_frame
 				for j in 54:await physics_frame
 				print("DOORS ",b.door_progress," ",t.get_node("Tower/door_left").rotation.y," ",t.get_node("Tower/door_right").rotation.y)
 				for j in 88:

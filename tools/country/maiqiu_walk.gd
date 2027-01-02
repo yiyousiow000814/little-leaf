@@ -18,6 +18,8 @@ func run():
 	var errors=0
 	for reverse in [false,true]:
 		walk.enter(shop.to_global(path.front())+Vector3.UP*walk.EYE)
+		walk.refresh()
+		await physics_frame
 		walk.foot=shop.to_global(path.front())
 		walk.foot.y=walk.ground(walk.foot)
 		var count=0
@@ -61,6 +63,8 @@ func run():
 		for signum in [1,-1]:
 			var step=dir*signum*.04
 			walk.enter(gate.at-dir*signum*.68+Vector3.UP*walk.EYE)
+			walk.refresh()
+			await physics_frame
 			walk.foot=gate.at-dir*signum*.68
 			walk.foot.y=walk.ground(walk.foot)
 			var start=walk.foot

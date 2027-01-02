@@ -34,6 +34,8 @@ func run():
 		var foot=hull.to_local(hit.position) if hit else Vector3.INF
 		var spot=Vector3(.725,.295,.025)
 		walk.enter(hull.to_global(spot)+Vector3.UP*walk.EYE)
+		walk.refresh()
+		await physics_frame
 		walk.foot=hull.to_global(spot)
 		walk.foot.y=walk.ground(walk.foot)
 		var n=0
