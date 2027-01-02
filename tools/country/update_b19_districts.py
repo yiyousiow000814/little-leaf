@@ -1,7 +1,7 @@
 """Bake only the current B19 district and village slots, preserving all other data.
 
 The final release includes the unchanged, already authorized v2 geometry and
-exact v3 geometry. The separate original Oasis and B20 alias banks are retained.
+direct v3 and v4 geometry. The separate original Oasis and B20 alias banks are retained.
 Run with the pinned #740 and #765 objects, or supply the verified source folder.
 """
 import hashlib
@@ -13,9 +13,10 @@ import zlib
 from pathlib import Path
 from petal_assets import B19, B19_V4, OUT, QA, ROOT, SOURCE, load
 
+CLAY = '0fe5057ae3fbee35075bb8181c4c55dbbcbe3e85'
 BASE = 'c98d22acf4e4e2d0f930e11da10cc5da47119a3f'
 BASES = {
-    'districts.bin': ('bfb9215297c7fe2aba52782a9d0c005d2df332cb46d4f26797aee2b7633b8c15', 35),
+    'districts.bin': ('bfb9215297c7fe2aba52782a9d0c005d2df332cb46d4f26797aee2b7633b8c15', 36),
     'village.bin': ('237ba6c7c0d0e77699be8246d3791f5acfa7bc3900b79a5359199e638d9fc6ec', 2),
 }
 
@@ -45,6 +46,8 @@ def update(bank, selected, expected):
             continue
         row = selected[style]
         revision = B19_V4 if style == '小叶镇_墙上' else B19
+        if style.startswith('红岩村_'):
+            revision = CLAY
         assert row['source_revision'] == revision
         changed = {}
         for lod, folder in [('near', '模型/'), ('far', '模型/远/')]:
@@ -81,8 +84,8 @@ def update(bank, selected, expected):
 
 def main():
     rows = json.loads((QA/'b19_district_source.json').read_bytes())
-    assert len(rows) == 37
-    assert len({r['style'] for r in rows}) == 37
+    assert len(rows) == 38
+    assert len({r['style'] for r in rows}) == 38
     assert not any(r['style'].startswith('沙漠绿洲') for r in rows)
     for bank, expected in BASES.items():
         update(bank, {r['style']:r for r in rows if r['bank']==bank}, expected)

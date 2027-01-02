@@ -975,10 +975,10 @@
   {
     "bank": "districts.bin",
     "style": "红岩村_路边_低",
-    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
-    "introduced_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
-    "near_sha256": "df988a1e8d5ac9f7440a053dd7b32394117853e2724a96fb63aa366db941b077",
-    "near_blob": "c1f45507e3909edadc50a77cfb6e200674ecd3d2",
+    "source_revision": "0fe5057ae3fbee35075bb8181c4c55dbbcbe3e85",
+    "introduced_revision": "0fe5057ae3fbee35075bb8181c4c55dbbcbe3e85",
+    "near_sha256": "ff7b98ef5ec020f6ed24bc277a2eea2adb12409f2c1f05a63ad3753ccc8e8c55",
+    "near_blob": "30fb8f98b43d46b5f0d245d789b43477e20c5473",
     "near_triangles": 13388,
     "near_materials": [
       "陶",
@@ -986,8 +986,8 @@
       "石",
       "光_槽"
     ],
-    "far_sha256": "0219aa6ca25da71efb778140e2e23c9a573dbd0ecbe2415d3a30122371f15043",
-    "far_blob": "7c2047d35b09054f0b815739a6a6aee39f1b56ea",
+    "far_sha256": "336b09a17625acabf85d9f478339e90c642c915b1f4febe816d78e5a1e0bfdc4",
+    "far_blob": "6e0c3aa6c7d0f622f534fc03ae1d9661ea1d7469",
     "far_triangles": 4212,
     "far_materials": [
       "陶",
@@ -1027,10 +1027,10 @@
   {
     "bank": "districts.bin",
     "style": "红岩村_路边_高",
-    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
-    "introduced_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
-    "near_sha256": "cb8f87c6cac6701640b58c5592733872238dc5e017c930911f9213dfb1a6f59a",
-    "near_blob": "fff4d07775585cc1242a6f9956dc4865e22ba05c",
+    "source_revision": "0fe5057ae3fbee35075bb8181c4c55dbbcbe3e85",
+    "introduced_revision": "0fe5057ae3fbee35075bb8181c4c55dbbcbe3e85",
+    "near_sha256": "e2fbb84a6748aee44bc97e33f2a89837653dfad072bcbb5fee05dfcc43fe4b0f",
+    "near_blob": "b92bc22c90691d29788f11d60aca8a1fc4fb6b73",
     "near_triangles": 13388,
     "near_materials": [
       "陶",
@@ -1038,8 +1038,8 @@
       "石",
       "光_槽"
     ],
-    "far_sha256": "60a5a03dce7f95dfc7db92383cf968b61a0ed551dcb5acf5d6fc40ca96a745c9",
-    "far_blob": "4bbd87b0bfb5f2b3758ef7b53e828075111f5e1e",
+    "far_sha256": "c56298b7cb1caa03f1e2aa6eb3623ed5f208e878e4d45f7e8c5b28805c9074d6",
+    "far_blob": "c3cf84d3ab735fa48d69b2f07e3c18493a5beea0",
     "far_triangles": 4212,
     "far_materials": [
       "陶",
@@ -1621,5 +1621,40 @@
       1.6199999999999999,
       1.2
     ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "红岩村_墙上",
+    "lights": [
+      {
+        "p": [
+          0,
+          0.5,
+          0.34
+        ],
+        "c": "ffb066",
+        "e": 0.9,
+        "r": 7
+      }
+    ],
+    "lift": [],
+    "introduced_revision": "0fe5057ae3fbee35075bb8181c4c55dbbcbe3e85",
+    "source_revision": "0fe5057ae3fbee35075bb8181c4c55dbbcbe3e85",
+    "near_blob": "54bdbc3f6073c7b7425267ccb0331675e2e9d3f8",
+    "near_sha256": "0914dd66c37729bcdbd86ddcdc88b9f793dc3693e507b8f2cbe3029ffa010701",
+    "near_materials": [
+      "陶",
+      "光_槽",
+      "石"
+    ],
+    "near_triangles": 5818,
+    "far_blob": "032a256779bf128fc759985c254980bfe2864dbd",
+    "far_sha256": "0c527d8b65bd928ddaa76925fb4ee194f8e8f45c5f233bc534d914311330952e",
+    "far_materials": [
+      "陶",
+      "光_槽",
+      "石"
+    ],
+    "far_triangles": 774
   }
 ]

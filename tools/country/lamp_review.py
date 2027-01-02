@@ -3,7 +3,7 @@
 From the repository root, set CAFE_OUT to a scratch folder containing lamp/图
 from #740 共用/路灯/款式 and run python tools/country/lamp_review.py views.
 For each revision run Godot --path game --resolution 1200x675 --script
-../tools/country/home_photo.gd -- L0 (before) or L2 (after). Run this script
+../tools/country/home_photo.gd -- L0 (before) or L2 (after). Use ClayBefore / ClayAfter for the clay update. Run this script
 with 'report' after both captures. Optional last argument is a CJK font path.
 """
 import json
@@ -48,6 +48,12 @@ def report():
     panel("B19Night4.jpg", [(leaf, title, key) for key, title in [
         ("10560wide", "小叶镇 · 街道"), ("10560", "高灯叶脉"), ("834wide", "路口"),
         ("963wide", "低灯"), ("10936", "挂墙款")]])
+    clay = "红岩村_透光"
+    panel("B19Clay4.jpg", [
+        ((clay, 6, 1, 3), "低灯 · 傍晚", "2660dusk"), ((clay, 6, 1, 1), "低灯 · 夜", "2660night"),
+        ((clay, 6, 1, 2), "低灯 · 背面", "2660back"), ((clay, 6, 1, 2), "高灯 · 侧面", "12972side"),
+        ((clay, 6, 1, 1), "高灯 · 夜", "12972night"), ((clay, 6, 1, 1), "高灯 · 日间底座", "12972base")],
+        ("ClayBefore", "ClayAfter"))
     close = "五款_晚上_近看_改前改后"
     street = "五款_晚上_在街上_改前改后"
     twin = "枫林城和灯河港_晚上_改前改后"
