@@ -52,7 +52,7 @@ func _ready() -> void:
 	while lamps.size() < 8: lamps.append(Vector4.ZERO)
 	for n in find_children("*", "MeshInstance3D", true, false):
 		for i in n.mesh.get_surface_count():
-			var m: Material = n.mesh.surface_get_material(i)
+			var m: Material = n.get_surface_override_material(i) if n.get_surface_override_material(i) else n.mesh.surface_get_material(i)
 			if m is ShaderMaterial:
 				if not _mats.has(m):
 					var c: ShaderMaterial = m.duplicate()

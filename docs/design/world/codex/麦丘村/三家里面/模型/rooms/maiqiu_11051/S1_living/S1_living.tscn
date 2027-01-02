@@ -53,7 +53,7 @@
 [ext_resource type="PackedScene" path="res://rooms/shared/obj/木长椅_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888.tscn" id="51_65n4q"]
 [ext_resource type="PackedScene" path="res://rooms/shared/obj/长坐垫_linen_linen换linenb4c3a0和mustard换linen94a580.tscn" id="52_83ns4"]
 [ext_resource type="PackedScene" path="res://rooms/shared/obj/晒豆荚的架子_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888.tscn" id="53_plfuk"]
-[ext_resource type="PackedScene" path="res://rooms/shared/obj/木壳电视_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888.tscn" id="54_sqio2"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/现代电视和矮柜.tscn" id="54_sqio2"]
 [ext_resource type="PackedScene" path="res://rooms/shared/obj/长搁板_3_3_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888.tscn" id="55_6ubyi"]
 [ext_resource type="PackedScene" path="res://rooms/shared/obj/种子罐_terra_0_2_0_08_linen.tscn" id="56_87l44"]
 [ext_resource type="PackedScene" path="res://rooms/shared/obj/种子罐_glazeblue_0_21_0_078_linen.tscn" id="57_6r1vj"]
@@ -453,7 +453,7 @@ metadata/no = "S1-069"
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -6.17, 0, -1.1)
 metadata/no = "S1-070"
 
-[node name="S1-071 木壳电视_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换pinea89888" type="Node3D" parent="家具和物品" unique_id=1178347194 instance=ExtResource("54_sqio2")]
+[node name="S1-071 现代电视和矮柜" type="Node3D" parent="家具和物品" unique_id=1178347194 instance=ExtResource("54_sqio2")]
 transform = Transform3D(0.76604, 0, 0.64279, 0, 1, 0, -0.64279, 0, 0.76604, -5.66, 0, -4.52)
 metadata/no = "S1-071"
 
