@@ -17,10 +17,13 @@ def read(*cmd):
     return subprocess.check_output(cmd).decode("utf8")
 
 
-def assigned(ref):
+def assigned(ref, groups=None):
     doc = read("git", "show", ref + ":" + FOLDER + "进度清单.md")
     result = {}
+    heading = "未分组"
     for line in doc.splitlines():
+        if line.startswith(("## ", "### ")):
+            heading = line.lstrip("# ").split("：")[0]
         fields = [cell.strip() for cell in line.strip().strip("|").split("|")]
         if (
             len(fields) < 4
@@ -31,6 +34,8 @@ def assigned(ref):
         if fields[0] in result:
             raise ValueError("Duplicate assignment " + fields[0])
         result[fields[0]] = fields[1:]
+        if groups is not None:
+            groups[heading].append(fields[0])
     if not result:
         raise ValueError("No Codex assignments. Check table format.")
     return result
@@ -41,7 +46,8 @@ def main():
     parser.add_argument("--design", default="origin/audit740")
     parser.add_argument("--since", help="previous design revision")
     args = parser.parse_args()
-    now = assigned(args.design)
+    groups = collections.defaultdict(list)
+    now = assigned(args.design, groups)
     pr = json.loads(read("gh", "pr", "view", "765", "--json", "body,headRefOid"))
     counts = collections.Counter(
         re.findall(
@@ -60,6 +66,8 @@ def main():
         "assigned",
         len(now),
     )
+    for heading, ids in groups.items():
+        print(heading, len(ids), *ids)
     if args.since:
         old = assigned(args.since)
         print("Recheck", *[k for k in now if old.get(k) != now[k]])
