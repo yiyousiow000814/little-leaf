@@ -32,11 +32,11 @@ def rings(g):
     return [sh.get_coordinates(r)[:-1] for r in(g.exterior,*g.interiors)]
 def inset(c,b):
     a=np.roll(c,1,0);e=np.roll(c,-1,0);u=c-a;v=e-c;u/=np.maximum(np.hypot(*u.T),1e-9)[:,None];v/=np.maximum(np.hypot(*v.T),1e-9)[:,None];n1=np.c_[-u[:,1],u[:,0]];n2=np.c_[-v[:,1],v[:,0]];m=n1+n2;k=np.maximum((m*n1).sum(1),.35);return c-m/k[:,None]*b
-def body(g,z0,z1,side,top=None,b=.012,uv=None,lean=(0,0),col=None,T=None,cap=True,bot=False):
+def body(g,z0,z1,side,top=None,b=.012,uv=None,lean=(0,0),col=None,T=None,cap=True,bot=False,sm=.004):
     """竖着拉起来：侧面、倒角、顶。z 可以是数或者 f(c)。侧面 UV 是米：沿墙的长度、真实高度，所以转角两面砖层对齐"""
     for q in sh.get_parts(g):
         if q.geom_type!='Polygon' or q.area<5e-4:continue
-        q=sh.simplify(q,.004);f0=z0 if callable(z0) else (lambda c:np.full(len(c),z0));f1=z1 if callable(z1) else (lambda c:np.full(len(c),z1));ins=[];c0_=[]
+        q=sh.simplify(q,sm);f0=z0 if callable(z0) else (lambda c:np.full(len(c),z0));f1=z1 if callable(z1) else (lambda c:np.full(len(c),z1));ins=[];c0_=[]
         for c in rings(q):
             k=np.hypot(*(c-np.roll(c,1,0)).T)>.004;c=c[k];n=len(c)
             if n<3:continue
@@ -79,7 +79,7 @@ def slab(g,f,mat,uv=(1.,1.)):        # 贴地的一层面：顶面加一圈 30 �
     for q in sh.get_parts(g):
         if q.geom_type!='Polygon' or q.area<.02:continue
         global UA
-        if mat=='院子_草':q=max(sh.get_parts(sh.simplify(q,.012)),key=lambda t:t.area)
+        if mat=='院子_草':q=max(sh.get_parts(sh.simplify(q,.012 if DRY else .025)),key=lambda t:t.area)
         if mat.endswith('石板') or mat=='人行道补边':r=sh.get_coordinates(sh.oriented_envelope(q));d=max((r[1]-r[0],r[2]-r[1]),key=lambda v:v@v);d=d/max(np.hypot(*d),1e-9);UA=(np.array([[d[0],-d[1]],[d[1],d[0]]]),r[0])
         body(q,lambda c:f(c)-.30,f,mat,b=0,uv=(2.4,2.4) if UA is not None else uv);UA=None;
         for t_ in sh.get_parts(sh.simplify(q,.03)):           # 碰撞只要顶面
@@ -120,20 +120,26 @@ for i_,o in enumerate(J['平台']):
                 else:slab(q,lambda c,zf=zf:np.full(len(c),zf),'外面_草')
             g=pdiff(sh.make_valid(g),sh.union_all([q.buffer(.005) for q in out]),grid_size=.0005)
     if ok(g):slab(g,plane(o),'院子_草')
-import importlib.util
+def thin(V,nv,f):        # 平的地方少用三角形：和原来的地最多差 1.5 厘米，边上的点不动
+    if DRY or len(f)<40:return f.reshape(-1)
+    import ctypes as ct_;from meshoptimizer._loader import lib as L_
+    k,g_=np.unique(f,return_inverse=True);P=np.ascontiguousarray((V[k]-V[k].mean(0)).astype('f4'));N=np.ascontiguousarray(nv[k].astype('f4'));g_=np.ascontiguousarray(g_.reshape(-1).astype('u4'));d=np.zeros_like(g_);w_=np.full(3,.05,'f4');z_=ct_.c_size_t;p_=ct_.c_void_p
+    h=L_.meshopt_simplifyWithAttributes;h.argtypes=[p_,p_,z_,p_,z_,z_,p_,z_,p_,z_,p_,z_,ct_.c_float,ct_.c_uint,p_];h.restype=z_
+    n=h(d.ctypes.data,g_.ctypes.data,len(g_),P.ctypes.data,len(P),12,N.ctypes.data,12,w_.ctypes.data,3,None,3,.015,1|4,None)      # 1 边不动，4 误差用米
+    return k[d[:n].astype(int)]
 if os.path.exists(D+'/外面的地面.npz'):
     q=np.load(D+'/外面的地面.npz');V=np.c_[q['V'][:,0],q['Z'],q['V'][:,1]];F=q['F'];c=V[F].mean(1)
     if keep is not None:b=keep.buffer(4).bounds;F=F[(c[:,0]>b[0])&(c[:,0]<b[2])&(c[:,2]>b[1])&(c[:,2]<b[3])];c=V[F].mean(1)
     nv=np.zeros_like(V);fn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);fn=fn*np.sign(fn[:,1:2]+1e-12);[np.add.at(nv,F[:,k],fn) for k in range(3)];nv/=np.maximum(np.linalg.norm(nv,axis=1),1e-9)[:,None]
-    s=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]])[:,1]<0;F[s]=F[s][:,::-1];I_=(c[:,0]//CH_).astype(int);J_=(c[:,2]//CH_).astype(int)
+    s=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]])[:,1]<0;F[s]=F[s][:,::-1];F0_=F;F=thin(V,nv,F).reshape(-1,3);c=V[F].mean(1);I_=(c[:,0]//CH_).astype(int);J_=(c[:,2]//CH_).astype(int)
     for i,j in set(zip(I_.tolist(),J_.tolist())):
         f=F[(I_==i)&(J_==j)].reshape(-1);t=(P_:=V[f],nv[f],V[f][:,[0,2]],np.ones((len(f),3)));B.setdefault((i,j,'外面_草'),[]).append(t)
     # 面的边上往下接 40 厘米，跟院子、石板相接的地方从哪边看都不露缝
-    _,id_=np.unique(np.round(V,3),axis=0,return_inverse=True);id_=id_.reshape(-1);E_=np.r_[F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]];ke=np.sort(id_[E_],1);_,iv,ct=np.unique(ke,axis=0,return_inverse=True,return_counts=True);E_=E_[ct[iv.reshape(-1)]==1]
+    _,id_=np.unique(np.round(V,3),axis=0,return_inverse=True);id_=id_.reshape(-1);F=F0_;E_=np.r_[F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]];ke=np.sort(id_[E_],1);_,iv,ct=np.unique(ke,axis=0,return_inverse=True,return_counts=True);E_=E_[ct[iv.reshape(-1)]==1]
     if len(E_):
-        a,b=V[E_[:,0]],V[E_[:,1]];dn=np.array([0,.4,0]);Q=np.stack([a,b,b-dn,a,b-dn,a-dn,a,b-dn,b,a,a-dn,b-dn],1).reshape(-1,3);NQ=np.stack([nv[E_[:,k]] for k in(0,1,1,0,1,0,0,1,1,0,0,1)],1).reshape(-1,3);ce=(a+b)/2;I_=(ce[:,0]//CH_).astype(int);J_=(ce[:,2]//CH_).astype(int)
+        a,b=V[E_[:,0]],V[E_[:,1]];dn=np.array([0,.4,0]);no2=slice(None) if DRY else slice(6,None);Q=np.stack([a,b,b-dn,a,b-dn,a-dn,a,b-dn,b,a,a-dn,b-dn][no2],1).reshape(-1,3);NQ=np.stack([nv[E_[:,k]] for k in(0,1,1,0,1,0,0,1,1,0,0,1)[no2]],1).reshape(-1,3);ce=(a+b)/2;I_=(ce[:,0]//CH_).astype(int);J_=(ce[:,2]//CH_).astype(int)
         for i,j in set(zip(I_.tolist(),J_.tolist())):
-            k_=np.repeat((I_==i)&(J_==j),12);B.setdefault((i,j,'外面_草'),[]).append((Q[k_],NQ[k_],Q[k_][:,[0,2]],np.ones((k_.sum(),3))))
+            k_=np.repeat((I_==i)&(J_==j),12 if DRY else 6);B.setdefault((i,j,'外面_草'),[]).append((Q[k_],NQ[k_],Q[k_][:,[0,2]],np.ones((k_.sum(),3))))
 if J.get('草坡'):           # 没有墙的院子边：一小段草坡接到外面的地
     for o in J['草坡']:
         V=np.array([(x,z,y) for x,y,z in o['点']],float);F=np.array(o['面']);nn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);fl=nn[:,1]<0;F[fl]=F[fl][:,::-1];F=F[np.linalg.norm(nn,axis=1)>1e-6]
@@ -155,6 +161,11 @@ for nm_,mt in(('门口的地','门口_石板'),('人行道铺到墙脚','人行�
                 l=poly(l).buffer(0)
                 if l.is_empty:continue
                 slab(sh.segmentize(l,.2),(lambda c,f=f,g=g:f(c)+.011-.34*sh.distance(g,sh.points(c))),mt)
+PSQ=[]                  # 大门石柱占的地方：墙顶竖石到柱子为止，不从柱子里戳出来
+if DRY:
+    for q in J['大门']:
+        a,b=np.array(q['柱子'],float);L_=np.hypot(*(b-a));u=(b-a)/L_*((.36 if L_<2.2 else .46)/2-.004);n=np.array([-u[1],u[0]]);PSQ+=[Polygon([e-u-n,e+u-n,e+u+n,e-u+n]) for e in(a,b)]
+PSQ=sh.union_all(PSQ) if PSQ else Polygon()
 # 墙
 STY={'whitewall':'白','mudwall':'土','adobewall':'土'}
 def wallm(o):
@@ -166,10 +177,10 @@ for o in J['墙']:
     if g is None or not ok(g):continue
     s=wallm(o);top=o['顶'];T=o['厚'];side={'干':'墙_干垒石','石':'墙_石','白':'墙_白灰','土':'墙_土'}[s]
     zt=top-.11 if s=='干' else top
-    body(g,o['脚'],zt,side,b=.01,uv=(TW,TH) if s in('干','石') else None);body(g,o['脚'],top+.11,'碰撞',b=0,T=K)
+    body(g,o['脚'],zt,side,b=.01 if DRY else 0,cap=DRY or s=='干',uv=(TW,TH) if s in('干','石') else None,sm=.004 if DRY else .012);body(g,o['脚'],top+.11,'碰撞',b=0,T=K)
     C=g.buffer(.05 if s=='石' else .01 if s=='干' else .10,join_style='mitre',mitre_limit=2.5)
     if s in('石','土'):
-        body(C,top,top+.11,'压顶_石' if s=='石' else '压顶_土',b=.018 if s=='石' else .05,bot=True);continue
+        body(C,top,top+.11,'压顶_石' if s=='石' else '压顶_土',b=.018 if s=='石' else .05,bot=DRY or top-o['脚']>1.8,sm=.004 if DRY else .015);continue
     if s=='白':                     # 两面坡的瓦顶
         for l in L:
             for a,b in zip(l,l[1:]):
@@ -185,7 +196,7 @@ for o in J['墙']:
     for v in ends.values():
         if len(v)>1 and any(abs(v[0][1][0]*t[1][1]-v[0][1][1]*t[1][0])>.12 for t in v[1:]):
             q=sh.union_all([LineString([p,p+d*.19]).buffer(T/2+.01,cap_style='flat') for p,d in v]+[Point(v[0][0]).buffer(.1)]).convex_hull.intersection(C);body(q.buffer(-.004),zt,zt+.235,'压顶_竖石',b=.03,col=[1.05]*3);used.append(q)
-    U_=sh.union_all(used) if used else Polygon()
+    U_=sh.union_all([*used,PSQ])
     for l in L:
         for a,b in zip(l,l[1:]):
             Ln=np.hypot(*(b-a))
@@ -195,7 +206,7 @@ for o in J['墙']:
                 w=RG.uniform(.10,.19);w=Ln+.02-x if Ln+.02-x-w<.07 else w;q=Polygon([a+u*(x+.004)-n*(T/2+.01),a+u*(x+w-.004)-n*(T/2+.01),a+u*(x+w-.004)+n*(T/2+.01),a+u*(x+.004)+n*(T/2+.01)]).intersection(C).difference(U_);h=RG.uniform(.19,.25)
                 for t in sh.get_parts(q):
                     if t.geom_type=='Polygon' and t.area>.97*(w-.008)*(T+.02):m_=a+u*(x+w/2);INS.append((RG.integers(3),m_[0],zt-.02,m_[1],math.atan2(-u[1],u[0]),.10*RG.uniform(.5,1.4),w-.008,h+.02,T+.02,RG.uniform(.92,1.10)))
-                    elif t.geom_type=='Polygon' and t.area>.008:k_=RG.uniform(.92,1.10);body(t,zt,zt+h,'压顶_竖石',b=min(.026,w*.22),lean=u*.10*h*RG.uniform(.5,1.4),col=[k_,k_*RG.uniform(.985,1.01),k_*RG.uniform(.96,1.01)])
+                    elif t.geom_type=='Polygon' and t.area>.008:k_=RG.uniform(.92,1.10);body(t,zt,zt+h,'压顶_竖石',b=min(.026,w*.22),lean=u*.10*h*RG.uniform(.5,1.4)*(t.distance(PSQ)>.06),col=[k_,k_*RG.uniform(.985,1.01),k_*RG.uniform(.96,1.01)])
                 x+=w
             U_=U_.union(Polygon([a-n*.3,b-n*.3,b+n*.3,a+n*.3]))
 # 高墙：院子高度一条石线脚，每隔 5 米左右一道扶壁，不会是一大片光墙
@@ -234,10 +245,15 @@ for C in chain([w for w in J.get('高墙',[]) if ok(Point(np.mean(w['两头'],0)
 # 护栏
 up=.19 if DRY else .11
 for x,y,z,*_ in J['护栏柱子']:
-    if ok(Point(x,y)):INS.append((3,x,z,y,0.,0.,.11,1.12,.11,1.))
+    d_=_[1] if len(_)>1 else 0.
+    if ok(Point(x,y)):INS.append((3,x,z-d_,y,0.,0.,.11,1.12+d_,.11,1.))
 for r in J['护栏横杆']:
     a,b=np.array(r['两头']);l=np.hypot(*(b-a))
     if l<.05 or not ok(Point((a+b)/2)):continue
+    if not DRY:
+        u=(b-a)/l;t_=math.atan2(-u[1],u[0]);m_=(a+b)/2
+        for h in(.55,1.02):INS.append((8,m_[0],r['脚']+h,m_[1],t_,1. if h>1 else 0.,l,1.,1.,1.))      # 第 6 个数是 1 的那根带碰撞（1.1 米高的一片）
+        continue
     for h in(.55,1.02):box('栏杆_木',(a+b)/2,b-a,l,.07,r['脚']+h-.055,r['脚']+h+.055,.01)
     box('碰撞',(a+b)/2,b-a,l,.10,r['脚'],r['脚']+1.1,0,T=K)
 GP_=[np.array(q,float) for w in J['大门'] for q in w['柱子']]
@@ -259,7 +275,10 @@ for r in J.get('路缘石',[]):
     a,b=np.array(r['两头'],float);l=np.hypot(*(b-a))
     if not ok(Point((a+b)/2)):continue
     u=(b-a)/l;n_=max(1,int(round(l/.9)))
-    for k in range(n_):box('台阶_石',a+u*l*(k+.5)/n_,u,l/n_-.006,.14,r['脚'],r['高'],.012,col=[RG.uniform(.95,1.04)]*3)
+    if not DRY:
+        for k in range(n_):c=a+u*l*(k+.5)/n_;INS.append((9,c[0],r['高'],c[1],math.atan2(-u[1],u[0]),0.,(l/n_-.006)/.9,max(1.,(r['高']-r['脚'])/.45),1.,RG.uniform(.95,1.04)))
+    else:
+        for k in range(n_):box('台阶_石',a+u*l*(k+.5)/n_,u,l/n_-.006,.14,r['脚'],r['高'],.012,col=[RG.uniform(.95,1.04)]*3)
     box('碰撞',(a+b)/2,u,l,.14,r['脚'],r['高'],0,T=K)
 # 台阶和石板路
 PTH={}
@@ -331,14 +350,14 @@ if DRY:
             n=max(3,round((h+.25)/.33));hh=(h+.25)/n
             for k in range(n):w_=pw-(k%2)*.012;t=RG.uniform(.97,1.03);box('门柱_石',e,u,w_,w_,z-.25+hh*k+.003,z-.25+hh*(k+1)-.003,.018,col=[t]*3)
             box('门柱_石',e,u,pw-.03,pw-.03,z-.25,z+h-.01,0,col=[.84]*3);box('门柱帽_石',e,u,pw+.13,pw+.13,z+h,z+h+.11,.028);box('门柱帽_石',e,u,pw-.06,pw-.06,z+h+.105,z+h+.17,.028);box('碰撞',e,u,pw,pw,z-.25,z+h+.17,0,T=K)
-        nl=1 if small else 2;W_=(L-pw)/nl-.02;H_=min(.95,h-.22)
+        nl=1 if small else 2;W_=(L-pw-(.016 if small else .020))/nl;H_=min(.95,h-.22)
         for s in range(nl):
             T_={};hg=(a+u*(pw/2+.008)) if s==0 else (b-u*(pw/2+.008));d=u if s==0 else -u;bx=lambda mat,x,y,l,w,z0,z1,bv,T=T_,**k:box(mat,(x,y),(1,0),l,w,z0,z1,bv,T=T,**k)
-            yn=1. if (np.array([-d[1],d[0]])@ns)>0 else -1.;n=max(5,round(W_/.15))     # yn：本地 y 的哪一边是街
+            yn=1. if (np.array([-d[1],d[0]])@ns)>0 else -1.;sh_=.032;hg=hg-np.array([-d[1],d[0]])*yn*sh_     # yn：本地 y 的哪一边是街；铰链在门的背面，开九十度也不插进柱子
             from gate import leaf        # 用户点头的木板大门（11090）
             for mt_,g_ in leaf(W_,H_,yn,small=small,seed=gi*2+s).items():
-                f_=np.array(g_['f'],int).reshape(-1,3);N_=np.array(g_['n'],float);N_/=np.linalg.norm(N_,axis=1)[:,None];ii=f_.reshape(-1);T_.setdefault((0,0,mt_),[]).append((np.array(g_['v'],float)[ii],N_[ii],np.array(g_['u'],float)[ii],np.array(g_['c'],float)[ii]))
-            C_={};box('碰撞',(W_/2,0),(1,0),W_,.08,.07,.07+H_,0,T=C_);LEAF.append((f"大门{gi}_{'左右'[s]}",hg,z,math.atan2(-d[1],d[0]),T_,C_))
+                f_=np.array(g_['f'],int).reshape(-1,3);N_=np.array(g_['n'],float);N_/=np.linalg.norm(N_,axis=1)[:,None];ii=f_.reshape(-1);T_.setdefault((0,0,mt_),[]).append(((np.array(g_['v'],float)+[0,0,yn*sh_])[ii],N_[ii],np.array(g_['u'],float)[ii],np.array(g_['c'],float)[ii]))
+            C_={};box('碰撞',(W_/2,yn*(sh_+.008)),(1,0),W_,.08,.07,.07+H_,0,T=C_);LEAF.append((f"大门{gi}_{'左右'[s]}",hg,z,math.atan2(-d[1],d[0]),T_,C_))
 # —— 写 glb
 def glb(f,sel=None):
     bu=bytearray();acc=[];bv=[];me=[];no=[];mats=sorted({k[2] for k in(*B,*FAR,*[k for l in LEAF for k in l[4]],*[k for l in DST for k in l[1]])});M=[dict(name=m,pbrMetallicRoughness=dict(baseColorFactor=[*lin(COL[m]),1.],metallicFactor=0.,roughnessFactor=.92)) for m in mats];ex={}
@@ -356,28 +375,37 @@ def glb(f,sel=None):
     else:                # 别的地方：同一种砌法，贴图是浅灰的，乘上当地的色号
         im=[]
         for t in('石墙浅_颜色.jpg','干垒_法线_小.jpg','石板浅_颜色.jpg','石板_法线_小.jpg'):
-            d=open('/tmp/lv/tex/'+t,'rb').read()
-            while len(bu)%4:bu+=b'\0'
-            bv.append(dict(buffer=0,byteOffset=len(bu),byteLength=len(d)));bu+=d;im.append(dict(bufferView=len(bv)-1,mimeType='image/jpeg',name=t.split('.')[0]))
+            im.append(dict(uri='../共用/贴图/'+t,mimeType='image/jpeg',name=t.split('.')[0]))
         ex=dict(images=im,textures=[dict(source=k,sampler=0) for k in range(4)],samplers=[dict(wrapS=10497,wrapT=10497,magFilter=9729,minFilter=9987)])
         for m in M:
             k=0 if m['name'] in('墙_石','挡墙_石') else 2 if m['name'].endswith('石板') or m['name']=='人行道补边' else None
             if k is not None:p_=m['pbrMetallicRoughness'];p_['baseColorFactor']=[min(1.,v/.74) for v in lin(COL[m['name']])]+[1.];p_['baseColorTexture']=dict(index=k);m['normalTexture']=dict(index=k+1,scale=.4 if k==0 else .5)
-    def ac(a,ty,ct,mm=False):
+    QT=not DRY
+    def ac(a,ty,ct,mm=False,st=0):
         nonlocal bu
         while len(bu)%4:bu+=b'\0'
-        b=a.tobytes();bv.append(dict(buffer=0,byteOffset=len(bu),byteLength=len(b)));bu+=b;d=dict(bufferView=len(bv)-1,componentType=ct,count=len(a),type=ty)
+        b=a.tobytes();bv.append(dict(buffer=0,byteOffset=len(bu),byteLength=len(b),**(dict(byteStride=st,target=34962) if st else {})));bu+=b;d=dict(bufferView=len(bv)-1,componentType=ct,count=len(a),type=ty)
+        if ct==5120:d['normalized']=True
+        if st==8 and mm:a=a[:,:3]
         if mm:d.update(min=[float(v) for v in a.min(0)],max=[float(v) for v in a.max(0)])
         acc.append(d);return len(acc)-1
     TXM={m['name'] for m in M if 'baseColorTexture' in m.get('pbrMetallicRoughness',{})}
     nt=0
-    def mesh(S,ks,o,tag,name):
+    def mesh(S,ks,o,tag,name,qs=0):
         nonlocal nt
         pr=[]
         for k in sorted(ks,key=lambda q:q[2]):
-            P,N,U,C=[np.concatenate([q[e] for q in S[k]]) for e in range(4)];U=U if k[2] in TXM else U*0;Q=np.c_[np.round(P-o,4),np.round(N,3),np.round(U,4),np.round(C,3)].astype('f4');q,ix=np.unique(Q,axis=0,return_inverse=True);nt+=len(ix)//3;a=dict(POSITION=ac(q[:,:3].copy(),'VEC3',5126,True))
+            P,N,U,C=[np.concatenate([q[e] for q in S[k]]) for e in range(4)];U=U if k[2] in TXM else U*0;Q=np.c_[np.round(P-o,4),np.round(N,3),np.round(U,4),np.round(C,3)].astype('f4');
+            if qs:
+                Q[:,:3]=np.round((P-o)*qs);Q[:,3:6]=np.round(N*127);Q=Q[:,:3] if tag=='-colonly' else Q;t_=Q[:,:3].reshape(-1,3,3).astype(float);kk=np.repeat(np.linalg.norm(np.cross(t_[:,1]-t_[:,0],t_[:,2]-t_[:,0]),axis=1)>.5,3);Q=Q[kk]
+                if not len(Q):continue
+                q,ix=np.unique(Q,axis=0,return_inverse=True);a=dict(POSITION=ac(np.c_[q[:,:3],q[:,0]*0].astype('<i2'),'VEC3',5122,True,8))
+                if tag!='-colonly':a.update(NORMAL=ac(np.c_[q[:,3:6],q[:,0]*0].astype('i1'),'VEC3',5120,False,4))
+            else:
+                q,ix=np.unique(Q,axis=0,return_inverse=True);a=dict(POSITION=ac(q[:,:3].copy(),'VEC3',5126,True))
+                if tag!='-colonly':a.update(NORMAL=ac(q[:,3:6].copy(),'VEC3',5126))
+            nt+=ix.size//3
             if tag!='-colonly':
-                a.update(NORMAL=ac(q[:,3:6].copy(),'VEC3',5126))
                 if k[2] in TXM:a.update(TEXCOORD_0=ac(q[:,6:8].copy(),'VEC2',5126))
                 if np.ptp(q[:,8:11])>1e-6 or abs(q[0,8]-1)>1e-6:a.update(COLOR_0=ac(q[:,8:11].copy(),'VEC3',5126))
             ix=ix.reshape(-1);p=dict(attributes=a,indices=ac(ix.astype('u2' if len(q)<65535 else 'u4'),'SCALAR',5123 if len(q)<65535 else 5125))
@@ -389,7 +417,11 @@ def glb(f,sel=None):
         for k in S:
             if sel is None or k[:2] in sel:cs.setdefault(k[:2]+((1,) if k[2]=='外面_草' and tag=='' else (0,)),[]).append(k)
         for (i,j,ld),ks in sorted(cs.items()):
-            o=np.array([(i+.5)*CH_,0.,(j+.5)*CH_]);nn_=f'外面的地_{i}_{j}-col' if ld else f'块_{i}_{j}{tag}';no.append(dict(name=nn_,mesh=mesh(S,ks,o,tag,nn_.split('-')[0]),translation=o.tolist()))
+            o=np.array([(i+.5)*CH_,0.,(j+.5)*CH_]);nn_=f'外面的地_{i}_{j}-col' if ld else f'块_{i}_{j}{tag}';qs=0
+            if QT:
+                Y_=np.concatenate([q[0] for k in ks for q in S[k]]);o[1]=round(float(Y_[:,1].min()+Y_[:,1].max())/2);m_=np.abs(Y_-o).max();qs=next((v for v in(512,256,128) if m_*v<32700),0)
+            m__=mesh(S,ks,o,tag,nn_.split('-')[0],qs)
+            no.append(dict(name=nn_,mesh=m__,translation=o.tolist(),**(dict(scale=[1/qs]*3) if qs else {})))
     top=len(no)
     for nme,hg,z,yaw,T_,C_ in LEAF:
         if sel is not None and (int(hg[0]//CH_),int(hg[1]//CH_)) not in sel:continue
@@ -400,8 +432,11 @@ def glb(f,sel=None):
         for S,tag in((T_,''),(C_,'-colonly')):no.append(dict(name=f'门前台阶_{h_}{tag}',mesh=mesh(S,list(S),o,tag,f'门前台阶_{h_}'),translation=[float(v) for v in o]))
     ro=[i for i,n_ in enumerate(no) if not n_['name'].endswith('碰撞-colonly')]
     while len(bu)%4:bu+=b'\0'
-    js=json.dumps(dict(asset=dict(version='2.0',generator='little-leaf 整平'),scene=0,scenes=[dict(nodes=ro)],nodes=no,meshes=me,materials=M,accessors=acc,bufferViews=bv,buffers=[dict(byteLength=len(bu))],**ex),ensure_ascii=False,separators=(',',':')).encode();js+=b' '*(-len(js)%4)
+    js=json.dumps(dict(asset=dict(version='2.0',generator='little-leaf 整平'),**(dict(extensionsUsed=['KHR_mesh_quantization']) if QT else {}),scene=0,scenes=[dict(nodes=ro)],nodes=no,meshes=me,materials=M,accessors=acc,bufferViews=bv,buffers=[dict(byteLength=len(bu))],**ex),ensure_ascii=False,separators=(',',':')).encode();js+=b' '*(-len(js)%4)
     open(f,'wb').write(struct.pack('<III',0x46546C67,2,28+len(js)+len(bu))+struct.pack('<II',len(js),0x4E4F534A)+js+struct.pack('<II',len(bu),0x004E4942)+bytes(bu));print(f,round(os.path.getsize(f)/1e6,1),'MB 三角形',nt)
+if not DRY and J['平台']:          # 重复件要认当地的木头和石头颜色：埋在院子下面两米的小三角，只带材质
+    x,y=J['平台'][0]['中心'];z=J['平台'][0]['高']-2
+    for m_ in('栏杆_木','台阶_石'):put(m_,[(x,z,y),(x+.1,z,y),(x,z,y+.1)],[(0,2,1)])
 if INS:
     I=np.array(INS,'<f4');I=I[np.lexsort((I[:,0],I[:,3]//CH_,I[:,1]//CH_))];I.tofile(D+('/重复件.bin' if not only else '/重复件_'+'_'.join(map(str,only))+'.bin'));print('重复件',len(I))
 import glob
