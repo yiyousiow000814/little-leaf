@@ -369,17 +369,21 @@ var aerial_height:=0.
 var mai_batch2_terrain=preload("res://terrain/places/mai_batch2_terrain.gd").new()
 var mai_batch2_page_modes := {}
 const MaiBasement := preload("res://terrain/places/mai_basement_cut.gd")
+const MaiBasementLand := preload("res://terrain/land_mai_basement.gdshader")
+const LandMaterialTransfer := preload("res://terrain/places/b20_variants.gd")
 var mai_basement = MaiBasement.new()
 var mai_basement_page := -1
 var mai_basement_visual:MeshInstance3D
 var mai_basement_material:ShaderMaterial
 
 # Exact author basement cut belongs only to the active source terrain page.
-# Disable the old page material before releasing the replacement node.
+# Restore the original shader on the same page material before releasing the
+# replacement node. Cover, old near patches and live sky updates share it.
 func _release_mai_basement(index:int):
 	if mai_basement_page!=index:return
-	if is_instance_valid(mai_basement_material):
+	if is_instance_valid(mai_basement_material) and mai_basement_material.shader==MaiBasementLand:
 		mai_basement_material.set_shader_parameter("mai_basement_cut",false)
+		LandMaterialTransfer.retaining_material(mai_basement_material,MATS)
 	if is_instance_valid(mai_basement_visual):
 		mai_basement_visual.hide()
 		mai_basement_visual.queue_free()
@@ -390,11 +394,17 @@ func _release_mai_basement(index:int):
 
 func _prepare_mai_basement(index:int,origin:Vector2i,material:ShaderMaterial,lift:Image):
 	if origin!=MaiBasement.PAGE:return
+	# Never replace the shared world bed, any water/other regional material,
+	# or a receiver variant. refresh_page provides this page's private duplicate.
+	if material in mats or material.shader!=MATS or tiles[index].material_override!=material:
+		push_error("Maiqiu 11051 basement requires its original private page material; retain old ground")
+		return
 	if not mai_basement.configure(origin,dem,lift):
 		push_error("Maiqiu 11051 basement exact terrain cap failed; retain old ground")
 		return
 	mai_basement_page=index
 	mai_basement_material=material
+	LandMaterialTransfer.retaining_material(material,MaiBasementLand)
 	material.set_shader_parameter("mai_basement_quad",MaiBasement.quad_local())
 	material.set_shader_parameter("mai_basement_cut",true)
 
@@ -418,7 +428,7 @@ func _sync_mai_basement(index:int):
 			var tier:=grids.find(actual)
 			if tier>=0:stride=6*(1<<tier)
 	var local_mesh:ArrayMesh=mai_basement.mesh(stride)
-	if local_mesh==null or tiles[index].material_override!=mai_basement_material:
+	if local_mesh==null or tiles[index].material_override!=mai_basement_material or mai_basement_material.shader!=MaiBasementLand:
 		push_error("Maiqiu 11051 basement visible terrain LOD unknown; retain old ground")
 		_release_mai_basement(index)
 		return

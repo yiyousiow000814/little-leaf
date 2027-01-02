@@ -12,9 +12,6 @@ uniform sampler2D shape_map : filter_linear, repeat_disable;
 uniform sampler2D pigment : filter_linear_mipmap, repeat_enable;
 uniform bool connected=false;
 uniform bool fine_page=false;
-// Only connected Maiqiu source page 9_11 while its author ground is mounted.
-uniform bool mai_basement_cut=false;
-uniform vec2 mai_basement_quad[4];
 uniform sampler2D lift : filter_linear,repeat_disable;
 uniform sampler2D local_tint : filter_linear,repeat_disable;
 uniform sampler2D tunnel_cut : filter_linear,repeat_disable;
@@ -74,11 +71,6 @@ void vertex(){
  if(layer<2){
   v.xz=min(v.xz,extent-3.);
   VERTEX.xz=v.xz-MODEL_MATRIX[3].xz;
-  // The clipped replacement mesh already carries the old triangle
-  // height or author cap in its vertices. All ordinary terrain keeps
-  // the original height sampling path, including every other region.
-  bool mai_basement_surface=mai_basement_cut && connected && fine_page && layer==0 && UV.y==17.;
-  if(!mai_basement_surface){
   if(!(connected && layer==1 && UV.y>1.5))
    v.y= (layer==0 ? textureLod(ground,v.xz/extent,0.).r : textureLod(runoff,v.xz/extent,0.).r)+VERTEX.y;
   if(layer==0 && connected && fine_page) {
@@ -96,7 +88,6 @@ void vertex(){
       v.y=mix(v.y,textureLod(ground,v.xz/extent,0.).r,smoothstep(0.,.5,max(wash_map.r,wash_map.g)));
       v.y+=18.*textureLod(canyon_rim,rim_uv,0.).r-3.5*wash_map.a;
     }
-  }
   }
   VERTEX.y=v.y;
  }
@@ -147,24 +138,7 @@ bool river_site(vec2 pos){
  }
  return inside;
 }
-// Exact author quad in local metres: same native points and cross
-// product as MaiBasementCut.inside. No raster/one-metre feather.
-bool mai_basement_inside(vec2 at){
- if(at.x<7307. || at.x>7318. || at.y<8645. || at.y>8656.)return false;
- vec2 q=at-vec2(7307.,8645.);
- for(int i=0;i<4;i++){
-  vec2 a=mai_basement_quad[i], b=mai_basement_quad[(i+1)%4];
-  vec2 e=b-a, d=q-a;
-  if(e.x*d.y-e.y*d.x<0.)return false;
- }
- return true;
-}
 void fragment(){
- if(mai_basement_cut && connected && fine_page && layer==0){
-  bool inside=mai_basement_inside(p.xz);
-  bool replacement=water_margin==17.;
-  if((inside && !replacement) || (!inside && replacement))discard;
- }
  if(dong_road && (layer==3 || (layer==0 && fine_page)) && all(lessThan(abs(p.xz-vec2(14750.,6830.)),vec2(240.,80.)))
     && texture(dong_mask,(p.xz-vec2(14510.,6750.))/vec2(480.,160.)).r>.5)discard;
  if(ring_road && layer==0 && fine_page && all(lessThan(abs(p.xz-vec2(4140.,2840.)),vec2(120.,90.)))
