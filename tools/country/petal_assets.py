@@ -13,14 +13,17 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT/'game/terrain/petals'
 QA = ROOT/'docs/design/godot3d/homes/night/lamps'
-SOURCE = 'f8a58fa9:docs/design/world/codex/共用/路灯/款式/'
+# The released B19 v3 source; both Port models retain their exact v2 content.
+B19 = '149b8e3c1218b301ae9795184b8171dbd70fb36c'
+SOURCE = 'docs/design/world/codex/共用/路灯/款式/'
 STYLES = ['小叶镇_大街_高', '小叶镇_大街_低', '星川_步行街_高', '星川_步行街_低', '灯河港_街上_高', '灯河港_街上_低']
 
 
 def original(path):
     if len(sys.argv)>1:
         return (Path(sys.argv[1])/path).read_bytes()
-    return subprocess.check_output(['git','-c','gc.auto=0','show',SOURCE+path],cwd=ROOT)
+    ref = B19
+    return subprocess.check_output(['git','-c','gc.auto=0','show',f'{ref}:{SOURCE}{path}'],cwd=ROOT)
 
 
 def load(b,metadata=None):
@@ -83,7 +86,7 @@ def main():
                 d[lod].append([mat,len(coords[0]),len(faces)])
                 for a in coords+[faces]:
                     stream.write(a.tobytes())
-            table.append({'path': path,'sha256': hashlib.sha256(raw).hexdigest(),'lights': lights,'lift': d["lift"],
+            table.append({'path': path,'source_revision': B19,'sha256': hashlib.sha256(raw).hexdigest(),'lights': lights,'lift': d["lift"],
                               'triangles': sum(r[2] for r in d[lod]),'primitives': d[lod]})
         assert [m[0] for m in d['near']]==[m[0] for m in d['far']]
     meta=json.dumps(manifest,separators=(',',':'),ensure_ascii=False).encode()

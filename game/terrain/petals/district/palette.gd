@@ -5,9 +5,12 @@ var cache := {}
 var paper: ImageTexture
 const SHADERS = {
 	"glass": preload("res://terrain/petals/district/glass.gdshader"),
-	"glow2": preload("res://terrain/petals/district/glow2.gdshader"),
+	"glow2": preload("res://terrain/petals/v3/glow2.gdshader"),
+	"glow2_legacy": preload("res://terrain/petals/district/glow2.gdshader"),
 	"glow3": preload("res://terrain/petals/district/glow3.gdshader"),
-	"light": preload("res://terrain/petals/district/light.gdshader"),
+	"light": preload("res://terrain/petals/v3/light.gdshader"),
+	"light_legacy": preload("res://terrain/petals/district/light.gdshader"),
+	"sprout": preload("res://terrain/petals/v3/sprout.gdshader"),
 	"paper": preload("res://terrain/petals/district/paper.gdshader"),
 	"pierced": preload("res://terrain/petals/district/pierced.gdshader"),
 	"shaft": preload("res://terrain/petals/district/shaft.gdshader"),
@@ -33,7 +36,13 @@ func grain() -> Texture2D:
 	return cache["_g"]
 func col(c: String) -> Color: return Color(c)
 func stuff(place: String, n: String) -> Material:
+	# Two exact boundary duplicates retain the original White Crane-low glass.
+	if place=="b19_hold:白鹤城_大街" and n=="光_月": return sh("glow2_legacy",{kind=3,fibre=grain(),power=1.})
+	# B20 holds retain their previous glass, including the shared light shader.
+	if place.begins_with("沙漠绿洲") and n=="光_芯": return sh("light_legacy",{hue=col("ffe9bf"),power=1.9})
 	if place.begins_with("小叶") and n=="铁": return sh("stuff",{kind=1,base=col("2c5a40"),dark=col("142c24"),wash=col("ffe08c"),sky=col("8fa8e8")})
+	if place.begins_with("小叶") and n=="光_叶": return sh("sprout",{kind=0,fibre=grain(),power=1.5 if place.ends_with("墙上") else 1.})
+	if place.begins_with("小叶") and n=="光_滴": return sh("sprout",{kind=1,fibre=grain()})
 	if place.begins_with("森林") and n=="木": return sh("stuff",{kind=3,base=col("8a5a38"),dark=col("4a2e20"),wash=col("ffb04c"),sky=col("7f8ad8")})
 	if place.begins_with("小村子") and n=="木": return sh("stuff",{kind=3,base=col("a07a58"),dark=col("5e4436"),wash=col("ffa858"),sky=col("7f8ad8")})
 	if place.begins_with("红") and n=="石": return sh("stuff",{kind=5,base=col("a8705a"),dark=col("6a4038"),wash=col("ffb060"),sky=col("8d86d0")})
@@ -87,6 +96,8 @@ func stuff(place: String, n: String) -> Material:
 		"光_月": return sh("glow2",{kind=3,fibre=grain(),power=1.45 if place.ends_with("墙上") else 1.})
 		"光_白": return sh("light",{hue=col("ffe9c6"),power=1.75})
 		"光_芯": return sh("light",{hue=col("ffe9bf"),power=1.9})
+		"光_背": return sh("light",{hue=col("ffe9c6"),power=1.1})
+		"光_缝": return sh("light",{hue=col("ffa447"),power=1.25,glass=col("e8a65c")})
 		"光_槽": return sh("light",{hue=col("ffd79a"),power=1.7})
 		"光_纸": return sh("paper",{span=2.4+(LIFT[2] if LIFT.size() else 0.),wall=place.ends_with("檐下"),leaves=paper,fibre=grain()})
 		"光_玻璃":

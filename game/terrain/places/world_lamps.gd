@@ -203,6 +203,13 @@ func setup(rows: Dictionary, styled: Dictionary = {}) -> Dictionary:
 	if not usable_b20:push_warning("B20: land source changed; retain original light styles pending review")
 	for row in rows["new"]+rows["old"]:
 		var uid:=int(row[10])
+		# Keep the one unresolved Snowgate workshop lamp exactly as shipped.
+		# Its shell contains a separate old lamp; no cut or relocation is authorized.
+		if uid==13180 and row[6]=="snowgate" and styles.has(uid) and styles[uid][0]=="小村子_路口和村口_高":
+			styles[uid][0]=models.B19_HELD_HIGH
+		# The matching source pedestal faces still exist across district boundaries.
+		if ((uid==11135 and row[6]=="star") or (uid==11463 and row[6]=="crane")) and styles.has(uid) and styles[uid][0]=="白鹤城_大街_低":
+			styles[uid][0]=models.B19_HELD_CRANE_LOW
 		if not usable_b20 or row[6]!="oasis" or not B20_SELECTION.eligible(uid) or not styles.has(uid):continue
 		var original:String=styles[uid][0]
 		if original not in ["沙漠绿洲_大街_高","沙漠绿洲_大街_低"]:continue

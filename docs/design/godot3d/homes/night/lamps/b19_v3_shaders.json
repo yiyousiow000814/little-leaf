@@ -1,0 +1,46 @@
+{
+  "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+  "design_head": "68e262ed22fb84dade84a4a472c9733eb06835f1",
+  "authored": {
+    "sh/glow2.gdshader": {
+      "blob": "bdd718ab80ce2e348298e1aa93c9e328de4374fc",
+      "prev": "e18e9ef4bbac27b50452be492dff50712d6cac15",
+      "sha256": "733b34dd83ec27fdd6d8370e6a777e68b2ce41f5bddfeac192d6bbe629a4168c",
+      "bytes": 9001
+    },
+    "sh/light.gdshader": {
+      "blob": "e49a3eb2231a257fc7ab2b14b901e082207d643b",
+      "prev": "4b19a70cecf15fc6d847f13a43d626b5db707c73",
+      "sha256": "bf25262b9a17fe8b84ce5210404fd12543a4254f7472661db604091d443e1071",
+      "bytes": 688
+    },
+    "sh/sprout.gdshader": {
+      "blob": "cb9bd4f404cee49e8a91a39a1e229ea0400b6f51",
+      "prev": null,
+      "sha256": "0efad2bab1658905aea2c749d9c353301527d7e3771fc02d0d6d277b7bc5ca2c",
+      "bytes": 2859
+    },
+    "lamp4.gd": {
+      "blob": "dc5983b0b25c863cff6f1e313e0c0f8ad6ee7815",
+      "prev": "a972cdec5926db32f2dbe2a84d82c0c3e6ffacc0",
+      "sha256": "6cf3eacddfb31745616f06cecf352f2dc5d8f9b4bdf7dae46e3bd89a44d7c5e7",
+      "bytes": 12515
+    }
+  },
+  "integration": {
+    "runtime_relative_position": "dusk.gdshaderinc / relative_clip",
+    "runtime_lit": "dusk.gdshaderinc / brightness(INSTANCE_CUSTOM, MODEL_MATRIX[3].xyz, CAMERA_POSITION_WORLD)",
+    "legacy_oasis": "keep original district/light.gdshader for held Oasis optics; existing B20 v3 shaft and all other B20 material paths unchanged",
+    "light_pool": "unchanged; production authored light mask already excludes its fixture layer",
+    "source_model_dimensions": "exact GLB arrays; no scale or position changes",
+    "held_snowgate_13180": "Exact c98d22ac village-high model bytes, original core light shader, unchanged source tuples/scale/rotation/position/collision. Internal bank alias only; original shell cut unresolved.",
+    "vertex_color": "Explicit white instance color only for styles actually using v3/sprout or v3/glow2, verified native Compatibility diagnostic: default MultiMesh drops the GLB COLOR.rgb channels; passthrough restores authored veins and warm night gradient. Existing B20 color mode and held #13180 are unchanged.",
+    "held_boundary_lamps": "IDs 11135 (Xingchuan) and 11463 (White Crane) retain exact c98d22ac White Crane-low bank bytes, original district/glow2 shader and original instance color mode. Each has 72 exact old pedestal faces in a neighboring district source packet. No cut/relocation authorized.",
+    "review_whitespace_normalization": "Trailing whitespace only removed after native tests. Full whitespace-separated source tokens are identical."
+  },
+  "adapted": {
+    "glow2.gdshader": "fa9ac752806afeb8360476e0a9b246778a85c62558cb67e767c55c17313af801",
+    "light.gdshader": "83870daf43cae80b3d79039ba02f2c693d9993586b6947267197a3bb837e9263",
+    "sprout.gdshader": "0a6f605411cfaec0c87d9793190361fcbdf412cb908a1b79cce21410afee40c4"
+  }
+}

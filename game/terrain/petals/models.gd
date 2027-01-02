@@ -13,8 +13,11 @@ const PORT_HIGH := "灯河港_街上_高"
 const PORT_LOW := "灯河港_街上_低"
 const BUD := preload("res://terrain/petals/glass.gdshader")
 const SURFACE := preload("res://terrain/petals/stuff.gdshader")
-const EMITTER := preload("res://terrain/petals/light.gdshader")
-const GLASS := preload("res://terrain/petals/glow2.gdshader")
+const EMITTER := preload("res://terrain/petals/v3/light.gdshader")
+const HELD_EMITTER := preload("res://terrain/petals/light.gdshader")
+const B19_HELD_HIGH := "b19_hold:小村子_路口和村口_高"
+const B19_HELD_CRANE_LOW := "b19_hold:白鹤城_大街_低"
+const SPROUT := preload("res://terrain/petals/v3/sprout.gdshader")
 const HALO := preload("res://terrain/petals/halo.gdshader")
 var palette = preload("res://terrain/petals/district/palette.gd").new()
 var _fixtures := {}
@@ -23,6 +26,10 @@ var _sources := {}
 var _quads := {}
 var _lifts := {}
 var _centres := {}
+# Compatibility needs an explicit white instance color to keep authored
+# COLOR.rgb channels for B19 v3 leaf/glass formulas. Scope to actual shader users.
+const B19_COLOR_SHADERS := ["res://terrain/petals/v3/sprout.gdshader", "res://terrain/petals/v3/glow2.gdshader"]
+var _b19_vertex_color := {}
 
 func _init():
 	_load_bank(DATA)
@@ -68,6 +75,7 @@ func _load_bank(path:String):
 				target.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
 				target.surface_set_name(index,part[0])
 				var key:String=part[0]
+				if style==B19_HELD_HIGH and key=="光_芯":key="b19_hold:光_芯"
 				if style in [PORT_HIGH,PORT_LOW]:
 					if key=="铁":key="铸铁"
 					if key=="光_玻璃":key=style
@@ -80,6 +88,9 @@ func _load_bank(path:String):
 					target.surface_set_material(index,_materials[token])
 				else:
 					target.surface_set_material(index,_material(key))
+				var attached: Material = target.surface_get_material(index)
+				if attached is ShaderMaterial and attached.shader.resource_path in B19_COLOR_SHADERS:
+					_b19_vertex_color[style]=true
 			_fixtures[style].append(target)
 	assert(p==size)
 	if district_bank:
@@ -134,16 +145,25 @@ func _material(key:String) -> ShaderMaterial:
 				"铁":params={kind=1,base=Color("2c5a40"),dark=Color("142c24"),wash=Color("ffe08c"),sky=Color("8fa8e8")}
 				"石":params={kind=5,base=Color("a39f9c"),dark=Color("6d6a72"),wash=Color("ffb870"),sky=Color("8f98d8")}
 				"金属":params={kind=6,base=Color("b9b2a8"),dark=Color("6c6c78"),wash=Color("ffe6c4"),sky=Color("8fa8e8")}
-		"光_芯","光_白":
+		"b19_hold:光_芯":
+			mat.shader=HELD_EMITTER
+			params={hue=Color("ffe9bf"),power=1.9}
+		"光_芯","光_白","光_背":
 			mat.shader=EMITTER
-			params={hue=Color("ffe9bf"),power=1.9} if key=="光_芯" else {hue=Color("ffe9c6"),power=1.75}
+			match key:
+				"光_芯":params={hue=Color("ffe9bf"),power=1.9}
+				"光_白":params={hue=Color("ffe9c6"),power=1.75}
+				"光_背":params={hue=Color("ffe9c6"),power=1.1}
 		"光_叶":
-			mat.shader=GLASS
+			mat.shader=SPROUT
 			var noise := FastNoiseLite.new()
 			noise.frequency=.03
 			var image := noise.get_seamless_image(128,128)
 			image.generate_mipmaps()
-			params={fibre=ImageTexture.create_from_image(image),power=1.}
+			params={kind=0,fibre=ImageTexture.create_from_image(image),power=1.}
+		"光_滴":
+			mat.shader=SPROUT
+			params={kind=1,fibre=_material("光_叶").get_shader_parameter("fibre")}
 		PORT_HIGH,PORT_LOW:
 			mat.shader=BUD
 			var buds:Array[Vector4]=[]
@@ -208,7 +228,7 @@ func _instances(parent:Node3D,model:Mesh,transforms:Array,custom:Array,keep_vert
 
 func batch(parent:Node3D,style:String,transforms:Array,custom:Array=[],far_lod:bool=false) -> MultiMeshInstance3D:
 	assert(custom.is_empty() or custom.size()==transforms.size())
-	var group := _instances(parent,mesh(style,far_lod),transforms,custom,B20_SELECTION.is_v3(style))
+	var group := _instances(parent,mesh(style,far_lod),transforms,custom,B20_SELECTION.is_v3(style) or _b19_vertex_color.has(style))
 	group.layers=2
 	if _quads.has(style):
 		var centers := []
