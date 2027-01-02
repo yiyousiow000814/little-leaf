@@ -1,0 +1,165 @@
+{
+  "source_A": "720968db7abfe10070c63e6e7e7dd68d48800ff9",
+  "source_B": "9b40405dd94bd013dfddff56557c98a93eff80ab",
+  "source_manager_report": "e874c452",
+  "status": "HOLD_NATIVE_DIAGNOSTIC_ONLY",
+  "variants": {
+    "A": {
+      "description": "baseline",
+      "files": {
+        "game/terrain/land.gdshader": {
+          "git": "b23700b0dee39a38bb4e0ef5e093dc0b1a50035d",
+          "sha256": "4a8b3da96e743ac0412e8026ea0437885cf25fde64d226a00f0c3264b2309f27",
+          "bytes": 23536
+        },
+        "game/terrain/cover/tuft.gdshader": {
+          "git": "0f160d158fd3b6c4c5490bb814e580cb0db2b414",
+          "sha256": "492b94efef6a45566d353e40329f4ad3d16ebcc9eff51ed18f02c5ef8386bf96",
+          "bytes": 4018
+        },
+        "game/terrain/places/b20_variants.gd": {
+          "git": "947aab7fe8d8b6b64f93fb0582260b7ac04030e1",
+          "sha256": "f2d66ad652d55dd7b3f87db5d2aeb9a7848d9c00de73f761f339bcfe6ad3cba7",
+          "bytes": 9576
+        }
+      }
+    },
+    "B": {
+      "description": "failed original author+integration",
+      "files": {
+        "game/terrain/land.gdshader": {
+          "git": "4caba443f5c26e427dea88e296bf73bd1eea511a",
+          "sha256": "db9c85ea68671512e77626ada6687c51e75b4cf194d3eecbd708a50238f8626d",
+          "bytes": 23687
+        },
+        "game/terrain/cover/tuft.gdshader": {
+          "git": "7f4685ded7241f9fe05072deaceba57fe794e640",
+          "sha256": "67a33fb06841b685919e79293c1f302d02e5d315871878c9fa066dabeb28b266",
+          "bytes": 4152
+        },
+        "game/terrain/places/b20_variants.gd": {
+          "git": "3b6e1fe5727a9a988ad081be601b4d2837a75f4b",
+          "sha256": "95739496cdf2cabd17b623d6f590ed78b6d5ada619b348da94bebe1fc39a8ed0",
+          "bytes": 9962
+        }
+      }
+    },
+    "LAND_ONLY": {
+      "description": "B public land, A tuft and exact A generated B20",
+      "files": {
+        "game/terrain/land.gdshader": {
+          "git": "4caba443f5c26e427dea88e296bf73bd1eea511a",
+          "sha256": "db9c85ea68671512e77626ada6687c51e75b4cf194d3eecbd708a50238f8626d",
+          "bytes": 23687
+        },
+        "game/terrain/cover/tuft.gdshader": {
+          "git": "0f160d158fd3b6c4c5490bb814e580cb0db2b414",
+          "sha256": "492b94efef6a45566d353e40329f4ad3d16ebcc9eff51ed18f02c5ef8386bf96",
+          "bytes": 4018
+        },
+        "game/terrain/places/b20_variants.gd": {
+          "git": "6e88ad0b2c64c008be684ae068d956c352ba76f7",
+          "sha256": "ed9e1de68bb0c4b8405ceb527cb7f4138fed3afb32cbb7fa7160004ec48e090d",
+          "bytes": 10167
+        }
+      }
+    },
+    "TUFT_ONLY": {
+      "description": "A public land, B tuft and A B20",
+      "files": {
+        "game/terrain/land.gdshader": {
+          "git": "b23700b0dee39a38bb4e0ef5e093dc0b1a50035d",
+          "sha256": "4a8b3da96e743ac0412e8026ea0437885cf25fde64d226a00f0c3264b2309f27",
+          "bytes": 23536
+        },
+        "game/terrain/cover/tuft.gdshader": {
+          "git": "7f4685ded7241f9fe05072deaceba57fe794e640",
+          "sha256": "67a33fb06841b685919e79293c1f302d02e5d315871878c9fa066dabeb28b266",
+          "bytes": 4152
+        },
+        "game/terrain/places/b20_variants.gd": {
+          "git": "947aab7fe8d8b6b64f93fb0582260b7ac04030e1",
+          "sha256": "f2d66ad652d55dd7b3f87db5d2aeb9a7848d9c00de73f761f339bcfe6ad3cba7",
+          "bytes": 9576
+        }
+      }
+    },
+    "B20_ONLY": {
+      "description": "A public land/tuft, exact B generated B20 branch",
+      "files": {
+        "game/terrain/land.gdshader": {
+          "git": "b23700b0dee39a38bb4e0ef5e093dc0b1a50035d",
+          "sha256": "4a8b3da96e743ac0412e8026ea0437885cf25fde64d226a00f0c3264b2309f27",
+          "bytes": 23536
+        },
+        "game/terrain/cover/tuft.gdshader": {
+          "git": "0f160d158fd3b6c4c5490bb814e580cb0db2b414",
+          "sha256": "492b94efef6a45566d353e40329f4ad3d16ebcc9eff51ed18f02c5ef8386bf96",
+          "bytes": 4018
+        },
+        "game/terrain/places/b20_variants.gd": {
+          "git": "e418a9e32736fc6d8d4761448000839086e45c6f",
+          "sha256": "9093583a0acb53029f148322daa54ad9977ce0517eebdc817a6a44145b2aebae",
+          "bytes": 11472
+        }
+      }
+    },
+    "LINEAR_B": {
+      "description": "B routes, only sRGB-to-linear transport for direct custom local accumulator (Forward+ unchanged)",
+      "files": {
+        "game/terrain/land.gdshader": {
+          "git": "8a531a7b4db43987e99ac24b24bfbb0f7495e568",
+          "sha256": "7b980a63419a11b9588dcd6123626c5ce3dba9d92ca8a7ecc3d16c0cc86d11b1",
+          "bytes": 23794
+        },
+        "game/terrain/cover/tuft.gdshader": {
+          "git": "d6e9dc1c662a3a03067a1abc48cf963bf29830a6",
+          "sha256": "491640237f5eba877dca540b6c11016a45cf79cdcda0fb79045b6b7335732b1f",
+          "bytes": 4272
+        },
+        "game/terrain/places/b20_variants.gd": {
+          "git": "e5514bb63eb2d1937fee25d2e9de2e6cc0c043b4",
+          "sha256": "aebe19d8c2366edacae67782acd0d1f9f16c2901ff51bfd08842897e7ce9bddb",
+          "bytes": 9962
+        }
+      }
+    }
+  },
+  "qa_files": {
+    "variants.json": {
+      "git": "b2cead2ab54d8d03bfe91533d4fdf3c6ae50621c",
+      "sha256": "d872533f4846a6cb2ca03451c2b5c05bd2a4de8692b57b2d494ae676053fd64c",
+      "bytes": 4588
+    },
+    "generated.json": {
+      "git": "783e91c23753074e49647b84539708fadebed6c0",
+      "sha256": "aa9ed3bcebfb833aacf8c579951bc7e9d6b58d10becb3e02783defef8979498d",
+      "bytes": 3902
+    },
+    "variant_probe.gd": {
+      "git": "9953b6404e9c48e60e4c91977cdd63360f78e5d0",
+      "sha256": "68181ff4e3b4d23c9200c11dda3c7cfcf8f9cd1147861f42860e392c18941f1a",
+      "bytes": 1135
+    },
+    "color_probe.gd": {
+      "git": "b9ebaccb60d0700adcc46c65da98a38c133378c5",
+      "sha256": "c102ac89d6df36494e9788eb5e9ea69ad0d43185a6024bf39925234c910e5626",
+      "bytes": 3073
+    },
+    "visual_light_diagnostic.gd": {
+      "git": "0f97b295a8da236306cda8b47055eda5941184e2",
+      "sha256": "5ce5367b9e8551b1e5c3515d8743f3f6f07da30229a39f3c9e490d2a04b57813",
+      "bytes": 10919
+    },
+    "REPORT.md": {
+      "git": "70b8f2c7b7bcc21caf733c2e10ce78df1e9bc2b3",
+      "sha256": "b98c74abc23bf0753b33cdd21a2756792ebdb01d0bbc92c67c48c413fa95815b",
+      "bytes": 8593
+    },
+    "manager_parse.log": {
+      "git": "771eb42085fbde88e19dbb14c6bedb74adb015d7",
+      "sha256": "a9912b85473f126d3f4f63ec824170c828df3473a292f866dde86cafda5b66da",
+      "bytes": 73
+    }
+  }
+}
