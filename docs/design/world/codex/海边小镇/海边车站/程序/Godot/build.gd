@@ -210,7 +210,7 @@ func _init():
 	solid.name = "碰撞"
 	keep(solid, top)
 	for p in cfg.parts:
-		var r = mesh(p.src, p.file, "", "in_" if p.get("indoor", false) else ("ho_" if p.file == "houses" else ""))
+		var r = mesh(p.src, p.file, "", "in_" if p.get("indoor", false) else ("ho_" if p.file in cfg.get("facade_on", ["houses"]) else ""))
 		if p.split:chunks(p, r[2], g)
 		else:part(p.name, r[0], g, p.far, p.near)
 		if p.solid:

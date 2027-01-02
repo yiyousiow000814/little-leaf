@@ -232,6 +232,12 @@ def coping(m, x0, x1, edge, side, y, depth=.55, c=STONE * 1.05):
             sec = sec[::-1]
         k = vary(c, .035)
         m.extrude(sec, [(p, y(p, edge), 0), (q, y(q, edge), 0)][:: 1], k, .4)
+    # 缝的底：往里缩一厘米的一整条，缝里看不到外面的草地
+    sec = np.array([(edge + side * (z - .010), h - .010) for z, h in [(-depth, 0)] + nose + [(0, -.125), (-.16, -.135)]])
+    if side < 0:
+        sec = sec[::-1]
+    for u, v in zip(xs, xs[1:]):
+        m.extrude(sec, [(u, y(u, edge), 0), (v, y(v, edge), 0)], np.clip(c * .66, 0, 1), .4)
 
 
 def tactile(flat, dots, x0, x1, za, zb, y, inner):

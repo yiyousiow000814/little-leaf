@@ -14,4 +14,4 @@ shader_parameter/warm = Color(1, 0.8, 0.52, 1)
 shader_parameter/daylight = 1.0
 shader_parameter/inner = 0.0
 shader_parameter/room = 1.0
-shader_parameter/facade = 1.0
+shader_parameter/facade = 0.0

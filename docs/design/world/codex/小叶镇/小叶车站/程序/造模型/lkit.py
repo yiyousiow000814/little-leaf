@@ -171,8 +171,8 @@ def win(m,g,P,d,o,q,shut=True,box=False,wc=CREAM):       # 白框十字窗，绿
     if box:flowers(m,P,d,n3,s0-.05,s1+.05,h0-.02)
 LEAFG=[col(c) for c in('#7fae5c','#93bd66','#6c9c55','#a8c874')];FLO=[col(c) for c in('#e8776a','#f08f84','#d95f6a','#fff3e6')]
 PD=dict(n=1.9,s=.74)          # 比以前多、比以前小
-def leafblob(m,c,r,n,size=.06,cols=LEAFG,up=.35):          # 一团叶子：整团像圆的那样受光，叶子是圆头的小片
-    c=np.asarray(c,float);r=np.asarray(r,float);fl=cols is not LEAFG;n=int(n*PD['n'] if not fl else n*.8);size=size*(PD['s'] if not fl else .9)
+def leafblob(m,c,r,n,size=.06,cols=LEAFG,up=.35,leaf=False):          # 一团叶子：整团像圆的那样受光，叶子是圆头的小片
+    c=np.asarray(c,float);r=np.asarray(r,float);fl=cols is not LEAFG and not leaf;n=int(n*PD['n'] if not fl else n*.8);size=size*(PD['s'] if not fl else .9)
     bl=[(unit(rng.normal(size=3)*[1,.6,1])*r*.5*[1,.8,1],rng.uniform(.42,.62)) for _ in range(5)]+[(np.zeros(3),.8)]
     for _ in range(n):
         o,k_=bl[rng.integers(6)];q=unit(rng.normal(size=3)*[1,.9,1]);p=c+o+q*r*k_*rng.uniform(.82,1.04)*(1.06 if fl else 1);puff=unit((p-c)/r*.7+q*.6+UP*.12);nn=unit(q+rng.normal(0,.5,3)+UP*up);u=unit(np.cross(nn,rng.normal(size=3)));v=np.cross(nn,u);s=size*rng.uniform(.7,1.25);d=np.clip(np.linalg.norm((p-c)/r),.5,1.1)
@@ -230,7 +230,7 @@ def lift(tag,cx,cz,base,h1,h2,s=1.05,door=(0,-1),up=None,roof=True,wood=False): 
     H=LFD['H'];lh=.20;W2=LFD['W']/2
     for o in((0,1),(0,-1),(1,0),(-1,0)):
         n=np.array([o[0],0,o[1]],float);r=np.array([o[1],0,-o[0]],float);put=lambda u,h,t:np.array([cx,0,cz])+r*u+UP*h+n*(s+.06+t);DL=[v for v,d in((base,door),(h1,up)) if tuple(d)==o]
-        lv=sorted({base+.12,h2}|set(np.linspace(base+.12,h2,max(3,round((h2-base)/1.25)+1))));sp=[(v-.02,v+H+lh) for v in DL]
+        lv=sorted({base+.12,h2}|set(np.linspace(base+.12,h2,max(3,round((h2-base)/LIFT.get('gap',1.25))+1))));sp=[(v-.02,v+H+lh) for v in DL]
         for h in lv:
             if any(a+.03<h<b-.02 for a,b in sp):
                 for e in(-1,1):a,b=sorted((e*(W2+.10),e*(s-.05)));lbx(m,put,a,b,h-.04,h+.04,-.105,-.015,FR)
@@ -243,7 +243,7 @@ def lift(tag,cx,cz,base,h1,h2,s=1.05,door=(0,-1),up=None,roof=True,wood=False): 
                 for e in(-1,1):g.quad([put(e*W2,a,-.06),put(e*s,a,-.06),put(e*s,b,-.06),put(e*W2,b,-.06)],LGLASS,0.,n)
             y=b
         for k,v in enumerate((base,h1)):
-            if v in DL and (k==0 or h1!=base):ldoor(put,.12,v,k+1,WD_,FR*1.02,MET,IR,LIFT['bg'],LIFT['open'] if k==0 else 0.,k==0,True,1,.10,lh);tuple(up)!=tuple(door) and k==1 and lleaves(put,.12,base,2,'轿',WD_,MET)
+            if v in DL and (k==0 or h1!=base):ldoor(put,.12,v,k+1,WD_,FR*1.02,MET,IR,LIFT['bg'],LIFT['open'] if k==0 else 0.,k==0,True,LIFT.get('side',(1,1))[k],.10,lh);tuple(up)!=tuple(door) and k==1 and lleaves(put,.12,base,2,'轿',WD_,MET)
     two=tuple(up)!=tuple(door);B_=up if two else (door[1],-door[0]);opp=two and abs(door[0]*up[0]+door[1]*up[1])>.5
     if opp:lcar2((cx,cz),base,door,.12,CREAM,WD_,MET,STONE)
     else:LFD['TWO']=two;lcar((cx,cz),base,door,B_,.12,CREAM,WD_,MET,STONE)
@@ -266,6 +266,7 @@ def lcar2(c,y,A,Tw,cream,wood,met,floor):          # 前后两边都有门的轿
         lb(-F,F,.09,.87,0,.003,wood*.55)
         for i in range(4):lb(-F+i*F/2+.008,-F+(i+1)*F/2-.008,.10,.86,0,.014,wood*(1.03 if i%2 else .98),1.)
         lb(-F,F,0,.10,0,.02,wood*.8,1.);lb(-F,F,.86,.90,0,.022,met);lrail(m,R,-F+.12,F-.12,.98,met)
+        if e<0 and LFD.get('MIR2'):lb(-F+.10,F-.10,1.06,2.06,0,.016,met);nn=unit(R(0,0,1)-R(0,0,0));mesh(nm+'_玻璃','glass').quad([R(-F+.13,1.09,.018),R(F-.13,1.09,.018),R(F-.13,2.03,.018),R(-F+.13,2.03,.018)],col('#c9dbe0'),0.,nn)
         if e>0:
             lb(-.19,.19,1.06,1.24,0,.016,met)
             for i,k_ in enumerate((1,2)):u=(-.07,.07)[i];ldisc(pa,R,u,1.15,.038,.0175,col('#fff1cf'));ldigit(m,R,k_,u,1.15,.034,.0185,col('#3b3836'))

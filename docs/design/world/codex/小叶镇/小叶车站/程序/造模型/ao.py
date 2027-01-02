@@ -1,6 +1,6 @@
 # 角落的明暗：烘进顶点颜色的 A。大面先切细，不然角落的深浅出不来
 import numpy as np
-_S=None;_B=None;BIG=.6;ROOM=False          # ROOM：房间的墙只看大面，家具、牌子、壁柱不在墙上留脏影
+_S=None;_B=None;BIG=.6;ROOM=False;SOFT=1.;POST=None          # ROOM：房间的墙只看大面，家具、牌子、壁柱不在墙上留脏影
 def split(A,L=.5,amin=.12):          # A=(v,n,c,uv,kd)，长的边从中间切开
     done=[];cur=[a.reshape(len(a)//3,3,-1) for a in A]
     for _ in range(40):
@@ -30,7 +30,8 @@ def ao(P,N,n=40):
     big=(_run(_B,P+N*.01,-N,.03)<.029)|ROOM;up=N[:,1]>.9
     for k,S,R in((big&~up,_B,1.5),(~big&~up,_S,1.5),(up,_S,1.9)):o[k]=_ao(S,P[k],N[k],R,n)
     o[up]=np.maximum(o[up],.42)
-    return o
+    if ROOM:o[~up]=1-(1-o[~up])*SOFT
+    return o if POST is None else POST(P,o)
 def _ao(_S,P,N,R,n):
     g=np.random.RandomState(3);i=np.arange(n)+.5;r=np.sqrt(i/n);t=i*2.399963;D=np.c_[r*np.cos(t),r*np.sin(t),np.sqrt(1-i/n)]
     out=np.zeros(len(P),'f4')
@@ -57,3 +58,16 @@ def lamps(P,N,L):          # 晚上灯照多亮，烘进第二套 UV 的 x。L=[
             j=q[w]
             if len(j):t=np.maximum(r[j]-.42,.02);o[j]+=e[w]*(np.asarray(S.run((P[j]+N[j]*.02).astype('f4'),(d[j]/np.maximum(r[j],.05)[:,None]).astype('f4'),query='DISTANCE',dists=t.astype('f4')))>=t-.01)
     return np.c_[np.clip(o,0,1.5),np.zeros(len(o))].astype('<f4')
+
+def windows(P,N,W,k=.9):          # 白天窗光照多亮：每扇窗当一块发光的面，九个点。W=[(四角, 朝外的法线)]，返回 0 到 .98
+    P=np.asarray(P,'f8');N=np.asarray(N,'f8');o=np.zeros(len(P));big=((_run(_B,P+N*.01,-N,.03)<.029)|ROOM)&(N[:,1]<.9)
+    for Q,n in W:
+        Q=np.asarray(Q,'f8');n=np.asarray(n,'f8');A=np.linalg.norm(Q[1]-Q[0])*np.linalg.norm(Q[3]-Q[0]);s=[(a,b) for a in(.17,.5,.83) for b in(.17,.5,.83)]
+        for a,b in s:
+            w=Q[0]+(Q[1]-Q[0])*a+(Q[3]-Q[0])*b-n*.32;d=w-P;r=np.linalg.norm(d,axis=1);i=np.where((r<9.)&(d@n>-.05))[0]
+            if not len(i):continue
+            u=d[i]/np.maximum(r[i],.05)[:,None];e=A/9*np.clip(np.einsum('ij,ij->i',u,N[i])*.85+.15,0,1)*np.clip(u@n,0,1)**.7/np.maximum(r[i]**1.5,.5);q=i[e>.0006];e=e[e>.0006]
+            for S,m in((_B,big[q]),(_S,~big[q])):
+                j=q[m]
+                if len(j):t=np.maximum(r[j]-.05,.02);o[j]+=e[m]*(np.asarray(S.run((P[j]+N[j]*.02).astype('f4'),(d[j]/np.maximum(r[j],.05)[:,None]).astype('f4'),query='DISTANCE',dists=t.astype('f4')))>=t-.01)
+    return .98*(1-np.exp(-o*k))

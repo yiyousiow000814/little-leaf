@@ -4,7 +4,10 @@ _rz=[7052.1,7062.1,7072.1,7082,7092,7102,7112,7122,7132,7141.9,7151.9,7161.8,717
 rd=_PI(np.array(_rz)-7115,np.array(_rh)-65.10)
 _kx=[7056,7060,7064,7068,7072,7076,7080,7084,7088,7092,7096,7100,7104,7108,7112,7116,7120,7124,7128,7132,7136,7140,7144,7148,7152,7156,7160,7164]
 _kv=[9293.60,9293.93,9294.20,9294.39,9294.50,9294.56,9294.55,9294.50,9294.37,9294.20,9293.99,9293.77,9293.53,9293.25,9293.02,9292.73,9292.44,9292.16,9291.87,9291.58,9291.28,9290.96,9290.64,9290.31,9289.95,9289.54,9289.09,9288.59]
-zk=_PI(np.array(_kx)-7115.,9333-np.array(_kv))          # 路边线
+zk0=_PI(np.array(_kx)-7115.,9333-np.array(_kv))          # 环镇路原来的路边线
+_bp=_PI([-60,-26,-25.4,-22.6,-22,15,15.6,18.4,19,60],[0,0,.06,1.94,2,2,1.94,.06,0,0])          # 正门前凸出去 2 米：门口有 4 米宽，种得下树，过马路也短一点
+zk=lambda x:zk0(x)+_bp(x)
+TRX=(-11.6,-16.4,-21.2);TRZ=lambda x:float(zk(x))-.95          # 街树，游戏里种小叶镇的圆树
 pv=lambda x:float(rd(x))+.13
 W0,W1=-42.,42.;XA=9.6;XR=14.6;ZN=36.58;ZS=39.05;ZC0=12.4          # 挡墙从正门两边 9.6 米开始；斜道到 14.6 米；斑马线在 12.4
 WP,WT,WF=col('#dccfb6'),STONE*1.02,STONE*1.03
@@ -37,9 +40,11 @@ for a,b,lo in((W0,NX1-.05,34.88),(NX1-.05,-XA,ZN+.30),(-XA,-8.02,35.02),(-8.02,8
 ys_=lambda x,z:ys(x)
 for a,b,lo,hi in((NX0,-XR,35.0,ZN),(-XR,-XA,35.0,ZN),(XA,XR,35.0,ZS-.3),(XR,SX0,35.0,ZS-.3)):pavs('wkp',a,b,C_(lo),C_(hi),ys_,WF,.8,.52 if a<0 else .75)
 # 路边石
-_xk=np.linspace(W0,W1,71)
+_xk=np.unique(np.r_[np.linspace(W0,W1,71),-26,-25.4,-22.6,-22,15,15.6,18.4,19])
 for a,b in zip(_xk,_xk[1:]):
     p,q=[np.array([x,yw1(x,float(zk(x))-.1)-.13,float(zk(x))-.10]) for x in(a+.004,b-.004)];mesh('wkk').beam(p,q,.20,.30,vary(STONE,.03),.2,.022)
+for a,b in zip(_xk,_xk[1:]):          # 路边石底下垫一条，斜着收的两头不会漏
+    mesh('wkp').quad([(a,yw1(a,zke(a))-.055,zke(a)-.04),(b,yw1(b,zke(b))-.055,zke(b)-.04),(b,yw1(b,zke(b))-.055,float(zk(b))-.01),(a,yw1(a,zke(a))-.055,float(zk(a))-.01)],WP*.72,.4,UP)
 # 挡土墙：跟站房石脚同一种石头
 def swall(a,b,out,lo,hi,ref,th=.30,seed=3,row=.30):
     m=mesh('wkw');Rr=np.random.RandomState(seed);a,b=np.array(a,float),np.array(b,float);L=np.linalg.norm(b-a);d=(b-a)/L;o=np.array(out,float);P=lambda u,h,t:np.array([a[0]+d[0]*u+o[0]*t,h,a[1]+d[1]*u+o[1]*t]);k=max(1,round(L/.8));U=np.linspace(0,L,k+1);n3=np.array([o[0],0,o[1]])
@@ -49,7 +54,7 @@ def swall(a,b,out,lo,hi,ref,th=.30,seed=3,row=.30):
     for r in range(r0,r1+1):
         u=0.
         while u<L-1e-6:
-            w=Rr.uniform(.44,.88);w=L-u if L-u-w<.34 else w;uc=u+w/2;h0=max(ref+r*row,lo(uc)-.10);h1=min(ref+(r+1)*row,hi(uc)-.01);c=np.clip(FOOT[Rr.randint(5)]*Rr.uniform(.95,1.05),0,1);t=Rr.uniform(0,.018)
+            w=Rr.uniform(.44,.88);w=L-u if L-u-w<.34 else w;uc=u+w/2;h0=max(ref+r*row,lo(uc)-.26);h1=min(ref+(r+1)*row,hi(uc)-.01);c=np.clip(FOOT[Rr.randint(5)]*Rr.uniform(.95,1.05),0,1);t=Rr.uniform(0,.018)
             if h1-h0>.05:m.beam(P(u+.008,(h0+h1)/2,-.055+t),P(u+w-.008,(h0+h1)/2,-.055+t),.11,h1-h0-.016,c,.2,min(.024,(h1-h0)/4))
             u+=w
 def cap(P,w=.42,h=.10):          # 压顶石，一块一块
@@ -98,7 +103,7 @@ hand(SX0,5.,SX1,YS,ZJ+.42,1)
 # 石阶里边的挡墙，拐过来挡住草坡
 swall((SX0-.1,ZJ-.0),(W1,ZJ-.0),(0,1),lambda u:ysc(SX0-.1+u)-.1,lambda u:5.,5.,seed=6);swall((W1-.0,ZJ-.1),(W1,ZS+.5),(-1,0),lambda u:YS-.1,lambda u:5.-(5.-YS-.25)*u/(ZS+.6-ZJ),5.,seed=8)
 cap([(SX0-.1,5.,ZJ-.17),(W1+.20,5.,ZJ-.17)]);cap([(W1+.17,5.,ZJ+.04),(W1+.17,YS+.25,ZS+.5)]);irail(mesh('wkr'),[(SX0-.05,5.1,ZJ-.17),(W1+.17,5.1,ZJ-.17)],h=1.06);irail(mesh('wkr'),[(W1+.17,5.1,ZJ-.17),(W1+.17,YS+.45,ZS+.20)],h=1.06,first=False)
-swall((W1+.34,ZS+.5),(W1+.34,ZJ-.38),(1,0),lambda u:YS-.15,lambda u:YS+.25+(5.-YS-.25)*min(1,u/(ZS+.46-ZJ)),5.,seed=15);swall((W1+.34,ZS+.48),(W1,ZS+.48),(0,1),lambda u:YS-.15,lambda u:YS+.25,5.,seed=16)
+swall((W1+.34,ZS+.5),(W1+.34,ZJ-.38),(1,0),lambda u:YS-.62,lambda u:YS+.25+(5.-YS-.25)*min(1,u/(ZS+.46-ZJ)),5.,seed=15);swall((W1+.34,ZS+.48),(W1,ZS+.48),(0,1),lambda u:YS-.62,lambda u:YS+.25,5.,seed=16)
 swall((SX0,35.0),(SX0,ZJ-.05),(1,0),lambda u:4.7,lambda u:5.,5.,seed=9);cap([(SX0-.15,5.,35.02),(SX0-.15,5.,ZJ-.33)]);irail(mesh('wkr'),[(SX0-.15,5.1,35.1),(SX0-.15,5.1,ZJ-.2)],h=1.06)
 # 墙头的石墩，上面一盏小灯笼
 def pier(x,z,y0,y1):
@@ -113,7 +118,7 @@ def pier(x,z,y0,y1):
     for i in range(6):a=i*PI/3;f.tube([(c[0]+math.cos(a)*.092,c[1]+.15,c[2]+math.sin(a)*.092),(c[0]+math.cos(a)*.14,c[1]+.45,c[2]+math.sin(a)*.14)],.008,IR,0.,5,False)
 for x,z in((-XA,ZN+.15),(XA,ZS-.15)):pier(x,z,pv(x),pv(x)+.98)
 PIERS=[(-XA,ZN+.15,pv(-XA)),(XA,ZS-.15,pv(XA)),(W1+.17,ZS+.42,YS-.05),(W1+.17,ZJ-.17,5.0),(W0+.27,ZI-.13,pv(W0)-.05)]
-for x,z,y in PIERS[2:]:pier(x,z,y,y+1.0);mesh('wkw').box((.50,1.5,.50),(x,y-.76,z),FOOT[1],.2,.022)
+for x,z,y in PIERS[2:]:pier(x,z,y,y+1.0);mesh('wkw').box((.50,y-min(y-1.5,YS-.62),.50),(x,(y+min(y-1.5,YS-.62))/2-.01,z),FOOT[1],.2,.022)
 # 墙上的壁灯，照雨棚下面
 for x in(-33.15,-22.65,-12.2,12.2,22.65,33.1):wlamp(mesh('glow'),mesh('wkr'),x,7.12,HZ1+.01,1)
 # 南半边头两根柱子下面垫石头，正门山墙脚补一层石头
@@ -132,8 +137,13 @@ while x<BX[1]-.25:
     h=Rb.uniform(.20,.38);leafblob(mesh('wkpl','leaf'),(x,pv(x)+.10+h*.8,ZS+.30),(.28,h,.23),int(70+120*h),.072)
     if Rb.rand()<.75:leafblob(mesh('wkpl','leaf'),(x+Rb.uniform(-.1,.1),pv(x)+.13+h*1.2,ZS+.34),(.22,.13,.18),18,.042,FLO)
     x+=Rb.uniform(.36,.55)
+# 树坑：四条石边，里面是土
+for x in TRX:
+    z=TRZ(x);y=max(yw1(x+i,z+j) for i in(-.55,.55) for j in(-.55,.55))+.03;m=mesh('wkk')
+    for s_ in(-1,1):m.box((1.16,.16,.11),(x,y-.05,z+s_*.525),STONE,.2,.016);m.box((.11,.16,.94),(x+s_*.525,y-.05,z),STONE,.2,.016)
+    m.quad([(x-.48,y-.01,z-.48),(x+.48,y-.01,z-.48),(x+.48,y-.01,z+.48),(x-.48,y-.01,z+.48)],col('#8c6f55'),.2,UP);leafblob(mesh('wkpl','leaf'),(x-.22,y+.07,z+.18),(.20,.12,.18),40,.055);leafblob(mesh('wkpl','leaf'),(x+.2,y+.07,z-.2),(.22,.12,.2),44,.055)
 # 盲道
-TY=col('#e9c766');_tz=_PI([-42,-38,-30,-20,-15,-12.5,-9,-4,0,5,9,13,20,30,42],[float(zk(-42))-.85,float(zk(-38))-.85,float(zk(-30))-.85,float(zk(-20))-.85,38.3,37.75,37.8,38.75,39.1,39.45,39.9,40.25,float(zk(20))-.95,float(zk(30))-1.1,float(zk(42))-1.2])
+TY=col('#e9c766');_tz=_PI([-42,-38,-30,-20,-15,-12.5,-9,-4,0,5,9,13,20,30,42],[float(zk(-42))-.85,float(zk(-38))-.85,float(zk(-30))-.85,37.95,37.95,37.8,37.85,38.75,39.1,39.45,39.9,40.25,float(zk(20))-.95,float(zk(30))-1.1,float(zk(42))-1.2])
 def ttile(p,d,dot=False):          # 30 厘米一块，条或者点
     m=mesh('wkt');up=.014 if .9<abs(p[0]-ZC0)<3.4 else 0.;d=np.array(d,float);d/=np.linalg.norm(d);s=np.array([-d[1],d[0]]);P=lambda a,b,h:(p[0]+d[0]*a+s[0]*b,yw1(p[0]+d[0]*a+s[0]*b,p[1]+d[1]*a+s[1]*b)+h+up,p[1]+d[1]*a+s[1]*b);c=vary(TY,.03)
     m.quad([P(-.147,-.147,.006),P(.147,-.147,.006),P(.147,.147,.006),P(-.147,.147,.006)],c,.3,UP)
@@ -156,7 +166,7 @@ for x in np.arange(-35,-15,6.):
 # 拍照用的路面，不进交付的场景
 TEST=[]
 def tq(q,c):TEST.append([[round(-z,3),round(float(y),3),round(float(x),3)] for x,y,z in q]+[c])
-K=lambda x:float(zk(np.clip(x,-59,49)))+((x-49)*.13 if x>49 else 0);R_=lambda x:float(rd(np.clip(x,-62.9,66.7)))
+K=lambda x:float(zk0(np.clip(x,-59,49)))+((x-49)*.13 if x>49 else 0);R_=lambda x:float(rd(np.clip(x,-62.9,66.7)))
 _w=[*np.linspace(-90,W0,17),*np.linspace(W0,W1,43)[1:],*np.linspace(W1,70,11)[1:]]
 for a,b in zip(_w,_w[1:]):
     tq([(a,R_(a),K(a)-.02),(b,R_(b),K(b)-.02),(b,R_(b),K(b)+13),(a,R_(a),K(a)+13)],'#a3a5b1')
@@ -164,11 +174,11 @@ for a,b in zip(_w,_w[1:]):
     if b<=W0+.01 or a>=W1-.01:tq([(a,R_(a)+.13,K(a)-3),(b,R_(b)+.13,K(b)-3),(b,R_(b)+.13,K(b)),(a,R_(a)+.13,K(a))],'#d6c9ae')
     if a>=W1-.1:tq([(x_,y_,z_) for x_,y_,z_ in((a,R_(a)+.13,K(a)-3),(b,R_(b)+.13,K(b)-3),(b,max(R_(b)+.13,4.9-.13*(b-42)),36.85),(a,max(R_(a)+.13,4.9-.13*(a-42)),36.85))],'#9fbf6e')
     if b<=W0+.1:tq([(a,R_(a)+.13,K(a)-3),(b,R_(b)+.13,K(b)-3),(b,4.96,32),(a,4.96,32)],'#9fbf6e')
-for i in range(13):z_=K(ZC0)+.45+i*.95;tq([(x_,R_(x_)+.012,z__) for x_,z__ in((ZC0-2,z_),(ZC0+2,z_),(ZC0+2,z_+.48),(ZC0-2,z_+.48))],'#ecebec')
+for i in range(11):z_=float(zk(ZC0))+.35+i*.95;tq([(x_,R_(x_)+.012,z__) for x_,z__ in((ZC0-2,z_),(ZC0+2,z_),(ZC0+2,z_+.48),(ZC0-2,z_+.48))],'#ecebec')
 for i in range(-22,18):
     a=i*4.;b=a+2.
     if abs(a+1-ZC0)>4:tq([(a,R_(a)+.012,K(a)+6.4),(b,R_(b)+.012,K(b)+6.4),(b,R_(b)+.012,K(b)+6.55),(a,R_(a)+.012,K(a)+6.55)],'#e6e5e8')
 tq([(W0,4.96,21.97),(NX0+.2,4.96,21.97),(NX0+.2,4.96,34.6),(W0,4.96,34.6)],'#9fbf6e');tq([(-90,4.96,21.97),(W0,4.96,21.97),(W0,4.96,32),(-90,4.96,32)],'#9fbf6e')
 tq([(37,4.96,21.97),(W1,4.9,21.97),(W1,4.9,36.8),(37,4.96,36.8)],'#9fbf6e');[tq([(a,4.9-.13*(a-42),21.97),(b,4.9-.13*(b-42),21.97),(b,max(R_(b)+.13,4.9-.13*(b-42)),36.85),(a,max(R_(a)+.13,4.9-.13*(a-42)),36.85)],'#9fbf6e') for a,b in zip(_w,_w[1:]) if a>=W1-.1]
-import json as _js;_js.dump(TEST,open('/tmp/t/walk_test.json','w'))
+import json as _js;_js.dump([[round(-TRZ(x),2),round(x,2),round(yw1(x,TRZ(x)),3)] for x in TRX],open('/tmp/t/walk_trees.json','w'));_js.dump(TEST,open('/tmp/t/walk_test.json','w'))
 print('人行道',dict(北头级数=Nn,每级=round(rn,3),南头级数=Ns,每级南=round(-rs,3),北端=round(YN,2),南端=round(YS,2)))

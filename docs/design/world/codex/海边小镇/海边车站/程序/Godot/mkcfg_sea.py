@@ -17,4 +17,4 @@ M=json.load(open('src_sea/lift_move.json'));pt=P['点'];sl=lambda i:{k:v for k,v
 LF=[dict(id=i,at=pt[f'电梯{i}'],a=[-1,0],b=[1,0],face=1.11,w=.92,rise=7.5,top=t,mirror=True,rope=True,slide=sl(i)) for i,t in((1,10.1),(2,10.24))]
 GL=[[p[0],round(p[1]-.25,3),p[2],.3,6.] for p in P['灯罩']]+[[round(p[0],3),round(p[1]-.3,3),round(p[2],3),.26,5.5] for p in P['吊灯'][::3]]
 LC_={'石':'#cfc3a8','漆白':'#f3efe2','漆蓝':'#4d8fa3','铜':'#c98f5a','光_透镜':'#fff3d6','光_芯':'#fff0cc'}
-json.dump(dict(id='sea',facade=1.0,shade_tint=[1.04,1.08,1.24],grained=.5,calm=.5,name='海边车站',origin=O,along=2,parts=parts,lamp=dict(src='海边小镇_大街和海边_低',at=G['lamps'],h=3.1,colors=LC_,color='#ffe0a8',energy=.5,range=9.),glow=GL,signs=S,clocks=C,lifts=LF,ballast=P['碎石'],tactile=P['盲道'],things=P['盒子_东西']),open('cfg_sea.json','w'),ensure_ascii=False)
+json.dump(dict(id='sea',facade=0.,shade_tint=[1.04,1.08,1.24],grained=.5,calm=.5,name='海边车站',origin=O,along=2,parts=parts,lamp=dict(src='海边小镇_大街和海边_低',at=G['lamps'],h=3.1,colors=LC_,color='#ffe0a8',energy=.5,range=9.),glow=GL,signs=S,clocks=C,lifts=LF,ballast=P['碎石'],tactile=P['盲道'],things=P['盒子_东西']),open('cfg_sea.json','w'),ensure_ascii=False)

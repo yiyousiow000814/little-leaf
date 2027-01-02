@@ -1,6 +1,10 @@
 # 小叶车站细模型：python3 leafst.py -> leaf.npz。x 沿轨道往南，z 往西（站房那边）为正，y=0 是海拔 65.10
 import json,math,numpy as np
 from lkit import *
+import lkit
+exec(open('/tmp/t/calm.py').read());CALM['块差']=.75;lkit.LIFT['gap']=2.6;lkit.LSM.update(STEEL=col('#c3cfd0'),MIR2=1)
+_f=open('/tmp/t/forin.py').read();exec(_f[_f.index('class Loc'):_f.index('def ring(')]);from soft import puff
+SIGN3=[];RB=col('#b58352');WC_=col('#f6efdf');MT_=col('#c3cfd0');SC_=col('#1f2f2b')          # RB：屋架，比天花木板深；WC_：候车厅天花和梁同一个白
 pe=[q for q in json.load(open('/tmp/x2/pe.json'))['月台边'] if q['站']=='小叶车站'];edges={}
 def ln(i,l):
     b=np.array([q['边'] for q in pe if q['月台']==i and l in q['线']][0]);b=b[np.argsort(b[:,1])];return lambda x:np.interp(x+7115,b[:,1],9333-b[:,0])
@@ -278,7 +282,7 @@ for s_ in(-1,1):sfoot(m,(s_*8,HZ1+.02),(s_*8,Z2+.05),(s_,0),F1,seed=8+s_);cornic
 Z3=HZ0-.35;archfill(m,*BO,F1+3.0,Z3,-1,cl,lights=False,rise=.55,both=.30)          # 通天桥厅：一直开着的大门洞
 for e_ in BO:m.beam((e_+(-.13 if e_<-5 else .13),F1,Z3-.03),(e_+(-.13 if e_<-5 else .13),F1+3.1,Z3-.03),.26,.10,STONE,.2,.02,up=(0,0,1))
 m.beam((BO[0]-.3,F1+3.13,Z3-.05),(BO[1]+.3,F1+3.13,Z3-.05),.14,.22,STONE,.2,.02)
-LIN=.30;li=mesh('hall_in');WI=col('#eed9c0')          # 站房里面的底：白墙、地、天花，游戏里有了室内就把它盖住
+LIN=.30;li=mesh('hall_in');WI=col('#f6ead6')          # 站房里面的底：白墙、地、天花，游戏里有了室内就把它盖住
 def lin(a,b,out,H,h=4.06):panel(li,a,b,out,F1-.01,F1+h,WI,0.,H)
 QH=lambda cs,g:[(c-g-.75,c-g+.75,F1+.8,F1+3.2) for c in sorted(cs)]
 a0=-HX+LIN;z0_,z1_=HZ0+LIN,HZ1-LIN
@@ -289,24 +293,44 @@ Z4=HZ1+.1;lin((-7.7,Z4),(7.7,Z4),(0,1),[(6.1,9.3,F1-.01,F1+3.)]);lin((-7.7,Z2-LI
 for x_,o_ in((-7.7,1),(7.7,-1)):lin((x_,Z4),(x_,Z2-LIN),(o_,0),[])
 for s_ in(-1,1):li.quad([(s_*1.6,F1,z1_),(s_*1.6,F1+3.,z1_),(s_*1.6,F1+3.,Z4),(s_*1.6,F1,Z4)],WI,0.,(-s_,0,0))
 li.quad([(-1.6,F1+3.,z1_),(1.6,F1+3.,z1_),(1.6,F1+3.,Z4),(-1.6,F1+3.,Z4)],WI,0.,(0,-1,0))
+def winrev(ax,pl,a,b,y0,y1,o,dep=.17,sill=True,m=None):          # ax='z'：墙在 z=pl，窗顺着 x；o 朝屋里
+    m=m or li;Q=(lambda u,h,q=0.:np.array([u,h,pl+o*q])) if ax=='z' else (lambda u,h,q=0.:np.array([pl+o*q,h,u]));n3=Q(0,0,1)-Q(0,0,0);d=Q(1,0)-Q(0,0)
+    for u,e in((a,1),(b,-1)):m.quad([Q(u,y0),Q(u,y1),Q(u,y1,-dep),Q(u,y0,-dep)],WHITE*.98,0.,d*e);m.beam(Q(u-e*.05,y0,.014),Q(u-e*.05,y1+.10,.014),.10,.04,WHITE,0.,.008,up=n3)
+    m.quad([Q(a,y1),Q(b,y1),Q(b,y1,-dep),Q(a,y1,-dep)],WHITE*.96,0.,-UP);m.beam(Q(a-.10,y1+.05,.016),Q(b+.10,y1+.05,.016),.045,.10,WHITE,0.,.008)
+    if sill:m.quad([Q(a,y0),Q(b,y0),Q(b,y0,-dep),Q(a,y0,-dep)],WHITE*.98,0.,UP);m.beam(Q(a-.14,y0-.022,.05),Q(b+.14,y0-.022,.05),.18,.05,WHITE,0.,.012)
+for c in N1:
+    if 9<abs(c)<HX-1.2:
+        winrev('z',z1_,c-.75,c+.75,F1+.8,F1+3.2,-1)
+        if not -15<c<-12:winrev('z',z0_,c-.75,c+.75,F1+.8,F1+3.2,1)
+for x_,o_ in((a0,1),(HX-LIN,-1)):[winrev('x',x_,HZ0+s-.75,HZ0+s+.75,F1+.8,F1+3.2,o_) for s in(2.6,6.5,10.4)]
+winrev('z',z0_,*BO,F1,F1+3.,1,.40,False)
+for c in(-5.7,5.7):winrev('z',Z2-LIN,c-.8,c+.8,F1+.9,F1+3.1,-1)
+def bceil(m,P,z0,z1,W,ZB,UB,n,bw=.08):          # 木天花：贴着梁的地方暗一圈
+    of=(0,.05,.12,.22,.36);c0=vary(BOARD*.97,.02)
+    def cut(a,b,B):return np.unique(np.round([a,b]+[q+s*(bw+o) for q in B for s in(-1,1) for o in of if a<q+s*(bw+o)<b],4))
+    d=lambda v,B:max(0,min([abs(v-q) for q in B]+[9.])-bw)
+    Zs,Us=cut(z0,z1,ZB),cut(0,W,UB)
+    for a,b in zip(Zs,Zs[1:]):
+        for p,q in zip(Us,Us[1:]):
+            k=(1-.36*math.exp(-d((a+b)/2,ZB)/.11))*(1-.28*math.exp(-d((p+q)/2,UB)/.09));m.quad([P(p,a),P(p,b),P(q,b),P(q,a)],c0*np.array([k,k**1.08,k**1.12]),1.3+.14,n,uv=np.array([(a,p),(b,p),(b,q),(a,q)]))
 yc=lambda x:F1+10.6-.7125*abs(x)-.26
-li.quad([(-7.7,F1+4.06,z1_),(7.7,F1+4.06,z1_),(7.7,F1+4.06,Z4),(-7.7,F1+4.06,Z4)],WI,0.,UP);li.beam((-7.7,F1+4.10,z1_+.2),(7.7,F1+4.10,z1_+.2),.56,.12,POST,1.,.014)
+li.quad([(-7.7,F1+4.06,z1_),(7.7,F1+4.06,z1_),(7.7,F1+4.06,Z4),(-7.7,F1+4.06,Z4)],WI,0.,UP);li.beam((-7.7,F1+4.10,z1_+.2),(7.7,F1+4.10,z1_+.2),.56,.12,RB,1.,.014)
 for zi_,oz,r_,zo in((z0_,1,4.6,HZ0-.35),(Z2-LIN,-1,4.6,Z2)):          # 两头的尖墙，拱窗对着外面的拱窗
     AA=np.linspace(PI,0,25);h0=F1+3.7;QQ=[(-7.7,h0)]+[(r_*math.cos(t),h0+r_*.98*math.sin(t)) for t in AA]+[(7.7,h0)];lo=F1+4.06
     for (a,p_),(b,q_) in zip(QQ,QQ[1:]):
         if max(p_,q_)<yc((a+b)/2):li.quad([(a,max(p_,lo),zi_),(b,max(q_,lo),zi_),(b,yc(b),zi_),(a,yc(a),zi_)],WI,0.,(0,0,oz))
     for (a,p_),(b,q_) in zip(QQ[1:-1],QQ[2:-1]):li.quad([(a,p_,zi_),(b,q_,zi_),(b,q_,zo-oz*-.3),(a,p_,zo-oz*-.3)],WHITE*.95,0.,unit(np.array([-(a+b)/2,-(p_+q_)/2+h0,0])))
-    li.beam((-7.7,F1+4.12,zi_+oz*.05),(7.7,F1+4.12,zi_+oz*.05),.12,.16,POST,1.,.014)
+    li.beam((-7.7,F1+4.12,zi_+oz*.05),(7.7,F1+4.12,zi_+oz*.05),.12,.16,RB,1.,.014)
 for s_ in(-1,1):
-    li.quad([(s_*7.7,F1+4.05,z0_),(s_*7.7,F1+4.05,Z2-LIN),(s_*7.7,yc(7.7),Z2-LIN),(s_*7.7,yc(7.7),z0_)],WI,0.,(-s_,0,0));kk=math.hypot(1,.7125);li.beam((s_*7.66,F1+4.12,z0_),(s_*7.66,F1+4.12,Z2-LIN),.16,.22,POST,1.,.014)
+    li.quad([(s_*7.7,F1+4.05,z0_),(s_*7.7,F1+4.05,Z2-LIN),(s_*7.7,yc(7.7),Z2-LIN),(s_*7.7,yc(7.7),z0_)],WI,0.,(-s_,0,0));kk=math.hypot(1,.7125);li.beam((s_*7.66,F1+4.12,z0_),(s_*7.66,F1+4.12,Z2-LIN),.16,.22,RB,1.,.014)
     for a,b in zip(np.linspace(z0_,Z2-LIN,7),np.linspace(z0_,Z2-LIN,7)[1:]):
-        li.quad([(s_*7.7,yc(7.7),a),(s_*7.7,yc(7.7),b),(0,yc(0),b),(0,yc(0),a)],vary(BOARD,.02),1.3+.14,unit(np.array([-s_*.7125,-1,0])),uv=np.array([(a,0),(b,0),(b,7.7*kk),(a,7.7*kk)]))
-    for z_ in(z0_+.25,25.3,28.4,31.5,z1_+.2,Z2-LIN-.2):li.beam((s_*7.7,yc(7.7)-.13,z_),(0,yc(0)-.13,z_),.16,.26,POST,1.,.014)
-    for f_ in(.34,.67):li.beam((s_*7.7*(1-f_),yc(7.7*(1-f_))-.06,z0_),(s_*7.7*(1-f_),yc(7.7*(1-f_))-.06,Z2-LIN),.10,.12,POST*1.03,1.,.01)
-li.beam((0,yc(0)-.12,z0_),(0,yc(0)-.12,Z2-LIN),.14,.24,POST,1.,.014)
+        bceil(li,lambda u,z:(s_*(7.7-u/kk),yc(7.7-u/kk),z),a,b,7.7*kk,(z0_+.25,25.3,28.4,31.5,z1_+.2,Z2-LIN-.2),(0.,7.7*kk*.34,7.7*kk*.67,7.7*kk),unit(np.array([-s_*.7125,-1,0])))
+    for z_ in(z0_+.25,25.3,28.4,31.5,z1_+.2,Z2-LIN-.2):li.beam((s_*7.7,yc(7.7)-.13,z_),(0,yc(0)-.13,z_),.16,.26,RB,1.,.014)
+    for f_ in(.34,.67):li.beam((s_*7.7*(1-f_),yc(7.7*(1-f_))-.06,z0_),(s_*7.7*(1-f_),yc(7.7*(1-f_))-.06,Z2-LIN),.10,.12,RB*1.03,1.,.01)
+li.beam((0,yc(0)-.12,z0_),(0,yc(0)-.12,Z2-LIN),.14,.24,RB,1.,.014)
 for z_ in(25.3,28.4,31.5):
-    li.beam((-7.7,F1+4.86,z_),(7.7,F1+4.86,z_),.18,.28,POST,1.,.016);li.beam((0,F1+4.9,z_),(0,yc(0)-.2,z_),.16,.18,POST,1.,.014,up=(0,0,1));li.beam((-3.3,yc(3.3)-.35,z_),(3.3,yc(3.3)-.35,z_),.14,.20,POST,1.,.014)
-    for s_ in(-1,1):li.beam((s_*.05,F1+5.1,z_),(s_*3.1,yc(3.1)-.4,z_),.12,.14,POST,1.,.012);li.tube([(s_*7.62,F1+3.3+1.45*math.sin(t),z_) if 0 else (s_*(7.62-1.35*(1-math.cos(t))),F1+3.35+1.4*math.sin(t),z_) for t in np.linspace(0,PI/2,9)],.065,POST*.96,1.,8)
+    li.beam((-7.7,F1+4.86,z_),(7.7,F1+4.86,z_),.18,.28,RB,1.,.016);li.beam((0,F1+4.9,z_),(0,yc(0)-.2,z_),.16,.18,RB,1.,.014,up=(0,0,1));li.beam((-3.3,yc(3.3)-.35,z_),(3.3,yc(3.3)-.35,z_),.14,.20,RB,1.,.014)
+    for s_ in(-1,1):li.beam((s_*.05,F1+5.1,z_),(s_*3.1,yc(3.1)-.4,z_),.12,.14,RB,1.,.012);li.tube([(s_*7.62,F1+3.3+1.45*math.sin(t),z_) if 0 else (s_*(7.62-1.35*(1-math.cos(t))),F1+3.35+1.4*math.sin(t),z_) for t in np.linspace(0,PI/2,9)],.065,RB*.96,1.,8)
 GP=mesh('glow','paper')
 for x_,z_ in((-3.6,25.3),(3.6,25.3),(-3.6,31.5),(3.6,31.5)):pend(GP,li,(x_,F1+3.55,z_),F1+4.75,.36)
 G2=mesh('glow2','paper')
@@ -351,44 +375,34 @@ for i_,(a,b,c,d) in enumerate(TW):
     for k_ in range(4):hf.box(((b-a)/4-.06,.66,.14),(a+(b-a)*(k_+.5)/4,F1+.50,zt-.055),IR*1.05,0.,.014)
     for x_ in(a+.5,b-.5):cast(hf,x_,[(zt-.12,F1+c-.38),(zt-.16,F1+c-.18),(zt-.32,F1+c-.06)],.045,[.045,.04,.035],IR2)
     hc.quad([(a,F1+c+.16,zt+.05),(b,F1+c+.16,zt+.05),(b,F1+d,zt+.05),(a,F1+d,zt+.05)],LGLASS,0.,(0,0,-1))
-    for x_ in(a+.02,m_,b-.02):hf.beam((x_,F1+c,zt+.05),(x_,F1+d,zt+.05),.05,.06,IR,0.,.008,up=(0,0,1))
-    hf.beam((a,F1+c+.17,zt+.05),(b,F1+c+.17,zt+.05),.05,.04,YELLOW*.85,0.,.008)
+    for x_ in(a+.015,b-.015):hf.beam((x_,F1+c+.03,zt+.05),(x_,F1+d,zt+.05),.03,.04,MT_,0.,.006,up=(0,0,1))
+    for h_ in(F1+c+.165,F1+d-.015):hf.beam((a,h_,zt+.05),(b,h_,zt+.05),.035,.028,MT_,0.,.006)
     for x_ in((a+m_)/2,(b+m_)/2):
-        hf.lathe([(.085,0),(.105,.01),(.11,.03),(.085,.03)],(x_,F1+c+.62,zt+.02),YELLOW*.85,0.,20) if 0 else None
-        AA=np.linspace(0,2*PI,25);hf.tube([(x_+math.cos(t)*.10,F1+c+.62+math.sin(t)*.10,zt+.04) for t in AA],.011,YELLOW*.85,0.,6,False)
-        for h_ in(-.045,0,.045):hf.beam((x_-.07,F1+c+.62+h_,zt+.04),(x_+.07,F1+c+.62+h_,zt+.04),.01,.012,YELLOW*.85,0.,0.)
-        hf.box((.20,.012,.14),(x_,F1+c+.042,zt-.10),YELLOW*.82,0.,.004)
+        hf.tube([(x_+.22,F1+c+.036,zt-.03),(x_+.22,F1+c+.045,zt-.03)],.055,MT_,0.,20);hf.tube([(x_+.22,F1+c+.045,zt-.03),(x_+.22,F1+c+.20,zt-.03),(x_+.22,F1+c+.235,zt-.05)],.008,col('#3b474d'),0.,8)
+        hf.box((.14,.016,.15),(x_-.10,F1+c+.044,zt-.19),SC_,0.,.006);hf.box((.11,.002,.08),(x_-.10,F1+c+.0535,zt-.21),col('#8fd0b4'),0.,0.)
+        hf.box((.02,.13,.10),(x_,F1+1.00,zt+.44),MT_,0.,.004);hf.box((.46,.28,.018),(x_,F1+1.20,zt+.43),col('#22323b'),0.,.008);hf.box((.43,.25,.004),(x_,F1+1.20,zt+.4405),col('#8fc8b8'),0.,0.)
     pend(G2,li,(m_,F1+2.55,zt+1.3),F1+4.04,.24);hf.box((b-a,.05,.62),(m_,F1+.92,zt+.40),POST,1.,.01)          # 里面的台子和灯
-    for k_ in range(9):Rr=np.random.RandomState(k_+i_*9);hf.box((.12,Rr.uniform(.05,.16),.16),(a+.16+k_*(b-a-.3)/8,F1+.99,zt+.45),[CREAM,col('#8fb3a2'),col('#d98a72'),col('#e8c987')][Rr.randint(4)],0.,.008)
+    for k_ in(0,1,4,8):Rr=np.random.RandomState(k_+i_*9);hf.box((.12,Rr.uniform(.05,.16),.16),(a+.16+k_*(b-a-.3)/8,F1+.99,zt+.45),[CREAM,col('#8fb3a2'),col('#d98a72'),col('#e8c987')][Rr.randint(4)],0.,.008)
     for h_ in(1.5,1.95,2.4):hf.box((b-a+.2,.035,.28),(m_,F1+h_,z1_-.35),POST,1.,.006) if 0 else None
-# 翻牌时刻表：出正门那面墙上，从天桥厅和候车厅都看得到
-def board(m,x,y,z,o,w=3.3,h=1.72,wall=True,rows=8,seed=2):
-    Rr=np.random.RandomState(seed);zf=z+o*.16;f=lambda q:zf+o*q
-    m.box((w,h,.26 if wall else .30),(x,y,z+o*.02 if not wall else z+o*.03),col('#33443f'),0.,.02);
-    for s_ in(-1,1):m.box((.12,h+.16,.34),(x+s_*(w/2+.03),y,z+o*.03),IR,0.,.02)
-    m.box((w+.18,.14,.34),(x,y-h/2-.03,z+o*.03),IR,0.,.02);m.box((w+.18,.36,.36),(x,y+h/2+.13,z+o*.03),IR,0.,.022);m.box((w+.30,.07,.44),(x,y+h/2+.34,z+o*.05),IR2,0.,.014)
-    Y=y+h/2-.14;rh=(h-.20)/rows;cw=[.5,1.15,.38,.55];g0=x-o*-1*0
-    for s_ in((1,) if wall else (1,)):
-        for r in range(rows):
-            yy=Y-rh*(r+.5);u=-w/2+.14;n_=(4,8,2,4)
-            for c_,k in enumerate(n_):
-                cwid=(w-.28-.24)*(.2,.47,.1,.23)[c_];fw=cwid/k
-                for q in range(k):
-                    xx=x+(-o)*(-(u+fw*(q+.5)));blank=(c_==1 and q>=3+(r*5)%5) or r==rows-1 or (c_==3 and q>=2+r%3)
-                    m.box((fw-.014,rh-.05,.03),(xx,yy,f(.0)),col('#22302d'),0.,.004);m.box((fw-.014,.004,.034),(xx,yy,f(0)),col('#0f1715'),0.,0.)
-                    if not blank:
-                        cc=col('#f3ead2') if c_!=3 else col('#f2c66a')
-                        m.box((fw*.50,rh*.10,.004),(xx,yy+rh*(.17),f(.0165)),cc,0.,0.);m.box((fw*(.16 if (q+r)%3 else .5),rh*.34,.004),(xx+((q*7+r)%3-1)*fw*.12,yy,f(.0165)),cc,0.,0.);(q+r)%2 and m.box((fw*.50,rh*.09,.004),(xx,yy-rh*.18,f(.0165)),cc,0.,0.)
-                u+=cwid+.08
-TB=(-4.7,F1+2.45,z1_);board(hf,*TB,-1);HB=(-4.72,F1+3.32,16.6)
+# 电子屏时刻表：薄薄的深色屏，绿色细边，字是场景里的字（SIGN3）
+TTB=('10:20 10:45 11:05 11:30 12:10 12:35'.split(),'海边小镇 旧城区 麦丘村 森林小镇 旧城区 海边小镇'.split(),list('121312'),['准点']*6)
+def board(m,x,y,z,o,w=3.3,h=1.72,wall=True,rows=5,seed=2):
+    f=Loc((x,y,z+(0 if wall else o*.0)),0 if o>0 else 180,m);D0=.0 if wall else -.13
+    f.bx(-w/2,w/2,-h/2,h/2,D0,.13,IR2,0.,.022);f.bx(-w/2+.05,w/2-.05,-h/2+.05,h/2-.05,.09,.138,SC_,0.,.006);f.bx(-w/2+.055,w/2-.055,h/2-.29*min(1,h/1.5)-.05,h/2-.055,.13,.1405,col('#3f8068'),0.,0.)
+    hh=.29*min(1,h/1.5);top=h/2-.055-hh;rh=(h-.11-hh)/rows;C_=((-.36,'时间','#ffd58a',0),(-.06,'开往','#f6f1e4',1),(.20,'站台','#a9dfc4',2),(.38,'状态','#b9e39c',3));a=f.a
+    for i in range(1,rows):f.bx(-w/2+.12,w/2-.12,top-rh*i-.003,top-rh*i+.003,.13,.1395,col('#3c5850'),0.,0.)
+    for u,hd,c,q in C_:
+        SIGN3.append([hd,*[float(v) for v in f.p(u*w,top+hh/2-.005,.1435)],a,hh*.40,'#f6f1e4'])
+        for i in range(rows):SIGN3.append([TTB[q][i],*[float(v) for v in f.p(u*w,top-rh*(i+.5),.1420)],a,min(rh*.52,.15),c])
+TB=(-4.7,F1+2.45,z1_);board(hf,*TB,-1,3.3,1.72);HB=(-4.72,F1+3.32,16.6)
 bf=mesh('hallbf')
-for o_ in(-1,1):board(bf,HB[0],HB[1]-.1,HB[2]+o_*.14,o_,2.9,.92,False,4,5)
+for o_ in(-1,1):board(bf,HB[0],HB[1]-.1,HB[2]+o_*.14,o_,2.9,1.10,False,4,5)
 for x_ in(HB[0]-1.2,HB[0]+1.2):bf.tube([(x_,HB[1]+.5,HB[2]),(x_,B5+4.9,HB[2])],.022,IR,0.,8)
 # 里面的壁柱、天花上的木梁、墙头的线
 for x_ in(-33.1,-29.6,-26.1,-22.7,-19.2,-8.9,8.9,12.2,15.7,19.2,22.7,26.1,29.6,33.1):
-    li.beam((x_,F1+3.96,z0_),(x_,F1+3.96,z1_),.16,.18,POST,1.,.014)
+    li.beam((x_,F1+3.96,z0_),(x_,F1+3.96,z1_),.16,.18,WC_,0.,.014)
     for z_,o_ in((z0_,1),(z1_,-1)):
-        li.beam((x_,F1+.02,z_+o_*.04),(x_,F1+3.88,z_+o_*.04),.24,.10,CREAM,0.,.014,up=(0,0,1));li.box((.34,.12,.18),(x_,F1+3.80,z_+o_*.07),CREAM,0.,.016);li.box((.32,.16,.16),(x_,F1+.08,z_+o_*.06),IR2,0.,.012)
+        li.beam((x_,F1+.02,z_+o_*.04),(x_,F1+3.88,z_+o_*.04),.24,.10,CREAM,0.,.014,up=(0,0,1));li.box((.34,.12,.18),(x_,F1+3.80,z_+o_*.07),CREAM,0.,.016);li.box((.32,.16,.16),(x_,F1+.08,z_+o_*.06),CREAM,0.,.012)
 for a,b in((a0,-7.7),(7.7,HX-LIN)):
     for z_,o_ in((z0_,1),(z1_,-1)):li.beam((a,F1+3.99,z_+o_*.05),(b,F1+3.99,z_+o_*.05),.10,.13,CREAM,0.,.014)
 # 大厅的钟、线路图、画
@@ -416,7 +430,7 @@ def pic(x,y,z,o,w,h,kind):          # 沿线风景，平涂几层
 for x_,z_,o_,kk in((3.05,z1_,-1,0),(4.75,z1_,-1,1),(6.45,z1_,-1,2),(-6.3,Z2-LIN,-1,1),(-4.1+.0,Z4,1,0),(4.1,Z4,1,2),(12.2-1.75+.0,0,0,0)):
     if o_:pic(x_,F1+2.2,z_,o_,1.15 if kk!=9 else 1,1.5,kk)
 mx,my,mz=3.1,F1+2.15,z0_          # 线路图：两条线、站点；旁边的长椅靠墙
-hf.quad([(mx-1.7,my-.85,mz+.02),(mx+1.7,my-.85,mz+.02),(mx+1.7,my+.85,mz+.02),(mx-1.7,my+.85,mz+.02)],col('#f6efdd'),0.,(0,0,1));frame(mx,my,mz,1,3.4,1.7,IR)
+[hf.quad([(mx-1.7+.2*i,my-.85+.17*j,mz+.02),(mx-1.5+.2*i,my-.85+.17*j,mz+.02),(mx-1.5+.2*i,my-.68+.17*j,mz+.02),(mx-1.7+.2*i,my-.68+.17*j,mz+.02)],col('#f6efdd'),0.,(0,0,1)) for i in range(17) for j in range(10)];frame(mx,my,mz,1,3.4,1.7,IR)
 for c,P in((col('#5c9d6c'),[(1.5,.45),(.9,.42),(.45,.12),(.05,.0),(-.5,-.02),(-1.0,-.35),(-1.5,-.40)]),(col('#d98a4e'),[(1.45,-.5),(.8,-.42),(.35,-.15),(.05,.0),(-.35,.30),(-.9,.42),(-1.5,.30)])):
     for (a,b),(d,e) in zip(P,P[1:]):hf.beam((mx+a,my+b-.05,mz+.026),(mx+d,my+e-.05,mz+.026),.045,.008,c,0.,0.,up=(0,0,1))
     for a,b in P:
@@ -441,24 +455,59 @@ for i in range(6):a=i*PI/3;leafblob(hp,(IX+.30*math.cos(a),F1+.66,IZ+.30*math.si
 leafblob(hp,(IX,F1+1.02,IZ),(.30,.50,.30),700,.055);leafblob(hp,(IX,F1+1.55,IZ),(.20,.30,.20),260,.05)
 for i in range(6):a=i*PI/3+.5;leafblob(hp,(IX+.42*math.cos(a),F1+.72,IZ+.42*math.sin(a)),(.17,.12,.17),34,.04,FLO if i%2 else [col('#fff6e8'),col('#ffe39a'),col('#f7d06a')])
 li.quad([(-.3,F1-.003,36.0),(.3,F1-.003,36.0),(.3,F1-.003,36.6),(-.3,F1-.003,36.6)],G3,0.,UP)
-# 检票台：三个木台，四条 1.1 米的路
+# 感应闸机：三台，四条路，玻璃门收在机身旁边（开着）
+GT_=col('#f1efe6')
 for i_ in range(3):
-    x_=BO[0]+(BO[1]-BO[0])*(i_+1)/4;zz=23.15;hf.box((.34,.84,1.30),(x_,F1+.46,zz),IR,0.,.03,None,1);hf.box((.40,.10,1.36),(x_,F1+.05,zz),IR2,0.,.02);hf.box((.42,.06,1.40),(x_,F1+.91,zz),POST,1.,.018,None,2);hf.box((.30,.012,1.1),(x_,F1+.945,zz),YELLOW*.85,0.,.004)
+    x_=BO[0]+(BO[1]-BO[0])*(i_+1)/4;zz=23.15;hf.box((.24,.90,1.36),(x_,F1+.47,zz),GT_,0.,.045,None,1);hf.box((.28,.05,1.40),(x_,F1+.03,zz),MT_*.9,0.,.012);hf.box((.25,.028,1.37),(x_,F1+.934,zz),IR2,0.,.012)
     for e in(-1,1):
-        for k_ in(-1,0,1):hf.box((.02,.56,.34),(x_+e*.172,F1+.50,zz+k_*.40),IR*1.07,0.,.008)
-        hf.tube([(x_,F1+.92,zz+e*.60),(x_,F1+1.20,zz+e*.60)],.018,IR2,0.,8);hf.lathe([(0,-.02),(.07,-.015),(.085,.02),(.07,.055),(0,.06)],(x_,F1+1.22,zz+e*.60),[col('#7fb08f'),col('#e0a04f')][(i_+(e>0))%2],0.,16)
-    hf.box((.16,.09,.20),(x_,F1+.99,zz),col('#d98a72'),0.,.014);hf.lathe([(0,0),(.03,0),(.022,.04),(.03,.07),(0,.09)],(x_,F1+1.035,zz),POST,1.,12)
+        hf.box((.008,.50,.94),(x_+e*.121,F1+.45,zz),IR,0.,.004);hf.box((.012,.02,.94),(x_+e*.122,F1+.74,zz),col('#a9dfc4'),0.,.003)
+        f=Loc((x_,F1+.948,zz+e*.44),0 if e>0 else 180,hf);f.bx(-.085,.085,.0,.014,-.10,.10,SC_,0.,.005);f.bx(-.07,.07,.014,.0155,-.085,.03,col('#8fd0b4'),0.,0.)
+        for r_ in(.018,.032,.046):f.tb([(r_*math.cos(t),.0165,-.028+r_*math.sin(t)) for t in np.linspace(PI*.2,PI*.8,7)],.0028,col('#f6f1e4'),0.,4)
+        hf.box((.10,.10,.012),(x_,F1+.66,zz+e*.685),SC_,0.,.004);f2=Loc((x_,F1+.66,zz+e*.692),0 if e>0 else 180,hf);f2.flat([(-.030,.006,.001),(.006,.006,.001),(.006,.028,.001),(.036,0,.001),(.006,-.028,.001),(.006,-.006,.001),(-.030,-.006,.001)],col('#a6e08f')) if 0 else [f2.flat(P_,col('#a6e08f')) for P_ in([(-.030,-.007,.001),(.006,-.007,.001),(.006,.007,.001),(-.030,.007,.001)],[(.004,-.028,.001),(.036,0,.001),(.004,.028,.001)])]
+        hc.quad([(x_+e*.16,F1+.24,zz-.21),(x_+e*.16,F1+.24,zz+.21),(x_+e*.16,F1+.86,zz+.21),(x_+e*.16,F1+.86,zz-.21)],LGLASS,0.,(e,0,0));hf.box((.05,.64,.035),(x_+e*.14,F1+.55,zz-.215),MT_,0.,.008)
 # 长椅、花、伞
+CU_=[col(c) for c in('#8fb89f','#e6d3a8','#d99a78','#a9c6b4')]
+def cbench(u,v,o):
+    bench(hf,(u,34.9-v),F1,face=o);f=Loc((u,F1,34.9-v),0 if o>0 else 180,hf)
+    for q in range(3):puff(f,-1.14+.76*q+.012,-.38+.76*q-.012,.420,.492,.155,.575,CU_[(q*0+int(abs(u)))%2],5)
 for u in(6.8,10.4,14.,17.6):
-    for v in(4.6,7.6):bench(hf,(u,34.9-v),F1,face=1 if v<6 else -1)
-for u in(-23.9,-20.5):
-    for v in(5.3,8.3):bench(hf,(u,34.9-v),F1,face=1 if v<6 else -1)
+    for v in(4.6,7.6):cbench(u,v,1 if v<6 else -1)
+for u in(-20.0,):
+    for v in(5.0,8.6):cbench(u,v,1 if v<6 else -1)
 for x_,z_ in((-.75,22.75),(7.1,22.75),(-7.1,33.9),(1.9+.45,33.95),(-6.9,36.9),(6.9,36.9)):planter(hf,x_,F1,z_,1.2)
+OW=col('#d9b27c');OWD=col('#b98a5e');CRM=col('#f3e6cc');CORL=col('#d98a66');SUNY=col('#ecc067');SGT=[col(c) for c in('#a9c6b4','#8fb89f','#9dbfa9','#86ad95')]
+_g=open('/tmp/t/seafurn.py').read();_k=lambda a,b:_g[_g.index(a):_g.index(b,_g.index(a))]
+exec((_k('def pot(f','def palm(')+_k('def palm(f','def bench2(')+_k('def rtab(','rug(wf,')+_k('def swaprun(','BT=(')).replace("mesh('plants','leaf')","mesh('hallpl','leaf')"))
+from soft import pillow,sofa_new
+def sofa_leaf(f,c,rnd,pil,w=2.0):k=w/1.776;sofa_new(f,'沙发_A@城',[c,c*1.05,c*.72,OW,None,None,rnd,rnd*.8],k);pillow(f.sub(-.50*k,.425*k,.395,0),.44,.42,.15,pil[0],pil[1])
+HL=lambda x,z,a:Loc((x,F1,z),a,hf)
+sofa_leaf(HL(-23.9,29.95,180),col('#7fae94'),SUNY,(WHITE,IR));sofa_leaf(HL(-23.9,26.45,0),col('#d9a184'),col('#8fb89f'),(CRM,CORL));f=HL(-23.9,28.2,0);rtab(f,.46,.44)
+for i,c in enumerate((CORL,SGT[1],CRM)):f.bx(-.26+.01*i,0.-.01*i,.445+.02*i,.463+.02*i,-.11,.08,c,0.,.003)
+f.lt([(0,0),(.05,0),(.065,.05),(.05,.12),(.055,.13),(.045,.13),(.04,.12),(0,.02)],.18,.44,.06,WHITE,0.,18);[leafblob(mesh('hallpl','leaf'),f.p(.18+dx,.60,.06+dz),(.07,.06,.07),26,.03) for dx,dz in((0,0),(.05,.03),(-.04,.04))]
+rug(hf,-25.35,-22.45,26.9,29.5,F1+.006,(CRM,CRM,SGT[0],CRM))
+def vend(f,c,seed):          # 自动贩卖机：玻璃门里一排排瓶子，旁边刷卡
+    R=np.random.RandomState(seed);f.bx(-.48,.48,.05,1.86,.0,.70,c,0.,.03,1);f.bx(-.44,.44,.0,.06,.04,.64,SC_,0.,.006);f.bx(-.42,.24,.42,1.66,.690,.704,SC_,0.,.01);f.bx(-.46,.46,1.70,1.83,.695,.712,CREAM,0.,.008)
+    for j in range(4):
+        f.bx(-.40,.22,.46+.295*j,.475+.295*j,.700,.718,MT_,0.,.002)
+        for i in range(6):k=[CORL,SUNY,col('#7fb38f'),col('#8fc8cf'),col('#f3e6cc'),col('#e39a8a')][R.randint(6)];x=-.355+.105*i;f.lt([(0,0),(.034,0),(.034,.13),(.014,.175),(.014,.20),(0,.20)],x,.476+.295*j,.712,k,0.,10);f.lt([(.0345,.05),(.0345,.10)],x,.476+.295*j,.712,WHITE,0.,10)
+    f.bx(.275,.425,1.20,1.42,.695,.708,SC_,0.,.005);f.bx(.29,.41,1.27,1.405,.706,.7095,col('#8fd0b4'),0.,0.);f.bx(.29,.41,1.02,1.14,.695,.716,SC_,0.,.01);f.bx(.305,.395,1.045,1.115,.714,.7175,col('#a6e08f'),0.,.0);f.bx(-.40,.22,.16,.34,.692,.708,SC_,0.,.012);f.bx(-.40,.22,.325,.35,.70,.73,MT_,0.,.006)
+vend(HL(-26.47,23.2,90),IR,3);vend(HL(-26.47,24.3,90),col('#e9dcc2'),8)
+def lock2(f,nx=6,ny=3,w=3.3,h=1.95,d=.48):          # 电子寄物柜：奶油色柜身，绿门，中间一格是屏幕
+    f.bx(-w/2,w/2,.07,h,0,d-.02,CREAM,0.,.014);f.bx(-w/2+.03,w/2-.03,0,.08,.02,d-.05,IR2,0.,.004);f.bx(-w/2-.03,w/2+.03,h,h+.05,0,d+.02,RB,1.,.014);cw,ch=(w-.08)/(nx+1),(h-.17)/ny
+    for i in range(nx+1):
+        for j in range(ny):
+            x0=-w/2+.04+cw*i;y0=.11+ch*j
+            if i==nx//2:continue
+            f.bx(x0+.012,x0+cw-.012,y0+.012,y0+ch-.012,d-.03,d,[col('#a9c6b4'),col('#9dbfa9')][(i+j)%2],0.,.012,1);f.bx(x0+cw-.085,x0+cw-.055,y0+ch*.5-.07,y0+ch*.5+.07,d,d+.014,MT_,0.,.005);f.bx(x0+.05,x0+.13,y0+ch-.13,y0+ch-.07,d,d+.004,WHITE,0.,.002)
+    x0=-w/2+.04+cw*(nx//2);f.bx(x0+.012,x0+cw-.012,.122,h-.07,d-.03,d,CREAM*.97,0.,.012,1);f.bx(x0+.06,x0+cw-.06,1.12,1.52,d-.002,d+.012,SC_,0.,.008);f.bx(x0+.08,x0+cw-.08,1.15,1.49,d+.010,d+.0135,col('#8fd0b4'),0.,0.);f.bx(x0+.14,x0+cw-.14,.96,1.05,d-.002,d+.014,SC_,0.,.006)
+lock2(HL(19.48,24.65,270))
+for o,a,k,w_,h_ in(((-26.98,F1+2.15,29.9),90,0,1.5,1.5),((-26.98,F1+2.15,32.2),90,2,1.5,1.5),((29.48,F1+2.2,31.2),270,1,2.6,1.5)):swaprun(lambda k=k,w_=w_,h_=h_:pic(0,0,0,1,w_,h_,k),o,a)
+for x,z,h_,sd in((-26.35,25.6,1.55,1),(28.95,28.6,1.6,2),(28.95,33.8,1.45,3),(8.35,22.75,1.5,4)):f=HL(x,z,0);pot(f,0,0,.25,.42,[CORL,CRM][sd%2]);palm(f,0,0,h_,11,sd)
 BBZ=[10.6,6.0,-5.6,-10.2,-14.8]
 def bbench():
     for z_ in BBZ:
         for x_,f_ in((-9.55,-1),(-2.45,1)):bench(mesh('hallbf'),(z_,x_),B5,face=f_)
-for x0,x1,q0,q1 in((a0,-7.7,z0_,z1_),(7.7,HX-LIN,z0_,z1_)):li.quad([(x0,F1+4.05,q0),(x1,F1+4.05,q0),(x1,F1+4.05,q1),(x0,F1+4.05,q1)],col('#f3ead4'),0.,(0,-1,0))
+for x0,x1,q0,q1 in((a0,-7.7,z0_,z1_),(7.7,HX-LIN,z0_,z1_)):li.quad([(x0,F1+4.05,q0),(x1,F1+4.05,q0),(x1,F1+4.05,q1),(x0,F1+4.05,q1)],WC_,0.,(0,-1,0))
 def tilefloor(x0,x1,q0,q1,s=.6):
     X=np.unique(np.r_[x0,np.arange(math.ceil(x0/s),math.floor(x1/s)+1)*s,x1]);Z=np.unique(np.r_[q0,np.arange(math.ceil(q0/s),math.floor(q1/s)+1)*s,q1])
     for a,b in zip(X,X[1:]):
@@ -541,13 +590,35 @@ for x,o in((EX0,-1),(EX1,1)):          # 两边：一整排大玻璃，看得见
         for i in range(10):w_=.22 if i%2 else .16;m.beam(P(q_-w_,F1+.3+i*.40,.02),P(q_+w_,F1+.3+i*.40,.02),.07,.37,vary(STONE,.03),.2,.01) if i else None
     m.beam(P(L_/2-2.9,F1+3.68,.07),P(L_/2+2.9,F1+3.68,.07),.10,.62,CREAM,0.,.02);[m.beam(P(L_/2-2.95,F1+3.68+h_,.09),P(L_/2+2.95,F1+3.68+h_,.09),.12,.06,IR,0.,.01) for h_ in(-.33,.33)]
 swap(lambda:roof('east',EZ0,EZ1,EX0,EX1,EV2,ER,.55,.45))
-m.quad([(EX0,F1,EZ0),(EX1,F1,EZ0),(EX1,F1,EZ1),(EX0,F1,EZ1)],col('#dcc3a0'),.4,UP);paving(m,EX0+.1,EX1-.1,EZ0+.1,EZ1-.05,lambda x,z:F1+.01,.62,col('#e3cfae'))
+ei=mesh('east_in');ei.quad([(EX0,F1,EZ0),(EX1,F1,EZ0),(EX1,F1,EZ1),(EX0,F1,EZ1)],col('#dcc3a0'),.4,UP);paving(ei,EX0+.1,EX1-.1,EZ0+.1,EZ1-.05,lambda x,z:F1+.01,.62,col('#e3cfae'))
 for z in np.linspace(EZ0+1.6,EZ1-1.6,4):          # 屋架
-    m.beam((EX0+.1,EV2-.05,z),(EX1-.1,EV2-.05,z),.12,.2,POST,1.,.012)
-    for s_ in(-1,1):m.beam((EC+s_*7.9,EV2-.05,z),(EC,ER-.35,z),.12,.2,POST,1.,.012)
-    m.beam((EC,EV2,z),(EC,ER-.4,z),.10,.12,POST,1.,.01,up=(0,0,1))
+    ei.beam((EX0+.1,EV2-.05,z),(EX1-.1,EV2-.05,z),.12,.2,RB,1.,.012)
+    for s_ in(-1,1):ei.beam((EC+s_*7.9,EV2-.05,z),(EC,ER-.35,z),.12,.2,RB,1.,.012)
+    ei.beam((EC,EV2,z),(EC,ER-.4,z),.10,.12,RB,1.,.01,up=(0,0,1))
 for x_ in(EC-3.8,EC+3.8):p=np.array([x_,F1+3.35,-28.]);m.tube([p+UP*.2,p+UP*1.0],.014,IR,0.,8);m.lathe([(.05,.24),(.12,.20),(.27,.06),(.28,.03),(.0,.08)],p,IR,0.,18);glo.lathe([(0,-.12),(.09,-.09),(.13,0),(.09,.08),(0,.1)],p,col('#fff0cf'),0.,14)
-bench(m,(EC-5.2,-24.6),F1,face=-1);bench(m,(EC+5.2,-24.6),F1,face=-1)
+bench(ei,(EC-5.2,-24.6),F1,face=-1);bench(ei,(EC+5.2,-24.6),F1,face=-1)
+EL=.36;ye_=lambda x:EV2+(ER-EV2)*(1-abs(x-EC)/8.)-.10;xa_,xb_=EX0+EL,EX1-EL
+def ingab(z,o,r,h0,k,holes=(),open_=False,dep=.2):
+    A=np.linspace(PI,0,25);Q=[(xa_,h0)]+[(EC+r*math.cos(t),h0+r*k*math.sin(t)) for t in A]+[(xb_,h0)];H=[(EC-r-xa_,EC+r-xa_,F1-.01,h0)] if open_ else [(a-xa_,b-xa_,F1-.01,c) for a,b,c in holes]
+    panel(ei,(xa_,z),(xb_,z),(0,o),F1-.01,h0,WI,0.,H)
+    for (a,p),(b,q) in zip(Q,Q[1:]):
+        if b-a>1e-6:ei.quad([(a,p,z),(b,q,z),(b,ye_(b),z),(a,ye_(a),z)],WI,0.,(0,0,o))
+    for (a,p),(b,q) in zip(Q[1:-1],Q[2:-1]):ei.quad([(a,p,z),(b,q,z),(b,q,z-o*dep),(a,p,z-o*dep)],WHITE*.97,0.,unit(np.array([EC-(a+b)/2,h0-(p+q)/2,0])));ei.beam((a+(a-EC)*.02,p+(p-h0)*.02,z+o*.014),(b+(b-EC)*.02,q+(q-h0)*.02,z+o*.014),.05,.12,WHITE,0.,.0,up=(0,0,1))
+    if open_:
+        for s_ in(-1,1):ei.beam((EC+s_*(r+.06),F1,z+o*.014),(EC+s_*(r+.06),h0,z+o*.014),.12,.05,WHITE,0.,.008,up=(0,0,1))
+    else:ei.beam((EC-r-.15,h0-.02,z+o*.05),(EC+r+.15,h0-.02,z+o*.05),.18,.05,WHITE,0.,.012)
+    for a,b,c in holes:winrev('z',z,a,b,F1,c,o,dep,False,ei)
+ingab(EZ0+EL,1,3.7,F1+4.35,.9,[(a,b,c) for a,b,c in DO]);ingab(EZ1-.37,-1,3.1,F1+2.35,.86,(),True,.04)
+for x_,o_ in((xa_,1),(xb_,-1)):
+    panel(ei,(x_,EZ0+EL),(x_,EZ1-.37),(o_,0),F1-.01,ye_(x_),WI,0.,[(1.25-EL,EZ1-EZ0-1.25-EL,F1+.55,F1+2.95)]);winrev('x',x_,EZ0+1.25,EZ1-1.25,F1+.55,F1+2.95,o_,.26,True,ei)
+    _W=math.hypot(EC-x_,ye_(EC)-ye_(x_));bceil(ei,lambda u,z:(x_+(EC-x_)*u/_W,ye_(x_)+(ye_(EC)-ye_(x_))*u/_W,z),EZ0+EL,EZ1-.37,_W,(),(0.,_W),unit(np.array([(1 if x_<EC else -1)*.66,-1,0])))
+    ei.beam((x_+o_*.05,ye_(x_)-.03,EZ0+EL),(x_+o_*.05,ye_(x_)-.03,EZ1-.37),.12,.16,RB,1.,.012)
+ei.beam((EC,ye_(EC)-.08,EZ0+EL),(EC,ye_(EC)-.08,EZ1-.37),.14,.20,RB,1.,.014)
+_li=li;li=ei
+for a,b in((xa_,EC-5.35),(EC-2.45,EC-1.65),(EC+1.65,EC+2.45),(EC+5.35,xb_)):skirt((a,EZ0+EL),(b,EZ0+EL),(0,1))
+for a,b in((xa_,EC-3.25),(EC+3.25,xb_)):skirt((a,EZ1-.37),(b,EZ1-.37),(0,-1))
+li=_li
+for x_,z_ in((EC-7.1,-32.1),(EC+7.1,-32.1)):f=Loc((x_,F1+.012,z_),0,ei);pot(f,0,0,.25,.42,CORL);palm(f,0,0,1.5,11,int(abs(x_)))
 def ghood(x0,x1,z0,z1,y0,y1,k_='east'):          # 门前的玻璃雨棚
     m,g=mesh(k_),mesh(k_+'_clear','clear');n=round((x1-x0)/1.25);X=np.linspace(x0,x1,n+1);nn=unit(np.array([0,abs(z1-z0),(y0-y1)*(1 if z1>z0 else -1)]))
     g.quad([(x0,y0,z0),(x1,y0,z0),(x1,y1,z1),(x0,y1,z1)],LGLASS,0.,nn)

@@ -104,6 +104,10 @@ func _go():
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A)
 		return m
+	for q in C.get("外加", []):          # 别人做好的场景，拍照时摆在旁边
+		var ex = load(q[0]).instantiate()
+		get_root().add_child(ex)
+		ex.position = Vector3(q[1], q[2], q[3]) + s.position
 	for q in C.get("景", []):          # 拍照用的地、海、小镇、树，不在成品里
 		var gm := MeshInstance3D.new()
 		gm.mesh = raw.call(q)

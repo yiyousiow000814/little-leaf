@@ -6,13 +6,6 @@
 resource_name = "glass"
 render_priority = 0
 shader = ExtResource("1_d0yda")
-shader_parameter/exposure = 0.725
-shader_parameter/aces = true
-shader_parameter/day_sky = Vector3(1, 1, 1)
-shader_parameter/lit_k = Vector3(1.06, 1.025, 0.97)
-shader_parameter/shade_sky = Vector3(0.45, 0.42, 0.56)
-shader_parameter/shade_low = Vector3(0.55, 0.475, 0.46)
-shader_parameter/sun_k = Vector3(1, 1, 1)
 shader_parameter/top = Color(0.6, 0.7, 0.73, 1)
 shader_parameter/low = Color(0.37, 0.43, 0.51, 1)
 shader_parameter/gleam = Color(0.7, 0.79, 0.82, 1)
