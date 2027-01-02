@@ -274,6 +274,8 @@ class Soil:
 		clump.seed=9
 
 class Patch:
+	# A worker-local validation counter; no shared/threaded mutation.
+	var missing_yard_surface:int=0
 	var id:int
 	var mask:Image
 	var mai
@@ -466,9 +468,18 @@ class Patch:
 			var sx:=heights[b]-heights[a]
 			var sz:=heights[d]-heights[a]
 			var y:=heights[a]+fx*sx+fz*sz
-			if mai:
+			if yard_tile>0:
+				# The visible authored yard owns height and slope at this exact seed.
+				# The older half-metre raster can be metres above or below the face.
+				var surface:Vector3=mai_grass.v9.yard_surface(yard_tile,x,z)
+				if not surface.is_finite():
+					missing_yard_surface+=1
+					continue
+				y=surface.y
+				sx=surface.x if a==idx else -surface.x
+				sz=surface.z if a==idx else -surface.z
+			elif mai:
 				var authored:float=mai.grass_height(x,z)
-				if yard_tile>0 and not is_finite(authored):authored=mai_grass.v9.yard_height(yard_tile,x,z)
 				if is_finite(authored):
 					y=authored
 					var grad:Vector2=mai.grass_gradient(x,z)

@@ -65,16 +65,17 @@ func yard_paint(x:float,z:float)->int:
 	var ix:=floori((x-ox)*2.);var iz:=floori((z-oz)*2.)
 	var p:=paint+2*(iz*w*8+ix)
 	return 1|((int(raw[p])&63)<<8)|(int(raw[p+1])<<24)
-## When the old half-metre height raster has no value at an exact yard hit,
-## interpolate its true visible yard triangle rather than burying a new tuft.
-func yard_height(tile:int,x:float,z:float)->float:
-	if tile<=0:return INF
+## Topmost authored yard face at the exact seed: (dY/dX, height, dY/dZ).
+## No old-raster fallback here; an absent face must be visible to worker QA.
+func yard_surface(tile:int,x:float,z:float)->Vector3:
+	if tile<=0:return Vector3.INF
 	var off:=raw.decode_s32(tile+8)
-	if off<0:return INF
+	if off<0:return Vector3.INF
 	var p:=geom+off
 	var xx:=fposmod(x-ox,4.);var zz:=fposmod(z-oz,4.)
 	var count:=raw.decode_u32(p);p+=4
 	var best:float=-INF
+	var hit:=Vector3.INF
 	for k in count:
 		var ax:=raw.decode_double(p);var az:=raw.decode_double(p+16)
 		var bx:=raw.decode_double(p+24)-ax;var bz:=raw.decode_double(p+40)-az
@@ -85,6 +86,14 @@ func yard_height(tile:int,x:float,z:float)->float:
 			var u:=(dx*cz-dz*cx)/det;var v:=(bx*dz-bz*dx)/det
 			if u>=-1.e-8 and v>=-1.e-8 and u+v<=1.+1.e-8:
 				var ay:=raw.decode_double(p+8)
-				best=maxf(best,ay+u*(raw.decode_double(p+32)-ay)+v*(raw.decode_double(p+56)-ay))
+				var by:=raw.decode_double(p+32)-ay;var cy:=raw.decode_double(p+56)-ay
+				var height:=ay+u*by+v*cy
+				if height>best:
+					best=height
+					hit=Vector3((by*cz-cy*bz)/det,height,(bx*cy-cx*by)/det)
 		p+=72
-	return best if is_finite(best) else INF
+	return hit
+
+# Retain the read-only diagnostic API used by the earlier review scripts.
+func yard_height(tile:int,x:float,z:float)->float:
+	return yard_surface(tile,x,z).y
