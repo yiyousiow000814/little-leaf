@@ -1,0 +1,219 @@
+diff --git a/game/terrain/lamp_ground.gdshaderinc b/game/terrain/lamp_ground.gdshaderinc
+new file mode 100644
+--- /dev/null
++++ b/game/terrain/lamp_ground.gdshaderinc
+@@ -0,0 +1,22 @@
++#ifndef LAMP_GROUND
++#define LAMP_GROUND
++// Street lamps on the painted grass and ground. Their palettes are mostly emissive, so at night
++// the albedo is almost black and a lamp adds nothing. Give the lamp the pigment of the day.
++varying vec3 lamp_day;    // linear pigment of the day
++varying vec3 lamp_now;    // what the screen buffer holds here without lamps
++varying vec3 lamp_normal; // view space, always set: the mesh normal of a page can be zero, which gave NaN = white patches
++vec3 lamp_lin(vec3 c){c=clamp(c,vec3(0.),vec3(1.));return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
++vec3 lamp_add(vec3 to_light,vec3 colour,float att){
++	// .75: blades shade each other, a flat lawn would look brighter than the paving beside it.
++	float e=.75*clamp(att,0.,1.)*max(dot(lamp_normal,to_light),0.)/PI;
++	if(!(e>0.))return vec3(0.); // also catches NaN
++	vec3 add=lamp_day*max(colour,vec3(0.))*e;
++#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
++	// The buffer is sRGB and lights are summed in it: take the difference of the two encoded colours.
++	vec3 sum=lamp_lin(lamp_now)+add;
++	return max(mix(sum*12.92,1.055*pow(max(sum,vec3(.0031308)),vec3(1./2.4))-.055,step(vec3(.0031308),sum))-lamp_now,vec3(0.));
++#else
++	return add;
++#endif
++}
++#endif
+diff --git a/game/terrain/land.gdshader b/game/terrain/land.gdshader
+--- a/game/terrain/land.gdshader
++++ b/game/terrain/land.gdshader
+@@ -6,7 +6,11 @@
+ uniform sampler2D habitat : filter_linear_mipmap,repeat_disable,hint_default_black;
+ uniform sampler2D coast : filter_linear, repeat_disable;
+ uniform sampler2D ground : filter_linear, repeat_disable;
++#ifdef LAND_BED
++#define runoff ground
++#else
+ uniform sampler2D runoff : filter_linear, repeat_disable;
++#endif
+ uniform sampler2D zones : filter_linear, repeat_disable;
+ uniform sampler2D shape_map : filter_linear, repeat_disable;
+ uniform sampler2D pigment : filter_linear_mipmap, repeat_enable;
+@@ -15,11 +19,19 @@
+ uniform sampler2D lift : filter_linear,repeat_disable;
+ uniform sampler2D local_tint : filter_linear,repeat_disable;
+ uniform sampler2D tunnel_cut : filter_linear,repeat_disable;
++#ifdef LAND_BED
++#define inland ground
++#else
+ uniform sampler2D inland : filter_linear,repeat_disable;
++#endif
+ uniform vec4 stepped_pool = vec4(0.);
+ uniform sampler2D dryland : filter_linear,repeat_disable;
+ uniform sampler2D earth_tint : filter_linear,repeat_disable;
++#ifdef LAND_BED
++#define ocean_tint ground
++#else
+ uniform sampler2D ocean_tint : filter_linear,repeat_disable;
++#endif
+ uniform vec2 corner;
+ // Up to three districts currently share a terrain page. Only their colour
+ // is feathered. Road cuts, culverts and collision heights stay exact.
+@@ -40,8 +52,16 @@
+ varying float water_margin;
+ const vec2 extent = vec2(28008.,17604.);
+ #include "res://terrain/worldlight.gdshaderinc"
++#include "res://terrain/lamp_ground.gdshaderinc"
+ #include "res://terrain/reflection/clip.gdshaderinc"
++#ifdef LAND_BED
++// Grass and banks. Compatibility has 32 texture units, and the last ones belong to Godot (shadows of sun and lamps).
++// With all 31 textures the lamp shadow read one of ours: white patches. These four are for water only.
++const float quay_weight=0.;
++vec3 reflect_shore(vec3 sea,vec2 screen,float height,float depth,float distance_m,float horizon,float rolling,float sparkle){return sea;}
++#else
+ #include "res://terrain/reflection/waves.gdshaderinc"
++#endif
+ float n(vec2 st){return texture(pigment,st/512.).r;}
+ float wash(vec2 st){return n(st)*.52+n(st*2.37)*.28+n(st*5.8)*.14+n(st*14.)*.06;}
+ float bed(vec2 st){return textureLod(ground,st,0.).r;}
+@@ -173,6 +193,7 @@
+  float clouds=smoothstep(.33,.81,wash(st*.00173+clock_s*.026));
+  vec2 ripple=vec2(.5);
+  vec3 c=vec3(0.);
++ vec3 lamp_up=vec3(0.,1.,0.);
+  vec4 gorge_map=textureLod(canyon_map,(st-vec2(13950.,6240.)+.5)/vec2(1572.,660.),0.);
+  if(layer==3){
+   // Leave space where the new mountain roads cut through the older red-rock set.
+@@ -196,6 +217,7 @@
+   vec3 geometric=facet;
+   if(geometric.y<0.)geometric=-geometric;
+   norm=normalize(mix(norm,geometric,(layer==4?.64:.19)*(1.-smoothstep(40.,240.,dist))));
++  lamp_up=norm.y<0.?-norm:norm; // the smooth lean, so that the triangles do not show in the light
+   float gradient=1.-norm.y;
+   float cliff=smoothstep(.068,.264,gradient+.16*(mid-.5)+.094*(small-.5));
+   float grit=.5*(broad-.5)+.26*(mid-.5)+.094*(small-.5);
+@@ -460,12 +482,19 @@
+  if(layer==1 || layer==2)direct*=mix(.33,1.,smoothstep(.08,.48,lightdir.y));
+  EMISSION=value*(1.-direct);
+  ALBEDO=value*direct;
+- if(dd_look.x>0. && (layer==0 || layer==4) && OUTPUT_IS_SRGB){ // 影子在线性里变暗，草地的影子不会接近黑
++ float dd_on=layer==4?1.:dd_look.x; // banks beside roads keep their colour in every place
++ if(dd_on>0. && (layer==0 || layer==4) && OUTPUT_IS_SRGB){ // 影子在线性里变暗，草地的影子不会接近黑
+   float k=receive_canopy?sun_share*(1.-smoothstep(160.,250.,dist)):0.;
+   vec3 dark=mix(value,pow(pow(max(value,vec3(0.)),vec3(2.2))*vec3(.50,.52,.80),vec3(1./2.2)),k);
+-  EMISSION=mix(EMISSION,dark,dd_look.x);ALBEDO=mix(ALBEDO,max(value-dark,vec3(0.)),dd_look.x);
++  EMISSION=mix(EMISSION,dark,dd_on);ALBEDO=mix(ALBEDO,max(value-dark,vec3(0.)),dd_on);
+  }
++ lamp_day=(layer==0 || layer==4)?lamp_lin(c)*exp(-max(world_density,0.)*dist):vec3(0.);
++ lamp_now=clamp(value,vec3(0.),vec3(1.));
++ lamp_normal=normalize(mat3(VIEW_MATRIX)*normalize(lamp_up+vec3(0.,.5,0.)));
+ }
+ void light(){
+  if(LIGHT_IS_DIRECTIONAL)DIFFUSE_LIGHT+=vec3(ATTENUATION)*(world_density<0. || (chart_active && layer==0)?1.:min(1.,dot(LIGHT_COLOR,vec3(.42))));
+-}
++#ifdef LAND_BED
++ if(!LIGHT_IS_DIRECTIONAL)SPECULAR_LIGHT+=lamp_add(LIGHT,LIGHT_COLOR,ATTENUATION);
++#endif
++}
+diff --git a/game/terrain/cover/tuft.gdshader b/game/terrain/cover/tuft.gdshader
+--- a/game/terrain/cover/tuft.gdshader
++++ b/game/terrain/cover/tuft.gdshader
+@@ -2,6 +2,7 @@
+ #include "res://kit/breeze.gdshaderinc"
+ render_mode cull_disabled, fog_disabled, ambient_light_disabled, specular_disabled;
+ #include "res://terrain/worldlight.gdshaderinc"
++#include "res://terrain/lamp_ground.gdshaderinc"
+ #include "res://terrain/snowline.gdshaderinc"
+ #include "res://terrain/places/mai_sun.gdshaderinc"
+ varying float grass_zone;
+@@ -76,10 +77,14 @@
+ 		EMISSION=mix(EMISSION,b,grass_zone);
+ 		ALBEDO=mix(ALBEDO,a,grass_zone);
+ 	}
++	lamp_day=(OUTPUT_IS_SRGB?lamp_lin(leaf_color):leaf_color)*exp(-max(world_density,0.)*depth_m);
++	lamp_now=clamp(EMISSION+ALBEDO,vec3(0.),vec3(1.));
++	lamp_normal=normalize(mat3(VIEW_MATRIX)*vec3(0.,1.,0.)); // lit like the ground below
+ }
+ 
+ void light() {
+ 	if (LIGHT_IS_DIRECTIONAL) {
+ 		DIFFUSE_LIGHT += vec3(ATTENUATION)*(world_density<0. || grass_zone>.5?1.:min(1.,dot(LIGHT_COLOR,vec3(.42))));
+ 	}
++	if(!LIGHT_IS_DIRECTIONAL)SPECULAR_LIGHT+=lamp_add(LIGHT,LIGHT_COLOR,ATTENUATION);
+ }
+diff --git a/game/terrain/world.gd b/game/terrain/world.gd
+--- a/game/terrain/world.gd
++++ b/game/terrain/world.gd
+@@ -4,6 +4,13 @@
+ const CELLS := 128
+ const FPS := 30
+ const MATS = preload("res://terrain/land.gdshader")
++# The same shader for grass and banks, without the four water textures, so that street lamps and their shadows fit in.
++static var _bed: Shader
++static func bed_shader() -> Shader:
++	if not _bed:
++		_bed = Shader.new()
++		_bed.code = "#define LAND_BED\n" + MATS.code
++	return _bed
+ const SKY = preload("res://terrain/air.gdshader")
+ const DATA = "res://terrain/archipelago.bin"
+ var cam := Camera3D.new()
+@@ -500,7 +507,7 @@
+ 		var mat=ShaderMaterial.new()
+ 		mat.set_shader_parameter("contact_detail",contact_detail)
+ 		mat.set_shader_parameter("valley",valley)
+-		mat.shader=MATS
++		mat.shader=bed_shader() if i in [0,4] else MATS
+ 		mat.set_shader_parameter("canyon_map",beds)
+ 		mat.set_shader_parameter("canyon_light",light)
+ 		mat.set_shader_parameter("canyon_contact",contact)
+diff --git a/game/terrain/places/world_lamps.gd b/game/terrain/places/world_lamps.gd
+--- a/game/terrain/places/world_lamps.gd
++++ b/game/terrain/places/world_lamps.gd
+@@ -100,11 +100,11 @@
+ 	if not b20_land_checked:
+ 		b20_land_checked=true
+ 		b20_land_valid=true
+-		if compat_slits:b20_land_valid=B20_VARIANTS.oasis_specialization_source_matches(mat.shader) and B20_VARIANTS.oasis_canyon_edge_clear(mat)
++		if compat_slits:b20_land_valid=B20_VARIANTS.oasis_specialization_source_matches(load(B20_VARIANTS.LAND)) and B20_VARIANTS.oasis_canyon_edge_clear(mat)
+ 		if not b20_land_valid:push_warning("B20: terrain source/edge changed; original material retained")
+ 	if not b20_land_valid:return
+ 	if not b20_land_shader:
+-		b20_land_shader=B20_VARIANTS.land(mat.shader,not compat_slits)
++		b20_land_shader=B20_VARIANTS.land(load(B20_VARIANTS.LAND),not compat_slits)
+ 	if not b20_land_shader:
+ 		push_warning("B20: ground shader changed; original material retained")
+ 		return
+diff --git a/game/terrain/places/b20_variants.gd b/game/terrain/places/b20_variants.gd
+--- a/game/terrain/places/b20_variants.gd
++++ b/game/terrain/places/b20_variants.gd
+@@ -66,6 +66,10 @@
+    int b20_slot=b20_light_slot(LIGHT,LIGHT_COLOR,LIGHT_IS_DIRECTIONAL);
+    if(b20_slot>=0) DIFFUSE_LIGHT+=b20_ground_gain*LIGHT_COLOR*ATTENUATION*(max(dot(b20_ground_normal,LIGHT),0.)/PI*b20_light_gain(b20_slot));
+  }""")
++	# The two wind-tower lamps already light this ground above, with their stripes.
++	var lamp:="if(!LIGHT_IS_DIRECTIONAL)SPECULAR_LIGHT+="
++	if not code.contains(lamp):return null
++	code=code.replace(lamp,"if(!LIGHT_IS_DIRECTIONAL && b20_light_slot(LIGHT,LIGHT_COLOR,false)<0)SPECULAR_LIGHT+=")
+ 	# GLES allocates uniform sampler slots even for dead water and
+ 	# geographically unreachable branches. Keep the actual original land
+ 	# math, specialize only the proven four Oasis pages, and leave RD alone.
+@@ -74,7 +78,7 @@
+ 		code=specialize_gles_oasis(code)
+ 		if code.is_empty():return null
+ 	var sh:=Shader.new()
+-	sh.code=code
++	sh.code="#define LAND_BED\n"+code
+ 	return sh
+ 
+ static func retaining_material(material:ShaderMaterial,shader:Shader):
+@@ -89,7 +93,7 @@
+ # Exact source guard; re-audit if the specialized source changes.
+ # Changes to any source whose unreachable behavior is specialized require re-audit.
+ static func oasis_specialization_source_matches(base:Shader)->bool:
+-	if base==null or base.code.sha256_text()!="4a8b3da96e743ac0412e8026ea0437885cf25fde64d226a00f0c3264b2309f27":return false
++	if base==null or base.code.sha256_text()!="255a9ffe7fd5de0e243b7305b737914dccd76f891d174eb4570b5d79cf6438d8":return false
+ 	var checked:Dictionary={
+ 		"res://terrain/cover/ground_paint.gdshaderinc":"6bea4d593950769a87fe3e43041c44d67cdfb8dfd2cbcb8498a79340d70de99c",
+ 		"res://terrain/reflection/waves.gdshaderinc":"7f9620875023e9fa9d0557ee6d01b8b83ccae1c54ddb900f67385b0250f65dfe",
