@@ -149,8 +149,6 @@ var footprints := MultiMeshInstance3D.new()
 var pool: Array[Light3D] = []
 var wall_axes := {}
 var wall_bases := {}
-var barber_corner:=-1
-var restaurant_corner:=-1
 var _round: Array[OmniLight3D] = []
 var _assigned := PackedInt32Array()
 var _wall: Array[SpotLight3D] = []
@@ -274,6 +272,10 @@ func setup(rows: Dictionary, styled: Dictionary = {}) -> Dictionary:
 				# B20 v3 high / low already author final per-fixture energy and range.
 				# Use the values from lamp4.gd, not the older post scaling.
 				if B20_SELECTION.is_v3(entry[0]):spec=[Color(e.c),float(e.e),float(e.r)]
+				# B19 v4 street powers are final. Corner posts keep the high casting.
+				if entry[0] in [models.LEAF_HIGH,models.LEAF_LOW]:
+					var wide:bool=raised and int(uid) not in [834,10560]
+					spec=[Color("ffc258"),15.7 if wide else 12.,17.4 if wide else 10.9]
 				if int(uid) in [156,157,158,159,233]:
 					spec[0]=Color("ffcf98")
 					spec[1]*=.32 if k==0 else .82
@@ -290,12 +292,6 @@ func setup(rows: Dictionary, styled: Dictionary = {}) -> Dictionary:
 					photometry[i]=spec
 				else:
 					extra.append([i,origin,spec])
-		# The high petal on the barber corner also lights the side elevation.
-		if uid=="10560" and styles.has(10560):
-			barber_corner=i
-			photometry[i]=[Color("ffa850"),34.,8.35]
-		elif uid=="963" and styles.has(963):
-			photometry[i]=[Color("ffd18b"),12.,7.3]
 		points.append(p)
 		owner_index.append(i)
 		var state: String = wear.get(uid,"")
@@ -318,10 +314,6 @@ func setup(rows: Dictionary, styled: Dictionary = {}) -> Dictionary:
 		var spec: Array=photometry[i]
 		var foot:=feet[owner_index[i]]
 		var source:=emitters[i]
-		# The street luminaire beside 864 shines directly into the
-		# upstairs corner pane. Keep its pavement pool but aim it down.
-		if source.distance_squared_to(Vector3(8883.342,69.4375,7043.485))<.01:
-			restaurant_corner=i
 		var height:=maxf(.1,source.y-foot.y)
 		var radius:=sqrt(maxf(.01,spec[2]*spec[2]-height*height))
 		var scale_xz:=radius/5.4
@@ -473,35 +465,7 @@ func follow(eye: Vector3, evening: float):
 			nearby[id]=real
 			var lamp: Light3D = _round[j]
 			var power:=POWER
-			if id==restaurant_corner:
-				var spot:=wall_source(walls_used,true)
-				walls_used+=1
-				lamp=spot
-				spot.position=emitters[id]
-				spot.basis=Basis.looking_at(Vector3(.02,-1.,-.12))
-				spot.spot_angle=68.
-				spot.spot_angle_attenuation=.48
-				spot.light_color=photometry[id][0]
-				spot.spot_range=photometry[id][2]
-				power=photometry[id][1]
-			elif id==barber_corner:
-				# The leaf hood throws light down the wall, clear of the
-				# roof. Reuse the same light budget as a wall fixture.
-				var spot:=wall_source(walls_used,true)
-				walls_used+=1
-				lamp=spot
-				spot.position=emitters[id]
-				spot.basis=Basis.looking_at(Vector3(-.323,-1.,.184))
-				spot.shadow_bias=.029
-				spot.shadow_normal_bias=.73
-				spot.shadow_opacity=.58
-				spot.spot_angle=64.
-				spot.spot_attenuation=1.36
-				spot.spot_angle_attenuation=.85
-				spot.light_color=photometry[id][0]
-				spot.spot_range=photometry[id][2]
-				power=photometry[id][1]
-			elif wall_axes.has(id):
+			if wall_axes.has(id):
 				var out: Vector3 = wall_axes[id]
 				lamp=wall_source(walls_used)
 				walls_used+=1

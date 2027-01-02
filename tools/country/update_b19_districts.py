@@ -11,7 +11,7 @@ import subprocess
 import sys
 import zlib
 from pathlib import Path
-from petal_assets import B19, OUT, QA, ROOT, SOURCE, load
+from petal_assets import B19, B19_V4, OUT, QA, ROOT, SOURCE, load
 
 BASE = 'c98d22acf4e4e2d0f930e11da10cc5da47119a3f'
 BASES = {
@@ -44,14 +44,15 @@ def update(bank, selected, expected):
             result.extend(original_chunk)
             continue
         row = selected[style]
-        assert row['source_revision'] == B19
+        revision = B19_V4 if style == '小叶镇_墙上' else B19
+        assert row['source_revision'] == revision
         changed = {}
         for lod, folder in [('near', '模型/'), ('far', '模型/远/')]:
             path = folder + style + '.glb'
             if len(sys.argv) > 1:
                 glb = (Path(sys.argv[1])/path).read_bytes()
             else:
-                glb = subprocess.check_output(['git','show',f'{B19}:{SOURCE}{path}'],cwd=ROOT)
+                glb = subprocess.check_output(['git','show',f'{revision}:{SOURCE}{path}'],cwd=ROOT)
             assert hashlib.sha256(glb).hexdigest() == row[lod+'_sha256']
             lights, parts = load(glb, changed)
             assert item['lights'] == lights == row['lights'] and changed['lift'] == item['lift'] == row['lift']

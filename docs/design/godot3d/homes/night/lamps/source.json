@@ -1,8 +1,8 @@
 [
   {
     "path": "模型/小叶镇_大街_高.glb",
-    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
-    "sha256": "509b72e2348ed3717f0986d679001ae2f21f20eb983475deb1256d49eee51497",
+    "source_revision": "766736e70db7c2077911d4cbc72975b2bcd5ce18",
+    "sha256": "0277a14f3a0ee7c35fa9af882b8c9bba3adad5d72e0cd155f36af98ad697d396",
     "lights": [
       {
         "p": [
@@ -47,8 +47,8 @@
   },
   {
     "path": "模型/远/小叶镇_大街_高.glb",
-    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
-    "sha256": "a56511b37a9597aefc1b75f68806d95478bc0179fa6c23cf0f950da5ce582ac1",
+    "source_revision": "766736e70db7c2077911d4cbc72975b2bcd5ce18",
+    "sha256": "5ea9a90470fbe36105624b1e70fe809eb762b98785404dbb1877af1e53091cb8",
     "lights": [
       {
         "p": [
@@ -93,8 +93,8 @@
   },
   {
     "path": "模型/小叶镇_大街_低.glb",
-    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
-    "sha256": "79f26829f7c6514f15529adfa2e3049e6cf20a24e14d309ef82098373b5d1bcf",
+    "source_revision": "766736e70db7c2077911d4cbc72975b2bcd5ce18",
+    "sha256": "b66e9edf63f54117cec634d4dc68d52ec7e25a59d4f873fd25e39aac591b1cb7",
     "lights": [
       {
         "p": [
@@ -139,8 +139,8 @@
   },
   {
     "path": "模型/远/小叶镇_大街_低.glb",
-    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
-    "sha256": "291aa8efebd015ab7a45ca9ace7385e84746555d561809eac29a3df378b64752",
+    "source_revision": "766736e70db7c2077911d4cbc72975b2bcd5ce18",
+    "sha256": "3670ecdae653d63b56345b257cecdef4389b96b8f6b7e8c5c4a03835a48347a6",
     "lights": [
       {
         "p": [
@@ -185,8 +185,8 @@
   },
   {
     "path": "模型/星川_步行街_高.glb",
-    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
-    "sha256": "d060a2113d0b98d8d09d127c2fe44daedd601efde3417651b054fc2d5de30ec1",
+    "source_revision": "766736e70db7c2077911d4cbc72975b2bcd5ce18",
+    "sha256": "c5d826be84924dd8c20695fcfa7dac444bb7f13257bab5ac498eedfb4e770aae",
     "lights": [
       {
         "p": [
@@ -236,8 +236,8 @@
   },
   {
     "path": "模型/远/星川_步行街_高.glb",
-    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
-    "sha256": "c708af7f121477a791bd098c917fec83a8c1e9412f2b49ecb75bd7e7d89a650d",
+    "source_revision": "766736e70db7c2077911d4cbc72975b2bcd5ce18",
+    "sha256": "5936ca2b9f979a942963ea0f46304879f14798217573fd9b97fa4cf8f8f5d76b",
     "lights": [
       {
         "p": [
@@ -287,8 +287,8 @@
   },
   {
     "path": "模型/星川_步行街_低.glb",
-    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
-    "sha256": "c65ed9d02531b9d60e475ecb1a0939f16f580962f7b298a51f796504aeb9b023",
+    "source_revision": "766736e70db7c2077911d4cbc72975b2bcd5ce18",
+    "sha256": "3c764bd5cf535b099bd7245e023b3743f6b7c424f9865fd096eb5116694623d6",
     "lights": [
       {
         "p": [
@@ -338,8 +338,8 @@
   },
   {
     "path": "模型/远/星川_步行街_低.glb",
-    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
-    "sha256": "df9d1ae7130f25de06f4a2742c4ae6fb9fa19bbdd70212769ed950ba335f733e",
+    "source_revision": "766736e70db7c2077911d4cbc72975b2bcd5ce18",
+    "sha256": "a94c4811958f478b31f7f50681482f4f6a27ee2cd25470bdbcc42031fdbf542d",
     "lights": [
       {
         "p": [
@@ -389,7 +389,7 @@
   },
   {
     "path": "模型/灯河港_街上_高.glb",
-    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "source_revision": "766736e70db7c2077911d4cbc72975b2bcd5ce18",
     "sha256": "398941d2fb5a5406efde45842836131975baca4e5eb56f8720c683868e9d15e6",
     "lights": [
       {
@@ -450,7 +450,7 @@
   },
   {
     "path": "模型/远/灯河港_街上_高.glb",
-    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "source_revision": "766736e70db7c2077911d4cbc72975b2bcd5ce18",
     "sha256": "076901aa97b9d0e5c7a56b1c113cd6faad2a89f83c5aed2bdae41d91730b8382",
     "lights": [
       {
@@ -511,7 +511,7 @@
   },
   {
     "path": "模型/灯河港_街上_低.glb",
-    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "source_revision": "766736e70db7c2077911d4cbc72975b2bcd5ce18",
     "sha256": "85fe431e866b421f7c21b28b0fa015639bf53a31db457eaaee753fe121b3453f",
     "lights": [
       {
@@ -572,7 +572,7 @@
   },
   {
     "path": "模型/远/灯河港_街上_低.glb",
-    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "source_revision": "766736e70db7c2077911d4cbc72975b2bcd5ce18",
     "sha256": "38c399fc58fba5bddb5d87a5bccfb5303be85bd2f8ae7727648143898b0fa1c1",
     "lights": [
       {

@@ -26,11 +26,6 @@ var _sources := {}
 var _quads := {}
 var _lifts := {}
 var _centres := {}
-# Compatibility needs an explicit white instance color to keep authored
-# COLOR.rgb channels for B19 v3 leaf/glass formulas. Scope to actual shader users.
-const B19_COLOR_SHADERS := ["res://terrain/petals/v3/sprout.gdshader", "res://terrain/petals/v3/glow2.gdshader"]
-var _b19_vertex_color := {}
-
 func _init():
 	_load_bank(DATA)
 	_load_bank("res://terrain/petals/village.bin")
@@ -76,6 +71,7 @@ func _load_bank(path:String):
 				target.surface_set_name(index,part[0])
 				var key:String=part[0]
 				if style==B19_HELD_HIGH and key=="光_芯":key="b19_hold:光_芯"
+				elif style.begins_with("小村子_") and not district_bank and key=="光_芯":key="village:光_芯"
 				if style in [PORT_HIGH,PORT_LOW]:
 					if key=="铁":key="铸铁"
 					if key=="光_玻璃":key=style
@@ -88,9 +84,6 @@ func _load_bank(path:String):
 					target.surface_set_material(index,_materials[token])
 				else:
 					target.surface_set_material(index,_material(key))
-				var attached: Material = target.surface_get_material(index)
-				if attached is ShaderMaterial and attached.shader.resource_path in B19_COLOR_SHADERS:
-					_b19_vertex_color[style]=true
 			_fixtures[style].append(target)
 	assert(p==size)
 	if district_bank:
@@ -148,12 +141,17 @@ func _material(key:String) -> ShaderMaterial:
 		"b19_hold:光_芯":
 			mat.shader=HELD_EMITTER
 			params={hue=Color("ffe9bf"),power=1.9}
+		"village:光_芯":
+			mat.shader=EMITTER
+			params={hue=Color("ffe9bf"),power=1.9,melt=1.}
 		"光_芯","光_白","光_背":
 			mat.shader=EMITTER
 			match key:
 				"光_芯":params={hue=Color("ffe9bf"),power=1.9}
 				"光_白":params={hue=Color("ffe9c6"),power=1.75}
 				"光_背":params={hue=Color("ffe9c6"),power=1.1}
+			# Only the Star promenade uses these two surfaces in models.bin.
+			if key in ["光_白","光_背"]:params.merge(palette.star_core())
 		"光_叶":
 			mat.shader=SPROUT
 			var noise := FastNoiseLite.new()
@@ -184,7 +182,7 @@ func _material(key:String) -> ShaderMaterial:
 			params={hue=Color("ffb868"),power=.34,size=Vector2.ONE}
 		"halo:"+LEAF_HIGH,"halo:"+LEAF_LOW:
 			mat.shader=HALO
-			params={hue=Color("ffd890"),power=.22,size=Vector2.ONE}
+			params={hue=Color("ffc46a"),power=.28,size=Vector2.ONE}
 		_:assert(false,"Missing material "+key)
 	for k in params:mat.set_shader_parameter(k,params[k])
 	_materials[key]=mat
@@ -213,7 +211,7 @@ func _instances(parent:Node3D,model:Mesh,transforms:Array,custom:Array,keep_vert
 	mm.transform_format=MultiMesh.TRANSFORM_3D
 	mm.use_custom_data=true
 	# Compatibility needs an explicit white instance color to preserve
-	# the B20 mesh COLOR.r light-wash and shaft-gradient channels.
+	# each GLB’s baked lighting on the post, leaves and lantern.
 	mm.use_colors=keep_vertex_color
 	mm.mesh=model
 	mm.instance_count=transforms.size()
@@ -228,7 +226,7 @@ func _instances(parent:Node3D,model:Mesh,transforms:Array,custom:Array,keep_vert
 
 func batch(parent:Node3D,style:String,transforms:Array,custom:Array=[],far_lod:bool=false) -> MultiMeshInstance3D:
 	assert(custom.is_empty() or custom.size()==transforms.size())
-	var group := _instances(parent,mesh(style,far_lod),transforms,custom,B20_SELECTION.is_v3(style) or _b19_vertex_color.has(style))
+	var group := _instances(parent,mesh(style,far_lod),transforms,custom,true)
 	group.layers=2
 	if _quads.has(style):
 		var centers := []

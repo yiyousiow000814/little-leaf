@@ -25,18 +25,23 @@ void fragment(){
 		float w = (v-x*.32)*8.; float e = abs(fract(w)-.5)*2.; float wide = fwidth(w)*2.;
 		float vein = smoothstep(.0,.16+wide,1.-e)*(1.-smoothstep(.55,1.,x)); vein = 1.-vein;            // 1 on a side vein
 		vein *= (1.-smoothstep(.35,1.1,wide))*(1.-smoothstep(.75,1.,x)); float grain = texture(fibre,vec2(COLOR.g*.6,v*.9)).r;
-		// night: the colours the user approved on 30 Dec
-		c = mix(vec3(.045,.15,.085),vec3(.26,.42,.16),smoothstep(.05,.45,g)); c = mix(c,vec3(.92,.76,.38),smoothstep(.42,.85,g)); c = mix(c,vec3(1.12,.98,.68),smoothstep(.82,1.,g));
-		c *= .78+.40*grain; c = mix(c*vec3(.55,.62,.48),c,clamp(.35+vein,0.,1.)); c += vec3(.35,.55,.75)*pow(f,3.)*.5;
+		// night (2 Jan 2027): the whole blade is lit from inside. Honey beside the lamp, gold green on the way, leaf green at the tip; never dark, never white.
+		float far = clamp(v*.86+x*x*.16,0.,1.);
+		c = mix(vec3(1.02,.66,.235),vec3(.80,.62,.155),smoothstep(.16,.46,far)); c = mix(c,vec3(.44,.52,.120),smoothstep(.40,.74,far)); c = mix(c,vec3(.235,.385,.105),smoothstep(.70,1.,far));
+		c *= (.86+.28*grain)*(1.-.16*smoothstep(.62,1.,x))*mix(1.,.94,COLOR.r);
+		c = mix(c,c*vec3(1.34,1.30,1.22)+vec3(.05,.045,.015),vein);                                     // light runs out along the veins
+		c *= 1.-.10*pow(f,2.);
 		// day: deeper toward the base and the edge, light veins standing a little proud
 		day = mix(leaf_low,leaf_top,COLOR.r); day = mix(day,leaf_deep,.55*(1.-smoothstep(.0,.38,v))+.28*smoothstep(.55,1.,x)); day *= .88+.24*grain;
 		day = mix(day,mix(day,vec3(.80,.88,.50),.55),vein);
 		NORMAL = bump(n,VERTEX,vein*.0022); soak = vec3(.62,.80,.16);
 	} else {
-		float h = COLOR.r; c = vec3(1.,.82,.52)*1.9*mix(.92,1.,smoothstep(.0,.4,h));
+		float h = COLOR.r;
+		// night: milk glass, cream in the middle, honey round the rim and at the foot, so its round form stays readable
+		c = mix(vec3(1.62,1.24,.74),vec3(1.22,.76,.32),smoothstep(.30,1.,f)); c = mix(vec3(1.16,.70,.28),c,smoothstep(.0,.45,h)); c *= mix(1.,.90,smoothstep(.65,1.,h));
 		day = mix(vec3(1.,.80,.50),drop_day,smoothstep(.05,.62,h)+.0); day = mix(day,vec3(.80,.90,.98),pow(f,2.2)*.55); soak = vec3(.55,.46,.32);
 	}
-	ALBEDO = day*(1.-lit); EMISSION = c*lit*(kind==0?power:1.);
+	ALBEDO = day*(1.-lit); EMISSION = c*lit;
 	if(kind==1){ vec3 r = reflect(-VIEW,n); EMISSION += (1.-lit)*(vec3(.16,.13,.08)+vec3(.55)*smoothstep(.90,.96,dot(r,normalize(vec3(-.45,.65,.62))))); }
 	ROUGHNESS = .6;
 }

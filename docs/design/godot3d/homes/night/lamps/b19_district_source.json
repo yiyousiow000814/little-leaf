@@ -102,18 +102,18 @@
   {
     "bank": "districts.bin",
     "style": "小叶镇_墙上",
-    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
-    "introduced_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
-    "near_sha256": "479582a32aa7f9f58c6b342b2f04f796b1da551a45acd6f077d253e45a96f8c3",
-    "near_blob": "72fdc96d498fc360f592104f190e4903edf5d8e0",
+    "source_revision": "766736e70db7c2077911d4cbc72975b2bcd5ce18",
+    "introduced_revision": "766736e70db7c2077911d4cbc72975b2bcd5ce18",
+    "near_sha256": "3e33fff46576c78be35f6bbc347c35ef5ee73e687fb21052470e41cd8b81be53",
+    "near_blob": "5c1d066eba5007f12573a7bd90b31e9d93b8ce6c",
     "near_triangles": 4740,
     "near_materials": [
       "铁",
       "光_叶",
       "光_滴"
     ],
-    "far_sha256": "83e760ef05d47920966aba1678e83c7a2b5bbaf41aea0503f14cf0212eba7c09",
-    "far_blob": "5082b6a921383e9b04e8b46756cdd523f2973165",
+    "far_sha256": "d0f4e5d62e715266e83395eb2bea5ee4136fcf962afe27a88fc80bc25e23acd9",
+    "far_blob": "fbef7de72cb3fc6612ea4956b2f0ea0ea21d0415",
     "far_triangles": 1142,
     "far_materials": [
       "铁",

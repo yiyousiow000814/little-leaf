@@ -35,7 +35,19 @@ func grain() -> Texture2D:
 		var f := FastNoiseLite.new(); f.frequency = .03; var i := f.get_seamless_image(128,128); i.generate_mipmaps(); cache["_g"] = ImageTexture.create_from_image(i)
 	return cache["_g"]
 func col(c: String) -> Color: return Color(c)
+static func star_core() -> Dictionary:
+	return {melt=1.,heart=Vector3(1.50,1.24,.86),edge=Vector3(1.12,.82,.48)}
+
 func stuff(place: String, n: String) -> Material:
+	# B19 v4. These values are linear. The light shader defaults to the village pair.
+	if n=="光_芯" and place.get_slice("_",0) in ["小村子","樱花小镇","热带岛屿"]:
+		return sh("light",{hue=col("ffe9bf"),power=1.9,melt=1.})
+	if n=="光_槽" and place.begins_with("雾泉乡_"):
+		return sh("light",{hue=col("ffd79a"),power=1.7,melt=1.,heart=Vector3(1.36,.94,.48),edge=Vector3(1.10,.60,.22)})
+	if n in ["光_白","光_背"] and place.begins_with("星川_"):
+		var core:=star_core()
+		core.merge({hue=col("ffe9c6"),power=1.75 if n=="光_白" else 1.1})
+		return sh("light",core)
 	# Two exact boundary duplicates retain the original White Crane-low glass.
 	if place=="b19_hold:白鹤城_大街" and n=="光_月": return sh("glow2_legacy",{kind=3,fibre=grain(),power=1.})
 	# B20 holds retain their previous glass, including the shared light shader.
