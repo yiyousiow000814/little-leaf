@@ -50,7 +50,30 @@ func _ready():
 
 const Beacon = preload("res://terrain/outland/beacon.gd")
 
+# The original workshop baked the post into the opaque surface and gave
+# its globe a separate emissive surface. Remove both before collision is built.
+static func remove_workshop_lamp(shell: Array):
+	if shell.size()!=3 or shell[0][0]!=0 or shell[2][0]!=3:
+		push_error("B19: recheck workshop 20058 surfaces")
+		return
+	var arrays: Array=shell[0][1]
+	var pole: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+	var bulb: PackedVector3Array=shell[2][1][Mesh.ARRAY_VERTEX]
+	const FIRST=2156*3
+	const END=FIRST+21*3
+	if pole.size()!=4477*3 or bulb.size()!=96*3:
+		push_error("B19: recheck workshop 20058 triangle offsets")
+		return
+	for vertex in pole.slice(FIRST,END)+bulb:
+		if Vector2(vertex.x-6973.63,vertex.z-1248.43).length()>.30 or vertex.y<30.29 or vertex.y>33.55:
+			push_error("B19: workshop 20058 lamp has moved")
+			return
+	for field in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR]:
+		arrays[field]=arrays[field].slice(0,FIRST)+arrays[field].slice(END)
+	shell.remove_at(2)
+
 func install(key, models):
+	if key=="20058":remove_workshop_lamp(models[0])
 	preload("res://terrain/trainbridges/rescue.gd").canopy(key,models)
 	preload("res://terrain/outland/tower_stairs.gd").fit(key,models,anchors)
 	var globe:=Beacon.extract(key,models[0],anchors[key])

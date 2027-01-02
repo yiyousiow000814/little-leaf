@@ -143,6 +143,20 @@ def assign(src, raw, names):
                 assert total==record[0]
                 record[1].append([start,count,uid,[]])
         accepted[uid]=style
+    # Shared boundary posts are in two traffic packets. Each extra copy
+    # includes the 72 pedestal faces as well as its shaft and glass.
+    for slug, uid, expected in [
+        ("crane", 11135, {(4013, 0, 12), (1871151, 0, 258)}),
+        ("cedar", 11463, {(0, 0, 24), (176640, 2700, 258)}),
+    ]:
+        if uid not in accepted:
+            continue
+        copies = detect(raw, {slug: [rows[uid]]})[uid]
+        assert {(at, start, count) for _, at, _, start, count, _, _ in copies} == expected
+        for path, at, total, start, count, _, _ in copies:
+            size, spans = masks[path][at]
+            assert size == total
+            spans.append([start, count, uid, []])
     for name,parts in masks.items():
         for at,(total,spans) in parts.items():
             end=0

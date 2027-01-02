@@ -3,7 +3,8 @@
 From the repository root, set CAFE_OUT to a scratch folder containing lamp/图
 from #740 共用/路灯/款式 and run python tools/country/lamp_review.py views.
 For each revision run Godot --path game --resolution 1200x675 --script
-../tools/country/home_photo.gd -- L0 (before) or L2 (after). Use ClayBefore / ClayAfter for the clay update. Run this script
+../tools/country/home_photo.gd -- L0 (before) or L2 (after). Use ClayBefore / ClayAfter for clay and
+HeldBefore / HeldAfter for the overlap fixes. Run this script
 with 'report' after both captures. Optional last argument is a CJK font path.
 """
 import json
@@ -43,7 +44,27 @@ def panel(file, entries, pair=("L0", "L2")):
     sheet.save(docs / file, quality=94, subsampling=0)
 
 
+def pairs(file, group, keys, before, after):
+    views = json.loads(poses.read_bytes())[group]
+    sheet = Image.new("RGB", (1650, 510 * len(keys) + 26), "#f8f6ee")
+    draw = ImageDraw.Draw(sheet)
+    label = ImageFont.truetype(font, 22)
+    for n, key in enumerate(keys):
+        assert key in views
+        y = 510 * n + 50
+        for j, source in enumerate((before, after)):
+            x = 16 + 818 * j
+            draw.text((x, y - 37), "B19   /   " + key + ("   ·   更新实机" if j else "   ·   改前"), fill="#265854", font=label)
+            with Image.open(root / source / (key + ".jpg")) as frame:
+                assert frame.size == (1200, 675)
+                sheet.paste(frame.resize((800, 450), Image.Resampling.LANCZOS), (x, y))
+    sheet.save(docs / file, quality=93, subsampling=0)
+
+
 def report():
+    pairs("B19Sites4.jpg", "HeldBefore HeldAfter",
+          ["2675wall", "2675lamp", "13180", "13180base", "11135", "11135base", "11463", "11463base"],
+          "HeldBefore", "HeldAfter")
     leaf = ("小叶镇_晚上_改前改后", 2, 1, 1)
     panel("B19Night4.jpg", [(leaf, title, key) for key, title in [
         ("10560wide", "小叶镇 · 街道"), ("10560", "高灯叶脉"), ("834wide", "路口"),
