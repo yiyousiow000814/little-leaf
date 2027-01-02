@@ -1,11 +1,8 @@
 """Archive diagnostic runs separately from clean report.py checks, including all errors."""
 from pathlib import Path
-from collections import Counter
 import argparse
 import gzip
 import json
-import re
-import struct
 import report
 from PIL import Image, ImageDraw, ImageFont
 
@@ -23,8 +20,8 @@ def frames(folder, dest, cases):
         result=report.metrics(raw)
         row,=[s.split() for s in log if s.startswith('PERF '+key+' ')]
         assert int(row[2])==result['frames'] and int(row[3])==round(result['seconds']*1e6)
-        if folder.name=='open':
-            assert log.count('OPEN '+key+' 18/18')==2
+        if folder.name=='all-open':
+            assert sum(l.startswith('OPEN '+key+' 18/18 checks ') for l in log)==2
         results[key]=result
         (dest/(folder.name+'-'+key+'.us.gz')).write_bytes(gzip.compress(raw,mtime=0))
     save(dest/(folder.name+'-frames.json'),json.dumps(results,indent=2))
@@ -32,7 +29,7 @@ def frames(folder, dest, cases):
 def events(folder,dest):
     lines=read(folder)
     errors=[s for s in lines if 'ERROR:' in s]
-    save(dest/(folder.name+'.txt'),'\n'.join(s for s in lines if s and not s[0].isspace()))
+    save(dest/(folder.name+'.txt'),'\n'.join(s.rstrip() for s in lines if s and not s[0].isspace()))
     print(folder.name,len(errors),'errors',len(set(errors)),'unique')
     if any('SCRIPT ERROR:' in s for s in errors): print('INCOMPLETE, review script errors')
 
@@ -86,9 +83,32 @@ def marks(src,dest):
         draw.ellipse(tuple(v+(1 if i<2 else -1) for i,v in enumerate(box)),outline='#b42c15',width=4)
     sheet.save(dest/'findings.jpg',quality=95,subsampling=0)
 
+def door_summary(folder, dest):
+    """Read the repeat with the camera at foot height. Never merge earlier spawn trials."""
+    lines = read(folder)
+    groups = {}
+    for line in lines:
+        if not line.startswith(('WALK ', 'SEAM ')):
+            continue
+        state, label, shift, side, stride, *_ = line.split()
+        key = float(shift), int(side), float(stride)
+        runs = groups.setdefault(label, {})
+        assert key not in runs
+        runs[key] = state == 'WALK'
+    assert len(groups) == 17
+    results = {}
+    for label, runs in groups.items():
+        shifts = [0] if len(runs) == 2 else [-.15, 0, .15]
+        steps = [.035] if len(runs) == 2 else [.02, .035, .06]
+        assert set(runs) == {(x, d, s) for x in shifts for d in (-1, 1) for s in steps}
+        results[label] = dict(passed=sum(runs.values()), attempts=len(runs),
+                              center=sum(ok for (x, _, _), ok in runs.items() if not x))
+    assert sum(r['attempts'] for r in results.values()) == 146
+    save(dest/'doors.json',json.dumps(results,ensure_ascii=False,indent=2))
+
 def main(root,dest,ref):
     dest.mkdir(exist_ok=True,parents=True)
-    for key in ['joint','approach-new','gates','detail','open']:
+    for key in ['joint','approach-new','gates','detail','all-open','seams','neighbor','nborig']:
         if (root/key/'trace.log').exists():events(root/key,dest)
     src=root/'joint'
     if (src/'13607night.jpg').exists():
@@ -98,9 +118,9 @@ def main(root,dest,ref):
         report.boards(root/'base',src,dest,ref)
         for t in ['day','night']:
             grid(root/'base',src,[i+t for i in report.ROOMS],dest/('rooms-'+t+'.jpg'))
-    if (root/'open/11084day.us').exists():
-        frames(root/'open',dest,report.CASES[:3])
-        report.contact(root/'open', report.CASES[:3], dest/'open.jpg')
+    if (root/'all-open/11084day.us').exists():
+        frames(root/'all-open',dest,report.CASES[:3])
+        report.contact(root/'all-open', report.CASES[:3], dest/'open.jpg')
     keys=list(json.loads((report.HERE/'approaches.json').read_text()))
     approach=root/'approach-new'
     if (approach/(keys[-1]+'night.jpg')).exists():
@@ -111,12 +131,25 @@ def main(root,dest,ref):
         gates(root/'gates',dest)
     detail=root/'detail'
     if (detail/'59-over.jpg').exists():
-        report.contact(detail,['11065-front','11065-top','59-stair','59-wall','59-over','11096'],dest/'paths.jpg',2)
+        report.contact(detail,['11065-front','11065-top','59-stair','59-wall','59-over','gate59'],dest/'paths.jpg',2)
+    if (detail/'lighting20.jpg').exists():
+        report.contact(detail,['gate1','gate43','gate56','gate63','11059-cross','11059-street'],dest/'walk.jpg',2)
+        report.contact(detail,['lighting14','lighting20'],dest/'lawn.jpg',2)
     if (detail/'outer6.jpg').exists():
-        report.contact(detail,['outer'+str(i) for i in range(7)],dest/'outer.jpg',2)
+        report.contact(detail,['outer'+str(i) for i in range(7)]+['11051-stairs'],dest/'outer.jpg',2)
     if (detail/'lod-30.jpg').exists():
         report.contact(detail,['wet-'+k for k in report.STREETS],dest/'wet.jpg')
         report.contact(detail,['lod-25','lod-365','lod-30'],dest/'lod.jpg')
+    if (root/'seams/stair2.jpg').exists():
+        door_summary(root/'seams', dest)
+        tiles=Image.new('RGB',(960,3*540))
+        for i in range(3):
+            im=Image.open(root/'seams'/('stair'+str(i)+'.jpg'))
+            assert im.size==(960,540)
+            tiles.paste(im,(0,540*i))
+        tiles.save(dest/'basement.jpg',quality=94)
+    if (root/'neighbor/11096widenight.jpg').exists():
+        grid(root/'nborig',root/'neighbor',['11096frontday','11096wideday','11096frontnight','11096widenight'],dest/'11096.jpg')
     f=root/'start-new/first'
     save(dest/'boot.txt','\n'.join(l for l in (f/'run.log').read_text().splitlines() if l.startswith(('BOOT ','DEVICE ','WARNING:', 'ERROR:', 'SCRIPT ERROR:'))))
     (dest/'rss.json.gz').write_bytes(gzip.compress((f/'rss.json').read_bytes(),mtime=0))

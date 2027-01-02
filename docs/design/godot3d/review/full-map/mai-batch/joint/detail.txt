@@ -1,0 +1,214 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+WARNING: 'res://maiqiu_houses/house_11090/door_M1.glb': In external resource #0, invalid UID: 'uid://d2jmkehda7nn8' - using text path instead: 'res://maiqiu_houses/house_11090/door_M1_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M1.glb': In external resource #1, invalid UID: 'uid://s2q6nuwnywx1' - using text path instead: 'res://maiqiu_houses/house_11090/door_M1_mq_wood_n.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M2.glb': In external resource #0, invalid UID: 'uid://dfnd43i02sg5j' - using text path instead: 'res://maiqiu_houses/house_11090/door_M2_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M2.glb': In external resource #1, invalid UID: 'uid://b51v85dcrqko3' - using text path instead: 'res://maiqiu_houses/house_11090/door_M2_mq_wood_n.png'.
+MAI_BATCH2_INSTALL valid=true preflight_ms=4599 static_memory_delta=86961046
+WARNING: Loaded resource as image file, this will not work on export: 'res://look/leaf.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+WARNING: Loaded resource as image file, this will not work on export: 'res://look/blossom.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+Archipelago 0f106335ae3e0f0a1d6ce018573d2dc2add4149c tiles 851 grid 4668.0x2934.0
+WARNING: 'res://slope_homes/house_84_door_S.glb': In external resource #0, invalid UID: 'uid://ddf0wwcjvbmo6' - using text path instead: 'res://slope_homes/house_84_door_S_mq_wood.png'.
+WARNING: 'res://slope_homes/house_84_door_N.glb': In external resource #0, invalid UID: 'uid://frtyytfkcd48' - using text path instead: 'res://slope_homes/house_84_door_N_mq_wood.png'.
+WARNING: 'res://slope_homes/house_51_door_S.glb': In external resource #0, invalid UID: 'uid://d0n46ra2c04hg' - using text path instead: 'res://slope_homes/house_51_door_S_mq_wood.png'.
+WARNING: 'res://slope_homes/house_51_door_W.glb': In external resource #0, invalid UID: 'uid://b6iwqy4r3jgeb' - using text path instead: 'res://slope_homes/house_51_door_W_mq_wood.png'.
+WARNING: 'res://slope_homes/house_51_store_a.glb': In external resource #0, invalid UID: 'uid://uk3y67rkbdhb' - using text path instead: 'res://slope_homes/house_51_store_a_mq_wood.png'.
+WARNING: 'res://slope_homes/house_51_store_b.glb': In external resource #0, invalid UID: 'uid://u215bfi6wsps' - using text path instead: 'res://slope_homes/house_51_store_b_mq_wood.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M1.glb': In external resource #0, invalid UID: 'uid://d2jmkehda7nn8' - using text path instead: 'res://maiqiu_houses/house_11090/door_M1_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M1.glb': In external resource #1, invalid UID: 'uid://s2q6nuwnywx1' - using text path instead: 'res://maiqiu_houses/house_11090/door_M1_mq_wood_n.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M2.glb': In external resource #0, invalid UID: 'uid://dfnd43i02sg5j' - using text path instead: 'res://maiqiu_houses/house_11090/door_M2_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M2.glb': In external resource #1, invalid UID: 'uid://b51v85dcrqko3' - using text path instead: 'res://maiqiu_houses/house_11090/door_M2_mq_wood_n.png'.
+ERROR: Changed village archive, recheck house 11096.0 part 788846
+ERROR: Changed village archive, recheck house 11096.0 part 804540
+PASS 11059-stair+ 91 max 0.01874542236328 gaps 0
+PASS 11059-stair- 91 max 0.01874542236328 gaps 0
+PASS 11059-landing+ 12 max 0.0 gaps 0
+PASS 11059-landing- 12 max 0.0 gaps 0
+PHOTO 11059-cross (7404.394, 75.2, 8594.294) (7402.698, 70.55, 8591.639)
+PHOTO 11059-street (7406.734, 71.99, 8592.384) (7401.678, 70.92, 8595.614)
+A08 { "11057": false, "11058": true, "11059": true, "11060": true, "11061": true, "11062": true, "11063": true, "11064": true, "11065": true, "11067": false, "13607": false } failed {  }
+PHOTO 11065-front (7315.102, 70.05, 8678.246) (7317.65, 69.3, 8681.33)
+11065 M1 proximity false
+PHOTO 11065-top (7316.313, 72.9, 8679.711) (7317.268, 68.9, 8680.867)
+BLOCK 11065-M1-open--0.3+ 1/74 (7316.198, 68.34196, 8680.045) dy 0.00027465820313 bodies ["/root/LittleLeafWorld/MaiBatch2/MaiqiuAuthoredPair/整平_麦丘村/整平/@StaticBody3D@19395#-1"] gaps 0
+BLOCK 11065-M1-open--0.3- 18/74 (7317.415, 68.37667, 8681.518) dy -0.52333068847656 bodies ["/root/LittleLeafWorld/places/A08Houses/House11065/collision/地板0#-1", "/root/LittleLeafWorld/places/A08Houses/House11065/collision/门前S#-1", "/root/LittleLeafWorld/places/A08Houses/House11065/collision/墙0S1#-1"] gaps 0
+BLOCK 11065-M1-open--0.15+ 1/74 (7316.314, 68.33922, 8679.949) dy 0.00027465820313 bodies ["/root/LittleLeafWorld/MaiBatch2/MaiqiuAuthoredPair/整平_麦丘村/整平/@StaticBody3D@19395#-1"] gaps 0
+BLOCK 11065-M1-open--0.15- 18/74 (7317.531, 68.37392, 8681.422) dy -0.52608489990234 bodies ["/root/LittleLeafWorld/places/A08Houses/House11065/collision/地板0#-1", "/root/LittleLeafWorld/places/A08Houses/House11065/collision/门前S#-1", "/root/LittleLeafWorld/places/A08Houses/House11065/collision/墙0S1#-1"] gaps 0
+BLOCK 11065-M1-open-0.0+ 1/74 (7316.43, 68.33648, 8679.854) dy 0.00027465820313 bodies ["/root/LittleLeafWorld/MaiBatch2/MaiqiuAuthoredPair/整平_麦丘村/整平/@StaticBody3D@19395#-1"] gaps 0
+BLOCK 11065-M1-open-0.0- 18/74 (7317.646, 68.37116, 8681.326) dy -0.52883911132813 bodies ["/root/LittleLeafWorld/places/A08Houses/House11065/collision/地板0#-1", "/root/LittleLeafWorld/places/A08Houses/House11065/collision/门前S#-1", "/root/LittleLeafWorld/places/A08Houses/House11065/collision/墙0S1#-1"] gaps 0
+BLOCK 11065-M1-open-0.15+ 1/74 (7316.545, 68.33373, 8679.758) dy 0.00027465820313 bodies ["/root/LittleLeafWorld/MaiBatch2/MaiqiuAuthoredPair/整平_麦丘村/整平/@StaticBody3D@19395#-1"] gaps 0
+BLOCK 11065-M1-open-0.15- 18/74 (7317.762, 68.36842, 8681.23) dy -0.53158569335938 bodies ["/root/LittleLeafWorld/places/A08Houses/House11065/collision/地板0#-1", "/root/LittleLeafWorld/places/A08Houses/House11065/collision/门前S#-1", "/root/LittleLeafWorld/places/A08Houses/House11065/collision/墙0S1#-1"] gaps 0
+BLOCK 11065-M1-open-0.3+ 1/74 (7316.661, 68.33099, 8679.662) dy 0.00027465820313 bodies ["/root/LittleLeafWorld/MaiBatch2/MaiqiuAuthoredPair/整平_麦丘村/整平/@StaticBody3D@19395#-1"] gaps 0
+BLOCK 11065-M1-open-0.3- 18/74 (7317.878, 68.36566, 8681.135) dy -0.53433990478516 bodies ["/root/LittleLeafWorld/places/A08Houses/House11065/collision/地板0#-1", "/root/LittleLeafWorld/places/A08Houses/House11065/collision/门前S#-1", "/root/LittleLeafWorld/places/A08Houses/House11065/collision/墙0S1#-1"] gaps 0
+59 open true
+PHOTO 59-stair (7324.31, 67.13, 8637.17) (7326.82, 62.78, 8632.09)
+PHOTO 59-wall (7323.87, 64.29, 8631.53) (7326.82, 63.38, 8632.09)
+PHOTO 59-over (7327.82, 68.78, 8633.09) (7326.82, 62.78, 8632.09)
+BLOCK 59-steps--0.3+ 144/162 (7326.272, 63.0956, 8632.521) dy 0.0 bodies ["/root/LittleLeafWorld/MaiBatch2/MaiqiuAuthoredPair/整平_麦丘村/整平/@StaticBody3D@19394#-1"] gaps 0
+BLOCK 59-steps--0.3- 1/162 (7326.535, 62.80303, 8631.988) dy -0.0000114440918 bodies ["/root/LittleLeafWorld/MaiBatch2/MaiqiuAuthoredPair/整平_麦丘村/整平/@StaticBody3D@19394#-1", "/root/LittleLeafWorld/places/@Node3D@8896/@MeshInstance3D@8895/@StaticBody3D@12348#-1"] gaps 0
+BLOCK 59-path--0.3+ 1/86 (7326.517, 62.8027, 8631.95) dy -0.00033950805664 bodies ["/root/LittleLeafWorld/MaiBatch2/MaiqiuAuthoredPair/整平_麦丘村/整平/@StaticBody3D@19394#-1", "/root/LittleLeafWorld/places/@Node3D@8896/@MeshInstance3D@8895/@StaticBody3D@12348#-1"] gaps 0
+BLOCK 59-path--0.3- 53/86 (7325.419, 62.79185, 8631.742) dy 0.00033950805664 bodies ["/root/LittleLeafWorld/MaiBatch2/MaiqiuAuthoredPair/整平_麦丘村/整平/@StaticBody3D@19394#-1", "/root/LittleLeafWorld/places/@Node3D@8896/@MeshInstance3D@8895/@StaticBody3D@12348#-1"] gaps 0
+BLOCK 59-steps-0.0+ 144/162 (7326.541, 63.0956, 8632.654) dy 0.0 bodies ["/root/LittleLeafWorld/MaiBatch2/MaiqiuAuthoredPair/整平_麦丘村/整平/@StaticBody3D@19394#-1"] gaps 0
+BLOCK 59-steps-0.0- 1/162 (7326.804, 62.80603, 8632.121) dy -0.0000114440918 bodies ["/root/LittleLeafWorld/MaiBatch2/MaiqiuAuthoredPair/整平_麦丘村/整平/@StaticBody3D@19394#-1", "/root/LittleLeafWorld/places/@Node3D@8896/@MeshInstance3D@8895/@StaticBody3D@12348#-1"] gaps 0
+BLOCK 59-path-0.0+ 1/86 (7326.786, 62.80571, 8632.083) dy -0.00033950805664 bodies ["/root/LittleLeafWorld/MaiBatch2/MaiqiuAuthoredPair/整平_麦丘村/整平/@StaticBody3D@19394#-1", "/root/LittleLeafWorld/places/@Node3D@8896/@MeshInstance3D@8895/@StaticBody3D@12348#-1"] gaps 0
+BLOCK 59-path-0.0- 44/86 (7325.379, 62.7918, 8631.816) dy 0.00033950805664 bodies ["/root/LittleLeafWorld/MaiBatch2/MaiqiuAuthoredPair/整平_麦丘村/整平/@StaticBody3D@19394#-1", "/root/LittleLeafWorld/places/@Node3D@8896/@MeshInstance3D@8895/@StaticBody3D@12348#-1"] gaps 0
+BLOCK 59-steps-0.3+ 1/162 (7324.595, 65.63627, 8637.271) dy 0.00354766845703 bodies ["/root/LittleLeafWorld/places/@Node3D@8896/@MeshInstance3D@8895/@StaticBody3D@12348#-1"] gaps 0
+BLOCK 59-steps-0.3- 1/162 (7327.073, 62.78404, 8632.254) dy -0.00000762939453 bodies ["/root/LittleLeafWorld/MaiBatch2/MaiqiuAuthoredPair/整平_麦丘村/整平/@StaticBody3D@19394#-1", "/root/LittleLeafWorld/places/@Node3D@8896/@MeshInstance3D@8895/@StaticBody3D@12348#-1"] gaps 0
+BLOCK 59-path-0.3+ 1/86 (7327.055, 62.78371, 8632.216) dy -0.00033950805664 bodies ["/root/LittleLeafWorld/MaiBatch2/MaiqiuAuthoredPair/整平_麦丘村/整平/@StaticBody3D@19394#-1", "/root/LittleLeafWorld/places/@Node3D@8896/@MeshInstance3D@8895/@StaticBody3D@12348#-1"] gaps 0
+BLOCK 59-path-0.3- 35/86 (7325.34, 62.79175, 8631.891) dy 0.00034332275391 bodies ["/root/LittleLeafWorld/MaiBatch2/MaiqiuAuthoredPair/整平_麦丘村/整平/@StaticBody3D@19394#-1", "/root/LittleLeafWorld/places/@Node3D@8896/@MeshInstance3D@8895/@StaticBody3D@12348#-1"] gaps 0
+PHOTO 11096 (7469.28, 74.8, 8445.27) (7474.28, 72.3, 8453.27)
+A08_HOUSE 11057 (7450.71, 71.0, 8578.7) { "M1": false, "M2": false }
+A08_HOUSE 11058 (7417.1, 72.1, 8594.53) { "M1": false, "M2": false }
+A08_HOUSE 11059 (7405.74, 71.7, 8596.4) { "M1_下": false, "M1_上": true, "M2": false }
+A08_HOUSE 11067 (7458.61, 71.3, 8463.35) { "M1": false, "M2": false }
+GATE 1 state true (7305.39, 64.77, 8525.37) axis (-0.803965, 0.0, -0.594676)
+ROUND 1 -1 19/19 back 19 at (7306.001, 65.07, 8525.822) base 64.7819976806641 heights [64.782, 64.782, 64.782, 64.782, 64.92, 64.92, 64.92, 64.92, 64.92, 64.92, 64.92, 64.92, 65.07, 65.07, 65.07, 65.07, 65.07, 65.07, 65.07]
+ROUND 1 1 19/19 back 19 at (7304.779, 64.76288, 8524.918) base 64.7819976806641 heights [64.782, 64.782, 64.782, 64.769, 64.768, 64.768, 64.768, 64.767, 64.767, 64.766, 64.766, 64.766, 64.765, 64.765, 64.764, 64.764, 64.764, 64.763, 64.763]
+PHOTO gate1 (7307.48, 67.28999, 8526.916) (7305.39, 64.77, 8525.37)
+GATE 43 state true (7211.53, 62.14, 8526.64) axis (-0.559456, 0.0, 0.82886)
+ROUND_STOP 43 -1 (7211.91, 62.29142, 8526.076) dy -0.00080108642578 bodies ["/root/LittleLeafWorld/places/Parking_wheat/@Node3D@5342/@StaticBody3D@5357#-1"]
+ROUND 43 -1 16/19 back 16 at (7211.888, 62.29222, 8526.109) base 62.1389770507813 heights [62.304, 62.303, 62.303, 62.302, 62.301, 62.3, 62.299, 62.299, 62.298, 62.297, 62.296, 62.295, 62.295, 62.294, 62.293, 62.292]
+ROUND 43 1 19/19 back 19 at (7211.104, 62.14342, 8527.27) base 62.1389770507813 heights [62.14, 62.141, 62.104, 62.105, 62.106, 62.107, 62.108, 62.109, 62.11, 62.111, 62.112, 62.116, 62.12, 62.124, 62.128, 62.132, 62.136, 62.14, 62.143]
+PHOTO gate43 (7212.984, 64.66, 8524.484) (7211.53, 62.14, 8526.64)
+GATE 56 state true (7384.66, 69.81, 8587.33) axis (0.662773, 0.0, 0.74882)
+ROUND 56 -1 19/19 back 19 at (7384.156, 69.66304, 8586.761) base 69.7777938842773 heights [69.772, 69.766, 69.759, 69.753, 69.747, 69.74, 69.734, 69.727, 69.721, 69.715, 69.708, 69.702, 69.696, 69.69, 69.685, 69.679, 69.673, 69.667, 69.663]
+ROUND 56 1 19/19 back 19 at (7385.164, 69.88091, 8587.899) base 69.7777938842773 heights [69.783, 69.788, 69.793, 69.798, 69.803, 69.808, 69.813, 69.818, 69.823, 69.829, 69.834, 69.839, 69.844, 69.85, 69.855, 69.861, 69.867, 69.873, 69.881]
+PHOTO gate56 (7382.937, 72.32999, 8585.383) (7384.66, 69.81, 8587.33)
+GATE 59 state true (7324.31, 65.65, 8637.17) axis (-0.394114, 0.0, 0.919061)
+BLOCK 59-offset+ 8/85 (7324.744, 65.62976, 8636.919) dy -0.00009918212891 bodies ["/root/LittleLeafWorld/places/@Node3D@8896/@MeshInstance3D@8895/@StaticBody3D@19454#-1"] gaps 0
+BLOCK 59-offset- 65/85 (7324.58, 65.63266, 8637.304) dy 0.00345611572266 bodies ["/root/LittleLeafWorld/places/@Node3D@8896/@MeshInstance3D@8895/@StaticBody3D@19454#-1"] gaps 0
+ROUND 59 -1 54/54 back 54 at (7325.161, 64.6733, 8635.185) base 65.6328582763672 heights [65.637, 65.641, 65.629, 65.629, 65.629, 65.629, 65.629, 65.629, 65.63, 65.63, 65.63, 65.63, 65.462, 65.462, 65.462, 65.462, 65.462, 65.462, 65.462, 65.462, 65.304, 65.304, 65.304, 65.304, 65.304, 65.304, 65.304, 65.147, 65.147, 65.147, 65.147, 65.147, 65.147, 65.147, 65.147, 64.989, 64.989, 64.989, 64.989, 64.989, 64.989, 64.989, 64.831, 64.831, 64.831, 64.831, 64.831, 64.831, 64.831, 64.831, 64.673, 64.673, 64.673, 64.673]
+ROUND 59 1 54/54 back 54 at (7323.459, 65.69751, 8639.155) base 65.6328582763672 heights [65.629, 65.628, 65.628, 65.628, 65.628, 65.609, 65.604, 65.6, 65.596, 65.592, 65.588, 65.584, 65.58, 65.576, 65.572, 65.568, 65.564, 65.56, 65.56, 65.565, 65.571, 65.576, 65.581, 65.586, 65.591, 65.597, 65.602, 65.607, 65.612, 65.617, 65.623, 65.628, 65.633, 65.638, 65.644, 65.649, 65.654, 65.659, 65.665, 65.67, 65.675, 65.68, 65.686, 65.691, 65.696, 65.701, 65.711, 65.712, 65.717, 65.678, 65.676, 65.683, 65.69, 65.698]
+PHOTO gate59 (7325.335, 68.17, 8634.78) (7324.31, 65.65, 8637.17)
+GATE 63 state true (7062.07, 57.88, 8504.76) axis (0.720742, 0.0, -0.693203)
+ROUND 63 -1 54/54 back 54 at (7060.513, 58.06267, 8506.257) base 58.0312271118164 heights [58.044, 58.058, 57.886, 57.889, 57.893, 57.896, 57.9, 57.903, 57.907, 57.91, 57.913, 57.917, 57.92, 57.924, 57.927, 57.931, 57.934, 57.938, 57.941, 57.945, 57.948, 57.952, 57.955, 57.959, 57.962, 57.966, 57.969, 57.972, 57.976, 57.979, 57.983, 57.986, 57.99, 57.993, 57.997, 58.0, 58.004, 58.007, 58.011, 58.014, 58.018, 58.021, 58.025, 58.028, 58.031, 58.035, 58.038, 58.042, 58.045, 58.049, 58.052, 58.056, 58.059, 58.063]
+ROUND 63 1 54/54 back 54 at (7063.626, 57.54471, 8503.263) base 58.0312271118164 heights [58.018, 58.005, 57.974, 57.961, 57.94, 57.914, 57.888, 57.865, 57.852, 57.839, 57.827, 57.813, 57.801, 57.785, 57.525, 57.524, 57.523, 57.522, 57.521, 57.52, 57.52, 57.519, 57.517, 57.516, 57.515, 57.514, 57.512, 57.512, 57.513, 57.514, 57.515, 57.516, 57.518, 57.519, 57.521, 57.523, 57.525, 57.527, 57.528, 57.529, 57.53, 57.531, 57.532, 57.533, 57.535, 57.536, 57.537, 57.538, 57.539, 57.54, 57.541, 57.542, 57.544, 57.545]
+PHOTO gate63 (7060.196, 60.4, 8506.563) (7062.07, 57.88, 8504.76)
+ROOMS 11051 ["K1", "S1", "S2", "S3", "S4", "S5", "S6"]
+ROOMS 11084 ["T1", "T2", "T3", "T4"]
+ROOMS 11082 ["R1", "R2", "R3", "R4", "R5", "R6"]
+ROOM_TOTAL 17 INNER 10
+PASS 11051-stairs+ 85 max 0.03274536132813 gaps 0
+PASS 11051-stairs- 85 max 0.03263854980469 gaps 0
+PHOTO 11051-stairs (7314.512, 69.53806, 8650.951) (7316.788, 66.11495, 8649.048)
+ANGLE 11051_前门 true 82.0000000051282
+BLOCK outer11051_前门+ 28/38 (7315.975, 67.3463, 8656.432) dy -0.65370178222656 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/S1_客厅/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"] gaps 0
+BLOCK outer11051_前门- 10/38 (7315.975, 67.3463, 8656.432) dy -0.65370178222656 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/S1_客厅/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"] gaps 0
+PHOTO outer0 (7317.019, 69.51, 8657.681) (7316.172, 68.97, 8656.668)
+ANGLE 11051_后门 true 82.0000000051282
+BLOCK outer11051_后门+ 28/38 (7307.87, 67.38, 8656.455) dy -0.62000274658203 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/S3_过道/墙地碰撞#-1"] gaps 0
+BLOCK outer11051_后门- 10/38 (7307.87, 67.38, 8656.455) dy -0.62000274658203 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/S3_过道/墙地碰撞#-1"] gaps 0
+PHOTO outer1 (7306.621, 69.51, 8657.499) (7307.634, 68.97, 8656.652)
+ANGLE 11051_库房_左 true -95.0000049203456
+ANGLE 11051_库房_右 true 94.9999980901564
+PASS outer11051_库房_左+ 38 max 0.0 gaps 0
+PASS outer11051_库房_左- 38 max 0.0 gaps 0
+PHOTO outer2 (7317.184, 66.755, 8645.563) (7316.171, 66.215, 8646.41)
+ANGLE 11084_前门 true 82.0000000051282
+BLOCK outer11084_前门+ 16/38 (7302.916, 63.18, 8640.866) dy -1.37999725341797 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"] gaps 0
+BLOCK outer11084_前门- 22/38 (7302.916, 63.18, 8640.866) dy -1.38999938964844 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"] gaps 0
+PHOTO outer3 (7303.438, 66.08, 8639.767) (7302.872, 65.54, 8640.959)
+ANGLE 11084_后门 true 81.9999863447498
+PASS outer11084_后门+ 38 max 0.01999664306641 gaps 0
+PASS outer11084_后门- 38 max 0.01999664306641 gaps 0
+PHOTO outer4 (7303.209, 66.08, 8652.037) (7303.776, 65.54, 8650.845)
+ANGLE M1 true 82.0000000051282
+PASS outerM1+ 38 max 0.12999725341797 gaps 0
+PASS outerM1- 38 max 0.12999725341797 gaps 0
+PHOTO outer5 (7286.308, 65.71, 8527.472) (7287.339, 65.17, 8528.296)
+ANGLE M2 true 81.9999863447498
+PASS outerM2+ 38 max 0.12999725341797 gaps 0
+PASS outerM2- 38 max 0.12999725341797 gaps 0
+PHOTO outer6 (7291.629, 65.71, 8534.379) (7292.66, 65.17, 8535.203)
+AUTO 11051-M5 false
+BLOCK 11051-M5+ 8/26 (7315.813, 68.0, 8651.728) dy 0.0 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/S1_客厅/会动的/S1-035 动_室内门_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8/门扇碰撞#-1"] gaps 0
+BLOCK 11051-M5- 7/26 (7315.521, 68.0, 8651.973) dy 0.0 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/S1_客厅/会动的/S1-035 动_室内门_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8/门扇碰撞#-1"] gaps 0
+CLOSED 11051-M5 true blocked true
+AUTO 11051-M6 false
+BLOCK 11051-M6+ 8/26 (7313.642, 68.0, 8650.993) dy 0.0 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/S4_右卧室/会动的/S4-025 动_室内门_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8/门扇碰撞#-1"] gaps 0
+BLOCK 11051-M6- 7/26 (7313.397, 68.0, 8650.701) dy 0.0 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/S4_右卧室/会动的/S4-025 动_室内门_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8/门扇碰撞#-1"] gaps 0
+CLOSED 11051-M6 true blocked true
+AUTO 11051-M7 false
+BLOCK 11051-M7+ 8/26 (7312.307, 68.0, 8652.109) dy 0.0 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/S5_洗澡间/会动的/S5-016 动_室内门_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8/门扇碰撞#-1"] gaps 0
+BLOCK 11051-M7- 7/26 (7312.063, 68.0, 8651.817) dy 0.0 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/S5_洗澡间/会动的/S5-016 动_室内门_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8/门扇碰撞#-1"] gaps 0
+CLOSED 11051-M7 true blocked true
+AUTO 11051-M8 false
+BLOCK 11051-M8+ 8/26 (7309.224, 68.0, 8654.688) dy 0.0 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/S6_左卧室/会动的/S6-025 动_室内门_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8/门扇碰撞#-1"] gaps 0
+BLOCK 11051-M8- 7/26 (7308.979, 68.0, 8654.396) dy 0.0 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/S6_左卧室/会动的/S6-025 动_室内门_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8/门扇碰撞#-1"] gaps 0
+CLOSED 11051-M8 true blocked true
+AUTO 11084-M4 true
+PASS 11084-M4+ 26 max 0.0 gaps 0
+PASS 11084-M4- 26 max 0.0 gaps 0
+CLOSED 11084-M4 true blocked true
+AUTO 11084-M5 true
+PASS 11084-M5+ 26 max 0.0 gaps 0
+PASS 11084-M5- 26 max 0.0 gaps 0
+CLOSED 11084-M5 true blocked true
+AUTO 11082-M4 true
+PASS 11082-M4+ 26 max 0.0 gaps 0
+PASS 11082-M4- 26 max 0.0 gaps 0
+CLOSED 11082-M4 true blocked true
+AUTO 11082-M5 true
+PASS 11082-M5+ 26 max 0.0 gaps 0
+PASS 11082-M5- 26 max 0.0 gaps 0
+CLOSED 11082-M5 true blocked true
+AUTO 11082-M6 true
+PASS 11082-M6+ 26 max 0.0 gaps 0
+PASS 11082-M6- 26 max 0.0 gaps 0
+CLOSED 11082-M6 true blocked true
+AUTO 11082-M7 true
+PASS 11082-M7+ 26 max 0.0 gaps 0
+PASS 11082-M7- 26 max 0.0 gaps 0
+CLOSED 11082-M7 true blocked true
+M3 right only true
+M3 both closed true
+PIXEL 11060 [0.282, 0.552] [[6.26230621337891, "/root/LittleLeafWorld/places/A08Houses/House11060/Outside/stair_rail/stair_rail", 0, (7393.459, 71.31488, 8607.998)], [6.26429319381714, "/root/LittleLeafWorld/places/A08Houses/House11060/rail_shadow/rail_shadow", 0, (7393.461, 71.31451, 8607.998)], [6.57859563827515, "/root/LittleLeafWorld/places/@Node3D@8894/@MeshInstance3D@8893", 0, (7393.77, 71.255, 8607.994)]]
+PIXEL 11060 [0.96, 0.59] [[5.63249254226685, "/root/LittleLeafWorld/places/@Node3D@8909/@MeshInstance3D@8897", 0, (7389.369, 71.47477, 8613.191)], [12.1209020614624, "/root/LittleLeafWorld/places/A08Houses/House11061/Outside/house_body/house_body", 5, (7391.74, 70.29372, 8619.114)], [12.1295690536499, "/root/LittleLeafWorld/places/A08Houses/House11061/far/far", 2, (7391.744, 70.29214, 8619.122)]]
+PIXEL 11062 [0.613, 0.708] [[6.35000705718994, "/root/LittleLeafWorld/places/@Node3D@8909/@MeshInstance3D@8897", 0, (7371.339, 70.03014, 8632.431)], [6.7521858215332, "/root/LittleLeafWorld/MaiBatch2/MaiqiuAuthoredPair/整平_麦丘村/整平/块_115_134", 9, (7371.397, 69.88621, 8632.802)], [9.12780570983887, "/root/LittleLeafWorld/places/A08Houses/House11062/far/far", 2, (7371.737, 69.03697, 8634.994)]]
+PIXEL 11065 [0.463, 0.766] [[6.14642763137817, "/root/LittleLeafWorld/places/@Node3D@8909/@MeshInstance3D@8897", 0, (7318.784, 68.94412, 8678.1)], [7.59298801422119, "/root/LittleLeafWorld/MaiBatch2/MaiqiuAuthoredPair/整平_麦丘村/整平/块_114_135", 9, (7319.265, 68.29547, 8679.3)], [7.86977386474609, "/root/LittleLeafWorld/MaiBatch2/MaiqiuAuthoredPair/整平_麦丘村/整平/块_114_135", 2, (7319.357, 68.17126, 8679.529)]]
+PIXEL 13607 [0.541, 0.69] [[2.37808108329773, "/root/LittleLeafWorld/places/@Node3D@8894/@MeshInstance3D@8893", 0, (7642.194, 71.17849, 8336.416)], [7.94544410705566, "/root/LittleLeafWorld/MaiBatch2/MaiqiuAuthoredPair/整平_麦丘村/整平/块_119_130", 8, (7643.866, 69.25558, 8331.466)], [8.82075119018555, "/root/LittleLeafWorld/places/A08Houses/House13607/Outside/house_body/house_body", 5, (7644.128, 68.95331, 8330.688)]]
+PIXEL 11064 [0.421, 0.715] [[7.2925443649292, "/root/LittleLeafWorld/MaiBatch2/MaiqiuAuthoredPair/整平_麦丘村/整平/块_114_135", 9, (7351.467, 67.40562, 8649.706)], [7.68075656890869, "/root/LittleLeafWorld/places/A08Houses/House11064/Outside/house_body/house_body", 5, (7351.638, 67.27277, 8650.028)], [7.68628358840942, "/root/LittleLeafWorld/places/A08Houses/House11064/far/far", 2, (7351.64, 67.27098, 8650.033)]]
+PIXEL 11059 [0.82, 0.965] [[6.67686128616333, "/root/LittleLeafWorld/places/@Node3D@32583/@MeshInstance3D@32582", 0, (7402.401, 70.29388, 8592.658)], [6.67686128616333, "/root/LittleLeafWorld/WaterReflection/@Node3D@2832/@MeshInstance3D@33468", 0, (7402.401, 70.29388, 8592.658)], [6.7122597694397, "/root/LittleLeafWorld/places/@Node3D@8599/@MeshInstance3D@8598", 0, (7402.384, 70.27872, 8592.686)]]
+PHOTO lighting14 (7419.41, 73.8, 8587.61) (7419.86, 72.4, 8594.13)
+LIGHT 14.0 0/17 requested (1.0, 1.0, 1.0) (1.0, 1.0, 1.0) actual { "<null> <null>": 17 }
+PHOTO lighting20 (7419.41, 73.8, 8587.61) (7419.86, 72.4, 8594.13)
+LIGHT 20.0 0/17 requested (0.115, 0.19, 0.4) (0.15, 0.22, 0.43) actual { "<null> <null>": 17 }
+PHOTO wet-11057 (7447.6, 73.4, 8570.89) (7449.25, 72.0, 8579.36)
+RAIN 11057 1.0 1.0 near true
+PHOTO wet-11058 (7419.41, 73.8, 8587.61) (7419.86, 72.4, 8594.13)
+RAIN 11058 1.0 1.0 near true
+PHOTO wet-11059 (7405.52, 73.2, 8587.52) (7405.91, 72.9, 8596.29)
+RAIN 11059 1.0 1.0 near true
+PHOTO wet-11060 (7387.31, 72.5, 8608.05) (7394.01, 71.4, 8611.04)
+RAIN 11060 1.0 1.0 near true
+PHOTO wet-11061 (7382.76, 72.8, 8610.77) (7384.91, 71.3, 8618.0)
+RAIN 11061 1.0 1.0 near true
+PHOTO wet-11062 (7370.43, 72.3, 8626.57) (7373.19, 71.2, 8633.42)
+RAIN 11062 1.0 1.0 near true
+PHOTO wet-11063 (7356.03, 69.9, 8631.89) (7359.06, 68.9, 8639.64)
+RAIN 11063 1.0 1.0 near true
+PHOTO wet-11064 (7348.26, 69.9, 8643.65) (7350.7, 69.1, 8651.15)
+RAIN 11064 1.0 1.0 near true
+PHOTO wet-11065 (7316.74, 71.7, 8673.0) (7318.96, 70.5, 8680.25)
+RAIN 11065 1.0 1.0 near true
+PHOTO wet-11067 (7450.79, 73.8, 8466.25) (7458.46, 72.7, 8463.22)
+RAIN 11067 1.0 1.0 near true
+PHOTO wet-13607 (7641.48, 72.0, 8338.53) (7643.35, 70.9, 8330.83)
+RAIN 13607 1.0 1.0 near true
+PHOTO lod-25 (7394.0, 83.25, 8549.0) (7394.0, 72.0, 8574.0)
+LOD 25 { "11057": true, "11058": true, "11059": true, "11060": true, "11061": true, "11062": true, "11063": true, "11064": true, "11065": false, "11067": true, "13607": false } failures {  }
+PHOTO lod-365 (7394.0, 236.25, 8209.0) (7394.0, 72.0, 8574.0)
+LOD 365 { "11057": false, "11058": false, "11059": false, "11060": false, "11061": false, "11062": false, "11063": false, "11064": false, "11065": false, "11067": false, "13607": false } failures {  }
+PHOTO lod-30 (7394.0, 85.5, 8544.0) (7394.0, 72.0, 8574.0)
+LOD 30 { "11057": true, "11058": true, "11059": true, "11060": true, "11061": true, "11062": true, "11063": true, "11064": true, "11065": false, "11067": true, "13607": false } failures {  }
+RETURN 11057 true false
+RETURN 11058 true false
+RETURN 11059 true false
+RETURN 11060 true false
+RETURN 11061 true false
+RETURN 11062 true false
+RETURN 11063 true false
+RETURN 11064 true false
+RETURN 11065 true false
+RETURN 11067 true false
+RETURN 13607 true false

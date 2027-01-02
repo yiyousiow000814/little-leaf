@@ -18,6 +18,7 @@ func capture(key,at,aim,fov,hour,duration):
 	world.cam.near=.05
 	world.cam.look_at_from_position(at,aim)
 	world.update_lod(true)
+	if has_method("after_stream"):call("after_stream")
 	world.atmosphere(t)
 	live=true
 	var places=world.get_node("places")

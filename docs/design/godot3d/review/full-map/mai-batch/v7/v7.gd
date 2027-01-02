@@ -9,11 +9,12 @@ func _initialize():run.call_deferred()
 func fail(id,why):
 	fails.append([id,why])
 	print("FAIL ",id," ",why)
-func input_k(echo=false,pressed=true):
+func input_k(echo=false,pressed=true,shift=false):
 	var e=InputEventKey.new()
 	e.keycode=KEY_K
 	e.pressed=pressed
 	e.echo=echo
+	e.shift_pressed=shift
 	root.push_input(e)
 func ready_at(at):
 	if walk.enabled:walk.leave()
@@ -128,6 +129,13 @@ func run():
 			fail(id,"leaf count");quit(2);return
 	for side in [1,-1]:across(42,old,axis,side,.68,false)
 	for r in plan:await probe_one(int(r[0]))
+	var test=yard.gates[0]
+	if await ready_at(test.at+Vector3(.5,0,0)):
+		print("MODIFIER nearest ",yard.near_gate(walk.foot)," before ",yard.is_open(0))
+		input_k(false,true,true)
+		input_k(false,false,true)
+		print("MODIFIER after ",yard.is_open(0))
+		if yard.is_open(0):fail(0,"shift+K activated gate")
 	print("FINAL failures ",fails)
 	walk.leave()
 	world.queue_free()
