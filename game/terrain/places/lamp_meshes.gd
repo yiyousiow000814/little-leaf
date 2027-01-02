@@ -91,7 +91,7 @@ func build(parent,rows: Dictionary):
 			var model: String=variants.get(str(id),recipe(row))
 			if not mount.is_empty():model="wall:"+model
 			if mount.size()==6:model+=":"+str(id)
-			cells[cell].append([row,model,full,Color(float((i*31)%101)/100.,strength,0.),mount,style,i])
+			cells[cell].append([row,model,full,Color(host.phase_delay(i),strength,0.),mount,style,i])
 		i+=1
 
 static func contact(body: StaticBody3D,key: String,frame: Transform3D,scale: float):

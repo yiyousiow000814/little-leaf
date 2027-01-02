@@ -22,6 +22,9 @@ var styles: Dictionary = {}
 # but never produces a second distant sprite, post, or collision body.
 var emitters := PackedVector3Array()
 var owner_index := PackedInt32Array()
+# Preserve the existing staggered switch-on phase when the 21 old Oasis
+# station rows retire. Their source-order holes are not visible fixtures.
+var source_phase_indices := PackedInt32Array()
 var photometry := {}
 var patterned := {}
 var projectors := {}
@@ -219,10 +222,22 @@ func setup(rows: Dictionary, styled: Dictionary = {}) -> Dictionary:
 	# Excluded positions remain in the survey for map reconciliation.
 	# Filter once so the bulb, the post and its collision share one index.
 	var skip: Array = rows.get("skip", [])
+	source_phase_indices.clear()
 	if not skip.is_empty():
 		rows=rows.duplicate()
+		var old_ordinal:=0
 		for key in ["new","old"]:
-			rows[key]=rows[key].filter(func(row):return not row[10] in skip)
+			var kept: Array = []
+			for row in rows[key]:
+				if row[10] in skip:
+					# The 21 newly retired Oasis station lamps were live at
+					# the preceding revision; historic skips never used a phase.
+					if int(row[10]) in range(12126,12147):old_ordinal+=1
+					continue
+				kept.append(row)
+				source_phase_indices.append(old_ordinal)
+				old_ordinal+=1
+			rows[key]=kept
 	name = "WorldLamps"
 	lens_mat.shader = preload("res://terrain/places/lamp_lens.gdshader")
 	var wear: Dictionary = rows.get("wear", {})
@@ -330,7 +345,7 @@ func setup(rows: Dictionary, styled: Dictionary = {}) -> Dictionary:
 		dots.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,points[i]))
 		var tint:=Color(1.,.77,.46)
 		if photometry.has(i):tint=photometry[i][0].srgb_to_linear()
-		dots.multimesh.set_instance_custom_data(i,Color(delay(i),strengths[i],tint.g,tint.b))
+		dots.multimesh.set_instance_custom_data(i,Color(phase_delay(i),strengths[i],tint.g,tint.b))
 	var box := BoxMesh.new()
 	box.size = Vector3(11.,4.,11.)
 	batch(footprints,box,preload("res://terrain/places/lamp_ground.gdshader"))
@@ -375,6 +390,9 @@ func settings(keys: Array):
 
 static func delay(i: int) -> float:
 	return float((i*31)%101)/100.
+
+func phase_delay(i: int) -> float:
+	return delay(source_phase_indices[i] if i<source_phase_indices.size() else i)
 
 static func cell(p: Vector3) -> Vector2i:
 	return Vector2i(floori(p.x/CELL),floori(p.z/CELL))
@@ -579,4 +597,4 @@ func follow(eye: Vector3, evening: float):
 	for j in range(slit_count,2):update_b20_slot(j,[])
 
 func level(i: int) -> float:
-	return strengths[i]*smoothstep(-1074.,594.,_evening-(delay(i)-.5)*12.)
+	return strengths[i]*smoothstep(-1074.,594.,_evening-(phase_delay(i)-.5)*12.)
