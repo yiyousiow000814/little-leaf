@@ -1,0 +1,7 @@
+改了 8 处贴图，现在共用 2 张；glb 合计 0.6 MB → 0.3 MB
+park d964c69a87b8c8c92dee2fab9fe4fa9882adc7a3 models 3 old/new payload 2584422 2693333 store 50 reuse 7 source semantic parity 3
+mai 0b13279d2c809f90f2ff848ccfc491d3123b802b models 1 old/new payload 1901003 1987382 store 13 reuse 0 source semantic parity 1
+qiaotou f2c6c27e2f2218c11e12112d426c7fcad45e9338 models 5 old/new payload 2115596 2237243 store 81 reuse 13 source semantic parity 5
+luoyu 800972b1d0158ddd3eda5d7b6601aacaef467bfb models 4 old/new payload 1721615 1838393 store 68 reuse 10 source semantic parity 4
+SOURCE MODELS 7 BANK MODEL RECORDS 13 old plan rows untouched 47
+EXACT MODEL-ONLY REBUILD {'park': 'd964c69a87b8c8c92dee2fab9fe4fa9882adc7a3', 'mai': '0b13279d2c809f90f2ff848ccfc491d3123b802b', 'qiaotou': 'f2c6c27e2f2218c11e12112d426c7fcad45e9338', 'luoyu': '800972b1d0158ddd3eda5d7b6601aacaef467bfb'}

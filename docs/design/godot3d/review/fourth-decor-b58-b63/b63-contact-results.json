@@ -1,0 +1,510 @@
+[
+  {
+    "bank": "park",
+    "id": "17607",
+    "index": 38,
+    "key": "台_带屏幕的音箱",
+    "sourceOwnerVerified": true,
+    "sourceSha": "e9ae2222ca430c9b9ab369fe61649a24cd85dfbf",
+    "ownerDetail": "Exact model-only bank and author source lock verified; independent b18 packet QA separately passed.",
+    "oldSupport": {
+      "samples": 6,
+      "surfaceMatches": 4,
+      "within5mm": 4,
+      "minGap": -0.0,
+      "maxGap": -0.0,
+      "ownerCounts": {
+        "F17:矮柜_A@叶": 4
+      },
+      "uncovered": 2
+    },
+    "newSupport": {
+      "samples": 38,
+      "surfaceMatches": 38,
+      "within5mm": 38,
+      "minGap": -0.0,
+      "maxGap": -0.0,
+      "ownerCounts": {
+        "F17:矮柜_A@叶": 38
+      },
+      "uncovered": 0
+    },
+    "oldCross": [
+      {
+        "owner": "F17:矮柜_A@叶",
+        "pairs": 9,
+        "aboveBottom5mm": 0,
+        "maxIntersectionY": 4.05
+      }
+    ],
+    "newCross": [
+      {
+        "owner": "F17:矮柜_A@叶",
+        "pairs": 40,
+        "aboveBottom5mm": 0,
+        "maxIntersectionY": 4.05
+      }
+    ],
+    "newHard": [],
+    "unmappedNearby": []
+  },
+  {
+    "bank": "park",
+    "id": "17590",
+    "index": 24,
+    "key": "台_布面音箱小",
+    "sourceOwnerVerified": true,
+    "sourceSha": "f1c56df92bc67ee396cc808fa35d1ea60665d98b",
+    "ownerDetail": "Exact model-only bank and author source lock verified; independent b18 packet QA separately passed.",
+    "oldSupport": {
+      "samples": 6,
+      "surfaceMatches": 4,
+      "within5mm": 0,
+      "minGap": 0.015,
+      "maxGap": 0.015,
+      "ownerCounts": {
+        "F20:圆几_B@叶": 4
+      },
+      "uncovered": 2
+    },
+    "newSupport": {
+      "samples": 38,
+      "surfaceMatches": 27,
+      "within5mm": 0,
+      "minGap": 0.015,
+      "maxGap": 0.015,
+      "ownerCounts": {
+        "F20:圆几_B@叶": 27
+      },
+      "uncovered": 11
+    },
+    "oldCross": [
+      {
+        "owner": "F20:圆几_B@叶",
+        "pairs": 21,
+        "aboveBottom5mm": 16,
+        "maxIntersectionY": 3.772
+      }
+    ],
+    "newCross": [],
+    "newHard": [],
+    "unmappedNearby": []
+  },
+  {
+    "bank": "park",
+    "id": "17590",
+    "index": 25,
+    "key": "台_带屏幕的音箱",
+    "sourceOwnerVerified": true,
+    "sourceSha": "e9ae2222ca430c9b9ab369fe61649a24cd85dfbf",
+    "ownerDetail": "Exact model-only bank and author source lock verified; independent b18 packet QA separately passed.",
+    "oldSupport": {
+      "samples": 6,
+      "surfaceMatches": 6,
+      "within5mm": 6,
+      "minGap": 0.0,
+      "maxGap": 0.0,
+      "ownerCounts": {
+        "F13:五斗柜_B@叶": 6
+      },
+      "uncovered": 0
+    },
+    "newSupport": {
+      "samples": 38,
+      "surfaceMatches": 38,
+      "within5mm": 38,
+      "minGap": 0.0,
+      "maxGap": 0.0,
+      "ownerCounts": {
+        "F13:五斗柜_B@叶": 38
+      },
+      "uncovered": 0
+    },
+    "oldCross": [],
+    "newCross": [],
+    "newHard": [],
+    "unmappedNearby": []
+  },
+  {
+    "bank": "park",
+    "id": "17590",
+    "index": 27,
+    "key": "台_圆音箱",
+    "sourceOwnerVerified": true,
+    "sourceSha": "5e94dcb2e84dc831107aac54a13fcdc913fce917",
+    "ownerDetail": "Exact model-only bank and author source lock verified; independent b18 packet QA separately passed.",
+    "oldSupport": {
+      "samples": 6,
+      "surfaceMatches": 0,
+      "within5mm": 0,
+      "minGap": null,
+      "maxGap": null,
+      "ownerCounts": {},
+      "uncovered": 6
+    },
+    "newSupport": {
+      "samples": 37,
+      "surfaceMatches": 0,
+      "within5mm": 0,
+      "minGap": null,
+      "maxGap": null,
+      "ownerCounts": {},
+      "uncovered": 37
+    },
+    "oldCross": [],
+    "newCross": [],
+    "newHard": [],
+    "unmappedNearby": []
+  },
+  {
+    "bank": "qiaotou",
+    "id": "11735",
+    "index": 42,
+    "key": "台_条形音箱",
+    "sourceOwnerVerified": true,
+    "sourceSha": "ee42a81a141d677c9f5cd757edf0a7ff7cd162e2",
+    "ownerDetail": "Exact model-only bank and author source lock verified; independent b18 packet QA separately passed.",
+    "oldSupport": {
+      "samples": 6,
+      "surfaceMatches": 6,
+      "within5mm": 0,
+      "minGap": 0.015,
+      "maxGap": 0.015,
+      "ownerCounts": {
+        "F42:圆桌和矮凳_B@眠": 6
+      },
+      "uncovered": 0
+    },
+    "newSupport": {
+      "samples": 38,
+      "surfaceMatches": 33,
+      "within5mm": 33,
+      "minGap": 0.005,
+      "maxGap": 0.005,
+      "ownerCounts": {
+        "F42:圆桌和矮凳_B@眠": 33
+      },
+      "uncovered": 5
+    },
+    "oldCross": [],
+    "newCross": [],
+    "newHard": [],
+    "unmappedNearby": []
+  },
+  {
+    "bank": "qiaotou",
+    "id": "11737",
+    "index": 16,
+    "key": "台_布面音箱小",
+    "sourceOwnerVerified": true,
+    "sourceSha": "f1c56df92bc67ee396cc808fa35d1ea60665d98b",
+    "ownerDetail": "Exact model-only bank and author source lock verified; independent b18 packet QA separately passed.",
+    "oldSupport": {
+      "samples": 6,
+      "surfaceMatches": 6,
+      "within5mm": 6,
+      "minGap": 0.0,
+      "maxGap": 0.0,
+      "ownerCounts": {
+        "D13:大_长搁板_2.1": 6
+      },
+      "uncovered": 0
+    },
+    "newSupport": {
+      "samples": 38,
+      "surfaceMatches": 38,
+      "within5mm": 38,
+      "minGap": 0.0,
+      "maxGap": 0.0,
+      "ownerCounts": {
+        "D13:大_长搁板_2.1": 38
+      },
+      "uncovered": 0
+    },
+    "oldCross": [
+      {
+        "owner": "D13:大_长搁板_2.1",
+        "pairs": 10,
+        "aboveBottom5mm": 0,
+        "maxIntersectionY": 2.15
+      }
+    ],
+    "newCross": [],
+    "newHard": [],
+    "unmappedNearby": []
+  },
+  {
+    "bank": "qiaotou",
+    "id": "11737",
+    "index": 21,
+    "key": "台_直筒音箱",
+    "sourceOwnerVerified": true,
+    "sourceSha": "0b462177ddd8035358cf767b0a01f1a1ff7477cb",
+    "ownerDetail": "Exact model-only bank and author source lock verified; independent b18 packet QA separately passed.",
+    "oldSupport": {
+      "samples": 6,
+      "surfaceMatches": 4,
+      "within5mm": 0,
+      "minGap": 0.015,
+      "maxGap": 0.015,
+      "ownerCounts": {
+        "F12:圆几_B@眠": 4
+      },
+      "uncovered": 2
+    },
+    "newSupport": {
+      "samples": 41,
+      "surfaceMatches": 41,
+      "within5mm": 0,
+      "minGap": 0.015,
+      "maxGap": 0.015,
+      "ownerCounts": {
+        "F12:圆几_B@眠": 41
+      },
+      "uncovered": 0
+    },
+    "oldCross": [
+      {
+        "owner": "F12:圆几_B@眠",
+        "pairs": 8,
+        "aboveBottom5mm": 8,
+        "maxIntersectionY": 0.572
+      }
+    ],
+    "newCross": [],
+    "newHard": [],
+    "unmappedNearby": []
+  },
+  {
+    "bank": "qiaotou",
+    "id": "11737",
+    "index": 29,
+    "key": "台_带屏幕的音箱",
+    "sourceOwnerVerified": true,
+    "sourceSha": "e9ae2222ca430c9b9ab369fe61649a24cd85dfbf",
+    "ownerDetail": "Exact model-only bank and author source lock verified; independent b18 packet QA separately passed.",
+    "oldSupport": {
+      "samples": 6,
+      "surfaceMatches": 0,
+      "within5mm": 0,
+      "minGap": null,
+      "maxGap": null,
+      "ownerCounts": {},
+      "uncovered": 6
+    },
+    "newSupport": {
+      "samples": 38,
+      "surfaceMatches": 0,
+      "within5mm": 0,
+      "minGap": null,
+      "maxGap": null,
+      "ownerCounts": {},
+      "uncovered": 38
+    },
+    "oldCross": [],
+    "newCross": [],
+    "newHard": [],
+    "unmappedNearby": []
+  },
+  {
+    "bank": "qiaotou",
+    "id": "11737",
+    "index": 36,
+    "key": "台_圆音箱",
+    "sourceOwnerVerified": true,
+    "sourceSha": "5e94dcb2e84dc831107aac54a13fcdc913fce917",
+    "ownerDetail": "Exact model-only bank and author source lock verified; independent b18 packet QA separately passed.",
+    "oldSupport": {
+      "samples": 6,
+      "surfaceMatches": 0,
+      "within5mm": 0,
+      "minGap": null,
+      "maxGap": null,
+      "ownerCounts": {},
+      "uncovered": 6
+    },
+    "newSupport": {
+      "samples": 37,
+      "surfaceMatches": 0,
+      "within5mm": 0,
+      "minGap": null,
+      "maxGap": null,
+      "ownerCounts": {},
+      "uncovered": 37
+    },
+    "oldCross": [],
+    "newCross": [],
+    "newHard": [],
+    "unmappedNearby": []
+  },
+  {
+    "bank": "luoyu",
+    "id": "12309",
+    "index": 9,
+    "key": "台_圆饼音箱",
+    "sourceOwnerVerified": true,
+    "sourceSha": "bc2e7cbdd570477fb08e1fc22f0aa2a129ad168a",
+    "ownerDetail": "Exact model-only bank and author source lock verified; independent b18 packet QA separately passed.",
+    "oldSupport": {
+      "samples": 6,
+      "surfaceMatches": 6,
+      "within5mm": 6,
+      "minGap": 0.0,
+      "maxGap": 0.0,
+      "ownerCounts": {
+        "D8:大_长搁板_0.6": 6
+      },
+      "uncovered": 0
+    },
+    "newSupport": {
+      "samples": 98,
+      "surfaceMatches": 98,
+      "within5mm": 98,
+      "minGap": 0.0,
+      "maxGap": 0.00146,
+      "ownerCounts": {
+        "D8:大_长搁板_0.6": 98
+      },
+      "uncovered": 0
+    },
+    "oldCross": [
+      {
+        "owner": "D8:大_长搁板_0.6",
+        "pairs": 10,
+        "aboveBottom5mm": 0,
+        "maxIntersectionY": 1.98
+      }
+    ],
+    "newCross": [],
+    "newHard": [],
+    "unmappedNearby": []
+  },
+  {
+    "bank": "luoyu",
+    "id": "12309",
+    "index": 30,
+    "key": "台_直筒音箱",
+    "sourceOwnerVerified": true,
+    "sourceSha": "0b462177ddd8035358cf767b0a01f1a1ff7477cb",
+    "ownerDetail": "Exact model-only bank and author source lock verified; independent b18 packet QA separately passed.",
+    "oldSupport": {
+      "samples": 6,
+      "surfaceMatches": 0,
+      "within5mm": 0,
+      "minGap": null,
+      "maxGap": null,
+      "ownerCounts": {},
+      "uncovered": 6
+    },
+    "newSupport": {
+      "samples": 41,
+      "surfaceMatches": 0,
+      "within5mm": 0,
+      "minGap": null,
+      "maxGap": null,
+      "ownerCounts": {},
+      "uncovered": 41
+    },
+    "oldCross": [],
+    "newCross": [],
+    "newHard": [],
+    "unmappedNearby": []
+  },
+  {
+    "bank": "luoyu",
+    "id": "12309",
+    "index": 37,
+    "key": "台_带屏幕的音箱",
+    "sourceOwnerVerified": true,
+    "sourceSha": "e9ae2222ca430c9b9ab369fe61649a24cd85dfbf",
+    "ownerDetail": "Exact model-only bank and author source lock verified; independent b18 packet QA separately passed.",
+    "oldSupport": {
+      "samples": 6,
+      "surfaceMatches": 0,
+      "within5mm": 0,
+      "minGap": null,
+      "maxGap": null,
+      "ownerCounts": {},
+      "uncovered": 6
+    },
+    "newSupport": {
+      "samples": 38,
+      "surfaceMatches": 0,
+      "within5mm": 0,
+      "minGap": null,
+      "maxGap": null,
+      "ownerCounts": {},
+      "uncovered": 38
+    },
+    "oldCross": [],
+    "newCross": [],
+    "newHard": [],
+    "unmappedNearby": []
+  },
+  {
+    "bank": "luoyu",
+    "id": "12316",
+    "index": 15,
+    "key": "台_圆音箱",
+    "sourceOwnerVerified": true,
+    "sourceSha": "5e94dcb2e84dc831107aac54a13fcdc913fce917",
+    "ownerDetail": "Exact model-only bank and author source lock verified; independent b18 packet QA separately passed.",
+    "oldSupport": {
+      "samples": 6,
+      "surfaceMatches": 0,
+      "within5mm": 0,
+      "minGap": null,
+      "maxGap": null,
+      "ownerCounts": {},
+      "uncovered": 6
+    },
+    "newSupport": {
+      "samples": 37,
+      "surfaceMatches": 0,
+      "within5mm": 0,
+      "minGap": null,
+      "maxGap": null,
+      "ownerCounts": {},
+      "uncovered": 37
+    },
+    "oldCross": [],
+    "newCross": [],
+    "newHard": [],
+    "unmappedNearby": []
+  },
+  {
+    "bank": "mai",
+    "id": "11099",
+    "index": 12,
+    "key": "台_布面音箱",
+    "sourceOwnerVerified": true,
+    "sourceSha": "57a70ede9e42b06908b9166b8c3c5a4c67f7a0a3",
+    "ownerDetail": "Exact model-only bank and author source lock verified; independent b18 packet QA separately passed.",
+    "oldSupport": {
+      "samples": 6,
+      "surfaceMatches": 6,
+      "within5mm": 0,
+      "minGap": 0.07,
+      "maxGap": 0.07,
+      "ownerCounts": {
+        "F5:矮柜_C@麦": 6
+      },
+      "uncovered": 0
+    },
+    "newSupport": {
+      "samples": 38,
+      "surfaceMatches": 38,
+      "within5mm": 0,
+      "minGap": 0.06,
+      "maxGap": 0.06,
+      "ownerCounts": {
+        "F5:矮柜_C@麦": 38
+      },
+      "uncovered": 0
+    },
+    "oldCross": [],
+    "newCross": [],
+    "newHard": [],
+    "unmappedNearby": []
+  }
+]

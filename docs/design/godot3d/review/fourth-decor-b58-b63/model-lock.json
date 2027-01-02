@@ -1,0 +1,126 @@
+{
+  "author": "cd550a02e1cb21732cafb89e80c88a70af2dde3a",
+  "runtime": "865de35a8f5ba3dda9bd3f4f6ce9cd7f62e74c38",
+  "banks": {
+    "park": {
+      "inputBlob": "d964c69a87b8c8c92dee2fab9fe4fa9882adc7a3",
+      "preimage": "19eee5bd928d5d39dd004ac4e50016ac2c8f5875",
+      "sources": {
+        "台_圆音箱.glb": "5e94dcb2e84dc831107aac54a13fcdc913fce917",
+        "台_圆音箱_t0_底.png": "21fffbf00917b4e9aabd34c6220248543355e909",
+        "台_圆音箱_t0_权.png": "dd24529ee4ea3605ff749012c4591d1f001e26f4",
+        "台_布面音箱小.glb": "f1c56df92bc67ee396cc808fa35d1ea60665d98b",
+        "台_布面音箱小_t0_底.png": "21fffbf00917b4e9aabd34c6220248543355e909",
+        "台_布面音箱小_t0_权.png": "dd24529ee4ea3605ff749012c4591d1f001e26f4",
+        "台_带屏幕的音箱.glb": "e9ae2222ca430c9b9ab369fe61649a24cd85dfbf",
+        "台_带屏幕的音箱_t0_底.png": "21fffbf00917b4e9aabd34c6220248543355e909",
+        "台_带屏幕的音箱_t0_权.png": "dd24529ee4ea3605ff749012c4591d1f001e26f4"
+      },
+      "keys": [
+        "台_圆音箱",
+        "台_布面音箱小",
+        "台_带屏幕的音箱"
+      ],
+      "old_model_count": 157,
+      "new_model_count": 160,
+      "old_plans_count": 20,
+      "old_payload_bytes": 2584422,
+      "added_payload_bytes": 108911,
+      "packet_references": 50,
+      "dedup_exact_raw_reused": 7,
+      "old_payload_sha256": "eb6d6fc78e885b4039c9cd897ad13397cf4939619bad8e9af123c9b5a814d27b",
+      "actual_output_sha256": "089cbd2390a7ca4b6ba156a97af5f3db983b70058c25cd440b04ea2ae5823ba2"
+    },
+    "mai": {
+      "inputBlob": "0b13279d2c809f90f2ff848ccfc491d3123b802b",
+      "preimage": "5a284804f7136a90afd0d5203b5594e61099f75a",
+      "sources": {
+        "台_布面音箱.glb": "57a70ede9e42b06908b9166b8c3c5a4c67f7a0a3",
+        "台_布面音箱_t0_底.png": "21fffbf00917b4e9aabd34c6220248543355e909",
+        "台_布面音箱_t0_权.png": "dd24529ee4ea3605ff749012c4591d1f001e26f4"
+      },
+      "keys": [
+        "台_布面音箱"
+      ],
+      "old_model_count": 112,
+      "new_model_count": 113,
+      "old_plans_count": 9,
+      "old_payload_bytes": 1901003,
+      "added_payload_bytes": 86379,
+      "packet_references": 13,
+      "dedup_exact_raw_reused": 0,
+      "old_payload_sha256": "8160164f4d8ffa727ba4bf8f24e8213299adc0024680502854d4fb04a89b5acc",
+      "actual_output_sha256": "d8d8555e126d99d3e32692fb377015ba26388a31394d08844a6dd25ce5953f48"
+    },
+    "qiaotou": {
+      "inputBlob": "f2c6c27e2f2218c11e12112d426c7fcad45e9338",
+      "preimage": "ea7b0cc2f823149b723ab11de19fb244195cc67b",
+      "sources": {
+        "台_圆音箱.glb": "5e94dcb2e84dc831107aac54a13fcdc913fce917",
+        "台_圆音箱_t0_底.png": "21fffbf00917b4e9aabd34c6220248543355e909",
+        "台_圆音箱_t0_权.png": "dd24529ee4ea3605ff749012c4591d1f001e26f4",
+        "台_布面音箱小.glb": "f1c56df92bc67ee396cc808fa35d1ea60665d98b",
+        "台_布面音箱小_t0_底.png": "21fffbf00917b4e9aabd34c6220248543355e909",
+        "台_布面音箱小_t0_权.png": "dd24529ee4ea3605ff749012c4591d1f001e26f4",
+        "台_带屏幕的音箱.glb": "e9ae2222ca430c9b9ab369fe61649a24cd85dfbf",
+        "台_带屏幕的音箱_t0_底.png": "21fffbf00917b4e9aabd34c6220248543355e909",
+        "台_带屏幕的音箱_t0_权.png": "dd24529ee4ea3605ff749012c4591d1f001e26f4",
+        "台_条形音箱.glb": "ee42a81a141d677c9f5cd757edf0a7ff7cd162e2",
+        "台_条形音箱_t0_底.png": "21fffbf00917b4e9aabd34c6220248543355e909",
+        "台_条形音箱_t0_权.png": "dd24529ee4ea3605ff749012c4591d1f001e26f4",
+        "台_直筒音箱.glb": "0b462177ddd8035358cf767b0a01f1a1ff7477cb",
+        "台_直筒音箱_t0_底.png": "21fffbf00917b4e9aabd34c6220248543355e909",
+        "台_直筒音箱_t0_权.png": "dd24529ee4ea3605ff749012c4591d1f001e26f4"
+      },
+      "keys": [
+        "台_圆音箱",
+        "台_布面音箱小",
+        "台_带屏幕的音箱",
+        "台_条形音箱",
+        "台_直筒音箱"
+      ],
+      "old_model_count": 109,
+      "new_model_count": 114,
+      "old_plans_count": 10,
+      "old_payload_bytes": 2115596,
+      "added_payload_bytes": 121647,
+      "packet_references": 81,
+      "dedup_exact_raw_reused": 13,
+      "old_payload_sha256": "2e05f94fde68dbca263ae2d1b27180ae30507caa089d3e4ff1788faf1dc31310",
+      "actual_output_sha256": "7c95dd7328db3d5104c6ebe16e26e8cc4617803811caa65b09c92919f1c88f7b"
+    },
+    "luoyu": {
+      "inputBlob": "800972b1d0158ddd3eda5d7b6601aacaef467bfb",
+      "preimage": "0913e0ad2744abc89cd9e9371d1f43060366a2cb",
+      "sources": {
+        "台_圆音箱.glb": "5e94dcb2e84dc831107aac54a13fcdc913fce917",
+        "台_圆音箱_t0_底.png": "21fffbf00917b4e9aabd34c6220248543355e909",
+        "台_圆音箱_t0_权.png": "dd24529ee4ea3605ff749012c4591d1f001e26f4",
+        "台_圆饼音箱.glb": "bc2e7cbdd570477fb08e1fc22f0aa2a129ad168a",
+        "台_圆饼音箱_t0_底.png": "21fffbf00917b4e9aabd34c6220248543355e909",
+        "台_圆饼音箱_t0_权.png": "dd24529ee4ea3605ff749012c4591d1f001e26f4",
+        "台_带屏幕的音箱.glb": "e9ae2222ca430c9b9ab369fe61649a24cd85dfbf",
+        "台_带屏幕的音箱_t0_底.png": "21fffbf00917b4e9aabd34c6220248543355e909",
+        "台_带屏幕的音箱_t0_权.png": "dd24529ee4ea3605ff749012c4591d1f001e26f4",
+        "台_直筒音箱.glb": "0b462177ddd8035358cf767b0a01f1a1ff7477cb",
+        "台_直筒音箱_t0_底.png": "21fffbf00917b4e9aabd34c6220248543355e909",
+        "台_直筒音箱_t0_权.png": "dd24529ee4ea3605ff749012c4591d1f001e26f4"
+      },
+      "keys": [
+        "台_圆音箱",
+        "台_圆饼音箱",
+        "台_带屏幕的音箱",
+        "台_直筒音箱"
+      ],
+      "old_model_count": 92,
+      "new_model_count": 96,
+      "old_plans_count": 8,
+      "old_payload_bytes": 1721615,
+      "added_payload_bytes": 116778,
+      "packet_references": 68,
+      "dedup_exact_raw_reused": 10,
+      "old_payload_sha256": "a61bcc5cef8cf015e42e665ad8041693a1a0a7f1dfcde132e240962cb63eaba5",
+      "actual_output_sha256": "660451a0d6ea8577c41266c45e1bdf7fed48e47c1f3c16b2f816f8f1a5019803"
+    }
+  }
+}
