@@ -1,0 +1,25 @@
+diff --git a/game/terrain/places/mai_surface.gdshader b/game/terrain/places/mai_surface.gdshader
+--- a/game/terrain/places/mai_surface.gdshader
++++ b/game/terrain/places/mai_surface.gdshader
+@@ -1,6 +1,7 @@
+ shader_type spatial;
+ render_mode cull_disabled,ambient_light_disabled,specular_disabled;
+ #include "res://terrain/places/mai_sun.gdshaderinc"
++#include "res://terrain/lamp_ground.gdshaderinc"
+ uniform int kind=0; // village paving, rail bed, ties
+ varying vec3 site;
+ void vertex(){site=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
+@@ -75,8 +76,12 @@
+     }
+     mai_pair(lit,shade,moon,detail,ALBEDO,EMISSION);
+     ROUGHNESS=.88;
++    // At night ALBEDO is only the thin moonlight, so a lamp added nothing. Lamps shine on the stone of the day.
++    lamp_day=lamp_lin(lit*detail/255.)/.75; // lamp_ground takes a quarter off for grass
++    lamp_now=clamp(EMISSION,vec3(0.),vec3(1.));
++    lamp_normal=NORMAL;
+ }
+ void light(){
+     if(LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT+=vec3(two_tone(NORMAL,LIGHT)*ATTENUATION);
+-    else DIFFUSE_LIGHT+=max(0.,dot(NORMAL,LIGHT))*ATTENUATION*LIGHT_COLOR/PI;
++    else SPECULAR_LIGHT+=lamp_add(LIGHT,LIGHT_COLOR,ATTENUATION);
+ }
