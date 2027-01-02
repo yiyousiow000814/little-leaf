@@ -1,0 +1,51 @@
+{
+  "design_commit": "93a794301511ca44cfb05b8c38ff406515c43f35",
+  "runtime_commit": "5c88dc0318bca07d7f251a8e5ac41f22e8becab5",
+  "source_prefix": "docs/design/world/codex/",
+  "author_inputs": {
+    "小叶镇/装修/公园路.json": "661000afb106b0eff17f1777d1817e27155472ac",
+    "小叶镇/装修/站前街.json": "5cfabee3e40a92e9c0bc0929327a4ebe3e78c140",
+    "小叶镇/装修/没有街名.json": "6c193fb6930eab275cfdc53cc614797521c66e1c",
+    "麦丘村/装修/麦丘.json": "0382a1367316e929988a0c7b92fa5a52b168e07e",
+    "麦丘村/装修/没有街名.json": "cd96c85698ff8d2fb960f11d59c78ceab907750e",
+    "桥头村/装修/桥头村.json": "59ac35203113188e0a74c5408d3761d1a2410a85",
+    "落羽村/装修/落羽村.json": "caa2abd32fab291f78e3a24f2b9f9d1a28d93ece",
+    "共用/装修/东西/清单.json": "e30ab1c97179d2aa11062919b6c10a9b5136ecc7",
+    "共用/装修/东西/墙_现代电视.glb": "cb2ccab9581137e657447dae6563e4e517a336ee",
+    "共用/装修/东西/墙_现代小电视.glb": "a800daa3dd8665c1362a3eb16086f142b332a8fd",
+    "共用/装修/东西/地_现代电视和矮柜.glb": "4c9a184c4ed7a5d322178f9f6e9b258e2c559303",
+    "共用/装修/东西/地_现代小电视和矮柜.glb": "f6e078f29d11a0c8f03b82ec2e80fcf142e7728b",
+    "共用/装修/东西/台_现代电视.glb": "41022dc5d6a501e3b884f7ea83b22b2df87558da",
+    "共用/装修/东西/地_现代电视和矮柜_t0_权.png": "285f657a32393922a0b1c8333315670fc743df61",
+    "共用/装修/东西/地_现代电视和矮柜_t0_底.png": "5220d0f9dbfa747cdb356761a73beb1b1f1c96bb",
+    "共用/装修/东西/地_现代小电视和矮柜_t0_权.png": "285f657a32393922a0b1c8333315670fc743df61",
+    "共用/装修/东西/地_现代小电视和矮柜_t0_底.png": "5220d0f9dbfa747cdb356761a73beb1b1f1c96bb"
+  },
+  "runtime_inputs": {
+    "game/terrain/rooms/decor/park.bin": "97e7320773f537da272c984a357afcdf9dc9cbe4",
+    "game/terrain/rooms/decor/mai.bin": "3e773dd2a84919bc4f38ddefe7aabcaad30baf4a",
+    "game/terrain/rooms/decor/qiaotou.bin": "9a3a2cbefbfd49fe40c5d2b8e9ed11fee91c0618",
+    "game/terrain/rooms/decor/luoyu.bin": "014e06fea4343bf07d5b6db0eee548c93781b8b8",
+    "game/town/furnish/leaf.json": "e4acd29bcfba93901a1423648f96f507354c7be9",
+    "game/town/furnish/leaf.bin": "5bc9ba3c1280a5e4125462027fe5bd57d85f339f",
+    "game/town/furnish/wheat.json": "2c784b5b9a7a26460e6ad6f54a527f5becbd0b15",
+    "game/town/furnish/wheat.bin": "e825ac4bb09b0275fb703419ed060451305a2d16",
+    "game/town/furnish/qiaotou.json": "ef1129ac8ee36c176a5e8842e85370597eec8e96",
+    "game/town/furnish/qiaotou.bin": "1ab542dfc4d70964da24ebf528b88ea7ce7fa14b"
+  },
+  "qa_inputs": {
+    "game/town/upholstery.gd": "aef26e02b4dda0eac7c0913fda5f0a0097879c0a",
+    "game/town/relative.gdshaderinc": "99f44789da2d337d00fe9fcc796d1b44bd8d3f80",
+    "game/town/furnish/catalog.json": "bf1abddd5d6f2fee1031d3087a0146e141b558d7",
+    "game/terrain/rooms/decor/paint.gdshader": "c3f22f8bb57197295cb84b40567d111d11f3e508",
+    "game/terrain/rooms/decor/jar.gdshader": "c1b1f44f909ac15e14d2497be4909e02d39eb95c",
+    "game/terrain/rooms/decor/paint_core.gdshaderinc": "e603179d3b468f86de8da6bdb30e2ef19c101039",
+    "game/terrain/rooms/decor/park.gd": "39facde89072ad366afe5aca886e70642e357420"
+  },
+  "model_banks": {
+    "game/town/furnish/meshes.bin": "32b129fe3babb776066a76ab1bb2e2d6a87869f7",
+    "game/town/furnish/meshes1.bin": "60d155efaa54906042d1748697b25ef17ff11886",
+    "game/town/furnish/meshes2.bin": "8daeb63c2119431c48ab8eeaa898bcd45661e7a1",
+    "game/town/furnish/meshes3.bin": "9ed2e334f8ed8c489282ae3147340560adf10ea8"
+  }
+}

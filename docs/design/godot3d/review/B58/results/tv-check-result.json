@@ -1,0 +1,826 @@
+{
+	"checks": 80,
+	"failures": 0,
+	"tests": [
+		{
+			"details": {
+				"emission_source_branch": 0.0,
+				"headless_shader_param": null,
+				"material": "换色_屏幕",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "park/地_现代电视和矮柜#screen_0"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "park/地_现代电视和矮柜#screen_1"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "park/地_现代电视和矮柜#screen_2"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "park/地_现代电视和矮柜#screen_3"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "park/地_现代电视和矮柜#screen_4"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "park/地_现代电视和矮柜#screen_5"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "park/地_现代电视和矮柜#screen_6"
+		},
+		{
+			"details": 6,
+			"pass": true,
+			"test": "park/地_现代电视和矮柜 six exact atlas UV sets"
+		},
+		{
+			"details": {
+				"emission_source_branch": 0.0,
+				"headless_shader_param": null,
+				"material": "换色_屏幕",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "park/墙_现代小电视#screen_0"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "park/墙_现代小电视#screen_1"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "park/墙_现代小电视#screen_2"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "park/墙_现代小电视#screen_3"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "park/墙_现代小电视#screen_4"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "park/墙_现代小电视#screen_5"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "park/墙_现代小电视#screen_6"
+		},
+		{
+			"details": 6,
+			"pass": true,
+			"test": "park/墙_现代小电视 six exact atlas UV sets"
+		},
+		{
+			"details": {
+				"emission_source_branch": 0.0,
+				"headless_shader_param": null,
+				"material": "换色_屏幕",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "mai/地_现代电视和矮柜#screen_0"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "mai/地_现代电视和矮柜#screen_1"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "mai/地_现代电视和矮柜#screen_2"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "mai/地_现代电视和矮柜#screen_3"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "mai/地_现代电视和矮柜#screen_4"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "mai/地_现代电视和矮柜#screen_5"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "mai/地_现代电视和矮柜#screen_6"
+		},
+		{
+			"details": 6,
+			"pass": true,
+			"test": "mai/地_现代电视和矮柜 six exact atlas UV sets"
+		},
+		{
+			"details": {
+				"emission_source_branch": 0.0,
+				"headless_shader_param": null,
+				"material": "换色_屏幕",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "mai/地_现代小电视和矮柜#screen_0"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "mai/地_现代小电视和矮柜#screen_1"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "mai/地_现代小电视和矮柜#screen_2"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "mai/地_现代小电视和矮柜#screen_3"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "mai/地_现代小电视和矮柜#screen_4"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "mai/地_现代小电视和矮柜#screen_5"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "mai/地_现代小电视和矮柜#screen_6"
+		},
+		{
+			"details": 6,
+			"pass": true,
+			"test": "mai/地_现代小电视和矮柜 six exact atlas UV sets"
+		},
+		{
+			"details": {
+				"emission_source_branch": 0.0,
+				"headless_shader_param": null,
+				"material": "换色_屏幕",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "qiaotou/地_现代电视和矮柜#screen_0"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "qiaotou/地_现代电视和矮柜#screen_1"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "qiaotou/地_现代电视和矮柜#screen_2"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "qiaotou/地_现代电视和矮柜#screen_3"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "qiaotou/地_现代电视和矮柜#screen_4"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "qiaotou/地_现代电视和矮柜#screen_5"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 2486
+			},
+			"pass": true,
+			"test": "qiaotou/地_现代电视和矮柜#screen_6"
+		},
+		{
+			"details": 6,
+			"pass": true,
+			"test": "qiaotou/地_现代电视和矮柜 six exact atlas UV sets"
+		},
+		{
+			"details": {
+				"emission_source_branch": 0.0,
+				"headless_shader_param": null,
+				"material": "换色_屏幕",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "qiaotou/墙_现代小电视#screen_0"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "qiaotou/墙_现代小电视#screen_1"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "qiaotou/墙_现代小电视#screen_2"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "qiaotou/墙_现代小电视#screen_3"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "qiaotou/墙_现代小电视#screen_4"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "qiaotou/墙_现代小电视#screen_5"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "qiaotou/墙_现代小电视#screen_6"
+		},
+		{
+			"details": 6,
+			"pass": true,
+			"test": "qiaotou/墙_现代小电视 six exact atlas UV sets"
+		},
+		{
+			"details": {
+				"emission_source_branch": 0.0,
+				"headless_shader_param": null,
+				"material": "换色_屏幕",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "qiaotou/墙_现代电视#screen_0"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "qiaotou/墙_现代电视#screen_1"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "qiaotou/墙_现代电视#screen_2"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "qiaotou/墙_现代电视#screen_3"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "qiaotou/墙_现代电视#screen_4"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "qiaotou/墙_现代电视#screen_5"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "qiaotou/墙_现代电视#screen_6"
+		},
+		{
+			"details": 6,
+			"pass": true,
+			"test": "qiaotou/墙_现代电视 six exact atlas UV sets"
+		},
+		{
+			"details": {
+				"emission_source_branch": 0.0,
+				"headless_shader_param": null,
+				"material": "换色_屏幕",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "luoyu/墙_现代小电视#screen_0"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "luoyu/墙_现代小电视#screen_1"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "luoyu/墙_现代小电视#screen_2"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "luoyu/墙_现代小电视#screen_3"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "luoyu/墙_现代小电视#screen_4"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "luoyu/墙_现代小电视#screen_5"
+		},
+		{
+			"details": {
+				"emission_source_branch": 1.15,
+				"headless_shader_param": 1.15,
+				"material": "图_发光",
+				"screen_triangles": 2,
+				"triangles": 390
+			},
+			"pass": true,
+			"test": "luoyu/墙_现代小电视#screen_6"
+		},
+		{
+			"details": 6,
+			"pass": true,
+			"test": "luoyu/墙_现代小电视 six exact atlas UV sets"
+		},
+		{
+			"details": {
+				"bodies": 1,
+				"one_screen": 1,
+				"parts": 4,
+				"pose_sync": true
+			},
+			"pass": true,
+			"test": "mount 456"
+		},
+		{
+			"details": {
+				"bodies": 1,
+				"pose_sync": true
+			},
+			"pass": true,
+			"test": "replacement chair 456"
+		},
+		{
+			"details": {
+				"bodies": 0,
+				"one_screen": 1,
+				"parts": 2,
+				"pose_sync": true
+			},
+			"pass": true,
+			"test": "mount 17607"
+		},
+		{
+			"details": {
+				"bodies": 1,
+				"one_screen": 1,
+				"parts": 4,
+				"pose_sync": true
+			},
+			"pass": true,
+			"test": "mount 11093"
+		},
+		{
+			"details": {
+				"bodies": 1,
+				"one_screen": 1,
+				"parts": 4,
+				"pose_sync": true
+			},
+			"pass": true,
+			"test": "mount 11096"
+		},
+		{
+			"details": {
+				"bodies": 1,
+				"one_screen": 1,
+				"parts": 4,
+				"pose_sync": true
+			},
+			"pass": true,
+			"test": "mount 11098"
+		},
+		{
+			"details": {
+				"bodies": 1,
+				"one_screen": 1,
+				"parts": 4,
+				"pose_sync": true
+			},
+			"pass": true,
+			"test": "mount 11735"
+		},
+		{
+			"details": {
+				"bodies": 0,
+				"one_screen": 1,
+				"parts": 2,
+				"pose_sync": true
+			},
+			"pass": true,
+			"test": "mount 11738"
+		},
+		{
+			"details": {
+				"bodies": 0,
+				"one_screen": 1,
+				"parts": 2,
+				"pose_sync": true
+			},
+			"pass": true,
+			"test": "mount 11744"
+		},
+		{
+			"details": {
+				"bodies": 0,
+				"one_screen": 1,
+				"parts": 2,
+				"pose_sync": true
+			},
+			"pass": true,
+			"test": "mount 12311"
+		},
+		{
+			"details": [
+				"扶手椅_A@叶",
+				-3.2,
+				0.0,
+				-2.0,
+				3.1415927
+			],
+			"pass": true,
+			"test": "furnish exact pose leaf/456 扶手椅_A@叶"
+		},
+		{
+			"details": [
+				"扶手椅_C@叶",
+				-1.925,
+				0.0,
+				-2.13,
+				4.712389
+			],
+			"pass": true,
+			"test": "furnish exact pose leaf/456 扶手椅_C@叶"
+		},
+		{
+			"details": [
+				"扶手椅_A@麦",
+				-0.795,
+				0.0,
+				-2.55,
+				3.1415927
+			],
+			"pass": true,
+			"test": "furnish exact pose wheat/11093 扶手椅_A@麦"
+		},
+		{
+			"details": [
+				"扶手椅_C@眠",
+				2.75,
+				0.0,
+				-3.4,
+				4.712389
+			],
+			"pass": true,
+			"test": "furnish exact pose qiaotou/11735 扶手椅_C@眠"
+		},
+		{
+			"details": [
+				"扶手椅_A@眠",
+				-0.3,
+				0.0,
+				-2.6,
+				6.2831853
+			],
+			"pass": true,
+			"test": "furnish exact pose qiaotou/11738 扶手椅_A@眠"
+		},
+		{
+			"details": [
+				"扶手椅_A@眠",
+				-0.65,
+				0.0,
+				-4.8,
+				6.8067841
+			],
+			"pass": true,
+			"test": "furnish exact pose qiaotou/11744 扶手椅_A@眠"
+		}
+	]
+}

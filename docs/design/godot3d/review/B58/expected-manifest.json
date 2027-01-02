@@ -1,0 +1,1079 @@
+{
+  "reviewed_houses": [
+    {
+      "region": "leaf",
+      "house": "456",
+      "room": "客厅",
+      "layer": 1,
+      "range": [
+        -4.4,
+        0.4,
+        4.4,
+        4.92
+      ],
+      "old": [
+        "地_圆角电视和小柜",
+        -4.17,
+        0,
+        -3.14,
+        90,
+        "312",
+        [
+          -0.31,
+          -0.242,
+          -0.004,
+          0.31,
+          0.21,
+          1.142
+        ]
+      ],
+      "new": [
+        "地_现代电视和矮柜#screen_0",
+        -4.18,
+        0,
+        -3.409,
+        90,
+        "412",
+        [
+          -0.65,
+          -0.2,
+          0.0,
+          0.65,
+          0.19,
+          1.13
+        ]
+      ],
+      "screen_state": 0,
+      "turns": [
+        {
+          "index": 1,
+          "old": [
+            "扶手椅_A@叶",
+            -3.2,
+            0,
+            -2.0,
+            0
+          ],
+          "new": [
+            "扶手椅_A@叶",
+            -3.2,
+            0,
+            -2,
+            3.1415927
+          ]
+        },
+        {
+          "index": 2,
+          "old": [
+            "扶手椅_C@叶",
+            -2.0,
+            0,
+            -2.0,
+            0
+          ],
+          "new": [
+            "扶手椅_C@叶",
+            -1.925,
+            0,
+            -2.13,
+            4.712389
+          ]
+        },
+        {
+          "old_replaced_model": "扶手椅_B@叶",
+          "retained_replace": true,
+          "old": [
+            "椅_皮椅",
+            -0.5,
+            0,
+            -2.85,
+            90,
+            "#8a4a2c",
+            [
+              -0.44,
+              -0.398,
+              0,
+              0.44,
+              0.418,
+              0.848
+            ]
+          ],
+          "new": [
+            "椅_皮椅",
+            -0.5,
+            0,
+            -2.85,
+            270.0,
+            "#8a4a2c",
+            [
+              -0.44,
+              -0.398,
+              0,
+              0.44,
+              0.418,
+              0.848
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "region": "leaf",
+      "house": "17607",
+      "room": "客厅",
+      "layer": 2,
+      "range": [
+        -2.55,
+        0.05,
+        2.55,
+        3.45
+      ],
+      "old": [
+        "地_圆角电视和小柜",
+        -2.32,
+        3.2,
+        -1.04,
+        90,
+        "312",
+        [
+          -0.31,
+          -0.242,
+          -0.004,
+          0.31,
+          0.21,
+          1.142
+        ]
+      ],
+      "new": [
+        "墙_现代小电视#screen_0",
+        -1.758,
+        4.4,
+        -3.45,
+        0,
+        "412",
+        []
+      ],
+      "screen_state": 0,
+      "turns": []
+    },
+    {
+      "region": "wheat",
+      "house": "11093",
+      "room": "客厅",
+      "layer": 1,
+      "range": [
+        -4.7,
+        0.4,
+        1.2,
+        4.46
+      ],
+      "old": [
+        "地_木壳电视",
+        -3.58,
+        0,
+        -4.23,
+        0,
+        "312",
+        [
+          -0.36,
+          -0.226,
+          -0.004,
+          0.36,
+          0.2,
+          1.189
+        ]
+      ],
+      "new": [
+        "地_现代电视和矮柜#screen_5",
+        -0.029,
+        0,
+        -4.24,
+        0,
+        "412",
+        [
+          -0.65,
+          -0.2,
+          0.0,
+          0.65,
+          0.19,
+          1.13
+        ]
+      ],
+      "screen_state": 5,
+      "turns": [
+        {
+          "index": 8,
+          "old": [
+            "扶手椅_A@麦",
+            -0.795,
+            0,
+            -2.55,
+            -1.5707963
+          ],
+          "new": [
+            "扶手椅_A@麦",
+            -0.795,
+            0,
+            -2.55,
+            3.1415927
+          ]
+        }
+      ]
+    },
+    {
+      "region": "wheat",
+      "house": "11096",
+      "room": "客厅",
+      "layer": 1,
+      "range": [
+        -5.5,
+        0.4,
+        1.98,
+        4.46
+      ],
+      "old": [
+        "地_木壳电视",
+        -2.9,
+        0,
+        -4.23,
+        0,
+        "212",
+        [
+          -0.36,
+          -0.226,
+          -0.004,
+          0.36,
+          0.2,
+          1.189
+        ]
+      ],
+      "new": [
+        "地_现代电视和矮柜#screen_2",
+        -3.162,
+        0,
+        -4.24,
+        0,
+        "412",
+        [
+          -0.65,
+          -0.2,
+          0.0,
+          0.65,
+          0.19,
+          1.13
+        ]
+      ],
+      "screen_state": 2,
+      "turns": []
+    },
+    {
+      "region": "wheat",
+      "house": "11098",
+      "room": "客厅和厨房",
+      "layer": 1,
+      "range": [
+        -2.9,
+        0.4,
+        2.9,
+        3.56
+      ],
+      "old": [
+        "地_木壳电视",
+        1.24,
+        0,
+        -3.33,
+        0,
+        "312",
+        [
+          -0.36,
+          -0.226,
+          -0.004,
+          0.36,
+          0.2,
+          1.189
+        ]
+      ],
+      "new": [
+        "地_现代小电视和矮柜#screen_1",
+        1.23,
+        0,
+        -3.34,
+        0,
+        "412",
+        [
+          -0.4,
+          -0.2,
+          0.0,
+          0.4,
+          0.19,
+          0.883
+        ]
+      ],
+      "screen_state": 1,
+      "turns": []
+    },
+    {
+      "region": "qiaotou",
+      "house": "11735",
+      "room": "客厅和厨房",
+      "layer": 1,
+      "range": [
+        0.7,
+        0.4,
+        4.9,
+        8.1
+      ],
+      "old": [
+        "地_木壳电视",
+        0.93,
+        0,
+        -2.17,
+        90.0,
+        "312",
+        [
+          -0.36,
+          -0.226,
+          -0.004,
+          0.36,
+          0.2,
+          1.189
+        ]
+      ],
+      "new": [
+        "地_现代电视和矮柜#screen_4",
+        0.92,
+        0,
+        -2.67,
+        90,
+        "412",
+        [
+          -0.65,
+          -0.2,
+          0.0,
+          0.65,
+          0.19,
+          1.13
+        ]
+      ],
+      "screen_state": 4,
+      "turns": [
+        {
+          "index": 23,
+          "old": [
+            "扶手椅_C@眠",
+            2.75,
+            0,
+            -3.4,
+            3.1415927
+          ],
+          "new": [
+            "扶手椅_C@眠",
+            2.75,
+            0,
+            -3.4,
+            4.712389
+          ]
+        }
+      ]
+    },
+    {
+      "region": "qiaotou",
+      "house": "11738",
+      "room": "大屋",
+      "layer": 1,
+      "range": [
+        -5.95,
+        0.4,
+        1.39,
+        6.5
+      ],
+      "old": [
+        "地_木壳电视",
+        1.16,
+        0,
+        -4.41,
+        -90.0,
+        "312",
+        [
+          -0.36,
+          -0.226,
+          -0.004,
+          0.36,
+          0.2,
+          1.189
+        ]
+      ],
+      "new": [
+        "墙_现代小电视#screen_1",
+        -1.016,
+        1.2,
+        -0.4,
+        -180,
+        "412",
+        []
+      ],
+      "screen_state": 1,
+      "turns": [
+        {
+          "index": 9,
+          "old": [
+            "扶手椅_A@眠",
+            -0.3,
+            0,
+            -2.6,
+            3.1415927
+          ],
+          "new": [
+            "扶手椅_A@眠",
+            -0.3,
+            0,
+            -2.6,
+            6.2831853
+          ]
+        }
+      ]
+    },
+    {
+      "region": "qiaotou",
+      "house": "11744",
+      "room": "大屋",
+      "layer": 1,
+      "range": [
+        -5.4,
+        0.4,
+        0.84,
+        8.6
+      ],
+      "old": [
+        "地_木壳电视",
+        0.61,
+        0,
+        -4.02,
+        -90.0,
+        "312",
+        [
+          -0.36,
+          -0.226,
+          -0.004,
+          0.36,
+          0.2,
+          1.189
+        ]
+      ],
+      "new": [
+        "墙_现代电视#screen_3",
+        0.84,
+        1.18,
+        -3.835,
+        -90,
+        "412",
+        []
+      ],
+      "screen_state": 3,
+      "turns": [
+        {
+          "index": 13,
+          "old": [
+            "扶手椅_A@眠",
+            -0.65,
+            0,
+            -4.8,
+            3.1415927
+          ],
+          "new": [
+            "扶手椅_A@眠",
+            -0.65,
+            0,
+            -4.8,
+            6.8067841
+          ]
+        }
+      ]
+    },
+    {
+      "region": "luoyu",
+      "house": "12311",
+      "room": "大屋",
+      "layer": 1,
+      "range": [
+        -2.91,
+        0.4,
+        2.93,
+        6.1
+      ],
+      "old": [
+        "地_木壳电视",
+        2.7,
+        0,
+        -3.03,
+        -90.0,
+        "212",
+        [
+          -0.36,
+          -0.226,
+          -0.004,
+          0.36,
+          0.2,
+          1.189
+        ]
+      ],
+      "new": [
+        "墙_现代小电视#screen_2",
+        -2.91,
+        1.2,
+        -5.447,
+        90,
+        "412",
+        []
+      ],
+      "screen_state": 2,
+      "turns": []
+    }
+  ],
+  "screen_models": {
+    "park": {
+      "地_现代电视和矮柜": {
+        "nodes": {
+          "柜": {
+            "triangles": 1664,
+            "parts": 2
+          },
+          "电视": {
+            "triangles": 820,
+            "parts": 1
+          },
+          "屏幕_关": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_6": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_1": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_2": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_3": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_4": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_5": {
+            "triangles": 2,
+            "parts": 1
+          }
+        },
+        "source_triangles": 2498,
+        "variant_triangles": 2486,
+        "one_atlas_sha256": "74dc64189e145b24972a163159d13ae211a3ae23f249908ccec94a7821d0117d",
+        "source_git_blob": "4c9a184c4ed7a5d322178f9f6e9b258e2c559303"
+      },
+      "墙_现代小电视": {
+        "nodes": {
+          "电视": {
+            "triangles": 388,
+            "parts": 1
+          },
+          "屏幕_关": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_6": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_1": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_2": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_3": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_4": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_5": {
+            "triangles": 2,
+            "parts": 1
+          }
+        },
+        "source_triangles": 402,
+        "variant_triangles": 390,
+        "one_atlas_sha256": "74dc64189e145b24972a163159d13ae211a3ae23f249908ccec94a7821d0117d",
+        "source_git_blob": "a800daa3dd8665c1362a3eb16086f142b332a8fd"
+      }
+    },
+    "mai": {
+      "地_现代电视和矮柜": {
+        "nodes": {
+          "柜": {
+            "triangles": 1664,
+            "parts": 2
+          },
+          "电视": {
+            "triangles": 820,
+            "parts": 1
+          },
+          "屏幕_关": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_6": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_1": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_2": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_3": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_4": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_5": {
+            "triangles": 2,
+            "parts": 1
+          }
+        },
+        "source_triangles": 2498,
+        "variant_triangles": 2486,
+        "one_atlas_sha256": "74dc64189e145b24972a163159d13ae211a3ae23f249908ccec94a7821d0117d",
+        "source_git_blob": "4c9a184c4ed7a5d322178f9f6e9b258e2c559303"
+      },
+      "地_现代小电视和矮柜": {
+        "nodes": {
+          "柜": {
+            "triangles": 1664,
+            "parts": 2
+          },
+          "电视": {
+            "triangles": 820,
+            "parts": 1
+          },
+          "屏幕_关": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_6": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_1": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_2": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_3": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_4": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_5": {
+            "triangles": 2,
+            "parts": 1
+          }
+        },
+        "source_triangles": 2498,
+        "variant_triangles": 2486,
+        "one_atlas_sha256": "74dc64189e145b24972a163159d13ae211a3ae23f249908ccec94a7821d0117d",
+        "source_git_blob": "f6e078f29d11a0c8f03b82ec2e80fcf142e7728b"
+      }
+    },
+    "qiaotou": {
+      "地_现代电视和矮柜": {
+        "nodes": {
+          "柜": {
+            "triangles": 1664,
+            "parts": 2
+          },
+          "电视": {
+            "triangles": 820,
+            "parts": 1
+          },
+          "屏幕_关": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_6": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_1": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_2": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_3": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_4": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_5": {
+            "triangles": 2,
+            "parts": 1
+          }
+        },
+        "source_triangles": 2498,
+        "variant_triangles": 2486,
+        "one_atlas_sha256": "74dc64189e145b24972a163159d13ae211a3ae23f249908ccec94a7821d0117d",
+        "source_git_blob": "4c9a184c4ed7a5d322178f9f6e9b258e2c559303"
+      },
+      "墙_现代小电视": {
+        "nodes": {
+          "电视": {
+            "triangles": 388,
+            "parts": 1
+          },
+          "屏幕_关": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_6": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_1": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_2": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_3": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_4": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_5": {
+            "triangles": 2,
+            "parts": 1
+          }
+        },
+        "source_triangles": 402,
+        "variant_triangles": 390,
+        "one_atlas_sha256": "74dc64189e145b24972a163159d13ae211a3ae23f249908ccec94a7821d0117d",
+        "source_git_blob": "a800daa3dd8665c1362a3eb16086f142b332a8fd"
+      },
+      "墙_现代电视": {
+        "nodes": {
+          "电视": {
+            "triangles": 388,
+            "parts": 1
+          },
+          "屏幕_关": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_6": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_1": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_2": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_3": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_4": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_5": {
+            "triangles": 2,
+            "parts": 1
+          }
+        },
+        "source_triangles": 402,
+        "variant_triangles": 390,
+        "one_atlas_sha256": "74dc64189e145b24972a163159d13ae211a3ae23f249908ccec94a7821d0117d",
+        "source_git_blob": "cb2ccab9581137e657447dae6563e4e517a336ee"
+      }
+    },
+    "luoyu": {
+      "墙_现代小电视": {
+        "nodes": {
+          "电视": {
+            "triangles": 388,
+            "parts": 1
+          },
+          "屏幕_关": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_6": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_1": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_2": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_3": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_4": {
+            "triangles": 2,
+            "parts": 1
+          },
+          "屏幕_5": {
+            "triangles": 2,
+            "parts": 1
+          }
+        },
+        "source_triangles": 402,
+        "variant_triangles": 390,
+        "one_atlas_sha256": "74dc64189e145b24972a163159d13ae211a3ae23f249908ccec94a7821d0117d",
+        "source_git_blob": "a800daa3dd8665c1362a3eb16086f142b332a8fd"
+      }
+    }
+  },
+  "furniture": {
+    "leaf/456": {
+      "old_slots": 66,
+      "new_slots": 66,
+      "changes": [
+        [
+          1,
+          [
+            "扶手椅_A@叶",
+            -3.2,
+            0,
+            -2.0,
+            0
+          ],
+          [
+            "扶手椅_A@叶",
+            -3.2,
+            0,
+            -2,
+            3.1415927
+          ]
+        ],
+        [
+          2,
+          [
+            "扶手椅_C@叶",
+            -2.0,
+            0,
+            -2.0,
+            0
+          ],
+          [
+            "扶手椅_C@叶",
+            -1.925,
+            0,
+            -2.13,
+            4.712389
+          ]
+        ]
+      ]
+    },
+    "wheat/11093": {
+      "old_slots": 33,
+      "new_slots": 33,
+      "changes": [
+        [
+          8,
+          [
+            "扶手椅_A@麦",
+            -0.795,
+            0,
+            -2.55,
+            -1.5707963
+          ],
+          [
+            "扶手椅_A@麦",
+            -0.795,
+            0,
+            -2.55,
+            3.1415927
+          ]
+        ]
+      ]
+    },
+    "qiaotou/11735": {
+      "old_slots": 57,
+      "new_slots": 57,
+      "changes": [
+        [
+          23,
+          [
+            "扶手椅_C@眠",
+            2.75,
+            0,
+            -3.4,
+            3.1415927
+          ],
+          [
+            "扶手椅_C@眠",
+            2.75,
+            0,
+            -3.4,
+            4.712389
+          ]
+        ]
+      ]
+    },
+    "qiaotou/11738": {
+      "old_slots": 34,
+      "new_slots": 34,
+      "changes": [
+        [
+          9,
+          [
+            "扶手椅_A@眠",
+            -0.3,
+            0,
+            -2.6,
+            3.1415927
+          ],
+          [
+            "扶手椅_A@眠",
+            -0.3,
+            0,
+            -2.6,
+            6.2831853
+          ]
+        ]
+      ]
+    },
+    "qiaotou/11744": {
+      "old_slots": 38,
+      "new_slots": 38,
+      "changes": [
+        [
+          13,
+          [
+            "扶手椅_A@眠",
+            -0.65,
+            0,
+            -4.8,
+            3.1415927
+          ],
+          [
+            "扶手椅_A@眠",
+            -0.65,
+            0,
+            -4.8,
+            6.8067841
+          ]
+        ]
+      ]
+    }
+  },
+  "held": [
+    "17604",
+    "11091",
+    "11737",
+    "17451",
+    "17654"
+  ],
+  "retained_original_flat": [
+    "17449"
+  ],
+  "files": {
+    "game/terrain/rooms/decor/park.bin": {
+      "old_git_blob": "97e7320773f537da272c984a357afcdf9dc9cbe4",
+      "candidate_git_blob": "19eee5bd928d5d39dd004ac4e50016ac2c8f5875",
+      "bytes": 2750382,
+      "old_bytes": 2463621
+    },
+    "game/terrain/rooms/decor/mai.bin": {
+      "old_git_blob": "3e773dd2a84919bc4f38ddefe7aabcaad30baf4a",
+      "candidate_git_blob": "5a284804f7136a90afd0d5203b5594e61099f75a",
+      "bytes": 1998088,
+      "old_bytes": 1671522
+    },
+    "game/terrain/rooms/decor/qiaotou.bin": {
+      "old_git_blob": "9a3a2cbefbfd49fe40c5d2b8e9ed11fee91c0618",
+      "candidate_git_blob": "ea7b0cc2f823149b723ab11de19fb244195cc67b",
+      "bytes": 2230797,
+      "old_bytes": 1946349
+    },
+    "game/terrain/rooms/decor/luoyu.bin": {
+      "old_git_blob": "014e06fea4343bf07d5b6db0eee548c93781b8b8",
+      "candidate_git_blob": "0913e0ad2744abc89cd9e9371d1f43060366a2cb",
+      "bytes": 1798240,
+      "old_bytes": 1751523
+    },
+    "game/town/furnish/leaf.json": {
+      "old_git_blob": "e4acd29bcfba93901a1423648f96f507354c7be9",
+      "candidate_git_blob": "c1946a70ead875d208a369a63647fe52685a4749",
+      "bytes": 50090
+    },
+    "game/town/furnish/leaf.bin": {
+      "old_git_blob": "5bc9ba3c1280a5e4125462027fe5bd57d85f339f",
+      "candidate_git_blob": "5f6635ae584d5708b23eee166da36fb3b70472ea",
+      "bytes": 1554474
+    },
+    "game/town/furnish/wheat.json": {
+      "old_git_blob": "2c784b5b9a7a26460e6ad6f54a527f5becbd0b15",
+      "candidate_git_blob": "e014b3cfc3d7d10d6adf9f98d6c4a8886701d465",
+      "bytes": 2333
+    },
+    "game/town/furnish/wheat.bin": {
+      "old_git_blob": "e825ac4bb09b0275fb703419ed060451305a2d16",
+      "candidate_git_blob": "c2e4dd6dc8465ae0b0e3cfea49ee0a05cbb54ad6",
+      "bytes": 52041
+    },
+    "game/town/furnish/qiaotou.json": {
+      "old_git_blob": "ef1129ac8ee36c176a5e8842e85370597eec8e96",
+      "candidate_git_blob": "4733368a7580b6430a1e6a092777da9943886733",
+      "bytes": 1756
+    },
+    "game/town/furnish/qiaotou.bin": {
+      "old_git_blob": "1ab542dfc4d70964da24ebf528b88ea7ce7fa14b",
+      "candidate_git_blob": "419020c9bb745a739de5a283a224d91eb792c9c3",
+      "bytes": 48342
+    }
+  }
+}

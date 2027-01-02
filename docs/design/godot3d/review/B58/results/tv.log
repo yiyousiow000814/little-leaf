@@ -1,0 +1,83 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS park/地_现代电视和矮柜#screen_0 { "triangles": 2486, "screen_triangles": 2, "material": "换色_屏幕", "emission_source_branch": 0.0, "headless_shader_param": <null> }
+PASS park/地_现代电视和矮柜#screen_1 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS park/地_现代电视和矮柜#screen_2 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS park/地_现代电视和矮柜#screen_3 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS park/地_现代电视和矮柜#screen_4 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS park/地_现代电视和矮柜#screen_5 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS park/地_现代电视和矮柜#screen_6 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS park/地_现代电视和矮柜 six exact atlas UV sets 6
+PASS park/墙_现代小电视#screen_0 { "triangles": 390, "screen_triangles": 2, "material": "换色_屏幕", "emission_source_branch": 0.0, "headless_shader_param": <null> }
+PASS park/墙_现代小电视#screen_1 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS park/墙_现代小电视#screen_2 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS park/墙_现代小电视#screen_3 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS park/墙_现代小电视#screen_4 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS park/墙_现代小电视#screen_5 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS park/墙_现代小电视#screen_6 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS park/墙_现代小电视 six exact atlas UV sets 6
+PASS mai/地_现代电视和矮柜#screen_0 { "triangles": 2486, "screen_triangles": 2, "material": "换色_屏幕", "emission_source_branch": 0.0, "headless_shader_param": <null> }
+PASS mai/地_现代电视和矮柜#screen_1 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS mai/地_现代电视和矮柜#screen_2 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS mai/地_现代电视和矮柜#screen_3 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS mai/地_现代电视和矮柜#screen_4 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS mai/地_现代电视和矮柜#screen_5 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS mai/地_现代电视和矮柜#screen_6 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS mai/地_现代电视和矮柜 six exact atlas UV sets 6
+PASS mai/地_现代小电视和矮柜#screen_0 { "triangles": 2486, "screen_triangles": 2, "material": "换色_屏幕", "emission_source_branch": 0.0, "headless_shader_param": <null> }
+PASS mai/地_现代小电视和矮柜#screen_1 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS mai/地_现代小电视和矮柜#screen_2 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS mai/地_现代小电视和矮柜#screen_3 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS mai/地_现代小电视和矮柜#screen_4 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS mai/地_现代小电视和矮柜#screen_5 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS mai/地_现代小电视和矮柜#screen_6 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS mai/地_现代小电视和矮柜 six exact atlas UV sets 6
+PASS qiaotou/地_现代电视和矮柜#screen_0 { "triangles": 2486, "screen_triangles": 2, "material": "换色_屏幕", "emission_source_branch": 0.0, "headless_shader_param": <null> }
+PASS qiaotou/地_现代电视和矮柜#screen_1 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS qiaotou/地_现代电视和矮柜#screen_2 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS qiaotou/地_现代电视和矮柜#screen_3 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS qiaotou/地_现代电视和矮柜#screen_4 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS qiaotou/地_现代电视和矮柜#screen_5 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS qiaotou/地_现代电视和矮柜#screen_6 { "triangles": 2486, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS qiaotou/地_现代电视和矮柜 six exact atlas UV sets 6
+PASS qiaotou/墙_现代小电视#screen_0 { "triangles": 390, "screen_triangles": 2, "material": "换色_屏幕", "emission_source_branch": 0.0, "headless_shader_param": <null> }
+PASS qiaotou/墙_现代小电视#screen_1 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS qiaotou/墙_现代小电视#screen_2 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS qiaotou/墙_现代小电视#screen_3 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS qiaotou/墙_现代小电视#screen_4 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS qiaotou/墙_现代小电视#screen_5 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS qiaotou/墙_现代小电视#screen_6 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS qiaotou/墙_现代小电视 six exact atlas UV sets 6
+PASS qiaotou/墙_现代电视#screen_0 { "triangles": 390, "screen_triangles": 2, "material": "换色_屏幕", "emission_source_branch": 0.0, "headless_shader_param": <null> }
+PASS qiaotou/墙_现代电视#screen_1 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS qiaotou/墙_现代电视#screen_2 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS qiaotou/墙_现代电视#screen_3 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS qiaotou/墙_现代电视#screen_4 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS qiaotou/墙_现代电视#screen_5 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS qiaotou/墙_现代电视#screen_6 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS qiaotou/墙_现代电视 six exact atlas UV sets 6
+PASS luoyu/墙_现代小电视#screen_0 { "triangles": 390, "screen_triangles": 2, "material": "换色_屏幕", "emission_source_branch": 0.0, "headless_shader_param": <null> }
+PASS luoyu/墙_现代小电视#screen_1 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS luoyu/墙_现代小电视#screen_2 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS luoyu/墙_现代小电视#screen_3 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS luoyu/墙_现代小电视#screen_4 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS luoyu/墙_现代小电视#screen_5 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS luoyu/墙_现代小电视#screen_6 { "triangles": 390, "screen_triangles": 2, "material": "图_发光", "emission_source_branch": 1.15, "headless_shader_param": 1.15 }
+PASS luoyu/墙_现代小电视 six exact atlas UV sets 6
+PASS mount 456 { "one_screen": 1, "parts": 4, "bodies": 1, "pose_sync": true }
+PASS replacement chair 456 { "pose_sync": true, "bodies": 1 }
+PASS mount 17607 { "one_screen": 1, "parts": 2, "bodies": 0, "pose_sync": true }
+PASS mount 11093 { "one_screen": 1, "parts": 4, "bodies": 1, "pose_sync": true }
+PASS mount 11096 { "one_screen": 1, "parts": 4, "bodies": 1, "pose_sync": true }
+PASS mount 11098 { "one_screen": 1, "parts": 4, "bodies": 1, "pose_sync": true }
+PASS mount 11735 { "one_screen": 1, "parts": 4, "bodies": 1, "pose_sync": true }
+PASS mount 11738 { "one_screen": 1, "parts": 2, "bodies": 0, "pose_sync": true }
+PASS mount 11744 { "one_screen": 1, "parts": 2, "bodies": 0, "pose_sync": true }
+PASS mount 12311 { "one_screen": 1, "parts": 2, "bodies": 0, "pose_sync": true }
+PASS furnish exact pose leaf/456 扶手椅_A@叶 ["扶手椅_A@叶", -3.2, 0.0, -2.0, 3.1415927]
+PASS furnish exact pose leaf/456 扶手椅_C@叶 ["扶手椅_C@叶", -1.925, 0.0, -2.13, 4.712389]
+PASS furnish exact pose wheat/11093 扶手椅_A@麦 ["扶手椅_A@麦", -0.795, 0.0, -2.55, 3.1415927]
+PASS furnish exact pose qiaotou/11735 扶手椅_C@眠 ["扶手椅_C@眠", 2.75, 0.0, -3.4, 4.712389]
+PASS furnish exact pose qiaotou/11738 扶手椅_A@眠 ["扶手椅_A@眠", -0.3, 0.0, -2.6, 6.2831853]
+PASS furnish exact pose qiaotou/11744 扶手椅_A@眠 ["扶手椅_A@眠", -0.65, 0.0, -4.8, 6.8067841]
+B58 CHECKS=80 FAILURES=0

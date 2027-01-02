@@ -1,0 +1,22 @@
+{
+  "README.md": "ff43966ec168685b80fa568b453d3ca626d3e230d045e8fe80c1a0afded1f559",
+  "rebuild_from_git.py": "1689b1c95e3cfdaaaddb38e6fa2c0ce58d44026ca31acaaa48ff12e81fec5a42",
+  "prepare_qa.py": "064f756c52932426a50f08f1df206939a3b50881d7e3fe9d33142690244e6176",
+  "input-lock.json": "1307d3542a5d82627b6a53f8e70a9da685fc1801e956cbb227e834bbef443851",
+  "expected-manifest.json": "e760a69ae8dc1b01216cdaa701101e6a9f496a48a213225f35ddea1bee813bb7",
+  "b58_build.py": "63c8164fef26892d0a7d87ccb548d718c3536c01cb472522cfbbd331fd42856a",
+  "results/chair.log": "92cddf8dc450ba30458ac3f4a0ffca3edd929e14711a0cd5b3b48c024e29bf4f",
+  "results/tv.log": "a84c2fc5c0311219a16271f2c2b0d77b8903f02331877f617b3f2cd02165d659",
+  "results/b58-audit.json": "fdb36c3b70684613a4cfe114a1ed80bcc8ec320e7759fa3184510cb10720d288",
+  "results/b58-collision-audit.json": "ebf340b0cb35b884e257a79c517061ce746da3f8ff65263acebe9aa3e7e6213d",
+  "results/b58-contact-detail.json": "50f12cdc57539f4e4d5858e06b3df08e1ce4c833e208bf2ff545865623c12041",
+  "results/chair-bounds.json": "af991d0ee4e757d41906ed1ba4258297b0ff0f5d56cc51415cd002be5f9c1d19",
+  "results/chair-pose-result.json": "59d87222c2cbf4e6c308ff0fc07ecd24b51ee19d49f7eeef2d257042f2366835",
+  "results/tv-check-result.json": "b28e293cb907038d32e3bd247e110566d4a9ae4a57bf0a60875b46c1ab8ab1ff",
+  "qa/chair_pose_check.gd": "2aee691cf12b13cfec5d43941544a416f2bab8bc882440c04d78b8b530a528c8",
+  "qa/chair_bounds.gd": "e3251313573deb1d66493f1a004f049d67cc730e32b4251566caf60afea4f67c",
+  "qa/tv_check.gd": "c2e87f7e2ea8a02f9d427d9d1d3e82cd550732bab39daf4136f50c5d740fb079",
+  "qa/quality_stub.gd": "a028d25a277bd1025a08e8668e05b193132f7f8b0cca905c3b21cfcc392e02f5",
+  "qa/park_methods.gd": "4d4de2c55540b1c592e023fe212035e361ae9730ad7a0c676ae63e06c858ac99",
+  "qa/project.godot": "c2d26cbfeb3908dad0aa55a2e22b806b728f9de6dad3a1b0c9b3129e88d9bef2"
+}
