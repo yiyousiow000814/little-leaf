@@ -1,0 +1,204 @@
+[
+  {
+    "id": "platform-along",
+    "name": "Platform looking along track, 1.7m eye",
+    "eye": [
+      21400.0,
+      48.2,
+      13109.4
+    ],
+    "target": [
+      21448.0,
+      47.45,
+      13109.0
+    ],
+    "station": true
+  },
+  {
+    "id": "platform-across",
+    "name": "Opposite platform, rail heads, stone wall and foliage",
+    "eye": [
+      21458.0,
+      48.2,
+      13102.6
+    ],
+    "target": [
+      21458.0,
+      47.4,
+      13111.1
+    ],
+    "station": true
+  },
+  {
+    "id": "platform-centre",
+    "name": "Platform central long view with gravel and airborne petals",
+    "eye": [
+      21448.0,
+      48.2,
+      13109.5
+    ],
+    "target": [
+      21410.0,
+      47.65,
+      13102.4
+    ],
+    "station": true
+  },
+  {
+    "id": "platform-walk",
+    "name": "Actual player collision walk on north platform",
+    "eye": [
+      21400.0,
+      48.01,
+      13109.4
+    ],
+    "target": [
+      21430.0,
+      48.01,
+      13109.4
+    ],
+    "station": true,
+    "walk": true,
+    "start_floor_y": 46.5
+  },
+  {
+    "id": "cherry-1",
+    "name": "cherry-1 previous authored road probe (verify current ground)",
+    "ground_eye": [
+      21378.849,
+      12804.926
+    ],
+    "ground_next": [
+      21378.999,
+      12799.928
+    ],
+    "station": false,
+    "source": "Previous map survey route; validate current game scene and framing"
+  },
+  {
+    "id": "fogport-1",
+    "name": "fogport-1 previous authored road probe (verify current ground)",
+    "ground_eye": [
+      23877.204,
+      13243.385
+    ],
+    "ground_next": [
+      23881.959,
+      13241.841
+    ],
+    "station": false,
+    "source": "Previous map survey route; validate current game scene and framing"
+  },
+  {
+    "id": "dukou-1",
+    "name": "dukou-1 previous authored road probe (verify current ground)",
+    "ground_eye": [
+      10093.941,
+      8692.296
+    ],
+    "ground_next": [
+      10092.618,
+      8697.118
+    ],
+    "station": false,
+    "source": "Previous map survey route; validate current game scene and framing"
+  },
+  {
+    "id": "huwei-1",
+    "name": "huwei-1 previous authored road probe (verify current ground)",
+    "ground_eye": [
+      5901.5,
+      5836.8
+    ],
+    "ground_next": [
+      5906.272,
+      5838.291
+    ],
+    "station": false,
+    "source": "Previous map survey route; validate current game scene and framing"
+  },
+  {
+    "id": "qiaotou-1",
+    "name": "qiaotou-1 previous authored road probe (verify current ground)",
+    "ground_eye": [
+      7873.288,
+      5172.874
+    ],
+    "ground_next": [
+      7870.979,
+      5168.439
+    ],
+    "station": false,
+    "source": "Previous map survey route; validate current game scene and framing"
+  },
+  {
+    "id": "dongcha-1",
+    "name": "dongcha-1 previous authored road probe (verify current ground)",
+    "ground_eye": [
+      10713.68,
+      6867.213
+    ],
+    "ground_next": [
+      10718.655,
+      6867.713
+    ],
+    "station": false,
+    "source": "Previous map survey route; validate current game scene and framing"
+  },
+  {
+    "id": "crane-1",
+    "name": "crane-1 previous authored road probe (verify current ground)",
+    "ground_eye": [
+      26019.03,
+      12010.8
+    ],
+    "ground_next": [
+      26024.027,
+      12010.9
+    ],
+    "station": false,
+    "source": "Previous map survey route; validate current game scene and framing"
+  },
+  {
+    "id": "maple-1",
+    "name": "maple-1 previous authored road probe (verify current ground)",
+    "ground_eye": [
+      24581.1,
+      6630.657
+    ],
+    "ground_next": [
+      24586.1,
+      6630.64
+    ],
+    "station": false,
+    "source": "Previous map survey route; validate current game scene and framing"
+  },
+  {
+    "id": "leaf-1",
+    "name": "leaf-1 previous authored road probe (verify current ground)",
+    "ground_eye": [
+      9046.689,
+      7097.083
+    ],
+    "ground_next": [
+      9041.689,
+      7097.133
+    ],
+    "station": false,
+    "source": "Previous map survey route; validate current game scene and framing"
+  },
+  {
+    "id": "wheat-1",
+    "name": "wheat-1 previous authored road probe (verify current ground)",
+    "ground_eye": [
+      7423,
+      8574.9
+    ],
+    "ground_next": [
+      7426.24,
+      8578.708
+    ],
+    "station": false,
+    "source": "Previous map survey route; validate current game scene and framing"
+  }
+]

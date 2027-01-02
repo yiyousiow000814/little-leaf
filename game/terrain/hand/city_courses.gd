@@ -25,6 +25,14 @@ const PALETTES = {
 		[["Stone","Walls"], [0xa8694f], "240_80_14_c4ac90"],
 		[["Roofs"], [0x8a5f4c,0x7a6354,0x96705a,0x6f675c], "170_200_12_4f4238"],
 	],
+	"maple": [[["Roofs"], [0x4e5d7a,0x66789a,0x7383a2,0x5f7194], "340_360_50_43526f"]],
+	"fogport": [[["Roofs"], [0x5f7f8c,0x6c8792,0x577283,0x5d7480,0x587680,0x3f555d,0x3a4c57,0x485a61,0x4c5863], "280_220_10_3d5059"]],
+	"breeze": [[["Roofs"], [-1], "160_300_20_5f5748"]],
+	"cloud": [[["Roofs"], [-1], "200_200_12_55606e"]],
+	"snow": [[["Roofs"], [0x6a6c72], "400_260_12_4a4c50"]],
+	"star": [[["Roofs"], [0x7c4a3c,0x54606a,0x6b5a4a,0x4f6a5e,0x5b6672], "330_250_20_3c4046"]],
+	"cherry": [[["Roofs"], [0xa3c9bd,0x93bdb2,0xb6d3c6], "950_9000_50_7aa59b"]],
+	"viaduct": [[["Roofs"], [0xcf6a54,0xda806a,0xb45c4c,0xab5745], "550_9000_35_b4553f"]],
 	"coast": [
 		[["Roofs"], [0xb5714a,0xa96a4a,0xc08560], "240_340_30_7d472c"],
 		[["Stone"], [0xb3a994], "600_300_30_857c6a"],
@@ -117,7 +125,7 @@ func split(source:String, offset:int, data:Array, batches:Dictionary):
 	var last = -1
 	var batch = keep
 	for i in range(0,points.size(),3):
-		var slot:int = faces.get(colors[i].to_rgba32() >> 8,-1)
+		var slot:int = faces.get(colors[i].to_rgba32() >> 8,faces.get(-1,-1))
 		if slot>=0:
 			# No seams on the underside, cap or horizontal reveal.
 			if (normals[i].y < .05 if rec[3] else absf(normals[i].y) > .01):

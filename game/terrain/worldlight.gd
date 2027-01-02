@@ -62,6 +62,7 @@ var lane_paint:ShaderMaterial
 var configured := false
 var chart_active:=false
 var wheat_region:=Rect2()
+var day_regions:={}
 var wheat_base:Array
 var wheat_shadow:=false
 var world_lamps
@@ -73,6 +74,7 @@ func install(world, places):
 	setup(world.cam)
 	palette.setup(self,"")
 	wheat_region=places.regions.get("wheat",Rect2())
+	day_regions=places.regions
 	wheat_base=palette.at(14.)
 	get_node("/root/Quality").changed.connect(wheat_quality)
 	leaf_region=places.regions.get("leaf",Rect2())
@@ -225,6 +227,7 @@ func advance(delta: float):
 		var ray=sun.global_basis.z.lerp(Vector3(-.48,.695,-.535),high).normalized()
 		sun.look_at(sun.global_position-ray,Vector3.UP)
 		for receiver in receivers:receiver.set_shader_parameter("sun_dir",ray)
+	day_colour(town)
 	var grove=preload("res://look/grove.gd")
 	var fronds=grove.fronds()
 	fronds.set_shader_parameter("rain",rain)
@@ -297,6 +300,26 @@ func wheat_light(station_weight:float,town:float):
 	# The B36 materials and shot.gd both use ACES with 0.725 exposure.
 	# Unlike A11, they undo that curve in before_tonemap().
 	env.tonemap_exposure=lerpf(env.tonemap_exposure,.725,town)
+
+# A11 的白天颜色，只在这几个地方、只在白天开。检查好一个地方就加一行。
+# x 开多少（0 = 完全是旧的算法），y 曝光，z 是不是 ACES，w 傍晚
+const DAY_COLOUR:=["fogport","dukou","huwei","qiaotou","dongcha","crane","cherry"]
+func day_colour(town:float):
+	var here:=Vector2(last_eye.x,last_eye.z)
+	var open:=0.
+	var cherry:=0.
+	for key in DAY_COLOUR:
+		if day_regions.has(key):open=maxf(open,1.-smoothstep(0.,125.,palette.signed_gap(here,day_regions[key])))
+	open*=smoothstep(7.,8.5,hour)*(1.-smoothstep(16.5,18.,hour))*(1.-smoothstep(0.,.35,rain))*(1.-town)
+	if wheat_region.has_area():open*=smoothstep(0.,100.,palette.signed_gap(here,wheat_region))
+	RenderingServer.global_shader_parameter_set("dd_look",Vector4(open,env.tonemap_exposure,1. if env.tonemap_mode==Environment.TONE_MAPPER_ACES else 0.,dusk))
+	# 樱花小镇的草比别处浅，偏黄绿（设计图的草 #a9cb6c #c3da83 #8fb95f）
+	if day_regions.has("cherry"):cherry=open*(1.-smoothstep(0.,125.,palette.signed_gap(here,day_regions["cherry"])))
+	RenderingServer.global_shader_parameter_set("dd_grass",Vector3.ONE.lerp(Vector3(1.40,1.26,1.20),cherry))
+	# 晚上墙和屋顶自己的底光。小叶镇和麦丘村已经有自己的，这里不加
+	var own:=town
+	if wheat_region.has_area():own=maxf(own,1.-smoothstep(0.,100.,palette.signed_gap(here,wheat_region)))
+	RenderingServer.global_shader_parameter_set("dd_night",wheat_night()*(1.-own))
 
 func wheat_night()->float:
 	return 1.-smoothstep(5.,7.,hour)+smoothstep(17.,20.,hour)

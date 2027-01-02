@@ -1,0 +1,1066 @@
+diff --git a/game/look/grove.gd b/game/look/grove.gd
+index 5293cde7..21fe9f13 100644
+--- a/game/look/grove.gd
++++ b/game/look/grove.gd
+@@ -12,7 +12,7 @@ const TINTS := {
+ 	"pine": ["688b61", "78986b", "8fac7c", "a7be8f"],
+ 	"birch": ["86a465", "9db871", "b4c983", "cbda9b"],
+ 	"orange_t": ["bd7440", "d3904d", "e7ae62", "f2ca80"],
+-	"sakura": ["c78081", "e29797", "f3ada9", "ffcac0"],
++	"sakura": ["dc8fb6", "e6a6c8", "f0b4d0", "f7c8da"],
+ 	"ginkgo": ["c09a46", "dab553", "ebca69", "f5dd8c"],
+ 	"lime": ["85a964", "9cbb6f", "b2cb82", "c9dc99"],
+ 	"apple": ["71985f", "88ac6b", "9fbd7b", "b8cf92"],
+@@ -52,6 +52,11 @@ static func blossom() -> ShaderMaterial:
+ 	if not Materials.blossom:
+ 		Materials.blossom = painted("res://look/blossom.png")
+ 		Materials.blossom.set_shader_parameter("lift",1.16)
++		# 花瓣比绿叶薄，暗面留得更亮，只稍微偏紫
++		Materials.blossom.set_shader_parameter("leaf_shade",Vector3(.72,.69,.88))
++		Materials.blossom.set_shader_parameter("lit_k",Vector3(.96,.92,.94))
++		Materials.blossom.set_shader_parameter("leaf_low",Vector3(.90,.86,.94))
++		Materials.blossom.set_shader_parameter("leaf_inside",.80)
+ 	return Materials.blossom
+ 
+ func _crown(at: Vector3, size: float, depth: float, _a: float, seed_value: float, tier: float):
+@@ -96,7 +101,7 @@ static func dress(mesh: ArrayMesh, boughs: Array, kind: String, variant: int, fa
+ 	var palette: Array = local_tones if not local_tones.is_empty() else TINTS[kind]
+ 	# Keep each regional tree's small variant shift. The river batches
+ 	# use a hash of a grid cell in place of a variant index.
+-	var special := kind in ["sakura","snowbirch","ancient","cloudtree","snowfir"]
++	var special := kind in ["snowbirch","ancient","cloudtree","snowfir"]
+ 	var shade := 0.
+ 	if not special and boughs[0].size()<=5:
+ 		# Bound the shift over all four variants. Multiplying the
+diff --git a/game/project.godot b/game/project.godot
+index 6582d4ba..b753b2b2 100644
+--- a/game/project.godot
++++ b/game/project.godot
+@@ -61,6 +61,21 @@ render/terrain_sha256="cbed70ad3325b20db265d694ea520c8f3054a1e4ab1ec06de97274ab7
+ 
+ [shader_globals]
+ 
++dd_grass={
++"type": "vec3",
++"value": Vector3(1, 1, 1)
++}
++
++dd_night={
++"type": "float",
++"value": 0.0
++}
++
++dd_look={
++"type": "vec4",
++"value": Vector4(0, 0.8, 1, 0)
++}
++
+ leaf_town={
+ "type": "float",
+ "value": 0.0
+diff --git a/game/terrain/cover/tuft.gdshader b/game/terrain/cover/tuft.gdshader
+index 30dc40b5..4ef89d61 100644
+--- a/game/terrain/cover/tuft.gdshader
++++ b/game/terrain/cover/tuft.gdshader
+@@ -6,6 +6,9 @@ render_mode cull_disabled, fog_disabled, ambient_light_disabled, specular_disabl
+ #include "res://terrain/places/mai_sun.gdshaderinc"
+ varying float grass_zone;
+ uniform float reach = 60.;
++global uniform vec4 dd_look;
++global uniform vec3 dd_grass; // 只有樱花小镇不是 1
++vec3 dd_meadow(vec3 c){return min(c*mix(vec3(1.),dd_grass,smoothstep(0.,.07,c.g-max(c.r,c.b))),vec3(.95));}
+ varying vec3 leaf_color;
+ varying float depth_m;
+ 
+@@ -53,6 +56,7 @@ void vertex() {
+ 	vec3 high = min(COLOR.rgb*vec3(1.13,1.10,1.0),vec3(1.));
+ 	vec3 tint = UV.x>.5 ? INSTANCE_CUSTOM.rgb : mix(low,high,smoothstep(0.,1.,UV.y));
+ 	if (UV.x>1.5) tint=vec3(.99,.72,.22);
++	if(UV.x<.5)tint=dd_meadow(tint);
+ 	tint = mix(tint,vec3(.76,.84,.79),frost*(.41+.43*UV.y));
+ 	leaf_color = OUTPUT_IS_SRGB ? tint : mix(tint/12.92,pow((tint+.055)/1.055,vec3(2.4)),step(vec3(.04045),tint));
+ 	leaf_color=mix(leaf_color,leaf_color*vec3(.73,.71,.84)+vec3(.036,.029,.058),shore);
+@@ -62,6 +66,10 @@ void fragment() {
+ 	vec3 c = world_air(leaf_color,depth_m);
+ 	EMISSION = c*(1.-.62*sun_share);
+ 	ALBEDO = c*(.62*sun_share);
++	if(dd_look.x>0. && OUTPUT_IS_SRGB){ // 影子里的草跟地面同一套，不会变黑
++		vec3 dark=mix(c,pow(pow(max(c,vec3(0.)),vec3(2.2))*vec3(.50,.52,.80),vec3(1./2.2)),sun_share);
++		EMISSION=mix(EMISSION,dark,dd_look.x);ALBEDO=mix(ALBEDO,max(c-dark,vec3(0.)),dd_look.x);
++	}
+ 	if(grass_zone>0.){
+ 		vec3 a,b;
+ 		mai_pair(vec3(139.,173.,85.),vec3(87.,106.,61.),vec3(43.,84.,42.),mix(.82,1.085,UV.y),a,b);
+diff --git a/game/terrain/forest97/main.gd b/game/terrain/forest97/main.gd
+index 78357029..f874ec23 100644
+--- a/game/terrain/forest97/main.gd
++++ b/game/terrain/forest97/main.gd
+@@ -160,7 +160,7 @@ func _distance_tree(kind: String, far: bool, variant: int) -> ArrayMesh:
+ 		for p in [a,top,b]:
+ 			_put(st,p,wood,center,0.)
+ 	var trunk:ArrayMesh
+-	if kind not in ["sakura","ancient"]:
++	if kind!="ancient": # 远处的樱花也走树叶那一支，以前会变白
+ 		trunk=crops._finish(st,1)
+ 		st=crops._start()
+ 	if palm:
+diff --git a/game/terrain/forest97/sprigs.gdshader b/game/terrain/forest97/sprigs.gdshader
+index fb0743c2..fb2a760d 100644
+--- a/game/terrain/forest97/sprigs.gdshader
++++ b/game/terrain/forest97/sprigs.gdshader
+@@ -6,6 +6,9 @@ render_mode world_vertex_coords, cull_disabled, diffuse_lambert_wrap, specular_d
+ // the survey, so the grass never needs to read the fine local displacement.
+ uniform sampler2D terrain : filter_linear, repeat_disable;
+ uniform vec2 grass_fade;
++global uniform vec4 dd_look;
++global uniform vec3 dd_grass; // 只有樱花小镇不是 1
++vec3 dd_meadow(vec3 c){return min(c*mix(vec3(1.),dd_grass,smoothstep(0.,.07,c.g-max(c.r,c.b))),vec3(.95));}
+ varying vec3 pigment;
+ 
+ #include "res://kit/breeze.gdshaderinc"
+@@ -45,4 +48,16 @@ void fragment(){
+ 	NORMAL = normalize((VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz);
+ 	ALBEDO = pigment;
+ 	ROUGHNESS = .91;
++	IRRADIANCE=vec4(0.,0.,0.,OUTPUT_IS_SRGB?dd_look.x:0.);
++	if(dd_look.x>0. && OUTPUT_IS_SRGB){ // 影子里的草跟地面同一套，不会变黑
++		vec3 c=dd_meadow(pow(max(pigment,vec3(0.)),vec3(1./2.2)));
++		vec3 dark=pow(pow(c,vec3(2.2))*vec3(.50,.52,.80),vec3(1./2.2));
++		EMISSION=dark*dd_look.x;ALBEDO=mix(ALBEDO,max(c-dark,vec3(0.)),dd_look.x);
++	}
++}
++void light(){
++	float day=OUTPUT_IS_SRGB?dd_look.x:0.;
++	float wrap=max(0.,(dot(NORMAL,LIGHT)+ROUGHNESS)/((1.+ROUGHNESS)*(1.+ROUGHNESS))); // 原来的 diffuse_lambert_wrap
++	DIFFUSE_LIGHT+=(1.-day)*wrap*ATTENUATION*LIGHT_COLOR/PI;
++	if(LIGHT_IS_DIRECTIONAL)DIFFUSE_LIGHT+=day*vec3(ATTENUATION)*min(1.,dot(LIGHT_COLOR,vec3(.42)));
+ }
+diff --git a/game/terrain/hand/city_courses.gd b/game/terrain/hand/city_courses.gd
+index 6ab9ad06..3d93adef 100644
+--- a/game/terrain/hand/city_courses.gd
++++ b/game/terrain/hand/city_courses.gd
+@@ -25,6 +25,14 @@ const PALETTES = {
+ 		[["Stone","Walls"], [0xa8694f], "240_80_14_c4ac90"],
+ 		[["Roofs"], [0x8a5f4c,0x7a6354,0x96705a,0x6f675c], "170_200_12_4f4238"],
+ 	],
++	"maple": [[["Roofs"], [0x4e5d7a,0x66789a,0x7383a2,0x5f7194], "340_360_50_43526f"]],
++	"fogport": [[["Roofs"], [0x5f7f8c,0x6c8792,0x577283,0x5d7480,0x587680,0x3f555d,0x3a4c57,0x485a61,0x4c5863], "280_220_10_3d5059"]],
++	"breeze": [[["Roofs"], [-1], "160_300_20_5f5748"]],
++	"cloud": [[["Roofs"], [-1], "200_200_12_55606e"]],
++	"snow": [[["Roofs"], [0x6a6c72], "400_260_12_4a4c50"]],
++	"star": [[["Roofs"], [0x7c4a3c,0x54606a,0x6b5a4a,0x4f6a5e,0x5b6672], "330_250_20_3c4046"]],
++	"cherry": [[["Roofs"], [0xa3c9bd,0x93bdb2,0xb6d3c6], "950_9000_50_7aa59b"]],
++	"viaduct": [[["Roofs"], [0xcf6a54,0xda806a,0xb45c4c,0xab5745], "550_9000_35_b4553f"]],
+ 	"coast": [
+ 		[["Roofs"], [0xb5714a,0xa96a4a,0xc08560], "240_340_30_7d472c"],
+ 		[["Stone"], [0xb3a994], "600_300_30_857c6a"],
+@@ -117,7 +125,7 @@ func split(source:String, offset:int, data:Array, batches:Dictionary):
+ 	var last = -1
+ 	var batch = keep
+ 	for i in range(0,points.size(),3):
+-		var slot:int = faces.get(colors[i].to_rgba32() >> 8,-1)
++		var slot:int = faces.get(colors[i].to_rgba32() >> 8,faces.get(-1,-1))
+ 		if slot>=0:
+ 			# No seams on the underside, cap or horizontal reveal.
+ 			if (normals[i].y < .05 if rec[3] else absf(normals[i].y) > .01):
+diff --git a/game/terrain/hand/lime.gdshader b/game/terrain/hand/lime.gdshader
+index 367ffc48..ac9870d3 100644
+--- a/game/terrain/hand/lime.gdshader
++++ b/game/terrain/hand/lime.gdshader
+@@ -4,6 +4,7 @@ render_mode cull_disabled, specular_disabled;
+ #include "res://look/palette.gdshaderinc"
+ uniform sampler2DArray courses : filter_linear_mipmap_anisotropic,repeat_enable;
+ uniform int detail;
++#include "res://terrain/places/day.gdshaderinc"
+ varying vec3 grain;
+ varying vec3 edge;
+ varying vec3 face;
+@@ -95,4 +96,6 @@ void fragment(){
+ 	ROUGHNESS=.92;
+ 	if(OUTPUT_IS_SRGB)ALBEDO=pow(ALBEDO,vec3(.4545));
+ 	if(all(lessThan(abs(point.xz-vec2(7386.,8598.)),vec2(336.,312.))))ALBEDO=out_lin(hex_lin(COLOR.rgb)*l*(k==9 || k==12 ? vec3(1.) : mix(vec3(.71,.73,.81),vec3(1.),smoothstep(.0,.22,UV2.y))));
++	DD_FINISH(hex_lin(COLOR.rgb)*l*(k==9||k==12?vec3(1.):mix(vec3(.71,.73,.81),vec3(1.),smoothstep(.0,.22,UV2.y))),n,1.,vec3(0.))
+ }
++void light(){DD_LIGHT(dd_burley(NORMAL,LIGHT,VIEW,ROUGHNESS)*ATTENUATION*LIGHT_COLOR/PI)}
+diff --git a/game/terrain/hand/snowgate.gdshader b/game/terrain/hand/snowgate.gdshader
+index e3afd672..0212a59d 100644
+--- a/game/terrain/hand/snowgate.gdshader
++++ b/game/terrain/hand/snowgate.gdshader
+@@ -23,12 +23,18 @@ float clay_seed(vec2 cell){
+ uniform bool round_lip=false;
+ uniform bool painted=false;
+ uniform bool full_board=false;
++#ifndef MAI_COLOUR
++#include "res://terrain/places/day.gdshaderinc"
++#endif
+ varying vec3 p;
++varying vec3 roof_w;
++#include "res://terrain/places/roof_age.gdshaderinc"
+ varying vec3 face;
+ varying flat float bearing;
+ void vertex(){
+ 	p=vec3(UV.x,UV2.x,UV.y);
+ 	face=NORMAL;
++	roof_w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+ 	bearing=UV2.y;
+ 	POSITION=relative_clip(VERTEX,MODEL_MATRIX,INV_VIEW_MATRIX,VIEW_MATRIX,PROJECTION_MATRIX);
+ }
+@@ -120,6 +126,19 @@ void fragment(){
+ 		vec2 bevel=sign(t-.5)*(1.-smoothstep(vec2(.0),vec2(joint*.7)+aa,d))*fade;
+ 		bent+=(u*bevel.x+v*bevel.y)*(course==3?-.36:.31);
+ 	}
++	// 斜的面才是屋顶：墙砖是直的，石阶是平的，都不会进来
++	if((course==4 || course==3) && n.y>.17 && n.y<.985){
++#ifdef MAI_COLOUR
++		vec3 base=hex_lin(COLOR.rgb);
++#else
++		vec3 base=pow(clamp(COLOR.rgb,vec3(0.),vec3(1.)),vec3(2.2));
++#endif
++		if(course==4){
++			vec2 id;vec2 look=roof_tile(st,pitch,round_lip||clay?.27*pitch.x:.006,id);
++			col=roof_age(base,roof_w,st,id,look.y)*look.x*(1.+(a.a-.5)*.10);
++			bent=n-((a.r-.5)*u+(a.g-.5)*v)*.05;
++		}else col=roof_age(col,roof_w,st,vec2(tile.x,0.),0.); // 铁皮、铜皮：只有一片一片的褪色
++	}
+ 	NORMAL=normalize(mat3(VIEW_MATRIX)*bent);
+ 	if(dot(NORMAL,VIEW)<0.)NORMAL=-NORMAL;
+ 	ROUGHNESS=course==3?.67:.87;
+@@ -135,6 +154,7 @@ void fragment(){
+ 		ALBEDO=mix(ALBEDO,sun,leaf_town*(1.-mai_cycle.y));
+ 		EMISSION=shade*leaf_town;
+ 	}
++	DD_FINISH(col,n,1.,vec3(0.))
+ #endif
+ }
+ #ifdef MAI_LIGHT
+@@ -143,3 +163,6 @@ void light(){
+ 	DIFFUSE_LIGHT+=gain*ATTENUATION*LIGHT_COLOR/PI;
+ }
+ #endif
++#if !defined(MAI_COLOUR) && !defined(MAI_LIGHT)
++void light(){DD_LIGHT(dd_burley(NORMAL,LIGHT,VIEW,ROUGHNESS)*ATTENUATION*LIGHT_COLOR/PI)}
++#endif
+diff --git a/game/terrain/land.gdshader b/game/terrain/land.gdshader
+index bf7dd8c4..2930aeb5 100644
+--- a/game/terrain/land.gdshader
++++ b/game/terrain/land.gdshader
+@@ -30,6 +30,9 @@ uniform int layer = 0; // bed, inland water, sea
+ uniform float clock_s = 0.0;
+ uniform float aerial = 0.0;
+ uniform int wall_count=0;
++global uniform vec4 dd_look;
++global uniform vec3 dd_grass; // 只有樱花小镇不是 1
++vec3 dd_meadow(vec3 c){return min(c*mix(vec3(1.),dd_grass,smoothstep(0.,.07,c.g-max(c.r,c.b))),vec3(.95));}
+ varying vec3 rock_normal;
+ varying flat float wall_mix;
+ varying vec3 p;
+@@ -438,6 +441,7 @@ void fragment(){
+  float haze=(1.-exp(-max(0.,dist-80.)*(.000119+.000108*low)))*(1.-aerial);
+  vec3 mist=mix(vec3(.589,.81,.896),vec3(.916,.922,.834),pow(max(0.,dot(ray,lightdir)),3.));
+  if(world_density<0.)c=mix(c,mist,haze);
++ if(layer==0)c=dd_meadow(c);
+  vec3 value=OUTPUT_IS_SRGB?c:mix(c/12.92,pow((max(c,vec3(0.))+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));
+  // A11 uses a two-tone sun. This ground already has daylight baked
+  // into its colour. Only shadow visibility should dim it across Wheat Hill.
+@@ -456,6 +460,11 @@ void fragment(){
+  if(layer==1 || layer==2)direct*=mix(.33,1.,smoothstep(.08,.48,lightdir.y));
+  EMISSION=value*(1.-direct);
+  ALBEDO=value*direct;
++ if(dd_look.x>0. && layer==0 && OUTPUT_IS_SRGB){ // 影子在线性里变暗，草地的影子不会接近黑
++  float k=receive_canopy?sun_share*(1.-smoothstep(160.,250.,dist)):0.;
++  vec3 dark=mix(value,pow(pow(max(value,vec3(0.)),vec3(2.2))*vec3(.50,.52,.80),vec3(1./2.2)),k);
++  EMISSION=mix(EMISSION,dark,dd_look.x);ALBEDO=mix(ALBEDO,max(value-dark,vec3(0.)),dd_look.x);
++ }
+ }
+ void light(){
+  if(LIGHT_IS_DIRECTIONAL)DIFFUSE_LIGHT+=vec3(ATTENUATION)*(world_density<0. || (chart_active && layer==0)?1.:min(1.,dot(LIGHT_COLOR,vec3(.42))));
+diff --git a/game/terrain/places/bridge_tea.gdshader b/game/terrain/places/bridge_tea.gdshader
+index d4b5b00d..4e06e58d 100644
+--- a/game/terrain/places/bridge_tea.gdshader
++++ b/game/terrain/places/bridge_tea.gdshader
+@@ -1,6 +1,8 @@
+ shader_type spatial;
+ render_mode cull_disabled,specular_disabled;
+ #include "res://town/relative.gdshaderinc"
++#include "res://look/palette.gdshaderinc"
++#include "res://terrain/places/day.gdshaderinc"
+ varying vec3 st;
+ varying vec3 face;
+ void vertex(){
+@@ -35,10 +37,10 @@ void fragment(){
+  ochre*=1.-mortar*.465;
+  ALBEDO=pow(ochre,vec3(2.2))*.684;
+  ROUGHNESS=.91;
++ DD_FINISH(pow(ochre,vec3(2.2)),normalize(face),1.,vec3(0.))
++ DD_NIGHT(pow(ochre,vec3(2.2)),normalize(face),1.)
+ }
+ void light(){
+- if(LIGHT_IS_DIRECTIONAL){
+-   float sun=clamp(dot(NORMAL,LIGHT),0.,1.)*ATTENUATION;
+-   DIFFUSE_LIGHT+=LIGHT_COLOR*(vec3(.101,.09,.088)+vec3(.204)*sun);
+- }else DIFFUSE_LIGHT+=LIGHT_COLOR*ATTENUATION*max(dot(NORMAL,LIGHT),0.)*.318;
++ float sun=clamp(dot(NORMAL,LIGHT),0.,1.)*ATTENUATION;
++ DD_LIGHT((LIGHT_IS_DIRECTIONAL?LIGHT_COLOR*(vec3(.101,.09,.088)+vec3(.204)*sun):LIGHT_COLOR*ATTENUATION*max(dot(NORMAL,LIGHT),0.)*.318))
+ }
+diff --git a/game/terrain/places/day.gdshaderinc b/game/terrain/places/day.gdshaderinc
+new file mode 100644
+index 00000000..9684c177
+--- /dev/null
++++ b/game/terrain/places/day.gdshaderinc
+@@ -0,0 +1,69 @@
++#ifndef DD_DAY
++#define DD_DAY
++// A11 的白天颜色。算法跟 anime_color.gdshaderinc 一样，名字前面加 dd_，所以可以跟别的 include 放在一起。
++// worldlight.gd 每一帧写 dd_look：x 开多少（0 = 完全是旧的算法），y 曝光，z 1=ACES，w 傍晚
++global uniform vec4 dd_look;
++global uniform float dd_night; // 晚上 1，小叶镇和麦丘村是 0
++const vec3 dd_lit_k=vec3(1.06,1.025,.97);    // 晒到太阳：材质颜色乘这个
++const vec3 dd_shade_sky=vec3(.45,.42,.56);   // 暗面朝上、靠屋檐：天光，偏紫
++const vec3 dd_shade_low=vec3(.55,.475,.46);  // 暗面靠地：地面反上来的暖光
++varying vec3 dd_sun_over;
++vec3 dd_hex_lin(vec3 c){return mix(c/12.92,pow((max(c,vec3(0.))+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
++vec3 dd_lin_hex(vec3 c){c=max(c,vec3(0.));return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
++// 先定好屏幕上要什么颜色，再把曝光和 ACES 倒着算回去。Compatibility 的灯光直接加在 sRGB 上，所以要分开算。
++vec3 dd_before_tonemap(vec3 y){
++	if(dd_look.z<.5)return y/dd_look.y;
++	y=min(y,vec3(.93))*0.781071;
++	y=mat3(vec3(0.643038,0.059269,0.005962),vec3(0.311187,0.931436,0.063929),vec3(0.045775,0.009295,0.930118))*y;
++	vec3 a=1.-.983729*y,b=.0245786-.432951*y,c=-.000090537-.238081*y;
++	vec3 t=(-b+sqrt(max(b*b-4.*a*c,vec3(0.))))/(2.*a);
++	t=mat3(vec3(1.764741,-0.147028,-0.036337),vec3(-0.675778,1.160252,-0.162436),vec3(-0.088963,-0.013224,1.198773))*t;
++	return max(t,vec3(0.))/(1.8*dd_look.y);
++}
++// a 材质颜色（线性）。emission：暗面。albedo：晒到太阳多出来的那一份，只给太阳和月亮用。env.adjustment_enabled 要开着
++void dd_anime(vec3 a,vec3 shade,out vec3 emission,out vec3 albedo){
++	a=clamp(a,vec3(0.),vec3(1.5));
++	vec3 d=pow(a,vec3(1.15))*shade;
++	vec3 s=dd_before_tonemap(d),l=dd_before_tonemap(max(a*dd_lit_k*mix(vec3(1.),vec3(1.,.72,.45),dd_look.w),d));
++#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
++	s=dd_lin_hex(s);l=dd_lin_hex(l);
++#endif
++	albedo=max(l-s,vec3(0.));emission=s;
++}
++// 路灯、窗里漏出来的灯照在材质自己的颜色上；太阳那一支再乘回 dd_sun_over
++vec3 dd_lamp_albedo(vec3 a){
++#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
++	return dd_lin_hex(max(a,vec3(.002)));
++#else
++	return max(a,vec3(.002));
++#endif
++}
++vec3 dd_over(vec3 al,vec3 a){
++#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
++	return dd_hex_lin(al)/max(a,vec3(.002));
++#else
++	return al/max(a,vec3(.002));
++#endif
++}
++// 不看太阳灯的强度，只看有没有照到。别的灯照常加
++vec3 dd_sun_part(vec3 n,vec3 l,float att,vec3 c,bool is_sun){
++	float d=dot(n,l),t=smoothstep(.03,.14,d)*(.94+.06*smoothstep(.35,.65,d));
++	return is_sun?vec3(t*smoothstep(.38,.62,att)):t*att*c/PI;
++}
++// 没有写 light() 的着色器，原来用的是 Godot 的 Burley。写了 light() 就要自己补回来，关着的时候才跟原来一样
++float dd_burley(vec3 n,vec3 l,vec3 v,float rough){
++	float nl=clamp(dot(n,l),0.,1.),nv=max(dot(n,v),1e-4),lh=clamp(dot(l,normalize(l+v)),0.,1.);
++	float f=2.*lh*lh*rough-.5;
++	return nl*(1.+f*pow(1.-nv,5.))*(1.+f*pow(1.-nl,5.));
++}
++// 放在 fragment() 最后（下雨那一步以前）。a 线性材质颜色，n 世界法线，ao 角落，extra 自己发的光
++#define DD_FINISH(a,n,ao,extra) dd_sun_over=vec3(1.);IRRADIANCE=vec4(0.,0.,0.,dd_look.x);if(dd_look.x>0.){vec3 dd_a=a,dd_e,dd_b;dd_anime(dd_a,mix(dd_shade_low,dd_shade_sky,.5+.5*(n).y)*mix(.72,1.,ao),dd_e,dd_b);EMISSION=mix(EMISSION,dd_e+extra,dd_look.x);ALBEDO=mix(ALBEDO,dd_lamp_albedo(dd_a),dd_look.x);dd_sun_over=dd_over(dd_b,dd_a);}
++// 晚上没有灯照到的地方：跟小叶镇同一套，材质颜色乘一层蓝，只补到这么亮，已经更亮的不动
++vec3 dd_night_base(vec3 a,float up,float ao,bool srgb_out){
++	vec3 c=dd_lin_hex(clamp(a,vec3(0.),vec3(1.)))*mix(.82,1.,ao)*vec3(.24,.30,.44)*mix(.86,1.06,up);
++	return srgb_out?c:dd_hex_lin(c);
++}
++#define DD_NIGHT(a,n,ao) if(dd_night>0.)EMISSION=mix(EMISSION,max(EMISSION,dd_night_base(a,.5+.5*(n).y,ao,OUTPUT_IS_SRGB)),dd_night);
++// 放在 light()。old 是那个着色器原来的光
++#define DD_LIGHT(old) if(dd_look.x<1.)DIFFUSE_LIGHT+=(1.-dd_look.x)*(old);if(dd_look.x>0.)DIFFUSE_LIGHT+=dd_look.x*(LIGHT_IS_DIRECTIONAL?dd_sun_over:vec3(1.))*dd_sun_part(NORMAL,LIGHT,ATTENUATION,LIGHT_COLOR,LIGHT_IS_DIRECTIONAL);
++#endif
+diff --git a/game/terrain/places/distant.gdshader b/game/terrain/places/distant.gdshader
+index 462b0703..3c5f9fac 100644
+--- a/game/terrain/places/distant.gdshader
++++ b/game/terrain/places/distant.gdshader
+@@ -2,6 +2,7 @@ shader_type spatial;
+ render_mode cull_disabled, specular_disabled;
+ #include "res://terrain/places/mai_sun.gdshaderinc"
+ #include "res://town/relative.gdshaderinc"
++#include "res://terrain/places/day.gdshaderinc"
+ 
+ // Source paint, including the actual openings. No procedural facade grid.
+ varying vec3 paint;
+@@ -27,4 +28,6 @@ void fragment() {
+         EMISSION=b*leaf_town;
+     }
+     ROUGHNESS = .92;
++    DD_FINISH(OUTPUT_IS_SRGB?hex_lin(paint):paint,normalize(mat3(INV_VIEW_MATRIX)*NORMAL),1.,vec3(0.))
+ }
++void light(){DD_LIGHT(dd_burley(NORMAL,LIGHT,VIEW,ROUGHNESS)*ATTENUATION*LIGHT_COLOR/PI)}
+diff --git a/game/terrain/places/ferry_finish.gdshader b/game/terrain/places/ferry_finish.gdshader
+index e76252dc..287e4c4f 100644
+--- a/game/terrain/places/ferry_finish.gdshader
++++ b/game/terrain/places/ferry_finish.gdshader
+@@ -1,6 +1,9 @@
+ shader_type spatial;
+ render_mode cull_disabled,specular_disabled;
+ #include "res://town/relative.gdshaderinc"
++#include "res://terrain/places/roof_age.gdshaderinc"
++#include "res://look/palette.gdshaderinc"
++#include "res://terrain/places/day.gdshaderinc"
+ uniform int kind;
+ varying vec3 st;
+ varying vec3 face;
+@@ -45,14 +48,20 @@ void fragment(){
+     hue=tile?(hall?vec3(171.,103.,80.):vec3(162.,90.,71.)):vec3(159.,146.,122.);
+     hue*=1.+.109*(seed(vec2(r,id))-.5)+crown-.415*groove-.17*exp(-a*39.)/(1.+aa*15.);
+  }
++ if(kind==1){ // 陶瓦 19 x 21 厘米，下边圆角
++    vec2 id;vec2 at=vec2(x,st.y/max(.25,length(n.xz)));
++    vec2 t=roof_tile(at,vec2(.19,.21),.05,id);
++    vec3 base=pow((hall?vec3(171.,103.,80.):vec3(168.,98.,78.))/255.,vec3(2.2));
++    hue=pow(roof_age(base,st,at,id,t.y)*t.x,vec3(1./2.2))*255.;
++ }
+  vec3 clay=pow(hue/255.,vec3(2.2));
+  float grey=dot(clay,vec3(.26,.65,.09));
+  ALBEDO=mix(clay,vec3(grey),kind==1?.435:.267)*(kind==0?.355:.524);
+  ROUGHNESS=.93;
++ DD_FINISH(pow(hue/255.,vec3(2.2)),normalize(face),1.,vec3(0.))
++ DD_NIGHT(pow(hue/255.,vec3(2.2)),normalize(face),1.)
+ }
+ void light(){
+- if(LIGHT_IS_DIRECTIONAL){
+-   float sun=clamp(dot(NORMAL,LIGHT),0.,1.)*ATTENUATION;
+-   DIFFUSE_LIGHT+=LIGHT_COLOR*(vec3(.114,.125,.165)+vec3(.10)*sun);
+- }else DIFFUSE_LIGHT+=LIGHT_COLOR*ATTENUATION*max(dot(NORMAL,LIGHT),0.)*.318;
++ float sun=clamp(dot(NORMAL,LIGHT),0.,1.)*ATTENUATION;
++ DD_LIGHT((LIGHT_IS_DIRECTIONAL?LIGHT_COLOR*(vec3(.114,.125,.165)+vec3(.10)*sun):LIGHT_COLOR*ATTENUATION*max(dot(NORMAL,LIGHT),0.)*.318))
+ }
+diff --git a/game/terrain/places/lake_board.gdshader b/game/terrain/places/lake_board.gdshader
+index 1e60bec1..88c4ffc6 100644
+--- a/game/terrain/places/lake_board.gdshader
++++ b/game/terrain/places/lake_board.gdshader
+@@ -1,6 +1,9 @@
+ shader_type spatial;
+ render_mode cull_disabled,specular_disabled;
+ #include "res://town/relative.gdshaderinc"
++#include "res://terrain/places/roof_age.gdshaderinc"
++#include "res://look/palette.gdshaderinc"
++#include "res://terrain/places/day.gdshaderinc"
+ varying vec3 st;
+ varying vec3 face;
+ void vertex(){
+@@ -29,14 +32,18 @@ void fragment(){
+  float groove=(1.-smoothstep(.001-aa*.45,.006+aa*.45,cut))/(1.+aa*17.);
+  float grain=sin((roof?b:a)*377.+k*6.+1.41*sin((roof?a:x)*9.+k))*exp(-aa*97.);
+  float under=exp(-a*45.)/(1.+aa*23.);
+- vec3 hue=roof?(shed?vec3(125.,143.,99.):vec3(134.,120.,94.)):(shed?vec3(184.,171.,146.):vec3(189.,174.,146.));
++ vec3 hue=roof?(shed?vec3(125.,143.,99.):vec3(134.,120.,94.)):(shed?vec3(120.,109.,104.):vec3(130.,116.,106.));
+  hue*=1.+(k-.5)*(roof?.16:.079)-groove*.50-under*.21+grain*.03;
++ if(roof){ // 木瓦，方的，16 x 21 厘米
++    vec2 id;vec2 at=vec2(x,y);vec2 t=roof_tile(at,vec2(.16,.214),.006,id);
++    hue=pow(roof_age(pow((shed?vec3(125.,143.,99.):vec3(138.,122.,97.))/255.,vec3(2.2)),st,at,id,t.y)*t.x,vec3(1./2.2))*255.;
++ }
+  ALBEDO=pow(hue/255.,vec3(2.2))*(roof?.531:.524);
+  ROUGHNESS=.91;
++ DD_FINISH(pow(hue/255.,vec3(2.2)),normalize(face),1.,vec3(0.))
++ DD_NIGHT(pow(hue/255.,vec3(2.2)),normalize(face),1.)
+ }
+ void light(){
+- if(LIGHT_IS_DIRECTIONAL){
+-   float sun=clamp(dot(NORMAL,LIGHT),0.,1.)*ATTENUATION;
+-   DIFFUSE_LIGHT+=LIGHT_COLOR*(vec3(.116,.11,.126)+vec3(.142)*sun);
+- }else DIFFUSE_LIGHT+=LIGHT_COLOR*ATTENUATION*max(dot(NORMAL,LIGHT),0.)*.318;
++ float sun=clamp(dot(NORMAL,LIGHT),0.,1.)*ATTENUATION;
++ DD_LIGHT((LIGHT_IS_DIRECTIONAL?LIGHT_COLOR*(vec3(.116,.11,.126)+vec3(.142)*sun):LIGHT_COLOR*ATTENUATION*max(dot(NORMAL,LIGHT),0.)*.318))
+ }
+diff --git a/game/terrain/places/main.gd b/game/terrain/places/main.gd
+index 9b1ec017..6dda4e23 100644
+--- a/game/terrain/places/main.gd
++++ b/game/terrain/places/main.gd
+@@ -1456,6 +1456,10 @@ func add_stand(parent,species,kind,variant,data):
+ 		var row = data[j]
+ 		var basis = Basis(Vector3.UP, row[5]).scaled(Vector3(row[3], row[4], row[3]))
+ 		var origin := Vector3(row[0],row[1],row[2])
++		# 樱花车站四周的绿树照设计图画小一圈，不会连成一面墙挡住樱花。樱花树不动
++		if kind=="round":
++			var gap:=Vector2(row[0]-21448.,row[2]-13106.).length()
++			if gap<330.:basis=basis.scaled(Vector3.ONE*lerpf(.82,1.,smoothstep(170.,330.,gap)))
+ 		# Sandpost 11349: transplant the one acacia rooted on the new
+ 		# stair into the sandy garden, retaining its size and orientation.
+ 		if species == "acacia" and origin.distance_squared_to(Vector3(12338.57,97.249,6783.03)) < .0025:
+diff --git a/game/terrain/places/roof_age.gdshaderinc b/game/terrain/places/roof_age.gdshaderinc
+new file mode 100644
+index 00000000..9b401272
+--- /dev/null
++++ b/game/terrain/places/roof_age.gdshaderinc
+@@ -0,0 +1,49 @@
++#ifndef ROOF_AGE
++#define ROOF_AGE
++// 屋顶的旧：每片瓦自己的深浅和冷暖，加上一片一片的褪色。数字从设计图量来。
++// 只改颜色，不改形状。远处瓦缝看不清的时候，一片一片的褪色还在。
++float ra_h(vec2 ra_p){vec3 q=fract(ra_p.xyx*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
++float ra_n(vec2 ra_p){vec2 i=floor(ra_p),f=fract(ra_p);f=f*f*(3.-2.*f);return mix(mix(ra_h(i),ra_h(i+vec2(1.,0.)),f.x),mix(ra_h(i+vec2(0.,1.)),ra_h(i+vec2(1.,1.)),f.x),f.y);}
++// 瓦的种类：看底色就知道，不用另外给。红的是陶瓦，灰蓝的是石板，其他是木瓦和干草
++// c 线性底色；w 世界坐标（米）；st 沿屋檐、沿坡往上（米）；id 第几片；near 1=看得清一片一片的瓦
++vec3 roof_age(vec3 c,vec3 w,vec2 st,vec2 id,float near){
++	float top=max(c.r,max(c.g,c.b)),red=clamp((c.r-c.b)/max(top,.001)*1.35-.25,0.,1.),blue=step(c.r,c.b);
++	// 每间屋子旧的程度不一样：.7 到 1.2
++	float old=.7+.5*ra_n(w.xz/19.+7.);
++	// 每片瓦：深浅约 8%，冷暖约 3%，二十片里有一片特别深
++	float a=ra_h(id+3.1),b=ra_h(id+17.7),d=ra_h(id+41.3);
++	float g=(a+b+d-1.5)*2.,k=(ra_h(id+71.9)+ra_h(id+5.3)-1.)*2.4;
++	c*=1.+near*(.062*g-.13*step(.955,ra_h(id+91.7)));
++	c*=mix(vec3(1.),vec3(1.+.03*k,1.,1.-.03*k),near);
++	// 晒久了，整面都淡一点
++	c=mix(c,vec3(dot(c,vec3(.2126,.7152,.0722)))*vec3(1.08,.98,1.),.17*red*old);
++	// 一片一片的褪色：横着长：大的三米，小的一米，边上一片瓦一片瓦地散开，所以不会像污渍
++	vec2 e=st*vec2(.68,1.)+w.xz*.05,s=e+(vec2(a,b)-.5)*.95*near;
++	float big=ra_n(s/2.3)*.58+ra_n(s/.9+11.)*.42,mid=ra_n(s/1.8+31.)*.6+ra_n(s/.8+5.)*.4;
++	float cool=smoothstep(.40,.70,big)*old,warm=smoothstep(.50,.76,mid)*old*(1.-.7*smoothstep(.40,.70,big));
++	float l=dot(c,vec3(.2126,.7152,.0722));
++	vec3 pale=mix(c,vec3(l)*mix(vec3(1.05,1.03,.93),vec3(1.06,.98,1.02),max(red,blue)),mix(.50,.62,red))*mix(.86,.83,red);
++	c=mix(c,pale,clamp(cool,0.,1.)*mix(.8,.62,red));
++	c=mix(c,c*mix(mix(vec3(1.17,1.07,.84),vec3(1.05,1.03,.90),blue),vec3(1.15,1.02,.84),red),clamp(warm,0.,1.)*mix(.75,.5,red));
++	return c;
++}
++// 平瓦：下边两个角是圆的，一行错开半片。size 一片露出来的宽和高（米），lip 圆角（0 = 方的石板、木瓦）
++// 返回 x=缝和上一片的影子（0..1，乘进颜色），y=看得清多少，id=第几片
++vec2 roof_tile(vec2 st,vec2 size,float lip,out vec2 id){
++	float row=floor(st.y/size.y),x=st.x/size.x+.5*mod(row,2.);
++	float wide=(ra_h(vec2(row,13.))-.5)*.22;x+=wide;
++	id=vec2(floor(x),row);
++	vec2 t=vec2(fract(x),fract(st.y/size.y));
++	vec2 aa=max(fwidth(st),vec2(.0004));
++	t.y+=(ra_h(id+23.)-.5)*.05;                              // 每片放得不完全齐
++	vec2 d=vec2((.5-abs(t.x-.5))*size.x,t.y*size.y);
++	float r=max(lip-d.x,0.),low=lip-sqrt(max(lip*lip-r*r,0.)); // 圆角露出下面那一片
++	float y=d.y-low;
++	float over=1.-smoothstep(-aa.y*.6,aa.y*.6+.002,y);          // 圆角外面：下一片，暗一点
++	float under=exp(-max(y,0.)/.018)*(1.-over);                // 瓦的下沿
++	float side=(1.-smoothstep(.001,.003+aa.x*.7,d.x));
++	float near=1.-smoothstep(.28,.85,max(aa.x/size.x,aa.y/size.y));
++	float dark=max(max(over*.36,side*.20),under*.09);
++	return vec2(mix(.955,1.-dark,near),near);
++}
++#endif
+diff --git a/game/terrain/places/street_stone.gdshader b/game/terrain/places/street_stone.gdshader
+index 08505e3f..29784162 100644
+--- a/game/terrain/places/street_stone.gdshader
++++ b/game/terrain/places/street_stone.gdshader
+@@ -6,6 +6,7 @@ render_mode cull_disabled, diffuse_burley, specular_disabled;
+ uniform float evening=0.;
+ uniform float afternoon=0.;
+ uniform sampler2DArray maps : filter_linear_mipmap_anisotropic, repeat_enable;
++#include "res://terrain/places/day.gdshaderinc"
+ varying vec3 point;
+ varying vec3 face;
+ void vertex(){
+@@ -156,5 +157,7 @@ void fragment(){
+     ALBEDO=mix(ALBEDO,a,leaf_town*(1.-mai_cycle.y));
+     EMISSION=mix(EMISSION,b,leaf_town);
+  }
++ DD_FINISH(hex_lin(rgb),n,1.,vec3(0.))
+  if(storm_wet>0. || storm_amount>0.)storm_finish(point,n,normalize(CAMERA_POSITION_WORLD-point),false,rgb.r,ALBEDO,ROUGHNESS);
+ }
++void light(){DD_LIGHT(dd_burley(NORMAL,LIGHT,VIEW,ROUGHNESS)*ATTENUATION*LIGHT_COLOR/PI)}
+diff --git a/game/terrain/sakura_stop/main.gd b/game/terrain/sakura_stop/main.gd
+index ed8d5cce..9baffa17 100644
+--- a/game/terrain/sakura_stop/main.gd
++++ b/game/terrain/sakura_stop/main.gd
+@@ -10,6 +10,7 @@ var hands=[]
+ var lights=[]
+ var papers=[]
+ var station_coats: Array[ShaderMaterial]=[]
++var petals: RefCounted
+ var material_sky_state: Array=[]
+ var bulbs=[]
+ var hour=-100.
+@@ -38,6 +39,7 @@ func _stream(eye):
+ 		for piece in stones.find_children("*","MeshInstance3D",true,false):
+ 			piece.visibility_range_end=40.
+ 			piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++			piece.set_meta("gravel",true)
+ 		group.add_child(stones)
+ 	var lamp=model("lamp")
+ 	for j in LAMPS.size():
+@@ -99,6 +101,7 @@ func model(key):
+ 				if mat.albedo_texture:
+ 					coat.set_shader_parameter("tex",mat.albedo_texture)
+ 					coat.set_shader_parameter("tex_on",true)
++				if key.begins_with("deck"):coat.set_shader_parameter("wall_from",ORIGIN.y+.60)
+ 				m.mesh.surface_set_material(s,coat)
+ 				station_coats.append(coat)
+ 	return node
+@@ -220,38 +223,55 @@ func lamp_surface(kind):
+ 	bulbs.append(mat)
+ 	return mat
+ 
+-# The meadow petal's curved lip, with the tip split for cherry blossom.
++# 樱花瓣：靠护栏和树那一边多，月台中间少，一堆一堆的；碎石和木枕上也有，轨面上没有。
+ func scatter():
+-	var s=SurfaceTool.new()
+-	s.begin(Mesh.PRIMITIVE_TRIANGLES)
+-	var vertices=[Vector3.ZERO,Vector3(.019,.002,-.009),Vector3(.028,.005,-.004),Vector3(.024,.004,0.),Vector3(.028,.005,.004),Vector3(.019,.002,.009),Vector3(.014,.001,0.)]
+-	for j in 6:
+-		for k in [6,(j+1)%6,j]:
+-			s.set_normal(Vector3.UP)
+-			s.add_vertex(vertices[k])
+-	var mesh=s.commit()
+-	var tint=StandardMaterial3D.new()
+-	tint.albedo_color=Color("ffcdde")
+-	tint.cull_mode=BaseMaterial3D.CULL_DISABLED
+-	mesh.surface_set_material(0,tint)
+-	var rng=RandomNumberGenerator.new()
+-	rng.seed=740
++	petals=preload("res://terrain/sakura_stop/petals.gd").new()
++	station_coats.append_array(petals.coats)
++	var rng:RandomNumberGenerator=petals.rng
++	var patch:=FastNoiseLite.new()
++	patch.frequency=.16
++	var spots:=[]
+ 	for side in [-1.,1.]:
+-		for bin_id in 5:
+-			var multi=MultiMesh.new()
+-			multi.mesh=mesh
+-			multi.transform_format=MultiMesh.TRANSFORM_3D
+-			multi.instance_count=248
+-			for j in 248:
+-				var x=-64.+25.6*bin_id+rng.randf_range(.1,25.5)
+-				var z=side*(7.33-3.98*pow(rng.randf(),6.))
+-				var p=Vector3(x,elevation(x,z)+.013,z)
+-				multi.set_instance_transform(j,Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(.8,1.3)),p))
+-			var petals=MultiMeshInstance3D.new()
+-			petals.multimesh=multi
+-			quality.distance(petals,"plants",0.,20.)
+-			petals.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+-			group.add_child(petals)
++		var n:=0
++		while n<6800:
++			var x:=rng.randf_range(-64.2,64.2)
++			var z:float=side*(7.36-5.0*pow(rng.randf(),2.4))
++			if rng.randf()>.22+1.5*maxf(0.,patch.get_noise_2d(x,z*1.6)):continue
++			spots.append(Vector3(x,elevation(x,z)+.006,z))
++			n+=1
++	# 轨道：拿碎石自己的顶点当落点，所以一定躺在石头上；离轨头 16 厘米内不放
++	var stones:=[]
++	for node in group.find_children("*","MeshInstance3D",true,false):
++		if not node.has_meta("gravel"):continue
++		var to:Transform3D=node.transform
++		var up:Node=node.get_parent()
++		while up!=group:
++			to=up.transform*to
++			up=up.get_parent()
++		for s in node.mesh.get_surface_count():
++			var a:Array=node.mesh.surface_get_arrays(s)
++			var step:=maxi(1,a[Mesh.ARRAY_VERTEX].size()/2600)
++			for k in range(0,a[Mesh.ARRAY_VERTEX].size(),step):
++				if (to.basis*a[Mesh.ARRAY_NORMAL][k]).normalized().y>.6:stones.append(to*a[Mesh.ARRAY_VERTEX][k])
++	for k in mini(5200,stones.size()):
++		var p:Vector3=stones[rng.randi()%stones.size()]
++		if absf(absf(p.z)-.7525)>.16:spots.append(p)
++	petals.settle(group,spots)
++	# 护栏外的草地，越靠近车站越多
++	var grass:=[]
++	var world:=get_parent()
++	for side in [-1.,1.]:
++		for k in 1300:
++			var x:=rng.randf_range(-64.,64.)
++			var z:float=side*(7.9+9.*pow(rng.randf(),1.6))
++			if side<0. and absf(x)<17.:continue
++			grass.append(Vector3(x,world.height_at(ORIGIN.x+x,ORIGIN.z+z,true)-ORIGIN.y+.05,z))
++	petals.settle(group,grass,.02)
++	# 空中：轨道上面、护栏外面飘得高；屋顶底下只有风吹进来的，飘得低
++	petals.drift(group,AABB(Vector3(-64,.0,-2.),Vector3(128,6.,4.)),330)
++	for side in [-1.,1.]:
++		petals.drift(group,AABB(Vector3(-64,.8,7.9 if side>0. else -15.9),Vector3(128,5.5,8.)),420)
++		petals.drift(group,AABB(Vector3(-64,.8,2.2 if side>0. else -7.2),Vector3(128,2.5,5.)),150)
+ 
+ func box(centre,size):
+ 	var part=CollisionShape3D.new()
+diff --git a/game/terrain/sakura_stop/petals.gd b/game/terrain/sakura_stop/petals.gd
+new file mode 100644
+index 00000000..e4bfc053
+--- /dev/null
++++ b/game/terrain/sakura_stop/petals.gd
+@@ -0,0 +1,78 @@
++extends RefCounted
++## 樱花瓣：落在地上的，和空中慢慢飘的。樱花车站先用，樱花小镇的街和染井村可以用同一份。
++## settle(parent,spots)：spots 是地面上的点（父节点坐标），一片一个点。
++## drift(parent,box,count)：box 是花瓣飘的空间，底面就是地面。
++## 材质在 coats 里，曝光和天光每帧跟车站别的材质一起传。
++const SHADER=preload("res://terrain/sakura_stop/petals.gdshader")
++const TINTS=["ffdae4","ffe8ee","ffcddb"]
++const OUTLINE=[[-1,0],[-.55,.36],[-.05,.62],[.42,.70],[.78,.54],[1,.26],[.78,0],[1,-.26],[.78,-.54],[.42,-.70],[-.05,-.62],[-.55,-.36]]
++var coats: Array[ShaderMaterial]=[]
++var rng:=RandomNumberGenerator.new()
++var still:ArrayMesh
++var flying:ArrayMesh
++
++func _init(seed_value:=740):
++	rng.seed=seed_value
++	still=petal(.10,false)
++	flying=petal(.34,true)
++
++func petal(curl:float,falling:bool)->ArrayMesh:
++	var st:=SurfaceTool.new()
++	st.begin(Mesh.PRIMITIVE_TRIANGLES)
++	var rim:=[]
++	for p in OUTLINE:rim.append(Vector3(p[0],(p[1]*p[1]+pow(maxf(p[0],0.),2.)*.6)*curl,p[1])*.024)
++	for j in 12:
++		for v in [Vector3(.004,0,0),rim[(j+1)%12],rim[j]]:
++			st.set_normal(Vector3(-v.x*curl*30.,1.,-v.z*curl*30.).normalized())
++			st.add_vertex(v)
++	var mesh:=st.commit()
++	var coat:=ShaderMaterial.new()
++	coat.shader=SHADER
++	coat.set_shader_parameter("fall",1. if falling else 0.)
++	coat.set_shader_parameter("lit_k",Vector3(1.,.97,.94))
++	mesh.surface_set_material(0,coat)
++	coats.append(coat)
++	return mesh
++
++func batch(parent:Node3D,mesh:ArrayMesh,rows:Array,reach:float):
++	# 25 米一段，远的整段不画
++	var bins:={}
++	for row in rows:
++		var key:=Vector2i(floori(row[0].origin.x/25.),floori(row[0].origin.z/25.))
++		if not bins.has(key):bins[key]=[]
++		bins[key].append(row)
++	for key in bins:
++		var centre:=Vector3((key.x+.5)*25.,0.,(key.y+.5)*25.)
++		var multi:=MultiMesh.new()
++		multi.transform_format=MultiMesh.TRANSFORM_3D
++		multi.use_colors=true
++		multi.use_custom_data=true
++		multi.mesh=mesh
++		multi.instance_count=bins[key].size()
++		for i in multi.instance_count:
++			var row=bins[key][i]
++			multi.set_instance_transform(i,Transform3D(row[0].basis,row[0].origin-centre))
++			multi.set_instance_color(i,Color(TINTS[rng.randi()%3]))
++			multi.set_instance_custom_data(i,row[1])
++		var node:=MultiMeshInstance3D.new()
++		node.multimesh=multi
++		node.position=centre
++		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++		node.extra_cull_margin=6.
++		node.visibility_range_end=reach
++		node.visibility_range_end_margin=4.
++		parent.add_child(node)
++
++func settle(parent:Node3D,spots:Array,lift:=.011):
++	var rows:=[]
++	for p in spots:
++		var b:=Basis(Vector3.UP,rng.randf()*TAU)*Basis(Vector3.RIGHT,rng.randf_range(-.22,.22))*Basis(Vector3.BACK,rng.randf_range(-.22,.22))
++		rows.append([Transform3D(b.scaled(Vector3.ONE*rng.randf_range(.85,1.25)),p+Vector3.UP*lift),Color(rng.randf(),0,0,0)])
++	batch(parent,still,rows,52.)
++
++func drift(parent:Node3D,box:AABB,count:int):
++	var rows:=[]
++	for i in count:
++		var p:=box.position+Vector3(rng.randf()*box.size.x,0.,rng.randf()*box.size.z)
++		rows.append([Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*rng.randf_range(1.,1.6)),p),Color(rng.randf(),rng.randf(),rng.randf(),box.size.y)])
++	batch(parent,flying,rows,70.)
+diff --git a/game/terrain/sakura_stop/petals.gdshader b/game/terrain/sakura_stop/petals.gdshader
+new file mode 100644
+index 00000000..5e78e368
+--- /dev/null
++++ b/game/terrain/sakura_stop/petals.gdshader
+@@ -0,0 +1,40 @@
++shader_type spatial;
++render_mode cull_disabled,specular_disabled,ambient_light_disabled;
++#include "res://house_11082/materials/anime_color.gdshaderinc"
++// 樱花瓣。fall=0 落在地上不动；fall=1 慢慢飘下来，飘到底再从上面来，不用每帧在脚本里算。
++// INSTANCE_CUSTOM：x 起点 0..1，y 落得多快 0..1，z 打转的方向，w 这一片能飘多高（米）
++uniform float fall=0.;
++uniform vec3 wind=vec3(.34,0.,.20); // 米每秒
++uniform vec4 gust=vec4(0.);         // 车经过：x 车头在车站里的位置，y 车尾，z 力度 0..1
++varying vec3 wn;
++mat3 turn(vec3 a){
++ vec3 s=sin(a),c=cos(a);
++ return mat3(vec3(c.y*c.z,c.y*s.z,-s.y),vec3(s.x*s.y*c.z-c.x*s.z,s.x*s.y*s.z+c.x*c.z,s.x*c.y),vec3(c.x*s.y*c.z+s.x*s.z,c.x*s.y*s.z-s.x*c.z,c.x*c.y));
++}
++void vertex(){
++ vec3 n=NORMAL;
++ if(fall>.5){
++  float high=INSTANCE_CUSTOM.w,speed=mix(.28,.52,INSTANCE_CUSTOM.y);
++  float age=fract(INSTANCE_CUSTOM.x+TIME*speed/high);       // 0 在最上面，1 落地
++  float t=TIME+INSTANCE_CUSTOM.x*61.;
++  float side=INSTANCE_CUSTOM.z*2.-1.;
++  mat3 r=turn(vec3(t*1.3*side+INSTANCE_CUSTOM.y*6.,t*.7,sin(t*1.9)*.9));
++  float there=smoothstep(0.,.06,age)*(1.-smoothstep(.95,1.,age));
++  VERTEX=r*VERTEX*there;n=r*n;
++  vec3 drift=wind*(age-.5)*high/speed*.55;
++  VERTEX+=vec3(sin(t*1.1)*.22,high*(1.-age),cos(t*.83+side)*.20)+drift;
++ }else if(gust.z>0.){
++  float x=MODEL_MATRIX[3].x;
++  float near=smoothstep(6.,0.,max(gust.y-x,x-gust.x))*gust.z*(1.-INSTANCE_CUSTOM.w);
++  float t=TIME*7.+INSTANCE_CUSTOM.x*40.;
++  VERTEX+=vec3(sin(t)*.10,abs(sin(t*.7))*.32,cos(t*.9)*.12)*near;
++ }
++ wn=normalize(MODEL_NORMAL_MATRIX*n);NORMAL=n;
++}
++void fragment(){
++ vec3 e,b,a=hex_lin(COLOR.rgb);
++ float up=.5+.5*(FRONT_FACING?wn.y:-wn.y);
++ anime(a,mix(vec3(.88,.86,.98),vec3(.94,.92,1.),up),e,b); // 花瓣薄，会透光，所以暗面比石头亮
++ EMISSION=e;ALBEDO=lamp_albedo(a);sun_over=over(b,a);ROUGHNESS=1.;
++}
++void light(){DIFFUSE_LIGHT+=(LIGHT_IS_DIRECTIONAL?sun_over:vec3(1.))*sun_part(NORMAL,LIGHT,ATTENUATION,LIGHT_COLOR,LIGHT_IS_DIRECTIONAL,1.);}
+diff --git a/game/terrain/sakura_stop/station_material.gdshader b/game/terrain/sakura_stop/station_material.gdshader
+index 746cfc3b..32a79e70 100644
+--- a/game/terrain/sakura_stop/station_material.gdshader
++++ b/game/terrain/sakura_stop/station_material.gdshader
+@@ -4,12 +4,15 @@ render_mode cull_disabled,specular_disabled,ambient_light_disabled;
+ // 樱花车站：shade_sky (.68,.69,1.0)，shade_low (.80,.78,.90)，lit_k (.97,.94,.86)
+ uniform sampler2D tex:source_color,hint_default_white,filter_linear_mipmap_anisotropic,repeat_enable;
+ uniform bool tex_on=false;   // 有贴图的材质才打开。没有 UV、没有贴图的石、铜、漆面一律不读 tex，有的显卡读了会变全黑
++uniform float wall_from=-1000.; // 靠轨道的月台侧墙：这个高度以下、朝旁边的面，照设计图压暗一点
++varying vec3 spot;
+ varying vec3 wn;
+-void vertex(){wn=normalize(MODEL_NORMAL_MATRIX*NORMAL);}
++void vertex(){spot=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;wn=normalize(MODEL_NORMAL_MATRIX*NORMAL);}
+ void fragment(){
+  vec3 t=vec3(1.);
+  if(tex_on){t=texture(tex,UV).rgb;if(OUTPUT_IS_SRGB)t=hex_lin(t);}
+  vec3 a=COLOR.rgb*t,e,b;
++ if(spot.y<wall_from && abs(wn.y)<.5 && abs(spot.z-13106.)<2.6)a*=mix(vec3(.62,.58,.68),vec3(.80,.76,.82),smoothstep(-1.3,0.,spot.y-wall_from));
+  float up=.5+.5*(FRONT_FACING?wn.y:-wn.y);
+  anime(a,mix(shade_low,shade_sky,up),e,b);
+  EMISSION=e;ALBEDO=lamp_albedo(a);sun_over=over(b,a);ROUGHNESS=1.;
+diff --git a/game/terrain/worldlight.gd b/game/terrain/worldlight.gd
+index e82ca66d..5747b0ee 100644
+--- a/game/terrain/worldlight.gd
++++ b/game/terrain/worldlight.gd
+@@ -62,6 +62,7 @@ var lane_paint:ShaderMaterial
+ var configured := false
+ var chart_active:=false
+ var wheat_region:=Rect2()
++var day_regions:={}
+ var wheat_base:Array
+ var wheat_shadow:=false
+ var world_lamps
+@@ -73,6 +74,7 @@ func install(world, places):
+ 	setup(world.cam)
+ 	palette.setup(self,"")
+ 	wheat_region=places.regions.get("wheat",Rect2())
++	day_regions=places.regions
+ 	wheat_base=palette.at(14.)
+ 	get_node("/root/Quality").changed.connect(wheat_quality)
+ 	leaf_region=places.regions.get("leaf",Rect2())
+@@ -225,6 +227,7 @@ func advance(delta: float):
+ 		var ray=sun.global_basis.z.lerp(Vector3(-.48,.695,-.535),high).normalized()
+ 		sun.look_at(sun.global_position-ray,Vector3.UP)
+ 		for receiver in receivers:receiver.set_shader_parameter("sun_dir",ray)
++	day_colour(town)
+ 	var grove=preload("res://look/grove.gd")
+ 	var fronds=grove.fronds()
+ 	fronds.set_shader_parameter("rain",rain)
+@@ -298,6 +301,26 @@ func wheat_light(station_weight:float,town:float):
+ 	# Unlike A11, they undo that curve in before_tonemap().
+ 	env.tonemap_exposure=lerpf(env.tonemap_exposure,.725,town)
+ 
++# A11 的白天颜色，只在这几个地方、只在白天开。检查好一个地方就加一行。
++# x 开多少（0 = 完全是旧的算法），y 曝光，z 是不是 ACES，w 傍晚
++const DAY_COLOUR:=["fogport","dukou","huwei","qiaotou","dongcha","crane","cherry"]
++func day_colour(town:float):
++	var here:=Vector2(last_eye.x,last_eye.z)
++	var open:=0.
++	var cherry:=0.
++	for key in DAY_COLOUR:
++		if day_regions.has(key):open=maxf(open,1.-smoothstep(0.,125.,palette.signed_gap(here,day_regions[key])))
++	open*=smoothstep(7.,8.5,hour)*(1.-smoothstep(16.5,18.,hour))*(1.-smoothstep(0.,.35,rain))*(1.-town)
++	if wheat_region.has_area():open*=smoothstep(0.,100.,palette.signed_gap(here,wheat_region))
++	RenderingServer.global_shader_parameter_set("dd_look",Vector4(open,env.tonemap_exposure,1. if env.tonemap_mode==Environment.TONE_MAPPER_ACES else 0.,dusk))
++	# 樱花小镇的草比别处浅，偏黄绿（设计图的草 #a9cb6c #c3da83 #8fb95f）
++	if day_regions.has("cherry"):cherry=open*(1.-smoothstep(0.,125.,palette.signed_gap(here,day_regions["cherry"])))
++	RenderingServer.global_shader_parameter_set("dd_grass",Vector3.ONE.lerp(Vector3(1.40,1.26,1.20),cherry))
++	# 晚上墙和屋顶自己的底光。小叶镇和麦丘村已经有自己的，这里不加
++	var own:=town
++	if wheat_region.has_area():own=maxf(own,1.-smoothstep(0.,100.,palette.signed_gap(here,wheat_region)))
++	RenderingServer.global_shader_parameter_set("dd_night",wheat_night()*(1.-own))
++
+ func wheat_night()->float:
+ 	return 1.-smoothstep(5.,7.,hour)+smoothstep(17.,20.,hour)
+ 
+diff --git a/game/town/coast_grove.gd b/game/town/coast_grove.gd
+index 456388ab..114f44cc 100644
+--- a/game/town/coast_grove.gd
++++ b/game/town/coast_grove.gd
+@@ -171,7 +171,7 @@ func _crown(at: Vector3, size: float, depth: float, angle: float, seed_value: fl
+ func _tree(kind: String, variant: int):
+ 	var pine := kind=="pine"
+ 	var birch := kind=="birch"
+-	var bark := Color("d4c8a3") if birch else Color("694633") if pine else Color("81553c")
++	var bark := Color("d4c8a3") if birch else Color("694633") if pine else Color("6e5c51")
+ 	var heading := variant*TURN
+ 	var wind := _dir(heading)
+ 	var sweep := .24 if pine else .074
+diff --git a/game/town/homes/shaders/tiles.gdshader b/game/town/homes/shaders/tiles.gdshader
+index 9a5d247d..cfa54075 100644
+--- a/game/town/homes/shaders/tiles.gdshader
++++ b/game/town/homes/shaders/tiles.gdshader
+@@ -1,8 +1,10 @@
+ shader_type spatial;
+ render_mode cull_disabled,ambient_light_disabled,specular_disabled;
++#define DD_OWN
+ #include "res://town/station/shaders/light.gdshaderinc"
+ // Flat clay tiles with a rounded lower edge, every other course shifted by half a tile.
+ // UV.x runs along the eave, UV.y up the slope from the eave, both in metres.
++#include "res://terrain/places/roof_age.gdshaderinc"
+ uniform sampler2D rock:filter_linear_mipmap_anisotropic,repeat_enable;
+ const float W=.18;const float C=.205;
+ void vertex(){POSITION=relative_clip(VERTEX,MODEL_MATRIX,INV_VIEW_MATRIX,VIEW_MATRIX,PROJECTION_MATRIX);}
+@@ -23,7 +25,7 @@ void fragment(){
+  float edge=(1.-over)*(1.-smoothstep(.0,.012+py*.5,yy));                            // light catching the tile's front edge
+  float joint=smoothstep(.95-pw*3.,.985,abs(t2))*(1.-smoothstep(C+.0,C+.05,yy));
+  float tone=h(vec2(id,row));vec3 b=texture(rock,UV*1.1).rgb-.5;
+- float lum=1.+near*nearx*((tone-.5)*.24+(step(.93,tone))*.10)+(vn(UV*vec2(.55,.35))-.5)*.10+b.z*.22*near;
++ float lum=1.+near*nearx*((tone-.5)*.0)+(vn(UV*vec2(.55,.35))-.5)*.10+b.z*.22*near;
+  float line=mix(.90,shade*(1.+edge*.30),near)*mix(1.,mix(1.,.62,joint),near*nearx);
+  // far off the courses stay as faint bands before they average out
+  vec3 c=COLOR.rgb*COLOR.rgb*lum*line*mix(vec3(1.),vec3(1.06,1.,.90),(h(vec2(row,id))-.4)*near*nearx);
+@@ -31,10 +33,14 @@ void fragment(){
+     float layer=mix(.5,step(.5,tone),near*nearx);
+     c=mix(vec3(.09531,.16827,.22697),vec3(.07619,.13843,.18782),layer)*line*(1.+b.z*.15*near);
+  }
++ // 旧：每片瓦的深浅冷暖，加上一片一片的褪色
++ c=roof_age(c/max(line,.3),(INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz,UV,vec2(id,row),near*nearx)*mix(1.,line,UV2.x>.5?.8:1.);
+  vec2 n2=b.xy*.35*near+vec2(t2*.10*nearx,-.03+edge*-.35)*near;
+  vec3 n=normalize(NORMAL+T*n2.x+B*n2.y);vec3 wn=(INV_VIEW_MATRIX*vec4(n,0.)).xyz;
+  ALBEDO=c*.26;EMISSION=c*shade_light(wn)*mix(.42,1.,COLOR.a);
+  town_finish(c,COLOR.a,ALBEDO,EMISSION);
++ DD_FINISH(c,wn,COLOR.a,vec3(0.))
++ DD_NIGHT(c,wn,COLOR.a)
+  NORMAL=n;ROUGHNESS=1.;
+ }
+-void light(){float n=dot(NORMAL,LIGHT);DIFFUSE_LIGHT+=smoothstep(.02,.45,n)*ATTENUATION*LIGHT_COLOR/PI;}
++void light(){float n=dot(NORMAL,LIGHT);DD_LIGHT(smoothstep(.02,.45,n)*ATTENUATION*LIGHT_COLOR/PI)}
+diff --git a/game/town/homes/shaders/wall.gdshader b/game/town/homes/shaders/wall.gdshader
+index 31379ed4..ca2266de 100644
+--- a/game/town/homes/shaders/wall.gdshader
++++ b/game/town/homes/shaders/wall.gdshader
+@@ -1,5 +1,6 @@
+ shader_type spatial;
+ render_mode cull_disabled,ambient_light_disabled,specular_disabled;
++#define DD_OWN
+ #include "res://town/station/shaders/light.gdshaderinc"
+ // Walls, stone and boards of the homes. UV in metres, UV2.x names the finish:
+ // 0 plaster, 1 rubble stone, 2 dressed stone, 3 painted iron, 4 brick, 5 boards. COLOR holds the square root of the pigment and the shade.
+@@ -44,6 +45,8 @@ void fragment(){
+  vec3 n=normalize(NORMAL+T*n2.x+B*n2.y);vec3 wn=(INV_VIEW_MATRIX*vec4(n,0.)).xyz;
+  c*=lum*(kind==0?.74:.84);ALBEDO=c*(kind==0?.235:.28);EMISSION=c*(kind<=2?vec3(1.12,1.05,.94):vec3(1.))*mix(vec3(.80,.74,.74),vec3(1.),ao)*shade_light(wn)*mix(.42,1.,ao)*(kind==0?1.10:1.);
+  town_finish(c,ao,ALBEDO,EMISSION);
++ DD_FINISH(c,wn,ao,vec3(0.))
++ DD_NIGHT(c,wn,ao)
+ 
+  // B01. The restaurant uses this channel for light reflected by the
+  // fixed table and shade. Other walls have no local bounce term.
+@@ -54,6 +57,7 @@ void fragment(){
+   if(UV2.y<0.)indirect=amber*pool*mix(.38,.64,evening);
+   EMISSION+=OUTPUT_IS_SRGB?sqrt(indirect):indirect;
+  }
+- NORMAL=n;ROUGHNESS=1.;
++ // 凹凸只留 .15 给太阳那一步，留满的话斜照的墙会变花
++ NORMAL=normalize(mix(n,normalize(NORMAL+(T*n2.x+B*n2.y)*.15),dd_look.x));ROUGHNESS=1.;
+ }
+-void light(){float n=dot(NORMAL,LIGHT);DIFFUSE_LIGHT+=smoothstep(.02,.45,n)*ATTENUATION*LIGHT_COLOR/PI;}
++void light(){float n=dot(NORMAL,LIGHT);DD_LIGHT(smoothstep(.02,.45,n)*ATTENUATION*LIGHT_COLOR/PI)}
+diff --git a/game/town/shell.gdshader b/game/town/shell.gdshader
+index 39055206..913d867d 100644
+--- a/game/town/shell.gdshader
++++ b/game/town/shell.gdshader
+@@ -6,6 +6,10 @@ render_mode cull_disabled, diffuse_burley, specular_disabled;
+ #endif
+ #include "res://terrain/places/mai_sun.gdshaderinc"
+ #include "res://town/relative.gdshaderinc"
++#if !defined(PANE) && !defined(TUNNEL_ROAD) && !defined(B20_RECEIVER)
++#define DD_ON
++#include "res://terrain/places/day.gdshaderinc"
++#endif
+ #ifndef PANE
+ #include "res://town/surface_life.gdshaderinc"
+ #include "res://kit/thunder/wet.gdshaderinc"
+@@ -78,6 +82,9 @@ void fragment() {
+         ALBEDO=mix(ALBEDO,a,leaf_town*(1.-mai_cycle.y));
+         EMISSION=mix(EMISSION,b+light_color*energy,leaf_town);
+     }
++#ifdef DD_ON
++    DD_FINISH(OUTPUT_IS_SRGB?hex_lin(color):color,n,1.,light_color*energy)
++#endif
+     if (storm_wet > 0. || storm_amount > 0.) {
+         storm_finish(place, n, normalize(CAMERA_POSITION_WORLD - place), false, color.r, ALBEDO, ROUGHNESS);
+     }
+@@ -87,7 +94,11 @@ void fragment() {
+         EMISSION+=.9*lit*vec3(1.,.638,.289);
+     }
+     // Walls see the bright street, roofs and roads see the sky.
+-    EMISSION += (1.-leaf_town)*ALBEDO * mix(vec3(1., .88, .62) * 3.6, vec3(1., .80, .26) * 1.2, clamp(n.y, 0., 1.)) * bounce
++    EMISSION += (1.-leaf_town)
++#ifdef DD_ON
++        *(1.-dd_look.x)
++#endif
++        *ALBEDO * mix(vec3(1., .88, .62) * 3.6, vec3(1., .80, .26) * 1.2, clamp(n.y, 0., 1.)) * bounce
+         * mix(2.3, 1., smoothstep(.15, .62, dot(paint.rgb, vec3(.3, .59, .11))));
+ #ifdef TUNNEL_ROAD
+     // The city and rural packs meet inside four bores. Use one road
+@@ -114,3 +125,6 @@ void fragment() {
+     ALPHA = paint.a * tint.a;
+ #endif
+ }
++#ifdef DD_ON
++void light(){DD_LIGHT(dd_burley(NORMAL,LIGHT,VIEW,ROUGHNESS)*ATTENUATION*LIGHT_COLOR/PI)}
++#endif
+diff --git a/game/town/spring_grove.gd b/game/town/spring_grove.gd
+index 11544519..7459d66d 100644
+--- a/game/town/spring_grove.gd
++++ b/game/town/spring_grove.gd
+@@ -6,7 +6,7 @@ func _sakura(variant: int):
+ 	# Four habits range from a horizontal double fan to a taller open vase.
+ 	if month==4:
+ 		_out.set_uv2(Vector2.ZERO)
+-	var wood := Color("815355")
++	var wood := Color("6b5a55")
+ 	var n := 4 if _far else 8
+ 	var angle := TURN*variant
+ 	var fork := UP*(.61+.043*variant)
+diff --git a/game/town/station/shaders/light.gdshaderinc b/game/town/station/shaders/light.gdshaderinc
+index 8e7439e0..877af4d0 100644
+--- a/game/town/station/shaders/light.gdshaderinc
++++ b/game/town/station/shaders/light.gdshaderinc
+@@ -1,9 +1,13 @@
+ #include "res://town/relative.gdshaderinc"
++#include "res://terrain/places/day.gdshaderinc"
+ global uniform float leaf_town;
+ global uniform vec4 mai_cycle;
+ // Station Street paint is linear. Scale the indirect and sun components
+ // separately so the new low-energy sun doesn't turn the street into dusk.
+ void town_finish(vec3 dye, float ao, inout vec3 base, inout vec3 glow){
++#ifndef DD_OWN
++ if(dd_look.x>0.){vec3 e,b;dd_anime(dye,mix(dd_shade_low,dd_shade_sky,.6)*mix(.72,1.,ao),e,b);base=mix(base,b,dd_look.x);glow=mix(glow,e,dd_look.x);}
++#endif
+  if(leaf_town>0.){
+     vec3 rgb=1.055*pow(max(dye,vec3(0.)),vec3(1./2.4))-.055;
+     vec3 day=clamp(rgb,vec3(0.),vec3(1.))*mix(.82,1.,clamp(ao,0.,1.));
+diff --git a/game/town/station/shaders/stone.gdshader b/game/town/station/shaders/stone.gdshader
+index cdc5c2b8..ef597745 100644
+--- a/game/town/station/shaders/stone.gdshader
++++ b/game/town/station/shaders/stone.gdshader
+@@ -1,5 +1,6 @@
+ shader_type spatial;
+ render_mode cull_disabled,ambient_light_disabled,specular_disabled;
++#define DD_OWN
+ #include "res://town/station/shaders/light.gdshaderinc"
+ uniform float wall_on=1.;
+ // 晚上从店里照出来的光，street.gd 算的俯视小图；世界坐标，xy 起点 zw 大小
+@@ -29,7 +30,9 @@ void fragment(){
+  float f=pow(1.-clamp(dot(normalize(wn),normalize(CAMERA_POSITION_WORLD-(MODEL_MATRIX*vec4(lp.x,lp.z,-lp.y,1.)).xyz)),0.,1.),4.);
+  EMISSION=c*dk*shade_light(n)*mix(.55,1.,ao)*.86+sky_c*day_sky*f*(.05+.09*walk)*ao;
+  town_finish(c*dk,ao,ALBEDO,EMISSION);
++ DD_FINISH(c*dk,wn,ao,vec3(0.))
++ DD_NIGHT(c*dk,wn,ao)
+  EMISSION+=c*dk*vec3(1.,.60,.27)*texture(spill,spot).r*evening*serving*(.8+.5*n.y)*.62;
+  NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);ROUGHNESS=1.;
+ }
+-void light(){float n=clamp(dot(NORMAL,LIGHT),0.,1.);DIFFUSE_LIGHT+=n*ATTENUATION*LIGHT_COLOR/PI;}
++void light(){float n=clamp(dot(NORMAL,LIGHT),0.,1.);DD_LIGHT(n*ATTENUATION*LIGHT_COLOR/PI)}

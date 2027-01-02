@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled,ambient_light_disabled,specular_disabled;
+#define DD_OWN
 #include "res://town/station/shaders/light.gdshaderinc"
 uniform float wall_on=1.;
 // 晚上从店里照出来的光，street.gd 算的俯视小图；世界坐标，xy 起点 zw 大小
@@ -29,7 +30,9 @@ void fragment(){
  float f=pow(1.-clamp(dot(normalize(wn),normalize(CAMERA_POSITION_WORLD-(MODEL_MATRIX*vec4(lp.x,lp.z,-lp.y,1.)).xyz)),0.,1.),4.);
  EMISSION=c*dk*shade_light(n)*mix(.55,1.,ao)*.86+sky_c*day_sky*f*(.05+.09*walk)*ao;
  town_finish(c*dk,ao,ALBEDO,EMISSION);
+ DD_FINISH(c*dk,wn,ao,vec3(0.))
+ DD_NIGHT(c*dk,wn,ao)
  EMISSION+=c*dk*vec3(1.,.60,.27)*texture(spill,spot).r*evening*serving*(.8+.5*n.y)*.62;
  NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);ROUGHNESS=1.;
 }
-void light(){float n=clamp(dot(NORMAL,LIGHT),0.,1.);DIFFUSE_LIGHT+=n*ATTENUATION*LIGHT_COLOR/PI;}
+void light(){float n=clamp(dot(NORMAL,LIGHT),0.,1.);DD_LIGHT(n*ATTENUATION*LIGHT_COLOR/PI)}

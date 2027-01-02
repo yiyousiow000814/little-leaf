@@ -1,6 +1,9 @@
 shader_type spatial;
 render_mode cull_disabled,specular_disabled;
 #include "res://town/relative.gdshaderinc"
+#include "res://terrain/places/roof_age.gdshaderinc"
+#include "res://look/palette.gdshaderinc"
+#include "res://terrain/places/day.gdshaderinc"
 varying vec3 st;
 varying vec3 face;
 void vertex(){
@@ -29,14 +32,18 @@ void fragment(){
  float groove=(1.-smoothstep(.001-aa*.45,.006+aa*.45,cut))/(1.+aa*17.);
  float grain=sin((roof?b:a)*377.+k*6.+1.41*sin((roof?a:x)*9.+k))*exp(-aa*97.);
  float under=exp(-a*45.)/(1.+aa*23.);
- vec3 hue=roof?(shed?vec3(125.,143.,99.):vec3(134.,120.,94.)):(shed?vec3(184.,171.,146.):vec3(189.,174.,146.));
+ vec3 hue=roof?(shed?vec3(125.,143.,99.):vec3(134.,120.,94.)):(shed?vec3(120.,109.,104.):vec3(130.,116.,106.));
  hue*=1.+(k-.5)*(roof?.16:.079)-groove*.50-under*.21+grain*.03;
+ if(roof){ // 木瓦，方的，16 x 21 厘米
+    vec2 id;vec2 at=vec2(x,y);vec2 t=roof_tile(at,vec2(.16,.214),.006,id);
+    hue=pow(roof_age(pow((shed?vec3(125.,143.,99.):vec3(138.,122.,97.))/255.,vec3(2.2)),st,at,id,t.y)*t.x,vec3(1./2.2))*255.;
+ }
  ALBEDO=pow(hue/255.,vec3(2.2))*(roof?.531:.524);
  ROUGHNESS=.91;
+ DD_FINISH(pow(hue/255.,vec3(2.2)),normalize(face),1.,vec3(0.))
+ DD_NIGHT(pow(hue/255.,vec3(2.2)),normalize(face),1.)
 }
 void light(){
- if(LIGHT_IS_DIRECTIONAL){
-   float sun=clamp(dot(NORMAL,LIGHT),0.,1.)*ATTENUATION;
-   DIFFUSE_LIGHT+=LIGHT_COLOR*(vec3(.116,.11,.126)+vec3(.142)*sun);
- }else DIFFUSE_LIGHT+=LIGHT_COLOR*ATTENUATION*max(dot(NORMAL,LIGHT),0.)*.318;
+ float sun=clamp(dot(NORMAL,LIGHT),0.,1.)*ATTENUATION;
+ DD_LIGHT((LIGHT_IS_DIRECTIONAL?LIGHT_COLOR*(vec3(.116,.11,.126)+vec3(.142)*sun):LIGHT_COLOR*ATTENUATION*max(dot(NORMAL,LIGHT),0.)*.318))
 }

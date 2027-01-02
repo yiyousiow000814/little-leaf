@@ -1,0 +1,74 @@
+[
+  {
+    "path": "game/look/grove.gd",
+    "exit": 0,
+    "parse_error": 0,
+    "script_error": 0,
+    "all_error_strings": 0,
+    "message": "Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org\n\n"
+  },
+  {
+    "path": "game/terrain/forest97/main.gd",
+    "exit": 0,
+    "parse_error": 0,
+    "script_error": 0,
+    "all_error_strings": 0,
+    "message": "Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org\n\n"
+  },
+  {
+    "path": "game/terrain/hand/city_courses.gd",
+    "exit": 0,
+    "parse_error": 0,
+    "script_error": 0,
+    "all_error_strings": 0,
+    "message": "Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org\n\n"
+  },
+  {
+    "path": "game/terrain/places/main.gd",
+    "exit": 0,
+    "parse_error": 0,
+    "script_error": 0,
+    "all_error_strings": 0,
+    "message": "Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org\n\n"
+  },
+  {
+    "path": "game/terrain/sakura_stop/main.gd",
+    "exit": 0,
+    "parse_error": 0,
+    "script_error": 0,
+    "all_error_strings": 0,
+    "message": "Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org\n\n"
+  },
+  {
+    "path": "game/terrain/sakura_stop/petals.gd",
+    "exit": 0,
+    "parse_error": 0,
+    "script_error": 0,
+    "all_error_strings": 0,
+    "message": "Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org\n\n"
+  },
+  {
+    "path": "game/terrain/worldlight.gd",
+    "exit": 0,
+    "parse_error": 0,
+    "script_error": 0,
+    "all_error_strings": 0,
+    "message": "Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org\n\n"
+  },
+  {
+    "path": "game/town/coast_grove.gd",
+    "exit": 0,
+    "parse_error": 0,
+    "script_error": 0,
+    "all_error_strings": 0,
+    "message": "Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org\n\n"
+  },
+  {
+    "path": "game/town/spring_grove.gd",
+    "exit": 0,
+    "parse_error": 0,
+    "script_error": 0,
+    "all_error_strings": 0,
+    "message": "Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org\n\n"
+  }
+]

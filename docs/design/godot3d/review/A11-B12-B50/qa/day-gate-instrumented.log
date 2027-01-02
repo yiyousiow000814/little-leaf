@@ -1,0 +1,3 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+ACTUAL DAY_GATE calls 68 example { "case": "fogport-clear", "point": [23907.0, 13197.0], "hour": 14.0, "rain": 0.0, "town": 0.0, "day": [1.0, 0.80000001192093, 1.0, 0.20000000298023], "grass": [1.0, 1.0, 1.0], "night": 0.0 }

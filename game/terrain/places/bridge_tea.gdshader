@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled,specular_disabled;
 #include "res://town/relative.gdshaderinc"
+#include "res://look/palette.gdshaderinc"
+#include "res://terrain/places/day.gdshaderinc"
 varying vec3 st;
 varying vec3 face;
 void vertex(){
@@ -35,10 +37,10 @@ void fragment(){
  ochre*=1.-mortar*.465;
  ALBEDO=pow(ochre,vec3(2.2))*.684;
  ROUGHNESS=.91;
+ DD_FINISH(pow(ochre,vec3(2.2)),normalize(face),1.,vec3(0.))
+ DD_NIGHT(pow(ochre,vec3(2.2)),normalize(face),1.)
 }
 void light(){
- if(LIGHT_IS_DIRECTIONAL){
-   float sun=clamp(dot(NORMAL,LIGHT),0.,1.)*ATTENUATION;
-   DIFFUSE_LIGHT+=LIGHT_COLOR*(vec3(.101,.09,.088)+vec3(.204)*sun);
- }else DIFFUSE_LIGHT+=LIGHT_COLOR*ATTENUATION*max(dot(NORMAL,LIGHT),0.)*.318;
+ float sun=clamp(dot(NORMAL,LIGHT),0.,1.)*ATTENUATION;
+ DD_LIGHT((LIGHT_IS_DIRECTIONAL?LIGHT_COLOR*(vec3(.101,.09,.088)+vec3(.204)*sun):LIGHT_COLOR*ATTENUATION*max(dot(NORMAL,LIGHT),0.)*.318))
 }

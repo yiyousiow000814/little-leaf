@@ -6,6 +6,10 @@ render_mode cull_disabled, diffuse_burley, specular_disabled;
 #endif
 #include "res://terrain/places/mai_sun.gdshaderinc"
 #include "res://town/relative.gdshaderinc"
+#if !defined(PANE) && !defined(TUNNEL_ROAD) && !defined(B20_RECEIVER)
+#define DD_ON
+#include "res://terrain/places/day.gdshaderinc"
+#endif
 #ifndef PANE
 #include "res://town/surface_life.gdshaderinc"
 #include "res://kit/thunder/wet.gdshaderinc"
@@ -78,6 +82,9 @@ void fragment() {
         ALBEDO=mix(ALBEDO,a,leaf_town*(1.-mai_cycle.y));
         EMISSION=mix(EMISSION,b+light_color*energy,leaf_town);
     }
+#ifdef DD_ON
+    DD_FINISH(OUTPUT_IS_SRGB?hex_lin(color):color,n,1.,light_color*energy)
+#endif
     if (storm_wet > 0. || storm_amount > 0.) {
         storm_finish(place, n, normalize(CAMERA_POSITION_WORLD - place), false, color.r, ALBEDO, ROUGHNESS);
     }
@@ -87,7 +94,11 @@ void fragment() {
         EMISSION+=.9*lit*vec3(1.,.638,.289);
     }
     // Walls see the bright street, roofs and roads see the sky.
-    EMISSION += (1.-leaf_town)*ALBEDO * mix(vec3(1., .88, .62) * 3.6, vec3(1., .80, .26) * 1.2, clamp(n.y, 0., 1.)) * bounce
+    EMISSION += (1.-leaf_town)
+#ifdef DD_ON
+        *(1.-dd_look.x)
+#endif
+        *ALBEDO * mix(vec3(1., .88, .62) * 3.6, vec3(1., .80, .26) * 1.2, clamp(n.y, 0., 1.)) * bounce
         * mix(2.3, 1., smoothstep(.15, .62, dot(paint.rgb, vec3(.3, .59, .11))));
 #ifdef TUNNEL_ROAD
     // The city and rural packs meet inside four bores. Use one road
@@ -114,3 +125,6 @@ void fragment() {
     ALPHA = paint.a * tint.a;
 #endif
 }
+#ifdef DD_ON
+void light(){DD_LIGHT(dd_burley(NORMAL,LIGHT,VIEW,ROUGHNESS)*ATTENUATION*LIGHT_COLOR/PI)}
+#endif

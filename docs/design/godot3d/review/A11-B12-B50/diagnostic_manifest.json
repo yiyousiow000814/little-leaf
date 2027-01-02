@@ -1,0 +1,7 @@
+{
+  "path": "game/terrain/sakura_stop/main.gd",
+  "full_git_blob": "9baffa172e8beb32a4750374eca6acd1bed25f32",
+  "off_git_blob": "e6c3ab7addd5bce6bea56cb14e212fcd3abebec4",
+  "off_sha256": "3c636cc4d513638e3401bf76b5347d2ca4f6d654e8c4fbdd560d1d80b6251bc5",
+  "purpose": "Diagnostic only, omit the single scatter() call in station _stream; no production merge"
+}

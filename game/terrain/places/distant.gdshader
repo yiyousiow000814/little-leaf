@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 #include "res://terrain/places/mai_sun.gdshaderinc"
 #include "res://town/relative.gdshaderinc"
+#include "res://terrain/places/day.gdshaderinc"
 
 // Source paint, including the actual openings. No procedural facade grid.
 varying vec3 paint;
@@ -27,4 +28,6 @@ void fragment() {
         EMISSION=b*leaf_town;
     }
     ROUGHNESS = .92;
+    DD_FINISH(OUTPUT_IS_SRGB?hex_lin(paint):paint,normalize(mat3(INV_VIEW_MATRIX)*NORMAL),1.,vec3(0.))
 }
+void light(){DD_LIGHT(dd_burley(NORMAL,LIGHT,VIEW,ROUGHNESS)*ATTENUATION*LIGHT_COLOR/PI)}

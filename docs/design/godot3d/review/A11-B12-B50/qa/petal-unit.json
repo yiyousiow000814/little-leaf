@@ -1,0 +1,39 @@
+{
+  "failures": [],
+  "rows": [
+    {
+      "extra_cull_margin": 6.0,
+      "flying": false,
+      "instances": 2,
+      "quality_range": false,
+      "quality_scatter": false,
+      "range_margin": 4.0,
+      "shadow": 0,
+      "triangles_each": 12,
+      "visibility_range_end": 52.0
+    },
+    {
+      "extra_cull_margin": 6.0,
+      "flying": false,
+      "instances": 1,
+      "quality_range": false,
+      "quality_scatter": false,
+      "range_margin": 4.0,
+      "shadow": 0,
+      "triangles_each": 12,
+      "visibility_range_end": 52.0
+    },
+    {
+      "extra_cull_margin": 6.0,
+      "flying": true,
+      "instances": 4,
+      "quality_range": false,
+      "quality_scatter": false,
+      "range_margin": 4.0,
+      "shadow": 0,
+      "triangles_each": 12,
+      "visibility_range_end": 70.0
+    }
+  ],
+  "synthetic_input_only": true
+}

@@ -1,0 +1,272 @@
+{
+  "adapter": "",
+  "display": "headless",
+  "failures": [],
+  "rendering_method": "gl_compatibility",
+  "resources": [
+    {
+      "class": "Shader",
+      "code_size": 3948,
+      "path": "terrain/cover/tuft.gdshader",
+      "uniform_metadata_count": 6
+    },
+    {
+      "class": "Shader",
+      "code_size": 3221,
+      "path": "terrain/forest97/sprigs.gdshader",
+      "uniform_metadata_count": 2
+    },
+    {
+      "class": "Shader",
+      "code_size": 3953,
+      "path": "terrain/hand/lime.gdshader",
+      "uniform_metadata_count": 2
+    },
+    {
+      "class": "Shader",
+      "code_size": 5996,
+      "path": "terrain/hand/snowgate.gdshader",
+      "uniform_metadata_count": 11
+    },
+    {
+      "class": "Shader",
+      "code_size": 23447,
+      "path": "terrain/land.gdshader",
+      "uniform_metadata_count": 65
+    },
+    {
+      "class": "Shader",
+      "code_size": 2109,
+      "path": "terrain/leafcar/dun/材质/玻璃.gdshader",
+      "uniform_metadata_count": 11
+    },
+    {
+      "class": "Shader",
+      "code_size": 4703,
+      "path": "terrain/leafcar/dun/材质/车身.gdshader",
+      "uniform_metadata_count": 15
+    },
+    {
+      "class": "Shader",
+      "code_size": 15150,
+      "path": "terrain/leafcar/finish.gdshader",
+      "uniform_metadata_count": 29
+    },
+    {
+      "class": "Shader",
+      "code_size": 432,
+      "path": "terrain/leafcar/occupant/clothes.gdshader",
+      "uniform_metadata_count": 6
+    },
+    {
+      "class": "Shader",
+      "code_size": 1593,
+      "path": "terrain/leafcar/pane.gdshader",
+      "uniform_metadata_count": 11
+    },
+    {
+      "class": "Shader",
+      "code_size": 2109,
+      "path": "terrain/leafcar/v2/材质/玻璃.gdshader",
+      "uniform_metadata_count": 11
+    },
+    {
+      "class": "Shader",
+      "code_size": 5177,
+      "path": "terrain/leafcar/v2/材质/车身.gdshader",
+      "uniform_metadata_count": 14
+    },
+    {
+      "class": "Shader",
+      "code_size": 2109,
+      "path": "terrain/leafcar/xing/材质/玻璃.gdshader",
+      "uniform_metadata_count": 11
+    },
+    {
+      "class": "Shader",
+      "code_size": 4703,
+      "path": "terrain/leafcar/xing/材质/车身.gdshader",
+      "uniform_metadata_count": 15
+    },
+    {
+      "class": "Shader",
+      "code_size": 2109,
+      "path": "terrain/leafcar/yuan/材质/玻璃.gdshader",
+      "uniform_metadata_count": 11
+    },
+    {
+      "class": "Shader",
+      "code_size": 4703,
+      "path": "terrain/leafcar/yuan/材质/车身.gdshader",
+      "uniform_metadata_count": 15
+    },
+    {
+      "class": "Shader",
+      "code_size": 1746,
+      "path": "terrain/places/bridge_tea.gdshader",
+      "uniform_metadata_count": 0
+    },
+    {
+      "class": "ShaderInclude",
+      "code_size": 3637,
+      "path": "terrain/places/day.gdshaderinc",
+      "uniform_metadata_count": -1
+    },
+    {
+      "class": "Shader",
+      "code_size": 1282,
+      "path": "terrain/places/distant.gdshader",
+      "uniform_metadata_count": 0
+    },
+    {
+      "class": "Shader",
+      "code_size": 2556,
+      "path": "terrain/places/ferry_finish.gdshader",
+      "uniform_metadata_count": 1
+    },
+    {
+      "class": "Shader",
+      "code_size": 2068,
+      "path": "terrain/places/lake_board.gdshader",
+      "uniform_metadata_count": 0
+    },
+    {
+      "class": "ShaderInclude",
+      "code_size": 2676,
+      "path": "terrain/places/roof_age.gdshaderinc",
+      "uniform_metadata_count": -1
+    },
+    {
+      "class": "Shader",
+      "code_size": 7459,
+      "path": "terrain/places/street_stone.gdshader",
+      "uniform_metadata_count": 14
+    },
+    {
+      "class": "Shader",
+      "code_size": 1843,
+      "path": "terrain/sakura_stop/petals.gdshader",
+      "uniform_metadata_count": 10
+    },
+    {
+      "class": "Shader",
+      "code_size": 1177,
+      "path": "terrain/sakura_stop/station_material.gdshader",
+      "uniform_metadata_count": 10
+    },
+    {
+      "class": "Shader",
+      "code_size": 338,
+      "path": "town/homes/shaders/glow.gdshader",
+      "uniform_metadata_count": 6
+    },
+    {
+      "class": "Shader",
+      "code_size": 2144,
+      "path": "town/homes/shaders/hedge.gdshader",
+      "uniform_metadata_count": 7
+    },
+    {
+      "class": "Shader",
+      "code_size": 1577,
+      "path": "town/homes/shaders/leafy.gdshader",
+      "uniform_metadata_count": 7
+    },
+    {
+      "class": "Shader",
+      "code_size": 3124,
+      "path": "town/homes/shaders/tiles.gdshader",
+      "uniform_metadata_count": 7
+    },
+    {
+      "class": "Shader",
+      "code_size": 5189,
+      "path": "town/homes/shaders/wall.gdshader",
+      "uniform_metadata_count": 8
+    },
+    {
+      "class": "Shader",
+      "code_size": 5116,
+      "path": "town/shell.gdshader",
+      "uniform_metadata_count": 19
+    },
+    {
+      "class": "Shader",
+      "code_size": 1925,
+      "path": "town/station/shaders/bark.gdshader",
+      "uniform_metadata_count": 6
+    },
+    {
+      "class": "Shader",
+      "code_size": 1576,
+      "path": "town/station/shaders/curtain.gdshader",
+      "uniform_metadata_count": 9
+    },
+    {
+      "class": "Shader",
+      "code_size": 2212,
+      "path": "town/station/shaders/dark.gdshader",
+      "uniform_metadata_count": 7
+    },
+    {
+      "class": "Shader",
+      "code_size": 1608,
+      "path": "town/station/shaders/glass.gdshader",
+      "uniform_metadata_count": 6
+    },
+    {
+      "class": "Shader",
+      "code_size": 2788,
+      "path": "town/station/shaders/inside.gdshader",
+      "uniform_metadata_count": 10
+    },
+    {
+      "class": "Shader",
+      "code_size": 1459,
+      "path": "town/station/shaders/leaf.gdshader",
+      "uniform_metadata_count": 7
+    },
+    {
+      "class": "ShaderInclude",
+      "code_size": 1707,
+      "path": "town/station/shaders/light.gdshaderinc",
+      "uniform_metadata_count": -1
+    },
+    {
+      "class": "Shader",
+      "code_size": 1652,
+      "path": "town/station/shaders/soft.gdshader",
+      "uniform_metadata_count": 8
+    },
+    {
+      "class": "Shader",
+      "code_size": 901,
+      "path": "town/station/shaders/steam.gdshader",
+      "uniform_metadata_count": 6
+    },
+    {
+      "class": "Shader",
+      "code_size": 2393,
+      "path": "town/station/shaders/stone.gdshader",
+      "uniform_metadata_count": 10
+    },
+    {
+      "class": "Shader",
+      "code_size": 81,
+      "path": "town/station/shaders/trim.gdshader",
+      "uniform_metadata_count": 10
+    },
+    {
+      "class": "ShaderInclude",
+      "code_size": 3287,
+      "path": "town/station/shaders/trim_core.gdshaderinc",
+      "uniform_metadata_count": -1
+    },
+    {
+      "class": "Shader",
+      "code_size": 100,
+      "path": "town/station/shaders/trim_fold.gdshader",
+      "uniform_metadata_count": 12
+    }
+  ]
+}

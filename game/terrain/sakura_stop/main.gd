@@ -10,6 +10,7 @@ var hands=[]
 var lights=[]
 var papers=[]
 var station_coats: Array[ShaderMaterial]=[]
+var petals: RefCounted
 var material_sky_state: Array=[]
 var bulbs=[]
 var hour=-100.
@@ -38,6 +39,7 @@ func _stream(eye):
 		for piece in stones.find_children("*","MeshInstance3D",true,false):
 			piece.visibility_range_end=40.
 			piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			piece.set_meta("gravel",true)
 		group.add_child(stones)
 	var lamp=model("lamp")
 	for j in LAMPS.size():
@@ -99,6 +101,7 @@ func model(key):
 				if mat.albedo_texture:
 					coat.set_shader_parameter("tex",mat.albedo_texture)
 					coat.set_shader_parameter("tex_on",true)
+				if key.begins_with("deck"):coat.set_shader_parameter("wall_from",ORIGIN.y+.60)
 				m.mesh.surface_set_material(s,coat)
 				station_coats.append(coat)
 	return node
@@ -220,38 +223,55 @@ func lamp_surface(kind):
 	bulbs.append(mat)
 	return mat
 
-# The meadow petal's curved lip, with the tip split for cherry blossom.
+# 樱花瓣：靠护栏和树那一边多，月台中间少，一堆一堆的；碎石和木枕上也有，轨面上没有。
 func scatter():
-	var s=SurfaceTool.new()
-	s.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var vertices=[Vector3.ZERO,Vector3(.019,.002,-.009),Vector3(.028,.005,-.004),Vector3(.024,.004,0.),Vector3(.028,.005,.004),Vector3(.019,.002,.009),Vector3(.014,.001,0.)]
-	for j in 6:
-		for k in [6,(j+1)%6,j]:
-			s.set_normal(Vector3.UP)
-			s.add_vertex(vertices[k])
-	var mesh=s.commit()
-	var tint=StandardMaterial3D.new()
-	tint.albedo_color=Color("ffcdde")
-	tint.cull_mode=BaseMaterial3D.CULL_DISABLED
-	mesh.surface_set_material(0,tint)
-	var rng=RandomNumberGenerator.new()
-	rng.seed=740
+	petals=preload("res://terrain/sakura_stop/petals.gd").new()
+	station_coats.append_array(petals.coats)
+	var rng:RandomNumberGenerator=petals.rng
+	var patch:=FastNoiseLite.new()
+	patch.frequency=.16
+	var spots:=[]
 	for side in [-1.,1.]:
-		for bin_id in 5:
-			var multi=MultiMesh.new()
-			multi.mesh=mesh
-			multi.transform_format=MultiMesh.TRANSFORM_3D
-			multi.instance_count=248
-			for j in 248:
-				var x=-64.+25.6*bin_id+rng.randf_range(.1,25.5)
-				var z=side*(7.33-3.98*pow(rng.randf(),6.))
-				var p=Vector3(x,elevation(x,z)+.013,z)
-				multi.set_instance_transform(j,Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(.8,1.3)),p))
-			var petals=MultiMeshInstance3D.new()
-			petals.multimesh=multi
-			quality.distance(petals,"plants",0.,20.)
-			petals.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			group.add_child(petals)
+		var n:=0
+		while n<6800:
+			var x:=rng.randf_range(-64.2,64.2)
+			var z:float=side*(7.36-5.0*pow(rng.randf(),2.4))
+			if rng.randf()>.22+1.5*maxf(0.,patch.get_noise_2d(x,z*1.6)):continue
+			spots.append(Vector3(x,elevation(x,z)+.006,z))
+			n+=1
+	# 轨道：拿碎石自己的顶点当落点，所以一定躺在石头上；离轨头 16 厘米内不放
+	var stones:=[]
+	for node in group.find_children("*","MeshInstance3D",true,false):
+		if not node.has_meta("gravel"):continue
+		var to:Transform3D=node.transform
+		var up:Node=node.get_parent()
+		while up!=group:
+			to=up.transform*to
+			up=up.get_parent()
+		for s in node.mesh.get_surface_count():
+			var a:Array=node.mesh.surface_get_arrays(s)
+			var step:=maxi(1,a[Mesh.ARRAY_VERTEX].size()/2600)
+			for k in range(0,a[Mesh.ARRAY_VERTEX].size(),step):
+				if (to.basis*a[Mesh.ARRAY_NORMAL][k]).normalized().y>.6:stones.append(to*a[Mesh.ARRAY_VERTEX][k])
+	for k in mini(5200,stones.size()):
+		var p:Vector3=stones[rng.randi()%stones.size()]
+		if absf(absf(p.z)-.7525)>.16:spots.append(p)
+	petals.settle(group,spots)
+	# 护栏外的草地，越靠近车站越多
+	var grass:=[]
+	var world:=get_parent()
+	for side in [-1.,1.]:
+		for k in 1300:
+			var x:=rng.randf_range(-64.,64.)
+			var z:float=side*(7.9+9.*pow(rng.randf(),1.6))
+			if side<0. and absf(x)<17.:continue
+			grass.append(Vector3(x,world.height_at(ORIGIN.x+x,ORIGIN.z+z,true)-ORIGIN.y+.05,z))
+	petals.settle(group,grass,.02)
+	# 空中：轨道上面、护栏外面飘得高；屋顶底下只有风吹进来的，飘得低
+	petals.drift(group,AABB(Vector3(-64,.0,-2.),Vector3(128,6.,4.)),330)
+	for side in [-1.,1.]:
+		petals.drift(group,AABB(Vector3(-64,.8,7.9 if side>0. else -15.9),Vector3(128,5.5,8.)),420)
+		petals.drift(group,AABB(Vector3(-64,.8,2.2 if side>0. else -7.2),Vector3(128,2.5,5.)),150)
 
 func box(centre,size):
 	var part=CollisionShape3D.new()

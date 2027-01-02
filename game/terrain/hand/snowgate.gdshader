@@ -23,12 +23,18 @@ float clay_seed(vec2 cell){
 uniform bool round_lip=false;
 uniform bool painted=false;
 uniform bool full_board=false;
+#ifndef MAI_COLOUR
+#include "res://terrain/places/day.gdshaderinc"
+#endif
 varying vec3 p;
+varying vec3 roof_w;
+#include "res://terrain/places/roof_age.gdshaderinc"
 varying vec3 face;
 varying flat float bearing;
 void vertex(){
 	p=vec3(UV.x,UV2.x,UV.y);
 	face=NORMAL;
+	roof_w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	bearing=UV2.y;
 	POSITION=relative_clip(VERTEX,MODEL_MATRIX,INV_VIEW_MATRIX,VIEW_MATRIX,PROJECTION_MATRIX);
 }
@@ -120,6 +126,19 @@ void fragment(){
 		vec2 bevel=sign(t-.5)*(1.-smoothstep(vec2(.0),vec2(joint*.7)+aa,d))*fade;
 		bent+=(u*bevel.x+v*bevel.y)*(course==3?-.36:.31);
 	}
+	// 斜的面才是屋顶：墙砖是直的，石阶是平的，都不会进来
+	if((course==4 || course==3) && n.y>.17 && n.y<.985){
+#ifdef MAI_COLOUR
+		vec3 base=hex_lin(COLOR.rgb);
+#else
+		vec3 base=pow(clamp(COLOR.rgb,vec3(0.),vec3(1.)),vec3(2.2));
+#endif
+		if(course==4){
+			vec2 id;vec2 look=roof_tile(st,pitch,round_lip||clay?.27*pitch.x:.006,id);
+			col=roof_age(base,roof_w,st,id,look.y)*look.x*(1.+(a.a-.5)*.10);
+			bent=n-((a.r-.5)*u+(a.g-.5)*v)*.05;
+		}else col=roof_age(col,roof_w,st,vec2(tile.x,0.),0.); // 铁皮、铜皮：只有一片一片的褪色
+	}
 	NORMAL=normalize(mat3(VIEW_MATRIX)*bent);
 	if(dot(NORMAL,VIEW)<0.)NORMAL=-NORMAL;
 	ROUGHNESS=course==3?.67:.87;
@@ -135,6 +154,7 @@ void fragment(){
 		ALBEDO=mix(ALBEDO,sun,leaf_town*(1.-mai_cycle.y));
 		EMISSION=shade*leaf_town;
 	}
+	DD_FINISH(col,n,1.,vec3(0.))
 #endif
 }
 #ifdef MAI_LIGHT
@@ -142,4 +162,7 @@ void light(){
 	float gain=LIGHT_IS_DIRECTIONAL ? two_tone(NORMAL,LIGHT) : max(0.,dot(NORMAL,LIGHT));
 	DIFFUSE_LIGHT+=gain*ATTENUATION*LIGHT_COLOR/PI;
 }
+#endif
+#if !defined(MAI_COLOUR) && !defined(MAI_LIGHT)
+void light(){DD_LIGHT(dd_burley(NORMAL,LIGHT,VIEW,ROUGHNESS)*ATTENUATION*LIGHT_COLOR/PI)}
 #endif
