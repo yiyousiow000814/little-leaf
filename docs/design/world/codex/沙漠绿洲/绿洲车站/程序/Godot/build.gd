@@ -133,7 +133,9 @@ func chunks(p, full: ImporterMesh, parent):          # 长的东西每 16 米切
 		cells[k].generate_lods(40., 60., [])
 		var f: String = out + "mesh/%s_%s.res" % [p.file, str(k).replace("-", "w")]
 		ResourceSaver.save(cells[k].get_mesh(), f, ResourceSaver.FLAG_COMPRESS)
-		part("%s_%d" % [p.name, k], load(f), parent, p.far)
+		var made = part("%s_%d" % [p.name, k], load(f), parent, p.far, p.get("near", 0.))
+		var fine = parent.get_node_or_null("%s_%d" % [p.name.trim_prefix("远看_"), k]) if p.name.begins_with("远看_") else null
+		if fine:made.custom_aabb = fine.mesh.get_aabb()          # 跟细的那块同一个中心，换的时候才不会两块都不见
 func part(name_, m, parent, far := 0., near := 0.):
 	var n := MeshInstance3D.new()
 	n.name = name_
@@ -141,6 +143,7 @@ func part(name_, m, parent, far := 0., near := 0.):
 	if far > 0:n.visibility_range_end = far
 	if near > 0:n.visibility_range_begin = near
 	if name_.begins_with("护栏") or name_.ends_with("的细梁") or name_ == "远看的瓦" or name_ == "大树叶":n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF          # 细栏杆、玻璃顶的细梁不投影子，地面和墙才安静
+	if name_.begins_with("屋里的墙") or name_.begins_with("桥里的墙"):n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED          # 墙外面的细缝会漏进几点阳光，里面的墙也挡一道
 	if name_ == "大树影" or name_.begins_with("栏杆影"):n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY          # 叶子一片片投影会碎，用一份粗的树冠投整片影子
 	return keep(n, parent)
 func box(parent, a: Vector3, b: Vector3, name_ := "盒"):
@@ -227,6 +230,18 @@ func _init():
 			c.shape = load(out + "mesh/" + p.file + "_solid.res")
 			c.name = p.name
 			keep(c, solid)
+	if cfg.has("mirrors"):          # 屋里的镜子：六面图算倒影
+		var mr := ShaderMaterial.new()
+		mr.shader = load("res://terrain/stations/mirror_room.gdshader")
+		for k in ["day", "night"]:
+			if not FileAccess.file_exists("res://镜_%s.png" % k):continue
+			ResourceSaver.save(ImageTexture.create_from_image(Image.load_from_file("res://镜_%s.png" % k)), out + "material/mirror_%s.res" % k, ResourceSaver.FLAG_COMPRESS)
+			mr.set_shader_parameter(k, load(out + "material/mirror_%s.res" % k))
+		mr.set_shader_parameter("daylight", 1.)
+		mr.set_shader_parameter("split", cfg.mirrors.split)
+		for k in ["lo", "hi", "eye"]:mr.set_shader_parameter(k, PackedVector3Array([v3(cfg.mirrors[k][0]), v3(cfg.mirrors[k][1])]))
+		ResourceSaver.save(mr, out + "material/mirror_room.tres")
+		for n in g.find_children("镜子*", "MeshInstance3D", true, false):n.material_override = load(out + "material/mirror_room.tres")
 	for n in g.find_children("*", "GeometryInstance3D", true, false):n.layers = BAKED          # 灯光已经烘在模型里（UV2），现场的灯只照人和别的东西
 	var col = mesh_faces("碰撞")
 	var cs := ConcavePolygonShape3D.new()

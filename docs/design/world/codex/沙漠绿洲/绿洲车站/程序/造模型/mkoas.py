@@ -35,7 +35,8 @@ s=s[:i]+"""Q=[E(t) for t in A];GM,gc_=(PAN,LGLASS) if CLR else (GL,col('#7f9aa6'
 """+s[j:]
 rp("W.beam(P(u-r-.16,y-.05,.05),P(u+r+.16,y-.05,.05),.18,.10,ADC*1.03,.2,.03)","W.beam(P(u-r-.16,y-.05,.05),P(u+r+.16,y-.05,.05),.18,.10,IR,0.,.012)")
 rp("for h in np.arange(y+.28,sp,.28):bb((u-r,h),(u+r,h),.022,.02,zz+.05)","for h in ((y+.72,) if CLR else np.arange(y+.28,sp,.28)):bb((u-r,h),(u+r,h),.030 if CLR else .022,.03,zz+(.03 if CLR else .05))")
-rp("# ---- 土墙：厚","""def iwin(P,d,n3,u,r,y,sp,zz,dp,kind):          # 透明窗和门的屋里那一面：洞口抹白、一圈边、蓝窗台；门扇往里开着
+rp("# ---- 土墙：厚","""exec(open('/tmp/t/oaskit.py').read());WFI=mesh('wfine')
+def iwin(P,d,n3,u,r,y,sp,zz,dp,kind):          # 透明窗和门的屋里那一面：洞口抹白、一圈边、蓝窗台；门扇往里开着
     A=np.linspace(PI,0,33);E=lambda q,e=0.:(u+(r+e)*math.cos(q),sp+(r+e)*math.sin(q));t=-dp
     for a,b in zip(A,A[1:]):
         p,q=E(a),E(b);p1,q1=E(a,.11),E(b,.11);INN.quad([P(*p,zz),P(*q,zz),P(*q,t),P(*p,t)],WIC*.985,0.,unit(P(u,sp,0)-(P(*p,0)+P(*q,0))/2));INN.quad([P(*p,t-.016),P(*q,t-.016),P(*q1,t-.016),P(*p1,t-.016)],WHITE,0.,-n3);INN.quad([P(*p1,t-.016),P(*q1,t-.016),P(*q1,t),P(*p1,t)],WHITE,0.,unit((P(*p1,0)+P(*q1,0))/2-P(u,sp,0)))
@@ -75,15 +76,32 @@ rp("irail(R_,[(-29.85,0,.2),(-29.85,0,SZ0)],1.10)","irail(R_,[(-29.85,0,.2),(-29
 # 广场四个石圈里的椰枣树，跟设计图一样做进成品
 rp("for x in(-8.6,8.6,-32.,33.):pit(x,26.9,1.15)","for x,h_ in((-8.6,6.3),(8.6,5.9),(-32.,5.6),(33.,6.2)):pit(x,26.9,1.15);palm(x,26.9,.05,h_,int(x*3+80)%97,1.)")
 # 洗手间：门开着，后墙换成两扇小窗，里面在 oaswc.py
-rp("N=[(2.6,.8,1.6,.9,'win')],S=[(1.3,1.0,2.15,0,'door'),(3.9,1.0,2.15,0,'door')]","N=[(1.3,.70,1.05,1.30,'win'),(3.9,.70,1.05,1.30,'win')],S=[(1.3,1.0,2.15,0,'pass'),(3.9,1.0,2.15,0,'pass')]")
+rp("N=[(2.6,.8,1.6,.9,'win')],S=[(1.3,1.0,2.15,0,'door'),(3.9,1.0,2.15,0,'door')]","N=[(.93,.46,.83,1.42,'win'),(2.035,.46,.83,1.42,'win'),(3.9,.70,1.01,1.30,'win')],S=[(1.3,1.1,2.15,0,'pass'),(3.9,1.2,1.22,1.0,'pass')]")
+rp("WD.box((1.06,.34,.05),(-37.,3.32,21.43),col('#f4e8cc'),0.,.01)","from wcsign import wcsign")
 rp("T_=_T\n# ---- 轨道","T_=_T\nexec(open('/tmp/t/oaswc.py').read())\n# ---- 轨道")
 # 六 桥用新的一份；不存旧格式
-rp("exec(open('/tmp/t/adbr.py').read())","exec(open('/tmp/t/oasbr.py').read())")
+rp("exec(open('/tmp/t/adbr.py').read())","_WFI=WFI;WFI=mesh('bfine');exec(open('/tmp/t/oasbr.py').read());WFI=_WFI")          # 塔上的窗边要跟着桥一起翻过去
 rp('track(z,-1.10,-190,190,','track(z,-1.10,-78,78,')
+rp("    for x in(-5.4,0.,5.4):pend(WD" if 0 else "for x in(-5.4,0.,5.4):pend(WD,(x,3.7,4.2),2.2,1.5)","")
+i=s.index("FX=-8.98;m=mesh('tile')");j=s.index("# 圆顶：蓝瓷砖的大圆顶",i);s=s[:i]+"FX=-8.98\n"+s[j:]
+rp("n0={k:len(M[k].v) for k in('walls','wood','fglass')}","n0={k:len(M[k].v) for k in('walls','wood','fglass','wfine')}")
+rp("pole(WD,(x,HH-.16,.6),(x,HH-.16,7.9),.09,n=10)","pole(WD,(x,HH-.16,.6),(x,HH-.16,7.9),.09,col('#c9a273'),n=14)")          # 穿堂的顶梁跟天花一个颜色
+# 七 洞口外圈换成雕花边；洗手间前面不伸木梁（有遮阳廊）
+rp("        if kind=='pass':\n            if CLR","        trim(WFI,P,lambda q_:archl(u,w,y,sp,q_),.20,ADC*1.05,.028,.020,.165,lip=(.011,.05))\n        if kind=='pass':\n            if CLR")
+rp("        if vig:","        if vig and not(nm=='S' and h<3):")
 s=s[:s.index("bad=[k for k,q in M.items()")]
 open('/tmp/t/oasst.py','w').write(s)
 b=open('/tmp/t/oasbr_0.py').read()
 _a="            for g_ in CDT_(q).geoms:U=g_.exterior.coords[:3];m.tri("          # 大墙先切成半米多一格再分三角，晚上灯照着不会有一条条斜纹
 assert b.count(_a)==1;i=b.index(_a);j=b.index('\n',i);ln=b[i:j]
 b=b[:i]+"            X0_,Y0_s,X1_,Y1_=q.bounds;GC=.55\n            for i_ in range(int(X0_//GC),int(X1_//GC)+1):\n                for j_ in range(int(Y0_s//GC),int(Y1_//GC)+1):\n                    k_=q.intersection(bx_(i_*GC,j_*GC,(i_+1)*GC,(j_+1)*GC))\n                    for w_ in getattr(k_,'geoms',[k_]):\n                        if w_.geom_type!='Polygon' or w_.area<1e-5:continue\n                        for g_ in CDT_(w_).geoms:"+ln[ln.index('U=g_'):]+b[j:]
-_a="pole(WD,(BX0+.3,RT-.14,z),(BX1-.3,RT-.14,z),.07,n=8)";assert b.count(_a)==1;b=b.replace(_a,"W.tube([(BX0+q,RT-.14,z) for q in(.38,.415,*[.415+.292*i for i in range(1,10)],BX1-BX0-.415,BX1-BX0-.38)],.085,vary(col('#d3b385'),.03),1.,16)");open('/tmp/t/oasbr.py','w').write(b);print('换好')
+_a="pole(WD,(BX0+.3,RT-.14,z),(BX1-.3,RT-.14,z),.07,n=8)";assert b.count(_a)==1;b=b.replace(_a,"W.tube([(BX0+q,RT-.14,z) for q in(.38,.415,*[.415+.292*i for i in range(1,10)],BX1-BX0-.415,BX1-BX0-.38)],.085,vary(col('#d3b385'),.03),1.,16)");_a="ring(px,x,1.16,ys,zf,d,Z_,2.72)";assert b.count(_a)==1;b=b.replace(_a,"""pf_=lambda u,h_,t:np.array([u,h_,zf+d*t],float);trim(BF,pf_,lambda e:archl(x,1.16,2.72,ys,e),.16,ADC*1.05);[vband(BF,pf_,x+q*1.14,.0,2.39,.20,.010,0 if q<0 else 1) for q in(-1,1)];tband(BF,pf_,x-1.24,x+1.24,2.39,.20,.010,ph=1);[BF.tube([pf_(x+q*(1.14+e),.0,.010),pf_(x+q*(1.14+e),2.39 if e*q*q<0 else 2.60,.010)],.014,ADC*1.05,.2,8) for q in(-1,1) for e in(-.113,.113)];[BF.tube([pf_(x-1.25,y_,.010),pf_(x+1.25,y_,.010)],.014,ADC*1.05,.2,8) for y_ in(2.38,2.60)]""")
+_a="if q==s:ring(px,39.55,4.2,1.0,t_,q,Z_,0)";assert b.count(_a)==1;b=b.replace(_a,_a+"""
+            if q==s:pq_=(lambda u,h_,t,t_=t_,q=q:np.array([u,h_,t_+q*t],float));trim(BF,pq_,lambda e:archl(39.55,4.2,.0,1.0,e),.24,ADC*1.05,.026,.022,.27);starround(BF,pq_,39.55,3.86,.27,fr=ADC*1.06)""")
+i=b.index("    m.quad([(BX1,TP-.02,z-TS)");j=b.index("\n",i);b=b[:j]+"""
+    for ft,sp_ in((lambda u,h_,t:np.array([x+u,h_,z+d*(TS+t)],float),((-1.38,-.80),(.80,1.38))),(lambda u,h_,t:np.array([x+u,h_,z-d*(TS+t)],float),((-1.40,1.38),)),(lambda u,h_,t:np.array([x+TS+t,h_,z+u],float),((-1.38,1.38),))):
+        for a_,b_ in sp_:tband(BF,ft,a_,b_,BY-.20,.25,.008);mould(BF,ft,a_,b_,BY+.06,CAPM,ADC*1.03,1.);mould(BF,ft,a_,b_,BY-.29,CAPM,ADC*1.03,1.2)"""+b[j:]
+i=b.index("n=int((BZ1-BZ0)/.6)");j=b.index("# 桥身上半",i);b=b[:i]+b[j:]
+i=b.index("DOORS={0:");j=b.index("# 楼梯\n",i);b=b[:i]+"exec(open('/tmp/t/oasbrin.py').read())\n"+b[j:]
+b=b.replace("exec(open('/tmp/t/liftdoor.py').read())","exec(open('/tmp/t/liftdoor.py').read().replace('met*.92','RVC'));RVC=ADC*1.02")
+open('/tmp/t/oasbr.py','w').write(b);print('换好')

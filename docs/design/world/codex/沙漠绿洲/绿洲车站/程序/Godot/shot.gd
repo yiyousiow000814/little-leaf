@@ -9,6 +9,26 @@ func plain(c: String, m: float):
 	var k := Color(c)
 	r.set_shader_parameter("tint", Vector3(k.r, k.g, k.b))
 	return r
+func six(s, c, w, nm, E):
+	w.environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	w.environment.tonemap_exposure = 1.
+	w.environment.adjustment_enabled = false
+	for m in s.find_children("镜子*", "GeometryInstance3D", true, false):m.visible = false
+	var F := [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.BACK, Vector3.FORWARD]
+	get_root().size = Vector2i(420, 420)
+	c.fov = 90.
+	var A := Image.create(2520, 840, false, Image.FORMAT_RGB8)
+	for r in 2:
+		for f in 6:
+			var e: Vector3 = Vector3(E[r][0], E[r][1], E[r][2]) + s.position
+			c.look_at_from_position(e, e + F[f], Vector3.BACK if f in [2, 3] else Vector3.UP)
+			RenderingServer.global_shader_parameter_set("leaf_eye_base", c.global_position)
+			for i in 2:await process_frame
+			await RenderingServer.frame_post_draw
+			var im: Image = get_root().get_texture().get_image()
+			im.convert(Image.FORMAT_RGB8)
+			A.blit_rect(im, Rect2i(0, 0, 420, 420), Vector2i(f * 420, r * 420))
+	A.save_png("res://镜_%s.png" % nm)
 func _init():
 	_go.call_deferred()
 func _go():
@@ -290,6 +310,10 @@ func _go():
 		d.directional_shadow_pancake_size = t[1].get("pan", 20.)
 		d.shadow_normal_bias = t[1].get("nb", 1.6)
 		if t[0] != "旧":s.set_look("白天" if t[0] == "调" else t[0])
+		if "六面" in only:          # 给屋里的镜子拍六面图：镜_day.png / 镜_night.png
+			await six(s, c, w, "night" if "夜图" in only else "day", C["镜"])
+			quit()
+			return
 		for v in V:
 			if only.size() and not v[0] in only:continue
 			c.fov = v[3]

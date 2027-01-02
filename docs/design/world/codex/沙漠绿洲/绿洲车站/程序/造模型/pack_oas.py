@@ -45,12 +45,15 @@ for s in(1,-1):
             for e in(-1,1):wall((s*c+e*w/2,z0),(s*c+e*w/2,z1),0.,3.);wall((s*c+e*(w/2-.03),z0),(s*c+e*(w/2-.03),z0+o*.92),0.,2.1)
     for e in(-1,1):wall((s*9.,10.6+e*.85),(s*9.42,10.6+e*.85),0.,2.9);wall((s*9.42,10.6+e*.82),(s*10.24,10.6+e*.82),0.,2.)
 strip([-39.6,-34.4],17.4,20.76,lambda x,z:UPY+.006)          # 洗手间
-for a,b,c in((-39.26,-37.06,-38.3),(-36.94,-34.74,-35.7)):
-    wall((a,17.74),(b,17.74),UPY,UPY+2.5);[wall((x,17.74),(x,21.06),UPY,UPY+2.5) for x in(a,b)];wall((a,21.06),(c-.5,21.06),UPY,UPY+2.5);wall((c+.5,21.06),(b,21.06),UPY,UPY+2.5);wall((c-.5,21.06),(c+.5,21.06),UPY+2.1,UPY+2.5);o=1 if a<-38 else -1;wall((c-o*.47,20.1),(c-o*.47,21.06),UPY,UPY+2.)
+def _wl(a,b,y1=2.5,y0=0.):wall(a,b,UPY+y0,UPY+y1)
+for x in(-39.2,-34.8):_wl((x,17.74),(x,21.06))
+_wl((-39.2,17.74),(-34.8,17.74));_wl((-39.2,21.06),(-38.85,21.06));_wl((-37.75,21.06),(-34.8,21.06));_wl((-38.85,21.06),(-37.75,21.06),2.5,2.15);_wl((-38.85,21.06),(-38.85,21.4));_wl((-37.75,21.06),(-37.75,21.4))
+for z in(19.46,19.54):_wl((-39.2,z),(-36.88,z),2.15);_wl((-35.96,z),(-34.8,z),2.15)          # 隔间：两间小的关着，大间开着
+_wl((-36.88,19.46),(-36.88,19.54),2.);_wl((-35.96,19.46),(-35.96,19.54),2.);_wl((-37.0,17.74),(-37.0,19.46),2.15)
 gray(CT,TR,LO_+'/碰撞.glb')
 fl=lambda x,z:yq(x) if z>20.7 or(z>17.3 and x<-10.4) else ry(x) if z>17.2 and x>10.6 else 0.
 inl=lambda P:(np.abs(P[:,0])<24.6)&(np.abs(P[:,0])>9.4)&(P[:,2]>1.4)&(P[:,2]<12.6)
-PK=dict(盒子_东西=boxes(M,['things','wood','plants'],lambda x,z:fl(float(x),float(z)),TR,inside=lambda P:~inl(P))+boxes(M,['infurn'],lambda x,z:UPY if z>17 else 0.,TR,maxa=12.,hi=1.9))
+PK=dict(盒子_东西=boxes(M,['things','wood','plants'],lambda x,z:fl(float(x),float(z)),TR,inside=lambda P:~inl(P))+boxes(M,['infurn'],lambda x,z:UPY if z>17 else 0.,TR,maxa=12.,hi=1.9,inside=lambda P:P[:,2]<16.)+boxes(M,['bfurn'],lambda x,z:BY+.045,TR,lo=.05)+[])
 PK['灯罩']=blobs(M,'glow',TR);PK['桥灯']=blobs(M,'bglow',TR)
 T=[]
 for ze,s in((P1[0],-1),(P2[0],-1),(P2[1],1),(P3[1],1)):z=ze-s*.805;T+=along(lambda x:(x,0.,z),XA+.1,XB-.1,.30,TR)

@@ -80,6 +80,7 @@ def pot(x,z,s=1.,y=0.,plant=True):          # 陶罐，种仙人掌和小叶子
     if plant:f=mesh('plants','leaf');leafblob(f,(x,y+.86*s,z),(.32*s,.28*s,.32*s),int(300*s),.06*s,LEAFG);leafblob(f,(x,y+.95*s,z),(.33*s,.24*s,.33*s),int(70*s),.04*s,[col('#e8776a'),col('#f3a25f')])
 for X,z in((C2,Zc[1]),(C3,Zc[2])):
     for i in range(2,len(X)-1,4):pot(mid(X)[i]+1.7,z,1.15)
+exec(open('/tmp/t/oaskit.py').read());WFI=mesh('wfine')
 def iwin_pass(P,d,n3,u,r,y,sp,dp):
     A=np.linspace(PI,0,33);E=lambda q,e=0.:(u+(r+e)*math.cos(q),sp+(r+e)*math.sin(q));t=-dp
     for a,b in zip(A,A[1:]):
@@ -110,6 +111,7 @@ def aw(a,b,o,h,holes=(),h0=0.,c=ADB):          # 一面土墙；holes = (中心,
             p1,q1=E(t0,.20),E(t1,.20);W.quad([P(*p,.03),P(*q,.03),P(*q1,.03),P(*p1,.03)],ADC*1.05,.2,n3);W.quad([P(*p1,.03),P(*q1,.03),P(*q1,-.01),P(*p1,-.01)],ADC,.2,unit((P(*p1,0)+P(*q1,0))/2-P(u,sp,0)))
         for e in(-1,1):
             W.quad([P(u+e*r,y,0),P(u+e*r,sp,0),P(u+e*r,sp,-dq),P(u+e*r,y,-dq)],c*.94,.2,-e*np.array(d));s0,s1=sorted((u+e*r,u+e*(r+.20)));W.quad([P(s0,y,.03),P(s1,y,.03),P(s1,sp,.03),P(s0,sp,.03)],ADC*1.05,.2,n3);W.quad([P(u+e*(r+.2),y,.03),P(u+e*(r+.2),sp,.03),P(u+e*(r+.2),sp,-.01),P(u+e*(r+.2),y,-.01)],ADC,.2,e*np.array(d))
+        trim(WFI,P,lambda q_:archl(u,w,y,sp,q_),.20,ADC*1.05,.028,.020,.165,lip=(.011,.05))
         if kind=='pass':
             if CLR:iwin_pass(P,d,n3,u,r,y,sp,dp)
             continue
@@ -142,7 +144,7 @@ def block(x0,x1,z0,z1,h,S=None,N=None,E_=None,Wt=None,par=.62,vig=True,c=ADB,ski
         for u1,u2 in sorted((q_[0]-q_[1]/2-.2,q_[0]+q_[1]/2+.2) for q_ in (hs or ()) if q_[3]<.3)+[(L,L)]:
             if u1-u0>.05:W.quad([P(u0,0,.05),P(u1,0,.05),P(u1,.55,.02),P(u0,.55,.02)],c*.90,.2,n3);W.quad([P(u0,.55,.02),P(u1,.55,.02),P(u1,.57,0),P(u0,.57,0)],c*.95,.2,UP)
             u0=u2
-        if vig:
+        if vig and not(nm=='S' and h<3):
             nv=int(L/.95)
             for i in range(nv):
                 s=(i+.5)*L/nv
@@ -173,17 +175,11 @@ for z,o in((8.-.55,-1),(.5+.55,1)):          # 拱墙里面那一面
 REV=.55
 for s in(-1,1):aw((s*9.02,.5),(s*9.02,8.),(-s,0),HH,[(3.75,2.0,3.0,0.,'pass')] if s>0 else [],c=ADC*.97)
 W.quad([(-9.2,HH-.05,.5),(9.2,HH-.05,.5),(9.2,HH-.05,8.),(-9.2,HH-.05,8.)],col('#c9a273'),1.,-UP)
-for x in np.arange(-8.6,8.7,.86):pole(WD,(x,HH-.16,.6),(x,HH-.16,7.9),.09,n=10)
+for x in np.arange(-8.6,8.7,.86):pole(WD,(x,HH-.16,.6),(x,HH-.16,7.9),.09,col('#c9a273'),n=14)
 paving(mesh('floor'),-9.1,9.1,.3,8.3,lambda x:0.004,.62,SG*1.02) if 0 else None
-for x in(-5.4,0.,5.4):pend(WD,(x,3.7,4.2),2.2,1.5)
+
 # 免费喝水的地方：穿堂左边墙上蓝瓷砖的水池
-FX=-8.98;m=mesh('tile')
-for j in range(9):
-    for i in range(12):
-        u=2.55+i*.2;h=.95+j*.2;k=[TILE,col('#e9dfc4'),col('#3f7f95'),TILE*1.08][(i*3+j*5+(i*j)%3)%4];m.quad([(FX,h+.004,u+.004),(FX,h+.196,u+.004),(FX,h+.196,u+.196),(FX,h+.004,u+.196)],vary(k,.04),.35,(1,0,0))
-W.box((.62,.80,2.6),(-8.75,.40,3.75),lkit.STONE,.2,.04);W.box((.70,.12,2.7),(-8.72,.84,3.75),lkit.STONE*1.03,.2,.03);GL.quad([(-8.98,.905,2.6),(-8.46,.905,2.6),(-8.46,.905,4.9),(-8.98,.905,4.9)],col('#7fc0c6'),0.,UP)
-for u in(3.05,3.75,4.45):T_.tube([(-8.97,1.35,u),(-8.80,1.38,u),(-8.72,1.33,u),(-8.72,1.25,u)],.022,COP,0.,10)
-for x in(-7.,7.):bench(T_,(x,4.2),0.,face=0) if 0 else None
+FX=-8.98
 # 圆顶：蓝瓷砖的大圆顶，土色的小圆顶
 def dome(cx,cz,y0,r,hr,tile):
     m=mesh('dome');W.lathe([(r+.45,0),(r+.45,.25),(r+.18,.40),(r+.18,1.05),(r+.30,1.12),(r+.30,1.28),(r,1.34)],(cx,y0,cz),ADC,.2,56);nr,ns=18 if tile else 14,round(2*PI*r/.42);D=np.array([cx,y0+1.3,cz]);T=np.linspace(0,PI/2,nr+1)
@@ -314,12 +310,12 @@ for z in(21.4,23.1,24.8,26.5,28.2):y_=UPY+sq(37.4);W.lathe([(0,0),(.17,0),(.17,.
 def shift(names,dy):
     for k in names:
         for i in range(n0[k],len(M[k].v)):M[k].v[i]=np.asarray(M[k].v[i])+[0,dy,0]
-CLR=False;n0={k:len(M[k].v) for k in('walls','wood','fglass')};block(-39.6,-34.4,17.4,21.4,2.75,N=[(1.3,.70,1.05,1.30,'win'),(3.9,.70,1.05,1.30,'win')],S=[(1.3,1.0,2.15,0,'pass'),(3.9,1.0,2.15,0,'pass')],par=.45);shift(n0,UPY)
+CLR=False;n0={k:len(M[k].v) for k in('walls','wood','fglass','wfine')};block(-39.6,-34.4,17.4,21.4,2.75,N=[(.93,.46,.83,1.42,'win'),(2.035,.46,.83,1.42,'win'),(3.9,.70,1.01,1.30,'win')],S=[(1.3,1.1,2.15,0,'pass'),(3.9,1.2,1.22,1.0,'pass')],par=.45);shift(n0,UPY)
 WCB=[-37.,3.32,21.47]
-WD.box((1.06,.34,.05),(-37.,3.32,21.43),col('#f4e8cc'),0.,.01)
+from wcsign import wcsign
 # ---- 天桥：东头，三个月台都有楼梯和电梯。先照旧城车站的做法做在 +x 这边，再镜像到 -x
 BASE_=set(M);_T=T_;_CG=CG;T_=mesh('bthings');CG=mesh('bx','clear')
-exec(open('/tmp/t/oasbr.py').read())
+_WFI=WFI;WFI=mesh('bfine');exec(open('/tmp/t/oasbr.py').read());WFI=_WFI
 NEW=[k for k in M if k not in BASE_ or k in('bridge',)]
 for k in NEW:
     q=M[k]

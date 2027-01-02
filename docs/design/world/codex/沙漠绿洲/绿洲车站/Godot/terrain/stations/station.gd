@@ -12,6 +12,7 @@ func _ready():
 	for m in find_children("*", "MeshInstance3D", true, false):
 		if m.has_meta("turn"):hands.append([m, m.get_meta("turn")])
 		if not m.mesh:continue
+		if m.material_override is ShaderMaterial and m.material_override.get_shader_parameter("daylight") != null and not m.material_override in panes:panes.append(m.material_override)
 		for i in m.mesh.get_surface_count():
 			var c = m.mesh.surface_get_material(i)
 			if c is ShaderMaterial and not c in coats:coats.append(c)
