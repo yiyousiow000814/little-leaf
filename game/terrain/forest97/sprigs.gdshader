@@ -6,6 +6,9 @@ render_mode world_vertex_coords, cull_disabled, diffuse_lambert_wrap, specular_d
 // the survey, so the grass never needs to read the fine local displacement.
 uniform sampler2D terrain : filter_linear, repeat_disable;
 uniform vec2 grass_fade;
+global uniform vec4 dd_look;
+global uniform vec3 dd_grass; // 只有樱花小镇不是 1
+vec3 dd_meadow(vec3 c){return dd_grass==vec3(1.)?c:min(c*mix(vec3(1.),dd_grass,smoothstep(0.,.07,c.g-max(c.r,c.b))),vec3(.95));}
 varying vec3 pigment;
 
 #include "res://kit/breeze.gdshaderinc"
@@ -45,4 +48,16 @@ void fragment(){
 	NORMAL = normalize((VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz);
 	ALBEDO = pigment;
 	ROUGHNESS = .91;
+	IRRADIANCE=vec4(0.,0.,0.,OUTPUT_IS_SRGB?dd_look.x:0.);
+	if(dd_look.x>0. && OUTPUT_IS_SRGB){ // 影子里的草跟地面同一套，不会变黑
+		vec3 c=dd_meadow(pow(max(pigment,vec3(0.)),vec3(1./2.2)));
+		vec3 dark=pow(pow(c,vec3(2.2))*vec3(.50,.52,.80),vec3(1./2.2));
+		EMISSION=dark*dd_look.x;ALBEDO=mix(ALBEDO,max(c-dark,vec3(0.)),dd_look.x);
+	}
+}
+void light(){
+	float day=OUTPUT_IS_SRGB?dd_look.x:0.;
+	float wrap=max(0.,(dot(NORMAL,LIGHT)+ROUGHNESS)/((1.+ROUGHNESS)*(1.+ROUGHNESS))); // 原来的 diffuse_lambert_wrap
+	DIFFUSE_LIGHT+=(1.-day)*wrap*ATTENUATION*LIGHT_COLOR/PI;
+	if(LIGHT_IS_DIRECTIONAL)DIFFUSE_LIGHT+=day*vec3(ATTENUATION)*min(1.,dot(LIGHT_COLOR,vec3(.42)));
 }

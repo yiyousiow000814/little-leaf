@@ -1458,6 +1458,10 @@ func add_stand(parent,species,kind,variant,data):
 		var row = data[j]
 		var basis = Basis(Vector3.UP, row[5]).scaled(Vector3(row[3], row[4], row[3]))
 		var origin := Vector3(row[0],row[1],row[2])
+		# 樱花车站四周的绿树照设计图画小一圈，不会连成一面墙挡住樱花。樱花树不动
+		if kind=="round":
+			var gap:=Vector2(row[0]-21448.,row[2]-13106.).length()
+			if gap<330.:basis=basis.scaled(Vector3.ONE*lerpf(.82,1.,smoothstep(170.,330.,gap)))
 		# Sandpost 11349: transplant the one acacia rooted on the new
 		# stair into the sandy garden, retaining its size and orientation.
 		if species == "acacia" and origin.distance_squared_to(Vector3(12338.57,97.249,6783.03)) < .0025:

@@ -12,7 +12,7 @@ const TINTS := {
 	"pine": ["688b61", "78986b", "8fac7c", "a7be8f"],
 	"birch": ["86a465", "9db871", "b4c983", "cbda9b"],
 	"orange_t": ["bd7440", "d3904d", "e7ae62", "f2ca80"],
-	"sakura": ["c78081", "e29797", "f3ada9", "ffcac0"],
+	"sakura": ["dc8fb6", "e6a6c8", "f0b4d0", "f7c8da"],
 	"ginkgo": ["c09a46", "dab553", "ebca69", "f5dd8c"],
 	"lime": ["85a964", "9cbb6f", "b2cb82", "c9dc99"],
 	"apple": ["71985f", "88ac6b", "9fbd7b", "b8cf92"],
@@ -52,6 +52,11 @@ static func blossom() -> ShaderMaterial:
 	if not Materials.blossom:
 		Materials.blossom = painted("res://look/blossom.png")
 		Materials.blossom.set_shader_parameter("lift",1.16)
+		# 花瓣比绿叶薄，暗面留得更亮，只稍微偏紫
+		Materials.blossom.set_shader_parameter("leaf_shade",Vector3(.72,.69,.88))
+		Materials.blossom.set_shader_parameter("lit_k",Vector3(.96,.92,.94))
+		Materials.blossom.set_shader_parameter("leaf_low",Vector3(.90,.86,.94))
+		Materials.blossom.set_shader_parameter("leaf_inside",.80)
 	return Materials.blossom
 
 func _crown(at: Vector3, size: float, depth: float, _a: float, seed_value: float, tier: float):
@@ -96,7 +101,7 @@ static func dress(mesh: ArrayMesh, boughs: Array, kind: String, variant: int, fa
 	var palette: Array = local_tones if not local_tones.is_empty() else TINTS[kind]
 	# Keep each regional tree's small variant shift. The river batches
 	# use a hash of a grid cell in place of a variant index.
-	var special := kind in ["sakura","snowbirch","ancient","cloudtree","snowfir"]
+	var special := kind in ["snowbirch","ancient","cloudtree","snowfir"]
 	var shade := 0.
 	if not special and boughs[0].size()<=5:
 		# Bound the shift over all four variants. Multiplying the

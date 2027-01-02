@@ -89,7 +89,7 @@ static func retaining_material(material:ShaderMaterial,shader:Shader):
 # Exact source guard; re-audit if the specialized source changes.
 # Changes to any source whose unreachable behavior is specialized require re-audit.
 static func oasis_specialization_source_matches(base:Shader)->bool:
-	if base==null or base.code.sha256_text()!="78f20a0f2a61783d2f08f72e0221ef92c5a90b54c4cf071e0f40bb2aa94b05c4":return false
+	if base==null or base.code.sha256_text()!="4a8b3da96e743ac0412e8026ea0437885cf25fde64d226a00f0c3264b2309f27":return false
 	var checked:Dictionary={
 		"res://terrain/cover/ground_paint.gdshaderinc":"6bea4d593950769a87fe3e43041c44d67cdfb8dfd2cbcb8498a79340d70de99c",
 		"res://terrain/reflection/waves.gdshaderinc":"7f9620875023e9fa9d0557ee6d01b8b83ccae1c54ddb900f67385b0250f65dfe",

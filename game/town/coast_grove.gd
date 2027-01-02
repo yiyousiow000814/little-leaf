@@ -171,7 +171,7 @@ func _crown(at: Vector3, size: float, depth: float, angle: float, seed_value: fl
 func _tree(kind: String, variant: int):
 	var pine := kind=="pine"
 	var birch := kind=="birch"
-	var bark := Color("d4c8a3") if birch else Color("694633") if pine else Color("81553c")
+	var bark := Color("d4c8a3") if birch else Color("694633") if pine else Color("6e5c51")
 	var heading := variant*TURN
 	var wind := _dir(heading)
 	var sweep := .24 if pine else .074
