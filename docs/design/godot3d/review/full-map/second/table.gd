@@ -17,6 +17,8 @@ func run():
 	var walk=w.walk
 	walk.enter(AT+Vector3.UP*1.7)
 	for i in 85:await process_frame
+	walk.move(.016,Vector3.ZERO)
+	for k in 3:await physics_frame
 	for i in 3:
 		var c=AT+Vector3.RIGHT*(i-1)*4.5
 		for j in 3:
@@ -33,6 +35,8 @@ func run():
 				for s in [-1,1]:
 					var start=c+axis.cross(Vector3.UP)*1.65*side-axis*s*1.65
 					walk.foot=start
+					walk.refresh()
+					await physics_frame
 					walk.foot.y=walk.ground(start)
 					var peak=0.
 					for k in 66:
