@@ -1,0 +1,114 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+SIZE (1920, 1080)
+ROOM 456 0 TV ["地_圆角电视和小柜"] parts 8/8 unique true chairs [[[3.14159250259399, true]], [], [[3.14159274101257, true]]] lights 5 near true
+UNLOAD 456 0 true true
+ROOM 456 1 TV ["地_圆角电视和小柜"] parts 8/8 unique true chairs [[[3.14159250259399, true]], [], [[3.14159274101257, true]]] lights 5 near true
+UNLOAD 456 1 true true
+ROOM 17604 0 TV ["地_圆角电视和小柜"] parts 8/8 unique true chairs [] lights 2 near true
+UNLOAD 17604 0 true true
+ROOM 17604 1 TV ["地_圆角电视和小柜"] parts 8/8 unique true chairs [] lights 2 near true
+UNLOAD 17604 1 true true
+ROOM 17607 0 TV ["地_圆角电视和小柜"] parts 8/8 unique true chairs [] lights 3 near true
+UNLOAD 17607 0 true true
+ROOM 17607 1 TV ["地_圆角电视和小柜"] parts 8/8 unique true chairs [] lights 3 near true
+UNLOAD 17607 1 true true
+ROOM 17449 0 TV ["地_平板电视"] parts 7/7 unique true chairs [] lights 3 near true
+UNLOAD 17449 0 true true
+ROOM 17449 1 TV ["地_平板电视"] parts 7/7 unique true chairs [] lights 3 near true
+UNLOAD 17449 1 true true
+ROOM 17451 0 TV ["地_圆角电视和小柜"] parts 8/8 unique true chairs [] lights 3 near true
+UNLOAD 17451 0 true true
+ROOM 17451 1 TV ["地_圆角电视和小柜"] parts 8/8 unique true chairs [] lights 3 near true
+UNLOAD 17451 1 true true
+ROOM 17654 0 TV ["地_圆角电视和小柜"] parts 8/8 unique true chairs [] lights 2 near true
+UNLOAD 17654 0 true true
+ROOM 17654 1 TV ["地_圆角电视和小柜"] parts 8/8 unique true chairs [] lights 2 near true
+UNLOAD 17654 1 true true
+ROOM 11091 0 TV ["地_木壳电视"] parts 6/6 unique true chairs [] lights 5 near true
+UNLOAD 11091 0 true true
+ROOM 11091 1 TV ["地_木壳电视"] parts 6/6 unique true chairs [] lights 5 near true
+UNLOAD 11091 1 true true
+ROOM 11093 0 TV ["地_木壳电视"] parts 6/6 unique true chairs [[[1.570796251297, true]]] lights 5 near true
+UNLOAD 11093 0 true true
+ROOM 11093 1 TV ["地_木壳电视"] parts 6/6 unique true chairs [[[1.570796251297, true]]] lights 5 near true
+UNLOAD 11093 1 true true
+ROOM 11096 0 TV ["地_木壳电视"] parts 6/6 unique true chairs [] lights 4 near true
+UNLOAD 11096 0 true true
+ROOM 11096 1 TV ["地_木壳电视"] parts 6/6 unique true chairs [] lights 4 near true
+UNLOAD 11096 1 true true
+ROOM 11098 0 TV ["地_木壳电视"] parts 6/6 unique true chairs [] lights 3 near true
+UNLOAD 11098 0 true true
+ROOM 11098 1 TV ["地_木壳电视"] parts 6/6 unique true chairs [] lights 3 near true
+UNLOAD 11098 1 true true
+ROOM 11735 0 TV ["地_木壳电视"] parts 6/6 unique true chairs [[[1.570796251297, true]]] lights 4 near true
+UNLOAD 11735 0 true true
+ROOM 11735 1 TV ["地_木壳电视"] parts 6/6 unique true chairs [[[1.570796251297, true]]] lights 4 near true
+UNLOAD 11735 1 true true
+ROOM 11737 0 TV ["地_木壳电视"] parts 6/6 unique true chairs [] lights 9 near true
+UNLOAD 11737 0 true true
+ROOM 11737 1 TV ["地_木壳电视"] parts 6/6 unique true chairs [] lights 9 near true
+UNLOAD 11737 1 true true
+ROOM 11738 0 TV ["地_木壳电视"] parts 6/6 unique true chairs [[[3.14159250259399, true]]] lights 3 near true
+UNLOAD 11738 0 true true
+ROOM 11738 1 TV ["地_木壳电视"] parts 6/6 unique true chairs [[[3.14159250259399, true]]] lights 3 near true
+UNLOAD 11738 1 true true
+ROOM 11744 0 TV ["地_木壳电视"] parts 6/6 unique true chairs [[[2.61799383163452, true]]] lights 3 near true
+UNLOAD 11744 0 true true
+ROOM 11744 1 TV ["地_木壳电视"] parts 6/6 unique true chairs [[[2.61799383163452, true]]] lights 3 near true
+UNLOAD 11744 1 true true
+ROOM 12311 0 TV ["地_木壳电视"] parts 6/6 unique true chairs [] lights 4 near true
+UNLOAD 12311 0 true true
+ROOM 12311 1 TV ["地_木壳电视"] parts 6/6 unique true chairs [] lights 4 near true
+UNLOAD 12311 1 true true
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+SIZE (1920, 1080)
+DOOR 456 (-3.599121, 0.0, -4.980469) swing=0.99202239333333 pass pass
+DOOR 456 (-0.958984, 0.0, -4.980469) swing=0.98495994333333 pass pass
+CHAIR 456 扶手椅_A@叶 approaches 6/16
+CHAIR 456 扶手椅_C@叶 approaches 9/16
+CHAIR 456 椅_皮椅 approaches 12/16
+TVWALK 456 pass pass
+DOOR 17607 (1.161133, 3.200001, -3.509766) swing=1.0 pass pass
+TVWALK 17607 pass pass
+DOOR 11093 (1.201904, 0.0, -3.716797) swing=1.0 pass pass
+CHAIR 11093 扶手椅_A@麦 approaches 13/16
+TVWALK 11093 pass pass
+DOOR 11096 (1.98291, 0.0, -3.717773) swing=1.0 pass pass
+TVWALK 11096 pass pass
+TVWALK 11098 stop_0 stop_0
+DOOR 11735 (0.702148, 0.0, -4.578125) swing=0.98493696 pass pass
+CHAIR 11735 扶手椅_C@眠 approaches 11/16
+TVWALK 11735 pass pass
+DOOR 11738 (1.511719, 0.0, -1.008301) swing=0.98495731666667 pass pass
+DOOR 11738 (1.511719, 0.0, -3.398193) swing=0.98495797333333 pass pass
+DOOR 11738 (0.072266, 0.0, -6.497559) swing=0.98495666 pass pass
+CHAIR 11738 扶手椅_A@眠 approaches 12/16
+TVWALK 11738 pass pass
+CLOCK [P: (-1.46957, 1.449997, -0.544971), S: (0.32, 0.62, 0.145)]
+CLOCK [P: (-5.949999, 0.002, -9.799999), S: (7.339999, 2.628, 9.4)]
+DOOR 11744 (0.961914, 0.0, -1.008057) swing=0.98369323333333 pass pass
+DOOR 11744 (0.961914, 0.0, -5.02832) swing=0.98495863 pass pass
+DOOR 11744 (0.961914, 0.0, -6.258301) swing=0.98495797333333 pass pass
+CHAIR 11744 扶手椅_A@眠 approaches 6/16
+TVWALK 11744 stop_13 stop_0
+DOOR 12311 (-3.032227, 0.0, -3.248535) swing=1.0 pass pass
+DOOR 12311 (-3.032227, 0.0, -4.481445) swing=0.98495928666667 pass pass
+DOOR 12311 (3.051758, 0.0, -5.478027) swing=0.98853089666667 pass pass
+TVWALK 12311 pass pass
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+SIZE (1920, 1080)
+SIDE 11098 -0.85 stop_0 stop_0
+SIDE 11098 -0.63 stop_0 stop_0
+SIDE 11098 -0.4 stop_0 stop_0
+SIDE 11098 -0.25 stop_0 stop_0
+SIDE 11098 0.0 stop_0 stop_0
+HIT (1.22998, 0.001999, -2.189453) by /root/LittleLeafWorld/rooms/Rooms_wheat/Interior_11098/@MeshInstance3D@7276/@StaticBody3D@7764 at (1.500244, 0.0, -1.799805) layer 16 size [P: (-0.735, -0.466555, -0.72), S: (1.47, 0.93311, 1.44)]
+HIT (1.229736, 0.001999, -2.699219) by /root/LittleLeafWorld/rooms/Rooms_wheat/Interior_11098/@MeshInstance3D@7276/@StaticBody3D@7764 at (1.500244, 0.0, -1.799805) layer 16 size [P: (-0.735, -0.466555, -0.72), S: (1.47, 0.93311, 1.44)]
+SIDE 11098 0.25 stop_0 stop_0
+SIDE 11098 0.4 stop_0 stop_0
+SIDE 11098 0.63 stop_0 stop_2
+SIDE 11098 0.85 pass pass
+ENTRY 11098 pass pass
