@@ -6,8 +6,8 @@ const FILE := "res://terrain/places/b21_crossings.bin"
 var _index: Dictionary
 var _data: PackedByteArray
 
-func _init():
-	var f := FileAccess.open(FILE, FileAccess.READ)
+func _init(path := FILE):
+	var f := FileAccess.open(path, FileAccess.READ)
 	if not f:
 		push_error("B21 crossing bank is missing")
 		return
