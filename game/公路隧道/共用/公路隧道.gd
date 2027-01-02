@@ -35,7 +35,7 @@ const 材质表 := {
 	"拱顶": ["石", .025, Vector4(2.5, 1.55, 0., 2.85), .004, .26, .010, 0.],
 	"石": ["石", .12], "铺石": ["石", .07], "水沟": ["石", .08, Vector4(1., 9., 0., 0.), .006, .8, .03, 0.],
 	"柏油": ["土", .09, Vector4(5., 3.6, 0., 0.), .009, .62, .018, 0.],          # 5 米一道横缝
-	 "标线": ["土", .05], "草地": ["草", .10], "漆": ["石", .03], "铁": ["石", .05],
+	 "标线": ["土", .05], "草地": ["草", .10], "沙地": ["土", .10], "漆": ["石", .03], "铁": ["石", .05],
 }
 var _m := {}
 var _labels: Array[Label3D] = []
@@ -54,8 +54,9 @@ func _put(s: ShaderMaterial) -> void:
 	s.set_shader_parameter("sun_k", 太阳)
 	s.set_shader_parameter("exposure", 曝光)
 
-func 材质(n: String) -> Material:
-	if _m.has(n): return _m[n]
+func 材质(n: String, 件 := false) -> Material:
+	var key := n + ("_件" if 件 else "")
+	if _m.has(key): return _m[key]
 	var s := ShaderMaterial.new()
 	s.resource_name = n
 	if n == "灯罩" or n == "反光":
@@ -73,14 +74,15 @@ func 材质(n: String) -> Material:
 			var q: Array = 材质表.get(n, ["石", .05])
 			s.set_shader_parameter("brush", load(G + "贴图/" + q[0] + ".png"))
 			s.set_shader_parameter("brush_amount", q[1])
-			if n == "草地": s.set_shader_parameter("brush_size", 1.)
+			if n in ["草地", "沙地"]: s.set_shader_parameter("brush_size", 1.)
 			if q.size() > 2:
 				s.set_shader_parameter("grid", q[2])
 				s.set_shader_parameter("grid_line", q[3])
 				s.set_shader_parameter("grid_dark", q[4])
 				s.set_shader_parameter("grid_tone", q[5])
 				s.set_shader_parameter("sheen", q[6])
-	_m[n] = s
+	if 件 and not n in ["灯罩", "反光", "玻璃"]: s.set_shader_parameter("inst", 1.)
+	_m[key] = s
 	_put(s)
 	return s
 
@@ -101,6 +103,7 @@ func _ready() -> void:
 			if f == "灯和牌子": n.visibility_range_end = 160.
 			for i in n.mesh.get_surface_count():
 				n.set_surface_override_material(i, 材质(n.mesh.surface_get_material(i).resource_name))
+	_parts()
 	_far()
 	_grass()
 	_lamps()
@@ -116,14 +119,71 @@ func _far() -> void:
 		for n: MeshInstance3D in get_node(f).find_children("*", "MeshInstance3D", true, false):
 			var k := String(n.name)
 			if k.begins_with("翼墙_"): k = "洞口_" + k.split("_")[1]
+			if k.begins_with("盖土"): k = "盖土"
 			if k.begins_with("藤"): n.visibility_range_end = 150.; continue
 			var p: MeshInstance3D = far.get("远" + k)
 			if p == null: continue
-			var c := p.get_aabb()
-			var r := 150. + c.size.length() * .5 + (c.get_center() - n.get_aabb().get_center()).length()
+			var c := _box(p)
+			var r := 150. + c.size.length() * .5 + (c.get_center() - _box(n).get_center()).length()
 			n.visibility_range_end = r + 3.
 			p.visibility_range_begin = 150. + c.size.length() * .5
 			p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if k.begins_with("洞身") else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+	# 灯、牌子、凹洞跟着自己那一段洞身走：凹洞先不见的话，墙上会看到一个洞
+	for n: GeometryInstance3D in get_node("灯和牌子").find_children("*", "MeshInstance3D", true, false) + get_node("零件").get_children():
+		var p: MeshInstance3D = far.get("远洞身_" + (str(n.get_meta("seg")) if n.has_meta("seg") else String(n.name).get_slice("_", 1)))
+		if p == null or String(n.name).begins_with("门扇"): n.visibility_range_end = 190.; continue
+		var c := _box(p)
+		n.visibility_range_end = 150. + c.size.length() * .5 + (c.get_center() - _box(n).get_center()).length() + 3.
+
+# 模型的顶点存成整数，节点带缩放，所以算大小要乘回去
+func _box(n: GeometryInstance3D) -> AABB:
+	return n.transform * n.get_aabb()
+
+# 重复的零件：灯、栏杆柱、箅子、路钉、消防箱……形状在 共用/零件.glb，每条隧道只存位置（零件.bin）和哪一段有几件（零件.json）
+static var _lib := {}
+func _parts() -> void:
+	if _lib.is_empty():
+		var g: Node = load(G + "零件.glb").instantiate()
+		for n: MeshInstance3D in g.find_children("*", "MeshInstance3D", true, false): _lib[String(n.name)] = n.mesh
+		g.free()
+	var root := Node3D.new()
+	root.name = "零件"
+	add_child(root)
+	var d := FileAccess.get_file_as_bytes(D + "零件.bin").to_float32_array()
+	for q in JSON.parse_string(FileAccess.get_file_as_string(D + "零件.json")):          # [零件, 材质, 第几段, 从第几件, 几件]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true          # 不开的话，兼容渲染器会拿错的数当颜色
+		mm.use_custom_data = true
+		mm.mesh = _lib[q[0]]
+		mm.instance_count = int(q[4])
+		mm.buffer = d.slice(int(q[3]) * 20, (int(q[3]) + int(q[4])) * 20)
+		var n := MultiMeshInstance3D.new()
+		n.name = "%s_%d" % [q[0], q[2]]
+		n.set_meta("seg", int(q[2]))
+		n.multimesh = mm
+		n.material_override = 材质(q[1], true)
+		n.layers = 1 << 9
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(n)
+
+# 山坡换成地图自己的地面，边上就没有界线。盖土照地面的 768 米一页分开，名字是「盖土_列_行」
+# 页：{"19_8": 那一页地面正在用的 material_override}；远：没有载入那一页时用的 mats[0]
+var 山坡材质: Array[ShaderMaterial] = []          # 复制出来的；地图每一帧给地面设的东西（clock_s 之类）也要给它们设
+func 接地面(页: Dictionary, 远: ShaderMaterial) -> void:
+	山坡材质.clear()
+	var black := Image.create_empty(1, 1, false, Image.FORMAT_R8)
+	var hole := ImageTexture.create_from_image(black)
+	for f in ["盖土", "远处"]:
+		if not has_node(f): continue
+		for n: MeshInstance3D in get_node(f).find_children("*盖土*", "MeshInstance3D", true, false):
+			var src: ShaderMaterial = 页.get(String(n.name).trim_prefix("盖土_"), 远)
+			var m: ShaderMaterial = src.duplicate()
+			山坡材质.append(m)
+			m.set_shader_parameter("layer", 4)          # 4：照模型自己的高度，不贴回高度图
+			m.set_shader_parameter("tunnel_cut", hole)          # 老地面挖掉的地方，正好是这片山坡
+			for i in n.mesh.get_surface_count(): n.set_surface_override_material(i, m)
 
 func _lamps() -> void:
 	for q in J["灯"]:
@@ -179,10 +239,13 @@ func _process(dt: float) -> void:
 	for n in _fans: n.rotate_object_local(Vector3.BACK, dt * 风机转速 * TAU)
 
 func _collide() -> void:
-	var v := FileAccess.get_file_as_bytes(D + "碰撞.bin").to_float32_array()
+	var f := FileAccess.get_file_as_bytes(D + "碰撞.bin")          # 几个点、几个号码；点；每三个号码一个三角形
+	var m := f.decode_u32(0)
+	var v := f.slice(8, 8 + m * 12).to_float32_array()
+	var t := f.slice(8 + m * 12).to_int32_array()
 	var p := PackedVector3Array()
-	p.resize(v.size() / 3)
-	for i in p.size(): p[i] = Vector3(v[i * 3], v[i * 3 + 1], v[i * 3 + 2])
+	p.resize(t.size())
+	for i in t.size(): p[i] = Vector3(v[t[i] * 3], v[t[i] * 3 + 1], v[t[i] * 3 + 2])
 	var s := ConcavePolygonShape3D.new()
 	s.backface_collision = true
 	s.set_faces(p)
@@ -209,7 +272,18 @@ func _tuft() -> Mesh:          # 一丛草：九片弯的叶子
 	return s.commit()
 
 func _grass() -> void:
-	var d := FileAccess.get_file_as_bytes(D + "草.bin").to_float32_array()
+	var b := FileAccess.get_file_as_bytes(D + "草.bin")          # 几丛、最小的位置、格距；位置 3 个 16 位；转角、大小、颜色各 8 位
+	var e := b.slice(0, 28).to_float32_array()
+	var m := int(e[0])
+	if m == 0: return
+	var d := PackedFloat32Array()
+	d.resize(m * 8)
+	for i in m:
+		for j in 3: d[i * 8 + j] = e[1 + j] + b.decode_u16(28 + i * 6 + j * 2) * e[4 + j]
+		var c := 28 + m * 6 + i * 5
+		d[i * 8 + 3] = b[c] / 255. * TAU
+		d[i * 8 + 4] = .8 + b[c + 1] / 255.
+		for j in 3: d[i * 8 + 5 + j] = b[c + 2 + j] / 255.
 	var g := {}
 	for i in range(0, d.size(), 8):
 		var k := Vector2i(floori(d[i] / 16.), floori(d[i + 2] / 16.))

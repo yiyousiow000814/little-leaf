@@ -15,6 +15,7 @@ const LEVELS = ["近", "中", "远"]
 static var palettes: Dictionary = {}
 var palette := "薄荷绿"
 var registration := 0
+var nose := ""   # which of the three front ends, 小叶镇 only
 var collision_layer := 16
 var sky
 var lamps_auto := true
@@ -48,6 +49,7 @@ var braking := false
 
 func _ready():
 	add_to_group("leaf_drivable")
+	if origin_kit == "v2" and nose.is_empty(): nose = pick_nose()
 	set_lod(target_level())
 
 func target_level() -> int:
@@ -64,7 +66,11 @@ func set_lod(level: int):
 		remove_child(kit["架"])
 		kit["架"].queue_free()
 	tier = level
-	kit = assembler.build(self, ROOT + origin_kit, LEVELS[level], palette)
+	# 小叶镇 mixes three front ends. A car keeps its own one at every distance.
+	if origin_kit == "v2":
+		kit = assembler.build(self, ROOT + origin_kit, LEVELS[level], palette, nose)
+	else:
+		kit = assembler.build(self, ROOT + origin_kit, LEVELS[level], palette)
 	parts = kit["件"]
 	assembler.碰撞(kit)
 	for body in find_children("*", "AnimatableBody3D", true, false):
@@ -74,6 +80,11 @@ func set_lod(level: int):
 	pose()
 	drive(0.0, steer)
 	assembler.灯(kit, lamps.x, lamps.y, lamps.z, lamps.w)
+
+# Count bays sideways and kerb places lengthways, so that neighbours differ.
+func pick_nose() -> String:
+	var at := global_transform
+	return assembler.挑车头(roundi(at.origin.dot(at.basis.x)/2.5)+roundi(at.origin.dot(at.basis.z)/6.0))
 
 func drive(metres: float, angle: float):
 	steer = clampf(angle, -deg_to_rad(32), deg_to_rad(32))

@@ -128,7 +128,34 @@ func _ready() -> void:
 
 var lighting=preload("res://terrain/tunnels/lamps.gd").new()
 
+# The supplied hillsides wear the ground of the page they sit in, so their
+# edge has no seam. Pages swap their material while streaming: follow them.
+const GROUND_LIVE := ["clock_s","aerial","chart_active","lightdir","sun_share","world_tint","world_mist","world_density"]
+var hill_pages := {}
+
+func hillsides():
+	var world=get_parent()
+	if world.get("mats")==null or not (ring or dong):
+		hill_pages.clear()
+		return
+	for entry in [[ring,LOOP],[dong,EAST]]:
+		var kit:Node3D=entry[0]
+		if not kit:continue
+		var pages := {}
+		for i in world.loaded:
+			var tile:Node3D=world.tiles[i]
+			if absf(tile.position.x+384.-entry[1].x)>1152. or absf(tile.position.z+384.-entry[1].z)>1152.:continue
+			pages["%d_%d"%[roundi((tile.position.x-3.)/768.),roundi((tile.position.z-3.)/768.)]]=tile.material_override
+		var seen=hill_pages.get(kit.get_instance_id(),{})
+		if seen!=pages or kit.get("山坡材质").is_empty():
+			hill_pages[kit.get_instance_id()]=pages
+			kit.call("接地面",pages,world.mats[0])
+		for mat:ShaderMaterial in kit.get("山坡材质"):
+			for key in GROUND_LIVE:
+				mat.set_shader_parameter(key,world.mats[0].get_shader_parameter(key))
+
 func _process(_dt:float):
+	hillsides()
 	var sky=get_parent().get("sky")
 	if sky and sky.has_method("wheat_night"):lighting.exposure(sky.wheat_night())
 	if (ring or dong) and sky and sky.has_method("wheat_sun"):
