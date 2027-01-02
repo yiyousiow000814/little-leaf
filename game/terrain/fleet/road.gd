@@ -163,7 +163,11 @@ func extract(source:String,offset:int,geo:Array,items:Array)->int:
 		if code=="car_dou":
 			var rgb=colors[start+48]
 			tint=Color(rgb.r,rgb.g,rgb.b,1.)
-		items.append([code,pose,serial,tint,start,size])
+		# B18 / Oasis 3547: the author explicitly marks this parked car as not drawn.
+		# Keep the original extraction (including removal of the old geometry).
+		var omit_oasis3547: bool = source == "town/oasis/town_traffic00.bin" and offset == 1308530 and code == "car_sha" and size == 696 and center.distance_squared_to(Vector3(13654.779785,84.691998,7727.979980)) < .0001
+		if not omit_oasis3547:
+			items.append([code,pose,serial,tint,start,size])
 		for channel in 3:
 			var width=16 if channel==2 else 12
 			keep[channel].append_array(geo[channel].slice(cursor*width,start*width))
