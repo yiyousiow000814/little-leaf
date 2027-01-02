@@ -13817,54 +13817,6 @@
 樱花小镇/樱花车站/模型/站_雨棚_南.glb,paint,#ffffff,,#87afa5 #9bc3b9 #78968c #82aaa0 #91b9af #91beb4,,0.62
 樱花小镇/樱花车站/模型/站_雨棚_南.glb,rough,#ffffff,,#cdc3b4 #beb4aa,,0.95
 樱花小镇/樱花车站/模型/站_雨棚_南.glb,wood,#ffffff,有贴图,#be8c5f #d7a06e #d2a06e #c38c64 #875f46 #d7a573,,0.8
-海边小镇/海边车站/模型/件_碎石一段_6.2米.glb,paint,#ffffff,,#dcd2c3 #d7cdbe #b9afa5 #b4aaa0 #d2c8b9 #afa59b,,0.62
-海边小镇/海边车站/模型/站_东边矮石墙.glb,rough,#ffffff,,#b4a587 #afa587 #afa082 #b9aa8c #a59b82 #aaa087,,0.95
-海边小镇/海边车站/模型/站_停车场的棚.glb,paint,#ffffff,,#e6e1d7 #4b91a5 #c8c3b9 #4b6482 #465f7d #465f82,,0.62
-海边小镇/海边车站/模型/站_室外楼梯.glb,paint,#ffffff,,#f0cd5f #4b91a5,,0.62
-海边小镇/海边车站/模型/站_室外楼梯.glb,rough,#ffffff,,#c8b99b #c3b496 #d2c3a0 #c8bea0 #c3b99b #cdbea0,,0.95
-海边小镇/海边车站/模型/站_室外楼梯.glb,stone,#ffffff,,#8c8778 #918778 #8c8273 #968c7d #7d7869 #7d786e,,0.92
-海边小镇/海边车站/模型/站_屋顶瓦.glb,paint,#ffffff,,#7d503c,,0.62
-海边小镇/海边车站/模型/站_屋顶瓦.glb,stone,#ffffff,,#a0694b #c8825f #a56e50 #aa6e50 #cd875f #9b644b,,0.92
-海边小镇/海边车站/模型/站_护栏.glb,paint,#ffffff,,#4b91a5 #417d91 #5091a5 #4b8ca0 #4b91a0 #4b8ca5,,0.62
-海边小镇/海边车站/模型/站_护栏.glb,wood,#ffffff,有贴图,#dcaa73 #e1aa73 #d2a56e #d7a56e #d7a573 #d7aa73,,0.8
-海边小镇/海边车站/模型/站_月台_中间.glb,rough,#ffffff,,#b4a587 #b4aa8c #b9af91 #afa587 #b9aa8c #aaa087,,0.95
-海边小镇/海边车站/模型/站_月台_中间.glb,stone,#ffffff,,#fad264 #8c8778 #918c7d #918778 #968c7d #8c8273,,0.92
-海边小镇/海边车站/模型/站_月台_西.glb,rough,#ffffff,,#b9aa8c #b4aa8c #beb496 #b9af91 #b4a587 #beaf91,,0.95
-海边小镇/海边车站/模型/站_月台_西.glb,stone,#ffffff,,#fad264 #8c8778 #918c7d #918778 #968c7d #8c8273,,0.92
-海边小镇/海边车站/模型/站_椅子牌子和小东西.glb,paint,#ffffff,,#5f9178 #4b91a5 #8c6e4b #417d91 #3c5a69 #4b4b50,,0.62
-海边小镇/海边车站/模型/站_椅子牌子和小东西.glb,rough,#ffffff,,#dccdb4 #d7cdb9,,0.95
-海边小镇/海边车站/模型/站_椅子牌子和小东西.glb,wood,#ffffff,有贴图,#dcaa73 #d7a56e #d7a573 #c89b69 #d2a06e #e1aa73,,0.8
-海边小镇/海边车站/模型/站_正门雨棚.glb,glass_clear,#ffffff,,#cde6e6,,0.08
-海边小镇/海边车站/模型/站_正门雨棚.glb,paint,#ffffff,,#4b91a5 #faf5e6 #f5f0e1 #f5f0e6 #f0f0e1 #f0ebe1,,0.62
-海边小镇/海边车站/模型/站_正门雨棚.glb,rough,#ffffff,,#dccdb4 #d7cdb4 #dcd2b4,,0.95
-海边小镇/海边车站/模型/站_电梯.glb,glass_clear,#ffffff,,#cde6e6,,0.08
-海边小镇/海边车站/模型/站_电梯.glb,paint,#ffffff,,#4b91a5 #a0b9c3 #c8d7d2 #faf0d7 #faf5e6 #91b4a0,,0.62
-海边小镇/海边车站/模型/站_电梯.glb,rough,#ffffff,,#dccdb4,,0.95
-海边小镇/海边车站/模型/站_看海的平台.glb,rough,#ffffff,,#b4aa8c #afa587 #b9af91 #beb496 #b4a587 #beaf91,,0.95
-海边小镇/海边车站/模型/站_看海的平台.glb,stone,#ffffff,,#8c8778 #918c7d #fad264 #8c8273 #918778 #968c7d,,0.92
-海边小镇/海边车站/模型/站_石拱挡土墙.glb,rough,#ffffff,,#a0967d #aaa087 #a59b82 #afa082 #aa9b82 #afa58c,,0.95
-海边小镇/海边车站/模型/站_站前广场的地面.glb,rough,#ffffff,,#c3b496 #96918c #9bb973 #f5f0e6 #8c785f #a5a0a0,,0.95
-海边小镇/海边车站/模型/站_站前广场的地面.glb,stone,#ffffff,,#afafaa #a5a5a0 #aaaaa5 #d7cdb4 #b4b4af #dcd2b9,,0.92
-海边小镇/海边车站/模型/站_站房_窗玻璃和灯.glb,glass,#ffffff,,#a0b9c3 #91aabe #aabec8,,0.12
-海边小镇/海边车站/模型/站_站房_窗玻璃和灯.glb,lamp_paper,#ffffff,,#ffebb9,#f3ddbc,0.6
-海边小镇/海边车站/模型/站_站房外面.glb,board,#ffffff,有贴图,#faf5eb,,0.82
-海边小镇/海边车站/模型/站_站房外面.glb,paint,#ffffff,,#4b91a5 #faf5e6 #4b8ca0 #5091a5 #f0ebdc #ebdcc3,,0.62
-海边小镇/海边车站/模型/站_站房外面.glb,rough,#ffffff,,#ebdcc3 #e6d7be #e6dcc3 #f5ebd2 #ebe1c8 #e1d7be,,0.95
-海边小镇/海边车站/模型/站_站房外面.glb,stone,#ffffff,,#c37d5a #cd875f #d7cdaf,,0.92
-海边小镇/海边车站/模型/站_站房外面.glb,wood,#ffffff,有贴图,#be8c5f #c39164 #b98c5f #be9164 #c89664,,0.8
-海边小镇/海边车站/模型/站_花.glb,leaf,#ffffff,,#649150 #73a055 #699650 #6e9650 #87af5f #a0be6e,,0.85
-海边小镇/海边车站/模型/站_车挡.glb,paint,#ffffff,,#55826e #4b735f #417d91 #b95a41 #faf5e6,,0.62
-海边小镇/海边车站/模型/站_远看的屋顶.glb,paint,#ffffff,,#aac8c3 #aac8c8 #a5c3c3 #aac3c3 #a5c3be #7d503c,,0.62
-海边小镇/海边车站/模型/站_远看的屋顶.glb,stone,#ffffff,,#a0694b #9b644b #c8825f #c37d5a #c3825f #be7d5a,,0.92
-海边小镇/海边车站/模型/站_铁轨.glb,paint,#ffffff,,#5a8773 #8c7369 #aaa5aa #e1e1eb,,0.62
-海边小镇/海边车站/模型/站_铁轨.glb,rough,#ffffff,,#b4aaa0,,0.95
-海边小镇/海边车站/模型/站_铁轨.glb,wood,#ffffff,有贴图,#b4967d #aa8c73 #aa9178 #af9178 #b99b82 #af967d,,0.8
-海边小镇/海边车站/模型/站_雨棚_中间.glb,board,#ffffff,有贴图,#fffff0,,0.82
-海边小镇/海边车站/模型/站_雨棚_中间.glb,paint,#ffffff,,#4b91a5 #9bb9b4 #f5f0e1 #faf5e6 #f5f0e6 #f0ebe1,,0.62
-海边小镇/海边车站/模型/站_雨棚_中间.glb,rough,#ffffff,,#e1d2b9 #dccdb4 #e1d2b4 #d7c8af #d7cdb4 #dcd2b9,,0.95
-海边小镇/海边车站/模型/站_雨棚_西.glb,board,#ffffff,有贴图,#fffff0,,0.82
-海边小镇/海边车站/模型/站_雨棚_西.glb,paint,#ffffff,,#4b91a5 #9bb9b4 #faf5e6 #f5f0e1 #f5f0e6 #f0ebe1,,0.62
-海边小镇/海边车站/模型/站_雨棚_西.glb,rough,#ffffff,,#d7c8af #dccdb4 #d7cdb4 #dcd2b4 #dcd2b9 #e1d2b4,,0.95
 雪口驿/防滑链铺院子/模型/bays.glb,wd1,#a06a42,,,,0.8500000238418579
 雪口驿/防滑链铺院子/模型/bays.glb,iron,#4a4d5a,,,,0.8500000238418579
 雪口驿/防滑链铺院子/模型/bays.glb,kst2,#bdb8b1,,,,0.8500000238418579
