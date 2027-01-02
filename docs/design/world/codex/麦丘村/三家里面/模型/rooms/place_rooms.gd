@@ -22,6 +22,7 @@ func put(slope: Node3D, house_11082: Node3D) -> Dictionary:
 		_clear_old(slope)
 		for h in ["11051", "11084"]: _add(slope, h)
 		slope.set_interior(true)
+		_sills(slope)
 	if house_11082: _add(house_11082, "11082"); house_11082.set_interior(true)
 	return inside
 ## 原来库房、楼梯、过道的粗模型，它们的碰撞和三盏灯
@@ -31,6 +32,19 @@ func _clear_old(s: Node3D) -> void:
 		if s.has_node(n): old.append(s.get_node(n))
 	for c in s.get_node("Solid").get_children(): if String(c.name).begins_with("inside_") or c.name == "stairs_164": old.append(c)
 	for n in old: n.get_parent().remove_child(n); n.queue_free()
+## 外门门槛底下的碰撞：屋里的地和门口的平台之间有 1 到 4 厘米的缝，人会卡住，这里铺平。看不见，只有碰撞
+## 每扇门: [宽, 往屋里, 往屋外]，米，从合页那一边和门扇中线量；顶跟门口的地一样高
+const SILL := {"11051_前门": [1.06, .5, .2], "11051_后门": [.86, .5, .2], "11051_库房_左": [1.5, .6, .0], "11084_前门": [1.06, .2, .3], "11084_后门": [.86, .2, .3]}
+func _sills(s: Node3D) -> void:
+	var b := StaticBody3D.new(); b.name = "门槛碰撞"
+	var solid := s.get_node("Solid") as CollisionObject3D
+	b.collision_layer = solid.collision_layer; b.collision_mask = solid.collision_mask; s.add_child(b)
+	for id in SILL:
+		var w: Array = SILL[id]; var leaf: Node3D = s._leaf[id]
+		var t := Transform3D(Basis(Vector3.UP, s._base[id]), leaf.position)      # Near 没有移动过，所以就是坡上两家自己的坐标
+		var box := BoxShape3D.new(); box.size = Vector3(w[0], .2, w[1] + w[2])
+		var c := CollisionShape3D.new(); c.name = id; c.shape = box
+		c.transform = t * Transform3D(Basis.IDENTITY, Vector3(.02 + w[0] * .5, -.1, (w[2] - w[1]) * .5)); b.add_child(c)
 func _add(parent: Node3D, h: String) -> void:
 	var r: Node3D = load("res://rooms/maiqiu_%s/inside_%s.tscn" % [h, h]).instantiate()
 	r.name = "里面_" + h; r.transform = AT[h]; parent.add_child(r); inside[h] = r
