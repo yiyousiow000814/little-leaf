@@ -24,7 +24,16 @@ def main():
     assert (game/'project.godot').exists() and (game/'.godot/imported').is_dir()
     if game in root.parents or game==root:ap.error('Keep outputs outside game')
     expected=json.loads((HERE/'v7/expected.json').read_text())
+    if 'paving-v8' in args.steps:
+        import prepare_v8
+        revision=subprocess.check_output(['git','-C',game,'rev-parse','HEAD'],text=True).strip()
+        prepare_v8.check('origin/audit740',revision)
+        subprocess.run(['git','-C',game,'diff','--exit-code','--quiet',revision,'--',*prepare_v8.FILES],check=True)
+        root.mkdir(parents=True,exist_ok=True)
+        with (root/'walk80-v8.json').open('x',encoding='utf8') as f:
+            json.dump(prepare_v8.prepare(),f,ensure_ascii=False)
     jobs={
+        'paving-v8':('v7/walk80',[root/'walk80-v8.json']),
         'neighbor':('compare',[HERE/'neighbors.json','approaches']),
         'nborig':('compare',[HERE/'neighbors.json','approaches']),
         'corner':('v7/bypass',[HERE/'v7/walk80.json',HERE/'v7/blocked.json','short']),
@@ -51,7 +60,7 @@ def main():
         for k,name in [('APPDATA','roaming'),('LOCALAPPDATA','local')]:
             (dest/name).mkdir()
             env[k]=str(dest/name)
-        resolution={'corner':'960x540','bypass':'960x540','deck':'960x540','paving':'960x540','gates':'960x540','seams':'960x540','multi':'800x450'}.get(step,'1920x1080')
+        resolution={'paving-v8':'960x540','corner':'960x540','bypass':'960x540','deck':'960x540','paving':'960x540','gates':'960x540','seams':'960x540','multi':'800x450'}.get(step,'1920x1080')
         argv=[args.godot.resolve(),'--path',game,'--windowed','--resolution',resolution,
               '--disable-vsync','--script',HERE/(script+'.gd'),'--']
         if step!='multi':argv.append(dest)
