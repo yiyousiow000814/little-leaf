@@ -1,0 +1,430 @@
+{
+  "base": "18e80da7f7ad2e89626c950dc22226d9aa016d55",
+  "design": "dfb62260f52cf921674454b4353b11634c547b0e",
+  "edit_files": [
+    {
+      "path": "game/terrain/world.gd",
+      "old_git_blob": "5f150ca46fcdc5a3bf65d1b02241b7fac01a2a2d",
+      "new_git_blob": "4e462bbaa2e523046b178d6fd36d6ad17a68390b",
+      "sha256": "06506809a79ff7be975059b00f5cc826b980d8ad5eb5f19b54fb677583cf8236",
+      "bytes": 41910
+    },
+    {
+      "path": "game/terrain/places/main.gd",
+      "old_git_blob": "30890d4fc10183c5404f86e42dad4c78309c52ec",
+      "new_git_blob": "4ce8505c54aee314c8c0d747484ee51d998527cb",
+      "sha256": "381afa567ee38e8d90349a000290788eddc7af620997a4a20fe06c3d4ae849a1",
+      "bytes": 80089
+    },
+    {
+      "path": "game/terrain/rooms/main.gd",
+      "old_git_blob": "13d209f844a325f2b8b5625d30051c56093796c9",
+      "new_git_blob": "e98c72bc262caf5b53f0367374d1431fecf8d532",
+      "sha256": "a18f6a19ddfb1152c0653030581c3a576770969825f27f020ddd0a794868ee00",
+      "bytes": 10759
+    },
+    {
+      "path": "game/terrain/clock_tower/retire.gd",
+      "old_git_blob": null,
+      "new_git_blob": "dbbab729c9b632b8abd701064beaf29010ed9068",
+      "sha256": "7e0b64b88155bc0819aff49926f2890180c33f775433dccb1c1fba18893c76c7",
+      "bytes": 1312
+    },
+    {
+      "path": "game/terrain/clock_tower/main.gd",
+      "old_git_blob": null,
+      "new_git_blob": "d3d7c9f8782aa5d476681f54bc56275be928b252",
+      "sha256": "94467702983584809ceacd08d589ff29381baeaa489ef76147eaae5b400b4938",
+      "bytes": 2725
+    }
+  ],
+  "exact_source_copies": [
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/clock_square.gd",
+      "path": "game/leaf_clock/clock_square.gd",
+      "mode": "100644",
+      "git_blob": "be8c55976e77d087eb67414dd1d3ae7f41f96d13"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/clock_square.gd.uid",
+      "path": "game/leaf_clock/clock_square.gd.uid",
+      "mode": "100644",
+      "git_blob": "303909adca8224e78cec83a9eb1929d296e91232"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/clock_square.tscn",
+      "path": "game/leaf_clock/clock_square.tscn",
+      "mode": "100644",
+      "git_blob": "9928615882bf1e18141ae7a93d35403eb650ddca"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/clock.gdshader",
+      "path": "game/leaf_clock/materials/clock.gdshader",
+      "mode": "100644",
+      "git_blob": "cdd653cf8c7465de53a048a2f72b2b80f697a6fd"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/clock.gdshader.uid",
+      "path": "game/leaf_clock/materials/clock.gdshader.uid",
+      "mode": "100644",
+      "git_blob": "0d8071a0cd389c39d92d025361cb604ddc40b315"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/day_night.gdshaderinc",
+      "path": "game/leaf_clock/materials/day_night.gdshaderinc",
+      "mode": "100644",
+      "git_blob": "a303632d35954d7209c255bf9664343d59c68b30"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/day_night.gdshaderinc.uid",
+      "path": "game/leaf_clock/materials/day_night.gdshaderinc.uid",
+      "mode": "100644",
+      "git_blob": "fa54fdff8f2e1523fd1f9eef130e8f04de4ec53b"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/leaf_card.png",
+      "path": "game/leaf_clock/materials/leaf_card.png",
+      "mode": "100644",
+      "git_blob": "2de40ea5c7f14efb34b72f42bc54c49fbd24f71c"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/leaf_card.png.import",
+      "path": "game/leaf_clock/materials/leaf_card.png.import",
+      "mode": "100644",
+      "git_blob": "5b856095c936ce2034972c7d009ba17a04fe7259"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/leaf_plain.gdshader",
+      "path": "game/leaf_clock/materials/leaf_plain.gdshader",
+      "mode": "100644",
+      "git_blob": "298a7642cbaaa83ada60f232f851a12187acf3b1"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/leaf_plain.gdshader.uid",
+      "path": "game/leaf_clock/materials/leaf_plain.gdshader.uid",
+      "mode": "100644",
+      "git_blob": "bbe12826baab768510b8b13572629e9dc536baa0"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/palette.gdshaderinc",
+      "path": "game/leaf_clock/materials/palette.gdshaderinc",
+      "mode": "100644",
+      "git_blob": "baa99aa56cdfdc5abed4ab1259e5180deaa48091"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/palette.gdshaderinc.uid",
+      "path": "game/leaf_clock/materials/palette.gdshaderinc.uid",
+      "mode": "100644",
+      "git_blob": "0e4bd51b514e298e4c383e818f5e43176f53963c"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/relative.gdshaderinc",
+      "path": "game/leaf_clock/materials/relative.gdshaderinc",
+      "mode": "100644",
+      "git_blob": "99f44789da2d337d00fe9fcc796d1b44bd8d3f80"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/relative.gdshaderinc.uid",
+      "path": "game/leaf_clock/materials/relative.gdshaderinc.uid",
+      "mode": "100644",
+      "git_blob": "b5a9efa6e8cfe172fb684ccbafe497e98a8327dd"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/bell.glb",
+      "path": "game/leaf_clock/model/bell.glb",
+      "mode": "100644",
+      "git_blob": "72ebd78929b9dee153b6d8d96d2512b3f739d139"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/bell.glb.import",
+      "path": "game/leaf_clock/model/bell.glb.import",
+      "mode": "100644",
+      "git_blob": "cb93db5bc5e5fba20a42447575f30767cf80ddbb"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/bench.glb",
+      "path": "game/leaf_clock/model/bench.glb",
+      "mode": "100644",
+      "git_blob": "5862670be7ec0fa6fedd62df78fe65db7539ad80"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/bench.glb.import",
+      "path": "game/leaf_clock/model/bench.glb.import",
+      "mode": "100644",
+      "git_blob": "a952defe674dcacede0abc106b9edde480c9bdd0"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/clockwork.glb",
+      "path": "game/leaf_clock/model/clockwork.glb",
+      "mode": "100644",
+      "git_blob": "69591ee1561dbd6a4d502735b9b764a559bdffe3"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/clockwork.glb.import",
+      "path": "game/leaf_clock/model/clockwork.glb.import",
+      "mode": "100644",
+      "git_blob": "5db05cf0a6aebcb86f1e7b46c7cd859581e280b8"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/door_left.glb",
+      "path": "game/leaf_clock/model/door_left.glb",
+      "mode": "100644",
+      "git_blob": "d0494878fabf6a24f3051eb9b5303619f8bcb704"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/door_left.glb.import",
+      "path": "game/leaf_clock/model/door_left.glb.import",
+      "mode": "100644",
+      "git_blob": "14f07ff4326150754bbd50cde6d9379b542c4095"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/door_right.glb",
+      "path": "game/leaf_clock/model/door_right.glb",
+      "mode": "100644",
+      "git_blob": "4f244e3636a80db1c766370c476ffead0fc69052"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/door_right.glb.import",
+      "path": "game/leaf_clock/model/door_right.glb.import",
+      "mode": "100644",
+      "git_blob": "3ccac0c1173abdb65bd70bc6c7cdaaf5cb6ad340"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/flowerbed_1.glb",
+      "path": "game/leaf_clock/model/flowerbed_1.glb",
+      "mode": "100644",
+      "git_blob": "f76049e7a2074db542fb4911318858f957cbd77e"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/flowerbed_1.glb.import",
+      "path": "game/leaf_clock/model/flowerbed_1.glb.import",
+      "mode": "100644",
+      "git_blob": "ebbe63ed4239b6eb4959ef5c1a84f6219d970143"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/flowerbed_2.glb",
+      "path": "game/leaf_clock/model/flowerbed_2.glb",
+      "mode": "100644",
+      "git_blob": "30ad9779a043d27a95af74a1e78795e02d260681"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/flowerbed_2.glb.import",
+      "path": "game/leaf_clock/model/flowerbed_2.glb.import",
+      "mode": "100644",
+      "git_blob": "b60899ebfec828bf02a98a5d3ba374560c8b52ce"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/flowerbed_3.glb",
+      "path": "game/leaf_clock/model/flowerbed_3.glb",
+      "mode": "100644",
+      "git_blob": "1a9023443bf036e554aaf5cecc8528a48ef46896"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/flowerbed_3.glb.import",
+      "path": "game/leaf_clock/model/flowerbed_3.glb.import",
+      "mode": "100644",
+      "git_blob": "b11a41629c3a838878ec63196972255be3120484"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/hand_hour.glb",
+      "path": "game/leaf_clock/model/hand_hour.glb",
+      "mode": "100644",
+      "git_blob": "24ece2f26ec241fe28d500b20b71a4c2f551f528"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/hand_hour.glb.import",
+      "path": "game/leaf_clock/model/hand_hour.glb.import",
+      "mode": "100644",
+      "git_blob": "9b5d5c413ab960315f1b52d6d08ae1d12a9b6d87"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/hand_minute.glb",
+      "path": "game/leaf_clock/model/hand_minute.glb",
+      "mode": "100644",
+      "git_blob": "69a7a6cbd30f88f44d9be06547928b06cca13626"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/hand_minute.glb.import",
+      "path": "game/leaf_clock/model/hand_minute.glb.import",
+      "mode": "100644",
+      "git_blob": "18266a2cdb934f95d3617ca6cf382e57cf02c58c"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/leaves_flowerbed_1.res",
+      "path": "game/leaf_clock/model/leaves_flowerbed_1.res",
+      "mode": "100644",
+      "git_blob": "3b5fdcd4d5985e1a543c299911e07cb88d3133e9"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/leaves_flowerbed_2.res",
+      "path": "game/leaf_clock/model/leaves_flowerbed_2.res",
+      "mode": "100644",
+      "git_blob": "3a386d5b750ecef34428bf8b3d28da9c874817a6"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/leaves_flowerbed_3.res",
+      "path": "game/leaf_clock/model/leaves_flowerbed_3.res",
+      "mode": "100644",
+      "git_blob": "35201d4fcb5f5c43eea7728ebd094db6115dcb54"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/leaves_tree_1.res",
+      "path": "game/leaf_clock/model/leaves_tree_1.res",
+      "mode": "100644",
+      "git_blob": "d3c9e8173b50030ed106af042feac3a333ae2018"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/leaves_tree_2.res",
+      "path": "game/leaf_clock/model/leaves_tree_2.res",
+      "mode": "100644",
+      "git_blob": "5961e28d7fae3cd68e321e312749cd610e99037b"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/leaves_tree_3.res",
+      "path": "game/leaf_clock/model/leaves_tree_3.res",
+      "mode": "100644",
+      "git_blob": "4be0cf4f35833780eabaa4da130ce5d80483f9d5"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/leaves_tree_4.res",
+      "path": "game/leaf_clock/model/leaves_tree_4.res",
+      "mode": "100644",
+      "git_blob": "992481a199cb1775b4f4c2efb9fb7b3353303159"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/paving.glb",
+      "path": "game/leaf_clock/model/paving.glb",
+      "mode": "100644",
+      "git_blob": "21ac7974f01bf436a0c48f4a4e7582ed89c236f9"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/paving.glb.import",
+      "path": "game/leaf_clock/model/paving.glb.import",
+      "mode": "100644",
+      "git_blob": "b33e73e22a46c7f0050a128c6bc0f09035ecaa5e"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/pendulum.glb",
+      "path": "game/leaf_clock/model/pendulum.glb",
+      "mode": "100644",
+      "git_blob": "d4cab9f58248f875cce16fe7106ea8f7db1b74f7"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/pendulum.glb.import",
+      "path": "game/leaf_clock/model/pendulum.glb.import",
+      "mode": "100644",
+      "git_blob": "9b6b2a1e33b6c7605b9a23c96637f77bda97467e"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/ring_bench.glb",
+      "path": "game/leaf_clock/model/ring_bench.glb",
+      "mode": "100644",
+      "git_blob": "661319065bc53654ac0c3c8fafc84ed6e0fb396a"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/ring_bench.glb.import",
+      "path": "game/leaf_clock/model/ring_bench.glb.import",
+      "mode": "100644",
+      "git_blob": "6a4d4772f7055ed229c6d820a57b0f8cca9d372f"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/roof_tiles.glb",
+      "path": "game/leaf_clock/model/roof_tiles.glb",
+      "mode": "100644",
+      "git_blob": "ca97dc460a8be957c492c086864a501b731812eb"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/roof_tiles.glb.import",
+      "path": "game/leaf_clock/model/roof_tiles.glb.import",
+      "mode": "100644",
+      "git_blob": "d6c20d9cb296b4aae59bec9ceff69b0cdfe61971"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/stairs_floors.glb",
+      "path": "game/leaf_clock/model/stairs_floors.glb",
+      "mode": "100644",
+      "git_blob": "bae53c5cb50316a72770eded71030ccf4749cc70"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/stairs_floors.glb.import",
+      "path": "game/leaf_clock/model/stairs_floors.glb.import",
+      "mode": "100644",
+      "git_blob": "93fdec2799711968dffc5b8b4e5ae83d3f1e39a1"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/tower.glb",
+      "path": "game/leaf_clock/model/tower.glb",
+      "mode": "100644",
+      "git_blob": "d1c2c2308c7e5d105f1dedfe9cdfe469b8c3df9b"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/tower.glb.import",
+      "path": "game/leaf_clock/model/tower.glb.import",
+      "mode": "100644",
+      "git_blob": "f6149edcbb8f527db0d296b4939d89745fe694a2"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/tree_1.glb",
+      "path": "game/leaf_clock/model/tree_1.glb",
+      "mode": "100644",
+      "git_blob": "3d90df08b7d17402c1ce779d468ac2d455501dc9"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/tree_1.glb.import",
+      "path": "game/leaf_clock/model/tree_1.glb.import",
+      "mode": "100644",
+      "git_blob": "d557d3d598c6a5d94036217adcf09138887d05ff"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/tree_2.glb",
+      "path": "game/leaf_clock/model/tree_2.glb",
+      "mode": "100644",
+      "git_blob": "dcaa30a25cf790f4769966b117a94f300241e229"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/tree_2.glb.import",
+      "path": "game/leaf_clock/model/tree_2.glb.import",
+      "mode": "100644",
+      "git_blob": "b32bf430c3f71e1b677b9efaf3cb3e1e4012cb06"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/tree_3.glb",
+      "path": "game/leaf_clock/model/tree_3.glb",
+      "mode": "100644",
+      "git_blob": "0779f425be165fc8d2984c904941e4467f33619f"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/tree_3.glb.import",
+      "path": "game/leaf_clock/model/tree_3.glb.import",
+      "mode": "100644",
+      "git_blob": "d4155d9e6a664dc57b6c5cebfce1ac9dc2d54118"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/tree_4.glb",
+      "path": "game/leaf_clock/model/tree_4.glb",
+      "mode": "100644",
+      "git_blob": "8ec1b6fcc7dd2743e0f6e10f656a6f99ad08385b"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/tree_4.glb.import",
+      "path": "game/leaf_clock/model/tree_4.glb.import",
+      "mode": "100644",
+      "git_blob": "e644f7877cc830caf7d67a7d8504c59e3610a2eb"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/vane.glb",
+      "path": "game/leaf_clock/model/vane.glb",
+      "mode": "100644",
+      "git_blob": "cd25a8018dcbad48380b0c78391111c3bb40639c"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/vane.glb.import",
+      "path": "game/leaf_clock/model/vane.glb.import",
+      "mode": "100644",
+      "git_blob": "7e08fa0308645b7e3684755fe1551baaadf6c0e7"
+    }
+  ],
+  "tscn_ext_resource_count": 29,
+  "source_glb_count": 21,
+  "source_res_count": 7
+}

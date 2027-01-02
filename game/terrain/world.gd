@@ -323,7 +323,7 @@ func connect_places():
 	cherry.name="SakuraStop"
 	add_child(cherry)
 	streams.append(cherry)
-	for part in ["places","elder","forest97","meadows","trainbridges","roadbridges","rails","tram","boats","crossings","paving","tunnels","cape","cliffs","outland","depots","rooms","entries","terraces"]:
+	for part in ["places","elder","forest97","meadows","trainbridges","roadbridges","rails","tram","boats","crossings","paving","tunnels","cape","cliffs","outland","depots","rooms","entries","terraces","clock_tower"]:
 		var file="res://terrain/"+part+"/main.gd"
 		if not ResourceLoader.exists(file):
 			push_warning("Missing world part: "+file)

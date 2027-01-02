@@ -534,6 +534,10 @@ func _worker():
 			# backend can expose CUSTOM0 as red only. Use native colours
 			# on every skyline, as on the near model. Decode in the worker.
 			var rgba:PackedByteArray = block(source)
+			if facade[0].ends_with("/leaf.bin") and cell[2]==8355994:
+				var clipped: Array = preload("res://terrain/clock_tower/retire.gd").skyline(data[Mesh.ARRAY_VERTEX].to_byte_array(),rgba)
+				data[Mesh.ARRAY_VERTEX]=clipped[0].to_vector3_array()
+				rgba=clipped[1]
 			var colors:=PackedColorArray()
 			colors.resize(rgba.size()>>2)
 			assert(colors.size()==data[Mesh.ARRAY_VERTEX].size())
@@ -669,6 +673,8 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				continue
 			var file_id = rows[i]
 			var source: String = paths[file_id][0]
+			# B52 tower only. The square and its existing streets stay until the new ground arrives.
+			if source=="town/leaf/houses00.bin" and rows[i+1] in [0,638,2337,2936,3510]:continue
 			if source=="shell/island.bin" and island.old_slots.has(rows[i+1]):continue
 			if source.begins_with("town/sylvan/fixtures"):
 				var tree_slot: int = int(sylvan.index_for(source,rows[i+1])) - sylvan.first - sylvan.WATER.size()
@@ -1209,6 +1215,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 		if uid.begins_with("coast:") and active_entry[1].has(0):
 			preload("res://terrain/hand/coast_plaster.gd").remove_chips(active_entry[1][0])
 		var gate = active_entry[0]
+		if uid.begins_with("leaf:") and str(gate[0])=="411":continue
 		if uid.begins_with("oasis:") and str(gate[0]) in ["116","16611"]:continue
 		if (survey or uid.begins_with("leaf:")) and str(gate[0]) in StationSurvey.CLOSED.get(uid.get_slice(":",0),[]):continue
 		# The station replaces the middle 18.8 metres of the freight shed.

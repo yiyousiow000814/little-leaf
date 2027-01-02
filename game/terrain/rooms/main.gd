@@ -17,6 +17,8 @@ class District extends "res://town/interiors.gd":
 		cell = which
 		index = []
 		for id in ids:
+			# Match the existing interior ownership resolver, including annex floor IDs.
+			if district=="leaf" and _anchor(str(plans[int(id)][0]))=="411":continue
 			if district=="crane" and plans[int(id)][0]=="1978":continue
 			if district=="wheat" and plans[int(id)][0] in ["11084","11051","11090"]:continue
 			if district=="oasis" and plans[int(id)][0] in ["116","16611"]:continue
