@@ -7,6 +7,8 @@ const KITS = {
 	"v2": preload("res://terrain/leafcar/v2/装车.gd"),
 	"dun": preload("res://terrain/leafcar/dun/装车.gd"),
 	"jiu": preload("res://terrain/leafcar/jiu/装车.gd"),
+	"feng": preload("res://terrain/leafcar/feng/装车.gd"),
+	"he": preload("res://terrain/leafcar/he/装车.gd"),
 }
 var origin_kit := "v2"
 var assembler: Script = KITS["v2"]

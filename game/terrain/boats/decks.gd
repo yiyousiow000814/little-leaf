@@ -4,6 +4,7 @@ extends RefCounted
 ## define the walkable width. One pooled mesh per hull survives LOD changes.
 
 const AUTHOR_FERRY_RAILS=preload("res://terrain/boats/ferry_rail_faces.gd")
+const AUTHOR_COLLISION=preload("res://terrain/boats/collision_faces.gd")
 static var _forms: Dictionary = {}
 
 
@@ -13,7 +14,7 @@ static func attach(parent: Node3D, model: String) -> void:
 	if not _forms.has(model):
 		var builder := Sections.new()
 		builder.build(model)
-		if model=="共用_渡轮":
+		if model in ["共用_渡轮","共用_小渡轮"]:
 			builder.faces.append_array(AUTHOR_FERRY_RAILS.faces(model))
 		if builder.faces.is_empty():
 			push_warning("Unknown boat deck: "+model)
@@ -65,6 +66,96 @@ class Sections:
 		if z != 0.0:
 			for i in range(start, faces.size()):
 				faces[i] += Vector3(0,0,z)
+
+	# Closed cabin walls from exact source half-perimeters in cabins4.py
+	# and rescuecabin.py. Windows are fixed; the solid plane follows their
+	# authored wall line and glass recess is 18mm (no new operable rooms).
+	func ring(a:Array,b:Array,lo:float,hi:float):
+		var aa:=PackedVector3Array()
+		var bb:=PackedVector3Array()
+		for k in a.size():
+			aa.append(Vector3(a[k][0],lo,a[k][1]))
+			bb.append(Vector3(b[k][0],hi,b[k][1]))
+		for k in range(a.size()-1,-1,-1):
+			aa.append(Vector3(a[k][0],lo,-a[k][1]))
+			bb.append(Vector3(b[k][0],hi,-b[k][1]))
+		for k in aa.size():
+			var n:=(k+1)%aa.size()
+			quad(aa[k],aa[n],bb[n],bb[k])
+
+	func ice_cabin_v3():
+		var a:=[[-4.05,.94],[-3.93,1.08],[-2.08,1.08],[-1.72,.70]]
+		var h:=[[-4.05,.94],[-3.93,1.08],[-1.96,1.08],[-1.58,.68]]
+		ring(a,a,.44,1.80)
+		ring(a,h,1.80,2.56)
+		ring(h,h,2.56,3.0)
+		# Author explicitly requests the winch collision box reach 1.70m.
+		# Measured actual source envelope in X/Z and actual base at .90m.
+		slab(2.1505,2.5495,.90,1.70,.42)
+
+	func tug_cabin_v3():
+		var a:=[[-2.60,1.82],[-2.42,2.00],[2.30,2.00],[3.35,1.10]]
+		var h:=[[-2.60,1.82],[-2.42,2.00],[2.20,2.00],[3.12,1.05]]
+		ring(a,a,1.0,2.02)
+		ring(a,h,2.02,2.78)
+		ring(h,h,2.78,3.36)
+		var u:=[[.28,1.00],[.84,1.56],[2.28,1.56],[2.84,1.00]]
+		var v:=[[.10,1.06],[.74,1.70],[2.40,1.70],[3.04,1.06]]
+		var t:=[[.50,.84],[1.00,1.34],[2.14,1.34],[2.64,.84]]
+		ring(u,u,3.47,4.02)
+		ring(u,v,4.02,5.36)
+		ring(v,t,5.40,5.78)
+
+	func fire_cabin_v3():
+		var a:=[[-3.60,1.83],[-3.46,1.95],[2.00,1.95],[2.95,1.15]]
+		var h:=[[-3.60,1.83],[-3.46,1.95],[1.86,1.95],[2.72,1.10]]
+		ring(a,a,1.35,2.18)
+		ring(a,h,2.18,3.06)
+		ring(h,h,3.06,3.56)
+		var u:=[[-.62,1.38],[-.48,1.52],[1.40,1.52],[1.98,.90]]
+		var v:=[[-.62,1.36],[-.48,1.50],[1.66,1.50],[2.30,.86]]
+		ring(u,u,3.67,4.38)
+		ring(u,v,4.38,5.38)
+
+	func rescue_cabin_v3():
+		var a:=[[-1.70,1.02],[-1.60,1.12],[1.30,1.12],[1.80,.62]]
+		var h:=[[-1.70,.94],[-1.60,1.03],[1.50,1.03],[2.02,.55]]
+		ring(a,a,.93,1.72)
+		ring(a,h,1.72,2.62)
+
+	func cargo_cabin_v3():
+		var l0:=[[-45.3,7.0],[-45.1,7.2],[-33.1,7.2],[-32.6,6.7]]
+		var l1:=[[-45.0,6.0],[-44.8,6.2],[-33.4,6.2],[-32.9,5.7]]
+		var yy:=[5.38,8.10,10.85,13.60,16.35]
+		for i in 4:
+			var row:Array=l0 if i==0 else l1
+			ring(row,row,yy[i],yy[i+1])
+		var a:=[[-41.0,4.4],[-40.7,4.7],[-37.0,4.7],[-37.0,7.7],[-33.9,7.7],[-33.0,6.9]]
+		var h:=[[-41.0,4.4],[-40.7,4.7],[-37.0,4.7],[-37.0,7.7],[-33.65,7.7],[-32.55,6.7]]
+		ring(a,a,16.53,17.48)
+		ring(a,h,17.48,18.83)
+		ring(h,h,18.83,19.25)
+		# Actual source tread centres are 0.33m apart, each board 0.30m
+		# long. Native ground() uses a centre ray, not the capsule rim.
+		# Close the 30mm centre-ray gap with 15mm support on each side,
+		# retaining the original exact tread height, width and visual mesh.
+		# At the platform / beveled deck seam the source gap is 40mm;
+		# interpolate only between those measured two existing surfaces.
+		for i in 4:
+			var first:float=1.65 if i%2 else -1.65
+			var last:float=-first
+			var y0:float=yy[i]+(.16 if i else .02)
+			var y1:float=yy[i+1]+.16
+			for j in 10:
+				var z:float=lerpf(first,last,(j+.5)/10.)
+				var y:float=lerpf(y0,y1,(j+.5)/10.)+.025
+				for side in [-1.,1.]:
+					var u:float=z+.15*float(side)
+					var v:float=z+.165*float(side)
+					quad(Vector3(-47.02,y,u),Vector3(-46.22,y,u),Vector3(-46.22,y,v),Vector3(-47.02,y,v))
+			var z0:float=last
+			var z1:float=last+(1.10 if last>0. else -1.10)
+			quad(Vector3(-46.10,y1-.01,z0),Vector3(-46.06,y1,z0),Vector3(-46.06,y1,z1),Vector3(-46.10,y1-.01,z1))
 
 	func seat(x0: float, x1: float, h: float, w: float, z := 0.0):
 		slab(x0,x1,h-.052,h,w,z)
@@ -388,7 +479,12 @@ class Sections:
 				slab(-1.05,1.10,.6,1.19,.55)
 			"极光湾_冰海渔船":
 				deck([-4.43,.45,1.19,-3.07,.45,1.43,-.12,.45,1.54,1.77,.45,1.38,3.2,.82,.94,4.45,1.58,.27])
-				slab(-3.96,-1.73,.45,2.95,.99)
+				var source_faces:=AUTHOR_COLLISION.faces(model)
+				if source_faces.is_empty():
+					slab(-3.96,-1.73,.45,2.95,.99)
+				else:
+					ice_cabin_v3()
+					faces.append_array(source_faces)
 			"樱花小镇_赏花船":
 				deck([-5.14,.16,.92,-3.7,.16,1.31,-1,.16,1.47,2.95,.16,1.17,4.99,.16,.38])
 				slab(-3.69,3.09,.16,.24,1.01)
@@ -445,28 +541,48 @@ class Sections:
 				ferry_helm()
 			"共用_拖船":
 				deck([-8,1.05,2.55,-6,1.05,2.95,-3.6,1.06,3.04,1.9,1.1,3.04,3.7,1.88,2.62,5.7,2.32,1.87,7.65,2.74,.36])
-				slab(-2.45,3.35,1.05,3.35,1.85)
-				slab(-2.95,3.85,3.35,3.47,2.25)
-				slab(.34,3.04,3.47,5.75,1.48)
-				slab(-.05,3.55,5.75,5.88,1.9)
+				var source_faces:=AUTHOR_COLLISION.faces(model)
+				if source_faces.is_empty():
+					slab(-2.45,3.35,1.05,3.35,1.85)
+					slab(-2.95,3.85,3.35,3.47,2.25)
+					slab(.34,3.04,3.47,5.75,1.48)
+					slab(-.05,3.55,5.75,5.88,1.9)
+				else:
+					tug_cabin_v3()
+					faces.append_array(source_faces)
 			"共用_救援船":
 				deck([-4.71,.99,1.35,-3.41,.98,1.52,1.1,.99,1.53,2.45,1.22,1.45,3.52,1.48,1.03,4.62,1.74,.31])
-				slab(-1.58,1.16,.96,2.75,.96)
-				slab(-1.91,1.21,2.75,2.84,1.06)
+				var source_faces:=AUTHOR_COLLISION.faces(model)
+				if source_faces.is_empty():
+					slab(-1.58,1.16,.96,2.75,.96)
+					slab(-1.91,1.21,2.75,2.84,1.06)
+				else:
+					rescue_cabin_v3()
+					faces.append_array(source_faces)
 			"共用_消防船":
 				deck([-9,1.42,2.19,-6.6,1.42,2.49,2.21,1.43,2.54,4.3,1.67,2.43,6.52,1.99,1.79,8.7,2.49,.41])
-				slab(-3.45,3.18,1.39,3.55,1.8)
-				slab(-3.95,3.45,3.55,3.67,2.15)
-				slab(-.64,2.24,3.67,5.55,1.46)
-				slab(-.95,2.55,5.55,5.67,1.75)
+				var source_faces:=AUTHOR_COLLISION.faces(model)
+				if source_faces.is_empty():
+					slab(-3.45,3.18,1.39,3.55,1.8)
+					slab(-3.95,3.45,3.55,3.67,2.15)
+					slab(-.64,2.24,3.67,5.55,1.46)
+					slab(-.95,2.55,5.55,5.67,1.75)
+				else:
+					fire_cabin_v3()
+					faces.append_array(source_faces)
 			"共用_货轮":
 				deck([-50.6,5.77,6.68,-43,5.45,7.63,-30,5.50,7.65,25,5.45,7.66,33.3,6.25,6.48,42,8.62,2.87,50.3,10.8,.62],.32)
 				for x in [-27.5,-8.5,10.5]:
 					slab(x,x+15,5.45,7,5.7)
-				for i in 4:
-					slab(-46.45+.35*i,-31.65-.21*i,5.45+2.75*i,8.26+2.75*i,8.05-.5*i)
-				slab(-40.7,-33.1,16.51,19.4,4.9)
-				slab(-41.42,-32.18,19.4,19.6,7.92)
+				var source_faces:=AUTHOR_COLLISION.faces(model)
+				if source_faces.is_empty():
+					for i in 4:
+						slab(-46.45+.35*i,-31.65-.21*i,5.45+2.75*i,8.26+2.75*i,8.05-.5*i)
+					slab(-40.7,-33.1,16.51,19.4,4.9)
+					slab(-41.42,-32.18,19.4,19.6,7.92)
+				else:
+					cargo_cabin_v3()
+					faces.append_array(source_faces)
 			"共用_驳船":
 				deck([-14.68,1.56,1.33,-13.6,1.56,3.18,13.6,1.56,3.18,14.68,1.56,1.33])
 				slab(-14.16,-12.45,1.56,3.3,.95)

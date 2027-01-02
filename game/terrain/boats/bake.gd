@@ -5,7 +5,8 @@ const ROOT="res://terrain/boats/"
 const PAINT=preload("res://terrain/boats/hull.gdshader")
 const CABIN_HULL=preload("res://terrain/boats/b28_cabins_hull_back.gdshader")
 const CABIN_GLASS=preload("res://terrain/boats/b28_cabins_glass_back.gdshader")
-const CABIN_IDS=[20]
+const CABIN_IDS=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22]
+const ROOM_TRIS={5: 13876, 16: 101652, 20: 184388}
 var surfaces:={}
 var images:={}
 func coat(old:BaseMaterial3D,id:int):
@@ -76,7 +77,13 @@ func bake(record:Dictionary,id:int,cabin:=false)->bool:
 				m.mesh.surface_set_material(i,coat(old,id))
 				count+=m.mesh.surface_get_array_index_len(i)/3
 		if not cabin and count!=int(record["近中远面数"][tier]):
-			print("COUNT ",id," ",tier," ",count," vs ",record["近中远面数"][tier])
+			push_error("COUNT "+str(id)+" "+str(tier)+" "+str(count)+" vs "+str(record["近中远面数"][tier]))
+			craft.free()
+			return false
+		if cabin and count!=int(ROOM_TRIS[id]):
+			push_error("ROOM COUNT "+str(id)+" "+str(count)+" vs "+str(ROOM_TRIS[id]))
+			craft.free()
+			return false
 		var packed:=PackedScene.new()
 		if packed.pack(frame)!=OK:return false
 		var file:="m%02d_%d.scn"%[id,tier]
