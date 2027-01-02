@@ -1,0 +1,5 @@
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+ERROR: Changed village archive, recheck house 11096.0 part 788846
+ERROR: Changed village archive, recheck house 11096.0 part 804540
+BYPASS 沿街_3 (7328.462, 67.8291, 8668.837) tangent (-0.846997, 0.0, 0.531598) offsets [-1.4, -1.3, -1.2, -1.1, -1.0, -0.9, -0.8, -0.7] counts { "clear": 8, "block": 4, "edge": 2, "start": 15 }
+BYPASS 沿街_3 (7326.358, 67.90431, 8670.279) tangent (-0.755594, 0.0, 0.65504) offsets [-1.4, -1.3, -1.2, -1.1, -1.0, -0.9, -0.8] counts { "clear": 7, "occupied": 4, "start": 10, "block": 6, "edge": 2 }

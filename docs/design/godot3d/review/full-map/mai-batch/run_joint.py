@@ -27,6 +27,10 @@ def main():
     jobs={
         'neighbor':('compare',[HERE/'neighbors.json','approaches']),
         'nborig':('compare',[HERE/'neighbors.json','approaches']),
+        'corner':('v7/bypass',[HERE/'v7/walk80.json',HERE/'v7/blocked.json','short']),
+        'bypass':('v7/bypass',[HERE/'v7/walk80.json',HERE/'v7/blocked.json']),
+        'deck':('v7/walk80',[HERE/'v7/walk80.json',root/'paving/trace.log']),
+        'paving':('v7/walk80',[HERE/'v7/walk80.json']),
         'seams':('v7/seams',[]),
         'joint':('compare',[HERE/'shots.json']),
         'approach-new':('compare',[HERE/'approaches.json','approaches']),
@@ -47,7 +51,7 @@ def main():
         for k,name in [('APPDATA','roaming'),('LOCALAPPDATA','local')]:
             (dest/name).mkdir()
             env[k]=str(dest/name)
-        resolution={'gates':'960x540','seams':'960x540','multi':'800x450'}.get(step,'1920x1080')
+        resolution={'corner':'960x540','bypass':'960x540','deck':'960x540','paving':'960x540','gates':'960x540','seams':'960x540','multi':'800x450'}.get(step,'1920x1080')
         argv=[args.godot.resolve(),'--path',game,'--windowed','--resolution',resolution,
               '--disable-vsync','--script',HERE/(script+'.gd'),'--']
         if step!='multi':argv.append(dest)
