@@ -14,6 +14,10 @@ uniform vec3 pal[8]:source_color;
 uniform vec3 part_at=vec3(0.);         // 这一件的轴心在车里的位置（车头 -Z）
 uniform float lift=0.;                // 这条街的调色会把暗的和很艳的颜色压得太深，先垫一点，出来才像设计图
 uniform float is_wheel=0.;
+// 太阳：场景里太阳的强度现在有两种，新的共用光是 0.15，原来的是 1.85 到 2.85。0 自己认（看太阳多强），1 当新光，2 当原来的光
+uniform int sun_kind=0;
+const vec3 REF_N=vec3(.15,.149,.067);const vec3 TO_N=vec3(1.2,1.05,.85);const vec3 REF_O=vec3(2.5,1.9,1.6);
+varying vec3 alb_n;varying vec3 alb_o;
 varying vec3 wn;varying vec3 cp;varying vec3 vd;varying flat vec2 id;varying float gl;varying flat float inside;varying flat float tint;
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -48,24 +52,29 @@ void fragment(){
  if(k==4){vec3 r=reflect(V,n);float z=r.y;vec3 m=mix(vec3(.20,.20,.28),vec3(.50,.48,.52),smoothstep(-.9,-.3,z));m=mix(m,vec3(.95,.93,.90),smoothstep(-.02,.05,z));m=mix(m,vec3(.50,.64,.84),smoothstep(.15,.6,z));em=(a*.40+a*m*.75)*mix(.45,1.,ao)*day_sky;al=a*.35;}
  if(k<=1)em+=smoothstep(.76,.86,1.-ndv)*smoothstep(-.1,.3,n.y)*vec3(.055,.065,.085)*day_sky*(1.-dm)*outside;
  if(k==5){float on=0.;int g=int(id.y+.5);if(g>0)on=lamps[g-1];em=a*mix(.62,1.,step(.5,a.g))*day_sky.r*.80+a*on*1.5+pow(1.-ndv,2.)*a*.25;al=a*.6;}
- ALBEDO=al*.54;
+ // 两种光各算一份受光色，light() 里再挑
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
  // 这种画面设置把太阳光加在 sRGB 上，会太亮：先算出想要的亮面，再倒推要加多少
- {vec3 S=vec3(2.5,1.9,1.6);vec3 x=lin_hex(em+al*.54*S)-lin_hex(em);ALBEDO=lin_hex(hex_lin(x)/S);}
+ // （ALBEDO 引擎会自己换成线性，这里在 light() 里用，要先是线性的）
+ alb_n=hex_lin(lin_hex(em+al*.54*TO_N)-lin_hex(em))/REF_N;alb_o=hex_lin(lin_hex(em+al*.54*REF_O)-lin_hex(em))/REF_O;
+#else
+ alb_n=al*.54*TO_N/REF_N;alb_o=al*.54;
 #endif
+ALBEDO=vec3(1.);
 EMISSION=OL(em);
  NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);
  ROUGHNESS=k==0?.3:1.;gl=(1.-dm)*outside;}
 void light(){
  float l=dot(NORMAL,LIGHT);float at=ATTENUATION;
+ bool nl=LIGHT_IS_DIRECTIONAL&&(sun_kind==1||sun_kind==0&&max(LIGHT_COLOR.r,max(LIGHT_COLOR.g,LIGHT_COLOR.b))<.35*PI);vec3 C=LIGHT_COLOR/PI*(nl?alb_n:alb_o);   // 灯和月光以外的小灯照原来的算
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
  // 这种设置的影子边是一格一格的：太阳擦着车身过去的地方，影子慢慢化开，不让格子露出来
- at=mix(1.,at,smoothstep(.34,.50,l));
+ at=mix(1.,at,mix(smoothstep(.38,.56,l),smoothstep(.45,.85,l),inside));
 #else
  at=smoothstep(.12,.88,at);
 #endif
- float t=smoothstep(.33,.38,l);
- if(ROUGHNESS>.9)t=mix(t,smoothstep(0.,.6,l),.6);
- DIFFUSE_LIGHT+=t*(.90+.10*smoothstep(.60,.64,l))*at*LIGHT_COLOR/PI;
- if(ROUGHNESS<.9){float h=dot(NORMAL,normalize(LIGHT+VIEW));DIFFUSE_LIGHT+=(smoothstep(.9935,.9950,h)*.55+smoothstep(.974,.977,h)*.16)*t*at*LIGHT_COLOR/PI*gl;}
+ float t=smoothstep(.22,.52,l);   // 漆面的明暗过渡放宽：大片平滑的车身（白色最明显）上，窄的分界线会弯弯曲曲像凹坑
+ if(ROUGHNESS>.9)t=mix(mix(t,smoothstep(0.,.6,l),.6),smoothstep(-.1,1.,l),inside);   // 车里的布和皮鼓鼓的，用慢慢过渡的明暗，缝线旁边不会断断续续地发白
+ DIFFUSE_LIGHT+=t*(.90+.10*smoothstep(.60,.64,l))*at*C;
+ if(ROUGHNESS<.9){float h=dot(NORMAL,normalize(LIGHT+VIEW));DIFFUSE_LIGHT+=(smoothstep(.9935,.9950,h)*.55+smoothstep(.974,.977,h)*.16)*t*at*C*gl;}
 }
