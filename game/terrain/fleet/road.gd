@@ -290,7 +290,7 @@ class Plate extends Label3D:
 		text=prefix+" %04d"%number
 		if code=="destination":text=initials[0 if zh else 1]
 
-const FINISHED = {"car_yuan":"yuan","car_xing":"xing","car_dou":"v2","car_dun":"dun","car_jiu":"jiu"}
+const FINISHED = {"car_yuan":"yuan","car_xing":"xing","car_dou":"v2","car_dun":"dun","car_jiu":"jiu","car_feng":"feng","car_he":"he"}
 # B39. Lateral clearance at the gate, in metres towards the passenger
 # side. In three single-width drives, reverse into the space instead.
 const HARBOUR_BAYS = {
