@@ -67,17 +67,28 @@ def bake(P,N,ob,mat=''):
     return ao[inv],day[inv],lam[inv]
 exec(open('/home/user/tn/mk/rotor.py').read())
 FILES=dict(洞身=('洞身',),灯和牌子=('灯_','牌子','凹洞','设备','检修门','门扇'),栏杆=('栏杆',),洞口和翼墙=('洞口','翼墙'),盖土=('盖土','藤'),挡光壳=('挡光壳',),远处=('远',));tot={};ALL={}
+import slim,pickle
+BK={};GP_={}
 for fn,pre in FILES.items():
-    o={}
     for (ob,mat),v in OB.items():
         if not ob.startswith(pre):continue
-        P,N,U,Cc=[np.concatenate([a[i] for a in v]) for i in range(4)]
-        if mat=='影':ao,day,lam=np.ones(len(P)),np.ones(len(P)),np.zeros(len(P))
-        elif mat=='叶':ao,day,lam=np.ones(len(P)),np.ones(len(P)),np.zeros(len(P))
-        else:ao,day,lam=bake(P,N,ob.lstrip('远'),mat);ao=np.ones(len(P)) if ob=='远盖土' else ao
-        o.setdefault(ob,{})[mat]=(P,N,U,np.c_[lam,day],np.c_[Cc,ao]);tot[mat]=tot.get(mat,0)+len(P)//3;ALL.setdefault(mat,[]).append(np.c_[P,lam,day,ao])
-    save(OUT+fn+'.glb',o,None,ORG);print(fn,os.path.getsize(OUT+fn+'.glb')//1024,'KB',sum(len(a[0])//3 for m_ in o.values() for a in m_.values()),'面 %.0f 秒'%(time.time()-t0),flush=True)
-np.concatenate(COL).astype(np.float32).tofile(OUT+'碰撞.bin');np.array(INST,np.float32).tofile(OUT+'草.bin')
+        P,N,U,Cc=[np.concatenate([a[i] for a in v]) for i in range(4)];gid=np.repeat([a[4] for a in v],[len(a[0]) for a in v])
+        if mat in('影','叶'):ao,day,lam=np.ones(len(P)),np.ones(len(P)),np.zeros(len(P))
+        else:ao,day,lam=bake(P,N,ob.lstrip('远'),mat);ao=np.ones(len(P)) if ob.startswith('远盖土') else ao
+        Q=(P,N,U,np.c_[lam,day],np.c_[Cc,ao]);k=gid<0;BK.setdefault(fn,{}).setdefault(ob,{}).setdefault(mat,[]).append(tuple(q[k] for q in Q));tot[mat]=tot.get(mat,0)+len(P)//3;ALL.setdefault(mat,[]).append(np.c_[P,lam,day,ao])
+        for g in np.unique(gid[~k]):b=gid==g;GP_.setdefault((slim.GI[g][0],mat),{})[int(g)]=(ob,*[q[b] for q in Q]);
+TP,back,er=slim.cluster(GP_)
+fno={ob:fn for fn,d in BK.items() for ob in d}
+for mat,g in back:
+    ob,*Q=GP_[slim.GI[g][0],mat][g];BK[fno[ob]][ob][mat].append(tuple(Q))
+print('重复零件',len(TP),'种',sum(len(t['件']) for t in TP),'件；放回',len(back),'；光差最大',[(round(a,3),b,c) for a,b,c in er[:4]])
+pickle.dump(TP,open(OUT+'零件.pkl','wb'))
+for fn,d in BK.items():
+    o={ob:{m:tuple(np.concatenate([q[i] for q in v]) for i in range(5)) for m,v in ms.items() if sum(len(q[0]) for q in v)} for ob,ms in d.items()};o={k:v for k,v in o.items() if v}
+    slim.save(OUT+fn+'.glb',o,ORG,fn!='盖土');print(fn,os.path.getsize(OUT+fn+'.glb')//1024,'KB %.0f 秒'%(time.time()-t0),flush=True)
+c_=np.concatenate(COL).reshape(-1,3);_,ix,inv=np.unique(np.round(c_,3),axis=0,return_index=True,return_inverse=True);np.r_[np.array([len(ix),len(inv)],np.uint32).view(np.uint8),c_[ix].astype(np.float32).ravel().view(np.uint8),inv.ravel().astype(np.uint32).view(np.uint8)].tofile(OUT+'碰撞.bin')
+# 草：头 7 个数（几丛、三个最小、三个格距），再是位置 uint16×3，转角、大小、红绿蓝各一个字节
+g_=np.array(INST,float).reshape(-1,8);lo=g_[:,:3].min(0) if len(g_) else np.zeros(3);sp=np.maximum(np.ptp(g_[:,:3],0),.01)/65535 if len(g_) else np.ones(3);np.r_[np.array([len(g_),*lo,*sp],np.float32).view(np.uint8),np.round((g_[:,:3]-lo)/sp).astype(np.uint16).ravel().view(np.uint8),np.round(np.c_[g_[:,3]/(2*np.pi)*255,(g_[:,4]-.8)*255,g_[:,5:8]*255]).clip(0,255).astype(np.uint8).ravel()].tofile(OUT+'草.bin')
 json.dump(dict(原点=[OX,OZ],灯=LAMPS,**GEAR),open(OUT+'灯.json','w'),ensure_ascii=False,indent=1)
 json.dump(dict(长=round(float(LEN),2),凹洞=[dict(离东口=round(c,2),哪边='右' if e>0 else '左') for c,e in NS],方向牌=SG,导向牌=BEND,灯=len([l for l in LAMPS if '沿线' in l]),石圈=[round(float(s),2) for s in RS],洞口={p.nm:dict(中心=[round(float(v),3) for v in p.c],路面高=round(p.z,3),朝外=[round(float(v),4) for v in p.o]) for p in PO},中线=np.round(at(np.arange(0,LEN+.01,2.))[0],3).tolist()),open(OUT+'尺寸和位置.json','w'),ensure_ascii=False)
 print(tot,'草',len(INST),'碰撞',sum(len(c) for c in COL)//3)

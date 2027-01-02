@@ -19,7 +19,12 @@ uniform vec3 lamp_color=vec3(1.,.78,.50);
 uniform float lamp_power=.9;
 uniform vec3 lamp_floor=vec3(.05,.048,.055);
 varying vec3 wn;varying vec3 wp;
-void vertex(){wn=(MODEL_MATRIX*vec4(NORMAL,0.)).xyz;wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
+uniform float inst=0.;          // 1 = 重复零件（MultiMesh）：UV2 是每个点跟整件比的亮暗，整件多亮在 INSTANCE_CUSTOM.xy
+void vertex(){
+	mat3 m=mat3(MODEL_MATRIX);wn=m*(NORMAL/vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])));wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	UV2.x*=8.;          // 模型里灯光存成 0 到 1，乘回来
+	if(inst>.5)UV2=vec2(UV2.x*INSTANCE_CUSTOM.x,min(UV2.y*INSTANCE_CUSTOM.y,1.));
+}
 float h1(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.11369,.13787));q+=dot(q,q.yzx+19.19);return fract((q.x+q.y)*q.z);}
 void fragment(){
 	vec3 a=hex_lin(COLOR.rgb);float far=length(VERTEX);vec3 n=normalize(wn);

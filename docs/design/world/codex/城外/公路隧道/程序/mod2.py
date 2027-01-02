@@ -133,6 +133,6 @@ dens=dens*(0 if GMAT=='沙地' else .45 if DRY>0 else 1)          # 沙地不长
 for i in np.repeat(np.arange(len(F)),rg.poisson(A_*dens)):
     a,b=rg.uniform(size=2);a,b=(1-a,1-b) if a+b>1 else (a,b);q=VG[F[i,0]]*(1-a-b)+VG[F[i,1]]*a+VG[F[i,2]]*b;INST.append((q[0],q[1]-.01,q[2],rg.uniform(0,6.28),rg.uniform(.9,1.7),*np.clip(gcol(q[0]+OX,q[2]+OZ)[0]*rg.uniform(.97,1.06),0,1)))
 # ---- 挡光壳
-pr=np.r_[[(W+.45,-.3)],np.c_[(W+.45)*np.cos(tt[::90]),SPR+(RISE+.45)*np.sin(tt[::90])],[(-W-.45,-.3)]];s=np.arange(.3,LEN-.2,2.);m=len(pr);n=len(s);V=X3(np.repeat(s,m),np.tile(pr[:,0],n),np.tile(pr[:,1],n));i,j=np.meshgrid(np.arange(n-1),np.arange(m-1),indexing='ij');a=(i*m+j).ravel();FF=np.r_[np.c_[a,a+m+1,a+1],np.c_[a,a+m,a+m+1]];add('挡光壳','影',V,np.r_[FF,FF[:,::-1]],None,(0,0,0))
+pr=np.r_[[(W+.45,-.3)],np.c_[(W+.45)*np.cos(tt[::90]),SPR+(RISE+.45)*np.sin(tt[::90])],[(-W-.45,-.3)]];s=np.arange(.3,LEN-.2,4.);m=len(pr);n=len(s);V=X3(np.repeat(s,m),np.tile(pr[:,0],n),np.tile(pr[:,1],n));i,j=np.meshgrid(np.arange(n-1),np.arange(m-1),indexing='ij');a=(i*m+j).ravel();FF=np.r_[np.c_[a,a+m+1,a+1],np.c_[a,a+m,a+m+1]];add('挡光壳','影',V,np.r_[FF,FF[:,::-1]],None,(0,0,0),N=np.tile(up,(len(V),1)))
 exec(open('/home/user/tn/mk/far.py').read())
 exec(open('/home/user/tn/mk/bake.py').read())

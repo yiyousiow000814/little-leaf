@@ -30,23 +30,24 @@ mk.TAG[0]='反光片'
 for s in np.arange(8,LEN-5,10.):
     for e in(-1,1):
         if min(abs(s-TILE0),abs(s-LEN+TILE0))<.35 or any(abs(s-c)<1.5 for c,k in NS if k==e) or any(abs(s-d['离东口'])<.9 and (d['哪边']=='右')==(e>0) for d in DV['检修门']):continue
-        T_,N_=frame(s);o=-N_*e;O=at_(s,e*W,.80);ob=f'设备_{CH(s)+1}';bx(ob,'漆',O+o*.012,T_,up,(.075,.055,.014),IR,.005);bx(ob,'反光',O+o*.026,T_,up,(.058,.038,.004),hexs('#f4efdc'),.002)
-mk.TAG[0]=''
+        T_,N_=frame(s);o=-N_*e;O=at_(s,e*W,.80);ob=f'设备_{CH(s)+1}';grp('反光片',O,np.cross(up,o),up,o);bx(ob,'漆',O+o*.012,T_,up,(.075,.055,.014),IR,.005);bx(ob,'反光',O+o*.026,T_,up,(.058,.038,.004),hexs('#f4efdc'),.002)
+grp();mk.TAG[0]=''
 # ---- 路上的检查井盖：靠边，不压在车道中间
 for i,s in enumerate(np.arange(42,LEN-10,50.) if LEN>70 else [LEN*.6]):
-    e=1 if i%2 else -1;T_,N_=frame(s);c=at_(s,e*(RH-1.25),0);ob=f'洞身_{CH(s)+1}';t=np.linspace(0,2*np.pi,33)[:-1]
+    e=1 if i%2 else -1;T_,N_=frame(s);c=at_(s,e*(RH-1.25),0);ob=f'洞身_{CH(s)+1}';t=np.linspace(0,2*np.pi,33)[:-1];grp('井盖',c,T_,up,N_)
     for r0,r1,h,co in((.40,.345,.004,hexs('#6f6c66')),(.335,.0,.006,hexs('#7f7b74'))):
         V=[v for r in(r0,r1) for v in X3(s+r*np.cos(t),e*(RH-1.25)+r*np.sin(t),np.full(32,h))];n_=32;F=[q for k in range(n_) for q in((k,(k+1)%n_,n_+(k+1)%n_),(k,n_+(k+1)%n_,n_+k))];put(ob,'铁',V,F,np.array([(v[0],v[2]) for v in V]),co,up)
     for k in range(-3,4):
         l=math.sqrt(max(.30**2-(k*.085)**2,0));a=at_(s-l,e*(RH-1.25)+k*.085,.006);b=at_(s+l,e*(RH-1.25)+k*.085,.007);bar(ob,'铁',a,b,.022,.006,hexs('#96918a'),.001)
     DV['检查井'].append(dict(离东口=round(float(s),1),哪边='右' if e>0 else '左'))
+grp()
 if LONG>=1:
     mk.TAG[0]='喇叭'
     # ---- 喇叭：每 50 米一个，左右轮流，挂在线槽上面
     for i,s in enumerate(np.arange(20,LEN-12,50.)):
-        e=1 if i%2==0 else -1;s=s+2.5;T_,N_=frame(s);o=-N_*e;ob=f'设备_{CH(s)+1}';B=at_(s,e*(W-.10),3.62);a=B+o*.16;dr_=(T_*.0+o*.85-up*.52);dr_/=np.linalg.norm(dr_)
+        e=1 if i%2==0 else -1;s=s+2.5;T_,N_=frame(s);o=-N_*e;ob=f'设备_{CH(s)+1}';B=at_(s,e*(W-.10),3.62);a=B+o*.16;grp('喇叭',B,np.cross(up,o),up,o);dr_=(T_*.0+o*.85-up*.52);dr_/=np.linalg.norm(dr_)
         bx(ob,'漆',B+o*.03,T_,up,(.05,.07,.06),IR,.008);bar(ob,'漆',B+o*.05,a,.03,.03,IR,.005);tube(ob,'漆',[a-dr_*.10,a-dr_*.02,a+dr_*.05,a+dr_*.14,a+dr_*.24,a+dr_*.255],[.055,.06,.05,.085,.17,.178],GY,18,False);bx(ob,'漆',a-dr_*.10,T_,np.cross(dr_,T_),(.045,.045,.012),GY*.9,.006);inner(ob,'漆',[a+dr_*.255,a+dr_*.14,a+dr_*.05],[.172,.085,.045],GY*.8,18);DV['喇叭'].append(dict(离东口=round(float(s),1),哪边='右' if e>0 else '左'))
-    mk.TAG[0]='摄像头'
+    grp();mk.TAG[0]='摄像头'
     # ---- 摄像头：约 100 米一个
     for i,s in enumerate(np.linspace(32.5,LEN-32.5,max(2,int(round(LEN/105))))):
         e=-1 if i%2==0 else 1;s=round(s/10)*10+3.5;s+=3. if any(abs(s-c)<1.6 and k==e for c,k in NS) else 0;T_,N_=frame(s);o=-N_*e;ob=f'设备_{CH(s)+1}';B=at_(s,e*(W-.10),3.66);w=T_*(1 if s<LEN/2 else -1);a=B+o*.34+up*.02;d=w*.93+o*.18-up*.22;d/=np.linalg.norm(d);sd=np.cross(d,up);sd/=np.linalg.norm(sd);v=np.cross(sd,d)
@@ -59,8 +60,8 @@ if LONG>=1:
         for e in(-1,1):
             s=v
             if any(abs(s-c)<8 for c,k in NS if k==e):continue          # 离凹洞近的那边不放，免得被电话牌挡住；对面墙上还有一块
-            s=spot(s,e,.3) if s==v else s;T_,N_=frame(s);o=-N_*e;u=np.cross(up,o);O=at_(s,e*W,2.32);ob=f'牌子_{CH(s)+1}';bx(ob,'漆',O+o*.014,u,up,(.27,.14,.014),hexs(C['白']),.006);sgn(ob,O+o*.030,u,up,.50,.25,((i%4)*2,R0+i//4,2,1))
-        DV['距离牌'].append(v)
+            s=spot(s,e,.3) if s==v else s;T_,N_=frame(s);o=-N_*e;u=np.cross(up,o);O=at_(s,e*W,2.32);ob=f'牌子_{CH(s)+1}';grp('距离牌',O,u,up,o);bx(ob,'漆',O+o*.014,u,up,(.27,.14,.014),hexs(C['白']),.006);sgn(ob,O+o*.030,u,up,.50,.25,((i%4)*2,R0+i//4,2,1))
+        grp();DV['距离牌'].append(v)
 if LONG>=2:
     mk.TAG[0]='电缆架'
     # ---- 顶上的电缆架：梯子形，正中间，每 2.5 米吊一次
@@ -72,15 +73,15 @@ if LONG>=2:
         strip('设备T','漆',[(.19,ht),(.19,ht+.10),(.175,ht+.10),(.175,ht+.012),(-.175,ht+.012),(-.175,ht+.10),(-.19,ht+.10),(-.19,ht),(.19,ht)],z,TY,[(1,0),(0,1),(-1,0),(0,1),(1,0),(0,1),(-1,0),(0,-1)]) if 0 else strip('设备T','漆',[(.19,ht),(.19,ht+.10),(.175,ht+.10),(.175,ht+.012),(-.175,ht+.012),(-.175,ht+.10),(-.19,ht+.10),(-.19,ht),(.19,ht)],z,TY,[(1,0),(0,1),(-1,0),(0,1),(1,0),(0,1),(-1,0),(0,-1)])
         for x,r,co in((-.11,.032,'#4a524f'),(-.035,.026,'#5a635f'),(.045,.034,'#4a524f'),(.12,.024,'#7a6858')):tube(f'设备_{k+1}','漆',X3(z,np.full(len(z),x),np.full(len(z),ht+.02+r)),r,hexs(co),7)
     for s in np.arange(a0,a1+.01,5.):
-        T_,N_=frame(s);ob=f'设备_{CH(s)+1}'
+        T_,N_=frame(s);ob=f'设备_{CH(s)+1}';grp('吊架',at_(s,0,ht),T_,up,N_)
         for x in(-.205,.205):bar(ob,'漆',at_(s,x,ht-.03),at_(s,x,VH(x)+.02),.022,.022,TY*.85,.003,up=T_)
         bar(ob,'漆',at_(s,-.23,ht-.022),at_(s,.23,ht-.022),.045,.03,TY*.85,.005)
-    mk.TAG[0]='风机'
+    grp();mk.TAG[0]='风机'
     # ---- 风机：一对一对，离洞口和彼此都超过 60 米，管子 .80 粗、3.4 米长，底下离路 5.2 米以上
     n=max(2,int(round(LEN/140)));FS=[round((LEN*(i+.5)/n-2.5)/5)*5+2.5 for i in range(n)]
     for s in FS:
         for x in(-1.55,1.55):
-            T_,N_=frame(s);ob=f'设备_{CH(s)+1}';hc=5.70;c=at_(s,x,hc);t3=at_(s+1,x,hc)-at_(s-1,x,hc);t3/=np.linalg.norm(t3);v=np.cross(N_,t3);v*=np.sign(v[1]);R=.40
+            T_,N_=frame(s);ob=f'设备_{CH(s)+1}';hc=5.70;c=at_(s,x,hc);t3=at_(s+1,x,hc)-at_(s-1,x,hc);t3/=np.linalg.norm(t3);v=np.cross(N_,t3);v*=np.sign(v[1]);R=.40;grp('风机',c,t3,v,N_)
             seg=[(-1.70,.425),(-1.67,.435),(-1.62,.425),(-1.60,R),(-.62,R),(-.60,.43),(-.55,.43),(-.53,R+.012),(.53,R+.012),(.55,.43),(.60,.43),(.62,R),(1.60,R),(1.62,.425),(1.67,.435),(1.70,.425)]
             tube(ob,'漆',[c+t3*a for a,_ in seg],[r for _,r in seg],GY,40,False);
             for q in(-1,1):          # 喇叭口里面、护网
@@ -96,20 +97,20 @@ if LONG>=2:
                 bar(ob,'漆',b+N_*.34+v*.28,b-N_*.34+v*.28,.06,.05,IR,.006)
             bx(ob,'漆',c-v*.43+t3*.0,t3,v,(.14,.05,.10),IR,.012)          # 接线盒
             GEAR['风机'].append(dict(离东口=round(s,2),离中线=x,位置=[round(float(p),3) for p in c+np.array([OX,0,OZ])],沿线=[round(float(p),4) for p in t3],叶离中心=1.02))
-    mk.TAG[0]='车道灯'
+    grp();mk.TAG[0]='车道灯'
     # ---- 车道灯：对着自己这边的车，绿箭头；对面那条的背面不亮。洞口进去 30 米和每两对风机中间
     for s in [30.]+[(a+b)/2 for a,b in zip(FS[:-1],FS[1:])]+[LEN-30.]:
         s=round((s-2.5)/5)*5+2.5
         if round(s/5)%2==0:s+=1.6
         T_,N_=frame(s);ob=f'设备_{CH(s)+1}'
         for x in(-1.8,1.8):
-            w=-T_ if x<0 else T_;c=at_(s,x,5.28)          # 靠左走：左边车道的车往 s 大的方向开，看到的是朝 s 小的一面
+            w=-T_ if x<0 else T_;c=at_(s,x,5.28);grp('车道灯',c,np.cross(up,w),up,w)          # 靠左走：左边车道的车往 s 大的方向开，看到的是朝 s 小的一面
             bx(ob,'漆',c,N_,up,(.30,.30,.09),hexs('#2c3231'),.02);u=np.cross(up,w)
             for q in(-1,1):bx(ob,'漆',c+N_*q*.31+w*.05,N_,up,(.012,.31,.15),hexs('#2c3231'),.004)
             bx(ob,'漆',c+up*.31+w*.05,N_,up,(.32,.012,.15),hexs('#2c3231'),.004)
             GA=[(-.045,.17),(.045,.17),(.045,-.02),(.13,-.02),(0,-.19),(-.13,-.02),(-.045,-.02)];V=[c+w*.097+u*a+up*b for a,b in GA];put(ob,'反光',V,[(0,1,2),(0,2,6),(3,4,5),(2,3,5),(2,5,6)],None,hexs('#6fe0a0'),w)
             for q in(-.2,.2):bar(ob,'漆',c+N_*q+up*.30,at_(s,x+q,VH(x+q)+.02),.03,.03,IR,.004,up=T_)
-        DV['车道灯'].append(round(s,1))
+        grp();DV['车道灯'].append(round(s,1))
     bd={round(a['离东口'],1) for a in GEAR['风机']};GEAR['风机间距']=[round(b-a,1) for a,b in zip(FS[:-1],FS[1:])]
 mk.TAG[0]='名牌'
 # ---- 洞口名牌：拱心石上面一块石板，字由场景自己写

@@ -3,14 +3,8 @@ from lay import *
 import struct
 import embreex.rtcore_scene as _rs
 from embreex.mesh_construction import TriangleMesh as _TM
-def glb(f):
-    b=open(f,'rb').read();n=struct.unpack('<I',b[12:16])[0];j=json.loads(b[20:20+n]);B=b[28+n:];T=[]
-    def A(i):q=j['accessors'][i];v=j['bufferViews'][q['bufferView']];t={5126:np.float32,5125:np.uint32,5123:np.uint16}[q['componentType']];c={'VEC3':3,'SCALAR':1}[q['type']];return np.frombuffer(B,t,q['count']*c,v.get('byteOffset',0)).reshape(-1,c)
-    for nd in j['nodes']:
-        if 'mesh' not in nd:continue
-        o=np.array(nd.get('translation',(0,0,0)))
-        for p in j['meshes'][nd['mesh']]['primitives']:T.append((A(p['attributes']['POSITION'])+o)[A(p['indices']).ravel()].reshape(-1,3,3))
-    return np.concatenate(T)
+from slim import read
+def glb(f):return np.concatenate([t for *_,t in read(f)])
 S=_rs.EmbreeScene();_TM(S,np.concatenate([glb(OUT+f) for f in('洞身.glb','洞口和翼墙.glb','灯和牌子.glb')]).astype(np.float32))
 up=np.array([0,1.,0]);n_=0;bad=[]
 for p in PO:

@@ -1,7 +1,7 @@
 """做模型的小工具：石块（倒角）、方料、圆管、扫掠、写 glb。坐标：X=地图x-4140，Y=海拔，Z=地图y-2860"""
 import json,struct,numpy as np,shapely as sh
 from shapely.geometry import Polygon,box as B2
-from lay import OX,OZ;RG=np.random.default_rng(28)
+from lay import OX,OZ;from slim import CUR,GI;RG=np.random.default_rng(28)
 OB={}         # (物件,材质) -> 列表
 def hexs(h):h=h.lstrip('#');return np.array([int(h[i:i+2],16)/255 for i in(0,2,4)])
 def tone(h,k=.04,r=None):r=r or RG;c=hexs(h) if isinstance(h,str) else np.array(h);return np.clip(c*(1+r.normal(0,k))+r.normal(0,k*.10,3),0,1)
@@ -22,7 +22,7 @@ def _add(ob,mat,V,F,uv=None,col=(1,1,1),smooth=False,N=None):
         for j in range(3):np.add.at(t,inv[F[:,j]],n)
         t/=np.maximum(np.linalg.norm(t,axis=1),1e-9)[:,None];nn=t[inv[F]].reshape(-1,3)
     else:nn=np.repeat(n/l[:,None],3,0)
-    P=V[F].reshape(-1,3);U=np.zeros((len(P),2)) if uv is None else np.asarray(uv,float)[F].reshape(-1,2);C=np.tile(col,(len(P),1)) if col.ndim==1 else col[F].reshape(-1,3);OB.setdefault((ob,mat),[]).append((P,nn,U,C))
+    P=V[F].reshape(-1,3);U=np.zeros((len(P),2)) if uv is None else np.asarray(uv,float)[F].reshape(-1,2);C=np.tile(col,(len(P),1)) if col.ndim==1 else col[F].reshape(-1,3);OB.setdefault((ob,mat),[]).append((P,nn,U,C,CUR[0]))
 def fix(c):return c if Polygon(c).exterior.is_ccw else c[::-1]
 def inset(c,b):
     a=np.roll(c,1,0);e=np.roll(c,-1,0);u=c-a;v=e-c;u/=np.maximum(np.hypot(*u.T),1e-9)[:,None];v/=np.maximum(np.hypot(*v.T),1e-9)[:,None];n1=np.c_[-u[:,1],u[:,0]];n2=np.c_[-v[:,1],v[:,0]];m=n1+n2;k=np.maximum((m*n1).sum(1),.3);return c+m/k[:,None]*b
@@ -99,7 +99,7 @@ def bx(ob,mat,c,u,v,h,col,b=.01):       # 方料：中心、两根轴、三个�
 def bar(ob,mat,a,b,w,t,col,bev=.006,up=(0,1,0)):  # 从 a 到 b 的方条：宽 w（水平），厚 t（up 方向）
     a,b=np.array(a,float),np.array(b,float);d=b-a;L=np.linalg.norm(d);up=np.array(up,float);up=up if abs(d@up)/L<.95 else np.array([1.,0,0]);bx(ob,mat,(a+b)/2,d,up,(L/2,t/2,w/2),col,bev)
 def tube(ob,mat,P,r,col,n=8,cap=True):
-    P=np.array(P,float);m=len(P);T=np.gradient(P,axis=0);T/=np.linalg.norm(T,axis=1)[:,None];r=np.broadcast_to(r,(m,));up=np.array([0,1.,0]) if abs(T[0,1])<.9 else np.array([1.,0,0]);V=[];NN=[];a=np.linspace(0,2*np.pi,n,endpoint=False)
+    P=np.array(P,float);m=len(P);T=np.gradient(P,axis=0);T/=np.linalg.norm(T,axis=1)[:,None];r=np.broadcast_to(r,(m,));up=np.array([0,1.,0]) if abs(T[0,1])<.9 else (np.array([1.,0,0]) if CUR[0]<0 else GI[CUR[0]][2][:,0]);V=[];NN=[];a=np.linspace(0,2*np.pi,n,endpoint=False)
     for i in range(m):
         s=np.cross(up,T[i]);s/=np.linalg.norm(s);t=np.cross(T[i],s);d=np.cos(a)[:,None]*s+np.sin(a)[:,None]*t;V.append(P[i]+d*r[i]);NN.append(d)
     V=np.concatenate(V);NN=np.concatenate(NN);F=[]

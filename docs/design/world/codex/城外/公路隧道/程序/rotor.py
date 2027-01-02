@@ -11,4 +11,4 @@ if GEAR['风机']:
     o={}
     for (ob,mat),v in mk.OB.items():
         P,N,U,Cc=[np.concatenate([a[i] for a in v]) for i in range(4)];n_=len(P);o.setdefault('风机叶',{})[mat]=(P,N,U,np.c_[np.full(n_,.30),np.zeros(n_)],np.c_[Cc,np.full(n_,.72)])
-    save(OUT+'风机叶.glb',o,None);mk.OB=_ob
+    __import__('slim').save(OUT+'风机叶.glb',o,{},False);mk.OB=_ob

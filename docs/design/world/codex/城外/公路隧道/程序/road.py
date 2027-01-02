@@ -13,9 +13,9 @@ s=9.
 while s<LEN-4:
     T_,N_=frame(s);near=any(a-20<s<b+20 for a,b in bends)
     for x in((0.,) if not NAR else ())+(-LANE-.16,LANE+.16):
-        c=X3(np.array([s]),np.array([x]),np.array([.004]))[0];ob=f'洞身_{CH(s)+1}';bx(ob,'石',c+up*.012,T_,up,(.060,.013,.065),hexs('#d9d3c4'),.006)
+        c=X3(np.array([s]),np.array([x]),np.array([.004]))[0];ob=f'洞身_{CH(s)+1}';grp('路钉',c,T_,up,N_);bx(ob,'石',c+up*.012,T_,up,(.060,.013,.065),hexs('#d9d3c4'),.006)
         for q in(-1,1):bx(ob,'反光',c+up*.0135+T_*q*.0585,T_,up,(.003,.009,.052),hexs('#fff6dc'),.001)
-        RD['路钉']+=1
+        grp();RD['路钉']+=1
     s+=9. if near else 18.
 # ---- 直行箭头：进洞 20 米一个，长的洞每 130 米左右再一个。左边的车往 s 大的方向开
 def arrow(s,x,d):
