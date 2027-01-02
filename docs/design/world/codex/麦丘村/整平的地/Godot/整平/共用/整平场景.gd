@@ -152,6 +152,17 @@ func _leaf(m: Mesh) -> Material:
 			_mats["leaf"] = q
 	return _mats["leaf"]
 
+## 天光和太阳跟着时间走。进场景叫一次，以后每次换时间或天气再叫一次，用的数字跟 11090、人行道那两包一样：
+##   白天 set_light(0.725)；晚上 set_light(0.725, true, Vector3(.115,.19,.40), Vector3(.15,.22,.43))
+## 不叫的话，晚上的草和石墙会像白天一样亮。
+func set_light(exposure: float, aces := true, day_sky := Vector3.ONE, sun := Vector3.ONE) -> void:
+	for 材质 in _mats.values():
+		if 材质 is ShaderMaterial:
+			材质.set_shader_parameter("exposure", exposure)
+			材质.set_shader_parameter("aces", aces)
+			材质.set_shader_parameter("day_sky", day_sky)
+			材质.set_shader_parameter("sun_k", sun)
+
 var _mats := {}
 func _shaded(q: Material) -> Material:
 	if q == null: return null
