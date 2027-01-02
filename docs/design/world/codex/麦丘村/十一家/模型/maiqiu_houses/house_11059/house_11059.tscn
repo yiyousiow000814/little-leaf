@@ -1,0 +1,108 @@
+[gd_scene load_steps=26 format=3]
+
+[ext_resource type="Script" path="res://maiqiu_houses/house_day.gd" id="s"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/house_body.glb" id="house_body"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/window_rooms.glb" id="window_rooms"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/house_roof.glb" id="house_roof"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/door_M1_down.glb" id="door_M1_down"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/door_M1_up.glb" id="door_M1_up"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/door_M2.glb" id="door_M2"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/door_lamp.glb" id="door_lamp"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/front_steps.glb" id="front_steps"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/stair_rail.glb" id="stair_rail"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/back_step.glb" id="back_step"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/rain_barrel.glb" id="rain_barrel"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/bench.glb" id="bench"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/cart.glb" id="cart"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/pumpkins.glb" id="pumpkins"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/egg_basket_1.glb" id="egg_basket_1"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/egg_basket_2.glb" id="egg_basket_2"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/side_wall_left.glb" id="side_wall_left"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/side_wall_right.glb" id="side_wall_right"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/wheat_sheaf.glb" id="wheat_sheaf"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/shop_sign.glb" id="shop_sign"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/collision.glb" id="collision"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/far.glb" id="far"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/roof_shadow.glb" id="roof_shadow"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/wall_shadow.glb" id="wall_shadow"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11059/rail_shadow.glb" id="rail_shadow"]
+
+[node name="House11059" type="Node3D"]
+script = ExtResource("s")
+world_position = Vector3(7405.74, 71.7, 8596.4)
+world_rotation_y = 212.574
+leaves = {"M1_下": ["door_M1_down", 90.0, 1.1, 1.05, false], "M1_上": ["door_M1_up", 90.0, 1.1, 1.125, true], "M2": ["door_M2", 90.0, 0.9, 2.18, false]}
+spill = PackedVector3Array(-6.80, 1.6, -2.46, 6.80, 1.6, -2.46, 6.80, 1.6, -8.14, 1.77, 1.6, -10.70, -0.52, 1.6, -10.70, -3.40, 1.6, -10.70, -6.80, 1.6, -7.54, -2.60, 1.6, 1.20, 3.55, 1.6, 1.20)
+small_things = PackedStringArray("front_steps", "stair_rail", "back_step", "rain_barrel", "bench", "cart", "pumpkins", "egg_basket_1", "egg_basket_2", "side_wall_left", "side_wall_right", "wheat_sheaf", "shop_sign")
+
+[node name="Outside" type="Node3D" parent="."]
+
+[node name="house_body" parent="Outside" instance=ExtResource("house_body")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 0.0, 0.0, 0.0)
+
+[node name="window_rooms" parent="." instance=ExtResource("window_rooms")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 0.0, 0.0, 0.0)
+
+[node name="house_roof" parent="Outside" instance=ExtResource("house_roof")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 0.0, 0.0, 0.0)
+
+[node name="door_M1_down" parent="Outside" instance=ExtResource("door_M1_down")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 0.51, 0.0, -0.223)
+
+[node name="door_M1_up" parent="Outside" instance=ExtResource("door_M1_up")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 0.51, 1.055, -0.223)
+
+[node name="door_M2" parent="Outside" instance=ExtResource("door_M2")]
+transform = Transform3D(-1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, -1.000000, 4.95, 0.0, -9.277)
+
+[node name="door_lamp" parent="Outside" instance=ExtResource("door_lamp")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 0.12, 2.12, 0.0)
+
+[node name="front_steps" parent="Outside" instance=ExtResource("front_steps")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 0.0, 0.0, 0.0)
+
+[node name="stair_rail" parent="Outside" instance=ExtResource("stair_rail")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 0.0, 0.0, 0.0)
+
+[node name="back_step" parent="Outside" instance=ExtResource("back_step")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 4.5, -0.02, -9.7)
+
+[node name="rain_barrel" parent="Outside" instance=ExtResource("rain_barrel")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 6.06, -0.14, -1.38)
+
+[node name="bench" parent="Outside" instance=ExtResource("bench")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 3.75, -1.4097, 0.32)
+
+[node name="cart" parent="Outside" instance=ExtResource("cart")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -4.34, -1.1881, 0.8)
+
+[node name="pumpkins" parent="Outside" instance=ExtResource("pumpkins")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -4.34, -0.5561, 0.8)
+
+[node name="egg_basket_1" parent="Outside" instance=ExtResource("egg_basket_1")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -3.98, -0.5659, 0.88)
+
+[node name="egg_basket_2" parent="Outside" instance=ExtResource("egg_basket_2")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -3.5, -0.5791, 0.72)
+
+[node name="side_wall_left" parent="Outside" instance=ExtResource("side_wall_left")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 0.0, 0.0, 0.0)
+
+[node name="side_wall_right" parent="Outside" instance=ExtResource("side_wall_right")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 0.0, 0.0, 0.0)
+
+[node name="wheat_sheaf" parent="Outside" instance=ExtResource("wheat_sheaf")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 0.0, 4.3, 0.13)
+
+[node name="shop_sign" parent="Outside" instance=ExtResource("shop_sign")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 3.02, 3.42, 0.0)
+
+[node name="collision" parent="." instance=ExtResource("collision")]
+
+[node name="far" parent="." instance=ExtResource("far")]
+
+[node name="roof_shadow" parent="." instance=ExtResource("roof_shadow")]
+
+[node name="wall_shadow" parent="." instance=ExtResource("wall_shadow")]
+
+[node name="rail_shadow" parent="." instance=ExtResource("rail_shadow")]
