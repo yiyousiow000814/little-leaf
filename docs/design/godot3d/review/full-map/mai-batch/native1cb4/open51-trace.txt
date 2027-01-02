@@ -1,0 +1,11 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+
+MAI_BATCH2_INSTALL valid=true preflight_ms=3335 static_memory_delta=93601961
+Archipelago 0f106335ae3e0f0a1d6ce018573d2dc2add4149c tiles 851 grid 4668.0x2934.0
+DEVICE NVIDIA GeForce RTX 3090 (1920, 1080) 0
+OPEN 11051day 18/18 checks 23
+SHOT 11051day (7311.487, 69.54, 8658.735) 14.0 (1920, 1080) true
+PERF 11051day 5088 60010428 84.785264321061 focus true
+OPEN 11051day 18/18 checks 5434
+COUNTERS 5435

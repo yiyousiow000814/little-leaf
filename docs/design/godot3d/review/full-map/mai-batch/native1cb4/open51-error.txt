@@ -1,0 +1,26 @@
+WARNING: Loaded resource as image file, this will not work on export: 'res://look/leaf.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+   at: load_from_file (core/io/image.cpp:2766)
+   GDScript backtrace (most recent call first):
+       [0] painted (res://look/grove.gd:41)
+       [1] material (res://look/grove.gd:48)
+       [2] setup (res://look/style.gd:93)
+       [3] install (res://terrain/worldlight.gd:74)
+       [4] _ready (res://terrain/world.gd:670)
+       [5] run (<home>/LittleLeafGodot3D/QA3D/SnowGate740/resume765/maiBatch/native1cb4/scripts/compare.gd:60)
+WARNING: Loaded resource as image file, this will not work on export: 'res://look/blossom.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+   at: load_from_file (core/io/image.cpp:2766)
+   GDScript backtrace (most recent call first):
+       [0] painted (res://look/grove.gd:41)
+       [1] blossom (res://look/grove.gd:53)
+       [2] setup (res://look/style.gd:93)
+       [3] install (res://terrain/worldlight.gd:74)
+       [4] _ready (res://terrain/world.gd:670)
+       [5] run (<home>/LittleLeafGodot3D/QA3D/SnowGate740/resume765/maiBatch/native1cb4/scripts/compare.gd:60)
+WARNING: B20: land source changed; retain original light styles pending review
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://terrain/places/world_lamps.gd:204)
+       [1] install (res://terrain/places/world_lamps.gd:194)
+       [2] install (res://terrain/worldlight.gd:103)
+       [3] _ready (res://terrain/world.gd:670)
+       [4] run (<home>/LittleLeafGodot3D/QA3D/SnowGate740/resume765/maiBatch/native1cb4/scripts/compare.gd:60)

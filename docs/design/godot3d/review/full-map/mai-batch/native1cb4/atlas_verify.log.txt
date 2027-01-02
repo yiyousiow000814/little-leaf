@@ -1,0 +1,4 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+MAI JOINT ATLAS EXACT { "ok": true, "owners": 11, "cells": 11213, "records": 152419 } ms 73.751
+MAI JOINT ATLAS GUARD 16 checks 0 fail
