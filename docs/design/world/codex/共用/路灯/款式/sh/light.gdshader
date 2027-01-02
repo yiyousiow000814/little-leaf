@@ -1,5 +1,11 @@
 shader_type spatial;
-render_mode cull_disabled, unshaded, shadows_disabled;
+// The lamp itself. By day a piece of milk glass that takes the sun, by night it shines (2 Jan 2027).
+render_mode cull_disabled, specular_disabled;
 uniform vec3 hue : source_color = vec3(1.);
 uniform float power = 1.6; uniform float lit = 1.;
-void fragment(){ ALBEDO = mix(vec3(.85),hue*power,lit); }
+uniform vec3 glass : source_color = vec3(.949,.902,.808); // #F2E6CE
+void fragment(){
+	float f = 1.-clamp(abs(dot(normalize(NORMAL),VIEW)),0.,1.);
+	ALBEDO = mix(glass,vec3(.80,.90,.98),pow(f,2.2)*.5)*(1.-lit); EMISSION = hue*power*lit+(1.-lit)*vec3(.14,.11,.07); ROUGHNESS = .6;
+}
+void light(){ float k = dot(NORMAL,LIGHT); DIFFUSE_LIGHT += LIGHT_COLOR/PI*ATTENUATION*(.92*smoothstep(-.12,.42,k)+.3*smoothstep(.0,.7,-k)); }

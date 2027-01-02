@@ -21,9 +21,9 @@ static func grain() -> Texture2D:
 	return cache["_g"]
 static func col(c: String) -> Color: return Color(c)
 static func stuff(place: String, n: String) -> Material:
+	if place.begins_with("小叶") and n=="铁": return sh("stuff",{kind=1,base=col("2c5a40"),dark=col("142c24"),wash=col("ffe08c"),sky=col("8fa8e8")})
 	if place.begins_with("小叶") and n=="光_叶": return sh("sprout",{kind=0,fibre=grain(),power=1.5 if place.ends_with("墙上") else 1.})
 	if place.begins_with("小叶") and n=="光_滴": return sh("sprout",{kind=1,fibre=grain()})
-	if place.begins_with("小叶") and n=="铁": return sh("stuff",{kind=1,base=col("2c5a40"),dark=col("142c24"),wash=col("ffe08c"),sky=col("8fa8e8")})
 	if place.begins_with("森林") and n=="木": return sh("stuff",{kind=3,base=col("8a5a38"),dark=col("4a2e20"),wash=col("ffb04c"),sky=col("7f8ad8")})
 	if place.begins_with("小村子") and n=="木": return sh("stuff",{kind=3,base=col("a07a58"),dark=col("5e4436"),wash=col("ffa858"),sky=col("7f8ad8")})
 	if place.begins_with("红") and n=="石": return sh("stuff",{kind=5,base=col("a8705a"),dark=col("6a4038"),wash=col("ffb060"),sky=col("8d86d0")})
@@ -77,6 +77,8 @@ static func stuff(place: String, n: String) -> Material:
 		"光_月": return sh("glow2",{kind=3,fibre=grain(),power=1.45 if place.ends_with("墙上") else 1.})
 		"光_白": return sh("light",{hue=col("ffe9c6"),power=1.75})
 		"光_芯": return sh("light",{hue=col("ffe9bf"),power=1.9})
+		"光_背": return sh("light",{hue=col("ffe9c6"),power=1.1})
+		"光_缝": return sh("light",{hue=col("ffa447"),power=1.25,glass=col("e8a65c")})
 		"光_槽": return sh("light",{hue=col("ffd79a"),power=1.7})
 		"光_纸": return sh("paper",{span=2.4+(LIFT[2] if LIFT.size() else 0.),wall=place.ends_with("檐下"),leaves=tex("paper.png"),fibre=grain()})
 		"光_玻璃":
@@ -113,7 +115,7 @@ static func make(full: String, lights := true, black := false) -> Node3D:
 	if lights:
 		for n in j.nodes:
 			if not n.has("extras") or not n.extras.has("p"): continue
-			var e = n.extras; var l := OmniLight3D.new(); l.position = Vector3(e.p[0],e.p[1],e.p[2]); l.light_color = Color(e.c); l.light_energy = e.e; l.omni_range = e.r; l.omni_attenuation = 1.15; l.light_specular = .3; l.light_cull_mask = 1 if place.begins_with("红") or place.begins_with("云端") or place.begins_with("樱花") or place.begins_with("长桥") or place.begins_with("雾泉") or place.begins_with("雪笠") or place.begins_with("千层") or place.begins_with("贝壳") else 0xFFFFF
+			var e = n.extras; var l := OmniLight3D.new(); l.position = Vector3(e.p[0],e.p[1],e.p[2]); l.light_color = Color(e.c); l.light_energy = e.e; l.omni_range = e.r; l.omni_attenuation = 1.15; l.light_specular = .3; l.light_cull_mask = 1 if place.begins_with("红") or place.begins_with("云端") or place.begins_with("樱花") or place.begins_with("长桥") or place.begins_with("雾泉") or place.begins_with("雪笠") or place.begins_with("千层") or place.begins_with("贝壳") or place.begins_with("小村子") else 0xFFFFF
 			if place.begins_with("沙漠") and e.e!=.4: l.light_projector = tex("slit.png"); l.shadow_enabled = true; l.light_energy *= 1.35
 			if place.begins_with("枫"): l.light_projector = tex("cast.png"); l.shadow_enabled = true; l.light_energy *= 1.25
 			o.add_child(l)
