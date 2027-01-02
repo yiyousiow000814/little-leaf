@@ -1,0 +1,1482 @@
+{
+  "status": "HOLD - actual steel seam, road source disagreement, shared shader scope",
+  "design": "93a794301511ca44cfb05b8c38ff406515c43f35",
+  "runtime_read": "0b8f103e800418d4fda44a13c3c9d3f67a607987",
+  "latest_runtime_rechecked": "5c88dc0318bca07d7f251a8e5ac41f22e8becab5",
+  "source_exact_files": [
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/look/anime_color.gdshaderinc",
+      "target": "game/look/anime_color.gdshaderinc",
+      "git_blob": "e74739ce06c572c3066c9fb6cba80d52e05c9db6",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/look/画面参数.json",
+      "target": "game/look/画面参数.json",
+      "git_blob": "d73a20416eec299cf70a48433c828139079f004b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/look/颜色.gdshaderinc",
+      "target": "game/look/颜色.gdshaderinc",
+      "git_blob": "baa99aa56cdfdc5abed4ab1259e5180deaa48091",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/clear.gdshader",
+      "target": "game/terrain/stations/clear.gdshader",
+      "git_blob": "9d7e49934e94b6572b4f584a65e03e2801675e03",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/coat.gdshader",
+      "target": "game/terrain/stations/coat.gdshader",
+      "git_blob": "1fe995ac8cc6b300caa2a661e78f0b49d1be1aea",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/foliage.gdshader",
+      "target": "game/terrain/stations/foliage.gdshader",
+      "git_blob": "7417f57cd14718b3061c22c78a17cafab3e4d2e6",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/lift.gd",
+      "target": "game/terrain/stations/lift.gd",
+      "git_blob": "b9c31c8171f21f3c4a0a1e86048d0a0fde476a94",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/mirror.gdshader",
+      "target": "game/terrain/stations/mirror.gdshader",
+      "git_blob": "aa6b76ac6201df5f096f761deef8d71a93d8a6f9",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/pane.gdshader",
+      "target": "game/terrain/stations/pane.gdshader",
+      "git_blob": "98902047c138680c8ab7731441fe2a5497a017b8",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/rail_shadow.gdshader",
+      "target": "game/terrain/stations/rail_shadow.gdshader",
+      "git_blob": "4ffdf18b212af461e3111f6bcb99cc849e6df174",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/10.tres",
+      "target": "game/terrain/stations/sea/material/10.tres",
+      "git_blob": "7426eb199f06c3cb5ed72b02b1beabac4593b614",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/11.tres",
+      "target": "game/terrain/stations/sea/material/11.tres",
+      "git_blob": "0ed76c18cece6bec84119eca12328eec9461b9c5",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/12.tres",
+      "target": "game/terrain/stations/sea/material/12.tres",
+      "git_blob": "ed68d2bffbc13eafcc0e7fbb59d5482c4bb1319d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/13.tres",
+      "target": "game/terrain/stations/sea/material/13.tres",
+      "git_blob": "43aadca505a1d532c3e5dd96cea7289cb8c885bf",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/6.tres",
+      "target": "game/terrain/stations/sea/material/6.tres",
+      "git_blob": "2e53fab9931e154cb32fa0b0934b106fc2366d6f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/7.tres",
+      "target": "game/terrain/stations/sea/material/7.tres",
+      "git_blob": "fd884ad8ffb630cd001923d76e19a73a42658cda",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/8.tres",
+      "target": "game/terrain/stations/sea/material/8.tres",
+      "git_blob": "3070457d0862a75b07008f4554fc0e3df7880538",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/9.tres",
+      "target": "game/terrain/stations/sea/material/9.tres",
+      "git_blob": "81d60bfd181e749fbbbcc9ca14d83505b9afec88",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/board.tres",
+      "target": "game/terrain/stations/sea/material/board.tres",
+      "git_blob": "024139300d969545023f283bd5a4766760e351f1",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/glass.tres",
+      "target": "game/terrain/stations/sea/material/glass.tres",
+      "git_blob": "a904806e7bfb2bc5f589990aa5056c82d6faa1d0",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/glass_clear.tres",
+      "target": "game/terrain/stations/sea/material/glass_clear.tres",
+      "git_blob": "010bb1a103f5b99ec572378edbe0cea79e7224e3",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/in_board.tres",
+      "target": "game/terrain/stations/sea/material/in_board.tres",
+      "git_blob": "e8f83be1768929849e0e71e4eec1da01e727132f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/in_glass_clear.tres",
+      "target": "game/terrain/stations/sea/material/in_glass_clear.tres",
+      "git_blob": "38a41dfc57f4a77017ed03caad14ce7a58256e47",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/in_lamp_paper.tres",
+      "target": "game/terrain/stations/sea/material/in_lamp_paper.tres",
+      "git_blob": "3ffc5ec90d97d8f9536567bd365f575720c99b16",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/in_paint.tres",
+      "target": "game/terrain/stations/sea/material/in_paint.tres",
+      "git_blob": "df5ae8aca0f1a35df91e2b333d53d10baa9612f1",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/in_rough.tres",
+      "target": "game/terrain/stations/sea/material/in_rough.tres",
+      "git_blob": "033eba987875bde45daeb230511731e4e4714164",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/in_stone.tres",
+      "target": "game/terrain/stations/sea/material/in_stone.tres",
+      "git_blob": "68b12ffbebc1230113a263665b05682d052fb666",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/in_wood.tres",
+      "target": "game/terrain/stations/sea/material/in_wood.tres",
+      "git_blob": "34d5da74c2c28376e648e913742a22cf11c736a5",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/lamp_21.tres",
+      "target": "game/terrain/stations/sea/material/lamp_21.tres",
+      "git_blob": "f8d3ff545192c1393a62eea7ca66c858f4fd14ec",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/lamp_22.tres",
+      "target": "game/terrain/stations/sea/material/lamp_22.tres",
+      "git_blob": "b1a6b57fa5e83f797a0a97d0c8bd83c58b53b029",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/lamp_23.tres",
+      "target": "game/terrain/stations/sea/material/lamp_23.tres",
+      "git_blob": "7016dfd8bee2b38530d4a1ae30d46c05530a5647",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/lamp_24.tres",
+      "target": "game/terrain/stations/sea/material/lamp_24.tres",
+      "git_blob": "275b0f827776ddd9e402f2d9c7c301e0a18cf869",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/lamp_25.tres",
+      "target": "game/terrain/stations/sea/material/lamp_25.tres",
+      "git_blob": "431e3d9dea1a409f1ffa3b8474c56072f64bc37c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/lamp_26.tres",
+      "target": "game/terrain/stations/sea/material/lamp_26.tres",
+      "git_blob": "44785f2bc26a3fddc3364105cae1984eea2d956a",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/lamp_27.tres",
+      "target": "game/terrain/stations/sea/material/lamp_27.tres",
+      "git_blob": "18f7ab47630f6c28f382326c93a94f935461188a",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/lamp_paper.tres",
+      "target": "game/terrain/stations/sea/material/lamp_paper.tres",
+      "git_blob": "17fd2c22c0e40de46683aea11683d980439a5122",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/leaf.tres",
+      "target": "game/terrain/stations/sea/material/leaf.tres",
+      "git_blob": "f974ae4152e2791a32cbffaa4e02d46c3ea0abf3",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/paint.tres",
+      "target": "game/terrain/stations/sea/material/paint.tres",
+      "git_blob": "c3f39ee5c51ae303bd68b72e494084f98ea79871",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/rough.tres",
+      "target": "game/terrain/stations/sea/material/rough.tres",
+      "git_blob": "26346582f2d2fc7cf4f19faa2adbbfd038f1828b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/sign_font.tres",
+      "target": "game/terrain/stations/sea/material/sign_font.tres",
+      "git_blob": "1ad8a609a66e2b06401542fb442a945e899e7c6c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/sign_light.tres",
+      "target": "game/terrain/stations/sea/material/sign_light.tres",
+      "git_blob": "54a87211e962d4cf91ad7f94cab883842258853e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/stone.tres",
+      "target": "game/terrain/stations/sea/material/stone.tres",
+      "git_blob": "59576d3a63c6062998b4a35117576319d407c28a",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/material/wood.tres",
+      "target": "game/terrain/stations/sea/material/wood.tres",
+      "git_blob": "4060516b7dd4262be0f43ca643e378527bdd7440",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/ballast.res",
+      "target": "game/terrain/stations/sea/mesh/ballast.res",
+      "git_blob": "af9d74cf3d5c0bf4654c3d136c9fed472a2fa1ce",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/board_grain.res",
+      "target": "game/terrain/stations/sea/mesh/board_grain.res",
+      "git_blob": "62cce7a2aa4099f68245775fab7fc5928148a642",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/buffers.res",
+      "target": "game/terrain/stations/sea/mesh/buffers.res",
+      "git_blob": "07f7a8d6c329dee835a32c71e6d1c337729045e9",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/canopy_middle_0.res",
+      "target": "game/terrain/stations/sea/mesh/canopy_middle_0.res",
+      "git_blob": "5a928164af829b9404bf0fd6f9bc429cd08bb8e9",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/canopy_middle_1.res",
+      "target": "game/terrain/stations/sea/mesh/canopy_middle_1.res",
+      "git_blob": "94daa236ef0e59356ab0ba686fd0306e97d7c752",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/canopy_middle_2.res",
+      "target": "game/terrain/stations/sea/mesh/canopy_middle_2.res",
+      "git_blob": "8f3b54e7a3d2933241f9eb71ddac7e1a551ee66f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/canopy_middle_roof_0.res",
+      "target": "game/terrain/stations/sea/mesh/canopy_middle_roof_0.res",
+      "git_blob": "f408689bbe8df44057401fc5801107155d1955c4",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/canopy_middle_roof_1.res",
+      "target": "game/terrain/stations/sea/mesh/canopy_middle_roof_1.res",
+      "git_blob": "9e12d02421b2ca6fc2debbebcbea6cff2692fc80",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/canopy_middle_roof_2.res",
+      "target": "game/terrain/stations/sea/mesh/canopy_middle_roof_2.res",
+      "git_blob": "7ff22e8772ab88d4e482f2676fc2b25b1b413e5d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/canopy_middle_roof_w1.res",
+      "target": "game/terrain/stations/sea/mesh/canopy_middle_roof_w1.res",
+      "git_blob": "741b74cfab506f2d3e1ed0bb2b4d690d3adb0d88",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/canopy_middle_roof_w2.res",
+      "target": "game/terrain/stations/sea/mesh/canopy_middle_roof_w2.res",
+      "git_blob": "e99beffe80eb1a47a7840ae0484de9a7e8dab751",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/canopy_middle_roof_w3.res",
+      "target": "game/terrain/stations/sea/mesh/canopy_middle_roof_w3.res",
+      "git_blob": "af663f801713cd33b9f918faa03a7148e1d24ee0",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/canopy_middle_w1.res",
+      "target": "game/terrain/stations/sea/mesh/canopy_middle_w1.res",
+      "git_blob": "e69bdbf9792541f417eb06bee722a88537a86ab6",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/canopy_middle_w2.res",
+      "target": "game/terrain/stations/sea/mesh/canopy_middle_w2.res",
+      "git_blob": "d374a30ec9890a7ce7e7fbe9518cbd3a4634297f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/canopy_middle_w3.res",
+      "target": "game/terrain/stations/sea/mesh/canopy_middle_w3.res",
+      "git_blob": "7d32c33ad7840c4687d15430fbad81f3136e6c60",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/canopy_west_0.res",
+      "target": "game/terrain/stations/sea/mesh/canopy_west_0.res",
+      "git_blob": "e9f68f9f69b57b99421b0fcb6a0b9f19dc3a41d4",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/canopy_west_1.res",
+      "target": "game/terrain/stations/sea/mesh/canopy_west_1.res",
+      "git_blob": "a6c79f04785fef960ce58cb5c91708c20b076ff7",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/canopy_west_roof_0.res",
+      "target": "game/terrain/stations/sea/mesh/canopy_west_roof_0.res",
+      "git_blob": "74da61ff5bf42c5be0737770d425aa705f79060c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/canopy_west_roof_1.res",
+      "target": "game/terrain/stations/sea/mesh/canopy_west_roof_1.res",
+      "git_blob": "4554568b5c3c014b301733e87af030f6a50de942",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/canopy_west_roof_w1.res",
+      "target": "game/terrain/stations/sea/mesh/canopy_west_roof_w1.res",
+      "git_blob": "83d255b27d6d6265ca1495e0c1b74b584e75f856",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/canopy_west_roof_w2.res",
+      "target": "game/terrain/stations/sea/mesh/canopy_west_roof_w2.res",
+      "git_blob": "b7e20fe9f444e20a16ac28b551112ca2da42db0d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/canopy_west_w1.res",
+      "target": "game/terrain/stations/sea/mesh/canopy_west_w1.res",
+      "git_blob": "ebf104cfd72babb93633e85637619bb804eca5a9",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/canopy_west_w2.res",
+      "target": "game/terrain/stations/sea/mesh/canopy_west_w2.res",
+      "git_blob": "13783993fe31512818eb980412abe93ad20b3a60",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/east_wall_0.res",
+      "target": "game/terrain/stations/sea/mesh/east_wall_0.res",
+      "git_blob": "3c47865711784023c2c8b36f56a3ed5afd369ed8",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/east_wall_1.res",
+      "target": "game/terrain/stations/sea/mesh/east_wall_1.res",
+      "git_blob": "a25bd2595dec66a7993a1d3b699b56ad504f0d12",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/east_wall_2.res",
+      "target": "game/terrain/stations/sea/mesh/east_wall_2.res",
+      "git_blob": "52d45c4f893d9867e2b76ad6fa82d7d462c64fee",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/east_wall_3.res",
+      "target": "game/terrain/stations/sea/mesh/east_wall_3.res",
+      "git_blob": "1ee9822021f6149ecbf87baea17279fa42b85ae1",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/east_wall_4.res",
+      "target": "game/terrain/stations/sea/mesh/east_wall_4.res",
+      "git_blob": "e51ccaa0f7e5b5513f48495732f3e61c1a8f431d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/east_wall_w1.res",
+      "target": "game/terrain/stations/sea/mesh/east_wall_w1.res",
+      "git_blob": "2762fc0315d1a57f93d85c12f46854a9e2e8f5a0",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/east_wall_w2.res",
+      "target": "game/terrain/stations/sea/mesh/east_wall_w2.res",
+      "git_blob": "cb9bca96adf938fa73cd2baeafd7d122e99938ac",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/east_wall_w3.res",
+      "target": "game/terrain/stations/sea/mesh/east_wall_w3.res",
+      "git_blob": "346049e1dbbb2ddf39d692e35d2847efa16edee3",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/east_wall_w4.res",
+      "target": "game/terrain/stations/sea/mesh/east_wall_w4.res",
+      "git_blob": "0558bfe074c47a2cc4c617f543fab8dbe39d8fab",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/east_wall_w5.res",
+      "target": "game/terrain/stations/sea/mesh/east_wall_w5.res",
+      "git_blob": "a33fd5b835408e8f5d89110743738506d07991aa",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/hall_furniture_0.res",
+      "target": "game/terrain/stations/sea/mesh/hall_furniture_0.res",
+      "git_blob": "b8977cad3414ccc367881f28523bd6dfa86c0a3f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/hall_furniture_w1.res",
+      "target": "game/terrain/stations/sea/mesh/hall_furniture_w1.res",
+      "git_blob": "afa6302fbf6bb1d8c8debcc8e06e6ae9003c6246",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/hall_lamps.res",
+      "target": "game/terrain/stations/sea/mesh/hall_lamps.res",
+      "git_blob": "a0562a77c8be0af6479d3115d5b663c511d8647b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/hall_lining_0.res",
+      "target": "game/terrain/stations/sea/mesh/hall_lining_0.res",
+      "git_blob": "0fb42dc87564362323603c031f8fec3585c4fbb0",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/hall_lining_w1.res",
+      "target": "game/terrain/stations/sea/mesh/hall_lining_w1.res",
+      "git_blob": "ec3078af9fddcb52e1021f24e062aec70a75403a",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/hall_stairs_0.res",
+      "target": "game/terrain/stations/sea/mesh/hall_stairs_0.res",
+      "git_blob": "1944310be9ed40c1dedffcd1bfc2658cd44574a6",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/hall_stairs_w1.res",
+      "target": "game/terrain/stations/sea/mesh/hall_stairs_w1.res",
+      "git_blob": "4986255364cddba094968da51c06119d8972b912",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/house_tiles_0.res",
+      "target": "game/terrain/stations/sea/mesh/house_tiles_0.res",
+      "git_blob": "cc63f450577d73c1239e5d877b2ff0571ef1355b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/house_tiles_1.res",
+      "target": "game/terrain/stations/sea/mesh/house_tiles_1.res",
+      "git_blob": "d017fffbb213f70e5b44f2ae529ee1792d65adaf",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/house_tiles_2.res",
+      "target": "game/terrain/stations/sea/mesh/house_tiles_2.res",
+      "git_blob": "63c9ea0df6b5798bf58f2d48a1dd897ebe2c910f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/house_tiles_w1.res",
+      "target": "game/terrain/stations/sea/mesh/house_tiles_w1.res",
+      "git_blob": "260b922a1f78958ce6122386c3902926b0474b21",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/house_tiles_w2.res",
+      "target": "game/terrain/stations/sea/mesh/house_tiles_w2.res",
+      "git_blob": "1996f38c9bf858522798f6522f2d6e99a8b43664",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/house_tiles_w3.res",
+      "target": "game/terrain/stations/sea/mesh/house_tiles_w3.res",
+      "git_blob": "fad44bdfc5e0e5712949e799940ba934b7f55680",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/houses_0.res",
+      "target": "game/terrain/stations/sea/mesh/houses_0.res",
+      "git_blob": "5bc423fc67d71cd2c59347c526bf351453659b4d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/houses_1.res",
+      "target": "game/terrain/stations/sea/mesh/houses_1.res",
+      "git_blob": "6916c3feb1666ca437adc6809201d43d60d65872",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/houses_2.res",
+      "target": "game/terrain/stations/sea/mesh/houses_2.res",
+      "git_blob": "5031e6dfd50913fba3f9988d36067c8afa3a2c32",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/houses_w1.res",
+      "target": "game/terrain/stations/sea/mesh/houses_w1.res",
+      "git_blob": "79dd2e6fdf939fed8e08d6f92fed801d3d1206dc",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/houses_w2.res",
+      "target": "game/terrain/stations/sea/mesh/houses_w2.res",
+      "git_blob": "67f29e55f351c81ea69aff48fc76cc9d2808b50d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/houses_w3.res",
+      "target": "game/terrain/stations/sea/mesh/houses_w3.res",
+      "git_blob": "c5f58914e64f59002665fdcf4474b279658b3d46",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lamp.res",
+      "target": "game/terrain/stations/sea/mesh/lamp.res",
+      "git_blob": "7a2c32bccdb3a912c6d50d579adf9ec6667f8248",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lanterns.res",
+      "target": "game/terrain/stations/sea/mesh/lanterns.res",
+      "git_blob": "cbbe740a0a42712745a8ec3c66b84765519ab989",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lift_1_1_car_l.res",
+      "target": "game/terrain/stations/sea/mesh/lift_1_1_car_l.res",
+      "git_blob": "dcf73c67e8f3e5d8f62c7620643e44d4714e3199",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lift_1_1_car_r.res",
+      "target": "game/terrain/stations/sea/mesh/lift_1_1_car_r.res",
+      "git_blob": "ab82b3a60bd36f1b34e0a197f72979d1aa2f39a6",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lift_1_1_hall_l.res",
+      "target": "game/terrain/stations/sea/mesh/lift_1_1_hall_l.res",
+      "git_blob": "be18c86898f21b304e2d42eca7cabab80d2194f5",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lift_1_1_hall_r.res",
+      "target": "game/terrain/stations/sea/mesh/lift_1_1_hall_r.res",
+      "git_blob": "8b971da30a83ae92546c595827a8fea9074c64f4",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lift_1_2_car_l.res",
+      "target": "game/terrain/stations/sea/mesh/lift_1_2_car_l.res",
+      "git_blob": "7da26ef7932574953c4050a9c13f504844c33437",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lift_1_2_car_r.res",
+      "target": "game/terrain/stations/sea/mesh/lift_1_2_car_r.res",
+      "git_blob": "c397f80fad8d31b2613148cdf7480ee0e6531a78",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lift_1_2_hall_l.res",
+      "target": "game/terrain/stations/sea/mesh/lift_1_2_hall_l.res",
+      "git_blob": "74953c48ae66ba9ef863a3f5e08521b362478572",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lift_1_2_hall_r.res",
+      "target": "game/terrain/stations/sea/mesh/lift_1_2_hall_r.res",
+      "git_blob": "4258392480879c8224ca260de2c678006b4a95d7",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lift_1_car.res",
+      "target": "game/terrain/stations/sea/mesh/lift_1_car.res",
+      "git_blob": "7a44ea3657436b037bb9e3f83dd892ea9d813a94",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lift_1_rope.res",
+      "target": "game/terrain/stations/sea/mesh/lift_1_rope.res",
+      "git_blob": "fa74548b518a4489eef6b79c6e8d1e9eb3e0c7e6",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lift_2_1_car_l.res",
+      "target": "game/terrain/stations/sea/mesh/lift_2_1_car_l.res",
+      "git_blob": "487fe6f84b7a1a4fc6184b6a44183cd36c974775",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lift_2_1_car_r.res",
+      "target": "game/terrain/stations/sea/mesh/lift_2_1_car_r.res",
+      "git_blob": "d04ab36842d7250dbd24a1898e8f9648c981f8c3",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lift_2_1_hall_l.res",
+      "target": "game/terrain/stations/sea/mesh/lift_2_1_hall_l.res",
+      "git_blob": "5f33536a7a95cbddc0248e993be9ea4d59e72056",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lift_2_1_hall_r.res",
+      "target": "game/terrain/stations/sea/mesh/lift_2_1_hall_r.res",
+      "git_blob": "e07efd1aefa846b438697fd284ca2d92a545a20a",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lift_2_2_car_l.res",
+      "target": "game/terrain/stations/sea/mesh/lift_2_2_car_l.res",
+      "git_blob": "72b3428da2170f3b0f322a07cb9e54b5f920f388",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lift_2_2_car_r.res",
+      "target": "game/terrain/stations/sea/mesh/lift_2_2_car_r.res",
+      "git_blob": "4f7365baa234063d24ddffbadc339334e062aa3f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lift_2_2_hall_l.res",
+      "target": "game/terrain/stations/sea/mesh/lift_2_2_hall_l.res",
+      "git_blob": "caa1917c425d19a207e967ab9d5bcab5bcb8232b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lift_2_2_hall_r.res",
+      "target": "game/terrain/stations/sea/mesh/lift_2_2_hall_r.res",
+      "git_blob": "8ce12e373fc2379c00a41ec76d54eab467246a43",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lift_2_car.res",
+      "target": "game/terrain/stations/sea/mesh/lift_2_car.res",
+      "git_blob": "f05c2ddeecb7ca8bc4ddee9d0366a1f2ae4858f6",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lift_2_rope.res",
+      "target": "game/terrain/stations/sea/mesh/lift_2_rope.res",
+      "git_blob": "4bb233870d4474e7f0048c0bfee8b9f1338838bc",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lift_shafts.res",
+      "target": "game/terrain/stations/sea/mesh/lift_shafts.res",
+      "git_blob": "7d42f2d7fcbf3311e0c08e9c5a77fcb16dffd7cd",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/lift_shafts_solid.res",
+      "target": "game/terrain/stations/sea/mesh/lift_shafts_solid.res",
+      "git_blob": "c0f4e286ad86e1ccf9a76b3f457ac9dcc2b6961d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/outdoor_stairs.res",
+      "target": "game/terrain/stations/sea/mesh/outdoor_stairs.res",
+      "git_blob": "97730cc74cf04f31cba95d96daf3d86cb11a10fe",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/passage_furniture.res",
+      "target": "game/terrain/stations/sea/mesh/passage_furniture.res",
+      "git_blob": "c13089718aaf4fe833b5f2ee0f7a88970d1c2bfe",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/passage_lining.res",
+      "target": "game/terrain/stations/sea/mesh/passage_lining.res",
+      "git_blob": "4974876d5a308377f263bc675bc34829d410e97a",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/plants_0.res",
+      "target": "game/terrain/stations/sea/mesh/plants_0.res",
+      "git_blob": "2e26835c3b13700720cd7d66f771b1531a378da3",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/plants_1.res",
+      "target": "game/terrain/stations/sea/mesh/plants_1.res",
+      "git_blob": "8cc1c14b887062434d5bfe51b64802b79c9546d9",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/plants_2.res",
+      "target": "game/terrain/stations/sea/mesh/plants_2.res",
+      "git_blob": "fb865c302faf7a2c74ad43f9e760b544711de888",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/plants_3.res",
+      "target": "game/terrain/stations/sea/mesh/plants_3.res",
+      "git_blob": "f4788a6d5bfd12497843f86e0f3ff25e324077e2",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/plants_4.res",
+      "target": "game/terrain/stations/sea/mesh/plants_4.res",
+      "git_blob": "0fe04d9bf16a7befebe71f9657e73c9b476993db",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/plants_w1.res",
+      "target": "game/terrain/stations/sea/mesh/plants_w1.res",
+      "git_blob": "ed0ab09b3d835c237ee1a0cce183791ed34921e5",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/plants_w2.res",
+      "target": "game/terrain/stations/sea/mesh/plants_w2.res",
+      "git_blob": "b4a736014df7050f2435f2f12135e22161d86a20",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/plants_w3.res",
+      "target": "game/terrain/stations/sea/mesh/plants_w3.res",
+      "git_blob": "f0dc92c8d34e59335ff2d2459d2e4e7761c830bd",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/platform_middle_0.res",
+      "target": "game/terrain/stations/sea/mesh/platform_middle_0.res",
+      "git_blob": "77abd91e53c8b7d14041519d6304d4f8c1e73270",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/platform_middle_1.res",
+      "target": "game/terrain/stations/sea/mesh/platform_middle_1.res",
+      "git_blob": "5181f68344ca8ab557fcca081f8a052a084b5ec6",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/platform_middle_2.res",
+      "target": "game/terrain/stations/sea/mesh/platform_middle_2.res",
+      "git_blob": "61164f7c5f01d1ef584cdf43fca7385994d80995",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/platform_middle_3.res",
+      "target": "game/terrain/stations/sea/mesh/platform_middle_3.res",
+      "git_blob": "cf9967166d19b047b463750856296958c494648e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/platform_middle_w1.res",
+      "target": "game/terrain/stations/sea/mesh/platform_middle_w1.res",
+      "git_blob": "58256c6f8911c8071d1eaf9100fe44302cbdcf82",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/platform_middle_w2.res",
+      "target": "game/terrain/stations/sea/mesh/platform_middle_w2.res",
+      "git_blob": "a4fcfea8b672479717c3757587a8d94c1982828c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/platform_middle_w3.res",
+      "target": "game/terrain/stations/sea/mesh/platform_middle_w3.res",
+      "git_blob": "18e4391b6127ae5c201e66f25c360e14a392f3a6",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/platform_middle_w4.res",
+      "target": "game/terrain/stations/sea/mesh/platform_middle_w4.res",
+      "git_blob": "ff21e8abefb37a8fcfa36247a923bd1895a41c94",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/platform_west_0.res",
+      "target": "game/terrain/stations/sea/mesh/platform_west_0.res",
+      "git_blob": "3d33449494f7421d650550e91551eee36816fd9f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/platform_west_1.res",
+      "target": "game/terrain/stations/sea/mesh/platform_west_1.res",
+      "git_blob": "26fa205ea90cc8830c102ff6c13d121fda506f2c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/platform_west_2.res",
+      "target": "game/terrain/stations/sea/mesh/platform_west_2.res",
+      "git_blob": "d03c2897f36a570609d96cc06e3ca455f4365e06",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/platform_west_3.res",
+      "target": "game/terrain/stations/sea/mesh/platform_west_3.res",
+      "git_blob": "1983e76891a5c7a13cf29dfc7ce8404d540f6f21",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/platform_west_w1.res",
+      "target": "game/terrain/stations/sea/mesh/platform_west_w1.res",
+      "git_blob": "392d419f1f195122cde05c70da356d2757292037",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/platform_west_w2.res",
+      "target": "game/terrain/stations/sea/mesh/platform_west_w2.res",
+      "git_blob": "85b8035a4f9d2b2a818b0917163c327c2fd5a93f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/platform_west_w3.res",
+      "target": "game/terrain/stations/sea/mesh/platform_west_w3.res",
+      "git_blob": "5203b86f754929b15a91917a83b1063997fbef58",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/platform_west_w4.res",
+      "target": "game/terrain/stations/sea/mesh/platform_west_w4.res",
+      "git_blob": "b761ffd536b3eff8185c0c1d4f3579325a24b275",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/porch.res",
+      "target": "game/terrain/stations/sea/mesh/porch.res",
+      "git_blob": "b6dc99284c802933f4e72998afae5ab0a7650359",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/porch_bars.res",
+      "target": "game/terrain/stations/sea/mesh/porch_bars.res",
+      "git_blob": "ad3208ec2565449f24a6b044df32a1a2c60326c4",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/rail_cast_0.res",
+      "target": "game/terrain/stations/sea/mesh/rail_cast_0.res",
+      "git_blob": "88e4337131133ec8afac08c24ac1cca2deb67785",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/rail_cast_1.res",
+      "target": "game/terrain/stations/sea/mesh/rail_cast_1.res",
+      "git_blob": "6ae78e2e1d0c04d0c1029757c0452af8d60a0cc7",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/rail_cast_2.res",
+      "target": "game/terrain/stations/sea/mesh/rail_cast_2.res",
+      "git_blob": "7f4abad0361b2d9d385c1536c19bc62efd571582",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/rail_cast_3.res",
+      "target": "game/terrain/stations/sea/mesh/rail_cast_3.res",
+      "git_blob": "1ba3398ca09e98b97916825991dd8b8ab6949371",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/rail_cast_4.res",
+      "target": "game/terrain/stations/sea/mesh/rail_cast_4.res",
+      "git_blob": "cd4afbd1608e95fad6031b4bc98bfc6ffd818f28",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/rail_cast_w1.res",
+      "target": "game/terrain/stations/sea/mesh/rail_cast_w1.res",
+      "git_blob": "011e05254add11271137cd182a0f4d5c8949130d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/rail_cast_w2.res",
+      "target": "game/terrain/stations/sea/mesh/rail_cast_w2.res",
+      "git_blob": "188c54fe4139667d2914cf1730c8cb4862fccd6d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/rail_cast_w3.res",
+      "target": "game/terrain/stations/sea/mesh/rail_cast_w3.res",
+      "git_blob": "40b96888fec681dd121d028c8cb29818af23a91e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/rail_cast_w4.res",
+      "target": "game/terrain/stations/sea/mesh/rail_cast_w4.res",
+      "git_blob": "34c9351ef6ab43b8ec62c7bc2d7ed40dc35049a3",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/railings_1.res",
+      "target": "game/terrain/stations/sea/mesh/railings_1.res",
+      "git_blob": "abb987d6b1e0490226c94f0a413c63369bea7694",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/railings_2.res",
+      "target": "game/terrain/stations/sea/mesh/railings_2.res",
+      "git_blob": "6ccd7aad25dbf02985a5a402fbc4df2f8d11e352",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/railings_3.res",
+      "target": "game/terrain/stations/sea/mesh/railings_3.res",
+      "git_blob": "e8fcb1df501085baf5e22b36812bcab6160fb049",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/railings_4.res",
+      "target": "game/terrain/stations/sea/mesh/railings_4.res",
+      "git_blob": "171bf1bab207d78089788595c54c12def568b926",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/railings_w2.res",
+      "target": "game/terrain/stations/sea/mesh/railings_w2.res",
+      "git_blob": "fc845b276fce38750ad9e9bfc014e1e363f65521",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/railings_w3.res",
+      "target": "game/terrain/stations/sea/mesh/railings_w3.res",
+      "git_blob": "92c3cd5283530b8d8747bac3cab38a54bf4888ef",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/railings_w4.res",
+      "target": "game/terrain/stations/sea/mesh/railings_w4.res",
+      "git_blob": "c0371727dbc272f15a7c5d2439b190929a64141f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/sea_terrace_3.res",
+      "target": "game/terrain/stations/sea/mesh/sea_terrace_3.res",
+      "git_blob": "e8b01db145af3a66bd43f7661c1c3cd542c663d8",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/sea_terrace_4.res",
+      "target": "game/terrain/stations/sea/mesh/sea_terrace_4.res",
+      "git_blob": "27918a987137867534f78208ec1edbf0bfd29103",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/shop_furniture_0.res",
+      "target": "game/terrain/stations/sea/mesh/shop_furniture_0.res",
+      "git_blob": "f84b4300b44900380120c75cd9d8391e6a8797c7",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/shop_furniture_1.res",
+      "target": "game/terrain/stations/sea/mesh/shop_furniture_1.res",
+      "git_blob": "9ffa7d360edf2f8ad65c45802fe6f910417a0a08",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/shop_lining.res",
+      "target": "game/terrain/stations/sea/mesh/shop_lining.res",
+      "git_blob": "6c97aa735e92eeceaee95aaf9d2dcdeb1ef74314",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/solar_roof.res",
+      "target": "game/terrain/stations/sea/mesh/solar_roof.res",
+      "git_blob": "9d7fefb92fd77387401bd213dc2b616582afd97f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/square_0.res",
+      "target": "game/terrain/stations/sea/mesh/square_0.res",
+      "git_blob": "67b372b1a37651d471c289f6135cc3f3ddf758ca",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/square_1.res",
+      "target": "game/terrain/stations/sea/mesh/square_1.res",
+      "git_blob": "164b41417130cfab48af9d5592ec8ec4fa32b4bc",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/square_2.res",
+      "target": "game/terrain/stations/sea/mesh/square_2.res",
+      "git_blob": "46b346335389726f02ae4796d2117d6fb3f27065",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/square_3.res",
+      "target": "game/terrain/stations/sea/mesh/square_3.res",
+      "git_blob": "0f4c3b8bb9c9c978789d7931084c51f3a3fc8cb2",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/square_4.res",
+      "target": "game/terrain/stations/sea/mesh/square_4.res",
+      "git_blob": "e405a5a652c7780646ff4edfc7a8a446161e7660",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/square_w1.res",
+      "target": "game/terrain/stations/sea/mesh/square_w1.res",
+      "git_blob": "c9585afddaa47561a0e5a80c77a44a983260af7e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/square_w2.res",
+      "target": "game/terrain/stations/sea/mesh/square_w2.res",
+      "git_blob": "f4273f4228dd92b0e9ec922a317c404bef81f644",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/stone_wall_1.res",
+      "target": "game/terrain/stations/sea/mesh/stone_wall_1.res",
+      "git_blob": "6b2c9f773e962a2ef7edfa59f97abdf095a71b86",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/stone_wall_2.res",
+      "target": "game/terrain/stations/sea/mesh/stone_wall_2.res",
+      "git_blob": "1edd2c5c1cba41a178d6a09ae5499db1aef7b3a3",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/stone_wall_3.res",
+      "target": "game/terrain/stations/sea/mesh/stone_wall_3.res",
+      "git_blob": "657a862f4cb27723d39e6bccfd3b1064117bcdc5",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/stone_wall_4.res",
+      "target": "game/terrain/stations/sea/mesh/stone_wall_4.res",
+      "git_blob": "c71418785b933b274eb2a06ae9c978d0938bf101",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/stone_wall_w2.res",
+      "target": "game/terrain/stations/sea/mesh/stone_wall_w2.res",
+      "git_blob": "818a194d2515cfd2b3df6c20ac7ce17f62b42191",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/stone_wall_w3.res",
+      "target": "game/terrain/stations/sea/mesh/stone_wall_w3.res",
+      "git_blob": "e38638dfe0074c1c31b929b0d63a5c306900f58a",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/stone_wall_w4.res",
+      "target": "game/terrain/stations/sea/mesh/stone_wall_w4.res",
+      "git_blob": "83a794bffa439deb65711c3f864424cac56aa57e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/tactile.res",
+      "target": "game/terrain/stations/sea/mesh/tactile.res",
+      "git_blob": "c25a23d23d6594d9b4985382a12e2d2548a5f3df",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/things_0.res",
+      "target": "game/terrain/stations/sea/mesh/things_0.res",
+      "git_blob": "ccc733c370162cbd651ff594cce112f9c9dcb2a4",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/things_1.res",
+      "target": "game/terrain/stations/sea/mesh/things_1.res",
+      "git_blob": "c15d0704edcb8b0e5d9137e52dc054143837caad",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/things_2.res",
+      "target": "game/terrain/stations/sea/mesh/things_2.res",
+      "git_blob": "f547cf7f5f322cfaec8b3509c7a968da3b87f6f7",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/things_3.res",
+      "target": "game/terrain/stations/sea/mesh/things_3.res",
+      "git_blob": "89eb192cfbcb043d5b2d5eda3ae70b6f90502cb7",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/things_4.res",
+      "target": "game/terrain/stations/sea/mesh/things_4.res",
+      "git_blob": "a2f280ca1e164ca45389b8d87719adeea264cf5d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/things_w1.res",
+      "target": "game/terrain/stations/sea/mesh/things_w1.res",
+      "git_blob": "8c237f2779b409e86031bfc2e69c2096b25d0504",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/things_w2.res",
+      "target": "game/terrain/stations/sea/mesh/things_w2.res",
+      "git_blob": "753867d00fd3030484e9ec50255f02be34ea1be7",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/things_w3.res",
+      "target": "game/terrain/stations/sea/mesh/things_w3.res",
+      "git_blob": "1536cefb4a39309fd12a94486f9306d9aececcde",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/ticket_office.res",
+      "target": "game/terrain/stations/sea/mesh/ticket_office.res",
+      "git_blob": "5101a44b5f5beb2be1e7fb718ac0fdcdeecc4609",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/tiles_far.res",
+      "target": "game/terrain/stations/sea/mesh/tiles_far.res",
+      "git_blob": "d68156ebd1f089441e77e87560106c2f7be6cb76",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/track_0.res",
+      "target": "game/terrain/stations/sea/mesh/track_0.res",
+      "git_blob": "52cfba39dd9019f3ced88b353ce37d84bfd74145",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/track_1.res",
+      "target": "game/terrain/stations/sea/mesh/track_1.res",
+      "git_blob": "8aa8ddb7a72a5ab536039477d2eae54a8fa10f09",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/track_2.res",
+      "target": "game/terrain/stations/sea/mesh/track_2.res",
+      "git_blob": "d06601f264a5b8c42c25d90b91826d8be36e39d6",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/track_3.res",
+      "target": "game/terrain/stations/sea/mesh/track_3.res",
+      "git_blob": "06751b5e7dcfeae71a9c13ef4aca2a680f4b5179",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/track_w1.res",
+      "target": "game/terrain/stations/sea/mesh/track_w1.res",
+      "git_blob": "580e80be248211c7286d3d006380844df4a2d2c5",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/track_w2.res",
+      "target": "game/terrain/stations/sea/mesh/track_w2.res",
+      "git_blob": "c3c2e0979d7838a56a37e91bdf478f1ca03bfacc",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/track_w3.res",
+      "target": "game/terrain/stations/sea/mesh/track_w3.res",
+      "git_blob": "9b65a29098d3aec16b5bbbab6108b78555c98ede",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/track_w4.res",
+      "target": "game/terrain/stations/sea/mesh/track_w4.res",
+      "git_blob": "cea6d9a2b019211ee62f88ec179d8874c5155fa6",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/track_w5.res",
+      "target": "game/terrain/stations/sea/mesh/track_w5.res",
+      "git_blob": "847068e9cfa2f5da087fa2c9332a6f4783cb47a9",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/waiting_furniture.res",
+      "target": "game/terrain/stations/sea/mesh/waiting_furniture.res",
+      "git_blob": "e88fbb23eb03dbde1157437f8edac1ddbbed5ea3",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/waiting_lining.res",
+      "target": "game/terrain/stations/sea/mesh/waiting_lining.res",
+      "git_blob": "d7aeb17850d5f557c6353e3ffdeba2a44b7bca91",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/walk_solid.res",
+      "target": "game/terrain/stations/sea/mesh/walk_solid.res",
+      "git_blob": "0d75d97d47493d3bea3c13d86bec05b547fed90d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/mesh/wood_grain.res",
+      "target": "game/terrain/stations/sea/mesh/wood_grain.res",
+      "git_blob": "c0360f498b13a796e5ca145dfd42ea0ea584e994",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/sea/station.tscn",
+      "target": "game/terrain/stations/sea/station.tscn",
+      "git_blob": "2d4de0f331f471d2af4cd39759919bb6c1c32a6c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/station.gd",
+      "target": "game/terrain/stations/station.gd",
+      "git_blob": "7a554e42413ed0c6bcdb6d892ada795ce3f93b2c",
+      "mode": "100644"
+    }
+  ],
+  "scene_refs": 168,
+  "missing_direct_refs": [],
+  "shared_current_comparison": [
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/look/anime_color.gdshaderinc",
+      "target": "game/look/anime_color.gdshaderinc",
+      "git_blob": "e74739ce06c572c3066c9fb6cba80d52e05c9db6",
+      "mode": "100644",
+      "runtime_blob": null,
+      "status": "absent"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/look/画面参数.json",
+      "target": "game/look/画面参数.json",
+      "git_blob": "d73a20416eec299cf70a48433c828139079f004b",
+      "mode": "100644",
+      "runtime_blob": null,
+      "status": "absent"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/look/颜色.gdshaderinc",
+      "target": "game/look/颜色.gdshaderinc",
+      "git_blob": "baa99aa56cdfdc5abed4ab1259e5180deaa48091",
+      "mode": "100644",
+      "runtime_blob": null,
+      "status": "absent"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/clear.gdshader",
+      "target": "game/terrain/stations/clear.gdshader",
+      "git_blob": "9d7e49934e94b6572b4f584a65e03e2801675e03",
+      "mode": "100644",
+      "runtime_blob": "736ed0665ce506570853ce5a70331ed4f0c48117",
+      "status": "different"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/coat.gdshader",
+      "target": "game/terrain/stations/coat.gdshader",
+      "git_blob": "1fe995ac8cc6b300caa2a661e78f0b49d1be1aea",
+      "mode": "100644",
+      "runtime_blob": "d6f1b9bbcdfc791d578ef749f8dfaf5c92c849e5",
+      "status": "different"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/foliage.gdshader",
+      "target": "game/terrain/stations/foliage.gdshader",
+      "git_blob": "7417f57cd14718b3061c22c78a17cafab3e4d2e6",
+      "mode": "100644",
+      "runtime_blob": "fa386d00a99e62b09c14eccb32e7904e0bdc221c",
+      "status": "different"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/lift.gd",
+      "target": "game/terrain/stations/lift.gd",
+      "git_blob": "b9c31c8171f21f3c4a0a1e86048d0a0fde476a94",
+      "mode": "100644",
+      "runtime_blob": "45822d26939606e31550fb480a749332c75dfb6a",
+      "status": "different"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/mirror.gdshader",
+      "target": "game/terrain/stations/mirror.gdshader",
+      "git_blob": "aa6b76ac6201df5f096f761deef8d71a93d8a6f9",
+      "mode": "100644",
+      "runtime_blob": "aa6b76ac6201df5f096f761deef8d71a93d8a6f9",
+      "status": "same"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/pane.gdshader",
+      "target": "game/terrain/stations/pane.gdshader",
+      "git_blob": "98902047c138680c8ab7731441fe2a5497a017b8",
+      "mode": "100644",
+      "runtime_blob": "48eb9c2c50fd8a30b32c690573aeb8681b05661b",
+      "status": "different"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/rail_shadow.gdshader",
+      "target": "game/terrain/stations/rail_shadow.gdshader",
+      "git_blob": "4ffdf18b212af461e3111f6bcb99cc849e6df174",
+      "mode": "100644",
+      "runtime_blob": null,
+      "status": "absent"
+    },
+    {
+      "source": "docs/design/world/codex/海边小镇/海边车站/Godot/terrain/stations/station.gd",
+      "target": "game/terrain/stations/station.gd",
+      "git_blob": "7a554e42413ed0c6bcdb6d892ada795ce3f93b2c",
+      "mode": "100644",
+      "runtime_blob": "91a3470d11745beced8e585ff7f9b67690acd5cc",
+      "status": "different"
+    }
+  ],
+  "read_only_runtime_sources": [
+    {
+      "path": "game/terrain/rails/line_00.bin",
+      "blob": "b02bfbe7a3d3c75648e01e04317f865cfac7c83e",
+      "latest_blob": "b02bfbe7a3d3c75648e01e04317f865cfac7c83e"
+    },
+    {
+      "path": "game/terrain/rails/line_02.bin",
+      "blob": "9d7fa17062ecdaabe81cf6725de46a43b3ddd14a",
+      "latest_blob": "9d7fa17062ecdaabe81cf6725de46a43b3ddd14a"
+    },
+    {
+      "path": "game/terrain/rails/lines.json",
+      "blob": "8e5f70446903c806caf31490a7863c75e7e86602",
+      "latest_blob": "8e5f70446903c806caf31490a7863c75e7e86602"
+    },
+    {
+      "path": "game/town/coast/streets00.bin",
+      "blob": "4e80175518f380a884bd5229171b2ae37b1fb775",
+      "latest_blob": "4e80175518f380a884bd5229171b2ae37b1fb775"
+    },
+    {
+      "path": "game/town/coast/streets.json",
+      "blob": "a126fdff646bc2bd6aaa032fcbd4ec2adc12124e",
+      "latest_blob": "a126fdff646bc2bd6aaa032fcbd4ec2adc12124e"
+    },
+    {
+      "path": "game/town/coast/houses.json",
+      "blob": "f4f27d07807a6d757cbd932c16bb6074c8ad97bf",
+      "latest_blob": "f4f27d07807a6d757cbd932c16bb6074c8ad97bf"
+    },
+    {
+      "path": "game/terrain/places/index.bin",
+      "blob": "fb696b64089f67775376bf05f023b2dc454cf8ce",
+      "latest_blob": "fb696b64089f67775376bf05f023b2dc454cf8ce"
+    },
+    {
+      "path": "game/terrain/places/atlas.bin",
+      "blob": "0dcbf277b8a495171c4abd67e783b52ec0ce8328",
+      "latest_blob": "0dcbf277b8a495171c4abd67e783b52ec0ce8328"
+    },
+    {
+      "path": "game/terrain/places/world_lamps.gd",
+      "blob": "3e88cd996599a86b3aaaef339768b5de4b5cebcb",
+      "latest_blob": "3e88cd996599a86b3aaaef339768b5de4b5cebcb"
+    },
+    {
+      "path": "game/terrain/places/world_lamps.json",
+      "blob": "171b7b4b0ab73d8f5b87aaa46c33ed878f6d4c6b",
+      "latest_blob": "171b7b4b0ab73d8f5b87aaa46c33ed878f6d4c6b"
+    },
+    {
+      "path": "game/terrain/stations/trim.gd",
+      "blob": "4fb5e85e8f57867934a727dfa184d807c5a1968a",
+      "latest_blob": "4fb5e85e8f57867934a727dfa184d807c5a1968a"
+    },
+    {
+      "path": "game/terrain/stations/main.gd",
+      "blob": "f5f2619839fa991dacb45d5f0736f5ef679d5a4b",
+      "latest_blob": "f5f2619839fa991dacb45d5f0736f5ef679d5a4b"
+    },
+    {
+      "path": "game/terrain/world.gd",
+      "blob": "5f150ca46fcdc5a3bf65d1b02241b7fac01a2a2d",
+      "latest_blob": "5f150ca46fcdc5a3bf65d1b02241b7fac01a2a2d"
+    },
+    {
+      "path": "game/terrain/places/main.gd",
+      "blob": "30890d4fc10183c5404f86e42dad4c78309c52ec",
+      "latest_blob": "9b1ec017d855f1dcf3a30f72d0331ea6bc95fef4"
+    },
+    {
+      "path": "game/terrain/rooms/main.gd",
+      "blob": "13d209f844a325f2b8b5625d30051c56093796c9",
+      "latest_blob": "13d209f844a325f2b8b5625d30051c56093796c9"
+    }
+  ],
+  "old_buildings": {
+    "16605": {
+      "cell": 3981109,
+      "cell_count": 9,
+      "offsets": [
+        15527909,
+        15528088,
+        15528509,
+        15530769,
+        15582139,
+        15583397,
+        15584382,
+        15586691,
+        15588612
+      ],
+      "triangles": 3674
+    },
+    "16607": {
+      "cell": 3981894,
+      "cell_count": 46,
+      "offsets": [
+        15588813,
+        15589234,
+        15592969,
+        15594126,
+        15595391,
+        15595797,
+        15597958
+      ],
+      "triangles": 558
+    },
+    "55,56,57,16606": "not in current coast houses.json owner metadata; no blanket retirement"
+  },
+  "old_lamp_ids": [
+    12191,
+    12192,
+    12193,
+    12194,
+    12195,
+    12196,
+    12197,
+    12198,
+    12315,
+    12316
+  ]
+}
