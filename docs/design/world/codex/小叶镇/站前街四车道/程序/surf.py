@@ -15,6 +15,6 @@ def run(w):
 from multiprocessing import Pool
 if __name__=='__main__':
   D={}
-  for r in Pool(4).map(run,'abcdefghijk'):
+  for r in Pool(4).map(run,'abcdefghijkz'):
     for x,z,y in r:D[(x,z)]=max(y,D.get((x,z),-1e9))
   json.dump(dict(说明='新路面、人行道、巷子、等候岛表面的高度 [x,z,y]，1 米一格。人、车、灯、树站在这个高度上，不要用地形的高度。',点=[[x,z,y] for (x,z),y in sorted(D.items())]),open('/tmp/x/pk/out/数据/路面高度.json','w'),ensure_ascii=False);print(len(D))

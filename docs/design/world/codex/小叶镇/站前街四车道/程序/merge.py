@@ -1,7 +1,7 @@
 # 同名同色的零件合成一个，写 /tmp/g/v/geo_<段>.json（原来的存 /tmp/x/pk/orig）
 import json,os,shutil,sys
 os.makedirs('/tmp/x/pk/orig',exist_ok=True);tot=0
-for w in 'abcdefghijk':
+for w in (sys.argv[1] if len(sys.argv)>1 else 'abcdefghijk'):
   s=f'/tmp/g/v/geo_{w}.json';o=f'/tmp/x/pk/orig/geo_{w}.json'
   g=json.load(open(s))
   if len({(p['name'],p['c'],p['k']) for p in g['parts']})<len(g['parts']):shutil.copy(s,o)

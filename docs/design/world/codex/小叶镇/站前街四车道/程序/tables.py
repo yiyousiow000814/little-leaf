@@ -6,7 +6,7 @@ K={0:'平涂',1:'沥青，细颗粒',2:'石板 0.80×0.55，错缝',3:'方石 0.
 C=collections.Counter();N=[]
 def geo(w):return json.load(open('/tmp/x/pk/geo_b_plaza.json' if w=='b' else f'/tmp/g/v/geo_{w}.json'))
 G=[]
-for w in 'abcdefghijk':
+for w in 'abcdefghijkz':
   g=geo(w);t=0
   for p in g['parts']:
     n=len(p['v'])//9;t+=n;C[(p['name'],p['c'],p['k'])]+=n

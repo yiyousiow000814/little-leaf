@@ -27,11 +27,16 @@ for g in sorted([g for g in Cc(F) if g.area>8],key=lambda g:-g.area):
       w=min(1,(884-s)/8);p[1]=round(float(p[1]*(1-w)+w*(61.1+(64.5-61.1)*min(1,(v-9)/36.7))),3)
   out.append({'范围':[[round(x,2),round(y,2)] for x,y in r.coords[:-1]],'里面的洞':[[[round(x,2),round(y,2)] for x,y in h.coords[:-1]] for h in g.interiors if Polygon(h).area>2],'边上的高度':E});print(round(g.area),len(E),'离最近的顶点最远',round(float(d[:,0].max()),2),[len(out[-1]['里面的洞'])])
 import os;D='/mnt/project-files/story/整平的地/对接/';os.makedirs(D,exist_ok=True)
-J=dict(说明='站前街整条街（小叶镇）会换掉的地面。坐标 x、z 是地图坐标，y 是高度（米）。高度是做完以后那里的表面：人行道边就是人行道面，巷子里面那一头是路面。巷子最里面一头贴着旧路面（高约两厘米），那一头以外照原来。钟楼广场看 钟楼广场_地面/广场地面.json。',
- 版本='第六版，2027-01-02 15:25，用户还没看过整条街。',
+J=dict(说明='站前街整条街（小叶镇）会换掉的地面。坐标 x、z 是地图坐标，y 是高度（米）。高度是做完以后那里的表面：人行道边就是人行道面，巷子里面那一头是路面。街的西头跟横路的旧路面接平。巷子最里面一头贴着旧路面（高约两厘米），那一头以外照原来。钟楼广场看 钟楼广场_地面/广场地面.json。',
+ 版本='第六版，用户 2027-01-02 17:14 点头；19:40 更正：离东头 840 米以西的旧地高拿错过，已重算；人行道改成门口平、两家中间才斜。',
  还会变='小巷868（离东头 850 到 882 米、北边）的路画到 z=7050，从街边 61.1 匀匀升到 64.5（约 9%），旧土包由整平那条线削掉。其他地方只会有几厘米的小改。',
  巷子改到离大街中线几米=dict([(l.split("'")[1],0) for l in []]),块=out)
 import re
+FL_=[]
+for s_,g_,h_,k_ in json.load(open('/tmp/x/v6/flats.json')):
+  p_=at(s_,g_*11.);y_=V[K.query([p_[0],p_[1]],k=1)[1],1];a_,b_=at(s_-h_,g_*11.),at(s_+h_,g_*11.)
+  FL_.append(dict(种类='门口，全平' if k_==0 else '车道口，最多斜 2%',从=[round(float(c),2) for c in a_],到=[round(float(c),2) for c in b_],人行道高=round(float(y_),3)))
+J['门口平段']=FL_
 q={}
 for w in 'acefghijk':
   for n,t,_ in re.findall(r"\('(.+?)', (?:np\.float64\()?([\d.]+)\)?, (?:np\.float64\()?([\d.]+)",open(f'log_{w}.txt').read().split('坡')[-1]):q[n]=float(t)

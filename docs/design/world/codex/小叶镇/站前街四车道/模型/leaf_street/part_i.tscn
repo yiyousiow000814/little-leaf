@@ -30,113 +30,113 @@
 [ext_resource type="MultiMesh" path="res://leaf_street/mesh/i_green.res" id="28_1jf2f"]
 [ext_resource type="Shape3D" path="res://leaf_street/mesh/i_body.res" id="29_ufhaa"]
 
-[node name="Street_i" type="Node3D" unique_id=1882058439]
+[node name="Street_i" type="Node3D" unique_id=576082775]
 
-[node name="road" type="MeshInstance3D" parent="." unique_id=337296043]
+[node name="road" type="MeshInstance3D" parent="." unique_id=565765551]
 cast_shadow = 0
 mesh = ExtResource("1_b2gg7")
 
-[node name="pave" type="MeshInstance3D" parent="." unique_id=1302627265]
+[node name="pave" type="MeshInstance3D" parent="." unique_id=1677454970]
 cast_shadow = 0
 mesh = ExtResource("2_4ukud")
 
-[node name="lane" type="MeshInstance3D" parent="." unique_id=449029967]
+[node name="lane" type="MeshInstance3D" parent="." unique_id=283018938]
 cast_shadow = 0
 mesh = ExtResource("3_fsmgc")
 
-[node name="lane_2" type="MeshInstance3D" parent="." unique_id=900705738]
+[node name="lane_2" type="MeshInstance3D" parent="." unique_id=1328435459]
 cast_shadow = 0
 mesh = ExtResource("4_pp3ej")
 
-[node name="lane_3" type="MeshInstance3D" parent="." unique_id=428847478]
+[node name="lane_3" type="MeshInstance3D" parent="." unique_id=1990925099]
 cast_shadow = 0
 mesh = ExtResource("5_gjqen")
 
-[node name="lane_4" type="MeshInstance3D" parent="." unique_id=557373151]
+[node name="lane_4" type="MeshInstance3D" parent="." unique_id=2025810869]
 cast_shadow = 0
 mesh = ExtResource("6_tpqih")
 
-[node name="lane_5" type="MeshInstance3D" parent="." unique_id=22828116]
+[node name="lane_5" type="MeshInstance3D" parent="." unique_id=1036203606]
 cast_shadow = 0
 mesh = ExtResource("7_yjwy4")
 
-[node name="lane_6" type="MeshInstance3D" parent="." unique_id=791705250]
+[node name="lane_6" type="MeshInstance3D" parent="." unique_id=949875275]
 cast_shadow = 0
 mesh = ExtResource("8_70ech")
 
-[node name="kerb" type="MeshInstance3D" parent="." unique_id=1013084403]
+[node name="kerb" type="MeshInstance3D" parent="." unique_id=1798422769]
 cast_shadow = 0
 mesh = ExtResource("9_0s10q")
 
-[node name="kerbside" type="MeshInstance3D" parent="." unique_id=1051312446]
+[node name="kerbside" type="MeshInstance3D" parent="." unique_id=469676132]
 cast_shadow = 0
 mesh = ExtResource("10_tkeb8")
 
-[node name="medkerb" type="MeshInstance3D" parent="." unique_id=1382293867]
+[node name="medkerb" type="MeshInstance3D" parent="." unique_id=461296931]
 cast_shadow = 0
 mesh = ExtResource("11_qa54p")
 
-[node name="soil" type="MeshInstance3D" parent="." unique_id=111695764]
+[node name="soil" type="MeshInstance3D" parent="." unique_id=1755740358]
 cast_shadow = 0
 mesh = ExtResource("12_772gx")
 
-[node name="medside" type="MeshInstance3D" parent="." unique_id=1709044524]
+[node name="medside" type="MeshInstance3D" parent="." unique_id=553442987]
 cast_shadow = 0
 mesh = ExtResource("13_ng81w")
 
-[node name="refuge" type="MeshInstance3D" parent="." unique_id=655034677]
+[node name="refuge" type="MeshInstance3D" parent="." unique_id=524858271]
 cast_shadow = 0
 mesh = ExtResource("14_dolxf")
 
-[node name="zebra" type="MeshInstance3D" parent="." unique_id=50510014]
+[node name="zebra" type="MeshInstance3D" parent="." unique_id=1507124305]
 cast_shadow = 0
 mesh = ExtResource("15_rbmy3")
 
-[node name="stop" type="MeshInstance3D" parent="." unique_id=1748169875]
+[node name="stop" type="MeshInstance3D" parent="." unique_id=479675940]
 cast_shadow = 0
 mesh = ExtResource("16_7p5xp")
 
-[node name="line" type="MeshInstance3D" parent="." unique_id=1086102500]
+[node name="line" type="MeshInstance3D" parent="." unique_id=360298398]
 cast_shadow = 0
 mesh = ExtResource("17_0u2ki")
 
-[node name="bus" type="MeshInstance3D" parent="." unique_id=142430622]
+[node name="bus" type="MeshInstance3D" parent="." unique_id=575601143]
 cast_shadow = 0
 mesh = ExtResource("18_dweiq")
 
-[node name="paint" type="MeshInstance3D" parent="." unique_id=1236408021]
+[node name="paint" type="MeshInstance3D" parent="." unique_id=61412738]
 cast_shadow = 0
 mesh = ExtResource("19_a3xie")
 
-[node name="tact" type="MeshInstance3D" parent="." unique_id=1223294650]
+[node name="tact" type="MeshInstance3D" parent="." unique_id=632984636]
 cast_shadow = 0
 mesh = ExtResource("20_m33lh")
 
-[node name="post" type="MeshInstance3D" parent="." unique_id=117352855]
+[node name="post" type="MeshInstance3D" parent="." unique_id=960316130]
 mesh = ExtResource("21_ye7qo")
 
-[node name="postw" type="MeshInstance3D" parent="." unique_id=1877751267]
+[node name="postw" type="MeshInstance3D" parent="." unique_id=1774148652]
 mesh = ExtResource("22_fxun3")
 
-[node name="newhedge" type="MeshInstance3D" parent="." unique_id=2109738475]
+[node name="newhedge" type="MeshInstance3D" parent="." unique_id=562134929]
 mesh = ExtResource("23_w5e0h")
 
-[node name="newhedge_2" type="MeshInstance3D" parent="." unique_id=1787317805]
+[node name="newhedge_2" type="MeshInstance3D" parent="." unique_id=282101294]
 mesh = ExtResource("24_5vqpm")
 
-[node name="pit" type="MeshInstance3D" parent="." unique_id=59703912]
+[node name="pit" type="MeshInstance3D" parent="." unique_id=292697938]
 cast_shadow = 0
 mesh = ExtResource("25_kqy7g")
 
-[node name="soil_2" type="MeshInstance3D" parent="." unique_id=1289080215]
+[node name="soil_2" type="MeshInstance3D" parent="." unique_id=840391565]
 cast_shadow = 0
 mesh = ExtResource("26_uxdkv")
 
-[node name="green" type="MultiMeshInstance3D" parent="." unique_id=1365413547]
+[node name="green" type="MultiMeshInstance3D" parent="." unique_id=1535160628]
 material_override = ExtResource("27_73t76")
 multimesh = ExtResource("28_1jf2f")
 
-[node name="Body" type="StaticBody3D" parent="." unique_id=754810918]
+[node name="Body" type="StaticBody3D" parent="." unique_id=1267934369]
 
-[node name="Shape" type="CollisionShape3D" parent="Body" unique_id=499748107]
+[node name="Shape" type="CollisionShape3D" parent="Body" unique_id=436212682]
 shape = ExtResource("29_ufhaa")

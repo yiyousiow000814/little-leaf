@@ -129,13 +129,16 @@ def drop(s,v):       # 过街的地方路缘降平
   p=Point(s,v);d=XING.distance(p)
   if d>1.:return 0.
   q=max(0,1-Jn.distance(p)/1.3);return .1*q*(1-d)
-def pave_h(s,v):return base(s,v)+.231-drop(round(s,3),round(v,3))
+_sg5=lambda s,v:float(np.interp(s,[0,247,250.5,252.5,256,258,262,400],[0,247,251.5,251.5,257,257,262,400])) if v<-8 else s      # 两扇店门前 2 米平
+def pave_h(s,v):return base(_sg5(s,v),v)+.231-drop(round(s,3),round(v,3))
 def isl_h(s,v):
   d=XING.distance(Point(s,v));return base(s,v)+.11+(.025 if d<=0 else .025+.115*min(1,d/.7))
 rh=lambda s,v:hr(s)+.109
 Z5_=unary_union([box(172,-80,262,-8.05),box(172,8.05,216,40)])
 _tr=tris
-def tris(g,step):return _tr(g.intersection(Z5_),step)
+_trz=lambda g,step:_tr(g.intersection(Z5_),step)
+tris=_trz;KN={1:[],-1:[247.,250.5,252.5,256.,258.,262.]}
+exec(open('/tmp/x/v6/cutk.py').read())
 emit('road',tris(road,2.),'#8b8f92',rh,1)
 LV=unary_union([Jn,pave.intersection(box(170,VE,232,31)).difference(box(0,-8.1,400,8.1))])
 emit('pave',tris(pave.difference(BED).difference(LV),2.),'#d9ccb4',pave_h,2);emit('pave',tris(pave.difference(BED).intersection(LV),1.),'#d9ccb4',pave_h,2)
@@ -145,7 +148,7 @@ kerb=pave.buffer(0);rim=None
 near=road.union(Jn).buffer(.12);rimz=kerb.boundary.intersection(near).intersection(box(S0_,VE+.1,S1_,30.9)).intersection(Z5_)
 kb=rimz.buffer(.2).intersection(kerb);emit('kerb',tris(kb,1.),'#a89b88',lambda s,v:pave_h(s,v)+.004,0)
 for l in getattr(shapely.segmentize(rimz,1.),'geoms',[rimz]):
-  c=list(l.coords);wall('kerbside',c,'#8f8474',lambda s,v:base(s,v)-.05,lambda s,v:pave_h(s,v)+.004)
+  c=list(addk(l).coords);wall('kerbside',c,'#8f8474',lambda s,v:base(s,v)-.05,lambda s,v:pave_h(s,v)+.004)
 # 等候岛：跟着车走的弯做，边上一圈浅色石，走路那一段降平
 ik=ISL.difference(ISL.buffer(-.22));emit('islkerb',tris(ik,.5),'#e4d8bd',isl_h,0)
 sf=ISL.buffer(-.22);PL=unary_union([M['匠']['isl'].intersection(box(150,14.0,240,40)),M['灯']['isl'].intersection(box(150,-40,240,-14.0))]).buffer(-.55).buffer(.0)

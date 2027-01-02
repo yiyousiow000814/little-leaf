@@ -76,6 +76,8 @@ func root_(up,k):
 func run(w,root):
 	DB=JSON.parse_string(FileAccess.get_file_as_string('/tmp/g/v/db.json'))
 	W_=w;tree_=w.get_tree()
+	for i in w.loaded.keys():
+		if w.tiles[i].material_override==w.mats[0]:w.loaded.erase(i);print('FIXTILE ',i)
 	var pl=w.get_node("places")
 	for k in FileAccess.get_file_as_string("/tmp/g/v/win.txt").strip_edges().split(" "):
 		var j=JSON.parse_string(FileAccess.get_file_as_string("/tmp/g/v/geo_"+k+".json"));var q=j.things.er[j.things.er.size()/2].p[0]
@@ -143,6 +145,11 @@ func one(w,root,wn):
 	var tf=w.cover.tufts
 	if tf is Node3D and tf.visible:tf.visible=false;hid.append([tf])
 	var E=g.things.er;var n_=0
+	if g.things.has('er_test') and FileAccess.file_exists('/tmp/g/v/st5.txt'):
+		E.append_array(g.things.er_test)
+		for f in DirAccess.get_files_at('res://leaf_test'):
+			if f.ends_with('.res'):
+				var q=MeshInstance3D.new();q.mesh=load('res://leaf_test/'+f);made.add_child(q);q.name='st5_'+f.get_basename();q.position=Vector3(9333,65.1,7115)-O;print('ST5 ',f,' ',q.mesh.get_aabb() if q.mesh else null)
 	for e in E:
 		var poly=PackedVector2Array();var lo=Vector2(1e9,1e9);var hi=-lo
 		for p in e.p:poly.append(Vector2(p[0],p[1]));lo=lo.min(poly[-1]);hi=hi.max(poly[-1])
@@ -204,22 +211,48 @@ func one(w,root,wn):
 		else:
 			o.y=best.global_position.y+w.height_at(o.x,o.z)-w.height_at(best.global_position.x,best.global_position.z);best.global_position=o
 		print("CAR ",c.k," ",snappedf(c.t,.1)," ",best.name," fwd ",snappedf(fw.dot(f),.01))
-	# 地面跟着新的坡走
-	var D1={}
+	if wn=='z' and FileAccess.file_exists('/tmp/g/v/st5.txt'):      # PR 740 里车站门前三棵街树（圆树，0.72），只在照片里补上
+		var tn=[null,1e9]
+		walk(w,func(n):
+			if n is Node3D and String(n.name).begins_with('tree_') and n.is_visible_in_tree():
+				var d_=n.global_position.distance_to(Vector3(9265,70,7110))
+				if d_<tn[1]:tn[1]=d_;tn[0]=n)
+		print('TREE0 ',tn)
+		if tn[0]:
+			for t in [[9292.52,7103.4],[9292.8,7098.6],[9293.06,7093.8]]:
+				var yy=-1e9
+				for q in made.get_children():
+					if q is MeshInstance3D and String(q.name).begins_with('st5_'):
+						for v in q.mesh.get_faces():
+							var g_=q.position+v+O
+							if Vector2(g_.x-t[0],g_.z-t[1]).length()<1.1:yy=maxf(yy,g_.y)
+				var k=tn[0].duplicate(0);made.add_child(k);k.global_transform=tn[0].global_transform;k.scale*=.56;k.global_position=Vector3(t[0],yy-.05,t[1]);print('TREE+ ',yy)
+	# 地面跟着新的坡走；那一格地形重新载入时再做一次
 	for q in g.things.ground:
 		if q.size()>3:want[Vector2i(int(q[0]),int(q[1]))]=w.height_at(float(q[0])+.0001,float(q[1])+.0001)+q[3]
+	C.IM={};ground_(w,C)
+	print("EDITED meshes ",n_," of ",r_[1]," hidden ",hid.size()," ms ",Time.get_ticks_msec()-t0)
+func ground_(w,C):
+	var want=C.want;var D1=C.D0.duplicate()
 	for index in w.loaded:
 		if w.loaded[index]==null:continue
+		if C.IM.has(index) and GM.get(index)==w.loaded[index]:continue
 		var tp=w.tiles[index].position;var im:Image=w.loaded[index].duplicate();var ch=0
 		for q in want:
 			var px=q.x-roundi(tp.x);var py=q.y-roundi(tp.z)
 			if px<0 or py<0 or px>768 or py>768:continue
 			var now=w.height_at(float(q.x)+.0001,float(q.y)+.0001)
-			im.set_pixel(px,py,Color(im.get_pixel(px,py).r+want[q]-now,0,0));D1[q]=want[q]-now;ch+=1
+			im.set_pixel(px,py,Color(im.get_pixel(px,py).r+want[q]-now,0,0))
+			if not D1.has(q):D1[q]=want[q]-now
+			ch+=1
 		if ch:
-			var mt=w.tiles[index].material_override;lifts.append([w,index,w.loaded[index],mt,mt.get_shader_parameter("lift")]);w.loaded[index]=im;mt.set_shader_parameter("lift",ImageTexture.create_from_image(im));print("GROUND ",ch," ",tp)
+			if GM.get(index)!=w.loaded[index]:
+				for C2 in ctx:
+					if C2!=C and C2.has('IM'):C2.IM.erase(index)
+			var mt=w.tiles[index].material_override;lifts.append([w,index,w.loaded[index],mt,mt.get_shader_parameter("lift")]);w.loaded[index]=im;GM[index]=im;C.IM[index]=true;mt.set_shader_parameter("lift",ImageTexture.create_from_image(im));print("GROUND ",ch," ",tp)
+		else:C.IM[index]=true
 	C.D0=D1
-	print("EDITED meshes ",n_," of ",r_[1]," hidden ",hid.size()," ms ",Time.get_ticks_msec()-t0)
+var GM={}
 func pass_(w,C,starts):
 	var seen=C.seen;var E=C.E;var BX=C.BX;var BXH=C.BXH;var EC=C.EC;var MC=C.MC;var MV=C.MV;var DY=C.DY;var LP=C.LP;var want=C.want;var n_=0
 	var todo=[]
@@ -306,11 +339,27 @@ func pass_(w,C,starts):
 				if mv:
 					for q in 3:hitv[I[i+q]]=mv
 					any=true;J.append(I[i]);J.append(I[i+1]);J.append(I[i+2]);continue
-				if mv==null and c.y>hc-(1.5 if pave else .4) and (c.y<hc+2.5 if pave else maxf(maxf(va.y,vb.y),vc.y)<hc+(.5 if flat else .3)):
+				var st_='/LeafStation/' in pth;var cut_=false
+				if not st_ and mv==null:
 					for e in EC.get(cell,[]):
-						if e.y1<.5 and e.box.has_point(c) and Geometry2D.is_point_in_polygon(Vector2(c.x,c.z),e.poly):kill=true;break
+						if not e.has('st'):continue
+						for zb in [7073.,7157.]:
+							var si=1. if zb<7100. else -1.;var z_=[(va.z-zb)*si,(vb.z-zb)*si,(vc.z-zb)*si]
+							if z_.min()<-.02 and z_.max()>.02 and Geometry2D.is_point_in_polygon(Vector2(c.x,zb+si*.3),e.poly):
+								var W3=[va,vb,vc]
+								for q in 3:
+									if z_[q]>0.:
+										var bo=-1
+										for r in 3:
+											if z_[r]<=0. and (bo<0 or absf(W3[r].x-W3[q].x)<absf(W3[bo].x-W3[q].x)):bo=r
+										var nw=W3[bo].lerp(W3[q],(zb-W3[bo].z)/(W3[q].z-W3[bo].z));var dl=nw-W3[q];hitv[I[i+q]]=[0.,0.,0.,dl.x,dl.y,dl.z,0.]
+								cut_=true
+				if cut_:any=true;ch=true;J.append(I[i]);J.append(I[i+1]);J.append(I[i+2]);continue
+				if mv==null and c.y>hc-(1.5 if pave else .4) and (c.y<hc+2.5 if pave else maxf(maxf(va.y,vb.y),vc.y)<hc+(.5 if flat else (.75 if minf(minf(va.y,vb.y),vc.y)<hc+.03 and absf(nn.normalized().y)<.2 and maxf((va-vb).length(),(vb-vc).length())>.6 else .3))):
+					for e in EC.get(cell,[]):
+						if e.y1<.5 and e.y0<0. and not (st_ and e.has('st')) and e.box.has_point(c) and Geometry2D.is_point_in_polygon(Vector2(c.x,c.z),e.poly):kill=true;break
 				if not kill: for e in EC.get(cell,[]):
-					if e.box.has_point(c) and Geometry2D.is_point_in_polygon(Vector2(c.x,c.z),e.poly):
+					if not (st_ and e.has('st')) and e.box.has_point(c) and Geometry2D.is_point_in_polygon(Vector2(c.x,c.z),e.poly):
 						var y=c.y-hc
 						if y>e.y0 and y<e.y1 and ((e.y1!=.45 and e.y1!=1.01 and not e.has('flat2')) or flat) and (not e.has('small') or (vb-va).cross(vc-va).length()<.9) and (not e.has('big') or e.has('van') or ((vb-va).cross(vc-va).length()>e.big and absf((vb-va).cross(vc-va).normalized().y)>.25)):kill=true;break
 				if not kill and not pave and not inshop and not intree and bi is int and bi==0 and not DY.is_empty():
@@ -350,7 +399,9 @@ func tick():
 	fr+=1
 	if fr%9:return
 	var t=Time.get_ticks_msec();var a=0
-	for C in ctx:a+=pass_(W_,C,[W_])[0]
+	for C in ctx:
+		if C.has('IM'):ground_(W_,C)
+		a+=pass_(W_,C,[W_])[0]
 	if a:print("LATE ",a," ms ",Time.get_ticks_msec()-t)
 func undo():
 	if tree_:tree_.process_frame.disconnect(tick)
@@ -360,7 +411,7 @@ func undo():
 			else:l[0].global_position=l[1]
 	old.reverse();lifts.reverse();moved.reverse()
 	for l in lifts:
-		l[0].loaded[l[1]]=l[2];l[3].set_shader_parameter("lift",l[4])
+		if l[0].loaded.has(l[1]) and l[0].tiles[l[1]].material_override==l[3]:l[0].loaded[l[1]]=l[2];l[3].set_shader_parameter("lift",l[4])
 	for o in old:
 		if is_instance_valid(o[0]):o[0].mesh=o[1]
 	for h in hid:

@@ -89,8 +89,11 @@ if WN=='k':
   @functools.lru_cache(None)
   def base(s,v):
     h=_b1(s,v)
-    if s<1050 or v<=8:return h
-    w=max(sm((v-8)/5.5),sm((s-1064)/5)*sm((v-8)/2))*sm((s-1050)/6);return h*(1-w)+w*(gh(s,v)-.07)
+    if s<1050 or abs(v)<=8:return h
+    if v<0:w=sm((-v-8)/2.6)*sm((s-1050)/6);return h*(1-w)+w*(gh(s,v)-.005)
+    w=max(sm((v-8)/5.5),sm((s-1064)/5)*sm((v-8)/2))*sm((s-1050)/6);g=gh(s,v)
+    if v>9.5 and s<1066:g=min(g,gh(s,9.5)+(v-9.5)*(.05+.24*min(1,max(0,(s-1059.5)/3.))))      # 高出来的停车石板底下的土不算
+    return h*(1-w)+w*(g-.005)
 @functools.lru_cache(None)
 def drop(s,v):
   p=Point(s,v);r=0.;d=ZX.distance(p) if not ZX.is_empty else 9
@@ -101,7 +104,10 @@ def drop(s,v):
     d=XT.distance(p)
     if d<1.2:r=max(r,(.231-tab(v))*(1-d/1.2))
   return r
-def pave_h(s,v):return base(s,v)+.231-drop(round(s,3),round(v,3))
+exec(open('/tmp/x/v6/flat.py').read())
+KN={g:sorted({round(float(k),4) for k in _PF[g][0][:,0] if 14<k<1071}) for g in(1,-1)}
+exec(open('/tmp/x/v6/cutk.py').read())
+def pave_h(s,v):return base(sig(s,1 if v>0 else -1),v)+.231-drop(round(s,3),round(v,3))
 lanes_h=lambda s,v:base(s,v)+.11
 rh=lambda s,v:base(s,v)+.109
 def isl_h(s,v):
@@ -110,6 +116,16 @@ pave=PAVE.intersection(WB).intersection(unary_union([box(0,-16,1200,16)]+[box(m[
 pave=pave.difference(unary_union([m['g'] for m in WL]))
 pave=pave.intersection(unary_union([box(0,-16,1200,16)]+[m['g'].buffer(4.6) for m in WL]))      # 巷子里只换靠近路的人行道，再过去照原来
 pave=unary_union([g for g in Cc(pave.buffer(-.04).buffer(.04)) if g.area>1.])
+if WN=='k':        # 北边转角：路缘画成一条顺的弧线；小缺口补平
+  from scipy.interpolate import splprep,splev
+  _cp=np.array([(1057.6,8.02),(1059.2,8.05),(1060.5,8.38),(1061.6,9.0),(1062.6,9.85),(1063.4,10.95),(1063.95,12.3),(1064.28,13.7),(1064.36,15.0),(1064.2,16.1)])
+  _t,_=splprep(_cp.T,s=.02);_cv=[tuple(map(float,q)) for q in np.c_[splev(np.linspace(0,1,40),_t)].T] if 0 else [tuple(map(float,q)) for q in np.array(splev(np.linspace(0,1,40),_t)).T]
+  _in=Polygon([(1057.6,8.021),*_cv[1:-1],(1064.2,16.1),(1062.5,16.1),(1062.5,13.),(1060.,10.9),(1057.6,10.)])      # 弧线里面
+  _out=Polygon([(1057.6,7.)]+_cv+[(1064.2,18.),(1070,18.),(1070,7.)]).difference(_in.buffer(1e-6))
+  pave=pave.difference(_out.buffer(0)).union(_in.buffer(0).difference(Polygon([(1057,11.02),(1060.7,11.02),(1060.7,16.2),(1057,16.2)])).intersection(shapely.LineString(_cv).buffer(1.1)))
+  pave=pave.buffer(.07,join_style=2).buffer(-.07,join_style=2).buffer(-.04).buffer(.04)
+  pave=unary_union([g for g in Cc(pave) if g.area>1.])
+if WN=='e':pave=pave.union(box(508.6,-11.05,511.,-10.4))      # 桥头石板边上缺一口，补齐
 road=ROAD.intersection(WB);Jn=unary_union([m['g'] for m in WL]) if WL else Polygon()
 ISL=unary_union([m['isl'] for m in ISLW]) if ISLW else Polygon()
 LV=unary_union([m['g'].buffer(7) for m in WL]) if WL else Polygon()
@@ -120,7 +136,7 @@ LC={'早市街':('#b9a88f',4),'小巷751':('#b9a88f',4)}
 def _mix(t):return '#%02x%02x%02x'%tuple(round(x+(y-x)*t) for x,y in zip((0x8b,0x8f,0x92),(0xab,0xae,0xa8)))
 _all=unary_union([q['g'] for q in LN6]).union(box(0,-14,1200,14))
 for m in WL:
-  _z=OLDROAD.difference(_all).difference(unary_union([road,pave.buffer(-.02)]));_sill=m['n'] in LC
+  _z=OLDROAD.difference(_all).difference(unary_union([road,pave.buffer(-.02)])).buffer(-.05,join_style=2).buffer(.05,join_style=2);_sill=m['n'] in LC
   for _i,(_a,_b) in enumerate([(0,.35)] if _sill else [(.6*q,.6*q+.6) for q in range(5)]):
     _r=_z.intersection(m['g'].buffer(_b,join_style=2).difference(m['g'].buffer(_a,join_style=2)) if _a else m['g'].buffer(_b,join_style=2));_r=unary_union([q for q in Cc(_r) if q.geom_type=='Polygon' and q.area>.02])
     if not _r.is_empty:emit('lane',tris(_r,.6),'#b9ad99' if _sill else _mix((_i+.5)/5),lambda s,v,_m=m:gh(s,v)+.135-.005*min(3,_m['g'].distance(Point(s,v))),0 if _sill else 1)
@@ -133,20 +149,87 @@ if _jb:
     if not _g.is_empty:emit('pave',tris(_g,.5),'#d9ccb4',lambda s,v,_h=_h:_h(s,v)-.014,2)
 FK=Polygon()
 if WN=='k':        # 西头北边的转角：旧路口的路面碎了，补一块，接到旧路面上
-  FK=unary_union([q for q in Cc(OLDROAD.intersection(box(1052,7.98,1069.8,17)).difference(unary_union([pave,Jn,road])).buffer(-.02).buffer(.02)) if q.geom_type=='Polygon' and q.area>.1])
+  FK=unary_union([q for q in Cc(unary_union([OLDROAD,_out.buffer(0)]).intersection(box(1052,7.98,1069.72,17)).difference(unary_union([pave,Jn,road])).buffer(-.02).buffer(.02)) if q.geom_type=='Polygon' and q.area>.1])
   emit('road',tris(FK,.7),'#8b8f92',rh,1);road=road.union(FK)
-  _e=unary_union([q for q in Cc(OLDROAD.intersection(box(1069.7,-7.95,1071.9,16.5))) if q.geom_type=='Polygon'])
-  for _q in range(4):
-    _eq=_e.intersection(box(1069.7+.55*_q,-9,1070.25+.55*_q,17))
-    if not _eq.is_empty:emit('road',tris(_eq,.5),_mix((_q+.5)/4),lambda s,v:(lambda w:rh(1069.7,v)*(1-w)+w*(gh(s,v)+.03))(min(1,max(0,(s-1069.7)/2.2))),1)
+  # 接旧路：往西、往北各盖出去 4.2 米，盖在真实的旧路面上面（1.4 厘米，到头 3 毫米），不靠剪旧路，旧三角整块拿掉也不露底
+  _wn={};exec(open('/tmp/x/pk/westan.py').read().split("if __name")[0],_wn)
+  @functools.lru_cache(None)
+  def _oh(s,v,lo=.02,hi=.2):
+    x,z=at(s,v);g=gh(s,v);r=[q[0] for dx,dz in((0,0),(.08,0),(-.08,0),(0,.08),(0,-.08)) for q in _wn['hit'](float(x)+dx,float(z)+dz) if g+lo<q[0]<g+hi]
+    return max(r) if r else g+.10
+  _CO=box(1040,-7.95,1069.7,17.);_RE=unary_union([q for q in Cc(OLDROAD.intersection(box(1055,-7.95,1073.9,21.2)).difference(unary_union([road,pave,Jn,_CO]))) if q.geom_type=='Polygon' and q.area>.02])
+  def _eh(s,v):
+    d=_CO.distance(Point(s,v))
+    if d<.05:return rh(s,v)
+    c=shapely.ops.nearest_points(_CO,Point(s,v))[0];r0=rh(round(c.x,2),round(c.y,2));w=min(1,d/1.5);o=_oh(s,v)+(.014 if d<2.8 else max(.003,.014-.011*(d-2.8)/1.4))
+    return max(r0*(1-w)+w*o,o-.014+.014*min(1,d/.4))
+  for _q in range(6):
+    _eq=_RE.intersection(_CO.buffer(.7*_q+.7,join_style=2)).difference(_CO.buffer(.7*_q,join_style=2));_eq=unary_union([q for q in Cc(_eq) if q.geom_type=='Polygon' and q.area>1e-4])
+    if not _eq.is_empty:emit('road',tris(_eq,.35),_mix((_q+.5)/6),_eh,1)
+  _ul=_CO.boundary.buffer(.22).intersection(unary_union([road,_RE]).buffer(.02)).intersection(box(1055,-7.9,1070,17.3))      # 接缝底下垫一条，不漏黑缝
+  _ul=unary_union([q for q in Cc(_ul) if q.geom_type=='Polygon' and q.area>.01])
+  def _uh(s,v):
+    c=shapely.ops.nearest_points(_CO.boundary,Point(s,v))[0];return min(rh(round(c.x,2),round(c.y,2)),_eh(round(c.x+.06,2),round(c.y,2)) if c.x>1069.6 else 1e9)-.007
+  emit('road',tris(_ul,.35),'#8b8f92',_uh,1)
+  _ENDS=_RE
+  # 转角的人行道往北再盖 3 米在旧石板上，尽头一条界石
+  _pn=unary_union([q for q in Cc(unary_union([q for _,q in PAV0]).intersection(box(1058,16.0,1068,19.4)).difference(pave)) if q.geom_type=='Polygon' and q.area>.05 and q.distance(pave)<.1])
+  def _nh(s,v):
+    w=min(1,max(0,(v-16.05)/1.5));o=_oh(s,v,.05,.5)+.012;return pave_h(s,v)*(1-w)+w*max(o,gh(s,v)+.2)
+  emit('pave',tris(_pn,.5),'#d9ccb4',_nh,2)
+  _pz=_pn.intersection(box(1050,19.05,1070,19.4));emit('edge',tris(_pz,.35),'#b9ad99',lambda s,v:_nh(s,v)+.008,0)
+  _pt=unary_union([q for k,q in LANDS if k=='tact']).intersection(_pn.difference(_pz));_pt=unary_union([q for q in Cc(_pt) if q.geom_type=='Polygon' and q.area>.02])
+  if not _pt.is_empty:emit('tact',tris(_pt,.35),'#e8ae3a',lambda s,v:_nh(s,v)+.012,6)
+  print('接旧盲道',round(_pt.area,2))
+  for _l in Cc(_pn):wall('edge',list(shapely.segmentize(_l.exterior,.45).coords),'#b9ad99',lambda s,v:gh(s,v)-.05,lambda s,v:_nh(s,v)-.001)
+  # 人行道跟旧石板相接：压一条界石，盖住碎边
+  _pe=unary_union([q for q in Cc(unary_union([q for _,q in PAV0]).intersection(box(1069.45,-16,1070.35,-7.9))) if q.geom_type=='Polygon' and q.area>.02])
+  emit('edge',tris(_pe,.45),'#b9ad99',lambda s,v:gh(s,v)+.25 if s>1069.9 else max(gh(s,v)+.25,pave_h(s,v)+.008),0)
+  for _l in Cc(_pe):wall('edge',list(shapely.segmentize(_l.exterior,.45).coords),'#b9ad99',lambda s,v:gh(s,v)+.05,lambda s,v:gh(s,v)+.25 if s>1069.9 else max(gh(s,v)+.25,pave_h(s,v)+.008))
+  # 北边转角停车的石板比人行道高 1.6 米：直直的矮挡墙，墙后一条窄花池
+  _wa,_wb=1055.7,1060.7;_wt=lambda s,v:71.34
+  emit('wcap',tris(box(_wa,11.03,_wb,11.36),.5),'#e4d8bd',_wt,0)
+  emit('soil',tris(box(_wa,11.36,_wb,12.0),.5),'#6f8f4a',lambda s,v:71.28,5)
+  _r=box(_wa,11.03,_wb,12.0).exterior;_q=list(shapely.segmentize(_r,.5).coords)
+  wall('wcapside',_q,'#d3c6a8',lambda s,v:71.24,_wt);wall('wside',list(shapely.segmentize(box(_wa+.03,11.06,_wb-.03,11.97).exterior,.5).coords),'#c0b294',lambda s,v:min(gh(s,v),69.5)-.5,lambda s,v:71.24)
+if WN=='a':        # 东头 s 14：两边人行道往东再盖 3.4 米在旧石板上，尽头一条界石；盲道接上
+  _wn={};exec(open('/tmp/x/pk/westan.py').read().split("if __name")[0].replace('west.json','east.json'),_wn)
+  @functools.lru_cache(None)
+  def _oh(s,v):
+    x,z=at(s,v);g=gh(s,v);r=[q[0] for dx,dz in((0,0),(.08,0),(-.08,0),(0,.08),(0,-.08)) for q in _wn['hit'](float(x)+dx,float(z)+dz) if g+.05<q[0]<g+.5]
+    return max(r) if r else g+.24
+  def _nh(s,v):
+    w=min(1,max(0,(14-s)/1.5));return pave_h(14.02,v)*(1-w)+w*(_oh(s,v)+(.012 if s>11.5 else .008))
+  _op=unary_union([q for _,q in PAV0]);_tc=unary_union([q for k,q in LANDS if k=='tact'])
+  for _sg in(1,-1):
+    _pn=_op.intersection(box(10.6,min(7.9*_sg,11.6*_sg),14.02,max(7.9*_sg,11.6*_sg)));_pn=max(Cc(_pn),key=lambda q:q.area)
+    _pz=_pn.intersection(box(10.6,-20,10.95,20));emit('pave',tris(_pn.difference(_pz),.5),'#d9ccb4',_nh,2);emit('edge',tris(_pz,.35),'#b9ad99',lambda s,v:_nh(s,v)+.006,0)
+    _pt=unary_union([q for q in Cc(_tc.intersection(_pn.difference(_pz))) if q.geom_type=='Polygon' and q.area>.02])
+    if not _pt.is_empty:emit('tact',tris(_pt,.35),'#e8ae3a',lambda s,v:_nh(s,v)+.012,6)
+    for _l in Cc(_pn):wall('edge',list(shapely.segmentize(_l.exterior,.45).coords),'#b9ad99',lambda s,v:gh(s,v)-.05,lambda s,v:_nh(s,v)-.001)
+    print('东头人行道',_sg,[round(x,1) for x in _pn.bounds],round(_pt.area,2))
 for m in WL:
-  c,k=LC.get(m['n'],('#8b8f92',1));emit('lane',tris(m['g'].difference(ISL).difference(XT),1.),c,lanes_h,k)
+  c,k=LC.get(m['n'],('#8b8f92',1));_mz=OLDROAD.difference(_all).intersection(m['g'].buffer(1.)).buffer(0);shapely.prepare(_mz)
+  def _lh(s,v,_z=_mz):      # 靠近旧路的几米，不低于旧路面，免得旧路面冒出来
+    h=lanes_h(s,v)
+    if _z.is_empty or abs(v)<13:return h
+    d=_z.distance(Point(s,v));D_,C_=(8,.08) if WN=='j' else (5,.05);return h if d>D_ else h+min(C_*min(1,(D_-d)/2),max(0,gh(s,v)+.134-h))
+  emit('lane',tris(m['g'].difference(ISL).difference(XT),1.),c,_lh,k)
+  _tz=_mz.buffer(0) if _mz.is_empty else OLDROAD.difference(_all).intersection(m['g'].buffer(3.)).buffer(0)
+  _gz=unary_union([m['g'],_tz,pave]).buffer(.08).buffer(-.08)
+  _uj=unary_union([m['g'].boundary.buffer(.22).intersection(_gz),_tz.boundary.buffer(.2).intersection(pave.buffer(.2)).intersection(_gz)]).intersection(_mz.buffer(5.)).difference(box(-9,-12,1300,12))      # 巷尾接缝底下垫一条
+  _uj=unary_union([q for q in Cc(_uj) if q.geom_type=='Polygon' and q.area>.01])
+  if not _uj.is_empty:emit('lane',tris(_uj,.5),c,lambda s,v,_g=m['g']:min(_lh(s,v),gh(s,v)+.135-.005*min(3,_g.distance(Point(s,v))),pave_h(s,v)-.03)-.012,k)
+_U=unary_union([pave,XT,road]);_gp=_U.buffer(.1,join_style=2).buffer(-.1,join_style=2).difference(_U).difference(Jn.difference(XT)).intersection(box(S0_,-46,S1_,46));_gp=unary_union([q.buffer(.015) for q in Cc(_gp) if q.geom_type=='Polygon' and 2e-5<q.area<.2 and q.buffer(-.1).is_empty and q.distance(pave)<.03]).intersection(unary_union([box(0,8.03,1200,46),box(0,-46,1200,-8.03)]))
+if WN=='b':_gp=_gp.difference(Z5_)
+if not _gp.is_empty:emit('pave',tris(unary_union([q for q in Cc(_gp) if q.geom_type=='Polygon']),.5),'#d9ccb4',lambda s,v:(base(s,v)+tab(v) if XT.distance(Point(s,v))<.02 else pave_h(s,v))-.006,2)      # 圆角留下的小三角洞
+print('补小洞',0 if _gp.is_empty else len(Cc(_gp)),round(_gp.area,3))
 if not XT.is_empty:emit('pave',tris(XT,.5),'#d9ccb4',lambda s,v:base(s,v)+tab(v),2)
 near=unary_union([road,Jn]).buffer(.12);rimz=pave.boundary.intersection(near).difference(XT.buffer(.15)).intersection(box(S0_+.02,-45,S1_-.02,45))
 if WN=='b':rimz=rimz.difference(Z5_)
 emit('kerb',tris(rimz.buffer(.2).intersection(pave),1.),'#a89b88',lambda s,v:pave_h(s,v)+.004,0)
 for l in Cc(shapely.segmentize(rimz,1.)):
-  if l.geom_type=='LineString' and l.length>.05:wall('kerbside',list(l.coords),'#8f8474',lambda s,v:base(s,v)-.05,lambda s,v:pave_h(s,v)+.004)
+  if l.geom_type=='LineString' and l.length>.05:wall('kerbside',list(addk(l).coords),'#8f8474',lambda s,v:base(s,v)-.05,lambda s,v:pave_h(s,v)+.004)
 if ISLW:
   emit('islkerb',tris(ISL.difference(ISL.buffer(-.22)),.5),'#e4d8bd',isl_h,0);sf=ISL.buffer(-.22)
   PL=unary_union([m['isl'].intersection(box(0,14 if m['sg']>0 else -40,1200,40 if m['sg']>0 else -14)) for m in ISLW]).buffer(-.7).buffer(.15);PL=unary_union([g for g in Cc(PL) if g.area>1.2])

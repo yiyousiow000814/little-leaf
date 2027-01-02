@@ -70,6 +70,7 @@ erase=[];things['er']=erase
 def er(g,y0,y1,**kw):
   for q in Cc(g):
     if q.geom_type=='Polygon' and q.area>.03:erase.append(dict(p=[[round(float(c),3) for c in at(*q_)] for q_ in shapely.segmentize(Polygon(q.exterior),3.).exterior.coords[:-1]],y0=y0,y1=y1,**kw))
+if WN=='k':er(box(1055.35,10.97,1060.74,12.02),-3.5,2.5);er(box(1058.0,10.2,1060.8,11.05),-.7,2.5);er(_ENDS.intersection(box(1060,-9,1071.2,18.2)).buffer(-.01),-.3,.45)
 big=unary_union([WALK,CARW,ISL]).buffer(-.04)
 _sm=unary_union([box(m['s']-34,min(m['sg']*(m['T']-1.35),m['sg']*(m['T']+2)),m['s']+34,max(m['sg']*(m['T']-1.35),m['sg']*(m['T']+2))).intersection(m['g'].buffer(4.)) for m in WL]);_sm=_sm.union(unary_union([m['g'].buffer(4.8).difference(m['g'].buffer(3.7)) for m in WL]).difference(box(0,-15,1200,15)).intersection(pave));_sm=_sm.union(_OR.buffer(1.4).intersection(Jn));_sm=_sm.union(_OP.buffer(1.3).intersection(WALK));_bi=big.intersection(_sm).buffer(-.25);big=big.difference(_sm)
 er(_bi,.118,.6,small=1)
@@ -77,7 +78,7 @@ if inW(868):er(unary_union([WALK,CARW]).intersection(box(856,8.05,905,46)),-5.,5
 cr=box(491,-20,514,20)
 for i in np.arange(S0_,S1_,10):
   for j in np.arange(-40,40,10):
-    c=box(i,j,min(i+10,S1_),j+10);er(big.intersection(c).difference(cr),-.35,.45);er(big.intersection(c).intersection(cr),-.35,2.2,flat2=1)
+    c=box(i,j,min(i+10,S1_),j+10);er(big.intersection(c).difference(cr),-.35,.45);er(big.intersection(c).intersection(cr),-.35,3.6,flat2=1)
 OK_=unary_union([pave.boundary]).intersection(box(S0_,-45,S1_,45)).buffer(.45).difference(HU.buffer(.1)).intersection(big.buffer(.3))
 for i in np.arange(S0_,S1_,8):
   for j in range(-40,40,8):er(OK_.intersection(box(i,j,min(i+8,S1_),j+8)).difference(cr),-.7,.32)
@@ -172,6 +173,7 @@ if inW(868):       # 土包那一片的地面和上面的旧东西都落下来
         if (int(x),int(z)) not in have:gr.append([int(x),int(z),round(gh(s,v),3)]+([round(d,3)] if _old.distance(Point(s,v))<1.2 else []))
   things['sink']=sink;print('土包',len(sink),min(q[2] for q in sink))
 things['ground']=gr
+exec(open('/tmp/x/v6/joint.py').read())
 things['mv']=[]
 for i,k,s,v,a,b,r in MOVE:
   p=at(s,v)
@@ -189,6 +191,7 @@ Q=GP[np.abs(QA[:,1])<20];qq=QA[np.abs(QA[:,1])<20]
 for (x,z),(s,v) in zip(Q,qq):
   if S0_-1<=s<S1_+1 and LF.distance(Point(s,v))<1.2 and not 490<s<514:
     d=pave_h(round(float(s),2),round(float(v),2))-(gh(s,v)+.12)
+    if WN=='k' and v>10.6 and s>1050:continue      # 高出来的停车石板、土坡不动
     if abs(d-.1)>.0:things['dy'].append([int(x),int(z),round(d-.11,3)])
 SG=[]
 for s,sd,_ in STOP:            # 每条停车线一支灯：站在车的左手边，路缘里面

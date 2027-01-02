@@ -23,6 +23,12 @@ for w in 'abcdefghijk':
   EG_=wkt.loads(json.load(open(f'/tmp/x/v6/edge_{w}.json'))['g'])
   for q in getattr(EG_,'geoms',[EG_]):
     if q.geom_type=='Polygon' and q.area>1:rng.append(dict(段=w,离东头=RG[w],外圈=[W(*c) for c in shapely.segmentize(q.exterior,2.).coords[:-1]],洞=[[W(*c) for c in h.coords[:-1]] for h in q.interiors]))
+rng.append(dict(段='k',离东头='1069 到 1071.2（西头接边，只拿掉旧路面）',外圈=[W(*c) for c in((1069,-7.9),(1071.2,-7.9),(1071.2,8),(1069,8))],洞=[]))
+g=json.load(open('/tmp/g/v/geo_z.json'))['things']   # 东口
+for x,z,y in g['ground']:
+  if (x,z) not in gr and (x,z) not in rel:gr[(x,z)]=y
+json.dump({k:g[k] for k in('er','mv','ground')},open(OUT+'/试装清单/段_z.json','w'))
+rng.append(dict(段='z',离东头='0 到 14，加环镇路 Z 7091.5 到 7135',外圈=[[round(c,3) for c in q] for q in g['er'][0]['p']],洞=[]))
 g=json.load(open('/tmp/x/v6/geo5b.json'));t=g['things']
 parts=unary_union([Polygon([(v[i],v[i+2]),(v[i+3],v[i+5]),(v[i+6],v[i+8])]).buffer(.01) for p in g['parts'] if p['name'] in('road','pave','laneJ','laneL','sq','islpave','step') for v in[p['v']] for i in range(0,len(v),9)]).buffer(.03).buffer(-.03).simplify(.02)
 for q in getattr(parts,'geoms',[parts]):
@@ -38,6 +44,7 @@ far=lambda m:m[1]=='lamp' and min(math.hypot(m[6]-a,m[7]-b) for a,b in LP_)>.6
 mov=[(m[:2]+['巷子里的路灯']+m[3:] if m[1]=='lamp' else m) for m in mov if m[1]!='lamp' or far(m)]
 for s_,v_ in((870.9,2.9),(969.8,3.4)):mov.append(['','flowerbed','压在车道上的圆花坛，连里面的花和树坑','拿掉',*W(s_,v_),'','','i' if s_<900 else 'j'])
 mov+=ex
+mov+=[['','island_end','环镇路斑马线（Z 7127.4）安全岛北头的矮柱（矮台在 part_z 里）','搬，往西 0.5 米',9286.05,7124.7,9285.55,7124.7,'z'],['','island_end','同上，南头','搬，往西 0.5 米',9285.9,7129.7,9285.4,7129.7,'z'],['','signal','环镇路斑马线东边的红绿灯（小叶车站第 5 版也写了，只搬一次）','搬',9292.9,7125.0,9290.45,7125.0,'z']]
 with open(OUT+'/搬和拿掉.csv','w',encoding='utf-8-sig',newline='') as f:
   c=csv.writer(f);c.writerow(['种类','是什么','怎样','旧x','旧z','新x','新z','段']);c.writerows([m[1:] for m in mov])
 LM_=json.load(open('/tmp/x/v6/lamps.json'))
