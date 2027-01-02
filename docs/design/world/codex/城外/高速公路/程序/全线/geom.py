@@ -11,7 +11,14 @@ def place(a,HO):
     global _gr
     n,s=a.split(':');s=float(s);c=cs(s);R=650.;bx=sh.box(c[0]-R,c[1]-R,c[0]+R,c[1]+R);H_=HO.intersection(bx);T=Lx.Tile();Lx.T_[:]=[T]*len(Lx.T_)
     near=su(*np.array([c]).T)
-    G_=np.arange(-R,R+.1,8.);X,Y=np.meshgrid(c[0]+G_,c[1]+G_);p=np.c_[X.ravel(),Y.ravel()];k=~sh.contains_xy(H_.buffer(2.),p[:,0],p[:,1]);p=p[k];V=[tuple(q) for q in p];idx={};sg=[]
+    G_=np.arange(-R,R+.1,8.);X,Y=np.meshgrid(c[0]+G_,c[1]+G_);p=np.c_[X.ravel(),Y.ravel()];k=~sh.contains_xy(H_.buffer(2.),p[:,0],p[:,1]);p=p[k];rp=[];ra=[]
+    for i in clash.TR.query(bx,'intersects'):          # 旧路边上加密，地面才跟路贴得住
+        if clash.RD[i]['种类'] not in('hw','main','rural','street','lane','ramp','track'):continue
+        l=clash.ln[i];q=np.array([l.interpolate(v).coords[0] for v in np.arange(0,l.length+.1,3.)]);d=np.gradient(q,axis=0) if len(q)>2 else np.tile(q[-1:]-q[:1],(len(q),1));d/=np.maximum(np.hypot(*d.T),1e-9)[:,None];nn=np.c_[-d[:,1],d[:,0]];w=clash.wd[i];ra.append(l.buffer(w+5.5))
+        rp+=[q+nn*u for u in(-w-3.5,-w-.65,0,w+.65,w+3.5)]
+    if rp:
+        ra=sh.union_all(ra);sh.prepare(ra);p=p[~sh.contains_xy(ra,p[:,0],p[:,1])];rp=np.concatenate(rp);rp=rp[sh.contains_xy(bx,rp[:,0],rp[:,1])&~sh.contains_xy(H_.buffer(.8),rp[:,0],rp[:,1])];rp=np.unique((rp/1.2).round(),axis=0)*1.2+.013;p=np.r_[p,rp]
+    V=[tuple(q) for q in p];idx={};sg=[]
     def vid(q):
         q=(round(q[0],2),round(q[1],2))
         if q not in idx:idx[q]=len(V);V.append(q)

@@ -1,7 +1,7 @@
 """坡脚压到什么：房子、旧路、铁路、水。只印压到的"""
 from core import *
 import collections
-RD=json.load(open(W+'wd/道路高度.json'))['道路'];RL=json.load(open('工作目录/地图/rail.json'))['铁路分段']
+RD=roads.RD;RL=json.load(open('工作目录/地图/rail.json'))['铁路分段']
 ln=[sh.LineString(np.array(r['线形'])[:,:2]) for r in RD];wd=[float(r['宽'])/2 for r in RD];TR=sh.STRtree(ln)
 B=[];BN=[]
 for l in open(W+'wd/房子.geojson'):

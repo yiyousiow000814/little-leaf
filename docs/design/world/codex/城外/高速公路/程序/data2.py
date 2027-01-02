@@ -15,3 +15,9 @@ json.dump(G,open(o+'/匝道坡度.json','w'),ensure_ascii=False,indent=0)
 by={}
 for g in G:by.setdefault(g['出口'],[]).append(g)
 for n,v in by.items():print(n,'够',sum(x['够'] for x in v),'/',len(v),'最高差',max(x['高速比旧路高'] for x in v),'最多还差',max(x['还差多长'] for x in v))
+
+import roads
+RL=[]
+for k,i,a,b,h,t_,s_ in UNDER:
+    if k=='铁路' and 0<h-float(depth(np.linspace(a,b,9)).max())<5.6:RL.append(dict(铁路=i,沿线=[round(a),round(b)],高差=round(h,1),净高=round(h-float(depth(np.linspace(a,b,9)).max()),1)))
+json.dump(dict(说明='道路号是 城外/全图/道路高度.json 里「道路」的次序，从 0 数起；新高度每点 x、y、路面高，只换从到那一段。老地面跟着路挖',放低=roads.CHG,改不了=roads.SKIP,铁路净高不够=RL,桥加长=[dict(过的是=f'{k}{i}',桥头沿线=s,加长=m) for k,i,s,m in LONGER]),open(o+'/旧路要改的高度.json','w'),ensure_ascii=False,separators=(',',':'));print('放低',len(roads.CHG),'改不了',roads.SKIP,RL)

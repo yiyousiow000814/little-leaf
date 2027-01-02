@@ -164,7 +164,7 @@ def verge(a,b,e,bare=False):
             if (o<0 or o>=len(c) or not on[o]) and not istun(z):put(z,'石墙头',WLA+float(du(np.array([z]),e)[0]),e,h=h-WTOP)
     WALLS.append((a,b,e,c,on,w))
     # 山坡
-    k=kst(s,e);ue=uend(s,e);ue=np.maximum(maximum_filter1d(ue,3),17.5);lim=LIM(s,e,d);ue=np.minimum(ue,lim);ks=k>.5
+    k=kst(s,e);ue=uend(s,e);ue=np.maximum(maximum_filter1d(ue,3),17.5);lim=LIM(s,e,d);fil_=LIM.fill;ue=np.minimum(ue,lim);ks=k>.5
     cs_=CSL*(1-k)+.6*k;p=CB*cs_+CBW;A=[np.full(n,APR),np.full(n,15.16),np.full(n,15.20),np.full(n,SHB)];mx=float(ue.max());j=0
     while True:
         b0=CU0+j*p
@@ -177,7 +177,7 @@ def verge(a,b,e,bare=False):
     for m_,c_ in(('草地',lambda i,j_:sw[i,0]<=.5),('沙地',lambda i,j_:sw[i,0]>.5)):sweep(m_,s,e*(A+d[:,None]),H_,(0,1),cf,ao=ao,smooth=True,uv='xy',keep=lambda i,j_,c_=c_:kp(i,j_)&c_(i,j_),coll=True)
     EDGES.append((a,b,e,s,ue+d))
     # 碰到旧路、铁路的地方：挡土墙
-    r=np.flatnonzero(lim<uend(s,e)-.3)
+    r=np.flatnonzero((lim<uend(s,e)-.3)&~fil_)
     if len(r):
         for z in np.split(r,np.flatnonzero(np.diff(r)>1)+1):
             a_,b_=s[max(z[0]-1,0)],s[min(z[-1]+1,n-1)];c2,f2=units(a_,b_,2.5)
@@ -211,14 +211,17 @@ def verge(a,b,e,bare=False):
 WALLS=[];EDGES=[];RETW=[];CHU=[];_lim={}
 def LIM(s,e,d):
     """山坡最远能到哪里：不能压到旧路、铁路"""
-    o=np.full(len(s),999.);A=xy(s,e*(14.96+d));B=xy(s,e*(70+d));R=sh.linestrings(np.stack([A,B],1))
+    o=np.full(len(s),999.);FL=np.zeros(len(s),bool);A=xy(s,e*(14.96+d));B=xy(s,e*(70+d));R=sh.linestrings(np.stack([A,B],1))
     for i,r in enumerate(R):
         for T,LN_,wd in((clash.TR,clash.ln,clash.wd),(clash.TL,clash.rl,None)):
             for j in T.query(r,'dwithin',8.):
                 q=LN_[j].buffer((wd[j] if wd else 2.6)+1.2,cap_style='flat')
                 x=q.intersection(r)
-                if not x.is_empty:o[i]=min(o[i],14.96+sh.Point(A[i]).distance(x))
-    return np.maximum(minimum_filter1d(o,3),16.8)
+                if x.is_empty:continue
+                c_=x.centroid;low=float(hm(c_.x,c_.y))<float(cz(s[i]))-1.2          # 路在填土的坡脚：坡做到路的另一边，路那条由 trench 切开砌墙
+                w_=max(np.hypot(*(np.array(y)-A[i])) for y in sh.get_coordinates(x))-.3 if low else sh.Point(A[i]).distance(x)
+                if 14.96+w_<o[i]:o[i]=14.96+w_;FL[i]=low
+    LIM.fill=FL;return np.maximum(minimum_filter1d(o,3),16.8)
 def bridge(a,b):
     s=np.unique(np.round(np.r_[stations(a,b),[q for x,y,_ in SPAN for q in(x-5,x-2.5,x,x+2.5,x+5) if a<=q<=b]],3));s=s[np.r_[True,np.diff(s)>.05]];D=depth(np.clip(s,a+.01,b-.01));hf=13.2;o=np.ones(len(s));W_={e:hf+du(s,e) for e in(-1,1)}
     gr=[(x,y) for x,y,n,dd in GRAND];k=np.array([any(x<=v<=y for x,y in gr) for v in s])
@@ -461,7 +464,7 @@ def build():
             br=onbr(q);NW.append((q,f,br));put(q,'隔音墙',14.90+float(du(np.array([q]),f)[0]),f) if not br else put(q,'隔音墙桥',13.80+float(du(np.array([q]),f)[0]),f)
     import exitmesh;exitmesh.build()
     for q,o in ABUT:cone(q,o)
-    signs();plants();seal();upright()
+    signs();plants();trench();offramp();seal();upright()
 NW=[]
 import struct
 def relamp():
@@ -510,6 +513,152 @@ def far(IX):
             V=np.concatenate(V);C=np.concatenate(C);M[k]=np.c_[V,C].astype(np.float32);M[k].tofile(OUT+f'远_{k:03d}.bin')
     IX['远']=sorted(M);print('远模型面',sum(len(v)//3 for v in M.values()))
 PIL=[];SEAL=[];STEP=[]
+def clip(p3,G,lim):          # 三角形拿掉 G 里面的部分；回传剩下的三角形的点（平面坐标）
+    d=sh.difference(sh.Polygon(p3[:,[0,2]]),G);o=[]
+    for g in sh.get_parts(d):
+        if g.geom_type=='Polygon' and g.area>1e-4:o+=[sh.get_coordinates(x)[:3] for x in sh.get_parts(sh.constrained_delaunay_triangles(g))]
+    return o
+def bary(p3,q):
+    a,b,c_=p3[:,[0,2]];M=np.array([b-a,c_-a]).T;w=np.linalg.solve(M,(q-a).T).T;return np.c_[1-w.sum(1),w]
+def offramp():
+    """草和土不能盖到匝道的路面、水泥边上：盖到的切掉"""
+    n=0;rp=np.concatenate([np.c_[q.P,q.z,q.h] for q in EX_.RAMPS]);rt=cKDTree(rp[:,:2]);RG=sh.union_all([g for q in EX_.RAMPS for g in getattr(q,'gp',[])]).buffer(-.03)
+    if RG.is_empty:return
+    PT=[g for g in sh.get_parts(RG)];TR2=sh.STRtree(PT);bb=RG.bounds
+    for t in T_:
+        for m in('草地','沙地'):
+            for i,M in enumerate(t.M.get(m,[])):
+                V=np.asarray(M[0]).reshape(-1,3,3);c=V.mean(1)[:,[0,2]];k=np.flatnonzero((rt.query(c)[0]<14))
+                if not len(k):continue
+                f=np.cross(V[k][:,1]-V[k][:,0],V[k][:,2]-V[k][:,0]);k=k[np.abs(f[:,1])>.2*np.linalg.norm(f,axis=1)];pg=sh.polygons(np.concatenate([V[k][:,:,[0,2]],V[k][:,:1][:,:,[0,2]]],1)) if len(k) else []
+                if not len(k):continue
+                hit=sh.intersects(pg,RG);z=rp[rt.query(c[k])[1],2];hit&=(V[k][:,:,1].max(1)>z-.075)&(V[k][:,:,1].min(1)<z+4);k=k[hit];pg=np.asarray(pg)[hit]
+                if not len(k):continue
+                ys=[]
+                for v,p in zip(k,pg):
+                    T0=[np.asarray(x[v*3:v*3+3],float) for x in M];G=sh.union_all([PT[j] for j in TR2.query(p,'intersects')])
+                    for tri in clip(V[v],G,None):
+                        try:y=[bary(V[v],tri)@x for x in T0]
+                        except np.linalg.LinAlgError:continue
+                        ys.append(y if np.cross(y[0][1]-y[0][0],y[0][2]-y[0][0])[1]>0 else [x[[0,2,1]] for x in y])
+                n+=len(k);g=np.ones(len(V),bool);g[k]=False;t.M[m][i]=tuple(np.concatenate([np.asarray(x)[np.repeat(g,3)]]+([np.concatenate([y[j] for y in ys])] if ys else [])) for j,x in enumerate(M))
+    print('匝道上的草切掉',n)
+TR_=[]
+def trench():
+    """旧路、铁路从高速底下或坡里过：路宽加两边 0.5 米的地方，盖住路的土切掉，底下铺到路面高，两边切口砌石墙"""
+    import embreex.rtcore_scene as rts,ctx
+    from embreex.mesh_construction import TriangleMesh
+    HO=sh.union_all([sh.box(-1,-1,0,0)]);GR=('草地','沙地','石');key=[(t,m,i) for t in T_ for m in GR for i in range(len(t.M.get(m,[])))];V=[t.M[m][i][0].reshape(-1,3,3) for t,m,i in key];n0=np.cumsum([0]+[len(v) for v in V]);V=np.concatenate(V);f=np.cross(V[:,1]-V[:,0],V[:,2]-V[:,0]);up=f[:,1]>.2*np.linalg.norm(f,axis=1);c=V.mean(1)[:,[0,2]];COR=[]
+    near=sh.STRtree([sh.LineString(C[i:i+201]) for i in range(0,len(C),200)])
+    for kind,R_ in(('路',clash.RD),('铁路',clash.RL)):
+        for i,r in enumerate(R_):
+            a=np.array(r['线形'],float)
+            if not len(near.query(sh.LineString(a[:,:2]),'dwithin',160)):continue
+            w=(clash.wd[i] if kind=='路' else 2.7)+.5;d=np.r_[0,np.cumsum(np.hypot(*np.diff(a[:,:2],axis=0).T))];t_=np.arange(0,d[-1]+.5,1.);P=np.stack([np.interp(t_,d,a[:,k]) for k in range(3)],1)
+            if len(t_)<4:continue
+            g_=np.gradient(P[:,:2],axis=0);g_/=np.maximum(np.hypot(*g_.T),1e-9)[:,None];N=np.c_[-g_[:,1],g_[:,0]];o=P[:,:2].mean(0);m=up&(np.abs(c-o)<np.abs(P[:,:2]-o).max(0)+30).all(1)
+            if not m.any():continue
+            sc=rts.EmbreeScene();TriangleMesh(sc,(V[m]-[o[0],0,o[1]]).astype(np.float32));b=np.zeros(len(t_),bool)
+            for e in np.linspace(-1,1,7):
+                Q=P[:,:2]+N*e*w;dd=sc.run(np.c_[Q[:,0]-o[0],P[:,2]+14,Q[:,1]-o[1]].astype(np.float32),np.tile([0,-1.,0],(len(Q),1)).astype(np.float32),np.full(len(Q),60,np.float32),query='DISTANCE');b|=(dd<59)&(14-dd>.0)
+            for z in r.get('分段',[]) if kind=='路' else []:
+                if z['位置']=='隧道里':b&=~((t_>=z['起']-1)&(t_<=z['止']+1))
+            s,u=su(P[:,0],P[:,1]);b&=np.abs(u)<150;b&=P[:,2]<cz(s)+1.5          # 从高速上面过的不算
+            if kind=='路' and r.get('名字') and '引路' in str(r['名字']) and False:continue
+            b=np.convolve(b,np.ones(5),'same')>0;k=np.flatnonzero(b)
+            for g1 in np.split(k,np.flatnonzero(np.diff(k)>4)+1) if len(k) else []:
+                if len(g1)<2:continue
+                a_=np.arange(g1[0],g1[-1]+1);COR.append((kind,i,P[a_],N[a_],w,sh.make_valid(sh.Polygon(np.r_[P[a_,:2]+N[a_]*w,(P[a_,:2]-N[a_]*w)[::-1]])).buffer(0)))
+    if not COR:return
+    for n,(kind,i,P,N,w,G) in enumerate(COR):          # 匝道贴着旧路并进去的地方不切
+        tr=cKDTree(P[:,:2]);o=[]
+        for q in EX_.RAMPS:
+            dd,ii=tr.query(q.P);k=(dd<20)&(np.abs(q.z-P[ii,2])<1.6);k=k[:-1]&k[1:]
+            o+=[sh.Polygon(np.r_[q.P[j:j+2]+q.N[j:j+2]*(q.h[j:j+2]+.1)[:,None],(q.P[j:j+2]-q.N[j:j+2]*(q.h[j:j+2]+.1)[:,None])[::-1]]).buffer(.05) for j in np.flatnonzero(k)]
+        if o:COR[n]=(kind,i,P,N,w,max(sh.get_parts(sh.make_valid(G.difference(sh.union_all(o)))),key=lambda g:g.area))
+    rp=np.concatenate([np.c_[q.P,q.z,q.h] for q in EX_.RAMPS]) if EX_.RAMPS else np.zeros((1,4));rt=cKDTree(rp[:,:2]);pt=sh.STRtree(sh.points(c));drop=np.zeros(len(V),bool);NEWT={}
+    KT_=lambda Pz:(cKDTree(Pz[:,:2]),Pz[:,2])
+    def zr(cr,q):tr,z=KT_(cr[2]);return z[tr.query(q)[1]]
+    for cr in COR:
+        kind,i,P,N,w,G=cr;G=G.buffer(0);bx=sh.box(*G.bounds).buffer(12);J=pt.query(bx,'intersects');J=J[up[J]|(np.linalg.norm(f[J],axis=1)>0)];J=J[sh.intersects(sh.polygons(np.concatenate([V[J][:,:,[0,2]],V[J][:,:1][:,:,[0,2]]],1)),G)];top=V[J][:,:,1].max(1);J=J[(top>zr(cr,c[J])-.05)&(V[J][:,:,1].min(1)<zr(cr,c[J])+16)];dd,ii=rt.query(c[J]);J=J[~((dd<rp[ii,3]+2.2)&(V[J].mean(1)[:,1]>rp[ii,2]-2.4)&(rp[ii,2]>zr(cr,c[J])+3.))]
+        for v in J:
+            e=int(np.searchsorted(n0,v,'right')-1)
+            if drop[v]:continue          # 两条路的角上，前一条已经切过
+            if not up[v]:          # 竖的面：中点在里面就拿掉
+                if G.contains(sh.Point(c[v])):drop[v]=True
+                continue
+            drop[v]=True;t,m,i2=key[e];q=v-n0[e];T0=[x[q*3:q*3+3] for x in t.M[m][i2]]
+            for tri in clip(V[v],G,None):
+                try:W=bary(V[v],tri)
+                except np.linalg.LinAlgError:continue
+                y=[W@np.asarray(x,float) for x in T0];F=np.cross(y[0][1]-y[0][0],y[0][2]-y[0][0])
+                if F[1]<0:y=[x[[0,2,1]] for x in y]
+                NEWT.setdefault((id(t),m),(t,m,[]))[2].append(y)
+        kk=tk(float(su(*P[len(P)//2,:2])[0][0]));sw=float(SANDW(float(su(*P[len(P)//2,:2])[0][0])))
+        # 底：铺在路面下 8 厘米
+        for j in range(len(P)-1):
+            A=[P[j,:2]+N[j]*w,P[j+1,:2]+N[j+1]*w,P[j+1,:2]-N[j+1]*w,P[j,:2]-N[j]*w];z=[P[j,2],P[j+1,2],P[j+1,2],P[j,2]];q=np.array([(x[0],zz-.08,x[1]) for x,zz in zip(A,z)]);x=q[[0,1,2,0,2,3]]
+            if np.cross(x[1]-x[0],x[2]-x[0])[1]<0:x=x[[0,2,1,3,5,4]]
+            soup(kk,'沙地' if sw>.5 else '草地',x,np.tile([0,1.,0],(6,1)),x[:,[0,2]]/2.4,gcol(x[:,0],x[:,2],x[:,1])*.95,np.full(6,.85))
+            T_[kk].C.append(x)
+    for j,(t,m,i) in enumerate(key):
+        g=drop[n0[j]:n0[j+1]]
+        if g.any():t.M[m][i]=tuple(np.asarray(x)[np.repeat(~g,3)] for x in t.M[m][i])
+    for t,m,ys in NEWT.values():t.M.setdefault(m,[]).append(tuple(np.concatenate([y[k] for y in ys]) for k in range(5)))
+    AG=sh.union_all([cr[5] for cr in COR]);sh.prepare(AG)
+    # 切口两边的墙
+    V2=np.concatenate([q[0].reshape(-1,3,3) for t in T_ for m in GR for q in t.M.get(m,[])]);f2=np.cross(V2[:,1]-V2[:,0],V2[:,2]-V2[:,0]);u2=f2[:,1]>.2*np.linalg.norm(f2,axis=1);V2=V2[u2];c2=V2.mean(1)[:,[0,2]];mx=0.;nw=0
+    for cr in COR:
+        kind,i,P,N,w,G=cr;o=P[:,:2].mean(0);m=(np.abs(c2-o)<np.abs(P[:,:2]-o).max(0)+40).all(1);sc=rts.EmbreeScene();TriangleMesh(sc,(V2[m]-[o[0],0,o[1]]).astype(np.float32));kk=tk(float(su(*P[len(P)//2,:2])[0][0]))
+        for e in(-1,1):
+            E=P[:,:2]+N*e*w;O=E+N*e*.07;nog=~sh.dwithin(sh.points(E),G,.06);dd=sc.run(np.c_[O[:,0]-o[0],P[:,2]+14,O[:,1]-o[1]].astype(np.float32),np.tile([0,-1.,0],(len(E),1)).astype(np.float32),np.full(len(E),60,np.float32),query='DISTANCE');h=np.where(dd<59,14-dd,-9.);h=np.where(sh.contains_xy(AG,O[:,0],O[:,1])|nog,-9.,h)
+            for j in range(len(E)-1):
+                if max(h[j],h[j+1])<.04:continue
+                a,b=E[j],E[j+1];ha,hb=max(h[j],-.1)+.03,max(h[j+1],-.1)+.03;q=np.array([(a[0],P[j,2]-.5,a[1]),(b[0],P[j+1,2]-.5,b[1]),(b[0],P[j+1,2]+hb,b[1]),(a[0],P[j,2]+ha,a[1])]);F=np.array([-N[j][0]*e,0,-N[j][1]*e]);l0=float(j);hh=max(ha,hb);stone=hh>.5
+                back=q.copy();back[:,0]+=N[j][0]*e*.35;back[:,2]+=N[j][1]*e*.35;cap=np.array([q[3],q[2],back[2],back[3]])+[0,.02,0]
+                for Q_,nn in((q,F),(cap,np.array([0,1.,0]))):
+                    x=Q_[[0,1,2,0,2,3]]
+                    if np.cross(x[1]-x[0],x[2]-x[0])@nn<0:x=x[[0,2,1,3,5,4]]
+                    uv=np.c_[np.repeat(l0,6)+((x[:,[0,2]]-a)@((b-a)/max(np.hypot(*(b-a)),1e-6))),x[:,1]];soup(kk,'石',x,np.tile(nn,(6,1)),uv,np.tile(hx('#b5ab97') if stone else hx('#a39d8c'),(6,1)),np.full(6,.92));T_[kk].C.append(x)
+                mx=max(mx,hh);nw+=1
+        # 贴着匝道的那一边：从路面砌到匝道面
+        for ring in [G.exterior]:
+            E=sh.get_coordinates(sh.segmentize(ring,1.));M_=(E[1:]+E[:-1])/2;dd,ii=rt.query(M_);ok=(dd<rp[ii,3]+.5)&(np.abs(rp[ii,2]-zr(cr,M_))<1.7)
+            for j in np.flatnonzero(ok):
+                a,b=E[j],E[j+1];d_=b-a;ln_=np.hypot(*d_)
+                if ln_<.05:continue
+                zb=zr(cr,np.array([a,b]));zt=rp[rt.query(np.array([a,b]))[1],2]-.02;q=np.array([(a[0],min(zb[0],zt[0])-.5,a[1]),(b[0],min(zb[1],zt[1])-.5,b[1]),(b[0],max(zt[1],zb[1]-.06),b[1]),(a[0],max(zt[0],zb[0]-.06),a[1])]);F=np.array([-d_[1],0,d_[0]])/ln_
+                for sg in(1,-1):
+                    x=q[[0,1,2,0,2,3]];x=x if np.cross(x[1]-x[0],x[2]-x[0])@(F*sg)>0 else x[[0,2,1,3,5,4]];soup(kk,'石',x,np.tile(F*sg,(6,1)),np.c_[x[:,0]*d_[0]/ln_+x[:,2]*d_[1]/ln_,x[:,1]],np.tile(CLN,(6,1)),np.full(6,.95))
+        s,u=su(P[:,0],P[:,1]);TR_.append((kind,i,round(float(s.min())),round(float(s.max())),round(float(np.abs(u).min()))))
+    # 碰撞也切，落在路上的零件拿掉
+    _al=np.concatenate([cr[2] for cr in COR]);_at=cKDTree(_al[:,:2]);low4=lambda a:_al[_at.query(a[:,[0,2]])[1],2]+4.4
+    rp=np.concatenate([np.c_[q.P,q.z,q.h] for q in EX_.RAMPS]) if EX_.RAMPS else np.zeros((1,4));rt=cKDTree(rp[:,:2])
+    for t in T_:
+        for j,x in enumerate(t.C):
+            T=x.reshape(-1,3,3);cc=T.mean(1);k=sh.contains_xy(AG,cc[:,0],cc[:,2])|sh.intersects(sh.polygons(np.concatenate([T[:,:,[0,2]],T[:,:1][:,:,[0,2]]],1)),AG) if sh.box(*T[:,:,[0,2]].reshape(-1,2).min(0),*T[:,:,[0,2]].reshape(-1,2).max(0)).intersects(AG) else np.zeros(len(T),bool)
+            if not k.any():continue
+            s,u=su(cc[:,0],cc[:,2]);k&=(np.abs(u)>15.)|(cc[:,1]<cz(s)-1.2);zz=np.min([np.where(sh.contains_xy(cr[5].buffer(.5),cc[:,0],cc[:,2])|(sh.distance(cr[5],sh.points(cc[:,[0,2]]))<12),zr(cr,cc[:,[0,2]]),9e9) for cr in COR],0);k&=(T[:,:,1].max(1)>zz-.04)&(T[:,:,1].min(1)<zz+16)
+            dd,ii=rt.query(cc[:,[0,2]]);k&=~((dd<rp[ii,3]+2.2)&(cc[:,1]>rp[ii,2]-2.4))          # 匝道自己的桥面
+            n_=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);k&=~((np.abs(n_[:,1])<.05*np.linalg.norm(n_,axis=1))&sh.dwithin(sh.points(cc[:,[0,2]]),AG.boundary,.08))          # 刚砌的墙留着
+            k&=~((T[:,:,1].max(1)<zz+.0)&(T[:,:,1].max(1)-T[:,:,1].min(1)<.25)&(np.abs(T[:,:,1].max(1)-zz+.08)<.1))
+            if not k.any():continue
+            new=[]
+            for v in np.flatnonzero(k):
+                if abs(n_[v][1])<.2*np.linalg.norm(n_[v]):
+                    if not AG.contains(sh.Point(cc[v][[0,2]])):new.append(T[v])
+                    continue
+                for tri in clip(T[v],AG,None):
+                    try:y=bary(T[v],tri)@T[v]
+                    except np.linalg.LinAlgError:continue
+                    new.append(y)
+            t.C[j]=np.concatenate([T[~k]]+([np.array(new)] if new else [])).reshape(-1,3)
+        for nm,v in list(t.I.items()):
+            a=np.array([q[:3] for q in v],float)
+            if not len(a):continue
+            k=sh.contains_xy(AG,a[:,0],a[:,2])
+            if k.any():s,u=su(a[:,0],a[:,2]);k&=(a[:,1]<cz(s)-.6)|((np.abs(u)>15.)&(a[:,1]<low4(a)));t.I[nm]=[q for q,x in zip(v,k) if not x]
+    print('给旧路让开',len(COR),'段，墙',nw,'最高',round(mx,1))
 def seal():
     """最后一步：挖掉的圈的边上，我们的地跟原来的地差 0.3 米以上的地方（挡土墙以外），补一面土坎或岩壁，不留缝"""
     import embreex.rtcore_scene as rts
@@ -612,7 +761,7 @@ def write():
     ch=[]
     for a,b,e,s,u in EDGES: ch.append(dict(从=a,到=b,边=e,s=np.round(s,2).tolist(),中线=[[round(float(v),2) for v in q] for q in xy(s,0.*np.asarray(s))],外边=[[round(float(v),2) for v in q] for q in xy(s,e*u)]))
     json.dump(dict(说明='高速自己的地面盖到这里：中线到外边之间的地形挖掉，换成 段_*.glb 的草地、沙地。桥台前面的土坡另外列',坡=ch,桥台前=[dict(沿线=q,范围=p) for q,o,p in CONES],出入口=sys.modules['exitmesh'].ZP,路面=strips()),open(OUT+'让位.json','w'),ensure_ascii=False)
-    json.dump(dict(桥墩=[[round(v,2) for v in q] for q in PIL],挪过的桥墩=PM,封边=SEAL,灯=[[round(float(v),3) for v in (x,z,y,nx,ny)]+[round(float(s),2),int(e),region(s)] for x,z,y,nx,ny,s,e in LAMP],牌=[(round(float(s),1),int(e),n) for s,e,n in SIGN],停车湾=[(float(s),int(e)) for s,e in BAY_],弯=BEND,挡土墙=RETW,隔音墙在桥上=[(float(q),e) for q,e,b in NW if b][::10]),open(OUT+'清单.json','w'),ensure_ascii=False)
+    json.dump(dict(桥墩=[[round(v,2) for v in q] for q in PIL],挪过的桥墩=PM,封边=SEAL,给旧路让开=TR_,灯=[[round(float(v),3) for v in (x,z,y,nx,ny)]+[round(float(s),2),int(e),region(s)] for x,z,y,nx,ny,s,e in LAMP],牌=[(round(float(s),1),int(e),n) for s,e,n in SIGN],停车湾=[(float(s),int(e)) for s,e in BAY_],弯=BEND,挡土墙=RETW,隔音墙在桥上=[(float(q),e) for q,e,b in NW if b][::10]),open(OUT+'清单.json','w'),ensure_ascii=False)
     sz=sum(os.path.getsize(OUT+f) for f in os.listdir(OUT));print('段',sum(1 for t in T_ if t.M),'面',tot,'零件',sum(IX['零件数'].values()),'大小 MB',round(sz/1e6,1));print(IX['零件数'])
 if __name__=='__main__':
     import line;sys.modules['line']=line;build,write=line.build,line.write;globals().update({k:getattr(line,k) for k in('LAMP','SIGN','BEND','RETW','CHU','LOWB','GAPC')})

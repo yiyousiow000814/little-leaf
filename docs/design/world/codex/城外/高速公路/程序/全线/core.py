@@ -22,6 +22,35 @@ for b in BR['高架']:
     for i,j in enumerate(b['跨']):z=a+j['长'] if i<len(b['跨'])-1 else b['到'];SPAN.append((float(a),float(z),j['路面到底面']));a=z
     VIA.append((float(b['从']),float(b['到'])))
 GRAND=[(b['a'],b['b'],b['名'],d) for b,d in zip(BR['大桥'],(1.,1.98,2.1,2.1,2.2))];SPAN+=[(float(a),float(z),d) for a,z,n,d in GRAND];SPAN.sort()
+# ---- 旧路、铁路从高速底下斜着过：桥不够长的就加长，路宽加两边 0.9 米都要在桥底下
+import roads
+def _under():
+    R=[('路',i,np.array(r['线形'],float),float(r['宽'])/2,[(z['起'],z['止']) for z in r.get('分段',[]) if z['位置']=='隧道里']) for i,r in enumerate(roads.RD)]
+    R+=[('铁路',i,np.array(r.get('线形') or r.get('中线') or r.get('线'),float),2.6,[]) for i,r in enumerate(json.load(open('工作目录/地图/rail.json'))['铁路分段'])];o=[];bd=sh.union_all([sh.LineString(C[i:i+401]).buffer(40) for i in range(0,len(C),400)]);sh.prepare(bd)
+    for k,i,a,w,tn in R:
+        l=sh.LineString(a[:,:2])
+        if not bd.intersects(l):continue
+        d=np.r_[0,np.cumsum(np.hypot(*np.diff(a[:,:2],axis=0).T))];t=np.arange(0,d[-1]+.5,1.);P=np.stack([np.interp(t,d,a[:,j]) for j in range(3)],1);q=np.gradient(P[:,:2],axis=0);q/=np.maximum(np.hypot(*q.T),1e-9)[:,None];n=np.c_[-q[:,1],q[:,0]]
+        Q=np.concatenate([P[:,:2]+n*e*(w+.9) for e in(-1,-.5,0,.5,1)]);z=np.tile(P[:,2],5);tt=np.tile(t,5);m=sh.contains_xy(bd,Q[:,0],Q[:,1])&~np.any([(tt>=x)&(tt<=y) for x,y in tn] or [np.zeros(len(tt),bool)],0);Q,z,tt=Q[m],z[m],tt[m]
+        if not len(Q):continue
+        s,u=su(Q[:,0],Q[:,1]);m=(np.abs(u)<15.4)&(s>S0)&(s<S1);s,z,tt=s[m],z[m],tt[m]
+        if not len(s):continue
+        j=np.argsort(s);s,z,tt=s[j],z[j],tt[j]
+        for g_ in np.split(np.arange(len(s)),np.flatnonzero(np.diff(s)>12)+1):o.append((k,i,float(s[g_].min()),float(s[g_].max()),float((cz(s[g_])-z[g_]).min()),tt[g_],s[g_]))
+    return o
+UNDER=_under();LONGER=[];NOBR=[]
+for k,i,a,b,h,*_ in UNDER:
+    if h<3.2:NOBR.append((k,i,round(a),round(b),round(h,1)));continue
+    if any(x-EXT<a and b<y+EXT for x,y in TUNS):continue
+    a-=.8;b+=.8;c=[j for j,(x,y,v) in enumerate(SPAN) if x-25<b and y+25>a]
+    if not c:NOBR.append((k,i,round(a),round(b),round(h,1)));continue
+    x0=min(SPAN[j][0] for j in c);x1=max(SPAN[j][1] for j in c)
+    if a<x0:j=min(c,key=lambda j:SPAN[j][0]);SPAN[j]=(a,SPAN[j][1],SPAN[j][2]);LONGER.append((k,i,round(x0),round(x0-a,1)))
+    if b>x1:j=max(c,key=lambda j:SPAN[j][1]);SPAN[j]=(SPAN[j][0],b,SPAN[j][2]);LONGER.append((k,i,round(x1),round(b-x1,1)))
+SPAN.sort();_g=[]
+for (a,b,v),(a2,b2,v2) in zip(SPAN[:-1],SPAN[1:]):
+    if .1<a2-b<18:_g.append((b,a2,max(v,v2)))          # 两座桥中间剩不到 18 米的，连起来
+SPAN=sorted(SPAN+_g)
 # 桥：连在一起的并成一段；贴地的：桥和隧道（连洞口外 34 米）以外剩下的
 _u=sh.union_all([sh.box(a-.01,0,b+.01,1) for a,b,_ in SPAN]);BRG=[(round(q.bounds[0]+.01,2),round(q.bounds[2]-.01,2)) for q in sh.get_parts(_u)];BRG=[(max(a,S0),min(b,S1)) for a,b in BRG if b>S0 and a<S1]
 _t=sh.union_all([sh.box(a-EXT,0,b+EXT,1) for a,b in TUNS]);GND=[(round(q.bounds[0],2),round(q.bounds[2],2)) for q in sh.get_parts(sh.box(S0,0,S1,1)-sh.union_all([sh.box(a,0,b,1) for a,b in BRG])-_t) if q.bounds[2]-q.bounds[0]>.5]
@@ -31,6 +60,25 @@ def depth(s):
     for (a,b,v),(a2,b2,v2) in zip(SPAN[:-1],SPAN[1:]):
         if abs(b-a2)<.1 and v!=v2:m=max(v,v2);k=np.abs(s-b)<5;d=np.where(k,np.maximum(d,m+(min(v,v2)-m)*sm(np.abs(s-b)/5)),d)
     return d
+roads.lower([(i,t,s) for k,i,a,b,h,t,s in UNDER if k=='路' and h>1.5 and any(x<=a and b<=y for x,y in BRG)],cz,depth)
+# ---- 原来的地面照旧路修平（路宽加两边 0.6 米跟路一样高，外面 1:1.25 上、1:1.6 下），跟游戏里路铺好以后的地面一样
+_hm0=hm
+def _roadpts():
+    bd=sh.union_all([sh.LineString(C[i:i+401]).buffer(900) for i in range(0,len(C),400)]);sh.prepare(bd);o=[]
+    for r in roads.RD:
+        if r['种类'] not in('hw','main','rural','street','lane','ramp','track'):continue
+        a=np.array(r['线形'],float);l=sh.LineString(a[:,:2])
+        if not bd.intersects(l):continue
+        d=np.r_[0,np.cumsum(np.hypot(*np.diff(a[:,:2],axis=0).T))];t=np.arange(0,d[-1]+1,2.);t[-1]=d[-1];k=~np.any([(t>=z['起'])&(t<=z['止']) for z in r.get('分段',[]) if z['位置']!='地面'] or [np.zeros(len(t),bool)],0)
+        o.append(np.stack([np.interp(t,d,a[:,j]) for j in range(3)]+[np.full(len(t),float(r['宽'])/2)],1)[k])
+    return np.concatenate(o)
+_RP=_roadpts();_RT=cKDTree(_RP[:,:2])
+def hm(x,y):
+    h=np.array(_hm0(x,y),float);p=np.c_[np.ravel(x),np.ravel(y)].astype(float);d,i=_RT.query(p,k=3,distance_upper_bound=18.);f=np.ravel(h).copy();m=np.isfinite(d[:,0])
+    if m.any():
+        for j in(2,1,0):
+            k=np.isfinite(d[:,j]);q=_RP[i[k,j]];e=np.maximum(np.sqrt(np.maximum(d[k,j]**2-1.,0))-q[:,3]-.6,0);f[k]=np.clip(f[k],q[:,2]-.08-e*.625,q[:,2]-.08+e*.8)
+    return f.reshape(h.shape) if h.shape else f[0]
 # ---- 开口：能用的出入口（坡在 8% 以内的）。其他出口等重画
 OPEN={'渡口村口','绿洲北口','风口立交'}
 RAMP=[r for r in NET['r'] if r['n'] in OPEN]
@@ -86,7 +134,7 @@ for e in(-1,1):          # 标准坡要挖填到 46 米以外才收得住的地�
         if st:v[(g>a-EXT-40)&(g<b+EXT+300)]=1          # 跟隧道那边的坡一样陡
     STEEP[e]=np.clip(gaussian_filter1d(maximum_filter1d((v>0).astype(float),81),14),0,1)
 if __name__=='__main__':
-    print('桥',len(BRG),round(sum(b-a for a,b in BRG)),'贴地',len(GND),round(sum(b-a for a,b in GND)),'停车湾',len(BAY_),'挪了',[m for m in BAYMV])
+    print('加长的桥',LONGER);print('没有桥或高度不够',NOBR);print('连起来',_g);print('桥',len(BRG),round(sum(b-a for a,b in BRG)),'贴地',len(GND),round(sum(b-a for a,b in GND)),'停车湾',len(BAY_),'挪了',[m for m in BAYMV])
     for e in(-1,1):
         m=[]
         for a,b in GND:s=np.arange(a,b,5.);u=uend(s,e);m.append((u.max(),a,b,s[u.argmax()]))
