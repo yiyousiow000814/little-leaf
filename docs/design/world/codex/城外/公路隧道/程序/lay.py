@@ -22,7 +22,9 @@ RISE=2.60 if NAR else 3.50   # 拱高，洞顶大路 6.80、乡道 5.90
 CR=SPR+RISE
 LANE=RH-.45 if NAR else 3.60   # 边线
 LAMP=10.;RIB=10.
-P_=np.array(ROADS[ROAD]['线形'],float);d_=np.r_[0,np.cumsum(np.hypot(*np.diff(P_[:,:2],axis=0).T))]
+P_=np.array(ROADS[ROAD]['线形'],float)
+if '接' in cfg.Q:P_=np.r_[P_,np.array(ROADS[cfg.Q['接']]['线形'],float)[::-1][1:]]          # 路在洞口外就到头、换成另一条路的，接着那条画
+d_=np.r_[0,np.cumsum(np.hypot(*np.diff(P_[:,:2],axis=0).T))]
 cs=CubicSpline(d_,P_[:,:2]);cz=PchipInterpolator(d_,P_[:,2])
 s0=np.arange(SA-80,min(SB+60,d_[-1]-1),.1);q=cs(s0);L0=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))]
 if 'org' in cfg.Q:OX,OZ=cfg.Q['org']
@@ -57,7 +59,7 @@ def _ext():
     from shapely.geometry import LineString as LS,Polygon as PG
     for p in PO:
         q=p.xy(0,np.arange(0,21,4.)[:,None]);p.dp=max(0.,float(p.z-hm(q[:,0],q[:,1]).min()));p.deep=p.dp>7;p.WL=min(WL,6.) if p.deep else WL
-        p.ext=min(p.WL+1+p.dp*1.15+6,52.) if p.deep else 20.
+        p.WL=min(p.WL,cfg.Q.get('翼墙长',{}).get(PO.index(p),99));p.ext=min(p.WL+1+p.dp*1.15+6,52.) if p.deep else 20.
     OT=cfg.Q.get('ext')
     if OT:
         for p,v in zip(PO,OT):p.ext=v or p.ext
@@ -82,9 +84,19 @@ def _ext():
         if g.distance(P)>0:continue
         w=r['宽']/2+2.;z=np.array(r['线形'],float);k=KT.query(z[:,:2])[0]<90
         ot.append((g.buffer(w,cap_style=2)).difference(me))
+    _h=json.load(open('hw.json'));_C=np.array([(p if isinstance(p,list) else list(p.values()))[:2] for p in _h['中线']],float);_d=np.r_[0,np.cumsum(np.hypot(*np.diff(_C,axis=0).T))];_c=CubicSpline(_d,_C)
+    for g in _h['分段']:          # 高速贴着地面走的地方也让开；高架和它自己的隧道不用
+        if g['样子'] in('高架','隧道') or '桥' in g['样子']:continue
+        q=LS(_c(np.linspace(g['从']-2,min(g['到']+2,_d[-1]),max(3,int((g['到']-g['从'])/5)))))
+        if q.distance(P)<20:ot.append(q.buffer(17,cap_style=2).difference(me))
     if ot:
         P=P.difference(sh.union_all(ot).buffer(.01))
         ln=LS(c[:,:2]);P=max(sh.get_parts(P),key=lambda g:g.intersection(ln).length)
+    if '分界' in cfg.Q:          # 跟旁边另一条隧道的盖土分开，以这条线为界（地图坐标），各留自己那边
+        from shapely.ops import split
+        Q_=np.array(cfg.Q['分界'],float)
+        if len(Q_)==2:u=(Q_[1]-Q_[0])/np.hypot(*(Q_[1]-Q_[0]));Q_=np.array([Q_[0]-u*200,Q_[1]+u*200])
+        ln=LS(c[:,:2]);P=max(split(P,LS(Q_)).geoms,key=lambda g:g.intersection(ln).length)
     P=sh.simplify(P,.15)
     if P.geom_type!='Polygon':P=max(P.geoms,key=lambda g:g.area)
     return PG(P.exterior)
@@ -95,6 +107,16 @@ if cfg.Q.get('旧范围'):
     PATCH=_LS(at(np.arange(-20,LEN+20.1,1.))[0][:,:2]).buffer(34,cap_style=2).buffer(0)
     if PATCH.geom_type!='Polygon':PATCH=max(PATCH.geoms,key=lambda g:g.area)
 else:PATCH=_ext()
+# ---- 当地的地面：颜色从游戏地面的底色图里取（PR 765 的 earth_tint，6 米一格）。红和绿差 20 以上的是沙地、红土，不长草，不挂藤
+TINT=np.load('地面底色.npy')
+def tint(x,y):
+    a=np.clip(np.ravel(x)/6-.5,0,TINT.shape[1]-2);b=np.clip(np.ravel(y)/6-.5,0,TINT.shape[0]-2);i,j=a.astype(int),b.astype(int);u,v=(a-i)[:,None],(b-j)[:,None];T=lambda j,i:TINT[j,i]/255.
+    return (T(j,i)*(1-u)+T(j,i+1)*u)*(1-v)+(T(j+1,i)*(1-u)+T(j+1,i+1)*u)*v
+_q=at(np.arange(-20,LEN+21,5.))[0];_q=np.median(tint(_q[:,0],_q[:,1]),0)*255;DRY=float(_q[0]-_q[1]);GMAT='沙地' if DRY>20 else '草地'
+GK=np.array([1.,1.,1.]) if GMAT=='沙地' else np.array([.784,.885,.67])
+def gcol(x,y):c=np.clip(tint(x,y)*GK,0,1);return c
+PGX=lambda x:np.floor((np.asarray(x)-3)/768).astype(int)          # 游戏的地面 768 米一页，盖土也照页分开，才能直接用那一页的地面材质
+
 if __name__=='__main__':
     print('离原线最多',DEV,'长',LEN,'最小半径',1/np.abs(CURV[(S_>0)&(S_<LEN)]).max(),'坡',np.abs(np.gradient(ZZ,.25)[(S_>0)&(S_<LEN)]).max())
     for p in PO:print(p.nm,p.c,p.z,p.o)

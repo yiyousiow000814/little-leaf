@@ -4,7 +4,7 @@ from embreex.mesh_construction import TriangleMesh
 t0=time.time();OB=mk.OB
 def scene(f):
     t=np.concatenate([np.concatenate([a[0] for a in v]).reshape(-1,3,3) for k,v in OB.items() if f(*k) and not k[0].startswith('远')]).astype(np.float32);s=rts.EmbreeScene();TriangleMesh(s,t);return s
-SC=scene(lambda o,m:o!='挡光壳' and m not in('灯罩','玻璃','叶','反光') and not o.startswith('灯'));SL=scene(lambda o,m:o.startswith(('洞身','凹洞','盖土','洞口')) and m in('墙板','石砌','拱顶','柏油','草地','石') )       # 挡灯光的：不算栏杆、灯和牌子自己
+SC=scene(lambda o,m:o!='挡光壳' and m not in('灯罩','玻璃','叶','反光') and not o.startswith('灯'));SL=scene(lambda o,m:o.startswith(('洞身','凹洞','盖土','洞口')) and m in('墙板','石砌','拱顶','柏油','草地','沙地','石') )       # 挡灯光的：不算栏杆、灯和牌子自己
 LP=[l for l in LAMPS if '沿线' in l];LP_P=np.array([np.array(l['位置'])-[OX,0,OZ]+np.array(l['沿线'])*q for l in LP for q in(-.4,0,.4)]);LP_D=np.repeat([l['朝'] for l in LP],3,0)
 def occ(s,o,d,far):return s.run(o.astype(np.float32),d.astype(np.float32),(far).astype(np.float32),query='OCCLUDED')
 def direct(P,N,S,nic=False):

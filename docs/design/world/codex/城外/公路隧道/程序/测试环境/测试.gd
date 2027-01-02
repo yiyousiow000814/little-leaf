@@ -83,6 +83,12 @@ func _ready():
 			T.太阳 = Vector3.ZERO
 			l.visible = false
 			for k in NIGHT: sm.set_shader_parameter(k, NIGHT[k])
+		if T.has_node("远处"):          # simple：只看远处的简单模型
+			var sp: bool = q.get("simple", false)
+			for f in ["洞身", "洞口和翼墙", "盖土", "灯和牌子", "栏杆"]: T.get_node(f).visible = not sp
+			for n in T.get_node("远处").find_children("*", "MeshInstance3D", true, false):
+				if not n.has_meta("b"): n.set_meta("b", n.visibility_range_begin)
+				n.visibility_range_begin = 0. if sp else float(n.get_meta("b"))
 		c.fov = q.fov
 		c.look_at_from_position(Vector3(q.a[0], q.a[1], q.a[2]), Vector3(q.b[0], q.b[1], q.b[2]))
 		if q.has("ortho"): c.projection = Camera3D.PROJECTION_ORTHOGONAL; c.size = q.ortho

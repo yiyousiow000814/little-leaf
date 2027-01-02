@@ -47,6 +47,15 @@ for p in PO:
             a=TH+G;q=[(e*x0,a,HK),(e*x1,a,HK),(e*x1,a+1.6,-.02 if mat=='石' else -.15),(e*x0,a+1.6,-.01 if mat=='石' else -.02),(e*x0,a,-.3),(e*x1,a,-.3),(e*x1,a+1.6,-.3),(e*x0,a+1.6,-.3)]
             V=X3(np.array([p.s-p.sg*t for _,t,_ in q]),np.array([x*p.sg for x,_,_ in q]),np.array([h for _,_,h in q]));c0=V.mean(0);F=[(0,1,2),(0,2,3),(0,3,7),(0,7,4),(1,2,6),(1,6,5),(2,3,7),(2,7,6)];nd=np.array([V[list(f)].mean(0)-c0 for f in F]);nd[:2]=up;put(f'洞口_{p.nm}',mat,V,F,np.array([(t,x) for x,t,_ in q]),hexs(col),nd)
             COL.append(V[[0,1,2,0,2,3]])
+    # 石墙背面和洞身中间的一圈：石墙是正的，洞身跟着坡和弯走，斜坡上两边错开，中间用石头接起来，不漏光
+    tq=np.linspace(0,np.pi,49);pr_=lambda d:np.r_[[(W+d,z) for z in(-.35,1.,2.2)],np.c_[(W+d)*np.cos(tq),SPR+(RISE+d)*np.sin(tq)],[(-W-d,z) for z in(2.2,1.,-.35)]]
+    a_=pr_(.03);q0=fr.p(a_,-.30);q1=fr.p(pr_(.02),-TH+.01);b_=pr_(-.07);sd=p.s+p.sg*(TH+.16)
+    q2=X3(np.full(len(b_),sd),b_[:,0],b_[:,1]);q2=q2 if np.abs(q2[0]-q1[0]).sum()<np.abs(q2[-1]-q1[0]).sum() else X3(np.full(len(b_),sd),-b_[:,0],b_[:,1])
+    m=len(a_);V=np.concatenate([q0,q1,q2]);ct=W3(p.c,p.z+2.6)-n3*TH;F=[];D=[]
+    for k in range(2):
+        for i in range(m-1):
+            j=k*m+i;f=[(j,j+1,j+m+1),(j,j+m+1,j+m)];F+=f;D+=[ct-V[j]]*2
+    put(ob,'石',V,F,np.array([(x,k*.6) for k in range(3) for x in np.linspace(0,21,m)]),hexs(C['石圈']),D)
 # ================= 盖土：山不够高的地方补土，拱顶上至少 65 厘米
 slit=[]
 for p in PO:slit.append(LS([p.xy(-PW-.1,-.45),p.xy(PW+.1,-.45)]).buffer(.30,cap_style=2))
@@ -73,7 +82,17 @@ for s0_ in(-1,1):
     for r0 in(RH,RH+1.6,RH+3,RH+7.5):
         for a,b in((-PO[0].ext,-TH-.2),(LEN+TH+.2,LEN+PO[1].ext)):
             z=np.arange(a,b,1.);c,n_,_=at(z);lines.append(LS(c[:,:2]+n_*s0_*r0))
+_b=PATCH.bounds
+for k in range(PGX(_b[0]),PGX(_b[2])+2):lines.append(LS([(k*768+3,_b[1]-5),(k*768+3,_b[3]+5)]))
+for k in range(PGX(_b[1]),PGX(_b[3])+2):lines.append(LS([(_b[0]-5,k*768+3),(_b[2]+5,k*768+3)]))
 ln=sh.union_all([g.intersection(PATCH) for g in lines],grid_size=.004)
+def soil(V,F,U,N,**kw):          # 盖土的一批面，照游戏的地面分页
+    V=np.asarray(V,float);F=np.asarray(F);ct=V[F].mean(1);pg=np.c_[PGX(ct[:,0]+OX),PGX(ct[:,2]+OZ)]
+    if kw.pop('smooth',False):          # 页和页中间也要平顺，法线先整块算好
+        fn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);fn*=np.where(fn[:,1:2]<0,-1,1);vn=np.zeros_like(V)
+        for j in range(3):np.add.at(vn,F[:,j],fn)
+        kw['N']=vn/np.maximum(np.linalg.norm(vn,axis=1),1e-9)[:,None]
+    for k in np.unique(pg,axis=0):put(f'盖土_{k[0]}_{k[1]}',GMAT,V,F[(pg==k).all(1)],U,gcol(V[:,0]+OX,V[:,2]+OZ),N,**kw)
 for g in sh.get_parts(ln):
     if g.geom_type!='LineString':continue
     q=sh.get_coordinates(g)
@@ -81,7 +100,7 @@ for g in sh.get_parts(ln):
         i,j=vid(a),vid(b)
         if i!=j:sg.append((i,j))
 T_=TR.triangulate(dict(vertices=np.array(PV)-[OX,OZ],segments=np.array(sg)),'pq25a1.6');V2=T_['vertices']+[OX,OZ];F=T_['triangles'];ct=V2[F].mean(1);k=sh.contains_xy(reg,ct[:,0],ct[:,1]);F=F[k];g=ground(V2[:,0],V2[:,1])
-VG=np.c_[V2[:,0]-OX,g,V2[:,1]-OZ];put('盖土','草地',VG,F,V2/2.4,hexs(C['草']),up,smooth=True);COL.append(VG[F].reshape(-1,3));VG[np.unique(F)].astype(np.float32).tofile(OUT+'盖土点.bin');print('盖土',len(F))
+VG=np.c_[V2[:,0]-OX,g,V2[:,1]-OZ];soil(VG,F,V2/2.4,up,smooth=True);COL.append(VG[F].reshape(-1,3));VG[np.unique(F)].astype(np.float32).tofile(OUT+'盖土点.bin');print('盖土',len(F))
 # 裙边：盖土四周往外 0.3、往下 0.9，插进原来的地里，接缝不露光
 from collections import Counter
 _e=Counter(tuple(sorted(q)) for f in F for q in((f[0],f[1]),(f[1],f[2]),(f[2],f[0])));_on=sh.distance(PATCH.exterior,sh.points(V2[:,0],V2[:,1]))<.02;_c=np.array(PATCH.centroid.coords[0])
@@ -89,20 +108,20 @@ for (i,j),n_ in _e.items():
     if n_==1 and _on[i] and _on[j]:
         t_=V2[j]-V2[i];o_=np.array([t_[1],-t_[0]])/max(np.linalg.norm(t_),1e-6)
         if PATCH.contains(sh.Point(*((V2[i]+V2[j])/2+o_*.2))):o_=-o_
-        q_=[VG[i],VG[j],VG[j]+[o_[0]*.3,-.9,o_[1]*.3],VG[i]+[o_[0]*.3,-.9,o_[1]*.3]];put('盖土','草地',np.array(q_),[(0,1,2),(0,2,3)],np.array([(p[0],p[2]) for p in q_])/2.4,hexs(C['草']),up)
+        q_=[VG[i],VG[j],VG[j]+[o_[0]*.3,-.9,o_[1]*.3],VG[i]+[o_[0]*.3,-.9,o_[1]*.3]];soil(np.array(q_),[(0,1,2),(0,2,3)],np.array([(p[0],p[2]) for p in q_])/2.4,up)
 _sl=sh.distance(SLIT.boundary,sh.points(V2[:,0],V2[:,1]))<.02;_sb=[]
 for (i,j),n_ in _e.items():          # 翼墙和洞口石墙背后也一样：草的边往下 0.9，往墙里 10 厘米，从高处看不到缝
     if n_==1 and _sl[i] and _sl[j]:
         t_=V2[j]-V2[i];o_=np.array([t_[1],-t_[0]])/max(np.linalg.norm(t_),1e-6)
         if not SLIT.contains(sh.Point(*((V2[i]+V2[j])/2+o_*.04))):o_=-o_
-        q_=[VG[i],VG[j],VG[j]+[o_[0]*.1,-.9,o_[1]*.1],VG[i]+[o_[0]*.1,-.9,o_[1]*.1]];put('盖土','草地',np.array(q_),[(0,1,2),(0,2,3)],np.array([(p[0],p[2]) for p in q_])/2.4,hexs(C['草']),D3(o_));COL.append(np.array(q_)[[0,1,2,0,2,3]])
+        q_=[VG[i],VG[j],VG[j]+[o_[0]*.1,-.9,o_[1]*.1],VG[i]+[o_[0]*.1,-.9,o_[1]*.1]];soil(np.array(q_),[(0,1,2),(0,2,3)],np.array([(p[0],p[2]) for p in q_])/2.4,D3(o_));COL.append(np.array(q_)[[0,1,2,0,2,3]])
 # ---- 藤：压顶上垂下来两片
 def leafs(ob,P,N,r,cols,rg):
     V=[];Fq=[];cc=[];NN=[]
     for q,n in zip(P,N):
         j=n+rg.normal(0,.35,3);j/=np.linalg.norm(j);a=np.cross(j,up+rg.normal(0,.3,3));a/=np.linalg.norm(a);b=np.cross(j,a);b=b if b[1]<0 else -b;s=r*rg.uniform(.75,1.25);o=len(V);V+=[q+(a*x+b*y)*s+j*z for x,y,z in((0,-.45,0),(.5,-.15,-.01),(.28,.35,0),(0,.75,-.015),(-.28,.35,0),(-.5,-.15,-.01))];Fq+=[(o,o+i,o+i+1) for i in range(1,5)];cc+=[tone(cols[int(rg.integers(len(cols)))],.05,rg)]*6;NN+=[n]*6
     add(ob,'叶',V,Fq,None,np.array(cc),N=np.array(NN))
-for p,e in((PO[0],-1),(PO[0],1),(PO[1],1)):
+for p,e in((PO[0],-1),(PO[0],1),(PO[1],1)) if GMAT=='草地' else ():          # 沙地、红土上不挂藤
     n3=D3(p.o);u3=np.cross(up,n3);fr=Fr(W3(p.c,p.z),u3);rg=np.random.default_rng(int(20+e+p.sg*3));P=[];c0=e*(W+1.1)
     for _ in range(26 if e<0 else 17):
         x=c0+rg.normal(0,1.0);l=rg.uniform(.5,2.9)*math.exp(-((x-c0)/1.9)**2);m=int(l/.055)+4
@@ -110,8 +129,9 @@ for p,e in((PO[0],-1),(PO[0],1),(PO[1],1)):
         for i in range(9):P.append(fr.p([(x+rg.normal(0,.2),COP+.27+rg.uniform(0,.05))],rg.uniform(-.8,.1))[0])
     leafs('藤_'+p.nm,np.array(P),np.tile(n3*.8+up*.5,(len(P),1)),.105,['#6f9a4a','#83ab58','#5d8742','#8fb562'],rg)
 INST=[];rg=np.random.default_rng(4);A_=np.linalg.norm(np.cross(VG[F[:,1]]-VG[F[:,0]],VG[F[:,2]]-VG[F[:,0]]),axis=1)/2;ct=V2[F].mean(1);s_,d_2,_=sx(ct[:,0],ct[:,1]);dm=np.minimum.reduce([np.hypot(*(ct-p.c).T) for p in PO]);dens=np.where(np.abs(d_2)<RH+1.9,np.where((s_>0)&(s_<LEN),1,0.),1)*np.where(dm<16,13,np.where(dm<30,6,1.2))
+dens=dens*(0 if GMAT=='沙地' else .45 if DRY>0 else 1)          # 沙地不长草，干的地方少一半
 for i in np.repeat(np.arange(len(F)),rg.poisson(A_*dens)):
-    a,b=rg.uniform(size=2);a,b=(1-a,1-b) if a+b>1 else (a,b);q=VG[F[i,0]]*(1-a-b)+VG[F[i,1]]*a+VG[F[i,2]]*b;INST.append((q[0],q[1]-.01,q[2],rg.uniform(0,6.28),rg.uniform(.9,1.7),*np.clip(hexs(C['草'])*rg.uniform(.97,1.06),0,1)))
+    a,b=rg.uniform(size=2);a,b=(1-a,1-b) if a+b>1 else (a,b);q=VG[F[i,0]]*(1-a-b)+VG[F[i,1]]*a+VG[F[i,2]]*b;INST.append((q[0],q[1]-.01,q[2],rg.uniform(0,6.28),rg.uniform(.9,1.7),*np.clip(gcol(q[0]+OX,q[2]+OZ)[0]*rg.uniform(.97,1.06),0,1)))
 # ---- 挡光壳
 pr=np.r_[[(W+.45,-.3)],np.c_[(W+.45)*np.cos(tt[::90]),SPR+(RISE+.45)*np.sin(tt[::90])],[(-W-.45,-.3)]];s=np.arange(.3,LEN-.2,2.);m=len(pr);n=len(s);V=X3(np.repeat(s,m),np.tile(pr[:,0],n),np.tile(pr[:,1],n));i,j=np.meshgrid(np.arange(n-1),np.arange(m-1),indexing='ij');a=(i*m+j).ravel();FF=np.r_[np.c_[a,a+m+1,a+1],np.c_[a,a+m,a+m+1]];add('挡光壳','影',V,np.r_[FF,FF[:,::-1]],None,(0,0,0))
 exec(open('/home/user/tn/mk/far.py').read())

@@ -1,5 +1,5 @@
 # ================= 远处看的简单模型：洞身、洞口、盖土各一份，150 米以外换上
-mk.TAG[0]='';sf=np.unique(np.round(np.r_[-TH,np.arange(2.5,LEN,5.),LEN+TH,[LEN/NC*k for k in range(1,NC)]],3));FB='远洞身'
+mk.TAG[0]='';sf=np.unique(np.round(np.r_[-TH,np.arange(2.5,LEN,5.),LEN+TH,[float(ss[ss+1e-6>=LEN/NC*k][0]) for k in range(1,NC)]],9));sf=sf[np.r_[True,np.diff(sf)>1e-6]];FB='远洞身'
 strip(FB,'柏油',[(x,0) for x in(-RH,-LANE,0,LANE,RH)],sf,C['柏油'],(0,1),uvx=True,smooth=True)
 for x in((0.,) if not NAR else ())+(-LANE,LANE):strip(FB,'标线',[(x-.08,.02),(x+.08,.02)],sf,C['标线'],(0,1),uvx=True)
 for e in(-1,1):
@@ -35,10 +35,10 @@ for r_ in[sh.segmentize(PATCH.exterior,1.5)]+[sh.segmentize(g.boundary,3.) for g
             i,j=vid(a_),vid(b_)
             if i!=j:sg.append((i,j))
 TF=TR.triangulate(dict(vertices=np.array(PV)-[OX,OZ],segments=np.array(sg)),'pq20a9YY');V3=TF['vertices']+[OX,OZ];F3=TF['triangles'];ct3=V3[F3].mean(1);F3=F3[sh.contains_xy(reg,ct3[:,0],ct3[:,1])];g3=ground(V3[:,0],V3[:,1])
-put('远盖土','草地',np.c_[V3[:,0]-OX,g3,V3[:,1]-OZ],F3,V3/2.4,hexs(C['草']),up,smooth=True);
+put('远盖土',GMAT,np.c_[V3[:,0]-OX,g3,V3[:,1]-OZ],F3,V3/2.4,gcol(V3[:,0],V3[:,1]),up,smooth=True);
 e_=sh.get_coordinates(sh.segmentize(PATCH.exterior,1.5));h_=ground(e_[:,0],e_[:,1]);cc_=np.array(PATCH.centroid.coords[0])
 for a_,b_,x_,y_ in zip(e_[:-1],e_[1:],h_[:-1],h_[1:]):
     t_=b_-a_;o_=np.array([t_[1],-t_[0]])/max(np.linalg.norm(t_),1e-6)
     if PATCH.contains(sh.Point(*((a_+b_)/2+o_*.2))):o_=-o_
-    q_=[W3(a_,x_),W3(b_,y_),W3(b_+o_*.3,y_-.9),W3(a_+o_*.3,x_-.9)];put('远盖土','草地',np.array(q_),[(0,1,2),(0,2,3)],np.array([(p[0],p[2]) for p in q_])/2.4,hexs(C['草']),up)
+    q_=[W3(a_,x_),W3(b_,y_),W3(b_+o_*.3,y_-.9),W3(a_+o_*.3,x_-.9)];put('远盖土',GMAT,np.array(q_),[(0,1,2),(0,2,3)],np.array([(p[0],p[2]) for p in q_])/2.4,gcol(np.array(q_)[:,0]+OX,np.array(q_)[:,2]+OZ),up)
 print('远处',sum(sum(len(a[0]) for a in v)//3 for (o,m),v in mk.OB.items() if o.startswith('远')),'面')

@@ -23,10 +23,11 @@ from scipy.spatial import cKDTree
 kt=cKDTree(RP[:,:2]);dd,i=kt.query(V);z=hm(V[:,0],V[:,1]);s_,_,z_=sx(V[:,0],V[:,1]);rz=np.where((s_>-78)&(s_<S_[-1]-1),z_,RP[i,2])-.14;z=np.where(dd<RH+3.6,rz,np.clip(z,rz-np.maximum(dd-RH-3.5,0)/1.4,rz+np.maximum(dd-RH-3.5,0)*.9) if 1 else z);_dp=((s_<0)&PO[0].deep)|((s_>LEN)&PO[1].deep);z=np.where(_dp,hm(V[:,0],V[:,1]),z);onp=(sh.distance(PATCH.exterior,sh.points(V))<.05)&(dd>RH+7.9);z[onp]=hm(V[onp,0],V[onp,1])
 def up_f(V,F):n=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);F=F.copy();f=n[:,1]<0;F[f]=F[f][:,::-1];return F
 _v=np.fromfile(OUT+'盖土点.bin',np.float32).reshape(-1,3);_d,_j=cKDTree(_v[:,[0,2]]).query(V-[OX,OZ]);_on=sh.distance(PATCH.exterior,sh.points(V[:,0],V[:,1]))<.02;z=np.where(_on&(_d<.01),_v[_j,1],z)
-VV=np.c_[V[:,0]-OX,z,V[:,1]-OZ];add('老地面','草地',VV,up_f(VV,F),V/2.4,hexs('#83aa58'),smooth=True)
+VV=np.c_[V[:,0]-OX,z,V[:,1]-OZ];add('老地面',GMAT,VV,up_f(VV,F),V/2.4,gcol(V[:,0],V[:,1]),smooth=True)
 # 外面的路
 for s in(np.r_[np.arange(-79,-1.,1.),-TH-.01],np.r_[LEN+TH+.01,np.arange(LEN+1.5,S_[-1]-1,1.)]):
     for a,b,mat,h,col in((-RH,RH,'柏油',0,'#8b898a'),(-RH-.5,-RH,'土',-.02,'#b5aa92'),(RH,RH+.5,'土',-.02,'#b5aa92'))+(() if NAR else ((-3.675,-3.525,'标线',.012,'#f3eee0'),(3.525,3.675,'标线',.012,'#f3eee0'),(-.075,.075,'标线',.012,'#f3eee0'))):
+        if len(s)<2:continue
         m=5 if mat=='柏油' else 2;xs=np.linspace(a,b,m);c,n,_=at(s);P=np.array([(c[i,0]+n[i,0]*x-OX,c[i,2]+h,c[i,1]+n[i,1]*x-OZ) for i in range(len(s)) for x in xs]);U=np.array([(x,q) for q in s for x in xs])[:,::-1];FF=np.array([(i*m+j,i*m+j+1,i*m+j+m) for i in range(len(s)-1) for j in range(m-1)]+[(i*m+j+1,i*m+j+m+1,i*m+j+m) for i in range(len(s)-1) for j in range(m-1)])
         if b-a<.2 and a>-1 and b<1:FF=FF[[((i//1)%(len(s)-1))%9<5 for i in range(len(FF))]]
         add('老路',mat,P,up_f(P,FF),U,hexs(col),smooth=True)

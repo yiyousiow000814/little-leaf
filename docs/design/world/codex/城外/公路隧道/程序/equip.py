@@ -29,7 +29,7 @@ mk.TAG[0]='反光片'
 # ---- 墙上的反光片：每 10 米，矮矮的一排，晚上车灯照到才看得出墙在哪里
 for s in np.arange(8,LEN-5,10.):
     for e in(-1,1):
-        if any(abs(s-c)<1.5 for c,k in NS if k==e) or any(abs(s-d['离东口'])<.9 and (d['哪边']=='右')==(e>0) for d in DV['检修门']):continue
+        if min(abs(s-TILE0),abs(s-LEN+TILE0))<.35 or any(abs(s-c)<1.5 for c,k in NS if k==e) or any(abs(s-d['离东口'])<.9 and (d['哪边']=='右')==(e>0) for d in DV['检修门']):continue
         T_,N_=frame(s);o=-N_*e;O=at_(s,e*W,.80);ob=f'设备_{CH(s)+1}';bx(ob,'漆',O+o*.012,T_,up,(.075,.055,.014),IR,.005);bx(ob,'反光',O+o*.026,T_,up,(.058,.038,.004),hexs('#f4efdc'),.002)
 mk.TAG[0]=''
 # ---- 路上的检查井盖：靠边，不压在车道中间
@@ -52,10 +52,10 @@ if LONG>=1:
         e=-1 if i%2==0 else 1;s=round(s/10)*10+3.5;s+=3. if any(abs(s-c)<1.6 and k==e for c,k in NS) else 0;T_,N_=frame(s);o=-N_*e;ob=f'设备_{CH(s)+1}';B=at_(s,e*(W-.10),3.66);w=T_*(1 if s<LEN/2 else -1);a=B+o*.34+up*.02;d=w*.93+o*.18-up*.22;d/=np.linalg.norm(d);sd=np.cross(d,up);sd/=np.linalg.norm(sd);v=np.cross(sd,d)
         bx(ob,'漆',B+o*.02,T_,up,(.06,.08,.05),IR,.008);bar(ob,'漆',B+o*.04,a-v*.07,.035,.035,IR,.006);bx(ob,'漆',a,d,v,(.17,.055,.06),hexs(C['白'])*.95,.018);bx(ob,'漆',a+v*.062+d*.03,d,v,(.20,.006,.072),hexs(C['白'])*.9,.004);tube(ob,'漆',[a+d*.165,a+d*.185],[.042,.040],hexs('#23282a'),14);DV['摄像头'].append(dict(离东口=round(float(s),1),哪边='右' if e>0 else '左'))
     mk.TAG[0]='距离牌'
-    # ---- 距离牌：离东口 50、100、150……，只写数字
-    im2=im;ft2=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',150);KM=[v for v in range(50,int(LEN)-20,50)];R0=4+len(EXS);
+    # ---- 距离牌：离东口 50、100、150……，数字后面写 m，不会当成限速
+    im2=im;ft2=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',118);KM=[v for v in range(50,int(LEN)-20,50)];R0=4+len(EXS);
     for i,v in enumerate(KM):
-        x0=(i%4)*2*K;y0=(R0+i//4)*K;dr.rectangle((x0,y0,x0+2*K-1,y0+K-1),fill=wh);dr.rectangle((x0+12,y0+12,x0+2*K-13,y0+K-13),fill='#4b5a55');dr.text((x0+K,y0+K/2),str(v),font=ft2,fill=wh,anchor='mm')
+        x0=(i%4)*2*K;y0=(R0+i//4)*K;dr.rectangle((x0,y0,x0+2*K-1,y0+K-1),fill=wh);dr.rectangle((x0+12,y0+12,x0+2*K-13,y0+K-13),fill='#4b5a55');dr.text((x0+K,y0+K/2),f'{v} m',font=ft2,fill=wh,anchor='mm')
         for e in(-1,1):
             s=v
             if any(abs(s-c)<8 for c,k in NS if k==e):continue          # 离凹洞近的那边不放，免得被电话牌挡住；对面墙上还有一块

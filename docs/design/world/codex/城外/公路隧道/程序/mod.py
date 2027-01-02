@@ -7,7 +7,7 @@ up=np.array([0,1.,0]);jr=np.random.default_rng(7)
 # ---- 色号（整条隧道的颜色只在这里）
 C=dict(石=['#c6c0ae','#bdb7a5','#cfc9b8','#b7b1a0','#c9c2ae'],压顶='#d6d0bf',墙板='#e9e0ca',腰线='#6f8f72',墙脚='#a9a08f',拱顶='#d8d2c5',石圈='#e2dccd',柏油='#8b898a',水沟='#b3ab9a',路缘='#cfc3a6',走道='#c8bea9',标线='#f3eee0',铁='#4b5a55',栏杆='#6f8f72',箅子='#77746d',消防='#b9483a',电话='#2f7f76',反光='#f0a93a',灰缝='#a39a8a',草='#83aa58',土='#b5aa92',玻璃='#b9d0cc',白='#ece6d8')
 COL=[];LAMPS=[];NICHE=[];GLOW=[]
-NC=max(4,int(round(LEN/52)));CH=lambda s:min(NC-1,max(0,int(s//(LEN/NC))))
+NC=max(4,int(round(LEN/52)));CH=lambda s:min(NC-1,max(0,int((s+1e-6)//(LEN/NC))))
 def X3(s,x,h):
     c,n,_=at(s);x=np.asarray(x,float);p=c[...,:2]+n*x[...,None];return np.stack([p[...,0]-OX,c[...,2]+np.asarray(h,float)+crossfall(np.asarray(s,float),np.clip(x,-RH,RH)),p[...,1]-OZ],-1)
 def frame(s):_,n,t=at(s);return D3(t),D3(n)
@@ -94,6 +94,7 @@ for e in(-1,1):
         m=(a+b)/2;T_,N_=frame(m)
         for q in(-.3,.3):bx(f'{nm}_{CH(m)+1}','铁',X3(np.array([m+q]),np.array([e*(KM_+W)/2]),np.array([HK+.0005]))[0],T_,up,(.055,.0015,.013),hexs(C['箅子']),0)       # 盖板的提手孔
     strip(nm,'铺石',[(e*KB,HK-.03),(e*W,HK-.03)],se,C['灰缝'],(0,1))
+    strip(nm,'石',[(e*(RH-.5),-.262),(e*(W+.02),-.262)],se,C['灰缝'],(0,1))          # 最底下一层，缝里看不穿
     for s in np.arange(5,LEN-2,10):        # 排水箅子
         T_,N_=frame(s);c=X3(np.array([s]),np.array([e*(RH-.15)]),np.array([-.012]))[0];ob=f'{nm}_{CH(s)+1}'
         bx(ob,'铁',c-up*.006,T_,up,(.26,.008,.125),hexs('#45423e'),.002)
