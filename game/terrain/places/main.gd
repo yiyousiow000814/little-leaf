@@ -9,6 +9,9 @@ const A12Fixtures=preload("res://terrain/places/a12_fixtures.gd")
 const A12Hedges=preload("res://terrain/places/a12_hedges.gd")
 const MAI_PAVING_SHA256="6a39857fd7a26b9e2c1306598ab09c09cf2f642d08a04a8fcb4e72b974e51467"
 const MAI_FIXTURES_SHA256="51f84d751f29fc19024e12b91954bcbe36085afe851202664385029e04226a4b"
+const MAI_CORRIDORS_SHA256="b9c3a48fd44a03ce359b3315028c3070f0cb655789d4beaf972c1a817b8ecaca"
+const MAI_CORRIDORS_PRE_SHA256="68043b9146b7198524f1aa1b684ad425ef48b9fc361d82562ddb3440a0ca33fb"
+const MAI_CORRIDORS_POST_SHA256="1a34a971ff7884cc8d7b5eb1c8e4d402f0cd9d2d42214d36a5016715d8ceedf3"
 var mai_batch2_paving=preload("res://terrain/places/maiqiu_batch2_paving.gd").new()
 var direct_a08:Node3D
 var a08_ready_ids:Dictionary={}
@@ -395,6 +398,7 @@ func mai_batch2_sources_valid()->bool:
 	if not mai_batch2_paving.valid or mai_batch2_hedge_mask.is_empty():return false
 	if FileAccess.get_sha256("res://terrain/places/maiqiu_batch2_paving.bin")!=MAI_PAVING_SHA256:return false
 	if FileAccess.get_sha256("res://terrain/places/a12_fixtures.bin")!=MAI_FIXTURES_SHA256:return false
+	if FileAccess.get_sha256("res://terrain/places/corridors.bin")!=MAI_CORRIDORS_SHA256:return false
 	if A08.POSES.size()!=11 or a08_ready_ids.size()!=11 or a08_legacy_masks.size()!=8:return false
 	for id in A08.POSES:
 		if not a08_ready_ids.has(id):return false
@@ -510,6 +514,21 @@ func _mai_batch2_cut_late(source:String,offset:int,geometry:Array,status:Diction
 	if mai_batch2_paving.apply_late(source,offset,geometry):return true
 	status["fault"]="places exact late source guard %s:%d"%[source,offset]
 	return false
+
+# Stock corridors.patch replaces 396 line-54 old hedge faces one for one.
+# Original raw [81591,81987) reaches [81526,81922) after beds/passage.
+# The exact replacement is appended at [432751,433147). Check complete
+# ordered position/normal/paint bytes, before and after the stock call.
+func _mai_batch2_corridor_exact(geometry:Array,after:bool)->bool:
+	if geometry.size()!=3:return false
+	var start:=432751 if after else 81526
+	var ctx:=HashingContext.new()
+	ctx.start(HashingContext.HASH_SHA256)
+	for ch in 3:
+		var stride:=48 if ch==2 else 36
+		if geometry[ch].size()!=433147*stride:return false
+		ctx.update(geometry[ch].slice(start*stride,(start+396)*stride))
+	return ctx.finish().hex_encode()==(MAI_CORRIDORS_POST_SHA256 if after else MAI_CORRIDORS_PRE_SHA256)
 
 # scene thread only: current-generation fault reports are sticky and never
 # become a partial rendered stream. Do not eject the already mounted source
@@ -1000,8 +1019,15 @@ func detailed(rows, files, limit:=FULL_BATCH,mai_ready_snapshot:bool=false,a08_r
 			if source=="town/snowgate/fixtures00.bin" or source=="town/oasis/earth00.bin":park48.patch(source,rows[i+1],geometry)
 			if passages.banks.has(source):
 				geometry = passages.patch(source,rows[i+1],geometry,moving,mat)
+			var mai_corridor_guard:bool=mai_ready_snapshot and source=="wheat/village.bin" and rows[i+1]==11943514
+			if mai_corridor_guard and not _mai_batch2_corridor_exact(geometry,false):
+				mai_job_status["fault"]="A12/A08 old hedge corridor source preimage changed"
+				return []
 			if corridors.banks.has(source) and corridors.banks[source][3].has(rows[i+1]):
 				geometry = corridors.patch(source,rows[i+1],geometry,moving,mat)
+			if mai_corridor_guard and not _mai_batch2_corridor_exact(geometry,true):
+				mai_job_status["fault"]="A12/A08 old hedge corridor replacement changed"
+				return []
 			if star_open.banks.has(source) and star_open.banks[source][3].has(rows[i+1]):
 				geometry = star_open.patch(source,rows[i+1],geometry,moving,mat)
 			if star_fronts.banks.has(source) and star_fronts.banks[source][3].has(rows[i+1]):
@@ -1339,7 +1365,12 @@ func detailed(rows, files, limit:=FULL_BATCH,mai_ready_snapshot:bool=false,a08_r
 						mai_job_status["fault"]="A12 old hedge later exact owner count changed: cards=%d raw=%d"%[matched,retired]
 						return []
 			# Cobbles and the ten A08 Stone faces are already in the combined adapter.
-			if source=="wheat/village.bin" and rows[i+1]!=5577270:A08Legacy.trim(source,rows[i+1],geometry,a08_mask_snapshot)
+			if source=="wheat/village.bin" and rows[i+1]!=5577270:
+				var old_count:=int(geometry[0].size()/36)
+				A08Legacy.trim(source,rows[i+1],geometry,a08_mask_snapshot)
+				if mai_ready_snapshot and rows[i+1]==11943514 and old_count-int(geometry[0].size()/36)!=7901:
+					mai_job_status["fault"]="A08 old hedge exact owner count changed after corridor: %d"%(old_count-int(geometry[0].size()/36))
+					return []
 			if source=="wheat/homes.bin" and rows[i+1]==1994643:
 				preload("res://terrain/places/mai_verges.gd").attic(geometry)
 			if (source=="wheat/village.bin" and rows[i+1] in [4657422,5008170,5714268,5735881]) or (source=="terrain/places/junctions.bin" and rows[i+1] in [6514775,7010570]):
