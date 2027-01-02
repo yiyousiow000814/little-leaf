@@ -1,0 +1,44 @@
+# B23 Snowgate 2312 — static physics preflight and real-world QA handoff
+Status: **HOLD gate closure/interaction and vehicle driving.** Existing daytime open court has verified static walk paths. No new game files, production edits, push, visual cloud render, or vehicle teleport. No actual full-game/hardware certification.
+
+## Source versions / existing ownership
+- PR740 checked dfb62260f52cf921674454b4353b11634c547b0e and rechecked 39382ab53e15ea2275a7ede898eb952ebe918cbd. The 82 intervening changed paths had no Snowgate/vehicle-polish change; latest map response has no B23 amendment.
+- PR765 18e80da7f7ad2e89626c950dc22226d9aa016d55. Original integration 2f054b7598678316e282ccc35876a5ecb7c36513. Current bank blob af6afa98ec032b72d9d9159f77cac0691367ec9a, 6,848,796 bytes, unchanged from prior 20-instance exact parity audit (12 kinds / 15 court pieces, four vehicle kinds / five cars; 190,348 authored vertices, 244,410 triangles). Current placement and court height CSV agree with prior lock; latest exact gate_leaf.glb blob c6099691ca1d1302e74fff1d655115fa5d51b5f7.
+- Real path: world.tscn -> terrain/world.gd -> terrain/places/main.gd -> snowgate_cars.gd.focus() -> SnowgateParking -> exact snow_court.gd.mount() and snow_court.bin. Separate ordinary parked traffic list is not the yard's five vehicles. Do not reimport or move any original object.
+- Author: docs/design/world/codex/雪口驿/防滑链铺院子/说明.md sections 2–7. Yard Y24.86, gate Y26.08, ramp length11.6/width6.2 m (max11%); daylight gates open, inward open only. Closed angles W−.305/E2.837 radians. Neighbor 12031 and road2018 excluded; preserve materials and surrounding ground.
+
+## Static real wheel support
+geometry_audit.py uses exact original GLB positions, authored rotations, original bake lift and barycentric samples of actual production group0 floor triangles. All 20 wheel/chain lowest-point quadrant contacts lie over floor Y24.860; lowest geometry Y24.858, max penetration 2.003mm (author bake lift=-.022-min plus Y24.88). No measured resting wheel is floating. See CSV/JSON. This is static support, not suspension or rolling validation. Author plough blade is ~3.01m wide and separately fixed; does not follow a driven vehicle today.
+
+## Real static collision result (existing daytime open state)
+Ran Godot 4.8 headless, loading exact unchanged shipping snow_court.gd and bank: 5 mesh groups, 4 actual StaticBody3D trimesh collider groups. No substitute collision/display. Only nonphysical road material slot was supplied to isolated fixture; physics meshes, normals/backface and positions unchanged. No surrounding connected-world terrain/legacy geometry simulated.
+Production player capsule from footpath.gd: radius .185m, height1.27m, center foot+.966, eye1.51m; support mask1|8, walls mask1|8|16. Visual-check eye is separately 1.7m; do not change runtime player dimensions.
+Step <=.08m, no unsupported-ground fallback, strict max rise/drop .15m (stricter than source STEP=.295). **18/18 final routes passed; 6,378 samples, 507.063m.**
+- Pavement (6748.919,25.9925,1206.868) to gate (6749.786,26.0599,1203.9965) and ramp bottom (6753.256,24.86,1192.509): 14.9997m each way, 188 samples each way, max change 12.03mm.
+- Eight branches from ramp bottom: left pedestrian door, right pedestrian door, garage front, yellow, blue, red, green and plough side. All 16 directions pass; exact paths in routes.json. First attempted red route hit parked body at (6789.437,24.86,1206.937); no geometry changed. Final route uses rear parking aisle (6791.023,1206.385) and side point (6790.287,24.86,1209.735), 558 samples each way. First and revised logs retained.
+- Right pedestrian door max rise/drop **0.140001m**. At (6788.0036,1199.2334), actual support Y25.000 vs yard24.860. Bank group1 face17300 is authored shop_2312.glb primitive6 material kst (local triangle78). Passes <=15cm rule, but written design says no step at entrance; ask author if the original stone lip is intended. No change.
+- These are real isolated physics queries, not whole-world gameplay. No actual vehicle movement or gate opening.
+
+## Gate blocker (exact author geometry)
+snow_court.py bakes both open gate leaves into group1; mount groups them with fixed non-car geometry and one static collider. No independent gate leaves or input. Normal village entry_leaves.gd creates procedural blades with different 90-degree rotation and proximity-open rule; applying unchanged replaces authored geometry and invents a different operating rule. places/main.gd deliberately skips old 2312 building door entries.
+Provided pivots (6746.649,26.025,1203.049) and (6752.923,26.186,1204.944) are 6.5539378m apart. Actual leaf max local X3.065m. Exact closed angles −.305/2.837 leave **0.432305m** horizontal closest convex-hull gap; source capsule diameter .37m.
+Actual diagnostic proof: after open-court tests add exact original gate_leaf.glb at both specified closed poses on *diagnostic-only* collision layer32. Production open-bank collision remains untouched. Source-size capsule traverses allegedly closed center 1.50007m, 19/19 supported samples, max height change <1cm. Not a live gate functional test; proves supplied closed pose fails to block existing capsule.
+Request author correction/clarification of closed alignment or intentional visible gap plus actual gate operation rule. Do not independently lengthen/rotate. For a future authorized exact extraction, group1 west leaf vertices [62524,63240), triangles [31744,32162); east leaf vertices [63400,64116), triangles [32244,32662) (zero-based half-open). Split original authored meshes into local-pivot moving collision with exact approved angles; remove only matching baked duplicate. Plough blade [79289,80680) verts / [41191,41931) triangles is also fixed in group1 and should follow authorized articulated plough.
+
+## Driving blocker — real existing driver cannot select these five cars
+terrain/leafcar/driver.gd has genuine action/tick/roll for registered leaf_drivable nodes with authored kit metadata (driver boarding stand, door hinge, axle/wheel positions, known SIZES collision). Uses rolling wheel contacts and terrain checks. SIZES lists yuan, xing, v2, dun. 2312 car_lu, car_qiao, car_sen, car_qiao, g_sha are combined group3 static world meshes/collider; no driveable object registration and no articulated blade with the plough. snowgate_cars.json ordinary parking rows do not match these five anchors. Do not attach driver blindly or use teleport/kinematic substitute; keep original parked.
+Ask for author-designated articulated kits/collision and mapping to supported driving interface (including blade attachment). Once real integration approved, drive plough + blade from exact pose and east/west exit; reverse each of three bays into current rear aisle then leave through main gate in either direction. Check actual driver wheel ground contact, steering sweep, board/exit, hinge opening, posts, shelter, opposite curb. Use author plan view and recorded anchors, not fabricated steering curves.
+
+## Clarify full-world handoff
+1. Copy b23_full_world_qa.gd and routes.json into temporary QA directory outside production. Use current complete authorized Godot checkout and verify source-lock.json. Script instantiates actual world.tscn, real streaming, initial supported spawn, production footpath.advance sequential <=.08m, actual refresh, independent supported ground and strict <=15cm; no reset between branches. Checks live interface registration at exact five anchors and gate pivots. Never makes a door or moves car.
+2. Example PowerShell (adjust paths):
+    $env:B23_ROUTES = "C:\qa\B23\routes.json"
+    $env:B23_OUT = "C:\qa\B23\full-world-result.json"
+    & "C:\path\to\godot.exe" --path "C:\qa\little-leaf\game" --rendering-method gl_compatibility --audio-driver Dummy --script "C:\qa\B23\b23_full_world_qa.gd" -- --quality=high --hour=14 --rate=0 --rain=0
+3. Script parser/route-load self-check actually passed in cloud Godot4.8 (--b23-self-check), full-world script not executed. Exit status0 means its walking suite passed, not that B23 is complete; JSON explicitly HOLD_GATE_AND_VEHICLES. If actual world denies route, preserve stop location/collider, do not rely on isolated pass.
+4. Capture author camera views at 16:9, clear afternoon, sun southwest elevation34°:
+   - (6735.5,33.95,1208.5) toward (6766,24.3,1204.6), FOV45.7°.
+   - (6774.65,34.92,1217.88) toward (6787.73,27.2,1225.82), FOV51.9°.
+   - (6743.4,27.93,1212.4) toward (6755.5,25.7,1201.2), FOV41.1°.
+   - Separately camera 1.7m above actual walking foot for visual inspection. Check gate posts, stone edge, grass slope, 12031 fence, all tires. Preserve user-approved art/lighting.
+5. No production modification, new physics, gate/drive acceptance or push until the author resolves the specific blockers.

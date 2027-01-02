@@ -1,0 +1,24 @@
+{
+  "bank_blob": "af6afa98ec032b72d9d9159f77cac0691367ec9a",
+  "wheel_points": 20,
+  "max_abs_wheel_ground_gap_mm": 2.0023128017783165,
+  "pivots_distance_m": 6.553937823934006,
+  "closed_yaws": [
+    -0.305,
+    2.837
+  ],
+  "closed_tip_xyz": [
+    [
+      6749.570901603978,
+      26.125000001490115,
+      1203.9739087491178
+    ],
+    [
+      6750.000721880191,
+      26.286000001490116,
+      1204.0202815537143
+    ]
+  ],
+  "closed_leaf_convex_hull_plan_gap_m": 0.4323050112361184,
+  "current_player_capsule_diameter_m": 0.37
+}
