@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://terrain/stations/foliage.gdshader" id="1_1eivk"]
+
+[resource]
+resource_name = "in_leaf"
+render_priority = 0
+shader = ExtResource("1_1eivk")
+shader_parameter/indoor = 1.0
+shader_parameter/tall = 0.0

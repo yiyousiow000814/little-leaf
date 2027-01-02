@@ -6,3 +6,5 @@
 resource_name = "leaf"
 render_priority = 0
 shader = ExtResource("1_lqwqt")
+shader_parameter/indoor = 0.0
+shader_parameter/tall = 0.0

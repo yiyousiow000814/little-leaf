@@ -12,3 +12,5 @@ shader_parameter/tint = Vector3(1, 1, 1)
 shader_parameter/painted = 1.0
 shader_parameter/glow = 1.0
 shader_parameter/daylight = 1.0
+shader_parameter/shade_tint = Vector3(1.16, 1.03, 1.07)
+shader_parameter/indoor = 0.0
