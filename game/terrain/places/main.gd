@@ -6,17 +6,16 @@ const Sakura=preload("res://terrain/sakura_stop/replace.gd")
 const A08=preload("res://terrain/places/a08_houses.gd")
 const A08Legacy=preload("res://terrain/places/a08_legacy.gd")
 const A12Fixtures=preload("res://terrain/places/a12_fixtures.gd")
-const A12Hedges=preload("res://terrain/places/a12_hedges.gd")
+const MaiJoint=preload("res://terrain/places/mai_joint_snapshot.gd")
+const MaiJointAtlas=preload("res://terrain/places/mai_joint_atlas.gd")
+# Filled only with the manifest SHA of a verified native offline bake.
+const MAI_JOINT_MANIFEST_SHA256="faf103d31b0384781c247c55fedb91de0dfd1dcfd824f515c98d84acd06ec477"
 const MAI_PAVING_SHA256="6a39857fd7a26b9e2c1306598ab09c09cf2f642d08a04a8fcb4e72b974e51467"
-const MAI_FIXTURES_SHA256="51f84d751f29fc19024e12b91954bcbe36085afe851202664385029e04226a4b"
-const MAI_CORRIDORS_SHA256="b9c3a48fd44a03ce359b3315028c3070f0cb655789d4beaf972c1a817b8ecaca"
-const MAI_CORRIDORS_PRE_SHA256="68043b9146b7198524f1aa1b684ad425ef48b9fc361d82562ddb3440a0ca33fb"
-const MAI_CORRIDORS_POST_SHA256="1a34a971ff7884cc8d7b5eb1c8e4d402f0cd9d2d42214d36a5016715d8ceedf3"
 var mai_batch2_paving=preload("res://terrain/places/maiqiu_batch2_paving.gd").new()
+var mai_joint_snapshot=MaiJoint.new()
 var direct_a08:Node3D
 var a08_ready_ids:Dictionary={}
 var a08_legacy_masks:Dictionary={}
-var mai_batch2_hedge_mask:Dictionary={}
 var mai_batch2_install_ready:=false
 # These state fields are published only by the scene thread under `lock`.
 # The reader captures them together with its work key; it never reads a Node.
@@ -374,7 +373,7 @@ func _ready():
 	# supplied resources before Rooms/Entries initialize their ownership maps.
 	var batch2=get_parent().get("mai_batch2")
 	if is_instance_valid(batch2):
-		mai_batch2_hedge_mask=A12Hedges.prepare()
+		mai_joint_snapshot.prepare(MAI_JOINT_MANIFEST_SHA256)
 		a08_ready_ids=A08.ready_snapshot()
 		if a08_ready_ids.size()==A08.POSES.size():a08_legacy_masks=A08Legacy.prepare(a08_ready_ids)
 		mai_batch2_install_ready=batch2.install_preflight(self)
@@ -385,8 +384,6 @@ func _ready():
 		# Never hide original owners where any authored dependency is absent.
 		a08_ready_ids={}
 		a08_legacy_masks={}
-		mai_batch2_hedge_mask={}
-	mai_batch2_hedge_mask.make_read_only()
 	a08_ready_ids.make_read_only()
 	a08_legacy_masks.make_read_only()
 	reader.start(_worker)
@@ -395,10 +392,15 @@ func _ready():
 # by the decoder or by a per-frame resource probe. All eleven houses must
 # be available because the combined pavement bank includes their courtyard cuts.
 func mai_batch2_sources_valid()->bool:
-	if not mai_batch2_paving.valid or mai_batch2_hedge_mask.is_empty():return false
+	if not mai_batch2_paving.valid or not mai_joint_snapshot.valid:return false
+	var atlas_guard:=MaiJointAtlas.verify(paths,cells,districts,facades,ATLAS)
+	if not atlas_guard.ok:
+		push_warning("Maiqiu authored atlas HOLD: "+str(atlas_guard.reason))
+		return false
+	if not villages.mai_author_parking_ready():return false
 	if FileAccess.get_sha256("res://terrain/places/maiqiu_batch2_paving.bin")!=MAI_PAVING_SHA256:return false
-	if FileAccess.get_sha256("res://terrain/places/a12_fixtures.bin")!=MAI_FIXTURES_SHA256:return false
-	if FileAccess.get_sha256("res://terrain/places/corridors.bin")!=MAI_CORRIDORS_SHA256:return false
+	# Covered prior fixtures and corridor lineages are validated by offline
+	# snapshot preflight. The uncovered paving adapter retains its own hash.
 	if A08.POSES.size()!=11 or a08_ready_ids.size()!=11 or a08_legacy_masks.size()!=8:return false
 	for id in A08.POSES:
 		if not a08_ready_ids.has(id):return false
@@ -515,21 +517,6 @@ func _mai_batch2_cut_late(source:String,offset:int,geometry:Array,status:Diction
 	status["fault"]="places exact late source guard %s:%d"%[source,offset]
 	return false
 
-# Stock corridors.patch replaces 396 line-54 old hedge faces one for one.
-# Original raw [81591,81987) reaches [81526,81922) after beds/passage.
-# The exact replacement is appended at [432751,433147). Check complete
-# ordered position/normal/paint bytes, before and after the stock call.
-func _mai_batch2_corridor_exact(geometry:Array,after:bool)->bool:
-	if geometry.size()!=3:return false
-	var start:=432751 if after else 81526
-	var ctx:=HashingContext.new()
-	ctx.start(HashingContext.HASH_SHA256)
-	for ch in 3:
-		var stride:=48 if ch==2 else 36
-		if geometry[ch].size()!=433147*stride:return false
-		ctx.update(geometry[ch].slice(start*stride,(start+396)*stride))
-	return ctx.finish().hex_encode()==(MAI_CORRIDORS_POST_SHA256 if after else MAI_CORRIDORS_PRE_SHA256)
-
 # scene thread only: current-generation fault reports are sticky and never
 # become a partial rendered stream. Do not eject the already mounted source
 # pair above any already-retired neighbouring geometry.
@@ -551,7 +538,6 @@ func _stream(eye: Vector3):
 	pier.focus(self,eye)
 	park48.focus(self,eye)
 	snow_cars.focus(self,eye)
-	villages.focus(self,eye)
 	stoops.focus(self,districts,eye)
 	var targets := {}
 	var air=flight_radius()
@@ -616,6 +602,7 @@ func _stream(eye: Vector3):
 	var batch2=get_parent().get("mai_batch2")
 	var batch_ready:bool=mai_batch2_install_ready and is_instance_valid(batch2) and batch2.prepare_targets(self,targets)
 	var mai_changed:=_mai_batch2_publish(batch_ready,targets)
+	villages.focus(self,eye)
 	if mai_changed:
 		# A previous-generation upload can never coexist with the new source.
 		# Preserve all unrelated active cells and requeue affected targets below.
@@ -889,6 +876,32 @@ func detailed(rows, files, limit:=FULL_BATCH,mai_ready_snapshot:bool=false,a08_r
 			# B34: the old 11063 garage plus the 17 withdrawn facade pages.
 			# Skip before reading their geometry or collecting collision.
 			if source=="wheat/village.bin" and rows[i+1] in [11831628,11837919,11844136,11850313,11856628,11862904,11868968,11875121,11881318,11887556,11893444,11899735,11905962,11912142,11918578,11924712,11930890,11937191]:continue
+			# The author supplied exact raw IDs for these eleven records. The
+			# native offline bake preserves every old operation before the
+			# final author transforms, so do not repeat a stock transform,
+			# card generation, or an older owner mask in the live worker.
+			if mai_ready_snapshot and MaiJoint.SOURCES.has(rows[i+1]) and mai_joint_snapshot.covers(source,rows[i+1]):
+				if mat!=0:
+					mai_job_status["fault"]="Maiqiu authored snapshot material changed %s:%d"%[source,rows[i+1]]
+					return []
+				var baked:Dictionary=mai_joint_snapshot.read(source,rows[i+1])
+				if baked.is_empty():
+					mai_job_status["fault"]="Maiqiu authored snapshot unavailable %s:%d"%[source,rows[i+1]]
+					return []
+				var lane:Array=baked.lane
+				if not lane.is_empty() and not lane[0].is_empty():
+					var panel=surface(lane[0],lane[1],lane[2],hand_lane.slot)
+					panel[0][Mesh.ARRAY_TEX_UV]=lane[3].to_vector2_array()
+					panel[0][Mesh.ARRAY_TEX_UV2]=lane[4].to_vector2_array()
+					meshes.append(panel)
+				var final_geo:Array=baked.geometry
+				if not final_geo[0].is_empty():
+					if rows[i+1] in [4657422,5008170,5714268,5735881,6514775,7010570]:
+						meshes.append(surface(final_geo[0],final_geo[1],final_geo[2],mai_paving))
+					else:
+						if not forest.has(chart_slot):forest[chart_slot]=[PackedByteArray(),PackedByteArray(),PackedByteArray()]
+						for ch in 3:forest[chart_slot][ch].append_array(final_geo[ch])
+				continue
 			var fp = files[file_id]
 			fp.seek(rows[i+1])
 			var edges := []
@@ -1019,15 +1032,8 @@ func detailed(rows, files, limit:=FULL_BATCH,mai_ready_snapshot:bool=false,a08_r
 			if source=="town/snowgate/fixtures00.bin" or source=="town/oasis/earth00.bin":park48.patch(source,rows[i+1],geometry)
 			if passages.banks.has(source):
 				geometry = passages.patch(source,rows[i+1],geometry,moving,mat)
-			var mai_corridor_guard:bool=mai_ready_snapshot and source=="wheat/village.bin" and rows[i+1]==11943514
-			if mai_corridor_guard and not _mai_batch2_corridor_exact(geometry,false):
-				mai_job_status["fault"]="A12/A08 old hedge corridor source preimage changed"
-				return []
 			if corridors.banks.has(source) and corridors.banks[source][3].has(rows[i+1]):
 				geometry = corridors.patch(source,rows[i+1],geometry,moving,mat)
-			if mai_corridor_guard and not _mai_batch2_corridor_exact(geometry,true):
-				mai_job_status["fault"]="A12/A08 old hedge corridor replacement changed"
-				return []
 			if star_open.banks.has(source) and star_open.banks[source][3].has(rows[i+1]):
 				geometry = star_open.patch(source,rows[i+1],geometry,moving,mat)
 			if star_fronts.banks.has(source) and star_fronts.banks[source][3].has(rows[i+1]):
@@ -1344,10 +1350,7 @@ func detailed(rows, files, limit:=FULL_BATCH,mai_ready_snapshot:bool=false,a08_r
 			if source=="wheat/village.bin" or source=="terrain/places/junctions.bin":
 				preload("res://terrain/places/mai_sample.gd").remove_old(rows[i+1],geometry)
 			if source=="wheat/village.bin" and rows[i+1]==11943514:
-				var matched:=preload("res://terrain/places/mai_verges.gd").hedge(geometry,meshes,false,mai_batch2_hedge_mask if mai_ready_snapshot else {})
-				if mai_ready_snapshot and matched!=846:
-					mai_job_status["fault"]="A12 old hedge first exact owner count changed: %d"%matched
-					return []
+				preload("res://terrain/places/mai_verges.gd").hedge(geometry,meshes) # Original fallback only.
 			if source=="wheat/village.bin" or source=="terrain/places/junctions.bin":
 				preload("res://terrain/places/mai_slope.gd").remove_old(rows[i+1],geometry)
 				preload("res://terrain/places/mai_stone.gd").remove_old(rows[i+1],geometry)
@@ -1358,12 +1361,7 @@ func detailed(rows, files, limit:=FULL_BATCH,mai_ready_snapshot:bool=false,a08_r
 					A12Fixtures.retire(rows[i+1],geometry)
 					if not edges.is_empty():A12Fixtures.retire(rows[i+1],edges)
 			if source=="wheat/village.bin" and rows[i+1]==11943514:
-				var matched:=preload("res://terrain/places/mai_verges.gd").hedge(geometry,meshes,true,mai_batch2_hedge_mask if mai_ready_snapshot else {})
-				if mai_ready_snapshot:
-					var retired:=A12Hedges.retire(geometry,mai_batch2_hedge_mask)
-					if matched!=0 or retired!=7616:
-						mai_job_status["fault"]="A12 old hedge later exact owner count changed: cards=%d raw=%d"%[matched,retired]
-						return []
+				preload("res://terrain/places/mai_verges.gd").hedge(geometry,meshes,true) # Original fallback only.
 			# Cobbles and the ten A08 Stone faces are already in the combined adapter.
 			if source=="wheat/village.bin" and rows[i+1]!=5577270:
 				var old_count:=int(geometry[0].size()/36)

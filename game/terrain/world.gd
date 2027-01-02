@@ -368,6 +368,68 @@ var aerial_height:=0.
 # before mounting either new ground scene; no other region can activate it.
 var mai_batch2_terrain=preload("res://terrain/places/mai_batch2_terrain.gd").new()
 var mai_batch2_page_modes := {}
+const MaiBasement := preload("res://terrain/places/mai_basement_cut.gd")
+var mai_basement = MaiBasement.new()
+var mai_basement_page := -1
+var mai_basement_visual:MeshInstance3D
+var mai_basement_material:ShaderMaterial
+
+# Exact author basement cut belongs only to the active source terrain page.
+# Disable the old page material before releasing the replacement node.
+func _release_mai_basement(index:int):
+	if mai_basement_page!=index:return
+	if is_instance_valid(mai_basement_material):
+		mai_basement_material.set_shader_parameter("mai_basement_cut",false)
+	if is_instance_valid(mai_basement_visual):
+		mai_basement_visual.hide()
+		mai_basement_visual.queue_free()
+	mai_basement_visual=null
+	mai_basement_material=null
+	mai_basement_page=-1
+	mai_basement.clear()
+
+func _prepare_mai_basement(index:int,origin:Vector2i,material:ShaderMaterial,lift:Image):
+	if origin!=MaiBasement.PAGE:return
+	if not mai_basement.configure(origin,dem,lift):
+		push_error("Maiqiu 11051 basement exact terrain cap failed; retain old ground")
+		return
+	mai_basement_page=index
+	mai_basement_material=material
+	material.set_shader_parameter("mai_basement_quad",MaiBasement.quad_local())
+	material.set_shader_parameter("mai_basement_cut",true)
+
+# Follow the actual visible old terrain mesh, not a guessed camera tier.
+# The cached clipped replacement contains only the authored polygon.
+func _sync_mai_basement(index:int):
+	if mai_basement_page!=index:return
+	var stride:=0
+	if patches.has(index):
+		for part in patches[index]:
+			if Vector2i(part.position.x,part.position.z)!=MaiBasement.PATCH:continue
+			if part.has_meta("bore"):stride=1 # original bore mesh changes skirts only
+			else:
+				var tier:=patch_meshes.find(part.mesh)
+				if tier>=0:stride=[1,2,4,8][tier]
+			break
+	else:
+		var actual=tiles[index].mesh
+		if actual==close_grid:stride=2
+		else:
+			var tier:=grids.find(actual)
+			if tier>=0:stride=6*(1<<tier)
+	var local_mesh:ArrayMesh=mai_basement.mesh(stride)
+	if local_mesh==null or tiles[index].material_override!=mai_basement_material:
+		push_error("Maiqiu 11051 basement visible terrain LOD unknown; retain old ground")
+		_release_mai_basement(index)
+		return
+	if not is_instance_valid(mai_basement_visual):
+		mai_basement_visual=create_piece(Vector3(MaiBasement.ORIGIN.x,0.,MaiBasement.ORIGIN.y),local_mesh,0,local_mesh.get_aabb())
+		mai_basement_visual.name="MaiqiuBasement11051"
+		mai_basement_visual.material_override=mai_basement_material
+	elif mai_basement_visual.mesh!=local_mesh:
+		mai_basement_visual.mesh=local_mesh
+		mai_basement_visual.custom_aabb=local_mesh.get_aabb()
+
 func refresh_page(i,nearby,relief_only=false):
 	var tile=tiles[i]
 	var id="%d_%d.bin"%[roundi((tile.position.x-3.)/768.),roundi((tile.position.z-3.)/768.)]
@@ -375,12 +437,14 @@ func refresh_page(i,nearby,relief_only=false):
 	var mai_snapshot=mai_batch2_terrain.snapshot(origin) if pages.has(id) and is_instance_valid(mai_batch2) and mai_batch2.is_ready() else null
 	var mai_rebind:bool=loaded.has(i) and mai_batch2_page_modes.get(i)!=mai_snapshot
 	if loaded.has(i) and (aerial_pages.has(i)!=relief_only or mai_rebind):
+		_release_mai_basement(i)
 		cover.release(origin)
 		tile.material_override=mats[0]
 		loaded.erase(i)
 		aerial_pages.erase(i)
 		if mai_batch2_page_modes.erase(i) and is_instance_valid(mai_batch2):mai_batch2.note_ground_page(i,false)
 	if not nearby or (not pages.has(id) and (relief_only or not cover.pages.has(id))):
+		_release_mai_basement(i)
 		aerial_pages.erase(i)
 		if loaded.erase(i):
 			tile.material_override=mats[0]
@@ -468,6 +532,8 @@ func refresh_page(i,nearby,relief_only=false):
 			# cover have been bound. Distant/other terrain is unaffected.
 			if connected and sky and sky.world_lamps:sky.world_lamps.bind_b20_land(mat,Rect2(Vector2(origin),Vector2(768,768)))
 		tile.material_override=mat
+		if mai_snapshot and origin==MaiBasement.PAGE and mai_batch2_page_modes.has(i):
+			_prepare_mai_basement(i,origin,mat,loaded[i])
 		# Existing near pieces cache their material independently. Refresh only
 		# those whose Maiqiu readiness changed, without replacing the meshes.
 		if mai_rebind and patches.has(i):
@@ -720,6 +786,7 @@ func update_lod(force=false):
 			if fine and overhead:choice=close_grid
 			if near_surface or patches.has(i):patch_page(i,fine and near_surface)
 		if tiles[i].mesh!=choice:tiles[i].mesh=choice
+		_sync_mai_basement(i)
 	for branch in streams:branch.focus(cam.global_position)
 	if connected and is_instance_valid(mai_batch2):
 		var places=get_node_or_null("places")
@@ -885,6 +952,7 @@ func atlas():
 	map_cam.current=true
 	for i in patches.keys():patch_page(i,false)
 	for tile in tiles:tile.mesh=grids[0]
+	if mai_basement_page>=0:_sync_mai_basement(mai_basement_page)
 	for row in relief_groups:row[0].show()
 	map_cam.projection=Camera3D.PROJECTION_ORTHOGONAL
 	map_cam.keep_aspect=Camera3D.KEEP_WIDTH
@@ -919,6 +987,7 @@ func height_at(x:float,z:float,include_surface=false):
 						var lift:Image=loaded[index]
 						ht+=lerpf(lerpf(lift.get_pixel(u0,v0).r,lift.get_pixel(u0+1,v0).r,offset.x-u0),
 							lerpf(lift.get_pixel(u0,v0+1).r,lift.get_pixel(u0+1,v0+1).r,offset.x-u0),offset.y-v0)
+						if index==mai_basement_page:ht=MaiBasement.cap_height(ht,x,z)
 						break
 				if x>21384. and x<22416. and z>5820. and z<6810.:ht+=kasa_snow.depth(x,z)
 		y=maxf(y,ht)

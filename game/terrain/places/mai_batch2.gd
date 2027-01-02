@@ -8,6 +8,10 @@ const STONE_LEGACY_SCRIPT := "res://terrain/places/mai_stone_legacy.gd"
 const HOUSE_SCENE := "res://maiqiu_houses/house_11090/house_11090.tscn"
 const JOIN_SCENE := "res://maiqiu_houses/yard/yard_11090_join.tscn"
 const LEGACY_YARD_SCENE := "res://maiqiu_houses/yard/yard_11090.tscn"
+const GATE63_RAMP := "res://terrain/places/mai_gate63_ramp.gd"
+const GATE63_SURFACE := "res://terrain/places/mai_surface.gdshader"
+const GATE63_ORIGIN := Vector3(7060.0,0.0,8500.0)
+const GRASS_SOURCE := "res://terrain/places/mai_batch2_grass.gd"
 const MANUAL_EXCLUDED := [20, 21] # A15 automatic pairs; A12 v7 removes 42 and unlocks 59
 const RETIRED_CELL_KINDS := [1, 2] # existing Wheat Hill yard/paving and props packets
 var a12_scene: Node3D
@@ -16,6 +20,7 @@ var _pair: Node3D
 var _warm_pair: Node3D
 var _warm_a12: Node3D
 var _warm_pavement: Node3D
+var _warm_ramp: Node3D
 var install_checked := false
 var install_valid := false # immutable after install_preflight, never tied to camera range
 var runtime_fault := false
@@ -25,12 +30,18 @@ var _failed := false
 var _ground_pages := {} # only pages where the exact new cap was actually applied
 var _bound_stone: Node3D
 var _last_wet := NAN
+var _lighting_valid := false
+var _light_exposure := 0.0
+var _light_aces := false
+var _light_sky := Vector3.ZERO
+var _light_sun := Vector3.ZERO
+var _lit_join: Node3D
 
 func _ready() -> void:
 	set_process(false)
 
 func is_ready() -> bool:
-	return install_valid and is_instance_valid(_pair) and _pair.is_inside_tree() and is_instance_valid(a12_scene) and is_instance_valid(pavement_scene)
+	return install_valid and is_instance_valid(_pair) and _pair.is_inside_tree() and is_instance_valid(a12_scene) and is_instance_valid(pavement_scene) and is_instance_valid(_warm_ramp) and _warm_ramp.get_parent()==_pair and _warm_ramp.is_inside_tree()
 
 # This reproduces the existing places._stream predicate, after world.update_lod
 # computed aerial_reach. We do not assign a new stream or per-model radius.
@@ -102,6 +113,9 @@ func install_preflight(places) -> bool:
 		return _fail("paving / A08 exact source preflight")
 	if global_transform != Transform3D.IDENTITY:
 		return _fail("world origin invariant")
+	var gate63_material := _existing_gate63_material(places)
+	if gate63_material==null:return _fail("gate63 exact original dirt-road material unavailable")
+	if not _grass_source_ready():return _fail("exact authored grass eligibility source unavailable")
 	var pages = get_parent().get("pages")
 	if not pages is Dictionary or not pages.has("9_10.bin") or not pages.has("9_11.bin"):
 		return _fail("required exact terrain lift pages unavailable")
@@ -110,7 +124,7 @@ func install_preflight(places) -> bool:
 		return _fail("terrain cap/grass source preflight")
 	if not _preflight_a18():return _fail("A18 author 17 room / 1291 object preflight")
 	if not _preflight_a15():return _fail("A15 exact home / join / legacy dependency preflight")
-	if not _build_warm_pair():return false
+	if not _build_warm_pair(gate63_material):return false
 	# A12/A16 pair is built exactly once, with no visible/process/physics activity
 	# before its actual range activation. The installation snapshot is immutable.
 	install_valid = true
@@ -163,9 +177,43 @@ func _preflight_a15() -> bool:
 	for path in [HOUSE_SCENE,JOIN_SCENE,LEGACY_YARD_SCENE]:
 		var scene: PackedScene = load(path)
 		if scene == null or not scene.can_instantiate():return false
+		if path==JOIN_SCENE and not _scene_has_light(scene):return false
 	return ResourceLoader.exists("res://terrain/places/mai_turf.res")
 
-func _build_warm_pair() -> bool:
+# Check the actual PackedScene root script during the immutable preflight,
+# without separately loading or instantiating the joined yard a second time.
+func _scene_has_light(scene: PackedScene) -> bool:
+	var state := scene.get_state()
+	if state==null or state.get_node_count()==0:return false
+	for i in state.get_node_property_count(0):
+		if state.get_node_property_name(0,i)!=&"script":continue
+		var script=state.get_node_property_value(0,i)
+		if script is Script and script.can_instantiate():
+			for method in script.get_script_method_list():
+				if method.get("name")==&"set_light":return true
+	return false
+
+# Validate the shared source once on the main thread before any authored
+# ownership can be published. The grass worker uses the same shared object.
+# No separate data decode, worker/Node access or grass geometry lives here.
+func _grass_source_ready() -> bool:
+	var source: Script=load(GRASS_SOURCE)
+	if source==null or not source.can_instantiate():return false
+	for method in source.get_script_method_list():
+		if method.get("name")==&"shared":return source.call("shared") is RefCounted
+	return false
+
+# Places reserves this exact slot before install_preflight. The original
+# junctions.bin Foot@7010570 uses it; do not create or modify a material.
+func _existing_gate63_material(places) -> Material:
+	var materials=places.get("materials")
+	var slot=places.get("mai_paving")
+	if not materials is Array or not slot is int or slot<0 or slot>=materials.size():return null
+	var material=materials[slot]
+	if not material is ShaderMaterial or material.shader==null or material.shader.resource_path!=GATE63_SURFACE:return null
+	return material
+
+func _build_warm_pair(gate63_material: Material) -> bool:
 	var ground: PackedScene = load(GROUND_SCENE)
 	var paving: PackedScene = load(PAVEMENT_SCENE)
 	if ground == null or paving == null or not ground.can_instantiate() or not paving.can_instantiate():
@@ -188,12 +236,36 @@ func _build_warm_pair() -> bool:
 	pair.process_mode = Node.PROCESS_MODE_DISABLED
 	pair.add_child(a)
 	pair.add_child(b)
+	# The author's localized patch is built once as a third child of the
+	# disabled group. Dynamic load preserves the old fallback if the helper
+	# or its author data is unavailable, before any old geometry is retired.
+	var ramp_script: Script=load(GATE63_RAMP)
+	if ramp_script==null or not ramp_script.can_instantiate():
+		pair.free()
+		return _fail("gate63 exact source helper unavailable")
+	var builder=ramp_script.new()
+	if builder==null or not builder.has_method("build"):
+		pair.free()
+		return _fail("gate63 exact source helper API unavailable")
+	var ramp: Node3D=builder.call("build",gate63_material)
+	if not is_instance_valid(ramp) or ramp.get_parent()!=null or ramp.name!=&"MaiqiuGate63Ramp" or ramp.transform!=Transform3D(Basis.IDENTITY,GATE63_ORIGIN):
+		if is_instance_valid(ramp) and ramp.get_parent()==null:ramp.free()
+		pair.free()
+		return _fail("gate63 exact source construction or placement")
+	var visual:=ramp.get_node_or_null("AuthoredRamp") as MeshInstance3D
+	var ramp_body:=ramp.get_node_or_null("AuthoredRampCollision") as StaticBody3D
+	var collision:=ramp.get_node_or_null("AuthoredRampCollision/ExactSourceFaces") as CollisionShape3D
+	if visual==null or visual.mesh==null or visual.mesh.get_surface_count()!=1 or visual.mesh.surface_get_material(0)!=gate63_material or ramp_body==null or ramp_body.collision_layer!=8 or ramp_body.collision_mask!=0 or collision==null or not collision.shape is ConcavePolygonShape3D or not collision.shape.backface_collision:
+		ramp.free()
+		pair.free()
+		return _fail("gate63 exact source material or collision")
+	pair.add_child(ramp)
 	add_child(pair)
 	var gates = a.get("gates")
 	var leaf_count := 0
 	if gates is Dictionary:
 		for id in gates:leaf_count += gates[id].leaves.size()
-	var valid: bool = gates is Dictionary and gates.size()==53 and leaf_count==93 and a.has_method("near_gate") and a.has_method("set_open") and a.has_method("is_open")
+	var valid: bool = gates is Dictionary and gates.size()==53 and leaf_count==93 and a.has_method("near_gate") and a.has_method("set_open") and a.has_method("is_open") and a.has_method("set_light")
 	# V7 removed the single #42 leaf entirely; #59 is the authored 90-degree manual gate.
 	if valid:valid = not gates.has(42) and gates.has(59) and gates[59].leaves.size()==1 and is_equal_approx(rad_to_deg(gates[59].leaves[0][2]),-90.0)
 	valid = valid and b.get_child_count()==58 and b.has_method("set_wet") and not b.find_children("*","CollisionShape3D",true,false).is_empty()
@@ -206,11 +278,15 @@ func _build_warm_pair() -> bool:
 	_warm_pair = pair
 	_warm_a12 = a
 	_warm_pavement = b
+	_warm_ramp = ramp
 	return true
 
 func _ensure_mounted() -> bool:
 	if is_ready():return true
 	if _failed or not install_valid or not is_instance_valid(_warm_pair):return false
+	if not is_instance_valid(_warm_ramp) or _warm_ramp.get_parent()!=_warm_pair:
+		runtime_fault=true
+		return _fail("gate63 validated warm source is no longer present")
 	# Reuse the one prevalidated source pair. No second instantiate/_ready.
 	_pair = _warm_pair
 	a12_scene = _warm_a12
@@ -219,6 +295,8 @@ func _ensure_mounted() -> bool:
 	_pair.process_mode = Node.PROCESS_MODE_INHERIT
 	_pair.show()
 	_last_wet = NAN
+	_lighting_valid=false
+	_lit_join=null
 	var entries = get_parent().get_node_or_null("entries")
 	if entries!=null and (not entries.has_method("ensure_batch_entries_for_ready") or not entries.call("ensure_batch_entries_for_ready")):
 		# This is still before prepare returns and before any newly retired data.
@@ -228,6 +306,7 @@ func _ensure_mounted() -> bool:
 	set_process(true)
 	_update_wet()
 	_bind_current_stone()
+	_update_lighting()
 	return true
 
 # A post-install actual entry rejection is not a safe reason to remove already
@@ -268,6 +347,7 @@ func _valid_stone(stone: Node3D, upgraded: bool) -> bool:
 	if home.scene_file_path!=HOUSE_SCENE:return false
 	if yard.scene_file_path!=(JOIN_SCENE if upgraded else LEGACY_YARD_SCENE):return false
 	if not upgraded:return true
+	if not yard.has_method("set_light"):return false
 	if stone.get("flattened_yard")==a12_scene:
 		_bound_stone=stone
 		return true
@@ -325,6 +405,8 @@ func finish(places, loaded: Dictionary) -> void:
 func _release_pair() -> void:
 	if is_instance_valid(_bound_stone):_bound_stone.set("flattened_yard",null)
 	_bound_stone = null
+	_lighting_valid=false
+	_lit_join=null
 	if is_instance_valid(_pair):
 		# A newly streamed authored scene originally starts closed. Reset the
 		# existing warm instance to that exact author state before detaching it.
@@ -345,11 +427,13 @@ func _exit_tree() -> void:
 	_warm_pair=null
 	_warm_a12=null
 	_warm_pavement=null
+	_warm_ramp=null
 
 func _process(_delta: float) -> void:
 	if not is_ready():return
 	_update_wet()
 	_bind_current_stone()
+	_update_lighting()
 
 func _update_wet() -> void:
 	var sky = get_parent().get("sky")
@@ -358,6 +442,36 @@ func _update_wet() -> void:
 	if wet != _last_wet:
 		_last_wet = wet
 		pavement_scene.call("set_wet", wet)
+
+# Author A12 and joined A15 now provide their own set_light methods. Pass
+# the same four existing environment parameters as the houses; neither this
+# adapter nor the shared house registry owns their separate materials.
+func _update_lighting() -> void:
+	if not is_ready():return
+	var sky=get_parent().get("sky")
+	if sky==null or sky.env==null:return
+	var exposure: float=sky.env.tonemap_exposure
+	var aces: bool=sky.env.tonemap_mode==Environment.TONE_MAPPER_ACES
+	var fill: Vector3=sky.wheat_fill()
+	var sun: Vector3=sky.wheat_sun()
+	var changed: bool=not _lighting_valid or exposure!=_light_exposure or aces!=_light_aces or fill!=_light_sky or sun!=_light_sun
+	if changed:
+		a12_scene.call("set_light",exposure,aces,fill,sun)
+		_light_exposure=exposure
+		_light_aces=aces
+		_light_sky=fill
+		_light_sun=sun
+		_lighting_valid=true
+	var yard: Node3D
+	if is_instance_valid(_bound_stone) and _bound_stone.is_inside_tree() and _bound_stone.get("flattened_yard")==a12_scene:
+		var joined=_bound_stone.get("yard")
+		if is_instance_valid(joined) and joined.scene_file_path==JOIN_SCENE:yard=joined
+	if is_instance_valid(yard):
+		if changed or not is_instance_valid(_lit_join) or _lit_join!=yard:
+			yard.call("set_light",exposure,aces,fill,sun)
+		_lit_join=yard
+	else:
+		_lit_join=null
 
 # No key is assigned here. Root must connect this only to the approved action.
 # Near_gate's original default 2.2m and the author's 0.9s are unmodified.

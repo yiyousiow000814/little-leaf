@@ -1,0 +1,1348 @@
+{
+  "author_source_commit": "7c39c1fe",
+  "raw_baseline_commit": "aafa68981f34",
+  "author_json_git_blob": "71b92362fd72d4a12da8e96355e7215f93bbeaa0",
+  "author_json_sha256": "9914a3119e32df7ab2fe11e74a6f399876507febe24742c0172b0090697c7997",
+  "raw_total_faces": 1149529,
+  "author_raw_unique_deleted": 466888,
+  "author_raw_unique_delete_partition": [
+    368294,
+    98594
+  ],
+  "live_deleted_descendants": 368321,
+  "extra_split_live_deletes": 27,
+  "author_raw_move": 267827,
+  "ordinary_raw_moves_applied": 249863,
+  "dynamic_raw_move_owned_by_10_roots": 17524,
+  "bale_raw_owner_uniform_move_faces": 440,
+  "live_move_total_with_derived": 255155,
+  "bale_derived_live_moves": 5292,
+  "author_slant_raw_and_live": 87096,
+  "native_qa_counts": {
+    "independent_ordinal_bank": 140,
+    "raw_helper": 157,
+    "parking": 488
+  },
+  "parking": {
+    "candidate_git_blob": "7eedcf41b8d03ab72625220eb595fe65d147d7e8",
+    "source_x44_git_blob": "ce658f85f1e428391d253e61a563c60aa02a588e",
+    "old_roots": 43,
+    "removed_roots": 21,
+    "remaining_roots": 22,
+    "actually_moved": [
+      12,
+      14,
+      15,
+      17,
+      19,
+      20,
+      23
+    ],
+    "already_aligned": [
+      13,
+      31
+    ],
+    "hold": [
+      11
+    ],
+    "prior_skipped": [
+      28
+    ],
+    "mixed_delete_car_owner": 526,
+    "already_absent_original_owner_914": {
+      "raw_range": [
+        195826,
+        197564
+      ],
+      "raw_faces": 1738,
+      "stock_passage_deleted": true,
+      "generator_blob": "78e817dd1be7c724e83b52db5e967b3dce5071f4",
+      "generator_skip_lines": [
+        437,
+        442
+      ]
+    },
+    "unlinked_zero_span_row43_hold": {
+      "runtime_pose_xyz": [
+        7381.84,
+        69.42,
+        8585.85
+      ],
+      "source_faces": 0,
+      "generator_lines": [
+        181,
+        183
+      ],
+      "authorized_to_move_or_retire": false
+    },
+    "source_bay_full_game_acceptance": false
+  },
+  "snapshot_bank_sha256": "86f5d13aa1215959f3b02aeb5e199185c2771eedb7574e94dd6125fc39b90d6a",
+  "snapshot_bank_size": 10848445,
+  "snapshot_manifest_sha256": "faf103d31b0384781c247c55fedb91de0dfd1dcfd824f515c98d84acd06ec477",
+  "portable_lock_sha256": "5c03ac21e8440da03ed400e58b4315212d92c28f5f5cc7c53e4b745c9a282803",
+  "portable_lock_entries": 42,
+  "runtime_dependency_count": 38,
+  "pages": {
+    "6514775": {
+      "source": "terrain/places/junctions.bin",
+      "raw_faces": 24361,
+      "raw_pos_sha256": "67cda80b61591c9717eef51731556378e8b774a65d36dac101ca95503a946d0c",
+      "author_raw_counts": [
+        1961,
+        0,
+        0
+      ],
+      "unique_raw_present_counts": [
+        1810,
+        0,
+        0
+      ],
+      "unique_raw_absent_counts": [
+        151,
+        0,
+        0
+      ],
+      "stock_stages": [
+        [
+          "original",
+          24361,
+          "9617f90f774e8d6c879e051453a2703fbea2a9f9bf9122430cc619b22b789daf"
+        ],
+        [
+          "stock apron fit",
+          24361,
+          "9617f90f774e8d6c879e051453a2703fbea2a9f9bf9122430cc619b22b789daf"
+        ],
+        [
+          "stock lane remainder",
+          23069,
+          "023adb5d34980db57ca1f44c8c5bf66f0e0fd987e55fa4c6419bde8931e696fc"
+        ],
+        [
+          "stock lane stream",
+          1292,
+          "874f1ad33104ab394179415b73c306f01b87782df8ed9504a479371e24642702"
+        ],
+        [
+          "aafa lane fragments",
+          1825,
+          "eb68df9c6d3f2b1812bab7fbf677ba94af37cad760e8dcea2cb88ba4021c2cd9"
+        ],
+        [
+          "stock village survey",
+          23069,
+          "023adb5d34980db57ca1f44c8c5bf66f0e0fd987e55fa4c6419bde8931e696fc"
+        ],
+        [
+          "old mai_sample",
+          22911,
+          "1d206553224a2ea7d2e9834419ad3aa0c5be180d1b0b967950645bb1c0024350"
+        ],
+        [
+          "old mai_slope",
+          22835,
+          "9c0c01f2c248ed5b837e767a0dbb1883cbac235703d8c5460b439b954d1a5d6d"
+        ],
+        [
+          "old mai_stone",
+          22725,
+          "951be15bb0e3f276f76300fb13d7a6cac7d9dd913efd007aea58a137eab9e783"
+        ],
+        [
+          "aafa late paving fragments",
+          23529,
+          "1e2a60a28cf9ab1780c1b3b8a8e2b3cb00edb5071f6d65238e555360fb443ceb"
+        ],
+        [
+          "aafa prior exact owners and deleted descendants",
+          23529,
+          "1e2a60a28cf9ab1780c1b3b8a8e2b3cb00edb5071f6d65238e555360fb443ceb"
+        ]
+      ],
+      "prior_stats": {
+        "passage_derived_retired": 0,
+        "prior_exact_owner_retired": 0
+      },
+      "streams": [
+        {
+          "stream": "late",
+          "input_faces": 23529,
+          "output_faces": 21720,
+          "ordered_input_sha256": "1e2a60a28cf9ab1780c1b3b8a8e2b3cb00edb5071f6d65238e555360fb443ceb",
+          "ordered_output_sha256": "6f50cf3e40f20ebba9e0e5b98a328820ef604546c22baa66d21d4601b11d71cc",
+          "live_deleted": 1809,
+          "live_moved_including_derived": 0,
+          "live_slanted": 0
+        },
+        {
+          "stream": "lane",
+          "input_faces": 1825,
+          "output_faces": 1824,
+          "ordered_input_sha256": "eb68df9c6d3f2b1812bab7fbf677ba94af37cad760e8dcea2cb88ba4021c2cd9",
+          "ordered_output_sha256": "f38b131ab906750f89df3207d2beda020193123e183f9af652acfc3ea69c1b97",
+          "live_deleted": 1,
+          "live_moved_including_derived": 0,
+          "live_slanted": 0
+        }
+      ],
+      "bank_metadata": {
+        "address": 10270048,
+        "bytes": 435153,
+        "geometry": [
+          {
+            "raw": 781920,
+            "sha256": "8fc1758d7d1f9cd499257497fa2ed31694c02c2182570fab4bc1e9c57e4cbb22"
+          },
+          {
+            "raw": 781920,
+            "sha256": "289766e9caddf45d38ee5872a81c6f8778d062709bf121b2da9ec589e35626b1"
+          },
+          {
+            "raw": 1042560,
+            "sha256": "e6ad86c9af60e7a5bff12c71d6b8e411739b32a9ddb6efc11e12bd78d5b6e2ed"
+          }
+        ],
+        "lane": [
+          {
+            "raw": 65664,
+            "sha256": "ed7d3a7a6dea2074132c108582a4efdf7e8edbd5444ce8a47cb34012b901d0a0"
+          },
+          {
+            "raw": 65664,
+            "sha256": "cd6175b9395ae260687652b50489f4b94da9dee2dcfc1efd259979726fae64a5"
+          },
+          {
+            "raw": 87552,
+            "sha256": "4732bd97dbf8e4e429ae98c1ebb1219bc4a2394b73d988c2b015749e2fdba22f"
+          },
+          {
+            "raw": 43776,
+            "sha256": "6abc2a0e31deb40e31fb2f4001f78b7fa388fb14b15599a423c278e3ef44f699"
+          },
+          {
+            "raw": 43776,
+            "sha256": "558506327b3784a7c6ba8e1aed98476d0e0f12cf6aa1fac2ebeee1f3ec1e330a"
+          }
+        ],
+        "raw_count": 24361,
+        "source": "terrain/places/junctions.bin"
+      }
+    },
+    "7010570": {
+      "source": "terrain/places/junctions.bin",
+      "raw_faces": 6099,
+      "raw_pos_sha256": "47288c40ef55344e224197b257dc66df6aef3e918d9c4e4686075fafba668947",
+      "author_raw_counts": [
+        12,
+        0,
+        0
+      ],
+      "unique_raw_present_counts": [
+        12,
+        0,
+        0
+      ],
+      "unique_raw_absent_counts": [
+        0,
+        0,
+        0
+      ],
+      "stock_stages": [
+        [
+          "original",
+          6099,
+          "26b36a23632c4bfd48ed10fd738a53d022c17d481085632359d27b29d674a68b"
+        ],
+        [
+          "stock village survey",
+          6099,
+          "26b36a23632c4bfd48ed10fd738a53d022c17d481085632359d27b29d674a68b"
+        ],
+        [
+          "aafa late paving fragments",
+          6276,
+          "cbd857b18c671437bdd15d0f603d7c1bb7907a39075f11f3278cdfb818ca1200"
+        ],
+        [
+          "aafa prior exact owners and deleted descendants",
+          6276,
+          "cbd857b18c671437bdd15d0f603d7c1bb7907a39075f11f3278cdfb818ca1200"
+        ]
+      ],
+      "prior_stats": {
+        "passage_derived_retired": 0,
+        "prior_exact_owner_retired": 0
+      },
+      "streams": [
+        {
+          "stream": "late",
+          "input_faces": 6276,
+          "output_faces": 6264,
+          "ordered_input_sha256": "cbd857b18c671437bdd15d0f603d7c1bb7907a39075f11f3278cdfb818ca1200",
+          "ordered_output_sha256": "627b4fb40c31f2e2eb8ba00f40fb36a49a523d459e78cd0a57cb3ad718e95772",
+          "live_deleted": 12,
+          "live_moved_including_derived": 0,
+          "live_slanted": 0
+        }
+      ],
+      "bank_metadata": {
+        "address": 10705201,
+        "bytes": 120411,
+        "geometry": [
+          {
+            "raw": 225504,
+            "sha256": "b92ea99b73b2cd9528a63264d08ea788ed97f2edb4c5c13d067c57af9b7cf9c9"
+          },
+          {
+            "raw": 225504,
+            "sha256": "ae9fbe20493b305c45167cb7b04914e32d278d0e357e1f55b52757a0e98eadcd"
+          },
+          {
+            "raw": 300672,
+            "sha256": "af7805c03d523a549c133de812bc3c104f8b86df95049c643c4b348db2ce1901"
+          }
+        ],
+        "lane": [],
+        "raw_count": 6099,
+        "source": "terrain/places/junctions.bin"
+      }
+    },
+    "4657422": {
+      "source": "wheat/village.bin",
+      "raw_faces": 22502,
+      "raw_pos_sha256": "219f3a1adba0c7a14737e81d6452e882b32445936322eb39ab85e21e3542c85d",
+      "author_raw_counts": [
+        2,
+        0,
+        0
+      ],
+      "unique_raw_present_counts": [
+        2,
+        0,
+        0
+      ],
+      "unique_raw_absent_counts": [
+        0,
+        0,
+        0
+      ],
+      "stock_stages": [
+        [
+          "original",
+          22502,
+          "37359ddfbce7b49d14969dfd0a08ec40509b0f7dc45b25a371d75e3394fdc5a3"
+        ],
+        [
+          "stock village survey",
+          22502,
+          "37359ddfbce7b49d14969dfd0a08ec40509b0f7dc45b25a371d75e3394fdc5a3"
+        ],
+        [
+          "aafa prior exact owners and deleted descendants",
+          22502,
+          "37359ddfbce7b49d14969dfd0a08ec40509b0f7dc45b25a371d75e3394fdc5a3"
+        ]
+      ],
+      "prior_stats": {
+        "passage_derived_retired": 0,
+        "prior_exact_owner_retired": 0
+      },
+      "streams": [
+        {
+          "stream": "late",
+          "input_faces": 22502,
+          "output_faces": 22500,
+          "ordered_input_sha256": "37359ddfbce7b49d14969dfd0a08ec40509b0f7dc45b25a371d75e3394fdc5a3",
+          "ordered_output_sha256": "1353d42937a3d9bc3ee7052a3d44a07eee7a42a8c96be6e07b0704874a54f155",
+          "live_deleted": 2,
+          "live_moved_including_derived": 0,
+          "live_slanted": 0
+        }
+      ],
+      "bank_metadata": {
+        "address": 9448922,
+        "bytes": 335663,
+        "geometry": [
+          {
+            "raw": 810000,
+            "sha256": "6c418904aea6014e5605114d2882131fe62f77b368ef1cc8c2136eb320d8e752"
+          },
+          {
+            "raw": 810000,
+            "sha256": "19b79499cada193f57fc607cabcf33d377c3af2b7ca9d9869f4a660be8f33b41"
+          },
+          {
+            "raw": 1080000,
+            "sha256": "d22a8af8e868f12f529812589f9bc879e536c82bd15cd24b17841245dca959d0"
+          }
+        ],
+        "lane": [],
+        "raw_count": 22502,
+        "source": "wheat/village.bin"
+      }
+    },
+    "5008170": {
+      "source": "wheat/village.bin",
+      "raw_faces": 33891,
+      "raw_pos_sha256": "86d021a1fe30f7e88bbb65fcb04f7eeea2ae4763220f18df779eff69db888663",
+      "author_raw_counts": [
+        1,
+        0,
+        0
+      ],
+      "unique_raw_present_counts": [
+        1,
+        0,
+        0
+      ],
+      "unique_raw_absent_counts": [
+        0,
+        0,
+        0
+      ],
+      "stock_stages": [
+        [
+          "original",
+          33891,
+          "ea2e854c74fe29ee299d43047721a8eea42b1def9ba5a9797c15ec8add0570ad"
+        ],
+        [
+          "stock lane remainder",
+          32272,
+          "40cccf1240807c5eea270c2abe1b32ba7358d6da693be806f61e38492f3434ae"
+        ],
+        [
+          "stock lane stream",
+          1619,
+          "c066358946c01fa61d050039fe6cb88cd5a74df40e3077eba3a3a138b0100b07"
+        ],
+        [
+          "aafa lane fragments",
+          579,
+          "e8734fdf66ef62ea55c12d58ec7a0fbf4bb6c7db53913dbafe406007d0ca62fe"
+        ],
+        [
+          "stock village survey",
+          32272,
+          "40cccf1240807c5eea270c2abe1b32ba7358d6da693be806f61e38492f3434ae"
+        ],
+        [
+          "aafa late paving fragments",
+          8957,
+          "49e4313893e03d002601fa06e34ac87903b86de95bf82024b24f54dbea7c9abb"
+        ],
+        [
+          "aafa prior exact owners and deleted descendants",
+          8957,
+          "49e4313893e03d002601fa06e34ac87903b86de95bf82024b24f54dbea7c9abb"
+        ]
+      ],
+      "prior_stats": {
+        "passage_derived_retired": 0,
+        "prior_exact_owner_retired": 0
+      },
+      "streams": [
+        {
+          "stream": "late",
+          "input_faces": 8957,
+          "output_faces": 8956,
+          "ordered_input_sha256": "49e4313893e03d002601fa06e34ac87903b86de95bf82024b24f54dbea7c9abb",
+          "ordered_output_sha256": "0620af374376ae874c30eef9a7f9257a63e52ed16599e7d7a49f0ac5867d0e88",
+          "live_deleted": 1,
+          "live_moved_including_derived": 0,
+          "live_slanted": 0
+        },
+        {
+          "stream": "lane",
+          "input_faces": 579,
+          "output_faces": 579,
+          "ordered_input_sha256": "e8734fdf66ef62ea55c12d58ec7a0fbf4bb6c7db53913dbafe406007d0ca62fe",
+          "ordered_output_sha256": "e8734fdf66ef62ea55c12d58ec7a0fbf4bb6c7db53913dbafe406007d0ca62fe",
+          "live_deleted": 0,
+          "live_moved_including_derived": 0,
+          "live_slanted": 0
+        }
+      ],
+      "bank_metadata": {
+        "address": 9784585,
+        "bytes": 179899,
+        "geometry": [
+          {
+            "raw": 322416,
+            "sha256": "83b359d86278b4079385670d01cec5354a86ed17d00d39217da409f19ec453c7"
+          },
+          {
+            "raw": 322416,
+            "sha256": "97431af9863db416a17bf9ea4cfed82df50048b2f129059ba4493bb4c88f5e59"
+          },
+          {
+            "raw": 429888,
+            "sha256": "b180958e4df1f4a27f39f2471e2a09fbfc051745b7451fed2b82013cc0ebbbb0"
+          }
+        ],
+        "lane": [
+          {
+            "raw": 20844,
+            "sha256": "e9692ed5d2f0b4d27936a55b4a122598980cba4905b5839564ab4e4dd0dedac5"
+          },
+          {
+            "raw": 20844,
+            "sha256": "34b17da8529620d4af5198c5796b6f63bdf25491e8a27dd9f12ace4ecd61aca1"
+          },
+          {
+            "raw": 27792,
+            "sha256": "9468f019807aedf924720002524327a1d38cee7af8ba8b60ba37017287f0cdf9"
+          },
+          {
+            "raw": 13896,
+            "sha256": "834850ea762d0b75198932fc4f126259083dc23443b111dc9866fb0ee73204e9"
+          },
+          {
+            "raw": 13896,
+            "sha256": "b618652d2e0e1026db56676780d968a3159840aea0751e9d0dd3f2000f976ea0"
+          }
+        ],
+        "raw_count": 33891,
+        "source": "wheat/village.bin"
+      }
+    },
+    "5577270": {
+      "source": "wheat/village.bin",
+      "raw_faces": 8212,
+      "raw_pos_sha256": "5772047e90f41f09fb1a6756b9cff824c682d9a02c0b58cb3246839ab989c7ce",
+      "author_raw_counts": [
+        5954,
+        0,
+        0
+      ],
+      "unique_raw_present_counts": [
+        5584,
+        0,
+        0
+      ],
+      "unique_raw_absent_counts": [
+        370,
+        0,
+        0
+      ],
+      "stock_stages": [
+        [
+          "original",
+          8212,
+          "54bc717c07192e101a8d2ca6547ddb3b4e6e393171438316745c9e297ccdcf7e"
+        ],
+        [
+          "stock village survey",
+          8212,
+          "54bc717c07192e101a8d2ca6547ddb3b4e6e393171438316745c9e297ccdcf7e"
+        ],
+        [
+          "old mai_sample",
+          8122,
+          "7f2e06ed6c75accbfa1f646ed71d17e6f7bd09e6c39c83206462e211576a7742"
+        ],
+        [
+          "old mai_slope",
+          7934,
+          "db54aa1afc26c7459032ffa1de97ad43c3d6ff0b8d11dd38b6253c84e64d84a7"
+        ],
+        [
+          "old mai_stone",
+          7656,
+          "895d0326be535045d5760eb45b0f75e0bbb3ca3f9a0905e4d1a2452f8fd65914"
+        ],
+        [
+          "aafa late paving fragments",
+          7611,
+          "b4dc98c79db3dc2e5447662b7900523a1bee98d5cc860f58f59bb8c466638fe0"
+        ],
+        [
+          "aafa prior exact owners and deleted descendants",
+          7611,
+          "b4dc98c79db3dc2e5447662b7900523a1bee98d5cc860f58f59bb8c466638fe0"
+        ]
+      ],
+      "prior_stats": {
+        "passage_derived_retired": 0,
+        "prior_exact_owner_retired": 0
+      },
+      "streams": [
+        {
+          "stream": "late",
+          "input_faces": 7611,
+          "output_faces": 2000,
+          "ordered_input_sha256": "b4dc98c79db3dc2e5447662b7900523a1bee98d5cc860f58f59bb8c466638fe0",
+          "ordered_output_sha256": "7cb700b51111dc5b4e9607044f590cad50420c45f5f5014f17f9f1681ede6251",
+          "live_deleted": 5611,
+          "live_moved_including_derived": 0,
+          "live_slanted": 0
+        }
+      ],
+      "bank_metadata": {
+        "address": 9964484,
+        "bytes": 21343,
+        "geometry": [
+          {
+            "raw": 72000,
+            "sha256": "8fdd481c9934d158a9235fd528ec2b75b993344a205351eb5ba7832a2bee2872"
+          },
+          {
+            "raw": 72000,
+            "sha256": "bde05f69089eb33e59727c042161ef531a2e242fbb199787959533501c6d99ba"
+          },
+          {
+            "raw": 96000,
+            "sha256": "76fb9ab16fc553224083708debb9a095e03f55d77fc5923b2160b7b9991d8898"
+          }
+        ],
+        "lane": [],
+        "raw_count": 8212,
+        "source": "wheat/village.bin"
+      }
+    },
+    "5676131": {
+      "source": "wheat/village.bin",
+      "raw_faces": 3312,
+      "raw_pos_sha256": "cc60df069179ab329e4c45e6b093be4ead6cf41712cfd32ffcf13ca44738463d",
+      "author_raw_counts": [
+        1278,
+        0,
+        0
+      ],
+      "unique_raw_present_counts": [
+        1260,
+        0,
+        0
+      ],
+      "unique_raw_absent_counts": [
+        18,
+        0,
+        0
+      ],
+      "stock_stages": [
+        [
+          "original",
+          3312,
+          "29402b1d01eb2ac8660bdd810162274e16f3f244f90bba392fe20c6dc5669b5e"
+        ],
+        [
+          "stock village survey",
+          3312,
+          "29402b1d01eb2ac8660bdd810162274e16f3f244f90bba392fe20c6dc5669b5e"
+        ],
+        [
+          "aafa prior exact owners and deleted descendants",
+          3270,
+          "96eb7fd170f347a0081539603bbc01f9be46275581487556dcadd4b26924867b"
+        ]
+      ],
+      "prior_stats": {
+        "passage_derived_retired": 0,
+        "prior_exact_owner_retired": 42
+      },
+      "streams": [
+        {
+          "stream": "late",
+          "input_faces": 3270,
+          "output_faces": 2010,
+          "ordered_input_sha256": "96eb7fd170f347a0081539603bbc01f9be46275581487556dcadd4b26924867b",
+          "ordered_output_sha256": "d2f3ce54712e568836c2724081d7662b9c7532df4293d69aaf6b7acfc8720914",
+          "live_deleted": 1260,
+          "live_moved_including_derived": 0,
+          "live_slanted": 0
+        }
+      ],
+      "bank_metadata": {
+        "address": 9985827,
+        "bytes": 23251,
+        "geometry": [
+          {
+            "raw": 72360,
+            "sha256": "e9b09871b08b38d0d9d94acc122edf585f437ea1153bdc1f661087ee990b703c"
+          },
+          {
+            "raw": 72360,
+            "sha256": "503186c797c75d1559618f721c7a9701942e3e028a8eaf2624f0feb07dbb6445"
+          },
+          {
+            "raw": 96480,
+            "sha256": "90f1d87cfcbc74877c57bf5d4da5498af98f41652d92823a4da6d25bfdcb3586"
+          }
+        ],
+        "lane": [],
+        "raw_count": 3312,
+        "source": "wheat/village.bin"
+      }
+    },
+    "5714268": {
+      "source": "wheat/village.bin",
+      "raw_faces": 978,
+      "raw_pos_sha256": "e8c90c637fd61b2e60b52cfcbffb648dfa0b45de0215cfd38ad4f59fd393e528",
+      "author_raw_counts": [
+        0,
+        289,
+        0
+      ],
+      "unique_raw_present_counts": [
+        0,
+        289,
+        0
+      ],
+      "unique_raw_absent_counts": [
+        0,
+        0,
+        0
+      ],
+      "stock_stages": [
+        [
+          "original",
+          978,
+          "e2b46478f40269be87cf2a0b8102743cea7472b2289b29e6f1b634e7b9a2c36b"
+        ],
+        [
+          "stock crossing paint",
+          758,
+          "64defe85d9f1197df1eca40b0c3a281cbec5d0c06ab8403833de18499791792f"
+        ],
+        [
+          "stock village survey",
+          758,
+          "64defe85d9f1197df1eca40b0c3a281cbec5d0c06ab8403833de18499791792f"
+        ],
+        [
+          "aafa prior exact owners and deleted descendants",
+          758,
+          "64defe85d9f1197df1eca40b0c3a281cbec5d0c06ab8403833de18499791792f"
+        ]
+      ],
+      "prior_stats": {
+        "passage_derived_retired": 0,
+        "prior_exact_owner_retired": 0
+      },
+      "streams": [
+        {
+          "stream": "late",
+          "input_faces": 758,
+          "output_faces": 758,
+          "ordered_input_sha256": "64defe85d9f1197df1eca40b0c3a281cbec5d0c06ab8403833de18499791792f",
+          "ordered_output_sha256": "64defe85d9f1197df1eca40b0c3a281cbec5d0c06ab8403833de18499791792f",
+          "live_deleted": 0,
+          "live_moved_including_derived": 289,
+          "live_slanted": 0
+        }
+      ],
+      "bank_metadata": {
+        "address": 10009078,
+        "bytes": 18681,
+        "geometry": [
+          {
+            "raw": 27288,
+            "sha256": "b35f1b003a873d74b6cdd8dae3ed39db3790682d823bd51aec54119e0cb73ffc"
+          },
+          {
+            "raw": 27288,
+            "sha256": "eba9004c12ca13d79774ea40d9833c9630027e0f093a947d66203fde1582f4be"
+          },
+          {
+            "raw": 36384,
+            "sha256": "ce09d1a1654d814a614c4230b4d4c8b45114b8bcf9baea524d8e72ae355f2185"
+          }
+        ],
+        "lane": [],
+        "raw_count": 978,
+        "source": "wheat/village.bin"
+      }
+    },
+    "5735881": {
+      "source": "wheat/village.bin",
+      "raw_faces": 20142,
+      "raw_pos_sha256": "7e9b2743019cdbcf9bc8766ff8e021876ca80d0813a0d2406ecbd2b2dcda7f2a",
+      "author_raw_counts": [
+        8,
+        0,
+        0
+      ],
+      "unique_raw_present_counts": [
+        8,
+        0,
+        0
+      ],
+      "unique_raw_absent_counts": [
+        0,
+        0,
+        0
+      ],
+      "stock_stages": [
+        [
+          "original",
+          20142,
+          "88ec3b65c7872b658861d5fbf977b9b7deba2250d8937cabaf17ab9d26c3663b"
+        ],
+        [
+          "stock lane remainder",
+          18400,
+          "9ba23d6150552b0de8edbfbaca9680c87316b9880646a15f3e4da47d33c90217"
+        ],
+        [
+          "stock lane stream",
+          1742,
+          "448241bf800cb7e92c5f1504d7621ac26336c3f337479521842cc31ef0e7c4fd"
+        ],
+        [
+          "aafa lane fragments",
+          986,
+          "fcc8f556910dbfd9dd4092107e93ffbd704cd01a8f11fb526329961839aa77fd"
+        ],
+        [
+          "stock village survey",
+          18400,
+          "9ba23d6150552b0de8edbfbaca9680c87316b9880646a15f3e4da47d33c90217"
+        ],
+        [
+          "aafa late paving fragments",
+          14001,
+          "4d93d3bb78bc459ed3dedbecb41e6284b7893470ca4decb936d54602f320c368"
+        ],
+        [
+          "aafa prior exact owners and deleted descendants",
+          14001,
+          "4d93d3bb78bc459ed3dedbecb41e6284b7893470ca4decb936d54602f320c368"
+        ]
+      ],
+      "prior_stats": {
+        "passage_derived_retired": 0,
+        "prior_exact_owner_retired": 0
+      },
+      "streams": [
+        {
+          "stream": "late",
+          "input_faces": 14001,
+          "output_faces": 13993,
+          "ordered_input_sha256": "4d93d3bb78bc459ed3dedbecb41e6284b7893470ca4decb936d54602f320c368",
+          "ordered_output_sha256": "a720fd9ec501731c16c625121731c74bfe9c29960149691e4a2ba3583cfdabf0",
+          "live_deleted": 8,
+          "live_moved_including_derived": 0,
+          "live_slanted": 0
+        },
+        {
+          "stream": "lane",
+          "input_faces": 986,
+          "output_faces": 986,
+          "ordered_input_sha256": "fcc8f556910dbfd9dd4092107e93ffbd704cd01a8f11fb526329961839aa77fd",
+          "ordered_output_sha256": "fcc8f556910dbfd9dd4092107e93ffbd704cd01a8f11fb526329961839aa77fd",
+          "live_deleted": 0,
+          "live_moved_including_derived": 0,
+          "live_slanted": 0
+        }
+      ],
+      "bank_metadata": {
+        "address": 10027759,
+        "bytes": 242289,
+        "geometry": [
+          {
+            "raw": 503748,
+            "sha256": "67e7f2579b3e81bfcfcdd0d8837aaee4694afcad1d73ccdfe759f36aea322f28"
+          },
+          {
+            "raw": 503748,
+            "sha256": "cde42129b6b2041696ff63dba568a71a6ebc846fb01f023b2aa7de0e7efd4bf1"
+          },
+          {
+            "raw": 671664,
+            "sha256": "acee5d60df684e2a856319550272c165a896a603e8eb2014245d78c3587b0591"
+          }
+        ],
+        "lane": [
+          {
+            "raw": 35496,
+            "sha256": "ba0c8ed24fbd579734ae90a4f78156be4841958f9749ac6c0a13dd28fd5319d9"
+          },
+          {
+            "raw": 35496,
+            "sha256": "b3ed7d80963b59010520e250be6dd0fdecea2e16dc6554f9af4efed6442d9d97"
+          },
+          {
+            "raw": 47328,
+            "sha256": "4377ffbfc134c7c743afd6b42b4892d8127cd979d427b8f817561b53bc65c816"
+          },
+          {
+            "raw": 23664,
+            "sha256": "1f265977a51bff91c24c18eed2aff8d52a7fcefed099336dcf5838d5a7041fd2"
+          },
+          {
+            "raw": 23664,
+            "sha256": "494f00348730925563ae791ef759d453dddc05493b58fbeb4c7ba9602e631a4e"
+          }
+        ],
+        "raw_count": 20142,
+        "source": "wheat/village.bin"
+      }
+    },
+    "7228955": {
+      "source": "wheat/village.bin",
+      "raw_faces": 345716,
+      "raw_pos_sha256": "7072568eabc40104a54e1b903df28cd7ec4ecdce01eabdeae23b13cd3562fe2e",
+      "author_raw_counts": [
+        324598,
+        0,
+        0
+      ],
+      "unique_raw_present_counts": [
+        311136,
+        0,
+        0
+      ],
+      "unique_raw_absent_counts": [
+        13462,
+        0,
+        0
+      ],
+      "stock_stages": [
+        [
+          "original",
+          345716,
+          "4b39011eba12d76906de3cfca286128c50d4577166b01f8b653829b9b1cc1868"
+        ],
+        [
+          "passage",
+          345614,
+          "3e6363c4aa5f86c903c853bc1830b02aba65fc3a4a69db53224d3a8ebec81bd5"
+        ],
+        [
+          "stock village survey",
+          345193,
+          "1d892e68807254ef435a5af3bf538d4344107e6b673bd7830021e0d15d5197eb"
+        ],
+        [
+          "old mai_sample",
+          340948,
+          "b8cef05c74be050f62594c9b61350f13295efd19938a0eaca45e98463f77b449"
+        ],
+        [
+          "old mai_slope",
+          332431,
+          "5b0428dad3f188b4eb4b1a7c299726bfeb6a0302d8c1dc794157c0aa0c1f8680"
+        ],
+        [
+          "old mai_stone",
+          322635,
+          "4544fbc645e1549af4a2ac2541372a0959a01cd5df4b9337df81c2a97fc43581"
+        ],
+        [
+          "aafa prior exact owners and deleted descendants",
+          313281,
+          "59e1d9bf8982b40f3cfbe1d883defc7a681748ea0bef52753881dc3f28e570f7"
+        ]
+      ],
+      "prior_stats": {
+        "passage_derived": 640,
+        "passage_derived_retired": 592,
+        "prior_exact_owner_retired": 8762
+      },
+      "streams": [
+        {
+          "stream": "late",
+          "input_faces": 313281,
+          "output_faces": 2145,
+          "ordered_input_sha256": "59e1d9bf8982b40f3cfbe1d883defc7a681748ea0bef52753881dc3f28e570f7",
+          "ordered_output_sha256": "9920d4fd1b65c47ee42d06ead020d325938e57cb9ad2207a8a49b396f1f64588",
+          "live_deleted": 311136,
+          "live_moved_including_derived": 0,
+          "live_slanted": 0
+        }
+      ],
+      "bank_metadata": {
+        "address": 10825612,
+        "bytes": 22833,
+        "geometry": [
+          {
+            "raw": 77220,
+            "sha256": "ebc9662cbc48b9589888fb43fa541e9f5e6915b5ec7b0d7a52fbf4302300afdd"
+          },
+          {
+            "raw": 77220,
+            "sha256": "aa27c4075d70104be77922af65e69d68c4c3790d689367c288c8889894160024"
+          },
+          {
+            "raw": 102960,
+            "sha256": "6c3c8435bffbf2af56d83197bcb017ba266550d3531e6f21f2d920ece5664f71"
+          }
+        ],
+        "lane": [],
+        "raw_count": 345716,
+        "source": "wheat/village.bin"
+      }
+    },
+    "11943514": {
+      "source": "wheat/village.bin",
+      "raw_faces": 433734,
+      "raw_pos_sha256": "64a72ea2480fa8ba70ae810703b24f8be385af00ef93eb135f6e449dfbb9127e",
+      "author_raw_counts": [
+        89991,
+        155190,
+        67153
+      ],
+      "unique_raw_present_counts": [
+        44432,
+        155190,
+        67153
+      ],
+      "unique_raw_absent_counts": [
+        45559,
+        0,
+        0
+      ],
+      "stock_stages": [
+        [
+          "original",
+          433734,
+          "1f270e28171647f9b723456817de202f9133375d16eb955c811179f600e6b9d8"
+        ],
+        [
+          "stock beds",
+          433182,
+          "97b861580cb0d965537645d15536e950e9fe99697e9ef87223d50688f4c3a6ef"
+        ],
+        [
+          "passage",
+          433147,
+          "50b0698b7ab9f8e3050e463df3c73f00a0296dae19deca5d07836197b014ff65"
+        ],
+        [
+          "corridor",
+          433147,
+          "aa87466fb9f52eceff6ac80802f34ff340478304f8735f3c306e9c3c9f1d9088"
+        ],
+        [
+          "stock village survey",
+          433147,
+          "aa87466fb9f52eceff6ac80802f34ff340478304f8735f3c306e9c3c9f1d9088"
+        ],
+        [
+          "stock pumpkin",
+          432808,
+          "f0bdc852d899678b3db8c6f92a610b4707fe933cb99e0bb21c54ad3cc1d56514"
+        ],
+        [
+          "stock hedge raw count false",
+          393639,
+          "ec7fb19ea660eb178cb0e35d541a879d184a5e22fe075893e2c0756df9932778"
+        ],
+        [
+          "old mai_slope",
+          392567,
+          "5af8d56dd2c678889df98f663b1b13e9abed1115a188eb87e33bb7a53bfad91a"
+        ],
+        [
+          "stock hedge raw count true",
+          391509,
+          "09ee8ba4bb5a1c551abfc34eab7abdc1a86d2b0832b4ffcc06b792c2419f2d00"
+        ],
+        [
+          "restore exact MOVE owner rows",
+          394264,
+          "8ad1871f33e4bee5938ba4516cbb5cd324634b5a57395a61b9529b3571a09644"
+        ],
+        [
+          "aafa prior exact owners and deleted descendants",
+          386333,
+          "ddd6e880176d59c0083e8b8fcb35ef4adde053da8a5cb773118f51fe6241aa33"
+        ]
+      ],
+      "prior_stats": {
+        "hedge_false": {
+          "move_stash": 2755,
+          "selected": 39169
+        },
+        "hedge_true": {
+          "move_stash": 0,
+          "selected": 1058
+        },
+        "passage_derived": 30,
+        "passage_derived_retired": 30,
+        "prior_exact_owner_retired": 7901,
+        "stash_geometric_back_overlap": 151
+      },
+      "streams": [
+        {
+          "stream": "late",
+          "input_faces": 386333,
+          "output_faces": 341901,
+          "ordered_input_sha256": "ddd6e880176d59c0083e8b8fcb35ef4adde053da8a5cb773118f51fe6241aa33",
+          "ordered_output_sha256": "c6fe456e35551a28c82e5648761afb0299e64ac2d8e75c5430e006ea8094101b",
+          "live_deleted": 44432,
+          "live_moved_including_derived": 155190,
+          "live_slanted": 67153
+        }
+      ],
+      "bank_metadata": {
+        "address": 4,
+        "bytes": 7122280,
+        "geometry": [
+          {
+            "raw": 12308436,
+            "sha256": "06fd6363affbf4f7db8ccb97f78759408b0d9436278bade42246dddc24399c92"
+          },
+          {
+            "raw": 12308436,
+            "sha256": "9a94c536e9b9eea084108a5f97c32ffe34b632c2cd1cb1a1db743efd2a364f85"
+          },
+          {
+            "raw": 16411248,
+            "sha256": "98ea252a15107722a872c767b53406888bbe0e1ae39e191f7a55293b6a4ebdd8"
+          }
+        ],
+        "lane": [],
+        "raw_count": 433734,
+        "source": "wheat/village.bin"
+      }
+    },
+    "21237359": {
+      "source": "wheat/village.bin",
+      "raw_faces": 250582,
+      "raw_pos_sha256": "c4398434ff6fd0e675408fa8a73ffff6fa9f766eba3f9cbcd8f629580b686875",
+      "author_raw_counts": [
+        43083,
+        112348,
+        19943
+      ],
+      "unique_raw_present_counts": [
+        4049,
+        94385,
+        19943
+      ],
+      "unique_raw_absent_counts": [
+        39034,
+        17963,
+        0
+      ],
+      "stock_stages": [
+        [
+          "original",
+          250582,
+          "73f3073ce06ca9647256822a413d2a4229bee6359e3668f8298f1ec2bfd348d6"
+        ],
+        [
+          "stock beds",
+          250582,
+          "73f3073ce06ca9647256822a413d2a4229bee6359e3668f8298f1ec2bfd348d6"
+        ],
+        [
+          "stock refuge replacement",
+          250582,
+          "3002093dd099ba83a964fa97c662424385abdf84ced3c6e8dffda0af209fff75"
+        ],
+        [
+          "passage",
+          248844,
+          "1f1f572303a1a05a389721615b2827d65598e141757f5a18a9e582253e1a5256"
+        ],
+        [
+          "stock lamp edits",
+          244794,
+          "1515206bea6b4e242f4791a46e1cfdc849a710d04ea94987fddf6fc01db8dc48"
+        ],
+        [
+          "stock village survey",
+          169124,
+          "caf0c0dba888dfda4c8ed1e5802058318b9b1ccc11d56960be5f3a1b8b4d8b60"
+        ],
+        [
+          "stock awning",
+          168902,
+          "390b41bfcee893885a810dd032b1e44c5eead9688a6c7298605afb62c8d0dc1b"
+        ],
+        [
+          "stock bale replacement",
+          173754,
+          "d538dce3c2d0db666170f43cced8f680855604cfadaef968010f18a210fb045b"
+        ],
+        [
+          "stock door clearance",
+          173754,
+          "d538dce3c2d0db666170f43cced8f680855604cfadaef968010f18a210fb045b"
+        ],
+        [
+          "old mai_slope",
+          171236,
+          "925c09e031e78e18f2b30ebd7952643fb6295c613de5cf83822705553b89ec37"
+        ],
+        [
+          "old mai_stone",
+          170102,
+          "c41ca1872a141a1cf4494e874a6f61e321838cd04a84705adb8f4337f00f63f6"
+        ],
+        [
+          "aafa prior exact owners and deleted descendants",
+          169622,
+          "3696cc22a2611e1d583a9da30f875c03890c2517c7cdf4c28ef3c8f3298fcbac"
+        ]
+      ],
+      "prior_stats": {
+        "bale_generated_move": 5292,
+        "passage_derived": 0,
+        "passage_derived_retired": 0,
+        "prior_exact_owner_retired": 480
+      },
+      "streams": [
+        {
+          "stream": "late",
+          "input_faces": 169622,
+          "output_faces": 165573,
+          "ordered_input_sha256": "3696cc22a2611e1d583a9da30f875c03890c2517c7cdf4c28ef3c8f3298fcbac",
+          "ordered_output_sha256": "c6a9968f0d531082a2c37bf0a5d1e610d26caa47f38a1435007d959391c24466",
+          "live_deleted": 4049,
+          "live_moved_including_derived": 99676,
+          "live_slanted": 19943
+        }
+      ],
+      "bank_metadata": {
+        "address": 7122284,
+        "bytes": 2326638,
+        "geometry": [
+          {
+            "raw": 5960628,
+            "sha256": "61225772afd6b406817a5c8d2f3e42faae7f050e818b4dc1f793ebca5d295430"
+          },
+          {
+            "raw": 5960628,
+            "sha256": "2c87e97e39c43b0371db7f48648366726757a8e637845e4dec8e3f42f117a071"
+          },
+          {
+            "raw": 7947504,
+            "sha256": "0ba06491eb50fbba503559784d7d2bc39983e72ed24f8da1faf7fadcf059e04e"
+          }
+        ],
+        "lane": [],
+        "raw_count": 250582,
+        "source": "wheat/village.bin"
+      }
+    }
+  },
+  "portable_repeat_bank_byte_equal": true,
+  "portable_repeat_manifest_byte_equal": true,
+  "atlas_guard_expected": {
+    "index_blob": "fb696b64089f67775376bf05f023b2dc454cf8ce",
+    "atlas_blob": "0dcbf277b8a495171c4abd67e783b52ec0ce8328",
+    "wheat_cells": 71,
+    "wheat_kind1_or2_cells": 11,
+    "wheat_kind1_or2_records": 18,
+    "paths": {
+      "wheat/village.bin": 25050289,
+      "terrain/places/junctions.bin": 7131590
+    },
+    "columns": [
+      "raw_offset",
+      "wheat_local_cell",
+      "atlas_cell_byte",
+      "kind",
+      "row_index",
+      "cell_records",
+      "raw_faces"
+    ],
+    "records": [
+      [
+        7010570,
+        35,
+        17519392,
+        1,
+        0,
+        1,
+        6099
+      ],
+      [
+        5008170,
+        37,
+        17519424,
+        1,
+        0,
+        2,
+        33891
+      ],
+      [
+        6514775,
+        38,
+        17519456,
+        1,
+        0,
+        2,
+        24361
+      ],
+      [
+        4657422,
+        39,
+        17519488,
+        1,
+        0,
+        2,
+        22502
+      ],
+      [
+        5735881,
+        39,
+        17519488,
+        1,
+        1,
+        2,
+        20142
+      ],
+      [
+        21237359,
+        41,
+        17519568,
+        2,
+        0,
+        1,
+        250582
+      ],
+      [
+        7228955,
+        42,
+        17519584,
+        2,
+        0,
+        2,
+        345716
+      ],
+      [
+        5577270,
+        43,
+        17519616,
+        2,
+        0,
+        2,
+        8212
+      ],
+      [
+        11943514,
+        43,
+        17519616,
+        2,
+        1,
+        2,
+        433734
+      ],
+      [
+        5714268,
+        44,
+        17519648,
+        2,
+        0,
+        1,
+        978
+      ],
+      [
+        5676131,
+        45,
+        17519664,
+        2,
+        0,
+        1,
+        3312
+      ]
+    ],
+    "material": 0,
+    "far_bytes": 0
+  }
+}

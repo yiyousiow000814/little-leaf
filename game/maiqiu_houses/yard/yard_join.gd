@@ -18,6 +18,7 @@ func _ready() -> void:
 		m.add_child(body)
 	var g := ShaderMaterial.new()
 	g.shader = SWAY
+	_lit.append(g)
 	g.set_shader_parameter("detail_on", 0.0)
 	g.set_shader_parameter("base_y", 0.0)
 	g.set_shader_parameter("span", 0.15)
@@ -25,9 +26,20 @@ func _ready() -> void:
 	$grass.material_override = g
 	$grass.visibility_range_end = 45.0
 
+## 晚上和阴天跟 house.gd 的 set_light 一起叫，数字一样；不叫的话晚上门前的石板和草会像白天一样亮。
+func set_light(exposure: float, aces := true, day_sky := Vector3.ONE, sun := Vector3.ONE) -> void:
+	for 材质 in _lit:
+		材质.set_shader_parameter("exposure", exposure)
+		材质.set_shader_parameter("aces", aces)
+		材质.set_shader_parameter("day_sky", day_sky)
+		材质.set_shader_parameter("sun_k", sun)
+
+var _lit: Array[ShaderMaterial] = []
+
 func _shaded(q: BaseMaterial3D) -> Material:
 	var s := ShaderMaterial.new()
 	s.shader = YARD
+	_lit.append(s)
 	var c := q.albedo_color.srgb_to_linear()
 	s.set_shader_parameter("tint", Vector3(c.r, c.g, c.b))
 	s.set_shader_parameter("ground", GROUND)
