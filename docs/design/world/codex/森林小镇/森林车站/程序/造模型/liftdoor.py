@@ -2,7 +2,7 @@
 # put(u,h,t)：u 朝看的人右边，h 高，t 朝外（0 = 墙的外面）；Tw = 墙厚
 LFD=dict(W=1.10,H=2.15,LEAF=.58,LT=.05,IH=1.18,SL=.57,K=.60)
 LDT1=.045;LDT2=.125;CARW=.17          # 厅门中心、轿门中心、轿厢外壁离墙里面的距离
-LTAG=[1];LMOVE={}          # 会动的零件分开放：lm_第几部_层_厅|轿_左|右，lm_第几部_轿厢；LMOVE 记着往哪里滑多少（米，车站自己的坐标）
+BTNS=[];LTAG=[1];LMOVE={}          # 会动的零件分开放：lm_第几部_层_厅|轿_左|右，lm_第几部_轿厢；LMOVE 记着往哪里滑多少（米，车站自己的坐标）
 def lrail(m,R,s0,s1,h,met,off=.075,r=.019):          # 靠墙扶手：两头弯一个圆弯回到墙里，没有尖头
     A=np.linspace(0,PI/2,9);q=.055;L=[R(s0+q*(1-math.sin(a)) if 0 else s0+q-q*math.cos(a),h,(off-q)+q*math.sin(a)) for a in A];E=[R(s1-q+q*math.sin(a),h,(off-q)+q*math.cos(a)) for a in A];m.tube([R(s0,h,-.002)]+L+E+[R(s1,h,-.002)],r,met,0.,18)
     for s in(s0,s1):m.tube([R(s,h,.0),R(s,h,.006)],r*1.9,met,0.,22)
@@ -47,7 +47,7 @@ def ldoor(put,Tw,y,lv,wd,stone,met,tile,bg,opening=0.,car=False,frame=True,side=
     lbx(f,put,-.27,.27,y+H+lh/2-.075,y+H+lh/2+.075,.06,.085,dk,0.,.006);h=y+H+lh/2
     ltri(pa,put,[(-.20,h-.035),(-.10,h-.035),(-.15,h+.045)],.088,col('#ffd58a') if lv==1 else col('#8a7f6c'));ltri(pa,put,[(.10,h+.035),(.20,h+.035),(.15,h-.045)],.088,col('#ffd58a') if lv==2 else col('#8a7f6c'));ldigit(pa,put,lv,0,h,.085,.088,col('#ffd58a'))
     # 按钮牌和无障碍标志，人和轮椅都按得到
-    u=side*(W2+jw+.16);lbx(f,put,u-.065,u+.065,y+.88,y+1.22,0.,.014,met,0.,.004);k=(y+1.05,1 if lv==1 else -1)
+    u=side*(W2+jw+.16);BTNS.append([*[float(v) for v in put(u,y+1.05,.03)],*[float(v) for v in put(u,y+1.05,1.)-put(u,y+1.05,0.)]]);BTNS.append([*[float(v) for v in put(u,y+1.42,.03)],*BTNS[-1][3:]]);lbx(f,put,u-.065,u+.065,y+.88,y+1.22,0.,.014,met,0.,.004);k=(y+1.05,1 if lv==1 else -1)
     f.tube([put(u,k[0],.0),put(u,k[0],.024)],.036,wh,0.,24);ldisc(pa,put,u,k[0],.036,.0245,col('#fff1cf'));f.tube([put(u+.041*math.cos(a),k[0]+.041*math.sin(a),.016) for a in np.linspace(0,2*PI,25)],.005,bg,0.,6);ltri(f,put,[(u-.016,k[0]-k[1]*.010),(u+.016,k[0]-k[1]*.010),(u,k[0]+k[1]*.017)],.026,dk)
     lwheel(f,put,u,y+1.42,.20,0.,bg,wh,stone*1.04)
     lleaves(put,Tw,y,lv,'厅',wd,met,opening)

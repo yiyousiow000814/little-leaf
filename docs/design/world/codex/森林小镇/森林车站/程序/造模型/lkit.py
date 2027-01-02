@@ -243,7 +243,7 @@ def lift(tag,cx,cz,base,h1,h2,s=1.05,door=(0,-1),up=None,roof=True,wood=False): 
                 for e in(-1,1):g.quad([put(e*W2,a,-.06),put(e*s,a,-.06),put(e*s,b,-.06),put(e*W2,b,-.06)],LGLASS,0.,n)
             y=b
         for k,v in enumerate((base,h1)):
-            if v in DL and (k==0 or h1!=base):ldoor(put,.12,v,k+1,WD_,FR*1.02,MET,IR,LIFT['bg'],LIFT['open'] if k==0 else 0.,k==0,True,1,.10,lh);tuple(up)!=tuple(door) and k==1 and lleaves(put,.12,base,2,'轿',WD_,MET)
+            if v in DL and (k==0 or h1!=base):ldoor(put,.12,v,k+1,WD_,FR*1.02,MET,IR,LIFT['bg'],LIFT['open'] if k==0 else 0.,k==0,True,LIFT.get('side',(1,1))[k],.10,lh);tuple(up)!=tuple(door) and k==1 and lleaves(put,.12,base,2,'轿',WD_,MET)
     two=tuple(up)!=tuple(door);B_=up if two else (door[1],-door[0]);opp=two and abs(door[0]*up[0]+door[1]*up[1])>.5
     if opp:lcar2((cx,cz),base,door,.12,CREAM,WD_,MET,STONE)
     else:LFD['TWO']=two;lcar((cx,cz),base,door,B_,.12,CREAM,WD_,MET,STONE)
