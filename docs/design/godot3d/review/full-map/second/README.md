@@ -17,6 +17,8 @@
 
 ## B14 星川 · 三组碰撞通过
 
+[后续完整游戏复测，两轮均由玩家移动自动加载碰撞](native-b14/README.md)
+
 [白天与夜间](B14.jpg) · [原通道](tableOld.txt) · [新通道](tableNew.txt) · [原桌位](tableOldCheck.txt) · [候选桌心](tableNewCheck.txt)
 
 更正 dc36c7c0 的穿桌结论。取景时暂停了世界更新，直接调用 advance 跳过了平时 move 触发的 refresh，附近网格没有注册玩家碰撞。复测在玩家进入后执行 move，并在每次重新设定起点后执行 refresh、等物理帧，再查脚下支撑。没有修改游戏碰撞。
