@@ -1,0 +1,1 @@
+cd /tmp/gx/proj;HOME=/tmp/gx/home timeout 250 /tmp/gd/Godot_v4.6.3-stable_linux.x86_64 --headless --fixed-fps 60 --path . res://walkp.tscn > /tmp/pv/walk.log 2>&1; grep -a "WALK.*卡" /tmp/pv/walk.log;grep -ac 通 /tmp/pv/walk.log; grep -a "降口" /tmp/pv/walk.log | sed 's/\(.*\)通 最陡 \(.*\) 度.*/\2 \1/' | sort -n | tail -3

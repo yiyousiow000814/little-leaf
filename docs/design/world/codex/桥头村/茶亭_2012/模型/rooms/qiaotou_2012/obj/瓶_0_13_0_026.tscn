@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/qiaotou_2012/mesh/瓶_0_13_0_026.res" id="1_100ql"]
+
+[node name="瓶_0_13_0_026" type="Node3D" unique_id=559946366]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1263511548]
+cast_shadow = 0
+visibility_range_end = 14.0
+visibility_range_end_margin = 1.0
+mesh = ExtResource("1_100ql")

@@ -1,0 +1,70 @@
+diff --git a/game/town/wetsetts.gdshader b/game/town/wetsetts.gdshader
+--- a/game/town/wetsetts.gdshader
++++ b/game/town/wetsetts.gdshader
+@@ -3,6 +3,11 @@
+ uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
+ varying vec2 p;
+ #include "res://town/relative.gdshaderinc"
++// Compatibility lights and stores in sRGB; without this step the stones turn black (Forward+ is unchanged).
++vec3 on_screen(vec3 linear, vec3 weight) {
++	if (!OUTPUT_IS_SRGB) return linear;
++	return mix(12.92*linear,1.055*pow(max(linear,vec3(.0031308)),vec3(1./2.4))-.055,step(vec3(.0031308),linear))*weight;
++}
+ void vertex() {
+ 	p=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
+ 	POSITION = relative_clip(VERTEX,MODEL_MATRIX,INV_VIEW_MATRIX,VIEW_MATRIX,PROJECTION_MATRIX);
+@@ -27,7 +32,7 @@
+ 	vec3 a=COLOR.rgb*(.94+.19*(tone-.5)*close+.093*(puddle-.8));
+ 	a*=1.-wet*.216;
+ 	a*=1.-.30*joint-.043*(1.-close);
+-	ALBEDO=pow(max(a,vec3(.001)),vec3(2.13));
++	ALBEDO=on_screen(pow(max(a,vec3(.001)),vec3(2.13)),vec3(.76,.745,.82));
+ 	ROUGHNESS=mix(.64,.386,wet)+.24*joint;
+ 	SPECULAR=.33;
+ }
+diff --git a/game/terrain/places/snow_lane.gdshader b/game/terrain/places/snow_lane.gdshader
+--- a/game/terrain/places/snow_lane.gdshader
++++ b/game/terrain/places/snow_lane.gdshader
+@@ -5,6 +5,11 @@
+ varying vec2 p;
+ #include "res://town/relative.gdshaderinc"
+ 
++// Compatibility lights and stores in sRGB; without this step the stones turn black (Forward+ is unchanged).
++vec3 on_screen(vec3 linear, vec3 weight) {
++	if (!OUTPUT_IS_SRGB) return linear;
++	return mix(12.92*linear,1.055*pow(max(linear,vec3(.0031308)),vec3(1./2.4))-.055,step(vec3(.0031308),linear))*weight;
++}
+ void vertex() {
+ 	p = VERTEX.xz - vec2(11480.,3000.);
+ 	POSITION = relative_clip(VERTEX,MODEL_MATRIX,INV_VIEW_MATRIX,VIEW_MATRIX,PROJECTION_MATRIX);
+@@ -58,6 +63,6 @@
+ 		}
+ 		ROUGHNESS = .73+.11*joint;
+ 	}
+-	ALBEDO = pow(max(tint,vec3(.001)),vec3(2.13))*(mode==3?.43:.52);
++	ALBEDO = on_screen(pow(max(tint,vec3(.001)),vec3(2.13))*(mode==3?.43:.52),mode==2?vec3(.89,.825,.775):mode==1?vec3(.90,.875,.90):vec3(1.));
+ 	SPECULAR = .23;
+ }
+diff --git a/game/terrain/places/snow_film.gdshader b/game/terrain/places/snow_film.gdshader
+--- a/game/terrain/places/snow_film.gdshader
++++ b/game/terrain/places/snow_film.gdshader
+@@ -7,6 +7,11 @@
+ varying vec2 p;
+ #include "res://town/relative.gdshaderinc"
+ 
++// Compatibility lights and stores in sRGB; without this step the stones turn black (Forward+ is unchanged).
++vec3 on_screen(vec3 linear, vec3 weight) {
++	if (!OUTPUT_IS_SRGB) return linear;
++	return mix(12.92*linear,1.055*pow(max(linear,vec3(.0031308)),vec3(1./2.4))-.055,step(vec3(.0031308),linear))*weight;
++}
+ void vertex() {
+ 	p = VERTEX.xz - vec2(11480.,3000.);
+ 	POSITION = relative_clip(VERTEX,MODEL_MATRIX,INV_VIEW_MATRIX,VIEW_MATRIX,PROJECTION_MATRIX);
+@@ -42,6 +47,7 @@
+ 		ALBEDO *= vec3(.87,.91,.95);
+ 		cover *= smoothstep(0.,.9,COLOR.b+(icy-.5)*.5);
+ 	}
++	ALBEDO = on_screen(ALBEDO,vec3(1.));
+ 	ALPHA = cover;
+ 	ROUGHNESS = mix(.72,.92,thick);
+ 	SPECULAR = .23;

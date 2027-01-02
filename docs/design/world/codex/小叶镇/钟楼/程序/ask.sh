@@ -1,0 +1,1 @@
+cd /tmp/g; n=$(grep -c "round done" serve.log); cp $1 v/ask.tmp; mv v/ask.tmp v/ask.json; for i in $(seq 260); do [ $(grep -c "round done" serve.log) -gt $n ] && break; sleep 1; done; grep "SCRIPT\|SHADER\|EDITED\|DUMPED\|Parse\|ERR\|ERROR" -A3 serve.log | grep -v ulkan | tail -${2:-8}

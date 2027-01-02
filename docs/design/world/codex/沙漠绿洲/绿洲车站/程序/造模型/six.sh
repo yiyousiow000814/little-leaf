@@ -1,0 +1,2 @@
+# bash six.sh oasis   给镜子拍白天和晚上的六面图（要先拼好场景；拍完再拼一次）
+cd /tmp/t/gdc; for H in 白天 晚上; do X=; [ $H = 白天 ] && python3 tune.py || { python3 tune.py $H; X=夜图; }; timeout 200 xvfb-run -a -s "-screen 0 1600x900x24" /opt/gd/Godot_v4.6.3-stable_linux.x86_64 --audio-driver Dummy --fixed-fps 60 --rendering-driver opengl3 -s shot.gd -- $1 六面 无人 $X > r_six.log 2>&1; grep -A3 "SHADER ERR\|SCRIPT ERR" r_six.log | head -6; done; ls -la 镜_*.png | awk '{print $5,$9}'

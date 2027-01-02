@@ -1,0 +1,3 @@
+A=dict(lsh=('#e3b4d4','#f0cfe6'),aod=4,sun=(215,42),cl=(-.55,.62,.5),sky=['#fff1ee','#e6eef6','#b6def2','#7cc0ea','#4f9ad8'],skyk=[0,.12,.36,.72,1],cirrus='#ffffff',river=True,rip=.018,
+ clouds=[(5,[(.15,-.03,.5,.05),(.70,-.03,.50,.045)],.5,.9),(21,[(.10,-.05,.42,.16)],.16,1),(33,[(.92,-.05,.30,.10)],.28,1)],cpal=['#ffffff','#f0f5f8','#c3d6ea','#e4eef2'],fog='#f0e6ec',fogd=950,ridges=[(.085,.36,24,.05,'#b9cde6'),(.055,.24,16,.0,'#a3c2c8')],
+ grass=('#bccf8e','#9dbb80'),sunc='#fff4de',sunk=.97,shc='#b6b6e2',shk=.93,bounce='#d8b2cc',term='#ffa07a',aoc='#8f92c8',glass=('#5b6a86','#b4cbd8'),water=['#d2eadc','#a0dcd2','#6cc4c4','#46a2b2','#3588a2'],refl=.72,cshad=.3,bk=.5,bt=.92,sat=1.04,haze=(.05,.0,.75,'#fff6da',.2),fogh=120,spk=-.6,foam='#ffffff')

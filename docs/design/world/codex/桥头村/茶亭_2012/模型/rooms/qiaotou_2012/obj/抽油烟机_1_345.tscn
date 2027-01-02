@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/qiaotou_2012/mesh/抽油烟机_1_345.res" id="1_fg4c8"]
+
+[node name="抽油烟机_1_345" type="Node3D" unique_id=1060812463]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=325663651]
+mesh = ExtResource("1_fg4c8")

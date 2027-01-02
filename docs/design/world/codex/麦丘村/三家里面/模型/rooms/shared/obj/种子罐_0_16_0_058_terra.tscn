@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/种子罐_0_16_0_058_terra.res" id="1_ul1uc"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_3a2pg"]
+size = Vector3(0.12789693, 0.16644444, 0.1251804)
+
+[node name="种子罐_0_16_0_058_terra" type="Node3D" unique_id=110619252]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=2089542444]
+cast_shadow = 0
+visibility_range_end = 14.0
+visibility_range_end_margin = 1.0
+mesh = ExtResource("1_ul1uc")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=750828697]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=1824737478]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0014805086, 0.082777776, 0.0022498146)
+shape = SubResource("BoxShape3D_3a2pg")

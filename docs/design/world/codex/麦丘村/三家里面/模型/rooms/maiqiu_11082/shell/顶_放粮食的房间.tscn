@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/maiqiu_11082/shell/顶_放粮食的房间.res" id="1_26k16"]
+
+[node name="顶_放粮食的房间" type="Node3D" unique_id=1930683264]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=452438571]
+cast_shadow = 2
+mesh = ExtResource("1_26k16")

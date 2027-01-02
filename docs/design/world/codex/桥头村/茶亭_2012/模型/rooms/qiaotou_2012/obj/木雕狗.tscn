@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/木雕狗.res" id="1_nf8q8"]
+
+[node name="木雕狗" type="Node3D" unique_id=1733078842]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=375112249]
+cast_shadow = 0
+visibility_range_end = 14.0
+visibility_range_end_margin = 1.0
+mesh = ExtResource("1_nf8q8")

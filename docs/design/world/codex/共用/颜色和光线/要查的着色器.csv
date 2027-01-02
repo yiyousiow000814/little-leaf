@@ -1,0 +1,64 @@
+﻿文件,看到的
+game/look/leaf.gdshader,乘了 2.2 次方，没有分画面设置
+game/shell/cars.gdshader,乘了 2.2 次方，没有分画面设置
+game/shell/nacre.gdshader,乘了 2.2 次方，没有分画面设置
+game/shell/paint.gdshader,乘了 2.2 次方，没有分画面设置
+game/shell/shops.gdshader,乘了 2.2 次方，没有分画面设置
+game/shell/stern.gdshader,乘了 2.2 次方，没有分画面设置
+game/shell/tide.gdshader,乘了 2.2 次方，没有分画面设置
+game/terrain/air.gdshader,乘了 2.2 次方，没有分画面设置
+game/terrain/elder/bough.gdshader,乘了 2.12 次方，没有分画面设置
+game/terrain/elder/crown.gdshader,乘了 2.18 次方，没有分画面设置
+game/terrain/forest97/sprigs.gdshader,乘了 2.2 次方，没有分画面设置
+game/terrain/groves.gdshader,乘了 2.2 次方，没有分画面设置
+game/terrain/hand/cedar.gdshader,乘了 2.2 次方，没有分画面设置
+game/terrain/meadows/foliage.gdshader,乘了 2.18 次方，没有分画面设置
+game/terrain/meadows/plots.gdshader,乘了 2.18 次方，没有分画面设置
+game/terrain/outland/southcut.gdshader,乘了 2.2 次方，没有分画面设置
+game/terrain/outland/store.gdshader,乘了 2.2 次方，没有分画面设置
+game/terrain/paving/stone.gdshader,乘了 2.12 次方，没有分画面设置
+game/terrain/places/arbor/roots.gdshader,乘了 2.16 次方，没有分画面设置
+game/terrain/places/bridge_tea.gdshader,乘了 2.2 次方，没有分画面设置
+game/terrain/places/ferry_finish.gdshader,乘了 2.2 次方，没有分画面设置
+game/terrain/places/kasa_boughs.gdshader,乘了 2.2 次方，没有分画面设置
+game/terrain/places/lake_board.gdshader,乘了 2.2 次方，没有分画面设置
+game/terrain/places/nanmai_meadow.gdshader,乘了 2.2 次方，没有分画面设置
+game/terrain/places/nanmai_shop.gdshader,乘了 2.2 次方，没有分画面设置
+game/terrain/places/snow_film.gdshader,乘了 2.13 次方，没有分画面设置
+game/terrain/places/snow_lane.gdshader,乘了 2.13 次方，没有分画面设置
+game/terrain/places/terminal91.gdshader,乘了 2.2 次方，没有分画面设置
+game/terrain/roadbridges/west22.gdshader,乘了 2.2 次方，没有分画面设置
+game/terrain/talus.gdshader,乘了 2.2 次方，没有分画面设置
+game/terrain/trainbridges/rescue.gdshader,乘了 2.2 次方，没有分画面设置
+game/terrain/trainbridges/span.gdshader,乘了 2.2 次方，没有分画面设置
+game/terrain/tunnels/lining.gdshader,乘了 2.2 次方，没有分画面设置
+game/terrain/tunnels/maple.gdshader,乘了 2.2 次方，没有分画面设置
+game/terrain/understory.gdshader,乘了 2.2 次方，没有分画面设置
+game/town/calcite.gdshader,乘了 2.04 次方，没有分画面设置
+game/town/clay.gdshader,乘了 2.13 次方，没有分画面设置
+game/town/elder.gdshader,乘了 2.18 次方，没有分画面设置
+game/town/elder_near/elder_near.gdshader,乘了 2.18 次方，没有分画面设置
+game/town/elf_water.gdshader,乘了 2.15 次方，没有分画面设置
+game/town/green.gdshader,乘了 2.13 次方，没有分画面设置
+game/town/ground.gdshader,乘了 2.13 次方，没有分画面设置
+game/town/paddy.gdshader,乘了 2.15 次方，没有分画面设置
+game/town/painted.gdshader,乘了 2.08 次方，没有分画面设置
+game/town/reg_edge.gdshader,乘了 2.13 次方，没有分画面设置
+game/town/road.gdshader,乘了 2.13 次方，没有分画面设置
+game/town/spring.gdshader,乘了 2.1 次方，没有分画面设置
+game/town/star_wash.gdshader,乘了 2.2 次方，没有分画面设置
+game/town/station/shaders/bark.gdshader,颜色在线性里算，没有换回来
+game/town/station/shaders/curtain.gdshader,颜色在线性里算，没有换回来
+game/town/station/shaders/dark.gdshader,颜色在线性里算，没有换回来
+game/town/station/shaders/glass.gdshader,颜色在线性里算，没有换回来
+game/town/station/shaders/inside.gdshader,颜色在线性里算，没有换回来
+game/town/station/shaders/leaf.gdshader,颜色在线性里算，没有换回来
+game/town/station/shaders/soft.gdshader,颜色在线性里算，没有换回来
+game/town/station/shaders/steam.gdshader,颜色在线性里算，没有换回来
+game/town/station/shaders/stone.gdshader,颜色在线性里算，没有换回来
+game/town/station/shaders/trim_core.gdshaderinc,颜色在线性里算，没有换回来
+game/town/village_panels.gdshader,乘了 2.08 次方，没有分画面设置
+game/town/water.gdshader,乘了 2.13 次方，没有分画面设置
+game/town/weave.gdshader,乘了 2.15 次方，没有分画面设置
+game/town/wetsetts.gdshader,乘了 2.13 次方，没有分画面设置
+game/wheat/morning.gdshader,乘了 2.13 次方，没有分画面设置

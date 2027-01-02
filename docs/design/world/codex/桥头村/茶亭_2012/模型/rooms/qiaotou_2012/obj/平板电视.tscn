@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/qiaotou_2012/mesh/平板电视.res" id="1_pmxwh"]
+
+[node name="平板电视" type="Node3D" unique_id=1118886675]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1683972987]
+mesh = ExtResource("1_pmxwh")

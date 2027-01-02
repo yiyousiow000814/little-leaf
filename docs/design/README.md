@@ -6,6 +6,7 @@ Use the [canonical roadmap](../roadmap.md#current-state) for current scope, owne
 - [Character authoring and accessories](cute-staff-accessories-011.md)
 - [Eight-direction routing design](rc-inspired-routing-011.md), with [verification cases](../testing/rc-inspired-routing-011-qa.md)
 - [Starter-wall geometry and migration](starter-wall-grid-segments.md), [implementation review](starter-wall-implementation-review.md) and [source-bound review data](starter-wall-design-review.json)
+- [World setting (Chinese)](world/README.md): stories, characters, places and map notes. A proposal with spoilers, not part of the current scope
 - [Scoped product acceptance](../testing/README.md) maps the intended outcomes to verification gates.
 
 The [historical 0.1.11 approval record](history/design-011-approved-plan.md) preserves the agreed directions at its stated date.

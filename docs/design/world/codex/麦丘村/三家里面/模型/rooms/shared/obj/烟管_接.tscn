@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/烟管_接.res" id="1_0eswu"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_nho7s"]
+size = Vector3(0.17, 1.97, 0.17)
+
+[node name="烟管_接" type="Node3D" unique_id=1581326121]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1705687461]
+mesh = ExtResource("1_0eswu")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=1852742274]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=864362382]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.985, 0)
+shape = SubResource("BoxShape3D_nho7s")

@@ -1,0 +1,3 @@
+# 绿洲：拼场景，只印结果
+rm -rf terrain/stations/oasis/mesh; python3 mkcfg_oas.py && { timeout 110 xvfb-run -a /opt/gd/Godot_v4.6.3-stable_linux.x86_64 --fixed-fps 60 --rendering-driver opengl3 -s build.gd -- oasis > r_build_oas.log 2>&1 & P=$!; while kill -0 $P 2>/dev/null; do grep -q 'SCRIPT ERR\|SHADER ERR' r_build_oas.log && { pkill -f 'build.gd -- oasis'; break; }; sleep 2; done; }; grep -A2 '存\|SCRIPT ERR\|SHADER ERR\|Cannot open' r_build_oas.log | head
+sed -i -E '/^shader_parameter\/(q_[a-z]+|lit_k|shade_sky|shade_low|shade_side|sun_k|day_sky|exposure|aces) = /d' terrain/stations/oasis/material/*.tres

@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/碗.res" id="1_fji7h"]
+
+[node name="碗" type="Node3D" unique_id=728762819]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=153973931]
+cast_shadow = 0
+visibility_range_end = 14.0
+visibility_range_end_margin = 1.0
+mesh = ExtResource("1_fji7h")

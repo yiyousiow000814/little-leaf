@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/长坐垫_linen_linen换linenb4c3a0和mustard换linen94a580.res" id="1_870g7"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_eaima"]
+size = Vector3(1.7336601, 0.10026668, 0.65866023)
+
+[node name="长坐垫_linen_linen换linenb4c3a0和mustard换linen94a580" type="Node3D" unique_id=452083019]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=778335956]
+mesh = ExtResource("1_870g7")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=92787460]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=1025503791]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.050249644, 0.27999997)
+shape = SubResource("BoxShape3D_eaima")

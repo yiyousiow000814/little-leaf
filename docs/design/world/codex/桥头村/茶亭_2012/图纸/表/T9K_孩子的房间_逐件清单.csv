@@ -1,0 +1,38 @@
+﻿编号,东西,模型文件,宽mm,深mm,高mm,u mm,v mm,离地 mm,绕u 度,绕v 度,绕竖轴 度,大小倍数,会动,本色 sRGB（材质 色号，面积大的在前）,画在哪张图
+T9K-001,墙,模型/rooms/qiaotou_2012/obj/墙_32_T9K.tscn,0,3524,2530,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,plaster #f5ecd8,墙地顶
+T9K-002,墙,模型/rooms/qiaotou_2012/obj/墙_33_T9K.tscn,2284,232,2530,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,plaster #f5ecd8,墙地顶
+T9K-003,墙,模型/rooms/qiaotou_2012/obj/墙_34_T9K.tscn,0,3524,2530,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,plaster #f5ecd8,墙地顶
+T9K-004,墙,模型/rooms/qiaotou_2012/obj/墙_35_T9K.tscn,2284,0,2530,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,plaster #f5ecd8,墙地顶
+T9K-005,地,模型/rooms/qiaotou_2012/obj/地_木板_T9K.tscn,2321,3622,61,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,oaktop #a0774f,墙地顶
+T9K-006,踢脚,模型/rooms/qiaotou_2012/obj/踢脚_T9K.tscn,2260,3500,95,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,cream #e9dec2,墙地顶
+T9K-007,顶,模型/rooms/qiaotou_2012/obj/顶_T9K.tscn,2321,3561,66,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,gyp #f9f4e8（石膏板、线脚、灯座一整件）,墙地顶
+T9K-010,门洞木套,模型/rooms/qiaotou_2012/obj/门洞木套_0_84_2_05_0_1200000000000001_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,841,121,2051,2740,3380,0,0.0,-0.0,90.0,1.00×1.00×1.00,,oak #8f6541,墙地顶
+T9K-011,门套,模型/rooms/qiaotou_2012/obj/门套_橡木_0_84_2_05_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,1030,24,2135,2740,3380,0,0.0,-0.0,90.0,1.00×1.00×1.00,,oak #936842,墙地顶
+T9K-012,窗,模型/rooms/qiaotou_2012/obj/窗_白框四扇_0_85_1_09_1_0_782.tscn,850,112,1090,4050,6,750,0.0,-0.0,0.0,1.00×1.00×1.00,,white #f4eddb；brass #c0994d,墙地顶
+T9K-013,玻璃,模型/rooms/qiaotou_2012/obj/玻璃_窗_0_85_1_09.tscn,750,0,990,4050,6,750,0.0,-0.0,0.0,1.00×1.00×1.00,,glass #f7fcfa,墙地顶
+T9K-014,窗台,模型/rooms/qiaotou_2012/obj/窗台_橡木_0_85_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,1050,281,85,4050,6,750,0.0,-0.0,0.0,1.00×1.00×1.00,,oaktop #986f48；oak #8c633f,墙地顶
+T9K-015,木窗帘杆,模型/rooms/qiaotou_2012/obj/木窗帘杆_1_4100000000000001_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,1526,101,85,4050,485,1960,0.0,-0.0,-180.0,1.00×1.00×1.00,,oak #926842,T9K_2_前墙
+T9K-016,长窗帘,模型/rooms/qiaotou_2012/obj/动_长窗帘_1_3_linen换linenc3cfae.tscn,340,89,1367,3525,485,1960,0.0,-0.0,-180.0,1.00×1.00×1.00,是,纱_linen #bdbe89；oak #b98d62；linen #b7b885,T9K_2_前墙
+T9K-017,长窗帘,模型/rooms/qiaotou_2012/obj/动_长窗帘_1_3_linen换linenc3cfae.tscn,340,89,1367,4575,485,1960,0.0,-0.0,-180.0,1.00×1.00×1.00,是,纱_linen #bdbe89；oak #b98d62；linen #b7b885,T9K_2_前墙
+T9K-018,单人床架,模型/rooms/qiaotou_2012/obj/单人床架_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,939,2002,929,4500,3896,0,0.0,-0.0,0.0,1.00×1.00×1.00,,oak #926741；oaktop #a4794e,T9K_1_平面
+T9K-019,单人床垫,模型/rooms/qiaotou_2012/obj/单人床垫.tscn,870,1870,240,4500,3896,0,0.0,-0.0,0.0,1.00×1.00×1.00,,ticking #cbc9ba；oat #cdb388,T9K_1_平面
+T9K-020,枕头,模型/rooms/qiaotou_2012/obj/枕头.tscn,619,406,161,4500,3626,600,14.0,0.0,-4.0,1.00×1.00×1.00,,linen #ece0c2,T9K_4_后墙
+T9K-021,素被,模型/rooms/qiaotou_2012/obj/动_素被_#f0dfba_#cda668_0_95.tscn,1052,1480,357,4500,3896,0,0.0,-0.0,0.0,1.00×1.00×1.00,是,linen #ddc087,T9K_1_平面
+T9K-022,布兔,模型/rooms/qiaotou_2012/obj/布兔.tscn,161,179,312,4300,3276,560,0.0,-0.0,-20.0,1.00×1.00×1.00,,linen #e3c99e；ticking #668382；darkoak #6b4933；skin #cb7963,T9K_4_后墙
+T9K-023,孩子桌,模型/rooms/qiaotou_2012/obj/孩子桌_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,1001,459,581,4050,570,0,0.0,-0.0,-180.0,1.00×1.00×1.00,,oak #926742；white #fcf9e6；sage #a1af92,T9K_1_平面、T9K_2_前墙
+T9K-024,蜡笔盒,模型/rooms/qiaotou_2012/obj/蜡笔盒.tscn,391,314,28,4300,730,580,0.0,-0.0,-174.0,1.00×1.00×1.00,,white #f4ecd8；pine #ddba83；skin #b7a599,T9K_2_前墙
+T9K-025,书叠,模型/rooms/qiaotou_2012/obj/书叠_3_7.tscn,208,178,90,3750,730,580,0.0,-0.0,-172.0,1.00×1.00×1.00,,linen #785743；skin #e5dac1；brass #b88936,T9K_2_前墙
+T9K-026,圆凳,模型/rooms/qiaotou_2012/obj/圆凳_0_36_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,348,364,362,4050,1200,0,0.0,-0.0,0.0,1.00×1.00×1.00,,oaktop #987148；oak #926742,T9K_1_平面、T9K_2_前墙
+T9K-027,衣柜,模型/rooms/qiaotou_2012/obj/衣柜_sage换cream.tscn,1076,515,2001,2742,1620,0,0.0,-0.0,90.0,0.92×0.86×1.00,,cream #e8ddc1；darkoak #4a2e1d；brass #c39b4e,T9K_1_平面、T9K_5_左墙
+T9K-028,草编筐,模型/rooms/qiaotou_2012/obj/草编筐_0_2_0_22_1.tscn,469,377,330,2983,1436,2000,0.0,-0.0,102.0,0.92×0.86×1.00,,straw #b9833b,T9K_5_左墙
+T9K-029,小地毯,模型/rooms/qiaotou_2012/obj/小地毯_芥_2_#dcc48c.tscn,1536,943,11,3620,2450,0,0.0,-0.0,90.0,0.82×0.82×0.82,,linen #d5b77a,T9K_1_平面
+T9K-030,积木堆,模型/rooms/qiaotou_2012/obj/积木堆.tscn,299,193,185,3840,2920,12,0.0,-0.0,25.0,1.00×1.00×1.00,,pine #b28247,T9K_1_平面
+T9K-031,小火车,模型/rooms/qiaotou_2012/obj/小火车.tscn,458,100,130,3860,2280,12,0.0,-0.0,80.0,1.00×1.00×1.00,,pine #ad864f；oak #b88c61；skin #aa7644；brass #c49c4f；straw #d0b27e,T9K_1_平面
+T9K-032,草编筐,模型/rooms/qiaotou_2012/obj/草编筐_0_19_0_26.tscn,492,405,259,4720,1500,0,0.0,-0.0,0.0,1.00×1.00×1.00,,straw #b6803a,T9K_1_平面
+T9K-033,布娃娃,模型/rooms/qiaotou_2012/obj/布娃娃.tscn,200,277,295,4680,1530,100,0.0,-0.0,30.0,1.00×1.00×1.00,,linen #e7c290；gingham #c2c5a2；oat #b97c32；straw #bc8031；mustard #d19d43；skin #c96f5a；darkoak #6b4933,T9K_3_右墙
+T9K-034,网球,模型/rooms/qiaotou_2012/obj/网球.tscn,69,69,63,4790,1450,170,0.0,-0.0,0.0,1.00×1.00×1.00,,mustard #bd8f23；linen #e9ddbf,T9K_3_右墙
+T9K-035,画框,模型/rooms/qiaotou_2012/obj/画框_孩子画_家_0_32_0_25_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,320,22,250,4999,2450,1300,0.0,-0.0,-90.0,1.00×1.00×1.00,,oak #936742；图_孩子画_家 #ced9ce；oaktop #a97c50,T9K_3_右墙
+T9K-036,画框,模型/rooms/qiaotou_2012/obj/画框_孩子画_小马_0_32_0_25_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,320,22,250,4999,2860,1420,0.0,-0.0,-90.0,1.00×1.00×1.00,,oak #946843；图_孩子画_小马 #e7dfc4；oaktop #997149,T9K_3_右墙
+T9K-037,画框,模型/rooms/qiaotou_2012/obj/画框_孩子画_一家_0_32_0_25_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,320,22,250,4999,3260,1280,0.0,-0.0,-90.0,1.00×1.00×1.00,,oak #9a6d45；图_孩子画_一家 #e4e0c3；oaktop #a1764c,T9K_3_右墙
+T9K-038,搪瓷短灯,模型/rooms/qiaotou_2012/obj/动_搪瓷短灯.tscn,361,361,359,3620,2300,2448,0.0,-0.0,0.0,1.00×1.00×1.00,是,glazegreen #789470；bulb #f9dba4；brass #c59c4f；glaze #f3eddd；iron #414549；darkoak #704d35,T9K_6_顶
+T9K-039,室内门,模型/rooms/qiaotou_2012/obj/动_室内门_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,814,156,2009,2752,3845,0,0.0,-0.0,0.0,0.89×1.00×0.93,是,oak #936842；iron #42464a,墙地顶

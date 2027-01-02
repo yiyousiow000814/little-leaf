@@ -1,0 +1,3 @@
+rm -rf terrain/stations/sea/mesh; python3 mkcfg_sea.py && (timeout 400 xvfb-run -a /opt/gd/Godot_v4.6.3-stable_linux.x86_64 --fixed-fps 60 --rendering-driver opengl3 -s build.gd -- sea > r_build.log 2>&1 & P=$!; while kill -0 $P 2>/dev/null; do grep -q 'SCRIPT ERR\|SHADER ERR' r_build.log && { pkill -f 'build.gd -- sea'; break; }; sleep 2; done); grep -A2 '存\|SCRIPT ERR\|SHADER ERR\|Cannot open' r_build.log | head
+# 材质里不留跟默认一样的光和画面参数，去掉它们，以后只改共用的那一份就够
+sed -i -E '/^shader_parameter\/(q_[a-z]+|lit_k|shade_sky|shade_low|shade_side|sun_k|day_sky|exposure|aces) = /d' terrain/stations/sea/material/*.tres

@@ -1,0 +1,82 @@
+{
+ "北岸线": {
+  "zh": "北岸线",
+  "en": "NORTH SHORE"
+ },
+ "十字线": {
+  "zh": "十字线",
+  "en": "CROSS TRAM"
+ },
+ "半岛线": {
+  "zh": "半岛线",
+  "en": "PENINSULA"
+ },
+ "南环线": {
+  "zh": "南环线",
+  "en": "SOUTH LOOP"
+ },
+ "山海线": {
+  "zh": "山海线",
+  "en": "SHANHAI LINE"
+ },
+ "巡守": {
+  "zh": "巡守",
+  "en": "PATROL"
+ },
+ "急救": {
+  "zh": "急救",
+  "en": "AMBULANCE"
+ },
+ "拖车": {
+  "zh": "拖车",
+  "en": "TOW"
+ },
+ "旧城线": {
+  "zh": "旧城线",
+  "en": "OLD TOWN LINE"
+ },
+ "林区": {
+  "zh": "林区",
+  "en": "FOREST"
+ },
+ "横贯快车": {
+  "zh": "横贯快车",
+  "en": "CROSS EXPRESS"
+ },
+ "消防": {
+  "zh": "消防",
+  "en": "FIRE"
+ },
+ "清洁": {
+  "zh": "清洁",
+  "en": "CLEAN"
+ },
+ "灯河港": {
+  "zh": "灯河港",
+  "en": "LANTERN PORT"
+ },
+ "眠风环线": {
+  "zh": "眠风环线",
+  "en": "WEST WIND LOOP"
+ },
+ "眠风观光餐车": {
+  "zh": "眠风观光餐车",
+  "en": "SCENIC DINING TRAIN"
+ },
+ "计程车": {
+  "zh": "计程车",
+  "en": "TAXI"
+ },
+ "邮政": {
+  "zh": "邮政",
+  "en": "POST"
+ },
+ "铲雪": {
+  "zh": "铲雪",
+  "en": "SNOW"
+ },
+ "银河线": {
+  "zh": "银河线",
+  "en": "GALAXY TRAM"
+ }
+}

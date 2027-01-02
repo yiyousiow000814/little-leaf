@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/z_road.res" id="1_qeiqe"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/z_road2.res" id="2_cdi7n"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/z_road3.res" id="3_0u7gr"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/z_road4.res" id="4_secwx"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/z_road5.res" id="5_csbqd"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/z_road6.res" id="6_hgiwi"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/z_line.res" id="7_d6t2d"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/z_medkerb.res" id="8_wgla3"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/z_medside.res" id="9_jli85"]
+[ext_resource type="Material" path="res://leaf_street/mat/hedge_leaf.tres" id="10_yfusf"]
+[ext_resource type="MultiMesh" path="res://leaf_street/mesh/z_green.res" id="11_rxhjm"]
+[ext_resource type="Shape3D" path="res://leaf_street/mesh/z_body.res" id="12_fn3yf"]
+
+[node name="Street_z" type="Node3D" unique_id=1392927497]
+
+[node name="road" type="MeshInstance3D" parent="." unique_id=600704791]
+cast_shadow = 0
+mesh = ExtResource("1_qeiqe")
+
+[node name="road2" type="MeshInstance3D" parent="." unique_id=1475355030]
+cast_shadow = 0
+mesh = ExtResource("2_cdi7n")
+
+[node name="road3" type="MeshInstance3D" parent="." unique_id=320630368]
+cast_shadow = 0
+mesh = ExtResource("3_0u7gr")
+
+[node name="road4" type="MeshInstance3D" parent="." unique_id=1670559275]
+cast_shadow = 0
+mesh = ExtResource("4_secwx")
+
+[node name="road5" type="MeshInstance3D" parent="." unique_id=167847985]
+cast_shadow = 0
+mesh = ExtResource("5_csbqd")
+
+[node name="road6" type="MeshInstance3D" parent="." unique_id=909993426]
+cast_shadow = 0
+mesh = ExtResource("6_hgiwi")
+
+[node name="line" type="MeshInstance3D" parent="." unique_id=1793999241]
+cast_shadow = 0
+mesh = ExtResource("7_d6t2d")
+
+[node name="medkerb" type="MeshInstance3D" parent="." unique_id=2006811226]
+cast_shadow = 0
+mesh = ExtResource("8_wgla3")
+
+[node name="medside" type="MeshInstance3D" parent="." unique_id=996046711]
+cast_shadow = 0
+mesh = ExtResource("9_jli85")
+
+[node name="green" type="MultiMeshInstance3D" parent="." unique_id=532982970]
+material_override = ExtResource("10_yfusf")
+multimesh = ExtResource("11_rxhjm")
+
+[node name="Body" type="StaticBody3D" parent="." unique_id=192618172]
+
+[node name="Shape" type="CollisionShape3D" parent="Body" unique_id=333999247]
+shape = ExtResource("12_fn3yf")

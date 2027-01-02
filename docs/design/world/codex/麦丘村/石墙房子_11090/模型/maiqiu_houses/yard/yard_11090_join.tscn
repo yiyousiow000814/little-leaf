@@ -1,0 +1,15 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://maiqiu_houses/yard/yard_join.gd" id="s"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/yard/yard_11090_join.glb" id="pieces"]
+[ext_resource type="MultiMesh" path="res://maiqiu_houses/yard/grass_11090.res" id="grass"]
+
+[node name="Yard11090" type="Node3D"]
+script = ExtResource("s")
+
+[node name="pieces" parent="." instance=ExtResource("pieces")]
+
+[node name="grass" type="MultiMeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7264, 0, 8512)
+cast_shadow = 0
+multimesh = ExtResource("grass")

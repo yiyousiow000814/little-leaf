@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://town/station/shaders/leaf.gdshader" id="1_iskes"]
+[ext_resource type="Texture2D" path="res://town/station/textures/leaf_spray.png" id="2_tg667"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_iskes")
+shader_parameter/sky_c = Vector3(0.6, 0.66, 0.86)
+shader_parameter/ground_c = Vector3(0.72, 0.64, 0.59)
+shader_parameter/fill = 0.76
+shader_parameter/day_sky = Vector3(0.61538523, 0.614718, 0.33152032)
+shader_parameter/day_ground = Vector3(0.4923051, 0.49158204, 0.25879353)
+shader_parameter/evening = 0.01975415677793102
+shader_parameter/tex = ExtResource("2_tg667")

@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/qiaotou_2012/mesh/玻璃_窗_3_2_1_95.res" id="1_fe0lu"]
+
+[node name="玻璃_窗_3_2_1_95" type="Node3D" unique_id=854275702]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=40042872]
+mesh = ExtResource("1_fe0lu")

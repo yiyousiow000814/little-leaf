@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/现代电视和矮柜_木.obj" id="1"]
+[ext_resource type="Material" path="res://rooms/shared/mat/现代电视和矮柜_木.tres" id="3"]
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/现代电视和矮柜_漆.obj" id="2"]
+[ext_resource type="Material" path="res://rooms/shared/mat/现代电视和矮柜_漆.tres" id="4"]
+
+[sub_resource type="BoxShape3D" id="Box_1"]
+size = Vector3(0.8005, 0.8828, 0.3906)
+
+[node name="现代电视和矮柜" type="Node3D"]
+
+[node name="木" type="MeshInstance3D" parent="."]
+mesh = ExtResource("1")
+surface_material_override/0 = ExtResource("3")
+
+[node name="漆" type="MeshInstance3D" parent="."]
+mesh = ExtResource("2")
+surface_material_override/0 = ExtResource("4")
+
+[node name="碰撞" type="StaticBody3D" parent="."]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0001, 0.4414, 0.2169)
+shape = SubResource("Box_1")

@@ -1,0 +1,105 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+run/max_fps=60
+
+config/name="Little Leaf Cafe"
+config/icon="res://assets/branding/little_leaf_approved_v3.png"
+boot_splash/bg_color=Color(0.8, 0.89, 0.91, 1)
+boot_splash/image="res://assets/branding/little_leaf_approved_v3.png"
+boot_splash/minimum_display_time=0
+boot_splash/show_image=true
+boot_splash/stretch_mode=0
+boot_splash/use_filter=true
+config/version="0.1.11-pre"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.6", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=1360
+window/size/viewport_height=880
+window/size/window_width_override=1360
+window/size/window_height_override=880
+window/stretch/mode="disabled"
+
+[input_devices]
+
+pointing/emulate_mouse_from_touch=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_3d=2
+environment/defaults/default_clear_color=Color(0.76, 0.81, 0.68, 1)
+
+[autoload]
+Quality="*res://quality/quality.gd"
+QualityMenu="*res://quality/menu.gd"
+
+BootArtPreparation="*res://scripts/rendering/startup_image_owner.gd"
+
+[little_leaf]
+
+startup/prepare_stove_details=false
+startup/prepare_images=false
+
+navigation/precomputed=true
+
+render/traffic_sha256="0bb975c1015bc8aad4cff24d8f2a3fb0b0bc59a8073bc3a327fab25c7f124a95"
+render/terrain_sha256="cbed70ad3325b20db265d694ea520c8f3054a1e4ab1ec06de97274ab7cbd4949"
+
+[shader_globals]
+
+dd_look={
+"type": "vec4",
+"value": Vector4(0, 0.8, 1, 0)
+}
+
+leaf_town={
+"type": "float",
+"value": 0.0
+}
+
+mai_cycle={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+
+train_lamp={
+"type": "float",
+"value": 0.25
+}
+train_wind={
+"type": "vec4",
+"value": Vector4(0.85, 0, 0.53, 0.02)
+}
+
+leaf_breeze={
+"type": "vec4",
+"value": Vector4(0.85, 0.53, -1, 1)
+}
+
+leaf_eye_residual={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+
+leaf_eye_base={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+leaf_water_height={
+"type": "float",
+"value": 0.0
+}

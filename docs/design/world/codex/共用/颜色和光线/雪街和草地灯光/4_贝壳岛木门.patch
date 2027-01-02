@@ -1,0 +1,85 @@
+diff --git a/game/shell/paint.gdshader b/game/shell/paint.gdshader
+--- a/game/shell/paint.gdshader
++++ b/game/shell/paint.gdshader
+@@ -25,6 +25,11 @@
+ varying vec3 pos;
+ varying vec3 axis;
+ varying vec2 chart;
++// Compatibility stores and lights in sRGB; without this step doors, timber and bark turn black (Forward+ is unchanged).
++vec3 on_screen(vec3 linear) {
++	if (!OUTPUT_IS_SRGB) return linear;
++	return mix(12.92*linear,1.055*pow(max(linear,vec3(.0031308)),vec3(1./2.4))-.055,step(vec3(.0031308),linear));
++}
+ void vertex(){
+  pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+  if(hanger>0.){
+@@ -199,4 +204,5 @@
+   NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(w.y,0.,w.z)*level);
+   EMISSION+=vec3(.16,.245,.34)*(.64*w.w+.97*level*length(w.yz)*storm.x);
+  }
++ ALBEDO=on_screen(ALBEDO);
+ }
+diff --git a/game/shell/shops.gdshader b/game/shell/shops.gdshader
+--- a/game/shell/shops.gdshader
++++ b/game/shell/shops.gdshader
+@@ -10,6 +10,11 @@
+ varying vec3 p;
+ varying vec3 face;
+ uniform float flag_offset=6.015;
++// Compatibility stores and lights in sRGB; without this step doors, timber and bark turn black (Forward+ is unchanged).
++vec3 on_screen(vec3 linear) {
++	if (!OUTPUT_IS_SRGB) return linear;
++	return mix(12.92*linear,1.055*pow(max(linear,vec3(.0031308)),vec3(1./2.4))-.055,step(vec3(.0031308),linear));
++}
+ void vertex(){
+  vec3 t=VERTEX-base;
+  mat2 m=mat2(vec2(cos(angle),-sin(angle)),vec2(sin(angle),cos(angle)));
+@@ -202,4 +207,5 @@
+   ROUGHNESS=.27;
+   EMISSION=vec3(1.,.23,.044)*(.28+.055*sin(seconds*4.))*(1.-smoothstep(2.37,2.88,p.z));
+  }
+-}
++ ALBEDO=on_screen(ALBEDO);
++}
+diff --git a/game/shell/stern.gdshader b/game/shell/stern.gdshader
+--- a/game/shell/stern.gdshader
++++ b/game/shell/stern.gdshader
+@@ -6,6 +6,11 @@
+ uniform vec3 base;
+ uniform float angle;
+ varying vec3 local;
++// Compatibility stores and lights in sRGB; without this step doors, timber and bark turn black (Forward+ is unchanged).
++vec3 on_screen(vec3 linear) {
++	if (!OUTPUT_IS_SRGB) return linear;
++	return mix(12.92*linear,1.055*pow(max(linear,vec3(.0031308)),vec3(1./2.4))-.055,step(vec3(.0031308),linear));
++}
+ void vertex(){
+  vec3 p=VERTEX-base;
+  local=vec3(mat2(vec2(cos(angle),-sin(angle)),vec2(sin(angle),cos(angle)))*p.xz,p.y);
+@@ -28,4 +33,5 @@
+  }
+  ALBEDO=pow(c,vec3(2.2));
+  ROUGHNESS=.91;
++ ALBEDO=on_screen(ALBEDO);
+ }
+diff --git a/game/shell/cars.gdshader b/game/shell/cars.gdshader
+--- a/game/shell/cars.gdshader
++++ b/game/shell/cars.gdshader
+@@ -9,6 +9,11 @@
+ uniform vec4 wheel_pose[4]; // roll, steering, vertical travel
+ vec2 turn(vec2 p,float a){
+  return p*cos(a)+vec2(-p.y,p.x)*sin(a);
++}
++// Compatibility stores and lights in sRGB; without this step doors, timber and bark turn black (Forward+ is unchanged).
++vec3 on_screen(vec3 linear) {
++	if (!OUTPUT_IS_SRGB) return linear;
++	return mix(12.92*linear,1.055*pow(max(linear,vec3(.0031308)),vec3(1./2.4))-.055,step(vec3(.0031308),linear));
+ }
+ void vertex(){
+  if(driven && UV.x>.5){
+@@ -52,4 +57,5 @@
+  }
+  SPECULAR=glass?.47:.23;
+  ROUGHNESS=glass?.24:(abs(COLOR.a-.667)<.04?.31:.49);
++ ALBEDO=on_screen(ALBEDO);
+ }

@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/qiaotou_2012/mesh/陶罐_#c9ab8b_0_2_0_078_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.res" id="1_t7fy7"]
+
+[node name="陶罐_#c9ab8b_0_2_0_078_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae" type="Node3D" unique_id=1518242658]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1835428034]
+cast_shadow = 0
+visibility_range_end = 14.0
+visibility_range_end_margin = 1.0
+mesh = ExtResource("1_t7fy7")

@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"id":2518,"kind":"chalet","name":"避难小屋","floors":1,"use":"登山避难屋","parts":[{"x":14480.0,"y":2171.0,"w":9.0,"d":7.0,"angle":0.3,"roof":"gable","color":"#8b6a4b"}]},"geometry":{"type":"Polygon","coordinates":[[[14474.67,2173.01],[14483.26,2175.67],[14485.33,2168.99],[14476.74,2166.33],[14474.67,2173.01]]]}}]}

@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://terrain/stations/coat.gdshader" id="1_x10qs"]
+
+[resource]
+resource_name = "lamp砂岩"
+render_priority = 0
+shader = ExtResource("1_x10qs")
+shader_parameter/grained = 0.0
+shader_parameter/mottle = 0.03
+shader_parameter/tint = Vector3(0.84705883, 0.7529412, 0.5882353)
+shader_parameter/painted = 0.0
+shader_parameter/glow = 0.0
+shader_parameter/daylight = 1.0
+shader_parameter/shade_tint = Vector3(1.16, 1.03, 1.07)
+shader_parameter/indoor = 0.0

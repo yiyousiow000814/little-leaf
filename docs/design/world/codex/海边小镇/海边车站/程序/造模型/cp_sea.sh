@@ -1,0 +1,1 @@
+cd /tmp/t/seaout; cp m/*.glb ../gdc/src_sea/; cp 动/*.glb ../gdc/src_sea/lift/ 2>/dev/null; cp pack.json signs.json lift_move.json ../gdc/src_sea/; [ "$1" = far ] && cp m3/*.glb ../gdc/src_sea/; cd ../gdc; python3 mkshot_sea.py; bash b_sea.sh

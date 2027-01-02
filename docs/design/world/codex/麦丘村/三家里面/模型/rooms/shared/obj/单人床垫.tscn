@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/单人床垫.res" id="1_3pic4"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_w2ako"]
+size = Vector3(0.87, 0.23999316, 1.8699999)
+
+[node name="单人床垫" type="Node3D" unique_id=958247643]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=417973487]
+mesh = ExtResource("1_3pic4")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=114262555]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=74894071]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0.99999994)
+shape = SubResource("BoxShape3D_w2ako")

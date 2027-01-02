@@ -1,0 +1,2 @@
+cd /tmp/tn/gd; G=/tmp/gd/Godot_v4.6.3-stable_linux.x86_64; mkdir -p 枫林隧道28/模型; for f in 洞口和翼墙 洞身 轨道 地面和河岸 藤和灌木 挡光壳; do cmp -s ../out/$f.glb 枫林隧道28/模型/$f.glb || cp ../out/$f.glb 枫林隧道28/模型/; done; cp ../out/{重复件.bin,碰撞.bin,灯.json} 枫林隧道28/; cp ../out/{环境.glb,树.bin} 环境/
+python3 ../mk/cams.py "$@"; timeout 80 $G --headless --path . --import > imp.log 2>&1; grep -E "ERROR" -A2 imp.log | head; timeout 90 xvfb-run -a -s "-screen 0 ${SZ:-1600x900}x24" $G --path . --resolution ${SZ:-1600x900} res://环境/测试.tscn > run.log 2>&1; grep -E "ERROR" -A3 run.log | head -20

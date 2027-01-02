@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://leaf_street/street.gdshader" id="1_rsmit"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_rsmit")
+shader_parameter/col = Vector3(0.61960787, 0.6313726, 0.62352943)
+shader_parameter/kind = 1

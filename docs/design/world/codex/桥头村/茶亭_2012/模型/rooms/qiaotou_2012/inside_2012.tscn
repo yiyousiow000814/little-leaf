@@ -1,0 +1,163 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://rooms/qiaotou_2012/inside.gd" id="1_ltqi7"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/T8A_tearoom/T8A_tearoom.tscn" id="2_7ei5a"]
+[ext_resource type="Script" path="res://rooms/shared/room.gd" id="3_00vs2"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T8A_tearoom/light_l0.res" id="4_iitb3"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T8A_tearoom/light_l1.res" id="5_r4o55"]
+[ext_resource type="Texture2D" path="res://rooms/qiaotou_2012/T8A_tearoom/floor_map.res" id="6_2bo8n"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/T8B_kitchen/T8B_kitchen.tscn" id="7_ux4it"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T8B_kitchen/light_l0.res" id="8_31ms1"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T8B_kitchen/light_l1.res" id="9_253vf"]
+[ext_resource type="Texture2D" path="res://rooms/qiaotou_2012/T8B_kitchen/floor_map.res" id="10_lep4q"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/T8C_toilet/T8C_toilet.tscn" id="11_hli63"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T8C_toilet/light_l0.res" id="12_i5jqj"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T8C_toilet/light_l1.res" id="13_bccj4"]
+[ext_resource type="Texture2D" path="res://rooms/qiaotou_2012/T8C_toilet/floor_map.res" id="14_p064p"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/T8S_stairs/T8S_stairs.tscn" id="15_c042q"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T8S_stairs/light_l0.res" id="16_r6va7"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T8S_stairs/light_l1.res" id="17_2fper"]
+[ext_resource type="Texture2D" path="res://rooms/qiaotou_2012/T8S_stairs/floor_map.res" id="18_yk86l"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/T9L_living/T9L_living.tscn" id="19_mxxvl"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T9L_living/light_l0.res" id="20_qltpb"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T9L_living/light_l1.res" id="21_wvlg0"]
+[ext_resource type="Texture2D" path="res://rooms/qiaotou_2012/T9L_living/floor_map.res" id="22_sckj1"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/T9P_parents/T9P_parents.tscn" id="23_wtyt1"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T9P_parents/light_l0.res" id="24_pcjaf"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T9P_parents/light_l1.res" id="25_m1r8k"]
+[ext_resource type="Texture2D" path="res://rooms/qiaotou_2012/T9P_parents/floor_map.res" id="26_8wato"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/T9Q_parents_bath/T9Q_parents_bath.tscn" id="27_ssxn8"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T9Q_parents_bath/light_l0.res" id="28_ape4p"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T9Q_parents_bath/light_l1.res" id="29_2cl5x"]
+[ext_resource type="Texture2D" path="res://rooms/qiaotou_2012/T9Q_parents_bath/floor_map.res" id="30_s5m0o"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/T9C_kid_bath/T9C_kid_bath.tscn" id="31_ondyu"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T9C_kid_bath/light_l0.res" id="32_f2iib"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T9C_kid_bath/light_l1.res" id="33_bilgy"]
+[ext_resource type="Texture2D" path="res://rooms/qiaotou_2012/T9C_kid_bath/floor_map.res" id="34_mx243"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/T9W_closet/T9W_closet.tscn" id="35_ev0ep"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T9W_closet/light_l0.res" id="36_vpxb2"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T9W_closet/light_l1.res" id="37_y406k"]
+[ext_resource type="Texture2D" path="res://rooms/qiaotou_2012/T9W_closet/floor_map.res" id="38_akrmn"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/T9K_kid/T9K_kid.tscn" id="39_b3gbx"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T9K_kid/light_l0.res" id="40_q70eb"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T9K_kid/light_l1.res" id="41_qhfd5"]
+[ext_resource type="Texture2D" path="res://rooms/qiaotou_2012/T9K_kid/floor_map.res" id="42_v035t"]
+
+[node name="inside_2012" type="Node3D" unique_id=1379696070]
+script = ExtResource("1_ltqi7")
+
+[node name="T8A_茶室" type="Node3D" parent="." unique_id=1853963204 instance=ExtResource("2_7ei5a")]
+script = ExtResource("3_00vs2")
+light_l0 = ExtResource("4_iitb3")
+light_l1 = ExtResource("5_r4o55")
+box_min = Vector3(-5.3, 0, 0.1)
+box_size = Vector3(10.6, 2.95, 5.96)
+ref_light = 0.1446
+window_pos = Vector3(-3.35, 1.775, 0.25)
+floor_map = ExtResource("6_2bo8n")
+floor_rect = Vector4(-5, 0.4, 10, 8.775)
+
+[node name="T8B_厨房" type="Node3D" parent="." unique_id=523933810 instance=ExtResource("7_ux4it")]
+script = ExtResource("3_00vs2")
+light_l0 = ExtResource("8_31ms1")
+light_l1 = ExtResource("9_253vf")
+box_min = Vector3(-5.3, 0, 6.18)
+box_size = Vector3(6.4, 2.95, 3.32)
+ref_light = 0.069
+window_pos = Vector3(-5.15, 1.525, 7.7)
+floor_map = ExtResource("10_lep4q")
+floor_rect = Vector4(-5, 0.4, 10, 8.775)
+
+[node name="T8C_厕所" type="Node3D" parent="." unique_id=2091531720 instance=ExtResource("11_hli63")]
+script = ExtResource("3_00vs2")
+light_l0 = ExtResource("12_i5jqj")
+light_l1 = ExtResource("13_bccj4")
+box_min = Vector3(1.22, 0, 6.18)
+box_size = Vector3(1.4, 2.95, 3.32)
+ref_light = 0.0492
+window_pos = Vector3(1.9, 1.725, 9.35)
+floor_map = ExtResource("14_p064p")
+floor_rect = Vector4(-5, 0.4, 10, 8.775)
+
+[node name="T8S_楼梯间" type="Node3D" parent="." unique_id=216849243 instance=ExtResource("15_c042q")]
+script = ExtResource("3_00vs2")
+light_l0 = ExtResource("16_r6va7")
+light_l1 = ExtResource("17_2fper")
+box_min = Vector3(2.74, 0, 5.5)
+box_size = Vector3(2.26, 2.95, 3.7)
+ref_light = 0.0603
+window_pos = Vector3(-3.35, 1.775, 0.25)
+floor_map = ExtResource("18_yk86l")
+floor_rect = Vector4(-5, 0.4, 10, 8.775)
+
+[node name="T9L_客厅厨房过道" type="Node3D" parent="." unique_id=851973019 instance=ExtResource("19_mxxvl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, 0)
+script = ExtResource("3_00vs2")
+light_l0 = ExtResource("20_qltpb")
+light_l1 = ExtResource("21_wvlg0")
+box_min = Vector3(-5.3, 0, 0.1)
+box_size = Vector3(10.3, 2.48, 9.4)
+ref_light = 0.081
+window_pos = Vector3(-5.15, 1.325, 1.6)
+floor_map = ExtResource("22_sckj1")
+floor_rect = Vector4(-5, 0.4, 10, 8.775)
+
+[node name="T9P_爸妈的房间" type="Node3D" parent="." unique_id=379542410 instance=ExtResource("23_wtyt1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, 0)
+script = ExtResource("3_00vs2")
+light_l0 = ExtResource("24_pcjaf")
+light_l1 = ExtResource("25_m1r8k")
+box_min = Vector3(-5.3, 0, 6.18)
+box_size = Vector3(5.28, 2.48, 3.32)
+ref_light = 0.0724
+window_pos = Vector3(-5.15, 1.325, 7.7)
+floor_map = ExtResource("26_8wato")
+floor_rect = Vector4(-5, 0.4, 10, 8.775)
+
+[node name="T9Q_爸妈的洗澡间" type="Node3D" parent="." unique_id=1426434856 instance=ExtResource("27_ssxn8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, 0)
+script = ExtResource("3_00vs2")
+light_l0 = ExtResource("28_ape4p")
+light_l1 = ExtResource("29_2cl5x")
+box_min = Vector3(-0.75, 0, 7.12)
+box_size = Vector3(1.73, 2.48, 2.38)
+ref_light = 0.0845
+window_pos = Vector3(0.115, 1.525, 9.35)
+floor_map = ExtResource("30_s5m0o")
+floor_rect = Vector4(-5, 0.4, 10, 8.775)
+
+[node name="T9C_孩子的洗澡间" type="Node3D" parent="." unique_id=455317506 instance=ExtResource("31_ondyu")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, 0)
+script = ExtResource("3_00vs2")
+light_l0 = ExtResource("32_f2iib")
+light_l1 = ExtResource("33_bilgy")
+box_min = Vector3(1.1, 0, 6.18)
+box_size = Vector3(1.52, 2.48, 3.32)
+ref_light = 0.0694
+window_pos = Vector3(1.86, 1.525, 9.35)
+floor_map = ExtResource("34_mx243")
+floor_rect = Vector4(-5, 0.4, 10, 8.775)
+
+[node name="T9W_衣帽间" type="Node3D" parent="." unique_id=937416880 instance=ExtResource("35_ev0ep")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, 0)
+script = ExtResource("3_00vs2")
+light_l0 = ExtResource("36_vpxb2")
+light_l1 = ExtResource("37_y406k")
+box_min = Vector3(-5, 0, 5.1)
+box_size = Vector3(3.98, 2.48, 0.96)
+ref_light = 0.0149
+window_pos = Vector3(-5.15, 1.325, 1.6)
+floor_map = ExtResource("38_akrmn")
+floor_rect = Vector4(-5, 0.4, 10, 8.775)
+
+[node name="T9K_孩子的房间" type="Node3D" parent="." unique_id=1421142790 instance=ExtResource("39_b3gbx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, 0)
+script = ExtResource("3_00vs2")
+light_l0 = ExtResource("40_q70eb")
+light_l1 = ExtResource("41_qhfd5")
+box_min = Vector3(2.74, 0, 0.1)
+box_size = Vector3(2.26, 2.48, 3.8)
+ref_light = 0.0621
+window_pos = Vector3(4.05, 1.295, 0.25)
+floor_map = ExtResource("42_v035t")
+floor_rect = Vector4(-5, 0.4, 10, 8.775)

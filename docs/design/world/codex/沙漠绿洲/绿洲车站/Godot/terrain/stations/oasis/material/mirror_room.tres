@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://terrain/stations/mirror_room.gdshader" id="1_owlnu"]
+[ext_resource type="Texture2D" path="res://terrain/stations/oasis/material/mirror_day.res" id="2_daw1q"]
+[ext_resource type="Texture2D" path="res://terrain/stations/oasis/material/mirror_night.res" id="3_ptdm4"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_owlnu")
+shader_parameter/day = ExtResource("2_daw1q")
+shader_parameter/night = ExtResource("3_ptdm4")
+shader_parameter/daylight = 1.0
+shader_parameter/lo = PackedVector3Array(34.8, 1.456, -21.06, 34.8, 1.456, -19.46)
+shader_parameter/hi = PackedVector3Array(39.2, 3.97, -19.54, 36.985, 3.97, -17.74)
+shader_parameter/eye = PackedVector3Array(35.75, 2.95, -20.3, 35.6, 2.95, -18.45)
+shader_parameter/split = -19.5

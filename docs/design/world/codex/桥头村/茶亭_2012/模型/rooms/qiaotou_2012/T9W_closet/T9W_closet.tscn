@@ -1,0 +1,156 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://rooms/shared/room.gd" id="1_vt73m"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T9W_closet/light_l0.res" id="2_nbl6c"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T9W_closet/light_l1.res" id="3_qgfe1"]
+[ext_resource type="Texture2D" path="res://rooms/qiaotou_2012/T9W_closet/floor_map.res" id="4_2tffw"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/墙_28_T9W.tscn" id="5_23qdh"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/墙_29_T9W.tscn" id="6_pkfwm"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/墙_30_T9W.tscn" id="7_0efo0"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/墙_31_T9W.tscn" id="8_akux4"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/地_木板_T9W.tscn" id="9_g8fna"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/踢脚_T9W.tscn" id="10_5qo17"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/顶_T9W.tscn" id="11_hrbp7"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/门套_橡木_0_84_2_05_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn" id="12_paf4t"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/洗澡架_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn" id="13_xem4l"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/草编筐_0_15_0_22.tscn" id="14_kvt2k"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/毛巾叠_3_0.tscn" id="15_qyclx"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/毛巾叠_3_1.tscn" id="16_hk45c"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/挂钩板_5_0_95_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn" id="17_wkkb5"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/草帽.tscn" id="18_8eom4"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/门洞木套_0_84_2_05_0_1200000000000001_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn" id="19_nyowm"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/动_外套_linen换linena9b79a.tscn" id="20_qqtoy"]
+
+[node name="T9W_衣帽间" type="Node3D" unique_id=937416880]
+script = ExtResource("1_vt73m")
+light_l0 = ExtResource("2_nbl6c")
+light_l1 = ExtResource("3_qgfe1")
+box_min = Vector3(-5, 0, 5.1)
+box_size = Vector3(3.98, 2.48, 0.96)
+ref_light = 0.0149
+window_pos = Vector3(-5.15, 1.325, 1.6)
+floor_map = ExtResource("4_2tffw")
+floor_rect = Vector4(-5, 0.4, 10, 8.775)
+
+[node name="房壳" type="Node3D" parent="." unique_id=2135524493]
+
+[node name="T9W-001 墙_28_T9W" parent="房壳" unique_id=1507465525 instance=ExtResource("5_23qdh")]
+metadata/no = "T9W-001"
+
+[node name="T9W-002 墙_29_T9W" parent="房壳" unique_id=306541606 instance=ExtResource("6_pkfwm")]
+metadata/no = "T9W-002"
+
+[node name="T9W-003 墙_30_T9W" parent="房壳" unique_id=254087608 instance=ExtResource("7_0efo0")]
+metadata/no = "T9W-003"
+
+[node name="T9W-004 墙_31_T9W" parent="房壳" unique_id=1986279077 instance=ExtResource("8_akux4")]
+metadata/no = "T9W-004"
+
+[node name="T9W-005 地_木板_T9W" parent="房壳" unique_id=535303156 instance=ExtResource("9_g8fna")]
+metadata/no = "T9W-005"
+
+[node name="T9W-006 踢脚_T9W" parent="房壳" unique_id=1072416958 instance=ExtResource("10_5qo17")]
+metadata/no = "T9W-006"
+
+[node name="T9W-007 顶_T9W" parent="房壳" unique_id=1743956772 instance=ExtResource("11_hrbp7")]
+metadata/no = "T9W-007"
+
+[node name="T9W-009 门套_橡木_0_84_2_05_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae" parent="房壳" unique_id=382444261 instance=ExtResource("12_paf4t")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 0, -6.06)
+metadata/no = "T9W-009"
+
+[node name="家具和物品" type="Node3D" parent="." unique_id=1115694268]
+
+[node name="T9W-010 洗澡架_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae" parent="家具和物品" unique_id=185588757 instance=ExtResource("13_xem4l")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.8, -4.4, 0, -6.058)
+metadata/no = "T9W-010"
+
+[node name="T9W-011 草编筐_0_15_0_22" parent="家具和物品" unique_id=238403184 instance=ExtResource("14_kvt2k")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.8, -4.66, 0.11, -5.906)
+metadata/no = "T9W-011"
+
+[node name="T9W-012 草编筐_0_15_0_22" parent="家具和物品" unique_id=902918323 instance=ExtResource("14_kvt2k")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.8, -4.14, 0.11, -5.906)
+metadata/no = "T9W-012"
+
+[node name="T9W-013 毛巾叠_3_0" parent="家具和物品" unique_id=1462806466 instance=ExtResource("15_qyclx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.8, -4.66, 0.56, -5.906)
+metadata/no = "T9W-013"
+
+[node name="T9W-014 毛巾叠_3_1" parent="家具和物品" unique_id=1258853321 instance=ExtResource("16_hk45c")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.8, -4.14, 0.56, -5.906)
+metadata/no = "T9W-014"
+
+[node name="T9W-015 毛巾叠_3_0" parent="家具和物品" unique_id=1983247891 instance=ExtResource("15_qyclx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.8, -4.66, 1.01, -5.906)
+metadata/no = "T9W-015"
+
+[node name="T9W-016 毛巾叠_3_1" parent="家具和物品" unique_id=1060233009 instance=ExtResource("16_hk45c")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.8, -4.14, 1.01, -5.906)
+metadata/no = "T9W-016"
+
+[node name="T9W-017 草编筐_0_15_0_22" parent="家具和物品" unique_id=584174837 instance=ExtResource("14_kvt2k")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.8, -4.66, 1.46, -5.906)
+metadata/no = "T9W-017"
+
+[node name="T9W-018 草编筐_0_15_0_22" parent="家具和物品" unique_id=668321979 instance=ExtResource("14_kvt2k")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.8, -4.14, 1.46, -5.906)
+metadata/no = "T9W-018"
+
+[node name="T9W-019 洗澡架_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae" parent="家具和物品" unique_id=764341077 instance=ExtResource("13_xem4l")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.8, -3.2, 0, -6.058)
+metadata/no = "T9W-019"
+
+[node name="T9W-020 草编筐_0_15_0_22" parent="家具和物品" unique_id=2036727921 instance=ExtResource("14_kvt2k")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.8, -3.46, 0.11, -5.906)
+metadata/no = "T9W-020"
+
+[node name="T9W-021 草编筐_0_15_0_22" parent="家具和物品" unique_id=329580791 instance=ExtResource("14_kvt2k")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.8, -2.94, 0.11, -5.906)
+metadata/no = "T9W-021"
+
+[node name="T9W-022 毛巾叠_3_0" parent="家具和物品" unique_id=123892115 instance=ExtResource("15_qyclx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.8, -3.46, 0.56, -5.906)
+metadata/no = "T9W-022"
+
+[node name="T9W-023 毛巾叠_3_1" parent="家具和物品" unique_id=558947707 instance=ExtResource("16_hk45c")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.8, -2.94, 0.56, -5.906)
+metadata/no = "T9W-023"
+
+[node name="T9W-024 毛巾叠_3_0" parent="家具和物品" unique_id=905843176 instance=ExtResource("15_qyclx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.8, -3.46, 1.01, -5.906)
+metadata/no = "T9W-024"
+
+[node name="T9W-025 毛巾叠_3_1" parent="家具和物品" unique_id=946160081 instance=ExtResource("16_hk45c")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.8, -2.94, 1.01, -5.906)
+metadata/no = "T9W-025"
+
+[node name="T9W-026 草编筐_0_15_0_22" parent="家具和物品" unique_id=1687722884 instance=ExtResource("14_kvt2k")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.8, -3.46, 1.46, -5.906)
+metadata/no = "T9W-026"
+
+[node name="T9W-027 草编筐_0_15_0_22" parent="家具和物品" unique_id=1448820345 instance=ExtResource("14_kvt2k")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.8, -2.94, 1.46, -5.906)
+metadata/no = "T9W-027"
+
+[node name="T9W-028 挂钩板_5_0_95_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae" parent="家具和物品" unique_id=1047833256 instance=ExtResource("17_wkkb5")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -4, 1.62, -5.1)
+metadata/no = "T9W-028"
+
+[node name="T9W-030 草帽" parent="家具和物品" unique_id=1743735602 instance=ExtResource("18_8eom4")]
+transform = Transform3D(-0.92, 0, 0, 0, 0.92, 0, 0, 0, -0.92, -4.19, 1.635, -5.13)
+metadata/no = "T9W-030"
+
+[node name="会动的" type="Node3D" parent="." unique_id=669978155]
+
+[node name="T9W-008 门洞木套_0_84_2_05_0_1200000000000001_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae" parent="会动的" unique_id=675883454 instance=ExtResource("19_nyowm")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 0, -6.06)
+metadata/no = "T9W-008"
+
+[node name="T9W-029 动_外套_linen换linena9b79a" parent="会动的" unique_id=167131639 instance=ExtResource("20_qqtoy")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -3.81, 1.672, -5.16)
+metadata/no = "T9W-029"
+
+[node name="挡光" type="Node3D" parent="." unique_id=1610248333]
+
+[node name="墙地碰撞" type="StaticBody3D" parent="." unique_id=53815654]

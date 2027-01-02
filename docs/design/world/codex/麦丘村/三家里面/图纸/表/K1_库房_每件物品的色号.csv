@@ -1,0 +1,141 @@
+﻿物品,模型文件,材料（部位）,最浅,主要,最深,粗糙,其他,宽mm,深mm,高mm,几件,编号
+石墙脚_2.6,模型/石墙脚_2.6.gltf,田里捡的石头,#cfbd92,#c8b58a,#bfab80,0.9,,2600,81,931,4,K1-007 K1-008 K1-013 K1-014
+石墙脚_2.6,模型/石墙脚_2.6.gltf,灰缝、泥土,#897551,#85714e,#816d4b,0.95,,2600,81,931,4,K1-007 K1-008 K1-013 K1-014
+石墙脚_2.6,模型/石墙脚_2.6.gltf,手抹石灰,#f6eedc,#f5ecd8,#f2e9d4,0.92,,2600,81,931,4,K1-007 K1-008 K1-013 K1-014
+石墙脚_2.4,模型/石墙脚_2.4.gltf,田里捡的石头,#ceba8e,#c7b286,#bfa97d,0.9,,2400,81,931,3,K1-009 K1-010 K1-016
+石墙脚_2.4,模型/石墙脚_2.4.gltf,灰缝、泥土,#897551,#85714e,#816d4b,0.95,,2400,81,931,3,K1-009 K1-010 K1-016
+石墙脚_2.4,模型/石墙脚_2.4.gltf,手抹石灰,#f5edda,#f3ead6,#f1e8d2,0.92,,2400,81,931,3,K1-009 K1-010 K1-016
+石墙脚_2.2,模型/石墙脚_2.2.gltf,田里捡的石头,#ceba8f,#c7b287,#bea97e,0.9,,2200,81,931,2,K1-011 K1-012
+石墙脚_2.2,模型/石墙脚_2.2.gltf,灰缝、泥土,#897551,#85714e,#816d4b,0.95,,2200,81,931,2,K1-011 K1-012
+石墙脚_2.2,模型/石墙脚_2.2.gltf,手抹石灰,#f5eddb,#f4ebd7,#f1e8d3,0.92,,2200,81,931,2,K1-011 K1-012
+石墙脚_2.23,模型/石墙脚_2.23.gltf,田里捡的石头,#d0bd92,#c9b589,#c0ab80,0.9,,2230,80,931,1,K1-015
+石墙脚_2.23,模型/石墙脚_2.23.gltf,灰缝、泥土,#8a7552,#86714e,#826e4c,0.95,,2230,80,931,1,K1-015
+石墙脚_2.23,模型/石墙脚_2.23.gltf,手抹石灰,#f4ecd9,#f2ead6,#f0e7d2,0.92,,2230,80,931,1,K1-015
+石墙脚_2.13,模型/石墙脚_2.13.gltf,田里捡的石头,#d0bc91,#c9b489,#c0ab7f,0.9,,2130,81,931,1,K1-017
+石墙脚_2.13,模型/石墙脚_2.13.gltf,灰缝、泥土,#8b7752,#87734f,#836f4c,0.95,,2130,81,931,1,K1-017
+石墙脚_2.13,模型/石墙脚_2.13.gltf,手抹石灰,#f5eddb,#f4ebd7,#f1e8d3,0.92,,2130,81,931,1,K1-017
+石墙脚_0.8,模型/石墙脚_0.8.gltf,田里捡的石头,#cfbd93,#c8b58a,#c0ab81,0.9,,800,81,931,1,K1-018
+石墙脚_0.8,模型/石墙脚_0.8.gltf,灰缝、泥土,#897451,#84704e,#816d4b,0.95,,800,81,931,1,K1-018
+石墙脚_0.8,模型/石墙脚_0.8.gltf,手抹石灰,#f6eedc,#f5ecd8,#f2e9d4,0.92,,800,81,931,1,K1-018
+木柱_库房_2.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木柱_库房_2.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,深橡木,#78533a,#6e4b35,#61412d,0.7,,1274,300,2260,2,K1-030 K1-031
+木柱_库房_2.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木柱_库房_2.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,田里捡的石头,#ceb786,#c7af7e,#bea676,0.9,,1274,300,2260,2,K1-030 K1-031
+木柱_库房_2.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木柱_库房_2.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,浅橡木,#96704e,#906947,#865f3e,0.42,,1274,300,2260,2,K1-030 K1-031
+窗_高窗,模型/窗_高窗.gltf,白漆,#faf3e1,#f9f2e0,#f5efdc,0.5,,900,84,620,2,K1-032 K1-035
+窗_高窗,模型/窗_高窗.gltf,黄铜,#d5ae61,#c59c4f,#ae863d,0.3,金属,900,84,620,2,K1-032 K1-035
+楼梯_库房_darkoak换oakb6aaa8和oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/楼梯_库房_darkoak换oakb6aaa8和oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,橡木,#8e6647,#865e3f,#7a5437,0.55,,3154,1122,3815,1,K1-041
+楼梯_库房_darkoak换oakb6aaa8和oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/楼梯_库房_darkoak换oakb6aaa8和oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,浅橡木,#98724f,#926a48,#88613f,0.42,,3154,1122,3815,1,K1-041
+脚踏车,模型/脚踏车.gltf,奶白搪瓷,#aabc9b,#a8ba97,#a7b894,0.22,,1744,618,1026,1,K1-042
+脚踏车,模型/脚踏车.gltf,镀锌铁,#c6cece,#bbc3c4,#afb8b9,0.25,金属,1744,618,1026,1,K1-042
+脚踏车,模型/脚踏车.gltf,铸铁,#272829,#252627,#222325,0.55,,1744,618,1026,1,K1-042
+脚踏车,模型/脚踏车.gltf,深橡木,#5b260b,#53220a,#481d07,0.7,,1744,618,1026,1,K1-042
+脚踏车,模型/脚踏车.gltf,黄铜,#d3ad60,#c39b4e,#ac853c,0.3,金属,1744,618,1026,1,K1-042
+脚踏车,模型/脚踏车.gltf,白釉,#f4efe0,#f2ecdc,#eee8d7,0.2,,1744,618,1026,1,K1-042
+工作台_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/工作台_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,橡木,#8d6647,#855e3f,#7a5337,0.55,,1501,765,861,1,K1-043
+工作台_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/工作台_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,浅橡木,#98724f,#916a48,#88613f,0.42,,1501,765,861,1,K1-043
+工作台_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/工作台_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,黄铜,#cda75d,#bd964b,#a7813a,0.3,金属,1501,765,861,1,K1-043
+工具板,模型/工具板.gltf,松木,#e1c28e,#dbb881,#d3ad77,0.65,,1250,68,618,1,K1-044
+工具板,模型/工具板.gltf,镀锌铁,#c6cdcd,#bbc3c3,#afb7b9,0.25,金属,1250,68,618,1,K1-044
+工具板,模型/工具板.gltf,橡木,#c0966b,#b68a60,#a67c55,0.55,,1250,68,618,1,K1-044
+工具板,模型/工具板.gltf,稻草、藤,#c4954f,#b98743,#a87636,0.8,,1250,68,618,1,K1-044
+工具板,模型/工具板.gltf,铸铁,#464a4e,#42464a,#3f4246,0.55,,1250,68,618,1,K1-044
+工具板,模型/工具板.gltf,果皮、蛋、花、纸,#f3e5b5,#e5d8aa,#cfc49a,0.5,,1250,68,618,1,K1-044
+工具板,模型/工具板.gltf,奶白搪瓷,#7fa2a8,#7ea0a4,#7c9ea1,0.22,,1250,68,618,1,K1-044
+木箱_0.34_0.4_0.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木箱_0.34_0.4_0.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,橡木,#8e6747,#865e3f,#7b5437,0.55,,431,446,314,1,K1-047
+木箱_0.34_0.4_0.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木箱_0.34_0.4_0.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,稻草、藤,#c89b55,#bd8c48,#ac7b3b,0.8,,431,446,314,1,K1-047
+木箱_0.34_0.4_0.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木箱_0.34_0.4_0.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,铸铁,#464a4d,#42464a,#3e4246,0.55,,431,446,314,1,K1-047
+草编筐_0.17_0.24_straw换strawdcc8a4,模型/草编筐_0.17_0.24_straw换strawdcc8a4.gltf,稻草、藤,#bd995e,#b38a4f,#a27941,0.8,,452,365,240,1,K1-048
+种子柜_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/种子柜_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,灰绿漆木,#a5b294,#9fac8e,#97a687,0.55,,1320,441,1361,1,K1-051
+种子柜_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/种子柜_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,浅橡木,#9e7754,#986f4c,#8e6543,0.42,,1320,441,1361,1,K1-051
+种子柜_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/种子柜_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,橡木,#8c6546,#845d3e,#795236,0.55,,1320,441,1361,1,K1-051
+种子柜_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/种子柜_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,米白麻布,#efe0af,#eadaa9,#dcc994,0.95,,1320,441,1361,1,K1-051
+种子柜_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/种子柜_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,黄铜,#d4ad61,#c49b4e,#ad853c,0.3,金属,1320,441,1361,1,K1-051
+种子柜_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/种子柜_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,果皮、蛋、花、纸,#a89145,#9e8841,#8f7b3a,0.5,,1320,441,1361,1,K1-051
+天平,模型/天平.gltf,黄铜,#d3ac60,#c39a4e,#ac853c,0.3,金属,550,170,330,1,K1-052
+天平,模型/天平.gltf,深橡木,#755138,#6c4a33,#5f402c,0.7,,550,170,330,1,K1-052
+天平,模型/天平.gltf,豆子,#eac67f,#c1a065,#5d472b,0.5,,550,170,330,1,K1-052
+吊架_1.5_0.4_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/吊架_1.5_0.4_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,浅橡木,#97714f,#916a47,#87603f,0.42,,1500,424,478,1,K1-055
+吊架_1.5_0.4_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/吊架_1.5_0.4_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,深橡木,#78533a,#6e4c35,#61412d,0.7,,1500,424,478,1,K1-055
+吊架_1.5_0.4_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/吊架_1.5_0.4_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,镀锌铁,#c3cacb,#b8c0c1,#adb5b6,0.25,金属,1500,424,478,1,K1-055
+吊架_1.5_0.4_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/吊架_1.5_0.4_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,铸铁,#45494d,#42464a,#3e4246,0.55,,1500,424,478,1,K1-055
+粮架_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/粮架_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,橡木,#8d6646,#855e3f,#7a5337,0.55,,1113,410,1901,1,K1-062
+草编筐_0.17_0.2_straw换strawdcc8a4,模型/草编筐_0.17_0.2_straw换strawdcc8a4.gltf,稻草、藤,#c19c60,#b78e51,#a67c42,0.8,,451,365,202,2,K1-066 K1-067
+木箱_0.28_0.34_0.2_1_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木箱_0.28_0.34_0.2_1_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,橡木,#8e6747,#865f3f,#7b5437,0.55,,372,386,254,3,K1-075 K1-076 K1-077
+木箱_0.28_0.34_0.2_1_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木箱_0.28_0.34_0.2_1_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,稻草、藤,#c89a55,#bd8c47,#ac7a3a,0.8,,372,386,254,3,K1-075 K1-076 K1-077
+木箱_0.28_0.34_0.2_1_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木箱_0.28_0.34_0.2_1_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,铸铁,#464a4e,#42464a,#3f4246,0.55,,372,386,254,3,K1-075 K1-076 K1-077
+苹果架_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/苹果架_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,橡木,#8c6646,#855d3f,#795337,0.55,,640,589,951,1,K1-078
+苹果架_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/苹果架_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,果皮、蛋、花、纸,#d06f37,#c46934,#b15e2e,0.5,,640,589,951,1,K1-078
+苹果架_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/苹果架_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,深橡木,#78533a,#6e4c35,#61412d,0.7,,640,589,951,1,K1-078
+草编筐_0.16_0.18_straw换strawdcc8a4,模型/草编筐_0.16_0.18_straw换strawdcc8a4.gltf,稻草、藤,#bc985d,#b18a4e,#a17840,0.8,,431,345,183,1,K1-079
+农具架_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/农具架_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,橡木,#926a49,#8a6141,#7e5639,0.55,,951,87,100,1,K1-082
+农具架_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/农具架_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,浅橡木,#95704e,#8f6847,#865f3e,0.42,,951,87,100,1,K1-082
+农具_叉,模型/农具_叉.gltf,橡木,#c4996d,#b98d62,#aa7e57,0.55,,183,42,1440,1,K1-084
+农具_叉,模型/农具_叉.gltf,铸铁,#45494d,#424549,#3e4246,0.55,,183,42,1440,1,K1-084
+农具_耙,模型/农具_耙.gltf,橡木,#bf966b,#b58a60,#a57b54,0.55,,400,73,1256,1,K1-085
+农具_耙,模型/农具_耙.gltf,铸铁,#464a4e,#43474b,#3f4347,0.55,,400,73,1256,1,K1-085
+农具_锄,模型/农具_锄.gltf,橡木,#c4996d,#b98d62,#aa7e57,0.55,,170,133,1360,1,K1-086
+农具_锄,模型/农具_锄.gltf,铸铁,#3d4145,#393d42,#363a3f,0.55,,170,133,1360,1,K1-086
+推车_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/推车_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,橡木,#8b6546,#845d3e,#785236,0.55,,540,413,1145,1,K1-087
+推车_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/推车_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,铸铁,#45494d,#414549,#3e4245,0.55,,540,413,1145,1,K1-087
+草捆_straw换strawe0cda6,模型/草捆_straw换strawe0cda6.gltf,稻草、藤,#c09b5e,#b58d4f,#a47b41,0.8,,894,453,424,3,K1-088 K1-089 K1-090
+筛子,模型/筛子.gltf,松木,#e2c38e,#dbb882,#d3ae77,0.65,,488,85,488,1,K1-091
+筛子,模型/筛子.gltf,镀锌铁,#c4cbcb,#b9c1c2,#adb5b7,0.25,金属,488,85,488,1,K1-091
+筛子,模型/筛子.gltf,橡木,#c4996d,#b98d62,#aa7e57,0.55,,488,85,488,1,K1-091
+木柴堆_1.5_0.8,模型/木柴堆_1.5_0.8.gltf,深橡木,#5f371e,#57311b,#4c2a16,0.7,,1541,347,901,1,K1-092
+木柴堆_1.5_0.8,模型/木柴堆_1.5_0.8.gltf,松木,#e3ba7b,#dcb070,#d4a666,0.65,,1541,347,901,1,K1-092
+木箱_0.62_0.46_0.4_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木箱_0.62_0.46_0.4_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,橡木,#8e6747,#865e3f,#7b5437,0.55,,711,506,454,1,K1-098
+木箱_0.62_0.46_0.4_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木箱_0.62_0.46_0.4_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,稻草、藤,#c39753,#b88946,#a87839,0.8,,711,506,454,1,K1-098
+木箱_0.62_0.46_0.4_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木箱_0.62_0.46_0.4_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,铸铁,#45494d,#42464a,#3e4246,0.55,,711,506,454,1,K1-098
+木箱_0.56_0.44_0.36_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木箱_0.56_0.44_0.36_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,橡木,#8b6545,#835c3e,#785236,0.55,,651,486,414,1,K1-099
+木箱_0.56_0.44_0.36_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木箱_0.56_0.44_0.36_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,稻草、藤,#c29652,#b78845,#a67738,0.8,,651,486,414,1,K1-099
+木箱_0.56_0.44_0.36_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木箱_0.56_0.44_0.36_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,铸铁,#44484c,#414549,#3d4145,0.55,,651,486,414,1,K1-099
+木箱_0.56_0.46_0.34_0_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木箱_0.56_0.46_0.34_0_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,橡木,#8d6647,#865e3f,#7a5437,0.55,,651,491,360,1,K1-100
+木箱_0.56_0.46_0.34_0_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木箱_0.56_0.46_0.34_0_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,稻草、藤,#c59853,#ba8a46,#a97839,0.8,,651,491,360,1,K1-100
+木箱_0.56_0.46_0.34_0_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木箱_0.56_0.46_0.34_0_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,铸铁,#45494d,#42464a,#3e4246,0.55,,651,491,360,1,K1-100
+动_玉米串,模型/动_玉米串.gltf,豆子,#d9913c,#b3742e,#563110,0.5,,277,274,605,2,K1-106 K1-108
+动_玉米串,模型/动_玉米串.gltf,干草,#ba9e4d,#9f873c,#87732e,0.8,,277,274,605,2,K1-106 K1-108
+动_玉米串,模型/动_玉米串.gltf,稻草、藤,#be9045,#b38339,#a3722e,0.8,,277,274,605,2,K1-106 K1-108
+动_麦束,模型/动_麦束.gltf,稻草、藤,#d1a75e,#c6984f,#b48541,0.8,,212,226,568,2,K1-110 K1-112
+动_麦束,模型/动_麦束.gltf,豆子,#dfb25f,#b88f4a,#583e1e,0.5,,212,226,568,2,K1-110 K1-112
+动_麦束,模型/动_麦束.gltf,红格布,#c26346,#ad4930,#922815,0.95,,212,226,568,2,K1-110 K1-112
+动_搪瓷短灯,模型/动_搪瓷短灯.gltf,绿釉,#7f9b77,#789470,#718d6a,0.25,,361,361,371,2,K1-113 K1-114
+动_搪瓷短灯,模型/动_搪瓷短灯.gltf,灯泡,#ffe0a8,#ffe0a8,#ffe0a8,0.5,会发光,361,361,371,2,K1-113 K1-114
+动_搪瓷短灯,模型/动_搪瓷短灯.gltf,黄铜,#d5ae61,#c59c4f,#ae863d,0.3,金属,361,361,371,2,K1-113 K1-114
+动_搪瓷短灯,模型/动_搪瓷短灯.gltf,白釉,#f5f0e1,#f3eddd,#efe9d8,0.2,,361,361,371,2,K1-113 K1-114
+动_搪瓷短灯,模型/动_搪瓷短灯.gltf,铸铁,#45484c,#414549,#3d4145,0.55,,361,361,371,2,K1-113 K1-114
+动_搪瓷短灯,模型/动_搪瓷短灯.gltf,深橡木,#7a553b,#704d35,#62422e,0.7,,361,361,371,2,K1-113 K1-114
+大梁_9.8_0.21,模型/大梁_9.8_0.21.gltf,奶油漆木,#f1e8d1,#ede2c6,#e5d9ba,0.7,,9901,180,211,1,K1-029
+书叠_2,模型/书叠_2.gltf,米白麻布,#5c7063,#5a6d5f,#536453,0.95,,221,182,48,1,K1-046
+书叠_2,模型/书叠_2.gltf,果皮、蛋、花、纸,#ebe0c6,#ddd4bb,#c8c0a9,0.5,,221,182,48,1,K1-046
+书叠_2,模型/书叠_2.gltf,黄铜,#c89943,#b98936,#a37629,0.3,金属,221,182,48,1,K1-046
+罐_豆_0.2_0.055,模型/罐_豆_0.2_0.055.gltf,玻璃,#f7fcfa,#f7fcfa,#f7fcfa,0.05,透明 0.16,110,110,235,3,K1-056 K1-058 K1-060
+罐_豆_0.2_0.055,模型/罐_豆_0.2_0.055.gltf,豆子,#bc5c43,#9b4934,#491c13,0.5,,110,110,235,3,K1-056 K1-058 K1-060
+罐_豆_0.2_0.055,模型/罐_豆_0.2_0.055.gltf,橡木,#c0966b,#b58a60,#a67c55,0.55,,110,110,235,3,K1-056 K1-058 K1-060
+罐_麦_0.2_0.055,模型/罐_麦_0.2_0.055.gltf,玻璃,#f7fcfa,#f7fcfa,#f7fcfa,0.05,透明 0.16,110,110,235,3,K1-057 K1-059 K1-061
+罐_麦_0.2_0.055,模型/罐_麦_0.2_0.055.gltf,豆子,#dfb16d,#b88f57,#583e24,0.5,,110,110,235,3,K1-057 K1-059 K1-061
+罐_麦_0.2_0.055,模型/罐_麦_0.2_0.055.gltf,橡木,#c3996d,#b98d62,#a97e56,0.55,,110,110,235,3,K1-057 K1-059 K1-061
+陶缸_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/陶缸_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,褐釉陶,#b58d60,#ad8458,#a17a50,0.3,,280,282,355,2,K1-063 K1-064
+陶缸_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/陶缸_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,橡木,#866143,#7f593c,#744f34,0.55,,280,282,355,2,K1-063 K1-064
+陶缸_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/陶缸_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,蓝釉,#5f839f,#587c99,#527694,0.2,,280,282,355,2,K1-063 K1-064
+陶缸_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/陶缸_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,黄铜,#d5ae61,#c59c4f,#ae863d,0.3,金属,280,282,355,2,K1-063 K1-064
+草编筐_0.13_0.2_straw换strawdcc8a4,模型/草编筐_0.13_0.2_straw换strawdcc8a4.gltf,稻草、藤,#b9955b,#ae874d,#9e763f,0.8,,371,285,202,1,K1-068
+罐_果酱_布_0.15_0.054,模型/罐_果酱_布_0.15_0.054.gltf,玻璃,#f7fcfa,#f7fcfa,#f7fcfa,0.05,透明 0.16,127,130,153,6,K1-069 K1-070 K1-071 K1-072 K1-073 K1-074
+罐_果酱_布_0.15_0.054,模型/罐_果酱_布_0.15_0.054.gltf,果皮、蛋、花、纸,#af3941,#a5353c,#952f36,0.5,,127,130,153,6,K1-069 K1-070 K1-071 K1-072 K1-073 K1-074
+罐_果酱_布_0.15_0.054,模型/罐_果酱_布_0.15_0.054.gltf,绿格布,#f3ead2,#c2c5a2,#879b6a,0.95,,127,130,153,6,K1-069 K1-070 K1-071 K1-072 K1-073 K1-074
+罐_果酱_布_0.15_0.054,模型/罐_果酱_布_0.15_0.054.gltf,稻草、藤,#dcc495,#d0b27f,#bd9d69,0.8,,127,130,153,6,K1-069 K1-070 K1-071 K1-072 K1-073 K1-074
+农具_铲,模型/农具_铲.gltf,橡木,#bb9268,#b1875e,#a27952,0.55,,191,42,1441,1,K1-083
+农具_铲,模型/农具_铲.gltf,铸铁,#393d42,#363a3f,#33373c,0.55,,191,42,1441,1,K1-083
+开口麻袋_麦_0.54,模型/开口麻袋_麦_0.54.gltf,麻袋布,#cdb07c,#c5a874,#aa8b5a,0.95,,411,351,657,1,K1-094
+开口麻袋_麦_0.54,模型/开口麻袋_麦_0.54.gltf,豆子,#e8c47d,#c09f63,#5c462a,0.5,,411,351,657,1,K1-094
+开口麻袋_麦_0.54,模型/开口麻袋_麦_0.54.gltf,橡木,#c4996d,#b98d62,#aa7e57,0.55,,411,351,657,1,K1-094
+开口麻袋_豆_0.48,模型/开口麻袋_豆_0.48.gltf,麻袋布,#cdb07c,#c5a874,#aa8b5a,0.95,,408,353,597,1,K1-095
+开口麻袋_豆_0.48,模型/开口麻袋_豆_0.48.gltf,豆子,#da7952,#b46140,#562819,0.5,,408,353,597,1,K1-095
+开口麻袋_豆_0.48,模型/开口麻袋_豆_0.48.gltf,橡木,#bd946a,#b3895f,#a47a54,0.55,,408,353,597,1,K1-095
+开口麻袋_绿_0.52,模型/开口麻袋_绿_0.52.gltf,麻袋布,#cdb07c,#c5a874,#aa8b5a,0.95,,422,340,637,1,K1-096
+开口麻袋_绿_0.52,模型/开口麻袋_绿_0.52.gltf,豆子,#96a961,#7b894d,#393b1f,0.5,,422,340,637,1,K1-096
+开口麻袋_绿_0.52,模型/开口麻袋_绿_0.52.gltf,橡木,#bf966b,#b58a60,#a67b54,0.55,,422,340,637,1,K1-096
+南瓜_0.1_#f2a04a,模型/南瓜_0.1_#f2a04a.gltf,果皮、蛋、花、纸,#e79847,#da8f42,#c5813b,0.5,,204,206,163,2,K1-101 K1-104
+南瓜_0.1_#f2a04a,模型/南瓜_0.1_#f2a04a.gltf,绿叶,#677623,#4f631a,#3b5214,0.6,,204,206,163,2,K1-101 K1-104
+南瓜_0.1_#e6c26a,模型/南瓜_0.1_#e6c26a.gltf,果皮、蛋、花、纸,#debc66,#d1b160,#bda056,0.5,,204,206,163,1,K1-102
+南瓜_0.1_#e6c26a,模型/南瓜_0.1_#e6c26a.gltf,绿叶,#6a7925,#51651b,#3d5415,0.6,,204,206,163,1,K1-102
+南瓜_0.1_#d9853a,模型/南瓜_0.1_#d9853a.gltf,果皮、蛋、花、纸,#da853a,#ce7e36,#ba7130,0.5,,204,206,163,1,K1-103
+南瓜_0.1_#d9853a,模型/南瓜_0.1_#d9853a.gltf,绿叶,#647222,#4c6019,#394f13,0.6,,204,206,163,1,K1-103

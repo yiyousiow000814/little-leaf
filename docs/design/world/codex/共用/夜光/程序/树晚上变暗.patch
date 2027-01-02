@@ -1,0 +1,28 @@
+--- a/game/look/style.gd
++++ b/game/look/style.gd
+@@ -104,6 +104,7 @@
+ 		for m in foliage:
+ 			m.set_shader_parameter("amb",row[8])
+ 			m.set_shader_parameter("amb_e",row[9])
++			m.set_shader_parameter("evening",smoothstep(.45,1.,evening))
+ 	var daylight := smoothstep(.2,.8,sky.day)
+ 	sky.sun.light_color = row[6]
+ 	sky.sun.light_energy = row[7]*daylight*(1.-rain*.94)
+--- a/game/look/leaf.gdshader
++++ b/game/look/leaf.gdshader
+@@ -4,6 +4,7 @@
+ uniform sampler2D leaf:filter_linear_mipmap;
+ uniform vec3 amb:source_color=vec3(.4,.5,.8);
+ uniform float amb_e=.6;
++uniform float evening=0.; // after dark leaves lose colour and sink into the blue
+ uniform float directional_gain=1.;
+ uniform float lift=1.; // pale petals glow a little in the shade
+ varying vec3 wn;varying vec4 tint;varying float ao;
+@@ -26,6 +27,7 @@
+  if(t.a<.42)discard;
+  NORMAL=normalize((VIEW_MATRIX*vec4(normalize(wn),0.)).xyz);
+  ALBEDO=tint.rgb*(.72+.36*t.r);
++ ALBEDO=mix(ALBEDO,dot(ALBEDO,vec3(.25,.6,.15))*vec3(.50,.66,.80),.50*evening)*(1.-.42*evening);
+  AO=1.;
+  float up=.5+.5*wn.y;
+  EMISSION=ALBEDO*amb*amb_e*lift*mix(.42,1.05,up)*mix(.45,1.,ao);
