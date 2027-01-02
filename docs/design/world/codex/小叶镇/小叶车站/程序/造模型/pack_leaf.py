@@ -5,7 +5,25 @@ for a,b,z0,z1,y in((Wx0,Wx1,9.9,22.0,yw),(Ix0,Ix1,-6.65,6.1,yi),(-40,40,-32.7,-2
     X=xs(a,b,24);strip(X,z0,z1,y)
     for z in(z0,z1):[wall((p,z),(q,z),-1.6,float(y(p,z))) for p,q in zip(X,X[1:])]
     for x in(a,b):wall((x,z0),(x,z1),-2.3,float(y(x,z1)))
-strip([BX0,BX1],-23.2,21.9,lambda x,z:B5);strip([EX0,EX1],-33.,-23.2,lambda x,z:B5+.012);strip(xs(-20,10,30),lambda x:zst(x),-33.,yp);strip([-37,37],21.9,37.9,lambda x,z:B5)
+strip([BX0,BX1],-23.2,21.9,lambda x,z:B5);strip([EX0,EX1],-33.,-23.2,lambda x,z:B5+.012);strip(xs(-20,10,30),lambda x:zst(x),-33.,yp);strip([-37,37],21.9,34.95,lambda x,z:B5);strip([-8,8],34.95,37.9,lambda x,z:B5)
+def _sz(x0,x1,z0,zf,y,nz=4,st=1.):          # 街边：一格一格跟着高低走
+    X=xs(x0,x1,max(1,round((x1-x0)/st)))
+    for a,b in zip(X,X[1:]):
+        for j in range(nz):
+            q=[]
+            for x,t in((a,j/nz),(b,j/nz),(b,(j+1)/nz),(a,(j+1)/nz)):z=z0+(zf(x)-z0)*t;q.append((x,y(x,z),z))
+            cq(*q)
+_ke=lambda x:float(zk(x))
+for a,b,lo in((W0,NX1-.05,35.0),(NX1-.05,-XA,ZN),(-XA,-8,34.95),(-8,8,37.9),(8,XA,34.95),(XA,SX1,ZS),(SX1,W1,37.0)):_sz(a,b,lo,_ke,yw1,6)
+_sz(NX0,-XA,34.95,lambda x:ZN,lambda x,z:ys(x),1);_sz(XA,SX0,34.95,lambda x:ZS,lambda x,z:ys(x),1)
+slope((NX0,5.,35.75),(NX1,YN,35.75),1.6);slope((SX0,5.,38.0),(SX1,YS,38.0),2.05)
+cq((NX1,YN,34.95),(NX1-.05,YN,34.95),(NX1-.05,YN,ZN),(NX1,YN,ZN))
+for a,b in zip(xs(NX1,-XA,20),xs(NX1,-XA,20)[1:]):wall((a,ZN),(b,ZN),4.8,pv(b))
+for a,b in zip(xs(XA,SX1,20),xs(XA,SX1,20)[1:]):wall((a,ZS),(b,ZS),pv(b)-.2,ysc(a))
+wall((SX0,ZJ),(W1,ZJ),3.,5.)
+def post(x,z,r,y0,y1):[wall(a,b,y0,y1) for a,b in(((x-r,z-r),(x+r,z-r)),((x+r,z-r),(x+r,z+r)),((x+r,z+r),(x-r,z+r)),((x-r,z+r),(x-r,z-r)))]
+for x,z,y in PIERS:post(x,z,.27,y-.5,y+1.9)
+for x in np.linspace(9.1,36.5,7):post(x,HZ1+3.4,.13,4.5,7.9)
 RUNS=[]
 def stairs_(x,zc,w,top,base,top0,n,run,land,d=1):
     L=n*run;h=(top+base)/2;P=[(x,top,zc),(x+d*top0,top,zc),(x+d*(top0+L),h,zc),(x+d*(top0+L+land),h,zc),(x+d*(top0+2*L+land),base,zc)];RUNS.append(P)

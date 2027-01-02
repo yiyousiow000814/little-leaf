@@ -12,6 +12,7 @@ func put(x, z, y):
 func step(v: Vector3):
 	b.velocity = Vector3(v.x, b.velocity.y - 9.8 / 60., v.z)
 	b.move_and_slide()
+	RenderingServer.render_loop_enabled = false		# 走路测试不用画面；要配 --fixed-fps
 	await physics_frame
 func here() -> Vector3:return b.global_position - s.global_position
 func walk(x, z, lim := 1500) -> bool:

@@ -469,7 +469,15 @@ for s in(-1,1):
     p=(10.6-4.9)/8;k=math.hypot(1,p);tiles(mesh('hall_tiles'),(s*8.6,F1+4.9-.6*p+.15,HZ0-.7),(s*8.6,F1+4.9-.6*p+.15,HZ1+3.4),np.array([-s,p,0])/k,8.6*k)
 ridge(mesh('hall_tiles'),(0,F1+10.75,HZ0-.7),(0,F1+10.75,HZ1+3.4))
 # 天桥厅两侧靠近山墙的小窗和门洞由天桥厅挡住；站房朝镇那边的长雨棚
-for x0,x1 in((-HX,-8.6),(8.6,HX)):
+# 北半边的街道贴着柱子，路还高出去一米：雨棚收窄，挂在墙上，不要柱子
+def northcan(x0,x1):
+    zz=HZ1;m2=mesh('hall');D=1.46;ye,yw_=F1+3.30,F1+3.63;AQ=np.linspace(0,PI,7);nn_=[np.array([0,-math.sin(a),math.cos(a)]) for a in AQ]
+    for x in(-36.45,-33.15,-29.65,-26.15,-22.65,-19.17,-15.69,-12.2,-9.1):
+        m2.beam((x,F1+2.42,zz+.05),(x,F1+3.52,zz+.05),.11,.07,IR,0.,.014,up=(0,0,1));curl(m2,x,zz-.02,F1+3.30,1,1.16,.80);m2.beam((x,yw_-.10,zz),(x,ye-.12,zz+D-.03),.06,.11,IR,0.,.008);m2.box((.17,.14,.13),(x,F1+2.40,zz+.055),IR2,0.,.016)
+    m2.beam((x0-.05,ye-.06,zz+D),(x1+.05,ye-.06,zz+D),.06,.17,IR,0.,.012);m2.strip([[np.array([x,ye-.01,zz+D+.09])+v*.07 for v in nn_] for x in(x0-.05,x1+.05)],IR2,0.,[nn_,nn_]);n3=unit(np.array([0,D,yw_-ye]));k=round((x1-x0)/.5)
+    for i in range(k):a,b=x0+(x1-x0)*i/k,x0+(x1-x0)*(i+1)/k;m2.quad([(a,ye,zz+D),(b,ye,zz+D),(b,yw_,zz),(a,yw_,zz)],vary(col('#a9c9b6'),.03),0.,n3);m2.beam((a,ye+.03,zz+D),(a,yw_+.03,zz),.02,.04,col('#93b8a4'),0.,0.)
+northcan(-HX,-8.6)
+for x0,x1 in((8.6,HX),):
     for s_ in(0,):
         zz=HZ1;m2=mesh('hall');n=round((x1-x0)/4.7);XX=np.linspace(x0+.5,x1-.5,n+1)
         for x in XX:column(m2,(x,F1,zz+3.4),F1+3.0,.085);curl(m2,x,zz+3.4,F1+3.0,-1,.8,.7);m2.beam((x,F1+3.55,zz),(x,F1+3.05,zz+3.9),.06,.12,IR,0.,.008)
@@ -717,3 +725,5 @@ for x in(20.,-24.):table(-59.8+_b*(math.floor((x+59.8)/_b)+.5))
 for L_ in(SIGNS,CLOCKS):
     for q in L_:q[2]=float(warp(np.array([q[:3]],float))[0,2])
 save('/tmp/t/leaf',dict(east=[EC,F1+4.18,float(warp(np.array([[EC,0,zs_-.055]]))[0,2])],trees=[(-17.6,float(yp(-17.6,-36.2))+.3,-36.2),(8.2,float(yp(8.2,-38.4))+.3,-38.4)],signs=SIGNS,clocks=CLOCKS),warp)
+
+exec(open('/tmp/t/leafwalk.py').read())

@@ -20,7 +20,8 @@ func _go():
 	get_root().add_child(d)
 	var v := SubViewport.new()
 	v.msaa_3d = Viewport.MSAA_4X
-	v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	v.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	get_root().disable_3d = true		# 主窗口不画，只画图纸这一格
 	v.world_3d = get_root().world_3d
 	get_root().add_child(v)
 	var c := Camera3D.new()
@@ -43,7 +44,9 @@ func _go():
 		var e := Vector3(p[1][0], p[1][1], p[1][2])
 		var dir: Vector3 = {"+X":Vector3.RIGHT,"-X":Vector3.LEFT,"+Z":Vector3.BACK,"-Z":Vector3.FORWARD,"下":Vector3.DOWN}[p[2]]
 		c.look_at_from_position(e, e + dir, Vector3.FORWARD if p[2] == "下" else Vector3.UP)
-		for i in 3:await process_frame
+		await process_frame
+		v.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await process_frame
 		await RenderingServer.frame_post_draw
 		v.get_texture().get_image().save_png("res://图_%s_" % OS.get_cmdline_user_args()[0] + p[0] + ".png")
 		for n in hid:n.visible = true

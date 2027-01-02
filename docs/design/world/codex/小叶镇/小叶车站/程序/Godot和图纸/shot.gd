@@ -76,15 +76,57 @@ func _go():
 					var mm := ShaderMaterial.new()
 					mm.shader = load("res://terrain/stations/" + ("foliage" if "leaf" in m.mesh.surface_get_material(i).resource_name else "coat") + ".gdshader")
 					m.set_surface_override_material(i, mm)
-	for q in ([] if "无人" in only else C.get("人", [])):          # 看大小用的 3D 芝麻，不在成品里
-		var z = load("res://人/人.tscn").instantiate()
-		z.name = "zhima_%d" % get_root().get_child_count()
-		get_root().add_child(z)
-		z.position = Vector3(q[0], q[1], q[2])
-		z.rotation.y = deg_to_rad(q[3])
-		z.set_exposure(.725)
-		z.face()
-		if q[4]:z.indoor(true)
+	if C.has("林"):          # 拍照用的山坡和松树，不在成品里
+		var raw := func(f):
+			var q := FileAccess.get_file_as_bytes("res://photo/fo_%s.bin" % f).to_float32_array()
+			var n := q.size() / 10
+			var A := []
+			A.resize(Mesh.ARRAY_MAX)
+			var v := PackedVector3Array()
+			var o := PackedVector3Array()
+			var k := PackedColorArray()
+			v.resize(n)
+			o.resize(n)
+			k.resize(n)
+			for i in n:
+				var j: int = i * 10
+				v[i] = Vector3(q[j], q[j + 1], q[j + 2])
+				o[i] = Vector3(q[j + 3], q[j + 4], q[j + 5])
+				k[i] = Color(q[j + 6], q[j + 7], q[j + 8], q[j + 9])
+			A[Mesh.ARRAY_VERTEX] = v
+			A[Mesh.ARRAY_NORMAL] = o
+			A[Mesh.ARRAY_COLOR] = k
+			var m := ArrayMesh.new()
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A)
+			return m
+		for gn in ["ground", "square"]:
+			var gm := MeshInstance3D.new()
+			gm.mesh = raw.call(gn)
+			gm.material_override = plain("ffffff", .05)
+			gm.material_override.set_shader_parameter("painted", 1.)
+			gm.material_override.set_shader_parameter("kind", 1. if gn == "square" else 0.)
+			gm.position = s.position
+			get_root().add_child(gm)
+		var fm := ShaderMaterial.new()
+		fm.shader = load("res://terrain/stations/foliage.gdshader")
+		var tr = JSON.parse_string(FileAccess.get_file_as_string("res://photo/fo_trees.json"))
+		for sd in 3:
+			for l in [1, 2]:
+				var T := []
+				for t in tr:
+					var far: bool = absf(t[0]) + absf(t[2]) * .6 > 62.
+					if int(t[5]) == sd and far == (l == 2):T.append(Transform3D(Basis(Vector3.UP, t[3]).scaled(Vector3.ONE * t[4]), Vector3(t[0], t[1], t[2])))
+				if T.is_empty():continue
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				mm.mesh = raw.call("tree%d%d" % [sd, l])
+				mm.instance_count = T.size()
+				for i in T.size():mm.set_instance_transform(i, T[i])
+				var mi := MultiMeshInstance3D.new()
+				mi.multimesh = mm
+				mi.material_override = fm
+				mi.position = s.position
+				get_root().add_child(mi)
 	var c := Camera3D.new()
 	c.near = .05
 	c.far = 900.
@@ -96,7 +138,9 @@ func _go():
 		l.call_to(C.get("楼", {}).get(str(l.name), 0))
 		l.hold_time = 999.
 		l.door_time = .01
+	RenderingServer.render_loop_enabled = false		# 等物理时不画，省时间；要配 --fixed-fps；用 GPU 粒子时拿掉
 	for i in 30:await physics_frame
+	RenderingServer.render_loop_enabled = true
 	RenderingServer.render_loop_enabled = true
 	if "晚上" in only:
 		s.set_hour(21.)
@@ -105,6 +149,10 @@ func _go():
 		w.environment.ambient_light_energy = 1.
 		d.light_energy = .03
 		d.light_color = Color("cfe0ff")
+		for m in get_root().find_children("*", "MultiMeshInstance3D", true, false):
+			if not s.is_ancestor_of(m):
+				m.material_override.set_shader_parameter("day_sky", Vector3(.115, .19, .40))
+				m.material_override.set_shader_parameter("sun_k", Vector3(.15, .22, .43))
 		for m in get_root().find_children("*", "MeshInstance3D", true, false):          # 拍照用的地、树、人也换成晚上的光
 			if s.is_ancestor_of(m):continue
 			var who := "zhima" in str(m.get_path()).to_lower() or "芝麻" in str(m.get_path())          # 她站在灯下

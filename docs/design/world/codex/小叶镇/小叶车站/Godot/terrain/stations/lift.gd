@@ -27,6 +27,9 @@ func _ready():
 	for n in find_children("*", "AnimatableBody3D", true, false):
 		if n.has_meta("slide"):
 			leaves[n.get_meta("level")].append([n, n.position, n.get_meta("slide")])
+	for k in 2:          # 只有一边有门的轿厢：轿门两层都要开
+		if not leaves[k].any(func(l): return l[0].get_parent() == car):
+			leaves[k] += leaves[1 - k].filter(func(l): return l[0].get_parent() == car)
 
 func call_to(floor_index: int):
 	target = clampi(floor_index, 0, 1)
