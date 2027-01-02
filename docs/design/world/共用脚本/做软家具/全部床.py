@@ -113,7 +113,7 @@ def fr(reg,hx,y0,y1,zb,H,w,zt):
                 a=np.linspace(0,pi,6);l=np.vstack([np.c_[-np.cos(a)*r*.62,r*.24*np.sin(a)],np.c_[np.cos(a[1:-1])*r*.62,-r*.24*np.sin(a[1:-1])]]);q=k*.6;c,s=cos(q),sin(q);O.append(board(l@np.array([[c,s],[-s,c]])+[cx+k*r*1.45,cz-r*.75],y-.007,y,'叶子',.002))
             return O
         L+=fl(0,H-.15,y1-.059,.075)+fl(0,zt+.02,y0+.031,.055);return L,M,zt+.115
-    if reg=='桥':   # 石桥村：床头是一座拱桥，桥洞是一根根圆木
+    if reg=='桥':   # 长桥镇：床头是一座拱桥，桥洞是一根根圆木
         px=hx-.04
         for x in(-1,1): L+=[box(x*px-.032,x*px+.032,y1-.075,y1-.011,0,H-.13,'木',.012),knob((x*px,y1-.043,H-.135),.036,'木',(0,0,1),8,.7),box(x*px-.030,x*px+.030,y0+.020,y0+.080,0,zb-.012,'木',.012)]
         L+=[bar(px,y1-.043,H-.17,.15,.030,p=1),bar(px,y1-.043,H-.27,.15,.014,p=1),box(-px,px,y1-.060,y1-.026,zb+.02,zb+.09,'木',.01)]
