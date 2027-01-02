@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/枕头.res" id="1_yi1gw"]
+
+[node name="枕头" type="Node3D" unique_id=1582468080]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=742291784]
+mesh = ExtResource("1_yi1gw")

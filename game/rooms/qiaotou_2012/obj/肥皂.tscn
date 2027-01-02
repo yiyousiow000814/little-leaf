@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/肥皂.res" id="1_tf1mr"]
+
+[node name="肥皂" type="Node3D" unique_id=1500683513]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1862582877]
+cast_shadow = 0
+visibility_range_end = 14.0
+visibility_range_end_margin = 1.0
+mesh = ExtResource("1_tf1mr")

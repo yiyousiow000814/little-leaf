@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/qiaotou_2012/mesh/动_布罩吊灯_mustard换linene0b072.res" id="1_x1ngb"]
+
+[node name="动_布罩吊灯_mustard换linene0b072" type="Node3D" unique_id=141953537]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=783931942]
+mesh = ExtResource("1_x1ngb")

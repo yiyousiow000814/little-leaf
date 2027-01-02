@@ -1,0 +1,80 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://rooms/shared/room.gd" id="1_hwf00"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T8S_stairs/light_l0.res" id="2_d5np1"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T8S_stairs/light_l1.res" id="3_fg4wg"]
+[ext_resource type="Texture2D" path="res://rooms/qiaotou_2012/T8S_stairs/floor_map.res" id="4_biont"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/墙_6_T8S.tscn" id="5_bb3ny"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/墙_7_T8S.tscn" id="6_ea6h1"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/墙_8_T8S.tscn" id="7_ugj03"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/墙_9_T8S.tscn" id="8_u6bwc"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/地_木板_T8S.tscn" id="9_a4tmk"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/踢脚_T8S.tscn" id="10_x22ie"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/楼梯_整座_T8S.tscn" id="11_wkcrj"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/顶_T8S.tscn" id="12_0jcuk"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/滑轨_1_96_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn" id="13_rktnq"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/换鞋凳_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn" id="14_f8mha"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/动_滑门_0_9199999999999999_2_12_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn" id="15_netrb"]
+
+[node name="T8S_楼梯间" type="Node3D" unique_id=216849243]
+script = ExtResource("1_hwf00")
+light_l0 = ExtResource("2_d5np1")
+light_l1 = ExtResource("3_fg4wg")
+box_min = Vector3(2.74, 0, 5.5)
+box_size = Vector3(2.26, 2.95, 3.7)
+ref_light = 0.0603
+window_pos = Vector3(-3.35, 1.775, 0.25)
+floor_map = ExtResource("4_biont")
+floor_rect = Vector4(-5, 0.4, 10, 8.775)
+
+[node name="房壳" type="Node3D" parent="." unique_id=1584229257]
+
+[node name="T8S-001 墙_6_T8S" type="Node3D" parent="房壳" unique_id=581763359 instance=ExtResource("5_bb3ny")]
+metadata/no = "T8S-001"
+
+[node name="T8S-002 墙_7_T8S" type="Node3D" parent="房壳" unique_id=504396639 instance=ExtResource("6_ea6h1")]
+metadata/no = "T8S-002"
+
+[node name="T8S-003 墙_8_T8S" type="Node3D" parent="房壳" unique_id=906477124 instance=ExtResource("7_ugj03")]
+metadata/no = "T8S-003"
+
+[node name="T8S-004 墙_9_T8S" type="Node3D" parent="房壳" unique_id=1279090822 instance=ExtResource("8_u6bwc")]
+metadata/no = "T8S-004"
+
+[node name="T8S-005 地_木板_T8S" type="Node3D" parent="房壳" unique_id=538443717 instance=ExtResource("9_a4tmk")]
+metadata/no = "T8S-005"
+
+[node name="T8S-006 踢脚_T8S" type="Node3D" parent="房壳" unique_id=1918906448 instance=ExtResource("10_x22ie")]
+metadata/no = "T8S-006"
+
+[node name="T8S-007 楼梯_整座_T8S" type="Node3D" parent="房壳" unique_id=44415158 instance=ExtResource("11_wkcrj")]
+metadata/no = "T8S-007"
+
+[node name="T8S-008 顶_T8S" type="Node3D" parent="房壳" unique_id=1794047782 instance=ExtResource("12_0jcuk")]
+metadata/no = "T8S-008"
+
+[node name="T8S-009 滑轨_1_96_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae" type="Node3D" parent="房壳" unique_id=1981885910 instance=ExtResource("13_rktnq")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 3.89, 2.205, -5.5)
+metadata/no = "T8S-009"
+
+[node name="家具和物品" type="Node3D" parent="." unique_id=2098476298]
+
+[node name="T8S-011 换鞋凳_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae" type="Node3D" parent="家具和物品" unique_id=1868645056 instance=ExtResource("14_f8mha")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 4.996, 0, -6.02)
+metadata/no = "T8S-011"
+
+[node name="会动的" type="Node3D" parent="." unique_id=548355118]
+
+[node name="T8S-010 动_滑门_0_9199999999999999_2_12_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae" type="Node3D" parent="会动的" unique_id=693106586 instance=ExtResource("15_netrb")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 3.42, 0, -5.506)
+metadata/no = "T8S-010"
+
+[node name="挡光" type="Node3D" parent="." unique_id=968492591]
+
+[node name="墙地碰撞" type="StaticBody3D" parent="." unique_id=1599555481]
+
+[node name="灯的光1" type="OmniLight3D" parent="." unique_id=539696066]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.3, 2.5, -6)
+light_color = Color(1, 0.76862746, 0.47843137, 1)
+light_energy = 0.0
+omni_range = 4.0

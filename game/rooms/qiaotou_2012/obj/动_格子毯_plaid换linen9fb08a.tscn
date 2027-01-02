@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/qiaotou_2012/mesh/动_格子毯_plaid换linen9fb08a.res" id="1_acwje"]
+
+[node name="动_格子毯_plaid换linen9fb08a" type="Node3D" unique_id=574532168]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1496856017]
+mesh = ExtResource("1_acwje")

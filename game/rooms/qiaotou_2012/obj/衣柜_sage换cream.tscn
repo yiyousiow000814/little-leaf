@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/qiaotou_2012/mesh/衣柜_sage换cream.res" id="1_551gp"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_0miqv"]
+size = Vector3(1.17, 2.000547, 0.59925604)
+
+[node name="衣柜_sage换cream" type="Node3D" unique_id=39159379]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1010276500]
+mesh = ExtResource("1_551gp")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=278017996]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=1980778829]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.99972653, 0.29926392)
+shape = SubResource("BoxShape3D_0miqv")

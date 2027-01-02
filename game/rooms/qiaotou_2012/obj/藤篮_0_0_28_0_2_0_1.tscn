@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/qiaotou_2012/mesh/藤篮_0_0_28_0_2_0_1.res" id="1_8btts"]
+
+[node name="藤篮_0_0_28_0_2_0_1" type="Node3D" unique_id=1022543542]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=80514148]
+cast_shadow = 0
+visibility_range_end = 14.0
+visibility_range_end_margin = 1.0
+mesh = ExtResource("1_8btts")

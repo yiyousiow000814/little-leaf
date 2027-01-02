@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/qiaotou_2012/mesh/墙_28_T9W.res" id="1_g5d7c"]
+
+[node name="墙_28_T9W" type="Node3D" unique_id=1507465525]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=397027799]
+cast_shadow = 2
+mesh = ExtResource("1_g5d7c")

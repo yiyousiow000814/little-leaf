@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/qiaotou_2012/mesh/水槽柜_绿_2_15_sage_oaktop_cream换sage和oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.res" id="1_lrnsq"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_y3eyn"]
+size = Vector3(2.1746294, 1.0009879, 0.61639166)
+
+[node name="水槽柜_绿_2_15_sage_oaktop_cream换sage和oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae" type="Node3D" unique_id=1537227192]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1394201946]
+mesh = ExtResource("1_lrnsq")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=1176432011]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=1430825391]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.861023e-06, 0.49971324, 0.3078042)
+shape = SubResource("BoxShape3D_y3eyn")

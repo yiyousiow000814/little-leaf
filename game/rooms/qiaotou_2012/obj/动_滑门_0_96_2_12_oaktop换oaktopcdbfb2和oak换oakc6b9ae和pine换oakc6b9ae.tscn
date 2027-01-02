@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/qiaotou_2012/mesh/动_滑门_0_96_2_12_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.res" id="1_stknf"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_kqvys"]
+size = Vector3(0.9585755, 2.12, 0.05)
+
+[node name="动_滑门_0_96_2_12_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae" type="Node3D" unique_id=507390054]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=241284599]
+mesh = ExtResource("1_stknf")
+
+[node name="门碰撞" type="AnimatableBody3D" parent="." unique_id=411975932]
+sync_to_physics = false
+
+[node name="盒" type="CollisionShape3D" parent="门碰撞" unique_id=1913354276]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.00024932623, 1.06, 0.025)
+shape = SubResource("BoxShape3D_kqvys")

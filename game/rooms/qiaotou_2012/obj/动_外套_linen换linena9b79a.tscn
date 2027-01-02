@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/qiaotou_2012/mesh/动_外套_linen换linena9b79a.res" id="1_k188v"]
+
+[node name="动_外套_linen换linena9b79a" type="Node3D" unique_id=167131639]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1390887141]
+mesh = ExtResource("1_k188v")

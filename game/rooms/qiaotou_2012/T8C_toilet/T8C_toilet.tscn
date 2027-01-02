@@ -1,0 +1,134 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://rooms/shared/room.gd" id="1_nsj14"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T8C_toilet/light_l0.res" id="2_ndk63"]
+[ext_resource type="ImageTexture3D" path="res://rooms/qiaotou_2012/T8C_toilet/light_l1.res" id="3_r0pru"]
+[ext_resource type="Texture2D" path="res://rooms/qiaotou_2012/T8C_toilet/floor_map.res" id="4_2t8g8"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/墙_14_T8C.tscn" id="5_axxhq"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/墙_15_T8C.tscn" id="6_a5hy5"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/墙_16_T8C.tscn" id="7_ff2v2"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/墙_17_T8C.tscn" id="8_aqvit"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/地_木板_T8C.tscn" id="9_vkh4x"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/地_厕所_T8C.tscn" id="10_i16s8"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/踢脚_T8C.tscn" id="11_pclmg"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/顶_T8C.tscn" id="12_csin7"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/门套_橡木_0_8_2_05_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn" id="13_fhwea"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/窗_白框四扇_0_5_0_75_1_0_465.tscn" id="14_nc0mx"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/玻璃_窗_0_5_0_75.tscn" id="15_fotst"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/窗台_橡木_0_5_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn" id="16_s6eys"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/窗帘杆.tscn" id="17_40uey"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/马桶_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn" id="18_xqitb"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/小洗手盆.tscn" id="19_563nq"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/圆镜_0_21_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn" id="20_4nacy"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/搁板_0_44_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn" id="21_7j2yw"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/地垫_洗澡间_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn" id="22_f4486"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/木毛巾架_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn" id="23_jfw86"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/动_窗帘半扇_ticking换tickingdfe6cf.tscn" id="24_slogr"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/obj/动_大毛巾_#c3cfae.tscn" id="25_o7gnt"]
+
+[node name="T8C_厕所" type="Node3D" unique_id=2091531720]
+script = ExtResource("1_nsj14")
+light_l0 = ExtResource("2_ndk63")
+light_l1 = ExtResource("3_r0pru")
+box_min = Vector3(1.22, 0, 6.18)
+box_size = Vector3(1.4, 2.95, 3.32)
+ref_light = 0.0492
+window_pos = Vector3(1.9, 1.725, 9.35)
+floor_map = ExtResource("4_2t8g8")
+floor_rect = Vector4(-5, 0.4, 10, 8.775)
+
+[node name="房壳" type="Node3D" parent="." unique_id=2087495447]
+
+[node name="T8C-001 墙_14_T8C" type="Node3D" parent="房壳" unique_id=671165979 instance=ExtResource("5_axxhq")]
+metadata/no = "T8C-001"
+
+[node name="T8C-002 墙_15_T8C" type="Node3D" parent="房壳" unique_id=1981734024 instance=ExtResource("6_a5hy5")]
+metadata/no = "T8C-002"
+
+[node name="T8C-003 墙_16_T8C" type="Node3D" parent="房壳" unique_id=1018089961 instance=ExtResource("7_ff2v2")]
+metadata/no = "T8C-003"
+
+[node name="T8C-004 墙_17_T8C" type="Node3D" parent="房壳" unique_id=1254268261 instance=ExtResource("8_aqvit")]
+metadata/no = "T8C-004"
+
+[node name="T8C-005 地_木板_T8C" type="Node3D" parent="房壳" unique_id=269903963 instance=ExtResource("9_vkh4x")]
+metadata/no = "T8C-005"
+
+[node name="T8C-006 地_厕所_T8C" type="Node3D" parent="房壳" unique_id=846813862 instance=ExtResource("10_i16s8")]
+metadata/no = "T8C-006"
+
+[node name="T8C-007 踢脚_T8C" type="Node3D" parent="房壳" unique_id=980490852 instance=ExtResource("11_pclmg")]
+metadata/no = "T8C-007"
+
+[node name="T8C-008 顶_T8C" type="Node3D" parent="房壳" unique_id=757309436 instance=ExtResource("12_csin7")]
+metadata/no = "T8C-008"
+
+[node name="T8C-009 门套_橡木_0_8_2_05_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae" type="Node3D" parent="房壳" unique_id=1366074 instance=ExtResource("13_fhwea")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1.92, 0, -6.18)
+metadata/no = "T8C-009"
+
+[node name="T8C-010 窗_白框四扇_0_5_0_75_1_0_465" type="Node3D" parent="房壳" unique_id=253094619 instance=ExtResource("14_nc0mx")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1.9, 1.35, -9.594)
+metadata/no = "T8C-010"
+
+[node name="T8C-011 玻璃_窗_0_5_0_75" type="Node3D" parent="房壳" unique_id=839429876 instance=ExtResource("15_fotst")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1.9, 1.35, -9.594)
+metadata/no = "T8C-011"
+
+[node name="T8C-012 窗台_橡木_0_5_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae" type="Node3D" parent="房壳" unique_id=251639729 instance=ExtResource("16_s6eys")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1.9, 1.35, -9.594)
+metadata/no = "T8C-012"
+
+[node name="家具和物品" type="Node3D" parent="." unique_id=1322512431]
+
+[node name="T8C-013 窗帘杆" type="Node3D" parent="家具和物品" unique_id=1696250622 instance=ExtResource("17_40uey")]
+transform = Transform3D(0.62, 0, 0, 0, 0.62, 0, 0, 0, 0.62, 1.9, 1.82, -9.14)
+metadata/no = "T8C-013"
+
+[node name="T8C-016 马桶_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae" type="Node3D" parent="家具和物品" unique_id=1338673194 instance=ExtResource("18_xqitb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 0, -9.196)
+metadata/no = "T8C-016"
+
+[node name="T8C-017 小洗手盆" type="Node3D" parent="家具和物品" unique_id=576809012 instance=ExtResource("19_563nq")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.618, 0, -7.35)
+metadata/no = "T8C-017"
+
+[node name="T8C-018 圆镜_0_21_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae" type="Node3D" parent="家具和物品" unique_id=493731412 instance=ExtResource("20_4nacy")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.618, 1.42, -7.35)
+metadata/no = "T8C-018"
+
+[node name="T8C-019 搁板_0_44_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae" type="Node3D" parent="家具和物品" unique_id=1950728511 instance=ExtResource("21_7j2yw")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.618, 1.08, -7.35)
+metadata/no = "T8C-019"
+
+[node name="T8C-020 地垫_洗澡间_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae" type="Node3D" parent="家具和物品" unique_id=608995825 instance=ExtResource("22_f4486")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 0.006, -8.05)
+metadata/no = "T8C-020"
+
+[node name="T8C-021 木毛巾架_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae" type="Node3D" parent="家具和物品" unique_id=152914295 instance=ExtResource("23_jfw86")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1.221, 1.15, -7.6)
+metadata/no = "T8C-021"
+
+[node name="会动的" type="Node3D" parent="." unique_id=475148004]
+
+[node name="T8C-014 动_窗帘半扇_ticking换tickingdfe6cf" type="Node3D" parent="会动的" unique_id=496689700 instance=ExtResource("24_slogr")]
+transform = Transform3D(0.6, 0, 0, 0, 0.78, 0, 0, 0, 1, 2.02, 1.82, -9.14)
+metadata/no = "T8C-014"
+
+[node name="T8C-015 动_窗帘半扇_ticking换tickingdfe6cf" type="Node3D" parent="会动的" unique_id=1928150277 instance=ExtResource("24_slogr")]
+transform = Transform3D(0.6, 0, 0, 0, 0.78, 0, 0, 0, 1, 1.78, 1.82, -9.14)
+metadata/no = "T8C-015"
+
+[node name="T8C-022 动_大毛巾_#c3cfae" type="Node3D" parent="会动的" unique_id=2118896019 instance=ExtResource("25_o7gnt")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1.296, 1.15, -7.6)
+metadata/no = "T8C-022"
+
+[node name="挡光" type="Node3D" parent="." unique_id=1145622571]
+
+[node name="墙地碰撞" type="StaticBody3D" parent="." unique_id=1806152340]
+
+[node name="灯的光1" type="OmniLight3D" parent="." unique_id=1499807935]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 2.4, -7.8)
+light_color = Color(1, 0.76862746, 0.47843137, 1)
+light_energy = 0.0
+omni_range = 4.0
