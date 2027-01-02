@@ -1,0 +1,1 @@
+cd /tmp/x/v6; for w in "$@"; do case $w in a) r=14,102.4;; c) r=262,372;; d) r=372,490;; e) r=490,600;; f) r=600,700;; g) r=700,780;; h) r=780,850;; i) r=850,925;; j) r=925,1000;; k) r=1000,1069.8;; esac; (W=$r,$w python3 -W ignore geo6.py > log_$w.txt 2>&1 || tail -3 log_$w.txt) & done; wait; for w in "$@"; do tail -1 log_$w.txt; done

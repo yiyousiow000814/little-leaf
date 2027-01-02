@@ -1,0 +1,229 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_road.res" id="1_owy6y"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_pave.res" id="2_g2wo2"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_kerb.res" id="3_13eo8"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_kerbside.res" id="4_0ogyj"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_medkerb.res" id="5_8viet"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_soil.res" id="6_chi5e"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_medside.res" id="7_qmqlh"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_refuge.res" id="8_ee0k4"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_zebra.res" id="9_rkdw3"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_stop.res" id="10_ff1u7"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_line.res" id="11_a833b"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_bus.res" id="12_f6h0m"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_tact.res" id="13_jcxf1"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_post.res" id="14_eksnl"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_postw.res" id="15_giy13"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_pit.res" id="16_cxa66"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_soil_2.res" id="17_6ismd"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_laneJ.res" id="18_stjsk"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_laneL.res" id="19_dd8t2"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_islkerb.res" id="20_saioj"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_islpave.res" id="21_5hf8g"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_islside.res" id="22_83q2b"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_bedkerb.res" id="23_lsjih"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_bedside.res" id="24_gapqk"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_paint.res" id="25_t2r7p"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_sg_post.res" id="26_xcsbc"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_sg_back.res" id="27_vtgy5"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_sg_edge.res" id="28_4ucdo"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_sg_red.res" id="29_ys2fd"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_sg_white.res" id="30_odo58"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_edge.res" id="31_hr0r2"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_sq.res" id="32_uom7e"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_plaza.res" id="33_g2wo2"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_wcap.res" id="33_k246q"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_wcapside.res" id="34_0m4tr"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_wside.res" id="35_5ta32"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_riser.res" id="36_02vhw"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_step.res" id="37_713w7"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_rail.res" id="38_8gbxg"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_rim.res" id="39_v0ppw"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_rimside.res" id="40_cklho"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_grate.res" id="41_x2dxh"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_grate_2.res" id="42_8v1id"]
+[ext_resource type="Material" path="res://leaf_street/mat/hedge_leaf.tres" id="43_ajp4l"]
+[ext_resource type="MultiMesh" path="res://leaf_street/mesh/b_green.res" id="44_ga4hn"]
+[ext_resource type="ArrayMesh" path="res://leaf_street/mesh/b_over_44.res" id="46_13eo8"]
+[ext_resource type="Shape3D" path="res://leaf_street/mesh/b_body.res" id="46_l0xgb"]
+
+[node name="Street_b" type="Node3D" unique_id=2116183753]
+
+[node name="road" type="MeshInstance3D" parent="." unique_id=1924333270]
+cast_shadow = 0
+mesh = ExtResource("1_owy6y")
+
+[node name="pave" type="MeshInstance3D" parent="." unique_id=881009754]
+cast_shadow = 0
+mesh = ExtResource("2_g2wo2")
+
+[node name="kerb" type="MeshInstance3D" parent="." unique_id=1791635356]
+cast_shadow = 0
+mesh = ExtResource("3_13eo8")
+
+[node name="kerbside" type="MeshInstance3D" parent="." unique_id=1027935720]
+cast_shadow = 0
+mesh = ExtResource("4_0ogyj")
+
+[node name="medkerb" type="MeshInstance3D" parent="." unique_id=841431270]
+cast_shadow = 0
+mesh = ExtResource("5_8viet")
+
+[node name="soil" type="MeshInstance3D" parent="." unique_id=884311572]
+cast_shadow = 0
+mesh = ExtResource("6_chi5e")
+
+[node name="medside" type="MeshInstance3D" parent="." unique_id=1389667589]
+cast_shadow = 0
+mesh = ExtResource("7_qmqlh")
+
+[node name="refuge" type="MeshInstance3D" parent="." unique_id=380734595]
+cast_shadow = 0
+mesh = ExtResource("8_ee0k4")
+
+[node name="zebra" type="MeshInstance3D" parent="." unique_id=1564190123]
+cast_shadow = 0
+mesh = ExtResource("9_rkdw3")
+
+[node name="stop" type="MeshInstance3D" parent="." unique_id=1820991295]
+cast_shadow = 0
+mesh = ExtResource("10_ff1u7")
+
+[node name="line" type="MeshInstance3D" parent="." unique_id=140097986]
+cast_shadow = 0
+mesh = ExtResource("11_a833b")
+
+[node name="bus" type="MeshInstance3D" parent="." unique_id=668217996]
+cast_shadow = 0
+mesh = ExtResource("12_f6h0m")
+
+[node name="tact" type="MeshInstance3D" parent="." unique_id=63612978]
+cast_shadow = 0
+mesh = ExtResource("13_jcxf1")
+
+[node name="post" type="MeshInstance3D" parent="." unique_id=1561554159]
+mesh = ExtResource("14_eksnl")
+
+[node name="postw" type="MeshInstance3D" parent="." unique_id=1042838892]
+mesh = ExtResource("15_giy13")
+
+[node name="pit" type="MeshInstance3D" parent="." unique_id=1172211766]
+cast_shadow = 0
+mesh = ExtResource("16_cxa66")
+
+[node name="soil_2" type="MeshInstance3D" parent="." unique_id=414700912]
+cast_shadow = 0
+mesh = ExtResource("17_6ismd")
+
+[node name="laneJ" type="MeshInstance3D" parent="." unique_id=300629207]
+cast_shadow = 0
+mesh = ExtResource("18_stjsk")
+
+[node name="laneL" type="MeshInstance3D" parent="." unique_id=1328392488]
+cast_shadow = 0
+mesh = ExtResource("19_dd8t2")
+
+[node name="islkerb" type="MeshInstance3D" parent="." unique_id=1066852127]
+cast_shadow = 0
+mesh = ExtResource("20_saioj")
+
+[node name="islpave" type="MeshInstance3D" parent="." unique_id=1932241893]
+cast_shadow = 0
+mesh = ExtResource("21_5hf8g")
+
+[node name="islside" type="MeshInstance3D" parent="." unique_id=1667742066]
+cast_shadow = 0
+mesh = ExtResource("22_83q2b")
+
+[node name="bedkerb" type="MeshInstance3D" parent="." unique_id=1205609776]
+cast_shadow = 0
+mesh = ExtResource("23_lsjih")
+
+[node name="bedside" type="MeshInstance3D" parent="." unique_id=1131699100]
+cast_shadow = 0
+mesh = ExtResource("24_gapqk")
+
+[node name="paint" type="MeshInstance3D" parent="." unique_id=62534344]
+cast_shadow = 0
+mesh = ExtResource("25_t2r7p")
+
+[node name="sg_post" type="MeshInstance3D" parent="." unique_id=1310693781]
+mesh = ExtResource("26_xcsbc")
+
+[node name="sg_back" type="MeshInstance3D" parent="." unique_id=184622287]
+mesh = ExtResource("27_vtgy5")
+
+[node name="sg_edge" type="MeshInstance3D" parent="." unique_id=2009303732]
+mesh = ExtResource("28_4ucdo")
+
+[node name="sg_red" type="MeshInstance3D" parent="." unique_id=659368866]
+mesh = ExtResource("29_ys2fd")
+
+[node name="sg_white" type="MeshInstance3D" parent="." unique_id=1782835675]
+mesh = ExtResource("30_odo58")
+
+[node name="edge" type="MeshInstance3D" parent="." unique_id=86806277]
+cast_shadow = 0
+mesh = ExtResource("31_hr0r2")
+
+[node name="sq" type="MeshInstance3D" parent="." unique_id=1440421625]
+cast_shadow = 0
+mesh = ExtResource("32_uom7e")
+
+[node name="plaza" type="MeshInstance3D" parent="." unique_id=515156687]
+visible = false
+cast_shadow = 0
+mesh = ExtResource("33_g2wo2")
+
+[node name="wcap" type="MeshInstance3D" parent="." unique_id=959909213]
+cast_shadow = 0
+mesh = ExtResource("33_k246q")
+
+[node name="wcapside" type="MeshInstance3D" parent="." unique_id=18219304]
+cast_shadow = 0
+mesh = ExtResource("34_0m4tr")
+
+[node name="wside" type="MeshInstance3D" parent="." unique_id=1486773477]
+cast_shadow = 0
+mesh = ExtResource("35_5ta32")
+
+[node name="riser" type="MeshInstance3D" parent="." unique_id=1243301449]
+cast_shadow = 0
+mesh = ExtResource("36_02vhw")
+
+[node name="step" type="MeshInstance3D" parent="." unique_id=1295993545]
+cast_shadow = 0
+mesh = ExtResource("37_713w7")
+
+[node name="rail" type="MeshInstance3D" parent="." unique_id=726734169]
+mesh = ExtResource("38_8gbxg")
+
+[node name="rim" type="MeshInstance3D" parent="." unique_id=839268255]
+cast_shadow = 0
+mesh = ExtResource("39_v0ppw")
+
+[node name="rimside" type="MeshInstance3D" parent="." unique_id=814489764]
+cast_shadow = 0
+mesh = ExtResource("40_cklho")
+
+[node name="grate" type="MeshInstance3D" parent="." unique_id=617179397]
+cast_shadow = 0
+mesh = ExtResource("41_x2dxh")
+
+[node name="grate_2" type="MeshInstance3D" parent="." unique_id=251092094]
+cast_shadow = 0
+mesh = ExtResource("42_8v1id")
+
+[node name="green" type="MultiMeshInstance3D" parent="." unique_id=87269111]
+material_override = ExtResource("43_ajp4l")
+multimesh = ExtResource("44_ga4hn")
+
+[node name="over_44" type="MeshInstance3D" parent="." unique_id=1696106248]
+cast_shadow = 0
+mesh = ExtResource("46_13eo8")
+
+[node name="Body" type="StaticBody3D" parent="." unique_id=1571785329]
+
+[node name="Shape" type="CollisionShape3D" parent="Body" unique_id=2022651010]
+shape = ExtResource("46_l0xgb")
