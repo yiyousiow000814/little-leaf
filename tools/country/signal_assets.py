@@ -2,6 +2,7 @@
 Requires numpy, scipy and fast-simplification 0.2.0. Run at repository root.
 """
 
+import argparse
 import io
 import json
 import struct
@@ -15,6 +16,14 @@ from scipy.spatial import cKDTree
 
 BASE = "f8a58fa9:docs/design/world/codex/共用/红绿灯"
 ASSETS = Path("game/terrain/signals")
+# #740 B21 v2 approved source. Integrate the four verified supports; leave the White Crane vehicle roof at v1 pending design approval.
+B21_BASE = "1d709294ebf09934f8fbedaf4f2d81568ca60e56:docs/design/world/codex/共用/红绿灯"
+B21_MATERIALS = {
+    "白鹤城_行人": "黑木",
+    "星川_横臂": "暗钢",
+    "小叶镇": "绿铁",
+    "小叶镇_行人": "绿铁",
+}
 
 
 def original(path):
@@ -202,6 +211,102 @@ def embed(piece):
     )
 
 
+def encode_model(model):
+    meta = []
+    vertices = io.BytesIO()
+    for material, v, n, col, tri in model:
+        assert len(v) == len(n) == len(col) and len(tri) > 0 and tri.max() < len(v)
+        assert all(np.isfinite(a).all() for a in (v, n, col))
+        for channel in (v, n, col):
+            vertices.write(channel.astype("<f4").tobytes())
+        # Godot reverses the winding of glTF triangles at import.
+        vertices.write(tri[:, [0, 2, 1]].astype("<i4").tobytes())
+        meta.append([material, len(v), len(tri)])
+    return meta, zlib.compress(vertices.getvalue(), 6), vertices.tell()
+
+
+def unpack_model(block, meta, size):
+    data = zlib.decompress(block)
+    assert len(data) == size
+    offset = 0
+    for tag, n, t in meta:
+        v = np.frombuffer(data, "<f4", n * 3, offset).reshape(-1, 3)
+        offset += n * 12
+        normal = np.frombuffer(data, "<f4", n * 3, offset).reshape(-1, 3)
+        offset += n * 12
+        col = np.frombuffer(data, "<f4", n * 4, offset).reshape(-1, 4)
+        offset += n * 16
+        tri = np.frombuffer(data, "<i4", t * 3, offset).reshape(-1, 3)
+        offset += t * 12
+        yield tag, v, normal, col, tri[:, [0, 2, 1]]
+    assert offset == len(data)
+
+
+def same_piece(a, b):
+    return a[0] == b[0] and all(np.array_equal(x.astype(y.dtype), y) for x, y in zip(a[1:], b[1:], strict=True))
+
+
+def bounds(model):
+    points = np.concatenate([v.astype("<f4") for _, v, _, _, _ in model])
+    return points.min(0), points.max(0)
+
+
+def update_b21():
+    """Apply the four verified GLB repairs to an existing 17-style bank.
+
+    Keep the thirteen other styles’ existing compressed near/far payloads literally
+    unchanged. Also preserve the unaffected named surfaces of each repaired
+    distant model so the update cannot alter unrelated silhouettes or bulbs.
+    """
+    target = ASSETS / "models.bin"
+    raw = target.read_bytes()
+    header_size = struct.unpack_from("<I", raw)[0]
+    old_index = json.loads(raw[4 : 4 + header_size])
+    old_payload = raw[4 + header_size :]
+    assert len(old_index) == 34, "Unexpected signal library inventory"
+    replacement = {}
+    for style, changed_material in B21_MATERIALS.items():
+        glb = subprocess.check_output(["git", "show", B21_BASE + "/模型/" + style + ".glb"])
+        source = list(extract(glb))
+        for lod, parts in [("near", source), ("far", reduce_model(style, source))]:
+            key = style + "/" + lod
+            start, count, size, old_meta = old_index[key]
+            old = list(unpack_model(old_payload[start : start + count], old_meta, size))
+            fresh = [embed(m) for m in parts]
+            assert [x[0] for x in fresh] == [x[0] for x in old], (style, lod, "material order")
+            assert changed_material in [x[0] for x in fresh]
+            if lod == "near":
+                # A v2 support repair must not alter the source envelope, base,
+                # material names, or any unrelated named surface.
+                assert all(np.array_equal(a, b) for a, b in zip(bounds(fresh), bounds(old), strict=True)), (style, "near bounds")
+                for new, previous in zip(fresh, old, strict=True):
+                    assert new[0] == changed_material or same_piece(new, previous), (style, new[0], "unexpected source change")
+                verified = fresh
+            else:
+                verified = [new if new[0] == changed_material else previous for new, previous in zip(fresh, old, strict=True)]
+                assert sum(len(m[4]) for m in verified) <= 1996, (style, "far budget")
+                top = -0.05
+                for lo, hi in sorted((float(p.min()), float(p.max())) for _, v, _, _, t in verified for p in v[t, 1]):
+                    assert lo <= top + 0.0002, (style, "far y gap", lo, top)
+                    top = max(hi, top)
+            meta, compressed, raw_size = encode_model(verified)
+            replacement[key] = (meta, compressed, raw_size)
+            print("B21", style, lod, sum(x[2] for x in meta), "triangles", changed_material)
+    index = {}
+    payload = io.BytesIO()
+    for key, (start, count, size, meta) in old_index.items():
+        if key in replacement:
+            meta, compressed, size = replacement[key]
+        else:
+            compressed = old_payload[start : start + count]
+        index[key] = [payload.tell(), len(compressed), size, meta]
+        payload.write(compressed)
+    header = json.dumps(index, separators=(",", ":"), ensure_ascii=False).encode()
+    tmp = target.with_suffix(".tmp")
+    tmp.write_bytes(struct.pack("<I", len(header)) + header + payload.getvalue())
+    tmp.replace(target)
+
+
 def bake():
     index = {}
     payload = io.BytesIO()
@@ -223,23 +328,11 @@ def bake():
         for key, model in [("near", src), ("far", reduce_model(style, src))]:
             model = [embed(m) for m in model]
             assert key == "near" or sum(len(x[4]) for x in model) <= 1996
-            meta = []
-            vertices = io.BytesIO()
-            for material, v, n, col, tri in model:
-                assert (
-                    len(v) == len(n) == len(col) and len(tri) > 0 and tri.max() < len(v)
-                )
-                assert all(np.isfinite(a).all() for a in (v, n, col))
-                for channel in (v, n, col):
-                    vertices.write(channel.astype("<f4").tobytes())
-                # Godot reverses the winding of glTF triangles at import.
-                vertices.write(tri[:, [0, 2, 1]].astype("<i4").tobytes())
-                meta.append([material, len(v), len(tri)])
-            compressed = zlib.compress(vertices.getvalue(), 6)
+            meta, compressed, raw_size = encode_model(model)
             index[style + "/" + key] = [
                 payload.tell(),
                 len(compressed),
-                vertices.tell(),
+                raw_size,
                 meta,
             ]
             payload.write(compressed)
@@ -253,4 +346,8 @@ def bake():
 
 
 if __name__ == "__main__":
-    bake()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--b21-only", action="store_true", help="update only the four verified B21 v2 models in the current bank")
+    if not parser.parse_args().b21_only:
+        bake()
+    update_b21()
