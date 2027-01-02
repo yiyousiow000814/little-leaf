@@ -35,7 +35,7 @@ const 材质表 := {
 	"拱顶": ["石", .025, Vector4(2.5, 1.55, 0., 2.85), .004, .26, .010, 0.],
 	"石": ["石", .12], "铺石": ["石", .07], "水沟": ["石", .08, Vector4(1., 9., 0., 0.), .006, .8, .03, 0.],
 	"柏油": ["土", .09, Vector4(5., 3.6, 0., 0.), .009, .62, .018, 0.],          # 5 米一道横缝
-	 "标线": ["土", .05], "草地": ["草", .10], "漆": ["石", .03], "铁": ["石", .05],
+	 "标线": ["土", .05], "草地": ["草", .10], "沙地": ["土", .10], "漆": ["石", .03], "铁": ["石", .05],
 }
 var _m := {}
 var _labels: Array[Label3D] = []
@@ -73,7 +73,7 @@ func 材质(n: String) -> Material:
 			var q: Array = 材质表.get(n, ["石", .05])
 			s.set_shader_parameter("brush", load(G + "贴图/" + q[0] + ".png"))
 			s.set_shader_parameter("brush_amount", q[1])
-			if n == "草地": s.set_shader_parameter("brush_size", 1.)
+			if n in ["草地", "沙地"]: s.set_shader_parameter("brush_size", 1.)
 			if q.size() > 2:
 				s.set_shader_parameter("grid", q[2])
 				s.set_shader_parameter("grid_line", q[3])
@@ -116,6 +116,7 @@ func _far() -> void:
 		for n: MeshInstance3D in get_node(f).find_children("*", "MeshInstance3D", true, false):
 			var k := String(n.name)
 			if k.begins_with("翼墙_"): k = "洞口_" + k.split("_")[1]
+			if k.begins_with("盖土"): k = "盖土"
 			if k.begins_with("藤"): n.visibility_range_end = 150.; continue
 			var p: MeshInstance3D = far.get("远" + k)
 			if p == null: continue
@@ -124,6 +125,29 @@ func _far() -> void:
 			n.visibility_range_end = r + 3.
 			p.visibility_range_begin = 150. + c.size.length() * .5
 			p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if k.begins_with("洞身") else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+	# 灯、牌子、凹洞跟着自己那一段洞身走：凹洞先不见的话，墙上会看到一个洞
+	for n: MeshInstance3D in get_node("灯和牌子").find_children("*", "MeshInstance3D", true, false):
+		var p: MeshInstance3D = far.get("远洞身_" + String(n.name).get_slice("_", 1))
+		if p == null or String(n.name).begins_with("门扇"): n.visibility_range_end = 190.; continue
+		n.visibility_range_end = 150. + p.get_aabb().size.length() * .5 + (p.get_aabb().get_center() - n.get_aabb().get_center()).length() + 3.
+
+# 山坡换成地图自己的地面，边上就没有界线。盖土照地面的 768 米一页分开，名字是「盖土_列_行」
+# 页：{"19_8": 那一页地面正在用的 material_override}；远：没有载入那一页时用的 mats[0]
+var 山坡材质: Array[ShaderMaterial] = []          # 复制出来的；地图每一帧给地面设的东西（clock_s 之类）也要给它们设
+func 接地面(页: Dictionary, 远: ShaderMaterial) -> void:
+	山坡材质.clear()
+	var black := Image.create_empty(1, 1, false, Image.FORMAT_R8)
+	var hole := ImageTexture.create_from_image(black)
+	for f in ["盖土", "远处"]:
+		if not has_node(f): continue
+		for n: MeshInstance3D in get_node(f).find_children("*盖土*", "MeshInstance3D", true, false):
+			var src: ShaderMaterial = 页.get(String(n.name).trim_prefix("盖土_"), 远)
+			var m: ShaderMaterial = src.duplicate()
+			山坡材质.append(m)
+			m.set_shader_parameter("layer", 4)          # 4：照模型自己的高度，不贴回高度图
+			m.set_shader_parameter("tunnel_cut", hole)          # 老地面挖掉的地方，正好是这片山坡
+			for i in n.mesh.get_surface_count(): n.set_surface_override_material(i, m)
 
 func _lamps() -> void:
 	for q in J["灯"]:
