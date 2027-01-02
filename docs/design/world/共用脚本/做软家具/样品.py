@@ -6,35 +6,9 @@ T=lambda *a,**k:tex(cloth(*a,**k),OUT);W=lambda c:tex(wood(c),OUT)
 dk=lambda h,f:'#%02x%02x%02x'%tuple(int(max(0,min(255,q*255*f+.5))) for q in rgb(h))
 def out(n,parts,mats,seat):
     t,lo,hi=save(f'{OUT}/{n}.glb',n,parts,mats);q=outfar(n);print(f'{n}  {t} 面 远看 {q}  宽 {hi[0]-lo[0]:.2f} 深 {hi[1]-lo[1]:.2f} 高 {hi[2]:.2f}  前 {lo[1]:.2f} 后 {hi[1]:.2f}  坐高 {seat}')
-def far(src,dst,want):
-    "远看版：布的大件减面，滚边、针脚、布钮不要"
-    import bpy,bmesh
-    L=load(src);P=[];M={}
-    for i,(V,F,N,U,t,sz,c) in enumerate(L):
-        mn=str(i);M[mn]=(os.path.relpath(t,OUT) if t else None,sz,None if t else '#%02x%02x%02x'%tuple(int(255*(q*12.92 if q<.0031308 else 1.055*q**(1/2.4)-.055)+.5) for q in c[:3]))
-        if t is None: continue
-        me=bpy.data.meshes.new('a');me.from_pydata(V.tolist(),[],F.tolist());l=me.uv_layers.new(name='UV');l.data.foreach_set('uv',U[F.ravel()].ravel());bm=bmesh.new();bm.from_mesh(me);bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-4)
-        seen=set();kill=[];cn=0
-        for v in bm.verts:
-            if v.index in seen: continue
-            st=[v];C=[];seen.add(v.index)
-            while st:
-                q=st.pop();C.append(q)
-                for e in q.link_edges:
-                    o=e.other_vert(q)
-                    if o.index not in seen: seen.add(o.index);st.append(o)
-            cn+=1;X=np.array([q.co for q in C]);d=np.sort(X.max(0)-X.min(0))
-            if d[2]<.06 or d[1]<.02 or (d[2]<.13 and d[0]<.02): kill+=C
-        bmesh.ops.delete(bm,geom=kill,context='VERTS');bm.to_mesh(me);bm.free();P.append((mn,me,len(me.polygons),len(me.polygons)<=20*cn))
-    tot=sum(p[2] for p in P if not p[3]) or 1
-    for mn,me,n,box in P:
-        if not n: continue
-        o=bpy.data.objects.new('a',me);bpy.context.scene.collection.objects.link(o);k=min(1,want/tot);q=o.modifiers.new('d','DECIMATE');q.ratio=k if n>60 and not box else 1;e=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh();e.calc_loop_triangles();V=np.array([v.co for v in e.vertices]);F=[];VV=[];UU=[];uv=e.uv_layers[0].data
-        for t in e.loop_triangles: F.append([len(VV)+k for k in range(3)]);VV+=[V[v] for v in t.vertices];UU+=[tuple(uv[l].uv) for l in t.loops]
-        p=Part(VV,F,UU,mn,65);p._=1;bpy.data.objects.remove(o);yield p
-    far.M=M
-def outfar(n,want=260):
-    P=list(far(f'{OUT}/{n}.glb',None,want));t,lo,hi=save(f'{OUT}/{n}_远.glb',n,P,far.M);return t
+def outfar(n):
+    from 远看 import far
+    return far(f'{OUT}/{n}.glb',f'{OUT}/{n}_远.glb')
 def mian():
     "桥头村一带：圆抱椅。收过桥费的石头村，安静稳重；矮而厚，扶手一路圆到靠背，像被抱住"
     top=lambda t:.585+(.865-.585)*float(ss(.60,.24,abs(t)))+.012*cos(t*9)*(abs(t)<.17);th=lambda t:.135+.02*float(ss(.6,.2,abs(t)))

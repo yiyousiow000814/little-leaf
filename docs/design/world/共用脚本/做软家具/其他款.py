@@ -61,6 +61,31 @@ def corner(m):
     for e,(x,y,a,r) in zip(P,((-.80,.470,38,0),(-.13,.520,4,0),(.56,.515,-5,1),(-.800,-.300,84,0))):
         n+=1;b=m.fab(e,'枕');q=m.solid(dk(e['col'],.80));L+=[p.at((x,y,.580),rot('x',-17),rot('z',a)) for p in pillow(.37,.36,.17,b,q,seed=n,round_=bool(r),button=q if r else None)]
     e=next(e for e in m.soft if e['i']==6);w=m.fab(e,'坐');L+=[p.at((-.610,-.450,.418)) for p in cushion(.56,.42,.020,w,None,crown=.008,r=.02,bulge=.003,e=4,wallk=2,rings=(1,.9,.6,0),wr=.006)];return L
+def slab(m):
+    "樱花一带的圆角木块、布垫，旧款是两块交叉的板加四个圆柱叠在一起，叠着的面会发黑。换成一整块圆角的"
+    R=[];bb=lambda p:(p.V[p.F].reshape(-1,3).min(0),p.V[p.F].reshape(-1,3).max(0))
+    for p in m.rest:
+        if len(p.F)!=236: R.append(p);continue
+        lo,hi=bb(p);e=next((e for e in m.soft if e['i']==int(p.m[1:]) and abs(e['lo'][2]-lo[2])<.01),None)
+        if e:
+            e['lo']=np.minimum(e['lo'],lo);e['hi']=np.maximum(e['hi'],hi);c,E,d=e['box'];d=d.copy()
+            for a in range(3): d[int(np.argmax(np.abs(E[:,a])))]=e['hi'][a]-e['lo'][a]
+            e['box']=((e['lo']+e['hi'])/2,E,d);continue
+        R=[q for q in R if not(q.m==p.m and len(q.F)==12 and (bb(q)[0]>lo-.004).all() and (bb(q)[1]<hi+.004).all())];s=hi-lo;c=(lo+hi)/2;k=int(np.argmin(s))
+        if k==1: R+=[q.at((c[0],hi[1],c[2]),rot('x',90)) for q in cushion(s[0],s[2],s[1],p.m,None,crown=0,r=min(.05,s[2]*.2),bulge=0,rings=(1,0),n=5,e=1,wr=0,wallk=1)]
+        else: R+=[q.at((c[0],c[1],lo[2])) for q in cushion(s[0],s[1],s[2],p.m,None,crown=0,r=.05,bulge=0,rings=(1,0),n=5,e=1,wr=0,wallk=1)]
+    m.rest=R
+def settle(P):
+    "抱枕离坐垫还有一两公分的，往下放到碰着"
+    from 查远看 import groups,bvh
+    P=[p for p in P if len(p.F)];C=[dict(V=p.V[np.unique(p.F)],F=np.unique(p.F,return_inverse=True)[1].reshape(-1,3)) for p in P];z0=min(c['V'][:,2].min() for c in C);G=groups(C,.005,True)
+    for g in G:
+        V=np.vstack([C[i]['V'] for i in g])
+        if V[:,2].min()<z0+.1 or np.ptp(V[:,2])<.15 or len(g)==len(P): continue
+        T=[bvh(C[i]['V'],C[i]['F']) for i in range(len(P)) if i not in g];h=[q[3] for v in V[V[:,2]<V[:,2].min()+.08] for t in T for q in [t.ray_cast(v.tolist(),(0,0,-1),.05)] if q[3] is not None]
+        if h and .003<min(h)<.045:
+            for i in g: P[i].V=P[i].V-[0,0,min(h)+.006]
+    return P
 def one(n):
     b=re.sub(r'_[A-Z](?=@|$)','',n);m=Model(SRC+n+'.glb',OUT);T=lambda *a,**k:tex(cloth(*a,**k),OUT);W=next((m.mats[p.m] for p in m.rest if m.mats[p.m][0] and m.mats[p.m][1]>=.9),None)
     if b in('扶手椅@晴','扶手椅@桥'):
@@ -82,15 +107,17 @@ def one(n):
     elif b=='转角沙发@叶':
         c=col(m,1);P=corner(m);M=dict(m.mats);M.update(布=(T(c,'绒'),.30,None),布二=(T(dk(c,1.05)),.30,None),边=(None,1,dk(c,.78)));P=m.rest+P
     else:
+        if b=='窗边长榻@樱': slab(m)
         if b=='头等车座椅@桥': m.rest=[p for p in m.rest if m.mats[p.m][2] is None]   # 白色的搭布重做
         if n=='扶手椅_C@叶': m.rest=[p for p in m.rest if p.V[:,2].max()>.17]        # 四根跟椅子没连着的小木桩拿掉
         m.go();P=m.parts;M=m.mats
         if b=='头等车座椅@桥': bk=[p for e,_ in zip(m.soft,m.soft) if e['hi'][2]-e['lo'][2]>.5 and e['kind']=='靠' for p in e['L']];P=P+drape(bk,-.23,.23,.70,.915,-.2,m.cloth('#f5efe1','平'),m.solid('#dfc9a0'))
+    if b in('木沙发@晴','木沙发@海','坐垫地台@叶'): P=settle(P)
     z0=min(p.V[:,2].min() for p in P if len(p.V))
     if b in('转角沙发@叶','卧车沙发@桥'):   # 旧款的底座离地五六公分，下面没有脚，补一圈退进去的木底座
         M['底']=(tex(wood('#5d4030'),OUT),.35,None);bxs=[(0,.41,2.00,.60),(-.71,-.34,.60,.80)] if b[-1]=='叶' else [(0,0,1.54,.50)]
         for x,y,w,d in bxs: P=P+[p.at((x,y,0)) for p in cushion(w,d,.16 if b[-1]=='叶' else .10,'底',None,crown=0,r=.02,bulge=0,rings=(1,0),n=1,e=1,wr=0,wallk=1)]
-    t,lo,hi=save(f'{OUT}/{n}.glb',n,P,M);f=Y.outfar(n,900 if '吊椅' in n else 260 if t<7500 else 420);return f'{n} {t} {f} 宽 {lo[0]:.2f} {hi[0]:.2f} 前后 {lo[1]:.2f} {hi[1]:.2f} 高 {hi[2]:.2f}'
+    t,lo,hi=save(f'{OUT}/{n}.glb',n,P,M);from 远看 import far;f=far(f'{OUT}/{n}.glb',f'{OUT}/{n}_远.glb');return f'{n} {t} {f} 宽 {lo[0]:.2f} {hi[0]:.2f} 前后 {lo[1]:.2f} {hi[1]:.2f} 高 {hi[2]:.2f}'
 if __name__=='__main__':
     for n in open(sys.argv[2]).read().split():
         if len(sys.argv)<4 or re.search(sys.argv[3],n): print(one(n))
