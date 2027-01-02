@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/书叠_2_5.res" id="1_txkoy"]
+
+[node name="书叠_2_5" type="Node3D" unique_id=748549872]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=480938948]
+cast_shadow = 0
+visibility_range_end = 14.0
+visibility_range_end_margin = 1.0
+mesh = ExtResource("1_txkoy")

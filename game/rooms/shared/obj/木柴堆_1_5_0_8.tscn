@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/木柴堆_1_5_0_8.res" id="1_5nxm8"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xwlon"]
+size = Vector3(1.5409424, 0.9009649, 0.34692037)
+
+[node name="木柴堆_1_5_0_8" type="Node3D" unique_id=2146864345]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=297043944]
+mesh = ExtResource("1_5nxm8")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=1180745870]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=2100699960]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.6440315e-05, 0.4500129, 0.18346019)
+shape = SubResource("BoxShape3D_xwlon")

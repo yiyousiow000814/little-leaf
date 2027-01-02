@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/坐榻垫_ticking换linena9b6bd和mustard换linen8d9ea8.res" id="1_p3acn"]
+
+[node name="坐榻垫_ticking换linena9b6bd和mustard换linen8d9ea8" type="Node3D" unique_id=72438687]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=424496278]
+mesh = ExtResource("1_p3acn")

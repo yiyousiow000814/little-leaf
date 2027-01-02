@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/发芽的豆.res" id="1_bkovl"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_jqc52"]
+size = Vector3(0.13570128, 0.084965274, 0.085999995)
+
+[node name="发芽的豆" type="Node3D" unique_id=180707428]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=232501602]
+cast_shadow = 0
+visibility_range_end = 14.0
+visibility_range_end_margin = 1.0
+mesh = ExtResource("1_bkovl")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=699177453]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=520324216]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.014850639, 0.042982638, 0.0075000003)
+shape = SubResource("BoxShape3D_jqc52")

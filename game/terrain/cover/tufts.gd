@@ -136,9 +136,9 @@ func _quality_changed(keys:Array):
 	dirty=true
 	if eye.is_finite():focus(eye)
 
-func page(origin:Vector2i,image:Image,lift:Image,tint:Image):
+func page(origin:Vector2i,image:Image,lift:Image,tint:Image,mai_snapshot=null):
 	if pages.has(origin):drop(origin)
-	pages[origin]=[image,lift,tint]
+	pages[origin]=[image,lift,tint,mai_snapshot]
 	dirty=true
 
 func drop(origin:Vector2i):
@@ -199,7 +199,7 @@ func _process(_delta):
 		WorkerThreadPool.wait_for_task_completion(job.id)
 		jobs.erase(pos)
 		var source=pages.get(_page_origin(pos))
-		if source==null or source[0]!=job.mask:continue
+		if source==null or source[0]!=job.mask or source[3]!=job.mai:continue
 		if wanted.get(pos)!=job.tier:continue
 		_install(pos,job.tier,job.buffers)
 	# No scene objects or GPU resources are touched in the workers. Bounded
@@ -211,12 +211,13 @@ func _process(_delta):
 		var origin:=_page_origin(pos)
 		var source:Array=pages[origin]
 		if jobs.has(pos):
-			if jobs[pos].tier==tier and jobs[pos].mask==source[0]:continue
+			if jobs[pos].tier==tier and jobs[pos].mask==source[0] and jobs[pos].mai==source[3]:continue
 			pending.push_front([INF,pos])
 			break
 		var job:=Patch.new()
 		job.tier=tier
 		job.mask=source[0]
+		job.mai=source[3] # immutable snapshot of this page, never a live world Node
 		jobs[pos]=job
 		job.id=WorkerThreadPool.add_task(job.grow.bind(soil,pos,pos-origin,source[1],source[2]),false,"Grass")
 
@@ -272,6 +273,7 @@ class Soil:
 class Patch:
 	var id:int
 	var mask:Image
+	var mai
 	var tier:int
 	var buffers:=[]
 	const STRAW:=Color(.80,.76,.47)
@@ -417,6 +419,7 @@ class Patch:
 			var h:=c.g8*.01
 			var x:=pos.x+dx
 			var z:=pos.y+dz
+			if mai and mai.is_paved(x,z):continue
 			if x>5712. and x<5733. and z>8850. and z<8876.:
 				var yard=Vector2(x-5713.3,z-8866.7).rotated(.43256)
 				if yard.x>3.6 and yard.y> -7. and yard.y<8.76+.64*sin(yard.x*2.) and yard.x+.431*yard.y<15.7:continue
@@ -443,8 +446,18 @@ class Patch:
 			var d:=idx+9 if a==idx else idx+1
 			var sx:=heights[b]-heights[a]
 			var sz:=heights[d]-heights[a]
-			if sx*sx+sz*sz>.704088:continue # tan(40 degrees) squared
 			var y:=heights[a]+fx*sx+fz*sz
+			if mai:
+				var authored:float=mai.grass_height(x,z)
+				if is_finite(authored):
+					y=authored
+					var grad:Vector2=mai.grass_gradient(x,z)
+					if grad.is_finite():
+						# Patch's later sign reversal expects the old triangle
+						# orientation; preserve the true source world gradient.
+						sx=grad.x if a==idx else -grad.x
+						sz=grad.y if a==idx else -grad.y
+			if sx*sx+sz*sz>.704088:continue # tan(40 degrees) squared
 			if y<.02 or y<=water[a]*(1.-fx-fz)+water[b]*fx+water[d]*fz+.01:continue
 			var kind:=0 if pick<.6 else 1
 			if pick<(1.-c.a)*.24:kind=2

@@ -62,7 +62,7 @@ func release(origin:Vector2i):
 		materials.erase(origin)
 		tufts.drop(origin)
 
-func bind(id:String,origin:Vector2i,material:ShaderMaterial,lift:Image,tint:Image):
+func bind(id:String,origin:Vector2i,material:ShaderMaterial,lift:Image,tint:Image,mai_snapshot=null):
 	if not pages.has(id):return
 	var file=FileAccess.open(DIR+"pages/"+id,FileAccess.READ)
 	var width=file.get_32()*768
@@ -87,7 +87,7 @@ func bind(id:String,origin:Vector2i,material:ShaderMaterial,lift:Image,tint:Imag
 	if id=="5_15.bin" or id=="5_14.bin":
 		material.set_shader_parameter("cape_grass",preload("res://terrain/cape/lawn.gd").coverage(raw,width,origin))
 		material.set_shader_parameter("cape_yards",true)
-	tufts.page(origin,data,lift,tint)
+	tufts.page(origin,data,lift,tint,mai_snapshot)
 
 # A 96 m meadow crosses up to four 768 m terrain pages. Composite only
 # this small overlap at half-metre resolution, never a whole world mask.

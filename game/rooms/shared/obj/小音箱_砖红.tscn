@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/小音箱_砖红_布.obj" id="1"]
+[ext_resource type="Material" path="res://rooms/shared/mat/小音箱_砖红_布.tres" id="3"]
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/小音箱_砖红_漆.obj" id="2"]
+[ext_resource type="Material" path="res://rooms/shared/mat/小音箱_砖红_漆.tres" id="4"]
+
+[node name="小音箱_砖红" type="Node3D"]
+
+[node name="布" type="MeshInstance3D" parent="."]
+mesh = ExtResource("1")
+surface_material_override/0 = ExtResource("3")
+
+[node name="漆" type="MeshInstance3D" parent="."]
+mesh = ExtResource("2")
+surface_material_override/0 = ExtResource("4")

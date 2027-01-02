@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/衣柜.res" id="1_8k4qd"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_r7yjk"]
+size = Vector3(1.17, 2.0007474, 0.59911335)
+
+[node name="衣柜" type="Node3D" unique_id=8952766]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=950416758]
+mesh = ExtResource("1_8k4qd")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=92552305]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=1237120785]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9996263, 0.29933524)
+shape = SubResource("BoxShape3D_r7yjk")

@@ -1,0 +1,16 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://整平/共用/整平场景.gd" id="1"]
+[ext_resource type="PackedScene" path="res://整平/麦丘村/整平.glb" id="2"]
+[ext_resource type="PackedScene" path="res://整平/共用/重复件形状.glb" id="3"]
+[ext_resource type="Shader" path="res://maiqiu_houses/materials/yard.gdshader" id="4"]
+[ext_resource type="Shader" path="res://maiqiu_houses/materials/leaf.gdshader" id="5"]
+
+[node name="整平_麦丘村" type="Node3D"]
+script = ExtResource("1")
+"模型" = ExtResource("2")
+"重复件" = "res://整平/麦丘村/重复件.bin"
+"形状" = ExtResource("3")
+"院门表" = "res://整平/麦丘村/院门.json"
+"明暗" = ExtResource("4")
+"叶子" = ExtResource("5")

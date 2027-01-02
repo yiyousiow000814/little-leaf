@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/苹果_0.res" id="1_vcg48"]
+
+[node name="苹果_0" type="Node3D" unique_id=276629762]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=983896480]
+cast_shadow = 0
+visibility_range_end = 14.0
+visibility_range_end_margin = 1.0
+mesh = ExtResource("1_vcg48")

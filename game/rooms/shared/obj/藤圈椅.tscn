@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/藤圈椅.res" id="1_ju8f5"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_lph5y"]
+size = Vector3(0.705249, 0.8592825, 0.6517218)
+
+[node name="藤圈椅" type="Node3D" unique_id=1776359941]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=2050864082]
+mesh = ExtResource("1_ju8f5")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=476051165]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=2095976991]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1070242e-05, 0.42805704, 0.33338243)
+shape = SubResource("BoxShape3D_lph5y")

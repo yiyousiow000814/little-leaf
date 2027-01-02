@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/布娃娃.res" id="1_ky41v"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1xmy5"]
+size = Vector3(0.2002027, 0.2947905, 0.27737537)
+
+[node name="布娃娃" type="Node3D" unique_id=11267474]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1451993535]
+cast_shadow = 0
+visibility_range_end = 14.0
+visibility_range_end_margin = 1.0
+mesh = ExtResource("1_ky41v")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=362242063]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=800621495]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14746727, 0.08431232)
+shape = SubResource("BoxShape3D_1xmy5")

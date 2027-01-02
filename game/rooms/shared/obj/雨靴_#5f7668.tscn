@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/雨靴_#5f7668.res" id="1_qgpmp"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_buqk7"]
+size = Vector3(0.248, 0.296, 0.3017082)
+
+[node name="雨靴_#5f7668" type="Node3D" unique_id=11703307]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1530512779]
+mesh = ExtResource("1_qgpmp")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=1431064972]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=126170166]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.148, 0.09245463)
+shape = SubResource("BoxShape3D_buqk7")

@@ -1,0 +1,121 @@
+[gd_scene load_steps=30 format=3]
+
+[ext_resource type="Script" path="res://maiqiu_houses/house_day.gd" id="s"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/house_body.glb" id="house_body"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/window_rooms.glb" id="window_rooms"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/house_roof.glb" id="house_roof"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/door_M1.glb" id="door_M1"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/door_M2.glb" id="door_M2"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/door_lamp.glb" id="door_lamp"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/door_step.glb" id="door_step"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/back_step.glb" id="back_step"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/rain_barrel.glb" id="rain_barrel"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/rain_chain.glb" id="rain_chain"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/eave_nails.glb" id="eave_nails"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/garlic_braid_1.glb" id="garlic_braid_1"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/garlic_braid_2.glb" id="garlic_braid_2"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/onion_braid_3.glb" id="onion_braid_3"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/garlic_braid_4.glb" id="garlic_braid_4"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/onion_braid_5.glb" id="onion_braid_5"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/garlic_braid_6.glb" id="garlic_braid_6"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/right_nails.glb" id="right_nails"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/onion_braid_7.glb" id="onion_braid_7"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/garlic_braid_8.glb" id="garlic_braid_8"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/onion_braid_9.glb" id="onion_braid_9"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/bench.glb" id="bench"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/garlic_basket.glb" id="garlic_basket"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/drying_rack.glb" id="drying_rack"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/collision.glb" id="collision"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/far.glb" id="far"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/roof_shadow.glb" id="roof_shadow"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11067/wall_shadow.glb" id="wall_shadow"]
+
+[node name="House11067" type="Node3D"]
+script = ExtResource("s")
+world_position = Vector3(7458.61, 71.3, 8463.35)
+world_rotation_y = 320.604
+leaves = {"M1": ["door_M1", 90.0, 1.1, 2.18, false], "M2": ["door_M2", 90.0, 0.9, 2.18, false]}
+spill = PackedVector3Array(-3.20, 1.6, 1.20, 3.10, 1.6, 1.20, 6.65, 1.6, -2.95, -6.65, 1.6, -1.73, -3.05, 1.6, -12.20, -6.65, 1.6, -8.77, -0.41, 1.6, -12.20, 6.65, 1.6, -8.77)
+small_things = PackedStringArray("door_step", "back_step", "rain_barrel", "rain_chain", "eave_nails", "garlic_braid_1", "garlic_braid_2", "onion_braid_3", "garlic_braid_4", "onion_braid_5", "garlic_braid_6", "right_nails", "onion_braid_7", "garlic_braid_8", "onion_braid_9", "bench", "garlic_basket", "drying_rack")
+
+[node name="Outside" type="Node3D" parent="."]
+
+[node name="house_body" parent="Outside" instance=ExtResource("house_body")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -0.0, 0.0, -0.0)
+
+[node name="window_rooms" parent="." instance=ExtResource("window_rooms")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -0.0, 0.0, -0.0)
+
+[node name="house_roof" parent="Outside" instance=ExtResource("house_roof")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -0.0, 0.0, -0.0)
+
+[node name="door_M1" parent="Outside" instance=ExtResource("door_M1")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -0.59, 0.0, -0.223)
+
+[node name="door_M2" parent="Outside" instance=ExtResource("door_M2")]
+transform = Transform3D(-1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, -1.000000, -3.9, 0.0, -10.777)
+
+[node name="door_lamp" parent="Outside" instance=ExtResource("door_lamp")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 0.91, 2.2, -0.0)
+
+[node name="door_step" parent="Outside" instance=ExtResource("door_step")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -0.04, -0.02, 0.2)
+
+[node name="back_step" parent="Outside" instance=ExtResource("back_step")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -4.35, -0.02, -11.2)
+
+[node name="rain_barrel" parent="Outside" instance=ExtResource("rain_barrel")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 5.03, -0.14, 0.5)
+
+[node name="rain_chain" parent="Outside" instance=ExtResource("rain_chain")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 5.03, 2.86, 0.5)
+
+[node name="eave_nails" parent="Outside" instance=ExtResource("eave_nails")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -1.98, 2.66, 0.02)
+
+[node name="garlic_braid_1" parent="Outside" instance=ExtResource("garlic_braid_1")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -1.98, 2.664, 0.105)
+
+[node name="garlic_braid_2" parent="Outside" instance=ExtResource("garlic_braid_2")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -1.83, 2.664, 0.105)
+
+[node name="onion_braid_3" parent="Outside" instance=ExtResource("onion_braid_3")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -1.68, 2.664, 0.105)
+
+[node name="garlic_braid_4" parent="Outside" instance=ExtResource("garlic_braid_4")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -1.53, 2.664, 0.105)
+
+[node name="onion_braid_5" parent="Outside" instance=ExtResource("onion_braid_5")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -1.38, 2.664, 0.105)
+
+[node name="garlic_braid_6" parent="Outside" instance=ExtResource("garlic_braid_6")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -1.08, 2.664, 0.105)
+
+[node name="right_nails" parent="Outside" instance=ExtResource("right_nails")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 4.42, 2.66, 0.02)
+
+[node name="onion_braid_7" parent="Outside" instance=ExtResource("onion_braid_7")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 4.42, 2.664, 0.105)
+
+[node name="garlic_braid_8" parent="Outside" instance=ExtResource("garlic_braid_8")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 4.62, 2.664, 0.105)
+
+[node name="onion_braid_9" parent="Outside" instance=ExtResource("onion_braid_9")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 5.02, 2.664, 0.105)
+
+[node name="bench" parent="Outside" instance=ExtResource("bench")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 1.78, -0.14, 0.34)
+
+[node name="garlic_basket" parent="Outside" instance=ExtResource("garlic_basket")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 1.42, 0.31, 0.34)
+
+[node name="drying_rack" parent="Outside" instance=ExtResource("drying_rack")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -3.2, -0.14, 1.55)
+
+[node name="collision" parent="." instance=ExtResource("collision")]
+
+[node name="far" parent="." instance=ExtResource("far")]
+
+[node name="roof_shadow" parent="." instance=ExtResource("roof_shadow")]
+
+[node name="wall_shadow" parent="." instance=ExtResource("wall_shadow")]

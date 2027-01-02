@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/五斗柜.res" id="1_v0txu"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fmbjc"]
+size = Vector3(1.0123618, 1.0405084, 0.5021976)
+
+[node name="五斗柜" type="Node3D" unique_id=518824766]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1311052942]
+mesh = ExtResource("1_v0txu")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=1968856246]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=579763430]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6093254e-06, 0.5202542, 0.25090125)
+shape = SubResource("BoxShape3D_fmbjc")

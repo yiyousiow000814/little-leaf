@@ -55,7 +55,9 @@ func mount(holder: Node3D):
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
 	mat.roughness = .89
+	var a08=holder.get_parent().get("a08_ready_ids")
 	for id in FLIGHTS.keys()+STOPS:
+		if a08 is Dictionary and a08.has(id):continue
 		var frame := Node3D.new()
 		frame.name = "Rear"+id
 		frame.transform = frames[id]

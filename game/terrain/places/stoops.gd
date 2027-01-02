@@ -58,7 +58,8 @@ func mount(parent: Node3D, slug: String):
 			row[2]+=moves[str(row[0])][1]
 		if slug=="wheat":
 			var survey=preload("res://terrain/places/village_survey.gd")
-			if str(row[0]) in ["11082","11084","11051","11090"] or survey.MAI_LANDINGS.has(str(row[0])):continue
+			var a08=parent.get("a08_ready_ids")
+			if str(row[0]) in ["11082","11084","11051","11090"] or survey.MAI_LANDINGS.has(str(row[0])) or (a08 is Dictionary and a08.has(str(row[0]))):continue
 			if survey.MAI_MOVES.has(str(row[0])):
 				row=row.duplicate()
 				row[1]+=survey.MAI_MOVES[str(row[0])].x

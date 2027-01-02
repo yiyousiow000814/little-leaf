@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/编盘_0_13_4.res" id="1_orwld"]
+
+[node name="编盘_0_13_4" type="Node3D" unique_id=840026803]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1196794252]
+cast_shadow = 0
+visibility_range_end = 14.0
+visibility_range_end_margin = 1.0
+mesh = ExtResource("1_orwld")

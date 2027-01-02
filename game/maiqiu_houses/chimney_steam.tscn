@@ -1,0 +1,36 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Shader" path="res://maiqiu_houses/day/steam.gdshader" id="1"]
+
+[sub_resource type="ShaderMaterial" id="m"]
+shader = ExtResource("1")
+
+[sub_resource type="QuadMesh" id="q"]
+material = SubResource("m")
+size = Vector2(1, 1)
+
+[sub_resource type="Curve" id="c"]
+_data = [Vector2(0, 0.24), 0.0, 1.4, 0, 0, Vector2(0.5, 0.72), 0.7, 0.7, 0, 0, Vector2(1, 1), 0.4, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Gradient" id="g"]
+offsets = PackedFloat32Array(0, 0.12, 0.55, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.92, 1, 1, 1, 0.7, 1, 1, 1, 0)
+
+[node name="ChimneySteam" type="CPUParticles3D"]
+amount = 16
+lifetime = 6.5
+preprocess = 6.5
+mesh = SubResource("q")
+cast_shadow = 0
+direction = Vector3(0, 1, 0)
+spread = 7.0
+gravity = Vector3(0.1, 0.03, -0.03)
+initial_velocity_min = 0.42
+initial_velocity_max = 0.55
+angle_max = 360.0
+scale_amount_min = 1.0
+scale_amount_max = 1.35
+scale_amount_curve = SubResource("c")
+color_ramp = SubResource("g")
+visibility_range_end = 260.0

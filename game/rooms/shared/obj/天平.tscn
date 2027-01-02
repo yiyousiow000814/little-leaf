@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/天平.res" id="1_dnjok"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_dt7nw"]
+size = Vector3(0.55, 0.33011273, 0.17)
+
+[node name="天平" type="Node3D" unique_id=869362018]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1720702538]
+mesh = ExtResource("1_dnjok")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=740713262]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=1585504736]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1649437, 0.1)
+shape = SubResource("BoxShape3D_dt7nw")

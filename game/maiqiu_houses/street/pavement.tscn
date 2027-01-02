@@ -1,0 +1,238 @@
+[gd_scene load_steps=60 format=3]
+
+[ext_resource type="Script" path="res://maiqiu_houses/street/pavement.gd" id="s"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_223_275.glb" id="pave_223_275"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_224_265.glb" id="pave_224_265"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_224_266.glb" id="pave_224_266"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_224_275.glb" id="pave_224_275"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_225_266.glb" id="pave_225_266"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_225_267.glb" id="pave_225_267"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_226_266.glb" id="pave_226_266"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_226_267.glb" id="pave_226_267"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_226_268.glb" id="pave_226_268"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_227_265.glb" id="pave_227_265"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_227_266.glb" id="pave_227_266"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_227_267.glb" id="pave_227_267"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_227_268.glb" id="pave_227_268"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_227_269.glb" id="pave_227_269"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_227_271.glb" id="pave_227_271"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_228_264.glb" id="pave_228_264"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_228_265.glb" id="pave_228_265"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_228_269.glb" id="pave_228_269"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_228_270.glb" id="pave_228_270"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_228_271.glb" id="pave_228_271"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_229_264.glb" id="pave_229_264"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_229_269.glb" id="pave_229_269"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_229_270.glb" id="pave_229_270"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_229_271.glb" id="pave_229_271"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_230_263.glb" id="pave_230_263"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_230_264.glb" id="pave_230_264"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_230_268.glb" id="pave_230_268"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_230_269.glb" id="pave_230_269"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_231_263.glb" id="pave_231_263"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_231_264.glb" id="pave_231_264"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_231_267.glb" id="pave_231_267"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_231_268.glb" id="pave_231_268"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_232_264.glb" id="pave_232_264"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_232_267.glb" id="pave_232_267"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_232_268.glb" id="pave_232_268"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_232_269.glb" id="pave_232_269"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_233_263.glb" id="pave_233_263"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_233_264.glb" id="pave_233_264"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_233_265.glb" id="pave_233_265"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_233_266.glb" id="pave_233_266"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_233_267.glb" id="pave_233_267"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_233_268.glb" id="pave_233_268"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_233_269.glb" id="pave_233_269"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_233_270.glb" id="pave_233_270"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_233_271.glb" id="pave_233_271"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_234_263.glb" id="pave_234_263"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_234_264.glb" id="pave_234_264"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_234_266.glb" id="pave_234_266"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_234_267.glb" id="pave_234_267"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_235_263.glb" id="pave_235_263"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_235_265.glb" id="pave_235_265"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_235_266.glb" id="pave_235_266"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_236_262.glb" id="pave_236_262"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_236_263.glb" id="pave_236_263"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_236_265.glb" id="pave_236_265"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_237_265.glb" id="pave_237_265"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_237_266.glb" id="pave_237_266"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/street/pave_238_265.glb" id="pave_238_265"]
+
+[node name="Pavement" type="Node3D"]
+script = ExtResource("s")
+
+[node name="pave_223_275" parent="." instance=ExtResource("pave_223_275")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7152, 75.14, 8816)
+
+[node name="pave_224_265" parent="." instance=ExtResource("pave_224_265")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7184, 60.49, 8496)
+
+[node name="pave_224_266" parent="." instance=ExtResource("pave_224_266")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7184, 61.25, 8528)
+
+[node name="pave_224_275" parent="." instance=ExtResource("pave_224_275")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7184, 76.66, 8816)
+
+[node name="pave_225_266" parent="." instance=ExtResource("pave_225_266")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7216, 62.15, 8528)
+
+[node name="pave_225_267" parent="." instance=ExtResource("pave_225_267")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7216, 60.91, 8560)
+
+[node name="pave_226_266" parent="." instance=ExtResource("pave_226_266")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7248, 61.79, 8528)
+
+[node name="pave_226_267" parent="." instance=ExtResource("pave_226_267")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7248, 61.98, 8560)
+
+[node name="pave_226_268" parent="." instance=ExtResource("pave_226_268")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7248, 61.76, 8592)
+
+[node name="pave_227_265" parent="." instance=ExtResource("pave_227_265")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7280, 64.01, 8496)
+
+[node name="pave_227_266" parent="." instance=ExtResource("pave_227_266")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7280, 63.45, 8528)
+
+[node name="pave_227_267" parent="." instance=ExtResource("pave_227_267")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7280, 63.52, 8560)
+
+[node name="pave_227_268" parent="." instance=ExtResource("pave_227_268")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7280, 62.5, 8592)
+
+[node name="pave_227_269" parent="." instance=ExtResource("pave_227_269")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7280, 63.02, 8624)
+
+[node name="pave_227_271" parent="." instance=ExtResource("pave_227_271")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7280, 68.51, 8688)
+
+[node name="pave_228_264" parent="." instance=ExtResource("pave_228_264")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7312, 65.39, 8464)
+
+[node name="pave_228_265" parent="." instance=ExtResource("pave_228_265")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7312, 64.44, 8496)
+
+[node name="pave_228_269" parent="." instance=ExtResource("pave_228_269")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7312, 63.54, 8624)
+
+[node name="pave_228_270" parent="." instance=ExtResource("pave_228_270")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7312, 67.71, 8656)
+
+[node name="pave_228_271" parent="." instance=ExtResource("pave_228_271")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7312, 68.35, 8688)
+
+[node name="pave_229_264" parent="." instance=ExtResource("pave_229_264")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7344, 67.38, 8464)
+
+[node name="pave_229_269" parent="." instance=ExtResource("pave_229_269")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7344, 67.31, 8624)
+
+[node name="pave_229_270" parent="." instance=ExtResource("pave_229_270")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7344, 67.21, 8656)
+
+[node name="pave_229_271" parent="." instance=ExtResource("pave_229_271")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7344, 67.87, 8688)
+
+[node name="pave_230_263" parent="." instance=ExtResource("pave_230_263")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7376, 70.24, 8432)
+
+[node name="pave_230_264" parent="." instance=ExtResource("pave_230_264")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7376, 69.42, 8464)
+
+[node name="pave_230_268" parent="." instance=ExtResource("pave_230_268")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7376, 69.45, 8592)
+
+[node name="pave_230_269" parent="." instance=ExtResource("pave_230_269")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7376, 68.31, 8624)
+
+[node name="pave_231_263" parent="." instance=ExtResource("pave_231_263")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7408, 70.77, 8432)
+
+[node name="pave_231_264" parent="." instance=ExtResource("pave_231_264")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7408, 70.93, 8464)
+
+[node name="pave_231_267" parent="." instance=ExtResource("pave_231_267")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7408, 70.3, 8560)
+
+[node name="pave_231_268" parent="." instance=ExtResource("pave_231_268")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7408, 70.32, 8592)
+
+[node name="pave_232_264" parent="." instance=ExtResource("pave_232_264")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7440, 71.42, 8464)
+
+[node name="pave_232_267" parent="." instance=ExtResource("pave_232_267")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7440, 70.38, 8560)
+
+[node name="pave_232_268" parent="." instance=ExtResource("pave_232_268")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7440, 71.2, 8592)
+
+[node name="pave_232_269" parent="." instance=ExtResource("pave_232_269")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7440, 72.91, 8624)
+
+[node name="pave_233_263" parent="." instance=ExtResource("pave_233_263")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7472, 69.8, 8432)
+
+[node name="pave_233_264" parent="." instance=ExtResource("pave_233_264")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7472, 70.69, 8464)
+
+[node name="pave_233_265" parent="." instance=ExtResource("pave_233_265")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7472, 69.24, 8496)
+
+[node name="pave_233_266" parent="." instance=ExtResource("pave_233_266")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7472, 71.23, 8528)
+
+[node name="pave_233_267" parent="." instance=ExtResource("pave_233_267")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7472, 71.49, 8560)
+
+[node name="pave_233_268" parent="." instance=ExtResource("pave_233_268")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7472, 72.88, 8592)
+
+[node name="pave_233_269" parent="." instance=ExtResource("pave_233_269")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7472, 74.02, 8624)
+
+[node name="pave_233_270" parent="." instance=ExtResource("pave_233_270")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7472, 75.97, 8656)
+
+[node name="pave_233_271" parent="." instance=ExtResource("pave_233_271")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7472, 76.71, 8688)
+
+[node name="pave_234_263" parent="." instance=ExtResource("pave_234_263")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7504, 68.21, 8432)
+
+[node name="pave_234_264" parent="." instance=ExtResource("pave_234_264")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7504, 69.8, 8464)
+
+[node name="pave_234_266" parent="." instance=ExtResource("pave_234_266")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7504, 72.08, 8528)
+
+[node name="pave_234_267" parent="." instance=ExtResource("pave_234_267")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7504, 72.01, 8560)
+
+[node name="pave_235_263" parent="." instance=ExtResource("pave_235_263")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7536, 66.83, 8432)
+
+[node name="pave_235_265" parent="." instance=ExtResource("pave_235_265")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7536, 73.05, 8496)
+
+[node name="pave_235_266" parent="." instance=ExtResource("pave_235_266")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7536, 72.52, 8528)
+
+[node name="pave_236_262" parent="." instance=ExtResource("pave_236_262")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7568, 67.18, 8400)
+
+[node name="pave_236_263" parent="." instance=ExtResource("pave_236_263")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7568, 67.02, 8432)
+
+[node name="pave_236_265" parent="." instance=ExtResource("pave_236_265")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7568, 72.3, 8496)
+
+[node name="pave_237_265" parent="." instance=ExtResource("pave_237_265")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7600, 70.38, 8496)
+
+[node name="pave_237_266" parent="." instance=ExtResource("pave_237_266")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7600, 70.24, 8528)
+
+[node name="pave_238_265" parent="." instance=ExtResource("pave_238_265")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7632, 67.74, 8496)

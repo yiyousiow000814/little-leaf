@@ -24,6 +24,7 @@ static func remove_old(key:int,geo:Array):
 		geo[ch]=keep
 
 var house
+var a18
 var inside:=false
 var last_light:=Vector4.INF
 var last_lamps:=-1.
@@ -48,10 +49,11 @@ func follow(eye:Vector3,world):
 	var q:=to_local(eye)
 	if q.length_squared()>240.*240.:return
 	var rooms=world.get_node_or_null("rooms")
-	var loaded:bool=rooms!=null and rooms.active.has("wheat") and rooms.active.wheat.occupants.has("11082")
-	if inside!=loaded:
-		inside=loaded
-		house.set_interior(inside)
+	if not a18:
+		var loaded:bool=rooms!=null and rooms.active.has("wheat") and rooms.active.wheat.occupants.has("11082")
+		if inside!=loaded:
+			inside=loaded
+			house.set_interior(inside)
 	var sky=world.sky
 	if sky:
 		var light:=Vector4(sky.env.tonemap_exposure,sky.wheat_night(),sky.dusk,sky.rain)
@@ -63,8 +65,14 @@ func follow(eye:Vector3,world):
 			apply_sky(sky)
 	var p:=Vector2(q.x,q.z)
 	var near_floor:=absf(q.y-1.)<2.
-	house.set_open("M1",near_floor and p.distance_to(Vector2(.08,-.165))<2.47)
-	house.set_open("M2",near_floor and p.distance_to(Vector2(2.15,-8.635))<2.47)
+	var front:=near_floor and p.distance_to(Vector2(.08,-.165))<2.47
+	var back:=near_floor and p.distance_to(Vector2(2.15,-8.635))<2.47
+	if a18:
+		a18.set_outer("11082_前门",front)
+		a18.set_outer("11082_后门",back)
+	else:
+		house.set_open("M1",front)
+		house.set_open("M2",back)
 	# Left pedestrian leaf is already open in the approved scene.
 	house.set_open("G1_右",near_floor and p.distance_to(Vector2(.08,5.5))<2.)
 	var vehicle:=near_floor and p.distance_to(Vector2(7.05,5.5))<3.2

@@ -1,0 +1,141 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://rooms/shared/house.gd" id="1_i4gpx"]
+[ext_resource type="PackedScene" path="res://rooms/maiqiu_11082/R1_living/R1_living.tscn" id="2_wqtof"]
+[ext_resource type="Script" path="res://rooms/shared/room.gd" id="3_tk0pf"]
+[ext_resource type="ImageTexture3D" path="res://rooms/maiqiu_11082/R1_living/light_l0.res" id="4_5ub27"]
+[ext_resource type="ImageTexture3D" path="res://rooms/maiqiu_11082/R1_living/light_l1.res" id="5_pbmsv"]
+[ext_resource type="Texture2D" path="res://rooms/maiqiu_11082/R1_living/floor_map.res" id="6_wq4ad"]
+[ext_resource type="PackedScene" path="res://rooms/maiqiu_11082/R2_kitchen/R2_kitchen.tscn" id="7_cos8x"]
+[ext_resource type="ImageTexture3D" path="res://rooms/maiqiu_11082/R2_kitchen/light_l0.res" id="8_v3jap"]
+[ext_resource type="ImageTexture3D" path="res://rooms/maiqiu_11082/R2_kitchen/light_l1.res" id="9_iedi2"]
+[ext_resource type="Texture2D" path="res://rooms/maiqiu_11082/R2_kitchen/floor_map.res" id="10_6nic3"]
+[ext_resource type="PackedScene" path="res://rooms/maiqiu_11082/R3_passage/R3_passage.tscn" id="11_sdc7i"]
+[ext_resource type="ImageTexture3D" path="res://rooms/maiqiu_11082/R3_passage/light_l0.res" id="12_74yiu"]
+[ext_resource type="ImageTexture3D" path="res://rooms/maiqiu_11082/R3_passage/light_l1.res" id="13_mmndd"]
+[ext_resource type="Texture2D" path="res://rooms/maiqiu_11082/R3_passage/floor_map.res" id="14_vqqgq"]
+[ext_resource type="PackedScene" path="res://rooms/maiqiu_11082/R4_bedroom/R4_bedroom.tscn" id="15_blj2t"]
+[ext_resource type="ImageTexture3D" path="res://rooms/maiqiu_11082/R4_bedroom/light_l0.res" id="16_j712i"]
+[ext_resource type="ImageTexture3D" path="res://rooms/maiqiu_11082/R4_bedroom/light_l1.res" id="17_qtamr"]
+[ext_resource type="Texture2D" path="res://rooms/maiqiu_11082/R4_bedroom/floor_map.res" id="18_5vnbv"]
+[ext_resource type="PackedScene" path="res://rooms/maiqiu_11082/R5_bath/R5_bath.tscn" id="19_4omu5"]
+[ext_resource type="ImageTexture3D" path="res://rooms/maiqiu_11082/R5_bath/light_l0.res" id="20_tlfsy"]
+[ext_resource type="ImageTexture3D" path="res://rooms/maiqiu_11082/R5_bath/light_l1.res" id="21_kn107"]
+[ext_resource type="Texture2D" path="res://rooms/maiqiu_11082/R5_bath/floor_map.res" id="22_baads"]
+[ext_resource type="PackedScene" path="res://rooms/maiqiu_11082/R6_store/R6_store.tscn" id="23_lr3pd"]
+[ext_resource type="ImageTexture3D" path="res://rooms/maiqiu_11082/R6_store/light_l0.res" id="24_r5b4h"]
+[ext_resource type="ImageTexture3D" path="res://rooms/maiqiu_11082/R6_store/light_l1.res" id="25_3qwf2"]
+[ext_resource type="Texture2D" path="res://rooms/maiqiu_11082/R6_store/floor_map.res" id="26_t4ny8"]
+
+[node name="inside_11082" type="Node3D" unique_id=157770484]
+script = ExtResource("1_i4gpx")
+plan = {
+"doors": {
+"M4": {
+"hole": [1.49, 3.21, 0.12, true],
+"leaf": ["R2", "动_门_厨房", 90.0],
+"rooms": ["R1", "R2"]
+},
+"M5": {
+"hole": [3.65, 5.34, 0.12, false],
+"leaf": ["R4", "动_室内门", 180.0],
+"rooms": ["R3", "R4"]
+},
+"M6": {
+"hole": [0.48, 5.34, 0.12, false],
+"leaf": ["R5", "动_室内门", 180.0],
+"rooms": ["R3", "R5"]
+},
+"M7": {
+"hole": [-2.37, 5.34, 0.12, false],
+"leaf": ["R6", "动_室内门", 180.0],
+"rooms": ["R3", "R6"]
+}
+},
+"joined": [["R1", "R3"]],
+"outer": {
+"M1": "R1",
+"M2": "R4"
+},
+"rooms": {
+"R1": [-4.95, 0.4, 1.43, 3.96, 0.0, 2.98],
+"R2": [1.55, 0.4, 4.95, 3.96, 0.0, 2.98],
+"R3": [-4.95, 4.08, 4.95, 5.28, 0.0, 2.98],
+"R4": [1.55, 5.4, 4.95, 8.4, 0.0, 2.98],
+"R5": [-0.47, 5.4, 1.43, 8.4, 0.0, 2.98],
+"R6": [-4.95, 5.4, -0.59, 8.4, 0.0, 2.98]
+},
+"windows": {
+"R1": "SW",
+"R2": "S",
+"R4": "EN",
+"R5": "N",
+"R6": "N"
+}
+}
+
+[node name="R1_客厅" type="Node3D" parent="." unique_id=2124221592 instance=ExtResource("2_wqtof")]
+script = ExtResource("3_tk0pf")
+light_l0 = ExtResource("4_5ub27")
+light_l1 = ExtResource("5_pbmsv")
+box_min = Vector3(-5.25, 0, 0.1)
+box_size = Vector3(6.68, 2.98, 3.86)
+ref_light = 0.0638
+window_pos = Vector3(-5.1, 1.525, 2.18)
+floor_map = ExtResource("6_wq4ad")
+floor_rect = Vector4(-4.95, 0.4, 6.375, 3.55)
+
+[node name="R2_厨房" type="Node3D" parent="." unique_id=971093056 instance=ExtResource("7_cos8x")]
+script = ExtResource("3_tk0pf")
+light_l0 = ExtResource("8_v3jap")
+light_l1 = ExtResource("9_iedi2")
+box_min = Vector3(1.55, 0, 0.1)
+box_size = Vector3(3.4, 2.98, 3.86)
+ref_light = 0.0437
+window_pos = Vector3(3.65, 1.525, 0.25)
+floor_map = ExtResource("10_6nic3")
+floor_rect = Vector4(1.55, 0.4, 3.4, 3.55)
+
+[node name="R3_过道" type="Node3D" parent="." unique_id=1410800721 instance=ExtResource("11_sdc7i")]
+script = ExtResource("3_tk0pf")
+light_l0 = ExtResource("12_74yiu")
+light_l1 = ExtResource("13_mmndd")
+box_min = Vector3(-4.95, 0, 4.08)
+box_size = Vector3(9.9, 2.98, 1.2)
+ref_light = 0.0458
+window_pos = Vector3(-1.76, 1.3, 4.02)
+floor_map = ExtResource("14_vqqgq")
+floor_rect = Vector4(-4.95, 4.08, 9.9, 1.2)
+
+[node name="R4_卧室" type="Node3D" parent="." unique_id=187310994 instance=ExtResource("15_blj2t")]
+script = ExtResource("3_tk0pf")
+light_l0 = ExtResource("16_j712i")
+light_l1 = ExtResource("17_qtamr")
+box_min = Vector3(1.55, 0, 5.4)
+box_size = Vector3(3.7, 2.98, 3)
+ref_light = 0.043
+window_pos = Vector3(5.1, 1.525, 6.9)
+floor_map = ExtResource("18_5vnbv")
+floor_rect = Vector4(1.55, 5.4, 3.4, 3)
+
+[node name="R5_洗澡间" type="Node3D" parent="." unique_id=120282228 instance=ExtResource("19_4omu5")]
+script = ExtResource("3_tk0pf")
+light_l0 = ExtResource("20_tlfsy")
+light_l1 = ExtResource("21_kn107")
+box_min = Vector3(-0.47, 0, 5.4)
+box_size = Vector3(1.9, 2.98, 3.3)
+ref_light = 0.025
+window_pos = Vector3(0.48, 1.725, 8.55)
+floor_map = ExtResource("22_baads")
+floor_rect = Vector4(-0.47, 5.4, 1.875, 3)
+
+[node name="R6_放粮食的房间" type="Node3D" parent="." unique_id=1122282118 instance=ExtResource("23_lr3pd")]
+script = ExtResource("3_tk0pf")
+light_l0 = ExtResource("24_r5b4h")
+light_l1 = ExtResource("25_3qwf2")
+box_min = Vector3(-4.95, 0, 5.4)
+box_size = Vector3(4.36, 2.98, 3.3)
+ref_light = 0.0411
+window_pos = Vector3(-2.77, 1.525, 8.55)
+floor_map = ExtResource("26_t4ny8")
+floor_rect = Vector4(-4.95, 5.4, 4.35, 3)

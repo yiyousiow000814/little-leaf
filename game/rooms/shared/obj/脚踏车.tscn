@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/脚踏车.res" id="1_fy2dx"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fj612"]
+size = Vector3(1.7441963, 1.0265, 0.61759096)
+
+[node name="脚踏车" type="Node3D" unique_id=429928317]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1127747039]
+mesh = ExtResource("1_fy2dx")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=192030143]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=912345766]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0055981874, 0.51175, 0)
+shape = SubResource("BoxShape3D_fj612")

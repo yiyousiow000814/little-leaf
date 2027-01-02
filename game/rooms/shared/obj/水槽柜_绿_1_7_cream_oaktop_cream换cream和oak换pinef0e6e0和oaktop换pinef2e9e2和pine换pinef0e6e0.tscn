@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/水槽柜_绿_1_7_cream_oaktop_cream换cream和oak换pinef0e6e0和oaktop换pinef2e9e2和pine换pinef0e6e0.res" id="1_jqauq"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_iksj8"]
+size = Vector3(1.7242785, 1.0008258, 0.616378)
+
+[node name="水槽柜_绿_1_7_cream_oaktop_cream换cream和oak换pinef0e6e0和oaktop换pinef2e9e2和pine换pinef0e6e0" type="Node3D" unique_id=464344373]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=260116472]
+mesh = ExtResource("1_jqauq")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=1508836104]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=1339530218]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.502867e-05, 0.499832, 0.307811)
+shape = SubResource("BoxShape3D_iksj8")

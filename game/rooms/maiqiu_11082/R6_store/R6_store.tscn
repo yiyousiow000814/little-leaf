@@ -1,0 +1,532 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://rooms/shared/room.gd" id="1_ycb4f"]
+[ext_resource type="ImageTexture3D" path="res://rooms/maiqiu_11082/R6_store/light_l0.res" id="2_svlbu"]
+[ext_resource type="ImageTexture3D" path="res://rooms/maiqiu_11082/R6_store/light_l1.res" id="3_0wgbr"]
+[ext_resource type="Texture2D" path="res://rooms/maiqiu_11082/R6_store/floor_map.res" id="4_5w1om"]
+[ext_resource type="PackedScene" path="res://rooms/maiqiu_11082/shell/墙_放粮食的房间前.tscn" id="5_gjuf4"]
+[ext_resource type="PackedScene" path="res://rooms/maiqiu_11082/shell/墙_放粮食的房间后.tscn" id="6_sqxae"]
+[ext_resource type="PackedScene" path="res://rooms/maiqiu_11082/shell/墙_放粮食的房间左.tscn" id="7_0wj7x"]
+[ext_resource type="PackedScene" path="res://rooms/maiqiu_11082/shell/墙_放粮食的房间右.tscn" id="8_jtvfc"]
+[ext_resource type="PackedScene" path="res://rooms/maiqiu_11082/shell/地_放粮食的房间.tscn" id="9_gc3xk"]
+[ext_resource type="PackedScene" path="res://rooms/maiqiu_11082/shell/顶_放粮食的房间.tscn" id="10_yo3ur"]
+[ext_resource type="PackedScene" path="res://rooms/maiqiu_11082/shell/踢脚_放粮食的房间.tscn" id="11_b7rtu"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/梁_3_02.tscn" id="12_n0tme"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/窗_白框四扇_1_62_1_15_2_0_782.tscn" id="13_kyywg"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/玻璃_窗_1_62_1_15.tscn" id="14_b60sw"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/窗台_橡木_1_62_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.tscn" id="15_4wp16"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/门套_橡木_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.tscn" id="16_yq7fx"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/梁钩.tscn" id="17_tc1j6"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/木窗帘杆_2_15_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.tscn" id="18_yctic"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/粮架_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.tscn" id="19_4cnfg"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/陶缸_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.tscn" id="20_ynlj0"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/布袋.tscn" id="21_8pdwo"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/罐_麦_0_25_0_075.tscn" id="22_te267"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/罐_豆_0_25_0_075.tscn" id="23_apgjl"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/藤篮_0_4_0_3_0_15_0_straw换strawdcc8a4.tscn" id="24_rqc60"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/罐_果酱_布_0_14_0_052.tscn" id="25_amw7i"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/苹果_0.tscn" id="26_v0scp"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/苹果_1.tscn" id="27_u3gqn"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/苹果_2.tscn" id="28_xg8ps"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/洋葱_0.tscn" id="29_ulfkm"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/洋葱_1.tscn" id="30_5lng8"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/洋葱_2.tscn" id="31_s05v5"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/木箱_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.tscn" id="32_dldvk"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/南瓜_0_13.tscn" id="33_p3fft"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/木箱_0_56_0_46_0_42_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.tscn" id="34_ik00h"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/木箱_0_52_0_42_0_36_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.tscn" id="35_w8hsn"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/木箱_0_68_0_48_0_44_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.tscn" id="36_ine86"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/马灯.tscn" id="37_uhui8"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/木箱_0_6_0_42_0_36_0_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.tscn" id="38_q2xv2"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/南瓜_0_085_#e6c26a.tscn" id="39_pkvt0"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/草编筐_0_24_0_34_1_straw换strawdcc8a4.tscn" id="40_t4tm5"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/木柴堆_0_9_0_62.tscn" id="41_o4ixw"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/雪铲.tscn" id="42_rjldc"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/开关.tscn" id="43_3g4ki"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/梯子_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.tscn" id="44_43k62"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/动_长窗帘_1_4_#a9bd9f_linen换linenb4c2c6.tscn" id="45_oyigd"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/动_室内门_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5.tscn" id="46_w7nj5"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/动_蒜辫.tscn" id="47_pw3uc"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/动_洋葱串.tscn" id="48_biqhu"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/动_搪瓷灯_glazegreen换glazegreen.tscn" id="49_ndwmw"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_d6hrn"]
+size = Vector3(2.105, 2.98, 0.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_4oooi"]
+size = Vector3(0.95, 0.78, 0.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_88w1e"]
+size = Vector3(1.305, 2.98, 0.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_r14hi"]
+size = Vector3(1.37, 2.98, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_s3rq6"]
+size = Vector3(1.62, 0.88, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0hmnh"]
+size = Vector3(1.62, 0.95, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5dwdm"]
+size = Vector3(1.37, 2.98, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_c7ynf"]
+size = Vector3(0.4, 2.98, 3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ghot2"]
+size = Vector3(0.06, 2.98, 3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_kjhrd"]
+size = Vector3(4.46, 0.1, 3.1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xrtbf"]
+size = Vector3(4.36, 0.1, 3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_boyxi"]
+size = Vector3(2.105, 2.98, 0.06)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hsihi"]
+size = Vector3(0.95, 0.78, 0.06)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_0a3jo"]
+size = Vector3(1.305, 2.98, 0.06)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_5c4uq"]
+size = Vector3(1.37, 2.98, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_by8rg"]
+size = Vector3(1.62, 0.88, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ryvkf"]
+size = Vector3(1.62, 0.95, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_vmg2d"]
+size = Vector3(1.62, 1.15, 0.065)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7a2xc"]
+size = Vector3(1.37, 2.98, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8svh4"]
+size = Vector3(0.4, 2.98, 3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_jiv4x"]
+size = Vector3(0.06, 2.98, 3)
+
+[node name="R6_放粮食的房间" type="Node3D" unique_id=1122282118]
+script = ExtResource("1_ycb4f")
+light_l0 = ExtResource("2_svlbu")
+light_l1 = ExtResource("3_0wgbr")
+box_min = Vector3(-4.95, 0, 5.4)
+box_size = Vector3(4.36, 2.98, 3.3)
+ref_light = 0.0411
+window_pos = Vector3(-2.77, 1.525, 8.55)
+floor_map = ExtResource("4_5w1om")
+floor_rect = Vector4(-4.95, 5.4, 4.35, 3)
+
+[node name="房壳" type="Node3D" parent="." unique_id=1839799974]
+
+[node name="R6-001 墙_放粮食的房间前" type="Node3D" parent="房壳" unique_id=714734243 instance=ExtResource("5_gjuf4")]
+metadata/no = "R6-001"
+
+[node name="R6-002 墙_放粮食的房间后" type="Node3D" parent="房壳" unique_id=1877477178 instance=ExtResource("6_sqxae")]
+metadata/no = "R6-002"
+
+[node name="R6-003 墙_放粮食的房间左" type="Node3D" parent="房壳" unique_id=1420550583 instance=ExtResource("7_0wj7x")]
+metadata/no = "R6-003"
+
+[node name="R6-004 墙_放粮食的房间右" type="Node3D" parent="房壳" unique_id=2021900846 instance=ExtResource("8_jtvfc")]
+metadata/no = "R6-004"
+
+[node name="R6-005 地_放粮食的房间" type="Node3D" parent="房壳" unique_id=1124372375 instance=ExtResource("9_gc3xk")]
+metadata/no = "R6-005"
+
+[node name="R6-006 顶_放粮食的房间" type="Node3D" parent="房壳" unique_id=1930683264 instance=ExtResource("10_yo3ur")]
+metadata/no = "R6-006"
+
+[node name="R6-007 踢脚_放粮食的房间" type="Node3D" parent="房壳" unique_id=537192061 instance=ExtResource("11_b7rtu")]
+metadata/no = "R6-007"
+
+[node name="R6-008 梁_3_02" type="Node3D" parent="房壳" unique_id=128755695 instance=ExtResource("12_n0tme")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.3, 2.98, -6.9)
+metadata/no = "R6-008"
+
+[node name="R6-009 梁_3_02" type="Node3D" parent="房壳" unique_id=578676036 instance=ExtResource("12_n0tme")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3.3, 2.98, -6.9)
+metadata/no = "R6-009"
+
+[node name="R6-010 梁_3_02" type="Node3D" parent="房壳" unique_id=669708451 instance=ExtResource("12_n0tme")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.3, 2.98, -6.9)
+metadata/no = "R6-010"
+
+[node name="R6-011 梁_3_02" type="Node3D" parent="房壳" unique_id=404598360 instance=ExtResource("12_n0tme")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.3, 2.98, -6.9)
+metadata/no = "R6-011"
+
+[node name="R6-012 窗_白框四扇_1_62_1_15_2_0_782" type="Node3D" parent="房壳" unique_id=1710618664 instance=ExtResource("13_kyywg")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2.77, 0.95, -8.794)
+metadata/no = "R6-012"
+
+[node name="R6-013 玻璃_窗_1_62_1_15" type="Node3D" parent="房壳" unique_id=1560434679 instance=ExtResource("14_b60sw")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2.77, 0.95, -8.794)
+metadata/no = "R6-013"
+
+[node name="R6-014 窗台_橡木_1_62_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5" type="Node3D" parent="房壳" unique_id=1273625552 instance=ExtResource("15_4wp16")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2.77, 0.95, -8.794)
+metadata/no = "R6-014"
+
+[node name="R6-018 门套_橡木_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5" type="Node3D" parent="房壳" unique_id=1722363848 instance=ExtResource("16_yq7fx")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2.37, 0, -5.4)
+metadata/no = "R6-018"
+
+[node name="R6-066 梁钩" type="Node3D" parent="房壳" unique_id=1152868238 instance=ExtResource("17_tc1j6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3, 2.823, -6.15)
+metadata/no = "R6-066"
+
+[node name="R6-068 梁钩" type="Node3D" parent="房壳" unique_id=2108837643 instance=ExtResource("17_tc1j6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3, 2.823, -7.55)
+metadata/no = "R6-068"
+
+[node name="R6-070 梁钩" type="Node3D" parent="房壳" unique_id=1114069125 instance=ExtResource("17_tc1j6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3, 2.823, -6.15)
+metadata/no = "R6-070"
+
+[node name="R6-072 梁钩" type="Node3D" parent="房壳" unique_id=1413852005 instance=ExtResource("17_tc1j6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3, 2.823, -7.55)
+metadata/no = "R6-072"
+
+[node name="家具和物品" type="Node3D" parent="." unique_id=916576073]
+
+[node name="R6-015 木窗帘杆_2_15_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5" type="Node3D" parent="家具和物品" unique_id=625306856 instance=ExtResource("18_yctic")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.77, 2.22, -8.315)
+metadata/no = "R6-015"
+
+[node name="R6-020 粮架_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5" type="Node3D" parent="家具和物品" unique_id=2120349504 instance=ExtResource("19_4cnfg")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.592, 0, -7.75)
+metadata/no = "R6-020"
+
+[node name="R6-021 陶缸_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5" type="Node3D" parent="家具和物品" unique_id=1686203494 instance=ExtResource("20_ynlj0")]
+transform = Transform3D(-0.86603, 0, -0.5, 0, 1, 0, 0.5, 0, -0.86603, -0.792, 0.164, -8.05)
+metadata/no = "R6-021"
+
+[node name="R6-022 陶缸_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5" type="Node3D" parent="家具和物品" unique_id=128253796 instance=ExtResource("20_ynlj0")]
+transform = Transform3D(0.34202, 0, -0.93969, 0, 1, 0, 0.93969, 0, 0.34202, -0.792, 0.164, -7.65)
+metadata/no = "R6-022"
+
+[node name="R6-023 布袋" type="Node3D" parent="家具和物品" unique_id=1808845881 instance=ExtResource("21_8pdwo")]
+transform = Transform3D(0.9703, 0, -0.24192, 0, 1, 0, 0.24192, 0, 0.9703, -0.792, 0.164, -7.37)
+metadata/no = "R6-023"
+
+[node name="R6-024 罐_麦_0_25_0_075" type="Node3D" parent="家具和物品" unique_id=745230376 instance=ExtResource("22_te267")]
+transform = Transform3D(-0.99452, 0, -0.10453, 0, 1, 0, 0.10453, 0, -0.99452, -0.792, 0.624, -8.17)
+metadata/no = "R6-024"
+
+[node name="R6-025 罐_麦_0_25_0_075" type="Node3D" parent="家具和物品" unique_id=1203363948 instance=ExtResource("22_te267")]
+transform = Transform3D(-0.66913, 0, -0.74314, 0, 1, 0, 0.74314, 0, -0.66913, -0.792, 0.624, -7.96)
+metadata/no = "R6-025"
+
+[node name="R6-026 罐_豆_0_25_0_075" type="Node3D" parent="家具和物品" unique_id=1336387238 instance=ExtResource("23_apgjl")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.792, 0.624, -7.75)
+metadata/no = "R6-026"
+
+[node name="R6-027 罐_豆_0_25_0_075" type="Node3D" parent="家具和物品" unique_id=1128840145 instance=ExtResource("23_apgjl")]
+transform = Transform3D(0.66913, 0, -0.74314, 0, 1, 0, 0.74314, 0, 0.66913, -0.792, 0.624, -7.54)
+metadata/no = "R6-027"
+
+[node name="R6-028 罐_麦_0_25_0_075" type="Node3D" parent="家具和物品" unique_id=1595228252 instance=ExtResource("22_te267")]
+transform = Transform3D(0.99452, 0, -0.10453, 0, 1, 0, 0.10453, 0, 0.99452, -0.792, 0.624, -7.33)
+metadata/no = "R6-028"
+
+[node name="R6-029 藤篮_0_4_0_3_0_15_0_straw换strawdcc8a4" type="Node3D" parent="家具和物品" unique_id=203392895 instance=ExtResource("24_rqc60")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.792, 1.084, -8.01)
+metadata/no = "R6-029"
+
+[node name="R6-030 藤篮_0_4_0_3_0_15_0_straw换strawdcc8a4" type="Node3D" parent="家具和物品" unique_id=275797169 instance=ExtResource("24_rqc60")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.792, 1.084, -7.51)
+metadata/no = "R6-030"
+
+[node name="R6-031 罐_果酱_布_0_14_0_052" type="Node3D" parent="家具和物品" unique_id=1229004492 instance=ExtResource("25_amw7i")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.792, 1.524, -8.18)
+metadata/no = "R6-031"
+
+[node name="R6-032 罐_果酱_布_0_14_0_052" type="Node3D" parent="家具和物品" unique_id=1334237802 instance=ExtResource("25_amw7i")]
+transform = Transform3D(0.64279, 0, -0.76604, 0, 1, 0, 0.76604, 0, 0.64279, -0.792, 1.524, -8.008)
+metadata/no = "R6-032"
+
+[node name="R6-033 罐_果酱_布_0_14_0_052" type="Node3D" parent="家具和物品" unique_id=174708252 instance=ExtResource("25_amw7i")]
+transform = Transform3D(0.98481, 0, -0.17365, 0, 1, 0, 0.17365, 0, 0.98481, -0.792, 1.524, -7.836)
+metadata/no = "R6-033"
+
+[node name="R6-034 罐_果酱_布_0_14_0_052" type="Node3D" parent="家具和物品" unique_id=1689786230 instance=ExtResource("25_amw7i")]
+transform = Transform3D(0.86603, 0, 0.5, 0, 1, 0, -0.5, 0, 0.86603, -0.792, 1.524, -7.664)
+metadata/no = "R6-034"
+
+[node name="R6-035 罐_果酱_布_0_14_0_052" type="Node3D" parent="家具和物品" unique_id=576509162 instance=ExtResource("25_amw7i")]
+transform = Transform3D(0.34202, 0, 0.93969, 0, 1, 0, -0.93969, 0, 0.34202, -0.792, 1.524, -7.492)
+metadata/no = "R6-035"
+
+[node name="R6-036 罐_果酱_布_0_14_0_052" type="Node3D" parent="家具和物品" unique_id=1257883652 instance=ExtResource("25_amw7i")]
+transform = Transform3D(-0.34202, 0, 0.93969, 0, 1, 0, -0.93969, 0, -0.34202, -0.792, 1.524, -7.32)
+metadata/no = "R6-036"
+
+[node name="R6-037 苹果_0" type="Node3D" parent="家具和物品" unique_id=276629762 instance=ExtResource("26_v0scp")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.732, 1.104, -8.1)
+metadata/no = "R6-037"
+
+[node name="R6-038 苹果_1" type="Node3D" parent="家具和物品" unique_id=102796343 instance=ExtResource("27_u3gqn")]
+transform = Transform3D(0.76604, 0, -0.64279, 0, 1, 0, 0.64279, 0, 0.76604, -0.832, 1.104, -8.01)
+metadata/no = "R6-038"
+
+[node name="R6-039 苹果_2" type="Node3D" parent="家具和物品" unique_id=1245147029 instance=ExtResource("28_xg8ps")]
+transform = Transform3D(0.98481, 0, 0.17365, 0, 1, 0, -0.17365, 0, 0.98481, -0.732, 1.104, -7.93)
+metadata/no = "R6-039"
+
+[node name="R6-040 苹果_0" type="Node3D" parent="家具和物品" unique_id=1879985098 instance=ExtResource("26_v0scp")]
+transform = Transform3D(0.5, 0, 0.86603, 0, 1, 0, -0.86603, 0, 0.5, -0.852, 1.104, -8.08)
+metadata/no = "R6-040"
+
+[node name="R6-041 苹果_1" type="Node3D" parent="家具和物品" unique_id=1425858332 instance=ExtResource("27_u3gqn")]
+transform = Transform3D(-0.34202, 0, 0.93969, 0, 1, 0, -0.93969, 0, -0.34202, -0.762, 1.169, -8.01)
+metadata/no = "R6-041"
+
+[node name="R6-042 洋葱_0" type="Node3D" parent="家具和物品" unique_id=1300867735 instance=ExtResource("29_ulfkm")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.742, 1.104, -7.61)
+metadata/no = "R6-042"
+
+[node name="R6-043 洋葱_1" type="Node3D" parent="家具和物品" unique_id=34275229 instance=ExtResource("30_5lng8")]
+transform = Transform3D(0.76604, 0, -0.64279, 0, 1, 0, 0.64279, 0, 0.76604, -0.842, 1.104, -7.51)
+metadata/no = "R6-043"
+
+[node name="R6-044 洋葱_2" type="Node3D" parent="家具和物品" unique_id=1516440914 instance=ExtResource("31_s05v5")]
+transform = Transform3D(0.98481, 0, 0.17365, 0, 1, 0, -0.17365, 0, 0.98481, -0.742, 1.104, -7.42)
+metadata/no = "R6-044"
+
+[node name="R6-045 洋葱_0" type="Node3D" parent="家具和物品" unique_id=288690146 instance=ExtResource("29_ulfkm")]
+transform = Transform3D(0.5, 0, 0.86603, 0, 1, 0, -0.86603, 0, 0.5, -0.852, 1.104, -7.59)
+metadata/no = "R6-045"
+
+[node name="R6-046 洋葱_1" type="Node3D" parent="家具和物品" unique_id=1921209735 instance=ExtResource("30_5lng8")]
+transform = Transform3D(-0.34202, 0, 0.93969, 0, 1, 0, -0.93969, 0, -0.34202, -0.782, 1.164, -7.5)
+metadata/no = "R6-046"
+
+[node name="R6-047 木箱_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5" type="Node3D" parent="家具和物品" unique_id=1614371599 instance=ExtResource("32_dldvk")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -4.55, 0, -5.43)
+metadata/no = "R6-047"
+
+[node name="R6-048 南瓜_0_13" type="Node3D" parent="家具和物品" unique_id=1817328678 instance=ExtResource("33_p3fft")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -4.57, 0.554, -5.68)
+metadata/no = "R6-048"
+
+[node name="R6-049 木箱_0_56_0_46_0_42_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5" type="Node3D" parent="家具和物品" unique_id=599179213 instance=ExtResource("34_ik00h")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.32, 0, -5.43)
+metadata/no = "R6-049"
+
+[node name="R6-050 木箱_0_52_0_42_0_36_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5" type="Node3D" parent="家具和物品" unique_id=1407878312 instance=ExtResource("35_w8hsn")]
+transform = Transform3D(-0.99756, 0, -0.06976, 0, 1, 0, 0.06976, 0, -0.99756, -1.34, 0.477, -5.43)
+metadata/no = "R6-050"
+
+[node name="R6-051 木箱_0_68_0_48_0_44_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5" type="Node3D" parent="家具和物品" unique_id=1612003487 instance=ExtResource("36_ine86")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.05, 0, -7.24)
+metadata/no = "R6-051"
+
+[node name="R6-052 马灯" type="Node3D" parent="家具和物品" unique_id=285026972 instance=ExtResource("37_uhui8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.86, 0.494, -7)
+metadata/no = "R6-052"
+
+[node name="R6-053 木箱_0_6_0_42_0_36_0_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5" type="Node3D" parent="家具和物品" unique_id=1356251154 instance=ExtResource("38_q2xv2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.05, 0, -6.7)
+metadata/no = "R6-053"
+
+[node name="R6-054 洋葱_0" type="Node3D" parent="家具和物品" unique_id=1309366444 instance=ExtResource("29_ulfkm")]
+transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -3.22, 0.245, -6.57)
+metadata/no = "R6-054"
+
+[node name="R6-055 南瓜_0_085_#e6c26a" type="Node3D" parent="家具和物品" unique_id=1168099028 instance=ExtResource("39_pkvt0")]
+transform = Transform3D(0.682, 0, 0.73135, 0, 1, 0, -0.73135, 0, 0.682, -3.03, 0.255, -6.58)
+metadata/no = "R6-055"
+
+[node name="R6-056 洋葱_2" type="Node3D" parent="家具和物品" unique_id=757773797 instance=ExtResource("31_s05v5")]
+transform = Transform3D(-0.09068, 0, 1.29683, 0, 1.3, 0, -1.29683, 0, -0.09068, -2.86, 0.245, -6.56)
+metadata/no = "R6-056"
+
+[node name="R6-057 南瓜_0_085_#e6c26a" type="Node3D" parent="家具和物品" unique_id=1275918748 instance=ExtResource("39_pkvt0")]
+transform = Transform3D(-0.77715, 0, 0.62932, 0, 1, 0, -0.62932, 0, -0.77715, -3.15, 0.245, -6.41)
+metadata/no = "R6-057"
+
+[node name="R6-058 洋葱_1" type="Node3D" parent="家具和物品" unique_id=1586443609 instance=ExtResource("30_5lng8")]
+transform = Transform3D(-1.28735, 0, -0.18092, 0, 1.3, 0, 0.18092, 0, -1.28735, -2.94, 0.255, -6.4)
+metadata/no = "R6-058"
+
+[node name="R6-059 草编筐_0_24_0_34_1_straw换strawdcc8a4" type="Node3D" parent="家具和物品" unique_id=1567957708 instance=ExtResource("40_t4tm5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.66, 0, -8.08)
+metadata/no = "R6-059"
+
+[node name="R6-060 草编筐_0_24_0_34_1_straw换strawdcc8a4" type="Node3D" parent="家具和物品" unique_id=1240822187 instance=ExtResource("40_t4tm5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.66, 0, -7.56)
+metadata/no = "R6-060"
+
+[node name="R6-061 布袋" type="Node3D" parent="家具和物品" unique_id=1558229022 instance=ExtResource("21_8pdwo")]
+transform = Transform3D(1.17462, 0, 0.42753, 0, 1.25, 0, -0.42753, 0, 1.17462, -4.66, 0, -6.95)
+metadata/no = "R6-061"
+
+[node name="R6-062 布袋" type="Node3D" parent="家具和物品" unique_id=1522528133 instance=ExtResource("21_8pdwo")]
+transform = Transform3D(0, 0, 1.1, 0, 1.1, 0, -1.1, 0, 0, -4.28, 0, -6.72)
+metadata/no = "R6-062"
+
+[node name="R6-063 布袋" type="Node3D" parent="家具和物品" unique_id=1976647421 instance=ExtResource("21_8pdwo")]
+transform = Transform3D(-0.99593, 0, 0.575, 0, 1.15, 0, -0.575, 0, -0.99593, -4.64, 0, -6.48)
+metadata/no = "R6-063"
+
+[node name="R6-064 木柴堆_0_9_0_62" type="Node3D" parent="家具和物品" unique_id=216093528 instance=ExtResource("41_o4ixw")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -3.8, 0, -5.42)
+metadata/no = "R6-064"
+
+[node name="R6-065 雪铲" type="Node3D" parent="家具和物品" unique_id=145028200 instance=ExtResource("42_rjldc")]
+transform = Transform3D(0, -0.05234, 0.99863, 0, 0.99863, 0.05234, -1, 0, 0, -4.88, 0, -7.28)
+metadata/no = "R6-065"
+
+[node name="R6-075 开关" type="Node3D" parent="家具和物品" unique_id=297222403 instance=ExtResource("43_3g4ki")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.76, 1.2, -5.401)
+metadata/no = "R6-075"
+
+[node name="R6-076 梯子_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5" type="Node3D" parent="家具和物品" unique_id=1651930496 instance=ExtResource("44_43k62")]
+transform = Transform3D(0, 0.08716, -0.99619, 0, 0.99619, 0.08716, 1, 0, 0, -0.79, 0, -6.72)
+metadata/no = "R6-076"
+
+[node name="会动的" type="Node3D" parent="." unique_id=659514742]
+
+[node name="R6-016 动_长窗帘_1_4_#a9bd9f_linen换linenb4c2c6" type="Node3D" parent="会动的" unique_id=351667184 instance=ExtResource("45_oyigd")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.86, 2.22, -8.315)
+metadata/no = "R6-016"
+
+[node name="R6-017 动_长窗帘_1_4_#a9bd9f_linen换linenb4c2c6" type="Node3D" parent="会动的" unique_id=157801643 instance=ExtResource("45_oyigd")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.68, 2.22, -8.315)
+metadata/no = "R6-017"
+
+[node name="R6-019 动_室内门_oak换oak9aa3b5和oaktop换oaktop9fa2ae和pine换oak9aa3b5" type="Node3D" parent="会动的" unique_id=651674016 instance=ExtResource("46_w7nj5")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.919, 0, -5.355)
+metadata/no = "R6-019"
+
+[node name="R6-067 动_蒜辫" type="Node3D" parent="会动的" unique_id=1315320715 instance=ExtResource("47_pw3uc")]
+transform = Transform3D(-0.97237, 0, -0.23345, 0, 1, 0, 0.23345, 0, -0.97237, -4.3, 2.745, -6.15)
+metadata/no = "R6-067"
+
+[node name="R6-069 动_蒜辫" type="Node3D" parent="会动的" unique_id=1156171798 instance=ExtResource("47_pw3uc")]
+transform = Transform3D(0.76041, 0, -0.64945, 0, 1, 0, 0.64945, 0, 0.76041, -4.3, 2.745, -7.55)
+metadata/no = "R6-069"
+
+[node name="R6-071 动_洋葱串" type="Node3D" parent="会动的" unique_id=533743948 instance=ExtResource("48_biqhu")]
+transform = Transform3D(-0.97237, 0, -0.23345, 0, 1, 0, 0.23345, 0, -0.97237, -1.3, 2.76, -6.15)
+metadata/no = "R6-071"
+
+[node name="R6-073 动_洋葱串" type="Node3D" parent="会动的" unique_id=1348551614 instance=ExtResource("48_biqhu")]
+transform = Transform3D(0.76041, 0, -0.64945, 0, 1, 0, 0.64945, 0, 0.76041, -1.3, 2.76, -7.55)
+metadata/no = "R6-073"
+
+[node name="R6-074 动_搪瓷灯_glazegreen换glazegreen" type="Node3D" parent="会动的" unique_id=1439266228 instance=ExtResource("49_ndwmw")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3, 2.822, -6.9)
+metadata/no = "R6-074"
+
+[node name="挡光" type="Node3D" parent="." unique_id=859497715]
+
+[node name="挡光_前墙" type="MeshInstance3D" parent="挡光" unique_id=208353179]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.8975, 1.49, -5.37)
+cast_shadow = 3
+mesh = SubResource("BoxMesh_d6hrn")
+
+[node name="挡光_前墙M7上" type="MeshInstance3D" parent="挡光" unique_id=742440336]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.37, 2.59, -5.37)
+cast_shadow = 3
+mesh = SubResource("BoxMesh_4oooi")
+
+[node name="@MeshInstance3D@13" type="MeshInstance3D" parent="挡光" unique_id=558477083]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2425, 1.49, -5.37)
+cast_shadow = 3
+mesh = SubResource("BoxMesh_88w1e")
+
+[node name="挡光_后墙" type="MeshInstance3D" parent="挡光" unique_id=834078168]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.265, 1.49, -8.6)
+cast_shadow = 3
+mesh = SubResource("BoxMesh_r14hi")
+
+[node name="挡光_后墙C6上" type="MeshInstance3D" parent="挡光" unique_id=1422470521]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.77, 2.54, -8.6)
+cast_shadow = 3
+mesh = SubResource("BoxMesh_s3rq6")
+
+[node name="挡光_后墙C6下" type="MeshInstance3D" parent="挡光" unique_id=1254318574]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.77, 0.475, -8.6)
+cast_shadow = 3
+mesh = SubResource("BoxMesh_0hmnh")
+
+[node name="@MeshInstance3D@15" type="MeshInstance3D" parent="挡光" unique_id=1820311308]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.275, 1.49, -8.6)
+cast_shadow = 3
+mesh = SubResource("BoxMesh_5dwdm")
+
+[node name="挡光_左墙" type="MeshInstance3D" parent="挡光" unique_id=1145214852]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.15, 1.49, -6.9)
+cast_shadow = 3
+mesh = SubResource("BoxMesh_c7ynf")
+
+[node name="挡光_右墙" type="MeshInstance3D" parent="挡光" unique_id=907931633]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.56, 1.49, -6.9)
+cast_shadow = 3
+mesh = SubResource("BoxMesh_ghot2")
+
+[node name="挡光_顶" type="MeshInstance3D" parent="挡光" unique_id=613845653]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.77, 3.05, -6.9)
+cast_shadow = 3
+mesh = SubResource("BoxMesh_kjhrd")
+
+[node name="墙地碰撞" type="StaticBody3D" parent="." unique_id=226547931]
+
+[node name="地" type="CollisionShape3D" parent="墙地碰撞" unique_id=292637357]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.77, -0.05, -6.9)
+shape = SubResource("BoxShape3D_xrtbf")
+
+[node name="前墙" type="CollisionShape3D" parent="墙地碰撞" unique_id=1458768065]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.8975, 1.49, -5.37)
+shape = SubResource("BoxShape3D_boyxi")
+
+[node name="前墙M7上" type="CollisionShape3D" parent="墙地碰撞" unique_id=574370822]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.37, 2.59, -5.37)
+shape = SubResource("BoxShape3D_hsihi")
+
+[node name="@CollisionShape3D@12" type="CollisionShape3D" parent="墙地碰撞" unique_id=1555710218]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2425, 1.49, -5.37)
+shape = SubResource("BoxShape3D_0a3jo")
+
+[node name="后墙" type="CollisionShape3D" parent="墙地碰撞" unique_id=713439278]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.265, 1.49, -8.6)
+shape = SubResource("BoxShape3D_5c4uq")
+
+[node name="后墙C6上" type="CollisionShape3D" parent="墙地碰撞" unique_id=85540478]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.77, 2.54, -8.6)
+shape = SubResource("BoxShape3D_by8rg")
+
+[node name="后墙C6下" type="CollisionShape3D" parent="墙地碰撞" unique_id=349538594]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.77, 0.475, -8.6)
+shape = SubResource("BoxShape3D_ryvkf")
+
+[node name="窗C6" type="CollisionShape3D" parent="墙地碰撞" unique_id=2134086565]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.77, 1.525, -8.6575)
+shape = SubResource("BoxShape3D_vmg2d")
+
+[node name="@CollisionShape3D@14" type="CollisionShape3D" parent="墙地碰撞" unique_id=1876192360]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.275, 1.49, -8.6)
+shape = SubResource("BoxShape3D_7a2xc")
+
+[node name="左墙" type="CollisionShape3D" parent="墙地碰撞" unique_id=830338673]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.15, 1.49, -6.9)
+shape = SubResource("BoxShape3D_8svh4")
+
+[node name="右墙" type="CollisionShape3D" parent="墙地碰撞" unique_id=2025597069]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.56, 1.49, -6.9)
+shape = SubResource("BoxShape3D_jiv4x")
+
+[node name="灯的光1" type="OmniLight3D" parent="." unique_id=1651592529]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3, 1.93, -6.9)
+light_color = Color(1, 0.76862746, 0.47843137, 1)
+light_energy = 0.0
+omni_range = 5.25
