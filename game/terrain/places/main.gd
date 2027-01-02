@@ -895,6 +895,11 @@ func detailed(rows, files, limit:=FULL_BATCH,mai_ready_snapshot:bool=false,a08_r
 					panel[0][Mesh.ARRAY_TEX_UV2]=lane[4].to_vector2_array()
 					meshes.append(panel)
 				var final_geo:Array=baked.geometry
+				# Crop the verified old Cobbles page only after the authored A12/A16 streams are present.
+				if source=="terrain/places/junctions.bin" and rows[i+1]==6514775:
+					if not preload("res://terrain/places/mai_bay_road.gd").apply(final_geo):
+						mai_job_status["fault"]="Maiqiu A12 bay road clip: source stream changed"
+						return []
 				if not final_geo[0].is_empty():
 					if rows[i+1] in [4657422,5008170,5714268,5735881,6514775,7010570]:
 						meshes.append(surface(final_geo[0],final_geo[1],final_geo[2],mai_paving))
