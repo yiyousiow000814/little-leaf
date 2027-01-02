@@ -7,7 +7,7 @@ def comps(path):
     "拆成一件一件：[点, 面, 每面三角的UV, 料号]；料"
     O=[];M={}
     for i,(V,F,N,U,t,sz,c) in enumerate(load(path)):
-        M[str(i)]=('tex/'+os.path.basename(t) if t else None,sz,None if t else '#%02x%02x%02x'%tuple(int(255*(q*12.92 if q<.0031308 else 1.055*q**(1/2.4)-.055)+.5) for q in c[:3]))
+        M[str(i)]=('tex/'+os.path.basename(t) if isinstance(t,str) else None,sz,None if t else '#%02x%02x%02x'%tuple(int(255*(q*12.92 if q<.0031308 else 1.055*q**(1/2.4)-.055)+.5) for q in (c or [1,1,1])[:3]))
         _,a,inv=np.unique(np.round(V,4),axis=0,return_index=True,return_inverse=True);inv=inv.ravel();G=inv[F];ok=(G[:,0]!=G[:,1])&(G[:,1]!=G[:,2])&(G[:,0]!=G[:,2]);G=G[ok];UU=U[F[ok]];k=_cc(coo_matrix((np.ones(len(G)*2),(np.r_[G[:,0],G[:,1]],np.r_[G[:,1],G[:,2]])),(len(a),)*2))[1][G[:,0]]
         for q in np.unique(k): I=k==q;u,g=np.unique(G[I],return_inverse=True);O.append(dict(V=V[a][u],F=g.reshape(-1,3),U=UU[I],m=str(i)))
     return O,M
@@ -27,7 +27,7 @@ def prism(c):
     n=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]);b=((P[F].mean(1)-P.mean(0))*n).sum(1)<0;F[b]=F[b][:,::-1];Uu=np.array([((Q_[1]+Q_[2]),Q_[0]) for Q_ in (s*h)]);return P,F,Uu[F]
 def deci(c,want):
     me=bpy.data.meshes.new('a');me.from_pydata(c['V'].tolist(),[],c['F'].tolist());l=me.uv_layers.new(name='UV');l.data.foreach_set('uv',c['U'].reshape(-1,2).ravel());o=bpy.data.objects.new('a',me);bpy.context.scene.collection.objects.link(o);q=o.modifiers.new('d','DECIMATE');q.ratio=min(1,want/len(c['F']));e=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh();e.calc_loop_triangles();V=np.array([v.co for v in e.vertices]);F=np.array([t.vertices for t in e.loop_triangles]).reshape(-1,3);uv=e.uv_layers[0].data;U=np.array([[tuple(uv[i].uv) for i in t.loops] for t in e.loop_triangles]).reshape(-1,3,2);bpy.data.objects.remove(o);bpy.data.meshes.remove(me);return V,F,U
-def far1(src,dst,tol,rk,must=()):
+def far1(src,dst,tol,rk,must=(),lax=False):
     C,M=comps(src);al=np.concatenate([c['V'] for c in C]);LO,HI=al.min(0),al.max(0)
     for c in C: c['lo'],c['hi']=c['V'].min(0),c['V'].max(0);c['d']=np.sort(c['hi']-c['lo']);c['t']=thick(c);c['edge']=(c['lo']<LO+.004).any() or (c['hi']>HI-.004).any()
     big=[c for c in C if c['d'][2]>.06 and c['t']>.012];keep=[]
@@ -37,8 +37,8 @@ def far1(src,dst,tol,rk,must=()):
         small=c['d'][2]<.055 or (c['d'][2]<.13 and c['t']<.014)
         if small and not c['edge']: continue
         if c['t']<.016 and o:                      # 滚边、线、薄贴片：整条贴着别的零件就不要
-            d=np.min([dist(c['V'],b.setdefault('T',None) or b.__setitem__('T',bvh(b['V'],b['F'])) or b['T']) for b in o],0)
-            if (d<.013).mean()>.85: continue
+            d=np.min([dist(np.vstack([c['V'],sample(c['V'],c['F'],60)]),b.setdefault('T',None) or b.__setitem__('T',bvh(b['V'],b['F'])) or b['T']) for b in o],0)
+            if (d<.013).mean()>.85 and not(c['edge'] and lax): continue
         if small and c['d'][2]<.03: continue
         keep.append(c)
     P=[];n=0
@@ -66,6 +66,10 @@ def far(src,dst):
         n=far1(src,dst,tol,rk)
         r=check(os.path.dirname(dst),os.path.basename(src)[:-4])
         if not r: return n
+    if any('轮廓' in x for x in r):      # 轮廓差一点：最外面那圈滚边也留着
+        for tol,rk in((.012,.45),(.0055,.16)):
+            n=far1(src,dst,tol,rk,(),True);r=check(os.path.dirname(dst),os.path.basename(src)[:-4])
+            if not r: return n
     # 还断着：断开那一带丢掉的小零件（绳结、榫头、滚边）留回来
     box=[tuple(np.array(json.loads(q)) for q in x.split(' ')[-1].split('~')) for x in r if x.startswith('悬空')]
     for tol,rk in((.011,.38),(.0055,.16)):
