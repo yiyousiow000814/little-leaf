@@ -16,13 +16,14 @@ def arm(f,busy):
     h=chta.HD;mark('本体');f.box('gr',-3.95,h+.1,5.15,-3.65,h+.75,5.35);f.cyl('gr',(-3.8,h+.1,4.5),(-3.8,h+.6,5.15),.05,5);f.cyl('gr',(-3.8,h+.6,5.3),(-3.8,h+.6,7.9),.06,8);f.ball('gr',(-3.8,h+.6,7.95),.1,1,8)
     mark('信号臂',(-3.8,h+.6,7.6));y=h+.68;f.box('arm',-5.0,y,7.49,-3.8,y+.04,7.71);f.box('wfr',-4.72,y+.04,7.49,-4.56,y+.05,7.71);f.cyl('gr',(-3.8,h+.58,7.6),(-3.8,y+.06,7.6),.07,8)
 FAR=len(sys.argv)>2 and sys.argv[2]=='远'
+chta.FINE=not FAR
 if FAR:                                     # 远看的：外形、颜色、横梁、人字架都在，去掉铆钉、百叶片、里面和小零件
     W_=chta.Wall;W_.rivet=lambda *a,**k:None;W_.text=lambda *a,**k:None
     def pl(s,t,z,a=.3,b=.26):s.box('gr',t-a,.1,z-b,t+a,.16,z+b)
     def lv(s,t,z,w,h):s.box('wfr',t-w/2-.11,0,z-.14,t+w/2+.11,.07,z+h+.1);s.box('louF',t-w/2,.07,z,t+w/2,.09,z+h)
     def wn(s,t,z,w,h,lit=False,bars=1):s.box('wfr',t-w/2-.1,0,z-.1,t+w/2+.1,.07,z+h+.1);s.box('gls0',t-w/2,.07,z,t+w/2,.09,z+h)
     def whl(f,u,v,z,r,m='arm'):f.cyl(m,(u,v-.07,z),(u,v+.07,z),r,10)
-    def can(f,v,z=3.28,o=1.75):f.box('cr',-3.95,v+o-.03,z-.34,3.95,v+o+.03,z+.05);chta.q2(f,'rf0',[(-3.95,v,z+.35),(3.95,v,z+.35),(3.95,v+o,z),(-3.95,v+o,z)])
+    def can(f,v,z=3.28,o=1.75):f.box('cr',-3.95,v+o-.03,z-.17,3.95,v+o+.03,z+.05);chta.q2(f,'rf0',[(-3.95,v,z+.35),(3.95,v,z+.35),(3.95,v+o,z),(-3.95,v+o,z)])
     W_.plate=pl;W_.louv=lv;W_.win=wn;chta.wheel=whl;chta.canopy=can;chta.inside=lambda *a:None
 chta.tower(F,False,wz=chta.WZ[0],door=0,busy=False,arm=arm,lamp=None if FAR else lamp,free=12,near=not FAR)
 bv,ac,mt,ms,nd=[],[],[],[],[];B=bytearray();mi={};tri=0
@@ -43,7 +44,7 @@ for n,g in G.items():
         if not ok.any():continue
         V=V[ok].reshape(-1,3);N=np.repeat(N[ok]/l[ok][:,None],3,0).astype('<f4');tri+=len(V)//3
         if m not in mi:
-            mi[m]=len(mt);c=lin(C[m]);mt.append(dict(name=m,doubleSided=True,pbrMetallicRoughness=dict(baseColorFactor=c+[1],metallicFactor=0,roughnessFactor=.9)))
+            mi[m]=len(mt);c=lin(C[m]);mt.append(dict(name=m,doubleSided=True,pbrMetallicRoughness=dict(baseColorFactor=c+[.35 if m=='glsT' else 1],metallicFactor=0,roughnessFactor=.9),**({'alphaMode':'BLEND'} if m=='glsT' else {})))
         pr.append(dict(attributes=dict(POSITION=add(V,True),NORMAL=add(N,False)),material=mi[m]))
     if pr:ms.append(dict(name=n,primitives=pr));nd.append(dict(name=n,mesh=len(ms)-1,translation=[round(o[0],4),round(o[2],4),round(o[1],4)]))
 J=dict(asset=dict(version='2.0'),scene=0,scenes=[dict(nodes=list(range(len(nd))))],nodes=nd,meshes=ms,materials=mt,accessors=ac,bufferViews=bv,buffers=[dict(byteLength=len(B))]);j=json.dumps(J,ensure_ascii=False,separators=(',',':')).encode();j+=b' '*(-len(j)%4)

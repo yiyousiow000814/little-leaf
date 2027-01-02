@@ -22,6 +22,7 @@ WZ=(4.75,17.5)                             # 配重底 最低、最高；车台�
 STEP=dict(跑=5,级=18,升=3.74/18,踏=.27,宽=.85)    # 维修楼梯，只给修机器的人；再上一架直梯到机器间
 SPLIT=-2.05                                # 提升井和维修楼梯中间的墙
 mark=lambda name,o=(0,0,0):None            # 写 glb 的时候换成分件用
+FINE=True                                   # 近看的细件在 xi.py；远看的模型关掉
 def q2(f,m,Q):f.quad(m,Q);f.quad(m,Q[::-1])
 class Wall:                                # 一面墙：t 沿墙、o 往外
     def __init__(s,f,side):
@@ -34,7 +35,10 @@ class Wall:                                # 一面墙：t 沿墙、o 往外
         P=[(t0+nx,z0+nz),(t1+nx,z1+nz),(t1-nx,z1-nz),(t0-nx,z0-nz)]
         F=[(*s.g(t,o+th),z) for t,z in P];B=[(*s.g(t,o),z) for t,z in P];q2(s.f,m,F)
         for i in range(4):q2(s.f,m,[F[i],F[(i+1)%4],B[(i+1)%4],B[i]])
-    def rivet(s,t,z,o=.16,r=.035):s.f.ball('grl',(*s.g(t,o),z),r,1,6)
+    def rivet(s,t,z,o=.16,r=.035):          # 圆头铆钉，六片就够
+        P=[(*s.g(t+r*math.cos(math.tau*i/6),o),z+r*math.sin(math.tau*i/6)) for i in range(6)];Q=[(*s.g(t+r*.5*math.cos(math.tau*i/6),o+r*.55),z+r*.5*math.sin(math.tau*i/6)) for i in range(6)]
+        s.f.quad('grl',Q)
+        for i in range(6):s.f.quad('grl',[P[i],P[(i+1)%6],Q[(i+1)%6],Q[i]])
     def plate(s,t,z,a=.3,b=.26):            # 接头的铁板，四颗铆钉
         s.box('gr',t-a,.1,z-b,t+a,.16,z+b)
         for x in(-.65,.65):
@@ -77,34 +81,54 @@ def glyph(S):
     for k in getattr(g,'geoms',[g]):
         for t in cdt(k).geoms:out.append([((x-(a+c)/2)/(d-b),(y-b)/(d-b)) for x,y in list(t.exterior.coords)[:3]])
     return out
-def canopy(f,v,z=3.28,o=1.75):               # 站台那种雨棚：红铁皮、锯齿边；撑脚避开车门
+def canopy(f,v,z=3.28,o=1.75):               # 站台那种雨棚：红铁皮、平直的檐板；撑脚避开车门
     a,b=-3.95,3.95;q2(f,'rf0',[(a,v,z+.35),(b,v,z+.35),(b,v+o,z),(a,v+o,z)]);q2(f,'rf0d',[(a,v,z+.29),(b,v,z+.29),(b,v+o,z-.06),(a,v+o,z-.06)])
-    f.box('cr',a,v+o-.03,z-.12,b,v+o+.03,z+.05);n=25
+    f.box('cr',a,v+o-.03,z-.17,b,v+o+.03,z+.05)   # 平直的檐板，22 厘米高
     for e in(a,b):q2(f,'rf0d',[(e,v,z+.35),(e,v+o,z),(e,v+o,z-.06),(e,v,z+.29)])
-    for i in range(n):x,y=a+(b-a)*i/n,a+(b-a)*(i+1)/n;q2(f,'cr',[(x,v+o,z-.12),(y,v+o,z-.12),(y,v+o,z-.26),((x+y)/2,v+o,z-.42),(x,v+o,z-.26)])
     for i in range(1,18):x=a+(b-a)*i/18;f.cyl('rf0d',(x,v,z+.37),(x,v+o,z+.02),.022,5)
     for u in(-3.82,-1.9,1.68,3.82):
         f.cyl('gr',(u,v,z+.24),(u,v+o-.05,z-.1),.055,6);C=[(u,v+o*.72*math.sin(t),z-1.0+.98*(1-math.cos(t))) for t in(0,.3,.6,.9,1.2,1.5)]
         for p,q in zip(C,C[1:]):f.cyl('gr',p,q,.045,6)
+def holed(w,m,t0,t1,o0,o1,z0,z1,H):          # 有洞的墙：H 里每个洞是 左 右 底 顶
+    X=sorted({t0,t1,*[min(max(x,t0),t1) for h in H for x in h[:2]]})
+    for a,b in zip(X,X[1:]):
+        c=(a+b)/2;z=z0
+        for h in sorted((h for h in H if h[0]<c<h[1] and h[3]>z0 and h[2]<z1),key=lambda h:h[2]):
+            if h[2]>z:w.box(m,a,o0,z,b,o1,h[2])
+            z=max(z,h[3])
+        if z<z1:w.box(m,a,o0,z,b,o1,z1)
+def sdoor(f,w,t,m,name,hinge,N=False,glass=True):  # 人走的小门：往外开，里面一推就开，外面要锁开了才能拉
+    w.box('wfr',t-.56,-.25,0,t-.46,.1,2.3);w.box('wfr',t+.46,-.25,0,t+.56,.1,2.3);w.box('wfr',t-.56,-.25,2.2,t+.56,.1,2.3)
+    a=t+hinge*.46;p=w.g(a,.06);mark(name,(p[0],p[1],0))
+    if glass:
+        for q in((t-.45,.06,t-.28,2.19),(t+.28,.06,t+.45,2.19),(t-.28,.06,t+.28,1.25),(t-.28,1.95,t+.28,2.19)):w.box(m,q[0],.02,q[1],q[2],.08,q[3])
+        w.box('glsN' if N else 'gls0',t-.28,.04,1.25,t+.28,.06,1.95)
+    else:w.box(m,t-.45,.02,.06,t+.45,.08,2.19)
+    f.ball('brs',(*w.g(t-hinge*.36,.13),1.1),.045,1,8);w.box('brs',t-.36,-.05,1.0,t+.36,-.01,1.06)   # 里面是横的推杆
+    for x in(-.3,.3):w.box('brs',t+x-.02,-.01,1.0,t+x+.02,.02,1.06)
+    mark('本体')
+DL,DR,DS=-2.2,2.95,3.15                    # 左小门、右小门（正面）、修理门（右墙）的正中
 def wheel(f,u,v,z,r,m='arm'):               # 滑轮，面朝街
     n=20;f.cyl(m,(u,v-.07,z),(u,v+.07,z),r,n);f.cyl('dark',(u,v-.09,z),(u,v+.09,z),r*.8,n);f.cyl(m,(u,v-.05,z),(u,v+.1,z),r*.2,10)
     for i in range(6):a=math.tau*i/6;f.cyl(m,(u,v+.1,z),(u+r*.84*math.cos(a),v+.1,z+r*.84*math.sin(a)),.045,5)
 def tower(f,night=False,wz=12.2,door=.0,busy=False,arm=None,lamp=None,free=12,near=True):
     N=night
     # 地下的混凝土坑只露一点
-    for a_ in((-HW-.12,-HD-.12,-HW+.2,HD+.02),(HW-.2,-HD-.12,HW+.12,HD+.02),(-HW,-HD-.12,HW,-HD+.2),(-HW,HD-.2,-DOOR[0],HD+.02),(DOOR[0],HD-.2,HW,HD+.02)):f.box('sto',a_[0],a_[1],-3.0,a_[2],a_[3],.16)
+    for a_ in((-HW-.12,-HD-.12,-HW+.2,HD+.02),(-HW,-HD-.12,HW,-HD+.2),(HW-.2,-HD-.12,HW+.12,-DS-.5),(HW-.2,-DS+.5,HW+.12,HD+.02),(-HW,HD-.2,DL-.5,HD+.02),(DL+.5,HD-.2,-DOOR[0],HD+.02),(DOOR[0],HD-.2,DR-.5,HD+.02),(DR+.5,HD-.2,HW,HD+.02)):f.box('sto',a_[0],a_[1],-3.0,a_[2],a_[3],.16)
+    for a_ in((HW-.2,-DS-.5,HW+.12,-DS+.5),(DL-.5,HD-.2,DL+.5,HD+.02),(DR-.5,HD-.2,DR+.5,HD+.02)):f.box('st',a_[0],a_[1],-3.0,a_[2],a_[3],.05)   # 门槛跟里外一样平
     ws={s:Wall(f,s) for s in'frbl'}
     # 墙：空心箱子四片，正面留门洞
     for s in'rbl':
-        w=ws[s];w.box('sto',-w.L,-.25,0,w.L,.06,1.0);w.box('slp',-w.L,-.25,1.0,w.L,0,3.9);w.box('wa0',-w.L,-.25,3.9,w.L,0,EAVE)
+        w=ws[s];H=[(DS-.5,DS+.5,0,2.25)] if s=='r' else [];holed(w,'sto',-w.L,w.L,-.25,0 if FINE else .06,0,1.0,H);holed(w,'slp',-w.L,w.L,-.25,-.01 if FINE else 0,1.0,3.9,H);FINE and (xi.stones(w,H,seed=ord(s)),xi.boards(w,H,seed=ord(s)+1));w.box('wa0',-w.L,-.25,3.9,w.L,0,EAVE)
     w=ws['f'];dw,dh=DOOR
-    for a,b in((-HW,-dw),(dw,HW)):w.box('sto',a,-.25,0,b,.06,1.0);w.box('wa0',a,-.25,1.0,b,0,3.9)
-    w.box('wa0',-dw,-.25,dh,dw,0,3.9);w.box('wa0',-HW,-.25,3.9,HW,0,EAVE)
+    H=[(-dw,dw,0,dh),(DL-.5,DL+.5,0,2.25),(DR-.5,DR+.5,0,2.25),(1.73,2.23,1.5,2.3),(-3.44,-3.02,1.4,2.3)]
+    holed(w,'sto',-HW,HW,-.25,0 if FINE else .06,0,1.0,H);holed(w,'wa0',-HW,HW,-.25,0,1.0,3.9,H);FINE and xi.stones(w,H,seed=5);w.box('wa0',-HW,-.25,3.9,HW,0,EAVE)
     # 四根铆钉角柱
     for s in'frbl':
         w=ws[s];L=w.L
         for e in(-1,1):
             a,b=sorted((e*(L+.1),e*(L-.34)));w.box('gr',a,0,0,b,.1,22.3)
+            if FINE:xi.wb(w,'gr',a-.012,.0,.0,b+.012,.115,.34,.012);[xi.dot(w,'stl2',e*(L-x),.116,z,.022,10) for x in(-.03,.27) for z in(.08,.25)]
             if near:
                 for i in range(int(22.0/.62)):
                     for x in(.05,.27):w.rivet(e*(L-x),.35+i*.62,.1,.03)
@@ -162,8 +186,8 @@ def tower(f,night=False,wz=12.2,door=.0,busy=False,arm=None,lamp=None,free=12,ne
         for x in(1.25,2.45):w.bar('gr',e*x,zb,e*x,rk(x),.1,y,.1)
         w.bar('gr',e*2.45,zb,e*1.25,rk(1.25),.1,y,.1);f.box('gr',e*3.7-.08,HD,zb-.06,e*3.7+.08,HD+.75,zb+.06)
     # 一楼：卷门、人走的门、窗
-    w=ws['f'];hz=dh*door
-    w.box('wfr',-dw-.16,0,0,-dw,.1,dh+.16);w.box('wfr',dw,0,0,dw+.16,.1,dh+.16);w.box('wfr',-dw-.16,0,dh,dw+.16,.1,dh+.16)
+    w=ws['f'];hz=dh*door;FINE and xi.big(f,w,dw,dh,hz)
+    if not FINE:w.box('wfr',-dw-.16,0,0,-dw,.1,dh+.16);w.box('wfr',dw,0,0,dw+.16,.1,dh+.16);w.box('wfr',-dw-.16,0,dh,dw+.16,.1,dh+.16)
     mark('卷门');
     if door<.95:
         n=13
@@ -173,16 +197,18 @@ def tower(f,night=False,wz=12.2,door=.0,busy=False,arm=None,lamp=None,free=12,ne
         w.box('cr',-dw,-.05,hz,dw,-.02,hz+.1)
         w.box('dr0',-dw,-.112,hz,dw,-.1,dh)                              # 板条后面垫一块薄板，缝不透光
     mark('本体');inside(f,N)
-    u=2.95;w.box('wfr',u-.56,0,.0,u+.56,.1,2.3);w.box('dr2',u-.46,.05,.17,u+.46,.13,2.2);w.box('glsN' if N else 'gls0',u-.28,.12,1.25,u+.28,.145,1.95);f.ball('brs',(u-.36,HD+.18,1.1),.045,1,8)
-    f.box('st',u-.7,HD,0,u+.7,HD+.5,.05);f.box('dark',-DOOR[0],HD+.16,-.05,DOOR[0],HD+.3,.052)   # 门口的截水沟
-    w.win(-2.75,1.28,1.35,1.15,N);w.win(1.98,1.5,.5,.8,N,0)
-    w=ws['r'];t=3.15;w.box('wfr',t-.56,0,0,t+.56,.1,2.3);w.box('dr1',t-.46,.05,.17,t+.46,.13,2.2);f.ball('brs',(HW+.17,-t+.34,1.1),.045,1,8)
-    canopy(f,HD+.1)
+    sd=xi.sdoor if FINE else sdoor;sd(f,w,DL,'dr2','小门_左',-1,N);sd(f,w,DR,'dr2','小门_右',1,N);sd(f,ws['r'],DS,'dr1','修理门',-1,N,False)
+    if FINE:
+        xi.win(w,-3.23,1.4,.42,.9,N,True);xi.win(w,1.98,1.5,.5,.8,N);xi.bench(f);xi.panel(f,w,1.98,N);xi.ground(f)
+    else:
+        w.win(-3.31,1.4,.62,.9,N,0);w.win(1.98,1.5,.52,.8,N,0);f.box('slp',-3.85,HD+.14,.43,-2.87,HD+.56,.49)
+    f.box('dark',-DOOR[0],HD+.16,-.05,DOOR[0],HD+.3,.052)                            # 门口的截水沟
+    (xi.canopy if FINE else canopy)(f,HD+.1)
+    if not FINE:f.box('gr',-3.95,HD,3.54,3.95,HD+.13,3.76)                                   # 雨棚跟墙接的压条：没有它，墙边会漏一条光
     # 转盘
-    mark('转盘',(TAB[0],TAB[1],0))
-    x,y,r=TAB;f.cyl('brs',(x,y,-.06),(x,y,.035),r+.07,48);f.cyl('tabl',(x,y,-.06),(x,y,.05),r,48)
-    for e in(-1,1):f.box('grl',e*.72-.17,y-2.28,.05,e*.72+.17,y+2.28,.066)
-    f.cyl('dark',(x,y,.05),(x,y,.07),.16,16)
+    if FINE:xi.table(f)
+    else:
+        mark('转盘',(TAB[0],TAB[1],0));x,y,r=TAB;f.cyl('brs',(x,y,-.06),(x,y,.035),r+.07,48);f.cyl('tabl',(x,y,-.06),(x,y,.05),r,48)
     mark('本体')
     if lamp:lamp(f)
     mark('信号臂')
@@ -199,15 +225,23 @@ def inside(f,N=False):                      # 一楼里面：中间是车板，�
         q2(f,I if e<0 else 'wa1',[(e*(e1-.01),S,.05),(e*(e1-.01),f0,.05),(e*(e1-.01),f0,2.8),(e*(e1-.01),S,2.8)])
         f.box('wa1',min(e*1.3,e*e1),S,2.8,max(e*1.3,e*e1),f0,2.95)                   # 两边的楼板，中间是空的
         for v in(-1.98,3.78):f.box('gr',e*1.37-.06,v-.06,.05,e*1.37+.06,v+.06,EAVE)   # 提升井的柱子
-        a,b=sorted((e*1.28,e*1.36))
-        for z in(.95,1.15):f.box('grl',a,2.9,z,b,3.7,z+.05)                             # 折起来的铁栅门
-        for i in range(6):f.box('grl',a,3.0+i*.12,.05,b,3.03+i*.12,1.2)
+        (xi.gate if FINE else gate)(f,e)
+        f.box('gr',min(e*1.43,e*1.47),3.84,.05,max(e*1.43,e*1.47),HD-.25,2.6)                 # 柱子跟前墙中间封住，人绕不到坑前面
     for e in(-1,1):f.box('sto',min(e*1.3,e*1.34),S+.05,-3.0,max(e*1.3,e*1.34),3.76,-.002)   # 坑的两边和前面，不透光
     f.box('sto',-1.3,3.72,-3.0,1.3,3.76,-.002)
     f.box('sto',-e1,S+.01,-3.0,e1,S+.05,.0);f.box('dark',-1.3,S+.05,-3.0,1.3,3.72,-2.9)
-    mark('车板',(0,CV,0));plate(f,0,.03);mark('本体')
-    f.box('slp',-3.6,.2,.55,-3.15,2.2,.62);[f.box('gr',-3.55,v,.05,-3.2,v+.07,.55) for v in(.35,2.0)]         # 等车的长凳
-    f.box('gr',e1-.2,2.9,1.0,e1,3.5,1.75);f.box('sgG',e1-.23,3.0,1.5,e1-.2,3.1,1.6);f.box('dr2',e1-.23,3.25,1.5,e1-.2,3.35,1.6);f.box('cr',e1-.215,2.98,1.1,e1-.2,3.42,1.4)   # 按钮箱
+    mark('车板',(0,CV,0));(xi.plate if FINE else plate)(f,0,.03);mark('本体')
+    for e in(-1,1):f.box('gr',min(e*e1,e*(e1-.12)),3.0,1.05,max(e*e1,e*(e1-.12)),3.25,1.35);f.box('arm',min(e*(e1-.12),e*(e1-.16)),3.06,1.14,max(e*(e1-.12),e*(e1-.16)),3.19,1.27)   # 里面两边各一个红的停
+    if FINE:
+        for e in(-1,1):                     # 坑边的黄黑条、里面的灯、柱脚、墙脚线
+            for k in range(19):xi.bb(f,'dr2' if k%2 else 'dark',e*1.49-.055,-1.95+k*.3,.045,e*1.49+.055,-1.655+k*.3,.053,.002)
+            for v in(-.6,2.3):
+                f.cyl('gr',(e*2.5,v,2.8),(e*2.5,v,2.76),.13,20);f.ball('bulb',(e*2.5,v,2.74),.085,.8,16)
+                for q in range(6):a=math.tau*q/6;f.cyl('gr',(e*2.5+.11*math.cos(a),v+.11*math.sin(a),2.77),(e*2.5+.05*math.cos(a),v+.05*math.sin(a),2.64),.006,5)
+                f.cyl('gr',(e*2.5,v,2.645),(e*2.5,v,2.632),.058,14)
+            for v in(-1.98,3.78):xi.bb(f,'stl',e*1.37-.1,v-.06,.05,e*1.37+.1,v+.06,.08,.006)
+        for z in(1.55,2.35):xi.bb(f,'gr',-e1,S+.0,z,e1,S+.05,z+.1,.01)
+        for u in(-2.6,-1.37,0,1.37,2.6):xi.bb(f,'gr',u-.05,S,1.0,u+.05,S+.06,3.6,.01)
     st=STEP;x0=2.3
     for k in range(st['跑']):
         d=-1 if k%2==0 else 1;v1=S-.13 if k%2==0 else S-.13-st['宽']-.06;v0=v1-st['宽'];a=x0 if d<0 else x0-17*st['踏'];z=.05+k*3.74
@@ -216,6 +250,24 @@ def inside(f,N=False):                      # 一楼里面：中间是车板，�
         for v in((v0,v1) if False else ((v0 if d<0 else v1),)):
             f.cyl('grl',(a,v,z+1.0),(b,v,z+3.74+.95),.025,6)
             for i in range(0,18,3):x=a+d*i*st['踏'];f.cyl('grl',(x,v,z+(i+.5)*st['升']),(x,v,z+1.0+i*st['升']*.985),.018,5)
+    # 第 5 跑上去以后：沿后墙走到正中，再上直梯到机器间。靠空的那边都有栏杆
+    z=.05+5*3.74;xl=x0-17*st['踏'];vb=S-.13-st['宽']-.03;f.box('gr',xl,-f0,z-.08,.55,vb,z)
+    def rail(p,q):
+        f.cyl('grl',(*p,z+1.05),(*q,z+1.05),.025,6);f.cyl('grl',(*p,z+.55),(*q,z+.55),.018,5);n=max(1,round(math.dist(p,q)/.9))
+        for i in range(n+1):a=[p[c]+(q[c]-p[c])*i/n for c in(0,1)];f.cyl('grl',(*a,z),(*a,z+1.05),.02,5)
+    rail((xl,vb),(.55,vb));rail((.55,vb),(.55,-f0))
+    for u in(-.2,.2):f.cyl('gr',(u,-f0+.12,z),(u,-f0+.12,23.3),.025,6)
+    for i in range(12):f.cyl('gr',(-.2,-f0+.12,z+.3+i*.3),(.2,-f0+.12,z+.3+i*.3),.018,5)
+    zf=22.3
+    for a in((-e1,-f0,-.5,f0),(.5,-f0,e1,f0),(-.5,-f0+.95,.5,CV-.5),(-.5,CV+.5,.5,f0)):f.box('st',a[0],a[1],zf-.1,a[2],a[3],zf)   # 机器间的地板：一个上人的口，一个过钢索的口
+    z=zf;rail((-.5,-f0),(-.5,-f0+.95));rail((-.5,-f0+.95),(.5,-f0+.95))
+    for p,q in(((-.5,CV-.5),(.5,CV-.5)),((.5,CV-.5),(.5,CV+.5)),((.5,CV+.5),(-.5,CV+.5)),((-.5,CV+.5),(-.5,CV-.5))):rail(p,q)
+def gate(f,e):                              # 坑两边的铁栅门：拉直 5.6 米，关着；车板停稳才往前收成一叠
+    mark('铁栅门_左' if e<0 else '铁栅门_右',(e*1.33,3.72,.05));a,b=sorted((e*1.31,e*1.35));v0,v1=-1.92,3.72;n=24;h=(v1-v0)/n
+    for z in(.1,1.0,1.9):f.box('grl',a,v0,z,b,v1,z+.05)
+    for i in range(n+1):v=v0+h*i;f.box('grl',a,v-.014,.1,b,v+.014,1.95)
+    mark('本体')
 def plate(f,u,z):
     a,l=PL;f.box('dark',u-a/2,CV-l/2,z-.12,u+a/2,CV+l/2,z+.02)
     for e in(-1,1):f.box('grl',u+e*.79-.2,CV-l/2+.1,z+.02,u+e*.79+.2,CV+l/2-.1,z+.035);f.box('brs',u+e*(a/2-.03)-.03,CV-l/2,z+.02,u+e*(a/2-.03)+.03,CV+l/2,z+.07)
+import xi
