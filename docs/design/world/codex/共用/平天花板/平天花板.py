@@ -1,6 +1,7 @@
-# 平石膏天花板，按房间大小自动生成。只要 numpy，不用 Blender。单位米；x、y 是平面，z 往上，地板 z=0
+# 平石膏天花板、平木板天花板，按房间大小自动生成。只要 numpy，不用 Blender。单位米；x、y 是平面，z 往上，地板 z=0
 #   from 平天花板 import *
 #   R=room([(0,0),(4.2,0),(4.2,3.6),(0,3.6)], h=2.60, lamps=[(2.1,1.8)], pipes=[(3.9,3.3,.07)], notches=[[(1.2,3.6),(1.2,3.2),(2.2,3.2),(2.2,3.6)]])
+#   木房子用 boards(...)，别的参数一样；灯放哪里用 lamp(房间,净高)；枫林城的纸灯 paper_lamp()
 #   write_glb('顶_客厅.glb',R)        # 或 R['V'],R['F'],R['N'],R['UV'],R['C'] 自己拿去用
 # 轮廓：墙面里面这一圈，逆时针，可以有缺角；notches：一直到顶、贴着墙的东西（烟道、柜子），从墙上开始、逆时针走进屋里再回到墙上；不贴墙的烟管放 pipes
 import math,json,struct
@@ -44,11 +45,9 @@ def wall_dist(P,x,y):
     d=np.full(np.shape(x),9.)
     for i in range(len(P)):a,b=P[i-1],P[i];t=b-a;u=np.clip(((x-a[0])*t[0]+(y-a[1])*t[1])/(t@t),0,1);d=np.minimum(d,np.hypot(x-a[0]-u*t[0],y-a[1]-u*t[1]))
     return d
-def room(outline,h=2.60,lamps=(),pipes=(),notches=(),size=CORNICE,shadow=.16):
-    P=clean(outline)
-    for n in notches:P=put_notch(P,n)
-    V=[];F=[];N=[];UV=[];C=[]
-    def add(v,f,smooth=40):       # 每个面自己的点；夹角小的连着算法线
+class Mesh:       # 每个面自己的点；夹角小的连着算法线
+    def __init__(s):s.V=[];s.F=[];s.N=[];s.UV=[]
+    def add(s,v,f,smooth=40,uv=None):
         v=np.array(v,float);fs=[q for q in f if len(set(q))>2];fn=[]
         for q in fs:
             e=np.zeros(3)
@@ -58,10 +57,18 @@ def room(outline,h=2.60,lamps=(),pipes=(),notches=(),size=CORNICE,shadow=.16):
         for i,q in enumerate(fs):
             for j in q:at.setdefault(j,[]).append(i)
         for i,q in enumerate(fs):
-            b=len(V)
+            b=len(s.V)
             for j in q:
-                s=sum(fn[k] for k in at[j] if fn[k]@fn[i]>math.cos(math.radians(smooth)));s=s/np.linalg.norm(s);V.append(v[j]);N.append(s);ax=int(np.argmax(abs(fn[i])));o=[k for k in range(3) if k!=ax];UV.append((v[j][o[0]]/TEX,v[j][o[1]]/TEX))
-            F.extend((b,b+k,b+k+1) for k in range(1,len(q)-1))
+                n=sum(fn[k] for k in at[j] if fn[k]@fn[i]>math.cos(math.radians(smooth)));n=n/max(np.linalg.norm(n),1e-12);s.V.append(v[j]);s.N.append(n)
+                if uv:s.UV.append(uv(v[j]))
+                else:ax=int(np.argmax(abs(fn[i])));o=[k for k in range(3) if k!=ax];s.UV.append((v[j][o[0]]/TEX,v[j][o[1]]/TEX))
+            s.F.extend((b,b+k,b+k+1) for k in range(1,len(q)-1))
+def spin(x,y,h,pr,s=56):       # 车圆的东西；pr 从里往外、从下往上
+    m=len(pr);v=[(x+r*math.cos(2*math.pi*i/s),y+r*math.sin(2*math.pi*i/s),h+z) for i in range(s) for r,z in pr];return v,[tuple((i*m+j,i*m+j+1,((i+1)%s)*m+j+1,((i+1)%s)*m+j)[::-1]) if pr[j][0]>1e-6 else (((i+1)%s)*m+j+1,i*m+j+1,i*m+j) for i in range(s) for j in range(m-1)]
+def room(outline,h=2.60,lamps=(),pipes=(),notches=(),size=CORNICE,shadow=.16):       # 平石膏
+    P=clean(outline)
+    for n in notches:P=put_notch(P,n)
+    M=Mesh();V,F,N,UV,add=M.V,M.F,M.N,M.UV,M.add
     # 板：每 15 厘米一格，靠墙一圈细；边藏在线脚后面
     x0,y0=np.min(P,0);x1,y1=np.max(P,0);e=np.array([0,.066,.10,.15,.22])*max(1,size/CORNICE)
     def line(a,b,cs):
@@ -77,18 +84,73 @@ def room(outline,h=2.60,lamps=(),pipes=(),notches=(),size=CORNICE,shadow=.16):
         f+=[((i+1)*ny+j,i*ny+j,i*ny+j+1,(i+1)*ny+j+1) for j in range(ny-1) if ok[j]]
     add(v,f);nb=len(V);add(*sweep(P,profile(size),h));nc=len(V)
     for x,y,pr in [(x,y,ROSE_P) for x,y in lamps]+[(x,y,collar(q)) for x,y,q in pipes]:
-        s=56;m=len(pr);v=[(x+r*math.cos(2*math.pi*i/s),y+r*math.sin(2*math.pi*i/s),h+z) for i in range(s) for r,z in pr];add(v,[tuple((i*m+j,i*m+j+1,((i+1)%s)*m+j+1,((i+1)%s)*m+j)[::-1]) if pr[j][0]>1e-6 else (((i+1)%s)*m+j+1,i*m+j+1,i*m+j) for i in range(s) for j in range(m-1)])
+        add(*spin(x,y,h,pr))
     V=np.array(V);d=wall_dist(P,V[:,0],V[:,1]);q=shadow*np.exp(-np.maximum(d-size*.6,0)/.13);q[nc:]=0;q[nb:nc]=shadow*(.55+.45*np.clip((h-V[nb:nc,2])/size,0,1))       # 墙边一圈淡淡的影子
     C=np.stack([1-q,1-1.05*q,1-.97*q],1);return dict(V=V,F=np.array(F,int),N=np.array(N),UV=np.array(UV),C=C,outline=[p.round(4).tolist() for p in P],h=h)
-def write_glb(path,R,name='顶',mat='gyp'):       # y 往上（Godot、glTF）；颜色在顶点里，只有影子，材质另外给
-    T=lambda a:np.stack([a[:,0],a[:,2],-a[:,1]],1).astype('<f4');B=[T(R['V']),T(R['N']),R['UV'].astype('<f4'),np.concatenate([R['C'],np.ones((len(R['C']),1))],1).astype('<f4'),R['F'].astype('<u4').ravel()];b=b'';vw=[];ac=[]
-    for i,a in enumerate(B):
-        vw.append(dict(buffer=0,byteOffset=len(b),byteLength=a.nbytes,target=34962 if i<4 else 34963));d=dict(bufferView=i,componentType=5126 if i<4 else 5125,count=len(a),type=['VEC3','VEC3','VEC2','VEC4','SCALAR'][i])
-        if i==0:d.update(min=a.min(0).tolist(),max=a.max(0).tolist())
-        ac.append(d);b+=a.tobytes()
-    lin=[((int(COLOR[i:i+2],16)/255+.055)/1.055)**2.4 for i in(1,3,5)]
-    J=json.dumps(dict(asset=dict(version='2.0'),scene=0,scenes=[dict(nodes=[0])],nodes=[dict(mesh=0,name=name)],meshes=[dict(name=name,primitives=[dict(attributes=dict(POSITION=0,NORMAL=1,TEXCOORD_0=2,COLOR_0=3),indices=4,material=0)])],materials=[dict(name=mat,pbrMetallicRoughness=dict(baseColorFactor=[*lin,1],metallicFactor=0,roughnessFactor=ROUGH))],accessors=ac,bufferViews=vw,buffers=[dict(byteLength=len(b))]),ensure_ascii=False).encode()
+BOARD='#b8926a';PLANK=.165;WTEX=1.6          # 浅木板本色；板宽；一张木纹几米（木纹顺着 u）
+STRIP=[(-.004,-.022),(.012,-.021),(.022,-.015),(.0265,-.0095),(.028,-.005),(.028,.004)]          # 墙边的压边条：离墙 28、往下 22 毫米
+BASE_P=[(.078,.002),(.078,-.008),(.072,-.014),(.056,-.018),(.022,-.022),(.016,-.034),(.006,-.040),(0,-.040)][::-1]          # 木灯座：直径 156 毫米，灯绳从 h-.040 出来
+def boards(outline,h=2.35,lamps=(),pipes=(),notches=(),holes=(),along='y',width=PLANK,shadow=.16,seed=1):       # 平木板，没有梁。板顺着 along 走；holes：楼梯口、光井，每个一圈点
+    P=clean(outline)
+    for n in notches:P=put_notch(P,n)
+    S=(lambda p:np.array([p[1],p[0]])) if along=='x' else (lambda p:np.array(p,float));O=[S(p) for p in P];H=[[S(p) for p in clean(q)] for q in holes];E=[(q[i-1],q[i]) for q in [O]+H for i in range(len(q))]
+    M=Mesh();rd=np.random.default_rng(seed);x0=min(p[0] for p in O);x1=max(p[0] for p in O);n=max(1,round((x1-x0)/width));w=(x1-x0)/n;tone=[];xs=sorted({float(p[0]) for a in E for p in a});up=lambda p:(p[1],p[0],p[2]) if along=='x' else p
+    def cross(x,m):return [q[0] for q in sorted(((a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]),a[1]+(b[1]-a[1])*(m-a[0])/(b[0]-a[0])) for a,b in E if min(a[0],b[0])<m<max(a[0],b[0])),key=lambda q:q[1])]
+    for i in range(n):
+        a,b=x0+i*w,x0+(i+1)*w;g=.0032;K=[a,a+g,a+w/2,b-g,b]+[q for q in xs if a+1e-6<q<b-1e-6];K=sorted(K);K=[K[0]]+[q for k,q in enumerate(K[1:]) if q-K[k]>1e-5];ou,ov=rd.uniform(0,1,2);t=rd.uniform(.955,1.02)
+        for c,d in zip(K,K[1:]):
+            m=(c+d)/2;L,R=cross(c,m),cross(d,m);z=lambda x:h+.005*max(0,1-min(x-a,b-x)/g)
+            for k in range(0,len(L)-1,2):
+                l=min(L[k+1]-L[k],R[k+1]-R[k]);e=np.array([.03,.07,.13,.22])/max(l,1e-6);T=sorted({0.,1.,*[q for q in e if q<.45],*[1-q for q in e if q<.45],*np.linspace(0,1,max(2,int(l/.5)+1)).tolist()})
+                for p,q in zip(T,T[1:]):
+                    v=[(c,L[k]+p*(L[k+1]-L[k]),z(c)),(d,R[k]+p*(R[k+1]-R[k]),z(d)),(d,R[k]+q*(R[k+1]-R[k]),z(d)),(c,L[k]+q*(L[k+1]-L[k]),z(c))];f=(0,3,2,1) if along!='x' else (0,1,2,3);N0=len(M.V)
+                    M.add([up(y) for y in v],[f],uv=(lambda y:(y[0]/WTEX+ou,y[1]/WTEX+ov)) if along=='x' else (lambda y:(y[1]/WTEX+ou,y[0]/WTEX+ov)));tone+=[t*(.62 if M.V[y][2]>h+.003 else 1) for y in range(N0,len(M.V))]
+    nb=len(M.V);M.add(*sweep(P,STRIP,h))
+    for q in holes:M.add(*sweep(clean(q),[(-d,z) for d,z in STRIP][::-1],h))
+    nc=len(M.V)
+    for x,y,pr in [(x,y,BASE_P) for x,y in lamps]+[(x,y,collar(q)) for x,y,q in pipes]:M.add(*spin(x,y,h,pr))
+    V=np.array(M.V);d=wall_dist(P,V[:,0],V[:,1]);q=shadow*np.exp(-np.maximum(d-.02,0)/.13);q[nb:]=0;q[nb:nc]=shadow*.6*np.clip((h-V[nb:nc,2])/.022,0,1);t=np.ones(len(V));t[:nb]=tone
+    C=np.stack([(1-q)*t,(1-1.05*q)*t,(1-.97*q)*t],1);return dict(V=V,F=np.array(M.F,int),N=np.array(M.N),UV=np.array(M.UV),C=C,outline=[p.round(4).tolist() for p in P],h=h,color=BOARD,mat='fwoodl')
+TABLE=('长饭桌和一排矮凳','饭桌','圆桌和矮凳','矮桌和坐垫','小饭桌','咖啡桌椅','棋桌','大工作台','工作台','货桌','圆几')       # 灯可以挂低的桌子，先写的先用
+HIGH,LOW=2.05,1.50       # 下面走人的灯，底不能低过 2.05；桌子上面的可以低到 1.50
+def lamp(r,H,hang=.75):       # r：资料里的一间房。回传 (u, v, 灯底离天花板多少, 短不短)；储物间这种没有灯的房间不要叫它
+    a,b,c,d=r['范围'];best=None
+    for q in r.get('家具',[]):
+        if q['东西'] not in TABLE:continue
+        x0,y0,x1,y1=q['范围']
+        if q['东西']=='圆几' and min(x1-x0,y1-y0)<.70:continue       # 椅子旁边的小几不算
+        x,y=(x0+x1)/2,(y0+y1)/2
+        if min(x-a,c-x,y-b,d-y)<.55:continue       # 靠着墙的桌子，吊灯不搬过去
+        k=(TABLE.index(q['东西']),-(x1-x0)*(y1-y0))
+        if best is None or k<best[0]:best=(k,x,y)
+    if best and H-hang>=LOW-.021:return round(best[1],2),round(best[2],2),hang,False
+    if H-hang>=HIGH:return (round(best[1],2),round(best[2],2),hang,False) if best else (round((a+c)/2,2),round((b+d)/2,2),hang,False)
+    return round((a+c)/2,2),round((b+d)/2,2),.16,True
+def paper_lamp(short=False):       # 枫林城的圆筒纸灯，原点在天花板面上。回传 [(材质, 颜色, 网格)]；长的连灯座一共 .75，短的贴着天花板、一共 .16
+    r0,z0,z1=(.160,-.158,-.020) if short else (.150,-.748,-.432);P,W,I=Mesh(),Mesh(),Mesh()
+    P.add(*spin(0,0,0,[(r0-.005,z0),(r0-.0015,z0+.003),(r0-.0015,z1-.003),(r0-.005,z1)],40));P.add(*spin(0,0,0,[(0,z0+.006),(r0-.002,z0+.006)],40)) if short else None
+    P.F+=[t[::-1] for t in P.F]       # 纸两面都看得到
+    def ring(z):W.add(*spin(0,0,z,[(r0,-.006),(r0+.007,-.006)],40));W.add(*spin(0,0,z,[(r0+.007,-.006),(r0+.007,.006)],40));W.add(*spin(0,0,z,[(r0+.007,.006),(r0,.006)],40));W.add(*spin(0,0,z,[(r0,.006),(r0,-.006)],40))
+    for z in ((z0,z1) if short else (z0,(z0+z1)/2,z1)):ring(z)
+    def bar(a,b,r,M):
+        a,b=np.array(a,float),np.array(b,float);t=(b-a)/np.linalg.norm(b-a);n=np.cross(t,(0,0,1) if abs(t[2])<.9 else (1,0,0));n/=np.linalg.norm(n);k=np.cross(t,n);M.add([p+r*(math.cos(q*math.pi/4)*n+math.sin(q*math.pi/4)*k) for p in(a,b) for q in range(8)],[(q,(q+1)%8,8+(q+1)%8,8+q) for q in range(8)]+[tuple(range(8))[::-1],tuple(range(8,16))],50)
+    for i in range(8):q=math.pi*i/4;u,v=(r0+.003)*math.cos(q),(r0+.003)*math.sin(q);bar((u,v,z0),(u,v,z1),.004,W)
+    if short:W.add(*spin(0,0,0,[(0,-.020),(.168,-.020),(.172,-.016),(.172,.002)]));return [('纸','#fff3dc',P),('深木','#4a3540',W)]
+    for u,v in((1,0),(0,1)):bar((-.15*u,-.15*v,z1),(.15*u,.15*v,z1),.004,W)
+    B,L=Mesh(),Mesh();B.add(*spin(0,0,0,BASE_P));bar((0,0,-.54),(0,0,-.038),.004,I);L.add(*spin(0,0,0,[(0,-.64),(.030,-.635),(.040,-.60),(.030,-.56),(.018,-.545),(0,-.54)],20));return [('纸','#fff3dc',P),('深木','#4a3540',W),('浅木',BOARD,B),('灯绳','#2e2c2b',I),('灯泡','#fff0cf',L)]
+def write_glb(path,R,name='顶',mat=None):       # y 往上（Godot、glTF）；颜色在顶点里，只有影子，材质另外给。R 也可以是 paper_lamp() 回传的那一串
+    T=lambda a:np.stack([a[:,0],a[:,2],-a[:,1]],1).astype('<f4');b=b'';vw=[];ac=[];pr=[];mt=[]
+    L=R if isinstance(R,list) else [(mat or R.get('mat','gyp'),R.get('color',COLOR),R)]
+    for g,(nm,co,X) in enumerate(L):
+        if isinstance(X,Mesh):X=dict(V=np.array(X.V),F=np.array(X.F,int),N=np.array(X.N),UV=np.array(X.UV),C=np.ones((len(X.V),3)))
+        B=[T(X['V']),T(X['N']),X['UV'].astype('<f4'),np.concatenate([X['C'],np.ones((len(X['C']),1))],1).astype('<f4'),X['F'].astype('<u4').ravel()]
+        for i,a in enumerate(B):
+            vw.append(dict(buffer=0,byteOffset=len(b),byteLength=a.nbytes,target=34962 if i<4 else 34963));d=dict(bufferView=len(vw)-1,componentType=5126 if i<4 else 5125,count=len(a),type=['VEC3','VEC3','VEC2','VEC4','SCALAR'][i])
+            if i==0:d.update(min=a.min(0).tolist(),max=a.max(0).tolist())
+            ac.append(d);b+=a.tobytes()
+        pr.append(dict(attributes=dict(POSITION=5*g,NORMAL=5*g+1,TEXCOORD_0=5*g+2,COLOR_0=5*g+3),indices=5*g+4,material=g));mt.append(dict(name=nm,pbrMetallicRoughness=dict(baseColorFactor=[*[((int(co[i:i+2],16)/255+.055)/1.055)**2.4 for i in(1,3,5)],1],metallicFactor=0,roughnessFactor=ROUGH)))
+    J=json.dumps(dict(asset=dict(version='2.0'),scene=0,scenes=[dict(nodes=[0])],nodes=[dict(mesh=0,name=name)],meshes=[dict(name=name,primitives=pr)],materials=mt,accessors=ac,bufferViews=vw,buffers=[dict(byteLength=len(b))]),ensure_ascii=False).encode()
     J+=b' '*(-len(J)%4);open(path,'wb').write(struct.pack('<4sII',b'glTF',2,28+len(J)+len(b))+struct.pack('<I4s',len(J),b'JSON')+J+struct.pack('<I4s',len(b),b'BIN\0')+b)
-if __name__=='__main__':       # 试一间：python3 平天花板.py 4.2 3.6 2.60 出来.glb
+if __name__=='__main__':       # 试一间：python3 平天花板.py 4.2 3.6 2.60 出来.glb [木板]
     import sys
-    w,d,h=map(float,sys.argv[1:4]);R=room([(0,0),(w,0),(w,d),(0,d)],h,lamps=[(w/2,d/2)]);write_glb(sys.argv[4],R);print('点',len(R['V']),'三角形',len(R['F']))
+    w,d,h=map(float,sys.argv[1:4]);R=(boards if '木板' in sys.argv else room)([(0,0),(w,0),(w,d),(0,d)],h,lamps=[(w/2,d/2)]);write_glb(sys.argv[4],R);print('点',len(R['V']),'三角形',len(R['F']))
