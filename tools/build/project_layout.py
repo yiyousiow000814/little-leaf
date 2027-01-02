@@ -11,6 +11,8 @@ _RESERVED_GAME_ROOTS = ('.github', 'docs', 'platform', 'tests', 'tools', 'web')
 
 PRODUCTION_FILES = frozenset({
     "project.godot", "main.tscn", "export_presets.cfg",
+    # Explicit dependencies of the two settings autoloads. Keep review scenes out.
+    "quality/quality.gd", "quality/menu.gd", "quality/page.gd", "quality/levels.json",
     "cafe_planes.bin", "steam.bin", "terrain.bin", "traffic.bin",
 })
 

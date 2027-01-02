@@ -3,6 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const productionFiles = Object.freeze([
   'project.godot', 'main.tscn', 'export_presets.cfg',
+  // Match tools/build/project_layout.py. Only ship the settings dependencies.
+  'quality/quality.gd', 'quality/menu.gd', 'quality/page.gd', 'quality/levels.json',
   'cafe_planes.bin', 'steam.bin', 'terrain.bin', 'traffic.bin',
 ]);
 function sourcePath(root, name) {

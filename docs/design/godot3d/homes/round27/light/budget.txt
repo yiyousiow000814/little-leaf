@@ -1,0 +1,6 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+budget=high peak=12 spots=1244
+budget=medium peak=9 spots=963
+budget=low peak=6 spots=662
+budget=best peak=12 spots=1244

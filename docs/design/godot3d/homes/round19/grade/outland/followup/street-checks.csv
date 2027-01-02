@@ -1,0 +1,4 @@
+area,id,steps,peak_stride_m,peak_rise_m,return_error_m,storeys
+wheat,13617,676,0.0508961,0.0225029,0.0,1
+oasis,5813,758,0.0509781,0.1949997,0.0,2
+outland,2515,1286,0.0509833,0.1794128,0.0,4

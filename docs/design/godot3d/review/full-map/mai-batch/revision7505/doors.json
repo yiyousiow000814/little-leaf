@@ -1,0 +1,87 @@
+{
+  "11051-M5": {
+    "passed": 2,
+    "attempts": 2,
+    "center": 2
+  },
+  "11051-M6": {
+    "passed": 2,
+    "attempts": 2,
+    "center": 2
+  },
+  "11051-M7": {
+    "passed": 2,
+    "attempts": 2,
+    "center": 2
+  },
+  "11051-M8": {
+    "passed": 2,
+    "attempts": 2,
+    "center": 2
+  },
+  "11084-M4": {
+    "passed": 2,
+    "attempts": 2,
+    "center": 2
+  },
+  "11084-M5": {
+    "passed": 2,
+    "attempts": 2,
+    "center": 2
+  },
+  "11082-M4": {
+    "passed": 2,
+    "attempts": 2,
+    "center": 2
+  },
+  "11082-M5": {
+    "passed": 2,
+    "attempts": 2,
+    "center": 2
+  },
+  "11082-M6": {
+    "passed": 2,
+    "attempts": 2,
+    "center": 2
+  },
+  "11082-M7": {
+    "passed": 2,
+    "attempts": 2,
+    "center": 2
+  },
+  "11051_前门": {
+    "passed": 4,
+    "attempts": 18,
+    "center": 2
+  },
+  "11051_后门": {
+    "passed": 4,
+    "attempts": 18,
+    "center": 2
+  },
+  "11051_库房_左": {
+    "passed": 18,
+    "attempts": 18,
+    "center": 6
+  },
+  "11084_前门": {
+    "passed": 0,
+    "attempts": 18,
+    "center": 0
+  },
+  "11084_后门": {
+    "passed": 8,
+    "attempts": 18,
+    "center": 4
+  },
+  "11082-M1": {
+    "passed": 18,
+    "attempts": 18,
+    "center": 6
+  },
+  "11082-M2": {
+    "passed": 12,
+    "attempts": 18,
+    "center": 6
+  }
+}

@@ -1,0 +1,16 @@
+sha256 86d2a24ecccbaa71826f8dec1f072cf6aab6d0b76e54af195f90a679801d4b42
+thresholds 83 door centre maximum 0, apron first 2m and 1.2m wide max 0
+footprints 42280 max terrain shift 0.0
+roof 59342 max terrain shift 0.0
+road 92667 max terrain shift 0.0
+water 42444 max terrain shift 0.0
+fields 299365 max terrain shift 0.0
+buildings 75
+drift samples >=0.6 371 max 0.71
+east 0 0.31
+east 25 0.32
+east 50 0.185
+east 75 0.075
+east 100 0.055
+east 125 0.015
+east 150 0.0

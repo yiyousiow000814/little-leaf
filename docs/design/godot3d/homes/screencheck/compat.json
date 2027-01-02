@@ -1,0 +1,32 @@
+{
+  "MallDay": {
+    "id": 4109,
+    "power": 0.99115651845932,
+    "samples": [
+      "cdf8ea",
+      "f0f6e7",
+      "ffd9b2"
+    ],
+    "time": 14.21
+  },
+  "MallDusk": {
+    "id": 4109,
+    "power": 0.86298680305481,
+    "samples": [
+      "c3eddc",
+      "e6ead9",
+      "f6c99e"
+    ],
+    "time": 18.0
+  },
+  "MallNight": {
+    "id": 4109,
+    "power": 0.687217175960541,
+    "samples": [
+      "9ad8c6",
+      "ccd6c2",
+      "ddaf84"
+    ],
+    "time": 20.05
+  }
+}

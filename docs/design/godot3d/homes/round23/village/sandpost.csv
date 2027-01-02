@@ -1,0 +1,8 @@
+area,id,storeys,reached,result,stage,reason,steps,metres,max_rise,start_x,start_z,end_x,end_z,end_h,elapsed_ms,origin,detail
+sandpost,2003,1,0,review,street,overlap,0,0.000,0.0000,0.000,0.000,0.000,0.000,0.000,394,"['风沙驿', '路面', 15, 0, 0, 0]","(12304.2, 98.6878, 6742.32) [""/root/LittleLeafWorld/places/@Node3D@8530/@MeshInstance3D@8527/@StaticBody3D@9023""]"
+sandpost,2003,1,0,review,street,overlap,0,0.000,0.0000,0.000,0.000,0.000,0.000,0.000,387,"['风沙驿', '路面', 15, 2.0, 0, 0]","(12305.06, 98.74081, 6744.125) [""/root/LittleLeafWorld/places/@Node3D@6796/@MeshInstance3D@6793/@StaticBody3D@7293""]"
+sandpost,2003,1,0,review,street,path,0,0.000,0.0000,12306.414,6744.891,12306.414,6744.891,98.785,9651,"['风沙驿', '路面', 15, -4, 0, 0]","(12306.41, 98.78488, 6744.891) -> (12292.23, 98.5, 6745.667) []"
+sandpost,2003,1,0,review,street,path,0,0.000,0.0000,12307.768,6747.568,12307.768,6747.568,98.818,9327,"['风沙驿', '路面', 15, -7, 0, 0]","(12307.77, 98.81845, 6747.568) -> (12292.23, 98.5, 6745.667) []"
+sandpost,2003,1,0,review,street,overlap,0,0.000,0.0000,0.000,0.000,0.000,0.000,0.000,38,"['风沙驿', '路面', 15, 4, 0, 0]","(12305.92, 98.79723, 6745.931) [""/root/LittleLeafWorld/places/@Node3D@7413/@MeshInstance3D@7410/@StaticBody3D@8193""]"
+sandpost,2003,1,0,review,street,overlap,0,0.000,0.0000,0.000,0.000,0.000,0.000,0.000,43,"['风沙驿', '路面', 15, 9, 0, 0]","(12308.07, 98.81628, 6750.445) [""/root/LittleLeafWorld/places/@Node3D@7413/@MeshInstance3D@7410/@StaticBody3D@8298""]"
+sandpost,2003,1,0,review,street,path,0,0.000,0.0000,12306.414,6744.891,12306.414,6744.891,98.785,2370,"['风沙驿', '路面', 15, -4.0, 0, 0]","(12306.41, 98.78488, 6744.891) -> (12298.32, 98.62, 6745.815) [""/root/LittleLeafWorld/rooms/Rooms_sandpost/Interior_11336/@StaticBody3D@6135""]"

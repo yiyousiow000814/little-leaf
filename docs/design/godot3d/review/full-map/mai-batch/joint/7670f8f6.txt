@@ -1,0 +1,15 @@
+start-new\first\run.log
+DEVICE NVIDIA GeForce RTX 3090 (1920, 1080)
+BOOT engine [641757, 23022763, 16617763, 6405000]
+BOOT first_draw [27413648, 3749903084, 2813378080, 936525004]
+ERROR: Maiqiu batch2 actual entry rejection; HOLD full-game acceptance: A12 old hedge later exact owner count changed: cards=0 raw=7365
+       [0] reject_entries (res://terrain/places/mai_batch2.gd:239)
+       [1] _mai_batch2_hold_result (res://terrain/places/main.gd:526)
+ERROR: not ready
+joint\trace.log
+DEVICE NVIDIA GeForce RTX 3090 (1920, 1080) 0
+ERROR: Maiqiu batch2 actual entry rejection; HOLD full-game acceptance: A12 old hedge later exact owner count changed: cards=0 raw=7365
+       [0] reject_entries (res://terrain/places/mai_batch2.gd:239)
+       [1] _mai_batch2_hold_result (res://terrain/places/main.gd:526)
+ERROR: not settled 11051day
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE

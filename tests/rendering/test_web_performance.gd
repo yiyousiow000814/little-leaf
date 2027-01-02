@@ -8,6 +8,9 @@ class TestSettings extends Settings:
  func save_preferences():
   writes+=1
   return super.save_preferences()
+# Exercise web cap normalization in native CI too, using the production loader.
+class BrowserSettings extends TestSettings:
+ func frame_rates()->Array:return [30,60]
 class QuietMain extends Main:
  var stepped=0.0
  func _ready():
@@ -78,9 +81,22 @@ func run():
  settings.set_frame_rate(999)
  check(settings.frame_rate==60 and Engine.max_fps==60,"invalid frame rate falls back to sixty")
  var cfg=ConfigFile.new()
- cfg.set_value("display","frame_rate",120);cfg.save(settings.config_path)
- settings.load_preferences()
- check(settings.frame_rate==60 and Engine.max_fps==60,"legacy one-twenty preference becomes sixty")
+ var host=Game.new()
+ settings.game=host
+ var expected_rates=[30,60] if OS.has_feature("web") else [30,60,120,0]
+ check(settings.frame_rates()==expected_rates,"supported frame rates match the running platform")
+ var browser=BrowserSettings.new(host)
+ browser.config_path=settings.config_path
+ for rate in [120,0]:
+  cfg.set_value("display","frame_rate",rate);cfg.save(settings.config_path)
+  settings.load_preferences()
+  var expected=60 if OS.has_feature("web") else rate
+  check(settings.frame_rate==expected and Engine.max_fps==expected,"host applies supported frame preference %d"%rate)
+  browser.load_preferences()
+  check(browser.frame_rate==60 and Engine.max_fps==60,"web normalizes unsupported frame preference %d to sixty"%rate)
+  var saved=ConfigFile.new()
+  check(browser.save_preferences() and saved.load(browser.config_path)==OK and saved.get_value("display","frame_rate")==60,"web persists supported sixty FPS cap")
+ settings.game=null;browser.game=null;host.free()
  cfg=ConfigFile.new();cfg.set_value("audio","bgm_enabled",false);cfg.save(settings.config_path)
  settings.load_preferences()
  check(settings.frame_rate==60 and not settings.bgm_enabled,"old preferences retain audio and default to sixty")

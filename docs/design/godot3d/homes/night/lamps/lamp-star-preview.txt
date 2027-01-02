@@ -1,0 +1,8 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+{ "星川_步行街_低": 25, "小叶镇_大街_高": 54, "小叶镇_大街_低": 1, "灯河港_街上_低": 17, "灯河港_街上_高": 1 } slots=141 unchanged=6516
+low peak=6 limit=6
+medium peak=9 limit=9
+high peak=12 limit=12
+best peak=12 limit=12
+PASS

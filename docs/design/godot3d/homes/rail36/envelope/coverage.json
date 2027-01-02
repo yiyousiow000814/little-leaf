@@ -1,0 +1,90 @@
+{
+  "meshes": {
+    "trainbridges": 551,
+    "roadbridges": 51,
+    "rails": 1558,
+    "crossings": 3232,
+    "paving": 599,
+    "tunnels": 172,
+    "cover_props": 473,
+    "utilities": 456,
+    "lamps": 657,
+    "places": 5369,
+    "outland_ground": 81,
+    "terraces": 4,
+    "depots": 607,
+    "outland": 1194,
+    "meadows": 146,
+    "entries": 364,
+    "boats": 176,
+    "tram": 4
+  },
+  "triangles": 25040914,
+  "rail_pages": 594,
+  "unreadable": {},
+  "depots": {
+    "1966": {
+      "open": 2,
+      "retaining_triangles": 482
+    },
+    "1972": {
+      "open": 2,
+      "retaining_triangles": 760
+    },
+    "1975": {
+      "open": 1,
+      "retaining_triangles": 740
+    },
+    "1978": {
+      "open": 2,
+      "retaining_triangles": 956
+    }
+  },
+  "width_m": 3.6,
+  "height_m": 4.6,
+  "length_m": 19.6,
+  "map": "c99e56ce",
+  "length_scanned_m": 115620.645,
+  "step": 0.5,
+  "area": "full",
+  "poses": 231435,
+  "views": 1593,
+  "contact_spans": {
+    "近景建筑和市政设施": 176,
+    "钢轨底缘": 1427,
+    "轨道与附属": 246,
+    "铁桥": 8,
+    "远景替身": 35,
+    "隧道": 6,
+    "仅底部15厘米": 255,
+    "电力设施": 8,
+    "公路桥": 4,
+    "道口与沿线设施": 16,
+    "城外铺面": 3,
+    "线路尽头车挡": 62,
+    "检修库与停放物": 74,
+    "城外房屋与基座": 7
+  },
+  "spans_above_15cm": {
+    "近景建筑和市政设施": 176,
+    "轨道与附属": 246,
+    "铁桥": 8,
+    "远景替身": 29,
+    "隧道": 6,
+    "电力设施": 8,
+    "公路桥": 4,
+    "道口与沿线设施": 16,
+    "城外铺面": 3,
+    "线路尽头车挡": 31,
+    "检修库与停放物": 47,
+    "城外房屋与基座": 3
+  },
+  "triangle_spans_over_445cm_only": {
+    "远景替身": 6,
+    "电力设施": 3,
+    "公路桥": 2,
+    "隧道": 3,
+    "近景建筑和市政设施": 2,
+    "检修库与停放物": 7
+  }
+}

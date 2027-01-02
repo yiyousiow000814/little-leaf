@@ -1,0 +1,14 @@
+{
+  "first": {
+    "ready_us": 36382570,
+    "peak_rss": 4204863488,
+    "renderer_bytes": 3910995002,
+    "preflight_ms": 5854
+  },
+  "repeat": {
+    "ready_us": 31036154,
+    "peak_rss": 4285919232,
+    "renderer_bytes": 3910995002,
+    "preflight_ms": 3930
+  }
+}

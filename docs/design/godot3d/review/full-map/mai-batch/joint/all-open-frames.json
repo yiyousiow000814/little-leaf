@@ -1,0 +1,38 @@
+{
+  "11051day": {
+    "frames": 3921,
+    "seconds": 60.007942,
+    "fps": 65.34,
+    "mean_ms": 15.304,
+    "p999_ms": 44.597,
+    "tail_mean_ms": 48.431,
+    "max_ms": 53.667,
+    "over": 1042,
+    "over_pct": 26.5749,
+    "hold": true
+  },
+  "11082day": {
+    "frames": 6358,
+    "seconds": 60.006327,
+    "fps": 105.96,
+    "mean_ms": 9.438,
+    "p999_ms": 30.415,
+    "tail_mean_ms": 42.675,
+    "max_ms": 65.232,
+    "over": 88,
+    "over_pct": 1.3841,
+    "hold": true
+  },
+  "11084day": {
+    "frames": 5594,
+    "seconds": 60.002366,
+    "fps": 93.23,
+    "mean_ms": 10.726,
+    "p999_ms": 30.67,
+    "tail_mean_ms": 42.868,
+    "max_ms": 96.625,
+    "over": 438,
+    "over_pct": 7.8298,
+    "hold": true
+  }
+}

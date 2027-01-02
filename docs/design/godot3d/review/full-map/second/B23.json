@@ -1,0 +1,161 @@
+{
+  "blue_in": {
+    "max_abs_rise_m": 0.0120010375976563,
+    "pass": true,
+    "position": "(6786.621, 24.86, 1208.405)",
+    "samples": 494,
+    "travelled_m": 39.3539643809199,
+    "visual_eye_1_7": "(6786.621, 26.56, 1208.405)"
+  },
+  "blue_out": {
+    "max_abs_rise_m": 0.0120010375976563,
+    "pass": true,
+    "position": "(6753.256, 24.86, 1192.509)",
+    "samples": 494,
+    "travelled_m": 39.3539643809199,
+    "visual_eye_1_7": "(6753.256, 26.56, 1192.509)"
+  },
+  "capabilities": {
+    "driving": "HOLD: no matching authored working vehicle kit/control registration demonstrated; no test via teleport.",
+    "gate": "HOLD: baked leaves at fixed daytime pose; authored closed gap passes static actual-size capsule.",
+    "nearby_leaf_drivable": {
+      "blue": [],
+      "green": [],
+      "plough": [],
+      "red": [],
+      "yellow": []
+    },
+    "nodes_at_gate_pivots": []
+  },
+  "front_left_in": {
+    "max_abs_rise_m": 0.0,
+    "pass": true,
+    "position": "(6773.189, 24.86, 1192.051)",
+    "samples": 251,
+    "travelled_m": 19.9585980251431,
+    "visual_eye_1_7": "(6773.189, 26.56, 1192.051)"
+  },
+  "front_left_out": {
+    "max_abs_rise_m": 0.0,
+    "pass": true,
+    "position": "(6753.256, 24.86, 1192.509)",
+    "samples": 251,
+    "travelled_m": 19.9585980251431,
+    "visual_eye_1_7": "(6753.256, 26.56, 1192.509)"
+  },
+  "front_right_in": {
+    "max_abs_rise_m": 0.14000129699707,
+    "pass": true,
+    "position": "(6788.003, 25.0, 1199.233)",
+    "samples": 458,
+    "travelled_m": 36.4034618884325,
+    "visual_eye_1_7": "(6788.003, 26.7, 1199.233)"
+  },
+  "front_right_out": {
+    "max_abs_rise_m": 0.14000129699707,
+    "pass": true,
+    "position": "(6753.256, 24.86, 1192.509)",
+    "samples": 458,
+    "travelled_m": 36.4034618884325,
+    "visual_eye_1_7": "(6753.256, 26.56, 1192.509)"
+  },
+  "garage_in": {
+    "max_abs_rise_m": 0.00203323364257813,
+    "pass": true,
+    "position": "(6782.329, 24.86, 1197.281)",
+    "samples": 402,
+    "travelled_m": 31.9434003606439,
+    "visual_eye_1_7": "(6782.329, 26.56, 1197.281)"
+  },
+  "garage_out": {
+    "max_abs_rise_m": 0.00203323364257813,
+    "pass": true,
+    "position": "(6753.256, 24.86, 1192.509)",
+    "samples": 402,
+    "travelled_m": 31.9434003606439,
+    "visual_eye_1_7": "(6753.256, 26.56, 1192.509)"
+  },
+  "gate_in": {
+    "max_abs_rise_m": 0.0120220184326172,
+    "pass": true,
+    "position": "(6753.256, 24.86, 1192.509)",
+    "samples": 188,
+    "travelled_m": 14.9997235611081,
+    "visual_eye_1_7": "(6753.256, 26.56, 1192.509)"
+  },
+  "gate_out": {
+    "max_abs_rise_m": 0.0120220184326172,
+    "pass": true,
+    "position": "(6748.919, 25.99247, 1206.868)",
+    "samples": 188,
+    "travelled_m": 14.9997237697244,
+    "visual_eye_1_7": "(6748.919, 27.69247, 1206.868)"
+  },
+  "green_in": {
+    "max_abs_rise_m": 0.00203323364257813,
+    "pass": true,
+    "position": "(6768.028, 24.86, 1195.89)",
+    "samples": 207,
+    "travelled_m": 16.404179520905,
+    "visual_eye_1_7": "(6768.028, 26.56, 1195.89)"
+  },
+  "green_out": {
+    "max_abs_rise_m": 0.00203323364257813,
+    "pass": true,
+    "position": "(6753.256, 24.86, 1192.509)",
+    "samples": 207,
+    "travelled_m": 16.404179520905,
+    "visual_eye_1_7": "(6753.256, 26.56, 1192.509)"
+  },
+  "overall_status": "HOLD_GATE_AND_VEHICLES",
+  "plough_in": {
+    "max_abs_rise_m": 0.00203323364257813,
+    "pass": true,
+    "position": "(6770.845, 24.86, 1200.246)",
+    "samples": 246,
+    "travelled_m": 19.5331252142787,
+    "visual_eye_1_7": "(6770.845, 26.56, 1200.246)"
+  },
+  "plough_out": {
+    "max_abs_rise_m": 0.00203323364257813,
+    "pass": true,
+    "position": "(6753.256, 24.86, 1192.509)",
+    "samples": 246,
+    "travelled_m": 19.5331252142787,
+    "visual_eye_1_7": "(6753.256, 26.56, 1192.509)"
+  },
+  "red_in": {
+    "max_abs_rise_m": 0.00203323364257813,
+    "pass": true,
+    "position": "(6790.287, 24.86, 1209.735)",
+    "samples": 558,
+    "travelled_m": 44.3799016475677,
+    "visual_eye_1_7": "(6790.287, 26.56, 1209.735)"
+  },
+  "red_out": {
+    "max_abs_rise_m": 0.00203323364257813,
+    "pass": true,
+    "position": "(6753.256, 24.86, 1192.509)",
+    "samples": 558,
+    "travelled_m": 44.3799016475677,
+    "visual_eye_1_7": "(6753.256, 26.56, 1192.509)"
+  },
+  "total_samples": 6378,
+  "walk_status": "PASS",
+  "yellow_in": {
+    "max_abs_rise_m": 0.0120010375976563,
+    "pass": true,
+    "position": "(6779.288, 24.86, 1205.745)",
+    "samples": 385,
+    "travelled_m": 30.55509147048,
+    "visual_eye_1_7": "(6779.288, 26.56, 1205.745)"
+  },
+  "yellow_out": {
+    "max_abs_rise_m": 0.0120010375976563,
+    "pass": true,
+    "position": "(6753.256, 24.86, 1192.509)",
+    "samples": 385,
+    "travelled_m": 30.55509147048,
+    "visual_eye_1_7": "(6753.256, 26.56, 1192.509)"
+  }
+}

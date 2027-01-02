@@ -1,0 +1,181 @@
+{
+  "cpu": "Intel(R) Core(TM) i7-14700K",
+  "driver": "vulkan",
+  "engine": "4.6.3-stable (official)",
+  "failures": 0,
+  "fov": 67.0,
+  "gpu": "Intel(R) UHD Graphics 770",
+  "hour": 14.0,
+  "mode": "frames",
+  "msaa": 0,
+  "preset": "low",
+  "renderer": "forward_plus",
+  "representative": false,
+  "scale": 0.699999988079071,
+  "scenes": {
+    "17448-entrance": {
+      "fps": 30.1262274652963,
+      "max_ms": 43.991,
+      "memory": 1343678848,
+      "n": 211,
+      "p95_ms": 40.593,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 208
+    },
+    "17449-across": {
+      "fps": 30.9028852568209,
+      "max_ms": 40.406,
+      "memory": 1341995072,
+      "n": 121,
+      "p95_ms": 36.492,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 88
+    },
+    "17449-entrance": {
+      "fps": 31.0755772767131,
+      "max_ms": 37.144,
+      "memory": 1342254656,
+      "n": 211,
+      "p95_ms": 34.617,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 68
+    },
+    "17450-entrance": {
+      "fps": 25.3431078457337,
+      "max_ms": 52.432,
+      "memory": 1342071744,
+      "n": 211,
+      "p95_ms": 46.5,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 194
+    },
+    "17451-entrance": {
+      "fps": 24.9749540271462,
+      "max_ms": 54.831,
+      "memory": 1339983104,
+      "n": 211,
+      "p95_ms": 47.754,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 122
+    },
+    "17452-entrance": {
+      "fps": 31.54157740475,
+      "max_ms": 52.762,
+      "memory": 1333220544,
+      "n": 211,
+      "p95_ms": 44.369,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 201
+    },
+    "17452-street": {
+      "fps": 24.774005105585,
+      "max_ms": 52.329,
+      "memory": 1333169728,
+      "n": 301,
+      "p95_ms": 45.939,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 156
+    },
+    "17651-entrance": {
+      "fps": 30.4996551804387,
+      "max_ms": 46.298,
+      "memory": 1329363264,
+      "n": 211,
+      "p95_ms": 38.172,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 37
+    },
+    "17652-across": {
+      "fps": 28.7950714260557,
+      "max_ms": 43.68,
+      "memory": 1303687296,
+      "n": 121,
+      "p95_ms": 39.889,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 94
+    },
+    "17652-entrance": {
+      "fps": 31.3671436454627,
+      "max_ms": 39.295,
+      "memory": 1315299840,
+      "n": 211,
+      "p95_ms": 36.955,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 205
+    },
+    "17653-entrance": {
+      "fps": 31.161614915987,
+      "max_ms": 43.813,
+      "memory": 1288147072,
+      "n": 211,
+      "p95_ms": 37.953,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 146
+    },
+    "17654-entrance": {
+      "fps": 32.1252953509826,
+      "max_ms": 37.945,
+      "memory": 1283933568,
+      "n": 211,
+      "p95_ms": 33.187,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 39
+    },
+    "17655-entrance": {
+      "fps": 33.6978396171287,
+      "max_ms": 37.533,
+      "memory": 1283750912,
+      "n": 211,
+      "p95_ms": 35.354,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 114
+    },
+    "17655-street": {
+      "fps": 21.433262942985,
+      "max_ms": 60.467,
+      "memory": 1274137280,
+      "n": 301,
+      "p95_ms": 53.569,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 222
+    },
+    "17656-entrance": {
+      "fps": 33.1607924392136,
+      "max_ms": 41.578,
+      "memory": 1350378624,
+      "n": 211,
+      "p95_ms": 33.877,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 68
+    },
+    "17657-entrance": {
+      "fps": 32.6591514502366,
+      "max_ms": 44.855,
+      "memory": 1350933568,
+      "n": 211,
+      "p95_ms": 41.959,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 209
+    }
+  },
+  "source": "40ea30bc0d73504f9fe16746999395e81351bbb86f59aaaac9bae437533f0096",
+  "split_doors": true,
+  "taa": false,
+  "viewport": "(1920, 1080)"
+}

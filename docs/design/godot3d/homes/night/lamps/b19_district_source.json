@@ -1,0 +1,1660 @@
+[
+  {
+    "bank": "districts.bin",
+    "style": "千层湾_梯田路和街上_低",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "8ef7a6a92a97d42da7e75971a858e27894f0bec4418c91d75fb0b4ccc463f08a",
+    "near_blob": "c42fdcda366875ebe67a37ca940bc9fee479a54e",
+    "near_triangles": 3586,
+    "near_materials": [
+      "河石",
+      "木",
+      "光_纸筒"
+    ],
+    "far_sha256": "53ac213fbf59b2590b6cb947ef7e674f809728055238a342c263aaf95077cc09",
+    "far_blob": "684fe7ec0e138aadbc80806efe5920e5072a1cd7",
+    "far_triangles": 936,
+    "far_materials": [
+      "河石",
+      "木",
+      "光_纸筒"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.05,
+          3.6,
+          0.45
+        ],
+        "c": "ffc074",
+        "e": 2.43,
+        "r": 11.8
+      },
+      {
+        "p": [
+          -0.05,
+          3.6,
+          -0.45
+        ],
+        "c": "ffc074",
+        "e": 2.43,
+        "r": 11.8
+      }
+    ],
+    "lift": [
+      0.25,
+      2.15,
+      0.8500000000000001,
+      1.0
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "千层湾_梯田路和街上_高",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "d3bf0d619c9af5b3441d4f4f665187fea2a6c941f1812d947ca28212cd764927",
+    "near_blob": "bee79a47ed199fa9dc6a60a16dafe1b859e47b9d",
+    "near_triangles": 3586,
+    "near_materials": [
+      "河石",
+      "木",
+      "光_纸筒"
+    ],
+    "far_sha256": "971117b8e753082df1f9525a14a64986e7c8036b400f3a7f1aeb056625f9a448",
+    "far_blob": "1f4d75972b5bf6571f7a6253568a6ae63b768971",
+    "far_triangles": 936,
+    "far_materials": [
+      "河石",
+      "木",
+      "光_纸筒"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.06,
+          4.8,
+          0.54
+        ],
+        "c": "ffc074",
+        "e": 3.79,
+        "r": 15.2
+      },
+      {
+        "p": [
+          -0.06,
+          4.8,
+          -0.54
+        ],
+        "c": "ffc074",
+        "e": 3.79,
+        "r": 15.2
+      }
+    ],
+    "lift": [
+      0.25,
+      2.15,
+      1.9299999999999997,
+      1.2
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "小叶镇_墙上",
+    "source_revision": "766736e70db7c2077911d4cbc72975b2bcd5ce18",
+    "introduced_revision": "766736e70db7c2077911d4cbc72975b2bcd5ce18",
+    "near_sha256": "3e33fff46576c78be35f6bbc347c35ef5ee73e687fb21052470e41cd8b81be53",
+    "near_blob": "5c1d066eba5007f12573a7bd90b31e9d93b8ce6c",
+    "near_triangles": 4740,
+    "near_materials": [
+      "铁",
+      "光_叶",
+      "光_滴"
+    ],
+    "far_sha256": "d0f4e5d62e715266e83395eb2bea5ee4136fcf962afe27a88fc80bc25e23acd9",
+    "far_blob": "fbef7de72cb3fc6612ea4956b2f0ea0ea21d0415",
+    "far_triangles": 1142,
+    "far_materials": [
+      "铁",
+      "光_叶",
+      "光_滴"
+    ],
+    "lights": [
+      {
+        "p": [
+          0,
+          0.1,
+          0.6
+        ],
+        "c": "ffd993",
+        "e": 0.62,
+        "r": 6
+      }
+    ],
+    "lift": []
+  },
+  {
+    "bank": "districts.bin",
+    "style": "小村子_墙上",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "near_sha256": "2ecb1ff463cf5049ae7b2b785a894c469bb7e50c7a874106bbc7cd7a9de798e8",
+    "near_blob": "565594dbd0f866cc56e19ebdb3774d701d087f9f",
+    "near_triangles": 2606,
+    "near_materials": [
+      "木",
+      "光_芯",
+      "铁钉"
+    ],
+    "far_sha256": "3f93489fd07b9259c8c45308afffdd69010b2329f3d0546fefa16c1aa678e8ed",
+    "far_blob": "b622f20ec87132a1539ef3b9e8a7a78f2f53b46e",
+    "far_triangles": 374,
+    "far_materials": [
+      "木",
+      "光_芯",
+      "铁钉"
+    ],
+    "lights": [
+      {
+        "p": [
+          0,
+          0,
+          0.45
+        ],
+        "c": "ffc47c",
+        "e": 0.75,
+        "r": 6
+      }
+    ],
+    "lift": []
+  },
+  {
+    "bank": "village.bin",
+    "style": "小村子_路口和村口_低",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "near_sha256": "8a0d607f5334ea3078581eb5e42f2c43b3453c8abb004d137c58843049a37be8",
+    "near_blob": "0092b69fd8867fe0bbf100978abca35b3388e8a9",
+    "near_triangles": 2806,
+    "near_materials": [
+      "石",
+      "木",
+      "铁钉",
+      "光_芯"
+    ],
+    "far_sha256": "28d268564c9f65ac47368b8c6fa50315a4997bdc796034ae6f512028a3a88de5",
+    "far_blob": "75ec8aad593a693864985da694f97df164e90d7a",
+    "far_triangles": 438,
+    "far_materials": [
+      "石",
+      "木",
+      "铁钉",
+      "光_芯"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.0,
+          3.5,
+          0.0
+        ],
+        "c": "ffc47c",
+        "e": 4.07,
+        "r": 13.6
+      }
+    ],
+    "lift": [
+      0.2,
+      2.04,
+      1.08,
+      1.0
+    ]
+  },
+  {
+    "bank": "village.bin",
+    "style": "小村子_路口和村口_高",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "near_sha256": "00130335bcef40d35f41210b8291b195ad5891b02d9bd24b899b00cd407b17e3",
+    "near_blob": "526fb2a263a7906470d4efb44e1b05a479c78f11",
+    "near_triangles": 2806,
+    "near_materials": [
+      "石",
+      "木",
+      "铁钉",
+      "光_芯"
+    ],
+    "far_sha256": "dbb69b95aa3cc63db54884bd2a1aab1822e478882eaa03bb115ed3b6a02011e6",
+    "far_blob": "b441155f3dcb9f17ab4f9766b876fb168d9b3466",
+    "far_triangles": 438,
+    "far_materials": [
+      "石",
+      "木",
+      "铁钉",
+      "光_芯"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.0,
+          4.6,
+          0.0
+        ],
+        "c": "ffc47c",
+        "e": 6.22,
+        "r": 17.2
+      }
+    ],
+    "lift": [
+      0.2,
+      2.04,
+      2.1039999999999996,
+      1.2
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "星川_墙上",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "df5c6ab00163c33d25b4675f6b480b04a725ff608e5cade5af71a96956469ead",
+    "near_blob": "9af32349eaada5c6725978bf3102a3e418079a62",
+    "near_triangles": 1042,
+    "near_materials": [
+      "金属",
+      "光_白"
+    ],
+    "far_sha256": "a4031cd3d8500c570d6916dd4208c1e384a8d66b6d823e06b3374456c194c77c",
+    "far_blob": "9df7905601511d46d0531c4201ef39534ff097b3",
+    "far_triangles": 264,
+    "far_materials": [
+      "金属",
+      "光_白"
+    ],
+    "lights": [
+      {
+        "p": [
+          0,
+          0.2,
+          0.4
+        ],
+        "c": "ffeacb",
+        "e": 0.75,
+        "r": 7
+      }
+    ],
+    "lift": []
+  },
+  {
+    "bank": "districts.bin",
+    "style": "枫林城_大街_低",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "36cbbb41b8bb27115282dbe80a519412b650b46d6f7612f0f46760adf95d084d",
+    "near_blob": "4e5a3684b72d4cdb7767ed02dd627c0f84ec2198",
+    "near_triangles": 5140,
+    "near_materials": [
+      "石",
+      "木",
+      "光_纸",
+      "瓦"
+    ],
+    "far_sha256": "6294348f3a684b19822923709f8adbb64931d89fff710982080bc51dd739b378",
+    "far_blob": "62ec4bef04004e9d6074c813f30432c2eda5ab5b",
+    "far_triangles": 1712,
+    "far_materials": [
+      "石",
+      "木",
+      "光_纸",
+      "瓦"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.0,
+          2.091803278688525,
+          0.0
+        ],
+        "c": "ffbd74",
+        "e": 3.45,
+        "r": 10.4
+      }
+    ],
+    "lift": [
+      0.36,
+      2.8,
+      0.6000000000000001,
+      1.0
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "枫林城_大街_高",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "405f488acab9d970d931fa1d11066efdb59770d401a9b9ae16e9d79df692215d",
+    "near_blob": "0e6020c47393bf4138c1871fdf3ff8a52ada9f04",
+    "near_triangles": 5140,
+    "near_materials": [
+      "石",
+      "木",
+      "光_纸",
+      "瓦"
+    ],
+    "far_sha256": "46c1a7cd09d7473a3696d91f775683bc06e085966aac9a0883e1dcf5579966fa",
+    "far_blob": "32c828ff8b8be8a97fe74e09ff5293e2fedba179",
+    "far_triangles": 1712,
+    "far_materials": [
+      "石",
+      "木",
+      "光_纸",
+      "瓦"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.0,
+          2.8118688524590167,
+          0.0
+        ],
+        "c": "ffbd74",
+        "e": 5.56,
+        "r": 13.6
+      }
+    ],
+    "lift": [
+      0.36,
+      2.8,
+      1.8640000000000003,
+      1.18
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "森林小镇_街上_低",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "22f42f19e99c18072ff37067fb4c6594320aaa624a34deaf7d20fc1620931b42",
+    "near_blob": "604cacbee6ed264a4b85ea27a91b52a9dfadf445",
+    "near_triangles": 9656,
+    "near_materials": [
+      "石",
+      "木",
+      "铜",
+      "光_蜜"
+    ],
+    "far_sha256": "25fe8a2ca3016bf83696125050cddff96823763177dd1d6391ea92dee9173243",
+    "far_blob": "98f441da5583e1bec3816abc868a7be0db3a8e6c",
+    "far_triangles": 2022,
+    "far_materials": [
+      "石",
+      "木",
+      "铜",
+      "光_蜜"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.0,
+          3.7,
+          0.0
+        ],
+        "c": "ffb54e",
+        "e": 3.92,
+        "r": 11.9
+      }
+    ],
+    "lift": [
+      0.7,
+      1.9,
+      0.7200000000000002,
+      1.0
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "森林小镇_街上_高",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "1be7e7211601f95bf9bb470b39fde03caf9cc309ac6578832291d17f17e56a04",
+    "near_blob": "19213687256cd9f040b2968d706e8546164d5bc3",
+    "near_triangles": 9656,
+    "near_materials": [
+      "石",
+      "木",
+      "铜",
+      "光_蜜"
+    ],
+    "far_sha256": "101311a64188211a57c777a56a03fd2a9473c397cf4d905f70e0e2a716bcb0d2",
+    "far_blob": "79b7e8dd0e73532a4af3fe387fa1f4c73e86feef",
+    "far_triangles": 2022,
+    "far_materials": [
+      "石",
+      "木",
+      "铜",
+      "光_蜜"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.0,
+          4.9,
+          0.0
+        ],
+        "c": "ffb54e",
+        "e": 6.05,
+        "r": 15.2
+      }
+    ],
+    "lift": [
+      0.7,
+      1.9,
+      1.6500000000000004,
+      1.25
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "樱花小镇_大街_低",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "d082168337a8cd008ae0410fb7c8b4f6e2187919b0f81d5f4dd2acd02596d173",
+    "near_blob": "39fdc7bb8409c2eaf26e74287ec6439e2a500e3d",
+    "near_triangles": 4576,
+    "near_materials": [
+      "石",
+      "木漆",
+      "漆朱",
+      "铜",
+      "光_伞",
+      "竹",
+      "光_芯"
+    ],
+    "far_sha256": "2d5c0fabf230c77882a42820da28e564e76c7090cf40a8abb59f71b5395b66ca",
+    "far_blob": "52085ad898ed4c636a15fd180f8f5144243b11d4",
+    "far_triangles": 1364,
+    "far_materials": [
+      "石",
+      "木漆",
+      "漆朱",
+      "铜",
+      "光_伞",
+      "竹",
+      "光_芯"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.0,
+          3.5200000000000005,
+          0.06
+        ],
+        "c": "ffd0b0",
+        "e": 3.85,
+        "r": 12.6
+      }
+    ],
+    "lift": [
+      0.4,
+      2.3,
+      0.9000000000000004,
+      1.0
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "樱花小镇_大街_高",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "9c174bdcfc2e6cf7a971e957bfb49e94aa92144e59e218bcb742643023faa893",
+    "near_blob": "00d93711be0978e046dd045a8711162813ca914f",
+    "near_triangles": 4576,
+    "near_materials": [
+      "石",
+      "木漆",
+      "漆朱",
+      "铜",
+      "光_伞",
+      "竹",
+      "光_芯"
+    ],
+    "far_sha256": "e359cd51fb548a4ea323f2d093599dc216376d607c8360c1ec2336d8f5d274eb",
+    "far_blob": "2a84507ad8c3835b384640292157e7178eb20c6a",
+    "far_triangles": 1364,
+    "far_materials": [
+      "石",
+      "木漆",
+      "漆朱",
+      "铜",
+      "光_伞",
+      "竹",
+      "光_芯"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.0,
+          4.675000000000001,
+          0.075
+        ],
+        "c": "ffd0b0",
+        "e": 5.95,
+        "r": 16.0
+      }
+    ],
+    "lift": [
+      0.4,
+      2.3,
+      1.9750000000000005,
+      1.25
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "海边小镇_大街和海边_低",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "f22c68934b4730275360938b5a8182724f4f9c83d37854225fb3e75d136471df",
+    "near_blob": "8e340e824fc4332287244fb2f6af1a8a020e8bbe",
+    "near_triangles": 7540,
+    "near_materials": [
+      "石",
+      "漆白",
+      "漆蓝",
+      "光_透镜",
+      "光_芯",
+      "铜"
+    ],
+    "far_sha256": "4f6ea408892792d57ca9bf354e9d7970fd31734d8b7b3b70f0cab727a9ee6649",
+    "far_blob": "46318dd73b37d889dabb1d67111e358a38e2fb6e",
+    "far_triangles": 1872,
+    "far_materials": [
+      "石",
+      "漆白",
+      "漆蓝",
+      "光_透镜",
+      "光_芯",
+      "铜"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.0,
+          3.75,
+          0.0
+        ],
+        "c": "ffd9a0",
+        "e": 3.21,
+        "r": 12.3
+      },
+      {
+        "p": [
+          0.0,
+          3.68,
+          0.5
+        ],
+        "c": "ffd9a0",
+        "e": 0.99,
+        "r": 6.7
+      }
+    ],
+    "lift": [
+      0.76,
+      2.12,
+      0.48,
+      1.0
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "海边小镇_大街和海边_高",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "36e6755fa113fa595eab440df96640509e72d5fd82fab1f9efc496dd99ef1189",
+    "near_blob": "d8af584ac2b8136f235246c612f2340eda9e07a7",
+    "near_triangles": 7540,
+    "near_materials": [
+      "石",
+      "漆白",
+      "漆蓝",
+      "光_透镜",
+      "光_芯",
+      "铜"
+    ],
+    "far_sha256": "17920d58568765cf1a91ea7b02b124e8310c1d9dcb3f5d0ea3bba1bae88634e0",
+    "far_blob": "83469a22620683d05127452bac6f8e8c54280707",
+    "far_triangles": 1872,
+    "far_materials": [
+      "石",
+      "漆白",
+      "漆蓝",
+      "光_透镜",
+      "光_芯",
+      "铜"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.0,
+          5.0,
+          0.0
+        ],
+        "c": "ffd9a0",
+        "e": 5.02,
+        "r": 15.7
+      },
+      {
+        "p": [
+          0.0,
+          4.916,
+          0.6
+        ],
+        "c": "ffd9a0",
+        "e": 1.55,
+        "r": 8.5
+      }
+    ],
+    "lift": [
+      0.76,
+      2.12,
+      1.5,
+      1.2
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "海边小镇_巷子墙上",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "f758c0e91e7b791ac66dcd3d93c97e49d408a813803f021e825760557ea68e95",
+    "near_blob": "f70987c51812617876e8674c0ebbc9c4a8cf6762",
+    "near_triangles": 4746,
+    "near_materials": [
+      "漆蓝",
+      "光_透镜",
+      "光_芯",
+      "铜"
+    ],
+    "far_sha256": "2349e75eb8d26ad92e1241fcdcade2de48de43a8dca8b4903f10d8839e458351",
+    "far_blob": "ab947ecc9c01a17866de5253b6d42e0e2d4e4c7f",
+    "far_triangles": 1270,
+    "far_materials": [
+      "漆蓝",
+      "光_透镜",
+      "光_芯",
+      "铜"
+    ],
+    "lights": [
+      {
+        "p": [
+          0,
+          0.05,
+          0.48
+        ],
+        "c": "ffd9a0",
+        "e": 1.0,
+        "r": 6.5
+      }
+    ],
+    "lift": []
+  },
+  {
+    "bank": "districts.bin",
+    "style": "灯河港_墙上",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "e225d57854551fe27ade4e0ba0e2e2b305c9ec4265b70a01d193cfaa92957002",
+    "near_blob": "d20fb076536c4360fea7120fde2d4e572d51ffdc",
+    "near_triangles": 5830,
+    "near_materials": [
+      "铁",
+      "铜",
+      "光_玻璃",
+      "光_芯"
+    ],
+    "far_sha256": "a52a8c51f83ccd7b90e344f979ac12fe42abdef8377ca0c79a61f1edabc20690",
+    "far_blob": "c1fd56fe464aa7e569b6d9df0dd346fe5c8be07c",
+    "far_triangles": 928,
+    "far_materials": [
+      "铁",
+      "铜",
+      "光_玻璃",
+      "光_芯"
+    ],
+    "lights": [
+      {
+        "p": [
+          0,
+          0.3,
+          0.5
+        ],
+        "c": "ffc98a",
+        "e": 0.95,
+        "r": 7
+      }
+    ],
+    "lift": []
+  },
+  {
+    "bank": "districts.bin",
+    "style": "热带岛屿_墙上",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "near_sha256": "76660c94ede632db3bb07dccd50bdc587865fcdab9a1d0e5af52f4c68ee3f083",
+    "near_blob": "ba51dad3182824154c19a0ec1f5bff009140270e",
+    "near_triangles": 2534,
+    "near_materials": [
+      "竹",
+      "光_帆",
+      "光_芯"
+    ],
+    "far_sha256": "be8e2e2313d5856dc625a4743ece6dff05f24cd4635b9ea1a502f7acc49a7be4",
+    "far_blob": "d90a646aab9bdaadf68fbdc477e48cc4b0c892aa",
+    "far_triangles": 418,
+    "far_materials": [
+      "竹",
+      "光_帆",
+      "光_芯"
+    ],
+    "lights": [
+      {
+        "p": [
+          0,
+          0.0,
+          0.55
+        ],
+        "c": "ffc67a",
+        "e": 0.7,
+        "r": 6
+      }
+    ],
+    "lift": []
+  },
+  {
+    "bank": "districts.bin",
+    "style": "热带岛屿_路边_低",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "near_sha256": "ec344610076c5591a566531a93e14528031adc072dc141aca0a3c7acad9e7bae",
+    "near_blob": "3c09fa87bccc3f8d99dd2492c6c9950a17e72d4e",
+    "near_triangles": 4512,
+    "near_materials": [
+      "黑石",
+      "竹",
+      "绳",
+      "光_帆",
+      "光_芯"
+    ],
+    "far_sha256": "a95d0bc1186a771ea78fb1f5a8158f8eb833f6307af23906c60115a71bc2c3ae",
+    "far_blob": "aac2849b74584eca63086e67a4f02fa27f31a2d0",
+    "far_triangles": 734,
+    "far_materials": [
+      "黑石",
+      "竹",
+      "绳",
+      "光_帆",
+      "光_芯"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.12,
+          3.6500000000000004,
+          0.02
+        ],
+        "c": "ffc67a",
+        "e": 3.7,
+        "r": 13.8
+      }
+    ],
+    "lift": [
+      0.25,
+      2.15,
+      0.9000000000000004,
+      1.0
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "热带岛屿_路边_高",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "near_sha256": "cbc4d72f06b244bcf2aa3eb74d1c4a9ad5b6a4726ac2ae79b9b3c12095e58945",
+    "near_blob": "1460583c6511dae36de66e613632383064775ccf",
+    "near_triangles": 4512,
+    "near_materials": [
+      "黑石",
+      "竹",
+      "绳",
+      "光_帆",
+      "光_芯"
+    ],
+    "far_sha256": "c28ced798a0f4b17e6de25221eade3fdd1fc82b18dcfced3c103482a0e032464",
+    "far_blob": "3eb181646192719330f3fdbcfe542f4e15da567a",
+    "far_triangles": 734,
+    "far_materials": [
+      "黑石",
+      "竹",
+      "绳",
+      "光_帆",
+      "光_芯"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.15,
+          4.8375,
+          0.025
+        ],
+        "c": "ffc67a",
+        "e": 5.71,
+        "r": 17.6
+      }
+    ],
+    "lift": [
+      0.25,
+      2.15,
+      1.9375000000000004,
+      1.25
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "白鹤城_墙上",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "near_sha256": "bd79951f18a2bca5a68d1203a1a35f60d7f4e620b1a26fedbaf945640b0743f6",
+    "near_blob": "47c2797ae48d295f06bfadcd8941604f46d68a5e",
+    "near_triangles": 2400,
+    "near_materials": [
+      "黑铁",
+      "光_月"
+    ],
+    "far_sha256": "2641dfb81c3ba5d0543d1f3bb957491e0d4d12c1ec5e1e5b2c32f27520eab2ec",
+    "far_blob": "f43a2a465ee9f1ba22bad7f28549405d280c9127",
+    "far_triangles": 376,
+    "far_materials": [
+      "黑铁",
+      "光_月"
+    ],
+    "lights": [
+      {
+        "p": [
+          0,
+          -0.03,
+          0.62
+        ],
+        "c": "ffe2b4",
+        "e": 0.62,
+        "r": 6.5
+      }
+    ],
+    "lift": []
+  },
+  {
+    "bank": "districts.bin",
+    "style": "白鹤城_大街_低",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "near_sha256": "765dd06894b36675b59c434d606939668c57d7d77c0893d09c1c3a84f0b6813f",
+    "near_blob": "614894dce5e135da99d8cf39ade02417186801f6",
+    "near_triangles": 2358,
+    "near_materials": [
+      "石",
+      "黑铁",
+      "光_月"
+    ],
+    "far_sha256": "634445ca8d1de1687b750884e21ef9423f4d7f7635c473520633a42c930c11e3",
+    "far_blob": "eb5719d284df6e43f96e51ac4b047b6249a74a57",
+    "far_triangles": 366,
+    "far_materials": [
+      "石",
+      "黑铁",
+      "光_月"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.0,
+          3.6300000000000003,
+          0.0
+        ],
+        "c": "ffeccb",
+        "e": 3.06,
+        "r": 12.8
+      }
+    ],
+    "lift": [
+      0.55,
+      2.4,
+      0.8000000000000003,
+      1.0
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "白鹤城_大街_高",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "near_sha256": "51a333ba697fe38b1aa57f3e29b3444d4b1e22e1682e3e7affcd88dc843a3bd2",
+    "near_blob": "7f60f54ad3efbe87e19ee278c033164a6b18a362",
+    "near_triangles": 2358,
+    "near_materials": [
+      "石",
+      "黑铁",
+      "光_月"
+    ],
+    "far_sha256": "a576658aa8421154cb2cd425deeaec643dd072bcf7edbbe5da8d7cc758059d15",
+    "far_blob": "cbb5ed756215937c93aa2125e38e85e32c545ac4",
+    "far_triangles": 366,
+    "far_materials": [
+      "石",
+      "黑铁",
+      "光_月"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.0,
+          4.9125000000000005,
+          0.0
+        ],
+        "c": "ffeccb",
+        "e": 4.89,
+        "r": 16.6
+      }
+    ],
+    "lift": [
+      0.55,
+      2.4,
+      1.975,
+      1.25
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "红岩村_路边_低",
+    "source_revision": "0fe5057ae3fbee35075bb8181c4c55dbbcbe3e85",
+    "introduced_revision": "0fe5057ae3fbee35075bb8181c4c55dbbcbe3e85",
+    "near_sha256": "ff7b98ef5ec020f6ed24bc277a2eea2adb12409f2c1f05a63ad3753ccc8e8c55",
+    "near_blob": "30fb8f98b43d46b5f0d245d789b43477e20c5473",
+    "near_triangles": 13388,
+    "near_materials": [
+      "陶",
+      "光_缝",
+      "石",
+      "光_槽"
+    ],
+    "far_sha256": "336b09a17625acabf85d9f478339e90c642c915b1f4febe816d78e5a1e0bfdc4",
+    "far_blob": "6e0c3aa6c7d0f622f534fc03ae1d9661ea1d7469",
+    "far_triangles": 4212,
+    "far_materials": [
+      "陶",
+      "光_缝",
+      "石",
+      "光_槽"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.16,
+          1.806521739130435,
+          0.55
+        ],
+        "c": "ffa85c",
+        "e": 2.82,
+        "r": 11.8
+      },
+      {
+        "p": [
+          0.1,
+          3.75,
+          0.1
+        ],
+        "c": "ffb066",
+        "e": 3.31,
+        "r": 14.4
+      }
+    ],
+    "lift": [
+      0.3,
+      2.6,
+      1.0,
+      1.0
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "红岩村_路边_高",
+    "source_revision": "0fe5057ae3fbee35075bb8181c4c55dbbcbe3e85",
+    "introduced_revision": "0fe5057ae3fbee35075bb8181c4c55dbbcbe3e85",
+    "near_sha256": "e2fbb84a6748aee44bc97e33f2a89837653dfad072bcbb5fee05dfcc43fe4b0f",
+    "near_blob": "b92bc22c90691d29788f11d60aca8a1fc4fb6b73",
+    "near_triangles": 13388,
+    "near_materials": [
+      "陶",
+      "光_缝",
+      "石",
+      "光_槽"
+    ],
+    "far_sha256": "c56298b7cb1caa03f1e2aa6eb3623ed5f208e878e4d45f7e8c5b28805c9074d6",
+    "far_blob": "c3cf84d3ab735fa48d69b2f07e3c18493a5beea0",
+    "far_triangles": 4212,
+    "far_materials": [
+      "陶",
+      "光_缝",
+      "石",
+      "光_槽"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.17391830360812033,
+          2.308695652173913,
+          0.5978441686529137
+        ],
+        "c": "ffa85c",
+        "e": 4.26,
+        "r": 14.8
+      },
+      {
+        "p": [
+          0.12,
+          4.88,
+          0.12
+        ],
+        "c": "ffb066",
+        "e": 5.01,
+        "r": 18.1
+      }
+    ],
+    "lift": [
+      0.3,
+      2.6,
+      2.1,
+      1.2
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "贝壳岛_墙上",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "3ae70a3c86a5cb0eaeb49a6c114be6f4ca11f7cef2a1db0ff7f2b57b3008b402",
+    "near_blob": "f0069e0454e89de7591d70f7e415d5d769715281",
+    "near_triangles": 3706,
+    "near_materials": [
+      "光_贝",
+      "白石",
+      "铜"
+    ],
+    "far_sha256": "10a345e817eaf8f10f5187d81620a5f9adc5a6e1c5105f29c9891d84acd9d03b",
+    "far_blob": "6ace5ab1ff84d68eebbf7eeeb9d8577c41dfee87",
+    "far_triangles": 492,
+    "far_materials": [
+      "光_贝",
+      "白石",
+      "铜"
+    ],
+    "lights": [
+      {
+        "p": [
+          0,
+          0.02,
+          0.5
+        ],
+        "c": "ffd9c4",
+        "e": 0.5,
+        "r": 6
+      },
+      {
+        "p": [
+          0.35,
+          0.1,
+          0.42
+        ],
+        "c": "c9b8ff",
+        "e": 0.25,
+        "r": 4
+      },
+      {
+        "p": [
+          -0.35,
+          -0.1,
+          0.42
+        ],
+        "c": "a8e6e0",
+        "e": 0.22,
+        "r": 4
+      }
+    ],
+    "lift": []
+  },
+  {
+    "bank": "districts.bin",
+    "style": "长桥镇_大街_低",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "5f52d3e5b164a39ad38d5282b4a2ca87fcabdbc91e19ff4135375e5473195930",
+    "near_blob": "00a74b6bbbbed9e3de69ec2a193eb324aee39a04",
+    "near_triangles": 1780,
+    "near_materials": [
+      "石",
+      "铆铁",
+      "光_拱"
+    ],
+    "far_sha256": "e92cb5048182d04122dbf69b1b7773f5f868f96023bc5208466f480eac0a55ce",
+    "far_blob": "1b39ca25fc71dc578c872960830b5c478ddf2cdc",
+    "far_triangles": 1156,
+    "far_materials": [
+      "石",
+      "铆铁",
+      "光_拱"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.0,
+          3.7199999999999998,
+          0.42
+        ],
+        "c": "ffcf8a",
+        "e": 2.33,
+        "r": 11.8
+      },
+      {
+        "p": [
+          0.0,
+          3.7199999999999998,
+          -0.42
+        ],
+        "c": "ffcf8a",
+        "e": 2.33,
+        "r": 11.8
+      }
+    ],
+    "lift": [
+      0.45,
+      2.6,
+      0.6999999999999997,
+      1.0
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "长桥镇_大街_高",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "06d20a11558a657892bac6674270b2c7d58d46ad0649dd39d0742762a332be01",
+    "near_blob": "42be5a55e245bda097aacb314fa2a3b03e5bfcf2",
+    "near_triangles": 1780,
+    "near_materials": [
+      "石",
+      "铆铁",
+      "光_拱"
+    ],
+    "far_sha256": "c0188d2cb3d14f6c6fcbe2fcb069a7640ec3ba9210811ff65c9102c670b99e1b",
+    "far_blob": "bba5b047945ef52b6d69855615507ad2465fe9a8",
+    "far_triangles": 1156,
+    "far_materials": [
+      "石",
+      "铆铁",
+      "光_拱"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.0,
+          4.9,
+          0.525
+        ],
+        "c": "ffcf8a",
+        "e": 3.57,
+        "r": 14.9
+      },
+      {
+        "p": [
+          0.0,
+          4.9,
+          -0.525
+        ],
+        "c": "ffcf8a",
+        "e": 3.57,
+        "r": 14.9
+      }
+    ],
+    "lift": [
+      0.45,
+      2.6,
+      1.775,
+      1.25
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "雪山村庄_大街_低",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "b8e79613bf5937912ee0250dd902598c84e6aea940bb6597247f6d1d89f9bbf8",
+    "near_blob": "4c7905b9b542c63f5504a24852f8fb815dc5ce14",
+    "near_triangles": 7158,
+    "near_materials": [
+      "石",
+      "木",
+      "旧铁",
+      "劈木",
+      "树皮",
+      "光_炭",
+      "铜"
+    ],
+    "far_sha256": "75f269f9786c8d171625213e5c5b201fe73a382eb3425c9a15beb5cbb93a5ef5",
+    "far_blob": "f41b86c26e997b3537e6f16736a3ef677841bb45",
+    "far_triangles": 1170,
+    "far_materials": [
+      "石",
+      "木",
+      "旧铁",
+      "劈木",
+      "树皮",
+      "光_炭",
+      "铜"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.0,
+          3.6,
+          0.0
+        ],
+        "c": "ffa552",
+        "e": 4.17,
+        "r": 13.2
+      }
+    ],
+    "lift": [
+      0.3,
+      2.0,
+      0.8799999999999999,
+      1.0
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "雪山村庄_大街_高",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "a786aa0e82c95fb5944c12528179a565af8eb482a87d580ecaf8cf02e860db37",
+    "near_blob": "c3e084695107fdd3ce128cf9e73163233ce9b603",
+    "near_triangles": 7158,
+    "near_materials": [
+      "石",
+      "木",
+      "旧铁",
+      "劈木",
+      "树皮",
+      "光_炭",
+      "铜"
+    ],
+    "far_sha256": "61af5b17c6ed98a74fcc8044d1302cf05151eeeb8213de4454ad71680245adf7",
+    "far_blob": "f86664212df852cc6b2cad93dd38d08647eb75ea",
+    "far_triangles": 1170,
+    "far_materials": [
+      "石",
+      "木",
+      "旧铁",
+      "劈木",
+      "树皮",
+      "光_炭",
+      "铜"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.0,
+          4.8,
+          0.0
+        ],
+        "c": "ffa552",
+        "e": 6.51,
+        "r": 16.9
+      }
+    ],
+    "lift": [
+      0.3,
+      2.0,
+      1.9359999999999995,
+      1.2
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "雪笠村_村口和路口_低",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "f5dac1a00ce6ecad873d077cb97005814204db93977de3c0c23f62053e26f4b2",
+    "near_blob": "5b377d9e7b4db564972b92b1a6027110d30926f0",
+    "near_triangles": 7120,
+    "near_materials": [
+      "河石",
+      "木",
+      "光_纸筒",
+      "草",
+      "绳",
+      "光_芯"
+    ],
+    "far_sha256": "773b97a348d0a7e6d134cba5b4e1429a48988e192cc01afc4ce2338be758e76f",
+    "far_blob": "b861cb0de6d8cc3480d7cea442319b721943b974",
+    "far_triangles": 1058,
+    "far_materials": [
+      "河石",
+      "木",
+      "光_纸筒",
+      "草",
+      "绳",
+      "光_芯"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.0,
+          3.37,
+          0.0
+        ],
+        "c": "ffb45c",
+        "e": 7.07,
+        "r": 19.1
+      }
+    ],
+    "lift": [
+      0.3,
+      1.05,
+      1.9500000000000002,
+      1.0
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "雪笠村_村口和路口_高",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "9d3750d674c929ff1ccbf25b2e43cd3a5215f0e4266f90110201deaad5dca4fd",
+    "near_blob": "e82d6cf444f04e0de45572fc3ccdaea2e38e098e",
+    "near_triangles": 7120,
+    "near_materials": [
+      "河石",
+      "木",
+      "光_纸筒",
+      "草",
+      "绳",
+      "光_芯"
+    ],
+    "far_sha256": "d0f600314e00e0502d9589a454e8eb487d1c6778787795b7419d1d8f992539fc",
+    "far_blob": "233eeae56505339ba55b6a5802259f42e098ed88",
+    "far_triangles": 1058,
+    "far_materials": [
+      "河石",
+      "木",
+      "光_纸筒",
+      "草",
+      "绳",
+      "光_芯"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.0,
+          4.437499999999999,
+          0.0
+        ],
+        "c": "ffb45c",
+        "e": 10.8,
+        "r": 24.5
+      }
+    ],
+    "lift": [
+      0.3,
+      1.05,
+      2.925,
+      1.25
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "雾泉乡_坡上_低",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "a6b17a9fa690d2b545d691d4fc47d6831ae4b0511645f40bc151d4d723a96524",
+    "near_blob": "b79819488081ecf33d70b43f642623c7ef01f51b",
+    "near_triangles": 2280,
+    "near_materials": [
+      "石",
+      "木",
+      "光_槽"
+    ],
+    "far_sha256": "019bb8eeafefcf121508a16973e24d6f96a51d8c395395126e9d774d23b37dae",
+    "far_blob": "14daea9bf710b1e661c38e9a10886cdb45e090e0",
+    "far_triangles": 1768,
+    "far_materials": [
+      "石",
+      "木",
+      "光_槽"
+    ],
+    "lights": [
+      {
+        "p": [
+          0,
+          2.81,
+          0
+        ],
+        "c": "ffc070",
+        "e": 2.7504633040554447,
+        "r": 10.505137161179036
+      }
+    ],
+    "lift": []
+  },
+  {
+    "bank": "districts.bin",
+    "style": "雾泉乡_坡上_高",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "2c6e2da86a38d49f3f82ef779a46ebfdd947bca2bd818c3ce29cb8c74507bfa5",
+    "near_blob": "e062c2c8bc23ac65ebe8f6c938daa8ac61077ce4",
+    "near_triangles": 2280,
+    "near_materials": [
+      "石",
+      "木",
+      "光_槽"
+    ],
+    "far_sha256": "953cd6d29dd76aef2803678054fe8c2fe299c191a9102499a5284294c5b65a54",
+    "far_blob": "cf268b6eb0cb7098e6581f7963355b415f28fed8",
+    "far_triangles": 1768,
+    "far_materials": [
+      "石",
+      "木",
+      "光_槽"
+    ],
+    "lights": [
+      {
+        "p": [
+          0,
+          3.44,
+          0
+        ],
+        "c": "ffc070",
+        "e": 3.747083785820251,
+        "r": 12.32285760043353
+      }
+    ],
+    "lift": []
+  },
+  {
+    "bank": "districts.bin",
+    "style": "雾泉乡_墙上",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "e4aad3a19446cb59b64624fe4fea9b7580cd7b8cdd7b5f8f0ae9e8ba7cce5977",
+    "near_blob": "e9bb6adc0d167a9dc522e85cab3dd335213e20a2",
+    "near_triangles": 1696,
+    "near_materials": [
+      "木",
+      "光_槽"
+    ],
+    "far_sha256": "c9b5b05811aaf3e130930c2dd2c0dd9f1bc17c1bc2d5b235c7779510b3c18b26",
+    "far_blob": "3338583d77d58b19c1d3842cf7adef334d7fabe0",
+    "far_triangles": 1312,
+    "far_materials": [
+      "木",
+      "光_槽"
+    ],
+    "lights": [
+      {
+        "p": [
+          0,
+          -0.05,
+          0.5
+        ],
+        "c": "ffc070",
+        "e": 0.75,
+        "r": 6
+      }
+    ],
+    "lift": []
+  },
+  {
+    "bank": "districts.bin",
+    "style": "鹿鸣原_街上_低",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "db4d132c788add4f983109cb61815870e08bb5ea43025d65b7848ab108a45b46",
+    "near_blob": "935b411db296762cf1782f1d4422aa0f0409f71e",
+    "near_triangles": 6072,
+    "near_materials": [
+      "河石",
+      "穗杆",
+      "光_穗"
+    ],
+    "far_sha256": "b63150ee2fac854dc65ac6fb0c41ff467cba317a278c1a5684899396e1ad3f50",
+    "far_blob": "f5d0d00ef9c6dcac44fbe1cba97ab889ff33c1d6",
+    "far_triangles": 1418,
+    "far_materials": [
+      "河石",
+      "穗杆",
+      "光_穗"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.12,
+          3.1999999999999993,
+          0.5
+        ],
+        "c": "ffc070",
+        "e": 2.61,
+        "r": 10.6
+      },
+      {
+        "p": [
+          -0.1,
+          3.5,
+          -0.52
+        ],
+        "c": "ffc070",
+        "e": 2.61,
+        "r": 10.6
+      }
+    ],
+    "lift": [
+      0.3,
+      1.7,
+      0.6499999999999999,
+      1.0
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "鹿鸣原_街上_高",
+    "source_revision": "149b8e3c1218b301ae9795184b8171dbd70fb36c",
+    "introduced_revision": "bf29c7c7741b0ce0ba5031ed6966978258c3d183",
+    "near_sha256": "d2dfcb6f70f2a7da74e450523254ce35eff7fcab4dfdef2baa5981d01168395d",
+    "near_blob": "d1927d61381b471abd0ff5e911187d2bff8597ee",
+    "near_triangles": 6072,
+    "near_materials": [
+      "河石",
+      "穗杆",
+      "光_穗"
+    ],
+    "far_sha256": "947395f5888db84dae8f6c3bb9b90516ffbd7f88b254d1ed1c57d66512f1bd62",
+    "far_blob": "4181b52a99721cfd51b2038148022980e3cea35e",
+    "far_triangles": 1418,
+    "far_materials": [
+      "河石",
+      "穗杆",
+      "光_穗"
+    ],
+    "lights": [
+      {
+        "p": [
+          0.144,
+          4.34,
+          0.6
+        ],
+        "c": "ffc070",
+        "e": 4.13,
+        "r": 13.7
+      },
+      {
+        "p": [
+          -0.12,
+          4.7,
+          -0.624
+        ],
+        "c": "ffc070",
+        "e": 4.13,
+        "r": 13.7
+      }
+    ],
+    "lift": [
+      0.3,
+      1.7,
+      1.6199999999999999,
+      1.2
+    ]
+  },
+  {
+    "bank": "districts.bin",
+    "style": "红岩村_墙上",
+    "lights": [
+      {
+        "p": [
+          0,
+          0.5,
+          0.34
+        ],
+        "c": "ffb066",
+        "e": 0.9,
+        "r": 7
+      }
+    ],
+    "lift": [],
+    "introduced_revision": "0fe5057ae3fbee35075bb8181c4c55dbbcbe3e85",
+    "source_revision": "0fe5057ae3fbee35075bb8181c4c55dbbcbe3e85",
+    "near_blob": "54bdbc3f6073c7b7425267ccb0331675e2e9d3f8",
+    "near_sha256": "0914dd66c37729bcdbd86ddcdc88b9f793dc3693e507b8f2cbe3029ffa010701",
+    "near_materials": [
+      "陶",
+      "光_槽",
+      "石"
+    ],
+    "near_triangles": 5818,
+    "far_blob": "032a256779bf128fc759985c254980bfe2864dbd",
+    "far_sha256": "0c527d8b65bd928ddaa76925fb4ee194f8e8f45c5f233bc534d914311330952e",
+    "far_materials": [
+      "陶",
+      "光_槽",
+      "石"
+    ],
+    "far_triangles": 774
+  }
+]

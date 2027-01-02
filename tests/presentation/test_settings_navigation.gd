@@ -109,7 +109,15 @@ func run():
   var body=controls.preference_storage_note.get_parent();var buttons=[]
   for node in body.get_children():
    if node is Button:buttons.append(node.text)
-  check(buttons==["Inbox","Updates","Help"],"Exact Settings menu order "+str(view))
+  var graphics_label="画面" if TranslationServer.get_locale().begins_with("zh") else "Graphics"
+  check(buttons==[graphics_label,"Inbox","Updates","Help"],"Exact Settings menu order "+str(view))
+  var graphics=body.get_node("Graphics")
+  var menu=root.get_node("QualityMenu")
+  var previous_pause=paused
+  await click(graphics)
+  check(menu.is_open() and paused and not game.settings.visible,"Graphics opens from Settings "+str(view))
+  await escape()
+  check(not menu.is_open() and game.settings.visible and paused==previous_pause,"Graphics returns to Settings "+str(view))
   var panel=game.settings.get_global_rect();var close=controls.close_button.get_global_rect()
   check(not controls.audio_rows.has("BGM"),"Only the record_player controls music "+str(view))
   var sfx=controls.audio_rows.SFX.slider.get_global_rect()

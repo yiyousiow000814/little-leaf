@@ -1,0 +1,14 @@
+area,id,result,evidence,max_horizontal,max_vertical,end_difference,metres_on_grade_over_1_to_1,steps_on_grade_over_1_to_1
+snow,2523,pass,,0.05109,0.26694,0.00000,9.98708,204
+snow,2524,pass,,0.05115,0.18001,0.00000,5.14287,108
+snow,2527,pass,,0.05101,0.27089,0.00000,11.10776,230
+snow,4,review,"(11412.89, 328.0, 2709.316) -> (11414.57, 327.9, 2703.259) [""/root/LittleLeafWorld/rooms/Rooms_snow/Interior_3/@MeshInstance3D@7815/@StaticBody3D@8630""]",0.05078,0.14841,20.10559,0.14892,3
+snow,7,pass,,0.05127,0.22101,0.00000,13.67053,278
+snowgate,16589,pass,,0.05090,0.25060,0.00000,0.29956,6
+seagate,2489,pass,,0.05120,0.14172,0.00000,0.40210,8
+star,13342,pass,,0.05183,0.22811,0.00000,4.27785,92
+star,13377,pass,,0.05190,0.18139,0.00000,0.50130,10
+star,184,review,"(24945.23, 9.291305, 10175.13) -> (24945.23, 9.291305, 10175.09) [""/root/LittleLeafWorld/places/@Node3D@22437/@MeshInstance3D@22416/@StaticBody3D@24042"", ""/root/LittleLeafWorld/rooms/Rooms_star/Interior_183/@StaticBody3D@23970""]",0.05156,0.29211,54.80892,0.60575,13
+sylvan,122,review,"(3174.899, 104.5, 3759.558) -> (3174.854, 104.6778, 3759.571) [""/root/LittleLeafWorld/elder/@Node3D@24465/paths447/@StaticBody3D@24740""]",0.05059,0.17778,5.11697,0.46082,10
+sylvan,125,review,"(2948.468, 96.4, 3718.942)",0.05059,0.26362,66.71327,0.77986,16
+westbay,11470,review,"(3414.191, 20.83235, 10483.43) -> (3410.81, 19.9, 10480.31) []",0.05018,0.00758,2.95069,0.00000,0

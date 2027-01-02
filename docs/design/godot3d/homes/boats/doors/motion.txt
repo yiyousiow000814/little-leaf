@@ -1,0 +1,10 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Door 5 [0, 1] closed / motion / clear / safe / shut
+Door 5 [2, 3] closed / motion / clear / safe / shut
+Door 5 [4, 5] closed / motion / clear / safe / shut
+Door 20 [0] closed / motion / clear / safe / shut
+Door 20 [1] closed / motion / clear / safe / shut
+Ramp lip Y 2.83497381210327 .. 2.83497762680054 angle 84.9294476495791
+Turntable 180.000005008956 deg, physical radius bracket [2.55,2.62]
+Physics queries 301 failures 0

@@ -1,0 +1,71 @@
+{
+  "cpu": "Intel(R) Core(TM) i7-14700K",
+  "driver": "vulkan",
+  "engine": "4.6.3-stable (official)",
+  "failures": 0,
+  "fov": 67.0,
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "hour": 14.0,
+  "mode": "frames",
+  "msaa": 1,
+  "preset": "medium",
+  "renderer": "forward_plus",
+  "representative": false,
+  "scale": 0.899999976158142,
+  "scenes": {
+    "17371-entrance": {
+      "fps": 328.572919051156,
+      "max_ms": 5.419,
+      "memory": 1628594112,
+      "n": 211,
+      "p95_ms": 3.856,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 178
+    },
+    "17375-entrance": {
+      "fps": 304.7094212976,
+      "max_ms": 6.071,
+      "memory": 1644184656,
+      "n": 211,
+      "p95_ms": 4.525,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 205
+    },
+    "17400-entrance": {
+      "fps": 349.619064346477,
+      "max_ms": 11.165,
+      "memory": 1630022048,
+      "n": 211,
+      "p95_ms": 3.926,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 88
+    },
+    "17655-entrance": {
+      "fps": 237.072258725607,
+      "max_ms": 40.714,
+      "memory": 1601859040,
+      "n": 211,
+      "p95_ms": 7.906,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 111
+    },
+    "17655-street": {
+      "fps": 185.508861283746,
+      "max_ms": 50.302,
+      "memory": 1590383152,
+      "n": 301,
+      "p95_ms": 9.55,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 242
+    }
+  },
+  "source": "1414201bd93c54fba1688d357fea0c1e585218e2716b16a2ad52cf63ef505a18",
+  "split_doors": true,
+  "taa": false,
+  "viewport": "(1920, 1080)"
+}

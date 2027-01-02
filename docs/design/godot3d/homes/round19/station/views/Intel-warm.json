@@ -1,0 +1,30 @@
+{
+  "cpu": "Intel(R) Core(TM) i7-14700K",
+  "driver": "vulkan",
+  "engine": "4.6.3-stable (official)",
+  "failures": 0,
+  "fov": 67.0,
+  "gpu": "Intel(R) UHD Graphics 770",
+  "hour": 14.0,
+  "mode": "warm",
+  "msaa": 0,
+  "preset": "low",
+  "renderer": "forward_plus",
+  "scale": 0.699999988079071,
+  "scenes": {
+    "17652-entrance": {
+      "fps": 28.9596406918362,
+      "max_ms": 49.005,
+      "memory": 1358560320,
+      "n": 211,
+      "p95_ms": 41.746,
+      "settled": true,
+      "unfocused": 0,
+      "worst": 137
+    }
+  },
+  "source": "d62bccb70d285a30a0d5c38769adb5f44eee760693c4ea6e11b09e3912e91ffd",
+  "taa": false,
+  "viewport": "(1920, 1080)",
+  "warm_after": "all 58 stationary views"
+}

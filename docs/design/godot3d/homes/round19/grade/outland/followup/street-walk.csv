@@ -1,0 +1,4 @@
+area,id,storeys,reached,result,stage,reason,steps,metres,max_rise,start_x,start_z,end_x,end_z,end_h,elapsed_ms
+wheat,13617,1,1,pass,return,,676,33.825,0.0225,7061.140,8503.780,7061.140,8503.780,57.392,1067
+oasis,5813,2,2,pass,return,,758,42.694,0.1950,14126.589,7266.642,14126.589,7266.642,79.459,1280
+outland,2515,4,4,pass,return,,1286,76.518,0.1794,12446.854,2487.434,12446.854,2487.434,330.293,382

@@ -1,0 +1,15 @@
+{
+  "leaf": {
+    "held_crossings": [
+      73,
+      78
+    ],
+    "old_and_new_marking_and_ramp_changed_faces": 0
+  },
+  "star": {
+    "held_crossings": [
+      14
+    ],
+    "old_and_new_marking_and_ramp_changed_faces": 0
+  }
+}

@@ -1,4 +1,5 @@
 extends RefCounted
+signal storm_options_changed
 const Feedback=preload("res://scripts/audio/cafe_feedback_sfx.gd")
 const MusicCatalog=preload("res://scripts/ui/cafe_music_catalog.gd")
 const SaveProfiles=preload("res://scripts/persistence/cafe_save_profiles.gd")
@@ -23,6 +24,13 @@ var progress_profile=""
 var loaded_preferences_source=""
 var last_seen_update_version=""
 var frame_rate=60
+var fullscreen=false
+var vsync=true
+var reduce_flashes=false
+var thunder_volume=1.
+var quality
+var preferences=ConfigFile.new()
+var performance_prompted=false
 var frame_rate_choice:OptionButton
 var show_stats=false
 var stats_toggle:Button
@@ -60,27 +68,67 @@ func load_preferences():
 			if existing!="":source=existing
 		loaded=cfg.load(source)==OK
 	loaded_preferences_source=source
+	preferences=cfg
+	var tree=Engine.get_main_loop()
+	if tree is SceneTree:quality=tree.root.get_node_or_null("Quality")
+	if quality!=null:
+		if cfg.has_section("graphics") and not _forced_quality():quality.load_from(cfg)
+		quality.writer=save_preferences
 	music_track=MusicCatalog.normalize_selection(cfg.get_value("audio","music_track",MusicCatalog.AUTOMATIC))
 	if loaded:
 		bgm_enabled=bool(cfg.get_value("audio","bgm_enabled",true))
 		sfx_enabled=bool(cfg.get_value("audio","sfx_enabled",true))
 		bgm_volume=clampf(float(cfg.get_value("audio","bgm_volume",70)),0,100)
 		sfx_volume=clampf(float(cfg.get_value("audio","sfx_volume",55)),0,100)
-		frame_rate=30 if cfg.get_value("display","frame_rate",60)==30 else 60
+		frame_rate=_valid_rate(cfg.get_value("display","frame_rate",60))
+		fullscreen=bool(cfg.get_value("display","fullscreen",false))
+		vsync=bool(cfg.get_value("display","vsync",true))
+		performance_prompted=bool(cfg.get_value("graphics","prompted",false))
 		var stored_stats=cfg.get_value("display","show_stats",false)
 		show_stats=stored_stats if stored_stats is bool else false
 		var seen=cfg.get_value("updates","last_seen_version","")
 		last_seen_update_version=seen if seen is String else ""
-	Engine.max_fps=frame_rate
+	var weather=cfg
+	var migrate=false
+	if config_path=="user://little_leaf_settings.cfg" and not cfg.has_section("weather") and FileAccess.file_exists("user://thunder.cfg"):
+		var old=ConfigFile.new()
+		if old.load("user://thunder.cfg")==OK and old.has_section("weather"):
+			weather=old
+			migrate=loaded or not FileAccess.file_exists(config_path)
+	reduce_flashes=bool(weather.get_value("weather","reduce",false))
+	thunder_volume=clampf(float(weather.get_value("weather","volume",1.)),0.,1.)
+	var automated=game==null and (_capture() or "--script" in OS.get_cmdline_args())
+	if not automated:Engine.max_fps=frame_rate
+	if DisplayServer.get_name()!="headless" and not OS.has_feature("web") and not _review_mode() and not automated:
+		if cfg.has_section_key("display","fullscreen"):_apply_fullscreen()
+		if cfg.has_section_key("display","vsync"):_apply_vsync()
+	elif OS.has_feature("web"):fullscreen=is_fullscreen()
 	_apply_buses()
+	if migrate:save_preferences()
+func _forced_quality()->bool:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--quality=") or arg.begins_with("--ground="):return true
+	return false
+func _capture()->bool:
+	var args=OS.get_cmdline_user_args()
+	var engine_args=OS.get_cmdline_args()
+	return "--film" in args or "--scout" in args or "--fixed-fps" in engine_args or "--max-fps" in engine_args or "--write-movie" in engine_args
 func _review_mode()->bool:
 	var args=OS.get_cmdline_user_args()
 	return "--visual-qa" in args or "--fresh-review" in args or "--review-checkpoint" in args
 func _preferences_writes_allowed()->bool:
-	return persist_enabled and not _review_mode() and (game==null or not bool(game.save_writes_suppressed))
+	return persist_enabled and not _review_mode() and (not _capture() if game==null else not bool(game.save_writes_suppressed))
 func save_preferences()->bool:
 	if not _preferences_writes_allowed():return false
-	var cfg=ConfigFile.new()
+	# Keep unknown sections and the original browser owner, including when
+	# saving from a standalone world which has no cafe progress profile.
+	var cfg=preferences
+	if quality!=null and not _forced_quality():quality.store_to(cfg)
+	if performance_prompted:cfg.set_value("graphics","prompted",true)
+	cfg.set_value("weather","reduce",reduce_flashes)
+	cfg.set_value("weather","volume",thunder_volume)
+	cfg.set_value("display","fullscreen",fullscreen)
+	if not OS.has_feature("web"):cfg.set_value("display","vsync",vsync)
 	cfg.set_value("audio","music_track",music_track)
 	cfg.set_value("audio","bgm_enabled",bgm_enabled);cfg.set_value("audio","sfx_enabled",sfx_enabled)
 	cfg.set_value("audio","bgm_volume",bgm_volume);cfg.set_value("audio","sfx_volume",sfx_volume)
@@ -173,10 +221,42 @@ func play_sfx(kind="click",at:Vector2=Vector2.INF,height:float=0.0):
 		target.volume_db=level+linear_to_db(gain)
 		target.stream=effects[kind]
 		target.play()
+func frame_rates()->Array:
+	return [30,60] if OS.has_feature("web") else [30,60,120,0]
+func _valid_rate(value)->int:
+	return value if value is int and value in frame_rates() else 60
 func set_frame_rate(value:int):
-	frame_rate=30 if value==30 else 60
+	frame_rate=_valid_rate(value)
 	Engine.max_fps=frame_rate
 	sync();save_preferences()
+func is_fullscreen()->bool:
+	if DisplayServer.get_name()=="headless":return fullscreen
+	return DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN,DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+func _apply_fullscreen():
+	if DisplayServer.get_name()!="headless" and is_fullscreen()!=fullscreen:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+func set_fullscreen(value:bool):
+	fullscreen=value
+	_apply_fullscreen()
+	save_preferences()
+func _apply_vsync():
+	if not OS.has_feature("web") and DisplayServer.get_name()!="headless":
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
+func set_vsync(value:bool):
+	vsync=value
+	_apply_vsync()
+	save_preferences()
+func set_reduce_flashes(value:bool):
+	reduce_flashes=value
+	storm_options_changed.emit()
+	save_preferences()
+func set_thunder_volume(value:float):
+	thunder_volume=clampf(value,0.,1.)
+	storm_options_changed.emit()
+	queue_preferences_save()
+func open_graphics():
+	var menu=game.get_node_or_null("/root/QualityMenu")
+	if menu!=null:menu.open(self)
 func set_music_track(value:Variant):
 	music_track=MusicCatalog.normalize_selection(value)
 	if game!=null:game._apply_music_selection()
@@ -225,9 +305,16 @@ func build() -> PanelContainer:
 	close_button=game.button("X",dismiss);close_button.name="CloseSettings";close_button.accessibility_name="Close Settings";close_button.tooltip_text="Close Settings"
 	close_button.custom_minimum_size=Vector2(44,44);header.add_child(close_button)
 	_build_sound_effects(box)
+	var graphics=game.button("画面" if TranslationServer.get_locale().begins_with("zh") else "Graphics",open_graphics)
+	graphics.name="Graphics"
+	graphics.custom_minimum_size.y=44
+	box.add_child(graphics)
 	var frames=HBoxContainer.new();box.add_child(frames)
 	var frame_title=game.label("Frame rate",15);frame_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;frames.add_child(frame_title)
 	frame_rate_choice=OptionButton.new();frame_rate_choice.add_item("30 FPS",30);frame_rate_choice.add_item("60 FPS",60)
+	if not OS.has_feature("web"):
+		frame_rate_choice.add_item("120 FPS",120)
+		frame_rate_choice.add_item("不限" if TranslationServer.get_locale().begins_with("zh") else "Unlimited",0)
 	frame_rate_choice.custom_minimum_size=Vector2(112,44);frame_rate_choice.alignment=HORIZONTAL_ALIGNMENT_CENTER
 	frame_rate_choice.add_theme_constant_override("h_separation",8);frames.add_child(frame_rate_choice)
 	frame_rate_choice.resized.connect(_center_frame_rate_content)
@@ -296,7 +383,7 @@ func sync():
 		stats_toggle.text="On" if show_stats else "Off";stats_toggle.set_pressed_no_signal(show_stats)
 		stats_toggle.accessibility_description="Live FPS display on" if show_stats else "Live FPS display off"
 	if is_instance_valid(frame_rate_choice):
-		var selected=0 if frame_rate==30 else 1
+		var selected=frame_rate_choice.get_item_index(frame_rate)
 		if frame_rate_choice.selected!=selected:
 			frame_rate_choice.select(selected);_center_frame_rate_content()
 	if is_instance_valid(game.pause_button):game.pause_button.text="Resume" if game.paused else "Pause"

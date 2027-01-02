@@ -1,0 +1,95 @@
+# Appended by maipath.py to the original through_walk.gd.
+func lane():
+	stage="street"
+	var pts=subject.spine
+	var first:=Vector3(pts[0][0],0.,pts[0][1])
+	first.y=game.height_at(first.x,first.z)
+	game.cam.look_at_from_position(first+Vector3.UP*walker.EYE,Vector3(pts[1][0],first.y,pts[1][1]))
+	walker.enter(game.cam.position)
+	for i in 6000:
+		await process_frame
+		var ready:=i>12
+		for key in places.wanted:
+			if key>=0 and places.cells[key][1]!=3 and not places.active.has(key):
+				if places.cells[key][0].grow(32.).has_point(first):ready=false
+		if ready:break
+		if i%100==0:OS.delay_msec(4)
+		if i==5999:return reject("stream_wait")
+	walker.refresh()
+	for j in 3:await physics_frame
+	walker.settle_spawn(.05)
+	walker.foot.y=walker.ground(walker.foot)
+	if not await load_near():return false
+	trace.append(walker.foot)
+	for i in range(1,pts.size()):
+		if not await stride(Vector3(pts[i][0],walker.foot.y,pts[i][1])):return false
+	stage="return"
+	for k in range(trace.size()-2,-1,-1):
+		var dest:=trace[k]
+		if not await stride(dest):return false
+		if absf(walker.foot.y-dest.y)>.095:return reject("return_level",str(walker.foot," -> ",dest))
+	return walker.foot.distance_to(trace[0])<.01 or reject("street_return")
+
+func tour(frame:Transform3D):
+	var log_room:=FileAccess.open(OS.get_cmdline_user_args()[0].path_join("rooms_"+subject.id+".csv"),FileAccess.WRITE)
+	log_room.store_line("id,index,room,result,event_x,event_y,event_z,step")
+	for uv in subject.get("aisle",[]):
+		if not await go(frame*Vector3(uv[0],0.,-uv[1]),.075):return false
+	var serial:=0
+	for area in subject.survey:
+		serial+=1
+		var entered_room:=false
+		for via in area[2]:
+			var p:=frame*Vector3(via[0],0.,-via[1])
+			if walker.barrier(p):continue
+			if await go(p,.075):
+				entered_room=true
+				break
+			if failure!="path":return false
+			failure=""
+			detail=""
+		var at:Vector3=walker.foot
+		log_room.store_line("%s,%d,%s,%s,%.4f,%.4f,%.4f,%d"%[subject.id,serial,area[0],"inside" if entered_room else "review",at.x,at.y,at.z,trace.size()-1])
+		if not entered_room:return reject("walk_room",area[0])
+	log_room.close()
+	return true
+
+# Original front slab spans from the wheat/homes.bin Stone packets.
+func footing(door:Vector3,origin:Transform3D):
+	var widths:={
+		"11091":[-6.699873082725474, 1.0002960343326064],
+		"11092":[-5.720123390905335, 5.679908900104802],
+		"11093":[-3.1000747104022874, 7.099812049622567],
+		"11094":[-1.0001798436210962, 4.500199183990796],
+		"11095":[-2.249980384298366, 5.049897459031845],
+		"11096":[-5.910307754818956, 5.889943056372334],
+		"11097":[-7.0795259856483135, 3.020215687507287],
+		"11098":[-1.0001018133939321, 5.600030160082905],
+		"11099":[-7.050122527148111, 7.049807345616399],
+	}
+	var spec:Array=widths[subject.id]
+	var actual_y:=INF
+	for node:MeshInstance3D in places.find_children("*","MeshInstance3D",true,false):
+		if not node.visible or not node.mesh is ArrayMesh:continue
+		if not (node.global_transform*node.mesh.get_aabb()).grow(.08).has_point(door):continue
+		for j in node.mesh.get_surface_count():
+			var xs:PackedVector3Array=node.mesh.surface_get_arrays(j)[0]
+			var t:=node.global_transform
+			var edge:=door+origin.basis.x*float(spec[1])
+			for pt in xs:
+				var offset:Vector3=t*pt-edge
+				if absf(offset.x)<.002 and absf(offset.z)<.002 and offset.y<-.2:
+					actual_y=minf(actual_y,offset.y+door.y)
+	assert(is_finite(actual_y))
+	var fp:=FileAccess.open(OS.get_cmdline_user_args()[0].path_join(subject.id+".csv"),FileAccess.WRITE)
+	fp.store_line("id,u,v,x,z,bottom,dem,scene")
+	for side in [0,1,2]:
+		for j in range(0,101):
+			var u:float=lerpf(spec[0],spec[1],j*.01) if side==0 else spec[side-1]
+			var v:float=0. if side==0 else -2.87*j*.01
+			var p:Vector3=door+origin.basis.x*u+origin.basis.z*v
+			var h:float=game.height_at(p.x,p.z)
+			var foot:=p+origin.basis.z*.01 if side==0 else p+origin.basis.x*(.01 if side==2 else -.01)
+			var a:float=walker.ground(foot)
+			fp.store_line("%s,%.3f,%.3f,%.4f,%.4f,%.4f,%.4f,%.4f"%[subject.id,u,v,p.x,p.z,actual_y,h,a])
+	fp.close()

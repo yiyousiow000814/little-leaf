@@ -1,0 +1,35 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+WARNING: 'res://maiqiu_houses/house_11090/door_M1.glb': In external resource #0, invalid UID: 'uid://d2jmkehda7nn8' - using text path instead: 'res://maiqiu_houses/house_11090/door_M1_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M1.glb': In external resource #1, invalid UID: 'uid://s2q6nuwnywx1' - using text path instead: 'res://maiqiu_houses/house_11090/door_M1_mq_wood_n.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M2.glb': In external resource #0, invalid UID: 'uid://dfnd43i02sg5j' - using text path instead: 'res://maiqiu_houses/house_11090/door_M2_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M2.glb': In external resource #1, invalid UID: 'uid://b51v85dcrqko3' - using text path instead: 'res://maiqiu_houses/house_11090/door_M2_mq_wood_n.png'.
+MAI_BATCH2_INSTALL valid=true preflight_ms=4221 static_memory_delta=86961102
+WARNING: Loaded resource as image file, this will not work on export: 'res://look/leaf.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+WARNING: Loaded resource as image file, this will not work on export: 'res://look/blossom.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+Archipelago 0f106335ae3e0f0a1d6ce018573d2dc2add4149c tiles 851 grid 4668.0x2934.0
+DEVICE NVIDIA GeForce RTX 3090 (1920, 1080) 0
+WARNING: 'res://slope_homes/house_84_door_S.glb': In external resource #0, invalid UID: 'uid://ddf0wwcjvbmo6' - using text path instead: 'res://slope_homes/house_84_door_S_mq_wood.png'.
+WARNING: 'res://slope_homes/house_84_door_N.glb': In external resource #0, invalid UID: 'uid://frtyytfkcd48' - using text path instead: 'res://slope_homes/house_84_door_N_mq_wood.png'.
+WARNING: 'res://slope_homes/house_51_door_S.glb': In external resource #0, invalid UID: 'uid://d0n46ra2c04hg' - using text path instead: 'res://slope_homes/house_51_door_S_mq_wood.png'.
+WARNING: 'res://slope_homes/house_51_door_W.glb': In external resource #0, invalid UID: 'uid://b6iwqy4r3jgeb' - using text path instead: 'res://slope_homes/house_51_door_W_mq_wood.png'.
+WARNING: 'res://slope_homes/house_51_store_a.glb': In external resource #0, invalid UID: 'uid://uk3y67rkbdhb' - using text path instead: 'res://slope_homes/house_51_store_a_mq_wood.png'.
+WARNING: 'res://slope_homes/house_51_store_b.glb': In external resource #0, invalid UID: 'uid://u215bfi6wsps' - using text path instead: 'res://slope_homes/house_51_store_b_mq_wood.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M1.glb': In external resource #0, invalid UID: 'uid://d2jmkehda7nn8' - using text path instead: 'res://maiqiu_houses/house_11090/door_M1_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M1.glb': In external resource #1, invalid UID: 'uid://s2q6nuwnywx1' - using text path instead: 'res://maiqiu_houses/house_11090/door_M1_mq_wood_n.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M2.glb': In external resource #0, invalid UID: 'uid://dfnd43i02sg5j' - using text path instead: 'res://maiqiu_houses/house_11090/door_M2_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M2.glb': In external resource #1, invalid UID: 'uid://b51v85dcrqko3' - using text path instead: 'res://maiqiu_houses/house_11090/door_M2_mq_wood_n.png'.
+OPEN 11051day 18/18 checks 69
+ERROR: Changed village archive, recheck house 11096.0 part 788846
+ERROR: Changed village archive, recheck house 11096.0 part 804540
+SHOT 11051day (7311.487, 69.54, 8658.735) 14.0 (1920, 1080) true
+PERF 11051day 3921 60007942 65.3413509831749 focus true
+OPEN 11051day 18/18 checks 4497
+OPEN 11082day 18/18 checks 4498
+SHOT 11082day (7286.814, 65.74, 8530.527) 14.0 (1920, 1080) true
+PERF 11082day 6358 60006327 105.95549365986 focus true
+OPEN 11082day 18/18 checks 11187
+OPEN 11084day 18/18 checks 11188
+SHOT 11084day (7302.141, 66.11, 8642.405) 14.0 (1920, 1080) true
+PERF 11084day 5594 60002366 93.2296569771932 focus true
+OPEN 11084day 18/18 checks 17015

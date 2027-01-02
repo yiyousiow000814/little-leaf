@@ -1,0 +1,2 @@
+# Unified diffs prefix context lines (including tabs and blank lines) with one space.
+cafe-stage.patch -text whitespace=-blank-at-eol,-space-before-tab

@@ -1,0 +1,13 @@
+area,id,use,door_x,door_z,door_y,street_x,street_z,previous_stage,previous_reason,latest,result,stage,steps,metres,max_rise,start_x,start_z
+cloud,2286,可以躺着看云的病房,14480.5821,3183.2117,551.0,14470.9,3185.2,street,path,pathA/README.md,review,street,183,8.949,0.0170,14470.400,3184.800
+cloud,4679,帽子店,14132.6991,3083.251,511.4,14125.5049,3076.9578,street,path,pathA/README.md,review,street,236,11.817,0.2343,14124.220,3079.670
+crane,213,米仓,25492.294,11787.9449,29.4,25404.3605,11786.2558,street,path,pathA/README.md,review,street,1392,76.233,0.2854,25404.645,11783.271
+oasis,3547,住家,13652.9541,7731.5319,85.65,13650.0436,7718.4348,street,path,pathA/README.md,review,street,178,8.876,0.0500,13654.340,7717.480
+onsen,226,老旅馆，走廊会响,23342.2989,6848.9392,47.5,23344.0126,6857.7046,street,path,pathA/README.md,review,street,476,23.727,0.1308,23346.957,6857.129
+outland,16692,厕所,21560.609747778086,11872.36611802896,5.3,21578.7837,11869.9873,street,path,pathA/README.md,review,street,314,16.215,0.2194,21579.174,11872.962
+sandpost,2003,气象站,12292.2318,6745.6671,98.5,12268.9,6775.8,street,path,pathA/README.md,review,street,0,0.000,0.0000,12306.414,6744.891
+snow,4,城墙塔楼,11414.6,2702.98,327.9,11420.8,2727.8,street,path,pathB/README.md,review,street,580,28.833,0.1484,11420.800,2727.800
+star,184,水族馆,24946.0,10194.0,7.9,24970.0,10224.0,floor2,blocked,pathB/README.md,review,floor2,1195,61.394,0.2921,24970.000,10224.000
+sylvan,122,精灵的树屋,3176.9338,3756.783,102.9,3177.5,3755.5,floor2,blocked,pathB/README.md,review,floor2,176,9.712,0.1778,3177.500,3755.500
+sylvan,125,精灵的树屋,2947.9588,3718.4184,96.4,2898.9,3674.4,floor2,no_flight,pathB/README.md,review,floor2,1353,69.016,0.2636,2898.900,3674.400
+westbay,11470,杂货店,3410.81,10480.31,24.284,3416.0308,10485.7019,street,path,pathB/README.md,review,street,59,2.951,0.0076,3416.031,10485.702

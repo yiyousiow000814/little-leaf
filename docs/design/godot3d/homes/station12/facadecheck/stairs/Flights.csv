@@ -1,0 +1,5 @@
+case,before,after,before_repeated_pixels,after_repeated_pixels
+17449-door,889,889,1,1
+17449-steps,173,172,0,0
+17449-turn,680,680,11,11
+17449-upper,33,33,0,0

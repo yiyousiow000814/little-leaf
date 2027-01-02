@@ -1,0 +1,22 @@
+{
+  "poses": 231435,
+  "archives": {
+    "places/platforms.bin": {
+      "sha256": "355665fd06e9c94af6aa1e8a43092a94b6825a60050da2c2de23f7b2b4f3c295",
+      "triangles": 114267,
+      "items": 28
+    },
+    "places/platforms_out.bin": {
+      "sha256": "ba067343f0bbf5caa6c7e92377ebb94f26d803330b7b9fc9d31ab7b16f56765f",
+      "triangles": 13610,
+      "items": 6
+    },
+    "outland/platforms.bin": {
+      "sha256": "9220a59b454fa7a66d9b9fb4d4814112ccebf0a99000169f7d1916bb956a7e65",
+      "triangles": 34340,
+      "items": 11
+    }
+  },
+  "contacts": [],
+  "triangles": 162217
+}

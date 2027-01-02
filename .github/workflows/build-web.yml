@@ -241,7 +241,8 @@ jobs:
     if: ${{ !cancelled() && needs.guard.result == 'success' && needs.engine.result == 'success' && needs.guard.outputs.scope == 'full' && (needs.preflight.result == 'success' || needs.preflight.result == 'skipped') }}
     needs: [guard, preflight, engine]
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Full checkout alone took 14m26s on #765. Keep all export and verification steps.
+    timeout-minutes: 25
     outputs:
       artifact_id: ${{ steps.upload.outputs.artifact-id }}
       parallel_ci: ${{ needs.guard.outputs.parallel_ci }}
@@ -410,7 +411,9 @@ jobs:
     if: ${{ !cancelled() && needs.build.result == 'success' }}
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # Checkout and browser provisioning took 13-15 min on #765. Leave room
+    # for the entire 15 min Play step and uploading its evidence afterwards.
+    timeout-minutes: 35
     env:
       # These source score archives are not inputs to Web export or live Play proof.
       ARCHIVE_FREE_CHECKOUT: |

@@ -1,0 +1,11 @@
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+ERROR: Changed village archive, recheck house 11096.0 part 788846
+ERROR: Changed village archive, recheck house 11096.0 part 804540
+BYPASS 沿街_3 (7328.462, 67.8291, 8668.837) tangent (-0.846997, 0.0, 0.531598) offsets [] counts { "start": 29 }
+BYPASS 沿街_3 (7326.358, 67.90431, 8670.279) tangent (-0.755594, 0.0, 0.65504) offsets [] counts { "start": 29 }
+BYPASS 沿街_4 (7460.282, 71.16225, 8565.675) tangent (-0.909542, 0.0, 0.415612) offsets [-0.8, -0.7] counts { "start": 8, "occupied": 1, "block": 16, "clear": 2, "edge": 2 }
+BYPASS 沿街_4 (7363.471, 67.78578, 8632.253) tangent (-0.667735, 0.0, 0.744399) offsets [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8] counts { "block": 15, "clear": 8, "edge": 2, "start": 4 }
+BYPASS 沿街_6 (7358.137, 68.09514, 8617.225) tangent (0.667799, 0.0, -0.744342) offsets [-0.8, -0.7, -0.6, 0.7, 0.8] counts { "occupied": 2, "block": 16, "clear": 5, "edge": 1, "start": 5 }
+BYPASS 沿街_6 (7361.005, 68.26746, 8614.032) tangent (0.669586, 0.0, -0.742734) offsets [-0.8, -0.7, -0.6, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8] counts { "block": 12, "clear": 11, "edge": 2, "start": 4 }
+BYPASS 沿街_8 (7488.035, 72.12997, 8537.669) tangent (0.911314, 0.0, -0.411712) offsets [] counts { "block": 15, "edge": 2, "start": 12 }
+BYPASS 沿街_8 (7488.433, 72.13, 8537.489) tangent (0.911314, 0.0, -0.411712) offsets [0.2] counts { "block": 16, "clear": 1, "edge": 1, "start": 11 }

@@ -1,0 +1,134 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "proposal_only": true,
+        "units": "map metres (east,south)",
+        "part": "1427",
+        "width_m": 2.2,
+        "global_geojson_index": 1427,
+        "global_road_height_index": 1363,
+        "district_index": 34,
+        "old_start": [
+          25575.51,
+          11649.85
+        ],
+        "old_end": [
+          25492.58,
+          11614.31
+        ]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            25512,
+            11622.633
+          ],
+          [
+            25508.5,
+            11620.95
+          ],
+          [
+            25506.1,
+            11620.39
+          ],
+          [
+            25503.5,
+            11620.23
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "proposal_only": true,
+        "units": "map metres (east,south)",
+        "part": "1428",
+        "width_m": 2.2,
+        "global_geojson_index": 1428,
+        "global_road_height_index": 1364,
+        "district_index": 35,
+        "old_start": [
+          25577.27,
+          11629.24
+        ],
+        "old_end": [
+          25494.06,
+          11610.75
+        ]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            25514,
+            11615.181
+          ],
+          [
+            25511.6,
+            11615.0
+          ],
+          [
+            25509.7,
+            11615.4
+          ],
+          [
+            25508.1,
+            11616.35
+          ],
+          [
+            25506.45,
+            11618.1
+          ],
+          [
+            25505.2,
+            11619.3
+          ],
+          [
+            25503.5,
+            11620.23
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "proposal_only": true,
+        "units": "map metres (east,south)",
+        "part": "shared",
+        "width_m": 2.2,
+        "rejoin": "1426 / 1757"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            25503.5,
+            11620.23
+          ],
+          [
+            25496.0,
+            11620.23
+          ],
+          [
+            25494.7,
+            11620.08
+          ],
+          [
+            25493.25,
+            11619.55
+          ],
+          [
+            25491.0,
+            11618.0
+          ]
+        ]
+      }
+    }
+  ]
+}

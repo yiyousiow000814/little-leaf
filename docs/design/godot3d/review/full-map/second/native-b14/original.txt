@@ -1,0 +1,12 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+WARNING: Loaded resource as image file, this will not work on export: 'res://look/leaf.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+WARNING: Loaded resource as image file, this will not work on export: 'res://look/blossom.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+WARNING: Loaded resource as image file, this will not work on export: 'res://terrain/power/dam/material/dress_col.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+WARNING: Loaded resource as image file, this will not work on export: 'res://terrain/power/dam/material/dress_nor.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+B14_FULL_CELLS props=11499 floor=11208 markings=11209 kind=2 props_active=true attached_before_native_move=0
+B14_FULL_NATIVE_REGISTRATION ticks=1 attached=4 props_registered=true
+B14_FULL_RAY 5431 (25536.0, 12.44201, 10495.0) cell=11209 layer=8 correct=true
+B14_FULL_RAY 5432 (25540.5, 12.46591, 10495.0) cell=11209 layer=8 correct=true
+B14_FULL_RAY 5433 (25545.0, 12.47461, 10495.0) cell=11209 layer=8 correct=true
+B14_FULL_RESULT mode=original center_correct=12/12 clearance_correct=24/24 rays_correct=3/3 native_move_ticks=40

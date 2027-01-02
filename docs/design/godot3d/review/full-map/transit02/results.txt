@@ -1,0 +1,189 @@
+boat-stock-ferry.log
+Vulkan 1.4.329 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3090
+CHECK HULL 20 (11130.6, 0.0029, 10331.0) room true
+CHECK WALK ramp start (-20.05957, 2.84576, 0.0) bad=false steps 152/152 local (-14.0, 2.595999, 0.0) high 0.02396106719971 ok=true
+CHECK WALK ramp-back start (-14.0, 2.596, 0.0) bad=false steps 152/152 local (-20.05957, 2.845803, 0.0) high 0.02396106719971 ok=true
+CHECK WALK deck start (-14.0, 2.596, 0.0) bad=false steps 476/476 local (5.0, 2.639998, -0.849609) high 0.02404141426086 ok=true
+CHECK WALK deck-back start (5.0, 2.639999, -0.849609) bad=false steps 476/476 local (-14.0, 2.595999, 0.0) high 0.02404141426086 ok=true
+CHECK WALK stairs start (-10.0, 2.620001, 2.660156) bad=false steps 125/125 local (-5.959961, 5.55, 2.660156) high 0.20903301239014 ok=true
+CHECK WALK stairs-back start (-5.959961, 5.55, 2.660156) bad=false steps 125/125 local (-10.0, 2.620001, 2.660156) high 0.20903301239014 ok=true
+CHECK WALK mid-rail start (7.270508, 5.5, 0.0) bad=false steps 41/44 local (8.882813, 5.499999, 0.0) high 0.00003910064697 ok=true
+CHECK WALK bridge-1.0 start (0.0, 8.159999, -3.0) bad=false steps 49/49 local (1.950195, 8.16, -3.0) high 0.00004005432129 ok=false
+CHECK WALK bridge1.0 start (0.0, 8.159999, 3.0) bad=false steps 49/49 local (1.950195, 8.159999, 3.0) high 0.00003910064697 ok=false
+CHECK DOOR 0 (-9.63, 6.57675, -3.42005)
+CHECK WALK closed0 start (-9.629883, 5.55, -2.029297) bad=false steps 29/43 local (-9.629883, 5.550001, -3.163086) high 0.00006580352783 ok=true
+CHECK CONTROL 0 true phase 1.0
+CHECK WALK open0 start (-9.629883, 5.550001, -2.029297) bad=false steps 43/43 local (-9.629883, 5.500002, -3.709961) high 0.04988098144531 ok=true
+CHECK WALK open0-back start (-9.629883, 5.500002, -3.709961) bad=false steps 43/43 local (-9.629883, 5.550001, -2.029297) high 0.04988098144531 ok=true
+CHECK CONTROL 0 true phase 0.0
+CHECK WALK reclosed0 start (-9.630859, 5.550003, -2.030273) bad=false steps 29/43 local (-9.629883, 5.550003, -3.163086) high 0.00015020370483 ok=true
+CHECK DOOR 1 (-9.63, 6.57675, 3.42005)
+CHECK WALK closed1 start (-9.630859, 5.550007, 2.029297) bad=true steps 0/43 local (-9.630859, 5.550007, 2.029297) high 0.0 ok=false
+CHECK CONTROL 1 true phase 1.0
+CHECK WALK open1 start (-9.630859, 5.550003, 2.030273) bad=true steps 0/43 local (-9.630859, 5.550003, 2.030273) high 0.0 ok=false
+CHECK WALK open1-back start (-9.630859, 5.5, 3.709961) bad=false steps 9/43 local (-9.630859, 5.500004, 3.358398) high 0.00015497207642 ok=false
+CHECK CONTROL 1 true phase 0.0
+CHECK WALK reclosed1 start (-9.630859, 5.550003, 2.030273) bad=true steps 0/43 local (-9.630859, 5.550003, 2.030273) high 0.0 ok=false
+CHECK SPIN true
+CHECK ANGLE 3.14159265358979 target 3.14159265358979
+CHECK CONTROL 2 true phase 0.0
+CHECK WALK raised start (-15.7002, 2.595997, 0.0) bad=false steps 20/58 local (-16.49316, 2.619999, 0.0) high 0.02402997016907 ok=true
+CHECK CONTROL 2 true phase 1.0
+CHECK WALK lowered start (-20.06055, 2.845535, 0.0) bad=false steps 152/152 local (-14.0, 2.596, 0.0) high 0.02396678924561 ok=true
+CHECK WALK lowered-back start (-14.0, 2.596001, 0.0) bad=false steps 152/152 local (-20.06055, 2.845533, 0.0) high 0.02396702766418 ok=true
+RESULT PROXY true cabin false
+
+boat-test-ferry.log
+Vulkan 1.4.329 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3090
+CHECK HULL 20 (11130.6, 0.004759, 10331.0) room true
+CHECK WALK ramp start (-20.05957, 2.847407, 0.0) bad=false steps 152/152 local (-14.0, 2.596, 0.0) high 0.02396035194397 ok=true
+CHECK WALK ramp-back start (-14.0, 2.596, 0.0) bad=false steps 152/152 local (-20.05957, 2.8474, 0.0) high 0.02396035194397 ok=true
+CHECK WALK deck start (-14.0, 2.596, 0.0) bad=false steps 476/476 local (5.0, 2.639998, -0.850586) high 0.02404427528381 ok=true
+CHECK WALK deck-back start (5.0, 2.639998, -0.850586) bad=false steps 476/476 local (-14.0, 2.596, 0.0) high 0.02404451370239 ok=true
+CHECK WALK stairs start (-10.0, 2.620002, 2.660156) bad=false steps 125/125 local (-5.959961, 5.549998, 2.660156) high 0.20903325080872 ok=true
+CHECK WALK stairs-back start (-5.959961, 5.549998, 2.660156) bad=false steps 125/125 local (-10.0, 2.620002, 2.660156) high 0.20903372764587 ok=true
+CHECK WALK mid-rail start (7.270508, 5.500001, 0.0) bad=false steps 30/44 local (8.450195, 5.500001, 0.0) high 0.00004005432129 ok=true
+CHECK WALK bridge-1.0 start (0.0, 8.160001, -3.0) bad=false steps 29/49 local (1.154297, 8.160001, -3.0) high 0.00004005432129 ok=true
+CHECK WALK bridge1.0 start (0.0, 8.160003, 3.0) bad=false steps 29/49 local (1.154297, 8.160003, 3.0) high 0.00004005432129 ok=true
+CHECK DOOR 0 (-9.63, 6.57675, -3.42005)
+CHECK WALK closed0 start (-9.629883, 5.55, -2.030273) bad=false steps 29/43 local (-9.629883, 5.549998, -3.163086) high 0.00009489059448 ok=true
+CHECK CONTROL 0 true phase 1.0
+CHECK WALK open0 start (-9.629883, 5.550001, -2.030273) bad=false steps 43/43 local (-9.629883, 5.500002, -3.709961) high 0.04986190795898 ok=true
+CHECK WALK open0-back start (-9.629883, 5.499998, -3.709961) bad=false steps 43/43 local (-9.629883, 5.550001, -2.030273) high 0.04986190795898 ok=true
+CHECK CONTROL 0 true phase 0.0
+CHECK WALK reclosed0 start (-9.630859, 5.549999, -2.030273) bad=false steps 29/43 local (-9.630859, 5.549999, -3.163086) high 0.00015592575073 ok=true
+CHECK DOOR 1 (-9.63, 6.57675, 3.42005)
+CHECK WALK closed1 start (-9.630859, 5.549999, 2.029297) bad=true steps 0/43 local (-9.630859, 5.549999, 2.029297) high 0.0 ok=false
+CHECK CONTROL 1 true phase 1.0
+CHECK WALK open1 start (-9.629883, 5.549999, 2.030273) bad=true steps 0/43 local (-9.629883, 5.549999, 2.030273) high 0.0 ok=false
+CHECK WALK open1-back start (-9.629883, 5.5, 3.709961) bad=false steps 9/43 local (-9.629883, 5.5, 3.358398) high 0.00014495849609 ok=false
+CHECK CONTROL 1 true phase 0.0
+CHECK WALK reclosed1 start (-9.629883, 5.549999, 2.030273) bad=true steps 0/43 local (-9.629883, 5.549999, 2.030273) high 0.0 ok=false
+CHECK SPIN true
+CHECK ANGLE 3.14159265358979 target 3.14159265358979
+CHECK CONTROL 2 true phase 0.0
+CHECK WALK raised start (-15.69922, 2.596001, 0.0) bad=false steps 20/58 local (-16.49316, 2.620003, 0.0) high 0.02402019500732 ok=true
+CHECK CONTROL 2 true phase 1.0
+CHECK WALK lowered start (-20.05957, 2.843238, 0.0) bad=false steps 152/152 local (-14.0, 2.596, 0.0) high 0.02397680282593 ok=true
+CHECK WALK lowered-back start (-14.0, 2.596, 0.0) bad=false steps 152/152 local (-20.05957, 2.84325, 0.0) high 0.02397680282593 ok=true
+RESULT PROXY true cabin false
+
+cars-stock-feng.log
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+CHECK SITE [X: (-0.000168, -0.05541, -0.998464), Y: (0.01001, 0.998414, -0.055409), Z: (0.99995, -0.010004, 0.000387), O: (24557.35, 28.31133, 6492.05)] driver true
+CHECK BENCH NVIDIA GeForce RTX 3090 (1920, 1080) medium fps 60.1844729325975
+
+cars-stock-jiu.log
+12 ERROR: Too many instances using shader instance variables. Consider increasing rendering/limits/global_shader_variables/buffer_size in the Project Settings. Maximum items supported by this hardware is: 4096.
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+CHECK SITE [X: (1.0, 0.0, -0.000337), Y: (0.0, 1.0, 0.0), Z: (0.000337, 0.0, 1.0), O: (11091.5, 1.547, 10217.9)] driver true
+CHECK BENCH NVIDIA GeForce RTX 3090 (1920, 1080) medium fps 60.2164555766272
+
+cars-test-feng.log
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+CHECK SITE [X: (-0.000168, -0.05541, -0.998464), Y: (0.01001, 0.998414, -0.055409), Z: (0.99995, -0.010004, 0.000387), O: (24557.35, 28.31133, 6492.05)] driver true
+CHECK front tier 1 lamps (0.0, 0.0, 0.0, 0.0) bodies 4 shapes 18
+CHECK BENCH NVIDIA GeForce RTX 3090 (1920, 1080) medium fps 60.2007318151462
+CHECK rear tier 1 lamps (0.0, 0.0, 0.0, 0.0) bodies 4 shapes 18
+CHECK bay tier 1 lamps (0.0, 0.0, 0.0, 0.0) bodies 4 shapes 18
+CHECK far tier 2 lamps (0.0, 0.0, 0.0, 0.0) bodies 4 shapes 18
+CHECK night tier 1 lamps (0.0, 0.0, 0.0, 0.0) bodies 4 shapes 18
+CHECK open tier 0 lamps (0.0, 0.0, 0.0, 0.0) bodies 4 shapes 18
+CHECK HINGE 门_左 -60.0 bodies 1 layer 16 error 0.0
+CHECK HINGE 门_右 60.0 bodies 1 layer 16 error 0.0
+CHECK seat tier 0 lamps (0.0, 0.0, 0.0, 0.0) bodies 4 shapes 18
+CHECK CLOSE (0.0, 0.0, 0.0, 0.0)
+CHECK STAND (24557.97, 28.22323, 6490.574) foot (24557.97, 28.24585, 6490.574) near true
+CHECK BOARD 3 (0.0, 0.0, 0.0, 0.0)
+CHECK ROLL 0.87645012140274 0.0
+RESULT EXIT true phase 0 gap 0.0001049041748 denied 0.0 travel 0.87645012140274 tier 0
+
+cars-test-jiu.log
+12 ERROR: Too many instances using shader instance variables. Consider increasing rendering/limits/global_shader_variables/buffer_size in the Project Settings. Maximum items supported by this hardware is: 4096.
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+CHECK SITE [X: (1.0, 0.0, -0.000337), Y: (0.0, 1.0, 0.0), Z: (0.000337, 0.0, 1.0), O: (11091.5, 1.547, 10217.9)] driver true
+CHECK front tier 1 lamps (0.0, 0.0, 0.0, 0.0) bodies 4 shapes 18
+CHECK BENCH NVIDIA GeForce RTX 3090 (1920, 1080) medium fps 60.2240711848521
+CHECK rear tier 1 lamps (0.0, 0.0, 0.0, 0.0) bodies 4 shapes 18
+CHECK bay tier 1 lamps (0.0, 0.0, 0.0, 0.0) bodies 4 shapes 18
+CHECK far tier 2 lamps (0.0, 0.0, 0.0, 0.0) bodies 4 shapes 18
+CHECK night tier 1 lamps (0.0, 0.0, 0.0, 0.0) bodies 4 shapes 18
+CHECK open tier 0 lamps (0.0, 0.0, 0.0, 0.0) bodies 4 shapes 18
+CHECK HINGE 门_左 -60.0 bodies 1 layer 16 error 0.0
+CHECK HINGE 门_右 60.0 bodies 1 layer 16 error 0.0
+CHECK seat tier 0 lamps (0.0, 0.0, 0.0, 0.0) bodies 4 shapes 18
+CHECK CLOSE (0.0, 0.0, 0.0, 0.0)
+CHECK STAND (11092.98, 1.547, 10218.52) foot (11092.98, 1.55, 10218.52) near true
+CHECK BOARD 3 (0.0, 0.0, 0.0, 0.0)
+CHECK ROLL 0.8720754981041 0.0
+RESULT EXIT true phase 0 gap 0.0 denied 0.0 travel 0.8720754981041 tier 0
+
+dash-clock-jiu.log
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+CHECK shut tier 0 lamps (1.0, 0.68, 0.0, 0.0) bodies 4 shapes 18
+CHECK lit tier 0 lamps (1.0, 0.68, 0.0, 0.280024) bodies 4 shapes 18
+RESULT OFF true (1.0, 0.68, 0.0, 0.0)
+
+night-dusk-feng.log
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+CHECK NIGHT 5056 moved 2.52343988418579 tier 0 lamps (1.0, 1.0, 0.0, 0.0) eye (24560.47, 30.66617, 6492.051)
+CHECK 5056_front tier 0 lamps (1.0, 1.0, 0.0, 0.0) bodies 4 shapes 18
+CHECK 5056_dash tier 0 lamps (1.0, 0.68, 0.0, 1.0) bodies 4 shapes 18
+CHECK TIER 5056 0 4.0 1 (1.0, 0.68, 0.0, 0.0)
+CHECK TIER 5056 48 40.0 2 (1.0, 0.68, 0.0, 0.0)
+CHECK TIER 5056 73 39.25 1 (1.0, 0.68, 0.0, 0.0)
+RESULT LAMP 5056 misses 0 /121
+CHECK NIGHT 3923 moved 2.58278441429138 tier 0 lamps (1.0, 1.0, 0.0, 0.0) eye (24613.52, 29.94993, 6516.323)
+CHECK 3923_front tier 0 lamps (1.0, 1.0, 0.0, 0.0) bodies 4 shapes 18
+CHECK 3923_dash tier 0 lamps (1.0, 0.68, 0.0, 1.0) bodies 4 shapes 18
+CHECK TIER 3923 0 4.0 1 (1.0, 0.68, 0.0, 0.0)
+CHECK TIER 3923 48 40.0 2 (1.0, 0.68, 0.0, 0.0)
+CHECK TIER 3923 73 39.25 1 (1.0, 0.68, 0.0, 0.0)
+RESULT LAMP 3923 misses 0 /121
+CHECK NIGHT 8071 moved 1.24054968357086 tier 0 lamps (1.0, 1.0, 0.0, 0.0) eye (24594.87, 30.08388, 6744.461)
+CHECK 8071_front tier 0 lamps (1.0, 1.0, 0.0, 0.0) bodies 4 shapes 18
+CHECK 8071_dash tier 0 lamps (1.0, 0.68, 0.0, 1.0) bodies 4 shapes 18
+CHECK TIER 8071 0 4.0 1 (1.0, 0.68, 0.0, 0.0)
+CHECK TIER 8071 48 40.0 2 (1.0, 0.68, 0.0, 0.0)
+CHECK TIER 8071 73 39.25 1 (1.0, 0.68, 0.0, 0.0)
+RESULT LAMP 8071 misses 0 /121
+
+night-dusk-jiu.log
+66 ERROR: Too many instances using shader instance variables. Consider increasing rendering/limits/global_shader_variables/buffer_size in the Project Settings. Maximum items supported by this hardware is: 4096.
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+CHECK NIGHT 8557 moved 1.89453387260437 tier 0 lamps (1.0, 1.0, 0.0, 0.0) eye (11091.5, 4.1, 10221.66)
+CHECK 8557_front tier 0 lamps (1.0, 1.0, 0.0, 0.0) bodies 4 shapes 18
+CHECK 8557_dash tier 0 lamps (1.0, 0.68, 0.0, 1.0) bodies 4 shapes 18
+CHECK TIER 8557 0 4.0 1 (1.0, 0.68, 0.0, 0.0)
+CHECK TIER 8557 48 40.0 2 (1.0, 0.68, 0.0, 0.0)
+CHECK TIER 8557 73 39.25 1 (1.0, 0.68, 0.0, 0.0)
+RESULT LAMP 8557 misses 0 /121
+CHECK NIGHT 2201 moved 2.57156658172607 tier 0 lamps (1.0, 1.0, 0.0, 0.0) eye (11011.28, 9.212706, 10327.83)
+CHECK 2201_front tier 0 lamps (1.0, 1.0, 0.0, 0.0) bodies 4 shapes 18
+CHECK 2201_dash tier 0 lamps (1.0, 0.68, 0.0, 1.0) bodies 4 shapes 18
+CHECK TIER 2201 0 4.0 1 (1.0, 0.68, 0.0, 0.0)
+CHECK TIER 2201 48 40.0 2 (1.0, 0.68, 0.0, 0.0)
+CHECK TIER 2201 73 39.25 1 (1.0, 0.68, 0.0, 0.0)
+RESULT LAMP 2201 misses 0 /121
+
+scan-stock-ferry.log
+Vulkan 1.4.329 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3090
+CHECK WALK closed start (-9.790039, 5.550001, 1.660156) bad=false steps 38/52 local (-9.790039, 5.550001, 3.165039) high 0.00007247924805 ok=true
+CHECK SCAN []
+CHECK CONTROL 1 true phase 1.0
+CHECK SCAN [[-9.81, 0], [-9.81, 1], [-9.79, 0], [-9.79, 1], [-9.77, 0], [-9.77, 1], [-9.75, 0], [-9.75, 1], [-9.73, 0], [-9.73, 1], [-9.71, 0], [-9.71, 1]]
+CHECK WALK open start (-9.790039, 5.549999, 1.660156) bad=false steps 52/52 local (-9.790039, 5.5, 3.719727) high 0.05000829696655 ok=true
+CHECK WALK open-back start (-9.790039, 5.5, 3.719727) bad=false steps 52/52 local (-9.790039, 5.549999, 1.660156) high 0.05000829696655 ok=true
+CHECK CONTROL 1 true phase 0.0
+CHECK WALK closedagain start (-9.790039, 5.550003, 1.660156) bad=false steps 38/52 local (-9.790039, 5.550003, 3.165039) high 0.00007152557373 ok=true
+
+scan-test-ferry.log
+Vulkan 1.4.329 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3090
+CHECK WALK closed start (-9.790039, 5.550001, 1.660156) bad=false steps 38/52 local (-9.790039, 5.550001, 3.165039) high 0.00006484985352 ok=true
+CHECK SCAN []
+CHECK CONTROL 1 true phase 1.0
+CHECK SCAN [[-9.81, 0], [-9.81, 1], [-9.79, 0], [-9.79, 1], [-9.77, 0], [-9.77, 1], [-9.75, 0], [-9.75, 1], [-9.73, 0], [-9.73, 1], [-9.71, 0], [-9.71, 1]]
+CHECK WALK open start (-9.790039, 5.55, 1.660156) bad=false steps 52/52 local (-9.790039, 5.5, 3.720703) high 0.05001640319824 ok=true
+CHECK WALK open-back start (-9.790039, 5.5, 3.720703) bad=false steps 52/52 local (-9.790039, 5.55, 1.660156) high 0.05001640319824 ok=true
+CHECK CONTROL 1 true phase 0.0
+CHECK WALK closedagain start (-9.790039, 5.550001, 1.660156) bad=false steps 38/52 local (-9.790039, 5.550001, 3.165039) high 0.0000786781311 ok=true

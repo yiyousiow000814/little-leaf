@@ -1,0 +1,8 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+res://terrain/places/world_lamps.json 1853786977b4fe7a0fbee9131945156fba004a66ffdc08bad353db4e34800918
+res://terrain/places/lamp_styles.json 209fd1f5b8280b3ed287da647c2dd1dd8b3297c9941b3f5ca82796ef2dfb9685
+res://terrain/petals/models.bin 55358ac2cef718aacfad3d2bbbacc4464295a3db3a69bbdfd1accbad84265c62
+{ "小叶镇_大街_高": 54, "小叶镇_大街_低": 1 } low station IDs=[10370]
+public fixtures=55 sources=55 distant dots=6614 sampled peak=12
+errors=0

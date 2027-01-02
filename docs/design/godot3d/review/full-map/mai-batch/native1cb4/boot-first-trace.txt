@@ -1,0 +1,10 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+
+DEVICE NVIDIA GeForce RTX 3090 (1920, 1080)
+BOOT engine [878020, 23022763, 16617763, 6405000]
+MAI_BATCH2_INSTALL valid=true preflight_ms=4018 static_memory_delta=93601961
+Archipelago 0f106335ae3e0f0a1d6ce018573d2dc2add4149c tiles 851 grid 4668.0x2934.0
+BOOT first_draw [25955274, 2391958752, 1459667128, 932291624]
+BOOT settled [26989643, 2499231390, 1485271072, 1013960318]
+BOOT plus5 [32000135, 2499231390, 1485271072, 1013960318]

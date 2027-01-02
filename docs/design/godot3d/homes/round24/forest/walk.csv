@@ -1,0 +1,4 @@
+area,id,storeys,reached,result,stage,reason,steps,metres,max_rise,start_x,start_z,end_x,end_z,end_h,elapsed_ms
+sylvan,131,3,3,pass,return,,2924,154.447,0.1778,3114.000,4014.000,3114.000,4014.000,103.013,2560
+sylvan,132,3,3,pass,return,,4864,258.861,0.1820,3264.500,3951.700,3264.500,3951.700,110.508,2724
+sylvan,145,2,2,pass,return,,4942,251.579,0.1778,2970.121,4118.121,2970.121,4118.121,89.551,3638

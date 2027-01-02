@@ -1,0 +1,23 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+
+MAI_BATCH2_INSTALL valid=true preflight_ms=4270 static_memory_delta=93601641
+Archipelago 0f106335ae3e0f0a1d6ce018573d2dc2add4149c tiles 851 grid 4668.0x2934.0
+GATE (7490.62, 71.95, 8534.07) foot (7490.3, 71.98954, 8533.471) near 0
+KEY 1 false false false false
+KEY 2 false false false false
+KEY 3 false false false false
+KEY 4 false false false false
+KEY 5 false false false false
+KEY 6 false false false false
+KEY 7 false false false false
+KEY 8 false false false false
+KEY 9 false false false false
+KEY 10 false false false false
+KEY 11 false false false false
+KEY 12 false false false false
+KEY 13 false false false false
+KEY 14 false false false false
+KEY 15 false false false false
+KEY 0 false true true true
+FINAL K failures 0

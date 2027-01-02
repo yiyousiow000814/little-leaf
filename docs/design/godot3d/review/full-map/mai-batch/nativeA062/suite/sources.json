@@ -1,0 +1,1509 @@
+{
+ "res://house_11082/apple_tree.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://house_11082/boots_green.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://house_11082/boots_yellow.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://house_11082/broom.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://house_11082/door_M1.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://house_11082/door_M2.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://house_11082/door_lamp.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://house_11082/far.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png"
+ ],
+ "res://house_11082/gate_G1_left.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://house_11082/gate_G1_right.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://house_11082/gate_G2_left.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://house_11082/gate_G2_right.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://house_11082/house_body.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://house_11082/house_roof.glb": [
+  "mq_tile_a.png",
+  "mq_tile_n.png"
+ ],
+ "res://house_11082/mailbox.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://house_11082/paving_steps.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://house_11082/shrub_A.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://house_11082/shrub_B.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://house_11082/shrub_C.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://house_11082/shrub_D.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://house_11082/shrub_E.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://house_11082/vegetable_bed.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://house_11082/wall_shadow.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://house_11082/watering_can.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://house_11082/wooden_tub.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://house_11082/yard_wall.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11057/anvil.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11057/back_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11057/bench.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11057/door_M1.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11057/door_M2.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11057/door_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11057/far.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png"
+ ],
+ "res://maiqiu_houses/house_11057/grindstone.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11057/house_body.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11057/house_roof.glb": [
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11057/nut_blocks.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11057/old_plough.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11057/plough_shares.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11057/tool_rack.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11057/wall_shadow.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11058/back_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11058/cold_frame.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11058/door_M1.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11058/door_M1_down.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11058/door_M1_up.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11058/door_M2.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11058/door_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11058/far.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png"
+ ],
+ "res://maiqiu_houses/house_11058/front_steps.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11058/house_body.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11058/house_roof.glb": [
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11058/pot_stand.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11058/seed_rail.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11058/seed_sieves.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11058/wall_shadow.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11058/wall_vine.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11058/wheat_ring.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11059/back_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11059/bench.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11059/cart.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11059/door_M1_down.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11059/door_M1_up.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11059/door_M2.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11059/door_M2_down.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11059/door_M2_up.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11059/door_lamp.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11059/egg_basket_1.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11059/egg_basket_2.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11059/far.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png"
+ ],
+ "res://maiqiu_houses/house_11059/front_steps.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11059/house_body.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11059/house_roof.glb": [
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11059/pumpkins.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11059/rail_shadow.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11059/rain_barrel.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11059/shop_sign.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11059/side_wall_left.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11059/side_wall_right.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11059/wall_shadow.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11059/wheat_sheaf.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/back_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/door_M1.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/door_M1_down.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/door_M1_up.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/door_M2.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/door_lamp.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/door_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/far.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/front_steps.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/hang_yarn_1.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/hang_yarn_2.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/hang_yarn_3.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/hang_yarn_4.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/hang_yarn_5.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/hang_yarn_6.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/hang_yarn_7.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/house_body.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/house_roof.glb": [
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/rail_shadow.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/rain_barrel.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/spin_stool.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/spinning_wheel.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/wall_shadow.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/wool_basket.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11060/yarn_rack.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/back_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/bench.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/door_M1.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/door_M1_down.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/door_M1_up.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/door_M2.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/door_lamp.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/door_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/egg_basket.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/far.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/feed_trough.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/hen_1.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/hen_2.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/hen_3.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/hen_4.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/hen_house.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/house_body.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/house_roof.glb": [
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/peck_head_1.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/peck_head_2.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/peck_head_3.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/peck_head_4.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/wall_shadow.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11061/wall_vine.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11062/back_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11062/dog_ball.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11062/dog_house.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11062/dog_leash.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11062/door_M1_down.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11062/door_M1_up.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11062/door_M2.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11062/door_lamp.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11062/door_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11062/far.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png"
+ ],
+ "res://maiqiu_houses/house_11062/house_body.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11062/house_roof.glb": [
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11062/nod_dog_head.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11062/sitting_dog.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11062/two_bowls.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11062/wag_dog_tail.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11062/wall_shadow.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11063/back_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11063/door_M1.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11063/door_M1_down.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11063/door_M1_up.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11063/door_M2.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11063/door_lamp.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11063/door_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11063/far.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png"
+ ],
+ "res://maiqiu_houses/house_11063/house_body.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11063/house_roof.glb": [
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11063/round_table.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11063/shop_sign.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11063/soup_bowl_1.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11063/soup_bowl_2.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11063/soup_bowl_3.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11063/spoon_jar.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11063/square_table.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11063/stool_1.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11063/stool_2.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11063/stool_3.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11063/stool_4.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11063/wall_shadow.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11063/wood_ladle.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11064/back_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11064/boots_broom.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11064/bread_peel.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11064/bread_table.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11064/door_M1.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11064/door_M2.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11064/door_lamp.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11064/door_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11064/far.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png"
+ ],
+ "res://maiqiu_houses/house_11064/flour_sacks.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11064/flower_box_1.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11064/flower_box_2.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11064/house_body.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11064/house_roof.glb": [
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11064/wall_shadow.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11065/back_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11065/door_M1.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11065/door_M1_down.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11065/door_M1_up.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11065/door_M2.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11065/door_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11065/far.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png"
+ ],
+ "res://maiqiu_houses/house_11065/flag_holder.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11065/flower_box.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11065/house_body.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11065/house_roof.glb": [
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11065/low_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11065/old_signal.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11065/rail_clock.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11065/rail_lantern.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11065/signal_arm.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11065/sleeper_bench.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11065/step_b.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11065/step_c.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11065/wall_shadow.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11065/wave_flag.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/back_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/bench.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/door_M1.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/door_M2.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/door_lamp.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/door_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/drying_rack.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/far.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/garlic_basket.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/garlic_braid_1.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/garlic_braid_2.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/garlic_braid_4.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/garlic_braid_6.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/garlic_braid_7.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/garlic_braid_8.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/garlic_braid_9.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/house_body.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/house_roof.glb": [
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/onion_braid_10.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/onion_braid_3.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/onion_braid_5.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/onion_braid_7.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/onion_braid_8.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/onion_braid_9.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/rain_barrel.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11067/wall_shadow.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11090/back_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11090/door_M1.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11090/door_M2.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11090/door_lamp.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_11090/door_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_11090/far.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png"
+ ],
+ "res://maiqiu_houses/house_11090/house_body.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11090/house_roof.glb": [
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11090/rain_barrel.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_11090/wall_shadow.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_13607/back_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_13607/bench.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_13607/door_M1.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_13607/door_M1_down.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_13607/door_M1_up.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_13607/door_M2.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_13607/door_lamp.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_13607/door_step.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_13607/far.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png"
+ ],
+ "res://maiqiu_houses/house_13607/flower_box.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_13607/flyer_body.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_13607/flyer_wing_l.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_13607/flyer_wing_r.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png"
+ ],
+ "res://maiqiu_houses/house_13607/house_body.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_13607/house_roof.glb": [
+  "mq_plaster_a.png",
+  "mq_plaster_n.png",
+  "mq_tile_a.png",
+  "mq_tile_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_13607/mud_tray.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png"
+ ],
+ "res://maiqiu_houses/house_13607/nest_board.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_13607/rain_barrel.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_13607/swallow_nest.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_plaster_a.png",
+  "mq_plaster_n.png"
+ ],
+ "res://maiqiu_houses/house_13607/wall_shadow.glb": [
+  "mq_stone_a.png",
+  "mq_stone_n.png"
+ ],
+ "res://maiqiu_houses/house_13607/wall_vine.glb": [
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/house_13607/window_wedge.glb": [
+  "mq_paint_a.png",
+  "mq_paint_n.png",
+  "mq_wood_a.png",
+  "mq_wood_n.png"
+ ],
+ "res://maiqiu_houses/yard/yard_11090.glb": [
+  "mq_wood_a.png",
+  "干垒_法线.png",
+  "干垒_颜色.jpg",
+  "石板_法线.png",
+  "石板_颜色.jpg"
+ ],
+ "res://maiqiu_houses/yard/yard_11090_join.glb": [
+  "石板_法线.png",
+  "石板_颜色.jpg"
+ ],
+ "res://slope_homes/fences.glb": [
+  "mq_wood_a.png"
+ ],
+ "res://slope_homes/gate_1.glb": [
+  "mq_wood_a.png"
+ ],
+ "res://slope_homes/gate_2.glb": [
+  "mq_wood_a.png"
+ ],
+ "res://slope_homes/gate_car.glb": [
+  "mq_wood_a.png"
+ ],
+ "res://slope_homes/house_51.glb": [
+  "mq_plaster_a.png",
+  "mq_stone_a.png",
+  "mq_tile_a.png",
+  "mq_wood_a.png"
+ ],
+ "res://slope_homes/house_51_canopy.glb": [
+  "mq_tile_a.png",
+  "mq_wood_a.png"
+ ],
+ "res://slope_homes/house_51_door_S.glb": [
+  "mq_wood_a.png"
+ ],
+ "res://slope_homes/house_51_door_W.glb": [
+  "mq_wood_a.png"
+ ],
+ "res://slope_homes/house_51_ridge.glb": [
+  "mq_tile_a.png",
+  "mq_wood_a.png"
+ ],
+ "res://slope_homes/house_51_store_a.glb": [
+  "mq_wood_a.png"
+ ],
+ "res://slope_homes/house_51_store_b.glb": [
+  "mq_wood_a.png"
+ ],
+ "res://slope_homes/house_51_store_post.glb": [
+  "mq_wood_a.png"
+ ],
+ "res://slope_homes/house_84.glb": [
+  "mq_plaster_a.png",
+  "mq_stone_a.png",
+  "mq_tile_a.png",
+  "mq_wood_a.png"
+ ],
+ "res://slope_homes/house_84_canopy.glb": [
+  "mq_tile_a.png",
+  "mq_wood_a.png"
+ ],
+ "res://slope_homes/house_84_door_N.glb": [
+  "mq_wood_a.png"
+ ],
+ "res://slope_homes/house_84_door_S.glb": [
+  "mq_wood_a.png"
+ ],
+ "res://slope_homes/house_84_ridge.glb": [
+  "mq_tile_a.png",
+  "mq_wood_a.png"
+ ],
+ "res://slope_homes/inside_51.glb": [
+  "mq_plaster_a.png",
+  "mq_stone_a.png",
+  "mq_wood_a.png"
+ ],
+ "res://slope_homes/paving.glb": [
+  "mq_stone_a.png"
+ ],
+ "res://slope_homes/plants.glb": [
+  "mq_plaster_a.png"
+ ],
+ "res://slope_homes/steps_51.glb": [
+  "mq_stone_a.png"
+ ],
+ "res://slope_homes/steps_84.glb": [
+  "mq_stone_a.png"
+ ],
+ "res://slope_homes/walls.glb": [
+  "mq_stone_a.png"
+ ],
+ "res://slope_homes/window_rooms.glb": [
+  "mq_wood_a.png"
+ ]
+}

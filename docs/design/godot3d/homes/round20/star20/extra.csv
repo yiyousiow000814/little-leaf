@@ -1,0 +1,2 @@
+area,id,storeys,reached,result,stage,reason,steps,metres,max_rise,start_x,start_z,end_x,end_z,end_h,elapsed_ms
+star,17310,1,1,pass,return,,735,38.367,0.2279,24921.324,10562.031,24921.324,10562.031,8.370,856

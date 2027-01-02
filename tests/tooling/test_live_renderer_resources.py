@@ -17,6 +17,11 @@ class LiveRendererResources(unittest.TestCase):
         self.assertGreater(len(filters), 0)
         self.assertEqual(len(filters), len(re.findall(r'^\[preset\.\d+\]$', presets, re.MULTILINE)))
         inputs = {"cafe_planes.bin", "steam.bin", "traffic.bin", "terrain.bin"}
+        inputs.add("quality/levels.json")
+        for dependency in ("quality/quality.gd", "quality/menu.gd", "quality/page.gd"):
+            self.assertIn(dependency, PRODUCTION_FILES)
+            self.assertEqual(source_path(GAME.parent, dependency), GAME / dependency)
+            self.assertTrue((GAME / dependency).is_file())
         for name in inputs:
             with self.subTest(resource=name):
                 label = resource_name("game/" + name)

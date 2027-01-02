@@ -1,0 +1,70 @@
+{
+  "meshes": {
+    "places": 310,
+    "trainbridges": 4,
+    "rails": 155,
+    "cover_props": 25,
+    "lamps": 60,
+    "meadows": 6,
+    "crossings": 101,
+    "paving": 11,
+    "outland_ground": 8,
+    "outland": 27,
+    "depots": 391,
+    "tunnels": 1,
+    "roadbridges": 1,
+    "tram": 4
+  },
+  "triangles": 1241946,
+  "rail_pages": 68,
+  "unreadable": {},
+  "depots": {
+    "1966": {
+      "open": 2,
+      "retaining_triangles": 482
+    },
+    "1972": {
+      "open": 2,
+      "retaining_triangles": 760
+    },
+    "1975": {
+      "open": 1,
+      "retaining_triangles": 740
+    },
+    "1978": {
+      "open": 2,
+      "retaining_triangles": 956
+    }
+  },
+  "width_m": 3.6,
+  "height_m": 4.6,
+  "length_m": 19.6,
+  "map": "c99e56ce",
+  "length_scanned_m": null,
+  "step": 0.5,
+  "area": "recheck",
+  "poses": 9988,
+  "views": 31,
+  "contact_spans": {
+    "远景替身": 3,
+    "钢轨底缘": 167,
+    "轨道与附属": 44,
+    "仅底部15厘米": 12,
+    "近景建筑和市政设施": 11,
+    "线路尽头车挡": 24,
+    "道口与沿线设施": 3,
+    "检修库与停放物": 55,
+    "城外房屋与基座": 1
+  },
+  "spans_above_15cm": {
+    "远景替身": 3,
+    "轨道与附属": 44,
+    "近景建筑和市政设施": 11,
+    "线路尽头车挡": 12,
+    "道口与沿线设施": 3,
+    "检修库与停放物": 35
+  },
+  "triangle_spans_over_445cm_only": {
+    "检修库与停放物": 5
+  }
+}

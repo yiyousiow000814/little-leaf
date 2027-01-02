@@ -1,0 +1,52 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+WARNING: 'res://maiqiu_houses/house_11090/door_M1.glb': In external resource #0, invalid UID: 'uid://d2jmkehda7nn8' - using text path instead: 'res://maiqiu_houses/house_11090/door_M1_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M1.glb': In external resource #1, invalid UID: 'uid://s2q6nuwnywx1' - using text path instead: 'res://maiqiu_houses/house_11090/door_M1_mq_wood_n.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M2.glb': In external resource #0, invalid UID: 'uid://dfnd43i02sg5j' - using text path instead: 'res://maiqiu_houses/house_11090/door_M2_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M2.glb': In external resource #1, invalid UID: 'uid://b51v85dcrqko3' - using text path instead: 'res://maiqiu_houses/house_11090/door_M2_mq_wood_n.png'.
+WARNING: Loaded resource as image file, this will not work on export: 'res://look/leaf.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+WARNING: Loaded resource as image file, this will not work on export: 'res://look/blossom.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+DEVICE NVIDIA GeForce RTX 3090 (1920, 1080) 0
+WARNING: 'res://slope_homes/house_84_door_S.glb': In external resource #0, invalid UID: 'uid://ddf0wwcjvbmo6' - using text path instead: 'res://slope_homes/house_84_door_S_mq_wood.png'.
+WARNING: 'res://slope_homes/house_84_door_N.glb': In external resource #0, invalid UID: 'uid://frtyytfkcd48' - using text path instead: 'res://slope_homes/house_84_door_N_mq_wood.png'.
+WARNING: 'res://slope_homes/house_51_door_S.glb': In external resource #0, invalid UID: 'uid://d0n46ra2c04hg' - using text path instead: 'res://slope_homes/house_51_door_S_mq_wood.png'.
+WARNING: 'res://slope_homes/house_51_door_W.glb': In external resource #0, invalid UID: 'uid://b6iwqy4r3jgeb' - using text path instead: 'res://slope_homes/house_51_door_W_mq_wood.png'.
+WARNING: 'res://slope_homes/house_51_store_a.glb': In external resource #0, invalid UID: 'uid://uk3y67rkbdhb' - using text path instead: 'res://slope_homes/house_51_store_a_mq_wood.png'.
+WARNING: 'res://slope_homes/house_51_store_b.glb': In external resource #0, invalid UID: 'uid://u215bfi6wsps' - using text path instead: 'res://slope_homes/house_51_store_b_mq_wood.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M1.glb': In external resource #0, invalid UID: 'uid://d2jmkehda7nn8' - using text path instead: 'res://maiqiu_houses/house_11090/door_M1_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M1.glb': In external resource #1, invalid UID: 'uid://s2q6nuwnywx1' - using text path instead: 'res://maiqiu_houses/house_11090/door_M1_mq_wood_n.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M2.glb': In external resource #0, invalid UID: 'uid://dfnd43i02sg5j' - using text path instead: 'res://maiqiu_houses/house_11090/door_M2_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M2.glb': In external resource #1, invalid UID: 'uid://b51v85dcrqko3' - using text path instead: 'res://maiqiu_houses/house_11090/door_M2_mq_wood_n.png'.
+SHOT 11051day (7311.487, 69.54, 8658.735) 14.0 (1920, 1080) true
+PERF 11051day 4903 60008437 81.7051775569492 focus true
+SHOT 11082day (7286.814, 65.74, 8530.527) 14.0 (1920, 1080) true
+PERF 11082day 6480 60006069 107.989076904871 focus true
+SHOT 11084day (7302.141, 66.11, 8642.405) 14.0 (1920, 1080) true
+PERF 11084day 6505 60007305 108.403468544371 focus true
+SHOT 11057day (7447.6, 73.4, 8570.89) 16.0 (1920, 1080) true
+SHOT 11058day (7419.41, 73.8, 8587.61) 16.0 (1920, 1080) true
+SHOT 11059day (7405.52, 73.2, 8587.52) 16.0 (1920, 1080) true
+PERF 11059day 7257 60004562 120.9408044675 focus true
+SHOT 11060day (7387.31, 72.5, 8608.05) 16.0 (1920, 1080) true
+SHOT 11061day (7382.76, 72.8, 8610.77) 16.0 (1920, 1080) true
+SHOT 11062day (7370.43, 72.3, 8626.57) 16.0 (1920, 1080) true
+SHOT 11063day (7356.03, 69.9, 8631.89) 16.0 (1920, 1080) true
+SHOT 11064day (7348.26, 69.9, 8643.65) 16.0 (1920, 1080) true
+SHOT 11065day (7316.74, 71.7, 8673.0) 16.0 (1920, 1080) true
+SHOT 11067day (7450.79, 73.8, 8466.25) 16.0 (1920, 1080) true
+SHOT 13607day (7641.48, 72.0, 8338.53) 13.0 (1920, 1080) true
+SHOT 11051night (7311.487, 69.54, 8658.735) 20.0 (1920, 1080) true
+SHOT 11082night (7286.814, 65.74, 8530.527) 20.0 (1920, 1080) true
+SHOT 11084night (7302.141, 66.11, 8642.405) 20.0 (1920, 1080) true
+SHOT 11057night (7447.6, 73.4, 8570.89) 20.0 (1920, 1080) true
+SHOT 11058night (7419.41, 73.8, 8587.61) 20.0 (1920, 1080) true
+SHOT 11059night (7405.52, 73.2, 8587.52) 20.0 (1920, 1080) true
+PERF 11059night 8785 60001309 146.413472412744 focus true
+SHOT 11060night (7387.31, 72.5, 8608.05) 20.0 (1920, 1080) true
+SHOT 11061night (7382.76, 72.8, 8610.77) 20.0 (1920, 1080) true
+SHOT 11062night (7370.43, 72.3, 8626.57) 20.0 (1920, 1080) true
+SHOT 11063night (7356.03, 69.9, 8631.89) 20.0 (1920, 1080) true
+SHOT 11064night (7348.26, 69.9, 8643.65) 20.0 (1920, 1080) true
+SHOT 11065night (7316.74, 71.7, 8673.0) 20.0 (1920, 1080) true
+SHOT 11067night (7450.79, 73.8, 8466.25) 20.0 (1920, 1080) true
+SHOT 13607night (7641.48, 72.0, 8338.53) 20.0 (1920, 1080) true

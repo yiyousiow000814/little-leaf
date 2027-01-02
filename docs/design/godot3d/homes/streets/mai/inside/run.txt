@@ -1,0 +1,12 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+11096 items 54 lamps 4 solids 7 fabrics 10 portals 4
+11091 items 60 lamps 5 solids 9 fabrics 13 portals 5
+11097 items 96 lamps 5 solids 11 fabrics 12 portals 5
+11092 items 43 lamps 4 solids 6 fabrics 10 portals 4
+11098 items 46 lamps 3 solids 7 fabrics 12 portals 3
+11093 items 89 lamps 5 solids 12 fabrics 11 portals 5
+11099 items 48 lamps 3 solids 7 fabrics 8 portals 4
+11094 items 53 lamps 3 solids 8 fabrics 9 portals 3
+11095 items 41 lamps 3 solids 6 fabrics 9 portals 3
+items 530 cloth 94 solids 73 portals 36 blocked []

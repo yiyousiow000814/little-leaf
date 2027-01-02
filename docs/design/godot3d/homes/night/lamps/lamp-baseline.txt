@@ -1,0 +1,8 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+{  } slots=0 unchanged=6614
+low peak=0 limit=6
+medium peak=0 limit=9
+high peak=0 limit=12
+best peak=0 limit=12
+PASS

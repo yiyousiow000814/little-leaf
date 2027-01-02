@@ -1,0 +1,66 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+standalone wheat 16 types
+species ["round", "sakura", "redmaple", "windpine", "lime", "pine", "orange_t", "palm", "bamboo_t", "ginkgo", "apple", "banana", "mango", "breadfruit", "date", "acacia", "canopy", "fir", "olive", "birch", "sapling", "cloudtree", "windleaf", "ancient", "pear", "snowfir", "snowbirch", "阔叶树", "橙黄秋叶树", "针叶树", "白桦"]
+tip count 848 unique 848
+antler  377 cells in 789 ms
+aurora  47 cells in 332 ms
+bamboo  225 cells in 667 ms
+barley  296 cells in 834 ms
+breeze  241 cells in 499 ms
+brine  156 cells in 333 ms
+canopy  180 cells in 333 ms
+cedar  347 cells in 834 ms
+cherry  255 cells in 500 ms
+cloud  166 cells in 500 ms
+coast  173 cells in 500 ms
+coconut  140 cells in 500 ms
+crane  519 cells in 834 ms
+dairy  63 cells in 166 ms
+fishnet  63 cells in 333 ms
+fogport  275 cells in 667 ms
+heron  77 cells in 333 ms
+indigo  317 cells in 667 ms
+kasa  167 cells in 500 ms
+kiln  150 cells in 499 ms
+lantern  73 cells in 333 ms
+leaf  551 cells in 834 ms
+maple  417 cells in 833 ms
+moss  82 cells in 333 ms
+nori  220 cells in 501 ms
+oasis  146 cells in 498 ms
+oldcity  285 cells in 500 ms
+olive  114 cells in 333 ms
+onsen  259 cells in 668 ms
+oyster  71 cells in 332 ms
+pans  186 cells in 334 ms
+persimmon  470 cells in 833 ms
+plum  222 cells in 500 ms
+resin  68 cells in 333 ms
+ridge  195 cells in 333 ms
+sail  142 cells in 500 ms
+sandpost  80 cells in 334 ms
+seagate  88 cells in 333 ms
+sheaves  177 cells in 500 ms
+shingle  91 cells in 333 ms
+snow  114 cells in 333 ms
+snowgate  67 cells in 334 ms
+star  408 cells in 667 ms
+strand  84 cells in 333 ms
+sylvan  90 cells in 667 ms
+tea  123 cells in 335 ms
+viaduct  150 cells in 331 ms
+westbay  52 cells in 333 ms
+windgrass  93 cells in 334 ms
+dongcha  258 cells in 1333 ms
+dukou  322 cells in 1001 ms
+huwei  85 cells in 666 ms
+luoyu  111 cells in 1000 ms
+nanmai  78 cells in 499 ms
+qiaotou  48 cells in 1502 ms
+wheat  202 cells in 667 ms
+shell  207 cells in 2333 ms
+Visited 57 districts, empty-sea unload OK
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+CROSSINGS OK 39 gates, 14 bells, 899 templates, 1537 pages.

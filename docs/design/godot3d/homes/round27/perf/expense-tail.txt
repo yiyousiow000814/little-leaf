@@ -1,0 +1,33 @@
+	var at:=shot("17655","street",.5)
+	if not await prepare(at):
+		quit(1)
+		return
+	var street=world.find_child("FirstBlock",true,false)
+	var parts={"full":[],"goods":[],"leaves":[],"front":[],"tree":[],"paving":[],"glass":[]}
+	for m in street.find_children("*","MeshInstance3D",true,false):
+		if not m.visible:continue
+		var k:=str(m.name)
+		if k.begins_with("tree"):parts.tree.append(m)
+		elif k.begins_with("paving"):parts.paving.append(m)
+		else:
+			for tag in ["goods","front","glass","leaves"]:
+				if k.ends_with(tag):parts[tag].append(m)
+	var port:=root.get_viewport_rid()
+	var f:=FileAccess.open(folder+"/expense.csv",FileAccess.WRITE)
+	f.store_line("cycle,group,frame,gpu,primitives,draws,focus")
+	var groups:=parts.keys()
+	for cycle in 2:
+		if cycle:groups.reverse()
+		for tag in groups:
+			for m in parts[tag]:m.visible=false
+			for i in 24:await RenderingServer.frame_post_draw
+			for i in 50:
+				await RenderingServer.frame_post_draw
+				f.store_csv_line(PackedStringArray([str(cycle),tag,str(i),str(RenderingServer.viewport_get_measured_render_time_gpu(port)),str(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)),str(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)),str(int(DisplayServer.window_is_focused()))]))
+			for m in parts[tag]:m.visible=true
+			f.flush()
+			print(tag, " sampled ",parts[tag].size())
+	f.close()
+	world.queue_free()
+	for i in 5:await process_frame
+	quit()

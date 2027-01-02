@@ -1,0 +1,11 @@
+	stage="street"
+	if abs(walker.foot.y-subject.axis[0][1])>.35:return reject("spawn",str(walker.foot))
+	for point in subject.axis.slice(1):
+		var p:=Vector3(point[0],point[1],point[2])
+		if not await stride(p):return false
+		if absf(walker.foot.y-p.y)>.4:return reject("profile",str(walker.foot,p))
+	visits.append(trace.size()-1)
+	stage="return"
+	for point in subject.axis.slice(0,-1).duplicate().slice(-1,-500,-1):
+		if not await stride(Vector3(point[0],point[1],point[2])):return false
+	return true

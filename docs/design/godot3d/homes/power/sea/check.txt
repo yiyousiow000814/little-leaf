@@ -1,0 +1,6 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Legacy OK: 705 placements omitted on 173 pages
+EastSea OK: 13 phased hubs at 80 m, wind direction, 6/13 rpm, deck collision, beacon powers [6.32, 0.12, 6.32]
+Grid OK: 227 towers, 1350 lines. Max socket distance (m) 0.0009765625, midpoint sag error (m) 0.00001495361328
+Unload OK

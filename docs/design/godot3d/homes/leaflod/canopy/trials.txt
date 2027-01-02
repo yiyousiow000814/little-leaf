@@ -1,0 +1,16 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+trees 23 pairs 46
+res://town/station/meshes/tree0_wood.res [26488, 4084, 0.0384027659893]
+res://town/station/meshes/tree0_leaf.res [16080, 3350, 0.13846516609192]
+res://town/station/meshes/tree1_wood.res [26488, 4084, 0.0357940196991]
+res://town/station/meshes/tree1_leaf.res [16080, 3350, 0.13553380966187]
+res://town/station/meshes/tree2_wood.res [26488, 4084, 0.03390493988991]
+res://town/station/meshes/tree2_leaf.res [16080, 3350, 0.13637614250183]
+low range 24.0 34.8 errors 0
+medium range 32.0 46.4 errors 0
+high range 40.0 58.0 errors 0
+best range 56.0 81.2 errors 0
+moving preset to low overlap frames 13
+moving preset to best overlap frames 13
+distance trials 44344 failures 0

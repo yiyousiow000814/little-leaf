@@ -1,0 +1,9 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Archipelago 0f106335ae3e0f0a1d6ce018573d2dc2add4149c tiles 851 grid 4668.0x2934.0
+PASS south steps 584 length 68.711558714509 maximum height error 0.17300033569336
+MOAT [(25155, 11523), (25155, 11715), (25347, 11523), (25347, 11715), (25347, 11907), (25539, 11523), (25539, 11715)]
+STONE adjusted 3618 vertices in 9 sections
+PASS deer steps 5634 length 611.352993860841 maximum height error 0.05221939086914
+LIGHTS 90 / 90 pool 12
+UNLOADED antler lamps

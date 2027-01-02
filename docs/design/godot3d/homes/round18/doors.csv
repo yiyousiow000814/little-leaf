@@ -1,0 +1,9 @@
+batch,previous,current,old_errors,old_warnings,old_dummy,errors,warnings,dummy,passed,lost
+0088-shop_or_other-fogport,24,24,1,0,1,0,0,0,24,0
+0096,17,17,1,0,1,0,0,0,16,0
+0112-shop_or_other-leaf,24,24,2,0,1,0,0,0,24,0
+0145-shop_or_other-maple,24,24,93,0,1,0,0,0,24,0
+0182-shop_or_other-snow,24,24,1,0,1,0,0,0,10,0
+0208-shop_or_other-star,24,24,2,0,1,0,0,0,20,0
+0266-residence-star,24,24,7,0,1,0,0,0,23,0
+StationFinal17,15,18,0,0,0,0,0,0,16,0

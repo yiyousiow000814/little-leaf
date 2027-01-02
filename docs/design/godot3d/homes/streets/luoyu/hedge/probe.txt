@@ -1,0 +1,6 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+post-passage 622338 after 628208 CPU us 19085
+12311 [P: (6514.957, 74.53996, 7106.513), S: (11.44873, 2.42083, 5.202148)]
+12313 [P: (6499.486, 76.77123, 7073.229), S: (4.288086, 1.563309, 5.174805)]
+PASS: unrelated triangles, normals and colors exact

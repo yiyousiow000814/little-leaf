@@ -1,0 +1,22 @@
+kind,id,x,z,y,status,detail
+district_only,13566,21364.100,13512.660,23.100,pass,outside shell / room / apron / yard absent
+district_only,13567,21367.699,13535.390,23.200,pass,outside shell / room / apron / yard absent
+district_only,13612,7065.210,8280.490,53.200,pass,outside shell / room / apron / yard absent
+district_only,13617,7051.850,8500.360,58.300,pass,outside shell / room / apron / yard absent
+district_only,9865,6826.260,14419.970,9.700,pass,outside shell / room / apron / yard absent
+district_only,5813,14121.660,7261.010,79.700,pass,outside shell / room / apron / yard absent
+beacon,13439,20788.580,8855.801,34.900,pass,near/far/return; offset 0.0000 m
+beacon,13455,27756.209,8288.100,22.000,pass,near/far/return; offset 0.0022 m
+beacon,2498,16880.279,4252.100,67.300,pass,near/far/return; offset 0.0005 m
+beacon,2508,5974.380,688.800,29.600,pass,near/far/return; offset 0.0000 m
+beacon,13454,23433.479,9867.400,29.100,pass,near/far/return; offset 0.0000 m
+beacon,2495,10396.910,11484.301,28.000,pass,near/far/return; offset 0.0010 m
+beacon,2501,4535.780,12088.201,27.700,pass,near/far/return; offset 0.0010 m
+beacon,2505,16373.180,13389.801,28.300,pass,near/far/return; offset 0.0010 m
+beacon,2511,1267.280,10938.500,28.400,pass,near/far/return; offset 0.0000 m
+marine,16707,27032.182,13130.479,1.589,pass,8 rungs; 2 bollards; no street required
+marine,16708,27730.162,12886.088,1.589,pass,8 rungs; 2 bollards; no street required
+marine,16709,27810.162,13278.088,1.589,pass,8 rungs; 2 bollards; no street required
+marine,16710,27730.162,13546.088,1.589,pass,8 rungs; 2 bollards; no street required
+marine,16711,27810.162,13938.088,1.589,pass,8 rungs; 2 bollards; no street required
+tunnel,2505,11585.570,4023.330,0.000,pass,2 other cbay retained; height not measured

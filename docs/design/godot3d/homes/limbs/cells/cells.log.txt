@@ -1,0 +1,8 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+CELL bridge5 (25.2, 110.0) old=106611 near=227 hi=0 lo=227 card=124880 bush=22273 total=147380 batches=134
+CELL bridge5end (25.2, 110.0) old=106611 near=269 hi=3 lo=266 card=124838 bush=22273 total=147380 batches=137
+CELL bridge5high (42.0, 170.0) old=115890 near=2169 hi=251 lo=1918 card=122938 bush=22273 total=147380 batches=143
+CELL bridge25 (25.2, 110.0) old=43320 near=1889 hi=1142 lo=747 card=83169 bush=28852 total=113910 batches=135
+CELL bridge5return (25.2, 110.0) old=106611 near=227 hi=0 lo=227 card=124880 bush=22273 total=147380 batches=134
+CELL_OK

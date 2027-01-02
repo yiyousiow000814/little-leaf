@@ -1,0 +1,5 @@
+test,area,id,storeys,reached,result,stage,reason,steps,metres,max_rise,start_x,start_z,end_x,end_z,end_h,elapsed_ms,horizontal_stride_max_m,end_gap_m
+before,snow,2218,3,1,review,floor2,stream_lost,510,25.846,0.2929,11488.988,3078.232,11501.262,3061.420,309.980,790,0.050815,20.831935
+before,snow,8127,2,2,pass,return,,672,36.485,0.2794,11371.322,2946.449,11371.322,2946.449,299.236,4113,0.050896,0.0
+after,snow,2218,3,3,pass,return,,2074,110.310,0.2929,11488.988,3078.232,11488.988,3078.232,309.140,1271,0.051455,0.0
+after,snow,8127,2,2,pass,return,,672,36.485,0.2794,11371.322,2946.449,11371.322,2946.449,299.236,3999,0.050896,0.0
