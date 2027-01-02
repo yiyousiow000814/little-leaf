@@ -4,7 +4,7 @@ From the repository root, set CAFE_OUT to a scratch folder containing lamp/图
 from #740 共用/路灯/款式 and run python tools/country/lamp_review.py views.
 For each revision run Godot --path game --resolution 1200x675 --script
 ../tools/country/home_photo.gd -- L0 (before) or L2 (after). Use ClayBefore / ClayAfter for clay and
-HeldBefore / HeldAfter for the overlap fixes. Run this script
+HeldBefore / HeldAfter for the overlap fixes, MovesBefore / MovesAfter for positions. Run this script
 with 'report' after both captures. Optional last argument is a CJK font path.
 """
 import json
@@ -62,6 +62,10 @@ def pairs(file, group, keys, before, after):
 
 
 def report():
+    pairs("B19Moves4.jpg", "MovesBefore MovesAfter",
+          ["10534", "10447", "494", "1152", "12752top", "12023"], "MovesBefore", "MovesAfter")
+    pairs("B19Turns4.jpg", "MovesBefore MovesAfter",
+          ["81", "1713", "2378", "13365", "13544", "13143"], "MovesBefore", "MovesAfter")
     pairs("B19Sites4.jpg", "HeldBefore HeldAfter",
           ["2675wall", "2675lamp", "13180", "13180base", "11135", "11135base", "11463", "11463base"],
           "HeldBefore", "HeldAfter")
