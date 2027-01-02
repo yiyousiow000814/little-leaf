@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/qiaotou_2012/mesh/搁板_0_44_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.res" id="1_p0s5i"]
+
+[node name="搁板_0_44_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae" type="Node3D" unique_id=1723929630]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1721158750]
+mesh = ExtResource("1_p0s5i")

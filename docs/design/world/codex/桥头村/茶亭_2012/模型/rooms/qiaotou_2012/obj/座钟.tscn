@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/座钟.res" id="1_aok6c"]
+
+[node name="座钟" type="Node3D" unique_id=1738894781]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1362803840]
+cast_shadow = 0
+visibility_range_end = 14.0
+visibility_range_end_margin = 1.0
+mesh = ExtResource("1_aok6c")

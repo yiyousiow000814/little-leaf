@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/qiaotou_2012/mesh/现代炉灶.res" id="1_s1gwf"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bp1uh"]
+size = Vector3(0.794, 0.9026, 0.656)
+
+[node name="现代炉灶" type="Node3D" unique_id=1728598157]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1666731326]
+mesh = ExtResource("1_s1gwf")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=406813126]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=386950608]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4513, 0.328)
+shape = SubResource("BoxShape3D_bp1uh")

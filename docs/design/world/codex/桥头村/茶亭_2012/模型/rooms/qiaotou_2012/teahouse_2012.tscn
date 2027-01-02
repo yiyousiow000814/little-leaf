@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://rooms/qiaotou_2012/teahouse.gd" id="1_tyj0f"]
+[ext_resource type="PackedScene" path="res://qiaotou_houses/house_2012/house_2012.tscn" id="2_2ty4o"]
+[ext_resource type="Script" path="res://maiqiu_houses/house.gd" id="3_juxf4"]
+[ext_resource type="PackedScene" path="res://rooms/qiaotou_2012/inside_2012.tscn" id="4_skvh6"]
+[ext_resource type="Script" path="res://rooms/qiaotou_2012/inside.gd" id="5_f3nsd"]
+
+[node name="Teahouse2012" type="Node3D" unique_id=635234370]
+script = ExtResource("1_tyj0f")
+
+[node name="House2012" type="Node3D" parent="." unique_id=743564837 instance=ExtResource("2_2ty4o")]
+script = ExtResource("3_juxf4")
+world_position = Vector3(7762, 78.72, 5035.3)
+world_rotation_y = 144.386
+leaves = {
+"M1": ["door_M1", 86.0, 1.0, 2.15, false]
+}
+small_things = PackedStringArray("stools", "pots", "gravel", "table_A", "table_B")
+spill = PackedVector3Array(-3.35, 1.7, 0.75, 0.55, 1.7, 0.75, 6.15, 1.5, -4.8, 6.15, 1.5, -8, -6.15, 1.5, -4.8)
+
+[node name="Inside" type="Node3D" parent="." unique_id=1379696070 instance=ExtResource("4_skvh6")]
+script = ExtResource("5_f3nsd")

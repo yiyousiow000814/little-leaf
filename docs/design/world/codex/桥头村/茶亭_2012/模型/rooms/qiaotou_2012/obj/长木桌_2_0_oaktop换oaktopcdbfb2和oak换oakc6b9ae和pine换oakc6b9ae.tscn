@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/qiaotou_2012/mesh/长木桌_2_0_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.res" id="1_384fr"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hqyyu"]
+size = Vector3(2.0067983, 0.760638, 0.89868855)
+
+[node name="长木桌_2_0_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae" type="Node3D" unique_id=1385392106]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1976602335]
+mesh = ExtResource("1_384fr")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=1081140947]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=1903636015]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0012643337, 0.380319, -0.00043466687)
+shape = SubResource("BoxShape3D_hqyyu")

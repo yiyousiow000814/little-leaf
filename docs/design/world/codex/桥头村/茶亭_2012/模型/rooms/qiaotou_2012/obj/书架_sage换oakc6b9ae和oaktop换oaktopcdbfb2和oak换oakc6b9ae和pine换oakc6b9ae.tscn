@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/qiaotou_2012/mesh/书架_sage换oakc6b9ae和oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.res" id="1_pk018"]
+
+[node name="书架_sage换oakc6b9ae和oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae" type="Node3D" unique_id=76418462]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=443314185]
+mesh = ExtResource("1_pk018")

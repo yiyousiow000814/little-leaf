@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/qiaotou_2012/mesh/现代冰箱.res" id="1_likgp"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bm1c3"]
+size = Vector3(0.616, 1.78, 0.668)
+
+[node name="现代冰箱" type="Node3D" unique_id=858131731]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=642774270]
+mesh = ExtResource("1_likgp")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=1479324724]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=1184636325]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.89, 0.334)
+shape = SubResource("BoxShape3D_bm1c3")

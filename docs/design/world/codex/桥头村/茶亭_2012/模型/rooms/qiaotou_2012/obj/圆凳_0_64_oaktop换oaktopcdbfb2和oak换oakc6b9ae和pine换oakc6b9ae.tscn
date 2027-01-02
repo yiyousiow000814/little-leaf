@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/qiaotou_2012/mesh/圆凳_0_64_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.res" id="1_i5klx"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6fiat"]
+size = Vector3(0.34828365, 0.6406422, 0.36455417)
+
+[node name="圆凳_0_64_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae" type="Node3D" unique_id=1193040785]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1095955883]
+mesh = ExtResource("1_i5klx")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=1045541569]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=531077353]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3186789, -0.016277105)
+shape = SubResource("BoxShape3D_6fiat")
