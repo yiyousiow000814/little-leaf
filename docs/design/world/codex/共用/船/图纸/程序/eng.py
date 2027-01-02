@@ -57,10 +57,18 @@ def split(pr,tol=6e-5):
   for k in np.unique(L):out.append(I[L==k])
   return out
 class Part:pass
+def bycol(pr,S):   # 连在一起、但是涂了两三种整块颜色的（舱身、窗带、舱顶边）：照颜色分开画
+  for I in S:
+    if pr['C'] is not None and len(I)>3:
+      u,k=np.unique(pr['C'][I][:,:,:3].mean(1).round(3),axis=0,return_inverse=True);k=k.ravel()
+      if 1<len(u)<=5 and np.bincount(k).min()>1:
+        for j in range(len(u)):yield I[k==j]
+        continue
+    yield I
 def parts(prims,tol=6e-5):
   out=[]
   for q,pr in enumerate(prims):
-    for I in split(pr,tol):
+    for I in bycol(pr,split(pr,tol)):
       p=Part();p.q=q;p.node=pr['node'];p.mat=pr['mat'];p.mi=pr['mi'];p.I=I;p.V=pr['P'][np.unique(I)];p.lo=p.V.min(0);p.hi=p.V.max(0);p.size=p.hi-p.lo;p.c=(p.lo+p.hi)/2;p.pr=pr
       p.col=pr['C'][np.unique(I)][:,:3] if pr['C'] is not None else None;out.append(p)
   return out
