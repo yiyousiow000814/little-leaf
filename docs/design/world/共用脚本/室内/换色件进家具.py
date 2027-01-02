@@ -53,6 +53,7 @@ class G:
             else: pb['baseColorFactor']=[*m['色'],.22 if m['透'] else 1]
             if m.get('透'): M['alphaMode']='BLEND'
             if m.get('亮'): M['emissiveFactor']=m['色']
+            if m.get('亮图'): M['emissiveTexture']={'index':pb['baseColorTexture']['index']};M['emissiveFactor']=[.8,.8,.8];pb['baseColorFactor']=[.45,.45,.45,1]
             s.j['materials'].append(M);at_={'POSITION':s.put((P@R.T*sc+at).astype('f4'),'VEC3',5126,34962,1),'NORMAL':s.put((N@R.T).astype('f4'),'VEC3',5126,34962)}
             if '图' in m: at_['TEXCOORD_0']=s.put(U.astype('f4'),'VEC2',5126,34962)
             pr.append({'attributes':at_,'indices':s.put(I.astype('u2').ravel(),'SCALAR',5123,34963),'material':len(s.j['materials'])-1,'mode':4})
