@@ -34,7 +34,9 @@ static func land(base:Shader,native:bool)->Shader:
 	var source:="vec3 value=OUTPUT_IS_SRGB?c:mix(c/12.92,pow((max(c,vec3(0.))+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));"
 	var direct:="ALBEDO=value*direct;"
 	var light:="if(LIGHT_IS_DIRECTIONAL)DIFFUSE_LIGHT+=vec3(ATTENUATION)*(world_density<0. || (chart_active && layer==0)?1.:min(1.,dot(LIGHT_COLOR,vec3(.42))));"
-	if not code.contains(source) or not code.contains(direct) or not code.contains(light) or not code.contains("void fragment(){"):return null
+	var ordinary:="else SPECULAR_LIGHT += lamp_day*LIGHT_COLOR*ATTENUATION*max(dot(NORMAL,LIGHT),0.)/PI;"
+	var local_source:=light+"\n "+ordinary
+	if not code.contains(source) or not code.contains(direct) or not code.contains(local_source) or not code.contains("void fragment(){"):return null
 	# This is installed only on mats[0] (bed). Specialize the pre-existing
 	# layer uniform to the same fixed value so the GLES compiler can omit
 	# water-only samplers from this ground pass, not change its appearance.
@@ -61,10 +63,14 @@ static func land(base:Shader,native:bool)->Shader:
    b20_ground_gain=mix(b20_base_lin/max(b20_old_lin,vec3(.00001)),vec3(1.),b20_replace);
  }
  b20_ground_normal=normalize(mat3(VIEW_MATRIX)*(facet.y<0.?-facet:facet));""")
-	code=code.replace(light,light.replace("DIFFUSE_LIGHT+=","DIFFUSE_LIGHT+=b20_directional*")+"""
+	# Replace both original authored clauses atomically. A matching B20
+	# emitter keeps its projector-correct diffuse term; every other local
+	# emitter receives exactly the authored ordinary ground-light term.
+	code=code.replace(local_source,light.replace("DIFFUSE_LIGHT+=","DIFFUSE_LIGHT+=b20_directional*")+"""
  else if(layer==0){
    int b20_slot=b20_light_slot(LIGHT,LIGHT_COLOR,LIGHT_IS_DIRECTIONAL);
    if(b20_slot>=0) DIFFUSE_LIGHT+=b20_ground_gain*LIGHT_COLOR*ATTENUATION*(max(dot(b20_ground_normal,LIGHT),0.)/PI*b20_light_gain(b20_slot));
+   """+ordinary+"""
  }""")
 	# GLES allocates uniform sampler slots even for dead water and
 	# geographically unreachable branches. Keep the actual original land
@@ -89,7 +95,7 @@ static func retaining_material(material:ShaderMaterial,shader:Shader):
 # Exact source guard; re-audit if the specialized source changes.
 # Changes to any source whose unreachable behavior is specialized require re-audit.
 static func oasis_specialization_source_matches(base:Shader)->bool:
-	if base==null or base.code.sha256_text()!="4a8b3da96e743ac0412e8026ea0437885cf25fde64d226a00f0c3264b2309f27":return false
+	if base==null or base.code.sha256_text()!="db9c85ea68671512e77626ada6687c51e75b4cf194d3eecbd708a50238f8626d":return false
 	var checked:Dictionary={
 		"res://terrain/cover/ground_paint.gdshaderinc":"6bea4d593950769a87fe3e43041c44d67cdfb8dfd2cbcb8498a79340d70de99c",
 		"res://terrain/reflection/waves.gdshaderinc":"7f9620875023e9fa9d0557ee6d01b8b83ccae1c54ddb900f67385b0250f65dfe",

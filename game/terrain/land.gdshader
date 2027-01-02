@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, fog_disabled,ambient_light_disabled,specular_disabled;
+varying vec3 lamp_day;
 uniform bool receive_canopy=false;
 uniform bool chart_active=false;
 global uniform vec4 mai_cycle;
@@ -443,6 +444,7 @@ void fragment(){
  if(world_density<0.)c=mix(c,mist,haze);
  if(layer==0)c=dd_meadow(c);
  vec3 value=OUTPUT_IS_SRGB?c:mix(c/12.92,pow((max(c,vec3(0.))+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));
+ lamp_day = layer==0 ? value : vec3(0.);
  // A11 uses a two-tone sun. This ground already has daylight baked
  // into its colour. Only shadow visibility should dim it across Wheat Hill.
  if(chart_active && layer==0){
@@ -468,4 +470,5 @@ void fragment(){
 }
 void light(){
  if(LIGHT_IS_DIRECTIONAL)DIFFUSE_LIGHT+=vec3(ATTENUATION)*(world_density<0. || (chart_active && layer==0)?1.:min(1.,dot(LIGHT_COLOR,vec3(.42))));
+ else SPECULAR_LIGHT += lamp_day*LIGHT_COLOR*ATTENUATION*max(dot(NORMAL,LIGHT),0.)/PI;
 }

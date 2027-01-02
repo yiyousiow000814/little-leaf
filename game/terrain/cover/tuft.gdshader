@@ -1,6 +1,7 @@
 shader_type spatial;
 #include "res://kit/breeze.gdshaderinc"
 render_mode cull_disabled, fog_disabled, ambient_light_disabled, specular_disabled;
+varying vec3 lamp_day;
 #include "res://terrain/worldlight.gdshaderinc"
 #include "res://terrain/snowline.gdshaderinc"
 #include "res://terrain/places/mai_sun.gdshaderinc"
@@ -63,6 +64,7 @@ void vertex() {
 }
 
 void fragment() {
+	lamp_day = leaf_color;
 	vec3 c = world_air(leaf_color,depth_m);
 	EMISSION = c*(1.-.62*sun_share);
 	ALBEDO = c*(.62*sun_share);
@@ -82,4 +84,5 @@ void light() {
 	if (LIGHT_IS_DIRECTIONAL) {
 		DIFFUSE_LIGHT += vec3(ATTENUATION)*(world_density<0. || grass_zone>.5?1.:min(1.,dot(LIGHT_COLOR,vec3(.42))));
 	}
+	else SPECULAR_LIGHT += lamp_day*LIGHT_COLOR*ATTENUATION*max(dot(NORMAL,LIGHT),0.)/PI;
 }
