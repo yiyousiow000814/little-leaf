@@ -1,0 +1,762 @@
+[
+  {
+    "direction": "outward",
+    "door": "墙0S1-convcolonly",
+    "failures": [
+      {
+        "d": 0.00703591,
+        "reason": "no support"
+      },
+      {
+        "d": 0.00999999999999998,
+        "reason": "no support"
+      },
+      {
+        "d": 0.019,
+        "reason": "no support"
+      }
+    ],
+    "id": "11057",
+    "local_x": 1.5699999332428,
+    "local_z": 0.0,
+    "max_abs_step_m": 0.00573563575744629,
+    "min_local_y": -0.160596668720245,
+    "owners": {
+      "墙0S1-convcolonly_native": 21,
+      "门前S-convcolonly_native": 29
+    },
+    "pass": false,
+    "samples": 53,
+    "side": "old",
+    "supported": 50,
+    "tip_7mm": "no support"
+  },
+  {
+    "direction": "inward",
+    "door": "墙0S1-convcolonly",
+    "failures": [
+      {
+        "d": 0.019,
+        "reason": "no support"
+      },
+      {
+        "d": 0.00999999999999998,
+        "reason": "no support"
+      },
+      {
+        "d": 0.00703591,
+        "reason": "no support"
+      }
+    ],
+    "id": "11057",
+    "local_x": 1.5699999332428,
+    "local_z": 0.0,
+    "max_abs_step_m": 0.16059672832489,
+    "min_local_y": -0.16059672832489,
+    "owners": {
+      "墙0S1-convcolonly_native": 21,
+      "门前S-convcolonly_native": 29
+    },
+    "pass": false,
+    "samples": 53,
+    "side": "old",
+    "supported": 50,
+    "tip_7mm": "no support"
+  },
+  {
+    "direction": "outward",
+    "door": "墙0N5-convcolonly",
+    "failures": [
+      {
+        "d": 0.00703591,
+        "reason": "no support"
+      },
+      {
+        "d": 0.00999999999999998,
+        "reason": "no support"
+      },
+      {
+        "d": 0.019,
+        "reason": "no support"
+      }
+    ],
+    "id": "11057",
+    "local_x": -1.64999997615814,
+    "local_z": -10.1000003814697,
+    "max_abs_step_m": 0.00573578476905823,
+    "min_local_y": -0.160597026348114,
+    "owners": {
+      "墙0N5-convcolonly_native": 21,
+      "门前N-convcolonly_native": 29
+    },
+    "pass": false,
+    "samples": 53,
+    "side": "old",
+    "supported": 50,
+    "tip_7mm": "no support"
+  },
+  {
+    "direction": "inward",
+    "door": "墙0N5-convcolonly",
+    "failures": [
+      {
+        "d": 0.019,
+        "reason": "no support"
+      },
+      {
+        "d": 0.00999999999999998,
+        "reason": "no support"
+      },
+      {
+        "d": 0.00703591,
+        "reason": "no support"
+      }
+    ],
+    "id": "11057",
+    "local_x": -1.64999997615814,
+    "local_z": -10.1000003814697,
+    "max_abs_step_m": 0.160596996545792,
+    "min_local_y": -0.160596996545792,
+    "owners": {
+      "墙0N5-convcolonly_native": 21,
+      "门前N-convcolonly_native": 29
+    },
+    "pass": false,
+    "samples": 53,
+    "side": "old",
+    "supported": 50,
+    "tip_7mm": "no support"
+  },
+  {
+    "direction": "outward",
+    "door": "墙0S1-convcolonly",
+    "failures": [
+      {
+        "d": 0.00703591,
+        "reason": "no support"
+      },
+      {
+        "d": 0.00999999999999998,
+        "reason": "no support"
+      },
+      {
+        "d": 0.019,
+        "reason": "no support"
+      }
+    ],
+    "id": "11058",
+    "local_x": -1.0,
+    "local_z": 0.0,
+    "max_abs_step_m": 0.00558963418006897,
+    "min_local_y": -0.156507700681686,
+    "owners": {
+      "墙0S1-convcolonly_native": 21,
+      "门前S-convcolonly_native": 29
+    },
+    "pass": false,
+    "samples": 53,
+    "side": "old",
+    "supported": 50,
+    "tip_7mm": "no support"
+  },
+  {
+    "direction": "inward",
+    "door": "墙0S1-convcolonly",
+    "failures": [
+      {
+        "d": 0.019,
+        "reason": "no support"
+      },
+      {
+        "d": 0.00999999999999998,
+        "reason": "no support"
+      },
+      {
+        "d": 0.00703591,
+        "reason": "no support"
+      }
+    ],
+    "id": "11058",
+    "local_x": -1.0,
+    "local_z": 0.0,
+    "max_abs_step_m": 0.156507730484009,
+    "min_local_y": -0.156507730484009,
+    "owners": {
+      "墙0S1-convcolonly_native": 21,
+      "门前S-convcolonly_native": 29
+    },
+    "pass": false,
+    "samples": 53,
+    "side": "old",
+    "supported": 50,
+    "tip_7mm": "no support"
+  },
+  {
+    "direction": "outward",
+    "door": "墙0N5-convcolonly",
+    "failures": [
+      {
+        "d": 0.00703591,
+        "reason": "no support"
+      },
+      {
+        "d": 0.00999999999999998,
+        "reason": "no support"
+      },
+      {
+        "d": 0.019,
+        "reason": "no support"
+      }
+    ],
+    "id": "11058",
+    "local_x": -0.899999976158142,
+    "local_z": -9.80000019073486,
+    "max_abs_step_m": 0.00558972358703613,
+    "min_local_y": -0.15650799870491,
+    "owners": {
+      "墙0N5-convcolonly_native": 21,
+      "门前N-convcolonly_native": 29
+    },
+    "pass": false,
+    "samples": 53,
+    "side": "old",
+    "supported": 50,
+    "tip_7mm": "no support"
+  },
+  {
+    "direction": "inward",
+    "door": "墙0N5-convcolonly",
+    "failures": [
+      {
+        "d": 0.019,
+        "reason": "no support"
+      },
+      {
+        "d": 0.00999999999999998,
+        "reason": "no support"
+      },
+      {
+        "d": 0.00703591,
+        "reason": "no support"
+      }
+    ],
+    "id": "11058",
+    "local_x": -0.899999976158142,
+    "local_z": -9.80000019073486,
+    "max_abs_step_m": 0.15650799870491,
+    "min_local_y": -0.15650799870491,
+    "owners": {
+      "墙0N5-convcolonly_native": 21,
+      "门前N-convcolonly_native": 29
+    },
+    "pass": false,
+    "samples": 53,
+    "side": "old",
+    "supported": 50,
+    "tip_7mm": "no support"
+  },
+  {
+    "direction": "outward",
+    "door": "墙0S1-convcolonly",
+    "failures": [
+      {
+        "d": 0.00703591,
+        "reason": "no support"
+      },
+      {
+        "d": 0.00999999999999998,
+        "reason": "no support"
+      },
+      {
+        "d": 0.019,
+        "reason": "no support"
+      }
+    ],
+    "id": "11065",
+    "local_x": -1.58000004291534,
+    "local_z": 0.0,
+    "max_abs_step_m": 0.00545996427536011,
+    "min_local_y": -0.152877956628799,
+    "owners": {
+      "地板0-convcolonly_native": 15,
+      "墙0S1-convcolonly_native": 6,
+      "门前S-convcolonly_native": 29
+    },
+    "pass": false,
+    "samples": 53,
+    "side": "old",
+    "supported": 50,
+    "tip_7mm": "no support"
+  },
+  {
+    "direction": "inward",
+    "door": "墙0S1-convcolonly",
+    "failures": [
+      {
+        "d": 0.019,
+        "reason": "no support"
+      },
+      {
+        "d": 0.00999999999999998,
+        "reason": "no support"
+      },
+      {
+        "d": 0.00703591,
+        "reason": "no support"
+      }
+    ],
+    "id": "11065",
+    "local_x": -1.58000004291534,
+    "local_z": 0.0,
+    "max_abs_step_m": 0.152877986431122,
+    "min_local_y": -0.152877986431122,
+    "owners": {
+      "地板0-convcolonly_native": 16,
+      "墙0S1-convcolonly_native": 5,
+      "门前S-convcolonly_native": 29
+    },
+    "pass": false,
+    "samples": 53,
+    "side": "old",
+    "supported": 50,
+    "tip_7mm": "no support"
+  },
+  {
+    "direction": "outward",
+    "door": "former precise M1 failure",
+    "failures": [
+      {
+        "d": 0.00703591,
+        "reason": "no support"
+      },
+      {
+        "d": 0.00999999999999998,
+        "reason": "no support"
+      },
+      {
+        "d": 0.019,
+        "reason": "no support"
+      }
+    ],
+    "id": "11065",
+    "local_x": -1.5975007,
+    "local_z": 0.0,
+    "max_abs_step_m": 0.00545996427536011,
+    "min_local_y": -0.152877956628799,
+    "owners": {
+      "地板0-convcolonly_native": 15,
+      "墙0S1-convcolonly_native": 6,
+      "门前S-convcolonly_native": 29
+    },
+    "pass": false,
+    "samples": 53,
+    "side": "old",
+    "supported": 50,
+    "tip_7mm": "no support"
+  },
+  {
+    "direction": "inward",
+    "door": "former precise M1 failure",
+    "failures": [
+      {
+        "d": 0.019,
+        "reason": "no support"
+      },
+      {
+        "d": 0.00999999999999998,
+        "reason": "no support"
+      },
+      {
+        "d": 0.00703591,
+        "reason": "no support"
+      }
+    ],
+    "id": "11065",
+    "local_x": -1.5975007,
+    "local_z": 0.0,
+    "max_abs_step_m": 0.152877986431122,
+    "min_local_y": -0.152877986431122,
+    "owners": {
+      "地板0-convcolonly_native": 16,
+      "墙0S1-convcolonly_native": 5,
+      "门前S-convcolonly_native": 29
+    },
+    "pass": false,
+    "samples": 53,
+    "side": "old",
+    "supported": 50,
+    "tip_7mm": "no support"
+  },
+  {
+    "direction": "outward",
+    "door": "墙0N5-convcolonly",
+    "failures": [
+      {
+        "d": 0.00703591,
+        "reason": "no support"
+      },
+      {
+        "d": 0.00999999999999998,
+        "reason": "no support"
+      },
+      {
+        "d": 0.019,
+        "reason": "no support"
+      }
+    ],
+    "id": "11065",
+    "local_x": 2.84999990463257,
+    "local_z": -10.0,
+    "max_abs_step_m": 0.00558972358703613,
+    "min_local_y": -0.156507909297943,
+    "owners": {
+      "墙0N5-convcolonly_native": 21,
+      "门前N-convcolonly_native": 29
+    },
+    "pass": false,
+    "samples": 53,
+    "side": "old",
+    "supported": 50,
+    "tip_7mm": "no support"
+  },
+  {
+    "direction": "inward",
+    "door": "墙0N5-convcolonly",
+    "failures": [
+      {
+        "d": 0.019,
+        "reason": "no support"
+      },
+      {
+        "d": 0.00999999999999998,
+        "reason": "no support"
+      },
+      {
+        "d": 0.00703591,
+        "reason": "no support"
+      }
+    ],
+    "id": "11065",
+    "local_x": 2.84999990463257,
+    "local_z": -10.0,
+    "max_abs_step_m": 0.156507879495621,
+    "min_local_y": -0.156507879495621,
+    "owners": {
+      "墙0N5-convcolonly_native": 21,
+      "门前N-convcolonly_native": 29
+    },
+    "pass": false,
+    "samples": 53,
+    "side": "old",
+    "supported": 50,
+    "tip_7mm": "no support"
+  },
+  {
+    "direction": "outward",
+    "door": "墙0S1-convcolonly",
+    "failures": [],
+    "id": "11057",
+    "local_x": 1.5699999332428,
+    "local_z": 0.0,
+    "max_abs_step_m": 0.0114711821079254,
+    "min_local_y": -0.160596668720245,
+    "owners": {
+      "墙0S1-convcolonly_native": 26,
+      "门前S-convcolonly_native": 27
+    },
+    "pass": true,
+    "samples": 53,
+    "side": "new",
+    "supported": 53,
+    "tip_7mm": {
+      "node": "墙0S1-convcolonly_native",
+      "y_local": 0.0
+    }
+  },
+  {
+    "direction": "inward",
+    "door": "墙0S1-convcolonly",
+    "failures": [],
+    "id": "11057",
+    "local_x": 1.5699999332428,
+    "local_z": 0.0,
+    "max_abs_step_m": 0.16059672832489,
+    "min_local_y": -0.16059672832489,
+    "owners": {
+      "墙0S1-convcolonly_native": 26,
+      "门前S-convcolonly_native": 27
+    },
+    "pass": true,
+    "samples": 53,
+    "side": "new",
+    "supported": 53,
+    "tip_7mm": {
+      "node": "墙0S1-convcolonly_native",
+      "y_local": 0.0
+    }
+  },
+  {
+    "direction": "outward",
+    "door": "墙0N5-convcolonly",
+    "failures": [],
+    "id": "11057",
+    "local_x": -1.64999997615814,
+    "local_z": -10.1000003814697,
+    "max_abs_step_m": 0.0114714205265045,
+    "min_local_y": -0.160597026348114,
+    "owners": {
+      "墙0N5-convcolonly_native": 26,
+      "门前N-convcolonly_native": 27
+    },
+    "pass": true,
+    "samples": 53,
+    "side": "new",
+    "supported": 53,
+    "tip_7mm": {
+      "node": "墙0N5-convcolonly_native",
+      "y_local": 0.0
+    }
+  },
+  {
+    "direction": "inward",
+    "door": "墙0N5-convcolonly",
+    "failures": [],
+    "id": "11057",
+    "local_x": -1.64999997615814,
+    "local_z": -10.1000003814697,
+    "max_abs_step_m": 0.160596996545792,
+    "min_local_y": -0.160596996545792,
+    "owners": {
+      "墙0N5-convcolonly_native": 26,
+      "门前N-convcolonly_native": 27
+    },
+    "pass": true,
+    "samples": 53,
+    "side": "new",
+    "supported": 53,
+    "tip_7mm": {
+      "node": "墙0N5-convcolonly_native",
+      "y_local": 0.0
+    }
+  },
+  {
+    "direction": "outward",
+    "door": "墙0S1-convcolonly",
+    "failures": [],
+    "id": "11058",
+    "local_x": -1.0,
+    "local_z": 0.0,
+    "max_abs_step_m": 0.0111791789531708,
+    "min_local_y": -0.156507700681686,
+    "owners": {
+      "墙0S1-convcolonly_native": 26,
+      "门前S-convcolonly_native": 27
+    },
+    "pass": true,
+    "samples": 53,
+    "side": "new",
+    "supported": 53,
+    "tip_7mm": {
+      "node": "墙0S1-convcolonly_native",
+      "y_local": 0.0
+    }
+  },
+  {
+    "direction": "inward",
+    "door": "墙0S1-convcolonly",
+    "failures": [],
+    "id": "11058",
+    "local_x": -1.0,
+    "local_z": 0.0,
+    "max_abs_step_m": 0.156507730484009,
+    "min_local_y": -0.156507730484009,
+    "owners": {
+      "墙0S1-convcolonly_native": 25,
+      "门前S-convcolonly_native": 28
+    },
+    "pass": true,
+    "samples": 53,
+    "side": "new",
+    "supported": 53,
+    "tip_7mm": {
+      "node": "墙0S1-convcolonly_native",
+      "y_local": 0.0
+    }
+  },
+  {
+    "direction": "outward",
+    "door": "墙0N5-convcolonly",
+    "failures": [],
+    "id": "11058",
+    "local_x": -0.899999976158142,
+    "local_z": -9.80000019073486,
+    "max_abs_step_m": 0.0111793577671051,
+    "min_local_y": -0.15650799870491,
+    "owners": {
+      "墙0N5-convcolonly_native": 26,
+      "门前N-convcolonly_native": 27
+    },
+    "pass": true,
+    "samples": 53,
+    "side": "new",
+    "supported": 53,
+    "tip_7mm": {
+      "node": "墙0N5-convcolonly_native",
+      "y_local": 0.0
+    }
+  },
+  {
+    "direction": "inward",
+    "door": "墙0N5-convcolonly",
+    "failures": [],
+    "id": "11058",
+    "local_x": -0.899999976158142,
+    "local_z": -9.80000019073486,
+    "max_abs_step_m": 0.15650799870491,
+    "min_local_y": -0.15650799870491,
+    "owners": {
+      "墙0N5-convcolonly_native": 26,
+      "门前N-convcolonly_native": 27
+    },
+    "pass": true,
+    "samples": 53,
+    "side": "new",
+    "supported": 53,
+    "tip_7mm": {
+      "node": "墙0N5-convcolonly_native",
+      "y_local": 0.0
+    }
+  },
+  {
+    "direction": "outward",
+    "door": "墙0S1-convcolonly",
+    "failures": [],
+    "id": "11065",
+    "local_x": -1.58000004291534,
+    "local_z": 0.0,
+    "max_abs_step_m": 0.0109198391437531,
+    "min_local_y": -0.152877956628799,
+    "owners": {
+      "墙0S1-convcolonly_native": 26,
+      "门前S-convcolonly_native": 27
+    },
+    "pass": true,
+    "samples": 53,
+    "side": "new",
+    "supported": 53,
+    "tip_7mm": {
+      "node": "墙0S1-convcolonly_native",
+      "y_local": 0.0
+    }
+  },
+  {
+    "direction": "inward",
+    "door": "墙0S1-convcolonly",
+    "failures": [],
+    "id": "11065",
+    "local_x": -1.58000004291534,
+    "local_z": 0.0,
+    "max_abs_step_m": 0.152877986431122,
+    "min_local_y": -0.152877986431122,
+    "owners": {
+      "墙0S1-convcolonly_native": 26,
+      "门前S-convcolonly_native": 27
+    },
+    "pass": true,
+    "samples": 53,
+    "side": "new",
+    "supported": 53,
+    "tip_7mm": {
+      "node": "墙0S1-convcolonly_native",
+      "y_local": 0.0
+    }
+  },
+  {
+    "direction": "outward",
+    "door": "former precise M1 failure",
+    "failures": [],
+    "id": "11065",
+    "local_x": -1.5975007,
+    "local_z": 0.0,
+    "max_abs_step_m": 0.0109198391437531,
+    "min_local_y": -0.152877956628799,
+    "owners": {
+      "墙0S1-convcolonly_native": 26,
+      "门前S-convcolonly_native": 27
+    },
+    "pass": true,
+    "samples": 53,
+    "side": "new",
+    "supported": 53,
+    "tip_7mm": {
+      "node": "墙0S1-convcolonly_native",
+      "y_local": 0.0
+    }
+  },
+  {
+    "direction": "inward",
+    "door": "former precise M1 failure",
+    "failures": [],
+    "id": "11065",
+    "local_x": -1.5975007,
+    "local_z": 0.0,
+    "max_abs_step_m": 0.152877986431122,
+    "min_local_y": -0.152877986431122,
+    "owners": {
+      "墙0S1-convcolonly_native": 26,
+      "门前S-convcolonly_native": 27
+    },
+    "pass": true,
+    "samples": 53,
+    "side": "new",
+    "supported": 53,
+    "tip_7mm": {
+      "node": "墙0S1-convcolonly_native",
+      "y_local": 0.0
+    }
+  },
+  {
+    "direction": "outward",
+    "door": "墙0N5-convcolonly",
+    "failures": [],
+    "id": "11065",
+    "local_x": 2.84999990463257,
+    "local_z": -10.0,
+    "max_abs_step_m": 0.0111788809299469,
+    "min_local_y": -0.156507909297943,
+    "owners": {
+      "墙0N5-convcolonly_native": 26,
+      "门前N-convcolonly_native": 27
+    },
+    "pass": true,
+    "samples": 53,
+    "side": "new",
+    "supported": 53,
+    "tip_7mm": {
+      "node": "墙0N5-convcolonly_native",
+      "y_local": 0.0
+    }
+  },
+  {
+    "direction": "inward",
+    "door": "墙0N5-convcolonly",
+    "failures": [],
+    "id": "11065",
+    "local_x": 2.84999990463257,
+    "local_z": -10.0,
+    "max_abs_step_m": 0.156507879495621,
+    "min_local_y": -0.156507879495621,
+    "owners": {
+      "墙0N5-convcolonly_native": 26,
+      "门前N-convcolonly_native": 27
+    },
+    "pass": true,
+    "samples": 53,
+    "side": "new",
+    "supported": 53,
+    "tip_7mm": {
+      "node": "墙0N5-convcolonly_native",
+      "y_local": 0.0
+    }
+  }
+]

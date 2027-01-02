@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/布老鼠.res" id="1_0iaqf"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_p3ttw"]
+size = Vector3(0.07486785, 0.10580196, 0.29444605)
+
+[node name="布老鼠" type="Node3D" unique_id=432587363]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1916009853]
+cast_shadow = 0
+visibility_range_end = 14.0
+visibility_range_end_margin = 1.0
+mesh = ExtResource("1_0iaqf")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=2087170044]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=53040905]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05309903, -0.045223042)
+shape = SubResource("BoxShape3D_p3ttw")

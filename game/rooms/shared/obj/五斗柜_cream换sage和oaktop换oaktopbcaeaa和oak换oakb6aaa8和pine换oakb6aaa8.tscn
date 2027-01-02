@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/五斗柜_cream换sage和oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.res" id="1_ymto7"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fhaah"]
+size = Vector3(1.012656, 1.0404651, 0.50234014)
+
+[node name="五斗柜_cream换sage和oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8" type="Node3D" unique_id=957456523]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1911981733]
+mesh = ExtResource("1_ymto7")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=961660484]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=483841308]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.270937e-05, 0.52023256, 0.25082994)
+shape = SubResource("BoxShape3D_fhaah")

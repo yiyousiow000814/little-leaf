@@ -1,0 +1,327 @@
+{
+  "houses": [
+    {
+      "id": "11057",
+      "meshes": 24,
+      "changed": [
+        {
+          "mesh": "墙0S1-convcolonly",
+          "changed_vertices": 12,
+          "mm": 30.0,
+          "x": 1.5699999332427979,
+          "edge_z": -0.0,
+          "dir": 1
+        },
+        {
+          "mesh": "墙0N5-convcolonly",
+          "changed_vertices": 12,
+          "mm": -29.999732971191406,
+          "x": -1.649999976158142,
+          "edge_z": -10.100000381469727,
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "11058",
+      "meshes": 22,
+      "changed": [
+        {
+          "mesh": "墙0S1-convcolonly",
+          "changed_vertices": 12,
+          "mm": 30.0,
+          "x": -1.0,
+          "edge_z": -0.0,
+          "dir": 1
+        },
+        {
+          "mesh": "墙0N5-convcolonly",
+          "changed_vertices": 12,
+          "mm": -29.999732971191406,
+          "x": -0.8999999761581421,
+          "edge_z": -9.800000190734863,
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "11059",
+      "meshes": 24,
+      "changed": [
+        {
+          "mesh": "墙0N5-convcolonly",
+          "changed_vertices": 12,
+          "mm": -29.999732971191406,
+          "x": 4.5,
+          "edge_z": -9.5,
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "11060",
+      "meshes": 28,
+      "changed": [
+        {
+          "mesh": "墙0N5-convcolonly",
+          "changed_vertices": 12,
+          "mm": -29.999732971191406,
+          "x": -3.3499999046325684,
+          "edge_z": -11.600000381469727,
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "11061",
+      "meshes": 24,
+      "changed": [
+        {
+          "mesh": "墙0S1-convcolonly",
+          "changed_vertices": 12,
+          "mm": 30.0,
+          "x": -0.07000000774860382,
+          "edge_z": -0.0,
+          "dir": 1
+        },
+        {
+          "mesh": "墙0N5-convcolonly",
+          "changed_vertices": 12,
+          "mm": -30.00020980834961,
+          "x": -1.4300000667572021,
+          "edge_z": -6.800000190734863,
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "11062",
+      "meshes": 22,
+      "changed": [
+        {
+          "mesh": "墙0S1-convcolonly",
+          "changed_vertices": 12,
+          "mm": 30.0,
+          "x": -2.549999952316284,
+          "edge_z": -0.0,
+          "dir": 1
+        },
+        {
+          "mesh": "墙0N5-convcolonly",
+          "changed_vertices": 12,
+          "mm": -29.999732971191406,
+          "x": -1.649999976158142,
+          "edge_z": -9.100000381469727,
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "11063",
+      "meshes": 26,
+      "changed": [
+        {
+          "mesh": "墙0S1-convcolonly",
+          "changed_vertices": 12,
+          "mm": 30.0,
+          "x": 1.7100000381469727,
+          "edge_z": -0.0,
+          "dir": 1
+        },
+        {
+          "mesh": "墙0N5-convcolonly",
+          "changed_vertices": 12,
+          "mm": -29.999732971191406,
+          "x": -1.3499999046325684,
+          "edge_z": -9.100000381469727,
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "11064",
+      "meshes": 23,
+      "changed": [
+        {
+          "mesh": "墙0S1-convcolonly",
+          "changed_vertices": 12,
+          "mm": 30.0,
+          "x": -0.009999990463256836,
+          "edge_z": -0.0,
+          "dir": 1
+        },
+        {
+          "mesh": "墙0N5-convcolonly",
+          "changed_vertices": 12,
+          "mm": -30.00020980834961,
+          "x": -4.350000381469727,
+          "edge_z": -7.099999904632568,
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "11065",
+      "meshes": 22,
+      "changed": [
+        {
+          "mesh": "墙0S1-convcolonly",
+          "changed_vertices": 12,
+          "mm": 30.0,
+          "x": -1.5800000429153442,
+          "edge_z": -0.0,
+          "dir": 1
+        },
+        {
+          "mesh": "墙0N5-convcolonly",
+          "changed_vertices": 12,
+          "mm": -29.999732971191406,
+          "x": 2.8499999046325684,
+          "edge_z": -10.0,
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "11067",
+      "meshes": 18,
+      "changed": [
+        {
+          "mesh": "墙0S1-convcolonly",
+          "changed_vertices": 12,
+          "mm": 30.0,
+          "x": -0.03999999165534973,
+          "edge_z": -0.0,
+          "dir": 1
+        },
+        {
+          "mesh": "墙0N5-convcolonly",
+          "changed_vertices": 12,
+          "mm": -29.999732971191406,
+          "x": -4.350000381469727,
+          "edge_z": -11.0,
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "13607",
+      "meshes": 23,
+      "changed": [
+        {
+          "mesh": "墙0S1-convcolonly",
+          "changed_vertices": 12,
+          "mm": 30.0,
+          "x": -1.1600000858306885,
+          "edge_z": -0.0,
+          "dir": 1
+        },
+        {
+          "mesh": "墙0N5-convcolonly",
+          "changed_vertices": 12,
+          "mm": -29.999732971191406,
+          "x": 1.2999999523162842,
+          "edge_z": -12.5,
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "11082",
+      "meshes": 45,
+      "changed": [
+        {
+          "mesh": "墙S4-convcolonly",
+          "changed_vertices": 12,
+          "mm": 30.0,
+          "x": 0.07999999821186066,
+          "edge_z": -0.0,
+          "dir": 1
+        },
+        {
+          "mesh": "墙N4-convcolonly",
+          "changed_vertices": 12,
+          "mm": -29.999732971191406,
+          "x": 2.1500000953674316,
+          "edge_z": -8.800000190734863,
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "11090",
+      "meshes": 21,
+      "changed": [
+        {
+          "mesh": "墙0S1-convcolonly",
+          "changed_vertices": 12,
+          "mm": 30.0,
+          "x": -1.7200000286102295,
+          "edge_z": -0.0,
+          "dir": 1
+        },
+        {
+          "mesh": "墙0N5-convcolonly",
+          "changed_vertices": 12,
+          "mm": -29.999732971191406,
+          "x": 2.0,
+          "edge_z": -10.899999618530273,
+          "dir": -1
+        }
+      ]
+    }
+  ],
+  "total_meshes": 322,
+  "total_primitives": 322,
+  "thresholds": 24,
+  "trials": [
+    {
+      "id": "11057",
+      "mesh": "墙0S1-convcolonly",
+      "x": 1.5699999332427979,
+      "z": -0.0,
+      "dir": 1,
+      "threshold_y": 0.0
+    },
+    {
+      "id": "11057",
+      "mesh": "墙0N5-convcolonly",
+      "x": -1.649999976158142,
+      "z": -10.100000381469727,
+      "dir": -1,
+      "threshold_y": 0.0
+    },
+    {
+      "id": "11058",
+      "mesh": "墙0S1-convcolonly",
+      "x": -1.0,
+      "z": -0.0,
+      "dir": 1,
+      "threshold_y": 0.0
+    },
+    {
+      "id": "11058",
+      "mesh": "墙0N5-convcolonly",
+      "x": -0.8999999761581421,
+      "z": -9.800000190734863,
+      "dir": -1,
+      "threshold_y": 0.0
+    },
+    {
+      "id": "11065",
+      "mesh": "墙0S1-convcolonly",
+      "x": -1.5800000429153442,
+      "z": -0.0,
+      "dir": 1,
+      "threshold_y": 0.0
+    },
+    {
+      "id": "11065",
+      "mesh": "墙0N5-convcolonly",
+      "x": 2.8499999046325684,
+      "z": -10.0,
+      "dir": -1,
+      "threshold_y": 0.0
+    }
+  ]
+}

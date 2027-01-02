@@ -1,0 +1,11 @@
+# Maiqiu A08: threshold collision-only handoff
+
+Source: PR 740 `b9f2267eb9850030233cd64776f4c4145995bd86` (authored fix `3e2b7e7b008740e4e150c6ecf77b9f058a8cddd4`). Target preimage: isolated review `71050466ead54ef9bbecead186a838ece4e93438`. Adopt only the 13 original author collision GLBs in source-lock.json. It names every exact source and target and their full old/new Git blob IDs. No render GLB, material, interior, pavement, door lock or production ref was changed here.
+
+## What changed
+All 13 old/new pairs were decoded and compared (322 meshes/322 primitives). Only 24 sill meshes change: exterior-facing Z vertices extend 30 mm. All other position components, non-position attributes and indices are unchanged. The two existing stone front steps at 11059 and 11060 needed no patch; both back sills changed. At 11065 M1 the original front step starts at +20 mm; the extension to +30 mm bridges the gap with 10 mm overlap.
+
+## Physical evidence and limits
+Godot 4.6.3 stable, original GLBs loaded with GLTFDocument; their named convex-collision meshes were instantiated as native convex shapes. Threshold-centre rays and capsule obstruction checks use radius 0.185 m, height 1.27 m, forward ground cast +0.295/-0.62 m and foot change limit 0.297 m. Each front/back centre at 11057, 11058 and 11065 was sampled at 53 positions (-0.20 to +0.30 m including +7.03591 and +19 mm), in both directions. Old isolated geometry supported 600/636 tests; new supported 636/636 with no capsule block, step or normal failures (all 12 traversals). The previously reported 11065 M1 lateral position (-1.5975007 m) was tested separately: old 100/106 vs new 106/106; new support at the former precise failure is the sill at local Y=0 (world 68.90 m).
+
+No substitute A12 terrain was added to the isolated test; a miss in the old probe therefore reports no support rather than the production A12 face 52.9 cm below. The editor import attempt was terminated, so the native evidence uses raw GLTFDocument instantiation, not editor-imported gameplay scenes. These results are **not** a full-world walking pass. The manager still verifies the combined build in normal gameplay, including the actual 3.6 m bend around the hedge to the pavement and back. Door locks are not to be changed. No ref, commit or production game file was updated by this review.

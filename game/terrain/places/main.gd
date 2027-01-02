@@ -1,6 +1,31 @@
 extends "res://terrain/stream_quality.gd"
 const StationSurvey=preload("res://terrain/stations/trim.gd")
 const Sakura=preload("res://terrain/sakura_stop/replace.gd")
+# Wheat Hill batch 2, author-owned scopes only. Global resource preflight is
+# immutable; near A12/A16 geometry readiness is a separate per-job snapshot.
+const A08=preload("res://terrain/places/a08_houses.gd")
+const A08Legacy=preload("res://terrain/places/a08_legacy.gd")
+const A12Fixtures=preload("res://terrain/places/a12_fixtures.gd")
+const MaiJoint=preload("res://terrain/places/mai_joint_snapshot.gd")
+const MaiJointAtlas=preload("res://terrain/places/mai_joint_atlas.gd")
+# Filled only with the manifest SHA of a verified native offline bake.
+const MAI_JOINT_MANIFEST_SHA256="88e5fe5e0919c55f797432735021c84104090193837934e83bf33cada10759a5"
+const MAI_PAVING_SHA256="6a39857fd7a26b9e2c1306598ab09c09cf2f642d08a04a8fcb4e72b974e51467"
+var mai_batch2_paving=preload("res://terrain/places/maiqiu_batch2_paving.gd").new()
+var mai_joint_snapshot=MaiJoint.new()
+var direct_a08:Node3D
+var a08_ready_ids:Dictionary={}
+var a08_legacy_masks:Dictionary={}
+var mai_batch2_install_ready:=false
+# These state fields are published only by the scene thread under `lock`.
+# The reader captures them together with its work key; it never reads a Node.
+var mai_batch2_pair_ready:=false
+var mai_batch2_generation:=0
+var mai_batch2_requests:Dictionary={}
+# A rejected ready source key remains held for this world instance. Legacy
+# ground replay when the exact pair is not mounted is still allowed. The
+# mixed 11067/11096 craft owner is immutable once batch preflight passes.
+var mai_batch2_failed_keys:Dictionary={}
 ## Static world exteriors. All coordinates are in the terrain's metre frame.
 ## Each stream belongs to its district. atlas.bin holds offsets and far LODs.
 const ATLAS := "res://terrain/places/atlas.bin"
@@ -344,7 +369,42 @@ func _ready():
 	add_child(signals)
 	island.prepare()
 	add_child(island)
+	# World created the batch coordinator before adding Places. Preflight all
+	# supplied resources before Rooms/Entries initialize their ownership maps.
+	var batch2=get_parent().get("mai_batch2")
+	if is_instance_valid(batch2):
+		mai_joint_snapshot.prepare(MAI_JOINT_MANIFEST_SHA256)
+		a08_ready_ids=A08.ready_snapshot()
+		if a08_ready_ids.size()==A08.POSES.size():a08_legacy_masks=A08Legacy.prepare(a08_ready_ids)
+		mai_batch2_install_ready=batch2.install_preflight(self)
+	if mai_batch2_install_ready:
+		direct_a08=A08.new()
+		add_child(direct_a08)
+	else:
+		# Never hide original owners where any authored dependency is absent.
+		a08_ready_ids={}
+		a08_legacy_masks={}
+	a08_ready_ids.make_read_only()
+	a08_legacy_masks.make_read_only()
 	reader.start(_worker)
+
+# Called by the source coordinator during immutable install preflight, not
+# by the decoder or by a per-frame resource probe. All eleven houses must
+# be available because the combined pavement bank includes their courtyard cuts.
+func mai_batch2_sources_valid()->bool:
+	if not mai_batch2_paving.valid or not mai_joint_snapshot.valid:return false
+	var atlas_guard:=MaiJointAtlas.verify(paths,cells,districts,facades,ATLAS)
+	if not atlas_guard.ok:
+		push_warning("Maiqiu authored atlas HOLD: "+str(atlas_guard.reason))
+		return false
+	if not villages.mai_author_parking_ready():return false
+	if FileAccess.get_sha256("res://terrain/places/maiqiu_batch2_paving.bin")!=MAI_PAVING_SHA256:return false
+	# Covered prior fixtures and corridor lineages are validated by offline
+	# snapshot preflight. The uncovered paving adapter retains its own hash.
+	if A08.POSES.size()!=11 or a08_ready_ids.size()!=11 or a08_legacy_masks.size()!=8:return false
+	for id in A08.POSES:
+		if not a08_ready_ids.has(id):return false
+	return true
 
 func shop_quality(_keys=[]):
 	# Only change the packing of newly decoded data. Replacing resident
@@ -397,12 +457,87 @@ func waiting_at(point: Vector3) -> bool:
 		if box.has_point(point):return true
 	return false
 
+# A12/A16 retires only the original Wheat Hill ground/props owner cell kinds.
+# Neither other regions nor the globally preflighted A08 near/far home owners
+# participate in this dynamic pair generation. Data-only; safe under reader lock.
+func _mai_batch2_ground_key(key:int)->bool:
+	var region:Array=districts.get("wheat",[])
+	return not region.is_empty() and key>=int(region[1]) and key<int(region[2]) and cells[key][1] in [1,2]
+
+# Independently guarded mixed 11067/11096 house craft cell. Do not extend
+# the dynamic A12/A16 pair lifetime to house façade streams.
+func _mai_batch2_craft_key(key:int)->bool:
+	var idx:=key if key>=0 else ~key
+	var region:Array=districts.get("wheat",[])
+	return not region.is_empty() and idx>=int(region[1]) and idx<int(region[2]) and cells[idx][1]==0 and cells[idx][2]==17481374
+
+# Called under the reader lock. A08 install ownership is immutable.
+func _mai_batch2_key_held(key:int)->bool:
+	return mai_batch2_failed_keys.has(key) and (mai_batch2_pair_ready or (mai_batch2_install_ready and _mai_batch2_craft_key(key)))
+
+# Keep the physical source pair alive while a relevant result is being decoded
+# or uploaded, even if its camera target was just released. Called on scene thread.
+func mai_batch2_has_pending()->bool:
+	lock.lock()
+	var pending:=_mai_batch2_ground_key(busy)
+	for key in work:
+		if _mai_batch2_ground_key(int(key)):pending=true
+	for output in results:
+		if _mai_batch2_ground_key(int(output[0])):pending=true
+	lock.unlock()
+	return pending or (not uploading.is_empty() and _mai_batch2_ground_key(int(uploading[0])))
+
+# Publish the next complete request generation; reject stale decoded data before
+# it can reach the scene. This leaves other districts' queue/results untouched.
+func _mai_batch2_publish(ready:bool,targets:Dictionary)->bool:
+	var next:Dictionary={}
+	for key in targets:
+		if _mai_batch2_ground_key(int(key)):next[key]=true
+	next.make_read_only()
+	lock.lock()
+	mai_batch2_requests=next
+	var changed:=mai_batch2_pair_ready!=ready
+	if changed:
+		mai_batch2_pair_ready=ready
+		mai_batch2_generation+=1
+		for i in range(results.size()-1,-1,-1):
+			if _mai_batch2_ground_key(int(results[i][0])):results.remove_at(i)
+	lock.unlock()
+	return changed
+
+# The two source-locked cuts fail before any surrounding result can publish.
+# `status` belongs to one decoder job and may be written only on that worker.
+func _mai_batch2_cut_lane(source:String,offset:int,meshes:Array,before:int,status:Dictionary)->bool:
+	if mai_batch2_paving.apply_lane(source,offset,meshes,before):return true
+	status["fault"]="places exact lane source guard %s:%d"%[source,offset]
+	return false
+
+func _mai_batch2_cut_late(source:String,offset:int,geometry:Array,status:Dictionary)->bool:
+	if mai_batch2_paving.apply_late(source,offset,geometry):return true
+	status["fault"]="places exact late source guard %s:%d"%[source,offset]
+	return false
+
+# scene thread only: current-generation fault reports are sticky and never
+# become a partial rendered stream. Do not eject the already mounted source
+# pair above any already-retired neighbouring geometry.
+func _mai_batch2_hold_result(key:int,generation:int,reason:String)->void:
+	var ground_fault:=generation==mai_batch2_generation and _mai_batch2_ground_key(key)
+	var craft_fault:=generation==-1 and mai_batch2_install_ready and _mai_batch2_craft_key(key)
+	if not ground_fault and not craft_fault:return
+	lock.lock()
+	mai_batch2_failed_keys[key]=true
+	work.erase(key)
+	lock.unlock()
+	var batch2=get_parent().get("mai_batch2")
+	if is_instance_valid(batch2):batch2.reject_entries(reason)
+	else:push_error("Maiqiu batch2 source guard HOLD: "+reason)
+
 func _stream(eye: Vector3):
+	if is_instance_valid(direct_a08):direct_a08.follow(eye,get_parent(),scenery_scale,horizon_scale,flight_radius())
 	chimneys.focus(self,regions,eye)
 	pier.focus(self,eye)
 	park48.focus(self,eye)
 	snow_cars.focus(self,eye)
-	villages.focus(self,eye)
 	stoops.focus(self,districts,eye)
 	var targets := {}
 	var air=flight_radius()
@@ -462,6 +597,24 @@ func _stream(eye: Vector3):
 			targets[key] = -90. if landmark else score
 			if kind == 3 and active.has(key):
 				tree_detail(active[key])
+	# The real authored pair must be mounted BEFORE old ground packets queue;
+	# this also covers a direct focus triggered by the existing quality changes.
+	var batch2=get_parent().get("mai_batch2")
+	var batch_ready:bool=mai_batch2_install_ready and is_instance_valid(batch2) and batch2.prepare_targets(self,targets)
+	var mai_changed:=_mai_batch2_publish(batch_ready,targets)
+	villages.focus(self,eye)
+	if mai_changed:
+		# A previous-generation upload can never coexist with the new source.
+		# Preserve all unrelated active cells and requeue affected targets below.
+		if not uploading.is_empty() and _mai_batch2_ground_key(int(uploading[0])):
+			uploading[2].free()
+			uploading.clear()
+		for key in active.keys():
+			if not _mai_batch2_ground_key(int(key)):continue
+			var old_cell:Node3D=active[key]
+			remove_child(old_cell)
+			old_cell.queue_free()
+			active.erase(key)
 	wanted = targets
 	for key in active.keys():
 		if not targets.has(key) and not targets.has(~key):
@@ -483,10 +636,11 @@ func _stream(eye: Vector3):
 	for output in results:
 		existing[output[0]] = true
 	for key in todo:
-		if not existing.has(key):
+		if not existing.has(key) and not _mai_batch2_key_held(key):
 			work.append(key)
 	lock.unlock()
 	wake.post()
+	if is_instance_valid(batch2):batch2.finish(self,get_parent().loaded)
 
 # This worker owns the file handles and decodes into packed arrays.
 # It never changes the running scene, camera, environment or lighting.
@@ -505,6 +659,12 @@ func _worker():
 		var key = work.pop_back()
 		busy = key
 		var limit := upload_limit
+		var mai_relevant:=_mai_batch2_ground_key(int(key))
+		var mai_ready_snapshot:=mai_relevant and mai_batch2_pair_ready
+		var mai_generation_snapshot:=mai_batch2_generation if mai_relevant else -1
+		var a08_ready_snapshot:=a08_ready_ids
+		var a08_mask_snapshot:=a08_legacy_masks
+		var mai_job_status:Dictionary={}
 		lock.unlock()
 		var cell = cells[key if key >= 0 else ~key]
 		atlas.seek(cell[2])
@@ -546,7 +706,7 @@ func _worker():
 		else:
 			atlas.seek(cell[2] + cell[3])
 			var records = atlas.get_buffer(16 * cell[4]).to_int32_array()
-			batch = detailed(records, files, limit)
+			batch = detailed(records, files, limit,mai_ready_snapshot,a08_ready_snapshot,a08_mask_snapshot,mai_job_status)
 		preload("res://terrain/stations/oasis_world.gd").clear_old(batch,cell[0],cell[1])
 		# B36 includes the complete old main hall and freight packets, including
 		# the roof overhang west of x=9297 and their indexed distance meshes.
@@ -555,7 +715,13 @@ func _worker():
 		elif cell[1]!=3:
 			StationSurvey.clear_old(batch,StationSurvey.area(cell[0]),cell[1])
 		lock.lock()
-		results.append([key, batch])
+		if mai_relevant and mai_generation_snapshot!=mai_batch2_generation:
+			# _stream omitted `busy` from its new queue. If that same key is
+			# still requested, decode it again with the current source snapshot.
+			if mai_batch2_requests.has(key) and not work.has(key) and not _mai_batch2_key_held(key):work.append(key)
+		else:
+			var fault:String=mai_job_status.get("fault","")
+			results.append([key,[] if not fault.is_empty() else batch,mai_generation_snapshot,fault])
 		busy = -2147483648
 		lock.unlock()
 
@@ -644,7 +810,7 @@ static func skip_channels(input: FileAccess, count: int):
 		var size=input.get_32()
 		input.seek(input.get_position()+size)
 
-func detailed(rows, files, limit:=FULL_BATCH):
+func detailed(rows, files, limit:=FULL_BATCH,mai_ready_snapshot:bool=false,a08_ready_snapshot:Dictionary={},a08_mask_snapshot:Dictionary={},mai_job_status:Dictionary={}):
 	var moving := {}
 	var homes_built := {}
 	var meshes := []
@@ -704,14 +870,45 @@ func detailed(rows, files, limit:=FULL_BATCH):
 					push_error("Rebuild tools/country/places.py after changing " + path[0])
 					return []
 				files[file_id] = stream
-			if source=="wheat/homes.bin" and villages.shells[source].owners.get(rows[i+1]) in ["11082","11084","11051","11090"]:continue
+			if source=="wheat/homes.bin":
+				var old_owner=villages.shells[source].owners.get(rows[i+1])
+				if old_owner in ["11082","11084","11051","11090"] or a08_ready_snapshot.has(str(old_owner)):continue
 			# B34: the old 11063 garage plus the 17 withdrawn facade pages.
 			# Skip before reading their geometry or collecting collision.
 			if source=="wheat/village.bin" and rows[i+1] in [11831628,11837919,11844136,11850313,11856628,11862904,11868968,11875121,11881318,11887556,11893444,11899735,11905962,11912142,11918578,11924712,11930890,11937191]:continue
+			# The author supplied exact raw IDs for these eleven records. The
+			# native offline bake preserves every old operation before the
+			# final author transforms, so do not repeat a stock transform,
+			# card generation, or an older owner mask in the live worker.
+			if mai_ready_snapshot and MaiJoint.SOURCES.has(rows[i+1]) and mai_joint_snapshot.covers(source,rows[i+1]):
+				if mat!=0:
+					mai_job_status["fault"]="Maiqiu authored snapshot material changed %s:%d"%[source,rows[i+1]]
+					return []
+				var baked:Dictionary=mai_joint_snapshot.read(source,rows[i+1])
+				if baked.is_empty():
+					mai_job_status["fault"]="Maiqiu authored snapshot unavailable %s:%d"%[source,rows[i+1]]
+					return []
+				var lane:Array=baked.lane
+				if not lane.is_empty() and not lane[0].is_empty():
+					var panel=surface(lane[0],lane[1],lane[2],hand_lane.slot)
+					panel[0][Mesh.ARRAY_TEX_UV]=lane[3].to_vector2_array()
+					panel[0][Mesh.ARRAY_TEX_UV2]=lane[4].to_vector2_array()
+					meshes.append(panel)
+				var final_geo:Array=baked.geometry
+				if not final_geo[0].is_empty():
+					if rows[i+1] in [4657422,5008170,5714268,5735881,6514775,7010570]:
+						meshes.append(surface(final_geo[0],final_geo[1],final_geo[2],mai_paving))
+					else:
+						if not forest.has(chart_slot):forest[chart_slot]=[PackedByteArray(),PackedByteArray(),PackedByteArray()]
+						for ch in 3:forest[chart_slot][ch].append_array(final_geo[ch])
+				continue
 			var fp = files[file_id]
 			fp.seek(rows[i+1])
 			var edges := []
 			var packet=[block(fp),block(fp),block(fp)]
+			if A08Legacy.craft_pending(source,rows[i+1],a08_mask_snapshot) and not A08Legacy.verify_craft_raw(source,rows[i+1],packet,a08_mask_snapshot):
+				mai_job_status["fault"]="A08 mixed 11096 raw source preimage changed %s:%d"%[source,rows[i+1]]
+				return []
 			preload("res://terrain/places/coach_markings.gd").align_paint(source,rows[i+1],packet)
 			if source=="shell/island.bin" and island.island_keys.has(rows[i+1]):
 				for slot in 3:
@@ -961,7 +1158,9 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source=="wheat/luoyu/village.bin" and rows[i+1]==3128365:preload("res://terrain/places/luoyu_verges.gd").passage(geometry)
 			if source=="wheat/qiaotou/homes.bin" and rows[i+1]==1507620:preload("res://terrain/places/qiaotou_verges.gd").return_cap(geometry)
 			if source=="wheat/qiaotou/homes.bin" and rows[i+1]==1518501:preload("res://terrain/places/qiaotou_verges.gd").flight(geometry)
+			var before_mai_lane:=meshes.size()
 			hand_lane.take(source,rows[i+1],geometry,meshes)
+			if mai_ready_snapshot and not _mai_batch2_cut_lane(source,rows[i+1],meshes,before_mai_lane,mai_job_status):return []
 			luoyu_lane.take(source,rows[i+1],geometry,meshes)
 			bridge_lane.take(source,rows[i+1],geometry,meshes)
 			if source=="wheat/qiaotou/village.bin" and rows[i+1]==2421085:preload("res://terrain/places/qiaotou_bays.gd").bank(geometry)
@@ -1054,6 +1253,7 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				continue
 			if source=="wheat/homes.bin" and villages.shutters.has(rows[i+1]):
 				meshes.append([villages.shutters[rows[i+1]],-11089])
+			if source=="wheat/homes.bin" and not A08Legacy.craft_pending(source,rows[i+1],a08_mask_snapshot):A08Legacy.trim(source,rows[i+1],geometry,a08_mask_snapshot)
 			if villages.take(source,rows[i+1],geometry,edges,forest):continue
 			if source=="wheat/village.bin" and rows[i+1]==11943514:
 				preload("res://terrain/places/mai_verges.gd").pumpkin_path(geometry)
@@ -1101,7 +1301,17 @@ func detailed(rows, files, limit:=FULL_BATCH):
 				Sakura.mask(source,rows[i+1],geometry)
 				if not edges.is_empty():Sakura.mask(source,rows[i+1],edges)
 				if geometry[0].is_empty() and (edges.is_empty() or edges[0].is_empty()):continue
-			if craft.take(source,rows[i+1],geometry,edges,forest):continue
+			if A08Legacy.craft_pending(source,rows[i+1],a08_mask_snapshot):
+				if craft.capture.is_valid():
+					craft.take(source,rows[i+1],geometry,edges,forest)
+					A08Legacy.trim(source,rows[i+1],geometry,a08_mask_snapshot)
+				else:
+					var craft_fault:=A08Legacy.take_crafted(craft,source,rows[i+1],geometry,edges,forest,a08_mask_snapshot)
+					if not craft_fault.is_empty():
+						mai_job_status["fault"]=craft_fault
+						return []
+					continue
+			elif craft.take(source,rows[i+1],geometry,edges,forest):continue
 			if mat==0 and city_courses.books.has(source):
 				if city_courses.plaster.has(source) and city_courses.plaster[source].has(rows[i+1]):
 					preload("res://terrain/hand/coast_plaster.gd").remove_chips(geometry)
@@ -1140,12 +1350,25 @@ func detailed(rows, files, limit:=FULL_BATCH):
 			if source=="wheat/village.bin" or source=="terrain/places/junctions.bin":
 				preload("res://terrain/places/mai_sample.gd").remove_old(rows[i+1],geometry)
 			if source=="wheat/village.bin" and rows[i+1]==11943514:
-				preload("res://terrain/places/mai_verges.gd").hedge(geometry,meshes)
+				preload("res://terrain/places/mai_verges.gd").hedge(geometry,meshes) # Original fallback only.
 			if source=="wheat/village.bin" or source=="terrain/places/junctions.bin":
 				preload("res://terrain/places/mai_slope.gd").remove_old(rows[i+1],geometry)
 				preload("res://terrain/places/mai_stone.gd").remove_old(rows[i+1],geometry)
+			# Old production fixed spans and intermediate counts remain original.
+			if mai_ready_snapshot:
+				if not _mai_batch2_cut_late(source,rows[i+1],geometry,mai_job_status):return []
+				if source=="wheat/village.bin" and rows[i+1] in [7228955,21237359]:
+					A12Fixtures.retire(rows[i+1],geometry)
+					if not edges.is_empty():A12Fixtures.retire(rows[i+1],edges)
 			if source=="wheat/village.bin" and rows[i+1]==11943514:
-				preload("res://terrain/places/mai_verges.gd").hedge(geometry,meshes,true)
+				preload("res://terrain/places/mai_verges.gd").hedge(geometry,meshes,true) # Original fallback only.
+			# Cobbles and the ten A08 Stone faces are already in the combined adapter.
+			if source=="wheat/village.bin" and rows[i+1]!=5577270:
+				var old_count:=int(geometry[0].size()/36)
+				A08Legacy.trim(source,rows[i+1],geometry,a08_mask_snapshot)
+				if mai_ready_snapshot and rows[i+1]==11943514 and old_count-int(geometry[0].size()/36)!=7901:
+					mai_job_status["fault"]="A08 old hedge exact owner count changed after corridor: %d"%(old_count-int(geometry[0].size()/36))
+					return []
 			if source=="wheat/homes.bin" and rows[i+1]==1994643:
 				preload("res://terrain/places/mai_verges.gd").attic(geometry)
 			if (source=="wheat/village.bin" and rows[i+1] in [4657422,5008170,5714268,5735881]) or (source=="terrain/places/junctions.bin" and rows[i+1] in [6514775,7010570]):
@@ -1497,6 +1720,7 @@ func update_star(eye: Vector3):
 func _process(_dt):
 	var camera = get_viewport().get_camera_3d()
 	if camera:
+		if is_instance_valid(direct_a08):direct_a08.follow(camera.global_position,get_parent(),scenery_scale,horizon_scale,flight_radius())
 		var rolled:float=get_parent().get_meta("storm_furl",0.)
 		sail_phase=fposmod(sail_phase+_dt*.24*(1.-rolled),TAU)
 		if sail_slot>=0:
@@ -1519,9 +1743,16 @@ func _process(_dt):
 			lock.unlock()
 			if resume:
 				wake.post()
-			uploading = [output[0], output[1], Node3D.new()]
+			if not String(output[3]).is_empty():
+				_mai_batch2_hold_result(int(output[0]),int(output[2]),output[3])
+				continue
+			uploading = [output[0],output[1],Node3D.new(),output[2]]
 		var key = uploading[0]
 		var parent = uploading[2]
+		if _mai_batch2_ground_key(int(key)) and int(uploading[3])!=mai_batch2_generation:
+			parent.free()
+			uploading.clear()
+			continue
 		if not wanted.has(key) or (key < 0 and active.has(~key) and wanted.has(~key)):
 			parent.free()
 			uploading.clear()

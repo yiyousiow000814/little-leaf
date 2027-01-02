@@ -8,12 +8,23 @@ const WINDOWS = ["qiaotou","luoyu","wheat","nanmai","dongcha","huwei","dukou","s
 const MAI_MOVES={"11042":Vector3(-2.38,0,-5.23),"11066":Vector3(1.79,0,-.59),"11082":Vector3(4.10,0,3.28)}
 const MAI_LANDINGS={"11059":1.36,"11063":.34}
 const FerryYard=preload("res://terrain/places/ferry_yard.gd")
+# Exact author 7c39c1fe joint fixture schedule, bound to the immutable
+# original 44-row parking table. Row ordinals are zero-based, not object IDs.
+const MAI_PARKING_SOURCE="wheat/village.bin"
+const MAI_PARKING_SHA256="b98f5f8144ca6ee4380713a815d598895b165517a2bdb0baec5dba6f3e71e523"
+const MAI_PARKING_DELETE=[10,16,18,21,22,24,25,26,29,30,32,33,34,35,36,37,38,39,40,41,42,43]
+const MAI_PARKING_MOVE={12:Vector3(0,.125,0),14:Vector3(-.02,.004,-.02),15:Vector3(-.03,0,0),17:Vector3(0,-.021,0),19:Vector3(-.07,.114,-.19),20:Vector3(0,.56,0),23:Vector3(-.02,-1.417,0)}
+# Author 00:40: row 11 stays at gate 48; 13/31 already match the final XZ.
+# Row 28 is the pre-existing A07 skip. Row 43 is a zero-span runtime car,
+# explicitly removed by row, not attributed to the retired baked #914.
 var shifts={}
 var windows={}
 var shells={}
 var props={}
 var redirects={}
 var live={}
+var mai_parking_live_mode:=false
+var mai_parking_failed:=false
 
 static func survey(slug:String)->Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(DIR+slug+"_survey.json"))
@@ -70,10 +81,27 @@ func reserve(materials,maps):
 		props[dir+"village.bin"]=info
 		if info.has("overlay"):redirects.get_or_add(info.overlay,{})[int(info.key)]=dir+"village.bin"
 
-func park(node,info,sky,registration:int):
+# Before accepting any geometry snapshot, confirm the loaded parking poses
+# equal the full unchanged author-base survey (all 44 rows, every field).
+func mai_author_parking_ready()->bool:
+	return props.has(MAI_PARKING_SOURCE) and _mai_author_parking_info_valid(props[MAI_PARKING_SOURCE])
+
+func _mai_author_parking_info_valid(info:Dictionary)->bool:
+	if FileAccess.get_sha256(DIR+"wheat_survey.json")!=MAI_PARKING_SHA256:return false
+	var stock=survey("wheat")
+	return info.has("cars") and info.cars is Array and info.cars.size()==44 and stock.has("cars") and info.cars==stock.cars
+
+func park(node,info,sky,registration:int,mai_author_ready:=false)->bool:
+	if mai_author_ready and not _mai_author_parking_info_valid(info):
+		push_error("Maiqiu author parking source differs from the frozen 44-row survey")
+		return false
 	const Car=preload("res://terrain/leafcar/vehicle.gd")
 	const Paint=preload("res://terrain/places/snowgate_cars.gd").COLOURS
-	for row in info.cars:
+	for index in info.cars.size():
+		var row=info.cars[index]
+		if mai_author_ready and index in MAI_PARKING_DELETE:
+			registration+=1
+			continue
 		if row[7]==152642 and absf(row[1]-10083.75)<.01:
 			var pose=Transform3D(Basis(Vector3.UP,-PI*.5+.153),FerryYard.SPACE)
 			FerryYard.park(node,pose,registration)
@@ -91,7 +119,9 @@ func park(node,info,sky,registration:int):
 		car.fleet_paint=Color(Paint[row[0]])
 		var up=Vector3(-row[5],1.,-row[6]).normalized()
 		var orient=Basis(Quaternion(Vector3.UP,up))*Basis(Vector3.UP,-PI*.5-row[4])
-		car.transform=Transform3D(orient,Vector3(row[1],row[2]-.003,row[3]))
+		var origin:=Vector3(row[1],row[2]-.003,row[3])
+		if mai_author_ready:origin+=MAI_PARKING_MOVE.get(index,Vector3.ZERO)
+		car.transform=Transform3D(orient,origin)
 		node.add_child(car)
 		var body=StaticBody3D.new()
 		body.collision_layer=16
@@ -102,6 +132,18 @@ func park(node,info,sky,registration:int):
 		hull.position.y=.81
 		body.add_child(hull)
 		car.add_child(body)
+	return true
+
+# A post-install source inconsistency is a sticky acceptance failure, not
+# permission to mount the legacy cars over an already published snapshot.
+# The coordinator owns rollback; remove only this inconsistent parking root.
+func _reject_mai_parking(parent,reason:String)->void:
+	if mai_parking_failed:return
+	mai_parking_failed=true
+	var coordinator=parent.get_parent().get("mai_batch2")
+	if is_instance_valid(coordinator) and coordinator.has_method("reject_entries"):
+		coordinator.reject_entries(reason)
+	else:push_error(reason)
 
 func focus(parent,eye:Vector3):
 	if "--lamp-baseline" in OS.get_cmdline_user_args():return
@@ -110,17 +152,42 @@ func focus(parent,eye:Vector3):
 		var b=info.bounds
 		var pt=Vector2(eye.x,eye.z)
 		var dist=pt.distance_to(pt.clamp(Vector2(b[0],b[1]),Vector2(b[2],b[3])))
+		# Places publishes this flag for the same generation of the authored
+		# geometry snapshot. Never suppress another village or activate cars
+		# from an unaccepted source. Reconcile only on that generation switch.
+		var mai_ready:bool=source==MAI_PARKING_SOURCE and parent.mai_batch2_install_ready and parent.mai_joint_snapshot.valid and parent.mai_batch2_pair_ready
+		if source==MAI_PARKING_SOURCE and mai_parking_failed:continue
+		var rebuild:bool=source==MAI_PARKING_SOURCE and live.has(source) and mai_parking_live_mode!=mai_ready and dist<=420.
 		if live.has(source):
 			if dist>420.:
-				live[source].queue_free()
+				if source==MAI_PARKING_SOURCE:
+					var old:Node3D=live[source]
+					parent.remove_child(old)
+					old.free()
+				else:live[source].queue_free()
 				live.erase(source)
-		elif dist<370.:
+			elif rebuild:
+				# Remove visuals and physics synchronously before publishing any
+				# replacement root. Never let the old and new trees coexist.
+				var old:Node3D=live[source]
+				parent.remove_child(old)
+				old.free()
+				live.erase(source)
+				if mai_ready and not _mai_author_parking_info_valid(info):
+					_reject_mai_parking(parent,"Maiqiu parking generation rejected: invalid source")
+					continue
+		if not live.has(source) and (dist<370. or rebuild):
 			var node=Node3D.new()
 			node.name="Parking_"+source.get_base_dir().get_file()
 			parent.add_child(node)
-			park(node,info,parent.get_parent().sky,4100+100*props.keys().find(source))
+			if not park(node,info,parent.get_parent().sky,4100+100*props.keys().find(source),mai_ready):
+				parent.remove_child(node)
+				node.free()
+				if mai_ready:_reject_mai_parking(parent,"Maiqiu parking mount rejected: invalid source")
+				continue
 			if source=="wheat/dukou/village.bin":FerryYard.new().mount(node)
 			live[source]=node
+			if source==MAI_PARKING_SOURCE:mai_parking_live_mode=mai_ready
 
 func driveway(key,geo):
 	var packet=windows["wheat/nanmai/homes.bin"]

@@ -1,0 +1,856 @@
+{
+  "source_ref": "b9f2267eb9850030233cd64776f4c4145995bd86",
+  "source_path": "docs/design/world/codex/麦丘村/三家里面/模型/rooms",
+  "prior_source_ref": "cd550a02e1cb21732cafb89e80c88a70af2dde3a",
+  "materialized_base": "71050466ead54ef9bbecead186a838ece4e93438",
+  "old_game_rooms": "b10ff2de782fbd28fb297ba5b74a6b04896b44f9",
+  "new_game_rooms": "1af37f311eaa31fd74fac91a6b6853641cd3dc15",
+  "review_only_tree": "4bbf91fb6c48c204289197549ee6a003ff7a46b0",
+  "base_guard": "cb76da4e077ffa7d04d216924280b58f2545df99",
+  "v7_guard_if_base_unchanged": "3e68cc15024fc52b8adf67f0c3e0f1c8072a6505",
+  "direct_room_scene_audit": [
+    {
+      "path": "maiqiu_11051/K1_store/K1_store.tscn",
+      "sha": "c4988b4999ec292aa1a3122a7e7505f0c00a0b8b",
+      "n": 115,
+      "refs": 76,
+      "absent": [],
+      "light0": true,
+      "light1": true,
+      "floor": true
+    },
+    {
+      "path": "maiqiu_11051/S1_living/S1_living.tscn",
+      "sha": "ca0eea1216ed2fdad6aa8eceb55a81c5573f4999",
+      "n": 108,
+      "refs": 95,
+      "absent": [],
+      "light0": true,
+      "light1": true,
+      "floor": true
+    },
+    {
+      "path": "maiqiu_11051/S2_kitchen/S2_kitchen.tscn",
+      "sha": "b847e60538602455c03dcea2170cd77666ec65ec",
+      "n": 98,
+      "refs": 88,
+      "absent": [],
+      "light0": true,
+      "light1": true,
+      "floor": true
+    },
+    {
+      "path": "maiqiu_11051/S3_passage/S3_passage.tscn",
+      "sha": "73c04c62a949d772f5624c67f5e4ed9121864c06",
+      "n": 44,
+      "refs": 37,
+      "absent": [],
+      "light0": true,
+      "light1": true,
+      "floor": true
+    },
+    {
+      "path": "maiqiu_11051/S4_bedroom/S4_bedroom.tscn",
+      "sha": "928704c5dcc2ddce244535f99f9777328b76c0ba",
+      "n": 57,
+      "refs": 55,
+      "absent": [],
+      "light0": true,
+      "light1": true,
+      "floor": true
+    },
+    {
+      "path": "maiqiu_11051/S5_bath/S5_bath.tscn",
+      "sha": "1077ca5a54d5d96dbaa77dbebb59495b48cff41f",
+      "n": 44,
+      "refs": 46,
+      "absent": [],
+      "light0": true,
+      "light1": true,
+      "floor": true
+    },
+    {
+      "path": "maiqiu_11051/S6_children/S6_children.tscn",
+      "sha": "a8991bddc9d3f52d093ed0f9296aa048a01aeaba",
+      "n": 72,
+      "refs": 69,
+      "absent": [],
+      "light0": true,
+      "light1": true,
+      "floor": true
+    },
+    {
+      "path": "maiqiu_11082/R1_living/R1_living.tscn",
+      "sha": "a7b976c044a512a307ccae1278d1258f53398c4e",
+      "n": 74,
+      "refs": 73,
+      "absent": [],
+      "light0": true,
+      "light1": true,
+      "floor": true
+    },
+    {
+      "path": "maiqiu_11082/R2_kitchen/R2_kitchen.tscn",
+      "sha": "01a02a8a9344e171fbeddc0e923e2d771192d360",
+      "n": 121,
+      "refs": 97,
+      "absent": [],
+      "light0": true,
+      "light1": true,
+      "floor": true
+    },
+    {
+      "path": "maiqiu_11082/R3_passage/R3_passage.tscn",
+      "sha": "7524b629a5c46ed73e1ac54cadb7db98b45dcd24",
+      "n": 32,
+      "refs": 28,
+      "absent": [],
+      "light0": true,
+      "light1": true,
+      "floor": true
+    },
+    {
+      "path": "maiqiu_11082/R4_bedroom/R4_bedroom.tscn",
+      "sha": "6475ef54a989cb745d23a9d0822cf3c807f2bbf9",
+      "n": 42,
+      "refs": 44,
+      "absent": [],
+      "light0": true,
+      "light1": true,
+      "floor": true
+    },
+    {
+      "path": "maiqiu_11082/R5_bath/R5_bath.tscn",
+      "sha": "9e35ff3f92ab7d97c6173c9e67d650bfc5216de1",
+      "n": 43,
+      "refs": 44,
+      "absent": [],
+      "light0": true,
+      "light1": true,
+      "floor": true
+    },
+    {
+      "path": "maiqiu_11082/R6_store/R6_store.tscn",
+      "sha": "adddc768cf312d40723f52bd9dfd91cc7ff2c8ea",
+      "n": 76,
+      "refs": 49,
+      "absent": [],
+      "light0": true,
+      "light1": true,
+      "floor": true
+    },
+    {
+      "path": "maiqiu_11084/T1_living_kitchen/T1_living_kitchen.tscn",
+      "sha": "7c095f19af946fc0ae6d84262e4f40fd83b30b2a",
+      "n": 138,
+      "refs": 108,
+      "absent": [],
+      "light0": true,
+      "light1": true,
+      "floor": true
+    },
+    {
+      "path": "maiqiu_11084/T2_bath_laundry/T2_bath_laundry.tscn",
+      "sha": "e709cd4bdcabe8798e5b9eff6f0db85959e80f26",
+      "n": 66,
+      "refs": 61,
+      "absent": [],
+      "light0": true,
+      "light1": true,
+      "floor": true
+    },
+    {
+      "path": "maiqiu_11084/T3_passage/T3_passage.tscn",
+      "sha": "f7b4bcfaaea3589538cf0f5b2185a9e2a49c1e3b",
+      "n": 18,
+      "refs": 21,
+      "absent": [],
+      "light0": true,
+      "light1": true,
+      "floor": true
+    },
+    {
+      "path": "maiqiu_11084/T4_bedroom/T4_bedroom.tscn",
+      "sha": "2403e17910f3f6323a563a3faded3b5478fb9928",
+      "n": 81,
+      "refs": 75,
+      "absent": [],
+      "light0": true,
+      "light1": true,
+      "floor": true
+    }
+  ],
+  "changed_files": [
+    {
+      "path": "check_rooms.gd",
+      "before": "658a43f36798433f7ed48ddd1cd26b103896bebd",
+      "after": "600482fc5759cc974626f39fda1d3c932aa2bddd"
+    },
+    {
+      "path": "maiqiu_11051/S1_living/S1_living.tscn",
+      "before": "ecead704da6d1b6f75f0b84adb0be1cfb16ff1b9",
+      "after": "ca0eea1216ed2fdad6aa8eceb55a81c5573f4999"
+    },
+    {
+      "path": "maiqiu_11051/S2_kitchen/S2_kitchen.tscn",
+      "before": "f7f9ebcbab943daf04fe39a59c85136cd8f5dde6",
+      "after": "b847e60538602455c03dcea2170cd77666ec65ec"
+    },
+    {
+      "path": "maiqiu_11051/S3_passage/S3_passage.tscn",
+      "before": "ee220f0a416a2e6016c220226d0e30e7708b1553",
+      "after": "73c04c62a949d772f5624c67f5e4ed9121864c06"
+    },
+    {
+      "path": "maiqiu_11051/S4_bedroom/S4_bedroom.tscn",
+      "before": "d32019eb10986bf0067873cee50ce7a6e8e2eb5e",
+      "after": "928704c5dcc2ddce244535f99f9777328b76c0ba"
+    },
+    {
+      "path": "maiqiu_11051/S5_bath/S5_bath.tscn",
+      "before": "ad5445b8495ae589e7e9984e81e91f7c27dbb012",
+      "after": "1077ca5a54d5d96dbaa77dbebb59495b48cff41f"
+    },
+    {
+      "path": "maiqiu_11051/S6_children/S6_children.tscn",
+      "before": "4c062f0c1601e2fd3374d7ead1c1764723b38191",
+      "after": "a8991bddc9d3f52d093ed0f9296aa048a01aeaba"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_厨房前.res",
+      "before": "c15f1b44c2a5df0a171734779f0d92a2f33022cc",
+      "after": "d9c8d3cd88db60665f3bef46b3aaca63ff3f4206"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_厨房右.res",
+      "before": "5b5a0897a16389b419ce0a62a46273d4b26c2645",
+      "after": "5a6d4ad51ddf2b039e5151dabd7b3660618bf00b"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_厨房后.res",
+      "before": "66b6890530182a52086c27810a69bf7bbe380b17",
+      "after": "4e48c6d9ff8e23cf753478382ba5d0831e42678e"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_厨房左.res",
+      "before": "6d333e0b5aba78199d685cafe4bf8fce5d111ed1",
+      "after": "0e11e139349b232e5f84ddb89e384a9df28277e3"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_右卧室前.res",
+      "before": "52773bed1fee9e28f984eb9e7d16ebf1e0f6039c",
+      "after": "a81cd0597c4b4ef3cfc464bceb44ca810897ae5d"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_右卧室右.res",
+      "before": "ebb8419356048f410d4a309f244d0dd59bad4900",
+      "after": "4407376d765d12fbe8b72831a626626900af4517"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_右卧室后.res",
+      "before": "2a35cfd39aac82ba911f4451761a536b29e72c1b",
+      "after": "7896749c07790e7df55a402c6a0162e669cfe5a3"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_右卧室左.res",
+      "before": "3c6d4331a2bbb95ae33dce3ba47c12b59c890251",
+      "after": "052caf5cb0595f875e0d5ea5b4b54072df7baac7"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_客厅前.res",
+      "before": "28955ff680d1b59649cf134bc2c4ed7e91b2d2e4",
+      "after": "8c3fab828044c1f3a6cca4765de44e5d7340c214"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_客厅右.res",
+      "before": "fe107d324fcdea47a9ca55ca6ff8c31ff34029d6",
+      "after": "dab6fa7850350b06306c264698ab885b4f1bc703"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_客厅后.res",
+      "before": "e34bc1314886afb92ca007d6b0ebb20b7875eb43",
+      "after": "cdfbec8f426a3f283b92cfcf98984743bd234920"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_客厅左.res",
+      "before": "32d9accd20834e3f8a7f0c503301b8bc880009a1",
+      "after": "f8cb014d55e126d3a33168aa1969d769d65fb3d2"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_左卧室前.res",
+      "before": "7051fe4ec78bed494570c1b5c4390be253699e7c",
+      "after": "57edff5e3e8c7b1c2aeb03815a76683e9566d036"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_左卧室右.res",
+      "before": "d61d3ae0edf336dfad57af31fdc670f41f511140",
+      "after": "79e3dc028c71a9f0cf78b883100a0302ab1debcc"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_左卧室后.res",
+      "before": "58b6e8937fd8afc562a300812130e4cf9a8332a5",
+      "after": "f7d0f95ff3eae4e8f88d776571ed2ccaa2c21b3d"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_左卧室左.res",
+      "before": "aacd16e48803fe589b40d31061e3dff816539704",
+      "after": "6e065b7b7870a2a13295e282a51c8036f1010139"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_库房前.res",
+      "before": "825b0ecb11acbbddf8d409cf5951cc4615356c86",
+      "after": "328fd6770094bee48c7289c4d879937008bf7caa"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_库房右.res",
+      "before": "13e992d6d034c5a592b8a6ddc4abefb6c681c068",
+      "after": "eaecc5a8d5961bee6ad27155dcc0421f4d04eb3c"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_库房后.res",
+      "before": "ed444b49b6c99b9c95feaa2e81136bc4727bd4f3",
+      "after": "2030444c70a243b159e1b1d74880b590b7b6606b"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_库房左.res",
+      "before": "0014a34a4cd7666a97bebb39f25592eaef08738e",
+      "after": "792bd47de8a39e5b42dc3bc6cc4d26059d754b38"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_楼梯井_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.res",
+      "before": "42260412a064b185e539890b0b19f6972d10aa96",
+      "after": "89b6b0e240b167a2e12ebc371f7da668e80263c3"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_洗澡间前.res",
+      "before": "b1021ee1fa0396662c95a4974453b8b98d753ba9",
+      "after": "b40b50cc93b69149a3617dda4964c41bb31ef1c3"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_洗澡间右.res",
+      "before": "f507b6fd79d092d9727e65b11fdee78fd1a159b4",
+      "after": "d8dbed76fd093c1e963809b384f2e19eb4b2815a"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_洗澡间后.res",
+      "before": "de06b43707e7599e105722cbaf9e4abc57e21792",
+      "after": "cda37dff50ebe1fb77a29e3a1f0b070bc105c2b5"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_洗澡间左.res",
+      "before": "361473a24eeaaf209be3c94cea6ea117a626cca9",
+      "after": "903b2af03d69581e7dbafc111a46c1f9af953c78"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_过道前.res",
+      "before": "00bc1a70724239204ee39aff713a77802cfe0f16",
+      "after": "b09edb48f5b469f1ad3830ad2a7c076476b1037d"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_过道右.res",
+      "before": "b93bd0e918fcad8b50638a3d8e137636161bd153",
+      "after": "48c467c8f9c61428bd772133e56a264cec05aadc"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_过道后.res",
+      "before": "207314588adeaef1072b3337d0e0b303b2cb145a",
+      "after": "dbabc1a348c34ebe3e96c89ee4f578099f4719d6"
+    },
+    {
+      "path": "maiqiu_11051/shell/墙_过道左.res",
+      "before": "66f8111bf25362d4d0107b4aaa233c968824abc9",
+      "after": "55eda3853be3e1c8f8759a5f2b337345d885d3ee"
+    },
+    {
+      "path": "maiqiu_11051/shell/顶_厨房.res",
+      "before": "acf23e739518a61843e806a90b36564a9c9bcd1a",
+      "after": "f948386d0b1aacaba9d4f618fb8aa4c06815297f"
+    },
+    {
+      "path": "maiqiu_11051/shell/顶_右卧室.res",
+      "before": "be86b83da67db07ac83c854f77cae21294812e69",
+      "after": "de276535638bba5b476af7b6c039b279f6a73787"
+    },
+    {
+      "path": "maiqiu_11051/shell/顶_客厅.res",
+      "before": "6cf4d26422f73b2ee09df6bf3b93cd757b672efc",
+      "after": "7152e6df9962d94d7e934b5d46fed65dea7cab71"
+    },
+    {
+      "path": "maiqiu_11051/shell/顶_左卧室.res",
+      "before": "e0378f860ba6ef11cdaf4b537de8b7b99229b759",
+      "after": "83b38c7f0c24cc64fdaae77a3357d7d187ea34e7"
+    },
+    {
+      "path": "maiqiu_11051/shell/顶_库房.res",
+      "before": "4e48a4ed2a59bdef6be5d2fb427914cfd746f582",
+      "after": "1face1d707a69148a7c5f2a8c22183f00b9b2df5"
+    },
+    {
+      "path": "maiqiu_11051/shell/顶_洗澡间.res",
+      "before": "6f06f2e435117ccceff9f6681b306cc6b63ebd4f",
+      "after": "e61d945af8332325a82a5bb3c62d0fb5ceb94c7d"
+    },
+    {
+      "path": "maiqiu_11051/shell/顶_过道.res",
+      "before": "1065bee1f33a1263bc658e75e8bf9649cb92f766",
+      "after": "e508c36aa3964525b0b56a662d8d643dc7d3bb87"
+    },
+    {
+      "path": "maiqiu_11082/R1_living/R1_living.tscn",
+      "before": "07007da94d192acd612bc9b3e0ec84355ea86320",
+      "after": "a7b976c044a512a307ccae1278d1258f53398c4e"
+    },
+    {
+      "path": "maiqiu_11082/R2_kitchen/R2_kitchen.tscn",
+      "before": "0fe3700c441915da0ea27a4a9cc93e92113e1dd8",
+      "after": "01a02a8a9344e171fbeddc0e923e2d771192d360"
+    },
+    {
+      "path": "maiqiu_11082/R3_passage/R3_passage.tscn",
+      "before": "132b7c28853f2c1e967291451b648c97d18149eb",
+      "after": "7524b629a5c46ed73e1ac54cadb7db98b45dcd24"
+    },
+    {
+      "path": "maiqiu_11082/R4_bedroom/R4_bedroom.tscn",
+      "before": "ffca05114520048cbb04c869aeb0927c4070f754",
+      "after": "6475ef54a989cb745d23a9d0822cf3c807f2bbf9"
+    },
+    {
+      "path": "maiqiu_11082/R5_bath/R5_bath.tscn",
+      "before": "6a7df795a5fc4023c79b55cfbdef51fbeae538aa",
+      "after": "9e35ff3f92ab7d97c6173c9e67d650bfc5216de1"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_卧室前.res",
+      "before": "5ad5506e8b2ed38f3fc992678ff0eb6a29e913d8",
+      "after": "ed0ce9abd0d62a291a9d15e05cb340681f10d538"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_卧室右.res",
+      "before": "69b7723fce127756d75414a4811c69178a3807a3",
+      "after": "bf2d3265c3b132a9b557ee388ea09c8298c2c3cc"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_卧室后.res",
+      "before": "fbebb82783fcac6b9597fb06571a9e515c66df9b",
+      "after": "4c49ae5c5360c3794c15cf352c375642ed4a2803"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_卧室左.res",
+      "before": "08b9c445e81c1d5c6f05a56a93edac0072bed69e",
+      "after": "3eb00b7d4eff0010b213b5dd12f4b83d7c5dff72"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_厨房前墙带窗洞.res",
+      "before": "8925f4afd6bed7ba117b36f0735b968d64288a08",
+      "after": "cf5bcc3f4c9d9fc2c9e9366e7476c5e17206b6a7"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_厨房右墙.res",
+      "before": "bcb4d9198ce9de62b4e518f065427ddcbe022210",
+      "after": "6cfe6ec25c1d87affeabcc3e4145a3e179bea969"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_厨房后墙.res",
+      "before": "1eb1018021c3d6cbeb1e2034895cb5ab9aeca5c1",
+      "after": "9d7e808df421109d98b0f6139d7a5025cb18ea87"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_厨房左墙带门洞.res",
+      "before": "35f82f2b1513458802529f5204250d8264231b98",
+      "after": "86dd2fca0f1b70e1d9b2696478b74f12565cd0a3"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_客厅前.res",
+      "before": "3fbe635859d7a742e920c17727f5aa55110d418c",
+      "after": "09d199a026c7d64da0c1cda274a8ec0ba61f4e6c"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_客厅右.res",
+      "before": "6ea284392595baf0e7e98d539819852133090437",
+      "after": "f33f381c20ecdbced33164a8e0f3827144ee7374"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_客厅后.res",
+      "before": "f1d3e4d02db3ab0231ea72490b36b1d9fac93790",
+      "after": "9bbf1426c09290f084d7197690ecd7804cf6119c"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_客厅左.res",
+      "before": "6385422105ef13a51662a456c18bcc208634d6c1",
+      "after": "4cabefe3c325e515568af5339b8822ce80ad5b08"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_放粮食的房间前.res",
+      "before": "74031dfb59bb58123174291d76314c4e796ef361",
+      "after": "73e9b3f6a925047fb130b657bc46c4d401d784c2"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_放粮食的房间右.res",
+      "before": "540f7912285b337494d6a850d387b8cd8e6de954",
+      "after": "487d7189d720adb5dd4e6c31b33f3f28073abfbe"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_放粮食的房间后.res",
+      "before": "c10fd4a48f310b29bf98fb6ec4b9f3c642916aef",
+      "after": "1c2480b0817be02e2274fcfbf1a4c45f72a66628"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_放粮食的房间左.res",
+      "before": "3af7d90702dfbf907ab71e9e9a268e48e836a620",
+      "after": "d98e7a5f898c07646a9a69e62d0489d70fbd1944"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_洗澡间前.res",
+      "before": "443a36cafa3f93d0d8e0328ac1747fabf5cef173",
+      "after": "f47d0eba95ef1eff25786c8abb8d65b503dea356"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_洗澡间右.res",
+      "before": "6fe7d032557f1c8bdaceea9e6eba53723df2f615",
+      "after": "c710e4b7582e702d7a7d1db14404c5867c06f22a"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_洗澡间后.res",
+      "before": "5549f9112ba4147440e1377af5c216b9e31209d7",
+      "after": "8169b71e02eb204fc93105418aac32e0080236b5"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_洗澡间左.res",
+      "before": "b78eb74cf2aefd53403486fe84287c38d1a96c72",
+      "after": "9f3f57c23f483cfdb7f9fbcdea54d8e9b3a40067"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_过道前.res",
+      "before": "924c7d026eb41a1713e420281d6f846bfb7f4749",
+      "after": "7f912bfd6e990f9d7770e494670665362d32781a"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_过道右.res",
+      "before": "a983bca107a083e848322101888dfe8409a989b9",
+      "after": "594eef7c2fd6eccd433614910532eac79adf3944"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_过道后.res",
+      "before": "6b70077a33ca15ed5884358e2ce8a4051f8481c1",
+      "after": "3ce4dc506b2a5f18531a95fc36659e9c27af653d"
+    },
+    {
+      "path": "maiqiu_11082/shell/墙_过道左.res",
+      "before": "c9186c7df1b1d2d8a76c5eab6b39f9c3db076344",
+      "after": "4de5b690a13370df35108c8c5afebea85e3cd5c1"
+    },
+    {
+      "path": "maiqiu_11082/shell/顶_卧室.res",
+      "before": "239f63f1ed18ee370b31985e9daa1a374272d101",
+      "after": "7ffa129d5ca2d59817f694998d99f81adaecf263"
+    },
+    {
+      "path": "maiqiu_11082/shell/顶_厨房木板.res",
+      "before": "c3954a3ef8f91bed02744149827133a062e7c503",
+      "after": "953066b7ed2562a39dc30f47d8152a7b8ec6ca61"
+    },
+    {
+      "path": "maiqiu_11082/shell/顶_客厅.res",
+      "before": "4a2091f481aa0d8db63437d0ba6f87caefe5d33a",
+      "after": "36cce567a974ae1d2956b6d025ce81ee5a7086fb"
+    },
+    {
+      "path": "maiqiu_11082/shell/顶_放粮食的房间.res",
+      "before": "c7c4b690434918e5448ae2e4890f125630c7323f",
+      "after": "75f53dbd40d77ea312b1bb6bad988cc479811a79"
+    },
+    {
+      "path": "maiqiu_11082/shell/顶_洗澡间.res",
+      "before": "939cbe70b1f11e85a893f2c7b93db68980dbf0e3",
+      "after": "f34ae9547db55edc157de8816edbf15bf1cc9cfb"
+    },
+    {
+      "path": "maiqiu_11082/shell/顶_过道.res",
+      "before": "1d25526d9e15ccebd20aa0d75058566f612a6dae",
+      "after": "afae1a879b97abd1ca13c164050c0ebd464ee978"
+    },
+    {
+      "path": "maiqiu_11084/T1_living_kitchen/T1_living_kitchen.tscn",
+      "before": "8e1c9aee5699994f008058895386cd8d93d8c48c",
+      "after": "7c095f19af946fc0ae6d84262e4f40fd83b30b2a"
+    },
+    {
+      "path": "maiqiu_11084/T2_bath_laundry/T2_bath_laundry.tscn",
+      "before": "e4fe741895b1453dddedecc7178b4aa8c26be3fe",
+      "after": "e709cd4bdcabe8798e5b9eff6f0db85959e80f26"
+    },
+    {
+      "path": "maiqiu_11084/T3_passage/T3_passage.tscn",
+      "before": "77439524b944e6c9a26a3cbc9c0bce1ed533b294",
+      "after": "f7b4bcfaaea3589538cf0f5b2185a9e2a49c1e3b"
+    },
+    {
+      "path": "maiqiu_11084/T4_bedroom/T4_bedroom.tscn",
+      "before": "33bc3af29ea37b5318bc8673a029b3941e2daa00",
+      "after": "2403e17910f3f6323a563a3faded3b5478fb9928"
+    },
+    {
+      "path": "maiqiu_11084/shell/墙_卧室前.res",
+      "before": "7171ecdf4f1a94543e7a57576170ef3d0d0becf7",
+      "after": "876757df9c35e8424d277cc9c3b5037b44cbda1c"
+    },
+    {
+      "path": "maiqiu_11084/shell/墙_卧室右.res",
+      "before": "dfbaa4edb6141e28f2439037b2e1c13d66a5f4f1",
+      "after": "be7c24dcef2b99e7583d48f44bc74a0e4cdff5df"
+    },
+    {
+      "path": "maiqiu_11084/shell/墙_卧室后.res",
+      "before": "ed8dcba79f76b66707abd544ae2c25068f554423",
+      "after": "2a3a050ee1845d1fc54e27d0ffc0f58a0b4124eb"
+    },
+    {
+      "path": "maiqiu_11084/shell/墙_卧室左.res",
+      "before": "e1eb9f064b386b17cf882cfe1fe98d3272e7ec27",
+      "after": "eaaca6619284e15ba8dbb30723a350f2ff9b6436"
+    },
+    {
+      "path": "maiqiu_11084/shell/墙_客厅和厨房前.res",
+      "before": "01d0c625b1492cf6e347a0790bf61df846513231",
+      "after": "007e4d1904f6d69eeb64a6d85caa0ca2b271662b"
+    },
+    {
+      "path": "maiqiu_11084/shell/墙_客厅和厨房右.res",
+      "before": "fada18871d7c8c983bf7b8209d03cde16c4c667e",
+      "after": "a0a7e57ae81a86c357441645ecd85c3c34e2192a"
+    },
+    {
+      "path": "maiqiu_11084/shell/墙_客厅和厨房后.res",
+      "before": "d2dd231e87bf9dc81d78d28a63cf740481c31c30",
+      "after": "384eca8fd25b653441d35695a2fee8e3735ee528"
+    },
+    {
+      "path": "maiqiu_11084/shell/墙_客厅和厨房左.res",
+      "before": "fdb5b02dc5375329391bea558342e43283935f10",
+      "after": "7723300ad791b1351b4bb3451c170bd5a93ad788"
+    },
+    {
+      "path": "maiqiu_11084/shell/墙_小过道前.res",
+      "before": "fec05d6535e8c542408788a423da8a9ef8d4cd99",
+      "after": "dc363f5bfaed11d69cd52d778b9df0232a468d72"
+    },
+    {
+      "path": "maiqiu_11084/shell/墙_小过道右.res",
+      "before": "0f40bfefd24a7b4eae3c8cf2b09846275fca1b7c",
+      "after": "007291dab9aba15d646f2e16bca47004bd7fd3c8"
+    },
+    {
+      "path": "maiqiu_11084/shell/墙_小过道后.res",
+      "before": "3e6d9a370b5a23ae0ac3d885d896b0fa0d93b1eb",
+      "after": "85d713dd9aead8865fbd84453426f95484f7833c"
+    },
+    {
+      "path": "maiqiu_11084/shell/墙_小过道左.res",
+      "before": "c818770d686dfe233edaa3145b720a6b0b6ad40b",
+      "after": "63642f181e821447810818a826fb5694dc90c35c"
+    },
+    {
+      "path": "maiqiu_11084/shell/墙_洗澡间前.res",
+      "before": "d0977a907fa1dda409971bc3aacd4ef9189cf8db",
+      "after": "f7aae9e78a91f15acacfbdd5539d66907cbbb4ce"
+    },
+    {
+      "path": "maiqiu_11084/shell/墙_洗澡间右.res",
+      "before": "f323e1764508e1a4ba35991b364598d4e9ff8732",
+      "after": "6a1a2def0c5313f2bce2efe5aaaa65888971c6c0"
+    },
+    {
+      "path": "maiqiu_11084/shell/墙_洗澡间后.res",
+      "before": "1f322ce9959380d72670a914f46f3b1b196c4254",
+      "after": "7f6689890a29021b6036bc3ac66e8ca0fd9dc601"
+    },
+    {
+      "path": "maiqiu_11084/shell/墙_洗澡间左.res",
+      "before": "cbe18a34e61d9e4f2af541f6b5585ec84bd287b4",
+      "after": "2bc78619e329639c2f9864fe7d8e54c656f6ef94"
+    },
+    {
+      "path": "maiqiu_11084/shell/顶_卧室.res",
+      "before": "b742c7511d81345ab1a8e5e57858de3c9f2380bd",
+      "after": "ce063f03ff7749f1483a47bbda4422c99ec0a693"
+    },
+    {
+      "path": "maiqiu_11084/shell/顶_客厅和厨房.res",
+      "before": "a3544b8111bbd294bccf0d0b51d0f3f539dd867a",
+      "after": "f573d047924a5d7846140359312e915ae8b9eafa"
+    },
+    {
+      "path": "maiqiu_11084/shell/顶_小过道.res",
+      "before": "13a3837173ab5d3871378e5b892b9ad4d187d6e5",
+      "after": "e65b987ec48149e5fcb08a77776a61a8e5e3d7ee"
+    },
+    {
+      "path": "maiqiu_11084/shell/顶_洗澡间.res",
+      "before": "9447115a5d63d89f303d8014199044a129691cd5",
+      "after": "d00bd5e246bfafd2a41f3ad0241783422f69ce7b"
+    },
+    {
+      "path": "shared/mesh/大梁_9_8_0_21.res",
+      "before": "36bc77d491cb053bbac997fead314f6955ed9fb4",
+      "after": "62b5964d2ea4d20c72105957f2a6c5605321bb58"
+    },
+    {
+      "path": "shared/mesh/木柱_库房_2_26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.res",
+      "before": "08725edab6ffc6a13ba00c7cb8ef372da5d84ab6",
+      "after": "a84d2de59689f9ebeb2792b0ed292f0b0c83c90b"
+    },
+    {
+      "path": "shared/mesh/梁_1_12_0_13_0_06.res",
+      "before": "68d8bd269db17eba4255aba36720b6326bebdb14",
+      "after": "aa057152a6c7c9d0806e29f3ba9e799662974661"
+    },
+    {
+      "path": "shared/mesh/梁_1_22_0_13_0_06.res",
+      "before": "e4099e69d5f09e24c93a92536157d3e8bc704a5f",
+      "after": "d4fab2d5a414453f1fd32b71faeb6a448dc0a8e7"
+    },
+    {
+      "path": "shared/mesh/梁_2_02_0_13_0_06.res",
+      "before": "0de2dd53b8cdc80057eb4f9e00834ca12ebe11a4",
+      "after": "32f6ce0664e72731a49ebf1ed91dbf4146125286"
+    },
+    {
+      "path": "shared/mesh/梁_2_62.res",
+      "before": "12391644526edc6571b4fec0104af2d7aab725b5",
+      "after": "81cd1a1a20b69316c2710710e8e4880d3940fa13"
+    },
+    {
+      "path": "shared/mesh/梁_3_02.res",
+      "before": "e44ca05e61e049213cc2f4669bee524dc211b703",
+      "after": "b53631c7462729ea6bd00a7abbe0ea2db8bc1b78"
+    },
+    {
+      "path": "shared/mesh/梁_3_08.res",
+      "before": "123e9a55ac8c20a3daff508fac872b51bc74a82e",
+      "after": "19e3fb9475d3e845c925ed19bb84db8dfbcd7a2e"
+    },
+    {
+      "path": "shared/mesh/梁_3_33.res",
+      "before": "a7da979c3554bcdb67fc75529294c26fa1a40723",
+      "after": "6f700a904f45d8e19c1490d3a57bf90ba2d447a9"
+    },
+    {
+      "path": "shared/mesh/梁_3_42.res",
+      "before": "75fb46dec81baa8df7a58e6d1223778afca26b1a",
+      "after": "12f8de0bd6bdd3d1b29a3e95be35bc0edbdb1855"
+    },
+    {
+      "path": "shared/mesh/梁_3_58.res",
+      "before": "bc0c88fa6758cbb1ca1ceb35557962fa4805c544",
+      "after": "f23ad5fd790db6705dbc7762abf0d69245f26bd1"
+    },
+    {
+      "path": "shared/mesh/梁_4_47.res",
+      "before": "2e0393ec198d49179dacdfc62cc64c887d6d859d",
+      "after": "cc77c62bae775e443c2e32c18b5faf242c5471e9"
+    },
+    {
+      "path": "shared/mesh/梁_厨房.res",
+      "before": "79aec1b0a85e71b2eccbcb8455ba810a2078f14b",
+      "after": "c1c58cfb151c4fcc574e09712dd7f2afa6695028"
+    },
+    {
+      "path": "shared/mesh/梁_库房.res",
+      "before": "699b03c38414398bdacc9c037d546b5bd449fcb1",
+      "after": "56a9548bb56068100538eb68e96631bfdd247c4d"
+    },
+    {
+      "path": "shared/mesh/梁_库房_3_27.res",
+      "before": "8538178067e9df0a31bccf5aeb8848a100bf8742",
+      "after": "d780b0bd783fc6cffbbff6cfb055a1646dec49be"
+    },
+    {
+      "path": "shared/room.gd",
+      "before": "0efc3664d1926a0521c80aa69e1584eedc5e6db0",
+      "after": "76f4c67fbac9a935b5093edc102c6938fa9e85d5"
+    }
+  ],
+  "additions": [
+    {
+      "path": "shared/mat/gyp.tres",
+      "after": "c2930134819b75903e94cceacae316aae225793e"
+    },
+    {
+      "path": "shared/mesh/动_布罩吊灯_mustard换linen7a9aa8_绳短44.res",
+      "after": "334195a5bbaae3fde961d76989c0a3e408165067"
+    },
+    {
+      "path": "shared/mesh/动_布罩吊灯_mustard换linenc9785a_绳短44.res",
+      "after": "450bb3f96610d8dae5e2ef8e31b8b8d1d10fcd5e"
+    },
+    {
+      "path": "shared/mesh/动_布罩吊灯_绳短44.res",
+      "after": "61bb860e0f559a590d81c8c51ca2547e5503f86d"
+    },
+    {
+      "path": "shared/mesh/动_搪瓷灯_glazegreen换glazeblue_绳短202.res",
+      "after": "a6f0f53672508b2e7f254f7cb81e7c151b9ec03e"
+    },
+    {
+      "path": "shared/mesh/动_搪瓷灯_glazegreen换glazeblue_绳短44.res",
+      "after": "7f0f9c6f384335ddb8265f1cdc142c14a64b36be"
+    },
+    {
+      "path": "shared/mesh/动_搪瓷灯_glazegreen换glazegreen_绳短44.res",
+      "after": "9c5f83aae3bf714213fcf10d72c0f07c3c400f47"
+    },
+    {
+      "path": "shared/mesh/动_搪瓷灯_glazegreen换terra_绳短44.res",
+      "after": "5d3f50b2b070bf7a0fb18276947e02d22fe2961e"
+    },
+    {
+      "path": "shared/obj/动_布罩吊灯_mustard换linen7a9aa8_绳短44.tscn",
+      "after": "384e4bef0f32fcd3dbb0df2099cbfe9f8523e9df"
+    },
+    {
+      "path": "shared/obj/动_布罩吊灯_mustard换linenc9785a_绳短44.tscn",
+      "after": "25747366166e486172743a8f9caae60ce3355ac4"
+    },
+    {
+      "path": "shared/obj/动_布罩吊灯_绳短44.tscn",
+      "after": "703f4402608bc1907b385014a0d4af2b767ea8c9"
+    },
+    {
+      "path": "shared/obj/动_搪瓷灯_glazegreen换glazeblue_绳短202.tscn",
+      "after": "2c5dd8f2d3fb865118368a36009de45b7ab86649"
+    },
+    {
+      "path": "shared/obj/动_搪瓷灯_glazegreen换glazeblue_绳短44.tscn",
+      "after": "ab750dbe889bb8b472fb92749aae3fba0c94a3ca"
+    },
+    {
+      "path": "shared/obj/动_搪瓷灯_glazegreen换glazegreen_绳短44.tscn",
+      "after": "bc9734361602f2585b7167f8a754b1f77c629983"
+    },
+    {
+      "path": "shared/obj/动_搪瓷灯_glazegreen换terra_绳短44.tscn",
+      "after": "59511309133ea13e811897f35932eb6fd9434990"
+    },
+    {
+      "path": "shared/tex/gyp.png",
+      "after": "bd719c1702e93fcbf4e7f57e44da6fad60b97c29"
+    },
+    {
+      "path": "shared/tex/gyp.png.import",
+      "after": "0a7c24b5894ef69dcbc7f20f380079ecf013c237"
+    }
+  ],
+  "deletions": [],
+  "unchanged_room_paths": 1726,
+  "texture_scope": {
+    "GLBs_in_authored_rooms": 0,
+    "shared_manifest": "57f805c99b821ae0d95fe0e5bab1dfe5cd69ffc0",
+    "source_GLBS_verified_pre_overlay": 412,
+    "all_14_images_exact": true,
+    "import_files_present": 14,
+    "other_content_scope": "No stock joint bake inputs intersect A18 room contents or the two counter lines."
+  },
+  "runtime_status": "Not accepted: needs native 11051 ordinary auto-door, 30s warm-up plus 3x60s at original camera. Native threshold <=1%; >1% diagnose separately before holding only 11051 inside. No global shadow or grass change."
+}

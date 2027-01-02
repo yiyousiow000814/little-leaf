@@ -1,0 +1,106 @@
+[
+  {
+    "id": "11057",
+    "src": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/house_11057/collision.glb",
+    "target": "game/maiqiu_houses/house_11057/collision.glb",
+    "old": "adef769d24a06eab81927d163639316e59b9fa8d",
+    "new": "77a0bc37621100da91145c140839424a6c516c76",
+    "baseMatchesOld": true
+  },
+  {
+    "id": "11058",
+    "src": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/house_11058/collision.glb",
+    "target": "game/maiqiu_houses/house_11058/collision.glb",
+    "old": "a23dfeb8da869eec98b4fc642c89982b55559fb3",
+    "new": "735e85c58de64da22d520c7988629c2d99fb2aba",
+    "baseMatchesOld": true
+  },
+  {
+    "id": "11059",
+    "src": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/house_11059/collision.glb",
+    "target": "game/maiqiu_houses/house_11059/collision.glb",
+    "old": "425a528a457e6e8f9f3bafab00eb52275759f0fc",
+    "new": "66e511885709cfd9d098ebcbc18a75e0dcb91a14",
+    "baseMatchesOld": true
+  },
+  {
+    "id": "11060",
+    "src": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/house_11060/collision.glb",
+    "target": "game/maiqiu_houses/house_11060/collision.glb",
+    "old": "605ecf046cf03313fc3b26ff713d98c6bf56f1ff",
+    "new": "8273d8201774f4a7eda98b769da0cfee048cd335",
+    "baseMatchesOld": true
+  },
+  {
+    "id": "11061",
+    "src": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/house_11061/collision.glb",
+    "target": "game/maiqiu_houses/house_11061/collision.glb",
+    "old": "1e97158f2766a4d3e5905978f19292ad1aa1769f",
+    "new": "04808001e9c848659266388a6ce75a911acf259a",
+    "baseMatchesOld": true
+  },
+  {
+    "id": "11062",
+    "src": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/house_11062/collision.glb",
+    "target": "game/maiqiu_houses/house_11062/collision.glb",
+    "old": "46fe290e5d020ca6f11ce8a7ed740b332788a219",
+    "new": "440cd05001f78b803d7f69025679fa1b2ed8e845",
+    "baseMatchesOld": true
+  },
+  {
+    "id": "11063",
+    "src": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/house_11063/collision.glb",
+    "target": "game/maiqiu_houses/house_11063/collision.glb",
+    "old": "1347136a13da298f412b550bcedd9d913a0bd778",
+    "new": "0fb702f7eb1405c81a32205d76d4585c51341f4b",
+    "baseMatchesOld": true
+  },
+  {
+    "id": "11064",
+    "src": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/house_11064/collision.glb",
+    "target": "game/maiqiu_houses/house_11064/collision.glb",
+    "old": "6992066fffa3448ec34cdff636af53e71c81b91e",
+    "new": "fdec2a74a029663aab2013f097a7b2eb520c200e",
+    "baseMatchesOld": true
+  },
+  {
+    "id": "11065",
+    "src": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/house_11065/collision.glb",
+    "target": "game/maiqiu_houses/house_11065/collision.glb",
+    "old": "c6ac9a6d1b12c00f8abbdd4b5824d30810dcf952",
+    "new": "9ff171407be5c6efc3eb9cbeb9532edd30c6d50e",
+    "baseMatchesOld": true
+  },
+  {
+    "id": "11067",
+    "src": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/house_11067/collision.glb",
+    "target": "game/maiqiu_houses/house_11067/collision.glb",
+    "old": "7a6e6f6713f467bf0ca248ee35fc00584c9bc951",
+    "new": "42fde7cb11dfb2e80a6347d59cd9d9bde07278d3",
+    "baseMatchesOld": true
+  },
+  {
+    "id": "13607",
+    "src": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/house_13607/collision.glb",
+    "target": "game/maiqiu_houses/house_13607/collision.glb",
+    "old": "778af689db5c1d984f0961b4a1096281df302b73",
+    "new": "88b7717113f18bfa288127b679a5a62914867c44",
+    "baseMatchesOld": true
+  },
+  {
+    "id": "11082",
+    "src": "docs/design/world/codex/麦丘村/样板_11082/模型/外面/house_11082/collision.glb",
+    "target": "game/house_11082/collision.glb",
+    "old": "3a54bdc1cfa925b4b36c65c86eb31bd559ca04ea",
+    "new": "a9bb46b6bbcb07e7330676e37c67b75ed9e8cd55",
+    "baseMatchesOld": true
+  },
+  {
+    "id": "11090",
+    "src": "docs/design/world/codex/麦丘村/石墙房子_11090/模型/maiqiu_houses/house_11090/collision.glb",
+    "target": "game/maiqiu_houses/house_11090/collision.glb",
+    "old": "c638fa3d383dc1300533cb78dadb344189effec2",
+    "new": "40ed5fb57632163720900f6222cf38ee0d8b0d94",
+    "baseMatchesOld": true
+  }
+]

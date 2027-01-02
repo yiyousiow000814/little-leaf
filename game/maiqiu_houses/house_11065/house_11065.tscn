@@ -1,0 +1,98 @@
+[gd_scene load_steps=26 format=3]
+
+[ext_resource type="Script" path="res://maiqiu_houses/house_day.gd" id="s"]
+[ext_resource type="Script" path="res://maiqiu_houses/living.gd" id="living"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11065/wave_flag.glb" id="wave_flag"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11065/signal_arm.glb" id="signal_arm"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11065/house_body.glb" id="house_body"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11065/window_rooms.glb" id="window_rooms"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11065/house_roof.glb" id="house_roof"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11065/door_M1.glb" id="door_M1"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11065/door_M2.glb" id="door_M2"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11065/door_step.glb" id="door_step"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11065/step_b.glb" id="step_b"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11065/step_c.glb" id="step_c"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11065/back_step.glb" id="back_step"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11065/flower_box.glb" id="flower_box"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11065/rail_clock.glb" id="rail_clock"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11065/flag_holder.glb" id="flag_holder"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11065/sleeper_bench.glb" id="sleeper_bench"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11065/rail_lantern.glb" id="rail_lantern"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11065/old_signal.glb" id="old_signal"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11065/collision.glb" id="collision"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11065/far.glb" id="far"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11065/roof_shadow.glb" id="roof_shadow"]
+[ext_resource type="PackedScene" path="res://maiqiu_houses/house_11065/wall_shadow.glb" id="wall_shadow"]
+
+[node name="House11065" type="Node3D"]
+script = ExtResource("s")
+world_position = Vector3(7316.42, 68.9, 8682.35)
+world_rotation_y = 219.567
+leaves = {"M1": ["door_M1", 90.0, 1.1, 2.18, false], "M2": ["door_M2", 90.0, 0.9, 2.18, false]}
+swaying = {"flower_box": Vector2(0.05, 0.5)}
+spill = PackedVector3Array(1.60, 1.6, 1.20, -5.54, 1.6, 0.62, 5.15, 1.6, -7.95, -0.02, 1.6, -11.20, -2.32, 1.6, -11.20, -2.98, 1.6, 1.20)
+small_things = PackedStringArray("door_step", "step_b", "step_c", "back_step", "flower_box", "rail_clock", "flag_holder", "wave_flag", "sleeper_bench", "rail_lantern", "old_signal", "signal_arm")
+
+[node name="Outside" type="Node3D" parent="."]
+
+[node name="house_body" parent="Outside" instance=ExtResource("house_body")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -0.0, 0.0, -0.0)
+
+[node name="window_rooms" parent="." instance=ExtResource("window_rooms")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -0.0, 0.0, -0.0)
+
+[node name="house_roof" parent="Outside" instance=ExtResource("house_roof")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -0.0, 0.0, -0.0)
+
+[node name="door_M1" parent="Outside" instance=ExtResource("door_M1")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -2.13, 0.0, -0.223)
+
+[node name="door_M2" parent="Outside" instance=ExtResource("door_M2")]
+transform = Transform3D(-1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, -1.000000, 3.3, 0.0, -9.777)
+
+[node name="door_step" parent="Outside" instance=ExtResource("door_step")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -1.58, -0.02, 0.2)
+
+[node name="step_b" parent="Outside" instance=ExtResource("step_b")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -1.58, -0.195, 0.56)
+
+[node name="step_c" parent="Outside" instance=ExtResource("step_c")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -1.58, -0.37, 0.84)
+
+[node name="back_step" parent="Outside" instance=ExtResource("back_step")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 2.85, -0.02, -10.2)
+
+[node name="flower_box" parent="Outside" instance=ExtResource("flower_box")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -2.98, 0.865, -0.0)
+
+[node name="rail_clock" parent="Outside" instance=ExtResource("rail_clock")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -0.22, 2.42, -0.0)
+
+[node name="flag_holder" parent="Outside" instance=ExtResource("flag_holder")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -0.22, 1.22, -0.0)
+
+[node name="sleeper_bench" parent="Outside" instance=ExtResource("sleeper_bench")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -5.54, -0.17, -0.25)
+
+[node name="rail_lantern" parent="Outside" instance=ExtResource("rail_lantern")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -4.42, 1.72, -0.58)
+
+[node name="old_signal" parent="Outside" instance=ExtResource("old_signal")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -8.45, -0.17, -1.05)
+
+[node name="collision" parent="." instance=ExtResource("collision")]
+
+[node name="far" parent="." instance=ExtResource("far")]
+
+[node name="roof_shadow" parent="." instance=ExtResource("roof_shadow")]
+
+[node name="wall_shadow" parent="." instance=ExtResource("wall_shadow")]
+
+[node name="living" type="Node3D" parent="Outside"]
+script = ExtResource("living")
+
+[node name="wave_flag" parent="Outside/living" instance=ExtResource("wave_flag")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -0.137, 1.76, 0.066)
+
+[node name="signal_arm" parent="Outside/living" instance=ExtResource("signal_arm")]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -8.45, 2.45, -0.965)

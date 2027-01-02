@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/拖拉小马.res" id="1_upl13"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_faky7"]
+size = Vector3(0.38320613, 0.26262164, 0.20099543)
+
+[node name="拖拉小马" type="Node3D" unique_id=1069096288]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=595440580]
+mesh = ExtResource("1_upl13")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=1774850847]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=562180863]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.051437557, 0.13137081, 0.034497716)
+shape = SubResource("BoxShape3D_faky7")

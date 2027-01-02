@@ -1,0 +1,30 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+old 11057 墙0S1-convcolonly 50/53 pass=false first=[{ "d": 0.00703591, "reason": "no support" }] tip=no support
+old 11057 墙0S1-convcolonly 50/53 pass=false first=[{ "d": 0.019, "reason": "no support" }] tip=no support
+old 11057 墙0N5-convcolonly 50/53 pass=false first=[{ "d": 0.00703591, "reason": "no support" }] tip=no support
+old 11057 墙0N5-convcolonly 50/53 pass=false first=[{ "d": 0.019, "reason": "no support" }] tip=no support
+old 11058 墙0S1-convcolonly 50/53 pass=false first=[{ "d": 0.00703591, "reason": "no support" }] tip=no support
+old 11058 墙0S1-convcolonly 50/53 pass=false first=[{ "d": 0.019, "reason": "no support" }] tip=no support
+old 11058 墙0N5-convcolonly 50/53 pass=false first=[{ "d": 0.00703591, "reason": "no support" }] tip=no support
+old 11058 墙0N5-convcolonly 50/53 pass=false first=[{ "d": 0.019, "reason": "no support" }] tip=no support
+old 11065 墙0S1-convcolonly 50/53 pass=false first=[{ "d": 0.00703591, "reason": "no support" }] tip=no support
+old 11065 墙0S1-convcolonly 50/53 pass=false first=[{ "d": 0.019, "reason": "no support" }] tip=no support
+old 11065 former precise M1 failure 50/53 pass=false first=[{ "d": 0.00703591, "reason": "no support" }] tip=no support
+old 11065 former precise M1 failure 50/53 pass=false first=[{ "d": 0.019, "reason": "no support" }] tip=no support
+old 11065 墙0N5-convcolonly 50/53 pass=false first=[{ "d": 0.00703591, "reason": "no support" }] tip=no support
+old 11065 墙0N5-convcolonly 50/53 pass=false first=[{ "d": 0.019, "reason": "no support" }] tip=no support
+new 11057 墙0S1-convcolonly 53/53 pass=true first=[] tip={ "y_local": 0.0, "node": "墙0S1-convcolonly_native" }
+new 11057 墙0S1-convcolonly 53/53 pass=true first=[] tip={ "y_local": 0.0, "node": "墙0S1-convcolonly_native" }
+new 11057 墙0N5-convcolonly 53/53 pass=true first=[] tip={ "y_local": 0.0, "node": "墙0N5-convcolonly_native" }
+new 11057 墙0N5-convcolonly 53/53 pass=true first=[] tip={ "y_local": 0.0, "node": "墙0N5-convcolonly_native" }
+new 11058 墙0S1-convcolonly 53/53 pass=true first=[] tip={ "y_local": 0.0, "node": "墙0S1-convcolonly_native" }
+new 11058 墙0S1-convcolonly 53/53 pass=true first=[] tip={ "y_local": 0.0, "node": "墙0S1-convcolonly_native" }
+new 11058 墙0N5-convcolonly 53/53 pass=true first=[] tip={ "y_local": 0.0, "node": "墙0N5-convcolonly_native" }
+new 11058 墙0N5-convcolonly 53/53 pass=true first=[] tip={ "y_local": 0.0, "node": "墙0N5-convcolonly_native" }
+new 11065 墙0S1-convcolonly 53/53 pass=true first=[] tip={ "y_local": 0.0, "node": "墙0S1-convcolonly_native" }
+new 11065 墙0S1-convcolonly 53/53 pass=true first=[] tip={ "y_local": 0.0, "node": "墙0S1-convcolonly_native" }
+new 11065 former precise M1 failure 53/53 pass=true first=[] tip={ "y_local": 0.0, "node": "墙0S1-convcolonly_native" }
+new 11065 former precise M1 failure 53/53 pass=true first=[] tip={ "y_local": 0.0, "node": "墙0S1-convcolonly_native" }
+new 11065 墙0N5-convcolonly 53/53 pass=true first=[] tip={ "y_local": 0.0, "node": "墙0N5-convcolonly_native" }
+new 11065 墙0N5-convcolonly 53/53 pass=true first=[] tip={ "y_local": 0.0, "node": "墙0N5-convcolonly_native" }

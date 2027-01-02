@@ -17,6 +17,8 @@ var yard
 var last_light:=Vector4.INF
 var last_lamps:=-1.
 var approaches:={}
+var flattened_yard: Node3D
+const AUTO_GATES: Array[int] = [20, 21]
 
 func _init():
 	name="Stone11090"
@@ -26,30 +28,50 @@ func _ready():
 	home.position=home.world_position
 	home.rotation_degrees.y=home.world_rotation_y
 	add_child(home)
-	yard=load("res://maiqiu_houses/yard/yard_11090.tscn").instantiate()
-	fit_verge(yard)
+	# A12 owns walls, gates, bays and steps. The authored join contains only
+	# door aprons, pavement infill and the original grass, in world coordinates.
+	yard=load("res://maiqiu_houses/yard/yard_11090_join.tscn").instantiate()
 	add_child(yard)
-	# A15: the supplier separates the verge from the inner lawn. Reuse
-	# the authored blades and wind, keeping the paved gate and bay clear.
-	var grass:MultiMeshInstance3D=yard.get_node("grass")
-	var verge:=MultiMeshInstance3D.new()
-	verge.name="Verge"
-	verge.transform=grass.transform
-	verge.multimesh=load("res://terrain/places/mai_turf.res")
-	verge.material_override=grass.material_override
-	verge.cast_shadow=grass.cast_shadow
-	verge.visibility_range_end=grass.visibility_range_end
-	add_child(verge)
 	for body in find_children("*","CollisionObject3D",true,false):
 		body.collision_layer=8
 		body.collision_mask=0
-		if body.get_parent()==yard:body.set_meta("mai_step_axis",home.global_basis.x)
-	for id in yard.gates:
-		var spec=yard.gates[id]
-		var leaf=yard.get_node("pieces").find_child(spec[0],true,false)
-		var pair=yard.gates[id.replace("左","右") if id.ends_with("左") else id.replace("右","左")]
-		var other=yard.get_node("pieces").find_child(pair[0],true,false)
-		approaches[id]=.5*(leaf.global_position+other.global_position)+Vector3.UP*1.3
+		if yard.is_ancestor_of(body):body.set_meta("mai_step_axis",home.global_basis.x)
+
+# The shared A12 scene is mounted and initialized by the owner of its lifecycle.
+# The author explicitly keeps the existing #11090 two-pair automatic behavior.
+func bind_flattened_yard(scene: Node3D) -> bool:
+	flattened_yard = null
+	approaches.clear()
+	if not is_instance_valid(scene) or not scene.has_method("set_open") or not scene.has_method("is_open"):
+		push_error("A15 requires the initialized A12 gate scene")
+		return false
+	var table = scene.get("gates")
+	if not table is Dictionary:
+		push_error("A15 requires the A12 gate dictionary")
+		return false
+	var centers := {}
+	for id in AUTO_GATES:
+		var leaves: Array = table.get(id, {}).get("leaves", [])
+		if leaves.size() != 2:
+			push_error("A15 missing A12 gate pair %d" % id)
+			return false
+		var left: Node3D = leaves[0][0]
+		var right: Node3D = leaves[1][0]
+		if not is_instance_valid(left) or not is_instance_valid(right) or not left.is_inside_tree() or not right.is_inside_tree():
+			push_error("A15 gate pair not mounted %d" % id)
+			return false
+		# The surveyed hinge midpoint is the original trigger, not the rounded JSON center.
+		centers[id] = .5 * (left.global_position + right.global_position) + Vector3.UP * 1.3
+	approaches = centers
+	flattened_yard = scene
+	return true
+
+func _follow_gates(eye: Vector3) -> void:
+	if not is_instance_valid(flattened_yard):return
+	for id in AUTO_GATES:
+		var open := eye.distance_squared_to(approaches[id]) < 10.24
+		if flattened_yard.call("is_open", id) != open:
+			flattened_yard.call("set_open", id, open, 1.2)
 
 # The delivered turf overshoots the existing kerb by up to 8 cm.
 # Snap its free edge to the actual pavement samples before both collision
@@ -94,7 +116,7 @@ func follow(eye:Vector3,world):
 			last_lamps=sky.wheat_lamps()
 			home.set_lamps(last_lamps)
 	# The room has not been delivered. Only the two courtyard gates operate.
-	for id in approaches:yard.set_open(id,eye.distance_squared_to(approaches[id])<10.24)
+	_follow_gates(eye)
 
 static func grade(world,origin:Vector2i,im:Image):
 	var clip:=Rect2i(7250,8491,38,36).intersection(Rect2i(origin,im.get_size()))

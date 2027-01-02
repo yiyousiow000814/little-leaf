@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/小火车.res" id="1_aowbd"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_f1oc0"]
+size = Vector3(0.45765105, 0.13, 0.10002807)
+
+[node name="小火车" type="Node3D" unique_id=673520015]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=411590344]
+mesh = ExtResource("1_aowbd")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=1040360105]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=1371882416]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0061947107, 0.065, 0.007985968)
+shape = SubResource("BoxShape3D_f1oc0")

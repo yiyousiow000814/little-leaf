@@ -376,7 +376,51 @@ func raised_spawn() -> bool:
 			world.cam.position=foot+EYE*Vector3.UP
 			spawn_retry=0.
 			return true
-	return false
+	return _mai_a16_raised_spawn()
+
+# Maiqiu authored pavement may be well above the original DEM at map entry.
+# Limit this spawn-only recovery to the actual mounted A16 surface and the
+# measured 1.92 m local rise. Leave all normal step, ground and collision
+# rules unchanged. Never skip an intervening body to find a higher deck.
+const MAI_A16_SPAWN_RISE:=1.92
+
+func _mai_a16_raised_spawn()->bool:
+	if spawn_retry<=0.0 or motion.length_squared()>=.000001:return false
+	if foot.x!=spawn_origin.x or foot.z!=spawn_origin.z:return false
+	var batch=world.get_node_or_null("MaiBatch2")
+	if not is_instance_valid(batch) or not batch.is_ready() or batch.runtime_fault:return false
+	var pavement:Node3D=batch.pavement_scene
+	if not is_instance_valid(pavement) or not pavement.is_inside_tree():return false
+	var space:PhysicsDirectSpaceState3D=world.get_world_3d().direct_space_state
+	var ray:=PhysicsRayQueryParameters3D.create(foot+Vector3.UP*(MAI_A16_SPAWN_RISE+.005),foot+Vector3.UP*STEP,1|8)
+	ray.hit_back_faces=true
+	var hit:=space.intersect_ray(ray)
+	if not _mai_a16_pavement_hit(hit,pavement):return false
+	var candidate:Vector3=hit.position
+	var rise:=candidate.y-foot.y
+	if rise<=STEP or rise>MAI_A16_SPAWN_RISE:return false
+	if barrier(candidate):return false
+	# Verify all eight sides of the actual capsule's foot radius. A ray
+	# landing near a deck edge cannot place the walker over a void.
+	var capsule:=probe.shape as CapsuleShape3D
+	if capsule==null:return false
+	for n in 8:
+		var angle:=TAU*float(n)/8.
+		var at:=candidate+Vector3(cos(angle),0.,sin(angle))*capsule.radius
+		ray.from=at+Vector3.UP*STEP
+		ray.to=at-Vector3.UP*STEP
+		var support:=space.intersect_ray(ray)
+		if not _mai_a16_pavement_hit(support,pavement):return false
+		if absf(support.position.y-candidate.y)>STEP:return false
+	foot=candidate
+	world.cam.position=foot+EYE*Vector3.UP
+	spawn_retry=0.0
+	return true
+
+func _mai_a16_pavement_hit(hit:Dictionary,pavement:Node3D)->bool:
+	if hit.is_empty() or hit.normal.y<.74:return false
+	var body:=hit.collider as StaticBody3D
+	return is_instance_valid(body) and pavement.is_ancestor_of(body) and (body.collision_layer&(1|8))!=0
 
 # Entering from the map starts on the DEM before porches are streamed.
 # Recover only a trapped spawn, never climb through a door during movement.

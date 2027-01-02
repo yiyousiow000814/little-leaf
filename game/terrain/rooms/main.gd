@@ -10,15 +10,25 @@ class District extends "res://town/interiors.gd":
 	var allowance := 0
 	var warm_frame := -1
 	var last_area := Vector3.INF
+	var a18_owned := false
+	var batch_a08_ids: Dictionary = {}
 
 	func select(which: Vector2i, ids: Array):
-		if which == cell:
+		var a18=site.get_node_or_null("../../entries/wheat/A18Rooms") if district=="wheat" else null
+		var owned: bool=a18!=null and a18.owns("11082")
+		if which == cell and owned==a18_owned:
 			return
+		a18_owned=owned
 		cell = which
 		index = []
 		for id in ids:
 			if district=="crane" and plans[int(id)][0]=="1978":continue
-			if district=="wheat" and plans[int(id)][0] in ["11084","11051","11090"]:continue
+			if district=="wheat":
+				var owner=plans[int(id)][0]
+				# The source-ready owner set is frozen by the world before any
+				# legacy cell is opened. Unavailable A08 keeps the old rooms.
+				if owner in ["11084","11051","11090"] or batch_a08_ids.has(str(owner)):continue
+			if a18_owned and plans[int(id)][0]=="11082":continue
 			if district=="oasis" and plans[int(id)][0] in ["116","16611"]:continue
 			index.append(plans[int(id)])
 		last = Vector3.INF
@@ -169,6 +179,24 @@ func _read(key: String):
 	if key in ["crane","cedar"]:preload("res://terrain/rooms/crane_landings.gd").barn(key,table,row[10],step)
 	cells[key] = table
 
+# Called only after the exact A18 author scenes are mounted. Remove just the
+# superseded generic 11082 occupant, including its collider and hinge records.
+func claim_a18_11082(owner):
+	if not owner.owns("11082") or not active.has("wheat"):return
+	var local: District=active.wheat
+	if local.occupants.has("11082"):
+		var old: Node3D=local.occupants["11082"]
+		old.get_parent().remove_child(old)
+		old.queue_free()
+		local.occupants.erase("11082")
+		local.hinges.erase("11082")
+		if local.tracks:local.tracks.live.erase("11082")
+		local.layers.erase("11082")
+	local.index=local.index.filter(func(plan):return plan[0]!="11082")
+	local.cell=Vector2i(-1,-1)
+	local.last=Vector3.INF
+	local.sample=Vector3.INF
+
 func _drop(key: String):
 	if active.has(key):
 		if active[key].decor:active[key].decor.station.finish_job()
@@ -206,6 +234,11 @@ func _near(eye: Vector3):
 			add_child(site)
 			var rooms := District.new()
 			rooms.exteriors=get_node_or_null("../places")
+			var batch = get_parent().get("mai_batch2")
+			if key=="wheat" and rooms.exteriors and is_instance_valid(batch) and batch.install_valid:
+				var ids = rooms.exteriors.get("a08_ready_ids")
+				if ids is Dictionary and ids.size()==11:rooms.batch_a08_ids=ids
+				else:push_error("Maiqiu A08 frozen room ownership snapshot incomplete")
 			rooms.setup(site,key)
 			if key in ["luoyu","qiaotou"]:
 				var moves=preload("res://terrain/places/village_survey.gd").survey(key).get("moves",{})

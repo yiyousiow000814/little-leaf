@@ -18,6 +18,7 @@ var dirty := true
 var reach:float
 @onready var quality=get_node("/root/Quality")
 var soil := Soil.new()
+var mai_grass_data:RefCounted
 
 func setup(world, region:Image, nature:Image):
 	land=world.mats[0]
@@ -26,6 +27,7 @@ func setup(world, region:Image, nature:Image):
 	soil.water=world.rivers
 	soil.region=region
 	soil.nature=nature
+	mai_grass_data=preload("res://terrain/places/mai_batch2_grass.gd").shared()
 	# Only the 17 low tree houses need a grass mask. The 45 cm margin
 	# already includes the spread of blades outside each centre point.
 	if world.has_node("elder"):
@@ -136,9 +138,9 @@ func _quality_changed(keys:Array):
 	dirty=true
 	if eye.is_finite():focus(eye)
 
-func page(origin:Vector2i,image:Image,lift:Image,tint:Image):
+func page(origin:Vector2i,image:Image,lift:Image,tint:Image,mai_snapshot=null):
 	if pages.has(origin):drop(origin)
-	pages[origin]=[image,lift,tint]
+	pages[origin]=[image,lift,tint,mai_snapshot,mai_grass_data if mai_snapshot!=null else null]
 	dirty=true
 
 func drop(origin:Vector2i):
@@ -199,7 +201,7 @@ func _process(_delta):
 		WorkerThreadPool.wait_for_task_completion(job.id)
 		jobs.erase(pos)
 		var source=pages.get(_page_origin(pos))
-		if source==null or source[0]!=job.mask:continue
+		if source==null or source[0]!=job.mask or source[3]!=job.mai or source[4]!=job.mai_grass:continue
 		if wanted.get(pos)!=job.tier:continue
 		_install(pos,job.tier,job.buffers)
 	# No scene objects or GPU resources are touched in the workers. Bounded
@@ -211,12 +213,14 @@ func _process(_delta):
 		var origin:=_page_origin(pos)
 		var source:Array=pages[origin]
 		if jobs.has(pos):
-			if jobs[pos].tier==tier and jobs[pos].mask==source[0]:continue
+			if jobs[pos].tier==tier and jobs[pos].mask==source[0] and jobs[pos].mai==source[3] and jobs[pos].mai_grass==source[4]:continue
 			pending.push_front([INF,pos])
 			break
 		var job:=Patch.new()
 		job.tier=tier
 		job.mask=source[0]
+		job.mai=source[3] # immutable snapshot of this page, never a live world Node
+		job.mai_grass=source[4] # same immutable source-pair lifetime
 		jobs[pos]=job
 		job.id=WorkerThreadPool.add_task(job.grow.bind(soil,pos,pos-origin,source[1],source[2]),false,"Grass")
 
@@ -272,6 +276,8 @@ class Soil:
 class Patch:
 	var id:int
 	var mask:Image
+	var mai
+	var mai_grass
 	var tier:int
 	var buffers:=[]
 	const STRAW:=Color(.80,.76,.47)
@@ -413,10 +419,26 @@ class Patch:
 			var px:=offset.x+dx
 			var pz:=offset.y+dz
 			var c:=mask.get_pixel(int(px*per),int(pz*per))
-			if c.r8==0 or c.g8<4 or c.b>=.7:continue
-			var h:=c.g8*.01
 			var x:=pos.x+dx
 			var z:=pos.y+dz
+			# Source geometry takes precedence over stale painted roots AND
+			# over old half-metre paving on the authored yard side of an edge.
+			var yard_tile:int=mai_grass.v9.classify(x,z) if mai and mai_grass else 0
+			if yard_tile<0 or (yard_tile==0 and mai and mai.is_paved(x,z)):continue
+			var authored_paint:int=mai_grass.paint_at(x,z) if mai and mai_grass else 0
+			var authored_kind:=authored_paint&255
+			if authored_kind==255:continue # preserve existing gate63 no-grass ramp
+			var rejected:bool=c.r8==0 or c.g8<4 or c.b>=.7
+			if yard_tile>0 and (c.r8!=1 or rejected):
+				# Actual yard, even if a former path left it bald. Reuse stock
+				# class-1 paint, nature, clumping, seeds, colour and LOD recipe.
+				authored_paint=mai_grass.v9.yard_paint(x,z)
+				c=Color8(1,(authored_paint>>8)&255,0,(authored_paint>>24)&255)
+			elif rejected:
+				if authored_kind!=1 and authored_kind!=7:continue
+				if not is_finite(mai.grass_height(x,z)):continue
+				c=Color8(authored_kind,(authored_paint>>8)&255,(authored_paint>>16)&255,(authored_paint>>24)&255)
+			var h:=c.g8*.01
 			if x>5712. and x<5733. and z>8850. and z<8876.:
 				var yard=Vector2(x-5713.3,z-8866.7).rotated(.43256)
 				if yard.x>3.6 and yard.y> -7. and yard.y<8.76+.64*sin(yard.x*2.) and yard.x+.431*yard.y<15.7:continue
@@ -443,8 +465,19 @@ class Patch:
 			var d:=idx+9 if a==idx else idx+1
 			var sx:=heights[b]-heights[a]
 			var sz:=heights[d]-heights[a]
-			if sx*sx+sz*sz>.704088:continue # tan(40 degrees) squared
 			var y:=heights[a]+fx*sx+fz*sz
+			if mai:
+				var authored:float=mai.grass_height(x,z)
+				if yard_tile>0 and not is_finite(authored):authored=mai_grass.v9.yard_height(yard_tile,x,z)
+				if is_finite(authored):
+					y=authored
+					var grad:Vector2=mai.grass_gradient(x,z)
+					if grad.is_finite():
+						# Patch's later sign reversal expects the old triangle
+						# orientation; preserve the true source world gradient.
+						sx=grad.x if a==idx else -grad.x
+						sz=grad.y if a==idx else -grad.y
+			if sx*sx+sz*sz>.704088:continue # tan(40 degrees) squared
 			if y<.02 or y<=water[a]*(1.-fx-fz)+water[b]*fx+water[d]*fz+.01:continue
 			var kind:=0 if pick<.6 else 1
 			if pick<(1.-c.a)*.24:kind=2

@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/贴画_孩子画_家_0_32_0_24_2.res" id="1_leqeb"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_o50p4"]
+size = Vector3(0.33250743, 0.26414287, 0.016)
+
+[node name="贴画_孩子画_家_0_32_0_24_2" type="Node3D" unique_id=2146020700]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1862916392]
+mesh = ExtResource("1_leqeb")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=823178020]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=1754760582]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.006351188, 0.12648751, 0.0102)
+shape = SubResource("BoxShape3D_o50p4")

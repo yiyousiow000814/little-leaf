@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/布堆.res" id="1_jsflh"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_f51ih"]
+size = Vector3(0.45111108, 0.363835, 0.36496252)
+
+[node name="布堆" type="Node3D" unique_id=619980522]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=483381629]
+mesh = ExtResource("1_jsflh")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=743116480]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=161526091]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1804363, 4.4703484e-07)
+shape = SubResource("BoxShape3D_f51ih")

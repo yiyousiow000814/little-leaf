@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/maiqiu_11084/shell/顶_洗澡间.res" id="1_dvg5d"]
+
+[node name="顶_洗澡间" type="Node3D" unique_id=1368604458]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=616172651]
+cast_shadow = 2
+mesh = ExtResource("1_dvg5d")

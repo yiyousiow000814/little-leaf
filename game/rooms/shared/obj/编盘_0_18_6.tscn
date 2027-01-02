@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/编盘_0_18_6.res" id="1_gv8f8"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_p6etd"]
+size = Vector3(0.3556, 0.3556, 0.043126397)
+
+[node name="编盘_0_18_6" type="Node3D" unique_id=1604902580]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1405770740]
+mesh = ExtResource("1_gv8f8")
+
+[node name="碰撞" type="StaticBody3D" parent="." unique_id=536276099]
+
+[node name="盒" type="CollisionShape3D" parent="碰撞" unique_id=776095538]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.02395876)
+shape = SubResource("BoxShape3D_p6etd")

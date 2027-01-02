@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/狗碗_水.res" id="1_wfnkp"]
+
+[node name="狗碗_水" type="Node3D" unique_id=1510012324]
+
+[node name="样子" type="MeshInstance3D" parent="." unique_id=1819855619]
+cast_shadow = 0
+visibility_range_end = 14.0
+visibility_range_end_margin = 1.0
+mesh = ExtResource("1_wfnkp")
