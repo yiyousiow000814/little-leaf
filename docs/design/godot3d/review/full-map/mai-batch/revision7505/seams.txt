@@ -1,0 +1,229 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+WARNING: 'res://maiqiu_houses/house_11090/door_M1.glb': In external resource #0, invalid UID: 'uid://d2jmkehda7nn8' - using text path instead: 'res://maiqiu_houses/house_11090/door_M1_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M1.glb': In external resource #1, invalid UID: 'uid://s2q6nuwnywx1' - using text path instead: 'res://maiqiu_houses/house_11090/door_M1_mq_wood_n.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M2.glb': In external resource #0, invalid UID: 'uid://dfnd43i02sg5j' - using text path instead: 'res://maiqiu_houses/house_11090/door_M2_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M2.glb': In external resource #1, invalid UID: 'uid://b51v85dcrqko3' - using text path instead: 'res://maiqiu_houses/house_11090/door_M2_mq_wood_n.png'.
+MAI_BATCH2_INSTALL valid=true preflight_ms=3690 static_memory_delta=86961102
+WARNING: Loaded resource as image file, this will not work on export: 'res://look/leaf.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+WARNING: Loaded resource as image file, this will not work on export: 'res://look/blossom.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+Archipelago 0f106335ae3e0f0a1d6ce018573d2dc2add4149c tiles 851 grid 4668.0x2934.0
+WARNING: 'res://slope_homes/house_84_door_S.glb': In external resource #0, invalid UID: 'uid://ddf0wwcjvbmo6' - using text path instead: 'res://slope_homes/house_84_door_S_mq_wood.png'.
+WARNING: 'res://slope_homes/house_84_door_N.glb': In external resource #0, invalid UID: 'uid://frtyytfkcd48' - using text path instead: 'res://slope_homes/house_84_door_N_mq_wood.png'.
+WARNING: 'res://slope_homes/house_51_door_S.glb': In external resource #0, invalid UID: 'uid://d0n46ra2c04hg' - using text path instead: 'res://slope_homes/house_51_door_S_mq_wood.png'.
+WARNING: 'res://slope_homes/house_51_door_W.glb': In external resource #0, invalid UID: 'uid://b6iwqy4r3jgeb' - using text path instead: 'res://slope_homes/house_51_door_W_mq_wood.png'.
+WARNING: 'res://slope_homes/house_51_store_a.glb': In external resource #0, invalid UID: 'uid://uk3y67rkbdhb' - using text path instead: 'res://slope_homes/house_51_store_a_mq_wood.png'.
+WARNING: 'res://slope_homes/house_51_store_b.glb': In external resource #0, invalid UID: 'uid://u215bfi6wsps' - using text path instead: 'res://slope_homes/house_51_store_b_mq_wood.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M1.glb': In external resource #0, invalid UID: 'uid://d2jmkehda7nn8' - using text path instead: 'res://maiqiu_houses/house_11090/door_M1_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M1.glb': In external resource #1, invalid UID: 'uid://s2q6nuwnywx1' - using text path instead: 'res://maiqiu_houses/house_11090/door_M1_mq_wood_n.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M2.glb': In external resource #0, invalid UID: 'uid://dfnd43i02sg5j' - using text path instead: 'res://maiqiu_houses/house_11090/door_M2_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M2.glb': In external resource #1, invalid UID: 'uid://b51v85dcrqko3' - using text path instead: 'res://maiqiu_houses/house_11090/door_M2_mq_wood_n.png'.
+GREEN ray /root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1 (7317.199, 65.245, 8648.779) (7314.512, 69.53806, 8650.951) (7320.363, 60.18925, 8646.221)
+STAIR -0.15 0 (7316.691, 65.29401, 8648.933) DEM 65.4673527459154 bodies []
+STAIR -0.15 2 (7316.768, 65.245, 8648.868) DEM 65.4817563642865 bodies []
+STAIR -0.15 4 (7316.845, 65.245, 8648.805) DEM 65.4902276300474 bodies []
+STAIR -0.15 6 (7316.921, 65.245, 8648.74) DEM 65.4917349245878 bodies []
+STAIR -0.15 8 (7316.998, 65.245, 8648.676) DEM 65.4867695394868 bodies []
+STAIR -0.15 10 (7317.075, 65.245, 8648.611) DEM 65.4454173461088 bodies []
+STAIR -0.15 12 (7317.152, 65.245, 8648.548) DEM 65.4038402772562 bodies []
+STAIR -0.15 14 (7317.229, 65.245, 8648.483) DEM 65.3616235616762 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+STAIR -0.15 16 (7317.305, 65.245, 8648.419) DEM 65.3194068466198 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+STAIR -0.15 18 (7317.382, 65.27783, 8648.355) DEM 65.2778297793125 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+STAIR -0.15 20 (7317.458, 65.23561, 8648.291) DEM 65.2356130652993 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+STAIR -0.15 22 (7317.535, 65.1934, 8648.227) DEM 65.1933963518096 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+STAIR -0.15 24 (7317.612, 65.15182, 8648.163) DEM 65.1518192860571 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+STAIR -0.15 26 (7317.688, 65.1096, 8648.099) DEM 65.1096025736106 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+STAIR -0.15 28 (7317.765, 65.06738, 8648.034) DEM 65.0673858616877 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+STAIR 0.0 0 (7316.788, 65.29417, 8649.048) DEM 65.536188223472 bodies []
+STAIR 0.0 2 (7316.864, 65.245, 8648.983) DEM 65.6016880387572 bodies []
+STAIR 0.0 4 (7316.941, 65.245, 8648.92) DEM 65.6119461313959 bodies []
+STAIR 0.0 6 (7317.018, 65.245, 8648.855) DEM 65.6053291560563 bodies []
+STAIR 0.0 8 (7317.094, 65.245, 8648.791) DEM 65.5631124387684 bodies []
+STAIR 0.0 10 (7317.171, 65.245, 8648.727) DEM 65.5208957220037 bodies []
+STAIR 0.0 12 (7317.248, 65.245, 8648.663) DEM 65.4793186530046 bodies []
+STAIR 0.0 14 (7317.325, 65.245, 8648.599) DEM 65.4371019372847 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+STAIR 0.0 16 (7317.401, 65.245, 8648.534) DEM 65.3948852220888 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+STAIR 0.0 18 (7317.478, 65.35331, 8648.471) DEM 65.3533081546372 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+STAIR 0.0 20 (7317.555, 65.31109, 8648.406) DEM 65.3110914404841 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+STAIR 0.0 22 (7317.631, 65.26888, 8648.342) DEM 65.2688747268549 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+STAIR 0.0 24 (7317.708, 65.22729, 8648.278) DEM 65.2272976609576 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+STAIR 0.0 26 (7317.785, 65.18508, 8648.214) DEM 65.1850809483712 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+STAIR 0.0 28 (7317.861, 65.14287, 8648.149) DEM 65.1428642363087 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+STAIR 0.15 0 (7316.884, 65.29433, 8649.163) DEM 65.5294716150675 bodies []
+STAIR 0.15 2 (7316.96, 65.245, 8649.099) DEM 65.6120420163934 bodies []
+STAIR 0.15 4 (7317.037, 65.245, 8649.035) DEM 65.6778241760113 bodies []
+STAIR 0.15 6 (7317.114, 65.245, 8648.971) DEM 65.6808075310564 bodies []
+STAIR 0.15 8 (7317.19, 65.245, 8648.906) DEM 65.638590813629 bodies []
+STAIR 0.15 10 (7317.267, 65.245, 8648.842) DEM 65.5963740967251 bodies []
+STAIR 0.15 12 (7317.344, 65.245, 8648.778) DEM 65.5547970275781 bodies []
+STAIR 0.15 14 (7317.421, 65.245, 8648.714) DEM 65.512580311719 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+STAIR 0.15 16 (7317.498, 65.245, 8648.649) DEM 65.4703635963831 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+STAIR 0.15 18 (7317.574, 65.42879, 8648.586) DEM 65.4287865287865 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+STAIR 0.15 20 (7317.651, 65.38657, 8648.521) DEM 65.3865698144942 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+STAIR 0.15 22 (7317.728, 65.34435, 8648.457) DEM 65.344353100725 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+STAIR 0.15 24 (7317.804, 65.30277, 8648.394) DEM 65.3027760346838 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+STAIR 0.15 26 (7317.881, 65.26056, 8648.329) DEM 65.2605593219582 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+STAIR 0.15 28 (7317.958, 65.21835, 8648.265) DEM 65.2183426097558 bodies ["/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/K1_库房/墙地碰撞#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1", "/root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1"]
+EYE 11051-M5 spawn (7316.025, 66.555, 8651.55) footEye (7316.025, 69.51, 8651.55) expected (7316.025, 69.51, 8651.55) open true
+WALK 11051-M5 0.0 -1 0.035 26 gaps 0
+WALK 11051-M5 0.0 1 0.035 26 gaps 0
+EYE 11051-M6 spawn (7313.819, 66.75429, 8651.205) footEye (7313.819, 69.51, 8651.205) expected (7313.819, 69.51, 8651.205) open true
+WALK 11051-M6 0.0 -1 0.035 26 gaps 0
+WALK 11051-M6 0.0 1 0.035 26 gaps 0
+EYE 11051-M7 spawn (7312.485, 66.75429, 8652.321) footEye (7312.485, 69.51, 8652.321) expected (7312.485, 69.51, 8652.321) open true
+WALK 11051-M7 0.0 -1 0.035 26 gaps 0
+WALK 11051-M7 0.0 1 0.035 26 gaps 0
+EYE 11051-M8 spawn (7309.401, 66.555, 8654.9) footEye (7309.401, 69.51, 8654.9) expected (7309.401, 69.51, 8654.9) open true
+WALK 11051-M8 0.0 -1 0.035 26 gaps 0
+WALK 11051-M8 0.0 1 0.035 26 gaps 0
+EYE 11084-M4 spawn (7296.471, 66.08, 8642.479) footEye (7296.47, 66.08, 8642.479) expected (7296.47, 66.08, 8642.479) open true
+WALK 11084-M4 0.0 -1 0.035 26 gaps 0
+WALK 11084-M4 0.0 1 0.035 26 gaps 0
+EYE 11084-M5 spawn (7295.9, 66.08, 8643.304) footEye (7295.901, 66.08, 8643.305) expected (7295.901, 66.08, 8643.305) open true
+WALK 11084-M5 0.0 -1 0.035 26 gaps 0
+WALK 11084-M5 0.0 1 0.035 26 gaps 0
+EYE 11082-M4 spawn (7288.554, 65.70921, 8531.65) footEye (7288.554, 65.71, 8531.65) expected (7288.554, 65.71, 8531.65) open true
+WALK 11082-M4 0.0 -1 0.035 26 gaps 0
+WALK 11082-M4 0.0 1 0.035 26 gaps 0
+EYE 11082-M5 spawn (7288.798, 65.70921, 8534.035) footEye (7288.798, 65.71, 8534.035) expected (7288.798, 65.71, 8534.035) open true
+WALK 11082-M5 0.0 -1 0.035 26 gaps 0
+WALK 11082-M5 0.0 1 0.035 26 gaps 0
+EYE 11082-M6 spawn (7290.778, 65.70921, 8531.56) footEye (7290.778, 65.71, 8531.56) expected (7290.778, 65.71, 8531.56) open true
+WALK 11082-M6 0.0 -1 0.035 26 gaps 0
+WALK 11082-M6 0.0 1 0.035 26 gaps 0
+EYE 11082-M7 spawn (7292.559, 65.70921, 8529.334) footEye (7292.559, 65.71, 8529.334) expected (7292.559, 65.71, 8529.334) open true
+WALK 11082-M7 0.0 -1 0.035 26 gaps 0
+WALK 11082-M7 0.0 1 0.035 26 gaps 0
+EYE 11051_前门 spawn (7316.589, 69.20043, 8657.167) footEye (7316.589, 69.20083, 8657.167) expected (7316.589, 69.51, 8657.167) open true
+SEAM 11051_前门 -0.15 -1 0.02 1/65 (7316.461, 67.69062, 8657.248) delta 0.01448059082031 floor /root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1
+SEAM 11051_前门 -0.15 -1 0.035 1/38 (7316.452, 67.69062, 8657.237) delta 0.02529144287109 floor /root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1
+SEAM 11051_前门 -0.15 -1 0.06 1/22 (7316.436, 67.69062, 8657.219) delta 0.04348754882813 floor /root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1
+SEAM 11051_前门 -0.15 1 0.02 17/65 (7315.858, 68.0, 8656.526) delta -0.77660447654222 floor none
+SEAM 11051_前门 -0.15 1 0.035 10/38 (7315.86, 68.0, 8656.528) delta -0.77434535887227 floor none
+SEAM 11051_前门 -0.15 1 0.06 21/22 (7316.436, 67.77805, 8657.218) delta -0.04363250732422 floor /root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1
+SEAM 11051_前门 0.0 -1 0.02 48/65 (7315.974, 68.0, 8656.431) delta -0.65505525473621 floor none
+SEAM 11051_前门 0.0 -1 0.035 28/38 (7315.975, 68.0, 8656.433) delta -0.65364121857203 floor none
+WALK 11051_前门 0.0 -1 0.06 22 gaps 0
+SEAM 11051_前门 0.0 1 0.02 17/65 (7315.974, 68.0, 8656.43) delta -0.65511537907469 floor none
+SEAM 11051_前门 0.0 1 0.035 10/38 (7315.975, 68.0, 8656.432) delta -0.65305110892372 floor none
+WALK 11051_前门 0.0 1 0.06 22 gaps 0
+SEAM 11051_前门 0.15 -1 0.02 48/65 (7316.089, 68.0, 8656.334) delta -0.62000274057141 floor none
+SEAM 11051_前门 0.15 -1 0.035 28/38 (7316.09, 68.0, 8656.336) delta -0.62000274064849 floor none
+WALK 11051_前门 0.15 -1 0.06 22 gaps 0
+SEAM 11051_前门 0.15 1 0.02 17/65 (7316.089, 68.0, 8656.333) delta -0.62000274053605 floor none
+SEAM 11051_前门 0.15 1 0.035 10/38 (7316.09, 68.0, 8656.335) delta -0.62000274061637 floor none
+WALK 11051_前门 0.15 1 0.06 22 gaps 0
+EYE 11051_后门 spawn (7307.135, 69.2005, 8657.069) footEye (7307.135, 69.2009, 8657.069) expected (7307.135, 69.51, 8657.069) open true
+SEAM 11051_后门 -0.15 -1 0.02 48/65 (7307.775, 68.0, 8656.338) delta -0.62000274494376 floor none
+SEAM 11051_后门 -0.15 -1 0.035 28/38 (7307.774, 68.0, 8656.34) delta -0.62000274498064 floor none
+SEAM 11051_后门 -0.15 -1 0.06 21/22 (7307.991, 68.0, 8656.158) delta 0.0 floor /root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/S3_过道/墙地碰撞#-1
+SEAM 11051_后门 -0.15 1 0.02 1/65 (7308.021, 68.0, 8656.133) delta 0.0 floor /root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/S3_过道/墙地碰撞#-1
+SEAM 11051_后门 -0.15 1 0.035 1/38 (7308.01, 68.0, 8656.142) delta 0.0 floor /root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/S3_过道/墙地碰撞#-1
+SEAM 11051_后门 -0.15 1 0.06 1/22 (7307.991, 68.0, 8656.158) delta 0.0 floor /root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/里面_11051/S3_过道/墙地碰撞#-1
+SEAM 11051_后门 0.0 -1 0.02 48/65 (7307.872, 68.0, 8656.453) delta -0.62000274613911 floor none
+SEAM 11051_后门 0.0 -1 0.035 28/38 (7307.87, 68.0, 8656.455) delta -0.62000274617625 floor none
+WALK 11051_后门 0.0 -1 0.06 22 gaps 0
+SEAM 11051_后门 0.0 1 0.02 17/65 (7307.872, 68.0, 8656.453) delta -0.62000274613911 floor none
+SEAM 11051_后门 0.0 1 0.035 10/38 (7307.87, 68.0, 8656.455) delta -0.62000274617625 floor none
+WALK 11051_后门 0.0 1 0.06 22 gaps 0
+SEAM 11051_后门 0.15 -1 0.02 48/65 (7307.968, 68.0, 8656.568) delta -0.62000274795832 floor none
+SEAM 11051_后门 0.15 -1 0.035 28/38 (7307.966, 68.0, 8656.57) delta -0.62000274799601 floor none
+WALK 11051_后门 0.15 -1 0.06 22 gaps 0
+SEAM 11051_后门 0.15 1 0.02 17/65 (7307.968, 68.0, 8656.568) delta -0.62000274795832 floor none
+SEAM 11051_后门 0.15 1 0.035 10/38 (7307.966, 68.0, 8656.57) delta -0.62000274799601 floor none
+WALK 11051_后门 0.15 1 0.06 22 gaps 0
+EYE 11051_库房_左 spawn (7316.669, 66.75429, 8645.993) footEye (7316.669, 66.755, 8645.993) expected (7316.669, 66.755, 8645.993) open true
+WALK 11051_库房_左 -0.15 -1 0.02 65 gaps 1
+WALK 11051_库房_左 -0.15 -1 0.035 38 gaps 0
+WALK 11051_库房_左 -0.15 -1 0.06 22 gaps 0
+WALK 11051_库房_左 -0.15 1 0.02 65 gaps 1
+WALK 11051_库房_左 -0.15 1 0.035 38 gaps 0
+WALK 11051_库房_左 -0.15 1 0.06 22 gaps 0
+WALK 11051_库房_左 0.0 -1 0.02 65 gaps 1
+WALK 11051_库房_左 0.0 -1 0.035 38 gaps 0
+WALK 11051_库房_左 0.0 -1 0.06 22 gaps 0
+WALK 11051_库房_左 0.0 1 0.02 65 gaps 1
+WALK 11051_库房_左 0.0 1 0.035 38 gaps 0
+WALK 11051_库房_左 0.0 1 0.06 22 gaps 0
+WALK 11051_库房_左 0.15 -1 0.02 65 gaps 1
+WALK 11051_库房_左 0.15 -1 0.035 38 gaps 0
+WALK 11051_库房_左 0.15 -1 0.06 22 gaps 0
+WALK 11051_库房_左 0.15 1 0.02 65 gaps 1
+WALK 11051_库房_左 0.15 1 0.035 38 gaps 0
+WALK 11051_库房_左 0.15 1 0.06 22 gaps 0
+EYE 11084_前门 spawn (7303.151, 66.07, 8640.372) footEye (7303.151, 66.07, 8640.372) expected (7303.151, 66.08, 8640.372) open true
+SEAM 11084_前门 -0.15 -1 0.02 27/65 (7303.054, 64.56, 8640.924) delta -1.37999720444881 floor none
+SEAM 11084_前门 -0.15 -1 0.035 16/38 (7303.051, 64.56, 8640.931) delta -1.3799972041374 floor none
+SEAM 11084_前门 -0.15 -1 0.06 9/22 (7303.058, 64.56, 8640.917) delta -1.37999720477444 floor none
+SEAM 11084_前门 -0.15 1 0.02 37/65 (7303.046, 64.57, 8640.942) delta -1.38999933983872 floor none
+SEAM 11084_前门 -0.15 1 0.035 22/38 (7303.052, 64.57, 8640.931) delta -1.38999934038122 floor none
+SEAM 11084_前门 -0.15 1 0.06 13/22 (7303.058, 64.57, 8640.917) delta -1.38999934101835 floor none
+SEAM 11084_前门 0.0 -1 0.02 27/65 (7302.919, 64.56, 8640.859) delta -1.37999721177746 floor none
+SEAM 11084_前门 0.0 -1 0.035 16/38 (7302.916, 64.56, 8640.866) delta -1.37999721183469 floor none
+SEAM 11084_前门 0.0 -1 0.06 9/22 (7302.922, 64.56, 8640.853) delta -1.3799972116834 floor none
+SEAM 11084_前门 0.0 1 0.02 37/65 (7302.911, 64.57, 8640.878) delta -1.38999934815814 floor none
+SEAM 11084_前门 0.0 1 0.035 22/38 (7302.917, 64.57, 8640.866) delta -1.3899993480247 floor none
+SEAM 11084_前门 0.0 1 0.06 13/22 (7302.923, 64.57, 8640.853) delta -1.38999934787381 floor none
+SEAM 11084_前门 0.15 -1 0.02 27/65 (7302.784, 64.56, 8640.795) delta -1.37999722405101 floor none
+SEAM 11084_前门 0.15 -1 0.035 16/38 (7302.781, 64.56, 8640.802) delta -1.37999722416184 floor none
+SEAM 11084_前门 0.15 -1 0.06 9/22 (7302.787, 64.56, 8640.788) delta -1.37999722390556 floor none
+SEAM 11084_前门 0.15 1 0.02 37/65 (7302.776, 64.57, 8640.813) delta -1.38999936057783 floor none
+SEAM 11084_前门 0.15 1 0.035 22/38 (7302.781, 64.57, 8640.802) delta -1.38999936035405 floor none
+SEAM 11084_前门 0.15 1 0.06 13/22 (7302.788, 64.57, 8640.788) delta -1.38999936009834 floor none
+EYE 11084_后门 spawn (7303.497, 66.06001, 8651.432) footEye (7303.497, 66.06001, 8651.432) expected (7303.497, 66.08, 8651.432) open true
+SEAM 11084_后门 -0.15 -1 0.02 28/65 (7303.602, 64.55, 8650.861) delta -1.37000278104705 floor none
+SEAM 11084_后门 -0.15 -1 0.035 37/38 (7303.905, 64.57, 8650.224) delta 0.0 floor /root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1
+SEAM 11084_后门 -0.15 -1 0.06 21/22 (7303.895, 64.57, 8650.246) delta 0.0 floor /root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1
+SEAM 11084_后门 -0.15 1 0.02 1/65 (7303.911, 64.57, 8650.211) delta 0.0 floor /root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1
+SEAM 11084_后门 -0.15 1 0.035 1/38 (7303.905, 64.57, 8650.225) delta 0.0 floor /root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1
+SEAM 11084_后门 -0.15 1 0.06 1/22 (7303.894, 64.57, 8650.247) delta 0.0 floor /root/LittleLeafWorld/entries/wheat/SlopeHomes/SlopeHomes/Solid#-1
+SEAM 11084_后门 0.0 -1 0.02 28/65 (7303.737, 64.55, 8650.926) delta -1.37000277879049 floor none
+WALK 11084_后门 0.0 -1 0.035 38 gaps 0
+WALK 11084_后门 0.0 -1 0.06 22 gaps 0
+SEAM 11084_后门 0.0 1 0.02 37/65 (7303.737, 64.57, 8650.926) delta -1.38999942186931 floor none
+WALK 11084_后门 0.0 1 0.035 38 gaps 0
+WALK 11084_后门 0.0 1 0.06 22 gaps 0
+SEAM 11084_后门 0.15 -1 0.02 28/65 (7303.873, 64.55, 8650.99) delta -1.37000277630301 floor none
+WALK 11084_后门 0.15 -1 0.035 38 gaps 0
+WALK 11084_后门 0.15 -1 0.06 22 gaps 0
+SEAM 11084_后门 0.15 1 0.02 37/65 (7303.872, 64.57, 8650.99) delta -1.38999941938224 floor none
+WALK 11084_后门 0.15 1 0.035 38 gaps 0
+WALK 11084_后门 0.15 1 0.06 22 gaps 0
+EYE 11082-M1 spawn (7286.832, 65.5793, 8527.89) footEye (7286.832, 65.58, 8527.89) expected (7286.832, 65.71, 8527.89) open true
+WALK 11082-M1 -0.15 -1 0.02 65 gaps 0
+WALK 11082-M1 -0.15 -1 0.035 38 gaps 0
+WALK 11082-M1 -0.15 -1 0.06 22 gaps 0
+WALK 11082-M1 -0.15 1 0.02 65 gaps 0
+WALK 11082-M1 -0.15 1 0.035 38 gaps 0
+WALK 11082-M1 -0.15 1 0.06 22 gaps 0
+WALK 11082-M1 0.0 -1 0.02 65 gaps 0
+WALK 11082-M1 0.0 -1 0.035 38 gaps 0
+WALK 11082-M1 0.0 -1 0.06 22 gaps 0
+WALK 11082-M1 0.0 1 0.02 65 gaps 0
+WALK 11082-M1 0.0 1 0.035 38 gaps 0
+WALK 11082-M1 0.0 1 0.06 22 gaps 0
+WALK 11082-M1 0.15 -1 0.02 65 gaps 0
+WALK 11082-M1 0.15 -1 0.035 38 gaps 0
+WALK 11082-M1 0.15 -1 0.06 22 gaps 0
+WALK 11082-M1 0.15 1 0.02 65 gaps 0
+WALK 11082-M1 0.15 1 0.035 38 gaps 0
+WALK 11082-M1 0.15 1 0.06 22 gaps 0
+EYE 11082-M2 spawn (7292.152, 65.70921, 8534.797) footEye (7292.152, 65.71, 8534.797) expected (7292.152, 65.71, 8534.797) open true
+WALK 11082-M2 -0.15 -1 0.02 65 gaps 0
+WALK 11082-M2 -0.15 -1 0.035 38 gaps 0
+WALK 11082-M2 -0.15 -1 0.06 22 gaps 0
+WALK 11082-M2 -0.15 1 0.02 65 gaps 0
+WALK 11082-M2 -0.15 1 0.035 38 gaps 0
+WALK 11082-M2 -0.15 1 0.06 22 gaps 0
+WALK 11082-M2 0.0 -1 0.02 65 gaps 0
+WALK 11082-M2 0.0 -1 0.035 38 gaps 0
+WALK 11082-M2 0.0 -1 0.06 22 gaps 0
+WALK 11082-M2 0.0 1 0.02 65 gaps 0
+WALK 11082-M2 0.0 1 0.035 38 gaps 0
+WALK 11082-M2 0.0 1 0.06 22 gaps 0
+SEAM 11082-M2 0.15 -1 0.02 1/65 (7292.074, 64.2, 8534.927) delta 0.0 floor /root/LittleLeafWorld/entries/wheat/Sample11082/House11082/里面_11082/R4_卧室/墙地碰撞#-1
+SEAM 11082-M2 0.15 -1 0.035 1/38 (7292.085, 64.2, 8534.936) delta 0.0 floor /root/LittleLeafWorld/entries/wheat/Sample11082/House11082/里面_11082/R4_卧室/墙地碰撞#-1
+SEAM 11082-M2 0.15 -1 0.06 1/22 (7292.104, 64.2, 8534.951) delta 0.0 floor /root/LittleLeafWorld/entries/wheat/Sample11082/House11082/里面_11082/R4_卧室/墙地碰撞#-1
+SEAM 11082-M2 0.15 1 0.02 62/65 (7292.105, 64.2, 8534.952) delta 0.0 floor /root/LittleLeafWorld/entries/wheat/Sample11082/House11082/里面_11082/R4_卧室/墙地碰撞#-1
+SEAM 11082-M2 0.15 1 0.035 37/38 (7292.085, 64.2, 8534.936) delta 0.0 floor /root/LittleLeafWorld/entries/wheat/Sample11082/House11082/里面_11082/R4_卧室/墙地碰撞#-1
+SEAM 11082-M2 0.15 1 0.06 21/22 (7292.104, 64.2, 8534.951) delta 0.0 floor /root/LittleLeafWorld/entries/wheat/Sample11082/House11082/里面_11082/R4_卧室/墙地碰撞#-1

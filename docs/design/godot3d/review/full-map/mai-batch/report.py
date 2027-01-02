@@ -53,7 +53,7 @@ def summarize(source, dest):
     return report
 
 
-def boards(before, after, out, design):
+def boards(before, after, out, design, label_after="765 / after"):
     from PIL import Image,ImageDraw,ImageFont,ImageOps
     from io import BytesIO
     out.mkdir(parents=True,exist_ok=True)
@@ -62,7 +62,7 @@ def boards(before, after, out, design):
     for scene in STREETS:
         raw=subprocess.check_output(['git','show',design+':docs/design/world/codex/麦丘村/十一家/图/'+scene+'_正面_游戏画面.jpg'])
         views=[('740 / design',BytesIO(raw)),('765 / before',before/(scene+'day.jpg'))]
-        if after:views.append(('765 / after',after/(scene+'day.jpg')))
+        if after:views.append((label_after,after/(scene+'day.jpg')))
         canvas=Image.new('RGB',(w*len(views),h+42),'#f5f3ed')
         draw=ImageDraw.Draw(canvas)
         for col,(label,path) in enumerate(views):

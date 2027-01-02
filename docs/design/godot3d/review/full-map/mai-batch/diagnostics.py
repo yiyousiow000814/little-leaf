@@ -33,7 +33,7 @@ def events(folder,dest):
     print(folder.name,len(errors),'errors',len(set(errors)),'unique')
     if any('SCRIPT ERROR:' in s for s in errors): print('INCOMPLETE, review script errors')
 
-def grid(left,right,keys,target):
+def grid(left,right,keys,target,labels=("765 / before", "aafa6898 / review only")):
     from PIL import Image,ImageDraw,ImageFont
     w,h=688,387
     f=ImageFont.truetype('arial.ttf',20)
@@ -45,7 +45,7 @@ def grid(left,right,keys,target):
             im=Image.open(folder/(key+'.jpg'))
             assert im.size==(1920,1080)
             canvas.paste(im.resize((w,h),Image.Resampling.LANCZOS),(x,y+35))
-            draw.text((x+8,y+7),('765 / before     ' if not i else 'aafa6898 / review only     ')+key,font=f,fill='#294743')
+            draw.text((x+8,y+7),labels[i]+'     '+key,font=f,fill='#294743')
     canvas.save(target,quality=93,subsampling=0)
 
 def gates(folder,dest):
