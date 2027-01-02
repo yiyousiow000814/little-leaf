@@ -1,0 +1,348 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+WARNING: Loaded resource as image file, this will not work on export: 'res://look/leaf.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+WARNING: Loaded resource as image file, this will not work on export: 'res://look/blossom.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+WARNING: 'res://slope_homes/house_84_door_S.glb': In external resource #0, invalid UID: 'uid://ddf0wwcjvbmo6' - using text path instead: 'res://slope_homes/house_84_door_S_mq_wood.png'.
+WARNING: 'res://slope_homes/house_84_door_N.glb': In external resource #0, invalid UID: 'uid://frtyytfkcd48' - using text path instead: 'res://slope_homes/house_84_door_N_mq_wood.png'.
+WARNING: 'res://slope_homes/house_51_door_S.glb': In external resource #0, invalid UID: 'uid://d0n46ra2c04hg' - using text path instead: 'res://slope_homes/house_51_door_S_mq_wood.png'.
+WARNING: 'res://slope_homes/house_51_door_W.glb': In external resource #0, invalid UID: 'uid://b6iwqy4r3jgeb' - using text path instead: 'res://slope_homes/house_51_door_W_mq_wood.png'.
+WARNING: 'res://slope_homes/house_51_store_a.glb': In external resource #0, invalid UID: 'uid://uk3y67rkbdhb' - using text path instead: 'res://slope_homes/house_51_store_a_mq_wood.png'.
+WARNING: 'res://slope_homes/house_51_store_b.glb': In external resource #0, invalid UID: 'uid://u215bfi6wsps' - using text path instead: 'res://slope_homes/house_51_store_b_mq_wood.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M1.glb': In external resource #0, invalid UID: 'uid://d2jmkehda7nn8' - using text path instead: 'res://maiqiu_houses/house_11090/door_M1_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M1.glb': In external resource #1, invalid UID: 'uid://s2q6nuwnywx1' - using text path instead: 'res://maiqiu_houses/house_11090/door_M1_mq_wood_n.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M2.glb': In external resource #0, invalid UID: 'uid://dfnd43i02sg5j' - using text path instead: 'res://maiqiu_houses/house_11090/door_M2_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11090/door_M2.glb': In external resource #1, invalid UID: 'uid://b51v85dcrqko3' - using text path instead: 'res://maiqiu_houses/house_11090/door_M2_mq_wood_n.png'.
+WARNING: 'res://maiqiu_houses/yard/yard_11090_join.glb': In external resource #0, invalid UID: 'uid://cnn1ne4xmkab4' - using text path instead: 'res://maiqiu_houses/yard/yard_11090_join_石板_颜色.jpg'.
+WARNING: 'res://maiqiu_houses/yard/yard_11090_join.glb': In external resource #1, invalid UID: 'uid://lkf4oyxfh0i6' - using text path instead: 'res://maiqiu_houses/yard/yard_11090_join_石板_法线.png'.
+WARNING: 'res://整平/麦丘村/整平.glb': In external resource #0, invalid UID: 'uid://duju5rht7imgf' - using text path instead: 'res://整平/麦丘村/整平_干垒_颜色.jpg'.
+WARNING: 'res://整平/麦丘村/整平.glb': In external resource #1, invalid UID: 'uid://ddbqwa4waar4y' - using text path instead: 'res://整平/麦丘村/整平_干垒_法线.png'.
+WARNING: 'res://整平/麦丘村/整平.glb': In external resource #2, invalid UID: 'uid://cvgvkuy3wn42b' - using text path instead: 'res://整平/麦丘村/整平_石板_颜色.jpg'.
+WARNING: 'res://整平/麦丘村/整平.glb': In external resource #3, invalid UID: 'uid://dvmkk1vfw7tb6' - using text path instead: 'res://整平/麦丘村/整平_石板_法线.png'.
+WARNING: 'res://整平/麦丘村/整平.glb': In external resource #4, invalid UID: 'uid://bcx4rrjgq877w' - using text path instead: 'res://整平/麦丘村/整平_石板暖_颜色.jpg'.
+WARNING: 'res://整平/麦丘村/整平.glb': In external resource #5, invalid UID: 'uid://db164qe6md7p0' - using text path instead: 'res://整平/麦丘村/整平_门_木纹.png'.
+WARNING: 'res://maiqiu_houses/house_11059/house_body.glb': In external resource #0, invalid UID: 'uid://c46doolyprbkj' - using text path instead: 'res://maiqiu_houses/house_11059/house_body_mq_paint_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/house_body.glb': In external resource #1, invalid UID: 'uid://wjayh33ig05l' - using text path instead: 'res://maiqiu_houses/house_11059/house_body_mq_paint_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/house_body.glb': In external resource #2, invalid UID: 'uid://xjpveak6ojxp' - using text path instead: 'res://maiqiu_houses/house_11059/house_body_mq_plaster_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/house_body.glb': In external resource #3, invalid UID: 'uid://c51kmg0dsdmuv' - using text path instead: 'res://maiqiu_houses/house_11059/house_body_mq_plaster_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/house_body.glb': In external resource #4, invalid UID: 'uid://bf874c6cd0jl3' - using text path instead: 'res://maiqiu_houses/house_11059/house_body_mq_stone_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/house_body.glb': In external resource #5, invalid UID: 'uid://b1yduknd1gpbh' - using text path instead: 'res://maiqiu_houses/house_11059/house_body_mq_stone_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/house_body.glb': In external resource #6, invalid UID: 'uid://btt6qxu1hwnag' - using text path instead: 'res://maiqiu_houses/house_11059/house_body_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/house_body.glb': In external resource #7, invalid UID: 'uid://c4anljglj2ejm' - using text path instead: 'res://maiqiu_houses/house_11059/house_body_mq_wood_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/house_roof.glb': In external resource #0, invalid UID: 'uid://c6jlm1g8bcy3k' - using text path instead: 'res://maiqiu_houses/house_11059/house_roof_mq_plaster_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/house_roof.glb': In external resource #1, invalid UID: 'uid://dr8qqp0nqcw2x' - using text path instead: 'res://maiqiu_houses/house_11059/house_roof_mq_plaster_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/house_roof.glb': In external resource #2, invalid UID: 'uid://dh0tu8niamni3' - using text path instead: 'res://maiqiu_houses/house_11059/house_roof_mq_tile_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/house_roof.glb': In external resource #3, invalid UID: 'uid://bg5ktpumc54ls' - using text path instead: 'res://maiqiu_houses/house_11059/house_roof_mq_tile_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/house_roof.glb': In external resource #4, invalid UID: 'uid://gtm5djel3hm2' - using text path instead: 'res://maiqiu_houses/house_11059/house_roof_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/house_roof.glb': In external resource #5, invalid UID: 'uid://510fduxw3tqy' - using text path instead: 'res://maiqiu_houses/house_11059/house_roof_mq_wood_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/door_M1_down.glb': In external resource #0, invalid UID: 'uid://cim860l278rja' - using text path instead: 'res://maiqiu_houses/house_11059/door_M1_down_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/door_M1_down.glb': In external resource #1, invalid UID: 'uid://bo7rkdmh606ci' - using text path instead: 'res://maiqiu_houses/house_11059/door_M1_down_mq_wood_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/door_M1_up.glb': In external resource #0, invalid UID: 'uid://h3dp7ruuivua' - using text path instead: 'res://maiqiu_houses/house_11059/door_M1_up_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/door_M1_up.glb': In external resource #1, invalid UID: 'uid://c6b4kh6xnwswg' - using text path instead: 'res://maiqiu_houses/house_11059/door_M1_up_mq_wood_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/door_M2.glb': In external resource #0, invalid UID: 'uid://wamj8qrpmff4' - using text path instead: 'res://maiqiu_houses/house_11059/door_M2_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/door_M2.glb': In external resource #1, invalid UID: 'uid://bggqkd674ueup' - using text path instead: 'res://maiqiu_houses/house_11059/door_M2_mq_wood_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/door_lamp.glb': In external resource #0, invalid UID: 'uid://bnnp1nrgblgn' - using text path instead: 'res://maiqiu_houses/house_11059/door_lamp_mq_paint_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/door_lamp.glb': In external resource #1, invalid UID: 'uid://d3wwl8bl5fh2' - using text path instead: 'res://maiqiu_houses/house_11059/door_lamp_mq_paint_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/front_steps.glb': In external resource #0, invalid UID: 'uid://xmbg3p6ak5aq' - using text path instead: 'res://maiqiu_houses/house_11059/front_steps_mq_stone_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/front_steps.glb': In external resource #1, invalid UID: 'uid://dkscopocsetef' - using text path instead: 'res://maiqiu_houses/house_11059/front_steps_mq_stone_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/back_step.glb': In external resource #0, invalid UID: 'uid://x220cnnbdq87' - using text path instead: 'res://maiqiu_houses/house_11059/back_step_mq_stone_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/back_step.glb': In external resource #1, invalid UID: 'uid://bglwtf1pkcb8r' - using text path instead: 'res://maiqiu_houses/house_11059/back_step_mq_stone_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/rain_barrel.glb': In external resource #0, invalid UID: 'uid://b4k16oxixmwau' - using text path instead: 'res://maiqiu_houses/house_11059/rain_barrel_mq_stone_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/rain_barrel.glb': In external resource #1, invalid UID: 'uid://gv2g7ot65j17' - using text path instead: 'res://maiqiu_houses/house_11059/rain_barrel_mq_stone_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/rain_barrel.glb': In external resource #2, invalid UID: 'uid://dv8r8ii6ty44y' - using text path instead: 'res://maiqiu_houses/house_11059/rain_barrel_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/rain_barrel.glb': In external resource #3, invalid UID: 'uid://d3wtjd1rx7j3d' - using text path instead: 'res://maiqiu_houses/house_11059/rain_barrel_mq_wood_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/bench.glb': In external resource #0, invalid UID: 'uid://msuuu4j5x7ng' - using text path instead: 'res://maiqiu_houses/house_11059/bench_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/bench.glb': In external resource #1, invalid UID: 'uid://dsylurgdb1wpb' - using text path instead: 'res://maiqiu_houses/house_11059/bench_mq_wood_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/cart.glb': In external resource #0, invalid UID: 'uid://b1k8t7akuovn5' - using text path instead: 'res://maiqiu_houses/house_11059/cart_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/cart.glb': In external resource #1, invalid UID: 'uid://bc6pj6fcaaton' - using text path instead: 'res://maiqiu_houses/house_11059/cart_mq_wood_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/pumpkins.glb': In external resource #0, invalid UID: 'uid://cd0ulwarg1t5c' - using text path instead: 'res://maiqiu_houses/house_11059/pumpkins_mq_paint_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/pumpkins.glb': In external resource #1, invalid UID: 'uid://bepwyd8xahfhw' - using text path instead: 'res://maiqiu_houses/house_11059/pumpkins_mq_paint_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/pumpkins.glb': In external resource #2, invalid UID: 'uid://2b73jhalhjqw' - using text path instead: 'res://maiqiu_houses/house_11059/pumpkins_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/pumpkins.glb': In external resource #3, invalid UID: 'uid://btsv4bp0a87qg' - using text path instead: 'res://maiqiu_houses/house_11059/pumpkins_mq_wood_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/egg_basket_1.glb': In external resource #0, invalid UID: 'uid://dmdbbeyjhk4ac' - using text path instead: 'res://maiqiu_houses/house_11059/egg_basket_1_mq_paint_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/egg_basket_1.glb': In external resource #1, invalid UID: 'uid://e3i8ru3bh7wb' - using text path instead: 'res://maiqiu_houses/house_11059/egg_basket_1_mq_paint_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/egg_basket_1.glb': In external resource #2, invalid UID: 'uid://c8ocpkmtvgr3m' - using text path instead: 'res://maiqiu_houses/house_11059/egg_basket_1_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/egg_basket_1.glb': In external resource #3, invalid UID: 'uid://bjs37lr4oe17v' - using text path instead: 'res://maiqiu_houses/house_11059/egg_basket_1_mq_wood_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/egg_basket_2.glb': In external resource #0, invalid UID: 'uid://o1xqpyjka2bg' - using text path instead: 'res://maiqiu_houses/house_11059/egg_basket_2_mq_paint_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/egg_basket_2.glb': In external resource #1, invalid UID: 'uid://ev8uhi7tjvs' - using text path instead: 'res://maiqiu_houses/house_11059/egg_basket_2_mq_paint_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/egg_basket_2.glb': In external resource #2, invalid UID: 'uid://bgeo7sh6p8176' - using text path instead: 'res://maiqiu_houses/house_11059/egg_basket_2_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/egg_basket_2.glb': In external resource #3, invalid UID: 'uid://bcxj24te3tx5w' - using text path instead: 'res://maiqiu_houses/house_11059/egg_basket_2_mq_wood_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/side_wall_left.glb': In external resource #0, invalid UID: 'uid://dh6ilx7i1dr4y' - using text path instead: 'res://maiqiu_houses/house_11059/side_wall_left_mq_stone_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/side_wall_left.glb': In external resource #1, invalid UID: 'uid://nx7uh63t5gun' - using text path instead: 'res://maiqiu_houses/house_11059/side_wall_left_mq_stone_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/side_wall_right.glb': In external resource #0, invalid UID: 'uid://cfcm22la7sh0h' - using text path instead: 'res://maiqiu_houses/house_11059/side_wall_right_mq_stone_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/side_wall_right.glb': In external resource #1, invalid UID: 'uid://xufwpmmnd31r' - using text path instead: 'res://maiqiu_houses/house_11059/side_wall_right_mq_stone_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/wheat_sheaf.glb': In external resource #0, invalid UID: 'uid://b0hlgvxg3jxux' - using text path instead: 'res://maiqiu_houses/house_11059/wheat_sheaf_mq_paint_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/wheat_sheaf.glb': In external resource #1, invalid UID: 'uid://epclaf00lg3c' - using text path instead: 'res://maiqiu_houses/house_11059/wheat_sheaf_mq_paint_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/wheat_sheaf.glb': In external resource #2, invalid UID: 'uid://cvuff36nxmea2' - using text path instead: 'res://maiqiu_houses/house_11059/wheat_sheaf_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/wheat_sheaf.glb': In external resource #3, invalid UID: 'uid://ciht64fdh2ull' - using text path instead: 'res://maiqiu_houses/house_11059/wheat_sheaf_mq_wood_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/shop_sign.glb': In external resource #0, invalid UID: 'uid://ckef862bo0jss' - using text path instead: 'res://maiqiu_houses/house_11059/shop_sign_mq_paint_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/shop_sign.glb': In external resource #1, invalid UID: 'uid://drvceassrut16' - using text path instead: 'res://maiqiu_houses/house_11059/shop_sign_mq_paint_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/shop_sign.glb': In external resource #2, invalid UID: 'uid://dv3bxtn0fquco' - using text path instead: 'res://maiqiu_houses/house_11059/shop_sign_mq_wood_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/shop_sign.glb': In external resource #3, invalid UID: 'uid://c5p25ym5uggyd' - using text path instead: 'res://maiqiu_houses/house_11059/shop_sign_mq_wood_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/far.glb': In external resource #0, invalid UID: 'uid://it8mec86gscf' - using text path instead: 'res://maiqiu_houses/house_11059/far_mq_paint_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/far.glb': In external resource #1, invalid UID: 'uid://c5icyi0ntvl03' - using text path instead: 'res://maiqiu_houses/house_11059/far_mq_paint_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/far.glb': In external resource #2, invalid UID: 'uid://bftvydyne3np8' - using text path instead: 'res://maiqiu_houses/house_11059/far_mq_plaster_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/far.glb': In external resource #3, invalid UID: 'uid://cqvkaut6rl0ae' - using text path instead: 'res://maiqiu_houses/house_11059/far_mq_plaster_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/far.glb': In external resource #4, invalid UID: 'uid://5sgqbfs2psen' - using text path instead: 'res://maiqiu_houses/house_11059/far_mq_stone_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/far.glb': In external resource #5, invalid UID: 'uid://bxxra3bsq0er3' - using text path instead: 'res://maiqiu_houses/house_11059/far_mq_stone_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/far.glb': In external resource #6, invalid UID: 'uid://if584586k0gy' - using text path instead: 'res://maiqiu_houses/house_11059/far_mq_tile_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/far.glb': In external resource #7, invalid UID: 'uid://dpbpbheiy8m4d' - using text path instead: 'res://maiqiu_houses/house_11059/far_mq_tile_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/wall_shadow.glb': In external resource #0, invalid UID: 'uid://wmr72h3vsli2' - using text path instead: 'res://maiqiu_houses/house_11059/wall_shadow_mq_stone_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/wall_shadow.glb': In external resource #1, invalid UID: 'uid://0nsco5rckqds' - using text path instead: 'res://maiqiu_houses/house_11059/wall_shadow_mq_stone_n.png'.
+WARNING: 'res://maiqiu_houses/house_11059/rail_shadow.glb': In external resource #0, invalid UID: 'uid://bpilv5vdi8j3o' - using text path instead: 'res://maiqiu_houses/house_11059/rail_shadow_mq_stone_a.png'.
+WARNING: 'res://maiqiu_houses/house_11059/rail_shadow.glb': In external resource #1, invalid UID: 'uid://paxj4rjma52' - using text path instead: 'res://maiqiu_houses/house_11059/rail_shadow_mq_stone_n.png'.
+GATE 10 (7413.36, 70.47, 8590.33) (-0.501146, 0.0, -0.865363) settled 18
+POINT [10,1,[7413.70068359375,70.4880218505859,8590.9189453125],[7413.6806640625,70.4878845214844,8590.884765625]]
+STOP 10 1 1 (7413.681, 70.48788, 8590.885) rise -0.00013732910156 /root/LittleLeafWorld/entries/wheat/Stone11090/整平_麦丘村/整平/@StaticBody3D@18527#516 to /root/LittleLeafWorld/entries/wheat/Stone11090/整平_麦丘村/整平/@StaticBody3D@18527#516
+BODY 10 /root/LittleLeafWorld/places/@Node3D@8233/@MeshInstance3D@8206/@StaticBody3D@9391 0 parent @MeshInstance3D@8206
+TRI [16576,[[7414.02880859375,71.236701965332,8591.5087890625],[7412.58740234375,71.2695007324219,8592.34765625],[7413.8701171875,71.2206954956055,8590.09375]]]
+FACES 22725 hit 1
+WALK 10 1 0
+POINT [10,-1,[7413.27978515625,70.5964813232422,8590.19140625],[7413.2998046875,70.5956802368164,8590.2255859375]]
+STOP 10 -1 14 (7413.3, 70.59568, 8590.226) rise -0.00080108642578 /root/LittleLeafWorld/places/@Node3D@8233/@MeshInstance3D@8206/@StaticBody3D@9442#19962 to /root/LittleLeafWorld/places/@Node3D@8233/@MeshInstance3D@8206/@StaticBody3D@9442#19962
+BODY 10 /root/LittleLeafWorld/places/@Node3D@8233/@MeshInstance3D@8206/@StaticBody3D@9442 0 parent @MeshInstance3D@8206
+TRI [16569,[[7412.58740234375,71.2695007324219,8592.34765625],[7412.89990234375,71.2425003051758,8590.63671875],[7413.8701171875,71.2206954956055,8590.09375]]]
+FACES 22725 hit 1
+WALK 10 -1 13
+GATE 59 (7324.31, 65.65, 8637.17) (-0.394114, 0.0, 0.919061) settled 18
+WALK 59 1 34
+POINT [59,-1,[7324.0419921875,65.6656494140625,8637.794921875],[7324.0576171875,65.6296234130859,8637.7578125]]
+STOP 59 -1 1 (7324.058, 65.62962, 8637.758) rise -0.03602600097656 /root/LittleLeafWorld/places/@Node3D@8274/@MeshInstance3D@8273/@StaticBody3D@10433#3868 to /root/LittleLeafWorld/places/@Node3D@8274/@MeshInstance3D@8273/@StaticBody3D@10433#3868
+BODY 59 /root/LittleLeafWorld/places/@Node3D@8557/@MeshInstance3D@8545/@StaticBody3D@10437 0 parent @MeshInstance3D@8545
+TRI [540,[[7322.3505859375,66.1178970336914,8637.611328125],[7322.59716796875,66.1178970336914,8637.078125],[7324.84765625,66.1178970336914,8638.1201171875]]]
+TRI [544,[[7324.84765625,66.1178970336914,8638.1201171875],[7322.59716796875,66.1178970336914,8637.078125],[7322.59716796875,65.727897644043,8637.078125]]]
+TRI [545,[[7324.84765625,66.1178970336914,8638.1201171875],[7322.59716796875,65.727897644043,8637.078125],[7324.84765625,65.727897644043,8638.1201171875]]]
+FACES 399165 hit 3
+WALK 59 -1 0
+GATE 5 (7366.24, 68.43, 8604.94) (0.7939, 0.0, 0.608048) settled 18
+WALK 5 1 34
+POINT [5,-1,[7366.5263671875,68.7514038085938,8605.1591796875],[7366.49462890625,68.4471588134766,8605.134765625]]
+STOP 5 -1 9 (7366.495, 68.44716, 8605.135) rise -0.30424499511719 /root/LittleLeafWorld/places/@Node3D@8204/@MeshInstance3D@8120/@StaticBody3D@11531#11028 to /root/LittleLeafWorld/entries/wheat/Stone11090/Pavement/pave_230_268/人行道#61
+WALK 5 -1 8
+GATE 42 (7224.99, 61.16, 8531.83) (-0.143485, 0.0, 0.989653) settled 18
+POINT [42,1,[7225.01904296875,61.1589050292969,8531.6318359375],[7225.01318359375,61.1590118408203,8531.671875]]
+STOP 42 1 13 (7225.013, 61.15901, 8531.672) rise 0.00010681152344 /root/LittleLeafWorld/entries/wheat/Stone11090/整平_麦丘村/整平/@StaticBody3D@18508#121 to /root/LittleLeafWorld/entries/wheat/Stone11090/整平_麦丘村/整平/@StaticBody3D@18508#121
+BODY 42 /root/LittleLeafWorld/entries/wheat/Stone11090/整平_麦丘村/整平/外面的地_112_133/StaticBody3D 0 parent 外面的地_112_133
+TRI [2283,[[7225.0,62.2452011108398,8531.845703125],[7224.0,62.2728996276855,8531.6494140625],[7224.0,61.8728981018066,8531.6494140625]]]
+TRI [2284,[[7225.0,62.2452011108398,8531.845703125],[7224.0,61.8728981018066,8531.6494140625],[7225.0,61.8451995849609,8531.845703125]]]
+TRI [3107,[[7225.18310546875,62.2360000610352,8531.8828125],[7225.0,62.2452011108398,8531.845703125],[7225.0,61.8451995849609,8531.845703125]]]
+TRI [3108,[[7225.18310546875,62.2360000610352,8531.8828125],[7225.0,61.8451995849609,8531.845703125],[7225.18310546875,61.8359985351563,8531.8828125]]]
+FACES 4385 hit 4
+WALK 42 1 12
+POINT [42,-1,[7224.892578125,61.5809173583984,8532.5029296875],[7224.8984375,61.5530776977539,8532.462890625]]
+STOP 42 -1 1 (7224.898, 61.55308, 8532.463) rise -0.02783966064453 none to none
+BODY 42 /root/LittleLeafWorld/entries/wheat/Stone11090/整平_麦丘村/整平/外面的地_112_133/StaticBody3D 0 parent 外面的地_112_133
+TRI [576,[[7224.0,62.2667999267578,8532.0],[7225.0,62.2386016845703,8532.0],[7225.0,62.1785011291504,8533.0]]]
+FACES 4385 hit 1
+WALK 42 -1 0
+GATE 53 (7393.51, 70.2, 8454.33) (0.135487, 0.0, 0.990779) settled 18
+POINT [53,1,[7393.4609375,70.4830322265625,8453.9736328125],[7393.46630859375,70.4833679199219,8454.0126953125]]
+STOP 53 1 9 (7393.466, 70.48337, 8454.013) rise 0.00033569335938 /root/LittleLeafWorld/places/@Node3D@8204/@MeshInstance3D@8120/@StaticBody3D@15416#7451 to /root/LittleLeafWorld/places/@Node3D@8204/@MeshInstance3D@8120/@StaticBody3D@15416#7546
+BODY 53 /root/LittleLeafWorld/places/@Node3D@8561/@MeshInstance3D@8560/@StaticBody3D@15428 0 parent @MeshInstance3D@8560
+TRI [112226,[[7393.92578125,70.8595962524414,8454.111328125],[7393.4287109375,70.844596862793,8454.1875],[7393.4287109375,71.0878982543945,8454.1875]]]
+TRI [112227,[[7393.92578125,70.8595962524414,8454.111328125],[7393.4287109375,71.0878982543945,8454.1875],[7393.92578125,71.102897644043,8454.111328125]]]
+TRI [112228,[[7393.92578125,71.102897644043,8454.111328125],[7393.4287109375,71.0878982543945,8454.1875],[7393.474609375,71.132194519043,8454.201171875]]]
+TRI [112235,[[7393.4111328125,70.8441009521484,8454.189453125],[7392.78369140625,71.0684967041016,8454.28515625],[7393.4111328125,71.0873947143555,8454.189453125]]]
+TRI [112237,[[7393.4111328125,71.0873947143555,8454.189453125],[7392.82958984375,71.1128005981445,8454.2998046875],[7393.37158203125,71.1290969848633,8454.216796875]]]
+TRI [112257,[[7394.08935546875,71.2474975585938,8454.3779296875],[7393.3544921875,71.2266998291016,8454.1845703125],[7394.04345703125,71.2474975585938,8454.0791015625]]]
+TRI [112264,[[7393.3544921875,71.1296997070313,8454.1845703125],[7394.04345703125,71.1504974365234,8454.0791015625],[7394.04345703125,71.2474975585938,8454.0791015625]]]
+TRI [112265,[[7393.3544921875,71.1296997070313,8454.1845703125],[7394.04345703125,71.2474975585938,8454.0791015625],[7393.3544921875,71.2266998291016,8454.1845703125]]]
+FACES 322635 hit 8
+WALK 53 1 8
+POINT [53,-1,[7393.60205078125,70.2531356811523,8455.00390625],[7393.5966796875,70.2516632080078,8454.9638671875]]
+STOP 53 -1 1 (7393.597, 70.25166, 8454.964) rise -0.00147247314453 /root/LittleLeafWorld/places/@Node3D@8233/@MeshInstance3D@8206/@StaticBody3D@15463#12777 to /root/LittleLeafWorld/places/@Node3D@8233/@MeshInstance3D@8206/@StaticBody3D@15463#12757
+BODY 53 /root/LittleLeafWorld/places/@Node3D@8544/@MeshInstance3D@8543/@StaticBody3D@15469 0 parent @MeshInstance3D@8543
+TRI [156295,[[7393.46435546875,70.6395950317383,8454.869140625],[7393.52490234375,70.6395950317383,8454.86328125],[7393.53076171875,70.6395950317383,8454.9208984375]]]
+TRI [156296,[[7393.46435546875,70.6395950317383,8454.869140625],[7393.53076171875,70.6395950317383,8454.9208984375],[7393.47021484375,70.6395950317383,8454.927734375]]]
+TRI [156297,[[7393.46435546875,70.1255950927734,8454.869140625],[7393.52490234375,70.1255950927734,8454.86328125],[7393.52490234375,70.6395950317383,8454.86328125]]]
+TRI [156298,[[7393.46435546875,70.1255950927734,8454.869140625],[7393.52490234375,70.6395950317383,8454.86328125],[7393.46435546875,70.6395950317383,8454.869140625]]]
+TRI [156299,[[7393.52490234375,70.1255950927734,8454.86328125],[7393.53076171875,70.1255950927734,8454.9208984375],[7393.53076171875,70.6395950317383,8454.9208984375]]]
+TRI [156300,[[7393.52490234375,70.1255950927734,8454.86328125],[7393.53076171875,70.6395950317383,8454.9208984375],[7393.52490234375,70.6395950317383,8454.86328125]]]
+TRI [156301,[[7393.53076171875,70.1255950927734,8454.9208984375],[7393.47021484375,70.1255950927734,8454.927734375],[7393.47021484375,70.6395950317383,8454.927734375]]]
+TRI [156302,[[7393.53076171875,70.1255950927734,8454.9208984375],[7393.47021484375,70.6395950317383,8454.927734375],[7393.53076171875,70.6395950317383,8454.9208984375]]]
+TRI [156304,[[7393.47021484375,70.1255950927734,8454.927734375],[7393.46435546875,70.6395950317383,8454.869140625],[7393.47021484375,70.6395950317383,8454.927734375]]]
+TRI [156317,[[7393.005859375,70.6470947265625,8454.8984375],[7393.017578125,70.6470947265625,8455.01171875],[7393.5595703125,70.6470947265625,8454.9560546875]]]
+TRI [156318,[[7393.005859375,70.6470947265625,8454.8984375],[7393.5595703125,70.6470947265625,8454.9560546875],[7393.5478515625,70.6470947265625,8454.8427734375]]]
+TRI [156319,[[7393.005859375,70.7041015625,8454.8984375],[7393.5478515625,70.7041015625,8454.8427734375],[7393.5595703125,70.7041015625,8454.9560546875]]]
+TRI [156320,[[7393.005859375,70.7041015625,8454.8984375],[7393.5595703125,70.7041015625,8454.9560546875],[7393.017578125,70.7041015625,8455.01171875]]]
+TRI [156321,[[7393.005859375,70.6470947265625,8454.8984375],[7393.5478515625,70.6470947265625,8454.8427734375],[7393.5478515625,70.7041015625,8454.8427734375]]]
+TRI [156322,[[7393.005859375,70.6470947265625,8454.8984375],[7393.5478515625,70.7041015625,8454.8427734375],[7393.005859375,70.7041015625,8454.8984375]]]
+TRI [156323,[[7393.5478515625,70.6470947265625,8454.8427734375],[7393.5595703125,70.6470947265625,8454.9560546875],[7393.5595703125,70.7041015625,8454.9560546875]]]
+TRI [156324,[[7393.5478515625,70.6470947265625,8454.8427734375],[7393.5595703125,70.7041015625,8454.9560546875],[7393.5478515625,70.7041015625,8454.8427734375]]]
+TRI [156325,[[7393.5595703125,70.6470947265625,8454.9560546875],[7393.017578125,70.6470947265625,8455.01171875],[7393.017578125,70.7041015625,8455.01171875]]]
+TRI [156326,[[7393.5595703125,70.6470947265625,8454.9560546875],[7393.017578125,70.7041015625,8455.01171875],[7393.5595703125,70.7041015625,8454.9560546875]]]
+TRI [156329,[[7393.0185546875,70.6470947265625,8455.0185546875],[7393.0302734375,70.6470947265625,8455.1318359375],[7393.572265625,70.6470947265625,8455.076171875]]]
+TRI [156330,[[7393.0185546875,70.6470947265625,8455.0185546875],[7393.572265625,70.6470947265625,8455.076171875],[7393.560546875,70.6470947265625,8454.962890625]]]
+TRI [156331,[[7393.0185546875,70.7041015625,8455.0185546875],[7393.560546875,70.7041015625,8454.962890625],[7393.572265625,70.7041015625,8455.076171875]]]
+TRI [156332,[[7393.0185546875,70.7041015625,8455.0185546875],[7393.572265625,70.7041015625,8455.076171875],[7393.0302734375,70.7041015625,8455.1318359375]]]
+TRI [156333,[[7393.0185546875,70.6470947265625,8455.0185546875],[7393.560546875,70.6470947265625,8454.962890625],[7393.560546875,70.7041015625,8454.962890625]]]
+TRI [156334,[[7393.0185546875,70.6470947265625,8455.0185546875],[7393.560546875,70.7041015625,8454.962890625],[7393.0185546875,70.7041015625,8455.0185546875]]]
+TRI [156335,[[7393.560546875,70.6470947265625,8454.962890625],[7393.572265625,70.6470947265625,8455.076171875],[7393.572265625,70.7041015625,8455.076171875]]]
+TRI [156336,[[7393.560546875,70.6470947265625,8454.962890625],[7393.572265625,70.7041015625,8455.076171875],[7393.560546875,70.7041015625,8454.962890625]]]
+TRI [156337,[[7393.572265625,70.6470947265625,8455.076171875],[7393.0302734375,70.6470947265625,8455.1318359375],[7393.0302734375,70.7041015625,8455.1318359375]]]
+TRI [156338,[[7393.572265625,70.6470947265625,8455.076171875],[7393.0302734375,70.7041015625,8455.1318359375],[7393.572265625,70.7041015625,8455.076171875]]]
+TRI [156342,[[7393.03076171875,70.6470947265625,8455.138671875],[7393.58447265625,70.6470947265625,8455.1962890625],[7393.57275390625,70.6470947265625,8455.0830078125]]]
+TRI [156343,[[7393.03076171875,70.7041015625,8455.138671875],[7393.57275390625,70.7041015625,8455.0830078125],[7393.58447265625,70.7041015625,8455.1962890625]]]
+TRI [156345,[[7393.03076171875,70.6470947265625,8455.138671875],[7393.57275390625,70.6470947265625,8455.0830078125],[7393.57275390625,70.7041015625,8455.0830078125]]]
+TRI [156346,[[7393.03076171875,70.6470947265625,8455.138671875],[7393.57275390625,70.7041015625,8455.0830078125],[7393.03076171875,70.7041015625,8455.138671875]]]
+TRI [156347,[[7393.57275390625,70.6470947265625,8455.0830078125],[7393.58447265625,70.6470947265625,8455.1962890625],[7393.58447265625,70.7041015625,8455.1962890625]]]
+TRI [156348,[[7393.57275390625,70.6470947265625,8455.0830078125],[7393.58447265625,70.7041015625,8455.1962890625],[7393.57275390625,70.7041015625,8455.0830078125]]]
+TRI [156386,[[7393.5126953125,70.5920944213867,8454.8583984375],[7393.52734375,70.594596862793,8454.8828125],[7393.52197265625,71.16259765625,8454.8271484375]]]
+TRI [156387,[[7393.5126953125,70.5920944213867,8454.8583984375],[7393.52197265625,71.16259765625,8454.8271484375],[7393.5068359375,71.1600952148438,8454.802734375]]]
+TRI [156388,[[7393.5068359375,71.1600952148438,8454.802734375],[7393.52197265625,71.16259765625,8454.8271484375],[7393.48876953125,71.16259765625,8454.8310546875]]]
+TRI [156389,[[7393.52734375,70.594596862793,8454.8828125],[7393.51806640625,70.5970993041992,8454.91015625],[7393.51220703125,71.1651000976563,8454.8544921875]]]
+TRI [156390,[[7393.52734375,70.594596862793,8454.8828125],[7393.51220703125,71.1651000976563,8454.8544921875],[7393.52197265625,71.16259765625,8454.8271484375]]]
+TRI [156391,[[7393.52197265625,71.16259765625,8454.8271484375],[7393.51220703125,71.1651000976563,8454.8544921875],[7393.48876953125,71.16259765625,8454.8310546875]]]
+TRI [156392,[[7393.51806640625,70.5970993041992,8454.91015625],[7393.49072265625,70.5978012084961,8454.9189453125],[7393.48486328125,71.1658020019531,8454.86328125]]]
+TRI [156393,[[7393.51806640625,70.5970993041992,8454.91015625],[7393.48486328125,71.1658020019531,8454.86328125],[7393.51220703125,71.1651000976563,8454.8544921875]]]
+TRI [156394,[[7393.51220703125,71.1651000976563,8454.8544921875],[7393.48486328125,71.1658020019531,8454.86328125],[7393.48876953125,71.16259765625,8454.8310546875]]]
+TRI [156395,[[7393.49072265625,70.5978012084961,8454.9189453125],[7393.466796875,70.5960006713867,8454.9033203125],[7393.4609375,71.1640014648438,8454.84765625]]]
+TRI [156396,[[7393.49072265625,70.5978012084961,8454.9189453125],[7393.4609375,71.1640014648438,8454.84765625],[7393.48486328125,71.1658020019531,8454.86328125]]]
+TRI [156397,[[7393.48486328125,71.1658020019531,8454.86328125],[7393.4609375,71.1640014648438,8454.84765625],[7393.48876953125,71.16259765625,8454.8310546875]]]
+TRI [156398,[[7393.466796875,70.5960006713867,8454.9033203125],[7393.4638671875,70.5932006835938,8454.875],[7393.4580078125,71.1612014770508,8454.8193359375]]]
+TRI [156399,[[7393.466796875,70.5960006713867,8454.9033203125],[7393.4580078125,71.1612014770508,8454.8193359375],[7393.4609375,71.1640014648438,8454.84765625]]]
+TRI [156400,[[7393.4609375,71.1640014648438,8454.84765625],[7393.4580078125,71.1612014770508,8454.8193359375],[7393.48876953125,71.16259765625,8454.8310546875]]]
+TRI [156401,[[7393.4638671875,70.5932006835938,8454.875],[7393.484375,70.5914001464844,8454.85546875],[7393.478515625,71.1594009399414,8454.7998046875]]]
+TRI [156402,[[7393.4638671875,70.5932006835938,8454.875],[7393.478515625,71.1594009399414,8454.7998046875],[7393.4580078125,71.1612014770508,8454.8193359375]]]
+TRI [156403,[[7393.4580078125,71.1612014770508,8454.8193359375],[7393.478515625,71.1594009399414,8454.7998046875],[7393.48876953125,71.16259765625,8454.8310546875]]]
+TRI [156404,[[7393.484375,70.5914001464844,8454.85546875],[7393.5126953125,70.5920944213867,8454.8583984375],[7393.5068359375,71.1600952148438,8454.802734375]]]
+TRI [156405,[[7393.484375,70.5914001464844,8454.85546875],[7393.5068359375,71.1600952148438,8454.802734375],[7393.478515625,71.1594009399414,8454.7998046875]]]
+TRI [156406,[[7393.478515625,71.1594009399414,8454.7998046875],[7393.5068359375,71.1600952148438,8454.802734375],[7393.48876953125,71.16259765625,8454.8310546875]]]
+TRI [156407,[[7393.00634765625,70.8895950317383,8454.8505859375],[7393.013671875,70.8895950317383,8454.91796875],[7393.54443359375,70.8895950317383,8454.86328125]]]
+TRI [156408,[[7393.00634765625,70.8895950317383,8454.8505859375],[7393.54443359375,70.8895950317383,8454.86328125],[7393.53759765625,70.8895950317383,8454.7958984375]]]
+TRI [156409,[[7393.00634765625,71.0055999755859,8454.8505859375],[7393.53759765625,71.0055999755859,8454.7958984375],[7393.54443359375,71.0055999755859,8454.86328125]]]
+TRI [156410,[[7393.00634765625,71.0055999755859,8454.8505859375],[7393.54443359375,71.0055999755859,8454.86328125],[7393.013671875,71.0055999755859,8454.91796875]]]
+TRI [156411,[[7393.00634765625,70.8895950317383,8454.8505859375],[7393.53759765625,70.8895950317383,8454.7958984375],[7393.53759765625,71.0055999755859,8454.7958984375]]]
+TRI [156412,[[7393.00634765625,70.8895950317383,8454.8505859375],[7393.53759765625,71.0055999755859,8454.7958984375],[7393.00634765625,71.0055999755859,8454.8505859375]]]
+TRI [156413,[[7393.53759765625,70.8895950317383,8454.7958984375],[7393.54443359375,70.8895950317383,8454.86328125],[7393.54443359375,71.0055999755859,8454.86328125]]]
+TRI [156414,[[7393.53759765625,70.8895950317383,8454.7958984375],[7393.54443359375,71.0055999755859,8454.86328125],[7393.53759765625,71.0055999755859,8454.7958984375]]]
+TRI [156415,[[7393.54443359375,70.8895950317383,8454.86328125],[7393.013671875,70.8895950317383,8454.91796875],[7393.013671875,71.0055999755859,8454.91796875]]]
+TRI [156416,[[7393.54443359375,70.8895950317383,8454.86328125],[7393.013671875,71.0055999755859,8454.91796875],[7393.54443359375,71.0055999755859,8454.86328125]]]
+TRI [156419,[[7393.00634765625,71.0365982055664,8454.8505859375],[7393.013671875,71.0365982055664,8454.91796875],[7393.54443359375,71.0365982055664,8454.86328125]]]
+TRI [156420,[[7393.00634765625,71.0365982055664,8454.8505859375],[7393.54443359375,71.0365982055664,8454.86328125],[7393.53759765625,71.0365982055664,8454.7958984375]]]
+TRI [156421,[[7393.00634765625,71.1525955200195,8454.8505859375],[7393.53759765625,71.1525955200195,8454.7958984375],[7393.54443359375,71.1525955200195,8454.86328125]]]
+TRI [156422,[[7393.00634765625,71.1525955200195,8454.8505859375],[7393.54443359375,71.1525955200195,8454.86328125],[7393.013671875,71.1525955200195,8454.91796875]]]
+TRI [156423,[[7393.00634765625,71.0365982055664,8454.8505859375],[7393.53759765625,71.0365982055664,8454.7958984375],[7393.53759765625,71.1525955200195,8454.7958984375]]]
+TRI [156424,[[7393.00634765625,71.0365982055664,8454.8505859375],[7393.53759765625,71.1525955200195,8454.7958984375],[7393.00634765625,71.1525955200195,8454.8505859375]]]
+TRI [156425,[[7393.53759765625,71.0365982055664,8454.7958984375],[7393.54443359375,71.0365982055664,8454.86328125],[7393.54443359375,71.1525955200195,8454.86328125]]]
+TRI [156426,[[7393.53759765625,71.0365982055664,8454.7958984375],[7393.54443359375,71.1525955200195,8454.86328125],[7393.53759765625,71.1525955200195,8454.7958984375]]]
+TRI [156427,[[7393.54443359375,71.0365982055664,8454.86328125],[7393.013671875,71.0365982055664,8454.91796875],[7393.013671875,71.1525955200195,8454.91796875]]]
+TRI [156428,[[7393.54443359375,71.0365982055664,8454.86328125],[7393.013671875,71.1525955200195,8454.91796875],[7393.54443359375,71.1525955200195,8454.86328125]]]
+FACES 170102 hit 76
+WALK 53 -1 0
+GATE 56 (7384.66, 69.81, 8587.33) (0.662773, 0.0, 0.74882) settled 18
+POINT [56,1,[7384.20947265625,69.7290802001953,8586.8212890625],[7384.23583984375,69.7341613769531,8586.8515625]]
+STOP 56 1 1 (7384.236, 69.73416, 8586.852) rise 0.00508117675781 /root/LittleLeafWorld/places/@Node3D@8233/@MeshInstance3D@8206/@StaticBody3D@16622#18288 to /root/LittleLeafWorld/places/@Node3D@8233/@MeshInstance3D@8206/@StaticBody3D@16622#18288
+BODY 56 /root/LittleLeafWorld/places/@Node3D@8544/@MeshInstance3D@8543/@StaticBody3D@16630 0 parent @MeshInstance3D@8543
+TRI [159865,[[7385.31005859375,70.1236953735352,8585.7900390625],[7383.76025390625,70.1236953735352,8586.9306640625],[7383.8408203125,70.1236953735352,8587.0263671875]]]
+TRI [159866,[[7385.31005859375,70.2046966552734,8585.7900390625],[7383.8408203125,70.2046966552734,8587.0263671875],[7383.76025390625,70.2046966552734,8586.9306640625]]]
+TRI [159868,[[7385.31005859375,70.1236953735352,8585.7900390625],[7383.8408203125,70.1236953735352,8587.0263671875],[7383.8408203125,70.2046966552734,8587.0263671875]]]
+TRI [159869,[[7385.31005859375,70.1236953735352,8585.7900390625],[7383.8408203125,70.2046966552734,8587.0263671875],[7385.31005859375,70.2046966552734,8585.7900390625]]]
+TRI [159912,[[7385.3427734375,70.3261947631836,8585.8291015625],[7385.30078125,70.3261947631836,8585.779296875],[7383.83203125,70.3261947631836,8587.015625]]]
+TRI [159913,[[7385.3427734375,70.3261947631836,8585.8291015625],[7383.83203125,70.3261947631836,8587.015625],[7383.8740234375,70.3261947631836,8587.0654296875]]]
+TRI [159914,[[7385.3427734375,70.4382019042969,8585.8291015625],[7383.8740234375,70.4382019042969,8587.0654296875],[7383.83203125,70.4382019042969,8587.015625]]]
+TRI [159915,[[7385.3427734375,70.4382019042969,8585.8291015625],[7383.83203125,70.4382019042969,8587.015625],[7385.30078125,70.4382019042969,8585.779296875]]]
+TRI [159916,[[7385.3427734375,70.3261947631836,8585.8291015625],[7383.8740234375,70.3261947631836,8587.0654296875],[7383.8740234375,70.4382019042969,8587.0654296875]]]
+TRI [159917,[[7385.3427734375,70.3261947631836,8585.8291015625],[7383.8740234375,70.4382019042969,8587.0654296875],[7385.3427734375,70.4382019042969,8585.8291015625]]]
+TRI [159920,[[7383.83203125,70.3261947631836,8587.015625],[7385.30078125,70.3261947631836,8585.779296875],[7385.30078125,70.4382019042969,8585.779296875]]]
+TRI [159921,[[7383.83203125,70.3261947631836,8587.015625],[7385.30078125,70.4382019042969,8585.779296875],[7383.83203125,70.4382019042969,8587.015625]]]
+TRI [159924,[[7385.3427734375,70.4501953125,8585.8291015625],[7385.30078125,70.4501953125,8585.779296875],[7383.83203125,70.4501953125,8587.015625]]]
+TRI [159925,[[7385.3427734375,70.4501953125,8585.8291015625],[7383.83203125,70.4501953125,8587.015625],[7383.8740234375,70.4501953125,8587.0654296875]]]
+TRI [159926,[[7385.3427734375,70.5621948242188,8585.8291015625],[7383.8740234375,70.5621948242188,8587.0654296875],[7383.83203125,70.5621948242188,8587.015625]]]
+TRI [159927,[[7385.3427734375,70.5621948242188,8585.8291015625],[7383.83203125,70.5621948242188,8587.015625],[7385.30078125,70.5621948242188,8585.779296875]]]
+TRI [159928,[[7385.3427734375,70.4501953125,8585.8291015625],[7383.8740234375,70.4501953125,8587.0654296875],[7383.8740234375,70.5621948242188,8587.0654296875]]]
+TRI [159929,[[7385.3427734375,70.4501953125,8585.8291015625],[7383.8740234375,70.5621948242188,8587.0654296875],[7385.3427734375,70.5621948242188,8585.8291015625]]]
+TRI [159932,[[7383.83203125,70.4501953125,8587.015625],[7385.30078125,70.4501953125,8585.779296875],[7385.30078125,70.5621948242188,8585.779296875]]]
+TRI [159933,[[7383.83203125,70.4501953125,8587.015625],[7385.30078125,70.5621948242188,8585.779296875],[7383.83203125,70.5621948242188,8587.015625]]]
+TRI [159936,[[7385.3427734375,70.5741958618164,8585.8291015625],[7385.30078125,70.5741958618164,8585.779296875],[7383.83203125,70.5741958618164,8587.015625]]]
+TRI [159937,[[7385.3427734375,70.5741958618164,8585.8291015625],[7383.83203125,70.5741958618164,8587.015625],[7383.8740234375,70.5741958618164,8587.0654296875]]]
+TRI [159938,[[7385.3427734375,70.6861953735352,8585.8291015625],[7383.8740234375,70.6861953735352,8587.0654296875],[7383.83203125,70.6861953735352,8587.015625]]]
+TRI [159939,[[7385.3427734375,70.6861953735352,8585.8291015625],[7383.83203125,70.6861953735352,8587.015625],[7385.30078125,70.6861953735352,8585.779296875]]]
+TRI [159940,[[7385.3427734375,70.5741958618164,8585.8291015625],[7383.8740234375,70.5741958618164,8587.0654296875],[7383.8740234375,70.6861953735352,8587.0654296875]]]
+TRI [159941,[[7385.3427734375,70.5741958618164,8585.8291015625],[7383.8740234375,70.6861953735352,8587.0654296875],[7385.3427734375,70.6861953735352,8585.8291015625]]]
+TRI [159944,[[7383.83203125,70.5741958618164,8587.015625],[7385.30078125,70.5741958618164,8585.779296875],[7385.30078125,70.6861953735352,8585.779296875]]]
+TRI [159945,[[7383.83203125,70.5741958618164,8587.015625],[7385.30078125,70.6861953735352,8585.779296875],[7383.83203125,70.6861953735352,8587.015625]]]
+TRI [160010,[[7384.10205078125,70.6876983642578,8586.90625],[7384.04931640625,70.6876983642578,8586.9501953125],[7384.00390625,70.6876983642578,8586.896484375]]]
+TRI [160011,[[7384.10205078125,70.6876983642578,8586.90625],[7384.00390625,70.6876983642578,8586.896484375],[7384.056640625,70.6876983642578,8586.8515625]]]
+TRI [160012,[[7384.10205078125,69.934700012207,8586.90625],[7384.04931640625,69.934700012207,8586.9501953125],[7384.04931640625,70.6876983642578,8586.9501953125]]]
+TRI [160013,[[7384.10205078125,69.934700012207,8586.90625],[7384.04931640625,70.6876983642578,8586.9501953125],[7384.10205078125,70.6876983642578,8586.90625]]]
+TRI [160016,[[7384.00390625,69.934700012207,8586.896484375],[7384.056640625,69.934700012207,8586.8515625],[7384.056640625,70.6876983642578,8586.8515625]]]
+TRI [160017,[[7384.00390625,69.934700012207,8586.896484375],[7384.056640625,70.6876983642578,8586.8515625],[7384.00390625,70.6876983642578,8586.896484375]]]
+TRI [160018,[[7384.056640625,69.934700012207,8586.8515625],[7384.10205078125,69.934700012207,8586.90625],[7384.10205078125,70.6876983642578,8586.90625]]]
+TRI [160019,[[7384.056640625,69.934700012207,8586.8515625],[7384.10205078125,70.6876983642578,8586.90625],[7384.056640625,70.6876983642578,8586.8515625]]]
+FACES 170102 hit 36
+WALK 56 1 0
+POINT [56,-1,[7384.3154296875,69.7526779174805,8586.9404296875],[7384.2890625,69.7461471557617,8586.91015625]]
+STOP 56 -1 31 (7384.289, 69.74615, 8586.91) rise -0.00653076171875 /root/LittleLeafWorld/places/@Node3D@8233/@MeshInstance3D@8206/@StaticBody3D@16714#18336 to /root/LittleLeafWorld/places/@Node3D@8233/@MeshInstance3D@8206/@StaticBody3D@16714#18336
+BODY 56 /root/LittleLeafWorld/places/@Node3D@8544/@MeshInstance3D@8543/@StaticBody3D@16722 0 parent @MeshInstance3D@8543
+TRI [159913,[[7385.3427734375,70.3261947631836,8585.8291015625],[7383.83203125,70.3261947631836,8587.015625],[7383.8740234375,70.3261947631836,8587.0654296875]]]
+TRI [159914,[[7385.3427734375,70.4382019042969,8585.8291015625],[7383.8740234375,70.4382019042969,8587.0654296875],[7383.83203125,70.4382019042969,8587.015625]]]
+TRI [159916,[[7385.3427734375,70.3261947631836,8585.8291015625],[7383.8740234375,70.3261947631836,8587.0654296875],[7383.8740234375,70.4382019042969,8587.0654296875]]]
+TRI [159917,[[7385.3427734375,70.3261947631836,8585.8291015625],[7383.8740234375,70.4382019042969,8587.0654296875],[7385.3427734375,70.4382019042969,8585.8291015625]]]
+TRI [159925,[[7385.3427734375,70.4501953125,8585.8291015625],[7383.83203125,70.4501953125,8587.015625],[7383.8740234375,70.4501953125,8587.0654296875]]]
+TRI [159926,[[7385.3427734375,70.5621948242188,8585.8291015625],[7383.8740234375,70.5621948242188,8587.0654296875],[7383.83203125,70.5621948242188,8587.015625]]]
+TRI [159928,[[7385.3427734375,70.4501953125,8585.8291015625],[7383.8740234375,70.4501953125,8587.0654296875],[7383.8740234375,70.5621948242188,8587.0654296875]]]
+TRI [159929,[[7385.3427734375,70.4501953125,8585.8291015625],[7383.8740234375,70.5621948242188,8587.0654296875],[7385.3427734375,70.5621948242188,8585.8291015625]]]
+TRI [159937,[[7385.3427734375,70.5741958618164,8585.8291015625],[7383.83203125,70.5741958618164,8587.015625],[7383.8740234375,70.5741958618164,8587.0654296875]]]
+TRI [159938,[[7385.3427734375,70.6861953735352,8585.8291015625],[7383.8740234375,70.6861953735352,8587.0654296875],[7383.83203125,70.6861953735352,8587.015625]]]
+TRI [159940,[[7385.3427734375,70.5741958618164,8585.8291015625],[7383.8740234375,70.5741958618164,8587.0654296875],[7383.8740234375,70.6861953735352,8587.0654296875]]]
+TRI [159941,[[7385.3427734375,70.5741958618164,8585.8291015625],[7383.8740234375,70.6861953735352,8587.0654296875],[7385.3427734375,70.6861953735352,8585.8291015625]]]
+FACES 170102 hit 12
+WALK 56 -1 30
+GATE 60 (7477.94, 71.3, 8529.65) (-0.999997, 0.0, 0.002389) settled 18
+POINT [60,1,[7478.30029296875,71.2788314819336,8529.6494140625],[7478.26025390625,71.2787704467773,8529.6494140625]]
+STOP 60 1 9 (7478.26, 71.27877, 8529.649) rise -0.00006103515625 /root/LittleLeafWorld/entries/wheat/Stone11090/整平_麦丘村/整平/@StaticBody3D@18531#1611 to /root/LittleLeafWorld/entries/wheat/Stone11090/整平_麦丘村/整平/@StaticBody3D@18531#1611
+BODY 60 /root/LittleLeafWorld/places/@Node3D@8561/@MeshInstance3D@8560/@StaticBody3D@17996 0 parent @MeshInstance3D@8560
+TRI [171464,[[7478.1015625,71.5119018554688,8529.4404296875],[7478.068359375,71.752197265625,8530.10546875],[7478.1015625,71.7552947998047,8529.4404296875]]]
+TRI [171465,[[7478.1015625,71.7552947998047,8529.4404296875],[7478.068359375,71.752197265625,8530.10546875],[7478.05078125,71.7953948974609,8530.0615234375]]]
+TRI [171466,[[7478.1015625,71.7552947998047,8529.4404296875],[7478.05078125,71.7953948974609,8530.0615234375],[7478.080078125,71.798095703125,8529.482421875]]]
+TRI [171495,[[7478.09521484375,71.8151016235352,8529.4794921875],[7478.07421875,71.8132019042969,8529.8955078125],[7478.07421875,72.0564956665039,8529.8955078125]]]
+TRI [171496,[[7478.09521484375,71.8151016235352,8529.4794921875],[7478.07421875,72.0564956665039,8529.8955078125],[7478.09521484375,72.0583953857422,8529.4794921875]]]
+TRI [171497,[[7478.09521484375,72.0583953857422,8529.4794921875],[7478.07421875,72.0564956665039,8529.8955078125],[7478.0615234375,72.0997009277344,8529.8515625]]]
+TRI [171498,[[7478.09521484375,72.0583953857422,8529.4794921875],[7478.0615234375,72.0997009277344,8529.8515625],[7478.078125,72.1011962890625,8529.521484375]]]
+TRI [171519,[[7478.14208984375,72.2018966674805,8528.9326171875],[7478.10693359375,72.1986999511719,8529.6259765625],[7477.80517578125,72.1986999511719,8529.6103515625]]]
+TRI [171523,[[7478.14208984375,72.1048965454102,8528.9326171875],[7478.10693359375,72.1016998291016,8529.6259765625],[7478.10693359375,72.1986999511719,8529.6259765625]]]
+TRI [171524,[[7478.14208984375,72.1048965454102,8528.9326171875],[7478.10693359375,72.1986999511719,8529.6259765625],[7478.14208984375,72.2018966674805,8528.9326171875]]]
+TRI [171525,[[7478.10693359375,72.1016998291016,8529.6259765625],[7477.80517578125,72.1016998291016,8529.6103515625],[7477.80517578125,72.1986999511719,8529.6103515625]]]
+TRI [171526,[[7478.10693359375,72.1016998291016,8529.6259765625],[7477.80517578125,72.1986999511719,8529.6103515625],[7478.10693359375,72.1986999511719,8529.6259765625]]]
+TRI [171529,[[7478.1064453125,72.1986999511719,8529.6357421875],[7478.0712890625,72.1955947875977,8530.3291015625],[7477.77001953125,72.1955947875977,8530.3134765625]]]
+TRI [171530,[[7478.1064453125,72.1986999511719,8529.6357421875],[7477.77001953125,72.1955947875977,8530.3134765625],[7477.8046875,72.1986999511719,8529.6201171875]]]
+TRI [171531,[[7477.8046875,72.1016998291016,8529.6201171875],[7478.1064453125,72.1016998291016,8529.6357421875],[7478.1064453125,72.1986999511719,8529.6357421875]]]
+TRI [171532,[[7477.8046875,72.1016998291016,8529.6201171875],[7478.1064453125,72.1986999511719,8529.6357421875],[7477.8046875,72.1986999511719,8529.6201171875]]]
+TRI [171533,[[7478.1064453125,72.1016998291016,8529.6357421875],[7478.0712890625,72.0985946655273,8530.3291015625],[7478.0712890625,72.1955947875977,8530.3291015625]]]
+TRI [171534,[[7478.1064453125,72.1016998291016,8529.6357421875],[7478.0712890625,72.1955947875977,8530.3291015625],[7478.1064453125,72.1986999511719,8529.6357421875]]]
+FACES 322635 hit 18
+WALK 60 1 8
+POINT [60,-1,[7477.57958984375,71.2936172485352,8529.6513671875],[7477.61962890625,71.2943496704102,8529.6513671875]]
+STOP 60 -1 9 (7477.62, 71.29435, 8529.651) rise 0.000732421875 /root/LittleLeafWorld/entries/wheat/Stone11090/Pavement/pave_233_266/人行道#419 to /root/LittleLeafWorld/entries/wheat/Stone11090/Pavement/pave_233_266/人行道#418
+BODY 60 /root/LittleLeafWorld/places/@Node3D@8561/@MeshInstance3D@8560/@StaticBody3D@18075 0 parent @MeshInstance3D@8560
+TRI [171530,[[7478.1064453125,72.1986999511719,8529.6357421875],[7477.77001953125,72.1955947875977,8530.3134765625],[7477.8046875,72.1986999511719,8529.6201171875]]]
+TRI [171537,[[7477.77001953125,72.0985946655273,8530.3134765625],[7477.8046875,72.1016998291016,8529.6201171875],[7477.8046875,72.1986999511719,8529.6201171875]]]
+TRI [171538,[[7477.77001953125,72.0985946655273,8530.3134765625],[7477.8046875,72.1986999511719,8529.6201171875],[7477.77001953125,72.1955947875977,8530.3134765625]]]
+FACES 322635 hit 3
+WALK 60 -1 8
+GATE 61 (7220.36, 62.41, 8530.89) (-0.148263, 0.0, 0.988948) settled 18
+POINT [61,1,[7220.4013671875,62.3887100219727,8530.6123046875],[7220.39501953125,62.3886489868164,8530.65234375]]
+STOP 61 1 11 (7220.395, 62.38865, 8530.652) rise -0.00006103515625 /root/LittleLeafWorld/entries/wheat/Stone11090/整平_麦丘村/整平/@StaticBody3D@18508#904 to /root/LittleLeafWorld/entries/wheat/Stone11090/整平_麦丘村/整平/@StaticBody3D@18508#904
+BODY 61 /root/LittleLeafWorld/places/@Node3D@8561/@MeshInstance3D@8560/@StaticBody3D@19620 0 parent @MeshInstance3D@8560
+TRI [245057,[[7220.25732421875,63.4660987854004,8530.8564453125],[7220.341796875,63.4660987854004,8530.8017578125],[7220.32958984375,63.5640983581543,8530.857421875]]]
+TRI [245060,[[7220.341796875,63.4660987854004,8530.8017578125],[7220.39599609375,63.4660987854004,8530.88671875],[7220.34033203125,63.5640983581543,8530.8740234375]]]
+TRI [245061,[[7220.341796875,63.4660987854004,8530.8017578125],[7220.34033203125,63.5640983581543,8530.8740234375],[7220.32958984375,63.5640983581543,8530.857421875]]]
+TRI [245063,[[7220.3291015625,63.233097076416,8530.8193359375],[7220.32763671875,63.233097076416,8530.8271484375],[7220.34423828125,63.233097076416,8530.8310546875]]]
+TRI [245064,[[7220.3291015625,63.233097076416,8530.8193359375],[7220.34423828125,63.233097076416,8530.8310546875],[7220.345703125,63.233097076416,8530.8232421875]]]
+TRI [245065,[[7220.3291015625,63.2510986328125,8530.8193359375],[7220.345703125,63.2510986328125,8530.8232421875],[7220.34423828125,63.2510986328125,8530.8310546875]]]
+TRI [245066,[[7220.3291015625,63.2510986328125,8530.8193359375],[7220.34423828125,63.2510986328125,8530.8310546875],[7220.32763671875,63.2510986328125,8530.8271484375]]]
+TRI [245067,[[7220.3291015625,63.233097076416,8530.8193359375],[7220.345703125,63.233097076416,8530.8232421875],[7220.345703125,63.2510986328125,8530.8232421875]]]
+TRI [245068,[[7220.3291015625,63.233097076416,8530.8193359375],[7220.345703125,63.2510986328125,8530.8232421875],[7220.3291015625,63.2510986328125,8530.8193359375]]]
+TRI [245069,[[7220.345703125,63.233097076416,8530.8232421875],[7220.34423828125,63.233097076416,8530.8310546875],[7220.34423828125,63.2510986328125,8530.8310546875]]]
+TRI [245070,[[7220.345703125,63.233097076416,8530.8232421875],[7220.34423828125,63.2510986328125,8530.8310546875],[7220.345703125,63.2510986328125,8530.8232421875]]]
+TRI [245073,[[7220.32763671875,63.233097076416,8530.8271484375],[7220.3291015625,63.233097076416,8530.8193359375],[7220.3291015625,63.2510986328125,8530.8193359375]]]
+TRI [245074,[[7220.32763671875,63.233097076416,8530.8271484375],[7220.3291015625,63.2510986328125,8530.8193359375],[7220.32763671875,63.2510986328125,8530.8271484375]]]
+FACES 322635 hit 13
+WALK 61 1 10
+POINT [61,-1,[7220.3125,62.4187889099121,8531.2060546875],[7220.318359375,62.4182891845703,8531.1669921875]]
+STOP 61 -1 10 (7220.318, 62.41829, 8531.167) rise -0.0004997253418 /root/LittleLeafWorld/entries/wheat/Stone11090/Pavement/pave_225_266/人行道#468 to /root/LittleLeafWorld/entries/wheat/Stone11090/Pavement/pave_225_266/人行道#468
+BODY 61 /root/LittleLeafWorld/places/@Node3D@8561/@MeshInstance3D@8560/@StaticBody3D@19651 0 parent @MeshInstance3D@8560
+TRI [244667,[[7218.2890625,62.9930992126465,8530.46875],[7218.271484375,63.0499000549316,8530.5234375],[7220.9814453125,63.3087997436523,8531.123046875]]]
+TRI [244671,[[7218.271484375,63.0499000549316,8530.5234375],[7220.98876953125,63.3654975891113,8531.06640625],[7220.9814453125,63.3087997436523,8531.123046875]]]
+FACES 322635 hit 2
+WALK 61 -1 9
