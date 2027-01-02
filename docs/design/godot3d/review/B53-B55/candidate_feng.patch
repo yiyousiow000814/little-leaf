@@ -1,0 +1,31 @@
+--- a/game/terrain/fleet/road.gd
++++ b/game/terrain/fleet/road.gd
+@@ -290,7 +290,7 @@
+ 		text=prefix+" %04d"%number
+ 		if code=="destination":text=initials[0 if zh else 1]
+ 
+-const FINISHED = {"car_yuan":"yuan","car_xing":"xing","car_dou":"v2","car_dun":"dun"}
++const FINISHED = {"car_yuan":"yuan","car_xing":"xing","car_dou":"v2","car_dun":"dun","car_feng":"feng"}
+ # B39. Lateral clearance at the gate, in metres towards the passenger
+ # side. In three single-width drives, reverse into the space instead.
+ const HARBOUR_BAYS = {
+--- a/game/terrain/leafcar/leaf_six.gd
++++ b/game/terrain/leafcar/leaf_six.gd
+@@ -6,6 +6,7 @@
+ 	"xing": preload("res://terrain/leafcar/xing/装车.gd"),
+ 	"v2": preload("res://terrain/leafcar/v2/装车.gd"),
+ 	"dun": preload("res://terrain/leafcar/dun/装车.gd"),
++	"feng": preload("res://terrain/leafcar/feng/装车.gd"),
+ }
+ var origin_kit := "v2"
+ var assembler: Script = KITS["v2"]
+--- a/game/terrain/leafcar/driver.gd
++++ b/game/terrain/leafcar/driver.gd
+@@ -20,6 +20,7 @@
+ 	"xing": Vector4(2.03,1.36,4.37,1.10),
+ 	"v2": Vector4(1.62,1.605,3.51,.91),
+ 	"dun": Vector4(1.86,1.91,3.70,1.04),
++	"feng": Vector4(1.85,1.62,3.93,1.00),
+ }
+ 
+ func _init(world):

@@ -1,0 +1,204 @@
+{
+  "design_ref": "3d5ce93d39dfa99ad561b55047b546088fefa2a6",
+  "runtime_ref": "5c88dc0318bca07d7f251a8e5ac41f22e8becab5",
+  "source_revision": "11bc4224f90e188e45c1c60edb348096f72d2ff4",
+  "regions": {
+    "feng": {
+      "source_prefix": "docs/design/world/codex/共用/车/枫林城/",
+      "runtime_prefix": "game/terrain/leafcar/feng/",
+      "home_region": "maple",
+      "fleet_code": "car_feng",
+      "triangle_counts": [
+        269452,
+        116379,
+        27928
+      ],
+      "dimensions_lwh": [
+        3.93,
+        1.85,
+        1.62
+      ],
+      "width_with_mirrors": 1.92,
+      "door_clearance_m": 1.0,
+      "plate": "MA 5208",
+      "default_color": "枫叶红",
+      "assets": {
+        "材质/影子.gdshader": "e64a88a623b2111f2c1a8e44082522fdb228fd9c",
+        "材质/玻璃.gdshader": "10430b690860138e9f6d35b81d4132872e764f2f",
+        "材质/线.gdshader": "0574dcb9ed0eef3c5519a110ea87c3987099e949",
+        "材质/车身.gdshader": "a1d32eb2f7ef9b4cac2ed4960baef450aa8f2ca4",
+        "材质/颜色.gdshaderinc": "baa99aa56cdfdc5abed4ab1259e5180deaa48091",
+        "装车.gd": "ec35bb4078c8ef41a2506748966881f6360721e9",
+        "车.json": "4669ed121993622579f0f256fa73d0dff274ad30",
+        "车_中.glb": "8fa22cef6af747587f85dd8476e36a0a402b2a52",
+        "车_近.glb": "33f310fada9b79829b0d12988ce916457efcefdf",
+        "车_远.glb": "83391f49207d66898288d21490e1ae868ebca97e"
+      },
+      "author_doc_blobs": {
+        "色号.md": "00896429bc62c50be5bb1c3cf74cc69612619ce9",
+        "说明.md": "28ba55d182227733d1aeacf172e4ae5438d37405"
+      },
+      "candidate_allowed": true
+    },
+    "he": {
+      "source_prefix": "docs/design/world/codex/共用/车/白鹤城/",
+      "runtime_prefix": "game/terrain/leafcar/he/",
+      "home_region": "crane",
+      "fleet_code": "car_he",
+      "triangle_counts": [
+        287292,
+        96965,
+        23981
+      ],
+      "dimensions_lwh": [
+        4.57,
+        1.92,
+        1.46
+      ],
+      "width_with_mirrors": 1.94,
+      "door_clearance_m": 1.09,
+      "plate": "CR 6061",
+      "default_color": "鹤羽白",
+      "assets": {
+        "材质/影子.gdshader": "e64a88a623b2111f2c1a8e44082522fdb228fd9c",
+        "材质/玻璃.gdshader": "10430b690860138e9f6d35b81d4132872e764f2f",
+        "材质/线.gdshader": "0574dcb9ed0eef3c5519a110ea87c3987099e949",
+        "材质/车身.gdshader": "a1d32eb2f7ef9b4cac2ed4960baef450aa8f2ca4",
+        "材质/颜色.gdshaderinc": "baa99aa56cdfdc5abed4ab1259e5180deaa48091",
+        "装车.gd": "589b6c326612370426980cd07c4ee64205e7aac1",
+        "车.json": "37ad2e1726311d969fd110c1b1f7a47235af7e8e",
+        "车_中.glb": "652b4af537e6d53fd883bf73dfdf61522de04d7a",
+        "车_近.glb": "321d75420fa8abcfc7a8522b62981aba14f8fcea",
+        "车_远.glb": "fde16eeb65d3ce6edb5f766e843d5e968b34bb0c"
+      },
+      "author_doc_blobs": {
+        "色号.md": "e8f43a52e460c27be1f56dac56b22042ef070de3",
+        "说明.md": "b4e228bd648f00181e713b8b76b02fdea5df768f"
+      },
+      "candidate_allowed": false
+    },
+    "jiu": {
+      "source_prefix": "docs/design/world/codex/共用/车/旧城区/",
+      "runtime_prefix": "game/terrain/leafcar/jiu/",
+      "home_region": "oldcity",
+      "fleet_code": "car_jiu",
+      "triangle_counts": [
+        272838,
+        98057,
+        24982
+      ],
+      "dimensions_lwh": [
+        4.31,
+        1.9,
+        1.62
+      ],
+      "width_with_mirrors": 1.93,
+      "door_clearance_m": 1.02,
+      "plate": "OL 1893",
+      "default_color": "老酒红",
+      "assets": {
+        "材质/影子.gdshader": "e64a88a623b2111f2c1a8e44082522fdb228fd9c",
+        "材质/玻璃.gdshader": "10430b690860138e9f6d35b81d4132872e764f2f",
+        "材质/线.gdshader": "0574dcb9ed0eef3c5519a110ea87c3987099e949",
+        "材质/车身.gdshader": "a1d32eb2f7ef9b4cac2ed4960baef450aa8f2ca4",
+        "材质/颜色.gdshaderinc": "baa99aa56cdfdc5abed4ab1259e5180deaa48091",
+        "装车.gd": "e93e9e759869540f56d720f4277df97d9b532d6d",
+        "车.json": "c6e0a39f77ab096718b46432dce16e0943d2ca84",
+        "车_中.glb": "e4b6ae7973ef171bd3c91b80972f2db22511b007",
+        "车_近.glb": "00e823527323aa21bce54e18eaabaf957c470c67",
+        "车_远.glb": "e500c256d1074794287df0be38ca6513c5688e6f"
+      },
+      "author_doc_blobs": {
+        "色号.md": "75bad08fb98b0b93fbf2e8f878249f73cc5ababc",
+        "说明.md": "58439c46d747d9375d5e7d1414c69bcdec8bb021"
+      },
+      "candidate_allowed": true
+    }
+  },
+  "candidate_status": "B53/B55 isolated candidates only, B54 HOLD with original source dimension conflict. No push or gameplay approval.",
+  "runtime_blobs": {
+    "game/project.godot": "6582d4baf1b2ad280dd00e7b14f75ddcd440dc1b",
+    "game/terrain/fleet/car_feng.bin": "4a51d9334916f572b8ce246e80120a856e271cd4",
+    "game/terrain/fleet/car_he.bin": "70c11cab14d8752040a260857dcc169df4df81d5",
+    "game/terrain/fleet/car_jiu.bin": "5c9a1808f454f6197cd88e1073e4092450236647",
+    "game/terrain/fleet/catalog.json": "034d87d717ae3fcaa761cd050234a663105f1d1c",
+    "game/terrain/fleet/road.gd": "ce9c38e3199f90cdaabfe9e069feea4139a91f26",
+    "game/terrain/footpath.gd": "e2eb0b3d70d6085fc444f472619bd64f0ba67ec7",
+    "game/terrain/leafcar/driver.gd": "a989623ea1ed233c9842baa39a1fd5f5a47e2581",
+    "game/terrain/leafcar/leaf_six.gd": "104d22929fdb8f73408d72246d5ed15d9048b2dd",
+    "game/terrain/places/main.gd": "9b1ec017d855f1dcf3a30f72d0331ea6bc95fef4",
+    "game/terrain/world.gd": "5f150ca46fcdc5a3bf65d1b02241b7fac01a2a2d",
+    "game/town/relative.gdshaderinc": "99f44789da2d337d00fe9fcc796d1b44bd8d3f80",
+    "game/town/station/shaders/light.gdshaderinc": "8e7439e0e3186b53906ed03e074811e8d222864c"
+  },
+  "old_runtime_mesh_triangles": {
+    "feng": [
+      45000,
+      17499,
+      8386
+    ],
+    "he": [
+      45000,
+      17435,
+      7644
+    ],
+    "jiu": [
+      44999,
+      17523,
+      5678
+    ]
+  },
+  "old_runtime_source_hashes_from_catalog": {
+    "feng": "8582626058438b192e4e7d68094c0b6a5cfaf117",
+    "he": "22f9793d1d49996ddb17c46bf4ed3e8ce68dc6f3",
+    "jiu": "eb4241887cd64b95874d2d254a37bd4c193e67aa"
+  },
+  "results": {
+    "feng": {
+      "dimension_status": "STATIC_DIMENSIONS_PASS",
+      "triangle_counts": [
+        269452,
+        116379,
+        27928
+      ],
+      "max_dimension_error_m": 0.00460848689079274
+    },
+    "he": {
+      "dimension_status": "HOLD_DIMENSION",
+      "triangle_counts": [
+        287292,
+        96965,
+        23981
+      ],
+      "max_dimension_error_m": 0.03029959678649874
+    },
+    "jiu": {
+      "dimension_status": "STATIC_DIMENSIONS_PASS",
+      "triangle_counts": [
+        272838,
+        98057,
+        24982
+      ],
+      "max_dimension_error_m": 0.007005180120468246
+    }
+  },
+  "old_material_blobs": {
+    "game/terrain/leafcar/finish.gdshader": "7423cb5564615bf7cea164c00c85048cb5abb305",
+    "game/terrain/leafcar/dun/材质/车身.gdshader": "2676eb752591be29a780be2bef0ac04f1f59cd52",
+    "game/terrain/leafcar/xing/材质/车身.gdshader": "2676eb752591be29a780be2bef0ac04f1f59cd52",
+    "game/terrain/leafcar/yuan/材质/车身.gdshader": "2676eb752591be29a780be2bef0ac04f1f59cd52",
+    "game/terrain/leafcar/v2/材质/车身.gdshader": "e0d80d3bf86661baec1511b101055f9c75889e50"
+  },
+  "candidate_script_blobs": {
+    "feng": {
+      "game/terrain/fleet/road.gd": "bfa085a15b3e24c60cb6b0801b0aa48b6d2f6cbe",
+      "game/terrain/leafcar/leaf_six.gd": "4ea17417be035ea8ee4072ca9ffe1c9ef3210361",
+      "game/terrain/leafcar/driver.gd": "728310aa693814299ee8e85088e0643408c8b344"
+    },
+    "jiu": {
+      "game/terrain/fleet/road.gd": "2bd2a73f36629ad2d4cfd3fe3aef6be0c494d57d",
+      "game/terrain/leafcar/leaf_six.gd": "ad69db2b27eaae787bf630f97324716db7328a60",
+      "game/terrain/leafcar/driver.gd": "69af4ab941bde05da71d457813c1ac6b1e684dd8"
+    }
+  }
+}

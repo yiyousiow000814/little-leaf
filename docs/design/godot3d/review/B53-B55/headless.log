@@ -1,0 +1,56 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+SEAT feng 近 左 slide_visual_m=0.15000000596046 authored_box_shift_m=0.0 original_and_slid_center_hits=true
+DOOR feng 近 左 closed_hit=true open_clear=true displacement=0.62813848257065
+SEAT feng 近 右 slide_visual_m=0.15000000596046 authored_box_shift_m=0.0 original_and_slid_center_hits=true
+DOOR feng 近 右 closed_hit=true open_clear=true displacement=0.62813848257065
+SOURCE feng 近 triangles=269452 parts=13 bodies=4 boxes=18 palettes=6
+SEAT feng 中 左 slide_visual_m=0.15000000596046 authored_box_shift_m=0.0 original_and_slid_center_hits=true
+DOOR feng 中 左 closed_hit=true open_clear=true displacement=0.62813848257065
+SEAT feng 中 右 slide_visual_m=0.15000000596046 authored_box_shift_m=0.0 original_and_slid_center_hits=true
+DOOR feng 中 右 closed_hit=true open_clear=true displacement=0.62813848257065
+SOURCE feng 中 triangles=116379 parts=13 bodies=4 boxes=18 palettes=6
+SEAT feng 远 左 slide_visual_m=0.15000000596046 authored_box_shift_m=0.0 original_and_slid_center_hits=true
+DOOR feng 远 左 closed_hit=true open_clear=true displacement=0.62813848257065
+SEAT feng 远 右 slide_visual_m=0.15000000596046 authored_box_shift_m=0.0 original_and_slid_center_hits=true
+DOOR feng 远 右 closed_hit=true open_clear=true displacement=0.62813848257065
+SOURCE feng 远 triangles=27928 parts=12 bodies=4 boxes=18 palettes=6
+SEAT he 近 左 slide_visual_m=0.15000000596046 authored_box_shift_m=0.0 original_and_slid_center_hits=true
+DOOR he 近 左 closed_hit=true open_clear=true displacement=0.62987053394318
+SEAT he 近 右 slide_visual_m=0.15000000596046 authored_box_shift_m=0.0 original_and_slid_center_hits=true
+DOOR he 近 右 closed_hit=true open_clear=true displacement=0.62987053394318
+SOURCE he 近 triangles=287292 parts=13 bodies=4 boxes=18 palettes=6
+SEAT he 中 左 slide_visual_m=0.15000000596046 authored_box_shift_m=0.0 original_and_slid_center_hits=true
+DOOR he 中 左 closed_hit=true open_clear=true displacement=0.62987053394318
+SEAT he 中 右 slide_visual_m=0.15000000596046 authored_box_shift_m=0.0 original_and_slid_center_hits=true
+DOOR he 中 右 closed_hit=true open_clear=true displacement=0.62987053394318
+SOURCE he 中 triangles=96965 parts=13 bodies=4 boxes=18 palettes=6
+SEAT he 远 左 slide_visual_m=0.15000000596046 authored_box_shift_m=0.0 original_and_slid_center_hits=true
+DOOR he 远 左 closed_hit=true open_clear=true displacement=0.62987053394318
+SEAT he 远 右 slide_visual_m=0.15000000596046 authored_box_shift_m=0.0 original_and_slid_center_hits=true
+DOOR he 远 右 closed_hit=true open_clear=true displacement=0.62987053394318
+SOURCE he 远 triangles=23981 parts=12 bodies=4 boxes=18 palettes=6
+SEAT jiu 近 左 slide_visual_m=0.15000000596046 authored_box_shift_m=0.0 original_and_slid_center_hits=true
+DOOR jiu 近 左 closed_hit=true open_clear=true displacement=0.62813919782639
+SEAT jiu 近 右 slide_visual_m=0.15000000596046 authored_box_shift_m=0.0 original_and_slid_center_hits=true
+DOOR jiu 近 右 closed_hit=true open_clear=true displacement=0.62813919782639
+SOURCE jiu 近 triangles=272838 parts=13 bodies=4 boxes=18 palettes=6
+SEAT jiu 中 左 slide_visual_m=0.15000000596046 authored_box_shift_m=0.0 original_and_slid_center_hits=true
+DOOR jiu 中 左 closed_hit=true open_clear=true displacement=0.62813919782639
+SEAT jiu 中 右 slide_visual_m=0.15000000596046 authored_box_shift_m=0.0 original_and_slid_center_hits=true
+DOOR jiu 中 右 closed_hit=true open_clear=true displacement=0.62813919782639
+SOURCE jiu 中 triangles=98057 parts=13 bodies=4 boxes=18 palettes=6
+SEAT jiu 远 左 slide_visual_m=0.15000000596046 authored_box_shift_m=0.0 original_and_slid_center_hits=true
+DOOR jiu 远 左 closed_hit=true open_clear=true displacement=0.62813919782639
+SEAT jiu 远 右 slide_visual_m=0.15000000596046 authored_box_shift_m=0.0 original_and_slid_center_hits=true
+DOOR jiu 远 右 closed_hit=true open_clear=true displacement=0.62813919782639
+SOURCE jiu 远 triangles=24982 parts=12 bodies=4 boxes=18 palettes=6
+WRAPPER feng lod=1 faces=116379 bodies=4 boxes=18 origin=feng
+WRAPPER feng lod=2 faces=27928 bodies=4 boxes=18 origin=feng
+WRAPPER feng lod=0 faces=269452 bodies=4 boxes=18 origin=feng
+WRAPPER feng lod=1 faces=116379 bodies=4 boxes=18 origin=feng
+WRAPPER jiu lod=1 faces=98057 bodies=4 boxes=18 origin=jiu
+WRAPPER jiu lod=2 faces=24982 bodies=4 boxes=18 origin=jiu
+WRAPPER jiu lod=0 faces=272838 bodies=4 boxes=18 origin=jiu
+WRAPPER jiu lod=1 faces=98057 bodies=4 boxes=18 origin=jiu
+HEADLESS_SOURCE_FAILURES=0
