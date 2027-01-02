@@ -375,10 +375,14 @@ const PLOTS=[Vector2(7493.6,8522.),Vector2(7457.8,8536.8),Vector2(7447.8,8544.1)
 
 # The rear return at 11043 lies outside the original sample radius.
 # Its triangles must stay indexed until the A01 span cuts have run.
-static func hedge(geometry:Array,meshes:Array,back_corner:=false):
+# The immutable batch mask recognizes complete authored old hedge owners.
+# Keep the stock sample/removal order and its RNG stream, even for suppressed cards.
+static func hedge(geometry:Array,meshes:Array,back_corner:=false,retired:Dictionary={})->int:
 	var v=geometry[0].to_vector3_array()
 	var colors=geometry[2].to_color_array()
 	var clusters:={}
+	var kept_cards:={}
+	var matched:=0
 	var rng=RandomNumberGenerator.new()
 	rng.seed=11040
 	var cut:=PackedInt32Array()
@@ -397,6 +401,8 @@ static func hedge(geometry:Array,meshes:Array,back_corner:=false):
 				break
 		if group<0:continue
 		cut.append(i)
+		var suppress:=not retired.is_empty() and preload("res://terrain/places/a12_hedges.gd").matches(v,i,retired)
+		if suppress:matched+=1
 		var b:Vector3=v[i+1]-a
 		var c:Vector3=v[i+2]-a
 		var n:=c.cross(b)
@@ -406,11 +412,14 @@ static func hedge(geometry:Array,meshes:Array,back_corner:=false):
 		if n.y<-.25:continue
 		if not clusters.has(group):clusters[group]=Grove.begin()
 		var st=clusters[group]
+		if not suppress:kept_cards[group]=true
 		for j in count:
 			var u:=sqrt(rng.randf())
 			var p:=a+b.lerp(c,rng.randf())*u+n*.045
 			var tint:=color.lerp(Color("9fba5f"),rng.randf_range(.06,.37))
-			Grove.card(st,p,(n+Vector3.UP*.72).normalized(),rng.randf_range(.13,.22),rng.randf()*TAU,tint)
+			var radius:=rng.randf_range(.13,.22)
+			var turn:=rng.randf()*TAU
+			if not suppress:Grove.card(st,p,(n+Vector3.UP*.72).normalized(),radius,turn,tint)
 	# Retire the sampled faces, including their bottom caps. Other
 	# plots share this packet, so preserve unselected spans byte for byte.
 	for channel in 3:
@@ -423,7 +432,9 @@ static func hedge(geometry:Array,meshes:Array,back_corner:=false):
 			start=i+3
 		keep.append_array(source.slice(start*width))
 		geometry[channel]=keep
-	for st in clusters.values():meshes.append([st.commit_to_arrays(),-11040])
+	for group in clusters:
+		if kept_cards.has(group):meshes.append([clusters[group].commit_to_arrays(),-11040])
+	return matched
 
 static func leaves(parent,arrays,quality):
 	var mesh:=ArrayMesh.new()

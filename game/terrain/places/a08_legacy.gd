@@ -90,3 +90,109 @@ static func trim(source:String,offset:int,geo:Array,prepared:Dictionary):
 			start=spans[i+1]*stride
 		kept.append_array(geo[channel].slice(start))
 		geo[channel]=kept
+
+
+# Two original mixed-owner craft rows archived under house 11096. The A08
+# author retires only the named 11067 old components in these rows. Every
+# record and SHA below comes from the pinned original raw and actual
+# stock Godot 4.6.3 Goods.fit/steps/craft.take preimages, not inferred art.
+const CRAFT_WIDTHS=[12,12,16,8,8,12,12]
+const CRAFT_MIXED={
+	788846:{"owner":11096,"label":"Stone","record":[0,33773,384,508800,6168],"base":384,"extra":6168,"removed":20,"raw_hashes":["c374a6bf5ec085fad9bc6a69ff9ace2066d671316a19f10f53d192c47df1799f","c65bb3abd51c51c6567292867a36bb4cdd1906fb057debb227ac937a7de84954","f06205accc996388221a910f0afa8934659bfa8e55e0b8dacf789c34a8dba95c"],"base_hashes":["70070aedcf55033842146bddd466e569401af2818afd62818622e54bed57c893","c65bb3abd51c51c6567292867a36bb4cdd1906fb057debb227ac937a7de84954","f06205accc996388221a910f0afa8934659bfa8e55e0b8dacf789c34a8dba95c"],"stock_hashes":["eb0f788793ce0b12a96d500a9e84ff2c1ebc76df0b2fe43347da40aee7d73fab","0f1e209d7c182f0b91b6868f03b9900bdc214d01efe9f3e397f295122e6ba6f7","cd4335430f337213bfb51ca8522d66f26d05d8d19bed98222b3544962bdcca15","24794bf9db946bfc0fbd644225df136f131b539ebbabdedb7067cfa975b8206c","30db754265616ddef77f370ff030d035349a9d146206c158bf59800bacf99870","1217f67bb331997b3f94c3c6194b2fd1d7e0d3a8a4df2ee32e1e8d78bae7d3ad","e8179ef6063a70418a44cd86e52f9a37e50f65c5741665efe0bbf4b0be16fc22"],"suffix_hashes":["9010771e8b5158afa54398814da36510b089192c2d325f667d7172878f400008","25a2b9383844baada0df78b6a558d627680c8224a4f44c999d5425c89884ef4e","950f423265571da0156491925e2b1c76e90e1724648ee9bacc3d3069d29c3cbc","e42f931a691f4d5af2bb349b193d80e0ba67f7ae444ff56e4111f00fe0b7d677","e820de3edab48dc19b4a3450952338d7473e518913707bd5fa621eea96922ccf","05b6cf0158ec2e66ac4de66388782295ea7f47c9c42db49a363e338f74b28489","a2e00c6b96a14742bf791e95b1b1b16043c915240e006e14d586ce72314b12c0"]},
+	804540:{"owner":11096,"label":"Timber","record":[53810,208959,18465,738600,0],"base":18465,"extra":0,"removed":410,"raw_hashes":["0c8d51235a74ead61693364d3a4d9a7139d344e36d03b70b1eb576fa4c0107e0","a3ab920dda1ebb54dff2440c97a4036800c3229ff805eadc505a0d7ad98ac4ce","ed14f0530215033f8d0fb7246b4a19c3d5754be3f214e326ca1b391e4f4b53b1"],"base_hashes":["bada653ae4d481ce3c5d3679daae9cb2c24e005ef960fa3c012b71ef83d0a8f5","3f0037b3b8d2cf6fda65677a0b9136f5eebc703a89feaea450eba210931ac292","5e97c3fb04fa20aa0c8405dbbb86f6f81297f9c322a273d74e26cc2e0ad317eb"],"stock_hashes":["bada653ae4d481ce3c5d3679daae9cb2c24e005ef960fa3c012b71ef83d0a8f5","3f0037b3b8d2cf6fda65677a0b9136f5eebc703a89feaea450eba210931ac292","5e97c3fb04fa20aa0c8405dbbb86f6f81297f9c322a273d74e26cc2e0ad317eb","a2b941792d3c97d3109c40ef1924a226ac6136a0d2c483859d2742a67541d691","698f44fb8ed53a5121f20211b04f9b78fd5d2bdf85b4714474c3e0e9dafcb66f","ac496a3b88526989982ca05f86f21ac187bb83211028beeaaf0f1e94ea750cb1","ed9af6ce64d8ab921cdba11d89a79389dfac7f9c626c046d410c8ae6a60c7436"],"suffix_hashes":["e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"]},
+}
+
+static func craft_pending(source:String,offset:int,prepared:Dictionary)->bool:
+	return source=="wheat/homes.bin" and CRAFT_MIXED.has(offset) and prepared.has(source+":"+str(offset))
+
+static func _craft_sha(data:PackedByteArray)->String:
+	var h:=HashingContext.new()
+	h.start(HashingContext.HASH_SHA256)
+	if not data.is_empty():h.update(data)
+	return h.finish().hex_encode()
+
+static func verify_craft_raw(source:String,offset:int,raw:Array,prepared:Dictionary)->bool:
+	if not craft_pending(source,offset,prepared):return true
+	if raw.size()!=3:return false
+	var spec:Dictionary=CRAFT_MIXED[offset]
+	for channel in 3:
+		if _craft_sha(raw[channel])!=spec.raw_hashes[channel]:return false
+	return true
+
+# Apply the original craft consumer to the ORIGINAL seven-channel material
+# stream in an isolated piece. Only after its strict archive validation
+# succeeds may the exact old A08 identities be removed. Existing source
+# extra geometry remains byte-identical and in its original order.
+# Return an empty string on success; otherwise the owning stream job
+# publishes a sticky HOLD and must not accept a partial cell.
+static func take_crafted(craft,source:String,offset:int,geometry:Array,edges:Array,batches:Dictionary,prepared:Dictionary)->String:
+	var key:=source+":"+str(offset)
+	var tag:="A08 mixed 11096 "+key+": "
+	if not craft_pending(source,offset,prepared):return tag+"unexpected source"
+	var spec:Dictionary=CRAFT_MIXED[offset]
+	var route:Dictionary=craft.index.get("mai",{})
+	if route.get("file","")!=source:return tag+"source archive changed"
+	var owner=route.get("rows",{}).get(str(offset),[])
+	if owner.size()!=2 or int(owner[0])!=spec.owner or owner[1]!=spec.label:return tag+"archive owner changed"
+	var piece=craft.spans.get("mai",{}).get(str(offset),[])
+	if piece.size()!=spec.record.size() or not craft.buffers.has("mai"):return tag+"archive record absent"
+	for i in piece.size():
+		if int(piece[i])!=spec.record[i]:return tag+"archive record changed"
+	if geometry.size()!=3 or (not edges.is_empty() and edges.size()!=3):return tag+"invalid base/edge channels"
+	var base:int=spec.base
+	var extra:int=spec.extra
+	for channel in 3:
+		var width:int=CRAFT_WIDTHS[channel]
+		var original:PackedByteArray=geometry[channel]
+		if not edges.is_empty():original=original+edges[channel]
+		if original.size()!=base*width or _craft_sha(original)!=spec.base_hashes[channel]:
+			return tag+"original ordered craft preimage changed channel %d"%channel
+	if craft.capture.is_valid():return tag+"capture must use original stock path"
+	# Do not modify linked batches until the entire exact piece is valid.
+	var isolated:={}
+	if not craft.take(source,offset,geometry,edges,isolated):return tag+"stock craft rejected"
+	if isolated.size()!=1 or not isolated.has(craft.lo):return tag+"stock craft material slot changed"
+	var batch:Array=isolated[craft.lo]
+	if batch.size()!=7:return tag+"stock craft output channel count changed"
+	for channel in 7:
+		var width:int=CRAFT_WIDTHS[channel]
+		if batch[channel].size()!=(base+extra)*width or _craft_sha(batch[channel])!=spec.stock_hashes[channel]:
+			return tag+"stock craft output preimage changed channel %d"%channel
+	# Scan ONLY the verified base portion. Do not use or alter source extras.
+	var firsts:Dictionary=prepared[key]
+	var vertices:PackedVector3Array=batch[0].to_vector3_array()
+	var indices:=PackedInt32Array()
+	var seen:={}
+	for i in range(0,base,3):
+		if not matches(vertices,batch[0],i,firsts):continue
+		var signature:String=batch[0].slice(i*12,(i+3)*12).hex_encode()
+		if seen.has(signature):return tag+"duplicate old face identity"
+		seen[signature]=true
+		indices.append(i)
+	if indices.size()!=spec.removed:return tag+"old face identity count changed: %d"%indices.size()
+	for i in range(base,base+extra,3):
+		if matches(vertices,batch[0],i,firsts):return tag+"old identity in authored extra; preserve HOLD"
+	var filtered:=[]
+	for channel in 7:
+		var width:int=CRAFT_WIDTHS[channel]
+		var kept:=PackedByteArray()
+		var start:=0
+		for i in indices:
+			kept.append_array(batch[channel].slice(start,i*width))
+			start=(i+3)*width
+		kept.append_array(batch[channel].slice(start))
+		var base_end:int=(base-3*indices.size())*width
+		if kept.size()!=base_end+extra*width or _craft_sha(kept.slice(base_end))!=spec.suffix_hashes[channel]:
+			return tag+"authored extra parity changed channel %d"%channel
+		filtered.append(kept)
+	# Material grouping and every existing prior piece are unchanged.
+	if not batches.has(craft.lo):
+		batches[craft.lo]=filtered
+		return ""
+	var target:Array=batches[craft.lo]
+	if target.size()!=7:return tag+"existing craft channel count changed"
+	var previous:int=target[0].size()/CRAFT_WIDTHS[0]
+	for channel in 7:
+		if target[channel].size()!=previous*CRAFT_WIDTHS[channel]:return tag+"existing craft channel alignment changed"
+	for channel in 7:target[channel].append_array(filtered[channel])
+	return ""

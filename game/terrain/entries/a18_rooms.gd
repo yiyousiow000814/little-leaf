@@ -21,14 +21,21 @@ func mount(slope_shell: Node3D, sample_shell: Node3D) -> bool:
 	if mounted:
 		return true
 	# Preflight all three files before the author removes the old rough rooms.
+	# Hold these exact resources only through the synchronous author put(). Its
+	# original load() calls then reuse them instead of decoding them again.
+	var checked_scenes: Array[PackedScene] = []
 	for id in Author.AT:
-		if not load("res://rooms/maiqiu_%s/inside_%s.tscn" % [id,id]) is PackedScene:
+		var scene := load("res://rooms/maiqiu_%s/inside_%s.tscn" % [id,id]) as PackedScene
+		if scene == null:
+			checked_scenes.clear()
 			push_error("A18 missing authored room " + id)
 			return false
+		checked_scenes.append(scene)
 	slope = slope_shell
 	sample = sample_shell
 	rooms = Author.new()
 	rooms.put(slope,sample)
+	checked_scenes.clear()
 	# Capture the closed, existing outer leaf collider frames once. Use the same
 	# approach zone as wheat/entry_leaves.gd, not hand-entered new door positions.
 	for group in SLOPE_GROUPS:

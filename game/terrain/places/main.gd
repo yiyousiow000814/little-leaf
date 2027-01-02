@@ -6,12 +6,14 @@ const Sakura=preload("res://terrain/sakura_stop/replace.gd")
 const A08=preload("res://terrain/places/a08_houses.gd")
 const A08Legacy=preload("res://terrain/places/a08_legacy.gd")
 const A12Fixtures=preload("res://terrain/places/a12_fixtures.gd")
-const MAI_PAVING_SHA256="6022ac58d45dca282544e4789643aea6724d4a6b11db0de1e5a21ee0bcf02697"
+const A12Hedges=preload("res://terrain/places/a12_hedges.gd")
+const MAI_PAVING_SHA256="6a39857fd7a26b9e2c1306598ab09c09cf2f642d08a04a8fcb4e72b974e51467"
 const MAI_FIXTURES_SHA256="51f84d751f29fc19024e12b91954bcbe36085afe851202664385029e04226a4b"
 var mai_batch2_paving=preload("res://terrain/places/maiqiu_batch2_paving.gd").new()
 var direct_a08:Node3D
 var a08_ready_ids:Dictionary={}
 var a08_legacy_masks:Dictionary={}
+var mai_batch2_hedge_mask:Dictionary={}
 var mai_batch2_install_ready:=false
 # These state fields are published only by the scene thread under `lock`.
 # The reader captures them together with its work key; it never reads a Node.
@@ -19,7 +21,8 @@ var mai_batch2_pair_ready:=false
 var mai_batch2_generation:=0
 var mai_batch2_requests:Dictionary={}
 # A rejected ready source key remains held for this world instance. Legacy
-# replay when the exact pair is not mounted is still allowed.
+# ground replay when the exact pair is not mounted is still allowed. The
+# mixed 11067/11096 craft owner is immutable once batch preflight passes.
 var mai_batch2_failed_keys:Dictionary={}
 ## Static world exteriors. All coordinates are in the terrain's metre frame.
 ## Each stream belongs to its district. atlas.bin holds offsets and far LODs.
@@ -368,6 +371,7 @@ func _ready():
 	# supplied resources before Rooms/Entries initialize their ownership maps.
 	var batch2=get_parent().get("mai_batch2")
 	if is_instance_valid(batch2):
+		mai_batch2_hedge_mask=A12Hedges.prepare()
 		a08_ready_ids=A08.ready_snapshot()
 		if a08_ready_ids.size()==A08.POSES.size():a08_legacy_masks=A08Legacy.prepare(a08_ready_ids)
 		mai_batch2_install_ready=batch2.install_preflight(self)
@@ -378,6 +382,8 @@ func _ready():
 		# Never hide original owners where any authored dependency is absent.
 		a08_ready_ids={}
 		a08_legacy_masks={}
+		mai_batch2_hedge_mask={}
+	mai_batch2_hedge_mask.make_read_only()
 	a08_ready_ids.make_read_only()
 	a08_legacy_masks.make_read_only()
 	reader.start(_worker)
@@ -386,7 +392,7 @@ func _ready():
 # by the decoder or by a per-frame resource probe. All eleven houses must
 # be available because the combined pavement bank includes their courtyard cuts.
 func mai_batch2_sources_valid()->bool:
-	if not mai_batch2_paving.valid:return false
+	if not mai_batch2_paving.valid or mai_batch2_hedge_mask.is_empty():return false
 	if FileAccess.get_sha256("res://terrain/places/maiqiu_batch2_paving.bin")!=MAI_PAVING_SHA256:return false
 	if FileAccess.get_sha256("res://terrain/places/a12_fixtures.bin")!=MAI_FIXTURES_SHA256:return false
 	if A08.POSES.size()!=11 or a08_ready_ids.size()!=11 or a08_legacy_masks.size()!=8:return false
@@ -452,6 +458,17 @@ func _mai_batch2_ground_key(key:int)->bool:
 	var region:Array=districts.get("wheat",[])
 	return not region.is_empty() and key>=int(region[1]) and key<int(region[2]) and cells[key][1] in [1,2]
 
+# Independently guarded mixed 11067/11096 house craft cell. Do not extend
+# the dynamic A12/A16 pair lifetime to house façade streams.
+func _mai_batch2_craft_key(key:int)->bool:
+	var idx:=key if key>=0 else ~key
+	var region:Array=districts.get("wheat",[])
+	return not region.is_empty() and idx>=int(region[1]) and idx<int(region[2]) and cells[idx][1]==0 and cells[idx][2]==17481374
+
+# Called under the reader lock. A08 install ownership is immutable.
+func _mai_batch2_key_held(key:int)->bool:
+	return mai_batch2_failed_keys.has(key) and (mai_batch2_pair_ready or (mai_batch2_install_ready and _mai_batch2_craft_key(key)))
+
 # Keep the physical source pair alive while a relevant result is being decoded
 # or uploaded, even if its camera target was just released. Called on scene thread.
 func mai_batch2_has_pending()->bool:
@@ -498,7 +515,9 @@ func _mai_batch2_cut_late(source:String,offset:int,geometry:Array,status:Diction
 # become a partial rendered stream. Do not eject the already mounted source
 # pair above any already-retired neighbouring geometry.
 func _mai_batch2_hold_result(key:int,generation:int,reason:String)->void:
-	if generation!=mai_batch2_generation or not _mai_batch2_ground_key(key):return
+	var ground_fault:=generation==mai_batch2_generation and _mai_batch2_ground_key(key)
+	var craft_fault:=generation==-1 and mai_batch2_install_ready and _mai_batch2_craft_key(key)
+	if not ground_fault and not craft_fault:return
 	lock.lock()
 	mai_batch2_failed_keys[key]=true
 	work.erase(key)
@@ -611,7 +630,7 @@ func _stream(eye: Vector3):
 	for output in results:
 		existing[output[0]] = true
 	for key in todo:
-		if not existing.has(key) and not (mai_batch2_pair_ready and mai_batch2_failed_keys.has(key)):
+		if not existing.has(key) and not _mai_batch2_key_held(key):
 			work.append(key)
 	lock.unlock()
 	wake.post()
@@ -693,7 +712,7 @@ func _worker():
 		if mai_relevant and mai_generation_snapshot!=mai_batch2_generation:
 			# _stream omitted `busy` from its new queue. If that same key is
 			# still requested, decode it again with the current source snapshot.
-			if mai_batch2_requests.has(key) and not work.has(key) and not (mai_batch2_pair_ready and mai_batch2_failed_keys.has(key)):work.append(key)
+			if mai_batch2_requests.has(key) and not work.has(key) and not _mai_batch2_key_held(key):work.append(key)
 		else:
 			var fault:String=mai_job_status.get("fault","")
 			results.append([key,[] if not fault.is_empty() else batch,mai_generation_snapshot,fault])
@@ -855,6 +874,9 @@ func detailed(rows, files, limit:=FULL_BATCH,mai_ready_snapshot:bool=false,a08_r
 			fp.seek(rows[i+1])
 			var edges := []
 			var packet=[block(fp),block(fp),block(fp)]
+			if A08Legacy.craft_pending(source,rows[i+1],a08_mask_snapshot) and not A08Legacy.verify_craft_raw(source,rows[i+1],packet,a08_mask_snapshot):
+				mai_job_status["fault"]="A08 mixed 11096 raw source preimage changed %s:%d"%[source,rows[i+1]]
+				return []
 			preload("res://terrain/places/coach_markings.gd").align_paint(source,rows[i+1],packet)
 			if source=="shell/island.bin" and island.island_keys.has(rows[i+1]):
 				for slot in 3:
@@ -1199,7 +1221,7 @@ func detailed(rows, files, limit:=FULL_BATCH,mai_ready_snapshot:bool=false,a08_r
 				continue
 			if source=="wheat/homes.bin" and villages.shutters.has(rows[i+1]):
 				meshes.append([villages.shutters[rows[i+1]],-11089])
-			if source=="wheat/homes.bin":A08Legacy.trim(source,rows[i+1],geometry,a08_mask_snapshot)
+			if source=="wheat/homes.bin" and not A08Legacy.craft_pending(source,rows[i+1],a08_mask_snapshot):A08Legacy.trim(source,rows[i+1],geometry,a08_mask_snapshot)
 			if villages.take(source,rows[i+1],geometry,edges,forest):continue
 			if source=="wheat/village.bin" and rows[i+1]==11943514:
 				preload("res://terrain/places/mai_verges.gd").pumpkin_path(geometry)
@@ -1247,7 +1269,17 @@ func detailed(rows, files, limit:=FULL_BATCH,mai_ready_snapshot:bool=false,a08_r
 				Sakura.mask(source,rows[i+1],geometry)
 				if not edges.is_empty():Sakura.mask(source,rows[i+1],edges)
 				if geometry[0].is_empty() and (edges.is_empty() or edges[0].is_empty()):continue
-			if craft.take(source,rows[i+1],geometry,edges,forest):continue
+			if A08Legacy.craft_pending(source,rows[i+1],a08_mask_snapshot):
+				if craft.capture.is_valid():
+					craft.take(source,rows[i+1],geometry,edges,forest)
+					A08Legacy.trim(source,rows[i+1],geometry,a08_mask_snapshot)
+				else:
+					var craft_fault:=A08Legacy.take_crafted(craft,source,rows[i+1],geometry,edges,forest,a08_mask_snapshot)
+					if not craft_fault.is_empty():
+						mai_job_status["fault"]=craft_fault
+						return []
+					continue
+			elif craft.take(source,rows[i+1],geometry,edges,forest):continue
 			if mat==0 and city_courses.books.has(source):
 				if city_courses.plaster.has(source) and city_courses.plaster[source].has(rows[i+1]):
 					preload("res://terrain/hand/coast_plaster.gd").remove_chips(geometry)
@@ -1286,7 +1318,10 @@ func detailed(rows, files, limit:=FULL_BATCH,mai_ready_snapshot:bool=false,a08_r
 			if source=="wheat/village.bin" or source=="terrain/places/junctions.bin":
 				preload("res://terrain/places/mai_sample.gd").remove_old(rows[i+1],geometry)
 			if source=="wheat/village.bin" and rows[i+1]==11943514:
-				preload("res://terrain/places/mai_verges.gd").hedge(geometry,meshes)
+				var matched:=preload("res://terrain/places/mai_verges.gd").hedge(geometry,meshes,false,mai_batch2_hedge_mask if mai_ready_snapshot else {})
+				if mai_ready_snapshot and matched!=846:
+					mai_job_status["fault"]="A12 old hedge first exact owner count changed: %d"%matched
+					return []
 			if source=="wheat/village.bin" or source=="terrain/places/junctions.bin":
 				preload("res://terrain/places/mai_slope.gd").remove_old(rows[i+1],geometry)
 				preload("res://terrain/places/mai_stone.gd").remove_old(rows[i+1],geometry)
@@ -1297,7 +1332,12 @@ func detailed(rows, files, limit:=FULL_BATCH,mai_ready_snapshot:bool=false,a08_r
 					A12Fixtures.retire(rows[i+1],geometry)
 					if not edges.is_empty():A12Fixtures.retire(rows[i+1],edges)
 			if source=="wheat/village.bin" and rows[i+1]==11943514:
-				preload("res://terrain/places/mai_verges.gd").hedge(geometry,meshes,true)
+				var matched:=preload("res://terrain/places/mai_verges.gd").hedge(geometry,meshes,true,mai_batch2_hedge_mask if mai_ready_snapshot else {})
+				if mai_ready_snapshot:
+					var retired:=A12Hedges.retire(geometry,mai_batch2_hedge_mask)
+					if matched!=0 or retired!=7616:
+						mai_job_status["fault"]="A12 old hedge later exact owner count changed: cards=%d raw=%d"%[matched,retired]
+						return []
 			# Cobbles and the ten A08 Stone faces are already in the combined adapter.
 			if source=="wheat/village.bin" and rows[i+1]!=5577270:A08Legacy.trim(source,rows[i+1],geometry,a08_mask_snapshot)
 			if source=="wheat/homes.bin" and rows[i+1]==1994643:
