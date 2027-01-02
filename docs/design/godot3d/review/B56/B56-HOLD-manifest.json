@@ -1,0 +1,622 @@
+{
+  "status": "HOLD - A08 shared program absent; external seven-step runtime source not yet verified",
+  "design": "b40cc1b38dc1de46bdc31ce174e4eefc013e5159",
+  "runtime": "dc36c7c056ec0ce9dcbdf6b8d618bc5afdbd6d67",
+  "source_shared_A08_missing": [
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/anime_color.gdshaderinc",
+      "mode": "100644",
+      "git_blob": "9a47b56e9913cc490dbc0fa494804cf60ffb9fc4",
+      "path": "game/maiqiu_houses/day/anime_color.gdshaderinc"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/anime_color.gdshaderinc.uid",
+      "mode": "100644",
+      "git_blob": "1cb51d3d24a00b038987fec8243734954dfda5da",
+      "path": "game/maiqiu_houses/day/anime_color.gdshaderinc.uid"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/anime_color_room.gdshaderinc",
+      "mode": "100644",
+      "git_blob": "ca3de04b0da2123aa00333dec265815b279e6dbb",
+      "path": "game/maiqiu_houses/day/anime_color_room.gdshaderinc"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/anime_color_room.gdshaderinc.uid",
+      "mode": "100644",
+      "git_blob": "4a791f1ca0f67a212b3308154575df91325c82b9",
+      "path": "game/maiqiu_houses/day/anime_color_room.gdshaderinc.uid"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/clear.gdshader",
+      "mode": "100644",
+      "git_blob": "bbe996ae8bbae0fd33670f6e526d82c549af83d7",
+      "path": "game/maiqiu_houses/day/clear.gdshader"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/clear.gdshader.uid",
+      "mode": "100644",
+      "git_blob": "8d37221f583aee8f81096ee7a79c1534216e7e76",
+      "path": "game/maiqiu_houses/day/clear.gdshader.uid"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/coat_house.gdshaderinc",
+      "mode": "100644",
+      "git_blob": "f10ddcc27bc64d3c971f0fa4e834732d2cd6b24a",
+      "path": "game/maiqiu_houses/day/coat_house.gdshaderinc"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/coat_house.gdshaderinc.uid",
+      "mode": "100644",
+      "git_blob": "3fbbfd6958700a36e3faf78c22dc3778569170a2",
+      "path": "game/maiqiu_houses/day/coat_house.gdshaderinc.uid"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/day.gd",
+      "mode": "100644",
+      "git_blob": "2b7fa8121ca497791ea13f2822b3706bb18b9b6e",
+      "path": "game/maiqiu_houses/day/day.gd"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/day.gd.uid",
+      "mode": "100644",
+      "git_blob": "b6b941fb022936eebeed2fc1421e9c9bc9d7293c",
+      "path": "game/maiqiu_houses/day/day.gd.uid"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/leaf.gdshader",
+      "mode": "100644",
+      "git_blob": "05f6f46704beaa655d46b4d6a78b62533ef11f41",
+      "path": "game/maiqiu_houses/day/leaf.gdshader"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/leaf.gdshader.uid",
+      "mode": "100644",
+      "git_blob": "da4385ba12ba4318f5902272c50440a6ba2872eb",
+      "path": "game/maiqiu_houses/day/leaf.gdshader.uid"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/rail_shadow.gdshader",
+      "mode": "100644",
+      "git_blob": "b19101598a12be6331f0e95d52ba48a7a1e431e3",
+      "path": "game/maiqiu_houses/day/rail_shadow.gdshader"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/rail_shadow.gdshader.uid",
+      "mode": "100644",
+      "git_blob": "5644c28213b3ea9116b40802b5666d008c460da9",
+      "path": "game/maiqiu_houses/day/rail_shadow.gdshader.uid"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/room.gdshader",
+      "mode": "100644",
+      "git_blob": "151848d69a991baf9e7f26140a96c301d8371742",
+      "path": "game/maiqiu_houses/day/room.gdshader"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/room.gdshader.uid",
+      "mode": "100644",
+      "git_blob": "fdee99718eb1574f8c9c76a5c5c7021975debe13",
+      "path": "game/maiqiu_houses/day/room.gdshader.uid"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/steam.gdshader",
+      "mode": "100644",
+      "git_blob": "c200f09c67d19731cc25c061379cc9a4190a37c0",
+      "path": "game/maiqiu_houses/day/steam.gdshader"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/steam.gdshader.uid",
+      "mode": "100644",
+      "git_blob": "6f2f810bd47a70d7f8d84407d4aa3bf5d713051e",
+      "path": "game/maiqiu_houses/day/steam.gdshader.uid"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/surface.gdshader",
+      "mode": "100644",
+      "git_blob": "5f1e8f486a8c42e26fdf05683cb9ed02baeefbb1",
+      "path": "game/maiqiu_houses/day/surface.gdshader"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/surface.gdshader.uid",
+      "mode": "100644",
+      "git_blob": "f74575e0032f92acc231c5f2127cce87bc9aa61a",
+      "path": "game/maiqiu_houses/day/surface.gdshader.uid"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/sway.gdshader",
+      "mode": "100644",
+      "git_blob": "3a0a42bb7bba7fb4b29d97c981ed1fbf913b1369",
+      "path": "game/maiqiu_houses/day/sway.gdshader"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/sway.gdshader.uid",
+      "mode": "100644",
+      "git_blob": "2ef4a0cd9dcf401d4022f04b0833e87c3044133d",
+      "path": "game/maiqiu_houses/day/sway.gdshader.uid"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/颜色.gdshaderinc",
+      "mode": "100644",
+      "git_blob": "baa99aa56cdfdc5abed4ab1259e5180deaa48091",
+      "path": "game/maiqiu_houses/day/颜色.gdshaderinc"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/day/颜色.gdshaderinc.uid",
+      "mode": "100644",
+      "git_blob": "990fc74eba138a5f4112c6d63fd9536e133ae881",
+      "path": "game/maiqiu_houses/day/颜色.gdshaderinc.uid"
+    },
+    {
+      "source": "docs/design/world/codex/麦丘村/十一家/模型/maiqiu_houses/house_day.gd",
+      "mode": "100644",
+      "git_blob": "1c41a2c528bccf1d884e8e39f9bbb3f3cce2a5ce",
+      "path": "game/maiqiu_houses/house_day.gd"
+    }
+  ],
+  "B56_source_files_not_installed": [
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/back_ground.glb",
+      "mode": "100644",
+      "git_blob": "cf21ca9fc8383592022f304cb78964805fc79f27",
+      "path": "game/maiqiu_houses/house_11202/back_ground.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/bay_paving.glb",
+      "mode": "100644",
+      "git_blob": "ec7de7be40b677af31ebb5e8f8e8c9ac1e74b3a5",
+      "path": "game/maiqiu_houses/house_11202/bay_paving.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/bay_rail.glb",
+      "mode": "100644",
+      "git_blob": "3f03342d12b14f53bb6c54c48cf4b0cf87869834",
+      "path": "game/maiqiu_houses/house_11202/bay_rail.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/bay_walls.glb",
+      "mode": "100644",
+      "git_blob": "3176f549988d31d7648542d435499098d27ff763",
+      "path": "game/maiqiu_houses/house_11202/bay_walls.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/bench.glb",
+      "mode": "100644",
+      "git_blob": "cc58abfcf5a3c6c4f3f5c133dd6e856e27a93760",
+      "path": "game/maiqiu_houses/house_11202/bench.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/car_gate.glb",
+      "mode": "100644",
+      "git_blob": "1be0bc9cecdf94afdbe66e42b47d948670805372",
+      "path": "game/maiqiu_houses/house_11202/car_gate.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/car_gate_posts.glb",
+      "mode": "100644",
+      "git_blob": "1e280c3080774dec50b7e76260a361003f0dce84",
+      "path": "game/maiqiu_houses/house_11202/car_gate_posts.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/collision.glb",
+      "mode": "100644",
+      "git_blob": "fed57ca0042ab925d0893cdd7ee2b72adcd0bedd",
+      "path": "game/maiqiu_houses/house_11202/collision.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/door_M1.glb",
+      "mode": "100644",
+      "git_blob": "4367d556c5bf94fff922e6afe2e8d5245dbcbdde",
+      "path": "game/maiqiu_houses/house_11202/door_M1.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/door_M2.glb",
+      "mode": "100644",
+      "git_blob": "c5bf712f2f81c616eb9acf124a71be8a894f3e90",
+      "path": "game/maiqiu_houses/house_11202/door_M2.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/door_lamp.glb",
+      "mode": "100644",
+      "git_blob": "b97fe6da00ed9062e329cc61a3294cd0d33a4351",
+      "path": "game/maiqiu_houses/house_11202/door_lamp.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/drain.glb",
+      "mode": "100644",
+      "git_blob": "2622569106c5220394e582b7c4c1738b9586b8cb",
+      "path": "game/maiqiu_houses/house_11202/drain.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/far.glb",
+      "mode": "100644",
+      "git_blob": "0b45209ddaa0c96833388729c1fc327eb98e4135",
+      "path": "game/maiqiu_houses/house_11202/far.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/fish_creel_1.glb",
+      "mode": "100644",
+      "git_blob": "71d73b3ea914d03a54bb604277f1de916aa086b3",
+      "path": "game/maiqiu_houses/house_11202/fish_creel_1.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/fish_creel_2.glb",
+      "mode": "100644",
+      "git_blob": "0852a9cfa051031003de4dc2ed5761845457c4c8",
+      "path": "game/maiqiu_houses/house_11202/fish_creel_2.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/flower_box.glb",
+      "mode": "100644",
+      "git_blob": "4cad7d7bfb67f07cf1196e0c7255cafe5bf4a08f",
+      "path": "game/maiqiu_houses/house_11202/flower_box.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/front11202.gd",
+      "mode": "100644",
+      "git_blob": "d0fe5245154474e2497b85d602c152513b3d939d",
+      "path": "game/maiqiu_houses/house_11202/front11202.gd"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/front11202.gd.uid",
+      "mode": "100644",
+      "git_blob": "1ad7e209146d06db0e90dba11d18521b2e78f24d",
+      "path": "game/maiqiu_houses/house_11202/front11202.gd.uid"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/front_grass.glb",
+      "mode": "100644",
+      "git_blob": "c8018cc3fcb73f31a2069027eec1500abed10a0a",
+      "path": "game/maiqiu_houses/house_11202/front_grass.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/front_paving.glb",
+      "mode": "100644",
+      "git_blob": "74898524c10d652641193e310273e442e3673743",
+      "path": "game/maiqiu_houses/house_11202/front_paving.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/front_steps.glb",
+      "mode": "100644",
+      "git_blob": "71b5120d9869ec68b4c2a1ee157afdab64753162",
+      "path": "game/maiqiu_houses/house_11202/front_steps.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/front_wall.glb",
+      "mode": "100644",
+      "git_blob": "6b9a0ed604d483601bc1dfd4c89746298b7909d5",
+      "path": "game/maiqiu_houses/house_11202/front_wall.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/gate_guide.glb",
+      "mode": "100644",
+      "git_blob": "5a087587e4de6628b3f82c451037d9572f99d46a",
+      "path": "game/maiqiu_houses/house_11202/gate_guide.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/gate_track.glb",
+      "mode": "100644",
+      "git_blob": "247279041385b04b57f59d1e9db6a3d7c51e330d",
+      "path": "game/maiqiu_houses/house_11202/gate_track.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/house_11202.tscn",
+      "mode": "100644",
+      "git_blob": "9576fb1b5694f037484392382e08d73888834f80",
+      "path": "game/maiqiu_houses/house_11202/house_11202.tscn"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/house_body.glb",
+      "mode": "100644",
+      "git_blob": "3820adaf7936a30087199dbd9c0f6ab5181a8e34",
+      "path": "game/maiqiu_houses/house_11202/house_body.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/house_roof.glb",
+      "mode": "100644",
+      "git_blob": "a0f7fccc3189bf56b0a1cf0b2b5e85469cad9cff",
+      "path": "game/maiqiu_houses/house_11202/house_roof.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/kerb.glb",
+      "mode": "100644",
+      "git_blob": "32c3f56eccb35b9330dab9b5e47368bb6297a3a2",
+      "path": "game/maiqiu_houses/house_11202/kerb.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/left_wall.glb",
+      "mode": "100644",
+      "git_blob": "62081d6c21b3fefe77d718ee0c2d45f11be03911",
+      "path": "game/maiqiu_houses/house_11202/left_wall.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/net.glb",
+      "mode": "100644",
+      "git_blob": "6a7bcb4ebd44acb2f67378eed7e4f547c9f720a1",
+      "path": "game/maiqiu_houses/house_11202/net.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/pavement.glb",
+      "mode": "100644",
+      "git_blob": "cdd29353f17abd9a75fa1d4cc81412751e152708",
+      "path": "game/maiqiu_houses/house_11202/pavement.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/planting.glb",
+      "mode": "100644",
+      "git_blob": "99a220f57002e8efbe3f6aab51d9c2055c7948ba",
+      "path": "game/maiqiu_houses/house_11202/planting.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/rail_shadow.glb",
+      "mode": "100644",
+      "git_blob": "86b49a7ea342587871e12be4b5ff75fbfdc9d492",
+      "path": "game/maiqiu_houses/house_11202/rail_shadow.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/rain_barrel.glb",
+      "mode": "100644",
+      "git_blob": "2a30b83954f60f952e896b645c08aecb798299f0",
+      "path": "game/maiqiu_houses/house_11202/rain_barrel.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/right_wall.glb",
+      "mode": "100644",
+      "git_blob": "a5e83e792833de4175ca4488e829dc7d19ea5d00",
+      "path": "game/maiqiu_houses/house_11202/right_wall.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/roof_shadow.glb",
+      "mode": "100644",
+      "git_blob": "8bd6889155adb866bdc0441d93874abb566089bb",
+      "path": "game/maiqiu_houses/house_11202/roof_shadow.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/rope_coil.glb",
+      "mode": "100644",
+      "git_blob": "94f9f923f69c1cff38eac522cccf9ff44d5f97a3",
+      "path": "game/maiqiu_houses/house_11202/rope_coil.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/small_gate.glb",
+      "mode": "100644",
+      "git_blob": "a17b58dae3207ca576a299af312d854b80fbe2d3",
+      "path": "game/maiqiu_houses/house_11202/small_gate.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/small_gate_posts.glb",
+      "mode": "100644",
+      "git_blob": "53a3c8653e8ccfab9dc823ea7c412cbcbd3373bb",
+      "path": "game/maiqiu_houses/house_11202/small_gate_posts.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/stair_rail.glb",
+      "mode": "100644",
+      "git_blob": "0695b26cc4ae86080ca1d7ef112967f66fa15d5b",
+      "path": "game/maiqiu_houses/house_11202/stair_rail.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/wall_shadow.glb",
+      "mode": "100644",
+      "git_blob": "7e80bf2da959bccad1ed3408c692ec1c7ffe912f",
+      "path": "game/maiqiu_houses/house_11202/wall_shadow.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/window_rooms.glb",
+      "mode": "100644",
+      "git_blob": "9ce648a919ed97ea9681bc5af01af32a3b366197",
+      "path": "game/maiqiu_houses/house_11202/window_rooms.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/yard_step_rail.glb",
+      "mode": "100644",
+      "git_blob": "ff30055e13b0ee1cad08b5f26f016a29bd1f12a9",
+      "path": "game/maiqiu_houses/house_11202/yard_step_rail.glb"
+    },
+    {
+      "source": "docs/design/world/codex/渡口村/11202/模型/maiqiu_houses/house_11202/yard_step_wall.glb",
+      "mode": "100644",
+      "git_blob": "8d1646a256f23ad8a392739ab47eda1ec50f3845",
+      "path": "game/maiqiu_houses/house_11202/yard_step_wall.glb"
+    }
+  ],
+  "existing_read_only_sources": [
+    {
+      "path": "game/wheat/dukou/village.json",
+      "blob": "ca29ce28341648ad25eba54e877c0caa03af8822"
+    },
+    {
+      "path": "game/wheat/dukou/village.bin",
+      "blob": "e2bbec8df7dff41ec69cf2c613c40a8cd8c9e2e4"
+    },
+    {
+      "path": "game/wheat/dukou/homes.bin",
+      "blob": "01074e74f8ad4df6d22c065a963959669e5662e4"
+    },
+    {
+      "path": "game/terrain/places/dukou_halls.bin",
+      "blob": "193303016cd396c023037eff7c4deb8350ea98fb"
+    },
+    {
+      "path": "game/terrain/places/dukou_windows.bin",
+      "blob": "87780e916a2f9d8f49900d376f922be486b331b5"
+    },
+    {
+      "path": "game/town/interior_data/dukou.bin",
+      "blob": "6254e6c6bd29d459bf4f098f65307d2ab26fbfed"
+    },
+    {
+      "path": "game/town/stair_fixes.bin",
+      "blob": "0d0fad3f3a7a8b1afa22ca2032a49282af9fc5b1"
+    },
+    {
+      "path": "game/terrain/places/porch/index.json",
+      "blob": "a0961c962be7291efe5e3fb5bf83405fd188e687"
+    },
+    {
+      "path": "game/terrain/places/dukou_pads.bin",
+      "blob": "e9d2b5be174310ef9b7aba8e69432d8d2e984a20"
+    },
+    {
+      "path": "game/terrain/places/index.bin",
+      "blob": "fb696b64089f67775376bf05f023b2dc454cf8ce"
+    },
+    {
+      "path": "game/terrain/places/atlas.bin",
+      "blob": "0dcbf277b8a495171c4abd67e783b52ec0ce8328"
+    },
+    {
+      "path": "game/terrain/places/ferry_yard.gd",
+      "blob": "effbad9b25c3a35c1f2bb6c00ec74d6cfb3574a7"
+    },
+    {
+      "path": "game/terrain/places/village_survey.gd",
+      "blob": "3cb65719e6ae62a3dd92d1e6f6f92c0f3c3c1bfe"
+    },
+    {
+      "path": "game/terrain/places/stoops.gd",
+      "blob": "c98556957da075c8decf7e09c06c81809e8e18a2"
+    },
+    {
+      "path": "game/terrain/places/stoops.json",
+      "blob": "b016d52d7dc1a10d8f20cda3643175d7c6b63e9b"
+    },
+    {
+      "path": "game/terrain/places/stoops2.json",
+      "blob": "1a132c53b0a7af48146bc5bc80708705e4e728c2"
+    },
+    {
+      "path": "game/terrain/places/highland_stoops.json",
+      "blob": "8e6d31ebd66bc134ab763db2d197caa21bb5e17f"
+    },
+    {
+      "path": "game/terrain/places/return_stoops.json",
+      "blob": "b76517892117aa454c6d2d73ec24d9e0a9634d83"
+    },
+    {
+      "path": "game/terrain/places/onsen_stoops.json",
+      "blob": "294d14c5c20528bdf1b4e6b31ac70db89351bc9b"
+    },
+    {
+      "path": "game/terrain/places/return19_stoops.json",
+      "blob": "041490092a89a67218314f10b2cd6803db915ab8"
+    },
+    {
+      "path": "game/terrain/places/portal20_stoops.json",
+      "blob": "dcb3a1de6dd420fbd7d90e773b3db6963c45b170"
+    },
+    {
+      "path": "game/terrain/places/street21_stoops.json",
+      "blob": "28ccb59ee5ce557d4f5abb7a6c3707887c476225"
+    }
+  ],
+  "old_owner_packets": [
+    {
+      "offset": 391562,
+      "raw_triangles": 2216,
+      "after_window_triangles": 1700,
+      "material": "Timber"
+    },
+    {
+      "offset": 410581,
+      "raw_triangles": 392,
+      "after_window_triangles": 294,
+      "material": "Windows"
+    },
+    {
+      "offset": 414019,
+      "raw_triangles": 22,
+      "after_window_triangles": 22,
+      "material": "Walls"
+    },
+    {
+      "offset": 414423,
+      "raw_triangles": 30,
+      "after_window_triangles": 30,
+      "material": "Panel_600_300_30_817e76"
+    },
+    {
+      "offset": 414951,
+      "raw_triangles": 1702,
+      "after_window_triangles": 1422,
+      "material": "Joinery"
+    },
+    {
+      "offset": 430159,
+      "raw_triangles": 4,
+      "after_window_triangles": 4,
+      "material": "Panel_260_300_30_8a4d3c"
+    }
+  ],
+  "old_interior": {
+    "owner": "11202",
+    "absolute_payload_offset": 16100,
+    "compressed_bytes": 4203,
+    "decoded_bytes": 23202,
+    "solid_box_ids": [
+      1,
+      3,
+      5,
+      7,
+      9,
+      11
+    ],
+    "top_world_y": [
+      51,
+      51.17,
+      51.34,
+      51.51,
+      51.68,
+      51.85
+    ]
+  },
+  "existing_ground_shared_packets": [
+    {
+      "offset": 2463484,
+      "material": "Highway",
+      "raw_faces": 28441
+    },
+    {
+      "offset": 2897319,
+      "material": "Cobbles",
+      "raw_faces": 24840
+    },
+    {
+      "offset": 3353914,
+      "material": "Walk",
+      "raw_faces": 77267
+    },
+    {
+      "offset": 4173021,
+      "material": "Stone",
+      "raw_faces": 9308
+    },
+    {
+      "offset": 4369314,
+      "material": "Kerb",
+      "raw_faces": 23638
+    },
+    {
+      "offset": 5391372,
+      "material": "Fences",
+      "raw_faces": 379711
+    },
+    {
+      "offset": 13110765,
+      "material": "Props",
+      "raw_faces": 190385
+    }
+  ],
+  "existing_tree_preserve": [
+    10071.5,
+    47.298961092844415,
+    8561.6
+  ],
+  "ground_patch_page_13_11_entries": 26455,
+  "ground_patch_author_yard_samples": 297,
+  "active_dynamic_old_gate": [
+    10086.58,
+    50.8,
+    8564.47
+  ]
+}
