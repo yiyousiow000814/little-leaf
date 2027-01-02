@@ -1,6 +1,8 @@
 # 麦丘村六包联合复验 · A12 / A16 / A15 / A08 / A01 / A18
 
-**修正版 [7670f8f6](https://github.com/yiyousiow000814/little-leaf/commit/7670f8f61fb106f487af428f10d43176a808a7af) 未通过加载。** 改动 7 个路径。首次启动及独立拍摄均在 wheat/village.bin 的 11943514 段被拒绝。main.gd 的后段树篱检查要求 7616 面，实际 7365，差 251，cards 为 0。请逐段追踪此前裁切的归属和顺序，保留校验。没有取得有效的修正版对比图、稳定时间或帧率。[两次运行日志摘录](7670f8f6.txt)。下方所有画面和测量都来自上一版。
+**修正版 [7670f8f6](https://github.com/yiyousiow000814/little-leaf/commit/7670f8f61fb106f487af428f10d43176a808a7af) 未通过加载。** 改动 7 个路径。首次启动及独立拍摄均在 wheat/village.bin 的 11943514 段被拒绝。main.gd 的后段树篱检查要求 7616 面，实际 7365，差 251，cards 为 0。请逐段追踪此前裁切的归属和顺序，保留校验。没有取得有效的修正版对比图、稳定时间或帧率。[两次运行日志摘录](7670f8f6.txt)。下方所有画面和帧率都来自上一版。
+
+**251 面首次差异** 在 main.gd:1004 的 corridors.patch。原始 433734 面中 8462 个目标。passages.patch 后 433147 面，仍命中 8462 个。再经 corridors.patch 后总数仍是 433147，但有序 XZ 匹配降为 8211。首次树篱取走 846 个，剩 7365 个。请按真实流转次序核对重写前后归属，不能按少 251 面理解为已删除。[分段输出与原始指纹](owner7670.txt) · [只读跟踪脚本](../v7/trace7670.gd)。脚本仅在内存中插入计数，使用 7670f8f6 的行号，调用方式同 boot.gd。两次无跟踪运行均未出现 11096 原报错，区域加载中止，尚不能验收邻户。
 
 **暂不放行。** [#740 清单](https://github.com/yiyousiow000814/little-leaf/blob/56e7b1f555e4/docs/design/world/codex/进度清单.md) 的第二批。候选 [aafa68981f34](https://github.com/yiyousiow000814/little-leaf/commit/aafa68981f3477ea0dcb31714bd932a5a1669150) 基于 0619317c，单独工作树，Godot 4.6.3，Windows，RTX 3090，Compatibility。右栏均为本机完整世界候选截图，未进入 #765 游戏。A08 沿用作者原机位，设计 16:10，实机 16:9，水平范围有差异。
 

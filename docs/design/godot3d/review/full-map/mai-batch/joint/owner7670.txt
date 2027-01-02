@@ -1,0 +1,32 @@
+7670f8f61fb106f487af428f10d43176a808a7af
+game/wheat/village.bin byte 11943514
+SHA256 uncompressed
+position 15614424 64a72ea2480fa8ba70ae810703b24f8be385af00ef93eb135f6e449dfbb9127e
+normal 15614424 63efc6b2e6d85f82943463d2723d681d6b32ab0ce0dbc7cd568763427bbeb359
+color 20819232 057ca3539863d2a24a1e0c9a3037ecfa281ad7e9d8908a925ec289999abe63cd
+passage rel 336577 3632 424a245ec57d28c6490df794d020b22bd928491ec61bcf7dacbd719dcc88dae1
+corridors rel 85647 47544 cf9ad1815cf88960ca03f9905099b1db40c82a7be199de566802668612747379
+DEVICE NVIDIA GeForce RTX 3090 (960, 540)
+OWNER rawPacket faces 433734 targets 8462
+OWNER beds faces 433182 targets 8462
+OWNER wear faces 433182 targets 8462
+OWNER station faces 433182 targets 8462
+OWNER lining faces 433182 targets 8462
+OWNER entries faces 433182 targets 8462
+OWNER tables faces 433182 targets 8462
+OWNER passages faces 433147 targets 8462
+OWNER corridors faces 433147 targets 8211
+OWNER lookout faces 433147 targets 8211
+OWNER terrace faces 433147 targets 8211
+OWNER power faces 433147 targets 8211
+OWNER halls faces 433147 targets 8211
+OWNER before faces 433147 targets 8211
+OWNER pumpkin faces 432808 targets 8211
+OWNER sample faces 432808 targets 8211
+OWNER cards1 faces 393639 targets 7365
+OWNER slope faces 392567 targets 7365
+OWNER stone faces 392567 targets 7365
+OWNER late faces 392567 targets 7365
+OWNER cards2 faces 391509 targets 7365
+ERROR: Maiqiu batch2 actual entry rejection; HOLD full-game acceptance: A12 old hedge later exact owner count changed: cards=0 raw=7365
+ERROR: not ready
