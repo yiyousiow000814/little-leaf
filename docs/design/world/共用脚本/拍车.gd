@@ -1,6 +1,6 @@
 extends SceneTree
 # 拍车：在 Godot 测试场景里照任务拍一辆车。由 拍车.py 调用，也可以自己叫：godot --path 工程 --script 拍车.gd -- 任务.json
-# 任务：dir 车的文件夹, lv 近中远, pal 颜色名, out 输出夹, light 旧或新, night 1 是晚上, sun_ref sun_to 给新光, shots:[{n,eye,to,fov,右,左,窗,steer,lamp,in,pal}]   坐标是车自己的（车头 -Z，右 +X，地面 0）
+# 任务：dir 车的文件夹, lv 近中远, pal 颜色名, out 输出夹, light 旧或新, night 1 是晚上, shots:[{n,eye,to,fov,右,左,窗,steer,lamp,in,pal}]   坐标是车自己的（车头 -Z，右 +X，地面 0）
 func _initialize():run.call_deferred()
 func v3(a):return Vector3(a[0],a[1],a[2])
 func flat(c,sz,at,rot=Vector3.ZERO):
@@ -17,8 +17,6 @@ func run():
 	flat(Color("#b8b1a6"),Vector3(60,.2,60),Vector3(0,-.1,0));flat(Color("#e3dccb"),Vector3(60,9,.4),Vector3(0,4.5,-16));flat(Color("#d9d0bd"),Vector3(.4,9,60),Vector3(-12,4.5,0));flat(Color("#8a6f58"),Vector3(60,1.,.5),Vector3(0,.5,-15.9))
 	if V.has("night"):e.ambient_light_color=Color("#3c466e");e.ambient_light_energy=.55;sun.light_color=Color("#8ea6e0");sun.light_energy=.06;e.background_mode=Environment.BG_COLOR;e.background_color=Color("#1d2540")
 	var car=Node3D.new();root.add_child(car);var K=load(V.dir+"/装车.gd");var C=K.build(car,V.dir,V.get("lv","近"),V.pal);K.碰撞(C)
-	if V.has("sun_ref"):
-		for m in C["材质"]:m.set_shader_parameter("sun_ref",v3(V.sun_ref));m.set_shader_parameter("sun_to",v3(V.sun_to))
 	for m in C["材质"]:m.set_shader_parameter("day_sky",Vector3.ONE*.78);m.set_shader_parameter("day_ground",Vector3.ONE*.78)
 	var cam=Camera3D.new();cam.near=.04;root.add_child(cam);cam.current=true
 	for v in V.shots:

@@ -12,7 +12,6 @@ dict(n='座',eye=e,to=f(e[0]-.12,e[1]-.32,e[2]-.95),fov=92),dict(n='台',eye=f(e
 dict(n='左',eye=f(-5,1.0,0),to=f(0,.7,0),fov=56,左=60,窗=1.),dict(n='窗',eye=f(2.6,1.4,-1.2),to=f(.5,.85,.1),fov=46,窗=1.),dict(n='后排',eye=f(0.05,1.2,-.35),to=f(0,.55,1.1),fov=92)]
 if lv!='近':S=S[:4]+S[6:7]
 V=dict(dir=d,pal=c,out=o,lv=lv,light='旧' if li=='旧' else '新',shots=S)
-if li!='旧':V.update(sun_ref=[.15,.149,.067],sun_to=[1.2,1.05,.85])
 if li=='夜':
     V['night']=1
     for s in S:s.update(lamp=1.)
