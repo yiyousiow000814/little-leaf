@@ -1,0 +1,267 @@
+{
+  "design_ref": "93a794301511ca44cfb05b8c38ff406515c43f35",
+  "runtime_ref": "0b8f103e800418d4fda44a13c3c9d3f67a607987",
+  "status": "HOLD; original source manifest only. No game modification or engine run.",
+  "authored_root": {
+    "position": [
+      7762,
+      78.72,
+      5035.3
+    ],
+    "yaw_deg": 144.386
+  },
+  "static_room_piece_groups": [
+    "room_shell",
+    "furnishings",
+    "moving_parts"
+  ],
+  "rooms": {
+    "T8A": [
+      31,
+      88,
+      13
+    ],
+    "T8B": [
+      19,
+      31,
+      7
+    ],
+    "T8C": [
+      12,
+      7,
+      3
+    ],
+    "T8S": [
+      9,
+      1,
+      1
+    ],
+    "T9C": [
+      13,
+      9,
+      5
+    ],
+    "T9K": [
+      13,
+      20,
+      6
+    ],
+    "T9L": [
+      42,
+      98,
+      12
+    ],
+    "T9P": [
+      21,
+      20,
+      11
+    ],
+    "T9Q": [
+      13,
+      10,
+      3
+    ],
+    "T9W": [
+      8,
+      20,
+      2
+    ]
+  },
+  "static_exterior_collision_nodes": 31,
+  "required_exterior_nodes": [
+    "house_body",
+    "house_roof",
+    "door_M1",
+    "shop_cloth",
+    "front_steps",
+    "front_paving",
+    "gravel",
+    "counters",
+    "stools",
+    "pots",
+    "table_A",
+    "table_B"
+  ],
+  "static_counts_note": "TSCN text counts; not engine checks, mesh availability, textures, collision runtime or walk-through proof.",
+  "door_contract": {
+    "main_swing_deg": 86,
+    "kitchen_slide_m": 0.925,
+    "family_slide_m": 0.885,
+    "interior_hide_distance_m": 24
+  },
+  "atlas_matches": [
+    {
+      "source": "wheat/qiaotou/homes.bin",
+      "offset": 84107,
+      "triangles": 2142,
+      "cell": 12,
+      "kind": 0,
+      "material": 0,
+      "action": "retire_only_old_2012_after_exact_group_and_collision_check"
+    },
+    {
+      "source": "wheat/qiaotou/homes.bin",
+      "offset": 102059,
+      "triangles": 378,
+      "cell": 12,
+      "kind": 0,
+      "material": 0,
+      "action": "retire_only_old_2012_after_exact_group_and_collision_check"
+    },
+    {
+      "source": "wheat/qiaotou/homes.bin",
+      "offset": 105461,
+      "triangles": 24,
+      "cell": 12,
+      "kind": 0,
+      "material": 0,
+      "action": "retire_only_old_2012_after_exact_group_and_collision_check"
+    },
+    {
+      "source": "wheat/qiaotou/homes.bin",
+      "offset": 105883,
+      "triangles": 14,
+      "cell": 12,
+      "kind": 0,
+      "material": 0,
+      "action": "retire_only_old_2012_after_exact_group_and_collision_check"
+    },
+    {
+      "source": "wheat/qiaotou/homes.bin",
+      "offset": 106205,
+      "triangles": 1894,
+      "cell": 12,
+      "kind": 0,
+      "material": 0,
+      "action": "retire_only_old_2012_after_exact_group_and_collision_check"
+    },
+    {
+      "source": "wheat/qiaotou/homes.bin",
+      "offset": 121081,
+      "triangles": 4,
+      "cell": 12,
+      "kind": 0,
+      "material": 0,
+      "action": "retire_only_old_2012_after_exact_group_and_collision_check"
+    },
+    {
+      "source": "wheat/qiaotou/homes.bin",
+      "offset": 121254,
+      "triangles": 10,
+      "cell": 12,
+      "kind": 0,
+      "material": 0,
+      "action": "retire_only_old_2012_after_exact_group_and_collision_check"
+    },
+    {
+      "source": "wheat/qiaotou/village.bin",
+      "offset": 3443219,
+      "triangles": 2976,
+      "cell": 23,
+      "kind": 1,
+      "material": 0,
+      "action": "verify_and_trim_exact_author_polygons_only"
+    },
+    {
+      "source": "wheat/qiaotou/village.bin",
+      "offset": 3502217,
+      "triangles": 4606,
+      "cell": 27,
+      "kind": 2,
+      "material": 0,
+      "action": "verify_and_trim_exact_author_polygons_only"
+    },
+    {
+      "source": "wheat/qiaotou/village.bin",
+      "offset": 3559737,
+      "triangles": 264,
+      "cell": 28,
+      "kind": 2,
+      "material": 0,
+      "action": "verify_and_trim_exact_author_polygons_only"
+    },
+    {
+      "source": "wheat/qiaotou/village.bin",
+      "offset": 3879743,
+      "triangles": 250087,
+      "cell": 29,
+      "kind": 2,
+      "material": 0,
+      "action": "preserve_utility"
+    }
+  ],
+  "runtime_old_house_triangles_before_other_overlays": 4466,
+  "runtime_old_anchor": [
+    7759.2,
+    78.72,
+    5039.2,
+    0,
+    288,
+    -2.52
+  ],
+  "runtime_old_entry": [
+    7758.61799,
+    78.21,
+    5032.87768,
+    -2.52005285,
+    1,
+    2.15,
+    "#8a9c6c",
+    false,
+    false
+  ],
+  "runtime_old_furnish_index": [
+    0,
+    916,
+    2855
+  ],
+  "author_path_trim_local_bounds": {
+    "x": [
+      -7.3,
+      -3
+    ],
+    "inward_v": [
+      -2,
+      2.6
+    ]
+  },
+  "runtime_shas": {
+    "game/terrain/entries/main.gd": "ce2457e62c84a756f63456fa40c5051d30a58678",
+    "game/terrain/hand/bridge_sash.gd": "703c0d6f7c29ae1e36166cfd28de71f46e73d0e8",
+    "game/terrain/hand/qiaotou.bin": "409532b4a2a4075ebb6f7f43aa562046c969154d",
+    "game/terrain/places/atlas.bin": "0dcbf277b8a495171c4abd67e783b52ec0ce8328",
+    "game/terrain/places/bridge_tea.gd": "5d2d6050667aa26815efe28f45b9d9012e6198b1",
+    "game/terrain/places/index.bin": "fb696b64089f67775376bf05f023b2dc454cf8ce",
+    "game/terrain/places/main.gd": "30890d4fc10183c5404f86e42dad4c78309c52ec",
+    "game/terrain/places/qiaotou_tea.bin": "b8b4a02936e71ed03f28cb784f8995ed40256b97",
+    "game/terrain/rooms/main.gd": "13d209f844a325f2b8b5625d30051c56093796c9",
+    "game/town/furnish/qiaotou.json": "ef1129ac8ee36c176a5e8842e85370597eec8e96",
+    "game/wheat/qiaotou/homes.bin": "26f67fa0ea6820dabd2c2e4aa91e849c82fa5fd9",
+    "game/wheat/qiaotou/village.bin": "42d562e8a693b28b7f073d17e512e83d68a4a5e2",
+    "game/wheat/qiaotou/village.json": "32ff9a3259ff4019ddf23ad01e65e07e6a83e512",
+    "game/terrain/places/qiaotou_windows.bin": "9804207c0e45c53d361fb8ed3aef7a81927c46cc",
+    "game/town/interior_data/qiaotou.bin": "f63927af795937a1807d40d1de3acfd2771a79ff"
+  },
+  "material_source_files": {
+    "maiqiu_houses/materials/anime_color.gdshaderinc": "7cb309a4e3d996db9c1a2f7cd0401a6440188502",
+    "maiqiu_houses/materials/glass.gdshader": "f8da0dcc7bf863697dbfa9326fcab6c8a4901b7e",
+    "maiqiu_houses/materials/leaf.gdshader": "38260b4ee5097241cca05930237509afc35f2bd9",
+    "maiqiu_houses/materials/surface.gdshader": "3bc6482604938a4d736f05a8a351e68f653e7360",
+    "maiqiu_houses/materials/sway.gdshader": "94ca3e93a7284ee48555b8a5159ba083b9ff1b00",
+    "maiqiu_houses/materials/yard.gdshader": "8f77e95c3890086a23aa605039825bf7d0ad7e33",
+    "maiqiu_houses/materials/颜色.gdshaderinc": "baa99aa56cdfdc5abed4ab1259e5180deaa48091"
+  },
+  "material_runtime_files": {
+    "maiqiu_houses/materials/glass.gdshader": "8f24cebca26e03976d40fa70719e76051963496f",
+    "maiqiu_houses/materials/glass.gdshader.uid": "e4a3d63aa2ea1488ca484158906229e9a60b92f9",
+    "maiqiu_houses/materials/leaf.gdshader": "c9ac1f76b30fbbae90f9244995bf72c8b4ee3110",
+    "maiqiu_houses/materials/leaf.gdshader.uid": "ff1ee4d7afbda5373160a0a2af749ad7dc91ef9b",
+    "maiqiu_houses/materials/surface.gdshader": "1f443d692d06e3222b4b708f86dfe88c7a2eccf8",
+    "maiqiu_houses/materials/surface.gdshader.uid": "78914a9770c3f36ee9e1e7d604fdaf63f0c3479c",
+    "maiqiu_houses/materials/sway.gdshader": "fb916c87e3034d9669123de73a3ca204bd04a22a",
+    "maiqiu_houses/materials/sway.gdshader.uid": "1999444f14b95b28ff56d9ad1d79253346e80862",
+    "maiqiu_houses/materials/yard.gdshader": "038e256a6431d841872533d36302e754dfaeff44",
+    "maiqiu_houses/materials/yard.gdshader.uid": "d9d2994a750db06057ea19eb8b0337900f09f583"
+  },
+  "material_policy": "Keep current game shaders as author directs; differing source versions are not permission to update global shaders. B50 separate. Verify actual material/texture compatibility at dependency closure."
+}
