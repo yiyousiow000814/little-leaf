@@ -91,7 +91,7 @@ widow2:(s,L,D,H)=>{s.at(0,0,0,0,()=>chairD(s,.72,D,H,'#b5715a'));s.box(.12,.12,.
 export const DEER=E,DEERX=X;
 // —— 草屋顶下面：天花跟着屋顶斜下去，圆木椽子、桦树皮和木板；前墙上面整条纸窗；天窗的白灰井口
 export const 草顶=(s,S,f,h)=>s.on('roof',()=>{const Rf=S.外观.屋顶,T=Rf.高度表,W=S.宽/2,D=S.深,F_=S.里面[f],Zg=(u,v)=>{const U=T.u,V=T.v,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),fi=(A,x)=>{let i=0;while(i<A.length-2&&A[i+1]<x)i++;return[i,cl((x-A[i])/(A[i+1]-A[i]),0,1)]},[i,a]=fi(U,u),[j,b]=fi(V,v),g=T.高;return(g[j][i]*(1-a)+g[j][i+1]*a)*(1-b)+(g[j+1][i]*(1-a)+g[j+1][i+1]*a)*b-Rf.厚+.06},Z=(u,v)=>Zg(u,Math.max(0,v));
- const m=wood(S.天花[0],'u',.2),bm=LG(shade(S.天花[1],1.12)),bk=flat('#efe3cc',{roughness:1}),sk=(S.外观.天窗||[]).map(w=>w.范围),inS=(u,v)=>sk.some(r=>u>r[0]&&u<r[2]&&v>r[1]&&v<r[3]);
+ const m=wood(S.天花[0],'u',.2),bm=LG(shade(S.天花[0],1.12)),bk=flat('#efe3cc',{roughness:1}),sk=(S.外观.天窗||[]).map(w=>w.范围),inS=(u,v)=>sk.some(r=>u>r[0]&&u<r[2]&&v>r[1]&&v<r[3]);
  const US=[],VS=[];for(let k=0;k<=8;k++)US.push(-W+.05+k*(2*W-.1)/8);for(let k=0;k<=8;k++)VS.push(k*D/8);for(const r of sk){US.push(r[0],r[2]);VS.push(r[1],r[3])}US.sort((a,b)=>a-b);VS.sort((a,b)=>a-b);
  for(let a=0;a<US.length-1;a++)for(let b=0;b<VS.length-1;b++){const u0=US[a],u1=US[a+1],v0=VS[b],v1=VS[b+1];if(u1-u0<.005||v1-v0<.005||inS((u0+u1)/2,(v0+v1)/2))continue;s.quad([u0,v0,Z(u0,v0)],[u1,v0,Z(u1,v0)],[u1,v1,Z(u1,v1)],[u0,v1,Z(u0,v1)],m)}
  const n=Math.round(2*W/.75);for(let k=0;k<=n;k++){const u=-W+.25+k*(2*W-.5)/n;let L=[[.1,D-.1]];for(const r of sk)if(u>r[0]-.08&&u<r[2]+.08)L=L.flatMap(([p,q])=>[[p,r[1]-.04],[r[3]+.04,q]].filter(g=>g[1]-g[0]>.1));for(const[p,q]of L){const c=Math.max(1,Math.round((q-p)/1.6));for(let i=0;i<c;i++){const y0=p+(q-p)*i/c,y1=p+(q-p)*(i+1)/c;s.rod([u,y0,Z(u,y0)-.06],[u,y1,Z(u,y1)-.06],.06,bm)}}}

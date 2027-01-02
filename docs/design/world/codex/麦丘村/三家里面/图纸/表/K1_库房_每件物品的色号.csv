@@ -17,9 +17,9 @@
 石墙脚_0.8,模型/石墙脚_0.8.gltf,田里捡的石头,#cfbd93,#c8b58a,#c0ab81,0.9,,800,81,931,1,K1-018
 石墙脚_0.8,模型/石墙脚_0.8.gltf,灰缝、泥土,#897451,#84704e,#816d4b,0.95,,800,81,931,1,K1-018
 石墙脚_0.8,模型/石墙脚_0.8.gltf,手抹石灰,#f6eedc,#f5ecd8,#f2e9d4,0.92,,800,81,931,1,K1-018
-木柱_库房_2.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木柱_库房_2.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,深橡木,#78533a,#6e4b35,#61412d,0.7,,1274,300,2060,2,K1-030 K1-031
-木柱_库房_2.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木柱_库房_2.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,田里捡的石头,#ceb786,#c7af7e,#bea676,0.9,,1274,300,2060,2,K1-030 K1-031
-木柱_库房_2.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木柱_库房_2.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,浅橡木,#96704e,#906947,#865f3e,0.42,,1274,300,2060,2,K1-030 K1-031
+木柱_库房_2.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木柱_库房_2.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,深橡木,#78533a,#6e4b35,#61412d,0.7,,1274,300,2260,2,K1-030 K1-031
+木柱_库房_2.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木柱_库房_2.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,田里捡的石头,#ceb786,#c7af7e,#bea676,0.9,,1274,300,2260,2,K1-030 K1-031
+木柱_库房_2.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/木柱_库房_2.26_oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,浅橡木,#96704e,#906947,#865f3e,0.42,,1274,300,2260,2,K1-030 K1-031
 窗_高窗,模型/窗_高窗.gltf,白漆,#faf3e1,#f9f2e0,#f5efdc,0.5,,900,84,620,2,K1-032 K1-035
 窗_高窗,模型/窗_高窗.gltf,黄铜,#d5ae61,#c59c4f,#ae863d,0.3,金属,900,84,620,2,K1-032 K1-035
 楼梯_库房_darkoak换oakb6aaa8和oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8,模型/楼梯_库房_darkoak换oakb6aaa8和oaktop换oaktopbcaeaa和oak换oakb6aaa8和pine换oakb6aaa8.gltf,橡木,#8e6647,#865e3f,#7a5437,0.55,,3154,1122,3815,1,K1-041
@@ -103,7 +103,7 @@
 动_搪瓷短灯,模型/动_搪瓷短灯.gltf,白釉,#f5f0e1,#f3eddd,#efe9d8,0.2,,361,361,371,2,K1-113 K1-114
 动_搪瓷短灯,模型/动_搪瓷短灯.gltf,铸铁,#45484c,#414549,#3d4145,0.55,,361,361,371,2,K1-113 K1-114
 动_搪瓷短灯,模型/动_搪瓷短灯.gltf,深橡木,#7a553b,#704d35,#62422e,0.7,,361,361,371,2,K1-113 K1-114
-大梁_9.8_0.21,模型/大梁_9.8_0.21.gltf,深橡木,#7a553b,#704d35,#62422e,0.7,,9901,180,211,1,K1-029
+大梁_9.8_0.21,模型/大梁_9.8_0.21.gltf,奶油漆木,#f1e8d1,#ede2c6,#e5d9ba,0.7,,9901,180,211,1,K1-029
 书叠_2,模型/书叠_2.gltf,米白麻布,#5c7063,#5a6d5f,#536453,0.95,,221,182,48,1,K1-046
 书叠_2,模型/书叠_2.gltf,果皮、蛋、花、纸,#ebe0c6,#ddd4bb,#c8c0a9,0.5,,221,182,48,1,K1-046
 书叠_2,模型/书叠_2.gltf,黄铜,#c89943,#b98936,#a37629,0.3,金属,221,182,48,1,K1-046

@@ -331,7 +331,7 @@ for u0,v0,u1,v1,e_,r_,k in BL:
 bx('烟囱',ck['u']-ck['宽']/2,ck['v']-ck['深']/2,LOWZ if CFG.get('烟囱落地') else ev-.4,ck['u']+ck['宽']/2,ck['v']+ck['深']/2,ck['顶'])
 for a in E0['门']:
     u=a['中'];s=1 if a['面']=='S' else -1;v=0 if s>0 else De;cz=a['扇']['x'] if s>0 else a['中'];yb=YD if s>0 else CFG.get('后面地面',YD);yo=CFG.get('门前坡',.36) if s>0 else .36
-    if not(s>0 and CFG.get('台阶')):conv('门前'+a['面'],[(x,v-s*y,z) for x in(u-.72,u+.72) for y,z in((yo,yb+.01),(.02,0.),(yo,yb-.3),(.02,yb-.3))])
+    if not(s>0 and CFG.get('台阶')):conv('门前'+a['面'],[(x,v-s*y,z) for x in(u-.72,u+.72) for y,z in((yo,yb+.01),(0.,0.),(yo,yb-.3),(0.,yb-.3))])
 for n,b in CB_ITEMS:bx(n,*b)
 for (xa,za),(xe,ze),dp,zb in CFG.get('斜面',[]):conv('石阶',[(x,y,z) for y in(-dp,0) for x,z in((xa,za),(xe,ze),(xa,zb),(xe,zb))])
 for (xa,za),(xe,ze),yr,ht in CFG.get('斜栏',[]):conv('石阶栏杆',[(x,y,z) for y in(yr-.03,yr+.03) for x,z in((xa,za),(xe,ze),(xa,za+ht),(xe,ze+ht))])

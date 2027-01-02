@@ -98,7 +98,7 @@ couple4:(s,L,D,H,m)=>{crate(s,0,0,0,.62,D-.1,.45,'#c49a72');crate(s,.68,.12,0,.5
 widow4:(s,L,D,H,m)=>{s.at(0,.05,0,0,()=>bchair(s,.66,D-.12,H,'#7f97ad',.1));basket(s,L-.22,.3,0,.18,.22,'#c9a95e');for(let k=0;k<5;k++)s.ball(L-.22+rr(-.09,.09),.3+rr(-.09,.09),.25,.07,flat(['#d1583f','#4f7ba3','#e8ab3e','#e9dfc6','#3f9a8c'][k]),1,12);for(const e of[.0,.05])s.rod([L-.3,.3+e,.25],[L-.12,.2+e,.5],.006,BM());s.box(.14,.2,.47,.38,.26,.04,cloth('#d1583f','#e2ab48',.05))}
 });
 // 屋里抬头：竹竿和稻草的底面，往上 1.7 米收成竹篾平顶；别的房间是竹篾平顶
-export const 稻草顶=(s,S,f,h)=>s.on('roof',()=>{const W=S.宽/2,D=S.深,F_=S.里面[f],top=f==S.里面.length-1,cm=thatch(S.天花[0]),bm=wood(S.天花[1],'v',.14),sm=thatch('#dcb866');s.top=h+1.7;
+export const 稻草顶=(s,S,f,h)=>s.on('roof',()=>{const W=S.宽/2,D=S.深,F_=S.里面[f],top=f==S.里面.length-1,cm=thatch(S.天花[0]),bm=wood(S.天花[0],'v',.14),sm=thatch('#dcb866');s.top=h+1.7;
  if(!top){s.box(-W,0,h,2*W,D,.05,wood('#a98660','v',.2));for(let y=.6;y<D;y+=.95)s.box(-W+.1,y,h-.13,2*W-.2,.13,.13,bm);return}
  for(const m of F_.房间){const[a,b,c,d]=m.范围;if(!['living','shop','work','living+kitchen','living+kitchen+bed'].includes(m.类)){s.box(a-.1,b-.1,h,c-a+.2,d-b+.2,.03,cm);for(let x=a+.3;x<c;x+=.6)bam(s,[x,b,h-.02],[x,d,h-.02],.022);continue}
  const z=(u,v)=>h+Math.max(0,Math.min(1.7,1.05*(Math.min(u+W,W-u,v,D-v)-.4))),n=Math.ceil((c-a)/.3),k=Math.ceil((d-b)/.3),U=i=>a+(c-a)*i/n,V=j=>b+(d-b)*j/k;

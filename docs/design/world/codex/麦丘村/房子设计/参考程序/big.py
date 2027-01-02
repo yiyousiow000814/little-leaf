@@ -207,7 +207,7 @@ def finish(b):
     if b.ex.get('内墙'):S['内墙']=b.ex['内墙'];S['外观'].pop('内墙')
     if b.ex.get('敞顶'):S['敞顶']=b.ex['敞顶'];S['外观'].pop('敞顶')
     if b.st and len(b.fl)>1:S['楼梯']=dict(种=b.ex.get('梯','回转'),范围=b.st,每层=[dict(从=i+1,升=b.H[i],级数=(n:=math.ceil(b.H[i]/.18)),每级高=round(b.H[i]/n,3),踏面=.28) for i in range(len(b.fl)-1)],说明='前半段靠过道、后半段靠墙，中间转角平台；上下都从过道进出',扶手='两段靠中间那边各一条，高 0.95，竖杆每级一根；最上层开口旁边加一道 1 米高的栏杆')
-    S['里面']=F_;S['料']='home';S['行']='public';S['痕迹']=b.trace;S['风格']='麦丘村';S['大房子']=1;S['天花']=['#c9a877','#7a5a3a'];return S
+    S['里面']=F_;S['料']='home';S['行']='public';S['痕迹']=b.trace;S['风格']='麦丘村';S['大房子']=1;S['天花']=['#c9a877','#c9a877'];return S
 if __name__=='__main__':
     import bigsm,multiprocessing as mp;S={}
     no={(x if isinstance(x,str) else x[1]) for b in OUT.values() for f in b.fl for m in f['rooms'] for x in m['items']}-set(K)

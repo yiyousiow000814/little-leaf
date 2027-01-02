@@ -73,16 +73,25 @@ func _place() -> void:
 	var t := Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, -1)), Vector3.ZERO) * global_transform.affine_inverse()
 	for m in _mats.values(): m.set_shader_parameter("to_room", t)
 
+## 比这个小的东西不投太阳影子（米）。脚下的软影子是烤在地面图里的，照样有
+const SMALL := 0.25
+## 有窗、或者有门通到外面的房间，太阳才照得进来
+func _sun_gets_in() -> bool:
+	var h := get_parent(); var r := String(name).get_slice("_", 0)
+	if h == null or not ("plan" in h) or h.plan.is_empty(): return true
+	return h.plan.windows.has(r) or r in h.plan.outer.values()
 func _merge() -> void:
-	var st := {}; var back := global_transform.affine_inverse()
+	var st := {}; var back := global_transform.affine_inverse(); var sun := _sun_gets_in()
 	for gn in ["房壳", "家具和物品"]:
 		var g := get_node_or_null(gn)
 		if g == null: continue
 		for n in g.find_children("*", "MeshInstance3D", true, false):
 			var small: bool = n.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var cast: int = n.cast_shadow      # 太阳影子只留看得到的：房壳有「挡光」替它挡；照不进太阳的房间和小东西不用
+			if cast != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and (gn == "房壳" or not sun or (back * n.global_transform * n.get_aabb()).get_longest_axis_size() < SMALL): cast = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			for i in n.mesh.get_surface_count():
 				var m: Material = n.get_surface_override_material(i) if n.get_surface_override_material(i) else n.mesh.surface_get_material(i)
-				var k := [m, small, n.cast_shadow]
+				var k := [m, small, cast]
 				if not st.has(k): var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLES); st[k] = s
 				st[k].append_from(n.mesh, i, back * n.global_transform)
 			n.visible = false

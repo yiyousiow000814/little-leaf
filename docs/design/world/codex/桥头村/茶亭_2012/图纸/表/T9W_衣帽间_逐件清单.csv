@@ -5,7 +5,7 @@ T9W-003,墙,模型/rooms/qiaotou_2012/obj/墙_30_T9W.tscn,4004,0,2530,0,0,0,0.0,
 T9W-004,墙,模型/rooms/qiaotou_2012/obj/墙_31_T9W.tscn,0,984,2530,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,plaster #f5ecd8,墙地顶
 T9W-005,地,模型/rooms/qiaotou_2012/obj/地_木板_T9W.tscn,4102,1082,61,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,oaktop #a0774f,墙地顶
 T9W-006,踢脚,模型/rooms/qiaotou_2012/obj/踢脚_T9W.tscn,3980,960,95,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,cream #e9dec2,墙地顶
-T9W-007,顶,模型/rooms/qiaotou_2012/obj/顶_T9W.tscn,4041,1082,21,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,cream #d9ccae,墙地顶
+T9W-007,顶,模型/rooms/qiaotou_2012/obj/顶_T9W.tscn,4041,1082,66,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,gyp #f9f4e8（石膏板、线脚、灯座一整件）,墙地顶
 T9W-008,门洞木套,模型/rooms/qiaotou_2012/obj/门洞木套_0_84_2_05_0_1200000000000001_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,841,121,2051,-1700,6060,0,0.0,-0.0,0.0,1.00×1.00×1.00,,oak #8f6541,墙地顶
 T9W-009,门套,模型/rooms/qiaotou_2012/obj/门套_橡木_0_84_2_05_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,1030,24,2135,-1700,6060,0,0.0,-0.0,0.0,1.00×1.00×1.00,,oak #936842,墙地顶
 T9W-010,洗澡架,模型/rooms/qiaotou_2012/obj/洗澡架_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,1109,305,1907,-4400,6058,0,0.0,-0.0,0.0,1.00×0.80×1.00,,oaktop #9f754c；oak #916641,T9W_1_平面、T9W_4_后墙

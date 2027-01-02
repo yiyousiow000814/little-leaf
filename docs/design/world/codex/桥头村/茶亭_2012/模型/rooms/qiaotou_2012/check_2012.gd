@@ -1,6 +1,6 @@
 extends SceneTree
 ## 导入以后先跑：godot --headless --path 项目 -s res://rooms/qiaotou_2012/check_2012.gd　最后一行要是「全部对」
-const WANT := {"T8A": 132, "T8B": 57, "T8C": 22, "T8S": 11, "T9L": 152, "T9P": 52, "T9Q": 26, "T9C": 27, "T9W": 30, "T9K": 39}
+const WANT := {"T8A": 132, "T8B": 57, "T8C": 22, "T8S": 11, "T9L": 144, "T9P": 49, "T9Q": 26, "T9C": 27, "T9W": 30, "T9K": 37}
 func _init() -> void:
 	var bad := 0; var t: Node = load("res://rooms/qiaotou_2012/teahouse_2012.tscn").instantiate(); var all := 0
 	for r in WANT:

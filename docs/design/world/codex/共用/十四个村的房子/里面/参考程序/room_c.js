@@ -156,7 +156,7 @@ if(!cut)for(const w of S.外观.窗.filter(w=>w.层==f+1&&w.面=='斜'&&w.底<2.
   if(!cut&&!['void'].includes(m.类)){const x=(a+c)/2,y=(b+d)/2,hz=opn?Math.min(rz(x,y),4.2):h;s.on('hang',()=>{s.rod([x,y,2.35],[x,y,hz],.008,flat('#33332f'));P.lamp=='纸'?s.ball(x,y,2.2,.2,glow('#ffe9c0',1.1)):(s.cyl(x,y,2.2,.17,.17,metal('#8a7048',.4),.05,18),s.ball(x,y,2.22,.055,glow('#ffe0a0',2)));s.light(x,y,2.05,'#ffd08a',c-a>3?5:2.5,6)})}
   if(m.窗帘&&!cut&&!P.log)for(const w of lowW){const u=w.面=='S'||w.面=='N',e={S:b,N:d,W:a,E:c}[w.面],bl=w.块?S.旁边的块[w.块-1].范围:[-W,0,W,D],k={S:bl[1],N:bl[3],W:bl[0],E:bl[2]}[w.面];if(Math.abs(e-k)>.8||w.中<(u?a:b)||w.中>(u?c:d))continue;const e1={S:b+.05,N:d-.05,W:a+.05,E:c-.05}[w.面],z1=w.底+w.高*.55,cm=cloth(m.窗帘.颜色,shade(m.窗帘.颜色,.88),.07);for(let i=0;i<6;i++){const t=w.中-w.宽/2+i*w.宽/6;u?s.box(t,e1-(i%2?.035:.02),w.底,w.宽/6,.02,z1-w.底,cm):s.box(e1-(i%2?.035:.02),t,w.底,.02,w.宽/6,z1-w.底,cm)}}
   if(!cut)for(const q of m.画||[])s.on('hang',()=>picture(s,q.u,q.v,q.中高,q.宽,q.高,q.墙=='左'?Math.PI/2:-Math.PI/2,q.图));
-  if(!cut)s.on('roof',()=>{const cm=wood(P.ceil,'v',.12),bm=wood(P.beam,'v',.14);
+  if(!cut)s.on('roof',()=>{const cm=wood(P.ceil,'v',.12),bm=wood(P.ceil,'v',.14);
    if(!opn){s.box(a-.1,b-.1,h,c-a+.2,d-b+.2,.04,cm);const n=Math.max(1,Math.round((d-b)/1.3));for(let i=1;i<n;i++)s.box(a,b+i*(d-b)/n-.05,h-.1,c-a,.1,.1,bm);return}
    // 露出来的屋顶：上面的墙、椽子、横梁
    const seg=(x0,y0,x1,y1)=>{const L=Math.hypot(x1-x0,y1-y0),n=Math.max(2,Math.ceil(L/.2)),V=[],U=[],I=[];for(let i=0;i<=n;i++){const u=x0+(x1-x0)*i/n,v=y0+(y1-y0)*i/n,t=Math.max(h,rz(u,v)+.02);V.push(u,h-.01,-v,u,t,-v);U.push(L*i/n/3,h/3,L*i/n/3,t/3);if(i){const k=i*2;I.push(k-2,k,k-1,k,k+1,k-1)}}mesh(s,V,I,U,pw)};
