@@ -1,0 +1,18 @@
+--- a/game/terrain/places/main.gd
++++ b/game/terrain/places/main.gd
+@@ -84,6 +84,7 @@
+ var forest_landings = preload("res://terrain/places/entries.gd").new()
+ var passages = preload("res://terrain/places/entries.gd").new()
+ var cars_fix = preload("res://terrain/places/cars_fix.gd").new()
++var twin_cars = preload("res://terrain/fleet/twin_cars.gd").new()
+ var street_fix = preload("res://terrain/places/street_fix.gd").new()
+ var b21_crossings = preload("res://terrain/places/b21_crossings.gd").new()
+ var b21_grates = preload("res://terrain/places/b21_crossings.gd").new("res://terrain/places/b21_grates.bin")
+@@ -1092,6 +1093,7 @@
+ 				if geometry[0].is_empty() and edges.is_empty():continue
+ 			cars_fix.free_entrance(source,rows[i+1],geometry)
+ 			if "/town_traffic" in source:
++				twin_cars.drop(source,rows[i+1],geometry) # 小村重复画的那一辆，先拿掉
+ 				var replaced=fleet.extract(source,rows[i+1],geometry,meshes)
+ 				if source=="town/oldcity/town_traffic00.bin" and rows[i+1]==1474923 and replaced==0:
+ 					Terminal.replace_wheels(geometry)

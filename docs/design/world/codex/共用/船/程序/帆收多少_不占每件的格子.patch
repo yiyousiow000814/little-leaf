@@ -1,0 +1,67 @@
+--- a/game/terrain/boats/main.gd
++++ b/game/terrain/boats/main.gd
+@@ -29,6 +29,10 @@
+ 	preload("res://terrain/boats/cape.gd").new().install(self)
+ 	preload("res://terrain/boats/quays.gd").new().install(self)
+ 
++# 帆用自己的一份材质，收多少写在材质上。以前写在每一件上，船上每一件零件都占掉 16 格，超过 256 件就满了
++const REEFED=["res://terrain/boats/hull.gdshader","res://terrain/boats/b28_cabins_hull_back.gdshader"]
++var canvas:={}
++var furl:=0.
+ func populate(parent:Node3D,id:int,lod:int,reflected:bool,cloth:Dictionary):
+ 	var file=load(DIR+"m%02d_%d.scn"%[id,lod])
+ 	var hull=file.instantiate()
+@@ -58,6 +62,14 @@
+ 	for part in root.find_children("*","MeshInstance3D",true,false):
+ 		if str(part.name).rstrip("23") in ["主帆","前帆","帆"]:
+ 			slot.sails.append(part)
++			for i in part.mesh.get_surface_count():
++				var plain=part.get_active_material(i)
++				if plain==null or plain.get("shader")==null or not plain.shader.resource_path in REEFED:continue
++				if not canvas.has(plain):
++					canvas[plain]=plain.duplicate()
++					canvas[plain].set_shader_parameter("reef",furl)
++				part.set_surface_override_material(i,canvas[plain])
++				mats[canvas[plain]]=true
+ 	if r.id==248 and lod<2:
+ 		slot.landing=preload("res://terrain/boats/landing.gd").new()
+ 		slot.landing.attach(root,r.point,r.yaw)
+@@ -127,12 +139,11 @@
+ 	wind=sky.wind*(1.+sky.rain) if sky.storm_wind.is_zero_approx() else sky.storm_wind
+ 	var force:=Vector3(wind.x,0.,wind.y).limit_length(2.)*.085
+ 	var seen:={}
++	var roll:float=world.get_meta("storm_furl",0.)
++	if roll!=furl:
++		furl=roll
++		for cloth in canvas.values():cloth.set_shader_parameter("reef",furl)
+ 	for slot in afloat.values():
+-		var roll:float=world.get_meta("storm_furl",0.)
+-		if slot.get("roll",-1.)!=roll:
+-			slot.roll=roll
+-			for sail in slot.sails:
+-				sail.set_instance_shader_parameter("reef",roll)
+ 		for mat in slot.mats:
+ 			if not seen.has(mat):
+ 				mat.set_shader_parameter("wind",force)
+--- a/game/terrain/boats/hull.gdshader
++++ b/game/terrain/boats/hull.gdshader
+@@ -13,7 +13,7 @@
+  return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),
+   mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1)),f.x),f.y),f.z);}
+ uniform vec3 wind = vec3(0.);          // metres of sway at the loosest point, from the shared wind of the scene
+-instance uniform float reef = 0.;
++uniform float reef = 0.;
+ void vertex(){lp=VERTEX;ln=NORMAL;
+  // Each sail node pivots at the tack. Retain the spars, rigging, flags
+  // and hull silhouette, including on the reflected and distant instances.
+--- a/game/terrain/boats/b28_cabins_hull_back.gdshader
++++ b/game/terrain/boats/b28_cabins_hull_back.gdshader
+@@ -13,7 +13,7 @@
+  return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),
+   mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1)),f.x),f.y),f.z);}
+ uniform vec3 wind = vec3(0.);          // metres of sway at the loosest point, from the shared wind of the scene
+-instance uniform float reef = 0.;
++uniform float reef = 0.;
+ void vertex(){lp=VERTEX;ln=NORMAL;
+  // Each sail node pivots at the tack. Retain the spars, rigging, flags
+  // and hull silhouette, including on the reflected and distant instances.
