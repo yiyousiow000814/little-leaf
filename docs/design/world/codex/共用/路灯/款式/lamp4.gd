@@ -21,6 +21,8 @@ static func grain() -> Texture2D:
 	return cache["_g"]
 static func col(c: String) -> Color: return Color(c)
 static func stuff(place: String, n: String) -> Material:
+	if place.begins_with("小叶") and n=="光_叶": return sh("sprout",{kind=0,fibre=grain(),power=1.5 if place.ends_with("墙上") else 1.})
+	if place.begins_with("小叶") and n=="光_滴": return sh("sprout",{kind=1,fibre=grain()})
 	if place.begins_with("小叶") and n=="铁": return sh("stuff",{kind=1,base=col("2c5a40"),dark=col("142c24"),wash=col("ffe08c"),sky=col("8fa8e8")})
 	if place.begins_with("森林") and n=="木": return sh("stuff",{kind=3,base=col("8a5a38"),dark=col("4a2e20"),wash=col("ffb04c"),sky=col("7f8ad8")})
 	if place.begins_with("小村子") and n=="木": return sh("stuff",{kind=3,base=col("a07a58"),dark=col("5e4436"),wash=col("ffa858"),sky=col("7f8ad8")})
