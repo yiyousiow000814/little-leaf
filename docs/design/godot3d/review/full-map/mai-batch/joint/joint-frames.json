@@ -1,0 +1,62 @@
+{
+  "11051day": {
+    "frames": 5217,
+    "seconds": 60.011062,
+    "fps": 86.93,
+    "mean_ms": 11.503,
+    "p999_ms": 25.943,
+    "tail_mean_ms": 29.112,
+    "max_ms": 37.994,
+    "over": 124,
+    "over_pct": 2.3768,
+    "hold": true
+  },
+  "11082day": {
+    "frames": 7630,
+    "seconds": 60.001517,
+    "fps": 127.16,
+    "mean_ms": 7.864,
+    "p999_ms": 18.739,
+    "tail_mean_ms": 23.001,
+    "max_ms": 29.828,
+    "over": 13,
+    "over_pct": 0.1704,
+    "hold": false
+  },
+  "11084day": {
+    "frames": 7130,
+    "seconds": 60.00011,
+    "fps": 118.83,
+    "mean_ms": 8.415,
+    "p999_ms": 14.239,
+    "tail_mean_ms": 14.914,
+    "max_ms": 15.711,
+    "over": 0,
+    "over_pct": 0.0,
+    "hold": false
+  },
+  "11059day": {
+    "frames": 7904,
+    "seconds": 60.009151,
+    "fps": 131.71,
+    "mean_ms": 7.592,
+    "p999_ms": 16.441,
+    "tail_mean_ms": 19.742,
+    "max_ms": 22.264,
+    "over": 7,
+    "over_pct": 0.0886,
+    "hold": false
+  },
+  "11059night": {
+    "frames": 8388,
+    "seconds": 60.002523,
+    "fps": 139.79,
+    "mean_ms": 7.153,
+    "p999_ms": 15.17,
+    "tail_mean_ms": 17.019,
+    "max_ms": 19.278,
+    "over": 4,
+    "over_pct": 0.0477,
+    "hold": false
+  }
+}

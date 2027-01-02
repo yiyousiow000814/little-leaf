@@ -2,8 +2,9 @@ extends SceneTree
 func _initialize():run.call_deferred()
 func run():
 	var args=OS.get_cmdline_user_args()
-	if args.size()>0 and not ProjectSettings.load_resource_pack(args[0],true):quit(2);return
+	if args.size()>0 and args[0]!="-" and not ProjectSettings.load_resource_pack(args[0],true):quit(2);return
 	print("BACKEND ",RenderingServer.get_video_adapter_name())
+	var gate_count=int(args[1]) if args.size()>1 else 54
 	var scene=load("res://整平/麦丘村/整平.tscn")
 	if not scene:quit(2);return
 	var cam=Camera3D.new()
@@ -35,7 +36,7 @@ func run():
 				identical+=1
 			else:issues+=1
 		print("PAIR ",iteration," gates ",y.gates.size()," groups ",pairs," instances ",count," matched ",identical," floats ",actual," expected ",expected)
-		if pairs!=134 or y.gates.size()!=54:issues+=1
+		if pairs!=134 or y.gates.size()!=gate_count:issues+=1
 		y.queue_free()
 		for j in 5:await process_frame
 	quit(0 if not issues else 1)
