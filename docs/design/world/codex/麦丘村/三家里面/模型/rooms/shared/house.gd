@@ -30,6 +30,18 @@ func _ready() -> void:
 			q.position.z = -side * (h[2] / 2 + 0.012); q.rotation.y = 0.0 if side > 0 else PI; g.add_child(q)
 		var fl := MeshInstance3D.new(); var fm := PlaneMesh.new(); fm.size = Vector2(0.97, h[2] + 0.16); fm.material = m; fl.mesh = fm; fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; fl.position.y = -1.1 - 0.012; g.add_child(fl)      # 门底下那条缝
 		_gap[d] = g
+		_solid(d, h)
+## 门扇的碰撞跟着门转；门洞底下补一条地，跟地板一样高，两间房中间不会踩空
+func _solid(d: String, h: Array) -> void:
+	var n := _leaf(d); var y: float = plan.rooms[plan.doors[d].rooms[0]][4]
+	if n:
+		var box := AABB(); var first := true; var inv := n.global_transform.affine_inverse()
+		for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			var a: AABB = (inv * m.global_transform) * m.get_aabb(); box = a if first else box.merge(a); first = false
+		var b := AnimatableBody3D.new(); b.name = "门扇碰撞"; b.sync_to_physics = false; var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); var sz := box.size; var thin := 0 if sz.x < sz.z else 2
+		sz[thin] = minf(sz[thin], 0.05); bs.size = sz; cs.shape = bs; cs.position = box.get_center(); b.add_child(cs); n.add_child(b)
+	var s := StaticBody3D.new(); s.name = "门洞地_" + d; var c := CollisionShape3D.new(); var fb := BoxShape3D.new(); fb.size = Vector3(0.97, 0.10, h[2] + 0.30); c.shape = fb; s.add_child(c); add_child(s)
+	s.position = Vector3(h[0], y - 0.05, -h[1]); s.rotation.y = PI / 2 if h[3] else 0.0
 func _room(r: String) -> Node3D:
 	for c in get_children(): if String(c.name).begins_with(r + "_"): return c
 	return null

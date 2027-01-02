@@ -45,7 +45,11 @@ func set_open(id: String, on: bool, seconds := 0.7) -> void:
 	var any := on
 	if o[1] == "M3": any = out.is_open("11051_库房_左") or out.is_open("11051_库房_右")
 	if any: inside[o[0]].set_outer(o[1], true)
-	else: out.get_tree().create_timer(maxf(seconds, .01)).timeout.connect(func(): if not out.is_open(o[1] if o[0] == "11082" else id): inside[o[0]].set_outer(o[1], false))
+	else: out.get_tree().create_timer(maxf(seconds, .01)).timeout.connect(func(): if not _any(o, id, out): inside[o[0]].set_outer(o[1], false))
+## 库房有两扇，有一扇开着就算开着
+func _any(o: Array, id: String, out: Node3D) -> bool:
+	if o[1] == "M3": return out.is_open("11051_库房_左") or out.is_open("11051_库房_右")
+	return out.is_open(o[1] if o[0] == "11082" else id)
 ## 屋里的门：set_door("11051", "M5", true)
 func set_door(h: String, d: String, on: bool, seconds := 0.7) -> void: inside[h].set_open(d, on, seconds)
 ## "早上"、"白天"、"傍晚"、"晚上"。只换屋里；外面照外面的说明
