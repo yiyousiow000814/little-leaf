@@ -1,0 +1,23 @@
+{
+  "baseline_765": "865de35a8f5ba3dda9bd3f4f6ce9cd7f62e74c38",
+  "author_map_answer_blob": "6f4d5d403676970ef8f892010205fbc29d4dd7fd",
+  "scope": ["B57","B58","B63","B64","B65"],
+  "author_texture_reference_count": {"before": 4276, "after":458},
+  "required_sites": [
+    {"id":"456","district":"leaf","kind":"ordinary home","front_xyz":[8637.14,54.9,7157.13],"right_xz":[0.3242,-0.946],"inward_xz":[-0.946,-0.3242],"actual_stock_floors":2,"actual_stock_rooms":12,"original_furniture_rows":66,"original_decor_rows":67,"rooms_to_review":[{"level":1,"kind":"living","u":[-4.4,4.4],"v":[0.4,4.92],"floor_offset":0},{"level":2,"kind":"bedroom","floor_offset":3.2}]},
+    {"id":"6829","district":"star","kind":"hotel","front_xyz":[25694.15,14.3,9813.6],"right_xz":[0.0002,-1.0],"inward_xz":[-1.0,-0.0002],"actual_stock_floors":6,"literal_author_furniture_rows":197,"actual_stock_furniture_rows_after_repeated_levels":411,"repeated_levels":{"4":3,"5":2,"6":3},"actual_stock_shared_bed_rows":30,"rooms_to_review":[{"level":2,"unit":1,"kind":"guest room","u":[-7.45,-3.78],"v":[0.25,4.06],"floor_offset":3.2}]},
+    {"id":"414","district":"leaf","kind":"hospital","front_xyz":[9126.23,86.5,6714.68],"right_xz":[-0.8139,-0.581],"inward_xz":[-0.581,0.8139],"actual_stock_floors":3,"actual_stock_rooms":42,"actual_stock_furniture_rows":367,"rooms_to_review":[{"level":2,"kind":"first ward","u":[-22.6,-16.25],"v":[0.4,7.6],"floor_offset":3.7,"contents":"two beds + exam bed + chair"}]}
+  ],
+  "optional_stress":[{"id":"2350","district":"star","kind":"hospital","front_xyz":[25444.8,11.4,11063.99],"actual_stock_floors":9,"actual_stock_rooms":348,"actual_stock_furniture_rows":1306,"actual_stock_beds":167}],
+  "current_runtime_owner": {
+    "furnish_gd_blob":"e250947abc38abf4b2096965ddedcdd0756e64e9",
+    "interiors_gd_blob":"9f8f48e74991e8bb932904e637bb7d5980d222cd",
+    "rooms_main_blob":"13d209f844a325f2b8b5625d30051c56093796c9",
+    "furnish_leaf_bank_short":"5f6635ae",
+    "furnish_star_bank_short":"071a8b67",
+    "interior_leaf_bank_short":"3d7b288b",
+    "interior_star_bank_short":"e9144862",
+    "areas_bank_short":"d8157acf"
+  },
+  "warning":"Room source ranges are authoritative identity/nominal camera regions only. Never spawn or claim a route at a guessed room-center. Verify actual clear capsule support, entrance, floor, stair or elevator first; actual world transform and current candidate placement must be recorded. No authored far distance yet. Counts are stock layout declarations, not runtime visible primitives."
+}

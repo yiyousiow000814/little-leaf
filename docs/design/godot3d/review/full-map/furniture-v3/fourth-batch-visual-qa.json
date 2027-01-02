@@ -1,0 +1,2073 @@
+{
+  "source_ref": "cd550a02e1cb21732cafb89e80c88a70af2dde3a",
+  "stock_ref": "865de35a",
+  "status": "PENDING_NATIVE_CANDIDATE",
+  "candidate_ref": null,
+  "scope": [
+    "B57",
+    "B58",
+    "B63",
+    "B64",
+    "B65"
+  ],
+  "excluded": [
+    "A18 independent author rooms 11051,11084,11082",
+    "Qiaotou pavilion 2012 independent rooms",
+    "B58 17451,17654 no interiors",
+    "all unrelated batches"
+  ],
+  "author_docs": [
+    {
+      "path": "docs/design/world/codex/共用/家具/软家具说明.md",
+      "git_blob": "f2a5809fa78664bec41898bb5c59b56d7c498d30"
+    },
+    {
+      "path": "docs/design/world/codex/共用/装修/说明.md",
+      "git_blob": "1fa91dd4975b9a542f1a5aec072458237e1f85ed"
+    },
+    {
+      "path": "docs/design/world/codex/共用/家具/软床和垫子说明.md",
+      "git_blob": "f4387ecbfbb3fd82679a5c98ddbf95e43c9bdd5a"
+    },
+    {
+      "path": "docs/design/world/codex/共用/家具/现代小灯说明.md",
+      "git_blob": "928badb0b4386631a6e4732de84825fa9f6581de"
+    },
+    {
+      "path": "docs/design/world/codex/共用/成品检查表.md",
+      "git_blob": "fc0b040493633a48eaec5db5a51d7f95b3f47e12"
+    },
+    {
+      "path": "docs/design/world/codex/地图回答.md",
+      "git_blob": "6f4d5d403676970ef8f892010205fbc29d4dd7fd"
+    },
+    {
+      "path": "docs/design/world/codex/进度清单.md",
+      "git_blob": "e312249e5ca5174cef62bd802de2f3bb7bd2b6c8"
+    }
+  ],
+  "dedup": {
+    "path": "docs/design/world/codex/麦丘村/合体回答/贴图共用.py",
+    "git_blob": "136b35cc473a29d035743b0010a88596c702ba41",
+    "historical_furniture_image_references": 4276,
+    "historical_furniture_unique": 458,
+    "historical_decor_image_references": 241,
+    "historical_decor_unique": 90,
+    "scope": "embedded image bufferViews only; external URI closure and actual GPU Texture RID/cache separate, no current performance result"
+  },
+  "runtime_blobs": {
+    "game/town/furnish/leaf.bin": "5f6635ae584d5708b23eee166da36fb3b70472ea",
+    "game/town/furnish/leaf.json": "c1946a70ead875d208a369a63647fe52685a4749",
+    "game/town/furnish/star.bin": "071a8b67171882bac478c4f40fbd3ab7329658e8",
+    "game/town/furnish/star.json": "7868051eb0c642dd40b896dea7d1d3b3e91d2c83",
+    "game/town/furnish/snow.bin": "5a2d49db90bcceaf86555526ff46b5724f3d5116",
+    "game/town/furnish/kasa.bin": "8211ae1a826552d01ac85db3ae378199c6138f70",
+    "game/town/interior_data/leaf.bin": "3d7b288b516633f7ebf6ee96dda8cc787027a0a8",
+    "game/town/interior_data/star.bin": "e9144862d7add402eeebcbf83fc477b9545e5f60",
+    "game/terrain/rooms/areas.bin": "d8157acfad25ee7e874539df6af7173a9cf371c3",
+    "game/terrain/rooms/decor/park.bin": "19eee5bd928d5d39dd004ac4e50016ac2c8f5875",
+    "game/town/furnish.gd": "e250947abc38abf4b2096965ddedcdd0756e64e9",
+    "game/town/interiors.gd": "9f8f48e74991e8bb932904e637bb7d5980d222cd",
+    "game/town/furnish.gdshader": "597fc13e7868f231bfe2a079dd6f75d8284b3b38"
+  },
+  "reference_images": [
+    {
+      "path": "docs/design/world/codex/共用/家具/现代小灯_图纸.jpg",
+      "git_blob": "979e0a94e1c1a9758f52756fc1a8b8b48d8a7502",
+      "limit": "CURRENT B65 shape reference twelve designs with component dimensions; not whole room or fixed paint"
+    },
+    {
+      "path": "docs/design/world/codex/共用/装修/图/小叶镇.jpg",
+      "git_blob": "cbb1acac254ea86da67fdbb8a5c39f3a3f84320f",
+      "limit": "historical regional style, not house456 matched camera"
+    },
+    {
+      "path": "docs/design/world/codex/共用/装修/图/星川.jpg",
+      "git_blob": "632b3ff0b335d2e207ec7206acd85eaaafd3b76d",
+      "limit": "historical apartments; not hotel6829 exact room, old bedding"
+    },
+    {
+      "path": "docs/design/world/codex/星川/房子设计/大房子/图/星川综合医院.jpg",
+      "git_blob": "d76bec57cb17bbe8223c7e506d2963ce2e99f3b9",
+      "limit": "actual older authored hospital2350 layout/lobby/child ward, not newer B64 bed geometry"
+    },
+    {
+      "path": "docs/design/world/codex/雪笠村/房子设计/图/修织布机的木匠夫妇的家.jpg",
+      "git_blob": "603fcab62e6e1db5fb23c05685f4333075c85c8e",
+      "limit": "actual older authored house321 reference, old wall lamps intentionally superseded"
+    },
+    {
+      "path": "docs/design/world/codex/共用/装修/图/雪山村庄.jpg",
+      "git_blob": "620ff4f97a02071379db0050c3c92e9298eaee04",
+      "limit": "historical regional only"
+    },
+    {
+      "path": "docs/design/world/codex/共用/装修/图/雾泉乡.jpg",
+      "git_blob": "5377ba8dba8152a9414b0f63ed2bf32b4106bfe6",
+      "limit": "historical regional only"
+    }
+  ],
+  "criteria": {
+    "all_sources": "actual conversions and native loaded resource closure; no old duplicate and no changed unrelated geometry",
+    "source_near_far_bound_delta_m_lt": 0.02,
+    "source_four_direction_iou_gte": 0.93,
+    "footprint_B64_document_m": 0.02,
+    "latest_general_footprint_difference_m": 0.03,
+    "exception": "懒人坐垫@叶 shallower .09m; no hidden rescale",
+    "placement_design_tolerance_m": 0.02,
+    "new_legacy_height_warning_m": 0.03,
+    "LOD": "author has not specified switching distance; require actual approved configuration; measure both sides and both directions, unchanged collision and no disappearance",
+    "performance": {
+      "slow_frame_ms_gt": 16.67,
+      "slow_fraction_gt": 0.01,
+      "threshold_source": "report >1% for one ordinarily played house, hotel, hospital (same current user fixed settings, real native GPU)"
+    }
+  },
+  "probes": [
+    {
+      "status": "PENDING_NATIVE",
+      "id": "leaf/456",
+      "scope": [
+        "B57",
+        "B58",
+        "B63",
+        "B64",
+        "B65"
+      ],
+      "name": "Ordinary home",
+      "author_path": "docs/design/world/codex/小叶镇/房子设计/房子/公园路.json",
+      "author_blob": "fbd21de0159d2fa16d53b73717d0a084766fc93b",
+      "author_pose": {
+        "门面正中": [
+          8637.14,
+          7157.13
+        ],
+        "往右": [
+          0.3242,
+          -0.946
+        ],
+        "往屋里": [
+          -0.946,
+          -0.3242
+        ],
+        "一楼地板海拔": 54.9,
+        "门前台阶": 1
+      },
+      "actual_interior_index": [
+        "456",
+        8637.14,
+        54.9,
+        7157.13,
+        0.3242,
+        -0.946,
+        11.3,
+        9.6,
+        255653,
+        3769,
+        24402,
+        2,
+        12,
+        8,
+        17,
+        -7.56,
+        0,
+        4.8,
+        11.3
+      ],
+      "stored_furniture_rows": 66,
+      "stock_decor_rows": 67,
+      "stock_decor_blob": "19eee5bd928d5d39dd004ac4e50016ac2c8f5875",
+      "author_decor_blob": "f284c3935f1d1d5faea8cae18cd71c078b209461",
+      "rooms": [
+        {
+          "name": "living",
+          "floor": 1,
+          "floor_y": 0,
+          "source": {
+            "名": "客厅",
+            "类": "living",
+            "范围": [
+              -4.4,
+              0.4,
+              4.4,
+              4.92
+            ],
+            "家具": [
+              {
+                "东西": "唱机柜",
+                "范围": [
+                  -3.1,
+                  0.4,
+                  -2.1,
+                  0.82
+                ],
+                "背靠": "前",
+                "高": 0.95,
+                "型号": "唱机柜_A@叶"
+              },
+              {
+                "东西": "扶手椅",
+                "范围": [
+                  -3.6,
+                  1.6,
+                  -2.8,
+                  2.4
+                ],
+                "背靠": "后",
+                "高": 0.95,
+                "型号": "扶手椅_A@叶"
+              },
+              {
+                "东西": "扶手椅",
+                "范围": [
+                  -2.4,
+                  1.6,
+                  -1.6,
+                  2.4
+                ],
+                "背靠": "后",
+                "高": 0.95,
+                "型号": "扶手椅_C@叶"
+              },
+              {
+                "东西": "分信的木格柜",
+                "范围": [
+                  3.2,
+                  0.4,
+                  4.4,
+                  0.8
+                ],
+                "背靠": "前",
+                "高": 1.8,
+                "招牌": 1,
+                "型号": "分信的木格柜"
+              },
+              {
+                "东西": "瓷砖炉",
+                "范围": [
+                  -4.4,
+                  0.4,
+                  -3.65,
+                  1
+                ],
+                "背靠": "前",
+                "高": 1.9,
+                "型号": "瓷砖炉_A@叶"
+              },
+              {
+                "东西": "窗边坐榻",
+                "范围": [
+                  3.85,
+                  2.3,
+                  4.4,
+                  3.8
+                ],
+                "背靠": "右",
+                "高": 0.46,
+                "型号": "窗边坐榻_A@叶"
+              },
+              {
+                "东西": "写字桌",
+                "范围": [
+                  1.9,
+                  0.4,
+                  3,
+                  0.95
+                ],
+                "背靠": "前",
+                "高": 0.76,
+                "型号": "写字桌_A@叶"
+              },
+              {
+                "东西": "五斗柜",
+                "范围": [
+                  -2.7,
+                  4.44,
+                  -1.75,
+                  4.92
+                ],
+                "背靠": "后",
+                "高": 1.05,
+                "型号": "五斗柜_A@叶"
+              },
+              {
+                "东西": "挂衣钩和鞋",
+                "范围": [
+                  -2,
+                  0.4,
+                  -1.1,
+                  0.7
+                ],
+                "背靠": "前",
+                "高": 1.8,
+                "型号": "挂衣钩和鞋_A@叶"
+              },
+              {
+                "东西": "矮柜",
+                "范围": [
+                  0.8,
+                  0.4,
+                  1.9,
+                  0.82
+                ],
+                "背靠": "前",
+                "高": 0.85,
+                "型号": "矮柜_A@叶"
+              },
+              {
+                "东西": "果筐",
+                "范围": [
+                  3.9,
+                  1.6,
+                  4.4,
+                  2.3
+                ],
+                "背靠": "右",
+                "高": 0.6,
+                "型号": "果筐_A@叶"
+              },
+              {
+                "东西": "圆几",
+                "范围": [
+                  0.2,
+                  2.6,
+                  0.7,
+                  3.1
+                ],
+                "背靠": "前",
+                "高": 0.52,
+                "型号": "圆几_A@叶"
+              },
+              {
+                "东西": "扶手椅",
+                "范围": [
+                  -0.9,
+                  2.45,
+                  -0.1,
+                  3.25
+                ],
+                "背靠": "左",
+                "高": 0.95,
+                "型号": "扶手椅_B@叶"
+              },
+              {
+                "东西": "扶手椅",
+                "范围": [
+                  1,
+                  2.45,
+                  1.8,
+                  3.25
+                ],
+                "背靠": "右",
+                "高": 0.95,
+                "型号": "扶手椅_A@叶"
+              }
+            ],
+            "地毯": {
+              "范围": [
+                -3.6,
+                1.1,
+                -1.6,
+                2.5
+              ],
+              "颜色": "#5f7a56"
+            },
+            "窗帘": {
+              "种": "两边拉开的布帘，到窗台下 0.15 米",
+              "颜色": "#f4ecd8"
+            },
+            "镜头": "跟在后面 2 米"
+          },
+          "suggested_eye_uv_height": [
+            0.7,
+            4.1,
+            1.7
+          ],
+          "suggested_look_uv_height": [
+            -2.6,
+            1.6,
+            1.02
+          ],
+          "stock_tv": [
+            "地_现代电视和矮柜#screen_0",
+            -4.18,
+            0,
+            -3.409,
+            90,
+            "412"
+          ],
+          "old_replaced_chair": [
+            "椅_皮椅",
+            -0.5,
+            0,
+            -2.85,
+            270
+          ],
+          "exact_author_decor": {
+            "层": 1,
+            "名": "客厅",
+            "范围": [
+              -4.4,
+              0.4,
+              4.4,
+              4.92
+            ],
+            "墙": {
+              "图案": "拼纸",
+              "只画": "四面",
+              "其他墙": "两色手刷"
+            },
+            "主意": "旧信封里面的花纹拼成一面墙",
+            "窗帘": [
+              "两边拉开的布帘，到窗台下 0.15 米",
+              "32"
+            ],
+            "地毯": {
+              "范围": [
+                -3.6,
+                1.1,
+                -1.6,
+                2.5
+              ],
+              "纹": "宽条",
+              "色": "120",
+              "换掉原来的": 1
+            },
+            "换椅子": [
+              {
+                "拿掉": "扶手椅_B@叶",
+                "范围": [
+                  -0.9,
+                  2.45,
+                  -0.1,
+                  3.25
+                ],
+                "背靠": "左",
+                "换成": "椅_皮椅",
+                "色": "#8a4a2c"
+              }
+            ],
+            "转椅子": [
+              {
+                "椅子": "扶手椅_A@叶",
+                "范围": [
+                  -3.6,
+                  1.6,
+                  -2.8,
+                  2.4
+                ],
+                "心": [
+                  -3.2,
+                  2
+                ],
+                "朝": 90
+              },
+              {
+                "椅子": "扶手椅_C@叶",
+                "范围": [
+                  -2.4,
+                  1.6,
+                  -1.6,
+                  2.4
+                ],
+                "心": [
+                  -1.925,
+                  2.13
+                ],
+                "朝": 180
+              },
+              {
+                "椅子": "扶手椅_B@叶",
+                "范围": [
+                  -0.9,
+                  2.45,
+                  -0.1,
+                  3.25
+                ],
+                "心": [
+                  -0.5,
+                  2.85
+                ],
+                "朝": 180
+              }
+            ],
+            "东西": [
+              [
+                "地_现代电视和矮柜",
+                -4.18,
+                3.409,
+                0,
+                90,
+                "412",
+                {
+                  "画面": 0
+                }
+              ],
+              [
+                "墙_信插袋",
+                -4.4,
+                3.49,
+                1.9,
+                90,
+                "123"
+              ],
+              [
+                "墙_信插袋",
+                -4.4,
+                4.22,
+                1.9,
+                90,
+                "213"
+              ],
+              [
+                "墙_小画_山",
+                4.4,
+                3.92,
+                1.41,
+                -90,
+                "213"
+              ],
+              [
+                "墙_小画_山",
+                4.4,
+                3.92,
+                1.77,
+                -90,
+                "231"
+              ],
+              [
+                "墙_小画_山",
+                4.4,
+                4.36,
+                1.49,
+                -90,
+                "123"
+              ],
+              [
+                "墙_小画_山",
+                4.4,
+                4.34,
+                1.85,
+                -90,
+                "213"
+              ],
+              [
+                "大_横杆_3.6",
+                0.28,
+                1.39,
+                2.98,
+                0,
+                "321"
+              ],
+              [
+                "挂_纸鹤",
+                -1.25,
+                1.39,
+                2.85,
+                90,
+                "123"
+              ],
+              [
+                "挂_信封",
+                -0.7,
+                1.39,
+                2.85,
+                0,
+                "123"
+              ],
+              [
+                "挂_纸鹤",
+                -0.15,
+                1.39,
+                2.85,
+                90,
+                "213"
+              ],
+              [
+                "挂_信封",
+                0.41,
+                1.39,
+                2.85,
+                0,
+                "132"
+              ],
+              [
+                "挂_纸鹤",
+                0.93,
+                1.39,
+                2.85,
+                -30,
+                "321"
+              ],
+              [
+                "挂_信封",
+                1.51,
+                1.39,
+                2.85,
+                0,
+                "213"
+              ],
+              [
+                "大_长搁板_0.9",
+                -1.18,
+                0.4,
+                2.12,
+                180,
+                "412"
+              ],
+              [
+                "台_小钟台_2",
+                -1.45,
+                0.51,
+                2.15,
+                180,
+                "231"
+              ],
+              [
+                "台_小钟台_3",
+                1.82,
+                0.5,
+                0.85,
+                180,
+                "123"
+              ],
+              [
+                "台_小钟台_2",
+                -2.22,
+                4.54,
+                1.05,
+                0,
+                "231"
+              ],
+              [
+                "台_杯子",
+                0.9,
+                0.5,
+                0.85,
+                180,
+                "312"
+              ],
+              [
+                "台_印章盒",
+                -2.84,
+                0.32,
+                0.85,
+                180,
+                "213"
+              ],
+              [
+                "台_书叠_3",
+                2.39,
+                0.32,
+                0.85,
+                180,
+                "312"
+              ],
+              [
+                "地_书堆地_3",
+                4.26,
+                1.28,
+                0,
+                -90,
+                "312"
+              ],
+              [
+                "地_旧皮箱",
+                -0.03,
+                4.7,
+                0,
+                0,
+                "123"
+              ],
+              [
+                "灯_花形灯",
+                0,
+                2.66,
+                2.98,
+                0,
+                "123"
+              ]
+            ]
+          },
+          "notes": "Old TV already modern and OFF; one existing stock B58 leather chair replaces original, keep actual owner. B63 record-player cabinet is changed; the tiled stove is a protected unchanged model, not in explicit fire list."
+        },
+        {
+          "name": "main bedroom",
+          "floor": 2,
+          "floor_y": 3.2,
+          "source": {
+            "名": "大卧室",
+            "类": "bed",
+            "范围": [
+              -4.4,
+              0.4,
+              4.4,
+              3.6
+            ],
+            "家具": [
+              {
+                "东西": "双人床",
+                "范围": [
+                  -4.4,
+                  0.4,
+                  -2.4,
+                  1.9
+                ],
+                "背靠": "左",
+                "高": 0.95,
+                "型号": "双人床_B@叶"
+              },
+              {
+                "东西": "衣柜",
+                "范围": [
+                  3.1,
+                  3.05,
+                  4.2,
+                  3.6
+                ],
+                "背靠": "后",
+                "高": 2,
+                "型号": "衣柜_A@叶"
+              },
+              {
+                "东西": "床头桌",
+                "范围": [
+                  -4.4,
+                  2,
+                  -4.02,
+                  2.42
+                ],
+                "背靠": "左",
+                "高": 0.55,
+                "型号": "床头桌_A@叶"
+              },
+              {
+                "东西": "写字桌",
+                "范围": [
+                  2.9,
+                  0.4,
+                  4,
+                  0.95
+                ],
+                "背靠": "前",
+                "高": 0.76,
+                "型号": "写字桌_A@叶"
+              },
+              {
+                "东西": "书架",
+                "范围": [
+                  -1.6,
+                  0.4,
+                  -0.6,
+                  0.72
+                ],
+                "背靠": "前",
+                "高": 2,
+                "型号": "书架_A@叶"
+              },
+              {
+                "东西": "篮子",
+                "范围": [
+                  -0.5,
+                  0.45,
+                  -0.1,
+                  0.85
+                ],
+                "背靠": "前",
+                "高": 0.45,
+                "型号": "篮子_A@叶"
+              },
+              {
+                "东西": "缝纫台",
+                "范围": [
+                  -0.05,
+                  3.05,
+                  1.05,
+                  3.6
+                ],
+                "背靠": "后",
+                "高": 1,
+                "型号": "缝纫台_A@叶"
+              },
+              {
+                "东西": "毛线篮",
+                "范围": [
+                  -0.55,
+                  3.1,
+                  -0.15,
+                  3.5
+                ],
+                "背靠": "后",
+                "高": 0.45,
+                "型号": "毛线篮_A@叶"
+              },
+              {
+                "东西": "挂衣杆",
+                "范围": [
+                  1.2,
+                  3.07,
+                  2.5,
+                  3.57
+                ],
+                "背靠": "后",
+                "高": 1.7,
+                "型号": "挂衣杆_A@叶"
+              },
+              {
+                "东西": "屏风",
+                "范围": [
+                  0.6,
+                  1.18,
+                  2,
+                  1.43
+                ],
+                "背靠": "前",
+                "高": 1.7,
+                "型号": "屏风_A@叶"
+              },
+              {
+                "东西": "箱凳",
+                "范围": [
+                  0.8,
+                  0.4,
+                  1.8,
+                  0.82
+                ],
+                "背靠": "前",
+                "高": 0.45,
+                "型号": "箱凳_C@叶"
+              },
+              {
+                "东西": "箱凳",
+                "范围": [
+                  -3.8,
+                  3.18,
+                  -2.8,
+                  3.6
+                ],
+                "背靠": "后",
+                "高": 0.45,
+                "型号": "箱凳_B@叶"
+              },
+              {
+                "东西": "篮子",
+                "范围": [
+                  -4.35,
+                  3.15,
+                  -3.95,
+                  3.55
+                ],
+                "背靠": "后",
+                "高": 0.45,
+                "型号": "篮子_A@叶"
+              },
+              {
+                "东西": "花架",
+                "范围": [
+                  -2.75,
+                  3.22,
+                  -1.75,
+                  3.6
+                ],
+                "背靠": "后",
+                "高": 1,
+                "型号": "花架_C@叶"
+              }
+            ],
+            "地毯": {
+              "范围": [
+                -1.9,
+                0.9,
+                -0.3,
+                2.2
+              ],
+              "颜色": "#c9a052"
+            },
+            "窗帘": {
+              "种": "两边拉开的布帘，到窗台下 0.15 米",
+              "颜色": "#9ab6c9"
+            },
+            "镜头": "拉近到 1.2 米"
+          },
+          "suggested_eye_uv_height": [
+            -1.1,
+            2.5,
+            1.7
+          ],
+          "suggested_look_uv_height": [
+            -3.5,
+            1.3,
+            0.85
+          ],
+          "notes": "Bed and embedded mushroom bedside lamp, no extra lamp mesh; desk source adjustable lamp. Recheck at 14h,17h,20h."
+        }
+      ],
+      "stock_target_rows": [
+        [
+          "唱机柜_A@叶",
+          -2.6,
+          0,
+          -0.61,
+          3.1415927
+        ],
+        [
+          "扶手椅_A@叶",
+          -3.2,
+          0,
+          -2,
+          3.1415927
+        ],
+        [
+          "扶手椅_C@叶",
+          -1.925,
+          0,
+          -2.13,
+          4.712389
+        ],
+        [
+          "窗边坐榻_A@叶",
+          4.125,
+          0,
+          -3.05,
+          -1.5707963
+        ],
+        [
+          "写字桌_A@叶",
+          2.45,
+          0,
+          -0.675,
+          3.1415927
+        ],
+        [
+          "扶手椅_B@叶",
+          -0.5,
+          0,
+          -2.85,
+          1.5707963
+        ],
+        [
+          "扶手椅_A@叶",
+          1.4,
+          0,
+          -2.85,
+          -1.5707963
+        ],
+        [
+          "瓷砖炉_A@叶",
+          -4.025,
+          0,
+          -0.7,
+          3.1415927,
+          1,
+          1,
+          0.43,
+          2.55
+        ],
+        [
+          "双人床_B@叶",
+          -3.4,
+          3.2,
+          -1.15,
+          1.5707963
+        ],
+        [
+          "床头桌_A@叶",
+          -4.21,
+          3.2,
+          -2.21,
+          1.5707963
+        ],
+        [
+          "写字桌_A@叶",
+          3.45,
+          3.2,
+          -0.675,
+          3.1415927
+        ]
+      ]
+    },
+    {
+      "status": "PENDING_NATIVE",
+      "id": "star/6829",
+      "scope": [
+        "B64",
+        "B65-control",
+        "B58-control"
+      ],
+      "name": "Six-storey hotel (primary performance)",
+      "author_path": "docs/design/world/codex/星川/房子设计/房子/站西_1.json",
+      "author_blob": "933f00b535404e7ee359470759ed60767d81c928",
+      "author_pose": {
+        "门面正中": [
+          25694.15,
+          9813.6
+        ],
+        "往右": [
+          0.0002,
+          -1
+        ],
+        "往屋里": [
+          -1,
+          -0.0002
+        ],
+        "一楼地板海拔": 14.3
+      },
+      "floor_data": [
+        {
+          "层": 1,
+          "地板": 0,
+          "层高": 3.2,
+          "净高": 2.9
+        },
+        {
+          "层": 2,
+          "地板": 3.2,
+          "层高": 3,
+          "净高": 2.7
+        },
+        {
+          "层": 3,
+          "地板": 6.2,
+          "层高": 3,
+          "净高": 2.7
+        },
+        {
+          "层": 4,
+          "地板": 9.2,
+          "层高": 3,
+          "净高": 2.7
+        },
+        {
+          "层": 5,
+          "地板": 12.2,
+          "层高": 3,
+          "净高": 2.7
+        },
+        {
+          "层": 6,
+          "地板": 15.2,
+          "层高": 3,
+          "净高": 2.7
+        }
+      ],
+      "source_literal_furniture_rows": 197,
+      "repeat_floor_map": {
+        "4": 3,
+        "5": 2,
+        "6": 3
+      },
+      "source_expanded_furniture_rows": 411,
+      "stock_rows": 411,
+      "stock_bed_count": 30,
+      "rooms": [
+        {
+          "name": "Guest room unit 1",
+          "floor": 2,
+          "floor_y": 3.2,
+          "source": {
+            "名": "客房",
+            "类": "guest",
+            "范围": [
+              -7.45,
+              0.25,
+              -3.78,
+              4.06
+            ],
+            "单元": 1,
+            "家具": [
+              {
+                "东西": "双人床",
+                "型号": "双人床_A@城",
+                "范围": [
+                  -5.83,
+                  0.25,
+                  -3.78,
+                  1.75
+                ],
+                "背靠": "右",
+                "高": 0.95
+              },
+              {
+                "东西": "床头柜",
+                "型号": "床头柜_B@城",
+                "范围": [
+                  -4.16,
+                  1.75,
+                  -3.78,
+                  2.17
+                ],
+                "背靠": "右",
+                "高": 0.5
+              },
+              {
+                "东西": "床头柜",
+                "型号": "床头柜_C@城",
+                "范围": [
+                  -6.25,
+                  0.25,
+                  -5.83,
+                  0.63
+                ],
+                "背靠": "前",
+                "高": 0.5
+              },
+              {
+                "东西": "电视柜",
+                "型号": "电视柜_A@城",
+                "范围": [
+                  -5.48,
+                  3.66,
+                  -3.98,
+                  4.06
+                ],
+                "背靠": "后",
+                "高": 1.15
+              },
+              {
+                "东西": "窗边桌椅",
+                "型号": "窗边桌椅_B@城",
+                "范围": [
+                  -7.45,
+                  0.26,
+                  -6.7,
+                  1.96
+                ],
+                "背靠": "左",
+                "高": 0.8
+              },
+              {
+                "东西": "行李架",
+                "型号": "行李架_C@城",
+                "范围": [
+                  -7.45,
+                  2.01,
+                  -7,
+                  2.76
+                ],
+                "背靠": "左",
+                "高": 0.5
+              },
+              {
+                "东西": "小衣柜",
+                "型号": "小衣柜_A@城",
+                "范围": [
+                  -4.33,
+                  2.25,
+                  -3.78,
+                  3.05
+                ],
+                "背靠": "右",
+                "高": 2
+              }
+            ],
+            "墙色": "#e4e8e4",
+            "地面": {
+              "料": "地毯",
+              "颜色": "#4f6a72"
+            },
+            "天花": "#f6f3ea",
+            "灯": [
+              {
+                "种": "圆吸顶灯",
+                "位置": [
+                  [
+                    -5.62,
+                    2.15
+                  ]
+                ],
+                "光": "#ffd9a0"
+              }
+            ],
+            "地毯": {
+              "范围": [
+                -6.33,
+                0.35,
+                -3.88,
+                2.25
+              ],
+              "颜色": "#d6c3a0"
+            },
+            "窗帘": "#4f6a72",
+            "画": [
+              {
+                "墙": "右",
+                "中": 1.4,
+                "在": -3.78,
+                "中高": 1.6,
+                "宽": 0.5,
+                "高": 0.4,
+                "图": "水果",
+                "框": "#c9a052"
+              },
+              {
+                "墙": "后",
+                "中": -5,
+                "在": 4.06,
+                "中高": 1.6,
+                "宽": 0.7,
+                "高": 0.6,
+                "图": "山和太阳",
+                "框": "#5b3a26"
+              }
+            ]
+          },
+          "suggested_eye_uv_height": [
+            -6.1,
+            3.35,
+            1.7
+          ],
+          "suggested_look_uv_height": [
+            -4.8,
+            1.25,
+            0.85
+          ],
+          "notes": "Capture at actual door and same path toward bed; additional floor3/4 repeated guest room to detect different pose/duplicates. Star bedside cabinets already modern and excluded from B65 geometry change."
+        }
+      ],
+      "stock_room_rows": [
+        [
+          "双人床_A@城",
+          -4.805,
+          3.2,
+          -1,
+          -1.5707963
+        ],
+        [
+          "床头柜_B@城",
+          -3.97,
+          3.2,
+          -1.96,
+          -1.5707963
+        ],
+        [
+          "床头柜_C@城",
+          -6.04,
+          3.2,
+          -0.44,
+          3.1415927
+        ],
+        [
+          "电视柜_A@城",
+          -4.73,
+          3.2,
+          -3.86,
+          0
+        ],
+        [
+          "窗边桌椅_B@城",
+          -7.075,
+          3.2,
+          -1.11,
+          1.5707963
+        ],
+        [
+          "行李架_C@城",
+          -7.225,
+          3.2,
+          -2.385,
+          1.5707963
+        ],
+        [
+          "小衣柜_A@城",
+          -4.055,
+          3.2,
+          -2.65,
+          -1.5707963
+        ]
+      ],
+      "notes": "Current bank verifies all 411 stored rows, not actual simultaneous draw count; author excludes hotel decor overlays; preserve hotel existing source types."
+    },
+    {
+      "status": "PENDING_NATIVE",
+      "id": "leaf/414",
+      "scope": [
+        "B57",
+        "B64"
+      ],
+      "name": "Real hospital (primary performance)",
+      "author_path": "docs/design/world/codex/小叶镇/房子设计/大房子.json",
+      "author_blob": "1a6af5a1cf38713f064c0f521155d87eadf2e1f4",
+      "author_pose": {
+        "门面正中": [
+          9126.23,
+          6714.68
+        ],
+        "往右": [
+          -0.8139,
+          -0.581
+        ],
+        "往屋里": [
+          -0.581,
+          0.8139
+        ],
+        "一楼地板海拔": 86.5,
+        "门前台阶": 1
+      },
+      "actual_interior_index": [
+        "414",
+        9126.23,
+        86.5,
+        6714.68,
+        -0.8139,
+        -0.581,
+        18,
+        46,
+        19772,
+        16821,
+        187511,
+        3,
+        42,
+        38,
+        41,
+        -23,
+        0,
+        23,
+        18
+      ],
+      "stored_furniture_rows": 367,
+      "per_floor_source_rows": [
+        120,
+        128,
+        119
+      ],
+      "stock_bed_count": 30,
+      "stock_exam_bed_count": 30,
+      "rooms": [
+        {
+          "name": "Floor 2 ward 1",
+          "floor": 2,
+          "floor_y": 3.7,
+          "source": {
+            "名": "二楼病房1",
+            "类": "room",
+            "范围": [
+              -22.6,
+              0.4,
+              -16.25,
+              7.6
+            ],
+            "家具": [
+              {
+                "东西": "病床",
+                "范围": [
+                  -21.3,
+                  0.45,
+                  -20.3,
+                  2.55
+                ],
+                "背靠": "前",
+                "高": 1.1,
+                "型号": "病床_B@叶"
+              },
+              {
+                "东西": "病床",
+                "范围": [
+                  -18.5,
+                  0.45,
+                  -17.5,
+                  2.55
+                ],
+                "背靠": "前",
+                "高": 1.1,
+                "型号": "病床_C@叶"
+              },
+              {
+                "东西": "小衣柜",
+                "范围": [
+                  -17.1,
+                  0.4,
+                  -16.3,
+                  0.9
+                ],
+                "背靠": "前",
+                "高": 1.9,
+                "型号": "小衣柜_B@叶"
+              },
+              {
+                "东西": "扶手椅",
+                "范围": [
+                  -17.1,
+                  6.8,
+                  -16.3,
+                  7.6
+                ],
+                "背靠": "后",
+                "高": 0.95,
+                "型号": "扶手椅_B@叶"
+              },
+              {
+                "东西": "洗手台",
+                "范围": [
+                  -22.6,
+                  6.2,
+                  -22.15,
+                  6.85
+                ],
+                "背靠": "左",
+                "高": 0.85,
+                "型号": "洗手台_C@叶"
+              },
+              {
+                "东西": "检查床",
+                "范围": [
+                  -20.05,
+                  6.9,
+                  -18.15,
+                  7.6
+                ],
+                "背靠": "后",
+                "高": 0.8,
+                "型号": "检查床_B@叶"
+              },
+              {
+                "东西": "圆凳",
+                "范围": [
+                  -20.58,
+                  7.12,
+                  -20.22,
+                  7.48
+                ],
+                "背靠": "后",
+                "高": 0.46,
+                "型号": "圆凳_C@叶"
+              },
+              {
+                "东西": "木长凳",
+                "范围": [
+                  -22.6,
+                  4,
+                  -22.25,
+                  5.4
+                ],
+                "背靠": "左",
+                "高": 0.45,
+                "型号": "木长凳_C@叶"
+              },
+              {
+                "东西": "圆几",
+                "范围": [
+                  -22.58,
+                  3.5,
+                  -22.08,
+                  4
+                ],
+                "背靠": "左",
+                "高": 0.52,
+                "型号": "圆几_C@叶"
+              }
+            ],
+            "护墙板": {
+              "高": 1,
+              "颜色": "#a9c9bf"
+            },
+            "窗帘": {
+              "种": "两边拉开的布帘，到窗台下 0.15 米",
+              "颜色": "#8fb09a"
+            },
+            "镜头": "跟在后面 2 米"
+          },
+          "suggested_eye_uv_height": [
+            -19.4,
+            5,
+            1.7
+          ],
+          "suggested_look_uv_height": [
+            -19.3,
+            1.5,
+            0.85
+          ]
+        }
+      ],
+      "stock_room_rows": [
+        [
+          "病床_B@叶",
+          -20.8,
+          3.7,
+          -1.5,
+          3.1415927
+        ],
+        [
+          "病床_C@叶",
+          -18,
+          3.7,
+          -1.5,
+          3.1415927
+        ],
+        [
+          "小衣柜_B@叶",
+          -16.7,
+          3.7,
+          -0.65,
+          3.1415927
+        ],
+        [
+          "扶手椅_B@叶",
+          -16.7,
+          3.7,
+          -7.2,
+          0
+        ],
+        [
+          "洗手台_C@叶",
+          -22.375,
+          3.7,
+          -6.525,
+          1.5707963
+        ],
+        [
+          "检查床_B@叶",
+          -19.1,
+          3.7,
+          -7.25,
+          0
+        ],
+        [
+          "圆凳_C@叶",
+          -20.4,
+          3.7,
+          -7.3,
+          0
+        ],
+        [
+          "木长凳_C@叶",
+          -22.425,
+          3.7,
+          -4.7,
+          1.5707963
+        ],
+        [
+          "圆几_C@叶",
+          -22.33,
+          3.7,
+          -3.75,
+          1.5707963
+        ]
+      ],
+      "notes": "No matching current authored room screenshot; numeric source + actual author mesh neutral reference, no fabricated design picture. Additional floor3 baby ward keep crib clear. Hospital bed count 30 and exam bed30 are whole bank, not one room."
+    },
+    {
+      "status": "PENDING_NATIVE",
+      "id": "star/2350",
+      "scope": [
+        "B57",
+        "B64"
+      ],
+      "name": "Optional higher-load hospital with real older design view",
+      "author_path": "docs/design/world/codex/星川/房子设计/大房子/大房子.json",
+      "author_blob": "96cc892a5e82751d2ed04c720c24abf64c34a132",
+      "author_pose": {
+        "门面正中": [
+          25444.8,
+          11063.99
+        ],
+        "往右": [
+          -0.0004,
+          1
+        ],
+        "往屋里": [
+          1,
+          0.0004
+        ],
+        "一楼地板海拔": 11.4,
+        "门前台阶": 0
+      },
+      "stored_rows": 1306,
+      "rooms": 348,
+      "levels": 9,
+      "stock_hospital_beds": 167,
+      "notes": "Native actual hospital.gd and original collision/stair/lift preserve. Use real first-floor lobby and 3F child ward matching author d76bec57 image approximately; current source dimensions override old windows. This supplemental visual/load probe is not an invented release threshold."
+    },
+    {
+      "status": "PENDING_NATIVE",
+      "id": "leaf/17604",
+      "scope": [
+        "B58-v2",
+        "B64",
+        "B65"
+      ],
+      "name": "Mixed bookstore/home exact TV v2 hold regression",
+      "author_path": "docs/design/world/codex/小叶镇/房子设计/房子/公园路.json",
+      "author_blob": "fbd21de0159d2fa16d53b73717d0a084766fc93b",
+      "author_pose": {
+        "门面正中": [
+          8629.64,
+          7184.67
+        ],
+        "往右": [
+          0.3988,
+          -0.917
+        ],
+        "往屋里": [
+          -0.917,
+          -0.3988
+        ],
+        "一楼地板海拔": 53.6,
+        "门前台阶": 0,
+        "屋里台阶": {
+          "级数": 4,
+          "做法": "门里台阶",
+          "门槛比一楼低": 0.68,
+          "占屋里": 1.12
+        }
+      },
+      "stock_furniture_rows": 26,
+      "stock_decor_rows": 34,
+      "floor": 2,
+      "floor_y": 3.2,
+      "stock_tv": [
+        "地_圆角电视和小柜",
+        -2.57,
+        3.2,
+        -4.19,
+        90
+      ],
+      "author_v2_tv": [
+        "地_现代电视和矮柜",
+        0.105,
+        3.2,
+        -5.06,
+        0,
+        "state0"
+      ],
+      "stock_slippers": [
+        "地_拖鞋",
+        -0.17,
+        3.2,
+        -5.13,
+        0
+      ],
+      "author_v2_slippers": [
+        "地_拖鞋",
+        -2.665,
+        3.2,
+        -4.14,
+        90
+      ],
+      "notes": "Confirm latest actual author plan data, single television/screen, moved slippers and replacement sofa not duplicated; author latest exact owner only."
+    },
+    {
+      "status": "PENDING_NATIVE",
+      "id": "oldcity/3380",
+      "scope": [
+        "B63"
+      ],
+      "name": "Real fire geometry/pipe control",
+      "author_path": "docs/design/world/codex/旧城区/房子设计/房子/下坡道.json",
+      "author_blob": "6423e37313ddeec00909536c4326fd5962bcc4b2",
+      "author_pose": {
+        "门面正中": [
+          10497.34,
+          10213.19
+        ],
+        "往右": [
+          -0.7584,
+          0.6518
+        ],
+        "往屋里": [
+          0.6518,
+          0.7584
+        ],
+        "一楼地板海拔": 78.99,
+        "门前台阶": 0
+      },
+      "floor": 1,
+      "floor_y": 0,
+      "room_range": [
+        -5.35,
+        0.4,
+        5.35,
+        4.57
+      ],
+      "old_row": [
+        "壁炉_C",
+        -2.7,
+        0,
+        -0.625,
+        3.1415927,
+        1,
+        1,
+        0.48,
+        2.6
+      ],
+      "notes": "Source B63 commit ca1cda9e has this exact fireplace; no sphere flame or layered old shader overlay; author flame form and original extension +.48 remain."
+    },
+    {
+      "status": "PENDING_NATIVE",
+      "id": "oldcity/3402",
+      "scope": [
+        "B57"
+      ],
+      "name": "Prior source-exact window sill risk",
+      "author_path": "docs/design/world/codex/旧城区/房子设计/房子/下坡道.json",
+      "author_blob": "6423e37313ddeec00909536c4326fd5962bcc4b2",
+      "author_pose": {
+        "门面正中": [
+          10566.54,
+          10031.98
+        ],
+        "往右": [
+          0.2742,
+          0.9617
+        ],
+        "往屋里": [
+          0.9617,
+          -0.2742
+        ],
+        "一楼地板海拔": 45.54,
+        "门前台阶": 1
+      },
+      "floor": 3,
+      "floor_y": 5.97,
+      "window": {
+        "face": "W",
+        "center_v": 1.91,
+        "sill_relative": 0.85,
+        "sill_local": 6.82,
+        "width": 0.95,
+        "height": 1.37
+      },
+      "previous_row": [
+        "扶手椅_C",
+        -4.75,
+        5.97,
+        -2.65,
+        1.5707963
+      ],
+      "historical_effective_old_top": 6.750075,
+      "historical_author_new_triangle_top": 6.875884,
+      "notes": "Old B57 diagnostic only; remeasure exact latest near and actual effective candidate. Check window opening, curtain clearance, sitting and reachability; no unapproved relocation or height change."
+    }
+  ],
+  "runtime_local_convention": "u/right, v/inward, floor y; engine local XYZ=(u, floor+h, -v); exact resolved owner transform preferred to rounded author axes. Suggested camera seeds are not validated walk poses; walk there or choose safe nearby and freeze actual matched old/new pose.",
+  "historical_diagnostics": {
+    "b57_prior": "141 near/far raw pairs pass; 222 seat rays raw-source passed, actual old effective 12/222 samples on 9 keys fail prior 35mm comparison; 56 exact author-curtain-sill candidate intersections, oldcity3402 example max+55.88mm; Texture2DArray mixed128/256 import status31; prior result distinct baseline and not current acceptance",
+    "b58_prior": "47 active renovation plans and 15 TV plans historical; 6876 authored television placements including 5655 seven-state and1221 original flat; do not bulk enable locked/absent rooms; verify exact current plan count and selected states",
+    "b49_prior": "55/56 original packed geometry byte-identical, one near-zero normals numerical difference; 191 distinct original decorative models source-conversion checked, provenance alone not visual pass"
+  },
+  "wall_lamp_moves": [
+    {
+      "id": "snow/8141",
+      "author_path": "docs/design/world/codex/雪山村庄/房子设计/房子/松灯巷.json",
+      "author_blob": "8e490f7ba5cb3316f09f909f9361127a43cf315a",
+      "author_pose": {
+        "门面正中": [
+          11385.69,
+          2904.42
+        ],
+        "往右": [
+          0.589,
+          0.8081
+        ],
+        "往屋里": [
+          0.8081,
+          -0.589
+        ],
+        "一楼地板海拔": 301.5
+      },
+      "author_index": [
+        1,
+        "房间",
+        1,
+        "墙上",
+        3
+      ],
+      "old_row_local_XYZ_yaw": [
+        -4.25,
+        4.35,
+        -0.3,
+        3.1415927
+      ],
+      "expected_row_local_XYZ_yaw": [
+        -4.27,
+        4.35,
+        -0.3,
+        3.1415927
+      ],
+      "status": "PENDING_NATIVE"
+    },
+    {
+      "id": "snow/2593",
+      "author_path": "docs/design/world/codex/雪山村庄/房子设计/房子/炉火街.json",
+      "author_blob": "23f73856feb8509c5c31b068d79f54273b59c938",
+      "author_pose": {
+        "门面正中": [
+          11442.42,
+          3184.23
+        ],
+        "往右": [
+          -0.2262,
+          -0.9741
+        ],
+        "往屋里": [
+          -0.9741,
+          0.2262
+        ],
+        "一楼地板海拔": 284.5
+      },
+      "author_index": [
+        0,
+        "房间",
+        1,
+        "墙上",
+        1
+      ],
+      "old_row_local_XYZ_yaw": [
+        -8.81,
+        1.65,
+        -6.25,
+        3.1415927
+      ],
+      "expected_row_local_XYZ_yaw": [
+        -8.79,
+        1.65,
+        -6.25,
+        3.1415927
+      ],
+      "status": "PENDING_NATIVE"
+    },
+    {
+      "id": "snow/2610",
+      "author_path": "docs/design/world/codex/雪山村庄/房子设计/房子/炉火街.json",
+      "author_blob": "23f73856feb8509c5c31b068d79f54273b59c938",
+      "author_pose": {
+        "门面正中": [
+          11455.48,
+          2767.36
+        ],
+        "往右": [
+          -0.099,
+          -0.9951
+        ],
+        "往屋里": [
+          -0.9951,
+          0.099
+        ],
+        "一楼地板海拔": 343.7
+      },
+      "author_index": [
+        0,
+        "房间",
+        3,
+        "墙上",
+        7
+      ],
+      "old_row_local_XYZ_yaw": [
+        2.86,
+        1.65,
+        -0.28,
+        3.1478758
+      ],
+      "expected_row_local_XYZ_yaw": [
+        2.84,
+        1.65,
+        -0.28,
+        3.1478758
+      ],
+      "status": "PENDING_NATIVE"
+    },
+    {
+      "id": "snow/8128",
+      "author_path": "docs/design/world/codex/雪山村庄/房子设计/房子/热可可巷.json",
+      "author_blob": "e3508ad0afd865f2a205ba295d26ea5bf2dd3628",
+      "author_pose": {
+        "门面正中": [
+          11375.28,
+          2933.01
+        ],
+        "往右": [
+          0.8343,
+          -0.5514
+        ],
+        "往屋里": [
+          -0.5514,
+          -0.8343
+        ],
+        "一楼地板海拔": 302.8
+      },
+      "author_index": [
+        1,
+        "房间",
+        0,
+        "墙上",
+        1
+      ],
+      "old_row_local_XYZ_yaw": [
+        -1.84,
+        4.35,
+        -0.3,
+        3.1415927
+      ],
+      "expected_row_local_XYZ_yaw": [
+        -1.86,
+        4.35,
+        -0.3,
+        3.1415927
+      ],
+      "status": "PENDING_NATIVE"
+    },
+    {
+      "id": "kasa/321",
+      "author_path": "docs/design/world/codex/雪笠村/房子设计/房子/雪笠村.json",
+      "author_blob": "2fb9c0ee2705fde387c87256fd040beae1d9c559",
+      "author_pose": {
+        "门面正中": [
+          21685.41,
+          6196.28
+        ],
+        "往右": [
+          0.1197,
+          -0.9928
+        ],
+        "往屋里": [
+          -0.9928,
+          -0.1197
+        ],
+        "一楼地板海拔": 207.7
+      },
+      "author_index": [
+        0,
+        "房间",
+        1,
+        "墙上",
+        3
+      ],
+      "old_row_local_XYZ_yaw": [
+        3.2,
+        1.6,
+        -6.25,
+        -1.4163347
+      ],
+      "expected_row_local_XYZ_yaw": [
+        3.2,
+        1.64,
+        -6.25,
+        -1.4163347
+      ],
+      "status": "PENDING_NATIVE"
+    }
+  ],
+  "lamp_source": {
+    "git_blob": "b78733cdb733328c789df7b05a4b221cecc9ef0b",
+    "source_path": "docs/design/world/codex/共用/家具/现代小灯.json",
+    "emitter_color": "#ffdfae",
+    "furniture_model_emitters": {
+      "写字桌_A@叶": [
+        {
+          "款": "可调台灯",
+          "x": 0.4,
+          "高": 0.75,
+          "z": -0.125,
+          "灯位": [
+            0.337,
+            0.985,
+            -0.023
+          ]
+        }
+      ],
+      "写字桌_B@叶": [
+        {
+          "款": "可调台灯",
+          "x": 0.4,
+          "高": 0.75,
+          "z": -0.125,
+          "灯位": [
+            0.337,
+            0.985,
+            -0.023
+          ]
+        }
+      ],
+      "床头桌_A@叶": [
+        {
+          "款": "蘑菇",
+          "x": 0,
+          "高": 0.5,
+          "z": 0,
+          "灯位": [
+            0,
+            0.67,
+            0
+          ]
+        }
+      ]
+    },
+    "wall_floor_emitters": {
+      "墙·铁壁灯@雪": {
+        "款": "山屋",
+        "灯位": [
+          0,
+          0.2,
+          0.112
+        ]
+      },
+      "墙·铁皮油灯@笠": {
+        "款": "笠",
+        "灯位": [
+          0,
+          0.2,
+          0.108
+        ]
+      },
+      "墙·纸罩壁灯@雾": {
+        "款": "雾",
+        "灯位": [
+          0,
+          0.2,
+          0.072
+        ]
+      },
+      "灯台@雪": {
+        "款": "落地灯",
+        "灯位": [
+          0,
+          1.3,
+          0
+        ]
+      }
+    },
+    "geometry_dimensions_mm": [
+      {
+        "shape": "mushroom",
+        "width": 168,
+        "depth": 168,
+        "height": 217,
+        "component_only": true
+      },
+      {
+        "shape": "adjustable desk",
+        "width": 112,
+        "depth": 237,
+        "height": 304,
+        "component_only": true
+      },
+      {
+        "shape": "snow wall",
+        "width": 173,
+        "depth": 198,
+        "height": 235,
+        "component_only": true
+      },
+      {
+        "shape": "Kasa wall",
+        "width": 185,
+        "depth": 201,
+        "height": 170,
+        "component_only": true
+      },
+      {
+        "shape": "mist wall",
+        "width": 88,
+        "depth": 116,
+        "height": 372,
+        "component_only": true
+      },
+      {
+        "shape": "tripod floor",
+        "width": 335,
+        "depth": 349,
+        "height": 1472,
+        "component_only": true
+      }
+    ]
+  }
+}
