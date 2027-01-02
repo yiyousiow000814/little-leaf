@@ -20,6 +20,7 @@ const SIZES = {
 	"xing": Vector4(2.03,1.36,4.37,1.10),
 	"v2": Vector4(1.62,1.605,3.51,.91),
 	"dun": Vector4(1.86,1.91,3.70,1.04),
+	"jiu": Vector4(1.90,1.62,4.31,1.02),
 }
 
 func _init(world):
