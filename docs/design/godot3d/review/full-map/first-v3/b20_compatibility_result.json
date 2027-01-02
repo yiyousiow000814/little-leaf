@@ -1,0 +1,91 @@
+{
+  "author_v3_commit": "cd550a02e1cb21732cafb89e80c88a70af2dde3a",
+  "author_full_patch_git_blob": "c064fe3c6b3405f0a1ec80b3dde65eb2bddec2c9",
+  "game_base": "865de35a8f5ba3dda9bd3f4f6ce9cd7f62e74c38",
+  "files": {
+    "V3 public land": {
+      "git_blob": "b23700b0dee39a38bb4e0ef5e093dc0b1a50035d",
+      "sha256": "4a8b3da96e743ac0412e8026ea0437885cf25fde64d226a00f0c3264b2309f27",
+      "bytes": 23536
+    },
+    "V3 tuft": {
+      "git_blob": "0f160d158fd3b6c4c5490bb814e580cb0db2b414",
+      "sha256": "492b94efef6a45566d353e40329f4ad3d16ebcc9eff51ed18f02c5ef8386bf96",
+      "bytes": 4018
+    },
+    "V3 guard only": {
+      "git_blob": "947aab7fe8d8b6b64f93fb0582260b7ac04030e1",
+      "sha256": "f2d66ad652d55dd7b3f87db5d2aeb9a7848d9c00de73f761f339bcfe6ad3cba7",
+      "bytes": 9576
+    },
+    "grass land": {
+      "git_blob": "4caba443f5c26e427dea88e296bf73bd1eea511a",
+      "sha256": "db9c85ea68671512e77626ada6687c51e75b4cf194d3eecbd708a50238f8626d",
+      "bytes": 23687
+    },
+    "grass tuft": {
+      "git_blob": "7f4685ded7241f9fe05072deaceba57fe794e640",
+      "sha256": "67a33fb06841b685919e79293c1f302d02e5d315871878c9fa066dabeb28b266",
+      "bytes": 4152
+    },
+    "grass B20 guard": {
+      "git_blob": "3b6e1fe5727a9a988ad081be601b4d2837a75f4b",
+      "sha256": "95739496cdf2cabd17b623d6f590ed78b6d5ada619b348da94bebe1fc39a8ed0",
+      "bytes": 9962
+    }
+  },
+  "native": {
+    "guard-only": {
+      "B20_tagged_math": "(0.223701, 0.179365, 0.11522)",
+      "active": 102,
+      "aliases": 93,
+      "base_sha256": "4a8b3da96e743ac0412e8026ea0437885cf25fde64d226a00f0c3264b2309f27",
+      "bound": 4,
+      "checks": 148,
+      "failures": 0,
+      "generated": {
+        "false": {
+          "code_sha256": "bb1c5d2c1703f8bd02867e7315422216d67e950e8b8fd80dcbf46ab9e5e24dbc",
+          "uniform_count": 51
+        },
+        "true": {
+          "code_sha256": "ab27c8ddd352130fed9fa360f3ba11cd8a2dbd53f3186ba355074edd19c33db1",
+          "uniform_count": 70
+        }
+      },
+      "held": 9,
+      "mode": "guard-only",
+      "ordinary_math": "(0.024706, 0.023471, 0.003032)",
+      "tuft_sha256": "492b94efef6a45566d353e40329f4ad3d16ebcc9eff51ed18f02c5ef8386bf96",
+      "log_sha256": "0ac953d55f0176c1dd32342ba9df253a6cd53413271d03fcb935f9784cfe2860",
+      "B20_warnings": 0,
+      "engine_errors": 0
+    },
+    "grass": {
+      "B20_tagged_math": "(0.223701, 0.179365, 0.11522)",
+      "active": 102,
+      "aliases": 93,
+      "base_sha256": "db9c85ea68671512e77626ada6687c51e75b4cf194d3eecbd708a50238f8626d",
+      "bound": 4,
+      "checks": 152,
+      "failures": 0,
+      "generated": {
+        "false": {
+          "code_sha256": "edbe60cda52648a92c00ebdaa42be3ae4cb9278e67b446f0c6b622180ee93982",
+          "uniform_count": 51
+        },
+        "true": {
+          "code_sha256": "a2219a8715c4ad36220b616f3f9c6309c26d1693013f1be067d95a15b56ec42d",
+          "uniform_count": 70
+        }
+      },
+      "held": 9,
+      "mode": "grass",
+      "ordinary_math": "(0.024706, 0.023471, 0.003032)",
+      "tuft_sha256": "67a33fb06841b685919e79293c1f302d02e5d315871878c9fa066dabeb28b266",
+      "log_sha256": "64cf11238669a2ab9422e45204bb4b0835cf312c261b51ff38380a47201460e0",
+      "B20_warnings": 0,
+      "engine_errors": 0
+    }
+  }
+}
