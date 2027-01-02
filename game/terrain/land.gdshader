@@ -30,6 +30,9 @@ uniform int layer = 0; // bed, inland water, sea
 uniform float clock_s = 0.0;
 uniform float aerial = 0.0;
 uniform int wall_count=0;
+global uniform vec4 dd_look;
+global uniform vec3 dd_grass; // 只有樱花小镇不是 1
+vec3 dd_meadow(vec3 c){return dd_grass==vec3(1.)?c:min(c*mix(vec3(1.),dd_grass,smoothstep(0.,.07,c.g-max(c.r,c.b))),vec3(.95));}
 varying vec3 rock_normal;
 varying flat float wall_mix;
 varying vec3 p;
@@ -438,6 +441,7 @@ void fragment(){
  float haze=(1.-exp(-max(0.,dist-80.)*(.000119+.000108*low)))*(1.-aerial);
  vec3 mist=mix(vec3(.589,.81,.896),vec3(.916,.922,.834),pow(max(0.,dot(ray,lightdir)),3.));
  if(world_density<0.)c=mix(c,mist,haze);
+ if(layer==0)c=dd_meadow(c);
  vec3 value=OUTPUT_IS_SRGB?c:mix(c/12.92,pow((max(c,vec3(0.))+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));
  // A11 uses a two-tone sun. This ground already has daylight baked
  // into its colour. Only shadow visibility should dim it across Wheat Hill.
@@ -456,6 +460,11 @@ void fragment(){
  if(layer==1 || layer==2)direct*=mix(.33,1.,smoothstep(.08,.48,lightdir.y));
  EMISSION=value*(1.-direct);
  ALBEDO=value*direct;
+ if(dd_look.x>0. && (layer==0 || layer==4) && OUTPUT_IS_SRGB){ // 影子在线性里变暗，草地的影子不会接近黑
+  float k=receive_canopy?sun_share*(1.-smoothstep(160.,250.,dist)):0.;
+  vec3 dark=mix(value,pow(pow(max(value,vec3(0.)),vec3(2.2))*vec3(.50,.52,.80),vec3(1./2.2)),k);
+  EMISSION=mix(EMISSION,dark,dd_look.x);ALBEDO=mix(ALBEDO,max(value-dark,vec3(0.)),dd_look.x);
+ }
 }
 void light(){
  if(LIGHT_IS_DIRECTIONAL)DIFFUSE_LIGHT+=vec3(ATTENUATION)*(world_density<0. || (chart_active && layer==0)?1.:min(1.,dot(LIGHT_COLOR,vec3(.42))));

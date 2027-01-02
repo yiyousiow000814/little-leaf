@@ -1,9 +1,13 @@
 #include "res://town/relative.gdshaderinc"
+#include "res://terrain/places/day.gdshaderinc"
 global uniform float leaf_town;
 global uniform vec4 mai_cycle;
 // Station Street paint is linear. Scale the indirect and sun components
 // separately so the new low-energy sun doesn't turn the street into dusk.
 void town_finish(vec3 dye, float ao, inout vec3 base, inout vec3 glow){
+#ifndef DD_OWN
+ if(dd_look.x>0.){vec3 e,b;dd_anime(dye,mix(dd_shade_low,dd_shade_sky,.6)*mix(.72,1.,ao),e,b);base=mix(base,b,dd_look.x);glow=mix(glow,e,dd_look.x);}
+#endif
  if(leaf_town>0.){
     vec3 rgb=1.055*pow(max(dye,vec3(0.)),vec3(1./2.4))-.055;
     vec3 day=clamp(rgb,vec3(0.),vec3(1.))*mix(.82,1.,clamp(ao,0.,1.));

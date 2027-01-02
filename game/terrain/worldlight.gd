@@ -62,6 +62,7 @@ var lane_paint:ShaderMaterial
 var configured := false
 var chart_active:=false
 var wheat_region:=Rect2()
+var day_regions:={}
 var wheat_base:Array
 var wheat_shadow:=false
 var world_lamps
@@ -73,6 +74,7 @@ func install(world, places):
 	setup(world.cam)
 	palette.setup(self,"")
 	wheat_region=places.regions.get("wheat",Rect2())
+	day_regions=places.regions
 	wheat_base=palette.at(14.)
 	get_node("/root/Quality").changed.connect(wheat_quality)
 	leaf_region=places.regions.get("leaf",Rect2())
@@ -141,7 +143,7 @@ func _process(delta):
 	if weather:weather.advance(get_parent(),hour,rate*delta)
 	tick_wind(delta)
 	if ((weather and is_instance_valid(weather.storm) and weather.storm._raining) or camera.global_position != last_eye or hour != palette.last_hour or rate != 0.
-			or rain > 0. or target_rain != rain or rain != palette.last_rain):
+			or rain > 0. or target_rain != rain or rain != palette.last_rain or day_busy):
 		advance(delta)
 
 func advance(delta: float):
@@ -225,6 +227,7 @@ func advance(delta: float):
 		var ray=sun.global_basis.z.lerp(Vector3(-.48,.695,-.535),high).normalized()
 		sun.look_at(sun.global_position-ray,Vector3.UP)
 		for receiver in receivers:receiver.set_shader_parameter("sun_dir",ray)
+	day_colour(town)
 	var grove=preload("res://look/grove.gd")
 	var fronds=grove.fronds()
 	fronds.set_shader_parameter("rain",rain)
@@ -298,6 +301,56 @@ func wheat_light(station_weight:float,town:float):
 	# Unlike A11, they undo that curve in before_tonemap().
 	env.tonemap_exposure=lerpf(env.tonemap_exposure,.725,town)
 
+# A11 的白天颜色，只在这几个地方、只在白天开。检查好一个地方就加一行。
+# x 开多少（0 = 完全是旧的算法），y 曝光，z 是不是 ACES，w 傍晚
+const DAY_COLOUR:=["fogport","dukou","huwei","qiaotou","dongcha","crane","cherry"]
+# 原来没有 light() 的五个着色器。开着时加 DD_LIT，关了半秒（30 帧）就拿掉，变回 Godot 自己的光。一帧只换一个
+const DAY_SWITCHED:Array[Shader]=[
+	preload("res://town/shell.gdshader"),preload("res://terrain/places/street_stone.gdshader"),
+	preload("res://terrain/places/distant.gdshader"),preload("res://terrain/hand/lime.gdshader"),
+	preload("res://terrain/hand/snowgate.gdshader")]
+const DAY_MARK:="#define DD_LIT\n"
+var day_lit:=0
+var day_shut:=0
+var day_busy:=false # 还没换完，镜头不动也要继续走
+func day_switch(on:bool)->bool:
+	day_shut=0 if on else mini(day_shut+1,31)
+	if on and day_lit<DAY_SWITCHED.size():
+		var shader:=DAY_SWITCHED[day_lit]
+		if not shader.code.begins_with(DAY_MARK):shader.code=DAY_MARK+shader.code
+		day_lit+=1
+	elif not on and day_shut>30 and day_lit>0:
+		day_lit-=1
+		DAY_SWITCHED[day_lit].code=DAY_SWITCHED[day_lit].code.trim_prefix(DAY_MARK)
+	day_busy=day_lit<DAY_SWITCHED.size() if on else day_lit>0
+	return day_lit==DAY_SWITCHED.size()
+
+func day_off():
+	for shader in DAY_SWITCHED:
+		if shader.code.begins_with(DAY_MARK):shader.code=shader.code.trim_prefix(DAY_MARK)
+	day_lit=0
+	RenderingServer.global_shader_parameter_set("dd_look",Vector4(0.,.8,1.,0.))
+	RenderingServer.global_shader_parameter_set("dd_grass",Vector3.ONE)
+	RenderingServer.global_shader_parameter_set("dd_night",0.)
+
+func day_colour(town:float):
+	var here:=Vector2(last_eye.x,last_eye.z)
+	var open:=0.
+	var cherry:=0.
+	for key in DAY_COLOUR:
+		if day_regions.has(key):open=maxf(open,1.-smoothstep(0.,125.,palette.signed_gap(here,day_regions[key])))
+	open*=smoothstep(7.,8.5,hour)*(1.-smoothstep(16.5,18.,hour))*(1.-smoothstep(0.,.35,rain))*(1.-town)
+	if wheat_region.has_area():open*=smoothstep(0.,100.,palette.signed_gap(here,wheat_region))
+	if not day_switch(open>0.):open=0.
+	RenderingServer.global_shader_parameter_set("dd_look",Vector4(open,env.tonemap_exposure,1. if env.tonemap_mode==Environment.TONE_MAPPER_ACES else 0.,dusk))
+	# 樱花小镇的草比别处浅，偏黄绿（设计图的草 #a9cb6c #c3da83 #8fb95f）
+	if day_regions.has("cherry"):cherry=open*(1.-smoothstep(0.,125.,palette.signed_gap(here,day_regions["cherry"])))
+	RenderingServer.global_shader_parameter_set("dd_grass",Vector3.ONE.lerp(Vector3(1.40,1.26,1.20),cherry))
+	# 晚上墙和屋顶自己的底光。小叶镇和麦丘村已经有自己的，这里不加
+	var own:=town
+	if wheat_region.has_area():own=maxf(own,1.-smoothstep(0.,100.,palette.signed_gap(here,wheat_region)))
+	RenderingServer.global_shader_parameter_set("dd_night",wheat_night()*(1.-own))
+
 func wheat_night()->float:
 	return 1.-smoothstep(5.,7.,hour)+smoothstep(17.,20.,hour)
 
@@ -316,6 +369,7 @@ func wheat_quality(_keys=[]):
 	if chart_active:advance(0.)
 
 func _exit_tree():
+	day_off()
 	if chart_active:
 		RenderingServer.global_shader_parameter_set("mai_cycle",Vector4.ZERO)
 		RenderingServer.global_shader_parameter_set("leaf_town",0.)

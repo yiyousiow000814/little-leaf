@@ -6,7 +6,7 @@ func _sakura(variant: int):
 	# Four habits range from a horizontal double fan to a taller open vase.
 	if month==4:
 		_out.set_uv2(Vector2.ZERO)
-	var wood := Color("815355")
+	var wood := Color("6b5a55")
 	var n := 4 if _far else 8
 	var angle := TURN*variant
 	var fork := UP*(.61+.043*variant)

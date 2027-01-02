@@ -6,6 +6,8 @@ render_mode cull_disabled, diffuse_burley, specular_disabled;
 uniform float evening=0.;
 uniform float afternoon=0.;
 uniform sampler2DArray maps : filter_linear_mipmap_anisotropic, repeat_enable;
+#define DD_SWITCH
+#include "res://terrain/places/day.gdshaderinc"
 varying vec3 point;
 varying vec3 face;
 void vertex(){
@@ -156,5 +158,9 @@ void fragment(){
     ALBEDO=mix(ALBEDO,a,leaf_town*(1.-mai_cycle.y));
     EMISSION=mix(EMISSION,b,leaf_town);
  }
+ DD_FINISH(hex_lin(rgb),n,1.,vec3(0.))
  if(storm_wet>0. || storm_amount>0.)storm_finish(point,n,normalize(CAMERA_POSITION_WORLD-point),false,rgb.r,ALBEDO,ROUGHNESS);
 }
+#ifdef DD_LIT
+void light(){DD_LIGHT(dd_burley(NORMAL,LIGHT,VIEW,ROUGHNESS)*ATTENUATION*LIGHT_COLOR/PI)}
+#endif

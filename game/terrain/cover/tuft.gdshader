@@ -6,6 +6,9 @@ render_mode cull_disabled, fog_disabled, ambient_light_disabled, specular_disabl
 #include "res://terrain/places/mai_sun.gdshaderinc"
 varying float grass_zone;
 uniform float reach = 60.;
+global uniform vec4 dd_look;
+global uniform vec3 dd_grass; // 只有樱花小镇不是 1
+vec3 dd_meadow(vec3 c){return dd_grass==vec3(1.)?c:min(c*mix(vec3(1.),dd_grass,smoothstep(0.,.07,c.g-max(c.r,c.b))),vec3(.95));}
 varying vec3 leaf_color;
 varying float depth_m;
 
@@ -53,6 +56,7 @@ void vertex() {
 	vec3 high = min(COLOR.rgb*vec3(1.13,1.10,1.0),vec3(1.));
 	vec3 tint = UV.x>.5 ? INSTANCE_CUSTOM.rgb : mix(low,high,smoothstep(0.,1.,UV.y));
 	if (UV.x>1.5) tint=vec3(.99,.72,.22);
+	if(UV.x<.5)tint=dd_meadow(tint);
 	tint = mix(tint,vec3(.76,.84,.79),frost*(.41+.43*UV.y));
 	leaf_color = OUTPUT_IS_SRGB ? tint : mix(tint/12.92,pow((tint+.055)/1.055,vec3(2.4)),step(vec3(.04045),tint));
 	leaf_color=mix(leaf_color,leaf_color*vec3(.73,.71,.84)+vec3(.036,.029,.058),shore);
@@ -62,6 +66,10 @@ void fragment() {
 	vec3 c = world_air(leaf_color,depth_m);
 	EMISSION = c*(1.-.62*sun_share);
 	ALBEDO = c*(.62*sun_share);
+	if(dd_look.x>0. && OUTPUT_IS_SRGB){ // 影子里的草跟地面同一套，不会变黑
+		vec3 dark=mix(c,pow(pow(max(c,vec3(0.)),vec3(2.2))*vec3(.50,.52,.80),vec3(1./2.2)),sun_share);
+		EMISSION=mix(EMISSION,dark,dd_look.x);ALBEDO=mix(ALBEDO,max(c-dark,vec3(0.)),dd_look.x);
+	}
 	if(grass_zone>0.){
 		vec3 a,b;
 		mai_pair(vec3(139.,173.,85.),vec3(87.,106.,61.),vec3(43.,84.,42.),mix(.82,1.085,UV.y),a,b);

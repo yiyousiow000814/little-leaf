@@ -160,7 +160,7 @@ func _distance_tree(kind: String, far: bool, variant: int) -> ArrayMesh:
 		for p in [a,top,b]:
 			_put(st,p,wood,center,0.)
 	var trunk:ArrayMesh
-	if kind not in ["sakura","ancient"]:
+	if kind!="ancient": # 远处的樱花也走树叶那一支，以前会变白
 		trunk=crops._finish(st,1)
 		st=crops._start()
 	if palm:

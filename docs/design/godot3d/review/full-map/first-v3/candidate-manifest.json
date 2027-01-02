@@ -1,0 +1,268 @@
+{
+  "base": "865de35a8f5ba3dda9bd3f4f6ce9cd7f62e74c38",
+  "author": "cd550a02e1cb21732cafb89e80c88a70af2dde3a",
+  "patch_blob": "c064fe3c6b3405f0a1ec80b3dde65eb2bddec2c9",
+  "records": [
+    {
+      "path": "game/look/grove.gd",
+      "old_blob": "5293cde7809ce0b18987d41289dcb47815c01499",
+      "new_blob": "21fe9f139a21b385d1961715226ae07ed5a706c7",
+      "author_index": "21fe9f1",
+      "sha256": "e13ee49c9f4696e3037f886b7c718104b25ed43eca0fca48c81c5b11ad6c8f99",
+      "bytes": 6924,
+      "author_index_match": true
+    },
+    {
+      "path": "game/project.godot",
+      "old_blob": "6582d4baf1b2ad280dd00e7b14f75ddcd440dc1b",
+      "new_blob": "b753b2b2f8fdc53e4e8e7954513e7503dfe7c236",
+      "author_index": "b753b2b",
+      "sha256": "9c058f5a122984ec6572b7a78c74616d7935b0cc5fed6b092eff37e08549ac53",
+      "bytes": 2286,
+      "author_index_match": true
+    },
+    {
+      "path": "game/terrain/cover/tuft.gdshader",
+      "old_blob": "30dc40b544b5f80021addc71efd420edcfb6daab",
+      "new_blob": "0f160d158fd3b6c4c5490bb814e580cb0db2b414",
+      "author_index": "0f160d1",
+      "sha256": "492b94efef6a45566d353e40329f4ad3d16ebcc9eff51ed18f02c5ef8386bf96",
+      "bytes": 4018,
+      "author_index_match": true
+    },
+    {
+      "path": "game/terrain/forest97/main.gd",
+      "old_blob": "783570297ad028b278f8262356560b213fb898d3",
+      "new_blob": "f874ec230870448d72185df3afefdc1fb340406f",
+      "author_index": "f874ec2",
+      "sha256": "a3b5c170a636cf4010759c72c7bf1369b6dd832e30c314eec692e7f0fcce7736",
+      "bytes": 16491,
+      "author_index_match": true
+    },
+    {
+      "path": "game/terrain/forest97/sprigs.gdshader",
+      "old_blob": "fb0743c2a8303907ca4de3e89689fd8e254c3fad",
+      "new_blob": "ef0cbb0beb95d009c785dd41dd4086c86bb6d02a",
+      "author_index": "ef0cbb0",
+      "sha256": "b7d896041d6cba2fa4a5924dfccde883b75c719e93e2dd2e689f614e97e2f373",
+      "bytes": 3296,
+      "author_index_match": true
+    },
+    {
+      "path": "game/terrain/hand/city_courses.gd",
+      "old_blob": "6ab9ad067239724229b62a5591f4421c7b28ce33",
+      "new_blob": "3d93adefd9cf123f24e4fbe0c12ab5466278846b",
+      "author_index": "3d93ade",
+      "sha256": "2a6c0f2dedc5cff1c9c2121eca1324c86864bbd251ac642c8257ac7ce0c7a78c",
+      "bytes": 6790,
+      "author_index_match": true
+    },
+    {
+      "path": "game/terrain/hand/lime.gdshader",
+      "old_blob": "367ffc48f5c152ccf548400b8210006c24ecfc3f",
+      "new_blob": "2ae462de9622f294206ff6aca0dae87f6f2f4af5",
+      "author_index": "2ae462d",
+      "sha256": "d54efd4b79488773e4a20244729b56f8af9e7ee99a4a0556d28a85cd7eedf41e",
+      "bytes": 3992,
+      "author_index_match": true
+    },
+    {
+      "path": "game/terrain/hand/snowgate.gdshader",
+      "old_blob": "e3afd672d6377cc1abfaf3e867aac0ce04345ae5",
+      "new_blob": "380c04d764194915755783a89c814fbd155d511e",
+      "author_index": "380c04d",
+      "sha256": "51195074acbfd3afd1dbc29d9773254cdb4099303c323c72cb04c3d55f31bf76",
+      "bytes": 6113,
+      "author_index_match": true
+    },
+    {
+      "path": "game/terrain/land.gdshader",
+      "old_blob": "bf7dd8c428cd1d4d6f8d6c61021e69ef1a340cbd",
+      "new_blob": "b23700b0dee39a38bb4e0ef5e093dc0b1a50035d",
+      "author_index": "3bdc8ab",
+      "sha256": "4a8b3da96e743ac0412e8026ea0437885cf25fde64d226a00f0c3264b2309f27",
+      "bytes": 23536,
+      "author_index_match": false
+    },
+    {
+      "path": "game/terrain/places/bridge_tea.gdshader",
+      "old_blob": "d4b5b00d1a4721dd5378ec8f2a64a6abcd96ff6c",
+      "new_blob": "4e06e58dae928a9c1a416535f1fba575e9b81dfa",
+      "author_index": "4e06e58",
+      "sha256": "2638670e7ef7888b08a96e2869d4900749176cb014cae9a24d15c4cad5844384",
+      "bytes": 1746,
+      "author_index_match": true
+    },
+    {
+      "path": "game/terrain/places/day.gdshaderinc",
+      "old_blob": null,
+      "new_blob": "98b84bf257507dbbde241ac55d95aa96ca1570e3",
+      "author_index": "98b84bf",
+      "sha256": "c51c193fb715597a190b7688c654d40a00c4e8893aaf3b6648552c4ab978b20d",
+      "bytes": 4703,
+      "author_index_match": true
+    },
+    {
+      "path": "game/terrain/places/distant.gdshader",
+      "old_blob": "462b0703113338b2e86c45ddd869649cee70c83e",
+      "new_blob": "cdca9efadecaf42f0d7f4d15eaf761451611e524",
+      "author_index": "cdca9ef",
+      "sha256": "47174c00634fcd3bf7aa16eeb852f30c8ba13cf51e5cec22e47dcc683fa997a5",
+      "bytes": 1321,
+      "author_index_match": true
+    },
+    {
+      "path": "game/terrain/places/ferry_finish.gdshader",
+      "old_blob": "e76252dcfcbaa58cd8b72cea9969a2946293e888",
+      "new_blob": "287e4c4f6bc995c432b76f32de05940a7ab3e5b8",
+      "author_index": "287e4c4",
+      "sha256": "be844350f65e1789683ed13db535d2191fbf251cf7b629ca12dc3b29eea25aa6",
+      "bytes": 2574,
+      "author_index_match": true
+    },
+    {
+      "path": "game/terrain/places/lake_board.gdshader",
+      "old_blob": "1e60bec1ce8b328838855c3a392943cc6a3a60a1",
+      "new_blob": "88c4ffc638821d6b1fc4c0d733128d73744c25fa",
+      "author_index": "88c4ffc",
+      "sha256": "8f6ea573acd8a4421bb378af60160fe9900c5f9cff51897660b1999a45da6945",
+      "bytes": 2084,
+      "author_index_match": true
+    },
+    {
+      "path": "game/terrain/places/main.gd",
+      "old_blob": "9b1ec017d855f1dcf3a30f72d0331ea6bc95fef4",
+      "new_blob": "6dda4e23569028f3b01b34cbd3edffcaca00460a",
+      "author_index": "6dda4e2",
+      "sha256": "0fa6ade27c1de8e0899c779f0a25f74f58801e6f19c2c85a3884f662cb0fa6ab",
+      "bytes": 80038,
+      "author_index_match": true
+    },
+    {
+      "path": "game/terrain/places/roof_age.gdshaderinc",
+      "old_blob": null,
+      "new_blob": "9b401272f135b17894c669762c4a5f6c6ea8a9af",
+      "author_index": "9b40127",
+      "sha256": "fd171d8e1c226ba0e4dea7c0e64b006dab0a912bde87949bc2567f9febbd9c08",
+      "bytes": 3342,
+      "author_index_match": true
+    },
+    {
+      "path": "game/terrain/places/street_stone.gdshader",
+      "old_blob": "08505e3ffd4b2dce01999967d0ed6299f6fa9bbf",
+      "new_blob": "19f4fa62c6591160b5c317e12dc8eeb18fe3dbb2",
+      "author_index": "19f4fa6",
+      "sha256": "d1196659838047b8c587ce20b998aaad8513ee16d4c881cf7cad44c1237d17a3",
+      "bytes": 7498,
+      "author_index_match": true
+    },
+    {
+      "path": "game/terrain/sakura_stop/main.gd",
+      "old_blob": "ed8d5cce1b9ec8ad48060143530fe26a817f919c",
+      "new_blob": "fd25f9ab00bfa5d55a95c2b552cee8354bb1bcf2",
+      "author_index": "fd25f9a",
+      "sha256": "9dcd3040a22513aa9ebe8c6ee88fba8594055e60a02ab385c23353bb039cfcee",
+      "bytes": 11997,
+      "author_index_match": true
+    },
+    {
+      "path": "game/terrain/sakura_stop/petals.gd",
+      "old_blob": null,
+      "new_blob": "c0daea03f4abea2d3818bc06edde73744ecf3595",
+      "author_index": "c0daea0",
+      "sha256": "c5402c2398bf631d9056af00cd21b747563c09c7a784999c1bff9dc479ed0506",
+      "bytes": 3842,
+      "author_index_match": true
+    },
+    {
+      "path": "game/terrain/sakura_stop/petals.gdshader",
+      "old_blob": null,
+      "new_blob": "3bad02dcc6fceef1552cbd7a96c84bfe15fd3987",
+      "author_index": "3bad02d",
+      "sha256": "52ea1113ea95805249184cfaea554b624b666d4fbde962a3b12b5d296459556e",
+      "bytes": 2286,
+      "author_index_match": true
+    },
+    {
+      "path": "game/terrain/sakura_stop/station_material.gdshader",
+      "old_blob": "746cfc3bd5ceafa2b54dcf468b78467190037e46",
+      "new_blob": "32a79e70c82fc538e35cf9ace35c25cc7bfb4885",
+      "author_index": "32a79e7",
+      "sha256": "ebb588926235e5b8da2e9c22010b003b08858db2b954cc2f72d38c32c8def014",
+      "bytes": 1329,
+      "author_index_match": true
+    },
+    {
+      "path": "game/terrain/worldlight.gd",
+      "old_blob": "e82ca66de258b952c4aa58774b28489193d46beb",
+      "new_blob": "97d0b0eb200a9ca37d91fc5316cc281a8b08a4c4",
+      "author_index": "97d0b0e",
+      "sha256": "ea8b1ce0e4b0aafdb48a5be505c547f9bff42ac5dfb0501d9e2eabae2c3b40c6",
+      "bytes": 20429,
+      "author_index_match": true
+    },
+    {
+      "path": "game/town/coast_grove.gd",
+      "old_blob": "456388abde20aaad8ba9eafd60f18a2c1350bb4f",
+      "new_blob": "114f44cc13e81cd903117eb3dfe2d506df57079a",
+      "author_index": "114f44c",
+      "sha256": "82b8628d3f11aa0cfe052354e403acdaff5cc008cfbe96d6eff9fe9adcdcdbe9",
+      "bytes": 10582,
+      "author_index_match": true
+    },
+    {
+      "path": "game/town/homes/shaders/tiles.gdshader",
+      "old_blob": "9a5d247d36cef8d8a97ecee1150707784da9d494",
+      "new_blob": "cfa5407531d3a1d6073ab2e0d56343033cb2af26",
+      "author_index": "cfa5407",
+      "sha256": "292b829b45efc31fc33e55bb3d8f5f39f39e4d50d11d682e32cd943a4e887796",
+      "bytes": 3164,
+      "author_index_match": true
+    },
+    {
+      "path": "game/town/homes/shaders/wall.gdshader",
+      "old_blob": "31379ed4f29dd3d89be4c80c7b9b1b5a2b4f22f2",
+      "new_blob": "ca2266de5c10ed2192fc77d878cfbad13bcea7b7",
+      "author_index": "ca2266d",
+      "sha256": "7b04a47f0a54f613e873c15235b6bc535e2c468e9e15b7c0dfdfedffab0c3ee3",
+      "bytes": 5233,
+      "author_index_match": true
+    },
+    {
+      "path": "game/town/shell.gdshader",
+      "old_blob": "39055206a1e50a44729ec57449b275de707c0f3c",
+      "new_blob": "72c56c3d8eab4ed3ac9a36ab471bcbf7d9a490b1",
+      "author_index": "72c56c3",
+      "sha256": "74b44fb2b7b6f3d518e0b005cbb7314cbe80c0242d2ebbe339d0539bb350e23a",
+      "bytes": 5159,
+      "author_index_match": true
+    },
+    {
+      "path": "game/town/spring_grove.gd",
+      "old_blob": "11544519ed92bd9a963140e1c480e4784e7fb452",
+      "new_blob": "7459d66ddf04b5a399583917a79aace9fb5431eb",
+      "author_index": "7459d66",
+      "sha256": "61e3105b8f736251a04dc63136c9a0189fcd28b11bd31836be6615f6ad65809d",
+      "bytes": 5039,
+      "author_index_match": true
+    },
+    {
+      "path": "game/town/station/shaders/light.gdshaderinc",
+      "old_blob": "8e7439e0e3186b53906ed03e074811e8d222864c",
+      "new_blob": "877af4d0421093c41637c9cb7ddeec591befa621",
+      "author_index": "877af4d",
+      "sha256": "a3860a0e8282dc9aba4a6959a5eacbce11ecad63914e8ab9c1b3c649e660f4c8",
+      "bytes": 1845,
+      "author_index_match": true
+    },
+    {
+      "path": "game/town/station/shaders/stone.gdshader",
+      "old_blob": "cdc5c2b861707ec95344aeaff222df3281d4157b",
+      "new_blob": "ef597745d274262632ea2010ff4868d02fa6c6a2",
+      "author_index": "ef59774",
+      "sha256": "8b14cd86492d834cc4b82b2656dcdeb5051ebe38c866f4320db29a23173848fb",
+      "bytes": 2537,
+      "author_index_match": true
+    }
+  ]
+}
