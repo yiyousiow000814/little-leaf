@@ -1,6 +1,6 @@
 # 第一批 A11、B12、B50 · 第三版实机对照
 
-三份完整游戏均从 [865de35a](https://github.com/yiyousiow000814/little-leaf/commit/865de35a8f5ba3dda9bd3f4f6ce9cd7f62e74c38) 的 57 区世界取材，不含隔离的麦丘第二批。A 为 [720968db](https://github.com/yiyousiow000814/little-leaf/commit/720968db7abfe10070c63e6e7e7dd68d48800ff9) 作者补丁和绿洲灯校验更新，B 为 [9b40405d](https://github.com/yiyousiow000814/little-leaf/commit/9b40405dd94bd013dfddff56557c98a93eff80ab)，相对 A 只改 land、tuft 和绿洲灯校验。未合入游戏。
+三份完整游戏均从 [865de35a](https://github.com/yiyousiow000814/little-leaf/commit/865de35a8f5ba3dda9bd3f4f6ce9cd7f62e74c38) 的 57 区世界取材，不含隔离的麦丘第二批。A 为 [720968db](https://github.com/yiyousiow000814/little-leaf/commit/720968db7abfe10070c63e6e7e7dd68d48800ff9) 作者补丁和绿洲灯校验更新，B 为 [9b40405d](https://github.com/yiyousiow000814/little-leaf/commit/9b40405dd94bd013dfddff56557c98a93eff80ab)，相对 A 只改 land、tuft 和绿洲灯校验。其中 A 已进 765，B 撤回。下文“正式版”均指接入前的固定对照。
 
 ## B12 樱花站
 
@@ -198,3 +198,21 @@ only-1 为临时全关，0 至 3 依次是室内灯、走廊、仓库一、仓�
 同一机位 14 时，仅临时关闭一盏方向光的投影，再打开复拍，灯和材质参数不变。取宽 1920 高 1080 的图像，在 x=1680、600≤y<870 的垂线上统计 max(R,G,B)<85 的像素。dong-west-1 有 16→0→16 个，dong-west1 有 34→0→34 个。原坡面和新坡面的通常投影分别同为 16、34。这个变化不能单独证明墙体有缝，也不能据此决定该影子是否符合设计。请 Claude 确认。游戏保持原投影。
 
 [普通相机](extra/slope-A/cameras.json) · [普通记录](extra/slope-A/views.jsonl) · [投影诊断](extra/shade.gd) · [恢复记录](extra/shade-A/views.jsonl)。沿用 qa/visual.gd 的空输出目录与相机参数，--condition=full --selection=all --quality=high --weather=clear，分别使用 qa/visual.gd 和 extra/shade.gd。后者每次保存后关闭投影等 6 帧再拍，恢复后再等 6 帧拍摄。
+
+## 正式提交复测
+
+**A11、B12、B50** · [bd6fe8eb](https://github.com/yiyousiow000814/little-leaf/commit/bd6fe8eb7e7037ce69a72ffef83c0938b14109e2) 已在 PR 765，父版本 fb34cad6。将 865de35a → 720968db 的 30 个游戏文件覆盖到父版本清单后，结果逐路径、逐 Git 对象与该提交相同。含绿洲 B20 校验，未带入 B 版的三处后续修改。保留 B43、B62。按 Git 内容单独还原 7,480 个受版本控制的游戏文件，复用导入缓存并运行 Godot 4.6.3 编辑器导入，测试后复核原文件。
+
+![车站原图、接入前、接入后](post/after-sakura.jpg)
+
+[十项取色输出](post/ratings.txt) · [游戏文件差异清单](post/delta.json) · [实拍相机记录](post/views.jsonl) · [导入、关态、实机脚本日志](post/outputs.zip)
+
+- B12 樱花站，原设计图同相机晴天 15 时，接入前 7/10，接入后 10/10。保留作者程序对花瓣四档的检查。
+- A11 五个着色器，初始关闭和开启后再关闭均与旧版逐像素一致。开启自定义光照函数却仅将开关参数置零是作者的反例对照，不用于判断正式关态。
+- B50 东望东西口 4 个机位、昼夜 8 张。对照为 fb34cad6 中记录的新版坡面加 A，摄像机、时刻、画质与上一轮一致。右侧墙脚暗带依然可见。白天同一列两个机位的暗像素仍为 16 和 34。此处着色器开关为零，作者将另交坡面补丁，未修改灯或区域。具体开关对照见上一节。
+- 两次实景运行均有直接读图的导出兼容性警告，已保留在日志中。这里验证的是编辑器运行，未验证导出包。本轮未重测整图帧率，前文性能只适用于前述固定机位、设备和候选。
+
+![正式复拍白天](post/after-day.jpg)
+![正式复拍夜间](post/after-night.jpg)
+
+复跑使用 [replay.py](post/replay.py)。在带本报告且 game 树等同 bd6fe8eb 的工作树完成导入，从仓库根运行 Python 3，传 Godot 4.6.3 可执行文件、未使用过的输出目录和 [740 量颜色原目录](https://github.com/yiyousiow000814/little-leaf/tree/fe503b0b1e70/docs/design/world/codex/共用/屋顶和樱花车站_补丁/量颜色)。需要本地 Git 包含 fb34cad6、bd6fe8eb，量色依赖 NumPy、Pillow。归档脚本整合本轮分步调用，文件检查函数已独立复跑。
