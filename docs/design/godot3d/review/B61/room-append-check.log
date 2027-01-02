@@ -1,0 +1,27 @@
+{
+  "staging_only": true,
+  "areas_unaffected_zone_bytes_identical": 54,
+  "installed_new_room_rows": 17,
+  "regions": [
+    {
+      "region": "maple",
+      "old_rooms": 2412,
+      "added": 14,
+      "old_room_body_sha256": "3b1a3c1976341720395c276e05ae2ab963a807661c1239e8cb969e474bb0da38",
+      "old_furn_body_sha256": "afeb9667306fdc734995314a194c682b529eb1ea193a0fc56f68ddff711caf82",
+      "affected_cells": 67,
+      "new_cells": 1,
+      "unaffected_cells": 1886
+    },
+    {
+      "region": "cherry",
+      "old_rooms": 830,
+      "added": 3,
+      "old_room_body_sha256": "48a31dbb28c819e7daa0fde20d2dce8d4a4a88f267347055ad2a8d7dd1b8852c",
+      "old_furn_body_sha256": "027e829a881f1b2961abc2435c1d4b0498ef912a4133b80ee7de14c64bde671f",
+      "affected_cells": 14,
+      "new_cells": 0,
+      "unaffected_cells": 768
+    }
+  ]
+}

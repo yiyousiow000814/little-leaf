@@ -1,0 +1,2545 @@
+{
+  "scope": "B61 only 24 exact IDs; no gameplay activation or production write",
+  "author": "7e7809e439546c14f508465ee0f5bde815413458",
+  "game_base": "3329fe35cd690b3de160eb9009c7c2703b0e7a96",
+  "latest_author_checked": "9bb71e7425ab48522f65096fa9ed42067ec46134",
+  "latest_game_checked": "fd0efdb074488ee956bd6f69186ebd5c317bfd0a",
+  "status": "Asset candidate QA passed; formal runtime HOLD",
+  "regions": [
+    {
+      "region": "maple",
+      "source_design_path": "docs/design/world/codex/枫林城/房子设计/大房子/大房子.json",
+      "source_design_git_blob": "1fbd365f552f82117c1316b2b0e46d1212345ebc",
+      "source_programs": [
+        {
+          "path": "docs/design/world/codex/枫林城/房子设计/大房子/参考程序/lao.js",
+          "git_blob": "ceefe5dbbf6b47ed66dc6c7e8012f37d55c8aa06"
+        },
+        {
+          "path": "docs/design/world/codex/枫林城/房子设计/大房子/参考程序/kit.js",
+          "git_blob": "9b2d560538e002348464a4c7f6c71605118a97ff"
+        },
+        {
+          "path": "docs/design/world/codex/枫林城/房子设计/大房子/参考程序/lao_furn.js",
+          "git_blob": "66ca0813eeb637ecfda403475963bcb74b714c63"
+        },
+        {
+          "path": "docs/design/world/codex/枫林城/房子设计/参考程序/life.js",
+          "git_blob": "50a780793c4e8af0a834c1034a492489e443ec83"
+        }
+      ],
+      "candidate_glb": "candidate/maple.glb",
+      "proposed_review_asset_path": "game/terrain/parking_towers/models/maple.glb",
+      "sha256": "3d165ece3eb91efc6f16e91b61fc1fba414e5958f64df9ec78a0782fae75a733",
+      "bytes": 6683064,
+      "triangles_per_tower": 95564,
+      "material_surfaces": 11,
+      "textured_surfaces": 10,
+      "instances": [
+        {
+          "id": 17278,
+          "origin_xyz": [
+            24841.32,
+            25.6,
+            6598.93
+          ],
+          "author_right": [
+            0.4836,
+            0.8753
+          ],
+          "author_inward": [
+            0.8753,
+            -0.4836
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 0,
+          "entry_grade_instruction": null,
+          "old_near": [
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3519391,
+              "cell": 10460266,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17278,
+              "material": "Iron",
+              "sha256": "0ecb51b1f168a82f4136e327172ad9bc453d4f9b5d09bd64fb2f1c02f07a4675"
+            },
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3519774,
+              "cell": 10460266,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17278,
+              "material": "Walls",
+              "sha256": "6b979eda697bd04ff538cb2d007793a732fa8d78df43fd57a249b824c1c6dcec"
+            }
+          ],
+          "old_far": {
+            "cell": 10460266,
+            "live": false,
+            "faces": 10082,
+            "hit": 616,
+            "ranges": [
+              [
+                1446,
+                2062
+              ]
+            ],
+            "source_offset": 10703992,
+            "effective_hit": 616,
+            "effective_ranges": [
+              [
+                1446,
+                2062
+              ]
+            ]
+          },
+          "old_cell_bounds": [
+            24827.81,
+            22.49,
+            6585.04,
+            70.53,
+            27.91,
+            72.94
+          ],
+          "new_bbox_world": [
+            [
+              24834.636791657256,
+              25.48,
+              6590.320289007107
+            ],
+            [
+              24851.65317457698,
+              50.3,
+              6605.523118200848
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "interior_action": "append only new source room/furniture"
+        },
+        {
+          "id": 17279,
+          "origin_xyz": [
+            24614.9,
+            28.4,
+            6604.01
+          ],
+          "author_right": [
+            0.0018,
+            1.0
+          ],
+          "author_inward": [
+            1.0,
+            -0.0018
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 0,
+          "entry_grade_instruction": "门口的地铺平，跟一楼一样高",
+          "old_near": [
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3527830,
+              "cell": 9992298,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17279,
+              "material": "Iron",
+              "sha256": "b07af7162cd55ec3e20282f43a07f7469ed7aa782d0fc77e504c51cd8cae2261"
+            },
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3528161,
+              "cell": 9992298,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17279,
+              "material": "Walls",
+              "sha256": "2f498622ffbc572fdfad180f734ff224764d8930aa699aa2d08f84e41cfe8b3e"
+            }
+          ],
+          "old_far": {
+            "cell": 9992298,
+            "live": false,
+            "faces": 11082,
+            "hit": 616,
+            "ranges": [
+              [
+                2332,
+                2948
+              ]
+            ],
+            "source_offset": 6901894,
+            "effective_hit": 616,
+            "effective_ranges": [
+              [
+                2332,
+                2948
+              ]
+            ]
+          },
+          "old_cell_bounds": [
+            24575.33,
+            28.13,
+            6598.73,
+            68.63,
+            25.07,
+            56.03
+          ],
+          "new_bbox_world": [
+            [
+              24609.89142211389,
+              28.279999999999998,
+              6599.223501754121
+            ],
+            [
+              24624.07857113073,
+              53.099999999999994,
+              6608.788992258039
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "interior_action": "append only new source room/furniture"
+        },
+        {
+          "id": 17280,
+          "origin_xyz": [
+            24614.5,
+            26.6,
+            6882.99
+          ],
+          "author_right": [
+            -0.0022,
+            1.0
+          ],
+          "author_inward": [
+            1.0,
+            0.0022
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 0,
+          "entry_grade_instruction": "门口的地铺平，跟一楼一样高",
+          "old_near": [
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3535343,
+              "cell": 10036773,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17280,
+              "material": "Iron",
+              "sha256": "3667e9c8c507a0bb2e59c506c56f88cde2d36bf13b224d7f9187e29ff39be1ff"
+            },
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3535671,
+              "cell": 10036773,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17280,
+              "material": "Walls",
+              "sha256": "9ce80fa19b8f629534c331bd77cf79b56c98cef75a72c23d7e39be0499a344f0"
+            }
+          ],
+          "old_far": {
+            "cell": 10036773,
+            "live": false,
+            "faces": 10262,
+            "hit": 616,
+            "ranges": [
+              [
+                2100,
+                2716
+              ]
+            ],
+            "source_offset": 7242759,
+            "effective_hit": 616,
+            "effective_ranges": [
+              [
+                2100,
+                2716
+              ]
+            ]
+          },
+          "old_cell_bounds": [
+            24574.9,
+            26.14,
+            6845.99,
+            61.76,
+            25.26,
+            60.66
+          ],
+          "new_bbox_world": [
+            [
+              24609.489518125352,
+              26.48,
+              6878.2090115699775
+            ],
+            [
+              24623.680471783286,
+              51.3,
+              6887.780162407821
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "interior_action": "append only new source room/furniture"
+        },
+        {
+          "id": 17281,
+          "origin_xyz": [
+            24781.01,
+            26.4,
+            6726.0
+          ],
+          "author_right": [
+            -0.3087,
+            0.9512
+          ],
+          "author_inward": [
+            0.9512,
+            0.3087
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 0,
+          "entry_grade_instruction": null,
+          "old_near": [
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3542902,
+              "cell": 10384291,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17281,
+              "material": "Iron",
+              "sha256": "9533401bc59242be9a0615c5060adb90661513081322d2539b406715b050fb3d"
+            },
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3543283,
+              "cell": 10384291,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17281,
+              "material": "Walls",
+              "sha256": "5b9b6cb8beaa6b2e4d892845d3980dfdd62fe594284b2f5842d05d04b130eecc"
+            }
+          ],
+          "old_far": {
+            "cell": 10384291,
+            "live": false,
+            "faces": 13538,
+            "hit": 616,
+            "ranges": [
+              [
+                4902,
+                5518
+              ]
+            ],
+            "source_offset": 10117053,
+            "effective_hit": 616,
+            "effective_ranges": [
+              [
+                4902,
+                5518
+              ]
+            ]
+          },
+          "old_cell_bounds": [
+            24766.85,
+            24.79,
+            6714.02,
+            72.0,
+            26.41,
+            75.34
+          ],
+          "new_bbox_world": [
+            [
+              24774.78174118817,
+              26.279999999999998,
+              6719.919510489556
+            ],
+            [
+              24791.20460985245,
+              51.099999999999994,
+              6733.3677188694
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "interior_action": "append only new source room/furniture"
+        },
+        {
+          "id": 17296,
+          "origin_xyz": [
+            24749.91,
+            26.1,
+            6615.2
+          ],
+          "author_right": [
+            1.0,
+            -0.003
+          ],
+          "author_inward": [
+            -0.003,
+            -1.0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 0,
+          "entry_grade_instruction": "门口的地铺平，跟一楼一样高",
+          "old_near": [
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3561713,
+              "cell": 10262391,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17296,
+              "material": "Iron",
+              "sha256": "e4726ad2409ef7aa4a55297d498e6b85ab8f8938ada6ddc3ddff9a518f4638ad"
+            },
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3562046,
+              "cell": 10262391,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17296,
+              "material": "Walls",
+              "sha256": "8460fa92ece7a56e0214b56e14149a43cb39af6e90b337bc50a2bdf8d2b534e0"
+            }
+          ],
+          "old_far": {
+            "cell": 10262391,
+            "live": false,
+            "faces": 10802,
+            "hit": 616,
+            "ranges": [
+              [
+                326,
+                942
+              ]
+            ],
+            "source_offset": 9117533,
+            "effective_hit": 616,
+            "effective_ranges": [
+              [
+                326,
+                942
+              ]
+            ]
+          },
+          "old_cell_bounds": [
+            24700.82,
+            24.26,
+            6595.95,
+            71.45,
+            26.64,
+            56.71
+          ],
+          "new_bbox_world": [
+            [
+              24745.11251158865,
+              25.98,
+              6606.015731329116
+            ],
+            [
+              24754.694978467644,
+              50.8,
+              6620.214287435757
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "interior_action": "append only new source room/furniture"
+        },
+        {
+          "id": 17304,
+          "origin_xyz": [
+            24586.8,
+            27.8,
+            6730.01
+          ],
+          "author_right": [
+            0.0022,
+            -1.0
+          ],
+          "author_inward": [
+            -1.0,
+            -0.0022
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 0,
+          "entry_grade_instruction": null,
+          "old_near": [
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3574531,
+              "cell": 10015256,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17304,
+              "material": "Iron",
+              "sha256": "7b65fe1bfd4bddc691cc668f64faa24cdc9b20eaa7386cf29aabfcf7a27a6274"
+            },
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3574858,
+              "cell": 10015256,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17304,
+              "material": "Walls",
+              "sha256": "652325ecf55644c3b2c9817040b11022563c29dfed6d4e4bb82677aefb996bf6"
+            }
+          ],
+          "old_far": {
+            "cell": 10015256,
+            "live": false,
+            "faces": 12064,
+            "hit": 616,
+            "ranges": [
+              [
+                1126,
+                1742
+              ]
+            ],
+            "source_offset": 7082792,
+            "effective_hit": 616,
+            "effective_ranges": [
+              [
+                1126,
+                1742
+              ]
+            ]
+          },
+          "old_cell_bounds": [
+            24567.55,
+            26.94,
+            6715.79,
+            69.75,
+            25.66,
+            73.6
+          ],
+          "new_bbox_world": [
+            [
+              24577.619528216714,
+              27.68,
+              6725.219837592179
+            ],
+            [
+              24591.810481874647,
+              52.5,
+              6734.7909884300225
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "interior_action": "append only new source room/furniture"
+        },
+        {
+          "id": 17312,
+          "origin_xyz": [
+            24587.0,
+            28.5,
+            6667.01
+          ],
+          "author_right": [
+            0.0022,
+            -1.0
+          ],
+          "author_inward": [
+            -1.0,
+            -0.0022
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 0,
+          "entry_grade_instruction": null,
+          "old_near": [
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3582124,
+              "cell": 10001283,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17312,
+              "material": "Iron",
+              "sha256": "6c15fe91ecbc50b1a0218fe58b7edaa66fe67075934910d3084c286d425d8008"
+            },
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3582451,
+              "cell": 10001283,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17312,
+              "material": "Walls",
+              "sha256": "59dafcd0ea0a7e44a7bb2413d346458a71f49ba4a47a6b70871e3451cdab235a"
+            }
+          ],
+          "old_far": {
+            "cell": 10001283,
+            "live": false,
+            "faces": 13852,
+            "hit": 616,
+            "ranges": [
+              [
+                4112,
+                4728
+              ]
+            ],
+            "source_offset": 6981047,
+            "effective_hit": 616,
+            "effective_ranges": [
+              [
+                4112,
+                4728
+              ]
+            ]
+          },
+          "old_cell_bounds": [
+            24567.75,
+            27.43,
+            6661.72,
+            76.55,
+            25.87,
+            61.25
+          ],
+          "new_bbox_world": [
+            [
+              24577.819528216714,
+              28.38,
+              6662.219837592179
+            ],
+            [
+              24592.010481874648,
+              53.2,
+              6671.7909884300225
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "interior_action": "append only new source room/furniture"
+        },
+        {
+          "id": 17316,
+          "origin_xyz": [
+            24253.1,
+            35.4,
+            6836.99
+          ],
+          "author_right": [
+            -0.0022,
+            1.0
+          ],
+          "author_inward": [
+            1.0,
+            0.0022
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 0,
+          "entry_grade_instruction": "门口的地铺平，跟一楼一样高",
+          "old_near": [
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3589695,
+              "cell": 9482595,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17316,
+              "material": "Iron",
+              "sha256": "a1e121da5c89d0967951f1abadbe46206a7936199e791836e58c4dbcbe18a6cc"
+            },
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3590023,
+              "cell": 9482595,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17316,
+              "material": "Walls",
+              "sha256": "c93bc0043ba82824caef62723a3d927fcea7f5838c687e808a087159289ab35a"
+            }
+          ],
+          "old_far": {
+            "cell": 9482595,
+            "live": false,
+            "faces": 10566,
+            "hit": 616,
+            "ranges": [
+              [
+                9681,
+                10297
+              ]
+            ],
+            "source_offset": 3357464,
+            "effective_hit": 616,
+            "effective_ranges": [
+              [
+                9681,
+                10297
+              ]
+            ]
+          },
+          "old_cell_bounds": [
+            24242.25,
+            32.88,
+            6775.65,
+            71.98,
+            27.32,
+            77.27
+          ],
+          "new_bbox_world": [
+            [
+              24248.08951812535,
+              35.28,
+              6832.2090115699775
+            ],
+            [
+              24262.280471783284,
+              60.099999999999994,
+              6841.780162407821
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "interior_action": "append only new source room/furniture"
+        },
+        {
+          "id": 17317,
+          "origin_xyz": [
+            24346.9,
+            30.1,
+            6591.99
+          ],
+          "author_right": [
+            -0.0018,
+            -1.0
+          ],
+          "author_inward": [
+            -1.0,
+            0.0018
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 0,
+          "entry_grade_instruction": null,
+          "old_near": [
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3597203,
+              "cell": 9562616,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17317,
+              "material": "Iron",
+              "sha256": "f7a5ae4c9dedf5109b78212b9bf3ef330e311a3222e17e17c4b781fd1b5e29e4"
+            },
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3597562,
+              "cell": 9562616,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17317,
+              "material": "Walls",
+              "sha256": "d5997fcbe9e7121ed632f566ed98597e64661ed6ef82c69ab5c2362a0d571d82"
+            }
+          ],
+          "old_far": {
+            "cell": 9562616,
+            "live": false,
+            "faces": 10488,
+            "hit": 616,
+            "ranges": [
+              [
+                9564,
+                10180
+              ]
+            ],
+            "source_offset": 3912524,
+            "effective_hit": 616,
+            "effective_ranges": [
+              [
+                9564,
+                10180
+              ]
+            ]
+          },
+          "old_cell_bounds": [
+            24318.03,
+            29.63,
+            6586.73,
+            64.54,
+            25.27,
+            69.99
+          ],
+          "new_bbox_world": [
+            [
+              24337.721428869274,
+              29.98,
+              6587.211007741961
+            ],
+            [
+              24351.90857788611,
+              54.8,
+              6596.776498245879
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "interior_action": "append only new source room/furniture"
+        },
+        {
+          "id": 17318,
+          "origin_xyz": [
+            24134.5,
+            34.4,
+            6403.01
+          ],
+          "author_right": [
+            0.0018,
+            1.0
+          ],
+          "author_inward": [
+            1.0,
+            -0.0018
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 0,
+          "entry_grade_instruction": null,
+          "old_near": [
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3604722,
+              "cell": 9097720,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17318,
+              "material": "Iron",
+              "sha256": "444ef4e79c5dd02068314a2dd3a137abd845c806ba40ccefce3c19058f58761f"
+            },
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3605048,
+              "cell": 9097720,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17318,
+              "material": "Walls",
+              "sha256": "7cc75a783b70d80e1bef37c41902dc00c295cb4a906c09e0ecbfc213fcde84af"
+            }
+          ],
+          "old_far": {
+            "cell": 9097720,
+            "live": false,
+            "faces": 9568,
+            "hit": 616,
+            "ranges": [
+              [
+                8674,
+                9290
+              ]
+            ],
+            "source_offset": 744347,
+            "effective_hit": 616,
+            "effective_ranges": [
+              [
+                8674,
+                9290
+              ]
+            ]
+          },
+          "old_cell_bounds": [
+            24123.65,
+            31.42,
+            6397.73,
+            72.1,
+            27.78,
+            68.08
+          ],
+          "new_bbox_world": [
+            [
+              24129.49142211389,
+              34.28,
+              6398.223501754121
+            ],
+            [
+              24143.678571130728,
+              59.099999999999994,
+              6407.788992258039
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "interior_action": "append only new source room/furniture"
+        },
+        {
+          "id": 17320,
+          "origin_xyz": [
+            25358.89,
+            21.8,
+            6622.31
+          ],
+          "author_right": [
+            -0.9973,
+            0.0739
+          ],
+          "author_inward": [
+            0.0739,
+            0.9973
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 0,
+          "entry_grade_instruction": null,
+          "old_near": [
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3612179,
+              "cell": 11058193,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17320,
+              "material": "Iron",
+              "sha256": "fd9146555891d2ad50c9605c262128d5751058d12c37f11eae732d6746219572"
+            },
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3612566,
+              "cell": 11058193,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17320,
+              "material": "Walls",
+              "sha256": "fa3289120326ebc520687393513b4548415b78614be2b185e328b7639320e928"
+            }
+          ],
+          "old_far": {
+            "cell": 11058193,
+            "live": false,
+            "faces": 7358,
+            "hit": 616,
+            "ranges": [
+              [
+                6496,
+                7112
+              ]
+            ],
+            "source_offset": 15435390,
+            "effective_hit": 616,
+            "effective_ranges": [
+              [
+                6496,
+                7112
+              ]
+            ]
+          },
+          "old_cell_bounds": [
+            25338.8,
+            21.28,
+            6603.58,
+            76.28,
+            25.32,
+            58.1
+          ],
+          "new_bbox_world": [
+            [
+              25353.76355457775,
+              21.68,
+              6616.971179851459
+            ],
+            [
+              25364.32459786821,
+              46.5,
+              6631.8074187189795
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "interior_action": "append only new source room/furniture"
+        },
+        {
+          "id": 17321,
+          "origin_xyz": [
+            25041.93,
+            24.4,
+            6786.8
+          ],
+          "author_right": [
+            -1.0,
+            -0.007
+          ],
+          "author_inward": [
+            -0.007,
+            1.0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 0,
+          "entry_grade_instruction": null,
+          "old_near": [
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3620502,
+              "cell": 10766581,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17321,
+              "material": "Iron",
+              "sha256": "ae07085a109964f66070cfee86a4d750b20043a31855acd666f05391a4542fd1"
+            },
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3620851,
+              "cell": 10766581,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17321,
+              "material": "Walls",
+              "sha256": "e2f9d416050a1383aea83b721a44ef20baaaeaad0a2dc6bc703d08af4162bcc8"
+            }
+          ],
+          "old_far": {
+            "cell": 10766581,
+            "live": false,
+            "faces": 13364,
+            "hit": 616,
+            "ranges": [
+              [
+                12348,
+                12964
+              ]
+            ],
+            "source_offset": 13091674,
+            "effective_hit": 616,
+            "effective_ranges": [
+              [
+                12348,
+                12964
+              ]
+            ]
+          },
+          "old_cell_bounds": [
+            25019.75,
+            23.73,
+            6775.4,
+            69.63,
+            25.47,
+            75.08
+          ],
+          "new_bbox_world": [
+            [
+              25037.095928433304,
+              24.279999999999998,
+              6781.766733313523
+            ],
+            [
+              25046.734882281828,
+              49.099999999999994,
+              6796.003164525231
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "interior_action": "append only new source room/furniture"
+        },
+        {
+          "id": 17330,
+          "origin_xyz": [
+            24753.26,
+            27.4,
+            6324.39
+          ],
+          "author_right": [
+            0.165,
+            0.9863
+          ],
+          "author_inward": [
+            0.9863,
+            -0.165
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 0,
+          "entry_grade_instruction": null,
+          "old_near": [
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3628505,
+              "cell": 10228801,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17330,
+              "material": "Iron",
+              "sha256": "39a6b3e81bc518a4dbf3ee971cef89be5258492eb1245731e8dd1c75137e9fbf"
+            },
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3628861,
+              "cell": 10228801,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17330,
+              "material": "Walls",
+              "sha256": "68255ecc3796d2533ea9b71ed2536777bf6a9556fa075d3f370f677758027913"
+            }
+          ],
+          "old_far": {
+            "cell": 10228801,
+            "live": false,
+            "faces": 6748,
+            "hit": 616,
+            "ranges": [
+              [
+                5928,
+                6544
+              ]
+            ],
+            "source_offset": 8777799,
+            "effective_hit": 616,
+            "effective_ranges": [
+              [
+                5928,
+                6544
+              ]
+            ]
+          },
+          "old_cell_bounds": [
+            24737.48,
+            26.23,
+            6269.48,
+            35.62,
+            25.97,
+            68.07
+          ],
+          "new_bbox_world": [
+            [
+              24747.54148628385,
+              27.279999999999998,
+              6318.172338450938
+            ],
+            [
+              24763.091358620226,
+              52.099999999999994,
+              6329.919615914699
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "interior_action": "append only new source room/furniture"
+        },
+        {
+          "id": 17334,
+          "origin_xyz": [
+            24325.7,
+            31.3,
+            6364.4
+          ],
+          "author_right": [
+            -1.0,
+            0.0
+          ],
+          "author_inward": [
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 0,
+          "entry_grade_instruction": "门口的地铺平，跟一楼一样高",
+          "old_near": [
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3637007,
+              "cell": 9531303,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17334,
+              "material": "Iron",
+              "sha256": "1f6003504b6a7ccb08bae3653cbcd3835a21761d408b30ee4806eb0a552b648e"
+            },
+            {
+              "path": "town/maple/houses01.bin",
+              "offset": 3637297,
+              "cell": 9531303,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17334,
+              "material": "Walls",
+              "sha256": "863c68a9f5afd6918704861103837e79e2d949a8695b97cd18f88f488387480c"
+            }
+          ],
+          "old_far": {
+            "cell": 9531303,
+            "live": false,
+            "faces": 4986,
+            "hit": 616,
+            "ranges": [
+              [
+                4236,
+                4852
+              ]
+            ],
+            "source_offset": 3688675,
+            "effective_hit": 616,
+            "effective_ranges": [
+              [
+                4236,
+                4852
+              ]
+            ]
+          },
+          "old_cell_bounds": [
+            24320.46,
+            30.32,
+            6329.06,
+            34.0,
+            25.78,
+            71.81
+          ],
+          "new_bbox_world": [
+            [
+              24320.93,
+              31.18,
+              6359.4
+            ],
+            [
+              24330.47,
+              56.0,
+              6373.57
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "interior_action": "append only new source room/furniture"
+        }
+      ]
+    },
+    {
+      "region": "fogport",
+      "source_design_path": "docs/design/world/codex/灯河港/房子设计/大房子/大房子.json",
+      "source_design_git_blob": "5a3b6655dd6cabd24ac80e7953eba50216cde180",
+      "source_programs": [
+        {
+          "path": "docs/design/world/codex/灯河港/房子设计/大房子/参考程序/lao.js",
+          "git_blob": "b375a15f10d800acbeaa340d2f00d422e881ca36"
+        },
+        {
+          "path": "docs/design/world/codex/灯河港/房子设计/大房子/参考程序/kit.js",
+          "git_blob": "9b2d560538e002348464a4c7f6c71605118a97ff"
+        },
+        {
+          "path": "docs/design/world/codex/灯河港/房子设计/大房子/参考程序/lao_furn.js",
+          "git_blob": "66ca0813eeb637ecfda403475963bcb74b714c63"
+        },
+        {
+          "path": "docs/design/world/codex/灯河港/房子设计/大房子/参考程序/wu_furn.js",
+          "git_blob": "e89c1c99982236c42e2234958263da41a44596eb"
+        },
+        {
+          "path": "docs/design/world/codex/灯河港/房子设计/参考程序/life.js",
+          "git_blob": "50a780793c4e8af0a834c1034a492489e443ec83"
+        }
+      ],
+      "candidate_glb": "candidate/fogport.glb",
+      "proposed_review_asset_path": "game/terrain/parking_towers/models/fogport.glb",
+      "sha256": "6cb361ac5c1394b6c6cb5e464adbfe09fbefbfb6f3b876cbc7f66d04658fd978",
+      "bytes": 9058156,
+      "triangles_per_tower": 129460,
+      "material_surfaces": 12,
+      "textured_surfaces": 10,
+      "instances": [
+        {
+          "id": 17283,
+          "origin_xyz": [
+            23815.86,
+            7.9,
+            13359.26
+          ],
+          "author_right": [
+            -0.9624,
+            0.2715
+          ],
+          "author_inward": [
+            0.2715,
+            0.9624
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 0,
+          "entry_grade_instruction": null,
+          "old_near": [
+            {
+              "path": "town/fogport/houses00.bin",
+              "offset": 11865054,
+              "cell": 6280419,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17283,
+              "material": "Iron",
+              "sha256": "1a2075139af55c7e22c34b17de46ede5dc9e9c58e5861013a318fe90654153c8"
+            },
+            {
+              "path": "town/fogport/houses00.bin",
+              "offset": 11865443,
+              "cell": 6280419,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17283,
+              "material": "Walls",
+              "sha256": "1667c88e410bf4300da11c7e9b0b476804daec6fb0038a4ece9019f537fb728c"
+            }
+          ],
+          "old_far": {
+            "cell": 6280419,
+            "live": false,
+            "faces": 11718,
+            "hit": 616,
+            "ranges": [
+              [
+                467,
+                1083
+              ]
+            ],
+            "source_offset": 3337208,
+            "effective_hit": 616,
+            "effective_ranges": [
+              [
+                467,
+                1083
+              ]
+            ]
+          },
+          "old_cell_bounds": [
+            23801.02,
+            6.67,
+            13309.68,
+            71.44,
+            26.03,
+            69.52
+          ],
+          "new_bbox_world": [
+            [
+              23809.41876170198,
+              7.78,
+              13352.127836140717
+            ],
+            [
+              23822.98815871111,
+              32.8,
+              13368.827125942371
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.1,
+            0.0
+          ],
+          "interior_action": "preserve existing actual room/furniture"
+        },
+        {
+          "id": 17284,
+          "origin_xyz": [
+            24106.74,
+            9.2,
+            13348.43
+          ],
+          "author_right": [
+            -0.9457,
+            0.325
+          ],
+          "author_inward": [
+            0.325,
+            0.9457
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 0,
+          "entry_grade_instruction": null,
+          "old_near": [
+            {
+              "path": "town/fogport/houses00.bin",
+              "offset": 11873681,
+              "cell": 6548234,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17284,
+              "material": "Iron",
+              "sha256": "af9e196e30773155cd728efc41b583162308eed1a151c0a1acdaa3dcd1a601fb"
+            },
+            {
+              "path": "town/fogport/houses00.bin",
+              "offset": 11874055,
+              "cell": 6548234,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17284,
+              "material": "Walls",
+              "sha256": "33eb6e8d49653e69aadefeda02a8f06b8e9f84d20aa40a1206f63a1550afb9c0"
+            }
+          ],
+          "old_far": {
+            "cell": 6548234,
+            "live": false,
+            "faces": 3963,
+            "hit": 616,
+            "ranges": [
+              [
+                3146,
+                3762
+              ]
+            ],
+            "source_offset": 5220740,
+            "effective_hit": 616,
+            "effective_ranges": [
+              [
+                3146,
+                3762
+              ]
+            ]
+          },
+          "old_cell_bounds": [
+            24066.54,
+            8.67,
+            13311.33,
+            59.38,
+            25.33,
+            57.6
+          ],
+          "new_bbox_world": [
+            [
+              24100.061411474722,
+              9.08,
+              13341.130703247181
+            ],
+            [
+              24114.24084942442,
+              34.099999999999994,
+              13358.121949467642
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.1,
+            0.0
+          ],
+          "interior_action": "preserve existing actual room/furniture"
+        },
+        {
+          "id": 17292,
+          "origin_xyz": [
+            23583.58,
+            7.8,
+            13487.07
+          ],
+          "author_right": [
+            0.9447,
+            -0.3278
+          ],
+          "author_inward": [
+            -0.3278,
+            -0.9447
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 0,
+          "entry_grade_instruction": "门口的地铺平，跟一楼一样高",
+          "old_near": [
+            {
+              "path": "town/fogport/houses00.bin",
+              "offset": 11881989,
+              "cell": 5996660,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17292,
+              "material": "Iron",
+              "sha256": "e626789e45add110349dd91a355f1e477d6da4e7f8da94bc9880cc3290d8bced"
+            },
+            {
+              "path": "town/fogport/houses00.bin",
+              "offset": 11882375,
+              "cell": 5996660,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17292,
+              "material": "Walls",
+              "sha256": "cbecc9e6de385c55ef9ed23425fa8da46b7fa2c3c6c2116bdda23a501820cc72"
+            }
+          ],
+          "old_far": {
+            "cell": 5996660,
+            "live": false,
+            "faces": 7807,
+            "hit": 616,
+            "ranges": [
+              [
+                6744,
+                7360
+              ]
+            ],
+            "source_offset": 1087213,
+            "effective_hit": 616,
+            "effective_ranges": [
+              [
+                6744,
+                7360
+              ]
+            ]
+          },
+          "old_cell_bounds": [
+            23548.0,
+            7.07,
+            13433.71,
+            72.54,
+            25.53,
+            76.18
+          ],
+          "new_bbox_world": [
+            [
+              23576.06003109073,
+              7.68,
+              13477.372277102293
+            ],
+            [
+              23590.270597972416,
+              32.699999999999996,
+              13494.377525447893
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.1,
+            0.0
+          ],
+          "interior_action": "preserve existing actual room/furniture"
+        },
+        {
+          "id": 17293,
+          "origin_xyz": [
+            24291.16,
+            9.4,
+            13288.99
+          ],
+          "author_right": [
+            -0.9077,
+            -0.4196
+          ],
+          "author_inward": [
+            -0.4196,
+            0.9077
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 0,
+          "entry_grade_instruction": null,
+          "old_near": [
+            {
+              "path": "town/fogport/houses00.bin",
+              "offset": 11890528,
+              "cell": 6570786,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17293,
+              "material": "Iron",
+              "sha256": "e4cc483848e827accb66cb087cb2fd9a7b7276438fbf7772a5b09f238b6ec167"
+            },
+            {
+              "path": "town/fogport/houses00.bin",
+              "offset": 11890918,
+              "cell": 6570786,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17293,
+              "material": "Walls",
+              "sha256": "6a301f48362c214840d86181107b4cb94d80e73a96aa331d171cf367d8cc83fb"
+            }
+          ],
+          "old_far": {
+            "cell": 6570786,
+            "live": false,
+            "faces": 5253,
+            "hit": 616,
+            "ranges": [
+              [
+                4390,
+                5006
+              ]
+            ],
+            "source_offset": 5403123,
+            "effective_hit": 616,
+            "effective_ranges": [
+              [
+                4390,
+                5006
+              ]
+            ]
+          },
+          "old_cell_bounds": [
+            24251.51,
+            8.76,
+            13271.47,
+            66.16,
+            25.44,
+            45.67
+          ],
+          "new_bbox_world": [
+            [
+              24283.042244825298,
+              9.280000000000001,
+              13281.44573757097
+            ],
+            [
+              24298.21615838995,
+              34.3,
+              13298.830762432646
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.1,
+            0.0
+          ],
+          "interior_action": "preserve existing actual room/furniture"
+        },
+        {
+          "id": 17332,
+          "origin_xyz": [
+            23608.58,
+            6.6,
+            13200.35
+          ],
+          "author_right": [
+            -0.321,
+            -0.9471
+          ],
+          "author_inward": [
+            -0.9471,
+            0.321
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 0,
+          "entry_grade_instruction": null,
+          "old_near": [
+            {
+              "path": "town/fogport/houses00.bin",
+              "offset": 11899253,
+              "cell": 5961932,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17332,
+              "material": "Iron",
+              "sha256": "f2ed619368bebe8e2161a80e60d2f7d6795d7f731bb3a98676eaa4033c670a65"
+            },
+            {
+              "path": "town/fogport/houses00.bin",
+              "offset": 11899609,
+              "cell": 5961932,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17332,
+              "material": "Walls",
+              "sha256": "bcb5b09ebdc4702d9f906d7fa301a1eebf67f728342f99d103fea7d94cb37046"
+            }
+          ],
+          "old_far": {
+            "cell": 5961932,
+            "live": false,
+            "faces": 8035,
+            "hit": 616,
+            "ranges": [
+              [
+                6954,
+                7570
+              ]
+            ],
+            "source_offset": 788684,
+            "effective_hit": 616,
+            "effective_ranges": [
+              [
+                6954,
+                7570
+              ]
+            ]
+          },
+          "old_cell_bounds": [
+            23549.08,
+            6.07,
+            13177.25,
+            71.44,
+            25.33,
+            71.41
+          ],
+          "new_bbox_world": [
+            [
+              23598.896427812913,
+              6.4799999999999995,
+              13193.688631260979
+            ],
+            [
+              23615.867456402088,
+              31.5,
+              13207.823482736474
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.1,
+            0.0
+          ],
+          "interior_action": "preserve existing actual room/furniture"
+        },
+        {
+          "id": 17333,
+          "origin_xyz": [
+            23859.69,
+            6.7,
+            13100.98
+          ],
+          "author_right": [
+            -0.9334,
+            0.3588
+          ],
+          "author_inward": [
+            0.3588,
+            0.9334
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 0,
+          "entry_grade_instruction": null,
+          "old_near": [
+            {
+              "path": "town/fogport/houses00.bin",
+              "offset": 11907840,
+              "cell": 6232685,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17333,
+              "material": "Iron",
+              "sha256": "d8c3ecc3883e8bb37ed7d9ca915821001894a9a954036f8a38c960a1b1804431"
+            },
+            {
+              "path": "town/fogport/houses00.bin",
+              "offset": 11908198,
+              "cell": 6232685,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17333,
+              "material": "Walls",
+              "sha256": "89a1d9c52b11a9cda18476c97b4196713a954564d615317348dbe195e68ccaff"
+            }
+          ],
+          "old_far": {
+            "cell": 6232685,
+            "live": false,
+            "faces": 3766,
+            "hit": 616,
+            "ranges": [
+              [
+                138,
+                754
+              ]
+            ],
+            "source_offset": 3056501,
+            "effective_hit": 616,
+            "effective_ranges": [
+              [
+                138,
+                754
+              ]
+            ]
+          },
+          "old_cell_bounds": [
+            23810.76,
+            6.27,
+            13088.98,
+            60.73,
+            25.23,
+            35.0
+          ],
+          "new_bbox_world": [
+            [
+              23852.870107930834,
+              6.58,
+              13093.585500173578
+            ],
+            [
+              23867.417668324226,
+              31.599999999999998,
+              13110.736033707344
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.1,
+            0.0
+          ],
+          "interior_action": "preserve existing actual room/furniture"
+        }
+      ]
+    },
+    {
+      "region": "cherry",
+      "source_design_path": "docs/design/world/codex/樱花小镇/房子设计/大房子/大房子.json",
+      "source_design_git_blob": "db9cf363e7cd873fb1f9d501919ff7b77315602f",
+      "source_programs": [
+        {
+          "path": "docs/design/world/codex/樱花小镇/房子设计/大房子/参考程序/lao.js",
+          "git_blob": "62e1a5abab5f2b51c13da9f08ac414ab930e7bf9"
+        },
+        {
+          "path": "docs/design/world/codex/樱花小镇/房子设计/大房子/参考程序/kit.js",
+          "git_blob": "9b2d560538e002348464a4c7f6c71605118a97ff"
+        },
+        {
+          "path": "docs/design/world/codex/樱花小镇/房子设计/大房子/参考程序/lao_furn.js",
+          "git_blob": "52d874ad4fe6cb24156b3fabc9a90544cfb5fa4b"
+        },
+        {
+          "path": "docs/design/world/codex/樱花小镇/房子设计/大房子/参考程序/est.js",
+          "git_blob": "4933378d5f8800caef6c998c253ec87a0a7dc4a4"
+        },
+        {
+          "path": "docs/design/world/codex/樱花小镇/房子设计/大房子/参考程序/est_furn.js",
+          "git_blob": "b40c6518ef7b514e4dfbfcfe392a4055ce040a02"
+        },
+        {
+          "path": "docs/design/world/codex/樱花小镇/房子设计/参考程序/life.js",
+          "git_blob": "50a780793c4e8af0a834c1034a492489e443ec83"
+        }
+      ],
+      "candidate_glb": "candidate/cherry.glb",
+      "proposed_review_asset_path": "game/terrain/parking_towers/models/cherry.glb",
+      "sha256": "32a3eff6c351b6f448372f24f4f2d5489b74f3c3d199436e166710e280621eab",
+      "bytes": 75544,
+      "triangles_per_tower": 800,
+      "material_surfaces": 7,
+      "textured_surfaces": 7,
+      "instances": [
+        {
+          "id": 17319,
+          "origin_xyz": [
+            21526.35,
+            39.1,
+            13024.21
+          ],
+          "author_right": [
+            -0.9982,
+            -0.06
+          ],
+          "author_inward": [
+            -0.06,
+            0.9982
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 0,
+          "entry_grade_instruction": null,
+          "old_near": [
+            {
+              "path": "town/cherry/houses00.bin",
+              "offset": 18564556,
+              "cell": 2784764,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17319,
+              "material": "Iron",
+              "sha256": "833dd4a31c9fd1cb7239ecad0ed52fa21946e1cb14da64abaf4f3f4813273c3a"
+            },
+            {
+              "path": "town/cherry/houses00.bin",
+              "offset": 18564924,
+              "cell": 2784764,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17319,
+              "material": "Walls",
+              "sha256": "c371d31d6aafeffbe5271315eff804202e72c2abe63b59ef4852de239c821e76"
+            }
+          ],
+          "old_far": {
+            "cell": 2784764,
+            "live": false,
+            "faces": 11312,
+            "hit": 616,
+            "ranges": [
+              [
+                1436,
+                2052
+              ]
+            ],
+            "source_offset": 5080405,
+            "effective_hit": 616,
+            "effective_ranges": [
+              [
+                1436,
+                2052
+              ]
+            ]
+          },
+          "old_cell_bounds": [
+            21501.56,
+            36.73,
+            12986.0,
+            64.64,
+            27.17,
+            62.96
+          ],
+          "new_bbox_world": [
+            [
+              21521.747387456224,
+              38.980000000000004,
+              13023.864180560226
+            ],
+            [
+              21530.44861336025,
+              64.0,
+              13032.9406858563
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.1,
+            0.0
+          ],
+          "interior_action": "append only new source room/furniture"
+        },
+        {
+          "id": 17329,
+          "origin_xyz": [
+            20961.48,
+            62.7,
+            12652.5
+          ],
+          "author_right": [
+            -0.8343,
+            0.5514
+          ],
+          "author_inward": [
+            0.5514,
+            0.8343
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 0,
+          "entry_grade_instruction": "门口的地铺平，跟一楼一样高",
+          "old_near": [
+            {
+              "path": "town/cherry/houses00.bin",
+              "offset": 18572892,
+              "cell": 1863314,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17329,
+              "material": "Iron",
+              "sha256": "2966e37e354561769e535add8e16d1e4ce75d07b0bd21b43e1c22f761b1c6ea7"
+            },
+            {
+              "path": "town/cherry/houses00.bin",
+              "offset": 18573242,
+              "cell": 1863314,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17329,
+              "material": "Walls",
+              "sha256": "bf705c1879d4f7638945b080084655028b9367e0fcd0b0722cc831d4a5b4bdf2"
+            }
+          ],
+          "old_far": {
+            "cell": 1863314,
+            "live": false,
+            "faces": 12601,
+            "hit": 616,
+            "ranges": [
+              [
+                11547,
+                12163
+              ]
+            ],
+            "source_offset": 77769,
+            "effective_hit": 616,
+            "effective_ranges": [
+              [
+                11547,
+                12163
+              ]
+            ]
+          },
+          "old_cell_bounds": [
+            20918.32,
+            39.18,
+            12600.48,
+            75.34,
+            48.32,
+            78.65
+          ],
+          "new_bbox_world": [
+            [
+              20958.004401082144,
+              62.580000000000005,
+              12650.155945383249
+            ],
+            [
+              20969.5871309363,
+              87.6,
+              12661.851829667514
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.1,
+            0.0
+          ],
+          "interior_action": "append only new source room/furniture"
+        },
+        {
+          "id": 17335,
+          "origin_xyz": [
+            21342.3,
+            46.4,
+            12614.02
+          ],
+          "author_right": [
+            -0.9241,
+            -0.382
+          ],
+          "author_inward": [
+            -0.382,
+            0.9241
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 1,
+          "entry_grade_instruction": null,
+          "old_near": [
+            {
+              "path": "town/cherry/houses00.bin",
+              "offset": 18581254,
+              "cell": 2357243,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17335,
+              "material": "Iron",
+              "sha256": "7339a2c18b0b1cb5c81b1851c5acc297ed18cc1ec3aedc759f392c07b9a2e4b6"
+            },
+            {
+              "path": "town/cherry/houses00.bin",
+              "offset": 18581635,
+              "cell": 2357243,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17335,
+              "material": "Walls",
+              "sha256": "d704567ee89d63b980e022f81932f3b156a39c5d54bb6b70ff7c23ba31c8741a"
+            }
+          ],
+          "old_far": {
+            "cell": 2357243,
+            "live": false,
+            "faces": 7303,
+            "hit": 616,
+            "ranges": [
+              [
+                6505,
+                7121
+              ]
+            ],
+            "source_offset": 2832064,
+            "effective_hit": 616,
+            "effective_ranges": [
+              [
+                6505,
+                7121
+              ]
+            ]
+          },
+          "old_cell_bounds": [
+            21321.82,
+            43.1,
+            12602.0,
+            51.01,
+            28.1,
+            66.76
+          ],
+          "new_bbox_world": [
+            [
+              21335.26378473751,
+              46.28,
+              12612.361294464105
+            ],
+            [
+              21346.127230435683,
+              71.3,
+              12623.441592652256
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.1,
+            0.0
+          ],
+          "interior_action": "append only new source room/furniture"
+        }
+      ]
+    },
+    {
+      "region": "crane",
+      "source_design_path": "docs/design/world/codex/白鹤城/房子设计/大房子/大房子.json",
+      "source_design_git_blob": "21a2de205ca64cb795194b9c9cb3454f4f70a4f1",
+      "source_programs": [
+        {
+          "path": "docs/design/world/codex/白鹤城/房子设计/大房子/参考程序/lao.js",
+          "git_blob": "62e1a5abab5f2b51c13da9f08ac414ab930e7bf9"
+        },
+        {
+          "path": "docs/design/world/codex/白鹤城/房子设计/大房子/参考程序/kit.js",
+          "git_blob": "9b2d560538e002348464a4c7f6c71605118a97ff"
+        },
+        {
+          "path": "docs/design/world/codex/白鹤城/房子设计/大房子/参考程序/lao_furn.js",
+          "git_blob": "52d874ad4fe6cb24156b3fabc9a90544cfb5fa4b"
+        },
+        {
+          "path": "docs/design/world/codex/白鹤城/房子设计/大房子/参考程序/est.js",
+          "git_blob": "4933378d5f8800caef6c998c253ec87a0a7dc4a4"
+        },
+        {
+          "path": "docs/design/world/codex/白鹤城/房子设计/大房子/参考程序/est_furn.js",
+          "git_blob": "b40c6518ef7b514e4dfbfcfe392a4055ce040a02"
+        },
+        {
+          "path": "docs/design/world/codex/白鹤城/房子设计/参考程序/life.js",
+          "git_blob": "50a780793c4e8af0a834c1034a492489e443ec83"
+        }
+      ],
+      "candidate_glb": "candidate/crane.glb",
+      "proposed_review_asset_path": "game/terrain/parking_towers/models/crane.glb",
+      "sha256": "9c4565650ca895e68a231765643297def63e207e16cfec419279a79343b11106",
+      "bytes": 63032,
+      "triangles_per_tower": 656,
+      "material_surfaces": 6,
+      "textured_surfaces": 6,
+      "instances": [
+        {
+          "id": 17328,
+          "origin_xyz": [
+            25492.82,
+            20.9,
+            12196.8
+          ],
+          "author_right": [
+            -0.9998,
+            0.019
+          ],
+          "author_inward": [
+            0.019,
+            0.9998
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "entry_steps": 0,
+          "entry_grade_instruction": null,
+          "old_near": [
+            {
+              "path": "town/crane/houses00.bin",
+              "offset": 23172731,
+              "cell": 4945370,
+              "mat": 0,
+              "faces": 24,
+              "owner": 17328,
+              "material": "Iron",
+              "sha256": "6a87b9251477dd9fc48fe342c040bfb89cc7e5eeb889fdc1ff4bb3cd3d9f6691"
+            },
+            {
+              "path": "town/crane/houses00.bin",
+              "offset": 23173092,
+              "cell": 4945370,
+              "mat": 0,
+              "faces": 936,
+              "owner": 17328,
+              "material": "Walls",
+              "sha256": "a2d7b013239dcd714662a6bc60de4000467ceed98e7f3e82721ecdf5b6ea812f"
+            }
+          ],
+          "old_far": {
+            "cell": 4945370,
+            "live": false,
+            "faces": 12948,
+            "hit": 608,
+            "ranges": [
+              [
+                11951,
+                12559
+              ]
+            ],
+            "source_offset": 1249868,
+            "effective_hit": 628,
+            "effective_ranges": [
+              [
+                11951,
+                12571
+              ],
+              [
+                12940,
+                12948
+              ]
+            ],
+            "existing_entry": {
+              "id": "17328",
+              "path": "town/crane/houses00.bin",
+              "offset": 23173092,
+              "entry_offset": 1485357,
+              "entry_commands": [
+                -1,
+                24,
+                965,
+                16,
+                -2,
+                100,
+                108
+              ],
+              "gate_tuples": [
+                [
+                  "17328",
+                  25492.5201,
+                  20.9,
+                  12196.8057,
+                  -0.9998,
+                  0.019,
+                  3.4,
+                  2.8,
+                  1
+                ]
+              ]
+            }
+          },
+          "old_cell_bounds": [
+            25473.56,
+            20.12,
+            12161.64,
+            63.92,
+            25.58,
+            65.43
+          ],
+          "new_bbox_world": [
+            [
+              25488.718840108628,
+              20.779999999999998,
+              12196.622116534796
+            ],
+            [
+              25497.08076300047,
+              45.8,
+              12205.376367069257
+            ]
+          ],
+          "bbox_expansion_needed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.1,
+            0.0
+          ],
+          "interior_action": "preserve existing actual room/furniture"
+        }
+      ]
+    }
+  ],
+  "locked_production_blobs": {
+    "game/town/maple/houses01.bin": "0ba2d37b858735c75da592b93720466fb72bc5bb",
+    "game/terrain/places/skyline/maple.bin": "baa86334d8a208c703ba23301740db560ac5354b",
+    "game/town/maple/houses.json": "9a2e61eccba6c435631aa290a8cca68f20a1d86a",
+    "game/town/interior_data/maple.bin": "34952df38541fd76238311ed62843ce804441c25",
+    "game/town/furnish/maple.bin": "69008246c7e859a3d706dd500dfbc3e9a018364e",
+    "game/town/furnish/maple.json": "74b3023881f149059bacfe4c97ba086210ec4573",
+    "game/terrain/places/entries/maple.bin": "17fbd92924c3adce97a993616f7be2fa1f2d0a59",
+    "game/town/fogport/houses00.bin": "ee6c255213424460035a7347df321db0f89d0a8a",
+    "game/terrain/places/skyline/fogport.bin": "249763cead4e4150cd8b6250c730cc4b26e8d8e7",
+    "game/town/fogport/houses.json": "d914ddade87b4978c189b30367b8ad46b761e186",
+    "game/town/interior_data/fogport.bin": "1f4f050499450be3f47dd224c9ddda134aa06702",
+    "game/town/furnish/fogport.bin": "a65b87cbd417cc8c8f9e5b1bb3344683885602f4",
+    "game/town/furnish/fogport.json": "f94ae5ecc7a02d9d21d404147bb6f478203c3866",
+    "game/terrain/places/entries/fogport.bin": "a60efaa737c0b1ffe8fade2606e867b5ca21823f",
+    "game/town/cherry/houses00.bin": "eca3691206219710dffb0c21627835aa1c02f48d",
+    "game/terrain/places/skyline/cherry.bin": "1fd88b3255ce03de8f12848a4a5e45f12857b45b",
+    "game/town/cherry/houses.json": "abcf0cd4d676e110dc48cc054cfacde5e558223c",
+    "game/town/interior_data/cherry.bin": "ac4541a08eba09ec2d00452ad431b7ebc25c7913",
+    "game/town/furnish/cherry.bin": "8f5bb448f065020897f05c34b39fdee15539331a",
+    "game/town/furnish/cherry.json": "99a7a403fd44e5c14e10d3373e748cb82a266e5f",
+    "game/terrain/places/entries/cherry.bin": "ba0cd57fd152de97e1bb1e08b68a63c3307e43d6",
+    "game/town/crane/houses00.bin": "72bed93a75a227b676ff58e635479cea1b2368c2",
+    "game/terrain/places/skyline/crane.bin": "972bcf4b5af3fbb3625e0baaae9309adb0d71541",
+    "game/town/crane/houses.json": "852af3d569db9048697ea5e4a40a3f1658298204",
+    "game/town/interior_data/crane.bin": "237ef52ea9d27a9d578080dc661c2e4c939249f9",
+    "game/town/furnish/crane.bin": "60234779da294a41369713a487d41024110a8c4b",
+    "game/town/furnish/crane.json": "651c2064e9738956c7885126663c14f493e42158",
+    "game/terrain/places/entries/crane.bin": "1163d53bacf26410fd763f6e06b07036cbbfd304",
+    "game/terrain/places/index.bin": "fb696b64089f67775376bf05f023b2dc454cf8ce",
+    "game/terrain/places/atlas.bin": "0dcbf277b8a495171c4abd67e783b52ec0ce8328",
+    "game/terrain/rooms/areas.bin": "d8157acfad25ee7e874539df6af7173a9cf371c3",
+    "game/terrain/places/main.gd": "9b1ec017d855f1dcf3a30f72d0331ea6bc95fef4",
+    "game/terrain/footpath.gd": "e2eb0b3d70d6085fc444f472619bd64f0ba67ec7",
+    "game/town/interiors.gd": "9f8f48e74991e8bb932904e637bb7d5980d222cd",
+    "tools/town/large_plan.py": "904d86aab4b1ad86474b9bcce462ffbf058a3b94",
+    "tools/town/interior_bake.py": "bc81bfd29cb719be22e7381b3f9dff242dad9c23",
+    "tools/town/furnish.py": "6eef455f343fa1d83daeb54fa0c38296660cb48d",
+    "tools/country/room_stream.py": "c985e7e01ea7030611180e1f2b93e630b50060fa"
+  },
+  "grand_total": {
+    "instances": 24,
+    "raw_near_old_triangles": 23040,
+    "effective_old_near_triangles_after_crane_entry": 23072,
+    "effective_old_skyline_triangles": 14796,
+    "new_exact_reference_triangles_all_instances": 2117712,
+    "native_static_asset_models": 4,
+    "new_missing_rooms": 17,
+    "existing_room_rows_preserved": 7
+  },
+  "inspect_only_17302": {
+    "old_geom": {
+      "low": [
+        25257.564453125,
+        24.5,
+        6918.46435546875
+      ],
+      "high": [
+        25302.435546875,
+        34.29999923706055,
+        6948.53564453125
+      ],
+      "floor_levels": {
+        "0.0": 46,
+        "0.028": 24,
+        "0.07": 24,
+        "2.832": 2,
+        "3.093": 32,
+        "3.12": 10,
+        "3.562": 8,
+        "3.587": 32,
+        "3.597": 2,
+        "3.656": 2,
+        "8.912": 2,
+        "9.173": 32,
+        "9.2": 56,
+        "9.642": 8,
+        "9.667": 32,
+        "9.676": 2,
+        "9.686": 2,
+        "9.736": 2,
+        "9.8": 2
+      },
+      "faces": 960
+    },
+    "ground_source_blob": "49f0b96489ccbfe653c61496dd097ca7b3d8a3e7",
+    "ground_center_RGB": [
+      166,
+      173,
+      112
+    ],
+    "native_mid_floor_6_2": "absent",
+    "never_edit": true
+  },
+  "excluded_ids": [
+    17288,
+    17297,
+    17302
+  ]
+}

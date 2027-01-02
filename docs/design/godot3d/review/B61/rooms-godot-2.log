@@ -1,0 +1,7 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+maple payload=116962 shapes=681 physics_triangles=5322 raised floor samples=8/8 spiral steps=120 max_step=0.17777788639069
+fogport payload=59235 shapes=502 physics_triangles=4016 raised floor samples=8/8 spiral steps=0 max_step=0.0
+cherry payload=3358 shapes=20 physics_triangles=160 raised floor samples=1/1 spiral steps=0 max_step=0.0
+crane payload=3678 shapes=20 physics_triangles=160 raised floor samples=1/1 spiral steps=0 max_step=0.0
+B61 room primitive payload support and source stair tread tests passed. No complete character walk or furniture collision claim.

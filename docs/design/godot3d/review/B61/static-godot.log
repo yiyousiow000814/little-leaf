@@ -1,0 +1,7 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+maple TRI=95564 SURF=11 TEXTURED=10 SHAPES=11 BOUNDS=[P: (-4.77, -0.12, -9.17), S: (9.54, 24.82, 14.17)] FLOOR_HIT=(0.0, 0.0, -4.0) DOOR_HIT=<null> SIDE_HIT=(3.675132, 1.1, -4.2) UPPER_HIT=(3.9999, 23.9, -4.2)
+fogport TRI=129460 SURF=12 TEXTURED=10 SHAPES=12 BOUNDS=[P: (-5.0, -0.12, -8.53), S: (10.0, 25.02, 14.53)] FLOOR_HIT=(0.0, 0.0, -4.0) DOOR_HIT=<null> SIDE_HIT=(3.675132, 1.1, -4.2) UPPER_HIT=(3.9999, 23.9, -4.2)
+cherry TRI=800 SURF=7 TEXTURED=7 SHAPES=7 BOUNDS=[P: (-4.1, -0.12, -8.5), S: (8.2, 25.02, 8.6)] FLOOR_HIT=(0.0, 0.0, -4.0) DOOR_HIT=<null> SIDE_HIT=(4.04, 1.1, -4.2) UPPER_HIT=(4.0, 23.9, -4.2)
+crane TRI=656 SURF=6 TEXTURED=6 SHAPES=6 BOUNDS=[P: (-4.1, -0.12, -8.5), S: (8.2, 25.02, 8.6)] FLOOR_HIT=(0.0, 0.0, -4.0) DOOR_HIT=<null> SIDE_HIT=(4.06, 1.1, -4.2) UPPER_HIT=(4.06, 23.9, -4.2)
+B61 exact-author GLTF static load and physics rays passed (four shared models); no game visual render.
