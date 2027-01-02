@@ -1,5 +1,5 @@
 extends SceneTree
-## A12 v5. Run in a temporary GPU project with the original A12, A16 and A15 join scenes.
+## A12 v5 and v6. Run in a temporary GPU project with the original A12, A16 and A15 join scenes.
 ## Check the opening only, not the entire path from the parking space.
 func _initialize():run.call_deferred()
 func run():
@@ -16,7 +16,8 @@ func run():
 	var r=PhysicsRayQueryParameters3D.new()
 	var db=h.get_world_3d().direct_space_state
 	var yard=rg[0]
-	var locked=[0,1,6,7,42,49,60,61]
+	var v6=yard.gates.size()==54
+	var locked=[] if v6 else [0,1,6,7,42,49,60,61]
 	var errors=0
 	var ng=0
 	var bad=[]
@@ -29,7 +30,7 @@ func run():
 			if (leaf[0].global_position.distance_to(g.at)>4.) or (leaf[2]==0. and k not in locked):bad.append(k)
 		if yard.near_gate(g.at)!=k:bad.append(["near",k])
 	print("A12 total ",yard.gates.size()," leaves ",ng," failures ",bad)
-	if not bad.is_empty() or ng!=110 or yard.gates.size()!=62:errors+=1
+	if not bad.is_empty() or ng!=(94 if v6 else 110) or yard.gates.size()!=(54 if v6 else 62):errors+=1
 	for opened in [false,true]:
 		for k in yard.gates:
 			if k not in locked:yard.set_open(k,opened,0.)

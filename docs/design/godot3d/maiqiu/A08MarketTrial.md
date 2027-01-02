@@ -42,8 +42,8 @@ Godot 4.6.3，RTX 3090，Compatibility，高画质，窗口 1400 × 875，16:00�
 在仓库根目录使用 Python 3 和 Godot 4.6.3。将 GODOT 换成程序路径，设计版本须在本地 Git 中可读。每个命令使用独立的空目录。每次会先导入原件，运行独立的 62 道院门检查，再在游戏内测试原版和候选，加 --time 时将帧间隔以微秒保存到 CSV。带 --walk 的三项预期返回非零退出码，并列出未通过的门。
 
 ```
-python tools/country/maiqiu_trial.py GODOT trial-capped --time
-python tools/country/maiqiu_trial.py GODOT trial-uncapped --time --uncapped --walk
-python tools/country/maiqiu_trial.py GODOT trial-clear55 --walk --clear55
-python tools/country/maiqiu_trial.py GODOT trial-parking --walk --clear55 --bay43
+python tools/country/maiqiu_trial.py GODOT --design 73e3bd9bb22 trial-capped --time
+python tools/country/maiqiu_trial.py GODOT --design 73e3bd9bb22 trial-uncapped --time --uncapped --walk
+python tools/country/maiqiu_trial.py GODOT --design 73e3bd9bb22 trial-clear55 --walk --clear55
+python tools/country/maiqiu_trial.py GODOT --design 73e3bd9bb22 trial-parking --walk --clear55 --bay43
 ```

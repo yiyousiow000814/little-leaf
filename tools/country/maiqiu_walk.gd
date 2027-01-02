@@ -45,7 +45,8 @@ func run():
 		walk.leave()
 	var blocked=[]
 	var tested=0
-	var locked=[0,1,6,7,42,49,60,61]
+	var v6=yard.gates.size()==54
+	var locked=[] if v6 else [0,1,6,7,42,49,60,61]
 	for id in yard.gates:
 		if id not in locked:yard.set_open(id,true,0.)
 	for id in yard.gates:
@@ -76,7 +77,7 @@ func run():
 				break
 			walk.leave()
 		if not failures.is_empty():blocked.append(id)
-		if failures.is_empty() and id not in [43,55]:continue
+		if failures.is_empty() and id not in [42,43,55]:continue
 		# Scan each approach from -1.20 m to +2 m. A missing ray is not
 		# necessarily a void. The player then uses the game's height map.
 		var side=dir.cross(Vector3.UP)
@@ -98,7 +99,7 @@ func run():
 			await RenderingServer.frame_post_draw
 			var file=pack.get_base_dir()+"/g"+str(id)+"_"+str(s)+".jpg"
 			if root.get_texture().get_image().save_jpg(file,.97)!=OK:errors+=1
-	if tested!=54 or yard.gates.size()!=62:errors+=1
+	if tested!=54 or yard.gates.size()!=(54 if v6 else 62):errors+=1
 	print("A12 ",tested," open, blocked ",blocked.size()," ",blocked)
 	world.queue_free()
 	await process_frame

@@ -7,6 +7,7 @@ Run from repository root with Python 3, Godot 4.6.3 and a fetched #740.
 
 import argparse
 import hashlib
+import json
 import os
 import subprocess as sp
 import sys
@@ -22,7 +23,7 @@ parser.add_argument(
     action="store_true",
     help="disable the project 60 fps cap during the comparison",
 )
-parser.add_argument("--design", default="73e3bd9bb22")
+parser.add_argument("--design", default="39382ab53e1")
 parser.add_argument(
     "--walk",
     action="store_true",
@@ -72,6 +73,27 @@ def pullset(root, prefix, allow=lambda k: True):
 
 
 pullset(stage, "麦丘村/整平的地/Godot")
+gate_rows = json.loads((stage / "整平/麦丘村/院门.json").read_bytes())
+if len(gate_rows) == 54:
+    if args.clear55:
+        parser.error(
+            "--clear55 applies to v5 only. In v6 bay 55 keeps its posts and car."
+        )
+    if {int(row["号"]) for row in gate_rows} != set(range(64)) - {
+        7,
+        12,
+        22,
+        25,
+        49,
+        50,
+        52,
+        55,
+        47,
+        57,
+    }:
+        raise ValueError("Check v6 gate numbers against the design")
+elif len(gate_rows) != 62:
+    raise ValueError("Unknown A12 release")
 pullset(stage, "麦丘村/人行道/模型")
 pullset(
     stage,
@@ -94,10 +116,14 @@ pullset(
 pullset(d / "refs", "麦丘村/十一家/图", lambda k: "11059" in k)
 sp.run([args.godot, "--headless", "--path", stage, "--import"], check=True)
 scripts = Path(__file__).resolve().parent
-sp.run(
+gate_check = sp.run(
     [args.godot, "--path", stage, "--script", scripts / "yard_gate_check.gd"],
-    check=True,
+    check=False,
 )
+# A clearance failure needs a second observation with the actual player.
+# Keep the failure in the combined exit status, even if that walk succeeds.
+if gate_check.returncode not in (0, 1) or not args.walk:
+    gate_check.check_returncode()
 
 
 base = {
@@ -225,7 +251,7 @@ for name in ("Market0", "Market1"):
     )
 
 if args.walk:
-    sp.run(
+    walking = sp.run(
         [
             args.godot,
             "--path",
@@ -239,5 +265,7 @@ if args.walk:
             "--",
             d / "mai.zip",
         ],
-        check=True,
+        check=False,
     )
+    print("A12 isolated exit", gate_check.returncode, "player exit", walking.returncode)
+    sys.exit(walking.returncode or gate_check.returncode)
