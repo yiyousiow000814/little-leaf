@@ -9,6 +9,8 @@ var body:StaticBody3D
 var hands=[]
 var lights=[]
 var papers=[]
+var station_coats: Array[ShaderMaterial]=[]
+var material_sky_state: Array=[]
 var bulbs=[]
 var hour=-100.
 
@@ -21,6 +23,8 @@ func _stream(eye):
 			hands.clear()
 			lights.clear()
 			papers.clear()
+			station_coats.clear()
+			material_sky_state.clear()
 			bulbs.clear()
 		return
 	if group:return
@@ -69,20 +73,34 @@ func model(key):
 			if key=="lamp":
 				m.mesh.surface_set_material(s,lamp_surface(kind))
 				continue
-			mat.vertex_color_use_as_albedo=true
-			mat.vertex_color_is_srgb=false
-			mat.metallic=0.
-			var value=.75 if kind in ["paint","stone","rough"] else .90
-			mat.albedo_color=Color(value,value,value)
-			mat.roughness={"wood":.8,"board":.82,"stone":.92,"rough":.95,"glass":.12,"paint":.62}.get(kind,.6)
 			if kind=="lamp_paper" or kind.begins_with("光_"):
-				mat.emission_enabled=true
-				mat.emission=Color("ffd9a0")
-				papers.append(mat)
-			if kind=="glass":
+				# Keep the existing lamp emission and roughness. Only convert the
+				# authored linear vertex albedo to the renderer's output space.
+				var paper:=ShaderMaterial.new()
+				paper.shader=preload("res://terrain/sakura_stop/paper.gdshader")
+				m.mesh.surface_set_material(s,paper)
+				papers.append(paper)
+			elif kind=="glass":
+				mat.vertex_color_use_as_albedo=true
+				mat.vertex_color_is_srgb=false
+				mat.metallic=0.
+				mat.roughness=.12
 				mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 				mat.albedo_color=Color(1,1,1,.46)
 				mat.metallic_specular=.8
+			else:
+				var coat:=ShaderMaterial.new()
+				coat.shader=preload("res://terrain/sakura_stop/station_material.gdshader")
+				coat.set_shader_parameter("shade_sky",Vector3(.68,.69,1.))
+				coat.set_shader_parameter("shade_low",Vector3(.80,.78,.90))
+				coat.set_shader_parameter("lit_k",Vector3(.97,.94,.86))
+				# Follow the author's tex_on contract: textured GLBs only.
+				# Untextured stone/paint uses the shader's default white factor.
+				if mat.albedo_texture:
+					coat.set_shader_parameter("tex",mat.albedo_texture)
+					coat.set_shader_parameter("tex_on",true)
+				m.mesh.surface_set_material(s,coat)
+				station_coats.append(coat)
 	return node
 
 func glow(at,power,radius):
@@ -98,12 +116,23 @@ func glow(at,power,radius):
 
 func _process(_dt):
 	if not group:return
-	var time=get_parent().sky.hour
+	var sky=get_parent().sky
+	# Follow the very same time/weather inputs as the existing tree shader.
+	# This is station-only; the world environment and shared shaders stay intact.
+	var state:Array=[sky.env.tonemap_exposure,sky.env.tonemap_mode==Environment.TONE_MAPPER_ACES,sky.wheat_fill(),sky.wheat_sun()]
+	if material_sky_state!=state:
+		material_sky_state=state
+		for coat in station_coats:
+			coat.set_shader_parameter("exposure",state[0])
+			coat.set_shader_parameter("aces",state[1])
+			coat.set_shader_parameter("day_sky",state[2])
+			coat.set_shader_parameter("sun_k",state[3])
+	var time=sky.hour
 	if absf(hour-time)<.0005:return
 	hour=time
 	var night=1.-smoothstep(-.09,.17,sin((hour-6.)*PI/12.))
 	for b in bulbs:b.set_shader_parameter("lit",night)
-	for p in papers:p.emission_energy_multiplier=night*1.35
+	for p in papers:p.set_shader_parameter("glow_energy",night*1.35)
 	for l in lights:
 		l[0].visible=night>.001
 		l[0].light_energy=night*l[1]
