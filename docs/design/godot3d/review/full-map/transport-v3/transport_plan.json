@@ -1,0 +1,3939 @@
+{
+  "baseline_765": "865de35a8f5ba3dda9bd3f4f6ce9cd7f62e74c38",
+  "author_740": "cd550a02e1cb21732cafb89e80c88a70af2dde3a",
+  "scope": [
+    "B53",
+    "B54",
+    "B28"
+  ],
+  "boat_input": {
+    "moorings_sha": "8e4502dad030d4cbb549332bd747d432583ef82d",
+    "catalog_sha": "821a42bf8dc70e994ed9c94706389fce9e2baa13",
+    "moorings": 329,
+    "dry": 82,
+    "sea": 208,
+    "inland": 39,
+    "types": 23
+  },
+  "boat_type_sentinels": [
+    {
+      "model": 0,
+      "author_name": "北角渔港_拖网渔船",
+      "id": 37,
+      "point": [
+        5029.5,
+        0,
+        1280.87
+      ],
+      "yaw": -1.379,
+      "dry": false,
+      "port": "北角渔港",
+      "num_moorings": 18,
+      "stock_triangles": [
+        45342,
+        4103,
+        1110
+      ],
+      "stock_dimensions": [
+        12.53,
+        4.38,
+        6.35
+      ],
+      "stock_near_m": 59.38935467592592,
+      "stock_mid_m": 197.90635888888886,
+      "stock_near_exit_m": 65.32829014351852,
+      "stock_mid_exit_m": 213.7388676,
+      "reflection_within_m": 150,
+      "source_anchor": "actual moorings.json; runtime slot thresholds decide"
+    },
+    {
+      "model": 1,
+      "author_name": "千层湾_稻船",
+      "id": 64,
+      "point": [
+        23085,
+        0,
+        14819
+      ],
+      "yaw": -2.015,
+      "dry": false,
+      "port": "千层湾",
+      "num_moorings": 29,
+      "stock_triangles": [
+        31708,
+        6314,
+        747
+      ],
+      "stock_dimensions": [
+        7.4,
+        1.91,
+        1.89
+      ],
+      "stock_near_m": 25.445925925925927,
+      "stock_mid_m": 81.52888888888889,
+      "stock_near_exit_m": 27.99051851851852,
+      "stock_mid_exit_m": 88.05120000000001,
+      "reflection_within_m": 150,
+      "source_anchor": "actual moorings.json; runtime slot thresholds decide"
+    },
+    {
+      "model": 2,
+      "author_name": "小叶镇_划桨小船",
+      "id": 215,
+      "point": [
+        11117,
+        0,
+        10262
+      ],
+      "yaw": -1.5,
+      "dry": false,
+      "port": "旧城区",
+      "num_moorings": 40,
+      "stock_triangles": [
+        3647,
+        1309,
+        194
+      ],
+      "stock_dimensions": [
+        4.2,
+        5.27,
+        0.85
+      ],
+      "stock_near_m": 25,
+      "stock_mid_m": 80,
+      "stock_near_exit_m": 27.500000000000004,
+      "stock_mid_exit_m": 86.4,
+      "reflection_within_m": 150,
+      "source_anchor": "actual moorings.json; runtime slot thresholds decide"
+    },
+    {
+      "model": 3,
+      "author_name": "小叶镇_天鹅船",
+      "id": 209,
+      "point": [
+        8623.2,
+        47.0888,
+        7296.9
+      ],
+      "yaw": -3.213,
+      "dry": false,
+      "port": "小叶镇",
+      "num_moorings": 1,
+      "stock_triangles": [
+        7856,
+        2722,
+        468
+      ],
+      "stock_dimensions": [
+        3.88,
+        1.96,
+        2.16
+      ],
+      "stock_near_m": 25,
+      "stock_mid_m": 80,
+      "stock_near_exit_m": 27.500000000000004,
+      "stock_mid_exit_m": 86.4,
+      "reflection_within_m": 150,
+      "source_anchor": "actual moorings.json; runtime slot thresholds decide"
+    },
+    {
+      "model": 4,
+      "author_name": "旧城区_木帆船",
+      "id": 220,
+      "point": [
+        11141,
+        0,
+        10256
+      ],
+      "yaw": 0,
+      "dry": false,
+      "port": "旧城区",
+      "num_moorings": 13,
+      "stock_triangles": [
+        23539,
+        3580,
+        434
+      ],
+      "stock_dimensions": [
+        9.88,
+        2.61,
+        8.7
+      ],
+      "stock_near_m": 41.45056000000001,
+      "stock_mid_m": 136.40192000000002,
+      "stock_near_exit_m": 45.595616000000014,
+      "stock_mid_exit_m": 147.31407360000003,
+      "reflection_within_m": 150,
+      "source_anchor": "actual moorings.json; runtime slot thresholds decide"
+    },
+    {
+      "model": 5,
+      "author_name": "星川_水上巴士",
+      "id": 248,
+      "point": [
+        24819.9,
+        0,
+        10408.9
+      ],
+      "yaw": 1.603,
+      "dry": false,
+      "port": "星川",
+      "num_moorings": 1,
+      "stock_triangles": [
+        35335,
+        5311,
+        1000
+      ],
+      "stock_dimensions": [
+        18.62,
+        5.46,
+        5.67
+      ],
+      "stock_near_m": 60,
+      "stock_mid_m": 200,
+      "stock_near_exit_m": 66,
+      "stock_mid_exit_m": 216,
+      "reflection_within_m": 150,
+      "source_anchor": "actual moorings.json; runtime slot thresholds decide"
+    },
+    {
+      "model": 6,
+      "author_name": "极光湾_冰海渔船",
+      "id": 259,
+      "point": [
+        9879.01,
+        0,
+        756.42
+      ],
+      "yaw": 1.199,
+      "dry": false,
+      "port": "极光湾",
+      "num_moorings": 3,
+      "stock_triangles": [
+        12024,
+        4333,
+        1205
+      ],
+      "stock_dimensions": [
+        9.76,
+        3.62,
+        6
+      ],
+      "stock_near_m": 40.40447999999999,
+      "stock_mid_m": 132.81536,
+      "stock_near_exit_m": 44.444928,
+      "stock_mid_exit_m": 143.4405888,
+      "reflection_within_m": 150,
+      "source_anchor": "actual moorings.json; runtime slot thresholds decide"
+    },
+    {
+      "model": 7,
+      "author_name": "樱花小镇_赏花船",
+      "id": 183,
+      "point": [
+        21585,
+        0,
+        11807.55
+      ],
+      "yaw": 0,
+      "dry": false,
+      "port": "樱花小镇",
+      "num_moorings": 1,
+      "stock_triangles": [
+        14454,
+        4883,
+        1251
+      ],
+      "stock_dimensions": [
+        11.89,
+        3.48,
+        2.63
+      ],
+      "stock_near_m": 56.84958875,
+      "stock_mid_m": 189.19859000000002,
+      "stock_near_exit_m": 62.53454762500001,
+      "stock_mid_exit_m": 204.33447720000004,
+      "reflection_within_m": 150,
+      "source_anchor": "actual moorings.json; runtime slot thresholds decide"
+    },
+    {
+      "model": 8,
+      "author_name": "海边小镇_小渔船",
+      "id": 29,
+      "point": [
+        5015.61,
+        0,
+        1199.95
+      ],
+      "yaw": 4.308,
+      "dry": false,
+      "port": "北角渔港",
+      "num_moorings": 99,
+      "stock_triangles": [
+        25729,
+        6001,
+        364
+      ],
+      "stock_dimensions": [
+        7.21,
+        2.59,
+        3.17
+      ],
+      "stock_near_m": 25.12562375,
+      "stock_mid_m": 80.43071,
+      "stock_near_exit_m": 27.638186125,
+      "stock_mid_exit_m": 86.86516680000001,
+      "reflection_within_m": 150,
+      "source_anchor": "actual moorings.json; runtime slot thresholds decide"
+    },
+    {
+      "model": 9,
+      "author_name": "渡口村_竹排",
+      "id": 13,
+      "point": [
+        16364.31,
+        0,
+        5558.5
+      ],
+      "yaw": -1.342,
+      "dry": false,
+      "port": "东望港",
+      "num_moorings": 4,
+      "stock_triangles": [
+        36830,
+        15514,
+        3404
+      ],
+      "stock_dimensions": [
+        68.01,
+        3.56,
+        1.87
+      ],
+      "stock_near_m": 60,
+      "stock_mid_m": 200,
+      "stock_near_exit_m": 66,
+      "stock_mid_exit_m": 216,
+      "reflection_within_m": 150,
+      "source_anchor": "actual moorings.json; runtime slot thresholds decide"
+    },
+    {
+      "model": 10,
+      "author_name": "湖尾村_小渔船",
+      "id": 91,
+      "point": [
+        5750.8,
+        73.24,
+        5498.43
+      ],
+      "yaw": -2.04,
+      "dry": false,
+      "port": "湖尾村",
+      "num_moorings": 16,
+      "stock_triangles": [
+        7628,
+        3317,
+        699
+      ],
+      "stock_dimensions": [
+        6.16,
+        2.14,
+        1.9
+      ],
+      "stock_near_m": 25,
+      "stock_mid_m": 80,
+      "stock_near_exit_m": 27.500000000000004,
+      "stock_mid_exit_m": 86.4,
+      "reflection_within_m": 150,
+      "source_anchor": "actual moorings.json; runtime slot thresholds decide"
+    },
+    {
+      "model": 11,
+      "author_name": "灯河港_点灯人的船",
+      "id": 332,
+      "point": [
+        23837.6,
+        0,
+        12804.7
+      ],
+      "yaw": 0.175,
+      "dry": false,
+      "port": "灯河港",
+      "num_moorings": 6,
+      "stock_triangles": [
+        30366,
+        5979,
+        914
+      ],
+      "stock_dimensions": [
+        7.57,
+        1.75,
+        1.96
+      ],
+      "stock_near_m": 25.887608750000002,
+      "stock_mid_m": 83.04323000000001,
+      "stock_near_exit_m": 28.476369625000004,
+      "stock_mid_exit_m": 89.68668840000001,
+      "reflection_within_m": 150,
+      "source_anchor": "actual moorings.json; runtime slot thresholds decide"
+    },
+    {
+      "model": 12,
+      "author_name": "热带岛屿_带浮木的窄船",
+      "id": 356,
+      "point": [
+        7029.6,
+        0,
+        15342.9
+      ],
+      "yaw": 2.297,
+      "dry": false,
+      "port": "热带岛屿",
+      "num_moorings": 27,
+      "stock_triangles": [
+        27925,
+        6312,
+        268
+      ],
+      "stock_dimensions": [
+        6.34,
+        2.55,
+        1.33
+      ],
+      "stock_near_m": 25,
+      "stock_mid_m": 80,
+      "stock_near_exit_m": 27.500000000000004,
+      "stock_mid_exit_m": 86.4,
+      "reflection_within_m": 150,
+      "source_anchor": "actual moorings.json; runtime slot thresholds decide"
+    },
+    {
+      "model": 13,
+      "author_name": "盐湾_运盐帆船",
+      "id": 374,
+      "point": [
+        15635.11,
+        0,
+        8683.2
+      ],
+      "yaw": -0.495,
+      "dry": false,
+      "port": "盐湾",
+      "num_moorings": 9,
+      "stock_triangles": [
+        28940,
+        4221,
+        975
+      ],
+      "stock_dimensions": [
+        11.56,
+        3.33,
+        10.31
+      ],
+      "stock_near_m": 54.91968000000001,
+      "stock_mid_m": 182.58176000000003,
+      "stock_near_exit_m": 60.411648000000014,
+      "stock_mid_exit_m": 197.18830080000004,
+      "reflection_within_m": 150,
+      "source_anchor": "actual moorings.json; runtime slot thresholds decide"
+    },
+    {
+      "model": 14,
+      "author_name": "西湾村_正在造的船",
+      "id": 210,
+      "point": [
+        11099,
+        2.9,
+        10236
+      ],
+      "yaw": -1.57,
+      "dry": true,
+      "port": "旧城区",
+      "num_moorings": 9,
+      "stock_triangles": [
+        16600,
+        4776,
+        1062
+      ],
+      "stock_dimensions": [
+        11.66,
+        5.79,
+        3.94
+      ],
+      "stock_near_m": 55.542589259259266,
+      "stock_mid_m": 184.7174488888889,
+      "stock_near_exit_m": 61.096848185185195,
+      "stock_mid_exit_m": 199.4948448,
+      "reflection_within_m": 150,
+      "source_anchor": "actual moorings.json; runtime slot thresholds decide"
+    },
+    {
+      "model": 15,
+      "author_name": "风渡村_帆船",
+      "id": 426,
+      "point": [
+        21297.51,
+        0,
+        8237.3
+      ],
+      "yaw": 3.07,
+      "dry": false,
+      "port": "风渡村",
+      "num_moorings": 11,
+      "stock_triangles": [
+        22228,
+        4875,
+        556
+      ],
+      "stock_dimensions": [
+        8.93,
+        2.68,
+        8.33
+      ],
+      "stock_near_m": 33.53450467592592,
+      "stock_mid_m": 109.26115888888887,
+      "stock_near_exit_m": 36.88795514351852,
+      "stock_mid_exit_m": 118.00205159999999,
+      "reflection_within_m": 150,
+      "source_anchor": "actual moorings.json; runtime slot thresholds decide"
+    },
+    {
+      "model": 16,
+      "author_name": "共用_小渡轮",
+      "id": 82,
+      "point": [
+        1332.54,
+        0,
+        10909.89
+      ],
+      "yaw": -1.298,
+      "dry": false,
+      "port": "西湾村",
+      "num_moorings": 13,
+      "stock_triangles": [
+        48780,
+        9215,
+        2884
+      ],
+      "stock_dimensions": [
+        18.38,
+        5.5,
+        9.66
+      ],
+      "stock_near_m": 60,
+      "stock_mid_m": 200,
+      "stock_near_exit_m": 66,
+      "stock_mid_exit_m": 216,
+      "reflection_within_m": 150,
+      "source_anchor": "actual moorings.json; runtime slot thresholds decide"
+    },
+    {
+      "model": 17,
+      "author_name": "共用_拖船",
+      "id": 227,
+      "point": [
+        11122,
+        0,
+        10352.2
+      ],
+      "yaw": 0,
+      "dry": false,
+      "port": "旧城区",
+      "num_moorings": 6,
+      "stock_triangles": [
+        27642,
+        5030,
+        766
+      ],
+      "stock_dimensions": [
+        16.41,
+        6.51,
+        10.57
+      ],
+      "stock_near_m": 60,
+      "stock_mid_m": 200,
+      "stock_near_exit_m": 66,
+      "stock_mid_exit_m": 216,
+      "reflection_within_m": 150,
+      "source_anchor": "actual moorings.json; runtime slot thresholds decide"
+    },
+    {
+      "model": 18,
+      "author_name": "共用_救援船",
+      "id": 172,
+      "point": [
+        19653.66,
+        0,
+        7924.77
+      ],
+      "yaw": 3.036,
+      "dry": false,
+      "port": "海门村",
+      "num_moorings": 7,
+      "stock_triangles": [
+        20288,
+        4114,
+        1011
+      ],
+      "stock_dimensions": [
+        9.7,
+        3.56,
+        5.8
+      ],
+      "stock_near_m": 39.88374999999999,
+      "stock_mid_m": 131.02999999999997,
+      "stock_near_exit_m": 43.872125,
+      "stock_mid_exit_m": 141.51239999999999,
+      "reflection_within_m": 150,
+      "source_anchor": "actual moorings.json; runtime slot thresholds decide"
+    },
+    {
+      "model": 19,
+      "author_name": "共用_消防船",
+      "id": 175,
+      "point": [
+        20314.22,
+        0,
+        7725.69
+      ],
+      "yaw": -2.293,
+      "dry": false,
+      "port": "长桥镇",
+      "num_moorings": 3,
+      "stock_triangles": [
+        14778,
+        4416,
+        1102
+      ],
+      "stock_dimensions": [
+        18.32,
+        5.56,
+        9.17
+      ],
+      "stock_near_m": 60,
+      "stock_mid_m": 200,
+      "stock_near_exit_m": 66,
+      "stock_mid_exit_m": 216,
+      "reflection_within_m": 150,
+      "source_anchor": "actual moorings.json; runtime slot thresholds decide"
+    },
+    {
+      "model": 20,
+      "author_name": "共用_渡轮",
+      "id": 225,
+      "point": [
+        11130.6,
+        0,
+        10331
+      ],
+      "yaw": 0,
+      "dry": false,
+      "port": "旧城区",
+      "num_moorings": 1,
+      "stock_triangles": [
+        36951,
+        10678,
+        823
+      ],
+      "stock_dimensions": [
+        33.78,
+        8.86,
+        15.72
+      ],
+      "stock_near_m": 60,
+      "stock_mid_m": 200,
+      "stock_near_exit_m": 66,
+      "stock_mid_exit_m": 216,
+      "reflection_within_m": 150,
+      "source_anchor": "actual moorings.json; runtime slot thresholds decide"
+    },
+    {
+      "model": 21,
+      "author_name": "共用_货轮",
+      "id": 149,
+      "point": [
+        11840,
+        0,
+        10226
+      ],
+      "yaw": -3.14,
+      "dry": false,
+      "port": "旧城区",
+      "num_moorings": 4,
+      "stock_triangles": [
+        23629,
+        3632,
+        911
+      ],
+      "stock_dimensions": [
+        101.75,
+        18.3,
+        30.9
+      ],
+      "stock_near_m": 60,
+      "stock_mid_m": 200,
+      "stock_near_exit_m": 66,
+      "stock_mid_exit_m": 216,
+      "reflection_within_m": 150,
+      "source_anchor": "actual moorings.json; runtime slot thresholds decide"
+    },
+    {
+      "model": 22,
+      "author_name": "共用_驳船",
+      "id": 320,
+      "point": [
+        24177.2,
+        0,
+        12818.4
+      ],
+      "yaw": 0.19,
+      "dry": false,
+      "port": "灯河港",
+      "num_moorings": 8,
+      "stock_triangles": [
+        18718,
+        5780,
+        887
+      ],
+      "stock_dimensions": [
+        29.6,
+        6.94,
+        6.22
+      ],
+      "stock_near_m": 60,
+      "stock_mid_m": 200,
+      "stock_near_exit_m": 66,
+      "stock_mid_exit_m": 216,
+      "reflection_within_m": 150,
+      "source_anchor": "actual moorings.json; runtime slot thresholds decide"
+    }
+  ],
+  "boat_density_and_controls": [
+    {
+      "id": 227,
+      "kind": "共用_拖船",
+      "point": [
+        11122,
+        0,
+        10352.2
+      ],
+      "yaw": 0,
+      "dry": false,
+      "port": "旧城区",
+      "n150": 19,
+      "n300": 31
+    },
+    {
+      "id": 137,
+      "kind": "海边小镇_小渔船",
+      "point": [
+        4262.43,
+        11.6648,
+        11538.43
+      ],
+      "yaw": -1.944,
+      "dry": true,
+      "port": "西湾村",
+      "n150": 19,
+      "n300": 27
+    },
+    {
+      "id": 29,
+      "kind": "海边小镇_小渔船",
+      "point": [
+        5015.61,
+        0,
+        1199.95
+      ],
+      "yaw": 4.308,
+      "dry": false,
+      "port": "北角渔港",
+      "n150": 19,
+      "n300": 20
+    },
+    {
+      "id": 356,
+      "kind": "热带岛屿_带浮木的窄船",
+      "point": [
+        7029.6,
+        0,
+        15342.9
+      ],
+      "yaw": 2.297,
+      "dry": false,
+      "port": "热带岛屿",
+      "n150": 18,
+      "n300": 26
+    },
+    {
+      "id": 64,
+      "kind": "千层湾_稻船",
+      "point": [
+        23085,
+        0,
+        14819
+      ],
+      "yaw": -2.015,
+      "dry": false,
+      "port": "千层湾",
+      "n150": 15,
+      "n300": 26
+    },
+    {
+      "id": 272,
+      "kind": "海边小镇_小渔船",
+      "point": [
+        6560,
+        0,
+        11615
+      ],
+      "yaw": -0.3,
+      "dry": false,
+      "port": "海边小镇",
+      "n150": 11,
+      "n300": 17
+    },
+    {
+      "id": 91,
+      "kind": "湖尾村_小渔船",
+      "point": [
+        5750.8,
+        73.24,
+        5498.43
+      ],
+      "yaw": -2.04,
+      "dry": false,
+      "port": "湖尾村",
+      "n150": 9,
+      "n300": 11
+    },
+    {
+      "id": 329,
+      "kind": "北角渔港_拖网渔船",
+      "point": [
+        23818.5,
+        0,
+        12809.2
+      ],
+      "yaw": -2.966,
+      "dry": false,
+      "port": "灯河港",
+      "n150": 8,
+      "n300": 12
+    },
+    {
+      "id": 205,
+      "kind": "小叶镇_划桨小船",
+      "point": [
+        8624.1,
+        47.0888,
+        7290.4
+      ],
+      "yaw": -3.213,
+      "dry": false,
+      "port": "小叶镇",
+      "n150": 5,
+      "n300": 5
+    },
+    {
+      "id": 251,
+      "kind": "小叶镇_划桨小船",
+      "point": [
+        25247.5,
+        11.22,
+        10160.6
+      ],
+      "yaw": -1.57,
+      "dry": false,
+      "port": "星川",
+      "n150": 7,
+      "n300": 7
+    },
+    {
+      "id": 146,
+      "kind": "极光湾_冰海渔船",
+      "point": [
+        8404.36,
+        41.2544,
+        620.27
+      ],
+      "yaw": 0.451,
+      "dry": true,
+      "port": "极光湾",
+      "n150": 1,
+      "n300": 1
+    },
+    {
+      "id": 324,
+      "kind": "共用_消防船",
+      "point": [
+        23990.3,
+        11.0353,
+        13359.8
+      ],
+      "yaw": -4.214,
+      "dry": true,
+      "port": "灯河港",
+      "n150": 1,
+      "n300": 1
+    },
+    {
+      "id": 259,
+      "kind": "极光湾_冰海渔船",
+      "point": [
+        9879.01,
+        0,
+        756.42
+      ],
+      "yaw": 1.199,
+      "dry": false,
+      "port": "极光湾",
+      "n150": 2,
+      "n300": 2
+    },
+    {
+      "id": 225,
+      "kind": "共用_渡轮",
+      "point": [
+        11130.6,
+        0,
+        10331
+      ],
+      "yaw": 0,
+      "dry": false,
+      "port": "旧城区",
+      "n150": 17,
+      "n300": 31
+    },
+    {
+      "id": 248,
+      "kind": "星川_水上巴士",
+      "point": [
+        24819.9,
+        0,
+        10408.9
+      ],
+      "yaw": 1.603,
+      "dry": false,
+      "port": "星川",
+      "n150": 1,
+      "n300": 1
+    },
+    {
+      "id": 82,
+      "kind": "共用_小渡轮",
+      "point": [
+        1332.54,
+        0,
+        10909.89
+      ],
+      "yaw": -1.298,
+      "dry": false,
+      "port": "西湾村",
+      "n150": 2,
+      "n300": 2
+    },
+    {
+      "id": 172,
+      "kind": "共用_救援船",
+      "point": [
+        19653.66,
+        0,
+        7924.77
+      ],
+      "yaw": 3.036,
+      "dry": false,
+      "port": "海门村",
+      "n150": 1,
+      "n300": 1
+    },
+    {
+      "id": 149,
+      "kind": "共用_货轮",
+      "point": [
+        11840,
+        0,
+        10226
+      ],
+      "yaw": -3.14,
+      "dry": false,
+      "port": "旧城区",
+      "n150": 1,
+      "n300": 3
+    }
+  ],
+  "car_source_features": {
+    "crane": {
+      "git_blob": "886d6a5ebeefe0f48edadf5b4509ff9372ca0310",
+      "expected_code": "car_he",
+      "features": [
+        {
+          "i": 2632,
+          "k": "car_y",
+          "p": [
+            26176.41,
+            12022.06
+          ],
+          "angle": 2.878
+        },
+        {
+          "i": 2654,
+          "k": "car_y",
+          "p": [
+            26258.44,
+            12466.12
+          ],
+          "angle": 10.21
+        },
+        {
+          "i": 2658,
+          "k": "car_r",
+          "p": [
+            26267.78,
+            12456.78
+          ],
+          "angle": 7.069
+        },
+        {
+          "i": 2660,
+          "k": "car_r",
+          "p": [
+            26270.89,
+            12453.67
+          ],
+          "angle": 7.069
+        },
+        {
+          "i": 2663,
+          "k": "car_g",
+          "p": [
+            26240.41,
+            12466.75
+          ],
+          "angle": 3.927
+        },
+        {
+          "i": 2670,
+          "k": "car_g",
+          "p": [
+            26255.97,
+            12451.2
+          ],
+          "angle": 3.927
+        },
+        {
+          "i": 2672,
+          "k": "car_r",
+          "p": [
+            26259.08,
+            12448.08
+          ],
+          "angle": 3.927
+        },
+        {
+          "i": 2674,
+          "k": "car_r",
+          "p": [
+            26262.19,
+            12444.97
+          ],
+          "angle": 3.927
+        },
+        {
+          "i": 5225,
+          "k": "car_g",
+          "p": [
+            25948.02,
+            11591.51
+          ],
+          "angle": 6.021
+        },
+        {
+          "i": 5227,
+          "k": "car_r",
+          "p": [
+            25948.02,
+            11586.95
+          ],
+          "angle": 9.163
+        },
+        {
+          "i": 5252,
+          "k": "car_r",
+          "p": [
+            25414.37,
+            11948.01
+          ],
+          "angle": 2.577
+        },
+        {
+          "i": 5270,
+          "k": "car_y",
+          "p": [
+            25456.57,
+            11987.45
+          ],
+          "angle": 1.978
+        },
+        {
+          "i": 5273,
+          "k": "car_r",
+          "p": [
+            25463.71,
+            11993.1
+          ],
+          "angle": 1.978
+        },
+        {
+          "i": 5339,
+          "k": "car_g",
+          "p": [
+            25385.58,
+            11676.84
+          ],
+          "angle": 2.855
+        },
+        {
+          "i": 5373,
+          "k": "car_v",
+          "p": [
+            25497.94,
+            11630.57
+          ],
+          "angle": 5.831
+        },
+        {
+          "i": 5389,
+          "k": "car_r",
+          "p": [
+            25375.59,
+            11716.4
+          ],
+          "angle": 6.472
+        },
+        {
+          "i": 5393,
+          "k": "car_w",
+          "p": [
+            25373.94,
+            11725.04
+          ],
+          "angle": 3.33
+        },
+        {
+          "i": 5395,
+          "k": "car_g",
+          "p": [
+            25373.12,
+            11729.37
+          ],
+          "angle": 6.472
+        },
+        {
+          "i": 5424,
+          "k": "car_v",
+          "p": [
+            26073.12,
+            11781.13
+          ],
+          "angle": 6.324
+        },
+        {
+          "i": 5426,
+          "k": "car_r",
+          "p": [
+            26072.94,
+            11785.53
+          ],
+          "angle": 6.324
+        },
+        {
+          "i": 5442,
+          "k": "car_w",
+          "p": [
+            25898.58,
+            11775.88
+          ],
+          "angle": 0.015
+        },
+        {
+          "i": 5489,
+          "k": "car_y",
+          "p": [
+            25811.6,
+            12035.47
+          ],
+          "angle": 1.563
+        },
+        {
+          "i": 5533,
+          "k": "car_g",
+          "p": [
+            26001.79,
+            11998.53
+          ],
+          "angle": -1.554
+        },
+        {
+          "i": 5541,
+          "k": "car_r",
+          "p": [
+            25870.43,
+            12076.03
+          ],
+          "angle": 6.266
+        },
+        {
+          "i": 5557,
+          "k": "car_g",
+          "p": [
+            25721.71,
+            12059.73
+          ],
+          "angle": 4.68
+        },
+        {
+          "i": 5582,
+          "k": "car_w",
+          "p": [
+            25852.96,
+            12391.79
+          ],
+          "angle": 6.245
+        },
+        {
+          "i": 5641,
+          "k": "car_w",
+          "p": [
+            26030.45,
+            11805.23
+          ],
+          "angle": 3.142
+        },
+        {
+          "i": 5675,
+          "k": "car_g",
+          "p": [
+            26061.28,
+            11897.86
+          ],
+          "angle": 4.741
+        },
+        {
+          "i": 5677,
+          "k": "car_r",
+          "p": [
+            26058.75,
+            11880.85
+          ],
+          "angle": 1.599
+        },
+        {
+          "i": 5718,
+          "k": "car_g",
+          "p": [
+            26062.45,
+            12151.17
+          ],
+          "angle": 1.571
+        },
+        {
+          "i": 5747,
+          "k": "car_y",
+          "p": [
+            26050.71,
+            12193.42
+          ],
+          "angle": 4.647
+        },
+        {
+          "i": 5812,
+          "k": "car_w",
+          "p": [
+            25680.96,
+            12253.15
+          ],
+          "angle": 3.205
+        },
+        {
+          "i": 5814,
+          "k": "car_r",
+          "p": [
+            25891.31,
+            12080.46
+          ],
+          "angle": -0.018
+        },
+        {
+          "i": 5835,
+          "k": "car_w",
+          "p": [
+            25800.81,
+            12255.39
+          ],
+          "angle": 0.044
+        },
+        {
+          "i": 5837,
+          "k": "car_w",
+          "p": [
+            25800.72,
+            12275.49
+          ],
+          "angle": 3.358
+        },
+        {
+          "i": 5857,
+          "k": "car_y",
+          "p": [
+            26196.55,
+            11799.7
+          ],
+          "angle": 2.944
+        },
+        {
+          "i": 5861,
+          "k": "car_y",
+          "p": [
+            26191.29,
+            11773.4
+          ],
+          "angle": 2.944
+        },
+        {
+          "i": 5901,
+          "k": "car_w",
+          "p": [
+            25919.3,
+            11600.16
+          ],
+          "angle": 0
+        },
+        {
+          "i": 5906,
+          "k": "car_g",
+          "p": [
+            25857.05,
+            11562.3
+          ],
+          "angle": 2.29
+        },
+        {
+          "i": 5912,
+          "k": "car_r",
+          "p": [
+            25782.49,
+            11522.39
+          ],
+          "angle": 1.823
+        },
+        {
+          "i": 5916,
+          "k": "car_g",
+          "p": [
+            25735.62,
+            11514.95
+          ],
+          "angle": 1.623
+        },
+        {
+          "i": 5923,
+          "k": "car_v",
+          "p": [
+            25592.92,
+            11514.03
+          ],
+          "angle": -1.516
+        },
+        {
+          "i": 5925,
+          "k": "car_v",
+          "p": [
+            25568.87,
+            11513.55
+          ],
+          "angle": 1.625
+        },
+        {
+          "i": 5947,
+          "k": "car_y",
+          "p": [
+            25693.77,
+            11541.79
+          ],
+          "angle": 4.68
+        },
+        {
+          "i": 5950,
+          "k": "car_w",
+          "p": [
+            25648.37,
+            11543.03
+          ],
+          "angle": 4.699
+        },
+        {
+          "i": 5952,
+          "k": "car_y",
+          "p": [
+            25622.33,
+            11542.61
+          ],
+          "angle": 1.625
+        },
+        {
+          "i": 5954,
+          "k": "car_v",
+          "p": [
+            25594,
+            11541.56
+          ],
+          "angle": 4.767
+        },
+        {
+          "i": 5956,
+          "k": "car_y",
+          "p": [
+            25570.98,
+            11541.48
+          ],
+          "angle": 4.767
+        },
+        {
+          "i": 5958,
+          "k": "car_y",
+          "p": [
+            25544.51,
+            11540.18
+          ],
+          "angle": 4.714
+        },
+        {
+          "i": 5967,
+          "k": "car_g",
+          "p": [
+            25408.82,
+            11568.45
+          ],
+          "angle": 4.343
+        },
+        {
+          "i": 5972,
+          "k": "car_w",
+          "p": [
+            25300.8,
+            11612.74
+          ],
+          "angle": 0.245
+        },
+        {
+          "i": 5974,
+          "k": "car_w",
+          "p": [
+            25294.08,
+            11636.49
+          ],
+          "angle": 0.245
+        },
+        {
+          "i": 5979,
+          "k": "car_v",
+          "p": [
+            25277.85,
+            11702.36
+          ],
+          "angle": 0.227
+        },
+        {
+          "i": 5986,
+          "k": "car_v",
+          "p": [
+            25300.28,
+            12047.27
+          ],
+          "angle": 6.014
+        },
+        {
+          "i": 5991,
+          "k": "car_v",
+          "p": [
+            25316.88,
+            11663.94
+          ],
+          "angle": 3.387
+        },
+        {
+          "i": 5996,
+          "k": "car_g",
+          "p": [
+            25294.71,
+            11767.06
+          ],
+          "angle": 3.248
+        },
+        {
+          "i": 5998,
+          "k": "car_w",
+          "p": [
+            25295.12,
+            11771.79
+          ],
+          "angle": 3.248
+        },
+        {
+          "i": 6000,
+          "k": "car_y",
+          "p": [
+            25290.84,
+            11819.11
+          ],
+          "angle": 3.203
+        },
+        {
+          "i": 6002,
+          "k": "car_w",
+          "p": [
+            25291.55,
+            11863.71
+          ],
+          "angle": 3.144
+        },
+        {
+          "i": 6004,
+          "k": "car_g",
+          "p": [
+            25292.81,
+            11892.66
+          ],
+          "angle": 3.071
+        },
+        {
+          "i": 6008,
+          "k": "car_w",
+          "p": [
+            25299.88,
+            11937.27
+          ],
+          "angle": 2.971
+        },
+        {
+          "i": 6012,
+          "k": "car_g",
+          "p": [
+            25314.93,
+            12003.94
+          ],
+          "angle": 2.857
+        },
+        {
+          "i": 6014,
+          "k": "car_y",
+          "p": [
+            25321.2,
+            12026.84
+          ],
+          "angle": 2.857
+        },
+        {
+          "i": 6036,
+          "k": "car_y",
+          "p": [
+            25407.67,
+            12070.36
+          ],
+          "angle": 1.72
+        },
+        {
+          "i": 6044,
+          "k": "car_w",
+          "p": [
+            25526.79,
+            12066.02
+          ],
+          "angle": -1.751
+        },
+        {
+          "i": 6095,
+          "k": "car_r",
+          "p": [
+            25702.01,
+            12173.81
+          ],
+          "angle": 4.695
+        },
+        {
+          "i": 6142,
+          "k": "car_y",
+          "p": [
+            25943.64,
+            11879.99
+          ],
+          "angle": 1.655
+        },
+        {
+          "i": 6152,
+          "k": "car_v",
+          "p": [
+            26046.8,
+            11880.51
+          ],
+          "angle": 1.583
+        },
+        {
+          "i": 6160,
+          "k": "car_r",
+          "p": [
+            26183.28,
+            12188.25
+          ],
+          "angle": 1.571
+        },
+        {
+          "i": 6180,
+          "k": "car_y",
+          "p": [
+            25595.87,
+            12273.69
+          ],
+          "angle": 5.007
+        },
+        {
+          "i": 6193,
+          "k": "car_w",
+          "p": [
+            26369.81,
+            12547.45
+          ],
+          "angle": 1.577
+        },
+        {
+          "i": 6200,
+          "k": "car_r",
+          "p": [
+            26292.91,
+            12540.3
+          ],
+          "angle": 5.111
+        },
+        {
+          "i": 6205,
+          "k": "car_r",
+          "p": [
+            26381.31,
+            12578.61
+          ],
+          "angle": 1.537
+        },
+        {
+          "i": 6211,
+          "k": "car_g",
+          "p": [
+            26357.93,
+            12598.15
+          ],
+          "angle": 4.741
+        },
+        {
+          "i": 6233,
+          "k": "car_v",
+          "p": [
+            25531.41,
+            12131.76
+          ],
+          "angle": 4.74
+        },
+        {
+          "i": 6239,
+          "k": "car_w",
+          "p": [
+            25506.96,
+            11953.82
+          ],
+          "angle": 1.752
+        },
+        {
+          "i": 6248,
+          "k": "car_y",
+          "p": [
+            25581.61,
+            12006.2
+          ],
+          "angle": 4.713
+        },
+        {
+          "i": 6253,
+          "k": "car_y",
+          "p": [
+            26176.84,
+            11463.72
+          ],
+          "angle": 4.664
+        },
+        {
+          "i": 6255,
+          "k": "car_r",
+          "p": [
+            26303.33,
+            12522.39
+          ],
+          "angle": 1.97
+        },
+        {
+          "i": 6259,
+          "k": "car_g",
+          "p": [
+            25947.87,
+            12504.92
+          ],
+          "angle": 1.742
+        },
+        {
+          "i": 6261,
+          "k": "car_y",
+          "p": [
+            25643.24,
+            11540.41
+          ],
+          "angle": 4.699
+        },
+        {
+          "i": 6268,
+          "k": "car_w",
+          "p": [
+            25507.81,
+            12245.64
+          ],
+          "angle": 4.933
+        },
+        {
+          "i": 6270,
+          "k": "car_v",
+          "p": [
+            25543.66,
+            12175.9
+          ],
+          "angle": -1.59
+        },
+        {
+          "i": 6272,
+          "k": "car_v",
+          "p": [
+            25454.6,
+            12221.34
+          ],
+          "angle": 5.417
+        },
+        {
+          "i": 6276,
+          "k": "car_r",
+          "p": [
+            26387.58,
+            12529.63
+          ],
+          "angle": -1.46
+        },
+        {
+          "i": 6280,
+          "k": "car_r",
+          "p": [
+            26234.3,
+            12529.35
+          ],
+          "angle": 4.741
+        },
+        {
+          "i": 6283,
+          "k": "car_v",
+          "p": [
+            25440.28,
+            12173.62
+          ],
+          "angle": 0.077
+        },
+        {
+          "i": 6290,
+          "k": "car_g",
+          "p": [
+            25567.21,
+            12063.31
+          ],
+          "angle": -1.712
+        },
+        {
+          "i": 6293,
+          "k": "car_w",
+          "p": [
+            25570.87,
+            12062.79
+          ],
+          "angle": -1.712
+        },
+        {
+          "i": 6298,
+          "k": "car_g",
+          "p": [
+            25582.99,
+            12061.49
+          ],
+          "angle": 1.536
+        },
+        {
+          "i": 6300,
+          "k": "car_y",
+          "p": [
+            25586.69,
+            12061.36
+          ],
+          "angle": 1.536
+        },
+        {
+          "i": 6303,
+          "k": "car_r",
+          "p": [
+            25594.09,
+            12061.11
+          ],
+          "angle": -1.605
+        },
+        {
+          "i": 6307,
+          "k": "car_r",
+          "p": [
+            25605.22,
+            12060.73
+          ],
+          "angle": -1.601
+        },
+        {
+          "i": 6310,
+          "k": "car_w",
+          "p": [
+            25613.21,
+            12060.87
+          ],
+          "angle": -1.544
+        },
+        {
+          "i": 6314,
+          "k": "car_g",
+          "p": [
+            25801.43,
+            11739.02
+          ],
+          "angle": 0.891
+        },
+        {
+          "i": 6320,
+          "k": "car_y",
+          "p": [
+            26165.01,
+            11947.72
+          ],
+          "angle": 3.075
+        },
+        {
+          "i": 6326,
+          "k": "car_v",
+          "p": [
+            26192.1,
+            11909.61
+          ],
+          "angle": 1.835
+        },
+        {
+          "i": 6328,
+          "k": "car_v",
+          "p": [
+            26193.77,
+            11903.43
+          ],
+          "angle": 1.835
+        },
+        {
+          "i": 6333,
+          "k": "car_r",
+          "p": [
+            26199.79,
+            11855.11
+          ],
+          "angle": 1.373
+        },
+        {
+          "i": 6529,
+          "k": "car_w",
+          "p": [
+            26450.22,
+            12574.49
+          ],
+          "angle": 5.339
+        },
+        {
+          "i": 7273,
+          "k": "car_g",
+          "p": [
+            25798.98,
+            12036.04
+          ],
+          "angle": 1.563
+        },
+        {
+          "i": 7322,
+          "k": "car_w",
+          "p": [
+            25988.6,
+            12217.42
+          ],
+          "angle": 3.163
+        },
+        {
+          "i": 7329,
+          "k": "car_v",
+          "p": [
+            26010.39,
+            12215.82
+          ],
+          "angle": 0.021
+        },
+        {
+          "i": 7332,
+          "k": "car_g",
+          "p": [
+            26008.84,
+            12278.74
+          ],
+          "angle": 0.021
+        },
+        {
+          "i": 7349,
+          "k": "car_y",
+          "p": [
+            25800.48,
+            12190.83
+          ],
+          "angle": 0
+        },
+        {
+          "i": 7372,
+          "k": "car_r",
+          "p": [
+            25809.23,
+            11558.53
+          ],
+          "angle": 2.093
+        },
+        {
+          "i": 7393,
+          "k": "car_w",
+          "p": [
+            25368.93,
+            12089.64
+          ],
+          "angle": 1.75
+        },
+        {
+          "i": 7427,
+          "k": "car_g",
+          "p": [
+            26381.52,
+            12528.57
+          ],
+          "angle": 4.719
+        },
+        {
+          "i": 7431,
+          "k": "car_g",
+          "p": [
+            26331.38,
+            12531.41
+          ],
+          "angle": 1.516
+        },
+        {
+          "i": 7437,
+          "k": "car_g",
+          "p": [
+            26404.03,
+            12550.06
+          ],
+          "angle": -1.558
+        },
+        {
+          "i": 7449,
+          "k": "car_y",
+          "p": [
+            26246.34,
+            12510.44
+          ],
+          "angle": 4.786
+        },
+        {
+          "i": 7455,
+          "k": "car_v",
+          "p": [
+            26283.98,
+            12535.61
+          ],
+          "angle": 1.905
+        },
+        {
+          "i": 7459,
+          "k": "car_r",
+          "p": [
+            26256.18,
+            12530.45
+          ],
+          "angle": -1.487
+        },
+        {
+          "i": 7465,
+          "k": "car_g",
+          "p": [
+            26353.72,
+            12579.12
+          ],
+          "angle": 4.741
+        },
+        {
+          "i": 7467,
+          "k": "car_r",
+          "p": [
+            26339.83,
+            12579.48
+          ],
+          "angle": 1.604
+        },
+        {
+          "i": 7473,
+          "k": "car_b",
+          "p": [
+            26283.52,
+            12574.63
+          ],
+          "angle": 4.802
+        },
+        {
+          "i": 7481,
+          "k": "car_w",
+          "p": [
+            26273.37,
+            12589.93
+          ],
+          "angle": -1.481
+        },
+        {
+          "i": 7488,
+          "k": "car_y",
+          "p": [
+            26241.8,
+            12578.57
+          ],
+          "angle": 0.952
+        },
+        {
+          "i": 7494,
+          "k": "car_y",
+          "p": [
+            26196.09,
+            12629.31
+          ],
+          "angle": 3.247
+        },
+        {
+          "i": 7498,
+          "k": "car_r",
+          "p": [
+            26241.23,
+            12597.46
+          ],
+          "angle": 0.948
+        },
+        {
+          "i": 7501,
+          "k": "car_y",
+          "p": [
+            26230.64,
+            12603.68
+          ],
+          "angle": 0.938
+        },
+        {
+          "i": 7505,
+          "k": "car_g",
+          "p": [
+            26219.02,
+            12612.36
+          ],
+          "angle": 0.462
+        },
+        {
+          "i": 7510,
+          "k": "car_y",
+          "p": [
+            25843.31,
+            12096.89
+          ],
+          "angle": 4.679
+        },
+        {
+          "i": 7602,
+          "k": "car_b",
+          "p": [
+            25740.21,
+            11540.24
+          ],
+          "angle": 1.619
+        },
+        {
+          "i": 7611,
+          "k": "car_y",
+          "p": [
+            25540.06,
+            11536.71
+          ],
+          "angle": 1.573
+        },
+        {
+          "i": 7630,
+          "k": "car_y",
+          "p": [
+            25303.29,
+            12051.42
+          ],
+          "angle": 2.873
+        },
+        {
+          "i": 7640,
+          "k": "car_r",
+          "p": [
+            25307.62,
+            11686.78
+          ],
+          "angle": 0.23
+        },
+        {
+          "i": 7657,
+          "k": "car_v",
+          "p": [
+            25363.63,
+            12088.69
+          ],
+          "angle": 1.745
+        },
+        {
+          "i": 7692,
+          "k": "car_b",
+          "p": [
+            25443.61,
+            12201.22
+          ],
+          "angle": 2.728
+        },
+        {
+          "i": 7709,
+          "k": "car_y",
+          "p": [
+            26272.13,
+            12532.48
+          ],
+          "angle": -1.44
+        },
+        {
+          "i": 7716,
+          "k": "car_b",
+          "p": [
+            26214.49,
+            12597.5
+          ],
+          "angle": 4.088
+        },
+        {
+          "i": 7927,
+          "k": "car_v",
+          "p": [
+            26432.37,
+            12560.97
+          ],
+          "angle": 1.628
+        },
+        {
+          "i": 7939,
+          "k": "car_w",
+          "p": [
+            25942.23,
+            11645.53
+          ],
+          "angle": -0.996
+        },
+        {
+          "i": 7944,
+          "k": "car_y",
+          "p": [
+            25767.11,
+            12171.76
+          ],
+          "angle": 1.56
+        },
+        {
+          "i": 7950,
+          "k": "car_y",
+          "p": [
+            25879.99,
+            11587.35
+          ],
+          "angle": -0.807
+        },
+        {
+          "i": 7954,
+          "k": "car_y",
+          "p": [
+            25789.07,
+            11526.51
+          ],
+          "angle": -1.282
+        },
+        {
+          "i": 7957,
+          "k": "car_r",
+          "p": [
+            25599.42,
+            11517.23
+          ],
+          "angle": -1.52
+        },
+        {
+          "i": 7959,
+          "k": "car_v",
+          "p": [
+            25546.42,
+            11515.16
+          ],
+          "angle": -1.548
+        },
+        {
+          "i": 7963,
+          "k": "car_g",
+          "p": [
+            25908.6,
+            11644.28
+          ],
+          "angle": 2.327
+        },
+        {
+          "i": 7970,
+          "k": "car_r",
+          "p": [
+            25414.81,
+            11561.84
+          ],
+          "angle": 1.2
+        },
+        {
+          "i": 7973,
+          "k": "car_r",
+          "p": [
+            25325.44,
+            11611.72
+          ],
+          "angle": 0.243
+        },
+        {
+          "i": 7978,
+          "k": "car_v",
+          "p": [
+            25288.75,
+            11884.51
+          ],
+          "angle": -0.062
+        },
+        {
+          "i": 7983,
+          "k": "car_w",
+          "p": [
+            25405.64,
+            12095.1
+          ],
+          "angle": 1.724
+        },
+        {
+          "i": 7991,
+          "k": "car_r",
+          "p": [
+            25545.16,
+            12131.15
+          ],
+          "angle": 1.598
+        }
+      ]
+    },
+    "maple": {
+      "git_blob": "1f74b6ecfa76ca85fc2fa92c289461ba8cdbd2f0",
+      "expected_code": "car_feng",
+      "features": [
+        {
+          "i": 9742,
+          "k": "car_g",
+          "p": [
+            25247.63,
+            7100.94
+          ],
+          "angle": 3.735
+        },
+        {
+          "i": 9743,
+          "k": "car_r",
+          "p": [
+            25230.06,
+            7100.8
+          ],
+          "angle": 5.306
+        },
+        {
+          "i": 9848,
+          "k": "car_r",
+          "p": [
+            24097.06,
+            6527.4
+          ],
+          "angle": 4.71
+        },
+        {
+          "i": 9851,
+          "k": "car_y",
+          "p": [
+            24097.14,
+            6563.1
+          ],
+          "angle": 7.852
+        },
+        {
+          "i": 9853,
+          "k": "car_g",
+          "p": [
+            24101.54,
+            6563.09
+          ],
+          "angle": 7.852
+        },
+        {
+          "i": 9855,
+          "k": "car_y",
+          "p": [
+            24105.94,
+            6563.08
+          ],
+          "angle": 10.993
+        },
+        {
+          "i": 9859,
+          "k": "car_r",
+          "p": [
+            24097.11,
+            6550.8
+          ],
+          "angle": 4.71
+        },
+        {
+          "i": 9861,
+          "k": "car_v",
+          "p": [
+            24101.51,
+            6550.79
+          ],
+          "angle": 4.71
+        },
+        {
+          "i": 9914,
+          "k": "car_y",
+          "p": [
+            24264.4,
+            7074.01
+          ],
+          "angle": 7.33
+        },
+        {
+          "i": 9917,
+          "k": "car_g",
+          "p": [
+            24279.64,
+            7074.01
+          ],
+          "angle": 7.33
+        },
+        {
+          "i": 9920,
+          "k": "car_r",
+          "p": [
+            24289.8,
+            7074.01
+          ],
+          "angle": 7.33
+        },
+        {
+          "i": 9923,
+          "k": "car_y",
+          "p": [
+            24299.96,
+            7074.01
+          ],
+          "angle": 7.33
+        },
+        {
+          "i": 9971,
+          "k": "car_w",
+          "p": [
+            24714.6,
+            7180.45
+          ],
+          "angle": 10.996
+        },
+        {
+          "i": 9977,
+          "k": "car_y",
+          "p": [
+            24736.6,
+            7180.45
+          ],
+          "angle": 7.854
+        },
+        {
+          "i": 9979,
+          "k": "car_g",
+          "p": [
+            24749.8,
+            7180.45
+          ],
+          "angle": 7.854
+        },
+        {
+          "i": 14003,
+          "k": "car_r",
+          "p": [
+            24324.25,
+            7143.89
+          ],
+          "angle": 10.738
+        },
+        {
+          "i": 14019,
+          "k": "car_w",
+          "p": [
+            25587.76,
+            6775.44
+          ],
+          "angle": 4.98
+        },
+        {
+          "i": 14021,
+          "k": "car_y",
+          "p": [
+            25584.14,
+            6771.87
+          ],
+          "angle": 8.121
+        },
+        {
+          "i": 14023,
+          "k": "car_v",
+          "p": [
+            25579,
+            6784.1
+          ],
+          "angle": 2.885
+        },
+        {
+          "i": 14048,
+          "k": "car_v",
+          "p": [
+            24734.68,
+            7138.22
+          ],
+          "angle": 7.592
+        },
+        {
+          "i": 14081,
+          "k": "car_y",
+          "p": [
+            24042.03,
+            6650.28
+          ],
+          "angle": 6.243
+        },
+        {
+          "i": 14083,
+          "k": "car_r",
+          "p": [
+            24042.21,
+            6654.68
+          ],
+          "angle": 6.243
+        },
+        {
+          "i": 14097,
+          "k": "car_r",
+          "p": [
+            24376.99,
+            7138.45
+          ],
+          "angle": 10.996
+        },
+        {
+          "i": 14100,
+          "k": "car_v",
+          "p": [
+            24381.39,
+            7138.45
+          ],
+          "angle": 7.854
+        },
+        {
+          "i": 14111,
+          "k": "car_r",
+          "p": [
+            25642.6,
+            6731.79
+          ],
+          "angle": 7.113
+        },
+        {
+          "i": 14130,
+          "k": "car_g",
+          "p": [
+            24130.77,
+            6659.99
+          ],
+          "angle": 3.139
+        },
+        {
+          "i": 14180,
+          "k": "car_r",
+          "p": [
+            24145.13,
+            6602.68
+          ],
+          "angle": 3.139
+        },
+        {
+          "i": 14197,
+          "k": "car_g",
+          "p": [
+            24250.85,
+            6601.9
+          ],
+          "angle": 0
+        },
+        {
+          "i": 14275,
+          "k": "car_w",
+          "p": [
+            25142.46,
+            6667.78
+          ],
+          "angle": 3.127
+        },
+        {
+          "i": 14289,
+          "k": "car_w",
+          "p": [
+            25200.34,
+            6654.18
+          ],
+          "angle": 6.255
+        },
+        {
+          "i": 14325,
+          "k": "car_r",
+          "p": [
+            25140.94,
+            6621.55
+          ],
+          "angle": 1.575
+        },
+        {
+          "i": 14341,
+          "k": "car_v",
+          "p": [
+            24163.78,
+            7061.1
+          ],
+          "angle": 1.571
+        },
+        {
+          "i": 14353,
+          "k": "car_w",
+          "p": [
+            24230.98,
+            7081.13
+          ],
+          "angle": 0.002
+        },
+        {
+          "i": 14384,
+          "k": "car_w",
+          "p": [
+            24491.45,
+            7076.44
+          ],
+          "angle": 3.142
+        },
+        {
+          "i": 14404,
+          "k": "car_g",
+          "p": [
+            24609.65,
+            7073.64
+          ],
+          "angle": 3.144
+        },
+        {
+          "i": 14486,
+          "k": "car_g",
+          "p": [
+            25018.39,
+            7077.72
+          ],
+          "angle": 3.071
+        },
+        {
+          "i": 14516,
+          "k": "car_w",
+          "p": [
+            25014.76,
+            7016.77
+          ],
+          "angle": 3.096
+        },
+        {
+          "i": 14612,
+          "k": "car_v",
+          "p": [
+            24467.9,
+            6942.4
+          ],
+          "angle": 6.283
+        },
+        {
+          "i": 14654,
+          "k": "car_g",
+          "p": [
+            24512.71,
+            6779.75
+          ],
+          "angle": 4.712
+        },
+        {
+          "i": 14662,
+          "k": "car_y",
+          "p": [
+            24492.1,
+            6858.9
+          ],
+          "angle": 3.142
+        },
+        {
+          "i": 14691,
+          "k": "car_w",
+          "p": [
+            24648.45,
+            6171.22
+          ],
+          "angle": 6.031
+        },
+        {
+          "i": 14693,
+          "k": "car_w",
+          "p": [
+            24629.26,
+            6177.31
+          ],
+          "angle": 1.571
+        },
+        {
+          "i": 14713,
+          "k": "car_v",
+          "p": [
+            24647.26,
+            6338.09
+          ],
+          "angle": 1.571
+        },
+        {
+          "i": 14752,
+          "k": "car_w",
+          "p": [
+            24956.58,
+            7172.52
+          ],
+          "angle": 5.997
+        },
+        {
+          "i": 14765,
+          "k": "car_w",
+          "p": [
+            24680.79,
+            6252.19
+          ],
+          "angle": 3.08
+        },
+        {
+          "i": 14784,
+          "k": "car_y",
+          "p": [
+            24743.24,
+            6393.7
+          ],
+          "angle": 5.964
+        },
+        {
+          "i": 14790,
+          "k": "car_v",
+          "p": [
+            24874.73,
+            6697.35
+          ],
+          "angle": 2.566
+        },
+        {
+          "i": 14792,
+          "k": "car_w",
+          "p": [
+            24935.32,
+            6822.31
+          ],
+          "angle": 5.875
+        },
+        {
+          "i": 14841,
+          "k": "car_w",
+          "p": [
+            24772.28,
+            6414.95
+          ],
+          "angle": 2.797
+        },
+        {
+          "i": 14847,
+          "k": "car_w",
+          "p": [
+            24783.87,
+            6447.23
+          ],
+          "angle": 2.797
+        },
+        {
+          "i": 14854,
+          "k": "car_v",
+          "p": [
+            24808.55,
+            6480.38
+          ],
+          "angle": 1.577
+        },
+        {
+          "i": 14889,
+          "k": "car_g",
+          "p": [
+            25020.06,
+            7086.82
+          ],
+          "angle": 2.989
+        },
+        {
+          "i": 14910,
+          "k": "car_v",
+          "p": [
+            24194.5,
+            6218.36
+          ],
+          "angle": -0.014
+        },
+        {
+          "i": 15138,
+          "k": "car_r",
+          "p": [
+            24336.05,
+            6500.4
+          ],
+          "angle": 4.712
+        },
+        {
+          "i": 15142,
+          "k": "car_r",
+          "p": [
+            24348.54,
+            6521.38
+          ],
+          "angle": 6.281
+        },
+        {
+          "i": 15163,
+          "k": "car_v",
+          "p": [
+            24610.46,
+            6516.33
+          ],
+          "angle": 3.139
+        },
+        {
+          "i": 15165,
+          "k": "car_g",
+          "p": [
+            24130.34,
+            6460.91
+          ],
+          "angle": 3.139
+        },
+        {
+          "i": 15173,
+          "k": "car_y",
+          "p": [
+            24202.82,
+            6479.6
+          ],
+          "angle": 1.571
+        },
+        {
+          "i": 15268,
+          "k": "car_v",
+          "p": [
+            24817.94,
+            6479.78
+          ],
+          "angle": -1.565
+        },
+        {
+          "i": 15280,
+          "k": "car_y",
+          "p": [
+            24898.58,
+            6480.25
+          ],
+          "angle": 1.577
+        },
+        {
+          "i": 15315,
+          "k": "car_g",
+          "p": [
+            25099.38,
+            6481.42
+          ],
+          "angle": 1.577
+        },
+        {
+          "i": 15317,
+          "k": "car_v",
+          "p": [
+            24130.37,
+            6800.65
+          ],
+          "angle": 3.144
+        },
+        {
+          "i": 15337,
+          "k": "car_r",
+          "p": [
+            24248.91,
+            6794.01
+          ],
+          "angle": 3.143
+        },
+        {
+          "i": 15347,
+          "k": "car_y",
+          "p": [
+            24318.9,
+            6779.75
+          ],
+          "angle": 1.571
+        },
+        {
+          "i": 15399,
+          "k": "car_r",
+          "p": [
+            24590.46,
+            6744.45
+          ],
+          "angle": -3.139
+        },
+        {
+          "i": 15519,
+          "k": "car_g",
+          "p": [
+            24728.41,
+            6939.19
+          ],
+          "angle": 0.002
+        },
+        {
+          "i": 15561,
+          "k": "car_w",
+          "p": [
+            24177.13,
+            6877.46
+          ],
+          "angle": 6.26
+        },
+        {
+          "i": 15581,
+          "k": "car_g",
+          "p": [
+            24313.79,
+            6899.3
+          ],
+          "angle": -1.571
+        },
+        {
+          "i": 15615,
+          "k": "car_w",
+          "p": [
+            24642.31,
+            6877.05
+          ],
+          "angle": 3.108
+        },
+        {
+          "i": 15661,
+          "k": "car_r",
+          "p": [
+            25140.65,
+            6881.83
+          ],
+          "angle": 3.156
+        },
+        {
+          "i": 15675,
+          "k": "car_r",
+          "p": [
+            25199.51,
+            6878.35
+          ],
+          "angle": 0.014
+        },
+        {
+          "i": 15727,
+          "k": "car_g",
+          "p": [
+            24088.26,
+            6640.65
+          ],
+          "angle": 1.571
+        },
+        {
+          "i": 15737,
+          "k": "car_g",
+          "p": [
+            24110.16,
+            6704.93
+          ],
+          "angle": -3.139
+        },
+        {
+          "i": 15762,
+          "k": "car_y",
+          "p": [
+            24109.54,
+            6952.15
+          ],
+          "angle": 0.002
+        },
+        {
+          "i": 15780,
+          "k": "car_w",
+          "p": [
+            24131.13,
+            6386.46
+          ],
+          "angle": -0.002
+        },
+        {
+          "i": 15901,
+          "k": "car_r",
+          "p": [
+            24371.52,
+            6734.06
+          ],
+          "angle": 0.002
+        },
+        {
+          "i": 15931,
+          "k": "car_g",
+          "p": [
+            24390.37,
+            7108.68
+          ],
+          "angle": -1.571
+        },
+        {
+          "i": 15966,
+          "k": "car_g",
+          "p": [
+            24611.13,
+            6386.23
+          ],
+          "angle": 3.139
+        },
+        {
+          "i": 15979,
+          "k": "car_w",
+          "p": [
+            24611.52,
+            6735.13
+          ],
+          "angle": 3.144
+        },
+        {
+          "i": 16002,
+          "k": "car_w",
+          "p": [
+            25200.29,
+            6664.94
+          ],
+          "angle": 6.255
+        },
+        {
+          "i": 16089,
+          "k": "car_v",
+          "p": [
+            25426.88,
+            6611.06
+          ],
+          "angle": 2.313
+        },
+        {
+          "i": 16219,
+          "k": "car_v",
+          "p": [
+            24753.01,
+            7001.92
+          ],
+          "angle": -1.66
+        },
+        {
+          "i": 16233,
+          "k": "car_r",
+          "p": [
+            25124.74,
+            6733.02
+          ],
+          "angle": 3.134
+        },
+        {
+          "i": 16253,
+          "k": "car_g",
+          "p": [
+            25141.26,
+            6803.39
+          ],
+          "angle": 3.149
+        },
+        {
+          "i": 16256,
+          "k": "car_v",
+          "p": [
+            25139.75,
+            6945.19
+          ],
+          "angle": 3.156
+        },
+        {
+          "i": 16428,
+          "k": "car_w",
+          "p": [
+            25815.97,
+            6546.6
+          ],
+          "angle": -2.03
+        },
+        {
+          "i": 16430,
+          "k": "car_y",
+          "p": [
+            25794.36,
+            6586.21
+          ],
+          "angle": 3.2
+        },
+        {
+          "i": 16432,
+          "k": "car_v",
+          "p": [
+            25794,
+            6592.4
+          ],
+          "angle": 3.2
+        },
+        {
+          "i": 16445,
+          "k": "car_v",
+          "p": [
+            25698.73,
+            6715.2
+          ],
+          "angle": 3.933
+        },
+        {
+          "i": 16447,
+          "k": "car_w",
+          "p": [
+            25808.5,
+            6570.19
+          ],
+          "angle": 4.253
+        },
+        {
+          "i": 16457,
+          "k": "car_r",
+          "p": [
+            25872.09,
+            6625.33
+          ],
+          "angle": 0.282
+        },
+        {
+          "i": 16459,
+          "k": "car_g",
+          "p": [
+            25808.92,
+            6547.72
+          ],
+          "angle": 1.112
+        },
+        {
+          "i": 16467,
+          "k": "car_w",
+          "p": [
+            25894.58,
+            6621.37
+          ],
+          "angle": 3.419
+        },
+        {
+          "i": 16475,
+          "k": "car_r",
+          "p": [
+            25740.74,
+            6732.73
+          ],
+          "angle": 1
+        },
+        {
+          "i": 16477,
+          "k": "car_v",
+          "p": [
+            24765.21,
+            6780.9
+          ],
+          "angle": 1.571
+        },
+        {
+          "i": 16485,
+          "k": "car_v",
+          "p": [
+            25499.06,
+            6176.09
+          ],
+          "angle": 5.89
+        },
+        {
+          "i": 16490,
+          "k": "car_r",
+          "p": [
+            24862.6,
+            6980.78
+          ],
+          "angle": 1.482
+        },
+        {
+          "i": 16492,
+          "k": "car_w",
+          "p": [
+            24806,
+            6985.83
+          ],
+          "angle": 4.623
+        },
+        {
+          "i": 16506,
+          "k": "car_r",
+          "p": [
+            25218.17,
+            7065.48
+          ],
+          "angle": 5.234
+        },
+        {
+          "i": 16508,
+          "k": "car_y",
+          "p": [
+            25221.38,
+            7067.33
+          ],
+          "angle": 5.234
+        },
+        {
+          "i": 16510,
+          "k": "car_r",
+          "p": [
+            24994.57,
+            7008.65
+          ],
+          "angle": 3.058
+        },
+        {
+          "i": 16514,
+          "k": "car_g",
+          "p": [
+            24937.87,
+            6928.35
+          ],
+          "angle": 2.805
+        },
+        {
+          "i": 16517,
+          "k": "car_w",
+          "p": [
+            24951.07,
+            6980.16
+          ],
+          "angle": -0.155
+        },
+        {
+          "i": 16519,
+          "k": "car_v",
+          "p": [
+            24589.85,
+            6145.6
+          ],
+          "angle": 0
+        },
+        {
+          "i": 16522,
+          "k": "car_y",
+          "p": [
+            24773.09,
+            6478.75
+          ],
+          "angle": 5.981
+        },
+        {
+          "i": 16524,
+          "k": "car_v",
+          "p": [
+            24938.61,
+            6829.61
+          ],
+          "angle": 2.712
+        },
+        {
+          "i": 16529,
+          "k": "car_w",
+          "p": [
+            24967.47,
+            6893.42
+          ],
+          "angle": 2.74
+        },
+        {
+          "i": 16531,
+          "k": "car_g",
+          "p": [
+            24110.44,
+            6974.37
+          ],
+          "angle": -3.139
+        },
+        {
+          "i": 16533,
+          "k": "car_y",
+          "p": [
+            24110.43,
+            6978.07
+          ],
+          "angle": -3.139
+        },
+        {
+          "i": 16538,
+          "k": "car_y",
+          "p": [
+            24951.65,
+            6983.82
+          ],
+          "angle": 2.986
+        },
+        {
+          "i": 16540,
+          "k": "car_y",
+          "p": [
+            24952.18,
+            6988.12
+          ],
+          "angle": -0.09
+        },
+        {
+          "i": 16542,
+          "k": "car_v",
+          "p": [
+            24952.52,
+            6991.8
+          ],
+          "angle": -0.09
+        },
+        {
+          "i": 16546,
+          "k": "car_v",
+          "p": [
+            24982.99,
+            6937.54
+          ],
+          "angle": 6.014
+        },
+        {
+          "i": 16550,
+          "k": "car_r",
+          "p": [
+            24110.39,
+            6992.87
+          ],
+          "angle": 0.002
+        },
+        {
+          "i": 16553,
+          "k": "car_w",
+          "p": [
+            24110.37,
+            7000.27
+          ],
+          "angle": 0.002
+        },
+        {
+          "i": 16560,
+          "k": "car_v",
+          "p": [
+            24975.27,
+            6918.9
+          ],
+          "angle": 1.571
+        },
+        {
+          "i": 16564,
+          "k": "car_w",
+          "p": [
+            24986.53,
+            6951.34
+          ],
+          "angle": 6.07
+        },
+        {
+          "i": 16567,
+          "k": "car_g",
+          "p": [
+            24988.09,
+            6958.57
+          ],
+          "angle": 2.929
+        },
+        {
+          "i": 16570,
+          "k": "car_w",
+          "p": [
+            24110.37,
+            7003.97
+          ],
+          "angle": 0.002
+        },
+        {
+          "i": 16573,
+          "k": "car_w",
+          "p": [
+            25432.5,
+            6618
+          ],
+          "angle": 2.374
+        },
+        {
+          "i": 16581,
+          "k": "car_r",
+          "p": [
+            24448.4,
+            6491.87
+          ],
+          "angle": 3.142
+        },
+        {
+          "i": 16589,
+          "k": "car_w",
+          "p": [
+            24557.35,
+            6491.87
+          ],
+          "angle": 3.142
+        },
+        {
+          "i": 16594,
+          "k": "car_v",
+          "p": [
+            24475.78,
+            6552.45
+          ],
+          "angle": 4.712
+        },
+        {
+          "i": 16601,
+          "k": "car_r",
+          "p": [
+            24475.78,
+            6644.65
+          ],
+          "angle": 4.712
+        },
+        {
+          "i": 16603,
+          "k": "car_y",
+          "p": [
+            24475.78,
+            6651.05
+          ],
+          "angle": 4.712
+        },
+        {
+          "i": 16605,
+          "k": "car_y",
+          "p": [
+            24475.78,
+            6657.45
+          ],
+          "angle": 4.712
+        },
+        {
+          "i": 16607,
+          "k": "car_w",
+          "p": [
+            24475.78,
+            6663.85
+          ],
+          "angle": 4.712
+        },
+        {
+          "i": 16611,
+          "k": "car_y",
+          "p": [
+            24475.78,
+            6806.5
+          ],
+          "angle": 4.712
+        },
+        {
+          "i": 16616,
+          "k": "car_w",
+          "p": [
+            24475.78,
+            7020.05
+          ],
+          "angle": 4.712
+        },
+        {
+          "i": 16619,
+          "k": "car_y",
+          "p": [
+            24475.78,
+            7063.15
+          ],
+          "angle": 4.712
+        },
+        {
+          "i": 16621,
+          "k": "car_g",
+          "p": [
+            24475.78,
+            7069.55
+          ],
+          "angle": 4.712
+        },
+        {
+          "i": 16628,
+          "k": "car_v",
+          "p": [
+            24484.22,
+            6944.5
+          ],
+          "angle": 1.571
+        },
+        {
+          "i": 16931,
+          "k": "car_v",
+          "p": [
+            25786.22,
+            7659.49
+          ],
+          "angle": 4.743
+        },
+        {
+          "i": 16934,
+          "k": "car_y",
+          "p": [
+            25767.33,
+            7658.81
+          ],
+          "angle": 4.743
+        },
+        {
+          "i": 16935,
+          "k": "car_r",
+          "p": [
+            25761.93,
+            7658.77
+          ],
+          "angle": 7.884
+        },
+        {
+          "i": 16939,
+          "k": "car_r",
+          "p": [
+            25911.66,
+            7389.11
+          ],
+          "angle": -3.073
+        },
+        {
+          "i": 18453,
+          "k": "car_r",
+          "p": [
+            24683.45,
+            6306.15
+          ],
+          "angle": 3.054
+        },
+        {
+          "i": 18459,
+          "k": "car_v",
+          "p": [
+            24700.44,
+            6390.24
+          ],
+          "angle": 6.001
+        },
+        {
+          "i": 18463,
+          "k": "car_y",
+          "p": [
+            24707.88,
+            6160.8
+          ],
+          "angle": -0.224
+        },
+        {
+          "i": 18466,
+          "k": "car_r",
+          "p": [
+            24748.07,
+            6409.87
+          ],
+          "angle": 2.814
+        },
+        {
+          "i": 18484,
+          "k": "car_r",
+          "p": [
+            24326.14,
+            6179.85
+          ],
+          "angle": 4.712
+        },
+        {
+          "i": 18489,
+          "k": "car_g",
+          "p": [
+            24642.5,
+            6339.15
+          ],
+          "angle": 4.712
+        },
+        {
+          "i": 18504,
+          "k": "car_g",
+          "p": [
+            25242.92,
+            6633.27
+          ],
+          "angle": 1.34
+        },
+        {
+          "i": 18523,
+          "k": "car_r",
+          "p": [
+            25509.79,
+            6555.76
+          ],
+          "angle": 1.292
+        },
+        {
+          "i": 18533,
+          "k": "car_y",
+          "p": [
+            25585.81,
+            6523.18
+          ],
+          "angle": 0.959
+        },
+        {
+          "i": 18540,
+          "k": "car_g",
+          "p": [
+            25599.07,
+            6512.86
+          ],
+          "angle": 0.908
+        },
+        {
+          "i": 18552,
+          "k": "car_r",
+          "p": [
+            25272.65,
+            6604.45
+          ],
+          "angle": 4.497
+        },
+        {
+          "i": 18570,
+          "k": "car_v",
+          "p": [
+            25467.84,
+            6547.95
+          ],
+          "angle": 1.065
+        },
+        {
+          "i": 18572,
+          "k": "car_g",
+          "p": [
+            25480,
+            6542.4
+          ],
+          "angle": 4.28
+        },
+        {
+          "i": 18580,
+          "k": "car_y",
+          "p": [
+            25561.59,
+            6514.89
+          ],
+          "angle": 4.135
+        },
+        {
+          "i": 18602,
+          "k": "car_y",
+          "p": [
+            25102.61,
+            6711.19
+          ],
+          "angle": 1.544
+        },
+        {
+          "i": 18606,
+          "k": "car_w",
+          "p": [
+            25175.61,
+            6851.65
+          ],
+          "angle": -1.522
+        },
+        {
+          "i": 18629,
+          "k": "car_b",
+          "p": [
+            25436.35,
+            6622.89
+          ],
+          "angle": 5.713
+        },
+        {
+          "i": 18660,
+          "k": "car_r",
+          "p": [
+            25258.98,
+            6815.79
+          ],
+          "angle": -1.426
+        },
+        {
+          "i": 18663,
+          "k": "car_v",
+          "p": [
+            25778.39,
+            6555.14
+          ],
+          "angle": 3.2
+        },
+        {
+          "i": 18671,
+          "k": "car_v",
+          "p": [
+            25770.51,
+            6628.59
+          ],
+          "angle": 3.241
+        },
+        {
+          "i": 18675,
+          "k": "car_y",
+          "p": [
+            25798.3,
+            6518.68
+          ],
+          "angle": 0.123
+        },
+        {
+          "i": 18685,
+          "k": "car_r",
+          "p": [
+            25789.09,
+            6629.07
+          ],
+          "angle": -3.043
+        },
+        {
+          "i": 18697,
+          "k": "car_g",
+          "p": [
+            25691.8,
+            6695.39
+          ],
+          "angle": 3.933
+        },
+        {
+          "i": 18702,
+          "k": "car_g",
+          "p": [
+            25742.01,
+            6674.67
+          ],
+          "angle": -2.289
+        },
+        {
+          "i": 18717,
+          "k": "car_y",
+          "p": [
+            25881.25,
+            6562.03
+          ],
+          "angle": 5.574
+        },
+        {
+          "i": 18725,
+          "k": "car_w",
+          "p": [
+            25886.28,
+            6640.65
+          ],
+          "angle": 0.32
+        },
+        {
+          "i": 18731,
+          "k": "car_b",
+          "p": [
+            25762.44,
+            6717.4
+          ],
+          "angle": -2.105
+        },
+        {
+          "i": 18734,
+          "k": "car_w",
+          "p": [
+            25744.02,
+            6727.97
+          ],
+          "angle": 1.019
+        },
+        {
+          "i": 18789,
+          "k": "car_v",
+          "p": [
+            24194.39,
+            6231.57
+          ],
+          "angle": 6.269
+        },
+        {
+          "i": 18882,
+          "k": "car_b",
+          "p": [
+            24425.47,
+            6730.49
+          ],
+          "angle": 0.007
+        },
+        {
+          "i": 18887,
+          "k": "car_r",
+          "p": [
+            24411.1,
+            6732.38
+          ],
+          "angle": 0.007
+        },
+        {
+          "i": 18894,
+          "k": "car_g",
+          "p": [
+            24191.52,
+            6870.02
+          ],
+          "angle": 6.26
+        },
+        {
+          "i": 18907,
+          "k": "car_w",
+          "p": [
+            24286.94,
+            6874
+          ],
+          "angle": 0.076
+        },
+        {
+          "i": 18930,
+          "k": "car_v",
+          "p": [
+            24411.68,
+            7012.48
+          ],
+          "angle": 3.117
+        },
+        {
+          "i": 18944,
+          "k": "car_g",
+          "p": [
+            24545.08,
+            6951.74
+          ],
+          "angle": -3.113
+        },
+        {
+          "i": 19021,
+          "k": "car_g",
+          "p": [
+            25879.2,
+            6613.19
+          ],
+          "angle": 3.439
+        },
+        {
+          "i": 19973,
+          "k": "car_y",
+          "p": [
+            24425.3,
+            7026.26
+          ],
+          "angle": 0.029
+        },
+        {
+          "i": 19980,
+          "k": "car_y",
+          "p": [
+            24877.81,
+            6900.23
+          ],
+          "angle": -1.571
+        },
+        {
+          "i": 19987,
+          "k": "car_w",
+          "p": [
+            24423.78,
+            6515.59
+          ],
+          "angle": -0.002
+        },
+        {
+          "i": 20026,
+          "k": "car_v",
+          "p": [
+            24265.04,
+            6586.06
+          ],
+          "angle": 1.569
+        },
+        {
+          "i": 20032,
+          "k": "car_r",
+          "p": [
+            25137.7,
+            6520.22
+          ],
+          "angle": -0.011
+        },
+        {
+          "i": 20037,
+          "k": "car_w",
+          "p": [
+            25779.95,
+            6537.71
+          ],
+          "angle": -3.018
+        }
+      ]
+    }
+  },
+  "car_perf_sites": [
+    {
+      "id": "maple-5056-prior-native",
+      "point": [
+        24557.35,
+        28.31133,
+        6492.05
+      ],
+      "map_feature": 16588,
+      "registration": 5056,
+      "prior_camera": [
+        24562.99972,
+        30.80481,
+        6492.05219
+      ],
+      "near_tree": [
+        24562.55,
+        28.279,
+        6491.9
+      ],
+      "status": "camera ambiguity HOLD; no new camera change"
+    },
+    {
+      "id": "maple-dense-16432",
+      "map_feature_1_based": 16432,
+      "xz": [
+        25794,
+        6592.4
+      ],
+      "near40": 4,
+      "near100": 14
+    },
+    {
+      "id": "maple-dense-16428",
+      "map_feature_1_based": 16428,
+      "xz": [
+        25815.97,
+        6546.6
+      ],
+      "near40": 6,
+      "near100": 13
+    },
+    {
+      "id": "crane-dense-6200",
+      "map_feature_1_based": 6200,
+      "xz": [
+        26292.91,
+        12540.3
+      ],
+      "near40": 7,
+      "near100": 27
+    },
+    {
+      "id": "crane-dense-7709",
+      "map_feature_1_based": 7709,
+      "xz": [
+        26272.13,
+        12532.48
+      ],
+      "near40": 7,
+      "near100": 25
+    }
+  ]
+}
