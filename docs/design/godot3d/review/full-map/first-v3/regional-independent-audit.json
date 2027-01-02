@@ -1,0 +1,3949 @@
+{
+  "schema": "little-leaf-native-v3-independent-regional-image-audit-v1",
+  "review_commit": "342701baf98e51cfe84bacf1c88de80b47a7824b",
+  "author_rules_blob": "0b878fe376ee8acba2e1449409f68ea0d6a43e29",
+  "input_git_blobs": {
+    "samples.json": "9da76b3a6d0068302f15738c07558febaf1caa66",
+    "qa/cities/source.json": "9315d7454c73c84c0741dd92999c34fa905a8c10",
+    "qa/cities/cases.json": "f3b140e6bd7c3d298a2c56d25820e619d199a8da",
+    "measurements.zip": "b8122c1e08c1104b59dfb2bfcd47b56ed9eb119e",
+    "winter0.jpg": "6d0b071ac864b7041864f95ee98c909e6c6fc053",
+    "portal0.jpg": "b4060b838f01ee8e4d825508dc68cb88068fdc72",
+    "notice.jpg": "7854db5423376443f353df7b3eeb04fa392b831b",
+    "day0.jpg": "34d56c4e9a41b23ed93ba48339722eb0d2596342",
+    "day3.jpg": "3f4dd445756336308a9fca507fef6a598393d71c",
+    "day6.jpg": "d2b9b4d6b44168d0667a7240857f1d5f68cf2896",
+    "night0.jpg": "b7242e45c40e903a1f62faa49d52a59818690259",
+    "night3.jpg": "69963cf9637f2f612d12e36b9ecd31cce373a01f",
+    "night6.jpg": "1e4ba59de03b91fa59650411b0025d6cec15ec7d",
+    "roof0.jpg": "706395bd6844d133c015d01776f4cc351284fd9b",
+    "roof1.jpg": "51f9d4030b76a089222148c9728fd8dcf082a2c6",
+    "further0.jpg": "30f1749e5f614b97405ded60020a5d7480ae1aac",
+    "further1.jpg": "6a163b351ed10333850a49a3762d3dedb5333eb9",
+    "test0.jpg": "a29cc53f5a3c4435145632e300e46d17b2038fd8",
+    "clouds0.jpg": "4b1706d9c35abb3733d5db1b37a566b0f4a0b48b",
+    "clouds1.jpg": "0fb19e001c7798b3549fedbabbaeedcc80e7160a",
+    "cities/fogport-stock.jpg": "8ca4e67efe93f11ddb57d7d90f257e9581d0f4f5",
+    "cities/fogport-A.jpg": "ef7e4892447877cf2b3ff124802dca9c90df50aa",
+    "cities/fogport-B.jpg": "38f38c181dbd45f9be04013ec095d4c092c0ba00",
+    "cities/fogport-ref.jpg": "1d9f6271e4b153aeeaeed3fc3703098f940d9dcf",
+    "cities/dukou-stock.jpg": "7a600885839c0b60142de9cb831f70d4c8322a04",
+    "cities/dukou-A.jpg": "25aa6a4da5d4c939caf19b2cb1ffdb6b63b87199",
+    "cities/dukou-B.jpg": "3cd9d126b1fdd917966d614b45cf1f574061d34f",
+    "cities/dukou-ref.jpg": "02086f67728224b1825d7150ae218f49d164d4ba",
+    "cities/dongcha-stock.jpg": "34cf4829e70b52f29a4d774990880393fbc29054",
+    "cities/dongcha-A.jpg": "719a1fb33029925a202d9d3cb72178ab3f679080",
+    "cities/dongcha-B.jpg": "401cb5b900d61ead1bee0bc27f5bdca600c6d28a",
+    "cities/dongcha-ref.jpg": "b030d11f4982083e67d495df88513d785dbddd93",
+    "cities/qiaotou-stock.jpg": "1acda0771fc57975bf0ee02bb44d3099fe7cae53",
+    "cities/qiaotou-A.jpg": "702086f23dd4346a9c4ccb8101de6984e17729e7",
+    "cities/qiaotou-B.jpg": "cc9b3ada6d848e622846583e244c75d815fd68c7",
+    "cities/qiaotou-ref.jpg": "137c0cf89d6edf6a088bb60f6365e11b99dcf749",
+    "cities/huwei-stock.jpg": "53077095940cab035da1d6213ae0f8444e537fd2",
+    "cities/huwei-A.jpg": "9808cbbf75e805c714e312706c79105b98f1244b",
+    "cities/huwei-B.jpg": "487069f46b61420150deebca3e5724de30e6ff8d",
+    "cities/huwei-ref.jpg": "32c63ef04fa9e93931262536dc7f07f20d375300",
+    "cities/nanmai-stock.jpg": "40955e9f5682c58281de4779b441621e6610107a",
+    "cities/nanmai-A.jpg": "428cbdee5e00f878548c5ba4302debe5b27c5f81",
+    "cities/nanmai-B.jpg": "077a1e3e8007fd151f7f80235a7ce765de59ba77",
+    "cities/nanmai-ref.jpg": "2690cec1c88ccced6149679dac65e5f58597b00e",
+    "cities/leaf-stock.jpg": "0062bee02f53dc1194929b40c210a9481344817b",
+    "cities/leaf-A.jpg": "d42ada612e6bc556d96e46411a86e85b0e272c54",
+    "cities/leaf-B.jpg": "cc20b37a0f11b5c86e39d19f19b3504dd3256a6c",
+    "cities/leaf-ref.jpg": "fdca6f69df48bf9cef274df9e10937a131bcee2d",
+    "author-colors.md": "c90972118025185498b36135209e3bdce424afb8"
+  },
+  "method": "Exact original 1600x900 JPEGs. 17x17 integer pixel medians, channel MAE, D65 CIE L*. Full-data pass uses author exemptions. Collage measurements are reduced-size diagnostic proxies not original-image samples.",
+  "regional": {
+    "stock": {
+      "fogport": {
+        "mean_MAE": 83.37037037037038,
+        "mean_limit": 25,
+        "threshold_pass": false,
+        "fail_lightness": 5,
+        "points": [
+          {
+            "label": "right timber wall",
+            "x": 1396,
+            "y": 229,
+            "target_RGB": [
+              238,
+              221,
+              190
+            ],
+            "observed_RGB": [
+              103,
+              86,
+              60
+            ],
+            "mean_abs_RGB_error": 133.33333333333334,
+            "delta_L_star": -51.13702898910458,
+            "lightness_limit": 20,
+            "lightness_fail": true,
+            "published_point_match": true
+          },
+          {
+            "label": "left roof",
+            "x": 218,
+            "y": 356,
+            "target_RGB": [
+              105,
+              127,
+              135
+            ],
+            "observed_RGB": [
+              0,
+              0,
+              12
+            ],
+            "mean_abs_RGB_error": 118.33333333333333,
+            "delta_L_star": -51.51964157219392,
+            "lightness_limit": 20,
+            "lightness_fail": true,
+            "published_point_match": true
+          },
+          {
+            "label": "left red brick gable",
+            "x": 269,
+            "y": 269,
+            "target_RGB": [
+              211,
+              150,
+              127
+            ],
+            "observed_RGB": [
+              35,
+              5,
+              6
+            ],
+            "mean_abs_RGB_error": 147.33333333333334,
+            "delta_L_star": -63.09531296016176,
+            "lightness_limit": 20,
+            "lightness_fail": true,
+            "published_point_match": true
+          },
+          {
+            "label": "left timber wall",
+            "x": 142,
+            "y": 476,
+            "target_RGB": [
+              134,
+              136,
+              164
+            ],
+            "observed_RGB": [
+              3,
+              13,
+              23
+            ],
+            "mean_abs_RGB_error": 131.66666666666666,
+            "delta_L_star": -54.08782218783959,
+            "lightness_limit": 20,
+            "lightness_fail": true,
+            "published_point_match": true
+          },
+          {
+            "label": "sunlit road",
+            "x": 658,
+            "y": 771,
+            "target_RGB": [
+              185,
+              185,
+              177
+            ],
+            "observed_RGB": [
+              222,
+              220,
+              207
+            ],
+            "mean_abs_RGB_error": 34.0,
+            "delta_L_star": 12.64983233460896,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "shaded road",
+            "x": 84,
+            "y": 778,
+            "target_RGB": [
+              114,
+              113,
+              143
+            ],
+            "observed_RGB": [
+              119,
+              124,
+              145
+            ],
+            "mean_abs_RGB_error": 6.0,
+            "delta_L_star": 3.5419859240921454,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "pavement",
+            "x": 1167,
+            "y": 753,
+            "target_RGB": [
+              232,
+              212,
+              180
+            ],
+            "observed_RGB": [
+              243,
+              238,
+              217
+            ],
+            "mean_abs_RGB_error": 24.666666666666668,
+            "delta_L_star": 8.200105368142417,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "low stone wall",
+            "x": 1447,
+            "y": 665,
+            "target_RGB": [
+              189,
+              171,
+              161
+            ],
+            "observed_RGB": [
+              70,
+              54,
+              35
+            ],
+            "mean_abs_RGB_error": 120.66666666666667,
+            "delta_L_star": -47.35187095291334,
+            "lightness_limit": 20,
+            "lightness_fail": true,
+            "published_point_match": true
+          },
+          {
+            "label": "sky",
+            "x": 509,
+            "y": 138,
+            "target_RGB": [
+              130,
+              198,
+              240
+            ],
+            "observed_RGB": [
+              64,
+              161,
+              240
+            ],
+            "mean_abs_RGB_error": 34.333333333333336,
+            "delta_L_star": -12.879578787144737,
+            "lightness_limit": null,
+            "lightness_fail": false,
+            "published_point_match": true
+          }
+        ]
+      },
+      "dukou": {
+        "mean_MAE": 60.8,
+        "mean_limit": 25,
+        "threshold_pass": false,
+        "fail_lightness": 2,
+        "points": [
+          {
+            "label": "roof",
+            "x": 1284,
+            "y": 389,
+            "target_RGB": [
+              175,
+              112,
+              92
+            ],
+            "observed_RGB": [
+              37,
+              0,
+              0
+            ],
+            "mean_abs_RGB_error": 114.0,
+            "delta_L_star": -49.912692290724046,
+            "lightness_limit": 20,
+            "lightness_fail": true,
+            "published_point_match": true
+          },
+          {
+            "label": "white wall",
+            "x": 960,
+            "y": 564,
+            "target_RGB": [
+              205,
+              191,
+              167
+            ],
+            "observed_RGB": [
+              116,
+              84,
+              42
+            ],
+            "mean_abs_RGB_error": 107.0,
+            "delta_L_star": -39.65729403274324,
+            "lightness_limit": 20,
+            "lightness_fail": true,
+            "published_point_match": true
+          },
+          {
+            "label": "rear timber frame wall",
+            "x": 713,
+            "y": 476,
+            "target_RGB": [
+              149,
+              120,
+              94
+            ],
+            "observed_RGB": [
+              112,
+              87,
+              53
+            ],
+            "mean_abs_RGB_error": 37.0,
+            "delta_L_star": -13.786067237412226,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "road",
+            "x": 884,
+            "y": 764,
+            "target_RGB": [
+              180,
+              174,
+              159
+            ],
+            "observed_RGB": [
+              194,
+              187,
+              170
+            ],
+            "mean_abs_RGB_error": 12.666666666666666,
+            "delta_L_star": 4.815726413807738,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sky",
+            "x": 600,
+            "y": 200,
+            "target_RGB": [
+              140,
+              206,
+              242
+            ],
+            "observed_RGB": [
+              75,
+              172,
+              243
+            ],
+            "mean_abs_RGB_error": 33.333333333333336,
+            "delta_L_star": -12.057478486494176,
+            "lightness_limit": null,
+            "lightness_fail": false,
+            "published_point_match": true
+          }
+        ]
+      },
+      "qiaotou": {
+        "mean_MAE": 40.66666666666667,
+        "mean_limit": 20,
+        "threshold_pass": false,
+        "fail_lightness": 3,
+        "points": [
+          {
+            "label": "right stone wall",
+            "x": 1276,
+            "y": 338,
+            "target_RGB": [
+              218,
+              193,
+              142
+            ],
+            "observed_RGB": [
+              173,
+              123,
+              43
+            ],
+            "mean_abs_RGB_error": 71.33333333333333,
+            "delta_L_star": -23.73740995412767,
+            "lightness_limit": 20,
+            "lightness_fail": true,
+            "published_point_match": true
+          },
+          {
+            "label": "left shaded stone wall",
+            "x": 953,
+            "y": 371,
+            "target_RGB": [
+              129,
+              114,
+              99
+            ],
+            "observed_RGB": [
+              146,
+              98,
+              37
+            ],
+            "mean_abs_RGB_error": 31.666666666666668,
+            "delta_L_star": -3.403827854654679,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "roof",
+            "x": 989,
+            "y": 153,
+            "target_RGB": [
+              138,
+              96,
+              87
+            ],
+            "observed_RGB": [
+              10,
+              0,
+              0
+            ],
+            "mean_abs_RGB_error": 103.66666666666667,
+            "delta_L_star": -44.29861324333525,
+            "lightness_limit": 20,
+            "lightness_fail": true,
+            "published_point_match": true
+          },
+          {
+            "label": "left house wall",
+            "x": 73,
+            "y": 440,
+            "target_RGB": [
+              190,
+              175,
+              140
+            ],
+            "observed_RGB": [
+              239,
+              215,
+              174
+            ],
+            "mean_abs_RGB_error": 41.0,
+            "delta_L_star": 15.107197408913791,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "left roof",
+            "x": 113,
+            "y": 349,
+            "target_RGB": [
+              158,
+              115,
+              104
+            ],
+            "observed_RGB": [
+              208,
+              118,
+              77
+            ],
+            "mean_abs_RGB_error": 26.666666666666668,
+            "delta_L_star": 6.4527777402864785,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "road",
+            "x": 291,
+            "y": 705,
+            "target_RGB": [
+              178,
+              176,
+              164
+            ],
+            "observed_RGB": [
+              195,
+              182,
+              150
+            ],
+            "mean_abs_RGB_error": 12.333333333333334,
+            "delta_L_star": 2.667989613163087,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "pavement",
+            "x": 705,
+            "y": 749,
+            "target_RGB": [
+              213,
+              201,
+              172
+            ],
+            "observed_RGB": [
+              222,
+              202,
+              165
+            ],
+            "mean_abs_RGB_error": 5.666666666666667,
+            "delta_L_star": 0.8668413474373153,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sunlit grass",
+            "x": 1127,
+            "y": 782,
+            "target_RGB": [
+              160,
+              177,
+              96
+            ],
+            "observed_RGB": [
+              125,
+              148,
+              42
+            ],
+            "mean_abs_RGB_error": 39.333333333333336,
+            "delta_L_star": -11.542121883235126,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "shaded grass",
+            "x": 1142,
+            "y": 695,
+            "target_RGB": [
+              87,
+              94,
+              60
+            ],
+            "observed_RGB": [
+              17,
+              22,
+              0
+            ],
+            "mean_abs_RGB_error": 67.33333333333333,
+            "delta_L_star": -32.217488514513434,
+            "lightness_limit": 20,
+            "lightness_fail": true,
+            "published_point_match": true
+          },
+          {
+            "label": "sky",
+            "x": 698,
+            "y": 156,
+            "target_RGB": [
+              101,
+              184,
+              237
+            ],
+            "observed_RGB": [
+              112,
+              174,
+              235
+            ],
+            "mean_abs_RGB_error": 7.666666666666667,
+            "delta_L_star": -2.398795907562956,
+            "lightness_limit": null,
+            "lightness_fail": false,
+            "published_point_match": true
+          }
+        ]
+      },
+      "huwei": {
+        "mean_MAE": 44.791666666666664,
+        "mean_limit": 20,
+        "threshold_pass": false,
+        "fail_lightness": 2,
+        "points": [
+          {
+            "label": "roof",
+            "x": 1080,
+            "y": 371,
+            "target_RGB": [
+              142,
+              127,
+              100
+            ],
+            "observed_RGB": [
+              33,
+              17,
+              1
+            ],
+            "mean_abs_RGB_error": 106.0,
+            "delta_L_star": -47.30534762006976,
+            "lightness_limit": 20,
+            "lightness_fail": true,
+            "published_point_match": true
+          },
+          {
+            "label": "timber board wall",
+            "x": 1247,
+            "y": 404,
+            "target_RGB": [
+              122,
+              107,
+              97
+            ],
+            "observed_RGB": [
+              120,
+              84,
+              39
+            ],
+            "mean_abs_RGB_error": 27.666666666666668,
+            "delta_L_star": -7.642196166896504,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "left grass roof",
+            "x": 149,
+            "y": 298,
+            "target_RGB": [
+              125,
+              138,
+              108
+            ],
+            "observed_RGB": [
+              30,
+              50,
+              15
+            ],
+            "mean_abs_RGB_error": 92.0,
+            "delta_L_star": -37.376536385494745,
+            "lightness_limit": 20,
+            "lightness_fail": true,
+            "published_point_match": true
+          },
+          {
+            "label": "left timber wall",
+            "x": 65,
+            "y": 393,
+            "target_RGB": [
+              111,
+              101,
+              99
+            ],
+            "observed_RGB": [
+              112,
+              82,
+              47
+            ],
+            "mean_abs_RGB_error": 24.0,
+            "delta_L_star": -6.365524760367123,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "road",
+            "x": 1171,
+            "y": 705,
+            "target_RGB": [
+              191,
+              178,
+              155
+            ],
+            "observed_RGB": [
+              211,
+              201,
+              174
+            ],
+            "mean_abs_RGB_error": 20.666666666666668,
+            "delta_L_star": 8.036053671733185,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "pavement",
+            "x": 869,
+            "y": 796,
+            "target_RGB": [
+              209,
+              194,
+              171
+            ],
+            "observed_RGB": [
+              243,
+              235,
+              216
+            ],
+            "mean_abs_RGB_error": 40.0,
+            "delta_L_star": 14.115189047448496,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "grass",
+            "x": 284,
+            "y": 709,
+            "target_RGB": [
+              152,
+              179,
+              106
+            ],
+            "observed_RGB": [
+              179,
+              197,
+              94
+            ],
+            "mean_abs_RGB_error": 19.0,
+            "delta_L_star": 6.829596328149364,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sky",
+            "x": 400,
+            "y": 160,
+            "target_RGB": [
+              136,
+              205,
+              242
+            ],
+            "observed_RGB": [
+              80,
+              177,
+              245
+            ],
+            "mean_abs_RGB_error": 29.0,
+            "delta_L_star": -9.93256028249435,
+            "lightness_limit": null,
+            "lightness_fail": false,
+            "published_point_match": true
+          }
+        ]
+      },
+      "dongcha": {
+        "mean_MAE": 53.222222222222214,
+        "mean_limit": 25,
+        "threshold_pass": false,
+        "fail_lightness": 3,
+        "points": [
+          {
+            "label": "front roof",
+            "x": 789,
+            "y": 135,
+            "target_RGB": [
+              176,
+              114,
+              101
+            ],
+            "observed_RGB": [
+              44,
+              0,
+              1
+            ],
+            "mean_abs_RGB_error": 115.33333333333333,
+            "delta_L_star": -49.3864227159453,
+            "lightness_limit": 20,
+            "lightness_fail": true,
+            "published_point_match": true
+          },
+          {
+            "label": "front shaded wall",
+            "x": 793,
+            "y": 207,
+            "target_RGB": [
+              220,
+              192,
+              151
+            ],
+            "observed_RGB": [
+              207,
+              179,
+              157
+            ],
+            "mean_abs_RGB_error": 10.666666666666666,
+            "delta_L_star": -4.340159723338957,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sunlit side wall",
+            "x": 622,
+            "y": 276,
+            "target_RGB": [
+              234,
+              203,
+              157
+            ],
+            "observed_RGB": [
+              254,
+              255,
+              235
+            ],
+            "mean_abs_RGB_error": 50.0,
+            "delta_L_star": 16.199949400219154,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "rear roof",
+            "x": 1287,
+            "y": 247,
+            "target_RGB": [
+              159,
+              108,
+              99
+            ],
+            "observed_RGB": [
+              245,
+              98,
+              50
+            ],
+            "mean_abs_RGB_error": 48.333333333333336,
+            "delta_L_star": 9.54524546917223,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sunlit sand",
+            "x": 509,
+            "y": 535,
+            "target_RGB": [
+              219,
+              206,
+              174
+            ],
+            "observed_RGB": [
+              211,
+              184,
+              160
+            ],
+            "mean_abs_RGB_error": 14.666666666666666,
+            "delta_L_star": -6.573370531781876,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "shaded sand",
+            "x": 455,
+            "y": 658,
+            "target_RGB": [
+              126,
+              116,
+              126
+            ],
+            "observed_RGB": [
+              62,
+              48,
+              36
+            ],
+            "mean_abs_RGB_error": 74.0,
+            "delta_L_star": -28.939896348452265,
+            "lightness_limit": 20,
+            "lightness_fail": true,
+            "published_point_match": true
+          },
+          {
+            "label": "slabs",
+            "x": 1044,
+            "y": 775,
+            "target_RGB": [
+              206,
+              192,
+              160
+            ],
+            "observed_RGB": [
+              255,
+              243,
+              217
+            ],
+            "mean_abs_RGB_error": 52.333333333333336,
+            "delta_L_star": 18.063856334282505,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "stall timber board",
+            "x": 916,
+            "y": 578,
+            "target_RGB": [
+              129,
+              93,
+              72
+            ],
+            "observed_RGB": [
+              233,
+              157,
+              97
+            ],
+            "mean_abs_RGB_error": 64.33333333333333,
+            "delta_L_star": 28.369197166635978,
+            "lightness_limit": 20,
+            "lightness_fail": true,
+            "published_point_match": true
+          },
+          {
+            "label": "grass behind fence",
+            "x": 244,
+            "y": 404,
+            "target_RGB": [
+              146,
+              194,
+              72
+            ],
+            "observed_RGB": [
+              98,
+              119,
+              47
+            ],
+            "mean_abs_RGB_error": 49.333333333333336,
+            "delta_L_star": -26.030068612236256,
+            "lightness_limit": null,
+            "lightness_fail": false,
+            "published_point_match": true
+          }
+        ]
+      },
+      "nanmai": {
+        "mean_MAE": 21.06666666666667,
+        "mean_limit": null,
+        "threshold_pass": null,
+        "fail_lightness": 0,
+        "points": [
+          {
+            "label": "white brick wall",
+            "x": 353,
+            "y": 520,
+            "target_RGB": [
+              208,
+              195,
+              169
+            ],
+            "observed_RGB": [
+              239,
+              221,
+              194
+            ],
+            "mean_abs_RGB_error": 27.333333333333332,
+            "delta_L_star": 9.68650108562997,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "timber gable",
+            "x": 658,
+            "y": 338,
+            "target_RGB": [
+              197,
+              174,
+              140
+            ],
+            "observed_RGB": [
+              219,
+              193,
+              157
+            ],
+            "mean_abs_RGB_error": 19.333333333333332,
+            "delta_L_star": 7.152778068524185,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "roof",
+            "x": 404,
+            "y": 382,
+            "target_RGB": [
+              157,
+              162,
+              160
+            ],
+            "observed_RGB": [
+              183,
+              183,
+              183
+            ],
+            "mean_abs_RGB_error": 23.333333333333332,
+            "delta_L_star": 8.242893338695978,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "grass",
+            "x": 778,
+            "y": 778,
+            "target_RGB": [
+              156,
+              182,
+              105
+            ],
+            "observed_RGB": [
+              146,
+              169,
+              84
+            ],
+            "mean_abs_RGB_error": 14.666666666666666,
+            "delta_L_star": -4.707764689574745,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sky",
+            "x": 498,
+            "y": 153,
+            "target_RGB": [
+              95,
+              180,
+              234
+            ],
+            "observed_RGB": [
+              58,
+              161,
+              240
+            ],
+            "mean_abs_RGB_error": 20.666666666666668,
+            "delta_L_star": -6.28566957387649,
+            "lightness_limit": null,
+            "lightness_fail": false,
+            "published_point_match": true
+          }
+        ]
+      },
+      "leaf": {
+        "mean_MAE": 24.291666666666664,
+        "mean_limit": null,
+        "threshold_pass": null,
+        "fail_lightness": 0,
+        "points": [
+          {
+            "label": "white building wall",
+            "x": 731,
+            "y": 356,
+            "target_RGB": [
+              244,
+              228,
+              202
+            ],
+            "observed_RGB": [
+              202,
+              195,
+              189
+            ],
+            "mean_abs_RGB_error": 29.333333333333332,
+            "delta_L_star": -12.035821364196394,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "right shaded white wall",
+            "x": 1389,
+            "y": 116,
+            "target_RGB": [
+              156,
+              141,
+              163
+            ],
+            "observed_RGB": [
+              188,
+              186,
+              192
+            ],
+            "mean_abs_RGB_error": 35.333333333333336,
+            "delta_L_star": 15.261289103053926,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "right shaded timber wall",
+            "x": 1291,
+            "y": 364,
+            "target_RGB": [
+              122,
+              93,
+              82
+            ],
+            "observed_RGB": [
+              121,
+              103,
+              85
+            ],
+            "mean_abs_RGB_error": 4.666666666666667,
+            "delta_L_star": 2.7146957709982473,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sunlit road",
+            "x": 433,
+            "y": 775,
+            "target_RGB": [
+              162,
+              165,
+              168
+            ],
+            "observed_RGB": [
+              128,
+              131,
+              144
+            ],
+            "mean_abs_RGB_error": 30.666666666666668,
+            "delta_L_star": -12.687657593584973,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "shaded road",
+            "x": 862,
+            "y": 771,
+            "target_RGB": [
+              102,
+              101,
+              134
+            ],
+            "observed_RGB": [
+              128,
+              130,
+              145
+            ],
+            "mean_abs_RGB_error": 22.0,
+            "delta_L_star": 10.634742020094869,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "shaded pavement",
+            "x": 1295,
+            "y": 778,
+            "target_RGB": [
+              156,
+              144,
+              164
+            ],
+            "observed_RGB": [
+              151,
+              146,
+              150
+            ],
+            "mean_abs_RGB_error": 7.0,
+            "delta_L_star": -0.3102369674456895,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "left sunlit pavement",
+            "x": 149,
+            "y": 705,
+            "target_RGB": [
+              235,
+              220,
+              192
+            ],
+            "observed_RGB": [
+              186,
+              177,
+              162
+            ],
+            "mean_abs_RGB_error": 40.666666666666664,
+            "delta_L_star": -15.726453851294295,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sky",
+            "x": 502,
+            "y": 142,
+            "target_RGB": [
+              99,
+              178,
+              233
+            ],
+            "observed_RGB": [
+              61,
+              152,
+              223
+            ],
+            "mean_abs_RGB_error": 24.666666666666668,
+            "delta_L_star": -9.153266231045976,
+            "lightness_limit": null,
+            "lightness_fail": false,
+            "published_point_match": true
+          }
+        ]
+      }
+    },
+    "A": {
+      "fogport": {
+        "mean_MAE": 18.0,
+        "mean_limit": 25,
+        "threshold_pass": true,
+        "fail_lightness": 0,
+        "points": [
+          {
+            "label": "right timber wall",
+            "x": 1396,
+            "y": 229,
+            "target_RGB": [
+              238,
+              221,
+              190
+            ],
+            "observed_RGB": [
+              223,
+              211,
+              187
+            ],
+            "mean_abs_RGB_error": 9.333333333333334,
+            "delta_L_star": -3.809585542542834,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "left roof",
+            "x": 218,
+            "y": 356,
+            "target_RGB": [
+              105,
+              127,
+              135
+            ],
+            "observed_RGB": [
+              87,
+              110,
+              123
+            ],
+            "mean_abs_RGB_error": 15.666666666666666,
+            "delta_L_star": -6.666647315281203,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "left red brick gable",
+            "x": 269,
+            "y": 269,
+            "target_RGB": [
+              211,
+              150,
+              127
+            ],
+            "observed_RGB": [
+              181,
+              108,
+              88
+            ],
+            "mean_abs_RGB_error": 37.0,
+            "delta_L_star": -14.196452427378546,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "left timber wall",
+            "x": 142,
+            "y": 476,
+            "target_RGB": [
+              134,
+              136,
+              164
+            ],
+            "observed_RGB": [
+              98,
+              111,
+              124
+            ],
+            "mean_abs_RGB_error": 33.666666666666664,
+            "delta_L_star": -11.216386463133617,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sunlit road",
+            "x": 658,
+            "y": 771,
+            "target_RGB": [
+              185,
+              185,
+              177
+            ],
+            "observed_RGB": [
+              182,
+              172,
+              159
+            ],
+            "mean_abs_RGB_error": 11.333333333333334,
+            "delta_L_star": -4.1036967831623485,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "shaded road",
+            "x": 84,
+            "y": 778,
+            "target_RGB": [
+              114,
+              113,
+              143
+            ],
+            "observed_RGB": [
+              139,
+              131,
+              144
+            ],
+            "mean_abs_RGB_error": 14.666666666666666,
+            "delta_L_star": 7.097745615975086,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "pavement",
+            "x": 1167,
+            "y": 753,
+            "target_RGB": [
+              232,
+              212,
+              180
+            ],
+            "observed_RGB": [
+              212,
+              195,
+              167
+            ],
+            "mean_abs_RGB_error": 16.666666666666668,
+            "delta_L_star": -6.265222800669932,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "low stone wall",
+            "x": 1447,
+            "y": 665,
+            "target_RGB": [
+              189,
+              171,
+              161
+            ],
+            "observed_RGB": [
+              190,
+              180,
+              168
+            ],
+            "mean_abs_RGB_error": 5.666666666666667,
+            "delta_L_star": 2.588695562761984,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sky",
+            "x": 509,
+            "y": 138,
+            "target_RGB": [
+              130,
+              198,
+              240
+            ],
+            "observed_RGB": [
+              97,
+              177,
+              240
+            ],
+            "mean_abs_RGB_error": 18.0,
+            "delta_L_star": -7.269572038587555,
+            "lightness_limit": null,
+            "lightness_fail": false,
+            "published_point_match": true
+          }
+        ]
+      },
+      "dukou": {
+        "mean_MAE": 20.53333333333333,
+        "mean_limit": 25,
+        "threshold_pass": true,
+        "fail_lightness": 0,
+        "points": [
+          {
+            "label": "roof",
+            "x": 1284,
+            "y": 389,
+            "target_RGB": [
+              175,
+              112,
+              92
+            ],
+            "observed_RGB": [
+              152,
+              93,
+              76
+            ],
+            "mean_abs_RGB_error": 19.333333333333332,
+            "delta_L_star": -7.7958327387366495,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "white wall",
+            "x": 960,
+            "y": 564,
+            "target_RGB": [
+              205,
+              191,
+              167
+            ],
+            "observed_RGB": [
+              233,
+              206,
+              153
+            ],
+            "mean_abs_RGB_error": 19.0,
+            "delta_L_star": 5.950714252332872,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "rear timber frame wall",
+            "x": 713,
+            "y": 476,
+            "target_RGB": [
+              149,
+              120,
+              94
+            ],
+            "observed_RGB": [
+              168,
+              143,
+              119
+            ],
+            "mean_abs_RGB_error": 22.333333333333332,
+            "delta_L_star": 8.504065335191413,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "road",
+            "x": 884,
+            "y": 764,
+            "target_RGB": [
+              180,
+              174,
+              159
+            ],
+            "observed_RGB": [
+              180,
+              166,
+              141
+            ],
+            "mean_abs_RGB_error": 8.666666666666666,
+            "delta_L_star": -2.5217376799958657,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sky",
+            "x": 600,
+            "y": 200,
+            "target_RGB": [
+              140,
+              206,
+              242
+            ],
+            "observed_RGB": [
+              75,
+              172,
+              243
+            ],
+            "mean_abs_RGB_error": 33.333333333333336,
+            "delta_L_star": -12.057478486494176,
+            "lightness_limit": null,
+            "lightness_fail": false,
+            "published_point_match": true
+          }
+        ]
+      },
+      "qiaotou": {
+        "mean_MAE": 14.866666666666665,
+        "mean_limit": 20,
+        "threshold_pass": true,
+        "fail_lightness": 0,
+        "points": [
+          {
+            "label": "right stone wall",
+            "x": 1276,
+            "y": 338,
+            "target_RGB": [
+              218,
+              193,
+              142
+            ],
+            "observed_RGB": [
+              197,
+              178,
+              133
+            ],
+            "mean_abs_RGB_error": 15.0,
+            "delta_L_star": -5.882829556810705,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "left shaded stone wall",
+            "x": 953,
+            "y": 371,
+            "target_RGB": [
+              129,
+              114,
+              99
+            ],
+            "observed_RGB": [
+              140,
+              119,
+              94
+            ],
+            "mean_abs_RGB_error": 7.0,
+            "delta_L_star": 2.345315059384262,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "roof",
+            "x": 989,
+            "y": 153,
+            "target_RGB": [
+              138,
+              96,
+              87
+            ],
+            "observed_RGB": [
+              152,
+              95,
+              75
+            ],
+            "mean_abs_RGB_error": 9.0,
+            "delta_L_star": 1.2524068838860885,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "left house wall",
+            "x": 73,
+            "y": 440,
+            "target_RGB": [
+              190,
+              175,
+              140
+            ],
+            "observed_RGB": [
+              233,
+              215,
+              173
+            ],
+            "mean_abs_RGB_error": 38.666666666666664,
+            "delta_L_star": 14.58175377695082,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "left roof",
+            "x": 113,
+            "y": 349,
+            "target_RGB": [
+              158,
+              115,
+              104
+            ],
+            "observed_RGB": [
+              172,
+              116,
+              95
+            ],
+            "mean_abs_RGB_error": 8.0,
+            "delta_L_star": 1.6886186346601448,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "road",
+            "x": 291,
+            "y": 705,
+            "target_RGB": [
+              178,
+              176,
+              164
+            ],
+            "observed_RGB": [
+              180,
+              175,
+              161
+            ],
+            "mean_abs_RGB_error": 2.0,
+            "delta_L_star": -0.17596793742833938,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "pavement",
+            "x": 705,
+            "y": 749,
+            "target_RGB": [
+              213,
+              201,
+              172
+            ],
+            "observed_RGB": [
+              224,
+              205,
+              175
+            ],
+            "mean_abs_RGB_error": 6.0,
+            "delta_L_star": 1.9986711724080095,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sunlit grass",
+            "x": 1127,
+            "y": 782,
+            "target_RGB": [
+              160,
+              177,
+              96
+            ],
+            "observed_RGB": [
+              123,
+              146,
+              41
+            ],
+            "mean_abs_RGB_error": 41.0,
+            "delta_L_star": -12.293959980421448,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "shaded grass",
+            "x": 1142,
+            "y": 695,
+            "target_RGB": [
+              87,
+              94,
+              60
+            ],
+            "observed_RGB": [
+              72,
+              87,
+              37
+            ],
+            "mean_abs_RGB_error": 15.0,
+            "delta_L_star": -3.8210311987477183,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sky",
+            "x": 698,
+            "y": 156,
+            "target_RGB": [
+              101,
+              184,
+              237
+            ],
+            "observed_RGB": [
+              109,
+              173,
+              235
+            ],
+            "mean_abs_RGB_error": 7.0,
+            "delta_L_star": -2.814824242952099,
+            "lightness_limit": null,
+            "lightness_fail": false,
+            "published_point_match": true
+          }
+        ]
+      },
+      "huwei": {
+        "mean_MAE": 13.791666666666666,
+        "mean_limit": 20,
+        "threshold_pass": true,
+        "fail_lightness": 0,
+        "points": [
+          {
+            "label": "roof",
+            "x": 1080,
+            "y": 371,
+            "target_RGB": [
+              142,
+              127,
+              100
+            ],
+            "observed_RGB": [
+              131,
+              116,
+              97
+            ],
+            "mean_abs_RGB_error": 8.333333333333334,
+            "delta_L_star": -4.154418316607519,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "timber board wall",
+            "x": 1247,
+            "y": 404,
+            "target_RGB": [
+              122,
+              107,
+              97
+            ],
+            "observed_RGB": [
+              131,
+              114,
+              101
+            ],
+            "mean_abs_RGB_error": 6.666666666666667,
+            "delta_L_star": 2.9189964192383258,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "left grass roof",
+            "x": 149,
+            "y": 298,
+            "target_RGB": [
+              125,
+              138,
+              108
+            ],
+            "observed_RGB": [
+              129,
+              146,
+              102
+            ],
+            "mean_abs_RGB_error": 6.0,
+            "delta_L_star": 2.5065426036486684,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "left timber wall",
+            "x": 65,
+            "y": 393,
+            "target_RGB": [
+              111,
+              101,
+              99
+            ],
+            "observed_RGB": [
+              120,
+              109,
+              103
+            ],
+            "mean_abs_RGB_error": 7.0,
+            "delta_L_star": 3.2199159743743095,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "road",
+            "x": 1171,
+            "y": 705,
+            "target_RGB": [
+              191,
+              178,
+              155
+            ],
+            "observed_RGB": [
+              176,
+              164,
+              142
+            ],
+            "mean_abs_RGB_error": 14.0,
+            "delta_L_star": -5.254194601499066,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "pavement",
+            "x": 869,
+            "y": 796,
+            "target_RGB": [
+              209,
+              194,
+              171
+            ],
+            "observed_RGB": [
+              233,
+              214,
+              184
+            ],
+            "mean_abs_RGB_error": 19.0,
+            "delta_L_star": 7.356493994043859,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "grass",
+            "x": 284,
+            "y": 709,
+            "target_RGB": [
+              152,
+              179,
+              106
+            ],
+            "observed_RGB": [
+              179,
+              196,
+              89
+            ],
+            "mean_abs_RGB_error": 20.333333333333332,
+            "delta_L_star": 6.498672982790907,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sky",
+            "x": 400,
+            "y": 160,
+            "target_RGB": [
+              136,
+              205,
+              242
+            ],
+            "observed_RGB": [
+              80,
+              177,
+              245
+            ],
+            "mean_abs_RGB_error": 29.0,
+            "delta_L_star": -9.93256028249435,
+            "lightness_limit": null,
+            "lightness_fail": false,
+            "published_point_match": true
+          }
+        ]
+      },
+      "dongcha": {
+        "mean_MAE": 23.444444444444443,
+        "mean_limit": 25,
+        "threshold_pass": true,
+        "fail_lightness": 0,
+        "points": [
+          {
+            "label": "front roof",
+            "x": 789,
+            "y": 135,
+            "target_RGB": [
+              176,
+              114,
+              101
+            ],
+            "observed_RGB": [
+              172,
+              106,
+              83
+            ],
+            "mean_abs_RGB_error": 10.0,
+            "delta_L_star": -2.743087233298837,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "front shaded wall",
+            "x": 793,
+            "y": 207,
+            "target_RGB": [
+              220,
+              192,
+              151
+            ],
+            "observed_RGB": [
+              178,
+              143,
+              109
+            ],
+            "mean_abs_RGB_error": 44.333333333333336,
+            "delta_L_star": -17.288726657688557,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sunlit side wall",
+            "x": 622,
+            "y": 276,
+            "target_RGB": [
+              234,
+              203,
+              157
+            ],
+            "observed_RGB": [
+              244,
+              208,
+              153
+            ],
+            "mean_abs_RGB_error": 6.333333333333333,
+            "delta_L_star": 2.0723571150355014,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "rear roof",
+            "x": 1287,
+            "y": 247,
+            "target_RGB": [
+              159,
+              108,
+              99
+            ],
+            "observed_RGB": [
+              186,
+              97,
+              77
+            ],
+            "mean_abs_RGB_error": 20.0,
+            "delta_L_star": 0.6114848924092797,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sunlit sand",
+            "x": 509,
+            "y": 535,
+            "target_RGB": [
+              219,
+              206,
+              174
+            ],
+            "observed_RGB": [
+              210,
+              183,
+              154
+            ],
+            "mean_abs_RGB_error": 17.333333333333332,
+            "delta_L_star": -7.041902575072726,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "shaded sand",
+            "x": 455,
+            "y": 658,
+            "target_RGB": [
+              126,
+              116,
+              126
+            ],
+            "observed_RGB": [
+              165,
+              142,
+              152
+            ],
+            "mean_abs_RGB_error": 30.333333333333332,
+            "delta_L_star": 11.301435062396067,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "slabs",
+            "x": 1044,
+            "y": 775,
+            "target_RGB": [
+              206,
+              192,
+              160
+            ],
+            "observed_RGB": [
+              192,
+              177,
+              151
+            ],
+            "mean_abs_RGB_error": 12.666666666666666,
+            "delta_L_star": -5.270385418434998,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "stall timber board",
+            "x": 916,
+            "y": 578,
+            "target_RGB": [
+              129,
+              93,
+              72
+            ],
+            "observed_RGB": [
+              161,
+              112,
+              79
+            ],
+            "mean_abs_RGB_error": 19.333333333333332,
+            "delta_L_star": 8.82195835472195,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "grass behind fence",
+            "x": 244,
+            "y": 404,
+            "target_RGB": [
+              146,
+              194,
+              72
+            ],
+            "observed_RGB": [
+              97,
+              117,
+              46
+            ],
+            "mean_abs_RGB_error": 50.666666666666664,
+            "delta_L_star": -26.739184202784813,
+            "lightness_limit": null,
+            "lightness_fail": false,
+            "published_point_match": true
+          }
+        ]
+      },
+      "nanmai": {
+        "mean_MAE": 21.06666666666667,
+        "mean_limit": null,
+        "threshold_pass": null,
+        "fail_lightness": 0,
+        "points": [
+          {
+            "label": "white brick wall",
+            "x": 353,
+            "y": 520,
+            "target_RGB": [
+              208,
+              195,
+              169
+            ],
+            "observed_RGB": [
+              239,
+              221,
+              194
+            ],
+            "mean_abs_RGB_error": 27.333333333333332,
+            "delta_L_star": 9.68650108562997,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "timber gable",
+            "x": 658,
+            "y": 338,
+            "target_RGB": [
+              197,
+              174,
+              140
+            ],
+            "observed_RGB": [
+              219,
+              193,
+              157
+            ],
+            "mean_abs_RGB_error": 19.333333333333332,
+            "delta_L_star": 7.152778068524185,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "roof",
+            "x": 404,
+            "y": 382,
+            "target_RGB": [
+              157,
+              162,
+              160
+            ],
+            "observed_RGB": [
+              183,
+              183,
+              183
+            ],
+            "mean_abs_RGB_error": 23.333333333333332,
+            "delta_L_star": 8.242893338695978,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "grass",
+            "x": 778,
+            "y": 778,
+            "target_RGB": [
+              156,
+              182,
+              105
+            ],
+            "observed_RGB": [
+              146,
+              169,
+              84
+            ],
+            "mean_abs_RGB_error": 14.666666666666666,
+            "delta_L_star": -4.707764689574745,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sky",
+            "x": 498,
+            "y": 153,
+            "target_RGB": [
+              95,
+              180,
+              234
+            ],
+            "observed_RGB": [
+              58,
+              161,
+              240
+            ],
+            "mean_abs_RGB_error": 20.666666666666668,
+            "delta_L_star": -6.28566957387649,
+            "lightness_limit": null,
+            "lightness_fail": false,
+            "published_point_match": true
+          }
+        ]
+      },
+      "leaf": {
+        "mean_MAE": 24.416666666666664,
+        "mean_limit": null,
+        "threshold_pass": null,
+        "fail_lightness": 0,
+        "points": [
+          {
+            "label": "white building wall",
+            "x": 731,
+            "y": 356,
+            "target_RGB": [
+              244,
+              228,
+              202
+            ],
+            "observed_RGB": [
+              202,
+              195,
+              189
+            ],
+            "mean_abs_RGB_error": 29.333333333333332,
+            "delta_L_star": -12.035821364196394,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "right shaded white wall",
+            "x": 1389,
+            "y": 116,
+            "target_RGB": [
+              156,
+              141,
+              163
+            ],
+            "observed_RGB": [
+              188,
+              186,
+              192
+            ],
+            "mean_abs_RGB_error": 35.333333333333336,
+            "delta_L_star": 15.261289103053926,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "right shaded timber wall",
+            "x": 1291,
+            "y": 364,
+            "target_RGB": [
+              122,
+              93,
+              82
+            ],
+            "observed_RGB": [
+              121,
+              103,
+              85
+            ],
+            "mean_abs_RGB_error": 4.666666666666667,
+            "delta_L_star": 2.7146957709982473,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sunlit road",
+            "x": 433,
+            "y": 775,
+            "target_RGB": [
+              162,
+              165,
+              168
+            ],
+            "observed_RGB": [
+              128,
+              131,
+              144
+            ],
+            "mean_abs_RGB_error": 30.666666666666668,
+            "delta_L_star": -12.687657593584973,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "shaded road",
+            "x": 862,
+            "y": 771,
+            "target_RGB": [
+              102,
+              101,
+              134
+            ],
+            "observed_RGB": [
+              128,
+              130,
+              145
+            ],
+            "mean_abs_RGB_error": 22.0,
+            "delta_L_star": 10.634742020094869,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "shaded pavement",
+            "x": 1295,
+            "y": 778,
+            "target_RGB": [
+              156,
+              144,
+              164
+            ],
+            "observed_RGB": [
+              151,
+              146,
+              150
+            ],
+            "mean_abs_RGB_error": 7.0,
+            "delta_L_star": -0.3102369674456895,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "left sunlit pavement",
+            "x": 149,
+            "y": 705,
+            "target_RGB": [
+              235,
+              220,
+              192
+            ],
+            "observed_RGB": [
+              186,
+              177,
+              162
+            ],
+            "mean_abs_RGB_error": 40.666666666666664,
+            "delta_L_star": -15.726453851294295,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sky",
+            "x": 502,
+            "y": 142,
+            "target_RGB": [
+              99,
+              178,
+              233
+            ],
+            "observed_RGB": [
+              57,
+              151,
+              225
+            ],
+            "mean_abs_RGB_error": 25.666666666666668,
+            "delta_L_star": -9.453370655835968,
+            "lightness_limit": null,
+            "lightness_fail": false,
+            "published_point_match": true
+          }
+        ]
+      }
+    },
+    "B": {
+      "fogport": {
+        "mean_MAE": 18.25925925925926,
+        "mean_limit": 25,
+        "threshold_pass": true,
+        "fail_lightness": 0,
+        "points": [
+          {
+            "label": "right timber wall",
+            "x": 1396,
+            "y": 229,
+            "target_RGB": [
+              238,
+              221,
+              190
+            ],
+            "observed_RGB": [
+              223,
+              211,
+              187
+            ],
+            "mean_abs_RGB_error": 9.333333333333334,
+            "delta_L_star": -3.809585542542834,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "left roof",
+            "x": 218,
+            "y": 356,
+            "target_RGB": [
+              105,
+              127,
+              135
+            ],
+            "observed_RGB": [
+              87,
+              110,
+              123
+            ],
+            "mean_abs_RGB_error": 15.666666666666666,
+            "delta_L_star": -6.666647315281203,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "left red brick gable",
+            "x": 269,
+            "y": 269,
+            "target_RGB": [
+              211,
+              150,
+              127
+            ],
+            "observed_RGB": [
+              181,
+              108,
+              88
+            ],
+            "mean_abs_RGB_error": 37.0,
+            "delta_L_star": -14.196452427378546,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "left timber wall",
+            "x": 142,
+            "y": 476,
+            "target_RGB": [
+              134,
+              136,
+              164
+            ],
+            "observed_RGB": [
+              98,
+              111,
+              124
+            ],
+            "mean_abs_RGB_error": 33.666666666666664,
+            "delta_L_star": -11.216386463133617,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sunlit road",
+            "x": 658,
+            "y": 771,
+            "target_RGB": [
+              185,
+              185,
+              177
+            ],
+            "observed_RGB": [
+              182,
+              172,
+              159
+            ],
+            "mean_abs_RGB_error": 11.333333333333334,
+            "delta_L_star": -4.1036967831623485,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "shaded road",
+            "x": 84,
+            "y": 778,
+            "target_RGB": [
+              114,
+              113,
+              143
+            ],
+            "observed_RGB": [
+              139,
+              131,
+              144
+            ],
+            "mean_abs_RGB_error": 14.666666666666666,
+            "delta_L_star": 7.097745615975086,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "pavement",
+            "x": 1167,
+            "y": 753,
+            "target_RGB": [
+              232,
+              212,
+              180
+            ],
+            "observed_RGB": [
+              212,
+              195,
+              167
+            ],
+            "mean_abs_RGB_error": 16.666666666666668,
+            "delta_L_star": -6.265222800669932,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "low stone wall",
+            "x": 1447,
+            "y": 665,
+            "target_RGB": [
+              189,
+              171,
+              161
+            ],
+            "observed_RGB": [
+              190,
+              180,
+              168
+            ],
+            "mean_abs_RGB_error": 5.666666666666667,
+            "delta_L_star": 2.588695562761984,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sky",
+            "x": 509,
+            "y": 138,
+            "target_RGB": [
+              130,
+              198,
+              240
+            ],
+            "observed_RGB": [
+              93,
+              174,
+              240
+            ],
+            "mean_abs_RGB_error": 20.333333333333332,
+            "delta_L_star": -8.264003180201613,
+            "lightness_limit": null,
+            "lightness_fail": false,
+            "published_point_match": true
+          }
+        ]
+      },
+      "dukou": {
+        "mean_MAE": 20.53333333333333,
+        "mean_limit": 25,
+        "threshold_pass": true,
+        "fail_lightness": 0,
+        "points": [
+          {
+            "label": "roof",
+            "x": 1284,
+            "y": 389,
+            "target_RGB": [
+              175,
+              112,
+              92
+            ],
+            "observed_RGB": [
+              152,
+              93,
+              76
+            ],
+            "mean_abs_RGB_error": 19.333333333333332,
+            "delta_L_star": -7.7958327387366495,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "white wall",
+            "x": 960,
+            "y": 564,
+            "target_RGB": [
+              205,
+              191,
+              167
+            ],
+            "observed_RGB": [
+              233,
+              206,
+              153
+            ],
+            "mean_abs_RGB_error": 19.0,
+            "delta_L_star": 5.950714252332872,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "rear timber frame wall",
+            "x": 713,
+            "y": 476,
+            "target_RGB": [
+              149,
+              120,
+              94
+            ],
+            "observed_RGB": [
+              168,
+              143,
+              119
+            ],
+            "mean_abs_RGB_error": 22.333333333333332,
+            "delta_L_star": 8.504065335191413,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "road",
+            "x": 884,
+            "y": 764,
+            "target_RGB": [
+              180,
+              174,
+              159
+            ],
+            "observed_RGB": [
+              180,
+              166,
+              141
+            ],
+            "mean_abs_RGB_error": 8.666666666666666,
+            "delta_L_star": -2.5217376799958657,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sky",
+            "x": 600,
+            "y": 200,
+            "target_RGB": [
+              140,
+              206,
+              242
+            ],
+            "observed_RGB": [
+              75,
+              172,
+              243
+            ],
+            "mean_abs_RGB_error": 33.333333333333336,
+            "delta_L_star": -12.057478486494176,
+            "lightness_limit": null,
+            "lightness_fail": false,
+            "published_point_match": true
+          }
+        ]
+      },
+      "qiaotou": {
+        "mean_MAE": 14.833333333333332,
+        "mean_limit": 20,
+        "threshold_pass": true,
+        "fail_lightness": 0,
+        "points": [
+          {
+            "label": "right stone wall",
+            "x": 1276,
+            "y": 338,
+            "target_RGB": [
+              218,
+              193,
+              142
+            ],
+            "observed_RGB": [
+              197,
+              178,
+              133
+            ],
+            "mean_abs_RGB_error": 15.0,
+            "delta_L_star": -5.882829556810705,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "left shaded stone wall",
+            "x": 953,
+            "y": 371,
+            "target_RGB": [
+              129,
+              114,
+              99
+            ],
+            "observed_RGB": [
+              140,
+              119,
+              94
+            ],
+            "mean_abs_RGB_error": 7.0,
+            "delta_L_star": 2.345315059384262,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "roof",
+            "x": 989,
+            "y": 153,
+            "target_RGB": [
+              138,
+              96,
+              87
+            ],
+            "observed_RGB": [
+              152,
+              96,
+              75
+            ],
+            "mean_abs_RGB_error": 8.666666666666666,
+            "delta_L_star": 1.4958238237074042,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "left house wall",
+            "x": 73,
+            "y": 440,
+            "target_RGB": [
+              190,
+              175,
+              140
+            ],
+            "observed_RGB": [
+              233,
+              215,
+              173
+            ],
+            "mean_abs_RGB_error": 38.666666666666664,
+            "delta_L_star": 14.58175377695082,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "left roof",
+            "x": 113,
+            "y": 349,
+            "target_RGB": [
+              158,
+              115,
+              104
+            ],
+            "observed_RGB": [
+              172,
+              116,
+              95
+            ],
+            "mean_abs_RGB_error": 8.0,
+            "delta_L_star": 1.6886186346601448,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "road",
+            "x": 291,
+            "y": 705,
+            "target_RGB": [
+              178,
+              176,
+              164
+            ],
+            "observed_RGB": [
+              180,
+              175,
+              161
+            ],
+            "mean_abs_RGB_error": 2.0,
+            "delta_L_star": -0.17596793742833938,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "pavement",
+            "x": 705,
+            "y": 749,
+            "target_RGB": [
+              213,
+              201,
+              172
+            ],
+            "observed_RGB": [
+              224,
+              205,
+              175
+            ],
+            "mean_abs_RGB_error": 6.0,
+            "delta_L_star": 1.9986711724080095,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sunlit grass",
+            "x": 1127,
+            "y": 782,
+            "target_RGB": [
+              160,
+              177,
+              96
+            ],
+            "observed_RGB": [
+              123,
+              146,
+              41
+            ],
+            "mean_abs_RGB_error": 41.0,
+            "delta_L_star": -12.293959980421448,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "shaded grass",
+            "x": 1142,
+            "y": 695,
+            "target_RGB": [
+              87,
+              94,
+              60
+            ],
+            "observed_RGB": [
+              72,
+              87,
+              37
+            ],
+            "mean_abs_RGB_error": 15.0,
+            "delta_L_star": -3.8210311987477183,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sky",
+            "x": 698,
+            "y": 156,
+            "target_RGB": [
+              101,
+              184,
+              237
+            ],
+            "observed_RGB": [
+              109,
+              173,
+              235
+            ],
+            "mean_abs_RGB_error": 7.0,
+            "delta_L_star": -2.814824242952099,
+            "lightness_limit": null,
+            "lightness_fail": false,
+            "published_point_match": true
+          }
+        ]
+      },
+      "huwei": {
+        "mean_MAE": 13.791666666666666,
+        "mean_limit": 20,
+        "threshold_pass": true,
+        "fail_lightness": 0,
+        "points": [
+          {
+            "label": "roof",
+            "x": 1080,
+            "y": 371,
+            "target_RGB": [
+              142,
+              127,
+              100
+            ],
+            "observed_RGB": [
+              131,
+              116,
+              97
+            ],
+            "mean_abs_RGB_error": 8.333333333333334,
+            "delta_L_star": -4.154418316607519,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "timber board wall",
+            "x": 1247,
+            "y": 404,
+            "target_RGB": [
+              122,
+              107,
+              97
+            ],
+            "observed_RGB": [
+              131,
+              114,
+              101
+            ],
+            "mean_abs_RGB_error": 6.666666666666667,
+            "delta_L_star": 2.9189964192383258,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "left grass roof",
+            "x": 149,
+            "y": 298,
+            "target_RGB": [
+              125,
+              138,
+              108
+            ],
+            "observed_RGB": [
+              129,
+              146,
+              102
+            ],
+            "mean_abs_RGB_error": 6.0,
+            "delta_L_star": 2.5065426036486684,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "left timber wall",
+            "x": 65,
+            "y": 393,
+            "target_RGB": [
+              111,
+              101,
+              99
+            ],
+            "observed_RGB": [
+              120,
+              109,
+              103
+            ],
+            "mean_abs_RGB_error": 7.0,
+            "delta_L_star": 3.2199159743743095,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "road",
+            "x": 1171,
+            "y": 705,
+            "target_RGB": [
+              191,
+              178,
+              155
+            ],
+            "observed_RGB": [
+              176,
+              164,
+              142
+            ],
+            "mean_abs_RGB_error": 14.0,
+            "delta_L_star": -5.254194601499066,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "pavement",
+            "x": 869,
+            "y": 796,
+            "target_RGB": [
+              209,
+              194,
+              171
+            ],
+            "observed_RGB": [
+              233,
+              214,
+              184
+            ],
+            "mean_abs_RGB_error": 19.0,
+            "delta_L_star": 7.356493994043859,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "grass",
+            "x": 284,
+            "y": 709,
+            "target_RGB": [
+              152,
+              179,
+              106
+            ],
+            "observed_RGB": [
+              179,
+              196,
+              89
+            ],
+            "mean_abs_RGB_error": 20.333333333333332,
+            "delta_L_star": 6.498672982790907,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sky",
+            "x": 400,
+            "y": 160,
+            "target_RGB": [
+              136,
+              205,
+              242
+            ],
+            "observed_RGB": [
+              80,
+              177,
+              245
+            ],
+            "mean_abs_RGB_error": 29.0,
+            "delta_L_star": -9.93256028249435,
+            "lightness_limit": null,
+            "lightness_fail": false,
+            "published_point_match": true
+          }
+        ]
+      },
+      "dongcha": {
+        "mean_MAE": 23.444444444444443,
+        "mean_limit": 25,
+        "threshold_pass": true,
+        "fail_lightness": 0,
+        "points": [
+          {
+            "label": "front roof",
+            "x": 789,
+            "y": 135,
+            "target_RGB": [
+              176,
+              114,
+              101
+            ],
+            "observed_RGB": [
+              172,
+              106,
+              83
+            ],
+            "mean_abs_RGB_error": 10.0,
+            "delta_L_star": -2.743087233298837,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "front shaded wall",
+            "x": 793,
+            "y": 207,
+            "target_RGB": [
+              220,
+              192,
+              151
+            ],
+            "observed_RGB": [
+              178,
+              143,
+              109
+            ],
+            "mean_abs_RGB_error": 44.333333333333336,
+            "delta_L_star": -17.288726657688557,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sunlit side wall",
+            "x": 622,
+            "y": 276,
+            "target_RGB": [
+              234,
+              203,
+              157
+            ],
+            "observed_RGB": [
+              244,
+              208,
+              153
+            ],
+            "mean_abs_RGB_error": 6.333333333333333,
+            "delta_L_star": 2.0723571150355014,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "rear roof",
+            "x": 1287,
+            "y": 247,
+            "target_RGB": [
+              159,
+              108,
+              99
+            ],
+            "observed_RGB": [
+              186,
+              97,
+              77
+            ],
+            "mean_abs_RGB_error": 20.0,
+            "delta_L_star": 0.6114848924092797,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sunlit sand",
+            "x": 509,
+            "y": 535,
+            "target_RGB": [
+              219,
+              206,
+              174
+            ],
+            "observed_RGB": [
+              210,
+              183,
+              154
+            ],
+            "mean_abs_RGB_error": 17.333333333333332,
+            "delta_L_star": -7.041902575072726,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "shaded sand",
+            "x": 455,
+            "y": 658,
+            "target_RGB": [
+              126,
+              116,
+              126
+            ],
+            "observed_RGB": [
+              165,
+              142,
+              152
+            ],
+            "mean_abs_RGB_error": 30.333333333333332,
+            "delta_L_star": 11.301435062396067,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "slabs",
+            "x": 1044,
+            "y": 775,
+            "target_RGB": [
+              206,
+              192,
+              160
+            ],
+            "observed_RGB": [
+              192,
+              177,
+              151
+            ],
+            "mean_abs_RGB_error": 12.666666666666666,
+            "delta_L_star": -5.270385418434998,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "stall timber board",
+            "x": 916,
+            "y": 578,
+            "target_RGB": [
+              129,
+              93,
+              72
+            ],
+            "observed_RGB": [
+              161,
+              112,
+              79
+            ],
+            "mean_abs_RGB_error": 19.333333333333332,
+            "delta_L_star": 8.82195835472195,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "grass behind fence",
+            "x": 244,
+            "y": 404,
+            "target_RGB": [
+              146,
+              194,
+              72
+            ],
+            "observed_RGB": [
+              97,
+              117,
+              46
+            ],
+            "mean_abs_RGB_error": 50.666666666666664,
+            "delta_L_star": -26.739184202784813,
+            "lightness_limit": null,
+            "lightness_fail": false,
+            "published_point_match": true
+          }
+        ]
+      },
+      "nanmai": {
+        "mean_MAE": 20.933333333333334,
+        "mean_limit": null,
+        "threshold_pass": null,
+        "fail_lightness": 0,
+        "points": [
+          {
+            "label": "white brick wall",
+            "x": 353,
+            "y": 520,
+            "target_RGB": [
+              208,
+              195,
+              169
+            ],
+            "observed_RGB": [
+              239,
+              221,
+              194
+            ],
+            "mean_abs_RGB_error": 27.333333333333332,
+            "delta_L_star": 9.68650108562997,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "timber gable",
+            "x": 658,
+            "y": 338,
+            "target_RGB": [
+              197,
+              174,
+              140
+            ],
+            "observed_RGB": [
+              219,
+              193,
+              157
+            ],
+            "mean_abs_RGB_error": 19.333333333333332,
+            "delta_L_star": 7.152778068524185,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "roof",
+            "x": 404,
+            "y": 382,
+            "target_RGB": [
+              157,
+              162,
+              160
+            ],
+            "observed_RGB": [
+              183,
+              183,
+              183
+            ],
+            "mean_abs_RGB_error": 23.333333333333332,
+            "delta_L_star": 8.242893338695978,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "grass",
+            "x": 778,
+            "y": 778,
+            "target_RGB": [
+              156,
+              182,
+              105
+            ],
+            "observed_RGB": [
+              146,
+              170,
+              85
+            ],
+            "mean_abs_RGB_error": 14.0,
+            "delta_L_star": -4.406512630190164,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sky",
+            "x": 498,
+            "y": 153,
+            "target_RGB": [
+              95,
+              180,
+              234
+            ],
+            "observed_RGB": [
+              58,
+              161,
+              240
+            ],
+            "mean_abs_RGB_error": 20.666666666666668,
+            "delta_L_star": -6.28566957387649,
+            "lightness_limit": null,
+            "lightness_fail": false,
+            "published_point_match": true
+          }
+        ]
+      },
+      "leaf": {
+        "mean_MAE": 24.375,
+        "mean_limit": null,
+        "threshold_pass": null,
+        "fail_lightness": 0,
+        "points": [
+          {
+            "label": "white building wall",
+            "x": 731,
+            "y": 356,
+            "target_RGB": [
+              244,
+              228,
+              202
+            ],
+            "observed_RGB": [
+              202,
+              195,
+              189
+            ],
+            "mean_abs_RGB_error": 29.333333333333332,
+            "delta_L_star": -12.035821364196394,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "right shaded white wall",
+            "x": 1389,
+            "y": 116,
+            "target_RGB": [
+              156,
+              141,
+              163
+            ],
+            "observed_RGB": [
+              188,
+              186,
+              192
+            ],
+            "mean_abs_RGB_error": 35.333333333333336,
+            "delta_L_star": 15.261289103053926,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "right shaded timber wall",
+            "x": 1291,
+            "y": 364,
+            "target_RGB": [
+              122,
+              93,
+              82
+            ],
+            "observed_RGB": [
+              121,
+              103,
+              85
+            ],
+            "mean_abs_RGB_error": 4.666666666666667,
+            "delta_L_star": 2.7146957709982473,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sunlit road",
+            "x": 433,
+            "y": 775,
+            "target_RGB": [
+              162,
+              165,
+              168
+            ],
+            "observed_RGB": [
+              128,
+              131,
+              144
+            ],
+            "mean_abs_RGB_error": 30.666666666666668,
+            "delta_L_star": -12.687657593584973,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "shaded road",
+            "x": 862,
+            "y": 771,
+            "target_RGB": [
+              102,
+              101,
+              134
+            ],
+            "observed_RGB": [
+              128,
+              130,
+              145
+            ],
+            "mean_abs_RGB_error": 22.0,
+            "delta_L_star": 10.634742020094869,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "shaded pavement",
+            "x": 1295,
+            "y": 778,
+            "target_RGB": [
+              156,
+              144,
+              164
+            ],
+            "observed_RGB": [
+              151,
+              146,
+              150
+            ],
+            "mean_abs_RGB_error": 7.0,
+            "delta_L_star": -0.3102369674456895,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "left sunlit pavement",
+            "x": 149,
+            "y": 705,
+            "target_RGB": [
+              235,
+              220,
+              192
+            ],
+            "observed_RGB": [
+              186,
+              177,
+              162
+            ],
+            "mean_abs_RGB_error": 40.666666666666664,
+            "delta_L_star": -15.726453851294295,
+            "lightness_limit": 20,
+            "lightness_fail": false,
+            "published_point_match": true
+          },
+          {
+            "label": "sky",
+            "x": 502,
+            "y": 142,
+            "target_RGB": [
+              99,
+              178,
+              233
+            ],
+            "observed_RGB": [
+              59,
+              151,
+              224
+            ],
+            "mean_abs_RGB_error": 25.333333333333332,
+            "delta_L_star": -9.44843082185946,
+            "lightness_limit": null,
+            "lightness_fail": false,
+            "published_point_match": true
+          }
+        ]
+      }
+    }
+  },
+  "raw_leaf_regression": {
+    "stock": {
+      "pixel_box": [
+        6,
+        539,
+        292,
+        703
+      ],
+      "nearwhite_count": 0,
+      "total_pixels": 46904,
+      "nearwhite_fraction": 0.0,
+      "median_RGB": [
+        167.0,
+        151.0,
+        133.0
+      ]
+    },
+    "A": {
+      "pixel_box": [
+        6,
+        539,
+        292,
+        703
+      ],
+      "nearwhite_count": 0,
+      "total_pixels": 46904,
+      "nearwhite_fraction": 0.0,
+      "median_RGB": [
+        167.0,
+        151.0,
+        133.0
+      ]
+    },
+    "B": {
+      "pixel_box": [
+        6,
+        539,
+        292,
+        703
+      ],
+      "nearwhite_count": 10276,
+      "total_pixels": 46904,
+      "nearwhite_fraction": 0.21908579225652397,
+      "median_RGB": [
+        193.0,
+        185.0,
+        169.0
+      ]
+    }
+  },
+  "collage_diagnostic_only": {
+    "stock": {
+      "snow_approximate_median_RGB": [
+        1.0,
+        2.0,
+        4.0
+      ],
+      "snow_fraction_all_RGB_le_10": 0.9048442906574394,
+      "crane_approximate_3x3_points": [
+        {
+          "collage_center": [
+            80,
+            894
+          ],
+          "median_RGB": [
+            217.0,
+            210.0,
+            203.0
+          ],
+          "L_star": 84.56441778643969
+        },
+        {
+          "collage_center": [
+            372,
+            903
+          ],
+          "median_RGB": [
+            129.0,
+            127.0,
+            145.0
+          ],
+          "L_star": 53.91031570841007
+        },
+        {
+          "collage_center": [
+            46,
+            979
+          ],
+          "median_RGB": [
+            243.0,
+            236.0,
+            217.0
+          ],
+          "L_star": 93.47453330091585
+        },
+        {
+          "collage_center": [
+            383,
+            962
+          ],
+          "median_RGB": [
+            108.0,
+            107.0,
+            124.0
+          ],
+          "L_star": 45.85089527394149
+        },
+        {
+          "collage_center": [
+            207,
+            1020
+          ],
+          "median_RGB": [
+            209.0,
+            207.0,
+            195.0
+          ],
+          "L_star": 82.97777169328889
+        }
+      ],
+      "crane_wall_ratio": 0.637505905197101,
+      "crane_pavement_ratio": 0.49051750947327005,
+      "west1_wall_base_4x38_median_RGB": [
+        57.0,
+        35.5,
+        20.0
+      ],
+      "leaf_nearwhite": {
+        "box_panel": [
+          2,
+          175,
+          95,
+          228
+        ],
+        "count": 0,
+        "total": 4929,
+        "fraction": 0.0
+      },
+      "maple_nearwhite": {
+        "box_panel": [
+          400,
+          174,
+          490,
+          201
+        ],
+        "count": 0,
+        "total": 2430,
+        "fraction": 0.0
+      },
+      "wheat_nearwhite": {
+        "box_panel": [
+          100,
+          135,
+          205,
+          292
+        ],
+        "count": 0,
+        "total": 16485,
+        "fraction": 0.0
+      }
+    },
+    "A": {
+      "snow_approximate_median_RGB": [
+        1.0,
+        2.0,
+        4.0
+      ],
+      "snow_fraction_all_RGB_le_10": 0.9065743944636678,
+      "crane_approximate_3x3_points": [
+        {
+          "collage_center": [
+            494,
+            894
+          ],
+          "median_RGB": [
+            247.0,
+            241.0,
+            226.0
+          ],
+          "L_star": 95.23488828658601
+        },
+        {
+          "collage_center": [
+            786,
+            903
+          ],
+          "median_RGB": [
+            173.0,
+            163.0,
+            170.0
+          ],
+          "L_star": 68.00653658393938
+        },
+        {
+          "collage_center": [
+            460,
+            979
+          ],
+          "median_RGB": [
+            229.0,
+            221.0,
+            202.0
+          ],
+          "L_star": 88.27343254111362
+        },
+        {
+          "collage_center": [
+            797,
+            962
+          ],
+          "median_RGB": [
+            148.0,
+            141.0,
+            155.0
+          ],
+          "L_star": 59.62784258511137
+        },
+        {
+          "collage_center": [
+            621,
+            1020
+          ],
+          "median_RGB": [
+            190.0,
+            191.0,
+            185.0
+          ],
+          "L_star": 77.10802914911984
+        }
+      ],
+      "crane_wall_ratio": 0.7140926797676331,
+      "crane_pavement_ratio": 0.6754902451237468,
+      "west1_wall_base_4x38_median_RGB": [
+        54.0,
+        36.0,
+        17.5
+      ],
+      "leaf_nearwhite": {
+        "box_panel": [
+          2,
+          175,
+          95,
+          228
+        ],
+        "count": 0,
+        "total": 4929,
+        "fraction": 0.0
+      },
+      "maple_nearwhite": {
+        "box_panel": [
+          400,
+          174,
+          490,
+          201
+        ],
+        "count": 0,
+        "total": 2430,
+        "fraction": 0.0
+      },
+      "wheat_nearwhite": {
+        "box_panel": [
+          100,
+          135,
+          205,
+          292
+        ],
+        "count": 0,
+        "total": 16485,
+        "fraction": 0.0
+      }
+    },
+    "B": {
+      "snow_approximate_median_RGB": [
+        1.0,
+        2.0,
+        4.0
+      ],
+      "snow_fraction_all_RGB_le_10": 0.9065743944636678,
+      "crane_approximate_3x3_points": [
+        {
+          "collage_center": [
+            908,
+            894
+          ],
+          "median_RGB": [
+            246.0,
+            241.0,
+            225.0
+          ],
+          "L_star": 95.13553076719215
+        },
+        {
+          "collage_center": [
+            1200,
+            903
+          ],
+          "median_RGB": [
+            173.0,
+            162.0,
+            169.0
+          ],
+          "L_star": 67.7169487282464
+        },
+        {
+          "collage_center": [
+            874,
+            979
+          ],
+          "median_RGB": [
+            229.0,
+            221.0,
+            200.0
+          ],
+          "L_star": 88.2283659611961
+        },
+        {
+          "collage_center": [
+            1211,
+            962
+          ],
+          "median_RGB": [
+            151.0,
+            140.0,
+            154.0
+          ],
+          "L_star": 59.58812317497021
+        },
+        {
+          "collage_center": [
+            1035,
+            1020
+          ],
+          "median_RGB": [
+            190.0,
+            191.0,
+            185.0
+          ],
+          "L_star": 77.10802914911984
+        }
+      ],
+      "crane_wall_ratio": 0.7117945123358563,
+      "crane_pavement_ratio": 0.6753850932836927,
+      "west1_wall_base_4x38_median_RGB": [
+        55.0,
+        37.0,
+        18.0
+      ],
+      "leaf_nearwhite": {
+        "box_panel": [
+          2,
+          175,
+          95,
+          228
+        ],
+        "count": 918,
+        "total": 4929,
+        "fraction": 0.1862446743761412
+      },
+      "maple_nearwhite": {
+        "box_panel": [
+          400,
+          174,
+          490,
+          201
+        ],
+        "count": 323,
+        "total": 2430,
+        "fraction": 0.13292181069958847
+      },
+      "wheat_nearwhite": {
+        "box_panel": [
+          100,
+          135,
+          205,
+          292
+        ],
+        "count": 10409,
+        "total": 16485,
+        "fraction": 0.6314225053078556
+      }
+    }
+  },
+  "views": {
+    "stock": {
+      "names": 106,
+      "same_camera_weather_renderer_exposure": 106,
+      "loaded_ok_and_saved_0": 106,
+      "focus_true": 60,
+      "citiesRaw_saved_names": [
+        "leaf_day",
+        "leaf_night",
+        "fogport_day",
+        "fogport_night",
+        "dongcha_day",
+        "dongcha_night",
+        "qiaotou_day",
+        "qiaotou_night",
+        "huwei_day",
+        "huwei_night",
+        "dukou_day",
+        "dukou_night",
+        "nanmai_day",
+        "nanmai_night"
+      ],
+      "suffix_counts": {
+        "day": 29,
+        "night": 29,
+        "drizzle": 13,
+        "rain": 15,
+        "roof": 10,
+        "far": 10
+      }
+    },
+    "A": {
+      "names": 106,
+      "same_camera_weather_renderer_exposure": 106,
+      "loaded_ok_and_saved_0": 106,
+      "focus_true": 87,
+      "citiesRaw_saved_names": [
+        "leaf_day",
+        "leaf_night",
+        "fogport_day",
+        "fogport_night",
+        "dongcha_day",
+        "dongcha_night",
+        "qiaotou_day",
+        "qiaotou_night",
+        "huwei_day",
+        "huwei_night",
+        "dukou_day",
+        "dukou_night",
+        "nanmai_day",
+        "nanmai_night"
+      ],
+      "suffix_counts": {
+        "day": 29,
+        "night": 29,
+        "drizzle": 13,
+        "rain": 15,
+        "roof": 10,
+        "far": 10
+      }
+    },
+    "B": {
+      "names": 106,
+      "same_camera_weather_renderer_exposure": 106,
+      "loaded_ok_and_saved_0": 106,
+      "focus_true": 102,
+      "citiesRaw_saved_names": [
+        "leaf_day",
+        "leaf_night",
+        "fogport_day",
+        "fogport_night",
+        "dongcha_day",
+        "dongcha_night",
+        "qiaotou_day",
+        "qiaotou_night",
+        "huwei_day",
+        "huwei_night",
+        "dukou_day",
+        "dukou_night",
+        "nanmai_day",
+        "nanmai_night"
+      ],
+      "suffix_counts": {
+        "day": 29,
+        "night": 29,
+        "drizzle": 13,
+        "rain": 15,
+        "roof": 10,
+        "far": 10
+      }
+    }
+  },
+  "author_target_count": 54,
+  "point_records_matching": 162
+}

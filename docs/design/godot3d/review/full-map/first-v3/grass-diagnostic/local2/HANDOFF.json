@@ -1,0 +1,145 @@
+{
+  "baseline_git": "4caba443f5c26e427dea88e296bf73bd1eea511a",
+  "baseline_sha256": "db9c85ea68671512e77626ada6687c51e75b4cf194d3eecbd708a50238f8626d",
+  "file": "game/terrain/land.gdshader",
+  "mode": "diagnostic only, no production shader or light edit",
+  "probes": {
+    "ATT_CLASS_SPEC": {
+      "file": "ATT_CLASS_SPEC.gdshader",
+      "git": "74352a4a4e0db1d7efb421332b6e8378d7828421",
+      "sha256": "b1ac909716c59e43177bf33c045475fce6fa303d8059efa09aa722c658b907e3",
+      "bytes": 23754,
+      "note": "Local invocation: green zero, red positive, blue nonfinite, magenta negative; black no invocation."
+    },
+    "ATT_CLASS_DIFF": {
+      "file": "ATT_CLASS_DIFF.gdshader",
+      "git": "85a36e072adadfe385fbce19e738c69fbac153e9",
+      "sha256": "083e816b12d80a0150437322a849a53cf2e5bea7fffa26edd18f91a4187878f3",
+      "bytes": 23753,
+      "note": "Same categorical mark via DIFFUSE with white linear albedo; isolates accumulator."
+    },
+    "ATT_VALUE_SPEC": {
+      "file": "ATT_VALUE_SPEC.gdshader",
+      "git": "f657d4569885f8e57bde482126115c958807bb48",
+      "sha256": "d9e5396a7b5b5db940f318446f5bf14379f7f9b66cae67000b5803478c1f0a9e",
+      "bytes": 23754,
+      "note": "Valid positive R/G/B gains 1/10/1000, encoded and tonemapped; magenta nonfinite, red negative."
+    },
+    "P_DISTANCE": {
+      "file": "P_DISTANCE.gdshader",
+      "git": "38b246fd84438d3f4531ff1452d44e6b180840e1",
+      "sha256": "91f1e1f0a6850aa8dd4965f3f5cf4b3e2254f3f70cf6fa1e499d10bd53a9b73d",
+      "bytes": 24075,
+      "note": "Fragment emission: low gray both positions outside and discrepancy <=.05m; high R world inside, G view inside, B coordinate error>.05m; magenta invalid."
+    },
+    "LAMP_VALUE": {
+      "file": "LAMP_VALUE.gdshader",
+      "git": "4e736df4977332764cefbfc976c78d7ebbf5d029",
+      "sha256": "371342fc58c6ae5ca60448948bb51125725eac53966c29ccd5adef15670ad883",
+      "bytes": 23626,
+      "note": "Raw source lamp_day emitted for finite values, magenta nonfinite; not physical lighting."
+    },
+    "TERM_SPEC": {
+      "file": "TERM_SPEC.gdshader",
+      "git": "d26a7eab09ad80c55e73c837f7013c85d5986b20",
+      "sha256": "5c44602650c99aef1d3a877dfba1281c19e0539d2ad4bc564addf73a3b7c4d75",
+      "bytes": 23607,
+      "note": "Exact author term on zero base, spec accumulator."
+    },
+    "TERM_DIFF": {
+      "file": "TERM_DIFF.gdshader",
+      "git": "1ac5a166ba0deed5a1ef05353dfcaae4e98f6faf",
+      "sha256": "750972aaa09144bd486a8b58583b4570fbd15d85f71dcbc6325d359c593cff7b",
+      "bytes": 23606,
+      "note": "Exact same term via diffuse with white albedo on zero emission; not a design variant."
+    },
+    "ATT_GUARD": {
+      "file": "ATT_GUARD.gdshader",
+      "git": "305efc56a86c09defa3f2e1e810d3c4810b05b40",
+      "sha256": "194dc4837ea70a679d5aa96a9c7f09e1330dc01658194952cf4c83a6b251a90c",
+      "bytes": 23752,
+      "note": "Original visible material, explicit finite-positive attenuation branch; test only, not repair."
+    },
+    "LIGHT_COLOR": {
+      "file": "LIGHT_COLOR.gdshader",
+      "git": "29638e67a5310e0c0c7602762928315b6d82ff6c",
+      "sha256": "ae15a64aa5757f4cc505164153b2e245d5d31e450d46568c108a29dafdbb4152",
+      "bytes": 23649,
+      "note": "Direct LIGHT_COLOR*.1 marker, independent of attenuation to inspect actual passed vector."
+    },
+    "NDOT": {
+      "file": "NDOT.gdshader",
+      "git": "75d317b3f26602bcb8824588814200d402e9ef11",
+      "sha256": "0b1f945950d9b094dc1ac4459e0c95777107e50e0bb23815cb1d0552e0844dfc",
+      "bytes": 23789,
+      "note": "R signed dot mapped * .25, G/B normal/light lengths*.125; magenta nonfinite."
+    },
+    "CONSTANT_LAMP": {
+      "file": "CONSTANT_LAMP.gdshader",
+      "git": "2bc8a7a0cd07fdb25d767eb98338e76e0501aba4",
+      "sha256": "0f944fc7a790b0ac72521e5df622d2603984cb8c0c749e696ca7a96640098b34",
+      "bytes": 23696,
+      "note": "Single-factor constant finite varying control, not an art proposal."
+    },
+    "UNIT_LIGHT": {
+      "file": "UNIT_LIGHT.gdshader",
+      "git": "b6926051878c1440c434e056b1065c16a57e23a6",
+      "sha256": "d13804b9993d8f7fd73c33da6ada426b68461de11d9daee78a7f27e5e0fb8510",
+      "bytes": 23684,
+      "note": "Single-factor finite unit light color, not an art proposal."
+    },
+    "UNIT_DOT": {
+      "file": "UNIT_DOT.gdshader",
+      "git": "57fe2fa8ad4b700409e37bd1fc0b4ccb4766e282",
+      "sha256": "f9b0b9f1cad4621756221b80f92ea75c3f7045f17c0d2416bc8fdcc8733c73f4",
+      "bytes": 23664,
+      "note": "Single-factor dot=1 control, not an art proposal."
+    },
+    "ZERO_SPEC": {
+      "file": "ZERO_SPEC.gdshader",
+      "git": "c2638ccd8cc9ba158dd8c8dfced05e055f84019d",
+      "sha256": "64a7c9da17cb3bd4a32fb13fc935fea1424b98e635b59ce153554d3609d21a6c",
+      "bytes": 23661,
+      "note": "Original visible material; both local accumulators receive exactly zero. Diagnostic additive/blend control."
+    },
+    "SPEC_FLAG": {
+      "file": "SPEC_FLAG.gdshader",
+      "git": "73d9be52a136b6a8b21e8e7649d8388670e962e5",
+      "sha256": "ab642d8e19090170410a7d83e47e2228302f335e44df37c32bb3c1966fc59cc4",
+      "bytes": 23669,
+      "note": "Original author local term, diagnostic compiler render flag only."
+    }
+  },
+  "qa_files": {
+    "local2.gd": {
+      "git": "3410a726ff0124b95c8a60e9e540a0f8eedc68e8",
+      "sha256": "ba919e58d289aa3e655ded8a0a2a00cd2e19fa15b985751a165bdbc5e958cfb4",
+      "bytes": 17785
+    },
+    "probe_manifest.json": {
+      "git": "6271c5c90102458c019f26954c5f0ed7e79769a9",
+      "sha256": "a28a9d94d262fbcb045ec55aa56f788759c8d16de77c3ffc0accc4c783496698",
+      "bytes": 5196
+    },
+    "REPORT.md": {
+      "git": "f41ace0d96019bb36fc45da669ff181f169b8c29",
+      "sha256": "0f049f30a831bf48bade4536c82c389d52e0cca8e101db7612c253613bed1dc9",
+      "bytes": 8024
+    },
+    "parse.log": {
+      "git": "771eb42085fbde88e19dbb14c6bedb74adb015d7",
+      "sha256": "a9912b85473f126d3f4f63ec824170c828df3473a292f866dde86cafda5b66da",
+      "bytes": 73
+    },
+    "probe_check.gd": {
+      "git": "8158f44ce5d6a41c9a6d1206a1372cd8698e5c76",
+      "sha256": "1d55926c9b204d068f9bc4ed25b8884054af686b46579d4ac96e8dd10ad82111",
+      "bytes": 823
+    },
+    "probe_check.log": {
+      "git": "48b27087cede9e95f9f0b344270d9111314c811a",
+      "sha256": "cfc1eef14b03bbc069fe44ca1d73a649ef8b19762628c347a86b3d304c2be29e",
+      "bytes": 1641
+    }
+  }
+}
