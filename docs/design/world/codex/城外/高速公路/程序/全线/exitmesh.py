@@ -18,8 +18,14 @@ def sweepP(mat,P,nd,col,sk,ao=1.,uv=None,keep=None,coll=False):
         soup(sk,mat,*z,np.tile(np.asarray(col,float),(len(z[0]),1)),np.full(len(z[0]),ao))
         if coll:T_[sk].C.append(z[0])
 def W3(p,z):return np.stack([p[...,0],np.broadcast_to(z,p.shape[:-1]),p[...,1]],-1)
+from core import _RT,_RP
 up=np.array([0,1.,0])
 def prep(q):
+    ro=getattr(q,'road',None);q.rs=0;q.we={1:np.full(len(q.L),1.2),-1:np.full(len(q.L),1.2)}          # 水泥边多宽：靠旧路那边遇到路就收掉，外边到尖头收窄
+    q.zo={1:np.full(len(q.L),-.055),-1:np.full(len(q.L),-.055)}
+    if ro is not None and q.tip>0:
+        l_=clash.ln[ro];p_=np.array(l_.interpolate(l_.project(sh.Point(*q.P[-1]))).coords[0]);q.rs=int(np.sign((p_-q.P[-1])@q.N[-1]));gp=sh.distance(sh.points(q.P),l_)-clash.wd[ro]-q.h-V;far_=q.L[-1]-q.L>q.tip+90
+        q.we[q.rs]=np.where(far_|(gp>.85),1.2,np.maximum(gp,-.3)+.35);k_=np.flatnonzero(~far_&(gp<=1.7));w_=np.clip((1.7-gp[k_])/.7,0,1);q.zo[q.rs][k_]=-.055*(1-w_)+w_*np.clip([E_.rz(ro,q.P[i])[0]-.03-q.z[i] for i in k_],-.6,.6);q.we[-q.rs]=np.minimum(1.2,.04+(q.L[-1]-q.L)/10.)
     k=max(2,min(q.ns,len(q.L)-2));q.os=int(np.sign((q.N[k]*(fr(q.s[k])[2]*q.e)).sum())) if not q.over else 1;q.sk=tk(float(q.s[min(q.ns,len(q.s)-1)])) if not q.over else tk(float(q.s[len(q.s)//2]));q.out=q.P+q.N*(q.os*(q.h+V))[:,None];q.inn=q.P-q.N*(q.os*(q.h+V))[:,None]
     q.nat=hm(*q.P.T);f=q.z-np.minimum(q.nat,np.minimum(hm(*q.out.T),hm(*q.inn.T)));v=f>7.;a=q.sp
     # 一小段一小段的桥并起来；太短的用土堤
@@ -39,6 +45,8 @@ def lamplist():
     o=[]
     for q in E_.RAMPS:
         e=len(q.L)-1-int((q.fd+2)/3) if not q.over else len(q.L)-2
+        if q.tip:          # 路口那盏：在外边，照着让路线和旧路
+            i=int(np.searchsorted(q.L,q.L[-1]-q.tip-4.));p=q.P[i]-q.N[i]*q.rs*(q.h[i]+1.05);o.append((p[0],float(q.z[i])-.06,p[1],q.N[i][0]*q.rs,q.N[i][1]*q.rs,float(q.s[i]),0))
         for l in np.arange(6. if not q.over else 30.,q.L[e],36.):
             i=int(np.searchsorted(q.L,l));p=q.P[i]+q.N[i]*q.os*(q.h[i]+1.05)
             if q.over and abs(q.d[i])<17:continue
@@ -66,7 +74,7 @@ def ribbon(q):
     # 边线
     end=n-int((q.fd if q.j==1 else 4)/3)-1 if not q.n2 and q.n!='风口立交' else n
     for sd,a0 in((q.os,0),(-q.os,q.nose if not q.over else 0)):
-        b_=end if not q.n2 else (n if sd==(q.os if int(np.sign(q.d[-1]))==0 else q.os) else q.nose2);r=np.arange(a0,b_)
+        b_=n-1 if q.tip and sd==-q.rs else end if not q.n2 else (n if sd==(q.os if int(np.sign(q.d[-1]))==0 else q.os) else q.nose2);r=np.arange(a0,b_)
         if len(r)<2:continue
         c=q.h[r]-.25;ln=[q.P[r]+q.N[r]*(sd*(c+w))[:,None] for w in(-.08,.08)];k=c>.2;sweepP('标线',np.stack([W3(ln[0],z[r]+dz[r]+.010),W3(ln[1],z[r]+dz[r]+.010)],1),up,LINE,sk,keep=lambda i,j:k[i]&k[i+1])
     if not q.over:
@@ -120,15 +128,15 @@ def sides(q):
             if q.v[z_[0]]:continue
             z_=np.arange(max(a0,z_[0]-1),min(z_[-1]+1,a1)+1)
             if len(z_)<2:continue
-            w=(q.h+V)[z_];nn=q.N[z_]*sd;P=np.stack([W3(q.P[z_]+q.N[z_]*(sd*(w+x))[:,None],z[z_]+h) for x,h in((-.03,-.03),(1.2,-.055),(1.21,-.5))],1);sweepP('石',P[:,:2],up,CLN,sk,ao=.95,coll=True);sweepP('石',P[:,1:],W3(nn,0.),EDGE_,sk)
+            w=(q.h+V)[z_];nn=q.N[z_]*sd;P=np.stack([W3(q.P[z_]+q.N[z_]*(sd*(w+x))[:,None],z[z_]+h) for x,h in((-.35,-.03),(q.we[1 if sd>0 else -1][z_],q.zo[1 if sd>0 else -1][z_]),(q.we[1 if sd>0 else -1][z_]+.01,-.5))],1);sweepP('石',P[:,:2],up,CLN,sk,ao=.95,coll=True);sweepP('石',P[:,1:],W3(nn,0.),EDGE_,sk)
 # ================= 四周的土
 def zone(name):
     Q=[q for q in E_.RAMPS if q.n==name];bd=[];rib=[]
     for q in Q:
         r=np.arange(0 if not q.over else 0,len(q.L));w=q.h+V+1.2;k=~q.v
-        L_=np.r_[q.P+q.N*w[:,None],(q.P-q.N*w[:,None])[::-1]];q.poly=sh.make_valid(sh.Polygon(L_)).buffer(0)
+        wp,wm=q.h+V+q.we[1],q.h+V+q.we[-1];L_=np.r_[q.P+q.N*wp[:,None],(q.P-q.N*wm[:,None])[::-1]];q.poly=sh.make_valid(sh.Polygon(L_)).buffer(0)
         for z_ in np.split(r,np.flatnonzero(np.diff(k.astype(int)))+1):
-            if k[z_[0]] and len(z_)>1:bd.append((q,z_));z2=np.arange(max(z_[0]-1,0),min(z_[-1]+1,len(q.L)-1)+1) if False else z_;q.gp=getattr(q,'gp',[])+[sh.make_valid(sh.Polygon(np.r_[q.P[z2]+q.N[z2]*w[z2][:,None],(q.P[z2]-q.N[z2]*w[z2][:,None])[::-1]]))]
+            if k[z_[0]] and len(z_)>1:bd.append((q,z_));z2=np.arange(max(z_[0]-1,0),min(z_[-1]+1,len(q.L)-1)+1) if False else z_;q.gp=getattr(q,'gp',[])+[sh.make_valid(sh.Polygon(np.r_[q.P[z2]+q.N[z2]*(wp[z2]-.05)[:,None],(q.P[z2]-q.N[z2]*(wm[z2]-.05)[:,None])[::-1]]))]
     main=[(a,b) for a,b in GND];MS=[]
     for q in Q:
         if not q.over:
@@ -146,11 +154,27 @@ def ground(pts,Q,bd):
     nat=hm(pts[:,0],pts[:,1]);lo=np.full(len(pts),-1e9);hi=np.full(len(pts),1e9);near=np.full(len(pts),1e9);nz=nat.copy()
     def use(x,z,c0,f0):
         nonlocal near,nz
-        l=z-.055-np.maximum(x-f0,0)/1.6;u=z-.055+np.maximum(x-c0,0)/1.25;lo[:]=np.maximum(lo,l);hi[:]=np.minimum(hi,u);k=x<near;near[k]=x[k];nz=np.where(k,np.clip(nat,l,u),nz)
+        l=z-.075-np.maximum(x-f0,0)/1.6;u=z-.075+np.maximum(x-c0,0)/1.25;lo[:]=np.maximum(lo,l);hi[:]=np.minimum(hi,u);k=x<near;near[k]=x[k];nz=np.where(k,np.clip(nat,l,u),nz)
     s,u,ok=main_u(pts);x=np.where(ok,np.abs(u)-APR,1e9);use(np.maximum(x,0),cz(s),.3,0.)
     for q,z_ in bd:
-        t=cKDTree(q.P[z_]);d,i=t.query(pts);i=z_[i];x=np.maximum(d-(q.h+V+1.2)[i],0);use(x,q.z[i],.3,0.)
-    g_=np.clip(nat,lo,hi);return np.where(lo>hi,nz,g_),nat
+        a_,b_=z_[0],z_[-1];n_=max(2,int((q.L[b_]-q.L[a_])/.25));l_=np.linspace(q.L[a_],q.L[b_],n_);iz=lambda v:np.interp(l_,q.L,v);Dn=np.c_[iz(q.P[:,0]),iz(q.P[:,1])];d,i=cKDTree(Dn).query(pts);sd_=((pts-Dn[i])*np.c_[iz(q.N[:,0]),iz(q.N[:,1])][i]).sum(1)>0;hw=iz(q.h)[i]+V+np.where(sd_,iz(q.we[1])[i],iz(q.we[-1])[i]);x=np.maximum(d-hw,0);use(x,iz(q.z)[i],.3,0.)
+    g_=np.clip(nat,lo,hi);g_=np.where(lo>hi,nz,g_);dr,ir=_RT.query(pts,distance_upper_bound=14.);k=np.isfinite(dr);rq=_RP[ir[k]];ex=np.maximum(np.sqrt(np.maximum(dr[k]**2-1.,0))-rq[:,3]-.3,0);g_[k]=np.minimum(g_[k],rq[:,2]-.08+ex*1.25)          # 旧路底下、路边不高过路面
+    return g_,nat
+def roadside(nm):
+    """旧路边上我们的地比路低的地方：补一面水泥路边，不露路底"""
+    Q,bd,MS=ZONES[nm];zp=sh.union_all([sh.LineString(q.P).buffer(46) for q in Q]);hz=[sh.union_all([sh.Polygon(r[0]) for r in ZP])];sh.prepare(hz[0])
+    for k in clash.TR.query(zp,'intersects'):
+        r=clash.RD[k]
+        if r['种类'] not in('hw','main','rural','street','lane','ramp','track'):continue
+        a=np.array(r['线形'],float);d=np.r_[0,np.cumsum(np.hypot(*np.diff(a[:,:2],axis=0).T))];t=np.arange(0,d[-1],1.5);
+        if len(t)<3:continue
+        P=np.stack([np.interp(t,d,a[:,j]) for j in range(3)],1);T=np.gradient(P[:,:2],axis=0);T/=np.maximum(np.hypot(*T.T),1e-9)[:,None];N=np.c_[-T[:,1],T[:,0]]
+        for sd in(1,-1):
+            e=P[:,:2]+N*sd*(clash.wd[k]-.03);o=e+N*sd*.3;k_=sh.contains_xy(hz[0],o[:,0],o[:,1])&sh.contains_xy(zp,o[:,0],o[:,1]);g_=np.full(len(t),1e9)
+            if not k_.any():continue
+            g_[k_]=ground(o[k_],Q,bd)[0];k_&=g_<P[:,2]-.06
+            for z_ in np.split(np.arange(len(t)),np.flatnonzero(np.diff(k_.astype(int)))+1):
+                if k_[z_[0]] and len(z_)>1:z_=np.arange(max(z_[0]-1,0),min(z_[-1]+2,len(t)));X_=np.stack([W3(e[z_],P[z_,2]+.05),W3(e[z_]+N[z_]*sd*.02,np.minimum(g_[z_],P[z_,2])-.4)],1);sweepP('石',X_,W3(N[z_]*sd,0.),EDGE_,tk(float(su(*e[z_[:1]].T)[0][0])))
 def terrain(nm):
     Q,bd,MS=ZONES[nm];hole=[];zp=[]
     for q in Q:hole+=getattr(q,'gp',[]);zp.append(sh.LineString(q.P).buffer(46))
@@ -162,7 +186,7 @@ def terrain(nm):
     gnd=sh.union_all([sh.LineString(q.P[z_]).buffer(46,cap_style='round') for q,z_ in bd]+[sh.Polygon(np.r_[xy(s,e*APR),xy(s,e*46.)[::-1]]) for a,b,e in MS for x,y in GND if min(b,y)-max(a,x)>6 for s in [np.arange(max(a,x),min(b,y),5.)]])
     KP=sh.union_all(keep)
     road=sh.union_all([clash.ln[k].buffer(clash.wd[k]+.6,cap_style='flat') for k in clash.TR.query(zp,'intersects')]);grandz=sh.union_all(hole)
-    Z_=zp.intersection(gnd).difference(grandz).difference(KP.buffer(-.35)).difference(road).buffer(-.004);Z_=sh.union_all([p for p in sh.get_parts(Z_) if p.geom_type=='Polygon' and p.area>.02])
+    Z_=zp.intersection(gnd).difference(grandz).difference(KP.buffer(-.35)).buffer(-.004);Z_=sh.union_all([p for p in sh.get_parts(Z_) if p.geom_type=='Polygon' and p.area>.02])
     for p in sh.get_parts(Z_):
         p=sh.simplify(p,.03) if p.area>4 else p;V_=[];idx={};sg=[];hl=[]
         def vid(c):
@@ -202,7 +226,30 @@ def ramp_signs():
     for q in E_.RAMPS:
         if q.over or q.n2:continue
         i=q.sp+7;sd=q.os;p=q.P[i]+q.N[i]*sd*(q.h[i]+1.0);t=q.T[i]*(1 if q.lv else -1);X.freesign(q.sk,p,float(q.z[i]),t,[('限速50','圆')])
+def joint(q):
+    """标准路口（匝道接旧路）：并排那段用粗虚线，让路线、让路牌；上高速的有绿底指路牌"""
+    if not q.tip:return
+    n=len(q.L);z=q.z+.032;sk=q.sk;rs=q.rs;L1=q.L[-1];a=L1-q.fd+2;at=lambda l,u:(lambda p:p)(np.array([np.interp(l,q.L,q.P[:,0]+q.N[:,0]*u),np.interp(l,q.L,q.P[:,1]+q.N[:,1]*u)]));zz=lambda l:float(np.interp(l,q.L,z))
+    gp=sh.distance(sh.points(q.P),clash.ln[q.road])-clash.wd[q.road]-q.h;i0=int(np.flatnonzero(gp>.5).max())+1 if (gp>.5).any() else 0;ls=float(q.L[min(i0,n-2)])          # 从这里开始贴着旧路
+    for l in np.arange(ls+.5,L1-6.,4.8):          # 粗虚线画在两条路的接缝上
+        e=rs*(q.h);P=np.array([[at(l,e-rs*.02),at(l,e-rs*.32)],[at(l+2.4,np.interp(l+2.4,q.L,e)-rs*.02),at(l+2.4,np.interp(l+2.4,q.L,e)-rs*.32)]]) if False else None
+        o=[];
+        for v in(l,l+2.4):h_=float(np.interp(v,q.L,q.h));o.append([at(v,rs*(h_-.01)),at(v,rs*(h_-.27))])
+        sweepP('标线',np.array([[W3(x,zz(v)) for x in r] for r,v in zip(o,(l,l+2.4))]),up,LINE,sk)
+    t=lambda l:np.array([np.interp(l,q.L,q.T[:,0]),np.interp(l,q.L,q.T[:,1])]);side=lambda l,u:at(l,-rs*(float(np.interp(l,q.L,q.h))+u))
+    if q.lv:          # 下高速：让路线（一排白三角，尖朝着来车）和让路牌；反方向看到禁止驶入
+        l=max(ls-4.,a-10.);h_=float(np.interp(l,q.L,q.h))-.35;m_=int(2*h_/.75);A=[]
+        for j in range(m_):
+            u=-h_+(j+.5)*2*h_/m_;p=[at(l,u-.26),at(l,u+.26),at(l-.85,u)];T=np.stack([W3(x,zz(l)-.012) for x in p]);A.append(T if np.cross(T[1]-T[0],T[2]-T[0])[1]>0 else T[[0,2,1]])
+        A=np.concatenate(A);soup(sk,'标线',A,np.tile(up,(len(A),1)),A[:,[0,2]],np.tile(LINE,(len(A),1)),np.ones(len(A)))
+        X.freesign(sk,side(l-2.,1.),zz(l-2.),t(l),[('让路','倒三角')]);X.freesign(sk,at(l-14.,rs*(float(np.interp(l-14.,q.L,q.h))+1.)),zz(l-14.),-t(l-14.),[('禁止驶入','圆')])
+    else:          # 上高速：旧路上先看到绿牌，匝道口再一块
+        d=-1 if q.e<0 else 1;nm=q.n+('前' if q.dir>0 else '后');l_=clash.ln[q.road];s0=l_.project(sh.Point(*q.P[-1]));tg=t(L1);f=lambda s:np.array(l_.interpolate(s).coords[0]);sg=1 if (f(min(s0+2,l_.length))-f(max(s0-2,0)))@tg>0 else -1;s1=s0+sg*26.
+        if 3<s1<l_.length-3:
+            c=f(s1);tt=(f(min(s1+1.5,l_.length))-f(max(s1-1.5,0)));tt/=np.hypot(*tt);nn=np.array([-tt[1],tt[0]]);nn*=np.sign(nn@(q.P[-1]-f(s0)));p=c+nn*(clash.wd[q.road]+1.2);X.freesign(sk,p,float(E_.rz(q.road,c)[0]),-tt*sg,[('入口'+nm,'方')])
+        l=max(ls-16.,2.);X.freesign(sk,side(l,1.),zz(l),-t(l),[('高速起','方')])
 def build():
-    for q in E_.RAMPS:ribbon(q);structure(q);sides(q)
+    for q in E_.RAMPS:ribbon(q);structure(q);sides(q);joint(q)
     for nm in ZONES:terrain(nm)
+    for nm in ZONES:roadside(nm)
     exsigns();ramp_signs()

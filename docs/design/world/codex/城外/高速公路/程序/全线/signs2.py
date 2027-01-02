@@ -21,4 +21,19 @@ def gan(n,x,y,no,names,r):          # 6.4×2.7 米，这里每米 105 像素
     else:d.text((x+37,y+226),r,font=EN(66),fill=WH,anchor='lm');bold((x+326,y+228),'靠左  KEEP LEFT',CN(42),WH,'lm',1)
 for j,(n,no,nm_) in enumerate((('渡口村口','1',('渡口村','小叶镇南')),('绿洲北口','8',('沙漠绿洲','松林牧场')),('风口立交','立',('旧城区','海边小镇')),('风口立交2','立',('森林小镇','小叶镇')))):
     for i_,(p,r) in enumerate((('预告','450 m'),('出口','arrow'))):q=j*2+i_;gan(p+n,640+(q%2)*680 if q<2 else (q-2)%3*680,1560 if q<2 else 2048-0+((q-2)//3)*288,no,nm_,r)
-im.save('路牌2.png');json.dump(dict(图=[W,2640],格子=CELL,大小=SZ),open('路牌2.json','w'),ensure_ascii=False);print('格子',len(CELL))
+# 标准路口：让路牌、旧路上的绿色指路牌
+H2=4000;im2=Image.new('RGB',(W,H2),'#1f7552');im2.paste(im,(0,0));im=im2;d=ImageDraw.Draw(im);Y0=2648
+def tri(x,y,w,h,f):d.polygon([(x,y),(x+w,y),(x+w/2,y+h)],fill=f)
+x,y=0,Y0;CELL['让路']=(x,y,330,297);SZ['让路']=(1.1,.99);d.rectangle((x,y,x+329,y+296),fill='#c8352b');tri(x+52,y+30,226,203,WH)
+import csv,math
+net=json.load(open('网页_高速.json'));EX=sorted(net['ex'],key=lambda v:v[2]);k=0
+def arr(cx,cy,s,ang):P=[(-16,80),(16,80),(16,-10),(52,-10),(0,-86),(-52,-10),(-16,-10)];q=math.radians(ang);d.polygon([(cx+(a*math.cos(q)-b*math.sin(q))*s,cy+(a*math.sin(q)+b*math.cos(q))*s) for a,b in P],fill=WH)
+def green(n,x,y,t1,t2,ang=-45):
+    w,h=400,170;CELL[n]=(x,y,w,h);SZ[n]=(3.2,1.36);d.rectangle((x,y,x+w-1,y+h-1),fill=GR);d.rounded_rectangle((x+5,y+5,x+w-6,y+h-6),13,outline=WH,width=3);arr(x+54,y+85,.56,ang);bold((x+108,y+54),t1,CN(50),WH,'lm',1)
+    f=40
+    while d.textlength(t2,font=CN(f))>w-122:f-=2
+    bold((x+108,y+120),t2,CN(f),WH,'lm',1)
+for j,v in enumerate(EX):
+    for nm,o in(('前',EX[j+1] if j+1<len(EX) else ('','白鹤城')),('后',EX[j-1] if j else ('','旧城区'))):green('入口'+v[0]+nm,(k%5)*406,Y0+300+(k//5)*174-0 if k>=0 else 0,'叶脉高速','往 '+o[1].split('、')[0]);k+=1
+green('高速起',340,Y0,'叶脉高速','由此上高速')
+im.save('路牌2.png');json.dump(dict(图=[W,H2],格子=CELL,大小=SZ),open('路牌2.json','w'),ensure_ascii=False);print('格子',len(CELL))

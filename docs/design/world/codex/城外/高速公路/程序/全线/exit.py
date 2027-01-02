@@ -6,19 +6,29 @@ RD=clash.RD;dec=lambda l:np.array(l,float).reshape(-1,2)
 CAR=[i for i,r in enumerate(RD) if r['种类'] in('hw','main','rural','street','lane','ramp')];TC=sh.STRtree([clash.ln[i] for i in CAR])
 def rz(i,p):a=np.array(RD[i]['线形'],float);l=clash.ln[i];L_=np.r_[0,np.cumsum(np.hypot(*np.diff(a[:,:2],axis=0).T))];q=sh.Point(*p);return float(np.interp(l.project(q),L_,a[:,2])),q.distance(l)
 class R:pass
+TIP=45.
+def tip(r,P,h):
+    """标准路口：匝道到旧路边以后，再用 45 米慢慢收窄，边线顺着并进旧路"""
+    if r.get('j')!=1 or r.get('o') or r.get('n2'):return P,h,0.
+    e=sh.Point(*P[-1]);c=TC.query(e,'dwithin',13.);b=CAR[min(c,key=lambda v:e.distance(clash.ln[CAR[v]])-.4*clash.wd[CAR[v]])];l=clash.ln[b];w=clash.wd[b];s0=l.project(e);tn=lambda s:(lambda a:a/np.hypot(*a))(np.array(l.interpolate(min(s+1.5,l.length)).coords[0])-np.array(l.interpolate(max(s-1.5,0)).coords[0]))
+    d=P[-1]-P[-4];sg=1. if tn(s0)@d>0 else -1.;room=(l.length-s0 if sg>0 else s0)-4.;E=min(TIP,3*int(room/3))
+    if E<15:return P,h,0.
+    n0=np.array([-tn(s0)[1],tn(s0)[0]]);sd=np.sign((P[-1]-np.array(l.interpolate(s0).coords[0]))@n0);o0=l.distance(e)-w-h[-1];x=np.arange(3.,E+.1,3.);hx=.05+(h[-1]-.05)*(1-sm(x/E));A=[]
+    for v,hh in zip(x,hx):t_=tn(s0+sg*v);A.append(np.array(l.interpolate(s0+sg*v).coords[0])+np.array([-t_[1],t_[0]])*sd*(w+hh+o0*(1-sm(v/15.))-.02))
+    return np.r_[P,A],np.r_[h,hx],float(E)
 def load():
     o=[]
     for i,r in enumerate(NET['r']):
         if r['n'] not in OPEN:continue
-        q=R();q.i,q.n,q.over=i,r['n'],r['o'];P=dec(r['p']);h=np.array(r['h']) if 'h' in r else np.full(len(P),3.3);l=np.r_[0,np.cumsum(np.hypot(*np.diff(P,axis=0).T))];k=np.r_[True,np.diff(l)>.05];P,h,l=P[k],h[k],l[k];ns=r.get('ns') or 0;n2=r.get('n2') or 0
+        q=R();q.i,q.n,q.over=i,r['n'],r['o'];P=dec(r['p']);h=np.array(r['h']) if 'h' in r else np.full(len(P),3.3);P,h,q.tip=tip(r,P,h);l=np.r_[0,np.cumsum(np.hypot(*np.diff(P,axis=0).T))];k=np.r_[True,np.diff(l)>.05];P,h,l=P[k],h[k],l[k];ns=r.get('ns') or 0;n2=r.get('n2') or 0
         t=np.linspace(0,l[-1],int(l[-1]/3)+1);q.h=np.interp(t,l,h);lns,ln2=l[min(ns,len(l)-1)],l[n2] if n2 else None;q.P=np.c_[[gf(np.r_[2*c[0]-c[12:0:-1],c,2*c[-1]-c[-2:-14:-1]],1.2)[12:-12] for c in(np.interp(t,l,P[:,0]),np.interp(t,l,P[:,1]))]].T;q.L=t;q.ns=int(np.searchsorted(t,lns));q.n2=int(np.searchsorted(t,ln2)) if n2 else 0
-        d=np.gradient(q.P,axis=0);d/=np.hypot(*d.T)[:,None];q.T=d;q.N=np.c_[-d[:,1],d[:,0]];q.s,q.d=su(*q.P.T);q.e=int(np.sign(q.d[0]));q.dir=1 if q.d[0]<0 else -1;q.lv=(q.s[q.ns]>q.s[0])==(q.d[0]<0);q.j=r.get('j');q.fd=r.get('fd') or 0
+        d=np.gradient(q.P,axis=0);d/=np.hypot(*d.T)[:,None];q.T=d;q.N=np.c_[-d[:,1],d[:,0]];q.s,q.d=su(*q.P.T);q.e=int(np.sign(q.d[0]));q.dir=1 if q.d[0]<0 else -1;q.lv=(q.s[q.ns]>q.s[0])==(q.d[0]<0);q.j=r.get('j');q.fd=(r.get('fd') or 0)+q.tip
         if q.over:q.z=None
         else:
             z=np.full(len(t),np.nan);z[:q.ns+1]=cz(q.s[:q.ns+1])
             if q.n2:z[q.n2:]=cz(q.s[q.n2:])
             elif q.n!='风口立交':
-                e=sh.Point(*q.P[-1]);c=TC.query(e,'dwithin',13.);b=min(c,key=lambda v:e.distance(clash.ln[CAR[v]])-.4*clash.wd[CAR[v]]);q.road=CAR[b];tl=12. if q.j==1 else 10.
+                e=sh.Point(*q.P[-1]);c=TC.query(e,'dwithin',13.);b=min(c,key=lambda v:e.distance(clash.ln[CAR[v]])-.4*clash.wd[CAR[v]]);q.road=CAR[b];tl=12.+q.tip if q.j==1 else 10.
                 for v in np.where(t>t[-1]-tl)[0]:z[v]=rz(q.road,q.P[v])[0]
             q.z=z
         o.append(q)

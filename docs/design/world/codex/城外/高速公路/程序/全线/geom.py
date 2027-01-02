@@ -7,6 +7,14 @@ def grand_():
         m=rb.Mesh();rb.grand(m,b);o[b['名']]=m.batch
     return o
 _gr=None
+def cut(v,F,G):
+    """地面三角形准准地切掉 G（旧路、高速让位的洞），不整块整块地丢"""
+    F=np.asarray(F);sh.prepare(G);t=sh.polygons(v[np.c_[F,F[:,:1]]]);i=sh.intersects(t,G);w=sh.contains(G,t);o=[v[F[~i]].reshape(-1,2)]
+    for p in t[i&~w]:
+        for q in sh.get_parts(sh.difference(p,G)):
+            if q.geom_type=='Polygon' and q.area>1e-4:
+                for x in sh.get_parts(sh.constrained_delaunay_triangles(q)):o.append(sh.get_coordinates(x)[:3])
+    u=np.concatenate(o);return u,np.arange(len(u)).reshape(-1,3)
 def place(a,HO):
     global _gr
     n,s=a.split(':');s=float(s);c=cs(s);R=650.;bx=sh.box(c[0]-R,c[1]-R,c[0]+R,c[1]+R);H_=HO.intersection(bx);T=Lx.Tile();Lx.T_[:]=[T]*len(Lx.T_)
@@ -23,7 +31,7 @@ def place(a,HO):
         q=(round(q[0],2),round(q[1],2))
         if q not in idx:idx[q]=len(V);V.append(q)
         return idx[q]
-    for l in sh.get_parts(sh.union_all([sh.segmentize(q.boundary,6) for q in sh.get_parts(H_) if q.geom_type=='Polygon'],grid_size=.01)):
+    for l in sh.get_parts(sh.union_all([sh.segmentize(q.boundary,1.5) for q in sh.get_parts(H_) if q.geom_type=='Polygon'],grid_size=.01)):
         z=sh.get_coordinates(l)
         for a_,b_ in zip(z[:-1],z[1:]):
             i,j=vid(a_),vid(b_)
@@ -31,13 +39,14 @@ def place(a,HO):
     d=dict(vertices=np.array(V)-c);
     if sg:d['segments']=np.array(sg)
     r=TR.triangulate(d,'pcYY' if sg else '');v=r['vertices']+c;F=r['triangles'];m=v[F].mean(1);F=F[~sh.contains_xy(H_,m[:,0],m[:,1])]
+    if len(rp):rk=sh.union_all([clash.ln[i].buffer(clash.wd[i]-.05,cap_style='flat') for i in clash.TR.query(bx,'intersects') if clash.RD[i]['种类'] in('hw','main','rural','street','lane','ramp','track')]);v,F=cut(v,F,rk.buffer(-.22))
     def ground(v,F,dz=0.):
         z=hm(v[:,0],v[:,1])+dz;P=np.c_[v[:,0],z,v[:,1]];x=P[F];nr=np.cross(x[:,2]-x[:,0],x[:,1]-x[:,0]);b=nr[:,1]<0;F=F.copy();F[b]=F[b][:,::-1];nr[b]*=-1;vn=np.zeros_like(P)
         for j in range(3):np.add.at(vn,F[:,j],nr)
         vn/=np.maximum(np.linalg.norm(vn,axis=1),1e-9)[:,None];w,c3=Lx.sand(v[:,0],v[:,1]);de=(v[:,0]>12500)&(v[:,0]<16800);w=np.where(de,w,0)[:,None];tc=Lx.tint(v[:,0],v[:,1]);ly=(.5+.5*np.sin(z*1.1))[:,None];cv=Lx.hx('#83aa58')*tc*(1-w)+(Lx.hx('#dcb98a')*(1-.35*ly)+Lx.hx('#c9875a')*.35*ly)*(1+(tc-1)*.5)*w;f=F.ravel();Fw=F[:,[0,2,1]].ravel()
         q=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]])[:,1]<0;F=F.copy();F[q]=F[q][:,[0,2,1]];f=F.ravel();Lx.soup(0,'草地',P[f],vn[f],v[f]/2.4,cv[f],np.ones(len(f)))
     ground(v,F)
-    G2=np.arange(-3000,3000.1,24.);X,Y=np.meshgrid(c[0]+G2,c[1]+G2);X=np.clip(X,10,27990);Y=np.clip(Y,10,17590);i,j=np.meshgrid(np.arange(len(G2)-1),np.arange(len(G2)-1),indexing='ij');q=(i*len(G2)+j).ravel();n2=len(G2);F2=np.r_[np.c_[q,q+1,q+n2+1],np.c_[q,q+n2+1,q+n2]];v2=np.c_[X.ravel(),Y.ravel()];m=v2[F2].mean(1);k=(np.abs(m-c).max(1)>R-20)&~sh.contains_xy(HO.buffer(14),m[:,0],m[:,1]);ground(v2,F2[k],-1.2*0)
+    G2=np.arange(-3000,3000.1,24.);X,Y=np.meshgrid(c[0]+G2,c[1]+G2);X=np.clip(X,10,27990);Y=np.clip(Y,10,17590);i,j=np.meshgrid(np.arange(len(G2)-1),np.arange(len(G2)-1),indexing='ij');q=(i*len(G2)+j).ravel();n2=len(G2);F2=np.r_[np.c_[q,q+1,q+n2+1],np.c_[q,q+n2+1,q+n2]];v2=np.c_[X.ravel(),Y.ravel()];m=v2[F2].mean(1);k=(np.abs(m-c).max(1)>R-20);ground(*cut(v2,F2[k],HO.buffer(-.1)))
     # 水
     Wz=ctx.water(X,Y);Gz=hm(X,Y);w=(Wz>Gz+.05)&(Wz>-50);wf=w.ravel()[F2].any(1)
     if wf.any():
@@ -46,7 +55,7 @@ def place(a,HO):
     for i in clash.TR.query(bx,'intersects'):
         l=clash.ln[i];a3=np.array(clash.RD[i]['线形'],float)
         if len(a3)<2:continue
-        st=np.r_[0,np.cumsum(np.hypot(*np.diff(a3[:,:2],axis=0).T))];t=np.unique(np.r_[np.arange(0,st[-1],6.),st[-1]]);P=np.stack([np.interp(t,st,a3[:,k]) for k in range(3)],1);d=np.gradient(P[:,:2],axis=0);d/=np.maximum(np.hypot(*d.T),1e-9)[:,None];nr=np.c_[-d[:,1],d[:,0]];hw=clash.wd[i];A=P[:,:2]-nr*hw;B=P[:,:2]+nr*hw;za=np.maximum(P[:,2]+.06,0);V3=lambda q,i_:np.c_[q[i_,0],za[i_],q[i_,1]];I=np.arange(len(t)-1);Q=np.stack([V3(A,I),V3(A,I+1),V3(B,I+1),V3(A,I),V3(B,I+1),V3(B,I)],1);b=np.cross(Q[:,1]-Q[:,0],Q[:,2]-Q[:,0])[:,1]<0;Q[b]=Q[b][:,[0,2,1,3,5,4]];Q=Q.reshape(-1,3);Lx.soup(0,'柏油',Q,np.tile([0,1.,0],(len(Q),1)),Q[:,[0,2]],np.tile(Lx.hx('#8f8d88' if hw>2.5 else '#c9bfa8'),(len(Q),1)),np.ones(len(Q)))
+        st=np.r_[0,np.cumsum(np.hypot(*np.diff(a3[:,:2],axis=0).T))];t=np.unique(np.r_[np.arange(0,st[-1],2.),st[-1]]);P=np.stack([np.interp(t,st,a3[:,k]) for k in range(3)],1);d=np.gradient(P[:,:2],axis=0);d/=np.maximum(np.hypot(*d.T),1e-9)[:,None];nr=np.c_[-d[:,1],d[:,0]];hw=clash.wd[i];A=P[:,:2]-nr*hw;B=P[:,:2]+nr*hw;za=np.maximum(P[:,2]+.06,0);V3=lambda q,i_:np.c_[q[i_,0],za[i_],q[i_,1]];I=np.arange(len(t)-1);Q=np.stack([V3(A,I),V3(A,I+1),V3(B,I+1),V3(A,I),V3(B,I+1),V3(B,I)],1);b=np.cross(Q[:,1]-Q[:,0],Q[:,2]-Q[:,0])[:,1]<0;Q[b]=Q[b][:,[0,2,1,3,5,4]];Q=Q.reshape(-1,3);Lx.soup(0,'柏油',Q,np.tile([0,1.,0],(len(Q),1)),Q[:,[0,2]],np.tile(Lx.hx('#8f8d88' if hw>2.5 else '#c9bfa8'),(len(Q),1)),np.ones(len(Q)))
     for x,y,nm,_ in GRAND:
         if x-1500<s<y+1500:
             _gr=_gr or grand_()

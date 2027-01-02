@@ -69,7 +69,7 @@ def _roadpts():
         if r['种类'] not in('hw','main','rural','street','lane','ramp','track'):continue
         a=np.array(r['线形'],float);l=sh.LineString(a[:,:2])
         if not bd.intersects(l):continue
-        d=np.r_[0,np.cumsum(np.hypot(*np.diff(a[:,:2],axis=0).T))];t=np.arange(0,d[-1]+1,2.);t[-1]=d[-1];k=~np.any([(t>=z['起'])&(t<=z['止']) for z in r.get('分段',[]) if z['位置']!='地面'] or [np.zeros(len(t),bool)],0)
+        d=np.r_[0,np.cumsum(np.hypot(*np.diff(a[:,:2],axis=0).T))];t=np.arange(0,d[-1]+.5,1.);t[-1]=d[-1];k=~np.any([(t>=z['起'])&(t<=z['止']) for z in r.get('分段',[]) if z['位置']!='地面'] or [np.zeros(len(t),bool)],0)
         o.append(np.stack([np.interp(t,d,a[:,j]) for j in range(3)]+[np.full(len(t),float(r['宽'])/2)],1)[k])
     return np.concatenate(o)
 _RP=_roadpts();_RT=cKDTree(_RP[:,:2])

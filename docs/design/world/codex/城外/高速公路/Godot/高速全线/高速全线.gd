@@ -16,7 +16,7 @@ var _seg := {}
 var _pool: Array[SpotLight3D] = []
 var _lampat := {}
 var _hm: ShaderMaterial
-var _fm: StandardMaterial3D
+var _fm: Material
 var _far := {}          ## 远处的小模型，近的段读进来就藏
 
 func _ready() -> void:
@@ -47,11 +47,7 @@ func _ready() -> void:
 			add_child(l)
 			_pool.append(l)
 			_spots.append(l)
-	_fm = StandardMaterial3D.new()
-	_fm.vertex_color_use_as_albedo = true
-	_fm.vertex_color_is_srgb = true
-	_fm.roughness = 1.
-	_fm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_fm = 材质("漆")          # 远处的也用同一个材质，远近颜色才接得上
 	for k in IX["远"]:
 		var d := FileAccess.get_file_as_bytes(H + "段/远_%03d.bin" % int(k)).to_float32_array()
 		var V := PackedVector3Array()
@@ -61,9 +57,11 @@ func _ready() -> void:
 			C.append(Color(d[i + 3], d[i + 4], d[i + 5]))
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for i in V.size():
-			st.set_color(C[i])
-			st.add_vertex(V[i])
+		st.set_uv2(Vector2(0., 1.))
+		for i in range(0, V.size(), 3):
+			for o in [0, 1, 2, 2, 1, 0]:          # 两面都画
+				st.set_color(C[i + o])
+				st.add_vertex(V[i + o])
 		st.generate_normals()
 		var m := MeshInstance3D.new()
 		m.mesh = st.commit()
