@@ -46,7 +46,7 @@
 [ext_resource type="PackedScene" path="res://rooms/shared/obj/藤篮_0_34_0_22_0_2_0_straw换strawdcc8a4.tscn" id="44_1jv8w"]
 [ext_resource type="PackedScene" path="res://rooms/shared/obj/书排_8_3.tscn" id="45_cc05m"]
 [ext_resource type="PackedScene" path="res://rooms/shared/obj/书叠_3_4.tscn" id="46_jhssd"]
-[ext_resource type="PackedScene" path="res://rooms/shared/obj/收音机_darkoak换cream.tscn" id="47_huhvw"]
+[ext_resource type="PackedScene" path="res://rooms/shared/obj/小音箱_砖红.tscn" id="47_huhvw"]
 [ext_resource type="PackedScene" path="res://rooms/shared/obj/书排_9_6.tscn" id="48_0w52y"]
 [ext_resource type="PackedScene" path="res://rooms/shared/obj/书排_9_7.tscn" id="49_lad1a"]
 [ext_resource type="PackedScene" path="res://rooms/shared/obj/书排_7_2.tscn" id="50_j017r"]
@@ -449,7 +449,7 @@ metadata/no = "T1-059"
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -5.643, 0.482, -2.27)
 metadata/no = "T1-060"
 
-[node name="T1-061 收音机_darkoak换cream" type="Node3D" parent="家具和物品" unique_id=839842798 instance=ExtResource("47_huhvw")]
+[node name="T1-061 小音箱_砖红" type="Node3D" parent="家具和物品" unique_id=839842798 instance=ExtResource("47_huhvw")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -5.698, 0.822, -1.83)
 metadata/no = "T1-061"
 

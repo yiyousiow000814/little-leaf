@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/现代电视和矮柜_木.obj" id="1"]
-[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/现代电视和矮柜_漆.obj" id="2"]
 [ext_resource type="Material" path="res://rooms/shared/mat/现代电视和矮柜_木.tres" id="3"]
+[ext_resource type="ArrayMesh" path="res://rooms/shared/mesh/现代电视和矮柜_漆.obj" id="2"]
 [ext_resource type="Material" path="res://rooms/shared/mat/现代电视和矮柜_漆.tres" id="4"]
 
 [sub_resource type="BoxShape3D" id="Box_1"]
