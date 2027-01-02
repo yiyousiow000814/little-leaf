@@ -76,7 +76,7 @@ func run():
 				break
 			walk.leave()
 		if not failures.is_empty():blocked.append(id)
-		if failures.is_empty() and id!=55:continue
+		if failures.is_empty() and id not in [43,55]:continue
 		# Scan each approach from -1.20 m to +2 m. A missing ray is not
 		# necessarily a void. The player then uses the game's height map.
 		var side=dir.cross(Vector3.UP)

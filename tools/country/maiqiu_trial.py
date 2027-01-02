@@ -31,6 +31,9 @@ parser.add_argument(
 parser.add_argument(
     "--clear55", action="store_true", help="remove only the old car blocking gate 55"
 )
+parser.add_argument(
+    "--bay43", action="store_true", help="test the B35 car on lot 11101"
+)
 args = parser.parse_args()
 d = args.scratch.resolve()
 stage = d / "stage"
@@ -123,22 +126,49 @@ with zipfile.ZipFile(d / "mai.zip", "w") as z:
 
     def read(name):
         raw = Path("game", name).read_bytes()
-        if hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest() != base[name]:
+        digest = hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
+        # The approved B21 grate layer does not change the house selection.
+        compatible = (
+            name == "terrain/places/main.gd"
+            and digest
+            == "26c624997bdff7f09ce5dc372f5f2613501434644a58c5a6c9ecb603de3f4498"
+        )
+        if not compatible and digest != base[name]:
             raise RuntimeError("Refresh the trial adapter for " + name)
         return raw.decode("utf8").replace("\r\n", "\n")
 
-    if args.clear55:
+    if args.clear55 or args.bay43:
         k = "terrain/places/village_survey.gd"
-        z.writestr(
-            k,
-            read(k).replace(
-                "var car=Car.new()",
-                """if row[7]==200550 and absf(row[1]-7379.)<.01:
+        extra = ""
+        if args.clear55:
+            extra += """if row[7]==200550 and absf(row[1]-7379.)<.01:
 			registration+=1
 			continue
-		var car=Car.new()""",
-            ),
-        )
+		"""
+        if args.bay43:
+            extra += """if row[7]==239608 and absf(row[1]-7213.46)<.01 and absf(row[3]-8525.)<.01:
+			# 11101: surveyed bay axis, gate normal, 1.63 m to the nose of the 3.3 m kit.
+			var axis=Vector2(3.24,-3.94).normalized()
+			var inward=Vector2(2.02,-2.86).normalized()
+			var center=Vector2(7213.90,8525.10)
+			var depth=(center-Vector2(7211.53,8526.64)).dot(inward)
+			var shift=axis*(1.65+(1.63-depth)/axis.dot(inward))
+			var slope=Vector2(-.0119,.0161)
+			var pos=center+shift
+			var ground=62.083+shift.dot(slope)
+			var kit=preload("res://terrain/leafcar/leaf_six.gd").new()
+			kit.registration=registration
+			kit.configure("v2",Color(Paint[row[0]]))
+			kit.lamps_auto=false
+			kit.sky=sky
+			var normal=Vector3(-slope.x,1.,-slope.y).normalized()
+			var back=Vector3(axis.x,slope.dot(axis),axis.y).normalized()
+			kit.transform=Transform3D(Basis(normal.cross(back),normal,back),Vector3(pos.x,ground,pos.y))
+			node.add_child(kit)
+			registration+=1
+			continue
+		"""
+        z.writestr(k, read(k).replace("var car=Car.new()", extra + "var car=Car.new()"))
     k = "terrain/places/main.gd"
     s = read(k).replace(
         'in ["11082","11084","11051","11090"]:continue',

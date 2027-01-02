@@ -31,12 +31,19 @@ Godot 4.6.3，RTX 3090，Compatibility，高画质，窗口 1400 × 875，16:00�
 
 默认帧率上限正好在判定线附近，原版也有接近一半帧越线。另列不设上限的测试以便判断是否有足够余量。记录不包括移动切区成本或低端机验证。
 
+## 43、55 号车位复测
+
+[只换这两个车位前后](A12Parking.jpg)。两次检查都在试装包内，仍保留了旧院墙、旧坡地和车位平台。左侧为旧车位，右侧 55 号空置，43 号保留车并使用 A12 指定的 B35 原件及其自带碰撞。取 11101 号车位长边为车轴，按车位中心高 62.083 米和东西、南北坡度停放。按 3.3 米标称车长算，车头中心离门线 1.63 米。实际模型最前点、开门全过程和车身到墙的净距尚未验收。
+
+在 5ea9140a7d0 上从空目录重建试装也得到相同结果。独立资源包有纹理 UID 回退到原路径的警告。带 --walk 的检查发现阻塞时会以状态码 1 结束。完整游戏双向通过 52/54，余 59、63。11059 台阶仍通过。试装视图可见旧平台穿插，不能单独上线这两处车位。其余车位不推断匹配关系。
+
 ## 复测
 
-在仓库根目录使用 Python 3 和 Godot 4.6.3。将 GODOT 换成程序路径，设计版本须在本地 Git 中可读。每个命令使用独立的空目录。每次会先导入原件，运行独立的 62 道院门检查，再在游戏内测试原版和候选，加 --time 时将帧间隔以微秒保存到 CSV。带 --walk 的两项预期返回非零退出码，并列出未通过的门。
+在仓库根目录使用 Python 3 和 Godot 4.6.3。将 GODOT 换成程序路径，设计版本须在本地 Git 中可读。每个命令使用独立的空目录。每次会先导入原件，运行独立的 62 道院门检查，再在游戏内测试原版和候选，加 --time 时将帧间隔以微秒保存到 CSV。带 --walk 的三项预期返回非零退出码，并列出未通过的门。
 
 ```
 python tools/country/maiqiu_trial.py GODOT trial-capped --time
 python tools/country/maiqiu_trial.py GODOT trial-uncapped --time --uncapped --walk
 python tools/country/maiqiu_trial.py GODOT trial-clear55 --walk --clear55
+python tools/country/maiqiu_trial.py GODOT trial-parking --walk --clear55 --bay43
 ```
