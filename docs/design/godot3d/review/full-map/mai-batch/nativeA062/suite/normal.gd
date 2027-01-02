@@ -1,0 +1,88 @@
+extends SceneTree
+# Run outside res://. Do not change the production clock, doors or camera code.
+var world
+var dst
+var live=false
+var t=0.
+func _initialize():run.call_deferred()
+func tick(delta):
+	if live:
+		t+=delta
+		world.update_lod()
+		world.atmosphere(t)
+
+func capture(key,at,aim,fov,hour,duration):
+	live=false
+	world.sky.hour=hour
+	world.cam.fov=fov
+	world.cam.near=.05
+	world.cam.look_at_from_position(at,aim)
+	world.update_lod(true)
+	if has_method("after_stream"):call("after_stream")
+	world.atmosphere(t)
+	live=true
+	var places=world.get_node("places")
+	var stable=0
+	for j in 1000:
+		await process_frame
+		var ready=true
+		for cell in places.wanted:
+			if not places.active.has(cell):ready=false;break
+		stable=stable+1 if ready else 0
+		if stable>=20:break
+	if stable<20:push_error("not settled "+key);quit(1);return
+	await create_timer(1.2).timeout
+	await RenderingServer.frame_post_draw
+	var img=root.get_texture().get_image()
+	if img.save_jpg(dst+"/"+key+".jpg",.965)!=OK:quit(2);return
+	print("SHOT ",key," ",world.cam.global_position," ",world.sky.hour," ",root.size," ",root.has_focus())
+	if not duration:return
+	print('PREHEAT ',key)
+	await create_timer(30.).timeout
+	var raw=PackedInt32Array()
+	var begin=Time.get_ticks_usec()
+	var last=begin
+	while last-begin<duration*1000000:
+		await RenderingServer.frame_post_draw
+		var now=Time.get_ticks_usec()
+		raw.append(now-last)
+		last=now
+	var f=FileAccess.open(dst+"/"+key+".us",FileAccess.WRITE)
+	f.store_buffer(raw.to_byte_array())
+	f.close()
+	print("PERF ",key," ",raw.size()," ",last-begin," ",1e6*raw.size()/(last-begin)," focus ",root.has_focus())
+
+func run():
+	var args=OS.get_cmdline_user_args()
+	dst=args[0]
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps=0
+	world=load("res://terrain/world.tscn").instantiate()
+	root.add_child(world)
+	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(),false)
+	world.manual=true
+	world.set_process(false)
+	world.sky.rate=0.
+	process_frame.connect(frame)
+	print("DEVICE ",RenderingServer.get_video_adapter_name()," ",root.size," ",DisplayServer.window_get_vsync_mode())
+	var views=JSON.parse_string(FileAccess.get_file_as_string(args[1]))
+	var slope=Transform3D(Basis(Vector3.UP,deg_to_rad(154.58)),Vector3(7302.87,63.5,8640.87))
+	var rooms={
+		"11051":slope*Transform3D(Basis(Vector3(-.417409,0,.908719),Vector3.UP,Vector3(-.908719,0,-.417409)),Vector3(-18.8601,4.5,-8.6102)),
+		"11082":Transform3D(Basis(Vector3.UP,deg_to_rad(231.34)),Vector3(7287.26,64.20,8528.13)),
+		"11084":slope*Transform3D(Basis.IDENTITY,Vector3(0,1.07,0))}
+	var poses=[["11051",-4.9,1.5,1.8,3.2],["11082",2.15,1.15,4.15,3.2],["11084",0.,1.7,5.,2.]]
+	for night in [false]:
+		var label="night" if night else "day"
+		for v in ([] if "approaches" in args else poses):
+			var h=rooms[v[0]]
+			await capture(v[0]+label,h*Vector3(v[1],1.54,-v[2]),h*Vector3(v[3],1.21,-v[4]),68.,20. if night else 14.,60 if not night else 0)
+		for key in []:
+			var a=views[key]
+			await capture(key+label,Vector3(a[0],a[1],a[2]),Vector3(a[3],a[4],a[5]),a[6],20. if night else a[7],60 if key=="11059" else 0)
+	live=false
+	world.queue_free()
+	for i in 5:await process_frame
+	quit()
+func frame():
+	tick(root.get_process_delta_time())
