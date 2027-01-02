@@ -1,0 +1,5 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="Script" path="res://公路隧道/共用/公路隧道.gd" id="1"]
+[node name="眠风环路2473_469" type="Node3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23350, 0, 13780)
+script = ExtResource("1")
