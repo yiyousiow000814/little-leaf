@@ -125,6 +125,19 @@ func _ready() -> void:
 	if road:lighting.bind(road.material)
 	var bridges=get_node_or_null("../roadbridges")
 	if bridges:lighting.bind(bridges.highway)
+	_towers.call_deferred()
+
+# The car towers stream beside the other world parts.
+func _towers():
+	var world:=get_parent()
+	if world.get("streams")==null or world.has_node("parking"):return
+	var towers:Node3D=load("res://terrain/parking/main.gd").new()
+	towers.name="parking"
+	world.add_child(towers)
+	world.streams.append(towers)
+	# A camera that never moves would not ask for it again.
+	var camera=world.get("cam")
+	if camera:towers.focus(camera.global_position)
 
 var lighting=preload("res://terrain/tunnels/lamps.gd").new()
 

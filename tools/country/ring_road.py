@@ -50,6 +50,17 @@ def shell():
             zipdata=zlib.compress(data)
             out.write(struct.pack('<III',i,len(data),len(zipdata))+zipdata)
 
+def under_road(x,z,y):
+    # B43's west road drops away right behind the cut. The ten metre blend
+    # held the old level there and buried the lanes: keep it below them.
+    _,_,_,tri=next(r for r in roadChunks() if r[1:3]==('H4',1342478))
+    lane=tri[tri[:,0,3]==3][:,:,:3]
+    near=np.linalg.norm(lane.mean(1)[:,[0,2]]-ports[0][0],axis=1)<60.
+    rows=[(a,b,16-a-b) for a in range(17) for b in range(17-a)]
+    dots=(np.array(rows)/16.@lane[near]).reshape(-1,3)
+    gap,i=cKDTree(dots[:,[0,2]]).query(np.c_[x,z])
+    return np.where(gap<6.,np.minimum(y,dots[i,1]-.14+.15*np.maximum(0.,gap-1.)),y)
+
 def grade():
     x0,z0,x1,z1=(14510,6750,14990,6910) if east else (4020,2750,4260,2930)
     z,x=np.mgrid[z0:z1:.5,x0:x1:.5]
@@ -78,6 +89,9 @@ def grade():
             level=delta[b[inside],a[inside]]
             weight=w[inside]
             revised=level+(target[inside]-base[inside]-level)*weight**2*(3.-2.*weight)
+            if east:
+                revised+=base[inside]
+                revised=under_road(x[near][inside],z[near][inside],revised)-base[inside]
             out.write(struct.pack('<16sI',page.encode(),len(level)))
             for i,y in zip((a+b*769)[inside],revised):out.write(struct.pack('<If',i,y))
 
