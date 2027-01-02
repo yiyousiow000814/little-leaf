@@ -150,7 +150,7 @@ func is_open(id: String) -> bool:
 func set_open(id: String, open: bool, seconds := 0.7) -> void:
 	if not _open.has(id) or _open[id] == open:
 		return
-	if open and not _inside and id in WAIT_INSIDE:
+	if open and id in WAIT_INSIDE and (not _inside or (id.begins_with("11051_") and get_meta(&"a18_11051_interior_held",false))):
 		return
 	_open[id] = open
 	var t := create_tween().set_trans(Tween.TRANS_SINE)
