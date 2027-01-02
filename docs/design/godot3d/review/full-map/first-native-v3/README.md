@@ -157,3 +157,29 @@ only-1 为临时全关，0 至 3 依次是室内灯、走廊、仓库一、仓�
 
 ![A、地表、草叶](isolate.jpg)
 ![绿洲、线性对照、B](isolate2.jpg)
+
+## Forward+ 与局部光补测
+
+[原始记录及重跑](native2.zip) · [补测脚本](extra/) · [灯光数值诊断源码](https://github.com/yiyousiow000814/little-leaf/tree/ddd140b068a9015e87cd598cb360fdbfd3b6b1a6/docs/design/godot3d/review/full-map/first-v3/grass-diagnostic/local2)
+
+**2658 · 14 时。** 只保留 11078 这一盏局部灯。在 1920×1080 的 [509,672) × [810,1048) 区域，Godot 相机 FOV 72° 的 38,794 条射线与半径 4.75 m 的光球相交数为 0，最近 4.91413 m。B 版实际打开灯影时该区近白占 84.92%，中位 RGB 255/255/255。只关灯影或关局部灯后都为 0%，中位 117/153/84。克隆原着色器复现，恢复检查通过。ATT_CLASS_SPEC、ATT_CLASS_DIFF、TERM_SPEC、TERM_DIFF 开投影也各有 84.95% 近白，ZERO_SPEC 无白块。请核实 Compatibility 下灯影与衰减的组合，尚不能据此判定具体引擎运算错误。所有关灯、去项都只在诊断时使用。
+
+![原灯投影开、关与关闭局部灯](l2.jpg)
+
+复跑时用上述提交的 local2.gd，同目录补齐 probes/ 下 15 个同哈希文件。第一次平铺文件找不到探针，作废。环境变量 LL_BUNDLE_OUT 指向空目录，沿用本页 visual.json，参数如下。
+
+```
+--rendering-method gl_compatibility --resolution 1920x1080 --script <dir>/local2.gd -- --quality=high --weather=clear --condition=full --cases=<visual.json> --probe-dir=<dir> --probes=ATT_CLASS_SPEC,ATT_CLASS_DIFF,P_DISTANCE,ZERO_SPEC,NDOT,TERM_SPEC,TERM_DIFF
+```
+
+**核显画面。** UHD 770 Forward+ 1080p 高画质，正式版、A、B 各 77 张，按机位名称重合并后逐一核实相机、目标、时刻和加载状态。首次 A 小叶镇白天与夜间、B 白天加载超时，用延长等待后的同机位替换。三版 2658 昼夜、2659 夜、1749 夜四个区域近白均为 0%。雪路 snow-Lane1_day 的 x 880–1039、y 880–959 三版中位均为 66/74/81，RTX 3090 Compatibility 三版均为 0/1/2。两组同时更换了显卡和渲染方式，未单独判定成因。
+
+![灯与雪路](ufwd0.jpg)
+![重测小叶镇](retry.jpg)
+![屋顶、夜景、雨与站台](uroof0.jpg)
+
+**切换与关闭。** ee2e7116 的 v3_native_trace.gd 按 70 m/s 跨边界，七区三版本均留记录。B 在雾港进入时第 133→134 帧 day_lit 从 0 跳到 2，位置 (24646.96,18.56,13197)，即便最终状态正确也未满足逐帧要求。正式版和 A 此轮未复现。东望两个洞口 A、B 各 8 次取样开关均为零，请作者明确范围。旧机位早于 236ce2c3，不能据此验收后续改造。
+
+第六个着色器 forest97/sprigs 在关闭区另测。先隐藏林下植物定位可见像素，以任一通道变化 >10 定遮罩。首组全无可见目标，第二组前四机位遮罩为 8103、14317、11014、5955 像素，后四同样无目标。四个有效机位在冻结场景内改回原着色器、重复取帧、恢复 A，三个比较的任一通道变化 >3 均为零。所用原文件来自 865de35a。仅说明这四个机位未见明显差异。
+
+![原着色器、关闭区 A、隐藏对照](sprigs.jpg)
