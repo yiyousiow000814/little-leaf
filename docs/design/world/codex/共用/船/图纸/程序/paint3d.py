@@ -27,6 +27,10 @@ class S:
         if c.max()>2:c/=65535. if c.max()>255 else 255.
         C.append(c[:,:3][T]);U.append(q['TEXCOORD_0'][0][T] if 'TEXCOORD_0' in q else np.zeros((len(T),3,2)));M.append(np.full(len(T),p['material']))
     s.P,s.N,s.C,s.U,s.M=[np.concatenate(x).astype(float) if x is not M else np.concatenate(x) for x in(P,N,C,U,M)]
+def split(s):   # 玻璃分出来，后面半透明地盖上去（GLASS）
+  import copy;k=np.isin(s.M,[j for j,m in enumerate(s.mat) if m[0]==5]);a,b=copy.copy(s),copy.copy(s)
+  for o,m in((a,~k),(b,k)):o.P,o.N,o.C,o.U,o.M=s.P[m],s.N[m],s.C[m],s.U[m],s.M[m]
+  return a,b if k.any() else None
 def ras(Q,w,h):
   Q=np.ascontiguousarray(Q.astype(np.float32));zb=np.full(w*h,-1e9,np.float32);ib=np.full(w*h,-1,np.int32);ub=np.zeros(w*h,np.float32);vb=np.zeros(w*h,np.float32)
   _C.ras(fp(Q),len(Q),w,h,ctypes.c_float(1e9),fp(zb),fp(ib),fp(ub),fp(vb));return zb,ib,ub,vb
@@ -34,7 +38,7 @@ def ortho(P,d,res):   # 从 d 方向看的深度
   d=unit(d);r=unit(np.cross(d,[0,1,0] if abs(d[1])<.95 else [1,0,0]));u=np.cross(r,d);a=P.reshape(-1,3);lo=np.array([(a@r).min(),(a@u).min()])-.05;hi=np.array([(a@r).max(),(a@u).max()])+.05;k=res/(hi-lo).max();w,h=[int(x)+2 for x in(hi-lo)*k]
   zb=ras(np.stack([(P@r-lo[0])*k,(P@u-lo[1])*k,P@d],-1),w,h)[0].reshape(h,w);return r,u,d,lo,k,zb
 def lit(X,N,sh,bias,soft=1):
-  r,u,d,lo,k,zb=sh;x=(X@r-lo[0])*k;y=(X@u-lo[1])*k;z=X@d+bias;o=0;c=0;h,w=zb.shape
+  r,u,d,lo,k,zb=sh;x=(X@r-lo[0])*k;y=(X@u-lo[1])*k;z=X@d+max(bias,2.2/k);o=0;c=0;h,w=zb.shape
   for i in range(-soft,soft+1):
     for j in range(-soft,soft+1):o=o+(zb[np.clip((y+j).astype(int),0,h-1),np.clip((x+i).astype(int),0,w-1)]<=z);c+=1
   return o/c
@@ -72,7 +76,7 @@ def light(s):
   for k in range(26):y=(k+.5)/26;a=k*2.399963;D.append([np.sqrt(1-y*y)*np.cos(a),y*.98-.06,np.sqrt(1-y*y)*np.sin(a)])
   return SUN,ortho(s.P,SUN,2600),[ortho(s.P,d,700) for d in D]
 def picture(s,eye,to,fov=28,w=900,h=640,scene='湖',ss=2,li=None):
-  li=li or light(s);W,H=w*ss,h*ss;c=cam(eye,to,fov,W,H);eye,f,r,u,k=c[:5];yy,xx=np.mgrid[0:H,0:W];D=f+((xx+.5-W/2)/k)[...,None]*r-((yy+.5-H/2)/k)[...,None]*u;D/=np.linalg.norm(D,axis=2,keepdims=True)
+  s,gs=split(s);li=li or light(s);W,H=w*ss,h*ss;c=cam(eye,to,fov,W,H);eye,f,r,u,k=c[:5];yy,xx=np.mgrid[0:H,0:W];D=f+((xx+.5-W/2)/k)[...,None]*r-((yy+.5-H/2)/k)[...,None]*u;D/=np.linalg.norm(D,axis=2,keepdims=True)
   def sky(D,blur=0):
     e=D[...,1];az=np.arctan2(D[...,2],D[...,0]);c=s2l(np.array([.80,.89,.96]))*(1-sm(0,.5,e))[...,None]+s2l(np.array([.42,.66,.90]))*sm(0,.5,e)[...,None];n=noise(np.stack([az*9,e*14,e*0+3],-1));top=.085+.03*n
     tr=s2l(np.array([.86,.62,.74])) if scene=='樱花' else s2l(np.array([.47,.63,.34]));tt=tr*(.72+.5*noise(np.stack([az*40,e*60,e*0],-1)))[...,None];m=sm(top+.012+blur,top-.012-blur,e)[...,None];c=c*(1-m)+tt*m
@@ -87,4 +91,6 @@ def picture(s,eye,to,fov=28,w=900,h=640,scene='湖',ss=2,li=None):
   # 零件边上细细一条深线
   Z=np.full(W*H,1e3);Z[q]=np.linalg.norm(X-eye,axis=1);Z=Z.reshape(H,W);e=np.zeros((H,W));
   for ax in(0,1):d=np.abs(np.diff(Z,axis=ax));d=np.pad(d,[(0,1) if k==ax else (0,0) for k in(0,1)]);e=np.maximum(e,sm(.02,.05,d))
+  if gs is not None:   # 玻璃：35% 白，斜着看反一点天空
+    mg,ig,ag=view(gs,c);cg,Xg=shade(gs,ig,ag,eye,*li);qg=np.where(mg)[0];dg=np.linalg.norm(Xg-eye,axis=1);o=dg<Z.reshape(-1)[qg]+.002;qg,cg,ig,ag=qg[o],cg[o],ig[o],ag[o];Ng=(gs.N[ig]*ag[...,None]).sum(1);Ng/=np.linalg.norm(Ng,axis=1,keepdims=True)+1e-9;Dg=D.reshape(-1,3)[qg];fz=.06+.45*(1-np.clip(np.abs((Ng*Dg).sum(1)),0,1))**4;Rg=Dg-2*(Dg*Ng).sum(1)[:,None]*Ng;im[qg]=im[qg]*(1-.35)+cg*.35;im[qg]=im[qg]*(1-fz[:,None])+sky(Rg[None])[0]*fz[:,None]
   im=im.reshape(H,W,3)*(1-.35*e)[...,None];im=l2s(np.clip(im,0,1));return Image.fromarray((im*255).astype(np.uint8)).resize((w,h),Image.LANCZOS)
