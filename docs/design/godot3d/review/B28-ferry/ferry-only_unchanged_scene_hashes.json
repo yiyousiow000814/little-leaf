@@ -1,0 +1,274 @@
+[
+  {
+    "path": "game/terrain/boats/cabin.scn",
+    "sha": "a3211983e98bf2a716c7523dc385d3d007799f99"
+  },
+  {
+    "path": "game/terrain/boats/m00_0.scn",
+    "sha": "286d482500b0061c221f31166cfea253c3fc29b9"
+  },
+  {
+    "path": "game/terrain/boats/m00_1.scn",
+    "sha": "334dd102dc1f1221fb61f589409cde79412accdc"
+  },
+  {
+    "path": "game/terrain/boats/m00_2.scn",
+    "sha": "651e2ce745271876ed35fcbff26756e046f776df"
+  },
+  {
+    "path": "game/terrain/boats/m01_0.scn",
+    "sha": "8da66018d4e305e6259c0f28335809315be5d4e8"
+  },
+  {
+    "path": "game/terrain/boats/m01_1.scn",
+    "sha": "de9c9a4996beb2cf42dfcdbf8ac9dc06f77888f2"
+  },
+  {
+    "path": "game/terrain/boats/m01_2.scn",
+    "sha": "5f5dee30ead28bedcdf240648c9e7ea952e5734d"
+  },
+  {
+    "path": "game/terrain/boats/m02_0.scn",
+    "sha": "47cda9b741b70b2611e1bef7e658f66523a5158b"
+  },
+  {
+    "path": "game/terrain/boats/m02_1.scn",
+    "sha": "0cde30ff870c2792f12a5201af705da1620c582a"
+  },
+  {
+    "path": "game/terrain/boats/m02_2.scn",
+    "sha": "b0278c1acd61a0b950e6ff0d7baacc2936f4e1b4"
+  },
+  {
+    "path": "game/terrain/boats/m03_0.scn",
+    "sha": "0cb85af0059143355ffd0c003e1bb410574e25c0"
+  },
+  {
+    "path": "game/terrain/boats/m03_1.scn",
+    "sha": "afdce51b9f6088b7262d9d69edbacebb7160d39c"
+  },
+  {
+    "path": "game/terrain/boats/m03_2.scn",
+    "sha": "74a24ff3c2ca7187df786589daf2576cd1b025f3"
+  },
+  {
+    "path": "game/terrain/boats/m04_0.scn",
+    "sha": "b51f1cd0174c97f653804922be7f367a436c895b"
+  },
+  {
+    "path": "game/terrain/boats/m04_1.scn",
+    "sha": "17a6951ce54f1fbf7aec64e3682045b1e34e3ca7"
+  },
+  {
+    "path": "game/terrain/boats/m04_2.scn",
+    "sha": "98669fc8bdf05880b9ad9ea745be0f5b2f7ff569"
+  },
+  {
+    "path": "game/terrain/boats/m05_0.scn",
+    "sha": "60cf4e403fbc42e74ce0e5a626113f96cbf01a05"
+  },
+  {
+    "path": "game/terrain/boats/m05_1.scn",
+    "sha": "1406f5223e045888e9ae98c284b20bbc67f6cae8"
+  },
+  {
+    "path": "game/terrain/boats/m05_2.scn",
+    "sha": "bb3a5b8b0df36ffbcb89f4b9569eb691117b8013"
+  },
+  {
+    "path": "game/terrain/boats/m05_room.scn",
+    "sha": "1b8ecc0313e87fcb5d22b817f593aeb802729abe"
+  },
+  {
+    "path": "game/terrain/boats/m06_0.scn",
+    "sha": "c0a34758d3521229bdeec2c16913a4f91cc0a681"
+  },
+  {
+    "path": "game/terrain/boats/m06_1.scn",
+    "sha": "614c9795d6185c1fbc725e61c89c7f0c04dd0da7"
+  },
+  {
+    "path": "game/terrain/boats/m06_2.scn",
+    "sha": "c909b99ebe17b4c52e74639f813a1be0907a08cf"
+  },
+  {
+    "path": "game/terrain/boats/m07_0.scn",
+    "sha": "35627e143dc8996f96e6dc7816f7b6b4f6d5572a"
+  },
+  {
+    "path": "game/terrain/boats/m07_1.scn",
+    "sha": "5ffb46a083182dd81879ceae09ab2b10364e4836"
+  },
+  {
+    "path": "game/terrain/boats/m07_2.scn",
+    "sha": "9700128b3d84e6af5dcbc1c5861274757905f632"
+  },
+  {
+    "path": "game/terrain/boats/m08_0.scn",
+    "sha": "41bb9637c485684ecaf8de50b2f4d583d728cd77"
+  },
+  {
+    "path": "game/terrain/boats/m08_1.scn",
+    "sha": "e9fdcab8244679a1666d0281a8d62d92012ebc1a"
+  },
+  {
+    "path": "game/terrain/boats/m08_2.scn",
+    "sha": "0905f60dbc06ea086ee3afb295949ab6e3dbfdd7"
+  },
+  {
+    "path": "game/terrain/boats/m09_0.scn",
+    "sha": "932e66ce8b04f1db8e14e97913ccd2e05b148be7"
+  },
+  {
+    "path": "game/terrain/boats/m09_1.scn",
+    "sha": "1ac35530ca8715e46bb321099ceec4c764bfb140"
+  },
+  {
+    "path": "game/terrain/boats/m09_2.scn",
+    "sha": "89e08a5a109c842103a62a925a7f18d69c48476b"
+  },
+  {
+    "path": "game/terrain/boats/m10_0.scn",
+    "sha": "c783f719c09e90e9f86653e9429140bca7c3d16b"
+  },
+  {
+    "path": "game/terrain/boats/m10_1.scn",
+    "sha": "0bb122af1edfaf3ba2ee76f197c54c08b218e20a"
+  },
+  {
+    "path": "game/terrain/boats/m10_2.scn",
+    "sha": "95b56d089ea46b73131f071c508415450c9f803b"
+  },
+  {
+    "path": "game/terrain/boats/m11_0.scn",
+    "sha": "62a942f495a2c04d67474a7b95f462e5dd057951"
+  },
+  {
+    "path": "game/terrain/boats/m11_1.scn",
+    "sha": "e4658ca6615c4329f5bd08d146b5e0a44aedc895"
+  },
+  {
+    "path": "game/terrain/boats/m11_2.scn",
+    "sha": "bc90b027869204236a021e06753f245791e87e3b"
+  },
+  {
+    "path": "game/terrain/boats/m12_0.scn",
+    "sha": "8c580eb832f3ce3858bd2cea4427bca22b2aab32"
+  },
+  {
+    "path": "game/terrain/boats/m12_1.scn",
+    "sha": "ebe80e79965139ed88703705b347129f6dce924f"
+  },
+  {
+    "path": "game/terrain/boats/m12_2.scn",
+    "sha": "2e5c52dabea423036392cf590b11b4f76ee5e158"
+  },
+  {
+    "path": "game/terrain/boats/m13_0.scn",
+    "sha": "6e0d81bb2aa08b96b016a70cc44695fec9ab5bc8"
+  },
+  {
+    "path": "game/terrain/boats/m13_1.scn",
+    "sha": "e9b69fe213bf4aa28e9b71e781bd893d88b5a5a4"
+  },
+  {
+    "path": "game/terrain/boats/m13_2.scn",
+    "sha": "45758d159b284a6f3e9a571c179fe6b4ef9be136"
+  },
+  {
+    "path": "game/terrain/boats/m14_0.scn",
+    "sha": "f9aaf17160697e19098d531ace5da46ddd44ff72"
+  },
+  {
+    "path": "game/terrain/boats/m14_1.scn",
+    "sha": "063403549120c7877d3a5e83a8e1b2caf749fcaf"
+  },
+  {
+    "path": "game/terrain/boats/m14_2.scn",
+    "sha": "94efe50280997e8b9c1eb476bf34b9d690dab0a2"
+  },
+  {
+    "path": "game/terrain/boats/m15_0.scn",
+    "sha": "c5fc6179e50882f9b2ca5237192edff9b1416d67"
+  },
+  {
+    "path": "game/terrain/boats/m15_1.scn",
+    "sha": "fbb414c9ae03bbe401d01d588b1203ec9451216d"
+  },
+  {
+    "path": "game/terrain/boats/m15_2.scn",
+    "sha": "924dffea7a78750aa6ce89b50283dfd20386f1b9"
+  },
+  {
+    "path": "game/terrain/boats/m16_0.scn",
+    "sha": "8ba7bf4a2f4f5354d73d3fad7b00f2bfaac1bc8c"
+  },
+  {
+    "path": "game/terrain/boats/m16_1.scn",
+    "sha": "9a4533751af077cd3e54206424367efd2ede685a"
+  },
+  {
+    "path": "game/terrain/boats/m16_2.scn",
+    "sha": "2e974e211295475010735371782bccf18a2934a8"
+  },
+  {
+    "path": "game/terrain/boats/m17_0.scn",
+    "sha": "746d2976c01f73a1ae148e714ada7cbd5bfabd5c"
+  },
+  {
+    "path": "game/terrain/boats/m17_1.scn",
+    "sha": "b404807663546d4aebaf19c826639be50bbd916f"
+  },
+  {
+    "path": "game/terrain/boats/m17_2.scn",
+    "sha": "a74bedef65b3c0913f1e399edabcd102c694c017"
+  },
+  {
+    "path": "game/terrain/boats/m18_0.scn",
+    "sha": "b8821b067b58c0aeafef78a44652732f2d0d9f23"
+  },
+  {
+    "path": "game/terrain/boats/m18_1.scn",
+    "sha": "2a7fe8cdf14d0caa6ac34162e175dc29f7b16774"
+  },
+  {
+    "path": "game/terrain/boats/m18_2.scn",
+    "sha": "43b61fa094dec896a9666e0dfcb8a7d2cf328105"
+  },
+  {
+    "path": "game/terrain/boats/m19_0.scn",
+    "sha": "1082d0a5cfeb57a8923067e7033434cb27e869e5"
+  },
+  {
+    "path": "game/terrain/boats/m19_1.scn",
+    "sha": "6467429da2fa1f9a7995fdcb2b8c5d5f31501115"
+  },
+  {
+    "path": "game/terrain/boats/m19_2.scn",
+    "sha": "2728f2bd524e4dfb3483d87c36ea3446ff5c994d"
+  },
+  {
+    "path": "game/terrain/boats/m21_0.scn",
+    "sha": "80c5179d615a99310a95056b03f10b3395fb411d"
+  },
+  {
+    "path": "game/terrain/boats/m21_1.scn",
+    "sha": "ced4516f3c22597a89b1839bf8fdbe34ac51a6c7"
+  },
+  {
+    "path": "game/terrain/boats/m21_2.scn",
+    "sha": "1d1d37bffe85f2512896b01d01284899aeb4e041"
+  },
+  {
+    "path": "game/terrain/boats/m22_0.scn",
+    "sha": "7c5d0ebc9611788b1bd470dce8cd7c47c8bae552"
+  },
+  {
+    "path": "game/terrain/boats/m22_1.scn",
+    "sha": "dbd1dc6c917cc294913fdf9ed9fcf87138e58bdf"
+  },
+  {
+    "path": "game/terrain/boats/m22_2.scn",
+    "sha": "f4e0ef1c8a39a0711dc8bddfbd05b4641b08dde6"
+  }
+]

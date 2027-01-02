@@ -1,0 +1,86 @@
+[
+  {
+    "path": "game/terrain/boats/b28_cabins_glass_back.gdshader",
+    "old_git_blob": null,
+    "new_git_blob": "bdb58da75b5b7a22f57d6874c65daa0ff5dd4d34",
+    "sha256": "9bf03cac55cc706f54f5e73a4b3d7028d93f02889029bdeb81caf1ee0ac624cc",
+    "bytes": 461
+  },
+  {
+    "path": "game/terrain/boats/b28_cabins_hull_back.gdshader",
+    "old_git_blob": null,
+    "new_git_blob": "00a750be978ca41a08fd5b9b932e221c12ac5f09",
+    "sha256": "2ac57606bf5702b6367c5e7d4390681042057b7bd0a47c2e5d64bf2c24e2cde7",
+    "bytes": 3377
+  },
+  {
+    "path": "game/terrain/boats/bake.gd",
+    "old_git_blob": "ddeb8b1777095404a1bec31691814e2623e8c358",
+    "new_git_blob": "b98497be0bb832ca7614d13824db0c43cfdfdd6d",
+    "sha256": "c7d6f020cc341ac9b4635db50ebdd7d5a3c728e65a120b22a8a1d68bd0beca99",
+    "bytes": 4026
+  },
+  {
+    "path": "game/terrain/boats/catalog.json",
+    "old_git_blob": "e44f73a523e5ceb7db3ea403d9b4ad62b1e20597",
+    "new_git_blob": "821a42bf8dc70e994ed9c94706389fce9e2baa13",
+    "sha256": "f327a5488c1fa872ae21d0acc78999c7af82345ef0d5a0a7bb97c0ba84c99fd0",
+    "bytes": 12688
+  },
+  {
+    "path": "game/terrain/boats/decks.gd",
+    "old_git_blob": "9e5125cbb6850ba54ea5872548df2b0b1f6679c2",
+    "new_git_blob": "07c91b5da8e5d08d8cefcd88d633658eddcb7df5",
+    "sha256": "f6b22f85640ac7f68297bb05d1b8adae8bb0c05529295c5d6e830b9fc62e58c5",
+    "bytes": 18738
+  },
+  {
+    "path": "game/terrain/boats/ferry_rail_faces.gd",
+    "old_git_blob": null,
+    "new_git_blob": "ccba9515521cbd5b7c403b3b3d1b3e068b3fd75e",
+    "sha256": "d05ae7dfd68500fc150fdd43ab270d207d30a7b0299fdc6bee6bbe2441d3b03a",
+    "bytes": 67569
+  },
+  {
+    "path": "game/terrain/boats/m20_0.scn",
+    "old_git_blob": "a2ad081ab1ac57e894d3e4ad7a3ed73ca9c70a6c",
+    "new_git_blob": "c4ec8a76cfb249ebb94af17ab5f72fb9388f0761",
+    "sha256": "b8e58aa5def7765de4e64aaafd08a33f8e825be6cedb2052484b5b1a3bf5c016",
+    "bytes": 871297
+  },
+  {
+    "path": "game/terrain/boats/m20_1.scn",
+    "old_git_blob": "1c5cbb4d4dd32c43a9e036bbea1dce88e4325fcc",
+    "new_git_blob": "5520172b3fc593482c7ba028d3c43fc9d184805e",
+    "sha256": "ab38cfe278d72f772d29564b1a9086e96f83344814eb9a3e63c24d02fbcdcbca",
+    "bytes": 695073
+  },
+  {
+    "path": "game/terrain/boats/m20_2.scn",
+    "old_git_blob": "6620c64be61f6b033fb6a2fa7e447f396b4af76f",
+    "new_git_blob": "ecb9fbd0b1ea8e4721d7fbd5283a0ec50c2116fe",
+    "sha256": "39f461dedcb68fefba8e7939b209896558906cd7cb8f10e0a416c282a9aa8e51",
+    "bytes": 551603
+  },
+  {
+    "path": "game/terrain/boats/m20_room.scn",
+    "old_git_blob": "46347eee9f4c981d1069a26ae0b0811bd4f5fe89",
+    "new_git_blob": "12fcf427c04334d8510e5894d055ee063567729d",
+    "sha256": "a5121a826ee5fb62edb4d86f766e83cf7e842563f18fe48c5d88321a503ed17b",
+    "bytes": 2110071
+  },
+  {
+    "path": "tools/country/boat_ferry_rail_faces.py",
+    "old_git_blob": null,
+    "new_git_blob": "de8eee65b8523fd12610da84394b5825df3344c0",
+    "sha256": "925aa2e2c7790a29896217113e4148e05bd927e3a0d479e3929ffaeff84440e1",
+    "bytes": 3432
+  },
+  {
+    "path": "tools/country/boat_models.py",
+    "old_git_blob": "a70f195a8608d5c4a1b86a6fd60fa670bbe35429",
+    "new_git_blob": "7cfac6854fa7bb0a8a1e807861d0c3707f449caf",
+    "sha256": "4b1a8a492d3cc9f43d4916e05d73b3aa301ae75b959545ab28319c54fdf96fc9",
+    "bytes": 2171
+  }
+]

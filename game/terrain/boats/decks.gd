@@ -3,6 +3,7 @@ extends RefCounted
 ## Profiles are [x, top, half-beam]. Neither oars nor outboard equipment
 ## define the walkable width. One pooled mesh per hull survives LOD changes.
 
+const AUTHOR_FERRY_RAILS=preload("res://terrain/boats/ferry_rail_faces.gd")
 static var _forms: Dictionary = {}
 
 
@@ -12,6 +13,8 @@ static func attach(parent: Node3D, model: String) -> void:
 	if not _forms.has(model):
 		var builder := Sections.new()
 		builder.build(model)
+		if model=="共用_渡轮":
+			builder.faces.append_array(AUTHOR_FERRY_RAILS.faces(model))
 		if builder.faces.is_empty():
 			push_warning("Unknown boat deck: "+model)
 			return

@@ -1,0 +1,5 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+SCENES 4 OLD 228783 NEW 232840 SURFACES 45 SHADERS { "res://terrain/boats/b28_cabins_hull_back.gdshader": 31, "res://terrain/boats/hull.gdshader": 6, "res://terrain/boats/b28_cabins_glass_back.gdshader": 8 }
+COLLISION { "name": "极光湾_冰海渔船", "old_triangles": 56, "new_triangles": 56, "added": 0 }{ "name": "共用_拖船", "old_triangles": 100, "new_triangles": 100, "added": 0 }{ "name": "共用_消防船", "old_triangles": 92, "new_triangles": 92, "added": 0 }{ "name": "共用_渡轮", "old_triangles": 2148, "new_triangles": 2492, "added": 344 }{ "name": "共用_货轮", "old_triangles": 160, "new_triangles": 160, "added": 0 }
+DOOR boxes 7 max initial/open/closed 0.02112120389938 0.02112120389938 0.02112120389938 turntable 2.57999992370605 ERRORS []

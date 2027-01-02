@@ -1,0 +1,30 @@
+[
+  {
+    "scene": "m20_0.scn",
+    "canonical_sha256": "909a65e36f6f94bf816acf86492015f7073b8f344c219ab3d8fdfcc93cef48b9",
+    "node_ids_count": 6,
+    "raw_sha256": "b8e58aa5def7765de4e64aaafd08a33f8e825be6cedb2052484b5b1a3bf5c016",
+    "bytes": 871297
+  },
+  {
+    "scene": "m20_1.scn",
+    "canonical_sha256": "21119a47a80a5d692774c4be60a6df4a33e65e3865f8f024267e403924fbb987",
+    "node_ids_count": 6,
+    "raw_sha256": "ab38cfe278d72f772d29564b1a9086e96f83344814eb9a3e63c24d02fbcdcbca",
+    "bytes": 695073
+  },
+  {
+    "scene": "m20_2.scn",
+    "canonical_sha256": "19941066750d2b12a27cb429b2e97f31bf6f57efadb67d977b5a49d5ee017d1a",
+    "node_ids_count": 4,
+    "raw_sha256": "39f461dedcb68fefba8e7939b209896558906cd7cb8f10e0a416c282a9aa8e51",
+    "bytes": 551603
+  },
+  {
+    "scene": "m20_room.scn",
+    "canonical_sha256": "a1bcd2073758dd3520e103a54d2e9c324152aca9d7997938e3f835dc171a2b20",
+    "node_ids_count": 3,
+    "raw_sha256": "a5121a826ee5fb62edb4d86f766e83cf7e842563f18fe48c5d88321a503ed17b",
+    "bytes": 2110071
+  }
+]
