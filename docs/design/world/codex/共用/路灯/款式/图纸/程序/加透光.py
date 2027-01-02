@@ -1,9 +1,10 @@
 # 加透光.py 进 出 : writes how much lamplight comes through the clay wall into COLOR_0.b of the red rock lamps.
 # It also turns the clay right side out: until 149b8e3c every clay face looked inward, so a cull_back material saw straight through.
-# And it lets the foot of the roll down 10 mm into the stone; there was a gap of up to 5 mm you could see through.
+# And it lets the foot of the roll down 10 mm into the stone (there was a gap of up to 5 mm) and draws the lowest 0.45 m in,
+# so the clay stands on the stone; it used to hang up to 44 mm over the edge.
 # Nothing else changes: other positions, COLOR_0.r, UV and the light nodes stay byte for byte. Running it twice is safe.
 import json,struct,sys,os,glob,random
-from math import sin,pi,exp
+from math import sin,cos,pi,exp
 import numpy as np
 S=2.42;R0=random.Random(5);ph=[R0.random()*6 for _ in range(9)]        # same numbers as rock() in make.py
 wav=lambda x,k:sin(x*k+ph[k%9])*.6+sin(x*k*2.3+ph[(k+3)%9])*.4
@@ -20,6 +21,18 @@ def street(q,w):                       # q along the roll, w share of the height
 def wall(u,w):                         # u across the half sheet, w height share 0..1
   light=.55+.45*exp(-((w-.45)/.40)**2);side=sm(.02,.16,u)*(1-sm(.84,.98,u))
   return light*side*sm(.06,.26,w)*(1-sm(.84,.985,w))*(.86+.14*sin(u*9+1.3))
+HEX=.2123*cos(pi/6)                       # top of the six sided stone: distance from the middle to a side
+def hexr(t):return HEX/cos((t-pi/6)%(pi/3)-pi/6)        # corners at 30, 90, 150 ... degrees
+def foot(P,Nn):
+  b=P[P[:,1]<.3005];a=np.arctan2(b[:,2],b[:,0]);r=np.hypot(b[:,0],b[:,2]);n=72;k=np.ones(n)
+  for t,q in zip(a,r):
+    i=int((t%(2*pi))/(2*pi)*n);k[i]=min(k[i],(hexr(t)-.008)/q)
+  w=np.array([min(k[(i+d)%n] for d in range(-4,5)) for i in range(n)]);g=np.array([exp(-(d/2.2)**2) for d in range(-5,6)]);g/=g.sum()
+  w=np.array([sum(g[d+5]*w[(i+d)%n] for d in range(-5,6)) for i in range(n)])
+  def F(p):
+    t=(np.arctan2(p[:,2],p[:,0])%(2*pi))/(2*pi)*n-.5;i=np.floor(t).astype(int);e=t-i;q=w[i%n]*(1-e)+w[(i+1)%n]*e
+    u=np.clip((.75-p[:,1])/.45,0,1);u=u*u*(3-2*u);s=1-(1-q)*u;return np.c_[p[:,0]*s,p[:,1],p[:,2]*s]
+  h=1e-4;J=np.stack([(F(P+np.eye(3)[c]*h)-F(P-np.eye(3)[c]*h))/(2*h) for c in range(3)],2);m=np.einsum('nij,nj->ni',np.linalg.inv(J).transpose(0,2,1),Nn);return F(P),m/np.linalg.norm(m,axis=1)[:,None]
 def run(f,g):
   d=open(f,'rb').read();n=struct.unpack('<I',d[12:16])[0];j=json.loads(d[20:20+n]);B=bytearray(d[28+n:])
   for p in j['meshes'][0]['primitives']:
@@ -41,6 +54,7 @@ def run(f,g):
     if '墙上' not in f:
       a=j['accessors'][p['attributes']['POSITION']];po,Q=arr('POSITION',3);old=repr(a['min'][1])
       if a['min'][1]>.295:
+        no,Nn=arr('NORMAL',3);Q2,N2=foot(Q.astype(float),Nn.astype(float));near=Q[:,1]<.75;Q[near]=Q2[near];Nn[near]=N2[near];B[no:no+Nn.nbytes]=Nn.tobytes()
         Q[Q[:,1]<.3005,1]=.29;B[po:po+Q.nbytes]=Q.tobytes();new=repr(float(Q[:,1].min()));H=d[20:20+n].decode();q='"min": [%r, %s, %r]';k0=q%(a['min'][0],old,a['min'][2]);assert H.count(k0)==1 and len(new)==len(old)
         d=d[:20]+H.replace(k0,q%(a['min'][0],new,a['min'][2])).encode()+d[20+n:]
     v=j['accessors'][p['indices']];vo=j['bufferViews'][v['bufferView']].get('byteOffset',0);it={5125:'<u4',5123:'<u2'}[v['componentType']]
