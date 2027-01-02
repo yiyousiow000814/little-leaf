@@ -37,7 +37,7 @@ func populate(parent:Node3D,id:int,lod:int,reflected:bool,cloth:Dictionary):
 		if reflected or lod==2:part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for i in part.mesh.get_surface_count():
 			var coating=part.mesh.surface_get_material(i)
-			if coating.shader==preload("res://terrain/boats/hull.gdshader"):cloth[coating]=true
+			if coating.shader==preload("res://terrain/boats/hull.gdshader") or coating.shader==preload("res://terrain/boats/hull_back.gdshader"):cloth[coating]=true
 	parent.add_child(hull)
 
 func mount(r:Dictionary,lod:int,mirror:bool):

@@ -3,6 +3,9 @@ extends SceneTree
 const KINDS={"paint":0,"wood":1,"cloth":2,"metal":3,"rubber":4,"glass":5,"light":6}
 const ROOT="res://terrain/boats/"
 const PAINT=preload("res://terrain/boats/hull.gdshader")
+const PAINT_BACK=preload("res://terrain/boats/hull_back.gdshader")
+const GLASS_BACK=preload("res://terrain/boats/glass_back.gdshader")
+const ROOM_COUNTS={5:13876,16:101652,20:184388} # source cabin counts; ferry keeps the 56-face opening.
 var surfaces:={}
 var images:={}
 func coat(old:BaseMaterial3D):
@@ -10,11 +13,11 @@ func coat(old:BaseMaterial3D):
 	var kind:=int(KINDS[old.resource_name])
 	var mat:=ShaderMaterial.new()
 	if kind==5:
-		mat.shader=preload("res://terrain/boats/glass.gdshader")
+		mat.shader=GLASS_BACK
 		mat.set_shader_parameter("pane",old.albedo_color)
 		surfaces[old]=mat
 		return mat
-	mat.shader=PAINT
+	mat.shader=PAINT if kind==2 else PAINT_BACK
 	mat.resource_name=old.resource_name
 	mat.set_shader_parameter("kind",kind)
 	mat.set_shader_parameter("glow",.8 if kind==6 else 0.)
@@ -72,8 +75,10 @@ func bake(record:Dictionary,id:int,cabin:=false)->bool:
 				var old=m.mesh.surface_get_material(i)
 				m.mesh.surface_set_material(i,coat(old))
 				count+=m.mesh.surface_get_array_index_len(i)/3
-		if not cabin and count!=int(record["近中远面数"][tier]):
-			print("COUNT ",id," ",tier," ",count," vs ",record["近中远面数"][tier])
+		var expected:int=ROOM_COUNTS[id] if cabin else int(record["近中远面数"][tier])
+		if count!=expected:
+			push_error("COUNT %d %d: %d vs %d" % [id,tier,count,expected])
+			return false
 		var packed:=PackedScene.new()
 		if packed.pack(frame)!=OK:return false
 		var file:="m%02d_%d.scn"%[id,tier]
