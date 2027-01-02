@@ -1,0 +1,5432 @@
+{
+  "failures": [
+    "cargo climb flight 1",
+    "cargo climb flight 2",
+    "cargo climb flight 3",
+    "cargo flight 4 landing to walkway"
+  ],
+  "scenes": [
+    {
+      "id": 0,
+      "kind_ok": true,
+      "nodes": [
+        "船身",
+        "网鼓",
+        "门_右",
+        "门_左"
+      ],
+      "scene": "m00_0.scn",
+      "triangles": 48066
+    },
+    {
+      "id": 0,
+      "kind_ok": true,
+      "nodes": [
+        "船身2",
+        "网鼓2",
+        "门_右2",
+        "门_左2"
+      ],
+      "scene": "m00_1.scn",
+      "triangles": 5067
+    },
+    {
+      "id": 0,
+      "kind_ok": true,
+      "nodes": [
+        "船身3",
+        "网鼓3",
+        "门_右3",
+        "门_左3"
+      ],
+      "scene": "m00_2.scn",
+      "triangles": 1514
+    },
+    {
+      "id": 1,
+      "kind_ok": true,
+      "nodes": [
+        "船身",
+        "摇橹"
+      ],
+      "scene": "m01_0.scn",
+      "triangles": 32226
+    },
+    {
+      "id": 1,
+      "kind_ok": true,
+      "nodes": [
+        "船身2",
+        "摇橹2"
+      ],
+      "scene": "m01_1.scn",
+      "triangles": 6703
+    },
+    {
+      "id": 1,
+      "kind_ok": true,
+      "nodes": [
+        "船身3",
+        "摇橹3"
+      ],
+      "scene": "m01_2.scn",
+      "triangles": 920
+    },
+    {
+      "id": 2,
+      "kind_ok": true,
+      "nodes": [
+        "船身",
+        "坐垫",
+        "桨_右",
+        "桨_左"
+      ],
+      "scene": "m02_0.scn",
+      "triangles": 4148
+    },
+    {
+      "id": 2,
+      "kind_ok": true,
+      "nodes": [
+        "船身2",
+        "坐垫2",
+        "桨_右2",
+        "桨_左2"
+      ],
+      "scene": "m02_1.scn",
+      "triangles": 1398
+    },
+    {
+      "id": 2,
+      "kind_ok": true,
+      "nodes": [
+        "船身3",
+        "坐垫3",
+        "桨_右3",
+        "桨_左3"
+      ],
+      "scene": "m02_2.scn",
+      "triangles": 288
+    },
+    {
+      "id": 3,
+      "kind_ok": true,
+      "nodes": [
+        "船身",
+        "方向把",
+        "脚踏"
+      ],
+      "scene": "m03_0.scn",
+      "triangles": 7940
+    },
+    {
+      "id": 3,
+      "kind_ok": true,
+      "nodes": [
+        "船身2",
+        "方向把2",
+        "脚踏2"
+      ],
+      "scene": "m03_1.scn",
+      "triangles": 2723
+    },
+    {
+      "id": 3,
+      "kind_ok": true,
+      "nodes": [
+        "船身3",
+        "方向把3"
+      ],
+      "scene": "m03_2.scn",
+      "triangles": 468
+    },
+    {
+      "id": 4,
+      "kind_ok": true,
+      "nodes": [
+        "船身",
+        "主帆",
+        "前帆",
+        "帆杆",
+        "斜桁",
+        "舵",
+        "舵柄"
+      ],
+      "scene": "m04_0.scn",
+      "triangles": 24044
+    },
+    {
+      "id": 4,
+      "kind_ok": true,
+      "nodes": [
+        "船身2",
+        "主帆2",
+        "前帆2",
+        "帆杆2",
+        "斜桁2",
+        "舵2",
+        "舵柄2"
+      ],
+      "scene": "m04_1.scn",
+      "triangles": 3681
+    },
+    {
+      "id": 4,
+      "kind_ok": true,
+      "nodes": [
+        "船身3",
+        "主帆3",
+        "前帆3",
+        "帆杆3",
+        "斜桁3",
+        "舵3",
+        "舵柄3"
+      ],
+      "scene": "m04_2.scn",
+      "triangles": 482
+    },
+    {
+      "id": 5,
+      "kind_ok": true,
+      "nodes": [
+        "船身",
+        "里面_简",
+        "门_右前",
+        "门_右后",
+        "门_左前",
+        "门_左后",
+        "门_船尾右",
+        "门_船尾左"
+      ],
+      "scene": "m05_0.scn",
+      "triangles": 35419
+    },
+    {
+      "id": 5,
+      "kind_ok": true,
+      "nodes": [
+        "船身2",
+        "里面_简2",
+        "门_右前2",
+        "门_右后2",
+        "门_左前2",
+        "门_左后2",
+        "门_船尾右2",
+        "门_船尾左2"
+      ],
+      "scene": "m05_1.scn",
+      "triangles": 5337
+    },
+    {
+      "id": 5,
+      "kind_ok": true,
+      "nodes": [
+        "船身3",
+        "里面_简3",
+        "门_右前3",
+        "门_右后3",
+        "门_左前3",
+        "门_左后3",
+        "门_船尾右3",
+        "门_船尾左3"
+      ],
+      "scene": "m05_2.scn",
+      "triangles": 1265
+    },
+    {
+      "id": 5,
+      "kind_ok": true,
+      "nodes": [
+        "船身",
+        "动_舵轮"
+      ],
+      "scene": "m05_room.scn",
+      "triangles": 13876
+    },
+    {
+      "id": 6,
+      "kind_ok": true,
+      "nodes": [
+        "船身",
+        "吊杆",
+        "屋顶的雪"
+      ],
+      "scene": "m06_0.scn",
+      "triangles": 14014
+    },
+    {
+      "id": 6,
+      "kind_ok": true,
+      "nodes": [
+        "船身2",
+        "吊杆2",
+        "屋顶的雪2"
+      ],
+      "scene": "m06_1.scn",
+      "triangles": 5688
+    },
+    {
+      "id": 6,
+      "kind_ok": true,
+      "nodes": [
+        "船身3",
+        "吊杆3",
+        "屋顶的雪3"
+      ],
+      "scene": "m06_2.scn",
+      "triangles": 1856
+    },
+    {
+      "id": 7,
+      "kind_ok": true,
+      "nodes": [
+        "船身",
+        "推窗",
+        "橹",
+        "灯笼",
+        "竹篙"
+      ],
+      "scene": "m07_0.scn",
+      "triangles": 18384
+    },
+    {
+      "id": 7,
+      "kind_ok": true,
+      "nodes": [
+        "船身2",
+        "推窗2",
+        "橹2",
+        "灯笼2",
+        "竹篙2"
+      ],
+      "scene": "m07_1.scn",
+      "triangles": 6164
+    },
+    {
+      "id": 7,
+      "kind_ok": true,
+      "nodes": [
+        "船身3",
+        "推窗3",
+        "橹3",
+        "竹篙3"
+      ],
+      "scene": "m07_2.scn",
+      "triangles": 1641
+    },
+    {
+      "id": 8,
+      "kind_ok": true,
+      "nodes": [
+        "船身",
+        "卷着的篷布",
+        "护舷_左",
+        "舵",
+        "舵柄"
+      ],
+      "scene": "m08_0.scn",
+      "triangles": 25819
+    },
+    {
+      "id": 8,
+      "kind_ok": true,
+      "nodes": [
+        "船身2",
+        "卷着的篷布2",
+        "护舷_左2",
+        "舵2",
+        "舵柄2"
+      ],
+      "scene": "m08_1.scn",
+      "triangles": 6053
+    },
+    {
+      "id": 8,
+      "kind_ok": true,
+      "nodes": [
+        "船身3",
+        "卷着的篷布3",
+        "舵3",
+        "舵柄3"
+      ],
+      "scene": "m08_2.scn",
+      "triangles": 431
+    },
+    {
+      "id": 9,
+      "kind_ok": true,
+      "nodes": [
+        "船身",
+        "竹篙",
+        "过河的绳"
+      ],
+      "scene": "m09_0.scn",
+      "triangles": 37610
+    },
+    {
+      "id": 9,
+      "kind_ok": true,
+      "nodes": [
+        "船身2",
+        "竹篙2",
+        "过河的绳2"
+      ],
+      "scene": "m09_1.scn",
+      "triangles": 15514
+    },
+    {
+      "id": 9,
+      "kind_ok": true,
+      "nodes": [
+        "船身3",
+        "过河的绳3"
+      ],
+      "scene": "m09_2.scn",
+      "triangles": 3416
+    },
+    {
+      "id": 10,
+      "kind_ok": true,
+      "nodes": [
+        "船身",
+        "抄网",
+        "桨",
+        "灯"
+      ],
+      "scene": "m10_0.scn",
+      "triangles": 10117
+    },
+    {
+      "id": 10,
+      "kind_ok": true,
+      "nodes": [
+        "船身2",
+        "抄网2",
+        "桨2",
+        "灯2"
+      ],
+      "scene": "m10_1.scn",
+      "triangles": 5113
+    },
+    {
+      "id": 10,
+      "kind_ok": true,
+      "nodes": [
+        "船身3",
+        "抄网3",
+        "桨3"
+      ],
+      "scene": "m10_2.scn",
+      "triangles": 1093
+    },
+    {
+      "id": 11,
+      "kind_ok": true,
+      "nodes": [
+        "船身",
+        "布篷",
+        "挂灯的长杆",
+        "舵",
+        "舵柄"
+      ],
+      "scene": "m11_0.scn",
+      "triangles": 30517
+    },
+    {
+      "id": 11,
+      "kind_ok": true,
+      "nodes": [
+        "船身2",
+        "布篷2",
+        "挂灯的长杆2",
+        "舵2",
+        "舵柄2"
+      ],
+      "scene": "m11_1.scn",
+      "triangles": 6121
+    },
+    {
+      "id": 11,
+      "kind_ok": true,
+      "nodes": [
+        "船身3",
+        "布篷3",
+        "挂灯的长杆3",
+        "舵3"
+      ],
+      "scene": "m11_2.scn",
+      "triangles": 1120
+    },
+    {
+      "id": 12,
+      "kind_ok": true,
+      "nodes": [
+        "船身",
+        "桨",
+        "电机"
+      ],
+      "scene": "m12_0.scn",
+      "triangles": 28559
+    },
+    {
+      "id": 12,
+      "kind_ok": true,
+      "nodes": [
+        "船身2",
+        "桨2",
+        "电机2"
+      ],
+      "scene": "m12_1.scn",
+      "triangles": 6369
+    },
+    {
+      "id": 12,
+      "kind_ok": true,
+      "nodes": [
+        "船身3",
+        "桨3",
+        "电机3"
+      ],
+      "scene": "m12_2.scn",
+      "triangles": 365
+    },
+    {
+      "id": 13,
+      "kind_ok": true,
+      "nodes": [
+        "船身",
+        "帆",
+        "舵",
+        "舵柄"
+      ],
+      "scene": "m13_0.scn",
+      "triangles": 28990
+    },
+    {
+      "id": 13,
+      "kind_ok": true,
+      "nodes": [
+        "船身2",
+        "帆2",
+        "舵2",
+        "舵柄2"
+      ],
+      "scene": "m13_1.scn",
+      "triangles": 4275
+    },
+    {
+      "id": 13,
+      "kind_ok": true,
+      "nodes": [
+        "船身3",
+        "帆3",
+        "舵3",
+        "舵柄3"
+      ],
+      "scene": "m13_2.scn",
+      "triangles": 1040
+    },
+    {
+      "id": 14,
+      "kind_ok": true,
+      "nodes": [
+        "船身"
+      ],
+      "scene": "m14_0.scn",
+      "triangles": 16662
+    },
+    {
+      "id": 14,
+      "kind_ok": true,
+      "nodes": [
+        "船身2"
+      ],
+      "scene": "m14_1.scn",
+      "triangles": 4945
+    },
+    {
+      "id": 14,
+      "kind_ok": true,
+      "nodes": [
+        "船身3"
+      ],
+      "scene": "m14_2.scn",
+      "triangles": 2021
+    },
+    {
+      "id": 15,
+      "kind_ok": true,
+      "nodes": [
+        "船身",
+        "帆",
+        "帆桁",
+        "舵",
+        "舵柄"
+      ],
+      "scene": "m15_0.scn",
+      "triangles": 22363
+    },
+    {
+      "id": 15,
+      "kind_ok": true,
+      "nodes": [
+        "船身2",
+        "帆2",
+        "帆桁2",
+        "舵2",
+        "舵柄2"
+      ],
+      "scene": "m15_1.scn",
+      "triangles": 4959
+    },
+    {
+      "id": 15,
+      "kind_ok": true,
+      "nodes": [
+        "船身3",
+        "帆3",
+        "帆桁3",
+        "舵3",
+        "舵柄3"
+      ],
+      "scene": "m15_2.scn",
+      "triangles": 599
+    },
+    {
+      "id": 16,
+      "kind_ok": true,
+      "nodes": [
+        "船身",
+        "篷",
+        "篷边",
+        "里面_简",
+        "门_右",
+        "门_后",
+        "门_左",
+        "门_驾驶室"
+      ],
+      "scene": "m16_0.scn",
+      "triangles": 53017
+    },
+    {
+      "id": 16,
+      "kind_ok": true,
+      "nodes": [
+        "船身2",
+        "篷2",
+        "篷边2",
+        "里面_简2",
+        "门_右2",
+        "门_后2",
+        "门_左2",
+        "门_驾驶室2"
+      ],
+      "scene": "m16_1.scn",
+      "triangles": 9818
+    },
+    {
+      "id": 16,
+      "kind_ok": true,
+      "nodes": [
+        "船身3",
+        "篷3",
+        "篷边3",
+        "里面_简3"
+      ],
+      "scene": "m16_2.scn",
+      "triangles": 3780
+    },
+    {
+      "id": 16,
+      "kind_ok": true,
+      "nodes": [
+        "船身",
+        "动_舵轮"
+      ],
+      "scene": "cabin.scn",
+      "triangles": 101652
+    },
+    {
+      "id": 17,
+      "kind_ok": true,
+      "nodes": [
+        "船身"
+      ],
+      "scene": "m17_0.scn",
+      "triangles": 33928
+    },
+    {
+      "id": 17,
+      "kind_ok": true,
+      "nodes": [
+        "船身2"
+      ],
+      "scene": "m17_1.scn",
+      "triangles": 7672
+    },
+    {
+      "id": 17,
+      "kind_ok": true,
+      "nodes": [
+        "船身3"
+      ],
+      "scene": "m17_2.scn",
+      "triangles": 925
+    },
+    {
+      "id": 18,
+      "kind_ok": true,
+      "nodes": [
+        "船身"
+      ],
+      "scene": "m18_0.scn",
+      "triangles": 14710
+    },
+    {
+      "id": 18,
+      "kind_ok": true,
+      "nodes": [
+        "船身2"
+      ],
+      "scene": "m18_1.scn",
+      "triangles": 4839
+    },
+    {
+      "id": 18,
+      "kind_ok": true,
+      "nodes": [
+        "船身3"
+      ],
+      "scene": "m18_2.scn",
+      "triangles": 960
+    },
+    {
+      "id": 19,
+      "kind_ok": true,
+      "nodes": [
+        "船身",
+        "水炮_0",
+        "水炮_1",
+        "水炮_2"
+      ],
+      "scene": "m19_0.scn",
+      "triangles": 17007
+    },
+    {
+      "id": 19,
+      "kind_ok": true,
+      "nodes": [
+        "船身2",
+        "水炮_02",
+        "水炮_12",
+        "水炮_22"
+      ],
+      "scene": "m19_1.scn",
+      "triangles": 5901
+    },
+    {
+      "id": 19,
+      "kind_ok": true,
+      "nodes": [
+        "船身3",
+        "水炮_03",
+        "水炮_13",
+        "水炮_23"
+      ],
+      "scene": "m19_2.scn",
+      "triangles": 1123
+    },
+    {
+      "id": 20,
+      "kind_ok": true,
+      "nodes": [
+        "船身",
+        "里面_简",
+        "门_右",
+        "门_左",
+        "门_跳板"
+      ],
+      "scene": "m20_0.scn",
+      "triangles": 36951
+    },
+    {
+      "id": 20,
+      "kind_ok": true,
+      "nodes": [
+        "船身2",
+        "里面_简2",
+        "门_右2",
+        "门_左2",
+        "门_跳板2"
+      ],
+      "scene": "m20_1.scn",
+      "triangles": 10678
+    },
+    {
+      "id": 20,
+      "kind_ok": true,
+      "nodes": [
+        "船身3",
+        "里面_简3",
+        "门_跳板3"
+      ],
+      "scene": "m20_2.scn",
+      "triangles": 823
+    },
+    {
+      "id": 20,
+      "kind_ok": true,
+      "nodes": [
+        "船身",
+        "动_转盘"
+      ],
+      "scene": "m20_room.scn",
+      "triangles": 184388
+    },
+    {
+      "id": 21,
+      "kind_ok": true,
+      "nodes": [
+        "船身",
+        "吊臂_0",
+        "吊臂_1"
+      ],
+      "scene": "m21_0.scn",
+      "triangles": 26551
+    },
+    {
+      "id": 21,
+      "kind_ok": true,
+      "nodes": [
+        "船身2",
+        "吊臂_02",
+        "吊臂_12"
+      ],
+      "scene": "m21_1.scn",
+      "triangles": 6072
+    },
+    {
+      "id": 21,
+      "kind_ok": true,
+      "nodes": [
+        "船身3",
+        "吊臂_03",
+        "吊臂_13"
+      ],
+      "scene": "m21_2.scn",
+      "triangles": 1932
+    },
+    {
+      "id": 22,
+      "kind_ok": true,
+      "nodes": [
+        "船身"
+      ],
+      "scene": "m22_0.scn",
+      "triangles": 24610
+    },
+    {
+      "id": 22,
+      "kind_ok": true,
+      "nodes": [
+        "船身2"
+      ],
+      "scene": "m22_1.scn",
+      "triangles": 6595
+    },
+    {
+      "id": 22,
+      "kind_ok": true,
+      "nodes": [
+        "船身3"
+      ],
+      "scene": "m22_2.scn",
+      "triangles": 896
+    }
+  ],
+  "tests": [
+    {
+      "case": "PackedScene m00_0.scn",
+      "details": {
+        "expected_exterior": 48066,
+        "triangles": 48066
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m00_1.scn",
+      "details": {
+        "expected_exterior": 5067,
+        "triangles": 5067
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m00_2.scn",
+      "details": {
+        "expected_exterior": 1514,
+        "triangles": 1514
+      },
+      "pass": true
+    },
+    {
+      "case": "Collision unchanged id 0",
+      "details": {
+        "new": 160,
+        "old": 160
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m01_0.scn",
+      "details": {
+        "expected_exterior": 32226,
+        "triangles": 32226
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m01_1.scn",
+      "details": {
+        "expected_exterior": 6703,
+        "triangles": 6703
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m01_2.scn",
+      "details": {
+        "expected_exterior": 920,
+        "triangles": 920
+      },
+      "pass": true
+    },
+    {
+      "case": "Collision unchanged id 1",
+      "details": {
+        "new": 80,
+        "old": 80
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m02_0.scn",
+      "details": {
+        "expected_exterior": 4148,
+        "triangles": 4148
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m02_1.scn",
+      "details": {
+        "expected_exterior": 1398,
+        "triangles": 1398
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m02_2.scn",
+      "details": {
+        "expected_exterior": 288,
+        "triangles": 288
+      },
+      "pass": true
+    },
+    {
+      "case": "Collision unchanged id 2",
+      "details": {
+        "new": 92,
+        "old": 92
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m03_0.scn",
+      "details": {
+        "expected_exterior": 7940,
+        "triangles": 7940
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m03_1.scn",
+      "details": {
+        "expected_exterior": 2723,
+        "triangles": 2723
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m03_2.scn",
+      "details": {
+        "expected_exterior": 468,
+        "triangles": 468
+      },
+      "pass": true
+    },
+    {
+      "case": "Collision unchanged id 3",
+      "details": {
+        "new": 52,
+        "old": 52
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m04_0.scn",
+      "details": {
+        "expected_exterior": 24044,
+        "triangles": 24044
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m04_1.scn",
+      "details": {
+        "expected_exterior": 3681,
+        "triangles": 3681
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m04_2.scn",
+      "details": {
+        "expected_exterior": 482,
+        "triangles": 482
+      },
+      "pass": true
+    },
+    {
+      "case": "Collision unchanged id 4",
+      "details": {
+        "new": 76,
+        "old": 76
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m05_0.scn",
+      "details": {
+        "expected_exterior": 35419,
+        "triangles": 35419
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m05_1.scn",
+      "details": {
+        "expected_exterior": 5337,
+        "triangles": 5337
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m05_2.scn",
+      "details": {
+        "expected_exterior": 1265,
+        "triangles": 1265
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m05_room.scn",
+      "details": {
+        "expected_exterior": null,
+        "triangles": 13876
+      },
+      "pass": true
+    },
+    {
+      "case": "Collision unchanged id 5",
+      "details": {
+        "new": 1084,
+        "old": 1084
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m06_0.scn",
+      "details": {
+        "expected_exterior": 14014,
+        "triangles": 14014
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m06_1.scn",
+      "details": {
+        "expected_exterior": 5688,
+        "triangles": 5688
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m06_2.scn",
+      "details": {
+        "expected_exterior": 1856,
+        "triangles": 1856
+      },
+      "pass": true
+    },
+    {
+      "case": "Collision unchanged id 6",
+      "details": {
+        "new": 698,
+        "old": 56
+      },
+      "pass": true
+    },
+    {
+      "case": "ice winch requested top 1.70",
+      "details": {
+        "normal": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "position": [
+          2.35000610351562,
+          1.70000004768372,
+          0.319999992847443
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "6 cabin exterior",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.729294419288635,
+            0.195218846201897,
+            0.655758559703827
+          ],
+          "position": [
+            -3.35000610351562,
+            1.89999997615814,
+            1.12301421165466
+          ]
+        },
+        "delta": 0.0430141687393188,
+        "from": [
+          -3.34999990463257,
+          1.89999997615814,
+          1.39999997615814
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "position": [
+            -3.35000610351562,
+            1.89999997615814,
+            1.08000004291534
+          ]
+        },
+        "old": {
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "position": [
+            -3.34999990463257,
+            1.89999997615814,
+            0.990000069141388
+          ]
+        },
+        "to": [
+          -3.34999990463257,
+          1.89999997615814,
+          0.649999976158142
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m07_0.scn",
+      "details": {
+        "expected_exterior": 18384,
+        "triangles": 18384
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m07_1.scn",
+      "details": {
+        "expected_exterior": 6164,
+        "triangles": 6164
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m07_2.scn",
+      "details": {
+        "expected_exterior": 1641,
+        "triangles": 1641
+      },
+      "pass": true
+    },
+    {
+      "case": "Collision unchanged id 7",
+      "details": {
+        "new": 168,
+        "old": 168
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m08_0.scn",
+      "details": {
+        "expected_exterior": 25819,
+        "triangles": 25819
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m08_1.scn",
+      "details": {
+        "expected_exterior": 6053,
+        "triangles": 6053
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m08_2.scn",
+      "details": {
+        "expected_exterior": 431,
+        "triangles": 431
+      },
+      "pass": true
+    },
+    {
+      "case": "Collision unchanged id 8",
+      "details": {
+        "new": 80,
+        "old": 80
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m09_0.scn",
+      "details": {
+        "expected_exterior": 37610,
+        "triangles": 37610
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m09_1.scn",
+      "details": {
+        "expected_exterior": 15514,
+        "triangles": 15514
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m09_2.scn",
+      "details": {
+        "expected_exterior": 3416,
+        "triangles": 3416
+      },
+      "pass": true
+    },
+    {
+      "case": "Collision unchanged id 9",
+      "details": {
+        "new": 48,
+        "old": 48
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m10_0.scn",
+      "details": {
+        "expected_exterior": 10117,
+        "triangles": 10117
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m10_1.scn",
+      "details": {
+        "expected_exterior": 5113,
+        "triangles": 5113
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m10_2.scn",
+      "details": {
+        "expected_exterior": 1093,
+        "triangles": 1093
+      },
+      "pass": true
+    },
+    {
+      "case": "Collision unchanged id 10",
+      "details": {
+        "new": 68,
+        "old": 68
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m11_0.scn",
+      "details": {
+        "expected_exterior": 30517,
+        "triangles": 30517
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m11_1.scn",
+      "details": {
+        "expected_exterior": 6121,
+        "triangles": 6121
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m11_2.scn",
+      "details": {
+        "expected_exterior": 1120,
+        "triangles": 1120
+      },
+      "pass": true
+    },
+    {
+      "case": "Collision unchanged id 11",
+      "details": {
+        "new": 80,
+        "old": 80
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m12_0.scn",
+      "details": {
+        "expected_exterior": 28559,
+        "triangles": 28559
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m12_1.scn",
+      "details": {
+        "expected_exterior": 6369,
+        "triangles": 6369
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m12_2.scn",
+      "details": {
+        "expected_exterior": 365,
+        "triangles": 365
+      },
+      "pass": true
+    },
+    {
+      "case": "Collision unchanged id 12",
+      "details": {
+        "new": 80,
+        "old": 80
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m13_0.scn",
+      "details": {
+        "expected_exterior": 28990,
+        "triangles": 28990
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m13_1.scn",
+      "details": {
+        "expected_exterior": 4275,
+        "triangles": 4275
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m13_2.scn",
+      "details": {
+        "expected_exterior": 1040,
+        "triangles": 1040
+      },
+      "pass": true
+    },
+    {
+      "case": "Collision unchanged id 13",
+      "details": {
+        "new": 76,
+        "old": 76
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m14_0.scn",
+      "details": {
+        "expected_exterior": 16662,
+        "triangles": 16662
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m14_1.scn",
+      "details": {
+        "expected_exterior": 4945,
+        "triangles": 4945
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m14_2.scn",
+      "details": {
+        "expected_exterior": 2021,
+        "triangles": 2021
+      },
+      "pass": true
+    },
+    {
+      "case": "Collision unchanged id 14",
+      "details": {
+        "new": 24,
+        "old": 24
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m15_0.scn",
+      "details": {
+        "expected_exterior": 22363,
+        "triangles": 22363
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m15_1.scn",
+      "details": {
+        "expected_exterior": 4959,
+        "triangles": 4959
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m15_2.scn",
+      "details": {
+        "expected_exterior": 599,
+        "triangles": 599
+      },
+      "pass": true
+    },
+    {
+      "case": "Collision unchanged id 15",
+      "details": {
+        "new": 88,
+        "old": 88
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m16_0.scn",
+      "details": {
+        "expected_exterior": 53017,
+        "triangles": 53017
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m16_1.scn",
+      "details": {
+        "expected_exterior": 9818,
+        "triangles": 9818
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m16_2.scn",
+      "details": {
+        "expected_exterior": 3780,
+        "triangles": 3780
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene cabin.scn",
+      "details": {
+        "expected_exterior": null,
+        "triangles": 101652
+      },
+      "pass": true
+    },
+    {
+      "case": "Collision unchanged id 16",
+      "details": {
+        "new": 2872,
+        "old": 2736
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m17_0.scn",
+      "details": {
+        "expected_exterior": 33928,
+        "triangles": 33928
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m17_1.scn",
+      "details": {
+        "expected_exterior": 7672,
+        "triangles": 7672
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m17_2.scn",
+      "details": {
+        "expected_exterior": 925,
+        "triangles": 925
+      },
+      "pass": true
+    },
+    {
+      "case": "Collision unchanged id 17",
+      "details": {
+        "new": 1383,
+        "old": 100
+      },
+      "pass": true
+    },
+    {
+      "case": "17 rear fitting",
+      "details": {
+        "actual_source": {
+          "normal": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -2.70526123046875,
+            2.40000009536743,
+            -0.600000023841858
+          ]
+        },
+        "delta": 0.00006103515625,
+        "from": [
+          -3.20000004768372,
+          2.40000009536743,
+          -0.600000023841858
+        ],
+        "new": {
+          "normal": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -2.7052001953125,
+            2.40000009536743,
+            -0.600000023841858
+          ]
+        },
+        "old": {
+          "normal": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -2.45000004768372,
+            2.40000009536743,
+            -0.600000023841858
+          ]
+        },
+        "to": [
+          -2.09999990463257,
+          2.40000009536743,
+          -0.600000023841858
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "17 closed side wall",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "position": [
+            -0.75,
+            1.39999997615814,
+            1.9999828338623
+          ]
+        },
+        "delta": 0.0000171661376953125,
+        "from": [
+          -0.75,
+          1.39999997615814,
+          2.5
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "position": [
+            -0.75,
+            1.39999997615814,
+            2.0
+          ]
+        },
+        "old": {
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "position": [
+            -0.75,
+            1.39999997615814,
+            1.85000014305115
+          ]
+        },
+        "to": [
+          -0.75,
+          1.39999997615814,
+          1.39999997615814
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m18_0.scn",
+      "details": {
+        "expected_exterior": 14710,
+        "triangles": 14710
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m18_1.scn",
+      "details": {
+        "expected_exterior": 4839,
+        "triangles": 4839
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m18_2.scn",
+      "details": {
+        "expected_exterior": 960,
+        "triangles": 960
+      },
+      "pass": true
+    },
+    {
+      "case": "Collision unchanged id 18",
+      "details": {
+        "new": 1124,
+        "old": 68
+      },
+      "pass": true
+    },
+    {
+      "case": "18 engine hatch",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -4.04000854492188,
+            1.44999551773071,
+            0.0
+          ]
+        },
+        "delta": 0.00000452995300292969,
+        "from": [
+          -4.03999996185303,
+          1.74500000476837,
+          0.0
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -4.03999328613281,
+            1.45000004768372,
+            0.0
+          ]
+        },
+        "old": {
+          "normal": [
+            0.00769207300618291,
+            0.999970436096191,
+            0.0
+          ],
+          "position": [
+            -4.03999996185303,
+            0.984846174716949,
+            0.0
+          ]
+        },
+        "to": [
+          -4.03999996185303,
+          0.830000042915344,
+          0.0
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "18 aft seat",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -3.45001220703125,
+            1.38493847846985,
+            0.0
+          ]
+        },
+        "delta": 0.0000615119934082031,
+        "from": [
+          -3.45000004768372,
+          1.67999994754791,
+          0.0
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -3.44999694824219,
+            1.38499999046326,
+            0.0
+          ]
+        },
+        "old": {
+          "normal": [
+            0.00769207300618291,
+            0.999970436096191,
+            0.0
+          ],
+          "position": [
+            -3.45000004768372,
+            0.980307757854462,
+            0.0
+          ]
+        },
+        "to": [
+          -3.45000004768372,
+          0.764999985694885,
+          0.0
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "18 stretcher",
+      "details": {
+        "actual_source": {
+          "normal": [
+            -0.00563940871506929,
+            0.99077045917511,
+            0.135433122515678
+          ],
+          "position": [
+            -3.01998901367188,
+            1.60151135921478,
+            1.17999994754791
+          ]
+        },
+        "delta": 0.0000487565994262695,
+        "from": [
+          -3.01999998092651,
+          1.89499998092651,
+          1.17999994754791
+        ],
+        "new": {
+          "normal": [
+            -0.00564704462885857,
+            0.990738689899445,
+            0.13566480576992
+          ],
+          "position": [
+            -3.02000427246094,
+            1.60156011581421,
+            1.17999994754791
+          ]
+        },
+        "old": {
+          "normal": [
+            -0.00221728743053973,
+            0.999997556209564,
+            0.0
+          ],
+          "position": [
+            -3.01999998092651,
+            0.980864763259888,
+            1.17999994754791
+          ]
+        },
+        "to": [
+          -3.01999998092651,
+          0.980000019073486,
+          1.17999994754791
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "18 front compartment",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.241865083575249,
+            0.970309913158417,
+            0.0
+          ],
+          "position": [
+            2.0150146484375,
+            1.61621463298798,
+            0.0
+          ]
+        },
+        "delta": 0.0000383853912353516,
+        "from": [
+          2.01500010490417,
+          1.91199994087219,
+          0.0
+        ],
+        "new": {
+          "normal": [
+            0.241921693086624,
+            0.970295786857605,
+            0.0
+          ],
+          "position": [
+            2.01499938964844,
+            1.61625301837921,
+            0.0
+          ]
+        },
+        "old": {
+          "normal": [
+            -0.167950347065926,
+            0.985795497894287,
+            0.0
+          ],
+          "position": [
+            2.01500010490417,
+            1.14588892459869,
+            0.0
+          ]
+        },
+        "to": [
+          2.01500010490417,
+          0.996999979019165,
+          0.0
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "18 clear aisle",
+      "details": {
+        "actual_source": {
+          "normal": [
+            -0.000809588469564915,
+            0.999634683132172,
+            -0.0270171631127596
+          ],
+          "position": [
+            -2.5,
+            0.975617170333862,
+            -0.850000023841858
+          ]
+        },
+        "delta": 0.00640058517456055,
+        "from": [
+          -2.5,
+          1.27100002765656,
+          -0.850000023841858
+        ],
+        "new": {
+          "normal": [
+            -0.00221728743053973,
+            0.999997556209564,
+            0.0
+          ],
+          "position": [
+            -2.5,
+            0.982017755508423,
+            -0.850000023841858
+          ]
+        },
+        "old": {
+          "normal": [
+            -0.00221728743053973,
+            0.999997556209564,
+            0.0
+          ],
+          "position": [
+            -2.5,
+            0.982017755508423,
+            -0.850000023841858
+          ]
+        },
+        "to": [
+          -2.5,
+          0.356000006198883,
+          -0.850000023841858
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "18 closed rear door",
+      "details": {
+        "actual_source": {
+          "normal": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -1.66799926757812,
+            1.89999997615814,
+            0.100000001490116
+          ]
+        },
+        "delta": 0.0319976806640625,
+        "from": [
+          -2.0,
+          1.89999997615814,
+          0.100000001490116
+        ],
+        "new": {
+          "normal": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -1.69999694824219,
+            1.89999997615814,
+            0.100000001490116
+          ]
+        },
+        "old": {
+          "normal": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -1.58000004291534,
+            1.89999997615814,
+            0.100000001490116
+          ]
+        },
+        "to": [
+          -1.29999995231628,
+          1.89999997615814,
+          0.100000001490116
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m19_0.scn",
+      "details": {
+        "expected_exterior": 17007,
+        "triangles": 17007
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m19_1.scn",
+      "details": {
+        "expected_exterior": 5901,
+        "triangles": 5901
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m19_2.scn",
+      "details": {
+        "expected_exterior": 1123,
+        "triangles": 1123
+      },
+      "pass": true
+    },
+    {
+      "case": "Collision unchanged id 19",
+      "details": {
+        "new": 838,
+        "old": 92
+      },
+      "pass": true
+    },
+    {
+      "case": "19 stern hose",
+      "details": {
+        "actual_source": {
+          "normal": [
+            -0.970033645629883,
+            -0.242968454957008,
+            0.00104259408544749
+          ],
+          "position": [
+            -4.12518310546875,
+            1.87999999523163,
+            -0.800000011920929
+          ]
+        },
+        "delta": 0.00018310546875,
+        "from": [
+          -4.30000019073486,
+          1.87999999523163,
+          -0.800000011920929
+        ],
+        "new": {
+          "normal": [
+            -0.970142602920532,
+            -0.242535248398781,
+            -0.00000147074968026573
+          ],
+          "position": [
+            -4.125,
+            1.87999999523163,
+            -0.800000011920929
+          ]
+        },
+        "old": {
+          "normal": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -3.45000004768372,
+            1.87999999523163,
+            -0.800000011920929
+          ]
+        },
+        "to": [
+          -3.20000004768372,
+          1.87999999523163,
+          -0.800000011920929
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "19 closed side wall",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "position": [
+            -1.25,
+            1.70000004768372,
+            1.9499249458313
+          ]
+        },
+        "delta": 0.0000751018524169922,
+        "from": [
+          -1.25,
+          1.70000004768372,
+          2.5
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "position": [
+            -1.25,
+            1.70000004768372,
+            1.95000004768372
+          ]
+        },
+        "old": {
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "position": [
+            -1.25,
+            1.70000004768372,
+            1.80000007152557
+          ]
+        },
+        "to": [
+          -1.25,
+          1.70000004768372,
+          1.39999997615814
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m20_0.scn",
+      "details": {
+        "expected_exterior": 36951,
+        "triangles": 36951
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m20_1.scn",
+      "details": {
+        "expected_exterior": 10678,
+        "triangles": 10678
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m20_2.scn",
+      "details": {
+        "expected_exterior": 823,
+        "triangles": 823
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m20_room.scn",
+      "details": {
+        "expected_exterior": null,
+        "triangles": 184388
+      },
+      "pass": true
+    },
+    {
+      "case": "Collision unchanged id 20",
+      "details": {
+        "new": 2492,
+        "old": 2492
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m21_0.scn",
+      "details": {
+        "expected_exterior": 26551,
+        "triangles": 26551
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m21_1.scn",
+      "details": {
+        "expected_exterior": 6072,
+        "triangles": 6072
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m21_2.scn",
+      "details": {
+        "expected_exterior": 1932,
+        "triangles": 1932
+      },
+      "pass": true
+    },
+    {
+      "case": "Collision unchanged id 21",
+      "details": {
+        "new": 4668,
+        "old": 160
+      },
+      "pass": true
+    },
+    {
+      "case": "21 4th level support",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -45.7999877929688,
+            13.7599868774414,
+            7.30000019073486
+          ]
+        },
+        "delta": 0.0000133514404296875,
+        "from": [
+          -45.7999992370605,
+          14.0249996185303,
+          7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -45.8000030517578,
+            13.7600002288818,
+            7.30000019073486
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -45.7999992370605,
+          13.1099996566772,
+          7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 old invisible wall removed",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "position": [
+            -43.0,
+            9.0,
+            6.19982147216797
+          ]
+        },
+        "delta": 0.000178337097167969,
+        "from": [
+          -43.0,
+          9.0,
+          8.39999961853027
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "position": [
+            -43.0,
+            9.0,
+            6.19999980926514
+          ]
+        },
+        "old": {
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "position": [
+            -43.0,
+            9.0,
+            7.55000019073486
+          ]
+        },
+        "to": [
+          -43.0,
+          9.0,
+          4.5
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 1 actual tread 1",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0352989360690117,
+            0.999374628067017,
+            0.00207006093114614
+          ],
+          "position": [
+            -46.6199951171875,
+            5.63815021514893,
+            -1.48500001430511
+          ]
+        },
+        "delta": 0.0357294082641602,
+        "from": [
+          -46.6199989318848,
+          5.65799999237061,
+          -1.48500001430511
+        ],
+        "new": {
+          "normal": [
+            0.0420680195093155,
+            0.999114751815796,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            5.60242080688477,
+            -1.48500001430511
+          ]
+        },
+        "old": {
+          "normal": [
+            0.0420680195093155,
+            0.999114751815796,
+            0.0
+          ],
+          "position": [
+            -46.6199989318848,
+            5.60242080688477,
+            -1.48500001430511
+          ]
+        },
+        "to": [
+          -46.6199989318848,
+          5.47799968719482,
+          -1.48500001430511
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 1 actual tread 2",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            5.85381031036377,
+            -1.15499997138977
+          ]
+        },
+        "delta": 0.000189781188964844,
+        "from": [
+          -46.6199989318848,
+          5.94400024414062,
+          -1.15499997138977
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            5.85400009155273,
+            -1.15499997138977
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          5.76399993896484,
+          -1.15499997138977
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 1 actual tread 3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            6.13954257965088,
+            -0.824999988079071
+          ]
+        },
+        "delta": 0.000457286834716797,
+        "from": [
+          -46.6199989318848,
+          6.23000001907349,
+          -0.824999988079071
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            6.1399998664856,
+            -0.824999988079071
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          6.04999971389771,
+          -0.824999988079071
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 1 actual tread 4",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            6.42574501037598,
+            -0.495000004768372
+          ]
+        },
+        "delta": 0.000255107879638672,
+        "from": [
+          -46.6199989318848,
+          6.51600027084351,
+          -0.495000004768372
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            6.42600011825562,
+            -0.495000004768372
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          6.33599996566772,
+          -0.495000004768372
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 1 actual tread 5",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            6.71194744110107,
+            -0.165000006556511
+          ]
+        },
+        "delta": 0.0000524520874023438,
+        "from": [
+          -46.6199989318848,
+          6.80200004577637,
+          -0.165000006556511
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            6.71199989318848,
+            -0.165000006556511
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          6.62199974060059,
+          -0.165000006556511
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 1 actual tread 6",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            6.99767875671387,
+            0.165000006556511
+          ]
+        },
+        "delta": 0.000321388244628906,
+        "from": [
+          -46.6199989318848,
+          7.08800029754639,
+          0.165000006556511
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            6.9980001449585,
+            0.165000006556511
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          6.90799999237061,
+          0.165000006556511
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 1 actual tread 7",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            7.28388214111328,
+            0.495000004768372
+          ]
+        },
+        "delta": 0.000117778778076172,
+        "from": [
+          -46.6199989318848,
+          7.37400007247925,
+          0.495000004768372
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            7.28399991989136,
+            0.495000004768372
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          7.19399976730347,
+          0.495000004768372
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 1 actual tread 8",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            7.56961345672607,
+            0.824999988079071
+          ]
+        },
+        "delta": 0.000386714935302734,
+        "from": [
+          -46.6199989318848,
+          7.66000032424927,
+          0.824999988079071
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            7.57000017166138,
+            0.824999988079071
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          7.48000001907349,
+          0.824999988079071
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 1 actual tread 9",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            7.85581588745117,
+            1.15499997138977
+          ]
+        },
+        "delta": 0.000184059143066406,
+        "from": [
+          -46.6199989318848,
+          7.94600009918213,
+          1.15499997138977
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            7.85599994659424,
+            1.15499997138977
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          7.76599979400635,
+          1.15499997138977
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 1 actual tread 10",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            8.14154720306396,
+            1.48500001430511
+          ]
+        },
+        "delta": 0.000452995300292969,
+        "from": [
+          -46.6199989318848,
+          8.23200035095215,
+          1.48500001430511
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            8.14200019836426,
+            1.48500001430511
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          8.05200004577637,
+          1.48500001430511
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "cargo climb flight 1",
+      "details": {
+        "actual_source_capsule_blocked": true,
+        "pass": false,
+        "point": [
+          -46.6199989318848,
+          7.57000017166138,
+          0.681182265281677
+        ],
+        "previous": [
+          -46.6199989318848,
+          7.28399991989136,
+          0.656283736228943
+        ],
+        "reason": "production capsule blocked",
+        "retreat": {
+          "end": [
+            -46.6199989318848,
+            5.60242080688477,
+            -1.48500001430511
+          ],
+          "max_step": 0.28600025177002,
+          "pass": true,
+          "samples": 86
+        },
+        "sample": 87
+      },
+      "pass": false
+    },
+    {
+      "case": "21 flight 2 actual tread 1",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            8.42209243774414,
+            1.48500001430511
+          ]
+        },
+        "delta": 0.000407218933105469,
+        "from": [
+          -46.6199989318848,
+          8.51249980926514,
+          1.48500001430511
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            8.42249965667725,
+            1.48500001430511
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          8.33249950408936,
+          1.48500001430511
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 2 actual tread 2",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            8.69744968414307,
+            1.15499997138977
+          ]
+        },
+        "delta": 0.0000505447387695312,
+        "from": [
+          -46.6199989318848,
+          8.78750038146973,
+          1.15499997138977
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            8.69750022888184,
+            1.15499997138977
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          8.60750007629395,
+          1.15499997138977
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 2 actual tread 3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            8.972336769104,
+            0.824999988079071
+          ]
+        },
+        "delta": 0.000163078308105469,
+        "from": [
+          -46.6199989318848,
+          9.0625,
+          0.824999988079071
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            8.97249984741211,
+            0.824999988079071
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          8.88249969482422,
+          0.824999988079071
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 2 actual tread 4",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            9.24722290039062,
+            0.495000004768372
+          ]
+        },
+        "delta": 0.000277519226074219,
+        "from": [
+          -46.6199989318848,
+          9.33750057220459,
+          0.495000004768372
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            9.2475004196167,
+            0.495000004768372
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          9.15750026702881,
+          0.495000004768372
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 2 actual tread 5",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            9.52210998535156,
+            0.165000006556511
+          ]
+        },
+        "delta": 0.000390052795410156,
+        "from": [
+          -46.6199989318848,
+          9.61250019073486,
+          0.165000006556511
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            9.52250003814697,
+            0.165000006556511
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          9.43249988555908,
+          0.165000006556511
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 2 actual tread 6",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            9.7974681854248,
+            -0.165000006556511
+          ]
+        },
+        "delta": 0.0000314712524414062,
+        "from": [
+          -46.6199989318848,
+          9.88749980926514,
+          -0.165000006556511
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            9.79749965667725,
+            -0.165000006556511
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          9.70749950408936,
+          -0.165000006556511
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 2 actual tread 7",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            10.0723552703857,
+            -0.495000004768372
+          ]
+        },
+        "delta": 0.00014495849609375,
+        "from": [
+          -46.6199989318848,
+          10.1625003814697,
+          -0.495000004768372
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            10.0725002288818,
+            -0.495000004768372
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          9.98250007629395,
+          -0.495000004768372
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 2 actual tread 8",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            10.3472414016724,
+            -0.824999988079071
+          ]
+        },
+        "delta": 0.000258445739746094,
+        "from": [
+          -46.6199989318848,
+          10.4375,
+          -0.824999988079071
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            10.3474998474121,
+            -0.824999988079071
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          10.2574996948242,
+          -0.824999988079071
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 2 actual tread 9",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            10.6221294403076,
+            -1.15499997138977
+          ]
+        },
+        "delta": 0.000370979309082031,
+        "from": [
+          -46.6199989318848,
+          10.7125005722046,
+          -1.15499997138977
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            10.6225004196167,
+            -1.15499997138977
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          10.5325002670288,
+          -1.15499997138977
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 2 actual tread 10",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            10.8974876403809,
+            -1.48500001430511
+          ]
+        },
+        "delta": 0.0000123977661132812,
+        "from": [
+          -46.6199989318848,
+          10.9875001907349,
+          -1.48500001430511
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            10.897500038147,
+            -1.48500001430511
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          10.8074998855591,
+          -1.48500001430511
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "cargo climb flight 2",
+      "details": {
+        "actual_source_capsule_blocked": true,
+        "pass": false,
+        "point": [
+          -46.6199989318848,
+          10.0725002288818,
+          -0.656283736228943
+        ],
+        "previous": [
+          -46.6199989318848,
+          10.0725002288818,
+          -0.631384968757629
+        ],
+        "reason": "production capsule blocked",
+        "retreat": {
+          "end": [
+            -46.6199989318848,
+            8.42249965667725,
+            1.48500001430511
+          ],
+          "max_step": 0.27500057220459,
+          "pass": true,
+          "samples": 85
+        },
+        "sample": 86
+      },
+      "pass": false
+    },
+    {
+      "case": "21 flight 3 actual tread 1",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            11.1723728179932,
+            -1.48500001430511
+          ]
+        },
+        "delta": 0.000126838684082031,
+        "from": [
+          -46.6199989318848,
+          11.2624998092651,
+          -1.48500001430511
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            11.1724996566772,
+            -1.48500001430511
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          11.0824995040894,
+          -1.48500001430511
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 3 actual tread 2",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            11.4472599029541,
+            -1.15499997138977
+          ]
+        },
+        "delta": 0.000240325927734375,
+        "from": [
+          -46.6199989318848,
+          11.5375003814697,
+          -1.15499997138977
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            11.4475002288818,
+            -1.15499997138977
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          11.3575000762939,
+          -1.15499997138977
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 3 actual tread 3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            11.722146987915,
+            -0.824999988079071
+          ]
+        },
+        "delta": 0.000352859497070312,
+        "from": [
+          -46.6199989318848,
+          11.8125,
+          -0.824999988079071
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            11.7224998474121,
+            -0.824999988079071
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          11.6324996948242,
+          -0.824999988079071
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 3 actual tread 4",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            11.997034072876,
+            -0.495000004768372
+          ]
+        },
+        "delta": 0.000466346740722656,
+        "from": [
+          -46.6199989318848,
+          12.0875005722046,
+          -0.495000004768372
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            11.9975004196167,
+            -0.495000004768372
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          11.9075002670288,
+          -0.495000004768372
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 3 actual tread 5",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            12.2723903656006,
+            -0.165000006556511
+          ]
+        },
+        "delta": 0.000109672546386719,
+        "from": [
+          -46.6199989318848,
+          12.3625001907349,
+          -0.165000006556511
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            12.272500038147,
+            -0.165000006556511
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          12.1824998855591,
+          -0.165000006556511
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 3 actual tread 6",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            12.5472793579102,
+            0.165000006556511
+          ]
+        },
+        "delta": 0.000220298767089844,
+        "from": [
+          -46.6199989318848,
+          12.6374998092651,
+          0.165000006556511
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            12.5474996566772,
+            0.165000006556511
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          12.4574995040894,
+          0.165000006556511
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 3 actual tread 7",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            12.8221645355225,
+            0.495000004768372
+          ]
+        },
+        "delta": 0.000335693359375,
+        "from": [
+          -46.6199989318848,
+          12.9125003814697,
+          0.495000004768372
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            12.8225002288818,
+            0.495000004768372
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          12.7325000762939,
+          0.495000004768372
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 3 actual tread 8",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            13.0970516204834,
+            0.824999988079071
+          ]
+        },
+        "delta": 0.000448226928710938,
+        "from": [
+          -46.6199989318848,
+          13.1875,
+          0.824999988079071
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            13.0974998474121,
+            0.824999988079071
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          13.0074996948242,
+          0.824999988079071
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 3 actual tread 9",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            13.3724098205566,
+            1.15499997138977
+          ]
+        },
+        "delta": 0.0000905990600585938,
+        "from": [
+          -46.6199989318848,
+          13.4625005722046,
+          1.15499997138977
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            13.3725004196167,
+            1.15499997138977
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          13.2825002670288,
+          1.15499997138977
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 3 actual tread 10",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            13.6472969055176,
+            1.48500001430511
+          ]
+        },
+        "delta": 0.000203132629394531,
+        "from": [
+          -46.6199989318848,
+          13.7375001907349,
+          1.48500001430511
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            13.647500038147,
+            1.48500001430511
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          13.5574998855591,
+          1.48500001430511
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "cargo climb flight 3",
+      "details": {
+        "actual_source_capsule_blocked": true,
+        "pass": false,
+        "point": [
+          -46.6199989318848,
+          12.8225002288818,
+          0.656283736228943
+        ],
+        "previous": [
+          -46.6199989318848,
+          12.8225002288818,
+          0.631384968757629
+        ],
+        "reason": "production capsule blocked",
+        "retreat": {
+          "end": [
+            -46.6199989318848,
+            11.1724996566772,
+            -1.48500001430511
+          ],
+          "max_step": 0.27500057220459,
+          "pass": true,
+          "samples": 85
+        },
+        "sample": 86
+      },
+      "pass": false
+    },
+    {
+      "case": "21 flight 4 actual tread 1",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            13.9221839904785,
+            1.48500001430511
+          ]
+        },
+        "delta": 0.000315666198730469,
+        "from": [
+          -46.6199989318848,
+          14.0124998092651,
+          1.48500001430511
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            13.9224996566772,
+            1.48500001430511
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          13.8324995040894,
+          1.48500001430511
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 4 actual tread 2",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            14.1970691680908,
+            1.15499997138977
+          ]
+        },
+        "delta": 0.000431060791015625,
+        "from": [
+          -46.6199989318848,
+          14.2875003814697,
+          1.15499997138977
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            14.1975002288818,
+            1.15499997138977
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          14.1075000762939,
+          1.15499997138977
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 4 actual tread 3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            14.4724273681641,
+            0.824999988079071
+          ]
+        },
+        "delta": 0.000072479248046875,
+        "from": [
+          -46.6199989318848,
+          14.5625,
+          0.824999988079071
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            14.4724998474121,
+            0.824999988079071
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          14.3824996948242,
+          0.824999988079071
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 4 actual tread 4",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            14.747314453125,
+            0.495000004768372
+          ]
+        },
+        "delta": 0.000185966491699219,
+        "from": [
+          -46.6199989318848,
+          14.8375005722046,
+          0.495000004768372
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            14.7475004196167,
+            0.495000004768372
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          14.6575002670288,
+          0.495000004768372
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 4 actual tread 5",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            15.0222015380859,
+            0.165000006556511
+          ]
+        },
+        "delta": 0.000298500061035156,
+        "from": [
+          -46.6199989318848,
+          15.1125001907349,
+          0.165000006556511
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            15.022500038147,
+            0.165000006556511
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          14.9324998855591,
+          0.165000006556511
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 4 actual tread 6",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            15.2970886230469,
+            -0.165000006556511
+          ]
+        },
+        "delta": 0.000411033630371094,
+        "from": [
+          -46.6199989318848,
+          15.3874998092651,
+          -0.165000006556511
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            15.2974996566772,
+            -0.165000006556511
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          15.2074995040894,
+          -0.165000006556511
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 4 actual tread 7",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            15.5724468231201,
+            -0.495000004768372
+          ]
+        },
+        "delta": 0.00005340576171875,
+        "from": [
+          -46.6199989318848,
+          15.6625003814697,
+          -0.495000004768372
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            15.5725002288818,
+            -0.495000004768372
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          15.4825000762939,
+          -0.495000004768372
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 4 actual tread 8",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            15.8473339080811,
+            -0.824999988079071
+          ]
+        },
+        "delta": 0.000165939331054688,
+        "from": [
+          -46.6199989318848,
+          15.9375,
+          -0.824999988079071
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            15.8474998474121,
+            -0.824999988079071
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          15.7574996948242,
+          -0.824999988079071
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 4 actual tread 9",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            16.1222190856934,
+            -1.15499997138977
+          ]
+        },
+        "delta": 0.000280380249023438,
+        "from": [
+          -46.6199989318848,
+          16.2124996185303,
+          -1.15499997138977
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            16.1224994659424,
+            -1.15499997138977
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          16.0324993133545,
+          -1.15499997138977
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 flight 4 actual tread 10",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            16.3971061706543,
+            -1.48500001430511
+          ]
+        },
+        "delta": 0.000392913818359375,
+        "from": [
+          -46.6199989318848,
+          16.4874992370605,
+          -1.48500001430511
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -46.6199951171875,
+            16.3974990844727,
+            -1.48500001430511
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -46.6199989318848,
+          16.3074989318848,
+          -1.48500001430511
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "cargo climb flight 4",
+      "details": {
+        "end": [
+          -46.6199989318848,
+          16.5,
+          -2.19999980926514
+        ],
+        "max_step": 0.27500057220459,
+        "pass": true,
+        "samples": 148
+      },
+      "pass": true
+    },
+    {
+      "case": "cargo flight 4 landing to walkway",
+      "details": {
+        "actual_source_capsule_blocked": true,
+        "pass": false,
+        "point": [
+          -46.2219505310059,
+          16.5,
+          -2.19999980926514
+        ],
+        "previous": [
+          -46.246826171875,
+          16.5,
+          -2.19999980926514
+        ],
+        "reason": "production capsule blocked",
+        "retreat": {
+          "end": [
+            -46.6199989318848,
+            16.5,
+            -2.19999980926514
+          ],
+          "max_step": 0.0,
+          "pass": true,
+          "samples": 15
+        },
+        "sample": 16
+      },
+      "pass": false
+    },
+    {
+      "case": "cargo descend flight 4",
+      "details": {
+        "end": [
+          -46.6199989318848,
+          13.9224996566772,
+          1.4850001335144
+        ],
+        "max_step": 0.27500057220459,
+        "pass": true,
+        "samples": 148
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 8.26 -45.8 -7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -45.7999877929688,
+            8.25989437103271,
+            -7.30000019073486
+          ]
+        },
+        "delta": 0.000105857849121094,
+        "from": [
+          -45.7999992370605,
+          8.34000015258789,
+          -7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -45.8000030517578,
+            8.26000022888184,
+            -7.30000019073486
+          ]
+        },
+        "old": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -45.7999992370605,
+            8.26000022888184,
+            -7.30000019073486
+          ]
+        },
+        "to": [
+          -45.7999992370605,
+          8.18000030517578,
+          -7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 8.26 -45.8 7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -45.7999877929688,
+            8.25989437103271,
+            7.30000019073486
+          ]
+        },
+        "delta": 0.000105857849121094,
+        "from": [
+          -45.7999992370605,
+          8.34000015258789,
+          7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -45.8000030517578,
+            8.26000022888184,
+            7.30000019073486
+          ]
+        },
+        "old": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -45.7999992370605,
+            8.26000022888184,
+            7.30000019073486
+          ]
+        },
+        "to": [
+          -45.7999992370605,
+          8.18000030517578,
+          7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 8.26 -42.0 -7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -42.0,
+            8.25989437103271,
+            -7.30000019073486
+          ]
+        },
+        "delta": 0.000105857849121094,
+        "from": [
+          -42.0,
+          8.34000015258789,
+          -7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -42.0,
+            8.26000022888184,
+            -7.30000019073486
+          ]
+        },
+        "old": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -42.0,
+            8.26000022888184,
+            -7.30000019073486
+          ]
+        },
+        "to": [
+          -42.0,
+          8.18000030517578,
+          -7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 8.26 -42.0 7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -42.0,
+            8.25989437103271,
+            7.30000019073486
+          ]
+        },
+        "delta": 0.000105857849121094,
+        "from": [
+          -42.0,
+          8.34000015258789,
+          7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -42.0,
+            8.26000022888184,
+            7.30000019073486
+          ]
+        },
+        "old": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -42.0,
+            8.26000022888184,
+            7.30000019073486
+          ]
+        },
+        "to": [
+          -42.0,
+          8.18000030517578,
+          7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 8.26 -39.0 -7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -39.0,
+            8.25989437103271,
+            -7.30000019073486
+          ]
+        },
+        "delta": 0.000105857849121094,
+        "from": [
+          -39.0,
+          8.34000015258789,
+          -7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -39.0,
+            8.26000022888184,
+            -7.30000019073486
+          ]
+        },
+        "old": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -39.0,
+            8.26000022888184,
+            -7.30000019073486
+          ]
+        },
+        "to": [
+          -39.0,
+          8.18000030517578,
+          -7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 8.26 -39.0 7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -39.0,
+            8.25989437103271,
+            7.30000019073486
+          ]
+        },
+        "delta": 0.000105857849121094,
+        "from": [
+          -39.0,
+          8.34000015258789,
+          7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -39.0,
+            8.26000022888184,
+            7.30000019073486
+          ]
+        },
+        "old": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -39.0,
+            8.26000022888184,
+            7.30000019073486
+          ]
+        },
+        "to": [
+          -39.0,
+          8.18000030517578,
+          7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 8.26 -35.0 -7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -35.0,
+            8.25989437103271,
+            -7.30000019073486
+          ]
+        },
+        "delta": 0.000105857849121094,
+        "from": [
+          -35.0,
+          8.34000015258789,
+          -7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -35.0,
+            8.26000022888184,
+            -7.30000019073486
+          ]
+        },
+        "old": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -35.0,
+            8.26000022888184,
+            -7.30000019073486
+          ]
+        },
+        "to": [
+          -35.0,
+          8.18000030517578,
+          -7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 8.26 -35.0 7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -35.0,
+            8.25989437103271,
+            7.30000019073486
+          ]
+        },
+        "delta": 0.000105857849121094,
+        "from": [
+          -35.0,
+          8.34000015258789,
+          7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -35.0,
+            8.26000022888184,
+            7.30000019073486
+          ]
+        },
+        "old": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -35.0,
+            8.26000022888184,
+            7.30000019073486
+          ]
+        },
+        "to": [
+          -35.0,
+          8.18000030517578,
+          7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 11.01 -45.8 -7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -45.7999877929688,
+            11.0097045898438,
+            -7.30000019073486
+          ]
+        },
+        "delta": 0.000295639038085938,
+        "from": [
+          -45.7999992370605,
+          11.0900001525879,
+          -7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -45.8000030517578,
+            11.0100002288818,
+            -7.30000019073486
+          ]
+        },
+        "old": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -45.7999992370605,
+            11.0100002288818,
+            -7.30000019073486
+          ]
+        },
+        "to": [
+          -45.7999992370605,
+          10.9300003051758,
+          -7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 11.01 -45.8 7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -45.7999877929688,
+            11.0097045898438,
+            7.30000019073486
+          ]
+        },
+        "delta": 0.000295639038085938,
+        "from": [
+          -45.7999992370605,
+          11.0900001525879,
+          7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -45.8000030517578,
+            11.0100002288818,
+            7.30000019073486
+          ]
+        },
+        "old": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -45.7999992370605,
+            11.0100002288818,
+            7.30000019073486
+          ]
+        },
+        "to": [
+          -45.7999992370605,
+          10.9300003051758,
+          7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 11.01 -42.0 -7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -42.0,
+            11.0097045898438,
+            -7.30000019073486
+          ]
+        },
+        "delta": 0.000295639038085938,
+        "from": [
+          -42.0,
+          11.0900001525879,
+          -7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -42.0,
+            11.0100002288818,
+            -7.30000019073486
+          ]
+        },
+        "old": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -42.0,
+            11.0100002288818,
+            -7.30000019073486
+          ]
+        },
+        "to": [
+          -42.0,
+          10.9300003051758,
+          -7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 11.01 -42.0 7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -42.0,
+            11.0097045898438,
+            7.30000019073486
+          ]
+        },
+        "delta": 0.000295639038085938,
+        "from": [
+          -42.0,
+          11.0900001525879,
+          7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -42.0,
+            11.0100002288818,
+            7.30000019073486
+          ]
+        },
+        "old": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -42.0,
+            11.0100002288818,
+            7.30000019073486
+          ]
+        },
+        "to": [
+          -42.0,
+          10.9300003051758,
+          7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 11.01 -39.0 -7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -39.0,
+            11.0097045898438,
+            -7.30000019073486
+          ]
+        },
+        "delta": 0.000295639038085938,
+        "from": [
+          -39.0,
+          11.0900001525879,
+          -7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -39.0,
+            11.0100002288818,
+            -7.30000019073486
+          ]
+        },
+        "old": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -39.0,
+            11.0100002288818,
+            -7.30000019073486
+          ]
+        },
+        "to": [
+          -39.0,
+          10.9300003051758,
+          -7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 11.01 -39.0 7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -39.0,
+            11.0097045898438,
+            7.30000019073486
+          ]
+        },
+        "delta": 0.000295639038085938,
+        "from": [
+          -39.0,
+          11.0900001525879,
+          7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -39.0,
+            11.0100002288818,
+            7.30000019073486
+          ]
+        },
+        "old": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -39.0,
+            11.0100002288818,
+            7.30000019073486
+          ]
+        },
+        "to": [
+          -39.0,
+          10.9300003051758,
+          7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 11.01 -35.0 -7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -35.0,
+            11.0097045898438,
+            -7.30000019073486
+          ]
+        },
+        "delta": 0.000295639038085938,
+        "from": [
+          -35.0,
+          11.0900001525879,
+          -7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -35.0,
+            11.0100002288818,
+            -7.30000019073486
+          ]
+        },
+        "old": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -35.0,
+            11.0100002288818,
+            -7.30000019073486
+          ]
+        },
+        "to": [
+          -35.0,
+          10.9300003051758,
+          -7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 11.01 -35.0 7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -35.0,
+            11.0097045898438,
+            7.30000019073486
+          ]
+        },
+        "delta": 0.000295639038085938,
+        "from": [
+          -35.0,
+          11.0900001525879,
+          7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -35.0,
+            11.0100002288818,
+            7.30000019073486
+          ]
+        },
+        "old": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -35.0,
+            11.0100002288818,
+            7.30000019073486
+          ]
+        },
+        "to": [
+          -35.0,
+          10.9300003051758,
+          7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 13.76 -45.8 -7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -45.7999877929688,
+            13.7599868774414,
+            -7.30000019073486
+          ]
+        },
+        "delta": 0.0000133514404296875,
+        "from": [
+          -45.7999992370605,
+          13.8400001525879,
+          -7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -45.8000030517578,
+            13.7600002288818,
+            -7.30000019073486
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -45.7999992370605,
+          13.6800003051758,
+          -7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 13.76 -45.8 7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -45.7999877929688,
+            13.7599868774414,
+            7.30000019073486
+          ]
+        },
+        "delta": 0.0000133514404296875,
+        "from": [
+          -45.7999992370605,
+          13.8400001525879,
+          7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -45.8000030517578,
+            13.7600002288818,
+            7.30000019073486
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -45.7999992370605,
+          13.6800003051758,
+          7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 13.76 -42.0 -7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -42.0,
+            13.7599868774414,
+            -7.30000019073486
+          ]
+        },
+        "delta": 0.0000133514404296875,
+        "from": [
+          -42.0,
+          13.8400001525879,
+          -7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -42.0,
+            13.7600002288818,
+            -7.30000019073486
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -42.0,
+          13.6800003051758,
+          -7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 13.76 -42.0 7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -42.0,
+            13.7599868774414,
+            7.30000019073486
+          ]
+        },
+        "delta": 0.0000133514404296875,
+        "from": [
+          -42.0,
+          13.8400001525879,
+          7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -42.0,
+            13.7600002288818,
+            7.30000019073486
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -42.0,
+          13.6800003051758,
+          7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 13.76 -39.0 -7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -39.0,
+            13.7599868774414,
+            -7.30000019073486
+          ]
+        },
+        "delta": 0.0000133514404296875,
+        "from": [
+          -39.0,
+          13.8400001525879,
+          -7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -39.0,
+            13.7600002288818,
+            -7.30000019073486
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -39.0,
+          13.6800003051758,
+          -7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 13.76 -39.0 7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -39.0,
+            13.7599868774414,
+            7.30000019073486
+          ]
+        },
+        "delta": 0.0000133514404296875,
+        "from": [
+          -39.0,
+          13.8400001525879,
+          7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -39.0,
+            13.7600002288818,
+            7.30000019073486
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -39.0,
+          13.6800003051758,
+          7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 13.76 -35.0 -7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -35.0,
+            13.7599868774414,
+            -7.30000019073486
+          ]
+        },
+        "delta": 0.0000133514404296875,
+        "from": [
+          -35.0,
+          13.8400001525879,
+          -7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -35.0,
+            13.7600002288818,
+            -7.30000019073486
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -35.0,
+          13.6800003051758,
+          -7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "21 walkway 13.76 -35.0 7.3",
+      "details": {
+        "actual_source": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -35.0,
+            13.7599868774414,
+            7.30000019073486
+          ]
+        },
+        "delta": 0.0000133514404296875,
+        "from": [
+          -35.0,
+          13.8400001525879,
+          7.30000019073486
+        ],
+        "new": {
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "position": [
+            -35.0,
+            13.7600002288818,
+            7.30000019073486
+          ]
+        },
+        "old": {
+
+        },
+        "to": [
+          -35.0,
+          13.6800003051758,
+          7.30000019073486
+        ]
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m22_0.scn",
+      "details": {
+        "expected_exterior": 24610,
+        "triangles": 24610
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m22_1.scn",
+      "details": {
+        "expected_exterior": 6595,
+        "triangles": 6595
+      },
+      "pass": true
+    },
+    {
+      "case": "PackedScene m22_2.scn",
+      "details": {
+        "expected_exterior": 896,
+        "triangles": 896
+      },
+      "pass": true
+    },
+    {
+      "case": "Collision unchanged id 22",
+      "details": {
+        "new": 104,
+        "old": 104
+      },
+      "pass": true
+    },
+    {
+      "case": "Accepted large ferry rail source array unchanged",
+      "details": null,
+      "pass": true
+    },
+    {
+      "case": "Small ferry source rails",
+      "details": null,
+      "pass": true
+    }
+  ]
+}

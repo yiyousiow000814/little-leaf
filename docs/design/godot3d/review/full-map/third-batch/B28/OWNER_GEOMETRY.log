@@ -1,0 +1,14 @@
+共用_消防船 shell selected 4210 coverage 99.325 large misses 4
+共用_消防船 support selected 246 coverage 100.0 large misses 0
+共用_消防船 fittings selected 468 coverage 99.9999 large misses 0
+共用_拖船 shell selected 5950 coverage 99.2988 large misses 8
+共用_拖船 support selected 567 coverage 100.0 large misses 0
+共用_拖船 fittings selected 668 coverage 95.7774 large misses 2
+极光湾_冰海渔船 shell selected 1338 coverage 99.5542 large misses 0
+极光湾_冰海渔船 fittings selected 100 coverage 99.9999 large misses 0
+共用_货轮 shell selected 9023 coverage 99.5087 large misses 69
+共用_货轮 support selected 3112 coverage 99.5356 large misses 106
+共用_货轮 fittings selected 1164 coverage 99.9998 large misses 0
+共用_救援船 shell selected 1250 coverage 100.0 large misses 0
+共用_救援船 support selected 300 coverage 100.0 large misses 0
+共用_救援船 fittings selected 748 coverage 100.0 large misses 0

@@ -1,0 +1,2305 @@
+{
+  "source_author": "cd550a02e1cb21732cafb89e80c88a70af2dde3a",
+  "runtime_parent": "865de35a8f5ba3dda9bd3f4f6ce9cd7f62e74c38",
+  "source_glbs": 26,
+  "source_count_match": 69,
+  "source_interior_count": 3,
+  "preserved_approved_ferry_records": 12,
+  "preserved_other_scene_records": 68,
+  "moorings": 329,
+  "moorings_sea": 208,
+  "moorings_other_water": 39,
+  "moorings_dry": 82,
+  "current_stored_triangles_by_lod": [
+    560937,
+    126415,
+    23035
+  ],
+  "latest_source_triangles_by_lod": [
+    591652,
+    141685,
+    28958
+  ],
+  "models": [
+    {
+      "id": 0,
+      "name": "北角渔港_拖网渔船",
+      "moorings": 18,
+      "already_accepted": false,
+      "source_blob": "e55a13518e5dd0dae463de8c584d29f089f93fda",
+      "bytes": 2623360,
+      "current_triangles": [
+        45342,
+        4103,
+        1110
+      ],
+      "author_triangles": [
+        48066,
+        5067,
+        1514
+      ],
+      "current_size": [
+        12.53,
+        4.38,
+        6.35
+      ],
+      "author_size": [
+        12.53,
+        4.38,
+        6.35
+      ],
+      "current_draft": 1.0,
+      "author_draft": 1.0,
+      "materials": [
+        "cloth",
+        "glass",
+        "light",
+        "metal",
+        "paint",
+        "rubber",
+        "wood"
+      ],
+      "source_double_sided": [
+        "cloth",
+        "glass",
+        "light",
+        "metal",
+        "paint",
+        "rubber",
+        "wood"
+      ],
+      "node_changes": [
+        {
+          "lod": 0,
+          "removed": [
+            "门"
+          ],
+          "added": [
+            "门_右",
+            "门_左"
+          ],
+          "transforms": {}
+        },
+        {
+          "lod": 1,
+          "removed": [
+            "门"
+          ],
+          "added": [
+            "门_右",
+            "门_左"
+          ],
+          "transforms": {}
+        },
+        {
+          "lod": 2,
+          "removed": [
+            "门"
+          ],
+          "added": [
+            "门_右",
+            "门_左"
+          ],
+          "transforms": {}
+        }
+      ],
+      "wind": [
+        {
+          "lod": 0,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "wood": 0,
+            "cloth": 0,
+            "metal": 0,
+            "rubber": 0,
+            "glass": 0,
+            "light": 0
+          }
+        },
+        {
+          "lod": 1,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "wood": 0,
+            "cloth": 0,
+            "metal": 0,
+            "rubber": 0,
+            "glass": 0,
+            "light": 0
+          }
+        },
+        {
+          "lod": 2,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "wood": 0,
+            "metal": 0,
+            "rubber": 0,
+            "glass": 0,
+            "cloth": 0
+          }
+        }
+      ],
+      "source_path": "docs/design/world/codex/共用/船/模型/北角渔港_拖网渔船.glb"
+    },
+    {
+      "id": 1,
+      "name": "千层湾_稻船",
+      "moorings": 29,
+      "already_accepted": false,
+      "source_blob": "32fba63b037e81cb487775831d55b3c782a59960",
+      "bytes": 2334468,
+      "current_triangles": [
+        31708,
+        6314,
+        747
+      ],
+      "author_triangles": [
+        32226,
+        6703,
+        920
+      ],
+      "current_size": [
+        7.4,
+        1.91,
+        1.89
+      ],
+      "author_size": [
+        7.4,
+        1.91,
+        1.89
+      ],
+      "current_draft": 0.45,
+      "author_draft": 0.45,
+      "materials": [
+        "cloth",
+        "metal",
+        "paint",
+        "wood"
+      ],
+      "source_double_sided": [
+        "cloth",
+        "metal",
+        "paint",
+        "wood"
+      ],
+      "node_changes": [
+        {
+          "lod": 0,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 1,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 2,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        }
+      ],
+      "wind": [
+        {
+          "lod": 0,
+          "nonzero_uv2_x_by_material": {
+            "wood": 0,
+            "cloth": 0,
+            "paint": 0,
+            "metal": 0
+          }
+        },
+        {
+          "lod": 1,
+          "nonzero_uv2_x_by_material": {
+            "wood": 0,
+            "cloth": 0,
+            "paint": 0
+          }
+        },
+        {
+          "lod": 2,
+          "nonzero_uv2_x_by_material": {
+            "wood": 0,
+            "cloth": 0,
+            "paint": 0
+          }
+        }
+      ],
+      "source_path": "docs/design/world/codex/共用/船/模型/千层湾_稻船.glb"
+    },
+    {
+      "id": 2,
+      "name": "小叶镇_划桨小船",
+      "moorings": 40,
+      "already_accepted": false,
+      "source_blob": "6d4e1448c8622ce4071f5a5350029e476172ea9b",
+      "bytes": 441384,
+      "current_triangles": [
+        3647,
+        1309,
+        194
+      ],
+      "author_triangles": [
+        4148,
+        1398,
+        288
+      ],
+      "current_size": [
+        4.2,
+        5.27,
+        0.85
+      ],
+      "author_size": [
+        4.2,
+        5.27,
+        0.85
+      ],
+      "current_draft": 0.14,
+      "author_draft": 0.14,
+      "materials": [
+        "cloth",
+        "metal",
+        "paint",
+        "wood"
+      ],
+      "source_double_sided": [
+        "cloth",
+        "metal",
+        "paint",
+        "wood"
+      ],
+      "node_changes": [
+        {
+          "lod": 0,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 1,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 2,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        }
+      ],
+      "wind": [
+        {
+          "lod": 0,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "wood": 0,
+            "cloth": 0,
+            "metal": 0
+          }
+        },
+        {
+          "lod": 1,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "wood": 0,
+            "cloth": 0
+          }
+        },
+        {
+          "lod": 2,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "wood": 0,
+            "cloth": 0
+          }
+        }
+      ],
+      "source_path": "docs/design/world/codex/共用/船/模型/小叶镇_划桨小船.glb"
+    },
+    {
+      "id": 3,
+      "name": "小叶镇_天鹅船",
+      "moorings": 1,
+      "already_accepted": false,
+      "source_blob": "6c2da18fd4edf6197e9765131a588048b6b7ad54",
+      "bytes": 453804,
+      "current_triangles": [
+        7856,
+        2722,
+        468
+      ],
+      "author_triangles": [
+        7940,
+        2723,
+        468
+      ],
+      "current_size": [
+        3.88,
+        1.96,
+        2.16
+      ],
+      "author_size": [
+        3.88,
+        1.96,
+        2.16
+      ],
+      "current_draft": 0.16,
+      "author_draft": 0.16,
+      "materials": [
+        "cloth",
+        "metal",
+        "paint"
+      ],
+      "source_double_sided": [
+        "cloth",
+        "metal",
+        "paint"
+      ],
+      "node_changes": [
+        {
+          "lod": 0,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 1,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 2,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        }
+      ],
+      "wind": [
+        {
+          "lod": 0,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 0,
+            "metal": 0
+          }
+        },
+        {
+          "lod": 1,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 0,
+            "metal": 0
+          }
+        },
+        {
+          "lod": 2,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 0,
+            "metal": 0
+          }
+        }
+      ],
+      "source_path": "docs/design/world/codex/共用/船/模型/小叶镇_天鹅船.glb"
+    },
+    {
+      "id": 4,
+      "name": "旧城区_木帆船",
+      "moorings": 13,
+      "already_accepted": false,
+      "source_blob": "9110f509b77c423b7fd9c24ebe2f0bea7abde2f7",
+      "bytes": 1355460,
+      "current_triangles": [
+        23539,
+        3580,
+        434
+      ],
+      "author_triangles": [
+        24044,
+        3681,
+        482
+      ],
+      "current_size": [
+        9.88,
+        2.61,
+        8.7
+      ],
+      "author_size": [
+        9.88,
+        2.61,
+        8.7
+      ],
+      "current_draft": 0.7,
+      "author_draft": 0.7,
+      "materials": [
+        "cloth",
+        "light",
+        "metal",
+        "paint",
+        "wood"
+      ],
+      "source_double_sided": [
+        "cloth",
+        "light",
+        "metal",
+        "paint",
+        "wood"
+      ],
+      "node_changes": [
+        {
+          "lod": 0,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 1,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 2,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        }
+      ],
+      "wind": [
+        {
+          "lod": 0,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "wood": 0,
+            "cloth": 7707,
+            "metal": 0,
+            "light": 0
+          }
+        },
+        {
+          "lod": 1,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "wood": 0,
+            "cloth": 915,
+            "metal": 0,
+            "light": 0
+          }
+        },
+        {
+          "lod": 2,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "wood": 0,
+            "cloth": 154,
+            "metal": 0
+          }
+        }
+      ],
+      "source_path": "docs/design/world/codex/共用/船/模型/旧城区_木帆船.glb"
+    },
+    {
+      "id": 5,
+      "name": "星川_水上巴士",
+      "moorings": 1,
+      "already_accepted": false,
+      "source_blob": "db99a8c0e072477e290da21320cf68a8276fe3b2",
+      "bytes": 1714692,
+      "current_triangles": [
+        35335,
+        5311,
+        1000
+      ],
+      "author_triangles": [
+        35419,
+        5337,
+        1265
+      ],
+      "current_size": [
+        18.62,
+        5.46,
+        5.67
+      ],
+      "author_size": [
+        18.62,
+        5.46,
+        5.67
+      ],
+      "current_draft": 0.75,
+      "author_draft": 0.75,
+      "materials": [
+        "cloth",
+        "glass",
+        "light",
+        "metal",
+        "paint",
+        "rubber",
+        "wood"
+      ],
+      "source_double_sided": [
+        "cloth",
+        "glass",
+        "light",
+        "metal",
+        "paint",
+        "rubber",
+        "wood"
+      ],
+      "node_changes": [
+        {
+          "lod": 0,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 1,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 2,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        }
+      ],
+      "wind": [
+        {
+          "lod": 0,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "metal": 0,
+            "rubber": 0,
+            "glass": 0,
+            "light": 0,
+            "wood": 0,
+            "cloth": 0
+          }
+        },
+        {
+          "lod": 1,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "metal": 0,
+            "rubber": 0,
+            "glass": 0,
+            "light": 0,
+            "wood": 0,
+            "cloth": 0
+          }
+        },
+        {
+          "lod": 2,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "metal": 0,
+            "rubber": 0,
+            "glass": 0,
+            "wood": 0,
+            "cloth": 0,
+            "light": 0
+          }
+        }
+      ],
+      "source_path": "docs/design/world/codex/共用/船/模型/星川_水上巴士.glb"
+    },
+    {
+      "id": 6,
+      "name": "极光湾_冰海渔船",
+      "moorings": 3,
+      "already_accepted": false,
+      "source_blob": "295499f1fb8b67e78073c3751ee500b4c1e342db",
+      "bytes": 1343988,
+      "current_triangles": [
+        12024,
+        4333,
+        1205
+      ],
+      "author_triangles": [
+        14014,
+        5688,
+        1856
+      ],
+      "current_size": [
+        9.76,
+        3.62,
+        6.0
+      ],
+      "author_size": [
+        9.76,
+        3.62,
+        6.0
+      ],
+      "current_draft": 0.9,
+      "author_draft": 0.9,
+      "materials": [
+        "cloth",
+        "glass",
+        "light",
+        "metal",
+        "paint",
+        "rubber",
+        "wood"
+      ],
+      "source_double_sided": [
+        "cloth",
+        "glass",
+        "light",
+        "metal",
+        "paint",
+        "rubber",
+        "wood"
+      ],
+      "node_changes": [
+        {
+          "lod": 0,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 1,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 2,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        }
+      ],
+      "wind": [
+        {
+          "lod": 0,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "wood": 0,
+            "cloth": 0,
+            "metal": 0,
+            "rubber": 0,
+            "glass": 0,
+            "light": 0
+          }
+        },
+        {
+          "lod": 1,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "wood": 0,
+            "cloth": 0,
+            "metal": 0,
+            "rubber": 0,
+            "glass": 0,
+            "light": 0
+          }
+        },
+        {
+          "lod": 2,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 0,
+            "metal": 0,
+            "rubber": 0,
+            "wood": 0
+          }
+        }
+      ],
+      "source_path": "docs/design/world/codex/共用/船/模型/极光湾_冰海渔船.glb"
+    },
+    {
+      "id": 7,
+      "name": "樱花小镇_赏花船",
+      "moorings": 1,
+      "already_accepted": false,
+      "source_blob": "5c90c3b6de5f50b127200d0a8c24fabea1f86789",
+      "bytes": 1735184,
+      "current_triangles": [
+        14454,
+        4883,
+        1251
+      ],
+      "author_triangles": [
+        18384,
+        6164,
+        1641
+      ],
+      "current_size": [
+        11.89,
+        3.48,
+        2.63
+      ],
+      "author_size": [
+        11.89,
+        3.48,
+        2.63
+      ],
+      "current_draft": 0.34,
+      "author_draft": 0.34,
+      "materials": [
+        "cloth",
+        "light",
+        "paint",
+        "wood"
+      ],
+      "source_double_sided": [
+        "cloth",
+        "light",
+        "paint",
+        "wood"
+      ],
+      "node_changes": [
+        {
+          "lod": 0,
+          "removed": [],
+          "added": [],
+          "transforms": {
+            "竹篙": {
+              "before": {
+                "translation": [
+                  1.375,
+                  1.4300000667572021,
+                  1.1050000190734863
+                ]
+              },
+              "after": {
+                "translation": [
+                  0.1,
+                  0.772,
+                  1.408
+                ]
+              }
+            }
+          }
+        },
+        {
+          "lod": 1,
+          "removed": [],
+          "added": [],
+          "transforms": {
+            "竹篙": {
+              "before": {
+                "translation": [
+                  1.375,
+                  1.4300000667572021,
+                  1.1050000190734863
+                ]
+              },
+              "after": {
+                "translation": [
+                  0.1,
+                  0.772,
+                  1.408
+                ]
+              }
+            }
+          }
+        },
+        {
+          "lod": 2,
+          "removed": [],
+          "added": [],
+          "transforms": {
+            "竹篙": {
+              "before": {
+                "translation": [
+                  1.375,
+                  1.4300000667572021,
+                  1.1050000190734863
+                ]
+              },
+              "after": {
+                "translation": [
+                  0.1,
+                  0.772,
+                  1.408
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "wind": [
+        {
+          "lod": 0,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "wood": 0,
+            "cloth": 0,
+            "light": 0
+          }
+        },
+        {
+          "lod": 1,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "wood": 0,
+            "cloth": 0,
+            "light": 0
+          }
+        },
+        {
+          "lod": 2,
+          "nonzero_uv2_x_by_material": {
+            "wood": 0,
+            "cloth": 0,
+            "paint": 0,
+            "light": 0
+          }
+        }
+      ],
+      "source_path": "docs/design/world/codex/共用/船/模型/樱花小镇_赏花船.glb"
+    },
+    {
+      "id": 8,
+      "name": "海边小镇_小渔船",
+      "moorings": 99,
+      "already_accepted": false,
+      "source_blob": "7525298e921ba796c942120e97e9f4349b0bc3c3",
+      "bytes": 1516700,
+      "current_triangles": [
+        25729,
+        6001,
+        364
+      ],
+      "author_triangles": [
+        25819,
+        6053,
+        431
+      ],
+      "current_size": [
+        7.21,
+        2.59,
+        3.17
+      ],
+      "author_size": [
+        7.21,
+        2.59,
+        3.17
+      ],
+      "current_draft": 0.42,
+      "author_draft": 0.42,
+      "materials": [
+        "cloth",
+        "paint",
+        "wood"
+      ],
+      "source_double_sided": [
+        "cloth",
+        "paint",
+        "wood"
+      ],
+      "node_changes": [
+        {
+          "lod": 0,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 1,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 2,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        }
+      ],
+      "wind": [
+        {
+          "lod": 0,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "wood": 0,
+            "cloth": 0
+          }
+        },
+        {
+          "lod": 1,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 0,
+            "wood": 0
+          }
+        },
+        {
+          "lod": 2,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 0,
+            "wood": 0
+          }
+        }
+      ],
+      "source_path": "docs/design/world/codex/共用/船/模型/海边小镇_小渔船.glb"
+    },
+    {
+      "id": 9,
+      "name": "渡口村_竹排",
+      "moorings": 4,
+      "already_accepted": false,
+      "source_blob": "d25efac0b77d0df7c9259ea206f6bfd80cf2c272",
+      "bytes": 4040180,
+      "current_triangles": [
+        36830,
+        15514,
+        3404
+      ],
+      "author_triangles": [
+        37610,
+        15514,
+        3416
+      ],
+      "current_size": [
+        68.01,
+        3.56,
+        1.87
+      ],
+      "author_size": [
+        68.01,
+        3.56,
+        1.87
+      ],
+      "current_draft": 0.07,
+      "author_draft": 0.07,
+      "materials": [
+        "cloth",
+        "metal",
+        "wood"
+      ],
+      "source_double_sided": [
+        "cloth",
+        "metal",
+        "wood"
+      ],
+      "node_changes": [
+        {
+          "lod": 0,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 1,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 2,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        }
+      ],
+      "wind": [
+        {
+          "lod": 0,
+          "nonzero_uv2_x_by_material": {
+            "wood": 0,
+            "cloth": 0,
+            "metal": 0
+          }
+        },
+        {
+          "lod": 1,
+          "nonzero_uv2_x_by_material": {
+            "wood": 0,
+            "cloth": 0
+          }
+        },
+        {
+          "lod": 2,
+          "nonzero_uv2_x_by_material": {
+            "wood": 0,
+            "cloth": 0
+          }
+        }
+      ],
+      "source_path": "docs/design/world/codex/共用/船/模型/渡口村_竹排.glb"
+    },
+    {
+      "id": 10,
+      "name": "湖尾村_小渔船",
+      "moorings": 16,
+      "already_accepted": false,
+      "source_blob": "6228eca4e376f78a9c17c454e91b1dedb6c2a1c6",
+      "bytes": 1058832,
+      "current_triangles": [
+        7628,
+        3317,
+        699
+      ],
+      "author_triangles": [
+        10117,
+        5113,
+        1093
+      ],
+      "current_size": [
+        6.16,
+        2.14,
+        1.9
+      ],
+      "author_size": [
+        6.16,
+        2.14,
+        1.87
+      ],
+      "current_draft": 0.13,
+      "author_draft": 0.13,
+      "materials": [
+        "cloth",
+        "light",
+        "metal",
+        "paint",
+        "wood"
+      ],
+      "source_double_sided": [
+        "cloth",
+        "light",
+        "metal",
+        "paint",
+        "wood"
+      ],
+      "node_changes": [
+        {
+          "lod": 0,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 1,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 2,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        }
+      ],
+      "wind": [
+        {
+          "lod": 0,
+          "nonzero_uv2_x_by_material": {
+            "wood": 0,
+            "cloth": 0,
+            "paint": 0,
+            "metal": 0,
+            "light": 0
+          }
+        },
+        {
+          "lod": 1,
+          "nonzero_uv2_x_by_material": {
+            "wood": 0,
+            "cloth": 0,
+            "paint": 0,
+            "light": 0
+          }
+        },
+        {
+          "lod": 2,
+          "nonzero_uv2_x_by_material": {
+            "wood": 0,
+            "cloth": 0,
+            "paint": 0
+          }
+        }
+      ],
+      "source_path": "docs/design/world/codex/共用/船/模型/湖尾村_小渔船.glb"
+    },
+    {
+      "id": 11,
+      "name": "灯河港_点灯人的船",
+      "moorings": 6,
+      "already_accepted": false,
+      "source_blob": "d2530feaf03bba4831fc3bfe6783542795773d5c",
+      "bytes": 1954128,
+      "current_triangles": [
+        30366,
+        5979,
+        914
+      ],
+      "author_triangles": [
+        30517,
+        6121,
+        1120
+      ],
+      "current_size": [
+        7.57,
+        1.75,
+        1.96
+      ],
+      "author_size": [
+        7.57,
+        1.75,
+        1.96
+      ],
+      "current_draft": 0.45,
+      "author_draft": 0.45,
+      "materials": [
+        "cloth",
+        "light",
+        "metal",
+        "paint",
+        "wood"
+      ],
+      "source_double_sided": [
+        "cloth",
+        "light",
+        "metal",
+        "paint",
+        "wood"
+      ],
+      "node_changes": [
+        {
+          "lod": 0,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 1,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 2,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        }
+      ],
+      "wind": [
+        {
+          "lod": 0,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "wood": 0,
+            "cloth": 1760,
+            "metal": 0,
+            "light": 0
+          }
+        },
+        {
+          "lod": 1,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 52,
+            "metal": 0,
+            "light": 0,
+            "wood": 0
+          }
+        },
+        {
+          "lod": 2,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 21,
+            "metal": 0,
+            "wood": 0
+          }
+        }
+      ],
+      "source_path": "docs/design/world/codex/共用/船/模型/灯河港_点灯人的船.glb"
+    },
+    {
+      "id": 12,
+      "name": "热带岛屿_带浮木的窄船",
+      "moorings": 27,
+      "already_accepted": false,
+      "source_blob": "80437cbbce47f82fd9a3a9593bda6c3262a045c3",
+      "bytes": 1853504,
+      "current_triangles": [
+        27925,
+        6312,
+        268
+      ],
+      "author_triangles": [
+        28559,
+        6369,
+        365
+      ],
+      "current_size": [
+        6.34,
+        2.55,
+        1.33
+      ],
+      "author_size": [
+        6.34,
+        2.55,
+        1.33
+      ],
+      "current_draft": 0.38,
+      "author_draft": 0.38,
+      "materials": [
+        "cloth",
+        "paint",
+        "wood"
+      ],
+      "source_double_sided": [
+        "cloth",
+        "paint",
+        "wood"
+      ],
+      "node_changes": [
+        {
+          "lod": 0,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 1,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 2,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        }
+      ],
+      "wind": [
+        {
+          "lod": 0,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "wood": 0,
+            "cloth": 0
+          }
+        },
+        {
+          "lod": 1,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 0,
+            "wood": 0
+          }
+        },
+        {
+          "lod": 2,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "wood": 0
+          }
+        }
+      ],
+      "source_path": "docs/design/world/codex/共用/船/模型/热带岛屿_带浮木的窄船.glb"
+    },
+    {
+      "id": 13,
+      "name": "盐湾_运盐帆船",
+      "moorings": 9,
+      "already_accepted": false,
+      "source_blob": "73cb5a3cdc1344f156038456b3903cdd483cf853",
+      "bytes": 1677316,
+      "current_triangles": [
+        28940,
+        4221,
+        975
+      ],
+      "author_triangles": [
+        28990,
+        4275,
+        1040
+      ],
+      "current_size": [
+        11.56,
+        3.33,
+        10.31
+      ],
+      "author_size": [
+        11.56,
+        3.33,
+        10.31
+      ],
+      "current_draft": 0.62,
+      "author_draft": 0.62,
+      "materials": [
+        "cloth",
+        "paint",
+        "wood"
+      ],
+      "source_double_sided": [
+        "cloth",
+        "paint",
+        "wood"
+      ],
+      "node_changes": [
+        {
+          "lod": 0,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 1,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 2,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        }
+      ],
+      "wind": [
+        {
+          "lod": 0,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "wood": 0,
+            "cloth": 5832
+          }
+        },
+        {
+          "lod": 1,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 83,
+            "wood": 0
+          }
+        },
+        {
+          "lod": 2,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 49,
+            "wood": 0
+          }
+        }
+      ],
+      "source_path": "docs/design/world/codex/共用/船/模型/盐湾_运盐帆船.glb"
+    },
+    {
+      "id": 14,
+      "name": "西湾村_正在造的船",
+      "moorings": 9,
+      "already_accepted": false,
+      "source_blob": "51710cfea401700f7eefadd999db90a8f9c6627d",
+      "bytes": 1497160,
+      "current_triangles": [
+        16600,
+        4776,
+        1062
+      ],
+      "author_triangles": [
+        16662,
+        4945,
+        2021
+      ],
+      "current_size": [
+        11.66,
+        5.79,
+        3.94
+      ],
+      "author_size": [
+        11.66,
+        5.79,
+        3.94
+      ],
+      "current_draft": 1.35,
+      "author_draft": 1.35,
+      "materials": [
+        "wood"
+      ],
+      "source_double_sided": [
+        "wood"
+      ],
+      "node_changes": [
+        {
+          "lod": 0,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 1,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 2,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        }
+      ],
+      "wind": [
+        {
+          "lod": 0,
+          "nonzero_uv2_x_by_material": {
+            "wood": 0
+          }
+        },
+        {
+          "lod": 1,
+          "nonzero_uv2_x_by_material": {
+            "wood": 0
+          }
+        },
+        {
+          "lod": 2,
+          "nonzero_uv2_x_by_material": {
+            "wood": 0
+          }
+        }
+      ],
+      "source_path": "docs/design/world/codex/共用/船/模型/西湾村_正在造的船.glb"
+    },
+    {
+      "id": 15,
+      "name": "风渡村_帆船",
+      "moorings": 11,
+      "already_accepted": false,
+      "source_blob": "18797e31fab9b5e838f87c0d65390d71edb02e2a",
+      "bytes": 1353596,
+      "current_triangles": [
+        22228,
+        4875,
+        556
+      ],
+      "author_triangles": [
+        22363,
+        4959,
+        599
+      ],
+      "current_size": [
+        8.93,
+        2.68,
+        8.33
+      ],
+      "author_size": [
+        8.93,
+        2.68,
+        8.33
+      ],
+      "current_draft": 0.55,
+      "author_draft": 0.55,
+      "materials": [
+        "cloth",
+        "paint",
+        "wood"
+      ],
+      "source_double_sided": [
+        "cloth",
+        "paint",
+        "wood"
+      ],
+      "node_changes": [
+        {
+          "lod": 0,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 1,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 2,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        }
+      ],
+      "wind": [
+        {
+          "lod": 0,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "wood": 0,
+            "cloth": 5716
+          }
+        },
+        {
+          "lod": 1,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "wood": 0,
+            "cloth": 460
+          }
+        },
+        {
+          "lod": 2,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 64,
+            "wood": 0
+          }
+        }
+      ],
+      "source_path": "docs/design/world/codex/共用/船/模型/风渡村_帆船.glb"
+    },
+    {
+      "id": 16,
+      "name": "共用_小渡轮",
+      "moorings": 13,
+      "already_accepted": false,
+      "source_blob": "0bb7ff783b0d3ba8e52768ba3f61b25529066f7e",
+      "bytes": 3628632,
+      "current_triangles": [
+        48780,
+        9215,
+        2884
+      ],
+      "author_triangles": [
+        53017,
+        9818,
+        3780
+      ],
+      "current_size": [
+        18.38,
+        5.5,
+        9.66
+      ],
+      "author_size": [
+        18.38,
+        5.5,
+        9.66
+      ],
+      "current_draft": 1.2,
+      "author_draft": 1.2,
+      "materials": [
+        "cloth",
+        "glass",
+        "light",
+        "metal",
+        "paint",
+        "rubber",
+        "wood"
+      ],
+      "source_double_sided": [
+        "cloth",
+        "glass",
+        "light",
+        "metal",
+        "paint",
+        "rubber",
+        "wood"
+      ],
+      "node_changes": [
+        {
+          "lod": 0,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 1,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 2,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        }
+      ],
+      "wind": [
+        {
+          "lod": 0,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "wood": 0,
+            "cloth": 2012,
+            "metal": 0,
+            "rubber": 0,
+            "glass": 0,
+            "light": 0
+          }
+        },
+        {
+          "lod": 1,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 164,
+            "metal": 0,
+            "rubber": 0,
+            "glass": 0,
+            "wood": 0
+          }
+        },
+        {
+          "lod": 2,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 101,
+            "metal": 0,
+            "rubber": 0,
+            "glass": 0,
+            "wood": 0
+          }
+        }
+      ],
+      "source_path": "docs/design/world/codex/共用/船/模型/共用_小渡轮.glb"
+    },
+    {
+      "id": 17,
+      "name": "共用_拖船",
+      "moorings": 6,
+      "already_accepted": false,
+      "source_blob": "b60f8195e018ea89dcdda83b2c4d8e0b82221a44",
+      "bytes": 2779484,
+      "current_triangles": [
+        27642,
+        5030,
+        766
+      ],
+      "author_triangles": [
+        33928,
+        7672,
+        925
+      ],
+      "current_size": [
+        16.41,
+        6.51,
+        10.57
+      ],
+      "author_size": [
+        16.41,
+        6.51,
+        10.57
+      ],
+      "current_draft": 1.9,
+      "author_draft": 1.9,
+      "materials": [
+        "cloth",
+        "glass",
+        "light",
+        "paint",
+        "rubber"
+      ],
+      "source_double_sided": [
+        "cloth",
+        "glass",
+        "light",
+        "paint",
+        "rubber"
+      ],
+      "node_changes": [
+        {
+          "lod": 0,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 1,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 2,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        }
+      ],
+      "wind": [
+        {
+          "lod": 0,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 0,
+            "rubber": 0,
+            "glass": 0,
+            "light": 0
+          }
+        },
+        {
+          "lod": 1,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 0,
+            "rubber": 0,
+            "glass": 0,
+            "light": 0
+          }
+        },
+        {
+          "lod": 2,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 0,
+            "rubber": 0
+          }
+        }
+      ],
+      "source_path": "docs/design/world/codex/共用/船/模型/共用_拖船.glb"
+    },
+    {
+      "id": 18,
+      "name": "共用_救援船",
+      "moorings": 7,
+      "already_accepted": false,
+      "source_blob": "6f48470ec461f85c8ad3089f510eb92ad57a5a75",
+      "bytes": 1403744,
+      "current_triangles": [
+        20288,
+        4114,
+        1011
+      ],
+      "author_triangles": [
+        14710,
+        4839,
+        960
+      ],
+      "current_size": [
+        9.7,
+        3.56,
+        5.8
+      ],
+      "author_size": [
+        9.7,
+        3.56,
+        5.8
+      ],
+      "current_draft": 0.8,
+      "author_draft": 0.8,
+      "materials": [
+        "cloth",
+        "glass",
+        "light",
+        "metal",
+        "paint",
+        "rubber"
+      ],
+      "source_double_sided": [
+        "cloth",
+        "glass",
+        "light",
+        "metal",
+        "paint",
+        "rubber"
+      ],
+      "node_changes": [
+        {
+          "lod": 0,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 1,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 2,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        }
+      ],
+      "wind": [
+        {
+          "lod": 0,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 0,
+            "metal": 0,
+            "rubber": 0,
+            "glass": 0,
+            "light": 0
+          }
+        },
+        {
+          "lod": 1,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 0,
+            "metal": 0,
+            "rubber": 0,
+            "glass": 0,
+            "light": 0
+          }
+        },
+        {
+          "lod": 2,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 0,
+            "metal": 0,
+            "rubber": 0
+          }
+        }
+      ],
+      "source_path": "docs/design/world/codex/共用/船/模型/共用_救援船.glb"
+    },
+    {
+      "id": 19,
+      "name": "共用_消防船",
+      "moorings": 3,
+      "already_accepted": false,
+      "source_blob": "b3842f4d8b74e562b0260b4f00001b0005f2d38f",
+      "bytes": 1825352,
+      "current_triangles": [
+        14778,
+        4416,
+        1102
+      ],
+      "author_triangles": [
+        17007,
+        5901,
+        1123
+      ],
+      "current_size": [
+        18.32,
+        5.56,
+        9.17
+      ],
+      "author_size": [
+        18.32,
+        5.56,
+        9.17
+      ],
+      "current_draft": 1.3,
+      "author_draft": 1.3,
+      "materials": [
+        "cloth",
+        "glass",
+        "light",
+        "metal",
+        "paint",
+        "rubber"
+      ],
+      "source_double_sided": [
+        "cloth",
+        "glass",
+        "light",
+        "metal",
+        "paint",
+        "rubber"
+      ],
+      "node_changes": [
+        {
+          "lod": 0,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 1,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 2,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        }
+      ],
+      "wind": [
+        {
+          "lod": 0,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 0,
+            "metal": 0,
+            "rubber": 0,
+            "glass": 0,
+            "light": 0
+          }
+        },
+        {
+          "lod": 1,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 0,
+            "metal": 0,
+            "rubber": 0,
+            "glass": 0,
+            "light": 0
+          }
+        },
+        {
+          "lod": 2,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 0,
+            "metal": 0,
+            "rubber": 0
+          }
+        }
+      ],
+      "source_path": "docs/design/world/codex/共用/船/模型/共用_消防船.glb"
+    },
+    {
+      "id": 20,
+      "name": "共用_渡轮",
+      "moorings": 1,
+      "already_accepted": true,
+      "source_blob": "a1fd5e287f8ffb6369ec98d9e62a2017b26b820c",
+      "bytes": 2590524,
+      "current_triangles": [
+        36951,
+        10678,
+        823
+      ],
+      "author_triangles": [
+        36951,
+        10678,
+        823
+      ],
+      "current_size": [
+        33.78,
+        8.86,
+        15.72
+      ],
+      "author_size": [
+        33.78,
+        8.86,
+        15.72
+      ],
+      "current_draft": 2.0,
+      "author_draft": 2.0,
+      "materials": [
+        "cloth",
+        "glass",
+        "light",
+        "metal",
+        "paint",
+        "rubber",
+        "wood"
+      ],
+      "source_double_sided": [
+        "cloth",
+        "glass",
+        "light",
+        "metal",
+        "paint",
+        "rubber",
+        "wood"
+      ],
+      "node_changes": [
+        {
+          "lod": 0,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 1,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 2,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        }
+      ],
+      "wind": [
+        {
+          "lod": 0,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 0,
+            "rubber": 0,
+            "glass": 0,
+            "light": 0,
+            "wood": 0,
+            "metal": 0
+          }
+        },
+        {
+          "lod": 1,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 0,
+            "rubber": 0,
+            "glass": 0,
+            "wood": 0
+          }
+        },
+        {
+          "lod": 2,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "glass": 0,
+            "cloth": 0,
+            "wood": 0
+          }
+        }
+      ],
+      "source_path": "docs/design/world/codex/共用/船/模型/共用_渡轮.glb"
+    },
+    {
+      "id": 21,
+      "name": "共用_货轮",
+      "moorings": 4,
+      "already_accepted": false,
+      "source_blob": "0d9ac4fdc7091fae7d76031c4dc6cf70950fe9d3",
+      "bytes": 2834200,
+      "current_triangles": [
+        23629,
+        3632,
+        911
+      ],
+      "author_triangles": [
+        26551,
+        6072,
+        1932
+      ],
+      "current_size": [
+        101.75,
+        18.3,
+        30.9
+      ],
+      "author_size": [
+        101.75,
+        18.3,
+        30.9
+      ],
+      "current_draft": 5.5,
+      "author_draft": 5.5,
+      "materials": [
+        "glass",
+        "light",
+        "paint"
+      ],
+      "source_double_sided": [
+        "glass",
+        "light",
+        "paint"
+      ],
+      "node_changes": [
+        {
+          "lod": 0,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 1,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 2,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        }
+      ],
+      "wind": [
+        {
+          "lod": 0,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "glass": 0,
+            "light": 0
+          }
+        },
+        {
+          "lod": 1,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "glass": 0
+          }
+        },
+        {
+          "lod": 2,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0
+          }
+        }
+      ],
+      "source_path": "docs/design/world/codex/共用/船/模型/共用_货轮.glb"
+    },
+    {
+      "id": 22,
+      "name": "共用_驳船",
+      "moorings": 8,
+      "already_accepted": false,
+      "source_blob": "126e5c2e0d46164bb0c056eed71e8535a68b0ad3",
+      "bytes": 2008868,
+      "current_triangles": [
+        18718,
+        5780,
+        887
+      ],
+      "author_triangles": [
+        24610,
+        6595,
+        896
+      ],
+      "current_size": [
+        29.6,
+        6.94,
+        6.22
+      ],
+      "author_size": [
+        29.6,
+        6.94,
+        6.22
+      ],
+      "current_draft": 1.1,
+      "author_draft": 1.1,
+      "materials": [
+        "cloth",
+        "light",
+        "paint",
+        "rubber",
+        "wood"
+      ],
+      "source_double_sided": [
+        "cloth",
+        "light",
+        "paint",
+        "rubber",
+        "wood"
+      ],
+      "node_changes": [
+        {
+          "lod": 0,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 1,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        },
+        {
+          "lod": 2,
+          "removed": [],
+          "added": [],
+          "transforms": {}
+        }
+      ],
+      "wind": [
+        {
+          "lod": 0,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "wood": 0,
+            "cloth": 0,
+            "rubber": 0,
+            "light": 0
+          }
+        },
+        {
+          "lod": 1,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "wood": 0,
+            "cloth": 0,
+            "rubber": 0
+          }
+        },
+        {
+          "lod": 2,
+          "nonzero_uv2_x_by_material": {
+            "paint": 0,
+            "cloth": 0,
+            "wood": 0
+          }
+        }
+      ],
+      "source_path": "docs/design/world/codex/共用/船/模型/共用_驳船.glb"
+    }
+  ],
+  "interiors": [
+    {
+      "id": 5,
+      "name": "星川_水上巴士_里面",
+      "source_blob": "670ae4ca16b68e895e888b43cc6c0cb748b64a4d",
+      "current_source_triangles": 13823,
+      "latest_source_triangles": 13876,
+      "historical_pane_trim": 0,
+      "latest_expected_baked": 13876,
+      "catalog_row_present": true,
+      "wind_nonzero_uv2_x_by_material": {
+        "paint": 1215,
+        "wood": 0,
+        "cloth": 0,
+        "metal": 0,
+        "glass": 0,
+        "light": 0
+      },
+      "source_path": "docs/design/world/codex/共用/船/模型/星川_水上巴士_里面.glb"
+    },
+    {
+      "id": 16,
+      "name": "共用_小渡轮_里面",
+      "source_blob": "3e0a795f28bdbd26bd50abe7bc1a1fb0cc5a7df2",
+      "current_source_triangles": 101378,
+      "latest_source_triangles": 101652,
+      "historical_pane_trim": 0,
+      "latest_expected_baked": 101652,
+      "catalog_row_present": false,
+      "wind_nonzero_uv2_x_by_material": {
+        "paint": 312,
+        "wood": 0,
+        "cloth": 37310,
+        "metal": 0,
+        "rubber": 0,
+        "glass": 0,
+        "light": 0
+      },
+      "source_path": "docs/design/world/codex/共用/船/模型/共用_小渡轮_里面.glb"
+    },
+    {
+      "id": 20,
+      "name": "共用_渡轮_里面",
+      "source_blob": "918c2bee049918888e8ad72ddf611693fd5f537a",
+      "current_source_triangles": 184444,
+      "latest_source_triangles": 184444,
+      "historical_pane_trim": 56,
+      "latest_expected_baked": 184388,
+      "catalog_row_present": true,
+      "wind_nonzero_uv2_x_by_material": {
+        "paint": 612,
+        "wood": 0,
+        "cloth": 64260,
+        "metal": 0,
+        "rubber": 0,
+        "glass": 0,
+        "light": 0
+      },
+      "source_path": "docs/design/world/codex/共用/船/模型/共用_渡轮_里面.glb"
+    }
+  ],
+  "wind_noncloth": []
+}

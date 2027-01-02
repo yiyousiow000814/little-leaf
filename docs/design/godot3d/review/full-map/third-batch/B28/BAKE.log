@@ -1,0 +1,67 @@
+3 1 0 sec 0.544 child maxRSS KiB 100336
+3 2 0 sec 0.555 child maxRSS KiB 100468
+models 1 scenes 3 bytes 131624
+0 1 0 sec 0.661 child maxRSS KiB 114372
+0 2 0 sec 0.911 child maxRSS KiB 114372
+models 2 scenes 6 bytes 3435468
+1 1 0 sec 0.719 child maxRSS KiB 114372
+1 2 0 sec 0.6 child maxRSS KiB 114372
+models 3 scenes 9 bytes 6123615
+2 1 0 sec 0.587 child maxRSS KiB 114372
+2 2 0 sec 0.451 child maxRSS KiB 114372
+models 4 scenes 12 bytes 7135650
+4 1 0 sec 0.406 child maxRSS KiB 114372
+4 2 0 sec 0.415 child maxRSS KiB 114372
+models 5 scenes 15 bytes 9477384
+5 1 0 sec 0.402 child maxRSS KiB 114372
+5 2 0 sec 0.537 child maxRSS KiB 114372
+models 6 scenes 19 bytes 10057451
+6 1 0 sec 0.622 child maxRSS KiB 114372
+6 2 0 sec 0.547 child maxRSS KiB 114372
+models 7 scenes 22 bytes 12652846
+7 1 0 sec 0.473 child maxRSS KiB 114372
+7 2 0 sec 0.577 child maxRSS KiB 114372
+models 8 scenes 25 bytes 15458062
+8 1 0 sec 0.761 child maxRSS KiB 114372
+8 2 0 sec 0.569 child maxRSS KiB 114372
+models 9 scenes 28 bytes 18769847
+9 1 0 sec 0.982 child maxRSS KiB 116104
+9 2 0 sec 0.531 child maxRSS KiB 116140
+models 10 scenes 31 bytes 20463072
+10 1 0 sec 0.764 child maxRSS KiB 116140
+10 2 0 sec 0.474 child maxRSS KiB 116140
+models 11 scenes 34 bytes 22840465
+11 1 0 sec 0.619 child maxRSS KiB 116140
+11 2 0 sec 1.256 child maxRSS KiB 116140
+models 12 scenes 37 bytes 25004237
+12 1 0 sec 0.452 child maxRSS KiB 116140
+12 2 0 sec 0.782 child maxRSS KiB 116140
+models 13 scenes 40 bytes 27664318
+13 1 0 sec 0.53 child maxRSS KiB 116140
+13 2 0 sec 0.573 child maxRSS KiB 116140
+models 14 scenes 43 bytes 31594748
+14 1 0 sec 0.461 child maxRSS KiB 116140
+14 2 0 sec 0.425 child maxRSS KiB 116140
+models 15 scenes 46 bytes 33181426
+15 1 0 sec 0.382 child maxRSS KiB 116140
+15 2 0 sec 0.389 child maxRSS KiB 116140
+models 16 scenes 49 bytes 36620678
+16 1 0 sec 0.593 child maxRSS KiB 125608
+16 2 0 sec 0.707 child maxRSS KiB 125680
+models 17 scenes 53 bytes 40299717
+17 1 0 sec 0.439 child maxRSS KiB 125680
+17 2 0 sec 0.394 child maxRSS KiB 125680
+models 18 scenes 56 bytes 42780009
+18 1 0 sec 0.413 child maxRSS KiB 125680
+18 2 0 sec 0.414 child maxRSS KiB 125680
+models 19 scenes 59 bytes 44773394
+19 1 0 sec 0.382 child maxRSS KiB 125680
+19 2 0 sec 0.509 child maxRSS KiB 125680
+models 20 scenes 62 bytes 46602186
+21 1 0 sec 0.932 child maxRSS KiB 125680
+21 2 0 sec 0.565 child maxRSS KiB 125680
+models 21 scenes 65 bytes 47775019
+22 1 0 sec 0.771 child maxRSS KiB 125680
+22 2 0 sec 0.881 child maxRSS KiB 125680
+models 22 scenes 68 bytes 49535894
+PASS 68/68 rebuilt twice with exact normalized SHA256; only SCN node_ids excluded
