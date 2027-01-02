@@ -1012,7 +1012,7 @@ func _unhandled_input(event):
 			return
 		if driver.active() and not event.is_action_pressed("ui_cancel"):return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode==KEY_K and walk.enabled and not (driver and driver.active()):
+		if event.keycode==KEY_K and not (event.shift_pressed or event.ctrl_pressed or event.alt_pressed or event.meta_pressed) and walk.enabled and not (driver and driver.active()):
 			# K is the approved yard gate action; existing vehicle E is unchanged.
 			if walk.sitting==null and walk.holding==null and walk.seat_motion>=1.0 and is_instance_valid(mai_batch2):
 				if mai_batch2.try_toggle_gate(walk.foot+walk.remainder):
