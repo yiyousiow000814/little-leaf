@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled,ambient_light_disabled,specular_disabled;
+#define DD_OWN
 #include "res://town/station/shaders/light.gdshaderinc"
 // Walls, stone and boards of the homes. UV in metres, UV2.x names the finish:
 // 0 plaster, 1 rubble stone, 2 dressed stone, 3 painted iron, 4 brick, 5 boards. COLOR holds the square root of the pigment and the shade.
@@ -44,7 +45,7 @@ void fragment(){
  vec3 n=normalize(NORMAL+T*n2.x+B*n2.y);vec3 wn=(INV_VIEW_MATRIX*vec4(n,0.)).xyz;
  c*=lum*(kind==0?.74:.84);ALBEDO=c*(kind==0?.235:.28);EMISSION=c*(kind<=2?vec3(1.12,1.05,.94):vec3(1.))*mix(vec3(.80,.74,.74),vec3(1.),ao)*shade_light(wn)*mix(.42,1.,ao)*(kind==0?1.10:1.);
  town_finish(c,ao,ALBEDO,EMISSION);
- dd_sun_over=vec3(1.);if(leaf_town<1.){dd_sun_over=dd_over(ALBEDO,c);ALBEDO=dd_lamp_albedo(c);}
+ DD_FINISH(c,wn,ao,vec3(0.))
 
  // B01. The restaurant uses this channel for light reflected by the
  // fixed table and shade. Other walls have no local bounce term.
@@ -55,6 +56,7 @@ void fragment(){
   if(UV2.y<0.)indirect=amber*pool*mix(.38,.64,evening);
   EMISSION+=OUTPUT_IS_SRGB?sqrt(indirect):indirect;
  }
- NORMAL=leaf_town<1.?normalize(NORMAL+(T*n2.x+B*n2.y)*.15):n;ROUGHNESS=1.;
+ // 凹凸只留 .15 给太阳那一步，留满的话斜照的墙会变花
+ NORMAL=normalize(mix(n,normalize(NORMAL+(T*n2.x+B*n2.y)*.15),dd_look.x));ROUGHNESS=1.;
 }
-void light(){float n=dot(NORMAL,LIGHT);if(leaf_town<1.)DIFFUSE_LIGHT+=(LIGHT_IS_DIRECTIONAL?dd_sun_over:vec3(1.))*dd_sun_part(NORMAL,LIGHT,ATTENUATION,LIGHT_COLOR,LIGHT_IS_DIRECTIONAL,0.);else DIFFUSE_LIGHT+=smoothstep(.02,.45,n)*ATTENUATION*LIGHT_COLOR/PI;}
+void light(){float n=dot(NORMAL,LIGHT);DD_LIGHT(smoothstep(.02,.45,n)*ATTENUATION*LIGHT_COLOR/PI)}

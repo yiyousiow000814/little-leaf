@@ -9,6 +9,7 @@ extends Node3D
 @export var 明暗: Shader            ## 共用的手绘明暗（maiqiu_houses/materials/yard.gdshader）；不填就用普通材质
 @export var 叶子: Shader            ## 树篱的叶子（maiqiu_houses/materials/leaf.gdshader）
 @export var 树篱近看 := 45.0        ## 比这个近画一片一片的叶子，远一点画一团
+@export_file("*.json") var 院门表 := ""   ## 每道院门在哪里、每扇转几度（院门.json）；平常都关着
 @export var 近看距离 := 90.0       ## 比这个近才画一块一块的竖石，远一点用一条
 
 func _ready() -> void:
@@ -25,8 +26,53 @@ func _ready() -> void:
 					n.set_surface_override_material(i, _shaded(n.mesh.surface_get_material(i)))
 		for n in m.find_children("*_远看*", "GeometryInstance3D", true, false):
 			n.visibility_range_begin = 近看距离
+	if 院门表 != "": _gates()
 	if 重复件 != "" and 形状:
 		_repeat()
+
+## 院门：平常关着。走到门口按一下开，再按一下关，接游戏自己的「开门」键：
+##   var 号 := 场景.near_gate(人的位置)        # 没有门是 -1
+##   场景.set_open(号, not 场景.is_open(号))
+## 碰撞挂在门扇底下，跟着转。开的度数已经避开墙和停着的车。
+signal gate_moved(号: int, 开: bool)
+var gates := {}
+func _gates() -> void:
+	for q in JSON.parse_string(FileAccess.get_file_as_string(院门表)):
+		var 扇 := []
+		for z in q["扇"]:
+			var n := find_child(z["名"], true, false) as Node3D
+			if n: 扇.append([n, n.basis, deg_to_rad(z["度"])])
+			else: push_error("整平：找不到院门 " + str(z["名"]))
+		gates[int(q["号"])] = {at = Vector3(q["中"][0], q["中"][1], q["中"][2]), half = q["宽"] * 0.5, leaves = 扇, open = false, t = 0.0, tw = null}
+
+func near_gate(p: Vector3, far := 2.2) -> int:   ## 最近的一道门，far 是离门多少米以内算
+	var best := -1
+	var d := far
+	for k in gates:
+		var g = gates[k]
+		var w := maxf(0.0, g.at.distance_to(p) - g.half)
+		if w < d:
+			d = w
+			best = k
+	return best
+
+func is_open(号: int) -> bool:
+	return gates.has(号) and gates[号].open
+
+func set_open(号: int, 开: bool, 秒 := 0.9) -> void:
+	if not gates.has(号): return
+	var g = gates[号]
+	g.open = 开
+	if g.tw: g.tw.kill()
+	if 秒 <= 0.0: _turn(1.0 if 开 else 0.0, g)
+	else:
+		g.tw = create_tween().set_trans(Tween.TRANS_SINE)
+		g.tw.tween_method(_turn.bind(g), g.t, 1.0 if 开 else 0.0, 秒)
+	gate_moved.emit(号, 开)
+
+func _turn(t: float, g: Dictionary) -> void:
+	g.t = t
+	for z in g.leaves: z[0].basis = z[1] * Basis(Vector3.UP, z[2] * t)
 
 func _repeat() -> void:
 	var src := 形状.instantiate()

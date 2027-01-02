@@ -11,5 +11,6 @@ script = ExtResource("1")
 "模型" = ExtResource("2")
 "重复件" = "res://整平/麦丘村/重复件.bin"
 "形状" = ExtResource("3")
+"院门表" = "res://整平/麦丘村/院门.json"
 "明暗" = ExtResource("4")
 "叶子" = ExtResource("5")

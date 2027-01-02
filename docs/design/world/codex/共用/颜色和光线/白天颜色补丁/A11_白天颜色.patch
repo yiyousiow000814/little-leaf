@@ -1,0 +1,423 @@
+--- a/game/project.godot
++++ b/game/project.godot
+@@ -61,6 +61,11 @@
+ 
+ [shader_globals]
+ 
++dd_look={
++"type": "vec4",
++"value": Vector4(0, 0.8, 1, 0)
++}
++
+ leaf_town={
+ "type": "float",
+ "value": 0.0
+--- a/game/town/shell.gdshader
++++ b/game/town/shell.gdshader
+@@ -6,6 +6,10 @@
+ #endif
+ #include "res://terrain/places/mai_sun.gdshaderinc"
+ #include "res://town/relative.gdshaderinc"
++#if !defined(PANE) && !defined(TUNNEL_ROAD) && !defined(B20_RECEIVER)
++#define DD_ON
++#include "res://terrain/places/day.gdshaderinc"
++#endif
+ #ifndef PANE
+ #include "res://town/surface_life.gdshaderinc"
+ #include "res://kit/thunder/wet.gdshaderinc"
+@@ -78,6 +82,9 @@
+         ALBEDO=mix(ALBEDO,a,leaf_town*(1.-mai_cycle.y));
+         EMISSION=mix(EMISSION,b+light_color*energy,leaf_town);
+     }
++#ifdef DD_ON
++    DD_FINISH(OUTPUT_IS_SRGB?hex_lin(color):color,n,1.,light_color*energy)
++#endif
+     if (storm_wet > 0. || storm_amount > 0.) {
+         storm_finish(place, n, normalize(CAMERA_POSITION_WORLD - place), false, color.r, ALBEDO, ROUGHNESS);
+     }
+@@ -87,7 +94,11 @@
+         EMISSION+=.9*lit*vec3(1.,.638,.289);
+     }
+     // Walls see the bright street, roofs and roads see the sky.
+-    EMISSION += (1.-leaf_town)*ALBEDO * mix(vec3(1., .88, .62) * 3.6, vec3(1., .80, .26) * 1.2, clamp(n.y, 0., 1.)) * bounce
++    EMISSION += (1.-leaf_town)
++#ifdef DD_ON
++        *(1.-dd_look.x)
++#endif
++        *ALBEDO * mix(vec3(1., .88, .62) * 3.6, vec3(1., .80, .26) * 1.2, clamp(n.y, 0., 1.)) * bounce
+         * mix(2.3, 1., smoothstep(.15, .62, dot(paint.rgb, vec3(.3, .59, .11))));
+ #ifdef TUNNEL_ROAD
+     // The city and rural packs meet inside four bores. Use one road
+@@ -114,3 +125,6 @@
+     ALPHA = paint.a * tint.a;
+ #endif
+ }
++#ifdef DD_ON
++void light(){DD_LIGHT(dd_burley(NORMAL,LIGHT,VIEW,ROUGHNESS)*ATTENUATION*LIGHT_COLOR/PI)}
++#endif
+--- a/game/terrain/worldlight.gd
++++ b/game/terrain/worldlight.gd
+@@ -62,6 +62,7 @@
+ var configured := false
+ var chart_active:=false
+ var wheat_region:=Rect2()
++var day_regions:={}
+ var wheat_base:Array
+ var wheat_shadow:=false
+ var world_lamps
+@@ -73,6 +74,7 @@
+ 	setup(world.cam)
+ 	palette.setup(self,"")
+ 	wheat_region=places.regions.get("wheat",Rect2())
++	day_regions=places.regions
+ 	wheat_base=palette.at(14.)
+ 	get_node("/root/Quality").changed.connect(wheat_quality)
+ 	leaf_region=places.regions.get("leaf",Rect2())
+@@ -225,6 +227,7 @@
+ 		var ray=sun.global_basis.z.lerp(Vector3(-.48,.695,-.535),high).normalized()
+ 		sun.look_at(sun.global_position-ray,Vector3.UP)
+ 		for receiver in receivers:receiver.set_shader_parameter("sun_dir",ray)
++	day_colour(town)
+ 	var grove=preload("res://look/grove.gd")
+ 	var fronds=grove.fronds()
+ 	fronds.set_shader_parameter("rain",rain)
+@@ -298,6 +301,18 @@
+ 	# Unlike A11, they undo that curve in before_tonemap().
+ 	env.tonemap_exposure=lerpf(env.tonemap_exposure,.725,town)
+ 
++# A11 的白天颜色，只在这几个地方、只在白天开。检查好一个地方就加一行。
++# x 开多少（0 = 完全是旧的算法），y 曝光，z 是不是 ACES，w 傍晚
++const DAY_COLOUR:=["fogport","dukou","huwei","qiaotou","dongcha","crane"]
++func day_colour(town:float):
++	var here:=Vector2(last_eye.x,last_eye.z)
++	var open:=0.
++	for key in DAY_COLOUR:
++		if day_regions.has(key):open=maxf(open,1.-smoothstep(0.,125.,palette.signed_gap(here,day_regions[key])))
++	open*=smoothstep(7.,8.5,hour)*(1.-smoothstep(16.5,18.,hour))*(1.-smoothstep(0.,.35,rain))*(1.-town)
++	if wheat_region.has_area():open*=smoothstep(0.,100.,palette.signed_gap(here,wheat_region))
++	RenderingServer.global_shader_parameter_set("dd_look",Vector4(open,env.tonemap_exposure,1. if env.tonemap_mode==Environment.TONE_MAPPER_ACES else 0.,dusk))
++
+ func wheat_night()->float:
+ 	return 1.-smoothstep(5.,7.,hour)+smoothstep(17.,20.,hour)
+ 
+--- a/game/terrain/land.gdshader
++++ b/game/terrain/land.gdshader
+@@ -30,6 +30,7 @@
+ uniform float clock_s = 0.0;
+ uniform float aerial = 0.0;
+ uniform int wall_count=0;
++global uniform vec4 dd_look;
+ varying vec3 rock_normal;
+ varying flat float wall_mix;
+ varying vec3 p;
+@@ -456,6 +457,11 @@
+  if(layer==1 || layer==2)direct*=mix(.33,1.,smoothstep(.08,.48,lightdir.y));
+  EMISSION=value*(1.-direct);
+  ALBEDO=value*direct;
++ if(dd_look.x>0. && layer==0 && OUTPUT_IS_SRGB){ // 影子在线性里变暗，草地的影子不会接近黑
++  float k=receive_canopy?sun_share*(1.-smoothstep(160.,250.,dist)):0.;
++  vec3 dark=mix(value,pow(pow(max(value,vec3(0.)),vec3(2.2))*vec3(.50,.52,.80),vec3(1./2.2)),k);
++  EMISSION=mix(EMISSION,dark,dd_look.x);ALBEDO=mix(ALBEDO,max(value-dark,vec3(0.)),dd_look.x);
++ }
+ }
+ void light(){
+  if(LIGHT_IS_DIRECTIONAL)DIFFUSE_LIGHT+=vec3(ATTENUATION)*(world_density<0. || (chart_active && layer==0)?1.:min(1.,dot(LIGHT_COLOR,vec3(.42))));
+--- a/game/terrain/places/bridge_tea.gdshader
++++ b/game/terrain/places/bridge_tea.gdshader
+@@ -1,6 +1,8 @@
+ shader_type spatial;
+ render_mode cull_disabled,specular_disabled;
+ #include "res://town/relative.gdshaderinc"
++#include "res://look/palette.gdshaderinc"
++#include "res://terrain/places/day.gdshaderinc"
+ varying vec3 st;
+ varying vec3 face;
+ void vertex(){
+@@ -35,10 +37,9 @@
+  ochre*=1.-mortar*.465;
+  ALBEDO=pow(ochre,vec3(2.2))*.684;
+  ROUGHNESS=.91;
++ DD_FINISH(pow(ochre,vec3(2.2)),normalize(face),1.,vec3(0.))
+ }
+ void light(){
+- if(LIGHT_IS_DIRECTIONAL){
+-   float sun=clamp(dot(NORMAL,LIGHT),0.,1.)*ATTENUATION;
+-   DIFFUSE_LIGHT+=LIGHT_COLOR*(vec3(.101,.09,.088)+vec3(.204)*sun);
+- }else DIFFUSE_LIGHT+=LIGHT_COLOR*ATTENUATION*max(dot(NORMAL,LIGHT),0.)*.318;
++ float sun=clamp(dot(NORMAL,LIGHT),0.,1.)*ATTENUATION;
++ DD_LIGHT((LIGHT_IS_DIRECTIONAL?LIGHT_COLOR*(vec3(.101,.09,.088)+vec3(.204)*sun):LIGHT_COLOR*ATTENUATION*max(dot(NORMAL,LIGHT),0.)*.318))
+ }
+--- a/game/terrain/places/day.gdshaderinc
++++ b/game/terrain/places/day.gdshaderinc
+@@ -0,0 +1,62 @@
++#ifndef DD_DAY
++#define DD_DAY
++// A11 的白天颜色。算法跟 anime_color.gdshaderinc 一样，名字前面加 dd_，所以可以跟别的 include 放在一起。
++// worldlight.gd 每一帧写 dd_look：x 开多少（0 = 完全是旧的算法），y 曝光，z 1=ACES，w 傍晚
++global uniform vec4 dd_look;
++const vec3 dd_lit_k=vec3(1.06,1.025,.97);    // 晒到太阳：材质颜色乘这个
++const vec3 dd_shade_sky=vec3(.45,.42,.56);   // 暗面朝上、靠屋檐：天光，偏紫
++const vec3 dd_shade_low=vec3(.55,.475,.46);  // 暗面靠地：地面反上来的暖光
++varying vec3 dd_sun_over;
++vec3 dd_hex_lin(vec3 c){return mix(c/12.92,pow((max(c,vec3(0.))+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
++vec3 dd_lin_hex(vec3 c){c=max(c,vec3(0.));return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
++// 先定好屏幕上要什么颜色，再把曝光和 ACES 倒着算回去。Compatibility 的灯光直接加在 sRGB 上，所以要分开算。
++vec3 dd_before_tonemap(vec3 y){
++	if(dd_look.z<.5)return y/dd_look.y;
++	y=min(y,vec3(.93))*0.781071;
++	y=mat3(vec3(0.643038,0.059269,0.005962),vec3(0.311187,0.931436,0.063929),vec3(0.045775,0.009295,0.930118))*y;
++	vec3 a=1.-.983729*y,b=.0245786-.432951*y,c=-.000090537-.238081*y;
++	vec3 t=(-b+sqrt(max(b*b-4.*a*c,vec3(0.))))/(2.*a);
++	t=mat3(vec3(1.764741,-0.147028,-0.036337),vec3(-0.675778,1.160252,-0.162436),vec3(-0.088963,-0.013224,1.198773))*t;
++	return max(t,vec3(0.))/(1.8*dd_look.y);
++}
++// a 材质颜色（线性）。emission：暗面。albedo：晒到太阳多出来的那一份，只给太阳和月亮用。env.adjustment_enabled 要开着
++void dd_anime(vec3 a,vec3 shade,out vec3 emission,out vec3 albedo){
++	a=clamp(a,vec3(0.),vec3(1.5));
++	vec3 d=pow(a,vec3(1.15))*shade;
++	vec3 s=dd_before_tonemap(d),l=dd_before_tonemap(max(a*dd_lit_k*mix(vec3(1.),vec3(1.,.72,.45),dd_look.w),d));
++#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
++	s=dd_lin_hex(s);l=dd_lin_hex(l);
++#endif
++	albedo=max(l-s,vec3(0.));emission=s;
++}
++// 路灯、窗里漏出来的灯照在材质自己的颜色上；太阳那一支再乘回 dd_sun_over
++vec3 dd_lamp_albedo(vec3 a){
++#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
++	return dd_lin_hex(max(a,vec3(.002)));
++#else
++	return max(a,vec3(.002));
++#endif
++}
++vec3 dd_over(vec3 al,vec3 a){
++#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
++	return dd_hex_lin(al)/max(a,vec3(.002));
++#else
++	return al/max(a,vec3(.002));
++#endif
++}
++// 不看太阳灯的强度，只看有没有照到。别的灯照常加
++vec3 dd_sun_part(vec3 n,vec3 l,float att,vec3 c,bool is_sun){
++	float d=dot(n,l),t=smoothstep(.03,.14,d)*(.94+.06*smoothstep(.35,.65,d));
++	return is_sun?vec3(t*smoothstep(.38,.62,att)):t*att*c/PI;
++}
++// 没有写 light() 的着色器，原来用的是 Godot 的 Burley。写了 light() 就要自己补回来，关着的时候才跟原来一样
++float dd_burley(vec3 n,vec3 l,vec3 v,float rough){
++	float nl=clamp(dot(n,l),0.,1.),nv=max(dot(n,v),1e-4),lh=clamp(dot(l,normalize(l+v)),0.,1.);
++	float f=2.*lh*lh*rough-.5;
++	return nl*(1.+f*pow(1.-nv,5.))*(1.+f*pow(1.-nl,5.));
++}
++// 放在 fragment() 最后（下雨那一步以前）。a 线性材质颜色，n 世界法线，ao 角落，extra 自己发的光
++#define DD_FINISH(a,n,ao,extra) dd_sun_over=vec3(1.);IRRADIANCE=vec4(0.,0.,0.,dd_look.x);if(dd_look.x>0.){vec3 dd_a=a,dd_e,dd_b;dd_anime(dd_a,mix(dd_shade_low,dd_shade_sky,.5+.5*(n).y)*mix(.72,1.,ao),dd_e,dd_b);EMISSION=mix(EMISSION,dd_e+extra,dd_look.x);ALBEDO=mix(ALBEDO,dd_lamp_albedo(dd_a),dd_look.x);dd_sun_over=dd_over(dd_b,dd_a);}
++// 放在 light()。old 是那个着色器原来的光
++#define DD_LIGHT(old) if(dd_look.x<1.)DIFFUSE_LIGHT+=(1.-dd_look.x)*(old);if(dd_look.x>0.)DIFFUSE_LIGHT+=dd_look.x*(LIGHT_IS_DIRECTIONAL?dd_sun_over:vec3(1.))*dd_sun_part(NORMAL,LIGHT,ATTENUATION,LIGHT_COLOR,LIGHT_IS_DIRECTIONAL);
++#endif
+--- a/game/terrain/places/lake_board.gdshader
++++ b/game/terrain/places/lake_board.gdshader
+@@ -1,6 +1,8 @@
+ shader_type spatial;
+ render_mode cull_disabled,specular_disabled;
+ #include "res://town/relative.gdshaderinc"
++#include "res://look/palette.gdshaderinc"
++#include "res://terrain/places/day.gdshaderinc"
+ varying vec3 st;
+ varying vec3 face;
+ void vertex(){
+@@ -33,10 +35,9 @@
+  hue*=1.+(k-.5)*(roof?.16:.079)-groove*.50-under*.21+grain*.03;
+  ALBEDO=pow(hue/255.,vec3(2.2))*(roof?.531:.524);
+  ROUGHNESS=.91;
++ DD_FINISH(pow(hue/255.,vec3(2.2)),normalize(face),1.,vec3(0.))
+ }
+ void light(){
+- if(LIGHT_IS_DIRECTIONAL){
+-   float sun=clamp(dot(NORMAL,LIGHT),0.,1.)*ATTENUATION;
+-   DIFFUSE_LIGHT+=LIGHT_COLOR*(vec3(.116,.11,.126)+vec3(.142)*sun);
+- }else DIFFUSE_LIGHT+=LIGHT_COLOR*ATTENUATION*max(dot(NORMAL,LIGHT),0.)*.318;
++ float sun=clamp(dot(NORMAL,LIGHT),0.,1.)*ATTENUATION;
++ DD_LIGHT((LIGHT_IS_DIRECTIONAL?LIGHT_COLOR*(vec3(.116,.11,.126)+vec3(.142)*sun):LIGHT_COLOR*ATTENUATION*max(dot(NORMAL,LIGHT),0.)*.318))
+ }
+--- a/game/terrain/places/distant.gdshader
++++ b/game/terrain/places/distant.gdshader
+@@ -2,6 +2,7 @@
+ render_mode cull_disabled, specular_disabled;
+ #include "res://terrain/places/mai_sun.gdshaderinc"
+ #include "res://town/relative.gdshaderinc"
++#include "res://terrain/places/day.gdshaderinc"
+ 
+ // Source paint, including the actual openings. No procedural facade grid.
+ varying vec3 paint;
+@@ -27,4 +28,6 @@
+         EMISSION=b*leaf_town;
+     }
+     ROUGHNESS = .92;
++    DD_FINISH(OUTPUT_IS_SRGB?hex_lin(paint):paint,normalize(mat3(INV_VIEW_MATRIX)*NORMAL),1.,vec3(0.))
+ }
++void light(){DD_LIGHT(dd_burley(NORMAL,LIGHT,VIEW,ROUGHNESS)*ATTENUATION*LIGHT_COLOR/PI)}
+--- a/game/terrain/places/ferry_finish.gdshader
++++ b/game/terrain/places/ferry_finish.gdshader
+@@ -1,6 +1,8 @@
+ shader_type spatial;
+ render_mode cull_disabled,specular_disabled;
+ #include "res://town/relative.gdshaderinc"
++#include "res://look/palette.gdshaderinc"
++#include "res://terrain/places/day.gdshaderinc"
+ uniform int kind;
+ varying vec3 st;
+ varying vec3 face;
+@@ -49,10 +51,9 @@
+  float grey=dot(clay,vec3(.26,.65,.09));
+  ALBEDO=mix(clay,vec3(grey),kind==1?.435:.267)*(kind==0?.355:.524);
+  ROUGHNESS=.93;
++ DD_FINISH(pow(hue/255.,vec3(2.2)),normalize(face),1.,vec3(0.))
+ }
+ void light(){
+- if(LIGHT_IS_DIRECTIONAL){
+-   float sun=clamp(dot(NORMAL,LIGHT),0.,1.)*ATTENUATION;
+-   DIFFUSE_LIGHT+=LIGHT_COLOR*(vec3(.114,.125,.165)+vec3(.10)*sun);
+- }else DIFFUSE_LIGHT+=LIGHT_COLOR*ATTENUATION*max(dot(NORMAL,LIGHT),0.)*.318;
++ float sun=clamp(dot(NORMAL,LIGHT),0.,1.)*ATTENUATION;
++ DD_LIGHT((LIGHT_IS_DIRECTIONAL?LIGHT_COLOR*(vec3(.114,.125,.165)+vec3(.10)*sun):LIGHT_COLOR*ATTENUATION*max(dot(NORMAL,LIGHT),0.)*.318))
+ }
+--- a/game/terrain/places/street_stone.gdshader
++++ b/game/terrain/places/street_stone.gdshader
+@@ -6,6 +6,7 @@
+ uniform float evening=0.;
+ uniform float afternoon=0.;
+ uniform sampler2DArray maps : filter_linear_mipmap_anisotropic, repeat_enable;
++#include "res://terrain/places/day.gdshaderinc"
+ varying vec3 point;
+ varying vec3 face;
+ void vertex(){
+@@ -156,5 +157,7 @@
+     ALBEDO=mix(ALBEDO,a,leaf_town*(1.-mai_cycle.y));
+     EMISSION=mix(EMISSION,b,leaf_town);
+  }
++ DD_FINISH(hex_lin(rgb),n,1.,vec3(0.))
+  if(storm_wet>0. || storm_amount>0.)storm_finish(point,n,normalize(CAMERA_POSITION_WORLD-point),false,rgb.r,ALBEDO,ROUGHNESS);
+ }
++void light(){DD_LIGHT(dd_burley(NORMAL,LIGHT,VIEW,ROUGHNESS)*ATTENUATION*LIGHT_COLOR/PI)}
+--- a/game/terrain/hand/lime.gdshader
++++ b/game/terrain/hand/lime.gdshader
+@@ -4,6 +4,7 @@
+ #include "res://look/palette.gdshaderinc"
+ uniform sampler2DArray courses : filter_linear_mipmap_anisotropic,repeat_enable;
+ uniform int detail;
++#include "res://terrain/places/day.gdshaderinc"
+ varying vec3 grain;
+ varying vec3 edge;
+ varying vec3 face;
+@@ -95,4 +96,6 @@
+ 	ROUGHNESS=.92;
+ 	if(OUTPUT_IS_SRGB)ALBEDO=pow(ALBEDO,vec3(.4545));
+ 	if(all(lessThan(abs(point.xz-vec2(7386.,8598.)),vec2(336.,312.))))ALBEDO=out_lin(hex_lin(COLOR.rgb)*l*(k==9 || k==12 ? vec3(1.) : mix(vec3(.71,.73,.81),vec3(1.),smoothstep(.0,.22,UV2.y))));
++	DD_FINISH(hex_lin(COLOR.rgb)*l*(k==9||k==12?vec3(1.):mix(vec3(.71,.73,.81),vec3(1.),smoothstep(.0,.22,UV2.y))),n,1.,vec3(0.))
+ }
++void light(){DD_LIGHT(dd_burley(NORMAL,LIGHT,VIEW,ROUGHNESS)*ATTENUATION*LIGHT_COLOR/PI)}
+--- a/game/terrain/hand/snowgate.gdshader
++++ b/game/terrain/hand/snowgate.gdshader
+@@ -23,6 +23,9 @@
+ uniform bool round_lip=false;
+ uniform bool painted=false;
+ uniform bool full_board=false;
++#ifndef MAI_COLOUR
++#include "res://terrain/places/day.gdshaderinc"
++#endif
+ varying vec3 p;
+ varying vec3 face;
+ varying flat float bearing;
+@@ -135,6 +138,7 @@
+ 		ALBEDO=mix(ALBEDO,sun,leaf_town*(1.-mai_cycle.y));
+ 		EMISSION=shade*leaf_town;
+ 	}
++	DD_FINISH(col,n,1.,vec3(0.))
+ #endif
+ }
+ #ifdef MAI_LIGHT
+@@ -143,3 +147,6 @@
+ 	DIFFUSE_LIGHT+=gain*ATTENUATION*LIGHT_COLOR/PI;
+ }
+ #endif
++#if !defined(MAI_COLOUR) && !defined(MAI_LIGHT)
++void light(){DD_LIGHT(dd_burley(NORMAL,LIGHT,VIEW,ROUGHNESS)*ATTENUATION*LIGHT_COLOR/PI)}
++#endif
+--- a/game/town/homes/shaders/tiles.gdshader
++++ b/game/town/homes/shaders/tiles.gdshader
+@@ -1,5 +1,6 @@
+ shader_type spatial;
+ render_mode cull_disabled,ambient_light_disabled,specular_disabled;
++#define DD_OWN
+ #include "res://town/station/shaders/light.gdshaderinc"
+ // Flat clay tiles with a rounded lower edge, every other course shifted by half a tile.
+ // UV.x runs along the eave, UV.y up the slope from the eave, both in metres.
+@@ -35,6 +36,7 @@
+  vec3 n=normalize(NORMAL+T*n2.x+B*n2.y);vec3 wn=(INV_VIEW_MATRIX*vec4(n,0.)).xyz;
+  ALBEDO=c*.26;EMISSION=c*shade_light(wn)*mix(.42,1.,COLOR.a);
+  town_finish(c,COLOR.a,ALBEDO,EMISSION);
++ DD_FINISH(c,wn,COLOR.a,vec3(0.))
+  NORMAL=n;ROUGHNESS=1.;
+ }
+-void light(){float n=dot(NORMAL,LIGHT);DIFFUSE_LIGHT+=smoothstep(.02,.45,n)*ATTENUATION*LIGHT_COLOR/PI;}
++void light(){float n=dot(NORMAL,LIGHT);DD_LIGHT(smoothstep(.02,.45,n)*ATTENUATION*LIGHT_COLOR/PI)}
+--- a/game/town/homes/shaders/wall.gdshader
++++ b/game/town/homes/shaders/wall.gdshader
+@@ -1,5 +1,6 @@
+ shader_type spatial;
+ render_mode cull_disabled,ambient_light_disabled,specular_disabled;
++#define DD_OWN
+ #include "res://town/station/shaders/light.gdshaderinc"
+ // Walls, stone and boards of the homes. UV in metres, UV2.x names the finish:
+ // 0 plaster, 1 rubble stone, 2 dressed stone, 3 painted iron, 4 brick, 5 boards. COLOR holds the square root of the pigment and the shade.
+@@ -44,6 +45,7 @@
+  vec3 n=normalize(NORMAL+T*n2.x+B*n2.y);vec3 wn=(INV_VIEW_MATRIX*vec4(n,0.)).xyz;
+  c*=lum*(kind==0?.74:.84);ALBEDO=c*(kind==0?.235:.28);EMISSION=c*(kind<=2?vec3(1.12,1.05,.94):vec3(1.))*mix(vec3(.80,.74,.74),vec3(1.),ao)*shade_light(wn)*mix(.42,1.,ao)*(kind==0?1.10:1.);
+  town_finish(c,ao,ALBEDO,EMISSION);
++ DD_FINISH(c,wn,ao,vec3(0.))
+ 
+  // B01. The restaurant uses this channel for light reflected by the
+  // fixed table and shade. Other walls have no local bounce term.
+@@ -54,6 +56,7 @@
+   if(UV2.y<0.)indirect=amber*pool*mix(.38,.64,evening);
+   EMISSION+=OUTPUT_IS_SRGB?sqrt(indirect):indirect;
+  }
+- NORMAL=n;ROUGHNESS=1.;
++ // 凹凸只留 .15 给太阳那一步，留满的话斜照的墙会变花
++ NORMAL=normalize(mix(n,normalize(NORMAL+(T*n2.x+B*n2.y)*.15),dd_look.x));ROUGHNESS=1.;
+ }
+-void light(){float n=dot(NORMAL,LIGHT);DIFFUSE_LIGHT+=smoothstep(.02,.45,n)*ATTENUATION*LIGHT_COLOR/PI;}
++void light(){float n=dot(NORMAL,LIGHT);DD_LIGHT(smoothstep(.02,.45,n)*ATTENUATION*LIGHT_COLOR/PI)}
+--- a/game/town/station/shaders/light.gdshaderinc
++++ b/game/town/station/shaders/light.gdshaderinc
+@@ -1,9 +1,13 @@
+ #include "res://town/relative.gdshaderinc"
++#include "res://terrain/places/day.gdshaderinc"
+ global uniform float leaf_town;
+ global uniform vec4 mai_cycle;
+ // Station Street paint is linear. Scale the indirect and sun components
+ // separately so the new low-energy sun doesn't turn the street into dusk.
+ void town_finish(vec3 dye, float ao, inout vec3 base, inout vec3 glow){
++#ifndef DD_OWN
++ if(dd_look.x>0.){vec3 e,b;dd_anime(dye,mix(dd_shade_low,dd_shade_sky,.6)*mix(.72,1.,ao),e,b);base=mix(base,b,dd_look.x);glow=mix(glow,e,dd_look.x);}
++#endif
+  if(leaf_town>0.){
+     vec3 rgb=1.055*pow(max(dye,vec3(0.)),vec3(1./2.4))-.055;
+     vec3 day=clamp(rgb,vec3(0.),vec3(1.))*mix(.82,1.,clamp(ao,0.,1.));
+--- a/game/town/station/shaders/stone.gdshader
++++ b/game/town/station/shaders/stone.gdshader
+@@ -1,5 +1,6 @@
+ shader_type spatial;
+ render_mode cull_disabled,ambient_light_disabled,specular_disabled;
++#define DD_OWN
+ #include "res://town/station/shaders/light.gdshaderinc"
+ uniform float wall_on=1.;
+ // 晚上从店里照出来的光，street.gd 算的俯视小图；世界坐标，xy 起点 zw 大小
+@@ -29,7 +30,8 @@
+  float f=pow(1.-clamp(dot(normalize(wn),normalize(CAMERA_POSITION_WORLD-(MODEL_MATRIX*vec4(lp.x,lp.z,-lp.y,1.)).xyz)),0.,1.),4.);
+  EMISSION=c*dk*shade_light(n)*mix(.55,1.,ao)*.86+sky_c*day_sky*f*(.05+.09*walk)*ao;
+  town_finish(c*dk,ao,ALBEDO,EMISSION);
++ DD_FINISH(c*dk,wn,ao,vec3(0.))
+  EMISSION+=c*dk*vec3(1.,.60,.27)*texture(spill,spot).r*evening*serving*(.8+.5*n.y)*.62;
+  NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);ROUGHNESS=1.;
+ }
+-void light(){float n=clamp(dot(NORMAL,LIGHT),0.,1.);DIFFUSE_LIGHT+=n*ATTENUATION*LIGHT_COLOR/PI;}
++void light(){float n=clamp(dot(NORMAL,LIGHT),0.,1.);DD_LIGHT(n*ATTENUATION*LIGHT_COLOR/PI)}
