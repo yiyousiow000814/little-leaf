@@ -1,0 +1,32 @@
+[
+  {
+    "scene": "m01_0.scn",
+    "raw_sha256": "8358c53ac6a21d3d7fb8ae32e8798650fea1ca1fbb351c03f2822b047286dec5",
+    "repeat_raw_sha256": "cb83edb31e82ba56e6009d0c26037ec00e8baa68923539f599f0c584d338b9c5",
+    "canonical_sha256": "7991d6383fd4b8d7131887145b401de3ddd49b5c9dffec917679fe4df113ff97",
+    "node_ids_count": 3,
+    "bytes": 1119878,
+    "old_bytes": 1088106,
+    "normalized_bytes": 2622899
+  },
+  {
+    "scene": "m01_1.scn",
+    "raw_sha256": "9009f7215997ebbdb25e043d93b61fa38cfd4faa2b4cd5ceca0b51dd6bd0ac48",
+    "repeat_raw_sha256": "b51f5f9dad8b07ca8f063e573032d486bd28a620d4a29412304e4a94d1be7769",
+    "canonical_sha256": "35b32bb448cf584858a667bf36f63ecc956ec5ed5fc3bb2b07f9b673bd0fc50b",
+    "node_ids_count": 3,
+    "bytes": 843914,
+    "old_bytes": 838878,
+    "normalized_bytes": 2168947
+  },
+  {
+    "scene": "m01_2.scn",
+    "raw_sha256": "491f62aaa98ebb4145035d5fb0760ad40e27ea4caf95afed1bb40f61bb111b9c",
+    "repeat_raw_sha256": "7bab67b189100ac0bc8584c15e16da97cc5a3c92771f1a22cc5e3587a6129ec8",
+    "canonical_sha256": "0dfba3f50f3a6fc110ed972bd5e42f147dd0e63a1cd3da599c5b611fd89c6e93",
+    "node_ids_count": 3,
+    "bytes": 724185,
+    "old_bytes": 721357,
+    "normalized_bytes": 1842123
+  }
+]

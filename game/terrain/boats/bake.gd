@@ -3,9 +3,10 @@ extends SceneTree
 const KINDS={"paint":0,"wood":1,"cloth":2,"metal":3,"rubber":4,"glass":5,"light":6}
 const ROOT="res://terrain/boats/"
 const PAINT=preload("res://terrain/boats/hull.gdshader")
+const RICE_PAINT=preload("res://terrain/boats/rice_hull_back.gdshader")
 var surfaces:={}
 var images:={}
-func coat(old:BaseMaterial3D):
+func coat(old:BaseMaterial3D,id:int):
 	if surfaces.has(old):return surfaces[old]
 	var kind:=int(KINDS[old.resource_name])
 	var mat:=ShaderMaterial.new()
@@ -14,7 +15,7 @@ func coat(old:BaseMaterial3D):
 		mat.set_shader_parameter("pane",old.albedo_color)
 		surfaces[old]=mat
 		return mat
-	mat.shader=PAINT
+	mat.shader=RICE_PAINT if id==1 and kind!=2 else PAINT
 	mat.resource_name=old.resource_name
 	mat.set_shader_parameter("kind",kind)
 	mat.set_shader_parameter("glow",.8 if kind==6 else 0.)
@@ -70,7 +71,7 @@ func bake(record:Dictionary,id:int,cabin:=false)->bool:
 			if cabin and id==20 and m.name=="船身" and not clear_opening(m):return false
 			for i in m.mesh.get_surface_count():
 				var old=m.mesh.surface_get_material(i)
-				m.mesh.surface_set_material(i,coat(old))
+				m.mesh.surface_set_material(i,coat(old,id))
 				count+=m.mesh.surface_get_array_index_len(i)/3
 		if not cabin and count!=int(record["近中远面数"][tier]):
 			print("COUNT ",id," ",tier," ",count," vs ",record["近中远面数"][tier])
