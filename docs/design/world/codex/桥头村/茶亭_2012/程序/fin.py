@@ -17,9 +17,17 @@ def comps(T):
     from scipy.sparse.csgraph import connected_components
     _,u=np.unique(np.round(T.reshape(-1,3)*5000).astype(int),axis=0,return_inverse=True);J=u.reshape(-1,3);n=J.max()+1
     return connected_components(coo_matrix((np.ones(len(J)*2),(np.r_[J[:,0],J[:,1]],np.r_[J[:,1],J[:,2]])),(n,n)),False)[1][J[:,0]]
+SILL={};FAR_={};LINT=lin('d9cdae')*1.03
+for g,n,m,p,nn,c in R:
+    if n.split('.')[0]=='win_plaster':
+        lo,hi=p.min(0),p.max(0);SILL[n.split('.')[1]]=(min(WALL,key=lambda q:min(abs(lo[q[0]]-q[1]),abs(hi[q[0]]-q[1]))+(hi[q[0]]-lo[q[0]]>.4)),lo,hi)
 for g,n,m,p,nn,c in R:
     b=n.split('.')[0];T=p.reshape(-1,3,3);N=nn.reshape(-1,3,3);C=c.reshape(-1,3,3).copy();fn=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);l=np.linalg.norm(fn,axis=1);ok=l>1e-9;T,N,C,fn=T[ok],N[ok],C[ok],fn[ok]/l[ok,None]
     M=m[0] if m else '';cen=T.mean(1)
+    if b=='win_stone':       # 窗边的浅色石套：往外凸 3 厘米盖住墙石的边，两边跟窗台一样宽，下面收进窗台
+        sl=SILL[n.split('.')[1]];a_,w_,s_=sl[0];o_=1-a_;d=(T[:,:,a_]-w_)*s_;f=d>-.02
+        T[:,:,a_]+=np.where(f,.03*s_,0);k=d>-.12;C[k]*=LINT/np.array([.91,.84,.69])
+        T[:,:,o_]=np.clip(T[:,:,o_],sl[1][o_],sl[2][o_]);T[:,:,2]=np.maximum(T[:,:,2],sl[1][2]+.012);cen=T.mean(1);FAR_[n]=(T,N,C)
     if b=='wallp_stone':
         a,w,s=WALL[int(np.median(np.stack([np.abs(cen[:,a]-w) for a,w,_ in WALL],1).argmin(1)))]
         k=fn[:,a]*s>-.15;dep=(w+s*.02-T[:,:,a])*s;C0=C.copy();C*=(1-.34*np.clip((dep-.015)/.045,0,1))[...,None];q=wash(T);h=T[:,:,2]
@@ -60,6 +68,21 @@ for g,n,m,p,nn,c in R:
         if b=='wallb':C*=.9
         put('house_body','mq_'+(M if M in('stone','wood','paint','plaster','metal') else 'plain'),T,N,C)
 if VAR:exec(open('/茶亭/side_fin.py').read())
+# 窗台下面少了一排石头，露出一条灰缝：照旁边的石头补上（圆角不拉宽，只改长短高低）
+_r=np.random.default_rng(2012);_A=np.concatenate(G['house_body']['mq_stone']);_n=0
+for k_,((a_,w_,s_),lo,hi) in SILL.items():
+    o_=1-a_;u0,u1=lo[o_]+.075-.006,hi[o_]-.075+.006
+    B=[q for q in ST if q[0]==a_ and q[1]==s_ and q[2][o_]<u1-.05 and q[3][o_]>u0+.05 and q[3][2]<lo[2]+.02 and q[3][2]>lo[2]-.8]
+    if not B:continue
+    top=max(q[3][2] for q in B)+.013;h_=lo[2]+.004-top
+    if h_<.03:continue
+    Q=[q for q in ST if q[0]==a_ and q[1]==s_ and .30<q[3][o_]-q[2][o_]<.55 and .15<q[3][2]-q[2][2]<.30];m_=2 if u1-u0>.7 else 1;cut=[u0]+([u0+(u1-u0)*_r.uniform(.38,.62)] if m_==2 else [])+[u1]
+    for i in range(m_):
+        q=Q[_r.integers(len(Q))];c_=_A[:,:,:3].mean(1);z_=((c_>q[2]-.001)&(c_<q[3]+.001)).all(1);A=_A[z_].copy();P=A[:,:,:3]
+        for ax,n0,n1 in((o_,cut[i]+(.0065 if i else 0),cut[i+1]-(.0065 if i<m_-1 else 0)),(2,top,top+h_)):
+            mid=(q[2][ax]+q[3][ax])/2;hf=(q[3][ax]-q[2][ax])/2;v=P[:,:,ax]-mid;bv=min(hf,(n1-n0)/2);P[:,:,ax]=(n0+n1)/2+np.sign(v)*np.maximum((n1-n0)/2-(hf-np.abs(v)),0)
+        A[:,:,:3]=P;G['house_body']['mq_stone'].append(A);_n+=1
+print('窗台下补石头',_n)
 # ---- 远处 ----
 def quad(pc,mat,P,c,n):
     P=np.array(P,float);T=np.stack([P[[0,1,2]],P[[0,2,3]]]);f=np.cross(P[1]-P[0],P[2]-P[0])
@@ -86,8 +109,8 @@ def copyfar(src,mats,test=None,mat=None):
 for g_,n,m,p,nn,c in R:
     b=n.split('.')[0]
     if b in('win_stone','sign_metal','cups','cupl_metal','door_stone'):
-        T=p.reshape(-1,3,3);
-        if T[...,2].max()>0:put('far','mq_stone',T,nn.reshape(-1,3,3),c.reshape(-1,3,3))
+        T,N,C=FAR_[n] if n in FAR_ else (p.reshape(-1,3,3),nn.reshape(-1,3,3),c.reshape(-1,3,3))
+        if T[...,2].max()>0:put('far','mq_stone',T,N,C)
 # 屋顶：每 0.5 米一格，颜色取那一格瓦的平均
 rt=np.concatenate(G['house_roof']['mq_tile']);rc=rt[:,:,:3].mean(1);rn=rt[:,:,3:6].mean(1);col=rt[:,:,6:].mean(1)
 for sd,NN in((0,NA),(1,NB)):

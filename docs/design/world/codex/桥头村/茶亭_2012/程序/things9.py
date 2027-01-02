@@ -67,3 +67,33 @@ def 小钟():       # 床头的小方钟，圆角，白面两根针
     for a in range(12):t=a*pi/6;x,z=.034*sin(t),.055+.034*cos(t);w_(x-.0011,-.0474,z-.0011,x+.0011,-.0466,z+.0011,t='#7b776c',r=0)
     for a,l,t in((-58,.020,.0021),(62,.029,.0015)):
         c,s=cos(rad(a)),sin(rad(a));obj([(-t*c,-.0478,.055+t*s),(t*c,-.0478,.055-t*s),(l*s+t*c*.7,-.0478,.055+l*c-t*s*.7),(l*s-t*c*.7,-.0478,.055+l*c+t*s*.7)],[(0,1,2,3)],'white',var=0,fix=False,tint=DK)
+@item
+def 动_格子毯():   # 摇椅上的毛线披巾：松松搭在椅背，前面顺着木条滑到座面、软软摊开，后面短一点，竖褶越往下越开
+    TOP=1.060;FR=.60;SEAT=.17;BK=.43;L0=FR+SEAT;L1=.075
+    def w_of(L):       # 上面收窄，两头散开
+        a=abs(L-L0)/(L0);return .335+.085*min(1,a*1.15)**1.5
+    def fold(s,a):     # 竖褶：宽窄不一样
+        x=s*2*pi;return .55*sin(x*3.1+.5)+.34*sin(x*5.3+1.9+a*.7)+.20*sin(x*1.7+2.6)
+    def g(s,t):
+        e=.030*sin(s*7.+.6)+.022*sin(s*15+2)            # 两头不齐
+        L=t*(L0+L1+BK);a=abs(L-L0)/L0;u=s-.5
+        x=u*w_of(L)+.016*sin(L*5.2+.4)+(-.030 if L<L0 else .018)*a;A=.007+.024*min(1,a*1.2);f=A*(1+fold(s,a)*.8)
+        sag=-.012*cos(pi*u)-.006*fold(s,0)*.5
+        slat=lambda z:.235+.115*(z-.55)/.5+.030*cos(pi*u*.7)      # 椅背木条前面
+        if L<L0:
+            q=L0-L-e*min(1,(L0-L)/.5)
+            if q<FR-.05:z=TOP-q+sag*max(0,1-q/.12);return(x,slat(z)-.014-f,z)
+            r=.085;b=(q-(FR-.05))/r;zb=TOP-(FR-.05);yb=slat(zb)-.014-f          # 转到座面上，弯着落下去
+            zs=.447+.5*f*abs(sin(s*9))
+            if b<pi/2:k=sin(b);return(x,yb-r*(1-cos(b)),zb-(zb-zs)*k)
+            d=(b-pi/2)*r;return(x*(1+.5*d),yb-r-d,zs+.013*sin(d*38+s*8)**2+.006*(1+fold(s,1)))
+        if L<L0+L1:b=(L-L0)/L1*pi;c_=slat(TOP)+.016;return(x,c_-.030*cos(b)-f*cos(b),TOP+sag*(1-.0)+.024*sin(b)+.5*f*sin(b))
+        q=(L-L0-L1)*(1+e/BK);z=TOP-q+sag*max(0,1-q/.12);return(x,slat(TOP)+.046+f+.014*(1-math.exp(-q*5))+.02*sin(q*6.5+s*2)*q,z)
+    grid(g,56,84,'plaid',size=(.40,1.27),solid=.010)
+    import things1;R=things1.R      # 随机数用的次数跟原来一样，后面的书和布才不会变
+    for t in(0,1):
+        for i in range(34):
+            s=(i+.5)/34;p=Vector(g(s,t));a_,b_=R.uniform(-.008,.008),R.uniform(-.006,.006)
+            if t==0:e=p+Vector((a_,-.036+b_,-.006+R.uniform(-.002,.002)));e.z=max(.441,e.z)
+            else:e=p+Vector((a_,b_,-.046+b_*.7))
+            tube([p,p.lerp(e,.5)+Vector((b_*.4,0,.002)),e],[.0030,.0036,.0018],'linen',n=2,seg=5,tint='#efe2c2')

@@ -128,7 +128,7 @@ T9L-126,座钟,模型/rooms/qiaotou_2012/obj/座钟.tscn,177,84,154,1877,5680,10
 T9L-127,烛台,模型/rooms/qiaotou_2012/obj/烛台_0_2.tscn,84,84,251,2280,5663,1019,0.0,-0.0,0.0,0.84×0.84×0.83,,brass #c59c4f；skin #e9dfc8；iron #43474b,T9L_1_平面
 T9L-128,椭圆地毯,模型/rooms/qiaotou_2012/obj/椭圆地毯_1_25_0_96_#e9dfc4_#a9b88f.tscn,1233,943,22,980,3860,0,0.0,-0.0,0.0,1.00×1.00×1.00,,linen #cbbc8b,T9L_1_平面
 T9L-129,摇椅,模型/rooms/qiaotou_2012/obj/摇椅_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,607,848,1095,980,3840,12,0.0,-0.0,20.0,1.00×1.00×1.00,,oak #916641；straw #d0b27e,T9L_1_平面
-T9L-130,格子毯,模型/rooms/qiaotou_2012/obj/动_格子毯_plaid换linen9fb08a.tscn,526,374,724,980,3840,12,0.0,-0.0,20.0,1.00×1.00×1.00,是,linen #919765,T9L_1_平面
+T9L-130,格子毯,模型/rooms/qiaotou_2012/obj/动_格子毯_plaid换linen9fb08a.tscn,463,530,649,980,3840,12,0.0,-0.0,20.0,1.00×1.00×1.00,是,linen #979d6a,T9L_1_平面
 T9L-131,毛线篮,模型/rooms/qiaotou_2012/obj/毛线篮.tscn,356,316,348,440,3980,12,0.0,-0.0,20.0,1.00×1.00×1.00,,linen #b29571；straw #a97435；pine #ddba83；mustard #d09d42,T9L_1_平面
 T9L-132,书架,模型/rooms/qiaotou_2012/obj/书架_sage换oakc6b9ae和oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,1048,326,2001,-1660,4998,0,0.0,-0.0,0.0,1.00×1.00×1.00,,oak #936842；oaktop #9c734a,T9L_1_平面
 T9L-133,藤篮,模型/rooms/qiaotou_2012/obj/藤篮_0_34_0_22_0_2_0.tscn,356,235,217,-1900,4848,92,0.0,-0.0,0.0,1.00×1.00×1.00,,straw #a77335,T9L_1_平面
