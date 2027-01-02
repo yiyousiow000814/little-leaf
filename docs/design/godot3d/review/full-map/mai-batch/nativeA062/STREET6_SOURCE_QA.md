@@ -1,0 +1,30 @@
+# Maiqiu A12/A16 — street route 6 overlapping original support surfaces
+
+Read-only follow-up to manager's actual `a062304840bd939d15659a8ddaf3e5218071da66` finding, author #740 `5531fc4f8ddd39bcd13e6a66138050bfd2286ea4`. Source collision reproduction identifies a real overlap of two original authored surfaces, not a proven stale original-world collider. No game, source model, terrain or query modification.
+
+## Exact reproduction and source ownership
+
+The original `沿街_6` author route (603.675358 m, unchanged in V8) was sampled at approximately 0.08m spacing: 7,547 samples. Of the previously verified original 84 A12 and 58 A16 source collision owner arrays, 38 samples have both A12 and A16 top support; all 38 lie in the local area near the manager's reported frame. The current manager `FRAME street6 (7462.9,72.47,8488.381)` is a camera position, not their contact coordinate. The following is an independently located **same source route** point, not a claimed exact reproduction of their frame's player feet.
+
+At route arclength **12.879901 m**, XZ **(7467.008043,8490.538180)** (native f32 7467.0078125,8490.5380859):
+
+| Original source surface | Upward support Y (native m) | Native hit normal XYZ | GLB face |
+|---|---:|---|---:|
+| A12 `块_116_132-colonly` | 69.58546448 | (0.01780932,0.99980092,-0.00899818) | 377 |
+| A16 tile `pave_233_265`, node `碰撞` (runtime `人行道`) | 69.33187103 | (-0.05023301,0.99873734,-0.00069911) | 213 |
+
+**Difference 0.25359345 m (25.36 cm).** Original native Godot4.6.3 isolated exact `ArrayMesh.create_trimesh_shape()` reconstructed the complete 1,655-face A12 and 985-face A16 owners from their unchanged original local triangle arrays and exact authored transforms, using the validated GLTF winding convention. Individual owner exclusion and combined ground-support rays: **13/13 PASS**, no error. Along s=12.879901–13.839894m, source height excess 0.18765–0.25359m. All 13 combined support rays, using the actual `Footpath.ground` step probe from the low A16 support (STEP .295, end -.62, mask 1|8), hit the higher A12 surface first with an accepted upward normal. No DEM, terrain cap, old-world mesh or props were present in this fixture; the two authored geometry owners alone reproduce the layer difference. In the existing `ground()` function, a valid first upward hit is returned before terrain fallback.
+
+The A12 collider is not invisible old clutter: original **visible** node `块_116_132`, material `车位_石板`, primitive 5 face 69 is exactly coincident at Y69.585468. Original A16 near stone face3942 at Y69.353122 and far stone face206 at Y69.363967. The higher A12 visible stone is therefore ~22–23cm above the A16 visible stone as well. The matching nearby original parking JSON records `车位[44]` and `车位改动[17]` (zero-based) share centre(7464.31,8489.37), elevation69.62, slope east -.0178/south +.009, four boundary points (7461.42,8488.38),(7464.37,8492.42),(7467.19,8490.36),(7464.24,8486.32). Their plane predicts 69.582488m here, ~3mm from the actual authored mesh; this sampled point is ~3.7cm beyond the listed rectangular outline, but the delivered source stone and collision both extend over it. Adjacent house11072's front-yard polygon is a separate owner. Keep all until author decides how parking stone and pavement should meet; do not remove only the collider under a retained visible stone.
+
+## Version and terrain controls
+
+- A12 original V7 GLB `0ec9e91dea80054c7dcecf44d8373c7cc2b3fd6f` was examined by original accessor/transform. The independently verified V8 GLB `5c2ac45c4c23b8cab13f6cdf5f061a1e53ecf50e` has identical GLB metadata and only one changed collision primitive, eight faces in unrelated `块_114_134-colonly` at wall362. All source faces of `块_116_132-colonly` and matching visible chunk here remain exact. V8 JSON changes likewise only wall362; the parking data here are unchanged. Original A12 scene blob `bd5c9d792bd40d43927df54a1f9efcc0f1022b19` mounts authored GLB unchanged at world origin.
+- A16 exact tile GLB `79a7e86d53eaa9f1379260629c3d297d70597d34` (unchanged in new V2 set); actual scene `0c27fbe486628b41926db2364a3ac0d6fb1885d8` binds this tile with identity basis and translation(7472,69.24,8496). Author `pavement.gd` `ed5812ef5a7418ae23b7014f4fb9afc81e75f3bb` builds its default-layer1 `人行道` StaticBody3D from original `碰撞` mesh. A12 default imported colonly collision is also layer1. Exact source original local triangles and all 13 native hit records accompany JSON.
+- The applied candidate MQG2 cap bank `1cfa246fd39c033b6146d16bd376153613981919` has **zero** records at this XZ's four bilinear ground vertices (7467/7468,8490/8491); point is far outside the independent 11051 basement quad. The source-only two-collider test cannot be caused by a local terrain cap, basement shader, or old-world mesh. Full-world other contact/terrain conditions must still be checked where the manager actually hit.
+
+## Next manager and author decision
+
+In the actual loaded A12/A16 pair, at the explicit XZ above (start Y69.33187103, STEP+.295), record full real first-hit collider NodePath, RID, layer, normal, source face and Y. Repeat with each actual owner RID excluded: the A12 path is under `MaiBatch2/MaiqiuAuthoredPair/整平_麦丘村` (original GLB colonly node converted by importer), and A16 is under `MaiqiuAuthoredPair/Pavement/pave_233_265/人行道`. Confirm complete native runtime path; do not treat fixture paths as the live scene. Record actual visual and support on the two source surfaces, then reproduce the manager's own exact failure point once its trace is available. Ask the author whether to modify the original parking stone extent/grade or the matching pavement and collider; no authorised geometry change exists yet. Keep the route and all original source data, no terrain or collision fallback tweak.
+
+`STREET6_SOURCE_QA.json` contains source triangles, exact normals, native ray records, nearby cap records and the author parking table records. This is an isolated source diagnosis, not complete-game play or rendered acceptance.
