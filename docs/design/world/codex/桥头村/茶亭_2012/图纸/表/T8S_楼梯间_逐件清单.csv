@@ -1,0 +1,12 @@
+﻿编号,东西,模型文件,宽mm,深mm,高mm,u mm,v mm,离地 mm,绕u 度,绕v 度,绕竖轴 度,大小倍数,会动,本色 sRGB（材质 色号，面积大的在前）,画在哪张图
+T8S-001,墙,模型/rooms/qiaotou_2012/obj/墙_6_T8S.tscn,0,3724,3000,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,plaster #f5ecd8,墙地顶
+T8S-002,墙,模型/rooms/qiaotou_2012/obj/墙_7_T8S.tscn,2284,0,3000,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,plaster #f5ecd8,墙地顶
+T8S-003,墙,模型/rooms/qiaotou_2012/obj/墙_8_T8S.tscn,0,3724,3000,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,plaster #f5ecd8,墙地顶
+T8S-004,墙,模型/rooms/qiaotou_2012/obj/墙_9_T8S.tscn,2284,0,3000,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,plaster #f5ecd8,墙地顶
+T8S-005,地,模型/rooms/qiaotou_2012/obj/地_木板_T8S.tscn,2321,3761,61,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,oaktop #a17850,墙地顶
+T8S-006,踢脚,模型/rooms/qiaotou_2012/obj/踢脚_T8S.tscn,2260,800,95,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,cream #ebe0c4,墙地顶
+T8S-007,楼梯,模型/rooms/qiaotou_2012/obj/楼梯_整座_T8S.tscn,2257,2959,3219,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,cream #ece1c4；oaktop #9f754c；oak #8b623f,墙地顶
+T8S-008,顶,模型/rooms/qiaotou_2012/obj/顶_T8S.tscn,2321,3761,21,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,cream #daceb0,墙地顶
+T8S-009,滑轨,模型/rooms/qiaotou_2012/obj/滑轨_1_96_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,1961,66,120,3890,5500,2205,0.0,-0.0,-180.0,1.00×1.00×1.00,,oak #936843；iron #43474b,墙地顶
+T8S-010,滑门,模型/rooms/qiaotou_2012/obj/动_滑门_0_9199999999999999_2_12_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,919,75,2256,3420,5506,0,0.0,-0.0,-180.0,1.00×1.00×1.00,是,oak #926742；iron #42464a；darkoak #6b4933,墙地顶
+T8S-011,换鞋凳,模型/rooms/qiaotou_2012/obj/换鞋凳_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,851,329,432,4996,6020,0,0.0,-0.0,-90.0,1.00×1.00×1.00,,oak #926742；oaktop #a1774d,T8S_1_平面、T8S_3_右墙

@@ -1,0 +1,28 @@
+﻿编号,东西,模型文件,宽mm,深mm,高mm,u mm,v mm,离地 mm,绕u 度,绕v 度,绕竖轴 度,大小倍数,会动,本色 sRGB（材质 色号，面积大的在前）,画在哪张图
+T9C-001,墙,模型/rooms/qiaotou_2012/obj/墙_24_T9C.tscn,0,3044,2530,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,plaster #f5ecd8,墙地顶
+T9C-002,墙,模型/rooms/qiaotou_2012/obj/墙_25_T9C.tscn,1544,0,2530,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,plaster #f5ecd8,墙地顶
+T9C-003,墙,模型/rooms/qiaotou_2012/obj/墙_26_T9C.tscn,0,3044,2530,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,plaster #f5ecd8,墙地顶
+T9C-004,墙,模型/rooms/qiaotou_2012/obj/墙_27_T9C.tscn,1544,232,2530,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,plaster #f5ecd8,墙地顶
+T9C-005,地,模型/rooms/qiaotou_2012/obj/地_木板_T9C.tscn,1642,3081,61,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,oaktop #9f764e,墙地顶
+T9C-006,地,模型/rooms/qiaotou_2012/obj/地_孩子洗澡间_T9C.tscn,1580,3020,25,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,white #dce4e6；mortar #a38f6e,墙地顶
+T9C-007,踢脚,模型/rooms/qiaotou_2012/obj/踢脚_T9C.tscn,1520,3020,95,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,cream #e7dcc0,墙地顶
+T9C-008,顶,模型/rooms/qiaotou_2012/obj/顶_T9C.tscn,1642,3081,21,0,0,0,0.0,-0.0,0.0,1.00×1.00×1.00,,cream #dacdaf,墙地顶
+T9C-009,门洞木套,模型/rooms/qiaotou_2012/obj/门洞木套_0_76_2_05_0_1200000000000001_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,761,121,2051,1100,6600,0,0.0,-0.0,90.0,1.00×1.00×1.00,,oak #926742,墙地顶
+T9C-010,门套,模型/rooms/qiaotou_2012/obj/门套_橡木_0_76_2_05_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,950,25,2136,1100,6600,0,0.0,-0.0,90.0,1.00×1.00×1.00,,oak #8e6440,墙地顶
+T9C-011,窗,模型/rooms/qiaotou_2012/obj/窗_白框四扇_0_6_0_75_1_0_465.tscn,600,112,750,1860,9594,1150,0.0,-0.0,-180.0,1.00×1.00×1.00,,white #f7f0de；brass #c1994d,墙地顶
+T9C-012,玻璃,模型/rooms/qiaotou_2012/obj/玻璃_窗_0_6_0_75.tscn,500,0,650,1860,9594,1150,0.0,-0.0,-180.0,1.00×1.00×1.00,,glass #f7fcfa,墙地顶
+T9C-013,窗台,模型/rooms/qiaotou_2012/obj/窗台_橡木_0_6_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,800,281,85,1860,9594,1150,0.0,-0.0,-180.0,1.00×1.00×1.00,,oaktop #9c724a；oak #906641,墙地顶
+T9C-014,窗帘杆,模型/rooms/qiaotou_2012/obj/窗帘杆.tscn,844,45,21,1860,9140,1620,0.0,-0.0,0.0,0.62×0.62×0.62,,brass #c0984d,T9C_4_后墙
+T9C-015,窗帘半扇,模型/rooms/qiaotou_2012/obj/动_窗帘半扇_ticking换tickingdfe6cf.tscn,312,44,474,2030,9140,1620,0.0,-0.0,0.0,0.60×1.00×0.78,是,纱_linen #ede1c3；linen #eadfc0；纱_ticking #aaae91,T9C_4_后墙
+T9C-016,窗帘半扇,模型/rooms/qiaotou_2012/obj/动_窗帘半扇_ticking换tickingdfe6cf.tscn,312,44,474,1690,9140,1620,0.0,-0.0,0.0,0.60×1.00×0.78,是,纱_linen #ede1c3；linen #eadfc0；纱_ticking #aaae91,T9C_4_后墙
+T9C-017,浴缸,模型/rooms/qiaotou_2012/obj/浴缸.tscn,1484,735,863,1860,9196,0,0.0,-0.0,0.0,0.93×1.00×1.00,,glaze #f3eddd；brass #c39a4e,T9C_1_平面、T9C_4_后墙
+T9C-018,瓷砖片,模型/rooms/qiaotou_2012/obj/瓷砖片_1_5_0_95_2.tscn,1500,12,950,1860,9200,100,0.0,-0.0,0.0,1.00×1.00×1.00,,white #e5dfcf,墙地顶
+T9C-019,马桶,模型/rooms/qiaotou_2012/obj/马桶_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,420,677,913,2618,7920,0,0.0,-0.0,-90.0,1.00×1.00×1.00,,glaze #f2ecdc；oak #916641；brass #c1994d,T9C_1_平面
+T9C-020,小洗手盆,模型/rooms/qiaotou_2012/obj/小洗手盆.tscn,440,320,982,2618,6950,0,0.0,-0.0,-90.0,1.00×1.00×1.00,,glaze #f3eddd；brass #c39b4e,T9C_1_平面、T9C_3_右墙
+T9C-021,圆镜,模型/rooms/qiaotou_2012/obj/圆镜_0_21_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,428,24,428,2618,6950,1420,0.0,-0.0,-90.0,1.00×1.00×1.00,,mirror #c1dce9；oak #946943,T9C_3_右墙
+T9C-022,搁板,模型/rooms/qiaotou_2012/obj/搁板_0_44_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,440,160,170,2618,6950,1080,0.0,-0.0,-90.0,1.00×1.00×1.00,,oaktop #a67a4f；oak #946943,T9C_3_右墙
+T9C-023,牙刷杯,模型/rooms/qiaotou_2012/obj/牙刷杯.tscn,82,79,175,2548,7080,1080,0.0,-0.0,-90.0,1.00×1.00×1.00,,glaze #f0eada；skin #b8aa99,T9C_3_右墙
+T9C-024,地垫,模型/rooms/qiaotou_2012/obj/地垫_洗澡间_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,700,470,28,1620,8050,6,0.0,-0.0,0.0,1.00×1.00×1.00,,oaktop #a4784e；oak #946843,T9C_1_平面
+T9C-025,木毛巾架,模型/rooms/qiaotou_2012/obj/木毛巾架_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,604,97,64,1101,7750,1150,0.0,-0.0,90.0,1.00×1.00×1.00,,oak #8d633f,T9C_5_左墙
+T9C-026,大毛巾,模型/rooms/qiaotou_2012/obj/动_大毛巾_#e9dfc4.tscn,388,47,567,1176,7750,1150,0.0,-0.0,90.0,1.00×1.00×1.00,是,linen #d5c293,T9C_5_左墙
+T9C-027,室内门,模型/rooms/qiaotou_2012/obj/动_室内门_oaktop换oaktopcdbfb2和oak换oakc6b9ae和pine换oakc6b9ae.tscn,745,156,2009,1035,6222,0,0.0,-0.0,90.0,0.82×1.00×0.93,是,oak #936842；iron #42464a,墙地顶
