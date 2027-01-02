@@ -1,0 +1,4489 @@
+{
+  "status": "HOLD - B52 and B60 together; west authorized unchanged road discontinuity",
+  "design_checked": "3d5ce93d39dfa99ad561b55047b546088fefa2a6",
+  "runtime_checked": "5c88dc0318bca07d7f251a8e5ac41f22e8becab5",
+  "recheck_design": "7e7809e439546c14f508465ee0f5bde815413458",
+  "recheck_runtime": "cd1f9675aa249eba476b24492b1ee372ee62e750",
+  "source_originals": [
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/c20282a_k0.tres",
+      "target": "game/leaf_street/mat/c20282a_k0.tres",
+      "git_blob": "dc0a0e16b049895042457a48ca474ea09cb88986",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/c2f5a46_k9.tres",
+      "target": "game/leaf_street/mat/c2f5a46_k9.tres",
+      "git_blob": "311d009dc733a0d224eb087ac79863ba83157907",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/c2f6fb5_k9.tres",
+      "target": "game/leaf_street/mat/c2f6fb5_k9.tres",
+      "git_blob": "39acad6ed389dd6b47d23c24e8ae5726e500e4e7",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/c3d6b50_k9.tres",
+      "target": "game/leaf_street/mat/c3d6b50_k9.tres",
+      "git_blob": "88ad3a598381b626762c97208258b550c1b9f6c8",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/c4d5654_k0.tres",
+      "target": "game/leaf_street/mat/c4d5654_k0.tres",
+      "git_blob": "188b2d6381afddc3cd515933fddc04e515443c29",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/c4e8434_k5.tres",
+      "target": "game/leaf_street/mat/c4e8434_k5.tres",
+      "git_blob": "2ba0110bd58bd92823a539628020b71b0ca5cfeb",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/c4e8434_k9.tres",
+      "target": "game/leaf_street/mat/c4e8434_k9.tres",
+      "git_blob": "2349d81ad60aa3e686b57b023444a3998888565f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/c6b5642_k5.tres",
+      "target": "game/leaf_street/mat/c6b5642_k5.tres",
+      "git_blob": "7bc446d297199bb3f9f01232366c79c81a92b367",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/c6f8f4a_k5.tres",
+      "target": "game/leaf_street/mat/c6f8f4a_k5.tres",
+      "git_blob": "bf244428c13dc54509052b0f6a039189e070a82b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/c8b8f92_k1.tres",
+      "target": "game/leaf_street/mat/c8b8f92_k1.tres",
+      "git_blob": "5d8ccf11b268a6f67930506219d27b88d66668c7",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/c8d969a_k9.tres",
+      "target": "game/leaf_street/mat/c8d969a_k9.tres",
+      "git_blob": "7963bf9f15ffd2a359cd36853e82a8d8b36326fa",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/c8e9294_k1.tres",
+      "target": "game/leaf_street/mat/c8e9294_k1.tres",
+      "git_blob": "b74aa552e79e37fc0b7addb09f91f6d444d2477d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/c8f8474_k9.tres",
+      "target": "game/leaf_street/mat/c8f8474_k9.tres",
+      "git_blob": "4a4842f7bbe8d9c4819e5f299a9b7dde49453976",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/c8f9395_k1.tres",
+      "target": "game/leaf_street/mat/c8f9395_k1.tres",
+      "git_blob": "6a8bfe113dbfd04acadad04436c7ca73c5fcdad0",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/c959899_k1.tres",
+      "target": "game/leaf_street/mat/c959899_k1.tres",
+      "git_blob": "06cb4c3eb2a14103f25af6e7eeec970558c1b083",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/c979b9a_k1.tres",
+      "target": "game/leaf_street/mat/c979b9a_k1.tres",
+      "git_blob": "97dac1f69469d91e2692b56a9cd10909cfa126b4",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/c9b9e9d_k1.tres",
+      "target": "game/leaf_street/mat/c9b9e9d_k1.tres",
+      "git_blob": "82fa8895460be7e60adff7b3ad40bdbfbe03d076",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/c9f9482_k9.tres",
+      "target": "game/leaf_street/mat/c9f9482_k9.tres",
+      "git_blob": "0b42997468033178b6137bf335fffd3e70b53ef5",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/c9fa2a0_k1.tres",
+      "target": "game/leaf_street/mat/c9fa2a0_k1.tres",
+      "git_blob": "6c2d25583988932c476e85618880014a9e8dea67",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/ca1a5a1_k1.tres",
+      "target": "game/leaf_street/mat/ca1a5a1_k1.tres",
+      "git_blob": "e67389eee41432578846cb83007ac60f2bded40b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/ca7aaa5_k1.tres",
+      "target": "game/leaf_street/mat/ca7aaa5_k1.tres",
+      "git_blob": "fbb62101661a8e246b917ec3e36763cd6600f683",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/ca89b88_k0.tres",
+      "target": "game/leaf_street/mat/ca89b88_k0.tres",
+      "git_blob": "b1a2c3dc5a1fffe749775182299868e1b82b0af6",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/ca8aba6_k1.tres",
+      "target": "game/leaf_street/mat/ca8aba6_k1.tres",
+      "git_blob": "9e0b7f8df2fec3b427cda0d00b38aee2cdde4ab1",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/cb3a78f_k9.tres",
+      "target": "game/leaf_street/mat/cb3a78f_k9.tres",
+      "git_blob": "d2a4e8477ca57679c124e9e09251472d179c2a83",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/cb9a88f_k4.tres",
+      "target": "game/leaf_street/mat/cb9a88f_k4.tres",
+      "git_blob": "2d7ced87210895ba7f84b36c2b482633a9fe81ea",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/cb9ad99_k0.tres",
+      "target": "game/leaf_street/mat/cb9ad99_k0.tres",
+      "git_blob": "9a76244541b0d46d48e34145afed117c480f1622",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/cb9ad99_k9.tres",
+      "target": "game/leaf_street/mat/cb9ad99_k9.tres",
+      "git_blob": "f7207decd00b1195e4c7e2b309432a35b4485384",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/cbb8f7c_k4.tres",
+      "target": "game/leaf_street/mat/cbb8f7c_k4.tres",
+      "git_blob": "1905b11084dcc7024ab4f85ddc7618cc2e713e58",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/cc0b294_k9.tres",
+      "target": "game/leaf_street/mat/cc0b294_k9.tres",
+      "git_blob": "fedca9fbf6f49b07a3f2b4d179482d24e5a50443",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/cc3a07c_k3.tres",
+      "target": "game/leaf_street/mat/cc3a07c_k3.tres",
+      "git_blob": "0ae92732cd53a81692c853c7098e5b82d2c924b3",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/cc9bc9f_k9.tres",
+      "target": "game/leaf_street/mat/cc9bc9f_k9.tres",
+      "git_blob": "e0efb1b0d2c480c86ab9183204486ada1e44a19d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/cd23a32_k9.tres",
+      "target": "game/leaf_street/mat/cd23a32_k9.tres",
+      "git_blob": "cc689d2d146b0205da200dd0ca622215a4bda296",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/cd3c6a8_k9.tres",
+      "target": "game/leaf_street/mat/cd3c6a8_k9.tres",
+      "git_blob": "7094b59636a5a7ec88fae581888ec84b7be270fe",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/cd9ccb4_k2.tres",
+      "target": "game/leaf_street/mat/cd9ccb4_k2.tres",
+      "git_blob": "5adee6e2001667aebe9b9fe7e7833c1266b14263",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/cdcc9a6_k2.tres",
+      "target": "game/leaf_street/mat/cdcc9a6_k2.tres",
+      "git_blob": "f441fff788461dd1cee3fadb7d44f5a1c21ec0a4",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/ce4d8bd_k0.tres",
+      "target": "game/leaf_street/mat/ce4d8bd_k0.tres",
+      "git_blob": "0ef8fc5b1374a810a8bffa92cbe742ed133dd85c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/ce8b73c_k0.tres",
+      "target": "game/leaf_street/mat/ce8b73c_k0.tres",
+      "git_blob": "03d45e4ec95ea829fa27d19120739d0a3b2651b2",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/ceab23a_k6.tres",
+      "target": "game/leaf_street/mat/ceab23a_k6.tres",
+      "git_blob": "e5a157152a4c76c0962e4ddf3d8ddfc63f39dba5",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/cf1efe6_k0.tres",
+      "target": "game/leaf_street/mat/cf1efe6_k0.tres",
+      "git_blob": "77b513e3c0ea7ed442d90b1c5a5e88b7bd84344b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/cf4ecd6_k9.tres",
+      "target": "game/leaf_street/mat/cf4ecd6_k9.tres",
+      "git_blob": "0aeb4b1bc2f3629e9ce4f69a8cbc960df9f64a5d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/cf7f3ea_k9.tres",
+      "target": "game/leaf_street/mat/cf7f3ea_k9.tres",
+      "git_blob": "9d834bcc8bd319448c8998488c2de91c6ddeee37",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mat/hedge_leaf.tres",
+      "target": "game/leaf_street/mat/hedge_leaf.tres",
+      "git_blob": "e84799d99f78e8f2ed0d766812947515a5633bc0",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_body.res",
+      "target": "game/leaf_street/mesh/a_body.res",
+      "git_blob": "3ce9c5963e30d9cb0ad45ef86ad50b629b5286a7",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_green.res",
+      "target": "game/leaf_street/mesh/a_green.res",
+      "git_blob": "727a8e47f7eb6ddbee22fe89f56ac6dce420019f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_islkerb.res",
+      "target": "game/leaf_street/mesh/a_islkerb.res",
+      "git_blob": "471058439ccb42b8dea7ac3852331170589f823e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_islpave.res",
+      "target": "game/leaf_street/mesh/a_islpave.res",
+      "git_blob": "d321b3a0db4a9a877e2de6117839b8dac8148493",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_islside.res",
+      "target": "game/leaf_street/mesh/a_islside.res",
+      "git_blob": "a4132699825fe276ce85f46fe8fbedae7e30d32e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_kerb.res",
+      "target": "game/leaf_street/mesh/a_kerb.res",
+      "git_blob": "167c62d528e4f062b7e61737579e256946034a64",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_kerbside.res",
+      "target": "game/leaf_street/mesh/a_kerbside.res",
+      "git_blob": "7f99d07a3cde660776723d78a911ac8483bf524f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_lane.res",
+      "target": "game/leaf_street/mesh/a_lane.res",
+      "git_blob": "12ff32336c10aeb68752696bb4f4bcbe72b8dbc6",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_lane_2.res",
+      "target": "game/leaf_street/mesh/a_lane_2.res",
+      "git_blob": "258e983cb125da889f7075b12694a98ebf1e811a",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_lane_3.res",
+      "target": "game/leaf_street/mesh/a_lane_3.res",
+      "git_blob": "f3f4144efbd74e0d219a0edad545c3b34975429c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_lane_4.res",
+      "target": "game/leaf_street/mesh/a_lane_4.res",
+      "git_blob": "a9be7b5e80ff20508f704d18de60ecfd427dc635",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_lane_5.res",
+      "target": "game/leaf_street/mesh/a_lane_5.res",
+      "git_blob": "196e4676b40499068fc953fd5b3a22e0f6429e89",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_lane_6.res",
+      "target": "game/leaf_street/mesh/a_lane_6.res",
+      "git_blob": "54f678507e0fe1b0d58ee98d095d10701d3ffa4f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_lane_7.res",
+      "target": "game/leaf_street/mesh/a_lane_7.res",
+      "git_blob": "91eaa0b3816f7073d520a0936ac004d988dc3032",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_lane_8.res",
+      "target": "game/leaf_street/mesh/a_lane_8.res",
+      "git_blob": "d574f3b7754e72252b9ba9831577c86e82377af4",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_line.res",
+      "target": "game/leaf_street/mesh/a_line.res",
+      "git_blob": "07326f567f81cb533bbdcd4202785dd5416138fc",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_medkerb.res",
+      "target": "game/leaf_street/mesh/a_medkerb.res",
+      "git_blob": "f9a13cada33d394bdf82882f52eeb214a70c6519",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_medside.res",
+      "target": "game/leaf_street/mesh/a_medside.res",
+      "git_blob": "1bb3e08cd7642a4d51251587bdaa13fe25939c8c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_paint.res",
+      "target": "game/leaf_street/mesh/a_paint.res",
+      "git_blob": "b518574a1b02c756f4fee49a4eaa1f3bb8196d7b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_pave.res",
+      "target": "game/leaf_street/mesh/a_pave.res",
+      "git_blob": "423f72c6620549d899ab210798b776bc85b52935",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_pit.res",
+      "target": "game/leaf_street/mesh/a_pit.res",
+      "git_blob": "e65ec3a13c54bb119b6b20447c4e8dc4019b1b4e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_post.res",
+      "target": "game/leaf_street/mesh/a_post.res",
+      "git_blob": "0ffbaf72b5011f106b61032967d69d93347daeda",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_postw.res",
+      "target": "game/leaf_street/mesh/a_postw.res",
+      "git_blob": "41de81c76f7fa9c528c73610987d98b67686fc03",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_refuge.res",
+      "target": "game/leaf_street/mesh/a_refuge.res",
+      "git_blob": "193c79e504097659e0384e37e35e2ab08746ca6a",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_road.res",
+      "target": "game/leaf_street/mesh/a_road.res",
+      "git_blob": "871f4abb4b709704f0df7bc4001e05dbf9099326",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_sg_back.res",
+      "target": "game/leaf_street/mesh/a_sg_back.res",
+      "git_blob": "d27c3ce547901102248f8689d1b585013607b8b2",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_sg_edge.res",
+      "target": "game/leaf_street/mesh/a_sg_edge.res",
+      "git_blob": "39d3bcf8542f914999027985fe7b093750ce6aec",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_sg_post.res",
+      "target": "game/leaf_street/mesh/a_sg_post.res",
+      "git_blob": "5a5e651e154a51a0e9729b8e46a05b986f13f84d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_sg_red.res",
+      "target": "game/leaf_street/mesh/a_sg_red.res",
+      "git_blob": "1469b54432cfce26f9ac81a5c5cd7d56c19b5fe8",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_sg_white.res",
+      "target": "game/leaf_street/mesh/a_sg_white.res",
+      "git_blob": "da93cdf764b022ebc2e8ffdeb63257b998e51217",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_soil.res",
+      "target": "game/leaf_street/mesh/a_soil.res",
+      "git_blob": "7d63e9b25c52c6e0478cf7aeaf1ab22eef7f1c24",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_soil_2.res",
+      "target": "game/leaf_street/mesh/a_soil_2.res",
+      "git_blob": "63d24a9ce57100dae69524cb0a0496309f51d8bd",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_stop.res",
+      "target": "game/leaf_street/mesh/a_stop.res",
+      "git_blob": "df1f045aab130895fc4f2c0f756b89af0de97769",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_tact.res",
+      "target": "game/leaf_street/mesh/a_tact.res",
+      "git_blob": "20c041110b52ae47d7548648a5a4295c3c3e20f0",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/a_zebra.res",
+      "target": "game/leaf_street/mesh/a_zebra.res",
+      "git_blob": "9e01d045e842fe610d0c9dd11826cd1383bcd2e0",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_bedkerb.res",
+      "target": "game/leaf_street/mesh/b_bedkerb.res",
+      "git_blob": "550c34a8f6e132c64bc329142b983ed0c7236589",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_bedside.res",
+      "target": "game/leaf_street/mesh/b_bedside.res",
+      "git_blob": "ba8318a1dd2c98308a5345bb1f4fdf1ce13bd49c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_body.res",
+      "target": "game/leaf_street/mesh/b_body.res",
+      "git_blob": "53d578c742820c991f1d4929838b0e162b006e56",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_bus.res",
+      "target": "game/leaf_street/mesh/b_bus.res",
+      "git_blob": "65821b49fb443c21ac8c9deca1fe12efdfaba7a2",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_edge.res",
+      "target": "game/leaf_street/mesh/b_edge.res",
+      "git_blob": "483188c3f1648324ca19f0db3e99250e163b715d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_grate.res",
+      "target": "game/leaf_street/mesh/b_grate.res",
+      "git_blob": "06004ffdc24191799e48ecc1b809ca44e8f764bb",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_grate_2.res",
+      "target": "game/leaf_street/mesh/b_grate_2.res",
+      "git_blob": "bd36686330e251aba7ecd5e99fc550c130c244eb",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_green.res",
+      "target": "game/leaf_street/mesh/b_green.res",
+      "git_blob": "78441cb13ce8fed31346a555037ccdcb76b1428a",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_islkerb.res",
+      "target": "game/leaf_street/mesh/b_islkerb.res",
+      "git_blob": "c7e2539b64950f290a706c5cb84d6b520b19f882",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_islpave.res",
+      "target": "game/leaf_street/mesh/b_islpave.res",
+      "git_blob": "f44070ebedd277e68480a8a4c297cdba88b968ed",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_islside.res",
+      "target": "game/leaf_street/mesh/b_islside.res",
+      "git_blob": "df79a2cf53ff2cf122283360e626b90b4b055d1c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_kerb.res",
+      "target": "game/leaf_street/mesh/b_kerb.res",
+      "git_blob": "d4c7661372235b379b0878e97166d86bfc0bd603",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_kerbside.res",
+      "target": "game/leaf_street/mesh/b_kerbside.res",
+      "git_blob": "51bf26c0935f80fd45cb60fa493426734013cb72",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_laneJ.res",
+      "target": "game/leaf_street/mesh/b_laneJ.res",
+      "git_blob": "805aea124f3d225bb4605b37eec20cca89105e0d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_laneL.res",
+      "target": "game/leaf_street/mesh/b_laneL.res",
+      "git_blob": "051b52aac6809e7b1547ae1dd9e11cdf31c9a51b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_line.res",
+      "target": "game/leaf_street/mesh/b_line.res",
+      "git_blob": "5b301384b78b8fb40fec374aa87b0b0336342ada",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_medkerb.res",
+      "target": "game/leaf_street/mesh/b_medkerb.res",
+      "git_blob": "e96f50bafc3e205ac47c0c32fc9b253931c9976a",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_medside.res",
+      "target": "game/leaf_street/mesh/b_medside.res",
+      "git_blob": "4bf845df6eefe89d41ff641c13a36cfc50c617b6",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_over_44.res",
+      "target": "game/leaf_street/mesh/b_over_44.res",
+      "git_blob": "b25e1376b18afa4c9bf1003d9e8656df87739863",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_paint.res",
+      "target": "game/leaf_street/mesh/b_paint.res",
+      "git_blob": "cfe6aa39c78d5af1e95895b8e9551ded79767b6c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_pave.res",
+      "target": "game/leaf_street/mesh/b_pave.res",
+      "git_blob": "c50caba90c1f95c21f2b0b4f0c184cf39beaa6be",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_pit.res",
+      "target": "game/leaf_street/mesh/b_pit.res",
+      "git_blob": "e643e8003d59f0b8912b5787972f6551bf78ce46",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_plaza.res",
+      "target": "game/leaf_street/mesh/b_plaza.res",
+      "git_blob": "4a3d5048f99001f16c7f5a3751e309da25c8ab33",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_post.res",
+      "target": "game/leaf_street/mesh/b_post.res",
+      "git_blob": "68b27defa05522be9a082a8e570356942f309195",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_postw.res",
+      "target": "game/leaf_street/mesh/b_postw.res",
+      "git_blob": "4be73d75858e7e1d5b932de830cb8e04ffebf3a4",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_rail.res",
+      "target": "game/leaf_street/mesh/b_rail.res",
+      "git_blob": "b7ce171027bbde8d57dc38c3f63dff608ae1ab55",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_refuge.res",
+      "target": "game/leaf_street/mesh/b_refuge.res",
+      "git_blob": "a3f971dca8feabbefe873857a42b279e5411efaf",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_rim.res",
+      "target": "game/leaf_street/mesh/b_rim.res",
+      "git_blob": "a3d15d148137805c0cc3a561035e5c605aa976ad",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_rimside.res",
+      "target": "game/leaf_street/mesh/b_rimside.res",
+      "git_blob": "3338081ce2b3b32799f3cabfc93edefca2370000",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_riser.res",
+      "target": "game/leaf_street/mesh/b_riser.res",
+      "git_blob": "fbc447b18cda8058bbddf7693266c137f50e8f8e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_road.res",
+      "target": "game/leaf_street/mesh/b_road.res",
+      "git_blob": "717f15a3b9074f0057bddf1b2e70b25acd28740d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_sg_back.res",
+      "target": "game/leaf_street/mesh/b_sg_back.res",
+      "git_blob": "de498ec4fb9855a276248c2a7264aa1da01e4a7b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_sg_edge.res",
+      "target": "game/leaf_street/mesh/b_sg_edge.res",
+      "git_blob": "40795f84204f6e1c392f74b5885c2f26feb8ccfe",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_sg_post.res",
+      "target": "game/leaf_street/mesh/b_sg_post.res",
+      "git_blob": "33c68da8e5da0f54055b0821bb8a7fe2fdfe9531",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_sg_red.res",
+      "target": "game/leaf_street/mesh/b_sg_red.res",
+      "git_blob": "24dce4575169df41d3808b8468dc99f10e31b58b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_sg_white.res",
+      "target": "game/leaf_street/mesh/b_sg_white.res",
+      "git_blob": "1b7ec8997d202265144d13f4086a80429112aa90",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_soil.res",
+      "target": "game/leaf_street/mesh/b_soil.res",
+      "git_blob": "6a8bbed243cea9060fb13a991e145572ef27de3e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_soil_2.res",
+      "target": "game/leaf_street/mesh/b_soil_2.res",
+      "git_blob": "e449eb074da695a3822e1f5d42514447575ab969",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_sq.res",
+      "target": "game/leaf_street/mesh/b_sq.res",
+      "git_blob": "25ff8e9ad6d06806710235a73496d9f74dd712c8",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_step.res",
+      "target": "game/leaf_street/mesh/b_step.res",
+      "git_blob": "3d0f2bdf70736506d489a25bb4ddbebc24415bdf",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_stop.res",
+      "target": "game/leaf_street/mesh/b_stop.res",
+      "git_blob": "7f74866174fba6ad9d8bcf0c79ede0c733b3fb72",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_tact.res",
+      "target": "game/leaf_street/mesh/b_tact.res",
+      "git_blob": "d3c4fba18616040d4a374fa8471a690db0fb856f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_wcap.res",
+      "target": "game/leaf_street/mesh/b_wcap.res",
+      "git_blob": "70d45edd659ab5c4d3fbfc99bd6353fe6dd0b3cc",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_wcapside.res",
+      "target": "game/leaf_street/mesh/b_wcapside.res",
+      "git_blob": "016578ff7c759071b515d7d072ca197ca18ffe13",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_wside.res",
+      "target": "game/leaf_street/mesh/b_wside.res",
+      "git_blob": "5acaa8ac864b43c4444e89ee9c4c7ece67624a54",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/b_zebra.res",
+      "target": "game/leaf_street/mesh/b_zebra.res",
+      "git_blob": "af67dffc92de4458047e1b13b7e09b09dae6f356",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_body.res",
+      "target": "game/leaf_street/mesh/c_body.res",
+      "git_blob": "0c7f82d1e18786bed25b08a1dcaceba903a65ff0",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_green.res",
+      "target": "game/leaf_street/mesh/c_green.res",
+      "git_blob": "3212bec4871cf58943a15cdda9626b70b009daed",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_islkerb.res",
+      "target": "game/leaf_street/mesh/c_islkerb.res",
+      "git_blob": "85af8c8ada7305c1ebdca2fe85a321592418c97d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_islpave.res",
+      "target": "game/leaf_street/mesh/c_islpave.res",
+      "git_blob": "a048af2dca016f1fcf07bcd9c7c20e1500ad77df",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_islside.res",
+      "target": "game/leaf_street/mesh/c_islside.res",
+      "git_blob": "822d8351de75cde09177d3cdd4a6ccf2e3e0f811",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_kerb.res",
+      "target": "game/leaf_street/mesh/c_kerb.res",
+      "git_blob": "fe0f853eaa202c46ce2a0561e1461addffe4926e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_kerbside.res",
+      "target": "game/leaf_street/mesh/c_kerbside.res",
+      "git_blob": "bb1f3029a9fe8778857186014bfcce37d42ab73a",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_lane.res",
+      "target": "game/leaf_street/mesh/c_lane.res",
+      "git_blob": "cc175a789ce54c16dbc65b7d8dab2ec5a31f16a0",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_lane_2.res",
+      "target": "game/leaf_street/mesh/c_lane_2.res",
+      "git_blob": "3d5ad10407ed9be1317c5b59f4d537a69391ade9",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_lane_3.res",
+      "target": "game/leaf_street/mesh/c_lane_3.res",
+      "git_blob": "fdfcab17d24c5362ee656613b840a3abff85d709",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_lane_4.res",
+      "target": "game/leaf_street/mesh/c_lane_4.res",
+      "git_blob": "3d6c037880ec12802dd06fd95bb4ac2560f73a53",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_lane_5.res",
+      "target": "game/leaf_street/mesh/c_lane_5.res",
+      "git_blob": "c87e22ebbd7a4167f365b87c238601da7c340871",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_lane_6.res",
+      "target": "game/leaf_street/mesh/c_lane_6.res",
+      "git_blob": "a866c5d8dbc6ca574481bfa9f83f98849be14841",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_line.res",
+      "target": "game/leaf_street/mesh/c_line.res",
+      "git_blob": "ece3ae53203c3f5fb6fb035e289d4108f2a79742",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_medkerb.res",
+      "target": "game/leaf_street/mesh/c_medkerb.res",
+      "git_blob": "ceeaf735c80e299ed48790ceabf82f6afc8ba2c1",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_medside.res",
+      "target": "game/leaf_street/mesh/c_medside.res",
+      "git_blob": "5050dcd4052d044c0bc4dd713d988c2e7dab92b2",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_paint.res",
+      "target": "game/leaf_street/mesh/c_paint.res",
+      "git_blob": "81b61ecb2270b80b6d69d51c65d1aa528142ae4c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_pave.res",
+      "target": "game/leaf_street/mesh/c_pave.res",
+      "git_blob": "8bebe6206bc159b60c3430877c0dae65513be2ae",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_post.res",
+      "target": "game/leaf_street/mesh/c_post.res",
+      "git_blob": "7f49dfe46a8a9917f6e7fd3d2e05f9be0047d5b3",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_postw.res",
+      "target": "game/leaf_street/mesh/c_postw.res",
+      "git_blob": "0764b34fcc5a0bae1928f3451972f8a153a35099",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_refuge.res",
+      "target": "game/leaf_street/mesh/c_refuge.res",
+      "git_blob": "6ebc80231553fc03afccb4c2e73cbbdd09262267",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_road.res",
+      "target": "game/leaf_street/mesh/c_road.res",
+      "git_blob": "95de6a8a3ddb3e8bc993ea4248b714d236f24ab7",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_sg_back.res",
+      "target": "game/leaf_street/mesh/c_sg_back.res",
+      "git_blob": "81fed6fd032fd57efb1e83b2671a2a29813c2ac7",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_sg_edge.res",
+      "target": "game/leaf_street/mesh/c_sg_edge.res",
+      "git_blob": "6db44595d06807d7fe6fd8fed7cfe33f2fb8a916",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_sg_post.res",
+      "target": "game/leaf_street/mesh/c_sg_post.res",
+      "git_blob": "bbe49527f3d15ecb3d319d9a24ed7471567e9771",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_sg_red.res",
+      "target": "game/leaf_street/mesh/c_sg_red.res",
+      "git_blob": "5e589b8ff58b5597d31f9e30fd2277b8ab710431",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_sg_white.res",
+      "target": "game/leaf_street/mesh/c_sg_white.res",
+      "git_blob": "3d5b91df2752f0c31d15e1ed1859f97bcb4fb3d1",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_soil.res",
+      "target": "game/leaf_street/mesh/c_soil.res",
+      "git_blob": "8cc8f4b0d9f2a9d0a0b8dfc2bf15ecb8dfb23dc7",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_tact.res",
+      "target": "game/leaf_street/mesh/c_tact.res",
+      "git_blob": "6ba0202ced2f7cc17f8c9409ca16a592b979f0fb",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/c_zebra.res",
+      "target": "game/leaf_street/mesh/c_zebra.res",
+      "git_blob": "dc1ba3acd6030f0b04136cca429421c53ec3e7a7",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_body.res",
+      "target": "game/leaf_street/mesh/d_body.res",
+      "git_blob": "0e2bd1df832a2eee818c08b1bc80096404446bbc",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_bus.res",
+      "target": "game/leaf_street/mesh/d_bus.res",
+      "git_blob": "265075f1cfd4b40ba03f36a1059cfc16247218a2",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_green.res",
+      "target": "game/leaf_street/mesh/d_green.res",
+      "git_blob": "6613cc3dfc8a772be274ef904a87f871beea051c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_kerb.res",
+      "target": "game/leaf_street/mesh/d_kerb.res",
+      "git_blob": "959828d2c9ac5c872895ab3d36a40760e7ca576a",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_kerbside.res",
+      "target": "game/leaf_street/mesh/d_kerbside.res",
+      "git_blob": "d4f2efa79573662190e4ba04811e5aa433a9de74",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_line.res",
+      "target": "game/leaf_street/mesh/d_line.res",
+      "git_blob": "9e249bd84aaf225647fc248eedcbcb5ed9cdbf7c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_medkerb.res",
+      "target": "game/leaf_street/mesh/d_medkerb.res",
+      "git_blob": "99001d83c0c82de4437ee139adf7435defbe1465",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_medside.res",
+      "target": "game/leaf_street/mesh/d_medside.res",
+      "git_blob": "92d054536dde169f3b8e85f28b5d2ccb4422360e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_paint.res",
+      "target": "game/leaf_street/mesh/d_paint.res",
+      "git_blob": "10591cd638af56855d6dd8a41fbf6d77c942af69",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_pave.res",
+      "target": "game/leaf_street/mesh/d_pave.res",
+      "git_blob": "6081f5f1045c4954d2b1e8eb73b10808c37e0440",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_pit.res",
+      "target": "game/leaf_street/mesh/d_pit.res",
+      "git_blob": "37e1ad8fd71dfef75679b274ca988e57939cc571",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_post.res",
+      "target": "game/leaf_street/mesh/d_post.res",
+      "git_blob": "4f163f2bec817e6fd4f0b143a041cc1c9e56be96",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_postw.res",
+      "target": "game/leaf_street/mesh/d_postw.res",
+      "git_blob": "67a0b4eea065b54aeb8d01ba145923ae5a8322f6",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_refuge.res",
+      "target": "game/leaf_street/mesh/d_refuge.res",
+      "git_blob": "6b5197a10e8243add3a83119d3fba4373067e19c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_road.res",
+      "target": "game/leaf_street/mesh/d_road.res",
+      "git_blob": "9beadaf45e0fd70380f3c89f604fae045b173ad4",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_sg_back.res",
+      "target": "game/leaf_street/mesh/d_sg_back.res",
+      "git_blob": "f8ca114d421ef7c37a8664e7b953a92c99963e27",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_sg_blue.res",
+      "target": "game/leaf_street/mesh/d_sg_blue.res",
+      "git_blob": "7cc9f3765a07bc92434264de4e8cae7ed87e1ebc",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_sg_edge.res",
+      "target": "game/leaf_street/mesh/d_sg_edge.res",
+      "git_blob": "5b4b292e402140a28956900d2c5ba2c75be6a194",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_sg_post.res",
+      "target": "game/leaf_street/mesh/d_sg_post.res",
+      "git_blob": "61003cfab4f6b2c8213ffe543b78880d6235fb04",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_sg_u.res",
+      "target": "game/leaf_street/mesh/d_sg_u.res",
+      "git_blob": "644b46358ef4279e08698f411905868a66e7f497",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_sg_white.res",
+      "target": "game/leaf_street/mesh/d_sg_white.res",
+      "git_blob": "d8f8ed55a4a18c97beb6ea684fba44a45510b24c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_soil.res",
+      "target": "game/leaf_street/mesh/d_soil.res",
+      "git_blob": "d502cb577514610d44c54d907ebe6f370e623cf9",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_soil_2.res",
+      "target": "game/leaf_street/mesh/d_soil_2.res",
+      "git_blob": "978a57b1cbc668ffb18ffd422066e32a432f2835",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_stop.res",
+      "target": "game/leaf_street/mesh/d_stop.res",
+      "git_blob": "df2c1f84069e7080ea65b35eaa2ce866fc7ed1ec",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_tact.res",
+      "target": "game/leaf_street/mesh/d_tact.res",
+      "git_blob": "a287c035ae8431bec634797408c1f140d4acb089",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/d_zebra.res",
+      "target": "game/leaf_street/mesh/d_zebra.res",
+      "git_blob": "e8bce3427b37de86f7dc553432a09b149cab2a59",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_body.res",
+      "target": "game/leaf_street/mesh/e_body.res",
+      "git_blob": "03b196b1b50726d053d900b87002261c65de644e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_green.res",
+      "target": "game/leaf_street/mesh/e_green.res",
+      "git_blob": "0aa84618ef26686548125a356c809371aad47391",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_islkerb.res",
+      "target": "game/leaf_street/mesh/e_islkerb.res",
+      "git_blob": "0c44845e5135b7dce873cf98d134d51520260030",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_islpave.res",
+      "target": "game/leaf_street/mesh/e_islpave.res",
+      "git_blob": "9a6c317a656c300e554827dac54508658ec95520",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_islside.res",
+      "target": "game/leaf_street/mesh/e_islside.res",
+      "git_blob": "be2ae63370a2b92e5335fb8ed7257d74657fcdfc",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_kerb.res",
+      "target": "game/leaf_street/mesh/e_kerb.res",
+      "git_blob": "da2d300391fb79d037d1fe3fbac2c11e3e621ea1",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_kerbside.res",
+      "target": "game/leaf_street/mesh/e_kerbside.res",
+      "git_blob": "7bd638354e791bb19d20ddd97cfcaa0d7959fd54",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_lane.res",
+      "target": "game/leaf_street/mesh/e_lane.res",
+      "git_blob": "13f7ba13c78f7a214280d533ca3d6bf19060e62b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_lane_2.res",
+      "target": "game/leaf_street/mesh/e_lane_2.res",
+      "git_blob": "65ddaae51580d88f3e0e2c4bf6818ebb9ece8759",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_lane_3.res",
+      "target": "game/leaf_street/mesh/e_lane_3.res",
+      "git_blob": "5ded346ef2407388a52f1a5d2d73efb1642f5b52",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_lane_4.res",
+      "target": "game/leaf_street/mesh/e_lane_4.res",
+      "git_blob": "3c70ebe9080b0d5e502c92642e9dbebef1127273",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_lane_5.res",
+      "target": "game/leaf_street/mesh/e_lane_5.res",
+      "git_blob": "83f9c56cc3f495525e830cb2faadd0b2dad5f115",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_lane_6.res",
+      "target": "game/leaf_street/mesh/e_lane_6.res",
+      "git_blob": "be34bcfcaa6ba772833469318e115a886ef6267c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_line.res",
+      "target": "game/leaf_street/mesh/e_line.res",
+      "git_blob": "b5ebc2788875087fa9158567719b8577761615d1",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_medkerb.res",
+      "target": "game/leaf_street/mesh/e_medkerb.res",
+      "git_blob": "b9311faff40f49b5c1861e53272e2bc8dee42bf0",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_medside.res",
+      "target": "game/leaf_street/mesh/e_medside.res",
+      "git_blob": "14432578ac10cbbd55942157268bcb65abb0ffb7",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_paint.res",
+      "target": "game/leaf_street/mesh/e_paint.res",
+      "git_blob": "7f05c8c9e4ac52b1a1df8c2d55571b0090a6d5ce",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_pave.res",
+      "target": "game/leaf_street/mesh/e_pave.res",
+      "git_blob": "31fb47042d539a93d97f090712eefad0318d2a96",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_pit.res",
+      "target": "game/leaf_street/mesh/e_pit.res",
+      "git_blob": "5ba36a8f7b535663fd7a99112d4c6673d3cf2311",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_post.res",
+      "target": "game/leaf_street/mesh/e_post.res",
+      "git_blob": "e012814fb510964c277e1944d34e5861ec6e6ad8",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_postw.res",
+      "target": "game/leaf_street/mesh/e_postw.res",
+      "git_blob": "2a0c23aa4ac902771f75ae0e6a4bb19c1ecd8d84",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_refuge.res",
+      "target": "game/leaf_street/mesh/e_refuge.res",
+      "git_blob": "2e2a7ea0edaf31ed350a599b577104aff5442fae",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_road.res",
+      "target": "game/leaf_street/mesh/e_road.res",
+      "git_blob": "7456e6121c59b7a60929431eba33d60d2b15e2e5",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_sg_back.res",
+      "target": "game/leaf_street/mesh/e_sg_back.res",
+      "git_blob": "58eb0f31ab787fa570028cecb53984b546865aeb",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_sg_edge.res",
+      "target": "game/leaf_street/mesh/e_sg_edge.res",
+      "git_blob": "9e7a21954d0aec36834f59b5a64ce154e9b38dc7",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_sg_post.res",
+      "target": "game/leaf_street/mesh/e_sg_post.res",
+      "git_blob": "8b98e7c3e59ffc0d2f1392dbe5f1cb74a496cdca",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_sg_red.res",
+      "target": "game/leaf_street/mesh/e_sg_red.res",
+      "git_blob": "4cfb9113d943127021c8b1c59d70ad4b9c31ea48",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_sg_white.res",
+      "target": "game/leaf_street/mesh/e_sg_white.res",
+      "git_blob": "eecd11a61b65b91998a89991308cf7140f1b1553",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_soil.res",
+      "target": "game/leaf_street/mesh/e_soil.res",
+      "git_blob": "f9e0a0c9b703fec34ea979a8c14f321f6dc00cda",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_soil_2.res",
+      "target": "game/leaf_street/mesh/e_soil_2.res",
+      "git_blob": "1edf8cd33c7361d6d908813c425f4111967068a9",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_tact.res",
+      "target": "game/leaf_street/mesh/e_tact.res",
+      "git_blob": "dd0a62f0afbf19e45f47d9ce0476da9fa9249a8c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/e_zebra.res",
+      "target": "game/leaf_street/mesh/e_zebra.res",
+      "git_blob": "ef419e66aa84d965c0e6f1f2931337dbe75ec5d5",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_body.res",
+      "target": "game/leaf_street/mesh/f_body.res",
+      "git_blob": "c04d1e658b5d8389f99495adb55138e526ab8a4f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_bus.res",
+      "target": "game/leaf_street/mesh/f_bus.res",
+      "git_blob": "b9e053621adc552e18321c3cc7ae916aca74b5f0",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_green.res",
+      "target": "game/leaf_street/mesh/f_green.res",
+      "git_blob": "4d4e5e232b5a66dd5d285c87424f2595b696b53e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_kerb.res",
+      "target": "game/leaf_street/mesh/f_kerb.res",
+      "git_blob": "833b9943e49d168a545392d2dc4779421de2b5ec",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_kerbside.res",
+      "target": "game/leaf_street/mesh/f_kerbside.res",
+      "git_blob": "de6da3ecbf29fd585cfe26881f1016c3b9d06835",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_lane.res",
+      "target": "game/leaf_street/mesh/f_lane.res",
+      "git_blob": "9f16c448abb3a320d6c864175b5b2021eed827f0",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_lane_2.res",
+      "target": "game/leaf_street/mesh/f_lane_2.res",
+      "git_blob": "a6722a4d8bb084c59fef1b35f7c76f297d33706d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_lane_3.res",
+      "target": "game/leaf_street/mesh/f_lane_3.res",
+      "git_blob": "9432a56550a1e36183db56c3a8a67cedf6929308",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_lane_4.res",
+      "target": "game/leaf_street/mesh/f_lane_4.res",
+      "git_blob": "da475f20905cce293b64f0e0baa65fdefdc3cc5e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_lane_5.res",
+      "target": "game/leaf_street/mesh/f_lane_5.res",
+      "git_blob": "97fb29717c1de4382395e20eda5a5d47283d1092",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_lane_6.res",
+      "target": "game/leaf_street/mesh/f_lane_6.res",
+      "git_blob": "bdf7c76779f7e766b4262eeccb2478501a5aeab1",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_line.res",
+      "target": "game/leaf_street/mesh/f_line.res",
+      "git_blob": "5f8fc649942e55b5393d02907832721137a5e98b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_medkerb.res",
+      "target": "game/leaf_street/mesh/f_medkerb.res",
+      "git_blob": "57b0984123fc1278a1fbb12bce725dd1844aa18c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_medside.res",
+      "target": "game/leaf_street/mesh/f_medside.res",
+      "git_blob": "f009c8b6e9346cdd978b0e1102bed993e7e3683e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_paint.res",
+      "target": "game/leaf_street/mesh/f_paint.res",
+      "git_blob": "644ad3914fee337a12f04929bade057c60ae87f1",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_pave.res",
+      "target": "game/leaf_street/mesh/f_pave.res",
+      "git_blob": "ffeb6aa1cc60166d4b449109b521870743f2c57b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_post.res",
+      "target": "game/leaf_street/mesh/f_post.res",
+      "git_blob": "a26758afdc1dba5cb1431bc920a76e6143bb2908",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_postw.res",
+      "target": "game/leaf_street/mesh/f_postw.res",
+      "git_blob": "a72e8ef41bd3e8e2302243db6d557dee63ad1235",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_refuge.res",
+      "target": "game/leaf_street/mesh/f_refuge.res",
+      "git_blob": "d318580c5f7fdc154deafcdb58ee6384dc63703c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_road.res",
+      "target": "game/leaf_street/mesh/f_road.res",
+      "git_blob": "1c73dc6398dd4a767919c09f84d15a58228071a6",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_soil.res",
+      "target": "game/leaf_street/mesh/f_soil.res",
+      "git_blob": "c2eae20f7c20087899a1d6c5e05479121c99f5a5",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_stop.res",
+      "target": "game/leaf_street/mesh/f_stop.res",
+      "git_blob": "4a78cdfb034d28a8eee7bdfeddad0ba79137b65f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_tact.res",
+      "target": "game/leaf_street/mesh/f_tact.res",
+      "git_blob": "ba4c9a739b30f7cc38ebc26cc007b23f96f8f3a0",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/f_zebra.res",
+      "target": "game/leaf_street/mesh/f_zebra.res",
+      "git_blob": "b2d73a365ae9f5b6904a72c372197cd491b7e5bf",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_body.res",
+      "target": "game/leaf_street/mesh/g_body.res",
+      "git_blob": "d7088e94996a98a619565aef869065d0fa13edaa",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_green.res",
+      "target": "game/leaf_street/mesh/g_green.res",
+      "git_blob": "b4e75e152240b714ab92ab63e8c047404e283aa2",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_kerb.res",
+      "target": "game/leaf_street/mesh/g_kerb.res",
+      "git_blob": "f3501f62647bf00eedf0dd980db13e97f62beb83",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_kerbside.res",
+      "target": "game/leaf_street/mesh/g_kerbside.res",
+      "git_blob": "d37a5a2f3947bd8858b9f2a83d07e74a6374150a",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_lane.res",
+      "target": "game/leaf_street/mesh/g_lane.res",
+      "git_blob": "caf5009319cb0ec322c915407a894adb0bc2514d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_lane_2.res",
+      "target": "game/leaf_street/mesh/g_lane_2.res",
+      "git_blob": "7b4805adc2c2f93ac311688605d0b3fdd31b8e16",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_lane_3.res",
+      "target": "game/leaf_street/mesh/g_lane_3.res",
+      "git_blob": "7fc99191c0dc4c86806cc7be602b339f614952b2",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_lane_4.res",
+      "target": "game/leaf_street/mesh/g_lane_4.res",
+      "git_blob": "c6e2624f7ecf493108ebc99a898b95d9b909b10f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_lane_5.res",
+      "target": "game/leaf_street/mesh/g_lane_5.res",
+      "git_blob": "1599158a9b535861f19e4092188418e3289c935b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_lane_6.res",
+      "target": "game/leaf_street/mesh/g_lane_6.res",
+      "git_blob": "434ded70aff08989a1ef087e5828865f1aa3f7f3",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_lane_7.res",
+      "target": "game/leaf_street/mesh/g_lane_7.res",
+      "git_blob": "3cad421ce1f8086deee512ee015b6a902fa7601e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_lane_8.res",
+      "target": "game/leaf_street/mesh/g_lane_8.res",
+      "git_blob": "229692923aa096e5c48fcf04163d1ac793ba1291",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_line.res",
+      "target": "game/leaf_street/mesh/g_line.res",
+      "git_blob": "e90fa36301dbd79fde4b2cc5f0426ab697c939dd",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_medkerb.res",
+      "target": "game/leaf_street/mesh/g_medkerb.res",
+      "git_blob": "e20cb3e49f6f3c3f5fb56ee73f27884bb596eb6d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_medside.res",
+      "target": "game/leaf_street/mesh/g_medside.res",
+      "git_blob": "f0aa749c7733abd8b92d4baa3b28777b9306f24b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_newhedge.res",
+      "target": "game/leaf_street/mesh/g_newhedge.res",
+      "git_blob": "ec0fcdb2a7d0a5edf05ac4153f626aa29f95305e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_newhedge_2.res",
+      "target": "game/leaf_street/mesh/g_newhedge_2.res",
+      "git_blob": "79776c47be0241db3534a643889f5c60934e1965",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_paint.res",
+      "target": "game/leaf_street/mesh/g_paint.res",
+      "git_blob": "27a8c55d6f4b358b8a5b53bed49237f26c6928e7",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_pave.res",
+      "target": "game/leaf_street/mesh/g_pave.res",
+      "git_blob": "f1fb9f6ebf415f83594c1df6628c5be8d9628253",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_post.res",
+      "target": "game/leaf_street/mesh/g_post.res",
+      "git_blob": "6587e3082e81d04492f3a643fec2f20effd305df",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_postw.res",
+      "target": "game/leaf_street/mesh/g_postw.res",
+      "git_blob": "6c1de1932c260696d473d0c7fe5c0676225b635b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_refuge.res",
+      "target": "game/leaf_street/mesh/g_refuge.res",
+      "git_blob": "b2332001a9d8497455471d18e0c91245b4f3b871",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_road.res",
+      "target": "game/leaf_street/mesh/g_road.res",
+      "git_blob": "5a8b4bd79e0e700a92a58ba0cb0f5186a0054feb",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_sg_back.res",
+      "target": "game/leaf_street/mesh/g_sg_back.res",
+      "git_blob": "d18c8c512f2e9418153a17781ad4a63bef38b85c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_sg_edge.res",
+      "target": "game/leaf_street/mesh/g_sg_edge.res",
+      "git_blob": "de47a3bdf5124d46028f49000d8a659296d2d90b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_sg_post.res",
+      "target": "game/leaf_street/mesh/g_sg_post.res",
+      "git_blob": "8992bdcf404158de2f0db7d34a8d7012791a2157",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_sg_red.res",
+      "target": "game/leaf_street/mesh/g_sg_red.res",
+      "git_blob": "7e4b46b2781d30857f806bcf45991925ce640970",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_sg_white.res",
+      "target": "game/leaf_street/mesh/g_sg_white.res",
+      "git_blob": "6313dc48cb3272d7087832985ec350726e173714",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_soil.res",
+      "target": "game/leaf_street/mesh/g_soil.res",
+      "git_blob": "044f79f388168016b7433d65d1ea685069495a80",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_tact.res",
+      "target": "game/leaf_street/mesh/g_tact.res",
+      "git_blob": "84c282320f58b0b34d22a22d4ce58b2e980ab7c1",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/g_zebra.res",
+      "target": "game/leaf_street/mesh/g_zebra.res",
+      "git_blob": "9db29a977dc412f9c0db474bf05582198ad50712",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_body.res",
+      "target": "game/leaf_street/mesh/h_body.res",
+      "git_blob": "8be8499c45f02dce5fcc309581cb725781a2c6bf",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_bus.res",
+      "target": "game/leaf_street/mesh/h_bus.res",
+      "git_blob": "ebfe7fa053c9b0296f3b7323ec1bed9c2838b7ad",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_green.res",
+      "target": "game/leaf_street/mesh/h_green.res",
+      "git_blob": "27b7d3f13d260f655b2b37f6f2a45f1f726d4b8e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_kerb.res",
+      "target": "game/leaf_street/mesh/h_kerb.res",
+      "git_blob": "92b5b466a6a1be30604b83ce88dd6a98e45d3c4f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_kerbside.res",
+      "target": "game/leaf_street/mesh/h_kerbside.res",
+      "git_blob": "2409a2f56c6cbd606f1dc00cb81b370966c5ca8d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_lane.res",
+      "target": "game/leaf_street/mesh/h_lane.res",
+      "git_blob": "030ce2e3e29bf200e1eb39870e8b2f4377823616",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_lane_2.res",
+      "target": "game/leaf_street/mesh/h_lane_2.res",
+      "git_blob": "e5a711b14b13f35f61b423602e4d8d4a38747d4b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_lane_3.res",
+      "target": "game/leaf_street/mesh/h_lane_3.res",
+      "git_blob": "15ba1d1c2babb0d9eba63e32ba982863d1c53c86",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_lane_4.res",
+      "target": "game/leaf_street/mesh/h_lane_4.res",
+      "git_blob": "8a0b0948796f06e998989c116af8f0fdd422813d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_lane_5.res",
+      "target": "game/leaf_street/mesh/h_lane_5.res",
+      "git_blob": "8379bd7fa827d4b36641beb8a670fa47ee028a2c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_lane_6.res",
+      "target": "game/leaf_street/mesh/h_lane_6.res",
+      "git_blob": "9a21b919faca499a9c277b50650bd20f96f1f854",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_line.res",
+      "target": "game/leaf_street/mesh/h_line.res",
+      "git_blob": "2a8cc3e746ce06ee64eb0d2e333715621ea98fcb",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_medkerb.res",
+      "target": "game/leaf_street/mesh/h_medkerb.res",
+      "git_blob": "3e6ecfd6d068b7ba27809b9b9f672734036fe467",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_medside.res",
+      "target": "game/leaf_street/mesh/h_medside.res",
+      "git_blob": "e35c54b23810cec82a839b1f8a167c7cbaacdfff",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_newhedge.res",
+      "target": "game/leaf_street/mesh/h_newhedge.res",
+      "git_blob": "4f9878040d7d7696cda264d5564249dd85adac83",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_newhedge_2.res",
+      "target": "game/leaf_street/mesh/h_newhedge_2.res",
+      "git_blob": "9f6198964fd4093b2b3e6906df592baaf5d5f953",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_paint.res",
+      "target": "game/leaf_street/mesh/h_paint.res",
+      "git_blob": "af8fe479410d64f169ade5c15697aef8b314c4b5",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_pave.res",
+      "target": "game/leaf_street/mesh/h_pave.res",
+      "git_blob": "f5c2dea66668169359d72eeb93664764834dcc4d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_pit.res",
+      "target": "game/leaf_street/mesh/h_pit.res",
+      "git_blob": "b5e42e02e21b57aae31359ed25b4427d6a07fbe3",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_road.res",
+      "target": "game/leaf_street/mesh/h_road.res",
+      "git_blob": "845aa1a34496520e148317c3df5457320231c6c7",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_sg_back.res",
+      "target": "game/leaf_street/mesh/h_sg_back.res",
+      "git_blob": "61a666e93f65a68a9168b1324e0e748e1f7bb8ed",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_sg_edge.res",
+      "target": "game/leaf_street/mesh/h_sg_edge.res",
+      "git_blob": "e06625269c359a90c9909d03ea9370ae7f048aa0",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_sg_post.res",
+      "target": "game/leaf_street/mesh/h_sg_post.res",
+      "git_blob": "23963a0521ee1e70792f959edff7d713f8dbf6bb",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_sg_red.res",
+      "target": "game/leaf_street/mesh/h_sg_red.res",
+      "git_blob": "fc1dee0aac956239407f78a25220d9de7fd07d56",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_sg_white.res",
+      "target": "game/leaf_street/mesh/h_sg_white.res",
+      "git_blob": "be4bea8ca2a6e3d26e592540480312b1696414d6",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_soil.res",
+      "target": "game/leaf_street/mesh/h_soil.res",
+      "git_blob": "6e168cbd12543eca72656f8942970f3d6a07fbc1",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_soil_2.res",
+      "target": "game/leaf_street/mesh/h_soil_2.res",
+      "git_blob": "369bd39a355dc8bfff6ff7bd3c8bb044399b83cf",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/h_tact.res",
+      "target": "game/leaf_street/mesh/h_tact.res",
+      "git_blob": "96e0c943326380c87503278948fc1382183891f4",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/hedge_leaf.res",
+      "target": "game/leaf_street/mesh/hedge_leaf.res",
+      "git_blob": "e77b6b7593c606f2207e508c6facc6a1345c7e65",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_body.res",
+      "target": "game/leaf_street/mesh/i_body.res",
+      "git_blob": "0432569493b7cc387b1bcfd6101ec10dc1f37e0b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_bus.res",
+      "target": "game/leaf_street/mesh/i_bus.res",
+      "git_blob": "3a61d77f1e13715c5f7f9d077f9337cbb29dbd0d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_green.res",
+      "target": "game/leaf_street/mesh/i_green.res",
+      "git_blob": "3f6226c38b0c7fdde45c18819a007c8fe2ab54fd",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_kerb.res",
+      "target": "game/leaf_street/mesh/i_kerb.res",
+      "git_blob": "a86dcb9b1744c0585ec19354c390e806685d887e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_kerbside.res",
+      "target": "game/leaf_street/mesh/i_kerbside.res",
+      "git_blob": "c07a37fb9a50cfe16d25399dd54ba5547a33cfeb",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_lane.res",
+      "target": "game/leaf_street/mesh/i_lane.res",
+      "git_blob": "5279f40bbf5938d2f5162a040b8f5e2d0d74c698",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_lane_2.res",
+      "target": "game/leaf_street/mesh/i_lane_2.res",
+      "git_blob": "b446d59f41b075014ea5229d2ef3da7bc721a2f6",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_lane_3.res",
+      "target": "game/leaf_street/mesh/i_lane_3.res",
+      "git_blob": "9be52d20f9d57d5bda3369ff12ce941d66a71721",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_lane_4.res",
+      "target": "game/leaf_street/mesh/i_lane_4.res",
+      "git_blob": "c1e5bbc389bb54208a234d5d384caf9aaed2755e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_lane_5.res",
+      "target": "game/leaf_street/mesh/i_lane_5.res",
+      "git_blob": "2cd03b43e14023b6a8d6c7624e254e3b63e0b2b8",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_lane_6.res",
+      "target": "game/leaf_street/mesh/i_lane_6.res",
+      "git_blob": "1afe1c3b933466696c8c9302ee0aef4ab5c529ce",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_line.res",
+      "target": "game/leaf_street/mesh/i_line.res",
+      "git_blob": "22b58ca86943b1ef068e17b2f1db12a54c612e81",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_medkerb.res",
+      "target": "game/leaf_street/mesh/i_medkerb.res",
+      "git_blob": "b853b4d986ab79de55f94f5c8cc5e032808e325c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_medside.res",
+      "target": "game/leaf_street/mesh/i_medside.res",
+      "git_blob": "68b8fae19523782e2acb4b2ae59148b5e838b307",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_newhedge.res",
+      "target": "game/leaf_street/mesh/i_newhedge.res",
+      "git_blob": "69f8b31ed3ba76d25d642c0481c1d2b8b1c811d7",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_newhedge_2.res",
+      "target": "game/leaf_street/mesh/i_newhedge_2.res",
+      "git_blob": "dd9464de12d43a1dddd677ce52ed9e220f775fed",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_paint.res",
+      "target": "game/leaf_street/mesh/i_paint.res",
+      "git_blob": "627272c1fe5554e37b85ed4132c649e9ba92a63c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_pave.res",
+      "target": "game/leaf_street/mesh/i_pave.res",
+      "git_blob": "8fa726577bf131cd13eb5b4e0b3319cf3378b12e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_pit.res",
+      "target": "game/leaf_street/mesh/i_pit.res",
+      "git_blob": "ef338d0d482a390e3a4bad581c1f2127301cbe13",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_post.res",
+      "target": "game/leaf_street/mesh/i_post.res",
+      "git_blob": "bc33ba6d483d0c20adb8c85f1ad1cd9cb5bacbcc",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_postw.res",
+      "target": "game/leaf_street/mesh/i_postw.res",
+      "git_blob": "9d73cd138622afd7274b205c5391103f081bdffc",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_refuge.res",
+      "target": "game/leaf_street/mesh/i_refuge.res",
+      "git_blob": "43240762f64ac3c03a07865b5fc1b8e2734fbde3",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_road.res",
+      "target": "game/leaf_street/mesh/i_road.res",
+      "git_blob": "244c8bbd711e08e896b598882bb996d824c02a93",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_soil.res",
+      "target": "game/leaf_street/mesh/i_soil.res",
+      "git_blob": "3df054bfa9e3cdf120095363b09e9d50f4b8b9f2",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_soil_2.res",
+      "target": "game/leaf_street/mesh/i_soil_2.res",
+      "git_blob": "51915e19f49dde5c4856fde3cecfccc4b78bb485",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_stop.res",
+      "target": "game/leaf_street/mesh/i_stop.res",
+      "git_blob": "65c51616420b7ac43a8d7b8c6390921de4895a53",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_tact.res",
+      "target": "game/leaf_street/mesh/i_tact.res",
+      "git_blob": "16620d609ce91c6a0444b78872b759cb23d8dbcf",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/i_zebra.res",
+      "target": "game/leaf_street/mesh/i_zebra.res",
+      "git_blob": "b923dd79eb3098a682d98f5a05ff52a07f3a3af5",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_body.res",
+      "target": "game/leaf_street/mesh/j_body.res",
+      "git_blob": "44747bdba50a70eb527b4a57e1d7c4cf86a4c8ad",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_bus.res",
+      "target": "game/leaf_street/mesh/j_bus.res",
+      "git_blob": "27d4a896cbf2658954757a9560af2c8e14822236",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_green.res",
+      "target": "game/leaf_street/mesh/j_green.res",
+      "git_blob": "b5d2289685b27add57a45da013464825790c74d5",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_kerb.res",
+      "target": "game/leaf_street/mesh/j_kerb.res",
+      "git_blob": "d4f2b4c032871e647173568b0e0c88a9ec191a7f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_kerbside.res",
+      "target": "game/leaf_street/mesh/j_kerbside.res",
+      "git_blob": "e0b923f8f83bd087d758f15be3e1c4686a60c5b4",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_lane.res",
+      "target": "game/leaf_street/mesh/j_lane.res",
+      "git_blob": "b483039af82da0b6bf67ea54a4d4bd05b0daf6ba",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_lane_2.res",
+      "target": "game/leaf_street/mesh/j_lane_2.res",
+      "git_blob": "af4a204c09cec8a19ff3feb5ce323eff82250d45",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_lane_3.res",
+      "target": "game/leaf_street/mesh/j_lane_3.res",
+      "git_blob": "e29851943d0a6d22f7999ceb0a11698cb2d5eb01",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_lane_4.res",
+      "target": "game/leaf_street/mesh/j_lane_4.res",
+      "git_blob": "20616b3a7047642a8587cd7b819891f95129e6df",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_lane_5.res",
+      "target": "game/leaf_street/mesh/j_lane_5.res",
+      "git_blob": "8f86b3b5b5ed57be4369cf3b39a133149de51924",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_lane_6.res",
+      "target": "game/leaf_street/mesh/j_lane_6.res",
+      "git_blob": "926e9410ed58849df51917efc6e8287014df4486",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_line.res",
+      "target": "game/leaf_street/mesh/j_line.res",
+      "git_blob": "c6f2dbc08f5e8ae33d78ad976af14968b5ca3d5c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_medkerb.res",
+      "target": "game/leaf_street/mesh/j_medkerb.res",
+      "git_blob": "42fe106d8a6b90bc4645eb0847be1feecfbaad8e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_medside.res",
+      "target": "game/leaf_street/mesh/j_medside.res",
+      "git_blob": "ede803a4d1aaf81c8f52fef5377fd5b961143ab7",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_newhedge.res",
+      "target": "game/leaf_street/mesh/j_newhedge.res",
+      "git_blob": "fd4e0c4939ade918e24d025f57e8a5721331c7bb",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_newhedge_2.res",
+      "target": "game/leaf_street/mesh/j_newhedge_2.res",
+      "git_blob": "47b86c266d470dc48a5cc59a3fc414666b8b1644",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_paint.res",
+      "target": "game/leaf_street/mesh/j_paint.res",
+      "git_blob": "81198ffd59e783a888a87ad31aa9ed883bbe0e3a",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_pave.res",
+      "target": "game/leaf_street/mesh/j_pave.res",
+      "git_blob": "c462846c47b652f15e726b168d173711f814f70b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_pit.res",
+      "target": "game/leaf_street/mesh/j_pit.res",
+      "git_blob": "4fe0d37d1e65786a0bdd7db2302e22037d12220c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_road.res",
+      "target": "game/leaf_street/mesh/j_road.res",
+      "git_blob": "eeab29457123bc239b8fe5908ceb507a9f9dfb16",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_sg_back.res",
+      "target": "game/leaf_street/mesh/j_sg_back.res",
+      "git_blob": "e86165b993ca8e3b8ededda79a995f7f91cff544",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_sg_edge.res",
+      "target": "game/leaf_street/mesh/j_sg_edge.res",
+      "git_blob": "2b7183a73e900e0185278a4643aac902b8925827",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_sg_post.res",
+      "target": "game/leaf_street/mesh/j_sg_post.res",
+      "git_blob": "3b2fafdfdff163822f3acb02cecb260e0739572d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_sg_red.res",
+      "target": "game/leaf_street/mesh/j_sg_red.res",
+      "git_blob": "3c22a671287f9a089852e7d30ba4c423e6c5d98c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_sg_white.res",
+      "target": "game/leaf_street/mesh/j_sg_white.res",
+      "git_blob": "c24b5361131984c3623f352ba1abba351f20ea6d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_soil.res",
+      "target": "game/leaf_street/mesh/j_soil.res",
+      "git_blob": "e3ad3d0ec6c304e4cb7094390add4ac672364adc",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_soil_2.res",
+      "target": "game/leaf_street/mesh/j_soil_2.res",
+      "git_blob": "8fa558c0714eea4da448f047457e83f5077ec53d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/j_tact.res",
+      "target": "game/leaf_street/mesh/j_tact.res",
+      "git_blob": "f8b1f30a7a23298c99605ee55e3cfb4593654603",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_body.res",
+      "target": "game/leaf_street/mesh/k_body.res",
+      "git_blob": "1368df54fca0ca683aaf4d01baa77472ee706c0e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_green.res",
+      "target": "game/leaf_street/mesh/k_green.res",
+      "git_blob": "32073cf77fa39fe1590c744c2f5220b36cd4eac6",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_kerb.res",
+      "target": "game/leaf_street/mesh/k_kerb.res",
+      "git_blob": "19dfeb8e26baf33d33db3a813292eab356afc3b8",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_kerbside.res",
+      "target": "game/leaf_street/mesh/k_kerbside.res",
+      "git_blob": "d15ca9078f4c1f3b7f89e384218735db5a84a3d2",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_lane.res",
+      "target": "game/leaf_street/mesh/k_lane.res",
+      "git_blob": "98f09843ba7905b637368788597680255a5d4010",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_lane_2.res",
+      "target": "game/leaf_street/mesh/k_lane_2.res",
+      "git_blob": "10afd991d4b95088accc8a1a3e7cef574bb9fa77",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_lane_3.res",
+      "target": "game/leaf_street/mesh/k_lane_3.res",
+      "git_blob": "a31fa4d14f6767113a925b1154515dbff6c7b306",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_lane_4.res",
+      "target": "game/leaf_street/mesh/k_lane_4.res",
+      "git_blob": "1b14d75749f6b50bbcf49f6df34f38e6044c9129",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_lane_5.res",
+      "target": "game/leaf_street/mesh/k_lane_5.res",
+      "git_blob": "a69f84ce046a682c973a0754635d71f2f19b9063",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_lane_6.res",
+      "target": "game/leaf_street/mesh/k_lane_6.res",
+      "git_blob": "029756d0ff02039b174d3a137128a53e8710e0bb",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_line.res",
+      "target": "game/leaf_street/mesh/k_line.res",
+      "git_blob": "989ce283c3fe10b06b65990490adcdb69563dada",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_medkerb.res",
+      "target": "game/leaf_street/mesh/k_medkerb.res",
+      "git_blob": "e1728a777d1cad256359faeea84aab7faf6a6fd0",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_medside.res",
+      "target": "game/leaf_street/mesh/k_medside.res",
+      "git_blob": "f32c002c839b458d386722af36cc11d8b79c83e8",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_paint.res",
+      "target": "game/leaf_street/mesh/k_paint.res",
+      "git_blob": "34f5923ca88940e270c46f7bc809ee43efde1ad7",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_pave.res",
+      "target": "game/leaf_street/mesh/k_pave.res",
+      "git_blob": "e227d0c4e4a9db64118417997df79cb85c14453d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_pit.res",
+      "target": "game/leaf_street/mesh/k_pit.res",
+      "git_blob": "13ecff1a2efe3a1191e61ef9d04ebea518848833",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_post.res",
+      "target": "game/leaf_street/mesh/k_post.res",
+      "git_blob": "448cd7456bf8cfd21b165b3e10d0c945a6d21b75",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_postw.res",
+      "target": "game/leaf_street/mesh/k_postw.res",
+      "git_blob": "d245edba42247ddae88d621d223407106eaeaa68",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_refuge.res",
+      "target": "game/leaf_street/mesh/k_refuge.res",
+      "git_blob": "52bc5db808b677bda87c2e89b8e0275bd7e2f460",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_road.res",
+      "target": "game/leaf_street/mesh/k_road.res",
+      "git_blob": "af23b5c9d7a54025b0bddcaf25c4a1a6dd8db4da",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_road_2.res",
+      "target": "game/leaf_street/mesh/k_road_2.res",
+      "git_blob": "b8fe21b0a5bf90b5265449b789b54e57a0ce9bd7",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_road_3.res",
+      "target": "game/leaf_street/mesh/k_road_3.res",
+      "git_blob": "a78c1b7acd8fd95f9330b7fc7adc4a7f125993e4",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_road_4.res",
+      "target": "game/leaf_street/mesh/k_road_4.res",
+      "git_blob": "51825e361a86090a4f348920851f1206d83ecbc2",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_road_5.res",
+      "target": "game/leaf_street/mesh/k_road_5.res",
+      "git_blob": "7c75d9fb8c0f5feee2330d3f418a15d11d6254f2",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_sg_back.res",
+      "target": "game/leaf_street/mesh/k_sg_back.res",
+      "git_blob": "cc7e215287c69010434afdd35fff4cf65e85233c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_sg_edge.res",
+      "target": "game/leaf_street/mesh/k_sg_edge.res",
+      "git_blob": "20dbae45234b0d3e7bbaf7e71268bf786d390ac3",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_sg_post.res",
+      "target": "game/leaf_street/mesh/k_sg_post.res",
+      "git_blob": "11c052e26b3446582183b54682b25ae50ceb1dfb",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_sg_red.res",
+      "target": "game/leaf_street/mesh/k_sg_red.res",
+      "git_blob": "7bc50c278f4e9b06c756f6d0b358936e5f0a4729",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_sg_white.res",
+      "target": "game/leaf_street/mesh/k_sg_white.res",
+      "git_blob": "bf57819618a0c0ac35dc758b42501d4071bae4af",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_soil.res",
+      "target": "game/leaf_street/mesh/k_soil.res",
+      "git_blob": "0d2b0ac4514578e610f980c874de85104f3c97bd",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_soil_2.res",
+      "target": "game/leaf_street/mesh/k_soil_2.res",
+      "git_blob": "483129e5100b2aee3754e53c3b9c0fd8fe334800",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_stop.res",
+      "target": "game/leaf_street/mesh/k_stop.res",
+      "git_blob": "0b370fa2bc5fc2299426f644d297403120a42ed1",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_tact.res",
+      "target": "game/leaf_street/mesh/k_tact.res",
+      "git_blob": "ec62bb8895030ee4fa26d911b39c8e26a37d0f38",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/mesh/k_zebra.res",
+      "target": "game/leaf_street/mesh/k_zebra.res",
+      "git_blob": "b2856e4689d198b6a368b8cab79345961c415f01",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/part_a.tscn",
+      "target": "game/leaf_street/part_a.tscn",
+      "git_blob": "c5926b90eaad13065171a392a756fc29d20b33d2",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/part_b.tscn",
+      "target": "game/leaf_street/part_b.tscn",
+      "git_blob": "4633fb15f4c3c1f82e7c22770eff041da3187534",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/part_c.tscn",
+      "target": "game/leaf_street/part_c.tscn",
+      "git_blob": "b1a07c9ebf089e7075a96a46ee6f2e3afa707c2d",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/part_d.tscn",
+      "target": "game/leaf_street/part_d.tscn",
+      "git_blob": "87cbdc3861f8c0cd5a2db869ef105ff226271179",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/part_e.tscn",
+      "target": "game/leaf_street/part_e.tscn",
+      "git_blob": "7124e024a168778004f54272dd28b5c0ad19b22f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/part_f.tscn",
+      "target": "game/leaf_street/part_f.tscn",
+      "git_blob": "2980bf89fd1005e4bb82d5ed5e692d3ac41cfa2c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/part_g.tscn",
+      "target": "game/leaf_street/part_g.tscn",
+      "git_blob": "d9baedbd9d2163820e11579e3d77b725707e1392",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/part_h.tscn",
+      "target": "game/leaf_street/part_h.tscn",
+      "git_blob": "7ee76e691a9ee73493108444cbcbbe99101b7306",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/part_i.tscn",
+      "target": "game/leaf_street/part_i.tscn",
+      "git_blob": "a162256f9983ec93f8418a00af324a56378fd87e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/part_j.tscn",
+      "target": "game/leaf_street/part_j.tscn",
+      "git_blob": "6dd1cd26bdfeb3382835180e17606c44e9d7d837",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/part_k.tscn",
+      "target": "game/leaf_street/part_k.tscn",
+      "git_blob": "34af1c6322d28ce84bd182484d1928b9f2ed18a1",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/站前街四车道/模型/leaf_street/street.gdshader",
+      "target": "game/leaf_street/street.gdshader",
+      "git_blob": "608cf59a4f7ba748e32f0e219bd6774443786211",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/clock_square.gd",
+      "target": "game/leaf_clock/clock_square.gd",
+      "git_blob": "be8c55976e77d087eb67414dd1d3ae7f41f96d13",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/clock_square.gd.uid",
+      "target": "game/leaf_clock/clock_square.gd.uid",
+      "git_blob": "303909adca8224e78cec83a9eb1929d296e91232",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/clock_square.tscn",
+      "target": "game/leaf_clock/clock_square.tscn",
+      "git_blob": "9928615882bf1e18141ae7a93d35403eb650ddca",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/clock.gdshader",
+      "target": "game/leaf_clock/materials/clock.gdshader",
+      "git_blob": "cdd653cf8c7465de53a048a2f72b2b80f697a6fd",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/clock.gdshader.uid",
+      "target": "game/leaf_clock/materials/clock.gdshader.uid",
+      "git_blob": "0d8071a0cd389c39d92d025361cb604ddc40b315",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/day_night.gdshaderinc",
+      "target": "game/leaf_clock/materials/day_night.gdshaderinc",
+      "git_blob": "a303632d35954d7209c255bf9664343d59c68b30",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/day_night.gdshaderinc.uid",
+      "target": "game/leaf_clock/materials/day_night.gdshaderinc.uid",
+      "git_blob": "fa54fdff8f2e1523fd1f9eef130e8f04de4ec53b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/leaf_card.png",
+      "target": "game/leaf_clock/materials/leaf_card.png",
+      "git_blob": "2de40ea5c7f14efb34b72f42bc54c49fbd24f71c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/leaf_card.png.import",
+      "target": "game/leaf_clock/materials/leaf_card.png.import",
+      "git_blob": "5b856095c936ce2034972c7d009ba17a04fe7259",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/leaf_plain.gdshader",
+      "target": "game/leaf_clock/materials/leaf_plain.gdshader",
+      "git_blob": "298a7642cbaaa83ada60f232f851a12187acf3b1",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/leaf_plain.gdshader.uid",
+      "target": "game/leaf_clock/materials/leaf_plain.gdshader.uid",
+      "git_blob": "bbe12826baab768510b8b13572629e9dc536baa0",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/palette.gdshaderinc",
+      "target": "game/leaf_clock/materials/palette.gdshaderinc",
+      "git_blob": "baa99aa56cdfdc5abed4ab1259e5180deaa48091",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/palette.gdshaderinc.uid",
+      "target": "game/leaf_clock/materials/palette.gdshaderinc.uid",
+      "git_blob": "0e4bd51b514e298e4c383e818f5e43176f53963c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/relative.gdshaderinc",
+      "target": "game/leaf_clock/materials/relative.gdshaderinc",
+      "git_blob": "99f44789da2d337d00fe9fcc796d1b44bd8d3f80",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/materials/relative.gdshaderinc.uid",
+      "target": "game/leaf_clock/materials/relative.gdshaderinc.uid",
+      "git_blob": "b5a9efa6e8cfe172fb684ccbafe497e98a8327dd",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/bell.glb",
+      "target": "game/leaf_clock/model/bell.glb",
+      "git_blob": "72ebd78929b9dee153b6d8d96d2512b3f739d139",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/bell.glb.import",
+      "target": "game/leaf_clock/model/bell.glb.import",
+      "git_blob": "cb93db5bc5e5fba20a42447575f30767cf80ddbb",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/bench.glb",
+      "target": "game/leaf_clock/model/bench.glb",
+      "git_blob": "5862670be7ec0fa6fedd62df78fe65db7539ad80",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/bench.glb.import",
+      "target": "game/leaf_clock/model/bench.glb.import",
+      "git_blob": "a952defe674dcacede0abc106b9edde480c9bdd0",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/clockwork.glb",
+      "target": "game/leaf_clock/model/clockwork.glb",
+      "git_blob": "69591ee1561dbd6a4d502735b9b764a559bdffe3",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/clockwork.glb.import",
+      "target": "game/leaf_clock/model/clockwork.glb.import",
+      "git_blob": "5db05cf0a6aebcb86f1e7b46c7cd859581e280b8",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/door_left.glb",
+      "target": "game/leaf_clock/model/door_left.glb",
+      "git_blob": "d0494878fabf6a24f3051eb9b5303619f8bcb704",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/door_left.glb.import",
+      "target": "game/leaf_clock/model/door_left.glb.import",
+      "git_blob": "14f07ff4326150754bbd50cde6d9379b542c4095",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/door_right.glb",
+      "target": "game/leaf_clock/model/door_right.glb",
+      "git_blob": "4f244e3636a80db1c766370c476ffead0fc69052",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/door_right.glb.import",
+      "target": "game/leaf_clock/model/door_right.glb.import",
+      "git_blob": "3ccac0c1173abdb65bd70bc6c7cdaaf5cb6ad340",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/flowerbed_1.glb",
+      "target": "game/leaf_clock/model/flowerbed_1.glb",
+      "git_blob": "f76049e7a2074db542fb4911318858f957cbd77e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/flowerbed_1.glb.import",
+      "target": "game/leaf_clock/model/flowerbed_1.glb.import",
+      "git_blob": "ebbe63ed4239b6eb4959ef5c1a84f6219d970143",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/flowerbed_2.glb",
+      "target": "game/leaf_clock/model/flowerbed_2.glb",
+      "git_blob": "30ad9779a043d27a95af74a1e78795e02d260681",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/flowerbed_2.glb.import",
+      "target": "game/leaf_clock/model/flowerbed_2.glb.import",
+      "git_blob": "b60899ebfec828bf02a98a5d3ba374560c8b52ce",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/flowerbed_3.glb",
+      "target": "game/leaf_clock/model/flowerbed_3.glb",
+      "git_blob": "1a9023443bf036e554aaf5cecc8528a48ef46896",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/flowerbed_3.glb.import",
+      "target": "game/leaf_clock/model/flowerbed_3.glb.import",
+      "git_blob": "b11a41629c3a838878ec63196972255be3120484",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/hand_hour.glb",
+      "target": "game/leaf_clock/model/hand_hour.glb",
+      "git_blob": "24ece2f26ec241fe28d500b20b71a4c2f551f528",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/hand_hour.glb.import",
+      "target": "game/leaf_clock/model/hand_hour.glb.import",
+      "git_blob": "9b5d5c413ab960315f1b52d6d08ae1d12a9b6d87",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/hand_minute.glb",
+      "target": "game/leaf_clock/model/hand_minute.glb",
+      "git_blob": "69a7a6cbd30f88f44d9be06547928b06cca13626",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/hand_minute.glb.import",
+      "target": "game/leaf_clock/model/hand_minute.glb.import",
+      "git_blob": "18266a2cdb934f95d3617ca6cf382e57cf02c58c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/leaves_flowerbed_1.res",
+      "target": "game/leaf_clock/model/leaves_flowerbed_1.res",
+      "git_blob": "3b5fdcd4d5985e1a543c299911e07cb88d3133e9",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/leaves_flowerbed_2.res",
+      "target": "game/leaf_clock/model/leaves_flowerbed_2.res",
+      "git_blob": "3a386d5b750ecef34428bf8b3d28da9c874817a6",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/leaves_flowerbed_3.res",
+      "target": "game/leaf_clock/model/leaves_flowerbed_3.res",
+      "git_blob": "35201d4fcb5f5c43eea7728ebd094db6115dcb54",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/leaves_tree_1.res",
+      "target": "game/leaf_clock/model/leaves_tree_1.res",
+      "git_blob": "d3c9e8173b50030ed106af042feac3a333ae2018",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/leaves_tree_2.res",
+      "target": "game/leaf_clock/model/leaves_tree_2.res",
+      "git_blob": "5961e28d7fae3cd68e321e312749cd610e99037b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/leaves_tree_3.res",
+      "target": "game/leaf_clock/model/leaves_tree_3.res",
+      "git_blob": "4be0cf4f35833780eabaa4da130ce5d80483f9d5",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/leaves_tree_4.res",
+      "target": "game/leaf_clock/model/leaves_tree_4.res",
+      "git_blob": "992481a199cb1775b4f4c2efb9fb7b3353303159",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/paving.glb",
+      "target": "game/leaf_clock/model/paving.glb",
+      "git_blob": "21ac7974f01bf436a0c48f4a4e7582ed89c236f9",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/paving.glb.import",
+      "target": "game/leaf_clock/model/paving.glb.import",
+      "git_blob": "b33e73e22a46c7f0050a128c6bc0f09035ecaa5e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/pendulum.glb",
+      "target": "game/leaf_clock/model/pendulum.glb",
+      "git_blob": "d4cab9f58248f875cce16fe7106ea8f7db1b74f7",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/pendulum.glb.import",
+      "target": "game/leaf_clock/model/pendulum.glb.import",
+      "git_blob": "9b6b2a1e33b6c7605b9a23c96637f77bda97467e",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/ring_bench.glb",
+      "target": "game/leaf_clock/model/ring_bench.glb",
+      "git_blob": "661319065bc53654ac0c3c8fafc84ed6e0fb396a",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/ring_bench.glb.import",
+      "target": "game/leaf_clock/model/ring_bench.glb.import",
+      "git_blob": "6a4d4772f7055ed229c6d820a57b0f8cca9d372f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/roof_tiles.glb",
+      "target": "game/leaf_clock/model/roof_tiles.glb",
+      "git_blob": "ca97dc460a8be957c492c086864a501b731812eb",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/roof_tiles.glb.import",
+      "target": "game/leaf_clock/model/roof_tiles.glb.import",
+      "git_blob": "d6c20d9cb296b4aae59bec9ceff69b0cdfe61971",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/stairs_floors.glb",
+      "target": "game/leaf_clock/model/stairs_floors.glb",
+      "git_blob": "bae53c5cb50316a72770eded71030ccf4749cc70",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/stairs_floors.glb.import",
+      "target": "game/leaf_clock/model/stairs_floors.glb.import",
+      "git_blob": "93fdec2799711968dffc5b8b4e5ae83d3f1e39a1",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/tower.glb",
+      "target": "game/leaf_clock/model/tower.glb",
+      "git_blob": "d1c2c2308c7e5d105f1dedfe9cdfe469b8c3df9b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/tower.glb.import",
+      "target": "game/leaf_clock/model/tower.glb.import",
+      "git_blob": "f6149edcbb8f527db0d296b4939d89745fe694a2",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/tree_1.glb",
+      "target": "game/leaf_clock/model/tree_1.glb",
+      "git_blob": "3d90df08b7d17402c1ce779d468ac2d455501dc9",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/tree_1.glb.import",
+      "target": "game/leaf_clock/model/tree_1.glb.import",
+      "git_blob": "d557d3d598c6a5d94036217adcf09138887d05ff",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/tree_2.glb",
+      "target": "game/leaf_clock/model/tree_2.glb",
+      "git_blob": "dcaa30a25cf790f4769966b117a94f300241e229",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/tree_2.glb.import",
+      "target": "game/leaf_clock/model/tree_2.glb.import",
+      "git_blob": "b32bf430c3f71e1b677b9efaf3cb3e1e4012cb06",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/tree_3.glb",
+      "target": "game/leaf_clock/model/tree_3.glb",
+      "git_blob": "0779f425be165fc8d2984c904941e4467f33619f",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/tree_3.glb.import",
+      "target": "game/leaf_clock/model/tree_3.glb.import",
+      "git_blob": "d4155d9e6a664dc57b6c5cebfce1ac9dc2d54118",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/tree_4.glb",
+      "target": "game/leaf_clock/model/tree_4.glb",
+      "git_blob": "8ec1b6fcc7dd2743e0f6e10f656a6f99ad08385b",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/tree_4.glb.import",
+      "target": "game/leaf_clock/model/tree_4.glb.import",
+      "git_blob": "e644f7877cc830caf7d67a7d8504c59e3610a2eb",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/vane.glb",
+      "target": "game/leaf_clock/model/vane.glb",
+      "git_blob": "cd25a8018dcbad48380b0c78391111c3bb40639c",
+      "mode": "100644"
+    },
+    {
+      "source": "docs/design/world/codex/小叶镇/钟楼/模型/leaf_clock/model/vane.glb.import",
+      "target": "game/leaf_clock/model/vane.glb.import",
+      "git_blob": "7e08fa0308645b7e3684755fe1551baaadf6c0e7",
+      "mode": "100644"
+    }
+  ],
+  "author_prerequisites": [
+    {
+      "path": "game/terrain/places/mai_sun.gdshaderinc",
+      "runtime": "007bb4afdb14c87bbcf88b40d960592536885ddf",
+      "author_reference_dc36": "007bb4afdb14c87bbcf88b40d960592536885ddf"
+    },
+    {
+      "path": "game/town/relative.gdshaderinc",
+      "runtime": "99f44789da2d337d00fe9fcc796d1b44bd8d3f80",
+      "author_reference_dc36": "99f44789da2d337d00fe9fcc796d1b44bd8d3f80"
+    },
+    {
+      "path": "game/town/station/shaders/leaf.gdshader",
+      "runtime": "a30ad55c7124c2c56dbf5d7683499e7f066a1d44",
+      "author_reference_dc36": "a30ad55c7124c2c56dbf5d7683499e7f066a1d44"
+    },
+    {
+      "path": "game/town/station/textures/leaf_spray.png",
+      "runtime": "9bb7389a15c5c66a8992f5b43f1d38b087784503",
+      "author_reference_dc36": "9bb7389a15c5c66a8992f5b43f1d38b087784503"
+    }
+  ],
+  "B60_scene_direct_refs": {
+    "a": 36,
+    "b": 47,
+    "c": 31,
+    "d": 27,
+    "e": 33,
+    "f": 25,
+    "g": 32,
+    "h": 29,
+    "i": 29,
+    "j": 29,
+    "k": 35
+  },
+  "B52_scene_direct_refs": 29,
+  "B60_lamp_targets": [
+    {
+      "id": 521,
+      "author_status": "不动",
+      "old_runtime": [
+        8220.83,
+        70.19,
+        7130.52,
+        0,
+        0.0,
+        1,
+        "leaf",
+        8220.83,
+        73.872,
+        7130.52,
+        521
+      ],
+      "target_xz": [
+        8220.871,
+        7130.505
+      ],
+      "offset_m": 0.04365775990530167
+    },
+    {
+      "id": 10379,
+      "author_status": "搬到",
+      "old_runtime": [
+        8247.8,
+        68.9227,
+        7107.5,
+        0,
+        2.932,
+        1.0,
+        "leaf",
+        8247.8,
+        72.605,
+        7107.5,
+        10379
+      ],
+      "target_xz": [
+        8247.795,
+        7107.381
+      ],
+      "offset_m": 0.11910499569672775
+    },
+    {
+      "id": 10715,
+      "author_status": "搬到",
+      "old_runtime": [
+        8250.9,
+        68.9063,
+        7129.18,
+        0,
+        0.0,
+        0.85,
+        "leaf",
+        8250.9,
+        72.591,
+        7129.18,
+        10715
+      ],
+      "target_xz": [
+        8251.047,
+        7129.689
+      ],
+      "offset_m": 0.5298018497516435
+    },
+    {
+      "id": 10378,
+      "author_status": "搬到",
+      "old_runtime": [
+        8266.4,
+        68.6174,
+        7103.6,
+        0,
+        2.939,
+        1.0,
+        "leaf",
+        8266.4,
+        72.299,
+        7103.6,
+        10378
+      ],
+      "target_xz": [
+        8266.39,
+        7103.478
+      ],
+      "offset_m": 0.12240914998510999
+    },
+    {
+      "id": 10377,
+      "author_status": "不动",
+      "old_runtime": [
+        8285.2,
+        68.1904,
+        7099.8,
+        0,
+        2.966,
+        1.0,
+        "leaf",
+        8285.2,
+        71.872,
+        7099.8,
+        10377
+      ],
+      "target_xz": [
+        8285.24,
+        7099.826
+      ],
+      "offset_m": 0.04770744176662595
+    },
+    {
+      "id": 10376,
+      "author_status": "不动",
+      "old_runtime": [
+        8304.3,
+        66.967,
+        7096.3,
+        0,
+        3.004,
+        1.0,
+        "leaf",
+        8304.3,
+        70.613,
+        7096.3,
+        10376
+      ],
+      "target_xz": [
+        8304.322,
+        7096.323
+      ],
+      "offset_m": 0.0318276609263624
+    },
+    {
+      "id": 892,
+      "author_status": "搬到",
+      "old_runtime": [
+        8329.05,
+        65.7236,
+        7090.13,
+        0,
+        0.0,
+        0.85,
+        "leaf",
+        8329.05,
+        68.8533,
+        7090.13,
+        892
+      ],
+      "target_xz": [
+        8328.869,
+        7088.479
+      ],
+      "offset_m": 1.6608919290546849
+    },
+    {
+      "id": 10375,
+      "author_status": "不动",
+      "old_runtime": [
+        8342.4,
+        65.0663,
+        7091.6,
+        0,
+        3.053,
+        1.0,
+        "leaf",
+        8342.4,
+        68.748,
+        7091.6,
+        10375
+      ],
+      "target_xz": [
+        8342.416,
+        7091.564
+      ],
+      "offset_m": 0.03939543120708395
+    },
+    {
+      "id": 10712,
+      "author_status": "搬到",
+      "old_runtime": [
+        8361.2,
+        64.2171,
+        7110.7,
+        0,
+        0.0,
+        0.85,
+        "leaf",
+        8361.2,
+        67.902,
+        7110.7,
+        10712
+      ],
+      "target_xz": [
+        8361.279,
+        7111.564
+      ],
+      "offset_m": 0.8676041724201184
+    },
+    {
+      "id": 10374,
+      "author_status": "不动",
+      "old_runtime": [
+        8361.4,
+        64.0629,
+        7089.9,
+        0,
+        3.066,
+        1.0,
+        "leaf",
+        8361.4,
+        67.745,
+        7089.9,
+        10374
+      ],
+      "target_xz": [
+        8361.348,
+        7089.871
+      ],
+      "offset_m": 0.05953990258591392
+    },
+    {
+      "id": 10373,
+      "author_status": "搬到",
+      "old_runtime": [
+        8380.6,
+        62.8519,
+        7088.5,
+        0,
+        3.095,
+        1.0,
+        "leaf",
+        8380.6,
+        66.585,
+        7088.5,
+        10373
+      ],
+      "target_xz": [
+        8381.447,
+        7085.608
+      ],
+      "offset_m": 3.0134818731823443
+    },
+    {
+      "id": 10372,
+      "author_status": "搬到",
+      "old_runtime": [
+        8399.8,
+        61.9491,
+        7087.7,
+        0,
+        3.117,
+        1.0,
+        "leaf",
+        8399.8,
+        65.63,
+        7087.7,
+        10372
+      ],
+      "target_xz": [
+        8399.7,
+        7084.538
+      ],
+      "offset_m": 3.1635808824813325
+    },
+    {
+      "id": 773,
+      "author_status": "不动",
+      "old_runtime": [
+        8412.129,
+        60.527,
+        7109.103,
+        0,
+        0.0,
+        1,
+        "leaf",
+        8412.129,
+        64.209,
+        7109.103,
+        773
+      ],
+      "target_xz": [
+        8411.689,
+        7108.194
+      ],
+      "offset_m": 1.0098915783388895
+    },
+    {
+      "id": 10371,
+      "author_status": "搬到",
+      "old_runtime": [
+        8434.9,
+        61.4001,
+        7087.26,
+        0,
+        -3.093,
+        1.0,
+        "leaf",
+        8434.9,
+        65.0828,
+        7087.26,
+        10371
+      ],
+      "target_xz": [
+        8433.937,
+        7087.362
+      ],
+      "offset_m": 0.9683868028837791
+    },
+    {
+      "id": 896,
+      "author_status": "不动",
+      "old_runtime": [
+        8462.25,
+        60.5656,
+        7105.67,
+        0,
+        0.0,
+        0.85,
+        "leaf",
+        8462.25,
+        63.6953,
+        7105.67,
+        896
+      ],
+      "target_xz": [
+        8462.257,
+        7105.693
+      ],
+      "offset_m": 0.02404163056036047
+    },
+    {
+      "id": 10370,
+      "author_status": "不动",
+      "old_runtime": [
+        8472.943,
+        60.3834,
+        7088.768,
+        0,
+        -3.026,
+        1.0,
+        "leaf",
+        8472.943,
+        64.0158,
+        7088.768,
+        10370
+      ],
+      "target_xz": [
+        8474.385,
+        7087.38
+      ],
+      "offset_m": 2.0014764550207484
+    },
+    {
+      "id": 10369,
+      "author_status": "搬到",
+      "old_runtime": [
+        8514.8,
+        60.0645,
+        7094.5,
+        0,
+        -2.999,
+        1.0,
+        "leaf",
+        8514.8,
+        63.747,
+        7094.5,
+        10369
+      ],
+      "target_xz": [
+        8514.835,
+        7094.384
+      ],
+      "offset_m": 0.12116517651531086
+    },
+    {
+      "id": 10368,
+      "author_status": "不动",
+      "old_runtime": [
+        8524.79,
+        59.8995,
+        7095.68,
+        0,
+        -3.0,
+        1.0,
+        "leaf",
+        8524.79,
+        63.5796,
+        7095.68,
+        10368
+      ],
+      "target_xz": [
+        8524.754,
+        7095.661
+      ],
+      "offset_m": 0.040706264874255396
+    },
+    {
+      "id": 10367,
+      "author_status": "搬到",
+      "old_runtime": [
+        8552.3,
+        59.8507,
+        7099.9,
+        0,
+        -3.011,
+        1.0,
+        "leaf",
+        8552.3,
+        63.533,
+        7099.9,
+        10367
+      ],
+      "target_xz": [
+        8552.375,
+        7099.598
+      ],
+      "offset_m": 0.31117358499704917
+    },
+    {
+      "id": 10366,
+      "author_status": "搬到",
+      "old_runtime": [
+        8571.3,
+        59.7385,
+        7102.3,
+        0,
+        -2.996,
+        1.0,
+        "leaf",
+        8571.3,
+        63.385,
+        7102.3,
+        10366
+      ],
+      "target_xz": [
+        8571.294,
+        7102.226
+      ],
+      "offset_m": 0.07424284477355628
+    },
+    {
+      "id": 926,
+      "author_status": "不动",
+      "old_runtime": [
+        8572.6,
+        59.7202,
+        7119.67,
+        0,
+        0.0,
+        0.85,
+        "leaf",
+        8572.6,
+        62.8499,
+        7119.67,
+        926
+      ],
+      "target_xz": [
+        8572.579,
+        7119.669
+      ],
+      "offset_m": 0.021023796042277887
+    },
+    {
+      "id": 10365,
+      "author_status": "不动",
+      "old_runtime": [
+        8590.1,
+        59.4886,
+        7105.0,
+        0,
+        -2.988,
+        1.0,
+        "leaf",
+        8590.1,
+        63.171,
+        7105.0,
+        10365
+      ],
+      "target_xz": [
+        8590.095,
+        7104.986
+      ],
+      "offset_m": 0.014866068747777595
+    },
+    {
+      "id": 10364,
+      "author_status": "搬到",
+      "old_runtime": [
+        8608.9,
+        58.7986,
+        7108.0,
+        0,
+        -2.986,
+        1.0,
+        "leaf",
+        8608.9,
+        62.48,
+        7108.0,
+        10364
+      ],
+      "target_xz": [
+        8606.439,
+        7107.258
+      ],
+      "offset_m": 2.5704250621243534
+    },
+    {
+      "id": 10363,
+      "author_status": "搬到",
+      "old_runtime": [
+        8627.6,
+        58.1359,
+        7110.9,
+        0,
+        -2.993,
+        1.0,
+        "leaf",
+        8627.6,
+        61.818,
+        7110.9,
+        10363
+      ],
+      "target_xz": [
+        8628.206,
+        7107.114
+      ],
+      "offset_m": 3.83419248343118
+    },
+    {
+      "id": 10362,
+      "author_status": "搬到",
+      "old_runtime": [
+        8645.31,
+        57.5112,
+        7113.385,
+        0,
+        -3.021,
+        1.0,
+        "leaf",
+        8645.31,
+        61.1836,
+        7113.385,
+        10362
+      ],
+      "target_xz": [
+        8647.727,
+        7113.711
+      ],
+      "offset_m": 2.438886016198011
+    },
+    {
+      "id": 10361,
+      "author_status": "搬到",
+      "old_runtime": [
+        8664.8,
+        57.0151,
+        7115.9,
+        0,
+        -3.049,
+        1.0,
+        "leaf",
+        8664.8,
+        60.697,
+        7115.9,
+        10361
+      ],
+      "target_xz": [
+        8664.865,
+        7115.669
+      ],
+      "offset_m": 0.23997083156075166
+    },
+    {
+      "id": 10360,
+      "author_status": "搬到",
+      "old_runtime": [
+        8683.4,
+        56.6417,
+        7117.5,
+        0,
+        -3.092,
+        1.0,
+        "leaf",
+        8683.4,
+        60.324,
+        7117.5,
+        10360
+      ],
+      "target_xz": [
+        8683.409,
+        7117.357
+      ],
+      "offset_m": 0.1432829368766867
+    },
+    {
+      "id": 10359,
+      "author_status": "搬到",
+      "old_runtime": [
+        8702.1,
+        56.4544,
+        7118.5,
+        0,
+        -3.126,
+        1.0,
+        "leaf",
+        8702.1,
+        60.136,
+        7118.5,
+        10359
+      ],
+      "target_xz": [
+        8702.099,
+        7118.199
+      ],
+      "offset_m": 0.3010016611253708
+    },
+    {
+      "id": 10358,
+      "author_status": "搬到",
+      "old_runtime": [
+        8739.7,
+        57.0099,
+        7118.8,
+        0,
+        3.114,
+        1.0,
+        "leaf",
+        8739.7,
+        60.692,
+        7118.8,
+        10358
+      ],
+      "target_xz": [
+        8739.671,
+        7118.571
+      ],
+      "offset_m": 0.23082894099343232
+    },
+    {
+      "id": 10357,
+      "author_status": "不动",
+      "old_runtime": [
+        8758.6,
+        57.6284,
+        7118.2,
+        0,
+        3.102,
+        1.0,
+        "leaf",
+        8758.6,
+        61.31,
+        7118.2,
+        10357
+      ],
+      "target_xz": [
+        8758.631,
+        7118.249
+      ],
+      "offset_m": 0.057982756056764964
+    },
+    {
+      "id": 10356,
+      "author_status": "搬到",
+      "old_runtime": [
+        8777.4,
+        58.0313,
+        7117.4,
+        0,
+        3.079,
+        1.0,
+        "leaf",
+        8777.4,
+        61.713,
+        7117.4,
+        10356
+      ],
+      "target_xz": [
+        8777.375,
+        7117.228
+      ],
+      "offset_m": 0.1738073646305994
+    },
+    {
+      "id": 10355,
+      "author_status": "搬到",
+      "old_runtime": [
+        8796.2,
+        58.497,
+        7116.3,
+        0,
+        3.055,
+        1.0,
+        "leaf",
+        8796.2,
+        62.179,
+        7116.3,
+        10355
+      ],
+      "target_xz": [
+        8796.173,
+        7116.03
+      ],
+      "offset_m": 0.2713466417707028
+    },
+    {
+      "id": 10354,
+      "author_status": "搬到",
+      "old_runtime": [
+        8814.9,
+        58.9227,
+        7114.7,
+        0,
+        3.024,
+        1.0,
+        "leaf",
+        8814.9,
+        62.605,
+        7114.7,
+        10354
+      ],
+      "target_xz": [
+        8814.867,
+        7114.521
+      ],
+      "offset_m": 0.1820164827700908
+    },
+    {
+      "id": 10353,
+      "author_status": "搬到",
+      "old_runtime": [
+        8833.4,
+        59.2955,
+        7112.4,
+        0,
+        2.989,
+        1.0,
+        "leaf",
+        8833.4,
+        62.96,
+        7112.4,
+        10353
+      ],
+      "target_xz": [
+        8831.872,
+        7112.348
+      ],
+      "offset_m": 1.5288845607176242
+    },
+    {
+      "id": 982,
+      "author_status": "搬到",
+      "old_runtime": [
+        8839.1,
+        59.3727,
+        7128.7,
+        0,
+        0.0,
+        1,
+        "leaf",
+        8839.1,
+        63.0547,
+        7128.7,
+        982
+      ],
+      "target_xz": [
+        8839.58,
+        7131.721
+      ],
+      "offset_m": 3.0588953888614685
+    },
+    {
+      "id": 10452,
+      "author_status": "不动",
+      "old_runtime": [
+        8840.7,
+        59.4564,
+        7111.1,
+        0,
+        0.0,
+        1.0,
+        "leaf",
+        8840.7,
+        63.108,
+        7111.1,
+        10452
+      ],
+      "target_xz": [
+        8840.695,
+        7111.115
+      ],
+      "offset_m": 0.015811388300611812
+    },
+    {
+      "id": 10352,
+      "author_status": "搬到",
+      "old_runtime": [
+        8852.1,
+        59.634,
+        7109.5,
+        0,
+        2.974,
+        1.0,
+        "leaf",
+        8852.1,
+        63.238,
+        7109.5,
+        10352
+      ],
+      "target_xz": [
+        8852.152,
+        7106.627
+      ],
+      "offset_m": 2.8734705497007664
+    },
+    {
+      "id": 983,
+      "author_status": "不动",
+      "old_runtime": [
+        8867.7,
+        59.6893,
+        7124.1,
+        0,
+        0.0,
+        1,
+        "leaf",
+        8867.7,
+        63.3713,
+        7124.1,
+        983
+      ],
+      "target_xz": [
+        8867.737,
+        7124.061
+      ],
+      "offset_m": 0.05375872022227641
+    },
+    {
+      "id": 984,
+      "author_status": "搬到",
+      "old_runtime": [
+        8889.0,
+        59.7479,
+        7120.6,
+        0,
+        0.0,
+        1,
+        "leaf",
+        8889.0,
+        63.4299,
+        7120.6,
+        984
+      ],
+      "target_xz": [
+        8889.456,
+        7123.687
+      ],
+      "offset_m": 3.120497556479935
+    },
+    {
+      "id": 10351,
+      "author_status": "不动",
+      "old_runtime": [
+        8889.7,
+        59.7701,
+        7103.2,
+        0,
+        2.991,
+        1.0,
+        "leaf",
+        8889.7,
+        63.41,
+        7103.2,
+        10351
+      ],
+      "target_xz": [
+        8889.684,
+        7103.187
+      ],
+      "offset_m": 0.020615528129155933
+    },
+    {
+      "id": 10350,
+      "author_status": "不动",
+      "old_runtime": [
+        8908.7,
+        60.1641,
+        7100.3,
+        0,
+        3.018,
+        1.0,
+        "leaf",
+        8908.7,
+        63.828,
+        7100.3,
+        10350
+      ],
+      "target_xz": [
+        8908.735,
+        7100.298
+      ],
+      "offset_m": 0.03505709628579417
+    },
+    {
+      "id": 10349,
+      "author_status": "搬到",
+      "old_runtime": [
+        8927.6,
+        60.6134,
+        7098.0,
+        0,
+        3.022,
+        1.0,
+        "leaf",
+        8927.6,
+        64.278,
+        7098.0,
+        10349
+      ],
+      "target_xz": [
+        8927.611,
+        7097.916
+      ],
+      "offset_m": 0.08471717653452085
+    },
+    {
+      "id": 10917,
+      "author_status": "搬到",
+      "old_runtime": [
+        8936.274,
+        60.6536,
+        7116.685,
+        0,
+        0.0,
+        0.85,
+        "leaf",
+        8936.274,
+        64.316,
+        7116.685,
+        10917
+      ],
+      "target_xz": [
+        8936.206,
+        7118.098
+      ],
+      "offset_m": 1.414635288687035
+    },
+    {
+      "id": 10348,
+      "author_status": "搬到",
+      "old_runtime": [
+        8946.5,
+        60.9198,
+        7095.7,
+        0,
+        3.03,
+        1.0,
+        "leaf",
+        8946.5,
+        64.601,
+        7095.7,
+        10348
+      ],
+      "target_xz": [
+        8946.465,
+        7095.569
+      ],
+      "offset_m": 0.13559498515739252
+    },
+    {
+      "id": 10347,
+      "author_status": "搬到",
+      "old_runtime": [
+        8965.5,
+        61.6669,
+        7093.6,
+        0,
+        3.041,
+        1.0,
+        "leaf",
+        8965.5,
+        65.349,
+        7093.6,
+        10347
+      ],
+      "target_xz": [
+        8965.514,
+        7093.524
+      ],
+      "offset_m": 0.07727871634532574
+    },
+    {
+      "id": 10346,
+      "author_status": "搬到",
+      "old_runtime": [
+        8982.01,
+        62.3903,
+        7091.79,
+        0,
+        3.059,
+        1.0,
+        "leaf",
+        8982.01,
+        66.0609,
+        7091.79,
+        10346
+      ],
+      "target_xz": [
+        8983.565,
+        7086.653
+      ],
+      "offset_m": 5.367196102249105
+    },
+    {
+      "id": 10345,
+      "author_status": "不动",
+      "old_runtime": [
+        9003.7,
+        63.3922,
+        7090.2,
+        0,
+        3.085,
+        1.0,
+        "leaf",
+        9003.7,
+        67.074,
+        7090.2,
+        10345
+      ],
+      "target_xz": [
+        9003.73,
+        7090.238
+      ],
+      "offset_m": 0.048414873747284946
+    },
+    {
+      "id": 10344,
+      "author_status": "不动",
+      "old_runtime": [
+        9022.9,
+        64.4643,
+        7089.2,
+        0,
+        3.107,
+        1.0,
+        "leaf",
+        9022.9,
+        68.146,
+        7089.2,
+        10344
+      ],
+      "target_xz": [
+        9022.903,
+        7089.226
+      ],
+      "offset_m": 0.02617250465651584
+    },
+    {
+      "id": 10343,
+      "author_status": "搬到",
+      "old_runtime": [
+        9042.0,
+        65.5089,
+        7088.6,
+        0,
+        3.127,
+        1.0,
+        "leaf",
+        9042.0,
+        69.191,
+        7088.6,
+        10343
+      ],
+      "target_xz": [
+        9041.92,
+        7085.53
+      ],
+      "offset_m": 3.0710421683858047
+    },
+    {
+      "id": 10342,
+      "author_status": "搬到",
+      "old_runtime": [
+        9061.2,
+        66.6165,
+        7088.3,
+        0,
+        -3.137,
+        1.0,
+        "leaf",
+        9061.2,
+        70.299,
+        7088.3,
+        10342
+      ],
+      "target_xz": [
+        9059.124,
+        7085.458
+      ],
+      "offset_m": 3.5194800752393824
+    },
+    {
+      "id": 10451,
+      "author_status": "不动",
+      "old_runtime": [
+        9073.6,
+        67.0576,
+        7088.2,
+        0,
+        0.0,
+        1.0,
+        "leaf",
+        9073.6,
+        70.74,
+        7088.2,
+        10451
+      ],
+      "target_xz": [
+        9073.586,
+        7088.215
+      ],
+      "offset_m": 0.020518284529627513
+    },
+    {
+      "id": 10341,
+      "author_status": "不动",
+      "old_runtime": [
+        9080.4,
+        67.2249,
+        7088.4,
+        0,
+        -3.117,
+        1.0,
+        "leaf",
+        9080.4,
+        70.907,
+        7088.4,
+        10341
+      ],
+      "target_xz": [
+        9080.358,
+        7088.357
+      ],
+      "offset_m": 0.06010823570797923
+    },
+    {
+      "id": 570,
+      "author_status": "不动",
+      "old_runtime": [
+        9101.8,
+        67.7063,
+        7106.2,
+        0,
+        0.0,
+        1,
+        "leaf",
+        9101.8,
+        71.3883,
+        7106.2,
+        570
+      ],
+      "target_xz": [
+        9101.768,
+        7106.207
+      ],
+      "offset_m": 0.03275667870768957
+    },
+    {
+      "id": 569,
+      "author_status": "不动",
+      "old_runtime": [
+        9124.4,
+        68.4007,
+        7087.8,
+        0,
+        0.0,
+        1,
+        "leaf",
+        9124.4,
+        72.0827,
+        7087.8,
+        569
+      ],
+      "target_xz": [
+        9124.372,
+        7087.823
+      ],
+      "offset_m": 0.03623534186426579
+    },
+    {
+      "id": 10450,
+      "author_status": "不动",
+      "old_runtime": [
+        9143.8,
+        69.1594,
+        7108.9,
+        0,
+        0.0,
+        1.0,
+        "leaf",
+        9143.8,
+        72.829,
+        7108.9,
+        10450
+      ],
+      "target_xz": [
+        9143.845,
+        7108.861
+      ],
+      "offset_m": 0.059548299723735355
+    },
+    {
+      "id": 10340,
+      "author_status": "不动",
+      "old_runtime": [
+        9156.9,
+        69.2906,
+        7093.2,
+        0,
+        -3.028,
+        1.0,
+        "leaf",
+        9156.9,
+        72.949,
+        7093.2,
+        10340
+      ],
+      "target_xz": [
+        9156.867,
+        7093.241
+      ],
+      "offset_m": 0.052630789467546714
+    },
+    {
+      "id": 10339,
+      "author_status": "搬到",
+      "old_runtime": [
+        9175.8,
+        69.3871,
+        7095.4,
+        0,
+        -3.025,
+        1.0,
+        "leaf",
+        9175.8,
+        73.021,
+        7095.4,
+        10339
+      ],
+      "target_xz": [
+        9175.866,
+        7095.203
+      ],
+      "offset_m": 0.20776188293279796
+    },
+    {
+      "id": 10338,
+      "author_status": "不动",
+      "old_runtime": [
+        9192.16,
+        69.2763,
+        7114.16,
+        0,
+        -3.038,
+        1.0,
+        "leaf",
+        9192.16,
+        72.9587,
+        7114.16,
+        10338
+      ],
+      "target_xz": [
+        9192.115,
+        7114.167
+      ],
+      "offset_m": 0.045541190147094096
+    },
+    {
+      "id": 10337,
+      "author_status": "搬到",
+      "old_runtime": [
+        9214.61,
+        69.69,
+        7099.31,
+        0,
+        -3.065,
+        1.0,
+        "leaf",
+        9214.61,
+        73.3661,
+        7099.31,
+        10337
+      ],
+      "target_xz": [
+        9215.081,
+        7099.459
+      ],
+      "offset_m": 0.4940060728365654
+    },
+    {
+      "id": 10460,
+      "author_status": "不动",
+      "old_runtime": [
+        9231.7,
+        69.3658,
+        7123.1,
+        0,
+        0.0,
+        1.0,
+        "leaf",
+        9231.7,
+        73.043,
+        7123.1,
+        10460
+      ],
+      "target_xz": [
+        9231.748,
+        7123.062
+      ],
+      "offset_m": 0.06122091145945498
+    },
+    {
+      "id": 10336,
+      "author_status": "搬到",
+      "old_runtime": [
+        9232.0,
+        70.02,
+        7100.9,
+        0,
+        -3.087,
+        1.0,
+        "leaf",
+        9232.0,
+        73.702,
+        7100.9,
+        10336
+      ],
+      "target_xz": [
+        9232.048,
+        7100.632
+      ],
+      "offset_m": 0.27226457720401537
+    },
+    {
+      "id": 10335,
+      "author_status": "搬到",
+      "old_runtime": [
+        9250.9,
+        70.0308,
+        7101.9,
+        0,
+        -3.096,
+        1.0,
+        "leaf",
+        9250.9,
+        73.713,
+        7101.9,
+        10335
+      ],
+      "target_xz": [
+        9250.867,
+        7101.694
+      ],
+      "offset_m": 0.20862646044939445
+    },
+    {
+      "id": 10334,
+      "author_status": "不动",
+      "old_runtime": [
+        9269.9,
+        70.0929,
+        7102.7,
+        0,
+        -3.094,
+        1.0,
+        "leaf",
+        9269.9,
+        73.775,
+        7102.7,
+        10334
+      ],
+      "target_xz": [
+        9269.938,
+        7102.742
+      ],
+      "offset_m": 0.05663920903461277
+    },
+    {
+      "id": 10449,
+      "author_status": "不动",
+      "old_runtime": [
+        9272.6,
+        70.1522,
+        7119.9,
+        0,
+        0.0,
+        1.0,
+        "leaf",
+        9272.6,
+        73.834,
+        7119.9,
+        10449
+      ],
+      "target_xz": [
+        9272.59,
+        7119.895
+      ],
+      "offset_m": 0.011180339887336252
+    }
+  ],
+  "B60_two_alley_lamps": [
+    {
+      "id": 10463,
+      "runtime": [
+        9088.1,
+        66.352,
+        7112.2,
+        0,
+        0.0,
+        1.0,
+        "leaf",
+        9088.1,
+        70.032,
+        7112.2,
+        10463
+      ],
+      "target_xz": [
+        9069.124,
+        7105.339
+      ]
+    },
+    {
+      "id": 10663,
+      "runtime": [
+        8322.69,
+        67.3903,
+        7077.01,
+        0,
+        0.0,
+        0.85,
+        "leaf",
+        8322.69,
+        71.0727,
+        7077.01,
+        10663
+      ],
+      "target_xz": [
+        8318.39,
+        7080.402
+      ]
+    }
+  ],
+  "B21_eight_signal_targets": [
+    {
+      "site_index": 67,
+      "current": [
+        9120.4,
+        68.29724,
+        7107.56,
+        1.49,
+        "小叶镇"
+      ],
+      "source_new": {
+        "x": 9120.421,
+        "y": 68.292,
+        "z": 7107.117,
+        "rotation_y": 1.49007,
+        "款": "小叶镇 车行（共用/红绿灯）",
+        "段": "b"
+      }
+    },
+    {
+      "site_index": 108,
+      "current": [
+        9121.3,
+        68.27375,
+        7089.4,
+        -1.65,
+        "小叶镇_行人"
+      ],
+      "source_new": {
+        "x": 9116.633,
+        "y": 68.095,
+        "z": 7089.456,
+        "rotation_y": -1.65088,
+        "款": "小叶镇 车行（共用/红绿灯）",
+        "段": "b"
+      }
+    },
+    {
+      "site_index": 88,
+      "current": [
+        8854.16,
+        59.62771,
+        7126.42,
+        1.731,
+        "小叶镇"
+      ],
+      "source_new": {
+        "x": 8853.925,
+        "y": 59.602,
+        "z": 7126.347,
+        "rotation_y": 1.73124,
+        "款": "小叶镇 车行（共用/红绿灯）",
+        "段": "d"
+      }
+    },
+    {
+      "site_index": 87,
+      "current": [
+        8846.04,
+        59.56209,
+        7109.88,
+        -1.41,
+        "小叶镇"
+      ],
+      "source_new": {
+        "x": 8846.225,
+        "y": 59.54,
+        "z": 7110.068,
+        "rotation_y": -1.41036,
+        "款": "小叶镇 车行（共用/红绿灯）",
+        "段": "d"
+      }
+    },
+    {
+      "site_index": 106,
+      "current": [
+        8644.84,
+        57.45459,
+        7130.73,
+        1.421,
+        "小叶镇_行人"
+      ],
+      "source_new": {
+        "x": 8674.653,
+        "y": 56.776,
+        "z": 7133.898,
+        "rotation_y": 1.49316,
+        "款": "小叶镇 车行（共用/红绿灯）",
+        "段": "f"
+      }
+    },
+    {
+      "site_index": 65,
+      "current": [
+        8646.7,
+        57.47506,
+        7112.92,
+        -1.721,
+        "小叶镇"
+      ],
+      "source_new": {
+        "x": 8642.323,
+        "y": 57.593,
+        "z": 7112.741,
+        "rotation_y": -1.72104,
+        "款": "小叶镇 车行（共用/红绿灯）",
+        "段": "f"
+      }
+    },
+    {
+      "site_index": 63,
+      "current": [
+        8438.94,
+        61.3142,
+        7104.86,
+        1.558,
+        "小叶镇"
+      ],
+      "source_new": {
+        "x": 8438.907,
+        "y": 61.106,
+        "z": 7104.575,
+        "rotation_y": 1.55835,
+        "款": "小叶镇 车行（共用/红绿灯）",
+        "段": "i"
+      }
+    },
+    {
+      "site_index": 104,
+      "current": [
+        8438.942,
+        61.32878,
+        7087.435,
+        -1.585,
+        "小叶镇_行人"
+      ],
+      "source_new": {
+        "x": 8405.353,
+        "y": 61.942,
+        "z": 7087.248,
+        "rotation_y": -1.55005,
+        "款": "小叶镇 车行（共用/红绿灯）",
+        "段": "i"
+      }
+    }
+  ],
+  "B52_old_shell": {
+    "near_packet_offsets": [
+      0,
+      638,
+      2337,
+      2936,
+      3510
+    ],
+    "near_triangles": 2128,
+    "far_cell": 8355994,
+    "far_remove_ranges": [
+      [
+        0,
+        1252
+      ],
+      [
+        4458,
+        4502
+      ],
+      [
+        4608,
+        4626
+      ],
+      [
+        4784,
+        4788
+      ]
+    ],
+    "far_old_faces": 4830,
+    "far_retired_faces": 1318,
+    "far_keep": 3512,
+    "far_archive_blob": "d1c75d899ed72f6671e6957eea47d27fb596895c"
+  },
+  "old_seam_packets": [
+    {
+      "source": "game/town/leaf/streets00.bin",
+      "git_blob": "44de66f7bd31f2691526850083fac486aba349ca",
+      "offset": 5029187,
+      "bytes": 88782,
+      "faces": 3509,
+      "sha256": "eac55944f08b86d8cb3f70740cd1373251351f68b3e5bccb5a39e5737acc2312"
+    },
+    {
+      "source": "game/town/leaf/streets00.bin",
+      "git_blob": "44de66f7bd31f2691526850083fac486aba349ca",
+      "offset": 2523097,
+      "bytes": 62965,
+      "faces": 2220,
+      "sha256": "86252252774ce7c3457477633322e1d3454930c58025cd0c92b6882867d59402"
+    },
+    {
+      "source": "game/town/leaf/streets00.bin",
+      "git_blob": "44de66f7bd31f2691526850083fac486aba349ca",
+      "offset": 4426610,
+      "bytes": 41948,
+      "faces": 1504,
+      "sha256": "02c657b02f306fd75cd244ab481939dc45a1e801fd8e674d38dde85b0eac5da2"
+    },
+    {
+      "source": "game/town/leaf/streets00.bin",
+      "git_blob": "44de66f7bd31f2691526850083fac486aba349ca",
+      "offset": 6547773,
+      "bytes": 87821,
+      "faces": 3618,
+      "sha256": "3e8f22b5e53ff7a9d63518945e72f22598ee4a51b5a85c49105d367d0c0901f2"
+    }
+  ],
+  "collision_triangles": [
+    40235,
+    80965,
+    32180,
+    7632,
+    34670,
+    19370,
+    30850,
+    17918,
+    36536,
+    33326,
+    13228
+  ]
+}
