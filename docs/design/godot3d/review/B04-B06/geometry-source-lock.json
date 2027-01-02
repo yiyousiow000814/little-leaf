@@ -1,0 +1,195 @@
+{
+  "game/town/westbay/houses00.bin": {
+    "sha": "59a98137880e51cb21dc91ebbd5f73fd3845b7e0",
+    "owner_count": 8,
+    "packets": 71,
+    "streamed_from_blob": false
+  },
+  "game/town/tea/houses00.bin": {
+    "sha": "26c5c9ddf2afd1811e0425cade7e6fef082cc7e6",
+    "owner_count": 3,
+    "packets": 24,
+    "streamed_from_blob": false
+  },
+  "game/town/strand/houses00.bin": {
+    "sha": "c495853bac145894bb092028665891c032a966b1",
+    "owner_count": 2,
+    "packets": 13,
+    "streamed_from_blob": false
+  },
+  "game/town/star/houses01.bin": {
+    "sha": "6b4cb4fcf7da17893fa7b4b6098209af7d574879",
+    "owner_count": 1,
+    "packets": 3,
+    "streamed_from_blob": false
+  },
+  "game/town/snowgate/houses00.bin": {
+    "sha": "c7c718142ea980edce3eee38b6a33dcd1d976d62",
+    "owner_count": 2,
+    "packets": 12,
+    "streamed_from_blob": false
+  },
+  "game/town/snow/houses00.bin": {
+    "sha": "f4d5f4e5e2de913dd47e407b81587dc2cec175f1",
+    "owner_count": 5,
+    "packets": 25,
+    "streamed_from_blob": false
+  },
+  "game/town/sheaves/houses00.bin": {
+    "sha": "6ea0b536c5226bd897233221551845d35fa1aa98",
+    "owner_count": 11,
+    "packets": 44,
+    "streamed_from_blob": false
+  },
+  "game/town/seagate/houses00.bin": {
+    "sha": "1cead808205f442c5224537150d91b03ac5c046d",
+    "owner_count": 1,
+    "packets": 9,
+    "streamed_from_blob": false
+  },
+  "game/town/sandpost/houses00.bin": {
+    "sha": "d189e34f467278a0a4a2c7ae435b8975b1aba2ef",
+    "owner_count": 4,
+    "packets": 23,
+    "streamed_from_blob": false
+  },
+  "game/town/ridge/houses00.bin": {
+    "sha": "9fc7badfa3ce53b63932a31b53ead9c2bf44af9c",
+    "owner_count": 5,
+    "packets": 48,
+    "streamed_from_blob": false
+  },
+  "game/town/plum/houses00.bin": {
+    "sha": "8e569763cb735f42dfcd262d8c176a78dcc3f6bd",
+    "owner_count": 4,
+    "packets": 30,
+    "streamed_from_blob": false
+  },
+  "game/town/pans/houses00.bin": {
+    "sha": "a953642d69081be68c40eb9903823615eadfe221",
+    "owner_count": 8,
+    "packets": 40,
+    "streamed_from_blob": false
+  },
+  "game/town/oyster/houses00.bin": {
+    "sha": "22b4357ad33fe60aeebbad64927bcd1c6017f524",
+    "owner_count": 6,
+    "packets": 42,
+    "streamed_from_blob": false
+  },
+  "game/town/onsen/houses00.bin": {
+    "sha": "09b565ebce4b4898fd8187582dcb999d96361a3c",
+    "owner_count": 1,
+    "packets": 4,
+    "streamed_from_blob": false
+  },
+  "game/town/nori/houses00.bin": {
+    "sha": "61f3af996d44dfe95070f964f0b3af82bf6b2182",
+    "owner_count": 2,
+    "packets": 14,
+    "streamed_from_blob": false
+  },
+  "game/town/moss/houses00.bin": {
+    "sha": "7cc3896e2820e2e859bd15e427b313a59604dd5a",
+    "owner_count": 3,
+    "packets": 22,
+    "streamed_from_blob": false
+  },
+  "game/town/maple/houses01.bin": {
+    "sha": "0ba2d37b858735c75da592b93720466fb72bc5bb",
+    "owner_count": 1,
+    "packets": 5,
+    "streamed_from_blob": false
+  },
+  "game/town/leaf/houses00.bin": {
+    "sha": "0e3e0e5f8e47b03715f6ba4830cfb4f3b8f8aead",
+    "owner_count": 15,
+    "packets": 77,
+    "streamed_from_blob": false
+  },
+  "game/town/lantern/houses00.bin": {
+    "sha": "0e6edc8a591e77b164dde6077d77643848aea3ec",
+    "owner_count": 3,
+    "packets": 21,
+    "streamed_from_blob": false
+  },
+  "game/town/kiln/houses00.bin": {
+    "sha": "5d3f2fe99f44cf2e4591b53eb2e36d73102493f9",
+    "owner_count": 4,
+    "packets": 24,
+    "streamed_from_blob": false
+  },
+  "game/town/heron/houses00.bin": {
+    "sha": "4e5083ede2bd3e12c48fc303d99336c9e3fe05cf",
+    "owner_count": 4,
+    "packets": 34,
+    "streamed_from_blob": false
+  },
+  "game/town/fishnet/houses00.bin": {
+    "sha": "7d6845bde1b4d232942eb0b1ef549fe097269cfd",
+    "owner_count": 14,
+    "packets": 115,
+    "streamed_from_blob": false
+  },
+  "game/town/coconut/houses00.bin": {
+    "sha": "f86651df2af9c54de89da68de174ff11c36c8abd",
+    "owner_count": 1,
+    "packets": 8,
+    "streamed_from_blob": false
+  },
+  "game/town/cloud/houses00.bin": {
+    "sha": "1229b851f99b8b0712fabf905dc706a44c28f7b7",
+    "owner_count": 4,
+    "packets": 20,
+    "streamed_from_blob": true
+  },
+  "game/town/cedar/houses00.bin": {
+    "sha": "5f4d1839bbf6c9710e33a70af2fed146855e1735",
+    "owner_count": 1,
+    "packets": 6,
+    "streamed_from_blob": false
+  },
+  "game/town/brine/houses00.bin": {
+    "sha": "62f89b8c2da0c355163b052893df1704aeb2cf9c",
+    "owner_count": 1,
+    "packets": 5,
+    "streamed_from_blob": false
+  },
+  "game/town/bamboo/houses00.bin": {
+    "sha": "212e20a075959bb19c5421e1c270daa4cebb3c0d",
+    "owner_count": 1,
+    "packets": 9,
+    "streamed_from_blob": false
+  },
+  "game/town/aurora/houses00.bin": {
+    "sha": "f47c54fe6cf33d3ce3b2c21900a08819f93e4cae",
+    "owner_count": 5,
+    "packets": 40,
+    "streamed_from_blob": false
+  },
+  "game/wheat/homes.bin": {
+    "sha": "94d5bb3d61a6d9743750168d0d37d69f5071d7b5",
+    "owner_count": 2,
+    "packets": 10
+  },
+  "game/wheat/qiaotou/homes.bin": {
+    "sha": "26f67fa0ea6820dabd2c2e4aa91e849c82fa5fd9",
+    "owner_count": 4,
+    "packets": 26
+  },
+  "game/wheat/luoyu/homes.bin": {
+    "sha": "a69eab4887db328260cc2181cf6c283f8dee47ab",
+    "owner_count": 7,
+    "packets": 38
+  },
+  "game/wheat/dukou/homes.bin": {
+    "sha": "01074e74f8ad4df6d22c065a963959669e5662e4",
+    "owner_count": 3,
+    "packets": 17
+  },
+  "game/wheat/dongcha/homes.bin": {
+    "sha": "a77b448ac344b2c200af150a509315a9acb7c3d2",
+    "owner_count": 1,
+    "packets": 6
+  }
+}
