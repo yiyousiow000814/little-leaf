@@ -1,0 +1,928 @@
+{
+  "author": "cd550a02e1cb21732cafb89e80c88a70af2dde3a",
+  "production": "865de35a8f5ba3dda9bd3f4f6ce9cd7f62e74c38",
+  "baseLedgerBlob": "762432d055a49c96f56f3777b59aff7fe603d16f",
+  "contactResultsBlob": "0bd28e797c4fdb040b232b6d236911af457f4b8b",
+  "warning": "Static proof on exact current runtime furniture only. Recheck all supports and crossings after final fourth-batch asset update; no native or visual acceptance. No portal or A18 work.",
+  "rows": [
+    {
+      "bank": "park",
+      "id": "456",
+      "index": 46,
+      "key": "台_摊开的书",
+      "status": "OPTIONAL_CURRENT_MESH_CONTACT_PASS",
+      "oldRuntime": [
+        "台_摊开的书",
+        3.3,
+        3.95,
+        -0.5,
+        180,
+        "321",
+        []
+      ],
+      "newRuntime": [
+        "台_摊开的书",
+        3.335,
+        3.95,
+        -0.5,
+        -180,
+        "321",
+        []
+      ],
+      "sourceSha": "f30e4d98365e4c49c745b6440f6d70efb18ef707",
+      "evidence": {
+        "bank": "park",
+        "id": "456",
+        "index": 46,
+        "key": "台_摊开的书",
+        "sourceOwnerVerified": true,
+        "sourceSha": "f30e4d98365e4c49c745b6440f6d70efb18ef707",
+        "ownerDetail": "all original material fields, texture bytes, vertex/normal/UV/color/index streams equal",
+        "oldSupport": {
+          "samples": 12,
+          "surfaceMatches": 12,
+          "within5mm": 12,
+          "minGap": 0.0,
+          "maxGap": 0.0,
+          "ownerCounts": {
+            "F38:写字桌_A@叶": 12
+          },
+          "uncovered": 0
+        },
+        "newSupport": {
+          "samples": 12,
+          "surfaceMatches": 12,
+          "within5mm": 12,
+          "minGap": 0.0,
+          "maxGap": 0.0,
+          "ownerCounts": {
+            "F38:写字桌_A@叶": 12
+          },
+          "uncovered": 0
+        },
+        "oldCross": [
+          {
+            "owner": "F38:写字桌_A@叶",
+            "pairs": 48,
+            "aboveBottom5mm": 20,
+            "maxIntersectionY": 3.964853
+          }
+        ],
+        "newCross": [
+          {
+            "owner": "F38:写字桌_A@叶",
+            "pairs": 28,
+            "aboveBottom5mm": 0,
+            "maxIntersectionY": 3.95
+          }
+        ],
+        "newHard": [],
+        "unmappedNearby": []
+      }
+    },
+    {
+      "bank": "park",
+      "id": "17604",
+      "index": 27,
+      "key": "台_碗叠",
+      "status": "OPTIONAL_CURRENT_MESH_CONTACT_PASS",
+      "oldRuntime": [
+        "台_碗叠",
+        0.88,
+        3.7,
+        -4.98,
+        0,
+        "312",
+        []
+      ],
+      "newRuntime": [
+        "台_碗叠",
+        0.88,
+        3.7,
+        -5,
+        90,
+        "312",
+        []
+      ],
+      "sourceSha": "6742eebb6b7112f88da32818208dba6b1aed228c",
+      "evidence": {
+        "bank": "park",
+        "id": "17604",
+        "index": 27,
+        "key": "台_碗叠",
+        "sourceOwnerVerified": true,
+        "sourceSha": "6742eebb6b7112f88da32818208dba6b1aed228c",
+        "ownerDetail": "all original material fields, texture bytes, vertex/normal/UV/color/index streams equal",
+        "oldSupport": {
+          "samples": 110,
+          "surfaceMatches": 110,
+          "within5mm": 110,
+          "minGap": 0.0,
+          "maxGap": 0.0,
+          "ownerCounts": {
+            "F11:床头桌_A@叶": 110
+          },
+          "uncovered": 0
+        },
+        "newSupport": {
+          "samples": 110,
+          "surfaceMatches": 110,
+          "within5mm": 110,
+          "minGap": 0.0,
+          "maxGap": 0.0,
+          "ownerCounts": {
+            "F11:床头桌_A@叶": 110
+          },
+          "uncovered": 0
+        },
+        "oldCross": [
+          {
+            "owner": "F11:床头桌_A@叶",
+            "pairs": 72,
+            "aboveBottom5mm": 0,
+            "maxIntersectionY": 3.7
+          }
+        ],
+        "newCross": [
+          {
+            "owner": "F11:床头桌_A@叶",
+            "pairs": 74,
+            "aboveBottom5mm": 0,
+            "maxIntersectionY": 3.7
+          }
+        ],
+        "newHard": [],
+        "unmappedNearby": []
+      }
+    },
+    {
+      "bank": "park",
+      "id": "17607",
+      "index": 48,
+      "key": "台_杯子",
+      "status": "OPTIONAL_CURRENT_MESH_CONTACT_PASS",
+      "oldRuntime": [
+        "台_杯子",
+        0.63,
+        3.7,
+        -9.8,
+        0,
+        "231",
+        []
+      ],
+      "newRuntime": [
+        "台_杯子",
+        0.65,
+        3.7,
+        -9.8,
+        90,
+        "231",
+        []
+      ],
+      "sourceSha": "d4a3ab4b6dc533ad7401033db67b3e15e83265ee",
+      "evidence": {
+        "bank": "park",
+        "id": "17607",
+        "index": 48,
+        "key": "台_杯子",
+        "sourceOwnerVerified": true,
+        "sourceSha": "d4a3ab4b6dc533ad7401033db67b3e15e83265ee",
+        "ownerDetail": "all original material fields, texture bytes, vertex/normal/UV/color/index streams equal",
+        "oldSupport": {
+          "samples": 110,
+          "surfaceMatches": 110,
+          "within5mm": 110,
+          "minGap": 0.004,
+          "maxGap": 0.004,
+          "ownerCounts": {
+            "F24:床头桌_A@叶": 110
+          },
+          "uncovered": 0
+        },
+        "newSupport": {
+          "samples": 110,
+          "surfaceMatches": 110,
+          "within5mm": 110,
+          "minGap": 0.004,
+          "maxGap": 0.004,
+          "ownerCounts": {
+            "F24:床头桌_A@叶": 110
+          },
+          "uncovered": 0
+        },
+        "oldCross": [],
+        "newCross": [],
+        "newHard": [],
+        "unmappedNearby": []
+      }
+    },
+    {
+      "bank": "park",
+      "id": "17583",
+      "index": 46,
+      "key": "台_针线篮",
+      "status": "OPTIONAL_CURRENT_MESH_CONTACT_PASS",
+      "oldRuntime": [
+        "台_针线篮",
+        2.95,
+        3.7,
+        -1.86,
+        -90,
+        "213",
+        []
+      ],
+      "newRuntime": [
+        "台_针线篮",
+        2.97,
+        3.7,
+        -1.86,
+        -45,
+        "213",
+        []
+      ],
+      "sourceSha": "067783e03a2208c24e85f558434c6be709dc7e52",
+      "evidence": {
+        "bank": "park",
+        "id": "17583",
+        "index": 46,
+        "key": "台_针线篮",
+        "sourceOwnerVerified": true,
+        "sourceSha": "067783e03a2208c24e85f558434c6be709dc7e52",
+        "ownerDetail": "all original material fields, texture bytes, vertex/normal/UV/color/index streams equal",
+        "oldSupport": {
+          "samples": 33,
+          "surfaceMatches": 33,
+          "within5mm": 33,
+          "minGap": 0.0,
+          "maxGap": 0.0,
+          "ownerCounts": {
+            "F13:床头桌_A@叶": 33
+          },
+          "uncovered": 0
+        },
+        "newSupport": {
+          "samples": 33,
+          "surfaceMatches": 33,
+          "within5mm": 33,
+          "minGap": 0.0,
+          "maxGap": 0.0,
+          "ownerCounts": {
+            "F13:床头桌_A@叶": 33
+          },
+          "uncovered": 0
+        },
+        "oldCross": [
+          {
+            "owner": "F13:床头桌_A@叶",
+            "pairs": 32,
+            "aboveBottom5mm": 0,
+            "maxIntersectionY": 3.7
+          }
+        ],
+        "newCross": [
+          {
+            "owner": "F13:床头桌_A@叶",
+            "pairs": 32,
+            "aboveBottom5mm": 0,
+            "maxIntersectionY": 3.7
+          }
+        ],
+        "newHard": [],
+        "unmappedNearby": []
+      }
+    },
+    {
+      "bank": "park",
+      "id": "17588",
+      "index": 39,
+      "key": "台_盆栽_3",
+      "status": "OPTIONAL_CURRENT_MESH_CONTACT_PASS",
+      "oldRuntime": [
+        "台_盆栽_3",
+        -3.47,
+        3.7,
+        -2.08,
+        90,
+        "231",
+        []
+      ],
+      "newRuntime": [
+        "台_盆栽_3",
+        -3.45,
+        3.7,
+        -2.08,
+        45,
+        "231",
+        []
+      ],
+      "sourceSha": "bb5b25df9b86580b058b70c8412ca4f17a20e5e4",
+      "evidence": {
+        "bank": "park",
+        "id": "17588",
+        "index": 39,
+        "key": "台_盆栽_3",
+        "sourceOwnerVerified": true,
+        "sourceSha": "bb5b25df9b86580b058b70c8412ca4f17a20e5e4",
+        "ownerDetail": "all original material fields, texture bytes, vertex/normal/UV/color/index streams equal",
+        "oldSupport": {
+          "samples": 25,
+          "surfaceMatches": 25,
+          "within5mm": 25,
+          "minGap": 0.0,
+          "maxGap": 0.0,
+          "ownerCounts": {
+            "F14:床头桌_C@叶": 25
+          },
+          "uncovered": 0
+        },
+        "newSupport": {
+          "samples": 25,
+          "surfaceMatches": 25,
+          "within5mm": 25,
+          "minGap": 0.0,
+          "maxGap": 0.0,
+          "ownerCounts": {
+            "F14:床头桌_C@叶": 25
+          },
+          "uncovered": 0
+        },
+        "oldCross": [
+          {
+            "owner": "F14:床头桌_C@叶",
+            "pairs": 24,
+            "aboveBottom5mm": 0,
+            "maxIntersectionY": 3.7
+          }
+        ],
+        "newCross": [
+          {
+            "owner": "F14:床头桌_C@叶",
+            "pairs": 24,
+            "aboveBottom5mm": 0,
+            "maxIntersectionY": 3.7
+          }
+        ],
+        "newHard": [],
+        "unmappedNearby": []
+      }
+    },
+    {
+      "bank": "park",
+      "id": "17593",
+      "index": 27,
+      "key": "台_瓦罐",
+      "status": "HOLD_INCOMPLETE_SUPPORT",
+      "oldRuntime": [
+        "台_瓦罐",
+        -2.82,
+        3.7,
+        -2.08,
+        90,
+        "132",
+        []
+      ],
+      "newRuntime": [
+        "台_瓦罐",
+        -2.8,
+        3.7,
+        -2.08,
+        135,
+        "132",
+        []
+      ],
+      "sourceSha": "1d4c1763d48e79900d4240fa5cd95c676b6bf981",
+      "evidence": {
+        "bank": "park",
+        "id": "17593",
+        "index": 27,
+        "key": "台_瓦罐",
+        "sourceOwnerVerified": true,
+        "sourceSha": "1d4c1763d48e79900d4240fa5cd95c676b6bf981",
+        "ownerDetail": "all original material fields, texture bytes, vertex/normal/UV/color/index streams equal",
+        "oldSupport": {
+          "samples": 58,
+          "surfaceMatches": 45,
+          "within5mm": 45,
+          "minGap": 0.0,
+          "maxGap": 0.0,
+          "ownerCounts": {
+            "F11:床头桌_B@叶": 45
+          },
+          "uncovered": 13
+        },
+        "newSupport": {
+          "samples": 58,
+          "surfaceMatches": 48,
+          "within5mm": 48,
+          "minGap": 0.0,
+          "maxGap": 0.0,
+          "ownerCounts": {
+            "F11:床头桌_B@叶": 48
+          },
+          "uncovered": 10
+        },
+        "oldCross": [
+          {
+            "owner": "F11:床头桌_B@叶",
+            "pairs": 55,
+            "aboveBottom5mm": 0,
+            "maxIntersectionY": 3.7
+          }
+        ],
+        "newCross": [
+          {
+            "owner": "F11:床头桌_B@叶",
+            "pairs": 58,
+            "aboveBottom5mm": 0,
+            "maxIntersectionY": 3.7
+          }
+        ],
+        "newHard": [],
+        "unmappedNearby": []
+      }
+    },
+    {
+      "bank": "qiaotou",
+      "id": "11742",
+      "index": 19,
+      "key": "台_木火车",
+      "status": "HOLD_INTERSECTION",
+      "oldRuntime": [
+        "台_木火车",
+        3.45,
+        0.78,
+        -0.96,
+        -90,
+        "123",
+        []
+      ],
+      "newRuntime": [
+        "台_木火车",
+        3.44,
+        0.62,
+        -0.965,
+        -90,
+        "123",
+        []
+      ],
+      "sourceSha": "ddeb51a08f81480d71962a500f21f2086caea227",
+      "evidence": {
+        "bank": "qiaotou",
+        "id": "11742",
+        "index": 19,
+        "key": "台_木火车",
+        "sourceOwnerVerified": true,
+        "sourceSha": "ddeb51a08f81480d71962a500f21f2086caea227",
+        "ownerDetail": "all original material fields, texture bytes, vertex/normal/UV/color/index streams equal",
+        "oldSupport": {
+          "samples": 24,
+          "surfaceMatches": 18,
+          "within5mm": 16,
+          "minGap": -0.010834,
+          "maxGap": 0.0,
+          "ownerCounts": {
+            "F17:收音机柜_A@眠": 18
+          },
+          "uncovered": 6
+        },
+        "newSupport": {
+          "samples": 24,
+          "surfaceMatches": 24,
+          "within5mm": 24,
+          "minGap": -0.0,
+          "maxGap": -0.0,
+          "ownerCounts": {
+            "F17:收音机柜_A@眠": 24
+          },
+          "uncovered": 0
+        },
+        "oldCross": [
+          {
+            "owner": "F17:收音机柜_A@眠",
+            "pairs": 133,
+            "aboveBottom5mm": 115,
+            "maxIntersectionY": 0.85
+          }
+        ],
+        "newCross": [
+          {
+            "owner": "F17:收音机柜_A@眠",
+            "pairs": 392,
+            "aboveBottom5mm": 208,
+            "maxIntersectionY": 0.73
+          }
+        ],
+        "newHard": [
+          {
+            "owner": "F17:收音机柜_A@眠",
+            "pairs": 392,
+            "aboveBottom5mm": 208,
+            "maxIntersectionY": 0.73
+          }
+        ],
+        "unmappedNearby": []
+      }
+    },
+    {
+      "bank": "qiaotou",
+      "id": "11742",
+      "index": 21,
+      "key": "台_杯子",
+      "status": "HOLD_INTERSECTION",
+      "oldRuntime": [
+        "台_杯子",
+        3.29,
+        0.62,
+        -1.12,
+        -90,
+        "321",
+        []
+      ],
+      "newRuntime": [
+        "台_杯子",
+        3.54,
+        0.62,
+        -0.965,
+        -90,
+        "321",
+        []
+      ],
+      "sourceSha": "d4a3ab4b6dc533ad7401033db67b3e15e83265ee",
+      "evidence": {
+        "bank": "qiaotou",
+        "id": "11742",
+        "index": 21,
+        "key": "台_杯子",
+        "sourceOwnerVerified": true,
+        "sourceSha": "d4a3ab4b6dc533ad7401033db67b3e15e83265ee",
+        "ownerDetail": "all original material fields, texture bytes, vertex/normal/UV/color/index streams equal",
+        "oldSupport": {
+          "samples": 110,
+          "surfaceMatches": 110,
+          "within5mm": 110,
+          "minGap": 0.004,
+          "maxGap": 0.004,
+          "ownerCounts": {
+            "F17:收音机柜_A@眠": 110
+          },
+          "uncovered": 0
+        },
+        "newSupport": {
+          "samples": 110,
+          "surfaceMatches": 110,
+          "within5mm": 110,
+          "minGap": 0.004,
+          "maxGap": 0.004,
+          "ownerCounts": {
+            "F17:收音机柜_A@眠": 110
+          },
+          "uncovered": 0
+        },
+        "oldCross": [],
+        "newCross": [
+          {
+            "owner": "F17:收音机柜_A@眠",
+            "pairs": 26,
+            "aboveBottom5mm": 26,
+            "maxIntersectionY": 0.695
+          }
+        ],
+        "newHard": [
+          {
+            "owner": "F17:收音机柜_A@眠",
+            "pairs": 26,
+            "aboveBottom5mm": 26,
+            "maxIntersectionY": 0.695
+          }
+        ],
+        "unmappedNearby": []
+      }
+    },
+    {
+      "bank": "qiaotou",
+      "id": "11742",
+      "index": 57,
+      "key": "台_碗叠",
+      "status": "HOLD_INTERSECTION",
+      "oldRuntime": [
+        "台_碗叠",
+        3.45,
+        3.58,
+        -1.06,
+        -90,
+        "312",
+        []
+      ],
+      "newRuntime": [
+        "台_碗叠",
+        3.44,
+        3.42,
+        -1.065,
+        -90,
+        "312",
+        []
+      ],
+      "sourceSha": "6742eebb6b7112f88da32818208dba6b1aed228c",
+      "evidence": {
+        "bank": "qiaotou",
+        "id": "11742",
+        "index": 57,
+        "key": "台_碗叠",
+        "sourceOwnerVerified": true,
+        "sourceSha": "6742eebb6b7112f88da32818208dba6b1aed228c",
+        "ownerDetail": "all original material fields, texture bytes, vertex/normal/UV/color/index streams equal",
+        "oldSupport": {
+          "samples": 110,
+          "surfaceMatches": 110,
+          "within5mm": 110,
+          "minGap": 0.0,
+          "maxGap": 0.0,
+          "ownerCounts": {
+            "F41:收音机柜_A@眠": 110
+          },
+          "uncovered": 0
+        },
+        "newSupport": {
+          "samples": 110,
+          "surfaceMatches": 110,
+          "within5mm": 110,
+          "minGap": -0.0,
+          "maxGap": -0.0,
+          "ownerCounts": {
+            "F41:收音机柜_A@眠": 110
+          },
+          "uncovered": 0
+        },
+        "oldCross": [
+          {
+            "owner": "F41:收音机柜_A@眠",
+            "pairs": 38,
+            "aboveBottom5mm": 38,
+            "maxIntersectionY": 3.617449
+          }
+        ],
+        "newCross": [
+          {
+            "owner": "F41:收音机柜_A@眠",
+            "pairs": 684,
+            "aboveBottom5mm": 534,
+            "maxIntersectionY": 3.536
+          }
+        ],
+        "newHard": [
+          {
+            "owner": "F41:收音机柜_A@眠",
+            "pairs": 684,
+            "aboveBottom5mm": 534,
+            "maxIntersectionY": 3.536
+          }
+        ],
+        "unmappedNearby": []
+      }
+    },
+    {
+      "bank": "mai",
+      "id": "11096",
+      "index": 45,
+      "key": "台_杯子",
+      "status": "OPTIONAL_CURRENT_MESH_CONTACT_PASS",
+      "oldRuntime": [
+        "台_杯子",
+        3.78,
+        0.5,
+        -8.7,
+        0,
+        "321",
+        []
+      ],
+      "newRuntime": [
+        "台_杯子",
+        3.8,
+        0.5,
+        -8.7,
+        90,
+        "321",
+        []
+      ],
+      "sourceSha": "d4a3ab4b6dc533ad7401033db67b3e15e83265ee",
+      "evidence": {
+        "bank": "mai",
+        "id": "11096",
+        "index": 45,
+        "key": "台_杯子",
+        "sourceOwnerVerified": true,
+        "sourceSha": "d4a3ab4b6dc533ad7401033db67b3e15e83265ee",
+        "ownerDetail": "all original material fields, texture bytes, vertex/normal/UV/color/index streams equal",
+        "oldSupport": {
+          "samples": 110,
+          "surfaceMatches": 110,
+          "within5mm": 110,
+          "minGap": 0.004,
+          "maxGap": 0.004,
+          "ownerCounts": {
+            "F13:床头桌_C@叶": 110
+          },
+          "uncovered": 0
+        },
+        "newSupport": {
+          "samples": 110,
+          "surfaceMatches": 110,
+          "within5mm": 110,
+          "minGap": 0.004,
+          "maxGap": 0.004,
+          "ownerCounts": {
+            "F13:床头桌_C@叶": 110
+          },
+          "uncovered": 0
+        },
+        "oldCross": [],
+        "newCross": [],
+        "newHard": [],
+        "unmappedNearby": []
+      }
+    },
+    {
+      "bank": "mai",
+      "id": "11098",
+      "index": 32,
+      "key": "台_杯子",
+      "status": "OPTIONAL_CURRENT_MESH_CONTACT_PASS",
+      "oldRuntime": [
+        "台_杯子",
+        -5.16,
+        0.5,
+        -6.26,
+        0,
+        "213",
+        []
+      ],
+      "newRuntime": [
+        "台_杯子",
+        -5.14,
+        0.5,
+        -6.26,
+        90,
+        "213",
+        []
+      ],
+      "sourceSha": "d4a3ab4b6dc533ad7401033db67b3e15e83265ee",
+      "evidence": {
+        "bank": "mai",
+        "id": "11098",
+        "index": 32,
+        "key": "台_杯子",
+        "sourceOwnerVerified": true,
+        "sourceSha": "d4a3ab4b6dc533ad7401033db67b3e15e83265ee",
+        "ownerDetail": "all original material fields, texture bytes, vertex/normal/UV/color/index streams equal",
+        "oldSupport": {
+          "samples": 110,
+          "surfaceMatches": 110,
+          "within5mm": 110,
+          "minGap": 0.004,
+          "maxGap": 0.004,
+          "ownerCounts": {
+            "F18:床头桌_B@叶": 110
+          },
+          "uncovered": 0
+        },
+        "newSupport": {
+          "samples": 110,
+          "surfaceMatches": 110,
+          "within5mm": 110,
+          "minGap": 0.004,
+          "maxGap": 0.004,
+          "ownerCounts": {
+            "F18:床头桌_B@叶": 110
+          },
+          "uncovered": 0
+        },
+        "oldCross": [],
+        "newCross": [],
+        "newHard": [],
+        "unmappedNearby": []
+      }
+    },
+    {
+      "bank": "mai",
+      "id": "11094",
+      "index": 31,
+      "key": "台_杯子",
+      "status": "OPTIONAL_CURRENT_MESH_CONTACT_PASS",
+      "oldRuntime": [
+        "台_杯子",
+        -0.07,
+        0.5,
+        -9.1,
+        0,
+        "231",
+        []
+      ],
+      "newRuntime": [
+        "台_杯子",
+        -0.05,
+        0.5,
+        -9.1,
+        90,
+        "231",
+        []
+      ],
+      "sourceSha": "d4a3ab4b6dc533ad7401033db67b3e15e83265ee",
+      "evidence": {
+        "bank": "mai",
+        "id": "11094",
+        "index": 31,
+        "key": "台_杯子",
+        "sourceOwnerVerified": true,
+        "sourceSha": "d4a3ab4b6dc533ad7401033db67b3e15e83265ee",
+        "ownerDetail": "all original material fields, texture bytes, vertex/normal/UV/color/index streams equal",
+        "oldSupport": {
+          "samples": 110,
+          "surfaceMatches": 110,
+          "within5mm": 110,
+          "minGap": 0.004,
+          "maxGap": 0.004,
+          "ownerCounts": {
+            "F11:床头桌_A@叶": 110
+          },
+          "uncovered": 0
+        },
+        "newSupport": {
+          "samples": 110,
+          "surfaceMatches": 110,
+          "within5mm": 110,
+          "minGap": 0.004,
+          "maxGap": 0.004,
+          "ownerCounts": {
+            "F11:床头桌_A@叶": 110
+          },
+          "uncovered": 0
+        },
+        "oldCross": [],
+        "newCross": [],
+        "newHard": [],
+        "unmappedNearby": []
+      }
+    },
+    {
+      "bank": "mai",
+      "id": "11095",
+      "index": 30,
+      "key": "台_杯子",
+      "status": "OPTIONAL_CURRENT_MESH_CONTACT_PASS",
+      "oldRuntime": [
+        "台_杯子",
+        -1.07,
+        0.5,
+        -7.7,
+        0,
+        "312",
+        []
+      ],
+      "newRuntime": [
+        "台_杯子",
+        -1.05,
+        0.5,
+        -7.7,
+        90,
+        "312",
+        []
+      ],
+      "sourceSha": "d4a3ab4b6dc533ad7401033db67b3e15e83265ee",
+      "evidence": {
+        "bank": "mai",
+        "id": "11095",
+        "index": 30,
+        "key": "台_杯子",
+        "sourceOwnerVerified": true,
+        "sourceSha": "d4a3ab4b6dc533ad7401033db67b3e15e83265ee",
+        "ownerDetail": "all original material fields, texture bytes, vertex/normal/UV/color/index streams equal",
+        "oldSupport": {
+          "samples": 110,
+          "surfaceMatches": 110,
+          "within5mm": 110,
+          "minGap": 0.004,
+          "maxGap": 0.004,
+          "ownerCounts": {
+            "F15:床头桌_B@叶": 110
+          },
+          "uncovered": 0
+        },
+        "newSupport": {
+          "samples": 110,
+          "surfaceMatches": 110,
+          "within5mm": 110,
+          "minGap": 0.004,
+          "maxGap": 0.004,
+          "ownerCounts": {
+            "F15:床头桌_B@叶": 110
+          },
+          "uncovered": 0
+        },
+        "oldCross": [],
+        "newCross": [],
+        "newHard": [],
+        "unmappedNearby": []
+      }
+    }
+  ]
+}

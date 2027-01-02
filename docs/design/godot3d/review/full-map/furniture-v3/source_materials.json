@@ -1,0 +1,683 @@
+{
+ "far/墙·纸罩壁灯@雾_远.glb": {
+  "model_sha256": "31de6734a06c18de7169c597346fca13a19ef9395b948a23791cb1ca6a9ddcc0",
+  "materials": [
+   {
+    "name": "灯罩_发光",
+    "emissiveFactor": [
+     0.8,
+     0.8,
+     0.8
+    ],
+    "emissiveTexture": {
+     "index": 0
+    },
+    "same_src_tex": true,
+    "sampler": {},
+    "dimensions": [
+     4,
+     96
+    ],
+    "texture_sha256": "4a24341d361e92e36815f4389c8b94130b33d2aed04afc91ea6ee21513e20723",
+    "min_RGBA": [
+     193,
+     192,
+     185,
+     255
+    ],
+    "max_RGBA": [
+     247,
+     237,
+     215,
+     255
+    ],
+    "median_RGBA": [
+     230.5,
+     223.5,
+     206.5,
+     255.0
+    ]
+   },
+   {
+    "name": "漆",
+    "emissiveFactor": null,
+    "emissiveTexture": null,
+    "same_src_tex": false,
+    "sampler": {},
+    "dimensions": [
+     80,
+     16
+    ],
+    "texture_sha256": "bc2cf9f3fe8ffd2da86caa0801b8a402230072f1a6b4154b49dc6f6847390863",
+    "min_RGBA": [
+     140,
+     111,
+     82,
+     255
+    ],
+    "max_RGBA": [
+     201,
+     163,
+     95,
+     255
+    ],
+    "median_RGBA": [
+     201.0,
+     163.0,
+     95.0,
+     255.0
+    ]
+   }
+  ]
+ },
+ "far/墙·铁壁灯@雪_远.glb": {
+  "model_sha256": "c91fd27f90624961c007ba570a9458ed3606c36d8fda2d27aba40b07bf10f84c",
+  "materials": [
+   {
+    "name": "灯罩_发光",
+    "emissiveFactor": [
+     0.8,
+     0.8,
+     0.8
+    ],
+    "emissiveTexture": {
+     "index": 0
+    },
+    "same_src_tex": true,
+    "sampler": {},
+    "dimensions": [
+     32,
+     96
+    ],
+    "texture_sha256": "1c38e00f1db1f1fea737ae97bc8efb25c002d7683bcd4d3168302d85f9989905",
+    "min_RGBA": [
+     192,
+     174,
+     141,
+     255
+    ],
+    "max_RGBA": [
+     251,
+     225,
+     180,
+     255
+    ],
+    "median_RGBA": [
+     230.0,
+     207.0,
+     166.0,
+     255.0
+    ]
+   },
+   {
+    "name": "漆",
+    "emissiveFactor": null,
+    "emissiveTexture": null,
+    "same_src_tex": false,
+    "sampler": {},
+    "dimensions": [
+     64,
+     16
+    ],
+    "texture_sha256": "3056f57bfd9679a683e596d7b80a6c4304a0ef8a4e1d5a0871fd22f6d33cf05f",
+    "min_RGBA": [
+     168,
+     121,
+     79,
+     255
+    ],
+    "max_RGBA": [
+     201,
+     163,
+     95,
+     255
+    ],
+    "median_RGBA": [
+     184.5,
+     142.0,
+     87.0,
+     255.0
+    ]
+   }
+  ]
+ },
+ "far/墙·铁皮油灯@笠_远.glb": {
+  "model_sha256": "f0648e7f9b95087a0e6071924d3be09c51974ccca6e8635c2e01c4dfef48be74",
+  "materials": [
+   {
+    "name": "灯罩_发光",
+    "emissiveFactor": [
+     0.8,
+     0.8,
+     0.8
+    ],
+    "emissiveTexture": {
+     "index": 0
+    },
+    "same_src_tex": true,
+    "sampler": {},
+    "dimensions": [
+     4,
+     96
+    ],
+    "texture_sha256": "15730956c476d0f63de7121d22deb630cd1114e43047e16c89f16d84e723a03e",
+    "min_RGBA": [
+     227,
+     210,
+     181,
+     255
+    ],
+    "max_RGBA": [
+     253,
+     231,
+     193,
+     255
+    ],
+    "median_RGBA": [
+     247.5,
+     227.0,
+     190.5,
+     255.0
+    ]
+   },
+   {
+    "name": "漆",
+    "emissiveFactor": null,
+    "emissiveTexture": null,
+    "same_src_tex": false,
+    "sampler": {},
+    "dimensions": [
+     96,
+     16
+    ],
+    "texture_sha256": "362968abbd983574e8eb311f8e43db775bbacfc825e32b066dc70a786b819bfd",
+    "min_RGBA": [
+     63,
+     74,
+     72,
+     255
+    ],
+    "max_RGBA": [
+     243,
+     234,
+     216,
+     255
+    ],
+    "median_RGBA": [
+     114.5,
+     82.0,
+     80.0,
+     255.0
+    ]
+   }
+  ]
+ },
+ "far/灯台@雪_远.glb": {
+  "model_sha256": "fd51ece77531923cc68d98230eb9984bc3ce15156e09867179e5c7342bcdc8f5",
+  "materials": [
+   {
+    "name": "灯罩_发光",
+    "emissiveFactor": [
+     0.8,
+     0.8,
+     0.8
+    ],
+    "emissiveTexture": {
+     "index": 0
+    },
+    "same_src_tex": true,
+    "sampler": {},
+    "dimensions": [
+     32,
+     96
+    ],
+    "texture_sha256": "1c38e00f1db1f1fea737ae97bc8efb25c002d7683bcd4d3168302d85f9989905",
+    "min_RGBA": [
+     192,
+     174,
+     141,
+     255
+    ],
+    "max_RGBA": [
+     251,
+     225,
+     180,
+     255
+    ],
+    "median_RGBA": [
+     230.0,
+     207.0,
+     166.0,
+     255.0
+    ]
+   },
+   {
+    "name": "漆",
+    "emissiveFactor": null,
+    "emissiveTexture": null,
+    "same_src_tex": false,
+    "sampler": {},
+    "dimensions": [
+     96,
+     16
+    ],
+    "texture_sha256": "3ce46bd3208d8d7302905e5bfa3d523e501e1d9b58e7e7098f4ba65625e8cbb7",
+    "min_RGBA": [
+     79,
+     121,
+     79,
+     255
+    ],
+    "max_RGBA": [
+     201,
+     163,
+     98,
+     255
+    ],
+    "median_RGBA": [
+     168.0,
+     123.0,
+     87.0,
+     255.0
+    ]
+   }
+  ]
+ },
+ "near/墙·纸罩壁灯@雾.glb": {
+  "model_sha256": "0f2ba2607270ff64596234a500f68423ecbe99b2a7badd1eeed97bac9cd02e59",
+  "materials": [
+   {
+    "name": "灯罩_发光",
+    "emissiveFactor": [
+     0.8,
+     0.8,
+     0.8
+    ],
+    "emissiveTexture": {
+     "index": 0
+    },
+    "same_src_tex": true,
+    "sampler": {},
+    "dimensions": [
+     4,
+     96
+    ],
+    "texture_sha256": "4a24341d361e92e36815f4389c8b94130b33d2aed04afc91ea6ee21513e20723",
+    "min_RGBA": [
+     193,
+     192,
+     185,
+     255
+    ],
+    "max_RGBA": [
+     247,
+     237,
+     215,
+     255
+    ],
+    "median_RGBA": [
+     230.5,
+     223.5,
+     206.5,
+     255.0
+    ]
+   },
+   {
+    "name": "漆",
+    "emissiveFactor": null,
+    "emissiveTexture": null,
+    "same_src_tex": false,
+    "sampler": {},
+    "dimensions": [
+     112,
+     16
+    ],
+    "texture_sha256": "26fc9335a13753137bc9a14d6ceaf7d861442f042535f1a4baddb88d38581f48",
+    "min_RGBA": [
+     140,
+     111,
+     82,
+     255
+    ],
+    "max_RGBA": [
+     201,
+     163,
+     95,
+     255
+    ],
+    "median_RGBA": [
+     201.0,
+     163.0,
+     95.0,
+     255.0
+    ]
+   }
+  ]
+ },
+ "near/墙·铁壁灯@雪.glb": {
+  "model_sha256": "b8255f6be253d55af2c9a5695cfc8a1e95c6ac6e8cbbb08aac794bff8de4d632",
+  "materials": [
+   {
+    "name": "灯罩_发光",
+    "emissiveFactor": [
+     0.8,
+     0.8,
+     0.8
+    ],
+    "emissiveTexture": {
+     "index": 0
+    },
+    "same_src_tex": true,
+    "sampler": {},
+    "dimensions": [
+     32,
+     96
+    ],
+    "texture_sha256": "1c38e00f1db1f1fea737ae97bc8efb25c002d7683bcd4d3168302d85f9989905",
+    "min_RGBA": [
+     192,
+     174,
+     141,
+     255
+    ],
+    "max_RGBA": [
+     251,
+     225,
+     180,
+     255
+    ],
+    "median_RGBA": [
+     230.0,
+     207.0,
+     166.0,
+     255.0
+    ]
+   },
+   {
+    "name": "漆",
+    "emissiveFactor": null,
+    "emissiveTexture": null,
+    "same_src_tex": false,
+    "sampler": {},
+    "dimensions": [
+     112,
+     16
+    ],
+    "texture_sha256": "465c9c33adde06293c0e3433c28361549ac01f94a0bf37867f9a104608f4491c",
+    "min_RGBA": [
+     79,
+     121,
+     79,
+     255
+    ],
+    "max_RGBA": [
+     201,
+     163,
+     98,
+     255
+    ],
+    "median_RGBA": [
+     168.0,
+     125.0,
+     95.0,
+     255.0
+    ]
+   }
+  ]
+ },
+ "near/墙·铁皮油灯@笠.glb": {
+  "model_sha256": "fcb242e7a5217d3abe0b5b9715c2d7cca6cba2faf2cf9a238597c4bba22fea84",
+  "materials": [
+   {
+    "name": "灯罩_发光",
+    "emissiveFactor": [
+     0.8,
+     0.8,
+     0.8
+    ],
+    "emissiveTexture": {
+     "index": 0
+    },
+    "same_src_tex": true,
+    "sampler": {},
+    "dimensions": [
+     4,
+     96
+    ],
+    "texture_sha256": "15730956c476d0f63de7121d22deb630cd1114e43047e16c89f16d84e723a03e",
+    "min_RGBA": [
+     227,
+     210,
+     181,
+     255
+    ],
+    "max_RGBA": [
+     253,
+     231,
+     193,
+     255
+    ],
+    "median_RGBA": [
+     247.5,
+     227.0,
+     190.5,
+     255.0
+    ]
+   },
+   {
+    "name": "漆",
+    "emissiveFactor": null,
+    "emissiveTexture": null,
+    "same_src_tex": false,
+    "sampler": {},
+    "dimensions": [
+     112,
+     16
+    ],
+    "texture_sha256": "2f20f0fc9222fa7bd5d9ab3d4edc379f2f60502415a67f3682e13b79920badbb",
+    "min_RGBA": [
+     63,
+     74,
+     72,
+     255
+    ],
+    "max_RGBA": [
+     243,
+     234,
+     216,
+     255
+    ],
+    "median_RGBA": [
+     63.0,
+     74.0,
+     80.0,
+     255.0
+    ]
+   }
+  ]
+ },
+ "near/灯台@雪.glb": {
+  "model_sha256": "d9fa916d68e9f5e751f248e2f0dfe6c36e2db8b42c8ed1f832f937786dd5c8d7",
+  "materials": [
+   {
+    "name": "灯罩_发光",
+    "emissiveFactor": [
+     0.8,
+     0.8,
+     0.8
+    ],
+    "emissiveTexture": {
+     "index": 0
+    },
+    "same_src_tex": true,
+    "sampler": {},
+    "dimensions": [
+     32,
+     96
+    ],
+    "texture_sha256": "1c38e00f1db1f1fea737ae97bc8efb25c002d7683bcd4d3168302d85f9989905",
+    "min_RGBA": [
+     192,
+     174,
+     141,
+     255
+    ],
+    "max_RGBA": [
+     251,
+     225,
+     180,
+     255
+    ],
+    "median_RGBA": [
+     230.0,
+     207.0,
+     166.0,
+     255.0
+    ]
+   },
+   {
+    "name": "漆",
+    "emissiveFactor": null,
+    "emissiveTexture": null,
+    "same_src_tex": false,
+    "sampler": {},
+    "dimensions": [
+     176,
+     16
+    ],
+    "texture_sha256": "6268dac59631e0471ad3297896bfcc68a49e25f969b5d9a93c11eec2fcb9be6f",
+    "min_RGBA": [
+     79,
+     74,
+     60,
+     255
+    ],
+    "max_RGBA": [
+     201,
+     163,
+     98,
+     255
+    ],
+    "median_RGBA": [
+     168.0,
+     121.0,
+     79.0,
+     255.0
+    ]
+   }
+  ]
+ },
+ "old/墙·纸罩壁灯@雾.glb": {
+  "model_sha256": "38897ab22f8d2976547cb3cb743a3ed210e07eccc727d6c504016b165da8714f",
+  "materials": [
+   {
+    "name": null,
+    "emissiveFactor": null,
+    "emissiveTexture": null,
+    "same_src_tex": false,
+    "sampler": {
+     "magFilter": 9729,
+     "minFilter": 9987,
+     "wrapS": 10497,
+     "wrapT": 10497
+    },
+    "dimensions": [
+     128,
+     128
+    ],
+    "texture_sha256": "ec532611aa84173304fb00b29e0a1c97c3465f36b109267c724f977dc28f3ae5",
+    "min_RGBA": [
+     66,
+     45,
+     48,
+     255
+    ],
+    "max_RGBA": [
+     96,
+     71,
+     75,
+     255
+    ],
+    "median_RGBA": [
+     88.0,
+     65.0,
+     68.0,
+     255.0
+    ]
+   },
+   {
+    "name": null,
+    "emissiveFactor": [
+     1,
+     0.76052450467022,
+     0.41254261347374327
+    ],
+    "emissiveTexture": null,
+    "same_src_tex": true
+   }
+  ]
+ },
+ "old/墙·铁壁灯@雪.glb": {
+  "model_sha256": "e918e8fc7c6f474678d185dfd93573d50b233a150872df348d39017712a39d36",
+  "materials": [
+   {
+    "name": null,
+    "emissiveFactor": null,
+    "emissiveTexture": null,
+    "same_src_tex": true
+   },
+   {
+    "name": null,
+    "emissiveFactor": [
+     1,
+     0.5840784178830671,
+     0.1878207722902346
+    ],
+    "emissiveTexture": null,
+    "same_src_tex": true
+   }
+  ]
+ },
+ "old/墙·铁皮油灯@笠.glb": {
+  "model_sha256": "c9f1c12360ffeec6ec2b5e24ce8fc8f055707137e618216366f5f89b192da5c2",
+  "materials": [
+   {
+    "name": null,
+    "emissiveFactor": null,
+    "emissiveTexture": null,
+    "same_src_tex": true
+   },
+   {
+    "name": null,
+    "emissiveFactor": [
+     1,
+     0.6307571363387763,
+     0.2541520943200296
+    ],
+    "emissiveTexture": null,
+    "same_src_tex": true
+   }
+  ]
+ },
+ "old/灯台@雪.glb": {
+  "model_sha256": "12a8066cada57d66770b7ec58e5c23c9f540a9cf85af3f58b4cdf8205290b344",
+  "materials": [
+   {
+    "name": null,
+    "emissiveFactor": null,
+    "emissiveTexture": null,
+    "same_src_tex": true
+   },
+   {
+    "name": null,
+    "emissiveFactor": [
+     1,
+     0.5840784178830671,
+     0.1878207722902346
+    ],
+    "emissiveTexture": null,
+    "same_src_tex": true
+   }
+  ]
+ }
+}

@@ -1,0 +1,11 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+NATIVE_SOURCE 墙·纸罩壁灯@雾 tier 0 tris 2640 emission (0.9063, 0.9063, 0.9063, 1.0) operator 1 dimensions 4x96 texture_filter 3 repeat true
+NATIVE_SOURCE 墙·纸罩壁灯@雾 tier 1 tris 436 emission (0.9063, 0.9063, 0.9063, 1.0) operator 1 dimensions 4x96 texture_filter 3 repeat true
+NATIVE_SOURCE 墙·铁壁灯@雪 tier 0 tris 3180 emission (0.9063, 0.9063, 0.9063, 1.0) operator 1 dimensions 32x96 texture_filter 3 repeat true
+NATIVE_SOURCE 墙·铁壁灯@雪 tier 1 tris 420 emission (0.9063, 0.9063, 0.9063, 1.0) operator 1 dimensions 32x96 texture_filter 3 repeat true
+NATIVE_SOURCE 墙·铁皮油灯@笠 tier 0 tris 3870 emission (0.9063, 0.9063, 0.9063, 1.0) operator 1 dimensions 4x96 texture_filter 3 repeat true
+NATIVE_SOURCE 墙·铁皮油灯@笠 tier 1 tris 516 emission (0.9063, 0.9063, 0.9063, 1.0) operator 1 dimensions 4x96 texture_filter 3 repeat true
+NATIVE_SOURCE 灯台@雪 tier 0 tris 3860 emission (0.9063, 0.9063, 0.9063, 1.0) operator 1 dimensions 32x96 texture_filter 3 repeat true
+NATIVE_SOURCE 灯台@雪 tier 1 tris 484 emission (0.9063, 0.9063, 0.9063, 1.0) operator 1 dimensions 32x96 texture_filter 3 repeat true
+B65_NATIVE_CHECK 97/97 failures 0 uniform_count 6
