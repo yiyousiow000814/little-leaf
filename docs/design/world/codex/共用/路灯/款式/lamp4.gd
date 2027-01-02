@@ -34,7 +34,7 @@ static func stuff(place: String, n: String) -> Material:
 		"木": return sh("stuff",{kind=3,base=col("6a4632"),dark=col("35221c"),wash=col("ff9d50"),sky=col("7f8ad8")})
 		"瓦": return sh("stuff",{kind=4,base=col("5c6078"),dark=col("2f3246"),wash=col("ff9d50"),sky=col("a99be0")})
 		"石": return sh("stuff",{kind=5,base=col("a39f9c"),dark=col("6d6a72"),wash=col("ffb870"),sky=col("8f98d8")})
-		"陶": return sh("stuff",{kind=0,base=col("d97a58"),dark=col("b85f47"),wash=col("ffb060"),sky=col("8d86d0")})
+		"陶": return sh("stuff",{kind=0,base=col("d97a58"),dark=col("b85f47"),wash=col("ffb060"),sky=col("8d86d0"),through=.45 if place.ends_with("墙上") else .75})   # 灯光透过陶壁多少，0 是不透
 		"漆白": return sh("stuff",{kind=7,base=col("e9e6dc"),dark=col("9ba4b8"),wash=col("ffd9a0"),sky=col("8fa8e8")})
 		"漆蓝": return sh("stuff",{kind=7,base=col("2f77a6"),dark=col("1d4468"),wash=col("ffd9a0"),sky=col("8fa8e8")})
 		"竹": return sh("stuff",{kind=10,base=col("b99a52"),dark=col("6f5a34"),wash=col("ffb860"),sky=col("8f9ae0")})

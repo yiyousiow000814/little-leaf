@@ -8,6 +8,7 @@ uniform vec3 dark : source_color = vec3(.1);
 uniform vec3 wash : source_color = vec3(1.,.7,.4);
 uniform vec3 sky : source_color = vec3(.45,.55,.85);
 uniform float lit = 1.;
+uniform float through = 0.; // kind 0 only: lamplight that comes through the thin clay wall, COLOR.b says where
 varying vec3 o; varying vec3 on; varying vec2 sheet;
 void vertex(){ o = VERTEX; on = NORMAL; sheet = UV; }
 float h31(vec3 p){ p = fract(p*.1031); p += dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
@@ -25,7 +26,7 @@ void fragment(){
 	vec3 n = normalize(NORMAL); float up = clamp((INV_VIEW_MATRIX*vec4(n,0.)).y*.5+.55,0.,1.);
 	float near = 1.-smoothstep(5.,14.,-VERTEX.z); // fine bumps fade out with distance, so nothing flickers
 	float f = pow(1.-clamp(abs(dot(n,VIEW)),0.,1.),2.6);
-	float g = COLOR.r*lit; vec3 c = mix(dark,base,.5+.5*up); float h = 0.; float rough = .9; float spec = .1; float rim = .1; float glowmap = 1.;
+	float g = COLOR.r*lit; float thin = 1.; vec3 c = mix(dark,base,.5+.5*up); float h = 0.; float rough = .9; float spec = .1; float rim = .1; float glowmap = 1.;
 	if(kind==0){
 		// Marks run along the rolled sheet, beside its rim, so they climb with the twist. sheet = (along the roll, height share)
 		float len = sheet.x*2.4;
@@ -47,6 +48,12 @@ void fragment(){
 		c = mix(c,c*.6,spot*.45);                           // grains of sand
 		c = mix(c,vec3(.62,.42,.30)*.62,(1.-smoothstep(.30,.75,o.y+.25*fb(o*7.)))*.75); // dust at the foot
 		glowmap = (.46+.16*ridge+.14*ring-.12*dab+.20*drag+.50*crumb-.12*pit+.60*(fire-.5)+.08*(grit-.5))*(1.-.12*spot)*(1.-.30*dab);
+		// Where the hand pressed, the wall is thinner: grooves, finger marks and long soft sweeps let more light through,
+		// sand and the thick places between them less. So the glow follows the marks that are already there by day.
+		if(through>0.){
+			float sweep = fb(vec3(len*1.9+sheet.y*3.,L*11.-len*1.2,12.)); float broad = n3(o*vec3(3.4,2.2,3.4)+2.);
+			thin = (.70+.22*smoothstep(.25,.78,sweep)+.16*broad)*(1.+.24*groove+.28*dab)*(.78+.16*drag+.26*crumb)*(1.-.26*spot*near)*(1.-.25*pit);
+		}
 		rough = 1.; spec = 0.; rim = .05;
 	} else if(kind==1){
 		float grain = fb(o*130.); h = grain*.0011*near; float wear = smoothstep(.60,.76,fb(o*vec3(9.,5.,9.)));
@@ -101,6 +108,12 @@ void fragment(){
 		vec3 a = mix(vec3(.10,.018,.014),vec3(.27,.070,.040),smoothstep(.02,.34,g));
 		a = mix(a,vec3(.72,.165,.060),smoothstep(.22,.60,g)); a = mix(a,vec3(.98,.34,.115),smoothstep(.62,1.05,g));
 		e = a*smoothstep(0.,.16,g)*(.18+.80*g);
+		if(through>0. && COLOR.b>.004){
+			// red earth lets only the red end of the light out: dark red where it is thick, orange where it is thin
+			float x = COLOR.b*thin*through*mix(.55,1.,pow(clamp(dot(n,VIEW),0.,1.),.7));
+			vec3 r = mix(vec3(.46,.080,.016),vec3(.84,.205,.042),smoothstep(.05,.50,x)); r = mix(r,vec3(1.,.37,.095),smoothstep(.45,1.05,x));
+			e += r*pow(x,.82)*lit*smoothstep(.1,.9,lit);
+		}
 	} else e = wash*c*g*2.2+wash*g*g*.07;
 	EMISSION += e+sky*f*rim*(.25+.75*up);
 }
