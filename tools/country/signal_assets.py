@@ -16,9 +16,10 @@ from scipy.spatial import cKDTree
 
 BASE = "f8a58fa9:docs/design/world/codex/共用/红绿灯"
 ASSETS = Path("game/terrain/signals")
-# #740 B21 v2 approved source. Integrate the four verified supports; leave the White Crane vehicle roof at v1 pending design approval.
-B21_BASE = "1d709294ebf09934f8fbedaf4f2d81568ca60e56:docs/design/world/codex/共用/红绿灯"
+# #740 B21 v2 approved source. Integrate the five verified supports; #740 explicitly confirmed the White Crane cap is embedded at the actual eave.
+B21_BASE = "0fe5057ae3fbee35075bb8181c4c55dbbcbe3e85:docs/design/world/codex/共用/红绿灯"
 B21_MATERIALS = {
+    "白鹤城": "黑木",
     "白鹤城_行人": "黑木",
     "星川_横臂": "暗钢",
     "小叶镇": "绿铁",
@@ -252,9 +253,9 @@ def bounds(model):
 
 
 def update_b21():
-    """Apply the four verified GLB repairs to an existing 17-style bank.
+    """Apply the five verified GLB repairs to an existing 17-style bank.
 
-    Keep the thirteen other styles’ existing compressed near/far payloads literally
+    Keep the twelve other styles’ existing compressed near/far payloads literally
     unchanged. Also preserve the unaffected named surfaces of each repaired
     distant model so the update cannot alter unrelated silhouettes or bulbs.
     """
@@ -347,7 +348,7 @@ def bake():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--b21-only", action="store_true", help="update only the four verified B21 v2 models in the current bank")
+    parser.add_argument("--b21-only", action="store_true", help="update only the five verified B21 v2 models in the current bank")
     if not parser.parse_args().b21_only:
         bake()
     update_b21()
