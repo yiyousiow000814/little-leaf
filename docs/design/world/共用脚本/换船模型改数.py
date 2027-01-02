@@ -17,7 +17,7 @@ for k in J:
     return r,m0,c
   o,m1,c1=cen(f'{S}/模型/{n}.glb');r,m,c=cen(f'{NEW}/{n}.glb');f2=lambda v:[round(float(v[0]),2),round(float(-v[2]),2),round(float(v[1]),2)]
   print(n,c1,m1,c,m);[print('  ',a,f2(o[a][0]),f2(r[a][0]),'轴',f2(o[a][1]),f2(r[a][1]),'记',k['部分'].get(a),k['转轴'].get(a)) for a in r]
-  l=re.search(r'\| '+re.escape(n)+r' \|.*',md).group(0);l2=l.replace(f"| {' / '.join(map(str,k['近中远面数']))} |",f"| {c[0]} / {c[1]} / {c[2]} |");assert l2!=l or c==k['近中远面数']
+  l=re.search(r'\| '+re.escape(n)+r' \|.*',md).group(0);l2=re.sub(r'\| \d+ / \d+ / \d+ \|',f"| {c[0]} / {c[1]} / {c[2]} |",l,count=1);assert f"| {c[0]} / {c[1]} / {c[2]} |" in l2
   if m!=k['绘制次数']:assert l2.endswith(f"| {k['绘制次数']} |"),l2;l2=l2[:-len(f"{k['绘制次数']} |")]+f'{m} |'
   md=md.replace(l,l2);print(l2);k['近中远面数']=c;k['绘制次数']=m;k['KB']=round(os.path.getsize(f'{NEW}/{n}.glb')/1024)
   for a in r:

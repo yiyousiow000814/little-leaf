@@ -75,8 +75,17 @@ def light(s):
   rng=np.random.default_rng(3);D=[]
   for k in range(26):y=(k+.5)/26;a=k*2.399963;D.append([np.sqrt(1-y*y)*np.cos(a),y*.98-.06,np.sqrt(1-y*y)*np.sin(a)])
   return SUN,ortho(s.P,SUN,2600),[ortho(s.P,d,700) for d in D]
+def chop(s,eye,to):   # 镜头后面伸过来的大三角：切小，不然整块不见
+  import copy;f=unit(np.array(to,float)-np.array(eye,float));s=copy.copy(s)
+  for _ in range(7):
+    z=(s.P-np.array(eye,float))@f;E=np.linalg.norm(s.P-np.roll(s.P,1,1),axis=2).max(1);m=(z<.05).any(1)&(z>.05).any(1)&(E>.25)
+    if not m.any():break
+    def q(A):
+      a=A[m];b=(a+np.roll(a,-1,1))/2;return np.concatenate([A[~m],np.stack([a[:,0],b[:,0],b[:,2]],1),np.stack([b[:,0],a[:,1],b[:,1]],1),np.stack([b[:,2],b[:,1],a[:,2]],1),b])
+    M=np.concatenate([s.M[~m]]+[s.M[m]]*4);s.P,s.N,s.C,s.U=[q(A) for A in(s.P,s.N,s.C,s.U)];s.M=M
+  return s
 def picture(s,eye,to,fov=28,w=900,h=640,scene='湖',ss=2,li=None):
-  s,gs=split(s);li=li or light(s);W,H=w*ss,h*ss;c=cam(eye,to,fov,W,H);eye,f,r,u,k=c[:5];yy,xx=np.mgrid[0:H,0:W];D=f+((xx+.5-W/2)/k)[...,None]*r-((yy+.5-H/2)/k)[...,None]*u;D/=np.linalg.norm(D,axis=2,keepdims=True)
+  li=li or light(split(s)[0]);s,gs=split(chop(s,eye,to));W,H=w*ss,h*ss;c=cam(eye,to,fov,W,H);eye,f,r,u,k=c[:5];yy,xx=np.mgrid[0:H,0:W];D=f+((xx+.5-W/2)/k)[...,None]*r-((yy+.5-H/2)/k)[...,None]*u;D/=np.linalg.norm(D,axis=2,keepdims=True)
   def sky(D,blur=0):
     e=D[...,1];az=np.arctan2(D[...,2],D[...,0]);c=s2l(np.array([.80,.89,.96]))*(1-sm(0,.5,e))[...,None]+s2l(np.array([.42,.66,.90]))*sm(0,.5,e)[...,None];n=noise(np.stack([az*9,e*14,e*0+3],-1));top=.085+.03*n
     tr=s2l(np.array([.86,.62,.74])) if scene=='樱花' else s2l(np.array([.47,.63,.34]));tt=tr*(.72+.5*noise(np.stack([az*40,e*60,e*0],-1)))[...,None];m=sm(top+.012+blur,top-.012-blur,e)[...,None];c=c*(1-m)+tt*m
