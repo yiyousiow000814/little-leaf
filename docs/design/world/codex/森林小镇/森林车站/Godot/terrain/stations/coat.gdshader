@@ -13,6 +13,7 @@ uniform float glow = 0.;             // 灯罩、楼层字
 uniform float daylight = 1.;
 uniform float q_glow = 1.;          // 灯罩亮不亮：早上关灯 .2
 uniform float q_win = 0.;           // 白天窗光的明暗差
+uniform vec3 shade_tint = vec3(1.);          // 屋外影子的颜色再偏一点，只有写了的车站才用
 uniform float indoor = 0.;           // 1 = 屋里：窗光和灯光，比外面的影子亮、暖，晚上也亮着
 varying vec3 at;
 varying vec3 face;
@@ -74,6 +75,7 @@ void fragment() {
 	sh *= mix(vec3(1.), mix(vec3(.66, .60, .62), vec3(1.14, 1.07, .97), smoothstep(.0, .5, lamp_lit)), q_pool * indoor);          // 屋里：灯下亮一点、暖一点，远离灯的角落暗一点
 	sh *= mix(vec3(1.), vec3(.42, .38, .46), indoor * smoothstep(.6, .9, n.y) * (1. - pow(ao, 2.2 * q_foot)));          // 屋里家具脚下的影子
 	sh *= mix(vec3(1.), mix(vec3(.93, .885, .85), vec3(1.52, 1.45, 1.34), smoothstep(0., .55, win)), indoor * daylight * q_win);          // 白天的窗光：窗边亮，里面静下来
+	sh *= mix(shade_tint, vec3(1.), indoor);
 	vec3 e, al;
 	sh += vec3(1.22, .78, .40) * clamp(lamp_lit * 2.1, 0., 1.05) * night() * (1. - indoor) / max(day_sky, vec3(.01));
 	anime_q(a, sh, length(VERTEX), max(n.y, 0.), e, al);

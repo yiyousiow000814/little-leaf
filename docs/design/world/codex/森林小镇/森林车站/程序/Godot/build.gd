@@ -40,8 +40,11 @@ func material(m, tag := ""):
 			assert(hx != "", m.resource_name)
 			var hc := Color(hx)
 			r.set_shader_parameter("tint", Vector3(hc.r, hc.g, hc.b))
+		if cfg.has("shade_tint") and not k in ["glass","glass_clear","leaf","paint"]:r.set_shader_parameter("shade_tint", Vector3(cfg.shade_tint[0], cfg.shade_tint[1], cfg.shade_tint[2]))
 		if glow:r.set_shader_parameter("glow", 1.)
-		if tag == "ho_" and k == "glass_clear":r.set_shader_parameter("room", 1.)
+		if tag == "ho_" and k == "glass_clear":
+			r.set_shader_parameter("room", 1.)
+			if cfg.has("facade"):r.set_shader_parameter("facade", cfg.facade)
 		if tag == "in_" and not k.begins_with("glass"):r.set_shader_parameter("indoor", 1.)
 		if glow or k.begins_with("glass") or tag == "in_":r.set_shader_parameter("daylight", 1.)
 	else:
@@ -137,7 +140,7 @@ func part(name_, m, parent, far := 0., near := 0.):
 	if far > 0:n.visibility_range_end = far
 	if near > 0:n.visibility_range_begin = near
 	if name_.begins_with("护栏") or name_.ends_with("的细梁") or name_ == "远看的瓦" or name_ == "大树叶":n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF          # 细栏杆、玻璃顶的细梁不投影子，地面和墙才安静
-	if name_ == "大树影":n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY          # 叶子一片片投影会碎，用一份粗的树冠投整片影子
+	if name_ == "大树影" or name_.begins_with("栏杆影"):n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY          # 叶子一片片投影会碎，用一份粗的树冠投整片影子
 	return keep(n, parent)
 func box(parent, a: Vector3, b: Vector3, name_ := "盒"):
 	var c := CollisionShape3D.new()

@@ -50,8 +50,10 @@ func set_look(which := "白天", file := "res://look/画面参数.json"):
 		var v = t[k]
 		if v is Array:v = Vector2(v[0], v[1]) if v.size() == 2 else Vector3(v[0], v[1], v[2])
 		for c in all:c.set_shader_parameter(k, v)
+	var plain_rail := not find_children("栏杆影*", "MeshInstance3D", true, false).is_empty()
 	for m in find_children("护栏*", "MeshInstance3D", true, false):          # 栏杆太细：本体不投影，另放一份淡的
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if plain_rail:continue          # 这个车站另有一份只投扶手和柱子的影子
 		if not m.has_node("淡影"):
 			var z := MeshInstance3D.new()
 			z.name = "淡影"

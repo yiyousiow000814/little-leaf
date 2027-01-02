@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://terrain/stations/coat.gdshader" id="1_rg8b7"]
+[ext_resource type="Texture2D" path="res://terrain/stations/sea/mesh/board_grain.res" id="2_xvide"]
+
+[resource]
+resource_name = "board"
+render_priority = 0
+shader = ExtResource("1_rg8b7")
+shader_parameter/grain_tex = ExtResource("2_xvide")
+shader_parameter/grained = 0.5
+shader_parameter/mottle = 0.006
+shader_parameter/tint = Vector3(1, 1, 1)
+shader_parameter/painted = 1.0
+shader_parameter/glow = 0.0
+shader_parameter/daylight = 1.0
+shader_parameter/shade_tint = Vector3(1.04, 1.08, 1.24)
+shader_parameter/indoor = 0.0

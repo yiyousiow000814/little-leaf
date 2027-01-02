@@ -13,6 +13,8 @@ uniform float daylight = 1.;
 uniform float inner = 0.;
 uniform float room = 0.;             // 1 = 有人的屋子的窗：晚上从外面看是亮的，从里面看不变
 
+uniform float facade = 0.;           // 大于 0：白天从外面看，玻璃带灰蓝、屋里看不太清；从里面看不变。门扇的玻璃（顶点色深）不算，开着的门才不会像灰板
+
 varying vec3 at;
 varying vec3 face;
 varying vec3 wp;
@@ -39,10 +41,13 @@ void fragment() {
 	float band = smoothstep(.20, .33, k) * (1. - smoothstep(.40, .52, k)) + .55 * smoothstep(.60, .64, k) * (1. - smoothstep(.66, .71, k));
 	band *= (.35 + .65 * gn(wp.y * .9 + s * .3)) * (1. - inner) * (1. - step(.5, abs(n.y)));
 	c = mix(c, vec3(1.), band * .55);
+	float out_day = facade * step(.15, COLOR.g) * step(dot(normalize(face), v), 0.) * daylight * (1. - inner);
+	c = mix(c, hex_lin(mix(vec3(.38, .46, .55), vec3(.60, .70, .75), clamp(.5 + r.y * .9, 0., 1.)) + band * vec3(.10, .09, .08)), out_day);
 	float outside = step(dot(normalize(face), v), 0.) * (1. - daylight) * room * (1. - inner);          // 面朝外，所以从外面看时法线对着眼睛
 	vec3 x = before_tonemap(mix(mix(warm * .5, vec3(1., .66, .27), outside), c * .96, daylight));
 	EMISSION = OUTPUT_IS_SRGB ? lin_hex(x) : x;
 	ALBEDO = vec3(0.);
 	ALPHA = clamp(mix(.13 + .58 * f + .24 * band, .02 + .10 * f, inner), 0., .80) * mix(.45, 1., daylight);
+	ALPHA = mix(ALPHA, max(ALPHA, .74), out_day);
 	ALPHA = mix(ALPHA, .70, outside);          // 晚上里面亮，倒影变弱
 }
