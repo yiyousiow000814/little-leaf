@@ -25,6 +25,10 @@ static func stuff(place: String, n: String) -> Material:
 	if place.begins_with("小叶") and n=="光_叶": return sh("sprout",{kind=0,fibre=grain(),power=1.5 if place.ends_with("墙上") else 1.})
 	if place.begins_with("小叶") and n=="光_滴": return sh("sprout",{kind=1,fibre=grain()})
 	if place.begins_with("森林") and n=="木": return sh("stuff",{kind=3,base=col("8a5a38"),dark=col("4a2e20"),wash=col("ffb04c"),sky=col("7f8ad8")})
+	if n=="光_芯" and (place.begins_with("小村子") or place.begins_with("樱花") or place.begins_with("热带")): return sh("light",{hue=col("ffe9bf"),power=1.9,melt=1.,heart=Vector3(1.62,1.24,.74),edge=Vector3(1.22,.76,.32)})
+	if n=="光_槽" and place.begins_with("雾泉"): return sh("light",{hue=col("ffd79a"),power=1.7,melt=1.,heart=Vector3(1.36,.94,.48),edge=Vector3(1.10,.60,.22)})
+	if n=="光_白" and place.begins_with("星川"): return sh("light",{hue=col("ffe9c6"),power=1.75,melt=1.,heart=Vector3(1.50,1.24,.86),edge=Vector3(1.12,.82,.48)})
+	if n=="光_背" and place.begins_with("星川"): return sh("light",{hue=col("ffe9c6"),power=1.1,melt=1.,heart=Vector3(1.50,1.24,.86),edge=Vector3(1.12,.82,.48)})
 	if place.begins_with("小村子") and n=="木": return sh("stuff",{kind=3,base=col("a07a58"),dark=col("5e4436"),wash=col("ffa858"),sky=col("7f8ad8")})
 	if place.begins_with("红") and n=="石": return sh("stuff",{kind=5,base=col("a8705a"),dark=col("6a4038"),wash=col("ffb060"),sky=col("8d86d0")})
 	match n:
